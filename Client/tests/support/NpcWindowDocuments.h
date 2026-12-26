@@ -2,10 +2,12 @@
 
 #include "Gui/AgreementWindows.h"
 #include "Gui/NpcShopWindows.h"
+#include "Gui/PersonalShopWindows.h"
 #include "Gui/TradeWindows.h"
 #include "Gui/VaultWindows.h"
 #include "Kernel/WindowLayouts.h"
 #include "Guild/GuildMarks.h"
+#include "Hud/PersonalShopView.h"
 #include "Hud/TradeView.h"
 #include "Kernel/GuildDirectory.h"
 #include "Npc/NpcWindowViews.h"
@@ -98,6 +100,34 @@ struct AgreementDocument : NpcDocumentData<ShopPiece::Agreement>
     [[nodiscard]] static std::optional<View> ViewOf(ShopScene& scene, const PieceState& state)
     {
         return AgreementViewOf(scene, state);
+    }
+};
+
+struct PersonalShopDocument : NpcDocumentData<ShopPiece::PersonalShop>
+{
+    using Windows = GameGui::PersonalShopWindows;
+    using View = Hud::PersonalShopView;
+    using Layout = Kernel::PersonalShopLayout;
+    static constexpr std::string_view Folder = "tienda-personal";
+    // The name of its document and style sheet.
+    static constexpr std::string_view Document = "tienda-personal";
+    // The own shop with its title, whose document shows every element.
+    static constexpr std::string_view OpenState = "tp-propia-titulo";
+    static constexpr std::span<const std::uint16_t> ArtSlots{PersonalShopArtSlots};
+
+    [[nodiscard]] static std::vector<PieceState> States()
+    {
+        return TradeStates(ShopPiece::PersonalShop);
+    }
+
+    [[nodiscard]] static std::vector<RecordedCase> Recorded(const std::filesystem::path& quads)
+    {
+        return TradeDrawingsOf(quads);
+    }
+
+    [[nodiscard]] static std::optional<View> ViewOf(ShopScene& scene, const PieceState& state)
+    {
+        return PersonalShopViewOf(scene, state);
     }
 };
 

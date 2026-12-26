@@ -308,3 +308,8 @@ local one is the shared build of 6.3; CI's static Linux triplet adds roughly the
   HUD's stage 18 from `Hud::TradeView`; its ported drawing is deleted. The pixel claim: the art pixel for pixel
   offscreen, 0 px on OpenGL and SDL GPU (lavapipe), at 1024 × 768 and 1920 × 1080, for every recorded state; the texts
   vertex by vertex. Its places come from the document's zones. The real client was not captured for it.
+- **Step 6, the personal shops (shop Task 11, 2026-12-26).** `tienda-personal.rml` (model `personalShop`) is a season1
+  document drawn at the HUD's stage 18 from `Hud::PersonalShopView`; its ported drawing is deleted. The pixel claim: the
+  art pixel for pixel offscreen, 0 px on OpenGL and SDL GPU (lavapipe), at 1024 × 768 and 1920 × 1080, for every
+  recorded state; the texts vertex by vertex. The states that name a screen of their own are compared there
+  (800 × 600 and 2560 × 1440). The real client was not captured for it.

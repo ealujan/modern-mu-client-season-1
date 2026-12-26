@@ -2,7 +2,6 @@
 
 #include "Core/Expected.h"
 #include "Core/Windows1252.h"
-#include "Hud/PersonalShopDrawing.h"
 #include "Hud/PersonalShopView.h"
 #include "Hud/WarningPulse.h"
 #include "Kernel/PersonalShopState.h"
@@ -221,10 +220,11 @@ Core::Expected<void, std::string> DrawThePersonalShopWindow(Ui::GameHudContext& 
     PersonalShopView view;
     if (auto filled = FillTheShop(context, view); !filled.HasValue())
         return filled;
-    if (ports == nullptr || !ports->show)
-        DrawThePersonalShopView(context, view, shops.layout);
-    else if (const std::optional<Kernel::PersonalShopLayout> placed = ports->show(view))
-        shops.layout = *placed;
+    if (ports != nullptr && ports->show)
+    {
+        if (const std::optional<Kernel::PersonalShopLayout> placed = ports->show(view))
+            shops.layout = *placed;
+    }
     WriteTheCorner(shops);
     // What the ported window left for the next piece: white and no blend.
     context.sprites.SetColor(White);

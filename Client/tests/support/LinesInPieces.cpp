@@ -2,6 +2,8 @@
 
 #include "support/GuiParity.h"
 
+#include <algorithm>
+#include <array>
 #include <cstddef>
 #include <filesystem>
 #include <optional>
@@ -46,23 +48,14 @@ std::string_view TakeAText(std::string_view& texts)
     return text;
 }
 
-// The trade's lines: the reader of the document's texts leaves out its warning while the pulse is faint, and the empty
-// name of a hero without one draws nothing. Their quads are held by test_season1_trade, their values by
-// test_trade_view.
-constexpr std::string_view TradesText = "Negociar|";
-constexpr std::string_view TradesWarning = "Cuidado!";
-
-std::string WithoutTheUnreadTexts(std::string_view texts)
-{
-    std::string read;
-    while (!texts.empty())
-    {
-        const std::string_view text = TakeAText(texts);
-        if (!text.empty() && text != TradesWarning)
-            read += std::string(text) + "|";
-    }
-    return read;
-}
+// What the reader of the documents' texts may leave out of a recorded line: the pulsing texts of the trade and of the
+// personal shops while the pulse is faint, and, in the trade, the empty name of a hero without one, which comes just
+// before the warning and draws nothing. Their quads are held by test_season1_trade and test_season1_personal_shop,
+// their values by the views' tests.
+constexpr std::string_view TradesTitle = "Negociar|";
+constexpr std::string_view ShopsTitle = "Loja pessoal|";
+constexpr std::string_view Warning = "Cuidado!";
+constexpr std::array<std::string_view, 2> ShopsPulsing{"Todos os itens foram vendidos", "so pode comprar usando zen"};
 
 bool IsBlank(std::string_view text)
 {
@@ -90,12 +83,36 @@ bool TakesThePiecesOf(std::string_view text, std::string_view& played)
     return true;
 }
 
-// Whether `pieces` makes `texts`, each text in its pieces and no piece over.
+// Which of the two windows a line's texts are of.
+struct Windows
+{
+    bool trade = false;
+    bool shop = false;
+};
+
+// Whether the recorded `text`, before the recorded `rest`, is one the reader may leave out of these windows' lines.
+bool MayBeUnread(Windows windows, std::string_view text, std::string_view rest)
+{
+    if (text == Warning)
+        return windows.trade || windows.shop;
+    if (std::ranges::find(ShopsPulsing, text) != ShopsPulsing.end())
+        return windows.shop;
+    return windows.trade && text.empty() && TakeAText(rest) == Warning;
+}
+
+// Whether `pieces` makes `texts`, each text in its pieces and no piece over. A text that may be unread may also be
+// missing: never more.
 bool MakesTheTexts(std::string_view pieces, std::string_view texts)
 {
+    const Windows windows{.trade = texts.find(TradesTitle) != std::string_view::npos,
+                          .shop = texts.find(ShopsTitle) != std::string_view::npos};
     while (!texts.empty())
     {
-        if (!TakesThePiecesOf(TakeAText(texts), pieces))
+        const std::string_view text = TakeAText(texts);
+        std::string_view after = pieces;
+        if (TakesThePiecesOf(text, after))
+            pieces = after;
+        else if (!MayBeUnread(windows, text, texts))
             return false;
     }
     return pieces.empty();
@@ -108,10 +125,7 @@ bool IsTheLineInPieces(std::string_view played, std::string_view recorded)
     const std::optional<SplitLine> expected = Split(recorded);
     if (!from || !expected || from->before != expected->before || from->after != expected->after)
         return false;
-    if (MakesTheTexts(from->texts, expected->texts))
-        return true;
-    return expected->texts.find(TradesText) != std::string_view::npos &&
-           MakesTheTexts(WithoutTheUnreadTexts(from->texts), WithoutTheUnreadTexts(expected->texts));
+    return MakesTheTexts(from->texts, expected->texts);
 }
 
 std::vector<std::string> JoinedAsRecorded(const std::filesystem::path& path, std::vector<std::string> played)

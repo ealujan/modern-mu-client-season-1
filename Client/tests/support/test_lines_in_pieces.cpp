@@ -40,8 +40,29 @@ TEST(LinesInPiecesTest, TakesTheTradesLineWithoutItsUnreadTexts)
     EXPECT_TRUE(IsTheLineInPieces(With("Negociar|Sobre 10|Noticia|"), recorded));
     EXPECT_TRUE(IsTheLineInPieces(With("Negociar|Sobre 10|Cuidado!|Noticia|"), recorded));
     EXPECT_FALSE(IsTheLineInPieces(With("Negociar|Noticia|"), recorded));
+    // Only the recorded line's two texts may be missing: none more, and no other empty one.
+    for (const std::string_view texts :
+         {"Negociar|Sobre 10|Cuidado!|Cuidado!|Noticia|", "Negociar|Sobre 10|||Noticia|", "Negociar||Sobre 10|Noticia|",
+          "Negociar|Sobre 10|Noticia||", "Negociar|Sobre 10|Noticia|Cuidado!|"})
+        EXPECT_FALSE(IsTheLineInPieces(With(texts), recorded)) << texts;
+    EXPECT_FALSE(IsTheLineInPieces(With("Negociar|Noticia|"), With("Negociar||Noticia|")));
     // Only the trade's lines have texts the reader leaves out.
     EXPECT_FALSE(IsTheLineInPieces(With("Sobre 10|Noticia|"), With("Sobre 10||Cuidado!|Noticia|")));
+}
+
+TEST(LinesInPiecesTest, TakesThePersonalShopsLineWithoutItsFaintTexts)
+{
+    const std::string recorded =
+        With("Loja pessoal||Cuidado!|Precio|Todos os itens foram vendidos|so pode comprar usando zen|");
+
+    EXPECT_TRUE(IsTheLineInPieces(With("Loja pessoal||Precio|"), recorded));
+    EXPECT_TRUE(IsTheLineInPieces(With("Loja pessoal||Cuidado!|Precio|so pode comprar usando zen|"), recorded));
+    // No other text missing, the empty name among them, and none more.
+    for (const std::string_view texts : {"Loja pessoal|Precio|", "Loja pessoal||", "Loja pessoal||Precio|Cuidado!|",
+                                         "Loja pessoal||Cuidado!|Cuidado!|Precio|", "Loja pessoal||Precio||"})
+        EXPECT_FALSE(IsTheLineInPieces(With(texts), recorded)) << texts;
+    // The shops' pulsing texts may not be missing from the trade's line.
+    EXPECT_FALSE(IsTheLineInPieces(With("Negociar|"), With("Negociar|so pode comprar usando zen|")));
 }
 
 TEST(LinesInPiecesTest, RefusesAnotherText)

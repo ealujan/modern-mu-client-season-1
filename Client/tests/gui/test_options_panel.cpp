@@ -22,6 +22,7 @@
 #include "Gui/SelectionWindows.h"
 #include "Gui/TooltipWindows.h"
 #include "Gui/TradeWindows.h"
+#include "Gui/PersonalShopWindows.h"
 #include "Gui/GuiModel.h"
 #include "Gui/GridNumbersWindows.h"
 #include "Gui/InventoryWindows.h"
@@ -986,6 +987,7 @@ TEST_F(OptionsPanelTest, ContractsFileListsTheModels)
     VaultModel vault;
     AgreementModel agreement;
     TradeModel trade;
+    PersonalShopModel personalShop;
     CharacterModel character;
     PetModel pet;
     QuestModel quest;
@@ -1019,7 +1021,7 @@ TEST_F(OptionsPanelTest, ContractsFileListsTheModels)
     const std::string skillTooltipNotes = TooltipContractNotesOf(TooltipDocument::Skill);
     const std::string setTooltipNotes = TooltipContractNotesOf(TooltipDocument::Set);
     const std::string helpsNotes = TooltipContractNotesOf(TooltipDocument::Helps);
-    const std::array<ModelContract, 44> models{{{m_model, OptionsActions},
+    const std::array<ModelContract, 45> models{{{m_model, OptionsActions},
                                                 {keepModel, KeepScreenActions},
                                                 {bar.Model(), {}},
                                                 {inventory.Model(), {}, {}, InventoryContractNotes},
@@ -1028,6 +1030,7 @@ TEST_F(OptionsPanelTest, ContractsFileListsTheModels)
                                                 {vault.Model(), {}, {}, VaultContractNotes},
                                                 {agreement.Model(), {}, {}, AgreementContractNotes},
                                                 {trade.Model(), {}, {}, TradeContractNotes},
+                                                {personalShop.Model(), {}, {}, PersonalShopContractNotes},
                                                 {character.Model(), {}, {}, CharacterContractNotes},
                                                 {pet.Model(), {}, {}, PetContractNotes},
                                                 {quest.Model(), {}, {}, QuestContractNotes},

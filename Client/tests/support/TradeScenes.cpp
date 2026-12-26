@@ -49,7 +49,6 @@
 #include <utility>
 #include <vector>
 #include <initializer_list>
-#include <iterator>
 #include <type_traits>
 
 namespace Client::Tests
@@ -396,10 +395,6 @@ std::string NameOf(ShopScene& scene, std::optional<Render::TextureSlot> slot)
     return InventoryTextureName(scene.store, slot);
 }
 
-bool IsACell(const DrawnVertex& vertex)
-{
-    return vertex.texture.ends_with("InventoryBox2.jpg") || vertex.texture.ends_with("Item_box.jpg");
-}
 } // namespace
 
 std::vector<std::string> RecordedLines(const std::filesystem::path& path)
@@ -525,38 +520,6 @@ std::optional<Hud::PersonalShopView> PersonalShopViewOf(ShopScene& scene, const 
     static_cast<void>(DrawTheTradePiece(scene, state));
     scene.world.States().personalShopPorts = {};
     return view;
-}
-
-std::vector<RecordedCase> CompactedTradeDrawings(const std::vector<RecordedCase>& drawings)
-{
-    std::vector<RecordedCase> blocks;
-    std::vector<RecordedCase> kept;
-    for (const RecordedCase& drawing : drawings)
-    {
-        RecordedCase without = drawing;
-        const auto first = std::ranges::find_if(without.vertices, IsACell);
-        const auto last = std::find_if_not(first, without.vertices.end(), IsACell);
-        if (first != last)
-        {
-            const std::vector<DrawnVertex> run(first, last);
-            auto block = std::ranges::find_if(blocks, [&](const RecordedCase& known)
-                                              { return known.screen == drawing.screen && known.vertices == run; });
-            if (block == blocks.end())
-            {
-                blocks.push_back({.name = std::string(CellsPrefix) + drawing.name,
-                                  .screen = drawing.screen,
-                                  .vertices = run,
-                                  .handOff = drawing.handOff});
-                block = std::prev(blocks.end());
-            }
-            without.name += std::format("{}{}@{}", CellsSuffix, block->name.substr(CellsPrefix.size()),
-                                        first - without.vertices.begin());
-            without.vertices.erase(first, last);
-        }
-        kept.push_back(std::move(without));
-    }
-    kept.insert(kept.end(), blocks.begin(), blocks.end());
-    return kept;
 }
 
 std::vector<RecordedCase> TradeDrawingsOf(const std::filesystem::path& path)

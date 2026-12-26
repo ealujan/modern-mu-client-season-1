@@ -107,11 +107,6 @@ std::filesystem::path DataOf(std::string_view folder, std::string_view name)
     return Client::Tests::RecordedDataDir() / "shop" / folder / name;
 }
 
-constexpr std::string_view QuadsHeader =
-    "shop Task 8: the ported window's quads in each state (support/TradeScenes.h) at two sizes, or at the one the\n"
-    "state names. Cases that draw the same cells hold them once (TradeDrawingsOf puts them back).";
-constexpr std::string_view AfterHeader = "shop Task 8: what each state's draw leaves: rand(), the text globals, the "
-                                         "corners, the mouse and the texts' bytes.";
 constexpr std::string_view HandOffHeader =
     "shop Task 8: the batch at the window's draw. \"in <state>\" and \"out <state>\" are its entry and exit in the\n"
     "recording's scene; \"in frame <name>\" and \"out frame <name>\" the ones of a real GuiScene frame.";
@@ -149,7 +144,7 @@ void CheckTheHandOffs(const Window& window, const std::vector<RecordedCase>& pla
     }
 }
 
-// A line of after.txt without the drawn texts, which a fill alone does not draw: they are the document's.
+// A line of after.txt without the drawn texts, which a fill alone does not draw: they are the documents'.
 std::string WithoutTheTexts(const std::string& line)
 {
     const std::size_t from = line.find(" texts=");
@@ -157,8 +152,8 @@ std::string WithoutTheTexts(const std::string& line)
     return from == std::string::npos || to == std::string::npos ? line : line.substr(0, from) + line.substr(to);
 }
 
-// What each trade state leaves on the game, against the recording. Its quads and its texts are season1's document's
-// oracle (test_season1_trade).
+// What each state leaves on the game, against the recording. Its quads and its texts are season1's documents' oracle
+// (test_season1_trade and test_season1_personal_shop).
 void ExpectTheRecordedLeaves(const std::filesystem::path& path, std::vector<std::string> played)
 {
     std::vector<std::string> recorded = Client::Tests::ReadLines(path);
@@ -189,11 +184,10 @@ protected:
     Client::Tables::GameData m_data;
 };
 
-TEST_F(TradeRecordingTest, TheWindowsAreTheRecorded)
+TEST_F(TradeRecordingTest, TheWindowsLeaveWhatWasRecorded)
 {
     for (const Window& window : Windows)
     {
-        std::vector<RecordedCase> drawn;
         std::vector<RecordedCase> handOffs;
         std::vector<std::string> after;
         for (const PieceState& state : Client::Tests::TradeStates(window.piece))
@@ -201,37 +195,13 @@ TEST_F(TradeRecordingTest, TheWindowsAreTheRecorded)
             for (const Client::Core::PixelSize screen : ScreensOf(state))
             {
                 const PieceDrawing drawing = Drawn(state, screen);
-                drawn.push_back(
-                    {.name = state.name, .screen = screen, .vertices = drawing.vertices, .handOff = drawing.out});
                 handOffs.push_back({.name = "in " + state.name, .screen = screen, .handOff = drawing.in});
                 handOffs.push_back({.name = "out " + state.name, .screen = screen, .handOff = drawing.out});
                 after.push_back(std::format("{} {}x{} {}", state.name, screen.width, screen.height, drawing.after));
             }
         }
-        if (window.piece == ShopPiece::Trade)
-        {
-            ExpectTheRecordedLeaves(DataOf(window.folder, "after.txt"), after);
-            CheckTheHandOffs(window, handOffs, false);
-            continue;
-        }
-        const std::filesystem::path quads = DataOf(window.folder, "quads.txt");
-        for (const std::string& differ :
-             Client::Tests::CompareOrRecord(quads, Client::Tests::CompactedTradeDrawings(drawn), QuadsHeader))
-            ADD_FAILURE() << window.folder << ": " << differ;
-        for (const std::string& differ :
-             Client::Tests::CompareOrRecord(DataOf(window.folder, "after.txt"), after, AfterHeader))
-            ADD_FAILURE() << differ;
+        ExpectTheRecordedLeaves(DataOf(window.folder, "after.txt"), after);
         CheckTheHandOffs(window, handOffs, false);
-        if (Client::Tests::RecordingGuiData())
-            continue;
-        // The reader the documents' tasks use gives every state whole.
-        const std::vector<RecordedCase> whole = Client::Tests::TradeDrawingsOf(quads);
-        ASSERT_EQ(whole.size(), drawn.size()) << window.folder;
-        for (std::size_t at = 0; at < whole.size(); ++at)
-        {
-            EXPECT_EQ(whole[at].name, drawn[at].name);
-            Client::Tests::ExpectTheSameVertices(whole[at].vertices, drawn[at].vertices);
-        }
     }
 }
 
@@ -242,9 +212,9 @@ std::string TextsOf(const PieceDrawing& drawing)
     return drawing.after.substr(from, drawing.after.find(" counts=") - from);
 }
 
-// The trade's state as its ported window left it (data/shop/comercio/), at one size.
-PieceDrawing RecordedTradeDrawing(const std::vector<RecordedCase>& quads, const std::vector<std::string>& after,
-                                  const std::string& name, Client::Core::PixelSize screen)
+// A state as its ported window left it (data/shop/comercio/ or tienda-personal/), at one size.
+PieceDrawing RecordedDrawing(const std::vector<RecordedCase>& quads, const std::vector<std::string>& after,
+                             const std::string& name, Client::Core::PixelSize screen)
 {
     PieceDrawing drawing;
     for (const RecordedCase& recorded : quads)
@@ -268,21 +238,14 @@ TEST_F(TradeRecordingTest, EveryStateDiffersFromItsTwin)
     for (const Window& window : Windows)
     {
         const std::vector<PieceState> states = Client::Tests::TradeStates(window.piece);
-        std::vector<RecordedCase> quads;
-        std::vector<std::string> after;
-        if (window.piece == ShopPiece::Trade)
-        {
-            quads = Client::Tests::TradeDrawingsOf(DataOf(window.folder, "quads.txt"));
-            after = Client::Tests::ReadLines(DataOf(window.folder, "after.txt"));
-        }
+        const std::vector<RecordedCase> quads = Client::Tests::TradeDrawingsOf(DataOf(window.folder, "quads.txt"));
+        const std::vector<std::string> after = Client::Tests::ReadLines(DataOf(window.folder, "after.txt"));
         std::vector<std::vector<PieceDrawing>> drawings;
         for (const PieceState& state : states)
         {
             std::vector<PieceDrawing>& ofState = drawings.emplace_back();
             for (const Client::Core::PixelSize screen : ScreensOf(state))
-                ofState.push_back(window.piece == ShopPiece::Trade
-                                      ? RecordedTradeDrawing(quads, after, state.name, screen)
-                                      : Drawn(state, screen));
+                ofState.push_back(RecordedDrawing(quads, after, state.name, screen));
         }
         const auto looksLike = [&drawings, &states](std::size_t one, std::size_t other)
         {
@@ -1232,15 +1195,75 @@ TEST_F(MovedTradeTest, AMovedOwnGridMovesItsPickUpAndItsNumber)
     EXPECT_EQ(m_world->Cursor().count, 1) << "the moved grid's first row";
 }
 
-TEST_F(TradeDocumentTest, LeavingTheSceneClearsThePortAndTheZones)
+// The skin `movida` has "open" and "close" swapped and the shop's title 10 lower: the clicks go with them, and
+// leaving the scene gives the original places back.
+class MovedPersonalShopTest : public MovedTradeTest
+{
+protected:
+    void OpenAndDrawTheOwnShop(bool open)
+    {
+        Client::Ui::PanelRegistry panels(*m_world, m_cloth->random);
+        ASSERT_TRUE(panels.Open(Client::Ui::InventoryPanel).HasValue());
+        ASSERT_TRUE(panels.Open(Client::Ui::PersonalShopPanel).HasValue());
+        m_world->PersonalShop().ownOpen = open ? 1 : 0;
+        static_cast<void>(Sent());
+        for (int frame = 0; frame < 30; ++frame)
+            Run("settle");
+    }
+
+    // The middle of `box`, counted from the window's corner.
+    Lines PressOn(const LayoutBox& box)
+    {
+        return Press(WindowCornerX + box.left + box.width / 2, box.top + box.height / 2);
+    }
+};
+
+TEST_F(MovedPersonalShopTest, SwappedButtonsSwapTheirClicks)
+{
+    ASSERT_NO_FATAL_FAILURE(OpenAndDrawTheOwnShop(true));
+    Client::Kernel::PersonalShopLayout moved;
+    std::swap(moved.open.left, moved.close.left);
+    moved.title.top = 75;
+    EXPECT_EQ(m_world->PersonalShop().layout, moved);
+
+    // Where "close" was, now "open" (apply) stands.
+    EXPECT_EQ(SentCount(PressOn(PersonalShopBoxes{}.close), CloseShopPacket), 0u);
+    m_world->Dialogs() = Client::Ui::DialogState{};
+    EXPECT_EQ(SentCount(PressOn(PersonalShopBoxes{}.open), CloseShopPacket), 1u);
+}
+
+TEST_F(MovedPersonalShopTest, AMovedTitleMovesItsClick)
+{
+    ASSERT_NO_FATAL_FAILURE(OpenAndDrawTheOwnShop(false));
+
+    Press(WindowCornerX + 30, 65 + 4);
+    EXPECT_NE(m_world->Dialogs().current, 0x91) << "the original's first rows";
+    Press(WindowCornerX + 30, 75 + 20);
+    EXPECT_EQ(m_world->Dialogs().current, 0x91) << "the moved box";
+}
+
+TEST_F(TradeDocumentTest, LeavingTheSceneClearsThePortsAndTheZones)
 {
     OpenAndDraw();
-    ASSERT_TRUE(static_cast<bool>(m_world->States().tradePorts.show));
+    Client::Session::RuntimeStates& states = m_world->States();
+    ASSERT_TRUE(static_cast<bool>(states.tradePorts.show));
+    ASSERT_TRUE(static_cast<bool>(states.personalShopPorts.show));
+    ASSERT_TRUE(static_cast<bool>(states.npcWindows.ports.showShop));
+    Client::Kernel::NpcWindowLayouts& layouts = m_world->GameUi().npcLayouts;
     m_world->Hud().tradeLayout.ok.left = 1;
+    m_world->PersonalShop().layout.open.left = 1;
+    layouts.shop.buy.left = 1;
+    layouts.vault.deposit.left = 1;
+    layouts.agreement.window.left = 1;
 
     m_scene->Leave();
 
-    EXPECT_FALSE(static_cast<bool>(m_world->States().tradePorts.show));
+    EXPECT_FALSE(static_cast<bool>(states.tradePorts.show));
+    EXPECT_FALSE(static_cast<bool>(states.personalShopPorts.show));
     EXPECT_EQ(m_world->Hud().tradeLayout, Client::Kernel::TradeLayout{});
+    EXPECT_EQ(m_world->PersonalShop().layout, Client::Kernel::PersonalShopLayout{});
+    EXPECT_EQ(layouts.shop, Client::Kernel::ShopLayout{});
+    EXPECT_EQ(layouts.vault, Client::Kernel::VaultLayout{});
+    EXPECT_EQ(layouts.agreement, Client::Kernel::AgreementLayout{});
 }
 } // namespace
