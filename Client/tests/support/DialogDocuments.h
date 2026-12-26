@@ -62,7 +62,7 @@ struct DialogDocuments
     }
 
     // The panels' dialog or the /move window of `scene` (the piece of `state`), each at its function of the HUD with
-    // these documents in place of the ported drawing; the others as Draw.
+    // these documents as its ports; the others as Draw.
     Core::Expected<void, std::string> DrawThePiece(DialogScene& scene, DialogPiece piece)
     {
         if (piece != DialogPiece::PanelDialog && piece != DialogPiece::Move)
@@ -72,9 +72,11 @@ struct DialogDocuments
         if (piece == DialogPiece::PanelDialog)
         {
             scene.world.States().guild.dialogPorts = ports;
+            scene.world.States().guild.dialogPorts.zones = &windows->PanelZones();
             return Guild::DrawThePanelDialog(context, scene.world.Panels().delegated.panelDialog,
                                              scene.world.States().guild);
         }
+        movePorts.zones = &windows->MoveZones();
         movePorts.show = [this](const Hud::MoveWindowView& view)
         {
             windows->ShowTheMoveWindow(view);
@@ -86,7 +88,7 @@ struct DialogDocuments
         return Hud::DrawTheOverlays(context, states);
     }
 
-    // The open dialog of `scene` as the HUD draws it, with these documents in place of the ported drawing.
+    // The open dialog of `scene` as the HUD draws it, with these documents as its ports.
     Core::Expected<void, std::string> Draw(DialogScene& scene)
     {
         Ui::GameHudContext context = DialogContextOf(scene);
@@ -178,7 +180,8 @@ struct DialogDocuments
     return states;
 }
 
-// Those whose fill goes to the end: the mix titles it stops at are drawn by the game, as far as they get.
+// Those whose fill goes to the end. The mix titles it stops at are not shown (the fill stops and the game ends): their
+// four cases in quads.txt are the original's record, without a reader.
 [[nodiscard]] inline std::vector<const DialogState*> BoxAndQuestionDocumentStates(const Tables::GameData& data)
 {
     std::vector<const DialogState*> states = BoxAndQuestionStates(data);

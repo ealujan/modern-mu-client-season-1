@@ -5,6 +5,7 @@
 #include "Render/Text/FontSet.h"
 #include "Render/Text/IGlyphRasterizer.h"
 #include "Ui/ChatLogWindow.h"
+#include "Ui/DialogZones.h"
 #include "Ui/OldWindowBase.h"
 #include "Ui/OldWindows.h"
 #include "Ui/Widget.h"
@@ -16,6 +17,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <optional>
+#include <span>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -91,14 +93,78 @@ Core::Expected<void, std::string> Answer(PanelDialogState& dialog, std::uint32_t
     }
     return CloseThePanelDialog(dialog);
 }
+
+struct PanelChoice
+{
+    std::size_t button = 0;
+    std::uint32_t reason = 0;
+};
+
+// The buttons the flags show, pressed in their order: the reason of the one released, if any.
+std::optional<std::uint32_t> ClickOneButton(PanelDialogState& dialog, const OldWindowGlobals& globals,
+                                            std::int32_t mouseX, std::int32_t mouseY, const DialogZones* zones,
+                                            std::span<const PanelChoice> choices)
+{
+    std::optional<Rect> taken;
+    for (std::size_t slot = 0; slot < choices.size(); ++slot)
+    {
+        const PanelChoice& choice = choices[slot];
+        const Rect box = PanelButtonBox(dialog, choice.button, static_cast<int>(slot), zones);
+        OldButton& button = dialog.buttons[choice.button];
+        // A press belongs to one place: under the first button, the second does not take one (season1's are apart).
+        // A button already pressed is still tested there, to take its release.
+        if (button.pressed != 1 && taken && taken->Contains({mouseX, mouseY}) && box.Contains({mouseX, mouseY}))
+            continue;
+        if (ClickTheButtonIn(button, box, globals, mouseX, mouseY))
+            return choice.reason;
+        taken = box;
+    }
+    return std::nullopt;
+}
+
+// 0x660623..: the timer, or the buttons of the flags.
+std::optional<std::uint32_t> ReasonOfTheStep(PanelDialogState& dialog, const OldWindowGlobals& globals,
+                                             std::int32_t mouseX, std::int32_t mouseY, std::uint32_t now,
+                                             const DialogZones* zones)
+{
+    if (ThePanelDialogTimedOut(dialog, now))
+        return PanelAnswerTimeout;
+    constexpr std::array<PanelChoice, 1> Ok{{{PanelOkButton, PanelAnswerOk}}};
+    constexpr std::array<PanelChoice, 2> YesNo{{{PanelOkButton, PanelAnswerOk}, {PanelNoButton, PanelAnswerNo}}};
+    constexpr std::array<PanelChoice, 2> ConfirmCancel{
+        {{PanelConfirmButton, PanelAnswerConfirm}, {PanelCancelButton, PanelAnswerCancel}}};
+    std::span<const PanelChoice> choices;
+    if ((dialog.flags & PanelDialogOk) != 0)
+        choices = Ok;
+    else if ((dialog.flags & PanelDialogYesNo) != 0)
+        choices = YesNo;
+    else if ((dialog.flags & PanelDialogConfirm) != 0)
+        choices = ConfirmCancel;
+    return ClickOneButton(dialog, globals, mouseX, mouseY, zones, choices);
+}
 } // namespace
 
 bool ClickTheButton(OldButton& button, const OldWindowGlobals& globals, std::int32_t mouseX, std::int32_t mouseY)
 {
-    OldWindowBase& base = button.base;
+    const OldWindowBase& base = button.base;
+    return ClickTheButtonIn(button, {.x = base.x, .y = base.y, .width = base.width, .height = base.height}, globals,
+                            mouseX, mouseY);
+}
+
+Rect PanelButtonBox(const PanelDialogState& dialog, std::size_t button, int slot, const DialogZones* zones)
+{
+    const OldWindowBase& base = dialog.buttons[button].base;
+    return ZoneOfTheOpeningOr(zones, dialog.openings, "boton", slot,
+                              {.x = base.x, .y = base.y, .width = base.width, .height = base.height});
+}
+
+bool ClickTheButtonIn(OldButton& button, const Rect& box, const OldWindowGlobals& globals, std::int32_t mouseX,
+                      std::int32_t mouseY)
+{
+    const OldWindowBase& base = button.base;
     if (base.state == DisabledWindow)
         return false;
-    if (Ui::MouseInRect(mouseX, mouseY, base.x, base.y, base.width, base.height, TopLeftRect))
+    if (Ui::MouseInRect(mouseX, mouseY, box.x, box.y, box.width, box.height, TopLeftRect))
     {
         globals.mouseOnUi = 1;
         if (globals.leftClick && globals.pressedButton == 0)
@@ -183,6 +249,7 @@ PanelDialogOpening OpenThePanelDialog(PanelDialogState& dialog, const PanelDialo
         dialog.height += FieldExtraHeight;
     dialog.timerStart = now;
     dialog.opened = now;
+    ++dialog.openings;
     dialog.timerEnd = dialog.timerMs + now;
     return PanelDialogOpening::Opened;
 }
@@ -289,7 +356,7 @@ bool ThePanelDialogTimedOut(const PanelDialogState& dialog, std::uint32_t now)
 
 Core::Expected<void, std::string> StepThePanelDialog(PanelDialogState& dialog, const OldWindowGlobals& globals,
                                                      std::int32_t mouseX, std::int32_t mouseY, std::uint32_t now,
-                                                     const PanelDialogAnswer& answer)
+                                                     const PanelDialogAnswer& answer, const DialogZones* zones)
 {
     if (dialog.opened == 0)
         return {};
@@ -301,31 +368,7 @@ Core::Expected<void, std::string> StepThePanelDialog(PanelDialogState& dialog, c
     // it after this one.
     if (dialog.hooks != PanelDialogHooks::None)
         return {};
-    const bool timedOut = ThePanelDialogTimedOut(dialog, now);
-    std::optional<std::uint32_t> reason;
-    if (timedOut)
-    {
-        reason = PanelAnswerTimeout;
-    }
-    else if ((dialog.flags & PanelDialogOk) != 0)
-    {
-        if (ClickTheButton(dialog.buttons[PanelOkButton], globals, mouseX, mouseY))
-            reason = PanelAnswerOk;
-    }
-    else if ((dialog.flags & PanelDialogYesNo) != 0)
-    {
-        if (ClickTheButton(dialog.buttons[PanelOkButton], globals, mouseX, mouseY))
-            reason = PanelAnswerOk;
-        else if (ClickTheButton(dialog.buttons[PanelNoButton], globals, mouseX, mouseY))
-            reason = PanelAnswerNo;
-    }
-    else if ((dialog.flags & PanelDialogConfirm) != 0)
-    {
-        if (ClickTheButton(dialog.buttons[PanelConfirmButton], globals, mouseX, mouseY))
-            reason = PanelAnswerConfirm;
-        else if (ClickTheButton(dialog.buttons[PanelCancelButton], globals, mouseX, mouseY))
-            reason = PanelAnswerCancel;
-    }
+    const std::optional<std::uint32_t> reason = ReasonOfTheStep(dialog, globals, mouseX, mouseY, now, zones);
     if (!reason)
         return {};
     return Answer(dialog, *reason, answer);

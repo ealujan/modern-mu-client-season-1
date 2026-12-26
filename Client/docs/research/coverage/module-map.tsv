@@ -30,8 +30,6 @@ game/Gui/DialogWindows.cpp	482	game/Gui	game/Gui	high	the dialogs family: season
 game/Gui/DialogMixFields.cpp	116	game/Gui	game/Gui	high	the chaos box and the jewel mix as dialogo-mezcla reads them
 game/Gui/DialogMixFields.h	75	game/Gui	game/Gui	high	the chaos box and the jewel mix as dialogo-mezcla reads them
 game/Gui/DialogWindows.h	259	game/Gui	game/Gui	high	the dialogs family: season1 documents dialogo-menu, dialogo-aviso, dialogo-caja, dialogo-pregunta, dialogo-mezcla and dialogo-paneles (model "panels"), and mover (model "move") (a Ui::DialogView)
-game/Hud/Dialogs/DialogViewDrawing.cpp	413	game/Hud/Dialogs	game/Hud/Dialogs	high	the dialogs family: the ported drawing from the dialog view, until the documents replace its tests
-game/Hud/Dialogs/DialogViewDrawing.h	37	game/Hud/Dialogs	game/Hud/Dialogs	high	the dialogs family: the ported drawing from the dialog view, until the documents replace its tests
 game/Hud/Dialogs/GameDialogBoxFill.cpp	187	game/Hud/Dialogs	game/Hud/Dialogs	high	the dialogs family: the message boxes' fill
 game/Hud/Dialogs/GameDialogFill.cpp	497	game/Hud/Dialogs	game/Hud/Dialogs	high	the dialogs family: 0x62db60 as a fill of the dialog view
 game/Hud/Dialogs/GameDialogFill.h	29	game/Hud/Dialogs	game/Hud/Dialogs	high	the dialogs family: 0x62db60 as a fill of the dialog view

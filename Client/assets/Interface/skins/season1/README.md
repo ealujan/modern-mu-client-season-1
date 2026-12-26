@@ -124,6 +124,8 @@ corner, `grid`, `deposit`, `withdraw` and `lock`, and its cross is the inventory
 (model `agreement`), with `acuerdo.rcss`; its zones are `window`, `checkbox`, `accept`, `back` and `close` (nothing is
 drawn where it closes). The zen, the fee and window 0x2000's words stand where season1's documents put them, apart from
 the zones.
+The real client showed 0 px of difference against the `Main` before the deletion in 13 states of the shop, the
+warehouse, window 0x2000 and the grids' numbers, on OpenGL and SDL GPU, at 1024 x 768 and 1920 x 1080.
 
 The login is seven documents, each on a model of its own and in area pixels (the bottom texts in the reference):
 `entrada.rml` (the account window, model `login`), `servidores.rml` (`servers`), `barra-entrada.rml` (`loginBar`),
@@ -329,10 +331,23 @@ open dialog's word (`modo-mezcla`, `joyas-menu`, `joyas-eleccion`, `joyas-separa
 
 The panels' dialog is `dialogo-paneles.rml`, over its own model (`panels`), with the old windows' button
 (`boton-viejo.rml`). Its box is `.paneles-caja`, the plate behind the text field `.paneles-fondo`, and the timer
-`#paneles-reloj-fondo` and `#paneles-reloj`. Each of its two buttons is a `.sitio` with one `.dentro`.
+`#paneles-reloj-fondo` and `#paneles-reloj`. Each of its two buttons is a `.sitio` with one `.dentro`, which holds its
+art and its zone `boton` (`mu-zone-index` 0 the OK, Yes or Confirm; 1 the No or Cancel). The `.sitio` has that number as
+`indice`, so `.sitio[indice="0"] .dentro` moves the first button alone.
 
 The /move window is `mover.rml`, over its own model (`move`), on the left canvas. Its backgrounds are `#mover-fondo`,
 `#mover-cierre` and `.mover-encima` (the row under the mouse), and the colors of its texts are written in the document.
+Each destination is a `.fila` with one `.dentro`, which holds its highlight, its texts and its zone `fila`; the close row
+is two places of class `cierre` (the red bar with the zone `cerrar`, and, drawn after the rows, its text), so one rule
+moves both.
 
-Neither of these two has a `mu-zone` yet: the game takes their clicks where the original draws, so moving a button or a
-row in a skin does not move where it is pressed.
+Their clicks come from those zones, under the same rule as the other dialogs':
+
+```css
+.sitio .dentro { left: 20dp; }
+.fila .dentro { top: 10dp; }
+.cierre .dentro { left: 20dp; }
+```
+
+With these documents the real client showed 0 px of difference against the `Main` before the deletion in 11 states of
+the dialogs and /move, two of them at 75 % interface size, on OpenGL and SDL GPU, at 1024 x 768 and 1920 x 1080.

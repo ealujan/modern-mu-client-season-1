@@ -32,7 +32,7 @@ enum class DialogLayer : std::uint8_t
 };
 
 // The documents season1 has, one for each DialogLayer, in its order. The game, the scene and the documents read this
-// table: a group without its document is drawn by the game.
+// table: a group without its document is not shown.
 inline constexpr std::array<std::string_view, 6> DialogDocumentNames{
     "dialogo-menu", "dialogo-aviso", "dialogo-caja", "dialogo-pregunta", "dialogo-mezcla", "dialogo-paneles"};
 
@@ -235,7 +235,7 @@ struct DialogItemBox
 
 class DialogZones;
 
-// What shows the view in place of the ported drawing.
+// What shows the view.
 struct DialogPorts
 {
     std::function<void(const DialogView& view)> show;      // at the dialog's point

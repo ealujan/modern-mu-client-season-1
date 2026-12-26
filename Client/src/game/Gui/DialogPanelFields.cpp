@@ -162,6 +162,7 @@ PanelDialogModel::PanelDialogModel()
 {
     FieldBinder bind(m_model);
     EachField(m_shown, bind);
+    m_model.Zone("boton");
 }
 
 Gui::GuiModel& PanelDialogModel::Model()

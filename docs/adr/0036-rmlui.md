@@ -142,8 +142,7 @@ The plan's Steps 2 and 3 built on it: the base that draws and the options panel.
   `dialogs`, drawn where the ported drawing was. `test_dialog_pixels` proves it for every recorded state of the two
   groups: the art pixel for pixel offscreen, 0 px on OpenGL and SDL GPU (lavapipe), at 1024 x 768 and 1920 x 1080, for
   every recorded state; the texts vertex by vertex (`test_season1_dialogs`). It was shown failing on purpose (the OK
-  moved by one dp: both sizes fail, thousands of pixels a state), then restored. The ported drawing from the view stays
-  until the family's last task, for the scenes without a GUI host and the recorded quads' tests.
+  moved by one dp: both sizes fail, thousands of pixels a state), then restored.
   The clicks come from the documents too (Emanuel, 2026-12-15: a skin may move a dialog's button and the click follows
   it): each button's `mu-zone`s, the game's own box until the document's first draw after each opening, and season1's
   zones are the original's numbers at every size (`test_dialog_zones`). A skin that moves a button moves its light and
@@ -152,8 +151,9 @@ The plan's Steps 2 and 3 built on it: the base that draws and the options panel.
   `dialogo-caja.rml` and `dialogo-pregunta.rml`, over the same model, with the frame in the template `s1-marco-caja`.
   `test_dialog_pixels` proves them: the art pixel for pixel offscreen, 0 px on OpenGL and SDL GPU (lavapipe), at
   1024 x 768 and 1920 x 1080, for every recorded state; the texts vertex by vertex (`test_season1_dialogs`). The two mix
-  titles the fill stops at are still drawn by the game, as far as they get. The dialog's 3D item stands in the zone
-  `objeto` under the same rule as the buttons (`test_dialog_zones`).
+  titles the fill stops at are not shown: the fill stops and the game ends. Their four recorded cases
+  (`mix-title-0x98-kind-28-cape-2` and `-cape-5` at both sizes) are the original's record, without a reader. The
+  dialog's 3D item stands in the zone `objeto` under the same rule as the buttons (`test_dialog_zones`).
 - **Step 6, the boxes' and the questions' clicks (dialogs Task 8).** Their buttons, arrows and answers are zones of the
   two documents, the game's own box until the first draw after each opening. season1's zones are the original's boxes,
   the openers' rectangles included, for every recorded state (`test_dialog_zones`); a skin that moves a button moves its
@@ -167,8 +167,22 @@ The plan's Steps 2 and 3 built on it: the base that draws and the options panel.
 - **Step 6, the panels' dialog and the /move window (dialogs Task 13).** They are `dialogo-paneles.rml` (model
   `panels`) and `mover.rml` (model `move`), models of their own so that the dialogs' openings and zones are not touched.
   `test_dialog_pixels` proves them: the art pixel for pixel offscreen, 0 px on OpenGL and SDL GPU (lavapipe), at
-  1024 x 768 and 1920 x 1080, for every recorded state; the texts vertex by vertex (`test_season1_dialogs`). The game
-  still takes their clicks.
+  1024 x 768 and 1920 x 1080, for every recorded state; the texts vertex by vertex (`test_season1_dialogs`).
+- **Step 6, the panels' dialog's and /move's clicks (dialogs Task 14).** Their buttons (`boton`), rows (`fila`) and close
+  row (`cerrar`) are zones of the two documents, the game's own box until the first draw after each opening. season1's
+  zones are the original's boxes for every recorded state (`test_dialog_zones`); a skin that moves a button or a row
+  moves its light and its press (`test_dialog_zones`: `EveryPlaceOfThePanelsDialogAndMoveIsPressedWhereItsZoneIs` and
+  `AMovedPanelsButtonAndMoveRowAreLitWhereTheirZonesAre`; in the game's scene, `test_dialog_scenes`, the skin
+  `movida`).
+- **Step 6, the dialogs' ported drawing (dialogs Task 15).** It is deleted (`DialogViewDrawing`, the panels' dialog's
+  quads, the /move window's and the bundle list's): without their ports nothing of the family is drawn. Its tests stand
+  on the views, the documents' vertices and the scenes, and the recordings stay. The family's claim: the art pixel for
+  pixel offscreen, 0 px on OpenGL and SDL GPU (lavapipe), at 1024 × 768 and 1920 × 1080, for every recorded state; the
+  texts vertex by vertex. A skin moves a dialog's buttons and their clicks follow (Emanuel, 2026-12-15). The real client
+  agrees: 0 px against the `Main` of `da5a25e0` (where the panels' dialog and /move were still ported code, and the other
+  dialogs already documents) in 11 states, two of them at 75 % interface size, on OpenGL and SDL GPU, at 1024 × 768 and
+  1920 × 1080; two pairs of the first run differed only in the hero's cell (a held click) and were 0 px when repeated.
+  The Esc menu's buttons, a party request's yes and no, and a row and the close of /move sent the same packets.
 - **The skins in two kinds of build (`MU_SKIN_FOLDER`).**
   - **On, the default: a development build.** `Main` reads the skins from `Client/assets/Interface` at the path fixed
     when CMake configured the build, and has the skin tools: the reload when a file is saved and with Ctrl+R, RmlUi's
@@ -284,3 +298,9 @@ local one is the shared build of 6.3; CI's static Linux triplet adds roughly the
   their ported drawing is deleted. The pixel claim: the art pixel for pixel offscreen, 0 px on OpenGL and SDL GPU
   (lavapipe), at 1024 × 768 and 1920 × 1080, for every recorded state; the texts vertex by vertex. Their places come
   from the documents' zones.
+  The real client agrees for this family's three items (2026-12-26): 0 px against the `Main` of main in 13 states of the
+  shop, the warehouse, window 0x2000 and the numbers of the trade and the personal shop, on both backends and at both
+  sizes, and the same screens after each click. The packets are the same too, but for how many times a held click on
+  "repair all" sends its own: once or twice in both, by the frame. The cells' marks, a castle's tax above 0 and the
+  numbers of the chaos box and the trainer were not captured: `test_npc_window_pixels` and `test_grid_number_pixels`
+  stand for them.
