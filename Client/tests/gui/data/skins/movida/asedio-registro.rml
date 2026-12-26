@@ -1,7 +1,7 @@
 <rml>
 <head>
     <link type="text/rcss" href="../season1/asedio.rcss"/>
-    <!-- A skin that moves the register button (another place for each page), the guilds' list 20 units left, the first
+    <!-- A skin that moves the register button (another place for each page), the guilds' list 20 units left and 30 down, the first
          tab 10 units left and the third tab's click box 40 units up: their art, their texts and the zones the game
          reads. Nothing else differs from season1's. -->
     <style>
@@ -9,7 +9,7 @@
         body #register[place="marcas"] { top: 229dp; }
         body #register[place="lista"] { top: 337dp; }
         body .tab[row="0"] { left: 455dp; }
-        body #list-zone { left: 450dp; }
+        body #list-zone { left: 450dp; top: 155dp; }
         body .tab-click[row="2"] { top: 51dp; }
     </style>
     <link type="text/template" href="boton-viejo.rml"/>

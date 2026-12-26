@@ -130,6 +130,16 @@ protected:
         return "movida";
     }
 
+    void Wheel(int x)
+    {
+        Client::Tests::ScenePress press{.gesture = Client::Tests::Gesture::Wheel,
+                                        .canvas = Client::Render::Canvas::Right,
+                                        .reference = {static_cast<float>(x), 250.0f},
+                                        .note = {}};
+        press.notches = -2.0f;
+        static_cast<void>(Play(press));
+    }
+
     [[nodiscard]] const Client::Ui::OldButton& Held(Client::CastleSiege::CastleButtonId id)
     {
         using Client::CastleSiege::CastleButtonId;
@@ -220,32 +230,38 @@ TEST_F(MovedCastleZonesTest, AMovedButtonMovesItsClickAFrameLater)
     EXPECT_GT(MutableWorld().Panels().delegated.panelDialog.lineCount, 0);
 }
 
-TEST_F(MovedCastleZonesTest, AMovedListMovesItsRowsAndItsWheel)
+// The list hangs from its bottom: moved 20 units left and 30 down, its bar and its rows go with it.
+TEST_F(MovedCastleZonesTest, AMovedListMovesItsBarItsRowsAndItsWheel)
 {
-    Open("registro-5-lista-40");
-    Run("drawn");
-    // The skin's third tab is clicked 40 units up, so the state's own click missed it.
-    ASSERT_EQ(Castle().registration.tab, 0);
-    Click({600, 59});
-    Run("drawn");
-    ASSERT_EQ(Castle().registration.tab, 2);
-    auto& list = Castle().registration.registeredGuildList;
-    EXPECT_EQ(list.base.x, 450);
-    const auto first = list.scroll;
-    const auto wheel = [this](int x)
+    for (const std::string_view state : {"registro-1-lista-40", "registro-5-lista-40"})
     {
-        Client::Tests::ScenePress press{.gesture = Client::Tests::Gesture::Wheel,
-                                        .canvas = Client::Render::Canvas::Right,
-                                        .reference = {static_cast<float>(x), 250.0f},
-                                        .note = {}};
-        press.notches = -2.0f;
-        static_cast<void>(Play(press));
-    };
-    // The original's place beyond the moved list's right edge.
-    wheel(624);
-    EXPECT_EQ(list.scroll, first);
-    wheel(455);
-    EXPECT_NE(list.scroll, first);
+        SCOPED_TRACE(state);
+        Clear();
+        Open(state);
+        Run("drawn");
+        // The skin's third tab is clicked 40 units up, so the state's own click missed it.
+        ASSERT_EQ(Castle().registration.tab, 0);
+        Click({600, 59});
+        Run("drawn");
+        ASSERT_EQ(Castle().registration.tab, 2);
+        auto& registration = Castle().registration;
+        auto& list = state == "registro-1-lista-40" ? registration.siegeGuildList : registration.registeredGuildList;
+        EXPECT_EQ((Rect{list.base.x, list.base.y, list.base.width, list.base.height}), (Rect{450, 390, 157, 235}));
+        // The bar, under the arrow at the list's new top.
+        EXPECT_EQ(list.barTop, 167.0f);
+        // The original's top row is above the moved list, whose bottom row takes the click.
+        const auto chosen = list.selection;
+        Click({480, 130});
+        EXPECT_EQ(list.selection, chosen);
+        Click({480, 383});
+        EXPECT_EQ(list.selection, list.scroll + 1);
+        const auto first = list.scroll;
+        // The original's place beyond the moved list's right edge.
+        Wheel(624);
+        EXPECT_EQ(list.scroll, first);
+        Wheel(455);
+        EXPECT_NE(list.scroll, first);
+    }
 }
 
 // A window opened again has not been laid out since: the original's boxes until it is drawn.
