@@ -4,6 +4,7 @@
 #include "Core/Expected.h"
 #include "Crt/CrtRandom.h"
 #include "Items/ItemsState.h"
+#include "Kernel/WindowLayouts.h"
 #include "Kernel/PetStats.h"
 #include "Tables/ItemRecord.h"
 #include "Protocol/Session/Logout.h"
@@ -32,6 +33,7 @@
 #include <cstdint>
 #include <format>
 #include <optional>
+#include <span>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -45,34 +47,6 @@ namespace Codes = Tables::ItemCodes;
 // 0x724580 at 4: 0x44b4e0 and 0x44b510 do nothing (*static*: nobody writes it that way).
 constexpr std::int32_t IdleMode = 4;
 
-// A window or a button: [left, right) × [top, bottom), signed, like the original's JL and JGE.
-struct Rect
-{
-    std::int32_t left = 0;
-    std::int32_t top = 0;
-    std::int32_t right = 0;
-    std::int32_t bottom = 0;
-};
-
-// 0x44b54f..0x44b56c and 0x44b941..0x44b95e: the window of modes 1 and 2, whose mouse belongs to the UI (0x775857c).
-constexpr Rect SmallWindow{.left = 0xd5, .top = 0x5a, .right = 0x1aa, .bottom = 0x122};
-// 0x44d03b..0x44d05c: mode 3's.
-constexpr Rect BoxWindow{.left = 0x104, .top = 0, .right = 0x1c2, .bottom = 0x1b1};
-// 0x44b5aa..0x44b5c8 and 0x44b99c..0x44b9be: the close button of modes 1 and 2.
-constexpr Rect SmallClose{.left = 0x189, .top = 0x109, .right = 0x1a1, .bottom = 0x121};
-// 0x44d063..0x44d08e and 0x44d61c..0x44d63b: mode 3's mix and close buttons.
-constexpr Rect MixButton{.left = 0x14f, .top = 0x12c, .right = 0x17b, .bottom = 0x14c};
-constexpr Rect BoxClose{.left = 0x118, .top = 0x18b, .right = 0x130, .bottom = 0x1a3};
-// The buttons of modes 1 and 2, 0x78 × 0x16: mode 1's from 0xb4 every 0x1e up to 0x10e (three, 0x44b57b..0x44b5a8),
-// mode 2's from 0x96 every 0x3c (two, 0x44b96d..0x44b99a).
-constexpr std::int32_t ButtonLeft = 0x103;
-constexpr std::int32_t ButtonRight = 0x17b;
-constexpr std::int32_t ButtonHeight = 0x16;
-constexpr std::int32_t ButtonsEnd = 0x10e;
-constexpr std::int32_t MenuFirstTop = 0xb4;
-constexpr std::int32_t MenuStep = 0x1e;
-constexpr std::int32_t RecoveryFirstTop = 0x96;
-constexpr std::int32_t RecoveryStep = 0x3c;
 // 0x44b5e3..0x44b605: the menu's buttons.
 constexpr std::size_t RecoveryButton = 0;
 constexpr std::size_t BoxButton = 1;
@@ -115,10 +89,11 @@ constexpr std::array<std::uint32_t, 3> MixPrices{0, 5'000'000, 1'000'000};
 constexpr std::uint8_t HorseMixKind = 0x0d;
 constexpr std::uint8_t RavenMixKind = 0x0e;
 
-bool Inside(const Ui::GameUiContext& context, const Rect& rect)
+// [left, left + width) × [top, top + height), signed, like the original's JL and JGE. The boxes are on the screen.
+bool Inside(const Ui::GameUiContext& context, const Kernel::LayoutBox& box)
 {
-    return context.mouseX >= rect.left && context.mouseX < rect.right && context.mouseY >= rect.top &&
-           context.mouseY < rect.bottom;
+    return context.mouseX >= box.left && context.mouseX < box.left + box.width && context.mouseY >= box.top &&
+           context.mouseY < box.top + box.height;
 }
 
 // 0x7d36874 and 0x7d366d4 at 0.
@@ -128,16 +103,14 @@ void ConsumeTheClick(Kernel::MouseState& mouse)
     mouse.pendingClick = false;
 }
 
-// The button of `count` from `firstTop` every `step` under the mouse with the click, as 0x44b580 and 0x44b972 walk
-// them.
-std::optional<std::size_t> PressedButton(const Ui::GameUiContext& context, std::int32_t firstTop, std::int32_t step)
+// The button under the mouse with the click, walked in their order as 0x44b580 and 0x44b972 walk them.
+std::optional<std::size_t> PressedButton(const Ui::GameUiContext& context, std::span<const Kernel::LayoutBox> buttons)
 {
     if (!context.world.Mouse().pendingClick)
         return std::nullopt;
-    std::size_t button = 0;
-    for (std::int32_t top = firstTop; top < ButtonsEnd; top += step, ++button)
+    for (std::size_t button = 0; button < buttons.size(); ++button)
     {
-        if (Inside(context, Rect{.left = ButtonLeft, .top = top, .right = ButtonRight, .bottom = top + ButtonHeight}))
+        if (Inside(context, buttons[button]))
             return button;
     }
     return std::nullopt;
@@ -318,12 +291,13 @@ Core::Expected<void, std::string> StepTheTrainer(const Ui::GameUiContext& contex
 
 Core::Expected<void, std::string> StepTheTrainerMenu(const Ui::GameUiContext& context, Ui::PanelRegistry& panels)
 {
-    if (Inside(context, SmallWindow))
+    const Kernel::TrainerLayout& layout = context.world.GameUi().npcLayouts.trainer;
+    if (Inside(context, layout.small))
         context.world.GameUi().mouseOnUi = 1;
-    const std::optional<std::size_t> pressed = PressedButton(context, MenuFirstTop, MenuStep);
+    const std::optional<std::size_t> pressed = PressedButton(context, layout.menu);
     if (!pressed)
     {
-        if (!Inside(context, SmallClose) || !context.world.Mouse().pendingClick)
+        if (!Inside(context, layout.smallClose) || !context.world.Mouse().pendingClick)
             return {};
         ConsumeTheClick(context.world.Mouse());
         auto closed = CloseTheTrainer(context.world, context.inventory, context.sendNpcWindow);
@@ -351,12 +325,13 @@ Core::Expected<void, std::string> StepTheTrainerMenu(const Ui::GameUiContext& co
 Core::Expected<void, std::string> StepThePetRecovery(const Ui::GameUiContext& context, Items::ItemsState& items)
 {
     Kernel::MouseState& mouse = context.world.Mouse();
-    if (Inside(context, SmallWindow))
+    const Kernel::TrainerLayout& layout = context.world.GameUi().npcLayouts.trainer;
+    if (Inside(context, layout.small))
         context.world.GameUi().mouseOnUi = 1;
-    const std::optional<std::size_t> pressed = PressedButton(context, RecoveryFirstTop, RecoveryStep);
+    const std::optional<std::size_t> pressed = PressedButton(context, layout.recovery);
     if (!pressed)
     {
-        if (!Inside(context, SmallClose) || !mouse.pendingClick)
+        if (!Inside(context, layout.smallClose) || !mouse.pendingClick)
             return {};
         ConsumeTheClick(mouse);
         auto closed = CloseTheTrainer(context.world, context.inventory, context.sendNpcWindow);
@@ -398,9 +373,10 @@ Core::Expected<void, std::string> StepThePetRecovery(const Ui::GameUiContext& co
 Core::Expected<void, std::string> StepTheTrainerBox(const Ui::GameUiContext& context, Ui::PanelRegistry& panels)
 {
     Kernel::MouseState& mouse = context.world.Mouse();
-    if (Inside(context, BoxWindow))
+    const Kernel::TrainerLayout& layout = context.world.GameUi().npcLayouts.trainer;
+    if (Inside(context, layout.box))
         context.world.GameUi().mouseOnUi = 1;
-    if (Inside(context, MixButton) && mouse.pendingClick)
+    if (Inside(context, layout.mix) && mouse.pendingClick)
     {
         ConsumeTheClick(mouse);
         const std::uint8_t kind = context.world.Panels().delegated.field724584;
@@ -414,7 +390,7 @@ Core::Expected<void, std::string> StepTheTrainerBox(const Ui::GameUiContext& con
                 return sent;
         }
     }
-    if (Inside(context, BoxClose) && mouse.pendingClick)
+    if (Inside(context, layout.boxClose) && mouse.pendingClick)
     {
         ConsumeTheClick(mouse);
         // 0x44d661: 0x65cae0(0x8000, 0).

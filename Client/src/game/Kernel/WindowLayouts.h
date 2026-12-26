@@ -11,6 +11,11 @@
 // the corner (HudState::inventoryX and inventoryY, which the event chips and window 0x2000 share) and a skin's
 // document writes the places; the steps, the 3D items, the numbers and Items add them to whatever corner the frame
 // holds, as the original adds its constants.
+//
+// The NPC windows share one corner (0x78aba28) with the event NPCs' and the castle's craft list. Each window has its
+// own layout, and no window reads another's: its `window` box is in screen units (the corner its draw writes, and the
+// UI's box) and its other boxes count from the corner the frame holds. A window that joins them (the event NPCs',
+// devilSquare and bloodCastle) adds its member to NpcWindowLayouts and reads only that one.
 namespace Client::Kernel
 {
 // A place of a window, in reference units from its corner.
@@ -174,4 +179,149 @@ struct QuestLayout
 
     friend bool operator==(const QuestLayout&, const QuestLayout&) = default;
 };
+
+namespace Detail
+{
+constexpr std::array<LayoutBox, 11> DefaultKeypadBoxes()
+{
+    std::array<LayoutBox, 11> boxes{};
+    for (std::size_t key = 0; key < boxes.size(); ++key)
+        boxes[key] = LayoutBox{223 + 40 * static_cast<std::int32_t>(key % 5),
+                               150 + 40 * static_cast<std::int32_t>(key / 5), 32, 32};
+    return boxes;
+}
+} // namespace Detail
+
+// The NPC shop (0x5f4720, its step 0x5ed960 and the sale 0x5decd9).
+struct ShopLayout
+{
+    LayoutBox window{260, 0, 190, 433};
+    LayoutBox grid{15, 50, 160, 300};
+    // Where a dropped item is sold, wider and taller than the grid.
+    LayoutBox sellArea{15, 50, 180, 320};
+    LayoutBox buy{25, 365, 24, 24};
+    LayoutBox sell{55, 365, 24, 24}; // drawn only: no step clicks it
+    LayoutBox repair{85, 365, 24, 24};
+    LayoutBox repairAll{115, 365, 24, 24};
+
+    friend bool operator==(const ShopLayout&, const ShopLayout&) = default;
+};
+
+// The warehouse (0x5f4e30, its step 0x5ea060). Its close button is the inventory's (InventoryLayout::npcClose).
+struct VaultLayout
+{
+    LayoutBox window{260, 0, 190, 433};
+    LayoutBox grid{15, 50, 160, 300};
+    LayoutBox deposit{26, 390, 24, 24};
+    LayoutBox withdraw{76, 390, 24, 24};
+    LayoutBox lock{126, 390, 24, 24};
+
+    friend bool operator==(const VaultLayout&, const VaultLayout&) = default;
+};
+
+// The chaos box (0x5febf0, its step 0x5fe610). Its close button is the inventory's.
+struct ChaosBoxLayout
+{
+    LayoutBox window{260, 0, 190, 433};
+    LayoutBox grid{15, 110, 160, 80};
+    LayoutBox mix{75, 300, 44, 32};
+
+    friend bool operator==(const ChaosBoxLayout&, const ChaosBoxLayout&) = default;
+};
+
+// The castle's craft list, which shows the chaos box's cells in its own window.
+struct CastleCraftLayout
+{
+    LayoutBox window{260, 0, 190, 433};
+    LayoutBox grid{15, 110, 160, 80};
+
+    friend bool operator==(const CastleCraftLayout&, const CastleCraftLayout&) = default;
+};
+
+// Window 0x2000 (its step 0x5e74f0): its draw writes the inventory's corner, and the boxes count from that one.
+struct AgreementLayout
+{
+    LayoutBox window{450, 0, 190, 433};
+    LayoutBox checkbox{25, 240, 16, 16};
+    LayoutBox accept{35, 320, 120, 24};
+    LayoutBox back{35, 350, 120, 24};
+    LayoutBox close{25, 395, 24, 24};
+
+    friend bool operator==(const AgreementLayout&, const AgreementLayout&) = default;
+};
+
+// The pet trainer (0x44b510, its steps 0x44b4e0). All in screen units: it has no corner.
+struct TrainerLayout
+{
+    // The window of the menu and of the recovery.
+    LayoutBox small{213, 90, 213, 200};
+    // The third one is not drawn and its press spends the click.
+    std::array<LayoutBox, 3> menu{{{259, 180, 120, 22}, {259, 210, 120, 22}, {259, 240, 120, 22}}};
+    std::array<LayoutBox, 2> recovery{{{259, 150, 120, 22}, {259, 210, 120, 22}}};
+    LayoutBox smallClose{393, 265, 24, 24};
+    // Where the close button's art and help are, one unit to the right of its click (Q-C958).
+    LayoutBox smallCloseHelp{394, 265, 24, 24};
+    // The window of the box.
+    LayoutBox box{260, 0, 190, 433};
+    LayoutBox grid{275, 110, 160, 80};
+    LayoutBox mix{335, 300, 44, 32};
+    LayoutBox boxClose{280, 395, 24, 24};
+
+    friend bool operator==(const TrainerLayout&, const TrainerLayout&) = default;
+};
+
+// The warehouse's keypad (0x5e9b10), in screen units on the Hud canvas: what is clicked, not what is drawn (Q-C923).
+struct KeypadLayout
+{
+    std::array<LayoutBox, 11> keys = Detail::DefaultKeypadBoxes();
+    LayoutBox ok{265, 235, 70, 21};
+    LayoutBox cancel{343, 235, 70, 21};
+
+    friend bool operator==(const KeypadLayout&, const KeypadLayout&) = default;
+};
+
+struct NpcWindowLayouts
+{
+    ShopLayout shop;
+    VaultLayout vault;
+    ChaosBoxLayout chaosBox;
+    CastleCraftLayout castleCraft;
+    AgreementLayout agreement;
+    TrainerLayout trainer;
+    KeypadLayout keypad;
+
+    friend bool operator==(const NpcWindowLayouts&, const NpcWindowLayouts&) = default;
+};
+
+// The trade (0x5f3b40, its step 0x5ecde0), from its corner (HudState::tradeX, tradeY) but `window`.
+struct TradeLayout
+{
+    LayoutBox window{260, 0, 190, 433};
+    LayoutBox otherGrid{15, 70, 160, 80};
+    LayoutBox ownGrid{15, 270, 160, 80};
+    LayoutBox money{26, 390, 24, 24};
+    LayoutBox ok{97, 390, 24, 24};
+    LayoutBox close{137, 390, 24, 24};
+
+    friend bool operator==(const TradeLayout&, const TradeLayout&) = default;
+};
+
+// The personal shops (0x5f3030, their step 0x5ea290), from their corner (PersonalShopState::windowX, windowY) but
+// `window`.
+struct PersonalShopLayout
+{
+    LayoutBox window{260, 0, 190, 433};
+    LayoutBox grid{15, 110, 160, 80};
+    LayoutBox open{30, 396, 56, 24};
+    LayoutBox close{105, 396, 56, 24};
+    LayoutBox title{20, 65, 150, 24};
+
+    friend bool operator==(const PersonalShopLayout&, const PersonalShopLayout&) = default;
+};
+
+// The grid of the chaos box's 32 cells: its own window's, or the castle's craft list's.
+[[nodiscard]] constexpr const LayoutBox& ChaosGridOf(const NpcWindowLayouts& layouts, bool chaosBoxOpen)
+{
+    return chaosBoxOpen ? layouts.chaosBox.grid : layouts.castleCraft.grid;
+}
 } // namespace Client::Kernel
