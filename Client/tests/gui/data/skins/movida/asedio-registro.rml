@@ -47,9 +47,10 @@
     <!-- The lines of a page without a list; a list's headers come after its frame. -->
     <div data-for="line : lines">
     <div>
-        <mu-text class="line" data-if="page != 'lista' || line.slot != 'cabecera'" background="00000000" data-attr-mode="'alpha-notest'" data-attr-slot="line.slot"
-                 data-attr-font="line.kind == 'normal' ? 'normal' : 'bold'"
-                 data-attr-text-color="line.kind == 'alcanza' ? 'ff64ffff' : line.kind == 'no-alcanza' ? 'ff3264ff' : line.kind == 'rosa' ? 'ff947bbb' : line.kind == 'negro' ? 'ff000000' : 'ffffffff'"
+        <mu-text class="line" mode="alpha-notest" background="00000000"
+                 data-attr-slot="line.slot" data-attr-font="line.kind == 'normal' ? 'normal' : 'bold'"
+                 data-attr-text-color="line.kind == 'alcanza' ? 'ff64ffff'
+                                       : line.kind == 'no-alcanza' ? 'ff3264ff' : 'ffffffff'"
                  data-attr-text="line.text" data-attr-columns="line.columns"/>
     </div>
     </div>
