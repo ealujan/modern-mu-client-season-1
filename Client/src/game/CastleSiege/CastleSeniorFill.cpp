@@ -8,7 +8,6 @@
 #include "Core/Windows1252.h"
 #include "Crt/SprintfFormat.h"
 #include "Kernel/NpcGrids.h"
-#include "Kernel/OwnCharacterRecord.h"
 #include "Kernel/WorldState.h"
 #include "Render/PackedColor.h"
 #include "Render/Text/FontSet.h"
@@ -18,6 +17,8 @@
 #include "Ui/ItemMarks.h"
 #include "Ui/PanelRegistry.h"
 #include "Ui/Widget.h"
+#include "Ui/GridCells.h"
+#include <span>
 
 #include <array>
 #include <bit>
@@ -341,17 +342,12 @@ Core::Expected<void, std::string> Taxes(Ui::GameHudContext& context, CastleSiege
     return Money(context, window, data, view);
 }
 
-// Each cell's art by its item, and its tint by its warning: a warning without a kind keeps the previous cell's.
+// The 8 x 4 cells the craft shows of the chaos box's; white holds before the first.
 void Cells(const Kernel::NpcGrids& grids, CastleSeniorView& view)
 {
     constexpr std::size_t Count = 8 * 4;
     Ui::ItemMark mark = Ui::ItemMark::Normal;
-    for (std::size_t i = 0; i < Count; ++i)
-    {
-        const Kernel::ItemState& item = grids.chaosBox[i];
-        mark = Ui::ItemMarkOf(item, mark);
-        view.cells.push_back(CellWord(item.id != Kernel::EmptyOwnItemId, mark));
-    }
+    view.cells = Ui::GridCellsOf(std::span(grids.chaosBox).first(Count), mark);
 }
 
 // 0x668d50.
