@@ -328,6 +328,25 @@ TEST_F(Season1LoginTest, ASkinWithoutAZoneKeepsTheOriginalBox)
     EXPECT_EQ(bare.Bounds(windows.area), original);
 }
 
+// A window's boxes are sized by the game: the documents are loaded before it gives them, and no zone is warned about.
+TEST_F(Season1LoginTest, NothingIsLoggedOpeningAndDrawingTheDocuments)
+{
+    Open({1024, 768});
+    ASSERT_FALSE(HasFatalFailure());
+    m_documents->host->Update();
+
+    ExpectTheZonesOn({1024, 768});
+    const CanvasTransform on = WindowsOn({1024, 768});
+    Render::GuiDrawList list;
+    m_windows->login->Draw(on, list);
+    m_windows->bar->Draw(on, list);
+    m_windows->menu->Draw(on, list);
+    m_windows->notice->Draw(on, list);
+
+    Tests::ExpectNoWarning(m_documents->sink);
+    m_windows.reset(); // Before the list they drew into goes.
+}
+
 // Call 3 of the plan: before a window's first draw after EACH opening, its zones are the original's box. A document
 // that was shown before holds the last layout of an earlier opening (another kind of notice, another screen), which a
 // window reopened in a step, with no draw in between, must not read.

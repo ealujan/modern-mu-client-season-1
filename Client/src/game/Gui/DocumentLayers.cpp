@@ -21,9 +21,9 @@ namespace Client::GameGui
 {
 Core::Expected<std::unique_ptr<DocumentLayers>, std::string>
 DocumentLayers::Open(Gui::GuiHost& host, Gui::GuiModel& model, std::span<const std::string_view> documents,
-                     Gui::GuiUnits units)
+                     Gui::GuiUnits units, Gui::GuiDebugging debugging)
 {
-    auto opened = host.OpenSet(documents, model, Gui::GuiInput::Passes, units);
+    auto opened = host.OpenSet(documents, model, Gui::GuiInput::Passes, units, debugging);
     if (!opened.HasValue())
         return Core::Unexpected(std::move(opened).Error());
     std::unique_ptr<DocumentLayers> layers(new DocumentLayers(host));

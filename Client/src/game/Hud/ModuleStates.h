@@ -74,6 +74,7 @@ namespace Client::Ui
 {
 struct SlidesPorts;
 struct DialogPorts;
+struct CursorPorts;
 } // namespace Client::Ui
 
 namespace Client::Hud
@@ -85,6 +86,7 @@ struct FriendIconsPorts;
 struct HeroNoticesPorts;
 struct GridNumbersPorts;
 struct InventoryPorts;
+struct MapBannerPorts;
 struct MovePorts;
 
 // The other modules' states that the HUD steps and draws.
@@ -119,7 +121,7 @@ struct ModuleStates
     const FriendIconsPorts* friendIcons = nullptr;
     // The notices' documents, if the scene has them: stages 6 to 10 show them their views.
     const HeroNoticesPorts* heroNotices = nullptr;
-    // The banner's document, if the scene has it: stage 15 shows it its view.
+    // The slide banner's document, if the scene has it: stage 15 shows it its view.
     const Ui::SlidesPorts* slides = nullptr;
     // The shop signs' document, if the scene has it: stage 13 shows it its view.
     const PersonalShop::ShopSignsPorts* shopSigns = nullptr;
@@ -127,5 +129,9 @@ struct ModuleStates
     const Ui::DialogPorts* dialogs = nullptr;
     // The /move window's document, if the scene has it: it sees the window's view at the overlays.
     const MovePorts* move = nullptr;
+    // The cursor's document, if the scene has it: it sees the view at each of the two cursors.
+    const Ui::CursorPorts* cursor = nullptr;
+    // The map banner's document, if the scene has it: it sees the view at stage 19.
+    const MapBannerPorts* mapBanner = nullptr;
 };
 } // namespace Client::Hud

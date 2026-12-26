@@ -137,6 +137,23 @@ protected:
     }
 };
 
+// A window's boxes are sized by the game: the documents are loaded before it gives them, and no zone is warned about.
+TEST_F(Season1SelectionTest, NothingIsLoggedOpeningAndDrawingTheDocuments)
+{
+    Open({1024, 768});
+    ASSERT_FALSE(HasFatalFailure());
+    m_documents->host->Update();
+
+    ExpectTheZonesOn({1024, 768});
+    const CanvasTransform on = WindowsOn({1024, 768});
+    Render::GuiDrawList list;
+    m_windows->bar->Draw(on, list);
+    m_windows->create->Draw(on, list);
+
+    Tests::ExpectNoWarning(m_documents->sink);
+    m_windows.reset(); // Before the list they drew into goes.
+}
+
 // The zones of the selection's documents are the original's boxes, at both sizes, after a resize and with the
 // interface at 150 percent (what the documents lay out on follows the area).
 TEST_F(Season1SelectionTest, TheDocumentsZonesAreTheOriginalBoxes)

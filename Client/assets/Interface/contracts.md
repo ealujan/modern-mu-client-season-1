@@ -1971,3 +1971,29 @@ Notes:
   their number: repair or buy 1 (`actButton`), life 2, defense 3, recovery 4, taxes 5 (`applyButton`), money 6 and
   craft 7; `grilla`, the craft's cells, and `cerrar`. The craft's window is `ventana` moved 3 units to the right
   and its grid starts 2 units above `grilla`. The game reads nothing from `solapa`, `puerta` and `estatua`.
+
+## cursor
+
+| Field | Kind |
+| --- | --- |
+| `kind` | string |
+| `left` | exact float |
+| `top` | exact float |
+| `width` | exact float |
+| `talkFrame` | int |
+
+Notes:
+
+- `kind` is one of `normal`, `apretado`, `no-mover`, `recoger`, `hablar`, `apoyarse`, `sentarse`, `atacar`, `atacar-asedio`, `comandos`, `reparar`, `reparar-girado` or `reparar-derecho`.
+- `left` and `top` are the art's top left corner, or its centre with `reparar-girado` and `reparar-derecho`; `width` is the art's: 24 units, less on a screen wider than 4:3.
+- `talkFrame` is `hablar`'s frame, 0 to 5.
+
+## mapBanner
+
+| Field | Kind |
+| --- | --- |
+| `shown` | bool |
+| `image` | string |
+| `opacity` | exact float |
+| `left` | exact float |
+| `top` | exact float |

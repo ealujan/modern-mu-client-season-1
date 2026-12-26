@@ -3,6 +3,7 @@
 #include "Core/Expected.h"
 #include "FrontEnd/LoginViews.h"
 #include "GameApi.h"
+#include "Gui/CursorWindow.h"
 #include "Gui/FrontEndWindow.h"
 #include "Gui/GuiHost.h"
 #include "Ui/MenuBar.h"
@@ -30,5 +31,6 @@ struct GAME_API LoginWindows
     std::unique_ptr<FrontEndWindow<FrontEnd::EscapeView>> menu;        // menu, "menu"
     std::unique_ptr<FrontEndWindow<Ui::NoticeView>> notice;            // aviso, "notice"
     std::unique_ptr<FrontEndWindow<FrontEnd::LoginTextsView>> texts;   // entrada-textos, "loginTexts"
+    std::unique_ptr<CursorWindow> cursor;                              // cursor, "cursor"
 };
 } // namespace Client::GameGui
