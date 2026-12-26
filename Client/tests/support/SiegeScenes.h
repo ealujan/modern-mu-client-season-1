@@ -1,0 +1,133 @@
+#pragma once
+
+#include "Core/PixelSize.h"
+#include "Kernel/ActorState.h"
+#include "Kernel/GuildDirectory.h"
+#include "Kernel/HudState.h"
+#include "Kernel/MouseState.h"
+#include "Kernel/WorldState.h"
+#include "Ui/GameUiState.h"
+#include "Ui/Widget.h"
+#include "support/EventMaps.h"
+#include "support/GuiParity.h"
+#include "support/GuiScenes.h"
+
+#include <cstddef>
+#include <cstdint>
+#include <functional>
+#include <optional>
+#include <span>
+#include <string>
+#include <string_view>
+#include <utility>
+#include <vector>
+
+// The castle battle's interface (interface step 6, family 8): a game scene on map 30 where each recorded state is
+// opened by the server's packets and the game's own openers, each piece's drawing on its own batch, and what a press
+// can change (data/siege/).
+namespace Client::Tests
+{
+enum class SiegePiece : std::uint8_t
+{
+    Holders,
+    Clock,
+};
+
+// The hero's cell of the scene's entry: inside the switch holders' zone.
+inline constexpr std::uint8_t SiegeHomeX = 175;
+inline constexpr std::uint8_t SiegeHomeY = 205;
+
+// What a press does not set and the draw reads. The mouse is in the piece's canvas units.
+struct SiegeInputs
+{
+    Ui::Point mouse{};
+    float worldClock = 0.0f;
+    // The milliseconds from the clock's tick to the draw's.
+    std::uint32_t elapsed = 0;
+};
+
+// One state's draw: its quads, the batch after it and what it leaves.
+struct SiegeDrawn
+{
+    std::vector<DrawnVertex> vertices;
+    BatchHandOff out{};
+    std::string after;
+};
+
+namespace Packets
+{
+// B2 17: the siege on or off; it resets the clock.
+[[nodiscard]] std::vector<std::byte> SiegeActive(bool active);
+// B2 19: the hero's side, 1 the defender and 2 to 4 the attackers.
+[[nodiscard]] std::vector<std::byte> SiegeSide(std::uint8_t side);
+// B2 1E.
+[[nodiscard]] std::vector<std::byte> SiegeTime(std::uint8_t hours, std::uint8_t minutes);
+struct SwitchHolderFields
+{
+    std::uint16_t key = 0x13d;
+    std::uint8_t shown = 1;
+    std::uint8_t side = 2;
+    std::string_view guild = "Teros";
+    std::string_view name = "Ceibo";
+};
+// B2 20: one half of the object of who holds the switches.
+[[nodiscard]] std::vector<std::byte> SwitchHolder(const SwitchHolderFields& fields);
+} // namespace Packets
+
+class SiegeScene : public GuiScene
+{
+public:
+    [[nodiscard]] Kernel::WorldState& MutableWorld()
+    {
+        return *m_world;
+    }
+    // A packet of the server, as the session takes it.
+    void Packet(std::vector<std::byte> plain)
+    {
+        Receive(std::move(plain));
+    }
+    // The hero moved to that cell without changing the map (1C with gate 0).
+    void Stand(std::uint8_t x, std::uint8_t y)
+    {
+        Teleport(30, x, y, 0);
+    }
+    // Every piece shut, the hero at home without guild and the clicks, the DC and the inputs at their start.
+    void Clear();
+    // The piece's drawing on a batch of its own that starts as a frame's.
+    [[nodiscard]] SiegeDrawn DrawThePiece(SiegePiece piece, Core::PixelSize screen);
+
+    SiegeInputs inputs{};
+
+protected:
+    std::optional<EntryMap> StartsIn() const override
+    {
+        return EntryMap{.map = 30, .x = SiegeHomeX, .y = SiegeHomeY};
+    }
+    bool HidesTheSiegePanel() const override
+    {
+        return false;
+    }
+    void TheWorld() override;
+
+private:
+    Ui::GameUiState m_savedUi{};
+    Kernel::MouseState m_savedMouse{};
+    Kernel::HudState m_savedHud{};
+    Kernel::ActorState m_savedHero{};
+    Kernel::GuildDirectory m_savedGuild{};
+};
+
+struct SiegeState
+{
+    std::string name;
+    SiegePiece piece = SiegePiece::Holders;
+    std::function<void(SiegeScene&)> open;
+    // The state it must equal, if the code cannot tell them apart.
+    std::string sameAs{};
+};
+
+[[nodiscard]] std::span<const SiegeState> SiegeStates();
+
+// The panel, the controls' state, the holders, the hero's skill, the clicks, the DC.
+[[nodiscard]] std::string SiegeProbe(const GuiScene& scene);
+} // namespace Client::Tests

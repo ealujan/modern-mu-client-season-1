@@ -1,0 +1,143 @@
+# events Task 11: the batch around each piece. "out <state>" is the drawing's exit in the recording's harness.
+# "before frame <state>" and "after frame <state>" are a real GuiScene frame's, read at the last GUI point or end
+# of the 2D before the piece's quads and at the first one after them.
+layer 1024x768 out interruptores-ninguno
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out interruptores-ninguno
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out interruptores-primero
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out interruptores-primero
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out interruptores-segundo
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out interruptores-segundo
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out interruptores-los-dos
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out interruptores-los-dos
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out interruptores-oculto
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out interruptores-oculto
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out interruptores-del-bando-con-nombre
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out interruptores-del-bando-con-nombre
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out interruptores-del-segundo-bando
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out interruptores-del-segundo-bando
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out interruptores-de-otro-bando
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out interruptores-de-otro-bando
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out interruptores-borde-izquierdo
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out interruptores-borde-izquierdo
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out interruptores-borde-derecho
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out interruptores-borde-derecho
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out interruptores-borde-de-arriba
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out interruptores-borde-de-arriba
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out interruptores-borde-de-abajo
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out interruptores-borde-de-abajo
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out interruptores-fuera-izquierda
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out interruptores-fuera-izquierda
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out interruptores-fuera-derecha
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out interruptores-fuera-derecha
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out interruptores-fuera-arriba
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out interruptores-fuera-arriba
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out interruptores-fuera-abajo
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out interruptores-fuera-abajo
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out interruptores-nombres-de-10
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out interruptores-nombres-de-10
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out interruptores-gremio-de-8
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out interruptores-gremio-de-8
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out reloj-sin-asedio
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out reloj-sin-asedio
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out reloj-al-reiniciar
+leaves 3f800000 3f19999a 3e99999a 3f800000 alpha 1 1
+layer 1920x1080 out reloj-al-reiniciar
+leaves 3f800000 3f19999a 3e99999a 3f800000 alpha 1 1
+layer 1024x768 out reloj-1h05
+leaves 3f800000 3f19999a 3e99999a 3f800000 alpha 1 1
+layer 1920x1080 out reloj-1h05
+leaves 3f800000 3f19999a 3e99999a 3f800000 alpha 1 1
+layer 1024x768 out reloj-1h05-un-minuto-casi
+leaves 3f800000 3f19999a 3e99999a 3f800000 alpha 1 1
+layer 1920x1080 out reloj-1h05-un-minuto-casi
+leaves 3f800000 3f19999a 3e99999a 3f800000 alpha 1 1
+layer 1024x768 out reloj-1h05-un-minuto
+leaves 3f800000 3f19999a 3e99999a 3f800000 alpha 1 1
+layer 1920x1080 out reloj-1h05-un-minuto
+leaves 3f800000 3f19999a 3e99999a 3f800000 alpha 1 1
+layer 1024x768 out reloj-1h05-pide-prestada-la-hora
+leaves 3f800000 3f19999a 3e99999a 3f800000 alpha 1 1
+layer 1920x1080 out reloj-1h05-pide-prestada-la-hora
+leaves 3f800000 3f19999a 3e99999a 3f800000 alpha 1 1
+layer 1024x768 out reloj-horas-0
+leaves 3f800000 3f19999a 3e99999a 3f800000 alpha 1 1
+layer 1920x1080 out reloj-horas-0
+leaves 3f800000 3f19999a 3e99999a 3f800000 alpha 1 1
+layer 1024x768 out reloj-horas-0-pide-prestado
+leaves 3f800000 3f19999a 3e99999a 3f800000 alpha 1 1
+layer 1920x1080 out reloj-horas-0-pide-prestado
+leaves 3f800000 3f19999a 3e99999a 3f800000 alpha 1 1
+layer 1024x768 out reloj-parpadeo-justo-antes
+leaves 3f800000 3f19999a 3e99999a 3f800000 alpha 1 1
+layer 1920x1080 out reloj-parpadeo-justo-antes
+leaves 3f800000 3f19999a 3e99999a 3f800000 alpha 1 1
+layer 1024x768 out reloj-parpadeo-apagado
+leaves 3f800000 3f19999a 3e99999a 3f800000 alpha 1 1
+layer 1920x1080 out reloj-parpadeo-apagado
+leaves 3f800000 3f19999a 3e99999a 3f800000 alpha 1 1
+layer 1024x768 out reloj-a-mano-parpadeo-encendido
+leaves 3f800000 3f19999a 3e99999a 3f800000 alpha 1 1
+layer 1920x1080 out reloj-a-mano-parpadeo-encendido
+leaves 3f800000 3f19999a 3e99999a 3f800000 alpha 1 1
+layer 1024x768 out reloj-a-mano-parpadeo-hacia-atras
+leaves 3f800000 3f19999a 3e99999a 3f800000 alpha 1 1
+layer 1920x1080 out reloj-a-mano-parpadeo-hacia-atras
+leaves 3f800000 3f19999a 3e99999a 3f800000 alpha 1 1
+layer 1024x768 out reloj-a-mano-vuelta-del-tick
+leaves 3f800000 3f19999a 3e99999a 3f800000 alpha 1 1
+layer 1920x1080 out reloj-a-mano-vuelta-del-tick
+leaves 3f800000 3f19999a 3e99999a 3f800000 alpha 1 1
+layer 1024x768 before frame interruptores-los-dos
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 after frame interruptores-los-dos
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 before frame interruptores-los-dos
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 after frame interruptores-los-dos
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 before frame reloj-1h05
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 after frame reloj-1h05
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 before frame reloj-1h05
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 after frame reloj-1h05
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
