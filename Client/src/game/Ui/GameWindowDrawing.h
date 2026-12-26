@@ -65,12 +65,6 @@ void KeepTheTitleMeasure(Ui::GameHudContext& context, std::string_view text);
 // background; empty and with no box, nothing.
 void DrawInBox(Ui::GameHudContext& context, std::int32_t x, std::int32_t y, std::string_view text, std::int32_t box);
 
-// 0x5542f0(x, y, text, 0, 1, 0) and 0x5542f0(x, y, text, box, 2, 0): DrawText and DrawInBox without 0x554180's
-// measure, so 0x77f31b8 and 0x77f31bc keep what they had.
-void DrawTextWithoutMeasure(Ui::GameHudContext& context, std::int32_t x, std::int32_t y, std::string_view text);
-void DrawInBoxWithoutMeasure(Ui::GameHudContext& context, std::int32_t x, std::int32_t y, std::string_view text,
-                             std::int32_t box);
-
 // 0x5542f0(x, y, text, box, 2, 0) as a view (0x467060 in mode 2): the columns the text goes out in, centered in a box
 // of `box` pixels, by the DC's font; nothing is drawn. Empty and without a box, the text as it is.
 [[nodiscard]] Ui::BoxedText CenteredText(Ui::GameHudContext& context, std::string_view bytes, std::int32_t box);
@@ -98,12 +92,9 @@ void DrawCenteredText(Ui::GameHudContext& context, std::int32_t x, std::int32_t 
 // du = dv = 0.75. Returns whether the mouse is inside (x87: left ≤ mouse < left + 24).
 [[nodiscard]] bool DrawTheCloseButton(Ui::GameHudContext& context, std::int32_t x, std::int32_t y);
 
-// What DrawTheCloseHelp leaves in the DC: the normal font and the text white on a transparent background.
+// What the close button's help (0x554340) leaves in the DC: the normal font and the text white on a transparent
+// background.
 void LeaveTheCloseHelp(Ui::GameHudContext& context);
-
-// What follows with the mouse over the close button: the normal font, the colors −1 and 0xff000000 and the help
-// (0x554340) at (_ftol(x + 25), _ftol(y + 395) − 13), which leaves the normal font and the colors −1 and 0.
-void DrawTheCloseHelp(Ui::GameHudContext& context, std::int32_t x, std::int32_t y, std::string_view help);
 
 // 0x5e22d0(item): the item's warning color (+0x44, written by 0x5aac20). With another value, whatever is set.
 void SetWarningColor(Render::SpriteBatch& sprites, const Kernel::ItemState& item);

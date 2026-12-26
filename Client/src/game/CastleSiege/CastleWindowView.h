@@ -58,8 +58,7 @@ struct CastleButtonView
 struct CastleTextView
 {
     Ui::BoxedText text;
-    // "titulo" (white, bold), "normal", "nota", "rosa" and "negro" (bold), "alcanza" or "no-alcanza" (the visitor's
-    // zen).
+    // "titulo" (white, bold), "normal", "rosa" and "negro" (bold), "alcanza" or "no-alcanza" (the visitor's zen).
     std::string kind;
     // The text's place in its page, and where the game puts it.
     std::string slot;

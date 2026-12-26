@@ -89,50 +89,6 @@ float TierWidth(std::int32_t tier)
     return static_cast<float>(std::bit_cast<std::int32_t>((static_cast<std::uint32_t>(tier) * 3u + 3u) * 2u));
 }
 
-// The line's look by what the DC holds: its color, and with white its font.
-std::string_view KindOfTheDc(const Ui::GameHudContext& context)
-{
-    if (context.hud.textColors.text == Pink)
-        return "rosa";
-    if (context.hud.textColors.text == Black)
-        return "negro";
-    return context.hud.dcFont == Render::Text::FontKind::Bold ? "titulo" : "normal";
-}
-
-// A text centered in `width` from `left`, as 0x5542f0 puts it out.
-void AddCentered(Ui::GameHudContext& context, CastleSeniorView& view, std::string_view slot, std::int32_t left,
-                 std::int32_t top, std::string_view bytes, std::int32_t width = 190)
-{
-    view.lines.push_back({.text = Boxed(context, bytes, width),
-                          .kind = std::string(KindOfTheDc(context)),
-                          .slot = std::string(slot),
-                          .left = left,
-                          .top = top});
-}
-
-Core::Expected<void, std::string> AddTextAt(Ui::GameHudContext& context, CastleSeniorView& view, std::string_view slot,
-                                            std::int32_t left, std::int32_t top, std::uint32_t address,
-                                            std::int32_t width = 190)
-{
-    auto text = CastleUi::Text(context.texts, address);
-    if (!text.HasValue())
-        return Core::Unexpected(std::move(text).Error());
-    AddCentered(context, view, slot, left, top, text.Value(), width);
-    return {};
-}
-
-template <typename... Args>
-Core::Expected<void, std::string> AddFormattedAt(Ui::GameHudContext& context, CastleSeniorView& view,
-                                                 std::string_view slot, std::int32_t top, std::int32_t width,
-                                                 std::uint32_t address, Args... args)
-{
-    auto text = CastleUi::Text(context.texts, address);
-    if (!text.HasValue())
-        return Core::Unexpected(std::move(text).Error());
-    AddCentered(context, view, slot, view.x, top, Crt::Sprintf(text.Value(), args...), width);
-    return {};
-}
-
 // A text that goes out as it is (0x554180 without its measure).
 void AddPlain(Ui::GameHudContext& context, CastleSeniorView& view, std::string_view slot, std::int32_t left,
               std::int32_t top, std::string_view bytes)
@@ -223,18 +179,21 @@ Core::Expected<void, std::string> NpcLines(Ui::GameHudContext& context, const Ca
     const auto type = data.U32(npc.at + CastleSiege::RecordType);
     const auto defense = CastleUi::DefenseLevel(data, npc.at), recovery = CastleUi::RecoveryLevel(data, npc.at);
     context.hud.textColors = {.text = White};
-    if (auto line = AddFormattedAt(context, view, "vida", Top + 188, 190, 0x772f5fc, life, maximum); !line.HasValue())
+    if (auto line = AddFormatted(context, view.lines, "vida", {Top + 188, view.x}, 0x772f5fc, life, maximum);
+        !line.HasValue())
         return line;
-    if (auto line = AddFormattedAt(context, view, "defensa", Top + 202, 190, 0x772f728, Defense(type, defense));
+    if (auto line =
+            AddFormatted(context, view.lines, "defensa", {Top + 202, view.x}, 0x772f728, Defense(type, defense));
         !line.HasValue())
         return line;
     if (statue)
-        if (auto line =
-                AddFormattedAt(context, view, "recuperacion", Top + 216, 190, 0x772f854, Recovery(type, recovery));
+        if (auto line = AddFormatted(context, view.lines, "recuperacion", {Top + 216, view.x}, 0x772f854,
+                                     Recovery(type, recovery));
             !line.HasValue())
             return line;
     Ui::WindowDrawing::SelectFont(context, Render::Text::FontKind::Bold);
-    if (auto line = AddTextAt(context, view, "mejora", view.x, Top + (statue ? 267 : 259), 0x772ea44); !line.HasValue())
+    if (auto line = AddText(context, view.lines, "mejora", {Top + (statue ? 267 : 259), view.x}, 0x772ea44);
+        !line.HasValue())
         return line;
     Ui::WindowDrawing::SelectFont(context, Render::Text::FontKind::Normal);
     if (auto line =
@@ -256,7 +215,7 @@ Core::Expected<void, std::string> Npcs(Ui::GameHudContext& context, CastleSiege:
 {
     view.page = statue ? "estatuas" : "puertas";
     Ui::WindowDrawing::SelectFont(context, Render::Text::FontKind::Bold);
-    if (auto title = AddTextAt(context, view, "titulo", view.x, Top + 6, 0x772f278); !title.HasValue())
+    if (auto title = AddText(context, view.lines, "titulo", {Top + 6, view.x}, 0x772f278); !title.HasValue())
         return title;
     const auto first = statue ? CastleSiege::FirstStatueAt : CastleSiege::FirstGateAt;
     const std::uint32_t count = statue ? 4u : 6u;
@@ -305,7 +264,7 @@ Core::Expected<void, std::string> TaxRates(Ui::GameHudContext& context, CastleSi
 {
     const auto x = view.x;
     Ui::WindowDrawing::SelectFont(context, Render::Text::FontKind::Bold);
-    if (auto title = AddTextAt(context, view, "titulo", x + 30, Top + 7, 0x773040c); !title.HasValue())
+    if (auto title = AddText(context, view.lines, "titulo", {Top + 7, x + 30}, 0x773040c); !title.HasValue())
         return title;
     const std::array<Arrow, 4> arrows{{{CastleSiege::ChaosTaxAt, Top + 22, true},
                                        {CastleSiege::ChaosTaxAt, Top + 34, false},
@@ -314,12 +273,12 @@ Core::Expected<void, std::string> TaxRates(Ui::GameHudContext& context, CastleSi
     for (std::size_t i = 0; i < arrows.size(); ++i)
         view.arrows[i] = TaxArrow(context, data, x + 157, arrows[i]);
     Ui::WindowDrawing::SelectFont(context, Render::Text::FontKind::Normal);
-    if (auto line = AddFormattedAt(context, view, "impuesto-caos", Top + 30, 175, 0x7730538,
-                                   data.U32(CastleSiege::ServerChaosTaxAt), data.U32(CastleSiege::ChaosTaxAt));
+    if (auto line = AddFormatted(context, view.lines, "impuesto-caos", {Top + 30, view.x, 175}, 0x7730538,
+                                 data.U32(CastleSiege::ServerChaosTaxAt), data.U32(CastleSiege::ChaosTaxAt));
         !line.HasValue())
         return line;
-    return AddFormattedAt(context, view, "impuesto-tienda", Top + 55, 175, 0x7730664,
-                          data.U32(CastleSiege::ServerStoreTaxAt), data.U32(CastleSiege::StoreTaxAt));
+    return AddFormatted(context, view.lines, "impuesto-tienda", {Top + 55, view.x, 175}, 0x7730664,
+                        data.U32(CastleSiege::ServerStoreTaxAt), data.U32(CastleSiege::StoreTaxAt));
 }
 
 // `count` lines of 12 units from `first`, at x + 15 in 160.
@@ -327,8 +286,8 @@ Core::Expected<void, std::string> Paragraph(Ui::GameHudContext& context, CastleS
                                             std::int32_t first, std::int32_t count, std::uint32_t address)
 {
     for (std::int32_t i = 0; i < count; ++i)
-        if (auto line = AddTextAt(context, view, std::string(slot) + "-" + std::to_string(i + 1), view.x + 15,
-                                  first + 12 * i, address + static_cast<std::uint32_t>(i) * 300, 160);
+        if (auto line = AddText(context, view.lines, std::string(slot) + "-" + std::to_string(i + 1),
+                                {first + 12 * i, view.x + 15, 160}, address + static_cast<std::uint32_t>(i) * 300);
             !line.HasValue())
             return line;
     return {};
@@ -340,8 +299,8 @@ Core::Expected<void, std::string> Money(Ui::GameHudContext& context, CastleSiege
 {
     context.hud.textColors.text = White;
     const auto money = data.U64(CastleSiege::CastleMoneyAt);
-    if (auto line = AddFormattedAt(context, view, "dinero", Top + 236, 190, 0x773121c,
-                                   static_cast<std::uint32_t>(money), static_cast<std::uint32_t>(money >> 32u));
+    if (auto line = AddFormatted(context, view.lines, "dinero", {Top + 236, view.x}, 0x773121c,
+                                 static_cast<std::uint32_t>(money), static_cast<std::uint32_t>(money >> 32u));
         !line.HasValue())
         return line;
     Ui::WindowDrawing::SelectFont(context, Render::Text::FontKind::Normal);
@@ -406,20 +365,20 @@ Core::Expected<void, std::string> Craft(Ui::GameHudContext& context, CastleSiege
     {
         view.page = "sin-permiso";
         context.hud.textColors.text = Pink;
-        return AddTextAt(context, view, "sin-permiso", view.x, Top + 7, 0x7735614);
+        return AddText(context, view.lines, "sin-permiso", {Top + 7, view.x}, 0x7735614);
     }
     Ui::WindowDrawing::SelectFont(context, Render::Text::FontKind::Normal);
     for (std::int32_t i = 0; i < 3; ++i)
-        if (auto line = AddTextAt(context, view, "nota-" + std::to_string(i + 1), view.x, Top + 7 + 12 * i,
-                                  0x7736550 + static_cast<std::uint32_t>(i) * 300);
+        if (auto line = AddText(context, view.lines, "nota-" + std::to_string(i + 1), {Top + 7 + 12 * i, view.x},
+                                0x7736550 + static_cast<std::uint32_t>(i) * 300);
             !line.HasValue())
             return line;
     Cells(context.world.NpcGrids(), view);
     context.hud.textColors.text = Black;
     Ui::WindowDrawing::SelectFont(context, Render::Text::FontKind::Bold);
     for (std::int32_t i = 0; i < 6; ++i)
-        if (auto line = AddTextAt(context, view, "aviso-" + std::to_string(i + 1), view.x, Top + 137 + 12 * i,
-                                  0x773586c + static_cast<std::uint32_t>(i) * 300);
+        if (auto line = AddText(context, view.lines, "aviso-" + std::to_string(i + 1), {Top + 137 + 12 * i, view.x},
+                                0x773586c + static_cast<std::uint32_t>(i) * 300);
             !line.HasValue())
             return line;
     return FillButton(context, window.buttons[6], CastleButtonId::Craft, view.x + 70, Top + 216, 0x76e8670,

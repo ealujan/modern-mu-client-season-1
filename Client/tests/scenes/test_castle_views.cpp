@@ -10,6 +10,7 @@
 #include "CastleSiege/CastleWindowSupport.h"
 #include "Core/Expected.h"
 #include "Core/ILogSink.h"
+#include "Core/Windows1252.h"
 #include "Core/Log.h"
 #include "Crt/CrtRandom.h"
 #include "Kernel/WorldState.h"
@@ -567,6 +568,8 @@ TEST_F(CastleViewsTest, TheCraftPageReadsTheGridOfTheChaosBox)
     grid[10].warning = 200;
     grid[10].id = 0x1c15;
     grid[8].warning = 4;
+    for (std::size_t worn = 0; worn < 4; ++worn)
+        grid[24 + worn].warning = static_cast<std::uint8_t>(5 + worn);
     FillFrame frame(MutableWorld(), *m_data->text);
     view = Senior(frame);
     ASSERT_EQ(view.cells.size(), 32u);
@@ -577,6 +580,10 @@ TEST_F(CastleViewsTest, TheCraftPageReadsTheGridOfTheChaosBox)
     EXPECT_EQ(view.cells[9], "ocupada-joya");
     EXPECT_EQ(view.cells[10], "ocupada-joya");
     EXPECT_EQ(view.cells[11], "libre");
+    EXPECT_EQ(view.cells[24], "libre-gastada");
+    EXPECT_EQ(view.cells[25], "libre-muy-gastada");
+    EXPECT_EQ(view.cells[26], "libre-casi-rota");
+    EXPECT_EQ(view.cells[27], "libre-rota");
 }
 
 TEST_F(CastleViewsTest, TheFourthTabsHeightFollowsTheThird)
@@ -663,6 +670,17 @@ std::vector<SeniorPage> SeniorPages()
              {}}};
 }
 
+// What a document will bind of a button (events Task 10): the ids and labels of the game's texts.
+struct SeniorButtonLook
+{
+    std::size_t id = 0;
+    std::uint32_t label = 0;
+    std::int32_t left = 0;
+    std::int32_t top = 0;
+    std::string_view kind = "normal";
+    FontKind font = FontKind::Normal;
+};
+
 // What a document will bind (events Task 10): every field of each page.
 TEST_F(CastleViewsTest, EachSeniorPageHasItsFields)
 {
@@ -705,6 +723,74 @@ TEST_F(CastleViewsTest, EachSeniorPageHasItsFields)
     const CastleSeniorView help = Senior("senior-mezcla-ayuda-de-cerrar", {294, 407});
     EXPECT_TRUE(help.closeHelp.shown);
     EXPECT_FALSE(help.closeHelp.text.empty());
+}
+
+// The font and look of each shown button: disabled at full life and at level 3, and the craft's in bold.
+TEST_F(CastleViewsTest, EachSeniorButtonHasItsFontAndLook)
+{
+    constexpr std::uint32_t Upgrade = 0x772ea44;
+    constexpr std::string_view Off = "deshabilitado";
+    const std::vector<std::pair<std::string_view, std::vector<SeniorButtonLook>>> pages{
+        {"senior-puerta-1", {{0, 0x772f4d0, 520, 281}, {1, Upgrade, 565, 345}, {2, Upgrade, 565, 363}}},
+        {"senior-puerta-1-muerta", {{0, 0x772f3a4, 520, 253}}},
+        {"senior-puerta-nivel-3",
+         {{0, 0x772f4d0, 520, 281, Off}, {1, Upgrade, 565, 345, Off}, {2, Upgrade, 565, 363, Off}}},
+        {"senior-estatua-1",
+         {{0, 0x772f4d0, 520, 296}, {1, Upgrade, 565, 345}, {2, Upgrade, 565, 363}, {3, Upgrade, 565, 381}}},
+        {"senior-estatua-nivel-3",
+         {{0, 0x772f4d0, 520, 296, Off},
+          {1, Upgrade, 565, 345, Off},
+          {2, Upgrade, 565, 363, Off},
+          {3, Upgrade, 565, 381, Off}}},
+        {"senior-impuestos-1", {{4, 0x770e1f4, 520, 181}, {5, 0x76ce66c, 520, 321}}},
+        {"senior-mezcla", {{6, 0x76e8670, 327, 281, "normal", FontKind::Bold}}}};
+    for (const auto& [state, buttons] : pages)
+    {
+        SCOPED_TRACE(state);
+        const CastleSeniorView view = Senior(state);
+        for (const SeniorButtonLook& expected : buttons)
+        {
+            SCOPED_TRACE(expected.id);
+            const Client::CastleSiege::CastleButtonView& button = view.buttons.at(expected.id);
+            EXPECT_TRUE(button.shown);
+            EXPECT_EQ(button.font, expected.font);
+            EXPECT_EQ(button.look.kind, expected.kind);
+            EXPECT_EQ(button.look.left, expected.left);
+            EXPECT_EQ(button.look.top, expected.top);
+            const auto label = m_data->text->Text(Client::CastleSiege::CastleUi::TextId(expected.label));
+            ASSERT_TRUE(label.has_value());
+            EXPECT_EQ(button.look.label, Client::Core::DecodeWindows1252(*label));
+        }
+    }
+}
+
+// Records and permissions no packet of the states sends, set by hand: a document has to decide what to draw there.
+TEST_F(CastleViewsTest, AnUnknownRecordAndAStatueAmongTheGatesSayWhatTheyAre)
+{
+    Clear();
+    Open("senior-puerta-1");
+    Castle().data.SetU32(Client::CastleSiege::FirstGateAt + Client::CastleSiege::NpcRecordBytes, 7);
+    Castle().data.SetU32(Client::CastleSiege::FirstGateAt + 2 * Client::CastleSiege::NpcRecordBytes,
+                         Client::CastleSiege::StatueType);
+    FillFrame frame(MutableWorld(), *m_data->text);
+    const CastleSeniorView view = Senior(frame);
+    EXPECT_EQ(view.page, "puertas");
+    ASSERT_EQ(view.npcs.size(), 6u);
+    EXPECT_FALSE(view.npcs[1].shown);
+    EXPECT_TRUE(view.npcs[2].shown);
+    EXPECT_TRUE(view.npcs[2].statue);
+    EXPECT_FALSE(view.npcs[3].statue);
+}
+
+TEST_F(CastleViewsTest, TheForbiddenTabCanBeTheOpenOne)
+{
+    Clear();
+    Open("senior-sin-maestro");
+    MutableWorld().Panels().delegated.castleSiegeListMode = 2;
+    FillFrame frame(MutableWorld(), *m_data->text);
+    const CastleSeniorView view = Senior(frame);
+    EXPECT_EQ(view.page, "impuestos");
+    EXPECT_EQ(view.tabs[2].kind, "prohibida");
 }
 
 // With ports, each window's view goes to them once and nothing else is drawn; without a `show`, only Senior's is
@@ -757,6 +843,13 @@ TEST_F(CastleViewsTest, ATabOutOfRangeChoosesNoTab)
     const float chosenTop = 768.0f - 48.0f * 1.6f;
     for (const Client::Render::SpriteVertex& vertex : frame.sprites.Vertices())
         EXPECT_GT(std::abs(vertex.y - chosenTop), 0.5f);
+    // And the view says so.
+    FillFrame filled(MutableWorld(), *m_data->text);
+    const CastleSeniorView view = Senior(filled);
+    EXPECT_EQ(view.x, 450);
+    EXPECT_TRUE(view.page.empty());
+    for (const Client::CastleSiege::CastleTabView& tab : view.tabs)
+        EXPECT_NE(tab.kind, "elegida");
 }
 
 // A failed fill draws nothing and keeps the writes made before it: the window's box.

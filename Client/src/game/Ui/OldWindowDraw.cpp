@@ -40,7 +40,6 @@ namespace Client::Ui
 namespace
 {
 using OldDraw::DrawText;
-using OldDraw::DrawTheButton;
 using OldDraw::Gray;
 using OldDraw::Quad;
 using OldDraw::RatioY;
@@ -485,11 +484,6 @@ void DrawTheOldEdit(const OldWindowDrawContext& context, OldEdit& edit, bool foc
     DrawTheEditFieldView(context.sprites, context.text, FillTheEditField(edit, focused, context, view));
 }
 } // namespace OldDraw
-
-void DrawTheOldButton(const OldWindowDrawContext& context, const OldButton& button, const OldWindowDrawView& view)
-{
-    OldDraw::DrawTheButton(context, button, view);
-}
 
 std::optional<Render::Color> OldWindowPalette(std::int32_t index, float alpha)
 {

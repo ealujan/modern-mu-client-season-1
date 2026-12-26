@@ -32,20 +32,36 @@ void PlaceTheButton(const CastlePorts* ports, CastleLayer layer, const CastleVie
                     CastleButtonId id, Ui::Point& at);
 // Center without the drawing: the columns the text goes out in, by the same measure.
 [[nodiscard]] Ui::BoxedText Boxed(Ui::GameHudContext& context, std::string_view bytes, std::int32_t width = 190);
-// A boxed text of the page at (450, top), its kind by the font the DC holds.
-void AddLine(Ui::GameHudContext& context, std::vector<CastleTextView>& lines, std::string_view slot, std::int32_t top,
+// Where a page's text goes: the registration's and the hunting ground's are all at x 450 in 190 units, so a bare top
+// converts to it.
+struct LinePlace
+{
+    LinePlace(std::int32_t lineTop, std::int32_t lineLeft = 450, std::int32_t lineWidth = 190)
+        : top(lineTop), left(lineLeft), width(lineWidth)
+    {
+    }
+
+    std::int32_t top;
+    std::int32_t left;
+    std::int32_t width;
+};
+
+// The line's look by what the DC holds: its color, and with white its font.
+[[nodiscard]] std::string_view KindOfTheDc(const Ui::GameHudContext& context);
+// A boxed text of the page at its place, its kind by KindOfTheDc.
+void AddLine(Ui::GameHudContext& context, std::vector<CastleTextView>& lines, std::string_view slot, LinePlace at,
              std::string_view bytes);
 [[nodiscard]] Core::Expected<void, std::string> AddText(Ui::GameHudContext& context, std::vector<CastleTextView>& lines,
-                                                        std::string_view slot, std::int32_t top, std::uint32_t address);
+                                                        std::string_view slot, LinePlace at, std::uint32_t address);
 template <typename... Args>
 [[nodiscard]] Core::Expected<void, std::string> AddFormatted(Ui::GameHudContext& context,
                                                              std::vector<CastleTextView>& lines, std::string_view slot,
-                                                             std::int32_t top, std::uint32_t address, Args... args)
+                                                             LinePlace at, std::uint32_t address, Args... args)
 {
     auto text = CastleUi::Text(context.texts, address);
     if (!text.HasValue())
         return Core::Unexpected(std::move(text).Error());
-    AddLine(context, lines, slot, top, Crt::Sprintf(text.Value(), args...));
+    AddLine(context, lines, slot, at, Crt::Sprintf(text.Value(), args...));
     return {};
 }
 [[nodiscard]] Core::Expected<void, std::string> FillButton(Ui::GameHudContext& context, Ui::OldButton& button,
