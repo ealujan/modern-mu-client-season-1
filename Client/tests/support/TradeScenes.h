@@ -1,5 +1,6 @@
 #pragma once
 
+#include "Kernel/HudState.h"
 #include "Kernel/WindowLayouts.h"
 #include "support/GuiParity.h"
 #include "support/ShopScenes.h"
@@ -30,7 +31,12 @@ struct PersonalShopBoxes
 // The states of `piece` (Trade or PersonalShop), named after its window: comercio- and tp-.
 [[nodiscard]] std::vector<PieceState> TradeStates(ShopPiece piece);
 
-// The state's window drawn over it, from the batch a real frame hands to it (TradeFrameTest pins it).
+// The text globals the inventory's draw leaves, which the trade's window starts from in a real frame: it is drawn just
+// after the inventory, and writes the other's guild's name before it selects a font or a color.
+void LeaveTheTextAsTheInventory(Kernel::HudState& hud);
+
+// The state's window drawn over it, from the batch and, in the trade, the text globals a real frame hands to it
+// (TradeFrameTest pins them).
 [[nodiscard]] PieceDrawing DrawTheTradePiece(ShopScene& scene, const PieceState& state);
 
 // The drawings as quads.txt holds them: most states draw the same cells, so a case holds its vertices without the run
