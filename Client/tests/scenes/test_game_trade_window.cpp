@@ -1,6 +1,7 @@
 #include "Network/Xor32Packet.h"
 #include "Protocol/FrontEnd/CharacterName.h"
 #include "Hud/GameInventoryHud.h"
+#include "Hud/GameTradeWindow.h"
 #include "Hud/GridNumbersView.h"
 
 #include "Core/Expected.h"

@@ -1,4 +1,5 @@
 #include "Hud/GameInventoryHud.h"
+#include "Hud/GamePersonalShopWindow.h"
 #include "Hud/GridNumbersView.h"
 
 #include "Core/Expected.h"
