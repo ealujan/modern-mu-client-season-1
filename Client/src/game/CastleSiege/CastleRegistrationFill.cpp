@@ -9,6 +9,8 @@
 #include "Ui/GameWindowDrawing.h"
 #include "Kernel/WorldState.h"
 #include "CastleSiege/CastleSiegeState.h"
+#include "Ui/Widget.h"
+#include "Ui/OldControls.h"
 
 #include <array>
 #include <cstddef>

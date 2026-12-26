@@ -1,4 +1,5 @@
 #include "CastleSiege/CastleSiegeState.h"
+#include "CastleSiege/CastleWindowView.h"
 #include "Kernel/WorldState.h"
 #include "Render/CanvasTransform.h"
 #include "Session/RuntimeStates.h"
@@ -7,6 +8,7 @@
 #include "support/CastleScenes.h"
 #include "support/GuiScenes.h"
 
+#include <cstddef>
 #include <gtest/gtest.h>
 
 #include <optional>
