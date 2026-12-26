@@ -27,9 +27,15 @@ namespace Client::CastleSiege::CastleDraw
 // Where the layer's document, laid out with the view's page, puts the zone; `original` without one.
 [[nodiscard]] Ui::Rect Placed(const CastlePorts* ports, CastleLayer layer, const CastleViews& views,
                               std::string_view zone, int index, Ui::Rect original);
-// Placed for a button: the game clicks it where the document puts it.
-void PlaceTheButton(const CastlePorts* ports, CastleLayer layer, const CastleViews& views, Ui::OldButton& button,
-                    CastleButtonId id, Ui::Point& at);
+// The box of a button of `size` at (x, y).
+[[nodiscard]] constexpr Ui::Rect ButtonAt(std::int32_t x, std::int32_t y, const Ui::Rect& size)
+{
+    return {.x = x, .y = y, .width = size.width, .height = size.height};
+}
+// Placed for a button, whose box without a zone is `original`: the button takes the size and the game clicks it where
+// the point returned says.
+[[nodiscard]] Ui::Point PlaceTheButton(const CastlePorts* ports, CastleLayer layer, const CastleViews& views,
+                                       Ui::OldButton& button, CastleButtonId id, const Ui::Rect& original);
 // Center without the drawing: the columns the text goes out in, by the same measure.
 [[nodiscard]] Ui::BoxedText Boxed(Ui::GameHudContext& context, std::string_view bytes, std::int32_t width = 190);
 // Where a page's text goes: the registration's and the hunting ground's are all at x 450 in 190 units, so a bare top

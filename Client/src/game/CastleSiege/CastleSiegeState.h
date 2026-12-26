@@ -4,6 +4,7 @@
 #include "CastleSiege/CastleSeniorWindow.h"
 #include "GameApi.h"
 #include "Kernel/CastleTaxes.h"
+#include "Ui/Widget.h"
 #include "Ui/OldControls.h"
 #include "Ui/OldWindowBase.h"
 #include "Ui/WindowZones.h"
@@ -26,24 +27,30 @@ namespace Client::CastleSiege
 {
 // The buttons get negative internal ids, like the dialog's and the guild's (P-C280); the native ones come from the
 // counter 0x5762eb0. Their value is not used for the wire.
-[[nodiscard]] inline Ui::OldButton CastleButton(std::int32_t id, std::int32_t width, std::int32_t height)
+[[nodiscard]] inline Ui::OldButton CastleButton(std::int32_t id, const Ui::Rect& size)
 {
     Ui::OldButton button;
     button.base.id = id;
-    button.base.width = width;
-    button.base.height = height;
+    button.base.width = size.width;
+    button.base.height = size.height;
     return button;
 }
+
+// The original's sizes of the windows' buttons, and the box of the guilds' lists from its top left corner: what a
+// document without a zone keeps.
+inline constexpr Ui::Rect CastleWideButton{.x = 0, .y = 0, .width = 50, .height = 18};
+inline constexpr Ui::Rect CastleArrowButton{.x = 0, .y = 0, .width = 16, .height = 16};
+inline constexpr Ui::Rect CastleGuildListBox{.x = 470, .y = 125, .width = 157, .height = 235};
 
 // 0x46f320 and 0x4706f0: lists anchored at the bottom, 18 rows, capacity 150.
 [[nodiscard]] inline Ui::OldList CastleGuildList(std::int32_t id)
 {
     Ui::OldList list;
     list.base.id = id;
-    list.base.x = 470;
-    list.base.y = 360;
-    list.base.width = 157;
-    list.base.height = 235;
+    list.base.x = CastleGuildListBox.x;
+    list.base.y = CastleGuildListBox.y + CastleGuildListBox.height;
+    list.base.width = CastleGuildListBox.width;
+    list.base.height = CastleGuildListBox.height;
     list.base.rectMode = 2;
     list.rows = 18;
     return list;
@@ -159,7 +166,7 @@ struct SiegeRegistrationWindow
     // dword).
     std::uint32_t marks = 0;
     std::uint32_t registered = 0;
-    Ui::OldButton button = CastleButton(-300, 50, 18);
+    Ui::OldButton button = CastleButton(-300, CastleWideButton);
     Ui::OldList siegeGuildList = CastleGuildList(-301);
     Ui::OldList registeredGuildList = CastleGuildList(-302);
     std::deque<CastleGuildRow> siegeGuilds;
@@ -182,10 +189,10 @@ struct HuntZoneWindow
     std::int32_t step = 0;
     std::int32_t max = 0;
     std::uint32_t dialogId = 0;
-    Ui::OldButton commit = CastleButton(-310, 50, 18);
-    Ui::OldButton plus = CastleButton(-311, 16, 16);
-    Ui::OldButton minus = CastleButton(-312, 16, 16);
-    Ui::OldButton enter = CastleButton(-313, 50, 18);
+    Ui::OldButton commit = CastleButton(-310, CastleWideButton);
+    Ui::OldButton plus = CastleButton(-311, CastleArrowButton);
+    Ui::OldButton minus = CastleButton(-312, CastleArrowButton);
+    Ui::OldButton enter = CastleButton(-313, CastleWideButton);
 };
 
 struct CastlePorts;

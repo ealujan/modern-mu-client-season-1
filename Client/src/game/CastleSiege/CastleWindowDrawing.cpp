@@ -122,14 +122,13 @@ Ui::Rect Placed(const CastlePorts* ports, CastleLayer layer, const CastleViews& 
     return ports->zone(layer, zone, index).value_or(original);
 }
 
-void PlaceTheButton(const CastlePorts* ports, CastleLayer layer, const CastleViews& views, Ui::OldButton& button,
-                    CastleButtonId id, Ui::Point& at)
+Ui::Point PlaceTheButton(const CastlePorts* ports, CastleLayer layer, const CastleViews& views, Ui::OldButton& button,
+                         CastleButtonId id, const Ui::Rect& original)
 {
-    const Ui::Rect box = Placed(ports, layer, views, "boton", static_cast<int>(id),
-                                {.x = at.x, .y = at.y, .width = button.base.width, .height = button.base.height});
+    const Ui::Rect box = Placed(ports, layer, views, "boton", static_cast<int>(id), original);
     button.base.width = box.width;
     button.base.height = box.height;
-    at = {.x = box.x, .y = box.y};
+    return {.x = box.x, .y = box.y};
 }
 
 Core::Expected<void, std::string> FillClose(Ui::GameHudContext& context, Ui::Rect button, Ui::HelpView& help)

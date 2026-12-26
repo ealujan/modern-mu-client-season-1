@@ -93,12 +93,8 @@ Core::Expected<void, std::string> Admin(Ui::GameHudContext& context, CastleSiege
 {
     view.mode = "administrador";
     const CastleViews views{.hunt = &view};
-    const auto place = [&](Ui::OldButton& button, CastleButtonId id, std::int32_t x, std::int32_t y)
-    {
-        Ui::Point at{.x = x, .y = y};
-        PlaceTheButton(ports, CastleLayer::Hunt, views, button, id, at);
-        return at;
-    };
+    const auto place = [&](Ui::OldButton& button, CastleButtonId id, const Ui::Rect& original)
+    { return PlaceTheButton(ports, CastleLayer::Hunt, views, button, id, original); };
     if (auto top = AdminTop(context, window, view); !top.HasValue())
         return top;
     Ui::WindowDrawing::SelectFont(context, Render::Text::FontKind::Bold);
@@ -107,17 +103,20 @@ Core::Expected<void, std::string> Admin(Ui::GameHudContext& context, CastleSiege
     Ui::WindowDrawing::SelectFont(context, Render::Text::FontKind::Normal);
     if (auto price = EditedPrice(context, window, view); !price.HasValue())
         return price;
-    const Ui::Point up = place(window.plus, CastleButtonId::HuntPlus, 570, 183);
+    const Ui::Point up =
+        place(window.plus, CastleButtonId::HuntPlus, ButtonAt(570, 183, CastleSiege::CastleArrowButton));
     if (auto plus = FillButton(context, window.plus, CastleButtonId::HuntPlus, up.x, up.y, 0, window.plus.base.state,
                                view.buttons[1]);
         !plus.HasValue())
         return plus;
-    const Ui::Point down = place(window.minus, CastleButtonId::HuntMinus, 570, 203);
+    const Ui::Point down =
+        place(window.minus, CastleButtonId::HuntMinus, ButtonAt(570, 203, CastleSiege::CastleArrowButton));
     if (auto minus = FillButton(context, window.minus, CastleButtonId::HuntMinus, down.x, down.y, 0,
                                 window.minus.base.state, view.buttons[2]);
         !minus.HasValue())
         return minus;
-    const Ui::Point done = place(window.commit, CastleButtonId::HuntCommit, 520, 228);
+    const Ui::Point done =
+        place(window.commit, CastleButtonId::HuntCommit, ButtonAt(520, 228, CastleSiege::CastleWideButton));
     if (auto commit = FillButton(context, window.commit, CastleButtonId::HuntCommit, done.x, done.y, 0x7733b20,
                                  window.commit.base.state, view.buttons[0]);
         !commit.HasValue())
@@ -131,7 +130,8 @@ Core::Expected<void, std::string> Admin(Ui::GameHudContext& context, CastleSiege
     if (auto line = MoneyLine(context, view, "paso", 279, 0x77339f4, static_cast<std::uint32_t>(window.step));
         !line.HasValue())
         return line;
-    const Ui::Point in = place(window.enter, CastleButtonId::HuntEnter, 520, 329);
+    const Ui::Point in =
+        place(window.enter, CastleButtonId::HuntEnter, ButtonAt(520, 329, CastleSiege::CastleWideButton));
     return FillButton(context, window.enter, CastleButtonId::HuntEnter, in.x, in.y, 0x7731ca8, window.enter.base.state,
                       view.buttons[3]);
 }
@@ -146,8 +146,8 @@ Core::Expected<void, std::string> Closed(Ui::GameHudContext& context, CastleSieg
         if (auto line = AddText(context, view.lines, Slots[i], 55 + static_cast<std::int32_t>(i) * 10, Lines[i]);
             !line.HasValue())
             return line;
-    Ui::Point at{.x = 520, .y = 105};
-    PlaceTheButton(ports, CastleLayer::Hunt, {.hunt = &view}, window.enter, CastleButtonId::HuntEnter, at);
+    const Ui::Point at = PlaceTheButton(ports, CastleLayer::Hunt, {.hunt = &view}, window.enter,
+                                        CastleButtonId::HuntEnter, ButtonAt(520, 105, CastleSiege::CastleWideButton));
     auto button = FillButton(context, window.enter, CastleButtonId::HuntEnter, at.x, at.y, 0x7731ca8,
                              CastleUi::Disabled, view.buttons[3]);
     window.enter.base.state = 0; // The draw clears the button only while it paints it.
@@ -176,8 +176,8 @@ Core::Expected<void, std::string> Visitor(Ui::GameHudContext& context, CastleSie
         return line;
     if (auto line = AddText(context, view.lines, "entrada-2", 75, 0x7734cb4); !line.HasValue())
         return line;
-    Ui::Point at{.x = 520, .y = 95};
-    PlaceTheButton(ports, CastleLayer::Hunt, {.hunt = &view}, window.enter, CastleButtonId::HuntEnter, at);
+    const Ui::Point at = PlaceTheButton(ports, CastleLayer::Hunt, {.hunt = &view}, window.enter,
+                                        CastleButtonId::HuntEnter, ButtonAt(520, 95, CastleSiege::CastleWideButton));
     auto button = FillButton(context, window.enter, CastleButtonId::HuntEnter, at.x, at.y, 0x7731ca8,
                              window.enter.base.state, view.buttons[3]);
     window.enter.base.state = 0;
@@ -189,8 +189,8 @@ Core::Expected<void, std::string> Simple(Ui::GameHudContext& context, CastleSieg
 {
     if (auto line = AddText(context, view.lines, "entrada-1", 55, 0x7734b88); !line.HasValue())
         return line;
-    Ui::Point at{.x = 520, .y = 105};
-    PlaceTheButton(ports, CastleLayer::Hunt, {.hunt = &view}, window.enter, CastleButtonId::HuntEnter, at);
+    const Ui::Point at = PlaceTheButton(ports, CastleLayer::Hunt, {.hunt = &view}, window.enter,
+                                        CastleButtonId::HuntEnter, ButtonAt(520, 105, CastleSiege::CastleWideButton));
     return FillButton(context, window.enter, CastleButtonId::HuntEnter, at.x, at.y, 0x7731ca8, window.enter.base.state,
                       view.buttons[3]);
 }

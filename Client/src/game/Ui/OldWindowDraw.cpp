@@ -97,15 +97,6 @@ constexpr Render::PackedColor ButtonTextColor = Ui::KitColors::Pearl;
 // 0x6b87d4 and 0x6b8818: the draws' float 1 and 2.
 constexpr double One = 1.0;
 constexpr double Two = 2.0;
-// 0x463090: the 9 × 9 frame with palette 0, its opposite side at +8, and the win_check.tga mark (0x64a), 5 × 5 at
-// (x + 2, y + 2), with 0.625 of the texture.
-constexpr std::uint16_t CheckSlot = 0x64a;
-constexpr std::int32_t CheckboxEdgeIndex = 0;
-constexpr float CheckboxSize = 9.0f;
-constexpr std::int32_t CheckboxFar = 8;
-constexpr std::int32_t CheckInset = 2;
-constexpr float CheckSize = 5.0f;
-constexpr float CheckUv = 0.625f;
 // 0x461890: the win_scrollbar.jpg arrows (0x649), 13 × 13 at 12 from the right edge (0x6b8864); the top one a point
 // above the top edge and the bottom one at 12 from the bottom. The mouse takes them from 12 off the right edge.
 constexpr std::uint16_t ScrollbarSlot = 0x649;
@@ -251,23 +242,6 @@ void DrawTheButton(const OldWindowDrawContext& context, const OldButton& button,
 bool MouseIn(const OldWindowDrawView& view, std::int32_t x, std::int32_t y, std::int32_t width, std::int32_t height)
 {
     return Ui::MouseInRect(view.mouseX, view.mouseY, x, y, width, height, TopLeftRect);
-}
-
-void DrawTheCheckbox(Render::SpriteBatch& sprites, std::int32_t x, std::int32_t y, bool checked)
-{
-    sprites.SetBlend(Render::BlendMode::Opaque);
-    SetThePalette(sprites, CheckboxEdgeIndex, 1.0f);
-    const float fx = ToFloat(x);
-    const float fy = ToFloat(y);
-    sprites.ColorQuad(fx, fy, CheckboxSize, 1.0f);
-    sprites.ColorQuad(fx, ToFloat(y + CheckboxFar), CheckboxSize, 1.0f);
-    sprites.ColorQuad(fx, fy, 1.0f, CheckboxSize);
-    sprites.ColorQuad(ToFloat(x + CheckboxFar), fy, 1.0f, CheckboxSize);
-    WhiteWithTexture(sprites);
-    sprites.SetBlend(Render::BlendMode::Alpha);
-    if (checked)
-        Quad(sprites, CheckSlot, ToFloat(x + CheckInset), ToFloat(y + CheckInset), CheckSize, CheckSize, 0.0f, 0.0f,
-             CheckUv, CheckUv);
 }
 
 void DrawTheListBar(Render::SpriteBatch& sprites, OldList& list, std::size_t size, const OldWindowDrawView& view)
