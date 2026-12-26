@@ -47,8 +47,11 @@ std::span<const GuiDrawCommand> GuiDrawList::Commands() const
 
 bool GuiDrawList::Uses(TextureSlot slot) const
 {
-    return std::ranges::any_of(m_commands, [slot](const GuiDrawCommand& command)
-                               { return command.texture.has_value() && command.texture->value == slot.value; });
+    return std::ranges::any_of(m_commands,
+                               [this, slot](const GuiDrawCommand& command) {
+                                   return command.texture.has_value() && command.texture->value == slot.value &&
+                                          !Vertices(command.mesh).empty();
+                               });
 }
 
 void GuiDrawList::ClearCommands()

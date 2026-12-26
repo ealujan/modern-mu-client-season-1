@@ -35,9 +35,10 @@ using Client::Tests::LabelState;
 constexpr std::string_view QuadsHeader =
     "The quads of each state (support/WorldLabelScenes.h) as the ported code drew them (over the world Task 1), at\n"
     "1024 x 768 and 1920 x 1080: stage 1 of the 2D pass (texto-*), stage 2 (monstruo*, piso-*) or stage 5 of the HUD\n"
-    "(barra*; barras-tres-segundo is the frame after barras-tres). A text is a quad named by its pixels. The line "
-    "after\n"
-    "each case's quads is the batch it leaves.";
+    "(barra*; barras-tres-segundo draws the HUD again after barras-tres, without stages 1 and 2, so its DC and\n"
+    "durability flag are not a frame's). A text is a quad named by its pixels. The line after each case's quads is "
+    "the\n"
+    "batch it leaves.";
 constexpr std::string_view HandOffHeader =
     "The batch and the DC each state's piece gets (\"in\") and leaves (\"out\"). The \"in\" of a stage 1 or 2 state\n"
     "starts from what a real frame of its size hands its 2D pass (the test reads it there; monstruo-normal's with the\n"
@@ -52,9 +53,9 @@ constexpr std::string_view AfterHeader =
 
 constexpr std::string_view PressesHeader =
     "The script at 1920 x 1080 on the game scene: each frame's line (GuiScene's, with the texts it drew) and the\n"
-    "labels' probe. \"in\" and \"out\" name the pixels on each side of an edge of a pick. Three of the moves turn the\n"
-    "still hero to the pointer, a C1 05 18: \"monster top in\" and \"item left in\" as they move, and\n"
-    "\"monster by the inventory right in\" on its second frame.";
+    "labels' probe. \"in\" and \"out\" name the pixels on each side of an edge of a pick. The still hero turns to the\n"
+    "pointer with a C1 05 18 every 40 steps at most: \"monster top in\", \"item left in\" and the second frame of\n"
+    "\"monster by the inventory right in\" are the script's updates 80, 120 and 160.";
 constexpr std::string_view CastleHeader =
     "In Chaos Castle at 1920 x 1080, with Alt's names on: a silent NPC picked returns before any name. The lines of\n"
     "presses.txt, with the DC's font after each frame.";

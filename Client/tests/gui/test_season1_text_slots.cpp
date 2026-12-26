@@ -51,13 +51,18 @@ std::vector<std::string> TextsFrom(std::size_t first, std::size_t count)
     return texts;
 }
 
-std::vector<GuiRecord> RecordsOf(const std::vector<std::string>& texts)
+// `mode` is the mu-text's: "alpha", as season1's labels, draws through the cache of the straight letters, and none
+// through the other one.
+std::vector<GuiRecord> RecordsOf(const std::vector<std::string>& texts, const std::string& mode)
 {
     std::vector<GuiRecord> records;
     records.reserve(texts.size());
     for (std::size_t at = 0; at < texts.size(); ++at)
     {
         records.push_back(GuiRecord{.fields = {{"texto", texts[at]},
+                                               {"mode", mode},
+                                               {"kind", std::string("blanco")},
+                                               {"bold", false},
                                                {"left", static_cast<int>(10 + 60 * (at % Columns))},
                                                {"top", static_cast<int>(5 + 15 * (at / Columns))}}});
     }
@@ -69,15 +74,16 @@ struct Labels
 {
     Labels()
     {
-        model.Bind("registros", &records, {"texto", "left", "top"});
+        model.Bind("registros", &records, {"texto", "mode", "kind", "bold", "left", "top"});
     }
 
     void Show(const std::vector<std::string>& texts)
     {
-        records = RecordsOf(texts);
+        records = RecordsOf(texts, mode);
         model.Changed("registros");
     }
 
+    std::string mode = "alpha";
     std::vector<GuiRecord> records;
     GuiModel model{"registros"};
     WindowId window{};
@@ -151,14 +157,59 @@ protected:
     std::unique_ptr<GuiHost> m_host;
 };
 
-TEST_F(Season1TextSlotsTest, PastTheSlotsTheRestIsNotDrawn)
+// The two caches of the letters, one for each of these.
+class Season1TextSlotsModeTest : public Season1TextSlotsTest, public ::testing::WithParamInterface<const char*>
 {
+};
+
+INSTANTIATE_TEST_SUITE_P(BothCaches, Season1TextSlotsModeTest, ::testing::Values("alpha", ""),
+                         [](const auto& mode) { return *mode.param == '\0' ? "Premultiplied" : "Straight"; });
+
+TEST_P(Season1TextSlotsModeTest, PastTheSlotsTheRestIsNotDrawn)
+{
+    m_first.mode = GetParam();
     Open(m_first);
     m_first.Show(TextsFrom(0, 300));
 
     Draw(m_first);
 
     EXPECT_EQ(Drawn(), TextsFrom(0, Slots));
+    EXPECT_EQ(Refusals(), 1);
+}
+
+// The last window to close takes the caches with it, and what was already logged: the next one is a new scene's.
+TEST_P(Season1TextSlotsModeTest, TheCachesMadeAgainKeepTheSlotsAndLogAgain)
+{
+    m_first.mode = GetParam();
+    Open(m_first);
+    m_first.Show(TextsFrom(0, 300));
+    Draw(m_first);
+    m_list.ClearCommands();
+    m_host->Close(m_first.window);
+
+    Open(m_first);
+    Draw(m_first);
+
+    EXPECT_EQ(Drawn(), TextsFrom(0, Slots));
+    EXPECT_EQ(Refusals(), 2);
+}
+
+// A window that draws two documents into one list (the options and their question): the second takes the slots that
+// are left, and the first keeps its letters.
+TEST_F(Season1TextSlotsTest, ASecondDocumentInTheSameListGetsOnlyTheSlotsThatAreLeft)
+{
+    Open(m_first);
+    Open(m_second);
+    m_first.Show(TextsFrom(0, 200));
+    m_second.Show(TextsFrom(500, 200));
+
+    Draw(m_first);
+    Draw(m_second);
+
+    std::vector<std::string> expected = TextsFrom(0, 200);
+    const std::vector<std::string> left = TextsFrom(500, Slots - 200);
+    expected.insert(expected.end(), left.begin(), left.end());
+    EXPECT_EQ(Drawn(), expected);
     EXPECT_EQ(Refusals(), 1);
 }
 
@@ -180,7 +231,7 @@ TEST_F(Season1TextSlotsTest, TheNextFrameDrawsAgain)
     EXPECT_EQ(Refusals(), 1);
 }
 
-// The game draws and flushes one document at a time: the second may take the slots of the first.
+// Most windows of the game flush after their document: the next one may take its slots.
 TEST_F(Season1TextSlotsTest, TwoDocumentsInAFrameEachHaveTheSlots)
 {
     Open(m_first);

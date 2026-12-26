@@ -91,7 +91,7 @@ private:
     [[nodiscard]] std::optional<GuiTexture> EmptyTexel(const Rml::String& source);
     // Gives back the released slots that no list has still to draw.
     void ReleaseDrawn();
-    // Whether a command in a list of the live geometry, one whose mesh is alive, draws with `slot`.
+    // Whether a list of the live geometry uses `slot` (GuiDrawList::Uses).
     [[nodiscard]] bool StillToDraw(Render::TextureSlot slot) const;
     void MoveTo(Render::GuiDrawList& list, Geometry& geometry);
     [[nodiscard]] std::optional<Render::GuiScissor> Scissor() const;

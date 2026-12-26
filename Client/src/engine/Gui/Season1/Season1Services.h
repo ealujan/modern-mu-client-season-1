@@ -44,7 +44,7 @@ public:
     // layout's.
     void Follow(Core::PixelSize screen);
     // New, empty caches that give their slots from the first, the old ones' slots released: between frames, when no
-    // window is left that drew a box. The fonts stay.
+    // window is left that drew a box. The fonts stay, and the next error of a text is logged again.
     void ForgetTheTexts();
     // The cache whose boxes `blend` draws: premultiplied for Premultiplied, straight for the ported 2D's blends. None
     // until fonts open.
