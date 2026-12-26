@@ -7,7 +7,6 @@
 #include "support/NpcWindowDocuments.h"
 #include "support/ParityPictures.h"
 #include "support/PortedPixels.h"
-#include "support/ShopNpcScenes.h"
 #include "support/ShopScenes.h"
 #include "support/SkinDocuments.h"
 
@@ -36,11 +35,11 @@ protected:
     template <typename Document> void ExpectTheSamePixelsOn(Core::PixelSize screen)
     {
         const std::filesystem::path folder = RecordedDataDir() / "shop" / Document::Folder;
-        Load(folder, ShopArtSlots);
+        Load(folder, Document::ArtSlots);
         ASSERT_FALSE(HasFailure());
         // The recording keeps each grid once: every case whole.
         m_ported.clear();
-        for (RecordedCase& recorded : NpcDrawingsOf(folder / "quads.txt"))
+        for (RecordedCase& recorded : Document::Recorded(folder / "quads.txt"))
         {
             std::string key = std::format("{}x{} {}", recorded.screen.width, recorded.screen.height, recorded.name);
             m_ported.emplace(std::move(key), std::move(recorded));
@@ -54,7 +53,7 @@ protected:
         const auto windows = documents.OpenWindows<typename Document::Windows>();
         ASSERT_NE(windows, nullptr);
         const Render::CanvasTransform right = Render::ScreenLayout::For(screen).Transform(Render::Canvas::Right);
-        for (const PieceState& state : NpcWindowStates(Document::Piece))
+        for (const PieceState& state : Document::States())
         {
             SCOPED_TRACE(std::format("{} at {}", state.name, screen.width));
             ShopScene scene(m_data, screen);

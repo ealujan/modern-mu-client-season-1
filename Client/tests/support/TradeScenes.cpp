@@ -2,6 +2,7 @@
 
 #include "Core/Expected.h"
 #include "Guild/GuildMarks.h"
+#include "Hud/TradeView.h"
 #include "Hud/GamePersonalShopWindow.h"
 #include "Hud/GameTradeWindow.h"
 #include "Kernel/HudState.h"
@@ -438,6 +439,19 @@ PieceDrawing DrawTheTradePiece(ShopScene& scene, const PieceState& state)
         VerticesOf(scene.sprites, [&scene](std::optional<Render::TextureSlot> slot) { return NameOf(scene, slot); });
     drawing.after = AfterOf(scene, "-");
     return drawing;
+}
+
+std::optional<Hud::TradeView> TradeViewOf(ShopScene& scene, const PieceState& state)
+{
+    std::optional<Hud::TradeView> view;
+    scene.world.States().tradePorts.show = [&view](const Hud::TradeView& shown)
+    {
+        view = shown;
+        return std::optional<Kernel::TradeLayout>{};
+    };
+    static_cast<void>(DrawTheTradePiece(scene, state));
+    scene.world.States().tradePorts = {};
+    return view;
 }
 
 std::vector<RecordedCase> CompactedTradeDrawings(const std::vector<RecordedCase>& drawings)

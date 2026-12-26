@@ -213,6 +213,10 @@ void CloseTheGridNumbers(GameFrame& frame);
 // (GameSceneNpcWindows.cpp); none without a GUI host.
 [[nodiscard]] Core::Expected<void, std::string> OpenTheNpcWindows(GameFrame& frame);
 void CloseTheNpcWindows(GameFrame& frame);
+
+// The trade's document and its port (GameSceneTrade.cpp). Closing also gives the trade's places back to the original's.
+[[nodiscard]] Core::Expected<void, std::string> OpenTheTrade(GameFrame& frame);
+void CloseTheTrade(GameFrame& frame);
 // The character window's document and its port in RuntimeStates, opened at Enter and closed at Leave
 // (GameSceneCharacter.cpp); none without a GUI host.
 [[nodiscard]] Core::Expected<void, std::string> OpenTheCharacter(GameFrame& frame);

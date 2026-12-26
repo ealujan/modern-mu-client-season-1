@@ -1,11 +1,13 @@
 #pragma once
 
+#include "Hud/TradeView.h"
 #include "Kernel/HudState.h"
 #include "Kernel/WindowLayouts.h"
 #include "support/GuiParity.h"
 #include "support/ShopScenes.h"
 
 #include <filesystem>
+#include <optional>
 #include <vector>
 
 // The trade's and the personal shops' windows (stage 18), recorded before they become documents (shop Task 8): their
@@ -38,6 +40,9 @@ void LeaveTheTextAsTheInventory(Kernel::HudState& hud);
 // The state's window drawn over it, from the batch and, in the trade, the text globals a real frame hands to it
 // (TradeFrameTest pins them).
 [[nodiscard]] PieceDrawing DrawTheTradePiece(ShopScene& scene, const PieceState& state);
+
+// The view the trade's fill hands to its port in this state, or none (the window closed).
+[[nodiscard]] std::optional<Hud::TradeView> TradeViewOf(ShopScene& scene, const PieceState& state);
 
 // The drawings as quads.txt holds them: most states draw the same cells, so a case holds its vertices without the run
 // of the cells' quads, its name ends in " cells=<state>@<vertex>" and the case "cells <state>" holds the run.

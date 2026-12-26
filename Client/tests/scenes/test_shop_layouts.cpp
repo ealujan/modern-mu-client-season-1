@@ -247,6 +247,8 @@ public:
             m_world->States().npcWindows.ports.showShop = {};
         if (grid == ShopGrid::Vault)
             m_world->States().npcWindows.ports.showVault = {};
+        if (grid == ShopGrid::TradeOwn || grid == ShopGrid::TradeOther)
+            m_world->States().tradePorts.show = {};
     }
     void OpenThePiece(ShopPiece piece)
     {
@@ -254,6 +256,8 @@ public:
         Settle();
         if (piece == ShopPiece::Agreement)
             m_world->States().npcWindows.ports.showAgreement = {};
+        if (piece == ShopPiece::Trade)
+            m_world->States().tradePorts.show = {};
     }
     void Settle()
     {

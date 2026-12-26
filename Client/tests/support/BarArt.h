@@ -31,6 +31,11 @@ inline constexpr std::array<std::uint16_t, 21> ShopArtSlots{0x104, 0x105, 0x10f,
                                                             0x11c, 0x11d, 0x11e, 0x11f, 0x110, 0x111, 0x126,
                                                             0x127, 0x128, 0x129, 0x117, 0x122, 0x123, 0xf0};
 
+// The slots the trade's document draws: the two backgrounds, the line, the grids' two cells, both OKs, the zen button
+// and its background, the close button and the arrow. The other's guild mark is painted by the game.
+inline constexpr std::array<std::uint16_t, 12> TradeArtSlots{0x104, 0x105, 0x117, 0x115, 0x116, 0x122,
+                                                             0x123, 0x110, 0x111, 0x10f, 0x118, 0x09};
+
 // The slots the party's, the commands' and the duel's documents draw besides the bar's: the party's back and list art,
 // the buttons, the commands' and the request's boxes.
 inline constexpr std::array<std::uint16_t, 14> PartyArtSlots{0x104, 0x105, 0x118, 0x119, 0xf0, 0x64a, 0x65b,

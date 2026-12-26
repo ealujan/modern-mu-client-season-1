@@ -19,6 +19,7 @@
 #include "support/GuiParity.h"
 #include "support/GuiScenes.h"
 #include "support/InventoryScenes.h"
+#include "support/LinesInPieces.h"
 #include "support/RecordingFrameTarget.h"
 #include "support/ShopScenes.h"
 
@@ -995,7 +996,8 @@ TEST_P(ShopGridPressTest, ThePressesDoWhatTheyDid)
     for (const ShopGrid grid : GetParam().grids)
         AddTheFirstSteps(Client::Tests::PlaceOfGrid(grid), played);
     const std::filesystem::path path = DataOf(std::format("presses-{}.txt", GetParam().file));
-    for (const std::string& differ : Client::Tests::CompareOrRecord(path, played, PressesHeader))
+    for (const std::string& differ :
+         Client::Tests::CompareOrRecord(path, Client::Tests::JoinedAsRecorded(path, played), PressesHeader))
         ADD_FAILURE() << differ;
 }
 
