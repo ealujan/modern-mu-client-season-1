@@ -268,3 +268,10 @@ local one is the shared build of 6.3; CI's static Linux triplet adds roughly the
   `Main` in 15 states, on both backends and at both sizes. The raven's orders, the siege's skill, the sale's warning and
   the letter portrait's help were not captured: the offscreen tests (`test_skill_tooltip_pixels`,
   `test_item_tooltip_pixels`, `test_help_pixels`) stand for them.
+- **Step 6, the cursor and the map banner (over the world Task 7, 2026-12-25).** `cursor.rml` (model `cursor`), in the
+  game, the login and the selection, and `cartel-del-mapa.rml` (`mapBanner`), at the HUD's stage 19, are season1
+  documents; the ported drawing (`CursorDrawing`, `Ui::DrawGameCursor`, the banner's quad and its slot 0x66a) is
+  deleted. The pixel claim: every recorded state, art pixel for pixel offscreen, 0 px on OpenGL and on SDL GPU
+  (lavapipe), at 1024 × 768 and 1920 × 1080; the texts vertex by vertex (`ExpectTheSameVerticesAsTheRecordedTexts`;
+  these two draw none). The banner's first step, at alpha 0.215, is under the alpha test and draws no texel on either
+  side.

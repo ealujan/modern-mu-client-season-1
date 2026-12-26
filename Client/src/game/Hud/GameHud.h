@@ -43,7 +43,7 @@ namespace Client::Hud
 [[nodiscard]] GAME_API Core::Expected<Ui::CursorView, std::string> FillTheGameCursor(Ui::GameHudContext& context,
                                                                                      const ModuleStates& states);
 
-// The cursor's two calls: the batch left with 0x620a00(1) and white, the view filled and shown.
+// The cursor's two calls: the batch left with 0x620a00(1) and white, and the view filled and shown to its document.
 [[nodiscard]] GAME_API Core::Expected<void, std::string> ShowTheGameCursor(Ui::GameHudContext& context,
                                                                            const ModuleStates& states);
 

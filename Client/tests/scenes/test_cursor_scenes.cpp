@@ -284,6 +284,19 @@ void EachBannerReachesWhatItIsNamedFor(const std::vector<Drawn>& drawn, PixelSiz
     }
 }
 
+// 0x635560, 0x634980 and the game's end: the cursor is over everything else. The front end's states read theirs from
+// the frame's end.
+void TheCursorIsTheLastThingDrawn(const std::vector<Drawn>& drawn)
+{
+    for (const Drawn& state : drawn)
+    {
+        if (!state.state.starts_with("entrada-") && !state.state.starts_with("seleccion-"))
+        {
+            EXPECT_TRUE(state.frame.cursorLast) << state.state << ' ' << state.screen.width;
+        }
+    }
+}
+
 // A screen's states are drawn once for all that is asked of them: each case is a process of its own under ctest.
 class CursorScenesScreenTest : public ::testing::TestWithParam<PixelSize>
 {
@@ -297,6 +310,7 @@ TEST_P(CursorScenesScreenTest, TheRecordedCursorsAreThePortedOnes)
     EachStateDiffersFromItsNeighbour(Client::Tests::CursorStates(), drawn, screen);
     TheTwoCursorsOfAFrameAreTheSame(drawn);
     OnlyTheDialogsDrawBetweenTheCursors(drawn);
+    TheCursorIsTheLastThingDrawn(drawn);
     EachStateReachesWhatItIsNamedFor(drawn, screen);
 }
 

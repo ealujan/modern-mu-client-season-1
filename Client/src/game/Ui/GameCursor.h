@@ -5,9 +5,7 @@
 #include "GameApi.h"
 #include "Input/InputState.h"
 #include "Render/CanvasTransform.h"
-#include "Render/OriginalQuad.h"
 #include "Render/ScreenLayout.h"
-#include "Render/SpriteBatch.h"
 #include "Render/TextureSlot.h"
 #include "Ui/CursorView.h"
 #include "Ui/Widget.h"
@@ -17,8 +15,8 @@
 // game (0x6376d7). Contract: 06 § Lo demás del login.
 namespace Client::Ui
 {
-// Interface\Cursor.tga and Interface\CursorPush.tga, uploaded by 0x61ccb0 (0x61ccf9 and 0x61cd12) with GL_LINEAR and
-// GL_CLAMP.
+// The slots of Interface\Cursor.tga and Interface\CursorPush.tga, which 0x61ccb0 uploads (0x61ccf9 and 0x61cd12)
+// with GL_LINEAR and GL_CLAMP.
 inline constexpr Render::TextureSlot CursorSlot{2};
 inline constexpr Render::TextureSlot CursorPushSlot{3};
 
@@ -42,17 +40,11 @@ inline constexpr Render::TextureSlot CursorPushSlot{3};
 // The mouse pixel the world's ray goes through: the pixel itself, since the world fills the screen (ADR 0031).
 [[nodiscard]] GAME_API Core::PixelPoint MousePixelOverTheWorld(const Input::InputState& input);
 
-// The view of a cursor of `kind` at (x - 2, y - 2) of the mouse, `widthScale` as in CursorQuad.
+// The view of a cursor of `kind` at (x - 2, y - 2) of the mouse, `widthScale` as CursorWidthScale gives it.
 [[nodiscard]] GAME_API CursorView CursorViewAt(CursorKind kind, Point mouse, float widthScale);
-
-// FrontEndCursorOf's quad with `mouse`, `leftDown` and `widthScale`.
-[[nodiscard]] GAME_API Render::OriginalQuad CursorQuad(Point mouse, bool leftDown, float widthScale = 1.0f);
 
 // MuRet (Emanuel, 2026-12-11): what a cursor's width and the x of its place around the mouse are multiplied by so it
 // stays square on `screen`, (H / 480) / (W / 640): exactly 1 on a 4:3 screen (the original's quads) and on an empty
 // one, 0.75 at 1920 × 1080, where 640 × 480 units would draw it a third wider than tall.
 [[nodiscard]] GAME_API float CursorWidthScale(Core::PixelSize screen);
-
-// 0x620a00(1), glColor3f(1, 1, 1) and the drawing of FrontEndCursorOf with `input` and `screen`.
-GAME_API void DrawGameCursor(Render::SpriteBatch& sprites, const Input::InputState& input, Core::PixelSize screen);
 } // namespace Client::Ui

@@ -208,9 +208,9 @@ struct DialogNextQuad
     std::string text;
 };
 
-// The first quad of the cursor, drawn after the state's piece: in a real frame with nothing open between, it is the
-// next piece that draws.
-DialogNextQuad DialogCursorQuadOf(DialogScene& scene);
+// The cursor shown after the state's piece: in a real frame with nothing open between, it is the next piece that
+// flushes the batch.
+[[nodiscard]] Core::Expected<void, std::string> ShowTheCursorAfter(DialogScene& scene);
 
 // ItemSetOption.bmd with one used set, for the set label after /move.
 [[nodiscard]] const Tables::ItemSetTables& SetLabelTables();

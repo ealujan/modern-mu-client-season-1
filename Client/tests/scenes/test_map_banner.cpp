@@ -1,7 +1,6 @@
 #include "Hud/MapBanner.h"
 
 #include "Crt/CrtRandom.h"
-#include "Data/Textures/Sampling.h"
 #include "Hud/MapBannerView.h"
 #include "Kernel/LoopTiming.h"
 #include "Kernel/StepTime.h"
@@ -9,9 +8,7 @@
 #include "Maps/MapId.h"
 #include "Render/SpriteBatch.h"
 #include "Render/SpriteVertex.h"
-#include "Render/TextureSlot.h"
 #include "Ui/PanelRegistry.h"
-#include "support/FakeTextureStore.h"
 #include "support/GuiParity.h"
 #include "support/SceneDataFiles.h"
 #include "support/TemporaryFolder.h"
@@ -170,57 +167,41 @@ TEST(MapBannerTest, AtSixtyTheBannerFadesInAndOutInTheSameTime)
     EXPECT_NEAR(sixtyOut, originalOut, OriginalDraw);
 }
 
-// 0x63bd00(image, 0x66a, GL_NEAREST, GL_CLAMP, 0, 1): the pending image is uploaded from Data\ to slot 0x66a (the OZT
-// of the name up to the dot) and stops being pending; another map's replaces it in the same slot. A 24-bit one is not
-// uploaded and does not warn (Q-C14, Q-C29): the earlier one stays. A missing one, or the empty name of a map without
-// an image, stops: the original warns "File not exist" and closes (Q-C23).
-TEST(MapBannerTest, TheImageGoesToItsSlotAndAMissingOneCuts)
+// 0x63bd00(image, 0x66a, GL_NEAREST, GL_CLAMP, 0, 1): the pending image is read from Data\ (the OZT of the name up to
+// the dot), stops being pending and is the one the banner's document draws. A 24-bit one does not warn (Q-C14, Q-C29):
+// the earlier one stays. A missing one, or the empty name of a map without an image, stops: the original warns "File
+// not exist" and closes (Q-C23).
+TEST(MapBannerTest, TheLastImageThatReadsStaysAndAMissingOneCuts)
 {
     const Client::Tests::TemporaryFolder data("map-banner");
     Client::Tests::WriteSceneFile(data.Path(), "Interface/lorencia.OZT", Client::Tests::PlainOzt(4, 4));
     Client::Tests::WriteSceneFile(data.Path(), "Interface/noria.OZT", Client::Tests::PlainOzt(8, 4));
     Client::Tests::WriteSceneFile(data.Path(), "Interface/devias.OZT", Client::Tests::PlainOzt(4, 4, 24));
-    Client::Tests::FakeTextureStore store;
-    const Client::Render::TextureSlot slot{Client::Hud::MapBannerSlot};
     MapBanner banner = Client::Hud::MakeTheMapBanner();
     Client::Hud::ResetTheMapBanner(banner, 0);
-    const auto upload = [&] { return Client::Hud::UploadTheMapBanner(banner, data.Path(), store); };
+    const auto check = [&] { return Client::Hud::CheckTheMapBanner(banner, data.Path()); };
+    const auto show = [&](std::uint8_t map)
+    {
+        Client::Hud::ShowTheMapBanner(banner, Client::Maps::MapId{map});
+        return check();
+    };
 
-    ASSERT_TRUE(upload().HasValue());
-    EXPECT_EQ(store.loadCalls, 0);
+    ASSERT_TRUE(check().HasValue());
+    EXPECT_EQ(banner.image, "");
 
-    Client::Hud::ShowTheMapBanner(banner, Client::Maps::MapId{0});
-    const auto lorencia = upload();
-    ASSERT_TRUE(lorencia.HasValue()) << lorencia.Error();
+    ASSERT_TRUE(show(0).HasValue());
     EXPECT_FALSE(banner.pendingImage.has_value());
-    const auto first = store.Find(slot);
-    ASSERT_TRUE(first.has_value());
-    EXPECT_EQ(first->texture.width, 4);
-    EXPECT_EQ(first->sampling.filter, Client::Data::Textures::Filter::Nearest);
-    EXPECT_EQ(first->sampling.wrap, Client::Data::Textures::Wrap::Clamp);
-
-    Client::Hud::ShowTheMapBanner(banner, Client::Maps::MapId{3});
-    const auto noria = upload();
-    ASSERT_TRUE(noria.HasValue()) << noria.Error();
-    const auto second = store.Find(slot);
-    ASSERT_TRUE(second.has_value());
-    EXPECT_EQ(second->texture.width, 8);
-
-    Client::Hud::ShowTheMapBanner(banner, Client::Maps::MapId{2});
-    const auto devias = upload();
-    ASSERT_TRUE(devias.HasValue()) << devias.Error();
+    EXPECT_EQ(banner.image, "Interface\\lorencia.tga");
+    ASSERT_TRUE(show(3).HasValue());
+    EXPECT_EQ(banner.image, "Interface\\noria.tga");
+    ASSERT_TRUE(show(2).HasValue());
     EXPECT_FALSE(banner.pendingImage.has_value());
-    EXPECT_EQ(store.Find(slot)->texture.width, 8);
-    EXPECT_EQ(store.loadCalls, 2);
+    EXPECT_EQ(banner.image, "Interface\\noria.tga");
 
-    Client::Hud::ShowTheMapBanner(banner, Client::Maps::MapId{1});
-    const auto dungeon = upload();
+    const auto dungeon = show(1);
     ASSERT_FALSE(dungeon.HasValue());
     EXPECT_NE(dungeon.Error().find("dungeun"), std::string::npos) << dungeon.Error();
-
-    Client::Hud::ShowTheMapBanner(banner, Client::Maps::MapId{5});
-    EXPECT_FALSE(upload().HasValue());
-    EXPECT_EQ(store.loadCalls, 2);
+    EXPECT_FALSE(show(5).HasValue());
 }
 
 // Stage 19's end, which stage 20 covers in a frame: white and Opaque while the banner is on, the batch as it was off.
@@ -247,14 +228,13 @@ TEST(MapBannerTest, WithoutAnImageThatReadTheViewNamesNone)
 {
     const Client::Tests::TemporaryFolder data("map-banner-unreadable");
     Client::Tests::WriteSceneFile(data.Path(), "Interface/devias.OZT", Client::Tests::PlainOzt(4, 4, 24));
-    Client::Tests::FakeTextureStore store;
     Client::Kernel::WorldState world;
     Client::Crt::CrtRandom random{1};
     Client::Ui::PanelRegistry panels(world, random);
     MapBanner banner = Client::Hud::MakeTheMapBanner();
     Client::Hud::ResetTheMapBanner(banner, 0);
     Client::Hud::ShowTheMapBanner(banner, Client::Maps::MapId{2});
-    const auto uploaded = Client::Hud::UploadTheMapBanner(banner, data.Path(), store);
+    const auto uploaded = Client::Hud::CheckTheMapBanner(banner, data.Path());
     ASSERT_TRUE(uploaded.HasValue()) << uploaded.Error();
 
     const Client::Hud::MapBannerView view = Client::Hud::FillTheMapBanner(banner, 0, Client::Kernel::OriginalStepTime(),

@@ -21,7 +21,6 @@
 #include "Tables/SkillTable.h"
 #include "Tables/TextTable.h"
 #include "Models/LogicalAccess.h"
-#include "Render/OriginalQuad.h"
 #include "Render/OriginalSkewedQuad.h"
 #include "Render/SpriteBatch.h"
 #include "Render/SpriteVertex.h"
@@ -33,7 +32,6 @@
 #include "Kernel/ActorState.h"
 #include "Chat/BubblesView.h"
 #include "Chat/ChatBubbleDraw.h"
-#include "Ui/CursorDrawing.h"
 #include "Ui/CursorView.h"
 #include "Ui/GameCursor.h"
 #include "CastleSiege/CastleWindows.h"
@@ -273,27 +271,7 @@ void DrawHelp(Frame& frame, int x, int y, std::string_view help)
     frame.context.hud.textColors = Render::Text::TextColors{.text = Render::PackedColor{0xffffffffu}};
 }
 
-// 0x65dd70's drawing: 0x620a00(1), glColor4f(1, 1, 1, alpha) and 0x621b60(0x66a, x, y, 166, 90, 0, 0, 0.6484375,
-// 0.703125, 0, 0, 0) without scaling size or position (MapBannerQuadOf).
-void DrawTheMapBannerView(Render::SpriteBatch& sprites, const MapBannerView& view)
-{
-    sprites.SetBlend(BlendMode::Alpha);
-    sprites.SetColor(Color{1.0f, 1.0f, 1.0f, view.opacity});
-    sprites.Quad(Render::OriginalQuad{.slot = Render::TextureSlot{MapBannerSlot},
-                                      .x = view.left,
-                                      .y = view.top,
-                                      .width = MapBannerWidth,
-                                      .height = MapBannerHeight,
-                                      .u = 0.0f,
-                                      .v = 0.0f,
-                                      .du = MapBannerDu,
-                                      .dv = MapBannerDv,
-                                      .scaleSize = false,
-                                      .scalePosition = false,
-                                      .alpha = 0.0f});
-}
-
-// 0x65dd70: the view, shown or drawn, and the batch it leaves.
+// 0x65dd70: the view to the banner's document, and the batch it leaves.
 void DrawTheMapBanner(Frame& frame)
 {
     Ui::GameHudContext& context = frame.context;
@@ -303,8 +281,6 @@ void DrawTheMapBanner(Frame& frame)
     const MapBannerPorts* ports = frame.states.mapBanner;
     if (ports != nullptr && ports->show)
         ports->show(view);
-    else if (view.shown)
-        DrawTheMapBannerView(sprites, view);
     LeaveTheMapBannersBatch(view, sprites);
 }
 
@@ -2223,8 +2199,6 @@ Core::Expected<void, std::string> ShowTheGameCursor(Ui::GameHudContext& context,
         return Core::Unexpected(std::move(view).Error());
     if (states.cursor != nullptr && states.cursor->show)
         states.cursor->show(view.Value());
-    else
-        Ui::DrawCursorView(view.Value(), context.sprites);
     return {};
 }
 

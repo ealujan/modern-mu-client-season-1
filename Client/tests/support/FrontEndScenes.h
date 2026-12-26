@@ -151,6 +151,11 @@ public:
     // What the batch held when the last frame's first GUI list began to be drawn: with the selection's documents, the
     // balloons' (none if the frame drew no document).
     [[nodiscard]] std::optional<BatchHandOff> HandOffAtTheFirstGuiFlush() const;
+    // What the documents' art was uploaded to (GuiQuads names it by those slots).
+    [[nodiscard]] const FakeTextureStore& GuiTextures() const
+    {
+        return m_guiTextures;
+    }
     // The quads of all the documents' pieces in the last frame, the art named "slot <n>", the texts by their letters.
     [[nodiscard]] RecordedCase GuiQuads(std::string_view name);
     // The same, one case for each piece the frame flushed (the batch is flushed around the options panel and the create
