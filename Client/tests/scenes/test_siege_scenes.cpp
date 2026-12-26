@@ -80,8 +80,8 @@ std::vector<DrawnVertex> ArtOf(std::vector<DrawnVertex> vertices)
 }
 
 // The states drawn in a real frame too.
-constexpr std::array<std::string_view, 4> FrameStates{"interruptores-los-dos", "reloj-1h05", "arma-1-elegida-1",
-                                                      "compuerta-cerrada"};
+constexpr std::array<std::string_view, 5> FrameStates{"interruptores-los-dos", "reloj-1h05", "arma-1-elegida-1",
+                                                      "compuerta-cerrada", "skill-bando-1-maestro"};
 
 const SiegeState& StateNamed(std::string_view name)
 {
@@ -231,6 +231,8 @@ struct Act
     ScenePress press{};
     std::vector<std::string> sends{};
     std::string then{};
+    // What some frame of the press holds, if the press undoes it when let go.
+    std::string during{};
 };
 
 struct Stretch
@@ -279,7 +281,10 @@ std::vector<std::string> SentIn(const std::string& line)
     {
         const std::size_t space = rest.find(' ');
         const std::string_view word = rest.substr(0, space);
-        if (word != "-" && !word.starts_with("c10518"))
+        // A walk (C1 D3) is as long as its path.
+        if (word.starts_with("c1") && word.size() > 6 && word.substr(4, 2) == "d3")
+            packets.emplace_back("walk");
+        else if (word != "-" && !word.starts_with("c10518"))
             packets.emplace_back(word);
         rest.remove_prefix(space == std::string_view::npos ? rest.size() : space + 1);
     }
@@ -287,9 +292,9 @@ std::vector<std::string> SentIn(const std::string& line)
 }
 
 constexpr std::string_view Closes = "c10331";
-// The hero's walk (C1 D3): the windows keep the mouse from the world only above y 400, so a press beside the close
+// The hero's walk: the windows keep the mouse from the world only above y 400, so a press beside the close
 // box, under it, walks him.
-constexpr std::string_view Walks = "c10ad3";
+constexpr std::string_view Walks = "walk";
 const std::string_view WeaponShut = "weapon=0,0,261";
 const std::string_view GateShut = "gate=0,";
 
@@ -366,6 +371,54 @@ std::vector<Stretch> GateScript()
     return stretches;
 }
 
+Act OnBar(Gesture gesture, int x, int y, std::string note, std::string then, std::vector<std::string> sends = {})
+{
+    return On(gesture, Canvas::Hud, x, y, std::move(note), std::move(then), std::move(sends));
+}
+
+Act Wheel(int x, int y, float notches, std::string note, std::string then)
+{
+    Act act = OnBar(Gesture::Wheel, x, y, std::move(note), std::move(then));
+    act.press.notches = notches;
+    return act;
+}
+
+std::vector<Stretch> SkillScript()
+{
+    const std::string walks(Walks);
+    std::vector<Stretch> stretches;
+    // A battle master's list is the skills 67 to 69. The up arrow is x 43 to 56 and y 4 to 15, the down one y 17 to
+    // 29, both half open.
+    const auto skill = [](int id) { return std::format("skill={},", id); };
+    stretches.push_back({.name = "skill flechas",
+                         .from = "skill-bando-1-batalla",
+                         .acts = {OnBar(Gesture::Left, 49, 4, "up-at-first", skill(67)),
+                                  OnBar(Gesture::Left, 49, 17, "down", skill(68)),
+                                  OnBar(Gesture::Left, 49, 28, "down-bottom-in", skill(69)),
+                                  OnBar(Gesture::Left, 43, 22, "down-at-last", skill(69)),
+                                  OnBar(Gesture::Left, 55, 14, "up-corner-in", skill(68)),
+                                  OnBar(Gesture::Left, 43, 8, "up-left-in", skill(67)),
+                                  OnBar(Gesture::Left, 49, 15, "up-below-out", skill(67), {walks}),
+                                  // After that walk, the hero walks to neither of these points.
+                                  OnBar(Gesture::Left, 56, 22, "down-right-out", skill(67)),
+                                  OnBar(Gesture::Left, 49, 29, "down-below-out", skill(67))}});
+    stretches.push_back(
+        {.name = "skill rueda",
+         .from = "skill-bando-1-batalla",
+         .acts = {Wheel(60, 16, -1.0f, "wheel-down", skill(68)), Wheel(60, 16, 1.0f, "wheel-up", skill(67)),
+                  Wheel(60, 16, 1.0f, "wheel-up-at-first", skill(67)),
+                  // The wheel changes the skill wherever the mouse is.
+                  Wheel(320, 200, -1.0f, "wheel-over-the-world", skill(68))}});
+    Act shift{.press = {.gesture = Gesture::Key, .canvas = Canvas::Hud, .key = Key::ShiftLeft, .note = "shift"},
+              .then = "skill=70,200,0,255",
+              .during = "skill=70,200,5,0"};
+    stretches.push_back({.name = "skill shift", .from = "skill-bando-1-maestro", .acts = {shift}});
+    shift.then = "skill=70,0,0,255";
+    shift.during = {};
+    stretches.push_back({.name = "skill shift-sin-puntos", .from = "skill-sin-puntos", .acts = {shift}});
+    return stretches;
+}
+
 constexpr std::string_view PressesHeader =
     "events Task 11: each frame of the presses at 1920 x 1080 (test_siege_scenes.cpp): the state after the step, the\n"
     "rand() after the draw with the texts it drew, the packets the GameServer got, and SiegeProbe.";
@@ -392,6 +445,9 @@ protected:
         EXPECT_NE(lines.back().find(act.then), std::string::npos)
             << stretch.name << " / " << act.press.note << " lacks " << act.then << ": "
             << lines.back().substr(lines.back().rfind(" | open="));
+        EXPECT_TRUE(act.during.empty() || std::ranges::any_of(lines, [&act](const std::string& line)
+                                                              { return line.find(act.during) != std::string::npos; }))
+            << stretch.name << " / " << act.press.note << " never held " << act.during;
         return lines;
     }
 
@@ -420,5 +476,6 @@ TEST_F(SiegePressesTest, TheBattlePressesReplay)
     for (Stretch& stretch : GateScript())
         controls.push_back(std::move(stretch));
     PlayTheStretches(controls, "presses-armas.txt");
+    PlayTheStretches(SkillScript(), "presses-skill.txt");
 }
 } // namespace

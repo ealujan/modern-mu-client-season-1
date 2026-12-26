@@ -233,6 +233,126 @@ layer 1024x768 out compuerta-ayuda-de-cerrar
 leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
 layer 1920x1080 out compuerta-ayuda-de-cerrar
 leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out skill-sin-asedio
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out skill-sin-asedio
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out skill-sin-gremio
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out skill-sin-gremio
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out skill-bando-1-maestro
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out skill-bando-1-maestro
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out skill-bando-1-asistente
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out skill-bando-1-asistente
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out skill-bando-1-batalla
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out skill-bando-1-batalla
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out skill-bando-2-maestro
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out skill-bando-2-maestro
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out skill-bando-2-asistente
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out skill-bando-2-asistente
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out skill-bando-2-batalla
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out skill-bando-2-batalla
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out skill-bando-3-maestro
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out skill-bando-3-maestro
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out skill-bando-3-asistente
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out skill-bando-3-asistente
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out skill-bando-3-batalla
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out skill-bando-3-batalla
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out skill-bando-4-maestro
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out skill-bando-4-maestro
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out skill-bando-4-asistente
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out skill-bando-4-asistente
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out skill-bando-4-batalla
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out skill-bando-4-batalla
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out skill-sin-puntos
+leaves 3f800000 00000000 00000000 3f800000 alpha 1 1
+layer 1920x1080 out skill-sin-puntos
+leaves 3f800000 00000000 00000000 3f800000 alpha 1 1
+layer 1024x768 out skill-habilidad-67
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out skill-habilidad-67
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out skill-habilidad-68
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out skill-habilidad-68
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out skill-habilidad-69
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out skill-habilidad-69
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out skill-habilidad-70
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out skill-habilidad-70
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out skill-habilidad-71
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out skill-habilidad-71
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out skill-habilidad-72
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out skill-habilidad-72
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out skill-habilidad-73
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out skill-habilidad-73
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out skill-a-mano-flecha-1
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out skill-a-mano-flecha-1
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out skill-a-mano-flecha-1-sin-puntos
+leaves 3f800000 00000000 00000000 3f800000 alpha 1 1
+layer 1920x1080 out skill-a-mano-flecha-1-sin-puntos
+leaves 3f800000 00000000 00000000 3f800000 alpha 1 1
+layer 1024x768 out skill-a-mano-flecha-2
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out skill-a-mano-flecha-2
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out skill-a-mano-flecha-2-sin-puntos
+leaves 3f800000 00000000 00000000 3f800000 alpha 1 1
+layer 1920x1080 out skill-a-mano-flecha-2-sin-puntos
+leaves 3f800000 00000000 00000000 3f800000 alpha 1 1
+layer 1024x768 out skill-tooltip
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out skill-tooltip
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out skill-tooltip-y-ayuda
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out skill-tooltip-y-ayuda
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out skill-ayuda
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out skill-ayuda
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out skill-fuera-de-la-ayuda
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out skill-fuera-de-la-ayuda
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
 layer 1024x768 before frame interruptores-los-dos
 leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
 layer 1024x768 after frame interruptores-los-dos
@@ -265,3 +385,11 @@ layer 1920x1080 before frame compuerta-cerrada
 leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
 layer 1920x1080 after frame compuerta-cerrada
 leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 before frame skill-bando-1-maestro
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1024x768 after frame skill-bando-1-maestro
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 before frame skill-bando-1-maestro
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1920x1080 after frame skill-bando-1-maestro
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1

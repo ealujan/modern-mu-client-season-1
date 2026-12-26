@@ -13,6 +13,7 @@
 #include "support/GuiParity.h"
 #include "support/GuiScenes.h"
 
+#include <array>
 #include <cstddef>
 #include <cstdint>
 #include <functional>
@@ -34,6 +35,8 @@ enum class SiegePiece : std::uint8_t
     Clock,
     // The siege weapon's and the gate's windows, stage 18.
     Controls,
+    // The battle skill's bar and its help, stage 25.
+    Skill,
 };
 
 // The hero's cell of the scene's entry: inside the switch holders' zone.
@@ -122,6 +125,8 @@ private:
     Kernel::HudState m_savedHud{};
     Kernel::ActorState m_savedHero{};
     Kernel::GuildDirectory m_savedGuild{};
+    std::array<std::uint8_t, 9> m_savedSkills{};
+    std::uint8_t m_savedSkillCount = 0;
 };
 
 struct SiegeState
