@@ -247,31 +247,16 @@ void Taxes(Ui::GameHudContext& context, const CastleSeniorView& view)
     }
 }
 
-// The mark that CellWord wrote.
-Ui::ItemMark MarkOfCellWord(const std::string& word)
-{
-    constexpr std::array<Ui::ItemMark, 9> Marks{
-        Ui::ItemMark::Normal,   Ui::ItemMark::Grey,         Ui::ItemMark::Over,
-        Ui::ItemMark::Refused,  Ui::ItemMark::Jewel,        Ui::ItemMark::Worn,
-        Ui::ItemMark::VeryWorn, Ui::ItemMark::NearlyBroken, Ui::ItemMark::Broken};
-    for (const Ui::ItemMark mark : Marks)
-        for (const bool filled : {false, true})
-            if (CellWord(filled, mark) == word)
-                return mark;
-    return Ui::ItemMark::Normal;
-}
-
 // The chaos box's cells (0x6191c0's art), as DrawTheGridBoxes places them.
 void Grid(Ui::GameHudContext& context, const CastleSeniorView& view)
 {
     constexpr std::size_t Columns = 8;
     for (std::size_t cell = 0; cell < view.cells.size(); ++cell)
     {
-        const std::string& word = view.cells[cell];
-        const bool filled = word != "libre" && !word.starts_with("libre-");
+        const auto [filled, mark] = view.cells[cell];
         const float left = static_cast<float>(view.x + 15 + 20 * static_cast<std::int32_t>(cell % Columns));
         const float top = static_cast<float>(Top + 47 + 20 * static_cast<std::int32_t>(cell / Columns));
-        context.sprites.SetColor(Ui::ItemMarkColor(MarkOfCellWord(word)));
+        context.sprites.SetColor(Ui::ItemMarkColor(mark));
         if (filled)
             Ui::WindowDrawing::Quad(context.sprites, 0x116, left, top, 20.0f, 20.0f, 0.625f, 0.6666667f);
         else

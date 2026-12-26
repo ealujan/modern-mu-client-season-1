@@ -22,6 +22,8 @@
 #include "Tables/TextTable.h"
 #include "Ui/Widget.h"
 #include "Ui/GameHudContext.h"
+#include "Ui/GridCells.h"
+#include "Ui/ItemMarks.h"
 #include "support/CastleScenes.h"
 #include "support/FakeGlyphRasterizer.h"
 #include "support/FakeTextureStore.h"
@@ -629,9 +631,11 @@ TEST_F(CastleViewsTest, TheCraftPageReadsTheGridOfTheChaosBox)
     EXPECT_EQ(view.page, "mezcla");
     ASSERT_EQ(view.cells.size(), 32u);
     // Items in cells 0 (no warning) and 9 (the mouse's).
-    Words expected(32, "libre");
-    expected[0] = "ocupada-normal";
-    expected[9] = "encima";
+    using Client::Ui::GridCell;
+    using Client::Ui::ItemMark;
+    std::vector<GridCell> expected(32);
+    expected[0] = {.filled = true, .mark = ItemMark::Normal};
+    expected[9] = {.filled = true, .mark = ItemMark::Over};
     EXPECT_EQ(view.cells, expected);
 
     // Each warning's tint, and one without a kind keeps the previous cell's.
@@ -648,17 +652,18 @@ TEST_F(CastleViewsTest, TheCraftPageReadsTheGridOfTheChaosBox)
     FillFrame frame(MutableWorld(), *m_data->text);
     view = Senior(frame);
     ASSERT_EQ(view.cells.size(), 32u);
-    EXPECT_EQ(view.cells[0], "ocupada");
-    EXPECT_EQ(view.cells[1], "libre-rechazada");
-    EXPECT_EQ(view.cells[2], "libre-encima");
-    EXPECT_EQ(view.cells[8], "libre-joya");
-    EXPECT_EQ(view.cells[9], "ocupada-joya");
-    EXPECT_EQ(view.cells[10], "ocupada-joya");
-    EXPECT_EQ(view.cells[11], "libre");
-    EXPECT_EQ(view.cells[24], "libre-gastada");
-    EXPECT_EQ(view.cells[25], "libre-muy-gastada");
-    EXPECT_EQ(view.cells[26], "libre-casi-rota");
-    EXPECT_EQ(view.cells[27], "libre-rota");
+    const auto cell = [](bool filled, ItemMark mark) { return GridCell{.filled = filled, .mark = mark}; };
+    EXPECT_EQ(view.cells[0], cell(true, ItemMark::Grey));
+    EXPECT_EQ(view.cells[1], cell(false, ItemMark::Refused));
+    EXPECT_EQ(view.cells[2], cell(false, ItemMark::Over));
+    EXPECT_EQ(view.cells[8], cell(false, ItemMark::Jewel));
+    EXPECT_EQ(view.cells[9], cell(true, ItemMark::Jewel));
+    EXPECT_EQ(view.cells[10], cell(true, ItemMark::Jewel));
+    EXPECT_EQ(view.cells[11], cell(false, ItemMark::Normal));
+    EXPECT_EQ(view.cells[24], cell(false, ItemMark::Worn));
+    EXPECT_EQ(view.cells[25], cell(false, ItemMark::VeryWorn));
+    EXPECT_EQ(view.cells[26], cell(false, ItemMark::NearlyBroken));
+    EXPECT_EQ(view.cells[27], cell(false, ItemMark::Broken));
 }
 
 TEST_F(CastleViewsTest, TheFourthTabsHeightFollowsTheThird)

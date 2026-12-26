@@ -1,11 +1,10 @@
 #pragma once
 
-#include "GameApi.h"
 #include "Render/PackedColor.h"
 #include "Render/Text/FontSet.h"
 #include "Ui/BoxedText.h"
+#include "Ui/GridCells.h"
 #include "Ui/HelpView.h"
-#include "Ui/ItemMarks.h"
 #include "Ui/OldControlViews.h"
 #include "Ui/Widget.h"
 
@@ -155,14 +154,10 @@ struct CastleSeniorView
                                              {.id = CastleButtonId::ApplyTaxes},
                                              {.id = CastleButtonId::TakeMoney},
                                              {.id = CastleButtonId::Craft}}};
-    // The craft's 8 x 4 grid: the art ("libre" or "ocupada") and its tint (CellWord).
-    std::vector<std::string> cells;
+    // The craft's 8 x 4 grid, by rows.
+    std::vector<Ui::GridCell> cells;
     Ui::HelpView closeHelp;
 };
-
-// A cell of the craft's grid as a word: "libre" (empty, untinted), "ocupada" (an item, gray) and "encima" (an item
-// under the mouse, blue); any other art and tint, the art and the tint: "libre-encima", "ocupada-rechazada"...
-[[nodiscard]] GAME_API std::string CellWord(bool filled, Ui::ItemMark mark);
 
 struct CastleViews
 {

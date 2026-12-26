@@ -14,7 +14,6 @@
 #include "Ui/OldWindowDrawParts.h"
 #include "Ui/BoxedText.h"
 #include "Ui/HelpView.h"
-#include "Ui/ItemMarks.h"
 #include "Ui/OldControlViews.h"
 #include "Ui/GameHudContext.h"
 #include "Ui/GameWindowDrawing.h"
@@ -146,19 +145,6 @@ Core::Expected<void, std::string> FillClose(Ui::GameHudContext& context, Ui::Rec
     return {};
 }
 } // namespace CastleDraw
-
-std::string CellWord(bool filled, Ui::ItemMark mark)
-{
-    if (!filled && mark == Ui::ItemMark::Normal)
-        return "libre";
-    if (filled && mark == Ui::ItemMark::Grey)
-        return "ocupada";
-    if (filled && mark == Ui::ItemMark::Over)
-        return "encima";
-    constexpr std::array<std::string_view, 9> Marks{"normal",  "gris",        "encima",    "rechazada", "joya",
-                                                    "gastada", "muy-gastada", "casi-rota", "rota"};
-    return std::string(filled ? "ocupada-" : "libre-") + std::string(Marks.at(static_cast<std::size_t>(mark)));
-}
 
 namespace
 {
