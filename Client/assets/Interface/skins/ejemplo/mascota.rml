@@ -35,7 +35,7 @@
             <div class="letra" id="nombre">{{name}}</div>
             <div class="letra" id="nivel">{{level}}</div>
             <div id="vida"></div>
-            <img id="vida-relleno" data-style-width="(durabilityWidth * 162 / 143) + 'dp'" src="relleno-vida.png"/>
+            <img id="vida-relleno" data-style-width="(durabilityWidth * 162 / 143) + 'dp'" src="mascota-vida.png"/>
             <div id="lineas">
                 <div class="fila" data-for="line : lines">
                     <div class="letra linea" data-class-vida="it_index == 0" data-attr-kind="line.lacking ? 'falta' : 'normal'">{{line.text}}</div>
