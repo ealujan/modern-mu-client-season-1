@@ -1,7 +1,6 @@
 #include "support/TradeScenes.h"
 
 #include "Core/Expected.h"
-#include "Guild/GuildMarks.h"
 #include "Hud/PersonalShopView.h"
 #include "Hud/TradeView.h"
 #include "Hud/GamePersonalShopWindow.h"
@@ -385,9 +384,7 @@ std::vector<PieceState> OfThePersonalShop()
 // The other's guild mark is painted into its own slot: named by its pixels, not by the slot.
 std::string NameOf(ShopScene& scene, std::optional<Render::TextureSlot> slot)
 {
-    const auto first = Guild::GuildMarkTextures::SlotOf(0, false).value;
-    const auto last = Guild::GuildMarkTextures::SlotOf(static_cast<std::int32_t>(Kernel::GuildTableSize), false).value;
-    if (slot && slot->value >= first && slot->value < last)
+    if (slot && IsAGuildMark(*slot))
         return "mark " + TextNamed(scene.store, *slot);
     // 0x122, the OK without its mark: in neither of the sets the inventory's names come from.
     if (slot && slot->value == OkOffSlot)
@@ -409,14 +406,6 @@ std::vector<std::string> RecordedLines(const std::filesystem::path& path)
             lines.push_back(line);
     }
     return lines;
-}
-
-// A line of after.txt without the drawn texts, which a port that draws nothing does not draw.
-std::string WithoutTheTexts(const std::string& line)
-{
-    const std::size_t from = line.find(" texts=");
-    const std::size_t to = line.find(" counts=");
-    return line.substr(0, from) + line.substr(to);
 }
 
 // The cells the states' MarkTheGrid leaves: a cell of every mark from 0 and from 16, the last one a mark no kind knows,

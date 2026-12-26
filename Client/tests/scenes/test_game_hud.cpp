@@ -1,4 +1,5 @@
 #include "Core/Windows1252.h"
+#include "Hud/TradeView.h"
 #include "Hud/GameHud.h"
 #include "Hud/HeroNoticesView.h"
 #include "Hud/PersonalShopView.h"
@@ -2398,10 +2399,18 @@ TEST_F(GameHudTest, TheEighteenthChildDrawsTheWindowsInItsOrder)
         ++personalShops;
         return std::optional<Client::Kernel::PersonalShopLayout>{};
     };
+    // And the trade.
+    int trades = 0;
+    world.States().tradePorts.show = [&trades](const Client::Hud::TradeView&)
+    {
+        ++trades;
+        return std::optional<Client::Kernel::TradeLayout>{};
+    };
     GameHudContext context = Context();
     context.chosenServer = std::uint16_t{1};
     const auto drawn = Client::Hud::DrawTheHud(context, Client::Session::HudModuleStatesOf(context.world));
     ASSERT_TRUE(drawn.HasValue()) << drawn.Error();
+    EXPECT_EQ(trades, 1);
     EXPECT_EQ(shops, 1);
     EXPECT_EQ(vaults, 1);
     EXPECT_EQ(agreements, 1);

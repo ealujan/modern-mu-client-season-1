@@ -84,6 +84,7 @@ using Client::Tests::TradeBoxes;
 using Client::Tests::Walked;
 using Client::Tests::WindowCornerX;
 using Client::Tests::WindowSeam;
+using Client::Tests::WithoutTheTexts;
 
 constexpr std::array<Client::Core::PixelSize, 2> Screens{{{1024, 768}, {1920, 1080}}};
 
@@ -142,14 +143,6 @@ void CheckTheHandOffs(const Window& window, const std::vector<RecordedCase>& pla
         EXPECT_EQ(mine[line].name, played[line].name);
         EXPECT_EQ(mine[line].handOff, played[line].handOff) << mine[line].name;
     }
-}
-
-// A line of after.txt without the drawn texts, which a fill alone does not draw: they are the documents'.
-std::string WithoutTheTexts(const std::string& line)
-{
-    const std::size_t from = line.find(" texts=");
-    const std::size_t to = line.find(" counts=");
-    return from == std::string::npos || to == std::string::npos ? line : line.substr(0, from) + line.substr(to);
 }
 
 // What each state leaves on the game, against the recording. Its quads and its texts are season1's documents' oracle
@@ -1151,8 +1144,8 @@ TEST_F(TradeDocumentTest, TheTradeIsDrawnAtItsTurn)
     EXPECT_EQ(shown[1].second + 1, shown[2].second);
 }
 
-// The skin `movida` has the own grid 10 lower (280) and the OK 20 to the left (77): the drop and the click go with
-// them, the other's grid stays, and leaving the scene gives the original places back.
+// The skin `movida` has the own grid 10 lower (280), the other's 8 to the right (23) and the OK 20 to the left (77):
+// the pick-up, the numbers and the click go with them, and leaving the scene gives the original places back.
 class MovedTradeTest : public TradeDocumentTest
 {
 protected:
@@ -1167,11 +1160,29 @@ TEST_F(MovedTradeTest, AMovedTradeMovesBothGridsAndTheOk)
     OpenAndDraw();
     Client::Kernel::TradeLayout moved;
     moved.ownGrid.top = 280;
+    moved.otherGrid.left = 23;
     moved.ok.left = 77;
     EXPECT_EQ(m_world->Hud().tradeLayout, moved);
 
     EXPECT_EQ(SentCount(Press(WindowCornerX + 97 + 20, 402), OkPacket), 0u) << "where the OK was";
     EXPECT_EQ(SentCount(Press(WindowCornerX + 77 + 4, 402), OkPacket), 1u);
+}
+
+TEST_F(MovedTradeTest, AMovedOthersGridMovesItsNumber)
+{
+    OpenAndDraw();
+    Client::Tests::PutGridItem(Client::Tests::CellsOfGrid(*m_world, ShopGrid::TradeOther), 0, 0x1c00, 1, 1, 5);
+    std::vector<Client::Hud::GridNumber> numbers;
+    auto& port = m_world->States().gridNumbersPorts.show;
+    port = [&numbers, show = port](const Client::Hud::GridNumbersView& view)
+    {
+        numbers = view.numbers;
+        show(view);
+    };
+    Run("numbers");
+    const int top = Client::Kernel::TradeLayout{}.otherGrid.top;
+    EXPECT_EQ(numbers,
+              (std::vector<Client::Hud::GridNumber>{{.left = WindowCornerX + 23 + 13, .top = top, .value = 5}}));
 }
 
 TEST_F(MovedTradeTest, AMovedOwnGridMovesItsPickUpAndItsNumber)

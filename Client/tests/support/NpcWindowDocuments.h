@@ -131,14 +131,6 @@ struct PersonalShopDocument : NpcDocumentData<ShopPiece::PersonalShop>
     }
 };
 
-// The slot of a mark the game painted (Guild::GuildMarkTextures).
-[[nodiscard]] inline bool IsAGuildMark(Render::TextureSlot slot)
-{
-    const auto first = Guild::GuildMarkTextures::SlotOf(0, false).value;
-    const auto last = Guild::GuildMarkTextures::SlotOf(static_cast<std::int32_t>(Kernel::GuildTableSize), false).value;
-    return slot.value >= first && slot.value < last;
-}
-
 struct TradeDocument
 {
     using Windows = GameGui::TradeWindows;

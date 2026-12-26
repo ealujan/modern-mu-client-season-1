@@ -2,9 +2,11 @@
 <head>
     <link type="text/rcss" href="../season1/comercio.rcss"/>
     <link type="text/rcss" href="../season1/celdas.rcss"/>
-    <!-- This skin has its own grid 10 lower and its OK 20 to the left; the rest is season1's. -->
+    <!-- This skin has its own grid 10 lower, the other's 8 to the right and its OK 20 to the left; the
+         rest is season1's. -->
     <style>
         body #own-grid, body #own-grid-zone { top: 280dp; }
+        body #other-grid, body #other-grid-zone { left: 23dp; }
         body #ok { left: 77dp; }
     </style>
 </head>
