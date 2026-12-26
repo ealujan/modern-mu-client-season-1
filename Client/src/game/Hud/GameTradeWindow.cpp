@@ -5,7 +5,6 @@
 #include "Core/Windows1252.h"
 #include "Crt/SprintfFormat.h"
 #include "Guild/GuildState.h"
-#include "Hud/TradeDrawing.h"
 #include "Hud/TradeView.h"
 #include "Hud/WarningPulse.h"
 #include "Kernel/GuildDirectory.h"
@@ -18,7 +17,6 @@
 #include "Render/SpriteBatch.h"
 #include "Render/SpriteVertex.h"
 #include "Render/Text/FontSet.h"
-#include "Render/Text/TextStyle.h"
 #include "Tables/TextIndex.h"
 #include "Ui/GameHudContext.h"
 #include "Ui/GameText.h"
@@ -283,14 +281,14 @@ Core::Expected<void, std::string> DrawTheTradeWindow(Ui::GameHudContext& context
     Kernel::HudState& hud = context.hud;
     Kernel::TradeLayout& layout = hud.tradeLayout;
     WriteTheCorner(hud, layout.window);
-    const Render::Text::TextStyle entry{.font = hud.dcFont, .colors = hud.textColors};
     TradeView view;
     if (auto filled = FillTheTrade(context, guild, layout, view); !filled.HasValue())
         return filled;
-    if (ports == nullptr || !ports->show)
-        DrawTheTradeView(context, view, layout, entry);
-    else if (const std::optional<Kernel::TradeLayout> placed = ports->show(view))
-        layout = *placed;
+    if (ports != nullptr && ports->show)
+    {
+        if (const std::optional<Kernel::TradeLayout> placed = ports->show(view))
+            layout = *placed;
+    }
     WriteTheCorner(hud, layout.window);
     // What the ported window left for the next piece: white, in the blend it found (with its alpha test and texture).
     context.sprites.SetColor(White);

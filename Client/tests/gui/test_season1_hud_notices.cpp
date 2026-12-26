@@ -150,7 +150,16 @@ protected:
         }
         EXPECT_EQ(one.drawn.handOff, recorded.handOff);
         // The after line holds every drawn text's bytes, the documents' as they read them from the view.
-        EXPECT_EQ(std::format("{} {}", key, one.after), m_afters[key]);
+        const std::string after = std::format("{} {}", key, one.after);
+        // The open trade's texts are its own document's (test_season1_trade), and this scene opens no document for it.
+        if (state.name == "durability-trade-open")
+        {
+            const auto withoutTheTexts = [](std::string_view line) { return line.substr(0, line.rfind(" texts[")); };
+            EXPECT_EQ(withoutTheTexts(after), withoutTheTexts(m_afters[key]));
+            EXPECT_TRUE(after.ends_with(" texts[]")) << after;
+        }
+        else
+            EXPECT_EQ(after, m_afters[key]);
     }
 
     Tables::GameData m_data;

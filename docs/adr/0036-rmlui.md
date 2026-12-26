@@ -304,3 +304,7 @@ local one is the shared build of 6.3; CI's static Linux triplet adds roughly the
   "repair all" sends its own: once or twice in both, by the frame. The cells' marks, a castle's tax above 0 and the
   numbers of the chaos box and the trainer were not captured: `test_npc_window_pixels` and `test_grid_number_pixels`
   stand for them.
+- **Step 6, the trade (shop Task 10, 2026-12-26).** `comercio.rml` (model `trade`) is a season1 document drawn at the
+  HUD's stage 18 from `Hud::TradeView`; its ported drawing is deleted. The pixel claim: the art pixel for pixel
+  offscreen, 0 px on OpenGL and SDL GPU (lavapipe), at 1024 × 768 and 1920 × 1080, for every recorded state; the texts
+  vertex by vertex. Its places come from the document's zones. The real client was not captured for it.

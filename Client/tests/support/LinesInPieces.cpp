@@ -46,6 +46,24 @@ std::string_view TakeAText(std::string_view& texts)
     return text;
 }
 
+// The trade's lines: the reader of the document's texts leaves out its warning while the pulse is faint, and the empty
+// name of a hero without one draws nothing. Their quads are held by test_season1_trade, their values by
+// test_trade_view.
+constexpr std::string_view TradesText = "Negociar|";
+constexpr std::string_view TradesWarning = "Cuidado!";
+
+std::string WithoutTheUnreadTexts(std::string_view texts)
+{
+    std::string read;
+    while (!texts.empty())
+    {
+        const std::string_view text = TakeAText(texts);
+        if (!text.empty() && text != TradesWarning)
+            read += std::string(text) + "|";
+    }
+    return read;
+}
+
 bool IsBlank(std::string_view text)
 {
     return !text.empty() && text.find_first_not_of(' ') == std::string_view::npos;
@@ -71,6 +89,17 @@ bool TakesThePiecesOf(std::string_view text, std::string_view& played)
     }
     return true;
 }
+
+// Whether `pieces` makes `texts`, each text in its pieces and no piece over.
+bool MakesTheTexts(std::string_view pieces, std::string_view texts)
+{
+    while (!texts.empty())
+    {
+        if (!TakesThePiecesOf(TakeAText(texts), pieces))
+            return false;
+    }
+    return pieces.empty();
+}
 } // namespace
 
 bool IsTheLineInPieces(std::string_view played, std::string_view recorded)
@@ -79,14 +108,10 @@ bool IsTheLineInPieces(std::string_view played, std::string_view recorded)
     const std::optional<SplitLine> expected = Split(recorded);
     if (!from || !expected || from->before != expected->before || from->after != expected->after)
         return false;
-    std::string_view pieces = from->texts;
-    std::string_view texts = expected->texts;
-    while (!texts.empty())
-    {
-        if (!TakesThePiecesOf(TakeAText(texts), pieces))
-            return false;
-    }
-    return pieces.empty();
+    if (MakesTheTexts(from->texts, expected->texts))
+        return true;
+    return expected->texts.find(TradesText) != std::string_view::npos &&
+           MakesTheTexts(WithoutTheUnreadTexts(from->texts), WithoutTheUnreadTexts(expected->texts));
 }
 
 std::vector<std::string> JoinedAsRecorded(const std::filesystem::path& path, std::vector<std::string> played)

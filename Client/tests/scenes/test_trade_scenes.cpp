@@ -1,9 +1,11 @@
 #include "Core/Expected.h"
 #include "Core/PixelSize.h"
 #include "Input/Key.h"
+#include "Hud/InventoryView.h"
+#include "Hud/GridNumbersView.h"
+#include "Hud/TradeView.h"
 #include "Kernel/ActorState.h"
 #include "Kernel/HudState.h"
-#include "Render/PackedColor.h"
 #include "Kernel/MouseState.h"
 #include "Kernel/PersonalShopState.h"
 #include "Kernel/TradeState.h"
@@ -26,6 +28,7 @@
 #include "support/GoldenDir.h"
 #include "support/GuiParity.h"
 #include "support/GuiScenes.h"
+#include "support/LinesInPieces.h"
 #include "support/ShopScenes.h"
 #include "support/TradeScenes.h"
 #include "support/WindowPresses.h"
@@ -48,7 +51,7 @@
 #include <utility>
 #include <vector>
 
-// The trade and the personal shops as they are before they become documents (shop Task 8): the quads of each state and
+// The trade and the personal shops as they were before they became documents (shop Task 8): the quads of each state and
 // what it leaves (data/shop/comercio/ and tienda-personal/), and every button pressed inside and outside each edge with
 // what it sends.
 namespace
@@ -146,6 +149,25 @@ void CheckTheHandOffs(const Window& window, const std::vector<RecordedCase>& pla
     }
 }
 
+// A line of after.txt without the drawn texts, which a fill alone does not draw: they are the document's.
+std::string WithoutTheTexts(const std::string& line)
+{
+    const std::size_t from = line.find(" texts=");
+    const std::size_t to = line.find(" counts=");
+    return from == std::string::npos || to == std::string::npos ? line : line.substr(0, from) + line.substr(to);
+}
+
+// What each trade state leaves on the game, against the recording. Its quads and its texts are season1's document's
+// oracle (test_season1_trade).
+void ExpectTheRecordedLeaves(const std::filesystem::path& path, std::vector<std::string> played)
+{
+    std::vector<std::string> recorded = Client::Tests::ReadLines(path);
+    std::erase_if(recorded, [](const std::string& line) { return line.empty() || line.front() == '#'; });
+    std::ranges::transform(recorded, recorded.begin(), WithoutTheTexts);
+    std::ranges::transform(played, played.begin(), WithoutTheTexts);
+    EXPECT_EQ(played, recorded) << path;
+}
+
 class TradeRecordingTest : public Client::Tests::GoldenDataTest
 {
 protected:
@@ -186,6 +208,12 @@ TEST_F(TradeRecordingTest, TheWindowsAreTheRecorded)
                 after.push_back(std::format("{} {}x{} {}", state.name, screen.width, screen.height, drawing.after));
             }
         }
+        if (window.piece == ShopPiece::Trade)
+        {
+            ExpectTheRecordedLeaves(DataOf(window.folder, "after.txt"), after);
+            CheckTheHandOffs(window, handOffs, false);
+            continue;
+        }
         const std::filesystem::path quads = DataOf(window.folder, "quads.txt");
         for (const std::string& differ :
              Client::Tests::CompareOrRecord(quads, Client::Tests::CompactedTradeDrawings(drawn), QuadsHeader))
@@ -214,18 +242,47 @@ std::string TextsOf(const PieceDrawing& drawing)
     return drawing.after.substr(from, drawing.after.find(" counts=") - from);
 }
 
+// The trade's state as its ported window left it (data/shop/comercio/), at one size.
+PieceDrawing RecordedTradeDrawing(const std::vector<RecordedCase>& quads, const std::vector<std::string>& after,
+                                  const std::string& name, Client::Core::PixelSize screen)
+{
+    PieceDrawing drawing;
+    for (const RecordedCase& recorded : quads)
+    {
+        if (recorded.name != name || recorded.screen != screen)
+            continue;
+        drawing.vertices = recorded.vertices;
+        drawing.out = recorded.handOff;
+    }
+    const std::string start = std::format("{} {}x{} ", name, screen.width, screen.height);
+    const auto line = std::ranges::find_if(after, [&start](const std::string& one) { return one.starts_with(start); });
+    EXPECT_NE(line, after.end()) << start;
+    if (line != after.end())
+        drawing.after = *line;
+    return drawing;
+}
+
 // Lesson 13: two states draw the same only if one says it is the other's twin.
 TEST_F(TradeRecordingTest, EveryStateDiffersFromItsTwin)
 {
     for (const Window& window : Windows)
     {
         const std::vector<PieceState> states = Client::Tests::TradeStates(window.piece);
+        std::vector<RecordedCase> quads;
+        std::vector<std::string> after;
+        if (window.piece == ShopPiece::Trade)
+        {
+            quads = Client::Tests::TradeDrawingsOf(DataOf(window.folder, "quads.txt"));
+            after = Client::Tests::ReadLines(DataOf(window.folder, "after.txt"));
+        }
         std::vector<std::vector<PieceDrawing>> drawings;
         for (const PieceState& state : states)
         {
             std::vector<PieceDrawing>& ofState = drawings.emplace_back();
             for (const Client::Core::PixelSize screen : ScreensOf(state))
-                ofState.push_back(Drawn(state, screen));
+                ofState.push_back(window.piece == ShopPiece::Trade
+                                      ? RecordedTradeDrawing(quads, after, state.name, screen)
+                                      : Drawn(state, screen));
         }
         const auto looksLike = [&drawings, &states](std::size_t one, std::size_t other)
         {
@@ -251,40 +308,6 @@ TEST_F(TradeRecordingTest, EveryStateDiffersFromItsTwin)
             }
         }
     }
-}
-
-// While the own OK waits it is red; the close button after it is white again.
-TEST_F(TradeRecordingTest, TheCloseButtonStaysWhiteWhileTheOwnOkWaits)
-{
-    const std::vector<PieceState> states = Client::Tests::TradeStates(ShopPiece::Trade);
-    const auto waiting = std::ranges::find(states, std::string("comercio-ok-propia-espera"), &PieceState::name);
-    ASSERT_NE(waiting, states.end());
-    const PieceDrawing drawing = Drawn(*waiting, Screens[1]);
-    const std::array<std::uint32_t, 4> white{0x3f800000u, 0x3f800000u, 0x3f800000u, 0x3f800000u};
-    std::size_t closes = 0;
-    for (const Client::Tests::DrawnVertex& vertex : drawing.vertices)
-    {
-        if (!vertex.texture.ends_with("exit_01.jpg"))
-            continue;
-        ++closes;
-        EXPECT_EQ(vertex.color, white);
-    }
-    EXPECT_EQ(closes, 6u);
-}
-
-// The name is written with the font and colors the inventory left; the quads cannot show the font.
-TEST_F(TradeRecordingTest, TheOthersGuildNameKeepsTheInventorysFontAndColors)
-{
-    const std::vector<PieceState> states = Client::Tests::TradeStates(ShopPiece::Trade);
-    const auto guild = std::ranges::find(states, std::string("comercio-gremio"), &PieceState::name);
-    ASSERT_NE(guild, states.end());
-    ShopScene scene(m_data, Screens[1]);
-    static_cast<void>(Client::Tests::DrawThePiece(scene, *guild));
-    const auto style = scene.noted.StyleOf("Talas");
-    ASSERT_TRUE(style.has_value());
-    EXPECT_EQ(style->font, Client::Render::Text::FontKind::Bold);
-    EXPECT_EQ(style->colors.text, Client::Render::PackedColor{0xffffffffu});
-    EXPECT_EQ(style->colors.background, Client::Render::PackedColor{0x00000064u});
 }
 
 // ------------------------------------------------------------------------------------------------------------------
@@ -1094,10 +1117,130 @@ TEST_P(TradePressTest, ThePressesDoWhatTheyDid)
         OthersFirstSteps();
         break;
     }
-    for (const std::string& differ : Client::Tests::CompareOrRecord(path, m_lines, PressesHeader))
+    for (const std::string& differ :
+         Client::Tests::CompareOrRecord(path, Client::Tests::JoinedAsRecorded(path, m_lines), PressesHeader))
         ADD_FAILURE() << differ;
 }
 
 INSTANTIATE_TEST_SUITE_P(Windows, TradePressTest,
                          ::testing::Values(Script::Trade, Script::OwnShop, Script::OthersShop));
+} // namespace
+
+// ------------------------------------------------------------------------------------------------------------------
+// The trade's document in the frame (shop Task 10)
+
+namespace
+{
+class TradeDocumentTest : public Client::Tests::ShopGuiScene
+{
+protected:
+    void OpenAndDraw()
+    {
+        OpenByPacket(ShopPiece::Trade);
+        static_cast<void>(Sent());
+        Run("opened");
+    }
+
+    // The left button down and up on (x, y) of the Right canvas; the lines of those two frames.
+    Lines Press(int x, int y)
+    {
+        Lines lines = Play(PressAt(Gesture::Left, x, y, "press"));
+        const Lines away = Play(Away());
+        lines.insert(lines.end(), away.begin(), away.end());
+        return lines;
+    }
+};
+
+// Drawn at its turn: after the inventory and before the personal shop, the next window.
+TEST_F(TradeDocumentTest, TheTradeIsDrawnAtItsTurn)
+{
+    OpenAndDraw();
+    std::vector<std::pair<std::string_view, std::size_t>> shown;
+    Client::Session::RuntimeStates& states = m_world->States();
+    states.inventoryPorts.show = [this, &shown, show = states.inventoryPorts.show](
+                                     Client::Hud::InventoryLayer layer, const Client::Hud::InventoryView& view)
+    {
+        if (layer == Client::Hud::InventoryLayer::Window)
+            shown.emplace_back("inventory", m_guiPoints.size());
+        show(layer, view);
+    };
+    states.tradePorts.show = [this, &shown, show = states.tradePorts.show](const Client::Hud::TradeView& view)
+    {
+        shown.emplace_back("trade", m_guiPoints.size());
+        return show(view);
+    };
+    WindowSeam next(*m_world, Client::Ui::PersonalShopPanel,
+                    [this, &shown]
+                    {
+                        shown.emplace_back("next", m_guiPoints.size());
+                        return BatchHandOff{};
+                    });
+
+    Run("turn");
+
+    ASSERT_GE(shown.size(), 3u);
+    EXPECT_EQ(shown[0].first, "inventory");
+    EXPECT_EQ(shown[1].first, "trade");
+    EXPECT_EQ(shown[2].first, "next");
+    ASSERT_LT(shown[1].second, m_guiPoints.size());
+    EXPECT_TRUE(m_guiPoints[shown[1].second].drew);
+    EXPECT_GT(m_guiPoints[shown[1].second].vertices, 6u * 64u);
+    EXPECT_EQ(shown[1].second + 1, shown[2].second);
+}
+
+// The skin `movida` has the own grid 10 lower (280) and the OK 20 to the left (77): the drop and the click go with
+// them, the other's grid stays, and leaving the scene gives the original places back.
+class MovedTradeTest : public TradeDocumentTest
+{
+protected:
+    std::string SkinName() const override
+    {
+        return "movida";
+    }
+};
+
+TEST_F(MovedTradeTest, AMovedTradeMovesBothGridsAndTheOk)
+{
+    OpenAndDraw();
+    Client::Kernel::TradeLayout moved;
+    moved.ownGrid.top = 280;
+    moved.ok.left = 77;
+    EXPECT_EQ(m_world->Hud().tradeLayout, moved);
+
+    EXPECT_EQ(SentCount(Press(WindowCornerX + 97 + 20, 402), OkPacket), 0u) << "where the OK was";
+    EXPECT_EQ(SentCount(Press(WindowCornerX + 77 + 4, 402), OkPacket), 1u);
+}
+
+TEST_F(MovedTradeTest, AMovedOwnGridMovesItsPickUpAndItsNumber)
+{
+    OpenAndDraw();
+    Client::Tests::PutGridItem(Client::Tests::CellsOfGrid(*m_world, ShopGrid::TradeOwn), 0, 0x1c00, 1, 1, 5);
+    std::vector<Client::Hud::GridNumber> numbers;
+    auto& port = m_world->States().gridNumbersPorts.show;
+    port = [&numbers, show = port](const Client::Hud::GridNumbersView& view)
+    {
+        numbers = view.numbers;
+        show(view);
+    };
+    Run("numbers");
+    EXPECT_EQ(numbers,
+              (std::vector<Client::Hud::GridNumber>{{.left = WindowCornerX + 15 + 13, .top = 280, .value = 5}}));
+
+    Press(WindowCornerX + 15 + 9, 275);
+    EXPECT_EQ(m_world->Cursor().count, 0) << "the original's first row";
+    Press(WindowCornerX + 15 + 9, 280 + 9);
+    EXPECT_EQ(m_world->Cursor().count, 1) << "the moved grid's first row";
+}
+
+TEST_F(TradeDocumentTest, LeavingTheSceneClearsThePortAndTheZones)
+{
+    OpenAndDraw();
+    ASSERT_TRUE(static_cast<bool>(m_world->States().tradePorts.show));
+    m_world->Hud().tradeLayout.ok.left = 1;
+
+    m_scene->Leave();
+
+    EXPECT_FALSE(static_cast<bool>(m_world->States().tradePorts.show));
+    EXPECT_EQ(m_world->Hud().tradeLayout, Client::Kernel::TradeLayout{});
+}
 } // namespace

@@ -33,6 +33,17 @@ TEST(LinesInPiecesTest, TakesATextCutInPiecesAndAShorterRowOfSpaces)
     EXPECT_TRUE(IsTheLineInPieces(With("actual| |"), With("actual |")));
 }
 
+TEST(LinesInPiecesTest, TakesTheTradesLineWithoutItsUnreadTexts)
+{
+    const std::string recorded = With("Negociar|Sobre 10||Cuidado!|Noticia|");
+
+    EXPECT_TRUE(IsTheLineInPieces(With("Negociar|Sobre 10|Noticia|"), recorded));
+    EXPECT_TRUE(IsTheLineInPieces(With("Negociar|Sobre 10|Cuidado!|Noticia|"), recorded));
+    EXPECT_FALSE(IsTheLineInPieces(With("Negociar|Noticia|"), recorded));
+    // Only the trade's lines have texts the reader leaves out.
+    EXPECT_FALSE(IsTheLineInPieces(With("Sobre 10|Noticia|"), With("Sobre 10||Cuidado!|Noticia|")));
+}
+
 TEST(LinesInPiecesTest, RefusesAnotherText)
 {
     for (const std::string_view texts :

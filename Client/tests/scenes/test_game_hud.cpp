@@ -2408,12 +2408,13 @@ TEST_F(GameHudTest, TheEighteenthChildDrawsTheWindowsInItsOrder)
     // its document draws them (dialogs Task 15); at this height of 0 its box is its two edges, and its line "?".
     // Without the NPC shop's 124 quads and 2 texts (451 and 93 before): its document draws it (shop Task 6). Without
     // the warehouse's and window 0x2000's 132 quads and 16 texts (327 and 91 before): their documents draw them (shop
-    // Task 7); the quads and texts left are the same.
-    EXPECT_EQ(QuadsOf(sprites).size(), 195u);
-    EXPECT_EQ(text.texts.size(), 75u);
+    // Task 7); the quads and texts left are the same. Without the trade window's 74 quads and 13 texts (195 and 75
+    // before): its document draws it (shop Task 10).
+    EXPECT_EQ(QuadsOf(sprites).size(), 121u);
+    EXPECT_EQ(text.texts.size(), 62u);
     // The rand() state apart, so the digest's re-baseline above cannot hide a change of the reads in it.
     EXPECT_EQ(random.State(), 0xaa1ad89cu);
-    EXPECT_EQ(DigestOf(sprites, text, random), 0x5914172f4bfb8e39ull);
+    EXPECT_EQ(DigestOf(sprites, text, random), 0x4b06d069cab9fdedull);
 }
 
 // A %s without a 0 before the end of the 0x36 bytes would keep reading the heap (Q-C1403): it stops with the address.
