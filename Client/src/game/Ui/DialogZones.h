@@ -34,6 +34,9 @@ private:
     mutable std::uint32_t m_openings = 0;
 };
 
+// The zone of the piece opened `openings` times, or `original` without zones.
+[[nodiscard]] GAME_API Rect ZoneOfTheOpeningOr(const DialogZones* zones, std::uint32_t openings, std::string_view zone,
+                                               int index, Rect original);
 // The open dialog's zone, or `original` without ports or zones.
 [[nodiscard]] GAME_API Rect DialogZoneOr(const DialogPorts* ports, const DialogState& dialogs, std::string_view zone,
                                          int index, Rect original);

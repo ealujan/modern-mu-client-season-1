@@ -383,7 +383,8 @@ struct GuildState : Kernel::GuildDirectory
 
     // What the guild's documents answer (GuildView.h). Without them, nullptr, the windows keep today's places.
     const GuildPorts* ports = nullptr;
-    // The panels' dialog's document (dialogs Task 13): it sees the dialog's view at its turn of 0x6579e0.
+    // The panels' dialog's document (dialogs Task 13): it sees the dialog's view at its turn of 0x6579e0, and its
+    // zones are where the dialog's step and fill test the buttons.
     Ui::DialogPorts dialogPorts{};
 };
 } // namespace Client::Guild

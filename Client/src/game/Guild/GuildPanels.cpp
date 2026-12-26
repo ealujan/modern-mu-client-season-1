@@ -326,7 +326,8 @@ Core::Expected<void, std::string> GuildPanels::StepTheDialog(const Ui::GameUiCon
     Ui::PanelDialogState& dialog = m_world.Panels().delegated.panelDialog;
     const Ui::PanelDialogAnswer answer = [this](Ui::PanelDialogOwner owner, std::uint32_t reason)
     { return Answer(owner, reason); };
-    if (auto stepped = Ui::StepThePanelDialog(dialog, globals, frame.mouseX, frame.mouseY, frame.systemTime, answer);
+    if (auto stepped = Ui::StepThePanelDialog(dialog, globals, frame.mouseX, frame.mouseY, frame.systemTime, answer,
+                                              m_guild.dialogPorts.zones);
         !stepped.HasValue())
         return stepped;
     // 0x660623: open and with +8, its own step after the mouse over the box (StepThePanelDialog did nothing more).

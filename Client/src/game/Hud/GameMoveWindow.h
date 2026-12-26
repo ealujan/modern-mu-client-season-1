@@ -12,6 +12,7 @@ namespace Client::Ui
 {
 struct GameHudContext;
 struct GameUiContext;
+class DialogZones;
 } // namespace Client::Ui
 
 namespace Client::Tables
@@ -29,9 +30,11 @@ namespace Client::Hud
 // one for classes 3 and 4, with ftol), the zen and the PK below 6; the first that passes with the left button down
 // (0x7d36874) over its row says text 260, a space and its name like the Enter chat (Chat::SayInTheChat, inline at
 // 0x4488d3..0x448ef8), closes the window and turns off the button and the edge (0x7d366d4). Then the bottom row, with
-// the button, closes it too. Without the chat input (`context.chat`), the click on a destination stops.
+// the button, closes it too. Without the chat input (`context.chat`), the click on a destination stops. With `ports`'
+// zones, the rows and the close row are pressed where the document put them.
 [[nodiscard]] GAME_API Core::Expected<void, std::string> StepTheMoveWindow(const Ui::GameUiContext& context,
-                                                                           const Tables::TablesState& tables);
+                                                                           const Tables::TablesState& tables,
+                                                                           const MovePorts* ports = nullptr);
 
 // The ink (0x6c8e5c) of a text of the window by its view's kind: "titulo-mover", "columna", "permitido", "denegado" or
 // "falta".
@@ -39,15 +42,16 @@ namespace Client::Hud
 
 // 0x448fa0's reads and writes in its order, as a view: the texts, the own record opened and closed for each destination
 // (3848 rand() each), the measure and what it leaves of the DC's font and colors. It draws nothing and leaves the batch
-// alone. Without Text.bmd, it stops.
-[[nodiscard]] GAME_API Core::Expected<MoveWindowView, std::string> FillTheMoveWindow(Ui::GameHudContext& context,
-                                                                                     const Tables::TablesState& tables);
+// alone. Without Text.bmd, it stops. With `zones`, the highlight is under the mouse where the document put the row.
+[[nodiscard]] GAME_API Core::Expected<MoveWindowView, std::string>
+FillTheMoveWindow(Ui::GameHudContext& context, const Tables::TablesState& tables,
+                  const Ui::DialogZones* zones = nullptr);
 
 // 0x5b10e0 → 0x449860 → 0x448fa0, from the overlays (0x5b0550): the black background at 80 %, the red bottom row, the
 // title (933, bold) and the columns (934 to 936), and for each destination, with the own record opened and closed as
 // in the step, the highlight under the mouse if it passes (with nobody holding the mouse), its name, the level and the
 // zen in their colors; at the end, 1002 in the bottom row. Without Text.bmd, it stops.
-// It fills the view and shows it through `ports`, leaving the batch as the drawing does; without ports, draws it.
+// It fills the view and shows it through `ports`, leaving the batch as the drawing did; without ports, draws nothing.
 [[nodiscard]] Core::Expected<void, std::string>
 ShowTheMoveWindow(Ui::GameHudContext& context, const Tables::TablesState& tables, const MovePorts* ports);
 } // namespace Client::Hud

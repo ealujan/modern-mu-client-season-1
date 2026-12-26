@@ -2,7 +2,6 @@
 
 #include "Core/Expected.h"
 #include "Core/Windows1252.h"
-#include "Hud/Dialogs/DialogViewDrawing.h"
 #include "Hud/MoveWindowView.h"
 #include "Core/PixelSize.h"
 #include "Crt/CrtRandom.h"
@@ -22,6 +21,8 @@
 #include "Chat/GameChat.h"
 #include "Tables/TablesState.h"
 #include "Ui/UiCanvas.h"
+#include "Ui/DialogZones.h"
+#include "Ui/Widget.h"
 #include "Ui/GameHudContext.h"
 #include "Ui/GameUiContext.h"
 #include "Ui/HudText.h"
@@ -221,15 +222,21 @@ std::string FillTheText(Ui::GameHudContext& context, std::string_view kind, std:
     return Core::DecodeWindows1252(bytes);
 }
 
-// One destination's row, at the text's `y`.
-MoveRow FillTheDestination(Ui::GameHudContext& context, const MoveWindowView& view, std::int32_t y,
-                           const Tables::MoveRequirement& move)
+// The boxes of a row's and of the close row's mouse tests, from 3 to 2 short of the window's width, `top` down one row.
+Ui::Rect RowBox(std::int32_t width, std::int32_t top, std::int32_t rowHeight)
+{
+    return {.x = 3, .y = top, .width = width - 5, .height = rowHeight};
+}
+
+// One destination's row, the `index`th, at the text's `y`.
+MoveRow FillTheDestination(Ui::GameHudContext& context, const MoveWindowView& view, const Ui::DialogZones* zones,
+                           int index, std::int32_t y, const Tables::MoveRequirement& move)
 {
     const MoveCheck check = CheckTheMove(context.world, context.ownRecordDepth, context.random, move);
-    const std::int32_t mouseX = context.mouse.x;
-    const std::int32_t mouseY = context.mouse.y;
     // 0x44955b..0x4495ef: the highlight under the mouse, if it passes and nobody grabbed the mouse (0x5762eb4).
-    const bool hovered = mouseX >= 3 && mouseX < view.width - 2 && mouseY >= y - 1 && mouseY < view.rowHeight - 1 + y;
+    const bool hovered =
+        Ui::ZoneOfTheOpeningOr(zones, view.openings, "fila", index, RowBox(view.width, y - 1, view.rowHeight))
+            .Contains({context.mouse.x, context.mouse.y});
     MoveRow row;
     row.highlighted = hovered && check.allowed && context.world.GameUi().capture == 0;
     // 0x4495f2..0x4496c6: the name, the level and the zen, each in its color.
@@ -262,7 +269,8 @@ MoveWindowView PlacesOf(const Ui::GameHudContext& context, std::size_t destinati
 }
 } // namespace
 
-Core::Expected<void, std::string> StepTheMoveWindow(const Ui::GameUiContext& context, const Tables::TablesState& tables)
+Core::Expected<void, std::string> StepTheMoveWindow(const Ui::GameUiContext& context, const Tables::TablesState& tables,
+                                                    const MovePorts* ports)
 {
     Kernel::WorldState& world = context.world;
     const Render::ScreenLayout layout = Render::ScreenLayout::For(Ui::PixelScreenOf(context));
@@ -276,13 +284,25 @@ Core::Expected<void, std::string> StepTheMoveWindow(const Ui::GameUiContext& con
     // 0x448619..0x448633.
     if (x >= 1 && x < columns.width + 1 && y >= 1 && y < bottom + 1)
         world.GameUi().mouseOnUi = 1;
+    // Whether the mouse is where the document put a row or the close row (the original's box without it). A skin may
+    // put one outside the window: the mouse on it is the window's too.
+    const auto mouseOn = [&](std::string_view zone, int index, std::int32_t top)
+    {
+        const bool on = Ui::ZoneOfTheOpeningOr(ports != nullptr ? ports->zones : nullptr, world.Panels().moveOpenings,
+                                               zone, index, RowBox(columns.width, top, rowHeight))
+                            .Contains({x, y});
+        if (on)
+            world.GameUi().mouseOnUi = 1;
+        return on;
+    };
     std::int32_t rowTop = rowHeight + FirstRowTop;
+    int index = 0;
     for (const Tables::MoveRequirement& move : tables.moves)
     {
         const MoveCheck check = CheckTheMove(world, world.OwnRecordDepth(), context.random, move);
         // 0x44876c..0x4487a9.
-        if (check.allowed && x >= 3 && x < columns.width - 2 && y >= rowTop && y < rowTop + rowHeight &&
-            world.Mouse().leftHeld)
+        const bool onTheRow = mouseOn("fila", index, rowTop);
+        if (check.allowed && onTheRow && world.Mouse().leftHeld)
         {
             // 0x4487d7..0x4488d3: text 260, a space and the name of +4.
             if (context.chat == nullptr)
@@ -299,9 +319,10 @@ Core::Expected<void, std::string> StepTheMoveWindow(const Ui::GameUiContext& con
             return {};
         }
         rowTop += rowHeight;
+        ++index;
     }
     // 0x448f43..0x448f81: the bottom row.
-    if (x >= 3 && x < columns.width - 2 && y >= bottom - rowHeight - 6 && y < bottom - 6 && world.Mouse().leftHeld)
+    if (mouseOn("cerrar", -1, bottom - rowHeight - 6) && world.Mouse().leftHeld)
         CloseTheWindow(world);
     return {};
 }
@@ -317,13 +338,14 @@ Render::PackedColor MoveColorOf(std::string_view kind)
     return kind == "falta" ? MissingColor : AllowedColor;
 }
 
-Core::Expected<MoveWindowView, std::string> FillTheMoveWindow(Ui::GameHudContext& context,
-                                                              const Tables::TablesState& tables)
+Core::Expected<MoveWindowView, std::string>
+FillTheMoveWindow(Ui::GameHudContext& context, const Tables::TablesState& tables, const Ui::DialogZones* zones)
 {
     auto texts = TheWindowTexts(context.texts);
     if (!texts.HasValue())
         return Core::Unexpected(std::move(texts).Error());
     MoveWindowView view = PlacesOf(context, tables.moves.size());
+    view.openings = context.world.Panels().moveOpenings;
     Kernel::HudState& hud = context.hud;
     // 0x449126..0x4491bc: the title in bold and the columns in the normal font, with no background.
     hud.dcFont = Render::Text::FontKind::Bold;
@@ -337,7 +359,7 @@ Core::Expected<MoveWindowView, std::string> FillTheMoveWindow(Ui::GameHudContext
     std::int32_t y = view.firstRowY;
     for (const Tables::MoveRequirement& move : tables.moves)
     {
-        view.rows.push_back(FillTheDestination(context, view, y, move));
+        view.rows.push_back(FillTheDestination(context, view, zones, static_cast<int>(view.rows.size()), y, move));
         y += view.rowHeight;
     }
     // 0x4496e9..0x44970b.
@@ -348,16 +370,14 @@ Core::Expected<MoveWindowView, std::string> FillTheMoveWindow(Ui::GameHudContext
 Core::Expected<void, std::string> ShowTheMoveWindow(Ui::GameHudContext& context, const Tables::TablesState& tables,
                                                     const MovePorts* ports)
 {
-    auto view = FillTheMoveWindow(context, tables);
+    auto view = FillTheMoveWindow(context, tables, ports != nullptr ? ports->zones : nullptr);
     if (!view.HasValue())
         return Core::Unexpected(std::move(view).Error());
     if (ports != nullptr && ports->show)
-    {
         ports->show(view.Value());
-        Dialogs::LeaveTheBatchAsTheMoveView(context.sprites);
-        return {};
-    }
-    Dialogs::DrawTheMoveView(context, view.Value());
+    // 0x448fa0 ends white and without blend.
+    context.sprites.SetColor({1.0f, 1.0f, 1.0f, 1.0f});
+    context.sprites.SetBlend(Render::BlendMode::Opaque);
     return {};
 }
 } // namespace Client::Hud
