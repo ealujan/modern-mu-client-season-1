@@ -1,4 +1,5 @@
 #include "support/GuiScenes.h"
+
 #include "support/BarArt.h"
 
 #include "Assets/ArtSampling.h"
@@ -28,6 +29,7 @@
 #include "support/DocumentBar.h"
 #include "support/FakeSocket.h"
 #include "support/GuiParity.h"
+#include "support/LinesInPieces.h"
 
 #include <glm/ext/vector_float2.hpp>
 
@@ -282,8 +284,9 @@ void GuiScene::RecordTheGui(const Render::GuiDrawList& list)
                                    .events = m_target.frames.back().events.size(),
                                    .drew = !list.Commands().empty(),
                                    .textsBefore = m_target.Texts().size(),
-                                   .texts = DecodedGuiTexts(list, m_guiTextures),
+                                   .texts = {},
                                    .art = {}});
+    m_guiPoints.back().texts = DecodedGuiTexts(list, m_guiTextures, &m_guiPoints.back().faint);
     m_guiPoints.back().handOff = HandOffOf(m_target.Sprites());
     const auto nameOf = [this](std::optional<Render::TextureSlot> slot)
     {
@@ -345,15 +348,17 @@ const std::string& GuiScene::NameOfText(Render::TextureSlot slot)
 }
 
 // The texts drawn since the last call, the text drawer's and the GUI's (a help's, in a family's documents), in the
-// order the frame drew them.
+// order the frame drew them. The trade's and the shops' say if the GUI's reader left a faint one out.
 std::string GuiScene::NewTexts()
 {
     std::string texts;
+    bool faint = false;
     const auto& all = m_target.Texts();
-    const auto guiTextsUpTo = [this, &texts](std::size_t drawn)
+    const auto guiTextsUpTo = [this, &texts, &faint](std::size_t drawn)
     {
         for (; m_guiTexts < m_guiPoints.size() && m_guiPoints[m_guiTexts].textsBefore <= drawn; ++m_guiTexts)
         {
+            faint = faint || m_guiPoints[m_guiTexts].faint;
             for (const std::string& text : m_guiPoints[m_guiTexts].texts)
                 texts += Escaped(text) + "|";
         }
@@ -364,7 +369,9 @@ std::string GuiScene::NewTexts()
         texts += Escaped(all[m_texts].text) + "|";
     }
     guiTextsUpTo(all.size());
-    return texts.empty() ? "-" : texts;
+    if (texts.empty())
+        return "-";
+    return faint ? MarkedAsFaint(std::move(texts)) : texts;
 }
 
 void GuiScene::EnableTheChatRooms()

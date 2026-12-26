@@ -400,6 +400,8 @@ Notes:
 
 - `window` is the window's corner and size; `grid` (8 x 4 cells), the buttons `open` and `close` and the shop's
   `title` count from it. A document without a zone keeps the original's box.
+- The zone `title` is where `name` is shown and clicked, not the field `title`. The zone `open` is the button,
+  the field `open` whether the shop is open.
 - `own` is the own shop (the strip and the two buttons), `open` whether it is open and `linesShown` whether the
   lines are written. `statusHeight` is the strip's height, and `pulse` the warnings' alpha as two hex digits.
 

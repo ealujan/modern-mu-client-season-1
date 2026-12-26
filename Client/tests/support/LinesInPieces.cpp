@@ -52,8 +52,6 @@ std::string_view TakeAText(std::string_view& texts)
 // personal shops while the pulse is faint, and, in the trade, the empty name of a hero without one, which comes just
 // before the warning and draws nothing. Their quads are held by test_season1_trade and test_season1_personal_shop,
 // their values by the views' tests.
-constexpr std::string_view TradesTitle = "Negociar|";
-constexpr std::string_view ShopsTitle = "Loja pessoal|";
 constexpr std::string_view Warning = "Cuidado!";
 constexpr std::array<std::string_view, 2> ShopsPulsing{"Todos os itens foram vendidos", "so pode comprar usando zen"};
 
@@ -90,32 +88,53 @@ struct Windows
     bool shop = false;
 };
 
-// Whether the recorded `text`, before the recorded `rest`, is one the reader may leave out of these windows' lines.
-bool MayBeUnread(Windows windows, std::string_view text, std::string_view rest)
+// Whether `text` is one of these windows' pulsing texts.
+bool Pulses(Windows windows, std::string_view text)
 {
     if (text == Warning)
         return windows.trade || windows.shop;
-    if (std::ranges::find(ShopsPulsing, text) != ShopsPulsing.end())
-        return windows.shop;
-    return windows.trade && text.empty() && TakeAText(rest) == Warning;
+    return windows.shop && std::ranges::find(ShopsPulsing, text) != ShopsPulsing.end();
 }
 
-// Whether `pieces` makes `texts`, each text in its pieces and no piece over. A text that may be unread may also be
-// missing: never more.
-bool MakesTheTexts(std::string_view pieces, std::string_view texts)
+// Takes the reader's marks out of `texts`: whether there was one.
+bool TakeTheMarks(std::string& texts)
 {
+    const std::string mark = std::string(FaintTextMark) + "|";
+    bool marked = false;
+    for (std::size_t at = texts.find(mark); at != std::string::npos; at = texts.find(mark, at))
+    {
+        texts.erase(at, mark.size());
+        marked = true;
+    }
+    return marked;
+}
+
+// Whether `played` makes `texts`, each text in its pieces and no piece over. The trade's empty name may be missing,
+// and the pulsing texts while the reader met a faint one: all of them or none. Never more.
+bool MakesTheTexts(std::string_view played, std::string_view texts)
+{
+    std::string unmarked(played);
+    const bool faint = TakeTheMarks(unmarked);
+    std::string_view pieces = unmarked;
     const Windows windows{.trade = texts.find(TradesTitle) != std::string_view::npos,
                           .shop = texts.find(ShopsTitle) != std::string_view::npos};
+    int pulsing = 0;
+    int unread = 0;
     while (!texts.empty())
     {
         const std::string_view text = TakeAText(texts);
+        const bool pulses = Pulses(windows, text);
+        pulsing += pulses ? 1 : 0;
         std::string_view after = pieces;
+        std::string_view rest = texts;
         if (TakesThePiecesOf(text, after))
             pieces = after;
-        else if (!MayBeUnread(windows, text, texts))
+        else if (pulses)
+            ++unread;
+        else if (!windows.trade || !text.empty() || TakeAText(rest) != Warning)
             return false;
     }
-    return pieces.empty();
+    return pieces.empty() && (unread == 0 || (faint && unread == pulsing));
 }
 } // namespace
 
@@ -130,6 +149,8 @@ bool IsTheLineInPieces(std::string_view played, std::string_view recorded)
 
 std::vector<std::string> JoinedAsRecorded(const std::filesystem::path& path, std::vector<std::string> played)
 {
+    if (RecordingGuiData())
+        std::ranges::for_each(played, TakeTheMarks);
     if (RecordingGuiData() || !std::filesystem::exists(path))
         return played;
     const std::vector<std::string> recorded = ReadLines(path);
