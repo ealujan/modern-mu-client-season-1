@@ -2,6 +2,8 @@
 #include "Core/PixelSize.h"
 #include "Input/Key.h"
 #include "Kernel/ActorState.h"
+#include "Kernel/HudState.h"
+#include "Render/PackedColor.h"
 #include "Kernel/MouseState.h"
 #include "Kernel/PersonalShopState.h"
 #include "Kernel/TradeState.h"
@@ -270,10 +272,26 @@ TEST_F(TradeRecordingTest, TheCloseButtonStaysWhiteWhileTheOwnOkWaits)
     EXPECT_EQ(closes, 6u);
 }
 
+// The name is written with the font and colors the inventory left; the quads cannot show the font.
+TEST_F(TradeRecordingTest, TheOthersGuildNameKeepsTheInventorysFontAndColors)
+{
+    const std::vector<PieceState> states = Client::Tests::TradeStates(ShopPiece::Trade);
+    const auto guild = std::ranges::find(states, std::string("comercio-gremio"), &PieceState::name);
+    ASSERT_NE(guild, states.end());
+    ShopScene scene(m_data, Screens[1]);
+    static_cast<void>(Client::Tests::DrawThePiece(scene, *guild));
+    const auto style = scene.noted.StyleOf("Talas");
+    ASSERT_TRUE(style.has_value());
+    EXPECT_EQ(style->font, Client::Render::Text::FontKind::Bold);
+    EXPECT_EQ(style->colors.text, Client::Render::PackedColor{0xffffffffu});
+    EXPECT_EQ(style->colors.background, Client::Render::PackedColor{0x00000064u});
+}
+
 // ------------------------------------------------------------------------------------------------------------------
 // The real frames
 
 constexpr std::size_t ZenHelpText = 227;
+constexpr std::size_t BadTitleText = 1130;
 
 enum class Opened : std::uint8_t
 {
@@ -281,6 +299,15 @@ enum class Opened : std::uint8_t
     OwnShop,
     OthersShop,
 };
+
+void ExpectTheTextTheStatesStartFrom(const Client::Kernel::HudState& frame, const std::string& name)
+{
+    Client::Kernel::HudState states;
+    Client::Tests::LeaveTheTextAsTheInventory(states);
+    EXPECT_EQ(frame.dcFont, states.dcFont) << name;
+    EXPECT_EQ(frame.textColors.text, states.textColors.text) << name;
+    EXPECT_EQ(frame.textColors.background, states.textColors.background) << name;
+}
 
 class TradeFrameTest : public Client::Tests::ShopGuiScene
 {
@@ -314,7 +341,14 @@ protected:
         {
             const Client::Ui::PanelId turn =
                 window == Opened::Trade ? Client::Ui::TradePanel : Client::Ui::PersonalShopPanel;
-            WindowSeam seam(*m_world, turn, [this] { return Client::Tests::HandOffOf(m_target.Sprites()); });
+            // The text globals at the seam's entry and exit.
+            std::vector<Client::Kernel::HudState> huds;
+            WindowSeam seam(*m_world, turn,
+                            [this, &huds]
+                            {
+                                huds.push_back(m_world->Hud());
+                                return Client::Tests::HandOffOf(m_target.Sprites());
+                            });
             const std::string line = FrameLine("real-frame");
             // The frame with the mouse on the zen button draws its help.
             if (spot != Client::Ui::Point{})
@@ -322,6 +356,8 @@ protected:
                 EXPECT_TRUE(Showed({line}, std::string(Client::Tables::TextOr(*m_data->text, ZenHelpText)))) << name;
             }
             ASSERT_EQ(seam.draws, 1) << name;
+            if (window == Opened::Trade)
+                ExpectTheTextTheStatesStartFrom(huds.front(), name);
             seams.push_back({.name = "in frame " + name, .screen = screen, .handOff = seam.in});
             seams.push_back({.name = "out frame " + name, .screen = screen, .handOff = seam.out});
         }
@@ -462,7 +498,7 @@ protected:
             std::string prices;
             for (const auto& [slot, price] : shops.ownPrices)
                 prices += std::format("{}:{},", slot, price);
-            return std::format("{} money={},{},{} zen={},{},{} changed={} shop-open={} mode={} asked={} title={} "
+            return std::format("{} money={},{},{} zen={},{},{} warning-byte={} shop-open={} mode={} asked={} title={} "
                                "prices={}",
                                Client::Tests::ShopProbe(scene), trade.otherMoney, trade.ownMoney, trade.sentMoney,
                                world.Trade().field78abacc, world.ChatInput().moneyField, world.ChatInput().typedMoney,
@@ -842,7 +878,7 @@ protected:
         EXPECT_FALSE(AnySent(no));
         Idle();
 
-        Begin("titulo-rechazado-y-cancelar");
+        Begin("titulo-cancelar");
         OpenTheOwnShop();
         Do(ClickOn(layout.title, WindowCornerX, "title"));
         Do(PressAt(Gesture::Left, (0x14a + 0x17e) / 2, 0xa8, "cancel", Canvas::Hud));
@@ -909,6 +945,38 @@ protected:
         Idle();
     }
 
+    // The own shop's step writes its corner before it reads it: the step right after opening, with nothing drawn yet,
+    // finds the open button where it will be seen.
+    void OwnShopFirstStep()
+    {
+        const auto open = [this]
+        {
+            Client::Ui::PanelRegistry panels(*m_world, m_cloth->random);
+            ASSERT_TRUE(panels.Open(Client::Ui::InventoryPanel).HasValue());
+            ASSERT_TRUE(panels.Open(Client::Ui::PersonalShopPanel).HasValue());
+            Client::Tests::PutGridItem(Client::Tests::CellsOfGrid(*m_world, ShopGrid::OwnShop), 10, 0x1c00, 1, 1, 5);
+            m_world->PersonalShop().ownPrices[ShopSlot] = 1000;
+            m_world->PersonalShop().ownTitle = "Arcos";
+        };
+        const Lines seen = FirstStep("propia-donde-se-ve", open, 318, 408, false);
+        EXPECT_TRUE(Has(seen, ConfirmDialog));
+        EXPECT_FALSE(Walked(seen));
+    }
+
+    // Two spaces at the start: a title the game refuses, with its message. Last: the message stays in the chat.
+    void OwnShopRefusedTitle()
+    {
+        Begin("titulo-rechazado");
+        OpenTheOwnShop();
+        Do(ClickOn(PersonalShopBoxes{}.title, WindowCornerX, "title"));
+        Type("  Arcos");
+        const Lines refused = Do(PressAt(Gesture::Left, (0xff + 0x133) / 2, 0xa8, "ok-rechazado", Canvas::Hud));
+        const Lines said = Idle();
+        const std::string message(Client::Tables::TextOr(*m_data->text, BadTitleText));
+        EXPECT_TRUE(Showed(refused, message) || Showed(said, message));
+        EXPECT_TRUE(Has(said, " title= "));
+    }
+
     // --- another's shop ---
 
     // The seller in sight and their 3F 05 with a potion at cell 10, for 1,000 zen.
@@ -917,6 +985,10 @@ protected:
         Client::Kernel::ActorState& seller = m_world->Actors()[Seller];
         seller.alive = true;
         seller.key = SellerKey;
+        // The buy and the leave packets carry the seller's name.
+        constexpr std::string_view Name = "Vende";
+        seller.name = {};
+        std::ranges::transform(Name, seller.name.begin(), [](char letter) { return static_cast<std::byte>(letter); });
         std::vector<std::byte> list = Bytes({0xc2, 0x00, 0x43, 0x3f, 0x05, 0x01, 0x02, 0x34});
         list.resize(0x37 + 0xc);
         list[0x12] = std::byte{'A'};
@@ -1013,6 +1085,8 @@ TEST_P(TradePressTest, ThePressesDoWhatTheyDid)
         OwnShopButtons();
         OwnShopScripts();
         OwnShopPrices();
+        OwnShopFirstStep();
+        OwnShopRefusedTitle();
         break;
     case Script::OthersShop:
         path = DataOf("tienda-personal", "presses-otra.txt");

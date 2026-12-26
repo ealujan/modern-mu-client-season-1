@@ -3,6 +3,10 @@
 #include "Core/Expected.h"
 #include "Guild/GuildMarks.h"
 #include "Hud/GameInventoryHud.h"
+#include "Kernel/HudState.h"
+#include "Render/PackedColor.h"
+#include "Render/Text/FontSet.h"
+#include "Render/Text/TextStyle.h"
 #include "Kernel/PersonalShopState.h"
 #include "Kernel/TradeState.h"
 #include "Kernel/WorldState.h"
@@ -52,6 +56,7 @@ constexpr std::string_view CellsSuffix = " cells=";
 constexpr std::uint16_t Potion = 0x1c00;
 constexpr std::int32_t HeroGuildKey = 7;
 constexpr Core::PixelSize LargeScreen{2560, 1440};
+constexpr Core::PixelSize SmallScreen{800, 600};
 constexpr std::uint16_t OkOffSlot = 0x122;
 
 using Setup = std::function<void(ShopScene&)>;
@@ -104,12 +109,12 @@ struct StateList
             {.name = std::move(name), .piece = piece, .setUp = std::move(setUp), .sameAs = std::move(sameAs)});
     }
 
-    // At a screen larger than the windows' ceiling, where the interface's size still tells.
-    void AddLarge(std::string name, Setup setUp, int interfacePercent)
+    // At one screen of its own, where the recording's two would not show what the name says.
+    void AddAt(std::string name, Setup setUp, Core::PixelSize screen, int interfacePercent = 100)
     {
         Add(std::move(name), std::move(setUp));
         states.back().interfacePercent = interfacePercent;
-        states.back().screen = LargeScreen;
+        states.back().screen = screen;
     }
 };
 
@@ -330,11 +335,15 @@ void AddTheOwnShops(StateList& list)
     list.Add("tp-titulo-de-36", Titled(TheOwnShop, "Treinta y seis bytes de titulo, ya!!"));
     list.Add("tp-titulo-acentuado", Titled(TheOwnShop, "Ni\xF1o y se\xF1or"));
     // The status strip is as tall as the font's step plus 2, in reference units.
+    // LargeScreen is above the windows' ceiling, where the interface's size still tells.
     for (const int percent : {100, 150})
     {
-        list.AddLarge(std::format("tp-propia-franja-{}", percent), TheOwnShop, percent);
-        list.AddLarge(std::format("tp-propia-abierta-franja-{}", percent), Open(TheOwnShop), percent);
+        list.AddAt(std::format("tp-propia-franja-{}", percent), TheOwnShop, LargeScreen, percent);
+        list.AddAt(std::format("tp-propia-abierta-franja-{}", percent), Open(TheOwnShop), LargeScreen, percent);
     }
+    // On a small screen the font's step is another height in reference units.
+    list.AddAt("tp-propia-franja-800x600", TheOwnShop, SmallScreen);
+    list.AddAt("tp-propia-abierta-franja-800x600", Open(TheOwnShop), SmallScreen);
 }
 
 std::vector<PieceState> OfThePersonalShop()
@@ -396,12 +405,21 @@ std::vector<PieceState> TradeStates(ShopPiece piece)
     }
 }
 
+void LeaveTheTextAsTheInventory(Kernel::HudState& hud)
+{
+    hud.dcFont = Render::Text::FontKind::Bold;
+    hud.textColors = Render::Text::TextColors{.text = Render::PackedColor{0xffffffffu},
+                                              .background = Render::PackedColor{0x00000064u}};
+}
+
 PieceDrawing DrawTheTradePiece(ShopScene& scene, const PieceState& state)
 {
     PieceDrawing drawing;
     const ScopedInterfaceScale scale(state.interfacePercent);
     scene.sprites.SetBlend(Render::BlendMode::Alpha);
     scene.sprites.SetColor(Render::Color{1.0f, 1.0f, 1.0f, 1.0f});
+    if (state.piece == ShopPiece::Trade)
+        LeaveTheTextAsTheInventory(scene.world.Hud());
     state.setUp(scene);
     Ui::PanelRegistry panels(scene.world, scene.random);
     Ui::GameHudContext context = ShopContextOf(scene);
