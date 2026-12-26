@@ -22,10 +22,9 @@
                  data-attr-kind="tab.kind">
                 <mu-img class="tab-art" src="Data/Interface/win_button.tga" mode="alpha" uv="0 0 0.75 0.9375"
                         data-attr-kind="tab.kind"/>
+                <mu-text class="tab-text" font="bold" text-color="ffffffff" background="00000000" mode="alpha"
+                         data-attr-kind="tab.kind" data-attr-text="tab.text" data-attr-columns="tab.columns"/>
             </div>
-            <mu-text class="tab-text" font="bold" text-color="ffffffff" background="00000000" mode="alpha"
-                     data-attr-row="it_index" data-attr-kind="tab.kind" data-attr-text="tab.text"
-                     data-attr-columns="tab.columns"/>
             <div class="tab-click" mu-zone="solapa-clic" data-attr-mu-zone-index="it_index" data-attr-row="it_index"></div>
         </div>
     </div>
@@ -77,7 +76,7 @@
     </div>
     <div id="close" mu-zone="cerrar">
         <mu-img class="art" src="Data/Interface/exit_01.jpg" data-attr-mode="closeMode" uv="0 0 0.75 0.75"/>
+        <mu-help id="close-help" data-if="closeHelpShown" mode="alpha" data-attr-text="closeHelpText"/>
     </div>
-    <mu-help id="close-help" data-if="closeHelpShown" mode="alpha" data-attr-text="closeHelpText"/>
 </body>
 </rml>
