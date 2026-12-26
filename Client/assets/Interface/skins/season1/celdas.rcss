@@ -1,0 +1,44 @@
+/*
+ * A grid's cells (0x5e3660), for every window with a grid: 8 columns and up to 15 rows of 20 from the top left of the
+ * element that holds them, and the colour of each kind of item.
+ *
+ * An item's kind (`mark`) is a word the model gives; each kind has its colour in `mu-tint` as SetWarningColor sets it
+ * (0x5e22d0). A skin recolours a kind here.
+ */
+
+/* The kinds of the slots' and the cells' backgrounds, SetWarningColor's colours. */
+[mark="normal"] { mu-tint: 1 1 1 1; }
+[mark="gris"] { mu-tint: 0.8 0.8 0.8 1; }
+[mark="encima"] { mu-tint: 0.6 0.7 1 1; }
+[mark="rechazada"] { mu-tint: 1 0.2 0.1 1; }
+[mark="joya"] { mu-tint: 0.5 1 0.6 1; }
+[mark="gastada"] { mu-tint: 0.8 0.7 0 1; }
+[mark="muy-gastada"] { mu-tint: 0.8 0.5 0 1; }
+[mark="casi-rota"] { mu-tint: 0.8 0.3 0.3 1; }
+[mark="rota"] { mu-tint: 1 0 0 1; }
+
+.cell, .cell mu-img { width: 20dp; height: 20dp; }
+.cell mu-img { left: 0dp; top: 0dp; }
+.cell:nth-child(8n+1) { left: 0dp; }
+.cell:nth-child(8n+2) { left: 20dp; }
+.cell:nth-child(8n+3) { left: 40dp; }
+.cell:nth-child(8n+4) { left: 60dp; }
+.cell:nth-child(8n+5) { left: 80dp; }
+.cell:nth-child(8n+6) { left: 100dp; }
+.cell:nth-child(8n+7) { left: 120dp; }
+.cell:nth-child(8n+8) { left: 140dp; }
+.cell:nth-child(-n+8) { top: 0dp; }
+.cell:nth-child(n+9):nth-child(-n+16) { top: 20dp; }
+.cell:nth-child(n+17):nth-child(-n+24) { top: 40dp; }
+.cell:nth-child(n+25):nth-child(-n+32) { top: 60dp; }
+.cell:nth-child(n+33):nth-child(-n+40) { top: 80dp; }
+.cell:nth-child(n+41):nth-child(-n+48) { top: 100dp; }
+.cell:nth-child(n+49):nth-child(-n+56) { top: 120dp; }
+.cell:nth-child(n+57):nth-child(-n+64) { top: 140dp; }
+.cell:nth-child(n+65):nth-child(-n+72) { top: 160dp; }
+.cell:nth-child(n+73):nth-child(-n+80) { top: 180dp; }
+.cell:nth-child(n+81):nth-child(-n+88) { top: 200dp; }
+.cell:nth-child(n+89):nth-child(-n+96) { top: 220dp; }
+.cell:nth-child(n+97):nth-child(-n+104) { top: 240dp; }
+.cell:nth-child(n+105):nth-child(-n+112) { top: 260dp; }
+.cell:nth-child(n+113):nth-child(-n+120) { top: 280dp; }

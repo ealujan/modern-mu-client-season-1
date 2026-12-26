@@ -37,6 +37,7 @@ struct GameHudContext;
 
 namespace Client::Hud
 {
+struct GridNumbersPorts;
 struct InventoryPorts;
 
 // 0x5f2340: with the inventory open, the window at (0x1c2, 0), or at (0x104, 0) with the character or the party open:
@@ -78,9 +79,12 @@ DrawTheTradeWindow(Ui::GameHudContext& context, const Guild::GuildState& guild, 
                                                                           Ui::PanelRegistry& panels);
 
 // 0x5f7840: the grids' numbers (0x5e3760 with 1): potions with more than 1 and the jewel bundles. The inventory's go
-// through its view, from the corner the frame holds plus its grid's place.
-[[nodiscard]] GAME_API Core::Expected<void, std::string>
-DrawTheGridNumbers(Ui::GameHudContext& context, Ui::PanelRegistry& panels, const InventoryPorts* ports = nullptr);
+// through its view, from the corner the frame holds plus its grid's place; the other grids' go through theirs, to
+// `others`, once and after the inventory's. It draws nothing itself: it leaves the batch as the numbers left it.
+[[nodiscard]] GAME_API Core::Expected<void, std::string> DrawTheGridNumbers(Ui::GameHudContext& context,
+                                                                            Ui::PanelRegistry& panels,
+                                                                            const InventoryPorts* inventory = nullptr,
+                                                                            const GridNumbersPorts* others = nullptr);
 
 // 0x5f7b10: the cursor item (0x7879f80), at Item.bmd's size and centered on the mouse, with 0x5e1480's last argument
 // at 1.

@@ -7,6 +7,7 @@
 #include "Core/PixelSize.h"
 #include "Guild/GuildMarks.h"
 #include "Hud/BarView.h"
+#include "Gui/AgreementWindows.h"
 #include "Gui/BarWindows.h"
 #include "Gui/CommandsWindows.h"
 #include "Gui/BubbleWindows.h"
@@ -17,6 +18,9 @@
 #include "Gui/CastleDocuments.h"
 #include "Gui/EventWindows.h"
 #include "Gui/CharacterWindows.h"
+#include "Gui/GridNumbersWindows.h"
+#include "Gui/NpcShopWindows.h"
+#include "Gui/VaultWindows.h"
 #include "Gui/InventoryWindows.h"
 #include "Gui/HeroNoticeWindows.h"
 #include "Gui/MessageWindows.h"
@@ -160,6 +164,12 @@ struct GameFrame
     CastleSiege::CastlePorts castlePorts;
     // The inventory's documents from Enter to Leave, with a GUI host; their ports are RuntimeStates::inventoryPorts.
     std::unique_ptr<GameGui::InventoryWindows> inventory;
+    // The numbers of every other grid, the same: their port is RuntimeStates::gridNumbersPorts.
+    std::unique_ptr<GameGui::GridNumbersWindows> gridNumbers;
+    // The NPC windows' documents from Enter to Leave, with a GUI host; their ports are in RuntimeStates::npcWindows.
+    std::unique_ptr<GameGui::NpcShopWindows> npcShop;
+    std::unique_ptr<GameGui::VaultWindows> vault;
+    std::unique_ptr<GameGui::AgreementWindows> agreement;
     // The dialogs' documents from Enter to Leave, with a GUI host; their ports are RuntimeStates::dialogPorts.
     std::unique_ptr<GameGui::DialogWindows> dialogs;
     // The party's, the commands' and the duel's documents from Enter to Leave, with a GUI host; their ports are

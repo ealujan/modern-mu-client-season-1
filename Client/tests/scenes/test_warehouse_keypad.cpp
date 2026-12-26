@@ -1,4 +1,5 @@
 #include "Network/Xor32Packet.h"
+#include "Kernel/WindowLayouts.h"
 #include "Kernel/MouseState.h"
 #include "Warehouse/WarehouseKeypad.h"
 
@@ -267,7 +268,7 @@ TEST_P(WarehouseKeypadTest, TheKeyUnderTheMouse)
           std::tuple{0x157, 0xea, -1}})
     {
         SCOPED_TRACE(testing::Message() << x << ", " << y);
-        EXPECT_EQ(KeypadKeyAt(x, y), key);
+        EXPECT_EQ(KeypadKeyAt(Client::Kernel::KeypadLayout{}, x, y), key);
     }
 }
 

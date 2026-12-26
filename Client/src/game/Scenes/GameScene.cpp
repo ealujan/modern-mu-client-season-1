@@ -56,6 +56,7 @@
 #include "Ui/OldWindows.h"
 #include "WorldObjects/WorldObjectsState.h"
 
+#include <array>
 #include <cstddef>
 #include <cstdint>
 #include <format>
@@ -145,6 +146,23 @@ Core::Expected<void, std::string> LoadTheSceneTextures(GameFrame& frame)
     return frame.sandTextures.Load(frame.context.dataRoot);
 }
 
+// The scene's documents and their ports, opened in this order; the first that fails stops the rest.
+constexpr std::array<Core::Expected<void, std::string> (*)(GameFrame&), 16> DocumentOpeners{
+    OpenTheBar,        OpenTheInventory, OpenTheGridNumbers, OpenTheNpcWindows, OpenTheCharacter,
+    OpenThePet,        OpenTheQuests,    OpenTheParty,       OpenTheChat,       OpenTheMessages,
+    OpenTheHudNotices, OpenTheHeads,     OpenTheDialogs,     OpenTheGuild,      OpenTheEventAndCastleWindows,
+    OpenTheOldWindows};
+
+Core::Expected<void, std::string> OpenTheDocuments(GameFrame& frame)
+{
+    for (const auto open : DocumentOpeners)
+    {
+        if (auto opened = open(frame); !opened.HasValue())
+            return opened;
+    }
+    return OpenTheTooltips(frame);
+}
+
 // What Session::LoadMap calls, with this load already counted: seeing it here, and not in the next frame, keeps the
 // frame from loading the models again after the packets' NPCs took the slots that follow theirs.
 Core::Expected<void, std::string> LoadTheModelsOfAMapLoad(GameFrame& frame, Maps::MapId map)
@@ -164,9 +182,11 @@ GameScene::GameScene(const SceneContext& context, Session::ServerSession* sessio
 
 GameScene::~GameScene()
 {
-    // The inventory's, the character's, the pet's, the quest's, the party's, the commands', the duel's, the chat's and
-    // the event windows' ports live in the world, which outlives the scene.
+    // The inventory's, the grid numbers', the NPC windows', the character's, the pet's, the quest's, the party's, the
+    // commands', the duel's, the chat's and the event windows' ports live in the world, which outlives the scene.
     CloseTheInventory(*m_frame);
+    CloseTheGridNumbers(*m_frame);
+    CloseTheNpcWindows(*m_frame);
     CloseTheCharacter(*m_frame);
     CloseThePet(*m_frame);
     CloseTheQuests(*m_frame);
@@ -209,35 +229,7 @@ Core::Expected<void, std::string> GameScene::Enter()
     // with each scene.
     if (auto loaded = LoadTheSceneTextures(*m_frame); !loaded.HasValue())
         return loaded;
-    if (auto opened = OpenTheBar(*m_frame); !opened.HasValue())
-        return opened;
-    if (auto opened = OpenTheInventory(*m_frame); !opened.HasValue())
-        return opened;
-    if (auto opened = OpenTheCharacter(*m_frame); !opened.HasValue())
-        return opened;
-    if (auto opened = OpenThePet(*m_frame); !opened.HasValue())
-        return opened;
-    if (auto opened = OpenTheQuests(*m_frame); !opened.HasValue())
-        return opened;
-    if (auto opened = OpenTheParty(*m_frame); !opened.HasValue())
-        return opened;
-    if (auto opened = OpenTheChat(*m_frame); !opened.HasValue())
-        return opened;
-    if (auto opened = OpenTheMessages(*m_frame); !opened.HasValue())
-        return opened;
-    if (auto opened = OpenTheHudNotices(*m_frame); !opened.HasValue())
-        return opened;
-    if (auto opened = OpenTheHeads(*m_frame); !opened.HasValue())
-        return opened;
-    if (auto opened = OpenTheDialogs(*m_frame); !opened.HasValue())
-        return opened;
-    if (auto opened = OpenTheGuild(*m_frame); !opened.HasValue())
-        return opened;
-    if (auto opened = OpenTheEventAndCastleWindows(*m_frame); !opened.HasValue())
-        return opened;
-    if (auto opened = OpenTheOldWindows(*m_frame); !opened.HasValue())
-        return opened;
-    return Scenes::OpenTheTooltips(*m_frame);
+    return OpenTheDocuments(*m_frame);
 }
 
 const Hud::BarPorts* BarPortsOf(const GameFrame& frame)
@@ -473,6 +465,8 @@ void GameScene::Leave()
     m_frame->bar.reset();
     m_frame->barPorts = {};
     CloseTheInventory(*m_frame);
+    CloseTheGridNumbers(*m_frame);
+    CloseTheNpcWindows(*m_frame);
     CloseTheCharacter(*m_frame);
     CloseThePet(*m_frame);
     CloseTheQuests(*m_frame);

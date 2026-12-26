@@ -1,0 +1,48 @@
+/*
+ * season1's NPC shop (0x5f4720) on the Right canvas: one dp is a reference unit, and every place and size is the ported
+ * drawing's own number from the window's corner, at 260, 0. The document takes no input: the game keeps every press,
+ * and reads the places it clicks from the zones (mu-zone) below.
+ *
+ * A cell's kind (`mark`) is a word the model gives; celdas.rcss gives each kind its colour.
+ */
+
+body {
+    width: 640dp;
+    height: 480dp;
+    pointer-events: none;
+}
+
+mu-img, mu-text, mu-help, div {
+    position: absolute;
+    display: block;
+}
+
+#window { left: 260dp; top: 0dp; width: 190dp; height: 433dp; }
+
+/* The window's two backgrounds, 190 wide. */
+#back-top { left: 0dp; top: 0dp; width: 190dp; height: 256dp; }
+#back-bottom { left: 0dp; top: 256dp; width: 190dp; height: 177dp; }
+
+/* The grid, 8 × 15 cells of 20 (celdas.rcss places them), and where a dropped item is sold, wider and taller. */
+#grid, #grid-zone { left: 15dp; top: 50dp; width: 160dp; height: 300dp; }
+#sell-area-zone { left: 15dp; top: 50dp; width: 180dp; height: 320dp; }
+
+/* The title and the tax, each in a box of 120. */
+#title { left: 35dp; top: 8dp; }
+#tax { left: 35dp; top: 20dp; }
+
+/*
+ * The buttons at the foot, 24 × 24: one rule places each, with its art, its help 12 above and its zone. Repair all has
+ * its price too: its background, 113 × 18, and its two texts.
+ */
+#buy, #sell, #repair, #repair-all { width: 24dp; height: 24dp; top: 365dp; }
+#buy { left: 25dp; }
+#sell { left: 55dp; }
+#repair { left: 85dp; }
+#repair-all { left: 115dp; }
+.art, .pressed, #buy-zone, #sell-zone, #repair-zone, #repair-all-zone { left: 0dp; top: 0dp; width: 24dp; height: 24dp; }
+.help { left: 0dp; top: -12dp; }
+#repair-all .art, #repair-all .pressed { mu-tint: 0.5 0.7 1 1; }
+#price-back { left: -60dp; top: 30dp; width: 113dp; height: 18dp; }
+#price-label { left: -95dp; top: 33dp; }
+#price { left: -50dp; top: 33dp; }

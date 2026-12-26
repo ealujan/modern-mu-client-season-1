@@ -193,6 +193,122 @@ Notes:
   without `npcClose` takes it in `close` always. A skin copied from season1 that moves `close` must delete `npcClose`
   (or move it too).
 
+## gridNumbers
+
+| Field | Kind |
+| --- | --- |
+| `numbers` | list of records (left, top, value, bundle) |
+
+## shop
+
+| Field | Kind |
+| --- | --- |
+| `cells` | list of records (filled, mark) |
+| `title` | string |
+| `tax` | string |
+| `buying` | bool |
+| `selling` | bool |
+| `buyHelpShown` | bool |
+| `buyHelpText` | string |
+| `sellHelpShown` | bool |
+| `sellHelpText` | string |
+| `repairs` | bool |
+| `repairing` | bool |
+| `repairAllPressed` | bool |
+| `repairHelpShown` | bool |
+| `repairHelpText` | string |
+| `repairAllHelpShown` | bool |
+| `repairAllHelpText` | string |
+| `priceLabel` | string |
+| `price` | string |
+| `priceKind` | string |
+
+Zones:
+
+- `window`
+- `grid`
+- `sell-area`
+- `buy`
+- `sell`
+- `repair`
+- `repair-all`
+
+Notes:
+
+- `window` is the window's corner and size; `grid` (8 x 15 cells), `sell-area` (where a dropped item is sold) and the
+  buttons `buy`, `sell`, `repair` and `repair-all` count from it. A document without a zone keeps the original's box.
+- The cross that closes the shop is the inventory's (`npcClose`).
+- `priceKind` is `poco` (under 100,000), `cien-mil`, `millon` or `diez-millones` (from 10,000,000).
+- `buying` and `selling` say which button is not pressed; while repairing both are false.
+
+## vault
+
+| Field | Kind |
+| --- | --- |
+| `cells` | list of records (filled, mark) |
+| `title` | string |
+| `locked` | bool |
+| `zenLabel` | string |
+| `zen` | string |
+| `zenKind` | string |
+| `feeLabel` | string |
+| `fee` | string |
+| `depositPressed` | bool |
+| `depositHelpShown` | bool |
+| `depositHelpText` | string |
+| `withdrawPressed` | bool |
+| `withdrawHelpShown` | bool |
+| `withdrawHelpText` | string |
+| `lockPressed` | bool |
+| `lockHelpShown` | bool |
+| `lockHelpText` | string |
+| `keypadOpen` | bool |
+
+Zones:
+
+- `window`
+- `grid`
+- `deposit`
+- `withdraw`
+- `lock`
+
+Notes:
+
+- `window` is the window's corner and size; `grid` (8 x 15 cells) and the buttons `deposit`, `withdraw` and `lock`
+  count from it. A document without a zone keeps the original's box.
+- The cross that closes the warehouse is the inventory's (`npcClose`).
+- `zenKind` is `poco` (under 100,000), `cien-mil`, `millon` or `diez-millones` (from 10,000,000).
+
+## agreement
+
+| Field | Kind |
+| --- | --- |
+| `line0` | string |
+| `line1` | string |
+| `line2` | string |
+| `line3` | string |
+| `line4` | string |
+| `line5` | string |
+| `line6` | string |
+| `line7` | string |
+| `accepted` | bool |
+| `acceptance` | string |
+| `acceptLabel` | string |
+| `backLabel` | string |
+
+Zones:
+
+- `window`
+- `checkbox`
+- `accept`
+- `back`
+- `close`
+
+Notes:
+
+- `window` is the window's corner and size; `checkbox`, `accept`, `back` and `close` count from it. A document
+  without a zone keeps the original's box. The original draws nothing where `close` is.
+
 ## character
 
 | Field | Kind |
