@@ -842,23 +842,6 @@ constexpr std::size_t Channels = 4;
 constexpr std::size_t Alpha = Channels - 1;
 constexpr int Most = 255;
 
-// Whether `drawn` is `picture` with its colors, which the GUI multiplies by their alpha.
-bool IsThePicture(const Data::Textures::Texture& drawn, const Data::Textures::Texture& picture)
-{
-    if (!IsOneOf(std::span(&picture, 1), drawn))
-        return false;
-    for (std::size_t value = 0; value < picture.pixels.size(); ++value)
-    {
-        if (value % Channels == Alpha)
-            continue;
-        const int alpha = picture.pixels[value - value % Channels + Alpha];
-        const int multiplied = picture.pixels[value] * alpha / Most;
-        if (std::abs(drawn.pixels[value] - multiplied) > 1)
-            return false;
-    }
-    return true;
-}
-
 bool IsGrey(const Data::Textures::Texture& picture)
 {
     for (std::size_t pixel = 0; pixel < picture.pixels.size(); pixel += Channels)

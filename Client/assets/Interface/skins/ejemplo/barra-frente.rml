@@ -9,27 +9,38 @@
 <img id="marcas-xp" src="marcas-xp.png"/>
 <img id="fase" data-if="experienceShown" src="fase.png"/>
 <div class="texto" id="fase-numero" data-if="experienceShown">{{experiencePhase}}</div>
-<!-- Life (green with poison), mana and AG; a maximum of 0 draws no fill. -->
+<!-- Life (green with poison), mana and AG: the fill, up to its value, the bright edge on its end and, over both, the
+     frame. A value or a maximum of 0 draws neither. The frame's ring covers up to 12 dp of life and mana (the gems,
+     4 of the AG), so a fill starts past them: what is left, however little, is seen. -->
 <img class="relleno vida" data-if="!poisoned" src="relleno-vida.png"
-     data-style-width="(lifeMaximum > 0 ? lifeValue * 190 / lifeMaximum : 0) + 'dp'"/>
+     data-style-width="(lifeMaximum > 0 && lifeValue > 0 ? 12 + lifeValue * 162 / lifeMaximum : 0) + 'dp'"/>
 <img class="relleno vida" data-if="poisoned" src="relleno-veneno.png"
-     data-style-width="(lifeMaximum > 0 ? lifeValue * 190 / lifeMaximum : 0) + 'dp'"/>
+     data-style-width="(lifeMaximum > 0 && lifeValue > 0 ? 12 + lifeValue * 162 / lifeMaximum : 0) + 'dp'"/>
 <img class="relleno mana" src="relleno-mana.png"
-     data-style-width="(manaMaximum > 0 ? manaValue * 190 / manaMaximum : 0) + 'dp'"/>
+     data-style-width="(manaMaximum > 0 && manaValue > 0 ? 12 + manaValue * 162 / manaMaximum : 0) + 'dp'"/>
 <img class="relleno ag" src="relleno-ag.png"
-     data-style-width="(agMaximum > 0 ? ag * 118 / agMaximum : 0) + 'dp'"/>
-<img class="marcas vida" src="marcas.png"/>
-<img class="marcas mana" src="marcas.png"/>
-<img id="marcas-ag" src="marcas-ag.png"/>
+     data-style-width="(agMaximum > 0 && ag > 0 ? 4 + ag * 106 / agMaximum : 0) + 'dp'"/>
+<img class="filo vida" data-if="lifeValue > 0 && lifeMaximum > 0" src="filo.png"
+     data-style-left="(lifeMaximum > 0 ? 34 + lifeValue * 162 / lifeMaximum - 0.75 : 0) + 'dp'"/>
+<img class="filo mana" data-if="manaValue > 0 && manaMaximum > 0" src="filo.png"
+     data-style-left="(manaMaximum > 0 ? 34 + manaValue * 162 / manaMaximum - 0.75 : 0) + 'dp'"/>
+<img class="filo ag" data-if="ag > 0 && agMaximum > 0" src="filo.png"
+     data-style-left="(agMaximum > 0 ? 354 + ag * 106 / agMaximum - 0.75 : 0) + 'dp'"/>
+<img id="barras-marco" src="barras-marco.png"/>
+<img id="ag-marco" src="ag-marco.png"/>
+<!-- The hovered gauge, when its help shows: a line around its fill's box, which the frame's ring and claws cover as
+     they cover the fill. -->
+<div class="luz vida" data-if="lifeHelpShown"></div>
+<div class="luz mana" data-if="manaHelpShown"></div>
+<div class="luz" id="luz-ag" data-if="agHelpShown"></div>
+<img id="barras-adornos" data-if="lifeHelpShown || manaHelpShown" src="barras-adornos.png"/>
+<img id="ag-adornos" data-if="agHelpShown" src="ag-adornos.png"/>
 <div class="texto etiqueta fila-vida">Vida</div>
 <div class="texto valores fila-vida">{{lifeValue}} / {{lifeMaximum}}</div>
 <div class="texto etiqueta fila-mana">Maná</div>
 <div class="texto valores fila-mana">{{manaValue}} / {{manaMaximum}}</div>
 <div class="texto etiqueta" id="etiqueta-ag">AG</div>
 <div class="texto" id="valores-ag">{{ag}} / {{agMaximum}}</div>
-<img class="marco" id="marco-vida" data-if="lifeHelpShown" src="marco.png"/>
-<img class="marco" id="marco-mana" data-if="manaHelpShown" src="marco.png"/>
-<img id="marco-ag" data-if="agHelpShown" src="marco-ag.png"/>
 <img id="posicion" src="posicion.png"/>
 <div class="texto" id="coordenadas">{{cellX}}, {{cellY}}</div>
 <!-- The quick slots' counts above 0. -->
@@ -39,25 +50,28 @@
 <div class="texto cantidad" id="cantidad-1" data-if="quickSlotCount1 > 0">{{quickSlotCount1}}</div>
 <img class="cuenta" id="cuenta-2" data-if="quickSlotCount2 > 0" src="cuenta.png"/>
 <div class="texto cantidad" id="cantidad-2" data-if="quickSlotCount2 > 0">{{quickSlotCount2}}</div>
-<!-- A button: hovered, its icon turns gold; with its window open, also its ring. -->
+<!-- A button: hovered, its lit icon is drawn over the one at rest; with its window open, also its ring. -->
 <img class="abierto" id="abierto-grupo" data-if="partyOpen" src="disco-abierto.png"/>
-<img class="icono dorado icono-grupo" data-if="partyOpen || partyHelpShown" src="grupo.png"/>
+<img class="icono icono-grupo" data-if="partyOpen || partyHelpShown" src="menu-grupo-dorado.png"/>
 <img class="abierto" id="abierto-personaje" data-if="characterOpen" src="disco-abierto.png"/>
-<img class="icono dorado icono-personaje" data-if="characterOpen || characterHelpShown" src="personaje.png"/>
+<img class="icono icono-personaje" data-if="characterOpen || characterHelpShown" src="menu-personaje-dorado.png"/>
 <img class="abierto" id="abierto-inventario" data-if="inventoryOpen" src="disco-abierto.png"/>
-<img class="icono dorado icono-inventario" data-if="inventoryOpen || inventoryHelpShown" src="inventario.png"/>
+<img class="icono icono-inventario" data-if="inventoryOpen || inventoryHelpShown" src="menu-inventario-dorado.png"/>
 <img class="abierto" id="abierto-comandos" data-if="commandsOpen" src="disco-abierto.png"/>
-<img class="icono dorado icono-comandos" data-if="commandsOpen || commandsHelpShown" src="comandos.png"/>
+<img class="icono icono-comandos" data-if="commandsOpen || commandsHelpShown" src="menu-comandos-dorado.png"/>
 <img id="clan-abierto" data-if="guildOpen" src="boton-abierto.png"/>
 <div class="texto nombre dorado" id="nombre-clan" data-if="guildOpen || guildHelpShown">Clan</div>
-<!-- The hero's skill and, with the list open, its cells in rows of 20 (the second 46 higher) and the raven's orders. -->
+<!-- The hero's skill and, with the list open, its cells in rows of 20 (the second 46 higher) and the raven's orders.
+     Their icons are the skin's own (habilidades*.png, 8 cells of 80 x 112 a row): the art names the file. -->
 <div class="habilidad" id="habilidad" data-if="skillShown">
     <div class="habilidad" data-if="skillArt != ''">
     <img class="placa" data-if="!skillChosen" src="celda.png"/>
     <img class="placa-elegida" data-if="skillChosen" src="celda-elegida.png"/>
-    <mu-img class="dibujo" rect="6 3 20 28" data-attr-src="'Data/Interface/' + skillArt + '.jpg'"
-            data-attr-cell="skillCell + ' 8 32 36'"
+    <mu-img class="dibujo" rect="0 0 80 112" data-if="skillArt == 'skill' || skillArt == 'skill2' || skillArt == 'command'"
+            data-attr-src="skillArt == 'skill' ? 'habilidades.png' : (skillArt == 'skill2' ? 'habilidades-2.png' : 'habilidades-ordenes.png')"
+            data-attr-cell="skillCell + ' 8 80 112'"
             data-attr-tint="skillUnusable ? '1 0.45 0.4 1' : (skillChosen ? '1 1 1 1' : '0.78 0.78 0.78 1')"/>
+    <img class="sombra" data-if="skillNumbered" src="sombra-tecla.png"/>
     <div class="roja" data-if="skillUnusable"></div>
     <div class="demora" data-if="skillDelay != '0'" data-style-height="(skillDelay * 28) + 'dp'"
          data-style-top="(32 - skillDelay * 28) + 'dp'"></div>
@@ -71,9 +85,11 @@
              data-style-top="(370 - item.row * 46) + 'dp'">
     <img class="placa" data-if="!item.chosen" src="celda.png"/>
     <img class="placa-elegida" data-if="item.chosen" src="celda-elegida.png"/>
-    <mu-img class="dibujo" rect="6 3 20 28" data-attr-src="'Data/Interface/' + item.art + '.jpg'"
-            data-attr-cell="item.cell + ' 8 32 36'"
+    <mu-img class="dibujo" rect="0 0 80 112" data-if="item.art == 'skill' || item.art == 'skill2' || item.art == 'command'"
+            data-attr-src="item.art == 'skill' ? 'habilidades.png' : (item.art == 'skill2' ? 'habilidades-2.png' : 'habilidades-ordenes.png')"
+            data-attr-cell="item.cell + ' 8 80 112'"
             data-attr-tint="item.unusable ? '1 0.45 0.4 1' : (item.chosen ? '1 1 1 1' : '0.78 0.78 0.78 1')"/>
+    <img class="sombra" data-if="item.numbered" src="sombra-tecla.png"/>
     <div class="roja" data-if="item.unusable"></div>
     <div class="demora" data-if="item.delay != '0'" data-style-height="(item.delay * 28) + 'dp'"
          data-style-top="(32 - item.delay * 28) + 'dp'"></div>
@@ -84,9 +100,11 @@
         <div class="habilidad cuervo" data-if="item.art != ''" data-style-left="(256 + item.column * 32) + 'dp'">
     <img class="placa" data-if="!item.chosen" src="celda.png"/>
     <img class="placa-elegida" data-if="item.chosen" src="celda-elegida.png"/>
-    <mu-img class="dibujo" rect="6 3 20 28" data-attr-src="'Data/Interface/' + item.art + '.jpg'"
-            data-attr-cell="item.cell + ' 8 32 36'"
+    <mu-img class="dibujo" rect="0 0 80 112" data-if="item.art == 'skill' || item.art == 'skill2' || item.art == 'command'"
+            data-attr-src="item.art == 'skill' ? 'habilidades.png' : (item.art == 'skill2' ? 'habilidades-2.png' : 'habilidades-ordenes.png')"
+            data-attr-cell="item.cell + ' 8 80 112'"
             data-attr-tint="item.unusable ? '1 0.45 0.4 1' : (item.chosen ? '1 1 1 1' : '0.78 0.78 0.78 1')"/>
+    <img class="sombra" data-if="item.numbered" src="sombra-tecla.png"/>
     <div class="roja" data-if="item.unusable"></div>
     <div class="demora" data-if="item.delay != '0'" data-style-height="(item.delay * 28) + 'dp'"
          data-style-top="(32 - item.delay * 28) + 'dp'"></div>
