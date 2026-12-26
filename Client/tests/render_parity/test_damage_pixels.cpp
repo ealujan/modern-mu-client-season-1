@@ -1,10 +1,9 @@
-#include "Assets/TextureSets.h"
 #include "Combat/DamageView.h"
 #include "Core/PixelSize.h"
+#include "Data/Textures/TextureSet.h"
 #include "Kernel/GameTailDrawingPrimitives.h"
 #include "Render/Frame/SceneCanvas.h"
 #include "Render/ModelBatch.h"
-#include "Render/ModelVertex.h"
 #include "Render/ReferenceScreen.h"
 #include "Render/SpriteVertex.h"
 #include "Render/TextureSlot.h"
@@ -26,11 +25,12 @@
 #include <span>
 #include <string>
 #include <tuple>
+#include <utility>
 #include <vector>
 
 // The damage numbers drawn by season1's document are the recorded quads drawn by the model batch, pixel for pixel: each
 // recorded state, over black and over a lit background, on OpenGL and on SDL GPU, and at each render scale (which only
-// SDL GPU has: the numbers are drawn inside the scene).
+// SDL GPU has: the numbers are drawn inside the scene). One state at one scale differs, by no more than HundredAt97.
 namespace Client::Tests
 {
 namespace
@@ -38,6 +38,16 @@ namespace
 constexpr std::array Scales{100, 75, 50, 67, 97};
 // The states go in batches, so that no case takes long.
 constexpr std::size_t Batches = 6;
+
+// What SDL GPU may differ by, accepted (ADR 0036): at 97 % on 1920 x 1080 the hundred numbers one over another of
+// `cien` put digit sides where the document's extra rounding (through the screen's pixels) lands on the other side.
+constexpr PictureDifference HundredAt97{.differingPixels = 10, .largestChannelDifference = 22};
+
+PictureDifference AcceptedOnSdlGpu(const DamageRecord& record, int scale)
+{
+    const bool accepted = record.name == "cien" && record.screen == DamageScreens[1] && scale == 97;
+    return accepted ? HundredAt97 : PictureDifference{};
+}
 
 // The frame behind the numbers: black, or a color.
 void DrawTheBackground(Render::Frame::SceneCanvas& canvas, bool lit)
@@ -92,7 +102,7 @@ struct Parity
     DamageDocuments& documents;
 };
 
-void ExpectTheSameFrames(const Parity& parity, const DamageRecord& record, bool lit)
+void ExpectTheSameFrames(const Parity& parity, const DamageRecord& record, bool lit, int scale)
 {
     parity.documents.Show(ViewOfTheRecord(record), record.input.pass.viewport);
     const std::vector<GuiPiece> pieces = PiecesOf(parity.documents.skinned.list);
@@ -115,7 +125,9 @@ void ExpectTheSameFrames(const Parity& parity, const DamageRecord& record, bool 
             canvas.endScene();
         });
     EXPECT_EQ(ComparePictures(drawn.openGl, ported.openGl), PictureDifference{}) << "OpenGL";
-    EXPECT_EQ(ComparePictures(drawn.sdlGpu, ported.sdlGpu), PictureDifference{}) << "SDL GPU";
+    const PictureDifference onSdlGpu = ComparePictures(drawn.sdlGpu, ported.sdlGpu);
+    EXPECT_TRUE(IsWithin(onSdlGpu, AcceptedOnSdlGpu(record, scale)))
+        << "SDL GPU: " << ::testing::PrintToString(onSdlGpu);
     // A black picture would be "identical" too.
     if (!lit && ShowsSomething(record))
     {
@@ -155,8 +167,8 @@ TEST_P(DamagePixelsTest, EachNumberHasThePortedPixels)
         for (const DamageRecord& record : records)
         {
             SCOPED_TRACE(std::format("{} at {} %", record.name, scale));
-            ExpectTheSameFrames({targets, documents}, record, false);
-            ExpectTheSameFrames({targets, documents}, record, true);
+            ExpectTheSameFrames({targets, documents}, record, false, scale);
+            ExpectTheSameFrames({targets, documents}, record, true, scale);
         }
     }
     targets.Close();

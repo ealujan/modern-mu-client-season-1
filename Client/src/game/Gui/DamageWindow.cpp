@@ -13,6 +13,7 @@
 
 #include <cstddef>
 #include <format>
+#include <iterator>
 #include <memory>
 #include <span>
 #include <string>
@@ -23,17 +24,14 @@ namespace Client::GameGui
 FrontEndFields<Combat::DamageView>::Fields FrontEndFields<Combat::DamageView>::Of(const Combat::DamageView& view)
 {
     Fields fields;
-    fields.glyphs.reserve(view.glyphs.size());
     for (const Combat::DamageGlyphView& glyph : view.glyphs)
-        fields.glyphs.push_back(
-            {.left = glyph.left,
-             .top = glyph.top,
-             .width = glyph.width,
-             .height = glyph.height,
-             .digit = glyph.digit,
-             .miss = glyph.digit == Combat::MissGlyph,
-             // The shortest text that reads back as the same floats.
-             .tint = std::format("{} {} {} {}", glyph.tint.red, glyph.tint.green, glyph.tint.blue, glyph.tint.alpha)});
+    {
+        const bool miss = glyph.digit == Combat::MissGlyph;
+        // The shortest texts that read back as the same floats.
+        std::format_to(std::back_inserter(fields.glyphs), "{} {} {} {} {} {} {} {} {} {} ", glyph.left, glyph.top,
+                       glyph.width, glyph.height, miss ? 0 : glyph.digit, miss ? 1 : 0, glyph.tint.red,
+                       glyph.tint.green, glyph.tint.blue, glyph.tint.alpha);
+    }
     return fields;
 }
 
