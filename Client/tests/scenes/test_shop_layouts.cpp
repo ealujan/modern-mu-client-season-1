@@ -249,6 +249,8 @@ public:
             m_world->States().npcWindows.ports.showVault = {};
         if (grid == ShopGrid::TradeOwn || grid == ShopGrid::TradeOther)
             m_world->States().tradePorts.show = {};
+        if (grid == ShopGrid::OwnShop || grid == ShopGrid::OtherShop)
+            m_world->States().personalShopPorts.show = {};
     }
     void OpenThePiece(ShopPiece piece)
     {

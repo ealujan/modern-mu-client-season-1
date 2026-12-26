@@ -38,6 +38,7 @@
 #include "support/GuiScenes.h"
 #include "support/InventoryScenes.h"
 #include "support/InventoryViews.h"
+#include "support/LinesInPieces.h"
 #include "support/RecordingFrameTarget.h"
 #include "support/SkinDocuments.h"
 
@@ -1118,8 +1119,10 @@ TEST_F(LowLevelScenesTest, ThePressesDoWhatTheyDid)
 // Level 6: the shop button's first level, with no repair.
 TEST_F(ShopLevelScenesTest, ThePressesDoWhatTheyDid)
 {
-    ExpectNoDifference(Client::Tests::CompareOrRecord(InventoryData("presses-level-6.txt"),
-                                                      Played(TheShopLevelStretches()), PressesHeader));
+    // The personal shop's texts are read back from its document.
+    const std::filesystem::path path = InventoryData("presses-level-6.txt");
+    ExpectNoDifference(Client::Tests::CompareOrRecord(
+        path, Client::Tests::JoinedAsRecorded(path, Played(TheShopLevelStretches())), PressesHeader));
 }
 
 // The event chips hold the corner.
