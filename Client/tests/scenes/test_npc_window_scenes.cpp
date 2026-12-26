@@ -79,6 +79,7 @@ using Client::Tests::VaultBoxes;
 using Client::Tests::Walked;
 using Client::Tests::WindowCornerX;
 using Client::Tests::WindowSeam;
+using Client::Tests::WithoutTheTexts;
 
 constexpr std::array<Client::Core::PixelSize, 2> Screens{{{1024, 768}, {1920, 1080}}};
 
@@ -101,16 +102,6 @@ void PrintTo(const Window& window, std::ostream* out)
 std::filesystem::path DataOf(const Window& window, std::string_view name)
 {
     return std::filesystem::path(MU_CLIENT_TEST_DATA_DIR) / "shop" / window.folder / name;
-}
-
-// The windows' ported drawing is deleted (shop Tasks 6 and 7): their quads are season1's documents' oracle
-// (test_season1_npc_shop, _vault and _agreement), and the recorded texts are the documents', so a fill alone draws
-// none.
-std::string WithoutTheTexts(const std::string& line)
-{
-    const std::size_t from = line.find(" texts=");
-    const std::size_t to = line.find(" counts=");
-    return from == std::string::npos || to == std::string::npos ? line : line.substr(0, from) + line.substr(to);
 }
 
 std::vector<std::string> RecordedAfter(const Window& window)

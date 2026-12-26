@@ -6,6 +6,7 @@
 #include "Kernel/ItemState.h"
 #include "Kernel/WorldState.h"
 #include "Render/SpriteVertex.h"
+#include "Render/TextureSlot.h"
 #include "Scenes/GameScene.h"
 #include "Tables/GameData.h"
 #include "Tables/TextTable.h"
@@ -72,6 +73,12 @@ inline constexpr int WindowCornerX = 260;
 inline constexpr int InventoryCornerX = 450;
 inline constexpr int CellUnits = 20;
 inline constexpr int GridCellsAcross = 8;
+
+// The slot of a mark the game painted (Guild::GuildMarkTextures).
+[[nodiscard]] bool IsAGuildMark(Render::TextureSlot slot);
+
+// A line of after.txt without the drawn texts, which are the documents'; a line without them as it is.
+[[nodiscard]] std::string WithoutTheTexts(const std::string& line);
 
 inline constexpr std::array<GridPlace, 9> ShopGrids{{
     {ShopGrid::Shop, "tienda", 275, 50, 15},

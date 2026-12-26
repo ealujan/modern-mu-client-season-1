@@ -863,8 +863,12 @@ TEST_F(InventoryScenesTest, TheInventoryIsDrawnBetweenItsNeighborsInTheFrame)
     };
     const auto trade = pointWith(tradeTitle.Value());
     ASSERT_NE(trade, drawn.end());
+    const auto inventoryTitle = Client::Ui::TextOrError(&*m_data->text, 223, "the inventory title");
+    ASSERT_TRUE(inventoryTitle.HasValue());
+    const auto inventory = pointWith(inventoryTitle.Value());
+    ASSERT_NE(inventory, drawn.end());
     EXPECT_LE(character.events, window);
-    EXPECT_LE(window, trade->events);
+    EXPECT_LT(inventory, trade);
 
     const Client::Render::CanvasTransform right = Client::Render::ScreenLayout::For(Screen()).Transform(Canvas::Right);
     const Client::Tests::FrameEvent* items = GridItemsOf(recorded, right);

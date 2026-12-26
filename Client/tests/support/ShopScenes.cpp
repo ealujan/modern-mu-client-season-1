@@ -1,5 +1,8 @@
 #include "support/ShopScenes.h"
 
+#include "Guild/GuildMarks.h"
+#include "Kernel/GuildDirectory.h"
+
 #include "Core/Expected.h"
 #include "Core/PixelSize.h"
 #include "Hud/GameInventoryHud.h"
@@ -264,6 +267,20 @@ Ui::GameHudContext ShopContextOf(ShopScene& scene)
     context.leftDown = scene.leftDown;
     context.guildMarks = &scene.marks;
     return context;
+}
+
+bool IsAGuildMark(Render::TextureSlot slot)
+{
+    const auto first = Guild::GuildMarkTextures::SlotOf(0, false).value;
+    const auto last = Guild::GuildMarkTextures::SlotOf(static_cast<std::int32_t>(Kernel::GuildTableSize), false).value;
+    return slot.value >= first && slot.value < last;
+}
+
+std::string WithoutTheTexts(const std::string& line)
+{
+    const std::size_t from = line.find(" texts=");
+    const std::size_t to = line.find(" counts=");
+    return from == std::string::npos || to == std::string::npos ? line : line.substr(0, from) + line.substr(to);
 }
 
 const GridPlace& PlaceOfGrid(ShopGrid grid)

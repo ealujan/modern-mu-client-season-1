@@ -55,9 +55,6 @@ void LeaveTheTextAsTheInventory(Kernel::HudState& hud);
 // The lines of an after.txt or a presses.txt, without its "#" lines.
 [[nodiscard]] std::vector<std::string> RecordedLines(const std::filesystem::path& path);
 
-// A line of after.txt without the drawn texts, which a port that draws nothing does not draw.
-[[nodiscard]] std::string WithoutTheTexts(const std::string& line);
-
 inline constexpr std::size_t GridCellCount = 8 * 4;
 
 // The cells the states' MarkTheGrid leaves: a cell of every mark from 0 and from 16, the last one a mark no kind knows,

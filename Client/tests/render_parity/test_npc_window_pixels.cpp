@@ -1,27 +1,11 @@
 #include "Core/PixelSize.h"
-#include "Render/CanvasTransform.h"
-#include "Render/ScreenLayout.h"
-#include "support/BarArt.h"
-#include "support/GoldenDir.h"
-#include "support/GuiParity.h"
 #include "support/NpcWindowDocuments.h"
-#include "support/ParityPictures.h"
-#include "support/PortedPixels.h"
-#include "support/ShopScenes.h"
-#include "support/SkinDocuments.h"
+#include "support/WindowPixels.h"
 
 #include <gtest/gtest.h>
 
-#include <filesystem>
-#include <format>
-#include <optional>
-#include <string>
-#include <utility>
-
-// The NPC shop, the warehouse and window 0x2000 drawn by season1's documents are the ported windows, pixel for pixel
-// (the spec's "0 pixels of difference"): each state's recorded quads (data/shop/<window>/quads.txt) go through
-// SpriteBatch on one frame, the document through the GUI on another, over a black world, on OpenGL and on SDL GPU, at
-// both sizes.
+// The NPC shop, the warehouse and window 0x2000 drawn by season1's documents are the ported windows
+// (support/WindowPixels.h), at both sizes.
 namespace Client::Tests
 {
 namespace
@@ -29,47 +13,8 @@ namespace
 constexpr Core::PixelSize Xga{1024, 768};
 constexpr Core::PixelSize FullHd{1920, 1080};
 
-class NpcWindowPixelsTest : public PortedPixelsTest
+class NpcWindowPixelsTest : public WindowPixelsTest
 {
-protected:
-    template <typename Document> void ExpectTheSamePixelsOn(Core::PixelSize screen)
-    {
-        const std::filesystem::path folder = RecordedDataDir() / "shop" / Document::Folder;
-        Load(folder, Document::ArtSlots);
-        ASSERT_FALSE(HasFailure());
-        // The recording keeps each grid once: every case whole.
-        m_ported.clear();
-        for (RecordedCase& recorded : Document::Recorded(folder / "quads.txt"))
-        {
-            std::string key = std::format("{}x{} {}", recorded.screen.width, recorded.screen.height, recorded.name);
-            m_ported.emplace(std::move(key), std::move(recorded));
-        }
-        ParityTargets targets(screen);
-        targets.Open(TinyFonts(m_folder.Path()));
-        if (IsSkipped() || HasFatalFailure())
-            return;
-        ASSERT_TRUE(targets.Load(m_art->Loaded()).HasValue());
-        SkinDocuments documents(screen);
-        const auto windows = documents.OpenWindows<typename Document::Windows>();
-        ASSERT_NE(windows, nullptr);
-        const Render::CanvasTransform right = Render::ScreenLayout::For(screen).Transform(Render::Canvas::Right);
-        for (const PieceState& state : Document::States())
-        {
-            SCOPED_TRACE(std::format("{} at {}", state.name, screen.width));
-            ShopScene scene(m_data, screen);
-            const auto view = Document::ViewOf(scene, state);
-            if (!view.has_value())
-                continue;
-            const std::string key = std::format("{}x{} {}", screen.width, screen.height, state.name);
-            ExpectTheSameFrames(targets, documents, key,
-                                [&]
-                                {
-                                    static_cast<void>(windows->Show(*view, right));
-                                    windows->Draw(right, documents.list);
-                                });
-        }
-        targets.Close();
-    }
 };
 
 TEST_F(NpcWindowPixelsTest, TheShopDocumentDrawsThePortedShopAt1024x768)
