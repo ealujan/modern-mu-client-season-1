@@ -31,6 +31,7 @@
 
 #include <cmath>
 #include <memory>
+#include <optional>
 #include <cstdint>
 #include <cstddef>
 #include <system_error>
@@ -44,6 +45,7 @@ class Models : public Client::Models::IModelLibrary
 public:
     Client::Models::Skeleton skeleton;
     bool missingPrefix = false;
+    std::optional<Client::Tables::ModelSlot> missing;
     const Client::Data::Models::Model* Find(Client::Models::ModelId) const override
     {
         return nullptr;
@@ -51,6 +53,8 @@ public:
     const Client::Models::Skeleton* SkeletonOf(Client::Models::ModelId model) const override
     {
         if (model.Value() == 0xffff && missingPrefix)
+            return nullptr;
+        if (missing.has_value() && model.Value() == Client::Tables::Word(*missing))
             return nullptr;
         return &skeleton;
     }
@@ -372,6 +376,24 @@ TEST_F(FaunaStepTest, TheOrdinaryFamiliesAndAtlansRunBothRealSteps)
 
 namespace
 {
+// 0x6070a3 releases models 0 to 159 only, so the original still has the fish's of the last map; MuRet released it with
+// that map, and the fish swims without animating.
+TEST_F(FaunaStepTest, AFishSwimsWithoutTheModelOfTheLastMap)
+{
+    m_map = Client::Maps::CharacterSelectMap;
+    m_models.missing = Client::Assets::Fish01Model;
+    auto& fish = m_fauna.Fish()[0];
+    fish.active = 1;
+    fish.model = Client::Tables::SignedWord(Client::Assets::Fish01Model);
+    fish.position = m_hero;
+    fish.scale = 1;
+    fish.frame = 2;
+    auto context = Context();
+    const auto result = StepGameFish(context);
+    ASSERT_TRUE(result.HasValue()) << result.Error();
+    EXPECT_GT(fish.position.x, m_hero.x);
+    EXPECT_EQ(fish.frame, 2);
+}
 TEST_F(FaunaStepTest, KalimaSetActionNeedsTheExplicitSignedPrefixModelLoan)
 {
     m_map = Client::Maps::MapId{24};

@@ -129,6 +129,14 @@ Core::Expected<void, std::string> OpenTheBar(GameFrame& frame)
     return {};
 }
 
+// What Session::LoadMap calls, with this load already counted: seeing it here, and not in the next frame, keeps the
+// frame from loading the models again after the packets' NPCs took the slots that follow theirs.
+Core::Expected<void, std::string> LoadTheModelsOfAMapLoad(GameFrame& frame, Maps::MapId map)
+{
+    ObserveMapLoad(frame);
+    return LoadTheObjectModels(frame, map);
+}
+
 // The scene's texture table, seeded with the game's slots, and the load of a map's object models.
 void BindTheSceneModels(GameFrame& frame)
 {
@@ -139,7 +147,8 @@ void BindTheSceneModels(GameFrame& frame)
         textureTable.Seed(*frame.gameSlots, frame.models);
     }
     frame.tiles.BindTextureTable(textureTable);
-    frame.context.states->assets.objectModels = [&frame](Maps::MapId map) { return LoadTheObjectModels(frame, map); };
+    frame.context.states->assets.objectModels = [&frame](Maps::MapId map)
+    { return LoadTheModelsOfAMapLoad(frame, map); };
 }
 } // namespace
 
