@@ -1,11 +1,14 @@
 #include "CastleSiege/CastleSiegeState.h"
 #include "CastleSiege/CastleWindowView.h"
+#include "Input/Key.h"
 #include "Kernel/WorldState.h"
 #include "Render/CanvasTransform.h"
 #include "Session/RuntimeStates.h"
+#include "Ui/OldWindowBase.h"
 #include "Ui/Widget.h"
 #include "Ui/WindowZones.h"
 #include "support/CastleScenes.h"
+#include "support/EventMaps.h"
 #include "support/GuiScenes.h"
 
 #include <cstddef>
