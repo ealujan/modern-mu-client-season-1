@@ -3,7 +3,7 @@
 #include "Core/PixelSize.h"
 #include "Kernel/DrawTailState.h"
 #include "Kernel/SceneId.h"
-#include "Render/Billboard.h"
+#include "Render/GuiDrawList.h"
 #include "Render/ModelBatch.h"
 #include "Render/ModelFog.h"
 #include "Render/ModelVertex.h"
@@ -13,14 +13,15 @@
 #include "scenes/test_game_t16_support.h"
 #include "support/Bytes.h"
 #include "support/CharacterPackets.h"
+#include "support/DamageDocuments.h"
 #include "support/DamageScenes.h"
-#include "support/GuiParity.h"
 
 #include <glm/ext/matrix_float4x4.hpp>
 #include <glm/ext/matrix_double4x4.hpp>
 #include <glm/ext/vector_double2.hpp>
 #include <glm/ext/vector_double3.hpp>
 #include <glm/ext/vector_double4.hpp>
+#include <glm/ext/vector_float2.hpp>
 #include <glm/ext/vector_float4.hpp>
 #include <glm/ext/vector_int4.hpp>
 
@@ -35,12 +36,14 @@
 #include <iostream>
 #include <map>
 #include <optional>
+#include <span>
 #include <string>
 #include <string_view>
 #include <utility>
 #include <vector>
 
-// The damage numbers (over the world Task 8): their recording and their view.
+// The damage numbers (over the world Tasks 8 and 9): their recording, their view and where the scene draws them.
+// data/damage/ was recorded from the ported drawing, which is gone: it is not recorded again.
 namespace
 {
 using Client::Tests::BatchAtTheEntry;
@@ -51,18 +54,15 @@ using Client::Tests::PoolOf;
 using Client::Tests::QuadsTheCardDraws;
 using Client::Tests::ViewOfTheRecord;
 
-constexpr std::string_view QuadsHeader =
-    "The damage numbers of each state (support/DamageScenes.h) as DrawDamage of 8f0f3576 drew them, at 1024 x 768,\n"
-    "1920 x 1080 and 1280 x 1024 (where the world's viewport is smaller than the screen), rand() seeded with 1 before "
-    "each state's first packet. After a \"case\": the draw's pass (GL "
-    "viewport\n"
-    "and projection), the view of the frame's world pass, the mode, the batch's fog if it had one, the live numbers\n"
-    "of the pool (slot, number, size, place, light, timer, rise, speed) and each quad drawn (x y z u v r g b a of its\n"
-    "four corners, in eye space: left-bottom, right-bottom, right-top, left-top). Floats are their bits.";
-constexpr std::string_view HandOffHeader =
-    "The batch around the draw of the numbers of each case of quads.txt. \"in\" is read from the draw's first\n"
-    "operation: only its texture, space, depth test and texture env are those of before the draw, which overwrites\n"
-    "the rest (\"-\" or the default here). \"out\" is the state of the flush's last range.";
+// A drawn vertex's place, texel and color.
+struct DrawnCorner
+{
+    glm::vec2 position;
+    glm::vec2 uv;
+    glm::vec4 color;
+
+    friend bool operator==(const DrawnCorner&, const DrawnCorner&) = default;
+};
 
 const DamageRecord* Find(const std::vector<DamageRecord>& records, std::string_view name)
 {
@@ -181,53 +181,85 @@ void TheCappedViewportCutsADigit(const std::vector<DamageRecord>& records)
         << "no digit crosses the viewport's top row";
 }
 
-// The files hold every screen, as played together when they are recorded; each case compares its own.
+// The inputs of a case, without what its quads are.
+std::vector<std::string> InputsOf(std::vector<DamageRecord> records)
+{
+    for (DamageRecord& record : records)
+        record.quads.clear();
+    return Client::Tests::DamageQuadLines(records);
+}
+
+std::vector<DrawnCorner> CornersOf(std::span<const Client::Render::GuiVertex> vertices)
+{
+    std::vector<DrawnCorner> corners;
+    for (const Client::Render::GuiVertex& vertex : vertices)
+        corners.push_back({vertex.position, vertex.uv, vertex.color});
+    return corners;
+}
+
+// The corners the document alone draws for a recorded case.
+std::vector<DrawnCorner> CornersOfTheDocument(Client::Tests::DamageDocuments& documents, const DamageRecord& record)
+{
+    documents.Show(ViewOfTheRecord(record), record.input.pass.viewport);
+    std::vector<Client::Render::GuiVertex> vertices;
+    for (const Client::Render::GuiDrawCommand& command : documents.skinned.list.Commands())
+    {
+        const auto mesh = documents.skinned.list.Vertices(command.mesh);
+        for (const std::uint32_t index : documents.skinned.list.Indices(command.mesh))
+        {
+            vertices.push_back(mesh[index]);
+            vertices.back().position += command.translation;
+        }
+    }
+    return CornersOf(vertices);
+}
+
+// The numbers are one flush of the GUI, after the last model of the scene and before it ends; Kalima's two passes too.
+void TheSceneDrawsThemLast(const DamageRecord& played, const DamageRecord& recorded,
+                           Client::Tests::DamageDocuments& documents)
+{
+    SCOPED_TRACE(played.name);
+    const std::vector<DrawnCorner> expected = CornersOfTheDocument(documents, recorded);
+    EXPECT_EQ(played.frame.flushesInScene, expected.empty() ? 0u : 1u);
+    EXPECT_EQ(played.frame.modelsAfterThem, 0u);
+    EXPECT_TRUE(CornersOf(played.frame.vertices) == expected)
+        << played.frame.vertices.size() << " vertices, not " << expected.size();
+}
+
+// The recorded cases of a screen, which a scene reaches again and draws.
 void CompareTheScreen(Client::Core::PixelSize screen)
 {
-    const std::vector<DamageRecord> played = Client::Tests::DrawnDamageStates(screen);
-    ASSERT_EQ(played.size(), Client::Tests::DamageStates(screen).size());
-    if (screen == Client::Tests::CappedViewportScreen)
-        TheCappedViewportCutsADigit(played);
-    else
-        EachStateReachesWhatItIsNamedFor(played);
-    EachStateDrawsItsOwn(played);
     std::vector<DamageRecord> recorded = Client::Tests::ReadDamageRecords();
     std::erase_if(recorded, [screen](const DamageRecord& record) { return record.screen != screen; });
-    EXPECT_EQ(Client::Tests::DamageQuadLines(played), Client::Tests::DamageQuadLines(recorded));
+    if (screen == Client::Tests::CappedViewportScreen)
+        TheCappedViewportCutsADigit(recorded);
+    else
+        EachStateReachesWhatItIsNamedFor(recorded);
+    EachStateDrawsItsOwn(recorded);
+    const std::vector<DamageRecord> played = Client::Tests::DrawnDamageStates(screen);
+    ASSERT_EQ(played.size(), Client::Tests::DamageStates(screen).size());
+    ASSERT_EQ(played.size(), recorded.size());
+    EXPECT_EQ(InputsOf(played), InputsOf(recorded));
     EXPECT_EQ(Client::Tests::DamageHandOffLines(played), Client::Tests::DamageHandOffLines(recorded));
+    Client::Tests::DamageDocuments documents(screen);
+    ASSERT_NE(documents.window, nullptr);
+    for (std::size_t at = 0; at < played.size(); ++at)
+        TheSceneDrawsThemLast(played[at], recorded[at], documents);
 }
 
 constexpr std::array<Client::Core::PixelSize, 3> RecordedScreens{
     Client::Tests::DamageScreens[0], Client::Tests::DamageScreens[1], Client::Tests::CappedViewportScreen};
 
-void Record()
-{
-    std::vector<DamageRecord> all;
-    for (const Client::Core::PixelSize screen : RecordedScreens)
-    {
-        for (DamageRecord& record : Client::Tests::DrawnDamageStates(screen))
-            all.push_back(std::move(record));
-    }
-    Client::Tests::WriteLines(Client::Tests::DamageData("quads.txt"), Client::Tests::DamageQuadLines(all), QuadsHeader);
-    Client::Tests::WriteLines(Client::Tests::DamageData("handoff.txt"), Client::Tests::DamageHandOffLines(all),
-                              HandOffHeader);
-    Client::Tests::FailBecauseRecorded(Client::Tests::DamageData("quads.txt"));
-}
-
-class DamageRecordingTest : public ::testing::TestWithParam<std::size_t>
+class DamageSceneTest : public ::testing::TestWithParam<std::size_t>
 {
 };
 
-TEST_P(DamageRecordingTest, TheRecordedNumbersAreThePortedOnes)
+TEST_P(DamageSceneTest, TheSceneDrawsTheRecordedNumbersLast)
 {
-    if (!Client::Tests::RecordingGuiData())
-        CompareTheScreen(RecordedScreens[GetParam()]);
-    else if (GetParam() == 0)
-        Record();
+    CompareTheScreen(RecordedScreens[GetParam()]);
 }
 
-INSTANTIATE_TEST_SUITE_P(Screens, DamageRecordingTest,
-                         ::testing::Values(std::size_t{0}, std::size_t{1}, std::size_t{2}),
+INSTANTIATE_TEST_SUITE_P(Screens, DamageSceneTest, ::testing::Values(std::size_t{0}, std::size_t{1}, std::size_t{2}),
                          [](const ::testing::TestParamInfo<std::size_t>& param)
                          { return std::format("At{}", RecordedScreens[param.param].width); });
 
@@ -369,7 +401,11 @@ TEST(DamageViewTest, TheTintIsWhatTheShaderDraws)
         if (record.name == "niebla-poca")
             halfFogged = view.glyphs.at(0).tint.red > 0.0f && view.glyphs.at(0).tint.red < 1.0f;
         if (record.name == "niebla-toda")
-            wholeFogged = view.glyphs.at(0).tint == Client::Render::Color{0.0f, 0.0f, 0.0f, 1.0f};
+        {
+            // Black, and its alpha is not the fog's to take.
+            const Client::Render::Color& tint = view.glyphs.at(0).tint;
+            wholeFogged = tint.red == 0.0f && tint.green == 0.0f && tint.blue == 0.0f && tint.alpha > 0.9f;
+        }
     }
     EXPECT_TRUE(halfFogged);
     EXPECT_TRUE(wholeFogged);
@@ -414,7 +450,7 @@ TEST(DamageViewTest, ANumberBehindTheCameraHasNoGlyph)
         if (record.name != "detras-de-la-camara")
             continue;
         ++behind;
-        EXPECT_EQ(record.quads.size(), 3u); // the ported drawing gives them to the card
+        EXPECT_EQ(record.quads.size(), 3u); // the ported drawing gave them to the card
         Client::Render::ModelBatch batch = BatchAtTheEntry(record);
         EXPECT_TRUE(ViewOfTheRecord(record, batch).glyphs.empty()) << record.screen.width;
         EXPECT_TRUE(batch.Vertices().empty());
@@ -468,21 +504,6 @@ TEST(DamageViewTest, TheBatchKeepsThePortedState)
         EXPECT_EQ(batch.Fog(), record.input.fog) << record.name;
         EXPECT_EQ(batch.TextureEnv(), record.out.textureEnv) << record.name;
         EXPECT_TRUE(batch.Vertices().empty()) << record.name;
-        // And the ported drawing over the same inputs: the same state, and the recorded quads.
-        Client::Render::ModelBatch ported = BatchAtTheEntry(record);
-        const std::vector<DamageNumberState> pool = PoolOf(record.input);
-        ASSERT_TRUE(Client::Combat::DrawDamage(ported, pool, record.input.mode,
-                                               Client::Render::ViewRows(record.input.worldView))
-                        .HasValue());
-        EXPECT_EQ(ported.State(), batch.State()) << record.name;
-        ASSERT_EQ(ported.Vertices().size(), record.quads.size() * 6) << record.name;
-        DamageRecord drawn = record;
-        for (std::size_t at = 0; at < drawn.quads.size(); ++at)
-        {
-            const auto* corner = &ported.Vertices()[at * 6];
-            drawn.quads[at] = {corner[0], corner[1], corner[2], corner[5]};
-        }
-        EXPECT_EQ(QuadsOf(drawn), QuadsOf(record)) << record.name;
     }
 }
 

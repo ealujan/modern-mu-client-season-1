@@ -3,6 +3,7 @@
 #include "Combat/DamageView.h"
 #include "Core/PixelSize.h"
 #include "Kernel/DrawTailState.h"
+#include "Render/GuiDrawList.h"
 #include "Render/ModelBatch.h"
 #include "Render/ModelFog.h"
 #include "Render/ModelVertex.h"
@@ -21,10 +22,10 @@
 #include <utility>
 #include <vector>
 
-// The damage numbers recorded before they move (over the world Task 8): data/damage/. Each state is reached as the game
-// reaches it (the GameServer's D7 and 16 over the real scene; the 1A's
-// number takes the stored damage of its target with golpe-0's colour and size, so it draws nothing of its own) and read
-// from the draw's own batch.
+// The damage numbers as the ported drawing drew them (over the world Task 8): data/damage/, which is not recorded
+// again. Each state is reached as the game reaches it (the GameServer's D7 and 16 over the real scene; the 1A's number
+// takes the stored damage of its target with golpe-0's colour and size, so it draws nothing of its own). A scene that
+// reaches one again gives its inputs, the batch around the draw and what the GUI drew, and no quads.
 namespace Client::Tests
 {
 inline constexpr std::array<Core::PixelSize, 2> DamageScreens{{{1024, 768}, {1920, 1080}}};
@@ -64,6 +65,16 @@ struct DamageBatch
     Render::TextureEnvMode textureEnv = Render::TextureEnvMode::Modulate;
 };
 
+// How a scene drew a case: the numbers are the GUI's flushes before the scene ends.
+struct DamageFrame
+{
+    std::size_t flushesInScene = 0;
+    // Model flushes with vertices between them and the scene's end.
+    std::size_t modelsAfterThem = 0;
+    // Their vertices, in the order they are drawn, moved by their command's translation.
+    std::vector<Render::GuiVertex> vertices;
+};
+
 struct DamageRecord
 {
     std::string name;
@@ -72,6 +83,8 @@ struct DamageRecord
     std::vector<DamageQuad> quads;
     DamageBatch in;
     DamageBatch out;
+    // Empty for a record read from the files.
+    DamageFrame frame;
 };
 
 // A screen's recorded states, in the order they are drawn. No two of a screen draw the same quads, but for the twins.
