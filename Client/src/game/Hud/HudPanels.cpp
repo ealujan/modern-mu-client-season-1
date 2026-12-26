@@ -5,6 +5,8 @@
 #include "Hud/GameCharacterHud.h"
 #include "Hud/GameCommandsWindow.h"
 #include "Hud/GameInventoryHud.h"
+#include "Hud/GamePersonalShopWindow.h"
+#include "Hud/GameTradeWindow.h"
 #include "Hud/ModuleStates.h"
 #include "Kernel/ItemState.h"
 #include "Kernel/OwnCharacterRecord.h"

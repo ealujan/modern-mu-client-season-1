@@ -2,7 +2,8 @@
 
 #include "Core/Expected.h"
 #include "Guild/GuildMarks.h"
-#include "Hud/GameInventoryHud.h"
+#include "Hud/GamePersonalShopWindow.h"
+#include "Hud/GameTradeWindow.h"
 #include "Kernel/HudState.h"
 #include "Render/PackedColor.h"
 #include "Render/Text/FontSet.h"
