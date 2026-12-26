@@ -62,7 +62,6 @@ constexpr std::uint8_t MonsterType = 3;
 constexpr std::uint8_t HighlightFlag = 0x80;
 constexpr std::uint8_t DoubleHitFlag = 0x40;
 constexpr int PoolSize = 100;
-constexpr std::uint32_t DigitAtlas = 1;
 // Every hit of a number takes the same amount, so that two states painted alike draw alike.
 constexpr std::uint16_t Amount = 120;
 
@@ -97,7 +96,7 @@ std::optional<std::size_t> DamageStart(const std::vector<Render::ModelDrawComman
     return start;
 }
 
-// The draw's quads and the batch around it, from the models flush that holds it.
+// The pass, the fog and the batch around the draw, from the models flush that holds its operations.
 void ReadTheDraw(const FrameEvent& event, std::size_t start, DamageRecord& record)
 {
     const auto& commands = event.modelCommands;
@@ -108,23 +107,39 @@ void ReadTheDraw(const FrameEvent& event, std::size_t start, DamageRecord& recor
         .state = {.texture = first.state.texture, .depthTest = first.state.depthTest, .space = first.state.space},
         .textureEnv = first.textureEnv};
     record.out = {.state = commands.back().state, .textureEnv = commands.back().textureEnv};
-    for (std::size_t at = start; at < commands.size(); ++at)
-    {
-        const Render::ModelDrawCommand& command = commands[at];
-        if (command.operation != Render::ModelStateOperation::Draw || command.vertexCount == 0)
-            continue;
-        EXPECT_EQ(command.vertexCount, 6u) << record.name;
-        EXPECT_EQ(command.state.texture, Render::TextureSlot{DigitAtlas}) << record.name;
-        EXPECT_EQ(command.state.space, Render::ModelCoordinateSpace::Eye) << record.name;
-        EXPECT_EQ(command.fog, record.input.fog) << record.name;
-        const auto* corner = event.modelVertices.data() + command.firstVertex;
-        record.quads.push_back({corner[0], corner[1], corner[2], corner[5]});
-    }
 }
 } // namespace
 
 namespace
 {
+DamageFrame FrameOf(const RecordedFrame& shown)
+{
+    DamageFrame frame;
+    if (!shown.sceneEnd)
+    {
+        ADD_FAILURE() << "the frame's scene did not end";
+        return frame;
+    }
+    for (std::size_t at = 0; at < *shown.sceneEnd; ++at)
+    {
+        const FrameEvent& event = shown.events[at];
+        if (event.kind == FrameEvent::Kind::Models && frame.flushesInScene > 0 && !event.modelVertices.empty())
+            ++frame.modelsAfterThem;
+        if (event.kind != FrameEvent::Kind::GuiFlush)
+            continue;
+        ++frame.flushesInScene;
+        for (const RecordedGuiCommand& drawn : event.guiCommands)
+        {
+            for (const std::uint32_t index : drawn.indices)
+            {
+                frame.vertices.push_back(drawn.vertices[index]);
+                frame.vertices.back().position += drawn.command.translation;
+            }
+        }
+    }
+    return frame;
+}
+
 class DamageScene final : public GuiScene
 {
 public:
@@ -379,6 +394,7 @@ DamageRecord DamageScene::Drawn(std::string_view name)
         return record;
     }
     ReadTheDraw(*draw, start, record);
+    record.frame = FrameOf(m_target.frames.back());
     record.input.worldView = m_worldView;
     // Kalima draws them once, in its second pass, with mode 2.
     record.input.mode = Maps::Number(m_world->CurrentMap()) == KalimaMapNumber ? 2 : 0;
