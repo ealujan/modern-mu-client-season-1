@@ -38,7 +38,6 @@
 #include "Kernel/TradeState.h"
 #include "Npc/NpcTexts.h"
 #include "Tables/TextIndex.h"
-#include "Render/ReferenceScreen.h"
 
 #include <array>
 #include <cstddef>
@@ -63,22 +62,10 @@ namespace Npc = Protocol::Npc;
 constexpr Audio::SoundId ButtonSound = Sound::ButtonClickSound;
 // 0x6c8dcc: the maximum of MouseUpdateTime that the buttons leave.
 constexpr std::int32_t ButtonMouseUpdateTimeMax = 6;
-constexpr std::int32_t ButtonSize = 0x18;
-// 0x5ed9b5..0x5eda97: the shop's three repair buttons, at y + 0x16d.
-constexpr std::int32_t RepairButtonsY = 0x16d;
-constexpr std::int32_t RepairCursorButtonX = 0x19;
-constexpr std::int32_t RepairModeButtonX = 0x55;
-constexpr std::int32_t RepairAllButtonX = 0x73;
 // 0x5ed9fc..0x5eda71: 0x78abb27 at 2 with the repair mode on.
 constexpr std::uint8_t RepairCursorOn = 2;
-// 0x5ea090..0x5ea0ba: the warehouse's four buttons.
-struct WarehouseButton
-{
-    std::int32_t x;
-    std::int32_t y;
-};
-// Without the fourth, the inventory's cross.
-constexpr std::array<WarehouseButton, 3> WarehouseButtons{{{0x1a, 0x186}, {0x4c, 0x186}, {0x7e, 0x186}}};
+// 0x5ea090..0x5ea0ba: the warehouse's buttons, in VaultLayout: deposit, withdraw and the lock; the fourth is the
+// inventory's cross.
 constexpr std::int32_t DepositButton = 0;
 constexpr std::int32_t WithdrawButton = 1;
 constexpr std::int32_t KeypadButton = 2;
@@ -92,11 +79,6 @@ constexpr std::int32_t MoneyDialogFieldCount = 1;
 constexpr std::int32_t UnlockedKeypadMode = 4;
 // 0x5cb43c and 0x627c33: the password keypad that the warehouse waits for.
 constexpr std::int32_t PendingKeypadMode = 1;
-// 0x5fe64f..0x5fe67d: the chaos box's mix button.
-constexpr std::int32_t MixButtonX = 0x4b;
-constexpr std::int32_t MixButtonY = 300;
-constexpr std::int32_t MixButtonWidth = 0x2c;
-constexpr std::int32_t MixButtonHeight = 0x20;
 // 0x5fea4f..0x5fea6c: 0x633300(1, 0x21b, 0x98), the mix dialog.
 constexpr std::int32_t MixDialogLines = 1;
 constexpr std::int32_t MixDialogText = 0x21b;
@@ -110,11 +92,6 @@ constexpr std::size_t NoRoomText = 581;
 constexpr std::int32_t ErrorMessageType = 2;
 // 0x5feaab: the hero level that the cape requires, the 10 of the wsprintfA.
 constexpr std::int32_t CapeLevel = 10;
-// 0x5decd9..0x5ded0e: the shop grid, where one sells.
-constexpr std::int32_t ShopGridLeft = 0xf;
-constexpr std::int32_t ShopGridRight = 0xc3;
-constexpr std::int32_t ShopGridTop = 0x32;
-constexpr std::int32_t ShopGridBottom = 0x172;
 // 0x5df417..0x5df430: 0x633300(3, 0x218, 0x98), the dialog for selling something valuable.
 constexpr std::int32_t SellDialogLines = 3;
 constexpr std::int32_t SellDialogText = 0x218;
@@ -142,23 +119,8 @@ constexpr std::uint8_t DepositType = 0;
 // 0x5b17f2..0x5b1856 and 0x5ded19..0x5dee79: the types, signed.
 constexpr std::int32_t LastCheapLevel = 4;
 
-// 0x5e74f0: the body uses the fixed margin; the buttons read the corner held from 0x78a5a14/10.
-constexpr std::int32_t Panel2000Left = 450;
-constexpr std::int32_t Panel2000Right = Render::ReferenceWidth;
-constexpr std::int32_t Panel2000Bottom = 433;
-constexpr std::int32_t AcceptanceLeft = 25;
-constexpr std::int32_t AcceptanceTop = 240;
-constexpr std::int32_t AcceptanceSize = 16;
-constexpr std::int32_t Panel2000ButtonLeft = 35;
-constexpr std::int32_t Panel2000ButtonWidth = 120;
-constexpr std::int32_t Panel2000AcceptTop = 320;
-constexpr std::int32_t Panel2000BackTop = 350;
-constexpr std::int32_t Panel2000ButtonHeight = 24;
+// 0x5e74f0: the question window 0x2000 asks before the keypad.
 constexpr std::int32_t Panel2000QuestionText = 0x1c0;
-// The panel's close button, in the corner of its window's foot: where the other NPC windows have theirs, which now
-// read it from their layouts.
-constexpr std::int32_t Panel2000CloseX = 0x19;
-constexpr std::int32_t Panel2000CloseY = 0x18b;
 
 bool InRect(const Ui::GameUiContext& context, std::int32_t left, std::int32_t top, std::int32_t right,
             std::int32_t bottom)
@@ -166,9 +128,10 @@ bool InRect(const Ui::GameUiContext& context, std::int32_t left, std::int32_t to
     return context.mouseX >= left && context.mouseX < right && context.mouseY >= top && context.mouseY < bottom;
 }
 
-bool OnButton(const Ui::GameUiContext& context, std::int32_t left, std::int32_t top)
+// Whether the mouse is in `box`, counted from (x, y).
+bool InBox(const Ui::GameUiContext& context, std::int32_t x, std::int32_t y, const Kernel::LayoutBox& box)
 {
-    return InRect(context, left, top, left + ButtonSize, top + ButtonSize);
+    return InRect(context, x + box.left, y + box.top, x + box.left + box.width, y + box.top + box.height);
 }
 
 // The inventory's close button where the layout takes its click with an NPC's window open.
@@ -393,9 +356,10 @@ Core::Expected<void, std::string> StepTheNpcShop(const Ui::GameUiContext& contex
     if (state.field78abb09 != 0)
     {
         const std::int32_t x = context.world.GameUi().npcWindowX;
-        const std::int32_t top = context.world.GameUi().npcWindowY + RepairButtonsY;
+        const std::int32_t y = context.world.GameUi().npcWindowY;
+        const Kernel::ShopLayout& layout = context.world.GameUi().npcLayouts.shop;
         // 0x5ed9c1..0x5eda20: the repair cursor.
-        if (OnButton(context, x + RepairCursorButtonX, top) && mouse.pendingClick)
+        if (InBox(context, x, y, layout.buy) && mouse.pendingClick)
         {
             mouse.pendingClick = false;
             const bool on = state.repairCursor == 0;
@@ -403,14 +367,14 @@ Core::Expected<void, std::string> StepTheNpcShop(const Ui::GameUiContext& contex
             state.repairMode = on ? 1 : 0;
         }
         // 0x5eda2e..0x5eda71: the repair mode, toggled.
-        if (OnButton(context, x + RepairModeButtonX, top) && mouse.pendingClick)
+        if (InBox(context, x, y, layout.repair) && mouse.pendingClick)
         {
             mouse.pendingClick = false;
             state.repairMode ^= 1;
             state.repairCursor = state.repairMode != 0 ? RepairCursorOn : std::uint8_t{0};
         }
         // 0x5eda76..0x5ee0b9: repair all, C1 05 34 FF 00 in C3, without spending the click.
-        if (OnButton(context, x + RepairAllButtonX, top) && mouse.pendingClick)
+        if (InBox(context, x, y, layout.repairAll) && mouse.pendingClick)
         {
             if (auto sent =
                     Ui::SendInC3(context, Npc::WriteRepair(Npc::RepairEverything, 0), "0x5edaa7: el C1 05 34 FF");
@@ -476,10 +440,11 @@ Core::Expected<void, std::string> StepTheWarehouse(const Ui::GameUiContext& cont
     if (!panels.IsOpen(Ui::WarehousePanel))
         return {};
     std::optional<std::int32_t> pressed{};
-    for (std::size_t button = 0; button < WarehouseButtons.size(); ++button)
+    const Kernel::VaultLayout& layout = context.world.GameUi().npcLayouts.vault;
+    const std::array<Kernel::LayoutBox, 3> buttons{layout.deposit, layout.withdraw, layout.lock};
+    for (std::size_t button = 0; button < buttons.size(); ++button)
     {
-        if (OnButton(context, context.world.GameUi().npcWindowX + WarehouseButtons[button].x,
-                     context.world.GameUi().npcWindowY + WarehouseButtons[button].y))
+        if (InBox(context, context.world.GameUi().npcWindowX, context.world.GameUi().npcWindowY, buttons[button]))
         {
             pressed = static_cast<std::int32_t>(button);
             break;
@@ -529,10 +494,10 @@ Core::Expected<void, std::string> StepTheChaosBox(const Ui::GameUiContext& conte
     if (!panels.IsOpen(Ui::ChaosBoxPanel))
         return {};
     // 0x5fe62e..0x5fe68a.
-    const std::int32_t left = context.world.GameUi().npcWindowX + MixButtonX;
-    const std::int32_t top = context.world.GameUi().npcWindowY + MixButtonY;
     if (context.world.NpcGrids().chaosMixState == 0 &&
-        InRect(context, left, top, left + MixButtonWidth, top + MixButtonHeight) && mouse.pendingClick)
+        InBox(context, context.world.GameUi().npcWindowX, context.world.GameUi().npcWindowY,
+              context.world.GameUi().npcLayouts.chaosBox.mix) &&
+        mouse.pendingClick)
     {
         if (auto mixed = PressTheMixButton(context, mix, chat); !mixed.HasValue())
             return mixed;
@@ -600,7 +565,8 @@ Core::Expected<bool, std::string> SellTheCursorItem(const Ui::GameUiContext& con
         return false;
     const std::int32_t x = context.world.GameUi().npcWindowX;
     const std::int32_t y = context.world.GameUi().npcWindowY;
-    if (!InRect(context, x + ShopGridLeft, y + ShopGridTop, x + ShopGridRight, y + ShopGridBottom))
+    // 0x5decd9..0x5ded0e: where one sells.
+    if (!InBox(context, x, y, context.world.GameUi().npcLayouts.shop.sellArea))
         return false;
     if (IsValuable(cursor))
     {
@@ -697,24 +663,20 @@ Core::Expected<void, std::string> StepThePanel2000(const Ui::GameUiContext& cont
         return {};
     const auto x = context.world.Hud().inventoryX;
     const auto y = context.world.Hud().inventoryY;
-    if (InRect(context, Panel2000Left, 0, Panel2000Right, Panel2000Bottom))
+    // 0x5e74f0: the body uses the screen's window; the buttons count from the corner held from 0x78a5a14/10.
+    const Kernel::AgreementLayout& layout = context.world.GameUi().npcLayouts.agreement;
+    if (InBox(context, 0, 0, layout.window))
         context.world.GameUi().mouseOnUi = 1;
     if (!context.world.Mouse().pendingClick)
         return {};
-    if (InRect(context, x + AcceptanceLeft, AcceptanceTop, x + AcceptanceLeft + AcceptanceSize,
-               AcceptanceTop + AcceptanceSize))
+    if (InBox(context, x, y, layout.checkbox))
     {
         context.world.Mouse().pendingClick = false;
         context.world.Mouse().leftHeld = false;
         context.world.Panels().field78abb08 ^= 1;
         return {};
     }
-    const auto on = [&](std::int32_t top)
-    {
-        return InRect(context, x + Panel2000ButtonLeft, top, x + Panel2000ButtonLeft + Panel2000ButtonWidth,
-                      top + Panel2000ButtonHeight);
-    };
-    if (context.world.Panels().field78abb08 != 0 && on(Panel2000AcceptTop))
+    if (context.world.Panels().field78abb08 != 0 && InBox(context, x, y, layout.accept))
     {
         context.world.Mouse().pendingClick = false;
         context.world.Mouse().leftHeld = false;
@@ -723,9 +685,9 @@ Core::Expected<void, std::string> StepThePanel2000(const Ui::GameUiContext& cont
         return Ui::OpenTextDialog(context.world.DialogBox(), context.world.Dialogs(), context.texts, 1,
                                   Panel2000QuestionText, ConfirmDialog);
     }
-    if (on(Panel2000BackTop))
+    if (InBox(context, x, y, layout.back))
         return LeaveThePanel2000(context, panels, false);
-    if (OnButton(context, x + Panel2000CloseX, y + Panel2000CloseY))
+    if (InBox(context, x, y, layout.close))
         return LeaveThePanel2000(context, panels, true);
     return {};
 }

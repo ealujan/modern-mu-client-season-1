@@ -83,6 +83,7 @@ struct CharacterPorts;
 struct CommandsPorts;
 struct FriendIconsPorts;
 struct HeroNoticesPorts;
+struct GridNumbersPorts;
 struct InventoryPorts;
 struct MovePorts;
 
@@ -108,6 +109,8 @@ struct ModuleStates
     const BarPorts* bar = nullptr;
     // The inventory's documents, if the scene has them: they place the window and see its view at stages 18 and 28.
     const InventoryPorts* inventory = nullptr;
+    // The other grids' numbers' document, if the scene has it: it sees their view at stage 28.
+    const GridNumbersPorts* gridNumbers = nullptr;
     // The commands' document, if the scene has it: it places the window and sees its view at stage 18.
     const CommandsPorts* commands = nullptr;
     // The character window's document, if the scene has it: it sees the window's view and gives back its layout.

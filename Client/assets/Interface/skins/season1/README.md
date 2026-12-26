@@ -5,7 +5,8 @@ The guide to changing a window, in Spanish, is [`../../README.md`](../../README.
 A skin folder holds one document per window, named after it (`opciones.rml` is the options panel, `mantener.rml` the
 question it asks after a new screen; the bottom bar is four, one for each point of the frame where it draws:
 `barra-fondo.rml`, `barra-medidores.rml`, `barra.rml` and `barra-frente.rml`; the inventory is two, `inventario.rml` for
-the window and `inventario-numeros.rml` for the numbers over its items; the character window is `personaje.rml`; the pet
+the window and `inventario-numeros.rml` for the numbers over its items; the numbers of the other grids (the shop, the
+vault, the trade and the rest) are `grillas-numeros.rml`; the NPC shop is `tienda.rml`, the warehouse `baul.rml` and window 0x2000 `acuerdo.rml`; the character window is `personaje.rml`; the pet
 window is `mascota.rml` and the raven's label `mascota-cuervo.rml`; the quest window with its button is `misiones.rml`;
 the party is three, `grupo.rml` for the open window, `grupo-lista.rml` for its list when closed and `grupo-vida.rml` for
 the life bars over the heads; the commands window is `comandos.rml`; the duel is two, `duelo-marcador.rml` for the score
@@ -100,11 +101,31 @@ and its numbers after them (`inventario-numeros.rml`, stage 28), on the right ca
 the window's size; the zones `grid` (the 8 x 8 cells), `equipment` (index = slot, 0 to 11), `close`, `repair`, `shop`
 and `setLabel` are the places its steps and helps read, from the corner. A skin that moves the grid moves its clicks,
 its 3D items and its numbers. The art of a cell or a slot takes the colour of its warning from the attribute `mark`, in
-words (`normal`, `gris`, `encima`, `rechazada`, `joya`, `gastada`, `muy-gastada`, `casi-rota`, `rota`) that the style
-sheet colours with `[mark=gastada] { mu-tint: ...; }`. The zen's amount is not coloured by the style sheet: its colour
+words (`normal`, `gris`, `encima`, `rechazada`, `joya`, `gastada`, `muy-gastada`, `casi-rota`, `rota`) that
+`celdas.rcss` colours with `[mark=gastada] { mu-tint: ...; }`; the same sheet places a grid's cells (8 columns, up to
+15 rows of 20), for every window with a grid. An own `inventario.rml` that links `../season1/inventario.rcss` must link
+`../season1/celdas.rcss` too. The zen's amount is not coloured by the style sheet: its colour
 is baked into the text's pixels, so the document picks it from `zenKind` (`poco`, `cien-mil`, `millon`, `diez-millones`)
 in `data-attr-text-color`, and a skin recolours the zen in its RML. `mu-tint` takes `#rrggbbaa`, a name, or three or
 four floats (`mu-tint: 0.8 0.7 0 1`) for the colours a byte cannot hold: the ported 2D's 0.7 and 0.1 are not.
+
+The numbers of every other grid (the shop's, the trade's, the vault's, the chaos box's, the personal shops' and the
+trainer's) are one document, `grillas-numeros.rml`, drawn after the inventory's at stage 28. It has no zone: its list
+`numbers` gives each number its `left` and `top` on the right canvas, so a moved grid moves its numbers.
+
+The NPC shop is `tienda.rml` (model `shop`), with `tienda.rcss` and `celdas.rcss`. Its zones are `window` (the window's
+corner and size) and, from that corner, `grid`, `sell-area` (where a dropped item is sold, wider and taller than the
+grid), `buy`, `sell`, `repair` and `repair-all`. The repair-all price stands where season1's document puts it, apart from
+the button. A skin that moves a zone moves its click, its 3D items and its numbers; without a zone the original's box
+stays. Its cross is the inventory's.
+
+The warehouse is `baul.rml` (model `vault`), with `baul.rcss` and `celdas.rcss`; its zones are `window` and, from that
+corner, `grid`, `deposit`, `withdraw` and `lock`, and its cross is the inventory's too. Window 0x2000 is `acuerdo.rml`
+(model `agreement`), with `acuerdo.rcss`; its zones are `window`, `checkbox`, `accept`, `back` and `close` (nothing is
+drawn where it closes). The zen, the fee and window 0x2000's words stand where season1's documents put them, apart from
+the zones.
+The real client showed 0 px of difference against the `Main` before the deletion in 13 states of the shop, the
+warehouse, window 0x2000 and the grids' numbers, on OpenGL and SDL GPU, at 1024 x 768 and 1920 x 1080.
 
 The login is seven documents, each on a model of its own and in area pixels (the bottom texts in the reference):
 `entrada.rml` (the account window, model `login`), `servidores.rml` (`servers`), `barra-entrada.rml` (`loginBar`),

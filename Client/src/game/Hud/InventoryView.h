@@ -4,6 +4,7 @@
 #include "Kernel/OwnInventory.h"
 #include "Kernel/WindowLayouts.h"
 #include "Ui/ItemMarks.h"
+#include "Ui/GridCells.h"
 #include "Ui/ZenText.h"
 
 #include <array>
@@ -22,14 +23,6 @@ struct InventoryHelp
 {
     bool shown = false;
     std::string text;
-};
-
-struct InventoryCell
-{
-    // InventoryBox2 with an item (any of its cells), Item_box without.
-    bool filled = false;
-    // The kind in effect when DrawTheGridBoxes draws it: its own, or the previous one's when its warning has no kind.
-    Ui::ItemMark mark{};
 };
 
 // A number over an item in the grid.
@@ -51,7 +44,7 @@ struct InventoryView
     std::array<Ui::ItemMark, Kernel::OwnEquipmentSlotCount> equipment{};
     // Not for a Magic Gladiator.
     bool helmetShown = true;
-    std::array<InventoryCell, Kernel::InventoryCellCount> cells{};
+    std::array<Ui::GridCell, Kernel::InventoryCellCount> cells{};
     // UTF-8; the amount as "%d,%03d" and so on.
     std::string title;
     std::string zenLabel;

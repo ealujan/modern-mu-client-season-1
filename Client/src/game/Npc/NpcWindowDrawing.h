@@ -5,10 +5,12 @@
 
 #include <string>
 
-// The NPC windows' drawing (CL9 milestone 6, phase 3): the shop (0x5f4720) and the warehouse (0x5f4e30), in 640 ×
-// 480, with the GL state they leave and the text globals in HudState. The 3D items and their grid's numbers come
-// later, in 0x5f7610 and 0x5f7840 (Hud/GameInventoryHud.h), from the corner this drawing leaves. The warehouse
-// password box is in Warehouse/WarehouseKeypad.h. Contract: 06 § "Los dibujos de las ventanas de los NPC".
+// The NPC windows' drawing (CL9 milestone 6, phase 3): the shop (0x5f4720), the warehouse (0x5f4e30) and window 0x2000,
+// with the GL state they leave and the text globals in HudState. Each one fills its view (Npc/NpcWindowViews.h) at its
+// layout's places and hands it to its port, which draws it; without a port the window is not drawn, only the state it
+// leaves. The 3D items and their grid's numbers come later, in 0x5f7610 and 0x5f7840 (Hud/GameInventoryHud.h), from the
+// corner this drawing leaves. The warehouse password box is in Warehouse/WarehouseKeypad.h. Contract: 06 § "Los dibujos
+// de las ventanas de los NPC".
 namespace Client::Ui
 {
 class PanelRegistry;
@@ -26,6 +28,7 @@ struct CastleTaxes;
 
 namespace Client::Npc
 {
+struct NpcWindowPorts;
 struct NpcWindowState;
 
 // 0x5f4720, from 0x5f7440 (0x5f75ad): with the shop open (0x10000, the protected byte: 1 rand()), the corner at
@@ -46,9 +49,9 @@ struct NpcWindowState;
 // pressed with the left button down over them, and the lock also with the keypad open), each with its help (235, 236
 // and 242). Opens and closes the own record twice (3848 rand() each with the depth at 0). Leaves the normal or bold
 // font and white.
-[[nodiscard]] GAME_API Core::Expected<void, std::string> DrawTheWarehouse(Ui::GameHudContext& context,
-                                                                          Ui::PanelRegistry& panels);
+[[nodiscard]] GAME_API Core::Expected<void, std::string>
+DrawTheWarehouse(Ui::GameHudContext& context, Ui::PanelRegistry& panels, const NpcWindowPorts& ports);
 // 0x5f7180: the eight instructions, the checkbox and the buttons of panel 0x2000.
-[[nodiscard]] GAME_API Core::Expected<void, std::string> DrawThePanel2000(Ui::GameHudContext& context,
-                                                                          Ui::PanelRegistry& panels);
+[[nodiscard]] GAME_API Core::Expected<void, std::string>
+DrawThePanel2000(Ui::GameHudContext& context, Ui::PanelRegistry& panels, const NpcWindowPorts& ports);
 } // namespace Client::Npc

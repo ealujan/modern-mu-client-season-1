@@ -1,8 +1,12 @@
 #include "Core/ILogSink.h"
 #include "Core/Log.h"
+#include "Hud/GridNumbersView.h"
 #include "Hud/InventoryView.h"
+#include "Kernel/WindowLayouts.h"
 #include "Kernel/WorldState.h"
 #include "Models/Cloth.h"
+#include "Npc/NpcWindowState.h"
+#include "Npc/NpcWindowViews.h"
 #include "Scenes/GameScene.h"
 #include "Scenes/SceneContext.h"
 #include "Session/ModuleStates.h"
@@ -24,6 +28,21 @@ Client::Hud::InventoryPorts SomePorts()
     return Client::Hud::InventoryPorts{.place = [](const Client::Hud::InventoryView&)
                                        { return std::optional<Client::Hud::InventoryPlace>{}; },
                                        .show = [](Client::Hud::InventoryLayer, const Client::Hud::InventoryView&) {}};
+}
+
+Client::Hud::GridNumbersPorts SomeNumberPorts()
+{
+    return Client::Hud::GridNumbersPorts{.show = [](const Client::Hud::GridNumbersView&) {}};
+}
+
+Client::Npc::NpcWindowPorts SomeNpcPorts()
+{
+    Client::Npc::NpcWindowPorts ports;
+    ports.showShop = [](const Client::Npc::ShopView&) { return std::optional<Client::Kernel::ShopLayout>{}; };
+    ports.showVault = [](const Client::Npc::VaultView&) { return std::optional<Client::Kernel::VaultLayout>{}; };
+    ports.showAgreement = [](const Client::Npc::AgreementView&)
+    { return std::optional<Client::Kernel::AgreementLayout>{}; };
+    return ports;
 }
 
 class GameSceneInventoryPortsTest : public ::testing::Test
@@ -66,5 +85,45 @@ TEST_F(GameSceneInventoryPortsTest, DestroyingTheSceneClearsThePorts)
     }
     EXPECT_FALSE(m_world.States().inventoryPorts.place);
     EXPECT_FALSE(m_world.States().inventoryPorts.show);
+}
+
+// The grids' numbers have a port of their own, with a window of its own behind it.
+TEST_F(GameSceneInventoryPortsTest, LeavingTheSceneClearsTheGridNumbersPorts)
+{
+    Client::Scenes::GameScene scene(Context(), nullptr);
+    m_world.States().gridNumbersPorts = SomeNumberPorts();
+    scene.Leave();
+    EXPECT_FALSE(m_world.States().gridNumbersPorts.show);
+}
+
+TEST_F(GameSceneInventoryPortsTest, DestroyingTheSceneClearsTheGridNumbersPorts)
+{
+    {
+        Client::Scenes::GameScene scene(Context(), nullptr);
+        m_world.States().gridNumbersPorts = SomeNumberPorts();
+    }
+    EXPECT_FALSE(m_world.States().gridNumbersPorts.show);
+}
+
+// And the NPC windows' ports, in NpcWindowState.
+TEST_F(GameSceneInventoryPortsTest, LeavingTheSceneClearsTheNpcWindowsPorts)
+{
+    Client::Scenes::GameScene scene(Context(), nullptr);
+    m_world.States().npcWindows.ports = SomeNpcPorts();
+    scene.Leave();
+    EXPECT_FALSE(m_world.States().npcWindows.ports.showShop);
+    EXPECT_FALSE(m_world.States().npcWindows.ports.showVault);
+    EXPECT_FALSE(m_world.States().npcWindows.ports.showAgreement);
+}
+
+TEST_F(GameSceneInventoryPortsTest, DestroyingTheSceneClearsTheNpcWindowsPorts)
+{
+    {
+        Client::Scenes::GameScene scene(Context(), nullptr);
+        m_world.States().npcWindows.ports = SomeNpcPorts();
+    }
+    EXPECT_FALSE(m_world.States().npcWindows.ports.showShop);
+    EXPECT_FALSE(m_world.States().npcWindows.ports.showVault);
+    EXPECT_FALSE(m_world.States().npcWindows.ports.showAgreement);
 }
 } // namespace
