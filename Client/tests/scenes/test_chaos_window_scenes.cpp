@@ -3,6 +3,7 @@
 #include "Input/Key.h"
 #include "Kernel/CursorItem.h"
 #include "Kernel/NpcGrids.h"
+#include "Kernel/PetStats.h"
 #include "Kernel/OwnCharacterRecord.h"
 #include "Kernel/TradeState.h"
 #include "Kernel/WindowLayouts.h"
@@ -22,6 +23,7 @@
 #include "support/GuiScenes.h"
 #include "support/InventoryScenes.h"
 #include "support/ShopScenes.h"
+#include "support/TrainerScenes.h"
 #include "support/WindowPresses.h"
 
 #include <gtest/gtest.h>
@@ -38,7 +40,8 @@
 #include <utility>
 #include <vector>
 
-// The chaos box as its ported drawing and step have it (shop Task 12, data/shop/caos/).
+// The chaos box and the pet trainer as their ported drawings and steps have them (shop Task 12, data/shop/caos/ and
+// data/shop/entrenador/).
 namespace
 {
 using Client::Kernel::LayoutBox;
@@ -75,8 +78,9 @@ struct Window
     std::vector<PieceState> (*states)();
 };
 
-constexpr std::array<Window, 1> Windows{
-    {{"caos", ShopPiece::ChaosBox, Client::Ui::ChaosBoxPanel, &Client::Tests::ChaosBoxStates}}};
+constexpr std::array<Window, 2> Windows{
+    {{"caos", ShopPiece::ChaosBox, Client::Ui::ChaosBoxPanel, &Client::Tests::ChaosBoxStates},
+     {"entrenador", ShopPiece::Trainer, Client::Ui::TrainerPanel, &Client::Tests::TrainerStates}}};
 
 std::filesystem::path DataOf(const Window& window, std::string_view name)
 {
@@ -141,7 +145,7 @@ TEST_F(ChaosRecordingTest, TheWindowsDrawAndLeaveWhatWasRecorded)
     }
 }
 
-// What is seen of a state: the quads, the texts' bytes and what the next piece gets.
+// What is seen of a state: the quads, the texts' bytes, fonts and colours and what the next piece gets.
 struct Looks
 {
     std::vector<PieceDrawing> drawings;
@@ -149,7 +153,7 @@ struct Looks
     [[nodiscard]] static std::string TextsOf(const std::string& after)
     {
         const std::size_t from = after.find(" texts=");
-        return after.substr(from, after.find(" counts=") - from);
+        return after.substr(from, after.find(" counts=") - from) + after.substr(after.find(" styles="));
     }
 
     [[nodiscard]] bool SameAs(const Looks& other) const
@@ -274,9 +278,48 @@ protected:
         Run("closed");
     }
 
+    // The trainer's menu, its recovery and its box with the mix button's help.
+    void TheTrainersFrames(const Window& window, Client::Core::PixelSize screen, std::vector<RecordedCase>& seams)
+    {
+        ASSERT_NO_FATAL_FAILURE(TheSeamsOf(window, "entrenador", screen, [] {}, seams));
+        ASSERT_NO_FATAL_FAILURE(TheSeamsOf(
+            window, "entrenador-recuperar", screen, [this] { m_world->Panels().delegated.trainer = 2; }, seams));
+        ASSERT_NO_FATAL_FAILURE(TheSeamsOf(
+            window, "entrenador-caja", screen,
+            [this]
+            {
+                m_world->Panels().delegated.trainer = 3;
+                m_world->Panels().inventory = 1;
+                MoveTo(357.0f, 316.0f, Canvas::Right);
+            },
+            seams));
+    }
+
+    // Each real frame's entry is the one of the states of its kind.
+    static void ExpectTheStatesStartAsTheFrames(const std::vector<RecordedCase>& seams, std::size_t states)
+    {
+        for (std::size_t at = states; at < seams.size(); ++at)
+        {
+            const std::string& name = seams[at].name;
+            if (!name.starts_with("in "))
+                continue;
+            std::string_view twin = "in caos-vacia";
+            if (name.starts_with("in frame entrenador"))
+                twin = name.ends_with("-caja") ? "in entrenador-caja-vacia" : "in entrenador-menu";
+            const auto state = std::ranges::find(seams, twin, &RecordedCase::name);
+            ASSERT_NE(state, seams.end()) << twin;
+            EXPECT_EQ(seams[at].handOff, state->handOff) << name << ": the states do not start as a frame does";
+        }
+    }
+
     void TheFrames(const Window& window, Client::Core::PixelSize screen, std::vector<RecordedCase>& seams)
     {
         const std::string name(window.folder);
+        if (window.piece == ShopPiece::Trainer)
+        {
+            TheTrainersFrames(window, screen, seams);
+            return;
+        }
         ASSERT_NO_FATAL_FAILURE(TheSeamsOf(window, name, screen, [this] { ExpectAnEmptyBox(); }, seams));
         // With an item and the help of the mix button drawn.
         ASSERT_NO_FATAL_FAILURE(TheSeamsOf(
@@ -306,7 +349,6 @@ TEST_F(ChaosFrameTest, TheHandOffsAreARealFrames)
                 seams.push_back({.name = "out " + state.name, .screen = screen, .handOff = drawing.out});
             }
         }
-        const BatchHandOff entry = seams.front().handOff;
         std::vector<RecordedCase> choosing;
         if (window.piece == ShopPiece::ChaosBox)
         {
@@ -319,13 +361,7 @@ TEST_F(ChaosFrameTest, TheHandOffsAreARealFrames)
             m_gui->Resize(screen);
             ASSERT_NO_FATAL_FAILURE(TheFrames(window, screen, seams));
         }
-        for (std::size_t at = states; at < seams.size(); ++at)
-        {
-            if (seams[at].name.starts_with("in "))
-            {
-                EXPECT_EQ(seams[at].handOff, entry) << seams[at].name << ": the states do not start as a frame does";
-            }
-        }
+        ExpectTheStatesStartAsTheFrames(seams, states);
         seams.insert(seams.end(), choosing.begin(), choosing.end());
         for (const std::string& differ :
              Client::Tests::CompareOrRecord(DataOf(window, "handoff.txt"), seams, HandOffHeader))
@@ -707,5 +743,224 @@ TEST_F(ChaosPressTest, ThePressesDoWhatTheyDid)
     TheEdgesOfTheMix();
     TheCloses();
     Record(Windows[0]);
+}
+// The original's click boxes of the trainer, screen places on the Right canvas, written here and not read from the
+// layout: the menu's three buttons (the third is not drawn), the recovery's two rows, the small close, the box's mix
+// button and its close.
+constexpr std::array<LayoutBox, 3> MenuButtons{{{259, 180, 120, 22}, {259, 210, 120, 22}, {259, 240, 120, 22}}};
+constexpr std::array<LayoutBox, 2> RecoveryRows{{{259, 150, 120, 22}, {259, 210, 120, 22}}};
+constexpr LayoutBox SmallClose{393, 265, 24, 24};
+constexpr LayoutBox TrainerMix{335, 300, 44, 32};
+constexpr LayoutBox TrainerBoxClose{280, 395, 24, 24};
+
+constexpr std::string_view CloseTrainerPacket = "c10331";
+constexpr std::string_view RecoverPacket = "c10534";
+
+class TrainerPressTest : public WindowPressTest
+{
+protected:
+    [[nodiscard]] static Client::Tests::Probe TrainerProbe()
+    {
+        return [](const Client::Tests::GuiScene& scene)
+        {
+            const Client::Ui::DelegatedPanels& delegated = scene.World().Panels().delegated;
+            return std::format("{} mix={} short={}", Client::Tests::ShopProbe(scene), delegated.field724584,
+                               delegated.trainerZenShort);
+        };
+    }
+
+    Lines Act(const ScenePress& press)
+    {
+        Lines lines = Play(press, TrainerProbe());
+        m_lines.insert(m_lines.end(), lines.begin(), lines.end());
+        const Lines idle = Play(Away(), TrainerProbe());
+        m_lines.insert(m_lines.end(), idle.begin(), idle.end());
+        lines.insert(lines.end(), idle.begin(), idle.end());
+        return lines;
+    }
+
+    Lines Click(const LayoutBox& box, std::string note)
+    {
+        return Act(ClickOn(box, 0, std::move(note)));
+    }
+
+    [[nodiscard]] std::int32_t Mode() const
+    {
+        return World().Panels().delegated.trainer;
+    }
+
+    // The 30 with result 7 opens the menu.
+    void OpenTheMenu()
+    {
+        m_world->OwnCharacter().ClearEquipmentForEntry();
+        OpenByPacket(ShopPiece::Trainer);
+        Run("opened");
+        ASSERT_EQ(Mode(), 1) << m_stretch;
+    }
+
+    void OpenTheRecovery(bool horse, bool raven, std::uint32_t zen = 100'000'000)
+    {
+        OpenTheMenu();
+        m_world->PetStats()[Client::Kernel::DarkHorsePetStats].level = 10;
+        m_world->PetStats()[Client::Kernel::RavenPetStats].level = 10;
+        m_world->OwnCharacter().zen = zen;
+        const auto wear = [this](std::size_t slot, std::uint16_t type)
+        {
+            Client::Kernel::ItemState& worn = m_world->OwnCharacter().equipment[slot];
+            worn = Client::Kernel::ItemState{};
+            worn.id = type;
+            worn.durability = 100;
+            worn.occupied = 1;
+        };
+        if (horse)
+            wear(8, 0x1a04);
+        if (raven)
+            wear(1, 0x1a05);
+        Click(MenuButtons[0], "recover");
+        ASSERT_EQ(Mode(), 2) << m_stretch;
+    }
+
+    void OpenTheTrainersBox()
+    {
+        OpenTheMenu();
+        Click(MenuButtons[1], "box");
+        ASSERT_EQ(Mode(), 3) << m_stretch;
+    }
+
+    // The jewels of the horse's mix (kind 1) or the raven's (2); the next step's 0x44ae10 sees them.
+    void PutTheMix(std::uint8_t kind)
+    {
+        const auto cells = Client::Tests::CellsOfGrid(*m_world, ShopGrid::TrainerBox);
+        std::size_t at = 0;
+        const auto put = [&](std::uint16_t type, int count, std::uint32_t level = 0)
+        {
+            for (int one = 0; one < count; ++one)
+                Client::Tests::PutGridItem(cells, at++, type, 1, 1, 1, level);
+        };
+        put(0x1a1f, 1, kind == 1 ? 0U : 1U);
+        put(0x1c0d, kind == 1 ? 5 : 2);
+        put(0x1c0e, kind == 1 ? 5 : 2);
+        put(0x1c16, 1);
+        put(0x180f, 1);
+        Run("listed");
+        ASSERT_EQ(World().Panels().delegated.field724584, kind) << m_stretch;
+    }
+
+    // The four presses outside `box`, which the caller's `still` checks; then each inside one in its own stretch.
+    void TheEdgesOf(std::string_view name, const LayoutBox& box, const std::function<void()>& open,
+                    const std::function<bool(const Lines&)>& acted)
+    {
+        Begin(std::format("{} fuera", name));
+        open();
+        for (const Spot& spot : EdgesOf(box, 0))
+        {
+            if (spot.inside)
+                continue;
+            EXPECT_FALSE(acted(Act(PressAt(Gesture::Left, spot.x, spot.y, std::string(spot.name)))))
+                << m_stretch << " " << spot.name;
+        }
+        for (const Spot& spot : EdgesOf(box, 0))
+        {
+            if (!spot.inside)
+                continue;
+            Begin(std::format("{} {}", name, spot.name));
+            open();
+            EXPECT_TRUE(acted(Act(PressAt(Gesture::Left, spot.x, spot.y, std::string(spot.name))))) << m_stretch;
+        }
+    }
+
+    void TheMenu()
+    {
+        const auto menu = [this] { OpenTheMenu(); };
+        TheEdgesOf("menu-recuperar", MenuButtons[0], menu, [this](const Lines&) { return Mode() == 2; });
+        TheEdgesOf("menu-caja", MenuButtons[1], menu, [this](const Lines&) { return Mode() == 3; });
+        TheEdgesOf("menu-cerrar", SmallClose, menu,
+                   [](const Lines& lines) { return SentCount(lines, CloseTrainerPacket) == 1; });
+        // The third place spends the click and does nothing else.
+        Begin("menu-tercero");
+        OpenTheMenu();
+        const Lines third = Click(MenuButtons[2], "third");
+        EXPECT_EQ(Mode(), 1);
+        EXPECT_FALSE(SentMoreThanTurns(third));
+        EXPECT_FALSE(Walked(third));
+    }
+
+    void TheRecoveries()
+    {
+        for (const std::size_t row : {0U, 1U})
+        {
+            const std::string_view pet = row == 0 ? "caballo" : "cuervo";
+            Begin(std::format("recuperar-{}", pet));
+            OpenTheRecovery(true, true);
+            const Lines paid = Click(RecoveryRows.at(row), "row");
+            EXPECT_EQ(SentCount(paid, RecoverPacket), 1U) << pet;
+            EXPECT_EQ(SentCount(paid, CloseTrainerPacket), 1U) << pet;
+            EXPECT_EQ(Mode(), 0) << pet;
+            Begin(std::format("recuperar-{}-sin-zen", pet));
+            OpenTheRecovery(true, true, 1);
+            EXPECT_FALSE(SentMoreThanTurns(Click(RecoveryRows.at(row), "row"))) << pet;
+            EXPECT_EQ(Mode(), 2) << pet;
+            Begin(std::format("recuperar-{}-sin-mascota", pet));
+            OpenTheRecovery(row != 0, row != 1);
+            EXPECT_FALSE(SentMoreThanTurns(Click(RecoveryRows.at(row), "row"))) << pet;
+            EXPECT_EQ(Mode(), 2) << pet;
+        }
+        const auto both = [this] { OpenTheRecovery(true, true); };
+        for (const std::size_t row : {0U, 1U})
+            TheEdgesOf(std::format("fila-{}", row), RecoveryRows.at(row), both,
+                       [](const Lines& lines) { return SentCount(lines, RecoverPacket) == 1; });
+        TheEdgesOf("recuperar-cerrar", SmallClose, both,
+                   [](const Lines& lines) { return SentCount(lines, CloseTrainerPacket) == 1; });
+    }
+
+    void TheBoxsMixes()
+    {
+        for (const std::uint8_t kind : {std::uint8_t{1}, std::uint8_t{2}})
+        {
+            const std::string_view packet = kind == 1 ? "c104860d" : "c104860e";
+            Begin(std::format("caja-mezcla-{}", kind));
+            OpenTheTrainersBox();
+            PutTheMix(kind);
+            EXPECT_EQ(SentCount(Click(TrainerMix, "mix"), packet), 1U);
+            Begin(std::format("caja-mezcla-{}-sin-zen", kind));
+            OpenTheTrainersBox();
+            m_world->OwnCharacter().zen = 1;
+            PutTheMix(kind);
+            EXPECT_EQ(SentCount(Click(TrainerMix, "mix"), packet), 1U);
+        }
+        Begin("caja-mezcla-sin-nada");
+        OpenTheTrainersBox();
+        EXPECT_FALSE(SentMoreThanTurns(Click(TrainerMix, "mix")));
+        TheEdgesOf(
+            "caja-mezclar", TrainerMix,
+            [this]
+            {
+                OpenTheTrainersBox();
+                PutTheMix(1);
+            },
+            [](const Lines& lines) { return SentCount(lines, "c104860d") == 1; });
+    }
+
+    void TheBoxsCloses()
+    {
+        TheEdgesOf(
+            "caja-cerrar", TrainerBoxClose, [this] { OpenTheTrainersBox(); },
+            [this](const Lines&) { return (OpenPanels() & Client::Ui::TrainerPanel) == 0U; });
+        Begin("caja-cerrar-con-objetos");
+        OpenTheTrainersBox();
+        PutTheMix(1);
+        const Lines refused = Click(TrainerBoxClose, "close");
+        EXPECT_EQ(SentCount(refused, CloseTrainerPacket), 0U);
+        EXPECT_NE(OpenPanels() & Client::Ui::TrainerPanel, 0U);
+    }
+};
+
+TEST_F(TrainerPressTest, ThePressesDoWhatTheyDid)
+{
+    TheMenu();
+    TheRecoveries();
+    TheBoxsMixes();
+    TheBoxsCloses();
+    Record(Windows[1]);
 }
 } // namespace

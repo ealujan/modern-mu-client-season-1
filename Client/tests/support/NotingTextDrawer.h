@@ -104,6 +104,17 @@ public:
         return joined.empty() ? "-" : joined;
     }
 
+    // Each drawn text's font, colour and background, in draw order, joined by "|" ("-" with none): the vertices of the
+    // fake letters name neither.
+    [[nodiscard]] std::string Styles() const
+    {
+        std::string joined;
+        for (const Render::Text::TextStyle& style : m_styles)
+            joined += std::format("{}:{:08x}:{:08x}|", static_cast<int>(style.font), Render::BitsOf(style.colors.text),
+                                  Render::BitsOf(style.colors.background));
+        return joined.empty() ? "-" : joined;
+    }
+
 private:
     void Note(std::string_view text, const Render::Text::TextStyle& style)
     {

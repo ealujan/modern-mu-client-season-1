@@ -1,0 +1,298 @@
+# shop Task 12: the batch at the window's draw. "in <state>" and "out <state>" are its entry and exit in the
+# recording's scene; "in frame <name>" and "out frame <name>" the ones of a real GuiScene frame.
+layer 1024x768 in entrenador-cerrado
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 out entrenador-cerrado
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 in entrenador-cerrado
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 out entrenador-cerrado
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 in entrenador-menu
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 out entrenador-menu
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in entrenador-menu
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 out entrenador-menu
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 in entrenador-menu-encima-primero
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 out entrenador-menu-encima-primero
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in entrenador-menu-encima-primero
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 out entrenador-menu-encima-primero
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 in entrenador-menu-encima-segundo
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 out entrenador-menu-encima-segundo
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in entrenador-menu-encima-segundo
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 out entrenador-menu-encima-segundo
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 in entrenador-menu-encima-tercero
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 out entrenador-menu-encima-tercero
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in entrenador-menu-encima-tercero
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 out entrenador-menu-encima-tercero
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 in entrenador-menu-columna-393
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 out entrenador-menu-columna-393
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in entrenador-menu-columna-393
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 out entrenador-menu-columna-393
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 in entrenador-menu-ayuda-cerrar
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 out entrenador-menu-ayuda-cerrar
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in entrenador-menu-ayuda-cerrar
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 out entrenador-menu-ayuda-cerrar
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 in entrenador-menu-columna-417
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 out entrenador-menu-columna-417
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in entrenador-menu-columna-417
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 out entrenador-menu-columna-417
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 in entrenador-menu-columna-418
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 out entrenador-menu-columna-418
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in entrenador-menu-columna-418
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 out entrenador-menu-columna-418
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 in entrenador-sin-mascotas
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 out entrenador-sin-mascotas
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in entrenador-sin-mascotas
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 out entrenador-sin-mascotas
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 in entrenador-caballo-entero
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 out entrenador-caballo-entero
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in entrenador-caballo-entero
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 out entrenador-caballo-entero
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 in entrenador-cuervo-entero
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 out entrenador-cuervo-entero
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in entrenador-cuervo-entero
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 out entrenador-cuervo-entero
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 in entrenador-caballo-precio
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 out entrenador-caballo-precio
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in entrenador-caballo-precio
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 out entrenador-caballo-precio
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 in entrenador-cuervo-precio
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 out entrenador-cuervo-precio
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in entrenador-cuervo-precio
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 out entrenador-cuervo-precio
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 in entrenador-caballo-falta
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 out entrenador-caballo-falta
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in entrenador-caballo-falta
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 out entrenador-caballo-falta
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 in entrenador-cuervo-falta
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 out entrenador-cuervo-falta
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in entrenador-cuervo-falta
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 out entrenador-cuervo-falta
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 in entrenador-caballo-roto
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 out entrenador-caballo-roto
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in entrenador-caballo-roto
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 out entrenador-caballo-roto
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 in entrenador-cuervo-roto
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 out entrenador-cuervo-roto
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in entrenador-cuervo-roto
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 out entrenador-cuervo-roto
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 in entrenador-caballo-roto-falta
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 out entrenador-caballo-roto-falta
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in entrenador-caballo-roto-falta
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 out entrenador-caballo-roto-falta
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 in entrenador-cuervo-roto-falta
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 out entrenador-cuervo-roto-falta
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in entrenador-cuervo-roto-falta
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 out entrenador-cuervo-roto-falta
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 in entrenador-las-dos
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 out entrenador-las-dos
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in entrenador-las-dos
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 out entrenador-las-dos
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 in entrenador-encima-caballo
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 out entrenador-encima-caballo
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in entrenador-encima-caballo
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 out entrenador-encima-caballo
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 in entrenador-encima-cuervo
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 out entrenador-encima-cuervo
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in entrenador-encima-cuervo
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 out entrenador-encima-cuervo
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 in entrenador-encima-caballo-sin-mascota
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 out entrenador-encima-caballo-sin-mascota
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in entrenador-encima-caballo-sin-mascota
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 out entrenador-encima-caballo-sin-mascota
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 in entrenador-encima-cuervo-sin-mascota
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 out entrenador-encima-cuervo-sin-mascota
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in entrenador-encima-cuervo-sin-mascota
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 out entrenador-encima-cuervo-sin-mascota
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 in entrenador-recuperar-ayuda-cerrar
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 out entrenador-recuperar-ayuda-cerrar
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in entrenador-recuperar-ayuda-cerrar
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 out entrenador-recuperar-ayuda-cerrar
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 in entrenador-caja-vacia
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out entrenador-caja-vacia
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in entrenador-caja-vacia
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out entrenador-caja-vacia
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 in entrenador-caja-caballo
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out entrenador-caja-caballo
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in entrenador-caja-caballo
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out entrenador-caja-caballo
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 in entrenador-caja-cuervo
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out entrenador-caja-cuervo
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in entrenador-caja-cuervo
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out entrenador-caja-cuervo
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 in entrenador-caja-boton-encima
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out entrenador-caja-boton-encima
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in entrenador-caja-boton-encima
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out entrenador-caja-boton-encima
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 in entrenador-caja-boton-apretado
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out entrenador-caja-boton-apretado
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in entrenador-caja-boton-apretado
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out entrenador-caja-boton-apretado
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 in entrenador-caja-apretado-fuera
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out entrenador-caja-apretado-fuera
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in entrenador-caja-apretado-fuera
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out entrenador-caja-apretado-fuera
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 in entrenador-caja-ayuda-cerrar
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out entrenador-caja-ayuda-cerrar
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in entrenador-caja-ayuda-cerrar
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out entrenador-caja-ayuda-cerrar
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 in entrenador-caja-impuesto-3
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out entrenador-caja-impuesto-3
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in entrenador-caja-impuesto-3
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out entrenador-caja-impuesto-3
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 in frame entrenador
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 out frame entrenador
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 in frame entrenador-recuperar
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 out frame entrenador-recuperar
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 in frame entrenador-caja
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out frame entrenador-caja
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in frame entrenador
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 out frame entrenador
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in frame entrenador-recuperar
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 out frame entrenador-recuperar
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in frame entrenador-caja
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out frame entrenador-caja
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1

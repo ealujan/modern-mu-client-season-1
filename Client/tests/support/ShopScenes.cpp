@@ -36,6 +36,7 @@
 #include "support/InventoryScenes.h"
 #include "support/ShopNpcScenes.h"
 #include "support/TradeScenes.h"
+#include "support/TrainerScenes.h"
 
 #include <glm/ext/vector_float3.hpp>
 
@@ -396,6 +397,8 @@ PieceDrawing DrawThePiece(ShopScene& scene, const PieceState& state)
         return DrawTheTradePiece(scene, state);
     if (state.piece == ShopPiece::ChaosBox)
         return DrawTheChaosPiece(scene, state);
+    if (state.piece == ShopPiece::Trainer)
+        return DrawTheTrainerPiece(scene, state);
     if (state.piece != ShopPiece::Numbers)
         return DrawTheNpcPiece(scene, state);
     PieceDrawing drawing;

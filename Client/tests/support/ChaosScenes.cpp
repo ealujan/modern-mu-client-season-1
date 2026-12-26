@@ -305,9 +305,9 @@ PieceDrawing DrawTheChaosPiece(ShopScene& scene, const PieceState& state)
     drawing.out = HandOffOf(scene.sprites);
     drawing.vertices = VerticesOf(scene.sprites, [&scene](std::optional<Render::TextureSlot> slot)
                                   { return InventoryTextureName(scene.store, slot); });
-    drawing.after =
-        std::format("{} kind={} value={} requested={}", AfterOf(scene, "-"), scene.world.States().chaosMix.mixKind,
-                    scene.world.States().chaosMix.chaosBoxValue, scene.world.NpcGrids().chaosMixState);
+    drawing.after = std::format("{} kind={} value={} requested={} styles={}", AfterOf(scene, "-"),
+                                scene.world.States().chaosMix.mixKind, scene.world.States().chaosMix.chaosBoxValue,
+                                scene.world.NpcGrids().chaosMixState, scene.noted.Styles());
     return drawing;
 }
 } // namespace Client::Tests
