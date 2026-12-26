@@ -11,6 +11,7 @@
 #include "Ui/Widget.h"
 
 #include <array>
+#include <cstddef>
 #include <memory>
 #include <optional>
 #include <string>
@@ -79,7 +80,8 @@ public:
     CastleDocuments(CastleDocuments&&) = delete;
     CastleDocuments& operator=(CastleDocuments&&) = delete;
 
-    // The layer's document laid out with the view's page, for its zones to answer.
+    // The layer's document laid out with the view's page, for its zones to answer. It is laid out once: nothing
+    // happens while that document, page and canvas are the last ones laid out.
     void Place(CastleSiege::CastleLayer layer, const CastleSiege::CastleViews& views,
                const Render::CanvasTransform& canvas);
     // The layer's view, its document laid out on `canvas` and updated. False for a window without a document.
@@ -91,11 +93,28 @@ public:
     [[nodiscard]] std::optional<Ui::Rect> Zone(CastleSiege::CastleLayer layer, std::string_view zone, int index) const;
 
 private:
+    // What a document's zones depend on.
+    struct LaidOut
+    {
+        std::size_t document = 0;
+        std::string page;
+        std::string mode;
+        bool dead = false;
+        Render::CanvasTransform canvas;
+
+        friend bool operator==(const LaidOut&, const LaidOut&) = default;
+    };
+
     CastleDocuments();
+    // The layer's document and page on `canvas`.
+    [[nodiscard]] static LaidOut LayoutOf(CastleSiege::CastleLayer layer, const CastleSiege::CastleViews& views,
+                                          const Render::CanvasTransform& canvas);
 
     // Before the layers, which read it.
     std::unique_ptr<CastleModel> m_model;
     std::unique_ptr<DocumentLayers> m_layers;
     Core::Log* m_log = nullptr;
+    // The one laid out last: the documents share the model, so another's update may change it.
+    std::optional<LaidOut> m_laidOut;
 };
 } // namespace Client::GameGui

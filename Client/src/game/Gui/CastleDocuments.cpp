@@ -46,7 +46,7 @@ using CastleSiege::CastleTextView;
 constexpr std::array<std::string_view, 15> CastleZones{
     "ventana", "solapa",      "solapa-clic", "boton",        "lista",      "casilla", "casilla-clic", "cerrar",
     "puerta",  "puerta-clic", "estatua",     "estatua-clic", "plano-clic", "flecha",  "grilla"};
-// The close button's blend: what the draw before it left in the batch.
+// A disabled button's kind.
 constexpr std::string_view Disabled = "deshabilitado";
 
 constexpr auto EachLine = [](auto& item, const CastleLineItem& other, auto& visit)
@@ -171,7 +171,7 @@ std::vector<OldButtonFields> ButtonOf(const CastleButtonView& button)
 
 // What the batch holds when the close button is drawn: the last shown button leaves it opaque, a disabled one in alpha,
 // and without a button it keeps drawing without the alpha test.
-std::string CloseModeOf(const CastleButtonView& button, std::string_view withoutOne)
+std::string CloseModeAfter(const CastleButtonView& button, std::string_view withoutOne)
 {
     if (!button.shown)
         return std::string(withoutOne);
@@ -230,7 +230,7 @@ CastleFields FieldsOf(const CastleRegistrationView& view)
         }
     }
     fields.button = ButtonOf(view.button);
-    fields.closeMode = CloseModeOf(view.button, "alpha-notest");
+    fields.closeMode = CloseModeAfter(view.button, "alpha-notest");
     fields.closeHelpShown = view.closeHelp.shown;
     fields.closeHelpText = view.closeHelp.text;
     return fields;
@@ -253,7 +253,7 @@ CastleFields FieldsOf(const CastleHuntView& view)
     fields.plusButton = ButtonOf(view.buttons[1]);
     fields.minusButton = ButtonOf(view.buttons[2]);
     fields.enterButton = ButtonOf(view.buttons[3]);
-    fields.closeMode = CloseModeOf(view.buttons[3], "alpha");
+    fields.closeMode = CloseModeAfter(view.buttons[3], "alpha");
     fields.closeHelpShown = view.closeHelp.shown;
     fields.closeHelpText = view.closeHelp.text;
     return fields;
@@ -329,19 +329,12 @@ CastleFields FieldsOf(const CastleSeniorView& view)
     return fields;
 }
 
-// The layer's document, or none.
-std::optional<std::size_t> DocumentOf(CastleLayer layer)
+// The layer's document.
+std::size_t DocumentOf(CastleLayer layer)
 {
-    switch (layer)
-    {
-    case CastleLayer::Registration:
-        return 0;
-    case CastleLayer::Hunt:
+    if (layer == CastleLayer::Hunt)
         return 1;
-    case CastleLayer::Senior:
-        return 2;
-    }
-    return std::nullopt;
+    return layer == CastleLayer::Senior ? 2 : 0;
 }
 
 bool HasTheView(CastleLayer layer, const CastleSiege::CastleViews& views)
@@ -416,22 +409,38 @@ CastleDocuments::CastleDocuments() : m_model(std::make_unique<CastleModel>()) {}
 
 CastleDocuments::~CastleDocuments() = default;
 
+CastleDocuments::LaidOut CastleDocuments::LayoutOf(CastleLayer layer, const CastleSiege::CastleViews& views,
+                                                   const Render::CanvasTransform& canvas)
+{
+    LaidOut layout{.document = DocumentOf(layer), .page = {}, .mode = {}, .canvas = canvas};
+    if (layer == CastleLayer::Registration)
+        layout.page = views.registration->page;
+    else if (layer == CastleLayer::Hunt)
+        layout.mode = views.hunt->mode;
+    else
+    {
+        layout.page = views.senior->page;
+        layout.dead = views.senior->dead;
+    }
+    return layout;
+}
+
 void CastleDocuments::Place(CastleLayer layer, const CastleSiege::CastleViews& views,
                             const Render::CanvasTransform& canvas)
 {
-    const std::optional<std::size_t> document = DocumentOf(layer);
-    if (!document.has_value() || !HasTheView(layer, views))
+    if (!HasTheView(layer, views))
+        return;
+    LaidOut layout = LayoutOf(layer, views, canvas);
+    if (m_laidOut == layout)
         return;
     m_model->Place(views);
-    m_layers->Show(*document, canvas);
+    m_layers->Show(layout.document, canvas);
+    m_laidOut = std::move(layout);
 }
 
 bool CastleDocuments::Show(CastleLayer layer, const CastleSiege::CastleViews& views,
                            const Render::CanvasTransform& canvas)
 {
-    const std::optional<std::size_t> document = DocumentOf(layer);
-    if (!document.has_value())
-        return false;
     if (!HasTheView(layer, views))
     {
         m_log->Warning("the castle windows have no view for layer {}", static_cast<int>(layer));
@@ -443,22 +452,19 @@ bool CastleDocuments::Show(CastleLayer layer, const CastleSiege::CastleViews& vi
         m_model->Fill(*views.hunt);
     else
         m_model->Fill(*views.senior);
-    m_layers->Show(*document, canvas);
+    m_laidOut = LayoutOf(layer, views, canvas);
+    m_layers->Show(m_laidOut->document, canvas);
     return true;
 }
 
 void CastleDocuments::Draw(CastleLayer layer, const Render::CanvasTransform& canvas, Render::GuiDrawList& list)
 {
-    if (const std::optional<std::size_t> document = DocumentOf(layer))
-        m_layers->Draw(*document, canvas, list);
+    m_layers->Draw(DocumentOf(layer), canvas, list);
 }
 
 std::optional<Ui::Rect> CastleDocuments::Zone(CastleLayer layer, std::string_view zone, int index) const
 {
-    const std::optional<std::size_t> document = DocumentOf(layer);
-    if (!document.has_value())
-        return std::nullopt;
-    const std::optional<Gui::GuiBox> box = m_layers->ZoneBox(*document, zone, index);
+    const std::optional<Gui::GuiBox> box = m_layers->ZoneBox(DocumentOf(layer), zone, index);
     if (!box.has_value())
         return std::nullopt;
     return RectOf(*box);

@@ -1104,6 +1104,35 @@ void AddTheDialogs(std::vector<CastleState>& states)
 }
 } // namespace
 
+std::span<const CastleState> CastleHandSetStates()
+{
+    static const std::vector<CastleState> States = []
+    {
+        const auto inTab = [](Setup opened, std::int32_t tab)
+        {
+            return [opened = std::move(opened), tab](CastleScene& scene)
+            {
+                opened(scene);
+                scene.MutableWorld().Panels().delegated.castleSiegeListMode = tab;
+            };
+        };
+        std::vector<CastleState> states;
+        Add(states, "a-mano-senior-prohibida-abierta", inTab(Seniority({.post = 0}), 2));
+        Add(states, "a-mano-senior-sin-solapa", inTab(Seniority({}), 4));
+        Add(states, "a-mano-senior-sin-solapa-ayuda", inTab(Over(Seniority({}), {487, 407}), 4));
+        Add(states, "a-mano-senior-registros-cambiados",
+            [](CastleScene& scene)
+            {
+                Seniority({})(scene);
+                auto& data = scene.MutableWorld().States().castleSiege.data;
+                data.SetU32(CastleSiege::FirstGateAt + CastleSiege::NpcRecordBytes, 7);
+                data.SetU32(CastleSiege::FirstGateAt + 2 * CastleSiege::NpcRecordBytes, CastleSiege::StatueType);
+            });
+        return states;
+    }();
+    return States;
+}
+
 std::span<const CastleState> CastleStates()
 {
     static const std::vector<CastleState> States = []

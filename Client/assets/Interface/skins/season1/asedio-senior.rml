@@ -46,11 +46,12 @@
         <!-- The plan's box: the game asks it before the gates or statues. -->
         <div id="plan-click" mu-zone="plano-clic"></div>
     </div>
-    <div data-if="page == 'puertas'">
+    <div data-if="page == 'puertas' || page == 'estatuas'">
     <div data-for="npc : npcs">
     <div>
-        <div class="puerta" mu-zone="puerta" data-attr-mu-zone-index="it_index" data-attr-row="it_index"
-             data-attr-statue="npc.statue">
+        <div data-class-puerta="page == 'puertas'" data-class-estatua="page == 'estatuas'"
+             data-attr-mu-zone="page == 'puertas' ? 'puerta' : 'estatua'" data-attr-mu-zone-index="it_index"
+             data-attr-row="it_index" data-attr-statue="npc.statue">
             <div data-if="npc.alive">
                 <mu-rect class="full" mode="opaque" data-style-width="npc.full + 'dp'"/>
                 <mu-rect class="defense-back" mode="opaque"/>
@@ -71,37 +72,8 @@
                         ? (npc.chosen == 'si' ? 'Data/Interface/suho_button1.jpg' : 'Data/Interface/suho_button2.jpg')
                         : (npc.chosen == 'si' ? 'Data/Interface/gate_button1.jpg' : 'Data/Interface/gate_button2.jpg')"/>
             <!-- What the game clicks: 4 units under the art. -->
-            <div class="npc-click" mu-zone="puerta-clic" data-attr-mu-zone-index="it_index"></div>
-        </div>
-    </div>
-    </div>
-    </div>
-    <div data-if="page == 'estatuas'">
-    <div data-for="npc : npcs">
-    <div>
-        <div class="estatua" mu-zone="estatua" data-attr-mu-zone-index="it_index" data-attr-row="it_index"
-             data-attr-statue="npc.statue">
-            <div data-if="npc.alive">
-                <mu-rect class="full" mode="opaque" data-style-width="npc.full + 'dp'"/>
-                <mu-rect class="defense-back" mode="opaque"/>
-                <mu-rect class="recovery-back" mode="opaque" data-if="npc.statue == 'si'"/>
-                <mu-rect class="life" mode="opaque" data-attr-shape="'fraction-width ' + npc.life"/>
-                <div data-if="npc.statue != 'si'">
-                    <mu-rect class="edge edge-top" mode="opaque"/>
-                    <mu-rect class="edge edge-bottom" mode="opaque"/>
-                    <mu-rect class="edge edge-left" mode="opaque"/>
-                    <mu-rect class="edge edge-right" mode="opaque"/>
-                </div>
-                <mu-rect class="defense" mode="opaque" data-style-width="npc.defense + 'dp'"/>
-                <mu-rect class="recovery" mode="opaque" data-if="npc.statue == 'si'"
-                         data-style-width="npc.recovery + 'dp'"/>
-            </div>
-            <mu-img class="icon" data-if="npc.shown" data-attr-mode="npc.mode" uv="0 0 0.75 0.75"
-                    data-attr-src="npc.statue == 'si'
-                        ? (npc.chosen == 'si' ? 'Data/Interface/suho_button1.jpg' : 'Data/Interface/suho_button2.jpg')
-                        : (npc.chosen == 'si' ? 'Data/Interface/gate_button1.jpg' : 'Data/Interface/gate_button2.jpg')"/>
-            <!-- What the game clicks: 4 units under the art. -->
-            <div class="npc-click" mu-zone="estatua-clic" data-attr-mu-zone-index="it_index"></div>
+            <div class="npc-click" data-attr-mu-zone="page == 'puertas' ? 'puerta-clic' : 'estatua-clic'"
+                 data-attr-mu-zone-index="it_index"></div>
         </div>
     </div>
     </div>

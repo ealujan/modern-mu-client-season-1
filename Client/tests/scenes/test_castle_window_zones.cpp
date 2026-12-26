@@ -346,12 +346,14 @@ TEST_F(CastleZonesTest, SeniorsZonesAreTheOriginalsBoxes)
     EXPECT_EQ(Zone(Senior, "boton", 6), (Rect{520, 321, 49, 16}));
     Clear();
     Open("senior-mezcla");
+    // A value of the test's: a draw that wrote the corner in every frame would put the original's back.
+    MutableWorld().GameUi().npcWindowX = 1234;
     Run("drawn");
     EXPECT_EQ(Zone(Senior, "ventana", -1), (Rect{257, 0, 190, 433}));
     EXPECT_EQ(Zone(Senior, "grilla", -1), (Rect{272, 112, 160, 80}));
     EXPECT_EQ(Zone(Senior, "boton", 7), (Rect{327, 281, 49, 16}));
     EXPECT_EQ(MutableWorld().GameUi().npcLayouts.castleCraft, Client::Kernel::CastleCraftLayout{});
-    EXPECT_EQ(MutableWorld().GameUi().npcWindowX, 0x104);
+    EXPECT_EQ(MutableWorld().GameUi().npcWindowX, 1234);
 }
 
 TEST_F(CastleZonesTest, TheCraftTabMovesTheWindowAndItsZones)
@@ -393,7 +395,8 @@ TEST_F(MovedCastleZonesTest, AMovedGateMovesItsArtAndItsClickKeepsTheirGap)
     EXPECT_EQ(data.U32(Client::CastleSiege::SelectedGateAt), 0u);
 }
 
-// The craft's window is the art's moved 3 units right, its grid 2 above the cells: the items and the drop.
+// The craft's window is the art's moved 3 units right, its grid 2 above the cells: the layout and the drop (where the
+// items stand is ShopGridRecordingTest.TheCastleCraftsItemsFollowItsLayout).
 TEST_F(MovedCastleZonesTest, TheCraftGridsArtAndItemsMoveTogetherAndKeepTheirGap)
 {
     using Client::CastleSiege::CastleLayer;

@@ -1,29 +1,29 @@
-#include <vector>
 #include "CastleSiege/CastleWindowSupport.h"
 #include "CastleSiege/CastleWindows.h"
+#include <vector>
 
-#include "Core/Expected.h"
-#include "Render/PackedColor.h"
-#include "Render/SpriteBatch.h"
-#include "Render/ReferenceScreen.h"
-#include "Render/Text/FontSet.h"
+#include "CastleSiege/CastleSiegeState.h"
 #include "CastleSiege/CastleWindowDrawing.h"
 #include "CastleSiege/CastleWindowView.h"
+#include "Core/Expected.h"
 #include "Core/Windows1252.h"
-#include "Ui/OldWindowDrawParts.h"
+#include "Kernel/WindowLayouts.h"
+#include "Kernel/WorldState.h"
+#include "Math/Ftol.h"
+#include "Render/PackedColor.h"
+#include "Render/ReferenceScreen.h"
+#include "Render/SpriteBatch.h"
+#include "Render/Text/FontSet.h"
 #include "Ui/BoxedText.h"
+#include "Ui/GameHudContext.h"
+#include "Ui/GameUiState.h"
+#include "Ui/GameWindowDrawing.h"
 #include "Ui/HelpView.h"
 #include "Ui/OldControlViews.h"
-#include "Ui/GameHudContext.h"
-#include "Ui/GameWindowDrawing.h"
-#include "Kernel/WorldState.h"
-#include "Kernel/WindowLayouts.h"
-#include "Ui/GameUiState.h"
-#include "CastleSiege/CastleSiegeState.h"
 #include "Ui/OldWindowBase.h"
 #include "Ui/OldWindowDraw.h"
+#include "Ui/OldWindowDrawParts.h"
 #include "Ui/Widget.h"
-#include "Math/Ftol.h"
 
 #include <array>
 #include <cstddef>
@@ -149,9 +149,11 @@ Core::Expected<void, std::string> FillClose(Ui::GameHudContext& context, Ui::Rec
 
 namespace
 {
-// What the ported drawing of a window with `button` left in the batch, for what draws after it: white and textured; in
-// the opaque blend after a shown button, in alpha after a disabled one, and without the alpha test without one. The
-// close button's help gives the blend back, which in alpha brings the test with it.
+// What the ported drawing of a window with `button` left in the batch, for what
+// draws after it: white and textured; in the opaque blend after a shown button,
+// in alpha after a disabled one, and without the alpha test without one. The
+// close button's help gives the blend back, which in alpha brings the test with
+// it.
 void LeaveTheBatch(Render::SpriteBatch& sprites, const CastleButtonView& button, bool help)
 {
     Ui::OldDraw::WhiteWithTexture(sprites);
@@ -184,24 +186,31 @@ Core::Expected<void, std::string> DrawTheRegistrationWindow(Ui::GameHudContext& 
     return {};
 }
 
-// What Senior's window left in the batch: white and textured, in its close button's blend.
+// What Senior's window left in the batch: white and textured, in its close
+// button's blend. The close help gives back alpha with its test.
 void LeaveTheBatch(Render::SpriteBatch& sprites, const CastleSeniorView& view)
 {
     Ui::OldDraw::WhiteWithTexture(sprites);
-    sprites.SetBlend(view.closeMode == "opaque" ? Render::BlendMode::Opaque : Render::BlendMode::Alpha);
+    if (view.closeMode == "alpha-notest" && !view.closeHelp.shown)
+        sprites.SetBlendWithoutAlphaTest();
+    else
+        sprites.SetBlend(view.closeMode == "opaque" ? Render::BlendMode::Opaque : Render::BlendMode::Alpha);
 }
 
-// The craft's places as the page's document gives them: the window 3 units to the right of its art, and the grid 2
-// units above its cells. The corner is written again only when the window moved since the last draw.
+// The craft's places as the page's document gives them: the window 3 units to
+// the right of its art, and the grid 2 units above its cells. A box the
+// document lacks stays the original's. The corner is written again only when
+// the window moved since the last draw.
 void TakeTheCraftsLayout(Ui::GameUiState& ui, const CastlePorts& ports)
 {
     const std::optional<Ui::Rect> window = ports.zone(CastleLayer::Senior, "ventana", -1);
     const std::optional<Ui::Rect> grid = ports.zone(CastleLayer::Senior, "grilla", -1);
-    if (!window || !grid)
-        return;
-    const Kernel::CastleCraftLayout layout{
-        .window = {window->x + 3, window->y, window->width, window->height},
-        .grid = {grid->x - window->x, grid->y - window->y - 2, grid->width, grid->height}};
+    Kernel::CastleCraftLayout layout{};
+    const Ui::Rect art =
+        window.value_or(Ui::Rect{layout.window.left - 3, layout.window.top, layout.window.width, layout.window.height});
+    layout.window = {art.x + 3, art.y, art.width, art.height};
+    if (grid)
+        layout.grid = {grid->x - art.x, grid->y - art.y - 2, grid->width, grid->height};
     if (layout.window != ui.npcLayouts.castleCraft.window)
     {
         ui.npcWindowX = layout.window.left;

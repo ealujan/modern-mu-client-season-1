@@ -14,17 +14,17 @@
 #include "Ui/ChatLogWindow.h"
 #include "Ui/GameHudContext.h"
 #include "Ui/GameWindowDrawing.h"
+#include "Ui/GridCells.h"
 #include "Ui/ItemMarks.h"
 #include "Ui/OldWindowBase.h"
 #include "Ui/PanelRegistry.h"
 #include "Ui/Widget.h"
-#include "Ui/GridCells.h"
-#include <span>
 
 #include <array>
 #include <bit>
 #include <cstddef>
 #include <cstdint>
+#include <span>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -434,9 +434,11 @@ Core::Expected<void, std::string> Tabs(Ui::GameHudContext& context, std::int32_t
 }
 
 // The blend the close button goes out in: a craft's or a destroyed record's button, drawn last, leaves it opaque
-// unless it is disabled; every other page ends in alpha.
-std::string CloseModeOf(const CastleSeniorView& view)
+// unless it is disabled; a page ends in alpha, and no page in alpha without its test, as the lines under the tabs.
+std::string CloseBlendOf(const CastleSeniorView& view)
 {
+    if (view.page.empty())
+        return "alpha-notest";
     const std::size_t last = view.page == "mezcla" ? 6 : 0;
     const bool buttonLast = view.page == "mezcla" || view.dead;
     const CastleButtonView& button = view.buttons.at(last);
@@ -469,7 +471,7 @@ Core::Expected<void, std::string> FillTheSenior(Ui::GameHudContext& context, Cas
         body = Craft(fill);
     if (!body.HasValue())
         return body;
-    view.closeMode = CloseModeOf(view);
+    view.closeMode = CloseBlendOf(view);
     const Ui::Rect close =
         Placed(ports, CastleLayer::Senior, {.senior = &view}, "cerrar", -1,
                {.x = view.x + 25, .y = CastleUi::CloseY, .width = CastleUi::CloseSize, .height = CastleUi::CloseSize});

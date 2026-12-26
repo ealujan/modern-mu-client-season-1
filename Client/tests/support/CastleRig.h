@@ -17,6 +17,7 @@
 #include <array>
 #include <cstdint>
 #include <memory>
+#include <span>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -89,15 +90,16 @@ public:
     void TestBody() override {}
 };
 
-// Every state of the windows, taken from a scene that is gone when the rigs open their hosts.
-inline std::vector<ShownCastle> ShownCastleViews(Core::PixelSize screen)
+// The states' views, taken from a scene that is gone when the rigs open their hosts.
+inline std::vector<ShownCastle> ShownCastleViews(Core::PixelSize screen,
+                                                 std::span<const CastleState> states = CastleStates())
 {
     std::vector<ShownCastle> shown;
     HeldCastleScene scene;
     scene.SetUp();
     if (::testing::Test::HasFatalFailure())
         return shown;
-    for (const CastleState& state : CastleStates())
+    for (const CastleState& state : states)
     {
         state.open(scene);
         ShownCastle one{.name = state.name};
