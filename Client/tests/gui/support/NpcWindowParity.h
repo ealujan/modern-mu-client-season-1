@@ -53,8 +53,7 @@ protected:
         m_data = std::move(loaded).Value();
         m_art.emplace(m_dataRoot, ShopArtSlots);
         ASSERT_FALSE(HasFailure());
-        const std::filesystem::path quads =
-            std::filesystem::path(MU_CLIENT_TEST_DATA_DIR) / "shop" / Document::Folder / "quads.txt";
+        const std::filesystem::path quads = RecordedDataDir() / "shop" / Document::Folder / "quads.txt";
         for (RecordedCase& recorded : NpcDrawingsOf(quads))
         {
             std::string key = std::format("{}x{} {}", recorded.screen.width, recorded.screen.height, recorded.name);
