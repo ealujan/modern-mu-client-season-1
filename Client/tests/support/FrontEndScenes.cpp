@@ -116,7 +116,8 @@ const Tables::GameData& TheGameData()
 }
 
 // What a login with its world draws and steps: a triangle on a skeleton of many bones for any model, so that the
-// login's character, its arms and its effects find what they ask for. Nothing of it is looked at.
+// login's character, its arms and its effects find what they ask for. No picture of it is looked at, but its bones set
+// the login's rand() counts in the cursor's recordings (data/cursor/).
 class LoginBodies final : public Models::IModelLibrary
 {
 public:

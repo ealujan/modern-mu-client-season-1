@@ -6,7 +6,6 @@
 #include "Input/InputState.h"
 #include "Render/CanvasTransform.h"
 #include "Render/ScreenLayout.h"
-#include "Render/TextureSlot.h"
 #include "Ui/CursorView.h"
 #include "Ui/Widget.h"
 
@@ -15,11 +14,6 @@
 // game (0x6376d7). Contract: 06 § Lo demás del login.
 namespace Client::Ui
 {
-// The slots of Interface\Cursor.tga and Interface\CursorPush.tga, which 0x61ccb0 uploads (0x61ccf9 and 0x61cd12)
-// with GL_LINEAR and GL_CLAMP.
-inline constexpr Render::TextureSlot CursorSlot{2};
-inline constexpr Render::TextureSlot CursorPushSlot{3};
-
 // The mouse position the WndProc writes (0x4b358f..0x4b35c8) and the cursor reads: x at 0x7d3682c and y at
 // 0x7d36828, LOWORD · 640 / W and HIWORD · 480 / H, unsigned and unclamped (Q-C47). From `input`, in framebuffer
 // pixels: the pixel below (−0.5 is −1) and its low 16 bits, like the lParam's LOWORD and HIWORD. Outside the window
