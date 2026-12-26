@@ -1,8 +1,5 @@
 #include "Core/Expected.h"
 #include "Core/PixelSize.h"
-#include "Gui/AgreementWindows.h"
-#include "Gui/NpcShopWindows.h"
-#include "Gui/VaultWindows.h"
 #include "Input/Key.h"
 #include "Hud/GridNumbersView.h"
 #include "Hud/InventoryView.h"
@@ -12,7 +9,6 @@
 #include "Kernel/WorldState.h"
 #include "Npc/NpcWindowState.h"
 #include "Npc/NpcWindowViews.h"
-#include "Render/ScreenLayout.h"
 #include "Render/CanvasTransform.h"
 #include "Session/RuntimeStates.h"
 #include "Tables/GameData.h"
@@ -40,7 +36,6 @@
 #include <filesystem>
 #include <format>
 #include <functional>
-#include <map>
 #include <memory>
 #include <ostream>
 #include <string>
