@@ -197,9 +197,7 @@ public:
     Core::Expected<Fauna::FishModelStepView, std::error_code> LookupModel(std::int16_t model) override
     {
         auto& borrowed = m_models[model];
-        borrowed.skeleton = m_context.models.SkeletonOf(Models::ModelId{static_cast<std::uint16_t>(model)});
-        if (!borrowed.skeleton)
-            return Core::Unexpected(std::make_error_code(std::errc::no_such_file_or_directory));
+        borrowed.skeleton = &SkeletonOf(model);
         return Fauna::FishModelStepView{borrowed.action, &borrowed};
     }
     Core::Expected<std::uint8_t, std::error_code> AdvanceModel(Fauna::FishModelStepView model,
@@ -212,9 +210,7 @@ public:
     Core::Expected<void, std::error_code> Move(Fauna::FishStepView& fish, std::int32_t mode) override
     {
         auto& object = *static_cast<FaunaObject*>(fish.context);
-        const auto* model =
-            object.model == -1 ? m_context.prefixModel
-                               : m_context.models.SkeletonOf(Models::ModelId{static_cast<std::uint16_t>(object.model)});
+        const auto* model = object.model == -1 ? m_context.prefixModel : &SkeletonOf(object.model);
         // 0x4ea030 keeps its signed index: the table prefix needs an explicit borrow.
         if (!model)
             return Core::Unexpected(std::make_error_code(std::errc::no_such_file_or_directory));
@@ -266,7 +262,15 @@ public:
     }
 
 private:
+    // A fish can keep the model of a map that is no longer loaded: without its actions, it swims without animating.
+    const Models::Skeleton& SkeletonOf(std::int16_t model) const
+    {
+        const auto* skeleton = m_context.models.SkeletonOf(Models::ModelId{static_cast<std::uint16_t>(model)});
+        return skeleton != nullptr ? *skeleton : m_withoutActions;
+    }
+
     FaunaStepContext& m_context;
+    Models::Skeleton m_withoutActions;
     std::map<std::int16_t, ModelBorrow> m_models;
 };
 bool HasTerrain(const FaunaStepContext& context)
