@@ -26,7 +26,7 @@
 #include "Ui/GameHudContext.h"
 #include "Ui/PanelRegistry.h"
 #include "Ui/UiCanvas.h"
-#include "support/CharacterScenes.h"
+#include "support/NotingTextDrawer.h"
 #include "support/FakeGlyphRasterizer.h"
 #include "support/FakeTextureStore.h"
 #include "support/GameHudContexts.h"
