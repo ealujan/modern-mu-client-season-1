@@ -81,9 +81,9 @@ Core::Expected<void, std::string> RegisterTheGuild(Ui::GameHudContext& context,
     const std::string_view owner(reinterpret_cast<const char*>(window.ownerGuild.data()));
     const bool owns = !names.Value().first.empty() && !owner.empty() && names.Value().first == owner;
     view.page = "inscripcion";
-    Ui::Point at{.x = Left + 70, .y = ContentTop + 10};
-    PlaceTheButton(ports, CastleLayer::Registration, {.registration = &view}, window.button, CastleButtonId::Register,
-                   at);
+    const Ui::Point at =
+        PlaceTheButton(ports, CastleLayer::Registration, {.registration = &view}, window.button,
+                       CastleButtonId::Register, ButtonAt(Left + 70, ContentTop + 10, CastleSiege::CastleWideButton));
     return FillButton(context, window.button, CastleButtonId::Register, at.x, at.y, 0x7726380,
                       owns ? CastleUi::Disabled : 0, view.button);
 }
@@ -103,9 +103,9 @@ Core::Expected<void, std::string> RegisterTheMarks(Ui::GameHudContext& context,
     if (auto text = AddFormatted(context, view.lines, "inscriptas", ContentTop + 64, 0x7726704, window.marks);
         !text.HasValue())
         return text;
-    Ui::Point at{.x = Left + 70, .y = ContentTop + 94};
-    PlaceTheButton(ports, CastleLayer::Registration, {.registration = &view}, window.button, CastleButtonId::Register,
-                   at);
+    const Ui::Point at =
+        PlaceTheButton(ports, CastleLayer::Registration, {.registration = &view}, window.button,
+                       CastleButtonId::Register, ButtonAt(Left + 70, ContentTop + 94, CastleSiege::CastleWideButton));
     return FillButton(context, window.button, CastleButtonId::Register, at.x, at.y, 0x7726830,
                       count < 1 ? CastleUi::Disabled : 0, view.button);
 }
@@ -165,8 +165,8 @@ Core::Expected<void, std::string> RegisterPage(Ui::GameHudContext& context,
 void PlaceTheList(const CastlePorts* ports, const CastleRegistrationView& view, Ui::OldList& list)
 {
     auto& base = list.base;
-    const Ui::Rect box = Placed(ports, CastleLayer::Registration, {.registration = &view}, "lista", -1,
-                                {.x = base.x, .y = base.y - base.height, .width = base.width, .height = base.height});
+    const Ui::Rect box =
+        Placed(ports, CastleLayer::Registration, {.registration = &view}, "lista", -1, CastleSiege::CastleGuildListBox);
     base.x = box.x;
     base.y = box.y + box.height;
     base.width = box.width;
@@ -198,9 +198,9 @@ Core::Expected<void, std::string> ListPage(Ui::GameHudContext& context, CastleSi
     }
     const auto post = context.world.Hero().guildStatus;
     const bool enabled = window.registered == 1 && window.state > 0 && window.state < 4 && post == CastleUi::Master;
-    Ui::Point at{.x = Left + 70, .y = ContentTop + 262};
-    PlaceTheButton(ports, CastleLayer::Registration, {.registration = &view}, window.button, CastleButtonId::Register,
-                   at);
+    const Ui::Point at =
+        PlaceTheButton(ports, CastleLayer::Registration, {.registration = &view}, window.button,
+                       CastleButtonId::Register, ButtonAt(Left + 70, ContentTop + 262, CastleSiege::CastleWideButton));
     return FillButton(context, window.button, CastleButtonId::Register, at.x, at.y, 0x772e918,
                       enabled ? 0 : CastleUi::Disabled, view.button);
 }

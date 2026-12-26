@@ -319,6 +319,33 @@ TEST_F(CastleViewsTest, AMovedListTakesItsHeadersAndRowsWithIt)
     }
 }
 
+// A skin with a zone changed for one without it: the original's boxes come back, not the last skin's.
+TEST_F(CastleViewsTest, ADocumentWithoutAZoneKeepsTheOriginalsBox)
+{
+    const auto everyZone = [](auto /*layer*/, std::string_view /*zone*/, int /*index*/)
+    { return std::optional<Client::Ui::Rect>(Client::Ui::Rect{300, 200, 90, 40}); };
+    const auto noZone = [](auto /*layer*/, std::string_view /*zone*/, int /*index*/)
+    { return std::optional<Client::Ui::Rect>(); };
+    Open("registro-5-lista-3");
+    for (const bool moved : {true, false})
+    {
+        SCOPED_TRACE(moved ? "moved" : "without zones");
+        Client::CastleSiege::CastlePorts ports{
+            .place = [](auto /*layer*/, const auto& /*views*/) {}, .zone = noZone, .show = nullptr};
+        if (moved)
+            ports.zone = everyZone;
+        FillFrame frame(MutableWorld(), *m_data->text);
+        CastleRegistrationView view;
+        const auto filled =
+            Client::CastleSiege::CastleDraw::FillTheRegistration(frame.context, Castle().registration, view, &ports);
+        ASSERT_TRUE(filled.HasValue()) << filled.Error();
+    }
+    const auto& list = Castle().registration.registeredGuildList.base;
+    EXPECT_EQ((std::array{list.x, list.y, list.width, list.height}), (std::array{470, 360, 157, 235}));
+    const auto& button = Castle().registration.button.base;
+    EXPECT_EQ((std::array{button.x, button.y, button.width, button.height}), (std::array{520, 367, 50, 18}));
+}
+
 TEST_F(CastleViewsTest, TheHuntViewIsEachMode)
 {
     Open("caza-1-con-zen");

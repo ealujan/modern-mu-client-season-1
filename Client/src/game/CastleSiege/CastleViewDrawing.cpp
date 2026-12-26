@@ -36,8 +36,6 @@ constexpr std::int32_t HelpAbove = 13;
 constexpr Render::Text::TextColors WhiteText{.text = Render::PackedColor{0xffffffffu}};
 constexpr Render::Text::TextColors PinkText{.text = Render::PackedColor{0xff947bbbu}};
 constexpr Render::Text::TextColors BlackText{.text = Render::PackedColor{0xff000000u}};
-constexpr Render::Text::TextColors EnoughMoney{.text = Render::PackedColor{0xff64ffffu}};
-constexpr Render::Text::TextColors ShortMoney{.text = Render::PackedColor{0xff3264ffu}};
 
 // The view holds UTF-8; the game's bytes are what it draws.
 std::string BytesOf(const std::string& utf8)
@@ -68,11 +66,7 @@ void Line(Ui::GameHudContext& context, const CastleTextView& line)
 {
     const bool bold = line.kind != "normal";
     Render::Text::TextColors colors = WhiteText;
-    if (line.kind == "alcanza")
-        colors = EnoughMoney;
-    else if (line.kind == "no-alcanza")
-        colors = ShortMoney;
-    else if (line.kind == "rosa")
+    if (line.kind == "rosa")
         colors = PinkText;
     else if (line.kind == "negro")
         colors = BlackText;
