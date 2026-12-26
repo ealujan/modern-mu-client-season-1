@@ -87,10 +87,10 @@ Core::Expected<void, std::string> HudPanels::Draw(Ui::PanelId window, Ui::GameHu
         return DrawTheInventory(context, panels, m_states.inventory);
     case Ui::TradePanel:
         // 0x5f3b40, which starts with its IsOpen.
-        return DrawTheTradeWindow(context, m_states.guild, panels);
+        return DrawTheTradeWindow(context, m_states.guild, panels, m_states.trade);
     case Ui::PersonalShopPanel:
         // 0x5f3030, which starts with its IsOpen (CL9 milestone 7).
-        return DrawThePersonalShopWindow(context, panels);
+        return DrawThePersonalShopWindow(context, panels, m_states.personalShop);
     case Ui::CommandsPanel:
         // 0x5f75fa: 0x40a650, which starts with +4 of [0x6e592c].
         return DrawTheCommandsWindow(context, m_states.commands);

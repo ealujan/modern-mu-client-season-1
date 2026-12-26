@@ -19,13 +19,15 @@ struct GameHudContext;
 
 namespace Client::Hud
 {
-// 0x5f3b40: with the trade open (IsOpen(0x20), its rand()), the window at (0x104, 0) (0x78a5a1c and 0x78a5a18): the
-// background with the line (0x5ee220 with 1), the boxes of the two grids (0x5e3660: the other's at y + 70, the own at
-// y + 270), the other's guild mark (nothing: the guild table is milestone 8), the title (226), the other's OK
-// (accept_box 0x122 or 0x123, red with 0x78abac4 > 0), the zen (Money_01/02), own OK (red while waiting, 0x78abac8)
-// and close buttons, with their help (227 to 229), both zens (0x10f, "%d,%03d" and the color by how much), the other's
-// name, the bobbing arrow (9), their level by floor (368 and 369), the hero's name and the lines 370 (pulsing), 365,
-// 366 and 367. No more rand().
-[[nodiscard]] GAME_API Core::Expected<void, std::string>
-DrawTheTradeWindow(Ui::GameHudContext& context, const Guild::GuildState& guild, Ui::PanelRegistry& panels);
+struct TradePorts;
+
+// 0x5f3b40: with the trade open (IsOpen(0x20), its rand()), the window at the layout's corner, (0x104, 0) unless a
+// skin moves it (0x78a5a1c and 0x78a5a18). Fills the view (TradeView: the grids' cells, the other's guild, whose mark
+// it uploads, the title, both OKs and zens, the helps, the other's name and level, the arrow and the lines), leaving
+// the DC's font, colors and the title's measure as the ported window did, and hands it to `ports`, whose layout it
+// keeps; without them, draws it as the ported window did (TradeDrawing.h). No more rand(). Leaves the color white.
+[[nodiscard]] GAME_API Core::Expected<void, std::string> DrawTheTradeWindow(Ui::GameHudContext& context,
+                                                                            const Guild::GuildState& guild,
+                                                                            Ui::PanelRegistry& panels,
+                                                                            const TradePorts* ports = nullptr);
 } // namespace Client::Hud

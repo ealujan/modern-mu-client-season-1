@@ -14,13 +14,14 @@ struct GameHudContext;
 
 namespace Client::Hud
 {
-// 0x5f3030 (CL9 milestone 7): with the own personal shop or another's open (0x800 or 0x20000, no rand()), the window
-// at (0x104, 0) (0x78aba58 and 0x78aba5c), in bold: the background (0x5ee220 with 0) and the title (1102); with the
-// own (0x6c931c at 1), the 150-wide strip, green with the shop open (0x78aba50) or red, with 1103 or 560; the title box
-// (Item_Money, 0x10f) with 0x78aba64's or, without it and with the own, 1105; the cells of grid 0x78ab0b8 (0x5e3660)
-// at (x + 15, y + 110); with the own, the open or apply (1107 or 1106) and close (1108, grey with the shop closed)
-// buttons (text_button, 0x659); the pulsing warning (370) and the lines of the own (1109, 1111, 1112, 1113 and 1115)
-// or another's (1110, 1111, 1112, 1114 and 1116), the last two (1134 and 1135) pulsing.
-[[nodiscard]] GAME_API Core::Expected<void, std::string> DrawThePersonalShopWindow(Ui::GameHudContext& context,
-                                                                                   Ui::PanelRegistry& panels);
+struct PersonalShopPorts;
+
+// 0x5f3030 (CL9 milestone 7): with the own personal shop or another's open (0x800 or 0x20000, no rand()), the window at
+// the layout's corner, (0x104, 0) unless a skin moves it (0x78aba58 and 0x78aba5c). Fills the view (PersonalShopView:
+// the title, the own shop's strip and buttons, the shop's title, the grid's cells and the lines), leaving the DC's
+// font, colors and measure as the ported window did, and hands it to `ports`, whose layout it keeps; without them,
+// draws it as the ported window did (PersonalShopDrawing.h). Leaves the color white and no blend.
+[[nodiscard]] GAME_API Core::Expected<void, std::string>
+DrawThePersonalShopWindow(Ui::GameHudContext& context, Ui::PanelRegistry& panels,
+                          const PersonalShopPorts* ports = nullptr);
 } // namespace Client::Hud
