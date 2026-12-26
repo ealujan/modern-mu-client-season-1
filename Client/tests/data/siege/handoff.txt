@@ -125,6 +125,114 @@ layer 1024x768 out reloj-a-mano-vuelta-del-tick
 leaves 3f800000 3f19999a 3e99999a 3f800000 alpha 1 1
 layer 1920x1080 out reloj-a-mano-vuelta-del-tick
 leaves 3f800000 3f19999a 3e99999a 3f800000 alpha 1 1
+layer 1024x768 out arma-ninguna
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 out arma-ninguna
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 out arma-1
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out arma-1
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out arma-1-elegida-1
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out arma-1-elegida-1
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out arma-1-encima-1
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out arma-1-encima-1
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out arma-1-elegida-2
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out arma-1-elegida-2
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out arma-1-encima-2
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out arma-1-encima-2
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out arma-1-elegida-3
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out arma-1-elegida-3
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out arma-1-encima-3
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out arma-1-encima-3
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out arma-1-elegida-4
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out arma-1-elegida-4
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out arma-1-encima-4
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out arma-1-encima-4
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out arma-1-ayuda-de-cerrar
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out arma-1-ayuda-de-cerrar
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out arma-2
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out arma-2
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out arma-2-elegida-1
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out arma-2-elegida-1
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out arma-2-encima-1
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out arma-2-encima-1
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out arma-2-elegida-2
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out arma-2-elegida-2
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out arma-2-encima-2
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out arma-2-encima-2
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out arma-2-elegida-3
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out arma-2-elegida-3
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out arma-2-encima-3
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out arma-2-encima-3
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out arma-2-ayuda-de-cerrar
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out arma-2-ayuda-de-cerrar
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out arma-1-accion-encima
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out arma-1-accion-encima
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out a-mano-arma-3
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 out a-mano-arma-3
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 out compuerta-cerrada
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out compuerta-cerrada
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out a-mano-compuerta-abierta
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out a-mano-compuerta-abierta
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out compuerta-encima
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out compuerta-encima
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out compuerta-encima-bajo-el-dibujo
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out compuerta-encima-bajo-el-dibujo
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out a-mano-compuerta-abierta-encima
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out a-mano-compuerta-abierta-encima
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out compuerta-ayuda-de-cerrar
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out compuerta-ayuda-de-cerrar
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
 layer 1024x768 before frame interruptores-los-dos
 leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
 layer 1024x768 after frame interruptores-los-dos
@@ -141,3 +249,19 @@ layer 1920x1080 before frame reloj-1h05
 leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
 layer 1920x1080 after frame reloj-1h05
 leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 before frame arma-1-elegida-1
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 after frame arma-1-elegida-1
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 before frame arma-1-elegida-1
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 after frame arma-1-elegida-1
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 before frame compuerta-cerrada
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 after frame compuerta-cerrada
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 before frame compuerta-cerrada
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 after frame compuerta-cerrada
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1

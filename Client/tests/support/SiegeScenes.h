@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Core/PixelSize.h"
+#include "Render/CanvasTransform.h"
 #include "Kernel/ActorState.h"
 #include "Kernel/GuildDirectory.h"
 #include "Kernel/HudState.h"
@@ -31,6 +32,8 @@ enum class SiegePiece : std::uint8_t
 {
     Holders,
     Clock,
+    // The siege weapon's and the gate's windows, stage 18.
+    Controls,
 };
 
 // The hero's cell of the scene's entry: inside the switch holders' zone.
@@ -60,6 +63,8 @@ namespace Packets
 [[nodiscard]] std::vector<std::byte> SiegeActive(bool active);
 // B2 19: the hero's side, 1 the defender and 2 to 4 the attackers.
 [[nodiscard]] std::vector<std::byte> SiegeSide(std::uint8_t side);
+// B2 11 with result 1: it opens the gate's window.
+[[nodiscard]] std::vector<std::byte> GateOpen(std::uint16_t key);
 // B2 1E.
 [[nodiscard]] std::vector<std::byte> SiegeTime(std::uint8_t hours, std::uint8_t minutes);
 struct SwitchHolderFields
@@ -91,6 +96,8 @@ public:
     {
         Teleport(30, x, y, 0);
     }
+    // The mouse on a point of the canvas, the left button clicked, and a frame for each.
+    void Click(Ui::Point point, Render::Canvas canvas = Render::Canvas::Right);
     // Every piece shut, the hero at home without guild and the clicks, the DC and the inputs at their start.
     void Clear();
     // The piece's drawing on a batch of its own that starts as a frame's.

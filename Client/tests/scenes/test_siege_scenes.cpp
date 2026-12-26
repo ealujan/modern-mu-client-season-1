@@ -1,8 +1,11 @@
 #include "Render/TextureSlot.h"
+#include "support/GuiScenes.h"
 #include "support/SiegeScenes.h"
 
 #include "Core/PixelSize.h"
 #include "CastleSiege/CastleSiegeState.h"
+#include "Input/Key.h"
+#include "Render/CanvasTransform.h"
 #include "Kernel/WorldState.h"
 #include "Render/GuiDrawList.h"
 #include "Render/SpriteBatch.h"
@@ -12,6 +15,7 @@
 #include "support/GoldenDir.h"
 #include "support/GuiParity.h"
 
+#include <cstddef>
 #include <gtest/gtest.h>
 
 #include <algorithm>
@@ -23,15 +27,20 @@
 #include <optional>
 #include <string>
 #include <string_view>
+#include <utility>
 #include <vector>
 
 // The castle battle's interface, recorded before anything moves (events Task 11): each piece's quads, hand-offs and
 // what it leaves, the real frames' and the presses with what they send.
 namespace
 {
+using Client::Input::Key;
+using Client::Render::Canvas;
 using Client::Tests::BatchHandOff;
 using Client::Tests::DrawnVertex;
+using Client::Tests::Gesture;
 using Client::Tests::RecordedCase;
+using Client::Tests::ScenePress;
 using Client::Tests::SiegeDrawn;
 using Client::Tests::SiegeScene;
 using Client::Tests::SiegeState;
@@ -71,7 +80,8 @@ std::vector<DrawnVertex> ArtOf(std::vector<DrawnVertex> vertices)
 }
 
 // The states drawn in a real frame too.
-constexpr std::array<std::string_view, 2> FrameStates{"interruptores-los-dos", "reloj-1h05"};
+constexpr std::array<std::string_view, 4> FrameStates{"interruptores-los-dos", "reloj-1h05", "arma-1-elegida-1",
+                                                      "compuerta-cerrada"};
 
 const SiegeState& StateNamed(std::string_view name)
 {
@@ -210,5 +220,205 @@ TEST_F(SiegeRecordingTest, EveryStateDiffersFromItsTwin)
             }
         }
     }
+}
+// ------------------------------------------------------------------------------------------------------------------
+// The presses
+
+// A press and what it does: the packets the GameServer gets in its frames and the idle one after them, each by its
+// start (none: nothing is sent; the hero's idle action apart), and what the last of those frames holds.
+struct Act
+{
+    ScenePress press{};
+    std::vector<std::string> sends{};
+    std::string then{};
+};
+
+struct Stretch
+{
+    std::string name;
+    // The recorded state it starts from.
+    std::string_view from;
+    std::vector<Act> acts;
+};
+
+Act On(Gesture gesture, Canvas canvas, int x, int y, std::string note, std::string then,
+       std::vector<std::string> sends = {})
+{
+    // The .5 lands on its own unit at 2.25 pixels a unit.
+    return {.press = {.gesture = gesture,
+                      .canvas = canvas,
+                      .reference = {static_cast<float>(x) + 0.5f, static_cast<float>(y) + 0.5f},
+                      .note = std::move(note)},
+            .sends = std::move(sends),
+            .then = std::move(then)};
+}
+
+Act Click(int x, int y, std::string note, std::string then, std::vector<std::string> sends = {})
+{
+    return On(Gesture::Left, Canvas::Right, x, y, std::move(note), std::move(then), std::move(sends));
+}
+
+Act Press(Key key, std::string note, std::string then, std::vector<std::string> sends = {})
+{
+    return {.press = {.gesture = Gesture::Key, .canvas = Canvas::Right, .key = key, .note = std::move(note)},
+            .sends = std::move(sends),
+            .then = std::move(then)};
+}
+
+// The packets of a frame's line.
+std::vector<std::string> SentIn(const std::string& line)
+{
+    constexpr std::string_view Label = " | sent ";
+    std::vector<std::string> packets;
+    const std::size_t at = line.find(Label);
+    if (at == std::string::npos)
+        return packets;
+    const std::size_t first = at + Label.size();
+    std::string_view rest = std::string_view(line).substr(first, line.find(" | ", first) - first);
+    while (!rest.empty())
+    {
+        const std::size_t space = rest.find(' ');
+        const std::string_view word = rest.substr(0, space);
+        if (word != "-" && !word.starts_with("c10518"))
+            packets.emplace_back(word);
+        rest.remove_prefix(space == std::string_view::npos ? rest.size() : space + 1);
+    }
+    return packets;
+}
+
+constexpr std::string_view Closes = "c10331";
+// The hero's walk (C1 D3): the windows keep the mouse from the world only above y 400, so a press beside the close
+// box, under it, walks him.
+constexpr std::string_view Walks = "c10ad3";
+const std::string_view WeaponShut = "weapon=0,0,261";
+const std::string_view GateShut = "gate=0,";
+
+std::vector<Stretch> WeaponScript()
+{
+    const auto to = [](std::string_view text) { return std::string(text); };
+    const std::string close = to(Closes);
+    const std::string walks = to(Walks);
+    std::vector<Stretch> stretches;
+    // Each choice, and the edges of the first one (inclusive: x 470 to 502, y 140 to 172).
+    stretches.push_back({.name = "catapulta elecciones",
+                         .from = "arma-1",
+                         .acts = {Click(486, 139, "above-out", "weapon=1,0,"), Click(486, 140, "top-in", "weapon=1,1,"),
+                                  Click(544, 156, "second", "weapon=1,2,"), Click(602, 156, "third", "weapon=1,3,"),
+                                  Click(545, 232, "fourth", "weapon=1,4,"), Click(469, 156, "left-out", "weapon=1,4,"),
+                                  Click(470, 172, "corner-in", "weapon=1,1,")}});
+    stretches.push_back({.name = "trampa elecciones",
+                         .from = "arma-2",
+                         .acts = {Click(497, 161, "first", "weapon=2,1,"), Click(592, 161, "second", "weapon=2,2,"),
+                                  Click(545, 232, "third", "weapon=2,3,")}});
+    // The action: nothing without a choice, then C1 B7 01 with the key and the choice, and the close's 31.
+    stretches.push_back({.name = "catapulta accion-sin-eleccion",
+                         .from = "arma-1",
+                         .acts = {Click(545, 350, "action", "weapon=1,0,")}});
+    stretches.push_back({.name = "catapulta accion-bordes-de-arriba",
+                         .from = "arma-1-elegida-2",
+                         .acts = {Click(545, 329, "above-out", "weapon=1,2,"),
+                                  Click(545, 330, "top-in", to(WeaponShut), {"c107b701010502", close})}});
+    stretches.push_back({.name = "catapulta accion-bordes-de-abajo",
+                         .from = "arma-1-elegida-3",
+                         .acts = {Click(545, 379, "below-out", "weapon=1,3,"),
+                                  Click(545, 378, "bottom-in", to(WeaponShut), {"c107b701010503", close})}});
+    stretches.push_back({.name = "catapulta accion-bordes-de-los-lados",
+                         .from = "arma-1-elegida-1",
+                         .acts = {Click(621, 350, "right-out", "weapon=1,1,"),
+                                  Click(620, 350, "right-in", to(WeaponShut), {"c107b701010501", close})}});
+    stretches.push_back({.name = "catapulta cerrar",
+                         .from = "arma-1-elegida-1",
+                         .acts = {Click(494, 407, "close-out", "weapon=1,1,", {walks}),
+                                  Click(493, 407, "close-in", to(WeaponShut), {close})}});
+    stretches.push_back(
+        {.name = "trampa escape", .from = "arma-2", .acts = {Press(Key::Escape, "esc", to(WeaponShut), {close})}});
+    return stretches;
+}
+
+std::vector<Stretch> GateScript()
+{
+    const std::string close(Closes);
+    const std::string walks(Walks);
+    std::vector<Stretch> stretches;
+    // The action's box in the step is half open: x 470 to 683 and y 325 to 389.
+    stretches.push_back({.name = "compuerta abrir",
+                         .from = "compuerta-cerrada",
+                         .acts = {Click(545, 324, "above-out", "gate=1,"), Click(545, 389, "below-out", "gate=1,"),
+                                  Click(469, 350, "left-out", "gate=1,"),
+                                  Click(545, 325, "top-in", std::string(GateShut), {"c107b201010105", close})}});
+    stretches.push_back({.name = "compuerta cerrar-la-puerta",
+                         .from = "a-mano-compuerta-abierta",
+                         .acts = {Click(545, 388, "bottom-in", std::string(GateShut), {"c107b201000105", close})}});
+    // x 639 is the last unit of the screen's width: 640 is off it.
+    stretches.push_back({.name = "compuerta borde-derecho",
+                         .from = "compuerta-cerrada",
+                         .acts = {Click(639, 350, "x639", std::string(GateShut), {"c107b201010105", close})}});
+    stretches.push_back({.name = "compuerta x-640",
+                         .from = "compuerta-cerrada",
+                         .acts = {Click(640, 350, "x640", std::string(GateShut), {"c107b201010105", close})}});
+    stretches.push_back({.name = "compuerta cerrar",
+                         .from = "compuerta-cerrada",
+                         .acts = {Click(487, 419, "close-out", "gate=1,", {walks}),
+                                  Click(487, 418, "close-in", std::string(GateShut), {close})}});
+    stretches.push_back({.name = "compuerta escape",
+                         .from = "compuerta-cerrada",
+                         .acts = {Press(Key::Escape, "esc", std::string(GateShut), {close})}});
+    return stretches;
+}
+
+constexpr std::string_view PressesHeader =
+    "events Task 11: each frame of the presses at 1920 x 1080 (test_siege_scenes.cpp): the state after the step, the\n"
+    "rand() after the draw with the texts it drew, the packets the GameServer got, and SiegeProbe.";
+
+class SiegePressesTest : public SiegeScene
+{
+protected:
+    std::vector<std::string> PlayTheAct(const Stretch& stretch, const Act& act)
+    {
+        const auto probe = [](const Client::Tests::GuiScene& scene) { return Client::Tests::SiegeProbe(scene); };
+        std::vector<std::string> lines = Play(act.press, probe);
+        // One idle step after each press.
+        lines.push_back(FrameLine(act.press.note + " idle", probe));
+        std::vector<std::string> sent;
+        for (const std::string& line : lines)
+        {
+            for (std::string& packet : SentIn(line))
+                sent.push_back(std::move(packet));
+        }
+        std::vector<std::string> starts;
+        for (std::size_t at = 0; at < sent.size(); ++at)
+            starts.push_back(at < act.sends.size() ? sent[at].substr(0, act.sends[at].size()) : sent[at]);
+        EXPECT_EQ(starts, act.sends) << stretch.name << " / " << act.press.note;
+        EXPECT_NE(lines.back().find(act.then), std::string::npos)
+            << stretch.name << " / " << act.press.note << " lacks " << act.then << ": "
+            << lines.back().substr(lines.back().rfind(" | open="));
+        return lines;
+    }
+
+    void PlayTheStretches(const std::vector<Stretch>& stretches, std::string_view file)
+    {
+        std::vector<std::string> played;
+        for (const Stretch& stretch : stretches)
+        {
+            StateNamed(stretch.from).open(*this);
+            static_cast<void>(Sent());
+            played.push_back("== " + stretch.name);
+            for (const Act& act : stretch.acts)
+            {
+                for (std::string& line : PlayTheAct(stretch, act))
+                    played.push_back(std::move(line));
+            }
+        }
+        for (const std::string& differ : Client::Tests::CompareOrRecord(DataOf(file), played, PressesHeader))
+            ADD_FAILURE() << differ;
+    }
+};
+
+TEST_F(SiegePressesTest, TheBattlePressesReplay)
+{
+    std::vector<Stretch> controls = WeaponScript();
+    for (Stretch& stretch : GateScript())
+        controls.push_back(std::move(stretch));
+    PlayTheStretches(controls, "presses-armas.txt");
 }
 } // namespace
