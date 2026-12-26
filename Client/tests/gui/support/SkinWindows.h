@@ -29,6 +29,7 @@
 #include "Gui/NpcShopWindows.h"
 #include "Gui/VaultWindows.h"
 #include "Gui/AgreementWindows.h"
+#include "Gui/PersonalShopWindows.h"
 #include "Gui/TradeWindows.h"
 #include "Gui/OldWindowDocuments.h"
 #include "Gui/OptionsPanel.h"
@@ -293,6 +294,8 @@ struct WindowModel
             return agreement->Model();
         if (trade.has_value())
             return trade->Model();
+        if (personalShop.has_value())
+            return personalShop->Model();
         if (party.has_value())
             return party->Model();
         if (commands.has_value())
@@ -347,6 +350,7 @@ struct WindowModel
     std::optional<VaultModel> vault;
     std::optional<AgreementModel> agreement;
     std::optional<TradeModel> trade;
+    std::optional<PersonalShopModel> personalShop;
     std::optional<CharacterModel> character;
     std::optional<PetModel> pet;
     std::optional<QuestModel> quest;
@@ -471,6 +475,12 @@ inline std::unique_ptr<WindowModel> ModelFor(std::string_view window, OptionsTar
     {
         auto opened = std::make_unique<WindowModel>(std::string(TradeModelName));
         opened->trade.emplace();
+        return opened;
+    }
+    if (std::ranges::find(PersonalShopDocuments, window) != PersonalShopDocuments.end())
+    {
+        auto opened = std::make_unique<WindowModel>(std::string(PersonalShopModelName));
+        opened->personalShop.emplace();
         return opened;
     }
     if (std::ranges::find(CharacterDocuments, window) != CharacterDocuments.end())
@@ -614,6 +624,7 @@ inline std::vector<WindowSet> WindowSets()
     family(VaultDocuments);
     family(AgreementDocuments);
     family(TradeDocuments);
+    family(PersonalShopDocuments);
     family(CharacterDocuments);
     family(PetDocuments);
     family(QuestDocuments);

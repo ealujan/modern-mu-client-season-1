@@ -67,10 +67,6 @@ inline constexpr std::size_t GridCellCount = 8 * 4;
 void ExpectTheSameCells(const std::vector<Ui::GridCell>& shown, const std::vector<Ui::GridCell>& expected,
                         std::string_view field);
 
-// The drawings as quads.txt holds them: most states draw the same cells, so a case holds its vertices without the run
-// of the cells' quads, its name ends in " cells=<state>@<vertex>" and the case "cells <state>" holds the run.
-[[nodiscard]] std::vector<RecordedCase> CompactedTradeDrawings(const std::vector<RecordedCase>& drawings);
-
 // The drawings of quads.txt, each with its cells back. Most states draw the same cells, so a case holds its vertices
 // without the run of the cells' quads, its name ends in " cells=<state>@<vertex>" and the case "cells <state>" holds
 // the run.

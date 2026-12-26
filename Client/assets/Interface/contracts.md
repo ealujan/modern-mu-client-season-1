@@ -364,6 +364,45 @@ Notes:
   or `nivel-300`.
 - `arrowTop` is the arrow's exact top from the window's corner. `pulse` is the warning's alpha as two hex digits.
 
+## personalShop
+
+| Field | Kind |
+| --- | --- |
+| `cells` | list of records (filled, mark) |
+| `title` | string |
+| `own` | bool |
+| `open` | bool |
+| `status` | string |
+| `statusHeight` | int |
+| `name` | string |
+| `openLabel` | string |
+| `closeLabel` | string |
+| `pulse` | string |
+| `warning` | string |
+| `linesShown` | bool |
+| `firstLine` | string |
+| `secondLine` | string |
+| `thirdLine` | string |
+| `fourthLine` | string |
+| `fifthLine` | string |
+| `firstPulsing` | string |
+| `secondPulsing` | string |
+
+Zones:
+
+- `window`
+- `grid`
+- `open`
+- `close`
+- `title`
+
+Notes:
+
+- `window` is the window's corner and size; `grid` (8 x 4 cells), the buttons `open` and `close` and the shop's
+  `title` count from it. A document without a zone keeps the original's box.
+- `own` is the own shop (the strip and the two buttons), `open` whether it is open and `linesShown` whether the
+  lines are written. `statusHeight` is the strip's height, and `pulse` the warnings' alpha as two hex digits.
+
 ## character
 
 | Field | Kind |

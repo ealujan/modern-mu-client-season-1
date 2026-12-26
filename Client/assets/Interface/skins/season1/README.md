@@ -131,6 +131,12 @@ that corner, `other-grid`, `own-grid`, `money`, `ok` and `close`. `guilds` is dr
 warning's colour is `pulse + '0000d2'`. An OK that waits is red (`[ok="esperando"]` in `comercio.rcss`). Its texts stand
 where the document puts them, apart from the zones; its helps are plain texts.
 
+The personal shops' window, the own and another's, is `tienda-personal.rml` (model `personalShop`), with
+`tienda-personal.rcss` and `celdas.rcss`. Its zones are `window` and, from that corner, `grid`, `open`, `close` and
+`title`; the shop's title and each button are one element, which a skin moves whole. `own` shows the strip (as tall as
+`statusHeight`) and the two buttons, `linesShown` the lines, and the warnings' colour is `pulse + '0000d2'`. The cells
+are drawn with no blend (`mode="opaque"`), and so is the title's background in the own shop.
+
 The real client showed 0 px of difference against the `Main` before the deletion in 13 states of the shop, the
 warehouse, window 0x2000 and the grids' numbers, on OpenGL and SDL GPU, at 1024 x 768 and 1920 x 1080.
 

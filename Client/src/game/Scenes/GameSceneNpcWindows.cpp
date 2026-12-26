@@ -1,10 +1,12 @@
 #include "Core/Expected.h"
+#include "Kernel/WindowLayouts.h"
 #include "Kernel/WorldState.h"
 #include "Npc/NpcWindowViews.h"
 #include "Scenes/GameFrame.h"
 #include "Scenes/GameStages.h"
 #include "Scenes/ShownWindow.h"
 #include "Session/RuntimeStates.h"
+#include "Ui/GameUiState.h"
 
 #include <format>
 #include <functional>
@@ -51,7 +53,17 @@ Core::Expected<void, std::string> OpenTheNpcWindows(GameFrame& frame)
 void CloseTheNpcWindows(GameFrame& frame)
 {
     if (frame.context.world != nullptr)
+    {
         frame.context.world->States().npcWindows.ports = {};
+        // A skin's places go with its documents, as the trade's and the personal shop's do.
+        Kernel::NpcWindowLayouts& layouts = frame.context.world->GameUi().npcLayouts;
+        if (frame.npcShop != nullptr)
+            layouts.shop = {};
+        if (frame.vault != nullptr)
+            layouts.vault = {};
+        if (frame.agreement != nullptr)
+            layouts.agreement = {};
+    }
     frame.npcShop.reset();
     frame.vault.reset();
     frame.agreement.reset();

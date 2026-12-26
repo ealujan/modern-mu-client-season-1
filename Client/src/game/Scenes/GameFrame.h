@@ -27,6 +27,7 @@
 #include "Gui/OldWindowDocuments.h"
 #include "Guild/GuildView.h"
 #include "Gui/PartyWindows.h"
+#include "Gui/PersonalShopWindows.h"
 #include "Gui/TooltipWindows.h"
 #include "Gui/TradeWindows.h"
 #include "Gui/PetWindows.h"
@@ -162,6 +163,8 @@ struct GameFrame
     std::unique_ptr<GameGui::AgreementWindows> agreement;
     // The trade's document, the same: its port is RuntimeStates::tradePorts.
     std::unique_ptr<GameGui::TradeWindows> trade;
+    // The personal shops' document, the same: its port is RuntimeStates::personalShopPorts.
+    std::unique_ptr<GameGui::PersonalShopWindows> personalShop;
     // The dialogs' documents from Enter to Leave, with a GUI host; their ports are RuntimeStates::dialogPorts.
     std::unique_ptr<GameGui::DialogWindows> dialogs;
     // The party's, the commands' and the duel's documents from Enter to Leave, with a GUI host; their ports are

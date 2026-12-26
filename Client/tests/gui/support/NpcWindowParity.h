@@ -16,6 +16,7 @@
 
 #include <gtest/gtest.h>
 
+#include <cstddef>
 #include <filesystem>
 #include <format>
 #include <functional>
@@ -60,14 +61,18 @@ protected:
         ASSERT_FALSE(m_ported.empty());
     }
 
+    // The states recorded at `screen`: each at both screens, or at the one it names, with its interface size.
     void ExpectThePortedWindowOn(Core::PixelSize screen)
     {
         SkinDocuments documents(screen);
         const auto windows = documents.OpenWindows<typename Document::Windows>();
         ASSERT_NE(windows, nullptr);
-        const Render::CanvasTransform right = RightOf(screen);
+        std::size_t drawn = 0;
         for (const PieceState& state : Document::States())
         {
+            const bool here = state.screen ? *state.screen == screen : screen == XgaScreen || screen == FullHdScreen;
+            if (!here)
+                continue;
             const std::string key = std::format("{}x{} {}", screen.width, screen.height, state.name);
             SCOPED_TRACE(key);
             ShopScene scene(m_data, screen);
@@ -78,12 +83,18 @@ protected:
             ASSERT_EQ(view.has_value(), !ported->second.vertices.empty());
             if (!view.has_value())
                 continue;
+            const ScopedInterfaceScale scale(state.interfacePercent);
+            documents.host->Resize(screen);
+            // The canvas follows the interface's size.
+            const Render::CanvasTransform right = RightOf(screen);
             Document::GiveTheArt(scene, documents);
             static_cast<void>(windows->Show(*view, right));
             documents.list.ClearCommands();
             windows->Draw(right, documents.list);
             ExpectTheSameVertices(Document::Vertices(documents, *m_art), ported->second.vertices);
+            ++drawn;
         }
+        EXPECT_GT(drawn, 0u);
         ExpectNoWarning(documents.sink);
     }
 
