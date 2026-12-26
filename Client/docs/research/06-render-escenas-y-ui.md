@@ -7557,6 +7557,10 @@ la escala física como velocidad de animación de las aves.
   capa 1 igual a 5; Crywolf lee el flag del héroe. Move selecciona acción; FullMovement hace flock,
   matriz, sorteo de longitud y altura que pisa Z. Los efectos `0x618/4`, `0x697/0` y `0x610/8`
   reciben el dueño del mismo slot. Los sorteos condicionales de sonido/timer permanecen en orden.
+  En el mapa 54 (la espera de la entrada al mundo) un pez nace sin elegir modelo y conserva el del slot, del
+  último juego. El original todavía tiene ese BMD (`0x6070a3` suelta sólo 0..159); MuRet suelta los de la fauna
+  con su mapa, y un modelo que la biblioteca no tiene vale como un BMD sin acciones: el pez nada sin animarse
+  (`FaunaStepTest.AFishSwimsWithoutTheModelOfTheLastMap`, `GameSceneTest.WaitsForTheWorldWithTheFishOfTheLastGame`).
 
 En tormenta, el prefijo de aves conserva `%40`, posición, efecto `0xc2/3`, sonido lógico `0x42`
 y luz dinámica negativa alrededor del héroe. Su creador `0x518cf0 → 0x51ae9b → 0x51a9b1` no
