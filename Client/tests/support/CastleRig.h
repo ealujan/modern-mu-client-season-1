@@ -8,7 +8,11 @@
 #include "Render/Frame/SceneText.h"
 #include "Render/ScreenLayout.h"
 #include "support/CastleScenes.h"
+#include "support/GuiParity.h"
+#include "support/GuiScenes.h"
 #include "support/SkinDocuments.h"
+
+#include <gtest/gtest.h>
 
 #include <array>
 #include <cstdint>
