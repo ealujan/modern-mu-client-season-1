@@ -1,0 +1,20 @@
+<rml>
+<head>
+    <style>
+        body {
+            width: 640dp;
+            height: 480dp;
+            pointer-events: none;
+        }
+        mu-text {
+            display: block;
+            position: absolute;
+        }
+    </style>
+</head>
+<!-- Labels over the world as a data-for of records, one mu-text each (over the world Task 2). -->
+<body data-model="registros">
+    <mu-text data-for="item : registros" data-attr-text="item.texto" data-style-left="item.left + 'dp'"
+             data-style-top="item.top + 'dp'"></mu-text>
+</body>
+</rml>
