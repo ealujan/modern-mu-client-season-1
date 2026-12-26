@@ -277,6 +277,7 @@ Notes:
 - `window` is the window's corner and size; `grid` (8 x 15 cells) and the buttons `deposit`, `withdraw` and `lock`
   count from it. A document without a zone keeps the original's box.
 - The cross that closes the warehouse is the inventory's (`npcClose`).
+- `zenKind` is `poco` (under 100,000), `cien-mil`, `millon` or `diez-millones` (from 10,000,000).
 
 ## agreement
 
