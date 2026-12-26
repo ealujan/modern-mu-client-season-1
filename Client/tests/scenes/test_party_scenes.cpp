@@ -1088,7 +1088,14 @@ TEST_F(TheWindowsAreDrawnAtTheirPointsTest, EachOneSitsBetweenItsNeighbours)
         if (m_guiPoints[point].frame == frame && std::ranges::find(texts, "Level: 50") != texts.end())
             character = m_guiPoints[point].events;
     }
-    const auto confirm = textAt("Confirmar");
+    // Window 0x2000's document, by its accept button's label.
+    std::optional<std::size_t> confirm;
+    for (std::size_t point = points; point < m_guiPoints.size() && !confirm; ++point)
+    {
+        const std::vector<std::string>& texts = m_guiPoints[point].texts;
+        if (m_guiPoints[point].frame == frame && std::ranges::find(texts, "Confirmar") != texts.end())
+            confirm = m_guiPoints[point].events;
+    }
     // The old windows are the documents' now: the last GUI flush before the request is theirs (the chat's), after the
     // commands' and the guild master's points.
     std::optional<std::size_t> friends;

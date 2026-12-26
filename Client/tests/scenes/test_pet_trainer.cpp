@@ -480,6 +480,20 @@ TEST(PetTrainerTest, TheHiddenThirdMenuButtonOnlyEatsTheClick)
     }
 }
 
+// The third button's box is a layout like the other two: the click it spends follows it.
+TEST(PetTrainerTest, TheHiddenThirdMenuButtonFollowsItsBox)
+{
+    constexpr std::int32_t Down = 100;
+    PetTrainer trainer(Maps.front(), Client::PetTrainer::TrainerMenuMode);
+    trainer.world->GameUi().npcLayouts.trainer.menu[2].top += Down;
+    ASSERT_TRUE(trainer.Step(ButtonX, MenuY + 2 * MenuStep).HasValue());
+    EXPECT_TRUE(trainer.world->Mouse().pendingClick);
+    ASSERT_TRUE(trainer.Step(ButtonX, MenuY + 2 * MenuStep + Down).HasValue());
+    EXPECT_FALSE(trainer.world->Mouse().pendingClick);
+    EXPECT_EQ(trainer.world->Panels().delegated.trainer, Client::PetTrainer::TrainerMenuMode);
+    EXPECT_TRUE(trainer.sent.empty());
+}
+
 // 0x44b5aa..0x44b5dc: the menu's close button, with the 31 in the clear; with something in the box, the 1211 and it
 // stays open.
 TEST(PetTrainerTest, TheMenuCloseButtonClosesUnlessTheBoxHasItems)

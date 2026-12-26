@@ -5,8 +5,7 @@
  * from the model). The documents take no input: the game keeps every press, and reads the places it clicks from the
  * zones (mu-zone) below.
  *
- * An item's kind (`mark`) is a word the model gives; each kind has its colour in `mu-tint` as SetWarningColor sets it
- * (0x5e22d0). A skin recolours a kind here.
+ * An item's kind (`mark`) is a word the model gives; celdas.rcss gives each kind its colour.
  */
 
 body {
@@ -22,17 +21,6 @@ mu-img, mu-text, mu-help, mu-number, div {
 
 #window { left: 450dp; top: 0dp; width: 190dp; height: 433dp; }
 .beside #window { left: 260dp; }
-
-/* The kinds of the slots' and the cells' backgrounds, SetWarningColor's colours. */
-[mark="normal"] { mu-tint: 1 1 1 1; }
-[mark="gris"] { mu-tint: 0.8 0.8 0.8 1; }
-[mark="encima"] { mu-tint: 0.6 0.7 1 1; }
-[mark="rechazada"] { mu-tint: 1 0.2 0.1 1; }
-[mark="joya"] { mu-tint: 0.5 1 0.6 1; }
-[mark="gastada"] { mu-tint: 0.8 0.7 0 1; }
-[mark="muy-gastada"] { mu-tint: 0.8 0.5 0 1; }
-[mark="casi-rota"] { mu-tint: 0.8 0.3 0.3 1; }
-[mark="rota"] { mu-tint: 1 0 0 1; }
 
 /* The window's two backgrounds, 190 wide. */
 #back-top { left: 0dp; top: 0dp; width: 190dp; height: 256dp; }
@@ -52,26 +40,8 @@ mu-img, mu-text, mu-help, mu-number, div {
 #slot-10, #slot-zone-10 { left: 55dp; top: 152dp; width: 20dp; height: 20dp; }
 #slot-11, #slot-zone-11 { left: 115dp; top: 152dp; width: 20dp; height: 20dp; }
 
-/* The grid, 8 × 8 cells of 20 from its top left (0x5e3660): the cells fill it in rows. */
+/* The grid, 8 × 8 cells of 20 from its top left (0x5e3660); celdas.rcss places its cells. */
 #grid, #grid-zone { left: 15dp; top: 200dp; width: 160dp; height: 160dp; }
-.cell, .cell mu-img { width: 20dp; height: 20dp; }
-.cell mu-img { left: 0dp; top: 0dp; }
-.cell:nth-child(8n+1) { left: 0dp; }
-.cell:nth-child(8n+2) { left: 20dp; }
-.cell:nth-child(8n+3) { left: 40dp; }
-.cell:nth-child(8n+4) { left: 60dp; }
-.cell:nth-child(8n+5) { left: 80dp; }
-.cell:nth-child(8n+6) { left: 100dp; }
-.cell:nth-child(8n+7) { left: 120dp; }
-.cell:nth-child(8n+8) { left: 140dp; }
-.cell:nth-child(-n+8) { top: 0dp; }
-.cell:nth-child(n+9):nth-child(-n+16) { top: 20dp; }
-.cell:nth-child(n+17):nth-child(-n+24) { top: 40dp; }
-.cell:nth-child(n+25):nth-child(-n+32) { top: 60dp; }
-.cell:nth-child(n+33):nth-child(-n+40) { top: 80dp; }
-.cell:nth-child(n+41):nth-child(-n+48) { top: 100dp; }
-.cell:nth-child(n+49):nth-child(-n+56) { top: 120dp; }
-.cell:nth-child(n+57):nth-child(-n+64) { top: 140dp; }
 
 /* The title in a box of 120, the zen's background, its label and its amount (0x5f23e1 and 0x5f2441). */
 #title { left: 35dp; top: 12dp; }

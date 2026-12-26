@@ -12,6 +12,7 @@
 #include "Guild/GuildState.h"
 #include "Hud/CharacterView.h"
 #include "Hud/CommandsView.h"
+#include "Hud/GridNumbersView.h"
 #include "Hud/InventoryView.h"
 #include "Items/ItemsState.h"
 #include "Kernel/CameraTour.h"
@@ -112,6 +113,8 @@ struct RuntimeStates
     // the scene, with their pointer to it); empty, the HUD draws no inventory window and only the ported place falls
     // back.
     Hud::InventoryPorts inventoryPorts{};
+    // The other grids' numbers: the same, for stage 28.
+    Hud::GridNumbersPorts gridNumbersPorts{};
     // The party's documents (its window, list and life bars) and the commands' window's: the same, for their stages.
     Party::PartyWindowState partyWindow{};
     Hud::CommandsPorts commandsPorts{};

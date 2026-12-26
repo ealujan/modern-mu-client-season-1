@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Kernel/ItemState.h"
+#include "Kernel/WindowLayouts.h"
 
 #include <array>
 #include <cstddef>
@@ -81,6 +82,8 @@ struct PersonalShopState
     // own one open.
     std::int32_t windowX = 0;
     std::int32_t windowY = 0;
+    // The two windows' places (the original's by default).
+    PersonalShopLayout layout;
     // 0x78aba60 (.bss 0): the dialog 0x91 that 0x5eba70 opened: 1 the title's, 2 the price's. The price answer
     // (0x5dc7b2) and the answered title (0x5ea30a) set it back to 0.
     std::int32_t dialogMode = 0;

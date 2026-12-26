@@ -127,6 +127,7 @@ Hud::ModuleStates HudModuleStatesOf(Kernel::WorldState& world)
                              .tables = runtime.tables,
                              .partyWindow = runtime.partyWindow,
                              .inventory = &runtime.inventoryPorts,
+                             .gridNumbers = &runtime.gridNumbersPorts,
                              .commands = &runtime.commandsPorts,
                              .character = &runtime.characterPorts,
                              .dialogs = &runtime.dialogPorts,

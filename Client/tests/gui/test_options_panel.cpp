@@ -22,7 +22,11 @@
 #include "Gui/SelectionWindows.h"
 #include "Gui/TooltipWindows.h"
 #include "Gui/GuiModel.h"
+#include "Gui/GridNumbersWindows.h"
 #include "Gui/InventoryWindows.h"
+#include "Gui/AgreementWindows.h"
+#include "Gui/NpcShopWindows.h"
+#include "Gui/VaultWindows.h"
 #include "Gui/KeepScreen.h"
 #include "Gui/OptionsSettings.h"
 #include "Gui/OptionsTarget.h"
@@ -976,6 +980,10 @@ TEST_F(OptionsPanelTest, ContractsFileListsTheModels)
                           m_log};
     BarModel bar;
     InventoryModel inventory;
+    GridNumbersModel gridNumbers;
+    NpcShopModel shop;
+    VaultModel vault;
+    AgreementModel agreement;
     CharacterModel character;
     PetModel pet;
     QuestModel quest;
@@ -1009,10 +1017,14 @@ TEST_F(OptionsPanelTest, ContractsFileListsTheModels)
     const std::string skillTooltipNotes = TooltipContractNotesOf(TooltipDocument::Skill);
     const std::string setTooltipNotes = TooltipContractNotesOf(TooltipDocument::Set);
     const std::string helpsNotes = TooltipContractNotesOf(TooltipDocument::Helps);
-    const std::array<ModelContract, 39> models{{{m_model, OptionsActions},
+    const std::array<ModelContract, 43> models{{{m_model, OptionsActions},
                                                 {keepModel, KeepScreenActions},
                                                 {bar.Model(), {}},
                                                 {inventory.Model(), {}, {}, InventoryContractNotes},
+                                                {gridNumbers.Model(), {}},
+                                                {shop.Model(), {}, {}, NpcShopContractNotes},
+                                                {vault.Model(), {}, {}, VaultContractNotes},
+                                                {agreement.Model(), {}, {}, AgreementContractNotes},
                                                 {character.Model(), {}, {}, CharacterContractNotes},
                                                 {pet.Model(), {}, {}, PetContractNotes},
                                                 {quest.Model(), {}, {}, QuestContractNotes},

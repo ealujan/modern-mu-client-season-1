@@ -39,6 +39,7 @@
 #include "Kernel/ItemState.h"
 #include "Kernel/TradeState.h"
 #include "Kernel/PersonalShopState.h"
+#include "Kernel/WindowLayouts.h"
 #include "Tables/TextIndex.h"
 
 #include <algorithm>
@@ -119,19 +120,6 @@ constexpr std::uint8_t NoAnswer = 0xff;
 // 0x5ea324..0x5ea32e
 constexpr std::int32_t ShopWindowX = 0x104;
 constexpr std::int32_t ShopWindowY = 0;
-// 0x5ea31e..0x5ea35d: the open button, in absolute x.
-constexpr std::int32_t OpenButtonLeft = 0x122;
-constexpr std::int32_t OpenButtonRight = 0x15a;
-constexpr std::int32_t FootButtonTop = 0x18c;
-constexpr std::int32_t FootButtonBottom = 0x1a4;
-// 0x5eaa54..0x5eaa6a: the close one, from the window's x.
-constexpr std::int32_t CloseButtonLeft = 0x69;
-constexpr std::int32_t CloseButtonWidth = 0x38;
-// 0x5eafc8..0x5eaff9
-constexpr std::int32_t TitleBoxLeft = 0x14;
-constexpr std::int32_t TitleBoxWidth = 0x96;
-constexpr std::int32_t TitleBoxTop = 0x41;
-constexpr std::int32_t TitleBoxHeight = 0x18;
 // 0x5ea37a..0x5ea3d5: the 32 cells of 0x78ab0b8, of 8 columns, and their slot from 0x4c.
 constexpr std::int32_t ShopColumns = 8;
 // 0x5eaa3b: text 1119 (0x770f130), with type 2; 0x5ea9c8: the box's 1131 (0x770ff40).
@@ -639,15 +627,20 @@ Core::Expected<void, std::string> StepThePersonalShopWindow(const Ui::GameUiCont
     shops.windowX = ShopWindowX;
     shops.windowY = ShopWindowY;
     bool& click = context.world.Mouse().pendingClick;
-    if (InRect(context, OpenButtonLeft, FootButtonTop, OpenButtonRight, FootButtonBottom) && click)
+    // 0x5ea31e..0x5ea35d, 0x5eaa54..0x5eaa6a and 0x5eafc8..0x5eaff9: the open button, the close one and the title.
+    const auto on = [&context, &shops](const Kernel::LayoutBox& box)
+    {
+        const std::int32_t left = shops.windowX + box.left;
+        const std::int32_t top = shops.windowY + box.top;
+        return InRect(context, left, top, left + box.width, top + box.height);
+    };
+    if (on(shops.layout.open) && click)
     {
         if (auto pressed = PressTheOpenButton(context, panels, confirmBox); !pressed.HasValue())
             return pressed;
     }
     // 0x5eaa54..0x5eafb2: the close button spends the click even if the shop is closed.
-    const std::int32_t x = shops.windowX;
-    if (InRect(context, x + CloseButtonLeft, FootButtonTop, x + CloseButtonLeft + CloseButtonWidth, FootButtonBottom) &&
-        click)
+    if (on(shops.layout.close) && click)
     {
         click = false;
         if (shops.ownOpen != 0)
@@ -657,9 +650,7 @@ Core::Expected<void, std::string> StepThePersonalShopWindow(const Ui::GameUiCont
         }
     }
     // 0x5eafc8..0x5eb00b.
-    const std::int32_t left = shops.windowX + TitleBoxLeft;
-    const std::int32_t top = shops.windowY + TitleBoxTop;
-    if (InRect(context, left, top, left + TitleBoxWidth, top + TitleBoxHeight) && click)
+    if (on(shops.layout.title) && click)
         OpenTheShopDialog(context.world, ShopTitleMode);
     return {};
 }

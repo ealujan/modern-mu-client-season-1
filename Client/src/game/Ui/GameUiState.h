@@ -3,6 +3,7 @@
 #include "Render/CanvasTransform.h"
 #include "Ui/BarDragons.h"
 #include "Ui/ChatLog.h"
+#include "Kernel/WindowLayouts.h"
 
 #include <array>
 #include <cstddef>
@@ -67,6 +68,8 @@ struct GameUiState
     // their grids in the inventory (0x5e571c) and the cursor item (0x5d8d50).
     std::int32_t npcWindowX = 0;
     std::int32_t npcWindowY = 0;
+    // The places of the windows that use that corner, and of the trainer and the keypad (the original's by default).
+    Kernel::NpcWindowLayouts npcLayouts;
     // 0x6c9320 (.data −1): the HUD's skill tooltip. 0x636dfa resets it to −1 each step.
     std::int32_t skillTooltip = -1;
     // 0x78a9bac and 0x78a9ba8 (0x5a06a4, 0x5a06ba).

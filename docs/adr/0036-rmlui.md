@@ -282,3 +282,25 @@ local one is the shared build of 6.3; CI's static Linux triplet adds roughly the
   `Main` in 15 states, on both backends and at both sizes. The raven's orders, the siege's skill, the sale's warning and
   the letter portrait's help were not captured: the offscreen tests (`test_skill_tooltip_pixels`,
   `test_item_tooltip_pixels`, `test_help_pixels`) stand for them.
+- **Step 6, the numbers over the other grids (shop Task 3, 2026-12-25).** `grillas-numeros.rml` (model `gridNumbers`) is
+  a season1 document drawn at the HUD's stage 28, after the inventory's numbers, from `Hud::GridNumbersView`: the
+  shop's, the trade's, the vault's, the chaos box's, the personal shops' and the trainer's grids; their ported drawing
+  is deleted. The pixel claim: every recorded state, the art pixel for pixel offscreen, 0 px on OpenGL and on SDL GPU
+  (lavapipe), at 1024 × 768 and 1920 × 1080; there are no texts, and the digits' vertices are compared one by one
+  (`ExpectTheSameVertices`). The document has no zones: the game places each number.
+- **Step 6, the NPC shop (shop Task 6, 2026-12-25).** `tienda.rml` (model `shop`) is a season1 document drawn at the
+  HUD's stage 18 from `Npc::ShopView`; its ported drawing is deleted. The pixel claim: every recorded state, the art
+  pixel for pixel offscreen, 0 px on OpenGL and on SDL GPU (lavapipe), at 1024 × 768 and 1920 × 1080; the texts vertex
+  by vertex (`ExpectTheSameVertices`). The window's places come from the document's zones: a skin that moves one moves
+  its click, its 3D items and its numbers.
+- **Step 6, the warehouse and window 0x2000 (shop Task 7, 2026-12-25).** `baul.rml` (model `vault`) and `acuerdo.rml`
+  (model `agreement`) are season1 documents drawn at the HUD's stage 18 from `Npc::VaultView` and `Npc::AgreementView`;
+  their ported drawing is deleted. The pixel claim: the art pixel for pixel offscreen, 0 px on OpenGL and SDL GPU
+  (lavapipe), at 1024 × 768 and 1920 × 1080, for every recorded state; the texts vertex by vertex. Their places come
+  from the documents' zones.
+  The real client agrees for this family's three items (2026-12-26): 0 px against the `Main` of main in 13 states of the
+  shop, the warehouse, window 0x2000 and the numbers of the trade and the personal shop, on both backends and at both
+  sizes, and the same screens after each click. The packets are the same too, but for how many times a held click on
+  "repair all" sends its own: once or twice in both, by the frame. The cells' marks, a castle's tax above 0 and the
+  numbers of the chaos box and the trainer were not captured: `test_npc_window_pixels` and `test_grid_number_pixels`
+  stand for them.

@@ -1,0 +1,186 @@
+# shop Task 8: the batch at the window's draw. "in <state>" and "out <state>" are its entry and exit in the
+# recording's scene; "in frame <name>" and "out frame <name>" the ones of a real GuiScene frame.
+layer 1024x768 in tp-cerrada
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out tp-cerrada
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in tp-cerrada
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out tp-cerrada
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 in tp-propia
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out tp-propia
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 in tp-propia
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out tp-propia
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 in tp-propia-abierta
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out tp-propia-abierta
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 in tp-propia-abierta
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out tp-propia-abierta
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 in tp-propia-titulo
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out tp-propia-titulo
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 in tp-propia-titulo
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out tp-propia-titulo
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 in tp-propia-abierta-titulo
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out tp-propia-abierta-titulo
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 in tp-propia-abierta-titulo
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out tp-propia-abierta-titulo
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 in tp-propia-encima-de-abrir
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out tp-propia-encima-de-abrir
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 in tp-propia-encima-de-abrir
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out tp-propia-encima-de-abrir
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 in tp-propia-apretado-salir
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out tp-propia-apretado-salir
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 in tp-propia-apretado-salir
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out tp-propia-apretado-salir
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 in tp-titulo-de-36
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out tp-titulo-de-36
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 in tp-titulo-de-36
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out tp-titulo-de-36
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 in tp-titulo-acentuado
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out tp-titulo-acentuado
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 in tp-titulo-acentuado
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out tp-titulo-acentuado
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 2560x1440 in tp-propia-franja-100
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 2560x1440 out tp-propia-franja-100
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 2560x1440 in tp-propia-abierta-franja-100
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 2560x1440 out tp-propia-abierta-franja-100
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 2560x1440 in tp-propia-franja-150
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 2560x1440 out tp-propia-franja-150
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 2560x1440 in tp-propia-abierta-franja-150
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 2560x1440 out tp-propia-abierta-franja-150
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 in tp-otra-titulo
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out tp-otra-titulo
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 in tp-otra-titulo
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out tp-otra-titulo
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 in tp-otra-sin-titulo
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out tp-otra-sin-titulo
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 in tp-otra-sin-titulo
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out tp-otra-sin-titulo
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 in tp-otra-con-la-propia-abierta
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out tp-otra-con-la-propia-abierta
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 in tp-otra-con-la-propia-abierta
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out tp-otra-con-la-propia-abierta
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 in tp-modo-0
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out tp-modo-0
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 in tp-modo-0
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out tp-modo-0
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 in tp-reloj-pulso-medio
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out tp-reloj-pulso-medio
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 in tp-reloj-pulso-medio
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out tp-reloj-pulso-medio
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 in tp-reloj-pulso-75
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out tp-reloj-pulso-75
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 in tp-reloj-pulso-75
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out tp-reloj-pulso-75
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 in tp-otra-reloj-pulso-75
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out tp-otra-reloj-pulso-75
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 in tp-otra-reloj-pulso-75
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out tp-otra-reloj-pulso-75
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 in tp-celdas
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out tp-celdas
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 in tp-celdas
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out tp-celdas
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 in tp-otra-celdas
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out tp-otra-celdas
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 in tp-otra-celdas
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out tp-otra-celdas
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 in tp-celda-desconocida-primera
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out tp-celda-desconocida-primera
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 in tp-celda-desconocida-primera
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out tp-celda-desconocida-primera
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 in frame tienda-personal
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out frame tienda-personal
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 in frame tienda-personal-otra
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out frame tienda-personal-otra
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 in frame tienda-personal
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out frame tienda-personal
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 in frame tienda-personal-otra
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out frame tienda-personal-otra
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1

@@ -1,0 +1,68 @@
+<rml>
+<head>
+    <link type="text/rcss" href="baul.rcss"/>
+    <link type="text/rcss" href="celdas.rcss"/>
+</head>
+<body data-model="vault">
+<!-- 18. 0x5f4e30, from the window's corner. -->
+<div id="window" mu-zone="window">
+    <!-- 0x5ee220: the two backgrounds. -->
+    <mu-img id="back-top" src="Data/Interface/Item_Back01.jpg" mode="alpha" uv="0 0 0.7421875 1"/>
+    <mu-img id="back-bottom" src="Data/Interface/Item_Back02.jpg" mode="alpha" uv="0 0 0.7421875 0.69140625"/>
+    <!-- 0x5e3660: the 8 × 15 boxes, Item_box empty and InventoryBox2 with an item, each in its kind. -->
+    <div id="grid">
+        <div data-for="item : cells" class="cell">
+            <mu-img data-if="item.filled" src="Data/Interface/InventoryBox2.jpg" mode="alpha" uv="0 0 0.625 0.6666667"
+                    data-attr-mark="item.mark"/>
+            <mu-img data-if="!item.filled" src="Data/Interface/Item_box.jpg" mode="alpha" uv="0 0 1 1"
+                    data-attr-mark="item.mark"/>
+        </div>
+    </div>
+    <!-- 0x5f4eba: the title, bold white on dark grey and centered in 120, yellow when the warehouse is locked. -->
+    <mu-text id="title" font="bold" text-color="ffdcdcdc" background="ff141414" box="120" mode="alpha"
+             data-attr-text="title" data-attr-tint="locked ? '1 1 0 1' : '1 1 1 1'"/>
+    <!-- 0x5f4f84: the stored zen over its background, and 0x5f5327: the fee, its label in red. -->
+    <mu-img id="zen-back" src="Data/Interface/Item_Money.jpg" mode="alpha" uv="0 0 0.8828125 0.5625"/>
+    <mu-text id="zen-label" font="bold" text-color="ff96dcff" background="ff282828" mode="alpha"
+             data-attr-text="zenLabel"/>
+    <mu-text id="zen" font="bold" background="ff282828" mode="alpha" data-attr-text="zen"
+             data-attr-text-color="zenKind == 'poco' ? 'ff96dcff' : (zenKind == 'cien-mil' ? 'ff18c900' : (zenKind == 'millon' ? 'ff0096ff' : 'ff0000ff'))"/>
+    <mu-text id="fee-label" font="bold" text-color="ff0000ff" background="ff282828" mode="alpha"
+             data-attr-text="feeLabel"/>
+    <mu-text id="fee" font="bold" text-color="ff96dcff" background="ff282828" mode="alpha" data-attr-text="fee"/>
+    <!-- 0x5f56d5: deposit, withdraw and the lock, each pressed with the left button down over it, and its help. A
+         button is one div: its art, its help and its zone, which a skin moves with one rule. -->
+    <div id="deposit">
+        <mu-img class="art" src="Data/Interface/Money_01.jpg" mode="alpha" uv="0 0 0.75 0.75"/>
+        <mu-img class="pressed" data-if="depositPressed" src="Data/Interface/Money_02.jpg" mode="alpha"
+                uv="0 0 0.75 0.75"/>
+        <mu-help class="help" data-if="depositHelpShown" mode="alpha" data-attr-text="depositHelpText"/>
+        <div id="deposit-zone" mu-zone="deposit"></div>
+    </div>
+    <div id="withdraw">
+        <mu-img class="art" src="Data/Interface/Money_01.jpg" mode="alpha" uv="0 0 0.75 0.75"/>
+        <mu-img class="pressed" data-if="withdrawPressed" src="Data/Interface/Money_02.jpg" mode="alpha"
+                uv="0 0 0.75 0.75"/>
+        <mu-help class="help" data-if="withdrawHelpShown" mode="alpha" data-attr-text="withdrawHelpText"/>
+        <div id="withdraw-zone" mu-zone="withdraw"></div>
+    </div>
+    <div id="lock">
+        <mu-img class="art" data-if="!locked" src="Data/Interface/lock_01.jpg" mode="alpha" uv="0 0 0.75 0.75"/>
+        <mu-img class="art" data-if="locked" src="Data/Interface/lock_03.jpg" mode="alpha" uv="0 0 0.75 0.75"/>
+        <mu-img class="pressed" data-if="!locked && lockPressed" src="Data/Interface/lock_02.jpg" mode="alpha"
+                uv="0 0 0.75 0.75"/>
+        <mu-img class="pressed" data-if="locked && lockPressed" src="Data/Interface/lock_04.jpg" mode="alpha"
+                uv="0 0 0.75 0.75"/>
+        <mu-help class="help" data-if="lockHelpShown" mode="alpha" data-attr-text="lockHelpText"/>
+        <!-- 0x5f5889: with the password keypad open, the lock pressed once more. -->
+        <mu-img class="pressed" data-if="!locked && keypadOpen" src="Data/Interface/lock_02.jpg" mode="alpha"
+                uv="0 0 0.75 0.75"/>
+        <mu-img class="pressed" data-if="locked && keypadOpen" src="Data/Interface/lock_04.jpg" mode="alpha"
+                uv="0 0 0.75 0.75"/>
+        <div id="lock-zone" mu-zone="lock"></div>
+    </div>
+    <!-- Where the game picks, from the window's corner; each button holds its own zone. -->
+    <div id="grid-zone" mu-zone="grid"></div>
+</div>
+</body>
+</rml>

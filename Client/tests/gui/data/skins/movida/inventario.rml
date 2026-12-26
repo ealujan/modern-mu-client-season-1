@@ -1,6 +1,7 @@
 <rml>
 <head>
     <link type="text/rcss" href="../season1/inventario.rcss"/>
+    <link type="text/rcss" href="../season1/celdas.rcss"/>
     <!-- This skin has its grid 10 units lower than the game's, and its cross at the top right, where it also closes an
          NPC's window (it has no npcClose zone); the rest is season1's. -->
     <style>

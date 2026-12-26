@@ -16,6 +16,7 @@
 #include "Gui/DialogWindows.h"
 #include "Gui/DuelWindows.h"
 #include "Gui/FrontEndFields.h"
+#include "Gui/GridNumbersWindows.h"
 #include "Gui/GuiHost.h"
 #include "Gui/GuiModel.h"
 #include "Gui/GuiUnits.h"
@@ -25,6 +26,9 @@
 #include "Gui/KeepScreen.h"
 #include "Gui/MessageWindows.h"
 #include "Gui/MoveFields.h"
+#include "Gui/NpcShopWindows.h"
+#include "Gui/VaultWindows.h"
+#include "Gui/AgreementWindows.h"
 #include "Gui/OldWindowDocuments.h"
 #include "Gui/OptionsPanel.h"
 #include "Gui/OptionsSettings.h"
@@ -278,6 +282,14 @@ struct WindowModel
     {
         if (inventory.has_value())
             return inventory->Model();
+        if (gridNumbers.has_value())
+            return gridNumbers->Model();
+        if (npcShop.has_value())
+            return npcShop->Model();
+        if (vault.has_value())
+            return vault->Model();
+        if (agreement.has_value())
+            return agreement->Model();
         if (party.has_value())
             return party->Model();
         if (commands.has_value())
@@ -327,6 +339,10 @@ struct WindowModel
     std::optional<KeepScreen> keep;
     std::optional<BarModel> bar;
     std::optional<InventoryModel> inventory;
+    std::optional<GridNumbersModel> gridNumbers;
+    std::optional<NpcShopModel> npcShop;
+    std::optional<VaultModel> vault;
+    std::optional<AgreementModel> agreement;
     std::optional<CharacterModel> character;
     std::optional<PetModel> pet;
     std::optional<QuestModel> quest;
@@ -421,6 +437,30 @@ inline std::unique_ptr<WindowModel> ModelFor(std::string_view window, OptionsTar
     {
         auto opened = std::make_unique<WindowModel>(std::string(InventoryModelName));
         opened->inventory.emplace();
+        return opened;
+    }
+    if (std::ranges::find(GridNumbersDocuments, window) != GridNumbersDocuments.end())
+    {
+        auto opened = std::make_unique<WindowModel>(std::string(GridNumbersModelName));
+        opened->gridNumbers.emplace();
+        return opened;
+    }
+    if (std::ranges::find(NpcShopDocuments, window) != NpcShopDocuments.end())
+    {
+        auto opened = std::make_unique<WindowModel>(std::string(NpcShopModelName));
+        opened->npcShop.emplace();
+        return opened;
+    }
+    if (std::ranges::find(VaultDocuments, window) != VaultDocuments.end())
+    {
+        auto opened = std::make_unique<WindowModel>(std::string(VaultModelName));
+        opened->vault.emplace();
+        return opened;
+    }
+    if (std::ranges::find(AgreementDocuments, window) != AgreementDocuments.end())
+    {
+        auto opened = std::make_unique<WindowModel>(std::string(AgreementModelName));
+        opened->agreement.emplace();
         return opened;
     }
     if (std::ranges::find(CharacterDocuments, window) != CharacterDocuments.end())
@@ -559,6 +599,10 @@ inline std::vector<WindowSet> WindowSets()
     { sets.push_back({.documents = {documents.begin(), documents.end()}}); };
     family(BarDocuments);
     family(InventoryDocuments);
+    family(GridNumbersDocuments);
+    family(NpcShopDocuments);
+    family(VaultDocuments);
+    family(AgreementDocuments);
     family(CharacterDocuments);
     family(PetDocuments);
     family(QuestDocuments);

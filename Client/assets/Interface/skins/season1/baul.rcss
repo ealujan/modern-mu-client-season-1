@@ -1,0 +1,45 @@
+/*
+ * season1's warehouse (0x5f4e30) on the Right canvas: one dp is a reference unit, and every place and size is the ported
+ * drawing's own number from the window's corner, at 260, 0. The document takes no input: the game keeps every press,
+ * and reads the places it clicks from the zones (mu-zone) below. The cross that closes it is the inventory's.
+ *
+ * A cell's kind (`mark`) is a word the model gives; celdas.rcss gives each kind its colour.
+ */
+
+body {
+    width: 640dp;
+    height: 480dp;
+    pointer-events: none;
+}
+
+mu-img, mu-text, mu-help, div {
+    position: absolute;
+    display: block;
+}
+
+#window { left: 260dp; top: 0dp; width: 190dp; height: 433dp; }
+
+/* The window's two backgrounds, 190 wide. */
+#back-top { left: 0dp; top: 0dp; width: 190dp; height: 256dp; }
+#back-bottom { left: 0dp; top: 256dp; width: 190dp; height: 177dp; }
+
+/* The grid, 8 × 15 cells of 20 (celdas.rcss places them). */
+#grid, #grid-zone { left: 15dp; top: 50dp; width: 160dp; height: 300dp; }
+
+/* The title in a box of 120. */
+#title { left: 35dp; top: 12dp; }
+
+/* The stored zen, its background 113 × 18, and the fee below. */
+#zen-back { left: 50dp; top: 352.7dp; width: 113dp; height: 18dp; }
+#zen-label { left: 20dp; top: 355dp; }
+#zen { left: 60dp; top: 355dp; }
+#fee-label { left: 50dp; top: 374dp; }
+#fee { left: 120dp; top: 374dp; }
+
+/* The buttons at the foot, 24 × 24: one rule places each, with its art, its help 13 above and its zone. */
+#deposit, #withdraw, #lock { width: 24dp; height: 24dp; top: 390dp; }
+#deposit { left: 26dp; }
+#withdraw { left: 76dp; }
+#lock { left: 126dp; }
+.art, .pressed, #deposit-zone, #withdraw-zone, #lock-zone { left: 0dp; top: 0dp; width: 24dp; height: 24dp; }
+.help { left: 0dp; top: -13dp; }
