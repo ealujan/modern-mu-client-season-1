@@ -1,7 +1,8 @@
 # The quads of each state (support/WorldLabelScenes.h) as the ported code drew them (over the world Task 1), at
 # 1024 x 768 and 1920 x 1080: stage 1 of the 2D pass (texto-*), stage 2 (monstruo*, piso-*) or stage 5 of the HUD
-# (barra*; barras-tres-segundo is the frame after barras-tres). A text is a quad named by its pixels. The line after
-# each case's quads is the batch it leaves.
+# (barra*; barras-tres-segundo draws the HUD again after barras-tres, without stages 1 and 2, so its DC and
+# durability flag are not a frame's). A text is a quad named by its pixels. The line after each case's quads is the
+# batch it leaves.
 layer 1024x768 texto-uno
 quad alpha 3f800000 3f800000 3f800000 3f800000 43e08000 43e00000 00000000 00000000 43e08000 43d98000 00000000 3ed028f6 440fc000 43d98000 3efc051f 3ed028f6 440fc000 43e00000 3efc051f 00000000 text 4128c61d0aa2730d
 leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
@@ -129,6 +130,12 @@ quad opaque 3f800000 3f800000 3f800000 3f800000 43360000 443c0000 00000000 00000
 leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
 layer 1920x1080 monstruo-260-largo
 quad opaque 3f800000 3f800000 3f800000 3f800000 440a8000 44848000 00000000 00000000 440a8000 4482e000 00000000 3ed028f6 44180000 4482e000 3e580a3d 3ed028f6 44180000 44848000 3e580a3d 00000000 text 9dd1bb436437ed2d
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 monstruo-260-once
+quad opaque 3f800000 3f800000 3f800000 3f800000 43300000 443c0000 00000000 00000000 43300000 4438c000 00000000 3ed028f6 43720000 4438c000 3e84051f 3ed028f6 43720000 443c0000 3e84051f 00000000 text 45afe6e00e49c9dd
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 monstruo-260-once
+quad opaque 3f800000 3f800000 3f800000 3f800000 44090000 44848000 00000000 00000000 44090000 4482e000 00000000 3ed028f6 44198000 4482e000 3e84051f 3ed028f6 44198000 44848000 3e84051f 00000000 text 45afe6e00e49c9dd
 leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
 layer 1024x768 piso-zen
 quad opaque 3f800000 3f4ccccd 3dcccccd 3f800000 43f40000 43cc0000 00000000 00000000 43f40000 43c58000 00000000 3ed028f6 44060000 43c58000 3e400a3d 3ed028f6 44060000 43cc0000 3e400a3d 00000000 text c444e8c5ab3135a5

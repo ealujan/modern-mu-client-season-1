@@ -89,6 +89,21 @@ TEST(GuiDrawList, CommandsKeepTheirOrderUntilCleared)
     EXPECT_TRUE(list.Commands().empty());
 }
 
+// The same answer decides that a text keeps its letters and that a released texture waits: a command whose mesh is
+// gone draws nothing.
+TEST(GuiDrawList, UsesASlotWhileACommandWithAMeshDrawsIt)
+{
+    GuiDrawList list;
+    const auto mesh = list.AddMesh(Triangle(), {0, 1, 2});
+    EXPECT_FALSE(list.Uses(TextureSlot{7}));
+    list.Draw({.mesh = mesh, .translation = {}, .texture = TextureSlot{7}, .scissor = std::nullopt});
+    EXPECT_TRUE(list.Uses(TextureSlot{7}));
+    EXPECT_FALSE(list.Uses(TextureSlot{8}));
+
+    list.ReleaseMesh(mesh);
+    EXPECT_FALSE(list.Uses(TextureSlot{7}));
+}
+
 TEST(GuiDrawList, TheGuiSlotsFollowTheAllianceMarks)
 {
     EXPECT_EQ(FirstGuiImageTextureSlot.value, FirstGuildUnionMarkTextureSlot.value + GuildUnionMarkTextureSlotCount);

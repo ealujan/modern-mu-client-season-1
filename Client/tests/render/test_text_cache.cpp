@@ -241,6 +241,23 @@ TEST_F(TextCacheTest, ATextStillInTheListKeepsItsSlot)
     EXPECT_EQ(cache.Size(), 4u);
 }
 
+// The left edge can cut a wide text's first box, so the list draws only the second: the whole text stays.
+TEST_F(TextCacheTest, ATextWithOnlyItsSecondBoxInTheListStays)
+{
+    TextCache cache(m_rasterizer, m_store, First, FourSlots);
+    const std::string wide(50, 'x');
+    Draw(cache, wide);
+    Draw(cache, "B");
+    Draw(cache, "C");
+    cache.KeepWhile([](TextureSlot slot) { return slot.value == First.value + 1; });
+    m_batch.Begin(Screen);
+
+    const auto drawn = cache.Draw(m_batch, 10, 20, "E", Login);
+
+    EXPECT_FALSE(drawn.HasValue());
+    EXPECT_TRUE(m_store.released.empty());
+}
+
 // Without the question, or with a slot the list no longer draws, the batch alone decides, as before.
 TEST_F(TextCacheTest, WithoutTheQuestionTheCacheEvictsAsBefore)
 {

@@ -79,9 +79,10 @@ public:
     [[nodiscard]] Core::Expected<void, std::string> DrawBoxed(SpriteBatch& batch, int x, int y, std::string_view text,
                                                               const TextStyle& style, const BoxShape& box, bool clampY);
 
-    // Asked beside the batch before an entry is evicted: a slot for which `stillDrawn` is true is still to be drawn by
+    // Asked beside the batch before an entry is evicted: a slot for which `stillToDraw` is true is still to be drawn by
     // whoever owns it (a GUI draw list, which holds the texts of many batches). Without it, the batch alone decides.
-    void KeepWhile(std::function<bool(TextureSlot)> stillDrawn);
+    // What it captures must outlive the cache.
+    void KeepWhile(std::function<bool(TextureSlot)> stillToDraw);
 
     // GetTextExtentPointA, to place the text before drawing it (RightAlignedAt).
     [[nodiscard]] TextExtent Measure(FontKind font, std::string_view text) const;
@@ -149,6 +150,6 @@ private:
     Entries m_entries;
     std::map<Key, Entries::iterator, KeyLess> m_index;
     std::vector<TextureSlot> m_freeSlots;
-    std::function<bool(TextureSlot)> m_stillDrawn;
+    std::function<bool(TextureSlot)> m_stillToDraw;
 };
 } // namespace Client::Render::Text

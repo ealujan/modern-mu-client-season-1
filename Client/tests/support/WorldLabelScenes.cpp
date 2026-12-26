@@ -259,12 +259,21 @@ void AccentedMonster(HudWorld& world, LabelInputs&)
     PickAMonster(world, "Ara\xF1\xE1");
 }
 
-// The longest name an actor's bytes hold here, in the narrowest world: it reaches no edge.
+// Nine letters, the most MakeAHudTalker writes, in the narrowest world.
 void LongMonster260(HudWorld& world, LabelInputs&)
 {
     PickAMonster(world, "Abcdefghi");
     Open(world, Ui::InventoryPanel);
     Open(world, Ui::EventNpcPanel);
+}
+
+// The longest name the game shows: the ten name bytes and +0x1e3 (ActorName.cpp). It reaches no edge either.
+void ElevenLetterMonster260(HudWorld& world, LabelInputs& inputs)
+{
+    LongMonster260(world, inputs);
+    Kernel::ActorState& monster = world.world.Actors()[MonsterSlot];
+    monster.name[monster.name.size() - 1] = std::byte{'j'};
+    monster.byte1e3 = 'k';
 }
 
 // ---- the floor ---------------------------------------------------------------------------------------------------
@@ -538,6 +547,7 @@ constexpr std::array Stages{
     Staged{{"monstruo-acentos", Names, "monstruo", ""}, &AccentedMonster},
     Staged{{"monstruo-normal", Names, "monstruo", ""}, &Monster, true},
     Staged{{"monstruo-260-largo", Names, "", "monstruo-260"}, &LongMonster260},
+    Staged{{"monstruo-260-once", Names, "", "monstruo-260-largo"}, &ElevenLetterMonster260},
     Staged{{"piso-zen", Names, "", "monstruo"}, &FloorZen},
     Staged{{"piso-joya", Names, "", "piso-zen"}, &FloorJewel},
     Staged{{"piso-arcangel", Names, "", "piso-joya"}, &FloorArchangel},

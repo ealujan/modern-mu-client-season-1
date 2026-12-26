@@ -92,13 +92,13 @@ void Season1Services::MakeTheCaches(const Render::Text::IGlyphRasterizer& raster
     m_straightCache = std::make_unique<Render::Text::TextCache>(
         rasterizer, m_straightStore, Render::FirstGuiStraightTextTextureSlot, Render::GuiStraightTextTextureSlotCount);
     // Each element has a batch of its own: what earlier elements drew is in the list, and keeps its letters.
-    const auto stillDrawn = [&render = m_render](Render::TextureSlot slot)
+    const auto stillToDraw = [&render = m_render](Render::TextureSlot slot)
     {
         const Render::GuiDrawList* list = render.Filling();
         return list != nullptr && list->Uses(slot);
     };
-    m_cache->KeepWhile(stillDrawn);
-    m_straightCache->KeepWhile(stillDrawn);
+    m_cache->KeepWhile(stillToDraw);
+    m_straightCache->KeepWhile(stillToDraw);
 }
 
 void Season1Services::ForgetTheTexts()
@@ -112,6 +112,7 @@ void Season1Services::ForgetTheTexts()
     m_cache.reset();
     m_straightCache.reset();
     MakeTheCaches(*m_rasterizer);
+    m_loggedTexts.clear();
 }
 
 Render::Text::TextCache* Season1Services::Text(Render::GuiBlend blend)

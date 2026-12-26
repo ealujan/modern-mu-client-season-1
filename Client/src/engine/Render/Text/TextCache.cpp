@@ -196,9 +196,9 @@ void TextCache::DrawPiecesAtPixels(SpriteBatch& batch, const Entry& entry, int p
     }
 }
 
-void TextCache::KeepWhile(std::function<bool(TextureSlot)> stillDrawn)
+void TextCache::KeepWhile(std::function<bool(TextureSlot)> stillToDraw)
 {
-    m_stillDrawn = std::move(stillDrawn);
+    m_stillToDraw = std::move(stillToDraw);
 }
 
 TextExtent TextCache::Measure(FontKind font, std::string_view text) const
@@ -258,10 +258,10 @@ Core::Expected<void, std::string> TextCache::FreeSlotsFor(std::size_t boxes, con
     while (m_freeSlots.size() < boxes)
     {
         const std::vector<TextureSlot>& oldest = m_entries.back().boxes;
-        if (BatchUses(batch, oldest) || (m_stillDrawn && std::ranges::any_of(oldest, m_stillDrawn)))
+        if (BatchUses(batch, oldest) || (m_stillToDraw && std::ranges::any_of(oldest, m_stillToDraw)))
         {
             return Core::Unexpected(std::format(
-                "la caché tiene sus {} slots en textos de este lote, que todavía no se dibujó", m_slotCount));
+                "la caché tiene sus {} slots en textos que este lote o su dueño todavía no dibujaron", m_slotCount));
         }
         EvictOldest();
     }

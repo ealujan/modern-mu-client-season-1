@@ -587,7 +587,9 @@ void PlayTheQuiet(Script& script)
     scene.Stop();
 }
 
-// The still hero turns to the pointer (0x59b74c) with a C1 05 18: these three moves are far enough to one side.
+// The still hero turns to the pointer (0x59b74c) with a C1 05 18. It is a clock, not the distance of a move: every 40th
+// step it looks at the pointer and sends if it is in another eighth (GameHeroFacing.cpp). These three frames are the
+// script's updates 80, 120 and 160, so a frame added before them moves the packets to other labels.
 void ExpectTheTurns(const std::vector<std::string>& lines)
 {
     std::vector<std::string> turned;

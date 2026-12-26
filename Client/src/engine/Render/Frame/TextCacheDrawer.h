@@ -26,6 +26,13 @@ public:
     // between them; without it, each logs its own.
     TextCacheDrawer(Render::Text::TextCache& cache, Render::SpriteBatch& batch, Core::Log& log,
                     std::set<std::string>* logged = nullptr);
+    ~TextCacheDrawer() override = default;
+
+    // A copy of a drawer that logs on its own would log what the first already did.
+    TextCacheDrawer(const TextCacheDrawer&) = delete;
+    TextCacheDrawer& operator=(const TextCacheDrawer&) = delete;
+    TextCacheDrawer(TextCacheDrawer&&) = delete;
+    TextCacheDrawer& operator=(TextCacheDrawer&&) = delete;
 
     [[nodiscard]] Render::Text::TextExtent Measure(Render::Text::FontKind font, std::string_view text) const override;
     // The growth of the letters on the batch's window (Render::Text::LetterGrowth).
