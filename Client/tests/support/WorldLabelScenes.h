@@ -1,0 +1,128 @@
+#pragma once
+
+#include "Core/PixelSize.h"
+#include "Kernel/WorldState.h"
+#include "Render/Text/FontSet.h"
+#include "Render/Text/TextStyle.h"
+#include "Tables/GameData.h"
+#include "support/GuiParity.h"
+#include "support/GuiScenes.h"
+#include "support/HudNoticeScenes.h"
+
+#include <array>
+#include <cstdint>
+#include <span>
+#include <string>
+#include <string_view>
+#include <vector>
+
+// The labels over the world before they move to documents (over the world Task 1): the queued 3D texts (the 2D pass's
+// stage 1), the picked monster's name and the floor items' names (stage 2) and the life bars (the HUD's stage 5), each
+// drawn by the game's own functions on a HudScene's world, with a flat projection that places a point where a state
+// says. What a state queues goes through the queue's own writer and a floor item arrives as the 20's bytes, read and
+// placed by the floor's own pass. Recorded in data/world-labels/.
+namespace Client::Tests
+{
+enum class LabelLayer : std::uint8_t
+{
+    Texts,
+    Names,
+    LifeBars,
+};
+
+// A recorded state: `twin` names a state it draws the same quads as, `differsFrom` one it must not.
+struct LabelState
+{
+    std::string_view name;
+    LabelLayer layer = LabelLayer::Texts;
+    std::string_view twin{};
+    std::string_view differsFrom{};
+};
+
+[[nodiscard]] std::span<const LabelState> LabelStates();
+
+inline constexpr std::array<Core::PixelSize, 2> LabelScreens{{{1024, 768}, {1920, 1080}}};
+
+// What a piece finds in the DC, the measures and the durability flag, and leaves there.
+struct LabelGlobals
+{
+    Render::Text::FontKind font = Render::Text::FontKind::Normal;
+    Render::Text::TextColors colors{};
+    std::int32_t measureWidth = 0;
+    std::int32_t measureHeight = 0;
+    std::uint8_t durabilityWarning = 0;
+
+    friend bool operator==(const LabelGlobals& left, const LabelGlobals& right)
+    {
+        return left.font == right.font && left.colors.text == right.colors.text &&
+               left.colors.background == right.colors.background && left.measureWidth == right.measureWidth &&
+               left.measureHeight == right.measureHeight && left.durabilityWarning == right.durabilityWarning;
+    }
+};
+
+[[nodiscard]] LabelGlobals GlobalsOf(const Kernel::WorldState& world);
+[[nodiscard]] std::string GlobalsText(const LabelGlobals& globals);
+
+// What the frame before leaves to the 2D pass of the next one in the game: the batch of its second cursor, and the DC
+// its last writers left. A test reads both from a real frame and holds every state to them.
+[[nodiscard]] BatchHandOff BatchAtTheStartOfTheTwoD();
+[[nodiscard]] LabelGlobals GlobalsAtTheStartOfTheTwoD();
+
+struct DrawnLabels
+{
+    // The layer's quads and the batch after it ("out").
+    RecordedCase drawn;
+    BatchHandOff in{};
+    LabelGlobals inGlobals{};
+    LabelGlobals outGlobals{};
+    // The rand() of the layer, the queues before and after it, Alt, the targets, the world's width, what stopped the
+    // draw, the log's errors and every text drawn, with its font and its bytes in hex.
+    std::string after;
+};
+
+[[nodiscard]] DrawnLabels DrawnLabelState(const LabelState& state, Core::PixelSize screen,
+                                          const Tables::GameData& data);
+
+// An item on the floor: its code, level and zen, at a cell. `bits` is the skill (0x80), the luck (4) and the option
+// (3); `excellent` and `ancient` are the packet's own bytes.
+struct DroppedItem
+{
+    std::uint16_t item = 0;
+    std::uint8_t level = 0;
+    std::uint32_t zen = 0;
+    int x = 0;
+    int y = 0;
+    std::uint8_t bits = 0;
+    std::uint8_t excellent = 0;
+    std::uint8_t ancient = 0;
+};
+
+// The 20 that brings `items` to the floor's first entries, read by the game's reader, and then the floor's own pass,
+// which says which are in view and where on the screen `world.projection` puts them.
+void DropFloorItems(HudWorld& world, std::span<const DroppedItem> items);
+
+// What a real game frame (the game scene at 1920 x 1080 with its documents) hands the labels' pieces.
+struct RealFrameSeams
+{
+    // The batch at the end of a frame (the second cursor's "out") and at the next one's stage 1, with a gate's text
+    // queued; and the DC between them.
+    BatchHandOff afterTheLastCursor{};
+    BatchHandOff atStageOne{};
+    LabelGlobals globals{};
+    // The batch at the party's bars (the HUD's stage 3) with no name drawn, and with a zen pile's name under Alt.
+    BatchHandOff atThePartyWithNoNames{};
+    BatchHandOff atThePartyAfterAZenName{};
+    // What the zen pile's name went out with.
+    BatchHandOff theZenName{};
+};
+
+[[nodiscard]] RealFrameSeams ReadTheRealFrames();
+
+// The press script played on the game scene at 1920 x 1080: each frame's line followed by LabelProbe. Every point on
+// an actor or an item is an edge of its pick, searched on a scout scene of the same state.
+[[nodiscard]] std::vector<std::string> PlayedLabelScript();
+
+// The five targets, Alt's latch and switch, the durability flag and the two queues' counts. The rand() is the frame
+// line's.
+[[nodiscard]] std::string LabelProbe(const GuiScene& scene);
+} // namespace Client::Tests
