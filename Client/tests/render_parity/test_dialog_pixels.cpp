@@ -46,10 +46,6 @@ namespace
 {
 constexpr Core::PixelSize Xga{1024, 768};
 constexpr Core::PixelSize FullHd{1920, 1080};
-// 0x61ccb0's art of the dialogs: Message_box, ok, ok2, cancel and cancel2; the boxes' frame (Message_box1 and 2), the
-// paged arrows (CursorSitDown), 0xa8's button (win_button) and the bundle list's bar (win_scrollbar).
-constexpr std::array<std::uint16_t, 13> DialogArtSlots{0xf0, 0xf1,  0xf2,  0xf3,  0xf4,  0xfb, 0xfc,
-                                                       0x09, 0x646, 0x649, 0x10f, 0x667, 0x668};
 
 Render::Color ColorOf(const std::array<std::uint32_t, 4>& bits)
 {

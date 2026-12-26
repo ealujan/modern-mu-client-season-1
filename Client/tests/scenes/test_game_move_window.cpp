@@ -13,12 +13,13 @@
 #include "Render/CanvasScope.h"
 #include "Render/CanvasTransform.h"
 #include "Render/SpriteBatch.h"
-#include "Render/SpriteVertex.h"
 #include "Render/Text/FontSet.h"
 #include "Render/PackedColor.h"
 #include "Kernel/ActorState.h"
 #include "Chat/GameChat.h"
 #include "Hud/GameHud.h"
+#include "Hud/ModuleStates.h"
+#include "Hud/MoveWindowView.h"
 #include "Ui/GameUiContext.h"
 #include "Kernel/OwnCharacterRecord.h"
 #include "Session/RuntimeStates.h"
@@ -47,16 +48,14 @@
 using Client::Render::PackedColor;
 
 // The /move window (CL8 milestone 6; 06 § HUD y ventanas, "La ventana /move"): the step 0x448580 and the drawing
-// 0x448fa0. With a width of 640: a 190 window, the letter step 12, lines of 14 from y 40 and the text one pixel lower.
-// The destinations and the texts are made up; the text measures 6 columns per letter.
+// 0x448fa0 (the view its document shows). With a width of 640: a 190 window, the letter step 12, lines of 14 from y 40
+// and the text one pixel lower. The destinations and the texts are made up; the text measures 6 columns per letter.
 namespace
 {
 using Client::Crt::CrtRandom;
 using Client::Kernel::WorldState;
 using Client::Render::BlendMode;
-using Client::Render::Color;
 using Client::Render::SpriteBatch;
-using Client::Render::SpriteVertex;
 using Client::Ui::GameHudContext;
 using Client::Ui::GameUiContext;
 
@@ -68,8 +67,6 @@ constexpr std::uint32_t Seed = 0x5eed1234u;
 // 0x40b4d0: the own record, on closing, for each destination it looks at.
 constexpr std::uint32_t OwnRecordRandoms = 3848;
 constexpr PackedColor Allowed{0xffffffffu};
-constexpr PackedColor Denied{0xff1127a4u};
-constexpr PackedColor Missing{0xff1a33ffu};
 
 Client::Tables::MoveRequirement Destination(std::int32_t index, std::string name, std::int32_t level, std::uint32_t zen)
 {
@@ -93,32 +90,6 @@ CrtRandom Advanced(std::uint32_t count)
     CrtRandom random(Seed);
     random.Discard(count);
     return random;
-}
-
-struct DrawnQuad
-{
-    Color color{};
-    SpriteVertex first{};
-    SpriteVertex third{};
-};
-
-// The batch's untextured quads (those of 0x621aa0), in order.
-std::vector<DrawnQuad> ColorQuadsOf(const SpriteBatch& sprites)
-{
-    std::vector<DrawnQuad> quads;
-    const auto vertices = sprites.Vertices();
-    for (const Client::Render::DrawCommand& command : sprites.Commands())
-    {
-        if (command.texture.has_value())
-            continue;
-        for (std::size_t quad = 0; quad < command.vertexCount / 6; ++quad)
-        {
-            const std::size_t first = command.firstVertex + quad * 6;
-            quads.push_back(
-                DrawnQuad{.color = vertices[first].color, .first = vertices[first], .third = vertices[first + 2]});
-        }
-    }
-    return quads;
 }
 
 class GameMoveWindowTest : public ::testing::Test
@@ -156,6 +127,7 @@ protected:
                                               m_world->States().tables);
     }
 
+    // The overlays with a port that keeps the move window's view (what its document shows).
     Client::Core::Expected<void, std::string> Draw(std::int32_t x, std::int32_t y)
     {
         Client::Kernel::ActorState& hero = m_world->Hero();
@@ -171,7 +143,21 @@ protected:
                                .text = m_text,
                                .texts = m_drawnTexts,
                                .mouse = {.x = x, .y = y}};
-        return Client::Hud::DrawTheOverlays(context, Client::Session::HudModuleStatesOf(context.world));
+        Client::Hud::MovePorts ports;
+        ports.show = [this](const Client::Hud::MoveWindowView& view) { m_view = view; };
+        auto states = Client::Session::HudModuleStatesOf(context.world);
+        states.move = &ports;
+        m_view.reset();
+        return Client::Hud::DrawTheOverlays(context, states);
+    }
+
+    // The rows under the mouse, one flag per destination.
+    [[nodiscard]] std::vector<bool> Highlighted() const
+    {
+        std::vector<bool> highlighted;
+        for (const Client::Hud::MoveRow& row : m_view->rows)
+            highlighted.push_back(row.highlighted);
+        return highlighted;
     }
 
     void UseScreen(Client::Core::PixelSize screen)
@@ -205,6 +191,7 @@ protected:
     Client::Input::InputState m_input;
     std::vector<Client::Protocol::Outgoing> m_sent;
     std::optional<Client::Audio::SoundId> m_sound{};
+    std::optional<Client::Hud::MoveWindowView> m_view;
     SpriteBatch m_sprites;
     Client::Tests::RecordingTextDrawer m_text;
     Client::Tables::TextTable m_texts = Client::Tests::MakeTextTable(MoveTexts());
@@ -297,62 +284,52 @@ TEST_F(GameMoveWindowTest, WithoutTheChatAClickCuts)
     EXPECT_NE(stepped.Error().find("0x4487d7"), std::string::npos) << stepped.Error();
 }
 
-// 0x448fa0: the 190 × 102 background at 80 %, the red line at (3, 82) of 185 × 14, the first one's highlight under the
-// mouse; the title in bold centered at 95 and the columns at 45, 105 and 155; each destination at its y (41, 55 and 69)
-// with its colors; the 1002 at 83. The three own records and blending off at the end.
-TEST_F(GameMoveWindowTest, TheWindowDrawsItsDestinations)
+// 0x448fa0: a window 190 wide and 102 high with rows of 14, the first one's highlight under the mouse; the title
+// centered at 95 and the columns at 45, 105 and 155; each destination at its row from 41 with its color kinds; the 1002
+// on the close row from 88. The three own records, nothing drawn without the document and blending off at the end.
+TEST_F(GameMoveWindowTest, TheWindowShowsItsDestinations)
 {
     ASSERT_TRUE(Draw(50, 45).HasValue());
+    ASSERT_TRUE(m_view.has_value());
 
-    const std::vector<DrawnQuad> quads = ColorQuadsOf(m_sprites);
-    ASSERT_EQ(quads.size(), 3U);
-    EXPECT_EQ(quads[0].color, (Color{0.0f, 0.0f, 0.0f, 0.8f}));
-    EXPECT_FLOAT_EQ(quads[0].first.x, 1.0f);
-    EXPECT_FLOAT_EQ(quads[0].third.x, 191.0f);
-    EXPECT_FLOAT_EQ(quads[0].first.y, 479.0f);
-    EXPECT_FLOAT_EQ(quads[0].third.y, 480.0f - 103.0f);
-    EXPECT_EQ(quads[1].color, (Color{0.6f, 0.0f, 0.0f, 1.0f}));
-    EXPECT_FLOAT_EQ(quads[1].first.x, 3.0f);
-    EXPECT_FLOAT_EQ(quads[1].third.x, 188.0f);
-    EXPECT_FLOAT_EQ(quads[1].first.y, 480.0f - 82.0f);
-    EXPECT_FLOAT_EQ(quads[1].third.y, 480.0f - 96.0f);
-    EXPECT_EQ(quads[2].color, (Color{0.8f, 0.8f, 0.1f, 0.6f}));
-    EXPECT_FLOAT_EQ(quads[2].first.y, 480.0f - 40.0f);
+    EXPECT_TRUE(m_view->open);
+    EXPECT_EQ(m_view->width, 190);
+    EXPECT_EQ(m_view->height, 102);
+    EXPECT_EQ(m_view->rowHeight, 14);
+    EXPECT_EQ(m_view->middle, 95);
+    EXPECT_EQ(m_view->nameX, 45);
+    EXPECT_EQ(m_view->levelX, 105);
+    EXPECT_EQ(m_view->zenX, 155);
+    EXPECT_EQ(m_view->firstRowY, 41);
+    EXPECT_EQ(m_view->closeTop, 88);
+    EXPECT_EQ(m_view->title, "Viaje");
+    EXPECT_EQ(m_view->nameColumn, "Lugar");
+    EXPECT_EQ(m_view->levelColumn, "Nivel");
+    EXPECT_EQ(m_view->zenColumn, "Zen");
+    EXPECT_EQ(m_view->close, "Salir");
 
-    const auto& texts = m_text.texts;
-    ASSERT_EQ(texts.size(), 14U);
-    EXPECT_EQ(texts[0].text, "Viaje");
-    EXPECT_EQ(texts[0].x, 95 - 15);
-    EXPECT_EQ(texts[0].y, 5);
-    EXPECT_EQ(texts[0].style.font, Client::Render::Text::FontKind::Bold);
-    EXPECT_EQ(texts[0].style.colors.text, PackedColor{0xff1accffu});
-    EXPECT_EQ(texts[1].text, "Lugar");
-    EXPECT_EQ(texts[1].x, 45 - 15);
-    EXPECT_EQ(texts[1].y, 25);
-    EXPECT_EQ(texts[1].style.font, Client::Render::Text::FontKind::Normal);
-    EXPECT_EQ(texts[1].style.colors.text, PackedColor{0xffffb27fu});
-    EXPECT_EQ(texts[3].text, "Zen");
-    EXPECT_EQ(texts[3].x, 155 - 9);
-
-    const auto row = [&](std::size_t first, std::string_view name, std::string_view level, std::string_view zen, int y,
-                         PackedColor nameColor, PackedColor levelColor, PackedColor zenColor)
+    ASSERT_EQ(m_view->rows.size(), 3U);
+    const auto row = [&](std::size_t at, std::string_view name, std::string_view level, std::string_view zen,
+                         std::string_view nameKind, std::string_view levelKind, std::string_view zenKind)
     {
-        EXPECT_EQ(texts[first].text, name);
-        EXPECT_EQ(texts[first].y, y);
-        EXPECT_EQ(texts[first].style.colors.text, nameColor) << name;
-        EXPECT_EQ(texts[first + 1].text, level);
-        EXPECT_EQ(texts[first + 1].style.colors.text, levelColor) << name;
-        EXPECT_EQ(texts[first + 2].text, zen);
-        EXPECT_EQ(texts[first + 2].style.colors.text, zenColor) << name;
-        EXPECT_EQ(texts[first].style.colors.background, PackedColor{});
+        const Client::Hud::MoveRow& shown = m_view->rows[at];
+        EXPECT_EQ(shown.name, name);
+        EXPECT_EQ(shown.level, level);
+        EXPECT_EQ(shown.zen, zen);
+        EXPECT_EQ(shown.nameKind, nameKind) << name;
+        EXPECT_EQ(shown.levelKind, levelKind) << name;
+        EXPECT_EQ(shown.zenKind, zenKind) << name;
     };
-    row(4, "Campo", "10", "100", 41, Allowed, Allowed, Allowed);
-    row(7, "Bosque", "50", "100", 55, Denied, Missing, Denied);
-    row(10, "Lago", "10", "1000", 69, Denied, Denied, Missing);
-    EXPECT_EQ(texts[13].text, "Salir");
-    EXPECT_EQ(texts[13].y, 83);
-    EXPECT_EQ(texts[13].style.colors.text, Allowed);
+    row(0, "Campo", "10", "100", "permitido", "permitido", "permitido");
+    row(1, "Bosque", "50", "100", "denegado", "falta", "denegado");
+    row(2, "Lago", "10", "1000", "denegado", "denegado", "falta");
+    EXPECT_EQ(Highlighted(), (std::vector<bool>{true, false, false}));
 
+    EXPECT_TRUE(m_sprites.Vertices().empty());
+    EXPECT_TRUE(m_text.texts.empty());
+    // The last text filled, the 1002: its color in the text colors and its measure (5 letters of 6 columns).
+    EXPECT_EQ(m_world->Hud().textColors.text, Allowed);
+    EXPECT_EQ(m_world->Hud().arrowsTextWidth, 30);
     EXPECT_EQ(m_random.State(), Advanced(3 * OwnRecordRandoms).State());
     EXPECT_EQ(m_sprites.Blend(), BlendMode::Opaque);
     EXPECT_EQ(m_world->Hud().dcFont, Client::Render::Text::FontKind::Normal);
@@ -364,23 +341,27 @@ TEST_F(GameMoveWindowTest, TheHighlightNeedsAnAllowedRowAndAFreeMouse)
 {
     m_world->States().tables.moves[1].zen = 0x80000000u;
     ASSERT_TRUE(Draw(50, 60).HasValue());
-    EXPECT_EQ(ColorQuadsOf(m_sprites).size(), 2U);
-    EXPECT_EQ(m_text.texts[9].text, "-2147483648");
+    ASSERT_TRUE(m_view.has_value());
+    EXPECT_EQ(Highlighted(), (std::vector<bool>{false, false, false}));
+    EXPECT_EQ(m_view->rows[1].zen, "-2147483648");
 
     m_world->GameUi().capture = 1;
     m_sprites.Begin(Screen640);
     ASSERT_TRUE(Draw(50, 45).HasValue());
-    EXPECT_EQ(ColorQuadsOf(m_sprites).size(), 2U);
+    ASSERT_TRUE(m_view.has_value());
+    EXPECT_EQ(Highlighted(), (std::vector<bool>{false, false, false}));
 }
 
-// With no destinations, the background 60 high and the 1002 at 60 − 14 − 5; without Text.bmd, it stops.
-TEST_F(GameMoveWindowTest, AnEmptyListDrawsTheFrameAndTheClose)
+// With no destinations, a window 60 high with the 1002 on the close row from 60 - 14; without Text.bmd, it stops.
+TEST_F(GameMoveWindowTest, AnEmptyListShowsTheFrameAndTheClose)
 {
     m_world->States().tables.moves.clear();
     ASSERT_TRUE(Draw(0, 0).HasValue());
-    ASSERT_EQ(m_text.texts.size(), 5U);
-    EXPECT_EQ(m_text.texts[4].text, "Salir");
-    EXPECT_EQ(m_text.texts[4].y, 41);
+    ASSERT_TRUE(m_view.has_value());
+    EXPECT_TRUE(m_view->rows.empty());
+    EXPECT_EQ(m_view->height, 60);
+    EXPECT_EQ(m_view->closeTop, 46);
+    EXPECT_EQ(m_view->close, "Salir");
     EXPECT_EQ(m_random.State(), Seed);
 
     m_drawnTexts = nullptr;
@@ -425,31 +406,26 @@ TEST_F(GameMoveWindowTest, From1024UpItIsLaidOutAs1024)
     EXPECT_TRUE(Said("/mover Campo"));
 }
 
-// The background is 150 units wide whatever the size (1024's design): 300 pixels at 1280 × 1024 on its canvas, 337.5 at
-// 1600 × 1200, whose windows stop at 2.25× (ADR 0031 decision 10), and on a wide screen the 1440 pixels wide left
-// canvas's 337.5 pixels, from the screen's left edge.
-TEST_F(GameMoveWindowTest, TheBackgroundIsLaidOutAs1024)
+// The window is 150 units wide whatever the size (1024's design), and the caller's canvas does not change it: the
+// document puts it on the left canvas (ADR 0031 decision 10).
+TEST_F(GameMoveWindowTest, TheWindowIsLaidOutAs1024)
 {
     UseScreen(Screen1280);
     ASSERT_TRUE(Draw(0, 0).HasValue());
-    std::vector<DrawnQuad> quads = ColorQuadsOf(m_sprites);
-    ASSERT_FALSE(quads.empty());
-    EXPECT_NEAR(quads[0].third.x - quads[0].first.x, 300.0f, 1e-3f);
+    ASSERT_TRUE(m_view.has_value());
+    EXPECT_EQ(m_view->width, 150);
 
     UseScreen(Screen1600);
     ASSERT_TRUE(Draw(0, 0).HasValue());
-    quads = ColorQuadsOf(m_sprites);
-    ASSERT_FALSE(quads.empty());
-    EXPECT_NEAR(quads[0].third.x - quads[0].first.x, 337.5f, 1e-3f);
+    ASSERT_TRUE(m_view.has_value());
+    EXPECT_EQ(m_view->width, 150);
 
     UseScreen(Screen1920);
     {
         const Client::Render::CanvasScope center(m_sprites, Client::Render::Canvas::Center);
         ASSERT_TRUE(Draw(0, 0).HasValue());
     }
-    quads = ColorQuadsOf(m_sprites);
-    ASSERT_FALSE(quads.empty());
-    EXPECT_NEAR(quads[0].first.x, 2.25f, 1e-3f);
-    EXPECT_NEAR(quads[0].third.x - quads[0].first.x, 337.5f, 1e-3f);
+    ASSERT_TRUE(m_view.has_value());
+    EXPECT_EQ(m_view->width, 150);
 }
 } // namespace

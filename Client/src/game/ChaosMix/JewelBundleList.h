@@ -79,11 +79,4 @@ struct BundleVeil
     float height = 0.0f;
 };
 [[nodiscard]] GAME_API BundleVeil BundleVeilOf(const Ui::OldListFrame& frame, std::int32_t rowY);
-
-// The list of `view` as the original draws it (0x46ebe0 and 0x46f020). Leaves the blend off after a row.
-GAME_API void DrawTheBundleView(Ui::GameHudContext& context, const Ui::DialogView& view);
-
-// FillTheBundleList and DrawTheBundleView: the list as 0x4832e0 does it.
-[[nodiscard]] GAME_API Core::Expected<void, std::string>
-DrawTheBundleList(Ui::GameHudContext& context, ChaosMix::JewelMixState& jewels, std::int32_t x, std::int32_t y);
 } // namespace Client::ChaosMix

@@ -34,12 +34,18 @@ Rect DialogZones::ZoneOr(std::string_view zone, int index, Rect original) const
     return Ui::ZoneOr(m_zones, zone, index, original);
 }
 
+Rect ZoneOfTheOpeningOr(const DialogZones* zones, std::uint32_t openings, std::string_view zone, int index,
+                        Rect original)
+{
+    if (zones == nullptr)
+        return original;
+    zones->Seen(openings);
+    return zones->ZoneOr(zone, index, original);
+}
+
 Rect DialogZoneOr(const DialogPorts* ports, const DialogState& dialogs, std::string_view zone, int index, Rect original)
 {
-    if (ports == nullptr || ports->zones == nullptr)
-        return original;
-    ports->zones->Seen(dialogs.openings);
-    return ports->zones->ZoneOr(zone, index, original);
+    return ZoneOfTheOpeningOr(ports != nullptr ? ports->zones : nullptr, dialogs.openings, zone, index, original);
 }
 
 Rect DialogZoneOr(const DialogPorts* ports, const DialogState& dialogs, const DialogPlace& place)

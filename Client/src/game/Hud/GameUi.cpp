@@ -2523,7 +2523,7 @@ Core::Expected<void, std::string> StepTheGameUi(const Ui::GameUiContext& context
     // 0x636e24: 0x5ecdc0, the /move window, with nobody holding the mouse (0x5ecdd1).
     if (panels.IsOpen(Ui::MovePanel) && ui.capture == 0)
     {
-        if (auto moved = StepTheMoveWindow(left, states.tables); !moved.HasValue())
+        if (auto moved = StepTheMoveWindow(left, states.tables, states.move); !moved.HasValue())
             return moved;
     }
     ui.hovered = 0;

@@ -25,7 +25,12 @@ inline constexpr std::string_view PanelDialogContractNotes =
     "  last row is what is left of the height). A button's `kind` is `normal`, `encima`, `apretado` or\n"
     "  `deshabilitado` and `over` is `si` with the mouse on it; a skin places it with `.sitio .dentro`. There are "
     "two:\n"
-    "  `panelsButton0` and `panelsButton1`, at `panelsLeft0`, `panelsTop0` and so on.";
+    "  `panelsButton0` and `panelsButton1`, at `panelsLeft0`, `panelsTop0` and so on.\n"
+    "- The panels' dialog's zone `boton` (index 0 the OK, Yes or Confirm; 1 the No or Cancel) is where a button "
+    "lights\n"
+    "  and takes the press, so a skin that moves it inside `.dentro` moves the click. Only `left` and `top` in dp "
+    "place\n"
+    "  it. The dialog uses the game's boxes until its first draw.";
 
 struct PanelPieceFields
 {

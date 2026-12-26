@@ -30,8 +30,7 @@
 // mix, with its bundle list), bound to one model "dialogs" that holds a Ui::DialogView. dialogo-paneles.rml (the
 // panels' dialog, model "panels") and mover.rml (the /move window, model "move") are shown at their own points, each on
 // its own model, so that two shown in one frame do not write each other's rows again.
-// The documents take no input: the game keeps every press, the dialogs' on the boxes of their documents' zones; the
-// panels' and /move's documents have no zones.
+// The documents take no input: the game keeps every press, on the boxes of their documents' zones.
 
 namespace Client::GameGui
 {
@@ -40,7 +39,8 @@ inline constexpr std::string_view DialogModelName = "dialogs";
 using Ui::DialogDocumentNames;
 inline constexpr std::string_view MoveDocumentName = "mover";
 // The zones of the documents: each button's art, where the mouse lights it, and its `-clic`, where a press takes it;
-// one zone where both tests are the same (`boton`, `respuesta`, the shop's `aceptar` and `cancelar`, and the mix's
+// one zone where both tests are the same (`boton`, `respuesta`, the shop's `aceptar` and `cancelar`, /move's `fila`
+// and `cerrar`, and the mix's
 // `opcion`, `joya-separar`, `aceptar`, `cancelar` and `cerrar`); `lista`, the bundle list's frame; and `objeto`, where
 // the dialog's 3D item stands.
 inline constexpr std::array<std::string_view, 24> DialogZoneNames{
@@ -236,6 +236,9 @@ public:
     void DrawTheMoveWindow(const Render::CanvasTransform& canvas, Render::GuiDrawList& list);
     // Where the open dialog's document put its buttons, for Ui::DialogPorts::zones.
     [[nodiscard]] const Ui::DialogZones& Zones() const;
+    // The same for the panels' dialog's document and for the /move window's.
+    [[nodiscard]] const Ui::DialogZones& PanelZones() const;
+    [[nodiscard]] const Ui::DialogZones& MoveZones() const;
     // Where dialogo-pregunta's zone `objeto` puts the dialog's 3D item; the original's box until the document's first
     // draw after each opening.
     [[nodiscard]] Ui::DialogItemBox ItemBox(const Ui::DialogState& dialogs) const;
@@ -255,5 +258,7 @@ private:
     bool m_moveOpen = false;
     std::optional<Ui::DialogLayer> m_openLayer;
     Ui::DialogZones m_zones;
+    Ui::DialogZones m_panelZones;
+    Ui::DialogZones m_moveZones;
 };
 } // namespace Client::GameGui
