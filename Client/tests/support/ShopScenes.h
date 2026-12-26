@@ -166,7 +166,7 @@ struct PieceDrawing
 
 // The piece drawn over the state: the numbers (stage 28) and, at stage 18, the NPC shop, the vault and window 0x2000
 // (support/ShopNpcScenes.h); the trade and the personal shops
-// (support/TradeScenes.h); the other windows' tasks add theirs.
+// (support/TradeScenes.h); the chaos box (support/ChaosScenes.h).
 [[nodiscard]] PieceDrawing DrawThePiece(ShopScene& scene, const PieceState& state);
 
 // Where stage 27 puts the grids' 3D items over the state: the origins' bits, and the rand() and angles after them.
