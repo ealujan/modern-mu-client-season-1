@@ -2,6 +2,7 @@
 #include "Core/PixelSize.h"
 #include "support/BarArt.h"
 #include "support/CastleRig.h"
+#include "support/FontRecord.h"
 #include "support/GoldenDir.h"
 #include "support/GuiParity.h"
 #include "support/PortedBar.h"
@@ -11,6 +12,7 @@
 #include <algorithm>
 #include <filesystem>
 #include <format>
+#include <set>
 #include <string>
 #include <vector>
 
@@ -59,5 +61,74 @@ TEST(Season1CastleTest, EachStateDrawsAsThePortedWindowAt1024x768)
 TEST(Season1CastleTest, EachStateDrawsAsThePortedWindowAt1920x1080)
 {
     ExpectTheStatesOn({1920, 1080});
+}
+
+// The fonts a document asked for, showing the view on a host of its own.
+std::set<std::string> FontsOf(Client::CastleSiege::CastleLayer layer, const Client::CastleSiege::CastleViews& views)
+{
+    Client::Tests::FontRecord fonts;
+    Client::Tests::CastleWindowsRig rig({1024, 768}, nullptr, std::string(Client::Gui::Season1Skin), fonts.Letters());
+    EXPECT_NE(rig.windows, nullptr);
+    EXPECT_TRUE(rig.Ports().show(layer, views));
+    return fonts.Drawn();
+}
+
+Client::CastleSiege::CastleButtonView ShownButton(const std::string& label, Client::Render::Text::FontKind font)
+{
+    Client::CastleSiege::CastleButtonView button{.shown = true, .font = font};
+    button.look = {.width = 50, .height = 18, .label = label, .kind = "normal"};
+    return button;
+}
+
+Client::CastleSiege::CastleTextView LineOf(const std::string& text, const std::string& kind, const std::string& slot)
+{
+    return {.text = {.text = text}, .kind = kind, .slot = slot, .left = 450, .top = 125};
+}
+
+// The fonts the ported drawing used (0x64d860): the fake letters and their measures are the same in every font, so
+// neither the vertices nor the pixels tell one.
+TEST(Season1CastleTest, EachTextHasThePortedWindowsFontInTheRegistration)
+{
+    Client::CastleSiege::CastleRegistrationView view;
+    view.page = "lista";
+    view.title = {.text = "title"};
+    view.master = {.text = "master"};
+    view.guild = {.text = "guild"};
+    view.tabs = {{{.label = {.text = "first tab"}, .kind = "elegida"},
+                  {.label = {.text = "second tab"}, .kind = "normal"},
+                  {.label = {.text = "third tab"}, .kind = "normal"}}};
+    view.lines = {LineOf("header", "titulo", "cabecera"), LineOf("plain", "normal", "aviso")};
+    view.list = Client::Ui::OldListFrame{.left = 470, .top = 125, .width = 157, .height = 235};
+    view.rows = {{.top = 140, .kind = {}, .color = {}, .name = "row", .columns = {{.text = "column", .left = 550}}}};
+    view.button = ShownButton("button", Client::Render::Text::FontKind::Bold);
+    view.closeHelp = {.shown = true, .text = "close help"};
+    EXPECT_EQ(FontsOf(Client::CastleSiege::CastleLayer::Registration, {.registration = &view}),
+              (std::set<std::string>{"bold: title", "bold: master", "bold: guild", "bold: first tab",
+                                     "bold: second tab", "bold: third tab", "bold: header", "normal: plain",
+                                     "normal: row", "normal: column", "bold: button", "normal: close help"}));
+}
+
+TEST(Season1CastleTest, EachTextHasThePortedWindowsFontInTheHuntingGround)
+{
+    Client::CastleSiege::CastleHuntView view;
+    view.mode = "administrador";
+    view.title = {.text = "title"};
+    view.lines = {LineOf("head", "titulo", "cabeza"), LineOf("note", "normal", "nota-1"),
+                  LineOf("box", "normal", "casilla"), LineOf("price", "titulo", "precio"),
+                  LineOf("most", "normal", "maximo")};
+    view.fee = "fee";
+    view.edited = "edited";
+    view.unit = "unit";
+    view.editedLeft = 500;
+    view.unitLeft = 530;
+    view.buttons = {ShownButton("commit", Client::Render::Text::FontKind::Normal),
+                    ShownButton("", Client::Render::Text::FontKind::Normal),
+                    ShownButton("", Client::Render::Text::FontKind::Normal),
+                    ShownButton("enter", Client::Render::Text::FontKind::Bold)};
+    view.closeHelp = {.shown = true, .text = "close help"};
+    EXPECT_EQ(FontsOf(Client::CastleSiege::CastleLayer::Hunt, {.hunt = &view}),
+              (std::set<std::string>{"bold: title", "bold: head", "normal: note", "normal: box", "bold: price",
+                                     "normal: most", "normal: fee", "normal: edited", "normal: unit", "normal: commit",
+                                     "bold: enter", "normal: close help"}));
 }
 } // namespace
