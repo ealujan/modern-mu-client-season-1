@@ -179,7 +179,8 @@ std::optional<glm::vec2> PixelOf(const Render::Pass3D& pass, Core::PixelSize scr
     return glm::vec2(x, static_cast<float>(screen.height) - fromTheBottom);
 }
 
-// What the model shaders make of a square's color: clamped to 0 and 1, then the fog on eye |z| (Render/ModelFog.h).
+// What the model shaders make of a square's color: clamped to 0 and 1, then the fog on eye |z| (Render/ModelFog.h). The
+// numbers' fog is black (the siege's), so it scales the color.
 Render::Color TintOf(const DamageSquare& square, const std::optional<Render::ModelFog>& fog)
 {
     const auto clamped = [](float value) { return std::clamp(value, 0.0f, 1.0f); };
@@ -189,9 +190,9 @@ Render::Color TintOf(const DamageSquare& square, const std::optional<Render::Mod
         return tint;
     const float depth = std::abs(square.corners[0].position.z);
     const float factor = clamped((fog->end - depth) / (fog->end - fog->start));
-    tint.red = std::lerp(fog->color.x, tint.red, factor);
-    tint.green = std::lerp(fog->color.y, tint.green, factor);
-    tint.blue = std::lerp(fog->color.z, tint.blue, factor);
+    tint.red *= factor;
+    tint.green *= factor;
+    tint.blue *= factor;
     return tint;
 }
 } // namespace

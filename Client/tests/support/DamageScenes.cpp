@@ -57,6 +57,8 @@ constexpr std::uint8_t HighlightFlag = 0x80;
 constexpr std::uint8_t DoubleHitFlag = 0x40;
 constexpr int PoolSize = 100;
 constexpr std::uint32_t DigitAtlas = 1;
+// Every hit of a number takes the same amount, so that two states painted alike draw alike.
+constexpr std::uint16_t Amount = 120;
 
 std::vector<std::byte> HitPacket(std::uint16_t key, std::uint16_t amount, std::uint8_t type)
 {
@@ -138,6 +140,8 @@ private:
     // Cells whose number is born across the screen's left side.
     static constexpr Cell LeftEdgeAt1024{133, 120};
     static constexpr Cell LeftEdgeAt1920{132, 119};
+    // Its number is born across the top row of the world's viewport at 1280 x 1024.
+    static constexpr Cell TopEdge{131, 129};
 
     [[nodiscard]] DamageRecord Drawn(std::string_view name);
     void Start();
@@ -160,14 +164,16 @@ private:
 };
 } // namespace
 
-std::vector<std::string_view> DamageStates()
+std::vector<std::string_view> DamageStates(Core::PixelSize screen)
 {
+    if (screen == CappedViewportScreen)
+        return {"cortado-por-arriba"};
     // One state of each type on the hero and on another; then the rest.
     return {"golpe-0-heroe", "golpe-0-otro", "golpe-1-heroe", "golpe-1-otro", "golpe-2-heroe", "golpe-2-otro",
             "golpe-3-heroe", "golpe-3-otro", "golpe-4-heroe", "golpe-4-otro", "golpe-5-heroe", "golpe-5-otro",
             "golpe-6-heroe", "golpe-6-otro", "fallo-blanco", "fallo-gris", "doble", "critico", "matar", "cinco-cifras",
-            "recien-nacido", "por-morir", "tamano-grande", "tamano-15", "cortado-por-el-borde", "detras-de-la-camara",
-            "cien", "sin-numeros",
+            "recien-nacido", "desvanece-28", "desvanece-31", "desvanece-32", "por-morir", "tamano-grande", "tamano-15",
+            "cortado-por-el-borde", "detras-de-la-camara", "cien", "sin-numeros",
             // The siege's map, then Kalima's.
             "niebla-fuera", "niebla-poca", "niebla-toda", "kalima"};
 }
@@ -226,7 +232,7 @@ void DamageScene::MakeGround(std::string_view name)
     {
         const auto type = static_cast<std::uint8_t>(name[6] - '0');
         const std::uint16_t key = name.ends_with("-heroe") ? Hero().key : MonsterAt(near);
-        Hit(key, static_cast<std::uint16_t>(120 + type), type);
+        Hit(key, Amount, type);
     }
     else if (name == "fallo-blanco")
         Hit(Hero().key, 0, 0);
@@ -237,13 +243,19 @@ void DamageScene::MakeGround(std::string_view name)
     else if (name == "critico")
         Hit(MonsterAt(near), 77, HighlightFlag);
     else if (name == "matar")
-        Kill(MonsterAt(near), 345);
+        Kill(MonsterAt(near), Amount);
     else if (name == "cinco-cifras")
         Hit(MonsterAt(near), 65535, 0);
     else if (name == "recien-nacido")
     {
         // A frame between the packet and the next step: alpha 4.
         m_stepsBeforeTheDraw = 0;
+        Hit(MonsterAt(near), 123, 0);
+    }
+    else if (name.starts_with("desvanece-"))
+    {
+        // The alpha after 28, 31 and 32 steps: 0.64, 0.28 (drawn) and 0.16 (under the alpha test).
+        m_stepsBeforeTheDraw = name.ends_with("-28") ? 28 : name.ends_with("-31") ? 31 : 32;
         Hit(MonsterAt(near), 123, 0);
     }
     else if (name == "por-morir")
@@ -267,6 +279,8 @@ void DamageScene::MakeElsewhere(std::string_view name)
     }
     else if (name == "cortado-por-el-borde")
         Hit(MonsterAt(Screen().width == DamageScreens[0].width ? LeftEdgeAt1024 : LeftEdgeAt1920), 65535, 0);
+    else if (name == "cortado-por-arriba")
+        Hit(MonsterAt(TopEdge), 65535, 0);
     else if (name == "detras-de-la-camara")
         Hit(MonsterAt({HeroX + 20, HeroY - 20}), 123, 0);
     else if (name == "cien")
@@ -285,7 +299,7 @@ void DamageScene::Make(std::string_view name)
     if (name.starts_with("niebla-"))
     {
         EnterTheMap(SiegeMapNumber, SiegeX, SiegeY);
-        // Seen at about 1100, 2430 and 2900 units of depth: before the fog, in it and past its end.
+        // Seen at about 1260, 2580 and 3060 units of depth: before the fog (2000 to 2700), in it and past its end.
         const Cell cell = name == "niebla-fuera"  ? Cell{171, 199}
                           : name == "niebla-poca" ? Cell{161, 199}
                                                   : Cell{161, 208};
@@ -368,7 +382,7 @@ DamageRecord DamageScene::Drawn(std::string_view name)
 std::vector<DamageRecord> DamageScene::DrawnStates()
 {
     std::vector<DamageRecord> records;
-    for (const std::string_view state : DamageStates())
+    for (const std::string_view state : DamageStates(Screen()))
         records.push_back(Drawn(state));
     return records;
 }
