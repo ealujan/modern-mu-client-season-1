@@ -27,8 +27,10 @@
 namespace Client::Tests
 {
 // The art the documents draw: the window's two backgrounds, the close button, the tabs' and buttons' art, the list's
-// scroll bar, the checkbox's check and the cursor the arrows are drawn with.
-inline constexpr std::array<std::uint16_t, 7> CastleArtSlots{0x104, 0x105, 0x118, 0x646, 0x649, 0x64a, 0x09};
+// scroll bar (also Senior's tax arrows), the checkbox's check and the cursor the hunting ground's arrows are drawn
+// with; Senior's plan, its gates and statues, its separator and its craft's cells.
+inline constexpr std::array<std::uint16_t, 15> CastleArtSlots{0x104, 0x105, 0x118, 0x646, 0x649, 0x64a, 0x09, 0x660,
+                                                              0x661, 0x662, 0x663, 0x664, 0x115, 0x116, 0x117};
 
 struct CastleWindowsRig
 {
@@ -75,6 +77,7 @@ struct ShownCastle
     CastleSiege::CastleLayer layer{};
     CastleSiege::CastleRegistrationView registration{};
     CastleSiege::CastleHuntView hunt{};
+    CastleSiege::CastleSeniorView senior{};
     BatchHandOff out{};
 };
 
@@ -86,7 +89,7 @@ public:
     void TestBody() override {}
 };
 
-// Every state of the two windows with a document, taken from a scene that is gone when the rigs open their hosts.
+// Every state of the windows, taken from a scene that is gone when the rigs open their hosts.
 inline std::vector<ShownCastle> ShownCastleViews(Core::PixelSize screen)
 {
     std::vector<ShownCastle> shown;
@@ -96,8 +99,6 @@ inline std::vector<ShownCastle> ShownCastleViews(Core::PixelSize screen)
         return shown;
     for (const CastleState& state : CastleStates())
     {
-        if (state.name.find("senior") != std::string::npos)
-            continue;
         state.open(scene);
         ShownCastle one{.name = state.name};
         bool taken = false;
@@ -109,6 +110,8 @@ inline std::vector<ShownCastle> ShownCastleViews(Core::PixelSize screen)
                 one.registration = *views.registration;
             if (views.hunt != nullptr)
                 one.hunt = *views.hunt;
+            if (views.senior != nullptr)
+                one.senior = *views.senior;
             taken = true;
             return true;
         };
@@ -126,6 +129,8 @@ inline CastleSiege::CastleViews ViewsOf(const ShownCastle& state)
 {
     if (state.layer == CastleSiege::CastleLayer::Registration)
         return {.registration = &state.registration};
+    if (state.layer == CastleSiege::CastleLayer::Senior)
+        return {.senior = &state.senior};
     return {.hunt = &state.hunt};
 }
 } // namespace Client::Tests

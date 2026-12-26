@@ -1883,7 +1883,7 @@ Notes:
 | `masterColumns` | string |
 | `guild` | string |
 | `guildColumns` | string |
-| `tabs` | list of records (text, columns, kind) |
+| `tabs` | list of records (text, columns, kind, open, tall) |
 | `lines` | list of records (text, columns, kind, slot) |
 | `headers` | list of records (text, left, top) |
 | `rows` | list of records (top, kind, color, name, nameLeft, bandLeft, bandWidth, first, firstLeft, second, secondLeft, third, thirdLeft) |
@@ -1902,6 +1902,20 @@ Notes:
 | `closeMode` | string |
 | `closeHelpShown` | bool |
 | `closeHelpText` | string |
+| `dead` | bool |
+| `npcs` | list of records (shown, alive, chosen, statue, mode, full, life, defense, recovery) |
+| `cells` | list of records (filled, mark) |
+| `arrow0` | string |
+| `arrow1` | string |
+| `arrow2` | string |
+| `arrow3` | string |
+| `actButton` | list of records (width, height, label, labelLeft, labelTop, kind, over, font) |
+| `lifeButton` | list of records (width, height, label, labelLeft, labelTop, kind, over, font) |
+| `defenseButton` | list of records (width, height, label, labelLeft, labelTop, kind, over, font) |
+| `recoveryButton` | list of records (width, height, label, labelLeft, labelTop, kind, over, font) |
+| `applyButton` | list of records (width, height, label, labelLeft, labelTop, kind, over, font) |
+| `moneyButton` | list of records (width, height, label, labelLeft, labelTop, kind, over, font) |
+| `craftButton` | list of records (width, height, label, labelLeft, labelTop, kind, over, font) |
 
 Zones:
 
@@ -1913,11 +1927,19 @@ Zones:
 - `casilla`
 - `casilla-clic`
 - `cerrar`
+- `puerta`
+- `puerta-clic`
+- `estatua`
+- `estatua-clic`
+- `plano-clic`
+- `flecha`
+- `grilla`
 
 Notes:
 
-- `page` is the registration's (`estado`, `inscripcion`, `marcas`, `aviso` or `lista`), `mode` the hunting
-  ground's (`administrador`, `visitante`, `cerrada` or `simple`).
+- `page` is the registration's (`estado`, `inscripcion`, `marcas`, `aviso` or `lista`) or Senior's (`puertas`,
+  `estatuas`, `impuestos`, `mezcla`, `sin-permiso` or empty), `mode` the hunting ground's (`administrador`,
+  `visitante`, `cerrada` or `simple`).
 - A line's `slot` is its place: `aviso`, `aviso-2`, `inicio`, `fin`, `estado`, `proximo`, `proximo-fecha`,
   `restante`, `marcas`, `propias` or `inscriptas` in the registration; `cabeza`, `nota-1` to `nota-3`,
   `casilla`, `precio`, `maximo`, `paso-titulo`, `paso`, `entrada-1`, `entrada-2` or `cerrada-1` to `cerrada-4`
@@ -1934,3 +1956,18 @@ Notes:
   (`minusButton`) and enter 11 (`enterButton`); `lista` the guilds' list; `casilla` the checkbox and
   `casilla-clic` what the game clicks; `cerrar` the close button. The game reads nothing from `solapa` and
   `casilla`; a box a document lacks stays the original's.
+- Senior's lines: `titulo`, `vida`, `defensa`, `recuperacion`, `mejora`, `mejora-vida`, `mejora-defensa` and
+  `mejora-recuperacion` (a gate's or a statue's); `impuesto-caos`, `impuesto-tienda`, `nota-1` to `nota-3`,
+  `explicacion-1` to `explicacion-6`, `dinero` and `retiro-1` to `retiro-3` (the taxes); `sin-permiso`, `nota-1`
+  to `nota-3` and `aviso-1` to `aviso-6` (the craft). Their kinds also are `rosa` and `negro`.
+- A tab of Senior's also says whether it is `open` (`elegida` or `normal`, by the page: a `prohibida` one may be
+  open) and `tall` (`si` or `no`: the fourth follows the third).
+- `npcs` are the 6 gates or the 4 statues: `shown`, `alive`, `chosen` and `statue` (`si` or `no`), `mode` the
+  art's blend and `full`, `life`, `defense` and `recovery` the bars' widths. `dead` says the chosen one is
+  destroyed. `cells` are the craft's 32, as the other grids' (`filled` and `mark`). `arrow0` to `arrow3` are
+  `normal` or `apretada`.
+- Senior's zones: `ventana`; `solapa` and `solapa-clic` (0 to 3); `puerta` and `puerta-clic` (0 to 5), `estatua`
+  and `estatua-clic` (0 to 3) and `plano-clic`, which the game asks before them; `flecha` (0 to 3); `boton` by
+  their number: repair or buy 1 (`actButton`), life 2, defense 3, recovery 4, taxes 5 (`applyButton`), money 6 and
+  craft 7; `grilla`, the craft's cells, and `cerrar`. The craft's window is `ventana` moved 3 units to the right
+  and its grid starts 2 units above `grilla`. The game reads nothing from `solapa`, `puerta` and `estatua`.

@@ -247,6 +247,8 @@ public:
             m_world->States().npcWindows.ports.showShop = {};
         if (grid == ShopGrid::Vault)
             m_world->States().npcWindows.ports.showVault = {};
+        if (grid == ShopGrid::CastleCraft)
+            m_world->States().castleSiege.windowPorts = nullptr;
     }
     void OpenThePiece(ShopPiece piece)
     {

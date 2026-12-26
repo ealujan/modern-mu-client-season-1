@@ -19,6 +19,7 @@
 #include "support/GuiParity.h"
 #include "support/GuiScenes.h"
 #include "support/InventoryScenes.h"
+#include "support/LinesInPieces.h"
 #include "support/RecordingFrameTarget.h"
 #include "support/ShopScenes.h"
 
@@ -995,6 +996,8 @@ TEST_P(ShopGridPressTest, ThePressesDoWhatTheyDid)
     for (const ShopGrid grid : GetParam().grids)
         AddTheFirstSteps(Client::Tests::PlaceOfGrid(grid), played);
     const std::filesystem::path path = DataOf(std::format("presses-{}.txt", GetParam().file));
+    // Senior's window is a document, whose long lines are read from their quads in the pieces the text was cut in.
+    played = Client::Tests::JoinedAsRecorded(path, std::move(played));
     for (const std::string& differ : Client::Tests::CompareOrRecord(path, played, PressesHeader))
         ADD_FAILURE() << differ;
 }

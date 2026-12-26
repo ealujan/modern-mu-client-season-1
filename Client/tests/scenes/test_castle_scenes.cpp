@@ -210,15 +210,12 @@ TEST_F(CastleRecordingTest, TheRecordedCastleWindowsAreTodays)
         for (const Client::Core::PixelSize screen : Screens)
             ASSERT_NO_FATAL_FAILURE(PlayTheFrame(name, screen, recording));
     }
-    // The registration's and the hunting ground's quads are their documents' (test_season1_castle): here they draw
-    // none, and only Senior's are compared.
+    // The windows' quads are their documents' (test_season1_castle): here they draw none.
     const std::vector<RecordedCase> recorded = Client::Tests::ReadRecordedCases(DataOf("quads.txt"));
     ASSERT_EQ(recording.quads.size(), recorded.size());
     for (std::size_t at = 0; at < recorded.size(); ++at)
     {
         RecordedCase& played = recording.quads[at];
-        if (played.name.find("senior") != std::string::npos)
-            continue;
         EXPECT_TRUE(played.vertices.empty()) << played.name;
         played.vertices = recorded[at].vertices;
     }
@@ -236,7 +233,7 @@ TEST_F(CastleRecordingTest, EveryStateDiffersFromItsTwin)
 {
     std::map<std::string, std::string> looks;
     std::map<std::string, std::string> sameAs;
-    // What the two windows with a document look like is their recorded quads.
+    // What the windows look like is their recorded quads.
     const std::vector<RecordedCase> recorded = Client::Tests::ReadRecordedCases(DataOf("quads.txt"));
     for (const CastleState& state : Client::Tests::CastleStates())
     {
@@ -248,7 +245,7 @@ TEST_F(CastleRecordingTest, EveryStateDiffersFromItsTwin)
             std::vector<DrawnVertex> vertices = drawn.vertices;
             for (const RecordedCase& one : recorded)
             {
-                if (state.name.find("senior") == std::string::npos && one.name == state.name && one.screen == screen)
+                if (one.name == state.name && one.screen == screen)
                     vertices = one.vertices;
             }
             for (const DrawnVertex& vertex : vertices)
@@ -970,16 +967,25 @@ std::vector<std::string> SentIn(const std::string& line)
 }
 
 // The ported drawing handed its text drawer each tab's whole label, and a document's texts are read from the letters
-// its quads hold: the first tab's label is wider than its box, so only the columns in view are there (one cut at each
-// of the two places it is drawn from). Their quads are compared in test_season1_castle and test_castle_pixels.
+// its quads hold: a label wider than its box has only the columns in view. Their quads are compared in
+// test_season1_castle and test_castle_pixels.
 std::string WithTheWholeTabLabel(std::string line)
 {
-    constexpr std::array<std::string_view, 2> InView{"|formaciones del Siege|", "|maciones del Si|"};
-    for (const std::string_view shown : InView)
+    struct Cut
     {
-        const std::size_t at = line.find(shown);
+        std::string_view shown;
+        std::string_view whole;
+    };
+    // The registration's first tab, cut at each of the two places it is drawn from, and Senior's four.
+    constexpr std::array<Cut, 3> Cuts{{{"|formaciones del Siege|", "|Informaciones del Siege |"},
+                                       {"|maciones del Si|", "|Informaciones del Siege |"},
+                                       {"|astle gate|rdian stat|justar Taxa|loja do Re|",
+                                        "|Castle gate|Guardian statue|Ajustar Taxa|A loja do Rei|"}}};
+    for (const Cut& cut : Cuts)
+    {
+        const std::size_t at = line.find(cut.shown);
         if (at != std::string::npos)
-            line.replace(at, shown.size(), "|Informaciones del Siege |");
+            line.replace(at, cut.shown.size(), cut.whole);
     }
     return line;
 }

@@ -358,5 +358,10 @@ Devil Square's and Blood Castle's entrances are `plaza-del-diablo.rml` and `cast
 is `fichas.rml` (with `eventos.rcss`), and the castle's registration and hunting ground are `asedio-registro.rml` and
 `asedio-caza.rml` (with `asedio.rcss`). Their clicks come from their zones.
 
+Senior's window of the castle is `asedio-senior.rml`. Its clicks come from its zones, and so does the craft: the page
+moves the window to the left, and the chaos box's cells follow `grilla`. The art is pixel for pixel offscreen, 0 px on
+OpenGL and SDL GPU (lavapipe), at 1024 × 768 and 1920 × 1080, for every recorded state; the texts are compared vertex by
+vertex. The real client has not been looked at with this document.
+
 The event windows and the castle's registration and hunt look and answer in the real client as they did when the game
 drew them: 0 px in 34 states, both backends, both sizes.

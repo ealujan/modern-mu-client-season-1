@@ -7,7 +7,6 @@
 #include "Render/SpriteBatch.h"
 #include "Render/ReferenceScreen.h"
 #include "Render/Text/FontSet.h"
-#include "CastleSiege/CastleViewDrawing.h"
 #include "CastleSiege/CastleWindowDrawing.h"
 #include "CastleSiege/CastleWindowView.h"
 #include "Core/Windows1252.h"
@@ -18,6 +17,8 @@
 #include "Ui/GameHudContext.h"
 #include "Ui/GameWindowDrawing.h"
 #include "Kernel/WorldState.h"
+#include "Kernel/WindowLayouts.h"
+#include "Ui/GameUiState.h"
 #include "CastleSiege/CastleSiegeState.h"
 #include "Ui/OldWindowBase.h"
 #include "Ui/OldWindowDraw.h"
@@ -183,14 +184,44 @@ Core::Expected<void, std::string> DrawTheRegistrationWindow(Ui::GameHudContext& 
     return {};
 }
 
+// What Senior's window left in the batch: white and textured, in its close button's blend.
+void LeaveTheBatch(Render::SpriteBatch& sprites, const CastleSeniorView& view)
+{
+    Ui::OldDraw::WhiteWithTexture(sprites);
+    sprites.SetBlend(view.closeMode == "opaque" ? Render::BlendMode::Opaque : Render::BlendMode::Alpha);
+}
+
+// The craft's places as the page's document gives them: the window 3 units to the right of its art, and the grid 2
+// units above its cells. The corner is written again only when the window moved since the last draw.
+void TakeTheCraftsLayout(Ui::GameUiState& ui, const CastlePorts& ports)
+{
+    const std::optional<Ui::Rect> window = ports.zone(CastleLayer::Senior, "ventana", -1);
+    const std::optional<Ui::Rect> grid = ports.zone(CastleLayer::Senior, "grilla", -1);
+    if (!window || !grid)
+        return;
+    const Kernel::CastleCraftLayout layout{
+        .window = {window->x + 3, window->y, window->width, window->height},
+        .grid = {grid->x - window->x, grid->y - window->y - 2, grid->width, grid->height}};
+    if (layout.window != ui.npcLayouts.castleCraft.window)
+    {
+        ui.npcWindowX = layout.window.left;
+        ui.npcWindowY = layout.window.top;
+    }
+    ui.npcLayouts.castleCraft = layout;
+}
+
 Core::Expected<void, std::string> DrawTheSeniorWindow(Ui::GameHudContext& context, CastleSiegeState& castle,
                                                       std::int32_t tab)
 {
     CastleSeniorView view;
-    if (auto filled = CastleDraw::FillTheSenior(context, castle.senior, castle.data, tab, view); !filled.HasValue())
+    if (auto filled = CastleDraw::FillTheSenior(context, castle.senior, castle.data, tab, view, castle.windowPorts);
+        !filled.HasValue())
         return filled;
     if (!ShownByADocument(castle, CastleLayer::Senior, {.senior = &view}))
-        DrawTheSenior(context, view);
+        return {};
+    LeaveTheBatch(context.sprites, view);
+    if (view.page == "mezcla" && castle.windowPorts->zone)
+        TakeTheCraftsLayout(context.world.GameUi(), *castle.windowPorts);
     return {};
 }
 

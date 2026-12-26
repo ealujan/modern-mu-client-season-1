@@ -1,9 +1,4 @@
 file	function	canvas	address	note
-game/CastleSiege/CastleViewDrawing.cpp	Boxed	caller	0x64dd27	a helper: it draws on the canvas its caller set
-game/CastleSiege/CastleViewDrawing.cpp	NpcBars	right	0x662010	a window on the right edge, drawn by 0x5f7440 under the right canvas
-game/CastleSiege/CastleViewDrawing.cpp	SeniorTabs	right	0x6694c0	a window on the right edge, drawn by 0x5f7440 under the right canvas
-game/CastleSiege/CastleViewDrawing.cpp	Taxes	right	0x668230	a window on the right edge, drawn by 0x5f7440 under the right canvas
-game/CastleSiege/CastleViewDrawing.cpp	Text	caller	0x64dd27	a helper: it draws on the canvas its caller set
 game/CastleSiege/SiegeControlsDrawing.cpp	DrawWeaponChoice	right	0x44e930	the siege weapon window, on the right edge with the windows
 game/CastleSiege/SiegeControlsDrawing.cpp	Quad	caller	0x44e930	a helper: it draws on the canvas its caller set
 game/CastleSiege/SiegePanelDrawing.cpp	DrawBase	right	0x410261	the siege panel at x 489, against the right edge (its step reads the same canvas)

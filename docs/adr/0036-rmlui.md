@@ -312,3 +312,9 @@ local one is the shared build of 6.3; CI's static Linux triplet adds roughly the
   the base's `Main` in 34 states of Devil Square's and Blood Castle's entrances, the chips' window, the castle's
   registration and hunt and the Senior's window, on OpenGL and SDL GPU, at 1024 × 768 and 1920 × 1080, also at 75 %
   interface size, and the same screens and packets after the clicks.
+- **Step 6, Senior's window of the castle (events Task 10, 2026-12-26).** `asedio-senior.rml` is a season1 document
+  drawn at the HUD's stage 18; its ported drawing is deleted. The same pixel claim: the art pixel for pixel offscreen,
+  0 px on OpenGL and SDL GPU (lavapipe), at 1024 × 768 and 1920 × 1080, for every recorded state; the texts vertex by
+  vertex. Its clicks and the craft's window and grid come from the document's zones. Its fullest state costs a median of
+  0.7 ms (OpenGL) and 0.3 ms (SDL GPU) a frame over the deleted drawing at 1920 × 1080, six runs on lavapipe, under the
+  gate of 1.0 ms. The real client has not been looked at with this document.
