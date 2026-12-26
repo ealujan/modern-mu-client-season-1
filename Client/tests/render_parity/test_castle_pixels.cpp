@@ -12,14 +12,14 @@
 #include <string>
 #include <vector>
 
-// The castle's registration and hunting ground windows drawn by season1's documents are the ported ones, pixel for
-// pixel: each recorded state, at both sizes, on OpenGL and on SDL GPU.
+// The castle's registration, Senior's and hunting ground windows drawn by season1's documents are the ported ones,
+// pixel for pixel: each recorded state, at both sizes, on OpenGL and on SDL GPU.
 namespace Client::Tests
 {
 namespace
 {
 // The states go in batches, so that no case takes long.
-constexpr std::size_t Batches = 6;
+constexpr std::size_t Batches = 14;
 
 class CastlePixelsTest : public PortedPixelsTest, public ::testing::WithParamInterface<std::size_t>
 {

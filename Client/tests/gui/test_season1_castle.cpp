@@ -24,9 +24,10 @@
 #include <string>
 #include <vector>
 
-// season1's castle registration and hunting ground windows against the ported drawing (events Task 9): each recorded
-// state, drawn by the HUD's turn with the documents' ports, gives the quads the ported drawing gave, with the colors,
-// the art and the blends, and leaves the batch as it left it (data/castle/quads.txt and handoff.txt, events Task 6).
+// season1's castle registration, Senior and hunting ground windows against the ported drawing (events Tasks 9, 10):
+// each recorded state, drawn by the HUD's turn with the documents' ports, gives the quads the ported drawing gave, with
+// the colors, the art and the blends, and leaves the batch as it left it (data/castle/quads.txt and handoff.txt, events
+// Task 6).
 namespace
 {
 using Client::Core::PixelSize;
@@ -148,6 +149,26 @@ TEST(Season1CastleTest, TheVisitorsMoneyLineIsBold)
     view.lines = {LineOf("enough", "alcanza", "precio"), LineOf("short", "no-alcanza", "entrada-1")};
     EXPECT_EQ(FontsOf(Client::CastleSiege::CastleLayer::Hunt, {.hunt = &view}),
               (std::set<std::string>{"bold: enough", "bold: short"}));
+}
+
+// The fonts the ported drawing used (0x6694c0): the buttons' come from the view, the lines' from their kind.
+TEST(Season1CastleTest, EachTextHasThePortedWindowsFontInSenior)
+{
+    Client::CastleSiege::CastleSeniorView view;
+    view.x = 257;
+    view.page = "mezcla";
+    view.title = {.text = "title"};
+    view.tabs = {{{.label = {.text = "first tab"}, .kind = "normal"},
+                  {.label = {.text = "second tab"}, .kind = "normal"},
+                  {.label = {.text = "third tab"}, .kind = "prohibida"},
+                  {.label = {.text = "fourth tab"}, .kind = "elegida"}}};
+    view.lines = {LineOf("note", "normal", "nota-1"), LineOf("warning", "negro", "aviso-1")};
+    view.buttons[6] = ShownButton("craft", Client::Render::Text::FontKind::Bold);
+    view.closeHelp = {.shown = true, .text = "close help"};
+    EXPECT_EQ(FontsOf(Client::CastleSiege::CastleLayer::Senior, {.senior = &view}),
+              (std::set<std::string>{"bold: title", "bold: first tab", "bold: second tab", "bold: third tab",
+                                     "bold: fourth tab", "normal: note", "bold: warning", "bold: craft",
+                                     "normal: close help"}));
 }
 
 // The view's vertices in `skin`, at 1024 x 768 (one reference unit is 1.6 pixels).

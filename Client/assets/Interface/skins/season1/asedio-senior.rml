@@ -1,0 +1,264 @@
+<rml>
+<head>
+    <link type="text/rcss" href="asedio.rcss"/>
+    <link type="text/rcss" href="celdas.rcss"/>
+    <link type="text/template" href="boton-viejo.rml"/>
+</head>
+<body data-model="castillo">
+<!-- 0x6694c0: Senior's window, in the order it draws: the back and the title, the tabs with the lines under the ones
+     not open, the open tab's page and the close button. `#senior` is the window: everything counts from it, and the
+     craft's page moves it. -->
+<div id="senior" mu-zone="ventana" data-attr-place="page" data-attr-dead="dead ? 'si' : 'no'">
+    <mu-img id="senior-back-top" src="Data/Interface/Item_Back01.jpg" mode="opaque" uv="0 0 0.7421875 1"/>
+    <mu-img id="senior-back-bottom" src="Data/Interface/Item_Back02.jpg" mode="opaque" uv="0 0 0.7421875 0.69140625"/>
+    <mu-text id="senior-title" font="bold" text-color="ffffffff" background="00000000" mode="alpha"
+             data-if="title != ''" data-attr-text="title" data-attr-columns="titleColumns"/>
+    <div data-for="tab : tabs">
+        <div>
+            <div class="stab" mu-zone="solapa" data-attr-mu-zone-index="it_index" data-attr-row="it_index"
+                 data-attr-open="tab.open" data-attr-kind="tab.kind" data-attr-tall="tab.tall">
+                <mu-img class="stab-art" src="Data/Interface/win_button.tga" mode="alpha" uv="0 0 0.75 0.9375"/>
+                <mu-text class="stab-text" font="bold" text-color="ffffffff" background="00000000" mode="alpha"
+                         data-attr-text="tab.text" data-attr-columns="tab.columns"/>
+            </div>
+            <div class="stab-click" mu-zone="solapa-clic" data-attr-mu-zone-index="it_index"
+                 data-attr-row="it_index"></div>
+        </div>
+    </div>
+    <div data-for="tab : tabs">
+        <div>
+            <mu-rect class="stab-line" data-if="tab.open != 'elegida'" mode="alpha" data-attr-row="it_index"/>
+        </div>
+    </div>
+
+    <!-- 0x663f40 and 0x666650: the gates and the statues. -->
+    <div data-if="page == 'puertas' || page == 'estatuas'">
+    <div data-for="line : lines">
+    <div>
+        <mu-text class="sl" mode="alpha-notest" background="00000000" data-if="line.slot == 'titulo'"
+                 data-attr-slot="line.slot" data-attr-font="line.kind == 'normal' ? 'normal' : 'bold'"
+                 data-attr-text-color="line.kind == 'rosa' ? 'ff947bbb'
+                                       : line.kind == 'negro' ? 'ff000000' : 'ffffffff'"
+                 data-attr-text="line.text" data-attr-columns="line.columns"/>
+    </div>
+    </div>
+        <mu-img id="plan" src="Data/Interface/senatusmap.jpg" mode="alpha-notest" uv="0 0 0.625 0.64453125"/>
+        <!-- The plan's box: the game asks it before the gates or statues. -->
+        <div id="plan-click" mu-zone="plano-clic"></div>
+    </div>
+    <div data-if="page == 'puertas'">
+    <div data-for="npc : npcs">
+    <div>
+        <div class="puerta" mu-zone="puerta" data-attr-mu-zone-index="it_index" data-attr-row="it_index"
+             data-attr-statue="npc.statue">
+            <div data-if="npc.alive">
+                <mu-rect class="full" mode="opaque" data-style-width="npc.full + 'dp'"/>
+                <mu-rect class="defense-back" mode="opaque"/>
+                <mu-rect class="recovery-back" mode="opaque" data-if="npc.statue == 'si'"/>
+                <mu-rect class="life" mode="opaque" data-attr-shape="'fraction-width ' + npc.life"/>
+                <div data-if="npc.statue != 'si'">
+                    <mu-rect class="edge edge-top" mode="opaque"/>
+                    <mu-rect class="edge edge-bottom" mode="opaque"/>
+                    <mu-rect class="edge edge-left" mode="opaque"/>
+                    <mu-rect class="edge edge-right" mode="opaque"/>
+                </div>
+                <mu-rect class="defense" mode="opaque" data-style-width="npc.defense + 'dp'"/>
+                <mu-rect class="recovery" mode="opaque" data-if="npc.statue == 'si'"
+                         data-style-width="npc.recovery + 'dp'"/>
+            </div>
+            <mu-img class="icon" data-if="npc.shown" data-attr-mode="npc.mode" uv="0 0 0.75 0.75"
+                    data-attr-src="npc.statue == 'si'
+                        ? (npc.chosen == 'si' ? 'Data/Interface/suho_button1.jpg' : 'Data/Interface/suho_button2.jpg')
+                        : (npc.chosen == 'si' ? 'Data/Interface/gate_button1.jpg' : 'Data/Interface/gate_button2.jpg')"/>
+            <!-- What the game clicks: 4 units under the art. -->
+            <div class="npc-click" mu-zone="puerta-clic" data-attr-mu-zone-index="it_index"></div>
+        </div>
+    </div>
+    </div>
+    </div>
+    <div data-if="page == 'estatuas'">
+    <div data-for="npc : npcs">
+    <div>
+        <div class="estatua" mu-zone="estatua" data-attr-mu-zone-index="it_index" data-attr-row="it_index"
+             data-attr-statue="npc.statue">
+            <div data-if="npc.alive">
+                <mu-rect class="full" mode="opaque" data-style-width="npc.full + 'dp'"/>
+                <mu-rect class="defense-back" mode="opaque"/>
+                <mu-rect class="recovery-back" mode="opaque" data-if="npc.statue == 'si'"/>
+                <mu-rect class="life" mode="opaque" data-attr-shape="'fraction-width ' + npc.life"/>
+                <div data-if="npc.statue != 'si'">
+                    <mu-rect class="edge edge-top" mode="opaque"/>
+                    <mu-rect class="edge edge-bottom" mode="opaque"/>
+                    <mu-rect class="edge edge-left" mode="opaque"/>
+                    <mu-rect class="edge edge-right" mode="opaque"/>
+                </div>
+                <mu-rect class="defense" mode="opaque" data-style-width="npc.defense + 'dp'"/>
+                <mu-rect class="recovery" mode="opaque" data-if="npc.statue == 'si'"
+                         data-style-width="npc.recovery + 'dp'"/>
+            </div>
+            <mu-img class="icon" data-if="npc.shown" data-attr-mode="npc.mode" uv="0 0 0.75 0.75"
+                    data-attr-src="npc.statue == 'si'
+                        ? (npc.chosen == 'si' ? 'Data/Interface/suho_button1.jpg' : 'Data/Interface/suho_button2.jpg')
+                        : (npc.chosen == 'si' ? 'Data/Interface/gate_button1.jpg' : 'Data/Interface/gate_button2.jpg')"/>
+            <!-- What the game clicks: 4 units under the art. -->
+            <div class="npc-click" mu-zone="estatua-clic" data-attr-mu-zone-index="it_index"></div>
+        </div>
+    </div>
+    </div>
+    </div>
+    <div id="act" class="senior-button" mu-zone="boton" mu-zone-index="1" data-if="page == 'puertas' || page == 'estatuas'">
+        <div data-alias-button="actButton"><template src="s1-boton"/></div>
+    </div>
+    <div id="life" class="senior-button" mu-zone="boton" mu-zone-index="2" data-if="page == 'puertas' || page == 'estatuas'">
+        <div data-alias-button="lifeButton"><template src="s1-boton"/></div>
+    </div>
+    <div id="defense" class="senior-button" mu-zone="boton" mu-zone-index="3" data-if="page == 'puertas' || page == 'estatuas'">
+        <div data-alias-button="defenseButton"><template src="s1-boton"/></div>
+    </div>
+    <div id="recovery" class="senior-button" mu-zone="boton" mu-zone-index="4" data-if="page == 'puertas' || page == 'estatuas'">
+        <div data-alias-button="recoveryButton"><template src="s1-boton"/></div>
+    </div>
+    <div data-if="page == 'puertas' || page == 'estatuas'">
+    <div data-for="line : lines">
+    <div>
+        <mu-text class="sl" mode="alpha" background="00000000" data-if="line.slot == 'vida' || line.slot == 'defensa' || line.slot == 'recuperacion'"
+                 data-attr-slot="line.slot" data-attr-font="line.kind == 'normal' ? 'normal' : 'bold'"
+                 data-attr-text-color="line.kind == 'rosa' ? 'ff947bbb'
+                                       : line.kind == 'negro' ? 'ff000000' : 'ffffffff'"
+                 data-attr-text="line.text" data-attr-columns="line.columns"/>
+    </div>
+    </div>
+        <mu-img id="separator-npc" class="separator" data-if="!dead" src="Data/Interface/Trading_line.jpg" mode="alpha"
+                uv="0 0 0.7421875 0.625"/>
+    <div data-for="line : lines">
+    <div>
+        <mu-text class="sl" mode="alpha" background="00000000" data-if="line.slot == 'mejora' || line.slot == 'mejora-vida' || line.slot == 'mejora-defensa' || line.slot == 'mejora-recuperacion'"
+                 data-attr-slot="line.slot" data-attr-font="line.kind == 'normal' ? 'normal' : 'bold'"
+                 data-attr-text-color="line.kind == 'rosa' ? 'ff947bbb'
+                                       : line.kind == 'negro' ? 'ff000000' : 'ffffffff'"
+                 data-attr-text="line.text" data-attr-columns="line.columns"/>
+    </div>
+    </div>
+    </div>
+
+    <!-- 0x668230: the taxes. -->
+    <div data-if="page == 'impuestos'">
+    <div data-for="line : lines">
+    <div>
+        <mu-text class="sl" mode="alpha" background="00000000" data-if="line.slot == 'titulo'"
+                 data-attr-slot="line.slot" data-attr-font="line.kind == 'normal' ? 'normal' : 'bold'"
+                 data-attr-text-color="line.kind == 'rosa' ? 'ff947bbb'
+                                       : line.kind == 'negro' ? 'ff000000' : 'ffffffff'"
+                 data-attr-text="line.text" data-attr-columns="line.columns"/>
+    </div>
+    </div>
+        <mu-rect class="rate-back" id="rate-back-chaos" mode="alpha" color="0.5 0.6 0.5 0.5"/>
+        <mu-rect class="rate-back" id="rate-back-store" mode="alpha" color="0.5 0.6 0.5 0.5"/>
+        <div id="arrow-0" class="arrow" mu-zone="flecha" mu-zone-index="0">
+            <mu-img class="arrow-art" src="Data/Interface/win_scrollbar.jpg" mode="alpha-notest"
+                    data-attr-uv="arrow0 == 'apretada' ? '0.8125 0.90625 -0.8125 -0.40625' : '0 0.09375 0.8125 0.40625'"/>
+        </div>
+        <div id="arrow-1" class="arrow" mu-zone="flecha" mu-zone-index="1">
+            <mu-img class="arrow-art" src="Data/Interface/win_scrollbar.jpg" mode="alpha-notest"
+                    data-attr-uv="arrow1 == 'apretada' ? '0.8125 0.5 -0.8125 -0.40625' : '0 0.5 0.8125 0.40625'"/>
+        </div>
+        <div id="arrow-2" class="arrow" mu-zone="flecha" mu-zone-index="2">
+            <mu-img class="arrow-art" src="Data/Interface/win_scrollbar.jpg" mode="alpha-notest"
+                    data-attr-uv="arrow2 == 'apretada' ? '0.8125 0.90625 -0.8125 -0.40625' : '0 0.09375 0.8125 0.40625'"/>
+        </div>
+        <div id="arrow-3" class="arrow" mu-zone="flecha" mu-zone-index="3">
+            <mu-img class="arrow-art" src="Data/Interface/win_scrollbar.jpg" mode="alpha-notest"
+                    data-attr-uv="arrow3 == 'apretada' ? '0.8125 0.5 -0.8125 -0.40625' : '0 0.5 0.8125 0.40625'"/>
+        </div>
+    <div data-for="line : lines">
+    <div>
+        <mu-text class="sl" mode="alpha-notest" background="00000000" data-if="line.slot == 'impuesto-caos' || line.slot == 'impuesto-tienda' || line.slot == 'nota-1' || line.slot == 'nota-2' || line.slot == 'nota-3'"
+                 data-attr-slot="line.slot" data-attr-font="line.kind == 'normal' ? 'normal' : 'bold'"
+                 data-attr-text-color="line.kind == 'rosa' ? 'ff947bbb'
+                                       : line.kind == 'negro' ? 'ff000000' : 'ffffffff'"
+                 data-attr-text="line.text" data-attr-columns="line.columns"/>
+    </div>
+    </div>
+    </div>
+    <div id="apply" class="senior-button" mu-zone="boton" mu-zone-index="5" data-if="page == 'impuestos'">
+        <div data-alias-button="applyButton"><template src="s1-boton"/></div>
+    </div>
+    <div data-if="page == 'impuestos'">
+    <div data-for="line : lines">
+    <div>
+        <mu-text class="sl" mode="alpha" background="00000000" data-if="line.slot == 'explicacion-1' || line.slot == 'explicacion-2' || line.slot == 'explicacion-3' || line.slot == 'explicacion-4' || line.slot == 'explicacion-5' || line.slot == 'explicacion-6'"
+                 data-attr-slot="line.slot" data-attr-font="line.kind == 'normal' ? 'normal' : 'bold'"
+                 data-attr-text-color="line.kind == 'rosa' ? 'ff947bbb'
+                                       : line.kind == 'negro' ? 'ff000000' : 'ffffffff'"
+                 data-attr-text="line.text" data-attr-columns="line.columns"/>
+    </div>
+    </div>
+        <mu-img id="separator-money" class="separator" src="Data/Interface/Trading_line.jpg" mode="alpha"
+                uv="0 0 0.7421875 0.625"/>
+    <div data-for="line : lines">
+    <div>
+        <mu-text class="sl" mode="alpha" background="00000000" data-if="line.slot == 'dinero'"
+                 data-attr-slot="line.slot" data-attr-font="line.kind == 'normal' ? 'normal' : 'bold'"
+                 data-attr-text-color="line.kind == 'rosa' ? 'ff947bbb'
+                                       : line.kind == 'negro' ? 'ff000000' : 'ffffffff'"
+                 data-attr-text="line.text" data-attr-columns="line.columns"/>
+    </div>
+    </div>
+    </div>
+    <div id="money" class="senior-button" mu-zone="boton" mu-zone-index="6" data-if="page == 'impuestos'">
+        <div data-alias-button="moneyButton"><template src="s1-boton"/></div>
+    </div>
+    <div data-if="page == 'impuestos'">
+    <div data-for="line : lines">
+    <div>
+        <mu-text class="sl" mode="alpha" background="00000000" data-if="line.slot == 'retiro-1' || line.slot == 'retiro-2' || line.slot == 'retiro-3'"
+                 data-attr-slot="line.slot" data-attr-font="line.kind == 'normal' ? 'normal' : 'bold'"
+                 data-attr-text-color="line.kind == 'rosa' ? 'ff947bbb'
+                                       : line.kind == 'negro' ? 'ff000000' : 'ffffffff'"
+                 data-attr-text="line.text" data-attr-columns="line.columns"/>
+    </div>
+    </div>
+    </div>
+
+    <!-- 0x668d50: the craft, with the chaos box's grid; without permission, its line alone. -->
+    <div data-if="page == 'mezcla' || page == 'sin-permiso'">
+    <div data-for="line : lines">
+    <div>
+        <mu-text class="sl" mode="alpha" background="00000000" data-if="line.slot == 'sin-permiso' || line.slot == 'nota-1' || line.slot == 'nota-2' || line.slot == 'nota-3'"
+                 data-attr-slot="line.slot" data-attr-font="line.kind == 'normal' ? 'normal' : 'bold'"
+                 data-attr-text-color="line.kind == 'rosa' ? 'ff947bbb'
+                                       : line.kind == 'negro' ? 'ff000000' : 'ffffffff'"
+                 data-attr-text="line.text" data-attr-columns="line.columns"/>
+    </div>
+    </div>
+    </div>
+    <div id="grid" mu-zone="grilla" data-if="page == 'mezcla'">
+        <div data-for="item : cells" class="cell">
+            <mu-img data-if="!item.filled" src="Data/Interface/Item_box.jpg" mode="alpha" uv="0 0 1 1"
+                    data-attr-mark="item.mark"/>
+            <mu-img data-if="item.filled" src="Data/Interface/InventoryBox2.jpg" mode="alpha"
+                    uv="0 0 0.625 0.6666667" data-attr-mark="item.mark"/>
+        </div>
+    </div>
+    <div data-if="page == 'mezcla' || page == 'sin-permiso'">
+    <div data-for="line : lines">
+    <div>
+        <mu-text class="sl" mode="alpha" background="00000000" data-if="line.slot == 'aviso-1' || line.slot == 'aviso-2' || line.slot == 'aviso-3' || line.slot == 'aviso-4' || line.slot == 'aviso-5' || line.slot == 'aviso-6'"
+                 data-attr-slot="line.slot" data-attr-font="line.kind == 'normal' ? 'normal' : 'bold'"
+                 data-attr-text-color="line.kind == 'rosa' ? 'ff947bbb'
+                                       : line.kind == 'negro' ? 'ff000000' : 'ffffffff'"
+                 data-attr-text="line.text" data-attr-columns="line.columns"/>
+    </div>
+    </div>
+    </div>
+    <div id="craft" class="senior-button" mu-zone="boton" mu-zone-index="7" data-if="page == 'mezcla'">
+        <div data-alias-button="craftButton"><template src="s1-boton"/></div>
+    </div>
+
+    <div id="senior-close" mu-zone="cerrar">
+        <mu-img class="art" src="Data/Interface/exit_01.jpg" data-attr-mode="closeMode" uv="0 0 0.75 0.75"/>
+        <mu-help class="senior-help" data-if="closeHelpShown" mode="alpha" data-attr-text="closeHelpText"/>
+    </div>
+</div>
+</body>
+</rml>

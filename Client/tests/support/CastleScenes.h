@@ -23,7 +23,7 @@
 #include <vector>
 
 // The castle's windows (interface step 6, family 8): a game scene where each recorded state is opened by the server's
-// packets and the game's own clicks, the ported drawing on its own batch, and what a press on them can change
+// packets and the game's own clicks, the windows' turn on its own batch, and what a press on them can change
 // (data/castle/).
 namespace Client::Tests
 {
@@ -34,7 +34,7 @@ struct CastleInputs
     Ui::Point mouse{};
 };
 
-// The ported drawing of one state: the window's quads, the batch after it, and what it leaves (with each drawn text's
+// One state's turn: the quads the game draws (none), the batch after it, and what it leaves (with each drawn text's
 // bytes and each measured one's).
 struct CastleDrawn
 {
@@ -100,9 +100,8 @@ public:
     void TheGuild(std::uint8_t status, std::string_view alliance);
     // The hero's zen: no castle packet sets it.
     void TheZen(std::uint32_t zen);
-    // The open windows' turn on a batch of its own that starts as a frame's. The views go to `ports`; without them, the
-    // registration's and the hunting ground's are taken as their documents would, keeping their texts, and Senior's
-    // is drawn.
+    // The open windows' turn on a batch of its own that starts as a frame's. The views go to `ports`; without them,
+    // they are taken as their documents would, keeping their texts.
     [[nodiscard]] CastleDrawn DrawThePiece(Core::PixelSize screen, const CastleSiege::CastlePorts* ports = nullptr);
 
     // The batch a real frame holds when the castle windows' turn of stage 18 starts (CastleRecordingTest pins it):

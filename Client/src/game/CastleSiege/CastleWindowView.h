@@ -137,6 +137,10 @@ struct CastleNpcView // a gate or a statue on the plan
 struct CastleSeniorView
 {
     std::int32_t x = 0; // 450, or 257 with the craft tab
+    // The chosen gate or statue is destroyed.
+    bool dead = false;
+    // The close button's blend, what the draw before it left: "alpha" or "opaque".
+    std::string closeMode{"alpha"};
     Ui::BoxedText title;
     // A "prohibida" tab may be the chosen one: `page` says which page is open.
     std::array<CastleTabView, 4> tabs;
@@ -166,8 +170,7 @@ struct CastleViews
     const CastleHuntView* hunt = nullptr;
 };
 
-// What the HUD asks of the castle windows' documents. Senior's window has none yet: for one it does not show, the
-// ported drawing draws Senior's view, and the other two windows are not drawn.
+// What the HUD asks of the castle windows' documents. A window that no document shows is not drawn.
 struct CastlePorts
 {
     // The layer's document laid out with its view: its zones answer for this frame.

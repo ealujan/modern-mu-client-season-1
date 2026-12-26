@@ -277,6 +277,27 @@ public:
         Help(view.closeHelp);
     }
 
+    void Of(const CastleSiege::CastleSeniorView& view)
+    {
+        Boxed(view.title);
+        for (const CastleSiege::CastleTabView& tab : view.tabs)
+            Boxed(tab.label);
+        const bool npcs = view.page == "puertas" || view.page == "estatuas";
+        for (std::size_t line = 0; line < view.lines.size(); ++line)
+        {
+            const std::string& slot = view.lines[line].slot;
+            if (slot == "explicacion-1" || slot == "retiro-1")
+                Button(view.buttons[slot == "retiro-1" ? 5 : 4]);
+            Boxed(view.lines[line].text);
+            if (npcs && line == 0)
+                for (std::size_t button = 0; button < 4; ++button)
+                    Button(view.buttons[button]);
+        }
+        if (view.page == "mezcla" || view.page == "sin-permiso")
+            Button(view.buttons[6]);
+        Help(view.closeHelp);
+    }
+
     void Of(const CastleSiege::CastleHuntView& view)
     {
         Boxed(view.title);
@@ -604,7 +625,7 @@ CastleDrawn CastleScene::DrawThePiece(Core::PixelSize screen, const CastleSiege:
         else if (layer == CastleSiege::CastleLayer::Hunt)
             texts.Of(*views.hunt);
         else
-            return false;
+            texts.Of(*views.senior);
         return true;
     };
     CastleSiege::CastleSiegeState& castle = world.States().castleSiege;

@@ -1,6 +1,7 @@
 #include "Network/Xor32Packet.h"
 #include "CastleSiege/CastleWindows.h"
 
+#include "Core/Windows1252.h"
 #include "Core/Expected.h"
 #include "Core/ILogSink.h"
 #include "Core/Log.h"
@@ -12,7 +13,6 @@
 #include "Protocol/Player/OptionData.h"
 #include "Protocol/Outgoing.h"
 #include "Protocol/CastleSiege/CastleSiege.h"
-#include "Render/Text/FontSet.h"
 #include "Ui/GameUiContext.h"
 #include "Ui/GameHudContext.h"
 #include "Chat/GameChat.h"
@@ -24,7 +24,6 @@
 #include "CastleSiege/CastleWindowView.h"
 #include "Ui/PanelDialog.h"
 #include "Ui/ChatInput.h"
-#include "Render/PackedColor.h"
 #include "Render/SpriteBatch.h"
 #include "Render/ReferenceScreen.h"
 #include "Render/TextureSlot.h"
@@ -166,11 +165,12 @@ protected:
             Context(x, y), Client::Tests::CastleStatesOf(*m_world), id, &Client::Session::AnswerThePanelDialog);
         ASSERT_TRUE(stepped.HasValue()) << stepped.Error();
     }
-    // The registration's and the hunting ground's views of a draw, as their documents get them.
+    // The windows' views of a draw, as their documents get them.
     struct Views
     {
         Client::CastleSiege::CastleRegistrationView registration;
         Client::CastleSiege::CastleHuntView hunt;
+        Client::CastleSiege::CastleSeniorView senior;
     };
     Views DrawTheViews(Client::Core::PixelSize screen = {640, 480})
     {
@@ -182,6 +182,8 @@ protected:
                 views.registration = *shown.registration;
             if (shown.hunt != nullptr)
                 views.hunt = *shown.hunt;
+            if (shown.senior != nullptr)
+                views.senior = *shown.senior;
             return true;
         };
         auto& castle = m_world->States().castleSiege;
@@ -204,6 +206,14 @@ protected:
                 if (vertices[i].x == pixelX && vertices[i].y == pixelTop)
                     return &command;
         return nullptr;
+    }
+    // The line of Senior's view at `top`; an empty one, and a failure, without it.
+    static Client::CastleSiege::CastleTextView LineAt(const Client::CastleSiege::CastleSeniorView& view,
+                                                      std::int32_t top)
+    {
+        const auto found = std::ranges::find_if(view.lines, [top](const auto& line) { return line.top == top; });
+        EXPECT_NE(found, view.lines.end()) << top;
+        return found == view.lines.end() ? Client::CastleSiege::CastleTextView{} : *found;
     }
     void ExpectTextRow(std::int32_t y, bool alpha)
     {
@@ -720,17 +730,15 @@ TEST_F(CastleWindowsTest, HuntAdminLeavesTheOpaqueBlendOfItsLastButton)
     EXPECT_TRUE(left.texture);
 }
 
-TEST_F(CastleWindowsTest, SeniorTaxesRestoreAlphaForBothInstructionsAndTheBalanceAfterTheirButtons)
+// The blends of what follows the taxes' buttons are the documents' (test_season1_castle).
+TEST_F(CastleWindowsTest, SeniorTaxesShowTheInstructionsAndTheBalanceAroundTheirButtons)
 {
     m_world->Panels().delegated.castleSiegeList = 1;
     m_world->Panels().delegated.castleSiegeListMode = 2;
-    const auto drawn = Draw();
-    ASSERT_TRUE(drawn.HasValue()) << drawn.Error();
-    ExpectTextRow(201, true);
-    ExpectTexturedAlphaQuad(450, 281, 0x117);
-    ExpectTextRow(301, true);
-    ExpectTextRow(347, true);
-    ExpectTexturedAlphaQuad(475, 395, 0x118);
+    const Views views = DrawTheViews();
+    for (const std::int32_t top : {201, 301, 347})
+        EXPECT_FALSE(LineAt(views.senior, top).text.text.empty()) << top;
+    EXPECT_EQ(views.senior.closeMode, "alpha");
     ExpectRandoms(0);
 }
 
@@ -740,26 +748,11 @@ TEST_F(CastleWindowsTest, SeniorCraftWritesItsIntroductionInWhiteNormalAndItsSte
     m_world->Panels().delegated.castleSiegeListMode = 3;
     m_world->Actors()[0].word1f2 = 0;
     m_world->Actors()[0].guildStatus = 0x80;
-    const auto drawn = Draw();
-    ASSERT_TRUE(drawn.HasValue()) << drawn.Error();
-    const auto at = [this](std::int32_t y)
-    {
-        const auto found = std::ranges::find_if(m_text.texts, [y](const auto& text) { return text.y == y; });
-        EXPECT_NE(found, m_text.texts.end()) << y;
-        return found == m_text.texts.end() ? Client::Tests::RecordedText{} : *found;
-    };
+    const Views views = DrawTheViews();
     for (const std::int32_t y : {72, 84, 96})
-    {
-        const auto line = at(y);
-        EXPECT_EQ(line.style.font, Client::Render::Text::FontKind::Normal) << y;
-        EXPECT_EQ(line.style.colors.text, Client::Render::PackedColor{0xffffffffu}) << y;
-    }
+        EXPECT_EQ(LineAt(views.senior, y).kind, "normal") << y;
     for (const std::int32_t y : {202, 214, 226, 238, 250, 262})
-    {
-        const auto line = at(y);
-        EXPECT_EQ(line.style.font, Client::Render::Text::FontKind::Bold) << y;
-        EXPECT_EQ(line.style.colors.text, Client::Render::PackedColor{0xff000000u}) << y;
-    }
+        EXPECT_EQ(LineAt(views.senior, y).kind, "negro") << y;
     ExpectRandoms(0);
 }
 
@@ -769,13 +762,10 @@ TEST_F(CastleWindowsTest, SeniorCraftWithoutTheMasterWritesOnlyItsRefusalInBoldP
     m_world->Panels().delegated.castleSiegeListMode = 3;
     m_world->Actors()[0].word1f2 = 0;
     m_world->Actors()[0].guildStatus = 0;
-    const auto drawn = Draw();
-    ASSERT_TRUE(drawn.HasValue()) << drawn.Error();
-    const auto refusal = std::ranges::find_if(m_text.texts, [](const auto& text) { return text.y == 72; });
-    ASSERT_NE(refusal, m_text.texts.end());
-    EXPECT_EQ(refusal->style.font, Client::Render::Text::FontKind::Bold);
-    EXPECT_EQ(refusal->style.colors.text, Client::Render::PackedColor{0xff947bbbu});
-    EXPECT_FALSE(std::ranges::any_of(m_text.texts, [](const auto& text) { return text.y == 84 || text.y == 202; }));
+    const Views views = DrawTheViews();
+    ASSERT_EQ(views.senior.lines.size(), 1u);
+    EXPECT_EQ(views.senior.lines[0].top, 72);
+    EXPECT_EQ(views.senior.lines[0].kind, "rosa");
 }
 
 TEST_F(CastleWindowsTest, SeniorAndRegistrationTextsKeepTheLastMeasure)
@@ -787,9 +777,8 @@ TEST_F(CastleWindowsTest, SeniorAndRegistrationTextsKeepTheLastMeasure)
     runtime.castleSiege.registration.state = 1;
     m_world->Panels().delegated.castleSiegeList = 1;
     m_world->Panels().delegated.castleSiegeListMode = 2;
-    const auto drawn = Draw();
-    ASSERT_TRUE(drawn.HasValue()) << drawn.Error();
-    EXPECT_TRUE(std::ranges::any_of(m_text.texts, [](const auto& text) { return text.y == 140; }));
+    const Views views = DrawTheViews();
+    EXPECT_FALSE(LineAt(views.senior, 140).text.text.empty());
     EXPECT_EQ(m_world->Hud().arrowsTextWidth, 77);
     EXPECT_EQ(m_world->Hud().arrowsTextHeight, 9);
 }
@@ -838,9 +827,10 @@ TEST_F(CastleWindowsTest, TheStatueRecoveryGainKeepsTheTypeOfTheGateRecordReceiv
     ASSERT_EQ(runtime.castleSiege.data.U32(Client::CastleSiege::FirstStatueAt), Client::CastleSiege::GateType);
     m_world->Panels().delegated.castleSiegeList = 1;
     m_world->Panels().delegated.castleSiegeListMode = 1;
-    const auto drawn = Draw();
-    ASSERT_TRUE(drawn.HasValue()) << drawn.Error();
-    EXPECT_TRUE(std::ranges::any_of(m_text.texts, [](const auto& text) { return text.text == "recuperación 0"; }));
+    const Views views = DrawTheViews();
+    const std::string recovery = Client::Core::DecodeWindows1252("recuperación 0");
+    EXPECT_TRUE(
+        std::ranges::any_of(views.senior.lines, [&recovery](const auto& line) { return line.text.text == recovery; }));
     ExpectRandoms(0);
 }
 

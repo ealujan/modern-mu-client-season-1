@@ -10,6 +10,8 @@
 #include "Protocol/Session/Logout.h"
 #include "Protocol/Npc/NpcWindows.h"
 #include "Chat/GameMessages.h"
+#include "Ui/GameUiState.h"
+#include "Kernel/WindowLayouts.h"
 #include "Ui/GameUiContext.h"
 #include "CastleSiege/SiegeBattleUi.h"
 #include "Kernel/WorldState.h"
@@ -247,8 +249,16 @@ Core::Expected<bool, std::string> CastlePanels::Closing(Ui::PanelId id, bool /*a
         ForgetTheZones(m_states.castle, CastleLayer::Hunt);
         return CloseHunt(m_world, m_states.castle, m_send, m_answer);
     default:
-        return CloseSenior(m_world, m_states, m_random, m_send, m_answer, ServicesOf(m_measure, m_texts, m_screen));
+        break;
     }
+    auto closed = CloseSenior(m_world, m_states, m_random, m_send, m_answer, ServicesOf(m_measure, m_texts, m_screen));
+    if (closed.HasValue() && closed.Value())
+    {
+        // Opened again, the window has the original's places until its document lays it out.
+        ForgetTheZones(m_states.castle, CastleLayer::Senior);
+        m_world.GameUi().npcLayouts.castleCraft = {};
+    }
+    return closed;
 }
 
 Core::Expected<void, std::string> CastlePanels::Refused(Ui::PanelId /*id*/)

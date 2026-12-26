@@ -1,7 +1,6 @@
 #include "CastleSiege/CastleWindowDrawing.h"
 #include "CastleSiege/CastleWindows.h"
 #include "support/EventMaps.h"
-#include "support/RecordingTextDrawer.h"
 #include "Render/Text/FontSet.h"
 
 #include "Audio/SoundId.h"
@@ -16,7 +15,6 @@
 #include "Kernel/WorldState.h"
 #include "Render/Frame/TextCacheDrawer.h"
 #include "Render/SpriteBatch.h"
-#include "Render/SpriteVertex.h"
 #include "Render/Text/TextCache.h"
 #include "Session/RuntimeStates.h"
 #include "Tables/TextTable.h"
@@ -462,36 +460,6 @@ TEST_F(CastleViewsTest, EachHuntModeHasItsSlotsKindsAndButtons)
     }
 }
 
-// The font of each text of Senior's window, B or N in the order drawn: the fake letters cannot tell them apart. The
-// other two windows' are their documents' (test_season1_castle).
-TEST_F(CastleViewsTest, EachTextOfTheWindowsHasItsFont)
-{
-    const std::vector<std::pair<std::string_view, std::string>> fonts{
-        {"senior-puerta-1", "BBBBBBNNNNNBNN"},     {"senior-puerta-1-muerta", "BBBBBBN"},
-        {"senior-estatua-1", "BBBBBBNNNNNNNBNNN"}, {"senior-impuestos-1", "BBBBBBNNNNNNBBBBBBBNBBB"},
-        {"senior-mezcla", "BBBBBNNNBBBBBBB"},      {"senior-mezcla-sin-maestro", "BBBBBB"}};
-    for (const auto& [state, expected] : fonts)
-    {
-        SCOPED_TRACE(state);
-        Clear();
-        Open(state);
-        FillFrame frame(MutableWorld(), *m_data->text);
-        Client::Tests::RecordingTextDrawer drawn{frame.sprites};
-        Client::Ui::GameHudContext context =
-            Client::Tests::HudContextOf(MutableWorld(), frame.random, frame.sound, frame.sprites, drawn);
-        context.texts = &*m_data->text;
-        const auto done = Client::CastleSiege::DrawTheCastleWindows(context, Castle());
-        ASSERT_TRUE(done.HasValue()) << done.Error();
-        std::string read;
-        for (const Client::Tests::RecordedText& text : drawn.texts)
-        {
-            const bool bold = text.style.font == FontKind::Bold;
-            read += bold ? 'B' : text.style.font == FontKind::Normal ? 'N' : '?';
-        }
-        EXPECT_EQ(read, expected);
-    }
-}
-
 TEST_F(CastleViewsTest, TheGuildNamesComeInUtf8)
 {
     Open("registro-5-lista-3");
@@ -873,8 +841,7 @@ TEST_F(CastleViewsTest, TheForbiddenTabCanBeTheOpenOne)
     EXPECT_EQ(view.tabs[2].kind, "prohibida");
 }
 
-// With ports, each window's view goes to them once and nothing else is drawn; without a `show`, only Senior's is
-// drawn by the game.
+// With ports, each window's view goes to them once; with them or without a `show`, the game draws nothing.
 TEST_F(CastleViewsTest, ThePortsTakeTheViews)
 {
     std::vector<Client::CastleSiege::CastleLayer> shown;
@@ -906,7 +873,7 @@ TEST_F(CastleViewsTest, ThePortsTakeTheViews)
             ASSERT_TRUE(done.HasValue()) << done.Error();
             const bool taken = given == &ports;
             EXPECT_EQ(shown, taken ? std::vector<CastleLayer>{layer} : std::vector<CastleLayer>{});
-            EXPECT_EQ(frame.sprites.Vertices().empty(), taken || layer != CastleLayer::Senior);
+            EXPECT_TRUE(frame.sprites.Vertices().empty());
         }
     }
 }
@@ -916,14 +883,6 @@ TEST_F(CastleViewsTest, ATabOutOfRangeChoosesNoTab)
 {
     Open("senior-puerta-1");
     MutableWorld().Panels().delegated.castleSiegeListMode = 4;
-    FillFrame frame(MutableWorld(), *m_data->text);
-    const auto done = Client::CastleSiege::DrawTheCastleWindows(frame.context, Castle());
-    ASSERT_TRUE(done.HasValue()) << done.Error();
-    // A chosen tab's top is at 48 (of 480, y up in pixels); the others' at 50.
-    const float chosenTop = 768.0f - 48.0f * 1.6f;
-    for (const Client::Render::SpriteVertex& vertex : frame.sprites.Vertices())
-        EXPECT_GT(std::abs(vertex.y - chosenTop), 0.5f);
-    // And the view says so.
     FillFrame filled(MutableWorld(), *m_data->text);
     const CastleSeniorView view = Senior(filled);
     EXPECT_EQ(view.x, 450);
