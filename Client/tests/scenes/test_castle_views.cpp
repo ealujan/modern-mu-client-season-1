@@ -284,6 +284,41 @@ TEST_F(CastleViewsTest, TheGuildListSkipsTheOthersUntilStateFour)
     EXPECT_NE(every.rows[1].name, "Talas");
 }
 
+// 0x46fe00: the headers stand 12 units above the list's box, the rows inside it, wherever the zone puts it.
+TEST_F(CastleViewsTest, AMovedListTakesItsHeadersAndRowsWithIt)
+{
+    for (const std::string_view state : {"registro-1-lista-3", "registro-5-lista-3"})
+    {
+        SCOPED_TRACE(state);
+        Clear();
+        Open(state);
+        const CastleRegistrationView before = Registration();
+        const Client::CastleSiege::CastlePorts ports{
+            .place = [](auto /*layer*/, const auto& /*views*/) {},
+            .zone = [](auto /*layer*/, std::string_view zone, int /*index*/) -> std::optional<Client::Ui::Rect>
+            {
+                if (zone != "lista")
+                    return std::nullopt;
+                return Client::Ui::Rect{450, 155, 157, 235};
+            },
+            .show = nullptr};
+        FillFrame frame(MutableWorld(), *m_data->text);
+        CastleRegistrationView moved;
+        const auto filled =
+            Client::CastleSiege::CastleDraw::FillTheRegistration(frame.context, Castle().registration, moved, &ports);
+        ASSERT_TRUE(filled.HasValue()) << filled.Error();
+        ASSERT_EQ(moved.lines.size(), before.lines.size());
+        for (std::size_t i = 0; i < moved.lines.size(); ++i)
+        {
+            EXPECT_EQ(moved.lines[i].top, 143);
+            EXPECT_EQ(moved.lines[i].left, before.lines[i].left - 20);
+        }
+        ASSERT_FALSE(moved.rows.empty());
+        ASSERT_EQ(moved.rows.size(), before.rows.size());
+        EXPECT_EQ(moved.rows[0].top, before.rows[0].top + 30);
+    }
+}
+
 TEST_F(CastleViewsTest, TheHuntViewIsEachMode)
 {
     Open("caza-1-con-zen");
