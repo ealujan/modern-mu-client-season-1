@@ -20,13 +20,15 @@
 #include <algorithm>
 #include <array>
 #include <cstddef>
-#include <cstdint>
 #include <filesystem>
 #include <format>
 #include <fstream>
 #include <ios>
 #include <iterator>
+#include <map>
+#include <functional>
 #include <optional>
+#include <ostream>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -53,10 +55,43 @@ constexpr std::size_t MixStates = 37;
 constexpr std::array<std::pair<Core::PixelSize, std::size_t>, 5> PanelAndMoveScreens{
     {{Xga, 28}, {FullHd, 28}, {{640, 480}, 4}, {{800, 600}, 1}, {{1280, 1024}, 1}}};
 
-// 0x61ccb0's art of the dialogs: Message_box, ok, ok2, cancel and cancel2; the boxes' frame (Message_box1 and 2), the
-// paged arrows (CursorSitDown), 0xa8's button (win_button) and the bundle list's bar (win_scrollbar).
-constexpr std::array<std::uint16_t, 13> DialogArtSlots{0xf0, 0xf1,  0xf2,  0xf3,  0xf4,  0xfb, 0xfc,
-                                                       0x09, 0x646, 0x649, 0x10f, 0x667, 0x668};
+// What the documents drew for each state of a set on one screen, by the state's name.
+using DrawnStates = std::map<std::string, std::vector<Tests::DrawnVertex>, std::less<>>;
+
+// How many states of a set named a plain twin, and how many an earlier state they repeat.
+struct Pairs
+{
+    std::size_t twins = 0;
+    std::size_t repeats = 0;
+
+    friend bool operator==(const Pairs&, const Pairs&) = default;
+    friend std::ostream& operator<<(std::ostream& out, const Pairs& pairs)
+    {
+        return out << pairs.twins << " twins, " << pairs.repeats << " repeats";
+    }
+};
+
+// Lesson 13, on what the documents draw: a state draws other vertices than its `twin` and the same as its `sameAs`,
+// which are both states of its set.
+void ExpectTheTwinsAndTheRepeats(const std::vector<const DialogState*>& states, const DrawnStates& drawn, Pairs& pairs)
+{
+    for (const DialogState* state : states)
+    {
+        SCOPED_TRACE(state->name);
+        if (!state->twin.empty())
+        {
+            ASSERT_TRUE(drawn.contains(state->twin)) << state->twin << " is not a state of this set";
+            EXPECT_NE(drawn.at(state->name), drawn.at(state->twin)) << "it draws what " << state->twin << " draws";
+            ++pairs.twins;
+        }
+        if (!state->sameAs.empty())
+        {
+            ASSERT_TRUE(drawn.contains(state->sameAs)) << state->sameAs << " is not a state of this set";
+            EXPECT_EQ(drawn.at(state->name), drawn.at(state->sameAs)) << "it does not draw what " << state->sameAs;
+            ++pairs.repeats;
+        }
+    }
+}
 
 class Season1DialogsTest : public Tests::GoldenDataTest
 {
@@ -68,7 +103,7 @@ protected:
         auto loaded = Tables::LoadGameData(m_dataRoot);
         ASSERT_TRUE(loaded.HasValue()) << loaded.Error();
         m_data = std::move(loaded).Value();
-        m_art.emplace(m_dataRoot, DialogArtSlots);
+        m_art.emplace(m_dataRoot, Tests::DialogArtSlots);
         ASSERT_FALSE(HasFailure());
         m_quads = Tests::ReadRecordedCases(std::filesystem::path(MU_CLIENT_TEST_DATA_DIR) / "dialogs" / "quads.txt");
         ASSERT_FALSE(m_quads.empty());
@@ -105,9 +140,10 @@ protected:
     }
 
     void ExpectTheStatesOn(DialogDocuments& windows, const std::vector<const DialogState*>& states,
-                           std::size_t expected)
+                           std::size_t expected, Pairs& pairs)
     {
         std::size_t drawn = 0;
+        DrawnStates kept;
         for (const DialogState* state : states)
         {
             SCOPED_TRACE(std::format("{} on {} x {}", state->name, windows.screen.width, windows.screen.height));
@@ -115,12 +151,14 @@ protected:
             Draw(windows, *state, scene);
             const RecordedCase* recorded = Recorded(state->name, windows.screen);
             ASSERT_NE(recorded, nullptr);
-            Tests::ExpectTheSameVertices(VerticesOf(windows), recorded->vertices);
+            const std::vector<Tests::DrawnVertex>& vertices = kept[state->name] = VerticesOf(windows);
+            Tests::ExpectTheSameVertices(vertices, recorded->vertices);
             EXPECT_EQ(Tests::HandOffOf(scene.sprites), recorded->handOff);
             EXPECT_TRUE(scene.sprites.Vertices().empty());
             drawn += recorded->vertices.empty() ? 0U : 1U;
         }
         EXPECT_EQ(drawn, expected);
+        ExpectTheTwinsAndTheRepeats(states, kept, pairs);
         Tests::ExpectNoWarning(windows.documents.sink);
     }
 
@@ -132,49 +170,57 @@ protected:
 // Every state at both sizes: the same vertices, colors, art, texts and blends, and the batch left the same.
 TEST_F(Season1DialogsTest, TheNoticeDocumentsDrawTheRecordedTexts)
 {
+    Pairs pairs;
     for (const Core::PixelSize screen : {Xga, FullHd})
     {
         DialogDocuments windows(screen);
         ASSERT_TRUE(windows.Opened());
         const std::vector<const DialogState*> states = Tests::MenuAndNoticeStates(m_data);
         ASSERT_EQ(states.size(), 67U);
-        ExpectTheStatesOn(windows, states, 66);
+        ExpectTheStatesOn(windows, states, 66, pairs);
     }
+    EXPECT_EQ(pairs, (Pairs{.twins = 70, .repeats = 6}));
 }
 
 TEST_F(Season1DialogsTest, TheBoxesAndQuestionsDrawTheRecordedTexts)
 {
+    Pairs pairs;
     for (const Core::PixelSize screen : {Xga, FullHd})
     {
         DialogDocuments windows(screen);
         ASSERT_TRUE(windows.Opened());
         const std::vector<const DialogState*> states = Tests::BoxAndQuestionDocumentStates(m_data);
         ASSERT_EQ(states.size(), 138U);
-        ExpectTheStatesOn(windows, states, 138);
+        ExpectTheStatesOn(windows, states, 138, pairs);
     }
+    EXPECT_EQ(pairs, (Pairs{.twins = 80, .repeats = 36}));
 }
 
 TEST_F(Season1DialogsTest, TheMixDrawsTheRecordedTexts)
 {
+    Pairs pairs;
     for (const Core::PixelSize screen : {Xga, FullHd})
     {
         DialogDocuments windows(screen);
         ASSERT_TRUE(windows.Opened());
         const std::vector<const DialogState*> states = Tests::MixDocumentStates(m_data);
         ASSERT_EQ(states.size(), MixStates);
-        ExpectTheStatesOn(windows, states, MixStates);
+        ExpectTheStatesOn(windows, states, MixStates, pairs);
     }
+    EXPECT_EQ(pairs, (Pairs{.twins = 34, .repeats = 12}));
 }
 
 // The panels' dialog and the /move window, each drawn at its own function of the HUD.
 TEST_F(Season1DialogsTest, ThePanelsAndMoveDrawTheRecordedTexts)
 {
+    Pairs pairs;
     for (const auto& [screen, expected] : PanelAndMoveScreens)
     {
         DialogDocuments windows(screen);
         ASSERT_TRUE(windows.Opened());
         const std::vector<const DialogState*> states = Tests::PanelAndMoveStates(screen);
         std::size_t drawn = 0;
+        DrawnStates kept;
         for (const DialogState* state : states)
         {
             SCOPED_TRACE(std::format("{} on {} x {}", state->name, screen.width, screen.height));
@@ -186,15 +232,18 @@ TEST_F(Season1DialogsTest, ThePanelsAndMoveDrawTheRecordedTexts)
             ASSERT_TRUE(done.HasValue()) << done.Error();
             const RecordedCase* recorded = Recorded(state->name, screen);
             ASSERT_NE(recorded, nullptr);
-            Tests::ExpectTheSameVertices(VerticesOf(windows), recorded->vertices);
+            const std::vector<Tests::DrawnVertex>& vertices = kept[state->name] = VerticesOf(windows);
+            Tests::ExpectTheSameVertices(vertices, recorded->vertices);
             EXPECT_EQ(Tests::HandOffOf(scene.sprites), recorded->handOff);
             EXPECT_TRUE(scene.sprites.Vertices().empty());
             drawn += recorded->vertices.empty() ? 0U : 1U;
         }
         EXPECT_EQ(states.size(), expected);
         EXPECT_EQ(drawn, expected);
+        ExpectTheTwinsAndTheRepeats(states, kept, pairs);
         Tests::ExpectNoWarning(windows.documents.sink);
     }
+    EXPECT_EQ(pairs, (Pairs{.twins = 23, .repeats = 6}));
 }
 
 // The panels' buttons are the old window's, drawn by the old windows' template.

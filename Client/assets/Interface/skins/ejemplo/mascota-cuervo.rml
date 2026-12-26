@@ -13,7 +13,7 @@
     <div class="letra" id="cartel-nombre" data-style-left="ravenLeft + 'dp'">{{ravenName}}</div>
     <div id="cartel-vida" data-style-left="ravenLeft + 'dp'"></div>
     <img id="cartel-relleno" data-style-left="ravenLeft + 'dp'" data-style-width="(gaugeFill * 1.05) + 'dp'"
-         src="relleno-vida.png"/>
+         src="mascota-vida.png"/>
     <div id="cartel-ayuda" data-if="orderHelpShown" data-style-left="(ravenLeft - 102) + 'dp'"><div class="ayuda">{{orderHelpText}}</div></div>
 </div>
 </body>

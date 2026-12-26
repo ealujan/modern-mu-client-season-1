@@ -69,9 +69,6 @@ struct PanelBoxRest
 };
 [[nodiscard]] GAME_API PanelBoxRest PanelBoxRestOf(std::int32_t frameHeight);
 
-// The drawing of an open panels' dialog from its view (until its document replaces it).
-GAME_API void DrawThePanelView(Ui::GameHudContext& context, const Ui::DialogView& view);
-
 // 0x64f1c0, the drawing of the positions window (+0xc of the panels' dialog, instead of everything): 0x6576a0's box,
 // 0x96 high, with its corner (0xd6, 0x37) in 0x7d536d0 and 0x7d536d4 for the step; 0x620a00(1); 0x471520's two
 // 170 × 20 boxes at (x + 0x14, y + 0x13) and (x + 0x14, y + 0x27), the one of 0x7d536d8's position (0x40 or 0x20)

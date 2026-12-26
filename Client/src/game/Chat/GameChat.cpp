@@ -228,6 +228,16 @@ Core::Expected<void, std::string> AddTheNotices(const GameChatContext& context, 
     return {};
 }
 
+// 0x65ac3f: opening one's own closes the rest except the inventory, with the 3D and the 31.
+Core::Expected<void, std::string> OpenOnesOwnShop(const GameChatContext& context)
+{
+    Ui::PanelRegistry shops(context.world, context.random);
+    auto opened = shops.Open(Ui::PersonalShopPanel);
+    if (!opened.HasValue())
+        return Core::Unexpected(std::move(opened).Error());
+    return {};
+}
+
 // What 0x56c440 reads and writes.
 Core::Expected<Chat::ChatCommandOutcome, std::string> RunTheCommand(const GameChatContext& context,
                                                                     std::string_view text, bool fromMacro)
@@ -245,6 +255,7 @@ Core::Expected<Chat::ChatCommandOutcome, std::string> RunTheCommand(const GameCh
         .log = context.chat.log,
         .macros = context.world.ChatInput().macros,
         .overlayMode = context.world.Panels().overlayMode,
+        .moveOpenings = &context.world.Panels().moveOpenings,
         .helpItem = context.world.Panels().helpItem,
         .setLabel = &context.world.ItemSets().byte9305,
         .signsShown = &context.world.PersonalShop().signsShown,
@@ -268,15 +279,7 @@ Core::Expected<Chat::ChatCommandOutcome, std::string> RunTheCommand(const GameCh
         .requestAParty = BoundTo(context, context.requestAParty),
         .requestADuel = BoundTo(context, context.requestADuel),
         .trainerOpen = panels.IsOpen(Ui::TrainerPanel),
-        .openThePersonalShop = [&context]() -> Core::Expected<void, std::string>
-        {
-            // 0x65ac3f: opening one's own closes the rest except the inventory, with the 3D and the 31.
-            Ui::PanelRegistry shops(context.world, context.random);
-            auto opened = shops.Open(Ui::PersonalShopPanel);
-            if (!opened.HasValue())
-                return Core::Unexpected(std::move(opened).Error());
-            return {};
-        },
+        .openThePersonalShop = [&context] { return OpenOnesOwnShop(context); },
         .requestShopItems = BoundTo(context, context.requestShopItems),
         .requestAGuildJoin = BoundTo(context, context.requestAGuildJoin),
         .requestAGuildRelation = BoundTo(context, context.requestAGuildRelation)};
