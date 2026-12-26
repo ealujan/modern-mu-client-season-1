@@ -2406,9 +2406,9 @@ TEST_F(GameHudTest, TheEighteenthChildDrawsTheWindowsInItsOrder)
     // its documents draw them (character Task 8). Without the quest window's 5 quads and 2 texts (458 and 96 before):
     // its document draws it (character Task 9). Without the panels' dialog's 2 quads and 1 text (453 and 94 before):
     // its document draws them (dialogs Task 15); at this height of 0 its box is its two edges, and its line "?".
-    // Without the NPC shop's 124 quads and 2 texts (451 and 93 before): its document draws it (shop Task 6). Without the
-    // warehouse's and window 0x2000's 132 quads and 16 texts (327 and 91 before): their documents draw them (shop Task
-    // 7); the quads and texts left are the same.
+    // Without the NPC shop's 124 quads and 2 texts (451 and 93 before): its document draws it (shop Task 6). Without
+    // the warehouse's and window 0x2000's 132 quads and 16 texts (327 and 91 before): their documents draw them (shop
+    // Task 7); the quads and texts left are the same.
     EXPECT_EQ(QuadsOf(sprites).size(), 195u);
     EXPECT_EQ(text.texts.size(), 75u);
     // The rand() state apart, so the digest's re-baseline above cannot hide a change of the reads in it.
