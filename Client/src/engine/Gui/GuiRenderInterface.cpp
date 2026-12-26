@@ -78,6 +78,11 @@ void GuiRenderInterface::Leave()
     m_offset = {};
 }
 
+const Render::GuiDrawList* GuiRenderInterface::Filling() const
+{
+    return m_list;
+}
+
 void GuiRenderInterface::SetGeneratedFilter(Data::Textures::Filter filter)
 {
     m_generatedFilter = filter;

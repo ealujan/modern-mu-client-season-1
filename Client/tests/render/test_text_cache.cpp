@@ -221,6 +221,44 @@ TEST_F(TextCacheTest, ATextOfThisBatchIsNotEvicted)
     EXPECT_EQ(SlotsOf(m_batch), (std::vector<std::uint16_t>{First.value}));
 }
 
+// Each element of a document draws into a batch of its own (over the world Task 2): the batch alone does not say that
+// an earlier element's letters are still to be drawn. The owner of the draw list does: its texts keep their slots.
+TEST_F(TextCacheTest, ATextStillInTheListKeepsItsSlot)
+{
+    TextCache cache(m_rasterizer, m_store, First, FourSlots);
+    for (const std::string_view text : {"A", "B", "C", "D"})
+    {
+        Draw(cache, text);
+    }
+    cache.KeepWhile([](TextureSlot slot) { return slot.value == First.value; });
+    m_batch.Begin(Screen);
+
+    const auto drawn = cache.Draw(m_batch, 10, 20, "E", Login);
+
+    ASSERT_FALSE(drawn.HasValue());
+    EXPECT_NE(drawn.Error().find("4 slots"), std::string::npos) << drawn.Error();
+    EXPECT_TRUE(m_store.released.empty());
+    EXPECT_EQ(cache.Size(), 4u);
+}
+
+// Without the question, or with a slot the list no longer draws, the batch alone decides, as before.
+TEST_F(TextCacheTest, WithoutTheQuestionTheCacheEvictsAsBefore)
+{
+    TextCache cache(m_rasterizer, m_store, First, FourSlots);
+    for (const std::string_view text : {"A", "B", "C", "D"})
+    {
+        Draw(cache, text);
+    }
+    m_batch.Begin(Screen);
+    Draw(cache, "E");
+    EXPECT_EQ(m_store.released, (std::vector<std::uint16_t>{First.value}));
+
+    cache.KeepWhile([](TextureSlot) { return false; });
+    m_batch.Begin(Screen);
+    Draw(cache, "F");
+    EXPECT_EQ(m_store.released, (std::vector<std::uint16_t>{First.value, static_cast<std::uint16_t>(First.value + 1)}));
+}
+
 // A text of more than 256 columns takes one box per 256, and each TextPieces quad goes with its own: the second box is
 // the text from column 256.
 TEST_F(TextCacheTest, AWideTextUsesABoxPer256Columns)
