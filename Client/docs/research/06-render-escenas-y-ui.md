@@ -2636,7 +2636,7 @@ Lo abre `0x5dc7d5`, con `0x78aba60` en 2 (CL9.4): MuRet lo porta para cuando lle
 joyas (fase 4a) van en la tabla de abajo; el de la lista de `0x6e5660` (fase 5), en el párrafo que sigue.
 
 **La lista de `0x6e5660`** (CL9 hito 6, fase 5; en MuRet `Scenes/JewelBundleList`, tests en `JewelBundleListTest`,
-`JewelUnmixTest` y `GameDialogDrawingTest`). Es la clase de `0x46e290` (vtable `0x6b85f8`), una ventana vieja con un
+`JewelUnmixTest` y `GameDialogViewTest`). Es la clase de `0x46e290` (vtable `0x6b85f8`), una ventana vieja con un
 deque de filas de `0xc` bytes (`{bandera, casilla, nivel}`) que arma el inicializador estático `0x401ef0` antes de
 WinMain y nadie vuelve a armar: su id es el 1 (08 P-C366), su esquina de abajo a la izquierda la pone el dibujo del
 `0xa4` en cada frame, mide `0xb4` × `0x6d`, muestra 8 filas (`+0x104`), el elegido va de 1 en adelante (`+0xc4`, 0
@@ -3165,7 +3165,7 @@ corta la izquierda). MuRet: `Render::Text::CenterInBox` e `ITextDrawer::DrawColu
 blanco (`glColor4f(1, 1, 1, 1)`) con `0x620980`. Solo los modos 1 (la ayuda del retrato de las cartas, `0x497f3f`), 2
 (centrado) y 3 (contra el borde) los usa alguien; los otros cortan en `0x5af471`. La usan los cuerpos, la ventana y el
 cartel del set, la ayuda de los íconos de estado, las dos ayudas de F1 (`0x5b0550`, § HUD y ventanas, "Las ayudas de
-F1") y el retrato de las cartas ([El retrato de las cartas](#el-retrato-de-las-cartas)).
+F1") y el retrato de las cartas ([El retrato de las cartas](#el-retrato-de-las-cartas)). En MuRet, `Scenes::DrawTheTooltipBox` se borró: `Tooltips::FillTheTooltip` mide y ubica la caja en una vista y la dibujan los documentos `ayuda-objeto`, `ayuda-habilidad`, `ayuda-conjunto` y `ayudas` de season1.
 
 **El orden de `0x5f7bc0`** (`Scenes::DrawTheTooltips`):
 
@@ -7556,6 +7556,10 @@ la escala física como velocidad de animación de las aves.
   capa 1 igual a 5; Crywolf lee el flag del héroe. Move selecciona acción; FullMovement hace flock,
   matriz, sorteo de longitud y altura que pisa Z. Los efectos `0x618/4`, `0x697/0` y `0x610/8`
   reciben el dueño del mismo slot. Los sorteos condicionales de sonido/timer permanecen en orden.
+  En el mapa 54 (la espera de la entrada al mundo) un pez nace sin elegir modelo y conserva el del slot, del
+  último juego. El original todavía tiene ese BMD (`0x6070a3` suelta sólo 0..159); MuRet suelta los de la fauna
+  con su mapa, y un modelo que la biblioteca no tiene vale como un BMD sin acciones: el pez nada sin animarse
+  (`FaunaStepTest.AFishSwimsWithoutTheModelOfTheLastMap`, `GameSceneTest.WaitsForTheWorldWithTheFishOfTheLastGame`).
 
 En tormenta, el prefijo de aves conserva `%40`, posición, efecto `0xc2/3`, sonido lógico `0x42`
 y luz dinámica negativa alrededor del héroe. Su creador `0x518cf0 → 0x51ae9b → 0x51a9b1` no
@@ -15958,7 +15962,7 @@ la caja de `0x554180`), la grilla en `DrawTheGridItems` y `DrawTheGridNumbers`, 
 precio en `WriteThePersonalShopPrice` (`ItemTooltipShopPrice.cpp`, desde la ayuda del ítem); el zen con comas es
 `FormatZen` de `Scenes/ZenText.h` (`0x5b1130`; la copia de `0x5f26a7` en `0x5f2340` hace la misma cuenta). Tests: `GamePersonalShopWindowTest` (la propia
 cerrada y abierta, la de otro, sin modo, sin `Text.bmd` y la grilla con sus `rand()`), los tres `ConfirmBox` de
-`GameDialogDrawingTest` y `PersonalShopPriceTest` (los colores, el 423, el 1101, el precio negativo y el acceso del
+`GameDialogViewTest` y `PersonalShopPriceTest` (los colores, el 423, el 1101, el precio negativo y el acceso del
 registro propio), en Lorencia y Devias.
 
 ### El retrato de las cartas

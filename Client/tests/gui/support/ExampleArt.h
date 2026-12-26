@@ -9,6 +9,7 @@
 
 #include <algorithm>
 #include <cstddef>
+#include <cstdlib>
 #include <filesystem>
 #include <optional>
 #include <span>
@@ -70,5 +71,24 @@ inline bool IsOneOf(std::span<const Data::Textures::Texture> art, const Data::Te
         return true;
     };
     return std::ranges::any_of(art, isTheSame);
+}
+
+// Whether `drawn` is `picture` with its colors, which the GUI multiplies by their alpha.
+inline bool IsThePicture(const Data::Textures::Texture& drawn, const Data::Textures::Texture& picture)
+{
+    constexpr std::size_t Channels = 4;
+    constexpr int Most = 255;
+    if (!IsOneOf(std::span(&picture, 1), drawn))
+        return false;
+    for (std::size_t value = 0; value < picture.pixels.size(); ++value)
+    {
+        if (value % Channels == Channels - 1)
+            continue;
+        const int alpha = picture.pixels[value - value % Channels + Channels - 1];
+        const int multiplied = picture.pixels[value] * alpha / Most;
+        if (std::abs(drawn.pixels[value] - multiplied) > 1)
+            return false;
+    }
+    return true;
 }
 } // namespace Client::GameGui

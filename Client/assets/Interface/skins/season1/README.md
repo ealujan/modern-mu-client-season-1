@@ -246,6 +246,9 @@ eleven), which `ayudas.rcss` paints. The template puts the whole box inside `<di
 moves it with a rule in its sheet (`.ayuda-caja { left: 30dp; }`, only `left` and `top` in `dp`). `<mu-frame edge="r g b a" fill="r g b a">` is the box's frame: four edges of one unit around the element's `left`
 and `top` (rounded to whole units) and its exact `width` and `height`, and its background; without `edge` and `fill`,
 the original's black and 0.8 black. `mode` and `canvas` are those of the other elements.
+The game's drawing of these boxes is deleted; `test_item_tooltip_pixels`, `test_skill_tooltip_pixels` and
+`test_help_pixels` compare the documents with its recorded vertices, and the real client's captures showed 0 px of
+difference in 15 states, on OpenGL and SDL GPU, at 1024 x 768 and 1920 x 1080.
 
 The Esc menu and the notices (the dialogs' OKs, the yes/no questions, the number and money boxes) are two documents,
 `dialogo-menu.rml` and `dialogo-aviso.rml`, over one model `dialogs`, with `dialogo.rcss`; they are drawn at the point of
@@ -307,10 +310,23 @@ open dialog's word (`modo-mezcla`, `joyas-menu`, `joyas-eleccion`, `joyas-separa
 
 The panels' dialog is `dialogo-paneles.rml`, over its own model (`panels`), with the old windows' button
 (`boton-viejo.rml`). Its box is `.paneles-caja`, the plate behind the text field `.paneles-fondo`, and the timer
-`#paneles-reloj-fondo` and `#paneles-reloj`. Each of its two buttons is a `.sitio` with one `.dentro`.
+`#paneles-reloj-fondo` and `#paneles-reloj`. Each of its two buttons is a `.sitio` with one `.dentro`, which holds its
+art and its zone `boton` (`mu-zone-index` 0 the OK, Yes or Confirm; 1 the No or Cancel). The `.sitio` has that number as
+`indice`, so `.sitio[indice="0"] .dentro` moves the first button alone.
 
 The /move window is `mover.rml`, over its own model (`move`), on the left canvas. Its backgrounds are `#mover-fondo`,
 `#mover-cierre` and `.mover-encima` (the row under the mouse), and the colors of its texts are written in the document.
+Each destination is a `.fila` with one `.dentro`, which holds its highlight, its texts and its zone `fila`; the close row
+is two places of class `cierre` (the red bar with the zone `cerrar`, and, drawn after the rows, its text), so one rule
+moves both.
 
-Neither of these two has a `mu-zone` yet: the game takes their clicks where the original draws, so moving a button or a
-row in a skin does not move where it is pressed.
+Their clicks come from those zones, under the same rule as the other dialogs':
+
+```css
+.sitio .dentro { left: 20dp; }
+.fila .dentro { top: 10dp; }
+.cierre .dentro { left: 20dp; }
+```
+
+With these documents the real client showed 0 px of difference against the `Main` before the deletion in 11 states of
+the dialogs and /move, two of them at 75 % interface size, on OpenGL and SDL GPU, at 1024 x 768 and 1920 x 1080.

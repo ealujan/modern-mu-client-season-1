@@ -10,6 +10,7 @@
 #include "Render/SpriteBatch.h"
 #include "Kernel/ActorState.h"
 #include "Ui/GameHudContext.h"
+#include "Ui/TooltipView.h"
 #include "Tooltips/TooltipBox.h"
 #include "Render/Frame/ITextDrawer.h"
 #include "Player/ItemSetOptionList.h"
@@ -56,7 +57,6 @@ constexpr std::int32_t CommandHalves = 4;
 constexpr std::int32_t SkillHalves = 3;
 // 0x5af090: no width, mode 2 and the frame.
 constexpr std::int32_t CenteredMode = 2;
-constexpr std::int32_t WithFrame = 1;
 
 // 0x6c9c38, 0x6c9c40, 0x6c9c44 and 0x6c6484: "\n"; 0x6c9c34 and 0x6c9c3c: "%s".
 constexpr std::string_view NewLineFormat = "\n";
@@ -219,10 +219,11 @@ Core::Expected<std::uint8_t, std::string> ReadTheEntryByte(Ui::GameHudContext& c
     return EntryByte(entry.Value(), offset);
 }
 
-// The box above y, with cy of the first character of line 0 (GetTextExtentPointA on the DC's font) and the height
-// ((lines − halves) · cy + halves · cy / 2) / ry by _ftol.
+// The box above y, which is its anchor, with cy of the first character of line 0 (GetTextExtentPointA on the DC's font)
+// and the height ((lines − halves) · cy + halves · cy / 2) / ry by _ftol.
 Core::Expected<void, std::string> DrawTheBoxAbove(Ui::GameHudContext& context, std::int32_t x, std::int32_t y,
-                                                  std::int32_t count, std::int32_t halves, std::string_view where)
+                                                  std::int32_t count, std::int32_t halves, Ui::TooltipSource source,
+                                                  std::string_view where)
 {
     const TooltipLines& lines = context.hud.tooltip;
     const std::string_view first = std::string_view(lines.text[0]).substr(0, 1);
@@ -233,7 +234,12 @@ Core::Expected<void, std::string> DrawTheBoxAbove(Ui::GameHudContext& context, s
     if (!height)
         return Core::Unexpected(std::format("{}: el alto del tooltip ({} / {}) no entra en _ftol", where, sum, ry));
     const auto top = static_cast<std::int32_t>(static_cast<std::uint32_t>(y) - static_cast<std::uint32_t>(*height));
-    return DrawTheTooltipBox(context, x, top, count, 0, CenteredMode, WithFrame);
+    return PutTheTooltip(context, TooltipBox{.source = source,
+                                             .x = x,
+                                             .y = top,
+                                             .count = count,
+                                             .mode = CenteredMode,
+                                             .anchor = {.x = x, .top = y, .bottom = y}});
 }
 
 // 0x421c10(x, y, slot), cdecl: with a slot from 0x78 to 0x7b and the Dark Lord, the command's name in blue and bold,
@@ -248,7 +254,7 @@ Core::Expected<bool, std::string> DrawTheCommandTooltip(Ui::GameHudContext& cont
     std::int32_t count = 0;
     TooltipWriter lines(context.hud.tooltip, context.texts, count);
     lines.At("0x421c6d");
-    lines.Color(TooltipBlue);
+    lines.Color(TooltipOption);
     lines.Bold(1);
     lines.PrintText(CommandNameText + command);
     lines.Next();
@@ -262,7 +268,8 @@ Core::Expected<bool, std::string> DrawTheCommandTooltip(Ui::GameHudContext& cont
     lines.Next();
     if (auto checked = Checked(lines); !checked.HasValue())
         return Core::Unexpected(checked.Error());
-    if (auto drawn = DrawTheBoxAbove(context, x, y, CommandLines, CommandHalves, "0x421d27"); !drawn.HasValue())
+    if (auto drawn = DrawTheBoxAbove(context, x, y, CommandLines, CommandHalves, Ui::TooltipSource::Order, "0x421d27");
+        !drawn.HasValue())
         return Core::Unexpected(drawn.Error());
     return true;
 }
@@ -298,7 +305,7 @@ Core::Expected<void, std::string> WriteTheName(SkillFrame& frame)
     lines.Print(NewLineFormat);
     lines.Next();
     lines.Print(TextFormat, name);
-    lines.Color(TooltipBlue);
+    lines.Color(TooltipOption);
     lines.Bold(1);
     lines.Next();
     lines.Print(NewLineFormat);
@@ -354,7 +361,7 @@ Core::Expected<void, std::string> WriteTheDamage(SkillFrame& frame)
     if (frame.skill == PetSkill)
     {
         lines.At("0x5b953a");
-        lines.Line(TooltipWhiteOnBlue, PetText);
+        lines.Line(TooltipWarning, PetText);
         return Checked(lines);
     }
     if (std::ranges::find(NoDamageSkills, frame.skill) != NoDamageSkills.end())
@@ -446,12 +453,12 @@ Core::Expected<void, std::string> WriteTheKnightLines(SkillFrame& frame)
     if (frame.skill == NotMountedSkill)
     {
         lines.At("0x5b99b0");
-        lines.Line(TooltipWhiteOnBlue, NotMountedText);
+        lines.Line(TooltipWarning, NotMountedText);
     }
     if (frame.hero.byte390 == ComboQuestDone && frame.own.level >= ComboLevel && IsComboSkill(frame.skill))
     {
         lines.At("0x5b9a12");
-        lines.Line(TooltipWhiteOnBlue, ComboText);
+        lines.Line(TooltipWarning, ComboText);
     }
     return Checked(lines);
 }
@@ -469,7 +476,7 @@ Core::Expected<void, std::string> WriteTheAttribute(SkillFrame& frame)
         return {};
     TooltipWriter& lines = frame.lines;
     lines.At("0x5b9a73");
-    lines.Line(TooltipBlue, FirstAttributeText + attribute.Value());
+    lines.Line(TooltipOption, FirstAttributeText + attribute.Value());
     return Checked(lines);
 }
 
@@ -497,9 +504,9 @@ Core::Expected<void, std::string> WriteTheGiver(SkillFrame& frame, std::uint8_t 
                                             giver));
     TooltipWriter& lines = frame.lines;
     lines.At("0x5b9ee6");
-    lines.Line(TooltipWhiteOnBlue, GiverText, std::string_view(name));
+    lines.Line(TooltipWarning, GiverText, std::string_view(name));
     lines.At("0x5b9f26");
-    lines.Line(TooltipWhiteOnBlue, GiverDelayText, static_cast<std::int32_t>(EntryByte(record, DamageByte)));
+    lines.Line(TooltipWarning, GiverDelayText, static_cast<std::int32_t>(EntryByte(record, DamageByte)));
     return Checked(lines);
 }
 
@@ -524,9 +531,9 @@ Core::Expected<void, std::string> WriteTheOrigin(SkillFrame& frame)
     {
         TooltipWriter& lines = frame.lines;
         lines.At("0x5ba164");
-        lines.Line(TooltipWhiteOnBlue, GuildWarText);
+        lines.Line(TooltipWarning, GuildWarText);
         lines.At("0x5ba1a5");
-        lines.Line(TooltipWhiteOnBlue, KillCountText, static_cast<std::int32_t>(EntryByte(record, KillCountByte)));
+        lines.Line(TooltipWarning, KillCountText, static_cast<std::int32_t>(EntryByte(record, KillCountByte)));
     }
     return Checked(frame.lines);
 }
@@ -539,14 +546,14 @@ Core::Expected<void, std::string> WriteTheTail(SkillFrame& frame)
     if (frame.heroClass == CharacterClass::DarkLord && frame.skill == PartySkill && frame.context.hud.partyCount <= 0)
     {
         lines.At("0x5ba403");
-        lines.Line(TooltipWhiteOnBlue, PartyText);
+        lines.Line(TooltipWarning, PartyText);
     }
     if (frame.skill == StatDamageSkill)
     {
         lines.At("0x5ba444");
-        lines.Line(TooltipWhiteOnBlue, FirstStatNoteText);
+        lines.Line(TooltipWarning, FirstStatNoteText);
         lines.At("0x5ba475");
-        lines.Line(TooltipWhiteOnBlue, SecondStatNoteText);
+        lines.Line(TooltipWarning, SecondStatNoteText);
     }
     lines.At("0x5ba4ba");
     lines.Print(NewLineFormat);
@@ -633,6 +640,6 @@ Core::Expected<void, std::string> DrawTheSkillTooltip(Ui::GameHudContext& contex
         if (auto written = WriteTheSkill(context, lines, hero, heroClass, slot, siegeSkill); !written.HasValue())
             return written;
     }
-    return DrawTheBoxAbove(context, x, y, count, SkillHalves, "0x5ba6fb");
+    return DrawTheBoxAbove(context, x, y, count, SkillHalves, Ui::TooltipSource::Skill, "0x5ba6fb");
 }
 } // namespace Client::Tooltips

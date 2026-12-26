@@ -13,7 +13,6 @@
 #include <cstdint>
 #include <memory>
 #include <optional>
-#include <span>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -96,9 +95,8 @@ private:
 class GAME_API TooltipWindows
 {
 public:
-    // Those of `documents` (season1's where the skin lacks one), each on its own model and layers. `host` outlives it.
-    [[nodiscard]] static Core::Expected<std::unique_ptr<TooltipWindows>, std::string>
-    Open(Gui::GuiHost& host, std::span<const TooltipDocument> documents);
+    // The four (season1's where the skin lacks one), each on its own model and layers. `host` outlives it.
+    [[nodiscard]] static Core::Expected<std::unique_ptr<TooltipWindows>, std::string> Open(Gui::GuiHost& host);
     // Closes them.
     ~TooltipWindows();
     TooltipWindows(const TooltipWindows&) = delete;
@@ -106,9 +104,9 @@ public:
     TooltipWindows(TooltipWindows&&) = delete;
     TooltipWindows& operator=(TooltipWindows&&) = delete;
 
-    // The view's document filled and laid out on `canvas`; false, and nothing done, if it is not open.
-    [[nodiscard]] bool Show(const Ui::TooltipView& view, const Render::CanvasTransform& canvas);
-    // The document of `source`, as last shown, into `list`; nothing if it is not open.
+    // The view's document filled and laid out on `canvas`.
+    void Show(const Ui::TooltipView& view, const Render::CanvasTransform& canvas);
+    // The document of `source`, as last shown, into `list`.
     void Draw(Ui::TooltipSource source, const Render::CanvasTransform& canvas, Render::GuiDrawList& list);
 
 private:
@@ -122,7 +120,7 @@ private:
     TooltipWindows();
     [[nodiscard]] Window& WindowOf(Ui::TooltipSource source);
 
-    // By TooltipDocument; an empty one is not open.
+    // By TooltipDocument.
     std::array<Window, TooltipDocuments.size()> m_windows;
 };
 } // namespace Client::GameGui

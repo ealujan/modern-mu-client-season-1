@@ -57,9 +57,11 @@
 #include "Ui/Widget.h"
 #include "Kernel/ItemState.h"
 #include "Audio/SoundId.h"
+#include "Ui/TooltipView.h"
 #include "support/Fnv1a.h"
 #include "support/GameHudContexts.h"
 #include "support/GoldenDir.h"
+#include "support/KeptViews.h"
 #include "support/DocumentBar.h"
 #include "support/FakeModelLibraries.h"
 #include "support/RecordingTextDrawer.h"
@@ -571,6 +573,7 @@ protected:
         context.leftDown = leftDown;
         context.controlDown = controlDown;
         context.uiItems = uiItems;
+        context.tooltips = &kept.ports;
         return context;
     }
 
@@ -709,6 +712,7 @@ protected:
     std::optional<Client::Audio::SoundId> sound;
     SpriteBatch sprites;
     Client::Tests::RecordingTextDrawer text{sprites};
+    Client::Tests::KeptViews kept;
     float worldClock = 0.0f;
     std::uint32_t tickCount = 0;
     Client::Ui::Point mouse{};
@@ -1817,7 +1821,7 @@ TEST_F(GameHudTest, TheMouseOverAStatusIconShowsItsHelp)
 {
     Hero().flags78 = 0x10000;
     Client::Tooltips::TooltipLines& lines = world.Hud().tooltip;
-    lines.colors[3] = Client::Tooltips::TooltipWhiteOnRed;
+    lines.colors[3] = Client::Tooltips::TooltipNote;
     const CrtRandom before = random;
     mouse = {320, 300};
     ASSERT_TRUE(Hud().HasValue());
@@ -1844,8 +1848,7 @@ TEST_F(GameHudTest, TheMouseOverAStatusIconShowsItsHelp)
     EXPECT_EQ(lines.text[0], "\n");
     ASSERT_FALSE(name.empty());
     EXPECT_EQ(lines.text[1], name);
-    EXPECT_TRUE(std::ranges::any_of(text.texts, [&name](const auto& drawnText) { return drawnText.text == name; }));
-    EXPECT_EQ(lines.colors[1], Client::Tooltips::TooltipBlue);
+    EXPECT_EQ(lines.colors[1], Client::Tooltips::TooltipOption);
     EXPECT_EQ(lines.bold[1], 1);
     EXPECT_EQ(lines.text[2], "\n");
     const std::array<std::size_t, 3> texts{1638, 1639, 1472};
@@ -1855,9 +1858,19 @@ TEST_F(GameHudTest, TheMouseOverAStatusIconShowsItsHelp)
         ASSERT_TRUE(help.has_value());
         EXPECT_EQ(lines.text[3 + i], Client::Crt::Sprintf(*help)) << i;
     }
-    EXPECT_EQ(lines.colors[3], Client::Tooltips::TooltipWhiteOnRed);
+    EXPECT_EQ(lines.colors[3], Client::Tooltips::TooltipNote);
     EXPECT_EQ(lines.colors[5], Client::Tooltips::TooltipWhite);
     EXPECT_EQ(lines.text[6], "\n");
+    // The box: the name and the three texts.
+    ASSERT_EQ(kept.views.size(), 1u);
+    EXPECT_EQ(kept.views[0].source, Client::Ui::TooltipSource::Status);
+    const std::vector<Client::Tests::ViewText> shown = Client::Tests::TextsOf(kept);
+    ASSERT_EQ(shown.size(), 4u);
+    EXPECT_EQ(shown[0].text, Client::Core::DecodeWindows1252(name));
+    EXPECT_EQ(shown[0].kind, Client::Ui::TooltipKind::Option);
+    for (std::size_t i = 0; i < texts.size(); ++i)
+        EXPECT_EQ(shown[1 + i].text, Client::Core::DecodeWindows1252(lines.text[3 + i])) << i;
+    EXPECT_EQ(shown[1].kind, Client::Ui::TooltipKind::Note);
 }
 
 // 0x5a6600 with an icon without text in the table of 0x5a69fc (the 0x35): line 3 keeps what it had, in white
@@ -1867,7 +1880,7 @@ TEST_F(GameHudTest, AStatusIconWithoutTextKeepsTheThirdLine)
     Hero().flags78 = 0x400;
     Client::Tooltips::TooltipLines& lines = world.Hud().tooltip;
     lines.text[3] = "previo";
-    lines.colors[3] = Client::Tooltips::TooltipRed;
+    lines.colors[3] = Client::Tooltips::TooltipMissing;
     mouse = {190, 10};
     const auto drawn = Hud();
     ASSERT_TRUE(drawn.HasValue()) << drawn.Error();
@@ -1876,6 +1889,8 @@ TEST_F(GameHudTest, AStatusIconWithoutTextKeepsTheThirdLine)
     EXPECT_EQ(lines.text[4], "\n");
     // The name of Skill.bmd's entry 0x35 is empty: the box measures up to line 1 and writes nothing.
     EXPECT_EQ(lines.text[1], "");
+    ASSERT_EQ(kept.views.size(), 1u);
+    EXPECT_TRUE(kept.views[0].lines.empty());
     EXPECT_TRUE(text.texts.empty());
 }
 // 0x5a9ddb: the bottom bar fills the friend and letter icons (0x4a5120) with the window list, after the slots and
@@ -2350,12 +2365,13 @@ TEST_F(GameHudTest, TheEighteenthChildDrawsTheWindowsInItsOrder)
     // Without the character window's 8 quads and 17 texts (478 and 118 before): its document draws it (character Task
     // 7). The rand() of its checks is the same. Without the pet window's 12 quads and 5 texts (470 and 101 before):
     // its documents draw them (character Task 8). Without the quest window's 5 quads and 2 texts (458 and 96 before):
-    // its document draws it (character Task 9).
-    EXPECT_EQ(QuadsOf(sprites).size(), 453u);
-    EXPECT_EQ(text.texts.size(), 94u);
+    // its document draws it (character Task 9). Without the panels' dialog's 2 quads and 1 text (453 and 94 before):
+    // its document draws them (dialogs Task 15); at this height of 0 its box is its two edges, and its line "?".
+    EXPECT_EQ(QuadsOf(sprites).size(), 451u);
+    EXPECT_EQ(text.texts.size(), 93u);
     // The rand() state apart, so the digest's re-baseline above cannot hide a change of the reads in it.
     EXPECT_EQ(random.State(), 0xaa1ad89cu);
-    EXPECT_EQ(DigestOf(sprites, text, random), 0x44da2179d1939338ull);
+    EXPECT_EQ(DigestOf(sprites, text, random), 0x6a3456478649a6d6ull);
 }
 
 // A %s without a 0 before the end of the 0x36 bytes would keep reading the heap (Q-C1403): it stops with the address.

@@ -12,7 +12,6 @@ game/CastleSiege/SiegePanelDrawing.cpp	DrawBase	right	0x410261	the siege panel a
 game/CastleSiege/SiegePanelDrawing.cpp	DrawMemberPoints	right	0x4125b0	the siege panel at x 489, against the right edge (its step reads the same canvas)
 game/CastleSiege/SiegePanelDrawing.cpp	DrawTheActorDots	right	0x40f850	the siege panel at x 489, against the right edge (its step reads the same canvas)
 game/CastleSiege/SiegePanelDrawing.cpp	Quad	caller	0x4125b0	a helper: it draws on the canvas its caller set
-game/ChaosMix/JewelBundleList.cpp	DrawTheBundleView	caller	0x46ebe0	the unmix list, on its dialog's canvas
 game/Events/Crywolf/CrywolfInterfaceDrawing.cpp	DrawTheAltars	hud	0x437113	the Crywolf interface, centered on the world
 game/Events/Crywolf/CrywolfInterfaceDrawing.cpp	DrawTheBoss	hud	0x437369	the Crywolf interface, centered on the world
 game/Events/Crywolf/CrywolfInterfaceDrawing.cpp	DrawTheCrywolfContract	hud	0x436264	the Crywolf interface, centered on the world
@@ -20,11 +19,6 @@ game/Events/Crywolf/CrywolfInterfaceDrawing.cpp	DrawTheNotice	hud	0x436b97	the C
 game/Events/Crywolf/CrywolfInterfaceDrawing.cpp	DrawTheRank	hud	0x436dba	the Crywolf interface, centered on the world
 game/Events/Crywolf/CrywolfInterfaceDrawing.cpp	DrawTheResults	hud	0x4366dc	the Crywolf interface, centered on the world
 game/Events/Crywolf/CrywolfInterfaceDrawing.cpp	DrawTheState	hud	0x4370a8	the Crywolf interface, centered on the world
-game/Guild/GuildDrawing.cpp	DrawThePanelRows	caller	0x5542f0	a helper: it draws on the canvas its caller set
-game/Hud/Dialogs/DialogViewDrawing.cpp	DrawTheRowText	caller	0x554180	a helper: it draws on the canvas its caller set
-game/Hud/Dialogs/DialogViewDrawing.cpp	DrawTheArrows	hud	0x62db60	the dialogs (0x62db60), centered
-game/Hud/Dialogs/DialogViewDrawing.cpp	DrawTheMoveText	caller	0x554180	a helper: it draws on the canvas its caller set
-game/Hud/Dialogs/DialogViewDrawing.cpp	DrawTheMoveView	left	0x448fa3	the /move window, an overlay of 0x5b0550 at the left edge
 game/Hud/GameHud.cpp	DrawHudText	caller	0x465950	a helper: it draws on the canvas its caller set
 game/Hud/GameHud.cpp	DrawSand	stretch	0x622000	the sands and the smoke, over the whole screen
 game/Hud/GameHud.cpp	DrawTheMapBanner	hud	0x65dd70	the map's name banner, centered
@@ -39,8 +33,6 @@ game/Scenes/CharacterSelectScene.cpp	CharacterSelectScene::DrawTheBackgrounds	sc
 game/Scenes/LoginScene.cpp	Background	caller	0x621b60	a helper: it draws on the canvas its caller set
 game/Scenes/LoginScene.cpp	LoginScene::DrawTheBackgrounds	scene	0x621a90	the backgrounds behind the login pass, across its width
 game/Scenes/LoginScene.cpp	LoginScene::DrawTheSands	scene	0x634c60	the sands over the login pass, across its width
-game/Tooltips/TooltipBox.cpp	DrawLine	caller	0x465950	the tooltip box: right for the hovered item, center for the sale, the canvas its caller set
-game/Tooltips/TooltipBox.cpp	DrawTheViewLine	caller	0x465950	the tooltip box: right for the hovered item, center for the sale, the canvas its caller set
 game/Ui/Button.cpp	DrawTheButtonLabel	caller	0x63c710	a helper: it draws on the canvas its caller set
 game/Ui/GameCursor.cpp	DrawGameCursor	projected	0x5ac2d0	the cursor, at the mouse over the whole screen
 game/Ui/GameWindowDrawing.cpp	DrawClipped	caller	0x467060	a helper: it draws on the canvas its caller set

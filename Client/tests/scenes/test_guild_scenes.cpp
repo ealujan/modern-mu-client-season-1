@@ -8,6 +8,7 @@
 #include "Kernel/WorldState.h"
 #include "Render/CanvasTransform.h"
 #include "Session/RuntimeStates.h"
+#include "Ui/DialogView.h"
 #include "Ui/ChatInput.h"
 #include "Ui/Dialogs.h"
 #include "Ui/GameUiState.h"
@@ -592,10 +593,12 @@ protected:
             Run("settle");
         m_world->Panels() = Client::Ui::PanelState{};
         m_world->Dialogs() = Client::Ui::DialogState{};
-        // The documents' ports are the scene's: a new state keeps them.
+        // The documents' ports are the scene's, the panels' dialog's too: a new state keeps them.
         const Client::Guild::GuildPorts* ports = m_world->States().guild.ports;
+        const Client::Ui::DialogPorts dialogPorts = m_world->States().guild.dialogPorts;
         m_world->States().guild = Client::Guild::GuildState{};
         m_world->States().guild.ports = ports;
+        m_world->States().guild.dialogPorts = dialogPorts;
         m_world->GameUi().mouseOnUi = 0;
         m_world->Mouse().pendingClick = false;
         m_world->ChatInput() = Client::Ui::ChatInputState{};

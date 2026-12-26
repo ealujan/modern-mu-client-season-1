@@ -28,8 +28,6 @@ game/Gui/DialogWindows.cpp	482	game/Gui	game/Gui	high	the dialogs family: season
 game/Gui/DialogMixFields.cpp	116	game/Gui	game/Gui	high	the chaos box and the jewel mix as dialogo-mezcla reads them
 game/Gui/DialogMixFields.h	75	game/Gui	game/Gui	high	the chaos box and the jewel mix as dialogo-mezcla reads them
 game/Gui/DialogWindows.h	259	game/Gui	game/Gui	high	the dialogs family: season1 documents dialogo-menu, dialogo-aviso, dialogo-caja, dialogo-pregunta, dialogo-mezcla and dialogo-paneles (model "panels"), and mover (model "move") (a Ui::DialogView)
-game/Hud/Dialogs/DialogViewDrawing.cpp	413	game/Hud/Dialogs	game/Hud/Dialogs	high	the dialogs family: the ported drawing from the dialog view, until the documents replace its tests
-game/Hud/Dialogs/DialogViewDrawing.h	37	game/Hud/Dialogs	game/Hud/Dialogs	high	the dialogs family: the ported drawing from the dialog view, until the documents replace its tests
 game/Hud/Dialogs/GameDialogBoxFill.cpp	187	game/Hud/Dialogs	game/Hud/Dialogs	high	the dialogs family: the message boxes' fill
 game/Hud/Dialogs/GameDialogFill.cpp	497	game/Hud/Dialogs	game/Hud/Dialogs	high	the dialogs family: 0x62db60 as a fill of the dialog view
 game/Hud/Dialogs/GameDialogFill.h	29	game/Hud/Dialogs	game/Hud/Dialogs	high	the dialogs family: 0x62db60 as a fill of the dialog view
@@ -785,8 +783,8 @@ game/Ui/DialogRows.h	31	game/Ui	game/Ui	high	the dialogs family: a text of 0x62d
 game/Ui/DialogView.h	245	game/Ui	game/Ui	high	the dialog model that the game fills and season1 documents show
 game/Ui/DialogZones.cpp	49	game/Ui	game/Ui	high	where the dialogs' documents put the buttons the game tests the mouse on
 game/Ui/DialogZones.h	43	game/Ui	game/Ui	high	where the dialogs' documents put the buttons the game tests the mouse on
-game/Tooltips/TooltipBox.cpp	401	game/Tooltips	game/Tooltips	high	0x5af090, the box of every tooltip and help, and its view (tooltips Task 1)
-game/Tooltips/TooltipBox.h	56	game/Tooltips	game/Tooltips	high	0x5af090, the box of every tooltip and help, and its view (tooltips Task 1)
+game/Tooltips/TooltipBox.cpp	283	game/Tooltips	game/Tooltips	high	0x5af090, the box of every tooltip and help, and its view (tooltips Task 1)
+game/Tooltips/TooltipBox.h	50	game/Tooltips	game/Tooltips	high	0x5af090, the box of every tooltip and help, and its view (tooltips Task 1)
 game/Ui/HelpView.h	17	game/Ui	game/Ui	high	a help as a view that the character, pet and quest windows fill and their documents show (character Task 3)
 game/Ui/ItemMarks.cpp	69	game/Ui	game/Ui	high	the colour of an item's slot or cell as a kind (inventory Task 3)
 game/Ui/ItemMarks.h	38	game/Ui	game/Ui	high	the colour of an item's slot or cell as a kind (inventory Task 3)

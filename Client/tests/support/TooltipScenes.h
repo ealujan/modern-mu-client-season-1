@@ -15,6 +15,7 @@
 #include "Render/Frame/TextCacheDrawer.h"
 #include "Render/PackedColor.h"
 #include "Render/SpriteBatch.h"
+#include "Render/SpriteVertex.h"
 #include "Render/Text/FontSet.h"
 #include "Render/Text/IGlyphRasterizer.h"
 #include "Render/Text/TextBox.h"
@@ -31,6 +32,7 @@
 #include "support/GameHudContexts.h"
 #include "support/GuiParity.h"
 #include "support/InventoryScenes.h"
+#include "support/KeptViews.h"
 #include "support/RecordingSink.h"
 #include "support/ScopedInterfaceScale.h"
 #include "support/WindowPanels.h"
@@ -162,6 +164,12 @@ inline std::string AfterLine(const TooltipScene& scene)
                        scene.text.Drawn());
 }
 
+// A colour no box leaves, so that a hand-off compared after a box shows that the box set its own.
+inline void Tint(TooltipScene& scene)
+{
+    scene.sprites.SetColor(Render::Color{.red = 0.25f, .green = 0.5f, .blue = 0.75f, .alpha = 0.5f});
+}
+
 struct TooltipState
 {
     std::string_view name;
@@ -207,6 +215,31 @@ inline TooltipDrawn DrawnTooltip(const TooltipState& state, Core::PixelSize scre
     return DrawnTooltip(state, screen, state.draw);
 }
 
+// The recorded case of `state` on `screen`; an empty one, failing the test, without it.
+inline const RecordedCase& CaseOf(const std::vector<RecordedCase>& recorded, std::string_view state,
+                                  Core::PixelSize screen)
+{
+    static const RecordedCase None{};
+    for (const RecordedCase& one : recorded)
+    {
+        if (one.name == state && one.screen == screen)
+            return one;
+    }
+    ADD_FAILURE() << "no recorded case " << state << " at " << screen.width;
+    return None;
+}
+
+// True when `one` and `other` were recorded with the same vertices on both screens.
+inline bool DrawnAlike(const std::vector<RecordedCase>& recorded, std::string_view one, std::string_view other)
+{
+    for (const Core::PixelSize screen : TooltipScreens)
+    {
+        if (CaseOf(recorded, one, screen).vertices != CaseOf(recorded, other, screen).vertices)
+            return false;
+    }
+    return true;
+}
+
 // ------------------------------------------------------------------------------------------------------------------
 // The box's states
 
@@ -235,8 +268,8 @@ inline std::vector<BoxLine> PlainLines()
 {
     return {{"Kris +7", Tooltips::TooltipGold, 1},
             {"one handed damage: 6 ~ 11", Tooltips::TooltipWhite, 0},
-            {"durability: [18/20]", Tooltips::TooltipBlue, 0},
-            {"x", Tooltips::TooltipRed, 0}};
+            {"durability: [18/20]", Tooltips::TooltipOption, 0},
+            {"x", Tooltips::TooltipMissing, 0}};
 }
 
 // The stage as most real frames reach it: the last piece's bold font in the DC, which measures a box's top, or the
@@ -251,17 +284,17 @@ inline void LeaveOldBolds(TooltipScene& scene)
     scene.world.Hud().tooltip.bold.fill(1);
 }
 
-inline void TheBoxAsToday(TooltipScene& scene)
+// The state's box, put as a caller of 0x5af090 puts it.
+inline void TheBox(TooltipScene& scene)
 {
     const BoxCall& box = scene.box;
-    const auto drawn =
-        Tooltips::DrawTheTooltipBox(scene.context, box.x, box.y, box.count, box.width, box.mode, box.framed ? 1 : 0);
-    EXPECT_TRUE(drawn.HasValue()) << drawn.Error();
+    const auto put = PutBox(scene.context, box.x, box.y, box.count, box.width, box.mode, box.framed);
+    EXPECT_TRUE(put.HasValue()) << put.Error();
 }
 
 inline TooltipState BoxState(std::string_view name, std::function<void(TooltipScene&)> prepare)
 {
-    return TooltipState{.name = name, .sameAs = {}, .prepare = std::move(prepare), .draw = TheBoxAsToday};
+    return TooltipState{.name = name, .sameAs = {}, .prepare = std::move(prepare), .draw = TheBox};
 }
 
 inline TooltipState ModeState(std::string_view name, std::int32_t mode, bool framed)
@@ -290,7 +323,7 @@ inline TooltipState EdgeState(std::string_view name, std::int32_t x, Render::Can
 inline void TheElevenColours(TooltipScene& scene)
 {
     std::vector<BoxLine> lines;
-    for (std::int32_t color = 0; color <= Tooltips::TooltipGray; ++color)
+    for (std::int32_t color = 0; color <= Tooltips::TooltipOff; ++color)
         lines.push_back({std::format("color {}", color), color, color % 2});
     PutLines(scene, lines);
 }
@@ -301,20 +334,20 @@ inline void TheHalfRows(TooltipScene& scene)
                      {"above the gaps", 0, 1},
                      {"\n"},
                      {"\n"},
-                     {"between the gaps", Tooltips::TooltipBlue},
+                     {"between the gaps", Tooltips::TooltipOption},
                      {" "},
                      {"\n"},
-                     {"under them", Tooltips::TooltipGreen},
+                     {"under them", Tooltips::TooltipExcellent},
                      {" "},
-                     {"the last", Tooltips::TooltipWhiteOnRed, 1}});
+                     {"the last", Tooltips::TooltipNote, 1}});
 }
 
 // Lines past the count, longer than the drawn ones, bold and on a background: the leftovers of the last tooltip.
 inline void TheLinesPastTheCount(TooltipScene& scene)
 {
     std::vector<BoxLine> lines = PlainLines();
-    lines.push_back({"a leftover line, longer than any drawn one", Tooltips::TooltipWhiteOnRed, 1});
-    lines.push_back({"and another leftover, as long as the first", Tooltips::TooltipGreenOnRed, 1});
+    lines.push_back({"a leftover line, longer than any drawn one", Tooltips::TooltipNote, 1});
+    lines.push_back({"and another leftover, as long as the first", Tooltips::TooltipSetPiece, 1});
     PutLines(scene, lines);
     scene.box.count = static_cast<std::int32_t>(PlainLines().size());
 }
@@ -322,18 +355,18 @@ inline void TheLinesPastTheCount(TooltipScene& scene)
 // Gap rows with the bold and the colour an older tooltip left, the last one of the other font than the text above.
 inline void TheGapsWithLeftovers(TooltipScene& scene)
 {
-    PutLines(scene, {{"the first", Tooltips::TooltipBlue, 0},
-                     {"\n", Tooltips::TooltipWhiteOnRed, 1},
-                     {" ", Tooltips::TooltipWhiteOnBlue, 1},
-                     {"on a background", Tooltips::TooltipWhiteOnTeal, 0},
-                     {"\n", Tooltips::TooltipRed, 1}});
+    PutLines(scene, {{"the first", Tooltips::TooltipOption, 0},
+                     {"\n", Tooltips::TooltipNote, 1},
+                     {" ", Tooltips::TooltipWarning, 1},
+                     {"on a background", Tooltips::TooltipHeroRow, 0},
+                     {"\n", Tooltips::TooltipMissing, 1}});
 }
 
 // No line at all, over an old bold, from a font the box never sets: it stays in the DC.
 inline void TheEmptyFirstLine(TooltipScene& scene)
 {
     scene.world.Hud().dcFont = Render::Text::FontKind::BigBold;
-    PutLines(scene, {{"", Tooltips::TooltipRed, 1}, {"not reached"}});
+    PutLines(scene, {{"", Tooltips::TooltipMissing, 1}, {"not reached"}});
 }
 
 inline std::vector<TooltipState> BoxStates()
@@ -349,7 +382,7 @@ inline std::vector<TooltipState> BoxStates()
         BoxState("todos-los-colores", TheElevenColours),
         BoxState("saltos", TheHalfRows),
         BoxState("vacio-al-principio",
-                 [](TooltipScene& scene) { PutLines(scene, {{""}, {"not reached", Tooltips::TooltipRed}}); }),
+                 [](TooltipScene& scene) { PutLines(scene, {{""}, {"not reached", Tooltips::TooltipMissing}}); }),
         BoxState("vacio-al-medio", [](TooltipScene& scene)
                  { PutLines(scene, {{"the first"}, {""}, {"not reached, and longer than the first"}}); }),
         EdgeState("borde-izquierdo-hud", 2, Canvas::Hud),
@@ -361,7 +394,7 @@ inline std::vector<TooltipState> BoxStates()
         BoxState("ancho-fijo",
                  [](TooltipScene& scene)
                  {
-                     PutLines(scene, {{"a set", Tooltips::TooltipGold, 1}, {"Strength +10", Tooltips::TooltipBlue}});
+                     PutLines(scene, {{"a set", Tooltips::TooltipGold, 1}, {"Strength +10", Tooltips::TooltipOption}});
                      scene.box.width = 0x78;
                  }),
         BoxState("arriba-negativo",
@@ -383,8 +416,8 @@ inline std::vector<TooltipState> BoxStates()
         BoxState("acentos",
                  [](TooltipScene& scene)
                  {
-                     PutLines(scene, {{"Da\xf1o m\xe1gico \x80 \x99", Tooltips::TooltipBlue},
-                                      {"Mascota \x81n", Tooltips::TooltipGreen, 1},
+                     PutLines(scene, {{"Da\xf1o m\xe1gico \x80 \x99", Tooltips::TooltipOption},
+                                      {"Mascota \x81n", Tooltips::TooltipExcellent, 1},
                                       {"\xbfOpci\xf3n\?", Tooltips::TooltipWhite}});
                  }),
         BoxState("renglon-de-99", [](TooltipScene& scene)
@@ -402,8 +435,7 @@ inline std::vector<TooltipState> BoxStates()
                      scene.interfacePercent = 150;
                  }),
         // Drawn right, the leftovers leave no trace.
-        TooltipState{
-            .name = "renglones-de-mas", .sameAs = "centro", .prepare = TheLinesPastTheCount, .draw = TheBoxAsToday},
+        TooltipState{.name = "renglones-de-mas", .sameAs = "centro", .prepare = TheLinesPastTheCount, .draw = TheBox},
         BoxState("huecos-con-restos", TheGapsWithLeftovers),
         BoxState("vacio-con-restos", TheEmptyFirstLine),
     };

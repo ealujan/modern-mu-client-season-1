@@ -70,6 +70,14 @@ inline constexpr PanelId AllPanels = 0xffffffffu;
 
 // 0x659290 with 2: the /move window is overlay mode 4.
 inline constexpr std::int32_t MoveOverlayMode = 4;
+
+// A write of 4 to the overlay mode, which opens the /move window; `openings` counts it (PanelState::moveOpenings).
+inline void OpenTheMoveOverlay(std::int32_t& overlayMode, std::uint32_t* openings)
+{
+    overlayMode = MoveOverlayMode;
+    if (openings != nullptr)
+        ++*openings;
+}
 // 0x5b0550: the F1 helps (1 and 2) and the chat item's (3).
 inline constexpr std::int32_t FirstHelpMode = 1;
 inline constexpr std::int32_t SecondHelpMode = 2;
@@ -157,6 +165,8 @@ struct PanelState
     std::uint8_t panel2000 = 0;    // 0x7d53718
     // 0x77f3b08, 0x5b0550's overlay mode.
     std::int32_t overlayMode = 0;
+    // MuRet's: counts the openings of the /move window (overlay mode 4), so that its document's zones start over.
+    std::uint32_t moveOpenings = 0;
     // 0x77f3b0c: the mode 3 help's item, as an Item.bmd slot. The chat item help writes it (0x576939).
     std::int32_t helpItem = 0;
     // 0x78abb00: CanOpen opens nothing with a value other than 0, the world width counts it as a panel and SendMove

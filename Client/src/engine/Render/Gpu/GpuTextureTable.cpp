@@ -404,7 +404,9 @@ Core::Expected<GpuTextureTable::StagingSlot*, std::string> GpuTextureTable::Rese
                                                                                     std::uint32_t bytes)
 {
     StagingSlot& current = m_staging[m_current];
-    if (current.mapped != nullptr && AlignUp(current.used, PlacementAlignment) + bytes <= StagingSlotBytes)
+    const bool room = current.pending.size() < MaxCopiesPerBatch &&
+                      AlignUp(current.used, PlacementAlignment) + bytes <= StagingSlotBytes;
+    if (current.mapped != nullptr && room)
     {
         return &current;
     }
