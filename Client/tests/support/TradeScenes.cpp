@@ -428,8 +428,9 @@ PieceDrawing DrawTheTradePiece(ShopScene& scene, const PieceState& state)
     {
         const Ui::HudCanvasScope right(context, Render::Canvas::Right);
         const Core::Expected<void, std::string> drawn =
-            state.piece == ShopPiece::Trade ? Hud::DrawTheTradeWindow(context, scene.world.States().guild, panels)
-                                            : Hud::DrawThePersonalShopWindow(context, panels);
+            state.piece == ShopPiece::Trade
+                ? Hud::DrawTheTradeWindow(context, scene.world.States().guild, panels, &scene.world.States().tradePorts)
+                : Hud::DrawThePersonalShopWindow(context, panels, &scene.world.States().personalShopPorts);
         EXPECT_TRUE(drawn.HasValue()) << state.name << ": " << drawn.Error();
     }
     drawing.out = HandOffOf(scene.sprites);
