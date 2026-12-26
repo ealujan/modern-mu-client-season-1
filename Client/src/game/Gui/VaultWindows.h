@@ -30,7 +30,8 @@ inline constexpr std::string_view VaultContractNotes =
     "- `window` is the window's corner and size; `grid` (8 x 15 cells) and the buttons `deposit`, `withdraw` and "
     "`lock`\n"
     "  count from it. A document without a zone keeps the original's box.\n"
-    "- The cross that closes the warehouse is the inventory's (`npcClose`).";
+    "- The cross that closes the warehouse is the inventory's (`npcClose`).\n"
+    "- `zenKind` is `poco` (under 100,000), `cien-mil`, `millon` or `diez-millones` (from 10,000,000).";
 
 // What the document shows: an Npc::VaultView with its kinds as words.
 struct VaultFields

@@ -1851,7 +1851,7 @@ game/Gui/MoveFields.cpp	109	game/Gui	game/Gui	high	the /move window as mover rea
 game/Gui/MoveFields.h	83	game/Gui	game/Gui	high	the /move window as mover reads it
 game/Gui/NpcWindowFields.h	78	game/Gui	game/Gui	high	what the NPC windows' documents share: their helps, their cells and their zones' boxes (shop Task 7)
 game/Gui/VaultWindows.cpp	117	game/Gui	game/Gui	high	the skin document of the warehouse over one model "vault" (an Npc::VaultView) (shop Task 7)
-game/Gui/VaultWindows.h	105	game/Gui	game/Gui	high	the skin document of the warehouse over one model "vault" (an Npc::VaultView) (shop Task 7)
+game/Gui/VaultWindows.h	106	game/Gui	game/Gui	high	the skin document of the warehouse over one model "vault" (an Npc::VaultView) (shop Task 7)
 game/Gui/ViewFields.h	163	game/Gui	game/Gui	high	the visitors that bind a family's view to its model and mark what changed (FieldBinder, FieldFiller, FieldList)
 game/Gui/KeepScreen.cpp	113	game/Gui	game/Gui	high	the question after a new screen: keep it, or back to the one before when the countdown ends
 game/Gui/KeepScreen.h	89	game/Gui	game/Gui	high	the question after a new screen: keep it, or back to the one before when the countdown ends
