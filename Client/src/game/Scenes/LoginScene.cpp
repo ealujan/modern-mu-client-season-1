@@ -2007,7 +2007,7 @@ StageResult LoginScene::DrawTheCursor(DrawFrame& draw)
 {
     if (m_context.input != nullptr)
     {
-        Ui::DrawGameCursor(draw.canvas.sprites, *m_context.input, draw.canvas.screen);
+        DrawTheCursorOn(draw.canvas, *m_context.input);
     }
     return FrameFlow::Next;
 }

@@ -19,8 +19,9 @@ class Element;
 // mu-zone-index="<n>" for one of a list. A zone's box is where season1's elements take their place, in the window's
 // units (reference units, or area pixels in GuiUnits::AreaPixels): its left and top in dp plus its ancestors'
 // (Reference), its own width and height in dp; a length in another unit counts 0, and a zone whose width or height is
-// 0, or is not in dp, is warned about once (the zone is empty). An element not shown (its display or visibility, or an
-// ancestor's) is no zone; its pointer-events do not matter.
+// 0, or is not in dp, is empty: it is warned about once, when the window is first drawn or at any later layout (a
+// document is loaded while its model still has its first values, so a box the game sizes is 0 until then). An element
+// not shown (its display or visibility, or an ancestor's) is no zone; its pointer-events do not matter.
 namespace Client::Gui
 {
 class GuiZones
@@ -35,6 +36,8 @@ public:
     void CheckNames(Rml::Element& element);
     // The document's zones as its last layout left them.
     void Collect(Rml::Element& document);
+    // The window is drawn: the game has given its model the values, so a zone still empty is the document's.
+    void WindowDrawn();
     // Whether `reference` is in a zone of that name, and of that index when it is 0 or more: left and top in, right and
     // bottom out. Zones may overlap, as the original's rectangles do: each answers for itself.
     [[nodiscard]] bool Contains(std::string_view name, int index, glm::vec2 reference) const;
@@ -50,16 +53,18 @@ private:
         float top = 0.0f;
         float right = 0.0f;
         float bottom = 0.0f;
+        bool empty = false;
     };
 
     void CollectFrom(Rml::Element& element);
-    // A warning, the first time a zone is seen with a width or height that counts 0.
-    void WarnIfEmpty(Rml::Element& element, const Box& box);
+    // A warning, the first time for each name and index.
+    void WarnOfEmpty(const Box& box);
     void WarnIfUnknown(const std::string& zone);
 
     std::vector<Box> m_boxes;
     // The zones already warned about, by name and index: Collect runs at every update.
     std::set<std::string> m_warned;
+    bool m_drawn = false;
     bool m_hasModel = false;
     std::string m_model;
     std::vector<std::string> m_known;

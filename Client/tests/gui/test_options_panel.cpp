@@ -13,6 +13,8 @@
 #include "Gui/CharacterWindows.h"
 #include "Gui/CommandsWindows.h"
 #include "Gui/Contracts.h"
+#include "Gui/CursorWindow.h"
+#include "Gui/MapBannerWindow.h"
 #include "Gui/DuelWindows.h"
 #include "Gui/GuildWindows.h"
 #include "Gui/BubbleWindows.h"
@@ -1018,11 +1020,15 @@ TEST_F(OptionsPanelTest, ContractsFileListsTheModels)
     ASSERT_NE(selection, nullptr);
     const std::unique_ptr<LoadingWindows> loading = documents.OpenWindows<LoadingWindows>();
     ASSERT_NE(loading, nullptr);
+    const auto cursor = OpenTheCursorWindow(*documents.host);
+    ASSERT_TRUE(cursor.HasValue()) << cursor.Error();
+    const auto mapBanner = OpenTheMapBannerWindow(*documents.host);
+    ASSERT_TRUE(mapBanner.HasValue()) << mapBanner.Error();
     const std::string itemTooltipNotes = TooltipContractNotesOf(TooltipDocument::Item);
     const std::string skillTooltipNotes = TooltipContractNotesOf(TooltipDocument::Skill);
     const std::string setTooltipNotes = TooltipContractNotesOf(TooltipDocument::Set);
     const std::string helpsNotes = TooltipContractNotesOf(TooltipDocument::Helps);
-    const std::array<ModelContract, 45> models{{{m_model, OptionsActions},
+    const std::array<ModelContract, 47> models{{{m_model, OptionsActions},
                                                 {keepModel, KeepScreenActions},
                                                 {bar.Model(), {}},
                                                 {inventory.Model(), {}, {}, InventoryContractNotes},
@@ -1069,7 +1075,9 @@ TEST_F(OptionsPanelTest, ContractsFileListsTheModels)
                                                 {bubbles.Model(), {}, {}, BubblesContractNotes},
                                                 {shopSigns.Model(), {}, {}, ShopSignsContractNotes},
                                                 {events.Model(), {}, {}, EventContractNotes},
-                                                {castle.Model(), {}, {}, CastleContractNotes}}};
+                                                {castle.Model(), {}, {}, CastleContractNotes},
+                                                {cursor.Value()->Model(), {}, {}, CursorContractNotes},
+                                                {mapBanner.Value()->Model(), {}}}};
 
     EXPECT_EQ(std::string(bytes->begin(), bytes->end()), ContractsText(models));
 }

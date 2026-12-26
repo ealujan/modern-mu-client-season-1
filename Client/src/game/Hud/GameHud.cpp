@@ -5,6 +5,7 @@
 #include "Render/PackedColor.h"
 #include "Render/ReferenceScreen.h"
 #include "Hud/MapBanner.h"
+#include "Hud/MapBannerView.h"
 #include "CastleSiege/SiegeBattleUi.h"
 
 #include "Core/Expected.h"
@@ -20,7 +21,6 @@
 #include "Tables/SkillTable.h"
 #include "Tables/TextTable.h"
 #include "Models/LogicalAccess.h"
-#include "Render/OriginalQuad.h"
 #include "Render/OriginalSkewedQuad.h"
 #include "Render/SpriteBatch.h"
 #include "Render/SpriteVertex.h"
@@ -32,6 +32,7 @@
 #include "Kernel/ActorState.h"
 #include "Chat/BubblesView.h"
 #include "Chat/ChatBubbleDraw.h"
+#include "Ui/CursorView.h"
 #include "Ui/GameCursor.h"
 #include "CastleSiege/CastleWindows.h"
 #include "Events/Crywolf/CrywolfInterfaceDrawing.h"
@@ -270,42 +271,17 @@ void DrawHelp(Frame& frame, int x, int y, std::string_view help)
     frame.context.hud.textColors = Render::Text::TextColors{.text = Render::PackedColor{0xffffffffu}};
 }
 
-// 0x621b60(slot, x, y, w, h, u, v, du, dv, 1, 1, 0): scaled in size and position, without alpha.
-void Quad(Render::SpriteBatch& sprites, std::uint16_t slot, float x, float y, float width, float height, float u,
-          float v, float du, float dv)
-{
-    sprites.Quad(Render::ScaledQuad(Render::TextureSlot{slot}, x, y, width, height, u, v, du, dv));
-}
-
-// 0x65dd70: 0x65dcd0 runs the fade with timeGetTime() and, if the banner has not gone out, 0x620a00(1), glColor4f(1,
-// 1, 1, alpha), 0x621b60(0x66a, x, y, 166, 90, 0, 0, 0.6484375, 0.703125, 0, 0, 0) without scaling size or position
-// (MapBannerQuadOf), glColor4f(1, 1, 1, 1) and 0x620980.
+// 0x65dd70: the view to the banner's document, and the batch it leaves.
 void DrawTheMapBanner(Frame& frame)
 {
     Ui::GameHudContext& context = frame.context;
-    MapBanner& banner = context.hud.mapBanner;
-    StepTheMapBanner(banner, context.tickCount, context.world.Time());
-    if (banner.state == MapBannerState::Off)
-        return;
     Render::SpriteBatch& sprites = context.sprites;
-    sprites.SetBlend(BlendMode::Alpha);
-    sprites.SetColor(Color{1.0f, 1.0f, 1.0f, banner.alpha});
-    const Core::PixelSize screen = sprites.Screen();
-    const MapBannerQuad at = MapBannerQuadOf(frame.panels.WorldWidth(), Render::RatioX(screen), Render::RatioY(screen));
-    sprites.Quad(Render::OriginalQuad{.slot = Render::TextureSlot{MapBannerSlot},
-                                      .x = at.x,
-                                      .y = at.y,
-                                      .width = MapBannerWidth,
-                                      .height = MapBannerHeight,
-                                      .u = 0.0f,
-                                      .v = 0.0f,
-                                      .du = MapBannerDu,
-                                      .dv = MapBannerDv,
-                                      .scaleSize = false,
-                                      .scalePosition = false,
-                                      .alpha = 0.0f});
-    sprites.SetColor(White);
-    sprites.SetBlend(BlendMode::Opaque);
+    const MapBannerView view = FillTheMapBanner(context.hud.mapBanner, context.tickCount, context.world.Time(),
+                                                frame.panels, sprites.Screen());
+    const MapBannerPorts* ports = frame.states.mapBanner;
+    if (ports != nullptr && ports->show)
+        ports->show(view);
+    LeaveTheMapBannersBatch(view, sprites);
 }
 
 // 0x5ab810's x offset of the ammo count by 0x5763338, the registry's resolution (0 to 4: 640, 800, 1024, 1280 and 1600
@@ -1796,13 +1772,11 @@ Core::Expected<void, std::string> DrawTheSwitchHolders(Frame& frame)
 // 0x5ac421..0x5ac4ea: the chosen object's, by the map (0x6c9dd0) and its type (+2): CursorLeanAgainst (8) for
 // Lorencia's 0x85, the Dungeon's 0x3c, Devias' 0x5b and Noria's 0x26, on which the hero sits (Q-C1833); CursorSitDown
 // (9) for any other.
-std::uint16_t ObjectCursorOf(Maps::MapId map, std::int16_t type)
+Ui::CursorKind ObjectCursorOf(Maps::MapId map, std::int16_t type)
 {
-    constexpr std::uint16_t LeanCursor = 8;
-    constexpr std::uint16_t SitCursor = 9;
     const bool leans = (map == Maps::LorenciaMap && type == 0x85) || (map == Maps::DungeonMap && type == 0x3c) ||
                        (map == Maps::DeviasMap && type == 0x5b) || (map == Maps::NoriaMap && type == 0x26);
-    return leans ? LeanCursor : SitCursor;
+    return leans ? Ui::CursorKind::Lean : Ui::CursorKind::Sit;
 }
 
 Core::Expected<void, std::string> DrawTheStatusIndicators(Frame& frame)
@@ -2123,19 +2097,12 @@ Core::Expected<void, std::string> DrawTheOverlays(Ui::GameHudContext& context, c
 namespace
 {
 // MuRet: the width and the x around the mouse times Ui::CursorWidthScale, so the cursors stay square on a wide screen.
-double CursorWidth(const Ui::GameHudContext& context)
+Ui::CursorView TheCursorAt(const Ui::GameHudContext& context, Ui::CursorKind kind)
 {
-    return static_cast<double>(Ui::CursorWidthScale(context.sprites.Screen()));
+    return Ui::CursorViewAt(kind, context.mouse, Ui::CursorWidthScale(context.sprites.Screen()));
 }
 
-void DrawTheCursor(Ui::GameHudContext& context, std::uint16_t slot)
-{
-    const double wide = CursorWidth(context);
-    Quad(context.sprites, slot, F32(static_cast<double>(context.mouse.x) - 2.0 * wide),
-         F32(static_cast<double>(context.mouse.y) - 2.0), F32(24.0 * wide), 24.0f, 0.0f, 0.0f, 1.0f, 1.0f);
-}
-
-Core::Expected<std::uint16_t, std::string> TheObjectCursor(Kernel::WorldState& world, std::int32_t target)
+Core::Expected<Ui::CursorKind, std::string> TheObjectCursor(Kernel::WorldState& world, std::int32_t target)
 {
     Kernel::WorldMap& map = world.Map();
     const Kernel::WorldObject* object = Kernel::RegisteredObject(map.objects, map.registrations, target);
@@ -2148,33 +2115,33 @@ Core::Expected<std::uint16_t, std::string> TheObjectCursor(Kernel::WorldState& w
 
 // 0x5ac53c..0x5ac60b (CL9 milestone 3): attackable (0x558bb0) and the mouse outside the UI (0x775857c), the attack one
 // (4, or 0x68d in 30); otherwise, the commands one with IsOpen(0x200) or the normal one (0x5ac818).
-Core::Expected<std::uint16_t, std::string> TheChosenCursor(Ui::GameHudContext& context, const ModuleStates& states,
-                                                           Ui::PanelRegistry& panels)
+Core::Expected<Ui::CursorKind, std::string> TheChosenCursor(Ui::GameHudContext& context, const ModuleStates& states,
+                                                            Ui::PanelRegistry& panels)
 {
     Kernel::WorldState& world = context.world;
     const auto attackable = Combat::IsAttackable(world, states.guild, context.controlDown);
     if (!attackable.HasValue())
         return Core::Unexpected(attackable.Error());
     if (attackable.Value() && world.GameUi().mouseOnUi == 0)
-        return static_cast<std::uint16_t>(world.CurrentMap() == CastleSiegeMap ? 0x68d : 4);
-    return static_cast<std::uint16_t>(panels.IsOpen(Ui::CommandsPanel) ? 0x65a : 2);
+        return world.CurrentMap() == CastleSiegeMap ? Ui::CursorKind::SiegeAttack : Ui::CursorKind::Attack;
+    return panels.IsOpen(Ui::CommandsPanel) ? Ui::CursorKind::Commands : Ui::CursorKind::Normal;
 }
 
-// 0x5ac6d4: fsin(T · 0.02) against 0; the sign is the same on any CPU.
-void DrawTheTurningRepairCursor(Ui::GameHudContext& context)
+// 0x5ac6d4: fsin(T · 0.02) against 0; the sign is the same on any CPU. Its view's corner is the quad's centre.
+Ui::CursorView TheTurningRepairCursor(const Ui::GameHudContext& context)
 {
     const double turn = Math::RoundedSin(static_cast<double>(context.worldClock) * static_cast<double>(0.02f));
-    const double wide = CursorWidth(context);
-    if (turn <= 0.0)
-        context.sprites.RotatedQuad(Render::TextureSlot{7}, F32(static_cast<double>(context.mouse.x) + 5.0 * wide),
-                                    F32(static_cast<double>(context.mouse.y) + 18.0), F32(24.0 * wide), 24.0f, 45.0f);
-    else
-        context.sprites.RotatedQuad(Render::TextureSlot{7}, F32(static_cast<double>(context.mouse.x) + 10.0 * wide),
-                                    F32(static_cast<double>(context.mouse.y) + 10.0), F32(24.0 * wide), 24.0f, 0.0f);
+    const double wide = static_cast<double>(Ui::CursorWidthScale(context.sprites.Screen()));
+    const bool turned = turn <= 0.0;
+    return Ui::CursorView{.kind = turned ? Ui::CursorKind::RepairTurned : Ui::CursorKind::RepairUpright,
+                          .left = F32(static_cast<double>(context.mouse.x) + (turned ? 5.0 : 10.0) * wide),
+                          .top = F32(static_cast<double>(context.mouse.y) + (turned ? 18.0 : 10.0)),
+                          .width = F32(24.0 * wide)};
 }
 
 // Without a dialog or a picked item, NPC or object: the chosen one's, the commands', the repair's or the plain cursor.
-Core::Expected<void, std::string> DrawTheCursorOverTheWorld(Ui::GameHudContext& context, const ModuleStates& states)
+Core::Expected<Ui::CursorView, std::string> TheCursorOverTheWorld(Ui::GameHudContext& context,
+                                                                  const ModuleStates& states)
 {
     Kernel::WorldState& world = context.world;
     Ui::PanelRegistry panels(world, context.random);
@@ -2183,67 +2150,56 @@ Core::Expected<void, std::string> DrawTheCursorOverTheWorld(Ui::GameHudContext& 
         auto chosen = TheChosenCursor(context, states, panels);
         if (!chosen.HasValue())
             return Core::Unexpected(std::move(chosen).Error());
-        DrawTheCursor(context, chosen.Value());
-        return {};
+        return TheCursorAt(context, chosen.Value());
     }
     if (panels.IsOpen(Ui::CommandsPanel))
-    {
-        DrawTheCursor(context, 0x65a);
-        return {};
-    }
+        return TheCursorAt(context, Ui::CursorKind::Commands);
     const std::int32_t repairMode = world.Panels().repairMode;
     if (repairMode == 1)
-    {
-        DrawTheCursor(context, 7);
-        return {};
-    }
+        return TheCursorAt(context, Ui::CursorKind::Repair);
     if (repairMode == 2)
-    {
-        DrawTheTurningRepairCursor(context);
-        return {};
-    }
-    DrawTheCursor(context, context.leftDown ? (context.hud.pushCursor == 0 ? 3 : 0xa) : 2);
-    return {};
+        return TheTurningRepairCursor(context);
+    if (!context.leftDown)
+        return TheCursorAt(context, Ui::CursorKind::Normal);
+    return TheCursorAt(context, context.hud.pushCursor == 0 ? Ui::CursorKind::Pressed : Ui::CursorKind::DoNotMove);
 }
 } // namespace
 
-Core::Expected<void, std::string> DrawTheGameCursor(Ui::GameHudContext& context, const ModuleStates& states)
+Core::Expected<Ui::CursorView, std::string> FillTheGameCursor(Ui::GameHudContext& context, const ModuleStates& states)
 {
-    Render::SpriteBatch& sprites = context.sprites;
     Kernel::WorldState& world = context.world;
-    sprites.SetBlend(BlendMode::Alpha);
-    sprites.SetColor(White);
-    // 0x5ac2ee..0x5ac33a: the talk cursor's frame, ftol(T · 0.01) % 6, in quarters of the texture.
-    const std::int32_t frameIndex = Truncate(static_cast<double>(context.worldClock) * static_cast<double>(0.01f)) % 6;
-    const float u = frameIndex == 1 || frameIndex == 3 || frameIndex == 5 ? 0.5f : 0.0f;
-    const float v = frameIndex == 2 || frameIndex == 3 || frameIndex == 4 ? 0.5f : 0.0f;
     if (world.GameUi().field78abb20 != 0 || Ui::DialogOpen(world.Dialogs()))
-    {
-        DrawTheCursor(context, 2);
-        return {};
-    }
+        return TheCursorAt(context, Ui::CursorKind::Normal);
     const std::array<std::int32_t, 5>& targets = world.SelectedTargets();
     if (targets[0] != -1)
-    {
-        DrawTheCursor(context, 5);
-        return {};
-    }
+        return TheCursorAt(context, Ui::CursorKind::PickUp);
     if (targets[1] != -1)
     {
-        const double wide = CursorWidth(context);
-        Quad(sprites, 6, F32(static_cast<double>(context.mouse.x) - 2.0 * wide),
-             F32(static_cast<double>(context.mouse.y) - 2.0), F32(24.0 * wide), 24.0f, u, v, 0.5f, 0.5f);
-        return {};
+        Ui::CursorView talk = TheCursorAt(context, Ui::CursorKind::Talk);
+        // 0x5ac2ee..0x5ac33a: the talk cursor's frame, ftol(T · 0.01) % 6.
+        talk.talkFrame = Truncate(static_cast<double>(context.worldClock) * static_cast<double>(0.01f)) % 6;
+        return talk;
     }
     if (targets[3] != -1)
     {
         auto object = TheObjectCursor(world, targets[3]);
         if (!object.HasValue())
             return Core::Unexpected(std::move(object).Error());
-        DrawTheCursor(context, object.Value());
-        return {};
+        return TheCursorAt(context, object.Value());
     }
-    return DrawTheCursorOverTheWorld(context, states);
+    return TheCursorOverTheWorld(context, states);
+}
+
+Core::Expected<void, std::string> ShowTheGameCursor(Ui::GameHudContext& context, const ModuleStates& states)
+{
+    context.sprites.SetBlend(BlendMode::Alpha);
+    context.sprites.SetColor(White);
+    auto view = FillTheGameCursor(context, states);
+    if (!view.HasValue())
+        return Core::Unexpected(std::move(view).Error());
+    if (states.cursor != nullptr && states.cursor->show)
+        states.cursor->show(view.Value());
+    return {};
 }
 
 bool BarDragonsShown(const Render::ScreenLayout& layout, Ui::BarDragons dragons)

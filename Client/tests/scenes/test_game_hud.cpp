@@ -5,6 +5,7 @@
 
 #include "Hud/BarView.h"
 #include "Hud/FriendIconsPorts.h"
+#include "Hud/MapBannerView.h"
 #include "Hud/ModuleStates.h"
 #include "PersonalShop/ShopSignsView.h"
 #include "Chat/BubblesView.h"
@@ -60,6 +61,7 @@
 #include "Kernel/ItemState.h"
 #include "Audio/SoundId.h"
 #include "Ui/TooltipView.h"
+#include "Ui/CursorView.h"
 #include "support/Fnv1a.h"
 #include "support/GameHudContexts.h"
 #include "support/GoldenDir.h"
@@ -604,6 +606,7 @@ protected:
         documents->layers.clear();
         states.bar = ports != nullptr ? ports : documents->Ports();
         states.friendIcons = friendIcons;
+        states.mapBanner = mapBanner;
         // The notices' views as their documents are handed them, each layer's last.
         if (!keepNoticesPort)
         {
@@ -657,10 +660,19 @@ protected:
         return quads;
     }
 
-    Client::Core::Expected<void, std::string> Cursor()
+    // The view ShowTheGameCursor shows the cursor's document.
+    Client::Core::Expected<Client::Ui::CursorView, std::string> Cursor()
     {
         GameHudContext context = Context();
-        return Client::Hud::DrawTheGameCursor(context, Client::Session::HudModuleStatesOf(context.world));
+        Client::Ui::CursorView shown;
+        const Client::Ui::CursorPorts cursorPorts{.show = [&shown](const Client::Ui::CursorView& view)
+                                                  { shown = view; }};
+        Client::Hud::ModuleStates states = Client::Session::HudModuleStatesOf(context.world);
+        states.cursor = &cursorPorts;
+        const auto drawn = Client::Hud::ShowTheGameCursor(context, states);
+        if (!drawn.HasValue())
+            return Client::Core::Unexpected(drawn.Error());
+        return shown;
     }
 
     Client::Kernel::ActorState& Hero()
@@ -721,6 +733,7 @@ protected:
     std::optional<Client::Tests::DocumentBar> documents;
     const Client::Hud::BarPorts* ports = nullptr;
     const Client::Hud::FriendIconsPorts* friendIcons = nullptr;
+    const Client::Hud::MapBannerPorts* mapBanner = nullptr;
     Client::Items::UiItemResources* uiItems = nullptr;
     bool leftDown = false;
     bool controlDown = false;
@@ -736,14 +749,19 @@ TEST_F(GameHudTest, TheLorenciaFrameDrawsTheQuadsOfTheTrace)
 
     const auto drawn = Hud();
     ASSERT_TRUE(drawn.HasValue()) << drawn.Error();
-    ASSERT_TRUE(Cursor().HasValue());
-    ASSERT_TRUE(Cursor().HasValue());
+    const auto cursor = Cursor();
+    ASSERT_TRUE(cursor.HasValue()) << cursor.Error();
 
     const std::vector<DrawnQuad> quads = FrameQuads();
     const std::vector<TraceQuad>& trace = LorenciaFrameQuads();
     // The trace's first four are the helper's gauge, which its document draws: the view says where and how full.
     constexpr std::size_t GaugeQuads = 4;
-    ASSERT_EQ(quads.size() + GaugeQuads, trace.size());
+    // The last two are the cursor, shown twice, which its document draws too: the view says where.
+    constexpr std::size_t CursorQuads = 2;
+    ASSERT_EQ(quads.size() + GaugeQuads + CursorQuads, trace.size());
+    EXPECT_EQ(cursor.Value().kind, Client::Ui::CursorKind::Normal);
+    EXPECT_FLOAT_EQ(cursor.Value().left * 1.6f, trace.back().first[0]);
+    EXPECT_FLOAT_EQ(768.0f - (cursor.Value().top * 1.6f), trace.back().first[1]);
     for (std::size_t i = 0; i < quads.size(); ++i)
         ExpectTheTraceQuad(quads[i], trace[i + GaugeQuads]);
     EXPECT_EQ(Warnings().helper.gaugeLeft, 575.0f);
@@ -1332,47 +1350,41 @@ TEST_F(GameHudTest, TheHudDrawsThePanel2000ThroughItsWindowPass)
     }
 }
 
-// 19. 0x65dd70: the fade runs on every drawing (0x65dcd0) and, if it did not turn off, the banner goes with
-// 0x620a00(1) and glColor4f(1, 1, 1, alpha): 0x621b60(0x66a, (world width · rx − 166) · 0.5, ry · 220, 166, 90, 0, 0,
-// 0.6484375, 0.703125, 0, 0, 0), without scaling the size or the position. In 1024 × 768, with the 640 world: x = 429
-// and y = 352.00003 (ry = 768 · 0x3b088889 is 1.6000001 in float), and the top edge in GL, 768 − y = 415.99997.
-TEST_F(GameHudTest, TheNineteenthChildDrawsTheMapBannerWhileItFades)
+// 19. 0x65dd70: the fade runs on every drawing (0x65dcd0) and the banner is shown until it turns off, at ((world width
+// · rx − 166) · 0.5, ry · 220) of the screen, without scaling. In 1024 × 768, with the 640 world: x = 429 and y =
+// 352.00003 (ry = 768 · 0x3b088889 is 1.6000001 in float). Its document is shown the view of every frame, off too.
+TEST_F(GameHudTest, TheNineteenthChildShowsTheMapBannerWhileItFades)
 {
     Client::Hud::MapBanner& banner = world.Hud().mapBanner;
     Client::Hud::ResetTheMapBanner(banner, 0);
-    const auto bannerQuads = [this]
-    {
-        std::vector<DrawnQuad> quads = QuadsOf(sprites);
-        std::erase_if(quads, [](const DrawnQuad& quad) { return quad.slot != Client::Hud::MapBannerSlot; });
-        return quads;
-    };
+    banner.image = "Interface\\lorencia.tga";
+    std::vector<Client::Hud::MapBannerView> views;
+    const Client::Hud::MapBannerPorts banners{.show = [&views](const Client::Hud::MapBannerView& view)
+                                              { views.push_back(view); }};
+    mapBanner = &banners;
+
     sprites.Begin(Screen1024);
     tickCount = 10;
     const auto off = Hud();
     ASSERT_TRUE(off.HasValue()) << off.Error();
-    EXPECT_TRUE(bannerQuads().empty());
+    ASSERT_EQ(views.size(), 1u);
+    EXPECT_EQ(views[0], Client::Hud::MapBannerView{});
     EXPECT_EQ(banner.last, 10u);
 
     Client::Hud::ShowTheMapBanner(banner, Client::Maps::MapId{0});
     sprites.Begin(Screen1024);
     tickCount = 30;
-    const auto drawn = Hud();
-    ASSERT_TRUE(drawn.HasValue()) << drawn.Error();
+    const auto on = Hud();
+    ASSERT_TRUE(on.HasValue()) << on.Error();
     const float alpha = std::bit_cast<float>(0x3e4ccccdu) + std::bit_cast<float>(0x3c75c28fu);
     EXPECT_EQ(banner.alpha, alpha);
     EXPECT_EQ(banner.last, 30u);
-    const std::vector<DrawnQuad> quads = bannerQuads();
-    ASSERT_EQ(quads.size(), 1u);
-    EXPECT_EQ(quads[0].blend, BlendMode::Alpha);
-    EXPECT_EQ(quads[0].color.red, 1.0f);
-    EXPECT_EQ(quads[0].color.alpha, alpha);
-    EXPECT_EQ(quads[0].first.x, 429.0f);
-    EXPECT_EQ(quads[0].first.y, 415.99997f);
-    EXPECT_EQ(quads[0].third.x, 429.0f + 166.0f);
-    EXPECT_EQ(quads[0].third.y, 325.99997f);
-    EXPECT_EQ(quads[0].first.u, 0.0f);
-    EXPECT_EQ(quads[0].third.u, 0.6484375f);
-    EXPECT_EQ(quads[0].third.v, 0.703125f);
+    ASSERT_EQ(views.size(), 2u);
+    EXPECT_TRUE(views[1].shown);
+    EXPECT_EQ(views[1].image, "Data/Interface/lorencia.tga");
+    EXPECT_EQ(views[1].opacity, alpha);
+    EXPECT_EQ(views[1].left, 429.0f);
+    EXPECT_EQ(views[1].top, 352.00003f);
 }
 
 TEST_F(GameHudTest, TheTwelfthChildDrawsTheChatBubbles)
@@ -1625,38 +1637,37 @@ TEST_F(GameHudTest, TheCrywolfNoticeIsDrawnOnAnyMap)
     }
 }
 
-// 0x5ac2d0: the 24 × 24 square at (x − 2, y − 2) of the slot its table chooses.
-TEST_F(GameHudTest, TheCursorPicksItsSlot)
+// 0x5ac2d0: the 24 × 24 square at (x − 2, y − 2) of the cursor its table chooses.
+TEST_F(GameHudTest, TheCursorPicksItsKind)
 {
+    using Client::Ui::CursorKind;
     mouse = {100, 200};
-    const auto slotOf = [this]() -> std::optional<std::uint16_t>
+    const auto kindOf = [this]() -> std::optional<CursorKind>
     {
         sprites.Begin(Screen640);
-        const auto drawn = Cursor();
-        EXPECT_TRUE(drawn.HasValue()) << drawn.Error();
-        const std::vector<DrawnQuad> quads = QuadsOf(sprites);
-        if (quads.size() != 1u)
+        const auto cursor = Cursor();
+        if (!cursor.HasValue())
             return std::nullopt;
-        EXPECT_FLOAT_EQ(quads[0].first.x, 98.0f);
-        EXPECT_FLOAT_EQ(quads[0].first.y, 480.0f - 198.0f);
-        return quads[0].slot;
+        EXPECT_EQ(cursor.Value().left, 98.0f);
+        EXPECT_EQ(cursor.Value().top, 198.0f);
+        return cursor.Value().kind;
     };
-    EXPECT_EQ(slotOf(), 2);
+    EXPECT_EQ(kindOf(), CursorKind::Normal);
     leftDown = true;
-    EXPECT_EQ(slotOf(), 3);
+    EXPECT_EQ(kindOf(), CursorKind::Pressed);
     world.Hud().pushCursor = 1;
-    EXPECT_EQ(slotOf(), 0xa);
+    EXPECT_EQ(kindOf(), CursorKind::DoNotMove);
     world.Panels().repairMode = 1;
-    EXPECT_EQ(slotOf(), 7);
+    EXPECT_EQ(kindOf(), CursorKind::Repair);
     world.Panels().delegated.commands = 1;
-    EXPECT_EQ(slotOf(), 0x65a);
+    EXPECT_EQ(kindOf(), CursorKind::Commands);
     Hero().safeZone = 1;
     world.SelectedTargets()[2] = 3;
-    EXPECT_EQ(slotOf(), 0x65a) << "en la zona segura, el personaje elegido no cambia el cursor";
+    EXPECT_EQ(kindOf(), CursorKind::Commands) << "en la zona segura, el personaje elegido no cambia el cursor";
     world.SelectedTargets()[0] = 7;
-    EXPECT_EQ(slotOf(), 5);
+    EXPECT_EQ(kindOf(), CursorKind::PickUp);
     world.Dialogs().current = 0x6e;
-    EXPECT_EQ(slotOf(), 2);
+    EXPECT_EQ(kindOf(), CursorKind::Normal);
 }
 
 // MuRet: with the options panel open, the plain cursor, as with dialog 0x93 it replaces: an NPC or a monster behind
@@ -1667,32 +1678,27 @@ TEST_F(GameHudTest, TheOptionsPanelKeepsThePlainCursor)
     world.SelectedTargets()[1] = 4;
     world.Dialogs().optionsPanel = true;
     sprites.Begin(Screen640);
-    ASSERT_TRUE(Cursor().HasValue());
-    const std::vector<DrawnQuad> quads = QuadsOf(sprites);
-    ASSERT_EQ(quads.size(), 1u);
-    EXPECT_EQ(quads[0].slot, 2);
+    const auto cursor = Cursor();
+    ASSERT_TRUE(cursor.HasValue()) << cursor.Error();
+    EXPECT_EQ(cursor.Value().kind, Client::Ui::CursorKind::Normal);
 }
 
-// The talk one (6) animates its quarters with ftol(T · 0.01) % 6: u at 0.5 with 1, 3 and 5; v at 0.5 with 2, 3 and 4.
-// The 0.01 is a float (0x6b88d4) a bit below 0.01, so with T = 100 it is still frame 0.
-TEST_F(GameHudTest, TheTalkCursorWalksItsQuarters)
+// The talk one (6) animates its quarters with ftol(T · 0.01) % 6. The 0.01 is a float (0x6b88d4) a bit below 0.01, so
+// with T = 100 it is still frame 0.
+TEST_F(GameHudTest, TheTalkCursorWalksItsSixFrames)
 {
     world.SelectedTargets()[1] = 4;
-    for (const auto& [clock, u, v] :
-         {std::tuple{0.0f, 0.0f, 0.0f}, std::tuple{100.0f, 0.0f, 0.0f}, std::tuple{150.0f, 0.5f, 0.0f},
-          std::tuple{250.0f, 0.0f, 0.5f}, std::tuple{350.0f, 0.5f, 0.5f}, std::tuple{450.0f, 0.0f, 0.5f},
-          std::tuple{550.0f, 0.5f, 0.0f}, std::tuple{650.0f, 0.0f, 0.0f}})
+    for (const auto& [clock, frame] :
+         {std::pair{0.0f, 0}, std::pair{100.0f, 0}, std::pair{150.0f, 1}, std::pair{250.0f, 2}, std::pair{350.0f, 3},
+          std::pair{450.0f, 4}, std::pair{550.0f, 5}, std::pair{650.0f, 0}})
     {
         SCOPED_TRACE(clock);
         worldClock = clock;
         sprites.Begin(Screen640);
-        ASSERT_TRUE(Cursor().HasValue());
-        const std::vector<DrawnQuad> quads = QuadsOf(sprites);
-        ASSERT_EQ(quads.size(), 1u);
-        EXPECT_EQ(quads[0].slot, 6);
-        EXPECT_EQ(quads[0].first.u, u);
-        EXPECT_EQ(quads[0].first.v, v);
-        EXPECT_EQ(quads[0].third.u, u + 0.5f);
+        const auto cursor = Cursor();
+        ASSERT_TRUE(cursor.HasValue()) << cursor.Error();
+        EXPECT_EQ(cursor.Value().kind, Client::Ui::CursorKind::Talk);
+        EXPECT_EQ(cursor.Value().talkFrame, frame);
     }
 }
 
@@ -1700,19 +1706,20 @@ TEST_F(GameHudTest, TheTalkCursorWalksItsQuarters)
 // y + 10), centered there.
 TEST_F(GameHudTest, TheRepairCursorTurnsWithTheClock)
 {
+    using Client::Ui::CursorKind;
     world.Panels().repairMode = 2;
     mouse = {100, 200};
-    for (const auto& [clock, x, y] : {std::tuple{0.0f, 105.0f, 218.0f}, std::tuple{100.0f, 110.0f, 210.0f}})
+    for (const auto& [clock, kind, x, y] : {std::tuple{0.0f, CursorKind::RepairTurned, 105.0f, 218.0f},
+                                            std::tuple{100.0f, CursorKind::RepairUpright, 110.0f, 210.0f}})
     {
         SCOPED_TRACE(clock);
         worldClock = clock;
         sprites.Begin(Screen640);
-        ASSERT_TRUE(Cursor().HasValue());
-        const std::vector<DrawnQuad> quads = QuadsOf(sprites);
-        ASSERT_EQ(quads.size(), 1u);
-        EXPECT_EQ(quads[0].slot, 7);
-        EXPECT_NEAR((quads[0].first.x + quads[0].third.x) * 0.5f, x, 1e-4f);
-        EXPECT_NEAR((quads[0].first.y + quads[0].third.y) * 0.5f, 480.0f - y, 1e-4f);
+        const auto cursor = Cursor();
+        ASSERT_TRUE(cursor.HasValue()) << cursor.Error();
+        EXPECT_EQ(cursor.Value().kind, kind);
+        EXPECT_EQ(cursor.Value().left, x);
+        EXPECT_EQ(cursor.Value().top, y);
     }
 }
 
@@ -1723,21 +1730,17 @@ TEST_F(GameHudTest, OnAWideScreenTheCursorsStaySquare)
     constexpr Client::Core::PixelSize Screen1080{1920, 1080};
     mouse = {100, 200};
     sprites.Begin(Screen1080);
-    ASSERT_TRUE(Cursor().HasValue());
-    std::vector<DrawnQuad> quads = QuadsOf(sprites);
-    ASSERT_EQ(quads.size(), 1u);
-    EXPECT_FLOAT_EQ(quads[0].first.x, 295.5f);
-    EXPECT_NEAR(quads[0].third.x - quads[0].first.x, 54.0f, 1e-3f);
-    EXPECT_NEAR(quads[0].first.y - quads[0].third.y, 54.0f, 1e-3f);
+    const auto plain = Cursor();
+    ASSERT_TRUE(plain.HasValue()) << plain.Error();
+    EXPECT_EQ(plain.Value().left, 98.5f);
+    EXPECT_EQ(plain.Value().width, 18.0f);
     world.Panels().repairMode = 2;
     worldClock = 100.0f;
     sprites.Begin(Screen1080);
-    ASSERT_TRUE(Cursor().HasValue());
-    quads = QuadsOf(sprites);
-    ASSERT_EQ(quads.size(), 1u);
-    EXPECT_NEAR((quads[0].first.x + quads[0].third.x) * 0.5f, 322.5f, 1e-3f);
-    EXPECT_NEAR(quads[0].third.x - quads[0].first.x, 54.0f, 1e-3f);
-    EXPECT_NEAR(quads[0].first.y - quads[0].third.y, 54.0f, 1e-3f);
+    const auto turned = Cursor();
+    ASSERT_TRUE(turned.HasValue()) << turned.Error();
+    EXPECT_EQ(turned.Value().left, 107.5f);
+    EXPECT_EQ(turned.Value().width, 18.0f);
 }
 
 // 0x5ac413..0x5ac51b: after the floor item's and the NPC's, the chosen object (0x6c8e34) draws CursorLeanAgainst (8)
@@ -1745,6 +1748,7 @@ TEST_F(GameHudTest, OnAWideScreenTheCursorsStaySquare)
 // 0x27 too, at (x − 2, y − 2).
 TEST_F(GameHudTest, TheChosenObjectDrawsTheLeanOrTheSitCursor)
 {
+    using Client::Ui::CursorKind;
     mouse = {100, 200};
     Client::Kernel::WorldMap& map = world.Map();
     map.objects.resize(2);
@@ -1755,27 +1759,29 @@ TEST_F(GameHudTest, TheChosenObjectDrawsTheLeanOrTheSitCursor)
     {
         std::int32_t map;
         std::int16_t type;
-        std::uint16_t slot;
+        CursorKind kind;
     };
-    for (const Case object : {Case{0, 0x85, 8}, Case{1, 0x3c, 8}, Case{2, 0x5b, 8}, Case{3, 0x26, 8}, Case{0, 0x3c, 9},
-                              Case{1, 0x85, 9}, Case{3, 8, 9}, Case{7, 0x27, 9}, Case{30, 0x4d, 9}})
+    constexpr CursorKind Lean = CursorKind::Lean;
+    constexpr CursorKind Sit = CursorKind::Sit;
+    for (const Case object :
+         {Case{0, 0x85, Lean}, Case{1, 0x3c, Lean}, Case{2, 0x5b, Lean}, Case{3, 0x26, Lean}, Case{0, 0x3c, Sit},
+          Case{1, 0x85, Sit}, Case{3, 8, Sit}, Case{7, 0x27, Sit}, Case{30, 0x4d, Sit}})
     {
         world.CurrentMap() = Client::Maps::MapId{object.map};
         map.objects[1].type = object.type;
         sprites.Begin(Screen640);
-        const auto drawn = Cursor();
-        ASSERT_TRUE(drawn.HasValue()) << drawn.Error();
-        const std::vector<DrawnQuad> quads = QuadsOf(sprites);
-        ASSERT_EQ(quads.size(), 1u);
-        EXPECT_EQ(quads[0].slot, object.slot) << object.map << " " << object.type;
-        EXPECT_FLOAT_EQ(quads[0].first.x, 98.0f);
-        EXPECT_FLOAT_EQ(quads[0].first.y, 480.0f - 198.0f);
+        const auto cursor = Cursor();
+        ASSERT_TRUE(cursor.HasValue()) << cursor.Error();
+        EXPECT_EQ(cursor.Value().kind, object.kind) << object.map << " " << object.type;
+        EXPECT_EQ(cursor.Value().left, 98.0f);
+        EXPECT_EQ(cursor.Value().top, 198.0f);
     }
 
     world.SelectedTargets()[1] = 3;
     sprites.Begin(Screen640);
-    ASSERT_TRUE(Cursor().HasValue());
-    EXPECT_EQ(QuadsOf(sprites)[0].slot, 6) << "the NPC's cursor goes first";
+    const auto cursor = Cursor();
+    ASSERT_TRUE(cursor.HasValue()) << cursor.Error();
+    EXPECT_EQ(cursor.Value().kind, CursorKind::Talk) << "the NPC's cursor goes first";
 }
 
 // An entry whose object is not among the map's cuts with 0x5ac42d's address.
@@ -1783,15 +1789,16 @@ TEST_F(GameHudTest, AnEntryWithoutItsObjectCuts)
 {
     world.Map().registrations.entries[4] = {.active = 1, .object = 7};
     world.SelectedTargets()[3] = 4;
-    const auto drawn = Cursor();
-    ASSERT_FALSE(drawn.HasValue());
-    EXPECT_NE(drawn.Error().find("0x5ac42d"), std::string::npos) << drawn.Error();
+    const auto cursor = Cursor();
+    ASSERT_FALSE(cursor.HasValue());
+    EXPECT_NE(cursor.Error().find("0x5ac42d"), std::string::npos) << cursor.Error();
 }
 
 // CL9 milestone 3, 0x5ac53c..0x5ac60b: outside the safe zone, the attackable chosen one (0x558bb0) with the mouse
 // outside the UI draws the attack one (4, or 0x68d in the 30); the one that cannot be attacked, the normal one (2).
 TEST_F(GameHudTest, TheAttackCursorFollowsWhetherTheChosenCanBeAttacked)
 {
+    using Client::Ui::CursorKind;
     Hero().safeZone = 0;
     auto& chosen = world.Actors()[7];
     world.SelectedTargets()[2] = 7;
@@ -1800,34 +1807,35 @@ TEST_F(GameHudTest, TheAttackCursorFollowsWhetherTheChosenCanBeAttacked)
         std::int32_t map;
         std::uint8_t object;
         bool control;
-        std::uint16_t slot;
+        CursorKind kind;
     };
-    constexpr std::array<Case, 6> Cases{{{0, 2, false, 4},
-                                         {2, 2, false, 4},
-                                         {30, 2, false, 0x68d},
-                                         {0, 1, false, 2},
-                                         {2, 1, true, 4},
-                                         {0, 3, true, 2}}};
+    constexpr std::array<Case, 6> Cases{{{0, 2, false, CursorKind::Attack},
+                                         {2, 2, false, CursorKind::Attack},
+                                         {30, 2, false, CursorKind::SiegeAttack},
+                                         {0, 1, false, CursorKind::Normal},
+                                         {2, 1, true, CursorKind::Attack},
+                                         {0, 3, true, CursorKind::Normal}}};
+    const auto kindShown = [this]() -> std::optional<CursorKind>
+    {
+        sprites.Begin(Screen640);
+        const auto cursor = Cursor();
+        if (!cursor.HasValue())
+            return std::nullopt;
+        return cursor.Value().kind;
+    };
     for (const Case& test : Cases)
     {
         SCOPED_TRACE(test.map);
         world.CurrentMap() = Client::Maps::MapId{test.map};
         chosen.kind = test.object;
         controlDown = test.control;
-        sprites.Begin(Screen640);
-        ASSERT_TRUE(Cursor().HasValue());
-        const std::vector<DrawnQuad> quads = QuadsOf(sprites);
-        ASSERT_EQ(quads.size(), 1u);
-        EXPECT_EQ(quads[0].slot, test.slot);
+        EXPECT_EQ(kindShown(), test.kind);
     }
     // The mouse over the UI does not attack.
     world.CurrentMap() = Client::Maps::MapId{0};
     chosen.kind = 2;
     world.GameUi().mouseOnUi = 1;
-    sprites.Begin(Screen640);
-    ASSERT_TRUE(Cursor().HasValue());
-    ASSERT_EQ(QuadsOf(sprites).size(), 1u);
-    EXPECT_EQ(QuadsOf(sprites)[0].slot, 2);
+    EXPECT_EQ(kindShown(), CursorKind::Normal);
 }
 
 // 6. 0x5a6600 (from 0x42a735): the mouse over a status icon draws its help in the tooltip box, at (x + 10, 0x1d), with
