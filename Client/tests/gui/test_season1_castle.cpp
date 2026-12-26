@@ -8,11 +8,15 @@
 #include "support/FontRecord.h"
 #include "support/GoldenDir.h"
 #include "support/GuiParity.h"
+#include "support/GuiScenes.h"
 #include "support/PortedBar.h"
 
 #include <gtest/gtest.h>
 
 #include <algorithm>
+#include <bit>
+#include <cmath>
+#include <map>
 #include <filesystem>
 #include <format>
 #include <set>
@@ -143,5 +147,64 @@ TEST(Season1CastleTest, TheVisitorsMoneyLineIsBold)
     view.lines = {LineOf("enough", "alcanza", "precio"), LineOf("short", "no-alcanza", "entrada-1")};
     EXPECT_EQ(FontsOf(Client::CastleSiege::CastleLayer::Hunt, {.hunt = &view}),
               (std::set<std::string>{"bold: enough", "bold: short"}));
+}
+
+// The view's vertices in `skin`, at 1024 x 768 (one reference unit is 1.6 pixels).
+std::vector<Client::Tests::DrawnVertex> VerticesIn(const std::string& skin, Client::CastleSiege::CastleLayer layer,
+                                                   const Client::CastleSiege::CastleViews& views)
+{
+    const Client::Tests::GuiSkins files;
+    const Client::Tests::BarArt art(Client::Tests::RepoDataDir(), Client::Tests::CastleArtSlots);
+    Client::Tests::CastleWindowsRig rig({1024, 768}, &files, skin);
+    EXPECT_NE(rig.windows, nullptr);
+    EXPECT_TRUE(rig.Ports().show(layer, views));
+    return Client::Tests::GuiVertices(rig.documents.list, rig.documents.store, art);
+}
+
+// How far movida moved each vertex of season1's, in units to the right, by what it is drawn with ("text" for a text).
+std::map<std::string, std::set<long>> MovedInMovida(Client::CastleSiege::CastleLayer layer,
+                                                    const Client::CastleSiege::CastleViews& views)
+{
+    const auto plain = VerticesIn(std::string(Client::Gui::Season1Skin), layer, views);
+    const auto moved = VerticesIn("movida", layer, views);
+    std::map<std::string, std::set<long>> by;
+    EXPECT_EQ(plain.size(), moved.size());
+    for (std::size_t i = 0; i < plain.size() && i < moved.size(); ++i)
+    {
+        const float across = std::bit_cast<float>(moved[i].bits[0]) - std::bit_cast<float>(plain[i].bits[0]);
+        const std::string drawn = moved[i].texture.starts_with("text") ? "text" : moved[i].texture;
+        by[drawn].insert(std::lround(across / 1.6f));
+    }
+    return by;
+}
+
+// One rule moves a button and its arrow, a tab and its text, and the close button and its help.
+TEST(Season1CastleTest, ASkinMovesAButtonWithItsArrowAndTheCloseButtonWithItsHelp)
+{
+    Client::CastleSiege::CastleHuntView view;
+    view.mode = "administrador";
+    view.buttons = {ShownButton("", Client::Render::Text::FontKind::Normal),
+                    ShownButton("", Client::Render::Text::FontKind::Normal),
+                    ShownButton("", Client::Render::Text::FontKind::Normal),
+                    ShownButton("", Client::Render::Text::FontKind::Normal)};
+    view.closeHelp = {.shown = true, .text = "close help"};
+    const auto moved = MovedInMovida(Client::CastleSiege::CastleLayer::Hunt, {.hunt = &view});
+    // The arrows are drawn with the cursor's art: "+" 30 units left and "-" 30 right.
+    const std::string arrow =
+        Client::Tests::BarArt(Client::Tests::RepoDataDir(), Client::Tests::CastleArtSlots).FileOf(0x09);
+    EXPECT_EQ(moved.at(arrow), (std::set<long>{-30, 30}));
+    EXPECT_EQ(moved.at("text"), (std::set<long>{45}));
+}
+
+TEST(Season1CastleTest, ASkinMovesATabWithItsText)
+{
+    Client::CastleSiege::CastleRegistrationView view;
+    view.page = "estado";
+    view.tabs = {{{.label = {.text = "first tab"}, .kind = "elegida"},
+                  {.label = {}, .kind = "normal"},
+                  {.label = {}, .kind = "normal"}}};
+    const auto moved = MovedInMovida(Client::CastleSiege::CastleLayer::Registration, {.registration = &view});
+    // Only the first tab moves, 10 units left: its text with it.
+    EXPECT_EQ(moved.at("text"), (std::set<long>{-10}));
 }
 } // namespace

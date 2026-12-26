@@ -55,15 +55,17 @@
                  data-if="edited != ''" data-attr-text="edited" data-style-left="editedLeft + 'dp'"/>
         <mu-text id="unit" font="normal" text-color="ffffffff" background="00000000" mode="alpha" data-if="unit != ''"
                  data-attr-text="unit" data-style-left="unitLeft + 'dp'"/>
-    <div id="plus" class="button" mu-zone="boton" mu-zone-index="9">
+    <div id="plus" class="button plus" mu-zone="boton" mu-zone-index="9">
         <div data-alias-button="plusButton"><template src="s1-boton"/></div>
     </div>
-    <div id="minus" class="button" mu-zone="boton" mu-zone-index="10">
+    <div id="minus" class="button minus" mu-zone="boton" mu-zone-index="10">
         <div data-alias-button="minusButton"><template src="s1-boton"/></div>
     </div>
-        <!-- The two arrows are drawn with the art of slot 9, the sitting cursor's. -->
-        <mu-img id="arrow-up" src="Data/Interface/CursorSitDown.tga" mode="alpha" uv="0 0.99 1 -0.96875"/>
-        <mu-img id="arrow-down" src="Data/Interface/CursorSitDown.tga" mode="alpha" uv="0 0 1 1"/>
+        <!-- The two arrows are drawn with the art of slot 9, the sitting cursor's, after both buttons: each one in a div
+             that takes its button's place (.plus, .minus). -->
+        <div class="plus"><mu-img id="arrow-up" src="Data/Interface/CursorSitDown.tga" mode="alpha"
+                                  uv="0 0.99 1 -0.96875"/></div>
+        <div class="minus"><mu-img id="arrow-down" src="Data/Interface/CursorSitDown.tga" mode="alpha" uv="0 0 1 1"/></div>
     <div id="commit" class="button" mu-zone="boton" mu-zone-index="8">
         <div data-alias-button="commitButton"><template src="s1-boton"/></div>
     </div>
@@ -81,7 +83,7 @@
     </div>
     <div id="close" mu-zone="cerrar">
         <mu-img class="art" src="Data/Interface/exit_01.jpg" data-attr-mode="closeMode" uv="0 0 0.75 0.75"/>
+        <mu-help id="close-help" data-if="closeHelpShown" mode="alpha" data-attr-text="closeHelpText"/>
     </div>
-    <mu-help id="close-help" data-if="closeHelpShown" mode="alpha" data-attr-text="closeHelpText"/>
 </body>
 </rml>

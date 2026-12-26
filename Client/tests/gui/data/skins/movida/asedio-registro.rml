@@ -1,10 +1,14 @@
 <rml>
 <head>
     <link type="text/rcss" href="../season1/asedio.rcss"/>
-    <!-- A skin that moves the register button 30 units down, the guilds' list 20 units left and the third tab's click
-         box 40 units up: their art, their texts and the zones the game reads. Nothing else differs from season1's. -->
+    <!-- A skin that moves the register button (another place for each page), the guilds' list 20 units left, the first
+         tab 10 units left and the third tab's click box 40 units up: their art, their texts and the zones the game
+         reads. Nothing else differs from season1's. -->
     <style>
         body #register { top: 145dp; }
+        body #register[place="marcas"] { top: 229dp; }
+        body #register[place="lista"] { top: 337dp; }
+        body .tab[row="0"] { left: 455dp; }
         body #list-zone { left: 450dp; }
         body .tab-click[row="2"] { top: 51dp; }
     </style>
@@ -29,10 +33,9 @@
                  data-attr-kind="tab.kind">
                 <mu-img class="tab-art" src="Data/Interface/win_button.tga" mode="alpha" uv="0 0 0.75 0.9375"
                         data-attr-kind="tab.kind"/>
+                <mu-text class="tab-text" font="bold" text-color="ffffffff" background="00000000" mode="alpha"
+                         data-attr-kind="tab.kind" data-attr-text="tab.text" data-attr-columns="tab.columns"/>
             </div>
-            <mu-text class="tab-text" font="bold" text-color="ffffffff" background="00000000" mode="alpha"
-                     data-attr-row="it_index" data-attr-kind="tab.kind" data-attr-text="tab.text"
-                     data-attr-columns="tab.columns"/>
             <div class="tab-click" mu-zone="solapa-clic" data-attr-mu-zone-index="it_index" data-attr-row="it_index"></div>
         </div>
     </div>
@@ -84,7 +87,7 @@
     </div>
     <div id="close" mu-zone="cerrar">
         <mu-img class="art" src="Data/Interface/exit_01.jpg" data-attr-mode="closeMode" uv="0 0 0.75 0.75"/>
+        <mu-help id="close-help" data-if="closeHelpShown" mode="alpha" data-attr-text="closeHelpText"/>
     </div>
-    <mu-help id="close-help" data-if="closeHelpShown" mode="alpha" data-attr-text="closeHelpText"/>
 </body>
 </rml>

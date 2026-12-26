@@ -30,14 +30,15 @@ mu-img, mu-rect, mu-text, mu-help, div {
 .tab-art { left: 0dp; top: 0dp; width: 54dp; height: 16dp; }
 .tab[kind="elegida"] { top: 88dp; height: 18dp; }
 .tab[kind="elegida"] .tab-art { height: 18dp; }
-.tab-text { top: 94dp; }
-.tab-text[kind="elegida"] { top: 93dp; }
+/* A tab's text is inside it: it goes where the tab goes. */
+.tab-text { left: 0dp; top: 4dp; }
+.tab-text[kind="elegida"] { top: 5dp; }
 .tab-art[kind="normal"], .tab-text[kind="normal"] { mu-tint: 0.6 0.6 0.6 1; }
 .tab-click { top: 91dp; width: 54dp; height: 16dp; }
 .tab-line { top: 105dp; width: 54dp; height: 1dp; mu-tint: #92908dff; }
-.tab[row="0"], .tab-text[row="0"], .tab-click[row="0"], .tab-line[row="0"] { left: 465dp; }
-.tab[row="1"], .tab-text[row="1"], .tab-click[row="1"], .tab-line[row="1"] { left: 519dp; }
-.tab[row="2"], .tab-text[row="2"], .tab-click[row="2"], .tab-line[row="2"] { left: 573dp; }
+.tab[row="0"], .tab-click[row="0"], .tab-line[row="0"] { left: 465dp; }
+.tab[row="1"], .tab-click[row="1"], .tab-line[row="1"] { left: 519dp; }
+.tab[row="2"], .tab-click[row="2"], .tab-line[row="2"] { left: 573dp; }
 
 .line { left: 450dp; }
 .line[slot="aviso"], .line[slot="marcas"], .line[slot="inicio"] { top: 125dp; }
@@ -74,9 +75,10 @@ mu-img, mu-rect, mu-text, mu-help, div {
 #register[place="marcas"] { top: 199dp; }
 #register[place="lista"] { top: 367dp; }
 #commit { top: 228dp; }
-#plus, #minus { left: 570dp; width: 16dp; height: 16dp; }
-#plus { top: 183dp; }
-#minus { top: 203dp; }
+/* One rule moves a button and its arrow. */
+.plus, .minus { left: 570dp; width: 16dp; height: 16dp; }
+.plus { top: 183dp; }
+.minus { top: 203dp; }
 #enter { top: 105dp; }
 #enter[place="administrador"] { top: 329dp; }
 #enter[place="visitante"] { top: 95dp; }
@@ -93,10 +95,10 @@ mu-img, mu-rect, mu-text, mu-help, div {
 #fee { left: 485dp; top: 133dp; }
 #price-back { left: 470dp; top: 185dp; width: 90dp; height: 30dp; }
 #edited, #unit { top: 195dp; }
-#arrow-up, #arrow-down { left: 570dp; width: 16dp; height: 12dp; }
-#arrow-up { top: 185dp; }
-#arrow-down { top: 206dp; }
+#arrow-up, #arrow-down { left: 0dp; width: 16dp; height: 12dp; }
+#arrow-up { top: 2dp; }
+#arrow-down { top: 3dp; }
 
 #close { left: 475dp; top: 395dp; width: 24dp; height: 24dp; }
 #close .art { left: 0dp; top: 0dp; width: 24dp; height: 24dp; }
-#close-help { left: 475dp; top: 382dp; }
+#close-help { left: 0dp; top: -13dp; }
