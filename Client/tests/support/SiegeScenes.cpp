@@ -1,6 +1,10 @@
 #include "CastleSiege/SiegeBattleUiState.h"
+#include "CastleSiege/SiegePanelState.h"
 #include "Core/PixelSize.h"
+#include "Kernel/ActorState.h"
+#include "Kernel/MouseState.h"
 #include "Render/TextureSlot.h"
+#include "Ui/Widget.h"
 #include "support/GuiParity.h"
 #include "support/GuiScenes.h"
 #include "support/SiegeScenes.h"
@@ -69,12 +73,48 @@ std::string HoldersText(const CastleSiege::CastleSiegeState& castle)
     return bytes;
 }
 
+std::string ControlsText(const Kernel::WorldState& world)
+{
+    const CastleSiege::SiegeBattleUiState& ui = world.States().castleSiege.siegeBattleUi;
+    return std::format("weapon={},{},{} gate={},{:x},{}", world.Panels().delegated.siegeWeapon, ui.weaponChoice,
+                       ui.weaponKey, world.Panels().delegated.siegeGate, ui.gateState, ui.gateKey);
+}
+
+std::string SkillText(const Kernel::WorldState& world)
+{
+    const Kernel::ActorState& hero = world.Hero();
+    return std::format("role={} skill={},{},{},{} pressed={}", hero.byte360, hero.byte371, hero.byte372,
+                       hero.skillIndex, hero.byte373, world.States().castleSiege.siegeBattleUi.skillPressed);
+}
+
+std::string PanelText(const CastleSiege::CastleSiegeState& castle)
+{
+    const CastleSiege::SiegePanelState& panel = castle.siegePanel;
+    std::string marks;
+    for (const auto& mark : panel.status)
+        marks += std::format("{},{},{},{},{};", mark[0], mark[1], mark[2], mark[3], mark[4]);
+    std::string members;
+    for (const auto& member : panel.members)
+        members += std::format("{},{},{};", member[0], member[1], member[2]);
+    return std::format("panel={} at={},{} offset={},{} page={} visible={} alpha={:08x} marks={} members={}:{} "
+                       "chosen={} target={},{} command={} ttl={}",
+                       castle.siegePanelKind ? std::format("{}", *castle.siegePanelKind) : std::string("-"), panel.x,
+                       panel.y, panel.offsetX, panel.offsetY, panel.page, panel.visible,
+                       std::bit_cast<std::uint32_t>(panel.alpha), marks, panel.membersHidden,
+                       members.empty() ? std::string("-") : members, panel.selected, panel.targetX, panel.targetY,
+                       panel.command, panel.targetTtl);
+}
+
 std::string StateText(const Kernel::WorldState& world)
 {
     const Kernel::HudState& hud = world.Hud();
     const CastleSiege::CastleSiegeState& castle = world.States().castleSiege;
-    return std::format("{} holders={} font={} colors={:08x},{:08x}", ClockText(castle.siegeBattleUi.clock),
-                       HoldersText(castle), static_cast<int>(hud.dcFont), Render::BitsOf(hud.textColors.text),
+    const Kernel::MouseState& mouse = world.Mouse();
+    const Ui::GameUiState& ui = world.GameUi();
+    return std::format("{} {} {} {} holders={} click={},{},{} onUi={} wheel={} font={} colors={:08x},{:08x}",
+                       ClockText(castle.siegeBattleUi.clock), ControlsText(world), SkillText(world), PanelText(castle),
+                       HoldersText(castle), mouse.pendingClick ? 1 : 0, mouse.leftHeld ? 1 : 0, ui.rightClick ? 1 : 0,
+                       ui.mouseOnUi, ui.wheel, static_cast<int>(hud.dcFont), Render::BitsOf(hud.textColors.text),
                        Render::BitsOf(hud.textColors.background));
 }
 
@@ -114,6 +154,12 @@ std::vector<std::byte> SiegeSide(std::uint8_t side)
     return Castle(0x19, body);
 }
 
+std::vector<std::byte> GateOpen(std::uint16_t key)
+{
+    const std::array<std::uint8_t, 3> body{1, static_cast<std::uint8_t>(key >> 8u), static_cast<std::uint8_t>(key)};
+    return Castle(0x11, body);
+}
+
 std::vector<std::byte> SiegeTime(std::uint8_t hours, std::uint8_t minutes)
 {
     const std::array<std::uint8_t, 2> body{hours, minutes};
@@ -140,12 +186,23 @@ void SiegeScene::TheWorld()
     m_savedGuild = m_world->GuildDirectory();
 }
 
+void SiegeScene::Click(Ui::Point point, Render::Canvas canvas)
+{
+    static_cast<void>(Play({.gesture = Gesture::Left,
+                            .canvas = canvas,
+                            .reference = {static_cast<float>(point.x) + 0.5f, static_cast<float>(point.y) + 0.5f},
+                            .note = "click"}));
+}
+
 void SiegeScene::Clear()
 {
     Kernel::WorldState& world = *m_world;
     world.Panels() = Ui::PanelState{};
     CastleSiege::CastleSiegeState& castle = world.States().castleSiege;
     castle.siegeBattleUi = {};
+    castle.siegePanel = {};
+    MoveTo(100.5f, 100.5f, Render::Canvas::Right);
+    Run("cleared");
     castle.castleSiegeInfo.reset();
     Packet(Packets::SiegeActive(false));
     Stand(SiegeHomeX, SiegeHomeY);
@@ -181,6 +238,22 @@ SiegeDrawn SiegeScene::DrawThePiece(SiegePiece piece, Core::PixelSize screen)
     SiegeDrawn drawn;
     switch (piece)
     {
+    case SiegePiece::Controls:
+    {
+        // The weapon's window sets no blend before its background: the batch enters stage 18 opaque.
+        canvas.sprites.SetBlend(Render::BlendMode::Opaque);
+        const Ui::HudCanvasScope right(context, Render::Canvas::Right);
+        // The turn of the panels' table that draws both.
+        Ui::IPanel* windows = world.PanelTable().WindowOf(Ui::SiegeWeaponPanel);
+        EXPECT_NE(windows, nullptr);
+        if (windows == nullptr)
+            return drawn;
+        Ui::PanelRegistry panels(world, canvas.random);
+        const auto done = windows->Draw(Ui::SiegeWeaponPanel, context, panels);
+        EXPECT_TRUE(done.HasValue()) << done.Error();
+        drawn.vertices = canvas.Vertices();
+        break;
+    }
     case SiegePiece::Holders:
     {
         // Stage 4 has no door of its own: the whole HUD with the object and without it. Its quads are the batch's
@@ -366,6 +439,87 @@ void AddTheClock(std::vector<SiegeState>& states)
         },
         "reloj-1h05-un-minuto");
 }
+// ---- The siege weapon's and the gate's windows.
+constexpr std::uint16_t ControlKey = 0x105;
+// The choices' middles: modes 1 and 2 have a row at y 140 and one more under it.
+constexpr std::array<Ui::Point, 3> CatapultChoices{{{486, 156}, {544, 156}, {602, 156}}};
+constexpr std::array<Ui::Point, 2> TrapChoices{{{497, 161}, {592, 161}}};
+constexpr Ui::Point LastChoice{545, 232};
+
+struct Weapon
+{
+    std::uint8_t mode = 1;
+    // The choice clicked, from 1; 0, none.
+    std::uint8_t choice = 0;
+    Ui::Point mouse{};
+};
+
+Setup Armed(Weapon wanted)
+{
+    return [wanted](SiegeScene& scene)
+    {
+        scene.Packet(Packets::SiegeWeaponOpen(ControlKey, wanted.mode));
+        if (wanted.choice != 0)
+        {
+            const std::size_t row = wanted.mode == 1 ? CatapultChoices.size() : TrapChoices.size();
+            const auto at = static_cast<std::size_t>(wanted.choice - 1);
+            scene.Click(at >= row ? LastChoice : wanted.mode == 1 ? CatapultChoices.at(at) : TrapChoices.at(at));
+        }
+        scene.inputs.mouse = wanted.mouse;
+    };
+}
+
+Setup Gated(Ui::Point mouse, bool opened = false)
+{
+    return [mouse, opened](SiegeScene& scene)
+    {
+        scene.Packet(Packets::GateOpen(ControlKey));
+        if (opened)
+        {
+            // By hand: the gate's actor, which gives the state, is not in the scene.
+            scene.MutableWorld().States().castleSiege.siegeBattleUi.gateState = 0x20000;
+        }
+        scene.inputs.mouse = mouse;
+    };
+}
+
+void AddTheControls(std::vector<SiegeState>& states)
+{
+    const auto add = [&states](std::string name, Setup setup, std::string sameAs = {})
+    { Add(states, SiegePiece::Controls, std::move(name), std::move(setup), std::move(sameAs)); };
+    add("arma-ninguna", [](SiegeScene&) {});
+    for (const std::uint8_t mode : {std::uint8_t{1}, std::uint8_t{2}})
+    {
+        const std::uint8_t choices = mode == 1 ? 4 : 3;
+        const std::string name = std::format("arma-{}", mode);
+        add(name, Armed({.mode = mode}));
+        for (std::uint8_t choice = 1; choice <= choices; ++choice)
+        {
+            const auto at = static_cast<std::size_t>(choice - 1);
+            const Ui::Point middle = choice == choices ? LastChoice
+                                     : mode == 1       ? CatapultChoices.at(at)
+                                                       : TrapChoices.at(at);
+            add(std::format("{}-elegida-{}", name, choice), Armed({.mode = mode, .choice = choice}));
+            add(std::format("{}-encima-{}", name, choice), Armed({.mode = mode, .mouse = middle}));
+        }
+        add(name + "-ayuda-de-cerrar", Armed({.mode = mode, .mouse = {487, 407}}));
+    }
+    // The action does not light under the mouse.
+    add("arma-1-accion-encima", Armed({.mode = 1, .choice = 1, .mouse = {545, 350}}), "arma-1-elegida-1");
+    add("a-mano-arma-3",
+        [](SiegeScene& scene)
+        {
+            Armed({})(scene);
+            // By hand: a mode the client has no choices for.
+            scene.MutableWorld().Panels().delegated.siegeWeapon = 3;
+        });
+    add("compuerta-cerrada", Gated({}));
+    add("a-mano-compuerta-abierta", Gated({}, true));
+    add("compuerta-encima", Gated({545, 350}));
+    add("compuerta-encima-bajo-el-dibujo", Gated({480, 380}), "compuerta-encima");
+    add("a-mano-compuerta-abierta-encima", Gated({545, 350}, true));
+    add("compuerta-ayuda-de-cerrar", Gated({487, 407}));
+}
 } // namespace
 
 std::span<const SiegeState> SiegeStates()
@@ -375,6 +529,7 @@ std::span<const SiegeState> SiegeStates()
         std::vector<SiegeState> states;
         AddTheHolders(states);
         AddTheClock(states);
+        AddTheControls(states);
         return states;
     }();
     return States;
