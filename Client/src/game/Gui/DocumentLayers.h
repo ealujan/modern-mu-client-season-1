@@ -31,7 +31,7 @@ public:
     // `host` and `model` outlive the layers.
     [[nodiscard]] static Core::Expected<std::unique_ptr<DocumentLayers>, std::string>
     Open(Gui::GuiHost& host, Gui::GuiModel& model, std::span<const std::string_view> documents,
-         Gui::GuiUnits units = Gui::GuiUnits::Reference);
+         Gui::GuiUnits units = Gui::GuiUnits::Reference, Gui::GuiDebugging debugging = Gui::GuiDebugging::Offered);
     // Closes them.
     ~DocumentLayers();
     DocumentLayers(const DocumentLayers&) = delete;

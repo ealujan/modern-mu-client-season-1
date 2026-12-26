@@ -65,7 +65,8 @@ std::span<const std::string_view> FrontEndFields<Ui::CursorView>::Zones()
 
 Core::Expected<std::unique_ptr<CursorWindow>, std::string> OpenTheCursorWindow(Gui::GuiHost& host)
 {
-    return CursorWindow::Open(host, "cursor", "cursor", Gui::GuiUnits::Reference);
+    // Drawn last in every frame: the skin tools' debugger would show in it and in no other window.
+    return CursorWindow::Open(host, "cursor", "cursor", Gui::GuiUnits::Reference, Gui::GuiDebugging::Never);
 }
 
 void DrawTheCursorWindow(CursorWindow& window, const Ui::CursorView& view, Render::Frame::SceneCanvas& canvas)
