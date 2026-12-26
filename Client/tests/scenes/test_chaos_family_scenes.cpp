@@ -199,9 +199,10 @@ struct KeypadDrawing
         Client::Tests::VerticesOf(scene.sprites, [&scene](std::optional<Client::Render::TextureSlot> slot)
                                   { return Client::Tests::InventoryTextureName(scene.store, slot); });
     const auto& typed = scene.world.WarehouseLock().typedNumber;
-    drawing.after = std::format(
-        "{} keypad={} typed={} pressed={}", Client::Tests::AfterOf(scene, "-"), scene.world.GameUi().field78abb20,
-        std::ranges::find(typed, std::uint8_t{0}) - typed.begin(), scene.world.States().npcWindows.keypadPressed);
+    drawing.after =
+        std::format("{} keypad={} typed={} pressed={} styles={}", Client::Tests::AfterOf(scene, "-"),
+                    scene.world.GameUi().field78abb20, std::ranges::find(typed, std::uint8_t{0}) - typed.begin(),
+                    scene.world.States().npcWindows.keypadPressed, scene.noted.Styles());
     return drawing;
 }
 
@@ -209,7 +210,7 @@ constexpr std::string_view QuadsHeader =
     "shop Task 12: the warehouse keypad's quads (0x5e9b10, the Hud canvas) with each state's exit of the batch.";
 constexpr std::string_view AfterHeader =
     "shop Task 12: what each state of the keypad leaves after its draw: rand(), the DC, the corners, the mouse, the\n"
-    "texts in hex, and the keypad's mode, typed length and held key.";
+    "texts in hex with their fonts and colours, and the keypad's mode, typed length and held key.";
 constexpr std::string_view HandOffHeader =
     "shop Task 12: the batch at the keypad's draw. \"in <state>\" and \"out <state>\" are its entry and exit in the\n"
     "recording's scene; \"in frame teclado\" and \"out frame teclado\" the ones of a real GuiScene frame.";
