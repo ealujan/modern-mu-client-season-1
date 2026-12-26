@@ -26,10 +26,10 @@ namespace Client::Tests
 {
 namespace
 {
-// The slots the bar draws: the digits, its pieces, the orbs, the buttons, the AG, the commands' and the skill atlases.
 // accept_box01, which the terrain uploads (Terrain::AcceptBoxTexture) and no texture set lists.
 constexpr std::array<Data::Textures::TextureSetEntry, 1> TerrainArt{
     {{"Interface\\accept_box01.jpg", 0x122, Assets::TextureSetsDetail::NearestClamp}}};
+// The slots the bar draws: the digits, its pieces, the orbs, the buttons, the AG, the commands' and the skill atlases.
 constexpr std::array<std::uint16_t, 17> BarSlots{0x01, 0xe6, 0xe7, 0xe8,  0xe9,  0xea,  0xeb,  0xec, 0xed,
                                                  0xee, 0xf7, 0xfa, 0x101, 0x65c, 0x12a, 0x12b, 0x12c};
 

@@ -1,10 +1,12 @@
 #pragma once
 
 #include "Core/PixelSize.h"
+#include "Kernel/WindowLayouts.h"
 #include "Render/CanvasTransform.h"
 #include "Render/ScreenLayout.h"
 #include "Tables/GameData.h"
 #include "support/BarArt.h"
+#include "support/FontRecord.h"
 #include "support/GoldenDir.h"
 #include "support/GuiParity.h"
 #include "support/GuiScenes.h"
@@ -21,6 +23,7 @@
 #include <functional>
 #include <map>
 #include <optional>
+#include <set>
 #include <string>
 #include <utility>
 
@@ -86,17 +89,17 @@ protected:
         ExpectNoWarning(documents.sink);
     }
 
-    // The view of the state named after the window itself.
+    // The view of the state that shows the window as it opens.
     typename Document::View TheOpenWindow()
     {
         for (const PieceState& state : NpcWindowStates(Document::Piece))
         {
-            if (state.name != Document::Folder)
+            if (state.name != Document::OpenState)
                 continue;
             ShopScene scene(m_data, FullHdScreen);
             return Document::ViewOf(scene, state).value_or(typename Document::View{});
         }
-        ADD_FAILURE() << "no " << Document::Folder;
+        ADD_FAILURE() << "no " << Document::OpenState;
         return {};
     }
 
@@ -120,17 +123,41 @@ protected:
         }
     }
 
-    // The layout the document `name`.rcss gives with `rule` appended to it.
-    typename Document::Layout LayoutWith(const std::string& name, std::string rule)
+    // The layout the document gives with `rule` appended to its style sheet.
+    typename Document::Layout LayoutWith(std::string rule)
     {
         GuiSkins skins;
-        skins.Append(name + ".rcss", std::move(rule));
+        skins.Append(std::string(Document::Folder) + ".rcss", std::move(rule));
         SkinDocuments documents(FullHdScreen, SkinDocuments::FakeLetters, &skins);
         const auto windows = documents.OpenWindows<typename Document::Windows>();
         EXPECT_NE(windows, nullptr);
         if (windows == nullptr)
             return {};
         return windows->Show(TheOpenWindow(), RightOf(FullHdScreen));
+    }
+
+    // Where a rule that moves every zone three units right and down puts one: the window's box by three, and the
+    // others, which count from its corner, by three more from it. A zone the document lacks keeps the original's box.
+    static Kernel::LayoutBox Moved(Kernel::LayoutBox box)
+    {
+        box.left += 3;
+        box.top += 3;
+        return box;
+    }
+
+    // Each text the document draws showing `view`, as "font: text". The texts of `view` differ from each other.
+    std::set<std::string> FontsOf(const typename Document::View& view)
+    {
+        FontRecord fonts;
+        SkinDocuments documents(XgaScreen, fonts.Letters());
+        const auto windows = documents.OpenWindows<typename Document::Windows>();
+        EXPECT_NE(windows, nullptr);
+        if (windows == nullptr)
+            return {};
+        static_cast<void>(windows->Show(view, RightOf(XgaScreen)));
+        windows->Draw(RightOf(XgaScreen), documents.list);
+        ExpectNoWarning(documents.sink);
+        return fonts.Drawn();
     }
 
     Tables::GameData m_data;

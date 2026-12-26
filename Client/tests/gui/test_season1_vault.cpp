@@ -14,6 +14,7 @@
 
 #include <algorithm>
 #include <cstddef>
+#include <set>
 #include <string>
 #include <vector>
 
@@ -64,13 +65,44 @@ TEST_F(Season1VaultTest, TheDocumentsLayoutIsTheOriginals)
 // A skin moves a zone with a rule, and a zone it hides is as if its document lacked it: the original's box.
 TEST_F(Season1VaultTest, ASkinWithoutAZoneKeepsTheOriginalBox)
 {
-    const Kernel::VaultLayout moved = LayoutWith("baul", "#grid-zone { display: none; } #deposit-zone { left: 4dp; }");
+    const Kernel::VaultLayout moved = LayoutWith("#grid-zone { display: none; } #deposit-zone { left: 4dp; }");
     EXPECT_EQ(moved.grid, Kernel::VaultLayout{}.grid);
     EXPECT_EQ(moved.deposit, (Kernel::LayoutBox{30, 390, 24, 24}));
-    // Without the window's own zone, the boxes count from the original's corner.
-    const Kernel::VaultLayout windowless = LayoutWith("baul", "#window { left: 250dp; } #lock-zone { display: none; }");
-    EXPECT_EQ(windowless.window, (Kernel::LayoutBox{250, 0, 190, 433}));
-    EXPECT_EQ(windowless.lock, Kernel::VaultLayout{}.lock);
+    // A moved window, and a button without its zone.
+    const Kernel::VaultLayout elsewhere = LayoutWith("#window { left: 250dp; } #lock-zone { display: none; }");
+    EXPECT_EQ(elsewhere.window, (Kernel::LayoutBox{250, 0, 190, 433}));
+    EXPECT_EQ(elsewhere.lock, Kernel::VaultLayout{}.lock);
+}
+
+TEST_F(Season1VaultTest, EveryZoneASkinMovesIsRead)
+{
+    const Kernel::VaultLayout original{};
+    const Kernel::VaultLayout moved =
+        LayoutWith("#window { left: 263dp; top: 3dp; } #grid-zone { left: 18dp; top: 53dp; } "
+                   "#deposit-zone, #withdraw-zone, #lock-zone { left: 3dp; top: 3dp; }");
+    EXPECT_EQ(moved.window, Moved(original.window));
+    EXPECT_EQ(moved.grid, Moved(original.grid));
+    EXPECT_EQ(moved.deposit, Moved(original.deposit));
+    EXPECT_EQ(moved.withdraw, Moved(original.withdraw));
+    EXPECT_EQ(moved.lock, Moved(original.lock));
+}
+
+// The fonts the ported drawing used (0x5f4e30): a view with every text shown, each its own.
+TEST_F(Season1VaultTest, EachTextHasThePortedWindowsFont)
+{
+    Npc::VaultView view = TheOpenWindow();
+    view.title = "title";
+    view.zenLabel = "zen label";
+    view.zen = "zen";
+    view.feeLabel = "fee label";
+    view.fee = "fee";
+    view.deposit.help = {.shown = true, .text = "deposit help"};
+    view.withdraw.help = {.shown = true, .text = "withdraw help"};
+    view.lock.help = {.shown = true, .text = "lock help"};
+
+    EXPECT_EQ(FontsOf(view),
+              (std::set<std::string>{"bold: title", "bold: zen label", "bold: zen", "bold: fee label", "bold: fee",
+                                     "normal: deposit help", "normal: withdraw help", "normal: lock help"}));
 }
 
 // 0x5f5889..0x5f58c4: with the keypad open, the lock's pressed art is drawn once more, last.
