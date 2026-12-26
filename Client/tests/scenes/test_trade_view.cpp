@@ -12,19 +12,22 @@
 #include "Kernel/WindowLayouts.h"
 #include "Kernel/WorldState.h"
 #include "Render/CanvasTransform.h"
+#include "Render/SpriteBatch.h"
+#include "Render/Text/FontSet.h"
+#include "Render/Text/TextStyle.h"
 #include "Render/TextureSlot.h"
 #include "Session/RuntimeStates.h"
 #include "Tables/GameData.h"
 #include "Tables/TextIndex.h"
 #include "Tables/TextTable.h"
 #include "Ui/GameHudContext.h"
-#include "Ui/GridCells.h"
 #include "Ui/HelpView.h"
 #include "Ui/ItemMarks.h"
 #include "Ui/PanelRegistry.h"
 #include "Ui/ZenText.h"
 #include "support/GoldenDir.h"
 #include "support/GuiParity.h"
+#include "support/FrontEndScenes.h"
 #include "support/ShopScenes.h"
 #include "support/TradeScenes.h"
 
@@ -35,7 +38,6 @@
 #include <cstdint>
 #include <filesystem>
 #include <format>
-#include <fstream>
 #include <functional>
 #include <initializer_list>
 #include <map>
@@ -54,11 +56,15 @@ using Client::Hud::TradeView;
 using Client::Kernel::LayoutBox;
 using Client::Kernel::TradeLayout;
 using Client::Tests::BatchHandOff;
+using Client::Tests::ExpectTheSameCells;
+using Client::Tests::MarkedCells;
 using Client::Tests::PieceDrawing;
 using Client::Tests::PieceState;
 using Client::Tests::RecordedCase;
+using Client::Tests::RecordedLines;
 using Client::Tests::ShopPiece;
 using Client::Tests::ShopScene;
+using Client::Tests::WithoutTheTexts;
 using Client::Ui::HelpView;
 using Client::Ui::ItemMark;
 using Client::Ui::ZenKind;
@@ -72,28 +78,6 @@ constexpr std::int32_t HeroGuildKey = 7;
 std::filesystem::path DataOf(std::string_view name)
 {
     return Client::Tests::RecordedDataDir() / "shop" / "comercio" / name;
-}
-
-std::vector<std::string> RecordedLines(const std::filesystem::path& path)
-{
-    std::ifstream file(path);
-    std::vector<std::string> lines;
-    for (std::string line; std::getline(file, line);)
-    {
-        if (!line.empty() && line.back() == '\r')
-            line.pop_back();
-        if (!line.empty() && line.front() != '#')
-            lines.push_back(line);
-    }
-    return lines;
-}
-
-// A line of after.txt without the drawn texts, which a port that draws nothing does not draw.
-std::string WithoutTheTexts(const std::string& line)
-{
-    const std::size_t from = line.find(" texts=");
-    const std::size_t to = line.find(" counts=");
-    return line.substr(0, from) + line.substr(to);
 }
 
 // A port that keeps what it is given, draws nothing and answers no layout. `shown` outlives the scene's draw.
@@ -127,6 +111,15 @@ void PutText(auto& target, std::string_view text)
         target[at] = static_cast<std::remove_reference_t<decltype(target[0])>>(text[at]);
 }
 
+// A batch as no frame hands it over: a color, opaque, without alpha test or texture.
+void LeaveAnotherBatch(Client::Render::SpriteBatch& sprites)
+{
+    sprites.SetColor({0.5f, 0.25f, 0.125f, 1.0f});
+    sprites.SetBlend(Client::Render::BlendMode::Opaque);
+    sprites.ColorQuad(0.0f, 0.0f, 1.0f, 1.0f);
+    sprites.Restart();
+}
+
 void OpenTheTrade(ShopScene& scene)
 {
     Client::Tests::EmptyTheShopGrids(scene.world);
@@ -151,18 +144,6 @@ void ExpectTheSameHelp(const HelpView& shown, const HelpView& expected, std::str
 {
     EXPECT_EQ(shown.shown, expected.shown) << field;
     EXPECT_EQ(shown.text, expected.text) << field;
-}
-
-void ExpectTheSameCells(const std::vector<Client::Ui::GridCell>& shown,
-                        const std::vector<Client::Ui::GridCell>& expected, std::string_view field)
-{
-    ASSERT_EQ(shown.size(), expected.size()) << field;
-    for (std::size_t at = 0; at < shown.size(); ++at)
-    {
-        EXPECT_EQ(shown[at].filled, expected[at].filled) << field << "[" << at << "].filled";
-        EXPECT_EQ(static_cast<int>(shown[at].mark), static_cast<int>(expected[at].mark))
-            << field << "[" << at << "].mark";
-    }
 }
 
 void ExpectTheSameOk(const Client::Hud::TradeOkView& shown, const Client::Hud::TradeOkView& expected,
@@ -207,23 +188,6 @@ void ExpectTheSameView(const TradeView& shown, const TradeView& expected)
         EXPECT_EQ(shown.lines[line], expected.lines[line]) << "lines[" << line << "]";
     // A field added to the view and not compared above.
     EXPECT_TRUE(shown == expected);
-}
-
-// The cells the states' MarkTheGrid leaves: a cell of every mark from 0 and from 16, the last one a mark no kind knows,
-// which keeps the one before.
-std::vector<Client::Ui::GridCell> MarkedCells()
-{
-    constexpr std::array<ItemMark, 11> Marks{ItemMark::Normal,   ItemMark::Grey,         ItemMark::Over,
-                                             ItemMark::Refused,  ItemMark::Jewel,        ItemMark::Worn,
-                                             ItemMark::VeryWorn, ItemMark::NearlyBroken, ItemMark::Broken,
-                                             ItemMark::Refused,  ItemMark::Refused};
-    std::vector<Client::Ui::GridCell> cells(CellCount);
-    for (std::size_t at = 0; at < Marks.size(); ++at)
-    {
-        cells[at] = {.filled = true, .mark = Marks[at]};
-        cells[at + 16] = {.filled = false, .mark = Marks[at]};
-    }
-    return cells;
 }
 
 class TradeViewTest : public Client::Tests::GoldenDataTest
@@ -278,14 +242,32 @@ protected:
     }
 
     // What each recorded state differs from TheTrade in.
-    [[nodiscard]] std::map<std::string, std::function<void(TradeView&)>> Changes() const;
+    using ViewChanges = std::map<std::string, std::function<void(TradeView&)>>;
+
+    // What each state changes of the plain trade's view, by the groups of the states.
+    [[nodiscard]] ViewChanges Changes() const;
+    void AddButtonChanges(ViewChanges& changes) const;
+    void AddZenChanges(ViewChanges& changes) const;
+    void AddLevelChanges(ViewChanges& changes) const;
+    static void AddClockChanges(ViewChanges& changes);
+    static void AddNameAndCellChanges(ViewChanges& changes);
 
     Client::Tables::GameData m_data;
 };
 
-std::map<std::string, std::function<void(TradeView&)>> TradeViewTest::Changes() const
+TradeViewTest::ViewChanges TradeViewTest::Changes() const
 {
-    std::map<std::string, std::function<void(TradeView&)>> changes;
+    ViewChanges changes;
+    AddButtonChanges(changes);
+    AddZenChanges(changes);
+    AddLevelChanges(changes);
+    AddClockChanges(changes);
+    AddNameAndCellChanges(changes);
+    return changes;
+}
+
+void TradeViewTest::AddButtonChanges(ViewChanges& changes) const
+{
     const auto ok = [](bool ownOn, bool ownWaits, bool otherOn, bool otherWaits)
     {
         return [=](TradeView& view)
@@ -309,8 +291,17 @@ std::map<std::string, std::function<void(TradeView&)>> TradeViewTest::Changes() 
     };
     for (const char* name : {"comercio-ayuda-ok", "comercio-apretado-ok"})
         changes[name] = [this](TradeView& view) { view.okHelp = Help(Client::Tables::Texts::ConfirmText); };
+    changes["comercio-ayuda-ok-espera"] = [this, ok](TradeView& view)
+    {
+        ok(false, true, false, false)(view);
+        view.okHelp = Help(Client::Tables::Texts::ConfirmText);
+    };
     for (const char* name : {"comercio-ayuda-salir", "comercio-apretado-salir"})
         changes[name] = [this](TradeView& view) { view.closeHelp = Help(Client::Tables::Texts::CancelText); };
+}
+
+void TradeViewTest::AddZenChanges(ViewChanges& changes) const
+{
     const auto zen = [](std::uint32_t other, std::uint32_t own)
     {
         return [=](TradeView& view)
@@ -326,6 +317,10 @@ std::map<std::string, std::function<void(TradeView&)>> TradeViewTest::Changes() 
         changes[std::format("comercio-zen-{}-{}", edge - 1, edge)] = zen(edge - 1, edge);
         changes[std::format("comercio-zen-{}-{}", edge, edge - 1)] = zen(edge, edge - 1);
     }
+}
+
+void TradeViewTest::AddLevelChanges(ViewChanges& changes) const
+{
     for (const auto& [level, bracket] : std::initializer_list<std::pair<int, int>>{
              {49, 10}, {50, 50}, {99, 50}, {100, 100}, {199, 100}, {200, 200}, {299, 200}, {300, 300}, {400, 300}})
     {
@@ -335,6 +330,10 @@ std::map<std::string, std::function<void(TradeView&)>> TradeViewTest::Changes() 
             view.levelBracket = bracket;
         };
     }
+}
+
+void TradeViewTest::AddClockChanges(ViewChanges& changes)
+{
     const auto clock = [](float arrowTop, std::uint8_t pulse)
     {
         return [=](TradeView& view)
@@ -349,6 +348,10 @@ std::map<std::string, std::function<void(TradeView&)>> TradeViewTest::Changes() 
     changes["comercio-reloj-pulso-bajo-el-tope"] = clock(0x1.c37122p+4f, 253);
     changes["comercio-reloj-pulso-medio"] = clock(0x1.cdda74p+4f, 175);
     changes["comercio-reloj-pulso-75"] = clock(0x1.c01392p+4f, 75);
+}
+
+void TradeViewTest::AddNameAndCellChanges(ViewChanges& changes)
+{
     const auto slotOf = [](std::int32_t index) { return Client::Guild::GuildMarkTextures::SlotOf(index, false); };
     changes["comercio-gremio"] = [slotOf](TradeView& view) { view.guilds = {{.mark = slotOf(3), .name = "Talas"}}; };
     changes["comercio-gremio-dos-entradas"] = [slotOf](TradeView& view)
@@ -365,7 +368,6 @@ std::map<std::string, std::function<void(TradeView&)>> TradeViewTest::Changes() 
         view.otherCells[CellCount - 1].mark = ItemMark::Refused;
         view.ownCells[0] = {.filled = true, .mark = ItemMark::Refused};
     };
-    return changes;
 }
 
 TEST_F(TradeViewTest, EachStateFillsItsView)
@@ -486,10 +488,46 @@ TEST_F(TradeViewTest, EveryMatchingGuildIsListedAndUploaded)
     EXPECT_FALSE(scene.store.Find(Client::Guild::GuildMarkTextures::SlotOf(5, false)).has_value());
 }
 
+// What the fill writes on the game, before any drawing.
+struct LeftOnTheGame
+{
+    std::int32_t x = 0;
+    std::int32_t y = 0;
+    Client::Render::Text::FontKind font{};
+    Client::Render::Text::TextColors colors{};
+    std::int32_t measureWidth = 0;
+    std::int32_t measureHeight = 0;
+
+    friend bool operator==(const LeftOnTheGame&, const LeftOnTheGame&) = default;
+};
+
+LeftOnTheGame LeftBy(const Client::Kernel::HudState& hud)
+{
+    return {.x = hud.tradeX,
+            .y = hud.tradeY,
+            .font = hud.dcFont,
+            .colors = hud.textColors,
+            .measureWidth = hud.arrowsTextWidth,
+            .measureHeight = hud.arrowsTextHeight};
+}
+
+// An open trade with the window moved, so that the corner it writes tells.
+LeftOnTheGame OpenAMovedTrade(ShopScene& scene)
+{
+    OpenTheTrade(scene);
+    scene.world.Hud().tradeLayout.window.left = 200;
+    scene.world.Hud().tradeLayout.window.top = 10;
+    Client::Tests::LeaveTheTextAsTheInventory(scene.world.Hud());
+    LeftOnTheGame left = LeftBy(scene.world.Hud());
+    left.x = 200;
+    left.y = 10;
+    return left;
+}
+
 TEST_F(TradeViewTest, WithoutTheMarksTableItStopsWithItsAddress)
 {
     ShopScene scene(m_data, Vga);
-    OpenTheTrade(scene);
+    const LeftOnTheGame expected = OpenAMovedTrade(scene);
     scene.world.Trade().otherGuild = HeroGuildKey;
     PutTheGuild(scene, 3, HeroGuildKey, "Talas");
     std::vector<TradeView> shown;
@@ -502,6 +540,103 @@ TEST_F(TradeViewTest, WithoutTheMarksTableItStopsWithItsAddress)
     ASSERT_FALSE(drawn.HasValue());
     EXPECT_NE(drawn.Error().find("0x5f3c10"), std::string::npos) << drawn.Error();
     EXPECT_TRUE(shown.empty());
+    // It stops before the bold font, the title's colors and its measure.
+    EXPECT_TRUE(LeftBy(scene.world.Hud()) == expected);
+}
+
+TEST_F(TradeViewTest, WithoutTheTextsItStopsAtTheTitle)
+{
+    ShopScene scene(m_data, Vga);
+    LeftOnTheGame expected = OpenAMovedTrade(scene);
+    expected.font = Client::Render::Text::FontKind::Bold;
+    expected.colors = Client::Hud::TradeTitleColors;
+    std::vector<TradeView> shown;
+    KeepTheViews(scene, shown);
+    Client::Ui::GameHudContext context = Client::Tests::ShopContextOf(scene);
+    context.texts = nullptr;
+
+    const auto drawn = Draw(scene, context);
+
+    ASSERT_FALSE(drawn.HasValue());
+    EXPECT_NE(drawn.Error().find("0x5f3cf8"), std::string::npos) << drawn.Error();
+    EXPECT_TRUE(shown.empty());
+    EXPECT_TRUE(LeftBy(scene.world.Hud()) == expected);
+}
+
+// The texts the recordings hold in plain ASCII, with accents, and the names players write: each reaches the view in
+// UTF-8.
+TEST_F(TradeViewTest, TheFillConvertsItsTextsToUtf8)
+{
+    ShopScene scene(m_data, Vga);
+    OpenTheTrade(scene);
+    scene.ownTexts = Client::Tests::TextsWith(m_data, {{226, "Trueque se\xF1"
+                                                             "al"},
+                                                       {227, "Z\xE9n"},
+                                                       {Client::Tables::Texts::ConfirmText, "S\xED"},
+                                                       {Client::Tables::Texts::CancelText, "Cancelaci\xF3n"},
+                                                       {Client::Tables::Texts::ZenText, "Or\xF3"},
+                                                       {Client::Tables::Texts::LevelText, "N\xEDv"},
+                                                       {369, "M\xE1s de %d"},
+                                                       {365, "L\xEDnea"},
+                                                       {366, "Seg\xFAn"},
+                                                       {367, "Tambi\xE9n"},
+                                                       {370, "Atenci\xF3n"}});
+    scene.world.Trade().otherGuild = HeroGuildKey;
+    PutTheGuild(scene, 3, HeroGuildKey, "Pe\xF1\x61");
+    PutText(scene.world.Hero().name, "Do\xF1\x61");
+    std::vector<TradeView> shown;
+    KeepTheViews(scene, shown);
+    const TradeLayout layout;
+
+    for (const LayoutBox* box : {&layout.money, &layout.ok, &layout.close})
+    {
+        PointAt(scene, *box);
+        DrawOnce(scene);
+    }
+
+    ASSERT_EQ(shown.size(), 3u);
+    const TradeView& view = shown[0];
+    ASSERT_EQ(view.guilds.size(), 1u);
+    EXPECT_EQ(view.guilds[0].name, "Pe\xC3\xB1\x61");
+    EXPECT_EQ(view.heroName, "Do\xC3\xB1\x61");
+    EXPECT_EQ(view.title, "Trueque se\xC3\xB1"
+                          "al");
+    EXPECT_EQ(view.moneyHelp.text, "Z\xC3\xA9n");
+    EXPECT_EQ(shown[1].okHelp.text, "S\xC3\xAD");
+    EXPECT_EQ(shown[2].closeHelp.text, "Cancelaci\xC3\xB3n");
+    EXPECT_EQ(view.zenLabel, "Or\xC3\xB3");
+    EXPECT_EQ(view.levelLabel, "N\xC3\xADv");
+    EXPECT_EQ(view.level, "M\xC3\xA1s de 10");
+    EXPECT_EQ(view.warning, "Atenci\xC3\xB3n");
+    EXPECT_EQ(view.lines[0], "L\xC3\xADnea");
+    EXPECT_EQ(view.lines[1], "Seg\xC3\xBAn");
+    EXPECT_EQ(view.lines[2], "Tambi\xC3\xA9n");
+}
+
+// The batch the trade leaves for the next piece, whatever it came in with: white. It never sets the blend, so the
+// blend, the alpha test and the texture stay as it found them, with a help shown too (its helps are plain texts).
+TEST_F(TradeViewTest, TheWindowLeavesWhiteAndTheBlendItFound)
+{
+    const BatchHandOff left{.color = {1.0f, 1.0f, 1.0f, 1.0f},
+                            .blend = Client::Render::BlendMode::Opaque,
+                            .alphaTest = false,
+                            .texture = false};
+    for (const std::optional<LayoutBox> pointed : {std::optional<LayoutBox>{}, std::optional{TradeLayout{}.ok}})
+    {
+        SCOPED_TRACE(pointed.has_value());
+        ShopScene scene(m_data, Vga);
+        OpenTheTrade(scene);
+        if (pointed.has_value())
+            PointAt(scene, *pointed);
+        std::vector<TradeView> shown;
+        KeepTheViews(scene, shown);
+        LeaveAnotherBatch(scene.sprites);
+
+        DrawOnce(scene);
+
+        EXPECT_EQ(shown.size(), 1u);
+        EXPECT_EQ(Client::Tests::HandOffOf(scene.sprites), left);
+    }
 }
 
 // 0x5e3660 keeps the color in effect for a warning outside its table, from the last cell of the other's grid to the

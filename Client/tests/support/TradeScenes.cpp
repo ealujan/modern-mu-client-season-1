@@ -2,6 +2,7 @@
 
 #include "Core/Expected.h"
 #include "Guild/GuildMarks.h"
+#include "Hud/PersonalShopView.h"
 #include "Hud/TradeView.h"
 #include "Hud/GamePersonalShopWindow.h"
 #include "Hud/GameTradeWindow.h"
@@ -17,6 +18,8 @@
 #include "Render/TextureSlot.h"
 #include "Session/RuntimeStates.h"
 #include "Ui/GameHudContext.h"
+#include "Ui/GridCells.h"
+#include "Ui/ItemMarks.h"
 #include "Ui/PanelRegistry.h"
 #include "Ui/UiCanvas.h"
 #include "Ui/Widget.h"
@@ -38,6 +41,7 @@
 #include <cstdint>
 #include <filesystem>
 #include <format>
+#include <fstream>
 #include <functional>
 #include <optional>
 #include <string>
@@ -52,6 +56,8 @@ namespace Client::Tests
 {
 namespace
 {
+using Ui::ItemMark;
+
 constexpr std::string_view CellsPrefix = "cells ";
 constexpr std::string_view CellsSuffix = " cells=";
 
@@ -169,6 +175,9 @@ void AddTheTradeButtons(StateList& list)
     list.Add("comercio-apretado-fuera", Pressing(TheTrade), "comercio");
     list.Add("comercio-ayuda-ok", PointingAt(TheTrade, layout.ok));
     list.Add("comercio-apretado-ok", Pressing(PointingAt(TheTrade, layout.ok)), "comercio-ayuda-ok");
+    // The help of the own OK while it waits: the quad red, the help white.
+    list.Add("comercio-ayuda-ok-espera",
+             PointingAt(Trading([](Kernel::TradeState& trade) { trade.okWait = 150; }), layout.ok));
     list.Add("comercio-ayuda-salir", PointingAt(TheTrade, layout.close));
     list.Add("comercio-apretado-salir", Pressing(PointingAt(TheTrade, layout.close)), "comercio-ayuda-salir");
 }
@@ -393,6 +402,57 @@ bool IsACell(const DrawnVertex& vertex)
 }
 } // namespace
 
+std::vector<std::string> RecordedLines(const std::filesystem::path& path)
+{
+    std::ifstream file(path);
+    std::vector<std::string> lines;
+    for (std::string line; std::getline(file, line);)
+    {
+        if (!line.empty() && line.back() == '\r')
+            line.pop_back();
+        if (!line.empty() && line.front() != '#')
+            lines.push_back(line);
+    }
+    return lines;
+}
+
+// A line of after.txt without the drawn texts, which a port that draws nothing does not draw.
+std::string WithoutTheTexts(const std::string& line)
+{
+    const std::size_t from = line.find(" texts=");
+    const std::size_t to = line.find(" counts=");
+    return line.substr(0, from) + line.substr(to);
+}
+
+// The cells the states' MarkTheGrid leaves: a cell of every mark from 0 and from 16, the last one a mark no kind knows,
+// which keeps the one before.
+std::vector<Ui::GridCell> MarkedCells()
+{
+    constexpr std::array<ItemMark, 11> Marks{ItemMark::Normal,   ItemMark::Grey,         ItemMark::Over,
+                                             ItemMark::Refused,  ItemMark::Jewel,        ItemMark::Worn,
+                                             ItemMark::VeryWorn, ItemMark::NearlyBroken, ItemMark::Broken,
+                                             ItemMark::Refused,  ItemMark::Refused};
+    std::vector<Ui::GridCell> cells(GridCellCount);
+    for (std::size_t at = 0; at < Marks.size(); ++at)
+    {
+        cells[at] = {.filled = true, .mark = Marks[at]};
+        cells[at + 2 * GridCellsAcross] = {.filled = false, .mark = Marks[at]};
+    }
+    return cells;
+}
+
+void ExpectTheSameCells(const std::vector<Ui::GridCell>& shown, const std::vector<Ui::GridCell>& expected,
+                        std::string_view field)
+{
+    ASSERT_EQ(shown.size(), expected.size()) << field;
+    for (std::size_t at = 0; at < shown.size(); ++at)
+    {
+        EXPECT_EQ(shown[at].filled, expected[at].filled) << field << "[" << at << "].filled";
+        EXPECT_EQ(static_cast<int>(shown[at].mark), static_cast<int>(expected[at].mark))
+            << field << "[" << at << "].mark";
+    }
+}
+
 std::vector<PieceState> TradeStates(ShopPiece piece)
 {
     switch (piece)
@@ -451,6 +511,19 @@ std::optional<Hud::TradeView> TradeViewOf(ShopScene& scene, const PieceState& st
     };
     static_cast<void>(DrawTheTradePiece(scene, state));
     scene.world.States().tradePorts = {};
+    return view;
+}
+
+std::optional<Hud::PersonalShopView> PersonalShopViewOf(ShopScene& scene, const PieceState& state)
+{
+    std::optional<Hud::PersonalShopView> view;
+    scene.world.States().personalShopPorts.show = [&view](const Hud::PersonalShopView& shown)
+    {
+        view = shown;
+        return std::optional<Kernel::PersonalShopLayout>{};
+    };
+    static_cast<void>(DrawTheTradePiece(scene, state));
+    scene.world.States().personalShopPorts = {};
     return view;
 }
 
