@@ -8,7 +8,6 @@
 #include "Render/SpriteBatch.h"
 #include "Render/SpriteVertex.h"
 #include "Render/Text/FontSet.h"
-#include "Render/TextureSlot.h"
 #include "Render/PackedColor.h"
 #include "Kernel/ActorState.h"
 #include "Kernel/GuildBattle.h"
@@ -19,7 +18,7 @@
 #include "Session/RuntimeStates.h"
 #include "Kernel/BattleScores.h"
 #include "Kernel/WorldState.h"
-#include "Ui/OldWindowDraw.h"
+#include "Ui/DialogView.h"
 #include "Ui/PanelDialog.h"
 #include "Ui/PanelRegistry.h"
 #include "Audio/SoundId.h"
@@ -32,13 +31,11 @@
 #include <gtest/gtest.h>
 
 #include <array>
-#include <algorithm>
 #include <cstddef>
 #include <cstdint>
 #include <map>
 #include <memory>
 #include <optional>
-#include <span>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -62,15 +59,12 @@ using Client::Ui::GameHudContext;
 constexpr std::uint32_t Seed = 7;
 constexpr Client::Core::PixelSize Screen640{640, 480};
 constexpr int NoTexture = -1;
-constexpr int Marker = -2;
 constexpr std::int32_t HeroGuild = 3;
 constexpr std::int32_t RivalGuild = 5;
 
 struct DrawnQuad
 {
     int slot = NoTexture;
-    BlendMode blend = BlendMode::Alpha;
-    bool alphaTest = true;
     SpriteVertex first{};
     SpriteVertex third{};
 };
@@ -82,18 +76,12 @@ std::vector<DrawnQuad> QuadsOf(const SpriteBatch& sprites)
     for (const Client::Render::DrawCommand& command : sprites.Commands())
     {
         int slot = NoTexture;
-        if (command.texture == Client::Tests::TextMarkerSlot)
-            slot = Marker;
-        else if (command.texture)
+        if (command.texture)
             slot = command.texture->value;
         for (std::size_t quad = 0; quad < command.vertexCount / 6; ++quad)
         {
             const std::size_t first = command.firstVertex + quad * 6;
-            quads.push_back(DrawnQuad{.slot = slot,
-                                      .blend = command.blend,
-                                      .alphaTest = command.alphaTest,
-                                      .first = vertices[first],
-                                      .third = vertices[first + 2]});
+            quads.push_back(DrawnQuad{.slot = slot, .first = vertices[first], .third = vertices[first + 2]});
         }
     }
     return quads;
@@ -107,6 +95,17 @@ void ExpectQuadAt(const DrawnQuad& quad, int slot, float x, float y, float width
     EXPECT_NEAR(quad.first.y, 480.0f - y, Tolerance);
     EXPECT_NEAR(quad.third.x, x + width, Tolerance);
     EXPECT_NEAR(quad.third.y, 480.0f - y - height, Tolerance);
+}
+
+void ExpectButtonAt(const Client::Ui::DialogButtonView& button, float x, float y, std::string_view label)
+{
+    EXPECT_EQ(button.art, "ventana");
+    EXPECT_EQ(button.state, "normal");
+    EXPECT_FLOAT_EQ(button.x, x);
+    EXPECT_FLOAT_EQ(button.y, y);
+    EXPECT_FLOAT_EQ(button.width, 50.0f);
+    EXPECT_FLOAT_EQ(button.height, 18.0f);
+    EXPECT_EQ(button.label, label);
 }
 
 template <std::size_t Size> void Fill(std::array<char, Size>& target, std::string_view text)
@@ -262,6 +261,9 @@ protected:
                                .text = m_text,
                                .texts = withTexts ? &m_texts : nullptr,
                                .tickCount = tick};
+        // The port that keeps what the panels' dialog's document shows.
+        m_panel.reset();
+        m_world->States().guild.dialogPorts.show = [this](const Client::Ui::DialogView& view) { m_panel = view; };
         return Client::Guild::DrawThePanelDialog(context, PanelDialog(), m_world->States().guild);
     }
 
@@ -270,6 +272,7 @@ protected:
     Client::Tables::TextTable m_texts = ButtonTexts();
     std::vector<std::string> m_lines;
     std::optional<Client::Guild::WarScoreView> m_view;
+    std::optional<Client::Ui::DialogView> m_panel;
     std::optional<Client::Audio::SoundId> m_sound{};
     SpriteBatch m_sprites;
     Client::Tests::RecordingTextDrawer m_text;
@@ -408,55 +411,46 @@ TEST_P(GuildDrawingTest, SoccerFollowsTheWarAndDoesNotSearchTheLastGuild)
 }
 
 // 0x660830 with Confirm and Cancel and two lines: height 2 · (13 + 2) + 0x3f = 93 and y = 0x82 − 46 = 84. The box
-// (0x6576a0) without alpha test and with alpha 0.8: the edge, two rows of 40, the rest of 83 − 80 = 3 (dv 3 · 0.025 ·
-// 0.625) and the other edge. The lines centered on 0x140 from 104, 15 apart, in the normal font and in white; the
-// buttons at y = 104 + 30 + 9 = 143, at 0x104 and 0x14a, with their texts. No rand().
-TEST_P(GuildDrawingTest, ThePanelDialogDrawsItsBoxLinesAndButtons)
+// (0x6576a0): two rows of 40 and the rest of 83 − 80 = 3 (dv 3 · 0.025 · 0.625) between its edges. The lines centered
+// on 0x140 from 104, 15 apart, in the normal font and in white; the buttons at y = 104 + 30 + 9 = 143, at 0x104 and
+// 0x14a, with their texts. No rand().
+TEST_P(GuildDrawingTest, ThePanelDialogShowsItsBoxLinesAndButtons)
 {
     Open({"Una alianza", "con Teros"}, Client::Ui::PanelDialogConfirm, 0);
     ASSERT_EQ(PanelDialog().height, 93);
     m_world->Hud().dcFont = Client::Render::Text::FontKind::Bold;
     ASSERT_TRUE(Dialog().HasValue());
-    const std::vector<DrawnQuad> quads = QuadsOf(m_sprites);
-    ASSERT_EQ(quads.size(), 11u);
-    ExpectQuadAt(quads[0], 0xfc, 214.0f, 84.0f, 213.0f, 5.0f);
-    ExpectQuadAt(quads[1], 0xfb, 214.0f, 89.0f, 213.0f, 40.0f);
-    ExpectQuadAt(quads[2], 0xfb, 214.0f, 129.0f, 213.0f, 40.0f);
-    ExpectQuadAt(quads[3], 0xfb, 214.0f, 169.0f, 213.0f, 3.0f);
-    ExpectQuadAt(quads[4], 0xfc, 214.0f, 172.0f, 213.0f, 5.0f);
-    for (std::size_t at = 0; at < 5; ++at)
+    ASSERT_TRUE(m_panel.has_value());
+    EXPECT_TRUE(m_panel->open);
+    EXPECT_EQ(m_panel->layer, Client::Ui::DialogLayer::Panels);
+    EXPECT_EQ(m_panel->frameTop, 84);
+    EXPECT_EQ(m_panel->frameRows, 2);
+    EXPECT_EQ(m_panel->frameHeight, 3);
+    EXPECT_FLOAT_EQ(Client::Guild::PanelBoxRestOf(3).height, 3.0f);
+    EXPECT_NEAR(Client::Guild::PanelBoxRestOf(3).dv, 0.046875f, 1e-7f);
+    EXPECT_FALSE(m_panel->timerShown);
+    EXPECT_FALSE(m_panel->fieldShown);
+
+    const auto& rows = m_panel->rows;
+    ASSERT_EQ(rows.size(), 2u);
+    EXPECT_EQ(rows[0].text, "Una alianza");
+    EXPECT_EQ(rows[0].x, 0x140 - 33);
+    EXPECT_EQ(rows[0].y, 104);
+    EXPECT_EQ(rows[1].text, "con Teros");
+    EXPECT_EQ(rows[1].x, 0x140 - 27);
+    EXPECT_EQ(rows[1].y, 119);
+    for (const Client::Ui::DialogRowView& row : rows)
     {
-        SCOPED_TRACE(at);
-        EXPECT_EQ(quads[at].blend, BlendMode::Alpha);
-        EXPECT_FALSE(quads[at].alphaTest);
-        EXPECT_FLOAT_EQ(quads[at].first.color.alpha, 0.8f);
-        EXPECT_FLOAT_EQ(quads[at].third.u, 0.83203125f);
+        EXPECT_EQ(row.font, "normal");
+        EXPECT_EQ(row.color, PackedColor{0xffffffffu});
+        EXPECT_EQ(row.background, PackedColor{});
     }
-    EXPECT_FLOAT_EQ(quads[3].first.v, 0.0f);
-    EXPECT_NEAR(quads[3].third.v, 0.046875f, 1e-7f);
-    EXPECT_NEAR(quads[2].third.v, 0.625f, 1e-7f);
-    EXPECT_EQ(quads[5].slot, Marker);
-    EXPECT_EQ(quads[6].slot, Marker);
-    ExpectQuadAt(quads[7], Client::Ui::WindowButtonSlot, 260.0f, 143.0f, 50.0f, 18.0f);
-    ExpectQuadAt(quads[9], Client::Ui::WindowButtonSlot, 330.0f, 143.0f, 50.0f, 18.0f);
-    const auto& texts = m_text.texts;
-    ASSERT_EQ(texts.size(), 4u);
-    EXPECT_EQ(texts[0].text, "Una alianza");
-    EXPECT_EQ(texts[0].x, 0x140 - 33);
-    EXPECT_EQ(texts[0].y, 104);
-    EXPECT_EQ(texts[1].text, "con Teros");
-    EXPECT_EQ(texts[1].x, 0x140 - 27);
-    EXPECT_EQ(texts[1].y, 119);
-    for (std::size_t at = 0; at < 2; ++at)
-    {
-        EXPECT_EQ(texts[at].style.font, Client::Render::Text::FontKind::Normal);
-        EXPECT_EQ(texts[at].style.colors.text, PackedColor{0xffffffffu});
-        EXPECT_EQ(texts[at].style.colors.background, PackedColor{});
-    }
-    EXPECT_EQ(texts[2].text, "Va");
-    EXPECT_EQ(texts[3].text, "Ni ahi");
+    ASSERT_EQ(m_panel->buttons.size(), 2u);
+    ExpectButtonAt(m_panel->buttons[0], 260.0f, 143.0f, "Va");
+    ExpectButtonAt(m_panel->buttons[1], 330.0f, 143.0f, "Ni ahi");
     EXPECT_EQ(PanelDialog().buttons[Client::Ui::PanelOkButton].label, "Dale");
     EXPECT_EQ(PanelDialog().buttons[Client::Ui::PanelConfirmButton].base.y, 143);
+    EXPECT_TRUE(m_sprites.Vertices().empty());
     EXPECT_EQ(m_sprites.Blend(), BlendMode::Opaque);
     EXPECT_EQ(Draws(m_random), 0);
 }
@@ -467,50 +461,43 @@ TEST_P(GuildDrawingTest, AtTheTopWithOneButton)
 {
     Open({"Listo"}, Client::Ui::PanelDialogOk, 1);
     ASSERT_TRUE(Dialog().HasValue());
-    const std::vector<DrawnQuad> quads = QuadsOf(m_sprites);
-    ASSERT_EQ(quads.size(), 7u);
-    ExpectQuadAt(quads[0], 0xfc, 214.0f, 10.0f, 213.0f, 5.0f);
-    ExpectQuadAt(quads[1], 0xfb, 214.0f, 15.0f, 213.0f, 40.0f);
-    ExpectQuadAt(quads[2], 0xfb, 214.0f, 55.0f, 213.0f, 28.0f);
-    EXPECT_NEAR(quads[2].third.v, 0.4375f, 1e-7f);
-    ExpectQuadAt(quads[3], 0xfc, 214.0f, 83.0f, 213.0f, 5.0f);
-    ExpectQuadAt(quads[5], Client::Ui::WindowButtonSlot, 295.0f, 54.0f, 50.0f, 18.0f);
-    ASSERT_EQ(m_text.texts.size(), 2u);
-    EXPECT_EQ(m_text.texts[0].y, 30);
-    EXPECT_EQ(m_text.texts[1].text, "Dale");
+    ASSERT_TRUE(m_panel.has_value());
+    EXPECT_EQ(m_panel->frameTop, 10);
+    EXPECT_EQ(m_panel->frameRows, 1);
+    EXPECT_EQ(m_panel->frameHeight, 28);
+    EXPECT_NEAR(Client::Guild::PanelBoxRestOf(28).dv, 0.4375f, 1e-7f);
+    ASSERT_EQ(m_panel->rows.size(), 1u);
+    EXPECT_EQ(m_panel->rows[0].y, 30);
+    ASSERT_EQ(m_panel->buttons.size(), 1u);
+    ExpectButtonAt(m_panel->buttons[0], 295.0f, 54.0f, "Dale");
 }
 
-// Closed, it does not draw; the buttons still need their texts when they are copied for the first time.
+// Closed, it does not show; the buttons still need their texts when they are copied for the first time.
 TEST_P(GuildDrawingTest, ThePanelDialogNeedsItsButtonTexts)
 {
     ASSERT_TRUE(Dialog().HasValue());
-    EXPECT_TRUE(QuadsOf(m_sprites).empty());
+    EXPECT_FALSE(m_panel.has_value());
+    EXPECT_TRUE(m_sprites.Vertices().empty());
     Open({"Che"}, Client::Ui::PanelDialogConfirm, 0);
     auto cut = Dialog(false);
     ASSERT_FALSE(cut.HasValue());
     EXPECT_NE(cut.Error().find("0x65ff12"), std::string::npos);
 }
 
-TEST_P(GuildDrawingTest, ThePanelTimerDrawsItsNativeProgressAndUpdatesElapsedSecondsWithoutClamping)
+// The bar 7 below the lines; its progress is 150 units long at its end, 75 halfway, and goes on past it.
+TEST_P(GuildDrawingTest, ThePanelTimerShowsItsNativeProgressAndUpdatesElapsedSecondsWithoutClamping)
 {
     Open({"Uno", "Dos"}, Client::Ui::PanelDialogConfirm | Client::Ui::PanelDialogTimed, 0);
     ASSERT_TRUE(Dialog(true, 3500).HasValue());
-    const auto quads = QuadsOf(m_sprites);
-    const auto back = std::find_if(quads.begin(), quads.end(), [](const DrawnQuad& q) { return q.slot == 0x667; });
-    const auto progress = std::find_if(quads.begin(), quads.end(), [](const DrawnQuad& q) { return q.slot == 0x668; });
-    ASSERT_NE(back, quads.end());
-    ASSERT_NE(progress, quads.end());
-    ExpectQuadAt(*back, 0x667, 245, 132, 150, 12);
-    ExpectQuadAt(*progress, 0x668, 241, 132, 75, 12);
-    EXPECT_EQ(progress->blend, BlendMode::Additive);
-    EXPECT_FLOAT_EQ(progress->third.u, 75.0f / 256.0f);
+    ASSERT_TRUE(m_panel.has_value());
+    EXPECT_TRUE(m_panel->timerShown);
+    EXPECT_FLOAT_EQ(m_panel->timerY, 132.0f);
+    EXPECT_FLOAT_EQ(m_panel->timerWidth, 75.0f);
+    EXPECT_FLOAT_EQ(m_panel->timerDu, 75.0f / 256.0f);
     EXPECT_EQ(PanelDialog().elapsedSeconds, 2u);
-    m_sprites.Begin(Screen640);
     ASSERT_TRUE(Dialog(true, 8500).HasValue());
-    const auto over = QuadsOf(m_sprites);
-    const auto full = std::find_if(over.begin(), over.end(), [](const DrawnQuad& q) { return q.slot == 0x668; });
-    ASSERT_NE(full, over.end());
-    ExpectQuadAt(*full, 0x668, 241, 132, 225, 12);
+    ASSERT_TRUE(m_panel.has_value());
+    EXPECT_FLOAT_EQ(m_panel->timerWidth, 225.0f);
     EXPECT_EQ(PanelDialog().elapsedSeconds, 7u);
     EXPECT_EQ(m_random.State(), CrtRandom(Seed).State());
 }

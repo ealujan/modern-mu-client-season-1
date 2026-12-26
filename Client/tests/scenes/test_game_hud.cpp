@@ -2369,12 +2369,14 @@ TEST_F(GameHudTest, TheEighteenthChildDrawsTheWindowsInItsOrder)
     // before): its document draws it (events Task 4). The rand() of its checks is the same. Without the chips window's
     // 4 quads and 9 texts (445 and 81 before): its document draws it (events Task 5). The rand() of its checks is the
     // same. Without the castle registration window's 8 quads and 12 texts (441 and 72 before): its document draws it
-    // (events Task 9). The rand() of its checks is the same.
-    EXPECT_EQ(QuadsOf(sprites).size(), 433u);
-    EXPECT_EQ(text.texts.size(), 60u);
+    // (events Task 9). The rand() of its checks is the same. Without the panels' dialog's 2 quads and 1 text (433 and
+    // 60 before): its document draws them (dialogs Task 15); at this height of 0 its box is its two edges, and its
+    // line "?".
+    EXPECT_EQ(QuadsOf(sprites).size(), 431u);
+    EXPECT_EQ(text.texts.size(), 59u);
     // The rand() state apart, so the digest's re-baseline above cannot hide a change of the reads in it.
     EXPECT_EQ(random.State(), 0xaa1ad89cu);
-    EXPECT_EQ(DigestOf(sprites, text, random), 0x793ccfeb6e0124abull);
+    EXPECT_EQ(DigestOf(sprites, text, random), 0xd421363e3941de45ull);
 }
 
 // A %s without a 0 before the end of the 0x36 bytes would keep reading the heap (Q-C1403): it stops with the address.

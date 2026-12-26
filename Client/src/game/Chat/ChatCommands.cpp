@@ -323,7 +323,7 @@ Core::Expected<ChatCommandOutcome, std::string> RunTheChatCommand(const ChatComm
     }
     // 0x56d624..0x56d66a: /move opens the window and goes on.
     if (text == TextOr(texts, MoveCommandText) || EqualsIgnoringCase(text, "/move"))
-        context.overlayMode = Ui::MoveOverlayMode;
+        Ui::OpenTheMoveOverlay(context.overlayMode, context.moveOpenings);
     if (text == TextOr(texts, ShopCommandText) || EqualsIgnoringCase(text, "/personalshop"))
         return PersonalShopCommand(context);
     if (Ui::ContainsLikeTheOriginal(text, TextOr(texts, BuyCommandText)) ||
