@@ -41,10 +41,8 @@ div, img, mu-img {
 /* barra-fondo: the panel, the troughs of the gauges, the slots' frames and the buttons at rest. */
 #panel { left: 0dp; top: 432dp; width: 640dp; height: 48dp; }
 #hueco-xp { left: 8dp; top: 434dp; width: 556dp; height: 5dp; }
-#hueco-vida, #hueco-mana { left: 8dp; width: 192dp; height: 12dp; }
-#hueco-vida { top: 443dp; }
-#hueco-mana { top: 459dp; }
-#hueco-ag { left: 344dp; top: 459dp; width: 120dp; height: 12dp; }
+#barras-canal, #barras-marco, #barras-adornos { left: 0dp; top: 438dp; width: 208dp; height: 40dp; }
+#ag-canal, #ag-marco, #ag-adornos { left: 340dp; top: 455dp; width: 130dp; height: 20dp; }
 .casillero { top: 452dp; width: 20dp; height: 20dp; }
 .tecla { top: 473dp; width: 20dp; height: 6dp; line-height: 6dp; font-size: 6dp; text-align: center; color: #d9b062; }
 #casillero-0, #tecla-0 { left: 208dp; }
@@ -52,15 +50,16 @@ div, img, mu-img {
 #casillero-2, #tecla-2 { left: 270dp; }
 #plinto { left: 304dp; top: 444dp; width: 32dp; height: 36dp; }
 .disco { top: 447dp; width: 22dp; height: 22dp; }
-.icono { top: 451.5dp; width: 13dp; height: 13dp; image-color: #ece6d6; }
+/* The icons carry their gold. image-color only darkens, so a lit icon is a lighter PNG of its own (menu-*-dorado). */
+.icono { top: 452.5dp; width: 11dp; height: 11dp; }
 #disco-grupo { left: 474dp; }
 #disco-personaje { left: 500dp; }
 #disco-inventario { left: 526dp; }
 #disco-comandos { left: 552dp; }
-.icono-grupo { left: 478.5dp; }
-.icono-personaje { left: 504.5dp; }
-.icono-inventario { left: 530.5dp; }
-.icono-comandos { left: 556.5dp; }
+.icono-grupo { left: 479.5dp; }
+.icono-personaje { left: 505.5dp; }
+.icono-inventario { left: 531.5dp; }
+.icono-comandos { left: 557.5dp; }
 .boton { left: 582dp; width: 52dp; height: 18dp; }
 #amigos { top: 435dp; }
 #clan { top: 459dp; }
@@ -77,26 +76,28 @@ div, img, mu-img {
 #fase { left: 562dp; top: 433dp; width: 11dp; height: 8dp; }
 #fase-numero { left: 562dp; top: 433dp; width: 11dp; height: 8dp; line-height: 8dp; font-size: 6dp; text-align: center; color: #f0d38a; }
 
-/* The gauges: life and mana 190 dp of fill, the AG 118; the ticks over the fill, the name left and the values right. */
-.relleno { left: 9dp; height: 10dp; }
-.vida { top: 444dp; }
+/* The gauges: life and mana 174 dp of fill, the AG 110, each with a bright edge on its end; the name left and the
+ * values right. */
+.relleno, .filo { height: 9.5dp; }
+.relleno { left: 22dp; }
+.filo { width: 0.75dp; }
+.vida { top: 444.5dp; }
 .mana { top: 460dp; }
-.ag { left: 345dp; top: 460dp; }
-.marcas { left: 9dp; width: 190dp; height: 10dp; }
-#marcas-ag { left: 345dp; top: 460dp; width: 118dp; height: 10dp; }
-.etiqueta { left: 13dp; width: 40dp; color: #f0d38a; }
-.valores { left: 105dp; width: 90dp; text-align: right; }
+.ag { top: 460.25dp; }
+.relleno.ag { left: 350dp; }
+.etiqueta { left: 38dp; width: 40dp; color: #f0d38a; }
+.valores { left: 99dp; width: 90dp; text-align: right; }
 /* The dark halo that keeps the gauges' letters read over the fill's pale top. */
 .etiqueta, .valores, #valores-ag { font-effect: glow(1dp 1dp 0dp 0.5dp #000000e0); }
-.fila-vida { top: 444dp; }
-.fila-mana { top: 460dp; }
-#etiqueta-ag { left: 349dp; top: 460dp; }
-#valores-ag { left: 369dp; top: 460dp; width: 90dp; text-align: right; }
-/* The hovered gauge, when its help shows. */
-.marco { left: 6dp; width: 196dp; height: 16dp; }
-#marco-vida { top: 441dp; }
-#marco-mana { top: 457dp; }
-#marco-ag { left: 342dp; top: 457dp; width: 124dp; height: 16dp; }
+.fila-vida { top: 444.25dp; }
+.fila-mana { top: 459.75dp; }
+#etiqueta-ag { left: 357dp; top: 460dp; }
+#valores-ag { left: 362dp; top: 460dp; width: 90dp; text-align: right; }
+/* The hovered gauge's line, outside its fill's box: brighter than the rail it lies on. */
+.luz { left: 21dp; width: 174dp; height: 9.5dp; border: 1dp #ffe9a8; }
+.luz.vida { top: 443.5dp; }
+.luz.mana { top: 459dp; }
+#luz-ag { left: 349dp; top: 459.25dp; width: 110dp; }
 
 /* The cell of the map the hero stands on. */
 #posicion { left: 344dp; top: 448dp; width: 7dp; height: 7dp; }
@@ -112,18 +113,17 @@ div, img, mu-img {
 #cantidad-1 { left: 249dp; }
 #cantidad-2 { left: 280dp; }
 
-/* A button with its window open wears a gold ring; hovered, its icon turns gold. */
+/* A button with its window open wears a gold ring; hovered, its icon lights up. */
 .abierto { top: 442dp; width: 32dp; height: 32dp; }
 #abierto-grupo { left: 469dp; }
 #abierto-personaje { left: 495dp; }
 #abierto-inventario { left: 521dp; }
 #abierto-comandos { left: 547dp; }
-.icono.dorado { image-color: #f0d38a; }
 #clan-abierto { left: 577dp; top: 454dp; width: 62dp; height: 28dp; }
 .nombre.dorado { color: #f0d38a; }
 
-/* The skill: 32 × 36, its icon's 20 × 28 of the game's atlases inside its plate, its delay from the bottom and its
-   number. The list's cells are the same, at season1's places. */
+/* The skill: 32 × 36, its icon of 20 × 28 (the skin's atlases) inside its plate, its delay from the bottom and its
+   number, with a dark corner under it. The list's cells are the same, at season1's places. */
 .habilidad { width: 32dp; height: 36dp; }
 #habilidad { left: 304dp; top: 444dp; }
 .placa { left: 3dp; top: 1dp; width: 26dp; height: 34dp; }
@@ -132,6 +132,7 @@ div, img, mu-img {
 .demora { left: 6dp; width: 20dp; background-color: #d6463a73; }
 /* A skill that can't be used: its icon, tinted red, lit up by an orange red over it. */
 .roja { left: 6dp; top: 4dp; width: 20dp; height: 28dp; background-color: #f0502060; }
+.sombra { left: 6dp; top: 18dp; width: 16dp; height: 14dp; }
 .tecla-habilidad { left: 7dp; top: 26dp; width: 20dp; height: 6dp; line-height: 6dp; font-size: 6dp; }
 .cuervo { top: 330dp; }
 
@@ -150,12 +151,12 @@ div, img, mu-img {
     border-radius: 2dp;
 }
 .punta { top: 428dp; width: 8dp; height: 5dp; }
-#ayuda-vida, #ayuda-mana { left: 24dp; }
-#punta-vida, #punta-mana { left: 100dp; }
+#ayuda-vida, #ayuda-mana { left: 33dp; }
+#punta-vida, #punta-mana { left: 109dp; }
 #ayuda-experiencia { left: 210dp; }
 #punta-experiencia { left: 286dp; }
-#ayuda-ag { left: 324dp; }
-#punta-ag { left: 400dp; }
+#ayuda-ag { left: 325dp; }
+#punta-ag { left: 401dp; }
 #ayuda-grupo { left: 405dp; }
 #punta-grupo { left: 481dp; }
 #ayuda-personaje { left: 431dp; }
@@ -169,7 +170,7 @@ div, img, mu-img {
 
 /* The zones: where the game asks about the mouse. */
 #zona-experiencia { left: 8dp; top: 432dp; width: 564dp; height: 9dp; }
-#zona-vida, #zona-mana { left: 8dp; width: 192dp; height: 12dp; }
+#zona-vida, #zona-mana { left: 22dp; width: 182dp; height: 12dp; }
 #zona-vida { top: 443dp; }
 #zona-mana { top: 459dp; }
 .zona-casillero { top: 452dp; width: 20dp; height: 20dp; }
@@ -177,7 +178,7 @@ div, img, mu-img {
 #zona-casillero-1 { left: 239dp; }
 #zona-casillero-2 { left: 270dp; }
 #zona-habilidad { left: 304dp; top: 444dp; width: 32dp; height: 36dp; }
-#zona-ag { left: 344dp; top: 459dp; width: 120dp; height: 12dp; }
+#zona-ag { left: 340dp; top: 459dp; width: 130dp; height: 12dp; }
 .zona-disco { top: 447dp; width: 22dp; height: 22dp; }
 #zona-grupo { left: 474dp; }
 #zona-personaje { left: 500dp; }
