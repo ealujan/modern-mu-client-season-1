@@ -128,6 +128,14 @@ Core::Expected<void, std::string> OpenTheBar(GameFrame& frame)
     frame.barPorts = Hud::BarPorts{.inZone = std::move(inZone), .box = std::move(box), .show = std::move(show)};
     return {};
 }
+
+// What Session::LoadMap calls, with this load already counted: seeing it here, and not in the next frame, keeps the
+// frame from loading the models again after the packets' NPCs took the slots that follow theirs.
+Core::Expected<void, std::string> LoadTheModelsOfAMapLoad(GameFrame& frame, Maps::MapId map)
+{
+    ObserveMapLoad(frame);
+    return LoadTheObjectModels(frame, map);
+}
 } // namespace
 
 GameScene::GameScene(const SceneContext& context, Session::ServerSession* session, const Models::IModelLibrary* models,
@@ -178,7 +186,7 @@ Core::Expected<void, std::string> GameScene::Enter()
     }
     m_frame->tiles.BindTextureTable(textureTable);
     m_frame->context.states->assets.objectModels = [frame = m_frame.get()](Maps::MapId map)
-    { return LoadTheObjectModels(*frame, map); };
+    { return LoadTheModelsOfAMapLoad(*frame, map); };
     // The original uploads them in the load (0x61ccb0) and in the login (0x61c7c0) and does not release them; MuRet,
     // with each scene.
     if (auto loaded = m_frame->windowTextures.Load(m_frame->context.dataRoot); !loaded.HasValue())
