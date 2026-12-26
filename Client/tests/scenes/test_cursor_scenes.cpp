@@ -43,7 +43,9 @@ constexpr std::string_view HandOffHeader =
     "test and texture. Read at the frame's seams (a GUI point, a flush of the 2D or of the models, and the frame's "
     "end\n"
     "for the last piece). \"-\": the frame has no seam there. The second cursor's out is what the next frame's first\n"
-    "stage gets.";
+    "stage gets. The login's and the selection's lines (entrada-*, seleccion-*) differ: \"in\" is read at the end of "
+    "a twin\n"
+    "frame that draws no cursor.";
 constexpr std::string_view BannerHandOffHeader =
     "The batch the banner gets (\"in\") and leaves (\"out\"): color's four channels as bits, blend, alpha test and\n"
     "texture, read at the frame's seams. \"out\" is what stage 20 (the bar) set, not what the banner leaves (white "
@@ -52,10 +54,17 @@ constexpr std::string_view BannerHandOffHeader =
 constexpr std::string_view AfterHeader =
     "Each state's recorded frame: GuiScene's line (the state after the step, the rand() after the draw\n"
     "with the texts it drew, the packets) and the family's probe.";
+constexpr std::string_view CursorAfterHeader =
+    "Each state's recorded frame: GuiScene's line (the state after the step, the rand() after the draw\n"
+    "with the texts it drew, the packets) and the family's probe. The login's rand() counts (entrada-*) come from\n"
+    "the test's stand-in models (LoginBodies, support/FrontEndScenes.cpp), not from the client's: they hold as a\n"
+    "before and after of the same frame, not as the game's.";
 constexpr std::string_view GamePressesHeader =
     "The game's script at 1920 x 1080: each frame's line, the probe, and the cursors it drew (art and first vertex).";
 constexpr std::string_view FrontEndPressesHeader =
-    "The front end's script at 1920 x 1080: each frame's line and the cursor it drew (art and first vertex).";
+    "The front end's script at 1920 x 1080: each frame's line and the cursor it drew (art and first vertex). The\n"
+    "login's rand() counts come from the test's stand-in models (LoginBodies, support/FrontEndScenes.cpp), not from\n"
+    "the client's: they hold as a before and after of the same frame, not as the game's.";
 
 std::filesystem::path Data(std::string_view family, std::string_view file)
 {
@@ -131,13 +140,13 @@ void ExpectNoDifference(const std::vector<std::string>& differ)
 
 // The family's three files, their names ending in `suffix`.
 void CompareTheFamily(std::string_view family, std::string_view suffix, const std::vector<Drawn>& drawn,
-                      std::string_view handOffHeader = HandOffHeader)
+                      std::string_view handOffHeader, std::string_view afterHeader)
 {
     const auto file = [family, suffix](std::string_view name)
     { return Data(family, std::format("{}{}.txt", name, suffix)); };
     ExpectNoDifference(CompareOrRecord(file("quads"), CasesOf(drawn), QuadsHeader));
     ExpectNoDifference(CompareOrRecord(file("handoff"), HandOffsOf(drawn), handOffHeader));
-    ExpectNoDifference(CompareOrRecord(file("after"), AfterOf(drawn), AfterHeader));
+    ExpectNoDifference(CompareOrRecord(file("after"), AfterOf(drawn), afterHeader));
 }
 
 const Drawn* Find(const std::vector<Drawn>& drawn, std::string_view state, PixelSize screen)
@@ -306,7 +315,7 @@ TEST_P(CursorScenesScreenTest, TheRecordedCursorsAreThePortedOnes)
 {
     const PixelSize screen = GetParam();
     const std::vector<Drawn> drawn = CursorsAt(screen);
-    CompareTheFamily("cursor", std::format("-{}", screen.width), drawn);
+    CompareTheFamily("cursor", std::format("-{}", screen.width), drawn, HandOffHeader, CursorAfterHeader);
     EachStateDiffersFromItsNeighbour(Client::Tests::CursorStates(), drawn, screen);
     TheTwoCursorsOfAFrameAreTheSame(drawn);
     OnlyTheDialogsDrawBetweenTheCursors(drawn);
@@ -321,7 +330,7 @@ INSTANTIATE_TEST_SUITE_P(Screens, CursorScenesScreenTest, ::testing::ValuesIn(Cu
 TEST(CursorScenesTest, TheRecordedBannersAreThePortedOnes)
 {
     const std::vector<Drawn> drawn = Banners();
-    CompareTheFamily("map-banner", "", drawn, BannerHandOffHeader);
+    CompareTheFamily("map-banner", "", drawn, BannerHandOffHeader, AfterHeader);
     for (const PixelSize screen : CursorScreens)
     {
         EachStateDiffersFromItsNeighbour(Client::Tests::BannerStates(), drawn, screen);

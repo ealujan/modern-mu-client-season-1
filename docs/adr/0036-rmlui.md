@@ -287,5 +287,6 @@ local one is the shared build of 6.3; CI's static Linux triplet adds roughly the
   documents; the ported drawing (`CursorDrawing`, `Ui::DrawGameCursor`, the banner's quad and its slot 0x66a) is
   deleted. The pixel claim: every recorded state, art pixel for pixel offscreen, 0 px on OpenGL and on SDL GPU
   (lavapipe), at 1024 × 768 and 1920 × 1080; the texts vertex by vertex (`ExpectTheSameVerticesAsTheRecordedTexts`;
-  these two draw none). The banner's first step, at alpha 0.215, is under the alpha test and draws no texel on either
-  side.
+  these two draw none). Three of the banner's states are recorded at alpha 0.215, under the alpha test, and draw no
+  texel on either side (`cartel-primer-paso`, `cartel-otro-mapa` and `cartel-ilegible`): their vertices and their image
+  hold them, and the second map's banner is compared again at full opacity (`CursorPixelsSecondMapTest`).

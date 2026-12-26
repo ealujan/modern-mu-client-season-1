@@ -1,7 +1,8 @@
 # The batch each piece of quads.txt gets ("in") and leaves ("out"): color's four channels as bits, blend, alpha
 # test and texture. Read at the frame's seams (a GUI point, a flush of the 2D or of the models, and the frame's end
 # for the last piece). "-": the frame has no seam there. The second cursor's out is what the next frame's first
-# stage gets.
+# stage gets. The login's and the selection's lines (entrada-*, seleccion-*) differ: "in" is read at the end of a twin
+# frame that draws no cursor.
 normal/cursor-1 1024x768 in 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1 | out -
 normal/cursor-2 1024x768 in - | out 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
 apretado/cursor-1 1024x768 in 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1 | out -

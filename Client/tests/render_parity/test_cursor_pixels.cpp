@@ -11,7 +11,9 @@
 
 #include <gtest/gtest.h>
 
+#include <bit>
 #include <cstddef>
+#include <cstdint>
 #include <format>
 #include <optional>
 #include <string>
@@ -109,6 +111,43 @@ TEST_P(CursorPixelsTest, EachStateHasThePortedPixels)
     }
     targets.Close();
 }
+
+class CursorPixelsSecondMapTest : public CursorPixelsTest
+{
+};
+
+// The second map's banner is recorded only at its first step, under the alpha test, so it draws no texel there: its
+// recorded quad and its view, both at full opacity.
+TEST_P(CursorPixelsSecondMapTest, TheSecondMapsBannerHasThePortedPixels)
+{
+    const auto& [screen, first] = GetParam();
+    const std::string key = std::format("{}x{} cartel-otro-mapa/cartel", screen.width, screen.height);
+    std::optional<Hud::MapBannerView> view;
+    for (const CursorState& state : BannerStates())
+    {
+        if (state.name == "cartel-otro-mapa")
+            view = DrawnBannerState(state, screen).banner;
+    }
+    ASSERT_TRUE(view.has_value());
+    view->opacity = 1.0f;
+    for (DrawnVertex& vertex : m_ported[key].vertices)
+        vertex.color[3] = std::bit_cast<std::uint32_t>(1.0f);
+    ASSERT_FALSE(PassesNoTexel(m_ported[key]));
+
+    ParityTargets targets(screen);
+    targets.Open(TinyFonts(m_folder.Path()));
+    if (IsSkipped() || HasFatalFailure())
+        return;
+    ASSERT_TRUE(targets.Load(m_art->Loaded()).HasValue());
+    CursorDocuments documents(screen);
+    ASSERT_NE(documents.banner, nullptr);
+    ExpectTheSameFrames(targets, documents.skinned, key, [&] { documents.Draw(*view, screen); });
+    targets.Close();
+}
+
+INSTANTIATE_TEST_SUITE_P(Screens, CursorPixelsSecondMapTest,
+                         ::testing::Combine(::testing::ValuesIn(CursorScreens), ::testing::Values(std::size_t{0})),
+                         [](const auto& screen) { return std::format("At{}", std::get<0>(screen.param).width); });
 
 INSTANTIATE_TEST_SUITE_P(
     Batch, CursorPixelsTest,
