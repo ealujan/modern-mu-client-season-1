@@ -29,6 +29,7 @@
 #include "Ui/PanelRegistry.h"
 #include "Ui/UiCanvas.h"
 #include "support/Bytes.h"
+#include "support/ChaosScenes.h"
 #include "support/GameHudContexts.h"
 #include "support/GuiParity.h"
 #include "support/GuiScenes.h"
@@ -393,6 +394,8 @@ PieceDrawing DrawThePiece(ShopScene& scene, const PieceState& state)
 {
     if (state.piece == ShopPiece::Trade || state.piece == ShopPiece::PersonalShop)
         return DrawTheTradePiece(scene, state);
+    if (state.piece == ShopPiece::ChaosBox)
+        return DrawTheChaosPiece(scene, state);
     if (state.piece != ShopPiece::Numbers)
         return DrawTheNpcPiece(scene, state);
     PieceDrawing drawing;
