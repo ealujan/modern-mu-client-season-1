@@ -7,3 +7,5 @@ mu_add_module_tests(LINK_LIBS ParityTestSupport OpenGL Gpu Platform SDL3::SDL3 L
 # reaches the app and mu_add_test links it with ClientLib and Game too. The tests read the scenes and the recorded quads
 # through RepoDir() and RecordedDataDir() (support/GoldenDir.h), never a path fixed at build time: they are packaged to
 # run on a PC without the repo (Client/tools/windows/build.ps1 -GraphicsTests).
+# test_damage_pixels: the recorded damage numbers (data/damage/, over the world Task 9).
+target_compile_definitions(test_damage_pixels PRIVATE MU_CLIENT_TEST_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/../data")

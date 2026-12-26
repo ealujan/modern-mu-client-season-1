@@ -1926,8 +1926,7 @@ StageResult CharacterSelectScene::LendTheChosenLight(DrawFrame& draw)
 StageResult CharacterSelectScene::DrawTheEyePass(DrawFrame& draw)
 {
     draw.canvas.flushModels();
-    if (auto drawn = m_world.DrawEye(draw.pass, *draw.frame, m_textures, m_context.world->DrawTail().damage);
-        !drawn.HasValue())
+    if (auto drawn = m_world.DrawEye(draw.pass, *draw.frame, m_textures); !drawn.HasValue())
     {
         return Core::Unexpected(drawn.Error());
     }

@@ -98,3 +98,19 @@ TEST(GuiDrawList, TheGuiSlotsFollowTheAllianceMarks)
     EXPECT_EQ(TextureSlotCount, FirstGuiStraightTextTextureSlot.value + GuiStraightTextTextureSlotCount);
 }
 } // namespace
+
+namespace
+{
+TEST(GuiDrawList, ClipFromCutsOnlyTheCommandsSinceThen)
+{
+    GuiDrawList list;
+    list.Draw({});
+    list.Draw({});
+    list.Draw({.scissor = GuiScissor{.x = 0, .y = 0, .width = 50, .height = 50}});
+    list.ClipFrom(1, {.x = 10, .y = 20, .width = 100, .height = 100});
+    ASSERT_EQ(list.Commands().size(), 3u);
+    EXPECT_FALSE(list.Commands()[0].scissor.has_value());
+    EXPECT_EQ(list.Commands()[1].scissor, (GuiScissor{.x = 10, .y = 20, .width = 100, .height = 100}));
+    EXPECT_EQ(list.Commands()[2].scissor, (GuiScissor{.x = 10, .y = 20, .width = 40, .height = 30}));
+}
+} // namespace

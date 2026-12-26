@@ -1,7 +1,6 @@
 #include "Combat/DamageNumberDrawing.h"
 
 #include "Combat/DamageView.h"
-#include "Core/Expected.h"
 #include "Core/PixelSize.h"
 #include "Kernel/DrawTailState.h"
 #include "Kernel/GameTailDrawingPrimitives.h"
@@ -13,7 +12,6 @@
 #include "Render/SpriteVertex.h"
 #include "Render/Pass3D.h"
 #include "Render/ModelFog.h"
-#include "Render/ModelVertex.h"
 #include "Render/TextureSlot.h"
 
 #include <glm/ext/vector_float2.hpp>
@@ -27,17 +25,14 @@
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
-#include <format>
 #include <optional>
 #include <span>
-#include <string>
 
 namespace Client::Combat
 {
 namespace
 {
 using Kernel::TailDrawing::Blend;
-using Kernel::TailDrawing::Quad;
 using Math::F32;
 } // namespace
 void StepDamage(std::span<Kernel::DamageNumberState> damage, const Kernel::StepTime& time)
@@ -63,26 +58,6 @@ void StepDamage(std::span<Kernel::DamageNumberState> damage, const Kernel::StepT
         if (!(scale >= 15))
             number.scale = 15;
     }
-}
-Core::Expected<void, std::string> DrawDamage(Render::ModelBatch& batch,
-                                             std::span<const Kernel::DamageNumberState> damage, std::uint8_t mode)
-{
-    Blend(batch, Render::ModelBlend::Alpha);
-    auto state = batch.State();
-    state.depthTest = false;
-    batch.ApplyState(state);
-    for (std::size_t i = 0; i < damage.size(); ++i)
-    {
-        const auto& number = damage[i];
-        if (!number.alive)
-            continue;
-        if (mode == 1 && number.position.z > 350.0f)
-            continue;
-        if (mode == 2 && !(number.position.z > 300.0f))
-            continue;
-        return Core::Unexpected(std::format("0x548efd: el atlas 0x621710 del número de daño {} no está portado", i));
-    }
-    return {};
 }
 namespace
 {
@@ -179,43 +154,27 @@ std::optional<glm::vec2> PixelOf(const Render::Pass3D& pass, Core::PixelSize scr
     return glm::vec2(x, static_cast<float>(screen.height) - fromTheBottom);
 }
 
-// What the model shaders make of a square's color: clamped to 0 and 1, then the fog on eye |z| (Render/ModelFog.h). The
-// numbers' fog is black (the siege's), so it scales the color.
-Render::Color TintOf(const DamageSquare& square, const std::optional<Render::ModelFog>& fog)
+// What the model shaders make of a square's color at `depth` (its clip w, one for the whole square): clamped to 0 and
+// 1, then the fog on eye |z| (Render/ModelFog.h). The numbers' fog is black (the siege's), so it scales the color.
+Render::Color TintOf(const DamageSquare& square, float depth, const std::optional<Render::ModelFog>& fog)
 {
-    const auto clamped = [](float value) { return std::clamp(value, 0.0f, 1.0f); };
-    Render::Color tint{clamped(square.light.x), clamped(square.light.y), clamped(square.light.z),
-                       clamped(square.alpha)};
+    // The card carries the color across the square divided by w and multiplies it by 1 / (1 / w): not always 1 in
+    // floats, and a color that lands on half a byte (the gray of a miss) then rounds down.
+    const float overW = 1.0f / depth;
+    const float back = 1.0f / overW;
+    const auto carried = [overW, back](float value) { return std::clamp(value, 0.0f, 1.0f) * overW * back; };
+    Render::Color tint{carried(square.light.x), carried(square.light.y), carried(square.light.z),
+                       carried(square.alpha)};
     if (!fog)
         return tint;
-    const float depth = std::abs(square.corners[0].position.z);
-    const float factor = clamped((fog->end - depth) / (fog->end - fog->start));
+    const float fogDepth = std::abs(square.corners[0].position.z);
+    const float factor = std::clamp((fog->end - fogDepth) / (fog->end - fog->start), 0.0f, 1.0f);
     tint.red *= factor;
     tint.green *= factor;
     tint.blue *= factor;
     return tint;
 }
 } // namespace
-
-Core::Expected<void, std::string> DrawDamage(Render::ModelBatch& batch,
-                                             std::span<const Kernel::DamageNumberState> damage, std::uint8_t mode,
-                                             const Math::OriginalMatrix& view)
-{
-    BeginTheNumbers(batch);
-    SquaresOfThePool(damage, mode, view,
-                     [&batch](const DamageSquare& square)
-                     {
-                         BindTheAtlas(batch);
-                         const glm::vec3& light = square.light;
-                         std::array<Render::ModelVertex, 4> vertices{};
-                         for (std::size_t i = 0; i < vertices.size(); ++i)
-                             vertices[i] = {square.corners[i].position,
-                                            square.corners[i].uv,
-                                            {light.x, light.y, light.z, square.alpha}};
-                         Quad(batch, vertices);
-                     });
-    return {};
-}
 
 DamageView FillTheDamage(Render::ModelBatch& batch, std::span<const Kernel::DamageNumberState> damage,
                          std::uint8_t mode, const Math::OriginalMatrix& view, const Render::Pass3D& pass,
@@ -231,12 +190,14 @@ DamageView FillTheDamage(Render::ModelBatch& batch, std::span<const Kernel::Dama
                          const auto rightTop = PixelOf(pass, screen, square.corners[2].position);
                          if (!leftBottom || !rightTop)
                              return;
-                         filled.glyphs.push_back({.left = leftBottom->x,
-                                                  .top = rightTop->y,
-                                                  .width = rightTop->x - leftBottom->x,
-                                                  .height = leftBottom->y - rightTop->y,
-                                                  .digit = square.digit,
-                                                  .tint = TintOf(square, batch.Fog())});
+                         filled.glyphs.push_back(
+                             {.left = leftBottom->x,
+                              .top = rightTop->y,
+                              .width = rightTop->x - leftBottom->x,
+                              .height = leftBottom->y - rightTop->y,
+                              .digit = square.digit,
+                              .tint = TintOf(square, (pass.projection * glm::vec4(square.corners[0].position, 1.0f)).w,
+                                             batch.Fog())});
                      });
     return filled;
 }

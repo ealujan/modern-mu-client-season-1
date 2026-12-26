@@ -131,10 +131,10 @@ Core::Expected<void, std::string> OpenTheBar(GameFrame& frame)
 }
 
 // The scene's documents and their ports, opened in this order; the first that fails stops the rest.
-constexpr std::array<Core::Expected<void, std::string> (*)(GameFrame&), 15> DocumentOpeners{
-    OpenTheBar,        OpenTheInventory, OpenTheGridNumbers, OpenTheNpcWindows, OpenTheCharacter,
-    OpenThePet,        OpenTheQuests,    OpenTheParty,       OpenTheChat,       OpenTheMessages,
-    OpenTheHudNotices, OpenTheHeads,     OpenTheDialogs,     OpenTheGuild,      OpenTheOldWindows};
+constexpr std::array<Core::Expected<void, std::string> (*)(GameFrame&), 16> DocumentOpeners{
+    OpenTheBar,     OpenTheInventory, OpenTheGridNumbers, OpenTheNpcWindows, OpenTheCharacter,  OpenThePet,
+    OpenTheQuests,  OpenTheParty,     OpenTheChat,        OpenTheMessages,   OpenTheHudNotices, OpenTheHeads,
+    OpenTheDialogs, OpenTheGuild,     OpenTheOldWindows,  OpenTheDamage};
 
 Core::Expected<void, std::string> OpenTheDocuments(GameFrame& frame)
 {
@@ -169,6 +169,7 @@ GameScene::~GameScene()
     // commands', the duel's and the chat's ports live in the world, which outlives the scene.
     CloseTheInventory(*m_frame);
     CloseTheGridNumbers(*m_frame);
+    CloseTheDamage(*m_frame);
     CloseTheNpcWindows(*m_frame);
     CloseTheCharacter(*m_frame);
     CloseThePet(*m_frame);
@@ -449,6 +450,7 @@ void GameScene::Leave()
     m_frame->barPorts = {};
     CloseTheInventory(*m_frame);
     CloseTheGridNumbers(*m_frame);
+    CloseTheDamage(*m_frame);
     CloseTheNpcWindows(*m_frame);
     CloseTheCharacter(*m_frame);
     CloseThePet(*m_frame);

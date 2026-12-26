@@ -1,5 +1,9 @@
 #include "support/DamageScenes.h"
 
+#include "Combat/DamageNumberDrawing.h"
+#include "Combat/DamageView.h"
+#include "Render/Billboard.h"
+
 #include "Core/PixelSize.h"
 #include "Crt/CrtRandom.h"
 #include "Kernel/ActorState.h"
@@ -19,6 +23,7 @@
 #include "support/ViewportPackets.h"
 
 #include <glm/ext/matrix_float4x4.hpp>
+#include <glm/ext/vector_float4.hpp>
 #include <glm/ext/vector_int4.hpp>
 
 #include <gtest/gtest.h>
@@ -26,6 +31,7 @@
 #include <algorithm>
 #include <array>
 #include <bit>
+#include <cmath>
 #include <cstddef>
 #include <cstdint>
 #include <cstdlib>
@@ -636,5 +642,50 @@ std::vector<DamageRecord> ReadDamageRecords()
         records[at].out = ReadState(line);
     }
     return records;
+}
+
+std::vector<Kernel::DamageNumberState> PoolOf(const DamageInput& input)
+{
+    std::vector<Kernel::DamageNumberState> pool(PoolSize);
+    for (const PooledNumber& pooled : input.numbers)
+        pool.at(pooled.slot) = pooled.number;
+    return pool;
+}
+
+Render::ModelBatch BatchAtTheEntry(const DamageRecord& record)
+{
+    Render::ModelBatch batch;
+    batch.Begin(record.input.pass);
+    Render::ModelDrawState state = record.in.state;
+    state.blend = Render::ModelBlend::Subtractive;
+    batch.SetState(state);
+    batch.SetFog(record.input.fog);
+    batch.SetTextureEnv(record.in.textureEnv);
+    return batch;
+}
+
+Combat::DamageView ViewOfTheRecord(const DamageRecord& record, Render::ModelBatch& batch)
+{
+    const std::vector<Kernel::DamageNumberState> pool = PoolOf(record.input);
+    return Combat::FillTheDamage(batch, pool, record.input.mode, Render::ViewRows(record.input.worldView),
+                                 record.input.pass, record.screen);
+}
+
+Combat::DamageView ViewOfTheRecord(const DamageRecord& record)
+{
+    Render::ModelBatch batch = BatchAtTheEntry(record);
+    return ViewOfTheRecord(record, batch);
+}
+
+std::vector<DamageQuad> QuadsTheCardDraws(const DamageRecord& record)
+{
+    std::vector<DamageQuad> drawn;
+    for (const DamageQuad& quad : record.quads)
+    {
+        const glm::vec4 clip = record.input.pass.projection * glm::vec4(quad[0].position, 1.0f);
+        if (clip.w > 0.0f && std::abs(clip.z) <= clip.w)
+            drawn.push_back(quad);
+    }
+    return drawn;
 }
 } // namespace Client::Tests
