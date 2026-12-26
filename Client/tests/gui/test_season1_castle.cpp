@@ -134,4 +134,14 @@ TEST(Season1CastleTest, EachTextHasThePortedWindowsFontInTheHuntingGround)
                                      "normal: most", "normal: fee", "normal: edited", "normal: unit", "normal: commit",
                                      "bold: enter", "normal: close help"}));
 }
+
+// The visitor's price is bold whether the zen is enough or not.
+TEST(Season1CastleTest, TheVisitorsMoneyLineIsBold)
+{
+    Client::CastleSiege::CastleHuntView view;
+    view.mode = "visitante";
+    view.lines = {LineOf("enough", "alcanza", "precio"), LineOf("short", "no-alcanza", "entrada-1")};
+    EXPECT_EQ(FontsOf(Client::CastleSiege::CastleLayer::Hunt, {.hunt = &view}),
+              (std::set<std::string>{"bold: enough", "bold: short"}));
+}
 } // namespace
