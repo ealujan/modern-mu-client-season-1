@@ -26,9 +26,12 @@
     <div id="lines" data-attr-place="mode">
     <div data-for="line : lines">
     <div>
-        <mu-text class="line" data-if="mode != 'administrador' || line.slot == 'cabeza' || line.slot == 'nota-1' || line.slot == 'nota-2' || line.slot == 'nota-3'" background="00000000" data-attr-mode="'alpha'" data-attr-slot="line.slot"
-                 data-attr-font="line.kind == 'normal' ? 'normal' : 'bold'"
-                 data-attr-text-color="line.kind == 'alcanza' ? 'ff64ffff' : line.kind == 'no-alcanza' ? 'ff3264ff' : line.kind == 'rosa' ? 'ff947bbb' : line.kind == 'negro' ? 'ff000000' : 'ffffffff'"
+        <mu-text class="line" mode="alpha" background="00000000"
+                 data-if="mode != 'administrador' || line.slot == 'cabeza' || line.slot == 'nota-1'
+                          || line.slot == 'nota-2' || line.slot == 'nota-3'"
+                 data-attr-slot="line.slot" data-attr-font="line.kind == 'normal' ? 'normal' : 'bold'"
+                 data-attr-text-color="line.kind == 'alcanza' ? 'ff64ffff'
+                                       : line.kind == 'no-alcanza' ? 'ff3264ff' : 'ffffffff'"
                  data-attr-text="line.text" data-attr-columns="line.columns"/>
     </div>
     </div>
@@ -45,9 +48,11 @@
         <div id="check-click" mu-zone="casilla-clic"></div>
     <div data-for="line : lines">
     <div>
-        <mu-text class="line" data-if="line.slot == 'casilla'" background="00000000" data-attr-mode="'alpha'" data-attr-slot="line.slot"
-                 data-attr-font="line.kind == 'normal' ? 'normal' : 'bold'"
-                 data-attr-text-color="line.kind == 'alcanza' ? 'ff64ffff' : line.kind == 'no-alcanza' ? 'ff3264ff' : line.kind == 'rosa' ? 'ff947bbb' : line.kind == 'negro' ? 'ff000000' : 'ffffffff'"
+        <mu-text class="line" mode="alpha" background="00000000"
+                 data-if="line.slot == 'casilla'"
+                 data-attr-slot="line.slot" data-attr-font="line.kind == 'normal' ? 'normal' : 'bold'"
+                 data-attr-text-color="line.kind == 'alcanza' ? 'ff64ffff'
+                                       : line.kind == 'no-alcanza' ? 'ff3264ff' : 'ffffffff'"
                  data-attr-text="line.text" data-attr-columns="line.columns"/>
     </div>
     </div>
@@ -56,9 +61,11 @@
         <mu-rect id="price-back" mode="alpha" color="0 0 0 0.3"/>
     <div data-for="line : lines">
     <div>
-        <mu-text class="line" data-if="line.slot == 'precio'" background="00000000" data-attr-mode="'alpha'" data-attr-slot="line.slot"
-                 data-attr-font="line.kind == 'normal' ? 'normal' : 'bold'"
-                 data-attr-text-color="line.kind == 'alcanza' ? 'ff64ffff' : line.kind == 'no-alcanza' ? 'ff3264ff' : line.kind == 'rosa' ? 'ff947bbb' : line.kind == 'negro' ? 'ff000000' : 'ffffffff'"
+        <mu-text class="line" mode="alpha" background="00000000"
+                 data-if="line.slot == 'precio'"
+                 data-attr-slot="line.slot" data-attr-font="line.kind == 'normal' ? 'normal' : 'bold'"
+                 data-attr-text-color="line.kind == 'alcanza' ? 'ff64ffff'
+                                       : line.kind == 'no-alcanza' ? 'ff3264ff' : 'ffffffff'"
                  data-attr-text="line.text" data-attr-columns="line.columns"/>
     </div>
     </div>
@@ -82,9 +89,11 @@
     </div>
     <div data-for="line : lines">
     <div>
-        <mu-text class="line" data-if="line.slot == 'maximo' || line.slot == 'paso-titulo' || line.slot == 'paso'" background="00000000" data-attr-mode="'alpha'" data-attr-slot="line.slot"
-                 data-attr-font="line.kind == 'normal' ? 'normal' : 'bold'"
-                 data-attr-text-color="line.kind == 'alcanza' ? 'ff64ffff' : line.kind == 'no-alcanza' ? 'ff3264ff' : line.kind == 'rosa' ? 'ff947bbb' : line.kind == 'negro' ? 'ff000000' : 'ffffffff'"
+        <mu-text class="line" mode="alpha" background="00000000"
+                 data-if="line.slot == 'maximo' || line.slot == 'paso-titulo' || line.slot == 'paso'"
+                 data-attr-slot="line.slot" data-attr-font="line.kind == 'normal' ? 'normal' : 'bold'"
+                 data-attr-text-color="line.kind == 'alcanza' ? 'ff64ffff'
+                                       : line.kind == 'no-alcanza' ? 'ff3264ff' : 'ffffffff'"
                  data-attr-text="line.text" data-attr-columns="line.columns"/>
     </div>
     </div>
