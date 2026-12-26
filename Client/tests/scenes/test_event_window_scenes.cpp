@@ -826,9 +826,9 @@ bool StandsAt(const PlacedQuad& quad, const ButtonPlace& place, const Client::Re
         least = glm::min(least, corner);
         most = glm::max(most, corner);
     }
-    const auto near = [](float one, float other) { return std::abs(one - other) < 0.6f; };
-    return near(least.x, right.X(place.left)) && near(least.y, right.Y(place.top)) &&
-           near(most.x, right.X(place.left + place.width)) && near(most.y, right.Y(place.top + place.height));
+    const auto closeTo = [](float one, float other) { return std::abs(one - other) < 0.6f; };
+    return closeTo(least.x, right.X(place.left)) && closeTo(least.y, right.Y(place.top)) &&
+           closeTo(most.x, right.X(place.left + place.width)) && closeTo(most.y, right.Y(place.top + place.height));
 }
 
 // The colours of the frame's quads that stand where a button does, in the order drawn: each button's light (hovered,
