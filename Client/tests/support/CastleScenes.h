@@ -135,6 +135,10 @@ struct CastleState
 
 [[nodiscard]] std::span<const CastleState> CastleStates();
 
+// Senior's states that no packet reaches, each set by hand, where its document has to decide: the forbidden tab open,
+// a tab of no number (with and without the close button's help), and a record of no type and a statue among the gates.
+[[nodiscard]] std::span<const CastleState> CastleHandSetStates();
+
 // The three windows' boxes, each button's place and state, the taxes and the server's, the selected gate and statue,
 // the lists, the edited fee, the panels' dialog, the clicks, the NPC corner, the DC and what the hero types.
 [[nodiscard]] std::string CastleProbe(const GuiScene& scene);

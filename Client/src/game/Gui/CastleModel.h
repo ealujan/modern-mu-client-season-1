@@ -13,7 +13,7 @@
 #include <vector>
 
 // The model "castillo" of the castle windows' documents (CastleDocuments.h): what a document may read of a
-// CastleRegistrationView or a CastleHuntView.
+// CastleRegistrationView, a CastleHuntView or a CastleSeniorView.
 namespace Client::GameGui
 {
 struct CastleLineItem

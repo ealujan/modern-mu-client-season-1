@@ -326,6 +326,11 @@ local one is the shared build of 6.3; CI's static Linux triplet adds roughly the
 - **Step 6, Senior's window of the castle (events Task 10, 2026-12-26).** `asedio-senior.rml` is a season1 document
   drawn at the HUD's stage 18; its ported drawing is deleted. The same pixel claim: the art pixel for pixel offscreen,
   0 px on OpenGL and SDL GPU (lavapipe), at 1024 × 768 and 1920 × 1080, for every recorded state; the texts vertex by
-  vertex. Its clicks and the craft's window and grid come from the document's zones. Its fullest state costs a median of
-  0.7 ms (OpenGL) and 0.3 ms (SDL GPU) a frame over the deleted drawing at 1920 × 1080, six runs on lavapipe, under the
-  gate of 1.0 ms. The real client has not been looked at with this document.
+  vertex. Its clicks and the craft's window and grid come from the document's zones. The gate is 1.0 ms
+  a frame over the deleted drawing. Timed is the whole turn of `DrawTheCastleWindows` (the fill with its placings, the
+  document and its flush) against the old one (the fill and the ported drawing), in a whole frame with its present, at
+  1920 × 1080 on lavapipe, six runs of 600 frames a side. The medians of the runs' differences, OpenGL and SDL GPU:
+  Senior's gates 0.4 and 0.8 ms, its statues 0.3 and 0.5 ms, its taxes 0.4 and 0.5 ms, and the registration with 40
+  guilds 0.3 and 0.3 ms. A document is laid out for its zones only when its page changes: before that, each zone the
+  fill asked for laid it out again, up to seven times a frame (0.3 to 0.5 ms of the taxes' frame). The real client
+  has not been looked at with this document.

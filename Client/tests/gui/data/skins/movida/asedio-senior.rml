@@ -48,22 +48,23 @@
     <div data-if="page == 'puertas' || page == 'estatuas'">
     <div data-for="line : lines">
     <div>
-        <mu-text class="sl" mode="alpha" background="00000000" data-if="line.slot == 'titulo'"
+        <mu-text class="sl" mode="alpha-notest" background="00000000" data-if="line.slot == 'titulo'"
                  data-attr-slot="line.slot" data-attr-font="line.kind == 'normal' ? 'normal' : 'bold'"
                  data-attr-text-color="line.kind == 'rosa' ? 'ff947bbb'
                                        : line.kind == 'negro' ? 'ff000000' : 'ffffffff'"
                  data-attr-text="line.text" data-attr-columns="line.columns"/>
     </div>
     </div>
-        <mu-img id="plan" src="Data/Interface/senatusmap.jpg" mode="alpha" uv="0 0 0.625 0.64453125"/>
+        <mu-img id="plan" src="Data/Interface/senatusmap.jpg" mode="alpha-notest" uv="0 0 0.625 0.64453125"/>
         <!-- The plan's box: the game asks it before the gates or statues. -->
         <div id="plan-click" mu-zone="plano-clic"></div>
     </div>
-    <div data-if="page == 'puertas'">
+    <div data-if="page == 'puertas' || page == 'estatuas'">
     <div data-for="npc : npcs">
     <div>
-        <div class="puerta" mu-zone="puerta" data-attr-mu-zone-index="it_index" data-attr-row="it_index"
-             data-attr-statue="npc.statue">
+        <div data-class-puerta="page == 'puertas'" data-class-estatua="page == 'estatuas'"
+             data-attr-mu-zone="page == 'puertas' ? 'puerta' : 'estatua'" data-attr-mu-zone-index="it_index"
+             data-attr-row="it_index" data-attr-statue="npc.statue">
             <div data-if="npc.alive">
                 <mu-rect class="full" mode="opaque" data-style-width="npc.full + 'dp'"/>
                 <mu-rect class="defense-back" mode="opaque"/>
@@ -84,37 +85,8 @@
                         ? (npc.chosen == 'si' ? 'Data/Interface/suho_button1.jpg' : 'Data/Interface/suho_button2.jpg')
                         : (npc.chosen == 'si' ? 'Data/Interface/gate_button1.jpg' : 'Data/Interface/gate_button2.jpg')"/>
             <!-- What the game clicks: 4 units under the art. -->
-            <div class="npc-click" mu-zone="puerta-clic" data-attr-mu-zone-index="it_index"></div>
-        </div>
-    </div>
-    </div>
-    </div>
-    <div data-if="page == 'estatuas'">
-    <div data-for="npc : npcs">
-    <div>
-        <div class="estatua" mu-zone="estatua" data-attr-mu-zone-index="it_index" data-attr-row="it_index"
-             data-attr-statue="npc.statue">
-            <div data-if="npc.alive">
-                <mu-rect class="full" mode="opaque" data-style-width="npc.full + 'dp'"/>
-                <mu-rect class="defense-back" mode="opaque"/>
-                <mu-rect class="recovery-back" mode="opaque" data-if="npc.statue == 'si'"/>
-                <mu-rect class="life" mode="opaque" data-attr-shape="'fraction-width ' + npc.life"/>
-                <div data-if="npc.statue != 'si'">
-                    <mu-rect class="edge edge-top" mode="opaque"/>
-                    <mu-rect class="edge edge-bottom" mode="opaque"/>
-                    <mu-rect class="edge edge-left" mode="opaque"/>
-                    <mu-rect class="edge edge-right" mode="opaque"/>
-                </div>
-                <mu-rect class="defense" mode="opaque" data-style-width="npc.defense + 'dp'"/>
-                <mu-rect class="recovery" mode="opaque" data-if="npc.statue == 'si'"
-                         data-style-width="npc.recovery + 'dp'"/>
-            </div>
-            <mu-img class="icon" data-if="npc.shown" data-attr-mode="npc.mode" uv="0 0 0.75 0.75"
-                    data-attr-src="npc.statue == 'si'
-                        ? (npc.chosen == 'si' ? 'Data/Interface/suho_button1.jpg' : 'Data/Interface/suho_button2.jpg')
-                        : (npc.chosen == 'si' ? 'Data/Interface/gate_button1.jpg' : 'Data/Interface/gate_button2.jpg')"/>
-            <!-- What the game clicks: 4 units under the art. -->
-            <div class="npc-click" mu-zone="estatua-clic" data-attr-mu-zone-index="it_index"></div>
+            <div class="npc-click" data-attr-mu-zone="page == 'puertas' ? 'puerta-clic' : 'estatua-clic'"
+                 data-attr-mu-zone-index="it_index"></div>
         </div>
     </div>
     </div>
@@ -168,24 +140,24 @@
         <mu-rect class="rate-back" id="rate-back-chaos" mode="alpha" color="0.5 0.6 0.5 0.5"/>
         <mu-rect class="rate-back" id="rate-back-store" mode="alpha" color="0.5 0.6 0.5 0.5"/>
         <div id="arrow-0" class="arrow" mu-zone="flecha" mu-zone-index="0">
-            <mu-img class="arrow-art" src="Data/Interface/win_scrollbar.jpg" mode="alpha"
+            <mu-img class="arrow-art" src="Data/Interface/win_scrollbar.jpg" mode="alpha-notest"
                     data-attr-uv="arrow0 == 'apretada' ? '0.8125 0.90625 -0.8125 -0.40625' : '0 0.09375 0.8125 0.40625'"/>
         </div>
         <div id="arrow-1" class="arrow" mu-zone="flecha" mu-zone-index="1">
-            <mu-img class="arrow-art" src="Data/Interface/win_scrollbar.jpg" mode="alpha"
+            <mu-img class="arrow-art" src="Data/Interface/win_scrollbar.jpg" mode="alpha-notest"
                     data-attr-uv="arrow1 == 'apretada' ? '0.8125 0.5 -0.8125 -0.40625' : '0 0.5 0.8125 0.40625'"/>
         </div>
         <div id="arrow-2" class="arrow" mu-zone="flecha" mu-zone-index="2">
-            <mu-img class="arrow-art" src="Data/Interface/win_scrollbar.jpg" mode="alpha"
+            <mu-img class="arrow-art" src="Data/Interface/win_scrollbar.jpg" mode="alpha-notest"
                     data-attr-uv="arrow2 == 'apretada' ? '0.8125 0.90625 -0.8125 -0.40625' : '0 0.09375 0.8125 0.40625'"/>
         </div>
         <div id="arrow-3" class="arrow" mu-zone="flecha" mu-zone-index="3">
-            <mu-img class="arrow-art" src="Data/Interface/win_scrollbar.jpg" mode="alpha"
+            <mu-img class="arrow-art" src="Data/Interface/win_scrollbar.jpg" mode="alpha-notest"
                     data-attr-uv="arrow3 == 'apretada' ? '0.8125 0.5 -0.8125 -0.40625' : '0 0.5 0.8125 0.40625'"/>
         </div>
     <div data-for="line : lines">
     <div>
-        <mu-text class="sl" mode="alpha" background="00000000" data-if="line.slot == 'impuesto-caos' || line.slot == 'impuesto-tienda' || line.slot == 'nota-1' || line.slot == 'nota-2' || line.slot == 'nota-3'"
+        <mu-text class="sl" mode="alpha-notest" background="00000000" data-if="line.slot == 'impuesto-caos' || line.slot == 'impuesto-tienda' || line.slot == 'nota-1' || line.slot == 'nota-2' || line.slot == 'nota-3'"
                  data-attr-slot="line.slot" data-attr-font="line.kind == 'normal' ? 'normal' : 'bold'"
                  data-attr-text-color="line.kind == 'rosa' ? 'ff947bbb'
                                        : line.kind == 'negro' ? 'ff000000' : 'ffffffff'"

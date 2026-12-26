@@ -1,8 +1,9 @@
 /*
- * season1's castle windows (asedio-registro.rml, asedio-caza.rml and asedio-senior.rml, on the Right canvas): one dp is a reference unit,
- * and every place is the ported drawing's own number. The documents take no input: the game keeps every press, and
- * reads the places it lights and clicks from the zones (mu-zone): `ventana`, `solapa` and `solapa-clic` (0 to 2),
- * `boton` (the button's number), `lista`, `casilla`, `casilla-clic` and `cerrar`.
+ * season1's castle windows (asedio-registro.rml, asedio-caza.rml and asedio-senior.rml, on the Right canvas): one dp is
+ * a reference unit, and every place is the ported drawing's own number. The documents take no input: the game keeps
+ * every press, and reads the places it lights and clicks from the zones (mu-zone): `ventana`, `solapa` and
+ * `solapa-clic` (0 to 2 in the registration, 0 to 3 in Senior), `boton` (the button's number), `lista`, `casilla`,
+ * `casilla-clic` and `cerrar`; and Senior's `puerta`, `estatua`, their `-clic`, `plano-clic`, `flecha` and `grilla`.
  *
  * A page's lines take their top here, by their slot; a list's headers, rows and columns come from the model, inside
  * the box of `lista`. A tab is `elegida` or `normal`; a row is `elegida`, `inscripta` or neither.

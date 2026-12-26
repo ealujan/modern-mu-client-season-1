@@ -139,7 +139,7 @@ struct CastleSeniorView
     std::int32_t x = 0; // 450, or 257 with the craft tab
     // The chosen gate or statue is destroyed.
     bool dead = false;
-    // The close button's blend, what the draw before it left: "alpha" or "opaque".
+    // The close button's blend, what the draw before it left: "alpha", "opaque" or, on no page, "alpha-notest".
     std::string closeMode{"alpha"};
     Ui::BoxedText title;
     // A "prohibida" tab may be the chosen one: `page` says which page is open.

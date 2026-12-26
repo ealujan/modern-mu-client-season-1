@@ -12,6 +12,7 @@
 #include "Core/Windows1252.h"
 #include "Core/Log.h"
 #include "Crt/CrtRandom.h"
+#include "Kernel/WindowLayouts.h"
 #include "Kernel/WorldState.h"
 #include "Render/Frame/TextCacheDrawer.h"
 #include "Render/SpriteBatch.h"
@@ -344,6 +345,51 @@ TEST_F(CastleViewsTest, ADocumentWithoutAZoneKeepsTheOriginalsBox)
     EXPECT_EQ((std::array{list.x, list.y, list.width, list.height}), (std::array{470, 360, 157, 235}));
     const auto& button = Castle().registration.button.base;
     EXPECT_EQ((std::array{button.x, button.y, button.width, button.height}), (std::array{520, 367, 50, 18}));
+}
+
+// A skin that lacks `grilla` or `ventana` keeps the other: each of the craft's boxes is read alone.
+TEST_F(CastleViewsTest, ACraftWithoutAZoneKeepsTheOtherOne)
+{
+    using Client::Kernel::CastleCraftLayout;
+    using Client::Kernel::LayoutBox;
+    Clear();
+    Open("senior-mezcla");
+    for (const std::string_view missing : {"grilla", "ventana"})
+    {
+        SCOPED_TRACE(missing);
+        Client::CastleSiege::CastlePorts ports{
+            .place = [](auto /*layer*/, const auto& /*views*/) {},
+            .zone = [missing](auto /*layer*/, std::string_view zone, int /*index*/) -> std::optional<Client::Ui::Rect>
+            {
+                if (zone == missing)
+                    return std::nullopt;
+                if (zone == "ventana")
+                    return Client::Ui::Rect{237, 0, 190, 433};
+                if (zone == "grilla")
+                    return Client::Ui::Rect{292, 132, 160, 80};
+                return std::nullopt;
+            },
+            .show = [](auto /*layer*/, const auto& /*views*/) { return true; }};
+        MutableWorld().GameUi().npcLayouts.castleCraft = {};
+        Castle().windowPorts = &ports;
+        FillFrame frame(MutableWorld(), *m_data->text);
+        const auto drawn = Client::CastleSiege::DrawTheCastleWindows(frame.context, Castle());
+        Castle().windowPorts = nullptr;
+        ASSERT_TRUE(drawn.HasValue()) << drawn.Error();
+        const CastleCraftLayout original{};
+        const CastleCraftLayout& craft = MutableWorld().GameUi().npcLayouts.castleCraft;
+        if (missing == "grilla")
+        {
+            EXPECT_EQ(craft.window, (LayoutBox{240, 0, 190, 433}));
+            EXPECT_EQ(craft.grid, original.grid);
+        }
+        else
+        {
+            EXPECT_EQ(craft.window, original.window);
+            // From the original's art, at x 257.
+            EXPECT_EQ(craft.grid, (LayoutBox{35, 130, 160, 80}));
+        }
+    }
 }
 
 TEST_F(CastleViewsTest, TheHuntViewIsEachMode)

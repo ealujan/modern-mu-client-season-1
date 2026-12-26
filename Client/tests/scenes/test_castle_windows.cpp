@@ -25,8 +25,6 @@
 #include "Ui/PanelDialog.h"
 #include "Ui/ChatInput.h"
 #include "Render/SpriteBatch.h"
-#include "Render/ReferenceScreen.h"
-#include "Render/TextureSlot.h"
 #include "Session/RuntimeStates.h"
 #include "Kernel/WorldState.h"
 #include "Ui/OldWindowBase.h"
@@ -193,20 +191,6 @@ protected:
         EXPECT_TRUE(drawn.HasValue()) << drawn.Error();
         return views;
     }
-    const Client::Render::DrawCommand* QuadAt(float x, float y) const
-    {
-        const auto screen = m_sprites.Screen();
-        const float pixelX = Client::Render::ScaleX(x, screen);
-        // FanCorners keeps the native float inverses even at 640 × 480: it is not simply H − y.
-        const float pixelTop = static_cast<float>(static_cast<double>(screen.height) -
-                                                  static_cast<double>(Client::Render::ScaleY(y, screen)));
-        const auto vertices = m_sprites.Vertices();
-        for (const auto& command : m_sprites.Commands())
-            for (std::size_t i = command.firstVertex; i < command.firstVertex + command.vertexCount; i += 6)
-                if (vertices[i].x == pixelX && vertices[i].y == pixelTop)
-                    return &command;
-        return nullptr;
-    }
     // The line of Senior's view at `top`; an empty one, and a failure, without it.
     static Client::CastleSiege::CastleTextView LineAt(const Client::CastleSiege::CastleSeniorView& view,
                                                       std::int32_t top)
@@ -214,32 +198,6 @@ protected:
         const auto found = std::ranges::find_if(view.lines, [top](const auto& line) { return line.top == top; });
         EXPECT_NE(found, view.lines.end()) << top;
         return found == view.lines.end() ? Client::CastleSiege::CastleTextView{} : *found;
-    }
-    void ExpectTextRow(std::int32_t y, bool alpha)
-    {
-        std::size_t count = 0;
-        for (const auto& text : m_text.texts)
-            if (text.y == y)
-            {
-                const auto* command = QuadAt(static_cast<float>(text.x), static_cast<float>(text.y));
-                ASSERT_NE(command, nullptr) << text.text;
-                EXPECT_EQ(command->texture, Client::Tests::TextMarkerSlot) << text.text;
-                if (alpha)
-                {
-                    EXPECT_EQ(command->blend, Client::Render::BlendMode::Alpha) << text.text;
-                    EXPECT_TRUE(command->alphaTest) << text.text;
-                }
-                ++count;
-            }
-        EXPECT_GT(count, 0u) << y;
-    }
-    void ExpectTexturedAlphaQuad(float x, float y, std::uint16_t slot)
-    {
-        const auto* command = QuadAt(x, y);
-        ASSERT_NE(command, nullptr);
-        EXPECT_EQ(command->texture, Client::Render::TextureSlot{slot});
-        EXPECT_EQ(command->blend, Client::Render::BlendMode::Alpha);
-        EXPECT_TRUE(command->alphaTest);
     }
     std::unique_ptr<Client::Kernel::WorldState> m_world = std::make_unique<Client::Kernel::WorldState>();
     Client::Crt::CrtRandom m_random{4242};
