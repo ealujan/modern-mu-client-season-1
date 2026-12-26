@@ -20,6 +20,8 @@
 #include "Hud/GameUi.h"
 #include "Hud/MapBanner.h"
 #include "Hud/ModuleStates.h"
+#include "Hud/WorldLabelsDrawing.h"
+#include "Hud/WorldLabelsView.h"
 #include "Hud/WorldTexts.h"
 #include "Input/Key.h"
 #include "Items/UiItemDrawing.h"
@@ -291,12 +293,12 @@ StageResult DrawTheWorldTexts(GameInterface& ui)
 {
     Render::Frame::SceneCanvas& canvas = *ui.frame.canvas;
     // 0x63764b: 0x4383f0, the 3D texts.
-    Hud::WorldTextDrawContext worldTexts{.queue = ui.frame.context.world->WorldTexts(),
-                                         .projection = ui.projection,
-                                         .sprites = canvas.sprites,
-                                         .text = canvas.text,
-                                         .hud = ui.hud.hud};
-    return Then(Hud::DrawTheWorldTexts(worldTexts));
+    Hud::WorldTextContext worldTexts{.queue = ui.frame.context.world->WorldTexts(),
+                                     .projection = ui.projection,
+                                     .sprites = canvas.sprites,
+                                     .text = canvas.text,
+                                     .hud = ui.hud.hud};
+    return Then(Hud::ShowTheWorldTexts(worldTexts, ui.states.worldLabels));
 }
 
 StageResult DrawTheHover(GameInterface& ui)
@@ -317,7 +319,7 @@ StageResult DrawTheHover(GameInterface& ui)
                                 .text = canvas.text,
                                 .texts = frame.texts,
                                 .names = &ui.hud};
-    return Then(Hud::DrawTheHover(hover));
+    return Then(Hud::ShowTheHover(hover, ui.states.worldLabels));
 }
 
 StageResult DrawTheHud(GameInterface& ui)
@@ -573,6 +575,8 @@ StageResult DrawThe2D(GameFrame& frame)
     states.slides = &notices.slides;
     const ScopedHeadPorts heads(frame.context.world->States().chat, frame.heads.get(), canvas);
     states.shopSigns = &heads.Signs();
+    const Hud::WorldLabelPorts labels = Hud::PortedWorldLabels(canvas.sprites, canvas.text);
+    states.worldLabels = &labels;
     GameInterface ui{.frame = frame, .hud = hud, .states = states, .itemContext = itemContext, .projection = projected};
     return Then(RunTheStages(GameInterfaceStages(), ui));
 }

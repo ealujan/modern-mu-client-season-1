@@ -18,6 +18,11 @@ struct HudState;
 namespace Client::Ui
 {
 
+// The end of 0x554180: the size of `line` with the DC's font, even empty, scaled to 640 × 480 (Render::Text::DesignX
+// and DesignY), into hud.arrowsTextWidth and arrowsTextHeight.
+void NoteHudLine(const Render::Frame::ITextDrawer& text, Core::PixelSize screen, Kernel::HudState& hud,
+                 std::string_view line);
+
 // 0x554180(x, y, text, 0, 0, …): the text at (x, y) of 640 × 480 if not empty (0x465950 with mode 1), and its size,
 // even empty, scaled to 640 × 480 (Render::Text::DesignX and DesignY) into hud.arrowsTextWidth and arrowsTextHeight.
 void DrawHudLine(Render::Frame::ITextDrawer& text, Core::PixelSize screen, Kernel::HudState& hud, int x, int y,

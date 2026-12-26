@@ -16,6 +16,8 @@
 #include "Hud/HealthBars.h"
 #include "Hud/HeroNoticesView.h"
 #include "Hud/ModuleStates.h"
+#include "Hud/WorldLabelsDrawing.h"
+#include "Hud/WorldLabelsView.h"
 #include "Hud/WorldTexts.h"
 #include "Items/FloorItemDrawContext.h"
 #include "Scenes/GameDrawTail.h"
@@ -586,7 +588,8 @@ constexpr std::array Stages{
     Staged{{"piso-por-abajo", Names, "", "piso-borde-abajo"}, &FloorByTheBottom},
     Staged{{"piso-fuera", Names, "", "piso-zen"}, &FloorOffTheScreen},
     Staged{{"piso-300-nombres", Names, "", "piso-zen"}, &FloorCrowd},
-    Staged{{"piso-sin-nombre", Names, "", "piso-zen"}, &FloorUnwritten},
+    // It stops on its second name, and a piece that stops shows nothing: it draws as an empty queue.
+    Staged{{"piso-sin-nombre", Names, "texto-nada", "piso-zen"}, &FloorUnwritten},
     Staged{{"barra-0", LifeBars, "", "texto-nada"}, &Bar<0>},
     Staged{{"barra-1", LifeBars, "", "barra-0"}, &Bar<1>},
     Staged{{"barra-2", LifeBars, "", "barra-1"}, &Bar<2>},
@@ -654,22 +657,49 @@ Ui::GameHudContext ContextOf(HudScene& scene, const LabelInputs& inputs)
     return context;
 }
 
+// The ported drawing's ports, which also keep in `result` what they are shown. `drawing` must outlive them.
+Hud::WorldLabelPorts Keeping(const Hud::WorldLabelPorts& drawing, LabelLayer layer, DrawnLabels& result)
+{
+    const auto count = [layer, &result](LabelLayer shown) { result.shows += shown == layer ? 1 : 0; };
+    return {.showTheTexts =
+                [&drawing, &result, count](const Hud::WorldTextsView& view)
+            {
+                count(LabelLayer::Texts);
+                result.texts = view;
+                drawing.showTheTexts(view);
+            },
+            .showTheNames =
+                [&drawing, &result, count](const Hud::WorldNamesView& view)
+            {
+                count(LabelLayer::Names);
+                result.names = view;
+                drawing.showTheNames(view);
+            },
+            .showTheLifeBars =
+                [&drawing, &result, count](const Hud::LifeBarsView& view)
+            {
+                count(LabelLayer::LifeBars);
+                result.bars = view;
+                drawing.showTheLifeBars(view);
+            }};
+}
+
 // The 2D pass's stage 1 (0x63764b), on the Projected canvas.
-std::string DrawStageOne(HudScene& scene, const LabelInputs& inputs)
+std::string DrawStageOne(HudScene& scene, const LabelInputs& inputs, const Hud::WorldLabelPorts* ports)
 {
     Ui::GameHudContext context = ContextOf(scene, inputs);
     const Ui::HudCanvasScope scope(context, Render::Canvas::Projected);
-    Hud::WorldTextDrawContext texts{.queue = scene.world.WorldTexts(),
-                                    .projection = &scene.projection,
-                                    .sprites = scene.sprites,
-                                    .text = scene.tap,
-                                    .hud = scene.world.Hud()};
-    const auto drawn = Hud::DrawTheWorldTexts(texts);
+    Hud::WorldTextContext texts{.queue = scene.world.WorldTexts(),
+                                .projection = &scene.projection,
+                                .sprites = scene.sprites,
+                                .text = scene.tap,
+                                .hud = scene.world.Hud()};
+    const auto drawn = Hud::ShowTheWorldTexts(texts, ports);
     return drawn.HasValue() ? "" : drawn.Error();
 }
 
 // Stage 2 (0x637650).
-std::string DrawStageTwo(HudScene& scene, const LabelInputs& inputs)
+std::string DrawStageTwo(HudScene& scene, const LabelInputs& inputs, const Hud::WorldLabelPorts* ports)
 {
     Ui::GameHudContext context = ContextOf(scene, inputs);
     const Ui::HudCanvasScope scope(context, Render::Canvas::Projected);
@@ -687,7 +717,7 @@ std::string DrawStageTwo(HudScene& scene, const LabelInputs& inputs)
                                 .text = scene.tap,
                                 .texts = &*scene.data.text,
                                 .names = &context};
-    const auto drawn = Hud::DrawTheHover(hover);
+    const auto drawn = Hud::ShowTheHover(hover, ports);
     return drawn.HasValue() ? "" : drawn.Error();
 }
 
@@ -714,7 +744,8 @@ void Note(Cut& cut, HudScene& scene)
 }
 
 // The HUD's frame with the cuts around stage 5: after the party's bars (stage 3) and at the status icons (stage 6).
-std::string DrawTheHudCuts(HudScene& scene, const LabelInputs& inputs, Cut& before, Cut& after)
+std::string DrawTheHudCuts(HudScene& scene, const LabelInputs& inputs, const Hud::WorldLabelPorts* ports, Cut& before,
+                           Cut& after)
 {
     OriginalBarPorts original(scene.mouse);
     Session::RuntimeStates& runtime = scene.world.States();
@@ -727,6 +758,7 @@ std::string DrawTheHudCuts(HudScene& scene, const LabelInputs& inputs, Cut& befo
     Ui::GameHudContext context = ContextOf(scene, inputs);
     Hud::ModuleStates states = Session::HudModuleStatesOf(scene.world);
     states.bar = original.Ports();
+    states.worldLabels = ports;
     states.heroNotices = &scene.heroNotices;
     states.slides = &scene.slides;
     states.shopSigns = &scene.shopSigns;
@@ -783,19 +815,20 @@ std::vector<DrawnVertex> Slice(const HudScene& scene, std::size_t from, std::siz
 }
 
 // Stage 5, between its cuts in the HUD's frame, after the frames before it.
-void DrawTheBars(HudScene& scene, const LabelState& state, const LabelInputs& inputs, DrawnLabels& result,
-                 std::string error)
+void DrawTheBars(HudScene& scene, const LabelState& state, const LabelInputs& inputs, const Hud::WorldLabelPorts* ports,
+                 DrawnLabels& result, std::string error)
 {
     for (int frame = 0; frame < inputs.framesBefore; ++frame)
     {
         Cut skippedFrom;
         Cut skippedTo;
-        error += DrawTheHudCuts(scene, inputs, skippedFrom, skippedTo);
+        error += DrawTheHudCuts(scene, inputs, ports, skippedFrom, skippedTo);
     }
+    result.shows = 0;
     const Queues queued = QueuesOf(scene.world);
     Cut from;
     Cut to;
-    error += DrawTheHudCuts(scene, inputs, from, to);
+    error += DrawTheHudCuts(scene, inputs, ports, from, to);
     ASSERT_TRUE(from.vertices && to.vertices) << state.name << ": the HUD never reached a cut";
     result.in = from.handOff;
     result.inGlobals = from.globals;
@@ -807,7 +840,8 @@ void DrawTheBars(HudScene& scene, const LabelState& state, const LabelInputs& in
 }
 
 // The layer's piece of the frame: stages 1 and 2 in their order, then the HUD for the bars.
-void DrawTheLayer(HudScene& scene, const LabelState& state, const LabelInputs& inputs, DrawnLabels& result)
+void DrawTheLayer(HudScene& scene, const LabelState& state, const LabelInputs& inputs,
+                  const Hud::WorldLabelPorts* ports, DrawnLabels& result)
 {
     const Queues queued = QueuesOf(scene.world);
     std::uint32_t before = scene.random.State();
@@ -823,7 +857,7 @@ void DrawTheLayer(HudScene& scene, const LabelState& state, const LabelInputs& i
     };
     if (state.layer == LabelLayer::Texts)
         readIn();
-    std::string error = DrawStageOne(scene, inputs);
+    std::string error = DrawStageOne(scene, inputs, ports);
     const std::size_t afterOne = scene.sprites.Vertices().size();
     if (state.layer == LabelLayer::Texts)
     {
@@ -838,7 +872,7 @@ void DrawTheLayer(HudScene& scene, const LabelState& state, const LabelInputs& i
         static_cast<void>(scene.tap.Take());
         before = scene.random.State();
     }
-    error += DrawStageTwo(scene, inputs);
+    error += DrawStageTwo(scene, inputs, ports);
     if (state.layer == LabelLayer::Names)
     {
         readOut();
@@ -846,7 +880,7 @@ void DrawTheLayer(HudScene& scene, const LabelState& state, const LabelInputs& i
         result.after = AfterOf(scene, queued, PieceSince(scene, before), error);
         return;
     }
-    DrawTheBars(scene, state, inputs, result, std::move(error));
+    DrawTheBars(scene, state, inputs, ports, result, std::move(error));
 }
 } // namespace
 
@@ -900,7 +934,8 @@ LabelGlobals GlobalsWithTheLogInItsWindow(Core::PixelSize screen)
     return globals;
 }
 
-DrawnLabels DrawnLabelState(const LabelState& state, Core::PixelSize screen, const Tables::GameData& data)
+DrawnLabels DrawnLabelState(const LabelState& state, Core::PixelSize screen, const Tables::GameData& data,
+                            LabelPorts ports)
 {
     DrawnLabels result;
     result.drawn = RecordedCase{.name = std::string(state.name), .screen = screen};
@@ -916,7 +951,9 @@ DrawnLabels DrawnLabelState(const LabelState& state, Core::PixelSize screen, con
     LabelInputs inputs;
     HudWorld world = scene.AsWorld();
     staged->setUp(world, inputs);
-    DrawTheLayer(scene, state, inputs, result);
+    const Hud::WorldLabelPorts drawing = Hud::PortedWorldLabels(scene.sprites, scene.tap);
+    const Hud::WorldLabelPorts keeping = Keeping(drawing, state.layer, result);
+    DrawTheLayer(scene, state, inputs, ports == LabelPorts::Ported ? &keeping : nullptr, result);
     return result;
 }
 

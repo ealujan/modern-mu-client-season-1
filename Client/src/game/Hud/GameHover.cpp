@@ -1,13 +1,14 @@
 #include "Hud/GameHover.h"
 
 #include "Core/Expected.h"
+#include "Core/Windows1252.h"
+#include "Hud/WorldLabelsView.h"
 #include "Maps/MapId.h"
 #include "Render/CanvasScope.h"
 #include "Render/CanvasTransform.h"
-#include "Render/PackedColor.h"
 #include "Render/SpriteBatch.h"
 #include "Render/SpriteVertex.h"
-#include "Render/Text/TextStyle.h"
+#include "Render/Text/FontSet.h"
 #include "Actors/ActorName.h"
 #include "Kernel/ActorState.h"
 #include "Chat/ChatBubbles.h"
@@ -26,6 +27,7 @@
 #include <format>
 #include <string>
 #include <string_view>
+#include <utility>
 
 namespace Client::Hud
 {
@@ -37,13 +39,17 @@ using Maps::IsChaosCastle;
 constexpr std::string_view WebzenWord = "webzen";
 // A monster's +0x88.
 using Kernel::MonsterKind;
-// 0x5bbcdd..0x5bbce7
-constexpr Render::Text::TextColors MonsterNameColors{.text = Render::PackedColor{0xffc8e6ffu},
-                                                     .background = Render::PackedColor{0xff000064u}};
-// 0x5bbcdb
-constexpr std::int32_t MonsterNameTop = 10;
 constexpr Render::Color White{1.0f, 1.0f, 1.0f, 1.0f};
 constexpr std::int32_t NoTarget = -1;
+
+// What a frame's fill writes: the view, and the kind that the next name without a colour takes.
+struct HoverFill
+{
+    GameHoverContext& context;
+    WorldNamesView& view;
+    // The hover's glColor3f, white.
+    Tooltips::FloorNameKind inForce = Tooltips::FloorNameKind::White;
+};
 
 // 0x557170(+0x1d9, 0x78abb3c or 0x78abb40, character, 0, −1): the name alone, with the empty .bss text.
 Core::Expected<void, std::string> NameBubble(GameHoverContext& context, std::int32_t index)
@@ -56,8 +62,9 @@ Core::Expected<void, std::string> NameBubble(GameHoverContext& context, std::int
 }
 
 // 0x5bbc9e..0x5bbd2f: the chosen character.
-Core::Expected<void, std::string> CharacterName(GameHoverContext& context, std::int32_t index)
+Core::Expected<void, std::string> CharacterName(HoverFill& fill, std::int32_t index)
 {
+    GameHoverContext& context = fill.context;
     const Kernel::ActorState& actor = context.world.Actors()[static_cast<std::size_t>(index)];
     if (actor.kind != MonsterKind)
     {
@@ -67,32 +74,44 @@ Core::Expected<void, std::string> CharacterName(GameHoverContext& context, std::
         return NameBubble(context, index);
     }
     // 0x5bbcbb..0x5bbcd4: GetTextExtentPointA of the name, which is not used.
-    context.hud.textColors = MonsterNameColors;
+    context.hud.textColors = WorldTextColors;
     // 0x5bbcf1..0x5bbcf9: 0x5bb8d0, with its queries, and the half with CDQ and SAR, toward 0.
     const std::int32_t worldWidth = Ui::PanelRegistry(context.world, context.random).WorldWidth();
-    // Centered on the world, on the screen's top edge: the Hud's top variant (ADR 0031 decision 10).
+    // Centered on the world, on the screen's top edge: the Hud's top variant (ADR 0031 decision 10), whose size the
+    // measures take.
     const Render::CanvasScope top(context.sprites, Render::Canvas::HudTop);
-    Ui::DrawHudCentered(context.text, context.sprites.Screen(), context.hud, worldWidth / 2, MonsterNameTop,
-                        Actors::ChatNameOf(actor));
+    const std::string name = Actors::ChatNameOf(actor);
+    Ui::NoteHudLine(context.text, context.sprites.Screen(), context.hud, name);
+    fill.view.monster = {.shown = true,
+                         .text = Core::DecodeWindows1252(name),
+                         .center = worldWidth / 2,
+                         .bold = context.hud.dcFont == Render::Text::FontKind::Bold};
     return {};
 }
 
 // 0x5ba790 on entry `index` of 0x77f46c8.
-Core::Expected<void, std::string> FloorItemName(GameHoverContext& context, std::int32_t index, bool atTheItem,
+Core::Expected<void, std::string> FloorItemName(HoverFill& fill, std::int32_t index, bool atTheItem,
                                                 std::string_view where)
 {
+    GameHoverContext& context = fill.context;
     const auto& items = context.tail.floorItems;
     if (index < 0 || static_cast<std::size_t>(index) >= items.size())
         return Core::Unexpected(std::format("{}: el ítem del piso {} está fuera de la tabla 0x77f46c8", where, index));
     if (context.names == nullptr)
         return Core::Unexpected(
             std::format("{}: el nombre del ítem {} del piso (0x5ba790) sin sus tablas", where, index));
-    return Tooltips::DrawTheFloorItemName(*context.names, items[static_cast<std::size_t>(index)], atTheItem);
+    auto named =
+        Tooltips::FloorItemNameOf(*context.names, items[static_cast<std::size_t>(index)], atTheItem, fill.inForce);
+    if (!named.HasValue())
+        return Core::Unexpected(named.Error());
+    fill.view.floor.push_back(std::move(named).Value());
+    return {};
 }
 
 // 0x5bbd6a..0x5bbde7: Alt.
-Core::Expected<void, std::string> FloorItemNames(GameHoverContext& context)
+Core::Expected<void, std::string> FloorItemNames(HoverFill& fill)
 {
+    GameHoverContext& context = fill.context;
     if (Ui::LatchTheKey(context.altLatch, context.altDown))
         context.altNames = context.altNames == 0 ? 1 : 0;
     if (context.altNames == 0 && !context.altDown)
@@ -104,15 +123,15 @@ Core::Expected<void, std::string> FloorItemNames(GameHoverContext& context)
         // one.
         if (!items[index].alive || !items[index].seen || static_cast<std::int32_t>(index) == context.targets[0])
             continue;
-        if (auto named = FloorItemName(context, static_cast<std::int32_t>(index), true, "0x5bbdd2"); !named.HasValue())
+        if (auto named = FloorItemName(fill, static_cast<std::int32_t>(index), true, "0x5bbdd2"); !named.HasValue())
             return named;
     }
     return {};
 }
-} // namespace
 
-Core::Expected<void, std::string> DrawTheHover(GameHoverContext& context)
+Core::Expected<void, std::string> FillTheHover(HoverFill& fill)
 {
+    GameHoverContext& context = fill.context;
     Kernel::WorldState& world = context.world;
     const std::int32_t floorItem = context.targets[0];
     const std::int32_t npc = context.targets[1];
@@ -134,15 +153,28 @@ Core::Expected<void, std::string> DrawTheHover(GameHoverContext& context)
     }
     else if (character != NoTarget && pickedOther == NoTarget)
     {
-        if (auto named = CharacterName(context, character); !named.HasValue())
+        if (auto named = CharacterName(fill, character); !named.HasValue())
             return named;
     }
     else if (floorItem != NoTarget)
     {
         // 0x5bbd31..0x5bbd62: at the mouse.
-        if (auto named = FloorItemName(context, floorItem, false, "0x5bbd62"); !named.HasValue())
+        if (auto named = FloorItemName(fill, floorItem, false, "0x5bbd62"); !named.HasValue())
             return named;
     }
-    return FloorItemNames(context);
+    return FloorItemNames(fill);
+}
+} // namespace
+
+Core::Expected<void, std::string> ShowTheHover(GameHoverContext& context, const WorldLabelPorts* ports)
+{
+    WorldNamesView view;
+    HoverFill fill{.context = context, .view = view};
+    auto filled = FillTheHover(fill);
+    if (!filled.HasValue())
+        view = {};
+    if (ports != nullptr && ports->showTheNames)
+        ports->showTheNames(view);
+    return filled;
 }
 } // namespace Client::Hud

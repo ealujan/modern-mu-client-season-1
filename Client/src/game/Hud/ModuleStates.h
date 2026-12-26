@@ -88,6 +88,7 @@ struct GridNumbersPorts;
 struct InventoryPorts;
 struct MapBannerPorts;
 struct MovePorts;
+struct WorldLabelPorts;
 
 // The other modules' states that the HUD steps and draws.
 struct ModuleStates
@@ -133,5 +134,8 @@ struct ModuleStates
     const Ui::CursorPorts* cursor = nullptr;
     // The map banner's document, if the scene has it: it sees the view at stage 19.
     const MapBannerPorts* mapBanner = nullptr;
+    // The labels over the world, if the scene has them: stages 1 and 2 of the 2D pass and stage 5 show them their
+    // views.
+    const WorldLabelPorts* worldLabels = nullptr;
 };
 } // namespace Client::Hud

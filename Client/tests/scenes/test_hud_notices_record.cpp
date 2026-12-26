@@ -582,8 +582,8 @@ TEST_F(HudRecordTest, TheIdleStagesBetweenTheCutsLeaveTheBatchAsTheyFindIt)
         EXPECT_EQ(Client::Tests::HandOffOf(scene.sprites), before);
         // Stage 4 reads the castle siege info (none) and stage 5 the health bar queue (empty).
         EXPECT_FALSE(scene.world.States().castleSiege.castleSiegeInfo.has_value());
-        EXPECT_TRUE(
-            Client::Hud::DrawTheHealthBars(scene.world.HealthBars(), &scene.projection, scene.sprites).HasValue());
+        EXPECT_TRUE(Client::Hud::ShowTheHealthBars(scene.world.HealthBars(), &scene.projection, scene.sprites, nullptr)
+                        .HasValue());
         EXPECT_TRUE(scene.sprites.Vertices().empty());
         EXPECT_EQ(Client::Tests::HandOffOf(scene.sprites), before);
     }
