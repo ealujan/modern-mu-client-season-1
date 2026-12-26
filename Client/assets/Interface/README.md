@@ -269,8 +269,8 @@ Con el juego abierto, **guardá el archivo**. En un segundo se ve:
 El juego mira solo los archivos que las ventanas abiertas leyeron o pidieron. Si agregás un archivo que ninguna pidió
 (un `.rml` nuevo, por ejemplo), apretá **Ctrl+R**: lee todo de nuevo.
 
-**F12** muestra y esconde el depurador de RmlUi sobre la ventana de más adelante: ahí ves cada elemento, su estilo y
-su caja. Mientras está abierto, esa ventana recibe el mouse.
+**F12** muestra y esconde el depurador de RmlUi sobre la ventana de más adelante, sin contar la del cursor, que va
+siempre arriba de todas: ahí ves cada elemento, su estilo y su caja. Mientras está abierto, esa ventana recibe el mouse.
 
 Una letra es la excepción: si cambiás el `.ttf`, cerrá el juego y abrilo de nuevo.
 

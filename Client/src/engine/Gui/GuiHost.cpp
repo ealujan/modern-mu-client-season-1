@@ -89,6 +89,8 @@ struct Window
     // are season1's together (setFellBack: the skin brings one of them but its set did not load).
     std::uint32_t set = 0;
     bool setFellBack = false;
+    // Whether the debugger may show in it.
+    GuiDebugging debugging = GuiDebugging::Offered;
 };
 
 // What a window opened from memory shows when its skin does not bring its document: nothing, and no zone. Its body
@@ -632,6 +634,7 @@ void GuiHost::State::Replace(Window& old, Window fresh)
     const std::string name = old.context->GetName();
     Rml::RemoveContext(name);
     fresh.order = old.order;
+    fresh.debugging = old.debugging;
     render.Enter(fresh.id);
     Place(fresh, old.canvas);
     render.Leave();
@@ -707,7 +710,8 @@ Core::Expected<WindowId, std::string> GuiHost::Open(std::string_view window, Gui
 }
 
 Core::Expected<std::vector<WindowId>, std::string> GuiHost::OpenSet(std::span<const std::string_view> windows,
-                                                                    GuiModel& model, GuiInput input, GuiUnits units)
+                                                                    GuiModel& model, GuiInput input, GuiUnits units,
+                                                                    GuiDebugging debugging)
 {
     std::vector<WindowId> ids;
     for (std::size_t member = 0; member < windows.size(); ++member)
@@ -725,6 +729,7 @@ Core::Expected<std::vector<WindowId>, std::string> GuiHost::OpenSet(std::span<co
     }
     for (Window& window : loaded.Value())
     {
+        window.debugging = debugging;
         m_state->windows.push_back(std::move(window));
     }
     return ids;
@@ -1075,17 +1080,18 @@ bool GuiHost::ToggleDebugger()
         return false;
     }
     const std::vector<Window*> order = state.InputOrder();
-    if (order.empty())
+    const auto front = std::ranges::find(order, GuiDebugging::Offered, &Window::debugging);
+    if (front == order.end())
     {
-        state.log.Warning("RmlUi's debugger shows in an open window, and none is open");
+        state.log.Warning("RmlUi's debugger shows in an open window, and none it may show in is open");
         return false;
     }
-    if (state.debuggerIn == order.front()->context)
+    if (state.debuggerIn == (*front)->context)
     {
         Rml::Debugger::SetVisible(true);
         return true;
     }
     state.StopDebugger();
-    return state.StartDebugger(*order.front(), true);
+    return state.StartDebugger(**front, true);
 }
 } // namespace Client::Gui

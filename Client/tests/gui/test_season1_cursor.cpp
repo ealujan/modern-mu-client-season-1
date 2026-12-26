@@ -204,6 +204,30 @@ TEST_F(Season1CursorTest, ASkinWithABrokenCursorGetsSeason1s)
     Tests::ExpectTheSameVertices(documents.Draw(view, Xga), Recorded(Xga, "normal/cursor-1"));
 }
 
+// The cursor's window is the last drawn in every frame of the login, the selection and the game.
+TEST_F(Season1CursorTest, TheSkinToolsDebuggerDoesNotShowOnTheCursor)
+{
+    const Ui::CursorView view = ViewOf("normal", Xga);
+    CursorDocuments documents(Xga);
+    ASSERT_NE(documents.cursor, nullptr);
+    documents.Draw(Hud::MapBannerView{}, Xga);
+    documents.Draw(view, Xga);
+
+    ASSERT_TRUE(documents.skinned.host->ToggleDebugger());
+
+    Tests::ExpectTheSameVertices(documents.Draw(view, Xga), Recorded(Xga, "normal/cursor-1"));
+}
+
+// A map whose first image could not be read: the banner fades with no image.
+TEST_F(Season1CursorTest, ABannerThatIsOnWithoutAnImageDrawsNothing)
+{
+    CursorDocuments documents(Xga);
+    ASSERT_NE(documents.banner, nullptr);
+
+    EXPECT_TRUE(documents.Draw(Hud::MapBannerView{.shown = true, .image = "", .opacity = 1.0f}, Xga).empty());
+    Tests::ExpectNoWarning(documents.skinned.sink);
+}
+
 // Every window the client opens over the game passes the presses through: the cursor, always under the mouse, too.
 TEST_F(Season1CursorTest, APressOnTheCursorIsNotTaken)
 {

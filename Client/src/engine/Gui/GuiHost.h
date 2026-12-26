@@ -72,6 +72,14 @@ enum class GuiInput : std::uint8_t
     Passes,
 };
 
+// Whether the skin tools' debugger may show in a window. Never: a window that is drawn over the others and has nothing
+// to look at, as the cursor's, which would else always be the last drawn one.
+enum class GuiDebugging : std::uint8_t
+{
+    Offered,
+    Never,
+};
+
 // What an open window read, for the skin tools (GuiDevTools): the skin files its document read, with a skin's document
 // that did not load and gave way to season1's, and the art it loaded, a "Data/..." file or a skin's own PNG (art two
 // windows share goes with the one that loaded it). A skin's PNG that did not load is listed too, and in `failedArt`; a
@@ -116,9 +124,9 @@ public:
     // other). In `windows`' order, each on top as Open's. With Passes, a document with an element whose computed
     // pointer-events is not none does not load. Reopen of one of them opens them all again by the same rule, under the
     // same ids and on their canvases. `units` is Open's.
-    [[nodiscard]] Core::Expected<std::vector<WindowId>, std::string> OpenSet(std::span<const std::string_view> windows,
-                                                                             GuiModel& model, GuiInput input,
-                                                                             GuiUnits units = GuiUnits::Reference);
+    [[nodiscard]] Core::Expected<std::vector<WindowId>, std::string>
+    OpenSet(std::span<const std::string_view> windows, GuiModel& model, GuiInput input,
+            GuiUnits units = GuiUnits::Reference, GuiDebugging debugging = GuiDebugging::Offered);
     // A document by its path in the skin files, with no model and no fallback (tests and the debugger's own): an error
     // only when RmlUi does not load it. It opens as Open's do.
     [[nodiscard]] Core::Expected<WindowId, std::string> OpenDocument(std::string_view path);
@@ -180,8 +188,8 @@ public:
     [[nodiscard]] std::optional<std::int64_t> ArtStamp(std::string_view source) const;
     // The art read again from its file the next time a window draws it.
     void ReloadArt(std::string_view source);
-    // RmlUi's debugger (each element, its style, its box and its events) on the last drawn window, or hidden: whether
-    // it shows now. It needs an open window; it goes when its window closes.
+    // RmlUi's debugger (each element, its style, its box and its events) on the last drawn window of those opened with
+    // GuiDebugging::Offered, or hidden: whether it shows now. It needs such a window; it goes when its window closes.
     bool ToggleDebugger();
 
 private:
