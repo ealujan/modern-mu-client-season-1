@@ -61,6 +61,9 @@
 #include "Terrain/TerrainCulling.h"
 #include "Terrain/WorldTerrain.h"
 #include "Session/ModuleStates.h"
+#include "Session/WorldTransitions.h"
+#include "Protocol/Movement/World.h"
+#include "Data/Textures/TextureSet.h"
 #include "Audio/SoundId.h"
 
 #include "support/FakeTextureStore.h"
@@ -87,6 +90,7 @@
 #include <cstdint>
 #include <filesystem>
 #include <functional>
+#include <map>
 #include <memory>
 #include <optional>
 #include <span>
@@ -594,67 +598,140 @@ TEST_F(WorldEntryTest, AZeroStepFrameAfterTheEntryDrawsTheTerrainUpToTheObjects)
     scene.Leave();
 }
 
+// The game scene in a world that ApplyWorldEntry entered, with the creatures that the packets bring and the textures
+// that each of them had when it arrived.
+class CreatureTextures
+{
+public:
+    explicit CreatureTextures(const std::filesystem::path& root) : tested(root, Seed)
+    {
+        resources.itemSetTables = &sets;
+    }
+
+    [[nodiscard]] Client::Core::Expected<void, std::string> Open()
+    {
+        if (auto loaded = frameResources.Load(tested.dataRoot, tested.log); !loaded.HasValue())
+            return loaded;
+        scene.emplace(Client::Scenes::SceneContext{.dataRoot = tested.dataRoot,
+                                                   .textures = frameResources.textures,
+                                                   .log = tested.log,
+                                                   .cloth = &tested.cloth,
+                                                   .camera = &tested.camera,
+                                                   .cameraInput = &tested.cameraInput,
+                                                   .world = &tested.world,
+                                                   .states = &tested.states},
+                      nullptr, &frameResources.models, &frameResources.data.items->table,
+                      &frameResources.models.TextureSlots(), &*frameResources.data.gates, &*frameResources.data.skills);
+        tested.world.DrawingEnabled() = true;
+        return scene->Enter();
+    }
+
+    [[nodiscard]] Client::Core::Expected<void, std::string> EnterLorencia(std::uint8_t direction)
+    {
+        arrived.clear();
+        auto reply = CableReply();
+        reply.direction = direction;
+        if (auto entered = ApplyWorldEntry(reply, PlayerKey, resources, publisher); !entered.HasValue())
+            return Client::Core::Unexpected(entered.Error());
+        return {};
+    }
+
+    // The F3 04 of a death. A map change releases the creatures; the same map keeps them.
+    [[nodiscard]] Client::Core::Expected<void, std::string> Revive(std::uint8_t map, std::uint8_t x, std::uint8_t y)
+    {
+        if (tested.world.CurrentMap() != Client::Maps::MapId{map})
+            arrived.clear();
+        return Client::Session::ApplyRegen(Client::Protocol::Movement::Regen{x, y, map, 0, 60, 60, 60, 0, 0}, PlayerKey,
+                                           resources);
+    }
+
+    // A monster's 0x612d90 and an NPC's 0x612270, with `dressed` the model that wears the textures.
+    void MonsterArrives(std::int32_t number)
+    {
+        constexpr std::uint16_t FirstMonster = 0x152;
+        auto context = Creatures().LoadContextOf(tested.dataRoot, tested.log);
+        ASSERT_TRUE(context.has_value());
+        ASSERT_TRUE(Creatures().LoadMonster(number, tested.world.CurrentMap(), *context).HasValue());
+        Remember(Client::Models::ModelId{static_cast<std::uint16_t>(FirstMonster + number)});
+    }
+    void NpcArrives(std::uint16_t model, Client::Models::ModelId dressed)
+    {
+        auto context = Creatures().LoadContextOf(tested.dataRoot, tested.log);
+        ASSERT_TRUE(context.has_value());
+        ASSERT_TRUE(Creatures().LoadNpc(model, *context).HasValue());
+        Remember(dressed);
+    }
+
+    void DrawAFrame()
+    {
+        Client::Tests::RecordingFrameTarget target;
+        scene->PrepareFrame();
+        scene->Render(target.BeginFrame({}));
+        ASSERT_FALSE(scene->Failure().has_value()) << *scene->Failure();
+    }
+
+    void ExpectTheTexturesOfTheArrival() const
+    {
+        for (const auto& [slot, texture] : arrived)
+        {
+            const auto now = frameResources.textures.Find(Client::Render::TextureSlot{slot});
+            ASSERT_TRUE(now.has_value()) << "slot " << slot;
+            EXPECT_TRUE(Client::Tests::SameBytesWithoutValues(std::as_bytes(std::span(now->texture.pixels)),
+                                                              std::as_bytes(std::span(texture.texture.pixels))))
+                << "slot " << slot;
+        }
+    }
+
+private:
+    [[nodiscard]] Client::Assets::FaunaModels& Creatures()
+    {
+        return tested.states.assets.fauna;
+    }
+
+    void Remember(Client::Models::ModelId model)
+    {
+        const auto slots = Creatures().MeshTextures(model);
+        ASSERT_FALSE(slots.empty()) << "model " << model.Value();
+        for (const Client::Render::TextureSlot slot : slots)
+            if (const auto texture = frameResources.textures.Find(slot))
+                arrived.try_emplace(slot.value, *texture);
+    }
+
+    // Before `tested`: its creatures release their textures in this store when they go.
+    CompleteFrameResources frameResources;
+    Entry tested;
+    Client::Tables::ItemSetTables sets = NoSets();
+    WorldEntryResources resources = tested.Resources();
+    RecordingPublisher publisher;
+    std::optional<Client::Scenes::GameScene> scene;
+    std::map<std::uint16_t, Client::Data::Textures::LoadedTexture> arrived;
+};
+
+constexpr std::uint16_t Barmaid = 0x1cb;
+constexpr Client::Models::ModelId BarmaidHead{0x1da};
+constexpr std::uint16_t Blacksmith = 0x1ce;
+
 // 0x61a560 loads a map's objects once, and the NPCs of the packets after it take the slots after theirs. Loading the
 // objects again in the next frame would give the entry's NPCs' slots to the ones that come later: the barmaid (0x1cb)
 // would wear the blacksmith's texture (0x1ce).
 TEST_F(WorldEntryTest, TheNpcsOfTheEntryKeepTheirTexturesWhenAnotherArrivesAfterTheFrame)
 {
-    constexpr std::uint16_t Barmaid = 0x1cb;
-    constexpr Client::Models::ModelId BarmaidHead{0x1da};
-    constexpr std::uint16_t Blacksmith = 0x1ce;
-    // Before `tested`: its NPCs release their textures in this store when they go.
-    CompleteFrameResources frameResources;
-    Entry tested(m_dataRoot, Seed);
-    const Client::Tables::ItemSetTables sets = NoSets();
-    WorldEntryResources resources = tested.Resources();
-    resources.itemSetTables = &sets;
-    RecordingPublisher publisher;
-    const auto loadedFrame = frameResources.Load(m_dataRoot, tested.log);
-    ASSERT_TRUE(loadedFrame.HasValue()) << loadedFrame.Error();
-    Client::Scenes::GameScene scene(Client::Scenes::SceneContext{.dataRoot = m_dataRoot,
-                                                                 .textures = frameResources.textures,
-                                                                 .log = tested.log,
-                                                                 .cloth = &tested.cloth,
-                                                                 .camera = &tested.camera,
-                                                                 .cameraInput = &tested.cameraInput,
-                                                                 .world = &tested.world,
-                                                                 .states = &tested.states},
-                                    nullptr, &frameResources.models, &frameResources.data.items->table,
-                                    &frameResources.models.TextureSlots(), &*frameResources.data.gates,
-                                    &*frameResources.data.skills);
-    ASSERT_TRUE(scene.Enter().HasValue());
-    tested.world.DrawingEnabled() = true;
-    Client::Assets::FaunaModels& npcs = tested.states.assets.fauna;
+    CreatureTextures game(m_dataRoot);
+    const auto opened = game.Open();
+    ASSERT_TRUE(opened.HasValue()) << opened.Error();
     // The first entry, and a second one to the same map.
     for (const std::uint8_t direction : {std::uint8_t{0}, std::uint8_t{3}})
     {
         SCOPED_TRACE(static_cast<int>(direction));
-        auto reply = CableReply();
-        reply.direction = direction;
-        const auto entered = ApplyWorldEntry(reply, PlayerKey, resources, publisher);
+        const auto entered = game.EnterLorencia(direction);
         ASSERT_TRUE(entered.HasValue()) << entered.Error();
-        auto context = npcs.LoadContextOf(m_dataRoot, tested.log);
-        ASSERT_TRUE(context.has_value());
-        ASSERT_TRUE(npcs.LoadNpc(Barmaid, *context).HasValue());
-        ASSERT_FALSE(npcs.MeshTextures(BarmaidHead).empty());
-        const Client::Render::TextureSlot slot = npcs.MeshTextures(BarmaidHead).front();
-        const auto own = frameResources.textures.Find(slot);
-        ASSERT_TRUE(own.has_value());
+        game.NpcArrives(Barmaid, BarmaidHead);
+        game.DrawAFrame();
 
-        Client::Tests::RecordingFrameTarget target;
-        scene.PrepareFrame();
-        ASSERT_FALSE(scene.HoldsTheLastFrame());
-        scene.Render(target.BeginFrame({}));
-        ASSERT_FALSE(scene.Failure().has_value()) << *scene.Failure();
-        ASSERT_TRUE(npcs.LoadNpc(Blacksmith, *context).HasValue());
+        game.NpcArrives(Blacksmith, Client::Models::ModelId{Blacksmith});
 
-        const auto now = frameResources.textures.Find(slot);
-        ASSERT_TRUE(now.has_value());
-        EXPECT_TRUE(Client::Tests::SameBytesWithoutValues(std::as_bytes(std::span(now->texture.pixels)),
-                                                          std::as_bytes(std::span(own->texture.pixels))))
-            << "slot " << slot.value;
+        game.ExpectTheTexturesOfTheArrival();
     }
-    scene.Leave();
 }
 
 // 0x550990 reads what the last 0x505820 left, here the selection's: [0x743a17c] at 1 and [0x743a178] at 12 add
@@ -925,6 +1002,37 @@ Client::Protocol::FrontEnd::CharacterSelectResult ReplyAt(std::uint8_t map, std:
     reply.y = y;
     reply.direction = direction;
     return reply;
+}
+
+// The hero fights next to where it arrived, dies, revives in the town and goes back: the F3 04 on the same map loads
+// nothing, so the arrival's monsters are still the loaded ones and the town's NPCs must not take their slots. The F3 04
+// to another map (Devias, and back) loads it, releases the creatures and gives them new slots.
+TEST_F(WorldEntryTest, TheMonstersKeepTheirTexturesAfterADeathAndTheTownsNpcs)
+{
+    constexpr std::int32_t BullFighter = 0;
+    constexpr std::int32_t BudgeDragon = 2;
+    CreatureTextures game(m_dataRoot);
+    const auto opened = game.Open();
+    ASSERT_TRUE(opened.HasValue()) << opened.Error();
+    const auto entered = game.EnterLorencia(0);
+    ASSERT_TRUE(entered.HasValue()) << entered.Error();
+    for (const ReferenceMap& map : {Lorencia, Devias, Lorencia})
+    {
+        SCOPED_TRACE(static_cast<int>(map.map));
+        const auto arrived = game.Revive(map.map, map.firstX, map.firstY);
+        ASSERT_TRUE(arrived.HasValue()) << arrived.Error();
+        game.MonsterArrives(BullFighter);
+        game.MonsterArrives(BudgeDragon);
+        game.DrawAFrame();
+
+        const auto revived = game.Revive(map.map, map.secondX, map.secondY);
+        ASSERT_TRUE(revived.HasValue()) << revived.Error();
+        game.NpcArrives(Barmaid, BarmaidHead);
+        game.NpcArrives(Blacksmith, Client::Models::ModelId{Blacksmith});
+        game.DrawAFrame();
+
+        game.ExpectTheTexturesOfTheArrival();
+    }
 }
 
 CrtRandom Advanced(CrtRandom random, int draws)
