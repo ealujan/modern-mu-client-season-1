@@ -10,9 +10,11 @@
 #include <cstddef>
 #include <filesystem>
 #include <format>
+#include <iterator>
 #include <span>
 #include <string>
 #include <string_view>
+#include <tuple>
 #include <utility>
 #include <vector>
 
@@ -37,15 +39,6 @@ constexpr std::string_view QuadsHeader =
     "has a case with no quads; cartel-sin-imagen fails before the draw and has no case. The line after each case's\n"
     "quads is the batch it leaves; where the frame has no seam between the two cursors, the first one's is the batch\n"
     "at the frame's end (handoff says \"-\" there).";
-constexpr std::string_view HandOffHeader =
-    "The batch each piece of quads.txt gets (\"in\") and leaves (\"out\"): color's four channels as bits, blend, "
-    "alpha\n"
-    "test and texture. Read at the frame's seams (a GUI point, a flush of the 2D or of the models, and the frame's "
-    "end\n"
-    "for the last piece). \"-\": the frame has no seam there. The second cursor's out is what the next frame's first\n"
-    "stage gets. The login's and the selection's lines (entrada-*, seleccion-*) differ: \"in\" is read at the end of "
-    "a twin\n"
-    "frame that draws no cursor.";
 constexpr std::string_view BannerHandOffHeader =
     "The batch the banner gets (\"in\") and leaves (\"out\"): color's four channels as bits, blend, alpha test and\n"
     "texture, read at the frame's seams. \"out\" is what stage 20 (the bar) set, not what the banner leaves (white "
@@ -54,11 +47,6 @@ constexpr std::string_view BannerHandOffHeader =
 constexpr std::string_view AfterHeader =
     "Each state's recorded frame: GuiScene's line (the state after the step, the rand() after the draw\n"
     "with the texts it drew, the packets) and the family's probe.";
-constexpr std::string_view CursorAfterHeader =
-    "Each state's recorded frame: GuiScene's line (the state after the step, the rand() after the draw\n"
-    "with the texts it drew, the packets) and the family's probe. The login's rand() counts (entrada-*) come from\n"
-    "the test's stand-in models (LoginBodies, support/FrontEndScenes.cpp), not from the client's: they hold as a\n"
-    "before and after of the same frame, not as the game's.";
 constexpr std::string_view GamePressesHeader =
     "The game's script at 1920 x 1080: each frame's line, the probe, and the cursors it drew (art and first vertex).";
 constexpr std::string_view FrontEndPressesHeader =
@@ -78,10 +66,25 @@ struct Drawn
     DrawnFrame frame;
 };
 
-std::vector<Drawn> CursorsAt(PixelSize screen)
+// The states are drawn in two parts, so that no case takes long: the game's, and the login's and the selection's,
+// whose names start with "entrada-" or "seleccion-". A state's twin is in its own part.
+bool IsFrontEnd(std::string_view state)
+{
+    return state.starts_with("entrada-") || state.starts_with("seleccion-");
+}
+
+std::vector<CursorState> CursorStatesOf(bool frontEnd)
+{
+    std::vector<CursorState> states;
+    std::ranges::copy_if(Client::Tests::CursorStates(), std::back_inserter(states),
+                         [frontEnd](const CursorState& state) { return IsFrontEnd(state.name) == frontEnd; });
+    return states;
+}
+
+std::vector<Drawn> CursorsAt(PixelSize screen, std::span<const CursorState> states)
 {
     std::vector<Drawn> all;
-    for (const CursorState& state : Client::Tests::CursorStates())
+    for (const CursorState& state : states)
         all.push_back({std::string(state.name), screen, Client::Tests::DrawnCursorState(state, screen)});
     return all;
 }
@@ -138,15 +141,24 @@ void ExpectNoDifference(const std::vector<std::string>& differ)
         ADD_FAILURE() << line;
 }
 
-// The family's three files, their names ending in `suffix`.
-void CompareTheFamily(std::string_view family, std::string_view suffix, const std::vector<Drawn>& drawn,
-                      std::string_view handOffHeader, std::string_view afterHeader)
+// The part of a screen's three cursor files that `drawn` holds. The files were recorded whole, by the ported drawing.
+void CompareTheCursors(PixelSize screen, bool frontEnd, const std::vector<Drawn>& drawn)
 {
-    const auto file = [family, suffix](std::string_view name)
-    { return Data(family, std::format("{}{}.txt", name, suffix)); };
-    ExpectNoDifference(CompareOrRecord(file("quads"), CasesOf(drawn), QuadsHeader));
-    ExpectNoDifference(CompareOrRecord(file("handoff"), HandOffsOf(drawn), handOffHeader));
-    ExpectNoDifference(CompareOrRecord(file("after"), AfterOf(drawn), afterHeader));
+    const auto file = [screen](std::string_view name)
+    { return Data("cursor", std::format("{}-{}.txt", name, screen.width)); };
+    // A line and a case's name start with their state's name.
+    const Client::Tests::RecordedPart part = [frontEnd](std::string_view line) { return IsFrontEnd(line) == frontEnd; };
+    ExpectNoDifference(Client::Tests::DifferencesFromTheRecorded(file("quads"), CasesOf(drawn), part));
+    ExpectNoDifference(Client::Tests::DifferencesFromTheRecorded(file("handoff"), HandOffsOf(drawn), part));
+    ExpectNoDifference(Client::Tests::DifferencesFromTheRecorded(file("after"), AfterOf(drawn), part));
+}
+
+// The banner's three files.
+void CompareTheBanners(const std::vector<Drawn>& drawn)
+{
+    ExpectNoDifference(CompareOrRecord(Data("map-banner", "quads.txt"), CasesOf(drawn), QuadsHeader));
+    ExpectNoDifference(CompareOrRecord(Data("map-banner", "handoff.txt"), HandOffsOf(drawn), BannerHandOffHeader));
+    ExpectNoDifference(CompareOrRecord(Data("map-banner", "after.txt"), AfterOf(drawn), AfterHeader));
 }
 
 const Drawn* Find(const std::vector<Drawn>& drawn, std::string_view state, PixelSize screen)
@@ -194,7 +206,7 @@ void TheTwoCursorsOfAFrameAreTheSame(const std::vector<Drawn>& drawn)
 {
     for (const Drawn& state : drawn)
     {
-        const bool frontEnd = state.state.starts_with("entrada-") || state.state.starts_with("seleccion-");
+        const bool frontEnd = IsFrontEnd(state.state);
         ASSERT_EQ(state.frame.pieces.size(), frontEnd ? 1u : 2u) << state.state << ' ' << state.screen.width;
         if (!frontEnd)
         {
@@ -299,38 +311,43 @@ void TheCursorIsTheLastThingDrawn(const std::vector<Drawn>& drawn)
 {
     for (const Drawn& state : drawn)
     {
-        if (!state.state.starts_with("entrada-") && !state.state.starts_with("seleccion-"))
+        if (!IsFrontEnd(state.state))
         {
             EXPECT_TRUE(state.frame.cursorLast) << state.state << ' ' << state.screen.width;
         }
     }
 }
 
-// A screen's states are drawn once for all that is asked of them: each case is a process of its own under ctest.
-class CursorScenesScreenTest : public ::testing::TestWithParam<PixelSize>
+// A part's states are drawn once for all that is asked of them: each case is a process of its own under ctest.
+class CursorScenesScreenTest : public ::testing::TestWithParam<std::tuple<PixelSize, bool>>
 {
 };
 
 TEST_P(CursorScenesScreenTest, TheRecordedCursorsAreThePortedOnes)
 {
-    const PixelSize screen = GetParam();
-    const std::vector<Drawn> drawn = CursorsAt(screen);
-    CompareTheFamily("cursor", std::format("-{}", screen.width), drawn, HandOffHeader, CursorAfterHeader);
-    EachStateDiffersFromItsNeighbour(Client::Tests::CursorStates(), drawn, screen);
+    const auto& [screen, frontEnd] = GetParam();
+    const std::vector<CursorState> states = CursorStatesOf(frontEnd);
+    const std::vector<Drawn> drawn = CursorsAt(screen, states);
+    CompareTheCursors(screen, frontEnd, drawn);
+    EachStateDiffersFromItsNeighbour(states, drawn, screen);
     TheTwoCursorsOfAFrameAreTheSame(drawn);
     OnlyTheDialogsDrawBetweenTheCursors(drawn);
     TheCursorIsTheLastThingDrawn(drawn);
-    EachStateReachesWhatItIsNamedFor(drawn, screen);
+    if (!frontEnd)
+        EachStateReachesWhatItIsNamedFor(drawn, screen);
 }
 
-INSTANTIATE_TEST_SUITE_P(Screens, CursorScenesScreenTest, ::testing::ValuesIn(CursorScreens),
-                         [](const ::testing::TestParamInfo<PixelSize>& screen)
-                         { return std::format("At{}", screen.param.width); });
+INSTANTIATE_TEST_SUITE_P(Screens, CursorScenesScreenTest,
+                         ::testing::Combine(::testing::ValuesIn(CursorScreens), ::testing::Bool()),
+                         [](const auto& part) {
+                             return std::format("At{}{}", std::get<0>(part.param).width,
+                                                std::get<1>(part.param) ? "FrontEnd" : "Game");
+                         });
 
 TEST(CursorScenesTest, TheRecordedBannersAreThePortedOnes)
 {
     const std::vector<Drawn> drawn = Banners();
-    CompareTheFamily("map-banner", "", drawn, BannerHandOffHeader, AfterHeader);
+    CompareTheBanners(drawn);
     for (const PixelSize screen : CursorScreens)
     {
         EachStateDiffersFromItsNeighbour(Client::Tests::BannerStates(), drawn, screen);

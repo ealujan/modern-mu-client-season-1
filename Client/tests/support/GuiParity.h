@@ -137,4 +137,16 @@ void FailBecauseRecorded(const std::filesystem::path& path);
 [[nodiscard]] std::vector<std::string> CompareOrRecord(const std::filesystem::path& path,
                                                        const std::vector<RecordedCase>& played,
                                                        std::string_view header = {});
+
+// Whether a test that compares a part of a recording takes a record's line, or its case's name.
+using RecordedPart = std::function<bool(std::string_view)>;
+
+// What `played` differs from in the part of the recording at `path`, for a test split to stay short. It never records:
+// a part would write over the whole file.
+[[nodiscard]] std::vector<std::string> DifferencesFromTheRecorded(const std::filesystem::path& path,
+                                                                  const std::vector<std::string>& played,
+                                                                  const RecordedPart& part);
+[[nodiscard]] std::vector<std::string> DifferencesFromTheRecorded(const std::filesystem::path& path,
+                                                                  const std::vector<RecordedCase>& played,
+                                                                  const RecordedPart& part);
 } // namespace Client::Tests
