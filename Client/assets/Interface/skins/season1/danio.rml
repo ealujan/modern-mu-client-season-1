@@ -7,7 +7,7 @@
             pointer-events: none;
         }
 
-        mu-img {
+        mu-glyphs {
             position: absolute;
             display: block;
         }
@@ -15,14 +15,10 @@
 </head>
 <!-- 0x548eb0: the damage numbers over the world, in screen pixels. A digit is a 16 x 16 square of the atlas and the
      word of a miss is 32 x 15 of its second row; each with its own color, and nothing under 0.25 of alpha. The game
-     places each glyph and cuts them to the world's viewport. -->
+     places each glyph and cuts them to the world's viewport. One element draws them all: with the pool full an
+     element each costs several milliseconds a frame. -->
 <body data-model="damage">
-    <div data-for="glyph : glyphs">
-        <mu-img src="Data/Interface/FontTest.tga" mode="alpha" shape="pixels"
-                data-attr-rect="glyph.miss ? '0 17 32 15' : (glyph.digit * 16) + ' 0 16 16'"
-                data-attr-tint="glyph.tint"
-                data-style-left="glyph.left + 'dp'" data-style-top="glyph.top + 'dp'"
-                data-style-width="glyph.width + 'dp'" data-style-height="glyph.height + 'dp'"/>
-    </div>
+    <mu-glyphs src="Data/Interface/FontTest.tga" mode="alpha" rect="0 0 16 16" miss-rect="0 17 32 15"
+               data-attr-glyphs="glyphs"/>
 </body>
 </rml>
