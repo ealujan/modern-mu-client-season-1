@@ -3,8 +3,6 @@
 #include "Gui/TradeWindows.h"
 #include "Hud/PersonalShopView.h"
 #include "Hud/TradeView.h"
-#include "Kernel/HudState.h"
-#include "Kernel/PersonalShopState.h"
 #include "Kernel/WorldState.h"
 #include "Scenes/GameFrame.h"
 #include "Scenes/GameStages.h"
@@ -35,12 +33,7 @@ Core::Expected<void, std::string> OpenTheTrade(GameFrame& frame)
 void CloseTheTrade(GameFrame& frame)
 {
     if (frame.context.world != nullptr)
-    {
         frame.context.world->States().tradePorts = {};
-        // A skin's places go with its document.
-        if (frame.trade != nullptr)
-            frame.context.world->Hud().tradeLayout = {};
-    }
     frame.trade.reset();
 }
 
@@ -63,12 +56,7 @@ Core::Expected<void, std::string> OpenThePersonalShop(GameFrame& frame)
 void CloseThePersonalShop(GameFrame& frame)
 {
     if (frame.context.world != nullptr)
-    {
         frame.context.world->States().personalShopPorts = {};
-        // A skin's places go with its document.
-        if (frame.personalShop != nullptr)
-            frame.context.world->PersonalShop().layout = {};
-    }
     frame.personalShop.reset();
 }
 } // namespace Client::Scenes

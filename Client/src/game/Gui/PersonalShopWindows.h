@@ -28,6 +28,8 @@ inline constexpr std::array<std::string_view, 1> PersonalShopDocuments{"tienda-p
 inline constexpr std::string_view PersonalShopContractNotes =
     "- `window` is the window's corner and size; `grid` (8 x 4 cells), the buttons `open` and `close` and the shop's\n"
     "  `title` count from it. A document without a zone keeps the original's box.\n"
+    "- The zone `title` is where `name` is shown and clicked, not the field `title`. The zone `open` is the button,\n"
+    "  the field `open` whether the shop is open.\n"
     "- `own` is the own shop (the strip and the two buttons), `open` whether it is open and `linesShown` whether the\n"
     "  lines are written. `statusHeight` is the strip's height, and `pulse` the warnings' alpha as two hex digits.";
 

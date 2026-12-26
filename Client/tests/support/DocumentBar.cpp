@@ -112,7 +112,7 @@ std::string DecodedGuiText(const FakeTextureStore& store, Render::TextureSlot sl
     return text.has_value() ? DecodedText(text->texture) : std::string("?");
 }
 
-std::vector<std::string> DecodedGuiTexts(const Render::GuiDrawList& list, const FakeTextureStore& store)
+std::vector<std::string> DecodedGuiTexts(const Render::GuiDrawList& list, const FakeTextureStore& store, bool* metFaint)
 {
     // A text wider than a texture goes in pieces side by side at the same height: a piece that starts where a full one
     // (of the letters a texture holds) ends goes on the same text, and so does a strip without letters after one that
@@ -143,6 +143,8 @@ std::vector<std::string> DecodedGuiTexts(const Render::GuiDrawList& list, const 
         if (faint || (text.empty() && faintRight.has_value() && touches(*faintRight, box.left)))
         {
             faintRight = box.shown.x > WholeTexture ? std::optional(glm::vec2{box.right.x, box.left.y}) : std::nullopt;
+            if (metFaint != nullptr)
+                *metFaint = true;
             continue;
         }
         const bool beside = !texts.empty() && touches(lastRight, box.left);

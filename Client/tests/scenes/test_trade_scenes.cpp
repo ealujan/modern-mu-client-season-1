@@ -1206,8 +1206,7 @@ TEST_F(MovedTradeTest, AMovedOwnGridMovesItsPickUpAndItsNumber)
     EXPECT_EQ(m_world->Cursor().count, 1) << "the moved grid's first row";
 }
 
-// The skin `movida` has "open" and "close" swapped and the shop's title 10 lower: the clicks go with them, and
-// leaving the scene gives the original places back.
+// The skin `movida` has "open" and "close" swapped and the shop's title 10 lower: the clicks go with them.
 class MovedPersonalShopTest : public MovedTradeTest
 {
 protected:
@@ -1237,10 +1236,17 @@ TEST_F(MovedPersonalShopTest, SwappedButtonsSwapTheirClicks)
     moved.title.top = 75;
     EXPECT_EQ(m_world->PersonalShop().layout, moved);
 
-    // Where "close" was, now "open" (apply) stands.
-    EXPECT_EQ(SentCount(PressOn(PersonalShopBoxes{}.close), CloseShopPacket), 0u);
-    m_world->Dialogs() = Client::Ui::DialogState{};
+    // Where "open" was, now "close" stands.
     EXPECT_EQ(SentCount(PressOn(PersonalShopBoxes{}.open), CloseShopPacket), 1u);
+    // Where "close" was, now "open" (apply) stands: with an item, its price and a title it sends the shop, whose window
+    // closes with it.
+    Client::Kernel::PersonalShopState& shops = m_world->PersonalShop();
+    Client::Tests::PutGridItem(Client::Tests::CellsOfGrid(*m_world, ShopGrid::OwnShop), 10, 0x1c00, 1, 1, 5);
+    shops.ownPrices[ShopSlot] = 1000;
+    shops.ownTitle = "Arcos";
+    const Lines applied = PressOn(PersonalShopBoxes{}.close);
+    EXPECT_EQ(SentCount(applied, OpenShopPacket), 1u);
+    EXPECT_EQ(SentCount(applied, CloseShopPacket), 0u);
 }
 
 TEST_F(MovedPersonalShopTest, AMovedTitleMovesItsClick)
@@ -1253,7 +1259,7 @@ TEST_F(MovedPersonalShopTest, AMovedTitleMovesItsClick)
     EXPECT_EQ(m_world->Dialogs().current, 0x91) << "the moved box";
 }
 
-TEST_F(TradeDocumentTest, LeavingTheSceneClearsThePortsAndTheZones)
+TEST_F(TradeDocumentTest, LeavingTheSceneClearsThePortsAndKeepsThePlaces)
 {
     OpenAndDraw();
     Client::Session::RuntimeStates& states = m_world->States();
@@ -1271,10 +1277,11 @@ TEST_F(TradeDocumentTest, LeavingTheSceneClearsThePortsAndTheZones)
 
     EXPECT_FALSE(static_cast<bool>(states.tradePorts.show));
     EXPECT_FALSE(static_cast<bool>(states.personalShopPorts.show));
-    EXPECT_EQ(m_world->Hud().tradeLayout, Client::Kernel::TradeLayout{});
-    EXPECT_EQ(m_world->PersonalShop().layout, Client::Kernel::PersonalShopLayout{});
-    EXPECT_EQ(layouts.shop, Client::Kernel::ShopLayout{});
-    EXPECT_EQ(layouts.vault, Client::Kernel::VaultLayout{});
-    EXPECT_EQ(layouts.agreement, Client::Kernel::AgreementLayout{});
+    // As the corners the same draws wrote: the next show writes both again.
+    EXPECT_EQ(m_world->Hud().tradeLayout.ok.left, 1);
+    EXPECT_EQ(m_world->PersonalShop().layout.open.left, 1);
+    EXPECT_EQ(layouts.shop.buy.left, 1);
+    EXPECT_EQ(layouts.vault.deposit.left, 1);
+    EXPECT_EQ(layouts.agreement.window.left, 1);
 }
 } // namespace

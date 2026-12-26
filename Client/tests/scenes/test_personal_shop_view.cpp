@@ -367,37 +367,53 @@ TEST_F(PersonalShopViewTest, WithoutAScreenTheStripStops)
 // The texts the recordings hold in plain ASCII, with accents: each reaches the view in UTF-8.
 TEST_F(PersonalShopViewTest, TheFillConvertsItsTextsToUtf8)
 {
-    ShopScene scene(m_data, Vga);
-    OpenTheShop(scene);
-    scene.ownTexts = Client::Tests::TextsWith(m_data, {{1102, "Tiend\xE1"},
-                                                       {Client::Tables::Texts::PreparingText, "Prepar\xE1ndo"},
-                                                       {1106, "Aplic\xE1r"},
-                                                       {1107, "Abr\xEDr"},
-                                                       {1108, "Cerr\xE1r"},
-                                                       {370, "Atenci\xF3n"},
-                                                       {1109, "L\xEDnea uno"},
-                                                       {1111, "L\xEDnea dos"},
-                                                       {1112, "L\xEDnea tres"},
-                                                       {1113, "L\xEDnea cuatro"},
-                                                       {1115, "L\xEDnea cinco"},
-                                                       {1134, "Se vendi\xF3"},
-                                                       {1135, "S\xF3lo zen"}});
-    std::vector<PersonalShopView> shown;
-    KeepTheViews(scene, shown);
+    const std::map<std::size_t, std::string> accented{
+        {1102, "Tiend\xE1"},     {Client::Tables::Texts::PreparingText, "Prepar\xE1ndo"},
+        {1103, "Abi\xE9rta"},    {1105, "Sin t\xEDtulo"},
+        {1106, "Aplic\xE1r"},    {1107, "Abr\xEDr"},
+        {1108, "Cerr\xE1r"},     {370, "Atenci\xF3n"},
+        {1109, "L\xEDnea 1109"}, {1110, "L\xEDnea 1110"},
+        {1111, "L\xEDnea 1111"}, {1112, "L\xEDnea 1112"},
+        {1113, "L\xEDnea 1113"}, {1114, "L\xEDnea 1114"},
+        {1115, "L\xEDnea 1115"}, {1116, "L\xEDnea 1116"},
+        {1134, "Se vendi\xF3"},  {1135, "S\xF3lo zen"}};
+    const auto viewOf = [this, &accented](std::int32_t mode, std::uint8_t ownOpen)
+    {
+        ShopScene scene(m_data, Vga);
+        OpenTheShop(scene);
+        scene.world.PersonalShop().mode = mode;
+        scene.world.PersonalShop().ownOpen = ownOpen;
+        scene.ownTexts = Client::Tests::TextsWith(m_data, accented);
+        std::vector<PersonalShopView> shown;
+        KeepTheViews(scene, shown);
+        DrawOnce(scene);
+        EXPECT_EQ(shown.size(), 1u);
+        return shown.empty() ? PersonalShopView{} : shown.front();
+    };
+    const auto lines = [](const std::array<int, 5>& numbers)
+    {
+        std::array<std::string, 5> expected;
+        for (std::size_t at = 0; at < numbers.size(); ++at)
+            expected.at(at) = std::format("L\xC3\xADnea {}", numbers.at(at));
+        return expected;
+    };
 
-    DrawOnce(scene);
+    const PersonalShopView closed = viewOf(Client::Kernel::OwnShopView, 0);
+    const PersonalShopView open = viewOf(Client::Kernel::OwnShopView, 1);
+    const PersonalShopView another = viewOf(Client::Kernel::OtherShopView, 0);
 
-    ASSERT_EQ(shown.size(), 1u);
-    const PersonalShopView& view = shown[0];
-    EXPECT_EQ(view.title, "Tiend\xC3\xA1");
-    EXPECT_EQ(view.status, "Prepar\xC3\xA1ndo");
-    EXPECT_EQ(view.openLabel, "Abr\xC3\xADr");
-    EXPECT_EQ(view.closeLabel, "Cerr\xC3\xA1r");
-    EXPECT_EQ(view.warning, "Atenci\xC3\xB3n");
-    EXPECT_EQ(view.lines[0], "L\xC3\xADnea uno");
-    EXPECT_EQ(view.lines[4], "L\xC3\xADnea cinco");
-    EXPECT_EQ(view.pulsingLines[0], "Se vendi\xC3\xB3");
-    EXPECT_EQ(view.pulsingLines[1], "S\xC3\xB3lo zen");
+    EXPECT_EQ(closed.title, "Tiend\xC3\xA1");
+    EXPECT_EQ(closed.status, "Prepar\xC3\xA1ndo");
+    EXPECT_EQ(closed.name, "Sin t\xC3\xADtulo");
+    EXPECT_EQ(closed.openLabel, "Abr\xC3\xADr");
+    EXPECT_EQ(closed.closeLabel, "Cerr\xC3\xA1r");
+    EXPECT_EQ(closed.warning, "Atenci\xC3\xB3n");
+    EXPECT_EQ(closed.lines, lines({1109, 1111, 1112, 1113, 1115}));
+    EXPECT_EQ(closed.pulsingLines[0], "Se vendi\xC3\xB3");
+    EXPECT_EQ(closed.pulsingLines[1], "S\xC3\xB3lo zen");
+    EXPECT_EQ(open.status, "Abi\xC3\xA9rta");
+    EXPECT_EQ(open.openLabel, "Aplic\xC3\xA1r");
+    EXPECT_EQ(another.lines, lines({1110, 1111, 1112, 1114, 1116}));
 }
 
 // The next ported piece starts from this hand-off, whatever the batch came in with: white, opaque, without the alpha
