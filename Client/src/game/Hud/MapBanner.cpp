@@ -2,13 +2,11 @@
 
 #include "Core/Expected.h"
 #include "Core/PixelSize.h"
-#include "Data/Textures/Sampling.h"
 #include "Data/Textures/TextureSet.h"
 #include "Hud/MapBannerView.h"
 #include "Kernel/StepTime.h"
 #include "Maps/MapId.h"
 #include "Math/FloatConstants.h"
-#include "Render/ITextureStore.h"
 #include "Render/ReferenceScreen.h"
 #include "Render/SpriteBatch.h"
 #include "Render/SpriteVertex.h"
@@ -172,19 +170,15 @@ void StepTheMapBanner(MapBanner& banner, std::uint32_t now, const Kernel::StepTi
     banner.last = now;
 }
 
-Core::Expected<void, std::string> UploadTheMapBanner(MapBanner& banner, const std::filesystem::path& dataRoot,
-                                                     Render::ITextureStore& textures)
+Core::Expected<void, std::string> CheckTheMapBanner(MapBanner& banner, const std::filesystem::path& dataRoot)
 {
     if (!banner.pendingImage)
         return {};
     const std::string image = std::move(*banner.pendingImage);
     banner.pendingImage.reset();
-    // 0x65dc8a..0x65dcb3: 0x63bd00 with GL_NEAREST (0x2600), GL_CLAMP (0x2900), 0 and 1.
-    const Data::Textures::TextureSetEntry entry{
-        .path = image,
-        .slot = MapBannerSlot,
-        .sampling = {Data::Textures::Filter::Nearest, Data::Textures::Wrap::Clamp}};
-    auto loaded = Data::Textures::LoadTextureSet(dataRoot, std::span(&entry, 1));
+    // 0x65dc8a..0x65dcb3: 0x63bd00 loads the image; the banner's document draws the last one that loaded.
+    const Data::Textures::TextureSetEntry entry{.path = image};
+    const auto loaded = Data::Textures::LoadTextureSet(dataRoot, std::span(&entry, 1));
     if (!loaded.HasValue())
     {
         const Data::Textures::TextureSetError& error = loaded.Error();
@@ -195,9 +189,6 @@ Core::Expected<void, std::string> UploadTheMapBanner(MapBanner& banner, const st
                         "avisa \"File not exist\" con un MessageBox y cierra el juego (Q-C23)",
                         image, banner.shownMap));
     }
-    auto uploaded = textures.Load(loaded.Value());
-    if (!uploaded.HasValue())
-        return Core::Unexpected(uploaded.Error());
     banner.image = image;
     return {};
 }

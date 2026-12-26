@@ -5,12 +5,8 @@
 #include "Input/InputState.h"
 #include "Input/Key.h"
 #include "Render/CanvasTransform.h"
-#include "Render/OriginalQuad.h"
 #include "Render/ScreenLayout.h"
 #include "Render/ReferenceScreen.h"
-#include "Render/SpriteBatch.h"
-#include "Render/SpriteVertex.h"
-#include "Ui/CursorDrawing.h"
 #include "Ui/CursorView.h"
 #include "Ui/Widget.h"
 
@@ -94,23 +90,10 @@ CursorView FrontEndCursorOf(const Input::InputState& input, Core::PixelSize scre
     return CursorViewAt(kind, MouseInReferenceUnits(input, screen), CursorWidthScale(screen));
 }
 
-Render::OriginalQuad CursorQuad(Point mouse, bool leftDown, float widthScale)
-{
-    const CursorKind kind = leftDown ? CursorKind::Pressed : CursorKind::Normal;
-    return CursorViewQuad(CursorViewAt(kind, mouse, widthScale));
-}
-
 float CursorWidthScale(Core::PixelSize screen)
 {
     if (screen.width <= 0 || screen.height <= 0)
         return 1.0f;
     return static_cast<float>(static_cast<double>(screen.height) * 640.0 / (static_cast<double>(screen.width) * 480.0));
-}
-
-void DrawGameCursor(Render::SpriteBatch& sprites, const Input::InputState& input, Core::PixelSize screen)
-{
-    sprites.SetBlend(Render::BlendMode::Alpha);
-    sprites.SetColor(Render::Color{});
-    DrawCursorView(FrontEndCursorOf(input, screen), sprites);
 }
 } // namespace Client::Ui

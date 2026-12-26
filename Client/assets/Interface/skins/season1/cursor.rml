@@ -1,0 +1,60 @@
+<rml>
+<head>
+    <style>
+        body {
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+        }
+
+        mu-img {
+            position: absolute;
+            display: block;
+            height: 24dp;
+        }
+    </style>
+</head>
+<!-- 0x5ac2d0: the game's cursor, 24 units high at (left, top) in the 640 x 480 reference, narrower on a screen wider
+     than 4:3 so it stays square (width). The game, the login and the selection draw it last. With the two repair
+     cursors that turn, (left, top) is the art's centre. -->
+<body data-model="cursor">
+    <mu-img data-if="kind == 'normal'" src="Data/Interface/Cursor.tga" mode="alpha" uv="0 0 1 1"
+            data-style-left="left + 'dp'" data-style-top="top + 'dp'" data-style-width="width + 'dp'"/>
+    <mu-img data-if="kind == 'apretado'" src="Data/Interface/CursorPush.tga" mode="alpha" uv="0 0 1 1"
+            data-style-left="left + 'dp'" data-style-top="top + 'dp'" data-style-width="width + 'dp'"/>
+    <mu-img data-if="kind == 'no-mover'" src="Data/Interface/CursorDontMove.tga" mode="alpha" uv="0 0 1 1"
+            data-style-left="left + 'dp'" data-style-top="top + 'dp'" data-style-width="width + 'dp'"/>
+    <mu-img data-if="kind == 'recoger'" src="Data/Interface/CursorGet.tga" mode="alpha" uv="0 0 1 1"
+            data-style-left="left + 'dp'" data-style-top="top + 'dp'" data-style-width="width + 'dp'"/>
+    <!-- 0x5ac2ee: the talk cursor's six frames, quarters of its art. -->
+    <mu-img data-if="kind == 'hablar' && talkFrame == 0" src="Data/Interface/CursorTalk.tga" mode="alpha" uv="0 0 0.5 0.5"
+            data-style-left="left + 'dp'" data-style-top="top + 'dp'" data-style-width="width + 'dp'"/>
+    <mu-img data-if="kind == 'hablar' && talkFrame == 1" src="Data/Interface/CursorTalk.tga" mode="alpha" uv="0.5 0 0.5 0.5"
+            data-style-left="left + 'dp'" data-style-top="top + 'dp'" data-style-width="width + 'dp'"/>
+    <mu-img data-if="kind == 'hablar' && talkFrame == 2" src="Data/Interface/CursorTalk.tga" mode="alpha" uv="0 0.5 0.5 0.5"
+            data-style-left="left + 'dp'" data-style-top="top + 'dp'" data-style-width="width + 'dp'"/>
+    <mu-img data-if="kind == 'hablar' && talkFrame == 3" src="Data/Interface/CursorTalk.tga" mode="alpha" uv="0.5 0.5 0.5 0.5"
+            data-style-left="left + 'dp'" data-style-top="top + 'dp'" data-style-width="width + 'dp'"/>
+    <mu-img data-if="kind == 'hablar' && talkFrame == 4" src="Data/Interface/CursorTalk.tga" mode="alpha" uv="0 0.5 0.5 0.5"
+            data-style-left="left + 'dp'" data-style-top="top + 'dp'" data-style-width="width + 'dp'"/>
+    <mu-img data-if="kind == 'hablar' && talkFrame == 5" src="Data/Interface/CursorTalk.tga" mode="alpha" uv="0.5 0 0.5 0.5"
+            data-style-left="left + 'dp'" data-style-top="top + 'dp'" data-style-width="width + 'dp'"/>
+    <mu-img data-if="kind == 'apoyarse'" src="Data/Interface/CursorLeanAgainst.tga" mode="alpha" uv="0 0 1 1"
+            data-style-left="left + 'dp'" data-style-top="top + 'dp'" data-style-width="width + 'dp'"/>
+    <mu-img data-if="kind == 'sentarse'" src="Data/Interface/CursorSitDown.tga" mode="alpha" uv="0 0 1 1"
+            data-style-left="left + 'dp'" data-style-top="top + 'dp'" data-style-width="width + 'dp'"/>
+    <mu-img data-if="kind == 'atacar'" src="Data/Interface/CursorAttack.tga" mode="alpha" uv="0 0 1 1"
+            data-style-left="left + 'dp'" data-style-top="top + 'dp'" data-style-width="width + 'dp'"/>
+    <mu-img data-if="kind == 'atacar-asedio'" src="Data/Interface/CursorAttack2.tga" mode="alpha" uv="0 0 1 1"
+            data-style-left="left + 'dp'" data-style-top="top + 'dp'" data-style-width="width + 'dp'"/>
+    <mu-img data-if="kind == 'comandos'" src="Data/Interface/CursorID.tga" mode="alpha" uv="0 0 1 1"
+            data-style-left="left + 'dp'" data-style-top="top + 'dp'" data-style-width="width + 'dp'"/>
+    <mu-img data-if="kind == 'reparar'" src="Data/Interface/CursorRepair.tga" mode="alpha" uv="0 0 1 1"
+            data-style-left="left + 'dp'" data-style-top="top + 'dp'" data-style-width="width + 'dp'"/>
+    <!-- 0x5ac6d4: with repair mode 2 the hammer goes from 45 degrees to straight and back. -->
+    <mu-img data-if="kind == 'reparar-girado'" src="Data/Interface/CursorRepair.tga" mode="alpha" uv="0 0 1 1" shape="rotated 45"
+            data-style-left="left + 'dp'" data-style-top="top + 'dp'" data-style-width="width + 'dp'"/>
+    <mu-img data-if="kind == 'reparar-derecho'" src="Data/Interface/CursorRepair.tga" mode="alpha" uv="0 0 1 1" shape="rotated 0"
+            data-style-left="left + 'dp'" data-style-top="top + 'dp'" data-style-width="width + 'dp'"/>
+</body>
+</rml>

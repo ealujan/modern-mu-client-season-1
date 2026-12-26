@@ -6,13 +6,10 @@
 #include "Kernel/WorldState.h"
 #include "Maps/MapId.h"
 #include "Render/ReferenceScreen.h"
-#include "Render/TextureSlot.h"
 #include "Gui/CursorWindow.h"
-#include "Ui/CursorDrawing.h"
 #include "Ui/CursorView.h"
 #include "Ui/PanelRegistry.h"
 #include "support/CursorScenes.h"
-#include "support/FakeTextureStore.h"
 #include "support/GuiParity.h"
 #include "support/SceneDataFiles.h"
 #include "support/TemporaryFolder.h"
@@ -30,7 +27,6 @@
 #include <ios>
 #include <memory>
 #include <string_view>
-#include <utility>
 #include <vector>
 
 // The views the cursor and the map banner fill (over the world Task 6), over the states recorded before the split
@@ -129,24 +125,15 @@ void ExpectTheViewHoldsTheCursor(std::string_view state, const CursorView& view,
     ExpectTheEdges(state, view, scale);
 }
 
-// Each piece the frame drew (two in the game, one in the front end) is the view's drawing.
-void ExpectTheSplitDrawsTheSameCursor(std::string_view state, const DrawnFrame& drawn, PixelSize screen)
-{
-    const auto own = Client::Tests::VerticesOfTheView(drawn.view.value_or(CursorView{}), screen);
-    ASSERT_EQ(drawn.pieces.size(), IsFrontEnd(state) ? 1u : 2u) << state;
-    for (const auto& piece : drawn.pieces)
-        EXPECT_EQ(own, piece.drawn.vertices) << piece.drawn.name;
-}
-
 // The batch the recorded frame left after the cursor is the one ShowTheGameCursor leaves, whatever it got.
 void ExpectTheHandOffIsThePortedOne(std::string_view state, const DrawnFrame& drawn)
 {
     ASSERT_TRUE(drawn.shown.has_value()) << state;
-    ASSERT_EQ(drawn.pieces.size(), 2u) << state;
+    ASSERT_FALSE(drawn.pieces.empty()) << state;
     EXPECT_EQ(drawn.shown.value_or(Client::Tests::BatchHandOff{}), drawn.pieces.back().drawn.handOff) << state;
 }
 
-TEST_P(CursorViewsTest, TheViewsHoldTheCursorAndTheSplitDrawsIt)
+TEST_P(CursorViewsTest, TheViewsHoldTheCursor)
 {
     const PixelSize screen = GetParam();
     ASSERT_EQ(Client::Tests::CursorStates().size(), Kinds.size());
@@ -155,7 +142,8 @@ TEST_P(CursorViewsTest, TheViewsHoldTheCursorAndTheSplitDrawsIt)
         const DrawnFrame drawn = Client::Tests::DrawnCursorState(state, screen);
         ASSERT_TRUE(drawn.view.has_value()) << state.name;
         ExpectTheViewHoldsTheCursor(state.name, drawn.view.value_or(CursorView{}), screen);
-        ExpectTheSplitDrawsTheSameCursor(state.name, drawn, screen);
+        // Two in the game, one in the front end.
+        EXPECT_EQ(drawn.pieces.size(), IsFrontEnd(state.name) ? 1u : 2u) << state.name;
         if (!IsFrontEnd(state.name))
             ExpectTheHandOffIsThePortedOne(state.name, drawn);
     }
@@ -165,53 +153,20 @@ INSTANTIATE_TEST_SUITE_P(Screens, CursorViewsTest, ::testing::ValuesIn(CursorScr
                          [](const ::testing::TestParamInfo<PixelSize>& screen)
                          { return std::format("At{}", screen.param.width); });
 
-// The slots of 0x61ccb0, each the art of a kind and no kind without one, and a word apart for each kind.
-TEST(CursorKindTest, EachSlotIsOneKindAndBack)
+// A word apart for each kind of 0x61ccb0's table: the documents choose their art by it.
+TEST(CursorKindTest, EachKindHasItsWord)
 {
-    constexpr std::array<std::pair<std::uint32_t, std::string_view>, 13> Arts{{
-        {2, "normal"},
-        {3, "apretado"},
-        {0xa, "no-mover"},
-        {5, "recoger"},
-        {6, "hablar"},
-        {8, "apoyarse"},
-        {9, "sentarse"},
-        {4, "atacar"},
-        {0x68d, "atacar-asedio"},
-        {0x65a, "comandos"},
-        {7, "reparar"},
-        {7, "reparar-girado"},
-        {7, "reparar-derecho"},
-    }};
-    for (std::size_t index = 0; index < Arts.size(); ++index)
-    {
-        const auto kind = static_cast<CursorKind>(index);
-        EXPECT_EQ(Client::Ui::SlotOf(kind).value, Arts[index].first) << index;
-        EXPECT_EQ(Client::GameGui::KindOf(kind), Arts[index].second) << index;
-    }
-}
-
-// The six places of 0x5ac2ee: the quarters of the talk cursor's art, frames 4 and 5 over 2 and 1.
-TEST(CursorTalkTest, TheTalkFrameWalksItsSixPlaces)
-{
-    constexpr std::array<std::pair<float, float>, 6> Quarters{
-        {{0.0f, 0.0f}, {0.5f, 0.0f}, {0.0f, 0.5f}, {0.5f, 0.5f}, {0.0f, 0.5f}, {0.5f, 0.0f}}};
-    for (std::int32_t frame = 0; frame < 6; ++frame)
-    {
-        const CursorView view{.kind = CursorKind::Talk, .talkFrame = frame};
-        const auto quad = Client::Ui::CursorViewQuad(view);
-        EXPECT_EQ(quad.u, Quarters[static_cast<std::size_t>(frame)].first) << frame;
-        EXPECT_EQ(quad.v, Quarters[static_cast<std::size_t>(frame)].second) << frame;
-        EXPECT_EQ(quad.du, 0.5f) << frame;
-        EXPECT_EQ(quad.dv, 0.5f) << frame;
-    }
+    constexpr std::array<std::string_view, 13> Words{
+        "normal", "apretado",      "no-mover", "recoger", "hablar",         "apoyarse",       "sentarse",
+        "atacar", "atacar-asedio", "comandos", "reparar", "reparar-girado", "reparar-derecho"};
+    for (std::size_t index = 0; index < Words.size(); ++index)
+        EXPECT_EQ(Client::GameGui::KindOf(static_cast<CursorKind>(index)), Words[index]) << index;
 }
 
 // A banner over a world of its own, with its images in a data folder.
 struct Banner
 {
     Client::Tests::TemporaryFolder data{"cursor-views-banner"};
-    Client::Tests::FakeTextureStore textures;
     std::unique_ptr<Client::Kernel::WorldState> world = std::make_unique<Client::Kernel::WorldState>();
     Client::Crt::CrtRandom random;
     Client::Ui::PanelRegistry panels{*world, random};
@@ -226,7 +181,7 @@ struct Banner
     void Arrive(std::int32_t map)
     {
         Client::Hud::ShowTheMapBanner(banner, Client::Maps::MapId{static_cast<std::uint8_t>(map)});
-        const auto uploaded = Client::Hud::UploadTheMapBanner(banner, data.Path(), textures);
+        const auto uploaded = Client::Hud::CheckTheMapBanner(banner, data.Path());
         ASSERT_TRUE(uploaded.HasValue()) << uploaded.Error();
     }
 

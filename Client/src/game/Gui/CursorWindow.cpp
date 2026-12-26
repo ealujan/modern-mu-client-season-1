@@ -1,7 +1,16 @@
 #include "Gui/CursorWindow.h"
 
+#include "Core/Expected.h"
+#include "Gui/GuiHost.h"
+#include "Gui/GuiUnits.h"
+#include "Render/CanvasTransform.h"
+#include "Render/Frame/SceneCanvas.h"
+#include "Render/ScreenLayout.h"
 #include "Ui/CursorView.h"
 
+#include <memory>
+#include <span>
+#include <string>
 #include <string_view>
 
 namespace Client::GameGui
@@ -38,5 +47,33 @@ std::string_view KindOf(Ui::CursorKind kind)
         return "reparar-derecho";
     }
     return "normal";
+}
+
+FrontEndFields<Ui::CursorView>::Fields FrontEndFields<Ui::CursorView>::Of(const Ui::CursorView& view)
+{
+    return Fields{.kind = std::string(KindOf(view.kind)),
+                  .left = view.left,
+                  .top = view.top,
+                  .width = view.width,
+                  .talkFrame = view.talkFrame};
+}
+
+std::span<const std::string_view> FrontEndFields<Ui::CursorView>::Zones()
+{
+    return {};
+}
+
+Core::Expected<std::unique_ptr<CursorWindow>, std::string> OpenTheCursorWindow(Gui::GuiHost& host)
+{
+    return CursorWindow::Open(host, "cursor", "cursor", Gui::GuiUnits::Reference);
+}
+
+void DrawTheCursorWindow(CursorWindow& window, const Ui::CursorView& view, Render::Frame::SceneCanvas& canvas)
+{
+    const Render::CanvasTransform on = Render::ScreenLayout::For(canvas.screen).Transform(Render::Canvas::Projected);
+    window.Show(view, on);
+    canvas.flushSprites();
+    window.Draw(on, canvas.gui);
+    canvas.flushGui();
 }
 } // namespace Client::GameGui

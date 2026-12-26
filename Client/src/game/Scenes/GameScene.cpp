@@ -128,6 +128,19 @@ Core::Expected<void, std::string> OpenTheBar(GameFrame& frame)
     frame.barPorts = Hud::BarPorts{.inZone = std::move(inZone), .box = std::move(box), .show = std::move(show)};
     return {};
 }
+
+// The scene's texture table, seeded with the game's slots, and the load of a map's object models.
+void BindTheSceneModels(GameFrame& frame)
+{
+    auto& textureTable = LoadedFaunaModels(frame).TextureTable();
+    textureTable.Bind(frame.context.textures);
+    if (frame.gameSlots != nullptr)
+    {
+        textureTable.Seed(*frame.gameSlots, frame.models);
+    }
+    frame.tiles.BindTextureTable(textureTable);
+    frame.context.states->assets.objectModels = [&frame](Maps::MapId map) { return LoadTheObjectModels(frame, map); };
+}
 } // namespace
 
 GameScene::GameScene(const SceneContext& context, Session::ServerSession* session, const Models::IModelLibrary* models,
@@ -151,6 +164,7 @@ GameScene::~GameScene()
     CloseTheGuild(*m_frame);
     CloseTheOldWindows(*m_frame);
     CloseTheTooltips(*m_frame);
+    CloseTheCursor(*m_frame);
 }
 
 Core::Expected<void, std::string> GameScene::Enter()
@@ -170,15 +184,7 @@ Core::Expected<void, std::string> GameScene::Enter()
     // last (0x4eb746 writes 0x5767b7c in all); MuRet starts with 0 (07, Q-C1238).
     m_frame->frameStarts = true;
     m_frame->lastFrameStart.reset();
-    auto& textureTable = LoadedFaunaModels(*m_frame).TextureTable();
-    textureTable.Bind(m_frame->context.textures);
-    if (m_frame->gameSlots != nullptr)
-    {
-        textureTable.Seed(*m_frame->gameSlots, m_frame->models);
-    }
-    m_frame->tiles.BindTextureTable(textureTable);
-    m_frame->context.states->assets.objectModels = [frame = m_frame.get()](Maps::MapId map)
-    { return LoadTheObjectModels(*frame, map); };
+    BindTheSceneModels(*m_frame);
     // The original uploads them in the load (0x61ccb0) and in the login (0x61c7c0) and does not release them; MuRet,
     // with each scene.
     if (auto loaded = m_frame->windowTextures.Load(m_frame->context.dataRoot); !loaded.HasValue())
@@ -210,6 +216,8 @@ Core::Expected<void, std::string> GameScene::Enter()
     if (auto opened = OpenTheGuild(*m_frame); !opened.HasValue())
         return opened;
     if (auto opened = OpenTheOldWindows(*m_frame); !opened.HasValue())
+        return opened;
+    if (auto opened = OpenTheCursor(*m_frame); !opened.HasValue())
         return opened;
     return Scenes::OpenTheTooltips(*m_frame);
 }
@@ -459,6 +467,7 @@ void GameScene::Leave()
     CloseTheGuild(*m_frame);
     CloseTheOldWindows(*m_frame);
     CloseTheTooltips(*m_frame);
+    CloseTheCursor(*m_frame);
     if (m_frame->context.states != nullptr)
     {
         LoadedFaunaModels(*m_frame).Bind(nullptr);

@@ -26,7 +26,6 @@ class StepTime;
 
 namespace Client::Render
 {
-class ITextureStore;
 class SpriteBatch;
 } // namespace Client::Render
 
@@ -58,19 +57,19 @@ struct MapBanner
     std::uint32_t elapsed = 0;
     // +0x24: the alpha of the draw's glColor4f.
     float alpha = 0.0f;
-    // MuRet: the image 0x65dc30 loads into slot 0x66a with 0x63bd00 (no GPU in the package, the scene uploads it before
-    // the draw, UploadTheMapBanner). Empty, a map with no image: "File not exist" and the client closes.
+    // MuRet: the image 0x65dc30 loads into slot 0x66a with 0x63bd00, for the scene to check before the draw
+    // (CheckTheMapBanner). Empty, a map with no image: "File not exist" and the client closes.
     std::optional<std::string> pendingImage;
-    // The last image that loaded into slot 0x66a; a failed one leaves it (Q-C14).
+    // The last image that loaded; a failed one leaves it (Q-C14). The banner's document draws it.
     std::string image;
 };
 
-// 0x63bd00(image, 0x66a, GL_NEAREST, GL_CLAMP, 0, 1) with 0x65dc30's pending image: the OZT from Data\ into slot
-// 0x66a. A missing one, or the empty name of a map with no image (no dot, Q-C74), builds "File not exist", a
-// MessageBox and WM_DESTROY with the sixth argument at 1: it stops (Q-C23). One that exists and does not read is not
-// uploaded and gives no warning (Q-C14): the slot keeps the previous one. With none pending, nothing.
-[[nodiscard]] GAME_API Core::Expected<void, std::string>
-UploadTheMapBanner(MapBanner& banner, const std::filesystem::path& dataRoot, Render::ITextureStore& textures);
+// 0x63bd00(image, 0x66a, GL_NEAREST, GL_CLAMP, 0, 1) with 0x65dc30's pending image: the OZT from Data\ must load. A
+// missing one, or the empty name of a map with no image (no dot, Q-C74), builds "File not exist", a MessageBox and
+// WM_DESTROY with the sixth argument at 1: it stops (Q-C23). One that exists and does not read gives no warning
+// (Q-C14): the banner keeps the previous one. With none pending, nothing.
+[[nodiscard]] GAME_API Core::Expected<void, std::string> CheckTheMapBanner(MapBanner& banner,
+                                                                           const std::filesystem::path& dataRoot);
 
 // 0x65cd70 → 0x65d080: the table, without the state (+0x14..+0x24 it leaves unwritten, and nobody reads them before
 // 0x65dc00).
@@ -106,9 +105,4 @@ struct MapBannerQuad
 // The end of 0x65dd70, while the banner is on: glColor4f(1, 1, 1, 1) and 0x620980 (Opaque); off, nothing.
 GAME_API void LeaveTheMapBannersBatch(const MapBannerView& view, Render::SpriteBatch& sprites);
 
-inline constexpr std::uint16_t MapBannerSlot = 0x66a;
-inline constexpr float MapBannerWidth = 166.0f;
-inline constexpr float MapBannerHeight = 90.0f;
-inline constexpr float MapBannerDu = 0.6484375f;
-inline constexpr float MapBannerDv = 0.703125f;
 } // namespace Client::Hud

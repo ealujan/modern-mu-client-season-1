@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Core/PixelSize.h"
+#include "Hud/MapBannerView.h"
 #include "Ui/CursorView.h"
 #include "support/GuiParity.h"
 #include "support/GuiScenes.h"
@@ -14,9 +15,8 @@
 
 // What the cursor (in the game, the login and the selection) and the map's banner draw and leave (over the world Task
 // 5), recorded before they move to documents: data/cursor/ and data/map-banner/. Each state is reached as the game
-// reaches it (the server's packets, the mouse, the buttons and keys) on the real scenes, and read from the frame's
-// events. Those are the batch's quads: once the pieces are documents, the cursors of a press line must be read from
-// the GUI's flushes, against the same recording.
+// reaches it (the server's packets, the mouse, the buttons and keys) on the real scenes. The recording is what the
+// ported drawing drew; the pieces are now documents, read from the GUI's flushes of the frame against the same files.
 namespace Client::Tests
 {
 // A recorded state: `twin` names a state that must draw something else, `sameAs` one that must draw the same quads.
@@ -53,13 +53,15 @@ struct DrawnFrame
     // a port that draws nothing, over one left additive and in another color (the game's states only).
     std::optional<Ui::CursorView> view{};
     std::optional<BatchHandOff> shown{};
+    // The banner's states: the view its document was shown in the recorded frame.
+    std::optional<Hud::MapBannerView> banner{};
     // Whether the 3D was drawn between the two cursors (the dialog's item).
     bool modelsBetween = false;
+    // Whether nothing was drawn after the second cursor (the game's states; the front end's is read from the end).
+    bool cursorLast = false;
 };
 
 [[nodiscard]] DrawnFrame DrawnCursorState(const CursorState& state, Core::PixelSize screen);
-// The quads Ui::DrawCursorView draws for `view`, as a frame records them.
-[[nodiscard]] std::vector<DrawnVertex> VerticesOfTheView(const Ui::CursorView& view, Core::PixelSize screen);
 [[nodiscard]] DrawnFrame DrawnBannerState(const CursorState& state, Core::PixelSize screen);
 
 // The five targets, 0x78abb08's repair mode, the push cursor's flag, the mouse on the UI, the dialog, the key pad, the

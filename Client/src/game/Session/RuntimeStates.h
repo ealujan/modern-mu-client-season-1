@@ -49,6 +49,8 @@
 #include "Hud/MoveWindowView.h"
 #include "Ui/DialogView.h"
 #include "Ui/ChatInput.h"
+#include "Ui/CursorView.h"
+#include "Hud/MapBannerView.h"
 #include "Ui/Dialogs.h"
 #include "Ui/GameDialogs.h"
 #include "Ui/GameUiState.h"
@@ -112,6 +114,8 @@ struct RuntimeStates
     // the scene, with their pointer to it); empty, the HUD draws no inventory window and only the ported place falls
     // back.
     Hud::InventoryPorts inventoryPorts{};
+    Ui::CursorPorts cursorPorts{};
+    Hud::MapBannerPorts mapBannerPorts{};
     // The party's documents (its window, list and life bars) and the commands' window's: the same, for their stages.
     Party::PartyWindowState partyWindow{};
     Hud::CommandsPorts commandsPorts{};

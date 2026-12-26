@@ -42,7 +42,7 @@ struct CursorView
     friend bool operator==(const CursorView&, const CursorView&) = default;
 };
 
-// What draws the game's cursor, which the HUD cannot name (game/Gui is above it). Without it, the ported drawing.
+// What draws the game's cursor, which the HUD cannot name (game/Gui is above it). Without it, no cursor.
 struct CursorPorts
 {
     // The view at each of the frame's two cursors.

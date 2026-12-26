@@ -4,7 +4,10 @@
 #include "FrontEnd/CharacterBalloons.h"
 #include "FrontEnd/CreateCharacterWindow.h"
 #include "FrontEnd/SelectionViews.h"
+#include "Gui/CursorWindow.h"
 #include "Gui/SelectionWindows.h"
+#include "Input/InputState.h"
+#include "Ui/CursorView.h"
 #include "Kernel/ActorState.h"
 #include "Kernel/GameProjection.h"
 #include "Kernel/WorldState.h"
@@ -68,6 +71,15 @@ void LeaveTheBatchAsTheBaseDid(Render::SpriteBatch& sprites)
     sprites.Restart();
 }
 } // namespace
+
+// The cursor, the last thing drawn: 0x620a00(1), white and its document.
+void CharacterSelectScene::DrawTheCursorOn(Render::Frame::SceneCanvas& canvas, const Input::InputState& input) const
+{
+    canvas.sprites.SetBlend(Render::BlendMode::Alpha);
+    canvas.sprites.SetColor(Render::Color{});
+    if (m_documents != nullptr)
+        GameGui::DrawTheCursorWindow(*m_documents->cursor, Ui::FrontEndCursorOf(input, canvas.screen), canvas);
+}
 
 void CharacterSelectScene::OpenTheDocuments()
 {

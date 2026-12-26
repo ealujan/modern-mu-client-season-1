@@ -209,6 +209,7 @@ TEST(EmbeddedSkinFilesTest, EmbeddedFilesReadLikeTheFolder)
                                                "skins/rota/capa-1.rml",
                                                "skins/rota/capa-2.rml",
                                                "skins/rota/capas.rcss",
+                                               "skins/rota/cursor.rml",
                                                "skins/rota/prueba.rml",
                                                "skins/season1/boton.rml",
                                                "skins/season1/campo-area.rml",

@@ -349,6 +349,7 @@ private:
     // The texts' and the windows' documents at their turns of the frame (LoginSceneGui.cpp).
     void DrawTheTextsOn(Render::Frame::SceneCanvas& canvas);
     void DrawTheWindowsOn(Render::Frame::SceneCanvas& canvas, Kernel::HudState& hud);
+    void DrawTheCursorOn(Render::Frame::SceneCanvas& canvas, const Input::InputState& input);
     // The windows back to their original boxes, before the documents whose zones they read go.
     void CloseTheDocuments();
     // 0x65f690: opens the window with its own and raises it with the focus.

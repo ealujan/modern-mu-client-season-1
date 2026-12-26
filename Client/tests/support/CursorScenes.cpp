@@ -1,3 +1,4 @@
+#include "Hud/MapBannerView.h"
 #include "support/CursorScenes.h"
 
 #include "Audio/SoundId.h"
@@ -17,19 +18,19 @@
 #include "Network/Packet.h"
 #include "Ui/Widget.h"
 #include "Render/CanvasTransform.h"
-#include "Render/Frame/SceneCanvas.h"
 #include "Render/GuiDrawList.h"
 #include "Render/SpriteBatch.h"
 #include "Render/SpriteVertex.h"
 #include "Render/TextureSlot.h"
 #include "Scenes/GameScene.h"
 #include "Session/SessionContexts.h"
-#include "Ui/CursorDrawing.h"
+#include "Session/RuntimeStates.h"
 #include "Ui/CursorView.h"
 #include "Ui/GameCursor.h"
 #include "Ui/GameUiState.h"
 #include "Ui/PanelRegistry.h"
 #include "support/Bytes.h"
+#include "support/CursorArt.h"
 #include "support/FrontEndScenes.h"
 #include "support/FrontEndScripts.h"
 #include "support/GuiParity.h"
@@ -68,11 +69,6 @@ namespace Client::Tests
 {
 namespace
 {
-// The art of the cursors (Assets/TextureSets.h): Cursor, CursorPush, CursorAttack, CursorGet, CursorTalk,
-// CursorRepair, CursorLeanAgainst, CursorSitDown, CursorDontMove, CursorID and the siege's.
-constexpr std::array<std::uint32_t, 11> CursorSlots{2, 3, 4, 5, 6, 7, 8, 9, 0xa, 0x65a, 0x68d};
-constexpr std::uint32_t BannerSlot = 0x66a;
-
 // The frames that settle a teleport and a viewport packet before the mouse reads them.
 constexpr int TeleportFrames = 6;
 constexpr int ViewportFrames = 10;
@@ -138,31 +134,29 @@ std::uint32_t Normal(std::uint32_t bits)
     return bits == 0x80000000u ? 0u : bits;
 }
 
-Render::GuiBlend BlendOf(const FrameEvent& event)
+// One of the watched pieces the frame drew: the GUI's flush that holds it, and its quad.
+struct DrawnQuad
 {
-    switch (event.blend)
-    {
-    case Render::BlendMode::Alpha:
-        return event.alphaTest ? Render::GuiBlend::Alpha : Render::GuiBlend::AlphaNoTest;
-    case Render::BlendMode::Additive:
-        return Render::GuiBlend::Additive;
-    case Render::BlendMode::Opaque:
-        break;
-    }
-    return Render::GuiBlend::Opaque;
-}
+    std::size_t event = 0;
+    std::vector<DrawnVertex> vertices;
+};
 
-std::vector<DrawnVertex> VerticesOfTheQuad(const FrameEvent& event, const std::string& texture)
+// The quads of one GUI command, in the batch's fan order.
+std::vector<DrawnVertex> VerticesOfTheCommand(const RecordedGuiCommand& command, std::size_t first,
+                                              const std::string& texture)
 {
     std::vector<DrawnVertex> vertices;
-    for (const Render::SpriteVertex& vertex : event.vertices)
+    for (std::size_t corner = first; corner < first + 6; ++corner)
     {
-        vertices.push_back({.bits = {Normal(Math::Bits(vertex.x)), Normal(Math::Bits(vertex.y)),
-                                     Normal(Math::Bits(vertex.u)), Normal(Math::Bits(vertex.v))},
-                            .color = {Math::Bits(vertex.color.red), Math::Bits(vertex.color.green),
-                                      Math::Bits(vertex.color.blue), Math::Bits(vertex.color.alpha)},
+        const Render::GuiVertex& vertex = command.vertices[command.indices[corner]];
+        const glm::vec2 position = vertex.position + command.command.translation;
+        const float y = Render::UsesSpriteSpace(command.command.blend) ? -position.y : position.y;
+        vertices.push_back({.bits = {Normal(Math::Bits(position.x)), Normal(Math::Bits(y)),
+                                     Normal(Math::Bits(vertex.uv.x)), Normal(Math::Bits(vertex.uv.y))},
+                            .color = {Math::Bits(vertex.color.r), Math::Bits(vertex.color.g),
+                                      Math::Bits(vertex.color.b), Math::Bits(vertex.color.a)},
                             .texture = texture,
-                            .blend = BlendOf(event)});
+                            .blend = command.command.blend});
     }
     return vertices;
 }
@@ -171,8 +165,9 @@ std::vector<DrawnVertex> VerticesOfTheQuad(const FrameEvent& event, const std::s
 // batch there.
 struct Seam
 {
-    std::size_t quads = 0;
+    std::size_t events = 0;
     BatchHandOff handOff{};
+    std::size_t quads = 0;
 };
 
 // The game scene with the pieces' seams read at every flush and GUI point of its frames.
@@ -202,9 +197,10 @@ public:
         TearDown();
     }
 
-    void Watch(std::span<const std::uint32_t> slots)
+    // Which of the frame's pieces the state is about: the cursors or the banner.
+    void WatchTheBanner()
     {
-        m_watched.assign(slots.begin(), slots.end());
+        m_watchBanner = true;
     }
 
     // --- openers: the server's packets and the player's inputs ---
@@ -330,18 +326,29 @@ public:
     {
         m_time = Kernel::StepTime(Kernel::StepRate::Sixty);
     }
-    // Whether the 3D was flushed between the first and the second watched quad of the last frame.
+    // Whether the 3D was flushed between the first and the second cursor of the last frame.
     [[nodiscard]] bool ModelsBetweenTheCursors() const
     {
-        std::size_t quads = 0;
-        for (const FrameEvent& event : m_target.frames.back().events)
-        {
-            if (event.kind == FrameEvent::Kind::Quad && IsWatched(event.texture))
-                ++quads;
-            if (event.kind == FrameEvent::Kind::Models && quads == 1)
-                return true;
-        }
-        return false;
+        const std::vector<DrawnQuad> quads = WatchedQuads();
+        if (quads.size() < 2)
+            return false;
+        const auto& events = m_target.frames.back().events;
+        return std::any_of(events.begin() + static_cast<std::ptrdiff_t>(quads[0].event),
+                           events.begin() + static_cast<std::ptrdiff_t>(quads[1].event),
+                           [](const FrameEvent& event) { return event.kind == FrameEvent::Kind::Models; });
+    }
+    // Whether the last thing the last frame drew is a cursor's document.
+    [[nodiscard]] bool TheCursorIsTheLastThingDrawn() const
+    {
+        const auto& events = m_target.frames.back().events;
+        const auto last = std::find_if(events.rbegin(), events.rend(),
+                                       [](const FrameEvent& event)
+                                       {
+                                           return !event.guiCommands.empty() || !event.modelCommands.empty() ||
+                                                  event.kind == FrameEvent::Kind::Quad ||
+                                                  event.kind == FrameEvent::Kind::Text;
+                                       });
+        return last != events.rend() && IsTheCursorsOrTheBanners(*last);
     }
     // The clock moved until the next draw's satisfies `wanted` (its milliseconds).
     void AdvanceUntil(const std::function<bool(float)>& wanted)
@@ -400,28 +407,24 @@ public:
     {
         return *m_world;
     }
-    Render::ITextureStore& Textures()
-    {
-        return m_textures;
-    }
     [[nodiscard]] Hud::MapBanner& Banner()
     {
         return m_world->Hud().mapBanner;
     }
 
-    // The quads of the watched slots of the last frame, each a piece with the seams around it.
+    // The watched quads of the last frame, each a piece with the seams around it.
     [[nodiscard]] std::vector<DrawnPiece> Pieces(std::string_view name) const
     {
+        const std::vector<DrawnQuad> quads = WatchedQuads();
+        const std::vector<Seam> seams = PortedSeams(quads);
         std::vector<DrawnPiece> pieces;
-        for (const FrameEvent& event : m_target.frames.back().events)
+        for (const DrawnQuad& quad : quads)
         {
-            if (event.kind != FrameEvent::Kind::Quad || !IsWatched(event.texture))
-                continue;
             DrawnPiece piece;
             piece.drawn.name = std::string(name);
             piece.drawn.screen = Screen();
-            piece.drawn.vertices = VerticesOfTheQuad(event, NameOfTheArt(*event.texture));
-            Fill(piece, pieces.size());
+            piece.drawn.vertices = quad.vertices;
+            Fill(piece, pieces.size(), seams);
             pieces.push_back(std::move(piece));
         }
         // Without a seam after it, a piece's batch is read at the frame's end: the last one's there is seen; an earlier
@@ -439,8 +442,8 @@ public:
     // The seams before the last frame's first watched quad.
     [[nodiscard]] std::size_t SeamsBeforeTheQuad() const
     {
-        return static_cast<std::size_t>(
-            std::ranges::count_if(m_seams, [](const Seam& seam) { return seam.quads == 0; }));
+        const std::vector<Seam> seams = PortedSeams(WatchedQuads());
+        return static_cast<std::size_t>(std::ranges::count_if(seams, [](const Seam& seam) { return seam.quads == 0; }));
     }
     // A piece that drew nothing: the batch at the two seams where it stands, after `before` seams of the frame.
     [[nodiscard]] DrawnPiece Silent(std::string_view name, std::size_t before) const
@@ -448,13 +451,14 @@ public:
         DrawnPiece piece;
         piece.drawn.name = std::string(name);
         piece.drawn.screen = Screen();
-        if (before == 0 || before >= m_seams.size())
+        const std::vector<Seam> seams = PortedSeams(WatchedQuads());
+        if (before == 0 || before >= seams.size())
         {
-            ADD_FAILURE() << name << ": " << m_seams.size() << " seams, " << before << " before the piece";
+            ADD_FAILURE() << name << ": " << seams.size() << " seams, " << before << " before the piece";
             return piece;
         }
-        piece.in = m_seams[before - 1].handOff;
-        piece.drawn.handOff = m_seams[before].handOff;
+        piece.in = seams[before - 1].handOff;
+        piece.drawn.handOff = seams[before].handOff;
         piece.inSeen = piece.outSeen = true;
         return piece;
     }
@@ -469,28 +473,59 @@ protected:
     }
 
 private:
-    [[nodiscard]] bool IsWatched(std::optional<Render::TextureSlot> slot) const
+    // The quads of the last frame's GUI flushes that are the watched art's.
+    [[nodiscard]] std::vector<DrawnQuad> WatchedQuads() const
     {
-        return slot && std::ranges::find(m_watched, slot->value) != m_watched.end();
+        std::vector<DrawnQuad> quads;
+        const auto& events = m_target.frames.back().events;
+        for (std::size_t index = 0; index < events.size(); ++index)
+        {
+            for (const RecordedGuiCommand& command : events[index].guiCommands)
+            {
+                if (!command.command.texture || !m_art.SlotOf(m_guiTextures, *command.command.texture))
+                    continue;
+                const std::string name = CursorArtName(m_art, m_guiTextures, command.command.texture);
+                if (name.starts_with("banner-") != m_watchBanner)
+                    continue;
+                for (std::size_t first = 0; first + 6 <= command.indices.size(); first += 6)
+                    quads.push_back({index, VerticesOfTheCommand(command, first, name)});
+            }
+        }
+        return quads;
     }
 
-    // The banner's art is one slot with the map's image in it: named by its pixels too.
-    [[nodiscard]] std::string NameOfTheArt(Render::TextureSlot slot) const
+    // The seams the recording's frames had: without the two each document's turn adds (its flush of the 2D and its
+    // GUI point), each with how many of the watched quads were drawn before it.
+    [[nodiscard]] std::vector<Seam> PortedSeams(const std::vector<DrawnQuad>& quads) const
     {
-        if (slot.value != BannerSlot)
-            return std::format("slot {:x}", slot.value);
-        const auto loaded = m_textures.Find(slot);
-        if (!loaded)
-            return "banner-without-image";
-        std::uint32_t hash = 0x811c9dc5u;
-        for (const std::uint8_t byte : loaded->texture.pixels)
-            hash = (hash ^ byte) * 0x01000193u;
-        return std::format("banner-{:08x}", hash);
+        std::vector<Seam> seams = m_seams;
+        const auto& events = m_target.frames.back().events;
+        for (std::size_t index = events.size(); index-- > 0;)
+        {
+            if (events[index].kind != FrameEvent::Kind::GuiFlush || !IsTheCursorsOrTheBanners(events[index]))
+                continue;
+            const auto after = std::ranges::find_if(seams, [index](const Seam& seam) { return seam.events > index; });
+            if (after - seams.begin() >= 2)
+                seams.erase(after - 2, after);
+        }
+        for (Seam& seam : seams)
+        {
+            seam.quads = static_cast<std::size_t>(
+                std::ranges::count_if(quads, [&seam](const DrawnQuad& quad) { return quad.event < seam.events; }));
+        }
+        return seams;
     }
 
-    void Fill(DrawnPiece& piece, std::size_t index) const
+    [[nodiscard]] bool IsTheCursorsOrTheBanners(const FrameEvent& event) const
     {
-        for (const Seam& seam : m_seams)
+        return std::ranges::any_of(
+            event.guiCommands, [this](const RecordedGuiCommand& command)
+            { return command.command.texture && m_art.SlotOf(m_guiTextures, *command.command.texture).has_value(); });
+    }
+
+    static void Fill(DrawnPiece& piece, std::size_t index, const std::vector<Seam>& seams)
+    {
+        for (const Seam& seam : seams)
         {
             if (seam.quads == index)
             {
@@ -505,33 +540,9 @@ private:
         }
     }
 
-    // The watched quads drawn so far in the frame: those already recorded before its last flush and those in the batch.
-    [[nodiscard]] std::size_t WatchedSoFar() const
-    {
-        std::size_t count = 0;
-        const auto& events = m_target.frames.back().events;
-        std::size_t flushed = 0;
-        for (std::size_t index = 0; index < events.size(); ++index)
-        {
-            if (events[index].kind == FrameEvent::Kind::Flush || events[index].kind == FrameEvent::Kind::Models)
-                flushed = index;
-        }
-        for (std::size_t index = 0; index < flushed; ++index)
-        {
-            if (events[index].kind == FrameEvent::Kind::Quad && IsWatched(events[index].texture))
-                ++count;
-        }
-        for (const Render::DrawCommand& command : m_target.Sprites().Commands())
-        {
-            if (IsWatched(command.texture))
-                count += command.vertexCount / 6;
-        }
-        return count;
-    }
-
     void NoteASeam()
     {
-        m_seams.push_back({WatchedSoFar(), HandOffOf(m_target.Sprites())});
+        m_seams.push_back({m_target.frames.back().events.size(), HandOffOf(m_target.Sprites())});
     }
 
     void WatchTheSeams()
@@ -552,7 +563,8 @@ private:
         Frames(ViewportFrames);
     }
 
-    std::vector<std::uint32_t> m_watched;
+    BarArt m_art = CursorDocumentsArt();
+    bool m_watchBanner = false;
     std::vector<Seam> m_seams;
 };
 
@@ -854,12 +866,13 @@ std::string CursorQuadsText(const std::vector<DrawnPiece>& pieces)
     return pieces.empty() ? " -" : text;
 }
 
-// The last quad of the frame's 2D after the scene's end: the cursor's. `in`: the batch it got, where asked for.
+// The last quad the frame's documents drew: the cursor's. `in`: the batch it got, where asked for.
 DrawnPiece FrontEndCursorOf(FrontEndScene& scene, std::string_view name, std::optional<BatchHandOff> in = {})
 {
-    const RecordedCase layer = scene.Layer(name);
+    const RecordedCase layer = scene.GuiQuads(name);
     DrawnPiece piece;
-    piece.drawn = {.name = std::string(name), .screen = layer.screen, .vertices = {}, .handOff = layer.handOff};
+    piece.drawn = {
+        .name = std::string(name), .screen = layer.screen, .vertices = {}, .handOff = scene.Layer(name).handOff};
     constexpr std::size_t QuadVertices = 6;
     if (layer.vertices.size() < QuadVertices || !layer.vertices.back().texture.starts_with("slot "))
     {
@@ -867,6 +880,13 @@ DrawnPiece FrontEndCursorOf(FrontEndScene& scene, std::string_view name, std::op
         return piece;
     }
     piece.drawn.vertices.assign(layer.vertices.end() - QuadVertices, layer.vertices.end());
+    // GuiQuads names the art by the GUI's slot: the recordings, by the game's.
+    const std::uint32_t guiSlot =
+        static_cast<std::uint32_t>(std::stoul(layer.vertices.back().texture.substr(std::string_view("slot ").size())));
+    const std::string art = CursorArtName(CursorDocumentsArt(), scene.GuiTextures(),
+                                          Render::TextureSlot{static_cast<std::uint16_t>(guiSlot)});
+    for (DrawnVertex& vertex : piece.drawn.vertices)
+        vertex.texture = art;
     piece.in = in.value_or(BatchHandOff{});
     piece.inSeen = in.has_value();
     piece.outSeen = true;
@@ -978,7 +998,7 @@ void ShowAnUnreadableImage(CursorScene& scene)
     std::filesystem::create_directories(folder.Path() / "Interface");
     std::ofstream(folder.Path() / "Interface" / "devias.OZT", std::ios::binary) << "not an image";
     Show(scene, 2);
-    const auto uploaded = Hud::UploadTheMapBanner(scene.Banner(), folder.Path(), scene.Textures());
+    const auto uploaded = Hud::CheckTheMapBanner(scene.Banner(), folder.Path());
     EXPECT_TRUE(uploaded.HasValue()) << uploaded.Error();
     EXPECT_FALSE(scene.Banner().pendingImage.has_value());
 }
@@ -995,8 +1015,16 @@ std::string BannerText(CursorScene& scene)
 DrawnFrame RecordTheBanner(CursorScene& scene, std::string_view name, std::size_t before)
 {
     DrawnFrame drawn;
+    Hud::MapBannerPorts& port = scene.MutableWorld().States().mapBannerPorts;
+    const auto show = port.show;
+    port.show = [&drawn, &show](const Hud::MapBannerView& view)
+    {
+        drawn.banner = view;
+        show(view);
+    };
     // Two statements: the operands of + have no order, and the banner is read after its frame.
     drawn.after = scene.Frame(name);
+    port.show = show;
     drawn.after += BannerText(scene);
     const std::string piece = std::format("{}/cartel", name);
     drawn.pieces = scene.Pieces(piece);
@@ -1085,11 +1113,11 @@ DrawnFrame DrawnCursorState(const CursorState& state, Core::PixelSize screen)
         ADD_FAILURE() << "no game state " << state.name;
         return drawn;
     }
-    scene.Watch(CursorSlots);
     game->reach(scene);
     drawn.after = scene.Frame(state.name, &CursorProbe);
     drawn.pieces = scene.Pieces(state.name);
     drawn.modelsBetween = scene.ModelsBetweenTheCursors();
+    drawn.cursorLast = scene.TheCursorIsTheLastThingDrawn();
     for (std::size_t index = 0; index < drawn.pieces.size(); ++index)
         drawn.pieces[index].drawn.name = std::format("{}/cursor-{}", state.name, index + 1);
     scene.ShowTheCursorOfTheLastFrame(drawn);
@@ -1097,33 +1125,12 @@ DrawnFrame DrawnCursorState(const CursorState& state, Core::PixelSize screen)
     return drawn;
 }
 
-std::vector<DrawnVertex> VerticesOfTheView(const Ui::CursorView& view, Core::PixelSize screen)
-{
-    RecordingFrameTarget target(screen);
-    Render::Frame::SceneCanvas& canvas = target.BeginFrame(Core::Duration{});
-    canvas.sprites.SetBlend(Render::BlendMode::Alpha);
-    canvas.sprites.SetColor(Render::Color{});
-    Ui::DrawCursorView(view, canvas.sprites);
-    canvas.flushSprites();
-    target.Present();
-    std::vector<DrawnVertex> vertices;
-    for (const FrameEvent& event : target.frames.back().events)
-    {
-        if (event.kind != FrameEvent::Kind::Quad || !event.texture)
-            continue;
-        const std::vector<DrawnVertex> quad = VerticesOfTheQuad(event, std::format("slot {:x}", event.texture->value));
-        vertices.insert(vertices.end(), quad.begin(), quad.end());
-    }
-    return vertices;
-}
-
 DrawnFrame DrawnBannerState(const CursorState& state, Core::PixelSize screen)
 {
     CursorScene scene(screen);
     if (!scene.Start())
         return {};
-    constexpr std::array<std::uint32_t, 1> Watched{BannerSlot};
-    scene.Watch(Watched);
+    scene.WatchTheBanner();
     DrawnFrame drawn;
     if (state.name == "cartel-sin-imagen")
     {
@@ -1143,7 +1150,6 @@ std::vector<std::string> PlayedGameScript()
     std::vector<std::string> lines;
     if (!scene.Start())
         return lines;
-    scene.Watch(CursorSlots);
     const auto frame = [&scene, &lines](std::string_view label)
     {
         std::string line = scene.Frame(label, &CursorProbe);

@@ -317,3 +317,8 @@ The /move window is `mover.rml`, over its own model (`move`), on the left canvas
 
 Neither of these two has a `mu-zone` yet: the game takes their clicks where the original draws, so moving a button or a
 row in a skin does not move where it is pressed.
+
+The mouse cursor is `cursor.rml` (model `cursor`), drawn last in the game, the login and the selection, and the banner
+with the map's name is `cartel-del-mapa.rml` (model `mapBanner`). Neither takes a click. The cursor has one image for
+each `kind` and six for the talk cursor's frames; a rule for `mu-img` resizes it (24 units high, its width from the
+game). The banner is 166 x 90 screen pixels at any interface size.

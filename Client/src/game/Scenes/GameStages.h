@@ -162,7 +162,7 @@ namespace Client::Scenes
 // 0x637641: 0x59ec80, the frame's picking; then the map banner's upload and the 2D pass (0x637646..0x6376eb,
 // GameInterfacePass.cpp).
 [[nodiscard]] StageResult PickInTheFrame(GameFrame& frame);
-[[nodiscard]] StageResult UploadTheMapBanner(GameFrame& frame);
+[[nodiscard]] StageResult CheckTheMapBanner(GameFrame& frame);
 [[nodiscard]] StageResult DrawThe2D(GameFrame& frame);
 // What the birds and the fish (0x446b60, 0x6370f0) are drawn with: the frame's trapezoid, light and copies.
 [[nodiscard]] Fauna::FaunaDrawContext FaunaDrawContextOf(GameFrame& frame);
@@ -226,6 +226,11 @@ void CloseTheParty(GameFrame& frame);
 // GUI host.
 [[nodiscard]] Core::Expected<void, std::string> OpenTheTooltips(GameFrame& frame);
 void CloseTheTooltips(GameFrame& frame);
+
+// The cursor's and the map banner's documents and their ports, opened at Enter and closed at Leave
+// (GameSceneCursor.cpp); none without a GUI host.
+[[nodiscard]] Core::Expected<void, std::string> OpenTheCursor(GameFrame& frame);
+void CloseTheCursor(GameFrame& frame);
 // The chat's documents and their ports, opened and closed like the party's.
 [[nodiscard]] Core::Expected<void, std::string> OpenTheChat(GameFrame& frame);
 void CloseTheChat(GameFrame& frame);

@@ -76,6 +76,15 @@ inline void SetBlend(Render::SpriteBatch& sprites, Render::GuiBlend blend)
     }
 }
 
+// A case that draws nothing: without quads, or with every one under the alpha test (GL_GREATER 0.25, 0x620a00), as the
+// map banner's first step at 0.215.
+inline bool PassesNoTexel(const RecordedCase& recorded)
+{
+    return std::ranges::all_of(
+        recorded.vertices, [](const DrawnVertex& vertex)
+        { return vertex.blend == Render::GuiBlend::Alpha && ColorOfBits(vertex.color).alpha <= 0.25f; });
+}
+
 // The quads of a family's ported windows (data/<family>/quads.txt, as the batch held them) go through SpriteBatch on
 // one frame and its documents through the GUI on another, over a black world, on OpenGL and on SDL GPU: the two alike.
 class PortedPixelsTest : public GoldenDataTest
@@ -149,7 +158,7 @@ protected:
         const ParityPictures drawn =
             targets.Draw([&pieces](Render::Frame::SceneCanvas& canvas) { DrawAtTheGuisPoint(pieces, canvas); });
         // A recorded case with quads is on both pictures: a black one would be "identical" too.
-        if (!ported->second.vertices.empty())
+        if (!PassesNoTexel(ported->second))
         {
             EXPECT_NE(std::ranges::count(drawnPorted.openGl, std::uint8_t{0}),
                       static_cast<std::ptrdiff_t>(drawnPorted.openGl.size()));

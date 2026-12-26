@@ -8,6 +8,8 @@
 #include "Render/Frame/SceneCanvas.h"
 #include "Render/ScreenLayout.h"
 #include "Render/SpriteBatch.h"
+#include "Gui/CursorWindow.h"
+#include "Ui/CursorView.h"
 #include "Ui/NewUi.h"
 #include "Ui/OldEditInput.h"
 #include "Ui/OldWindowDraw.h"
@@ -75,6 +77,15 @@ void LoginScene::CloseTheDocuments()
     m_notice.SetZones({});
     m_documents.reset();
     m_messages.reset();
+}
+
+// 9: the cursor, the last thing drawn: 0x620a00(1), white and its document.
+void LoginScene::DrawTheCursorOn(Render::Frame::SceneCanvas& canvas, const Input::InputState& input)
+{
+    canvas.sprites.SetBlend(Render::BlendMode::Alpha);
+    canvas.sprites.SetColor(Render::Color{});
+    if (m_documents != nullptr)
+        GameGui::DrawTheCursorWindow(*m_documents->cursor, Ui::FrontEndCursorOf(input, canvas.screen), canvas);
 }
 
 // 6: the texts, with the additive blend that remained (0x554000 does not change it).

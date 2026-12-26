@@ -16,6 +16,7 @@
 #include "Kernel/TradeState.h"
 #include "Player/ItemSetState.h"
 #include "Kernel/WorldState.h"
+#include "Render/OriginalQuad.h"
 #include "Render/CanvasTransform.h"
 #include "Render/Frame/ITextDrawer.h"
 #include "Render/Text/TextBox.h"
@@ -31,6 +32,8 @@
 #include "Tables/GameData.h"
 #include "Tables/ItemSetTables.h"
 #include "Tooltips/GameTooltips.h"
+#include "Ui/GameCursor.h"
+#include "Ui/CursorView.h"
 #include "Ui/TooltipView.h"
 #include "Ui/ChatInput.h"
 #include "Ui/Dialogs.h"
@@ -310,7 +313,6 @@ Core::Expected<void, std::string> DrawTheNextPiece(DialogScene& scene, const Dia
 {
     Ui::GameHudContext context = DialogContextOf(scene);
     context.tooltips = &tooltips;
-    const Hud::ModuleStates states = Session::HudModuleStatesOf(scene.world);
     switch (state.piece)
     {
     case DialogPiece::Dialogs:
@@ -335,8 +337,7 @@ Core::Expected<void, std::string> DrawTheNextPiece(DialogScene& scene, const Dia
     case DialogPiece::Item:
         break;
     }
-    const Ui::HudCanvasScope canvas(context, Render::Canvas::Projected);
-    return Hud::ShowTheGameCursor(context, states);
+    return ShowTheCursorAfter(scene);
 }
 } // namespace
 
@@ -361,16 +362,22 @@ void PrepareTheNextPiece(Kernel::WorldState& world, DialogPiece piece)
     }
 }
 
-namespace
-{
-Core::Expected<void, std::string> DrawTheCursorAfter(DialogScene& scene)
+Core::Expected<void, std::string> ShowTheCursorAfter(DialogScene& scene)
 {
     Ui::GameHudContext context = DialogContextOf(scene);
-    const Hud::ModuleStates states = Session::HudModuleStatesOf(scene.world);
+    // The cursor's quad goes into the batch as the recording has it (its document's own is held against its recording
+    // by test_season1_cursor): what the dialogs leave shows in what goes out with it.
+    const Ui::CursorPorts cursor{.show = [&scene](const Ui::CursorView& view) {
+        scene.sprites.Quad(Render::ScaledQuad(Ui::CursorSlot, view.left, view.top, view.width, 24.0f));
+    }};
+    Hud::ModuleStates states = Session::HudModuleStatesOf(scene.world);
+    states.cursor = &cursor;
     const Ui::HudCanvasScope canvas(context, Render::Canvas::Projected);
     return Hud::ShowTheGameCursor(context, states);
 }
 
+namespace
+{
 DialogNextQuad FirstQuadOf(DialogScene& scene, const std::function<Core::Expected<void, std::string>()>& draw);
 } // namespace
 
@@ -384,11 +391,6 @@ DialogNextQuad DialogNextQuadOf(DialogScene& scene, const DialogState& state)
                                                                view.height);
                                   }};
     return FirstQuadOf(scene, [&] { return DrawTheNextPiece(scene, state, frames); });
-}
-
-DialogNextQuad DialogCursorQuadOf(DialogScene& scene)
-{
-    return FirstQuadOf(scene, [&] { return DrawTheCursorAfter(scene); });
 }
 
 namespace

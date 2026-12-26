@@ -966,24 +966,21 @@ protected:
         {
             if (!harness.itemDrawn)
             {
-                // No pass: nothing is drawn, so the batch stays as the cursor left it, and the cursor's quad (the
-                // frame's last) went out with it.
+                // No pass: nothing is drawn, so the batch stays as the cursor left it, and the cursor's document (the
+                // frame's last) comes into it.
                 EXPECT_EQ(in, out);
-                const Client::Tests::FrameEvent& cursor = with.events.back();
-                ASSERT_EQ(cursor.kind, Client::Tests::FrameEvent::Kind::Quad);
-                EXPECT_EQ(cursor.blend, in.blend);
-                EXPECT_EQ(cursor.alphaTest, in.alphaTest);
-                EXPECT_EQ(cursor.vertices[0].color, in.color);
+                EXPECT_EQ(HandOffBeforeTheLastDocument(with), in);
                 break;
             }
-            // The frame's last events: the cursor's quad, the pass's flushSprites and flushModels, the cursor's quad.
-            ASSERT_GE(with.events.size(), 4u);
+            // The frame's last events: the cursor's document, the pass's flushSprites and flushModels, the cursor's
+            // flushSprites and its document.
+            ASSERT_GE(with.events.size(), 6u);
             const auto last = with.events.size();
-            EXPECT_EQ(with.events[last - 3].kind, Client::Tests::FrameEvent::Kind::Flush);
-            EXPECT_EQ(with.events[last - 2].kind, Client::Tests::FrameEvent::Kind::Models);
-            ASSERT_FALSE(with.flushes.empty());
+            EXPECT_EQ(with.events[last - 4].kind, Client::Tests::FrameEvent::Kind::Flush);
+            EXPECT_EQ(with.events[last - 3].kind, Client::Tests::FrameEvent::Kind::Models);
+            ASSERT_GE(with.flushes.size(), 2u);
             ASSERT_FALSE(with.modelFlushes.empty());
-            EXPECT_EQ(with.flushes.back(), in);
+            EXPECT_EQ(with.flushes[with.flushes.size() - 2], in);
             EXPECT_EQ(with.modelFlushes.back(), out);
             break;
         }
@@ -1069,46 +1066,55 @@ protected:
 
         // What the next piece gets. The panels' dialog is followed by the Crywolf notice, turned on in a second frame:
         // its first quad is the one that frame has and the first does not. The dialogs are followed by the tooltips,
-        // which only a hover of the bar's skills turns on, so their batch is read where the frame always draws after
-        // them, with the stages between drawing nothing: the cursor, the last quad of the frame.
-        Client::Tests::DialogNextQuad expected;
-        std::optional<Client::Tests::FrameEvent> got;
+        // which only a hover of the bar's skills turns on, so their batch is read where the frame always flushes after
+        // them, with the stages between drawing nothing: the cursor's document, the last of the frame.
         if (found->piece == DialogPiece::Dialogs)
         {
             DialogScene afterwards(data);
             afterwards.sprites.Begin(Screen());
             afterwards.Open(*found);
             ASSERT_TRUE(Client::Tests::DrawTheDialogPiece(afterwards, *found).HasValue());
-            expected = Client::Tests::DialogCursorQuadOf(afterwards);
-            const auto quad = std::ranges::find_if(with.events.rbegin(), with.events.rend(),
-                                                   [](const Client::Tests::FrameEvent& event)
-                                                   { return event.kind == Client::Tests::FrameEvent::Kind::Quad; });
-            ASSERT_NE(quad, with.events.rend());
-            got = *quad;
+            ASSERT_TRUE(Client::Tests::ShowTheCursorAfter(afterwards).HasValue());
+            EXPECT_EQ(HandOffBeforeTheLastDocument(with), Client::Tests::HandOffOf(afterwards.sprites));
+            return;
         }
-        else
-        {
-            const Opened onward = FrameOf(data, &*found, mouse, true, canvas);
-            const std::vector<Client::Tests::FrameEvent> nextEvents = EventsBetween(onward.events, with.events);
-            const auto first = std::ranges::find_if(nextEvents, [](const Client::Tests::FrameEvent& event)
-                                                    { return event.kind == Client::Tests::FrameEvent::Kind::Quad; });
-            ASSERT_NE(first, nextEvents.end());
-            expected = harnessNext;
-            got = *first;
-        }
-        ASSERT_TRUE(expected.drawn);
+        const Opened onward = FrameOf(data, &*found, mouse, true, canvas);
+        const std::vector<Client::Tests::FrameEvent> nextEvents = EventsBetween(onward.events, with.events);
+        const auto got = std::ranges::find_if(nextEvents, [](const Client::Tests::FrameEvent& event)
+                                              { return event.kind == Client::Tests::FrameEvent::Kind::Quad; });
+        ASSERT_NE(got, nextEvents.end());
+        ASSERT_TRUE(harnessNext.drawn);
         // The batch the quad went out with: blend, alpha test, whether it is textured and its color (the alpha of a
         // notice's banner is its animation).
-        EXPECT_EQ(got->blend, expected.blend);
-        EXPECT_EQ(got->alphaTest, expected.alphaTest);
-        EXPECT_EQ(got->texture.has_value(), expected.texture.has_value());
-        EXPECT_EQ(got->vertices[0].color.red, expected.vertices[0].color.red);
-        EXPECT_EQ(got->vertices[0].color.green, expected.vertices[0].color.green);
-        EXPECT_EQ(got->vertices[0].color.blue, expected.vertices[0].color.blue);
+        EXPECT_EQ(got->blend, harnessNext.blend);
+        EXPECT_EQ(got->alphaTest, harnessNext.alphaTest);
+        EXPECT_EQ(got->texture.has_value(), harnessNext.texture.has_value());
+        EXPECT_EQ(got->vertices[0].color.red, harnessNext.vertices[0].color.red);
+        EXPECT_EQ(got->vertices[0].color.green, harnessNext.vertices[0].color.green);
+        EXPECT_EQ(got->vertices[0].color.blue, harnessNext.vertices[0].color.blue);
+    }
+
+    // The batch at the flushSprites right before the frame's last GuiFlush, or before the one `later` from the end.
+    static std::optional<Client::Tests::BatchHandOff> HandOffBeforeTheLastDocument(const Opened& frame, int later = 0)
+    {
+        using Kind = Client::Tests::FrameEvent::Kind;
+        const auto document = std::ranges::find_if(frame.events.rbegin(), frame.events.rend(),
+                                                   [&later](const Client::Tests::FrameEvent& event)
+                                                   { return event.kind == Kind::GuiFlush && later-- == 0; });
+        const std::ptrdiff_t guiAt = frame.events.rend() - document - 1;
+        if (guiAt < 1 || frame.events[static_cast<std::size_t>(guiAt - 1)].kind != Kind::Flush)
+            return std::nullopt;
+        const auto flushesBefore = static_cast<std::size_t>(
+            std::ranges::count_if(frame.events.begin(), frame.events.begin() + (guiAt - 1),
+                                  [](const Client::Tests::FrameEvent& event) { return event.kind == Kind::Flush; }));
+        if (flushesBefore >= frame.flushes.size())
+            return std::nullopt;
+        return frame.flushes[flushesBefore];
     }
 
     // The batch the dialogs leave: the harness's, and the real frame's at the options panel's flushSprites, the stage
-    // right after the dialogs (the one before the frame's last GuiFlush, which is the panel's). Needs the panel open.
+    // right after the dialogs (the one before the panel's GuiFlush, which only the two cursors' follow). Needs the
+    // panel open.
     void ExpectTheDialogsLeaveTheBatch(const DialogState& state)
     {
         SCOPED_TRACE(state.name);
@@ -1123,19 +1129,7 @@ protected:
 
         const Opened with = FrameOf(data, &state, std::nullopt, false, Client::Render::Canvas::Hud);
         ASSERT_TRUE(DocumentOpen("opciones"));
-        const auto panel =
-            std::ranges::find_if(with.events.rbegin(), with.events.rend(), [](const Client::Tests::FrameEvent& event)
-                                 { return event.kind == Client::Tests::FrameEvent::Kind::GuiFlush; });
-        ASSERT_NE(panel, with.events.rend());
-        const auto guiAt = static_cast<std::size_t>(with.events.rend() - panel) - 1;
-        ASSERT_GE(guiAt, 1u);
-        ASSERT_EQ(with.events[guiAt - 1].kind, Client::Tests::FrameEvent::Kind::Flush);
-        const auto flushesBefore = static_cast<std::size_t>(
-            std::ranges::count_if(with.events.begin(), with.events.begin() + static_cast<std::ptrdiff_t>(guiAt - 1),
-                                  [](const Client::Tests::FrameEvent& event)
-                                  { return event.kind == Client::Tests::FrameEvent::Kind::Flush; }));
-        ASSERT_LT(flushesBefore, with.flushes.size());
-        EXPECT_EQ(with.flushes[flushesBefore], out);
+        EXPECT_EQ(HandOffBeforeTheLastDocument(with, 2), out);
     }
 
     void ExpectTheDialogsLeaveTheBatchOfEveryState()
@@ -1251,13 +1245,10 @@ TEST_F(DialogFramesAt1024, TheMessagesAndTheCursorLeaveTheBatchWhiteAndAlpha)
     const Opened shut = FrameOf(data, nullptr, std::nullopt, false, Client::Render::Canvas::Left, nullptr, true);
     ASSERT_FALSE(shut.labelMeasures.empty());
     EXPECT_EQ(shut.labelMeasures.front(), WhiteAndAlpha);
-    // The cursor: its quad, the frame's last, went out with white and alpha, and the harness runs the same stage.
+    // The cursor: the batch its document, the frame's last, comes into is white and alpha, and the harness runs the
+    // same stage.
     const Opened quiet = FrameOf(data, nullptr, std::nullopt, false, Client::Render::Canvas::Hud);
-    const Client::Tests::FrameEvent& cursor = quiet.events.back();
-    ASSERT_EQ(cursor.kind, Client::Tests::FrameEvent::Kind::Quad);
-    EXPECT_EQ(cursor.blend, WhiteAndAlpha.blend);
-    EXPECT_EQ(cursor.alphaTest, WhiteAndAlpha.alphaTest);
-    EXPECT_EQ(cursor.vertices[0].color, WhiteAndAlpha.color);
+    EXPECT_EQ(HandOffBeforeTheLastDocument(quiet), WhiteAndAlpha);
     for (const std::string_view name : {"move", "item-94-kind-1"})
     {
         const auto found = std::ranges::find_if(Client::Tests::DialogStates(),

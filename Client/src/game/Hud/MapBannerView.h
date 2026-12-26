@@ -19,8 +19,7 @@ struct MapBannerView
     friend bool operator==(const MapBannerView&, const MapBannerView&) = default;
 };
 
-// What the HUD asks of the banner's document, which it cannot name (game/Gui is above it). Without it, the ported
-// drawing.
+// What the HUD asks of the banner's document, which it cannot name (game/Gui is above it). Without it, no banner.
 struct MapBannerPorts
 {
     // The view at stage 19, shown or not.
