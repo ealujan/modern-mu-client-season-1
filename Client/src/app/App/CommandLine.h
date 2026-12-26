@@ -28,7 +28,7 @@
 //   --resolution WxH         the window's size, instead of [Video] Width and Height (1920x1080 or 1920×1080)
 //   --display-mode MODE      windowed, borderless or fullscreen, instead of [Video] DisplayMode
 //   --vsync MODE             on (the default), adaptive or off
-//   --renderer MODE          opengl (the default), gpu or auto, instead of [Video] Renderer
+//   --renderer MODE          auto (the default), gpu or opengl, instead of [Video] Renderer
 //   --max-fps N              the FPS cap with VSync off: 0 (none) or MinFpsLimit to MaxFpsLimit
 //   --render-scale N         the share of the window the 3D is drawn at, 50 to 100 (SDL GPU), instead of
 //                            [Video] RenderScale
