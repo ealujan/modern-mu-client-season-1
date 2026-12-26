@@ -183,6 +183,11 @@ public:
     [[nodiscard]] const Scenes::LoginScene& Login() const;
     [[nodiscard]] const Scenes::CharacterSelectScene& Selection() const;
     [[nodiscard]] bool DocumentOpen(std::string_view document) const;
+    // What the documents' host logged.
+    [[nodiscard]] const RecordingSink& GuiLog() const
+    {
+        return m_guiSink;
+    }
     // The tables the scene is made with, before Start (a login without Text.bmd).
     [[nodiscard]] Tables::GameData& Data()
     {

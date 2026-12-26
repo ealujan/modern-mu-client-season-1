@@ -837,6 +837,7 @@ void GuiHost::Render(WindowId window, const Render::CanvasTransform& canvas, Ren
     {
         m_state->Place(*open, canvas);
     }
+    open->zones.WindowDrawn();
     open->context->Render();
     m_state->render.Leave();
 }
