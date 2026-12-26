@@ -6,9 +6,8 @@
 <!-- The panel and what never changes, under the potions the game draws. -->
 <img id="panel" src="panel.png"/>
 <img id="hueco-xp" src="hueco-xp.png"/>
-<img id="hueco-vida" src="hueco.png"/>
-<img id="hueco-mana" src="hueco.png"/>
-<img id="hueco-ag" src="hueco-ag.png"/>
+<img id="barras-canal" src="barras-canal.png"/>
+<img id="ag-canal" src="ag-canal.png"/>
 <img class="casillero" id="casillero-0" src="casillero.png"/>
 <img class="casillero" id="casillero-1" src="casillero.png"/>
 <img class="casillero" id="casillero-2" src="casillero.png"/>
@@ -20,10 +19,10 @@
 <img class="disco" id="disco-personaje" src="disco.png"/>
 <img class="disco" id="disco-inventario" src="disco.png"/>
 <img class="disco" id="disco-comandos" src="disco.png"/>
-<img class="icono icono-grupo" src="grupo.png"/>
-<img class="icono icono-personaje" src="personaje.png"/>
-<img class="icono icono-inventario" src="inventario.png"/>
-<img class="icono icono-comandos" src="comandos.png"/>
+<img class="icono icono-grupo" src="menu-grupo.png"/>
+<img class="icono icono-personaje" src="menu-personaje.png"/>
+<img class="icono icono-inventario" src="menu-inventario.png"/>
+<img class="icono icono-comandos" src="menu-comandos.png"/>
 <img class="boton" id="amigos" src="boton.png"/>
 <img class="boton" id="clan" src="boton.png"/>
 <img id="carta" src="carta.png"/>

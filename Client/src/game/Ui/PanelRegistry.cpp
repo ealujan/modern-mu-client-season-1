@@ -508,7 +508,7 @@ Core::Expected<bool, std::string> PanelRegistry::OpenTheCase(PanelId id, std::ui
     {
     case MovePanel:
         // 0x659f57: without closing anything.
-        m_state.overlayMode = MoveOverlayMode;
+        OpenTheMoveOverlay(m_state.overlayMode, &m_state.moveOpenings);
         return true;
     case InventoryPanel:
         return OpenTheInventory(auxiliary, mask);

@@ -62,8 +62,10 @@ Core::Expected<void, std::string> OpenTheDialogs(GameFrame& frame)
     frame.context.world->States().dialogPorts.show = [&frame, &windows = *frame.dialogs](const Ui::DialogView& view)
     { ShowTheDialog(frame, windows, view); };
     frame.context.world->States().guild.dialogPorts.show = frame.context.world->States().dialogPorts.show;
+    frame.context.world->States().guild.dialogPorts.zones = &frame.dialogs->PanelZones();
     frame.context.world->States().movePorts.show = [&frame, &windows = *frame.dialogs](const Hud::MoveWindowView& view)
     { ShowTheMoveWindow(frame, windows, view); };
+    frame.context.world->States().movePorts.zones = &frame.dialogs->MoveZones();
     frame.context.world->States().dialogPorts.zones = &frame.dialogs->Zones();
     frame.context.world->States().dialogPorts.itemBox = [&windows = *frame.dialogs, world = frame.context.world]
     { return std::optional(windows.ItemBox(world->Dialogs())); };

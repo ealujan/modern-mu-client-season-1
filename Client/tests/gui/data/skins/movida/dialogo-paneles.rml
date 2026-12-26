@@ -1,0 +1,68 @@
+<rml>
+<!-- The tests' own skin: season1's panels' dialog with one line of its own, the rule of the `style`: the first button
+     (the OK, Yes or Confirm) 20 units to the right. The rest is season1's document. -->
+<head>
+    <link type="text/rcss" href="../season1/dialogo.rcss"/>
+    <link type="text/template" href="../season1/boton-viejo.rml"/>
+    <style>
+        .sitio[indice="0"] .dentro { left: 20dp; }
+    </style>
+</head>
+<body data-model="panels">
+<!-- The panels' dialog, 0x660830, on the Hud: the game keeps every press. -->
+<div data-if="panelsOpen">
+    <!-- 0x6576a0: Message_box2 above and below, Message_box1 in rows of 40 and the rest, at 0.8, without the alpha
+         test. -->
+    <div data-for="piece : panelsFrame">
+        <mu-img class="paneles-caja" mode="alpha-notest" tint="1 1 1 0.8" data-attr-uv="piece.uv"
+                data-attr-src="piece.art == 'borde' ? 'Data/Interface/Message_box2.jpg' : 'Data/Interface/Message_box1.jpg'"
+                data-style-top="piece.top + 'dp'" data-style-height="piece.height + 'dp'"/>
+    </div>
+    <!-- 0x6608c6..0x660968: the lines, each where the game centred it. -->
+    <div data-for="row : panelsRows">
+        <mu-text mode="alpha" data-style-left="row.x + 'dp'" data-style-top="row.y + 'dp'" data-attr-text="row.text"
+                 data-attr-font="row.font" data-attr-text-color="row.color" data-attr-background="row.background"/>
+    </div>
+    <!-- The text field: Item_Money behind it, and the game's EDIT. -->
+    <mu-img data-if="panelsFieldShown" class="paneles-fondo" src="Data/Interface/Item_Money.jpg" mode="alpha"
+            uv="0 0 0.8828125 0.5625" data-style-left="panelsFieldBackLeft + 'dp'"
+            data-style-top="panelsFieldBackTop + 'dp'" data-style-width="panelsFieldWidth + 'dp'"/>
+    <mu-edit data-if="panelsFieldShown" mode="alpha" data-style-left="panelsFieldX + 'dp'"
+             data-style-top="panelsFieldY + 'dp'" data-style-width="panelsFieldWidth + 'dp'"
+             data-style-height="panelsFieldHeight + 'dp'" data-attr-text-color="panelsFieldColor"
+             data-attr-background="panelsFieldBackground" data-attr-text="panelsFieldText"
+             data-attr-masked="panelsFieldMasked" data-attr-multiline="panelsFieldMultiline"
+             data-attr-first-column="panelsFieldFirstColumn" data-attr-caret-row="panelsFieldCaretRow"
+             data-attr-caret-column="panelsFieldCaretColumn" data-attr-selection-start="panelsFieldSelectionStart"
+             data-attr-selection-end="panelsFieldSelectionEnd" data-attr-black-under="panelsFieldBlackUnder"
+             data-attr-row-height="panelsFieldRowHeight" data-attr-visible-lines="panelsFieldVisibleLines"
+             data-attr-line-count="panelsFieldLineCount" data-attr-measure-font="panelsFieldMeasureFont"/>
+    <!-- The timer: Progress_Back and, added to it, what has passed. -->
+    <div data-if="panelsTimerShown">
+        <mu-img id="paneles-reloj-fondo" src="Data/Interface/Progress_Back.jpg" mode="alpha" uv="0 0 0.78125 1"
+                data-style-top="panelsTimerTop + 'dp'"/>
+        <mu-img id="paneles-reloj" src="Data/Interface/Progress.jpg" mode="additive" data-attr-uv="panelsTimerUv"
+                data-style-top="panelsTimerTop + 'dp'" data-style-width="panelsTimerWidth + 'dp'"/>
+    </div>
+    <!-- The buttons the dialog's flags show, each with its zone `boton` (0 the OK, Yes or Confirm; 1 the No or
+         Cancel). A skin moves a button, art and click, with a rule on its `.dentro`;
+         `indice` names each of the two. -->
+    <div class="sitio" indice="0" data-style-left="panelsLeft0 + 'dp'" data-style-top="panelsTop0 + 'dp'">
+        <div class="dentro">
+            <div data-alias-button="panelsButton0"><template src="s1-boton"/></div>
+            <div data-for="item : panelsButton0">
+                <div class="paneles-zona" mu-zone="boton" mu-zone-index="0"></div>
+            </div>
+        </div>
+    </div>
+    <div class="sitio" indice="1" data-style-left="panelsLeft1 + 'dp'" data-style-top="panelsTop1 + 'dp'">
+        <div class="dentro">
+            <div data-alias-button="panelsButton1"><template src="s1-boton"/></div>
+            <div data-for="item : panelsButton1">
+                <div class="paneles-zona" mu-zone="boton" mu-zone-index="1"></div>
+            </div>
+        </div>
+    </div>
+</div>
+</body>
+</rml>

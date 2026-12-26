@@ -19,7 +19,36 @@ Las ventanas de misiones (`misiones.rml` y `misiones.rcss`) y de mascota (`masco
 el diálogo de una misión la cruz está abajo, porque ahí el juego toma para las respuestas cualquier clic que caiga más
 arriba de la última. Sus PNG salen de `export-mision.js` y `export-mascota.js`.
 
-Letras: LatoLatin, SIL OFL 1.1 (ver `LICENSE.txt`). Los PNG son dibujados para esta piel con
+Los íconos de las habilidades de la barra también son de la piel, pintados en oro, en tres atlas de 8 celdas por
+fila y 80 × 112 cada una (4 píxeles por `dp`): `habilidades.png` (habilidades 1 a 56, celda = número − 1),
+`habilidades-2.png` (57 a 80, celda = número − 57) y `habilidades-ordenes.png` (las celdas 0 a 3 son las órdenes 120 a
+123, las cuatro del Cuervo Oscuro, y la 4 es la habilidad 76). El juego dibuja la 76 desde esa celda 4: su celda en
+`habilidades-2.png` no se ve. Una celda sin pintar es transparente: quedan así las habilidades 25, 29, 37, 53, 54, 58,
+59, 75 y 77 a 80, que en `skill.bmd` no tienen nombre ni datos, y la 50, que es de un monstruo. Si el servidor mandara
+una, la barra dibuja su casillero sin ícono, con el número de la tecla si lo tiene. `sombra-tecla.png` es la sombra de la
+esquina donde va ese número.
+
+Para cambiar un ícono en tu piel, editá su celda en el PNG y dejale el tamaño. No corras
+`docs/superpowers/mockups/skin-ejemplo/atlas-habilidades.py` para eso: ese script arma de nuevo todas las celdas a
+partir de las pinturas, que no están en el repositorio. Las pinturas las hizo un modelo de imágenes abierto (ver
+`LICENSE.txt`).
+
+Las barras de vida, maná y AG se arman de atrás para adelante con `barras-canal.png` y `ag-canal.png`, el relleno de
+cada una (`relleno-vida.png`, `relleno-veneno.png`, `relleno-mana.png`, `relleno-ag.png`), `filo.png` pegado a la
+punta del relleno y encima `barras-marco.png` y `ag-marco.png`. El aro tapa hasta 12 `dp` del relleno de vida y maná,
+y las garras 4 del de AG: por eso con un valor mayor que 0 el relleno ya cubre ese tramo y el valor reparte el resto
+(`barra-frente.rml`), así se ve aunque quede muy poco. Para cambiar una pieza, reemplazá su PNG a 4 píxeles por
+`dp` (las columnas de un relleno son todas iguales, porque se estira hasta el valor). La sombra que el riel de arriba
+echa sobre un relleno va pintada en sus filas (y en las de `filo.png`): un relleno tuyo la trae puesta. Con el mouse
+encima, una línea de `barra.rcss` rodea el relleno, y `barras-adornos.png` y `ag-adornos.png` (el aro y las garras,
+recortados del marco) la tapan donde tapan al relleno: si cambiás un marco, hacé de nuevo sus adornos con
+`python docs/superpowers/mockups/skin-ejemplo/barras.py <tu piel>` (Pillow y numpy).
+
+Los cuatro íconos del menú (`menu-grupo.png`, `menu-personaje.png`, `menu-inventario.png`, `menu-comandos.png`) son de
+11 × 11 `dp` y ya vienen en oro. Con el mouse encima o con su ventana abierta se dibuja arriba la versión más clara
+(`menu-*-dorado.png`), que sale del mismo `barras.py`.
+
+Letras: LatoLatin, SIL OFL 1.1 (ver `LICENSE.txt`). Salvo las barras y los íconos del menú, los demás PNG son dibujados para esta piel con
 `docs/superpowers/mockups/skin-ejemplo/export.js`; los del inventario están en `export-inventario.js`.
 Lo que se ve en cada caja vacía del equipo (`inventario-espada.png`, `inventario-casco.png` y las otras nueve) no es un dibujo:
 es la silueta de un objeto del juego, sacada de cómo lo dibuja el cliente, a 4 píxeles por `dp`.

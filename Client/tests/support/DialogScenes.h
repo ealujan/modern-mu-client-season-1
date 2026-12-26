@@ -37,6 +37,7 @@
 
 #include <array>
 #include <cstdint>
+#include <filesystem>
 #include <functional>
 #include <optional>
 #include <span>
@@ -96,6 +97,14 @@ struct DialogState
     // state's name does not tell it from that one, and a test asserts it). Empty for a state no other repeats.
     std::string sameAs{};
 };
+
+// 0x61ccb0's art of the dialogs: Message_box, ok, ok2, cancel and cancel2; the boxes' frame (Message_box1 and 2), the
+// paged arrows (CursorSitDown), 0xa8's button (win_button) and the bundle list's bar (win_scrollbar).
+inline constexpr std::array<std::uint16_t, 13> DialogArtSlots{0xf0, 0xf1,  0xf2,  0xf3,  0xf4,  0xfb, 0xfc,
+                                                              0x09, 0x646, 0x649, 0x10f, 0x667, 0x668};
+
+// The lines of after.txt, at `path`: what each recorded case left, without the header.
+[[nodiscard]] std::vector<std::string> RecordedAfterLines(const std::filesystem::path& path);
 
 // The 49 windows' states, in the order they are recorded.
 [[nodiscard]] std::span<const DialogState> DialogStates();
