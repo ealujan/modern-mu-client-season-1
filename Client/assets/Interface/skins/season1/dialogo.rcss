@@ -105,6 +105,7 @@ mu-img[tint="elegido"], mu-text[tint="elegido"] { mu-tint: 1 1 0.2 1; }
 .velo-fondo { left: 0dp; top: 0dp; height: 13dp; mu-tint: 1 1 1 0.5; }
 
 /* dialogo-paneles.rml: the panels' dialog. */
+.paneles-zona { left: 0dp; top: 0dp; width: 50dp; height: 18dp; }
 .paneles-caja { left: 214dp; width: 213dp; }
 .paneles-fondo { height: 18dp; }
 #paneles-reloj-fondo { left: 245dp; width: 150dp; height: 12dp; }

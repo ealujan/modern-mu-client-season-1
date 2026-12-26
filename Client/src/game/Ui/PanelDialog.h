@@ -25,6 +25,11 @@ namespace Client::Kernel
 class IOnScreenMessages;
 } // namespace Client::Kernel
 
+namespace Client::Ui
+{
+class DialogZones;
+} // namespace Client::Ui
+
 // The panel dialog, [0x7d53704] (0x65feb0, 0x1064 bytes; CL9 milestone 8, 06 § El diálogo de los paneles): a question
 // of up to ten lines with one or two buttons, which the packets (the 50 and the E5) open with 0x6600d0 and which
 // answers whoever opened it with a reason. The panel registry handles it (the key first, 0x657880; the step, 0x657930;
@@ -124,6 +129,9 @@ struct GAME_API PanelDialogState
     std::int32_t inputFilter = 0;
     // The shared EDIT's owner lends its cleanup; it runs after the answer, never during draw.
     std::function<void()> closeField{};
+    // MuRet's, outside the original's state: counts the openings, so that the documents' zones start over with each
+    // one. ResetThePanelDialog keeps it.
+    std::uint32_t openings = 0;
     // 0x65feb0: the four 0x32 × 0x12 buttons with their command (0, 1, 2 and 3). The drawing places them (0x660830).
     // Their ids come from the 0x5762eb0 counter (P-C97): MuRet gives them −1..−4, which do not clash with the old
     // windows' (P-C280).
@@ -214,13 +222,21 @@ ThePanelDialogKey(PanelDialogState& dialog, std::int32_t virtualKey, const Panel
 // that returns it).
 [[nodiscard]] bool ClickTheButton(OldButton& button, const OldWindowGlobals& globals, std::int32_t mouseX,
                                   std::int32_t mouseY);
+// The same with `box` in place of the button's.
+[[nodiscard]] bool ClickTheButtonIn(OldButton& button, const Rect& box, const OldWindowGlobals& globals,
+                                    std::int32_t mouseX, std::int32_t mouseY);
+// The box of the panels' button in `slot` (the OK, the Yes or Confirm 0; the No or Cancel 1): where the document put
+// it (its zone `boton`), or the button's own.
+[[nodiscard]] GAME_API Rect PanelButtonBox(const PanelDialogState& dialog, std::size_t button, int slot,
+                                           const DialogZones* zones);
 
 // 0x6605b0: open, the mouse over the box (0x140 − width / 2, 0x82 − height / 2) belongs to the UI; then the buttons
 // (0x45b200) or the timer, and the answer. With the own step (+8), nothing else: whoever set it calls it
 // (Guild::GuildPanels::StepTheDialog).
+// With `zones`, the buttons are pressed where the document put them.
 [[nodiscard]] GAME_API Core::Expected<void, std::string>
 StepThePanelDialog(PanelDialogState& dialog, const OldWindowGlobals& globals, std::int32_t mouseX, std::int32_t mouseY,
-                   std::uint32_t now, const PanelDialogAnswer& answer);
+                   std::uint32_t now, const PanelDialogAnswer& answer, const DialogZones* zones = nullptr);
 
 // 0x660830, the part the step reads: the box (0x6576a0: x 0xd6 and y 0x82 − height / 2, never under 40, or 10 with
 // +0xa24) and the buttons' y (y + 0x14, 15 per line, 17 with the field, 17 with the timer and 9), with their x.

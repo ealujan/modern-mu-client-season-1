@@ -374,6 +374,18 @@ void DialogModel::Fill(const Ui::DialogView& view)
     EachDialogField(m_shown, FieldsOfTheDialog(view), lists, m_fieldNames, fill);
 }
 
+namespace
+{
+// A single document's zone as its last layout left it, in whole units.
+std::optional<Ui::Rect> WholeZoneOf(const DocumentLayers& layers, std::string_view zone, int index)
+{
+    const std::optional<Gui::GuiBox> box = layers.ZoneBox(0, zone, index);
+    if (!box.has_value())
+        return std::nullopt;
+    return RectOf(*box);
+}
+} // namespace
+
 Core::Expected<std::unique_ptr<DialogWindows>, std::string> DialogWindows::Open(Gui::GuiHost& host)
 {
     std::unique_ptr<DialogWindows> windows(new DialogWindows());
@@ -393,6 +405,10 @@ Core::Expected<std::unique_ptr<DialogWindows>, std::string> DialogWindows::Open(
         *layers = std::move(opened).Value();
     }
     windows->m_zones.Set([raw = windows.get()](std::string_view zone, int index) { return raw->ZoneOf(zone, index); });
+    windows->m_panelZones.Set([raw = windows.get()](std::string_view zone, int index)
+                              { return WholeZoneOf(*raw->m_panelLayers, zone, index); });
+    windows->m_moveZones.Set([raw = windows.get()](std::string_view zone, int index)
+                             { return WholeZoneOf(*raw->m_moveLayers, zone, index); });
     return windows;
 }
 
@@ -405,6 +421,16 @@ std::optional<Ui::Rect> DialogWindows::ZoneOf(std::string_view zone, int index) 
     if (!box.has_value())
         return std::nullopt;
     return RectOf(*box);
+}
+
+const Ui::DialogZones& DialogWindows::PanelZones() const
+{
+    return m_panelZones;
+}
+
+const Ui::DialogZones& DialogWindows::MoveZones() const
+{
+    return m_moveZones;
 }
 
 const Ui::DialogZones& DialogWindows::Zones() const
@@ -437,6 +463,7 @@ void DialogWindows::ShowTheDialog(const Ui::DialogView& view)
     {
         m_panelModel.Fill(view);
         m_panelOpen = view.open;
+        m_panelZones.Seen(view.openings);
         return;
     }
     m_model.Fill(view);
@@ -456,6 +483,7 @@ void DialogWindows::Draw(Ui::DialogLayer layer, const Render::CanvasTransform& c
             return;
         m_panelLayers->Show(0, canvas);
         m_panelLayers->Draw(0, canvas, list);
+        m_panelZones.Drawn();
         return;
     }
     if (m_openLayer != layer)
@@ -470,6 +498,7 @@ void DialogWindows::ShowTheMoveWindow(const Hud::MoveWindowView& view)
 {
     m_moveModel.Fill(view);
     m_moveOpen = view.open;
+    m_moveZones.Seen(view.openings);
 }
 
 void DialogWindows::DrawTheMoveWindow(const Render::CanvasTransform& canvas, Render::GuiDrawList& list)
@@ -478,5 +507,6 @@ void DialogWindows::DrawTheMoveWindow(const Render::CanvasTransform& canvas, Ren
         return;
     m_moveLayers->Show(0, canvas);
     m_moveLayers->Draw(0, canvas, list);
+    m_moveZones.Drawn();
 }
 } // namespace Client::GameGui
