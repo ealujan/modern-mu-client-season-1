@@ -66,7 +66,11 @@ struct LabelGlobals
 // What the frame before leaves to the 2D pass of the next one in the game: the batch of its second cursor, and the DC
 // its last writers left. A test reads both from a real frame and holds every state to them.
 [[nodiscard]] BatchHandOff BatchAtTheStartOfTheTwoD();
-[[nodiscard]] LabelGlobals GlobalsAtTheStartOfTheTwoD();
+// The measure's height is the screen's.
+[[nodiscard]] LabelGlobals GlobalsAtTheStartOfTheTwoD(Core::PixelSize screen);
+// The same with the chat log in its window (F4): the frame before ends in the normal font, which the picked monster's
+// name draws with.
+[[nodiscard]] LabelGlobals GlobalsWithTheLogInItsWindow(Core::PixelSize screen);
 
 struct DrawnLabels
 {
@@ -101,7 +105,7 @@ struct DroppedItem
 // which says which are in view and where on the screen `world.projection` puts them.
 void DropFloorItems(HudWorld& world, std::span<const DroppedItem> items);
 
-// What a real game frame (the game scene at 1920 x 1080 with its documents) hands the labels' pieces.
+// What a real game frame (the game scene at `screen` with its documents) hands the labels' pieces.
 struct RealFrameSeams
 {
     // The batch at the end of a frame (the second cursor's "out") and at the next one's stage 1, with a gate's text
@@ -114,13 +118,20 @@ struct RealFrameSeams
     BatchHandOff atThePartyAfterAZenName{};
     // What the zen pile's name went out with.
     BatchHandOff theZenName{};
+    // The batch and the DC at the next stage 1 with the chat log in its window.
+    BatchHandOff atStageOneWithTheLogInItsWindow{};
+    LabelGlobals globalsWithTheLogInItsWindow{};
 };
 
-[[nodiscard]] RealFrameSeams ReadTheRealFrames();
+[[nodiscard]] RealFrameSeams ReadTheRealFrames(Core::PixelSize screen);
 
 // The press script played on the game scene at 1920 x 1080: each frame's line followed by LabelProbe. Every point on
 // an actor or an item is an edge of its pick, searched on a scout scene of the same state.
 [[nodiscard]] std::vector<std::string> PlayedLabelScript();
+// In Chaos Castle, with Alt's names on: a silent NPC picked hides them. In Lorencia, a silent NPC's bubble and, with
+// the chat log in its window, the picked monster's name. Their lines hold the DC's font too.
+[[nodiscard]] std::vector<std::string> PlayedCastleScript();
+[[nodiscard]] std::vector<std::string> PlayedQuietScript();
 
 // The five targets, Alt's latch and switch, the durability flag and the two queues' counts. The rand() is the frame
 // line's.

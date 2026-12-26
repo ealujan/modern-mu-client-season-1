@@ -46,6 +46,7 @@
 #include "Ui/PanelRegistry.h"
 #include "Ui/UiCanvas.h"
 #include "support/Bytes.h"
+#include "support/FontRecord.h"
 #include "support/GuiParity.h"
 #include "support/GuiScenes.h"
 #include "support/HudNoticeScenes.h"
@@ -87,6 +88,8 @@ constexpr std::uint16_t GateLevel = 7;
 // What a state gives the draw besides its world.
 struct LabelInputs
 {
+    // HUD frames drawn before the recorded one.
+    int framesBefore = 0;
     bool altDown = false;
     Ui::Point mouse = HudAway;
 };
@@ -100,7 +103,7 @@ int PixelOf(int reference, int pixels, int size)
     return reference < 0 ? -magnitude : magnitude;
 }
 
-// The world point that the flat projection of a HudScene puts on that point of 640 x 480, `raised` units below it.
+// The world point that the flat projection of a HudScene puts on that point of 640 x 480.
 glm::vec3 PointAt(const HudWorld& world, int referenceX, int referenceY)
 {
     const int x = PixelOf(referenceX, world.screen.width, 640);
@@ -165,6 +168,41 @@ void TextsOnTheEdges(HudWorld& world, LabelInputs&)
     QueueAGate(world, "Ultimo", 639, 479);
 }
 
+// Around the two sides where the box of a gate's 126 pixels of text is held: at 1024 x 768 between 600 and 601, and at
+// 1920 x 1080 between 619 and 620.
+void TextsByTheRight(HudWorld& world, LabelInputs&)
+{
+    QueueAGate(world, "Kalima", 600, 100);
+    QueueAGate(world, "Kalima", 601, 150);
+    QueueAGate(world, "Kalima", 619, 200);
+    QueueAGate(world, "Kalima", 620, 250);
+}
+
+// The same on the left: at 1920 x 1080 between 20 and 21, and at 1024 x 768 between 38 and 39.
+void TextsByTheLeft(HudWorld& world, LabelInputs&)
+{
+    QueueAGate(world, "Kalima", 20, 100);
+    QueueAGate(world, "Kalima", 21, 150);
+    QueueAGate(world, "Kalima", 38, 200);
+    QueueAGate(world, "Kalima", 39, 250);
+}
+
+// The last negative coordinate of each axis, and of both.
+void TextsAtMinusOne(HudWorld& world, LabelInputs&)
+{
+    QueueAGate(world, "Kalima", -1, 200);
+    QueueAGate(world, "Puerta", 320, -1);
+    QueueAGate(world, "Otra puerta", -1, -1);
+}
+
+// Past the right and the bottom the game drops nothing.
+void TextsPastTheScreen(HudWorld& world, LabelInputs&)
+{
+    QueueAGate(world, "Kalima", 640, 100);
+    QueueAGate(world, "Puerta", 700, 200);
+    QueueAGate(world, "Otra puerta", 320, 480);
+}
+
 void TextsOutside(HudWorld& world, LabelInputs&)
 {
     QueueAGate(world, "Kalima", -40, 200);
@@ -219,6 +257,14 @@ void MonsterAfterAGate(HudWorld& world, LabelInputs&)
 void AccentedMonster(HudWorld& world, LabelInputs&)
 {
     PickAMonster(world, "Ara\xF1\xE1");
+}
+
+// The longest name an actor's bytes hold here, in the narrowest world: it reaches no edge.
+void LongMonster260(HudWorld& world, LabelInputs&)
+{
+    PickAMonster(world, "Abcdefghi");
+    Open(world, Ui::InventoryPanel);
+    Open(world, Ui::EventNpcPanel);
 }
 
 // ---- the floor ---------------------------------------------------------------------------------------------------
@@ -356,6 +402,43 @@ void FloorBottomEdge(HudWorld& world, LabelInputs& inputs)
     DropWithAlt(world, inputs, ZenAt(80, 119));
 }
 
+template <std::size_t Count>
+void DropPilesWithAlt(HudWorld& world, LabelInputs& inputs, const std::array<DroppedItem, Count>& piles)
+{
+    inputs.altDown = true;
+    Drop(world, piles);
+}
+
+// A cell is 4 units of 640 x 480 and the name, of 48 pixels by 13, goes 15 units above it. Each of these piles stands
+// one cell from the next, around where the box is held or leaves the screen at one of the two sizes.
+void FloorByTheRight(HudWorld& world, LabelInputs& inputs)
+{
+    DropPilesWithAlt(
+        world, inputs,
+        std::array{ZenAt(156, 40, 1156), ZenAt(157, 50, 1157), ZenAt(158, 60, 1158), ZenAt(159, 70, 1159)});
+}
+
+void FloorByTheLeft(HudWorld& world, LabelInputs& inputs)
+{
+    DropPilesWithAlt(world, inputs,
+                     std::array{ZenAt(1, 40, 1001), ZenAt(2, 50, 1002), ZenAt(3, 60, 1003), ZenAt(4, 70, 1004)});
+}
+
+void FloorByTheTop(HudWorld& world, LabelInputs& inputs)
+{
+    DropPilesWithAlt(world, inputs, std::array{ZenAt(40, 3, 1003), ZenAt(80, 4, 1004)});
+}
+
+void FloorByTheBottom(HudWorld& world, LabelInputs& inputs)
+{
+    DropPilesWithAlt(world, inputs, std::array{ZenAt(40, 121, 1121), ZenAt(80, 122, 1122), ZenAt(120, 123, 1123)});
+}
+
+void FloorOffTheScreen(HudWorld& world, LabelInputs& inputs)
+{
+    DropPilesWithAlt(world, inputs, std::array{ZenAt(200, 60, 1200), ZenAt(80, 130, 1130)});
+}
+
 // 300 zen piles of as many amounts, in 10 columns and 30 rows.
 void FloorCrowd(HudWorld& world, LabelInputs& inputs)
 {
@@ -412,12 +495,26 @@ void BarPastTheCorner(HudWorld& world, LabelInputs&)
     QueueABar(world, 3, -30, -30);
 }
 
+// The frame after ThreeBars' own, with the one it left.
+void ThreeBarsSecondFrame(HudWorld& world, LabelInputs& inputs)
+{
+    ThreeBars(world, inputs);
+    inputs.framesBefore = 1;
+}
+
+// One bar of 30 units at that point of 640 x 480: the bar starts 25 units to the left and 12 below it.
+template <int X, int Y> void BarAt(HudWorld& world, LabelInputs&)
+{
+    QueueABar(world, 3, X, Y);
+}
+
 // ---- the table ---------------------------------------------------------------------------------------------------
 
 struct Staged
 {
     LabelState state;
     void (*setUp)(HudWorld&, LabelInputs&);
+    bool logInItsWindow = false;
 };
 
 using enum LabelLayer;
@@ -430,11 +527,17 @@ constexpr std::array Stages{
     Staged{{"texto-borde", Texts, "", "texto-tres"}, &TextsOnTheEdges},
     Staged{{"texto-fuera", Texts, "texto-nada", "texto-uno"}, &TextsOutside},
     Staged{{"texto-nada", Texts, "", "texto-uno"}, &NoText},
+    Staged{{"texto-borde-derecho", Texts, "", "texto-borde"}, &TextsByTheRight},
+    Staged{{"texto-borde-izquierdo", Texts, "", "texto-borde"}, &TextsByTheLeft},
+    Staged{{"texto-menos-uno", Texts, "texto-nada", "texto-borde"}, &TextsAtMinusOne},
+    Staged{{"texto-pasado", Texts, "", "texto-borde"}, &TextsPastTheScreen},
     Staged{{"monstruo", Names, "", "texto-nada"}, &Monster},
     Staged{{"monstruo-450", Names, "", "monstruo"}, &Monster450},
     Staged{{"monstruo-260", Names, "", "monstruo-450"}, &Monster260},
     Staged{{"monstruo-negrita", Names, "monstruo", ""}, &MonsterAfterAGate},
     Staged{{"monstruo-acentos", Names, "monstruo", ""}, &AccentedMonster},
+    Staged{{"monstruo-normal", Names, "monstruo", ""}, &Monster, true},
+    Staged{{"monstruo-260-largo", Names, "", "monstruo-260"}, &LongMonster260},
     Staged{{"piso-zen", Names, "", "monstruo"}, &FloorZen},
     Staged{{"piso-joya", Names, "", "piso-zen"}, &FloorJewel},
     Staged{{"piso-arcangel", Names, "", "piso-joya"}, &FloorArchangel},
@@ -444,21 +547,22 @@ constexpr std::array Stages{
     Staged{{"piso-nivel-bajo", Names, "", "piso-nivel-0"}, &FloorSword<1>},
     Staged{{"piso-nivel-medio", Names, "", "piso-nivel-bajo"}, &FloorSword<3>},
     Staged{{"piso-nivel-alto", Names, "", "piso-nivel-medio"}, &FloorSword<5>},
+    Staged{{"piso-nivel-6", Names, "piso-nivel-alto", ""}, &FloorSword<6>},
     Staged{{"piso-nivel-7", Names, "", "piso-nivel-alto"}, &FloorSword<7>},
     Staged{{"piso-con-suerte", Names, "", "piso-nivel-0"}, &FloorSwordWithLuck},
     Staged{{"piso-blanco", Names, "", "piso-hereda-ale"}, &FloorUnpaintedFirst},
     Staged{{"piso-hereda-corazon", Names, "", "piso-zen"}, &FloorInherits<Codes::Heart, 1>},
     Staged{{"piso-hereda-caja-2", Names, "", "piso-zen"}, &FloorInherits<Codes::BoxOfLuck, 1>},
     Staged{{"piso-hereda-caja-5", Names, "", "piso-zen"}, &FloorInherits<Codes::BoxOfLuck, 3>},
-    Staged{{"piso-hereda-caja-6", Names, "", "piso-zen"}, &FloorInherits<Codes::BoxOfLuck, 5>},
+    Staged{{"piso-hereda-caja-6", Names, "piso-hereda-ale", ""}, &FloorInherits<Codes::BoxOfLuck, 5>},
     Staged{{"piso-hereda-caja-7", Names, "", "piso-zen"}, &FloorInherits<Codes::BoxOfLuck, 6>},
-    Staged{{"piso-hereda-caja-8", Names, "", "piso-zen"}, &FloorInherits<Codes::BoxOfLuck, 8>},
+    Staged{{"piso-hereda-caja-8", Names, "piso-hereda-ale", ""}, &FloorInherits<Codes::BoxOfLuck, 8>},
     Staged{{"piso-hereda-ale", Names, "", "piso-zen"}, &FloorInherits<Codes::Ale, 1>},
-    Staged{{"piso-hereda-orbe", Names, "", "piso-zen"}, &FloorInherits<Codes::OrbOfSummoning, 0>},
+    Staged{{"piso-hereda-orbe", Names, "piso-hereda-pocion-asedio", ""}, &FloorInherits<Codes::OrbOfSummoning, 0>},
     Staged{{"piso-hereda-anillo", Names, "", "piso-zen"}, &FloorInherits<Codes::TransformationRing, 0>},
     Staged{{"piso-hereda-pocion-asedio", Names, "", "piso-zen"}, &FloorInherits<Codes::SiegePotion, 0>},
     Staged{{"piso-hereda-contrato", Names, "", "piso-zen"}, &FloorInherits<Codes::ContractSummon, 0>},
-    Staged{{"piso-hereda-orden", Names, "", "piso-zen"}, &FloorInherits<Codes::OrderGuardianLifeStone, 0>},
+    Staged{{"piso-hereda-orden", Names, "piso-hereda-piedra", ""}, &FloorInherits<Codes::OrderGuardianLifeStone, 0>},
     Staged{{"piso-hereda-piedra", Names, "", "piso-zen"}, &FloorInherits<Codes::OrderGuardianLifeStone, 1>},
     Staged{{"piso-pergamino", Names, "", "piso-blanco"}, &FloorScroll},
     Staged{{"piso-mouse", Names, "", "piso-zen"}, &FloorUnderTheMouse},
@@ -466,6 +570,11 @@ constexpr std::array Stages{
     Staged{{"piso-encimados", Names, "", "piso-zen"}, &FloorStacked},
     Staged{{"piso-borde-izquierdo", Names, "", "piso-zen"}, &FloorLeftEdge},
     Staged{{"piso-borde-abajo", Names, "", "piso-zen"}, &FloorBottomEdge},
+    Staged{{"piso-por-la-derecha", Names, "", "piso-zen"}, &FloorByTheRight},
+    Staged{{"piso-por-la-izquierda", Names, "", "piso-borde-izquierdo"}, &FloorByTheLeft},
+    Staged{{"piso-por-arriba", Names, "", "piso-zen"}, &FloorByTheTop},
+    Staged{{"piso-por-abajo", Names, "", "piso-borde-abajo"}, &FloorByTheBottom},
+    Staged{{"piso-fuera", Names, "", "piso-zen"}, &FloorOffTheScreen},
     Staged{{"piso-300-nombres", Names, "", "piso-zen"}, &FloorCrowd},
     Staged{{"piso-sin-nombre", Names, "", "piso-zen"}, &FloorUnwritten},
     Staged{{"barra-0", LifeBars, "", "texto-nada"}, &Bar<0>},
@@ -477,6 +586,15 @@ constexpr std::array Stages{
     Staged{{"barra-derecha", LifeBars, "", "barra-3"}, &BarOnTheRight},
     Staged{{"barra-abajo", LifeBars, "", "barra-3"}, &BarAtTheBottom},
     Staged{{"barra-negativa", LifeBars, "", "barra-3"}, &BarPastTheCorner},
+    Staged{{"barras-tres-segundo", LifeBars, "", "barras-tres"}, &ThreeBarsSecondFrame},
+    Staged{{"barra-derecha-611", LifeBars, "", "barra-derecha"}, &BarAt<611, 100>},
+    Staged{{"barra-derecha-612", LifeBars, "", "barra-derecha-611"}, &BarAt<612, 110>},
+    Staged{{"barra-abajo-415", LifeBars, "", "barra-abajo"}, &BarAt<100, 415>},
+    Staged{{"barra-abajo-416", LifeBars, "", "barra-abajo-415"}, &BarAt<120, 416>},
+    Staged{{"barra-izquierda-25", LifeBars, "", "barra-negativa"}, &BarAt<25, 200>},
+    Staged{{"barra-izquierda-24", LifeBars, "", "barra-izquierda-25"}, &BarAt<24, 210>},
+    Staged{{"barra-arriba-12", LifeBars, "", "barra-negativa"}, &BarAt<200, -12>},
+    Staged{{"barra-arriba-13", LifeBars, "", "barra-arriba-12"}, &BarAt<220, -13>},
 };
 
 // ---- the draw ----------------------------------------------------------------------------------------------------
@@ -491,13 +609,16 @@ std::string Replaced(std::string text, std::string_view from, std::string_view t
 // TextTap's texts with each font by its name (support/FontRecord.h's), as the fake letters are alike in all of them.
 std::string WithFontNames(std::string texts)
 {
-    constexpr std::array<std::string_view, 5> Fonts{"normal", "bold", "bigbold", "other12", "credits"};
-    for (std::size_t font = 0; font < Fonts.size(); ++font)
-        texts = Replaced(std::move(texts), std::format("D{}:", font), std::format("{}:", Fonts[font]));
+    constexpr std::array Fonts{Render::Text::FontKind::Normal, Render::Text::FontKind::Bold,
+                               Render::Text::FontKind::BigBold, Render::Text::FontKind::OtherFace12,
+                               Render::Text::FontKind::Credits};
+    for (const Render::Text::FontKind font : Fonts)
+        texts =
+            Replaced(std::move(texts), std::format("D{}:", static_cast<int>(font)), std::format("{}:", FontName(font)));
     return texts;
 }
 
-void Begin(HudScene& scene)
+void Begin(HudScene& scene, const LabelGlobals& globals)
 {
     StartTheHudScene(scene);
     Session::RuntimeStates& runtime = scene.world.States();
@@ -506,7 +627,6 @@ void Begin(HudScene& scene)
     const BatchHandOff batch = BatchAtTheStartOfTheTwoD();
     scene.sprites.SetBlend(batch.blend);
     scene.sprites.SetColor(batch.color);
-    const LabelGlobals globals = GlobalsAtTheStartOfTheTwoD();
     Kernel::HudState& hud = scene.world.Hud();
     hud.dcFont = globals.font;
     hud.textColors = globals.colors;
@@ -567,15 +687,20 @@ struct Cut
     std::optional<std::size_t> vertices;
     BatchHandOff handOff{};
     LabelGlobals globals{};
+    std::uint32_t random = 0;
+    // The texts drawn since the cut before.
+    std::string texts;
 };
 
-void Note(Cut& cut, const HudScene& scene)
+void Note(Cut& cut, HudScene& scene)
 {
     if (cut.vertices)
         return;
     cut.vertices = scene.sprites.Vertices().size();
     cut.handOff = HandOffOf(scene.sprites);
     cut.globals = GlobalsOf(scene.world);
+    cut.random = scene.random.State();
+    cut.texts = scene.tap.Take();
 }
 
 // The HUD's frame with the cuts around stage 5: after the party's bars (stage 3) and at the status icons (stage 6).
@@ -611,7 +736,20 @@ Queues QueuesOf(Kernel::WorldState& world)
     return {world.WorldTexts().size(), world.HealthBars().size()};
 }
 
-std::string AfterOf(HudScene& scene, Queues queued, std::uint32_t before, std::string_view error)
+// What the recorded piece drew and left: its rand(), the batch after it and its texts.
+struct Piece
+{
+    std::uint64_t randoms = 0;
+    BatchHandOff handOff{};
+    std::string texts;
+};
+
+Piece PieceSince(HudScene& scene, std::uint32_t before)
+{
+    return {RandomsBetween(before, scene.random.State()), HandOffOf(scene.sprites), scene.tap.Take()};
+}
+
+std::string AfterOf(HudScene& scene, Queues queued, const Piece& piece, std::string_view error)
 {
     Kernel::WorldState& world = scene.world;
     const Queues left = QueuesOf(world);
@@ -620,11 +758,11 @@ std::string AfterOf(HudScene& scene, Queues queued, std::uint32_t before, std::s
     const auto errors = std::ranges::count(scene.sink.levels, Core::LogLevel::Error);
     return std::format("rand=+{} queued={}/{} left={}/{} alt={}/{} targets={},{},{},{},{} width={} stopped=[{}] "
                        "errors={} color={} texts[{}]",
-                       RandomsBetween(before, scene.random.State()), queued.texts, queued.bars, left.texts, left.bars,
+                       piece.randoms, queued.texts, queued.bars, left.texts, left.bars,
                        world.GameUi().keyLatches[Ui::AltVirtualKey], static_cast<int>(world.GameUi().altNames),
                        targets[0], targets[1], targets[2], targets[3], targets[4],
-                       Ui::PanelRegistry(world, scratch).WorldWidth(), error, errors,
-                       HandOffText(HandOffOf(scene.sprites)), WithFontNames(scene.tap.Take()));
+                       Ui::PanelRegistry(world, scratch).WorldWidth(), error, errors, HandOffText(piece.handOff),
+                       WithFontNames(piece.texts));
 }
 
 std::vector<DrawnVertex> Slice(const HudScene& scene, std::size_t from, std::size_t to)
@@ -632,6 +770,30 @@ std::vector<DrawnVertex> Slice(const HudScene& scene, std::size_t from, std::siz
     const auto name = [&scene](std::optional<Render::TextureSlot> slot) { return HudTextureName(scene.store, slot); };
     const std::vector<DrawnVertex> all = VerticesOf(scene.sprites, name);
     return {all.begin() + static_cast<std::ptrdiff_t>(from), all.begin() + static_cast<std::ptrdiff_t>(to)};
+}
+
+// Stage 5, between its cuts in the HUD's frame, after the frames before it.
+void DrawTheBars(HudScene& scene, const LabelState& state, const LabelInputs& inputs, DrawnLabels& result,
+                 std::string error)
+{
+    for (int frame = 0; frame < inputs.framesBefore; ++frame)
+    {
+        Cut skippedFrom;
+        Cut skippedTo;
+        error += DrawTheHudCuts(scene, inputs, skippedFrom, skippedTo);
+    }
+    const Queues queued = QueuesOf(scene.world);
+    Cut from;
+    Cut to;
+    error += DrawTheHudCuts(scene, inputs, from, to);
+    ASSERT_TRUE(from.vertices && to.vertices) << state.name << ": the HUD never reached a cut";
+    result.in = from.handOff;
+    result.inGlobals = from.globals;
+    result.drawn.handOff = to.handOff;
+    result.outGlobals = to.globals;
+    result.drawn.vertices = Slice(scene, *from.vertices, *to.vertices);
+    result.after =
+        AfterOf(scene, queued, {RandomsBetween(from.random, to.random), to.handOff, std::move(to.texts)}, error);
 }
 
 // The layer's piece of the frame: stages 1 and 2 in their order, then the HUD for the bars.
@@ -657,7 +819,7 @@ void DrawTheLayer(HudScene& scene, const LabelState& state, const LabelInputs& i
     {
         readOut();
         result.drawn.vertices = Slice(scene, 0, afterOne);
-        result.after = AfterOf(scene, queued, before, error);
+        result.after = AfterOf(scene, queued, PieceSince(scene, before), error);
         return;
     }
     if (state.layer == LabelLayer::Names)
@@ -671,20 +833,10 @@ void DrawTheLayer(HudScene& scene, const LabelState& state, const LabelInputs& i
     {
         readOut();
         result.drawn.vertices = Slice(scene, afterOne, scene.sprites.Vertices().size());
-        result.after = AfterOf(scene, queued, before, error);
+        result.after = AfterOf(scene, queued, PieceSince(scene, before), error);
         return;
     }
-    Cut from;
-    Cut to;
-    before = scene.random.State();
-    error += DrawTheHudCuts(scene, inputs, from, to);
-    ASSERT_TRUE(from.vertices && to.vertices) << state.name << ": the HUD never reached a cut";
-    result.in = from.handOff;
-    result.inGlobals = from.globals;
-    result.drawn.handOff = to.handOff;
-    result.outGlobals = to.globals;
-    result.drawn.vertices = Slice(scene, *from.vertices, *to.vertices);
-    result.after = AfterOf(scene, queued, before, error);
+    DrawTheBars(scene, state, inputs, result, std::move(error));
 }
 } // namespace
 
@@ -712,10 +864,9 @@ LabelGlobals GlobalsOf(const Kernel::WorldState& world)
 
 std::string GlobalsText(const LabelGlobals& globals)
 {
-    return std::format("font={} text={:08x} background={:08x} measure={}x{} durability={}",
-                       static_cast<int>(globals.font), Render::BitsOf(globals.colors.text),
-                       Render::BitsOf(globals.colors.background), globals.measureWidth, globals.measureHeight,
-                       static_cast<int>(globals.durabilityWarning));
+    return std::format("font={} text={:08x} background={:08x} measure={}x{} durability={}", FontName(globals.font),
+                       Render::BitsOf(globals.colors.text), Render::BitsOf(globals.colors.background),
+                       globals.measureWidth, globals.measureHeight, static_cast<int>(globals.durabilityWarning));
 }
 
 BatchHandOff BatchAtTheStartOfTheTwoD()
@@ -723,13 +874,20 @@ BatchHandOff BatchAtTheStartOfTheTwoD()
     return {.color = {1.0f, 1.0f, 1.0f, 1.0f}, .blend = Render::BlendMode::Alpha, .alphaTest = true, .texture = true};
 }
 
-LabelGlobals GlobalsAtTheStartOfTheTwoD()
+LabelGlobals GlobalsAtTheStartOfTheTwoD(Core::PixelSize screen)
 {
     return {.font = Render::Text::FontKind::Bold,
             .colors = {.text = Render::PackedColor{0x8050c8ffu}, .background = Render::PackedColor{0x80000000u}},
             .measureWidth = 0,
-            .measureHeight = 6,
+            .measureHeight = screen.height == 1080 ? 6 : 8,
             .durabilityWarning = 0};
+}
+
+LabelGlobals GlobalsWithTheLogInItsWindow(Core::PixelSize screen)
+{
+    LabelGlobals globals = GlobalsAtTheStartOfTheTwoD(screen);
+    globals.font = Render::Text::FontKind::Normal;
+    return globals;
 }
 
 DrawnLabels DrawnLabelState(const LabelState& state, Core::PixelSize screen, const Tables::GameData& data)
@@ -744,7 +902,7 @@ DrawnLabels DrawnLabelState(const LabelState& state, Core::PixelSize screen, con
         return result;
     }
     HudScene scene(data, screen);
-    Begin(scene);
+    Begin(scene, staged->logInItsWindow ? GlobalsWithTheLogInItsWindow(screen) : GlobalsAtTheStartOfTheTwoD(screen));
     LabelInputs inputs;
     HudWorld world = scene.AsWorld();
     staged->setUp(world, inputs);
