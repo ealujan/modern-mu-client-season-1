@@ -1,6 +1,7 @@
 <rml>
 <head>
     <link type="text/rcss" href="inventario.rcss"/>
+    <link type="text/rcss" href="celdas.rcss"/>
 </head>
 <body data-model="inventory" data-class-beside="neighborOpen">
 <!-- 18. 0x5f2340, from the window's corner. -->

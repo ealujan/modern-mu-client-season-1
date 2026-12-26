@@ -422,10 +422,8 @@ Core::Expected<void, std::string> StepTheOldWindows(const Ui::GameUiContext& con
 
 // The siege list in mode 3, which with 0x6689d0 joins the windows with a grid.
 constexpr std::int32_t SiegeListWithInventory = 3;
-// 0x449c00: the trainer's box, and its fixed grid of 0x44ad10 and 0x44aca0.
+// 0x449c00: the trainer's box.
 constexpr std::int32_t TrainerWithBox = 3;
-constexpr std::int32_t TrainerBoxLeft = 0x113;
-constexpr std::int32_t TrainerBoxTop = 0x6e;
 constexpr std::uint16_t RepairButtonLevel = 0x32;
 constexpr std::uint16_t PersonalShopLevel = 6;
 // 0x41ed10(0x1d, 0, 0): the sound of picking up from the grid (0x5c587a).
@@ -447,12 +445,12 @@ constexpr std::uint8_t NoWarningAnswer = 0xff;
 // 0x5c4b04..0x5c4b22: Ctrl with Q, W or E puts the item under the mouse in that quick slot, with its level.
 constexpr std::array<char, 3> CtrlQuickSlotLetters{'Q', 'W', 'E'};
 constexpr GameKey CtrlKey{Key::Ctrl, 0x11};
-// 0x5e58f0..0x5e58fe: the personal shops' 8 × 4 grid (0x78ab0b8), from (x + 15, y + 0x6e).
-constexpr std::int32_t ShopGridLeft = 15;
-constexpr std::int32_t ShopGridTop = 0x6e;
+// 0x5e58f0..0x5e58fe: the personal shops' 8 × 4 grid (0x78ab0b8).
 constexpr std::int32_t ShopGridColumns = 8;
 constexpr std::int32_t ShopGridRows = 4;
 constexpr std::uint8_t HoveredMark = 2;
+// 0xbe by 0x1b1: the event NPCs' windows, which have no layout yet.
+constexpr Kernel::LayoutBox EventNpcWindow{0, 0, 190, 433};
 // 0x5aed40: 0x78abb28 at 2 with the trade's own grid (0x78a92a8), at 3 with the other's (0x78a5a20) and at 5 with the
 // shop's while viewing another's (0x78ab0b8).
 constexpr std::int32_t OwnTradeTooltip = 2;
@@ -1268,13 +1266,14 @@ Core::Expected<void, std::string> StepTheTradeGrids(const Ui::GameUiContext& con
                                                     Ui::PanelRegistry& panels)
 {
     Kernel::TradeState& trade = context.world.Trade();
-    const auto scan = [&](const HoverGrid& grid, std::int32_t top) -> Core::Expected<void, std::string>
+    const auto scan = [&](const HoverGrid& grid, const Kernel::LayoutBox& box) -> Core::Expected<void, std::string>
     {
         if (context.world.GameUi().field5767954 > 0 || context.world.GameUi().field78abb39 != 0 ||
             context.world.Cursor().count > 0)
             return {};
         context.world.GameUi().shopGridHovered = 0;
-        const std::int32_t left = context.world.Hud().tradeX + 15;
+        const std::int32_t left = context.world.Hud().tradeX + box.left;
+        const std::int32_t top = context.world.Hud().tradeY + box.top;
         for (std::int32_t row = 0; row < Kernel::TradeGridRows; ++row)
         {
             for (std::int32_t column = 0; column < Kernel::TradeGridColumns; ++column)
@@ -1296,11 +1295,11 @@ Core::Expected<void, std::string> StepTheTradeGrids(const Ui::GameUiContext& con
         return {};
     };
     if (auto other = scan(HoverGrid{.cells = trade.otherGrid, .place = Ui::HoveredItem::Place::OtherTradeCell},
-                          context.world.Hud().tradeY + 0x46);
+                          context.world.Hud().tradeLayout.otherGrid);
         !other.HasValue())
         return other;
     return scan(HoverGrid{.cells = trade.ownGrid, .place = Ui::HoveredItem::Place::OwnTradeCell},
-                context.world.Hud().tradeY + 0x10e);
+                context.world.Hud().tradeLayout.ownGrid);
 }
 
 // 0x5e58ea..0x5e5904 (CL9 milestone 7, 08 P-C208 b): 0x5c4110(x + 15, y + 0x6e, 0x78ab0b8, 8, 4, 0) with the corner
@@ -1314,8 +1313,8 @@ Core::Expected<void, std::string> StepTheShopGrid(const Ui::GameUiContext& conte
         return {};
     context.world.GameUi().shopGridHovered = 0;
     const Kernel::PersonalShopState& shops = context.world.PersonalShop();
-    const std::int32_t left = shops.windowX + ShopGridLeft;
-    const std::int32_t top = shops.windowY + ShopGridTop;
+    const std::int32_t left = shops.windowX + shops.layout.grid.left;
+    const std::int32_t top = shops.windowY + shops.layout.grid.top;
     const std::span<Kernel::ItemState> cells(context.world.Inventory().secondCells);
     for (std::int32_t row = 0; row < ShopGridRows; ++row)
     {
@@ -1347,7 +1346,12 @@ Core::Expected<void, std::string> StepTheNpcWindowGrids(const Ui::GameUiContext&
 {
     const Ui::PanelState& state = context.world.Panels();
     Kernel::NpcGrids& grids = context.world.NpcGrids();
-    const std::int32_t npcLeft = context.world.GameUi().npcWindowX + 0xf;
+    const Kernel::NpcWindowLayouts& layouts = context.world.GameUi().npcLayouts;
+    const auto step = [&](const HoverGrid& grid, const Kernel::LayoutBox& box)
+    {
+        return StepTheGrid(context, states, panels, grid, context.world.GameUi().npcWindowX + box.left,
+                           context.world.GameUi().npcWindowY + box.top);
+    };
     const HoverGrid npcGrid{.cells = grids.grid,
                             .place = Ui::HoveredItem::Place::NpcGridCell,
                             .rows = static_cast<std::int32_t>(Kernel::NpcGridCellCount) / Kernel::NpcGridColumns,
@@ -1357,19 +1361,16 @@ Core::Expected<void, std::string> StepTheNpcWindowGrids(const Ui::GameUiContext&
     {
         HoverGrid shop = npcGrid;
         shop.kind = ShopGridKind;
-        if (auto hovered =
-                StepTheGrid(context, states, panels, shop, npcLeft, context.world.GameUi().npcWindowY + 0x32);
-            !hovered.HasValue())
+        if (auto hovered = step(shop, layouts.shop.grid); !hovered.HasValue())
             return hovered;
     }
     if (panels.IsOpen(Ui::WarehousePanel))
     {
-        if (auto hovered =
-                StepTheGrid(context, states, panels, npcGrid, npcLeft, context.world.GameUi().npcWindowY + 0x32);
-            !hovered.HasValue())
+        if (auto hovered = step(npcGrid, layouts.vault.grid); !hovered.HasValue())
             return hovered;
     }
-    if ((panels.IsOpen(Ui::ChaosBoxPanel) && grids.chaosMixState != 1) ||
+    const bool chaosBoxOpen = panels.IsOpen(Ui::ChaosBoxPanel);
+    if ((chaosBoxOpen && grids.chaosMixState != 1) ||
         (panels.IsOpen(Ui::CastleSiegeListPanel) && state.delegated.castleSiegeListMode == SiegeListWithInventory &&
          Ui::HeroCanCraftAtTheCastle(context.world)))
     {
@@ -1378,9 +1379,7 @@ Core::Expected<void, std::string> StepTheNpcWindowGrids(const Ui::GameUiContext&
                               .rows = Kernel::ChaosBoxRows,
                               .kind = 0,
                               .grid = Kernel::CursorGrid::ChaosBox};
-        if (auto hovered =
-                StepTheGrid(context, states, panels, chaos, npcLeft, context.world.GameUi().npcWindowY + 0x6e);
-            !hovered.HasValue())
+        if (auto hovered = step(chaos, Kernel::ChaosGridOf(layouts, chaosBoxOpen)); !hovered.HasValue())
             return hovered;
     }
     return {};
@@ -1419,7 +1418,7 @@ Core::Expected<void, std::string> StepTheOtherGrids(const Ui::GameUiContext& con
         if (auto shop = StepTheShopGrid(context, states, panels); !shop.HasValue())
             return shop;
     }
-    // 0x5e58f2: 0x44ad10, with 0x724580 at 3, 0x5c4110(0x113, 0x6e, 0x723c80, 8, 4, 0).
+    // 0x5e58f2: 0x44ad10, with 0x724580 at 3, 0x5c4110(0x113, 0x6e, 0x723c80, 8, 4, 0), on the screen.
     if (state.delegated.trainer == TrainerWithBox)
     {
         const HoverGrid trainer{.cells = context.world.NpcGrids().trainerBox,
@@ -1427,8 +1426,8 @@ Core::Expected<void, std::string> StepTheOtherGrids(const Ui::GameUiContext& con
                                 .rows = Kernel::ChaosBoxRows,
                                 .kind = 0,
                                 .grid = Kernel::CursorGrid::TrainerBox};
-        if (auto hovered = StepTheGrid(context, states, panels, trainer, TrainerBoxLeft, TrainerBoxTop);
-            !hovered.HasValue())
+        const Kernel::LayoutBox& box = context.world.GameUi().npcLayouts.trainer.grid;
+        if (auto hovered = StepTheGrid(context, states, panels, trainer, box.left, box.top); !hovered.HasValue())
             return hovered;
     }
     StepTheSetLabel(context);
@@ -1448,32 +1447,32 @@ void NoteTheMouseOverTheWindows(const Ui::GameUiContext& context, Ui::PanelRegis
         world.GameUi().mouseOnUi = 1;
     const std::int32_t npcX = world.GameUi().npcWindowX;
     const std::int32_t npcY = world.GameUi().npcWindowY;
-    const auto overTheNpcWindow = [&context, &world, npcX, npcY]
+    const auto overTheWindow = [&context, &world](std::int32_t left, std::int32_t top, const Kernel::LayoutBox& window)
     {
-        if (InRect(context, npcX, npcY, npcX + 0xbe, npcY + 0x1b1))
+        if (InRect(context, left, top, left + window.width, top + window.height))
             world.GameUi().mouseOnUi = 1;
     };
+    const Kernel::NpcWindowLayouts& layouts = world.GameUi().npcLayouts;
     if (panels.IsOpen(Ui::NpcShopPanel))
-        overTheNpcWindow();
+        overTheWindow(npcX, npcY, layouts.shop.window);
     if (panels.IsOpen(Ui::WarehousePanel))
-        overTheNpcWindow();
-    if (panels.IsOpen(Ui::ChaosBoxPanel) ||
+        overTheWindow(npcX, npcY, layouts.vault.window);
+    const bool chaosBoxOpen = panels.IsOpen(Ui::ChaosBoxPanel);
+    if (chaosBoxOpen ||
         (panels.IsOpen(Ui::CastleSiegeListPanel) && state.delegated.castleSiegeListMode == SiegeListWithInventory &&
          Ui::HeroCanCraftAtTheCastle(context.world)))
-        overTheNpcWindow();
+        overTheWindow(npcX, npcY, chaosBoxOpen ? layouts.chaosBox.window : layouts.castleCraft.window);
     // 0x5e4e34..0x5e4e7b: the mouse over the trade window (0xbe × 0x1b1 from 0x78a5a1c and 0x78a5a18).
-    if (panels.IsOpen(Ui::TradePanel) &&
-        InRect(context, world.Hud().tradeX, world.Hud().tradeY, world.Hud().tradeX + 0xbe, world.Hud().tradeY + 0x1b1))
-        world.GameUi().mouseOnUi = 1;
+    if (panels.IsOpen(Ui::TradePanel))
+        overTheWindow(world.Hud().tradeX, world.Hud().tradeY, world.Hud().tradeLayout.window);
     // 0x5e4e76..0x5e4ed0: with one of the event NPCs' windows, the mouse over its corner (0x78aba28, set by its step
     // and its draw) belongs to the UI.
     if (panels.IsOpen(Ui::EventNpcPanel) || panels.IsOpen(Ui::SecondEventNpcPanel))
-        overTheNpcWindow();
+        overTheWindow(npcX, npcY, EventNpcWindow);
     // 0x5e4ed7..0x5e4f31: the mouse over the personal shops window (0xbe × 0x1b1 from 0x78aba58 and 0x78aba5c).
     const Kernel::PersonalShopState& shops = world.PersonalShop();
-    if ((panels.IsOpen(Ui::PersonalShopPanel) || panels.IsOpen(Ui::OtherShopPanel)) &&
-        InRect(context, shops.windowX, shops.windowY, shops.windowX + 0xbe, shops.windowY + 0x1b1))
-        world.GameUi().mouseOnUi = 1;
+    if (panels.IsOpen(Ui::PersonalShopPanel) || panels.IsOpen(Ui::OtherShopPanel))
+        overTheWindow(shops.windowX, shops.windowY, shops.layout.window);
 }
 
 void WarnTheItems(const Ui::GameUiContext& context)
@@ -1560,13 +1559,13 @@ Core::Expected<void, std::string> StepTheInventorySiblings(const Ui::GameUiConte
 }
 
 Core::Expected<bool, std::string> DropOnTheNpcWindow(const Ui::GameUiContext& context,
-                                                     const Items::InventoryMoveContext& moves, std::int32_t top,
-                                                     Kernel::CursorGrid grid)
+                                                     const Items::InventoryMoveContext& moves,
+                                                     const Kernel::LayoutBox& box, Kernel::CursorGrid grid)
 {
     return Items::DropOnOtherGrid(moves, Items::OtherGridDrop{.mouseX = context.mouseX,
                                                               .mouseY = context.mouseY,
-                                                              .left = context.world.GameUi().npcWindowX + 0xf,
-                                                              .top = context.world.GameUi().npcWindowY + top,
+                                                              .left = context.world.GameUi().npcWindowX + box.left,
+                                                              .top = context.world.GameUi().npcWindowY + box.top,
                                                               .grid = grid});
 }
 
@@ -1578,12 +1577,25 @@ Core::Expected<bool, std::string> DropOnThePersonalShop(const Ui::GameUiContext&
     return Items::DropOnTheShopGrid(moves,
                                     Items::GridDrop{.mouseX = context.mouseX,
                                                     .mouseY = context.mouseY,
-                                                    .left = shops.windowX + ShopGridLeft,
-                                                    .top = shops.windowY + ShopGridTop,
+                                                    .left = shops.windowX + shops.layout.grid.left,
+                                                    .top = shops.windowY + shops.layout.grid.top,
                                                     .inventoryOpen = false,
                                                     .panels = nullptr},
                                     [](Kernel::WorldState& shopWorld)
                                     { PersonalShop::OpenTheShopDialog(shopWorld, PersonalShop::ShopPriceMode); });
+}
+
+// 0x5deb1c..0x5deb43: 0x5ca250(x + 15, y + 0x10e, 0x78a92a8, 8, 4, 1), the trade's own grid.
+Core::Expected<bool, std::string> DropOnTheTradeWindow(const Ui::GameUiContext& context,
+                                                       const Items::InventoryMoveContext& moves)
+{
+    const Kernel::LayoutBox& own = context.world.Hud().tradeLayout.ownGrid;
+    return Items::DropOnTheTradeGrid(moves, Items::GridDrop{.mouseX = context.mouseX,
+                                                            .mouseY = context.mouseY,
+                                                            .left = context.world.Hud().tradeX + own.left,
+                                                            .top = context.world.Hud().tradeY + own.top,
+                                                            .inventoryOpen = false,
+                                                            .panels = nullptr});
 }
 
 // 0x5deb11..0x5dec41: the grids other than the inventory's, each with its IsOpen; true if the item stayed in one.
@@ -1597,30 +1609,29 @@ Core::Expected<bool, std::string> DropOnTheOtherGrids(const Ui::GameUiContext& c
         inAGrid = inAGrid || (dropped.HasValue() && dropped.Value());
         return dropped.HasValue();
     };
-    // 0x5deb1c..0x5deb43: 0x5ca250(x + 15, y + 0x10e, 0x78a92a8, 8, 4, 1), with edi at 1 from 0x5d8df3.
+    // 0x5deb1c: with edi at 1 from 0x5d8df3.
     if (panels.IsOpen(Ui::TradePanel))
     {
-        if (auto inTrade = Items::DropOnTheTradeGrid(moves, Items::GridDrop{.mouseX = context.mouseX,
-                                                                            .mouseY = context.mouseY,
-                                                                            .left = context.world.Hud().tradeX + 15,
-                                                                            .top = context.world.Hud().tradeY + 0x10e,
-                                                                            .inventoryOpen = false,
-                                                                            .panels = nullptr});
-            !add(inTrade))
+        if (auto inTrade = DropOnTheTradeWindow(context, moves); !add(inTrade))
             return inTrade;
     }
+    const Kernel::NpcWindowLayouts& layouts = context.world.GameUi().npcLayouts;
     // 0x5deb57: 0x5ca250(x + 0xf, y + 0x32, 0x78a7070, 8, 0xf, 2).
     if (panels.IsOpen(Ui::WarehousePanel))
     {
-        if (auto dropped = DropOnTheNpcWindow(context, moves, 0x32, Kernel::CursorGrid::NpcGrid); !add(dropped))
+        if (auto dropped = DropOnTheNpcWindow(context, moves, layouts.vault.grid, Kernel::CursorGrid::NpcGrid);
+            !add(dropped))
             return dropped;
     }
     // 0x5debe4: 0x5ca250(x + 0xf, y + 0x6e, 0x7d2d380, 8, 4, 3).
-    if ((panels.IsOpen(Ui::ChaosBoxPanel) && context.world.NpcGrids().chaosMixState != 1) ||
+    const bool chaosBoxOpen = panels.IsOpen(Ui::ChaosBoxPanel);
+    if ((chaosBoxOpen && context.world.NpcGrids().chaosMixState != 1) ||
         (panels.IsOpen(Ui::CastleSiegeListPanel) && state.delegated.castleSiegeListMode == SiegeListWithInventory &&
          Ui::HeroCanCraftAtTheCastle(context.world)))
     {
-        if (auto dropped = DropOnTheNpcWindow(context, moves, 0x6e, Kernel::CursorGrid::ChaosBox); !add(dropped))
+        if (auto dropped = DropOnTheNpcWindow(context, moves, Kernel::ChaosGridOf(layouts, chaosBoxOpen),
+                                              Kernel::CursorGrid::ChaosBox);
+            !add(dropped))
             return dropped;
     }
     if (panels.IsOpen(Ui::PersonalShopPanel) || panels.IsOpen(Ui::OtherShopPanel))
@@ -1633,8 +1644,8 @@ Core::Expected<bool, std::string> DropOnTheOtherGrids(const Ui::GameUiContext& c
     {
         if (auto dropped = Items::DropOnOtherGrid(moves, Items::OtherGridDrop{.mouseX = context.mouseX,
                                                                               .mouseY = context.mouseY,
-                                                                              .left = TrainerBoxLeft,
-                                                                              .top = TrainerBoxTop,
+                                                                              .left = layouts.trainer.grid.left,
+                                                                              .top = layouts.trainer.grid.top,
                                                                               .grid = Kernel::CursorGrid::TrainerBox});
             !add(dropped))
             return dropped;

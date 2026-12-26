@@ -898,6 +898,41 @@ TEST_F(NpcWindowStepsTest, TheMainUiStepUsesThePanel2000Checkbox)
     EXPECT_TRUE(sent.empty());
 }
 
+// The four boxes count from the corner the frame holds (0x78a5a14/10), its y included.
+TEST_F(NpcWindowStepsTest, ThePanel2000BoxesCountFromTheCornersY)
+{
+    constexpr std::int32_t Top = 40;
+    world.Hud().inventoryX = 450;
+    world.Hud().inventoryY = Top;
+    Client::Ui::PanelRegistry panels(world, random);
+    const auto pressed = [this, &panels](std::int32_t x, std::int32_t y)
+    {
+        world.Panels().panel2000 = 1;
+        Click();
+        const auto stepped = Client::Npc::StepThePanel2000(Context(x, y), panels);
+        EXPECT_TRUE(stepped.HasValue()) << stepped.Error();
+        return !world.Mouse().pendingClick;
+    };
+
+    // The checkbox, 240 to 256 from the corner.
+    EXPECT_FALSE(pressed(475, 241));
+    EXPECT_TRUE(pressed(475, 241 + Top));
+    EXPECT_EQ(world.Panels().field78abb08, 1);
+    // Accept, 320 to 344.
+    EXPECT_FALSE(pressed(485, 321));
+    EXPECT_TRUE(pressed(485, 321 + Top));
+    EXPECT_EQ(world.Dialogs().current, 0x98);
+    // Back, 350 to 374, and the close, 395 to 419.
+    for (const auto& [x, y] : {std::pair{485, 351}, std::pair{475, 396}})
+    {
+        const std::size_t before = sent.size();
+        EXPECT_FALSE(pressed(x, y)) << y;
+        EXPECT_EQ(sent.size(), before) << y;
+        EXPECT_TRUE(pressed(x, y + Top)) << y;
+        EXPECT_EQ(sent.size(), before + 1) << y;
+    }
+}
+
 // 0x5e7678..0x5e7840 and 0x5e78a2..0x5e7a79: exit sends C1 03 31 and closes everything; only the cross clears
 // 0x78abb00.
 TEST_F(NpcWindowStepsTest, BothPanel2000ExitButtonsSend31BeforeClosing)

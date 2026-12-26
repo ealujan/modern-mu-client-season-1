@@ -2,6 +2,7 @@
 #include "Gui/BarWindows.h"
 #include "Gui/CharacterWindows.h"
 #include "Gui/InventoryWindows.h"
+#include "Gui/NpcShopWindows.h"
 #include "Gui/QuestWindows.h"
 #include "Gui/SkinFiles.h"
 #include "Hud/GameInventoryHud.h"
@@ -847,7 +848,8 @@ TEST_F(InventoryScenesTest, TheInventoryIsDrawnBetweenItsNeighborsInTheFrame)
     ASSERT_EQ(TakeOutTheCursor(drawn), 2u);
     // With the character open, the pet and quest buttons' documents have their points too.
     ASSERT_EQ(drawn.size(), 1 + Client::GameGui::CharacterDocuments.size() + Client::GameGui::QuestDocuments.size() +
-                                Client::GameGui::BarDocuments.size() + Client::GameGui::InventoryDocuments.size());
+                                Client::GameGui::BarDocuments.size() + Client::GameGui::InventoryDocuments.size() +
+                                Client::GameGui::NpcShopDocuments.size());
     const GuiPoint& character = drawn.front();
     EXPECT_NE(std::ranges::find(character.texts, "Level: 50"), character.texts.end());
     const std::size_t window = drawn[1].events;
@@ -874,6 +876,10 @@ TEST_F(InventoryScenesTest, TheInventoryIsDrawnBetweenItsNeighborsInTheFrame)
     const std::size_t itemsAt = static_cast<std::size_t>(items - recorded.events.data());
     EXPECT_LT(window, itemsAt);
     EXPECT_LT(itemsAt, numbers);
+    // The shop's document draws at its turn of stage 18, after the trade window.
+    const GuiPoint& shop = drawn[2];
+    EXPECT_NE(std::ranges::find(shop.texts, "Comerciante"), shop.texts.end());
+    EXPECT_LT(tradeText, shop.events);
     // The cursor's document comes after the numbers' and ends the frame.
     ASSERT_GT(recorded.events.size(), numbers + 1);
     EXPECT_EQ(recorded.events.back().kind, Client::Tests::FrameEvent::Kind::GuiFlush);
