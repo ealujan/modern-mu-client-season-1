@@ -1802,10 +1802,19 @@ Notes:
 
 - `page` is the registration's (`estado`, `inscripcion`, `marcas`, `aviso` or `lista`), `mode` the hunting
   ground's (`administrador`, `visitante`, `cerrada` or `simple`).
-- A tab's `kind` is `elegida` or `normal`; a row's is `elegida`, `inscripta` or empty. A line's `kind` is its
-  color and font (`titulo`, `normal`, `nota`, `rosa`, `negro`, `alcanza` or `no-alcanza`) and `slot` its place.
-- `columns` are the game's measure of a text, as `mu-text` reads them; the headers, rows and `bar` are in the
-  canvas's units, inside the box of `lista`.
+- A line's `slot` is its place: `aviso`, `aviso-2`, `inicio`, `fin`, `estado`, `proximo`, `proximo-fecha`,
+  `restante`, `marcas`, `propias` or `inscriptas` in the registration; `cabeza`, `nota-1` to `nota-3`,
+  `casilla`, `precio`, `maximo`, `paso-titulo`, `paso`, `entrada-1`, `entrada-2` or `cerrada-1` to `cerrada-4`
+  in the hunting ground. Its `kind` is its color and font: `normal`, `titulo` (bold), `alcanza` or
+  `no-alcanza` (the visitor's price, which the hero can pay or not; bold).
+- A tab's `kind` is `elegida` or `normal`; a row's is `elegida`, `inscripta` or empty. A button's `kind` is
+  `normal`, `encima`, `apretado` or `deshabilitado`.
+- `closeMode` is the close button's blend: `opaque`, `alpha` or `alpha-notest`, what the draw before it left.
+- `columns` are the game's measure of a text, as `mu-text` reads them. The list's `listBar`, `headers` and
+  `rows` are in the canvas's units, from the box of `lista`: the headers 12 units above it, the rows inside.
+  The list shows 18 rows whatever the box's height.
 - `ventana` is the window; `solapa` (0 to 2) the tabs' art and `solapa-clic` what the game clicks; `boton` the
-  buttons by their number (register 0, apply 8, more 9, less 10, enter 11); `lista` the guilds' list;
-  `casilla` the checkbox and `casilla-clic` what the game clicks; `cerrar` the close button.
+  buttons by their number: register 0 (`pageButton`), apply 8 (`commitButton`), more 9 (`plusButton`), less 10
+  (`minusButton`) and enter 11 (`enterButton`); `lista` the guilds' list; `casilla` the checkbox and
+  `casilla-clic` what the game clicks; `cerrar` the close button. The game reads nothing from `solapa` and
+  `casilla`; a box a document lacks stays the original's.

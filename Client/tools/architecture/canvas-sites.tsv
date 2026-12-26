@@ -42,7 +42,6 @@ game/Ui/HudPrimitives.cpp	DrawGauge	caller	0x6218f0	a helper: it draws on the ca
 game/Ui/HudPrimitives.cpp	DrawHelp	caller	0x554346	a helper: it draws on the canvas its caller set
 game/Ui/HudText.cpp	DrawHudLine	caller	0x554180	a helper: it draws on the canvas its caller set
 game/Ui/OldWindowDraw.cpp	DrawText	caller	0x5542f0	a helper: it draws on the canvas its caller set
-game/Ui/OldWindowDraw.cpp	DrawTheCheckbox	hud	0x490390	the old windows (0x490390), on the Hud canvas
 game/Ui/OldWindowDraw.cpp	DrawTheListFrame	hud	0x461a53	the old windows (0x490390), on the Hud canvas
 game/Ui/OldWindowDraw.cpp	DrawTheShownButton	caller	0x45b2e0	a helper: it draws on the canvas its caller set
 game/Ui/OldWindowDraw.cpp	DrawTheShownEditBar	caller	0x490390	a helper: it draws on the canvas its caller set
