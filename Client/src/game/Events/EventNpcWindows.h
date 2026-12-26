@@ -70,7 +70,9 @@ public:
     EventNpcPanels(EventsState& events, Kernel::NpcWindowLayouts& layouts,
                    std::function<void(Protocol::Outgoing)> send);
 
-    // Sends the close; the window opened again keeps the original's boxes and place until its document draws it.
+    // Sends the close; the window opened again takes the original's boxes until its document draws it. The corner
+    // (GameUiState::npcWindowX and Y) stays where the last drawing put it, so in the first step after opening again the
+    // area of the window is still the skin's, and the original's in season1.
     [[nodiscard]] Core::Expected<bool, std::string> Closing(Ui::PanelId id, bool aux) override;
     [[nodiscard]] Core::Expected<void, std::string> Draw(Ui::PanelId window, Ui::GameHudContext& context,
                                                          Ui::PanelRegistry& panels) override;

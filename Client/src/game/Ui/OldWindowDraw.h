@@ -5,7 +5,6 @@
 #include "Render/SpriteVertex.h"
 #include "Render/Text/FontSet.h"
 #include "Render/Text/TextStyle.h"
-#include "Ui/OldWindowBase.h"
 #include "Ui/OldWindows.h"
 
 #include <cstdint>
@@ -78,8 +77,4 @@ struct OldWindowDrawView
 // 0x491960(index, alpha): the glColor4ub of each of the windows' 19 colors, with the alpha at ftol(alpha · 255) (the
 // 3, the shadow, at ftol(alpha · 179)). With another index, none.
 [[nodiscard]] GAME_API std::optional<Render::Color> OldWindowPalette(std::int32_t index, float alpha);
-
-// 0x45b2e0, the button's vtable + 0x14, for those that draw their buttons on their own (the panels' dialog,
-// 0x660830): win_button.tga in the mouse's gray and the text centered; then the opaque blend, unless disabled.
-void DrawTheOldButton(const OldWindowDrawContext& context, const OldButton& button, const OldWindowDrawView& view);
 } // namespace Client::Ui

@@ -1168,7 +1168,7 @@ protected:
         EXPECT_TRUE(ClickSends(x, y + 8.0f));
     }
 
-    // The window closed and opened again: the original's boxes and place until it is drawn.
+    // The window closed and opened again: the original's boxes until it is drawn.
     void ExpectTheOriginalsUntilDrawn(EventWindowLayer layer, int row, const Client::Ui::Rect& moved,
                                       const std::function<void()>& open)
     {

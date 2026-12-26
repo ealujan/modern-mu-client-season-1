@@ -666,9 +666,9 @@ game/CastleSiege/CastleBattleActors.cpp	146	game/CastleSiege	game/CastleSiege	me
 game/CastleSiege/CastleBattleActors.h	45	game/CastleSiege	game/CastleSiege	medium	Castle Siege windows, receive B2..BB, battle UI, weapons, map server move; include graph pulls to Monsters (2 vs 1 own)
 game/CastleSiege/CastleBattleCommands.cpp	323	game/CastleSiege	game/CastleSiege	high	Castle Siege windows, receive B2..BB, battle UI, weapons, map server move
 game/CastleSiege/CastleBattleCommands.h	14	game/CastleSiege	game/CastleSiege	high	Castle Siege windows, receive B2..BB, battle UI, weapons, map server move
-game/CastleSiege/CastleViewDrawing.cpp	211	game/CastleSiege	game/CastleSiege	high	the ported drawing of the registration and hunting ground windows from their views (events Task 7)
-game/CastleSiege/CastleViewDrawing.h	16	game/CastleSiege	game/CastleSiege	high	the ported drawing of the registration and hunting ground windows from their views (events Task 7)
-game/CastleSiege/CastleWindowView.h	147	game/CastleSiege	game/CastleSiege	high	the castle's registration and hunting ground windows as plain data (events Task 7)
+game/CastleSiege/CastleViewDrawing.cpp	313	game/CastleSiege	game/CastleSiege	high	the ported drawing of Senior's window from its view (events Tasks 8 and 9)
+game/CastleSiege/CastleViewDrawing.h	15	game/CastleSiege	game/CastleSiege	high	the ported drawing of Senior's window from its view (events Tasks 8 and 9)
+game/CastleSiege/CastleWindowView.h	184	game/CastleSiege	game/CastleSiege	high	the castle's registration, Senior and hunting ground windows as plain data (events Tasks 7 and 8)
 game/CastleSiege/In/CastleBattleReceive.cpp	141	game/CastleSiege/In	game/CastleSiege/In	high	Castle Siege windows, receive B2..BB, battle UI, weapons, map server move
 game/CastleSiege/In/CastleBattleReceive.h	24	game/CastleSiege/In	game/CastleSiege/In	high	Castle Siege windows, receive B2..BB, battle UI, weapons, map server move
 game/CastleSiege/CastleFlagImage.cpp	66	game/CastleSiege	game/CastleSiege	high	Castle Siege windows, receive B2..BB, battle UI, weapons, map server move
@@ -681,7 +681,7 @@ game/CastleSiege/CastleHuntReceive.cpp	67	game/CastleSiege	game/CastleSiege	high
 game/CastleSiege/CastleRegistrationFill.cpp	254	game/CastleSiege	game/CastleSiege	high	what the castle registration window reads and writes of the game, into its view (events Task 7)
 game/CastleSiege/CastleSeniorAnswers.cpp	224	game/CastleSiege	game/CastleSiege	high	Castle Siege windows, receive B2..BB, battle UI, weapons, map server move
 game/CastleSiege/CastleSeniorAnswers.h	53	game/CastleSiege	game/CastleSiege	high	Castle Siege windows, receive B2..BB, battle UI, weapons, map server move
-game/CastleSiege/CastleSeniorFill.cpp	378	game/CastleSiege	game/CastleSiege	high	Castle Siege windows, receive B2..BB, battle UI, weapons, map server move
+game/CastleSiege/CastleSeniorFill.cpp	439	game/CastleSiege	game/CastleSiege	high	what the Senior window reads and writes of the game, into its view (events Task 8)
 game/CastleSiege/CastleSiegeAttack.cpp	72	game/CastleSiege	game/CastleSiege	high	Castle Siege windows, receive B2..BB, battle UI, weapons, map server move
 game/CastleSiege/CastleSiegeAttack.h	23	game/CastleSiege	game/CastleSiege	high	Castle Siege windows, receive B2..BB, battle UI, weapons, map server move
 game/Actors/CastleSiegeBlessing.cpp	52	game/Actors	game/Actors	high	the castle's blessing over a character, part of the characters' drawing; the caller decides the map and the war (AR4.5 design: with the characters)

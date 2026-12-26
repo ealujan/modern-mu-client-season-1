@@ -45,24 +45,34 @@ Ui::BoxedText Boxed(Ui::GameHudContext& context, std::string_view bytes, std::in
     return Ui::WindowDrawing::CenteredText(context, bytes, box);
 }
 
-void AddLine(Ui::GameHudContext& context, std::vector<CastleTextView>& lines, std::string_view slot, std::int32_t top,
+std::string_view KindOfTheDc(const Ui::GameHudContext& context)
+{
+    constexpr Render::PackedColor Pink{0xff947bbbu};
+    constexpr Render::PackedColor Black{0xff000000u};
+    if (context.hud.textColors.text == Pink)
+        return "rosa";
+    if (context.hud.textColors.text == Black)
+        return "negro";
+    return context.hud.dcFont == Render::Text::FontKind::Bold ? "titulo" : "normal";
+}
+
+void AddLine(Ui::GameHudContext& context, std::vector<CastleTextView>& lines, std::string_view slot, LinePlace at,
              std::string_view bytes)
 {
-    const bool bold = context.hud.dcFont == Render::Text::FontKind::Bold;
-    lines.push_back({.text = Boxed(context, bytes),
-                     .kind = bold ? "titulo" : "normal",
+    lines.push_back({.text = Boxed(context, bytes, at.width),
+                     .kind = std::string(KindOfTheDc(context)),
                      .slot = std::string(slot),
-                     .left = 450,
-                     .top = top});
+                     .left = at.left,
+                     .top = at.top});
 }
 
 Core::Expected<void, std::string> AddText(Ui::GameHudContext& context, std::vector<CastleTextView>& lines,
-                                          std::string_view slot, std::int32_t top, std::uint32_t address)
+                                          std::string_view slot, LinePlace at, std::uint32_t address)
 {
     auto text = CastleUi::Text(context.texts, address);
     if (!text.HasValue())
         return Core::Unexpected(std::move(text).Error());
-    AddLine(context, lines, slot, top, text.Value());
+    AddLine(context, lines, slot, at, text.Value());
     return {};
 }
 
