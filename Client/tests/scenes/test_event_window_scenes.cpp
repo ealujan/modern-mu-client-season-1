@@ -1363,6 +1363,63 @@ TEST_F(MovedEventChipZonesTest, AMovedButtonMovesItsClick)
     EXPECT_EQ(ClickSent(525.0f, 262.0f).substr(0, 10), "c105950000");
 }
 
+// A button of movida's chips' windows: a point of the original's place outside the new one, and one of the new one.
+struct MovedButton
+{
+    const char* name;
+    std::uint8_t window;
+    Client::Ui::Point original;
+    Client::Ui::Point moved;
+};
+
+constexpr std::array<MovedButton, 4> MovedButtons{{{"chip", RenaWindow, {595, 242}, {525, 262}},
+                                                   {"muto", MutoWindow, {595, 230}, {525, 255}},
+                                                   {"confirm", SerialWindow, {545, 301}, {525, 331}},
+                                                   {"close", RenaWindow, {490, 405}, {465, 405}}}};
+
+// Each of the four buttons is pressed and clicked where the skin has it, and not where the original had it.
+TEST_F(MovedEventChipZonesTest, EachMovedButtonMovesItsPressAndItsClick)
+{
+    for (const MovedButton& button : MovedButtons)
+    {
+        SCOPED_TRACE(button.name);
+        const bool closes = std::string_view(button.name) == "close";
+        OpenTheChips(button.window);
+        Run("drawn");
+        if (button.window == SerialWindow)
+            static_cast<void>(Play({.gesture = Gesture::Text, .canvas = Canvas::Right, .note = {}, .text = "AB12"}));
+        // The fill: it spends a released press on a button, and shows the close button's help, only at the new place.
+        for (const auto& [place, there] : {std::pair{button.original, false}, std::pair{button.moved, true}})
+        {
+            SCOPED_TRACE(place.x);
+            Client::Kernel::MouseState& mouse = MutableWorld().Mouse();
+            mouse.pendingClick = true;
+            mouse.releasedClick = true;
+            inputs.mouse = place;
+            bool helpShown = false;
+            const Client::Events::EventWindowPorts ports{
+                .show = [&helpShown](EventWindowLayer, const Client::Events::EventWindowViews& views)
+                { helpShown = views.chips->closeHelp.shown; }};
+            // The piece drawn alone takes the window's ports away: the game's go back for the next frames.
+            const Client::Events::EventWindowPorts* const games = MutableWorld().States().events.windowPorts;
+            static_cast<void>(DrawThePiece(m_target.Screen(), &ports));
+            MutableWorld().States().events.windowPorts = games;
+            EXPECT_EQ(mouse.pendingClick, closes || !there);
+            EXPECT_EQ(helpShown, closes && there);
+            mouse.pendingClick = false;
+            mouse.releasedClick = false;
+        }
+        // The step, with the zones of the last frame.
+        const std::string there =
+            ClickSent(static_cast<float>(button.original.x), static_cast<float>(button.original.y));
+        EXPECT_EQ(there, "");
+        EXPECT_NE(MutableWorld().Panels().field78abb00, 0);
+        const std::string sent = ClickSent(static_cast<float>(button.moved.x), static_cast<float>(button.moved.y));
+        EXPECT_NE(sent, "");
+        EXPECT_EQ(MutableWorld().Panels().field78abb00 == 0, closes);
+    }
+}
+
 TEST_F(MovedEventChipZonesTest, AJustOpenedChipsWindowUsesTheOriginalsBoxes)
 {
     OpenTheChips(RenaWindow);
@@ -1376,8 +1433,9 @@ TEST_F(MovedEventChipZonesTest, AJustOpenedChipsWindowUsesTheOriginalsBoxes)
     EXPECT_EQ(Client::Events::ChipButtonBox(Zones(), RenaWindow), MovedChipButton);
 }
 
-// The window's turn writes the inventory's corner, after the inventory's own turn: the next step reads it.
-TEST_F(EventChipZonesTest, TheChipsWriteTheCornerAfterTheInventory)
+// The window's turn writes the inventory's corner: the next step reads it. (That it writes after the inventory's own
+// turn is ChipsScenesTest.AnotherWindowsCornerMovesTheInventorysPlaces.)
+TEST_F(EventChipZonesTest, TheChipsWriteTheInventorysCorner)
 {
     OpenTheChips(RenaWindow);
     Run("drawn");

@@ -35,6 +35,7 @@
 #include <algorithm>
 #include <array>
 #include <cstddef>
+#include <cstdint>
 #include <filesystem>
 #include <format>
 #include <optional>
@@ -125,6 +126,9 @@ struct EditCase
     std::size_t first = 0;
     bool arrowHeld = false;
     bool scrolled = false;
+    // The EDIT's draws before this one: 13 is in the blink's off half (+0x80 % 24 >= 12).
+    std::int32_t draws = 0;
+    bool caretOn = true;
 };
 
 // The quads `with` has and `without` does not: the two share what comes before and after them.
@@ -151,6 +155,7 @@ void ExpectTheFieldAsTheEdit(const EditCase& one, Events::EventChipView view, Co
     Ui::OldEdit edit = ScrollingSerialEdit();
     edit.text.Select(one.anchor, one.caret);
     edit.text.ShowFrom(one.first);
+    edit.draws = one.draws;
 
     Render::SpriteBatch sprites;
     Tests::FakeGlyphRasterizer letters;
@@ -166,7 +171,10 @@ void ExpectTheFieldAsTheEdit(const EditCase& one, Events::EventChipView view, Co
     Render::Text::TextColors colors{};
     const Ui::OldWindowDrawContext drawing{
         .sprites = sprites, .text = drawer, .dcFont = font, .textColors = colors, .arrowHeld = one.arrowHeld};
+    // An arrow held leaves the count at 0 for the next draw, which is the one with the caret.
+    static_cast<void>(Ui::ViewOfTheEdit(edit, true, drawing));
     view.field = Ui::ViewOfTheEdit(edit, true, drawing);
+    ASSERT_EQ(view.field->caretColumn >= 0, one.caretOn) << view.field->caretColumn;
     ASSERT_EQ(view.field->firstColumn > 0, one.scrolled) << view.field->firstColumn;
     Ui::OldDraw::DrawTheShownEdit(drawing, edit, *view.field, true);
     const std::vector<Tests::DrawnVertex> ported = Tests::VerticesOf(
@@ -261,30 +269,56 @@ TEST(Season1EventsTest, EachTextHasThePortedWindowsFont)
     }
 }
 
-// 0x5f6550: the types' buttons, the serial entry's texts and the 9D result.
+// A window of the chips' and one of its button's looks, with the font that look gives the button's text ("" where
+// the window writes no text on it).
+struct ChipLook
+{
+    std::string type;
+    std::string button;
+    std::string font;
+};
+
+// 0x5f6550: the types' buttons, in each of their looks.
 TEST(Season1EventsTest, EachChipsTextHasThePortedWindowsFont)
 {
-    for (const auto& [type, button, font] : {std::array<std::string, 3>{"rena", "normal", "bold"},
-                                             std::array<std::string, 3>{"rena", "sin-fichas", "normal"},
-                                             std::array<std::string, 3>{"piedra", "apretado", "normal"},
-                                             std::array<std::string, 3>{"muto", "normal", "normal"}})
+    for (const ChipLook& look :
+         {ChipLook{"rena", "normal", "bold"}, ChipLook{"rena", "sin-fichas", "normal"},
+          ChipLook{"rena", "apretado", "normal"}, ChipLook{"piedra", "normal", "bold"},
+          ChipLook{"piedra", "sin-fichas", "normal"}, ChipLook{"piedra", "apretado", "normal"},
+          ChipLook{"muto", "normal", "normal"}, ChipLook{"muto", "apretado", "normal"},
+          // Window 5 has the button's art and no text on it.
+          ChipLook{"fondo", "normal", ""}, ChipLook{"fondo", "sin-fichas", ""}, ChipLook{"fondo", "apretado", ""}})
     {
-        SCOPED_TRACE(type + " " + button);
-        const Events::EventChipView view = ChipViewOfEveryText(type, button);
-        EXPECT_EQ(FontsOf(Events::EventWindowLayer::Chips, {.chips = &view}), ChipFonts({font + ": button"}));
+        SCOPED_TRACE(look.type + " " + look.button);
+        Events::EventChipView view = ChipViewOfEveryText(look.type, look.button);
+        std::set<std::string> own;
+        if (look.font.empty())
+            view.buttonText.clear();
+        else
+            own.insert(look.font + ": button");
+        EXPECT_EQ(FontsOf(Events::EventWindowLayer::Chips, {.chips = &view}), ChipFonts(own));
     }
-    Events::EventChipView serial = ChipViewOfEveryText("serie", "normal");
-    serial.serialTexts = {"entry 0", "entry 1", "entry 2", "entry 3"};
-    serial.confirm = "normal";
-    serial.confirmText = "confirm";
-    serial.result = "result";
-    serial.resultKind = "claro";
-    EXPECT_EQ(FontsOf(Events::EventWindowLayer::Chips, {.chips = &serial}),
-              ChipFonts({"normal: entry 0", "normal: entry 1", "normal: entry 2", "bold: entry 3", "normal: confirm",
-                         "bold: result"}));
 }
 
-// The document's mu-edit is the game's EDIT: its caret, its selection, with an arrow held and scrolled.
+// The serial entry's texts, its confirm button in each of its looks and the 9D result.
+TEST(Season1EventsTest, EachSerialTextHasThePortedWindowsFont)
+{
+    for (const char* confirm : {"normal", "encima", "apretado"})
+    {
+        SCOPED_TRACE(confirm);
+        Events::EventChipView serial = ChipViewOfEveryText("serie", "normal");
+        serial.serialTexts = {"entry 0", "entry 1", "entry 2", "entry 3"};
+        serial.confirm = confirm;
+        serial.confirmText = "confirm";
+        serial.result = "result";
+        serial.resultKind = "claro";
+        EXPECT_EQ(FontsOf(Events::EventWindowLayer::Chips, {.chips = &serial}),
+                  ChipFonts({"normal: entry 0", "normal: entry 1", "normal: entry 2", "bold: entry 3",
+                             "normal: confirm", "bold: result"}));
+    }
+}
+
+// The document's mu-edit is the game's EDIT: its caret on and off, its selection, with an arrow held and scrolled.
 TEST(Season1EventsTest, TheSerialFieldDrawsAsTheEdit)
 {
     const Tests::BarArt art(Tests::RepoDataDir(), Tests::EventArtSlots);
@@ -297,7 +331,9 @@ TEST(Season1EventsTest, TheSerialFieldDrawsAsTheEdit)
         for (const EditCase& one :
              {EditCase{.name = "caret", .anchor = 7, .caret = 7},
               EditCase{.name = "selection", .anchor = 2, .caret = 9},
-              EditCase{.name = "held arrow", .anchor = 60, .caret = 60, .arrowHeld = true, .scrolled = true},
+              EditCase{.name = "caret off", .anchor = 7, .caret = 7, .draws = 13, .caretOn = false},
+              EditCase{
+                  .name = "held arrow", .anchor = 60, .caret = 60, .arrowHeld = true, .scrolled = true, .draws = 13},
               EditCase{.name = "first column", .anchor = 60, .caret = 60, .first = 20, .scrolled = true}})
         {
             SCOPED_TRACE(std::format("{} {}x{}", one.name, screen.width, screen.height));
