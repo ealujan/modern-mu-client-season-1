@@ -27,6 +27,21 @@ void GuiDrawList::Draw(const GuiDrawCommand& command)
     m_commands.push_back(command);
 }
 
+void GuiDrawList::ClipFrom(std::size_t first, const GuiScissor& box)
+{
+    for (std::size_t at = first; at < m_commands.size(); ++at)
+    {
+        std::optional<GuiScissor>& scissor = m_commands[at].scissor;
+        const GuiScissor own = scissor.value_or(box);
+        const std::int32_t left = std::max(own.x, box.x);
+        const std::int32_t top = std::max(own.y, box.y);
+        const std::int32_t right = std::min(own.x + own.width, box.x + box.width);
+        const std::int32_t bottom = std::min(own.y + own.height, box.y + box.height);
+        scissor =
+            GuiScissor{.x = left, .y = top, .width = std::max(right - left, 0), .height = std::max(bottom - top, 0)};
+    }
+}
+
 std::span<const GuiVertex> GuiDrawList::Vertices(GuiMeshId mesh) const
 {
     const auto found = m_meshes.find(mesh);

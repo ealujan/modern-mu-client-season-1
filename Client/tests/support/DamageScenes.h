@@ -1,5 +1,6 @@
 #pragma once
 
+#include "Combat/DamageView.h"
 #include "Core/PixelSize.h"
 #include "Kernel/DrawTailState.h"
 #include "Render/ModelBatch.h"
@@ -88,4 +89,15 @@ inline constexpr std::array<std::pair<std::string_view, std::string_view>, 1> Da
 [[nodiscard]] std::filesystem::path DamageData(std::string_view file);
 // The records of data/damage/.
 [[nodiscard]] std::vector<DamageRecord> ReadDamageRecords();
+
+// The pool of a record's inputs.
+[[nodiscard]] std::vector<Kernel::DamageNumberState> PoolOf(const DamageInput& input);
+// A batch as the draw of the numbers gets it: what it keeps from before ("in"), and a material it overwrites.
+[[nodiscard]] Render::ModelBatch BatchAtTheEntry(const DamageRecord& record);
+// What Combat::FillTheDamage makes of a record's inputs, on a batch or on one of its own.
+[[nodiscard]] Combat::DamageView ViewOfTheRecord(const DamageRecord& record, Render::ModelBatch& batch);
+[[nodiscard]] Combat::DamageView ViewOfTheRecord(const DamageRecord& record);
+// The recorded quads the card does not clip whole: in front of the near plane and before the far one (a digit's four
+// corners have one depth).
+[[nodiscard]] std::vector<DamageQuad> QuadsTheCardDraws(const DamageRecord& record);
 } // namespace Client::Tests

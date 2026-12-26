@@ -26,7 +26,6 @@
 #include "Kernel/DrawTailState.h"
 #include "Effects/GameModelEffectDrawing.h"
 #include "Effects/RibbonDrawing.h"
-#include "Combat/DamageNumberDrawing.h"
 #include "Joints/JointDrawing.h"
 #include "Actors/Drawing/GameItemRenderState.h"
 #include "Effects/GameParticles.h"
@@ -539,8 +538,7 @@ Core::Expected<void, std::string> SelectionWorld::DrawAfterCharacters(Kernel::Wo
 }
 
 Core::Expected<void, std::string> SelectionWorld::DrawEye(const Render::Pass3D& pass, const SelectionWorldFrame& frame,
-                                                          const Assets::SceneTextures& sceneTextures,
-                                                          std::span<const Kernel::DamageNumberState> damage)
+                                                          const Assets::SceneTextures& sceneTextures)
 {
     // 0x6213e0: the modelview at identity for the eye pass.
     Render::Pass3D eye = pass;
@@ -557,9 +555,8 @@ Core::Expected<void, std::string> SelectionWorld::DrawEye(const Render::Pass3D& 
     {
         return Core::Unexpected(particles.Error() + ", en la selección");
     }
-    // 0x548eb0(0)
-    if (auto numbers = Combat::DrawDamage(frame.batch, damage, 0, view); !numbers.HasValue())
-        return numbers;
+    // 0x548eb0(0), the damage numbers, is not here: the selection never has one (the return from the game clears the
+    // pool, and nothing creates a number there).
     if (frame.flushModels)
         frame.flushModels();
     return {};

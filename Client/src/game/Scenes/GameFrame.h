@@ -1,5 +1,6 @@
 #pragma once
 
+#include "Gui/DamageWindow.h"
 #include "Assets/SceneTextures.h"
 #include "Assets/TerrainTiles.h"
 #include "Assets/WorldModels.h"
@@ -155,6 +156,8 @@ struct GameFrame
     std::unique_ptr<GameGui::InventoryWindows> inventory;
     // The numbers of every other grid, the same: their port is RuntimeStates::gridNumbersPorts.
     std::unique_ptr<GameGui::GridNumbersWindows> gridNumbers;
+    // The damage numbers' document from Enter to Leave, with a GUI host.
+    std::unique_ptr<GameGui::DamageWindow> damage;
     // The NPC windows' documents from Enter to Leave, with a GUI host; their ports are in RuntimeStates::npcWindows.
     std::unique_ptr<GameGui::NpcShopWindows> npcShop;
     std::unique_ptr<GameGui::VaultWindows> vault;

@@ -43,9 +43,13 @@
 // The damage numbers (over the world Task 8): their recording and their view.
 namespace
 {
+using Client::Tests::BatchAtTheEntry;
 using Client::Tests::DamageInput;
 using Client::Tests::DamageQuad;
 using Client::Tests::DamageRecord;
+using Client::Tests::PoolOf;
+using Client::Tests::QuadsTheCardDraws;
+using Client::Tests::ViewOfTheRecord;
 
 constexpr std::string_view QuadsHeader =
     "The damage numbers of each state (support/DamageScenes.h) as DrawDamage of 8f0f3576 drew them, at 1024 x 768,\n"
@@ -232,57 +236,6 @@ using Client::Combat::DamageGlyphView;
 using Client::Combat::DamageView;
 using Client::Kernel::DamageNumberState;
 
-constexpr std::size_t PoolSize = 100;
-
-std::vector<DamageNumberState> PoolOf(const DamageInput& input)
-{
-    std::vector<DamageNumberState> pool(PoolSize);
-    for (const Client::Tests::PooledNumber& pooled : input.numbers)
-        pool.at(pooled.slot) = pooled.number;
-    return pool;
-}
-
-// A batch as the draw of the numbers gets it: what it keeps from before ("in"), and a material it overwrites.
-Client::Render::ModelBatch BatchAtTheEntry(const DamageRecord& record)
-{
-    Client::Render::ModelBatch batch;
-    batch.Begin(record.input.pass);
-    Client::Render::ModelDrawState state = record.in.state;
-    state.blend = Client::Render::ModelBlend::Subtractive;
-    batch.SetState(state);
-    batch.SetFog(record.input.fog);
-    batch.SetTextureEnv(record.in.textureEnv);
-    return batch;
-}
-
-DamageView ViewOf(const DamageRecord& record, Client::Render::ModelBatch& batch)
-{
-    const std::vector<DamageNumberState> pool = PoolOf(record.input);
-    return Client::Combat::FillTheDamage(batch, pool, record.input.mode,
-                                         Client::Render::ViewRows(record.input.worldView), record.input.pass,
-                                         record.screen);
-}
-
-DamageView ViewOf(const DamageRecord& record)
-{
-    Client::Render::ModelBatch batch = BatchAtTheEntry(record);
-    return ViewOf(record, batch);
-}
-
-// The quads the card does not clip whole: in front of the near plane and before the far one (a digit's four corners
-// have one depth).
-std::vector<DamageQuad> QuadsTheCardDraws(const DamageRecord& record)
-{
-    std::vector<DamageQuad> drawn;
-    for (const DamageQuad& quad : record.quads)
-    {
-        const glm::vec4 clip = record.input.pass.projection * glm::vec4(quad[0].position, 1.0f);
-        if (clip.w > 0.0f && std::abs(clip.z) <= clip.w)
-            drawn.push_back(quad);
-    }
-    return drawn;
-}
-
 // Where the card puts a quad when the scene is drawn at `percent` of the area, back in the area's pixels: in floats,
 // with the viewport scaled as Render::Gpu::ScaledViewportFromGl scales it.
 Box BoxAtScale(const DamageRecord& record, const DamageQuad& quad, int percent)
@@ -335,7 +288,7 @@ TEST(DamageViewTest, EachGlyphIsWhereTheCardPutsIt)
     std::map<int, double> largestExact;
     for (const DamageRecord& record : Client::Tests::ReadDamageRecords())
     {
-        const DamageView view = ViewOf(record);
+        const DamageView view = ViewOfTheRecord(record);
         const std::vector<DamageQuad> quads = QuadsTheCardDraws(record);
         ASSERT_EQ(view.glyphs.size(), quads.size()) << record.name;
         for (std::size_t at = 0; at < quads.size(); ++at)
@@ -365,15 +318,18 @@ TEST(DamageViewTest, EachGlyphIsWhereTheCardPutsIt)
     }
 }
 
-// What the model shaders make of a white texel of this color under `fog`: clamped to 0 and 1, then GL_LINEAR fog on
-// eye |z|. The fog is black (TheFogOfTheNumbersIsBlack), so it only scales the color.
-Client::Render::Color ShaderTint(const Client::Render::ModelVertex& vertex,
-                                 const std::optional<Client::Render::ModelFog>& fog)
+// What the model shaders make of a white texel of this color under `fog`: clamped to 0 and 1, carried across the square
+// divided by w (llvmpipe's perspective interpolation), then GL_LINEAR fog on eye |z|. The fog is black
+// (TheFogOfTheNumbersIsBlack), so it only scales the color.
+Client::Render::Color ShaderTint(const DamageRecord& record, const Client::Render::ModelVertex& vertex)
 {
-    const auto clamped = [](float value) { return std::clamp(value, 0.0f, 1.0f); };
-    const float factor = fog ? clamped((fog->end - std::abs(vertex.position.z)) / (fog->end - fog->start)) : 1.0f;
-    return {clamped(vertex.color.red) * factor, clamped(vertex.color.green) * factor,
-            clamped(vertex.color.blue) * factor, clamped(vertex.color.alpha)};
+    const float overW = 1.0f / (record.input.pass.projection * glm::vec4(vertex.position, 1.0f)).w;
+    const auto carried = [overW](float value) { return std::clamp(value, 0.0f, 1.0f) * overW * (1.0f / overW); };
+    const auto& fog = record.input.fog;
+    const float factor =
+        fog ? std::clamp((fog->end - std::abs(vertex.position.z)) / (fog->end - fog->start), 0.0f, 1.0f) : 1.0f;
+    return {carried(vertex.color.red) * factor, carried(vertex.color.green) * factor,
+            carried(vertex.color.blue) * factor, carried(vertex.color.alpha)};
 }
 
 void ExpectTheTint(const Client::Render::Color& drawn, const Client::Render::Color& shader, std::string_view name)
@@ -405,11 +361,11 @@ TEST(DamageViewTest, TheTintIsWhatTheShaderDraws)
     bool wholeFogged = false;
     for (const DamageRecord& record : Client::Tests::ReadDamageRecords())
     {
-        const DamageView view = ViewOf(record);
+        const DamageView view = ViewOfTheRecord(record);
         const std::vector<DamageQuad> quads = QuadsTheCardDraws(record);
         ASSERT_EQ(view.glyphs.size(), quads.size()) << record.name;
         for (std::size_t at = 0; at < quads.size(); ++at)
-            ExpectTheTint(view.glyphs[at].tint, ShaderTint(quads[at][0], record.input.fog), record.name);
+            ExpectTheTint(view.glyphs[at].tint, ShaderTint(record, quads[at][0]), record.name);
         if (record.name == "niebla-poca")
             halfFogged = view.glyphs.at(0).tint.red > 0.0f && view.glyphs.at(0).tint.red < 1.0f;
         if (record.name == "niebla-toda")
@@ -432,7 +388,7 @@ DamageView ViewOfOne(DamageNumberState number, float depth, std::uint8_t mode = 
     record.input.fog = fog;
     number.position.z = -depth;
     record.input.numbers = {{.slot = 0, .number = number}};
-    return ViewOf(record);
+    return ViewOfTheRecord(record);
 }
 
 DamageNumberState OneDigit()
@@ -447,7 +403,7 @@ TEST(DamageViewTest, ALightAndAnAlphaOutOfRangeAreClamped)
     number.speed = 10.0f; // alpha 4
     const DamageView view = ViewOfOne(number, 1000.0f);
     ASSERT_EQ(view.glyphs.size(), 1u);
-    EXPECT_EQ(view.glyphs[0].tint, (Client::Render::Color{1.0f, 0.0f, 0.5f, 1.0f}));
+    ExpectTheTint(view.glyphs[0].tint, {1.0f, 0.0f, 0.5f, 1.0f}, "out of range");
 }
 
 TEST(DamageViewTest, ANumberBehindTheCameraHasNoGlyph)
@@ -460,7 +416,7 @@ TEST(DamageViewTest, ANumberBehindTheCameraHasNoGlyph)
         ++behind;
         EXPECT_EQ(record.quads.size(), 3u); // the ported drawing gives them to the card
         Client::Render::ModelBatch batch = BatchAtTheEntry(record);
-        EXPECT_TRUE(ViewOf(record, batch).glyphs.empty()) << record.screen.width;
+        EXPECT_TRUE(ViewOfTheRecord(record, batch).glyphs.empty()) << record.screen.width;
         EXPECT_TRUE(batch.Vertices().empty());
     }
     EXPECT_EQ(behind, 2u);
@@ -493,7 +449,7 @@ TEST(DamageViewTest, TheModesKeepTheirBands)
     {
         record.input.mode = mode;
         std::vector<std::int32_t> drawn;
-        for (const DamageGlyphView& glyph : ViewOf(record).glyphs)
+        for (const DamageGlyphView& glyph : ViewOfTheRecord(record).glyphs)
             drawn.push_back(glyph.digit);
         return drawn;
     };
@@ -507,7 +463,7 @@ TEST(DamageViewTest, TheBatchKeepsThePortedState)
     for (const DamageRecord& record : Client::Tests::ReadDamageRecords())
     {
         Client::Render::ModelBatch batch = BatchAtTheEntry(record);
-        static_cast<void>(ViewOf(record, batch));
+        static_cast<void>(ViewOfTheRecord(record, batch));
         EXPECT_EQ(batch.State(), record.out.state) << record.name;
         EXPECT_EQ(batch.Fog(), record.input.fog) << record.name;
         EXPECT_EQ(batch.TextureEnv(), record.out.textureEnv) << record.name;
