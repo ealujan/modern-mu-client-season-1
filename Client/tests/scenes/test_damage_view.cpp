@@ -31,6 +31,7 @@
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
+#include <format>
 #include <iostream>
 #include <map>
 #include <optional>
@@ -47,8 +48,9 @@ using Client::Tests::DamageQuad;
 using Client::Tests::DamageRecord;
 
 constexpr std::string_view QuadsHeader =
-    "The damage numbers of each state (support/DamageScenes.h) as DrawDamage of 8f0f3576 drew them, at 1024 x 768 and\n"
-    "1920 x 1080, rand() seeded with 1 before each state's first packet. After a \"case\": the draw's pass (GL "
+    "The damage numbers of each state (support/DamageScenes.h) as DrawDamage of 8f0f3576 drew them, at 1024 x 768,\n"
+    "1920 x 1080 and 1280 x 1024 (where the world's viewport is smaller than the screen), rand() seeded with 1 before "
+    "each state's first packet. After a \"case\": the draw's pass (GL "
     "viewport\n"
     "and projection), the view of the frame's world pass, the mode, the batch's fog if it had one, the live numbers\n"
     "of the pool (slot, number, size, place, light, timer, rise, speed) and each quad drawn (x y z u v r g b a of its\n"
@@ -77,9 +79,45 @@ void EachStateDrawsItsOwn(const std::vector<DamageRecord>& records)
     std::map<std::vector<std::string>, std::string> seen;
     for (const DamageRecord& record : records)
     {
+        const auto twin =
+            std::ranges::find(Client::Tests::DamageTwins, record.name, [](const auto& pair) { return pair.first; });
+        if (twin != Client::Tests::DamageTwins.end())
+        {
+            const DamageRecord* original = Find(records, twin->second);
+            ASSERT_NE(original, nullptr) << record.name;
+            EXPECT_EQ(QuadsOf(record), QuadsOf(*original)) << record.name << " is not a twin of " << twin->second;
+            continue;
+        }
         const auto [at, added] = seen.try_emplace(QuadsOf(record), record.name);
         EXPECT_TRUE(added) << record.name << " draws as " << at->second;
     }
+}
+
+struct Box
+{
+    double left = 0;
+    double top = 0;
+    double right = 0;
+    double bottom = 0;
+};
+
+// Where a quad lands, in the area's pixels with y from the top: the pass's matrices in doubles.
+Box BoxOf(const DamageRecord& record, const DamageQuad& quad)
+{
+    const glm::dmat4 projection(record.input.pass.projection);
+    const glm::dvec4 viewport(record.input.pass.viewport);
+    const auto pixel = [&](const Client::Render::ModelVertex& vertex)
+    {
+        const glm::dvec4 clip = projection * glm::dvec4(glm::dvec3(vertex.position), 1.0);
+        return glm::dvec2(viewport.x + (clip.x / clip.w + 1.0) * 0.5 * viewport.z,
+                          record.screen.height - (viewport.y + (clip.y / clip.w + 1.0) * 0.5 * viewport.w));
+    };
+    const glm::dvec2 leftBottom = pixel(quad[0]);
+    const glm::dvec2 rightTop = pixel(quad[2]);
+    // Upright: the other two corners give the same sides.
+    EXPECT_EQ(pixel(quad[3]).x, leftBottom.x) << record.name;
+    EXPECT_EQ(pixel(quad[1]).y, leftBottom.y) << record.name;
+    return {.left = leftBottom.x, .top = rightTop.y, .right = rightTop.x, .bottom = leftBottom.y};
 }
 
 // What each state is named for.
@@ -99,6 +137,18 @@ void EachStateReachesWhatItIsNamedFor(const std::vector<DamageRecord>& records)
     EXPECT_EQ(quads("sin-numeros"), 0u);
     EXPECT_EQ(first("recien-nacido").color.alpha, 4.0f);
     EXPECT_LT(first("por-morir").color.alpha, 0.05f);
+    // Both sides of the alpha test (GL_GREATER 0.25).
+    EXPECT_NEAR(first("desvanece-28").color.alpha, 0.64f, 0.001f);
+    EXPECT_NEAR(first("desvanece-31").color.alpha, 0.28f, 0.001f);
+    EXPECT_NEAR(first("desvanece-32").color.alpha, 0.16f, 0.001f);
+    const DamageRecord& cut = *Find(records, "cortado-por-el-borde");
+    EXPECT_TRUE(std::ranges::any_of(cut.quads,
+                                    [&cut](const DamageQuad& quad)
+                                    {
+                                        const Box box = BoxOf(cut, quad);
+                                        return box.left < 0.0 && box.right > 0.0;
+                                    }))
+        << "no digit crosses the screen's left side";
     EXPECT_EQ(Find(records, "tamano-15")->input.numbers.at(0).number.scale, 15.0f);
     EXPECT_EQ(Find(records, "tamano-grande")->input.numbers.at(0).number.scale, 20.0f);
     EXPECT_FALSE(Find(records, "niebla-fuera")->input.numbers.empty());
@@ -111,12 +161,31 @@ void EachStateReachesWhatItIsNamedFor(const std::vector<DamageRecord>& records)
         EXPECT_EQ(record.quads.empty(), record.name == "sin-numeros") << record.name;
 }
 
-// The files hold both screens, as played together when they are recorded; each case compares its own.
+// The world's viewport ends inside the screen, and a digit crosses its top row.
+void TheCappedViewportCutsADigit(const std::vector<DamageRecord>& records)
+{
+    const DamageRecord& record = *Find(records, "cortado-por-arriba");
+    const glm::ivec4& viewport = record.input.pass.viewport;
+    ASSERT_EQ(viewport, glm::ivec4(0, 0, 1280, 992));
+    const double top = record.screen.height - (viewport.y + viewport.w);
+    EXPECT_TRUE(std::ranges::any_of(record.quads,
+                                    [&record, top](const DamageQuad& quad)
+                                    {
+                                        const Box box = BoxOf(record, quad);
+                                        return box.top < top - 1.0 && box.bottom > top + 1.0;
+                                    }))
+        << "no digit crosses the viewport's top row";
+}
+
+// The files hold every screen, as played together when they are recorded; each case compares its own.
 void CompareTheScreen(Client::Core::PixelSize screen)
 {
     const std::vector<DamageRecord> played = Client::Tests::DrawnDamageStates(screen);
-    ASSERT_EQ(played.size(), Client::Tests::DamageStates().size());
-    EachStateReachesWhatItIsNamedFor(played);
+    ASSERT_EQ(played.size(), Client::Tests::DamageStates(screen).size());
+    if (screen == Client::Tests::CappedViewportScreen)
+        TheCappedViewportCutsADigit(played);
+    else
+        EachStateReachesWhatItIsNamedFor(played);
     EachStateDrawsItsOwn(played);
     std::vector<DamageRecord> recorded = Client::Tests::ReadDamageRecords();
     std::erase_if(recorded, [screen](const DamageRecord& record) { return record.screen != screen; });
@@ -124,10 +193,13 @@ void CompareTheScreen(Client::Core::PixelSize screen)
     EXPECT_EQ(Client::Tests::DamageHandOffLines(played), Client::Tests::DamageHandOffLines(recorded));
 }
 
+constexpr std::array<Client::Core::PixelSize, 3> RecordedScreens{
+    Client::Tests::DamageScreens[0], Client::Tests::DamageScreens[1], Client::Tests::CappedViewportScreen};
+
 void Record()
 {
     std::vector<DamageRecord> all;
-    for (const Client::Core::PixelSize screen : Client::Tests::DamageScreens)
+    for (const Client::Core::PixelSize screen : RecordedScreens)
     {
         for (DamageRecord& record : Client::Tests::DrawnDamageStates(screen))
             all.push_back(std::move(record));
@@ -145,14 +217,15 @@ class DamageRecordingTest : public ::testing::TestWithParam<std::size_t>
 TEST_P(DamageRecordingTest, TheRecordedNumbersAreThePortedOnes)
 {
     if (!Client::Tests::RecordingGuiData())
-        CompareTheScreen(Client::Tests::DamageScreens[GetParam()]);
+        CompareTheScreen(RecordedScreens[GetParam()]);
     else if (GetParam() == 0)
         Record();
 }
 
-INSTANTIATE_TEST_SUITE_P(Screens, DamageRecordingTest, ::testing::Values(std::size_t{0}, std::size_t{1}),
+INSTANTIATE_TEST_SUITE_P(Screens, DamageRecordingTest,
+                         ::testing::Values(std::size_t{0}, std::size_t{1}, std::size_t{2}),
                          [](const ::testing::TestParamInfo<std::size_t>& param)
-                         { return param.param == 0 ? std::string("At1024") : std::string("At1920"); });
+                         { return std::format("At{}", RecordedScreens[param.param].width); });
 
 // The view (FillTheDamage) over the recorded inputs.
 using Client::Combat::DamageGlyphView;
@@ -210,33 +283,6 @@ std::vector<DamageQuad> QuadsTheCardDraws(const DamageRecord& record)
     return drawn;
 }
 
-struct Box
-{
-    double left = 0;
-    double top = 0;
-    double right = 0;
-    double bottom = 0;
-};
-
-// Where a quad lands, in the area's pixels with y from the top: the pass's matrices in doubles.
-Box BoxOf(const DamageRecord& record, const DamageQuad& quad)
-{
-    const glm::dmat4 projection(record.input.pass.projection);
-    const glm::dvec4 viewport(record.input.pass.viewport);
-    const auto pixel = [&](const Client::Render::ModelVertex& vertex)
-    {
-        const glm::dvec4 clip = projection * glm::dvec4(glm::dvec3(vertex.position), 1.0);
-        return glm::dvec2(viewport.x + (clip.x / clip.w + 1.0) * 0.5 * viewport.z,
-                          record.screen.height - (viewport.y + (clip.y / clip.w + 1.0) * 0.5 * viewport.w));
-    };
-    const glm::dvec2 leftBottom = pixel(quad[0]);
-    const glm::dvec2 rightTop = pixel(quad[2]);
-    // Upright: the other two corners give the same sides.
-    EXPECT_EQ(pixel(quad[3]).x, leftBottom.x) << record.name;
-    EXPECT_EQ(pixel(quad[1]).y, leftBottom.y) << record.name;
-    return {.left = leftBottom.x, .top = rightTop.y, .right = rightTop.x, .bottom = leftBottom.y};
-}
-
 // Where the card puts a quad when the scene is drawn at `percent` of the area, back in the area's pixels: in floats,
 // with the viewport scaled as Render::Gpu::ScaledViewportFromGl scales it.
 Box BoxAtScale(const DamageRecord& record, const DamageQuad& quad, int percent)
@@ -278,6 +324,9 @@ std::int32_t DigitOf(const DamageQuad& quad)
     return quad[3].uv.y > MissRow ? Client::Combat::MissGlyph : static_cast<std::int32_t>(quad[3].uv.x * 16.0f);
 }
 
+// The scales only show that the fill is near what the card computes. At 100 % BoxAtScale has PixelOf's own
+// expression and at 50 % halving is exact, so in x both give 0 by construction; only 75 % measures there. A side that
+// snaps differently is not yet another pixel: render_parity's test_damage_pixels decides that.
 TEST(DamageViewTest, EachGlyphIsWhereTheCardPutsIt)
 {
     constexpr double HalfASubpixel = 1.0 / 512.0;
@@ -302,7 +351,7 @@ TEST(DamageViewTest, EachGlyphIsWhereTheCardPutsIt)
             }
         }
     }
-    ASSERT_EQ(largestExact.size(), 2u);
+    ASSERT_EQ(largestExact.size(), 3u);
     for (const auto& [width, difference] : largestExact)
     {
         std::cout << "largest difference at " << width << ", the pass's matrices: " << difference << " px\n";
@@ -316,20 +365,15 @@ TEST(DamageViewTest, EachGlyphIsWhereTheCardPutsIt)
     }
 }
 
-// What the model shaders make of a vertex's color under `fog`: clamped to 0 and 1, then GL_LINEAR fog on eye |z|.
+// What the model shaders make of a white texel of this color under `fog`: clamped to 0 and 1, then GL_LINEAR fog on
+// eye |z|. The fog is black (TheFogOfTheNumbersIsBlack), so it only scales the color.
 Client::Render::Color ShaderTint(const Client::Render::ModelVertex& vertex,
                                  const std::optional<Client::Render::ModelFog>& fog)
 {
     const auto clamped = [](float value) { return std::clamp(value, 0.0f, 1.0f); };
-    Client::Render::Color tint{clamped(vertex.color.red), clamped(vertex.color.green), clamped(vertex.color.blue),
-                               clamped(vertex.color.alpha)};
-    if (!fog)
-        return tint;
-    const float factor = clamped((fog->end - std::abs(vertex.position.z)) / (fog->end - fog->start));
-    tint.red = std::lerp(fog->color.x, tint.red, factor);
-    tint.green = std::lerp(fog->color.y, tint.green, factor);
-    tint.blue = std::lerp(fog->color.z, tint.blue, factor);
-    return tint;
+    const float factor = fog ? clamped((fog->end - std::abs(vertex.position.z)) / (fog->end - fog->start)) : 1.0f;
+    return {clamped(vertex.color.red) * factor, clamped(vertex.color.green) * factor,
+            clamped(vertex.color.blue) * factor, clamped(vertex.color.alpha)};
 }
 
 void ExpectTheTint(const Client::Render::Color& drawn, const Client::Render::Color& shader, std::string_view name)
@@ -338,6 +382,21 @@ void ExpectTheTint(const Client::Render::Color& drawn, const Client::Render::Col
     EXPECT_FLOAT_EQ(drawn.green, shader.green) << name;
     EXPECT_FLOAT_EQ(drawn.blue, shader.blue) << name;
     EXPECT_FLOAT_EQ(drawn.alpha, shader.alpha) << name;
+}
+
+// The shader mixes the fog in after the texture. A black one is a factor on the color, which a tint can carry; a
+// colored one would be multiplied by the texel.
+TEST(DamageViewTest, TheFogOfTheNumbersIsBlack)
+{
+    std::size_t fogged = 0;
+    for (const DamageRecord& record : Client::Tests::ReadDamageRecords())
+    {
+        if (!record.input.fog)
+            continue;
+        ++fogged;
+        EXPECT_EQ(record.input.fog->color, glm::vec3(0.0f)) << record.name;
+    }
+    EXPECT_GT(fogged, 0u);
 }
 
 TEST(DamageViewTest, TheTintIsWhatTheShaderDraws)
@@ -460,7 +519,14 @@ TEST(DamageViewTest, TheBatchKeepsThePortedState)
                                                Client::Render::ViewRows(record.input.worldView))
                         .HasValue());
         EXPECT_EQ(ported.State(), batch.State()) << record.name;
-        EXPECT_EQ(ported.Vertices().size(), record.quads.size() * 6) << record.name;
+        ASSERT_EQ(ported.Vertices().size(), record.quads.size() * 6) << record.name;
+        DamageRecord drawn = record;
+        for (std::size_t at = 0; at < drawn.quads.size(); ++at)
+        {
+            const auto* corner = &ported.Vertices()[at * 6];
+            drawn.quads[at] = {corner[0], corner[1], corner[2], corner[5]};
+        }
+        EXPECT_EQ(QuadsOf(drawn), QuadsOf(record)) << record.name;
     }
 }
 

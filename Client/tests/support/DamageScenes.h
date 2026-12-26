@@ -17,13 +17,19 @@
 #include <optional>
 #include <string>
 #include <string_view>
+#include <utility>
 #include <vector>
 
 // The damage numbers recorded before they move (over the world Task 8): data/damage/. Each state is reached as the game
-// reaches it (the GameServer's D7, 16 and 1A over the real scene) and read from the draw's own batch.
+// reaches it (the GameServer's D7 and 16 over the real scene; the 1A's
+// number takes the stored damage of its target with golpe-0's colour and size, so it draws nothing of its own) and read
+// from the draw's own batch.
 namespace Client::Tests
 {
 inline constexpr std::array<Core::PixelSize, 2> DamageScreens{{{1024, 768}, {1920, 1080}}};
+// At an interface size of 100 % the Hud of this screen is not capped, so the world's viewport is (0, 0, 1280, 992):
+// the card cuts what goes over its top row, the screen's 32nd. It has its own states.
+inline constexpr Core::PixelSize CappedViewportScreen{1280, 1024};
 
 // The seed rand() has before each state's first packet.
 inline constexpr std::uint32_t DamageSeed = 1;
@@ -67,8 +73,10 @@ struct DamageRecord
     DamageBatch out;
 };
 
-// The recorded states' names, in the order they are drawn. No two of them draw the same quads.
-[[nodiscard]] std::vector<std::string_view> DamageStates();
+// A screen's recorded states, in the order they are drawn. No two of a screen draw the same quads, but for the twins.
+[[nodiscard]] std::vector<std::string_view> DamageStates(Core::PixelSize screen);
+// The states that draw what another one does, each with that one.
+inline constexpr std::array<std::pair<std::string_view, std::string_view>, 1> DamageTwins{{{"matar", "golpe-0-otro"}}};
 
 // Every state of DamageStates at a screen, drawn by one game scene: before each one the steps go on until the pool is
 // empty. Fails the running test if the scene cannot be made or a state cannot be read.
