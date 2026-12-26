@@ -45,6 +45,7 @@
 #include "Kernel/GuildBattle.h"
 #include "Kernel/CameraTour.h"
 #include "Actors/FullSetScan.h"
+#include "Fauna/FaunaObject.h"
 #include "Fauna/FaunaStep.h"
 #include "Fauna/FaunaState.h"
 #include "Weather/GameLeaves.h"
@@ -52,6 +53,7 @@
 #include "Tables/ModelSlot.h"
 #include "Kernel/DrawTailState.h"
 #include "Assets/GameModels.h"
+#include "Assets/ModelIds.h"
 #include "Pets/HelperTable.h"
 #include "Items/InventoryMoves.h"
 #include "Npc/NpcWindows.h"
@@ -526,6 +528,26 @@ TEST(GameSceneTest, HoldsTheFrameUntilTheWorldArrives)
     tested.scene.PrepareFrame();
 
     EXPECT_FALSE(tested.scene.HoldsTheLastFrame());
+}
+
+// 06, "La entrada al mundo", step 1: until the F3 03 reply, the game steps on the selection's map 54. A fish born there
+// keeps the model of the last game, Lorencia's here, which map 54 does not load.
+TEST(GameSceneTest, WaitsForTheWorldWithTheFishOfTheLastGame)
+{
+    Client::Tests::RecordingSink sink;
+    Client::Core::Log log(sink, Client::Core::LogLevel::Debug);
+    Harness tested(log);
+    tested.world.CurrentMap() = Client::Maps::CharacterSelectMap;
+    tested.world.DrawingEnabled() = true;
+    tested.States().movement.warpCounter = WorldLoadingWait;
+    for (Client::Fauna::FaunaObject& fish : tested.world.Fauna().Fish())
+        fish.model = Client::Tables::SignedWord(Client::Assets::Fish01Model);
+    ASSERT_TRUE(tested.scene.Enter().HasValue());
+
+    tested.scene.Step(tested.input);
+
+    EXPECT_EQ(tested.scene.Failure(), std::nullopt);
+    EXPECT_NE(tested.world.Fauna().Fish()[0].active, 0);
 }
 
 // 0x6374dd: with the world loaded and the counter at 30 or less, the game draw reaches the characters (0x510d00), and
