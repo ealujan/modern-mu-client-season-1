@@ -18,6 +18,7 @@
 
 #include <format>
 #include <memory>
+#include <set>
 #include <span>
 #include <string>
 #include <utility>
@@ -90,6 +91,14 @@ void Season1Services::MakeTheCaches(const Render::Text::IGlyphRasterizer& raster
                                                         Render::GuiTextTextureSlotCount);
     m_straightCache = std::make_unique<Render::Text::TextCache>(
         rasterizer, m_straightStore, Render::FirstGuiStraightTextTextureSlot, Render::GuiStraightTextTextureSlotCount);
+    // Each element has a batch of its own: what earlier elements drew is in the list, and keeps its letters.
+    const auto stillDrawn = [&render = m_render](Render::TextureSlot slot)
+    {
+        const Render::GuiDrawList* list = render.Filling();
+        return list != nullptr && list->Uses(slot);
+    };
+    m_cache->KeepWhile(stillDrawn);
+    m_straightCache->KeepWhile(stillDrawn);
 }
 
 void Season1Services::ForgetTheTexts()
@@ -131,6 +140,11 @@ const Render::Text::IGlyphRasterizer* Season1Services::Letters(int pixelsPerEm)
     }
     sized = std::move(opened).Value();
     return sized.get();
+}
+
+std::set<std::string>& Season1Services::LoggedTexts()
+{
+    return m_loggedTexts;
 }
 
 Core::Log& Season1Services::Log() const

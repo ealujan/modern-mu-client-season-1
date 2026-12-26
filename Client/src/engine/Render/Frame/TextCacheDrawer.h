@@ -16,14 +16,16 @@
 #include <string_view>
 
 // A text that cannot be drawn (the store did not upload a box, it does not fit the slots, or making room would evict
-// one already in the batch) is skipped and logged once: the same text comes every frame. No message carries the text.
+// one still to be drawn) is skipped and logged once: the same text comes every frame. No message carries the text.
 namespace Client::Render::Frame
 {
 class ENGINE_API TextCacheDrawer final : public ITextDrawer
 {
 public:
-    // The cache, the batch and the log must outlive it.
-    TextCacheDrawer(Render::Text::TextCache& cache, Render::SpriteBatch& batch, Core::Log& log);
+    // The cache, the batch, the log and `logged` must outlive it. Drawers that share `logged` log each error once
+    // between them; without it, each logs its own.
+    TextCacheDrawer(Render::Text::TextCache& cache, Render::SpriteBatch& batch, Core::Log& log,
+                    std::set<std::string>* logged = nullptr);
 
     [[nodiscard]] Render::Text::TextExtent Measure(Render::Text::FontKind font, std::string_view text) const override;
     // The growth of the letters on the batch's window (Render::Text::LetterGrowth).
@@ -43,6 +45,7 @@ private:
     Render::Text::TextCache& m_cache;
     Render::SpriteBatch& m_batch;
     Core::Log& m_log;
-    std::set<std::string> m_logged;
+    std::set<std::string> m_own;
+    std::set<std::string>* m_logged;
 };
 } // namespace Client::Render::Frame

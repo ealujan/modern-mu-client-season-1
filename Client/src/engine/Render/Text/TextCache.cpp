@@ -18,6 +18,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <format>
+#include <functional>
 #include <limits>
 #include <span>
 #include <string>
@@ -195,6 +196,11 @@ void TextCache::DrawPiecesAtPixels(SpriteBatch& batch, const Entry& entry, int p
     }
 }
 
+void TextCache::KeepWhile(std::function<bool(TextureSlot)> stillDrawn)
+{
+    m_stillDrawn = std::move(stillDrawn);
+}
+
 TextExtent TextCache::Measure(FontKind font, std::string_view text) const
 {
     return m_rasterizer->Measure(font, text);
@@ -247,11 +253,12 @@ TextExtent TextCache::ExtentOf(const Key& key) const
 
 Core::Expected<void, std::string> TextCache::FreeSlotsFor(std::size_t boxes, const SpriteBatch& batch)
 {
-    // With fewer free slots than boxes some slot is taken, so there is an entry at the back. If it is already in the
-    // batch, the ones ahead were drawn later in the same frame: stop looking.
+    // With fewer free slots than boxes some slot is taken, so there is an entry at the back. If it is still to be
+    // drawn, the ones ahead were drawn later in the same frame: stop looking.
     while (m_freeSlots.size() < boxes)
     {
-        if (BatchUses(batch, m_entries.back().boxes))
+        const std::vector<TextureSlot>& oldest = m_entries.back().boxes;
+        if (BatchUses(batch, oldest) || (m_stillDrawn && std::ranges::any_of(oldest, m_stillDrawn)))
         {
             return Core::Unexpected(std::format(
                 "la caché tiene sus {} slots en textos de este lote, que todavía no se dibujó", m_slotCount));
