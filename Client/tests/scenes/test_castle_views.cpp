@@ -169,7 +169,16 @@ struct PageLooks
     std::string_view page;
     Words slots;
     Words kinds;
+    // The font of the shown button's label, B or N; empty without one.
+    std::string_view button{};
 };
+
+std::string_view ButtonFont(const Client::CastleSiege::CastleButtonView& button)
+{
+    if (!button.shown)
+        return "";
+    return button.font == FontKind::Bold ? "B" : "N";
+}
 
 std::vector<PageLooks> RegistrationPages()
 {
@@ -182,10 +191,10 @@ std::vector<PageLooks> RegistrationPages()
     const Words registeredHeaders(3, "cabecera");
     return {{"registro-1-estado", "estado", state, normal},
             {"registro-8-estado", "estado", {"inicio", "fin", "estado"}, Words(3, "normal")},
-            {"registro-1-registrar", "inscripcion", {}, {}},
+            {"registro-1-registrar", "inscripcion", {}, {}, "N"},
             {"registro-1-no-maestro", "aviso", notice, plain},
             {"registro-1-ya-registrado", "aviso", notice, plain},
-            {"registro-3-1-marcas", "marcas", {"marcas", "propias", "inscriptas"}, Words(3, "normal")},
+            {"registro-3-1-marcas", "marcas", {"marcas", "propias", "inscriptas"}, Words(3, "normal"), "N"},
             {"registro-3-registrar", "aviso", notice, plain},
             {"registro--1-registrar", "aviso", notice, plain},
             {"registro-2-registrar", "aviso", notice, plain},
@@ -195,10 +204,10 @@ std::vector<PageLooks> RegistrationPages()
             {"registro-7-registrar", "aviso", notice, plain},
             {"registro-8-registrar", "aviso", notice, bold},
             {"registro-9-registrar", "aviso", notice, plain},
-            {"registro-1-lista-3", "lista", headers, Words(4, "titulo")},
-            {"registro-5-lista-3", "lista", registeredHeaders, Words(3, "titulo")},
-            {"registro-2-lista", "lista", {}, {}},
-            {"registro-8-lista", "lista", notice, bold}};
+            {"registro-1-lista-3", "lista", headers, Words(4, "titulo"), "N"},
+            {"registro-5-lista-3", "lista", registeredHeaders, Words(3, "titulo"), "N"},
+            {"registro-2-lista", "lista", {}, {}, "B"},
+            {"registro-8-lista", "lista", notice, bold, "B"}};
 }
 
 TEST_F(CastleViewsTest, TheRegistrationViewIsEachStatesPage)
@@ -353,6 +362,7 @@ TEST_F(CastleViewsTest, EachPageHasItsSlotsAndKinds)
         EXPECT_EQ(view.page, looks.page);
         EXPECT_EQ(Slots(view.lines), looks.slots);
         EXPECT_EQ(Kinds(view.lines), looks.kinds);
+        EXPECT_EQ(ButtonFont(view.button), looks.button);
     }
 }
 
@@ -362,11 +372,12 @@ TEST_F(CastleViewsTest, EachHuntModeHasItsSlotsKindsAndButtons)
         {"caza-3",
          "administrador",
          {"cabeza", "nota-1", "nota-2", "nota-3", "casilla", "precio", "maximo", "paso-titulo", "paso"},
-         {"titulo", "normal", "normal", "normal", "normal", "titulo", "normal", "normal", "normal"}},
-        {"caza-1-con-zen", "visitante", {"precio", "entrada-1", "entrada-2"}, {"alcanza", "titulo", "titulo"}},
-        {"caza-1-sin-zen", "visitante", {"precio", "entrada-1", "entrada-2"}, {"no-alcanza", "titulo", "titulo"}},
-        {"caza-1-cerrada", "cerrada", {"cerrada-1", "cerrada-2", "cerrada-3", "cerrada-4"}, Words(4, "titulo")},
-        {"caza-2", "simple", {"entrada-1"}, {"titulo"}}};
+         {"titulo", "normal", "normal", "normal", "normal", "titulo", "normal", "normal", "normal"},
+         "N"},
+        {"caza-1-con-zen", "visitante", {"precio", "entrada-1", "entrada-2"}, {"alcanza", "titulo", "titulo"}, "B"},
+        {"caza-1-sin-zen", "visitante", {"precio", "entrada-1", "entrada-2"}, {"no-alcanza", "titulo", "titulo"}, "B"},
+        {"caza-1-cerrada", "cerrada", {"cerrada-1", "cerrada-2", "cerrada-3", "cerrada-4"}, Words(4, "titulo"), "B"},
+        {"caza-2", "simple", {"entrada-1"}, {"titulo"}, "B"}};
     for (const PageLooks& looks : modes)
     {
         SCOPED_TRACE(looks.state);
@@ -377,11 +388,13 @@ TEST_F(CastleViewsTest, EachHuntModeHasItsSlotsKindsAndButtons)
         EXPECT_EQ(Slots(view.lines), looks.slots);
         EXPECT_EQ(Kinds(view.lines), looks.kinds);
         EXPECT_EQ(view.buttons[3].id, CastleButtonId::HuntEnter);
+        EXPECT_EQ(ButtonFont(view.buttons[3]), looks.button);
         if (view.mode != "administrador")
             continue;
         EXPECT_EQ(view.buttons[0].id, CastleButtonId::HuntCommit);
         EXPECT_EQ(view.buttons[1].id, CastleButtonId::HuntPlus);
         EXPECT_EQ(view.buttons[2].id, CastleButtonId::HuntMinus);
+        EXPECT_EQ(ButtonFont(view.buttons[0]), "N");
     }
 }
 
