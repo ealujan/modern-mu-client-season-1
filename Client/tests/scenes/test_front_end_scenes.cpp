@@ -413,6 +413,20 @@ std::vector<std::string> Joined(std::vector<std::string> first, std::vector<std:
 }
 } // namespace
 
+// A window's documents are loaded while their models still have their first values, the boxes the game sizes 0.
+TEST(FrontEndScenesTest, EnteringTheLoginAndTheSelectionLogsNoWarning)
+{
+    for (const FrontEndScreen screen : {FrontEndScreen::Login, FrontEndScreen::Selection})
+    {
+        FrontEndScene scene(screen, Wide);
+        scene.Start();
+        scene.Run("first");
+        scene.Run("second");
+
+        Client::Tests::ExpectNoWarning(scene.GuiLog());
+    }
+}
+
 TEST(FrontEndScenesTest, TheLoginPressesReplay)
 {
     ExpectNoDifference(Client::Tests::CompareOrRecord(

@@ -799,6 +799,44 @@ TEST_F(GuiHostTest, AZoneThatCountsZeroWarnsOnce)
     EXPECT_EQ(LinesWith("mu-zone=\"buena\"", "empty"), 0u);
 }
 
+// A window's document is loaded while its model still has its first values: a box whose size the game gives is 0 then.
+TEST_F(GuiHostTest, AZoneTheGameSizesDoesNotWarnAtTheOpening)
+{
+    float ancho = 0.0f;
+    GuiModel model{"medida"};
+    model.Zone("skill");
+    model.Bind("ancho", &ancho);
+
+    const auto window = m_host->Open("medida", model);
+    ASSERT_TRUE(window.HasValue()) << window.Error();
+    m_host->Update(); // A frame before the game fills the window.
+    m_host->Place(window.Value(), CenterOf(Render::ReferenceScreen));
+    ancho = 20.0f;
+    model.Changed("ancho");
+    m_host->Update(window.Value());
+    m_host->Render(window.Value(), CenterOf(Render::ReferenceScreen), m_list);
+
+    EXPECT_EQ(LinesWith("mu-zone=\"skill\"", "empty"), 0u);
+}
+
+TEST_F(GuiHostTest, AZoneStillEmptyWhenItsWindowIsDrawnWarnsOnce)
+{
+    float ancho = 0.0f;
+    GuiModel model{"medida"};
+    model.Zone("skill");
+    model.Bind("ancho", &ancho);
+
+    const auto window = m_host->Open("medida", model);
+    ASSERT_TRUE(window.HasValue()) << window.Error();
+    for (int frame = 0; frame < 2; ++frame)
+    {
+        m_host->Update();
+        m_host->Render(window.Value(), CenterOf(Render::ReferenceScreen), m_list);
+    }
+
+    EXPECT_EQ(LinesWith("mu-zone=\"skill\"", "empty"), 1u);
+}
+
 TEST_F(GuiHostTest, ArtComesFromTheDataFolder)
 {
     OpenAndDraw("art.rml");
