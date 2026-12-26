@@ -11,7 +11,10 @@
 #include "Party/PartyView.h"
 #include "Render/SpriteBatch.h"
 #include "Session/RuntimeStates.h"
+#include "Render/Text/FontSet.h"
+#include "Ui/GameUiState.h"
 #include "support/Bytes.h"
+#include "support/FontRecord.h"
 #include "support/GuiParity.h"
 #include "support/GuiScenes.h"
 #include "support/RecordingFrameTarget.h"
@@ -21,6 +24,7 @@
 
 #include <gtest/gtest.h>
 
+#include <algorithm>
 #include <array>
 #include <cstddef>
 #include <cstdint>
@@ -44,6 +48,10 @@ constexpr std::uint16_t PlayerKey = 0x0124;
 constexpr std::uint16_t NpcKey = 0x0125;
 constexpr std::uint8_t MonsterType = 3;
 constexpr std::uint8_t NpcType = 253;
+// The blacksmith, whose model says no line by itself: its name is drawn only for its pick.
+constexpr std::uint8_t SilentNpcType = 251;
+// Its name's bytes as a frame's line writes them: an actor holds the first eleven.
+constexpr std::string_view SilentNpcInALine = R"(\xb4\xeb\xc0\xe5\xc0\xe5\xc0\xcc \xc7\xd1)";
 constexpr std::uint8_t ChaosCastle = 18;
 // Who the pick's targets[] are of.
 constexpr std::size_t ItemTarget = 0;
@@ -66,11 +74,12 @@ constexpr Cell PlayerCell{132, 125};
 constexpr Cell ItemCell{135, 122};
 constexpr Cell CastleCell{100, 100};
 constexpr Cell BesideInTheCastle{103, 100};
+constexpr Cell ItemInTheCastle{100, 97};
 
 class LabelGameScene final : public GuiScene
 {
 public:
-    LabelGameScene() : GuiScene(FullHd) {}
+    explicit LabelGameScene(Core::PixelSize screen = FullHd) : GuiScene(screen) {}
     void TestBody() override {}
 
     bool Start()
@@ -90,7 +99,31 @@ public:
     }
     [[nodiscard]] std::string Line(std::string_view label)
     {
-        return FrameLine(label, &LabelProbe);
+        if (!m_fontInTheLines)
+            return FrameLine(label, &LabelProbe);
+        return FrameLine(label, [](const GuiScene& scene)
+                         { return std::format("{} font={}", LabelProbe(scene), FontName(Font(scene))); });
+    }
+    // The DC's font after a frame, which the picked monster's name draws with in the next one.
+    void PutTheFontInTheLines()
+    {
+        m_fontInTheLines = true;
+    }
+    static Render::Text::FontKind Font(const GuiScene& scene)
+    {
+        return scene.World().Hud().dcFont;
+    }
+    // F4 until the chat log is in its window.
+    void PutTheLogInItsWindow()
+    {
+        for (int tap = 0; tap < 8 && m_world->GameUi().chatModes.placement != 1; ++tap)
+        {
+            Key(Input::Key::F4, true);
+            Frames(1);
+            Key(Input::Key::F4, false);
+            Frames(1);
+        }
+        EXPECT_EQ(m_world->GameUi().chatModes.placement, 1) << "F4 never gave the log its window";
     }
     void Place(Cell cell, std::uint8_t map)
     {
@@ -221,6 +254,8 @@ private:
         Receive(std::vector<std::byte>(packet.Bytes().begin(), packet.Bytes().end()));
         Frames(ViewportFrames);
     }
+
+    bool m_fontInTheLines = false;
 };
 
 // ---- the edges ---------------------------------------------------------------------------------------------------
@@ -337,6 +372,10 @@ public:
     {
         EXPECT_EQ(scene.World().GameUi().altNames, latched) << Last().substr(0, 40);
         EXPECT_EQ(Last().find("Zen 44") != std::string::npos, drawn) << Last().substr(0, 40);
+    }
+    [[nodiscard]] bool Draws(std::string_view name) const
+    {
+        return Last().find(name) != std::string::npos;
     }
     [[nodiscard]] const std::string& Last() const
     {
@@ -467,34 +506,108 @@ void PlayTheTown(Script& script)
     scene.Stop();
 }
 
+// The pick's middle, found on a scout with the same actor alone.
+glm::vec2 MiddleOfTheSilentNpc(std::uint8_t map, Cell hero, Cell npc)
+{
+    LabelGameScene scout;
+    if (!scout.Start())
+        return Away;
+    if (map != 0)
+        scout.Place(hero, map);
+    scout.Monster(npc, NpcKey, SilentNpcType);
+    const std::vector<Edge> edges = EdgesOf(scout, NpcTarget);
+    scout.Stop();
+    return MiddleOf(edges);
+}
+
+// The picked NPC in Chaos Castle returns before any name: its own, and the floor's with Alt on.
 void PlayTheCastle(Script& script)
 {
-    std::vector<Edge> npc;
+    const glm::vec2 npc = MiddleOfTheSilentNpc(ChaosCastle, CastleCell, BesideInTheCastle);
+    LabelGameScene scene;
+    if (!scene.Start())
+        return;
+    scene.PutTheFontInTheLines();
+    scene.Place(CastleCell, ChaosCastle);
+    scene.Monster(BesideInTheCastle, NpcKey, SilentNpcType);
+    scene.ZenPile(ItemInTheCastle);
+    scene.Point(Away);
+    script.Tap(scene, "castle alt on", Input::Key::AltLeft);
+    script.Frame(scene, "castle names");
+    EXPECT_TRUE(script.Draws("Zen 44"));
+    script.Hover(scene, "castle npc", npc);
+    EXPECT_NE(scene.World().SelectedTargets()[NpcTarget], -1);
+    EXPECT_FALSE(script.Draws("Zen 44")) << "the floor's names stayed with the NPC picked";
+    EXPECT_FALSE(script.Draws(SilentNpcInALine)) << "the NPC's name was drawn";
+    script.Hover(scene, "castle away", Away);
+    EXPECT_EQ(scene.World().SelectedTargets()[NpcTarget], -1);
+    EXPECT_TRUE(script.Draws("Zen 44")) << "the floor's names did not return";
+    script.Frame(scene, "castle idle");
+    scene.Stop();
+}
+
+void PlayTheSilentNpc(Script& script, LabelGameScene& scene, glm::vec2 npc)
+{
+    script.Frame(scene, "before the npc");
+    EXPECT_FALSE(script.Draws(SilentNpcInALine)) << "the NPC chatters by itself";
+    script.Hover(scene, "silent npc", npc);
+    EXPECT_NE(scene.World().SelectedTargets()[NpcTarget], -1);
+    EXPECT_TRUE(script.Draws(SilentNpcInALine)) << "no bubble on the pick";
+}
+
+void PlayTheQuiet(Script& script)
+{
+    const glm::vec2 npc = MiddleOfTheSilentNpc(0, {}, NpcCell);
+    glm::vec2 monster = Away;
     {
         LabelGameScene scout;
         if (!scout.Start())
             return;
-        scout.Place(CastleCell, ChaosCastle);
-        scout.Npc(BesideInTheCastle);
-        npc = EdgesOf(scout, NpcTarget);
+        scout.Monster(MonsterCell);
+        monster = MiddleOf(EdgesOf(scout, CharacterTarget));
         scout.Stop();
     }
     LabelGameScene scene;
     if (!scene.Start())
         return;
-    scene.Place(CastleCell, ChaosCastle);
-    scene.Npc(BesideInTheCastle);
-    script.Hover(scene, "castle npc", MiddleOf(npc));
-    EXPECT_NE(scene.World().SelectedTargets()[NpcTarget], -1);
-    script.Frame(scene, "castle idle");
+    scene.PutTheFontInTheLines();
+    scene.Monster(MonsterCell);
+    scene.Monster(NpcCell, NpcKey, SilentNpcType);
+    scene.Point(Away);
+    PlayTheSilentNpc(script, scene, npc);
+    script.Hover(scene, "monster with the log out", monster);
+    EXPECT_TRUE(script.Draws("font=bold"));
+    scene.Point(Away);
+    scene.PutTheLogInItsWindow();
+    script.Frame(scene, "log in its window");
+    script.Hover(scene, "monster with the log in", monster);
+    EXPECT_TRUE(script.Draws(MonsterNameInALine));
+    EXPECT_TRUE(script.Draws("font=normal"));
+    script.Frame(scene, "quiet idle");
     scene.Stop();
+}
+
+// The still hero turns to the pointer (0x59b74c) with a C1 05 18: these three moves are far enough to one side.
+void ExpectTheTurns(const std::vector<std::string>& lines)
+{
+    std::vector<std::string> turned;
+    for (const std::string& line : lines)
+    {
+        if (line.find("| sent -") != std::string::npos)
+            continue;
+        EXPECT_NE(line.find("| sent c10518"), std::string::npos) << line.substr(0, 60);
+        turned.push_back(line.substr(0, std::min(line.find('@'), line.find(" step "))));
+    }
+    const std::vector<std::string> expected{"monster top in", "item left in",
+                                            "monster by the inventory right in hover"};
+    EXPECT_EQ(turned, expected);
 }
 } // namespace
 
-RealFrameSeams ReadTheRealFrames()
+RealFrameSeams ReadTheRealFrames(Core::PixelSize screen)
 {
     RealFrameSeams real;
-    LabelGameScene scene;
+    LabelGameScene scene{screen};
     if (!scene.Start())
         return real;
     scene.Point(Away);
@@ -510,6 +623,11 @@ RealFrameSeams ReadTheRealFrames()
     scene.Frames(1);
     real.theZenName = scene.QuadOfTheText("Zen");
     real.atThePartyAfterAZenName = scene.AtTheParty();
+    scene.PutTheLogInItsWindow();
+    scene.Frames(2);
+    real.globalsWithTheLogInItsWindow = GlobalsOf(scene.World());
+    scene.QueueAText("Kalima");
+    real.atStageOneWithTheLogInItsWindow = scene.AtTheTextOf("Kalima");
     scene.Stop();
     return real;
 }
@@ -518,7 +636,22 @@ std::vector<std::string> PlayedLabelScript()
 {
     Script script;
     PlayTheTown(script);
+    std::vector<std::string> lines = script.Take();
+    ExpectTheTurns(lines);
+    return lines;
+}
+
+std::vector<std::string> PlayedCastleScript()
+{
+    Script script;
     PlayTheCastle(script);
+    return script.Take();
+}
+
+std::vector<std::string> PlayedQuietScript()
+{
+    Script script;
+    PlayTheQuiet(script);
     return script.Take();
 }
 } // namespace Client::Tests
