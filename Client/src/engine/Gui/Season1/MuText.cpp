@@ -179,7 +179,7 @@ void MuText::OnRender()
     m_batch.SetColor(TintOf(*this).value_or(m_tint));
     auto x = static_cast<int>(std::lround(Reference(*this, Rml::PropertyId::Left)));
     auto y = static_cast<int>(std::lround(Reference(*this, Rml::PropertyId::Top)));
-    Render::Frame::TextCacheDrawer& drawer = m_drawer.On(*cache, m_batch, season1.Log());
+    Render::Frame::TextCacheDrawer& drawer = m_drawer.On(*cache, m_batch, season1);
     if (m_boxed.has_value())
     {
         DrawBoxedLine(drawer, x, y, InAreaPixels(*context));

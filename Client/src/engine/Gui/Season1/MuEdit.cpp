@@ -358,7 +358,7 @@ void MuEdit::OnRender()
     m_batch.Begin(canvas.screen);
     m_batch.SetCanvas(canvas);
     SetBatchBlend(m_batch, blend);
-    Paint(m_drawer.On(*cache, m_batch, season1.Log()), context->Units() == GuiUnits::AreaPixels);
+    Paint(m_drawer.On(*cache, m_batch, season1), context->Units() == GuiUnits::AreaPixels);
     m_geometry.Render(*this, m_batch.Vertices(), m_batch.Commands(), context->Canvas(), blend);
 }
 

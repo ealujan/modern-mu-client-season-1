@@ -56,6 +56,8 @@ public:
     // The host's render interface, which a texture generated for a sized text is sampled through.
     [[nodiscard]] GuiRenderInterface& Render() const;
     void WarnOnce(const std::string& warning);
+    // The errors of the elements' text drawers, so that each is logged once, not once for each element.
+    [[nodiscard]] std::set<std::string>& LoggedTexts();
 
 private:
     void MakeTheCaches(const Render::Text::IGlyphRasterizer& rasterizer);
@@ -89,5 +91,6 @@ private:
     std::unique_ptr<Render::Text::TextCache> m_cache;
     std::unique_ptr<Render::Text::TextCache> m_straightCache;
     std::set<std::string> m_warned;
+    std::set<std::string> m_loggedTexts;
 };
 } // namespace Client::Gui
