@@ -278,6 +278,8 @@ TEST_F(BarScenesTest, TheDocumentsDrawTheBarInPlaceOfThePortedQuads)
     std::copy_if(m_guiPoints.begin() + static_cast<std::ptrdiff_t>(points), m_guiPoints.end(),
                  std::back_inserter(drawn),
                  [frame](const GuiPoint& point) { return point.frame == frame && point.drew; });
+    // The cursor's document, drawn before the dialog item and after it.
+    ASSERT_EQ(TakeOutTheCursor(drawn), 2u);
     ASSERT_EQ(drawn.size(), 1 + Client::GameGui::BarDocuments.size());
     EXPECT_NE(std::ranges::find(drawn.front().texts, "Corvo Negro"), drawn.front().texts.end());
     for (const GuiPoint& point : drawn)

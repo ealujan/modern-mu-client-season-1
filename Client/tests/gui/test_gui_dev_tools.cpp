@@ -4,6 +4,7 @@
 #include "Core/Log.h"
 #include "Gui/GuiHost.h"
 #include "Gui/GuiModel.h"
+#include "Gui/GuiUnits.h"
 #include "Gui/SkinFiles.h"
 #include "Input/Key.h"
 #include "Render/CanvasTransform.h"
@@ -503,6 +504,34 @@ TEST_F(GuiDevToolsTest, F12ShowsAndHidesTheDebugger)
 
     EXPECT_GT(shown, alone);
     EXPECT_EQ(m_list.Commands().size(), alone);
+}
+
+// The cursor's window is drawn last in every frame: without its mark, F12 would never reach another one.
+TEST_F(GuiDevToolsTest, F12PassesOverAWindowTheDebuggerNeverShowsIn)
+{
+    WriteFile(m_skinsRoot.Path() / "skins/season1/encima.rml",
+              R"(<rml><head><link type="text/rcss" href="comun.rcss"/></head>)"
+              R"(<body style="pointer-events: none"><div style="left: 10dp; background-color: #00ffff;"></div>)"
+              R"(</body></rml>)");
+    ASSERT_NO_FATAL_FAILURE(Start());
+    const WindowId under = OpenEstado();
+    GuiModel model{"encima"};
+    const std::array<std::string_view, 1> documents{"encima"};
+    const auto over = m_host->OpenSet(documents, model, GuiInput::Passes, GuiUnits::Reference, GuiDebugging::Never);
+    ASSERT_TRUE(over.HasValue()) << over.Error();
+    Draw(under);
+    const std::size_t underAlone = m_list.Commands().size();
+    Draw(over.Value().front());
+    const std::size_t overAlone = m_list.Commands().size();
+    m_tools->ReloadAll(); // A window keeps its mark when its document is read again.
+
+    m_tools->ToggleDebugger();
+    Draw(under);
+    const std::size_t underShown = m_list.Commands().size();
+    Draw(over.Value().front());
+
+    EXPECT_GT(underShown, underAlone);
+    EXPECT_EQ(m_list.Commands().size(), overAlone);
 }
 
 TEST_F(GuiDevToolsTest, TheDebuggerMovesToTheNextWindowWhenItsWindowCloses)

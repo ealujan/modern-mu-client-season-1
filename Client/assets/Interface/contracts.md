@@ -1814,3 +1814,29 @@ Notes:
 Notes:
 
 `signs` are the signs in draw order, each with its one-line `rows`, and `places` where each sign goes, in the same order. A place's `left` and `top` are pixels of the projected canvas, a row's are pixels from its sign's place: moving the element at the place moves the whole sign. The rows are in the `font` `normal` or `bold`. A row's `kind` is `cabecera`, `nombre`, `linea`, `aviso-pk`, `asesino` or `asesino-mayor`, lit with `chosen`. `ink` is glColor4f's colour ("r g b a") and `mode` the blend (`alpha`, `opaque` or `additive`) left by what was drawn before the signs.
+
+## cursor
+
+| Field | Kind |
+| --- | --- |
+| `kind` | string |
+| `left` | exact float |
+| `top` | exact float |
+| `width` | exact float |
+| `talkFrame` | int |
+
+Notes:
+
+- `kind` is one of `normal`, `apretado`, `no-mover`, `recoger`, `hablar`, `apoyarse`, `sentarse`, `atacar`, `atacar-asedio`, `comandos`, `reparar`, `reparar-girado` or `reparar-derecho`.
+- `left` and `top` are the art's top left corner, or its centre with `reparar-girado` and `reparar-derecho`; `width` is the art's: 24 units, less on a screen wider than 4:3.
+- `talkFrame` is `hablar`'s frame, 0 to 5.
+
+## mapBanner
+
+| Field | Kind |
+| --- | --- |
+| `shown` | bool |
+| `image` | string |
+| `opacity` | exact float |
+| `left` | exact float |
+| `top` | exact float |

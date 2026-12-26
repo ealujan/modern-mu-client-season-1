@@ -1,3 +1,4 @@
+#include "support/CursorArt.h"
 #include "support/GuiScenes.h"
 #include "support/BarArt.h"
 
@@ -285,6 +286,11 @@ void GuiScene::RecordTheGui(const Render::GuiDrawList& list)
                                    .texts = DecodedGuiTexts(list, m_guiTextures),
                                    .art = {}});
     m_guiPoints.back().handOff = HandOffOf(m_target.Sprites());
+    for (const Render::GuiDrawCommand& command : list.Commands())
+    {
+        if (command.texture && !IsGuiText(*command.texture))
+            m_guiPoints.back().drawnFrom.push_back(*command.texture);
+    }
     const auto nameOf = [this](std::optional<Render::TextureSlot> slot)
     {
         if (!slot.has_value())
@@ -329,6 +335,18 @@ void GuiScene::RecordTheGui(const Render::GuiDrawList& list)
         }
     }
     m_guiPoints.back().vertexHash = hash;
+}
+
+std::size_t GuiScene::TakeOutTheCursor(std::vector<GuiPoint>& points) const
+{
+    const BarArt art = CursorDocumentsArt();
+    const auto isCursorArt = [this, &art](Render::TextureSlot slot)
+    {
+        const std::optional<std::uint16_t> known = art.SlotOf(m_guiTextures, slot);
+        return known.has_value() && std::ranges::find(CursorArtSlots, *known) != CursorArtSlots.end();
+    };
+    return std::erase_if(points, [&isCursorArt](const GuiPoint& point)
+                         { return !point.drawnFrom.empty() && std::ranges::all_of(point.drawnFrom, isCursorArt); });
 }
 
 // TextNamed hashes every byte of the text's texture: once for each content, which comparing tells.

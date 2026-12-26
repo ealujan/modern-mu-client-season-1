@@ -2453,8 +2453,9 @@ y el 34 `crywolffortress` (34 entradas). El 5, el 32 y el 35 no están. Los camp
   `allocate`, `operator[]`, el insert, las rotaciones, `_Erase` y los destructores) y los dos destructores del cartel.
 
 MuRet: `Scenes/MapBanner` (la tabla, `0x65dc00`, `0x65dc30` y `0x65dcd0`), el paso 19 de `Scenes/GameHud`, el
-reinicio en `GameScene::StepEntry` y los tres disparos. La imagen la sube la escena antes del dibujo
-(`UploadTheMapBanner`); una que falta corta como `0x63bd00` con el sexto argumento en 1 (Q-C23).
+reinicio en `GameScene::StepEntry` y los tres disparos. La imagen la comprueba la
+escena antes del dibujo (`CheckTheMapBanner`; una que falta corta como `0x63bd00` con el sexto argumento en 1, Q-C23) y
+la dibuja `cartel-del-mapa.rml` (`Gui/MapBannerWindow`).
 
 ### Los diálogos del juego
 
@@ -5478,7 +5479,7 @@ El resto de `0x634c60` (por paso) y de `0x6350b0` (por frame), llamada por llama
   `0x659290(this = [0x576352c], 0x200)`, que con true elige el `0x65a`: en la traza de la selección da false
   (el último quad es el slot 2); en el login no está verificado (P-C27 h). Los sube `0x61ccb0` en su avance 0 con `GL_LINEAR` y `GL_CLAMP`. Verificado en la traza
   de la selección: el último quad del frame es el slot 2 en blanco, de 38,4 × 38,4 en 1024 × 768. MuRet:
-  `UI::DrawGameCursor` en el login y la selección, con el input del contexto, y el cursor del sistema
+  `FrontEndCursorOf` en el login y la selección, con el input del contexto, dibujado por `cursor.rml`, y el cursor del sistema
   escondido (`Platform::Window::HideSystemCursor`); en la selección sin la lista, también encima del aviso
   que MuRet dibuja ahí (`CharacterSelectSceneTest.TheNoticeBeforeTheListHasTheGameCursor`). El juego lo dibuja con su UI (CL8).
 - **La cabeza del Dark Lord, desde el cierre:** `0x505de0`, en cada paso de `0x508ea0` (después de `0x4fd5f0`, el cuerpo y
@@ -13001,7 +13002,7 @@ caminando (`+0x378`), termina (`0x59e248`) con la celda ya escrita. Si no, `+0x3
 `Kernel::PickTheObject` (`WorldObjectPicking.h`) es `0x59eb90` y `Kernel::RegisteredObject` busca el objeto de una
 entrada por su identidad (las entradas guardan identidades, no punteros). `Hud::PickInTheFrame` la llama en los dos
 lugares, con los objetos del dibujo (la copia en un dibujo intermedio, como los ítems del piso); el cursor es
-`DrawTheGameCursor` (`GameHud.cpp`); el clic, `WalkToTheObject` (`GameMovement.cpp`); la llegada,
+`FillTheGameCursor` (`GameHud.cpp`); el clic, `WalkToTheObject` (`GameMovement.cpp`); la llegada,
 `UseTheObjectOnArrival` (`HeroAttack.cpp`), con `Kernel::IsMasterOrAllied` para `0x42ac50`. La luz 0,2 cambia el
 dibujo de las escenas de caracterización desde el frame 39 (el primero del juego) y el cursor 9 sobre el `0x91` de
 Lorencia en (12750, 12950), el de `InventoryShopAndChat` desde el 110. Tests: `WorldObjectPickingTest`,
@@ -16299,7 +16300,7 @@ Ver [08](08-pendientes.md).
 | Texto por GDI → una textura que se sube por string | FreeType en un bit (D-C2), en las mismas cajas de 256 × 32, con una caché propia (`TextCache`) que las guarda en los slots del texto; los píxeles no son los de GDI (Q-C76); los `0x02`, con la tabla de `0x4665d0` (`ParseInlineColors`) | CL5.3 |
 | La carga dibuja sola, con su UI en 800 × 600 y un frame entero por cada uno de los 11 avances | `LoadingScene` con su juego de texturas y la barra, dentro del `SceneManager`, con un avance por paso: MuRet no carga nada en ella (`Text.bmd` lo lee `main.cpp` antes, como WinMain en `0x4b9b9f`) | CL5.4 |
 | El login carga todo otra vez cada vez que se entra (mundo 55, texturas, ventanas, CS) | `LoginScene::Enter` también cada vez: las 18 texturas, las 3 de las ventanas (que el original sube una sola vez, con los datos del juego, en `0x61ccb0`; `WindowTextureSet`, CL5.5) y `ServerSession::Start`; el mundo, como dato de la escena (`SceneWorlds.h`), lo dibuja la CL7 | CL5.4, CL5.5 |
-| El login dibuja en el frame del render loop, con la cámara, el pase 3D y lo común a las escenas | `LoginScene::Render` en un `SceneCanvas` (el lote, el texto, el fin del 2D y el pase 3D), sin el fundido (Q-C66), y al final la UI (CL5.5): la lista, la barra de abajo, la cuenta y el aviso, cada una con la mezcla normal (la que deja `0x554810` antes de la UI), y el cursor del juego (`UI::DrawGameCursor`, desde el cierre); `Gl::GlFrameTarget` limpia en negro, dibuja el lote y presenta | CL5.4, CL5.5, cierre |
+| El login dibuja en el frame del render loop, con la cámara, el pase 3D y lo común a las escenas | `LoginScene::Render` en un `SceneCanvas` (el lote, el texto, el fin del 2D y el pase 3D), sin el fundido (Q-C66), y al final la UI (CL5.5): la lista, la barra de abajo, la cuenta y el aviso, cada una con la mezcla normal (la que deja `0x554810` antes de la UI), y el cursor del juego (`cursor.rml`, desde el cierre); `Gl::GlFrameTarget` limpia en negro, dibuja el lote y presenta | CL5.4, CL5.5, cierre |
 | Siete ventanas de la UI nueva en píxeles, con la imagen de la UI nueva (`0x647650`, la de la carga) en sus fondos; avisos por id con un texto de `Text.bmd` y un botón | `UI::` con la lista, la cuenta, el aviso y la barra de abajo, y sus imágenes con la forma de la carga (UV a medio téxel, la y desde arriba) en píxeles; la lista con 20 botones de servidor (Q-C63); el id del aviso y su texto en una tabla, la de arriba | CL5.5 |
 | Los que leen los paquetes abren las ventanas: `0x4c1860` la lista con el `F4 06`, `0x4c1e20` la cuenta con el `F1 00`, `0x4e5ebc` el aviso del `F1 01` | la `ServerSession` no conoce la UI: dice en qué estado está (`ChoosingServer`, `WaitingCredentials`, `Failed`), y la `LoginScene` abre la ventana que va cuando el estado cambia. El OK de un aviso que cierra el juego lo pide la escena (`IScene::WantsToQuit`) y lo hace `Main` (Q-C69) | CL5.5 |
 | Ventanas como clases con vtable de 22 métodos | `UI::Window` con una interfaz chica (dibujar, evento) y una clase por ventana; el administrador ordena por prioridad | CL8 |

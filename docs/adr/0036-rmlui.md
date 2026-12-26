@@ -304,3 +304,14 @@ local one is the shared build of 6.3; CI's static Linux triplet adds roughly the
   "repair all" sends its own: once or twice in both, by the frame. The cells' marks, a castle's tax above 0 and the
   numbers of the chaos box and the trainer were not captured: `test_npc_window_pixels` and `test_grid_number_pixels`
   stand for them.
+- **Step 6, the cursor and the map banner (over the world Task 7, 2026-12-25).** `cursor.rml` (model `cursor`), in the
+  game, the login and the selection, and `cartel-del-mapa.rml` (`mapBanner`), at the HUD's stage 19, are season1
+  documents; the ported drawing (`CursorDrawing`, `Ui::DrawGameCursor`, the banner's quad and its slot 0x66a) is
+  deleted. The pixel claim: every recorded state, art pixel for pixel offscreen, 0 px on OpenGL and on SDL GPU
+  (lavapipe), at 1024 × 768 and 1920 × 1080; the texts vertex by vertex (`ExpectTheSameVerticesAsTheRecordedTexts`;
+  these two draw none). Three of the banner's states are recorded at alpha 0.215, under the alpha test, and draw no
+  texel on either side (`cartel-primer-paso`, `cartel-otro-mapa` and `cartel-ilegible`): their vertices and their image
+  hold them, and the second map's banner is compared again at full opacity (`CursorPixelsSecondMapTest`).
+  The real client agrees (2026-12-26): 0 px against main's `Main` in 26 states of the cursor and the banner, in the login,
+  the selection and the game, on both backends and at both sizes, also at 75 % interface size, and the same packets after
+  each click. The cursor of what is not allowed has no state in the real client (nothing sets it): the offscreen tests hold it.

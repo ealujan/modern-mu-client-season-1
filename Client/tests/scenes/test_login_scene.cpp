@@ -36,6 +36,9 @@
 #include "Assets/TextureSets.h"
 #include "Kernel/WorldState.h"
 #include "support/AppPrinters.h"
+#include "support/CursorArt.h"
+#include "support/CodedLetters.h"
+#include "support/SkinDocuments.h"
 #include "support/FakeClock.h"
 #include "support/FakeSocket.h"
 #include "support/FakeTextureStore.h"
@@ -52,7 +55,6 @@
 #include "support/TemporaryFolder.h"
 #include "support/TestGameServer.h"
 #include "support/UiInput.h"
-#include "Ui/GameCursor.h"
 #include "Ui/Widget.h"
 #include "FrontEnd/LoginModels.h"
 #include "support/FixedRandom.h"
@@ -135,7 +137,6 @@ using Client::Tests::RecordingTextDrawer;
 using Client::Tests::TemporaryFolder;
 using Client::Tests::WriteTextTable;
 using Client::Tests::WriteTextureSet;
-using Client::Ui::CursorQuad;
 using Client::Ui::Point;
 
 using Kind = FrameEvent::Kind;
@@ -239,7 +240,7 @@ OriginalSkewedQuad Sand(std::uint16_t slot, float u, float du, float dv)
 struct Harness
 {
     explicit Harness(PixelSize screen = {640, 480}, const std::map<std::size_t, std::string>& texts = LoginTexts())
-        : log(sink, LogLevel::Debug), target(screen)
+        : screenSize(screen), log(sink, LogLevel::Debug), target(screen)
     {
         WriteTextureSet(folder.Path(), LoginTextureSet);
         WriteTextureSet(folder.Path(), WindowTextureSet);
@@ -268,10 +269,15 @@ struct Harness
             models, session, Version, FixedSeed);
     }
 
-    // With `input`'s mouse in the context, which the cursor reads in the draw.
+    // With `input`'s mouse in the context, which the cursor reads in the draw, and the documents it is drawn with.
     LoginScene& MakeWithTheMouse()
     {
-        return scene.emplace(SceneContext{.dataRoot = folder.Path(), .textures = store, .log = log, .input = &input},
+        documents.emplace(screenSize, Client::Tests::CodedLettersFor);
+        return scene.emplace(SceneContext{.dataRoot = folder.Path(),
+                                          .textures = store,
+                                          .log = log,
+                                          .input = &input,
+                                          .gui = documents->host.get()},
                              data, models, nullptr, Version, FixedSeed);
     }
 
@@ -283,6 +289,7 @@ struct Harness
         return target.frames.back().events;
     }
 
+    PixelSize screenSize;
     TemporaryFolder folder{"login-scene"};
     FakeTextureStore store;
     RecordingSink sink;
@@ -290,6 +297,8 @@ struct Harness
     RecordingFrameTarget target;
     GameData data;
     Client::FrontEnd::SingleModelLibrary models;
+    // Before the scene, so it outlives it.
+    std::optional<Client::Tests::SkinDocuments> documents;
     std::optional<LoginScene> scene;
     InputState input;
 };
@@ -404,21 +413,29 @@ TEST(LoginSceneTest, DrawsTheGameCursorLast)
     ASSERT_TRUE(tested.MakeWithTheMouse().Enter().HasValue());
     Client::Tests::MoveMouse(tested.input, 512, 384);
 
-    std::vector<FrameEvent> events = tested.Frame();
+    std::vector<FrameEvent> quads = Client::Tests::LastDocumentQuads(tested.Frame(), tested.documents->store);
 
-    ASSERT_EQ(events.size(), 7u);
-    const FrameEvent& cursor = events.back();
-    EXPECT_EQ(cursor.kind, Kind::Quad);
-    EXPECT_EQ(cursor.texture, TextureSlot{2});
-    EXPECT_EQ(cursor.blend, BlendMode::Alpha);
-    EXPECT_TRUE(cursor.alphaTest);
-    ExpectColor(cursor, White);
-    ExpectSameCorners(CornersOf(cursor), FanCorners(CursorQuad(Point{320, 240}, false), Screen));
+    ASSERT_EQ(quads.size(), 1u);
+    EXPECT_EQ(quads[0].texture, TextureSlot{2});
+    // (318, 238) of 640 × 480, at 1.6 pixels a unit.
+    EXPECT_FLOAT_EQ(Client::Tests::LeftOf(quads[0]), 508.8f);
 
     Client::Tests::PressLeft(tested.input);
-    events = tested.Frame();
-    ASSERT_FALSE(events.empty());
-    EXPECT_EQ(events.back().texture, TextureSlot{3});
+    quads = Client::Tests::LastDocumentQuads(tested.Frame(), tested.documents->store);
+    ASSERT_EQ(quads.size(), 1u);
+    EXPECT_EQ(quads[0].texture, TextureSlot{3});
+}
+
+TEST(LoginSceneTest, OpensAndClosesItsCursor)
+{
+    Harness tested;
+    ASSERT_TRUE(tested.MakeWithTheMouse().Enter().HasValue());
+    const auto open = [&tested] { return Client::Tests::DocumentOpen(*tested.documents->host, "cursor.rml"); };
+    EXPECT_TRUE(open());
+
+    tested.scene->Leave();
+
+    EXPECT_FALSE(open());
 }
 
 // The backgrounds and the sands with 0x6350b0's arguments, at 640 × 480 and on another screen.

@@ -1,0 +1,21 @@
+# The batch the banner gets ("in") and leaves ("out"): color's four channels as bits, blend, alpha test and
+# texture, read at the frame's seams. "out" is what stage 20 (the bar) set, not what the banner leaves (white and
+# Opaque): no seam stands between the two, and nothing can see the difference.
+cartel-primer-paso/cartel 1024x768 in 3f800000,3f800000,3f800000,3f800000 blend=2 alphaTest=0 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=2 alphaTest=0 texture=1
+cartel-apareciendo/cartel 1024x768 in 3f800000,3f800000,3f800000,3f800000 blend=2 alphaTest=0 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=2 alphaTest=0 texture=1
+cartel-fijo/cartel 1024x768 in 3f800000,3f800000,3f800000,3f800000 blend=2 alphaTest=0 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=2 alphaTest=0 texture=1
+cartel-yendose/cartel 1024x768 in 3f800000,3f800000,3f800000,3f800000 blend=2 alphaTest=0 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=2 alphaTest=0 texture=1
+cartel-apagado/cartel 1024x768 in 3f800000,3f800000,3f800000,3f800000 blend=2 alphaTest=0 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=2 alphaTest=0 texture=1
+cartel-450/cartel 1024x768 in 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=2 alphaTest=0 texture=1
+cartel-otro-mapa/cartel 1024x768 in 3f800000,3f800000,3f800000,3f800000 blend=2 alphaTest=0 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=2 alphaTest=0 texture=1
+cartel-ilegible/cartel 1024x768 in 3f800000,3f800000,3f800000,3f800000 blend=2 alphaTest=0 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=2 alphaTest=0 texture=1
+cartel-sesenta/cartel 1024x768 in 3f800000,3f800000,3f800000,3f800000 blend=2 alphaTest=0 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=2 alphaTest=0 texture=1
+cartel-primer-paso/cartel 1920x1080 in 3f800000,3f800000,3f800000,3f800000 blend=2 alphaTest=0 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=2 alphaTest=0 texture=1
+cartel-apareciendo/cartel 1920x1080 in 3f800000,3f800000,3f800000,3f800000 blend=2 alphaTest=0 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=2 alphaTest=0 texture=1
+cartel-fijo/cartel 1920x1080 in 3f800000,3f800000,3f800000,3f800000 blend=2 alphaTest=0 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=2 alphaTest=0 texture=1
+cartel-yendose/cartel 1920x1080 in 3f800000,3f800000,3f800000,3f800000 blend=2 alphaTest=0 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=2 alphaTest=0 texture=1
+cartel-apagado/cartel 1920x1080 in 3f800000,3f800000,3f800000,3f800000 blend=2 alphaTest=0 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=2 alphaTest=0 texture=1
+cartel-450/cartel 1920x1080 in 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=2 alphaTest=0 texture=1
+cartel-otro-mapa/cartel 1920x1080 in 3f800000,3f800000,3f800000,3f800000 blend=2 alphaTest=0 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=2 alphaTest=0 texture=1
+cartel-ilegible/cartel 1920x1080 in 3f800000,3f800000,3f800000,3f800000 blend=2 alphaTest=0 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=2 alphaTest=0 texture=1
+cartel-sesenta/cartel 1920x1080 in 3f800000,3f800000,3f800000,3f800000 blend=2 alphaTest=0 texture=1 | out 3f800000,3f800000,3f800000,3f800000 blend=2 alphaTest=0 texture=1

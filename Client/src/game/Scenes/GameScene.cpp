@@ -131,10 +131,10 @@ Core::Expected<void, std::string> OpenTheBar(GameFrame& frame)
 }
 
 // The scene's documents and their ports, opened in this order; the first that fails stops the rest.
-constexpr std::array<Core::Expected<void, std::string> (*)(GameFrame&), 15> DocumentOpeners{
-    OpenTheBar,        OpenTheInventory, OpenTheGridNumbers, OpenTheNpcWindows, OpenTheCharacter,
-    OpenThePet,        OpenTheQuests,    OpenTheParty,       OpenTheChat,       OpenTheMessages,
-    OpenTheHudNotices, OpenTheHeads,     OpenTheDialogs,     OpenTheGuild,      OpenTheOldWindows};
+constexpr std::array<Core::Expected<void, std::string> (*)(GameFrame&), 16> DocumentOpeners{
+    OpenTheBar,     OpenTheInventory, OpenTheGridNumbers, OpenTheNpcWindows, OpenTheCharacter,  OpenThePet,
+    OpenTheQuests,  OpenTheParty,     OpenTheChat,        OpenTheMessages,   OpenTheHudNotices, OpenTheHeads,
+    OpenTheDialogs, OpenTheGuild,     OpenTheOldWindows,  OpenTheCursor};
 
 Core::Expected<void, std::string> OpenTheDocuments(GameFrame& frame)
 {
@@ -152,6 +152,20 @@ Core::Expected<void, std::string> LoadTheModelsOfAMapLoad(GameFrame& frame, Maps
 {
     ObserveMapLoad(frame);
     return LoadTheObjectModels(frame, map);
+}
+
+// The scene's texture table, seeded with the game's slots, and the load of a map's object models.
+void BindTheSceneModels(GameFrame& frame)
+{
+    auto& textureTable = LoadedFaunaModels(frame).TextureTable();
+    textureTable.Bind(frame.context.textures);
+    if (frame.gameSlots != nullptr)
+    {
+        textureTable.Seed(*frame.gameSlots, frame.models);
+    }
+    frame.tiles.BindTextureTable(textureTable);
+    frame.context.states->assets.objectModels = [&frame](Maps::MapId map)
+    { return LoadTheModelsOfAMapLoad(frame, map); };
 }
 } // namespace
 
@@ -178,6 +192,7 @@ GameScene::~GameScene()
     CloseTheGuild(*m_frame);
     CloseTheOldWindows(*m_frame);
     CloseTheTooltips(*m_frame);
+    CloseTheCursor(*m_frame);
 }
 
 Core::Expected<void, std::string> GameScene::Enter()
@@ -197,15 +212,7 @@ Core::Expected<void, std::string> GameScene::Enter()
     // last (0x4eb746 writes 0x5767b7c in all); MuRet starts with 0 (07, Q-C1238).
     m_frame->frameStarts = true;
     m_frame->lastFrameStart.reset();
-    auto& textureTable = LoadedFaunaModels(*m_frame).TextureTable();
-    textureTable.Bind(m_frame->context.textures);
-    if (m_frame->gameSlots != nullptr)
-    {
-        textureTable.Seed(*m_frame->gameSlots, m_frame->models);
-    }
-    m_frame->tiles.BindTextureTable(textureTable);
-    m_frame->context.states->assets.objectModels = [frame = m_frame.get()](Maps::MapId map)
-    { return LoadTheModelsOfAMapLoad(*frame, map); };
+    BindTheSceneModels(*m_frame);
     // The original uploads them in the load (0x61ccb0) and in the login (0x61c7c0) and does not release them; MuRet,
     // with each scene.
     if (auto loaded = m_frame->windowTextures.Load(m_frame->context.dataRoot); !loaded.HasValue())
@@ -462,6 +469,7 @@ void GameScene::Leave()
     CloseTheGuild(*m_frame);
     CloseTheOldWindows(*m_frame);
     CloseTheTooltips(*m_frame);
+    CloseTheCursor(*m_frame);
     if (m_frame->context.states != nullptr)
     {
         LoadedFaunaModels(*m_frame).Bind(nullptr);

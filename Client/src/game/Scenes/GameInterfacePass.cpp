@@ -99,12 +99,10 @@ StageResult PickInTheFrame(GameFrame& frame)
         .terrain = &MapTerrain(frame)}));
 }
 
-StageResult UploadTheMapBanner(GameFrame& frame)
+StageResult CheckTheMapBanner(GameFrame& frame)
 {
-    // The image 0x65dc30 loaded into slot 0x66a on reaching the map (0x63bd00): the packet has no GPU, so the first
-    // draw that follows uploads it.
-    return Then(
-        Hud::UploadTheMapBanner(frame.context.world->Hud().mapBanner, frame.context.dataRoot, frame.context.textures));
+    // The image 0x65dc30 loaded on reaching the map (0x63bd00): the first draw that follows checks it.
+    return Then(Hud::CheckTheMapBanner(frame.context.world->Hud().mapBanner, frame.context.dataRoot));
 }
 
 namespace
@@ -470,7 +468,7 @@ StageResult DrawTheSetLabel(GameInterface& ui)
 StageResult DrawTheCursor(GameInterface& ui)
 {
     // 0x6376d7: 0x5ac2d0, the cursor, and 0x6376e1: the cursor again, the same quad.
-    return Then(Hud::DrawTheGameCursor(ui.hud, ui.states));
+    return Then(Hud::ShowTheGameCursor(ui.hud, ui.states));
 }
 
 StageResult DrawTheDialogItem(GameInterface& ui)

@@ -219,7 +219,7 @@ constexpr std::array<FrameStage<GameFrame>, 9> DrawStages{{
     {"world pass", 0x637410, &DrawTheWorld},
     {"scene end", 0, &EndTheScene},
     {"picking", 0x637641, &PickInTheFrame},
-    {"map banner", 0, &UploadTheMapBanner},
+    {"map banner", 0, &CheckTheMapBanner},
     {"2D", 0x637646, &DrawThe2D},
 }};
 

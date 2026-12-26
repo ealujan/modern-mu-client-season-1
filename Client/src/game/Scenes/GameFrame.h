@@ -27,6 +27,8 @@
 #include "Gui/OldWindowDocuments.h"
 #include "Guild/GuildView.h"
 #include "Gui/PartyWindows.h"
+#include "Gui/CursorWindow.h"
+#include "Gui/MapBannerWindow.h"
 #include "Gui/TooltipWindows.h"
 #include "Gui/PetWindows.h"
 #include "Gui/QuestWindows.h"
@@ -177,6 +179,10 @@ struct GameFrame
     // The tooltips' documents and their port from Enter to Leave, with a GUI host.
     std::unique_ptr<GameGui::TooltipWindows> tooltips;
     Ui::TooltipPorts tooltipPorts;
+    // The cursor's and the map banner's documents from Enter to Leave, with a GUI host; their ports are in the world's
+    // RuntimeStates.
+    std::unique_ptr<GameGui::CursorWindow> cursor;
+    std::unique_ptr<GameGui::MapBannerWindow> mapBanner;
     // The guild's documents from Enter to Leave, with a GUI host, and GuildState::ports pointing at their ports.
     std::unique_ptr<GameGui::GuildWindows> guild;
     Guild::GuildPorts guildPorts;

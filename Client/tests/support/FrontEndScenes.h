@@ -89,8 +89,9 @@ class FrontEndScene;
 using FrontEndProbeFunction = std::string (*)(const FrontEndScene&);
 
 // The login, the selection or a loading scene as Main makes it (the host with the season1 skin, the cloth's rand(), the
-// input and the session over a FakeSocket), with no world and synthetic 4 x 4 textures (WriteTextureSet): the scene's
-// layout comes from those buffers, not the art's. One step and one draw a frame, like GuiScene.
+// input and the session over a FakeSocket), with no world unless it is lent one and synthetic 4 x 4 textures
+// (WriteTextureSet): the scene's layout comes from those buffers, not the art's. One step and one draw a frame, like
+// GuiScene.
 class FrontEndScene
 {
 public:
@@ -100,6 +101,11 @@ public:
     FrontEndScene(const FrontEndScene&) = delete;
     FrontEndScene& operator=(const FrontEndScene&) = delete;
 
+    // Before Start: the scene gets a world with its messages, as the client lends it (not the loading screens).
+    void LendTheWorld()
+    {
+        m_lendsTheWorld = true;
+    }
     // Before Start: the scene draws no cursor, so that the batch the frame ends with is the one its windows leave.
     void WithoutTheCursor()
     {
@@ -126,6 +132,10 @@ public:
     std::vector<std::string> DoubleClick(Ui::Point areaPixel, std::string_view note);
     std::vector<std::string> PlayTheScript(std::span<const FrontEndPress> script);
 
+    [[nodiscard]] const Input::InputState& TheInput() const
+    {
+        return m_input;
+    }
     // A step with no draw, and a draw with no step: the loading screens' progress is the steps before the frame.
     void StepOnly();
     void DrawOnly();
@@ -141,6 +151,11 @@ public:
     // What the batch held when the last frame's first GUI list began to be drawn: with the selection's documents, the
     // balloons' (none if the frame drew no document).
     [[nodiscard]] std::optional<BatchHandOff> HandOffAtTheFirstGuiFlush() const;
+    // What the documents' art was uploaded to (GuiQuads names it by those slots).
+    [[nodiscard]] const FakeTextureStore& GuiTextures() const
+    {
+        return m_guiTextures;
+    }
     // The quads of all the documents' pieces in the last frame, the art named "slot <n>", the texts by their letters.
     [[nodiscard]] RecordedCase GuiQuads(std::string_view name);
     // The same, one case for each piece the frame flushed (the batch is flushed around the options panel and the create
@@ -168,6 +183,11 @@ public:
     [[nodiscard]] const Scenes::LoginScene& Login() const;
     [[nodiscard]] const Scenes::CharacterSelectScene& Selection() const;
     [[nodiscard]] bool DocumentOpen(std::string_view document) const;
+    // What the documents' host logged.
+    [[nodiscard]] const RecordingSink& GuiLog() const
+    {
+        return m_guiSink;
+    }
     // The tables the scene is made with, before Start (a login without Text.bmd).
     [[nodiscard]] Tables::GameData& Data()
     {
@@ -195,6 +215,8 @@ public:
         m_guiSlots.clear();
     }
 
+    // The left button down or up as Main routes it, with no frame.
+    void SendTheLeftButton(bool down);
     // Moves the mouse to the middle of a pixel of `canvas`'s area, the way Main routes it: the host first.
     void MoveTo(Ui::Point areaPixel, Render::Canvas canvas = Render::Canvas::Scene);
 
@@ -225,6 +247,7 @@ private:
     std::unique_ptr<Owned> m_owned;
     std::size_t m_connectIndex = 0;
     bool m_cursor = true;
+    bool m_lendsTheWorld = false;
     std::vector<std::uint32_t> m_guiSlots;
     std::uint64_t m_stepRands = 0;
     std::uint64_t m_drawRands = 0;
