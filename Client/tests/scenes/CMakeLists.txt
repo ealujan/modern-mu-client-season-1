@@ -68,6 +68,12 @@ target_compile_definitions(test_dialog_views PRIVATE MU_CLIENT_TEST_DATA_DIR="${
 # and presses.txt (the behavior scripts).
 target_compile_definitions(test_character_family_scenes PRIVATE MU_CLIENT_TEST_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/../data")
 
+# The shop family's recorded data (tests/data/shop/): grids/ (shop Task 1) and tienda/, baul/ and acuerdo/ (shop Task 4:
+# quads.txt, handoff.txt, after.txt and presses.txt of the NPC shop, the vault and window 0x2000).
+target_compile_definitions(test_npc_window_scenes PRIVATE MU_CLIENT_TEST_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/../data")
+# The same windows as fills of views (shop Task 5) replay after.txt and handoff.txt.
+target_compile_definitions(test_npc_window_views PRIVATE MU_CLIENT_TEST_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/../data")
+
 # The tooltips' recorded data (tests/data/tooltips/, tooltips Task 1): box-quads.txt and box-after.txt (the box of
 # 0x5af090 at two sizes, before it had a view).
 target_compile_definitions(test_tooltip_box PRIVATE MU_CLIENT_TEST_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/../data")
@@ -89,3 +95,6 @@ target_compile_definitions(test_skill_tooltip_scenes PRIVATE MU_CLIENT_TEST_DATA
 # support/TooltipDocuments.h also holds the pixel fixture of render_parity, whose header names GL 1.x functions.
 target_compile_definitions(test_skill_tooltip_scenes PRIVATE SDL_OPENGL_1_FUNCTION_TYPEDEFS)
 target_compile_definitions(test_character_view PRIVATE MU_CLIENT_TEST_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/../data")
+# The shop family's recorded data (tests/data/shop/, shop Task 1): grids/handoff.txt, after.txt and items.txt (what stage
+# 28 leaves and the 3D items at two sizes) and the grids' press scripts (grids/presses-*.txt).
+target_compile_definitions(test_shop_grid_scenes PRIVATE MU_CLIENT_TEST_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/../data")

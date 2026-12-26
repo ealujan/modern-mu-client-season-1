@@ -168,8 +168,6 @@ Core::Expected<void, std::string> AimTheAutomaticMove(const InventoryMoveContext
         return Core::Unexpected(footprint.Error());
     constexpr std::int32_t WarehouseRows = 15;
     constexpr std::int32_t InventoryRows = 8;
-    constexpr std::int32_t GridLeft = 15;
-    constexpr std::int32_t WarehouseTop = 50;
     const std::span<const ItemState> destination = inventory
                                                        ? std::span<const ItemState>(context.world.NpcGrids().grid)
                                                        : std::span<const ItemState>(context.world.Inventory().cells);
@@ -179,10 +177,11 @@ Core::Expected<void, std::string> AimTheAutomaticMove(const InventoryMoveContext
     if (free)
     {
         const Kernel::LayoutBox& grid = context.world.Hud().inventoryLayout.grid;
+        const Kernel::LayoutBox& warehouse = context.world.GameUi().npcLayouts.vault.grid;
         const std::int32_t left =
-            inventory ? context.world.GameUi().npcWindowX + GridLeft : context.world.Hud().inventoryX + grid.left;
+            inventory ? context.world.GameUi().npcWindowX + warehouse.left : context.world.Hud().inventoryX + grid.left;
         const std::int32_t top =
-            inventory ? context.world.GameUi().npcWindowY + WarehouseTop : context.world.Hud().inventoryY + grid.top;
+            inventory ? context.world.GameUi().npcWindowY + warehouse.top : context.world.Hud().inventoryY + grid.top;
         context.world.GameUi().automaticMouseX =
             Math::FtolLow(left + Ui::ItemCellPixels * (free->column + (footprint.Value().width - 1) * 0.5));
         context.world.GameUi().automaticMouseY =

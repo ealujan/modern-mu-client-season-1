@@ -15,6 +15,7 @@
 #include "Ui/GameUiContext.h"
 #include "Ui/GameWindowDrawing.h"
 #include "Npc/NpcWindowState.h"
+#include "Kernel/WindowLayouts.h"
 #include "Kernel/WarehouseLock.h"
 #include "Npc/NpcWindowSteps.h"
 #include "Kernel/MouseState.h"
@@ -69,16 +70,11 @@ constexpr std::uint8_t RemovePasswordType = 2;
 // 0x5e7b50: the keys of 32 (0x20) from (0xdf, 0x96), every 40 (0x28) in both directions, five per row.
 constexpr std::int32_t KeyColumns = 5;
 constexpr std::int32_t KeyLeft = 0xdf;
-constexpr std::int32_t KeyHitTop = 0x96;
 constexpr std::int32_t KeyStep = 40;
-constexpr std::int32_t KeySize = 0x20;
 constexpr std::int32_t KeyCount = 11;
 // The OK and cancel: 0x46 × 0x15 from (0x109, 0xeb), every 0x4e.
 constexpr std::int32_t ButtonLeft = 0x109;
 constexpr std::int32_t ButtonStep = 0x4e;
-constexpr std::int32_t ButtonWidth = 0x46;
-constexpr std::int32_t ButtonTop = 0xeb;
-constexpr std::int32_t ButtonBottom = 0x100;
 constexpr std::int32_t ButtonCount = 2;
 
 // 0x5e9b45..0x5e9bf8: the frame, Message_box2 (0xfc) of 213 × 5 at (213, 100) and at (213, 265) and four rows of
@@ -329,21 +325,21 @@ Core::Expected<void, std::string> PressTheKey(const Ui::GameUiContext& context, 
 }
 } // namespace
 
-std::int32_t KeypadKeyAt(std::int32_t mouseX, std::int32_t mouseY)
+std::int32_t KeypadKeyAt(const Kernel::KeypadLayout& layout, std::int32_t mouseX, std::int32_t mouseY)
 {
-    for (std::int32_t key = 0; key < KeyCount; ++key)
+    const auto on = [mouseX, mouseY](const Kernel::LayoutBox& box) {
+        return box.left <= mouseX && mouseX < box.left + box.width && box.top <= mouseY &&
+               mouseY < box.top + box.height;
+    };
+    for (std::size_t key = 0; key < layout.keys.size(); ++key)
     {
-        const std::int32_t left = (key % KeyColumns) * KeyStep + KeyLeft;
-        const std::int32_t top = (key / KeyColumns) * KeyStep + KeyHitTop;
-        if (left <= mouseX && mouseX < left + KeySize && top <= mouseY && mouseY < top + KeySize)
-            return key;
+        if (on(layout.keys[key]))
+            return static_cast<std::int32_t>(key);
     }
-    for (std::int32_t button = 0; button < ButtonCount; ++button)
-    {
-        const std::int32_t left = ButtonLeft + ButtonStep * button;
-        if (left <= mouseX && mouseX < left + ButtonWidth && mouseY >= ButtonTop && mouseY < ButtonBottom)
-            return KeypadOkKey + button;
-    }
+    if (on(layout.ok))
+        return KeypadOkKey;
+    if (on(layout.cancel))
+        return KeypadCancelKey;
     return NoKeypadKey;
 }
 
@@ -353,7 +349,7 @@ Core::Expected<bool, std::string> StepTheKeypad(const Ui::GameUiContext& context
     if (context.world.GameUi().field78abb20 == 0)
         return false;
     Kernel::MouseState& mouse = context.world.Mouse();
-    const std::int32_t key = KeypadKeyAt(context.mouseX, context.mouseY);
+    const std::int32_t key = KeypadKeyAt(context.world.GameUi().npcLayouts.keypad, context.mouseX, context.mouseY);
     if (mouse.pendingClick)
     {
         if (key >= 0)
@@ -445,7 +441,8 @@ Core::Expected<void, std::string> DrawTheKeypad(Ui::GameHudContext& context,
         return {};
     Render::SpriteBatch& sprites = context.sprites;
     Kernel::HudState& hud = context.hud;
-    const std::int32_t hovered = KeypadKeyAt(context.mouse.x, context.mouse.y);
+    const std::int32_t hovered =
+        KeypadKeyAt(context.world.GameUi().npcLayouts.keypad, context.mouse.x, context.mouse.y);
 
     sprites.SetColor(White);
     Quad(sprites, EdgeSlot, FrameLeft, FrameTop, FrameWidth, EdgeHeight, FrameDu, FrameDv);

@@ -3,6 +3,7 @@
 #include "Core/Expected.h"
 #include "GameApi.h"
 #include "Gui/DocumentLayers.h"
+#include "Gui/GridCellFields.h"
 #include "Gui/GuiHost.h"
 #include "Gui/GuiModel.h"
 #include "Hud/InventoryView.h"
@@ -45,14 +46,6 @@ inline constexpr std::string_view InventoryContractNotes =
 [[nodiscard]] GAME_API std::string_view KindOf(Ui::ZenKind kind);
 
 // What the documents show, a window's fields as the documents read them: kinds are words.
-struct InventoryCellFields
-{
-    bool filled = false;
-    std::string mark;
-
-    friend bool operator==(const InventoryCellFields&, const InventoryCellFields&) = default;
-};
-
 struct InventoryCountFields
 {
     int column = 0;
@@ -68,7 +61,7 @@ struct InventoryFields
     bool neighborOpen = false;
     std::array<std::string, Kernel::OwnEquipmentSlotCount> equipment{};
     bool helmetShown = true;
-    std::vector<InventoryCellFields> cells;
+    std::vector<GridCellFields> cells;
     std::string title;
     std::string zenLabel;
     std::string zenAmount;

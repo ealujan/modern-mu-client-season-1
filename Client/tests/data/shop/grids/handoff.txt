@@ -1,0 +1,213 @@
+# shop Task 1: the batch at stage 28. "in <state>" and "out <state>" are the drawing's entry and exit in the
+# recording's scene; "in frame <window>" and "out frame <window>" the ones of a real GuiScene frame: the batch
+# when the inventory's numbers document draws at stage 28 (the inventory holds a sword, which has no number, so
+# nothing has changed the color yet) and what stage 28, run again over the frame's world from that batch, returns
+# with: the frame's next GUI point is the bar's, which has set its own color by then.
+layer 1024x768 in tienda-llena
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1024x768 out tienda-llena
+leaves 3f800000 3f666666 3f333333 3f800000 alpha 1 1
+layer 1920x1080 in tienda-llena
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1920x1080 out tienda-llena
+leaves 3f800000 3f666666 3f333333 3f800000 alpha 1 1
+layer 1024x768 in tienda-vacia
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1024x768 out tienda-vacia
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1920x1080 in tienda-vacia
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1920x1080 out tienda-vacia
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1024x768 in baul-llena
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1024x768 out baul-llena
+leaves 3f800000 3f666666 3f333333 3f800000 alpha 1 1
+layer 1920x1080 in baul-llena
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1920x1080 out baul-llena
+leaves 3f800000 3f666666 3f333333 3f800000 alpha 1 1
+layer 1024x768 in baul-vacia
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1024x768 out baul-vacia
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1920x1080 in baul-vacia
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1920x1080 out baul-vacia
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1024x768 in comercio-propia-llena
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1024x768 out comercio-propia-llena
+leaves 3f800000 3f666666 3f333333 3f800000 alpha 1 1
+layer 1920x1080 in comercio-propia-llena
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1920x1080 out comercio-propia-llena
+leaves 3f800000 3f666666 3f333333 3f800000 alpha 1 1
+layer 1024x768 in comercio-propia-vacia
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1024x768 out comercio-propia-vacia
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1920x1080 in comercio-propia-vacia
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1920x1080 out comercio-propia-vacia
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1024x768 in comercio-otra-llena
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1024x768 out comercio-otra-llena
+leaves 3f800000 3f666666 3f333333 3f800000 alpha 1 1
+layer 1920x1080 in comercio-otra-llena
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1920x1080 out comercio-otra-llena
+leaves 3f800000 3f666666 3f333333 3f800000 alpha 1 1
+layer 1024x768 in comercio-otra-vacia
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1024x768 out comercio-otra-vacia
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1920x1080 in comercio-otra-vacia
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1920x1080 out comercio-otra-vacia
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1024x768 in caos-llena
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1024x768 out caos-llena
+leaves 3f800000 3f666666 3f333333 3f800000 alpha 1 1
+layer 1920x1080 in caos-llena
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1920x1080 out caos-llena
+leaves 3f800000 3f666666 3f333333 3f800000 alpha 1 1
+layer 1024x768 in caos-vacia
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1024x768 out caos-vacia
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1920x1080 in caos-vacia
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1920x1080 out caos-vacia
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1024x768 in castillo-llena
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1024x768 out castillo-llena
+leaves 3f800000 3f666666 3f333333 3f800000 alpha 1 1
+layer 1920x1080 in castillo-llena
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1920x1080 out castillo-llena
+leaves 3f800000 3f666666 3f333333 3f800000 alpha 1 1
+layer 1024x768 in castillo-vacia
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1024x768 out castillo-vacia
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1920x1080 in castillo-vacia
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1920x1080 out castillo-vacia
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1024x768 in entrenador-llena
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1024x768 out entrenador-llena
+leaves 3f800000 3f666666 3f333333 3f800000 alpha 1 1
+layer 1920x1080 in entrenador-llena
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1920x1080 out entrenador-llena
+leaves 3f800000 3f666666 3f333333 3f800000 alpha 1 1
+layer 1024x768 in entrenador-vacia
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1024x768 out entrenador-vacia
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1920x1080 in entrenador-vacia
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1920x1080 out entrenador-vacia
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1024x768 in tienda-personal-llena
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1024x768 out tienda-personal-llena
+leaves 3f800000 3f666666 3f333333 3f800000 alpha 1 1
+layer 1920x1080 in tienda-personal-llena
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1920x1080 out tienda-personal-llena
+leaves 3f800000 3f666666 3f333333 3f800000 alpha 1 1
+layer 1024x768 in tienda-personal-vacia
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1024x768 out tienda-personal-vacia
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1920x1080 in tienda-personal-vacia
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1920x1080 out tienda-personal-vacia
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1024x768 in otra-tienda-llena
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1024x768 out otra-tienda-llena
+leaves 3f800000 3f666666 3f333333 3f800000 alpha 1 1
+layer 1920x1080 in otra-tienda-llena
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1920x1080 out otra-tienda-llena
+leaves 3f800000 3f666666 3f333333 3f800000 alpha 1 1
+layer 1024x768 in otra-tienda-vacia
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1024x768 out otra-tienda-vacia
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1920x1080 in otra-tienda-vacia
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1920x1080 out otra-tienda-vacia
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1024x768 in tienda-sin-inventario
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1024x768 out tienda-sin-inventario
+leaves 3f800000 3f666666 3f333333 3f800000 alpha 1 1
+layer 1920x1080 in tienda-sin-inventario
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1920x1080 out tienda-sin-inventario
+leaves 3f800000 3f666666 3f333333 3f800000 alpha 1 1
+layer 1024x768 in tienda-junto-al-inventario
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1024x768 out tienda-junto-al-inventario
+leaves 3f800000 3f666666 3f333333 3f800000 alpha 1 1
+layer 1920x1080 in tienda-junto-al-inventario
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1920x1080 out tienda-junto-al-inventario
+leaves 3f800000 3f666666 3f333333 3f800000 alpha 1 1
+layer 1024x768 in comercio-las-dos
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1024x768 out comercio-las-dos
+leaves 3f800000 3f666666 3f333333 3f800000 alpha 1 1
+layer 1920x1080 in comercio-las-dos
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1920x1080 out comercio-las-dos
+leaves 3f800000 3f666666 3f333333 3f800000 alpha 1 1
+layer 1024x768 in castillo-sin-oficio
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1024x768 out castillo-sin-oficio
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1920x1080 in castillo-sin-oficio
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1920x1080 out castillo-sin-oficio
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1920x1080 in frame tienda
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1920x1080 out frame tienda
+leaves 3f800000 3f666666 3f333333 3f800000 alpha 1 1
+layer 1920x1080 in frame baul
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1920x1080 out frame baul
+leaves 3f800000 3f666666 3f333333 3f800000 alpha 1 1
+layer 1920x1080 in frame comercio-propia
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1920x1080 out frame comercio-propia
+leaves 3f800000 3f666666 3f333333 3f800000 alpha 1 1
+layer 1920x1080 in frame caos
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1920x1080 out frame caos
+leaves 3f800000 3f666666 3f333333 3f800000 alpha 1 1
+layer 1920x1080 in frame castillo
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1920x1080 out frame castillo
+leaves 3f800000 3f666666 3f333333 3f800000 alpha 1 1
+layer 1920x1080 in frame entrenador
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1920x1080 out frame entrenador
+leaves 3f800000 3f666666 3f333333 3f800000 alpha 1 1
+layer 1920x1080 in frame tienda-personal
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1920x1080 out frame tienda-personal
+leaves 3f800000 3f666666 3f333333 3f800000 alpha 1 1
+layer 1920x1080 in frame otra-tienda
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1920x1080 out frame otra-tienda
+leaves 3f800000 3f666666 3f333333 3f800000 alpha 1 1
