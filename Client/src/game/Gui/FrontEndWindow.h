@@ -31,11 +31,12 @@ template <typename View> class FrontEndWindow
 public:
     // The document `document` opened on a model called `model` in `units`; `host` outlives the window.
     [[nodiscard]] static Core::Expected<std::unique_ptr<FrontEndWindow>, std::string>
-    Open(Gui::GuiHost& host, std::string_view document, std::string_view model, Gui::GuiUnits units)
+    Open(Gui::GuiHost& host, std::string_view document, std::string_view model, Gui::GuiUnits units,
+         Gui::GuiDebugging debugging = Gui::GuiDebugging::Offered)
     {
         std::unique_ptr<FrontEndWindow> window(new FrontEndWindow(model));
         const std::array<std::string_view, 1> documents{document};
-        auto layers = DocumentLayers::Open(host, window->m_model, documents, units);
+        auto layers = DocumentLayers::Open(host, window->m_model, documents, units, debugging);
         if (!layers.HasValue())
             return Core::Unexpected(std::move(layers).Error());
         window->m_layers = std::move(layers).Value();
