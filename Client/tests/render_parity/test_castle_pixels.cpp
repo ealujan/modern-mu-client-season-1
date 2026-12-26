@@ -1,3 +1,4 @@
+#include "CastleSiege/CastleWindowView.h"
 #include "Core/PixelSize.h"
 #include "support/CastleRig.h"
 #include "support/GoldenDir.h"

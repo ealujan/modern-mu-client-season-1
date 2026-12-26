@@ -1,5 +1,8 @@
 #include "CastleSiege/CastleWindowView.h"
 #include "Core/PixelSize.h"
+#include "Gui/SkinFiles.h"
+#include "Render/Text/FontSet.h"
+#include "Ui/OldControlViews.h"
 #include "support/BarArt.h"
 #include "support/CastleRig.h"
 #include "support/FontRecord.h"

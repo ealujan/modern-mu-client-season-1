@@ -11,6 +11,8 @@
 #include "Ui/GameHudContext.h"
 #include "Ui/GameWindowDrawing.h"
 #include "Kernel/WorldState.h"
+#include "Ui/OldWindowBase.h"
+#include "Ui/Widget.h"
 #include "Ui/ZenText.h"
 #include "CastleSiege/CastleSiegeState.h"
 #include "Crt/SprintfFormat.h"

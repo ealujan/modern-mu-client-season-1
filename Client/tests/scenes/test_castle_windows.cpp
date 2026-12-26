@@ -34,6 +34,7 @@
 #include "Ui/PanelRegistry.h"
 
 #include "Session/SessionContexts.h"
+#include "Ui/Widget.h"
 #include "support/Bytes.h"
 #include "support/CastleStates.h"
 #include "support/GuiParity.h"
@@ -54,7 +55,6 @@
 #include <map>
 #include <memory>
 #include <optional>
-#include <ranges>
 #include <string>
 #include <string_view>
 #include <utility>

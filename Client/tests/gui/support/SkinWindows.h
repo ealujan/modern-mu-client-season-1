@@ -295,6 +295,8 @@ struct WindowModel
             return pet->Model();
         if (quest.has_value())
             return quest->Model();
+        if (castle.has_value())
+            return castle->Model();
         if (events.has_value())
             return events->Model();
         if (oldWindows.has_value())

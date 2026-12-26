@@ -1,5 +1,4 @@
 #include "Render/SpriteVertex.h"
-#include "Ui/OldControlViews.h"
 #include "Ui/HelpView.h"
 #include "CastleSiege/CastleViewDrawing.h"
 
