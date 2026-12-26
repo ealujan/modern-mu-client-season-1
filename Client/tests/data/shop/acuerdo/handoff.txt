@@ -1,0 +1,66 @@
+# shop Task 4: the batch at the window's draw. "in <state>" and "out <state>" are its entry and exit in the
+# recording's scene; "in frame <name>" and "out frame <name>" the ones of a real GuiScene frame.
+layer 1024x768 in acuerdo-cerrado
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 out acuerdo-cerrado
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 in acuerdo-cerrado
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 out acuerdo-cerrado
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 in acuerdo
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 out acuerdo
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in acuerdo
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 out acuerdo
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 in acuerdo-aceptado
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 out acuerdo-aceptado
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in acuerdo-aceptado
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 out acuerdo-aceptado
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 in acuerdo-desde-opaco
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 0
+layer 1024x768 out acuerdo-desde-opaco
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in acuerdo-desde-opaco
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 0
+layer 1920x1080 out acuerdo-desde-opaco
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 in acuerdo-aceptado-desde-opaco
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 0
+layer 1024x768 out acuerdo-aceptado-desde-opaco
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in acuerdo-aceptado-desde-opaco
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 0
+layer 1920x1080 out acuerdo-aceptado-desde-opaco
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 in acuerdo-encima-de-aceptar
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 out acuerdo-encima-de-aceptar
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in acuerdo-encima-de-aceptar
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 out acuerdo-encima-de-aceptar
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 in acuerdo-texto-acentuado
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 out acuerdo-texto-acentuado
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in acuerdo-texto-acentuado
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 out acuerdo-texto-acentuado
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 in frame acuerdo
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 out frame acuerdo
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in frame acuerdo
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 out frame acuerdo
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1

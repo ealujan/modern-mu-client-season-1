@@ -1,0 +1,47 @@
+/*
+ * season1's window 0x2000 (0x5f7180) on the Right canvas: one dp is a reference unit, and every place and size is the
+ * ported drawing's own number from the window's corner, at 450, 0. The document takes no input: the game keeps every
+ * press, and reads the places it clicks from the zones (mu-zone) below.
+ */
+
+body {
+    width: 640dp;
+    height: 480dp;
+    pointer-events: none;
+}
+
+mu-img, mu-text, div {
+    position: absolute;
+    display: block;
+}
+
+#window { left: 450dp; top: 0dp; width: 190dp; height: 433dp; }
+
+/* The window's two backgrounds, 190 wide, and the line. */
+#back-top { left: 0dp; top: 0dp; width: 190dp; height: 256dp; }
+#back-bottom { left: 0dp; top: 256dp; width: 190dp; height: 177dp; }
+#rule { left: 0dp; top: 225dp; width: 190dp; height: 10dp; }
+
+/* The instructions, centered on the window, 20 apart. */
+.line { left: 95dp; }
+#line-0 { top: 50dp; }
+#line-1 { top: 70dp; }
+#line-2 { top: 90dp; }
+#line-3 { top: 110dp; }
+#line-4 { top: 130dp; }
+#line-5 { top: 150dp; }
+#line-6 { top: 170dp; }
+#line-7 { top: 190dp; }
+
+/* The box, 16 × 16, with its words: one rule places it and its zone. */
+#checkbox { left: 25dp; top: 240dp; width: 16dp; height: 16dp; }
+#checkbox .art, #checkbox .pressed, #checkbox-zone { left: 0dp; top: 0dp; width: 16dp; height: 16dp; }
+#checkbox .words { left: 19dp; top: 5dp; }
+
+/* The two buttons, 120 × 24, each with its label centered 5 down: one rule places each. */
+#accept, #back { left: 35dp; width: 120dp; height: 24dp; }
+#accept { top: 320dp; }
+#back { top: 350dp; }
+#accept .art, #back .art, #accept-zone, #back-zone { left: 0dp; top: 0dp; width: 120dp; height: 24dp; }
+#accept .words, #back .words { left: 60dp; top: 5dp; }
+#close-zone { left: 25dp; top: 395dp; width: 24dp; height: 24dp; }

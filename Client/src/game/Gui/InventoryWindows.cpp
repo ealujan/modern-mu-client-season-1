@@ -3,6 +3,7 @@
 #include "Core/Expected.h"
 #include "Gui/BarWindows.h"
 #include "Gui/DocumentLayers.h"
+#include "Gui/GridCellFields.h"
 #include "Gui/GuiBox.h"
 #include "Gui/GuiHost.h"
 #include "Gui/GuiModel.h"
@@ -12,6 +13,7 @@
 #include "Kernel/WindowLayouts.h"
 #include "Render/CanvasTransform.h"
 #include "Render/GuiDrawList.h"
+#include "Ui/GridCells.h"
 #include "Ui/ItemMarks.h"
 #include "Ui/ZenText.h"
 
@@ -60,17 +62,6 @@ void EachHelpField(const HelpNames& names, InventoryHelp& shown, const Inventory
     visit(names.text, shown.text, view.text);
 }
 
-// A cell of the grid as `item.<name>` in data-for.
-struct EachCellField
-{
-    template <typename Cell, typename Visit>
-    void operator()(Cell& shown, const InventoryCellFields& view, Visit& visit) const
-    {
-        visit("filled", shown.filled, view.filled);
-        visit("mark", shown.mark, view.mark);
-    }
-};
-
 // A number over an item as `item.<name>` in data-for.
 struct EachCountField
 {
@@ -84,12 +75,11 @@ struct EachCountField
     }
 };
 
-using CellRecords = FieldList<InventoryCellFields, EachCellField>;
 using CountRecords = FieldList<InventoryCountFields, EachCountField>;
 
 // 18, but the helps.
 template <typename Visit>
-void EachWindowField(InventoryFields& shown, const InventoryFields& view, const CellRecords& cells, Visit& visit)
+void EachWindowField(InventoryFields& shown, const InventoryFields& view, const GridCellRecords& cells, Visit& visit)
 {
     visit("neighborOpen", shown.neighborOpen, view.neighborOpen);
     static const auto equipmentNames = ArrayFieldNames<Slots>("equipment");
@@ -128,7 +118,7 @@ void EachNumbersField(InventoryFields& shown, const InventoryFields& view, const
 
 template <typename Visit>
 void EachField(InventoryLayer layer, bool withHelps, InventoryFields& shown, const InventoryFields& view,
-               const CellRecords& cells, const CountRecords& counts, Visit& visit)
+               const GridCellRecords& cells, const CountRecords& counts, Visit& visit)
 {
     switch (layer)
     {
@@ -158,7 +148,7 @@ InventoryFields FieldsOf(const InventoryView& view)
         fields.equipment[slot] = std::string(KindOf(view.equipment[slot]));
     fields.helmetShown = view.helmetShown;
     fields.cells.reserve(view.cells.size());
-    for (const Hud::InventoryCell& cell : view.cells)
+    for (const Ui::GridCell& cell : view.cells)
         fields.cells.push_back({.filled = cell.filled, .mark = std::string(KindOf(cell.mark))});
     fields.title = view.title;
     fields.zenLabel = view.zenLabel;
@@ -229,7 +219,7 @@ std::string_view KindOf(Ui::ZenKind kind)
 InventoryModel::InventoryModel()
 {
     FieldBinder bind(m_model);
-    const CellRecords cells{.shown = m_shown.cells, .records = m_cells, .each = {}};
+    const GridCellRecords cells{.shown = m_shown.cells, .records = m_cells, .each = {}};
     const CountRecords counts{.shown = m_shown.counts, .records = m_counts, .each = {}};
     for (const InventoryLayer layer : Layers)
         EachField(layer, true, m_shown, m_shown, cells, counts, bind);
@@ -245,7 +235,7 @@ Gui::GuiModel& InventoryModel::Model()
 void InventoryModel::Fill(InventoryLayer layer, const InventoryView& view, bool withHelps)
 {
     FieldFiller fill(m_model);
-    const CellRecords cells{.shown = m_shown.cells, .records = m_cells, .each = {}};
+    const GridCellRecords cells{.shown = m_shown.cells, .records = m_cells, .each = {}};
     const CountRecords counts{.shown = m_shown.counts, .records = m_counts, .each = {}};
     EachField(layer, withHelps, m_shown, FieldsOf(view), cells, counts, fill);
 }

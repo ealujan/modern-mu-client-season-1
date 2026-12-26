@@ -12,6 +12,7 @@
 #include "Guild/GuildState.h"
 #include "Hud/CharacterView.h"
 #include "Hud/CommandsView.h"
+#include "Hud/GridNumbersView.h"
 #include "Hud/InventoryView.h"
 #include "Items/ItemsState.h"
 #include "Kernel/CameraTour.h"
@@ -116,6 +117,8 @@ struct RuntimeStates
     Hud::InventoryPorts inventoryPorts{};
     Ui::CursorPorts cursorPorts{};
     Hud::MapBannerPorts mapBannerPorts{};
+    // The other grids' numbers: the same, for stage 28.
+    Hud::GridNumbersPorts gridNumbersPorts{};
     // The party's documents (its window, list and life bars) and the commands' window's: the same, for their stages.
     Party::PartyWindowState partyWindow{};
     Hud::CommandsPorts commandsPorts{};

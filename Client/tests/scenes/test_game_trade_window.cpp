@@ -1,6 +1,7 @@
 #include "Network/Xor32Packet.h"
 #include "Protocol/FrontEnd/CharacterName.h"
 #include "Hud/GameInventoryHud.h"
+#include "Hud/GridNumbersView.h"
 
 #include "Core/Expected.h"
 #include "Core/ILogSink.h"
@@ -102,7 +103,6 @@ constexpr std::uint16_t StaffType = 0x0a05;
 constexpr int StaffRandoms = 2;
 // The potion (0x1c00) with 2 or more shows the durability.
 constexpr std::uint16_t PotionType = 0x1c00;
-constexpr std::uint16_t DigitSlot = 1;
 // IsOpen(0x20): the protected entry of the trade byte, one rand() on closing it.
 constexpr int TradeQueryRandoms = 1;
 // Interface\accept_box01/02, Money_01/02, Item_Money, exit_01, Trading_line and the arrow (CursorSitDown).
@@ -355,10 +355,13 @@ protected:
     {
         Client::Ui::PanelRegistry panels(game->world, random);
         GameHudContext context = Context();
-        return Client::Hud::DrawTheGridNumbers(context, panels);
+        const Client::Hud::GridNumbersPorts ports{.show = [this](const Client::Hud::GridNumbersView& view)
+                                                  { numbers = view; }};
+        return Client::Hud::DrawTheGridNumbers(context, panels, nullptr, &ports);
     }
 
     std::unique_ptr<Game> game;
+    Client::Hud::GridNumbersView numbers;
     CrtRandom random{Seed};
     std::optional<Client::Audio::SoundId> sound;
     SpriteBatch sprites;
@@ -580,11 +583,8 @@ TEST_P(GameTradeWindowTest, TheGridsDrawTheItemsOfBoth)
     trade.ownGrid[3].occupied = 1;
     sprites.Begin(Screen640);
     ASSERT_TRUE(GridNumbers().HasValue());
-    EXPECT_EQ(SlotsOf(sprites), (std::vector<std::uint16_t>{DigitSlot}));
-    const auto five = NthQuadOf(sprites, DigitSlot);
-    ASSERT_TRUE(five.has_value());
-    EXPECT_FLOAT_EQ(five->first.x, Left + 15.0f + 60.0f + 13.0f - 4.5f);
-    EXPECT_FLOAT_EQ(five->first.y, 480.0f - 270.0f);
+    EXPECT_EQ(numbers.numbers,
+              (std::vector<Client::Hud::GridNumber>{{.left = 260 + 15 + 60 + 13, .top = 270, .value = 5}}));
 }
 
 INSTANTIATE_TEST_SUITE_P(Maps, GameTradeWindowTest, ::testing::Values(std::uint8_t{0}, std::uint8_t{2}));

@@ -28,6 +28,8 @@ struct HudState : HudModules
     // (0x5ecde0) reads it and sees the .bss zeros before the first drawing (Q-C650).
     std::int32_t tradeX = 0;
     std::int32_t tradeY = 0;
+    // The trade window's places (the original's by default).
+    TradeLayout tradeLayout;
     // +0xc and +0x10 of [0x6e592c]: the commands window's corner, which its drawing (0x40a650) sets with the window
     // open, at (0x1c2, 0). Its step (0x40a450) reads it and sees the constructor's zeros before the first drawing
     // (*inferred*, Q-C650).

@@ -64,6 +64,10 @@ Algunas ventanas son **una familia**: varios `.rml` que el juego abre juntos.
 | `keepScreen` | `mantener` | la pregunta después de cambiar la pantalla |
 | `bar` | `barra-fondo`, `barra-medidores`, `barra`, `barra-frente` | la barra de abajo |
 | `inventory` | `inventario`, `inventario-numeros` | el inventario |
+| `gridNumbers` | `grillas-numeros` | los números de las grillas de la tienda, el comercio, el baúl y las demás |
+| `shop` | `tienda` | la tienda de un NPC |
+| `vault` | `baul` | el baúl |
+| `agreement` | `acuerdo` | la ventana 0x2000, con sus instrucciones y su casilla |
 | `character` | `personaje` | el personaje, con sus puntos |
 | `pet` | `mascota`, `mascota-cuervo` | la mascota y el cartel del cuervo |
 | `quest` | `misiones` | las misiones |
@@ -210,6 +214,10 @@ movés la cruz, borrá la zona `npcClose` (o movela también). Tres cosas no cam
 - la ventana mide 190 × 433 `dp`, y sus zonas van adentro;
 - las doce cajas van arriba de la grilla, y las opciones del set, en los primeros 40 `dp`;
 - la grilla mide 160 × 160 `dp`: 8 × 8 celdas de 20.
+
+Los lugares de las celdas y los colores de sus marcas están en `celdas.rcss`. Si tu `inventario.rml` enlaza
+`../season1/inventario.rcss`, tiene que enlazar también `../season1/celdas.rcss`: sin esa hoja las celdas se quedan sin
+lugar y sin color, y no hay ningún aviso.
 
 El tamaño de un objeto en 3D lo pone el juego. Con una caja más chica, el objeto se sale: unas alas miden casi 90 `dp`.
 

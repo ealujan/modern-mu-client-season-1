@@ -24,6 +24,13 @@ inline constexpr std::array<std::uint16_t, 22> InventoryArtSlots{0x104, 0x105, 0
                                                                  0x10d, 0x10e, 0x10f, 0x112, 0x113, 0x114, 0x115, 0x116,
                                                                  0x118, 0x11e, 0x11f, 0x652, 0x657, 0x658};
 
+// The slots the NPC shop's, the warehouse's and window 0x2000's documents draw: the two backgrounds, the zen's
+// background, the grid's two cells, the shop's buy, sell and repair buttons, the warehouse's money and lock buttons,
+// and window 0x2000's line, box and buttons.
+inline constexpr std::array<std::uint16_t, 21> ShopArtSlots{0x104, 0x105, 0x10f, 0x115, 0x116, 0x11a, 0x11b,
+                                                            0x11c, 0x11d, 0x11e, 0x11f, 0x110, 0x111, 0x126,
+                                                            0x127, 0x128, 0x129, 0x117, 0x122, 0x123, 0xf0};
+
 // The slots the party's, the commands' and the duel's documents draw besides the bar's: the party's back and list art,
 // the buttons, the commands' and the request's boxes.
 inline constexpr std::array<std::uint16_t, 14> PartyArtSlots{0x104, 0x105, 0x118, 0x119, 0xf0, 0x64a, 0x65b,
