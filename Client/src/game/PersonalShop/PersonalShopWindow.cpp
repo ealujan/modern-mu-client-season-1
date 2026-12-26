@@ -117,7 +117,6 @@ constexpr std::int32_t No = 2;
 // 0x6c932e
 constexpr std::uint8_t NoAnswer = 0xff;
 
-// 0x5ea324..0x5ea32e
 // 0x5ea37a..0x5ea3d5: the 32 cells of 0x78ab0b8, of 8 columns, and their slot from 0x4c.
 constexpr std::int32_t ShopColumns = 8;
 // 0x5eaa3b: text 1119 (0x770f130), with type 2; 0x5ea9c8: the box's 1131 (0x770ff40).
@@ -622,7 +621,7 @@ Core::Expected<void, std::string> StepThePersonalShopWindow(const Ui::GameUiCont
         shops.dialogMode = 0;
         trade.warningByte = NoAnswer;
     }
-    // The corner the draw writes, from where the last one left the window.
+    // 0x5ea324..0x5ea32e: the corner, from the layout the last draw kept.
     shops.windowX = shops.layout.window.left;
     shops.windowY = shops.layout.window.top;
     bool& click = context.world.Mouse().pendingClick;

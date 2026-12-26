@@ -290,9 +290,8 @@ Core::Expected<void, std::string> DrawTheTradeWindow(Ui::GameHudContext& context
             layout = *placed;
     }
     WriteTheCorner(hud, layout.window);
-    // What the ported window left for the next piece: white, in the blend it found (with its alpha test and texture).
+    // What the ported window left for the next piece: white, in the blend, alpha test and texture it found.
     context.sprites.SetColor(White);
-    context.sprites.SetBlend(context.sprites.Blend());
     return {};
 }
 } // namespace Client::Hud

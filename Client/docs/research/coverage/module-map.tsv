@@ -880,7 +880,7 @@ game/Hud/WarningPulse.cpp	30	game/Hud	game/Hud	high	the trade's and the personal
 game/Hud/GamePersonalShopWindow.h	27	game/Hud	game/Hud	high	the trade's and the personal shop's windows, out of GameInventoryHud (shop Task 9)
 game/Hud/GamePersonalShopWindow.cpp	234	game/Hud	game/Hud	high	the trade's and the personal shop's windows, out of GameInventoryHud (shop Task 9)
 game/Hud/GameTradeWindow.h	33	game/Hud	game/Hud	high	the trade's and the personal shop's windows, out of GameInventoryHud (shop Task 9)
-game/Hud/GameTradeWindow.cpp	298	game/Hud	game/Hud	high	the trade's and the personal shop's windows, out of GameInventoryHud (shop Task 9)
+game/Hud/GameTradeWindow.cpp	297	game/Hud	game/Hud	high	the trade's and the personal shop's windows, out of GameInventoryHud (shop Task 9)
 game/Actors/Drawing/GameItemGlowEffects.cpp	319	game/Actors/Drawing	game/Actors/Drawing	high	(addr.) player draw: body, cloth, hanging items, item glows, weapon trails
 game/Actors/Drawing/GameItemGlowEffects.h	45	game/Actors/Drawing	game/Actors/Drawing	high	(addr.) player draw: body, cloth, hanging items, item glows, weapon trails
 game/Actors/Drawing/GameItemGlowSpecialDrawing.cpp	246	game/Actors/Drawing	game/Actors/Drawing	high	(addr.) player draw: body, cloth, hanging items, item glows, weapon trails
@@ -913,7 +913,7 @@ game/Movement/GameMovement.cpp	907	game/Movement	game/Movement	medium	movement a
 game/Movement/GameMovement.h	114	game/Movement	game/Movement	medium	movement and gates, out of Hero (2026-11-21 review)
 game/Movement/GameMovementState.h	79	game/Movement	game/Movement	medium	movement and gates, out of Hero (2026-11-21 review)
 game/Movement/HeroMovementHooks.h	66	game/Movement	game/Movement	high	what the hero's step asks of other modules, one slot per call in the original's order (AR4.2)
-game/Hud/HudPanels.cpp	99	game/Hud	game/Hud	high	the HUD's panels in the session's registry: opening the character and the friends (AR4.6)
+game/Hud/HudPanels.cpp	101	game/Hud	game/Hud	high	the HUD's panels in the session's registry: opening the character and the friends (AR4.6)
 game/Effects/GameParticles.cpp	363	game/Effects	game/Effects	medium	the game-side particle driver (emission, step and draw over the shared table); it calls effects, fauna and actors, so it stays above Particles, in Effects (AR0.1 review)
 game/Effects/GameParticles.h	150	game/Effects	game/Effects	medium	the game-side particle driver (emission, step and draw over the shared table); it calls effects, fauna and actors, so it stays above Particles, in Effects (AR0.1 review)
 game/Party/GamePartyWindow.cpp	512	game/Party	game/Party	high	the party (2026-11-21 review)
@@ -1206,7 +1206,7 @@ game/PersonalShop/In/ShopReplies.cpp	292	game/PersonalShop/In	game/PersonalShop/
 game/PersonalShop/PersonalShopLists.h	71	game/PersonalShop	game/PersonalShop	high	the personal shop (2026-11-21 review)
 game/Social/PersonalShopTitles.cpp	134	game/Social	game/Social	high	the methods of the shop signs' map (addr.), which lives in the social state; the signs' drawing is PersonalShop's
 game/Social/PersonalShopTitles.h	56	game/Social	game/Social	high	the methods of the shop signs' map (addr.), which lives in the social state; the signs' drawing is PersonalShop's
-game/PersonalShop/PersonalShopWindow.cpp	670	game/PersonalShop	game/PersonalShop	medium	the personal shop (2026-11-21 review)
+game/PersonalShop/PersonalShopWindow.cpp	668	game/PersonalShop	game/PersonalShop	medium	the personal shop (2026-11-21 review)
 game/PersonalShop/PersonalShopWindow.h	141	game/PersonalShop	game/PersonalShop	medium	the personal shop (2026-11-21 review)
 game/Pets/PetHelperSteps.cpp	382	game/Pets	game/Pets	high	Dark Lord raven/horse, helper table (addr.), A7/A8/A9, pet window
 game/Pets/PetHelperSteps.h	65	game/Pets	game/Pets	high	Dark Lord raven/horse, helper table (addr.), A7/A8/A9, pet window
@@ -1735,7 +1735,7 @@ game/Kernel/GameContext.cpp	83	game/Kernel	game/Kernel	high	the GameContext: the
 game/Session/Route.h	351	game/Session	game/Session	high	routes a row's packet to its handler with the parts of the world the handler names (AR2.2)
 game/Session/Route.cpp	58	game/Session	game/Session	high	routes a row's packet to its handler with the parts of the world the handler names (AR2.2)
 game/Session/SessionContexts.h	77	game/Session	game/Session	high	the world's parts bound to the session: its senders, the chat's, the guild's, the castle's and the events' contexts and the publisher of the world entry (AR2.3)
-game/Session/SessionContexts.cpp	198	game/Session	game/Session	high	the world's parts bound to the session: its senders, the chat's, the guild's, the castle's and the events' contexts and the publisher of the world entry (AR2.3)
+game/Session/SessionContexts.cpp	200	game/Session	game/Session	high	the world's parts bound to the session: its senders, the chat's, the guild's, the castle's and the events' contexts and the publisher of the world entry (AR2.3)
 game/Session/GamePanelSet.h	69	game/Session	game/Session	high	each module's panel registered once per session in the world's panel table, with the session's wires (AR4.6)
 game/Session/GamePanelSet.cpp	59	game/Session	game/Session	high	each module's panel registered once per session in the world's panel table, with the session's wires (AR4.6)
 game/Session/In/SessionHandlers.h	103	game/Session/In	game/Session/In	high	the routed handlers that need the session itself: the warp, the regen, the trade request, the shop list, the events, the bound NPC windows and the short floor-item replies (AR2.3)
@@ -1835,8 +1835,8 @@ engine/Crt/Atoi.cpp	25	engine/Crt	engine/Crt	high	the MSVC 6 atoi (0x6a0c01) tha
 game/Ui/WindowSends.h	30	game/Ui	game/Ui	high	what the windows send through the senders the session fills (AR6.1)
 game/Ui/WindowSends.cpp	41	game/Ui	game/Ui	high	what the windows send through the senders the session fills (AR6.1)
 game/Ui/UiTexts.h	14	game/Ui	game/Ui	high	the Text.bmd lines several files of Ui print
-game/Hud/ModuleStates.h	131	game/Hud	game/Hud	high	the other modules' states that the HUD steps and draws (AR6.4j)
-game/Session/RuntimeStates.h	154	game/Session	game/Session	high	the modules' states the world holds, which the composition root hands out (AR6.4k)
+game/Hud/ModuleStates.h	137	game/Hud	game/Hud	high	the other modules' states that the HUD steps and draws (AR6.4j)
+game/Session/RuntimeStates.h	158	game/Session	game/Session	high	the modules' states the world holds, which the composition root hands out (AR6.4k)
 engine/Diagnostics/CrashReporter.cpp	44	engine/Diagnostics	engine/Diagnostics	high	the crash reports: the port and the BugSplat URL (ADR 0033)
 engine/Diagnostics/CrashReporter.h	59	engine/Diagnostics	engine/Diagnostics	high	the crash reports: the port and the BugSplat URL (ADR 0033)
 app/CrashReports/CrashpadReporter.cpp	346	app/CrashReports	app	high	the Crashpad adapter of the crash reports, its own library (ADR 0033)

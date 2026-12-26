@@ -9,16 +9,18 @@
 #include "Kernel/WorldState.h"
 #include "Render/CanvasTransform.h"
 #include "Render/SpriteBatch.h"
+#include "Render/Text/FontSet.h"
+#include "Render/Text/TextStyle.h"
 #include "Session/RuntimeStates.h"
 #include "Tables/GameData.h"
 #include "Tables/TextIndex.h"
 #include "Tables/TextTable.h"
 #include "Ui/GameHudContext.h"
-#include "Ui/GridCells.h"
 #include "Ui/ItemMarks.h"
 #include "Ui/PanelRegistry.h"
 #include "support/GoldenDir.h"
 #include "support/GuiParity.h"
+#include "support/FrontEndScenes.h"
 #include "support/ShopScenes.h"
 #include "support/TradeScenes.h"
 
@@ -29,7 +31,6 @@
 #include <cstdint>
 #include <filesystem>
 #include <format>
-#include <fstream>
 #include <functional>
 #include <map>
 #include <optional>
@@ -45,11 +46,15 @@ namespace
 using Client::Hud::PersonalShopView;
 using Client::Kernel::PersonalShopLayout;
 using Client::Tests::BatchHandOff;
+using Client::Tests::ExpectTheSameCells;
+using Client::Tests::MarkedCells;
 using Client::Tests::PieceDrawing;
 using Client::Tests::PieceState;
 using Client::Tests::RecordedCase;
+using Client::Tests::RecordedLines;
 using Client::Tests::ShopPiece;
 using Client::Tests::ShopScene;
+using Client::Tests::WithoutTheTexts;
 using Client::Ui::ItemMark;
 
 constexpr std::array<Client::Core::PixelSize, 2> Screens{{{1024, 768}, {1920, 1080}}};
@@ -60,28 +65,6 @@ constexpr std::size_t CellCount = 8 * 4;
 std::filesystem::path DataOf(std::string_view name)
 {
     return Client::Tests::RecordedDataDir() / "shop" / "tienda-personal" / name;
-}
-
-std::vector<std::string> RecordedLines(const std::filesystem::path& path)
-{
-    std::ifstream file(path);
-    std::vector<std::string> lines;
-    for (std::string line; std::getline(file, line);)
-    {
-        if (!line.empty() && line.back() == '\r')
-            line.pop_back();
-        if (!line.empty() && line.front() != '#')
-            lines.push_back(line);
-    }
-    return lines;
-}
-
-// A line of after.txt without the drawn texts, which a port that draws nothing does not draw.
-std::string WithoutTheTexts(const std::string& line)
-{
-    const std::size_t from = line.find(" texts=");
-    const std::size_t to = line.find(" counts=");
-    return line.substr(0, from) + line.substr(to);
 }
 
 std::vector<Client::Core::PixelSize> ScreensOf(const PieceState& state)
@@ -121,17 +104,6 @@ void OpenTheShop(ShopScene& scene)
     scene.world.PersonalShop().mode = Client::Kernel::OwnShopView;
 }
 
-void ExpectTheSameCells(const std::vector<Client::Ui::GridCell>& shown,
-                        const std::vector<Client::Ui::GridCell>& expected)
-{
-    ASSERT_EQ(shown.size(), expected.size()) << "cells";
-    for (std::size_t at = 0; at < shown.size(); ++at)
-    {
-        EXPECT_EQ(shown[at].filled, expected[at].filled) << "cells[" << at << "].filled";
-        EXPECT_EQ(static_cast<int>(shown[at].mark), static_cast<int>(expected[at].mark)) << "cells[" << at << "].mark";
-    }
-}
-
 // Field by field, so that a failure names the one that differs.
 void ExpectTheSameView(const PersonalShopView& shown, const PersonalShopView& expected)
 {
@@ -141,7 +113,7 @@ void ExpectTheSameView(const PersonalShopView& shown, const PersonalShopView& ex
     EXPECT_EQ(shown.status, expected.status);
     EXPECT_EQ(shown.statusHeight, expected.statusHeight);
     EXPECT_EQ(shown.name, expected.name);
-    ExpectTheSameCells(shown.cells, expected.cells);
+    ExpectTheSameCells(shown.cells, expected.cells, "cells");
     EXPECT_EQ(shown.openLabel, expected.openLabel);
     EXPECT_EQ(shown.closeLabel, expected.closeLabel);
     EXPECT_EQ(static_cast<int>(shown.pulseAlpha), static_cast<int>(expected.pulseAlpha)) << "pulseAlpha";
@@ -153,23 +125,6 @@ void ExpectTheSameView(const PersonalShopView& shown, const PersonalShopView& ex
         EXPECT_EQ(shown.pulsingLines[line], expected.pulsingLines[line]) << "pulsingLines[" << line << "]";
     // A field added to the view and not compared above.
     EXPECT_TRUE(shown == expected);
-}
-
-// The cells the states' MarkTheGrid leaves: a cell of every mark from 0 and from 16, the last one a mark no kind knows,
-// which keeps the one before.
-std::vector<Client::Ui::GridCell> MarkedCells()
-{
-    constexpr std::array<ItemMark, 11> Marks{ItemMark::Normal,   ItemMark::Grey,         ItemMark::Over,
-                                             ItemMark::Refused,  ItemMark::Jewel,        ItemMark::Worn,
-                                             ItemMark::VeryWorn, ItemMark::NearlyBroken, ItemMark::Broken,
-                                             ItemMark::Refused,  ItemMark::Refused};
-    std::vector<Client::Ui::GridCell> cells(CellCount);
-    for (std::size_t at = 0; at < Marks.size(); ++at)
-    {
-        cells[at] = {.filled = true, .mark = Marks[at]};
-        cells[at + 16] = {.filled = false, .mark = Marks[at]};
-    }
-    return cells;
 }
 
 class PersonalShopViewTest : public Client::Tests::GoldenDataTest
@@ -386,6 +341,12 @@ TEST_F(PersonalShopViewTest, WithoutAScreenTheStripStops)
 {
     ShopScene scene(m_data, {0, 0});
     OpenTheShop(scene);
+    Client::Kernel::PersonalShopState& shops = scene.world.PersonalShop();
+    shops.layout.window.left = 200;
+    shops.layout.window.top = 10;
+    Client::Kernel::HudState& hud = scene.world.Hud();
+    hud.arrowsTextWidth = -1;
+    hud.arrowsTextHeight = -1;
     std::vector<PersonalShopView> shown;
     KeepTheViews(scene, shown);
 
@@ -394,21 +355,71 @@ TEST_F(PersonalShopViewTest, WithoutAScreenTheStripStops)
     ASSERT_FALSE(drawn.HasValue());
     EXPECT_NE(drawn.Error().find("0x5f314e"), std::string::npos) << drawn.Error();
     EXPECT_TRUE(shown.empty());
+    // It stops after the corner and the title.
+    EXPECT_EQ(shops.windowX, 200);
+    EXPECT_EQ(shops.windowY, 10);
+    EXPECT_EQ(hud.dcFont, Client::Render::Text::FontKind::Bold);
+    EXPECT_TRUE(hud.textColors == Client::Hud::ShopTitleColors);
+    EXPECT_NE(hud.arrowsTextWidth, -1);
+    EXPECT_NE(hud.arrowsTextHeight, -1);
 }
 
-// The next ported piece starts from this hand-off: white, opaque and without the alpha test.
-TEST_F(PersonalShopViewTest, ThePersonalShopLeavesTheBlendOpaque)
+// The texts the recordings hold in plain ASCII, with accents: each reaches the view in UTF-8.
+TEST_F(PersonalShopViewTest, TheFillConvertsItsTextsToUtf8)
 {
     ShopScene scene(m_data, Vga);
     OpenTheShop(scene);
-    scene.sprites.SetBlend(Client::Render::BlendMode::Alpha);
+    scene.ownTexts = Client::Tests::TextsWith(m_data, {{1102, "Tiend\xE1"},
+                                                       {Client::Tables::Texts::PreparingText, "Prepar\xE1ndo"},
+                                                       {1106, "Aplic\xE1r"},
+                                                       {1107, "Abr\xEDr"},
+                                                       {1108, "Cerr\xE1r"},
+                                                       {370, "Atenci\xF3n"},
+                                                       {1109, "L\xEDnea uno"},
+                                                       {1111, "L\xEDnea dos"},
+                                                       {1112, "L\xEDnea tres"},
+                                                       {1113, "L\xEDnea cuatro"},
+                                                       {1115, "L\xEDnea cinco"},
+                                                       {1134, "Se vendi\xF3"},
+                                                       {1135, "S\xF3lo zen"}});
+    std::vector<PersonalShopView> shown;
+    KeepTheViews(scene, shown);
+
+    DrawOnce(scene);
+
+    ASSERT_EQ(shown.size(), 1u);
+    const PersonalShopView& view = shown[0];
+    EXPECT_EQ(view.title, "Tiend\xC3\xA1");
+    EXPECT_EQ(view.status, "Prepar\xC3\xA1ndo");
+    EXPECT_EQ(view.openLabel, "Abr\xC3\xADr");
+    EXPECT_EQ(view.closeLabel, "Cerr\xC3\xA1r");
+    EXPECT_EQ(view.warning, "Atenci\xC3\xB3n");
+    EXPECT_EQ(view.lines[0], "L\xC3\xADnea uno");
+    EXPECT_EQ(view.lines[4], "L\xC3\xADnea cinco");
+    EXPECT_EQ(view.pulsingLines[0], "Se vendi\xC3\xB3");
+    EXPECT_EQ(view.pulsingLines[1], "S\xC3\xB3lo zen");
+}
+
+// The next ported piece starts from this hand-off, whatever the batch came in with: white, opaque, without the alpha
+// test and with the texture on.
+TEST_F(PersonalShopViewTest, TheWindowLeavesWhiteAndOpaque)
+{
+    ShopScene scene(m_data, Vga);
+    OpenTheShop(scene);
+    scene.sprites.SetColor({0.5f, 0.25f, 0.125f, 1.0f});
+    scene.sprites.ColorQuad(0.0f, 0.0f, 1.0f, 1.0f);
+    scene.sprites.Restart();
     std::vector<PersonalShopView> shown;
     KeepTheViews(scene, shown);
 
     DrawOnce(scene);
 
     EXPECT_EQ(shown.size(), 1u);
-    EXPECT_EQ(scene.sprites.Blend(), Client::Render::BlendMode::Opaque);
+    const BatchHandOff left{.color = {1.0f, 1.0f, 1.0f, 1.0f},
+                            .blend = Client::Render::BlendMode::Opaque,
+                            .alphaTest = false,
+                            .texture = true};
+    EXPECT_EQ(Client::Tests::HandOffOf(scene.sprites), left);
 }
 
 // Before the fill, from the layout of the last draw; after the show, from the one that came back, which is kept.
