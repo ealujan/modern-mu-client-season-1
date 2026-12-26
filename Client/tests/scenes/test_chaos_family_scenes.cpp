@@ -33,7 +33,6 @@
 #include <filesystem>
 #include <format>
 #include <functional>
-#include <iterator>
 #include <optional>
 #include <string>
 #include <string_view>
@@ -340,8 +339,10 @@ TEST_F(KeypadFrameTest, TheHandOffsAreARealFrames)
         }
     }
     const BatchHandOff entry = seams.front().handOff;
+    const auto opened = std::ranges::find(seams, std::string("out teclado-modo-4"), &RecordedCase::name);
+    ASSERT_NE(opened, seams.end());
+    const BatchHandOff exit = opened->handOff;
     ASSERT_NO_FATAL_FAILURE(OpenByTheLockButton(false));
-    const std::size_t points = m_guiPoints.size();
     Run("real-frame");
     const auto& events = m_target.frames.back().events;
     // The keypad's first quad is its frame's top edge (slot 0xfc) and the last its cancel button (0xf3).
@@ -356,17 +357,17 @@ TEST_F(KeypadFrameTest, TheHandOffsAreARealFrames)
     const auto last = std::ranges::find_if(events, isSlot(0xf3));
     ASSERT_NE(first, events.end());
     ASSERT_NE(last, events.end());
-    const BatchHandOff in{
-        .color = first->vertices[0].color, .blend = first->blend, .alphaTest = first->alphaTest, .texture = true};
-    const auto lastAt = static_cast<std::size_t>(std::distance(events.begin(), last));
-    const std::size_t frame = m_target.frames.size() - 1;
-    const auto next =
-        std::find_if(m_guiPoints.begin() + static_cast<std::ptrdiff_t>(points), m_guiPoints.end(),
-                     [frame, lastAt](const auto& point) { return point.frame == frame && point.events > lastAt; });
-    ASSERT_NE(next, m_guiPoints.end());
-    EXPECT_EQ(in, entry);
-    seams.push_back({.name = "in frame teclado", .screen = Screen(), .handOff = in});
-    seams.push_back({.name = "out frame teclado", .screen = Screen(), .handOff = next->handOff});
+    // The keypad's draw ends with its last button and changes nothing of the batch after it, so that quad says how
+    // the batch is left.
+    const auto handOffOf = [](const Client::Tests::FrameEvent& quad)
+    {
+        return BatchHandOff{
+            .color = quad.vertices[0].color, .blend = quad.blend, .alphaTest = quad.alphaTest, .texture = true};
+    };
+    EXPECT_EQ(handOffOf(*first), entry);
+    EXPECT_EQ(handOffOf(*last), exit);
+    seams.push_back({.name = "in frame teclado", .screen = Screen(), .handOff = handOffOf(*first)});
+    seams.push_back({.name = "out frame teclado", .screen = Screen(), .handOff = handOffOf(*last)});
     for (const std::string& differ : Client::Tests::CompareOrRecord(DataOf("handoff.txt"), seams, HandOffHeader))
         ADD_FAILURE() << differ;
 }
