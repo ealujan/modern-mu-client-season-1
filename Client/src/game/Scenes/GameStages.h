@@ -221,6 +221,9 @@ void CloseTheQuests(GameFrame& frame);
 // The event NPC windows' documents, with a GUI host: their ports and zones in the world (GameSceneEvents.cpp).
 [[nodiscard]] Core::Expected<void, std::string> OpenTheEventWindows(GameFrame& frame);
 void CloseTheEventWindows(GameFrame& frame);
+// The castle windows' documents, as the event windows' (GameSceneCastle.cpp).
+[[nodiscard]] Core::Expected<void, std::string> OpenTheCastleWindows(GameFrame& frame);
+void CloseTheCastleWindows(GameFrame& frame);
 // The party's, the commands' and the duel's documents and their ports in RuntimeStates, opened at Enter and closed at
 // Leave (GameSceneParty.cpp); none without a GUI host.
 [[nodiscard]] Core::Expected<void, std::string> OpenTheParty(GameFrame& frame);

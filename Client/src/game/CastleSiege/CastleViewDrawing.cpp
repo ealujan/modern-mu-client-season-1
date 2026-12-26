@@ -104,86 +104,6 @@ void Close(Ui::GameHudContext& context, const Ui::HelpView& help, std::int32_t x
     context.sprites.SetColor({1, 1, 1, 1});
 }
 
-// 0x64dd27: the three tabs, and a line under those not chosen.
-void Tabs(Ui::GameHudContext& context, const CastleRegistrationView& view)
-{
-    for (std::size_t tab = 0; tab < view.tabs.size(); ++tab)
-    {
-        const bool selected = view.tabs[tab].kind == "elegida";
-        const auto left = Left + 15 + static_cast<std::int32_t>(tab) * 54;
-        const float gray = selected ? 1.0f : 0.6f;
-        context.sprites.SetColor({gray, gray, gray, 1});
-        Ui::WindowDrawing::Quad(context.sprites, 0x646, static_cast<float>(left), selected ? 88.0f : 90.0f, 54,
-                                selected ? 18.0f : 16.0f, 0.75f, 0.9375f);
-        Boxed(context, left, selected ? 93 : 94, view.tabs[tab].label, FontKind::Bold, WhiteText);
-    }
-    context.sprites.SetColor({146.0f / 255, 144.0f / 255, 141.0f / 255, 1});
-    for (std::size_t tab = 0; tab < view.tabs.size(); ++tab)
-        if (view.tabs[tab].kind != "elegida")
-            context.sprites.ColorQuad(static_cast<float>(Left + 15 + static_cast<std::int32_t>(tab) * 54), 105, 54, 1);
-    Ui::OldDraw::WhiteWithTexture(context.sprites); // 0x64dd27: 0x459ec0 after the underlines.
-}
-
-void Row(Ui::GameHudContext& context, const Ui::OldListFrame& list, const CastleGuildRowView& row)
-{
-    if (!row.kind.empty())
-    {
-        context.sprites.SetBlend(Render::BlendMode::Alpha);
-        context.sprites.SetColor({1, 1, 1, row.kind == "inscripta" ? 0.2f : 0.5f});
-        context.sprites.ColorQuad(static_cast<float>(list.left), static_cast<float>(row.top - 3),
-                                  static_cast<float>(list.width) - list.thumbWidth + 1, 13);
-        Ui::OldDraw::WhiteWithTexture(context.sprites);
-    }
-    const Render::Text::TextColors colors{.text = row.color};
-    Text(context, list.left + 6, row.top, row.name, FontKind::Normal, colors);
-    for (const CastleColumnView& column : row.columns)
-        Text(context, column.left, row.top, column.text, FontKind::Normal, colors);
-}
-
-// 0x46fe00 and 0x470d50, then their rows.
-void List(Ui::GameHudContext& context, const CastleRegistrationView& view)
-{
-    const Ui::OldListFrame& list = *view.list;
-    context.sprites.SetBlend(Render::BlendMode::Alpha);
-    Ui::OldDraw::SetThePalette(context.sprites, 7, 0.4f);
-    context.sprites.ColorQuad(static_cast<float>(list.left - 1), static_cast<float>(list.top - 1),
-                              static_cast<float>(list.width + 1), static_cast<float>(list.height + 2));
-    Ui::OldDraw::WhiteWithTexture(context.sprites);
-    Ui::OldDraw::DrawTheListFrame(context.sprites, list);
-    for (const CastleTextView& line : view.lines)
-        Line(context, line);
-    context.sprites.SetColor(Render::Color{});
-    for (const CastleGuildRowView& row : view.rows)
-        Row(context, list, row);
-}
-
-void Admin(Ui::GameHudContext& context, const CastleHuntView& view)
-{
-    // The first five: the title line, its three notes and the box's label.
-    std::size_t line = 0;
-    for (; line < view.lines.size() && view.lines[line].slot != "casilla"; ++line)
-        Line(context, view.lines[line]);
-    Ui::OldDraw::DrawTheCheckbox(context.sprites, 485, 115, view.allowed);
-    Line(context, view.lines.at(line++));
-    Text(context, 485, 133, view.fee, FontKind::Normal, WhiteText);
-    context.sprites.SetColor({0, 0, 0, 0.3f});
-    context.sprites.ColorQuad(470, 185, 90, 30);
-    context.sprites.SetBlend(Render::BlendMode::Alpha); // 0x64a2bb, after the untextured background.
-    context.sprites.SetColor({1, 1, 1, 1});
-    Line(context, view.lines.at(line++));
-    Text(context, view.editedLeft, 195, view.edited, FontKind::Normal, WhiteText);
-    Text(context, view.unitLeft, 195, view.unit, FontKind::Normal, WhiteText);
-    Button(context, view.buttons[1]);
-    Button(context, view.buttons[2]);
-    context.sprites.SetBlend(Render::BlendMode::Alpha); // 0x64a3b4, after the minus button.
-    Ui::OldDraw::Quad(context.sprites, 9, 570, 185, 16, 12, 0, 0.99f, 1, -0.96875f);
-    Ui::OldDraw::Quad(context.sprites, 9, 570, 206, 16, 12, 0, 0, 1, 1);
-    Button(context, view.buttons[0]);
-    context.sprites.SetBlend(Render::BlendMode::Alpha); // 0x64a43a, after applying the price.
-    for (; line < view.lines.size(); ++line)
-        Line(context, view.lines[line]);
-    Button(context, view.buttons[3]);
-}
 // ----- Senior's window.
 
 constexpr std::int32_t Top = 65;
@@ -378,37 +298,6 @@ void Craft(Ui::GameHudContext& context, const CastleSeniorView& view)
     Button(context, view.buttons[6]);
 }
 } // namespace
-
-void DrawTheRegistration(Ui::GameHudContext& context, const CastleRegistrationView& view)
-{
-    Back(context, view.title);
-    Boxed(context, Left, 56, view.master, FontKind::Bold, WhiteText);
-    Boxed(context, Left, 71, view.guild, FontKind::Bold, WhiteText);
-    Tabs(context, view);
-    if (view.list)
-        List(context, view);
-    else
-        for (const CastleTextView& line : view.lines)
-            Line(context, line);
-    Button(context, view.button);
-    Close(context, view.closeHelp);
-}
-
-void DrawTheHunt(Ui::GameHudContext& context, const CastleHuntView& view)
-{
-    if (view.mode.empty())
-        return;
-    Back(context, view.title);
-    if (view.mode == "administrador")
-        Admin(context, view);
-    else
-    {
-        for (const CastleTextView& line : view.lines)
-            Line(context, line);
-        Button(context, view.buttons[3]);
-    }
-    Close(context, view.closeHelp);
-}
 
 void DrawTheSenior(Ui::GameHudContext& context, const CastleSeniorView& view)
 {

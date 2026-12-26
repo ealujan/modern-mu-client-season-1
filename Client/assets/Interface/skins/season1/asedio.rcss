@@ -1,0 +1,102 @@
+/*
+ * season1's castle windows (asedio-registro.rml and asedio-caza.rml, on the Right canvas): one dp is a reference unit,
+ * and every place is the ported drawing's own number. The documents take no input: the game keeps every press, and
+ * reads the places it lights and clicks from the zones (mu-zone): `ventana`, `solapa` and `solapa-clic` (0 to 2),
+ * `boton` (the button's number), `lista`, `casilla`, `casilla-clic` and `cerrar`.
+ *
+ * A page's lines take their top here, by their slot; a list's headers, rows and columns come from the model, inside
+ * the box of `lista`. A tab is `elegida` or `normal`; a row is `elegida`, `inscripta` or neither.
+ */
+
+body {
+    width: 640dp;
+    height: 480dp;
+    pointer-events: none;
+}
+
+mu-img, mu-rect, mu-text, mu-help, div {
+    position: absolute;
+    display: block;
+}
+
+#window { left: 450dp; top: 0dp; width: 190dp; height: 433dp; }
+#back-top { left: 450dp; top: 0dp; width: 190dp; height: 256dp; }
+#back-bottom { left: 450dp; top: 256dp; width: 190dp; height: 177dp; }
+#title { left: 450dp; top: 15dp; }
+#master { left: 450dp; top: 56dp; }
+#guild { left: 450dp; top: 71dp; }
+
+.tab { top: 90dp; width: 54dp; height: 16dp; }
+.tab-art { left: 0dp; top: 0dp; width: 54dp; height: 16dp; }
+.tab[kind="elegida"] { top: 88dp; height: 18dp; }
+.tab[kind="elegida"] .tab-art { height: 18dp; }
+.tab-text { top: 94dp; }
+.tab-text[kind="elegida"] { top: 93dp; }
+.tab-art[kind="normal"], .tab-text[kind="normal"] { mu-tint: 0.6 0.6 0.6 1; }
+.tab-click { top: 91dp; width: 54dp; height: 16dp; }
+.tab-line { top: 105dp; width: 54dp; height: 1dp; mu-tint: #92908dff; }
+.tab[row="0"], .tab-text[row="0"], .tab-click[row="0"], .tab-line[row="0"] { left: 465dp; }
+.tab[row="1"], .tab-text[row="1"], .tab-click[row="1"], .tab-line[row="1"] { left: 519dp; }
+.tab[row="2"], .tab-text[row="2"], .tab-click[row="2"], .tab-line[row="2"] { left: 573dp; }
+
+.line { left: 450dp; }
+.line[slot="aviso"], .line[slot="marcas"], .line[slot="inicio"] { top: 125dp; }
+.line[slot="aviso-2"], .line[slot="fin"] { top: 139dp; }
+.line[slot="estado"] { top: 153dp; }
+.line[slot="proximo"] { top: 188dp; }
+.line[slot="proximo-fecha"] { top: 202dp; }
+.line[slot="restante"] { top: 237dp; }
+.line[slot="propias"] { top: 155dp; }
+.line[slot="inscriptas"] { top: 169dp; }
+
+.line[slot="cabeza"], .line[slot="cerrada-1"] { top: 55dp; }
+.line[slot="cerrada-2"] { top: 65dp; }
+.line[slot="cerrada-3"], .line[slot="nota-1"] { top: 75dp; }
+.line[slot="cerrada-4"], .line[slot="nota-2"] { top: 85dp; }
+.line[slot="nota-3"] { top: 95dp; }
+.line[slot="casilla"] { left: 505dp; top: 115dp; }
+.line[slot="precio"] { top: 163dp; }
+#lines[place="visitante"] .line[slot="precio"] { top: 55dp; }
+.line[slot="entrada-1"] { top: 65dp; }
+#lines[place="simple"] .line[slot="entrada-1"] { top: 55dp; }
+.line[slot="entrada-2"] { top: 75dp; }
+.line[slot="maximo"] { top: 253dp; }
+.line[slot="paso-titulo"] { top: 266dp; }
+.line[slot="paso"] { top: 279dp; }
+
+#list-zone { left: 470dp; top: 125dp; width: 157dp; height: 235dp; }
+.row-band { height: 13dp; }
+.row-band[kind="inscripta"] { mu-tint: 1 1 1 0.2; }
+.row-band[kind="elegida"] { mu-tint: 1 1 1 0.5; }
+
+.button { left: 520dp; width: 50dp; height: 18dp; }
+#register { top: 115dp; }
+#register[place="marcas"] { top: 199dp; }
+#register[place="lista"] { top: 367dp; }
+#commit { top: 228dp; }
+#plus, #minus { left: 570dp; width: 16dp; height: 16dp; }
+#plus { top: 183dp; }
+#minus { top: 203dp; }
+#enter { top: 105dp; }
+#enter[place="administrador"] { top: 329dp; }
+#enter[place="visitante"] { top: 95dp; }
+
+/* The checkbox: 9 x 9, its edges a unit thick, and the check 5 x 5 inside. */
+#check-box { left: 485dp; top: 115dp; width: 9dp; height: 9dp; }
+.check-edge { left: 0dp; top: 0dp; mu-tint: #928679ff; }
+#edge-top, #edge-bottom { width: 9dp; height: 1dp; }
+#edge-left, #edge-right { width: 1dp; height: 9dp; }
+#edge-bottom { top: 8dp; }
+#edge-right { left: 8dp; }
+#check { left: 2dp; top: 2dp; width: 5dp; height: 5dp; }
+#check-click { left: 470dp; top: 115dp; width: 150dp; height: 24dp; }
+#fee { left: 485dp; top: 133dp; }
+#price-back { left: 470dp; top: 185dp; width: 90dp; height: 30dp; }
+#edited, #unit { top: 195dp; }
+#arrow-up, #arrow-down { left: 570dp; width: 16dp; height: 12dp; }
+#arrow-up { top: 185dp; }
+#arrow-down { top: 206dp; }
+
+#close { left: 475dp; top: 395dp; width: 24dp; height: 24dp; }
+#close .art { left: 0dp; top: 0dp; width: 24dp; height: 24dp; }
+#close-help { left: 475dp; top: 382dp; }

@@ -11,6 +11,7 @@
 #include "CastleSiege/CastleWindowDrawing.h"
 #include "CastleSiege/CastleWindowView.h"
 #include "Core/Windows1252.h"
+#include "Ui/OldWindowDrawParts.h"
 #include "Ui/BoxedText.h"
 #include "Ui/HelpView.h"
 #include "Ui/ItemMarks.h"
@@ -102,10 +103,29 @@ Core::Expected<void, std::string> FillBack(Ui::GameHudContext& context, std::uin
     return {};
 }
 
-Core::Expected<void, std::string> FillClose(Ui::GameHudContext& context, std::int32_t x, Ui::HelpView& help)
+Ui::Rect Placed(const CastlePorts* ports, CastleLayer layer, const CastleViews& views, std::string_view zone, int index,
+                Ui::Rect original)
 {
-    // DrawTheCloseButton's square: 24 at (x + 25, 395).
-    if (Ui::WindowDrawing::MouseInSquare(context, static_cast<float>(x + 25), 395.0f, 24.0f))
+    if (ports == nullptr || !ports->place || !ports->zone)
+        return original;
+    ports->place(layer, views);
+    return ports->zone(layer, zone, index).value_or(original);
+}
+
+void PlaceTheButton(const CastlePorts* ports, CastleLayer layer, const CastleViews& views, Ui::OldButton& button,
+                    CastleButtonId id, Ui::Point& at)
+{
+    const Ui::Rect box = Placed(ports, layer, views, "boton", static_cast<int>(id),
+                                {.x = at.x, .y = at.y, .width = button.base.width, .height = button.base.height});
+    button.base.width = box.width;
+    button.base.height = box.height;
+    at = {.x = box.x, .y = box.y};
+}
+
+Core::Expected<void, std::string> FillClose(Ui::GameHudContext& context, Ui::Rect button, Ui::HelpView& help)
+{
+    if (Ui::WindowDrawing::MouseInSquare(context, static_cast<float>(button.x), static_cast<float>(button.y),
+                                         static_cast<float>(button.width)))
     {
         auto text = CastleUi::Text(context.texts, 0x7706814);
         if (!text.HasValue())
@@ -133,15 +153,38 @@ std::string CellWord(bool filled, Ui::ItemMark mark)
 
 namespace
 {
+// What the ported drawing of a window with `button` left in the batch, for what draws after it: white and textured; in
+// the opaque blend after a shown button, in alpha after a disabled one, and without the alpha test without one. The
+// close button's help gives the blend back, which in alpha brings the test with it.
+void LeaveTheBatch(Render::SpriteBatch& sprites, const CastleButtonView& button, bool help)
+{
+    Ui::OldDraw::WhiteWithTexture(sprites);
+    const bool disabled = button.look.kind == "deshabilitado";
+    if (!button.shown)
+        sprites.SetBlendWithoutAlphaTest();
+    else
+        sprites.SetBlend(disabled ? Render::BlendMode::Alpha : Render::BlendMode::Opaque);
+    if (help && (!button.shown || disabled))
+        sprites.SetBlend(Render::BlendMode::Alpha);
+}
+
+// The layer's document shows the view, and from then the steps read its zones.
+bool ShownByADocument(CastleSiegeState& castle, CastleLayer layer, const CastleViews& views)
+{
+    if (castle.windowPorts == nullptr || !castle.windowPorts->show || !castle.windowPorts->show(layer, views))
+        return false;
+    castle.windowZones.at(static_cast<std::size_t>(layer)).Drawn();
+    return true;
+}
+
 Core::Expected<void, std::string> DrawTheRegistrationWindow(Ui::GameHudContext& context, CastleSiegeState& castle)
 {
     CastleRegistrationView view;
-    if (auto filled = CastleDraw::FillTheRegistration(context, castle.registration, view); !filled.HasValue())
+    if (auto filled = CastleDraw::FillTheRegistration(context, castle.registration, view, castle.windowPorts);
+        !filled.HasValue())
         return filled;
-    if (castle.windowPorts != nullptr && castle.windowPorts->show)
-        castle.windowPorts->show(CastleLayer::Registration, {.registration = &view});
-    else
-        DrawTheRegistration(context, view);
+    if (ShownByADocument(castle, CastleLayer::Registration, {.registration = &view}))
+        LeaveTheBatch(context.sprites, view.button, view.closeHelp.shown);
     return {};
 }
 
@@ -151,9 +194,7 @@ Core::Expected<void, std::string> DrawTheSeniorWindow(Ui::GameHudContext& contex
     CastleSeniorView view;
     if (auto filled = CastleDraw::FillTheSenior(context, castle.senior, castle.data, tab, view); !filled.HasValue())
         return filled;
-    if (castle.windowPorts != nullptr && castle.windowPorts->show)
-        castle.windowPorts->show(CastleLayer::Senior, {.senior = &view});
-    else
+    if (!ShownByADocument(castle, CastleLayer::Senior, {.senior = &view}))
         DrawTheSenior(context, view);
     return {};
 }
@@ -161,14 +202,12 @@ Core::Expected<void, std::string> DrawTheSeniorWindow(Ui::GameHudContext& contex
 Core::Expected<void, std::string> DrawTheHuntWindow(Ui::GameHudContext& context, CastleSiegeState& castle)
 {
     CastleHuntView view;
-    if (auto filled = CastleDraw::FillTheHunt(context, castle.huntZone, view); !filled.HasValue())
+    if (auto filled = CastleDraw::FillTheHunt(context, castle.huntZone, view, castle.windowPorts); !filled.HasValue())
         return filled;
     if (view.mode.empty())
         return {};
-    if (castle.windowPorts != nullptr && castle.windowPorts->show)
-        castle.windowPorts->show(CastleLayer::Hunt, {.hunt = &view});
-    else
-        DrawTheHunt(context, view);
+    if (ShownByADocument(castle, CastleLayer::Hunt, {.hunt = &view}))
+        LeaveTheBatch(context.sprites, view.buttons[3], view.closeHelp.shown);
     return {};
 }
 } // namespace

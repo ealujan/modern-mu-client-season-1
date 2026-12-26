@@ -47,6 +47,7 @@ game/Hud/CommandsView.h	82	game/Hud	game/Hud	high	the commands window as plain d
 game/Hud/FriendIconsPorts.h	16	game/Hud	game/Hud	high	the port to the bar's friends icons' document (interface step 6, social Task 7)
 game/Party/PartyView.h	129	game/Party	game/Party	high	the party's window, list and life bars as plain data that the HUD fills, and the ports to their documents (social Task 2)
 game/Scenes/GameSceneDialogs.cpp	83	game/Scenes	game/Scenes	high	scene 5: the dialogs' documents opened at Enter, closed at Leave, with their port for the HUD (dialogs Task 4)
+game/Scenes/GameSceneCastle.cpp	102	game/Scenes	game/Scenes	high	the scene's ports and zones for the castle windows' documents (events Task 9)
 game/Scenes/GameSceneEvents.cpp	96	game/Scenes	game/Scenes	high	the scene's port and zones for the event windows' documents (events Task 4)
 game/Scenes/GameSceneChat.cpp	75	game/Scenes	game/Scenes	high	scene 5: the chat's documents opened at Enter, closed at Leave, with their ports for the HUD (chat Task 5)
 game/Scenes/GameSceneMessages.cpp	57	game/Scenes	game/Scenes	high	the messages' documents in a scene's draw and the game scene's opening of them (chat Task 7)
@@ -1875,6 +1876,9 @@ game/Gui/CharacterWindows.cpp	193	game/Gui	game/Gui	high	the character window's 
 game/Gui/PetWindows.h	137	game/Gui	game/Gui	high	the pet window's and the raven label's skin documents over their model "pet" (a Pets::PetView) and the window's zones
 game/Gui/QuestWindows.cpp	308	game/Gui	game/Gui	high	binds the quest window's view to its skin document and reads its zones back as the window's layout
 game/Gui/QuestWindows.h	167	game/Gui	game/Gui	high	the quest window's skin document over its model "quest" (a Quests::QuestView) and the window's zones
+game/Gui/CastleDocuments.cpp	345	game/Gui	game/Gui	high	the castle's registration and hunting ground documents over one model "castillo" and their zones (events Task 9)
+game/Gui/CastleModel.h	177	game/Gui	game/Gui	high	the castle's registration and hunting ground documents over one model "castillo" and their zones (events Task 9)
+game/Gui/CastleDocuments.h	177	game/Gui	game/Gui	high	the castle's registration and hunting ground documents over one model "castillo" and their zones (events Task 9)
 game/Gui/EventWindows.cpp	144	game/Gui	game/Gui	high	the event NPC windows' two skin documents over one model "eventos" and their zones (events Task 4)
 game/Gui/EventWindows.h	108	game/Gui	game/Gui	high	the event NPC windows' two skin documents over one model "eventos" and their zones (events Task 4)
 game/Gui/PetWindows.cpp	255	game/Gui	game/Gui	high	the pet window's and the raven label's skin documents over their model "pet" (a Pets::PetView) and the window's zones

@@ -172,12 +172,14 @@ struct CastleViews
     const CastleHuntView* hunt = nullptr;
 };
 
-// What the HUD asks of the castle windows' documents. Without it, the ported drawing draws the views.
+// What the HUD asks of the castle windows' documents. Senior's window has none yet: for one it does not show, the
+// ported drawing draws Senior's view, and the other two windows are not drawn.
 struct CastlePorts
 {
     // The layer's document laid out with its view: its zones answer for this frame.
     std::function<void(CastleLayer layer, const CastleViews& views)> place;
     std::function<std::optional<Ui::Rect>(CastleLayer layer, std::string_view zone, int index)> zone;
-    std::function<void(CastleLayer layer, const CastleViews& views)> show;
+    // Whether a document shows the layer.
+    std::function<bool(CastleLayer layer, const CastleViews& views)> show;
 };
 } // namespace Client::CastleSiege

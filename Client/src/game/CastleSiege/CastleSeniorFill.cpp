@@ -473,6 +473,8 @@ Core::Expected<void, std::string> FillTheSenior(Ui::GameHudContext& context, Cas
         body = Craft(context, window, view);
     if (!body.HasValue())
         return body;
-    return FillClose(context, view.x, view.closeHelp);
+    return FillClose(
+        context, {.x = view.x + 25, .y = CastleUi::CloseY, .width = CastleUi::CloseSize, .height = CastleUi::CloseSize},
+        view.closeHelp);
 }
 } // namespace Client::CastleSiege::CastleDraw
