@@ -1153,7 +1153,7 @@ protected:
     }
 };
 
-TEST_F(MovedChaosBoxTest, AMovedGridMovesItsItemItsNumberAndItsPickUp)
+TEST_F(MovedChaosBoxTest, AMovedGridMovesItsNumberAndItsPickUp)
 {
     OpenTheBox();
     Client::Tests::PutGridItem(Client::Tests::CellsOfGrid(*m_world, ShopGrid::ChaosBox), 0, 0x1c00, 1, 1, 5);
