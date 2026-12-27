@@ -20,5 +20,6 @@ void DrawTheGateView(Ui::GameHudContext& context, const SiegeGateView& view);
 void DrawTheSkillView(Ui::GameHudContext& context, const SiegeSkillView& view);
 void DrawTheSkillHelpView(Ui::GameHudContext& context, const SiegeSkillView& view);
 void DrawTheClockView(Ui::GameHudContext& context, const SiegeClockView& view);
+void DrawThePanelView(Ui::GameHudContext& context, const SiegePanelView& view);
 void DrawTheHoldersView(Ui::GameHudContext& context, const SwitchHoldersView& view);
 } // namespace Client::CastleSiege

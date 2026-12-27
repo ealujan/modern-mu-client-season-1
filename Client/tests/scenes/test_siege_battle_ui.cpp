@@ -811,31 +811,20 @@ TEST_F(SiegeUiTest, TheOpacityPercentageUsesTheNativeFtolLowDwordForNan)
     EXPECT_EQ(random.State(), expected.State());
 }
 
-TEST_F(SiegeUiTest, AnUnresolvedOpacityFtolKeepsTheBasePrefixAndReportsItsAddress)
+TEST_F(SiegeUiTest, AnUnresolvedOpacityFtolStopsWithItsAddress)
 {
     auto& runtime = world->States();
     runtime.castleSiege.siegePanelKind = std::uint8_t{0};
     runtime.castleSiege.siegePanel.alpha = std::numeric_limits<float>::infinity();
+    world->Hero().cellX = 255;
     const auto expected = After(random, 10);
     auto draw = DrawContext();
     const auto result = Client::CastleSiege::DrawTheBattlePanel(draw, Castle());
     ASSERT_FALSE(result.HasValue());
     EXPECT_NE(result.Error().find("0x410274"), std::string::npos) << result.Error();
-    bool map = false;
-    bool frame = false;
-    bool zoom = false;
-    for (const auto& command : sprites.Commands())
-    {
-        if (!command.texture)
-            continue;
-        map |= command.texture->value == 0x69d;
-        frame |= command.texture->value == 0x69f;
-        zoom |= command.texture->value == 0x6a7;
-        EXPECT_NE(command.texture, Client::Ui::DigitsSlot);
-    }
-    EXPECT_TRUE(map);
-    EXPECT_TRUE(frame);
-    EXPECT_TRUE(zoom);
+    EXPECT_TRUE(sprites.Vertices().empty());
+    // What the fill wrote before the figure stays.
+    EXPECT_EQ(runtime.castleSiege.siegePanel.offsetX, 191);
     EXPECT_EQ(random.State(), expected.State());
 }
 
@@ -857,10 +846,7 @@ TEST_F(SiegeUiTest, TheCommanderPreviewDoesNotInventTheFirstUnknownStatusAtlas)
     ASSERT_FALSE(result.HasValue());
     EXPECT_NE(result.Error().find("stack"), std::string::npos) << result.Error();
     EXPECT_EQ(panel.status[0][4], 1);
-    EXPECT_TRUE(std::ranges::any_of(sprites.Commands(), [](const auto& command)
-                                    { return command.texture && command.texture->value == 0x6a0; }));
-    EXPECT_FALSE(std::ranges::any_of(sprites.Commands(), [](const auto& command)
-                                     { return command.texture && command.texture->value == 0x6a4; }));
+    EXPECT_TRUE(sprites.Vertices().empty());
 }
 
 TEST_F(SiegeUiTest, AStatusOutsideTheCropDoesNotSeedMetricsOrConsumeItsFlashBeforeAnUnknownStatus)
