@@ -668,7 +668,7 @@ game/Events/Crywolf/CameraTour.cpp	829	game/Events/Crywolf	game/Events/Crywolf	m
 game/Events/Crywolf/CameraTour.h	68	game/Events/Crywolf	game/Events/Crywolf	medium	the Crywolf camera tour (2026-11-21 review)
 game/CastleSiege/CastleBattleActors.cpp	146	game/CastleSiege	game/CastleSiege	medium	Castle Siege windows, receive B2..BB, battle UI, weapons, map server move; include graph pulls to Monsters (2 vs 1 own)
 game/CastleSiege/CastleBattleActors.h	45	game/CastleSiege	game/CastleSiege	medium	Castle Siege windows, receive B2..BB, battle UI, weapons, map server move; include graph pulls to Monsters (2 vs 1 own)
-game/CastleSiege/CastleBattleCommands.cpp	323	game/CastleSiege	game/CastleSiege	high	Castle Siege windows, receive B2..BB, battle UI, weapons, map server move
+game/CastleSiege/CastleBattleCommands.cpp	338	game/CastleSiege	game/CastleSiege	high	Castle Siege windows, receive B2..BB, battle UI, weapons, map server move
 game/CastleSiege/CastleBattleCommands.h	14	game/CastleSiege	game/CastleSiege	high	Castle Siege windows, receive B2..BB, battle UI, weapons, map server move
 game/CastleSiege/CastleWindowView.h	182	game/CastleSiege	game/CastleSiege	high	the castle's registration, Senior and hunting ground windows as plain data (events Tasks 7 and 8)
 game/CastleSiege/In/CastleBattleReceive.cpp	141	game/CastleSiege/In	game/CastleSiege/In	high	Castle Siege windows, receive B2..BB, battle UI, weapons, map server move
@@ -876,7 +876,7 @@ game/Movement/GameHeroFacing.cpp	53	game/Movement	game/Movement	high	the still b
 game/Movement/GameHeroFacing.h	33	game/Movement	game/Movement	high	the still branch of MoveHero (addr.): it steps the movement's state and only Movement calls it (AR4.2)
 game/Hud/GameHover.cpp	148	game/Hud	game/Hud	medium	game UI step/frame order, HUD (addr.), character/inventory windows, panels, misc windows; include graph pulls to Social
 game/Hud/GameHover.h	76	game/Hud	game/Hud	medium	game UI step/frame order, HUD (addr.), character/inventory windows, panels, misc windows; include graph pulls to Social
-game/Hud/GameHud.cpp	2218	game/Hud	game/Hud	medium	game UI step/frame order, HUD (addr.), character/inventory windows, panels, misc windows; include graph pulls to Toolti
+game/Hud/GameHud.cpp	2121	game/Hud	game/Hud	medium	game UI step/frame order, HUD (addr.), character/inventory windows, panels, misc windows; include graph pulls to Toolti
 game/Hud/GameHud.h	48	game/Hud	game/Hud	medium	game UI step/frame order, HUD (addr.), character/inventory windows, panels, misc windows; include graph pulls to Toolti
 game/Hud/GameInventoryHud.cpp	1400	game/Hud	game/Hud	medium	game UI step/frame order, HUD (addr.), character/inventory windows, panels, misc windows; include graph pulls to NpcInt
 game/Hud/GameInventoryHud.h	112	game/Hud	game/Hud	medium	game UI step/frame order, HUD (addr.), character/inventory windows, panels, misc windows; include graph pulls to NpcInt
@@ -1275,11 +1275,16 @@ game/FrontEnd/SelectionWorld.cpp	543	game/FrontEnd	game/FrontEnd	medium	login an
 game/FrontEnd/SelectionWorld.h	192	game/FrontEnd	game/FrontEnd	medium	login and selection logic; the scene script stays in Scenes (2026-11-21 review)
 game/PersonalShop/ShopSigns.cpp	355	game/PersonalShop	game/PersonalShop	high	the personal shop (2026-11-21 review)
 game/PersonalShop/ShopSigns.h	118	game/PersonalShop	game/PersonalShop	high	the personal shop (2026-11-21 review)
-game/CastleSiege/SiegeBattleUi.cpp	405	game/CastleSiege	game/CastleSiege	high	Castle Siege windows, receive B2..BB, battle UI, weapons, map server move
-game/CastleSiege/SiegeBattleUi.h	48	game/CastleSiege	game/CastleSiege	high	Castle Siege windows, receive B2..BB, battle UI, weapons, map server move
-game/CastleSiege/SiegeControlsDrawing.cpp	334	game/CastleSiege	game/CastleSiege	high	Castle Siege windows, receive B2..BB, battle UI, weapons, map server move
+game/CastleSiege/SiegeBattleUi.cpp	395	game/CastleSiege	game/CastleSiege	high	Castle Siege windows, receive B2..BB, battle UI, weapons, map server move
+game/CastleSiege/SiegeBattleUi.h	76	game/CastleSiege	game/CastleSiege	high	Castle Siege windows, receive B2..BB, battle UI, weapons, map server move
+game/CastleSiege/SiegeControlsDrawing.cpp	331	game/CastleSiege	game/CastleSiege	high	Castle Siege windows, receive B2..BB, battle UI, weapons, map server move
+game/CastleSiege/SiegeView.h	115	game/CastleSiege	game/CastleSiege	high	Castle Siege windows, receive B2..BB, battle UI, weapons, map server move
+game/CastleSiege/SiegeViewDrawing.cpp	245	game/CastleSiege	game/CastleSiege	high	Castle Siege windows, receive B2..BB, battle UI, weapons, map server move
+game/CastleSiege/SiegeViewDrawing.h	24	game/CastleSiege	game/CastleSiege	high	Castle Siege windows, receive B2..BB, battle UI, weapons, map server move
+game/CastleSiege/SwitchHolders.cpp	133	game/CastleSiege	game/CastleSiege	high	Castle Siege windows, receive B2..BB, battle UI, weapons, map server move
+game/CastleSiege/SwitchHolders.h	20	game/CastleSiege	game/CastleSiege	high	Castle Siege windows, receive B2..BB, battle UI, weapons, map server move
 game/CastleSiege/SiegePanelDrawing.cpp	321	game/CastleSiege	game/CastleSiege	high	Castle Siege windows, receive B2..BB, battle UI, weapons, map server move
-game/CastleSiege/SiegePanelSteps.cpp	176	game/CastleSiege	game/CastleSiege	high	Castle Siege windows, receive B2..BB, battle UI, weapons, map server move
+game/CastleSiege/SiegePanelSteps.cpp	168	game/CastleSiege	game/CastleSiege	high	Castle Siege windows, receive B2..BB, battle UI, weapons, map server move
 game/Skills/Skill4e9920.cpp	33	game/Skills	game/Skills	high	skills, a module of their own like Spells/ in TrinityCore (2026-11-21 review)
 game/Skills/Skill4e9920.h	16	game/Skills	game/Skills	high	skills, a module of their own like Spells/ in TrinityCore (2026-11-21 review)
 game/Skills/Skill4e9c50.cpp	30	game/Skills	game/Skills	high	skills, a module of their own like Spells/ in TrinityCore (2026-11-21 review)
@@ -1412,7 +1417,7 @@ game/CastleSiege/CastleBattleState.h	35	game/CastleSiege	game/CastleSiege	medium
 game/CastleSiege/CastleSeniorWindow.cpp	22	game/CastleSiege	game/CastleSiege	medium	rule ^(Castle|Siege)
 game/CastleSiege/CastleSeniorWindow.h	24	game/CastleSiege	game/CastleSiege	medium	rule ^(Castle|Siege)
 game/CastleSiege/CastleSiegeState.cpp	147	game/CastleSiege	game/CastleSiege	medium	rule ^(Castle|Siege)
-game/CastleSiege/CastleSiegeState.h	222	game/CastleSiege	game/CastleSiege	medium	rule ^(Castle|Siege)
+game/CastleSiege/CastleSiegeState.h	228	game/CastleSiege	game/CastleSiege	medium	rule ^(Castle|Siege)
 game/FrontEnd/CharacterBalloons.cpp	294	game/FrontEnd	game/FrontEnd	medium	login, server list and character selection, out of Scenes (2026-11-21 review)
 game/FrontEnd/CharacterBalloons.h	122	game/FrontEnd	game/FrontEnd	medium	login, server list and character selection, out of Scenes (2026-11-21 review)
 game/Chat/ChatCommands.cpp	355	game/Chat	game/Chat	medium	rule ^(Chat|WhisperSenders|MacroFile|Emotes)
