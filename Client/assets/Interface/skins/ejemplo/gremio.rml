@@ -1,0 +1,149 @@
+<rml>
+<head>
+    <link type="text/rcss" href="gremio.rcss"/>
+    <link type="text/template" href="boton-ventana.rml"/>
+    <link type="text/template" href="lista-barra.rml"/>
+</head>
+<body data-model="guild">
+<!-- Where the game takes the clicks: the window, its cross, the tabs, the lists and the buttons. They are always here,
+     for the game asks for all of them whatever the tab. The `top` of the members'
+     and of the notice's is their bottom edge. -->
+<div class="ventana" mu-zone="guild">
+    <div class="zona-cerrar" mu-zone="close"></div>
+    <div class="zona-pestana" id="zona-0" mu-zone="tab" mu-zone-index="0"></div>
+    <div class="zona-pestana" id="zona-1" mu-zone="tab" mu-zone-index="1"></div>
+    <div class="zona-pestana" id="zona-2" mu-zone="tab" mu-zone-index="2"></div>
+    <div id="zona-anuncio" mu-zone="notice"></div>
+    <div id="zona-miembros" mu-zone="members"></div>
+    <div id="zona-alianza" mu-zone="unions"></div>
+    <div class="al-pie" id="zona-salir" mu-zone="leave"></div>
+    <div class="al-pie de-tres" id="zona-miembro-0" mu-zone="memberButton" mu-zone-index="0"></div>
+    <div class="al-pie de-tres" id="zona-miembro-1" mu-zone="memberButton" mu-zone-index="1"></div>
+    <div class="al-pie de-tres" id="zona-miembro-2" mu-zone="memberButton" mu-zone-index="2"></div>
+    <div class="al-pie" id="zona-salir-alianza" mu-zone="unionLeave"></div>
+    <div id="zona-quitar" mu-zone="unionKick"></div>
+</div>
+<!-- The window, from the corner that the game keeps, which is the zone's. -->
+<div class="marco" data-style-left="windowX + 'dp'" data-style-top="windowY + 'dp'">
+    <div class="panel"></div>
+    <div class="letra titulo">{{windowTitle}}</div>
+    <img class="cerrar" data-class-encima="closeHelpShown" src="cerrar.png"/>
+    <img class="titulo-raya" src="raya.png"/>
+    <!-- Without a guild: how to join one, a sentence that the game gives in three lines. -->
+    <div data-if="!inGuild">
+        <img class="emblema" src="gremio-emblema.png"/>
+        <div class="consejo"><p>{{noGuildLine0 + ' ' + noGuildLine1 + ' ' + noGuildLine2}}</p></div>
+    </div>
+    <!-- The guild with its score, the tabs and, with a button in the foot, the line over it. -->
+    <div data-if="inGuild">
+        <div class="letra" id="gremio">{{guildLine}}</div>
+        <!-- The tabs by the skin's words: the game's do not fit in three equal tabs, and its first one says to ask for
+             a guild. -->
+        <div class="letra pestana" id="pestana-0" data-class-elegida="tab == 0">Gremio</div>
+        <div class="letra pestana" id="pestana-1" data-class-elegida="tab == 1">Miembros</div>
+        <div class="letra pestana" id="pestana-2" data-class-elegida="tab == 2">Alianza</div>
+        <img class="pestana-raya" id="raya-0" data-if="tab == 0" src="pestana-raya.png"/>
+        <img class="pestana-raya" id="raya-1" data-if="tab == 1" src="pestana-raya.png"/>
+        <img class="pestana-raya" id="raya-2" data-if="tab == 2" src="pestana-raya.png"/>
+        <div class="corte" id="corte-pie" data-if="tab == 0 || (tab == 1 && masterButtonsShown) || (tab == 2 && !noUnion && unionButtonsShown)"></div>
+    </div>
+    <!-- The guild's page: its mark, which only a mu-img waits to read until it is shown, its score, how many are in it and the guild at war with it. The game's line for the
+         day it was made says no day, so it is not here. -->
+    <div data-if="inGuild && tab == 0">
+        <div class="marca-lugar"></div>
+        <div class="marca-borde"></div>
+        <mu-img class="marca" mode="alpha" uv="0 0 1 1" data-attr-src="markSource"/>
+        <div class="letra info" id="info-1">{{info1}}</div>
+        <div class="letra info" id="info-2">{{info2}}</div>
+        <div class="letra info" id="info-3">{{info3}}</div>
+        <div class="corte" id="corte-anuncio"></div>
+        <div class="letra" id="anuncio-titulo">{{noticeTitle}}</div>
+    </div>
+    <div class="al-pie" data-if="inGuild && tab == 0" data-alias-button="leaveButton"><template src="boton-ventana"/></div>
+    <div data-if="inGuild && tab == 1 && masterButtonsShown">
+        <div class="al-pie de-tres" id="asignar" data-alias-button="assignButton"><template src="boton-ventana"/></div>
+        <div class="al-pie de-tres" id="quitar" data-alias-button="dismissButton"><template src="boton-ventana"/></div>
+        <div class="al-pie de-tres" id="echar" data-alias-button="kickButton"><template src="boton-ventana"/></div>
+    </div>
+    <!-- Without an alliance: how to make one and, in gold, how to join one. -->
+    <div data-if="inGuild && tab == 2 && noUnion">
+        <div id="alianza-consejo">
+            <div data-for="line, i : noUnionLines">
+                <div class="renglon" data-class-parrafo="i == 5 || i == 8" data-attr-kind="line.kind">{{line.text}}</div>
+            </div>
+        </div>
+    </div>
+    <div data-if="inGuild && tab == 2 && !noUnion && unionButtonsShown">
+        <!-- The game's texts have no name for this button. -->
+        <div id="quitar-gremio" data-if="unionKickShown">
+            <div data-alias-button="unionKickButton"><template src="boton-ventana"/></div>
+            <div data-for="item : unionKickButton">
+                <div class="letra boton-nombre" id="quitar-nombre" data-if="item.label == ''"
+                     data-attr-kind="item.kind" data-attr-over="item.over">Quitar de la alianza</div>
+            </div>
+        </div>
+        <div class="al-pie" data-alias-button="unionLeaveButton"><template src="boton-ventana"/></div>
+    </div>
+</div>
+<!-- The lists: the well, the rows and the bar stand where the game puts them, from the lists' zones. The items read their
+     record one element below their data-for. -->
+<div data-if="inGuild && tab == 0">
+    <div data-for="item : noticeBar">
+        <div class="pozo" data-style-left="item.boxLeft + 'dp'" data-style-top="item.boxTop + 'dp'"
+             data-style-width="item.boxWidth + 'dp'" data-style-height="item.boxHeight + 'dp'"></div>
+    </div>
+    <div data-alias-bar="noticeBar"><template src="lista-barra"/></div>
+    <div data-for="row : notice">
+        <div class="fila" data-attr-kind="row.kind" data-style-left="row.left + 'dp'" data-style-top="row.top + 'dp'">
+            <div class="fila-banda" data-if="row.kind != ''" data-style-width="row.bandWidth + 'dp'"></div>
+            <div class="letra fila-texto" data-style-width="(row.bandWidth - 8) + 'dp'">{{row.text}}</div>
+        </div>
+    </div>
+</div>
+<div data-if="inGuild && tab == 1 && membersShown">
+    <div data-for="item : membersBar">
+        <div class="pozo" data-style-left="item.boxLeft + 'dp'" data-style-top="item.boxTop + 'dp'"
+             data-style-width="item.boxWidth + 'dp'" data-style-height="item.boxHeight + 'dp'"></div>
+        <div class="cabecera" data-style-left="item.boxLeft + 'dp'" data-style-top="(item.boxTop - 12) + 'dp'">
+            <div class="letra" id="cabecera-nombre">{{membersHeaders.size > 0 ? membersHeaders[0].text : ''}}</div>
+            <div class="letra" id="cabecera-rango">{{membersHeaders.size > 1 ? membersHeaders[1].text : ''}}</div>
+            <div class="letra" id="cabecera-lugar">{{membersHeaders.size > 2 ? membersHeaders[2].text : ''}}</div>
+        </div>
+    </div>
+    <div data-alias-bar="membersBar"><template src="lista-barra"/></div>
+    <div data-for="row : members">
+        <div class="fila" data-attr-kind="row.kind" data-style-left="row.left + 'dp'" data-style-top="row.top + 'dp'">
+            <div class="fila-banda" data-if="row.kind != ''" data-style-width="row.bandWidth + 'dp'"></div>
+            <div class="letra miembro-nombre">{{row.text}}</div>
+            <!-- The rank by the skin's word: the game's names are longer than their column. -->
+            <div class="letra miembro-rango" data-if="row.rank != ''" data-attr-rank="row.rank">{{
+                row.rank == 'maestro' ? 'Maestro' : (row.rank == 'asistente' ? 'Asistente' : 'Batalla')}}</div>
+            <div class="letra miembro-lugar" data-if="row.server != ''">{{row.server}}</div>
+        </div>
+    </div>
+</div>
+<div data-if="inGuild && tab == 2 && !noUnion">
+    <div data-for="item : unionsBar">
+        <div class="pozo" data-style-left="item.boxLeft + 'dp'" data-style-top="item.boxTop + 'dp'"
+             data-style-width="item.boxWidth + 'dp'" data-style-height="item.boxHeight + 'dp'"></div>
+        <div class="cabecera" data-style-left="item.boxLeft + 'dp'" data-style-top="(item.boxTop - 12) + 'dp'">
+            <div class="letra" id="cabecera-gremio">{{unionsHeaders.size > 0 ? unionsHeaders[0].text : ''}}</div>
+            <div class="letra" id="cabecera-cuantos">{{unionsHeaders.size > 1 ? unionsHeaders[1].text : ''}}</div>
+        </div>
+    </div>
+    <div data-alias-bar="unionsBar"><template src="lista-barra"/></div>
+    <div data-for="row : unions">
+        <div class="fila" data-attr-kind="row.kind" data-style-left="row.left + 'dp'" data-style-top="row.top + 'dp'">
+            <div class="fila-banda" data-if="row.kind != ''" data-style-width="row.bandWidth + 'dp'"></div>
+            <img class="alianza-marca" data-attr-src="row.mark"/>
+            <div class="letra alianza-nombre">{{row.text}}</div>
+            <div class="letra alianza-cuantos">{{row.number}}</div>
+        </div>
+    </div>
+</div>
+<div class="marco" data-style-left="windowX + 'dp'" data-style-top="windowY + 'dp'">
+    <div class="borde"></div>
+    <div class="ayuda-cerrar" data-if="closeHelpShown"><div class="ayuda">{{closeHelpText}}</div></div>
+</div>
+</body>
+</rml>

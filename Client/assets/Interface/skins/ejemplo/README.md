@@ -2,8 +2,8 @@
 
 Piel de muestra: rediseña la barra de abajo (`barra.rcss`), las ventanas de amigos, el chat y las cartas
 (`amigos.rcss`), el inventario (`inventario.rcss`), las ventanas del personaje (`personaje.rcss`), de misiones
-(`misiones.rcss`) y de mascota (`mascota.rcss`), la del grupo (`grupo.rcss`) y la de comandos (`comandos.rcss`).
-Las demás ventanas salen de season1.
+(`misiones.rcss`) y de mascota (`mascota.rcss`), la del grupo (`grupo.rcss`), la de comandos (`comandos.rcss`)
+y las del gremio (`gremio.rcss`). Las demás ventanas salen de season1.
 Las del personaje, de misiones y de mascota van juntas: en tu copia, dejalas o borralas las tres.
 Para hacer la tuya, copiá esta carpeta con otro nombre (`mia`) y probala con `--skin mia`
 (o armá el juego con `-DMU_SKIN=mia`). La guía está en `Client/assets/Interface/README.md`.
@@ -31,6 +31,22 @@ La ventana de comandos (`comandos.rml`) tiene los once comandos en el orden del 
 lugar de cada uno está en `comandos.rcss`, por su número: la misma regla ubica el dibujo y la zona, así que se mueven
 juntos. Al pie salen el jugador que está bajo el mouse y, si el comando no va para él, el motivo. Las dos indicaciones
 del pie (cómo elegir un comando y cómo mandarlo) son palabras de la piel.
+
+Las ventanas del gremio son cuatro: la del gremio con sus tres pestañas (`gremio.rml`), la que lo crea o le cambia la
+marca (`gremio-crear.rml`), la que da un cargo (`gremio-cargos.rml`) y los puntos de una guerra (`guerra.rml`).
+Hay medidas que son del juego y no se cambian en la hoja:
+
+- un renglón de una lista mide 13 `dp` de alto: 18 renglones de miembros y 6 del anuncio y de la alianza;
+- las zonas de los miembros y del anuncio cuelgan de su borde de abajo: su `top` es ese borde y no el de arriba. La de
+  la alianza va por el de arriba;
+- la zona del anuncio mide 100 `dp` de alto, porque el juego ubica con ese alto la lista de la alianza;
+- las celdas de la marca miden 15 `dp` y las de los colores 20.
+
+Son palabras de la piel los nombres de las tres pestañas, los de los cargos en la lista (Maestro, Asistente, Batalla) y
+"Quitar de la alianza": los del juego no entran, y ese botón no tiene nombre en `Text.bmd`. Para otro idioma,
+cambialas en `gremio.rml`. La línea "Fecha de creación del gremio" no está, porque el juego la escribe sin ninguna
+fecha. El escudo (`gremio-emblema.png`) sale de `export-grupo.js`. Los puntos de la guerra van con la letra del juego:
+cuelgan del borde de arriba de la pantalla, y eso lo hacen solo los elementos `mu-img` y `mu-text`.
 
 Los íconos de las habilidades de la barra también son de la piel, pintados en oro, en tres atlas de 8 celdas por
 fila y 80 × 112 cada una (4 píxeles por `dp`): `habilidades.png` (habilidades 1 a 56, celda = número − 1),
