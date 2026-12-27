@@ -1814,3 +1814,16 @@ Notes:
 Notes:
 
 `signs` are the signs in draw order, each with its one-line `rows`, and `places` where each sign goes, in the same order. A place's `left` and `top` are pixels of the projected canvas, a row's are pixels from its sign's place: moving the element at the place moves the whole sign. The rows are in the `font` `normal` or `bold`. A row's `kind` is `cabecera`, `nombre`, `linea`, `aviso-pk`, `asesino` or `asesino-mayor`, lit with `chosen`. `ink` is glColor4f's colour ("r g b a") and `mode` the blend (`alpha`, `opaque` or `additive`) left by what was drawn before the signs.
+
+## damage
+
+| Field | Kind |
+| --- | --- |
+| `glyphs` | string |
+
+Notes:
+
+- `glyphs` is the list a `<mu-glyphs>` draws: the digits and the words of a miss, in the order they are drawn (a later one is over an earlier one), ten numbers each, separated by spaces.
+- The ten are left, top, width and height in screen pixels; the digit, 0 to 9; 1 for the word of a miss instead (and 0 as its digit), else 0; and the color's red, green, blue and alpha, 0 to 1, with the fog on it.
+- Where each digit and the word of a miss are in the art is the document's (`rect` and `miss-rect`).
+- The game cuts what goes past the world's viewport.
