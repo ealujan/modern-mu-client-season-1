@@ -35,8 +35,6 @@ inline constexpr Render::Text::TextColors ChaosLineColors{.text = Render::Packed
                                                           .background = ChaosLineBackground};
 inline constexpr Render::Text::TextColors ChaosJewelColors{.text = Render::PackedColor{0xff1432ffu},
                                                            .background = ChaosLineBackground};
-inline constexpr Render::Text::TextColors ChaosHelpColors{.text = Render::PackedColor{0xffffffffu},
-                                                          .background = ChaosLineBackground};
 // What the help's box leaves: white on a transparent background.
 inline constexpr Render::Text::TextColors AfterTheChaosHelpColors{.text = Render::PackedColor{0xffffffffu}};
 

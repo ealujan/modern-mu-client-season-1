@@ -1,7 +1,7 @@
-#include "ChaosMix/ChaosBoxView.h"
-#include "Kernel/WindowLayouts.h"
 #include "ChaosMix/ChaosBoxViewDrawing.h"
 
+#include "ChaosMix/ChaosBoxView.h"
+#include "Kernel/WindowLayouts.h"
 #include "Core/Windows1252BestFit.h"
 #include "Kernel/WorldState.h"
 #include "Math/X87.h"

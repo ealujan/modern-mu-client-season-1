@@ -30,6 +30,7 @@
 #include <utility>
 #include <vector>
 #include <string_view>
+#include <filesystem>
 
 // The warehouse keypad's view (shop Task 13), over every state of its recording.
 namespace
@@ -90,14 +91,19 @@ struct Filled
     return joined;
 }
 
-[[nodiscard]] std::string DrawnTextsOf(const std::string& after)
+[[nodiscard]] std::filesystem::path DataOf(std::string_view name)
 {
-    const std::size_t from = after.find(" texts=") + 7;
-    std::string drawn = after.substr(from, after.find(" counts=") - from);
-    // after.txt closes its list with a "|".
-    if (drawn.ends_with('|'))
-        drawn.pop_back();
-    return drawn;
+    return Client::Tests::RecordedDataDir() / "shop" / "teclado" / name;
+}
+
+// What the fill left and its texts, against the recorded draw of the state at the same size.
+void ExpectTheRecordedDraw(const Filled& filled, const std::string& name)
+{
+    const std::string recorded = Client::Tests::RecordedAfterOf(DataOf("after.txt"), name, Screen);
+    ASSERT_FALSE(recorded.empty()) << name;
+    const std::string left = recorded.substr(0, recorded.find(" keypad="));
+    EXPECT_EQ(Client::Tests::WithoutTheTexts(filled.after), Client::Tests::WithoutTheTexts(left)) << name;
+    EXPECT_EQ(HexOfTheTexts(filled.views.front()), Client::Tests::DrawnTextsOf(recorded)) << name;
 }
 
 class KeypadViewTest : public Client::Tests::GoldenDataTest
@@ -158,24 +164,25 @@ void ExpectTheBoxes(const ShopScene& scene, const KeypadView& view, const std::s
 
 TEST_F(KeypadViewTest, EachStateFillsItsView)
 {
+    const auto handOffs = Client::Tests::ReadRecordedCases(DataOf("handoff.txt"));
     for (const KeypadState& state : Client::Tests::KeypadStates())
     {
-        const Client::Tests::KeypadDrawing without = Client::Tests::DrawTheKeypadState(m_data, state, Screen);
         ShopScene scene(m_data, Screen);
         StartAsAFrame(scene);
         state.setUp(scene);
         const Filled filled = FillOver(scene);
         EXPECT_EQ(filled.vertices, 0U) << state.name << ": with a port the keypad draws nothing";
-        EXPECT_EQ(filled.out, without.out) << state.name;
-        const std::string left = without.after.substr(0, without.after.find(" keypad="));
-        EXPECT_EQ(Client::Tests::WithoutTheTexts(filled.after), Client::Tests::WithoutTheTexts(left)) << state.name;
+        const auto out = std::ranges::find_if(handOffs, [&state](const Client::Tests::RecordedCase& seam)
+                                              { return seam.screen == Screen && seam.name == "out " + state.name; });
+        ASSERT_NE(out, handOffs.end()) << state.name;
+        EXPECT_EQ(filled.out, out->handOff) << state.name;
         if (state.name == "teclado-cerrado")
         {
             EXPECT_TRUE(filled.views.empty());
             continue;
         }
         ASSERT_EQ(filled.views.size(), 1U) << state.name;
-        EXPECT_EQ(HexOfTheTexts(filled.views.front()), DrawnTextsOf(without.after)) << state.name;
+        ExpectTheRecordedDraw(filled, state.name);
         ExpectTheBoxes(scene, filled.views.front(), state.name);
     }
 }

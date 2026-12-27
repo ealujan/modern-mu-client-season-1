@@ -1,8 +1,8 @@
-#include "Render/SpriteVertex.h"
-#include "ChaosMix/ChaosBoxView.h"
-#include "Kernel/WindowLayouts.h"
 #include "ChaosMix/ChaosBoxDrawing.h"
 
+#include "ChaosMix/ChaosBoxView.h"
+#include "Kernel/WindowLayouts.h"
+#include "Render/SpriteVertex.h"
 #include "ChaosMix/ChaosBoxViewDrawing.h"
 #include "Core/Windows1252.h"
 #include "Ui/GridCells.h"
