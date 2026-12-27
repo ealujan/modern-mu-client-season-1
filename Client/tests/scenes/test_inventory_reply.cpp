@@ -28,6 +28,7 @@
 #include "Social/SocialEvents.h"
 #include "Social/In/SocialReplies.h"
 #include "Actors/Drawing/GameHanging.h"
+#include "Actors/PlayerActionSpeeds.h"
 #include "Kernel/PoseBuffer.h"
 #include "Render/ModelBatch.h"
 #include "Models/Pose.h"
@@ -51,6 +52,7 @@
 #include "Tables/TextTable.h"
 #include "Tables/ModelSlot.h"
 #include "Audio/SoundId.h"
+#include "support/Bytes.h"
 #include "support/FileBytes.h"
 #include "support/GoldenDir.h"
 #include "support/ItemSetFiles.h"
@@ -948,6 +950,28 @@ TEST_F(InventoryReplyTest, TheFiveCableSlotsDressTheHeroInTheSamePoll)
                              TailRandoms + WaitClose + WindowRandoms + StopRandom;
     constexpr int TheInventory = OwnRecordClose + EquipmentEntry + 4 * OwnRecordClose;
     EXPECT_EQ(tested.cloth.random.State(), AfterDraws(Seed, TheEntry + TheInventory).State());
+}
+
+// The entry empties the equipment before the F3 10, so the poses take the weapon's speed when it arrives.
+TEST_F(InventoryReplyTest, TheWeaponOfTheInventorySpeedsUpThePoses)
+{
+    Stage tested = Fresh();
+    tested.PublishedHero();
+    const Client::Kernel::WorldEntryResources resources = tested.Resources();
+    Client::Tests::LoggedInSession online(&resources);
+    ASSERT_NO_FATAL_FAILURE(online.LogIn());
+    const InventoryEntry kris = Entry(0, Kris);
+    std::vector<std::byte> inventory = Client::Tests::Bytes({0xc2, 0x00, 0x0e, 0xf3, 0x10, 0x01, 0x00});
+    inventory.insert(inventory.end(), kris.item.begin(), kris.item.end());
+    Client::Network::PacketSerials serials;
+    online.socket.reads = {Client::Tests::FromTheGameServer(inventory, serials)};
+
+    static_cast<void>(online.session.Poll());
+
+    const auto weaponSpeed = static_cast<float>(tested.world.OwnCharacter().attackSpeed);
+    ASSERT_GT(weaponSpeed, 0.0f);
+    constexpr std::size_t SwordSkillAction = 0x38;
+    EXPECT_FLOAT_EQ(tested.world.ActionSpeeds().Speed(SwordSkillAction, 0.0f), 0.3f + weaponSpeed * 0.004f);
 }
 
 // 0x4d1400, the 24 encrypted with 0: releases the lock, sets the cursor count to 0, puts the item in the packet's slot

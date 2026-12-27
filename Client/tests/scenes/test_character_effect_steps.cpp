@@ -2,6 +2,8 @@
 
 #include "Crt/CrtRandom.h"
 #include "Kernel/ActorState.h"
+#include "Kernel/LoopTiming.h"
+#include "Kernel/StepTime.h"
 #include "Kernel/WorldMap.h"
 #include "Kernel/WorldState.h"
 #include "Maps/MapId.h"
@@ -13,6 +15,7 @@
 #include "Effects/ModelEffects.h"
 #include "Joints/EffectSpawner.h"
 #include "Particles/ParticleOwner.h"
+#include "Particles/ParticlePace.h"
 #include "Particles/Particles.h"
 #include "support/ParticleDrawRecorder.h"
 
@@ -582,5 +585,59 @@ TEST(SwellLifePipelineTest, RunsFromParentToRetainedActorBonesAndExistingFlareDr
     actor.kind = 1;
     actor.bodyPose.clear();
     EXPECT_EQ(resolver(children[0]), std::optional(actor.position));
+}
+
+// ADR 0030: the flare stays where the skill was cast and its lights are created there; their first step puts them on
+// the owner's bone. That is no way to spread: at 60, a knight who walked off after casting has every light over their
+// body in every step, never on the way from the cast's place.
+TEST(SwellLifePipelineTest, AtSixtyEveryLightStaysOverTheOwnerWhoWalkedOff)
+{
+    constexpr std::size_t ActorSlot = 3;
+    constexpr int StepsOfASecond = 60;
+    auto world = std::make_unique<Client::Kernel::WorldState>();
+    auto& actor = world->Actors()[ActorSlot];
+    actor.type = 0x20a;
+    actor.alive = true;
+    actor.kind = 1;
+    actor.flags78 = 0x10;
+    actor.position = {900, 700, 300};
+    actor.bodyPose.assign(40, Client::Math::BoneTransform(1));
+    world->PlaceModel(actor);
+    auto& effects = world->Map().effects;
+    ASSERT_TRUE(effects.CreateSkillFlare({100, 100, 300}, {}, glm::vec3(1), Client::Effects::SwellFlareSubtype, &actor)
+                    .has_value());
+    CrtRandom random(7);
+    const Client::Particles::ParticleOwner owner{Client::Particles::ParticleOwnerKind::Actor, ActorSlot};
+    const auto resolver = Client::Effects::ParticleOwnerBonesOf(*world);
+    Client::Kernel::StepTime sixty(Client::Kernel::StepRate::Sixty);
+    std::size_t lights = 0;
+    for (int step = 0; step < StepsOfASecond; ++step)
+    {
+        SCOPED_TRACE(step);
+        sixty.Advance();
+        if (sixty.ReferenceStep())
+        {
+            ASSERT_TRUE(Client::Effects::StepSkillFlare(effects.Effects()[0], world->DrawTail().joints, &Spawner,
+                                                        random, &world->Particles(), owner)
+                            .HasValue());
+        }
+        ASSERT_TRUE(Client::Particles::StepParticlesAtTheWorldsPace(world->Particles().All(), sixty, {},
+                                                                    [&]
+                                                                    {
+                                                                        return Client::Effects::StepGameParticles(
+                                                                            world->Particles(), random,
+                                                                            Client::Maps::MapId{0}, {}, 0, {}, {}, {},
+                                                                            nullptr, {}, resolver);
+                                                                    })
+                        .HasValue());
+        for (const auto& light : LiveParticles(world->Particles()))
+        {
+            ++lights;
+            EXPECT_NEAR(light.position.x, actor.position.x, 0.01f);
+            EXPECT_NEAR(light.position.y, actor.position.y, 0.01f);
+            EXPECT_GT(light.position.z, actor.position.z);
+        }
+    }
+    EXPECT_GT(lights, 0u);
 }
 } // namespace

@@ -13,6 +13,7 @@
 #include "Session/WorldTransitions.h"
 #include "Actors/ActorsState.h"
 #include "Actors/ViewportPacketRing.h"
+#include "Combat/CombatActionSpeeds.h"
 #include "Items/InventoryReply.h"
 #include "Kernel/GuildDirectory.h"
 #include "Kernel/IPacketSender.h"
@@ -718,6 +719,7 @@ bool ServerSession::ApplyInventory(Protocol::Items::InventoryList list)
     if (m_world == nullptr)
         return true;
     Core::Expected<void, std::string> applied = Outcome(Items::ApplyInventory(list, *m_world));
+    Combat::SetCombatActionSpeeds(m_world->world);
     FlushTheChatRoomOrders();
     return CheckApplication(std::move(applied));
 }

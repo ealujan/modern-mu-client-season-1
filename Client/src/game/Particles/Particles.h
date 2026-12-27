@@ -58,6 +58,8 @@ inline constexpr std::size_t ParticleCount = 3000;
 // 0x52a866/0x52a89a: the two lights that follow the bones of Swell Life's target.
 inline constexpr std::int32_t SwellLifeParticle = 0x5ac;
 inline constexpr std::int32_t SwellLifeParticleSubtype = 4;
+// 0x540112: the steps it lives.
+inline constexpr std::int32_t SwellLifeParticleLife = 10;
 // 0x540260 and 0x542599: Crywolf's hand sparks 5ad/2 and mist 5f2/27. 5ad/2, /3 and /4 (with texture 0x5fd) are also
 // those of the foot and the target of 0x1b6 (0x42769f..0x427a4d).
 inline constexpr std::int32_t MagicSparkParticle = 0x5ad;
