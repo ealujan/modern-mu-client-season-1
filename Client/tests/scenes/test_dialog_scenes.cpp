@@ -1052,7 +1052,6 @@ protected:
         for (Client::Tests::DrawnVertex& vertex : artVertices)
             vertex.texture.clear();
         static_cast<void>(Client::Tests::DialogAfterLine(harness, *found, Screen(), {}));
-        const Client::Tests::DialogNextQuad harnessNext = Client::Tests::DialogNextQuadOf(harness, *found);
 
         Client::Ui::Point mouse;
         // The mouse is in the units of the canvas the piece is drawn on: /move is on the left edge.
@@ -1090,7 +1089,8 @@ protected:
         }
 
         // What the next piece gets. The panels' dialog is followed by the Crywolf notice, turned on in a second frame:
-        // its first quad is the one that frame has and the first does not. The dialogs are followed by the tooltips,
+        // it is its document's, so that frame has one more GUI draw and no quad of its own; the harness puts its
+        // banner in the batch as the recording has it (after.txt's nextquad). The dialogs are followed by the tooltips,
         // which only a hover of the bar's skills turns on, so their batch is read where the frame always flushes after
         // them, with the stages between drawing nothing: the cursor's document, the last of the frame.
         if (found->piece == DialogPiece::Dialogs)
@@ -1105,18 +1105,10 @@ protected:
         }
         const Opened onward = FrameOf(data, &*found, mouse, true, canvas);
         const std::vector<Client::Tests::FrameEvent> nextEvents = EventsBetween(onward.events, with.events);
-        const auto got = std::ranges::find_if(nextEvents, [](const Client::Tests::FrameEvent& event)
-                                              { return event.kind == Client::Tests::FrameEvent::Kind::Quad; });
-        ASSERT_NE(got, nextEvents.end());
-        ASSERT_TRUE(harnessNext.drawn);
-        // The batch the quad went out with: blend, alpha test, whether it is textured and its color (the alpha of a
-        // notice's banner is its animation).
-        EXPECT_EQ(got->blend, harnessNext.blend);
-        EXPECT_EQ(got->alphaTest, harnessNext.alphaTest);
-        EXPECT_EQ(got->texture.has_value(), harnessNext.texture.has_value());
-        EXPECT_EQ(got->vertices[0].color.red, harnessNext.vertices[0].color.red);
-        EXPECT_EQ(got->vertices[0].color.green, harnessNext.vertices[0].color.green);
-        EXPECT_EQ(got->vertices[0].color.blue, harnessNext.vertices[0].color.blue);
+        const auto count = [&nextEvents](Client::Tests::FrameEvent::Kind kind)
+        { return std::ranges::count(nextEvents, kind, &Client::Tests::FrameEvent::kind); };
+        EXPECT_EQ(count(Client::Tests::FrameEvent::Kind::Quad), 0);
+        EXPECT_GE(count(Client::Tests::FrameEvent::Kind::GuiFlush), 1);
     }
 
     // The batch at the flushSprites right before the frame's last GuiFlush, or before the one `later` from the end.
