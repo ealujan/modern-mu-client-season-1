@@ -37,9 +37,8 @@
 #include "Ui/GameCursor.h"
 #include "CastleSiege/CastleWindows.h"
 #include "Events/Crywolf/CrywolfInterfaceDrawing.h"
-#include "Events/EventMapObject.h"
 #include "Events/EventChipWindow.h"
-#include "Events/EventDrawing.h"
+#include "Events/EventNoticeFill.h"
 #include "Events/EventNpcWindows.h"
 #include "Events/In/EventPackets.h"
 #include "Hud/GameCharacterHud.h"
@@ -104,7 +103,6 @@
 #include "Audio/SoundId.h"
 #include "Chat/ChatRuntime.h"
 #include "Ui/GameUiState.h"
-#include "Ui/KitColors.h"
 #include "Movement/GameMovementState.h"
 #include "Events/EventsState.h"
 #include "Kernel/TradeState.h"
@@ -256,12 +254,6 @@ std::uint32_t LittleEndianAt(std::span<const std::byte, Tables::SkillRecordSize>
 }
 
 // 0x465950 with the normal font (0x5763554) and the colors of 0x6c8e5c and 0x6c8e64: mode 1, which starts at x.
-void DrawHudText(Frame& frame, int x, int y, std::string_view text)
-{
-    const Render::Text::TextStyle style{.font = Render::Text::FontKind::Normal, .colors = frame.context.hud.textColors};
-    frame.context.text.Draw(x, y, text, style);
-}
-
 // 0x65dd70: the view to the banner's document, and the batch it leaves.
 void DrawTheMapBanner(Frame& frame)
 {
@@ -900,39 +892,6 @@ Core::Expected<void, std::string> FillTheDurability(Frame& frame, std::int32_t t
     }
     hud.textColors.background = Render::PackedColor{0x80000000u};
     return {};
-}
-
-// ---------------------------------------------------------------------------------------------------------------
-// 11. The event object ([0x723c60]): 0x40bab0 and its method +4.
-
-// 0x40bafe and 0x40bb08: the countdown's colors (0x6c8e5c and 0x6c8e64), and 0x40bbd1: where 0x554180 writes it.
-constexpr Render::PackedColor EventCountdownTextColor{0xffff8080u};
-constexpr Render::PackedColor EventCountdownBackground = Ui::KitColors::HalfBlack;
-constexpr int EventCountdownLeft = 10;
-constexpr int EventCountdownTop = 0x174;
-
-Core::Expected<void, std::string> DrawTheEventObject(Frame& frame)
-{
-    if (!frame.states.events.eventObject)
-        return {};
-    Events::EventMapObject& event = *frame.states.events.eventObject;
-    // 0x40bab0: the 30-second countdown with +8 from 1 to 14 (GetTickCount against +0xc and the entry's texts).
-    auto countdown = Events::In::EventCountdownText(event, frame.context.tickCount, frame.context.texts);
-    if (!countdown.HasValue())
-        return Core::Unexpected(std::move(countdown).Error());
-    if (countdown.Value())
-    {
-        // 0x40baf2..0x40bbd8: 0x620980 and 0x620a00(0), the text in 0xffff8080 on 0x80000000 and 0x554180(10, 0x174).
-        frame.context.sprites.SetBlend(BlendMode::Opaque);
-        frame.context.sprites.SetBlend(BlendMode::Alpha);
-        frame.context.hud.textColors =
-            Render::Text::TextColors{.text = EventCountdownTextColor, .background = EventCountdownBackground};
-        const Ui::HudCanvasScope left(frame.context, Canvas::Left);
-        DrawHudText(frame, EventCountdownLeft, EventCountdownTop, *countdown.Value());
-    }
-    // Method +4: Blood Castle's (0x40c2d0), Chaos Castle's (0x405090) and Devil Square's (0x40bdb0), a ret. The 9B
-    // writes the fields (CL9 milestone 11).
-    return Events::DrawTheCastleTimeAndPoints(frame.context, event, frame.states.events);
 }
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -1747,7 +1706,7 @@ Core::Expected<void, std::string> DrawTheHeroWarnings(Frame& frame)
     ShowTheNotices(frame, HeroNoticeLayer::Macro);
     // 11.
     context.sprites.SetColor(White);
-    return DrawTheEventObject(frame);
+    return Events::DrawTheEventObject(frame.context, frame.states.events);
 }
 
 // 12. 0x5a9050: the bubbles and the names over the heads (0x77e1be0, Chat/ChatBubbleDraw). It draws no rand() and
