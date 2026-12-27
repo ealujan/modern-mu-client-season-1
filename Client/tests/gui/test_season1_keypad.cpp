@@ -9,6 +9,7 @@
 #include "support/DocumentSpace.h"
 #include "support/GuiParity.h"
 #include "support/GuiScenes.h"
+#include "support/ShopScenes.h"
 #include "support/SkinDocuments.h"
 
 #include <gtest/gtest.h>
@@ -21,7 +22,6 @@
 #include <iterator>
 #include <set>
 #include <string>
-#include <variant>
 #include <vector>
 
 // season1's keypad document against the ported keypad (shop Task 15, gui/support/NpcWindowParity.h).

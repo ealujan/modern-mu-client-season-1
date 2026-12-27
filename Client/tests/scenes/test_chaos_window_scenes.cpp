@@ -26,6 +26,7 @@
 #include "Ui/GameUiState.h"
 #include "Ui/PanelRegistry.h"
 #include "Kernel/ItemState.h"
+#include "ChaosMix/ChaosBoxView.h"
 #include "support/ChaosScenes.h"
 #include "support/GoldenDir.h"
 #include "support/GuiParity.h"
