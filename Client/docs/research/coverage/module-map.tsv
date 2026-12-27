@@ -1886,6 +1886,8 @@ game/Gui/CursorWindow.cpp	80	game/Gui	game/Gui	high	the cursor's skin document a
 game/Gui/CursorWindow.h	73	game/Gui	game/Gui	high	the cursor's skin document and the words it knows the kinds by (over the world Task 7)
 game/Gui/MapBannerWindow.cpp	44	game/Gui	game/Gui	high	the map banner's document: the fields of its view and the window (over the world Task 7)
 game/Gui/MapBannerWindow.h	63	game/Gui	game/Gui	high	the map banner's document: the fields of its view and the window (over the world Task 7)
+game/Gui/WorldLabelWindows.cpp	192	game/Gui	game/Gui	high	the documents of the labels over the world: the model of their views and the windows (over the world Task 4)
+game/Gui/WorldLabelWindows.h	144	game/Gui	game/Gui	high	the documents of the labels over the world: the model of their views and the windows (over the world Task 4)
 game/Gui/QuestWindows.cpp	308	game/Gui	game/Gui	high	binds the quest window's view to its skin document and reads its zones back as the window's layout
 game/Gui/QuestWindows.h	167	game/Gui	game/Gui	high	the quest window's skin document over its model "quest" (a Quests::QuestView) and the window's zones
 game/Gui/PetWindows.cpp	255	game/Gui	game/Gui	high	the pet window's and the raven label's skin documents over their model "pet" (a Pets::PetView) and the window's zones

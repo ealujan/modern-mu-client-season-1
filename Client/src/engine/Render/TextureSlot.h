@@ -67,9 +67,14 @@ inline constexpr TextureSlot FirstGuiTextTextureSlot{
 inline constexpr std::size_t GuiStraightTextTextureSlotCount = 256;
 inline constexpr TextureSlot FirstGuiStraightTextTextureSlot{
     static_cast<std::uint16_t>(FirstGuiTextTextureSlot.value + GuiTextTextureSlotCount)};
-inline constexpr std::size_t TextureSlotCount = OriginalTextureSlotCount + TextTextureSlotCount +
-                                                GuildMarkTextureSlotCount + GuildSwatchTextureSlotCount +
-                                                GuildUnionMarkTextureSlotCount + GuiImageTextureSlotCount +
-                                                GuiTextTextureSlotCount + GuiStraightTextTextureSlotCount;
+// And those of a mu-text with cache="labels" (the labels over the world), straight: a floor full of names does not
+// evict the other documents' letters, nor they its names, as the ported names had a cache apart from the documents'.
+inline constexpr std::size_t GuiLabelTextTextureSlotCount = 256;
+inline constexpr TextureSlot FirstGuiLabelTextTextureSlot{
+    static_cast<std::uint16_t>(FirstGuiStraightTextTextureSlot.value + GuiStraightTextTextureSlotCount)};
+inline constexpr std::size_t TextureSlotCount =
+    OriginalTextureSlotCount + TextTextureSlotCount + GuildMarkTextureSlotCount + GuildSwatchTextureSlotCount +
+    GuildUnionMarkTextureSlotCount + GuiImageTextureSlotCount + GuiTextTextureSlotCount +
+    GuiStraightTextTextureSlotCount + GuiLabelTextTextureSlotCount;
 static_assert(TextureSlotCount < UnboundModelTextureSlot.value, "a slot number fits a TextureSlot");
 } // namespace Client::Render

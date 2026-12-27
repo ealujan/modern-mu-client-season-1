@@ -357,3 +357,10 @@ with the map's name is `cartel-del-mapa.rml` (model `mapBanner`). Neither takes 
 each `kind` and six for the talk cursor's frames; a rule for `mu-img` resizes it (24 units high, its width from the
 game). The banner is 166 x 90 screen pixels at any interface size. The real client showed 0 px of difference in 26
 states of both, on OpenGL and SDL GPU, at 1024 x 768 and 1920 x 1080.
+
+The labels over the world have their documents, `textos-del-mundo.rml` (the queued 3D texts), `nombres.rml` (the picked
+monster's name and the floor items' names) and `barras-de-vida.rml` (the life stone's bars), all on the model
+`worldLabels`, with their colors in `etiquetas.rcss`. **The game does not draw them yet**: with 60 and 300 names on the floor
+they cost more than the frame-time budget on SDL GPU (`Client/tests/data/world-labels/crowd.txt`), so it still draws the
+ported labels. The documents match the ported drawing: every recorded state, the art pixel for pixel offscreen, 0 px on
+OpenGL and on SDL GPU (lavapipe), at 1024 x 768 and 1920 x 1080.

@@ -36,6 +36,7 @@
 #include "Gui/OptionsSettings.h"
 #include "Gui/OptionsTarget.h"
 #include "Gui/PartyWindows.h"
+#include "Gui/WorldLabelWindows.h"
 #include "Gui/PetWindows.h"
 #include "Gui/QuestWindows.h"
 #include "Gui/SelectionFields.h" // IWYU pragma: keep (the selection views' field lists)
@@ -294,6 +295,8 @@ struct WindowModel
             return vault->Model();
         if (agreement.has_value())
             return agreement->Model();
+        if (worldLabels.has_value())
+            return worldLabels->Model();
         if (party.has_value())
             return party->Model();
         if (commands.has_value())
@@ -351,6 +354,7 @@ struct WindowModel
     std::optional<PetModel> pet;
     std::optional<QuestModel> quest;
     std::optional<PartyModel> party;
+    std::optional<WorldLabelsModel> worldLabels;
     std::optional<CommandsModel> commands;
     std::optional<DuelModel> duel;
     std::optional<GuildModel> guild;
@@ -537,6 +541,12 @@ inline std::unique_ptr<WindowModel> ModelFor(std::string_view window, OptionsTar
         opened->party.emplace();
         return opened;
     }
+    if (std::ranges::find(WorldLabelDocuments, window) != WorldLabelDocuments.end())
+    {
+        auto opened = std::make_unique<WindowModel>(std::string(WorldLabelsModelName));
+        opened->worldLabels.emplace();
+        return opened;
+    }
     if (std::ranges::find(CommandsDocuments, window) != CommandsDocuments.end())
     {
         auto opened = std::make_unique<WindowModel>(std::string(CommandsModelName));
@@ -615,6 +625,7 @@ inline std::vector<WindowSet> WindowSets()
     family(PetDocuments);
     family(QuestDocuments);
     family(PartyDocuments);
+    family(WorldLabelDocuments);
     family(CommandsDocuments);
     family(DuelDocuments);
     family(GuildDocuments);
