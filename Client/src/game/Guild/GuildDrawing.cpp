@@ -212,64 +212,6 @@ Core::Expected<void, std::string> FillTheSoccerScore(Ui::GameHudContext& context
                        NameOf(soccer.secondName), true, view.soccer[1]);
 }
 
-// 0x5a7f1c..0x5a8006: both texts use the same world width and the big font; the second is the shadow.
-Core::Expected<void, std::string> DrawTheEventTime(Ui::GameHudContext& context)
-{
-    const auto& battle = context.world.GuildBattle();
-    auto& hud = context.hud;
-    if (battle.timeValue == 0 || battle.timeValue / 60 > 10)
-        return {};
-    SelectFont(context, FontKind::BigBold);
-    hud.textColors.text = Render::PackedColor{0xff0a0affu};
-    hud.textColors.background = Render::PackedColor{};
-    const std::size_t index = battle.timeKind == 3 ? 1392 : battle.timeValue % 60 < 10 ? 1390 : 1391;
-    auto format = PositionsTextOf(context, index, "0x5a7f9b");
-    if (!format.HasValue())
-        return Core::Unexpected(std::move(format).Error());
-    const std::string text = battle.timeKind == 3
-                                 ? Crt::Sprintf(format.Value(), battle.timeValue % 60)
-                                 : Crt::Sprintf(format.Value(), battle.timeValue / 60, battle.timeValue % 60);
-    if (battle.timeKind == 3 || battle.timeValue < 60)
-        hud.textColors.text = Render::PackedColor{0xff0affffu};
-    Ui::PanelRegistry panels(context.world, context.random);
-    const auto center = panels.WorldWidth() / 2;
-    Ui::WindowDrawing::DrawCenteredText(context, center, 350, text);
-    hud.textColors.text = Render::PackedColor{0xffffffffu};
-    Ui::WindowDrawing::DrawCenteredText(context, center + 1, 351, text);
-    SelectFont(context, FontKind::Normal);
-    return {};
-}
-
-Core::Expected<void, std::string> DrawTheOutcomeLine(Ui::GameHudContext& context, std::int32_t x, std::int32_t y,
-                                                     std::size_t index)
-{
-    auto text = PositionsTextOf(context, index, "0x5a7eb0");
-    if (!text.HasValue())
-        return Core::Unexpected(std::move(text).Error());
-    DrawText(context, x, y, Crt::Sprintf(text.Value()));
-    return {};
-}
-
-Core::Expected<void, std::string> DrawTheVerdict(Ui::GameHudContext& context,
-                                                 const Kernel::GuildWarOutcomeState& outcome)
-{
-    auto& hud = context.hud;
-    if (outcome.firstScore == outcome.secondScore)
-    {
-        hud.textColors.text = Render::PackedColor{0xff0affffu};
-        if (auto drawn = DrawTheOutcomeLine(context, 285, 235, 1395); !drawn.HasValue())
-            return drawn;
-        SelectFont(context, FontKind::Normal);
-        hud.textColors.text = Render::PackedColor{0xffffffffu};
-        return {};
-    }
-    const bool firstWon = outcome.firstScore > outcome.secondScore;
-    hud.textColors.text = Render::PackedColor{0x0a0affffu};
-    if (auto drawn = DrawTheOutcomeLine(context, 217, 235, firstWon ? 1396 : 1397); !drawn.HasValue())
-        return drawn;
-    hud.textColors.text = Render::PackedColor{0xff0a0affu};
-    return DrawTheOutcomeLine(context, 388, 235, firstWon ? 1397 : 1396);
-}
 } // namespace
 
 Core::Expected<void, std::string> DrawTheWarScore(Ui::GameHudContext& context, Ui::PanelRegistry& panels,
@@ -289,55 +231,6 @@ Core::Expected<void, std::string> DrawTheWarScore(Ui::GameHudContext& context, U
         guild.ports->show(GuildLayer::War, views);
     // 0x5a76b0 leaves the batch in the normal blend if a score drew, and without blend if none did.
     context.sprites.SetBlend(view.shown || view.secondScore ? Render::BlendMode::Alpha : Render::BlendMode::Opaque);
-    return {};
-}
-
-Core::Expected<void, std::string> DrawTheEventTimeAndOutcome(Ui::GameHudContext& context)
-{
-    auto& battle = context.world.GuildBattle();
-    auto& hud = context.hud;
-    if (auto time = DrawTheEventTime(context); !time.HasValue())
-        return time;
-    const auto& outcome = battle.guildWarOutcome;
-    // 0x5a801e: the strcmp compares only one byte with the empty string, without checking present.
-    if (outcome.firstName[0] == '\0')
-        return {};
-    auto& sprites = context.sprites;
-    Quad(sprites, 0xfc, 170, 120, 300, 5, 0.5859375f, 0.625f);
-    for (int row = 0; row < 5; ++row)
-        Quad(sprites, 0xfb, 170, static_cast<float>(125 + row * 40), 300, 40, 0.83203125f, 0.625f);
-    Quad(sprites, 0xfc, 170, 325, 300, 5, 0.5859375f, 0.625f);
-    sprites.SetBlend(BlendMode::Additive);
-    sprites.SetColor(White);
-    SelectFont(context, FontKind::BigBold);
-    const auto line = [&](std::int32_t x, std::int32_t y, std::size_t index)
-    { return DrawTheOutcomeLine(context, x, y, index); };
-    hud.textColors.text = Render::PackedColor{0xfffff0c8u};
-    if (auto drawn = line(270, 140, 1393); !drawn.HasValue())
-        return drawn;
-    hud.textColors.text = Render::PackedColor{0xff0affffu};
-    if (auto drawn = line(307, 170, 1394); !drawn.HasValue())
-        return drawn;
-    hud.textColors.text = Render::PackedColor{0xffffffffu};
-    const std::string first(NameOf(outcome.firstName));
-    // 0x5767904 follows right after the second name: the sprintf reads its bytes if the zero is missing in the ten.
-    std::array<char, 13> secondBytes{};
-    std::ranges::copy(outcome.secondName, secondBytes.begin());
-    secondBytes[10] = static_cast<char>(outcome.secondScore & 0xffu);
-    secondBytes[11] = static_cast<char>(outcome.secondScore >> 8);
-    const std::string second(NameOf(secondBytes));
-    DrawText(context, 230 - static_cast<std::int32_t>(first.size()) * 5, 170, first);
-    DrawText(context, 400 - static_cast<std::int32_t>(second.size()) * 5, 170, second);
-    DrawText(context, 215, 195, std::format("({})", outcome.firstScore));
-    DrawText(context, 385, 195, std::format("({})", outcome.secondScore));
-    if (auto verdict = DrawTheVerdict(context, outcome); !verdict.HasValue())
-        return verdict;
-    SelectFont(context, FontKind::Normal);
-    const bool hover =
-        context.mouse.x >= 285 && context.mouse.x < 355 && context.mouse.y >= 280 && context.mouse.y < 300;
-    Quad(sprites, hover ? 0xf2 : 0xf1, 285, 280, 70, 20, 0.546875f, 0.625f);
-    sprites.SetColor(White);
-    sprites.SetBlend(BlendMode::Opaque);
     return {};
 }
 

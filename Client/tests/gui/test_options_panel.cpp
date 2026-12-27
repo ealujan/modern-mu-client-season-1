@@ -1,5 +1,6 @@
 #include "Gui/CastleDocuments.h"
 #include "Gui/SiegeDocuments.h"
+#include "Gui/EventNotices.h"
 #include "Gui/ChatWindows.h"
 #include "Gui/DialogPanelFields.h"
 #include "Gui/DialogWindows.h"
@@ -1020,6 +1021,7 @@ TEST_F(OptionsPanelTest, ContractsFileListsTheModels)
     EventModel events;
     CastleModel castle;
     SiegeModel siege;
+    EventNoticeModel notices;
     Tests::SkinDocuments documents({1024, 768});
     const std::unique_ptr<LoginWindows> login = documents.OpenWindows<LoginWindows>();
     ASSERT_NE(login, nullptr);
@@ -1035,7 +1037,7 @@ TEST_F(OptionsPanelTest, ContractsFileListsTheModels)
     const std::string skillTooltipNotes = TooltipContractNotesOf(TooltipDocument::Skill);
     const std::string setTooltipNotes = TooltipContractNotesOf(TooltipDocument::Set);
     const std::string helpsNotes = TooltipContractNotesOf(TooltipDocument::Helps);
-    const std::array<ModelContract, 50> models{{{m_model, OptionsActions},
+    const std::array<ModelContract, 51> models{{{m_model, OptionsActions},
                                                 {keepModel, KeepScreenActions},
                                                 {bar.Model(), {}},
                                                 {inventory.Model(), {}, {}, InventoryContractNotes},
@@ -1086,6 +1088,7 @@ TEST_F(OptionsPanelTest, ContractsFileListsTheModels)
                                                 {events.Model(), {}, {}, EventContractNotes},
                                                 {castle.Model(), {}, {}, CastleContractNotes},
                                                 {siege.Model(), {}, {}, SiegeContractNotes},
+                                                {notices.Model(), {}, {}, EventNoticeContractNotes},
                                                 {cursor.Value()->Model(), {}, {}, CursorContractNotes},
                                                 {mapBanner.Value()->Model(), {}}}};
 

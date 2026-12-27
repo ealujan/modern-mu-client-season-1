@@ -50,6 +50,7 @@ game/Party/PartyView.h	129	game/Party	game/Party	high	the party's window, list a
 game/Scenes/GameSceneDialogs.cpp	83	game/Scenes	game/Scenes	high	scene 5: the dialogs' documents opened at Enter, closed at Leave, with their port for the HUD (dialogs Task 4)
 game/Scenes/GameSceneCastle.cpp	102	game/Scenes	game/Scenes	high	the scene's ports and zones for the castle windows' documents (events Task 9)
 game/Scenes/GameSceneSiege.cpp	100	game/Scenes	game/Scenes	high	the scene's ports and zones for the castle battle's documents (events Task 14)
+game/Scenes/GameSceneNotices.cpp	89	game/Scenes	game/Scenes	high	the scene's port and zones for the event notices' documents (events Task 19)
 game/Scenes/GameSceneEvents.cpp	92	game/Scenes	game/Scenes	high	the scene's port and zones for the event windows' documents (events Task 4)
 game/Scenes/GameSceneChat.cpp	75	game/Scenes	game/Scenes	high	scene 5: the chat's documents opened at Enter, closed at Leave, with their ports for the HUD (chat Task 5)
 game/Scenes/GameSceneMessages.cpp	57	game/Scenes	game/Scenes	high	the messages' documents in a scene's draw and the game scene's opening of them (chat Task 7)
@@ -807,6 +808,9 @@ game/Events/EventNpcWindows.cpp	304	game/Events	game/Events	high	Devil Square/Bl
 game/Events/EventNpcWindows.h	86	game/Events	game/Events	high	Devil Square/Blood Castle/Chaos Castle/Crywolf/Kalima event packets, windows, map objects
 game/Events/EventWindowFill.cpp	668	game/Events	game/Events	high	what the event NPC windows and the chips' window read and write of the game, into their views (events Task 3)
 game/Events/EventWindowFill.h	55	game/Events	game/Events	high	the event windows' fills (events Task 3)
+game/Events/EventNoticeFill.cpp	462	game/Events	game/Events	high	what the countdown, the castle points, the event time and the war outcome read and write of the game, into their views (events Task 17)
+game/Events/EventNoticeFill.h	30	game/Events	game/Events	high	the event notices' fills (events Task 17)
+game/Events/EventNoticeView.h	87	game/Events	game/Events	high	the event notices' views and port (events Task 17)
 game/Events/EventWindowPlaces.h	87	game/Events	game/Events	high	the numbers of the event NPC windows and the chips' window (events Task 4)
 game/Events/EventWindowView.h	93	game/Events	game/Events	high	the event NPC windows and the chips' window as plain data (events Task 3)
 game/Events/In/EventPackets.cpp	1336	game/Events/In	game/Events/In	high	the event packets but Crywolf's (Devil Square, Blood Castle, Chaos Castle, chips, soccer), with their map objects
@@ -1915,6 +1919,8 @@ game/Gui/CastleModel.h	143	game/Gui	game/Gui	high	the castle's registration, Sen
 game/Gui/CastleDocuments.h	120	game/Gui	game/Gui	high	the castle's registration, Senior and hunting ground documents over one model "castillo" and their zones (events Tasks 9 and 10)
 game/Gui/SiegeDocuments.cpp	295	game/Gui	game/Gui	high	the castle battle's controls, skill bar, clock and holders documents over one model "asedio" and their zones (events Task 14)
 game/Gui/SiegeDocuments.h	82	game/Gui	game/Gui	high	the castle battle's controls, skill bar, clock and holders documents over one model "asedio" and their zones (events Task 14)
+game/Gui/EventNotices.cpp	175	game/Gui	game/Gui	high	the countdown, castle points and event time documents over one model "avisos" and the outcome's zones (events Task 19)
+game/Gui/EventNotices.h	124	game/Gui	game/Gui	high	the countdown, castle points and event time documents over one model "avisos" and the outcome's zones (events Task 19)
 game/Gui/SiegeModel.h	89	game/Gui	game/Gui	high	the castle battle's controls, skill bar, clock and holders documents over one model "asedio" and their zones (events Task 14)
 game/Gui/EventWindows.cpp	215	game/Gui	game/Gui	high	the event NPC windows' two skin documents over one model "eventos" and their zones (events Task 4)
 game/Gui/EventWindows.h	141	game/Gui	game/Gui	high	the event NPC windows' two skin documents over one model "eventos" and their zones (events Task 4)

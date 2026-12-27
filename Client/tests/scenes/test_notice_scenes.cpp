@@ -1,3 +1,4 @@
+#include "Events/EventNoticeView.h"
 #include "support/NoticeScenes.h"
 
 #include "Core/PixelSize.h"
@@ -59,28 +60,6 @@ std::filesystem::path DataOf(std::string_view name)
     return Client::Tests::RecordedDataDir() / "notices" / name;
 }
 
-constexpr std::string_view QuadsHeader =
-    "events Task 16: per state of Crywolf and the event notices and size, the quads its ported drawing draws between\n"
-    "its seams of the whole HUD (texts are quads of the fake letters, named by their pixels) and the batch it leaves.";
-constexpr std::string_view HandOffHeader =
-    "events Task 16: the batch around each piece, read at its seams of the whole HUD and of the event time after it\n"
-    "(support/NoticeScenes.cpp). \"in <state>\" is the batch when the piece starts drawing and \"out <state>\" the "
-    "one\n"
-    "it leaves, read for stage 11 where stage 12 starts and for the event time where the old windows do. For Crywolf\n"
-    "(stage 21) and the contract (stage 26) \"out\" is the drawing's exit from that \"in\", and \"next\" the batch "
-    "when the\n"
-    "piece after it asks its ports: after the chat input of stage 22, and after the UI's 3D and the grids. \"seeded\"\n"
-    "is the same exit from a batch unlike any of the game's (additive, a color of its own): what the piece sets and\n"
-    "what it keeps. \"before frame\" and \"after frame\" are a real GuiScene frame's, read at the last GUI point or "
-    "end\n"
-    "of the 2D before the piece's quads and at the first one after them.";
-constexpr std::string_view AfterHeader =
-    "events Task 16: per state and size, what the drawing leaves: the calls it makes to rand(), the DC at the piece's\n"
-    "exit and after the whole HUD and the event time, Crywolf's interface, the event object, the event time, the\n"
-    "outcome, the dialog, the clicks and each text in hex in draw order, after its mode and font. \"seeded\" is the "
-    "DC\n"
-    "the piece leaves when it gets font 2, text 11223344 and background 55667788.";
-
 struct Records
 {
     std::vector<RecordedCase> quads;
@@ -99,26 +78,12 @@ const NoticeState& StateNamed(std::string_view name)
     return Client::Tests::NoticeStates().front();
 }
 
-// The state that holds the drawing of `name`: itself, or the last of its chain of twins.
-std::string RootOf(std::string name)
-{
-    const auto states = Client::Tests::NoticeStates();
-    for (std::size_t steps = 0; steps < states.size(); ++steps)
-    {
-        const std::string& sameAs = StateNamed(name).sameAs;
-        if (sameAs.empty())
-            break;
-        name = sameAs;
-    }
-    return name;
-}
-
 // quads.txt holds one drawing for each set of twins: each twin is checked against its root's, then left out.
 void KeepOneOfEachTwins(std::vector<RecordedCase>& quads)
 {
     for (const RecordedCase& one : quads)
     {
-        const std::string root = RootOf(one.name);
+        const std::string root = Client::Tests::RootOf(one.name);
         if (root == one.name)
             continue;
         SCOPED_TRACE(one.name + " is " + root);
@@ -127,7 +92,7 @@ void KeepOneOfEachTwins(std::vector<RecordedCase>& quads)
         ASSERT_NE(found, quads.end());
         Client::Tests::ExpectTheSameVertices(one.vertices, found->vertices);
     }
-    std::erase_if(quads, [](const RecordedCase& one) { return RootOf(one.name) != one.name; });
+    std::erase_if(quads, [](const RecordedCase& one) { return Client::Tests::RootOf(one.name) != one.name; });
 }
 
 class NoticeRecordingTest : public NoticeScene
@@ -164,11 +129,11 @@ protected:
     // The piece's part of the recording.
     void ExpectTheRecorded(NoticePiece piece)
     {
-        if (Client::Tests::RecordingGuiData())
-            GTEST_SKIP() << "RecordsTheNotices writes the whole recording";
         Records records;
         PlayTheStates(piece, records);
         KeepOneOfEachTwins(records.quads);
+        // The notices' documents draw theirs (tests/gui/test_season1_notices.cpp).
+        const bool documents = piece == NoticePiece::EventObject || piece == NoticePiece::Time;
         const auto ofThePiece = [piece](std::string_view name)
         {
             for (const std::string_view prefix : {"in ", "out ", "next ", "seeded "})
@@ -182,9 +147,12 @@ protected:
             return std::ranges::any_of(Client::Tests::NoticeStates(), [piece, first](const NoticeState& state)
                                        { return state.piece == piece && state.name == first; });
         };
-        for (const std::string& differ :
-             Client::Tests::DifferencesFromTheRecorded(DataOf("quads.txt"), records.quads, ofThePiece))
-            ADD_FAILURE() << differ;
+        if (!documents)
+        {
+            for (const std::string& differ :
+                 Client::Tests::DifferencesFromTheRecorded(DataOf("quads.txt"), records.quads, ofThePiece))
+                ADD_FAILURE() << differ;
+        }
         for (const std::string& differ :
              Client::Tests::DifferencesFromTheRecorded(DataOf("handoff.txt"), records.handOffs, ofThePiece))
             ADD_FAILURE() << differ;
@@ -251,10 +219,13 @@ std::vector<DrawnVertex> ArtOf(std::vector<DrawnVertex> vertices)
 }
 
 // The pieces with art, found in a real frame by it.
-constexpr std::array<std::string_view, 8> ArtFrames{"guerra-gana-el-primero",     "crywolf-estado",
-                                                    "crywolf-jefe-vida-50",       "crywolf-aviso-exito-llegado",
-                                                    "crywolf-resultado-ganado-5", "crywolf-resultado-con-el-estado",
-                                                    "contrato-pregunta",          "contrato-aviso-rechazado"};
+constexpr std::array<std::string_view, 7> ArtFrames{"crywolf-estado",
+                                                    "crywolf-jefe-vida-50",
+                                                    "crywolf-aviso-exito-llegado",
+                                                    "crywolf-resultado-ganado-5",
+                                                    "crywolf-resultado-con-el-estado",
+                                                    "contrato-pregunta",
+                                                    "contrato-aviso-rechazado"};
 // The texts' pieces, read where the duel's score of stage 14 is shown, with stages 12 and 13 idle.
 constexpr std::array<std::string_view, 4> TextFrames{"cuenta-01-0s", "cuenta-04-0s", "puntos-sangre-0-meta-100-14min",
                                                      "puntos-caos-46-de-47"};
@@ -309,6 +280,44 @@ protected:
         handOffs.push_back({.name = "after frame " + label, .screen = screen, .handOff = found->handOff});
     }
 
+    // A real frame, with the batch read where the piece's notice is shown.
+    std::string PlayTheNoticeFrame(const Client::Render::SpriteBatch* const& batch, std::optional<BatchHandOff>& at)
+    {
+        const Client::Events::NoticePorts* const own = MutableWorld().States().events.noticePorts;
+        Client::Events::NoticePorts read;
+        read.show = [&](Client::Events::NoticeLayer layer, const Client::Events::NoticeViews& views)
+        {
+            if (batch != nullptr)
+                at = Client::Tests::HandOffOf(*batch);
+            if (own != nullptr && own->show)
+                own->show(layer, views);
+        };
+        MutableWorld().States().events.noticePorts = &read;
+        std::string line = FrameLine("real-frame");
+        MutableWorld().States().events.noticePorts = own;
+        return line;
+    }
+
+    // The war's outcome in a real frame: its port gets the recorded batch.
+    void PlayTheOutcomeFrame(Client::Core::PixelSize screen)
+    {
+        m_target.SetScreen(screen);
+        m_gui->Resize(screen);
+        const NoticeState& state = StateNamed("guerra-gana-el-primero");
+        state.open(*this);
+        const NoticeDrawn drawn = DrawThePiece(state.piece, screen);
+        state.open(*this);
+        const Client::Render::SpriteBatch* batch = nullptr;
+        m_target.onFlush = [&batch](const Client::Render::SpriteBatch& flushed) { batch = &flushed; };
+        Run("learn-the-batch");
+        state.open(*this);
+        std::optional<BatchHandOff> in;
+        static_cast<void>(PlayTheNoticeFrame(batch, in));
+        m_target.onFlush = nullptr;
+        ASSERT_TRUE(in.has_value()) << "the frame shows no outcome";
+        EXPECT_EQ(*in, drawn.in);
+    }
+
     // A real frame read where the duel's score is shown: what stage 11 leaves, the same the recording's HUD reads.
     void PlayATextFrame(std::string_view name, Client::Core::PixelSize screen)
     {
@@ -332,9 +341,12 @@ protected:
             if (layer == Client::Social::DuelLayer::Score && batch != nullptr)
                 out = Client::Tests::HandOffOf(*batch);
         };
-        const std::string line = FrameLine("real-frame");
+        std::optional<BatchHandOff> in;
+        const std::string line = PlayTheNoticeFrame(batch, in);
         ports.show = saved;
         m_target.onFlush = nullptr;
+        ASSERT_TRUE(in.has_value()) << name << ": stage 11 shows nothing";
+        EXPECT_EQ(*in, drawn.in) << name;
         ASSERT_TRUE(out.has_value()) << name;
         EXPECT_EQ(*out, drawn.out) << name;
         const std::vector<std::string> texts = TextsIn(drawn.after);
@@ -360,41 +372,21 @@ TEST_F(NoticeFrameTest, TheRealFramesHandOverTheRecordedBatches)
             SCOPED_TRACE(name);
             ASSERT_NO_FATAL_FAILURE(PlayAnArtFrame(name, screen, handOffs));
         }
+        ASSERT_NO_FATAL_FAILURE(PlayTheOutcomeFrame(screen));
         for (const std::string_view name : TextFrames)
         {
             SCOPED_TRACE(name);
             ASSERT_NO_FATAL_FAILURE(PlayATextFrame(name, screen));
         }
     }
-    if (Client::Tests::RecordingGuiData())
-        return;
     for (const std::string& differ : Client::Tests::DifferencesFromTheRecorded(
              DataOf("handoff.txt"), handOffs,
-             [](std::string_view name) { return name.starts_with("before frame") || name.starts_with("after frame"); }))
-        ADD_FAILURE() << differ;
-}
-
-// Writes quads.txt, handoff.txt and after.txt: every state and the real frames.
-TEST_F(NoticeFrameTest, RecordsTheNotices)
-{
-    if (!Client::Tests::RecordingGuiData())
-        GTEST_SKIP() << "only with " << Client::Tests::RecordVariable << "=1";
-    Records records;
-    for (const NoticePiece piece :
-         {NoticePiece::EventObject, NoticePiece::Time, NoticePiece::Crywolf, NoticePiece::Contract})
-        ASSERT_NO_FATAL_FAILURE(PlayTheStates(piece, records));
-    for (const Client::Core::PixelSize screen : Screens)
-    {
-        for (const std::string_view name : ArtFrames)
-            ASSERT_NO_FATAL_FAILURE(PlayAnArtFrame(name, screen, records.handOffs));
-    }
-    KeepOneOfEachTwins(records.quads);
-    for (const std::string& differ : Client::Tests::CompareOrRecord(DataOf("quads.txt"), records.quads, QuadsHeader))
-        ADD_FAILURE() << differ;
-    for (const std::string& differ :
-         Client::Tests::CompareOrRecord(DataOf("handoff.txt"), records.handOffs, HandOffHeader))
-        ADD_FAILURE() << differ;
-    for (const std::string& differ : Client::Tests::CompareOrRecord(DataOf("after.txt"), records.after, AfterHeader))
+             [](std::string_view name)
+             {
+                 // The war's outcome has no art in the batch now: its hand-off is read at its port.
+                 return (name.starts_with("before frame") || name.starts_with("after frame")) &&
+                        !name.ends_with(" guerra-gana-el-primero");
+             }))
         ADD_FAILURE() << differ;
 }
 
@@ -409,7 +401,7 @@ TEST_F(NoticeRecordingTest, EveryStateDiffersFromItsTwin)
         std::string look = std::format("{};", static_cast<int>(state.piece));
         for (const RecordedCase& one : quads)
         {
-            if (one.name != RootOf(state.name))
+            if (one.name != Client::Tests::RootOf(state.name))
                 continue;
             for (const DrawnVertex& vertex : one.vertices)
                 look += std::format("{:08x}{:08x}{:08x}{:08x}{:08x}{:08x}{:08x}{:08x}{}{}", vertex.bits[0],
@@ -426,11 +418,11 @@ TEST_F(NoticeRecordingTest, EveryStateDiffersFromItsTwin)
     }
     for (auto first = looks.begin(); first != looks.end(); ++first)
     {
-        const std::string root = RootOf(first->first);
+        const std::string root = Client::Tests::RootOf(first->first);
         EXPECT_EQ(first->second, looks.at(root)) << first->first << " is not " << root;
         for (auto other = std::next(first); other != looks.end(); ++other)
         {
-            if (root != RootOf(other->first))
+            if (root != Client::Tests::RootOf(other->first))
             {
                 EXPECT_NE(first->second, other->second) << "silent twins: " << first->first << " " << other->first;
             }

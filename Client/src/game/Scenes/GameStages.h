@@ -243,6 +243,8 @@ void CloseTheCastleWindows(GameFrame& frame);
 // The castle battle's documents, as the castle windows' (GameSceneSiege.cpp).
 [[nodiscard]] Core::Expected<void, std::string> OpenTheSiegeDocuments(GameFrame& frame);
 void CloseTheSiegeDocuments(GameFrame& frame);
+[[nodiscard]] Core::Expected<void, std::string> OpenTheEventNotices(GameFrame& frame);
+void CloseTheEventNotices(GameFrame& frame);
 // The party's, the commands' and the duel's documents and their ports in RuntimeStates, opened at Enter and closed at
 // Leave (GameSceneParty.cpp); none without a GUI host.
 [[nodiscard]] Core::Expected<void, std::string> OpenTheParty(GameFrame& frame);

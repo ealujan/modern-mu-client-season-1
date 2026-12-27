@@ -1,3 +1,5 @@
+#include "Ui/Widget.h"
+#include "Events/EventsState.h"
 #include "Network/Xor32Packet.h"
 #include "Kernel/MouseState.h"
 #include "Protocol/FrontEnd/CharacterName.h"
@@ -1350,4 +1352,23 @@ TEST(GameDialogStepsTest, TheA7ClosesOnlyInsideItsInclusiveButtonWithoutConsumin
     EXPECT_EQ(tested->random.State(), before.State());
     EXPECT_EQ(tested->world.LastSoundId(), Client::Audio::SoundId{55});
     EXPECT_TRUE(tested->requests.requests.empty());
+}
+
+// The click follows the outcome document's "aceptar-clic" from its first draw after the opening, inclusive; before it,
+// the original's box.
+TEST(GameDialogStepsTest, TheA7ClicksWhereTheOutcomesDocumentPutItsButton)
+{
+    auto tested = std::make_unique<SteppingDialogs>(Lorencia);
+    tested->world.Dialogs().current = 0xa7;
+    tested->world.GuildBattle().timeValue = 300;
+    auto& zones = tested->world.States().events.noticeZones;
+    zones.Set([](std::string_view name, int) -> std::optional<Client::Ui::Rect>
+              { return name == "aceptar-clic" ? std::optional(Client::Ui::Rect{100, 50, 70, 20}) : std::nullopt; });
+    ASSERT_TRUE(tested->Click(100, 50).HasValue());
+    EXPECT_EQ(tested->world.GuildBattle().timeValue, 300);
+    zones.Drawn();
+    ASSERT_TRUE(tested->Click(0x163, 0x11a).HasValue());
+    EXPECT_EQ(tested->world.GuildBattle().timeValue, 300);
+    ASSERT_TRUE(tested->Click(170, 70).HasValue());
+    EXPECT_EQ(tested->world.GuildBattle().timeValue, 0);
 }

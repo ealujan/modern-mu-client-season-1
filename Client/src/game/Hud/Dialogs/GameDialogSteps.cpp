@@ -36,6 +36,7 @@
 #include "Kernel/WorldState.h"
 #include "Ui/ChatInput.h"
 #include "Ui/ChatLog.h"
+#include "Events/EventsState.h"
 #include "Ui/Dialogs.h"
 #include "Ui/DialogView.h"
 #include "Ui/DialogZones.h"
@@ -964,15 +965,15 @@ Core::Expected<void, std::string> StepTheYesNo(const Ui::GameUiContext& context,
     CloseTheDialog(context.world);
     return {};
 }
-// 0x62601e..0x6260d0: inclusive edges, without sound, MouseUpdateTime or consuming the click.
-void StepTheWarOutcome(const Ui::GameUiContext& context)
+// 0x62601e..0x6260d0: inclusive edges, without sound, MouseUpdateTime or consuming the click. Its box, 18 units above
+// the button's art, is the document's "aceptar-clic".
+void StepTheWarOutcome(const Ui::GameUiContext& context, const Events::EventsState& events)
 {
-    constexpr std::int32_t Left = 0x11d;
-    constexpr std::int32_t Right = 0x163;
-    constexpr std::int32_t Top = 0x106;
-    constexpr std::int32_t Bottom = 0x11a;
-    if (!context.world.Mouse().pendingClick || context.mouseX < Left || context.mouseX > Right ||
-        context.mouseY < Top || context.mouseY > Bottom)
+    constexpr Ui::Rect Original{285, 262, 70, 20};
+    const Ui::Rect box =
+        Ui::ZoneOfTheOpeningOr(&events.noticeZones, context.world.Dialogs().openings, "aceptar-clic", -1, Original);
+    if (!context.world.Mouse().pendingClick || context.mouseX < box.x || context.mouseX > box.x + box.width ||
+        context.mouseY < box.y || context.mouseY > box.y + box.height)
         return;
     context.world.GuildBattle().guildWarOutcome = {};
     context.world.GuildBattle().timeValue = 0;
@@ -1032,7 +1033,7 @@ Core::Expected<void, std::string> StepTheOpenDialog(const Ui::GameUiContext& con
     case DialogStep::Warning:
         return StepTheWarning(context, states, escape);
     case DialogStep::WarOutcome:
-        StepTheWarOutcome(context);
+        StepTheWarOutcome(context, states.events);
         return {};
     case DialogStep::Cut:
         break;

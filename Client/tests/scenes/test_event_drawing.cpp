@@ -14,24 +14,19 @@
 #include "Kernel/ActorState.h"
 #include "Events/EventMapObject.h"
 #include "Ui/GameHudContext.h"
-#include "Session/RuntimeStates.h"
 #include "Kernel/WorldState.h"
 #include "Ui/PanelRegistry.h"
 #include "Audio/SoundId.h"
 
-#include "Maps/MapId.h"
 #include "support/GameHudContexts.h"
 #include "support/RecordingTextDrawer.h"
 #include "support/SceneDataFiles.h"
-#include "Kernel/GuildBattle.h"
-#include "Events/EventsState.h"
 
 #include <gtest/gtest.h>
 
 #include <array>
 #include <cstddef>
 #include <cstdint>
-#include <limits>
 #include <map>
 #include <memory>
 #include <optional>
@@ -61,7 +56,6 @@ using Client::Ui::GameHudContext;
 
 constexpr std::uint32_t Seed = 0x13579bdfu;
 constexpr Client::Core::PixelSize Screen640{640, 480};
-constexpr Color White{1.0f, 1.0f, 1.0f, 1.0f};
 constexpr PackedColor WhiteText{0xffffffffu};
 
 std::map<std::size_t, std::string> EventTexts()
@@ -97,36 +91,6 @@ std::map<std::size_t, std::string> EventTexts()
     };
 }
 
-// The color of each text mark of the batch: the glColor there was when it was drawn.
-std::vector<Color> MarkerColors(const SpriteBatch& sprites)
-{
-    std::vector<Color> colors;
-    const auto vertices = sprites.Vertices();
-    for (const Client::Render::DrawCommand& command : sprites.Commands())
-    {
-        if (command.texture != Client::Tests::TextMarkerSlot)
-            continue;
-        for (std::size_t quad = 0; quad < command.vertexCount / 6; ++quad)
-            colors.push_back(vertices[command.firstVertex + quad * 6].color);
-    }
-    return colors;
-}
-
-// The color in the batch: that of an untextured rectangle drawn now (the test's last step).
-Color ColorNow(SpriteBatch& sprites)
-{
-    sprites.ColorQuad(0.0f, 0.0f, 1.0f, 1.0f);
-    return sprites.Vertices().back().color;
-}
-
-void ExpectColor(const Color& drawn, const Color& expected)
-{
-    EXPECT_FLOAT_EQ(drawn.red, expected.red);
-    EXPECT_FLOAT_EQ(drawn.green, expected.green);
-    EXPECT_FLOAT_EQ(drawn.blue, expected.blue);
-    EXPECT_FLOAT_EQ(drawn.alpha, expected.alpha);
-}
-
 class EventDrawingTest : public ::testing::Test
 {
 protected:
@@ -139,7 +103,6 @@ protected:
     {
         GameHudContext context = Client::Tests::HudContextOf(*world, random, sound, sprites, text);
         context.texts = &texts;
-        context.worldClock = worldClock;
         return context;
     }
 
@@ -166,323 +129,7 @@ protected:
     SpriteBatch sprites;
     RecordingTextDrawer text{sprites};
     Client::Tables::TextTable texts = Client::Tests::MakeTextTable(EventTexts());
-    float worldClock = 0.0f;
 };
-
-// ---------------------------------------------------------------------------------------------------------------
-// 0x5a7eb0: the F3 22 time.
-
-// With the word at 0, or with more than 10 minutes (660 s or more), it does not draw, draws no rand() (0x5bb8d0 does
-// not run) and leaves the colors and the font as they were.
-TEST_F(EventDrawingTest, TheEventTimeDrawsNothingWithoutTimeOrPastTenMinutes)
-{
-    for (const std::uint16_t time : {std::uint16_t{0}, std::uint16_t{660}, std::uint16_t{719}, std::uint16_t{0xffff}})
-    {
-        SCOPED_TRACE(time);
-        world->GuildBattle().timeValue = time;
-        const std::uint32_t before = random.State();
-        GameHudContext context = Context();
-        const auto drawn = Client::Events::DrawTheEventTime(context);
-        ASSERT_TRUE(drawn.HasValue()) << drawn.Error();
-        EXPECT_TRUE(text.texts.empty());
-        EXPECT_EQ(random.State(), before);
-        EXPECT_EQ(world->Hud().dcFont, FontKind::Normal);
-        EXPECT_EQ(world->Hud().textColors.text, WhiteText);
-    }
-}
-
-// Up to 10 minutes: 1390 ("%d:0%d") under 10 seconds and 1391 ("%d:%d") with 10 or more, in the big font, in
-// 0xff0a0aff (0xff0affff under a minute) at (world middle, 350) and in white at (middle + 1, 351). The middle comes
-// from 0x5bb8d0, with its rand(). The same in Lorencia, Devias and a castle.
-TEST_F(EventDrawingTest, TheEventTimeDrawsTwiceCenteredOnTheWorld)
-{
-    struct Case
-    {
-        std::uint16_t time;
-        std::string_view line;
-        PackedColor color;
-    };
-    const std::array<Case, 7> cases{{{1, "faltan 0:01", PackedColor{0xff0affffu}},
-                                     {59, "faltan 0:59", PackedColor{0xff0affffu}},
-                                     {60, "faltan 1:00", PackedColor{0xff0a0affu}},
-                                     {70, "faltan 1:10", PackedColor{0xff0a0affu}},
-                                     {125, "faltan 2:05", PackedColor{0xff0a0affu}},
-                                     {600, "faltan 10:00", PackedColor{0xff0a0affu}},
-                                     {659, "faltan 10:59", PackedColor{0xff0a0affu}}}};
-    for (const std::int32_t map : {0, 2, 11})
-    {
-        SCOPED_TRACE(map);
-        world->CurrentMap() = Client::Maps::MapId{map};
-        for (const Case& probe : cases)
-        {
-            SCOPED_TRACE(probe.time);
-            Restart();
-            world->GuildBattle().timeValue = probe.time;
-            world->GuildBattle().timeKind = 0;
-            CrtRandom expected = random;
-            const std::int32_t width = Client::Ui::PanelRegistry(*world, expected).WorldWidth();
-            const int half = width / 2;
-
-            GameHudContext context = Context();
-            const auto drawn = Client::Events::DrawTheEventTime(context);
-            ASSERT_TRUE(drawn.HasValue()) << drawn.Error();
-
-            ASSERT_EQ(text.texts.size(), 2u);
-            const RecordedText& first = text.texts[0];
-            EXPECT_EQ(first.text, probe.line);
-            EXPECT_EQ(first.x, Centered(half, probe.line));
-            EXPECT_EQ(first.y, 350);
-            EXPECT_EQ(first.style.font, FontKind::BigBold);
-            EXPECT_EQ(first.style.colors.text, probe.color);
-            EXPECT_EQ(first.style.colors.background, PackedColor{});
-            const RecordedText& second = text.texts[1];
-            EXPECT_EQ(second.text, probe.line);
-            EXPECT_EQ(second.x, Centered(half + 1, probe.line));
-            EXPECT_EQ(second.y, 351);
-            EXPECT_EQ(second.style.font, FontKind::BigBold);
-            EXPECT_EQ(second.style.colors.text, WhiteText);
-            EXPECT_EQ(random.State(), expected.State());
-            // 0x5a7ff4..0x5a8006: the normal font and the white text.
-            EXPECT_EQ(world->Hud().dcFont, FontKind::Normal);
-            EXPECT_EQ(world->Hud().textColors.text, WhiteText);
-        }
-    }
-}
-
-// With type 3 (0x5767814), 1392 with the seconds and always in 0xff0affff, even with more than a minute left.
-TEST_F(EventDrawingTest, TheStartKindDrawsTheSecondsInTheLastMinuteColor)
-{
-    world->GuildBattle().timeKind = 3;
-    for (const std::uint16_t time : {std::uint16_t{30}, std::uint16_t{125}})
-    {
-        SCOPED_TRACE(time);
-        Restart();
-        world->GuildBattle().timeValue = time;
-        GameHudContext context = Context();
-        const auto drawn = Client::Events::DrawTheEventTime(context);
-        ASSERT_TRUE(drawn.HasValue()) << drawn.Error();
-        ASSERT_EQ(text.texts.size(), 2u);
-        EXPECT_EQ(text.texts[0].text, time == 30 ? "arranca en 30" : "arranca en 5");
-        EXPECT_EQ(text.texts[0].style.colors.text, PackedColor{0xff0affffu});
-        EXPECT_EQ(text.texts[1].style.colors.text, WhiteText);
-    }
-}
-
-// The sprintf goes to 28 stack bytes ([ebp-0x1c]): a text that does not fit stops before drawing.
-TEST_F(EventDrawingTest, AnEventTimeLongerThanItsStackBufferCuts)
-{
-    std::map<std::size_t, std::string> longTexts = EventTexts();
-    longTexts[1391] = "un tiempo demasiado largo %d:%d";
-    texts = Client::Tests::MakeTextTable(longTexts);
-    world->GuildBattle().timeValue = 70;
-    GameHudContext context = Context();
-    const auto drawn = Client::Events::DrawTheEventTime(context);
-    ASSERT_FALSE(drawn.HasValue());
-    EXPECT_NE(drawn.Error().find("0x5a7f9b"), std::string::npos) << drawn.Error();
-    EXPECT_TRUE(text.texts.empty());
-}
-
-// ---------------------------------------------------------------------------------------------------------------
-// 0x40c2d0 and 0x405090: the time and the points of Blood Castle and Chaos Castle.
-
-EventMapObject Castle(EventMapKind kind, std::uint8_t state, std::int32_t remaining, std::int32_t target,
-                      std::int32_t kills)
-{
-    EventMapObject event;
-    event.kind = kind;
-    event.field10 = state;
-    event.field14 = {900, remaining, target, kills};
-    return event;
-}
-
-// Devil Square (0x40bdb0 is a ret), a castle without a state or outside its maps (Lorencia, Devias, the other castle)
-// do not draw or touch the batch.
-TEST_F(EventDrawingTest, TheCastleTimeDrawsNothingOutsideItsMaps)
-{
-    struct Case
-    {
-        EventMapKind kind;
-        std::uint8_t state;
-        std::int32_t map;
-    };
-    for (const Case& probe : {Case{EventMapKind::DevilSquare, 1, 11}, Case{EventMapKind::BloodCastle, 0, 11},
-                              Case{EventMapKind::BloodCastle, 1, 0}, Case{EventMapKind::BloodCastle, 1, 2},
-                              Case{EventMapKind::BloodCastle, 1, 10}, Case{EventMapKind::BloodCastle, 1, 18},
-                              Case{EventMapKind::ChaosCastle, 0, 18}, Case{EventMapKind::ChaosCastle, 6, 0},
-                              Case{EventMapKind::ChaosCastle, 6, 2}, Case{EventMapKind::ChaosCastle, 6, 17},
-                              Case{EventMapKind::ChaosCastle, 6, 24}})
-    {
-        SCOPED_TRACE(static_cast<int>(probe.kind));
-        SCOPED_TRACE(probe.map);
-        world->CurrentMap() = Client::Maps::MapId{probe.map};
-        sprites.SetColor(Color{0.25f, 0.5f, 0.75f, 1.0f});
-        EventMapObject event = Castle(probe.kind, probe.state, 100, 10, 41);
-        GameHudContext context = Context();
-        const auto drawn = Client::Events::DrawTheCastleTimeAndPoints(context, event, world->States().events);
-        ASSERT_TRUE(drawn.HasValue()) << drawn.Error();
-        EXPECT_TRUE(text.texts.empty());
-        ExpectColor(ColorNow(sprites), Color{0.25f, 0.5f, 0.75f, 1.0f});
-        EXPECT_EQ(world->Hud().textColors.text, WhiteText);
-        EXPECT_EQ(world->States().events.chaosCastleArea, 0xff);
-    }
-}
-
-// In its map, the blend state, the white and the colors (0xff0096ff over 0) come before looking at the state: with a
-// state that is not a play state, or without time, they stay set and it does not draw.
-TEST_F(EventDrawingTest, TheCastleColorsAreSetBeforeTheStateIsRead)
-{
-    struct Case
-    {
-        EventMapKind kind;
-        std::uint8_t state;
-        std::int32_t remaining;
-        std::int32_t map;
-    };
-    for (const Case& probe : {Case{EventMapKind::BloodCastle, 3, 100, 11}, Case{EventMapKind::BloodCastle, 4, 100, 17},
-                              Case{EventMapKind::BloodCastle, 6, 100, 11}, Case{EventMapKind::BloodCastle, 1, 0, 11},
-                              Case{EventMapKind::BloodCastle, 1, -1, 11}, Case{EventMapKind::ChaosCastle, 5, 100, 18},
-                              Case{EventMapKind::ChaosCastle, 9, 100, 23}, Case{EventMapKind::ChaosCastle, 7, 0, 18}})
-    {
-        SCOPED_TRACE(static_cast<int>(probe.state));
-        Restart();
-        world->CurrentMap() = Client::Maps::MapId{probe.map};
-        world->Hud().textColors = {.text = WhiteText, .background = PackedColor{0x80000000u}};
-        sprites.SetColor(Color{0.25f, 0.5f, 0.75f, 1.0f});
-        sprites.SetBlend(BlendMode::Opaque);
-        EventMapObject event = Castle(probe.kind, probe.state, probe.remaining, 10, 41);
-        GameHudContext context = Context();
-        const auto drawn = Client::Events::DrawTheCastleTimeAndPoints(context, event, world->States().events);
-        ASSERT_TRUE(drawn.HasValue()) << drawn.Error();
-        EXPECT_TRUE(text.texts.empty());
-        EXPECT_EQ(sprites.Blend(), BlendMode::Alpha);
-        ExpectColor(ColorNow(sprites), White);
-        EXPECT_EQ(world->Hud().textColors.text, PackedColor{0xff0096ffu});
-        EXPECT_EQ(world->Hud().textColors.background, PackedColor{});
-        EXPECT_EQ(world->States().events.chaosCastleArea, 0xff);
-    }
-}
-
-// Blood Castle with +0x10 at 1, 2 or 5 and time: the points (864, or 866 with 5) centered at (570, 345) in font
-// 0x5763558, 865 at (570, 357) and the time of 0x40bbf0 at (570, 367) in the big one. With 125 s, 2 minutes are left:
-// " 02 : 05" in 0xff2020ff and the hundredths of the world clock (1234 ms → 34).
-TEST_F(EventDrawingTest, BloodCastleDrawsThePointsTheTitleAndTheTime)
-{
-    worldClock = 1234.0f;
-    for (const std::int32_t map : {11, 14, 17})
-    {
-        for (const std::uint8_t state : {std::uint8_t{1}, std::uint8_t{2}, std::uint8_t{5}})
-        {
-            SCOPED_TRACE(map);
-            SCOPED_TRACE(static_cast<int>(state));
-            Restart();
-            world->CurrentMap() = Client::Maps::MapId{map};
-            EventMapObject event = Castle(EventMapKind::BloodCastle, state, 125, 40, 12);
-            GameHudContext context = Context();
-            const auto drawn = Client::Events::DrawTheCastleTimeAndPoints(context, event, world->States().events);
-            ASSERT_TRUE(drawn.HasValue()) << drawn.Error();
-
-            ASSERT_EQ(text.texts.size(), 3u);
-            const std::string points = state == 5 ? "pelota ( 12/40 )" : "bichos ( 12/40 )";
-            EXPECT_EQ(text.texts[0].text, points);
-            EXPECT_EQ(text.texts[0].x, Centered(570, points));
-            EXPECT_EQ(text.texts[0].y, 345);
-            EXPECT_EQ(text.texts[0].style.font, FontKind::Bold);
-            EXPECT_EQ(text.texts[0].style.colors.text, PackedColor{0xff0096ffu});
-            EXPECT_EQ(text.texts[1].text, "queda");
-            EXPECT_EQ(text.texts[1].x, Centered(570, "queda"));
-            EXPECT_EQ(text.texts[1].y, 357);
-            EXPECT_EQ(text.texts[1].style.font, FontKind::Bold);
-            EXPECT_EQ(text.texts[1].style.colors.text, PackedColor{0xff0096ffu});
-            EXPECT_EQ(text.texts[2].text, " 02 : 05: 34");
-            EXPECT_EQ(text.texts[2].x, Centered(570, " 02 : 05: 34"));
-            EXPECT_EQ(text.texts[2].y, 367);
-            EXPECT_EQ(text.texts[2].style.font, FontKind::BigBold);
-            EXPECT_EQ(text.texts[2].style.colors.text, PackedColor{0xff2020ffu});
-            for (const Color& color : MarkerColors(sprites))
-                ExpectColor(color, White);
-            EXPECT_EQ(world->States().events.chaosCastleArea, 0xff);
-        }
-    }
-}
-
-// Without a target (+0x1c at 0xffff), no points: 865 at 345 and the time at 355. From 5 to 14 minutes, no red and with
-// the hundredths; from 15 on, without them.
-TEST_F(EventDrawingTest, TheCastleTimeWithoutATargetAndItsMinutes)
-{
-    worldClock = 59999.0f;
-    struct Case
-    {
-        std::int32_t remaining;
-        std::string_view line;
-        PackedColor color;
-    };
-    for (const Case& probe :
-         {Case{299, " 04 : 59: 59", PackedColor{0xff2020ffu}}, Case{300, " 05 : 00: 59", PackedColor{0xff0096ffu}},
-          Case{899, " 14 : 59: 59", PackedColor{0xff0096ffu}}, Case{900, " 15 : 00", PackedColor{0xff0096ffu}},
-          Case{3725, " 62 : 05", PackedColor{0xff0096ffu}}})
-    {
-        SCOPED_TRACE(probe.remaining);
-        Restart();
-        world->CurrentMap() = Client::Maps::MapId{13};
-        EventMapObject event = Castle(EventMapKind::BloodCastle, 1, probe.remaining, 0xffff, 3);
-        GameHudContext context = Context();
-        const auto drawn = Client::Events::DrawTheCastleTimeAndPoints(context, event, world->States().events);
-        ASSERT_TRUE(drawn.HasValue()) << drawn.Error();
-        ASSERT_EQ(text.texts.size(), 2u);
-        EXPECT_EQ(text.texts[0].text, "queda");
-        EXPECT_EQ(text.texts[0].y, 345);
-        EXPECT_EQ(text.texts[1].text, probe.line);
-        EXPECT_EQ(text.texts[1].y, 355);
-        EXPECT_EQ(text.texts[1].style.colors.text, probe.color);
-    }
-}
-
-// Chaos Castle, from 6 to 8 in its maps: 1161 with the dead and the target, and then the trap area (0x6c634c) by
-// +0x20: (40, 46] → 0, (30, 36] → 3, (20, 26] → 6; outside those ranges it stays as it was.
-TEST_F(EventDrawingTest, ChaosCastleDrawsItsPointsAndPicksTheTrapArea)
-{
-    struct Case
-    {
-        std::int32_t kills;
-        std::uint8_t area;
-    };
-    for (const std::int32_t map : {18, 20, 23})
-    {
-        for (const Case& probe : {Case{47, 0xff}, Case{46, 0}, Case{41, 0}, Case{40, 0xff}, Case{36, 3}, Case{31, 3},
-                                  Case{30, 0xff}, Case{26, 6}, Case{21, 6}, Case{20, 0xff}, Case{0, 0xff}})
-        {
-            SCOPED_TRACE(map);
-            SCOPED_TRACE(probe.kills);
-            Restart();
-            world->CurrentMap() = Client::Maps::MapId{map};
-            world->States().events.chaosCastleArea = 0xff;
-            EventMapObject event = Castle(EventMapKind::ChaosCastle, 7, 1000, 70, probe.kills);
-            GameHudContext context = Context();
-            const auto drawn = Client::Events::DrawTheCastleTimeAndPoints(context, event, world->States().events);
-            ASSERT_TRUE(drawn.HasValue()) << drawn.Error();
-            ASSERT_EQ(text.texts.size(), 3u);
-            EXPECT_EQ(text.texts[0].text, "rivales ( " + std::to_string(probe.kills) + "/70 )");
-            EXPECT_EQ(text.texts[0].y, 345);
-            EXPECT_EQ(text.texts[1].text, "queda");
-            EXPECT_EQ(text.texts[2].text, " 16 : 40");
-            EXPECT_EQ(text.texts[2].y, 367);
-            EXPECT_EQ(world->States().events.chaosCastleArea, probe.area);
-        }
-    }
-}
-
-// 0x40bc96: the _ftol of the world clock outside MuRet's profile (an infinity) stops, under 15 minutes; a large one
-// gives its low dword.
-TEST_F(EventDrawingTest, ACastleClockOutsideTheFtolProfileCuts)
-{
-    worldClock = std::numeric_limits<float>::infinity();
-    world->CurrentMap() = Client::Maps::MapId{11};
-    EventMapObject event = Castle(EventMapKind::BloodCastle, 1, 100, 0xffff, 0);
-    GameHudContext context = Context();
-    const auto drawn = Client::Events::DrawTheCastleTimeAndPoints(context, event, world->States().events);
-    ASSERT_FALSE(drawn.HasValue());
-    EXPECT_NE(drawn.Error().find("0x40bc96"), std::string::npos) << drawn.Error();
-}
 
 // ---------------------------------------------------------------------------------------------------------------
 // 0x632a2b → method +0x10: the texts of the results boxes.

@@ -9,6 +9,7 @@
 #include "FrontEnd/SelectionViews.h"
 #include "Gui/CastleDocuments.h"
 #include "Gui/SiegeDocuments.h"
+#include "Gui/EventNotices.h"
 #include "Gui/BarWindows.h"
 #include "Gui/BubbleWindows.h"
 #include "Gui/CharacterWindows.h"
@@ -323,6 +324,8 @@ struct WindowModel
             return castle->Model();
         if (siege.has_value())
             return siege->Model();
+        if (notices.has_value())
+            return notices->Model();
         if (events.has_value())
             return events->Model();
         if (oldWindows.has_value())
@@ -376,6 +379,7 @@ struct WindowModel
     std::optional<EventModel> events;
     std::optional<CastleModel> castle;
     std::optional<SiegeModel> siege;
+    std::optional<EventNoticeModel> notices;
     std::optional<OldWindowsModel> oldWindows;
     std::optional<ChatLogModel> chatLog;
     std::optional<ChatInputModel> chatInput;
@@ -609,6 +613,13 @@ inline std::unique_ptr<WindowModel> ModelFor(std::string_view window, OptionsTar
         opened->siege.emplace();
         return opened;
     }
+    if (std::ranges::find(EventNoticeLeftDocuments, window) != EventNoticeLeftDocuments.end() ||
+        std::ranges::find(EventNoticeHudDocuments, window) != EventNoticeHudDocuments.end())
+    {
+        auto opened = std::make_unique<WindowModel>(std::string(EventNoticeModelName));
+        opened->notices.emplace();
+        return opened;
+    }
     if (std::ranges::find(OldWindowDocumentNames, window) != OldWindowDocumentNames.end())
     {
         auto opened = std::make_unique<WindowModel>(std::string(OldWindowsModelName));
@@ -679,6 +690,8 @@ inline std::vector<WindowSet> WindowSets()
     family(SiegeRightDocuments);
     family(SiegeHudDocuments);
     family(SiegeLeftDocuments);
+    family(EventNoticeLeftDocuments);
+    family(EventNoticeHudDocuments);
     family(OldWindowDocumentNames);
     family(ChatLogDocuments);
     family(ChatInputDocuments);
