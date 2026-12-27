@@ -1,14 +1,14 @@
 #include "Combat/DamageNumberDrawing.h"
 #include "Combat/DamageView.h"
 #include "Core/PixelSize.h"
-#include "Render/Billboard.h"
 #include "Render/GuiDrawList.h"
-#include "Render/ModelBatch.h"
 #include "Render/ModelVertex.h"
 #include "support/DamageDocuments.h"
 #include "support/DamageScenes.h"
 #include "support/GoldenDir.h"
 #include "support/GuiParity.h"
+
+#include <glm/ext/vector_int4.hpp>
 
 #include <gtest/gtest.h>
 

@@ -106,7 +106,9 @@ TEST(GuiDrawList, ClipFromCutsOnlyTheCommandsSinceThen)
     GuiDrawList list;
     list.Draw({});
     list.Draw({});
-    list.Draw({.scissor = GuiScissor{.x = 0, .y = 0, .width = 50, .height = 50}});
+    GuiDrawCommand clipped;
+    clipped.scissor = GuiScissor{.x = 0, .y = 0, .width = 50, .height = 50};
+    list.Draw(clipped);
     list.ClipFrom(1, {.x = 10, .y = 20, .width = 100, .height = 100});
     ASSERT_EQ(list.Commands().size(), 3u);
     EXPECT_FALSE(list.Commands()[0].scissor.has_value());
