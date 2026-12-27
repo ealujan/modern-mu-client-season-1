@@ -14,6 +14,7 @@
 #include "Actors/WalkPath.h"
 #include "Tables/ModelSlot.h"
 #include "Ui/GameText.h"
+#include "Ui/Widget.h"
 #include "Crt/OriginalFormat.h"
 #include "Kernel/CharacterClass.h"
 #include "Ui/GameUiState.h"

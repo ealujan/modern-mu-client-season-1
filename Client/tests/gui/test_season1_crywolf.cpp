@@ -1,6 +1,7 @@
 #include "Core/PixelSize.h"
 #include "Events/Crywolf/CrywolfFill.h"
 #include "Events/Crywolf/CrywolfView.h"
+#include "Gui/SkinFiles.h"
 #include "Render/Text/FontSet.h"
 #include "Ui/Widget.h"
 #include "support/BarArt.h"
@@ -14,7 +15,6 @@
 #include <gtest/gtest.h>
 
 #include <algorithm>
-#include <cstddef>
 #include <filesystem>
 #include <format>
 #include <optional>
