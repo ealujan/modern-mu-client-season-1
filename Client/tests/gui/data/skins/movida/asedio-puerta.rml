@@ -1,0 +1,43 @@
+<rml>
+<head>
+    <link type="text/rcss" href="../season1/asedio-batalla.rcss"/>
+    <!-- A skin that moves the gate's action 20 units left and 20 up, what it draws and what the game clicks. Nothing else
+         differs from season1's. -->
+    <style>
+        body .action { left: 0dp; top: 305dp; }
+        body .gate-click { left: 450dp; top: 305dp; }
+    </style>
+</head>
+<body data-model="asedio">
+<!-- 0x44ff00: the siege gate's window. -->
+<div class="window" mu-zone="ventana" data-if="gateShown">
+    <mu-img class="back-top" src="Data/Interface/Item_Back01.jpg" mode="alpha" uv="0 0 0.7421875 1"/>
+    <mu-img class="back-bottom" src="Data/Interface/Item_Back02.jpg" mode="alpha" uv="0 0 0.7421875 0.69140625"/>
+    <mu-text class="title" font="bold" text-color="ffdcdcdc" background="00000000" mode="alpha" box="120"
+             data-attr-text="gateTitle"/>
+    <mu-img class="separator high" src="Data/Interface/Trading_line.jpg" mode="alpha" uv="0 0 0.7421875 0.625"/>
+    <mu-img class="separator low" src="Data/Interface/Trading_line.jpg" mode="alpha" uv="0 0 0.7421875 0.625"/>
+    <mu-text class="note" style="top: 50dp;" font="bold" text-color="ffdcdcdc" background="00000000" mode="alpha"
+             align="center" data-attr-text="gateNote0"/>
+    <mu-text class="note" style="top: 67dp;" font="bold" text-color="ffdcdcdc" background="00000000" mode="alpha"
+             align="center" data-attr-text="gateNote1"/>
+    <mu-text class="note" style="top: 84dp;" font="bold" text-color="ffdcdcdc" background="ff0000a0" mode="alpha"
+             align="center" data-attr-text="gateNote2"/>
+    <mu-img class="door" mode="alpha" uv="0 0 0.60546875 0.65625"
+            data-attr-src="opened ? 'Data/Interface/DoorOP.jpg' : 'Data/Interface/DoorCL.jpg'"/>
+    <div class="action gate-action" mu-zone="accion">
+        <mu-img class="action-art" src="Data/Interface/Message_box.jpg" mode="alpha" uv="0 0 0.83203125 1"/>
+        <mu-img class="action-art action-light" src="Data/Interface/Message_box.jpg" mode="additive"
+                uv="0 0 0.83203125 1" data-if="lit"/>
+        <mu-text class="action-text" font="bigbold" background="00000000" mode="alpha" align="center"
+                 data-attr-text-color="lit ? 'ffffffff' : 'ffdcdcdc'" data-attr-text="gateAction"/>
+    </div>
+    <div class="close" mu-zone="cerrar">
+        <mu-img class="close-art" src="Data/Interface/exit_01.jpg" mode="alpha" uv="0 0 0.75 0.75"/>
+        <mu-help class="close-help" data-if="gateHelpShown" mode="alpha" data-attr-text="gateHelpText"/>
+    </div>
+</div>
+<!-- What lights the action and the game clicks. -->
+<div class="gate-click" mu-zone="accion-clic" data-if="gateShown"></div>
+</body>
+</rml>
