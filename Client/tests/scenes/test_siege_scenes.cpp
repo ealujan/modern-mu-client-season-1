@@ -60,9 +60,10 @@ constexpr std::string_view HandOffHeader =
     "\"before frame <state>\" and \"after frame <state>\" are a real GuiScene frame's, read at the last GUI point or "
     "end\n"
     "of the 2D before the piece's quads and at the first one after them.";
-constexpr std::string_view AfterHeader = "events Task 11: per state and size, what the drawing leaves: rand() (0 for "
-                                         "the holders, drawn with the whole HUD),\n"
-                                         "the clock, the holders' bytes, the DC and each drawn text in hex.";
+constexpr std::string_view AfterHeader = "events Task 11: per state and size, what the drawing leaves: rand() (for "
+                                         "the holders, drawn with the whole HUD,\n"
+                                         "the calls they add to it), the clock, the holders' bytes, the DC and each "
+                                         "drawn text in hex in draw order, and each with its font.";
 
 // A point of a real frame where the 2D batch can be read: a GUI point, an end of the 2D or of the models, or the
 // frame's end.
