@@ -1,4 +1,5 @@
 #include "Core/PixelSize.h"
+#include "Data/Textures/TextureSet.h"
 #include "Render/TextureSlot.h"
 #include "support/BarArt.h"
 #include "support/CrywolfRig.h"

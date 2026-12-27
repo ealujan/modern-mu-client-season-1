@@ -12,17 +12,14 @@
 #include "Render/ScreenLayout.h"
 #include "Session/RuntimeStates.h"
 #include "support/BarArt.h"
-#include "support/GoldenDir.h"
 #include "support/GuiParity.h"
 #include "support/GuiScenes.h"
 #include "support/NoticeScenes.h"
 #include "support/SkinDocuments.h"
 
 #include <algorithm>
-#include <cstddef>
 #include <cstdint>
 #include <filesystem>
-#include <format>
 #include <memory>
 #include <span>
 #include <string>

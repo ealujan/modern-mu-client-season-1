@@ -35,8 +35,6 @@
 #include "Events/Crywolf/CameraTour.h"
 #include "Events/Crywolf/CrywolfContract.h"
 #include "Events/Crywolf/CrywolfFill.h"
-#include "Events/Crywolf/CrywolfView.h"
-#include "Events/EventsState.h"
 #include "Events/EventChipWindow.h"
 #include "Events/EventNpcWindows.h"
 #include "Items/FloorItemActions.h"
