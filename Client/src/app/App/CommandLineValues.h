@@ -30,6 +30,7 @@ inline constexpr std::string_view InterfaceScale = "--interface-scale";
 inline constexpr std::string_view Stats = "--stats";
 inline constexpr std::string_view Trigonometry = "--trigonometry";
 inline constexpr std::string_view Skin = "--skin";
+inline constexpr std::string_view AuditGui = "--audit-gui";
 } // namespace OptionNames
 
 // What CLI11 collected, as typed.
@@ -53,6 +54,7 @@ struct OptionTexts
     bool autoLogin = false;
     bool autoEnter = false;
     bool stats = false;
+    bool auditGui = false;
 };
 
 // Both fill commandLine with what they read and return the usage error's line, if any.

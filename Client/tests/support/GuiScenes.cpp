@@ -30,8 +30,10 @@
 #include "support/DocumentBar.h"
 #include "support/EventMaps.h"
 #include "support/FakeSocket.h"
+#include "support/GuiAudit.h"
 #include "support/GuiParity.h"
 #include "support/LinesInPieces.h"
+#include "support/RecordingFrameTarget.h"
 
 #include <glm/ext/vector_float2.hpp>
 
@@ -224,6 +226,7 @@ std::string GuiScene::FrameLine(std::string_view label, const Probe& probe)
     std::string line = std::format("{} step {}", label, StepState(before, stepped));
     m_gui->Update();
     Draw();
+    Audit(label);
     const std::uint32_t drawn = m_cloth->random.State();
     line += std::format(" | draw rand={:08x}+{} texts={}", drawn, RandomsBetween(stepped, drawn), NewTexts());
     static_cast<void>(m_online->session.Poll());
@@ -239,6 +242,17 @@ std::string GuiScene::FrameLine(std::string_view label, const Probe& probe)
 void GuiScene::Run(std::string_view label)
 {
     static_cast<void>(FrameLine(label));
+}
+
+void GuiScene::Audit(std::string_view label) const
+{
+    ASSERT_FALSE(m_target.frames.empty()) << label;
+    const RecordedFrame& frame = m_target.frames.back();
+    ASSERT_TRUE(frame.sceneEnd.has_value()) << label << ": the frame has no end of the scene to audit after";
+    const auto name = [](std::optional<Render::TextureSlot> slot)
+    { return slot ? std::format("texture slot {:#x}", slot->value) : std::string("without a texture"); };
+    for (const std::string& found : PortedDrawingAfterTheScene(frame, name, TextsOfTheScript()))
+        ADD_FAILURE() << label << ": drawn outside the documents: " << found;
 }
 
 std::string GuiScene::StepState(std::uint32_t before, std::uint32_t stepped) const

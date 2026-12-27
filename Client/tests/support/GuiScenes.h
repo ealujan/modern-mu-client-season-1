@@ -1,5 +1,6 @@
 #pragma once
 
+#include "support/GuiAudit.h"
 #include "Core/ILogSink.h"
 #include "Core/Log.h"
 #include "Core/PixelSize.h"
@@ -162,6 +163,12 @@ protected:
     {
         return true;
     }
+    // Whether this script's texts over the scene may come from the text drawer: only a piece that is not a document
+    // yet.
+    virtual PortedTexts TextsOfTheScript() const
+    {
+        return PortedTexts::None;
+    }
     // Where a family sets its world after the first steps.
     virtual void TheWorld() {}
     // The skin the scene's host opens its documents from; season1's, which a skin without a document falls back to.
@@ -249,6 +256,8 @@ protected:
 
 private:
     void RecordTheGui(const Render::GuiDrawList& list);
+    // The frame just drawn: nothing over the scene but the sands and the documents (step 6).
+    void Audit(std::string_view label) const;
     [[nodiscard]] const std::string& NameOfText(Render::TextureSlot slot);
     [[nodiscard]] std::string StepState(std::uint32_t before, std::uint32_t stepped) const;
     [[nodiscard]] std::string Keys() const;

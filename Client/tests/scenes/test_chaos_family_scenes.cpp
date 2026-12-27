@@ -19,6 +19,7 @@
 #include "Warehouse/KeypadView.h"
 #include "Warehouse/WarehouseKeypad.h"
 #include "Render/TextureSlot.h"
+#include "support/GuiAudit.h"
 #include "support/GoldenDir.h"
 #include "support/GuiParity.h"
 #include "support/GuiScenes.h"
@@ -214,6 +215,12 @@ protected:
 class KeypadFrameTest : public KeypadSceneTest
 {
 protected:
+    // The guild war's outcome, which the seams draw after the keypad, is not a document yet.
+    Client::Tests::PortedTexts TextsOfTheScript() const override
+    {
+        return Client::Tests::PortedTexts::Accepted;
+    }
+
     // The batch when the keypad's document is handed its view, whose color is the piece's before it, and when the
     // keypad returns: the batch of the next quad, which is the event outcome's frame, drawn with whatever it got.
     void TheSeamsOfTheFrame(const BatchHandOff& entry, const BatchHandOff& exit, std::vector<RecordedCase>& seams)
