@@ -5,8 +5,6 @@ game/CastleSiege/SiegePanelDrawing.cpp	DrawBase	right	0x410261	the siege panel a
 game/CastleSiege/SiegePanelDrawing.cpp	DrawMemberPoints	right	0x4125b0	the siege panel at x 489, against the right edge (its step reads the same canvas)
 game/CastleSiege/SiegePanelDrawing.cpp	DrawTheActorDots	right	0x40f850	the siege panel at x 489, against the right edge (its step reads the same canvas)
 game/CastleSiege/SiegePanelDrawing.cpp	Quad	caller	0x4125b0	a helper: it draws on the canvas its caller set
-game/ChaosMix/ChaosBoxViewDrawing.cpp	Draw	right	0x5febf0	a window on the right edge, drawn by 0x5f7440 under the right canvas
-game/ChaosMix/ChaosBoxViewDrawing.cpp	DrawATitle	right	0x5febf0	a window on the right edge, drawn by 0x5f7440 under the right canvas
 game/Events/Crywolf/CrywolfInterfaceDrawing.cpp	DrawTheAltars	hud	0x437113	the Crywolf interface, centered on the world
 game/Events/Crywolf/CrywolfInterfaceDrawing.cpp	DrawTheBoss	hud	0x437369	the Crywolf interface, centered on the world
 game/Events/Crywolf/CrywolfInterfaceDrawing.cpp	DrawTheCrywolfContract	hud	0x436264	the Crywolf interface, centered on the world
@@ -39,4 +37,3 @@ game/Ui/OldWindowDraw.cpp	DrawTheShownButton	caller	0x45b2e0	a helper: it draws 
 game/Ui/OldWindowDraw.cpp	DrawTheShownEditBar	caller	0x490390	a helper: it draws on the canvas its caller set
 game/Ui/OldWindowDraw.cpp	Quad	caller	0x621b60	a helper: it draws on the canvas its caller set
 game/Ui/Widget.cpp	DarkenTheWholeScreen	stretch	0x66a050	the full-screen windows' darkening, over the whole screen whatever canvas the caller set
-game/Warehouse/KeypadViewDrawing.cpp	Draw	hud	0x5e9b10	HUD step 30, at screen places

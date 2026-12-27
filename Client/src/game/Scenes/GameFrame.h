@@ -18,7 +18,9 @@
 #include "Gui/CastleDocuments.h"
 #include "Gui/EventWindows.h"
 #include "Gui/CharacterWindows.h"
+#include "Gui/ChaosBoxWindows.h"
 #include "Gui/GridNumbersWindows.h"
+#include "Gui/KeypadWindows.h"
 #include "Gui/NpcShopWindows.h"
 #include "Gui/VaultWindows.h"
 #include "Gui/InventoryWindows.h"
@@ -176,6 +178,8 @@ struct GameFrame
     std::unique_ptr<GameGui::AgreementWindows> agreement;
     // The trade's document, the same: its port is RuntimeStates::tradePorts.
     std::unique_ptr<GameGui::TradeWindows> trade;
+    std::unique_ptr<GameGui::ChaosBoxWindows> chaosBox;
+    std::unique_ptr<GameGui::KeypadWindows> keypad;
     // The personal shops' document, the same: its port is RuntimeStates::personalShopPorts.
     std::unique_ptr<GameGui::PersonalShopWindows> personalShop;
     // The dialogs' documents from Enter to Leave, with a GUI host; their ports are RuntimeStates::dialogPorts.

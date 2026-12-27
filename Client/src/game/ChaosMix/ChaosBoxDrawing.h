@@ -31,7 +31,7 @@ struct ChaosMixState;
 
 // 0x5febf0: without the box open (IsOpen(0x100), which draws no rand()), nothing. Open, it sets the NPC window's
 // corner (0x78aba28 and 0x78aba2c) from the layout, (0x104, 0) unless a skin moves it, fills the view and hands it to
-// mix.ports, whose layout it keeps; without a port it draws the view (ChaosBoxViewDrawing.h). Leaves the bold font and
+// mix.ports, whose layout it keeps; without a port nothing is drawn. Leaves the bold font and
 // the last line's colors, or, with the mouse over the mix button, the normal font and the white on transparent of its
 // help (0x554340), and the color white. A missing Text.bmd text, or one that overflows its stack buffer, cuts before
 // anything is shown.

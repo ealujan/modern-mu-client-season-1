@@ -11,6 +11,7 @@
 #include "Core/PixelSize.h"
 #include "Gui/BarWindows.h"
 #include "Gui/CharacterWindows.h"
+#include "Gui/ChaosBoxWindows.h"
 #include "Gui/CommandsWindows.h"
 #include "Gui/Contracts.h"
 #include "Gui/CursorWindow.h"
@@ -20,6 +21,7 @@
 #include "Gui/BubbleWindows.h"
 #include "Gui/HeroNoticeWindows.h"
 #include "Gui/LoadingWindows.h"
+#include "Gui/KeypadWindows.h"
 #include "Gui/LoginWindows.h"
 #include "Gui/MessageWindows.h"
 #include "Gui/OldWindowDocuments.h"
@@ -990,6 +992,8 @@ TEST_F(OptionsPanelTest, ContractsFileListsTheModels)
     GridNumbersModel gridNumbers;
     NpcShopModel shop;
     VaultModel vault;
+    ChaosBoxModel chaosBox;
+    KeypadModel keypad;
     AgreementModel agreement;
     TradeModel trade;
     PersonalShopModel personalShop;
@@ -1032,13 +1036,15 @@ TEST_F(OptionsPanelTest, ContractsFileListsTheModels)
     const std::string skillTooltipNotes = TooltipContractNotesOf(TooltipDocument::Skill);
     const std::string setTooltipNotes = TooltipContractNotesOf(TooltipDocument::Set);
     const std::string helpsNotes = TooltipContractNotesOf(TooltipDocument::Helps);
-    const std::array<ModelContract, 49> models{{{m_model, OptionsActions},
+    const std::array<ModelContract, 51> models{{{m_model, OptionsActions},
                                                 {keepModel, KeepScreenActions},
                                                 {bar.Model(), {}},
                                                 {inventory.Model(), {}, {}, InventoryContractNotes},
                                                 {gridNumbers.Model(), {}},
                                                 {shop.Model(), {}, {}, NpcShopContractNotes},
                                                 {vault.Model(), {}, {}, VaultContractNotes},
+                                                {chaosBox.Model(), {}, {}, ChaosBoxContractNotes},
+                                                {keypad.Model(), {}, {}, KeypadContractNotes},
                                                 {agreement.Model(), {}, {}, AgreementContractNotes},
                                                 {trade.Model(), {}, {}, TradeContractNotes},
                                                 {personalShop.Model(), {}, {}, PersonalShopContractNotes},

@@ -69,7 +69,7 @@ StepTheKeypad(const Ui::GameUiContext& context, Ui::PanelRegistry& panels, Npc::
 // otherwise 695) centered on 0x140, the typed bar (0xfd, 52 wide, 13 more per digit after the fourth) with a "*" per
 // byte of 0x78ab9fc, the eleven keys (with their number from 0x7879fc8, or erase), the hovered one in yellow, pressed
 // with 0x78abb3a, and the OK and cancel. It fills them as a view (Warehouse/KeypadView.h) and hands it to `ports`,
-// whose layout it keeps; without a port it draws the view (KeypadViewDrawing.h). No rand(). Leaves white and the big
+// whose layout it keeps; without a port nothing is drawn. No rand(). Leaves white and the big
 // bold font.
 [[nodiscard]] GAME_API Core::Expected<void, std::string>
 DrawTheKeypad(Ui::GameHudContext& context, const Npc::NpcWindowState& npcWindows, const KeypadPorts* ports = nullptr);

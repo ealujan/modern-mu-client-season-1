@@ -24,6 +24,19 @@
 #include "Render/PackedColor.h"
 #include "Render/Text/TextStyle.h"
 
+#include "CastleSiege/CastleSiegeState.h"
+#include "Crt/CrtRandom.h"
+#include "Maps/MapId.h"
+#include "Tables/TextTable.h"
+#include "Render/SpriteBatch.h"
+#include "Render/Text/FontSet.h"
+#include "Kernel/ActorState.h"
+#include "Kernel/CastleTaxes.h"
+#include "Kernel/ItemState.h"
+#include "Audio/SoundId.h"
+#include "support/RecordingTextDrawer.h"
+#include "support/SceneDataFiles.h"
+#include <memory>
 #include <gtest/gtest.h>
 
 #include <array>
@@ -408,5 +421,291 @@ TEST_F(ChaosViewTest, ThePortsLayoutIsKept)
     EXPECT_EQ(scene.world.GameUi().npcLayouts.chaosBox, moved);
     EXPECT_EQ(scene.world.GameUi().npcWindowX, 100);
     EXPECT_EQ(scene.world.GameUi().npcWindowY, 5);
+}
+} // namespace
+
+// 0x5febf0's view (06 § La caja del caos) in 640 × 480 with made-up texts, of 6 columns per letter: the window's
+// corner, the mode's title with the tax, the mix's name, rate and price, the warnings and the mix button. It takes no
+// rand().
+namespace
+{
+using Client::ChaosMix::ChaosBoxView;
+using Client::ChaosMix::ChaosWarning;
+using Client::Crt::CrtRandom;
+using Client::Kernel::ItemState;
+using Client::Kernel::WorldState;
+using Client::Render::PackedColor;
+using Client::Render::Text::FontKind;
+using Client::Ui::GameHudContext;
+
+constexpr Client::Core::PixelSize Screen640{640, 480};
+constexpr std::uint32_t Seed = 0x0c4a05u;
+constexpr std::int32_t Left = 0x104;
+// 0x5ff6f0: the mix button, 44 × 32 at (Left + 75, 300).
+constexpr std::int32_t ButtonX = Left + 75;
+constexpr std::int32_t ButtonY = 300;
+
+std::map<std::size_t, std::string> ChaosTexts()
+{
+    return {{583, "Caos"},       {584, "%s: %d%%"},     {586, "joya para %s"}, {587, "y nada mas"},
+            {588, "ojo con %s"}, {589, "puede fallar"}, {590, "o romperse"},   {591, "mezcla"},
+            {601, "nada"},       {602, "arma"},         {603, "boleto"},       {604, "mas diez"},
+            {606, "aviso uno"},  {607, "aviso dos"},    {608, "aviso tres"},   {610, "falla uno"},
+            {611, "falla dos"},  {612, "unicornio"},    {614, "alas"},         {664, "+% d creativo"},
+            {735, "Normal"},     {736, "Arma"},         {1172, "capa"},        {1412, "crear"},
+            {1413, "bendicion"}, {1622, "zen %s (%s)"}, {1623, "tasa %d%%"},   {1636, "pocion %s (%s)"},
+            {1863, "lobo"},      {1921, "cuerno"},      {1923, "fenrir"}};
+}
+
+class ChaosBoxFillTest : public ::testing::Test
+{
+protected:
+    ChaosBoxFillTest() : m_world(std::make_unique<WorldState>()), m_text(m_sprites)
+    {
+        m_sprites.Begin(Screen640);
+        m_world->Panels().chaosBox = 1;
+        for (ItemState& cell : Grids().chaosBox)
+            cell = ItemState{.id = 0xffff};
+        Mix().ports.show = [this](const ChaosBoxView& view)
+        {
+            m_view = view;
+            return std::optional<Client::Kernel::ChaosBoxLayout>{};
+        };
+    }
+
+    Client::Session::RuntimeStates& States()
+    {
+        return m_world->States();
+    }
+
+    Client::Kernel::NpcGrids& Grids()
+    {
+        return m_world->NpcGrids();
+    }
+
+    Client::ChaosMix::ChaosMixState& Mix()
+    {
+        return States().chaosMix;
+    }
+
+    Client::Core::Expected<void, std::string> Draw(std::int32_t x = 0, std::int32_t y = 0, bool leftDown = false)
+    {
+        m_view.reset();
+        Client::Session::RuntimeStates& runtime = States();
+        Client::Kernel::ActorState& hero = m_world->Hero();
+        GameHudContext context{.world = *m_world,
+                               .random = m_random,
+                               .ownRecordDepth = m_world->OwnRecordDepth(),
+                               .cellXDepth = hero.cellXAccesses,
+                               .cellYDepth = hero.cellYAccesses,
+                               .hud = runtime.hud,
+                               .crywolfSandOverlay = runtime.crywolf.sandOverlay,
+                               .sound = m_sound,
+                               .sprites = m_sprites,
+                               .text = m_text,
+                               .texts = m_drawnTexts,
+                               .mouse = {.x = x, .y = y},
+                               .leftDown = leftDown};
+        Client::Ui::PanelRegistry panels(*m_world, m_random);
+        return Client::ChaosMix::DrawTheChaosBox(context, panels, States().chaosMix, States().castleSiege.taxes);
+    }
+
+    // The view of the last draw.
+    [[nodiscard]] const ChaosBoxView& View() const
+    {
+        EXPECT_TRUE(m_view.has_value());
+        static const ChaosBoxView None{};
+        return m_view ? *m_view : None;
+    }
+
+    std::unique_ptr<WorldState> m_world;
+    CrtRandom m_random{Seed};
+    std::optional<Client::Audio::SoundId> m_sound{};
+    Client::Render::SpriteBatch m_sprites;
+    Client::Tests::RecordingTextDrawer m_text;
+    Client::Tables::TextTable m_texts = Client::Tests::MakeTextTable(ChaosTexts());
+    const Client::Tables::TextTable* m_drawnTexts = &m_texts;
+    std::optional<ChaosBoxView> m_view{};
+};
+
+// 0x5febf0 with the 3 and luck, mode 0 and tax at 3, in Lorencia, Devias and Noria (the chaos goblin's): the 32 cells,
+// title 735 and the tax, name 604, rate 50 + 25, price 2000000 with the tax (2060000), the chaos jewel and the 3's
+// three warnings. Leaves the price in 0x7d2dca0 and the corner at (0x104, 0).
+TEST_F(ChaosBoxFillTest, TheUpgradeShowsItsNameRateAndTaxedPrice)
+{
+    for (const std::int32_t map : {0, 2, 3})
+    {
+        SCOPED_TRACE(map);
+        m_world->CurrentMap() = Client::Maps::MapId{map};
+        m_world->GameUi().npcWindowX = 0;
+        Grids().chaosBox[0] = ItemState{.id = 0x0001, .occupied = 1};
+        Grids().chaosBox[8] = ItemState{.id = 0x0001};
+        Mix().mixKind = 3;
+        Mix().mixLuck = 1;
+        Mix().chaosMixMode = 0;
+        States().castleSiege.taxes.chaosBox = 3;
+
+        const auto drawn = Draw();
+        ASSERT_TRUE(drawn.HasValue()) << drawn.Error();
+
+        EXPECT_EQ(m_random.State(), Seed);
+        EXPECT_EQ(m_world->GameUi().npcWindowX, Left);
+        EXPECT_EQ(m_world->GameUi().npcWindowY, 0);
+        EXPECT_EQ(Mix().mixPrice, 2'000'000u);
+        const ChaosBoxView& view = View();
+        ASSERT_EQ(view.cells.size(), 32u);
+        for (std::size_t cell = 0; cell < view.cells.size(); ++cell)
+            EXPECT_EQ(view.cells[cell].filled, cell == 0 || cell == 8) << cell;
+        EXPECT_EQ(view.title, "Normal");
+        EXPECT_TRUE(view.taxed);
+        EXPECT_EQ(view.tax, "tasa 3%");
+        EXPECT_EQ(view.name, "mas diez");
+        EXPECT_TRUE(view.named);
+        EXPECT_EQ(view.rate, "mezcla: 75%");
+        EXPECT_FALSE(view.rateBonus);
+        EXPECT_EQ(view.potionLine, "");
+        EXPECT_EQ(view.price, "zen 2,060,000 (2,000,000)");
+        EXPECT_EQ(view.jewel, "joya para mezcla");
+        EXPECT_EQ(view.jewelSecond, "y nada mas");
+        EXPECT_EQ(view.warnings, (std::vector<ChaosWarning>{{0, "aviso uno"}, {1, "aviso dos"}, {2, "aviso tres"}}));
+        EXPECT_FALSE(view.mixPressed);
+        EXPECT_FALSE(view.mixHelp.shown);
+    }
+}
+
+// 0x5ff6f0..0x5ff816: with the mouse over the button (x87: [x, x + 44) × [y, y + 32)), pressed if the left is down,
+// and help 591, which leaves the normal font and white on transparent in the DC. Outside, nothing more.
+TEST_F(ChaosBoxFillTest, TheMixButtonPressesAndShowsItsHelp)
+{
+    Mix().mixKind = 0;
+    ASSERT_TRUE(Draw(ButtonX + 43, ButtonY + 31, true).HasValue());
+    EXPECT_TRUE(View().mixPressed);
+    EXPECT_TRUE(View().mixHelp.shown);
+    EXPECT_EQ(View().mixHelp.text, "mezcla");
+    EXPECT_EQ(m_world->Hud().dcFont, FontKind::Normal);
+    EXPECT_EQ(m_world->Hud().textColors.text, PackedColor{0xffffffffu});
+    EXPECT_EQ(m_world->Hud().textColors.background, PackedColor{});
+
+    ASSERT_TRUE(Draw(ButtonX + 10, ButtonY + 10, false).HasValue());
+    EXPECT_FALSE(View().mixPressed);
+    EXPECT_TRUE(View().mixHelp.shown);
+
+    for (const auto& [x, y] : {std::pair{ButtonX - 1, ButtonY}, std::pair{ButtonX + 44, ButtonY},
+                               std::pair{ButtonX, ButtonY - 1}, std::pair{ButtonX, ButtonY + 32}})
+    {
+        SCOPED_TRACE(testing::Message() << x << ", " << y);
+        ASSERT_TRUE(Draw(x, y, true).HasValue());
+        EXPECT_FALSE(View().mixPressed);
+        EXPECT_FALSE(View().mixHelp.shown);
+        EXPECT_EQ(m_world->Hud().dcFont, FontKind::Bold);
+    }
+}
+
+// 0x5ff0c5..0x5ff2cd and 0x5ff2f2..0x5ff3e4: without a mix (EDI 0) name 601, rate 0 and price "0"; in mode 1, warnings
+// 588 (with 591), 589 and 590 and title 736. The 0xb shows as the wings (614). The 2 with 0x7d2dc9d appends "+ n%" to
+// the same buffer, in the name's color.
+TEST_F(ChaosBoxFillTest, TheNameAndRateFollowTheKind)
+{
+    Mix().mixKind = 0;
+    Mix().chaosMixMode = 1;
+    ASSERT_TRUE(Draw().HasValue());
+    EXPECT_EQ(View().title, "Arma");
+    EXPECT_EQ(View().name, "nada");
+    EXPECT_FALSE(View().named);
+    EXPECT_EQ(View().rate, "mezcla: 0%");
+    EXPECT_EQ(View().price, "zen 0 (0)");
+    EXPECT_EQ(View().warnings,
+              (std::vector<ChaosWarning>{{0, "ojo con mezcla"}, {1, "puede fallar"}, {2, "o romperse"}}));
+    EXPECT_EQ(Mix().mixPrice, 0u);
+
+    Mix().mixKind = 0xb;
+    Mix().chaosMixMode = 0;
+    ASSERT_TRUE(Draw().HasValue());
+    EXPECT_EQ(View().name, "alas");
+    EXPECT_TRUE(View().named);
+    EXPECT_TRUE(View().warnings.empty());
+
+    Mix().mixKind = 2;
+    Mix().mixLevel = 2;
+    Mix().field7d2dc9d = 5;
+    ASSERT_TRUE(Draw().HasValue());
+    EXPECT_EQ(View().name, "boleto");
+    EXPECT_EQ(View().rate, "mezcla: 75% + 5%");
+    EXPECT_TRUE(View().rateBonus);
+    EXPECT_EQ(View().price, "zen 100,000 (100,000)");
+}
+
+// 0x5ff109..0x5ff280: the built names (0x18 with 1172, 0x16 with 664 and the type − 10, 0xf with "%s %s" and 1412,
+// 0x1c with "%s %s %s" and the cape) and the potions' price (1636, with 590 below); the 5 with warnings 610 and 611.
+TEST_F(ChaosBoxFillTest, TheBuiltNamesAndThePotionPrice)
+{
+    Mix().mixKind = 0x18;
+    Mix().mixWingRate = 40;
+    ASSERT_TRUE(Draw().HasValue());
+    EXPECT_EQ(View().name, "capa");
+    EXPECT_EQ(View().rate, "mezcla: 40%");
+
+    Mix().mixKind = 0x16;
+    ASSERT_TRUE(Draw().HasValue());
+    EXPECT_EQ(View().name, "+ 12 creativo");
+
+    Mix().mixKind = 0xf;
+    ASSERT_TRUE(Draw().HasValue());
+    EXPECT_EQ(View().name, "bendicion crear");
+    EXPECT_EQ(View().potionLine, "o romperse");
+    EXPECT_EQ(View().price, "pocion 100,000 (100,000)");
+
+    Mix().mixKind = 0x1c;
+    Mix().mixCapeKind = 3;
+    ASSERT_TRUE(Draw().HasValue());
+    EXPECT_EQ(View().name, "fenrir lobo crear");
+
+    Mix().mixKind = 0x19;
+    ASSERT_TRUE(Draw().HasValue());
+    EXPECT_EQ(View().name, "cuerno crear");
+
+    Mix().mixKind = 5;
+    ASSERT_TRUE(Draw().HasValue());
+    EXPECT_EQ(View().warnings, (std::vector<ChaosWarning>{{0, "falla uno"}, {1, "falla dos"}}));
+}
+
+// 0x5fecaa..0x5fece7 and 0x5feda3: mode 2 onward sets title 583 without the rate; with the mix requested (0x7d2dc80 at
+// 2), the price at 0 and nothing but the grid and the title. Closed, nothing.
+TEST_F(ChaosBoxFillTest, TheOtherModesAndTheRequestedMix)
+{
+    Mix().chaosMixMode = 2;
+    Grids().chaosMixState = 2;
+    Mix().mixPrice = 77;
+    ASSERT_TRUE(Draw().HasValue());
+    EXPECT_EQ(View().title, "Caos");
+    EXPECT_FALSE(View().taxed);
+    EXPECT_EQ(View().tax, "");
+    EXPECT_TRUE(View().requested);
+    EXPECT_EQ(View().name, "");
+    EXPECT_TRUE(View().warnings.empty());
+    EXPECT_EQ(Mix().mixPrice, 0u);
+
+    m_world->Panels().chaosBox = 0;
+    m_world->GameUi().npcWindowX = 7;
+    ASSERT_TRUE(Draw().HasValue());
+    EXPECT_FALSE(m_view.has_value());
+    EXPECT_EQ(m_world->GameUi().npcWindowX, 7);
+}
+
+// 0x5fee3a: past the six rates the level-8 2 shows the chance 0 (07 Q-C942) and keeps filling; without Text.bmd, the
+// error keeps the title's address.
+TEST_F(ChaosBoxFillTest, AnInvitationPastTheRatesDrawsNoChance)
+{
+    Mix().mixKind = 2;
+    Mix().mixLevel = 8;
+    const auto past = Draw();
+    ASSERT_TRUE(past.HasValue()) << past.Error();
+    EXPECT_EQ(Mix().mixPrice, 1'600'000u);
+    EXPECT_EQ(View().rate, "mezcla: 0%");
+
+    m_drawnTexts = nullptr;
+    const auto missing = Draw();
+    ASSERT_FALSE(missing.HasValue());
+    EXPECT_NE(missing.Error().find("0x5fed39"), std::string::npos) << missing.Error();
 }
 } // namespace

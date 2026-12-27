@@ -50,7 +50,8 @@ struct ChaosBoxView
 {
     std::vector<Ui::GridCell> cells; // 8 × 4, by rows
     std::string title;
-    std::string tax;        // empty in mode 2 and later, whose title is 4 lower
+    std::string tax;        // empty in mode 2 and later
+    bool taxed = false;     // modes 0 and 1: the title is 4 higher and the tax below it, even with an empty text
     bool requested = false; // the mix asked for: nothing below
     std::string name;
     bool named = false; // mezcla; else nada

@@ -104,6 +104,28 @@ constexpr std::string_view HandOffHeader =
     "shop Task 12: the batch at the window's draw. \"in <state>\" and \"out <state>\" are its entry and exit in the\n"
     "recording's scene; \"in frame <name>\" and \"out frame <name>\" the ones of a real GuiScene frame.";
 
+// What a line of after.txt leaves but its texts and their styles.
+[[nodiscard]] std::string WhatIsLeft(const std::string& after)
+{
+    return Client::Tests::WithoutTheTexts(after.substr(0, after.find(" styles=")));
+}
+
+// The chaos box is drawn by its document: its quads.txt is what the ported window drew, which its pixel test reads, and
+// here only what each draw leaves is compared (the texts are the view test's).
+void ExpectWhatTheBoxLeaves(const Window& window, const std::vector<RecordedCase>& drawn,
+                            const std::vector<std::string>& after)
+{
+    const std::vector<RecordedCase> quads = Client::Tests::ReadRecordedCases(DataOf(window, "quads.txt"));
+    const std::vector<std::string> recorded = Client::Tests::ReadLines(DataOf(window, "after.txt"));
+    ASSERT_EQ(quads.size(), drawn.size());
+    ASSERT_EQ(recorded.size(), after.size());
+    for (std::size_t at = 0; at < drawn.size(); ++at)
+    {
+        EXPECT_EQ(drawn[at].handOff, quads[at].handOff) << drawn[at].name;
+        EXPECT_EQ(WhatIsLeft(after[at]), WhatIsLeft(recorded[at])) << drawn[at].name;
+    }
+}
+
 class ChaosRecordingTest : public Client::Tests::GoldenDataTest
 {
 protected:
@@ -136,13 +158,17 @@ TEST_F(ChaosRecordingTest, TheWindowsDrawAndLeaveWhatWasRecorded)
             for (const Client::Core::PixelSize screen : Screens)
             {
                 const PieceDrawing drawing = Drawn(state, screen);
-                EXPECT_EQ(drawing.vertices.empty(),
-                          state.name.ends_with("-cerrada") || state.name.ends_with("-cerrado"))
-                    << state.name;
+                const bool nothing = window.piece == ShopPiece::ChaosBox || state.name.ends_with("-cerrado");
+                EXPECT_EQ(drawing.vertices.empty(), nothing) << state.name;
                 quads.push_back(
                     {.name = state.name, .screen = screen, .vertices = drawing.vertices, .handOff = drawing.out});
                 after.push_back(std::format("{} {}x{} {}", state.name, screen.width, screen.height, drawing.after));
             }
+        }
+        if (window.piece == ShopPiece::ChaosBox)
+        {
+            ExpectWhatTheBoxLeaves(window, quads, after);
+            continue;
         }
         for (const std::string& differ :
              Client::Tests::CompareOrRecord(DataOf(window, "quads.txt"), quads, QuadsHeader))
@@ -178,11 +204,21 @@ TEST_F(ChaosRecordingTest, EveryStateDiffersFromItsTwin)
     {
         const std::vector<PieceState> states = window.states();
         std::vector<Looks> looks;
+        const std::vector<RecordedCase> recorded = Client::Tests::ReadRecordedCases(DataOf(window, "quads.txt"));
+        const std::vector<std::string> after = Client::Tests::ReadLines(DataOf(window, "after.txt"));
         for (const PieceState& state : states)
         {
             Looks& ofState = looks.emplace_back();
             for (const Client::Core::PixelSize screen : Screens)
-                ofState.drawings.push_back(Drawn(state, screen));
+            {
+                PieceDrawing& drawing = ofState.drawings.emplace_back(Drawn(state, screen));
+                if (window.piece != ShopPiece::ChaosBox)
+                    continue;
+                // What the ported box drew and wrote.
+                const std::size_t at = (looks.size() - 1) * Screens.size() + ofState.drawings.size() - 1;
+                drawing.vertices = recorded.at(at).vertices;
+                drawing.after = after.at(at);
+            }
         }
         const auto rootOf = [](const PieceState& state) { return state.sameAs.empty() ? state.name : state.sameAs; };
         for (std::size_t one = 0; one < states.size(); ++one)
