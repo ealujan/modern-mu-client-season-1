@@ -1,0 +1,78 @@
+<rml>
+<head>
+    <link type="text/rcss" href="../season1/tienda-personal.rcss"/>
+    <link type="text/rcss" href="../season1/celdas.rcss"/>
+    <!-- This skin has "open" and "close" swapped and the shop's title 10 lower; the rest is season1's. -->
+    <style>
+        body #open { left: 105dp; }
+        body #close { left: 30dp; }
+        body #title { top: 75dp; }
+    </style>
+</head>
+<body data-model="personalShop">
+<!-- 18. 0x5f3030, from the window's corner. -->
+<div id="window" mu-zone="window">
+    <!-- 0x5ee220: the two backgrounds. -->
+    <mu-img id="back-top" src="Data/Interface/Item_Back01.jpg" mode="alpha" uv="0 0 0.7421875 1"/>
+    <mu-img id="back-bottom" src="Data/Interface/Item_Back02.jpg" mode="alpha" uv="0 0 0.7421875 0.69140625"/>
+    <mu-text id="title-text" font="bold" text-color="ffdcdcdc" background="ff141414" box="120" mode="alpha"
+             data-attr-text="title"/>
+    <!-- 0x5f310f, with the own shop: the strip, untextured, green with the shop open and red closed, and its text. -->
+    <mu-rect id="strip" data-if="own" mode="alpha-notest" data-attr-color="open ? '0.1 0.8 0.1 0.6' : '0.6 0 0 0.8'"
+             data-style-height="statusHeight + 'dp'"/>
+    <mu-text id="status" data-if="own" font="bold" box="150" mode="alpha"
+             data-attr-text-color="open ? 'be000000' : 'ffffffff'" data-attr-text="status"/>
+    <!-- 0x5f3238: the shop's title over the zen's background, which the own shop draws with no blend: its strip ends
+         so. -->
+    <div id="title">
+        <mu-img id="title-back" src="Data/Interface/Item_Money.jpg" data-attr-mode="own ? 'opaque' : 'alpha'"
+                uv="0 0 0.8828125 0.5625"/>
+        <mu-text id="name" font="bold" text-color="ff0de90d" box="150" mode="alpha" data-attr-text="name"/>
+        <div id="title-zone" mu-zone="title"></div>
+    </div>
+    <!-- 0x5e3660: the 8 × 4 boxes, Item_box empty and InventoryBox2 with an item, with no blend. -->
+    <div id="grid">
+        <div data-for="item : cells" class="cell">
+            <mu-img data-if="item.filled" src="Data/Interface/InventoryBox2.jpg" mode="opaque" uv="0 0 0.625 0.6666667"
+                    data-attr-mark="item.mark"/>
+            <mu-img data-if="!item.filled" src="Data/Interface/Item_box.jpg" mode="opaque" uv="0 0 1 1"
+                    data-attr-mark="item.mark"/>
+        </div>
+    </div>
+    <!-- 0x5f33ac, with the own shop: open or apply, and close, grey with the shop closed. A button is one div: its art,
+         its text and its zone, which a skin moves with one rule. -->
+    <div id="open">
+        <mu-img class="art" data-if="own" src="Data/Interface/text_button.jpg" mode="alpha" uv="0 0 0.875 0.75"/>
+        <mu-text class="label" data-if="own" font="bold" text-color="ff19ccff" box="52" mode="alpha"
+                 data-attr-text="openLabel"/>
+        <div id="open-zone" mu-zone="open"></div>
+    </div>
+    <div id="close">
+        <mu-img class="art" data-if="own" src="Data/Interface/text_button.jpg" mode="alpha" uv="0 0 0.875 0.75"/>
+        <mu-text class="label" data-if="own" font="bold" box="52" mode="alpha"
+                 data-attr-text-color="open ? 'ff19ccff' : 'ffaaaaaa'" data-attr-text="closeLabel"/>
+        <div id="close-zone" mu-zone="close"></div>
+    </div>
+    <!-- 0x5f34fe: the pulsing warning (`pulse` is its alpha), the five lines of the own shop or another's and the two
+         that pulse. -->
+    <mu-text id="warning" class="line" font="bold" background="ff141414" mode="alpha" data-attr-text="warning"
+             data-attr-text-color="pulse + '0000d2'"/>
+    <mu-text id="first-line" class="line" data-if="linesShown" font="bold" text-color="ff96dcff" background="ff141414"
+             mode="alpha" data-attr-text="firstLine"/>
+    <mu-text id="second-line" class="line" data-if="linesShown" font="bold" text-color="ff96dcff" background="ff141414"
+             mode="alpha" data-attr-text="secondLine"/>
+    <mu-text id="third-line" class="line" data-if="linesShown" font="bold" text-color="ff96dcff" background="ff141414"
+             mode="alpha" data-attr-text="thirdLine"/>
+    <mu-text id="fourth-line" class="line" data-if="linesShown" font="bold" text-color="ff96dcff" background="ff141414"
+             mode="alpha" data-attr-text="fourthLine"/>
+    <mu-text id="fifth-line" class="line" data-if="linesShown" font="bold" text-color="ff96dcff" background="ff141414"
+             mode="alpha" data-attr-text="fifthLine"/>
+    <mu-text id="first-pulsing" class="line" data-if="linesShown" font="bold" background="ff141414" mode="alpha"
+             data-attr-text="firstPulsing" data-attr-text-color="pulse + '0000d2'"/>
+    <mu-text id="second-pulsing" class="line" data-if="linesShown" font="bold" background="ff141414" mode="alpha"
+             data-attr-text="secondPulsing" data-attr-text-color="pulse + '0000d2'"/>
+    <!-- Where the game picks and drops, from the window's corner; the title and the buttons hold their own zones. -->
+    <div id="grid-zone" mu-zone="grid"></div>
+</div>
+</body>
+</rml>

@@ -48,6 +48,8 @@
 #include "Social/SocialState.h"
 #include "Tables/TablesState.h"
 #include "Hud/MoveWindowView.h"
+#include "Hud/PersonalShopView.h"
+#include "Hud/TradeView.h"
 #include "Ui/DialogView.h"
 #include "Ui/ChatInput.h"
 #include "Ui/CursorView.h"
@@ -122,6 +124,8 @@ struct RuntimeStates
     // The party's documents (its window, list and life bars) and the commands' window's: the same, for their stages.
     Party::PartyWindowState partyWindow{};
     Hud::CommandsPorts commandsPorts{};
+    Hud::TradePorts tradePorts{};
+    Hud::PersonalShopPorts personalShopPorts{};
     // The dialogs' documents: the same, for the dialogs' stage.
     Ui::DialogPorts dialogPorts{};
     Hud::MovePorts movePorts{};

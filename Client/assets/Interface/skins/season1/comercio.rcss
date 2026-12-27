@@ -1,0 +1,69 @@
+/*
+ * season1's trade (0x5f3b40) on the Right canvas: one dp is a reference unit, and every place and size is the ported
+ * drawing's own number from the window's corner, at 260, 0. The document takes no input: the game keeps every press,
+ * and reads the places it clicks from the zones (mu-zone) below.
+ *
+ * A cell's kind (`mark`) is a word the model gives; celdas.rcss gives each kind its colour.
+ */
+
+body {
+    width: 640dp;
+    height: 480dp;
+    pointer-events: none;
+}
+
+mu-img, mu-text, div {
+    position: absolute;
+    display: block;
+}
+
+#window { left: 260dp; top: 0dp; width: 190dp; height: 433dp; }
+
+/* The window's two backgrounds, 190 wide, and the line. */
+#back-top { left: 0dp; top: 0dp; width: 190dp; height: 256dp; }
+#back-bottom { left: 0dp; top: 256dp; width: 190dp; height: 177dp; }
+#line { left: 0dp; top: 225dp; width: 190dp; height: 10dp; }
+
+/* The two grids, 8 × 4 cells of 20 (celdas.rcss places them). */
+#other-grid, #other-grid-zone { left: 15dp; top: 70dp; width: 160dp; height: 80dp; }
+#own-grid, #own-grid-zone { left: 15dp; top: 270dp; width: 160dp; height: 80dp; }
+
+/* The other's guild, out of the window to its left, and the title in a box of 120. */
+.mark { left: -32dp; top: 40dp; width: 32dp; height: 32dp; }
+.guild-name { left: 0dp; top: 30dp; }
+#title { left: 35dp; top: 12dp; }
+
+/* The other's OK, and an OK that waits. */
+#other-ok, #other-ok-on { left: 140dp; top: 185dp; width: 24dp; height: 24dp; }
+[ok="esperando"] { mu-tint: 1 0 0 1; }
+
+/* The buttons at the foot, 24 × 24: one rule places each, with its art, its help 13 above and its zone. */
+#money, #ok, #close { width: 24dp; height: 24dp; top: 390dp; }
+#money { left: 26dp; }
+#ok { left: 97dp; }
+#close { left: 137dp; }
+.art, .pressed, #money-zone, #ok-zone, #close-zone { left: 0dp; top: 0dp; width: 24dp; height: 24dp; }
+.help { left: 0dp; top: -13dp; }
+
+/* The zen boxes, 113 × 18, with "Zen" 30 to their left and the amount 10 to their right. */
+.zen-back { left: 50dp; width: 113dp; height: 18dp; }
+.zen-label { left: 20dp; }
+.zen { left: 60dp; }
+#other-zen-back { top: 160dp; }
+#other-zen-label, #other-zen { top: 162dp; }
+#own-zen-back { top: 360dp; }
+#own-zen-label, #own-zen { top: 362dp; }
+
+/* The other's name, the arrow (its top comes from the clock) and the level. */
+#other-name { left: 20dp; top: 45dp; }
+#arrow { left: 140dp; width: 15dp; height: 24dp; mu-tint: 1 0.86 0.58 1; }
+.level { left: 140dp; }
+#level-label { top: 45dp; }
+#level { top: 55dp; }
+
+/* The foot. */
+#hero-name { left: 20dp; top: 250dp; }
+#warning { left: 20dp; top: 185dp; }
+#first-line { left: 45dp; top: 185dp; }
+#second-line { left: 20dp; top: 200dp; }
+#third-line { left: 20dp; top: 215dp; }

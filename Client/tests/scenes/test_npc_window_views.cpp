@@ -65,6 +65,7 @@ using Client::Tests::PieceState;
 using Client::Tests::RecordedCase;
 using Client::Tests::ShopPiece;
 using Client::Tests::ShopScene;
+using Client::Tests::WithoutTheTexts;
 using Client::Ui::HelpView;
 using Client::Ui::ItemMark;
 using Client::Ui::ZenKind;
@@ -462,14 +463,6 @@ std::vector<std::string> RecordedLines(const std::filesystem::path& path)
             lines.push_back(line);
     }
     return lines;
-}
-
-// An after.txt line without the drawn texts, which a fill does not draw.
-std::string WithoutTheTexts(const std::string& line)
-{
-    const std::size_t from = line.find(" texts=");
-    const std::size_t to = line.find(" counts=");
-    return from == std::string::npos || to == std::string::npos ? line : line.substr(0, from) + line.substr(to);
 }
 
 // The fill's rand(), writes and batch are the recorded draw's: with a port that draws nothing, only the texts and the

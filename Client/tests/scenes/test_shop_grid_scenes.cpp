@@ -1007,6 +1007,8 @@ protected:
     }
 };
 
+constexpr std::array<std::string_view, 4> ScriptsReadInPieces{"comercio", "tienda-personal", "otra-tienda", "castillo"};
+
 TEST_P(ShopGridPressTest, ThePressesDoWhatTheyDid)
 {
     std::vector<std::string> played;
@@ -1023,8 +1025,9 @@ TEST_P(ShopGridPressTest, ThePressesDoWhatTheyDid)
     for (const ShopGrid grid : GetParam().grids)
         AddTheFirstSteps(Client::Tests::PlaceOfGrid(grid), played);
     const std::filesystem::path path = DataOf(std::format("presses-{}.txt", GetParam().file));
-    // Senior's window is a document, whose long lines are read from their quads in the pieces the text was cut in.
-    if (std::string_view(GetParam().file) == "castillo")
+    // The trade's, the shops' and Senior's windows are documents, whose lines are read from their quads in the pieces
+    // the text was cut in.
+    if (std::ranges::find(ScriptsReadInPieces, std::string_view(GetParam().file)) != ScriptsReadInPieces.end())
         played = Client::Tests::JoinedAsRecorded(path, std::move(played));
     for (const std::string& differ : Client::Tests::CompareOrRecord(path, played, PressesHeader))
         ADD_FAILURE() << differ;

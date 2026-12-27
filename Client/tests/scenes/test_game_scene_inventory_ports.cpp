@@ -2,6 +2,8 @@
 #include "Core/Log.h"
 #include "Hud/GridNumbersView.h"
 #include "Hud/InventoryView.h"
+#include "Hud/PersonalShopView.h"
+#include "Hud/TradeView.h"
 #include "Kernel/WindowLayouts.h"
 #include "Kernel/WorldState.h"
 #include "Models/Cloth.h"
@@ -125,5 +127,45 @@ TEST_F(GameSceneInventoryPortsTest, DestroyingTheSceneClearsTheNpcWindowsPorts)
     EXPECT_FALSE(m_world.States().npcWindows.ports.showShop);
     EXPECT_FALSE(m_world.States().npcWindows.ports.showVault);
     EXPECT_FALSE(m_world.States().npcWindows.ports.showAgreement);
+}
+
+// And the trade's, in RuntimeStates::tradePorts.
+TEST_F(GameSceneInventoryPortsTest, LeavingTheSceneClearsTheTradePort)
+{
+    Client::Scenes::GameScene scene(Context(), nullptr);
+    m_world.States().tradePorts.show = [](const Client::Hud::TradeView&)
+    { return std::optional<Client::Kernel::TradeLayout>{}; };
+    scene.Leave();
+    EXPECT_FALSE(m_world.States().tradePorts.show);
+}
+
+TEST_F(GameSceneInventoryPortsTest, DestroyingTheSceneClearsTheTradePort)
+{
+    {
+        Client::Scenes::GameScene scene(Context(), nullptr);
+        m_world.States().tradePorts.show = [](const Client::Hud::TradeView&)
+        { return std::optional<Client::Kernel::TradeLayout>{}; };
+    }
+    EXPECT_FALSE(m_world.States().tradePorts.show);
+}
+
+// And the personal shops', in RuntimeStates::personalShopPorts.
+TEST_F(GameSceneInventoryPortsTest, LeavingTheSceneClearsThePersonalShopPort)
+{
+    Client::Scenes::GameScene scene(Context(), nullptr);
+    m_world.States().personalShopPorts.show = [](const Client::Hud::PersonalShopView&)
+    { return std::optional<Client::Kernel::PersonalShopLayout>{}; };
+    scene.Leave();
+    EXPECT_FALSE(m_world.States().personalShopPorts.show);
+}
+
+TEST_F(GameSceneInventoryPortsTest, DestroyingTheSceneClearsThePersonalShopPort)
+{
+    {
+        Client::Scenes::GameScene scene(Context(), nullptr);
+        m_world.States().personalShopPorts.show = [](const Client::Hud::PersonalShopView&)
+        { return std::optional<Client::Kernel::PersonalShopLayout>{}; };
+    }
+    EXPECT_FALSE(m_world.States().personalShopPorts.show);
 }
 } // namespace

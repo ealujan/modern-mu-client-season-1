@@ -6,6 +6,7 @@
 #include "Kernel/ItemState.h"
 #include "Kernel/WorldState.h"
 #include "Render/SpriteVertex.h"
+#include "Render/TextureSlot.h"
 #include "Scenes/GameScene.h"
 #include "Tables/GameData.h"
 #include "Tables/TextTable.h"
@@ -72,6 +73,12 @@ inline constexpr int WindowCornerX = 260;
 inline constexpr int InventoryCornerX = 450;
 inline constexpr int CellUnits = 20;
 inline constexpr int GridCellsAcross = 8;
+
+// The slot of a mark the game painted (Guild::GuildMarkTextures).
+[[nodiscard]] bool IsAGuildMark(Render::TextureSlot slot);
+
+// A line of after.txt without the drawn texts, which are the documents'; a line without them as it is.
+[[nodiscard]] std::string WithoutTheTexts(const std::string& line);
 
 inline constexpr std::array<GridPlace, 9> ShopGrids{{
     {ShopGrid::Shop, "tienda", 275, 50, 15},
@@ -159,7 +166,8 @@ struct PieceDrawing
 
 // The piece drawn over the state: the numbers (stage 28) and, at stage 18, the NPC shop, the vault and window 0x2000
 // (support/ShopNpcScenes.h); the trade and the personal shops
-// (support/TradeScenes.h); the other windows' tasks add theirs.
+// (support/TradeScenes.h); the chaos box (support/ChaosScenes.h) and the trainer
+// (support/TrainerScenes.h).
 [[nodiscard]] PieceDrawing DrawThePiece(ShopScene& scene, const PieceState& state);
 
 // Where stage 27 puts the grids' 3D items over the state: the origins' bits, and the rand() and angles after them.

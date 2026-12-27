@@ -1,0 +1,57 @@
+/*
+ * season1's personal shops window (0x5f3030), the own and another's, on the Right canvas: one dp is a reference unit,
+ * and every place and size is the ported drawing's own number from the window's corner, at 260, 0. The document takes
+ * no input: the game keeps every press, and reads the places it clicks from the zones (mu-zone) below.
+ *
+ * A cell's kind (`mark`) is a word the model gives; celdas.rcss gives each kind its colour.
+ */
+
+body {
+    width: 640dp;
+    height: 480dp;
+    pointer-events: none;
+}
+
+mu-img, mu-text, mu-rect, div {
+    position: absolute;
+    display: block;
+}
+
+#window { left: 260dp; top: 0dp; width: 190dp; height: 433dp; }
+
+/* The window's two backgrounds, 190 wide. */
+#back-top { left: 0dp; top: 0dp; width: 190dp; height: 256dp; }
+#back-bottom { left: 0dp; top: 256dp; width: 190dp; height: 177dp; }
+
+/* The title in a box of 120. */
+#title-text { left: 35dp; top: 12dp; }
+
+/* The own shop's strip, 150 wide and as tall as the game's font says, and its text 2 lower. */
+#strip { left: 20dp; top: 48dp; width: 150dp; }
+#status { left: 20dp; top: 50dp; }
+
+/* The shop's title: its background, the text 7 down and its zone, which a skin moves with one rule. */
+#title { left: 20dp; top: 65dp; width: 150dp; height: 24dp; }
+#title-back, #title-zone { left: 0dp; top: 0dp; width: 150dp; height: 24dp; }
+#name { left: 0dp; top: 7dp; }
+
+/* The grid, 8 × 4 cells of 20 (celdas.rcss places them). */
+#grid, #grid-zone { left: 15dp; top: 110dp; width: 160dp; height: 80dp; }
+
+/* The own shop's buttons, 56 × 24: one rule places each, with its art, its text and its zone. */
+#open, #close { width: 56dp; height: 24dp; top: 396dp; }
+#open { left: 30dp; }
+#close { left: 105dp; }
+.art, #open-zone, #close-zone { left: 0dp; top: 0dp; width: 56dp; height: 24dp; }
+.label { left: 2dp; top: 7dp; }
+
+/* The warning, the five lines and the two that pulse, 15 apart. */
+.line { left: 30dp; }
+#warning { top: 230dp; }
+#first-line { top: 245dp; }
+#second-line { top: 260dp; }
+#third-line { top: 275dp; }
+#fourth-line { top: 290dp; }
+#fifth-line { top: 305dp; }
+#first-pulsing { top: 330dp; }
+#second-pulsing { top: 345dp; }

@@ -79,11 +79,18 @@ public:
     // The colour the last draw of `text` had; none if it was not drawn.
     [[nodiscard]] std::optional<Render::PackedColor> ColorOf(std::string_view text) const
     {
+        const auto style = StyleOf(text);
+        return style ? std::optional<Render::PackedColor>(style->colors.text) : std::nullopt;
+    }
+
+    // The font and colors the last draw of `text` had; none if it was not drawn.
+    [[nodiscard]] std::optional<Render::Text::TextStyle> StyleOf(std::string_view text) const
+    {
         const std::string hex = HexOf(text);
         for (std::size_t at = m_drawn.size(); at > 0; --at)
         {
             if (m_drawn[at - 1] == hex)
-                return m_colors[at - 1];
+                return m_styles[at - 1];
         }
         return std::nullopt;
     }
@@ -97,15 +104,26 @@ public:
         return joined.empty() ? "-" : joined;
     }
 
+    // Each drawn text's font, colour and background, in draw order, joined by "|" ("-" with none): the vertices of the
+    // fake letters name neither.
+    [[nodiscard]] std::string Styles() const
+    {
+        std::string joined;
+        for (const Render::Text::TextStyle& style : m_styles)
+            joined += std::format("{}:{:08x}:{:08x}|", static_cast<int>(style.font), Render::BitsOf(style.colors.text),
+                                  Render::BitsOf(style.colors.background));
+        return joined.empty() ? "-" : joined;
+    }
+
 private:
     void Note(std::string_view text, const Render::Text::TextStyle& style)
     {
         m_drawn.push_back(HexOf(text));
-        m_colors.push_back(style.colors.text);
+        m_styles.push_back(style);
     }
 
     Render::Frame::ITextDrawer& m_inner;
     std::vector<std::string> m_drawn;
-    std::vector<Render::PackedColor> m_colors;
+    std::vector<Render::Text::TextStyle> m_styles;
 };
 } // namespace Client::Tests

@@ -309,6 +309,102 @@ Notes:
 - `window` is the window's corner and size; `checkbox`, `accept`, `back` and `close` count from it. A document
   without a zone keeps the original's box. The original draws nothing where `close` is.
 
+## trade
+
+| Field | Kind |
+| --- | --- |
+| `otherCells` | list of records (filled, mark) |
+| `ownCells` | list of records (filled, mark) |
+| `guilds` | list of records (mark, name) |
+| `title` | string |
+| `otherOkOn` | bool |
+| `otherOkKind` | string |
+| `ownOkOn` | bool |
+| `ownOkKind` | string |
+| `moneyPressed` | bool |
+| `moneyHelpShown` | bool |
+| `moneyHelpText` | string |
+| `okHelpShown` | bool |
+| `okHelpText` | string |
+| `closeHelpShown` | bool |
+| `closeHelpText` | string |
+| `zenLabel` | string |
+| `otherZen` | string |
+| `otherZenKind` | string |
+| `ownZen` | string |
+| `ownZenKind` | string |
+| `otherName` | string |
+| `arrowTop` | exact float |
+| `levelLabel` | string |
+| `level` | string |
+| `levelKind` | string |
+| `heroName` | string |
+| `pulse` | string |
+| `warning` | string |
+| `firstLine` | string |
+| `secondLine` | string |
+| `thirdLine` | string |
+
+Zones:
+
+- `window`
+- `other-grid`
+- `own-grid`
+- `money`
+- `ok`
+- `close`
+
+Notes:
+
+- `window` is the window's corner and size; `other-grid` and `own-grid` (8 x 4 cells) and the buttons `money`, `ok`
+  and `close` count from it. A document without a zone keeps the original's box.
+- `guilds` has an item for each entry of the guild table with the other's guild: `mark` (`game:<slot>`) and `name`.
+- `otherOkKind` and `ownOkKind` are `normal` or `esperando`. `otherZenKind` and `ownZenKind` are `poco` (under
+  100,000), `cien-mil`, `millon` or `diez-millones`. `levelKind` is `nivel-10`, `nivel-50`, `nivel-100`, `nivel-200`
+  or `nivel-300`.
+- `arrowTop` is the arrow's exact top from the window's corner. `pulse` is the warning's alpha as two hex digits.
+
+## personalShop
+
+| Field | Kind |
+| --- | --- |
+| `cells` | list of records (filled, mark) |
+| `title` | string |
+| `own` | bool |
+| `open` | bool |
+| `status` | string |
+| `statusHeight` | int |
+| `name` | string |
+| `openLabel` | string |
+| `closeLabel` | string |
+| `pulse` | string |
+| `warning` | string |
+| `linesShown` | bool |
+| `firstLine` | string |
+| `secondLine` | string |
+| `thirdLine` | string |
+| `fourthLine` | string |
+| `fifthLine` | string |
+| `firstPulsing` | string |
+| `secondPulsing` | string |
+
+Zones:
+
+- `window`
+- `grid`
+- `open`
+- `close`
+- `title`
+
+Notes:
+
+- `window` is the window's corner and size; `grid` (8 x 4 cells), the buttons `open` and `close` and the shop's
+  `title` count from it. A document without a zone keeps the original's box.
+- The zone `title` is where `name` is shown and clicked, not the field `title`. The zone `open` is the button,
+  the field `open` whether the shop is open.
+- `own` is the own shop (the strip and the two buttons), `open` whether it is open and `linesShown` whether the
+  lines are written. `statusHeight` is the strip's height, and `pulse` the warnings' alpha as two hex digits.
+
 ## character
 
 | Field | Kind |
