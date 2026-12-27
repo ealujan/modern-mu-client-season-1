@@ -261,7 +261,8 @@ PieceDrawing DrawTheTrainerPiece(ShopScene& scene, const PieceState& state)
     {
         const Ui::HudCanvasScope right(context, Render::Canvas::Right);
         const auto drawn =
-            PetTrainer::DrawTheTrainer(context, scene.world.States().items, scene.world.States().castleSiege.taxes);
+            PetTrainer::DrawTheTrainer(context, scene.world.States().items, scene.world.States().castleSiege.taxes,
+                                       scene.world.States().npcWindows.trainerPorts);
         EXPECT_TRUE(drawn.HasValue()) << state.name << ": " << drawn.Error();
     }
     drawing.out = HandOffOf(scene.sprites);
