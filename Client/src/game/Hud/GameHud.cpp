@@ -36,7 +36,7 @@
 #include "Ui/CursorView.h"
 #include "Ui/GameCursor.h"
 #include "CastleSiege/CastleWindows.h"
-#include "Events/Crywolf/CrywolfInterfaceDrawing.h"
+#include "Events/Crywolf/CrywolfFill.h"
 #include "Events/EventMapObject.h"
 #include "Events/EventChipWindow.h"
 #include "Events/EventDrawing.h"
@@ -1895,9 +1895,9 @@ Core::Expected<void, std::string> DrawUpToTheMeters(Frame& frame, BarView& bar)
     // 20. 0x5a9290.
     FillTheBottomBar(frame, bar);
     ShowTheLayer(frame, BarLayer::Fondo, bar);
-    // 21. 0x4365c0: the Crywolf interface (Events/Crywolf/CrywolfInterfaceDrawing), which always starts with
+    // 21. 0x4365c0: the Crywolf interface (Events/Crywolf/CrywolfFill), which always starts with
     // 0x620a00(1); the trace shows it before the experience.
-    if (auto crywolf = Events::Crywolf::DrawTheCrywolfInterface(context); !crywolf.HasValue())
+    if (auto crywolf = Events::Crywolf::DrawTheCrywolfInterface(context, frame.states.events); !crywolf.HasValue())
         return crywolf;
     // 22. 0x5aa9a0.
     DrawTheChatInput(frame);
@@ -1916,8 +1916,8 @@ Core::Expected<void, std::string> DrawUpToTheMainBar(Frame& frame, BarView& bar)
     if (auto siege = CastleSiege::DrawTheBattleSkill(context, frame.states.castle, Tooltips::DrawTheSkillTooltip);
         !siege.HasValue())
         return siege;
-    // 26. 0x436240: the text color and the window of the Crywolf contract (Events/Crywolf/CrywolfInterfaceDrawing).
-    if (auto contract = Events::Crywolf::DrawTheCrywolfContract(context); !contract.HasValue())
+    // 26. 0x436240: the text color and the window of the Crywolf contract (Events/Crywolf/CrywolfFill).
+    if (auto contract = Events::Crywolf::DrawTheCrywolfContract(context, frame.states.events); !contract.HasValue())
         return contract;
     // 27. and 28. 0x5ac120 and 0x5f7840.
     if (auto ui3D = DrawTheUi3D(frame); !ui3D.HasValue())

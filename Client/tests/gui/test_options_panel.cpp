@@ -1,4 +1,6 @@
 #include "Gui/CastleDocuments.h"
+#include "Gui/CrywolfModel.h"
+#include "Gui/CrywolfWindows.h"
 #include "Gui/SiegeDocuments.h"
 #include "Gui/ChatWindows.h"
 #include "Gui/DialogPanelFields.h"
@@ -976,7 +978,7 @@ TEST_F(OptionsPanelTest, APanelBuiltAgainKeepsItsChangesWaitingForAccept)
 // the pet's, the quest's, the party's, the commands', the duel's, the guild's and the old windows' (social), the
 // login's seven (front end Task 4), the selection's four (front end Task 6; its menu and notice are the login's
 // models), the two loading screens' (front end Task 8), the chat's two (chat Task 5), the messages' (chat Task 7), the
-// notices' (chat Task 9), the heads' (chat Task 11) and the tooltips' four, the events' and the castle's.
+// notices' (chat Task 9), the heads' (chat Task 11) and the tooltips' four, the events', the castle's and Crywolf's.
 TEST_F(OptionsPanelTest, ContractsFileListsTheModels)
 {
     const std::filesystem::path file = Tests::RepoDataDir().parent_path() / "Interface" / "contracts.md";
@@ -1020,6 +1022,7 @@ TEST_F(OptionsPanelTest, ContractsFileListsTheModels)
     EventModel events;
     CastleModel castle;
     SiegeModel siege;
+    CrywolfModel crywolf;
     Tests::SkinDocuments documents({1024, 768});
     const std::unique_ptr<LoginWindows> login = documents.OpenWindows<LoginWindows>();
     ASSERT_NE(login, nullptr);
@@ -1035,7 +1038,7 @@ TEST_F(OptionsPanelTest, ContractsFileListsTheModels)
     const std::string skillTooltipNotes = TooltipContractNotesOf(TooltipDocument::Skill);
     const std::string setTooltipNotes = TooltipContractNotesOf(TooltipDocument::Set);
     const std::string helpsNotes = TooltipContractNotesOf(TooltipDocument::Helps);
-    const std::array<ModelContract, 50> models{{{m_model, OptionsActions},
+    const std::array<ModelContract, 51> models{{{m_model, OptionsActions},
                                                 {keepModel, KeepScreenActions},
                                                 {bar.Model(), {}},
                                                 {inventory.Model(), {}, {}, InventoryContractNotes},
@@ -1086,6 +1089,7 @@ TEST_F(OptionsPanelTest, ContractsFileListsTheModels)
                                                 {events.Model(), {}, {}, EventContractNotes},
                                                 {castle.Model(), {}, {}, CastleContractNotes},
                                                 {siege.Model(), {}, {}, SiegeContractNotes},
+                                                {crywolf.Model(), {}, {}, CrywolfContractNotes},
                                                 {cursor.Value()->Model(), {}, {}, CursorContractNotes},
                                                 {mapBanner.Value()->Model(), {}}}};
 

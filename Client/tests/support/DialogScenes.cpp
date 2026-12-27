@@ -4,7 +4,7 @@
 #include "ChaosMix/ChaosMixState.h"
 #include "Core/Expected.h"
 #include "Core/PixelSize.h"
-#include "Events/Crywolf/CrywolfInterfaceDrawing.h"
+#include "Events/Crywolf/CrywolfFill.h"
 #include "Guild/GuildDrawing.h"
 #include "Hud/Dialogs/GameDialogDrawing.h"
 #include "Hud/GameHud.h"
@@ -338,7 +338,7 @@ Core::Expected<void, std::string> DrawTheNextPiece(DialogScene& scene, const Dia
     {
         PrepareTheNextPiece(scene.world, DialogPiece::PanelDialog);
         const Ui::HudCanvasScope canvas(context, Render::Canvas::Hud);
-        return Events::Crywolf::DrawTheCrywolfInterface(context);
+        return Events::Crywolf::DrawTheCrywolfInterface(context, scene.world.States().events);
     }
     case DialogPiece::Move:
     {
