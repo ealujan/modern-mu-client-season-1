@@ -11,6 +11,7 @@
 #include "Terrain/TerrainLighting.h"
 #include "Data/Terrain/TerrainLight.h"
 
+#include <array>
 #include <cstdint>
 #include <filesystem>
 #include <memory>
@@ -130,7 +131,13 @@ struct WorldTileTexture
 // GL_CLAMP and sixth argument 1. Effect\cloudLight.jpg at 0x623 (the sprite of 0x6063d0). The others, none.
 [[nodiscard]] std::vector<WorldTileTexture> IcarusObjectTextures(std::uint8_t map);
 
-// 0x617ff6/0x618016: World31\\Map1/2.jpg, the castle minimaps, only when loading map 30.
+// 0x617ff6/0x618016: World31\\Map1/2.jpg, the castle minimaps, LINEAR/CLAMP: map 30's loader uploads them and the
+// minimap's document names them (Assets::ArtSamplingSets).
+inline constexpr std::array<Data::Textures::TextureSetEntry, 2> SiegeMapTextureSet{{
+    {"World31\\Map1.jpg", 0x69d, {Data::Textures::Filter::Linear, Data::Textures::Wrap::Clamp}},
+    {"World31\\Map2.jpg", 0x69e, {Data::Textures::Filter::Linear, Data::Textures::Wrap::Clamp}},
+}};
+// Them as map 30's load asks for them; none on another map.
 [[nodiscard]] GAME_API std::vector<WorldTileTexture> CastleSiegeTextures(std::uint8_t map);
 
 // 0x6189e9..0x618a18: Kalima's water, Object25\\water1.tga at 0x23 and water2.jpg at 0x24, loaded before 0x61a92a

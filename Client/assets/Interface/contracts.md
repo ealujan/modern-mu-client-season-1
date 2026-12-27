@@ -2207,6 +2207,121 @@ Notes:
   craft 7; `grilla`, the craft's cells, and `cerrar`. The craft's window is `ventana` moved 3 units to the right
   and its grid starts 2 units above `grilla`. The game reads nothing from `solapa`, `puerta` and `estatua`.
 
+## asedio
+
+| Field | Kind |
+| --- | --- |
+| `mode` | int |
+| `title` | string |
+| `note0` | string |
+| `note1` | string |
+| `note2` | string |
+| `action` | string |
+| `actionOn` | bool |
+| `font` | string |
+| `textColor` | string |
+| `background` | string |
+| `blend` | string |
+| `closeHelpShown` | bool |
+| `closeHelpText` | string |
+| `choices` | list of records (text, kind) |
+| `gateShown` | bool |
+| `gateTitle` | string |
+| `gateNote0` | string |
+| `gateNote1` | string |
+| `gateNote2` | string |
+| `opened` | bool |
+| `lit` | bool |
+| `gateAction` | string |
+| `gateHelpShown` | bool |
+| `gateHelpText` | string |
+| `skillShown` | bool |
+| `enough` | bool |
+| `iconUv` | string |
+| `points` | int |
+| `cost` | int |
+| `up` | string |
+| `down` | string |
+| `helpShown` | bool |
+| `helpText` | string |
+| `clockShown` | bool |
+| `dot` | bool |
+| `clockX` | int |
+| `clockY` | int |
+| `hours` | int |
+| `minutes` | int |
+| `firstShown` | bool |
+| `first` | string |
+| `secondShown` | bool |
+| `second` | string |
+| `panelShown` | bool |
+| `x` | int |
+| `y` | int |
+| `zoom` | int |
+| `panelTint` | string |
+| `rowTint` | string |
+| `mapMode` | string |
+| `mapUv` | string |
+| `percent` | int |
+| `dotPoints` | string |
+| `memberPoints` | string |
+| `hands` | list of records (left, top, number, art, width, height, uv, tint, digits) |
+| `marks` | list of records (left, top, number, art, width, height, uv, tint, digits) |
+| `commander` | bool |
+| `rows` | list of records (number, chosen, width, height, uv) |
+| `menuShown` | bool |
+| `menuTop` | int |
+| `menuLit0` | bool |
+| `menuLit1` | bool |
+| `menuLit2` | bool |
+
+Zones:
+
+- `ventana`
+- `arma`
+- `accion`
+- `accion-clic`
+- `cerrar`
+- `barra`
+- `icono`
+- `subir`
+- `bajar`
+- `panel`
+- `mapa`
+- `zoom`
+- `opacidad`
+- `opacidad-clic`
+- `fila`
+- `orden`
+- `ayuda`
+
+Notes:
+
+- `mode` is the weapon's (1: three small choices and a big one; 2: two and a big one; other: none, and no
+  title). A choice's `kind` is `normal`, `encima` or `elegida`; the big one is the last. `actionOn` says the
+  weapon's action can be pressed.
+- `font`, `textColor` and `background` are what the weapon's notes, labels and an action that is off are written
+  with: the title's, or what an earlier piece left when the mode has no title.
+- `blend` is the blend that the weapon's window finds (`alpha`, `opaque` or `additive`): what it draws before
+  its first choice, and all of it in a mode without choices, goes out with it.
+- `opened` is the gate's door and `lit` says the mouse is on its action.
+- `enough` says the hero has the skill's points; `up` and `down` are `normal` or `apretada`, or empty for no
+  arrows. `iconUv` is the skill's art in its atlas, as `uv` of `mu-img` takes it.
+- The clock's `clockX` and `clockY` are where the server's clock stands, and `dot` its blinking colon.
+- Zones: the weapon's `ventana`, `arma` (0 to 3, each choice's box, the big one last), `accion`, `accion-clic`
+  (what the game clicks) and `cerrar`; the gate's `ventana`, `accion`, `accion-clic` (what lights it and the
+  game clicks) and `cerrar`; the skill's `barra` (where the wheel and the arrows count), `icono` (its tooltip
+  goes 30 to its right and 65 under its top), `subir`, `bajar` and `ayuda` (where the mouse shows the help). A
+  box a document lacks stays the original's.
+- The minimap: `x` and `y` are its corner and `mapUv` the map's crop. `dotPoints` (the actors and the hero) and
+  `memberPoints` are `mu-dots`' points, a dot's colour the number of its kind: `neutral`, `amigo`, `enemigo`,
+  `npc`, `heroe`, `miembro`, `miembro-1`, `miembro-2` and `miembro-sin-color` (white at the panel's alpha).
+  `panelTint` is white at that alpha and `rowTint` a row's that is not chosen. A mark (and
+  the one in the hand, `hands`) has its `art`, empty past the order 7, its `uv`, its `tint` and the size of its
+  number's `digits`; a row says whether it is `chosen`, with its highlight's size and `uv`.
+- Zones of the minimap: `panel` (over it the mouse is on the interface), `mapa` (moved, not resized: its side
+  is the map's scale), `zoom`, `opacidad` (the figure), `opacidad-clic`, `fila` (0 to 6) and `orden` (0 to 2).
+
 ## damage
 
 | Field | Kind |
