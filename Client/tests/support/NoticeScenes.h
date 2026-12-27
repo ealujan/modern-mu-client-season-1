@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Core/PixelSize.h"
+#include "Events/EventNoticeView.h"
 #include "Kernel/ActorState.h"
 #include "Kernel/CrywolfGlobals.h"
 #include "Kernel/GuildBattle.h"
@@ -51,9 +52,33 @@ struct NoticeInputs
     std::uint32_t elapsed = 0;
 };
 
-// One state's draw of one piece, between its seams of the HUD's frame.
+// What the event notices' ports were given: their documents draw these.
+struct HeldNoticeViews
+{
+    std::optional<Events::CountdownView> countdown{};
+    std::optional<Events::CastlePointsView> points{};
+    std::optional<Events::EventTimeView> time{};
+    // The layers in the order they were shown.
+    std::vector<Events::NoticeLayer> layers{};
+};
+
+[[nodiscard]] inline Events::NoticeViews ViewsOf(const HeldNoticeViews& held, Events::NoticeLayer layer)
+{
+    Events::NoticeViews views;
+    if (layer == Events::NoticeLayer::Countdown && held.countdown)
+        views.countdown = &*held.countdown;
+    if (layer == Events::NoticeLayer::CastlePoints && held.points)
+        views.points = &*held.points;
+    if (layer == Events::NoticeLayer::EventTime && held.time)
+        views.time = &*held.time;
+    return views;
+}
+
+// One state's draw of one piece, between its seams of the HUD's frame. The notices draw no quads of their own: `shown`
+// is what their documents draw.
 struct NoticeDrawn
 {
+    HeldNoticeViews shown{};
     std::vector<DrawnVertex> vertices;
     // The batch when the piece starts drawing and the one it leaves.
     BatchHandOff in{};
@@ -84,6 +109,7 @@ public:
         ASSERT_FALSE(m_pollFailure.has_value()) << *m_pollFailure;
     }
     // The open dialog's step alone, with a click pending at (x, y): for a dialog whose drawing is not ported (0xa7).
+    // The click stays as the step left it.
     void StepTheDialog(int x, int y);
     // The hero walks to another map as the server moves him (1C).
     void GoTo(std::uint8_t map)
@@ -140,6 +166,8 @@ struct NoticeState
 };
 
 [[nodiscard]] std::span<const NoticeState> NoticeStates();
+// The state whose drawing quads.txt holds for `name`: itself, or the last of its chain of twins.
+[[nodiscard]] std::string RootOf(std::string name);
 
 // The whole of Crywolf's interface, the event object, the trap area, the event time, the outcome, the dialog, the
 // clicks, and the DC.

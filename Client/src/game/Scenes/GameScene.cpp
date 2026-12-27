@@ -71,7 +71,7 @@ namespace Client::Scenes
 {
 namespace
 {
-// The documents of the event NPC windows and of the castle's.
+// The documents of the event NPC windows, the castle's and the event notices.
 Core::Expected<void, std::string> OpenTheEventAndCastleWindows(GameFrame& frame)
 {
     if (auto opened = OpenTheEventWindows(frame); !opened.HasValue())
@@ -80,7 +80,9 @@ Core::Expected<void, std::string> OpenTheEventAndCastleWindows(GameFrame& frame)
         return opened;
     if (auto opened = OpenTheSiegeDocuments(frame); !opened.HasValue())
         return opened;
-    return OpenTheCrywolfWindows(frame);
+    if (auto opened = OpenTheCrywolfWindows(frame); !opened.HasValue())
+        return opened;
+    return OpenTheEventNotices(frame);
 }
 
 // 0x636838: the game camera's yaw on the first step, 0xc2340000.
@@ -238,6 +240,7 @@ GameScene::~GameScene()
     CloseTheCastleWindows(*m_frame);
     CloseTheSiegeDocuments(*m_frame);
     CloseTheCrywolfWindows(*m_frame);
+    CloseTheEventNotices(*m_frame);
     CloseTheOldWindows(*m_frame);
     CloseTheTooltips(*m_frame);
     CloseTheCursor(*m_frame);
@@ -522,6 +525,7 @@ void GameScene::Leave()
     CloseTheCastleWindows(*m_frame);
     CloseTheSiegeDocuments(*m_frame);
     CloseTheCrywolfWindows(*m_frame);
+    CloseTheEventNotices(*m_frame);
     CloseTheOldWindows(*m_frame);
     CloseTheTooltips(*m_frame);
     CloseTheCursor(*m_frame);

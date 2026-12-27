@@ -9,8 +9,10 @@
 #include "Crt/CrtRandom.h"
 #include "Events/Crywolf/CrywolfContract.h"
 #include "Events/Crywolf/CrywolfFill.h"
+#include "Events/EventNoticeFill.h"
+#include "Events/EventNoticeView.h"
 #include "Events/EventsState.h"
-#include "Guild/GuildDrawing.h"
+#include "Core/Windows1252BestFit.h"
 #include "Guild/GuildState.h"
 #include "Hud/BarView.h"
 #include "Hud/GameHud.h"
@@ -226,7 +228,7 @@ public:
     explicit SilencedPorts(Session::RuntimeStates& runtime)
         : m_runtime(runtime), m_party(runtime.partyWindow.ports), m_duel(runtime.social.duelPorts),
           m_chat(runtime.chat.ports), m_bubbles(runtime.chat.bubblePorts), m_siege(runtime.castleSiege.siegePorts),
-          m_guild(runtime.guild.ports)
+          m_guild(runtime.guild.ports), m_notices(runtime.events.noticePorts)
     {
         runtime.partyWindow.ports = {};
         runtime.social.duelPorts = {};
@@ -234,6 +236,7 @@ public:
         runtime.chat.bubblePorts = {};
         runtime.castleSiege.siegePorts = nullptr;
         runtime.guild.ports = nullptr;
+        runtime.events.noticePorts = nullptr;
     }
     ~SilencedPorts()
     {
@@ -243,6 +246,7 @@ public:
         m_runtime.chat.bubblePorts = m_bubbles;
         m_runtime.castleSiege.siegePorts = m_siege;
         m_runtime.guild.ports = m_guild;
+        m_runtime.events.noticePorts = m_notices;
     }
     SilencedPorts(const SilencedPorts&) = delete;
     SilencedPorts& operator=(const SilencedPorts&) = delete;
@@ -257,6 +261,7 @@ private:
     Chat::BubblePorts m_bubbles;
     const CastleSiege::SiegePorts* m_siege;
     const Guild::GuildPorts* m_guild;
+    const Events::NoticePorts* m_notices;
 };
 
 // What the draw writes in the world, put back after a run of which only the hand-off is kept.
@@ -405,7 +410,55 @@ struct FrameOfHud
     Seams seams{};
     // The DC after the whole HUD and the event time.
     std::string end;
+    HeldNoticeViews shown{};
 };
+
+// The texts of a view, noted as the game drew them: mode D, the font and the bytes.
+void NoteTheTexts(TextTap& tap, const Events::NoticeViews& views)
+{
+    using Render::Text::FontKind;
+    const auto note = [&tap](FontKind font, const std::string& text)
+    { tap.Note('D', font, Core::EncodeWindows1252Xp(text).value_or(std::string())); };
+    if (views.countdown != nullptr)
+        note(FontKind::Normal, views.countdown->text);
+    if (views.points != nullptr)
+    {
+        if (!views.points->points.empty())
+            note(FontKind::Bold, views.points->points);
+        note(FontKind::Bold, views.points->title);
+        note(FontKind::BigBold, views.points->time);
+    }
+    if (views.time == nullptr)
+        return;
+    const Events::EventTimeView& time = *views.time;
+    if (!time.time.empty())
+    {
+        note(FontKind::BigBold, time.time);
+        note(FontKind::BigBold, time.time);
+    }
+    if (!time.outcomeShown)
+        return;
+    for (const std::string* text :
+         {&time.title, &time.versus, &time.names[0], &time.names[1], &time.scores[0], &time.scores[1]})
+        note(FontKind::BigBold, *text);
+    for (const Events::VerdictView& line : time.verdict)
+        note(FontKind::BigBold, line.text);
+}
+
+// Keeps the views of the piece under test.
+void Hold(FrameOfHud& frame, Events::NoticeLayer layer, const Events::NoticeViews& views)
+{
+    const bool time = layer == Events::NoticeLayer::EventTime;
+    if (frame.piece != (time ? NoticePiece::Time : NoticePiece::EventObject))
+        return;
+    frame.shown.layers.push_back(layer);
+    if (views.countdown != nullptr)
+        frame.shown.countdown = *views.countdown;
+    if (views.points != nullptr)
+        frame.shown.points = *views.points;
+    if (views.time != nullptr)
+        frame.shown.time = *views.time;
+}
 
 // The whole HUD and the event time on `canvas`, as the 2D pass runs them (0x637660 and 0x637668), cut at the piece's
 // seams by ports of this frame's own.
@@ -429,6 +482,13 @@ void DrawTheFrame(Ui::GameHudContext& context, Kernel::WorldState& world, Canvas
 
     Session::RuntimeStates& runtime = world.States();
     const SilencedPorts silenced(runtime);
+    Events::NoticePorts noticePorts;
+    noticePorts.show = [&](Events::NoticeLayer layer, const Events::NoticeViews& views)
+    {
+        Hold(frame, layer, views);
+        NoteTheTexts(canvas.text, views);
+    };
+    runtime.events.noticePorts = &noticePorts;
     Hud::HeroNoticesPorts notices;
     notices.show = [&](Hud::HeroNoticeLayer layer, const Hud::HeroNoticesView&)
     {
@@ -480,7 +540,7 @@ void DrawTheFrame(Ui::GameHudContext& context, Kernel::WorldState& world, Canvas
     EXPECT_TRUE(done.HasValue()) << (done.HasValue() ? "" : done.Error());
     if (frame.piece == NoticePiece::Time)
         enter();
-    const auto time = Guild::DrawTheEventTimeAndOutcome(context);
+    const auto time = Events::DrawTheEventTimeAndOutcome(context, runtime.events);
     EXPECT_TRUE(time.HasValue()) << (time.HasValue() ? "" : time.Error());
     if (frame.piece == NoticePiece::Time)
         leave(frame.seams.out);
@@ -625,6 +685,7 @@ void NoticeScene::RunTheHud(NoticePiece piece, Core::PixelSize screen, bool seed
     drawn.seededDc = out->dc;
     drawn.vertices = Slice(canvas.Vertices(), frame.seams.in->at, out->at);
     drawn.after = AfterOf(world, frame, *frame.seams.in, *out);
+    drawn.shown = frame.shown;
 }
 
 NoticeDrawn NoticeScene::DrawThePiece(NoticePiece piece, Core::PixelSize screen)
@@ -664,11 +725,7 @@ NoticeDrawn NoticeScene::DrawThePiece(NoticePiece piece, Core::PixelSize screen)
     drawn.seededOut = seededOut;
     drawn.seededDc = seededDc;
     if (crywolfs)
-    {
-        // The seams hold the piece and nothing else: its own function from the same batch draws the same.
-        ExpectTheSameVertices(alone.vertices, drawn.vertices);
         drawn.out = alone.out;
-    }
     return drawn;
 }
 
@@ -708,7 +765,6 @@ void NoticeScene::StepTheDialog(int x, int y)
     const Ui::GameUiContext context{.world = world, .random = random, .input = m_input, .mouseX = x, .mouseY = y};
     const auto stepped = Hud::StepTheGameDialogs(context, Session::HudModuleStatesOf(world));
     EXPECT_TRUE(stepped.HasValue()) << (stepped.HasValue() ? "" : stepped.Error());
-    world.Mouse().pendingClick = false;
 }
 
 std::string NoticeProbe(const GuiScene& scene)

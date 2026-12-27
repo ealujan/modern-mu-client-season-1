@@ -1,5 +1,6 @@
 #include "CastleSiege/SiegeView.h"
 #include "Core/Windows1252.h"
+#include "Events/EventNoticeView.h"
 #include "Hud/TradeView.h"
 #include "Hud/GameHud.h"
 #include "Hud/HeroNoticesView.h"
@@ -548,6 +549,21 @@ protected:
     Client::PersonalShop::ShopSignsView shownSigns;
     bool keepNoticesPort = false;
     std::map<Client::Hud::HeroNoticeLayer, Client::Hud::HeroNoticesView> shownNotices;
+    // What the event object's notices showed on the last frame, with the text colors at that moment.
+    std::optional<Client::Events::CountdownView> shownCountdown;
+    std::optional<Client::Events::CastlePointsView> shownPoints;
+    Client::Render::Text::TextColors countdownColors{};
+    Client::Events::NoticePorts eventNoticePorts{
+        .show = [this](Client::Events::NoticeLayer, const Client::Events::NoticeViews& views)
+        {
+            if (views.countdown != nullptr)
+            {
+                shownCountdown = *views.countdown;
+                countdownColors = world.Hud().textColors;
+            }
+            if (views.points != nullptr)
+                shownPoints = *views.points;
+        }};
 
     void SetUp() override
     {
@@ -1593,30 +1609,29 @@ TEST_F(GameHudTest, TheCastleObjectsDrawTheirPointsAndTime)
         world.CurrentMap() = Client::Maps::MapId{probe.map};
         world.States().events.eventObject =
             Client::Events::EventMapObject{.kind = probe.kind, .field10 = probe.state, .field14 = {900, 1000, 70, 42}};
-        text.texts.clear();
+        world.States().events.noticePorts = &eventNoticePorts;
+        shownPoints.reset();
         const auto drawn = Hud();
         ASSERT_TRUE(drawn.HasValue()) << drawn.Error();
-        const auto line = std::ranges::find(text.texts, points.Value(), &Client::Tests::RecordedText::text);
-        const auto time = std::ranges::find(text.texts, std::string(" 16 : 40"), &Client::Tests::RecordedText::text);
         if (!probe.draws)
         {
-            EXPECT_EQ(line, text.texts.end());
-            EXPECT_EQ(time, text.texts.end());
+            EXPECT_FALSE(shownPoints.has_value());
             EXPECT_EQ(world.States().events.chaosCastleArea, 0xff);
             continue;
         }
-        ASSERT_NE(line, text.texts.end());
-        EXPECT_EQ(line->y, 345);
-        ASSERT_NE(time, text.texts.end());
-        EXPECT_EQ(time->y, 367);
+        ASSERT_TRUE(shownPoints.has_value());
+        EXPECT_EQ(shownPoints->points, Client::Core::DecodeWindows1252(points.Value()));
+        EXPECT_EQ(shownPoints->titleTop, 357);
+        EXPECT_EQ(shownPoints->time, " 16 : 40");
+        EXPECT_EQ(shownPoints->timeTop, 367);
         const bool writes = probe.kind == Client::Events::EventMapKind::ChaosCastle;
         EXPECT_EQ(world.States().events.chaosCastleArea, writes ? 0 : 0xff);
     }
 }
 
 // CL9 milestone 11, 0x40bab0: with +8 from 1 to 14, the entry text with the seconds left of 30 since +0xc
-// (GetTickCount), in 0xffff8080 over 0x80000000 at (10, 0x174). Chaos Castle's 12 takes the 828 (not the 825).
-// Expired, the original's frame turns off +8. In Lorencia, Devias and the event maps.
+// (GetTickCount), in 0xffff8080 over 0x80000000 (its place, (10, 0x174), is the document's). Chaos Castle's 12 takes
+// the 828 (not the 825). Expired, the original's frame turns off +8. In Lorencia, Devias and the event maps.
 TEST_F(GameHudTest, TheEventCountdownDrawsTheSecondsLeftAndExpires)
 {
     const std::optional<std::string_view> format = Client::Ui::TextAt(&*data.text, 828);
@@ -1634,14 +1649,13 @@ TEST_F(GameHudTest, TheEventCountdownDrawsTheSecondsLeftAndExpires)
         world.CurrentMap() = Client::Maps::MapId{map};
         world.States().events.eventObject = Client::Events::EventMapObject{.field08 = 12, .field0c = 1000};
         tickCount = 1000 + 12345;
-        text.texts.clear();
+        world.States().events.noticePorts = &eventNoticePorts;
+        shownCountdown.reset();
         ASSERT_TRUE(Hud().HasValue());
-        const auto countdown = std::ranges::find(text.texts, expected.Value(), &Client::Tests::RecordedText::text);
-        ASSERT_NE(countdown, text.texts.end());
-        EXPECT_EQ(countdown->x, 10);
-        EXPECT_EQ(countdown->y, 0x174);
-        EXPECT_EQ(countdown->style.colors.text, PackedColor{0xffff8080u});
-        EXPECT_EQ(countdown->style.colors.background, PackedColor{0x80000000u});
+        ASSERT_TRUE(shownCountdown.has_value());
+        EXPECT_EQ(shownCountdown->text, Client::Core::DecodeWindows1252(expected.Value()));
+        EXPECT_EQ(countdownColors.text, PackedColor{0xffff8080u});
+        EXPECT_EQ(countdownColors.background, PackedColor{0x80000000u});
 
         tickCount = 1000 + 30001;
         ASSERT_TRUE(Hud().HasValue());

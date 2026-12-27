@@ -9,6 +9,7 @@
 
 #include <gtest/gtest.h>
 
+#include <algorithm>
 #include <array>
 #include <format>
 #include <utility>
@@ -750,5 +751,19 @@ std::span<const NoticeState> NoticeStates()
         return states.Take();
     }();
     return All;
+}
+
+std::string RootOf(std::string name)
+{
+    const std::span<const NoticeState> states = NoticeStates();
+    for (std::size_t steps = 0; steps < states.size(); ++steps)
+    {
+        const auto found =
+            std::ranges::find_if(states, [&name](const NoticeState& state) { return state.name == name; });
+        if (found == states.end() || found->sameAs.empty())
+            break;
+        name = found->sameAs;
+    }
+    return name;
 }
 } // namespace Client::Tests

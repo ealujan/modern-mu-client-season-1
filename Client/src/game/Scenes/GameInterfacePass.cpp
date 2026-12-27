@@ -1,3 +1,4 @@
+#include "Events/EventNoticeFill.h"
 #include "Kernel/GameContext.h"
 
 #include "Actors/ActorPickingBox.h"
@@ -330,7 +331,7 @@ StageResult DrawTheHud(GameInterface& ui)
 StageResult DrawTheEventTime(GameInterface& ui)
 {
     // 0x637668: 0x5a7eb0, the time and the F3 24 outcome, even with the HUD hidden.
-    return Then(Guild::DrawTheEventTimeAndOutcome(ui.hud));
+    return Then(Events::DrawTheEventTimeAndOutcome(ui.hud, ui.hud.world.States().events));
 }
 
 using PortraitDrawer = std::function<Core::Expected<void, std::string>(Ui::OldPortraitPart&)>;

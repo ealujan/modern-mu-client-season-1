@@ -2322,6 +2322,51 @@ Notes:
 - Zones of the minimap: `panel` (over it the mouse is on the interface), `mapa` (moved, not resized: its side
   is the map's scale), `zoom`, `opacidad` (the figure), `opacidad-clic`, `fila` (0 to 6) and `orden` (0 to 2).
 
+## avisos
+
+| Field | Kind |
+| --- | --- |
+| `countdown` | string |
+| `points` | string |
+| `title` | string |
+| `titleTop` | int |
+| `time` | string |
+| `timeTop` | int |
+| `timeKind` | string |
+| `eventTime` | string |
+| `center` | int |
+| `eventKind` | string |
+| `blend` | string |
+| `tint` | string |
+| `outcomeShown` | bool |
+| `background` | string |
+| `outcomeTitle` | string |
+| `versus` | string |
+| `name0` | string |
+| `name1` | string |
+| `nameLeft0` | int |
+| `nameLeft1` | int |
+| `score0` | string |
+| `score1` | string |
+| `verdict` | list of records (text, left, kind) |
+| `okLit` | bool |
+
+Zones:
+
+- `aceptar`
+- `aceptar-clic`
+
+Notes:
+
+- `countdown` is the event's countdown. `points` is empty without a kill target, and `timeKind` is `poco` under
+  five minutes, else `normal`.
+- `eventTime` is the event time's text, empty without one, centred on `center`, its shadow one unit right and
+  down; `eventKind` is `ultimo` in the last minute, else `normal`.
+- `blend` is the blend (`alpha`, `opaque` or `additive`) and `tint` the colour the event time and the outcome's
+  frame are drawn in: what the HUD left. `background` is what the outcome's texts have behind them.
+- Each line of `verdict` stands at `left` with the `kind` `empate`, `primero` or `segundo`.
+- Zones: `aceptar` lights the outcome's button, and `aceptar-clic` is what the game clicks.
+
 ## crywolf
 
 | Field | Kind |
