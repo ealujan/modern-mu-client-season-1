@@ -20,7 +20,9 @@
 #
 # Run 1 is with the GUI draws' uniforms shared on SDL GPU and run 2 without, as the game draws (no gain: not kept).
 # The rule is met (+1.0 ms with 60 names, +3.0 with 300) by the mean, which is the number that means something when the
-# frames come in two sizes (the medians of gpu 60 were +1.49 and +0.65).
+# frames come in two sizes (by the medians, run 1 was over the limit twice: gpu 60 with +1.49, +0.65 in run 2, and
+# opengl 60 with +1.28, whose two halves of the ported frames were 0.77 apart). The test that measured in blocks is not
+# kept in the repository: b6570085 has the version that turns frame by frame.
 #
 # Before, one mu-text per name (2026-12-26 and 27, load about 4 to 5, two runs, 600 pairs):
 run 1

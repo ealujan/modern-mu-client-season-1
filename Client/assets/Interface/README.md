@@ -93,6 +93,7 @@ Algunas ventanas son **una familia**: varios `.rml` que el juego abre juntos.
 | `cursor` | `cursor` | el cursor del mouse, en la entrada, la elección de personaje y el juego |
 | `mapBanner` | `cartel-del-mapa` | el cartel con el nombre del mapa al que entraste |
 | `damage` | `danio` | los números de daño sobre el mundo |
+| `worldLabels` | `textos-del-mundo`, `nombres`, `barras-de-vida` | los textos sobre el mundo, el nombre del monstruo o NPC bajo el mouse y los de los objetos del piso, y las barras de vida de las piedras del asedio |
 
 **Una familia se trae entera.** Si tu piel trae un archivo de la familia, los que faltan no dibujan nada y no tienen
 clic: no salen de season1. La excepción es `oldWindows`: ahí el lugar de cada botón lo decide el juego, así que una
