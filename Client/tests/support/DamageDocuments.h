@@ -4,8 +4,9 @@
 #include "Combat/DamageView.h"
 #include "Core/PixelSize.h"
 #include "Gui/DamageWindow.h"
+#include "Render/TextureSlot.h"
 #include "support/BarArt.h"
-#include "support/DamageScenes.h"
+#include "support/GoldenDir.h"
 #include "support/GuiParity.h"
 #include "support/SkinDocuments.h"
 
@@ -14,7 +15,7 @@
 #include <gtest/gtest.h>
 
 #include <memory>
-#include <string>
+#include <optional>
 #include <utility>
 #include <vector>
 

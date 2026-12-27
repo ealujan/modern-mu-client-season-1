@@ -3,7 +3,9 @@
 #include "Render/TextureSlot.h"
 
 #include <algorithm>
+#include <cstddef>
 #include <cstdint>
+#include <optional>
 #include <span>
 #include <utility>
 #include <vector>
