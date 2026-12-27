@@ -352,6 +352,28 @@ TEST_F(NoticeViewsTest, TheCountdownEndsInTheFill)
     EXPECT_NE(Events().eventObject->field08, 1);
 }
 
+// The countdown sets its own blend and text colors, whatever the batch it finds, and leaves the color alone.
+TEST_F(NoticeViewsTest, TheCountdownSetsItsBlendWhateverItFinds)
+{
+    EventMapObject event;
+    event.kind = EventMapKind::DevilSquare;
+    event.field08 = 1;
+    event.field0c = 1000;
+    Events().eventObject = event;
+    std::map<std::size_t, std::string> countdownTexts = NoticeTexts();
+    for (std::size_t index = 0; index < 2000; ++index)
+        countdownTexts.try_emplace(index, "cuenta");
+    texts = Client::Tests::MakeTextTable(countdownTexts);
+    tick = 1000;
+    sprites.SetBlend(BlendMode::Additive);
+    sprites.SetColor(Color{0.25f, 0.5f, 0.75f, 1.0f});
+    ASSERT_TRUE(Object().HasValue());
+    EXPECT_TRUE(countdown.has_value());
+    EXPECT_EQ(sprites.Blend(), BlendMode::Alpha);
+    EXPECT_EQ(sprites.CurrentColor().red, 0.25f);
+    EXPECT_EQ(world->Hud().textColors.text, PackedColor{0xffff8080u});
+}
+
 // Devil Square (0x40bdb0 is a ret), a castle without a state or outside its maps show nothing and leave the batch.
 TEST_F(NoticeViewsTest, TheCastleShowsNothingOutsideItsMaps)
 {
