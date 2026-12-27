@@ -1,3 +1,6 @@
+#include "App/AuditFrameTarget.h"
+#include "App/CommandLine.h"
+#include "Render/Frame/IFrameTarget.h"
 #include "Main/SceneRuns.h"
 
 #include "App/ClientSettings.h"
@@ -202,6 +205,29 @@ int RunTheClient(const ClientRun& run, const App::Startup& startup, Platform::Sd
     return App::ExitCodeOf(
         client.Exit(), [&window](const std::string& message) { return window.ShowErrorMessage(message); }, log);
 }
+
+// The frame target the client draws on: the run's, or with --audit-gui the audit's in front of it.
+class ClientFrames
+{
+public:
+    ClientFrames(Render::Frame::IFrameTarget& target, const App::CommandLine& commandLine, Core::Log& log)
+        : m_target(target)
+    {
+        if (commandLine.auditGui)
+            m_audit.emplace(target, log);
+    }
+
+    [[nodiscard]] Render::Frame::IFrameTarget& Target()
+    {
+        if (m_audit)
+            return *m_audit;
+        return m_target;
+    }
+
+private:
+    Render::Frame::IFrameTarget& m_target;
+    std::optional<App::AuditFrameTarget> m_audit;
+};
 } // namespace
 
 int RunScenes(const App::Startup& startup, const App::SceneStartup& scenes, GameWindow& gameWindow,
@@ -236,8 +262,9 @@ int RunScenes(const App::Startup& startup, const App::SceneStartup& scenes, Game
                                  gameWindow.Resolutions(), log);
     settings.DriveAudio(audio.get());
     settings.DriveScreen(&gameWindow);
+    ClientFrames clientFrames(frames.Value().frame, startup.commandLine, log);
     App::GameClient client(scenes.data,
-                           App::GameClientDevices{.frame = frames.Value().frame,
+                           App::GameClientDevices{.frame = clientFrames.Target(),
                                                   .textures = backend.Textures(),
                                                   .textMeasure = frames.Value().textMeasure,
                                                   .screenReader = backend.ScreenReader(),

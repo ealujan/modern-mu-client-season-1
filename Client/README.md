@@ -141,6 +141,7 @@ cmake --build --preset linux-x64-debug
 ./build/linux-x64-debug/bin/main              # corre hasta que se cierre la ventana
 ./build/linux-x64-debug/bin/main --frames 60  # dibuja 60 frames y sale
 ./build/linux-x64-debug/bin/main --stats      # FPS y pasos por segundo cada 5 s
+./build/linux-x64-debug/bin/main --audit-gui  # desarrollo: sobre la escena solo arenas y documentos
 ```
 
 Al salir, `Main` imprime los frames y los pasos que corrió. El cliente corre siempre a 60 FPS

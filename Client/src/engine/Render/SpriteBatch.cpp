@@ -20,6 +20,8 @@
 #include <cstddef>
 #include <optional>
 #include <span>
+#include <utility>
+#include <vector>
 
 namespace Client::Render
 {
@@ -56,6 +58,31 @@ void SpriteBatch::Begin(Core::PixelSize screen)
     m_canvas = CanvasTransform{.screen = screen, .area = screen};
     m_vertices.clear();
     m_commands.clear();
+}
+
+std::vector<std::optional<TextureSlot>> SpriteBatch::DropFrom(std::size_t firstVertex,
+                                                              std::span<const TextureSlot> kept)
+{
+    std::vector<std::optional<TextureSlot>> dropped;
+    std::vector<DrawCommand> left;
+    for (const DrawCommand& command : m_commands)
+    {
+        const std::size_t end = command.firstVertex + command.vertexCount;
+        const bool stays = command.texture && std::ranges::find(kept, *command.texture) != kept.end();
+        if (stays || end <= firstVertex)
+        {
+            left.push_back(command);
+            continue;
+        }
+        if (command.firstVertex < firstVertex)
+        {
+            left.push_back(command);
+            left.back().vertexCount = firstVertex - command.firstVertex;
+        }
+        dropped.push_back(command.texture);
+    }
+    m_commands = std::move(left);
+    return dropped;
 }
 
 void SpriteBatch::Restart()

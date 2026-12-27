@@ -9,6 +9,7 @@
 #include "Render/GuiDrawList.h"
 #include "Social/PersonalShopTitles.h"
 #include "Ui/ChatInput.h"
+#include "support/GuiAudit.h"
 #include "support/BarArt.h"
 #include "support/GuiScenes.h"
 #include "support/HeadDocuments.h"
@@ -42,6 +43,12 @@ namespace
 class HeadGameTest : public Client::Tests::GuiScene
 {
 protected:
+    // The events' countdown, which this scene's world shows, is not a document yet.
+    Client::Tests::PortedTexts TextsOfTheScript() const override
+    {
+        return Client::Tests::PortedTexts::Accepted;
+    }
+
     void TheWorld() override
     {
         m_world->Hud().macroTime = Client::Ui::MacroLockSteps;
