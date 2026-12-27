@@ -1,0 +1,43 @@
+<rml>
+<head>
+    <link type="text/rcss" href="gremio.rcss"/>
+</head>
+<body data-model="guild">
+<!-- The score of a war or of a match, over the world. It hangs from the screen's top, which only season1's elements can
+     ask for (canvas="hud-top"), so its letters are the game's. The items read `side` one element below their data-for. -->
+<div data-if="warShown">
+    <div data-for="side : war">
+        <div class="bando" data-style-top="(side.slot * 15 + 4) + 'dp'">
+            <div data-style-left="warLeft + 'dp'">
+                <mu-img class="bando-marca" canvas="hud-top" mode="alpha" uv="0 0 1 1" data-attr-src="side.mark"/>
+            </div>
+            <div data-style-left="warTextLeft + 'dp'">
+                <mu-text class="bando-puntos" canvas="hud-top" font="bold" background="d80f0d0c" mode="alpha"
+                         data-attr-text-color="side.kind == 'equipo' ? 'ffffb38d' : 'ff627af0'"
+                         data-attr-text="side.score"/>
+                <mu-text class="bando-nombre" canvas="hud-top" font="bold" background="d80f0d0c" mode="alpha"
+                         data-attr-text-color="side.kind == 'equipo' ? 'ffffb38d' : 'ff627af0'"
+                         data-attr-text="side.name"/>
+            </div>
+        </div>
+    </div>
+</div>
+<div data-if="soccerShown">
+    <div data-for="side : soccer">
+        <div class="bando" data-style-top="(side.slot * 15 + 4) + 'dp'">
+            <div data-style-left="soccerLeft + 'dp'">
+                <mu-img class="bando-marca" canvas="hud-top" mode="alpha" uv="0 0 1 1" data-attr-src="side.mark"/>
+            </div>
+            <div data-style-left="soccerTextLeft + 'dp'">
+                <mu-text class="bando-puntos" canvas="hud-top" font="bold" background="d80f0d0c" mode="alpha"
+                         data-attr-text-color="side.kind == 'equipo' ? 'ffffb38d' : 'ff627af0'"
+                         data-attr-text="side.score"/>
+                <mu-text class="bando-nombre" canvas="hud-top" font="bold" background="d80f0d0c" mode="alpha"
+                         data-attr-text-color="side.kind == 'equipo' ? 'ffffb38d' : 'ff627af0'"
+                         data-attr-text="side.name"/>
+            </div>
+        </div>
+    </div>
+</div>
+</body>
+</rml>

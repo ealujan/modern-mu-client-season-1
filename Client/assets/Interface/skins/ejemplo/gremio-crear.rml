@@ -1,0 +1,84 @@
+<rml>
+<head>
+    <link type="text/rcss" href="gremio.rcss"/>
+    <link type="text/template" href="boton-ventana.rml"/>
+</head>
+<body data-model="guild">
+<!-- Where the game takes the clicks; they are always here, for the game asks for all of them whatever the page. The
+     cells of the grid are 15 and the palette's 20, as in the original. -->
+<div class="ventana" mu-zone="guildMaster">
+    <div class="zona-cerrar" mu-zone="close"></div>
+    <div class="ancho" id="zona-crear" mu-zone="create"></div>
+    <div class="ancho" id="zona-cambiar" mu-zone="mark"></div>
+    <div class="al-pie de-dos" id="zona-volver" mu-zone="back"></div>
+    <div class="al-pie de-dos" id="zona-seguir" mu-zone="next"></div>
+    <div class="campo-nombre" mu-zone="nameField"></div>
+    <div class="grilla" mu-zone="grid"></div>
+    <div class="paleta" mu-zone="palette"></div>
+</div>
+<!-- The guild master's window, from the corner that the game keeps, which is the zone's. -->
+<div class="marco" data-style-left="createX + 'dp'" data-style-top="createY + 'dp'">
+    <div class="panel"></div>
+    <div class="letra titulo">{{createTitle}}</div>
+    <img class="titulo-raya" src="raya.png"/>
+    <!-- The first page: the question, or the hero's guild, and what can be done. Only here the cross closes. -->
+    <div data-if="createPage == 0">
+        <img class="cerrar" data-class-encima="createCloseHelpShown" src="cerrar.png"/>
+        <img class="emblema" src="gremio-emblema.png"/>
+        <div class="consejo"><p class="fuerte">{{createHasGuild ? createGuildLine : createQuestion}}</p></div>
+        <div class="ancho" id="crear" data-alias-button="createButton"><template src="boton-ventana"/></div>
+        <div class="ancho" id="cambiar" data-alias-button="createMarkButton"><template src="boton-ventana"/></div>
+    </div>
+    <!-- The name: a field, or the guild that changes its mark. -->
+    <div data-if="createPage == 1 || createPage == 2">
+        <div class="letra rotulo" id="nombre-rotulo">{{createNameLabel}}</div>
+        <div class="letra" id="nombre-gremio" data-if="createPage == 2">{{createGuildLine}}</div>
+        <div id="campo" data-if="createPage == 1"></div>
+        <mu-edit class="campo-nombre" data-if="createPage == 1 && createFieldShown" mode="alpha" text-color="ffd6e6ec"
+                 background="00000000" data-attr-text="createFieldText" data-attr-masked="createFieldMasked"
+                 data-attr-multiline="createFieldMultiline" data-attr-first-column="createFieldFirstColumn"
+                 data-attr-caret-row="createFieldCaretRow" data-attr-caret-column="createFieldCaretColumn"
+                 data-attr-selection-start="createFieldSelectionStart"
+                 data-attr-selection-end="createFieldSelectionEnd" data-attr-row-height="createFieldRowHeight"
+                 data-attr-visible-lines="createFieldVisibleLines" data-attr-line-count="createFieldLineCount"/>
+        <!-- The mark's editor: the cells, the colors and the chosen one. The first color is none: a cell without it is
+             dark, and in the palette it is a cross. -->
+        <div id="grilla-pozo"></div>
+        <div class="grilla">
+            <div class="cuadro chico" data-for="cell : createCells" data-style-left="cell.left + 'dp'"
+                 data-style-top="cell.top + 'dp'">
+                <mu-img data-if="cell.mark != createPalette[0].mark" mode="alpha" uv="0 0 1 1" data-attr-src="cell.mark"/>
+            </div>
+        </div>
+        <div class="paleta">
+            <div class="cuadro" data-for="color : createPalette" data-style-left="color.left + 'dp'"
+                 data-style-top="color.top + 'dp'">
+                <mu-img data-if="color.mark != createPalette[0].mark" mode="alpha" uv="0 0 1 1" data-attr-src="color.mark"/>
+                <img class="sin-color" data-if="color.mark == createPalette[0].mark" src="cerrar.png"/>
+            </div>
+        </div>
+        <div id="elegido">
+            <div data-for="color : createChosen">
+                <mu-img data-if="color.mark != createPalette[0].mark" mode="alpha" uv="0 0 1 1" data-attr-src="color.mark"/>
+                <img class="sin-color" data-if="color.mark == createPalette[0].mark" src="cerrar.png"/>
+            </div>
+        </div>
+        <div id="instruccion"><p>{{createFirstRow + ' ' + createSecondRow}}</p></div>
+    </div>
+    <!-- The last page: the new mark and its name, to confirm. -->
+    <div id="nueva" data-if="createPage == 3">
+        <div class="marca-lugar"></div>
+        <div class="marca-borde"></div>
+        <mu-img class="marca" mode="alpha" uv="0 0 1 1" data-attr-src="createNewMark"/>
+        <div class="letra info fuerte" id="info-1">{{createName}}</div>
+    </div>
+    <div data-if="createPage != 0">
+        <div class="corte" id="corte-pie"></div>
+        <div class="al-pie de-dos" id="volver" data-alias-button="createBackButton"><template src="boton-ventana"/></div>
+        <div class="al-pie de-dos" id="seguir" data-alias-button="createNextButton"><template src="boton-ventana"/></div>
+    </div>
+    <div class="borde"></div>
+    <div class="ayuda-cerrar" data-if="createPage == 0 && createCloseHelpShown"><div class="ayuda">{{createCloseHelpText}}</div></div>
+</div>
+</body>
+</rml>
