@@ -57,6 +57,8 @@ struct SiegeInputs
     float worldClock = 0.0f;
     // The milliseconds from the clock's tick to the draw's.
     std::uint32_t elapsed = 0;
+    // The blend the batch enters stage 18 with.
+    Render::BlendMode entered = Render::BlendMode::Opaque;
 };
 
 // What a piece's turn hands the documents' port: the layers it shows, in order, and their views.

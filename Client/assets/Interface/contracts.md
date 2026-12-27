@@ -2082,6 +2082,7 @@ Notes:
 | `font` | string |
 | `textColor` | string |
 | `background` | string |
+| `blend` | string |
 | `closeHelpShown` | bool |
 | `closeHelpText` | string |
 | `choices` | list of records (text, kind) |
@@ -2135,6 +2136,8 @@ Notes:
   weapon's action can be pressed.
 - `font`, `textColor` and `background` are what the weapon's notes, labels and an action that is off are written
   with: the title's, or what an earlier piece left when the mode has no title.
+- `blend` is the blend that the weapon's window finds (`alpha`, `opaque` or `additive`): what it draws before
+  its first choice, and all of it in a mode without choices, goes out with it.
 - `opened` is the gate's door and `lit` says the mouse is on its action.
 - `enough` says the hero has the skill's points; `up` and `down` are `normal` or `apretada`, or empty for no
   arrows. `iconUv` is the skill's art in its atlas, as `uv` of `mu-img` takes it.

@@ -20,6 +20,8 @@
 #include "Audio/SoundId.h"
 #include "CastleSiege/CastleSiegeState.h"
 #include "CastleSiege/SiegeBattleUi.h"
+#include "Protocol/Party/Party.h"
+#include "Social/In/SocialReplies.h"
 #include "Core/ILogSink.h"
 #include "Core/Log.h"
 #include "Crt/CrtRandom.h"
@@ -518,7 +520,7 @@ SiegeDrawn SiegeScene::DrawThePiece(SiegePiece piece, Core::PixelSize screen)
     case SiegePiece::Controls:
     {
         // The weapon's window sets no blend before its background: the batch enters stage 18 opaque.
-        canvas.sprites.SetBlend(Render::BlendMode::Opaque);
+        canvas.sprites.SetBlend(inputs.entered);
         context.hud.textColors.text = Render::PackedColor{0xffff8080u};
         const Ui::HudCanvasScope right(context, Render::Canvas::Right);
         // The turn of the panels' table that draws both.
@@ -979,6 +981,31 @@ Setup Gated(Ui::Point mouse, bool opened = false)
     };
 }
 
+Setup EnteredInAlpha(Setup setup)
+{
+    return [setup](SiegeScene& scene)
+    {
+        setup(scene);
+        scene.inputs.entered = Render::BlendMode::Alpha;
+    };
+}
+
+Setup InAParty(Setup setup)
+{
+    return [setup = EnteredInAlpha(std::move(setup))](SiegeScene& scene)
+    {
+        Protocol::Party::PartyList list;
+        list.members.resize(2);
+        RecordingSink sink;
+        Core::Log log{sink, Core::LogLevel::Debug};
+        Social::In::ApplyPartyList(list, scene.MutableWorld(), log);
+        // Both out of view, so that the HUD draws no life bar over them.
+        for (std::size_t at = 0; at < list.members.size(); ++at)
+            scene.MutableWorld().Party().slots[at].actorIndex = -1;
+        setup(scene);
+    };
+}
+
 void AddTheControls(std::vector<SiegeState>& states)
 {
     const auto add = [&states](std::string name, Setup setup, std::string sameAs = {})
@@ -1021,6 +1048,10 @@ void AddTheControls(std::vector<SiegeState>& states)
     add("arma-1-accion-encima", Armed({.mode = 1, .choice = 1, .mouse = {545, 350}}), "arma-1-elegida-1");
     // A mode the client has no choices for.
     add("arma-3", Armed({.mode = 3}));
+    // By hand: the weapon after a piece that left the batch in alpha, and after a real party.
+    add("a-mano-arma-1-en-alpha", EnteredInAlpha(Armed({.mode = 1})));
+    add("a-mano-arma-3-en-alpha", EnteredInAlpha(Armed({.mode = 3})));
+    add("arma-1-elegida-1-con-grupo", InAParty(Armed({.mode = 1, .choice = 1})));
     add("compuerta-cerrada", Gated({}));
     add("a-mano-compuerta-abierta", Gated({}, true));
     add("compuerta-encima", Gated({545, 350}));
@@ -1353,7 +1384,7 @@ void AddTheMinimap(std::vector<SiegeState>& states)
         [](SiegeScene& scene)
         {
             Mapping({.kind = 2, .opacityClicks = 2})(scene);
-            const std::array<Packets::MinimapMemberFields, 1> members{{{.index = 2, .x = 100, .y = 200}}};
+            const std::array<Packets::MinimapMemberFields, 1> members{{{.index = 2, .x = 150, .y = 200}}};
             scene.Packet(Packets::MinimapMembers(members));
         });
     // A mark whose order has no case takes the measures of the one before it.

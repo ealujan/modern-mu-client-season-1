@@ -31,6 +31,7 @@ struct SiegeFields
     std::string font{"normal"};
     std::string textColor{"ffffffff"};
     std::string background{"00000000"};
+    std::string blend{"opaque"};
     bool closeHelpShown = false;
     std::string closeHelpText;
     bool gateShown = false;

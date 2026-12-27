@@ -54,6 +54,7 @@ template <typename Visit> void EachWeaponField(SiegeFields& shown, const SiegeFi
     visit("font", shown.font, view.font);
     visit("textColor", shown.textColor, view.textColor);
     visit("background", shown.background, view.background);
+    visit("blend", shown.blend, view.blend);
     visit("closeHelpShown", shown.closeHelpShown, view.closeHelpShown);
     visit("closeHelpText", shown.closeHelpText, view.closeHelpText);
 }
@@ -118,6 +119,7 @@ void TakeTheWeapon(SiegeFields& fields, const CastleSiege::SiegeWeaponView& view
     fields.font = std::string(FontNameOf(view.font));
     fields.textColor = HexOf(view.textColor);
     fields.background = HexOf(view.background);
+    fields.blend = view.blend;
     fields.closeHelpShown = view.closeHelp.shown;
     fields.closeHelpText = view.closeHelp.text;
 }
