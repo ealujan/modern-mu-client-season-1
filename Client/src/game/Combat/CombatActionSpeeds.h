@@ -18,4 +18,7 @@ namespace Client::Combat
 void RefreshCombatActionSpeeds(const Kernel::WorldEntryResources& resources);
 // The same with the world and the CRT's rand(): 0x4f4a10 calls it when striking.
 GAME_API void RefreshCombatActionSpeeds(Kernel::WorldState& world, Crt::CrtRandom& random);
+// The speeds alone, with no rand(). In the original the actions on foot have none until the first strike (Q-C87). MuRet
+// sets them on entering the world and with the inventory, so a skill cast before any strike moves the body too.
+void SetCombatActionSpeeds(Kernel::WorldState& world);
 } // namespace Client::Combat

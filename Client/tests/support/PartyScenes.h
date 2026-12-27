@@ -9,7 +9,9 @@
 #include "Kernel/GameProjection.h"
 #include "Kernel/PartyMembers.h"
 #include "Kernel/WorldState.h"
+#include "Render/CanvasTransform.h"
 #include "Render/Frame/TextCacheDrawer.h"
+#include "Render/ScreenLayout.h"
 #include "Render/SpriteBatch.h"
 #include "Render/Text/TextCache.h"
 #include "Tables/GameData.h"
@@ -26,6 +28,7 @@
 #include <glm/ext/vector_float3.hpp>
 
 #include <array>
+#include <cmath>
 #include <cstddef>
 #include <cstdint>
 #include <optional>
@@ -227,7 +230,11 @@ inline void TwoLifeBars(PartyScene& scene, bool hovered)
     if (hovered)
     {
         const auto projected = Kernel::ProjectGamePoint(*scene.projection, glm::vec3{10100.0f, 10200.0f, 100.0f});
-        scene.mouse = Ui::Point{projected.Value().x - 19 + 5, projected.Value().y};
+        // The point is the whole screen's and the mouse the bars' canvas's.
+        const Render::ScreenLayout layout = Render::ScreenLayout::For(scene.sprites.PixelScreen());
+        const float pixel = layout.Transform(Render::Canvas::Projected).X(static_cast<float>(projected.Value().x));
+        const float head = layout.Transform(Render::Canvas::Right).ToReference({pixel, 0.0f}).x;
+        scene.mouse = Ui::Point{static_cast<std::int32_t>(std::lround(head)) - 19 + 5, projected.Value().y};
     }
 }
 

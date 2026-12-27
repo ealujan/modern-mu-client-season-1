@@ -14,13 +14,28 @@
 
 namespace Client::Particles
 {
+namespace
+{
+// Where the way an own step took a particle starts. 0x540112 and 0x544a9d: Swell Life's light is created where its
+// flare stands, the place of the cast, and its first step puts it on its owner's bone, raised by its lift. No draw of
+// the original shows it at the cast's place, so of that step only the lift is a way to spread.
+glm::vec3 StartOfTheWay(const Particle& particle, const ParticleBefore& was)
+{
+    const bool bornInThisStep = particle.type == SwellLifeParticle && particle.subtype == SwellLifeParticleSubtype &&
+                                was.life == SwellLifeParticleLife;
+    if (!bornInThisStep)
+        return was.position;
+    return particle.position - glm::vec3(0.0f, 0.0f, particle.verticalSpeed);
+}
+} // namespace
+
 std::vector<ParticleBefore> BeforeTheOwnSteps(std::span<const Particle> particles)
 {
     std::vector<ParticleBefore> before;
     before.reserve(particles.size());
     for (const Particle& particle : particles)
-        before.push_back(
-            {particle.alive, particle.position, particle.angles, particle.light, particle.scale, particle.rotation});
+        before.push_back({particle.alive, particle.position, particle.angles, particle.light, particle.scale,
+                          particle.rotation, particle.life});
     return before;
 }
 
@@ -38,10 +53,11 @@ void SpreadTheOwnSteps(std::span<Particle> particles, std::span<const ParticleBe
             change = {};
             continue;
         }
+        const glm::vec3 start = StartOfTheWay(particle, was);
         for (glm::vec3::length_type axis = 0; axis < glm::vec3::length(); ++axis)
         {
-            change.motion[axis] = particle.position[axis] - was.position[axis];
-            particle.position[axis] = time.Spread(was.position[axis], particle.position[axis]); // 0x4e98d0
+            change.motion[axis] = particle.position[axis] - start[axis];
+            particle.position[axis] = time.Spread(start[axis], particle.position[axis]); // 0x4e98d0
             change.turn[axis] = Kernel::TurnBetween(was.angles[axis], particle.angles[axis]);
             particle.angles[axis] =
                 time.Spread(particle.angles[axis] - change.turn[axis], particle.angles[axis]); // 0x5446e0

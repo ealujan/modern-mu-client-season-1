@@ -9,6 +9,7 @@
 #include "Core/Log.h"
 #include "Crt/CrtRandom.h"
 #include "Tables/ItemCode.h"
+#include "Tables/PlayerActions.h"
 #include "Tables/PlayerModels.h"
 #include "Tables/GateRecord.h"
 #include "Tables/GateTable.h"
@@ -32,6 +33,7 @@
 #include "Scenes/CharacterSelectScene.h"
 #include "Pets/DarkSpirit.h"
 #include "Actors/FullSetScan.h"
+#include "Actors/PlayerActionSpeeds.h"
 #include "Fauna/FaunaStep.h"
 #include "Fauna/FaunaState.h"
 #include "Weather/GameLeaves.h"
@@ -493,6 +495,28 @@ TEST_F(WorldEntryTest, WithTheSetTablesTheEntryRunsTheWholeRecalculation)
     constexpr int TheSettling = OwnRecordClose + WaitClose + WindowRandoms + StopRandom;
     EXPECT_EQ(tested.cloth.random.State(),
               AfterDraws(Seed, 3 * OwnRecordClose + BeforeTheSettling + TheSettling).State());
+}
+
+// Q-C87: loading Player.bmd leaves the strikes and skills on foot, 0x22 to 0x3f, without a speed, and at 0 the pose
+// freezes on its last key. From the entry on they have 0x4f3f80's, with nobody having struck yet.
+TEST_F(WorldEntryTest, FromTheEntryOnTheSkillsPosesHaveTheirSpeed)
+{
+    Entry tested(m_dataRoot, Seed);
+    const Client::Tables::ItemSetTables sets = NoSets();
+    WorldEntryResources resources = tested.Resources();
+    resources.itemSetTables = &sets;
+    RecordingPublisher publisher;
+
+    const auto entered = ApplyWorldEntry(CableReply(), PlayerKey, resources, publisher);
+
+    ASSERT_TRUE(entered.HasValue()) << entered.Error();
+    const Client::Actors::PlayerActionSpeeds& speeds = tested.world.ActionSpeeds();
+    for (std::size_t action = 0x22; action <= 0x3f; ++action)
+    {
+        EXPECT_GT(speeds.Speed(action, 0.0f), 0.0f) << "action " << action;
+    }
+    constexpr std::size_t InnerAction = Client::Tables::SkillOnFootAction;
+    EXPECT_EQ(speeds.Speed(InnerAction, 0.0f), 0.34f);
 }
 
 // 0x4c4b22..0x4c4b60, at the end: 0x65dc30 (the banner enters with alpha at 0.2 and asks for Interface\lorencia.tga
