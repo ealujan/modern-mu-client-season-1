@@ -3,6 +3,8 @@
 #include "Ui/ChatLog.h"
 #include "Chat/ChatRuntime.h"
 #include "Core/PixelSize.h"
+#include "Hud/GridNumbersView.h"
+#include "Hud/InventoryView.h"
 #include "Input/Key.h"
 #include "Kernel/CursorItem.h"
 #include "Kernel/HudState.h"
@@ -1092,4 +1094,99 @@ TEST_F(TrainerPressTest, ThePressesDoWhatTheyDid)
     TheBoxsCloses();
     Record(Windows[1]);
 }
+
+// The box's document is drawn at its turn: after the inventory and before the trainer, the next window.
+TEST_F(ChaosPressTest, TheChaosBoxIsDrawnAtItsTurn)
+{
+    OpenTheBox();
+    std::vector<std::pair<std::string_view, std::size_t>> shown;
+    Client::Session::RuntimeStates& states = m_world->States();
+    states.inventoryPorts.show = [this, &shown, show = states.inventoryPorts.show](
+                                     Client::Hud::InventoryLayer layer, const Client::Hud::InventoryView& view)
+    {
+        if (layer == Client::Hud::InventoryLayer::Window)
+            shown.emplace_back("inventory", m_guiPoints.size());
+        show(layer, view);
+    };
+    states.chaosMix.ports.show =
+        [this, &shown, show = states.chaosMix.ports.show](const Client::ChaosMix::ChaosBoxView& view)
+    {
+        shown.emplace_back("chaos", m_guiPoints.size());
+        return show(view);
+    };
+    WindowSeam next(*m_world, Client::Ui::TrainerPanel,
+                    [this, &shown]
+                    {
+                        shown.emplace_back("next", m_guiPoints.size());
+                        return BatchHandOff{};
+                    });
+
+    Run("turn");
+
+    ASSERT_GE(shown.size(), 3u);
+    EXPECT_EQ(shown[0].first, "inventory");
+    EXPECT_EQ(shown[1].first, "chaos");
+    EXPECT_EQ(shown[2].first, "next");
+    ASSERT_LT(shown[1].second, m_guiPoints.size());
+    EXPECT_TRUE(m_guiPoints[shown[1].second].drew);
+    EXPECT_GT(m_guiPoints[shown[1].second].vertices, 6u * 32u);
+    EXPECT_EQ(shown[1].second + 1, shown[2].second);
+}
+
+// The skin `movida` has the grid 10 lower (120) and the mix button 20 to the right (95): the pick-up, the number and
+// the click go with them.
+class MovedChaosBoxTest : public ChaosPressTest
+{
+protected:
+    std::string SkinName() const override
+    {
+        return "movida";
+    }
+
+    [[nodiscard]] Lines ClickAt(int x, int y)
+    {
+        Lines lines = Play(PressAt(Gesture::Left, static_cast<std::int32_t>(x), y, "press"));
+        const Lines away = Play(Away());
+        lines.insert(lines.end(), away.begin(), away.end());
+        return lines;
+    }
+};
+
+TEST_F(MovedChaosBoxTest, AMovedGridMovesItsItemItsNumberAndItsPickUp)
+{
+    OpenTheBox();
+    Client::Tests::PutGridItem(Client::Tests::CellsOfGrid(*m_world, ShopGrid::ChaosBox), 0, 0x1c00, 1, 1, 5);
+    std::vector<Client::Hud::GridNumber> numbers;
+    auto& port = m_world->States().gridNumbersPorts.show;
+    port = [&numbers, show = port](const Client::Hud::GridNumbersView& view)
+    {
+        numbers = view.numbers;
+        show(view);
+    };
+    Run("numbers");
+    Client::Kernel::ChaosBoxLayout moved;
+    moved.grid.top = 120;
+    moved.mix.left = 95;
+    EXPECT_EQ(m_world->GameUi().npcLayouts.chaosBox, moved);
+    EXPECT_EQ(numbers,
+              (std::vector<Client::Hud::GridNumber>{{.left = WindowCornerX + 15 + 13, .top = 120, .value = 5}}));
+
+    static_cast<void>(ClickAt(WindowCornerX + 15 + 9, 115));
+    EXPECT_EQ(m_world->Cursor().count, 0) << "the original's first row";
+    static_cast<void>(ClickAt(WindowCornerX + 15 + 9, 135));
+    EXPECT_EQ(m_world->Cursor().count, 1) << "the moved grid's first row";
+}
+
+TEST_F(MovedChaosBoxTest, AMovedMixButtonMovesItsClick)
+{
+    // With a hero who has the level and the zen.
+    Begin("moved-mix");
+    OpenWithTheUpgrade();
+
+    static_cast<void>(ClickAt(WindowCornerX + 80, 316));
+    EXPECT_EQ(World().Dialogs().current, 0) << "where the button was";
+    static_cast<void>(ClickAt(WindowCornerX + 130, 316));
+    EXPECT_EQ(World().Dialogs().current, ConfirmDialog);
+}
+
 } // namespace

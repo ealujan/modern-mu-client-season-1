@@ -34,7 +34,7 @@ game/Gui/DialogMixFields.cpp	116	game/Gui	game/Gui	high	the chaos box and the je
 game/Gui/DialogMixFields.h	75	game/Gui	game/Gui	high	the chaos box and the jewel mix as dialogo-mezcla reads them
 game/Gui/DialogWindows.h	259	game/Gui	game/Gui	high	the dialogs family: season1 documents dialogo-menu, dialogo-aviso, dialogo-caja, dialogo-pregunta, dialogo-mezcla and dialogo-paneles (model "panels"), and mover (model "move") (a Ui::DialogView)
 game/Gui/KeypadWindows.cpp	144	game/Gui	game/Gui	high	the skin document of the warehouse's keypad over one model "keypad" (a Warehouse::KeypadView) (shop Task 15)
-game/Gui/KeypadWindows.h	107	game/Gui	game/Gui	high	the keypad's model and window (shop Task 15)
+game/Gui/KeypadWindows.h	108	game/Gui	game/Gui	high	the keypad's model and window (shop Task 15)
 game/Hud/Dialogs/GameDialogBoxFill.cpp	187	game/Hud/Dialogs	game/Hud/Dialogs	high	the dialogs family: the message boxes' fill
 game/Hud/Dialogs/GameDialogFill.cpp	497	game/Hud/Dialogs	game/Hud/Dialogs	high	the dialogs family: 0x62db60 as a fill of the dialog view
 game/Hud/Dialogs/GameDialogFill.h	29	game/Hud/Dialogs	game/Hud/Dialogs	high	the dialogs family: 0x62db60 as a fill of the dialog view
@@ -87,7 +87,7 @@ game/Scenes/FrameScript.h	55	game/Scenes	game/Scenes	high	scenes: the frame scri
 game/Scenes/GameDrawStages.cpp	266	game/Scenes	game/Scenes	high	scene 5: the step and draw stages over the scene frame (AR5)
 game/Scenes/GameDrawStages.h	20	game/Scenes	game/Scenes	high	scene 5: the step and draw stages over the scene frame (AR5)
 game/Scenes/GameFrame.cpp	81	game/Scenes	game/Scenes	high	scene 5: the step and draw stages over the scene frame (AR5)
-game/Scenes/GameFrame.h	216	game/Scenes	game/Scenes	high	scene 5: the step and draw stages over the scene frame (AR5)
+game/Scenes/GameFrame.h	218	game/Scenes	game/Scenes	high	scene 5: the step and draw stages over the scene frame (AR5)
 game/Scenes/LoginSceneGui.cpp	166	game/Scenes	game/Scenes	high	the login scene opens, shows and closes its documents (front end Task 4)
 game/Scenes/StageProfile.cpp	30	game/Scenes	game/Scenes	high	scenes: the time of each stage of the frame script, for --stats
 game/Scenes/StageProfile.h	25	game/Scenes	game/Scenes	high	scenes: the time of each stage of the frame script, for --stats

@@ -1,3 +1,5 @@
+#include "Warehouse/WarehouseKeypad.h"
+#include "ChaosMix/ChaosMixState.h"
 #include "Core/Expected.h"
 #include "Core/PixelSize.h"
 #include "Input/Key.h"
@@ -1266,6 +1268,8 @@ TEST_F(TradeDocumentTest, LeavingTheSceneClearsThePortsAndKeepsThePlaces)
     ASSERT_TRUE(static_cast<bool>(states.tradePorts.show));
     ASSERT_TRUE(static_cast<bool>(states.personalShopPorts.show));
     ASSERT_TRUE(static_cast<bool>(states.npcWindows.ports.showShop));
+    ASSERT_TRUE(static_cast<bool>(states.chaosMix.ports.show));
+    ASSERT_TRUE(static_cast<bool>(states.keypadPorts.show));
     Client::Kernel::NpcWindowLayouts& layouts = m_world->GameUi().npcLayouts;
     m_world->Hud().tradeLayout.ok.left = 1;
     m_world->PersonalShop().layout.open.left = 1;
@@ -1277,6 +1281,8 @@ TEST_F(TradeDocumentTest, LeavingTheSceneClearsThePortsAndKeepsThePlaces)
 
     EXPECT_FALSE(static_cast<bool>(states.tradePorts.show));
     EXPECT_FALSE(static_cast<bool>(states.personalShopPorts.show));
+    EXPECT_FALSE(static_cast<bool>(states.chaosMix.ports.show));
+    EXPECT_FALSE(static_cast<bool>(states.keypadPorts.show));
     // As the corners the same draws wrote: the next show writes both again.
     EXPECT_EQ(m_world->Hud().tradeLayout.ok.left, 1);
     EXPECT_EQ(m_world->PersonalShop().layout.open.left, 1);

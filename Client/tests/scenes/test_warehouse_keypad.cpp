@@ -34,6 +34,8 @@
 #include "support/SceneDataFiles.h"
 #include "Ui/ChatInput.h"
 
+#include "support/GuiParity.h"
+
 #include <gtest/gtest.h>
 
 #include <algorithm>
@@ -563,4 +565,23 @@ TEST_P(WarehouseKeypadTest, ThePersonalNumberClosesEverythingAndSends99)
 }
 
 INSTANTIATE_TEST_SUITE_P(Maps, WarehouseKeypadTest, ::testing::Values(Lorencia, Devias, Noria));
+
+// With a port the keypad draws nothing, so only its last line sets the colour the next piece gets.
+TEST_P(WarehouseKeypadTest, TheKeypadLeavesWhiteWithAPort)
+{
+    using Client::Render::BlendMode;
+    m_world->GameUi().field78abb20 = 4;
+    m_sprites.SetColor({0.5f, 0.25f, 0.125f, 1.0f});
+    m_sprites.SetBlend(BlendMode::Opaque);
+    m_sprites.ColorQuad(0.0f, 0.0f, 1.0f, 1.0f);
+    m_sprites.Restart();
+
+    ASSERT_TRUE(Draw(0, 0).HasValue());
+
+    EXPECT_EQ(
+        Client::Tests::HandOffOf(m_sprites),
+        (Client::Tests::BatchHandOff{
+            .color = {1.0f, 1.0f, 1.0f, 1.0f}, .blend = BlendMode::Opaque, .alphaTest = false, .texture = false}));
+}
+
 } // namespace

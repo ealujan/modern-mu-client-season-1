@@ -136,8 +136,8 @@ The chaos box is `caos.rml` (model `chaosBox`), with `caos.rcss` and `celdas.rcs
 corner, `grid` and `mix`. `taxed` shows the tax and its background, `nameKind` and `rateKind` pick the styles of the
 mix's name and rate, and `warnings` is the list of warnings, each with its `row`. Its cross is the inventory's.
 
-The keypad of the warehouse's lock is `teclado.rml` (model `keypad`), with `teclado.rcss`. Its zones are `window` and,
-from that corner, `key` (one for each of the eleven keys, by its index), `ok` and `cancel`. A key's `look` (`normal`,
+The keypad of the warehouse's lock is `teclado.rml` (model `keypad`), with `teclado.rcss`. Its zones are `key` (one for
+each of the eleven keys, by its index), `ok` and `cancel`, all places on the screen. A key's `look` (`normal`,
 `encima`, `apretada`) picks its tint, which its digit takes too. The bar under the typed digits is placed by the game.
 
 The personal shops' window, the own and another's, is `tienda-personal.rml` (model `personalShop`), with

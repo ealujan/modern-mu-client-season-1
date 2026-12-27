@@ -213,30 +213,42 @@ protected:
 class KeypadFrameTest : public KeypadSceneTest
 {
 protected:
-    // The batch when the keypad's document is handed its view and when it has drawn. Its color is the piece's before
-    // it: the ported keypad set white for its first quad, and the fill sets it again after the document.
+    // The batch when the keypad's document is handed its view, whose color is the piece's before it, and when the
+    // keypad returns: the batch of the next quad, which is the event outcome's frame, drawn with whatever it got.
     void TheSeamsOfTheFrame(const BatchHandOff& entry, const BatchHandOff& exit, std::vector<RecordedCase>& seams)
     {
         auto& ports = m_world->States().keypadPorts;
         const auto show = ports.show;
         ASSERT_TRUE(show);
         std::vector<BatchHandOff> seen;
-        ports.show = [this, &show, &seen](const Client::Warehouse::KeypadView& view)
+        std::size_t drawn = 0;
+        ports.show = [this, &show, &seen, &drawn](const Client::Warehouse::KeypadView& view)
         {
             seen.push_back(Client::Tests::HandOffOf(m_target.Sprites()));
             const auto placed = show(view);
-            seen.push_back(Client::Tests::HandOffOf(m_target.Sprites()));
+            drawn = m_target.frames.back().events.size();
             return placed;
         };
+        m_world->GuildBattle().guildWarOutcome.firstName[0] = 'A';
         Run("real-frame");
+        m_world->GuildBattle().guildWarOutcome.firstName[0] = '\0';
         ports.show = show;
-        ASSERT_EQ(seen.size(), 2U);
-        for (BatchHandOff& seam : seen)
-            seam.color = Client::Render::Color{1.0f, 1.0f, 1.0f, 1.0f};
+        ASSERT_EQ(seen.size(), 1U);
+        // Only the color the keypad finds is another piece's: the recording starts in white.
+        seen.front().color = Client::Render::Color{1.0f, 1.0f, 1.0f, 1.0f};
+        const auto& events = m_target.frames.back().events;
+        const auto next = std::find_if(events.begin() + static_cast<std::ptrdiff_t>(drawn), events.end(),
+                                       [](const Client::Tests::FrameEvent& event) {
+                                           return event.kind == Client::Tests::FrameEvent::Kind::Quad &&
+                                                  event.texture == Client::Render::TextureSlot{0xfc};
+                                       });
+        ASSERT_NE(next, events.end());
+        const BatchHandOff left{
+            .color = next->vertices[0].color, .blend = next->blend, .alphaTest = next->alphaTest, .texture = true};
         EXPECT_EQ(seen.front(), entry);
-        EXPECT_EQ(seen.back(), exit);
+        EXPECT_EQ(left, exit);
         seams.push_back({.name = "in frame teclado", .screen = Screen(), .handOff = seen.front()});
-        seams.push_back({.name = "out frame teclado", .screen = Screen(), .handOff = seen.back()});
+        seams.push_back({.name = "out frame teclado", .screen = Screen(), .handOff = left});
     }
 };
 
@@ -290,10 +302,24 @@ TEST_F(KeypadFrameTest, TheKeypadIsDrawnOverTheBar)
     ports.show = show;
 
     const auto& events = m_target.frames.back().events;
-    const auto isGui = [](const Client::Tests::FrameEvent& event)
-    { return event.kind == Client::Tests::FrameEvent::Kind::GuiFlush && !event.guiCommands.empty(); };
-    EXPECT_TRUE(std::any_of(events.begin(), events.begin() + static_cast<std::ptrdiff_t>(before), isGui))
-        << "the bar's documents go before the keypad's";
+    const Client::Render::CanvasTransform hud = Client::Render::ScreenLayout::For(Wide).Transform(Canvas::Hud);
+    // The bar lies in the screen's bottom 48 units, under every window of the Right canvas, which ends at 433 of 480.
+    // The GUI's vertices count from the screen's bottom, downwards negative.
+    const auto drawsTheBar = [&hud](const Client::Tests::FrameEvent& event)
+    {
+        const float top = -(hud.Y(480.0f) - hud.Y(430.0f));
+        return std::ranges::any_of(event.guiCommands,
+                                   [top](const Client::Tests::RecordedGuiCommand& command)
+                                   {
+                                       return std::ranges::any_of(
+                                           command.vertices, [&](const Client::Render::GuiVertex& vertex)
+                                           { return vertex.position.y + command.command.translation.y > top; });
+                                   });
+    };
+    EXPECT_TRUE(std::any_of(events.begin(), events.begin() + static_cast<std::ptrdiff_t>(before), drawsTheBar))
+        << "the bar is drawn before the keypad";
+    EXPECT_TRUE(std::none_of(events.begin() + static_cast<std::ptrdiff_t>(after), events.end(), drawsTheBar))
+        << "nothing of the bar after the keypad";
     float left = 1.0e9f;
     for (std::size_t at = before; at < after; ++at)
     {
@@ -304,8 +330,70 @@ TEST_F(KeypadFrameTest, TheKeypadIsDrawnOverTheBar)
         }
     }
     // The frame's left edge, 213, on the Hud canvas, which leaves margins on a wide screen.
-    const Client::Render::CanvasTransform hud = Client::Render::ScreenLayout::For(Wide).Transform(Canvas::Hud);
     EXPECT_FLOAT_EQ(left, hud.X(213.0f));
+}
+
+// The skin `movida` has the whole keypad 40 to the left and OK and Cancel swapped: the clicks go with them, on the Hud
+// canvas of a wide screen.
+class MovedKeypadTest : public KeypadSceneTest
+{
+protected:
+    std::string SkinName() const override
+    {
+        return "movida";
+    }
+
+    void OpenWide()
+    {
+        constexpr Client::Core::PixelSize Wide{1920, 1080};
+        m_target.SetScreen(Wide);
+        m_gui->Resize(Wide);
+        OpenByTheLockButton(false);
+        Run("placed");
+    }
+
+    void ClickOnHud(int x, int y)
+    {
+        Play(PressAt(Gesture::Left, x, y, "press", Canvas::Hud));
+        for (int frame = 0; frame < 30; ++frame)
+            Run("released");
+    }
+
+    [[nodiscard]] std::int32_t Typed() const
+    {
+        const auto& number = World().WarehouseLock().typedNumber;
+        return static_cast<std::int32_t>(std::ranges::find(number, 0) - number.begin());
+    }
+};
+
+TEST_F(MovedKeypadTest, AMovedKeyAndOkMoveTheirClicks)
+{
+    ASSERT_NO_FATAL_FAILURE(OpenWide());
+    const Client::Kernel::KeypadLayout original;
+    const Client::Kernel::KeypadLayout& placed = World().GameUi().npcLayouts.keypad;
+    ASSERT_EQ(placed.keys[0].left, original.keys[0].left - 40);
+    ASSERT_EQ(placed.ok.left, 303);
+    ASSERT_EQ(placed.cancel.left, 225);
+
+    // The last key of the first row stood at 383: only its moved place types.
+    ClickOnHud(original.keys[4].left + 30, original.keys[4].top + 16);
+    EXPECT_EQ(Typed(), 0);
+    for (int key = 0; key < 4; ++key)
+        ClickOnHud(original.keys[static_cast<std::size_t>(key)].left - 40 + 16, original.keys[0].top + 16);
+    EXPECT_EQ(Typed(), 4);
+    ASSERT_EQ(World().GameUi().field78abb20, 4);
+    ClickOnHud(303 + 35, 245);
+    EXPECT_NE(World().GameUi().field78abb20, 4) << "OK where the skin has it";
+}
+
+TEST_F(MovedKeypadTest, AMovedCancelMovesItsClick)
+{
+    ASSERT_NO_FATAL_FAILURE(OpenWide());
+
+    ClickOnHud(343 + 35, 245);
+    ASSERT_EQ(World().GameUi().field78abb20, 4) << "where Cancel was";
+    ClickOnHud(225 + 35, 245);
+    EXPECT_EQ(World().GameUi().field78abb20, 0);
 }
 
 constexpr std::string_view PressesHeader =

@@ -18,7 +18,8 @@
 
 // The warehouse keypad's season1 document (interface step 6, shop family): teclado.rml (stage 30), bound to one model
 // "keypad" that holds a Warehouse::KeypadView. It takes no input: the game keeps every press, and reads the places it
-// clicks back from its zones (Show). No field holds the typed digits: only their asterisks.
+// clicks back from its zones (Show). The typed number is never handed over: its asterisks
+// are, and the key under the mouse with its digit, as it is seen.
 namespace Client::GameGui
 {
 inline constexpr std::string_view KeypadModelName = "keypad";
@@ -31,7 +32,7 @@ inline constexpr std::string_view KeypadContractNotes =
     "- `keys` has an item for each key: its `digit` (empty for the erase key) and `look` (`normal`, `encima` or\n"
     "  `apretada`).\n"
     "- `barLeft` and `barWidth` are the typed bar's exact place. `stars` is one asterisk for each typed digit, at\n"
-    "  `starsLeft`: the typed digits never reach a document.";
+    "  `starsLeft`: the typed number is never handed over; the key under the mouse is, with its digit, as it is seen.";
 
 struct KeyFields
 {

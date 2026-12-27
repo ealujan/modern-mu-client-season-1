@@ -354,5 +354,9 @@ local one is the shared build of 6.3; CI's static Linux triplet adds roughly the
   canvas) and `teclado.rml` (model `keypad`, drawn on the HUD's canvas) are season1 documents; their ported drawing is
   deleted. The pixel claim: the art pixel for pixel offscreen, 0 px on OpenGL and SDL GPU (lavapipe), at 1024 × 768 and
   1920 × 1080, for every recorded state; the texts vertex by vertex. The keypad's recording was drawn with no canvas
-  scope, on the stretched canvas, and it is compared there. The typed digits do not reach the document. The real client
-  has not compared them yet.
+  scope, on the stretched canvas, where its pixels are compared. On the HUD's canvas at 1920 × 1080 its art is compared
+  with the recorded 1024 × 768 vertices put on that canvas; its texts there are for the real client's captures (shop
+  Task 17). The typed number is never handed over; the key under the mouse is, as it is seen. The gate is 1.0 ms a frame
+  over the deleted drawing: timed is the window's turn (fill, document and flush) in a frame with its present and no
+  read back, at 1920 × 1080 on lavapipe, one backend a run, 50 alternating blocks of 24 frames, three runs, means.
+  The document costs 0.26 to 0.37 ms more for each window on either backend. The real client has not compared them yet.

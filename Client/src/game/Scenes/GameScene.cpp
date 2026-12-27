@@ -212,9 +212,9 @@ GameScene::GameScene(const SceneContext& context, Session::ServerSession* sessio
 
 GameScene::~GameScene()
 {
-    // The inventory's, the grid numbers', the NPC windows', the trade's, the personal shop's, the character's, the
-    // pet's, the quest's, the party's, the commands', the duel's, the chat's and the event windows' ports live in the
-    // world, which outlives the scene.
+    // The inventory's, the grid numbers', the NPC windows', the trade's, the personal shop's, the chaos box's, the
+    // keypad's, the trainer's, the character's, the pet's, the quest's, the party's, the commands', the duel's, the
+    // chat's and the event windows' ports live in the world, which outlives the scene.
     CloseTheInventory(*m_frame);
     CloseTheGridNumbers(*m_frame);
     CloseTheNpcWindows(*m_frame);
