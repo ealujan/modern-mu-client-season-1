@@ -182,7 +182,7 @@ TEST_P(Season1TextSlotsModeTest, PastTheSlotsTheRestIsNotDrawn)
 }
 
 // The last window to close takes the caches with it, and what was already logged: the next one is a new scene's.
-TEST_P(Season1TextSlotsModeTest, TheCachesMadeAgainKeepTheSlotsAndLogAgain)
+TEST_P(Season1TextSlotsModeTest, TheRemadeCachesStartOver)
 {
     m_first.mode = GetParam();
     Open(m_first);

@@ -53,20 +53,6 @@ using Render::Color;
 using Render::Text::FontKind;
 using Render::Text::TextColors;
 
-// 0x5ba790's glColor3f, by FloorNameKind: white for the set (0x5bb55e), gold for almost every case, the archangel
-// weapons (0x5bb51f), the excellent ones (0x5bb489), grey for level 0 and for 1 and 2, orange for 3 and 4, light blue
-// for 5 and 6 or with options (0x5bb50e).
-constexpr std::array<Color, 9> Tints{{
-    {1.0f, 1.0f, 1.0f, 1.0f},
-    {1.0f, 0.8f, 0.1f, 1.0f},
-    {1.0f, 0.1f, 1.0f, 1.0f},
-    {0.1f, 1.0f, 0.5f, 1.0f},
-    {0.7f, 0.7f, 0.7f, 1.0f},
-    {0.9f, 0.9f, 0.9f, 1.0f},
-    {1.0f, 0.5f, 0.2f, 1.0f},
-    {0.4f, 0.7f, 1.0f, 1.0f},
-    {1.0f, 1.0f, 1.0f, 1.0f},
-}};
 // 0x5ba7bd..0x5ba7c7, 0x5bb585..0x5bb58f and 0x5bb89c..0x5bb8a6: 0x6c8e5c (text) and 0x6c8e64 (background).
 constexpr TextColors StartColors{.text = Render::PackedColor{0xffffffffu},
                                  .background = Render::PackedColor{0xff000000u}};
@@ -461,9 +447,30 @@ Name ComposeTheName(const NameFrame& frame)
 }
 } // namespace
 
+// 0x5ba790's glColor3f of each kind.
 Render::Color FloorNameTint(FloorNameKind kind)
 {
-    return Tints[static_cast<std::size_t>(kind)];
+    switch (kind)
+    {
+    case FloorNameKind::Gold: // Almost every case.
+        return {1.0f, 0.8f, 0.1f, 1.0f};
+    case FloorNameKind::Archangel: // 0x5bb51f, the archangel's weapons.
+        return {1.0f, 0.1f, 1.0f, 1.0f};
+    case FloorNameKind::Excellent: // 0x5bb489.
+        return {0.1f, 1.0f, 0.5f, 1.0f};
+    case FloorNameKind::LevelZero:
+        return {0.7f, 0.7f, 0.7f, 1.0f};
+    case FloorNameKind::LowLevel: // 1 and 2.
+        return {0.9f, 0.9f, 0.9f, 1.0f};
+    case FloorNameKind::MiddleLevel: // 3 and 4.
+        return {1.0f, 0.5f, 0.2f, 1.0f};
+    case FloorNameKind::HighLevel: // 0x5bb50e: 5 and 6, or with options.
+        return {0.4f, 0.7f, 1.0f, 1.0f};
+    case FloorNameKind::White:
+    case FloorNameKind::SetItem: // 0x5bb55e: its letters and background are SetColors.
+        break;
+    }
+    return {1.0f, 1.0f, 1.0f, 1.0f};
 }
 
 Render::Text::TextColors FloorNameColors(FloorNameKind kind)

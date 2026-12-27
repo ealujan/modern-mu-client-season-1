@@ -81,7 +81,7 @@ struct DrawnLabels
     LabelGlobals inGlobals{};
     LabelGlobals outGlobals{};
     // The rand() of the layer, the queues before and after it, Alt, the targets, the world's width, what stopped the
-    // draw, the log's errors and every text drawn, with its font and its bytes in hex.
+    // draw, the log's errors and every text asked for, drawn or not, with its font and its bytes in hex.
     std::string after;
     // What the layer's port was shown in the recorded frame, and how many times.
     Hud::WorldTextsView texts;
