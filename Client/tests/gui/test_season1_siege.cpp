@@ -130,11 +130,11 @@ TEST(Season1SiegeTest, AMovedActionMovesBothItsZones)
     Client::Tests::SiegeRig rig({1024, 768}, &files, "movida");
     const Client::CastleSiege::SiegeWeaponView weapon = Weapon(1);
     const Client::CastleSiege::SiegeViews armed{.weapon = &weapon};
-    EXPECT_EQ(ZoneOf(rig, SiegeLayer::Weapon, armed, "accion"), (Rect{450, 305, 150, 48}));
-    EXPECT_EQ(ZoneOf(rig, SiegeLayer::Weapon, armed, "accion-clic"), (Rect{450, 310, 150, 48}));
+    EXPECT_EQ(ZoneOf(rig, SiegeLayer::Weapon, armed, "accion"), (Rect{250, 305, 150, 48}));
+    EXPECT_EQ(ZoneOf(rig, SiegeLayer::Weapon, armed, "accion-clic"), (Rect{250, 310, 150, 48}));
     const Client::CastleSiege::SiegeGateView gate = ShownGate();
-    EXPECT_EQ(ZoneOf(rig, SiegeLayer::Gate, {.gate = &gate}, "accion"), (Rect{450, 305, 150, 48}));
-    EXPECT_EQ(ZoneOf(rig, SiegeLayer::Gate, {.gate = &gate}, "accion-clic"), (Rect{450, 305, 213, 64}));
+    EXPECT_EQ(ZoneOf(rig, SiegeLayer::Gate, {.gate = &gate}, "accion"), (Rect{250, 305, 150, 48}));
+    EXPECT_EQ(ZoneOf(rig, SiegeLayer::Gate, {.gate = &gate}, "accion-clic"), (Rect{250, 305, 213, 64}));
 }
 
 // The fonts a document asked for, showing the view on a host of its own.
@@ -160,6 +160,15 @@ TEST(Season1SiegeTest, EachTextHasThePortedWindowsFont)
     EXPECT_EQ(FontsOf(SiegeLayer::Weapon, {.weapon = &weapon}),
               (std::set<std::string>{"bold: title", "bold: first note", "bold: second note", "bold: third note",
                                      "bold: choice", "bigbold: action", "normal: close help"}));
+    // Mode 3 has no title: its notes and action take the font the frame left.
+    Client::CastleSiege::SiegeWeaponView leftover = Weapon(3);
+    leftover.notes = {"first note", "second note", "third note"};
+    leftover.choices.clear();
+    leftover.action = "action";
+    leftover.font = FontKind::Normal;
+    EXPECT_EQ(
+        FontsOf(SiegeLayer::Weapon, {.weapon = &leftover}),
+        (std::set<std::string>{"normal: first note", "normal: second note", "normal: third note", "bigbold: action"}));
     Client::CastleSiege::SiegeGateView gate = ShownGate();
     gate.title = "title";
     gate.notes = {"first note", "second note", "third note"};

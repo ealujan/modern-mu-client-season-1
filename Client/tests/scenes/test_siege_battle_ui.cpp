@@ -569,8 +569,8 @@ TEST_F(SiegeUiTest, TheTooltipFollowsTheIcon)
     EXPECT_EQ(lentTooltips[0].y, 115);
 }
 
-// Stage 4 may find the batch with the alpha test off (a war's score with no party): the lines' help boxes give back
-// the blend they found, which turns it on again.
+// The batch is invented, with the alpha test off: the lines' help boxes give back the blend that they found, which
+// turns the test on again and tells a right hand-off from an opaque one.
 TEST_F(SiegeUiTest, TheHoldersPutBackTheBlendTheyFound)
 {
     const Client::Tables::TextTable texts = Client::Tests::MakeTextTable({{1981, "switch"}});
