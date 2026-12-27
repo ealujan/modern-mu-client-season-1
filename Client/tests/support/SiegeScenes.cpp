@@ -678,8 +678,7 @@ void AddTheHolders(std::vector<SiegeState>& states)
     add("fuera-derecha", Holding({first}, 0, 201, 205), "interruptores-ninguno");
     add("fuera-arriba", Holding({first}, 0, 175, 179), "interruptores-ninguno");
     add("fuera-abajo", Holding({first}, 0, 175, 231), "interruptores-ninguno");
-    // A guild of 8 bytes has no 0 of its own: its text runs into the name's.
-    // As a player has them: the siege on, whose sand leaves the additive blend.
+    // As a player has them: the siege on. Its sand's additive blend does not reach stage 4: stage 2 sets its own.
     add(
         "con-asedio",
         [first, second](SiegeScene& scene)
@@ -689,6 +688,7 @@ void AddTheHolders(std::vector<SiegeState>& states)
         },
         "interruptores-los-dos");
     add("nombres-de-10", Holding({{.guild = "Jacarand", .name = "Algarrobos"}}, 2));
+    // A guild of 8 bytes has no 0 of its own: its text runs into the name's.
     add("gremio-de-8", Holding({{.guild = "Jacarand", .name = "Ceibo"}}));
 }
 
@@ -835,17 +835,16 @@ void AddTheControls(std::vector<SiegeState>& states)
     const auto trap = [](Ui::Point mouse) { return Armed({.mode = 2, .mouse = mouse}); };
     hovers("arma-1-borde-eleccion-1", EdgesOf(470, 140, 502, 172), catapult, "arma-1", "arma-1-encima-1");
     hovers("arma-2-borde-eleccion-1", EdgesOf(470, 140, 524, 182), trap, "arma-2", "arma-2-encima-1");
+    hovers("arma-1-borde-eleccion-2", EdgesOf(528, 140, 560, 172), catapult, "arma-1", "arma-1-encima-2");
+    hovers("arma-1-borde-eleccion-3", EdgesOf(586, 140, 618, 172), catapult, "arma-1", "arma-1-encima-3");
+    hovers("arma-2-borde-eleccion-2", EdgesOf(565, 140, 619, 182), trap, "arma-2", "arma-2-encima-2");
+    hovers("arma-2-borde-ultima", EdgesOf(500, 200, 590, 264), trap, "arma-2", "arma-2-encima-3");
     hovers("arma-1-borde-ultima", EdgesOf(500, 200, 590, 264), catapult, "arma-1", "arma-1-encima-4");
     hovers("arma-1-borde-cerrar", EdgesOf(470, 395, 493, 418), catapult, "arma-1", "arma-1-ayuda-de-cerrar");
     // The action does not light under the mouse.
     add("arma-1-accion-encima", Armed({.mode = 1, .choice = 1, .mouse = {545, 350}}), "arma-1-elegida-1");
-    add("a-mano-arma-3",
-        [](SiegeScene& scene)
-        {
-            Armed({})(scene);
-            // By hand: a mode the client has no choices for.
-            scene.MutableWorld().Panels().delegated.siegeWeapon = 3;
-        });
+    // A mode the client has no choices for.
+    add("arma-3", Armed({.mode = 3}));
     add("compuerta-cerrada", Gated({}));
     add("a-mano-compuerta-abierta", Gated({}, true));
     add("compuerta-encima", Gated({545, 350}));
