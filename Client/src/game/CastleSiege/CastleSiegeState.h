@@ -10,6 +10,7 @@
 #include "Ui/WindowZones.h"
 #include "CastleSiege/SiegeBattleUiState.h"
 #include "CastleSiege/SiegePanelState.h"
+#include "CastleSiege/SiegeView.h"
 
 #include <array>
 #include <cstddef>
@@ -210,6 +211,9 @@ struct CastleSiegeState
     std::optional<std::uint8_t> siegePanelKind{};
     // The class 0 panel: 0x412195 builds it again whenever there was none or it was of another class.
     SiegePanelState siegePanel{};
+    // The HUD pieces' documents and their zones, one for each SiegeLayer.
+    const SiegePorts* siegePorts = nullptr;
+    std::array<Ui::OpenWindowZones, 7> siegeZones{};
     // Whether a mark outside the panel's table was already logged.
     bool strayMarkLogged = false;
     SiegeBattleUiState siegeBattleUi{};

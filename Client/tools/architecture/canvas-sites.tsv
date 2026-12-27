@@ -1,6 +1,8 @@
 file	function	canvas	address	note
-game/CastleSiege/SiegeControlsDrawing.cpp	DrawWeaponChoice	right	0x44e930	the siege weapon window, on the right edge with the windows
-game/CastleSiege/SiegeControlsDrawing.cpp	Quad	caller	0x44e930	a helper: it draws on the canvas its caller set
+game/CastleSiege/SiegeViewDrawing.cpp	Choice	right	0x44e930	the siege weapon window, on the right edge with the windows
+game/CastleSiege/SiegeViewDrawing.cpp	Quad	caller	0x44e930	a helper: it draws on the canvas its caller set
+game/CastleSiege/SiegeViewDrawing.cpp	Centered	caller	0x623690	a helper: it draws on the canvas its caller set
+game/CastleSiege/SiegeViewDrawing.cpp	Title	right	0x554180	the title of the siege weapon and gate windows, on the right edge
 game/CastleSiege/SiegePanelDrawing.cpp	DrawBase	right	0x410261	the siege panel at x 489, against the right edge (its step reads the same canvas)
 game/CastleSiege/SiegePanelDrawing.cpp	DrawMemberPoints	right	0x4125b0	the siege panel at x 489, against the right edge (its step reads the same canvas)
 game/CastleSiege/SiegePanelDrawing.cpp	DrawTheActorDots	right	0x40f850	the siege panel at x 489, against the right edge (its step reads the same canvas)
