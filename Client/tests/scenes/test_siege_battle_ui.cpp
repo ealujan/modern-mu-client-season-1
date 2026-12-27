@@ -3,6 +3,8 @@
 #include "Protocol/Player/OptionData.h"
 
 #include "Core/Expected.h"
+#include "Core/ILogSink.h"
+#include "Core/Log.h"
 #include "Crt/CrtRandom.h"
 #include "Tables/SkillTable.h"
 #include "Input/InputState.h"
@@ -24,6 +26,7 @@
 
 #include "Maps/MapId.h"
 #include "Ui/TooltipView.h"
+#include "support/RecordingSink.h"
 #include "support/Bytes.h"
 #include "support/KeptViews.h"
 #include "support/SceneDataFiles.h"
@@ -234,22 +237,26 @@ TEST_F(SiegeUiTest, OnlyTheGuildMasterWithoutUnionOrLeadingItsUnionGetsTheComman
 
 TEST_F(SiegeUiTest, TheStatusTableAndTheMemberVectorHaveIndependentStorage)
 {
+    Client::Tests::RecordingSink sink;
+    Client::Core::Log log{sink, Client::Core::LogLevel::Debug};
     auto& runtime = world->States();
     runtime.castleSiege.siegePanelKind = std::uint8_t{2};
     Client::CastleSiege::AppendSiegePanelMember(Castle(), 255, 11, 12);
     Client::CastleSiege::AppendSiegePanelMember(Castle(), 0, 13, 14);
-    ASSERT_TRUE(Client::CastleSiege::ReceiveSiegePanelStatus(Castle(), {2, 0, 255, 7}).HasValue());
+    Client::CastleSiege::ReceiveSiegePanelStatus(Castle(), {2, 0, 255, 7}, log);
     EXPECT_EQ(runtime.castleSiege.siegePanel.membersHidden, 0);
     ASSERT_EQ(runtime.castleSiege.siegePanel.members.size(), 2u);
     EXPECT_EQ(runtime.castleSiege.siegePanel.members[0], (std::array<std::uint8_t, 3>{255, 11, 12}));
     EXPECT_EQ(runtime.castleSiege.siegePanel.status[2], (std::array<std::uint8_t, 5>{2, 0, 255, 7, 100}));
     runtime.castleSiege.siegePanel.status[2][4] = 1;
-    ASSERT_TRUE(Client::CastleSiege::ReceiveSiegePanelStatus(Castle(), {2, 4, 5, 0}).HasValue());
+    Client::CastleSiege::ReceiveSiegePanelStatus(Castle(), {2, 4, 5, 0}, log);
     EXPECT_EQ(runtime.castleSiege.siegePanel.status[2], (std::array<std::uint8_t, 5>{2, 4, 5, 0, 100}));
     EXPECT_EQ(runtime.castleSiege.siegePanel.status[1], (std::array<std::uint8_t, 5>{}));
-    EXPECT_FALSE(Client::CastleSiege::ReceiveSiegePanelStatus(Castle(), {7, 1, 2, 3}).HasValue());
+    const auto before = runtime.castleSiege.siegePanel.status;
+    Client::CastleSiege::ReceiveSiegePanelStatus(Castle(), {7, 1, 2, 3}, log);
+    EXPECT_EQ(runtime.castleSiege.siegePanel.status, before);
     runtime.castleSiege.siegePanelKind = std::uint8_t{0};
-    ASSERT_TRUE(Client::CastleSiege::ReceiveSiegePanelStatus(Castle(), {255, 1, 2, 3}).HasValue());
+    Client::CastleSiege::ReceiveSiegePanelStatus(Castle(), {255, 1, 2, 3}, log);
     Client::CastleSiege::AppendSiegePanelMember(Castle(), 1, 2, 3);
     EXPECT_EQ(runtime.castleSiege.siegePanel.members.size(), 2u);
 }

@@ -311,7 +311,10 @@ Core::Expected<void, std::string> ApplyCastleBattleCommand(const Battle::CastleB
                 return {};
             }
             else if constexpr (std::is_same_v<Received, Battle::PanelStatus>)
-                return ReceiveSiegePanelStatus(context.castle, received.bytes);
+            {
+                ReceiveSiegePanelStatus(context.castle, received.bytes, context.log);
+                return {};
+            }
             else if constexpr (std::is_same_v<Received, Battle::SiegeTime>)
             {
                 SetSiegeClock(context.castle, received.hours, received.minutes, context.tick);
