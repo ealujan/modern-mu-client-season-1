@@ -28,6 +28,7 @@
 #include "scenes/test_game_t16_support.h"
 #include "support/CodedLetters.h"
 #include "support/DocumentBar.h"
+#include "support/DocumentLedger.h"
 #include "support/EventMaps.h"
 #include "support/FakeSocket.h"
 #include "support/GuiAudit.h"
@@ -116,6 +117,8 @@ std::optional<std::string> GuiSkins::Read(std::string_view path) const
         read = m_files.Read(Season1sOf(path));
     if (read && !m_file.empty() && path.ends_with(m_file))
         *read += m_text;
+    if (read)
+        read = DocumentLedger::Marked(path, std::move(*read));
     return read;
 }
 
@@ -251,7 +254,7 @@ void GuiScene::Audit(std::string_view label) const
     ASSERT_TRUE(frame.sceneEnd.has_value()) << label << ": the frame has no end of the scene to audit after";
     const auto name = [](std::optional<Render::TextureSlot> slot)
     { return slot ? std::format("texture slot {:#x}", slot->value) : std::string("without a texture"); };
-    for (const std::string& found : PortedDrawingAfterTheScene(frame, name, PortedSlotsOfTheScript()))
+    for (const std::string& found : PortedDrawingAfterTheScene(frame, name))
         ADD_FAILURE() << label << ": drawn outside the documents: " << found;
 }
 
@@ -312,6 +315,7 @@ void GuiScene::RecordTheGui(const Render::GuiDrawList& list)
                                    .textsBefore = m_target.Texts().size(),
                                    .texts = {},
                                    .art = {}});
+    DocumentLedger::Note(list);
     m_guiPoints.back().texts = DecodedGuiTexts(list, m_guiTextures, &m_guiPoints.back().faint);
     m_guiPoints.back().handOff = HandOffOf(m_target.Sprites());
     for (const Render::GuiDrawCommand& command : list.Commands())

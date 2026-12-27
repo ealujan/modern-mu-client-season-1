@@ -7,6 +7,7 @@
 #include "support/PlayerActors.h"
 #include "Assets/ArtSampling.h"
 #include "support/RecordingSink.h"
+#include "support/GuiAudit.h"
 #include "support/GuiScenes.h"
 #include "support/GuiParity.h"
 #include "support/FakeTextureStore.h"
@@ -68,6 +69,7 @@
 #include "Ui/NewUi.h"
 #include "Ui/NoticeWindow.h"
 #include "support/CodedLetters.h"
+#include "support/DocumentLedger.h"
 #include "support/FixedRandom.h"
 #include "support/FakeModelLibraries.h"
 #include "support/GoldenDir.h"
@@ -590,6 +592,7 @@ FrontEndScene::FrontEndScene(FrontEndScreen screen, Core::PixelSize size, std::s
     m_owned->target.noteGuiTexts = [this](const Render::GuiDrawList& list, std::vector<std::string>& texts)
     {
         constexpr std::size_t First = Render::FirstGuiStraightTextTextureSlot.value;
+        DocumentLedger::Note(list);
         for (const Render::GuiDrawCommand& command : list.Commands())
             if (command.texture)
                 m_guiSlots.push_back(command.texture->value);
@@ -841,6 +844,8 @@ std::string FrontEndScene::DrawFrame()
     Render::Frame::SceneCanvas& canvas = owned.target.BeginFrame(std::chrono::milliseconds{40} * ++owned.frames);
     owned.scene->Render(canvas);
     owned.target.Present();
+    for (const std::string& found : PortedDrawingOfTheFrontEnd(owned.target.After("audit").vertices))
+        ADD_FAILURE() << "drawn outside the documents: " << found;
     const std::string texts = NewTexts();
     const std::uint32_t drawn = m_cloth.random.State();
     m_drawRands = RandomsBetween(before, drawn);
