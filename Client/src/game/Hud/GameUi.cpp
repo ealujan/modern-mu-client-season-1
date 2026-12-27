@@ -2364,9 +2364,14 @@ Core::Expected<void, std::string> StepThePanelLetters(const Ui::GameUiContext& c
 }
 
 // The open windows whose list PgUp and PgDn move. Their step comes after this one, and the original reads the keys here
-// first, for the chat log, on the latch they share: its lists never see them (Q-C1847).
-bool AWindowTakesThePageKeys(const Kernel::WorldState& world, const ModuleStates& states, Ui::PanelRegistry& panels)
+// first, for the chat log, on the latch they share: its lists never see them (Q-C1847). The chat keeps them with the
+// player writing in it, and with the Esc menu open, which stops the windows' step.
+bool AWindowTakesThePageKeys(Kernel::WorldState& world, const ModuleStates& states, Ui::PanelRegistry& panels)
 {
+    const Ui::ChatFocus focus = world.ChatInput().focus;
+    if (world.GameUi().chatOpen || focus == Ui::ChatFocus::Message || focus == Ui::ChatFocus::Whisper ||
+        world.Dialogs().current == Ui::EscapeMenuDialog)
+        return false;
     return (panels.IsOpen(Ui::CastleSiegePanel) && CastleSiege::TheRegistrationShowsAList(states.castle)) ||
            (panels.IsOpen(Ui::GuildPanel) && Guild::TheGuildWindowShowsTheMembers(world, states.guild));
 }
