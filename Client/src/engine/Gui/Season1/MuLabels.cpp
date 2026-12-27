@@ -63,29 +63,15 @@ std::optional<std::array<std::string_view, LabelFields>> FieldsOf(std::string_vi
     return fields;
 }
 
-// The element's `text-color` and `background`, or its rules', as <mu-text> reads them.
-Render::Text::TextColors OwnColors(Rml::Element& element)
-{
-    const Render::Text::TextColors defaults{};
-    const auto attribute = [&element](const char* name, Render::PackedColor missing)
-    {
-        const Rml::String value = element.GetAttribute<Rml::String>(name, "");
-        const std::optional<Render::PackedColor> color = value.empty() ? missing : PackedColorOf(value);
-        if (!color.has_value())
-        {
-            WarnAboutAttribute(element, name, value, "a dword in hex, 0xAABBGGRR");
-        }
-        return color.value_or(missing);
-    };
-    return {.text = TextColorOf(element).value_or(attribute("text-color", defaults.text)),
-            .background = BackgroundOf(element).value_or(attribute("background", defaults.background))};
-}
-
 // The element's own look first, for a kind with no child, and then each child's.
-std::vector<KindStyle> StylesOf(Rml::Element& element)
+std::vector<KindStyle> StylesOf(Rml::Element& element, const Render::Text::TextColors& attributes)
 {
     const Render::Color white = ColorOf("");
-    const KindStyle own{.kind = {}, .tint = TintOf(element).value_or(white), .colors = OwnColors(element)};
+    // The element's rules win over its attributes, as <mu-text>'s do.
+    const KindStyle own{.kind = {},
+                        .tint = TintOf(element).value_or(white),
+                        .colors = {.text = TextColorOf(element).value_or(attributes.text),
+                                   .background = BackgroundOf(element).value_or(attributes.background)}};
     std::vector<KindStyle> styles{own};
     for (int at = 0; at < element.GetNumChildren(); ++at)
     {
@@ -108,6 +94,14 @@ void MuLabels::OnAttributeChange(const Rml::ElementAttributes& changed)
     {
         ReadLabels();
     }
+    if (Changed(changed, "text-color") || Changed(changed, "background"))
+    {
+        ReadColors();
+    }
+    if (Changed(changed, "cache"))
+    {
+        ReadCache();
+    }
 }
 
 void MuLabels::OnRender()
@@ -120,9 +114,8 @@ void MuLabels::OnRender()
     Season1Services& season1 = context->Season1();
     const Render::GuiBlend blend = BlendOf(*this, season1);
     // As <mu-text>'s: the labels' cache holds straight boxes.
-    const bool ownCache =
-        GetAttribute<Rml::String>("cache", "") == "labels" && blend != Render::GuiBlend::Premultiplied;
-    Render::Text::TextCache* cache = ownCache ? season1.LabelText() : season1.Text(blend);
+    Render::Text::TextCache* cache =
+        m_ownCache && blend != Render::GuiBlend::Premultiplied ? season1.LabelText() : season1.Text(blend);
     if (cache == nullptr)
     {
         season1.WarnOnce("mu-labels: no fonts are open, no text is drawn");
@@ -135,7 +128,7 @@ void MuLabels::OnRender()
     Render::Frame::TextCacheDrawer& drawer = m_drawer.On(*cache, m_batch, season1);
     const float left = Reference(*this, Rml::PropertyId::Left);
     const float top = Reference(*this, Rml::PropertyId::Top);
-    const std::vector<KindStyle> styles = StylesOf(*this);
+    const std::vector<KindStyle> styles = StylesOf(*this, m_colors);
     for (const Label& label : m_labels)
     {
         const auto found = std::ranges::find(styles, label.kind, &KindStyle::kind);
@@ -145,6 +138,33 @@ void MuLabels::OnRender()
                     label.text, {.font = label.font, .colors = style.colors});
     }
     m_geometry.Render(*this, m_batch.Vertices(), m_batch.Commands(), context->Canvas(), blend);
+}
+
+void MuLabels::ReadColors()
+{
+    const Render::Text::TextColors defaults{};
+    const auto attribute = [this](const char* name, Render::PackedColor missing)
+    {
+        const Rml::String value = GetAttribute<Rml::String>(name, "");
+        const std::optional<Render::PackedColor> color = value.empty() ? missing : PackedColorOf(value);
+        if (!color.has_value())
+        {
+            WarnAboutAttribute(*this, name, value, "a dword in hex, 0xAABBGGRR");
+        }
+        return color.value_or(missing);
+    };
+    m_colors = {.text = attribute("text-color", defaults.text),
+                .background = attribute("background", defaults.background)};
+}
+
+void MuLabels::ReadCache()
+{
+    const Rml::String cache = GetAttribute<Rml::String>("cache", "");
+    m_ownCache = cache == "labels";
+    if (!m_ownCache && !cache.empty())
+    {
+        WarnAboutAttribute(*this, "cache", cache, "labels, or none for the documents' cache");
+    }
 }
 
 void MuLabels::ReadLabels()

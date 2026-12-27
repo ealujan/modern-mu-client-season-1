@@ -1,3 +1,4 @@
+#include "support/GaugeDrawing.h"
 #include "support/LabelViewDrawing.h"
 
 #include "Core/Windows1252BestFit.h"
@@ -12,7 +13,6 @@
 #include "Render/Text/TextLayout.h"
 #include "Render/Text/TextStyle.h"
 #include "Tooltips/FloorItemNames.h"
-#include "Ui/HudPrimitives.h"
 
 #include <optional>
 #include <string>
@@ -102,8 +102,8 @@ Hud::WorldLabelPorts DrawnFromTheViews(Render::SpriteBatch& sprites, Render::Fra
                 // Each gauge leaves what the fill left: the fill's color and no blend.
                 for (const LifeBarView& bar : view.bars)
                 {
-                    Ui::DrawGauge(sprites, bar.left, bar.top, Hud::LifeBarWidth, Hud::LifeBarHeight,
-                                  static_cast<float>(bar.fill), false, false);
+                    DrawGauge(sprites, bar.left, bar.top, Hud::LifeBarWidth, Hud::LifeBarHeight,
+                              static_cast<float>(bar.fill), false, false);
                 }
             }};
 }

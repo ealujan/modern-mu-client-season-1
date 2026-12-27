@@ -11,7 +11,7 @@
 
 // The labels over the world as plain data (interface step 6, family 10): the queued 3D texts (0x4383f0), the picked
 // monster's name and the floor items' names (0x5bbbc0) and the life bars (0x42a4d0). Texts are UTF-8; places are in
-// units of 640 × 480 on the Projected canvas.
+// units of 640 × 480 on the Projected canvas, but the monster's name's, which is drawn on the HudTop canvas.
 namespace Client::Hud
 {
 // 0x4384a3..0x4384b0 and 0x5bbcdd..0x5bbce7: the background and the text of a queued text and of a monster's name.

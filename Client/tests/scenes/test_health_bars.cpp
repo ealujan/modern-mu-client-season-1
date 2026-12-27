@@ -1,4 +1,5 @@
 #include "Hud/HealthBars.h"
+#include "support/GaugeDrawing.h"
 #include "support/LabelViewDrawing.h"
 #include "support/RecordingTextDrawer.h"
 
@@ -9,7 +10,6 @@
 #include "Render/SpriteVertex.h"
 #include "Kernel/ActorState.h"
 #include "Kernel/GameProjection.h"
-#include "Ui/HudPrimitives.h"
 
 #include <glm/ext/vector_float3.hpp>
 #include <gtest/gtest.h>
@@ -68,9 +68,9 @@ std::vector<SpriteVertex> ExpectedGauges(const std::vector<QueuedHealthBar>& bar
         EXPECT_TRUE(point.HasValue());
         if (!point.HasValue())
             continue;
-        Client::Ui::DrawGauge(sprites, static_cast<float>(point.Value().x - 25),
-                              static_cast<float>(point.Value().y + 12), 50.0f, 2.0f, static_cast<float>(bar.fill * 10),
-                              false, true);
+        Client::Tests::DrawGauge(sprites, static_cast<float>(point.Value().x - 25),
+                                 static_cast<float>(point.Value().y + 12), 50.0f, 2.0f,
+                                 static_cast<float>(bar.fill * 10), false, true);
     }
     const std::span<const SpriteVertex> vertices = sprites.Vertices();
     return {vertices.begin(), vertices.end()};
@@ -160,7 +160,7 @@ TEST(HealthBarsTest, TheBarHangsUnderThePoint)
 
     SpriteBatch expected;
     expected.Begin(Screen640);
-    Client::Ui::DrawGauge(expected, 315.0f, 282.0f, 50.0f, 2.0f, 20.0f, false, true);
+    Client::Tests::DrawGauge(expected, 315.0f, 282.0f, 50.0f, 2.0f, 20.0f, false, true);
     ASSERT_EQ(sprites.Vertices().size(), expected.Vertices().size());
     for (std::size_t v = 0; v < expected.Vertices().size(); ++v)
     {

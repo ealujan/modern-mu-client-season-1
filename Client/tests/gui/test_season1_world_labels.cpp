@@ -1,16 +1,22 @@
 #include "Core/PixelSize.h"
+#include "Gui/SkinFiles.h"
 #include "Gui/WorldLabelWindows.h"
 #include "Tables/GameData.h"
+#include "support/FontRecord.h"
 #include "support/GoldenDir.h"
 #include "support/GuiParity.h"
 #include "support/GuiScenes.h"
+#include "support/ScopedInterfaceScale.h"
 #include "support/WorldLabelDocuments.h"
 #include "support/WorldLabelScenes.h"
 
 #include <gtest/gtest.h>
 
 #include <format>
+#include <bit>
+#include <cstddef>
 #include <map>
+#include <set>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -116,9 +122,11 @@ INSTANTIATE_TEST_SUITE_P(Screens, Season1WorldLabelsScreenTest, ::testing::Value
                          [](const ::testing::TestParamInfo<Core::PixelSize>& screen)
                          { return std::format("At{}", screen.param.width); });
 
+// A resize and an interface size move the names and the monster's, whose canvas (hud-top) follows the percent: each
+// frame draws as the ported code would on that screen.
 TEST_F(Season1WorldLabelsTest, AResizeBetweenTwoFramesPlacesItAgain)
 {
-    constexpr Core::PixelSize Larger{1920, 1080};
+    constexpr Core::PixelSize Larger{1600, 900};
     const DrawnLabels small = Drawn("piso-encimados", Xga);
     const DrawnLabels large = Drawn("piso-encimados", Larger);
     WorldLabelDocumentsHost documents(Xga);
@@ -129,8 +137,44 @@ TEST_F(Season1WorldLabelsTest, AResizeBetweenTwoFramesPlacesItAgain)
     documents.skinned.list.ClearCommands();
     documents.skinned.host->Resize(Larger);
 
-    Tests::ExpectTheSameVertices(documents.Draw(LabelLayer::Names, large, Larger),
-                                 Expected(StateOf("piso-encimados"), Larger));
+    Tests::ExpectTheSameVertices(documents.Draw(LabelLayer::Names, large, Larger), large.drawn.vertices);
+
+    std::vector<std::vector<DrawnVertex>> monsters;
+    for (const int percent : {75, 150})
+    {
+        SCOPED_TRACE(percent);
+        const Tests::ScopedInterfaceScale scale(percent);
+        const DrawnLabels monster = Drawn("monstruo", Larger);
+        documents.skinned.host->Resize(Larger);
+        monsters.push_back(documents.Draw(LabelLayer::Names, monster, Larger));
+        Tests::ExpectTheSameVertices(monsters.back(), monster.drawn.vertices);
+    }
+    EXPECT_NE(monsters.front(), monsters.back());
+}
+
+// Each of the three documents asks for the ported drawing's font: the fake letters draw them all alike.
+TEST_F(Season1WorldLabelsTest, EachTextHasThePortedWindowsFont)
+{
+    Tests::FontRecord fonts;
+    WorldLabelDocumentsHost documents(Xga, nullptr, std::string(Gui::Season1Skin), fonts.Letters());
+    ASSERT_NE(documents.windows, nullptr);
+
+    DrawnLabels drawn;
+    drawn.texts.texts = {{.text = "puerta", .x = 320, .y = 100}};
+    documents.Draw(LabelLayer::Texts, drawn, Xga);
+    for (const bool bold : {true, false})
+    {
+        drawn.names.monster = {
+            .shown = true, .text = bold ? "monstruo grueso" : "monstruo fino", .center = 320, .bold = bold};
+        documents.Draw(LabelLayer::Names, drawn, Xga);
+    }
+    drawn.names.monster = {};
+    drawn.names.floor = {{.text = "piso grueso", .bold = true, .left = 100, .top = 200},
+                         {.text = "piso fino", .bold = false, .left = 100, .top = 300}};
+    documents.Draw(LabelLayer::Names, drawn, Xga);
+
+    EXPECT_EQ(fonts.Drawn(), (std::set<std::string>{"bold: puerta", "bold: monstruo grueso", "normal: monstruo fino",
+                                                    "bold: piso grueso", "normal: piso fino"}));
 }
 
 TEST_F(Season1WorldLabelsTest, AnEmptyViewDrawsNothing)
@@ -177,7 +221,15 @@ TEST_F(Season1WorldLabelsTest, ASkinMayMoveTheNamesInsideTheirPlace)
 
     ASSERT_FALSE(at.empty());
     ASSERT_EQ(to.size(), at.size());
-    EXPECT_NE(to.front(), at.front());
+    // 8 units of 640 are 12.8 pixels, on a whole pixel.
+    for (std::size_t vertex = 0; vertex < at.size(); ++vertex)
+    {
+        const auto placed = [](const DrawnVertex& one, std::size_t axis)
+        { return std::bit_cast<float>(one.bits[axis]); };
+        EXPECT_NEAR(placed(to[vertex], 0) - placed(at[vertex], 0), 8.0f * static_cast<float>(Xga.width) / 640.0f, 1.0f)
+            << vertex;
+        EXPECT_EQ(placed(to[vertex], 1), placed(at[vertex], 1)) << vertex;
+    }
 }
 } // namespace
 } // namespace Client::GameGui

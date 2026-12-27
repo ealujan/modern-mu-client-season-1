@@ -472,8 +472,10 @@ TEST_F(WorldLabelScenesTest, TheLabelsAreDrawnBetweenTheSceneAndTheHud)
     const Client::Tests::LabelFlushes flushes = Client::Tests::ReadTheLabelFlushes();
     ASSERT_GT(flushes.withLabels.size(), 2u);
     EXPECT_EQ(flushes.withLabels[0], 1u) << "the gate's text";
-    EXPECT_EQ(flushes.withLabels[1], 1u) << "the two piles of one amount, one command";
+    EXPECT_EQ(flushes.withLabels[1], 2u) << "the two piles of two amounts";
     EXPECT_EQ(std::ranges::count(flushes.withLabels, 0u), std::ssize(flushes.withLabels) - 2);
+    ASSERT_EQ(flushes.withABar.size(), 1u) << "the life stone's bar";
+    EXPECT_GT(flushes.withABar.front(), 1u) << "after the names";
     ASSERT_FALSE(flushes.without.empty());
     EXPECT_EQ(std::ranges::count(flushes.without, 0u), std::ssize(flushes.without));
 }
