@@ -34,6 +34,7 @@
 #include "Actors/CharacterPicking.h"
 #include "Events/Crywolf/CameraTour.h"
 #include "Events/Crywolf/CrywolfContract.h"
+#include "Events/Crywolf/CrywolfFill.h"
 #include "Events/EventChipWindow.h"
 #include "Events/EventNpcWindows.h"
 #include "Items/FloorItemActions.h"
@@ -260,13 +261,9 @@ void StepTheUnownedClick(Kernel::WorldState& world)
 // (Q-C1342); anywhere it turns off the button and the edge (0x435c4e): with the results in view, the UI takes all the
 // clicks. Then the contract window (0x723a44 at 1 or 2, 0x435c5c: Events/Crywolf/CrywolfContract), with the hero's pet
 // (+0x318) and the step's send() for the Yes.
-Core::Expected<void, std::string> StepTheCrywolfInterface(const Ui::GameUiContext& context)
+Core::Expected<void, std::string> StepTheCrywolfInterface(const Ui::GameUiContext& context, const ModuleStates& states)
 {
     using Maps::CrywolfMap;
-    constexpr std::int32_t ButtonLeft = 0x12c;
-    constexpr std::int32_t ButtonRight = 0x162;
-    constexpr std::int32_t ButtonTop = 0x12c;
-    constexpr std::int32_t ButtonBottom = 0x14a;
     constexpr std::int32_t ButtonPushed = 5;
     if (context.world.CurrentMap() != CrywolfMap)
         return {};
@@ -276,7 +273,7 @@ Core::Expected<void, std::string> StepTheCrywolfInterface(const Ui::GameUiContex
     Kernel::MouseState& mouse = context.world.Mouse();
     if (crywolf.byte723bf9 == 1 && mouse.leftHeld)
     {
-        if (mouseX > ButtonLeft && mouseX < ButtonRight && mouseY > ButtonTop && mouseY < ButtonBottom)
+        if (Events::Crywolf::OverTheResultsButton(crywolf, states.events, mouseX, mouseY))
             crywolf.dwords723bdc[0] = ButtonPushed;
         mouse.leftHeld = false;
         mouse.pendingClick = false;
@@ -285,6 +282,7 @@ Core::Expected<void, std::string> StepTheCrywolfInterface(const Ui::GameUiContex
         .world = context.world,
         .map = context.world.CurrentMap(),
         .texts = context.texts,
+        .events = &states.events,
         .heroPet = context.world.Hero().pet.model,
         .mouseX = mouseX,
         .mouseY = mouseY,
@@ -2544,7 +2542,7 @@ Core::Expected<void, std::string> StepTheGameUi(const Ui::GameUiContext& context
     if (auto duel = Social::StepTheDuelRequest(center, &states.social.duelPorts); !duel.HasValue())
         return duel;
     // 0x636edb.
-    if (auto crywolf = StepTheCrywolfInterface(center); !crywolf.HasValue())
+    if (auto crywolf = StepTheCrywolfInterface(center, states); !crywolf.HasValue())
         return crywolf;
     if (auto stepped = StepThePanels(right, states, panels); !stepped.HasValue())
         return stepped;

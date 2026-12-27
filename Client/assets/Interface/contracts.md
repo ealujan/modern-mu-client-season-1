@@ -2322,6 +2322,76 @@ Notes:
 - Zones of the minimap: `panel` (over it the mouse is on the interface), `mapa` (moved, not resized: its side
   is the map's scale), `zoom`, `opacidad` (the figure), `opacidad-clic`, `fila` (0 to 6) and `orden` (0 to 2).
 
+## crywolf
+
+| Field | Kind |
+| --- | --- |
+| `resultsShown` | bool |
+| `header0` | string |
+| `header1` | string |
+| `header2` | string |
+| `header3` | string |
+| `places` | list of records (top, place, name, className, points) |
+| `result` | string |
+| `line0` | string |
+| `line1` | string |
+| `resultButton` | string |
+| `noticeShown` | bool |
+| `bannerArt` | string |
+| `bannerLeft` | exact float |
+| `bannerTint` | string |
+| `rankLeft` | int |
+| `rankArrived` | bool |
+| `rankArt` | string |
+| `digitArts` | list of strings |
+| `defense` | bool |
+| `decorationTop` | exact float |
+| `altar0` | string |
+| `altar1` | string |
+| `altar2` | string |
+| `altar3` | string |
+| `altar4` | string |
+| `counted` | bool |
+| `count` | string |
+| `bossShown` | bool |
+| `boss` | string |
+| `bossWidth` | exact float |
+| `bossUv` | string |
+| `minutes` | int |
+| `seconds` | int |
+| `alarm` | bool |
+| `lightWidth` | exact float |
+| `lightUv` | string |
+| `tips` | list of strings |
+| `contractShown` | bool |
+| `question` | bool |
+| `firstButton` | string |
+| `secondButton` | string |
+| `first` | string |
+| `second` | string |
+| `firstTop` | int |
+| `secondTop` | int |
+| `contractTint` | string |
+| `contractBlend` | string |
+| `contractFont` | string |
+
+Zones:
+
+- `aceptar`
+- `no`
+- `si`
+
+Notes:
+
+- The art fields (`bannerArt`, `rankArt`, `digitArts`, `altar0` to `altar4`) are paths, empty for nothing.
+- `result` is `ganado` or `perdido`; `resultButton`, `firstButton` and `secondButton` are `normal`, `encima` or
+  `apretado`. `question` is the contract's: the No (`firstButton`) and the Yes (`secondButton`), or the OK alone
+  (`firstButton`).
+- `contractTint` and `contractBlend` are the color and the blend (`alpha`, `opaque` or `additive`) that the
+  contract finds in the batch and draws with, and `contractFont` the font in the DC.
+- Zones: the state's `aceptar` (the results' button); the contract's `no`, `si` and `aceptar`. The game tests
+  them without their edges, and a box a document lacks stays the original's.
+
 ## damage
 
 | Field | Kind |

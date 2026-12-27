@@ -397,8 +397,17 @@ void AddTheDefense(States& states)
             });
     };
     clock("10-00", 0, 0, 0);
-    clock("9-59", 1000, 2000, 0);
-    clock("9-58", 1000, 61000, 0);
+    clock("10-58", 1000, 2000, 0);
+    clock("9-00", 1000, 61000, 0);
+    add("reloj-9-59",
+        [](NoticeScene& scene)
+        {
+            Defend(scene, {});
+            scene.Packet(Packets::CrywolfTimer(10));
+            scene.DrawCrywolf(1);
+            scene.DrawCrywolf(1, 61000);
+            scene.inputs.elapsed = 62000;
+        });
     clock("pasado-el-total", 1000, 660000, 0);
     clock("alarma", 1000, 2000, 100);
     // The five tips of stage 3: the timer fires every 10 s of the clock.
@@ -420,6 +429,37 @@ void AddTheDefense(States& states)
             },
             tip == 0 ? "crywolf-etapa-3-consejo-inicial-disparado" : "");
     }
+    // The tip after the last is the first.
+    add(
+        "consejo-4",
+        [](NoticeScene& scene)
+        {
+            Defend(scene, {.stage = 3});
+            for (int fired = 0; fired <= 4; ++fired)
+            {
+                const auto start = static_cast<std::uint32_t>(100000 + fired * 20000);
+                if (fired > 0)
+                    scene.DrawCrywolf(1, start);
+                scene.DrawCrywolf(1, start + 10000);
+            }
+            scene.inputs.elapsed = 100000 + 4 * 20000 + 10001;
+        },
+        "crywolf-consejo-0");
+    add("etapa-3-con-jefe",
+        [](NoticeScene& scene)
+        {
+            Defend(scene, {.stage = 3, .life = 50});
+            scene.DrawCrywolf(21);
+        });
+    // The end's notice goes on when the next defense starts: the state draws over it.
+    add("estado-con-aviso",
+        [](NoticeScene& scene)
+        {
+            scene.Packet(Packets::CrywolfRank(2, 123456789));
+            scene.Packet(Packets::CrywolfStage(0, 5));
+            scene.DrawCrywolf(30);
+            Defend(scene, {});
+        });
     add("etapa-3-consejo-inicial-disparado",
         [](NoticeScene& scene)
         {
@@ -512,18 +552,25 @@ std::vector<Packets::Ranked> Places(std::size_t count, std::array<std::uint8_t, 
     return places;
 }
 
-Setup Results(bool won, std::size_t count, std::array<std::uint8_t, 5> classes, Ui::Point mouse = {-100, -100})
+// The won or lost lines follow the notice's message (1 while it is up), not the battle's state: `noticeGone` draws
+// it past its frames first.
+Setup Results(bool won, std::size_t count, std::array<std::uint8_t, 5> classes, Ui::Point mouse, bool noticeGone)
 {
     return [=](NoticeScene& scene)
     {
         scene.Packet(Packets::CrywolfStage(won ? 0 : 1, 5));
-        // Past the notice's frames with message 1, so that `won` is decided by the message the results read.
-        if (!won)
+        if (noticeGone)
             scene.DrawCrywolf(431);
         const auto places = Places(count, classes);
         scene.Packet(Packets::CrywolfRanking(places));
         scene.inputs.mouse = mouse;
     };
+}
+
+// A winning end, or a losing one once its notice is gone.
+Setup Results(bool won, std::size_t count, std::array<std::uint8_t, 5> classes, Ui::Point mouse = {-100, -100})
+{
+    return Results(won, count, classes, mouse, !won);
 }
 
 void AddTheResults(States& states)
@@ -534,6 +581,19 @@ void AddTheResults(States& states)
     for (std::size_t count = 1; count <= 5; ++count)
         add(std::format("ganado-{}", count), CrywolfMap, Results(true, count, Base));
     add("perdido-5", CrywolfMap, Results(false, 5, Base));
+    add("perdido-1", CrywolfMap, Results(false, 1, Base));
+    // The failure banner still up: the lines of the won one. A won end with its notice gone: the lost one's.
+    add("perdido-con-aviso", CrywolfMap, Results(false, 5, Base, {-100, -100}, false));
+    add("ganado-sin-aviso", CrywolfMap, Results(true, 5, Base, {-100, -100}, true), "crywolf-resultado-perdido-5");
+    // Places 1 and 3 without points: each keeps its gap.
+    add("con-huecos", CrywolfMap,
+        [](NoticeScene& scene)
+        {
+            scene.Packet(Packets::CrywolfStage(0, 5));
+            auto places = Places(5, {0, 1, 2, 3, 4});
+            std::erase_if(places, [](const Packets::Ranked& one) { return one.place % 2 != 0; });
+            scene.Packet(Packets::CrywolfRanking(places));
+        });
     add("segundas-clases", CrywolfMap, Results(true, 5, {8, 9, 10, 11, 12}));
     add("clases-desconocidas", CrywolfMap, Results(true, 5, {5, 6, 7, 13, 255}));
     add("boton-encima", CrywolfMap, Results(true, 1, Base, {327, 315}));
@@ -552,7 +612,6 @@ void AddTheResults(States& states)
                    Results(true, 1, {0, 1, 2, 3, 4}, {327, 315})(scene);
                    scene.MutableWorld().Crywolf().ui.dwords723bdc[0] = 5;
                });
-    // BD 08 is read in any map: the results and the notice are drawn there too.
     // The results are drawn on any map; only Crywolf's step closes them.
     add("en-lorencia", Lorencia, Results(true, 1, Base), "crywolf-resultado-ganado-1");
     add("con-el-estado", CrywolfMap,
@@ -612,6 +671,15 @@ void AddTheContract(States& states)
                    Asking({357, 265})(scene);
                    scene.MutableWorld().Crywolf().ui.dwords723bdc[0] = 1;
                });
+    // Out of the defense the window stays open and nothing of it is drawn.
+    add(
+        "pregunta-fuera-de-la-defensa",
+        [](NoticeScene& scene)
+        {
+            Asking()(scene);
+            scene.Packet(Packets::CrywolfStage(0, 5));
+        },
+        "contrato-cerrado");
     add("altar-ya-contratado", Asking({-100, -100}, 0x12));
     add("altar-agotado", Asking({-100, -100}, 0x00));
     // The notice's OK (290, 344) x (250, 280), after the No.

@@ -35,6 +35,7 @@
 #include "Render/PackedColor.h"
 #include "Kernel/ActorState.h"
 #include "Chat/ChatBubbles.h"
+#include "Events/Crywolf/CrywolfView.h"
 #include "Events/EventMapObject.h"
 #include "Tables/GameData.h"
 #include "Kernel/GameProjection.h"
@@ -1657,24 +1658,29 @@ TEST_F(GameHudTest, TheCrywolfNoticeIsDrawnOnAnyMap)
         SCOPED_TRACE(map);
         Client::Tests::ResetStates(world);
         world.CurrentMap() = Client::Maps::MapId{map};
-        const auto countOf = [this](std::uint16_t slot)
-        {
-            const std::vector<DrawnQuad> quads = QuadsOf(sprites);
-            return std::count_if(quads.begin(), quads.end(),
-                                 [slot](const DrawnQuad& quad) { return quad.slot == slot; });
-        };
+        std::optional<Client::Events::Crywolf::CrywolfView> shown;
+        const Client::Events::Crywolf::CrywolfPorts recording{
+            .show = [&shown](Client::Events::Crywolf::CrywolfLayer /*layer*/,
+                             const Client::Events::Crywolf::CrywolfViews& views)
+            {
+                if (views.state != nullptr)
+                    shown = *views.state;
+                return false;
+            }};
+        world.States().events.crywolfPorts = &recording;
         sprites.Begin(Screen640);
         ASSERT_EQ(world.Crywolf().ui.message, -1);
         const auto quiet = Hud();
         ASSERT_TRUE(quiet.HasValue()) << quiet.Error();
-        EXPECT_EQ(countOf(0x6c0), 0);
-        EXPECT_EQ(countOf(0x6d0), 0);
+        EXPECT_FALSE(shown.has_value() && shown->noticeShown);
         sprites.Begin(Screen640);
         world.Crywolf().ui.message = 1;
         const auto drawn = Hud();
         ASSERT_TRUE(drawn.HasValue()) << drawn.Error();
-        EXPECT_EQ(countOf(0x6c0), 1);
-        EXPECT_EQ(countOf(0x6d0), 1);
+        world.States().events.crywolfPorts = nullptr;
+        ASSERT_TRUE(shown.has_value());
+        EXPECT_TRUE(shown->noticeShown);
+        EXPECT_EQ(shown->banner, 0x6c0 - 0x6b6);
         EXPECT_EQ(world.Crywolf().ui.dword6c73d8, 2);
     }
 }
@@ -2075,6 +2081,14 @@ TEST_F(GameHudTest, TheBarIsDrawnAtItsFourPoints)
         if (layer == Client::Chat::ChatLayer::Input)
             points.emplace_back("chat input", sprites.Vertices().size());
     };
+    const Client::Events::Crywolf::CrywolfPorts crywolfRecording{
+        .show = [&points, this](Client::Events::Crywolf::CrywolfLayer /*layer*/,
+                                const Client::Events::Crywolf::CrywolfViews& /*views*/)
+        {
+            points.emplace_back("Crywolf interface", sprites.Vertices().size());
+            return false;
+        }};
+    world.States().events.crywolfPorts = &crywolfRecording;
     // The friends' icons are handed to their port between the bar's layers; the batch holds its place there.
     const Client::Hud::FriendIconsPorts iconsRecording{
         .show = [&points, this](const Client::Ui::FriendIconsView& /*view*/)
@@ -2108,11 +2122,13 @@ TEST_F(GameHudTest, TheBarIsDrawnAtItsFourPoints)
     uiItems = &resources;
 
     const auto drawn = Hud();
+    world.States().events.crywolfPorts = nullptr;
 
     ASSERT_TRUE(drawn.HasValue()) << drawn.Error();
     const std::vector<std::pair<std::string_view, std::size_t>> expected{
-        {"Fondo", 0}, {"chat input", 0}, {"Medidores", 0}, {"battle skill", 0}, {"3D items", 0},
-        {"Barra", 0}, {"icons", 0},      {"Frente", 0},    {"keypad", 0}};
+        {"Fondo", 0},        {"Crywolf interface", 0}, {"chat input", 0}, {"Medidores", 0},
+        {"battle skill", 0}, {"3D items", 0},          {"Barra", 0},      {"icons", 0},
+        {"Frente", 0},       {"keypad", 0}};
     ASSERT_TRUE(std::ranges::equal(points, expected, {}, &std::pair<std::string_view, std::size_t>::first,
                                    &std::pair<std::string_view, std::size_t>::first))
         << ::testing::PrintToString(points);
@@ -2123,7 +2139,7 @@ TEST_F(GameHudTest, TheBarIsDrawnAtItsFourPoints)
     };
     const std::vector<std::pair<std::string_view, std::optional<BatchSpan>>> frame{
         {"Fondo", at("Fondo")},
-        {"Crywolf interface", SpanOfSlots(sprites, {0x6c0, 0x6d0})},
+        {"Crywolf interface", at("Crywolf interface")},
         {"chat input", at("chat input")},
         {"Medidores", at("Medidores")},
         {"battle skill", at("battle skill")},
