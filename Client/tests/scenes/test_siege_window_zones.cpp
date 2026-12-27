@@ -127,10 +127,11 @@ TEST_F(MovedSiegeZonesTest, AWeaponJustOpenedTakesItsClickInTheOriginalsBox)
     {
         OpenTheWeapon();
         Run("drawn");
-        Click({282, 407});
-        ASSERT_FALSE(WeaponOpen());
+        // The original's close box, which the moved window on the screen does not have. No frame between this opening
+        // and the press: without it the zones are still the moved ones.
         MoveTo(482.5f, 407.5f, Canvas::Right);
         Run("there");
+        ASSERT_TRUE(WeaponOpen());
         open();
         Button(Client::Input::MouseButton::Left, true);
         Run("down");
