@@ -19,4 +19,3 @@ game/Ui/OldWindowDraw.cpp	DrawTheListFrame	hud	0x461a53	the old windows (0x49039
 game/Ui/OldWindowDraw.cpp	DrawTheShownButton	caller	0x45b2e0	a helper: it draws on the canvas its caller set
 game/Ui/OldWindowDraw.cpp	DrawTheShownEditBar	caller	0x490390	a helper: it draws on the canvas its caller set
 game/Ui/OldWindowDraw.cpp	Quad	caller	0x621b60	a helper: it draws on the canvas its caller set
-game/Ui/Widget.cpp	DarkenTheWholeScreen	stretch	0x66a050	the full-screen windows' darkening, over the whole screen whatever canvas the caller set

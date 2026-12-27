@@ -227,7 +227,6 @@ public:
         guiTextQuads.clear();
         guiArtQuads.clear();
         guiQuads.clear();
-        handOffsAtTheModelFlushes.clear();
         handOffAtTheFirstGuiFlush.reset();
         m_afterTheScene.clear();
         m_pieces.clear();
@@ -261,9 +260,6 @@ public:
     std::vector<DrawnVertex> guiArtQuads;
     // The vertices of all the documents' pieces, art and texts, the art named by its slot (cleared with each frame).
     std::vector<DrawnVertex> guiQuads;
-    // What the sprites' batch held at each flush of the models, in the frame's order (cleared with each frame): the
-    // last one is the create preview's 3D pass's.
-    std::vector<BatchHandOff> handOffsAtTheModelFlushes;
     // What the sprites' batch held at the sprite flush right before the frame's first GUI list was drawn (cleared with
     // each frame): in the selection, the batch the balloons' document comes into.
     std::optional<BatchHandOff> handOffAtTheFirstGuiFlush;
@@ -346,7 +342,6 @@ private:
     }
     void FlushModels()
     {
-        handOffsAtTheModelFlushes.push_back(HandOffOf(m_sprites));
         const auto state = m_models.State();
         m_models.Begin(m_models.Pass(), false);
         m_models.SetState(state);
@@ -911,11 +906,6 @@ void FrontEndScene::SendTheLeftButton(bool down)
 {
     Send({.kind = down ? Input::InputEvent::Kind::ButtonDown : Input::InputEvent::Kind::ButtonUp,
           .button = Input::MouseButton::Left});
-}
-
-const std::vector<BatchHandOff>& FrontEndScene::HandOffsAtTheModelFlushes() const
-{
-    return m_owned->target.handOffsAtTheModelFlushes;
 }
 
 std::optional<BatchHandOff> FrontEndScene::HandOffAtTheFirstGuiFlush() const
