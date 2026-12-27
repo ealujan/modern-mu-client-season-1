@@ -6,8 +6,6 @@
 #include "Render/Text/FontSet.h"
 #include "Render/Text/IGlyphRasterizer.h"
 #include "Render/Text/TextLayout.h"
-#include "Render/Text/FontSet.h"
-#include "Render/Text/IGlyphRasterizer.h"
 #include "Render/Text/TextStyle.h"
 #include "Ui/GameHudContext.h"
 #include "Ui/GameWindowDrawing.h"

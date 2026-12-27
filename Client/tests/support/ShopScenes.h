@@ -19,6 +19,7 @@
 #include <array>
 #include <cstddef>
 #include <cstdint>
+#include <filesystem>
 #include <functional>
 #include <optional>
 #include <span>
@@ -79,6 +80,16 @@ inline constexpr int GridCellsAcross = 8;
 
 // A line of after.txt without the drawn texts, which are the documents'; a line without them as it is.
 [[nodiscard]] std::string WithoutTheTexts(const std::string& line);
+
+// What the recording `after` (lines of "name WxH what-is-left") holds for the state at `screen`; empty with none.
+[[nodiscard]] std::string RecordedAfterOf(const std::filesystem::path& after, std::string_view state,
+                                          Core::PixelSize screen);
+
+// The texts= field of such a line, without the "|" that closes its list.
+[[nodiscard]] std::string DrawnTextsOf(const std::string& after);
+
+// The color, as 8 hex digits, that styles= gives the last of texts= with these bytes in hex; empty if it was not drawn.
+[[nodiscard]] std::string RecordedColorOf(const std::string& after, std::string_view textHex);
 
 inline constexpr std::array<GridPlace, 9> ShopGrids{{
     {ShopGrid::Shop, "tienda", 275, 50, 15},

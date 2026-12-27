@@ -48,6 +48,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <format>
+#include <fstream>
 #include <functional>
 #include <optional>
 #include <span>
@@ -55,6 +56,7 @@
 #include <string_view>
 #include <utility>
 #include <vector>
+#include <filesystem>
 
 namespace Client::Tests
 {
@@ -283,6 +285,48 @@ std::string WithoutTheTexts(const std::string& line)
     const std::size_t from = line.find(" texts=");
     const std::size_t to = line.find(" counts=");
     return from == std::string::npos || to == std::string::npos ? line : line.substr(0, from) + line.substr(to);
+}
+
+std::string RecordedAfterOf(const std::filesystem::path& after, std::string_view state, Core::PixelSize screen)
+{
+    const std::string prefix = std::format("{} {}x{} ", state, screen.width, screen.height);
+    std::ifstream file(after);
+    for (std::string line; std::getline(file, line);)
+    {
+        if (line.ends_with('\r'))
+            line.pop_back();
+        if (line.starts_with(prefix))
+            return line.substr(prefix.size());
+    }
+    return {};
+}
+
+std::string DrawnTextsOf(const std::string& after)
+{
+    const std::size_t from = after.find(" texts=") + 7;
+    std::string drawn = after.substr(from, after.find(" counts=") - from);
+    if (drawn.ends_with('|'))
+        drawn.pop_back();
+    return drawn;
+}
+
+std::string RecordedColorOf(const std::string& after, std::string_view textHex)
+{
+    std::string_view texts = after;
+    std::string_view styles = after;
+    texts.remove_prefix(after.find(" texts=") + 7);
+    styles.remove_prefix(after.find(" styles=") + 8);
+    std::string color;
+    while (!texts.empty() && !styles.empty() && !texts.starts_with(' '))
+    {
+        const std::string_view text = texts.substr(0, texts.find('|'));
+        // font:color:background
+        if (text == textHex)
+            color = styles.substr(styles.find(':') + 1, 8);
+        texts.remove_prefix(text.size() + 1);
+        styles.remove_prefix(styles.find('|') + 1);
+    }
+    return color;
 }
 
 const GridPlace& PlaceOfGrid(ShopGrid grid)

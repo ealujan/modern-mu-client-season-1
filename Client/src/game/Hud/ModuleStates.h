@@ -120,9 +120,11 @@ struct ModuleStates
     const GridNumbersPorts* gridNumbers = nullptr;
     // The trade's document, if the scene has it: it sees the window's view at stage 18 and gives back its layout.
     const TradePorts* trade = nullptr;
-    const Warehouse::KeypadPorts* keypad = nullptr;
     // The personal shops' document, the same.
     const PersonalShopPorts* personalShop = nullptr;
+    // The warehouse keypad's document, if the scene has it: it sees the keypad's view at stage 30 and gives back its
+    // layout.
+    const Warehouse::KeypadPorts* keypad = nullptr;
     // The commands' document, if the scene has it: it places the window and sees its view at stage 18.
     const CommandsPorts* commands = nullptr;
     // The character window's document, if the scene has it: it sees the window's view and gives back its layout.

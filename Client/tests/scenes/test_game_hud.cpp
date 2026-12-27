@@ -62,6 +62,7 @@
 #include "Kernel/ItemState.h"
 #include "Audio/SoundId.h"
 #include "Ui/TooltipView.h"
+#include "Warehouse/KeypadView.h"
 #include "support/Fnv1a.h"
 #include "support/GameHudContexts.h"
 #include "support/GoldenDir.h"
@@ -2399,6 +2400,14 @@ TEST_F(GameHudTest, TheEighteenthChildDrawsTheWindowsInItsOrder)
         ++personalShops;
         return std::optional<Client::Kernel::PersonalShopLayout>{};
     };
+    // And the warehouse keypad, of stage 30.
+    world.GameUi().field78abb20 = 1;
+    int keypads = 0;
+    world.States().keypadPorts.show = [&keypads](const Client::Warehouse::KeypadView&)
+    {
+        ++keypads;
+        return std::optional<Client::Kernel::KeypadLayout>{};
+    };
     // And the trade.
     int trades = 0;
     world.States().tradePorts.show = [&trades](const Client::Hud::TradeView&)
@@ -2415,6 +2424,7 @@ TEST_F(GameHudTest, TheEighteenthChildDrawsTheWindowsInItsOrder)
     EXPECT_EQ(vaults, 1);
     EXPECT_EQ(agreements, 1);
     EXPECT_EQ(personalShops, 1);
+    EXPECT_EQ(keypads, 1);
     // Without the inventory window's 80 quads and 5 texts (632 and 152 before): its documents draw them (inventory Task
     // 4); and without the party window's and the commands' 61 quads (3 and 58, the texts' markers apart) and 20 texts
     // (552 and 147 before): their documents draw them (social Task 3); and without the guild's windows' 13 quads and 9

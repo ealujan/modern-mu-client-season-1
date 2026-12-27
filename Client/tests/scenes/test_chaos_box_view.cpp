@@ -18,8 +18,11 @@
 #include "support/ChaosScenes.h"
 #include "support/FrontEndScenes.h"
 #include "support/GoldenDir.h"
+#include "support/GuiParity.h"
 #include "support/ShopScenes.h"
 #include "Core/Windows1252BestFit.h"
+#include "Render/PackedColor.h"
+#include "Render/Text/TextStyle.h"
 
 #include <gtest/gtest.h>
 
@@ -35,6 +38,8 @@
 #include <vector>
 #include <functional>
 #include <tuple>
+#include <filesystem>
+#include <algorithm>
 
 // The chaos box's view (shop Task 13), over every state of its recording.
 namespace
@@ -76,6 +81,14 @@ struct Port
     return texts;
 }
 
+[[nodiscard]] std::string HexOf(const std::string& utf8)
+{
+    std::string hex;
+    for (const char byte : Client::Core::EncodeWindows1252Xp(utf8).value_or(std::string()))
+        hex += std::format("{:02x}", static_cast<unsigned char>(byte));
+    return hex;
+}
+
 // The same as after.txt writes them: the game's bytes in hex, joined by "|".
 [[nodiscard]] std::string HexOfTheTexts(const ChaosBoxView& view)
 {
@@ -84,20 +97,14 @@ struct Port
     {
         if (!joined.empty())
             joined += '|';
-        for (const char byte : Client::Core::EncodeWindows1252Xp(text).value_or(std::string()))
-            joined += std::format("{:02x}", static_cast<unsigned char>(byte));
+        joined += HexOf(text);
     }
     return joined.empty() ? "-" : joined;
 }
 
-[[nodiscard]] std::string DrawnTextsOf(const std::string& after)
+[[nodiscard]] std::filesystem::path DataOf(std::string_view name)
 {
-    const std::size_t from = after.find(" texts=") + 7;
-    std::string drawn = after.substr(from, after.find(" counts=") - from);
-    // after.txt closes its list with a "|".
-    if (drawn.ends_with('|'))
-        drawn.pop_back();
-    return drawn;
+    return Client::Tests::RecordedDataDir() / "shop" / "caos" / name;
 }
 
 // What the state leaves but its texts and their styles.
@@ -182,36 +189,49 @@ void ExpectTheCellsOfTheBox(const ShopScene& scene, const ChaosBoxView& view, co
     }
 }
 
-// The kinds against the colors the box without a port drew the same text in.
-void ExpectTheKinds(const ShopScene& drawn, const ChaosBoxView& view, const std::string& name)
+// The kinds against the colors the recorded draw gave the same text.
+void ExpectTheKinds(const std::string& recorded, const ChaosBoxView& view, const std::string& name)
 {
-    const auto colorOf = [&drawn](const std::string& text)
-    { return drawn.noted.ColorOf(Client::Core::EncodeWindows1252Xp(text).value_or(std::string())); };
+    const auto colorOf = [&recorded](const std::string& text)
+    { return Client::Tests::RecordedColorOf(recorded, HexOf(text)); };
+    const auto hexOf = [](const Client::Render::Text::TextColors& colors)
+    { return std::format("{:08x}", Client::Render::BitsOf(colors.text)); };
     if (!view.name.empty())
     {
         const auto& colors = view.named ? Client::ChaosMix::ChaosMixNameColors : Client::ChaosMix::ChaosNoMixNameColors;
-        EXPECT_EQ(colorOf(view.name), colors.text) << name;
+        EXPECT_EQ(colorOf(view.name), hexOf(colors)) << name;
     }
     if (!view.rate.empty())
     {
         const auto& colors = view.rateBonus ? Client::ChaosMix::ChaosMixNameColors : Client::ChaosMix::ChaosLineColors;
-        EXPECT_EQ(colorOf(view.rate), colors.text) << name;
+        EXPECT_EQ(colorOf(view.rate), hexOf(colors)) << name;
     }
+}
+
+// The view and what the fill left, against the recorded draw of the state at the same size.
+void ExpectTheRecordedDraw(const PieceDrawing& with, const ChaosBoxView& view, const std::string& name)
+{
+    const std::string recorded = Client::Tests::RecordedAfterOf(DataOf("after.txt"), name, Screen);
+    ASSERT_FALSE(recorded.empty()) << name;
+    EXPECT_EQ(WhatIsLeft(with.after), WhatIsLeft(recorded)) << name;
+    EXPECT_EQ(HexOfTheTexts(view), Client::Tests::DrawnTextsOf(recorded)) << name;
+    ExpectTheKinds(recorded, view, name);
 }
 
 TEST_F(ChaosViewTest, EachStateFillsItsView)
 {
+    const auto handOffs = Client::Tests::ReadRecordedCases(DataOf("handoff.txt"));
     for (const PieceState& state : Client::Tests::ChaosBoxStates())
     {
-        ShopScene drawn(m_data, Screen);
-        const PieceDrawing without = Client::Tests::DrawThePiece(drawn, state);
         ShopScene filled(m_data, Screen);
         Port port;
         port.Wire(filled);
         const PieceDrawing with = Client::Tests::DrawThePiece(filled, state);
         EXPECT_TRUE(with.vertices.empty()) << state.name << ": with a port the box draws nothing";
-        EXPECT_EQ(with.out, without.out) << state.name;
-        EXPECT_EQ(WhatIsLeft(with.after), WhatIsLeft(without.after)) << state.name;
+        const auto out = std::ranges::find_if(handOffs, [&state](const Client::Tests::RecordedCase& seam)
+                                              { return seam.screen == Screen && seam.name == "out " + state.name; });
+        ASSERT_NE(out, handOffs.end()) << state.name;
+        EXPECT_EQ(with.out, out->handOff) << state.name;
         if (state.name == "caos-cerrada")
         {
             EXPECT_TRUE(port.views.empty());
@@ -219,7 +239,7 @@ TEST_F(ChaosViewTest, EachStateFillsItsView)
         }
         ASSERT_EQ(port.views.size(), 1U) << state.name;
         const ChaosBoxView& view = port.views.front();
-        EXPECT_EQ(HexOfTheTexts(view), DrawnTextsOf(without.after)) << state.name;
+        ExpectTheRecordedDraw(with, view, state.name);
         EXPECT_EQ(view.requested, state.name == "caos-pedida") << state.name;
         EXPECT_EQ(view.tax.empty(), state.name == "caos-modo-2") << state.name;
         EXPECT_EQ(view.mixPressed, state.name == "caos-boton-apretado") << state.name;
@@ -228,7 +248,6 @@ TEST_F(ChaosViewTest, EachStateFillsItsView)
                   state.name == "caos-tasa-extra-devil-square" || state.name == "caos-tasa-extra-castillo-sangriento")
             << state.name;
         ExpectTheCellsOfTheBox(filled, view, state.name);
-        ExpectTheKinds(drawn, view, state.name);
     }
 }
 
