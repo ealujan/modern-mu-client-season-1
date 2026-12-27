@@ -253,6 +253,8 @@ public:
             m_world->States().tradePorts.show = {};
         if (grid == ShopGrid::OwnShop || grid == ShopGrid::OtherShop)
             m_world->States().personalShopPorts.show = {};
+        if (grid == ShopGrid::ChaosBox)
+            m_world->States().chaosMix.ports.show = {};
     }
     void OpenThePiece(ShopPiece piece)
     {
@@ -687,6 +689,7 @@ std::function<void(ShopMovedScene&)> Keypad(std::string_view typed)
         std::ranges::copy(typed, number.begin());
         scene.Mutable().GameUi().field78abb20 = 3;
         scene.Run("keypad");
+        scene.Mutable().States().keypadPorts.show = {};
     };
 }
 

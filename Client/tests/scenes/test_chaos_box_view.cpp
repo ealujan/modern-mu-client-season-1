@@ -409,6 +409,39 @@ TEST_F(ChaosViewTest, TheFillLeavesTheFontAndColorsOfTheBoxOrOfTheHelp)
     }
 }
 
+// With a port the box draws nothing, so only its last lines set the batch the next piece gets: white and, after the
+// help's box, the blend it found set again.
+TEST_F(ChaosViewTest, TheBoxLeavesWhiteAndItsBlendWithAPort)
+{
+    using Client::Render::BlendMode;
+    using Client::Tests::BatchHandOff;
+    constexpr Client::Render::Color White{1.0f, 1.0f, 1.0f, 1.0f};
+    const BatchHandOff box{.color = White, .blend = BlendMode::Opaque, .alphaTest = false, .texture = false};
+    const BatchHandOff helped{.color = White, .blend = BlendMode::Opaque, .alphaTest = false, .texture = true};
+    for (const auto& [name, left] :
+         {std::pair{std::string_view("caos-vacia"), box}, std::pair{std::string_view("caos-boton-encima"), helped}})
+    {
+        SCOPED_TRACE(name);
+        ShopScene scene(m_data, Screen);
+        Port port;
+        port.Wire(scene);
+        StateNamed(name).setUp(scene);
+        scene.sprites.SetColor({0.5f, 0.25f, 0.125f, 1.0f});
+        scene.sprites.SetBlend(BlendMode::Opaque);
+        scene.sprites.ColorQuad(0.0f, 0.0f, 1.0f, 1.0f);
+        scene.sprites.Restart();
+        Client::Ui::PanelRegistry panels(scene.world, scene.random);
+        Client::Ui::GameHudContext context = Client::Tests::ShopContextOf(scene);
+        const Client::Ui::HudCanvasScope right(context, Client::Render::Canvas::Right);
+
+        ASSERT_TRUE(Client::ChaosMix::DrawTheChaosBox(context, panels, scene.world.States().chaosMix,
+                                                      scene.world.States().castleSiege.taxes)
+                        .HasValue());
+
+        EXPECT_EQ(Client::Tests::HandOffOf(scene.sprites), left);
+    }
+}
+
 TEST_F(ChaosViewTest, ThePortsLayoutIsKept)
 {
     ShopScene scene(m_data, Screen);
@@ -690,6 +723,19 @@ TEST_F(ChaosBoxFillTest, TheOtherModesAndTheRequestedMix)
     ASSERT_TRUE(Draw().HasValue());
     EXPECT_FALSE(m_view.has_value());
     EXPECT_EQ(m_world->GameUi().npcWindowX, 7);
+}
+
+// Text 1623 empty in mode 0: the tax is still there, with nothing to say.
+TEST_F(ChaosBoxFillTest, AnEmptyTaxTextStillTaxes)
+{
+    std::map<std::size_t, std::string> texts = ChaosTexts();
+    texts[1623] = "";
+    m_texts = Client::Tests::MakeTextTable(texts);
+
+    ASSERT_TRUE(Draw().HasValue());
+
+    EXPECT_TRUE(View().taxed);
+    EXPECT_EQ(View().tax, "");
 }
 
 // 0x5fee3a: past the six rates the level-8 2 shows the chance 0 (07 Q-C942) and keeps filling; without Text.bmd, the

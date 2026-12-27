@@ -344,7 +344,7 @@ Notes:
 - `keys` has an item for each key: its `digit` (empty for the erase key) and `look` (`normal`, `encima` or
   `apretada`).
 - `barLeft` and `barWidth` are the typed bar's exact place. `stars` is one asterisk for each typed digit, at
-  `starsLeft`: the typed digits never reach a document.
+  `starsLeft`: the typed number is never handed over; the key under the mouse is, with its digit, as it is seen.
 
 ## agreement
 

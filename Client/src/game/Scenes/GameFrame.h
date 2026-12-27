@@ -178,6 +178,8 @@ struct GameFrame
     std::unique_ptr<GameGui::AgreementWindows> agreement;
     // The trade's document, the same: its port is RuntimeStates::tradePorts.
     std::unique_ptr<GameGui::TradeWindows> trade;
+    // The chaos box's and the keypad's documents, the same: their ports are RuntimeStates::chaosMix.ports and
+    // keypadPorts.
     std::unique_ptr<GameGui::ChaosBoxWindows> chaosBox;
     std::unique_ptr<GameGui::KeypadWindows> keypad;
     // The personal shops' document, the same: its port is RuntimeStates::personalShopPorts.
