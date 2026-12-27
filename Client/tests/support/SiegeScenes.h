@@ -37,6 +37,8 @@ enum class SiegePiece : std::uint8_t
     Controls,
     // The battle skill's bar and its help, stage 25.
     Skill,
+    // The minimap's panel, stage 31.
+    Minimap,
 };
 
 // The hero's cell of the scene's entry: inside the switch holders' zone.
@@ -101,6 +103,11 @@ public:
     }
     // The mouse on a point of the canvas, the left button clicked, and a frame for each.
     void Click(Ui::Point point, Render::Canvas canvas = Render::Canvas::Right);
+    // An actor's slot of FillTheField, to take away in Clear.
+    void Placed(std::size_t index)
+    {
+        m_placed.push_back(index);
+    }
     // Every piece shut, the hero at home without guild and the clicks, the DC and the inputs at their start.
     void Clear();
     // The piece's drawing on a batch of its own that starts as a frame's.
@@ -127,6 +134,7 @@ private:
     Kernel::GuildDirectory m_savedGuild{};
     std::array<std::uint8_t, 9> m_savedSkills{};
     std::uint8_t m_savedSkillCount = 0;
+    std::vector<std::size_t> m_placed;
 };
 
 struct SiegeState
@@ -139,6 +147,11 @@ struct SiegeState
 };
 
 [[nodiscard]] std::span<const SiegeState> SiegeStates();
+
+// `actors` live actors in the pool's slots, set by hand (the viewport's packets would load their models, and no frame
+// can draw them): kinds 1, 2 and 4 in turn, every other one of the side of B2 19's 2, one NPC of kind 2 in every
+// seven, spread over the map. SiegeScene::Clear takes them away.
+void FillTheField(SiegeScene& scene, int actors);
 
 // The panel, the controls' state, the holders, the hero's skill, the clicks, the DC.
 [[nodiscard]] std::string SiegeProbe(const GuiScene& scene);
