@@ -353,6 +353,254 @@ layer 1024x768 out skill-fuera-de-la-ayuda
 leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
 layer 1920x1080 out skill-fuera-de-la-ayuda
 leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out minimapa-0-zoom-1
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out minimapa-0-zoom-1
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out minimapa-0-zoom-1-5-actores
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out minimapa-0-zoom-1-5-actores
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out minimapa-0-zoom-2
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out minimapa-0-zoom-2
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out minimapa-0-zoom-2-5-actores
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out minimapa-0-zoom-2-5-actores
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out minimapa-1-zoom-1
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out minimapa-1-zoom-1
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out minimapa-1-zoom-1-5-actores
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out minimapa-1-zoom-1-5-actores
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out minimapa-1-zoom-2
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out minimapa-1-zoom-2
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out minimapa-1-zoom-2-5-actores
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out minimapa-1-zoom-2-5-actores
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out minimapa-2-zoom-1
+leaves 3f800000 3f19999a 3e99999a 3f800000 alpha 1 1
+layer 1920x1080 out minimapa-2-zoom-1
+leaves 3f800000 3f19999a 3e99999a 3f800000 alpha 1 1
+layer 1024x768 out minimapa-2-zoom-1-5-actores
+leaves 3f800000 3f19999a 3e99999a 3f800000 alpha 1 1
+layer 1920x1080 out minimapa-2-zoom-1-5-actores
+leaves 3f800000 3f19999a 3e99999a 3f800000 alpha 1 1
+layer 1024x768 out minimapa-2-zoom-2
+leaves 3f800000 3f19999a 3e99999a 3f800000 alpha 1 1
+layer 1920x1080 out minimapa-2-zoom-2
+leaves 3f800000 3f19999a 3e99999a 3f800000 alpha 1 1
+layer 1024x768 out minimapa-2-zoom-2-5-actores
+leaves 3f800000 3f19999a 3e99999a 3f800000 alpha 1 1
+layer 1920x1080 out minimapa-2-zoom-2-5-actores
+leaves 3f800000 3f19999a 3e99999a 3f800000 alpha 1 1
+layer 1024x768 out minimapa-0-zoom-1-399-actores
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out minimapa-0-zoom-1-399-actores
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out minimapa-1-zoom-1-399-actores
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out minimapa-1-zoom-1-399-actores
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out minimapa-2-zoom-2-399-actores
+leaves 3f800000 3f19999a 3e99999a 3f800000 alpha 1 1
+layer 1920x1080 out minimapa-2-zoom-2-399-actores
+leaves 3f800000 3f19999a 3e99999a 3f800000 alpha 1 1
+layer 1024x768 out minimapa-heroe-00-zoom-1
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out minimapa-heroe-00-zoom-1
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out minimapa-heroe-10-zoom-1
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out minimapa-heroe-10-zoom-1
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out minimapa-heroe-01-zoom-1
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out minimapa-heroe-01-zoom-1
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out minimapa-heroe-11-zoom-1
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out minimapa-heroe-11-zoom-1
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out minimapa-heroe-centro-zoom-1
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out minimapa-heroe-centro-zoom-1
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out minimapa-heroe-00-zoom-2
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out minimapa-heroe-00-zoom-2
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out minimapa-heroe-10-zoom-2
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out minimapa-heroe-10-zoom-2
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out minimapa-heroe-01-zoom-2
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out minimapa-heroe-01-zoom-2
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out minimapa-heroe-11-zoom-2
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out minimapa-heroe-11-zoom-2
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out minimapa-heroe-centro-zoom-2
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out minimapa-heroe-centro-zoom-2
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out minimapa-opacidad-1-clics
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out minimapa-opacidad-1-clics
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out minimapa-opacidad-2-clics
+leaves 3f800000 3f800000 3f800000 3f000000 alpha 1 1
+layer 1920x1080 out minimapa-opacidad-2-clics
+leaves 3f800000 3f800000 3f800000 3f000000 alpha 1 1
+layer 1024x768 out minimapa-opacidad-3-clics
+leaves 3f800000 3f800000 3f800000 3f19999a alpha 1 1
+layer 1920x1080 out minimapa-opacidad-3-clics
+leaves 3f800000 3f800000 3f800000 3f19999a alpha 1 1
+layer 1024x768 out minimapa-1-marcas
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out minimapa-1-marcas
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out minimapa-a-mano-1-marcas-destello
+leaves 3f800000 3b7b5b4a 3b7b5b4a 3f800000 alpha 1 1
+layer 1920x1080 out minimapa-a-mano-1-marcas-destello
+leaves 3f800000 3b7b5b4a 3b7b5b4a 3f800000 alpha 1 1
+layer 1024x768 out minimapa-a-mano-1-marcas-al-final
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out minimapa-a-mano-1-marcas-al-final
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out minimapa-a-mano-1-marcas-quietas
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out minimapa-a-mano-1-marcas-quietas
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out minimapa-1-marcas-zoom-2
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out minimapa-1-marcas-zoom-2
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out minimapa-2-marcas
+leaves 3f800000 3f19999a 3e99999a 3f800000 alpha 1 1
+layer 1920x1080 out minimapa-2-marcas
+leaves 3f800000 3f19999a 3e99999a 3f800000 alpha 1 1
+layer 1024x768 out minimapa-a-mano-2-marcas-destello
+leaves 3f800000 3f19999a 3e99999a 3f800000 alpha 1 1
+layer 1920x1080 out minimapa-a-mano-2-marcas-destello
+leaves 3f800000 3f19999a 3e99999a 3f800000 alpha 1 1
+layer 1024x768 out minimapa-a-mano-2-marcas-al-final
+leaves 3f800000 3f19999a 3e99999a 3f800000 alpha 1 1
+layer 1920x1080 out minimapa-a-mano-2-marcas-al-final
+leaves 3f800000 3f19999a 3e99999a 3f800000 alpha 1 1
+layer 1024x768 out minimapa-a-mano-2-marcas-quietas
+leaves 3f800000 3f19999a 3e99999a 3f800000 alpha 1 1
+layer 1920x1080 out minimapa-a-mano-2-marcas-quietas
+leaves 3f800000 3f19999a 3e99999a 3f800000 alpha 1 1
+layer 1024x768 out minimapa-2-marcas-zoom-2
+leaves 3f800000 3f19999a 3e99999a 3f800000 alpha 1 1
+layer 1920x1080 out minimapa-2-marcas-zoom-2
+leaves 3f800000 3f19999a 3e99999a 3f800000 alpha 1 1
+layer 1024x768 out minimapa-2-miembros
+leaves 3f800000 3f19999a 3e99999a 3f800000 alpha 1 1
+layer 1920x1080 out minimapa-2-miembros
+leaves 3f800000 3f19999a 3e99999a 3f800000 alpha 1 1
+layer 1024x768 out minimapa-2-miembros-zoom-2
+leaves 3f800000 3f19999a 3e99999a 3f800000 alpha 1 1
+layer 1920x1080 out minimapa-2-miembros-zoom-2
+leaves 3f800000 3f19999a 3e99999a 3f800000 alpha 1 1
+layer 1024x768 out minimapa-2-fila-1
+leaves 3f800000 3f19999a 3e99999a 3f800000 alpha 1 1
+layer 1920x1080 out minimapa-2-fila-1
+leaves 3f800000 3f19999a 3e99999a 3f800000 alpha 1 1
+layer 1024x768 out minimapa-2-fila-1-orden-encima
+leaves 3f800000 3f19999a 3e99999a 3f800000 alpha 1 1
+layer 1920x1080 out minimapa-2-fila-1-orden-encima
+leaves 3f800000 3f19999a 3e99999a 3f800000 alpha 1 1
+layer 1024x768 out minimapa-2-fila-2
+leaves 3f800000 3f19999a 3e99999a 3f800000 alpha 1 1
+layer 1920x1080 out minimapa-2-fila-2
+leaves 3f800000 3f19999a 3e99999a 3f800000 alpha 1 1
+layer 1024x768 out minimapa-2-fila-2-orden-encima
+leaves 3f800000 3f19999a 3e99999a 3f800000 alpha 1 1
+layer 1920x1080 out minimapa-2-fila-2-orden-encima
+leaves 3f800000 3f19999a 3e99999a 3f800000 alpha 1 1
+layer 1024x768 out minimapa-2-fila-3
+leaves 3f800000 3f19999a 3e99999a 3f800000 alpha 1 1
+layer 1920x1080 out minimapa-2-fila-3
+leaves 3f800000 3f19999a 3e99999a 3f800000 alpha 1 1
+layer 1024x768 out minimapa-2-fila-3-orden-encima
+leaves 3f800000 3f19999a 3e99999a 3f800000 alpha 1 1
+layer 1920x1080 out minimapa-2-fila-3-orden-encima
+leaves 3f800000 3f19999a 3e99999a 3f800000 alpha 1 1
+layer 1024x768 out minimapa-2-fila-4
+leaves 3f800000 3f19999a 3e99999a 3f800000 alpha 1 1
+layer 1920x1080 out minimapa-2-fila-4
+leaves 3f800000 3f19999a 3e99999a 3f800000 alpha 1 1
+layer 1024x768 out minimapa-2-fila-4-orden-encima
+leaves 3f800000 3f19999a 3e99999a 3f800000 alpha 1 1
+layer 1920x1080 out minimapa-2-fila-4-orden-encima
+leaves 3f800000 3f19999a 3e99999a 3f800000 alpha 1 1
+layer 1024x768 out minimapa-2-fila-5
+leaves 3f800000 3f19999a 3e99999a 3f800000 alpha 1 1
+layer 1920x1080 out minimapa-2-fila-5
+leaves 3f800000 3f19999a 3e99999a 3f800000 alpha 1 1
+layer 1024x768 out minimapa-2-fila-5-orden-encima
+leaves 3f800000 3f19999a 3e99999a 3f800000 alpha 1 1
+layer 1920x1080 out minimapa-2-fila-5-orden-encima
+leaves 3f800000 3f19999a 3e99999a 3f800000 alpha 1 1
+layer 1024x768 out minimapa-2-fila-6
+leaves 3f800000 3f19999a 3e99999a 3f800000 alpha 1 1
+layer 1920x1080 out minimapa-2-fila-6
+leaves 3f800000 3f19999a 3e99999a 3f800000 alpha 1 1
+layer 1024x768 out minimapa-2-fila-6-orden-encima
+leaves 3f800000 3f19999a 3e99999a 3f800000 alpha 1 1
+layer 1920x1080 out minimapa-2-fila-6-orden-encima
+leaves 3f800000 3f19999a 3e99999a 3f800000 alpha 1 1
+layer 1024x768 out minimapa-2-fila-7
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out minimapa-2-fila-7
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out minimapa-2-fila-7-orden-encima
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out minimapa-2-fila-7-orden-encima
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out minimapa-2-orden-0-en-la-mano
+leaves 3f800000 3f19999a 3e99999a 3f800000 alpha 1 1
+layer 1920x1080 out minimapa-2-orden-0-en-la-mano
+leaves 3f800000 3f19999a 3e99999a 3f800000 alpha 1 1
+layer 1024x768 out minimapa-2-orden-0-fuera-del-mapa
+leaves 3f800000 3f19999a 3e99999a 3f800000 alpha 1 1
+layer 1920x1080 out minimapa-2-orden-0-fuera-del-mapa
+leaves 3f800000 3f19999a 3e99999a 3f800000 alpha 1 1
+layer 1024x768 out minimapa-2-orden-1-en-la-mano
+leaves 3f800000 3f19999a 3e99999a 3f800000 alpha 1 1
+layer 1920x1080 out minimapa-2-orden-1-en-la-mano
+leaves 3f800000 3f19999a 3e99999a 3f800000 alpha 1 1
+layer 1024x768 out minimapa-2-orden-1-fuera-del-mapa
+leaves 3f800000 3f19999a 3e99999a 3f800000 alpha 1 1
+layer 1920x1080 out minimapa-2-orden-1-fuera-del-mapa
+leaves 3f800000 3f19999a 3e99999a 3f800000 alpha 1 1
+layer 1024x768 out minimapa-2-orden-2-en-la-mano
+leaves 3f800000 3f19999a 3e99999a 3f800000 alpha 1 1
+layer 1920x1080 out minimapa-2-orden-2-en-la-mano
+leaves 3f800000 3f19999a 3e99999a 3f800000 alpha 1 1
+layer 1024x768 out minimapa-2-orden-2-fuera-del-mapa
+leaves 3f800000 3f19999a 3e99999a 3f800000 alpha 1 1
+layer 1920x1080 out minimapa-2-orden-2-fuera-del-mapa
+leaves 3f800000 3f19999a 3e99999a 3f800000 alpha 1 1
+layer 1024x768 out minimapa-oculto
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out minimapa-oculto
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out minimapa-con-una-ventana
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out minimapa-con-una-ventana
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
 layer 1024x768 before frame interruptores-los-dos
 leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
 layer 1024x768 after frame interruptores-los-dos
@@ -393,3 +641,11 @@ layer 1920x1080 before frame skill-bando-1-maestro
 leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
 layer 1920x1080 after frame skill-bando-1-maestro
 leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 before frame minimapa-2-zoom-1
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1024x768 after frame minimapa-2-zoom-1
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 before frame minimapa-2-zoom-1
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1920x1080 after frame minimapa-2-zoom-1
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1

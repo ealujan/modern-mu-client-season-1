@@ -18,7 +18,9 @@
 #include "Crt/CrtRandom.h"
 #include "Hud/GameHud.h"
 #include "Hud/ModuleStates.h"
+#include "Input/Key.h"
 #include "Kernel/WorldState.h"
+#include "Maps/MapId.h"
 #include "Render/CanvasTransform.h"
 #include "Render/Frame/TextCacheDrawer.h"
 #include "Render/SpriteBatch.h"
@@ -240,6 +242,9 @@ void SiegeScene::Clear()
     for (std::size_t at = 0; at < m_savedSkills.size(); ++at)
         world.OwnCharacter().SetSkillAt(at, m_savedSkills[at]);
     world.OwnCharacter().byte6a = m_savedSkillCount;
+    for (const std::size_t index : m_placed)
+        world.Actors()[index] = Kernel::ActorState{};
+    m_placed.clear();
     inputs = {};
 }
 
@@ -259,6 +264,16 @@ SiegeDrawn SiegeScene::DrawThePiece(SiegePiece piece, Core::PixelSize screen)
     SiegeDrawn drawn;
     switch (piece)
     {
+    case SiegePiece::Minimap:
+    {
+        // The map's quad goes out with the blend the bar left, at stage 31.
+        canvas.sprites.SetBlend(Render::BlendMode::Alpha);
+        const Ui::HudCanvasScope right(context, Render::Canvas::Right);
+        const auto done = CastleSiege::DrawTheBattlePanel(context, castle);
+        EXPECT_TRUE(done.HasValue()) << done.Error();
+        drawn.vertices = canvas.Vertices();
+        break;
+    }
     case SiegePiece::Skill:
     {
         TooltipAsked().clear();
@@ -336,6 +351,27 @@ SiegeDrawn SiegeScene::DrawThePiece(SiegePiece piece, Core::PixelSize screen)
     if (piece == SiegePiece::Skill)
         drawn.after += TooltipAsked();
     return drawn;
+}
+
+void FillTheField(SiegeScene& scene, int actors)
+{
+    Kernel::WorldState& world = scene.MutableWorld();
+    std::size_t index = 0;
+    for (int at = 0; at < actors; ++at, ++index)
+    {
+        if (index == world.HeroIndex())
+            ++index;
+        Kernel::ActorState& actor = world.Actors()[index];
+        constexpr std::array<std::uint8_t, 3> Kinds{1, 2, 4};
+        actor = Kernel::ActorState{};
+        actor.alive = true;
+        actor.kind = Kinds.at(static_cast<std::size_t>(at % 3));
+        actor.type = at % 7 == 1 ? 0x1a8 : 0;
+        actor.flags78 = at % 2 == 0 ? 0x80000 : 0x400000;
+        actor.cellX = static_cast<std::uint8_t>(64 + at * 37);
+        actor.cellY = static_cast<std::uint8_t>(128 + at * 11);
+        scene.Placed(index);
+    }
 }
 
 std::string SiegeProbe(const GuiScene& scene)
@@ -651,6 +687,183 @@ void AddTheSkillBar(std::vector<SiegeState>& states)
     add("ayuda", Fighting({.mouse = {100, 41}}));
     add("fuera-de-la-ayuda", Fighting({.mouse = {100, 42}}), "skill-bando-1-maestro");
 }
+// ---- The minimap's panel, at (489, 259) of the right edge: the zoom is x 616 to 640 and y 272 to 294, the opacity x
+// 494 to 532 and y 287 to 303, the map x 512 to 640 and y 304 to 432, the rows x 492 to 511 every 17 from y 308.
+constexpr std::uint8_t NoGuildStatus = 0xff;
+
+struct Map
+{
+    // The panel's class: 0 without guild, 1 a member, 2 a master without union.
+    std::uint8_t kind = 0;
+    bool far = false;
+    int actors = 0;
+    std::uint8_t x = SiegeHomeX;
+    std::uint8_t y = SiegeHomeY;
+    int opacityClicks = 0;
+};
+
+Ui::Point Row(int row)
+{
+    return {501, 317 + 17 * (row - 1)};
+}
+
+// The menu's order, 0 to 2, beside `row`.
+Ui::Point Order(int row, int command)
+{
+    const int shift = row == 6 ? 18 : row == 7 ? 36 : 0;
+    return {526, 317 + 17 * (row - 1) - shift + 18 * command};
+}
+
+Setup Mapping(Map wanted)
+{
+    return [wanted](SiegeScene& scene)
+    {
+        Kernel::WorldState& world = scene.MutableWorld();
+        Kernel::GuildDirectory& guild = world.GuildDirectory();
+        guild.heroGuildStatus = wanted.kind == 0 ? NoGuildStatus : wanted.kind == 1 ? std::uint8_t{0} : MasterPost;
+        guild.heroGuildIndex = 3;
+        guild.table[3].guildName = {'T', 'a', 'l', 'a', 's'};
+        guild.table[3].unionName = {};
+        world.Hero().guildStatus = guild.heroGuildStatus;
+        // The hero's side, by which the dots are friends or enemies.
+        scene.Packet(Packets::SiegeSide(2));
+        const auto refreshed = CastleSiege::RefreshTheSiegePanel(world.States().castleSiege, guild, Maps::MapId{30});
+        EXPECT_TRUE(refreshed.HasValue()) << refreshed.Error();
+        scene.Stand(wanted.x, wanted.y);
+        if (wanted.far)
+            scene.Click({628, 283});
+        for (int click = 0; click < wanted.opacityClicks; ++click)
+            scene.Click({513, 295});
+        FillTheField(scene, wanted.actors);
+    };
+}
+
+// Six marks by B2 1D, the numbers 1 to 6 with the states 0 to 3 in turn: the table's seventh place is the number 0,
+// which is not drawn.
+Setup Marked(Setup setup, std::optional<std::uint8_t> flash = std::nullopt)
+{
+    return [setup = std::move(setup), flash](SiegeScene& scene)
+    {
+        setup(scene);
+        for (std::uint8_t number = 0; number < 7; ++number)
+        {
+            const std::array<std::uint8_t, 4> body{number, static_cast<std::uint8_t>(90 + 20 * number),
+                                                   static_cast<std::uint8_t>(80 + 15 * number),
+                                                   static_cast<std::uint8_t>((number + 3) % 4)};
+            scene.Packet(Packets::Castle(0x1d, body));
+        }
+        if (flash)
+        {
+            // By hand: what is left of the flash, which the draws count down from 100.
+            for (auto& mark : scene.MutableWorld().States().castleSiege.siegePanel.status)
+                mark[4] = *flash;
+        }
+    };
+}
+
+// 20 points of B6 and 20 members of BB, whose numbers are one more than sent: green, cyan and yellow.
+Setup Peopled(Setup setup)
+{
+    return [setup = std::move(setup)](SiegeScene& scene)
+    {
+        setup(scene);
+        std::vector<Packets::MinimapPointFields> points;
+        std::vector<Packets::MinimapMemberFields> members;
+        for (int at = 0; at < 20; ++at)
+        {
+            points.push_back({.x = static_cast<std::uint8_t>(at * 13), .y = static_cast<std::uint8_t>(90 + at * 7)});
+            members.push_back({.index = static_cast<std::uint8_t>(at % 3),
+                               .x = static_cast<std::uint8_t>(100 + at * 5),
+                               .y = static_cast<std::uint8_t>(255 - at * 13)});
+        }
+        scene.Packet(Packets::MinimapPoints(points));
+        scene.Packet(Packets::MinimapMembers(members));
+    };
+}
+
+// The row clicked, and its menu's order if any, with the mouse left at `mouse`.
+Setup Ordering(Setup setup, int row, std::optional<int> command, Ui::Point mouse)
+{
+    return [setup = std::move(setup), row, command, mouse](SiegeScene& scene)
+    {
+        setup(scene);
+        scene.Click(Row(row));
+        if (command)
+            scene.Click(Order(row, *command));
+        scene.inputs.mouse = mouse;
+    };
+}
+
+void AddTheMinimap(std::vector<SiegeState>& states)
+{
+    const auto add = [&states](std::string name, Setup setup, std::string sameAs = {})
+    { Add(states, SiegePiece::Minimap, "minimapa-" + std::move(name), std::move(setup), std::move(sameAs)); };
+    for (std::uint8_t kind = 0; kind < 3; ++kind)
+    {
+        for (const bool far : {false, true})
+        {
+            const std::string name = std::format("{}-zoom-{}", kind, far ? 2 : 1);
+            // Without actors, marks or an order a member sees what one without guild does; a master too, with the rows.
+            add(name, Mapping({.kind = kind, .far = far}),
+                kind == 1 ? std::format("minimapa-0-zoom-{}", far ? 2 : 1) : std::string{});
+            add(name + "-5-actores", Mapping({.kind = kind, .far = far, .actors = 5}));
+        }
+    }
+    add("0-zoom-1-399-actores", Mapping({.actors = 399}));
+    add("1-zoom-1-399-actores", Mapping({.kind = 1, .actors = 399}));
+    add("2-zoom-2-399-actores", Mapping({.kind = 2, .far = true, .actors = 399}));
+    const std::array<std::pair<std::string_view, Ui::Point>, 5> corners{
+        {{"00", {0, 0}}, {"10", {255, 0}}, {"01", {0, 255}}, {"11", {255, 255}}, {"centro", {128, 128}}}};
+    for (const bool far : {false, true})
+    {
+        for (const auto& [name, at] : corners)
+        {
+            add(std::format("heroe-{}-zoom-{}", name, far ? 2 : 1),
+                Mapping({.far = far, .x = static_cast<std::uint8_t>(at.x), .y = static_cast<std::uint8_t>(at.y)}));
+        }
+    }
+    for (int clicks = 1; clicks <= 3; ++clicks)
+        add(std::format("opacidad-{}-clics", clicks), Mapping({.opacityClicks = clicks}));
+    for (const std::uint8_t kind : {std::uint8_t{1}, std::uint8_t{2}})
+    {
+        add(std::format("{}-marcas", kind), Marked(Mapping({.kind = kind})));
+        // The flash is sin(left / 5) + 1 on green and blue, which the batch cuts at 1: it shows only while the sine is
+        // below 0, as with 24 left, and not on its first frame (100), its last (1) or after it.
+        const std::string still = std::format("minimapa-{}-marcas", kind);
+        add(std::format("a-mano-{}-marcas-destello", kind), Marked(Mapping({.kind = kind}), 24));
+        add(std::format("a-mano-{}-marcas-al-final", kind), Marked(Mapping({.kind = kind}), 1), still);
+        add(std::format("a-mano-{}-marcas-quietas", kind), Marked(Mapping({.kind = kind}), 0), still);
+        add(std::format("{}-marcas-zoom-2", kind), Marked(Mapping({.kind = kind, .far = true})));
+    }
+    add("2-miembros", Peopled(Mapping({.kind = 2})));
+    add("2-miembros-zoom-2", Peopled(Mapping({.kind = 2, .far = true})));
+    for (int row = 1; row <= 7; ++row)
+    {
+        add(std::format("2-fila-{}", row), Ordering(Mapping({.kind = 2}), row, std::nullopt, {}));
+        add(std::format("2-fila-{}-orden-encima", row),
+            Ordering(Mapping({.kind = 2}), row, std::nullopt, Order(row, 1)));
+    }
+    for (int command = 0; command < 3; ++command)
+    {
+        add(std::format("2-orden-{}-en-la-mano", command), Ordering(Mapping({.kind = 2}), 2, command, {560, 350}));
+        add(std::format("2-orden-{}-fuera-del-mapa", command), Ordering(Mapping({.kind = 2}), 2, command, {300, 300}),
+            command == 0 ? std::string{} : std::string("minimapa-2-orden-0-fuera-del-mapa"));
+    }
+    add("oculto",
+        [](SiegeScene& scene)
+        {
+            Mapping({})(scene);
+            static_cast<void>(scene.Play({.gesture = Gesture::Key, .key = Input::Key::Tab, .note = "tab"}));
+        });
+    add(
+        "con-una-ventana",
+        [](SiegeScene& scene)
+        {
+            Mapping({})(scene);
+            scene.Packet(Packets::SiegeWeaponOpen(ControlKey, 1));
+        },
+        "minimapa-oculto");
+}
 } // namespace
 
 std::span<const SiegeState> SiegeStates()
@@ -662,6 +875,7 @@ std::span<const SiegeState> SiegeStates()
         AddTheClock(states);
         AddTheControls(states);
         AddTheSkillBar(states);
+        AddTheMinimap(states);
         return states;
     }();
     return States;

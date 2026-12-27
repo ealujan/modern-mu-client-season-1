@@ -80,8 +80,9 @@ std::vector<DrawnVertex> ArtOf(std::vector<DrawnVertex> vertices)
 }
 
 // The states drawn in a real frame too.
-constexpr std::array<std::string_view, 5> FrameStates{"interruptores-los-dos", "reloj-1h05", "arma-1-elegida-1",
-                                                      "compuerta-cerrada", "skill-bando-1-maestro"};
+constexpr std::array<std::string_view, 6> FrameStates{"interruptores-los-dos", "reloj-1h05",
+                                                      "arma-1-elegida-1",      "compuerta-cerrada",
+                                                      "skill-bando-1-maestro", "minimapa-2-zoom-1"};
 
 const SiegeState& StateNamed(std::string_view name)
 {
@@ -419,6 +420,57 @@ std::vector<Stretch> SkillScript()
     return stretches;
 }
 
+// The minimap (test data: the panel at (489, 259); SiegeScenes.cpp says its boxes, all with their edges inside).
+std::vector<Stretch> MinimapScript()
+{
+    std::vector<Stretch> stretches;
+    const auto page = [](int value) { return std::format(" page={} ", value); };
+    stretches.push_back({.name = "minimapa zoom",
+                         .from = "minimapa-0-zoom-1",
+                         .acts = {Click(615, 283, "left-out", page(1)), Click(628, 271, "above-out", page(1)),
+                                  Click(628, 295, "below-out", page(1)), Click(616, 272, "corner-in", page(2)),
+                                  Click(628, 294, "bottom-in", page(1)), Click(639, 283, "right-in", page(2))}});
+    const auto alpha = [](std::string_view bits) { return std::format(" alpha={} ", bits); };
+    stretches.push_back(
+        {.name = "minimapa opacidad",
+         .from = "minimapa-0-zoom-1",
+         .acts = {Click(493, 295, "left-out", alpha("3f800000")), Click(533, 295, "right-out", alpha("3f800000")),
+                  Click(513, 286, "above-out", alpha("3f800000")), Click(513, 304, "below-out", alpha("3f800000")),
+                  Click(494, 287, "corner-in", alpha("3f8ccccd")), Click(532, 303, "far-corner-in", alpha("3f000000")),
+                  Click(513, 295, "again", alpha("3f19999a"))}});
+    stretches.push_back(
+        {.name = "minimapa tab",
+         .from = "minimapa-0-zoom-1",
+         .acts = {Press(Key::Tab, "hide", " visible=0 "), Click(628, 283, "zoom-hidden", page(1), {std::string(Walks)}),
+                  Press(Key::Tab, "show", " visible=1 ")}});
+    // One without guild chooses no row.
+    stretches.push_back(
+        {.name = "minimapa sin-gremio", .from = "minimapa-0-zoom-1", .acts = {Click(501, 317, "row", " chosen=0 ")}});
+    stretches.push_back({.name = "minimapa filas",
+                         .from = "minimapa-2-zoom-1",
+                         .acts = {Click(501, 317, "row-1", " chosen=1 "), Click(501, 419, "row-7", " chosen=7 "),
+                                  Click(492, 308, "corner-in", " chosen=1 "),
+                                  On(Gesture::Right, Canvas::Right, 501, 334, "right-on-row", " chosen=0 ")}});
+    // An order: the row, its menu and a cell of the map, at both zooms. C1 B2 1D: the row, the cell and the order.
+    // With the hero at (175, 205) the crop starts at (111, 0) at zoom 1 and at (0, 0) at zoom 2.
+    for (const bool far : {false, true})
+    {
+        stretches.push_back(
+            {.name = std::format("minimapa orden zoom-{}", far ? 2 : 1),
+             .from = far ? "minimapa-2-zoom-2" : "minimapa-2-zoom-1",
+             .acts = {Click(501, 317, "row", " chosen=1 "), Click(526, 335, "order", " command=1 "),
+                      Click(560, 350, "cell", " command=3 ", {far ? "c108b21d0160a401" : "c108b21d019fd201"})}});
+    }
+    stretches.push_back(
+        {.name = "minimapa orden-borrada",
+         .from = "minimapa-2-orden-0-en-la-mano",
+         .acts = {On(Gesture::Right, Canvas::Right, 560, 350, "right-on-map", " chosen=0 ", {"c108b21d02000003"})}});
+    stretches.push_back({.name = "minimapa bajo-una-ventana",
+                         .from = "minimapa-0-zoom-1",
+                         .acts = {Press(Key::V, "inventory", "open=04000000"), Click(628, 283, "zoom", page(1))}});
+    return stretches;
+}
+
 constexpr std::string_view PressesHeader =
     "events Task 11: each frame of the presses at 1920 x 1080 (test_siege_scenes.cpp): the state after the step, the\n"
     "rand() after the draw with the texts it drew, the packets the GameServer got, and SiegeProbe.";
@@ -477,5 +529,6 @@ TEST_F(SiegePressesTest, TheBattlePressesReplay)
         controls.push_back(std::move(stretch));
     PlayTheStretches(controls, "presses-armas.txt");
     PlayTheStretches(SkillScript(), "presses-skill.txt");
+    PlayTheStretches(MinimapScript(), "presses-minimapa.txt");
 }
 } // namespace
