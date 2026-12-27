@@ -26,6 +26,7 @@
 #include "Render/Frame/TextCacheDrawer.h"
 #include "Render/SpriteBatch.h"
 #include "Render/Text/TextCache.h"
+#include "Render/Text/IGlyphRasterizer.h"
 #include "Session/RuntimeStates.h"
 #include "Session/SessionContexts.h"
 #include "Render/PackedColor.h"
@@ -35,6 +36,14 @@
 #include "support/DialogScenes.h"
 #include "support/EventMaps.h"
 #include "support/FontRecord.h"
+#include "support/StageSeam.h"
+#include "Chat/ChatViews.h"
+#include "FrontEnd/SelectionInventory.h"
+#include "Hud/HeroNoticesView.h"
+#include "Hud/BarView.h"
+#include "Ui/SlidesView.h"
+#include "Party/PartyView.h"
+#include "Kernel/WindowLayouts.h"
 #include "support/FakeTextureStore.h"
 #include "support/GameHudContexts.h"
 #include "support/InventoryScenes.h"
@@ -53,6 +62,7 @@
 #include <optional>
 #include <span>
 #include <string>
+#include <string_view>
 #include <utility>
 #include <vector>
 
@@ -178,7 +188,11 @@ std::string& TooltipAsked()
 Core::Expected<void, std::string> KeepTheTooltip(Ui::GameHudContext& context, std::int32_t x, std::int32_t y,
                                                  std::int32_t slot, std::int32_t skill)
 {
-    TooltipAsked() = std::format(" tooltip={},{},{},{} {}", x, y, slot, skill, HandOffText(HandOffOf(context.sprites)));
+    // The quads drawn by then: the tooltip goes between the bar and its help.
+    const std::size_t quads =
+        VerticesOf(context.sprites, [](std::optional<Render::TextureSlot>) { return std::string(); }).size() / 6;
+    TooltipAsked() = std::format(" tooltip={},{},{},{} quads={} {}", x, y, slot, skill, quads,
+                                 HandOffText(HandOffOf(context.sprites)));
     return {};
 }
 } // namespace
@@ -220,6 +234,20 @@ std::vector<std::byte> SwitchHolder(const SwitchHolderFields& fields)
 }
 } // namespace Packets
 
+std::array<EdgePoint, 8> EdgesOf(int left, int top, int right, int bottom)
+{
+    const int x = (left + right) / 2;
+    const int y = (top + bottom) / 2;
+    return {{{"izquierda-fuera", {left - 1, y}},
+             {"izquierda-dentro", {left, y}, true},
+             {"derecha-fuera", {right + 1, y}},
+             {"derecha-dentro", {right, y}, true},
+             {"arriba-fuera", {x, top - 1}},
+             {"arriba-dentro", {x, top}, true},
+             {"abajo-fuera", {x, bottom + 1}},
+             {"abajo-dentro", {x, bottom}, true}}};
+}
+
 void SiegeScene::TheWorld()
 {
     m_savedUi = m_world->GameUi();
@@ -234,10 +262,20 @@ void SiegeScene::TheWorld()
 
 void SiegeScene::Click(Ui::Point point, Render::Canvas canvas)
 {
-    static_cast<void>(Play({.gesture = Gesture::Left,
-                            .canvas = canvas,
-                            .reference = {static_cast<float>(point.x) + 0.5f, static_cast<float>(point.y) + 0.5f},
-                            .note = "click"}));
+    const Render::CanvasTransform on = Render::ScreenLayout::For(m_shown).Transform(canvas);
+    MoveToPixel(on.X(static_cast<float>(point.x) + 0.5f), on.Y(static_cast<float>(point.y) + 0.5f));
+    Run("click move");
+    Button(Input::MouseButton::Left, true);
+    Run("click down");
+    Button(Input::MouseButton::Left, false);
+    Run("click up");
+}
+
+std::uint8_t SiegeScene::CostOfTheSkill() const
+{
+    const auto record = m_data->skills->Record(m_world->Hero().byte371);
+    EXPECT_TRUE(record.has_value());
+    return record ? std::to_integer<std::uint8_t>((*record)[0x33]) : std::uint8_t{0};
 }
 
 void SiegeScene::Clear()
@@ -247,14 +285,17 @@ void SiegeScene::Clear()
     CastleSiege::CastleSiegeState& castle = world.States().castleSiege;
     castle.siegeBattleUi = {};
     castle.siegePanel = {};
+    Stand(SiegeHomeX, SiegeHomeY);
     MoveTo(100.5f, 100.5f, Render::Canvas::Right);
     Run("cleared");
     castle.castleSiegeInfo.reset();
     Packet(Packets::SiegeActive(false));
-    Stand(SiegeHomeX, SiegeHomeY);
     world.GameUi() = m_savedUi;
     world.Mouse() = m_savedMouse;
     world.Hud() = m_savedHud;
+    // A chaos box only constructed counts as full and keeps the inventory open. A rand() of its own.
+    Crt::CrtRandom selection;
+    FrontEnd::ClearSelectionInventory(world, world.States().chaosMix, selection);
     world.GuildDirectory() = m_savedGuild;
     Kernel::ActorState& hero = world.Hero();
     hero.guildStatus = 0xff;
@@ -310,6 +351,7 @@ SiegeDrawn SiegeScene::DrawThePiece(SiegePiece piece, Core::PixelSize screen)
     {
         // The weapon's window sets no blend before its background: the batch enters stage 18 opaque.
         canvas.sprites.SetBlend(Render::BlendMode::Opaque);
+        context.hud.textColors.text = Render::PackedColor{0xffff8080u};
         const Ui::HudCanvasScope right(context, Render::Canvas::Right);
         // The turn of the panels' table that draws both.
         Ui::IPanel* windows = world.PanelTable().WindowOf(Ui::SiegeWeaponPanel);
@@ -330,11 +372,15 @@ SiegeDrawn SiegeScene::DrawThePiece(SiegePiece piece, Core::PixelSize screen)
         castle.castleSiegeInfo.reset();
         Canvas2d without;
         without.sprites.Begin(screen);
+        without.sprites.SetBlend(Render::BlendMode::Opaque);
+        canvas.sprites.SetBlend(Render::BlendMode::Opaque);
         Ui::GameHudContext other = HudContextOf(world, without.random, without.sound, without.sprites, without.text);
         other.texts = context.texts;
         other.items = context.items;
         other.skills = context.skills;
         other.mouse = context.mouse;
+        other.worldClock = context.worldClock;
+        other.tickCount = context.tickCount;
         const auto plain = Hud::DrawTheHud(other, Session::HudModuleStatesOf(world));
         EXPECT_TRUE(plain.HasValue()) << plain.Error();
         castle.castleSiegeInfo = held;
@@ -345,9 +391,13 @@ SiegeDrawn SiegeScene::DrawThePiece(SiegePiece piece, Core::PixelSize screen)
         EXPECT_GE(all.size(), rest.size());
         if (all.size() < rest.size())
             return drawn;
+        // They stand where the two differ first: after the sand of the siege, if it is on.
         const std::size_t own = all.size() - rest.size();
-        drawn.vertices.assign(all.begin(), all.begin() + static_cast<std::ptrdiff_t>(own));
-        EXPECT_TRUE(std::equal(rest.begin(), rest.end(), all.begin() + static_cast<std::ptrdiff_t>(own)));
+        const auto first = static_cast<std::size_t>(std::ranges::mismatch(rest, all).in1 - rest.begin());
+        const auto from = all.begin() + static_cast<std::ptrdiff_t>(first);
+        drawn.vertices.assign(from, from + static_cast<std::ptrdiff_t>(own));
+        EXPECT_TRUE(std::equal(rest.begin() + static_cast<std::ptrdiff_t>(first), rest.end(),
+                               from + static_cast<std::ptrdiff_t>(own)));
         std::vector<std::string> texts = canvas.text.drawn;
         for (const std::string& text : without.text.drawn)
         {
@@ -366,7 +416,7 @@ SiegeDrawn SiegeScene::DrawThePiece(SiegePiece piece, Core::PixelSize screen)
         break;
     }
     }
-    drawn.out = HandOffOf(canvas.sprites);
+    drawn.out = piece == SiegePiece::Holders ? SeamsOfTheHud(piece, screen).out : HandOffOf(canvas.sprites);
     std::string texts;
     for (const std::string& text : canvas.text.drawn)
         texts += text + ",";
@@ -377,6 +427,156 @@ SiegeDrawn SiegeScene::DrawThePiece(SiegePiece piece, Core::PixelSize screen)
     if (piece == SiegePiece::Skill)
         drawn.after += TooltipAsked();
     return drawn;
+}
+
+namespace
+{
+// Stands before the windows of the siege weapon's and the gate's turn: tells when it starts and returns.
+class ControlsSeam final : public Ui::IPanel
+{
+public:
+    ControlsSeam(Kernel::WorldState& world, std::function<void()> entered, std::function<void()> left)
+        : m_world(world), m_inner(world.PanelTable().WindowOf(Ui::SiegeWeaponPanel)), m_entered(std::move(entered)),
+          m_left(std::move(left))
+    {
+        m_world.PanelTable().RegisterTheWindows(Ui::SiegeWeaponPanel, *this);
+    }
+    ~ControlsSeam() override
+    {
+        m_world.PanelTable().RegisterTheWindows(Ui::SiegeWeaponPanel, *m_inner);
+    }
+    ControlsSeam(const ControlsSeam&) = delete;
+    ControlsSeam& operator=(const ControlsSeam&) = delete;
+    ControlsSeam(ControlsSeam&&) = delete;
+    ControlsSeam& operator=(ControlsSeam&&) = delete;
+
+    [[nodiscard]] Core::Expected<void, std::string> Draw(Ui::PanelId window, Ui::GameHudContext& context,
+                                                         Ui::PanelRegistry& panels) override
+    {
+        m_entered();
+        auto drawn = m_inner->Draw(window, context, panels);
+        m_left();
+        return drawn;
+    }
+
+private:
+    Kernel::WorldState& m_world;
+    Ui::IPanel* m_inner;
+    std::function<void()> m_entered;
+    std::function<void()> m_left;
+};
+} // namespace
+
+SiegeSeams SiegeScene::SeamsOfTheHud(SiegePiece piece, Core::PixelSize screen)
+{
+    Kernel::WorldState& world = *m_world;
+    Canvas2d canvas;
+    canvas.sprites.Begin(screen);
+    canvas.sprites.SetBlend(Render::BlendMode::Opaque);
+    Ui::GameHudContext context = HudContextOf(world, canvas.random, canvas.sound, canvas.sprites, canvas.text);
+    context.texts = &*m_data->text;
+    context.items = &m_data->items->table;
+    context.skills = &*m_data->skills;
+    context.mouse = inputs.mouse;
+    context.worldClock = inputs.worldClock;
+    context.tickCount = world.States().castleSiege.siegeBattleUi.clock.tick + inputs.elapsed;
+    // The draw counts and frees things in the world: it goes back as it was.
+    const CastleSiege::SiegeBattleUiState savedUi = world.States().castleSiege.siegeBattleUi;
+    const CastleSiege::SiegePanelState savedPanel = world.States().castleSiege.siegePanel;
+    const auto savedHolders = world.States().castleSiege.castleSiegeInfo;
+    SiegeSeams seams;
+    std::optional<BatchHandOff> in;
+    std::optional<BatchHandOff> out;
+    const auto read = [&canvas](std::optional<BatchHandOff>& into) { into = HandOffOf(canvas.sprites); };
+
+    Party::PartyPorts& party = world.States().partyWindow.ports;
+    Chat::ChatPorts& chat = world.States().chat.ports;
+    const Party::PartyPorts savedParty = party;
+    const Chat::ChatPorts savedChat = chat;
+    Hud::HeroNoticesPorts notices;
+    Ui::SlidesPorts slides;
+    Hud::BarPorts bar;
+    party = {};
+    chat = {};
+    bar.inZone = [](std::string_view, int) { return false; };
+    bar.box = [](std::string_view, int) { return std::optional<Kernel::LayoutBox>(); };
+    switch (piece)
+    {
+    case SiegePiece::Holders:
+        // Stage 3 ends at the party's port and stage 6 starts at the icons': the health bars between them are empty.
+        party.show = [&](Party::PartyLayer layer, const Party::PartyView&)
+        {
+            if (layer == Party::PartyLayer::Life)
+                read(in);
+        };
+        notices.show = [&](Hud::HeroNoticeLayer layer, const Hud::HeroNoticesView&)
+        {
+            if (layer == Hud::HeroNoticeLayer::Icons)
+                read(out);
+        };
+        break;
+    case SiegePiece::Clock:
+        // Stage 15's banner leaves the batch as it was when it has nothing to show, and the log is the next piece.
+        slides.show = [&](const Ui::SlidesView&) { read(in); };
+        chat.place = [&](const Chat::ChatViews&, Chat::ChatLayer) -> std::optional<Chat::ChatPlace>
+        {
+            read(out);
+            return std::nullopt;
+        };
+        break;
+    case SiegePiece::Controls:
+        break;
+    case SiegePiece::Skill:
+        // The meters are the last piece before stage 25. The main bar's first fill is the next to ask anything, before
+        // it touches the batch.
+        bar.show = [&](Hud::BarLayer layer, const Hud::BarView&)
+        {
+            if (layer == Hud::BarLayer::Medidores)
+                read(in);
+        };
+        bar.inZone = [&](std::string_view, int)
+        {
+            if (in && !out)
+                read(out);
+            return false;
+        };
+        break;
+    case SiegePiece::Minimap:
+        // The bar's front is the last piece before stage 31, which ends the HUD.
+        bar.show = [&](Hud::BarLayer layer, const Hud::BarView&)
+        {
+            if (layer == Hud::BarLayer::Frente)
+                read(in);
+        };
+        break;
+    }
+    Hud::ModuleStates states = Session::HudModuleStatesOf(world);
+    states.heroNotices = &notices;
+    states.slides = &slides;
+    states.bar = &bar;
+    {
+        std::optional<ControlsSeam> controls;
+        std::optional<StageSeam> stage;
+        if (piece == SiegePiece::Controls)
+        {
+            controls.emplace(world, [&] { read(in); }, [&] { read(out); });
+            stage.emplace(world, [&] { seams.next = HandOffOf(canvas.sprites); });
+        }
+        const auto done = Hud::DrawTheHud(context, states);
+        EXPECT_TRUE(done.HasValue()) << done.Error();
+    }
+    if (piece == SiegePiece::Minimap)
+        read(out);
+    party = savedParty;
+    chat = savedChat;
+    world.States().castleSiege.siegeBattleUi = savedUi;
+    world.States().castleSiege.siegePanel = savedPanel;
+    world.States().castleSiege.castleSiegeInfo = savedHolders;
+    EXPECT_TRUE(in.has_value()) << "the HUD never got to the stage's entry";
+    EXPECT_TRUE(out.has_value()) << "the HUD never got to the stage's exit";
+    seams.in = in.value_or(BatchHandOff{});
+    seams.out = out.value_or(BatchHandOff{});
+    return seams;
 }
 
 void SiegeScene::DrawTheMinimapInto(Render::SpriteBatch& sprites, Render::Frame::ITextDrawer& text,
@@ -396,7 +596,7 @@ void SiegeScene::DrawTheMinimapInto(Render::SpriteBatch& sprites, Render::Frame:
     EXPECT_TRUE(done.HasValue()) << done.Error();
 }
 
-void FillTheField(SiegeScene& scene, int actors)
+void FillTheField(SiegeScene& scene, int actors, bool everyOneAnEnemy)
 {
     Kernel::WorldState& world = scene.MutableWorld();
     std::size_t index = 0;
@@ -410,7 +610,7 @@ void FillTheField(SiegeScene& scene, int actors)
         actor.alive = true;
         actor.kind = Kinds.at(static_cast<std::size_t>(at % 3));
         actor.type = at % 7 == 1 ? 0x1a8 : 0;
-        actor.flags78 = at % 2 == 0 ? 0x80000 : 0x400000;
+        actor.flags78 = !everyOneAnEnemy && at % 2 == 0 ? 0x80000 : 0x400000;
         actor.cellX = static_cast<std::uint8_t>(64 + at * 37);
         actor.cellY = static_cast<std::uint8_t>(128 + at * 11);
         scene.Placed(index);
@@ -479,6 +679,15 @@ void AddTheHolders(std::vector<SiegeState>& states)
     add("fuera-arriba", Holding({first}, 0, 175, 179), "interruptores-ninguno");
     add("fuera-abajo", Holding({first}, 0, 175, 231), "interruptores-ninguno");
     // A guild of 8 bytes has no 0 of its own: its text runs into the name's.
+    // As a player has them: the siege on, whose sand leaves the additive blend.
+    add(
+        "con-asedio",
+        [first, second](SiegeScene& scene)
+        {
+            scene.Packet(Packets::SiegeActive(true));
+            Holding({first, second})(scene);
+        },
+        "interruptores-los-dos");
     add("nombres-de-10", Holding({{.guild = "Jacarand", .name = "Algarrobos"}}, 2));
     add("gremio-de-8", Holding({{.guild = "Jacarand", .name = "Ceibo"}}));
 }
@@ -615,6 +824,19 @@ void AddTheControls(std::vector<SiegeState>& states)
         }
         add(name + "-ayuda-de-cerrar", Armed({.mode = mode, .mouse = {487, 407}}));
     }
+    // The hover boxes' sides: the first choice of each mode, the big one and the close box.
+    const auto hovers = [&add](const std::string& name, const std::array<EdgePoint, 8>& edges, const auto& setupAt,
+                               const std::string& plain, const std::string& over)
+    {
+        for (const EdgePoint& edge : edges)
+            add(std::format("{}-{}", name, edge.name), setupAt(edge.point), edge.inside ? over : plain);
+    };
+    const auto catapult = [](Ui::Point mouse) { return Armed({.mode = 1, .mouse = mouse}); };
+    const auto trap = [](Ui::Point mouse) { return Armed({.mode = 2, .mouse = mouse}); };
+    hovers("arma-1-borde-eleccion-1", EdgesOf(470, 140, 502, 172), catapult, "arma-1", "arma-1-encima-1");
+    hovers("arma-2-borde-eleccion-1", EdgesOf(470, 140, 524, 182), trap, "arma-2", "arma-2-encima-1");
+    hovers("arma-1-borde-ultima", EdgesOf(500, 200, 590, 264), catapult, "arma-1", "arma-1-encima-4");
+    hovers("arma-1-borde-cerrar", EdgesOf(470, 395, 493, 418), catapult, "arma-1", "arma-1-ayuda-de-cerrar");
     // The action does not light under the mouse.
     add("arma-1-accion-encima", Armed({.mode = 1, .choice = 1, .mouse = {545, 350}}), "arma-1-elegida-1");
     add("a-mano-arma-3",
@@ -630,6 +852,11 @@ void AddTheControls(std::vector<SiegeState>& states)
     add("compuerta-encima-bajo-el-dibujo", Gated({480, 380}), "compuerta-encima");
     add("a-mano-compuerta-abierta-encima", Gated({545, 350}, true));
     add("compuerta-ayuda-de-cerrar", Gated({487, 407}));
+    const auto gate = [](Ui::Point mouse) { return Gated(mouse); };
+    // The light's right side is off the screen: its two points there are never under a player's mouse.
+    hovers("compuerta-borde-luz", EdgesOf(470, 325, 682, 388), gate, "compuerta-cerrada", "compuerta-encima");
+    hovers("compuerta-borde-cerrar", EdgesOf(470, 395, 493, 418), gate, "compuerta-cerrada",
+           "compuerta-ayuda-de-cerrar");
 }
 // ---- The battle skill's bar.
 constexpr std::uint8_t MasterPost = 0x80;
@@ -678,6 +905,17 @@ Setup WithSkill(Setup setup, std::uint8_t skill)
     };
 }
 
+// The points `short_` below the hero's skill's cost in Skill.bmd.
+Setup WithPoints(Setup setup, std::uint8_t short_)
+{
+    return [setup = std::move(setup), short_](SiegeScene& scene)
+    {
+        setup(scene);
+        const std::uint8_t cost = scene.CostOfTheSkill();
+        scene.Packet(Packets::KillCount(static_cast<std::uint8_t>(cost - short_)));
+    };
+}
+
 Setup Pressed(Setup setup, std::uint8_t arrow)
 {
     return [setup = std::move(setup), arrow](SiegeScene& scene)
@@ -690,8 +928,8 @@ Setup Pressed(Setup setup, std::uint8_t arrow)
 void AddTheSkillBar(std::vector<SiegeState>& states)
 {
     const auto add = [&states](std::string name, Setup setup, std::string sameAs = {})
-    { Add(states, SiegePiece::Skill, "skill-" + std::move(name), std::move(setup), std::move(sameAs)); };
-    add("sin-asedio", [](SiegeScene&) {});
+    { Add(states, SiegePiece::Skill, "a-mano-skill-" + std::move(name), std::move(setup), std::move(sameAs)); };
+    Add(states, SiegePiece::Skill, "skill-sin-asedio", [](SiegeScene&) {});
     add(
         "sin-gremio",
         [](SiegeScene& scene)
@@ -708,27 +946,32 @@ void AddTheSkillBar(std::vector<SiegeState>& states)
         {
             // The bar draws nothing of the role, and a master and an assistant start on the same skill.
             const bool fighter = std::string_view(post) == "batalla";
-            const std::string root = fighter ? "skill-bando-1-batalla" : "skill-bando-1-maestro";
+            const std::string root = fighter ? "a-mano-skill-bando-1-batalla" : "a-mano-skill-bando-1-maestro";
             const std::string name = std::format("bando-{}-{}", side, post);
-            add(name, Fighting({.post = status, .side = side}), "skill-" + name == root ? std::string{} : root);
+            add(name, Fighting({.post = status, .side = side}), "a-mano-skill-" + name == root ? std::string{} : root);
         }
     }
     add("sin-puntos", Fighting({.points = 0}));
     for (std::uint8_t skill = 0x43; skill <= 0x49; ++skill)
     {
-        const std::string same = skill == 0x43 ? "skill-bando-1-batalla" : skill == 0x46 ? "skill-bando-1-maestro" : "";
+        const std::string same = skill == 0x43   ? "a-mano-skill-bando-1-batalla"
+                                 : skill == 0x46 ? "a-mano-skill-bando-1-maestro"
+                                                 : "";
         add(std::format("habilidad-{}", skill), WithSkill(Fighting({}), skill), same);
     }
     for (std::uint8_t arrow = 1; arrow <= 2; ++arrow)
     {
-        add(std::format("a-mano-flecha-{}", arrow), Pressed(Fighting({}), arrow));
-        add(std::format("a-mano-flecha-{}-sin-puntos", arrow), Pressed(Fighting({.points = 0}), arrow));
+        add(std::format("flecha-{}", arrow), Pressed(Fighting({}), arrow));
+        add(std::format("flecha-{}-sin-puntos", arrow), Pressed(Fighting({.points = 0}), arrow));
     }
     // The icon is x 25 to 43 and y 4 to 28; the help's box x 0 to 128 and y 10 to 42, both half open.
     add("tooltip", Fighting({.mouse = {25, 4}}));
     add("tooltip-y-ayuda", Fighting({.mouse = {30, 10}}));
     add("ayuda", Fighting({.mouse = {100, 41}}));
-    add("fuera-de-la-ayuda", Fighting({.mouse = {100, 42}}), "skill-bando-1-maestro");
+    add("fuera-de-la-ayuda", Fighting({.mouse = {100, 42}}), "a-mano-skill-bando-1-maestro");
+    // The points at the skill's cost, which still uses it, and one below.
+    add("puntos-justos", WithPoints(Fighting({}), 0));
+    add("puntos-uno-menos", WithPoints(Fighting({}), 1));
 }
 // ---- The minimap's panel, at (489, 259) of the right edge: the zoom is x 616 to 640 and y 272 to 294, the opacity x
 // 494 to 532 and y 287 to 303, the map x 512 to 640 and y 304 to 432, the rows x 492 to 511 every 17 from y 308.
@@ -781,8 +1024,8 @@ Setup Mapping(Map wanted)
     };
 }
 
-// Six marks by B2 1D, the numbers 1 to 6 with the states 0 to 3 in turn: the table's seventh place is the number 0,
-// which is not drawn.
+// Six marks by B2 1D, the numbers 1 to 6 with the states 3, 0, 1, 2, 3, 0 and 1 in turn: the number 0 is not drawn and
+// the state 3 neither. The last mark drawn, whose size the chosen row's highlight takes, is number 6, of state 1.
 Setup Marked(Setup setup, std::optional<std::uint8_t> flash = std::nullopt)
 {
     return [setup = std::move(setup), flash](SiegeScene& scene)
@@ -804,7 +1047,8 @@ Setup Marked(Setup setup, std::optional<std::uint8_t> flash = std::nullopt)
     };
 }
 
-// 20 points of B6 and 20 members of BB, whose numbers are one more than sent: green, cyan and yellow.
+// 20 points of B6 and 20 members of BB. A BB's number arrives as one more than sent: 1 and 2 are cyan and yellow, and
+// 3 has no color and keeps the one before.
 Setup Peopled(Setup setup)
 {
     return [setup = std::move(setup)](SiegeScene& scene)
@@ -821,6 +1065,17 @@ Setup Peopled(Setup setup)
         }
         scene.Packet(Packets::MinimapPoints(points));
         scene.Packet(Packets::MinimapMembers(members));
+    };
+}
+
+// One mark of that state, the last one drawn.
+Setup MarkedAs(Setup setup, std::uint8_t markState)
+{
+    return [setup = std::move(setup), markState](SiegeScene& scene)
+    {
+        setup(scene);
+        const std::array<std::uint8_t, 4> body{1, 150, 180, markState};
+        scene.Packet(Packets::Castle(0x1d, body));
     };
 }
 
@@ -894,6 +1149,28 @@ void AddTheMinimap(std::vector<SiegeState>& states)
         add(std::format("2-orden-{}-fuera-del-mapa", command), Ordering(Mapping({.kind = 2}), 2, command, {300, 300}),
             command == 0 ? std::string{} : std::string("minimapa-2-orden-0-fuera-del-mapa"));
     }
+    add("2-zoom-2-campo-lleno", Peopled(Marked(
+                                    [](SiegeScene& scene)
+                                    {
+                                        Mapping({.kind = 2, .zoomedOut = true})(scene);
+                                        FillTheField(scene, 399, true);
+                                    })));
+    // The panel's opacity with a thing of each kind over it and a row chosen.
+    add("2-todo-opacidad-05",
+        Ordering(Peopled(Marked(Mapping({.kind = 2, .actors = 5, .opacityClicks = 2}))), 2, std::nullopt, {}));
+    add("2-todo-opacidad-10", Ordering(Peopled(Marked(Mapping({.kind = 2, .actors = 5}))), 2, std::nullopt, {}));
+    for (std::uint8_t markState = 0; markState < 3; ++markState)
+    {
+        add(std::format("2-marca-estado-{}-fila-2", markState),
+            Ordering(MarkedAs(Mapping({.kind = 2}), markState), 2, std::nullopt, {}));
+    }
+    // The order in the hand, over x 489 to 640 and y 304 to 432.
+    for (const EdgePoint& edge : EdgesOf(489, 304, 640, 432))
+    {
+        add(std::format("2-orden-0-borde-{}", edge.name), Ordering(Mapping({.kind = 2}), 2, 0, edge.point),
+            edge.inside ? std::string{} : std::string("minimapa-2-orden-0-fuera-del-mapa"));
+    }
+    add("2-orden-0-franja", Ordering(Mapping({.kind = 2}), 2, 0, {500, 350}));
     add("oculto",
         [](SiegeScene& scene)
         {
