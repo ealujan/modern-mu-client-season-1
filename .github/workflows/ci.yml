@@ -274,6 +274,9 @@ jobs:
           # ADR 0031: every function of the game that draws 2D names its canvas.
           python3 -I Client/tools/architecture/check_canvas_sites.py --src Client/src \
             --table Client/tools/architecture/canvas-sites.tsv
+          # Interface step 6: only the listed files of the game may name the sprite batch or the text drawer.
+          python3 -I Client/tools/architecture/check_ported_drawing.py --src Client/src \
+            --table Client/tools/architecture/ported-drawing.tsv
           python3 -I Client/docs/research/scripts/tools/dispatcher_cases.py check \
             --cases Client/docs/research/coverage/dispatcher-cases.tsv \
             --lists Client/src/game/Protocol/Opcodes.h Client/src/game/Protocol/Session/Opcodes.h \

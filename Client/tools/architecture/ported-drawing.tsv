@@ -1,0 +1,62 @@
+file	what	address	why
+game/CastleSiege/CastleWindowDrawing.cpp	leaves the batch's colour and blend as the ported drawing did, or reads the canvas; draws nothing	0xff947b	plumbing: until the context loses the batch (closing 2)
+game/CastleSiege/SiegeControlsDrawing.cpp	leaves the batch's colour and blend as the ported drawing did, or reads the canvas; draws nothing	0xffdcdc	plumbing: until the context loses the batch (closing 2)
+game/CastleSiege/SiegePanelDrawing.cpp	leaves the batch's colour and blend as the ported drawing did, or reads the canvas; draws nothing	0x410330	plumbing: until the context loses the batch (closing 2)
+game/Chat/ChatBubbleDraw.cpp	leaves the batch's colour and blend as the ported drawing did, or reads the canvas; draws nothing	0x5558e5	plumbing: until the context loses the batch (closing 2)
+game/Chat/ChatBubbleDraw.h	leaves the batch's colour and blend as the ported drawing did, or reads the canvas; draws nothing	0x5a9050	plumbing: until the context loses the batch (closing 2)
+game/Chat/ChatLogDraw.cpp	leaves the batch's colour and blend as the ported drawing did, or reads the canvas; draws nothing	0x45cbb0	plumbing: until the context loses the batch (closing 2)
+game/Chat/ChatLogDraw.h	leaves the batch's colour and blend as the ported drawing did, or reads the canvas; draws nothing	0x479080	plumbing: until the context loses the batch (closing 2)
+game/Chat/GameMessages.cpp	hands the batch or the text drawer on (screen size, measures, state); draws nothing	0x555190	plumbing: until the context loses them (closing 2)
+game/Chat/GameMessages.h	hands the batch or the text drawer on (screen size, measures, state); draws nothing	0x555190	plumbing: until the context loses them (closing 2)
+game/Events/Crywolf/CrywolfInterfaceDrawing.cpp	the whole Crywolf interface	0x6b851c	se va con Crywolf
+game/FrontEnd/CreateCharacterWindow.cpp	hands the batch or the text drawer on (screen size, measures, state); draws nothing	0x63d1a0	plumbing: until the context loses them (closing 2)
+game/FrontEnd/CreateCharacterWindow.h	hands the batch or the text drawer on (screen size, measures, state); draws nothing	0x63d1a0	plumbing: until the context loses them (closing 2)
+game/Gui/OldWindowDocuments.cpp	hands the batch or the text drawer on (screen size, measures, state); draws nothing	0x491960	plumbing: until the context loses them (closing 2)
+game/Gui/OldWindowDocuments.h	hands the batch or the text drawer on (screen size, measures, state); draws nothing	0x4a5120	plumbing: until the context loses them (closing 2)
+game/Guild/GuildDrawing.cpp	the event time and the outcome of the guild war (the score is a document)	0x5a764e	se va con los avisos
+game/Guild/GuildViewFill.cpp	leaves the batch's colour and blend as the ported drawing did, or reads the canvas; draws nothing	0x5542f0	plumbing: until the context loses the batch (closing 2)
+game/Guild/GuildViewFill.h	leaves the batch's colour and blend as the ported drawing did, or reads the canvas; draws nothing	0x5542f0	plumbing: until the context loses the batch (closing 2)
+game/Hud/Dialogs/GameDialogDrawing.cpp	leaves the batch's colour and blend as the ported drawing did, or reads the canvas; draws nothing	0x62db60	plumbing: until the context loses the batch (closing 2)
+game/Hud/GameHover.h	hands the batch or the text drawer on (screen size, measures, state); draws nothing	0x5bbbc0	plumbing: until the context loses them (closing 2)
+game/Hud/GameHud.cpp	the sands and the smoke of the HUD's stage 1; the event countdown (stage 11); the bar's batch state	0x5a7520	stays for the sands (the world, not the interface); the countdown se va con los avisos; the rest is plumbing
+game/Hud/GameInventoryHud.cpp	leaves the batch's colour and blend as the ported drawing did, or reads the canvas; draws nothing	0x5e3760	plumbing: until the context loses the batch (closing 2)
+game/Hud/GamePersonalShopWindow.cpp	hands the batch or the text drawer on (screen size, measures, state); draws nothing	0x5f3030	plumbing: until the context loses them (closing 2)
+game/Hud/HealthBars.cpp	hands the batch or the text drawer on (screen size, measures, state); draws nothing	0x42a2b9	plumbing: until the context loses them (closing 2)
+game/Hud/HealthBars.h	hands the batch or the text drawer on (screen size, measures, state); draws nothing	0x42a2b0	plumbing: until the context loses them (closing 2)
+game/Hud/HeroNoticesBatch.cpp	leaves the batch's colour and blend as the ported drawing did, or reads the canvas; draws nothing	0x5a6af0	plumbing: until the context loses the batch (closing 2)
+game/Hud/HeroNoticesBatch.h	leaves the batch's colour and blend as the ported drawing did, or reads the canvas; draws nothing	0x5ab810	plumbing: until the context loses the batch (closing 2)
+game/Hud/MapBanner.cpp	leaves the batch's colour and blend as the ported drawing did, or reads the canvas; draws nothing	0x65d080	plumbing: until the context loses the batch (closing 2)
+game/Hud/MapBanner.h	leaves the batch's colour and blend as the ported drawing did, or reads the canvas; draws nothing	0x576353	plumbing: until the context loses the batch (closing 2)
+game/Hud/WorldTexts.h	hands the batch or the text drawer on (screen size, measures, state); draws nothing	0x723c18	plumbing: until the context loses them (closing 2)
+game/Messenger/LetterPortrait.cpp	the letter's empty portrait frame and the portrait's help icon	0x4963fd	leftover: move to the letter's document
+game/Npc/NpcWindowDrawing.cpp	leaves the batch's colour and blend as the ported drawing did, or reads the canvas; draws nothing	0x76bd1d	plumbing: until the context loses the batch (closing 2)
+game/Party/GamePartyWindow.cpp	leaves the batch's colour and blend as the ported drawing did, or reads the canvas; draws nothing	0x5f7465	plumbing: until the context loses the batch (closing 2)
+game/PersonalShop/ShopSigns.h	hands the batch or the text drawer on (screen size, measures, state); draws nothing	0x451c20	plumbing: until the context loses them (closing 2)
+game/Pets/GamePetWindow.cpp	leaves the batch's colour and blend as the ported drawing did, or reads the canvas; draws nothing	0x723911	plumbing: until the context loses the batch (closing 2)
+game/Quests/QuestWindowDrawing.cpp	leaves the batch's colour and blend as the ported drawing did, or reads the canvas; draws nothing	0x76bd1d	plumbing: until the context loses the batch (closing 2)
+game/Scenes/CharacterSelectScene.cpp	the selection's backgrounds (Scene canvas, before the scene ends)	0x4f2250	stays: the world, not the interface
+game/Scenes/CharacterSelectSceneGui.cpp	leaves the batch's colour and blend as the ported drawing did, or reads the canvas; draws nothing	0x669c70	plumbing: until the context loses the batch (closing 2)
+game/Scenes/LoginScene.cpp	the login's backgrounds and sands (Scene canvas, before the scene ends)	0x634c60	stays: the world, not the interface
+game/Scenes/LoginScene.h	hands the batch or the text drawer on (screen size, measures, state); draws nothing	0x634c60	plumbing: until the context loses them (closing 2)
+game/Scenes/LoginSceneGui.cpp	leaves the batch's colour and blend as the ported drawing did, or reads the canvas; draws nothing	0x6353d0	plumbing: until the context loses the batch (closing 2)
+game/Social/GameSocialDrawing.cpp	hands the batch or the text drawer on (screen size, measures, state); draws nothing	0x5f3a55	plumbing: until the context loses them (closing 2)
+game/Tooltips/TooltipBox.cpp	leaves the batch's colour and blend as the ported drawing did, or reads the canvas; draws nothing	0x6ba26c	plumbing: until the context loses the batch (closing 2)
+game/Ui/Button.cpp	the old button's label and the colour it leaves	0x63c490	dead drawing (only tests call Button::DrawLabel): delete; LabelColorLeft stays
+game/Ui/Button.h	the old button's label and the colour it leaves	0x63c330	dead drawing (only tests call Button::DrawLabel): delete; LabelColorLeft stays
+game/Ui/GameHudContext.h	hands the batch or the text drawer on (screen size, measures, state); draws nothing	0x576353	plumbing: until the context loses them (closing 2)
+game/Ui/GameWindowDrawing.cpp	the ported windows' helpers; only the guild war's outcome still calls Quad and DrawText	0x61ae60	dead but for the outcome (se va con los avisos): delete
+game/Ui/GameWindowDrawing.h	the ported windows' helpers; only the guild war's outcome still calls Quad and DrawText	0x5f0be0	dead but for the outcome (se va con los avisos): delete
+game/Ui/HudPrimitives.cpp	DrawNumber (Crywolf's clock) and DrawHelp (no caller)	0x5a6af0	DrawNumber se va con Crywolf; DrawHelp is dead: delete
+game/Ui/HudPrimitives.h	DrawNumber (Crywolf's clock) and DrawHelp (no caller)	0x6218f0	DrawNumber se va con Crywolf; DrawHelp is dead: delete
+game/Ui/HudText.cpp	the HUD's text line, drawn only for Crywolf and the event notices; its measure for others	0x554180	drawing se va con Crywolf and se va con los avisos; NoteHudLine stays as plumbing
+game/Ui/HudText.h	the HUD's text line, drawn only for Crywolf and the event notices; its measure for others	0x554180	drawing se va con Crywolf and se va con los avisos; NoteHudLine stays as plumbing
+game/Ui/MessageArea.h	hands the batch or the text drawer on (screen size, measures, state); draws nothing	0x6350b0	plumbing: until the context loses them (closing 2)
+game/Ui/OldWindowDraw.cpp	the old windows' drawers; only the letter portrait still calls Quad, Gray and WhiteWithTexture	0x459f00	dead but for the portrait: delete the drawers, keep the batch state functions
+game/Ui/OldWindowDraw.h	the old windows' drawers; only the letter portrait still calls Quad, Gray and WhiteWithTexture	0x490390	dead but for the portrait: delete the drawers, keep the batch state functions
+game/Ui/OldWindowDrawParts.h	the old windows' drawers; only the letter portrait still calls Quad, Gray and WhiteWithTexture	0x621aa0	dead but for the portrait: delete the drawers, keep the batch state functions
+game/Ui/OldWindowViews.cpp	leaves the batch's colour and blend as the ported drawing did, or reads the canvas; draws nothing	0x492500	plumbing: until the context loses the batch (closing 2)
+game/Ui/OldWindowViews.h	leaves the batch's colour and blend as the ported drawing did, or reads the canvas; draws nothing	0x490390	plumbing: until the context loses the batch (closing 2)
+game/Ui/SlideBanner.cpp	leaves the batch's colour and blend as the ported drawing did, or reads the canvas; draws nothing	0x46b01d	plumbing: until the context loses the batch (closing 2)
+game/Ui/SlideBanner.h	leaves the batch's colour and blend as the ported drawing did, or reads the canvas; draws nothing	0x576352	plumbing: until the context loses the batch (closing 2)
+game/Ui/Widget.cpp	DarkenTheWholeScreen, called only for the batch state it leaves in the selection	0x640940	dead: the call and the function go once nothing reads that state
+game/Ui/Widget.h	DarkenTheWholeScreen, called only for the batch state it leaves in the selection	0x640940	dead: the call and the function go once nothing reads that state
