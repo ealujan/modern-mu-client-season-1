@@ -53,7 +53,8 @@ std::vector<std::string> TextsFrom(std::size_t first, std::size_t count)
 
 // `mode` is the mu-text's: "alpha", as season1's labels, draws through the cache of the straight letters, and none
 // through the other one.
-std::vector<GuiRecord> RecordsOf(const std::vector<std::string>& texts, const std::string& mode)
+std::vector<GuiRecord> RecordsOf(const std::vector<std::string>& texts, const std::string& mode,
+                                 const std::string& cache)
 {
     std::vector<GuiRecord> records;
     records.reserve(texts.size());
@@ -61,6 +62,7 @@ std::vector<GuiRecord> RecordsOf(const std::vector<std::string>& texts, const st
     {
         records.push_back(GuiRecord{.fields = {{"texto", texts[at]},
                                                {"mode", mode},
+                                               {"cache", cache},
                                                {"kind", std::string("blanco")},
                                                {"bold", false},
                                                {"left", static_cast<int>(10 + 60 * (at % Columns))},
@@ -74,16 +76,18 @@ struct Labels
 {
     Labels()
     {
-        model.Bind("registros", &records, {"texto", "mode", "kind", "bold", "left", "top"});
+        model.Bind("registros", &records, {"texto", "mode", "cache", "kind", "bold", "left", "top"});
     }
 
     void Show(const std::vector<std::string>& texts)
     {
-        records = RecordsOf(texts, mode);
+        records = RecordsOf(texts, mode, cache);
         model.Changed("registros");
     }
 
     std::string mode = "alpha";
+    // The mu-text's: "labels" for the cache of the labels over the world, none for the documents' own.
+    std::string cache;
     std::vector<GuiRecord> records;
     GuiModel model{"registros"};
     WindowId window{};
@@ -192,6 +196,33 @@ TEST_P(Season1TextSlotsModeTest, TheCachesMadeAgainKeepTheSlotsAndLogAgain)
 
     EXPECT_EQ(Drawn(), TextsFrom(0, Slots));
     EXPECT_EQ(Refusals(), 2);
+}
+
+// The labels over the world have a cache of their own, as the ported names had one apart from the documents': a frame
+// with them and another document's texts, more than 256 in all, uploads nothing again.
+TEST_F(Season1TextSlotsTest, TheLabelsCacheIsApartFromTheOtherDocuments)
+{
+    m_first.cache = "labels";
+    Open(m_first);
+    Open(m_second);
+    m_first.Show(TextsFrom(0, Slots));
+    m_second.Show(TextsFrom(300, 60));
+    const auto frame = [this]
+    {
+        m_list.ClearCommands();
+        Draw(m_first);
+        EXPECT_EQ(Drawn(), TextsFrom(0, Slots));
+        m_list.ClearCommands();
+        Draw(m_second);
+        EXPECT_EQ(Drawn(), TextsFrom(300, 60));
+    };
+    frame();
+    const int loads = m_store.loadCalls;
+
+    frame();
+
+    EXPECT_EQ(m_store.loadCalls, loads);
+    EXPECT_EQ(Refusals(), 0);
 }
 
 // A window that draws two documents into one list (the options and their question): the second takes the slots that

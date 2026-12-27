@@ -97,6 +97,10 @@ void MuText::OnAttributeChange(const Rml::ElementAttributes& changed)
     {
         m_text = Windows1252Of(*this, GetAttribute<Rml::String>("text", ""));
     }
+    if (Changed(changed, "cache"))
+    {
+        ReadCache();
+    }
     if (Changed(changed, "align"))
     {
         ReadAlign();
@@ -166,7 +170,9 @@ void MuText::OnRender()
     {
         return;
     }
-    Render::Text::TextCache* cache = season1.Text(blend);
+    // The labels' cache holds straight boxes: a premultiplied mu-text keeps the documents' one.
+    Render::Text::TextCache* cache =
+        m_ownCache && blend != Render::GuiBlend::Premultiplied ? season1.LabelText() : season1.Text(blend);
     if (cache == nullptr)
     {
         season1.WarnOnce("mu-text: no fonts are open, no text is drawn");
@@ -393,6 +399,16 @@ void MuText::ReadStyle()
     // A kind's rule wins over the attributes, as mu-tint does.
     m_style.colors = {.text = TextColorOf(*this).value_or(textColor.value_or(defaults.text)),
                       .background = BackgroundOf(*this).value_or(backgroundColor.value_or(defaults.background))};
+}
+
+void MuText::ReadCache()
+{
+    const Rml::String cache = GetAttribute<Rml::String>("cache", "");
+    m_ownCache = cache == "labels";
+    if (!m_ownCache && !cache.empty())
+    {
+        WarnAboutAttribute(*this, "cache", cache, "labels, or none for the documents' cache");
+    }
 }
 
 void MuText::ReadAlign()

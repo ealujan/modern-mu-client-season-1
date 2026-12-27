@@ -17,7 +17,8 @@
      one element below it the mu-text with its kind, its font and its blend. -->
 <body data-model="registros">
     <div data-for="item : registros">
-        <mu-text class="nombre" data-attr-mode="item.mode" data-attr-kind="item.kind"
+        <mu-text class="nombre" data-attr-mode="item.mode" data-attr-cache="item.cache"
+                 data-attr-kind="item.kind"
                  data-attr-font="item.bold ? 'bold' : 'normal'" data-attr-text="item.texto"
                  data-style-left="item.left + 'dp'" data-style-top="item.top + 'dp'"></mu-text>
     </div>

@@ -1,0 +1,17 @@
+<rml>
+<head>
+    <link type="text/rcss" href="etiquetas.rcss"/>
+</head>
+<body data-model="worldLabels">
+<!-- 0x5bbcf9: the picked monster's name, centered on the world, 10 units under the screen's top edge. -->
+<mu-text class="monstruo" data-if="monsterShown" canvas="hud-top" align="center" mode="opaque" cache="labels"
+         text-color="ffc8e6ff" background="ff000064" data-attr-font="monsterFont" data-attr-text="monsterText"
+         data-style-left="monsterCenter + 'dp'" style="top: 10dp;"/>
+<!-- 0x5ba790: the floor items' names, in the order the game gives them. -->
+<div data-for="item : floorNames">
+    <mu-text class="nombre-piso" mode="opaque" cache="labels" text-color="ffffffff" background="ff000000"
+             data-attr-kind="item.kind" data-attr-font="item.font" data-attr-text="item.text"
+             data-style-left="item.left + 'dp'" data-style-top="item.top + 'dp'"/>
+</div>
+</body>
+</rml>

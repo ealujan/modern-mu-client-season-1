@@ -1840,3 +1840,23 @@ Notes:
 | `opacity` | exact float |
 | `left` | exact float |
 | `top` | exact float |
+
+## worldLabels
+
+| Field | Kind |
+| --- | --- |
+| `texts` | list of records (text, x, y) |
+| `monsterShown` | bool |
+| `monsterText` | string |
+| `monsterCenter` | int |
+| `monsterFont` | string |
+| `floorNames` | list of records (text, kind, font, left, top) |
+| `lifeBars` | list of records (left, top, fill) |
+
+Notes:
+
+- `texts`, `floorNames` and `lifeBars` are lists: a document reads each item one element below its `data-for`.
+- Every place is in reference units of the Projected canvas; `monsterCenter` is drawn on the `hud-top` canvas, 10 units from the screen's top edge.
+- `kind` is one of `blanco`, `dorado`, `arcangel`, `excelente`, `nivel-0`, `nivel-bajo`, `nivel-medio`, `nivel-alto` or `conjunto`; `font` and `monsterFont` are `normal` or `bold`.
+- A bar's `left` and `top` are its frame's corner; `fill` is the lit width, of the bar's 50.
+- A `mu-text` with `cache="labels"` keeps its letters apart from the other documents' texts: up to 256 different ones.

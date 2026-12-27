@@ -55,9 +55,12 @@ struct Row
     std::size_t count = 0;
     std::size_t names = 0;
     std::size_t others = 0;
+    // The mu-text's cache of the records: "labels" keeps them apart from the second document's.
+    std::string_view cache{};
 };
 
-std::vector<GuiRecord> RecordsAt(std::string_view text, std::size_t count, std::size_t names, int frame)
+std::vector<GuiRecord> RecordsAt(std::string_view text, std::size_t count, std::size_t names, int frame,
+                                 std::string_view cache)
 {
     constexpr std::size_t Columns = 10;
     std::vector<GuiRecord> records;
@@ -68,6 +71,7 @@ std::vector<GuiRecord> RecordsAt(std::string_view text, std::size_t count, std::
         const std::size_t name = at % names;
         records.push_back(GuiRecord{.fields = {{"texto", std::format("{} +{}", text, name)},
                                                {"mode", std::string("alpha")},
+                                               {"cache", std::string(cache)},
                                                {"kind", std::string(name % 2 == 0 ? "blanco" : "dorado")},
                                                {"bold", name % 3 == 0},
                                                {"left", static_cast<int>(10 + 60 * (at % Columns)) + frame % 20},
@@ -81,7 +85,7 @@ struct Document
 {
     Document()
     {
-        model.Bind("registros", &records, {"texto", "mode", "kind", "bold", "left", "top"});
+        model.Bind("registros", &records, {"texto", "mode", "cache", "kind", "bold", "left", "top"});
     }
 
     std::vector<GuiRecord> records;
@@ -143,7 +147,7 @@ struct Bench
 void Frame(Bench& bench, Document& names, const Document& hud, const Row& row, int frame, FrameParts& parts)
 {
     const Clock::time_point began = Clock::now();
-    names.records = RecordsAt("Jewel of Bless", row.count, row.names, frame);
+    names.records = RecordsAt("Jewel of Bless", row.count, row.names, frame, row.cache);
     names.model.Changed("registros");
     const Clock::time_point filled = Clock::now();
     bench.host->Update(names.window);
@@ -179,7 +183,7 @@ void Measure(const Row& row)
     bench.host = std::move(created).Value();
     bench.Open(names);
     bench.Open(hud);
-    hud.records = RecordsAt("HUD", row.others, Slots, 0);
+    hud.records = RecordsAt("HUD", row.others, Slots, 0, "");
     hud.model.Changed("registros");
 
     FrameParts parts;
@@ -189,11 +193,11 @@ void Measure(const Row& row)
     const int loadsBefore = bench.store.loadCalls;
     for (int frame = 1; frame <= Frames; ++frame)
         Frame(bench, names, hud, row, frame, parts);
-    std::cout << std::format("records={} names={} others={} frames={} median_ms: fill={:.3f} update={:.3f} "
+    std::cout << std::format("records={} names={} others={} cache={} frames={} median_ms: fill={:.3f} update={:.3f} "
                              "draw={:.3f} second={:.3f} whole={:.3f} uploads_per_frame={:.1f}\n",
-                             row.count, row.names, row.others, Frames, MedianOf(parts.fill), MedianOf(parts.update),
-                             MedianOf(parts.draw), MedianOf(parts.second), MedianOf(parts.whole),
-                             static_cast<double>(bench.store.loadCalls - loadsBefore) / Frames);
+                             row.count, row.names, row.others, row.cache, Frames, MedianOf(parts.fill),
+                             MedianOf(parts.update), MedianOf(parts.draw), MedianOf(parts.second),
+                             MedianOf(parts.whole), static_cast<double>(bench.store.loadCalls - loadsBefore) / Frames);
     bench.host.reset();
 }
 
@@ -202,7 +206,8 @@ TEST(RecordCostTest, RecordsThatMoveCostThis)
     const std::optional<std::string> asked = Core::ReadEnvironmentVariable(MeasureVariable);
     if (!asked.has_value() || *asked != "1")
         GTEST_SKIP() << "set " << MeasureVariable << "=1 to measure what moving records cost";
-    for (const Row row : {Row{60, 200, 0}, Row{300, 200, 0}, Row{300, 300, 0}, Row{300, 300, 60}})
+    for (const Row row :
+         {Row{60, 200, 0}, Row{300, 200, 0}, Row{300, 300, 0}, Row{300, 300, 60}, Row{300, 300, 60, "labels"}})
         Measure(row);
 }
 } // namespace
