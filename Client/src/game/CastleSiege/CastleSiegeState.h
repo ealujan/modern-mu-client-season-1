@@ -210,6 +210,8 @@ struct CastleSiegeState
     std::optional<std::uint8_t> siegePanelKind{};
     // The class 0 panel: 0x412195 builds it again whenever there was none or it was of another class.
     SiegePanelState siegePanel{};
+    // Whether a mark outside the panel's table was already logged.
+    bool strayMarkLogged = false;
     SiegeBattleUiState siegeBattleUi{};
     // [0x5767924]: the 0x36 bytes of the Castle Siege info, two halves of 0x1b. The B2 20 creates and fills it
     // (0x4e04e0) and 0x4e05f0 releases it; the 0x14 clears +4..+6 or +0x1f..+0x21 (0x4ca799..0x4ca7cd).

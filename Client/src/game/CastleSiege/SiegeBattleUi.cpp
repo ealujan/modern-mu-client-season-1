@@ -3,6 +3,7 @@
 #include "CastleSiege/CastleWindows.h"
 
 #include "Core/Expected.h"
+#include "Core/Log.h"
 #include "Crt/CrtRandom.h"
 #include "Input/InputState.h"
 #include "Input/Key.h"
@@ -226,21 +227,23 @@ Core::Expected<void, std::string> RefreshTheSiegePanel(CastleSiegeState& castle,
     return {};
 }
 
-Core::Expected<void, std::string> ReceiveSiegePanelStatus(CastleSiegeState& castle,
-                                                          const std::array<std::uint8_t, 4>& status)
+void ReceiveSiegePanelStatus(CastleSiegeState& castle, const std::array<std::uint8_t, 4>& status, Core::Log& log)
 {
     if (!castle.siegePanelKind || *castle.siegePanelKind == 0)
-        return {};
+        return;
     if (status[0] >= CastleSiege::SiegeStatusSlots)
-        return Core::Unexpected(
-            std::format("0x4102b0/0x410580: el índice {} pisa fuera de las siete marcas", status[0]));
+    {
+        if (!castle.strayMarkLogged)
+            log.Warning("0x4102b0/0x410580: la marca {} cae fuera de las siete de la tabla y se ignora", status[0]);
+        castle.strayMarkLogged = true;
+        return;
+    }
     auto& slot = castle.siegePanel.status[status[0]];
     slot[3] = status[3];
     slot[0] = status[0];
     slot[1] = status[1];
     slot[2] = status[2];
     slot[4] = 100;
-    return {};
 }
 
 void AppendSiegePanelMember(CastleSiegeState& castle, std::uint8_t index, std::uint8_t x, std::uint8_t y)

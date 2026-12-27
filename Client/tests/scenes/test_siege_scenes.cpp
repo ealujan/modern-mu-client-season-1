@@ -1,6 +1,7 @@
 #include "Render/TextureSlot.h"
 #include "support/GuiScenes.h"
 #include "support/SiegeScenes.h"
+#include "support/EventMaps.h"
 
 #include "Core/PixelSize.h"
 #include "CastleSiege/CastleSiegeState.h"
@@ -16,6 +17,7 @@
 #include "support/GuiParity.h"
 
 #include <cstddef>
+#include <cstdint>
 #include <gtest/gtest.h>
 
 #include <algorithm>
@@ -713,5 +715,32 @@ TEST_F(SiegePressesTest, TheBattlePressesReplay)
     for (Stretch& stretch : MinimapEdgesScript())
         minimap.push_back(std::move(stretch));
     PlayTheStretches(minimap, "presses-minimapa.txt");
+}
+// ------------------------------------------------------------------------------------------------------------------
+// The mark outside the table
+
+class SiegeMarkTest : public SiegeScene
+{
+};
+
+// The commander's seventh row orders with the number 7. The original writes past its table of seven marks and goes on.
+TEST_F(SiegeMarkTest, TheSeventhRowsMarkIsIgnoredWithOneLogLine)
+{
+    StateNamed("minimapa-2-zoom-1").open(*this);
+    const std::array<std::uint8_t, 4> seventh{7, 100, 120, 1};
+    for (int times = 0; times < 2; ++times)
+    {
+        Packet(Client::Tests::Packets::Castle(0x1d, seventh));
+        EXPECT_FALSE(m_pollFailure.has_value()) << m_pollFailure.value_or("");
+    }
+    const std::array<std::uint8_t, 4> first{1, 150, 180, 0};
+    Packet(Client::Tests::Packets::Castle(0x1d, first));
+
+    EXPECT_FALSE(m_pollFailure.has_value()) << m_pollFailure.value_or("");
+    const auto& marks = World().States().castleSiege.siegePanel.status;
+    EXPECT_EQ(marks[1], (std::array<std::uint8_t, 5>{1, 150, 180, 0, 100}));
+    EXPECT_EQ(std::ranges::count_if(m_sink.lines, [](const std::string& line)
+                                    { return line.find("la marca 7") != std::string::npos; }),
+              1);
 }
 } // namespace
