@@ -2170,10 +2170,9 @@ ParticleResult CreateTheEffectParticle(Particle& particle, const ParticleCreatio
 // 0x540112..0x54012a: the scale argument is the bone index in +0x44; no rand().
 ParticleResult CreateTheSwellLife(Particle& particle, const ParticleCreation& creation)
 {
-    constexpr std::int32_t Life = 10;
     constexpr float Scale = 2;
     particle.typedOwner = creation.typedOwner;
-    particle.life = Life;
+    particle.life = SwellLifeParticleLife;
     particle.verticalSpeed = 0;
     particle.rotation = creation.spawn.scale;
     particle.scale = Scale;

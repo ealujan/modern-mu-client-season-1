@@ -7,6 +7,7 @@
 
 #include <glm/ext/vector_float3.hpp>
 
+#include <cstdint>
 #include <span>
 #include <utility>
 #include <vector>
@@ -25,6 +26,7 @@ struct ParticleBefore
     glm::vec3 light{};
     float scale = 0.0f;
     float rotation = 0.0f;
+    std::int32_t life = 0;
 };
 
 [[nodiscard]] GAME_API std::vector<ParticleBefore> BeforeTheOwnSteps(std::span<const Particle> particles);
