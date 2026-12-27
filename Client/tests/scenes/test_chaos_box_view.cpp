@@ -15,6 +15,7 @@
 #include "Ui/ItemMarks.h"
 #include "Ui/PanelRegistry.h"
 #include "Ui/UiCanvas.h"
+#include "Render/SpriteVertex.h"
 #include "support/ChaosScenes.h"
 #include "support/FrontEndScenes.h"
 #include "support/GoldenDir.h"
