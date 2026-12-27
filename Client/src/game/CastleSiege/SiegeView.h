@@ -106,13 +106,14 @@ struct SiegeDotView
     std::string kind;
 };
 
-// A mark on the map, or the one in the hand: its number at (-10, -6) of its point and its art at (-8, -8).
+// A mark on the map, or the one in the hand: its number at (-10, -6) of its point and its art at (-8, -8). A mark on
+// the map is opaque with its flash's tint; the one in the hand is white at the panel's alpha, without a flash.
 struct SiegeMarkView
 {
     std::int32_t left = 0;
     std::int32_t top = 0;
     std::int32_t number = 0;
-    // The art 0x6a0 to 0x6a3 by 0 to 3; a mark of the server can say more.
+    // The art 0x6a0 to 0x6a2 by 0 to 2; a mark of the server can say more.
     std::int32_t order = 0;
     float width = 0;
     float height = 0;
@@ -152,7 +153,7 @@ struct SiegePanelView
     std::vector<SiegeDotView> members;
     std::vector<SiegeMarkView> marks;
     std::optional<SiegeMarkView> inHand;
-    // The panel of a master without union: its seven rows.
+    // The commander's panel, of a master without union or whose guild leads its union: its seven rows.
     bool commander = false;
     std::array<SiegeOrderRowView, 7> rows;
     bool menuShown = false;

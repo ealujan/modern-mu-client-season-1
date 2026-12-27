@@ -987,6 +987,18 @@ layer 1024x768 out minimapa-2-orden-0-franja
 leaves 3f800000 3f19999a 3e99999a 3f800000 alpha 1 1
 layer 1920x1080 out minimapa-2-orden-0-franja
 leaves 3f800000 3f19999a 3e99999a 3f800000 alpha 1 1
+layer 1024x768 out minimapa-2-orden-0-en-la-mano-opacidad-05
+leaves 3f800000 3f19999a 3e99999a 3f000000 alpha 1 1
+layer 1920x1080 out minimapa-2-orden-0-en-la-mano-opacidad-05
+leaves 3f800000 3f19999a 3e99999a 3f000000 alpha 1 1
+layer 1024x768 out minimapa-2-miembro-sin-color-opacidad-05
+leaves 3f800000 3f19999a 3e99999a 3f000000 alpha 1 1
+layer 1920x1080 out minimapa-2-miembro-sin-color-opacidad-05
+leaves 3f800000 3f19999a 3e99999a 3f000000 alpha 1 1
+layer 1024x768 out minimapa-2-marca-orden-4-tras-una-de-orden-1
+leaves 3f800000 3f19999a 3e99999a 3f800000 alpha 1 1
+layer 1920x1080 out minimapa-2-marca-orden-4-tras-una-de-orden-1
+leaves 3f800000 3f19999a 3e99999a 3f800000 alpha 1 1
 layer 1024x768 out minimapa-oculto
 leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
 layer 1920x1080 out minimapa-oculto
