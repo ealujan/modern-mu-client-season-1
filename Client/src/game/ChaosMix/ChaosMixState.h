@@ -1,5 +1,7 @@
 #pragma once
 
+#include "ChaosMix/ChaosBoxView.h"
+
 #include <array>
 #include <cstddef>
 #include <cstdint>
@@ -136,5 +138,7 @@ struct ChaosMixState
     std::uint8_t field6e5798 = 0;
     // The jewel mix (dialogs 0xa1..0xa6 and the BC, ChaosMix/JewelMix.h).
     JewelMixState jewels{};
+    // Where the box's view goes; without it the box draws itself.
+    ChaosBoxPorts ports{};
 };
 } // namespace Client::ChaosMix

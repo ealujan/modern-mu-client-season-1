@@ -1,11 +1,14 @@
+#include "Render/SpriteVertex.h"
+#include "ChaosMix/ChaosBoxView.h"
+#include "Kernel/WindowLayouts.h"
 #include "ChaosMix/ChaosBoxDrawing.h"
 
+#include "ChaosMix/ChaosBoxViewDrawing.h"
+#include "Core/Windows1252.h"
+#include "Ui/GridCells.h"
+#include "Ui/ItemMarks.h"
 #include "Core/Expected.h"
-#include "Math/X87.h"
-#include "Render/PackedColor.h"
 #include "Render/SpriteBatch.h"
-#include "Render/SpriteVertex.h"
-#include "Render/Text/FontSet.h"
 #include "Render/Text/TextStyle.h"
 #include "ChaosMix/ChaosMix.h"
 #include "Ui/GameHudContext.h"
@@ -15,14 +18,11 @@
 #include "Kernel/CastleTaxes.h"
 #include "Kernel/WorldState.h"
 #include "Ui/GameText.h"
-#include "Ui/HudPrimitives.h"
 #include "Ui/PanelRegistry.h"
 #include "Crt/SprintfFormat.h"
 #include "Ui/GameUiState.h"
-#include "Ui/KitColors.h"
 #include "Tables/TextIndex.h"
 
-#include <array>
 #include <cstddef>
 #include <cstdint>
 #include <format>
@@ -35,45 +35,11 @@ namespace Client::ChaosMix
 {
 namespace
 {
-using Render::Text::FontKind;
-using Ui::WindowDrawing::DrawText;
-using Ui::WindowDrawing::DrawTitle;
+using Ui::WindowDrawing::KeepTheMeasure;
+using Ui::WindowDrawing::KeepTheTitleMeasure;
+using Ui::WindowDrawing::SelectFont;
 
 constexpr Render::Color White{1.0f, 1.0f, 1.0f, 1.0f};
-
-// 0x5fec15..0x5fec2c: the NPC window's corner.
-constexpr std::int32_t WindowLeft = 0x104;
-constexpr std::int32_t WindowTop = 0;
-// 0x5fec31..0x5fec5d: the 8 × 4 grid at the corner plus 15 (0x6b87bc) and 110 (0x6ba184).
-constexpr double GridLeft = 15.0;
-constexpr double GridTop = 110.0;
-constexpr std::size_t GridColumns = 8;
-constexpr std::size_t GridRows = 4;
-// The lines, from the corner (0x554180).
-constexpr std::int32_t TitleLeft = 0x23;
-constexpr std::int32_t TitleTop = 8;
-constexpr std::int32_t TaxTop = 0x14;
-constexpr std::int32_t PlainTitleTop = 0xc;
-constexpr std::int32_t LineLeft = 0x14;
-constexpr std::int32_t NameTop = 0x32;
-constexpr std::int32_t RateTop = 0x46;
-constexpr std::int32_t PriceTop = 0x5a;
-constexpr std::int32_t JewelTop = 0xd2;
-constexpr std::int32_t JewelSecondTop = 0xe1;
-constexpr std::int32_t WarningTop = 0xf0;
-constexpr std::int32_t WarningSecondTop = 0xff;
-constexpr std::int32_t WarningThirdTop = 0x10e;
-// 0x5ff6f0..0x5ff739: Interface\... 0x124 (and 0x125 pressed) of 44 × 32 (0x6ba730 and 0x6b883c) at the corner plus 75
-// (0x6ba62c) and 300 (0x6b8900), with du = 0.6875 and dv = 1; the help 13 higher.
-constexpr std::uint16_t MixButtonSlot = 0x124;
-constexpr std::uint16_t MixButtonDownSlot = 0x125;
-constexpr double MixButtonLeft = 75.0;
-constexpr double MixButtonTop = 300.0;
-constexpr float MixButtonWidth = 44.0f;
-constexpr float MixButtonHeight = 32.0f;
-constexpr float MixButtonDu = 0.6875f;
-constexpr float MixButtonDv = 1.0f;
-constexpr std::int32_t HelpAbove = 0xd;
 
 // The Text.bmd texts (0x76bd1dc + 300 · n).
 constexpr std::size_t PlainTitleText = 583;                                   // 0x76e7d10, mode 2 onward
@@ -103,24 +69,11 @@ constexpr std::size_t LaterNameText = 607;                    // and + 0x25f fro
 constexpr std::size_t RoomBeforeThePrice = 0x84;
 constexpr std::size_t RoomOfTheFrame = 0xac;
 
-// Type 0xb shows the wings' name and color (0x5ff0d4..0x5ff0db).
-constexpr std::int32_t SecondWingsKind = 0xb;
-constexpr std::int32_t WingsKind = 7;
+// The first wings' mix (0xb) shows the second's name and color (0x5ff0d4..0x5ff0db).
+constexpr std::int32_t FirstWingsKind = 0xb;
+constexpr std::int32_t SecondWingsKind = 7;
 constexpr std::int32_t CapeKind = 0x18;
 constexpr std::int32_t CapeOfTheFenrirKind = 0x1c;
-
-// 0x6c8e5c and 0x6c8e64 of each line.
-constexpr Render::Text::TextColors TitleColors{.text = Render::PackedColor{0xffdcdcdcu},
-                                               .background = Render::PackedColor{0xff141414u}};
-constexpr Render::PackedColor LineBackground{0x80282828u};
-constexpr Render::PackedColor MixableColor{0xff30ffffu};
-constexpr Render::PackedColor NothingColor = Ui::KitColors::SoftRed;
-constexpr Render::PackedColor LineColor{0xffffe6d2u};
-constexpr Render::PackedColor JewelColor{0xff1432ffu};
-constexpr Render::Text::TextColors HelpColors{.text = Render::PackedColor{0xffffffffu}, .background = LineBackground};
-
-using Math::F32;
-using Math::Truncate;
 
 Core::Expected<std::string_view, std::string> TextOf(const Ui::GameHudContext& context, std::size_t index,
                                                      std::string_view where)
@@ -138,30 +91,45 @@ Core::Expected<std::string, std::string> Fits(std::string text, std::size_t room
     return text;
 }
 
+// Where the window keeps each text: in UTF-8 in the view, and its measure in the globals, as drawing it did.
+void Keep(Ui::GameHudContext& context, std::string_view bytes, std::string& into)
+{
+    into = Core::DecodeWindows1252(bytes);
+    KeepTheMeasure(context, bytes, 0);
+}
+
+void KeepATitle(Ui::GameHudContext& context, std::string_view bytes, std::string& into)
+{
+    into = Core::DecodeWindows1252(bytes);
+    KeepTheTitleMeasure(context, bytes);
+}
+
 // 0x5fec8d..0x5fed95: the mode's title (0x7d3a114) in the box of 120 · W / 640; modes 0 and 1 with the tax below
 // (sprintf of text 1623 with 0x78aba34).
-Core::Expected<void, std::string> DrawTheTitle(Ui::GameHudContext& context, const ChaosMixState& mix,
-                                               const Kernel::CastleTaxes& taxes, std::int32_t x, std::int32_t y)
+Core::Expected<void, std::string> FillTheTitle(Ui::GameHudContext& context, const ChaosMixState& mix,
+                                               const Kernel::CastleTaxes& taxes, ChaosBoxView& view)
 {
+    SelectFont(context, ChaosBoxFont);
+    context.hud.textColors = ChaosTitleColors;
     if (mix.chaosMixMode != 0 && mix.chaosMixMode != 1)
     {
         auto title = TextOf(context, PlainTitleText, "0x5fece2");
         if (!title.HasValue())
             return Core::Unexpected(title.Error());
-        DrawTitle(context, x + TitleLeft, y + PlainTitleTop, title.Value());
+        KeepATitle(context, title.Value(), view.title);
         return {};
     }
     auto title = TextOf(context, mix.chaosMixMode == 0 ? RegularTitleText : WeaponTitleText, "0x5fed39");
     if (!title.HasValue())
         return Core::Unexpected(title.Error());
-    DrawTitle(context, x + TitleLeft, y + TitleTop, title.Value());
+    KeepATitle(context, title.Value(), view.title);
     auto format = TextOf(context, TaxText, "0x5fed54");
     if (!format.HasValue())
         return Core::Unexpected(format.Error());
     auto tax = Fits(Crt::Sprintf(format.Value(), taxes.chaosBox), RoomOfTheFrame, "0x5fed54");
     if (!tax.HasValue())
         return Core::Unexpected(tax.Error());
-    DrawTitle(context, x + TitleLeft, y + TaxTop, tax.Value());
+    KeepATitle(context, tax.Value(), view.tax);
     return {};
 }
 
@@ -248,8 +216,8 @@ Core::Expected<std::string, std::string> TheMixName(const Ui::GameHudContext& co
 
 // 0x5ff2f2..0x5ff3e4: the chance, sprintf of text 584 with 591 and ESI. With 0x7d2dc9d and type 2 or 8, in light blue
 // with "%s + %d%%" (0x6c9dc0) over the same buffer, and then the lines' color.
-Core::Expected<void, std::string> DrawTheRate(Ui::GameHudContext& context, const ChaosMixState& mix, std::int32_t shown,
-                                              std::int32_t rate, std::int32_t x, std::int32_t y)
+Core::Expected<void, std::string> FillTheRate(Ui::GameHudContext& context, const ChaosMixState& mix, std::int32_t shown,
+                                              std::int32_t rate, ChaosBoxView& view)
 {
     auto format = TextOf(context, RateText, "0x5ff336");
     auto mixing = TextOf(context, MixingText, "0x5ff336");
@@ -257,13 +225,12 @@ Core::Expected<void, std::string> DrawTheRate(Ui::GameHudContext& context, const
         return Core::Unexpected(format.Error());
     if (!mixing.HasValue())
         return Core::Unexpected(mixing.Error());
-    Kernel::HudState& hud = context.hud;
-    const bool bonus = mix.field7d2dc9d > 0 && (shown == 2 || shown == 8);
-    hud.textColors = Render::Text::TextColors{.text = bonus ? MixableColor : LineColor, .background = LineBackground};
+    view.rateBonus = mix.field7d2dc9d > 0 && (shown == 2 || shown == 8);
+    context.hud.textColors = view.rateBonus ? ChaosMixNameColors : ChaosLineColors;
     auto line = Fits(Crt::Sprintf(format.Value(), mixing.Value(), rate), RoomBeforeThePrice, "0x5ff336");
     if (!line.HasValue())
         return Core::Unexpected(line.Error());
-    if (bonus)
+    if (view.rateBonus)
     {
         // 0x5ff35a: sprintf(buffer, "%s + %d%%", buffer, n), which copies the buffer over itself.
         line = Fits(Crt::Sprintf("%s + %d%%", line.Value(), std::int32_t{mix.field7d2dc9d}), RoomBeforeThePrice,
@@ -271,17 +238,16 @@ Core::Expected<void, std::string> DrawTheRate(Ui::GameHudContext& context, const
         if (!line.HasValue())
             return Core::Unexpected(line.Error());
     }
-    DrawText(context, x + LineLeft, y + RateTop, line.Value());
-    if (bonus)
-        hud.textColors.text = LineColor;
+    Keep(context, line.Value(), view.rate);
+    context.hud.textColors = ChaosLineColors;
     return {};
 }
 
 // 0x5ff3e7..0x5ff497: the price with tax (0x5b12f0) and that of 0x5b1130; the 0xf and the 0x10 with text 1636 and line
 // 590 below, the others with 1622.
-Core::Expected<void, std::string> DrawThePrice(Ui::GameHudContext& context, const ChaosMixState& mix,
+Core::Expected<void, std::string> FillThePrice(Ui::GameHudContext& context, const ChaosMixState& mix,
                                                const Kernel::CastleTaxes& taxes, std::string_view priceText,
-                                               std::int32_t x, std::int32_t y)
+                                               ChaosBoxView& view)
 {
     const std::string taxed = TaxedPriceText(mix.mixPrice, taxes.chaosBox);
     const bool potion = mix.mixKind == 0xf || mix.mixKind == 0x10;
@@ -296,17 +262,48 @@ Core::Expected<void, std::string> DrawThePrice(Ui::GameHudContext& context, cons
         auto below = TextOf(context, WarningThirdText, "0x5ff46a");
         if (!below.HasValue())
             return Core::Unexpected(below.Error());
-        DrawText(context, x + LineLeft, y + WarningThirdTop, below.Value());
+        Keep(context, below.Value(), view.potionLine);
     }
-    DrawText(context, x + LineLeft, y + PriceTop, line.Value());
+    Keep(context, line.Value(), view.price);
     return {};
 }
 
-// 0x5ff49a..0x5ff6ed: the chaos jewel and the type's warnings (the table at 0x5ff8c0 with the type − 3).
-Core::Expected<void, std::string> DrawTheWarnings(Ui::GameHudContext& context, const ChaosMixState& mix, std::int32_t x,
-                                                  std::int32_t y)
+// The consecutive texts from `first`, one for each of the rows from `row`.
+Core::Expected<void, std::string> FillTheRows(Ui::GameHudContext& context, std::size_t first, std::size_t row,
+                                              std::size_t count, ChaosBoxView& view)
 {
-    context.hud.textColors = Render::Text::TextColors{.text = JewelColor, .background = LineBackground};
+    for (std::size_t i = 0; i < count; ++i)
+    {
+        auto text = TextOf(context, first + i, "0x5ff555");
+        if (!text.HasValue())
+            return Core::Unexpected(text.Error());
+        ChaosWarning& warning = view.warnings.emplace_back();
+        warning.row = static_cast<std::int32_t>(row + i);
+        Keep(context, text.Value(), warning.text);
+    }
+    return {};
+}
+
+// 0x5ff656: the other types' warnings, only in mode 1.
+Core::Expected<void, std::string> FillTheWeaponWarnings(Ui::GameHudContext& context, std::string_view mixing,
+                                                        ChaosBoxView& view)
+{
+    auto warning = TextOf(context, WarningText, "0x5ff674");
+    if (!warning.HasValue())
+        return Core::Unexpected(warning.Error());
+    auto first = Fits(Crt::Sprintf(warning.Value(), mixing), RoomOfTheFrame, "0x5ff674");
+    if (!first.HasValue())
+        return Core::Unexpected(first.Error());
+    ChaosWarning& shown = view.warnings.emplace_back();
+    Keep(context, first.Value(), shown.text);
+    return FillTheRows(context, WarningSecondText, 1, 2, view);
+}
+
+// 0x5ff49a..0x5ff6ed: the chaos jewel and the type's warnings (the table at 0x5ff8c0 with the type − 3).
+Core::Expected<void, std::string> FillTheWarnings(Ui::GameHudContext& context, const ChaosMixState& mix,
+                                                  ChaosBoxView& view)
+{
+    context.hud.textColors = ChaosJewelColors;
     auto jewel = TextOf(context, JewelText, "0x5ff4bf");
     auto mixing = TextOf(context, MixingText, "0x5ff4bf");
     auto second = TextOf(context, JewelSecondText, "0x5ff50c");
@@ -319,78 +316,86 @@ Core::Expected<void, std::string> DrawTheWarnings(Ui::GameHudContext& context, c
     auto line = Fits(Crt::Sprintf(jewel.Value(), mixing.Value()), RoomOfTheFrame, "0x5ff4bf");
     if (!line.HasValue())
         return Core::Unexpected(line.Error());
-    DrawText(context, x + LineLeft, y + JewelTop, line.Value());
-    DrawText(context, x + LineLeft, y + JewelSecondTop, second.Value());
-    // The consecutive texts from `first`, one per line from line `row` (0xf0, 0xff and 0x10e).
-    const auto lines = [&](std::size_t first, std::size_t row, std::size_t count) -> Core::Expected<void, std::string>
-    {
-        constexpr std::array<std::int32_t, 3> Tops{WarningTop, WarningSecondTop, WarningThirdTop};
-        for (std::size_t i = 0; i < count; ++i)
-        {
-            auto text = TextOf(context, first + i, "0x5ff555");
-            if (!text.HasValue())
-                return Core::Unexpected(text.Error());
-            DrawText(context, x + LineLeft, y + Tops[row + i], text.Value());
-        }
-        return {};
-    };
+    Keep(context, line.Value(), view.jewel);
+    Keep(context, second.Value(), view.jewelSecond);
     switch (mix.mixKind)
     {
     case 3:
     case 4:
     case 0x16:
     case 0x17:
-        return lines(UpgradeText, 0, 3);
+        return FillTheRows(context, UpgradeText, 0, 3, view);
     case 5:
     case 6:
-        return lines(FailText, 0, 2);
+        return FillTheRows(context, FailText, 0, 2, view);
     default:
         break;
     }
-    // 0x5ff656: the others, only in mode 1.
     if (mix.chaosMixMode != 1)
         return {};
-    auto warning = TextOf(context, WarningText, "0x5ff674");
-    if (!warning.HasValue())
-        return Core::Unexpected(warning.Error());
-    auto first = Fits(Crt::Sprintf(warning.Value(), mixing.Value()), RoomOfTheFrame, "0x5ff674");
-    if (!first.HasValue())
-        return Core::Unexpected(first.Error());
-    DrawText(context, x + LineLeft, y + WarningTop, first.Value());
-    return lines(WarningSecondText, 1, 2);
+    return FillTheWeaponWarnings(context, mixing.Value(), view);
 }
 
 // 0x5ff6f0..0x5ff816: the mix button, pressed with the left button down, and its help (text 591) with the mouse over
-// it (x87: left ≤ mouse < left + 44, top ≤ mouse < top + 32).
-Core::Expected<void, std::string> DrawTheMixButton(Ui::GameHudContext& context, std::int32_t x, std::int32_t y)
+// it (x87: left ≤ mouse < left + width, top ≤ mouse < top + height).
+Core::Expected<void, std::string> FillTheMixButton(Ui::GameHudContext& context, const Kernel::LayoutBox& box,
+                                                   ChaosBoxView& view)
 {
-    Render::SpriteBatch& sprites = context.sprites;
-    const float left = F32(static_cast<double>(x) + MixButtonLeft);
-    const float top = F32(static_cast<double>(y) + MixButtonTop);
-    Ui::WindowDrawing::Quad(sprites, MixButtonSlot, left, top, MixButtonWidth, MixButtonHeight, MixButtonDu,
-                            MixButtonDv);
-    const auto mouseX = static_cast<double>(context.mouse.x);
-    const auto mouseY = static_cast<double>(context.mouse.y);
-    const bool inside = static_cast<double>(left) <= mouseX &&
-                        mouseX < static_cast<double>(left) + static_cast<double>(MixButtonWidth) &&
-                        static_cast<double>(top) <= mouseY &&
-                        mouseY < static_cast<double>(top) + static_cast<double>(MixButtonHeight);
-    if (!inside)
+    const Ui::GameUiState& ui = context.world.GameUi();
+    const auto left = static_cast<float>(ui.npcWindowX + box.left);
+    const auto top = static_cast<float>(ui.npcWindowY + box.top);
+    if (!Ui::WindowDrawing::MouseInBox(context.mouse, left, top, box.width, box.height))
         return {};
-    if (context.leftDown)
-        Ui::WindowDrawing::Quad(sprites, MixButtonDownSlot, left, top, MixButtonWidth, MixButtonHeight, MixButtonDu,
-                                MixButtonDv);
+    view.mixPressed = context.leftDown;
     auto help = TextOf(context, MixingText, "0x5ff811");
     if (!help.HasValue())
         return Core::Unexpected(help.Error());
-    Ui::WindowDrawing::SelectFont(context, FontKind::Normal);
-    context.hud.textColors = HelpColors;
-    Ui::DrawHelp(sprites, context.text, Truncate(static_cast<double>(left)),
-                 Truncate(static_cast<double>(top)) - HelpAbove, help.Value());
+    view.mixHelp = Ui::HelpView{.shown = true, .text = Core::DecodeWindows1252(help.Value())};
     // 0x554340 selects the normal font, which stays in the DC, and leaves the text white on a transparent background.
-    Ui::WindowDrawing::SelectFont(context, FontKind::Normal);
-    context.hud.textColors = Render::Text::TextColors{.text = Render::PackedColor{0xffffffffu}};
+    SelectFont(context, ChaosHelpFont);
+    context.hud.textColors = AfterTheChaosHelpColors;
     return {};
+}
+
+// 0x5fed98..0x5ff6ed: the price at 0 and, with the mix not asked for (below 2), its name, chance, price and warnings.
+Core::Expected<void, std::string> FillTheMix(Ui::GameHudContext& context, ChaosMixState& mix,
+                                             const Kernel::CastleTaxes& taxes, const Kernel::LayoutBox& button,
+                                             ChaosBoxView& view)
+{
+    mix.mixPrice = 0;
+    view.requested = context.world.NpcGrids().chaosMixState >= 2;
+    if (view.requested)
+        return {};
+    auto quote = MixQuoteOf(mix);
+    if (!quote.HasValue())
+        return Core::Unexpected(std::move(quote).Error());
+    mix.mixPrice = quote.Value().price;
+    // 0x5ff0c5..0x5ff107: EDI and the name's color.
+    std::int32_t shown = mix.mixKind < 0 ? 0 : mix.mixKind;
+    view.named = shown != 0;
+    if (mix.mixKind == FirstWingsKind)
+        shown = SecondWingsKind;
+    context.hud.textColors = view.named ? ChaosMixNameColors : ChaosNoMixNameColors;
+    auto name = TheMixName(context, mix, shown);
+    if (!name.HasValue())
+        return Core::Unexpected(std::move(name).Error());
+    auto fitted = Fits(std::move(name).Value(), RoomBeforeThePrice, "0x5ff2ab");
+    if (!fitted.HasValue())
+        return Core::Unexpected(std::move(fitted).Error());
+    Keep(context, fitted.Value(), view.name);
+    if (auto rate = FillTheRate(context, mix, shown, quote.Value().rate, view); !rate.HasValue())
+        return rate;
+    if (auto price = FillThePrice(context, mix, taxes, quote.Value().priceText, view); !price.HasValue())
+        return price;
+    if (auto warnings = FillTheWarnings(context, mix, view); !warnings.HasValue())
+        return warnings;
+    return FillTheMixButton(context, button, view);
+}
+
+void WriteTheNpcCorner(Ui::GameUiState& ui, const Kernel::LayoutBox& window)
+{
+    ui.npcWindowX = window.left;
+    ui.npcWindowY = window.top;
 }
 } // namespace
 
@@ -399,52 +404,26 @@ Core::Expected<void, std::string> DrawTheChaosBox(Ui::GameHudContext& context, U
 {
     if (!panels.IsOpen(Ui::ChaosBoxPanel))
         return {};
-    Render::SpriteBatch& sprites = context.sprites;
-    Kernel::HudState& hud = context.hud;
-    context.world.GameUi().npcWindowX = WindowLeft;
-    context.world.GameUi().npcWindowY = WindowTop;
-    const std::int32_t x = context.world.GameUi().npcWindowX;
-    const std::int32_t y = context.world.GameUi().npcWindowY;
-    // 0x5fec2c: 0x5ee220(0x104, 0, 0) and the grid (0x5e3660).
-    Ui::WindowDrawing::DrawTheWindowBack(sprites, x, y);
-    Ui::WindowDrawing::DrawTheGridBoxes(sprites, F32(static_cast<double>(x) + GridLeft),
-                                        F32(static_cast<double>(y) + GridTop), context.world.NpcGrids().chaosBox,
-                                        GridColumns, GridRows);
-    sprites.SetColor(White);
-    Ui::WindowDrawing::SelectFont(context, FontKind::Bold);
-    hud.textColors = TitleColors;
-    if (auto title = DrawTheTitle(context, mix, taxes, x, y); !title.HasValue())
+    Ui::GameUiState& ui = context.world.GameUi();
+    Kernel::ChaosBoxLayout& layout = ui.npcLayouts.chaosBox;
+    WriteTheNpcCorner(ui, layout.window);
+    ChaosBoxView view;
+    Ui::ItemMark inEffect{};
+    view.cells = Ui::GridCellsOf(context.world.NpcGrids().chaosBox, inEffect);
+    if (auto title = FillTheTitle(context, mix, taxes, view); !title.HasValue())
         return title;
-    // 0x5fed98..0x5feda6: the price at 0, and with the mix requested (2 or more) nothing more.
-    mix.mixPrice = 0;
-    if (context.world.NpcGrids().chaosMixState >= 2)
-        return {};
-    auto quote = MixQuoteOf(mix);
-    if (!quote.HasValue())
-        return Core::Unexpected(std::move(quote).Error());
-    mix.mixPrice = quote.Value().price;
-    // 0x5ff0c5..0x5ff107: EDI and the name's color.
-    std::int32_t shown = mix.mixKind < 0 ? 0 : mix.mixKind;
-    Render::PackedColor nameColor = shown != 0 ? MixableColor : NothingColor;
-    if (mix.mixKind == SecondWingsKind)
-    {
-        shown = WingsKind;
-        nameColor = MixableColor;
-    }
-    hud.textColors = Render::Text::TextColors{.text = nameColor, .background = LineBackground};
-    auto name = TheMixName(context, mix, shown);
-    if (!name.HasValue())
-        return Core::Unexpected(std::move(name).Error());
-    auto fitted = Fits(std::move(name).Value(), RoomBeforeThePrice, "0x5ff2ab");
-    if (!fitted.HasValue())
-        return Core::Unexpected(std::move(fitted).Error());
-    DrawText(context, x + LineLeft, y + NameTop, fitted.Value());
-    if (auto rate = DrawTheRate(context, mix, shown, quote.Value().rate, x, y); !rate.HasValue())
-        return rate;
-    if (auto price = DrawThePrice(context, mix, taxes, quote.Value().priceText, x, y); !price.HasValue())
-        return price;
-    if (auto warnings = DrawTheWarnings(context, mix, x, y); !warnings.HasValue())
-        return warnings;
-    return DrawTheMixButton(context, x, y);
+    if (auto filled = FillTheMix(context, mix, taxes, layout.mix, view); !filled.HasValue())
+        return filled;
+    if (!mix.ports.show)
+        DrawTheChaosBoxView(context, view, layout);
+    else if (const std::optional<Kernel::ChaosBoxLayout> placed = mix.ports.show(view))
+        layout = *placed;
+    WriteTheNpcCorner(ui, layout.window);
+    // What the ported window left for the next piece: white and, after the help's box, the blend it found, set again
+    // (with its alpha test and the texture).
+    context.sprites.SetColor(White);
+    if (view.mixHelp.shown)
+        context.sprites.SetBlend(context.sprites.Blend());
+    return {};
 }
 } // namespace Client::ChaosMix
