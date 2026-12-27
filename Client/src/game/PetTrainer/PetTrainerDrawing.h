@@ -31,7 +31,7 @@ namespace Client::PetTrainer
 
 // 0x44b510 as a view: with 0x724580 at 0, at 4 or outside 1..3, nothing. Each mode fills its view with the ported
 // reads, rand(), measures and DC writes in their order, and hands it to its port, which gives the trainer's boxes back;
-// without one, TrainerViewDrawing draws it. The batch is left as the drawing left it. A missing Text.bmd text, one that
+// without one nothing is drawn. The batch is left as the drawing left it. A missing Text.bmd text, one that
 // overflows its stack buffer or 0x724584's mix outside 0..2 (which reads past 0x6b8c68) fails, with nothing shown.
 //   - The menu (0x44b610): the background of 0xfb and 0xfc without blending, title 1227 in a box of 203 · W / 640 at
 //     (0xda, 0x64), texts 1202 and 1203 (with the hero's name) centered on 0x13f, the two buttons (1204 and 1205, in

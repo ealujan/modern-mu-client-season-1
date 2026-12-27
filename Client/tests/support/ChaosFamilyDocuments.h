@@ -4,8 +4,10 @@
 #include "ChaosMix/ChaosMixState.h"
 #include "Gui/ChaosBoxWindows.h"
 #include "Gui/KeypadWindows.h"
+#include "Gui/TrainerWindows.h"
 #include "Kernel/WindowLayouts.h"
 #include "Kernel/WorldState.h"
+#include "PetTrainer/TrainerViews.h"
 #include "Render/CanvasTransform.h"
 #include "Session/RuntimeStates.h"
 #include "Ui/GameHudContext.h"
@@ -18,6 +20,7 @@
 #include "support/PortedBar.h"
 #include "support/ShopScenes.h"
 #include "support/SkinDocuments.h"
+#include "support/TrainerScenes.h"
 
 #include <gtest/gtest.h>
 
@@ -26,16 +29,76 @@
 #include <filesystem>
 #include <optional>
 #include <span>
+#include <string>
 #include <string_view>
+#include <type_traits>
 #include <vector>
 
-// The documents of the chaos box and of the warehouse's keypad as the tests that are the same for all see them (shop
-// Task 15).
+// The documents of the chaos box, of the warehouse's keypad and of the pet trainer as the tests that are the same for
+// all see them (shop Tasks 15 and 16).
 namespace Client::Tests
 {
 inline constexpr std::array<std::uint16_t, 6> ChaosBoxArtSlots{0x104, 0x105, 0x115, 0x116, 0x124, 0x125};
 inline constexpr std::array<std::uint16_t, 12> KeypadArtSlots{0xf1, 0xf2, 0xf3, 0xf4,  0xfb,  0xfc,
                                                               0xfd, 0xfe, 0xff, 0x100, 0x115, 0x116};
+
+inline constexpr std::array<std::uint16_t, 11> TrainerArtSlots{0xf0,  0xfb,  0xfc,  0x104, 0x105, 0x115,
+                                                               0x116, 0x117, 0x118, 0x124, 0x125};
+
+// The trainer's two documents: `View` picks the menu's and the recovery's or the box's, and the states of its own.
+template <typename ShownView> struct TrainerDocument
+{
+    using Windows = GameGui::TrainerWindows;
+    using View = ShownView;
+    using Layout = Kernel::TrainerLayout;
+    // The data's folder and the style sheet, which the two documents share.
+    static constexpr std::string_view Folder = "entrenador";
+    static constexpr bool Box = std::is_same_v<View, PetTrainer::TrainerBoxView>;
+    // A mix in the box; both pets in the recovery.
+    static constexpr std::string_view OpenState = Box ? "entrenador-caja-caballo" : "entrenador-las-dos";
+    static constexpr std::span<const std::uint16_t> ArtSlots{TrainerArtSlots};
+
+    [[nodiscard]] static std::vector<PieceState> States()
+    {
+        std::vector<PieceState> states = TrainerStates();
+        std::erase_if(states,
+                      [](const PieceState& state) { return state.name.starts_with("entrenador-caja-") != Box; });
+        return states;
+    }
+
+    [[nodiscard]] static std::vector<RecordedCase> Recorded(const std::filesystem::path& quads)
+    {
+        return ReadRecordedCases(quads);
+    }
+
+    [[nodiscard]] static std::optional<View> ViewOf(ShopScene& scene, const PieceState& state)
+    {
+        std::optional<View> view;
+        const auto keep = [&view](const View& shown)
+        {
+            view = shown;
+            return std::optional<Layout>{};
+        };
+        PetTrainer::TrainerPorts& ports = scene.world.States().npcWindows.trainerPorts;
+        if constexpr (Box)
+            ports.showBox = keep;
+        else
+            ports.showSmall = keep;
+        static_cast<void>(DrawTheTrainerPiece(scene, state));
+        ports = {};
+        return view;
+    }
+
+    static void GiveTheArt(const ShopScene& /*scene*/, SkinDocuments& /*documents*/) {}
+
+    [[nodiscard]] static std::vector<DrawnVertex> Vertices(const SkinDocuments& documents, const BarArt& art)
+    {
+        return GuiVertices(documents.list, documents.store, art);
+    }
+};
+
+using TrainerMenuDocument = TrainerDocument<PetTrainer::TrainerSmallView>;
+using TrainerBoxDocument = TrainerDocument<PetTrainer::TrainerBoxView>;
 
 struct ChaosBoxDocument
 {

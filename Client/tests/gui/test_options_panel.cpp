@@ -35,6 +35,7 @@
 #include "Gui/AgreementWindows.h"
 #include "Gui/NpcShopWindows.h"
 #include "Gui/VaultWindows.h"
+#include "Gui/TrainerWindows.h"
 #include "Gui/KeepScreen.h"
 #include "Gui/OptionsSettings.h"
 #include "Gui/OptionsTarget.h"
@@ -994,6 +995,8 @@ TEST_F(OptionsPanelTest, ContractsFileListsTheModels)
     VaultModel vault;
     ChaosBoxModel chaosBox;
     KeypadModel keypad;
+    TrainerModel trainer;
+    TrainerBoxModel trainerBox;
     AgreementModel agreement;
     TradeModel trade;
     PersonalShopModel personalShop;
@@ -1036,7 +1039,7 @@ TEST_F(OptionsPanelTest, ContractsFileListsTheModels)
     const std::string skillTooltipNotes = TooltipContractNotesOf(TooltipDocument::Skill);
     const std::string setTooltipNotes = TooltipContractNotesOf(TooltipDocument::Set);
     const std::string helpsNotes = TooltipContractNotesOf(TooltipDocument::Helps);
-    const std::array<ModelContract, 51> models{{{m_model, OptionsActions},
+    const std::array<ModelContract, 53> models{{{m_model, OptionsActions},
                                                 {keepModel, KeepScreenActions},
                                                 {bar.Model(), {}},
                                                 {inventory.Model(), {}, {}, InventoryContractNotes},
@@ -1045,6 +1048,8 @@ TEST_F(OptionsPanelTest, ContractsFileListsTheModels)
                                                 {vault.Model(), {}, {}, VaultContractNotes},
                                                 {chaosBox.Model(), {}, {}, ChaosBoxContractNotes},
                                                 {keypad.Model(), {}, {}, KeypadContractNotes},
+                                                {trainer.Model(), {}, {}, TrainerContractNotes},
+                                                {trainerBox.Model(), {}, {}, TrainerBoxContractNotes},
                                                 {agreement.Model(), {}, {}, AgreementContractNotes},
                                                 {trade.Model(), {}, {}, TradeContractNotes},
                                                 {personalShop.Model(), {}, {}, PersonalShopContractNotes},

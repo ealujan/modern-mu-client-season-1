@@ -255,6 +255,8 @@ public:
             m_world->States().personalShopPorts.show = {};
         if (grid == ShopGrid::ChaosBox)
             m_world->States().chaosMix.ports.show = {};
+        if (grid == ShopGrid::TrainerBox)
+            m_world->States().npcWindows.trainerPorts = {};
     }
     void OpenThePiece(ShopPiece piece)
     {
@@ -264,6 +266,8 @@ public:
             m_world->States().npcWindows.ports.showAgreement = {};
         if (piece == ShopPiece::Trade)
             m_world->States().tradePorts.show = {};
+        if (piece == ShopPiece::Trainer)
+            m_world->States().npcWindows.trainerPorts = {};
     }
     void Settle()
     {
