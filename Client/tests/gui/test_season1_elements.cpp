@@ -489,10 +489,11 @@ protected:
     void WriteDocument(std::string_view body) const
     {
         std::ofstream file(m_folder.Path() / DocumentName);
-        file << "<rml><head><style>body { width: 640dp; height: 480dp; } "
-                "mu-img, mu-text, mu-rect, mu-number, mu-help, mu-frame { position: absolute; display: block; }"
-                "</style></head><body>"
-             << body << "</body></rml>";
+        file
+            << "<rml><head><style>body { width: 640dp; height: 480dp; } "
+               "mu-img, mu-text, mu-rect, mu-number, mu-help, mu-frame, mu-dots { position: absolute; display: block; }"
+               "</style></head><body>"
+            << body << "</body></rml>";
     }
 
     [[nodiscard]] std::size_t LinesWith(std::string_view text) const
@@ -723,6 +724,25 @@ TEST_F(Season1ElementsTest, MuRectIsTheUntexturedQuad)
     // 127.5 and 63.75 of 255, rounded.
     EXPECT_EQ(Tests::PackedBytesOf(m_list.Vertices(m_list.Commands().front().mesh).front().color),
               PackedRgba(128, 64, 0, 128));
+}
+
+// One element with every point draws what as many <mu-rect> would, in one command; a point of a colour that is not
+// there is left out.
+TEST_F(Season1ElementsTest, TheDotsAreTheQuadsOfAsManyRects)
+{
+    ASSERT_TRUE(Draw(FullHd, std::format(R"(<mu-dots mode="alpha" size="3 3" colors="1 0 0 1 0 1 0 0.5" )"
+                                         R"(points="0 0 0 1 7 2 1 0.5 1 1 2 1" style="{}"/>)",
+                                         Place)));
+
+    Render::SpriteBatch batch = BatchOn(CenterOf(FullHd));
+    batch.SetBlend(Render::BlendMode::Alpha);
+    batch.SetColor({1.0f, 0.0f, 0.0f, 1.0f});
+    batch.ColorQuad(PlaceX, PlaceY, 3.0f, 3.0f);
+    batch.SetColor({0.0f, 1.0f, 0.0f, 0.25f});
+    batch.ColorQuad(PlaceX + 7.0f, PlaceY + 2.0f, 3.0f, 3.0f);
+    EXPECT_EQ(Exactly(Drawn(m_list)), Exactly(YUpNegated(batch)));
+    EXPECT_EQ(StraightColorsOf(batch), ColorsOf(m_list));
+    EXPECT_EQ(m_list.Commands().size(), 1u);
 }
 
 TEST_F(Season1ElementsTest, AnUnknownModeIsLoggedOnceAndDrawnPremultiplied)
