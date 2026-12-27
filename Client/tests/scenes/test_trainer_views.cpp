@@ -12,6 +12,8 @@
 #include "PetTrainer/TrainerViews.h"
 #include "Render/CanvasTransform.h"
 #include "Render/PackedColor.h"
+#include "Render/SpriteBatch.h"
+#include "Render/SpriteVertex.h"
 #include "Render/Text/FontSet.h"
 #include "Render/Text/TextStyle.h"
 #include "Session/RuntimeStates.h"
@@ -384,6 +386,133 @@ TEST_F(TrainerViewTest, ThePortsLayoutIsKept)
     }
 }
 
+// The trainer's draw over `scene` with the boxes its layout has now.
+void DrawTheTrainerOnce(ShopScene& scene)
+{
+    Client::Ui::GameHudContext context = Client::Tests::ShopContextOf(scene);
+    const Client::Ui::HudCanvasScope right(context, Client::Render::Canvas::Right);
+    const auto drawn =
+        Client::PetTrainer::DrawTheTrainer(context, scene.world.States().items, scene.world.States().castleSiege.taxes,
+                                           scene.world.States().npcWindows.trainerPorts);
+    ASSERT_TRUE(drawn.HasValue()) << drawn.Error();
+}
+
+[[nodiscard]] TrainerLayout Moved()
+{
+    const auto moved = [](Client::Kernel::LayoutBox box)
+    {
+        box.left -= 101;
+        box.top += 41;
+        return box;
+    };
+    TrainerLayout layout;
+    for (auto& box : layout.menu)
+        box = moved(box);
+    for (auto& box : layout.recovery)
+        box = moved(box);
+    layout.smallCloseHelp = moved(layout.smallCloseHelp);
+    layout.mix = moved(layout.mix);
+    layout.boxClose = moved(layout.boxClose);
+    return layout;
+}
+
+// A box of the trainer that the mouse lights, in the state that draws it.
+struct Pointed
+{
+    std::string_view state;
+    std::function<Client::Kernel::LayoutBox(const TrainerLayout&)> box;
+    std::function<bool(const Port&)> lit;
+};
+
+[[nodiscard]] std::vector<Pointed> PointedBoxes()
+{
+    const auto button = [](std::size_t at)
+    { return [at](const Port& port) { return port.small.back().buttons.at(at).look == TrainerLabel::Hovered; }; };
+    const auto smallHelp = [](const Port& port) { return port.small.back().closeHelp.shown; };
+    return {
+        {.state = "entrenador-menu",
+         .box = [](const TrainerLayout& layout) { return layout.menu[0]; },
+         .lit = button(0)},
+        {.state = "entrenador-menu",
+         .box = [](const TrainerLayout& layout) { return layout.menu[1]; },
+         .lit = button(1)},
+        {.state = "entrenador-las-dos",
+         .box = [](const TrainerLayout& layout) { return layout.recovery[0]; },
+         .lit = button(0)},
+        {.state = "entrenador-las-dos",
+         .box = [](const TrainerLayout& layout) { return layout.recovery[1]; },
+         .lit = button(1)},
+        {.state = "entrenador-menu",
+         .box = [](const TrainerLayout& layout) { return layout.smallCloseHelp; },
+         .lit = smallHelp},
+        {.state = "entrenador-caja-caballo",
+         .box = [](const TrainerLayout& layout) { return layout.mix; },
+         .lit = [](const Port& port) { return port.box.back().mixHelp.shown; }},
+        {.state = "entrenador-caja-caballo",
+         .box = [](const TrainerLayout& layout) { return layout.boxClose; },
+         .lit = [](const Port& port) { return port.box.back().closeHelp.shown; }},
+    };
+}
+
+// The port gives the boxes moved once and nothing after it: the next draws' mouse tests stay on the moved ones.
+TEST_F(TrainerViewTest, TheFillsMouseTestsReadTheLayoutsBoxes)
+{
+    const TrainerLayout moved = Moved();
+    for (const Pointed& pointed : PointedBoxes())
+    {
+        ShopScene scene(m_data, Screen);
+        Port port;
+        port.placed = moved;
+        port.Wire(scene);
+        static_cast<void>(Client::Tests::DrawThePiece(scene, StateNamed(pointed.state)));
+        port.placed = std::nullopt;
+        const auto litAt = [&scene, &port, &pointed](const Client::Kernel::LayoutBox& box)
+        {
+            scene.mouse = {box.left + box.width / 2, box.top + box.height / 2};
+            DrawTheTrainerOnce(scene);
+            return pointed.lit(port);
+        };
+        SCOPED_TRACE(std::format("{} {},{}", pointed.state, pointed.box(moved).left, pointed.box(moved).top));
+        EXPECT_TRUE(litAt(pointed.box(moved)));
+        EXPECT_FALSE(litAt(pointed.box(TrainerLayout{})));
+        EXPECT_TRUE(litAt(pointed.box(moved))) << "a port that answers nothing keeps the last boxes";
+        EXPECT_EQ(scene.world.GameUi().npcLayouts.trainer, moved);
+    }
+}
+
+// With a port the trainer draws nothing, so only its last lines set the batch the next piece gets: white with the Alpha
+// blend after the menu and the recovery; white after the box and, with a help, the blend it found set again.
+TEST_F(TrainerViewTest, TheWindowsLeaveWhiteAndTheirBlendWithAPort)
+{
+    using Client::Render::BlendMode;
+    using Client::Tests::BatchHandOff;
+    constexpr Client::Render::Color White{1.0f, 1.0f, 1.0f, 1.0f};
+    const BatchHandOff small{.color = White, .blend = BlendMode::Alpha, .alphaTest = true, .texture = true};
+    const BatchHandOff box{.color = White, .blend = BlendMode::Opaque, .alphaTest = false, .texture = false};
+    const BatchHandOff helped{.color = White, .blend = BlendMode::Opaque, .alphaTest = false, .texture = true};
+    const std::array<std::pair<std::string_view, BatchHandOff>, 5> cases{{{"entrenador-menu", small},
+                                                                          {"entrenador-las-dos", small},
+                                                                          {"entrenador-caja-caballo", box},
+                                                                          {"entrenador-caja-boton-encima", helped},
+                                                                          {"entrenador-caja-ayuda-cerrar", helped}}};
+    for (const auto& [name, left] : cases)
+    {
+        SCOPED_TRACE(name);
+        ShopScene scene(m_data, Screen);
+        Port port;
+        port.Wire(scene);
+        StateNamed(name).setUp(scene);
+        scene.sprites.SetColor({0.5f, 0.25f, 0.125f, 1.0f});
+        scene.sprites.SetBlend(BlendMode::Opaque);
+        scene.sprites.ColorQuad(0.0f, 0.0f, 1.0f, 1.0f);
+        scene.sprites.Restart();
+
+        DrawTheTrainerOnce(scene);
+
+        EXPECT_EQ(Client::Tests::HandOffOf(scene.sprites), left);
+    }
+}
+
 // An accented text in each the trainer reads.
 void AccentEveryText(ShopScene& scene)
 {
@@ -395,6 +524,7 @@ void AccentEveryText(ShopScene& scene)
                                                            {1205, "c\xE1ja"},
                                                            {1228, "recuper\xF3"},
                                                            {1229, "n\xF3 est\xE1"},
+                                                           {1230, "ent\xE9ro"},
                                                            {1231, "falt\xE1n %s"},
                                                            {1232, "cuest\xE1 %s"},
                                                            {1212, "mezcl\xE1r"},
@@ -428,11 +558,16 @@ TEST_F(TrainerViewTest, TheFillConvertsEveryTextOfTheSmallWindowsToUtf8)
     const Port recovery = FillOf("entrenador-caballo-precio", accented);
     ASSERT_EQ(recovery.small.size(), 1U);
     const TrainerSmallView& recovered = recovery.small.front();
+    EXPECT_EQ(recovered.title, "título");
     EXPECT_EQ(recovered.line, "recuperó");
     EXPECT_EQ(recovered.buttons[0].label, "cabállo");
     EXPECT_TRUE(recovered.buttons[0].price.starts_with("cuestá ")) << recovered.buttons[0].price;
     EXPECT_EQ(recovered.buttons[1].label, "cuérvo");
     EXPECT_EQ(recovered.buttons[1].price, "nó está");
+    EXPECT_EQ(recovered.closeHelp.text, "cerrár");
+    const Port whole = FillOf("entrenador-caballo-entero", accented);
+    ASSERT_EQ(whole.small.size(), 1U);
+    EXPECT_EQ(whole.small.front().buttons[0].price, "entéro");
     const Port missing = FillOf("entrenador-caballo-falta", accented);
     ASSERT_EQ(missing.small.size(), 1U);
     EXPECT_TRUE(missing.small.front().buttons[0].price.starts_with("faltán "));
