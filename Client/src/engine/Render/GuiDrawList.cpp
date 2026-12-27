@@ -1,5 +1,8 @@
 #include "Render/GuiDrawList.h"
 
+#include "Render/TextureSlot.h"
+
+#include <algorithm>
 #include <cstdint>
 #include <span>
 #include <utility>
@@ -40,6 +43,15 @@ std::span<const std::uint32_t> GuiDrawList::Indices(GuiMeshId mesh) const
 std::span<const GuiDrawCommand> GuiDrawList::Commands() const
 {
     return m_commands;
+}
+
+bool GuiDrawList::Uses(TextureSlot slot) const
+{
+    return std::ranges::any_of(m_commands,
+                               [this, slot](const GuiDrawCommand& command) {
+                                   return command.texture.has_value() && command.texture->value == slot.value &&
+                                          !Vertices(command.mesh).empty();
+                               });
 }
 
 void GuiDrawList::ClearCommands()

@@ -1811,6 +1811,57 @@ TEST_F(Season1ElementsTest, WithoutFontsAtTheSizeTheWarningIsGivenOnce)
     EXPECT_EQ(LinesWith("drawn in the game's letters"), 1u);
 }
 
+// <mu-labels> draws a whole list of texts: each as the <mu-text> with its font, at its place from the element's, in
+// the colors of the child that has its kind.
+TEST_F(Season1ElementsTest, LabelsAreDrawnAsAMuTextOfEach)
+{
+    ASSERT_TRUE(Draw(FullHd, R"(<mu-text mode="opaque" cache="labels" text="Zen 10" tint="1 0.5 0 1" )"
+                             R"(text-color="ffffffff" background="ff000000" style="left: 13dp; top: 22dp;"/>)"
+                             R"(<mu-text mode="opaque" cache="labels" text="Ara&#241;a" font="bold" )"
+                             R"(text-color="ff00ff00" background="ffc83c3c" style="left: 43dp; top: 52dp;"/>)"));
+    const std::vector<DrawnVertex> texts = Drawn(m_list);
+    ASSERT_EQ(texts.size(), 12u);
+    const std::vector<glm::vec4> colors = ColorsOf(m_list);
+
+    ASSERT_TRUE(Draw(FullHd, "<mu-labels mode=\"opaque\" cache=\"labels\" text-color=\"ffffffff\" "
+                             "background=\"ff000000\" style=\"left: 3dp; top: 2dp;\" "
+                             "labels=\"oro\tnormal\t10\t20\tZen 10\njuego\tbold\t40\t50\tAra&#241;a\">"
+                             "<span kind=\"oro\" style=\"mu-tint: 1 0.5 0 1;\"/>"
+                             "<span kind=\"juego\" style=\"mu-text-color: #00ff00ff; mu-background: #3c3cc8ff;\"/>"
+                             "</mu-labels>"));
+
+    EXPECT_EQ(Drawn(m_list), texts);
+    EXPECT_EQ(ColorsOf(m_list), colors);
+    EXPECT_EQ(m_list.Commands().size(), 2u);
+}
+
+// No labels draw nothing and say nothing; a label that is not five fields warns once and the list draws nothing.
+TEST_F(Season1ElementsTest, LabelsThatCannotBeReadDrawNothing)
+{
+    ASSERT_TRUE(Draw(Xga, R"(<mu-labels labels=""/>)"));
+    EXPECT_TRUE(m_list.Commands().empty());
+    EXPECT_EQ(LinesWith("mu-labels"), 0u);
+
+    ASSERT_TRUE(Draw(Xga, R"(<mu-labels labels="oro normal 1 2 Zen"/>)"));
+    DrawAgain(Xga);
+    EXPECT_TRUE(m_list.Commands().empty());
+    EXPECT_EQ(LinesWith("mu-labels labels="), 1u);
+}
+
+// A colour that is not a dword and an unknown cache are said once, when they are read, not in every frame.
+TEST_F(Season1ElementsTest, LabelsWarnAboutAnAttributeOnce)
+{
+    ASSERT_TRUE(Draw(Xga, "<mu-labels text-color=\"red\" background=\"blue\" cache=\"floor\" "
+                          "labels=\"oro\tnormal\t10\t20\tZen 10\"/>"));
+    DrawAgain(Xga);
+    DrawAgain(Xga);
+
+    EXPECT_FALSE(m_list.Commands().empty());
+    EXPECT_EQ(LinesWith("mu-labels text-color="), 1u);
+    EXPECT_EQ(LinesWith("mu-labels background="), 1u);
+    EXPECT_EQ(LinesWith("mu-labels cache="), 1u);
+}
+
 // The bar's arithmetic (Ui::DrawNumber, Ui::DrawHelp and GameHud's quads), on the Hud canvas at 1024 × 768, where a
 // reference unit is 1.6 pixels.
 

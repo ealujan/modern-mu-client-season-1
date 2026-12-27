@@ -56,7 +56,7 @@ void MuHelp::OnRender()
     m_batch.SetCanvas(canvas);
     const auto x = static_cast<int>(std::lround(Reference(*this, Rml::PropertyId::Left)));
     const auto y = static_cast<int>(std::lround(Reference(*this, Rml::PropertyId::Top)));
-    Draw(m_drawer.On(*cache, m_batch, season1.Log()), x, y);
+    Draw(m_drawer.On(*cache, m_batch, season1), x, y);
     m_geometry.Render(*this, m_batch.Vertices(), m_batch.Commands(), context->Canvas(), blend);
 }
 

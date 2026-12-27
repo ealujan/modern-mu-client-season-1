@@ -41,6 +41,8 @@ public:
     // geometry is drawn there, `offset` pixels from the screen's top left.
     void Enter(WindowId window, Render::GuiDrawList* list = nullptr, glm::ivec2 offset = {});
     void Leave();
+    // The list the geometry is being drawn into, between Enter and Leave: none outside, or for an Enter without one.
+    [[nodiscard]] const Render::GuiDrawList* Filling() const;
     // How the textures RmlUi generates from now on are sampled: Linear unless a caller asks for Nearest around its own
     // generating (mu-text's letters, which sit on whole pixels as the game's text does).
     void SetGeneratedFilter(Data::Textures::Filter filter);
@@ -89,7 +91,7 @@ private:
     [[nodiscard]] std::optional<GuiTexture> EmptyTexel(const Rml::String& source);
     // Gives back the released slots that no list has still to draw.
     void ReleaseDrawn();
-    // Whether a command in a list of the live geometry, one whose mesh is alive, draws with `slot`.
+    // Whether a list of the live geometry uses `slot` (GuiDrawList::Uses).
     [[nodiscard]] bool StillToDraw(Render::TextureSlot slot) const;
     void MoveTo(Render::GuiDrawList& list, Geometry& geometry);
     [[nodiscard]] std::optional<Render::GuiScissor> Scissor() const;

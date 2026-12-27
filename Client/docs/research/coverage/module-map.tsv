@@ -916,6 +916,7 @@ game/Assets/ModelTable.h	68	game/Assets	game/Assets	high	one record per model sl
 game/Hud/GameMoveWindow.cpp	363	game/Hud	game/Hud	high	game UI step/frame order, HUD (addr.), character/inventory windows, panels, misc windows
 game/Hud/GameMoveWindow.h	53	game/Hud	game/Hud	high	game UI step/frame order, HUD (addr.), character/inventory windows, panels, misc windows
 game/Hud/MapBannerView.h	29	game/Hud	game/Hud	high	the map name banner as plain data and the port to its document (over the world Task 6)
+game/Hud/WorldLabelsView.h	91	game/Hud	game/Hud	high	the labels over the world as plain data and the ports to their documents (over the world Task 3)
 game/Hud/MoveWindowView.h	52	game/Hud	game/Hud	high	the dialogs family: the /move window as a view
 game/Movement/GameMovement.cpp	907	game/Movement	game/Movement	medium	movement and gates, out of Hero (2026-11-21 review)
 game/Movement/GameMovement.h	114	game/Movement	game/Movement	medium	movement and gates, out of Hero (2026-11-21 review)
@@ -1903,6 +1904,8 @@ game/Gui/CursorWindow.cpp	80	game/Gui	game/Gui	high	the cursor's skin document a
 game/Gui/CursorWindow.h	73	game/Gui	game/Gui	high	the cursor's skin document and the words it knows the kinds by (over the world Task 7)
 game/Gui/MapBannerWindow.cpp	44	game/Gui	game/Gui	high	the map banner's document: the fields of its view and the window (over the world Task 7)
 game/Gui/MapBannerWindow.h	63	game/Gui	game/Gui	high	the map banner's document: the fields of its view and the window (over the world Task 7)
+game/Gui/WorldLabelWindows.cpp	192	game/Gui	game/Gui	high	the documents of the labels over the world: the model of their views and the windows (over the world Task 4)
+game/Gui/WorldLabelWindows.h	144	game/Gui	game/Gui	high	the documents of the labels over the world: the model of their views and the windows (over the world Task 4)
 game/Gui/QuestWindows.cpp	308	game/Gui	game/Gui	high	binds the quest window's view to its skin document and reads its zones back as the window's layout
 game/Gui/QuestWindows.h	167	game/Gui	game/Gui	high	the quest window's skin document over its model "quest" (a Quests::QuestView) and the window's zones
 game/Gui/CastleDocuments.cpp	472	game/Gui	game/Gui	high	the castle's registration, Senior and hunting ground documents over one model "castillo" and their zones (events Tasks 9 and 10)
@@ -1961,5 +1964,6 @@ game/PersonalShop/ShopSignsView.h	44	game/PersonalShop	game/PersonalShop	high	th
 game/Gui/BubbleWindows.cpp	290	game/Gui	game/Gui	high	the bubbles' and the shop signs' season1 documents and their models (chat Task 11)
 game/Gui/BubbleWindows.h	197	game/Gui	game/Gui	high	the bubbles' and the shop signs' season1 documents and their models (chat Task 11)
 game/Scenes/GameSceneBubbles.cpp	80	game/Scenes	game/Scenes	high	the heads' documents in the game scene's draw and their opening (chat Task 11)
+game/Scenes/GameSceneWorldLabels.cpp	82	game/Scenes	game/Scenes	high	scene 5: the documents of the labels over the world opened at Enter, closed at Leave, with their ports for the HUD (over the world Task 4)
 game/Scenes/SceneBubbles.h	43	game/Scenes	game/Scenes	high	the heads' documents in a scene's draw (chat Task 11)
 game/Scenes/GameSceneTooltips.cpp	58	game/Scenes	game/Scenes	high	scene 5: the tooltips' documents opened at Enter, closed at Leave, with their port for the HUD

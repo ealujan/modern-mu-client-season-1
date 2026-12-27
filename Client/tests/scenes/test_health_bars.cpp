@@ -1,4 +1,7 @@
 #include "Hud/HealthBars.h"
+#include "support/GaugeDrawing.h"
+#include "support/LabelViewDrawing.h"
+#include "support/RecordingTextDrawer.h"
 
 #include "Core/Expected.h"
 #include "Core/PixelSize.h"
@@ -7,7 +10,6 @@
 #include "Render/SpriteVertex.h"
 #include "Kernel/ActorState.h"
 #include "Kernel/GameProjection.h"
-#include "Ui/HudPrimitives.h"
 
 #include <glm/ext/vector_float3.hpp>
 #include <gtest/gtest.h>
@@ -66,12 +68,18 @@ std::vector<SpriteVertex> ExpectedGauges(const std::vector<QueuedHealthBar>& bar
         EXPECT_TRUE(point.HasValue());
         if (!point.HasValue())
             continue;
-        Client::Ui::DrawGauge(sprites, static_cast<float>(point.Value().x - 25),
-                              static_cast<float>(point.Value().y + 12), 50.0f, 2.0f, static_cast<float>(bar.fill * 10),
-                              false, true);
+        Client::Tests::DrawGauge(sprites, static_cast<float>(point.Value().x - 25),
+                                 static_cast<float>(point.Value().y + 12), 50.0f, 2.0f,
+                                 static_cast<float>(bar.fill * 10), false, true);
     }
     const std::span<const SpriteVertex> vertices = sprites.Vertices();
     return {vertices.begin(), vertices.end()};
+}
+
+// The ports that draw from the views, of which the bars use no text drawer.
+Client::Hud::WorldLabelPorts BarLabels(SpriteBatch& sprites, Client::Tests::RecordingTextDrawer& text)
+{
+    return Client::Tests::DrawnFromTheViews(sprites, text);
 }
 
 // 0x42a2b0: only the 0x1a8 with +0x93 below 5, at the end of the queue, with the z above the top of its box (the sum
@@ -113,8 +121,10 @@ TEST(HealthBarsTest, EachFrameDrawsTheFirstHalfRoundedUp)
         }
         SpriteBatch sprites;
         sprites.Begin(Screen640);
+        Client::Tests::RecordingTextDrawer text(sprites);
+        const Client::Hud::WorldLabelPorts labels = BarLabels(sprites, text);
 
-        const auto drawn = Client::Hud::DrawTheHealthBars(queue, &flat, sprites);
+        const auto drawn = Client::Hud::ShowTheHealthBars(queue, &flat, sprites, &labels);
 
         ASSERT_TRUE(drawn.HasValue()) << drawn.Error();
         const std::size_t shown = (queued + 1) / 2;
@@ -143,12 +153,14 @@ TEST(HealthBarsTest, TheBarHangsUnderThePoint)
     std::deque<QueuedHealthBar> queue{QueuedHealthBar{.position = {-20.0f, 30.0f, 0.0f}, .fill = 2}};
     SpriteBatch sprites;
     sprites.Begin(Screen640);
+    Client::Tests::RecordingTextDrawer text(sprites);
+    const Client::Hud::WorldLabelPorts labels = BarLabels(sprites, text);
 
-    ASSERT_TRUE(Client::Hud::DrawTheHealthBars(queue, &flat, sprites).HasValue());
+    ASSERT_TRUE(Client::Hud::ShowTheHealthBars(queue, &flat, sprites, &labels).HasValue());
 
     SpriteBatch expected;
     expected.Begin(Screen640);
-    Client::Ui::DrawGauge(expected, 315.0f, 282.0f, 50.0f, 2.0f, 20.0f, false, true);
+    Client::Tests::DrawGauge(expected, 315.0f, 282.0f, 50.0f, 2.0f, 20.0f, false, true);
     ASSERT_EQ(sprites.Vertices().size(), expected.Vertices().size());
     for (std::size_t v = 0; v < expected.Vertices().size(); ++v)
     {
@@ -164,11 +176,13 @@ TEST(HealthBarsTest, WithoutTheProjectionAQueuedBarStops)
 {
     SpriteBatch sprites;
     sprites.Begin(Screen640);
+    Client::Tests::RecordingTextDrawer text(sprites);
+    const Client::Hud::WorldLabelPorts labels = BarLabels(sprites, text);
     std::deque<QueuedHealthBar> empty;
-    EXPECT_TRUE(Client::Hud::DrawTheHealthBars(empty, nullptr, sprites).HasValue());
+    EXPECT_TRUE(Client::Hud::ShowTheHealthBars(empty, nullptr, sprites, &labels).HasValue());
 
     std::deque<QueuedHealthBar> queue{QueuedHealthBar{}, QueuedHealthBar{}};
-    const auto drawn = Client::Hud::DrawTheHealthBars(queue, nullptr, sprites);
+    const auto drawn = Client::Hud::ShowTheHealthBars(queue, nullptr, sprites, &labels);
     ASSERT_FALSE(drawn.HasValue());
     EXPECT_NE(drawn.Error().find("0x42a529"), std::string::npos) << drawn.Error();
     EXPECT_EQ(queue.size(), 2u);

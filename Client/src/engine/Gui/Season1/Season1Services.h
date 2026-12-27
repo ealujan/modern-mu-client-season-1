@@ -44,11 +44,13 @@ public:
     // layout's.
     void Follow(Core::PixelSize screen);
     // New, empty caches that give their slots from the first, the old ones' slots released: between frames, when no
-    // window is left that drew a box. The fonts stay.
+    // window is left that drew a box. The fonts stay, and the next error of a text is logged again.
     void ForgetTheTexts();
     // The cache whose boxes `blend` draws: premultiplied for Premultiplied, straight for the ported 2D's blends. None
     // until fonts open.
     [[nodiscard]] Render::Text::TextCache* Text(Render::GuiBlend blend);
+    // The labels' own cache, straight, for a mu-text or mu-labels with cache="labels". None until fonts open.
+    [[nodiscard]] Render::Text::TextCache* LabelText();
     // The fonts at `pixelsPerEm`, opened the first time a text asks for them on this screen. None without letters or if
     // they do not open, which the log says once.
     [[nodiscard]] const Render::Text::IGlyphRasterizer* Letters(int pixelsPerEm);
@@ -56,6 +58,8 @@ public:
     // The host's render interface, which a texture generated for a sized text is sampled through.
     [[nodiscard]] GuiRenderInterface& Render() const;
     void WarnOnce(const std::string& warning);
+    // The errors of the elements' text drawers, so that each is logged once, not once for each element.
+    [[nodiscard]] std::set<std::string>& LoggedTexts();
 
 private:
     void MakeTheCaches(const Render::Text::IGlyphRasterizer& rasterizer);
@@ -88,6 +92,8 @@ private:
     // Made once, when the first fonts open; their changes keep them.
     std::unique_ptr<Render::Text::TextCache> m_cache;
     std::unique_ptr<Render::Text::TextCache> m_straightCache;
+    std::unique_ptr<Render::Text::TextCache> m_labelCache;
     std::set<std::string> m_warned;
+    std::set<std::string> m_loggedTexts;
 };
 } // namespace Client::Gui
