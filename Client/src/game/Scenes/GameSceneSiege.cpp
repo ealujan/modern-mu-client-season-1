@@ -6,6 +6,7 @@
 #include "Kernel/WorldState.h"
 #include "Render/CanvasTransform.h"
 #include "Render/Frame/SceneCanvas.h"
+#include "Render/GuiDrawList.h"
 #include "Render/ScreenLayout.h"
 #include "Scenes/GameFrame.h"
 #include "Scenes/GameStages.h"
@@ -44,9 +45,13 @@ CastleSiege::SiegePorts SiegePortsOf(GameFrame& frame, GameGui::SiegeDocuments& 
             return false;
         if (frame.canvas != nullptr)
         {
-            frame.canvas->flushSprites();
             documents.Draw(layer, canvas, frame.canvas->gui);
-            frame.canvas->flushGui();
+            // The empty views reach the port in every HUD: a hidden document draws nothing and leaves the batch whole.
+            if (!frame.canvas->gui.Commands().empty())
+            {
+                frame.canvas->flushSprites();
+                frame.canvas->flushGui();
+            }
         }
         return true;
     };
