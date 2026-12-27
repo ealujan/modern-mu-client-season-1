@@ -7,10 +7,11 @@
 #include <array>
 #include <cstdint>
 #include <functional>
+#include <optional>
 #include <string>
 #include <vector>
 
-// The castle battle's HUD pieces but its minimap as plain data (interface step 6, family 8): what their point of the
+// The castle battle's HUD pieces as plain data (interface step 6, family 8): what their point of the
 // frame reads of the game, with its writes, for a port to show. Texts in UTF-8, as the game composes them; a look is a
 // kind.
 namespace Client::CastleSiege
@@ -95,7 +96,70 @@ struct SwitchHoldersView
     std::array<Ui::HelpView, 2> lines;
 };
 
-struct SiegePanelView;
+// Its places are from the map's corner, which stands at (23, 45) of the panel.
+struct SiegeDotView
+{
+    std::int32_t left = 0;
+    std::int32_t top = 0;
+    // 3 x 3: "neutral", "amigo", "enemigo", "npc", "heroe", "miembro", "miembro-1", "miembro-2", or "miembro-sin-color"
+    // for the white at the panel's alpha of a member before any of the three.
+    std::string kind;
+};
+
+// A mark on the map, or the one in the hand: its number at (-10, -6) of its point and its art at (-8, -8).
+struct SiegeMarkView
+{
+    std::int32_t left = 0;
+    std::int32_t top = 0;
+    std::int32_t number = 0;
+    // The art 0x6a0 to 0x6a3 by 0 to 3; a mark of the server can say more.
+    std::int32_t order = 0;
+    float width = 0;
+    float height = 0;
+    float du = 0;
+    float dv = 0;
+    float digitHeight = 8;
+    // The green and blue of its tint.
+    float flash = 1;
+};
+
+struct SiegeOrderRowView
+{
+    std::int32_t number = 0;
+    bool chosen = false;
+    // The highlight of the chosen one.
+    float du = 0;
+    float dv = 0;
+    float width = 0;
+    float height = 0;
+};
+
+struct SiegePanelView
+{
+    bool shown = false;
+    std::int32_t x = 0;
+    std::int32_t y = 0;
+    std::int32_t zoom = 1;
+    float alpha = 1;
+    std::int32_t percent = 100;
+    // The map's crop.
+    float u = 0;
+    float v = 0;
+    float du = 0;
+    float dv = 0;
+    // The actors in their order, then the hero.
+    std::vector<SiegeDotView> dots;
+    std::vector<SiegeDotView> members;
+    std::vector<SiegeMarkView> marks;
+    std::optional<SiegeMarkView> inHand;
+    // The panel of a master without union: its seven rows.
+    bool commander = false;
+    std::array<SiegeOrderRowView, 7> rows;
+    bool menuShown = false;
+    // From the panel's top.
+    std::int32_t menuTop = 0;
+    std::array<bool, 3> menuLit{};
+};
 
 // Only the layer's own pointer is set.
 struct SiegeViews
