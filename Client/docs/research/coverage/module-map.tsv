@@ -52,7 +52,7 @@ game/Hud/GridNumbersView.h	37	game/Hud	game/Hud	high	the numbers of every grid b
 game/Hud/CommandsView.h	82	game/Hud	game/Hud	high	the commands window as plain data that the HUD fills, and the port to its document (social Task 2)
 game/Hud/FriendIconsPorts.h	16	game/Hud	game/Hud	high	the port to the bar's friends icons' document (interface step 6, social Task 7)
 game/Party/PartyView.h	129	game/Party	game/Party	high	the party's window, list and life bars as plain data that the HUD fills, and the ports to their documents (social Task 2)
-game/Scenes/GameSceneChaosAndTrainer.cpp	66	game/Scenes	game/Scenes	high	scene 5: the chaos box's and the keypad's documents opened at Enter, closed at Leave, with their ports (shop Task 15)
+game/Scenes/GameSceneChaosAndTrainer.cpp	66	game/Scenes	game/Scenes	high	scene 5: the chaos box's, the keypad's and the pet trainer's documents opened at Enter, closed at Leave, with their ports (shop Tasks 15 and 16)
 game/Scenes/GameSceneDialogs.cpp	83	game/Scenes	game/Scenes	high	scene 5: the dialogs' documents opened at Enter, closed at Leave, with their port for the HUD (dialogs Task 4)
 game/Scenes/GameSceneCastle.cpp	102	game/Scenes	game/Scenes	high	the scene's ports and zones for the castle windows' documents (events Task 9)
 game/Scenes/GameSceneSiege.cpp	105	game/Scenes	game/Scenes	high	the scene's ports and zones for the castle battle's documents (events Task 14)
@@ -1299,8 +1299,8 @@ game/PersonalShop/ShopSigns.cpp	355	game/PersonalShop	game/PersonalShop	high	the
 game/PersonalShop/ShopSigns.h	118	game/PersonalShop	game/PersonalShop	high	the personal shop (2026-11-21 review)
 game/CastleSiege/SiegeBattleUi.cpp	419	game/CastleSiege	game/CastleSiege	high	Castle Siege windows, receive B2..BB, battle UI, weapons, map server move
 game/CastleSiege/SiegeBattleUi.h	76	game/CastleSiege	game/CastleSiege	high	Castle Siege windows, receive B2..BB, battle UI, weapons, map server move
-game/CastleSiege/SiegeControlsDrawing.cpp	402	game/CastleSiege	game/CastleSiege	high	Castle Siege windows, receive B2..BB, battle UI, weapons, map server move
-game/CastleSiege/SiegeView.h	186	game/CastleSiege	game/CastleSiege	high	Castle Siege windows, receive B2..BB, battle UI, weapons, map server move
+game/CastleSiege/SiegeControlsDrawing.cpp	395	game/CastleSiege	game/CastleSiege	high	Castle Siege windows, receive B2..BB, battle UI, weapons, map server move
+game/CastleSiege/SiegeView.h	190	game/CastleSiege	game/CastleSiege	high	Castle Siege windows, receive B2..BB, battle UI, weapons, map server move
 game/CastleSiege/SiegeBoxes.h	66	game/CastleSiege	game/CastleSiege	high	the original's boxes of the siege's controls (events Task 14)
 game/CastleSiege/SwitchHolders.cpp	140	game/CastleSiege	game/CastleSiege	high	Castle Siege windows, receive B2..BB, battle UI, weapons, map server move
 game/CastleSiege/SwitchHolders.h	21	game/CastleSiege	game/CastleSiege	high	Castle Siege windows, receive B2..BB, battle UI, weapons, map server move
@@ -1930,7 +1930,7 @@ game/Gui/QuestWindows.h	167	game/Gui	game/Gui	high	the quest window's skin docum
 game/Gui/CastleDocuments.cpp	472	game/Gui	game/Gui	high	the castle's registration, Senior and hunting ground documents over one model "castillo" and their zones (events Tasks 9 and 10)
 game/Gui/CastleModel.h	143	game/Gui	game/Gui	high	the castle's registration, Senior and hunting ground documents over one model "castillo" and their zones (events Tasks 9 and 10)
 game/Gui/CastleDocuments.h	120	game/Gui	game/Gui	high	the castle's registration, Senior and hunting ground documents over one model "castillo" and their zones (events Tasks 9 and 10)
-game/Gui/SiegeDocuments.cpp	453	game/Gui	game/Gui	high	the castle battle's controls, skill bar, clock and holders documents over one model "asedio" and their zones (events Task 14)
+game/Gui/SiegeDocuments.cpp	455	game/Gui	game/Gui	high	the castle battle's controls, skill bar, clock and holders documents over one model "asedio" and their zones (events Task 14)
 game/Gui/SiegeDocuments.h	94	game/Gui	game/Gui	high	the castle battle's controls, skill bar, clock and holders documents over one model "asedio" and their zones (events Task 14)
 game/Gui/SiegeModel.h	146	game/Gui	game/Gui	high	the castle battle's controls, skill bar, clock and holders documents over one model "asedio" and their zones (events Task 14)
 game/Gui/EventWindows.cpp	215	game/Gui	game/Gui	high	the event NPC windows' two skin documents over one model "eventos" and their zones (events Task 4)

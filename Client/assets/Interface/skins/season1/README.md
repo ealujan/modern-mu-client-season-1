@@ -19,7 +19,7 @@ heads are `globos.rml` and the personal shops' signs `carteles.rml`; the damage 
 and `entrenador-caja.rml`), and the style sheets, fonts and art its documents
 name. A skin may bring only some windows: the others, and any that fails to load, come from season1, the original's
 look, drawn with its own elements (`mu-img`, `mu-text`, `mu-rect`, the bar's `mu-number` and `mu-help`, the damage
-numbers' `mu-glyphs`, and the front end's `mu-button`) and the art of the game's `Data/Interface`. A player's build carries season1 and its chosen skin
+numbers' `mu-glyphs`, the siege minimap's `mu-dots`, and the front end's `mu-button`) and the art of the game's `Data/Interface`. A player's build carries season1 and its chosen skin
 inside the executable, without these notes.
 
 A skin's dialog document (`dialogo-*.rml`) links the shared style sheet as `../season1/dialogo.rcss` and, the boxes and
@@ -390,6 +390,13 @@ digit 0 of the art in texels (each next digit is one width to the right) and `mi
 places each glyph and gives it its colour; a skin changes the art and the two rectangles. It is one element and not one
 for each digit because of its cost: with the pool full an element each took several milliseconds of every frame. Without
 any of `src`, `rect` or `miss-rect` it draws nothing and warns once.
+
+The siege's minimap is `asedio-minimapa.rml`. Its dots are two `<mu-dots points="x y colour alpha ..." size="w h"
+colors="r g b a ...">`, many untextured rectangles of one size in one element: each point is its place from the
+element's `left` and `top` in reference units, the number of its colour among `colors` (from 0, four numbers a colour)
+and what that colour's alpha is multiplied by. A point whose colour is not there is not drawn. `mode` and `canvas` are
+those of the other elements. The game gives the points (`dotPoints`, `memberPoints`); a skin chooses the size and the
+colours.
 
 The mouse cursor is `cursor.rml` (model `cursor`), drawn last in the game, the login and the selection, and the banner
 with the map's name is `cartel-del-mapa.rml` (model `mapBanner`). Neither takes a click. The cursor has one image for

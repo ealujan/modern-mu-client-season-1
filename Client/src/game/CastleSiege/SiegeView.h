@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Render/PackedColor.h"
+#include "Render/SpriteBatch.h"
 #include "Render/Text/FontSet.h"
 #include "Ui/HelpView.h"
 
@@ -183,4 +184,7 @@ struct SiegePorts
     // False where no document shows the layer.
     std::function<bool(SiegeLayer layer, const SiegeViews& views)> show;
 };
+
+// The blend's word in the documents: "opaque", "alpha" or "additive".
+[[nodiscard]] std::string BlendKindOf(Render::BlendMode blend);
 } // namespace Client::CastleSiege

@@ -514,6 +514,13 @@ std::vector<std::string> ItemsOfTheGrids(ShopScene& scene, const PieceState& sta
     return lines;
 }
 
+std::vector<std::string> OriginsOf(std::vector<std::string> lines)
+{
+    std::erase_if(lines, [](const std::string& line) { return !line.starts_with("origin"); });
+    EXPECT_FALSE(lines.empty());
+    return lines;
+}
+
 std::vector<PieceState> GridStates()
 {
     std::vector<PieceState> states;

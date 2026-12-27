@@ -16,6 +16,7 @@
 #include <algorithm>
 #include <chrono>
 #include <cstddef>
+#include <cstdint>
 #include <format>
 #include <iostream>
 #include <memory>
@@ -24,11 +25,14 @@
 #include <string_view>
 #include <vector>
 
-// What the siege's minimap costs with a full field (events Tasks 11 and 15): the commander's panel with 399 enemies,
-// every one a dot, the marks and the members, 600 frames of its document alone at 1920 x 1080 on OpenGL and on SDL GPU
-// (lavapipe on CI), each frame shown, drawn and flushed as the scene's port does. data/siege/minimap-ported.txt keeps
-// what the ported drawing cost before it was deleted. It measures only with MU_MEASURE_SIEGE=1, and then prints and
-// fails on no time: a time is not a result a test run may fail on. MU_RECORD_GUI_DATA=1 does not write the file.
+// What the siege's minimap costs with a full field that moves (events Tasks 11 and 15): the commander's panel with 399
+// enemies, every one a dot, the marks and the members, 600 frames of its document alone at 1920 x 1080 on OpenGL and on
+// SDL GPU (lavapipe on CI), each frame shown, drawn and flushed as the scene's port does. Every dot moves a unit in
+// every frame, so each frame writes the points' text, reads it and builds the dots' geometry again, as a siege with
+// players walking does. data/siege/minimap-ported.txt keeps what the ported drawing cost before it was deleted, with a
+// field that stands still and on another load: its numbers do not compare with these. It measures only with
+// MU_MEASURE_SIEGE=1, and then prints and fails on no time: a time is not a result a test run may fail on.
+// MU_RECORD_GUI_DATA=1 does not write the file.
 namespace Client::Tests
 {
 namespace
@@ -80,9 +84,17 @@ CastleSiege::SiegePanelView FullFieldView()
     return view;
 }
 
+// Every dot one unit to the right in the odd frames and back in the even ones.
+void MoveTheDots(CastleSiege::SiegePanelView& view, int frame)
+{
+    const std::int32_t step = frame % 2 == 0 ? -1 : 1;
+    for (CastleSiege::SiegeDotView& dot : view.dots)
+        dot.left += step;
+}
+
 // `Frames` frames on one backend: the frame target's own BeginFrame, the panel's document, the end of the 2D and the
 // present; the screen is not read back. The first frame, not measured, uploads the textures.
-SiegeTimes MeasureTheMinimap(Backend backend, const CastleSiege::SiegePanelView& view)
+SiegeTimes MeasureTheMinimap(Backend backend, CastleSiege::SiegePanelView view)
 {
     const TemporaryFolder folder{"siege-frame-time"};
     ParityTargets targets(FullHd);
@@ -100,6 +112,7 @@ SiegeTimes MeasureTheMinimap(Backend backend, const CastleSiege::SiegePanelView&
     milliseconds.reserve(static_cast<std::size_t>(Frames));
     for (int frame = 0; frame <= Frames; ++frame)
     {
+        MoveTheDots(view, frame + 1);
         const auto began = std::chrono::steady_clock::now();
         Render::Frame::SceneCanvas& canvas = target.BeginFrame(FrameClock);
         EXPECT_TRUE(rig.windows->Show(CastleSiege::SiegeLayer::Panel, views, on));
@@ -120,7 +133,7 @@ SiegeTimes MeasureTheMinimap(Backend backend, const CastleSiege::SiegePanelView&
     return TimesOf(std::move(milliseconds));
 }
 
-TEST(SiegeFrameTimeTest, TheFullFieldsMinimapIsTimedOnBothBackends)
+TEST(SiegeFrameTimeTest, TheFullFieldStaysWithinItsFrameTime)
 {
     if (Core::ReadEnvironmentVariable(MeasureVariable) != "1")
         GTEST_SKIP() << "measures only with " << MeasureVariable << "=1";
