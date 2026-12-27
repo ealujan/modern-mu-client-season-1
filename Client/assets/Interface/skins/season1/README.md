@@ -387,6 +387,10 @@ one `mu-labels` element (`cache="labels"`): a `<span class="nombre-piso" kind=".
 its `mu-text-color`, `mu-background` and `mu-tint`. They match the ported drawing they replaced: every recorded state,
 the art pixel for pixel offscreen, 0 px on OpenGL and on SDL GPU (lavapipe), at 1024 x 768 and 1920 x 1080.
 
+The names over the world and the damage numbers look and answer in the real client as they did when the game drew them:
+0 px over a black world, both backends, both sizes, and the same packets after the clicks. A gate's text and the life
+stone's bars were not seen there.
+
 ## The event windows and the castle's
 
 Devil Square's and Blood Castle's entrances are `plaza-del-diablo.rml` and `castillo-de-sangre.rml`, the chips' window
