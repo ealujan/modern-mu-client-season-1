@@ -1145,7 +1145,7 @@ TEST_F(TradeDocumentTest, TheTradeIsDrawnAtItsTurn)
 }
 
 // The skin `movida` has the own grid 10 lower (280), the other's 8 to the right (23) and the OK 20 to the left (77):
-// the pick-up, the numbers and the click go with them, and leaving the scene gives the original places back.
+// the pick-up, the numbers and the click go with them.
 class MovedTradeTest : public TradeDocumentTest
 {
 protected:

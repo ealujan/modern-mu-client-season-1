@@ -261,14 +261,16 @@ TEST_F(KeypadRecordingTest, EveryStateDiffersFromItsTwin)
         for (const Client::Core::PixelSize screen : Screens)
             ofState.push_back(DrawTheState(m_data, state, screen));
     }
-    // What is seen: the quads (the texts are among them) and what the next piece gets.
+    // What is seen: the quads (the texts are among them), the texts' fonts and colours and what the next piece gets.
     const auto looksLike = [&drawings](std::size_t one, std::size_t other)
     {
         for (std::size_t size = 0; size < Screens.size(); ++size)
         {
             const KeypadDrawing& first = drawings[one][size];
             const KeypadDrawing& second = drawings[other][size];
-            if (first.vertices != second.vertices || first.out != second.out)
+            const auto styles = [](const std::string& after) { return after.substr(after.find(" styles=")); };
+            if (first.vertices != second.vertices || first.out != second.out ||
+                styles(first.after) != styles(second.after))
                 return false;
         }
         return true;
@@ -325,7 +327,37 @@ protected:
 
 // Lessons 3 and 17: the states enter the draw as a real frame does, and the real frame hands over what handoff.txt
 // says.
-using KeypadFrameTest = KeypadSceneTest;
+class KeypadFrameTest : public KeypadSceneTest
+{
+protected:
+    void TheSeamsOfTheFrame(const BatchHandOff& entry, const BatchHandOff& exit, std::vector<RecordedCase>& seams)
+    {
+        const auto& events = m_target.frames.back().events;
+        // The keypad's first quad is its frame's top edge (slot 0xfc) and the last its cancel button (0xf3).
+        const auto isSlot = [](std::uint16_t slot)
+        {
+            return [slot](const Client::Tests::FrameEvent& event) {
+                return event.kind == Client::Tests::FrameEvent::Kind::Quad &&
+                       event.texture == Client::Render::TextureSlot{slot};
+            };
+        };
+        const auto first = std::ranges::find_if(events, isSlot(0xfc));
+        const auto last = std::ranges::find_if(events, isSlot(0xf3));
+        ASSERT_NE(first, events.end());
+        ASSERT_NE(last, events.end());
+        // The keypad's draw ends with its last button and changes nothing of the batch after it, so that quad says how
+        // the batch is left.
+        const auto handOffOf = [](const Client::Tests::FrameEvent& quad)
+        {
+            return BatchHandOff{
+                .color = quad.vertices[0].color, .blend = quad.blend, .alphaTest = quad.alphaTest, .texture = true};
+        };
+        EXPECT_EQ(handOffOf(*first), entry);
+        EXPECT_EQ(handOffOf(*last), exit);
+        seams.push_back({.name = "in frame teclado", .screen = Screen(), .handOff = handOffOf(*first)});
+        seams.push_back({.name = "out frame teclado", .screen = Screen(), .handOff = handOffOf(*last)});
+    }
+};
 
 TEST_F(KeypadFrameTest, TheHandOffsAreARealFrames)
 {
@@ -344,31 +376,13 @@ TEST_F(KeypadFrameTest, TheHandOffsAreARealFrames)
     ASSERT_NE(opened, seams.end());
     const BatchHandOff exit = opened->handOff;
     ASSERT_NO_FATAL_FAILURE(OpenByTheLockButton(false));
-    Run("real-frame");
-    const auto& events = m_target.frames.back().events;
-    // The keypad's first quad is its frame's top edge (slot 0xfc) and the last its cancel button (0xf3).
-    const auto isSlot = [](std::uint16_t slot)
+    for (const Client::Core::PixelSize screen : Screens)
     {
-        return [slot](const Client::Tests::FrameEvent& event) {
-            return event.kind == Client::Tests::FrameEvent::Kind::Quad &&
-                   event.texture == Client::Render::TextureSlot{slot};
-        };
-    };
-    const auto first = std::ranges::find_if(events, isSlot(0xfc));
-    const auto last = std::ranges::find_if(events, isSlot(0xf3));
-    ASSERT_NE(first, events.end());
-    ASSERT_NE(last, events.end());
-    // The keypad's draw ends with its last button and changes nothing of the batch after it, so that quad says how
-    // the batch is left.
-    const auto handOffOf = [](const Client::Tests::FrameEvent& quad)
-    {
-        return BatchHandOff{
-            .color = quad.vertices[0].color, .blend = quad.blend, .alphaTest = quad.alphaTest, .texture = true};
-    };
-    EXPECT_EQ(handOffOf(*first), entry);
-    EXPECT_EQ(handOffOf(*last), exit);
-    seams.push_back({.name = "in frame teclado", .screen = Screen(), .handOff = handOffOf(*first)});
-    seams.push_back({.name = "out frame teclado", .screen = Screen(), .handOff = handOffOf(*last)});
+        m_target.SetScreen(screen);
+        m_gui->Resize(screen);
+        Run("real-frame");
+        ASSERT_NO_FATAL_FAILURE(TheSeamsOfTheFrame(entry, exit, seams));
+    }
     for (const std::string& differ : Client::Tests::CompareOrRecord(DataOf("handoff.txt"), seams, HandOffHeader))
         ADD_FAILURE() << differ;
 }
@@ -551,8 +565,7 @@ protected:
         EXPECT_FALSE(SentMoreThanTurns(Hit(OkKey)));
         EXPECT_EQ(Mode(), 2);
         Type("7654321");
-        // The C1 10 83 01 goes in a C3.
-        EXPECT_TRUE(SentMoreThanTurns(Hit(OkKey)));
+        EXPECT_EQ(Client::Tests::SentCount(Hit(OkKey), "c1108301d20437363534333231000000"), 1U);
         EXPECT_EQ(Mode(), 0);
 
         Begin("repeticion-mala");
@@ -567,7 +580,7 @@ protected:
     {
         Begin("quitar-la-clave", true);
         Type("7654321");
-        EXPECT_TRUE(SentMoreThanTurns(Hit(OkKey)));
+        EXPECT_EQ(Client::Tests::SentCount(Hit(OkKey), "c1108302000037363534333231000000"), 1U);
         EXPECT_EQ(Mode(), 0);
 
         // The unlock of an item's withdrawal writes the mode 1 (Items/InventoryMoves.cpp); the OK sends the password
@@ -586,7 +599,7 @@ protected:
         m_world->GameUi().field78abb20 = 6;
         Type("7654321");
         const Lines sent = Hit(OkKey);
-        EXPECT_TRUE(SentMoreThanTurns(sent));
+        EXPECT_EQ(Client::Tests::SentCount(sent, "c10d9937363534333231000000"), 1U);
         EXPECT_EQ(Client::Tests::SentCount(sent, "c10331"), 1U);
         EXPECT_EQ(OpenPanels(), 0U);
     }

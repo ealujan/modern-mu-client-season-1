@@ -132,6 +132,10 @@ struct ShopScene : InventoryScene
     Guild::GuildMarkTextures marks{store};
 };
 
+// A cell of every mark from the grid's first one, an item in each and the same marks two rows below on empty cells;
+// the last one is a mark no kind knows, after a coloured one.
+void MarkTheGrid(ShopScene& scene, ShopGrid grid);
+
 struct PieceState
 {
     std::string name;

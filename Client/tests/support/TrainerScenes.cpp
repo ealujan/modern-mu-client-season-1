@@ -7,6 +7,7 @@
 #include "Kernel/PetStats.h"
 #include "Kernel/WorldState.h"
 #include "PetTrainer/PetTrainerDrawing.h"
+#include "Render/PackedColor.h"
 #include "Render/CanvasTransform.h"
 #include "Render/SpriteBatch.h"
 #include "Render/SpriteVertex.h"
@@ -15,9 +16,11 @@
 #include "Ui/GameHudContext.h"
 #include "Ui/UiCanvas.h"
 #include "Ui/Widget.h"
+#include "support/FrontEndScenes.h"
 #include "support/GuiParity.h"
 #include "support/InventoryScenes.h"
 #include "support/ShopScenes.h"
+#include "support/TradeScenes.h"
 
 #include <gtest/gtest.h>
 
@@ -27,6 +30,7 @@
 #include <format>
 #include <functional>
 #include <optional>
+#include <span>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -46,6 +50,8 @@ constexpr std::size_t RavenSlot = 1;
 constexpr std::uint8_t Damaged = 100;
 constexpr std::uint8_t Whole = 255;
 constexpr std::uint32_t PlentyOfZen = 100'000'000;
+// The mark 0x5e4ce0 leaves on a cell with an item, in each step with the inventory open.
+constexpr std::uint8_t ItemCellMark = 1;
 
 // Points of the screen on the Right canvas, written here and not read from a layout.
 constexpr Ui::Point FirstMenuButton{319, 191};
@@ -119,8 +125,9 @@ Setup Boxed(std::uint8_t kind)
                 [kind](ShopScene& scene)
                 {
                     const auto cells = CellsOfGrid(scene.world, ShopGrid::TrainerBox);
-                    PutGridItem(cells, 0, 0x1a1f, 1, 1, 1, kind == 2 ? 1u : 0u);
-                    PutGridItem(cells, 1, 0x180f, 1, 1, 1);
+                    PutTheTrainersMix(cells, kind);
+                    for (Kernel::ItemState& cell : cells)
+                        cell.warning = cell.id == Kernel::EmptyOwnItemId ? std::uint8_t{0} : ItemCellMark;
                     scene.world.Panels().delegated.field724584 = kind;
                 });
 }
@@ -192,6 +199,22 @@ void AddTheBox(std::vector<PieceState>& states)
     Add(states, "entrenador-caja-ayuda-cerrar", Pointing(horse, BoxClose));
     Add(states, "entrenador-caja-impuesto-3",
         Then(horse, [](ShopScene& scene) { scene.world.States().castleSiege.taxes.chaosBox = 3; }));
+    Add(states, "entrenador-caja-marcas",
+        Then(InMode(3), [](ShopScene& scene) { MarkTheGrid(scene, ShopGrid::TrainerBox); }));
+}
+
+// A format with two %s, which the golden Text.bmd lacks.
+void AddThePrices(std::vector<PieceState>& states)
+{
+    for (const std::uint8_t kind : {std::uint8_t{1}, std::uint8_t{2}})
+    {
+        const std::string_view pet = kind == 1 ? "caballo" : "cuervo";
+        const Setup priced = Then(Boxed(kind), [](ShopScene& scene)
+                                  { scene.ownTexts = TextsWith(scene.data, {{1622, "Zen %s (%s)"}}); });
+        Add(states, std::format("entrenador-caja-precio-{}", pet), priced);
+        Add(states, std::format("entrenador-caja-precio-{}-impuesto-3", pet),
+            Then(priced, [](ShopScene& scene) { scene.world.States().castleSiege.taxes.chaosBox = 3; }));
+    }
 }
 } // namespace
 
@@ -201,7 +224,23 @@ std::vector<PieceState> TrainerStates()
     AddTheMenu(states);
     AddTheRecovery(states);
     AddTheBox(states);
+    AddThePrices(states);
     return states;
+}
+
+void PutTheTrainersMix(std::span<Kernel::ItemState> cells, std::uint8_t kind)
+{
+    std::size_t at = 0;
+    const auto put = [&](std::uint16_t type, int count, std::uint32_t level = 0)
+    {
+        for (int one = 0; one < count; ++one)
+            PutGridItem(cells, at++, type, 1, 1, 1, level);
+    };
+    put(0x1a1f, 1, kind == 1 ? 0U : 1U);
+    put(0x1c0d, kind == 1 ? 5 : 2);
+    put(0x1c0e, kind == 1 ? 5 : 2);
+    put(0x1c16, 1);
+    put(0x180f, 1);
 }
 
 PieceDrawing DrawTheTrainerPiece(ShopScene& scene, const PieceState& state)
@@ -212,6 +251,11 @@ PieceDrawing DrawTheTrainerPiece(ShopScene& scene, const PieceState& state)
     const bool box = scene.world.Panels().delegated.trainer == 3;
     scene.sprites.SetBlend(box ? Render::BlendMode::Alpha : Render::BlendMode::Opaque);
     scene.sprites.SetColor(Render::Color{1.0f, 1.0f, 1.0f, 1.0f});
+    // The text globals too: the inventory's for the box, the normal font on no background without it.
+    if (box)
+        LeaveTheTextAsTheInventory(scene.world.Hud());
+    else
+        scene.world.Hud().textColors.background = Render::PackedColor{0};
     Ui::GameHudContext context = ShopContextOf(scene);
     drawing.in = HandOffOf(scene.sprites);
     {
