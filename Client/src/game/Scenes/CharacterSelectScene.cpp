@@ -2067,7 +2067,7 @@ void CharacterSelectScene::DrawTheCursor(Render::Frame::SceneCanvas& canvas) con
 {
     if (m_context.input != nullptr)
     {
-        Ui::DrawGameCursor(canvas.sprites, *m_context.input, canvas.screen);
+        DrawTheCursorOn(canvas, *m_context.input);
     }
 }
 

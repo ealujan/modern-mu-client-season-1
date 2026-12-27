@@ -88,6 +88,9 @@ Algunas ventanas son **una familia**: varios `.rml` que el juego abre juntos.
 | `login`, `servers`, `loginBar`, `credits`, `menu`, `notice`, `loginTexts` | `entrada`, `servidores`, `barra-entrada`, `creditos`, `menu`, `aviso`, `entrada-textos` | la pantalla de entrada: una familia cada uno, en ese orden |
 | `selection`, `createBase`, `create`, `balloons` | `seleccion`, `crear-fondo`, `crear`, `globos-seleccion` | la elección de personaje: una familia cada uno, en ese orden |
 | `loading`, `worldLoading` | `cargando`, `cargando-mundo` | las pantallas de carga: una familia cada uno, en ese orden |
+| `cursor` | `cursor` | el cursor del mouse, en la entrada, la elección de personaje y el juego |
+| `mapBanner` | `cartel-del-mapa` | el cartel con el nombre del mapa al que entraste |
+| `damage` | `danio` | los números de daño sobre el mundo |
 
 **Una familia se trae entera.** Si tu piel trae un archivo de la familia, los que faltan no dibujan nada y no tienen
 clic: no salen de season1. La excepción es `oldWindows`: ahí el lugar de cada botón lo decide el juego, así que una
@@ -259,6 +262,7 @@ atlas (una imagen con muchos íconos en grilla), del juego o tuyo: el ejemplo di
 | `mu-rect` | un rectángulo de un color | `color`, `shape`, `mode`, `canvas` |
 | `mu-text` | un texto con la letra del juego | `text`, `font`, `text-color`, `background`, `align`, `box`, `tint`, `mode`, `canvas` |
 | `mu-number` | un número con los dígitos del juego | `value`, `size`, `src`, `tint`, `mode`, `canvas` |
+| `mu-glyphs` | muchos pedazos de un mismo atlas de una vez: los números de daño | `glyphs` (te lo da el modelo), `rect`, `miss-rect`, `src`, `mode` |
 | `mu-help` | el cartel de ayuda del original | `text`, `mode`, `canvas` |
 | `mu-edit` | un renglón donde el jugador escribe, con el cursor y la selección, con la letra del juego | los que te da el modelo (los `…Text`, `…CaretRow` y demás de `contracts.md`), `text-color`, `background` |
 
@@ -277,8 +281,8 @@ Con el juego abierto, **guardá el archivo**. En un segundo se ve:
 El juego mira solo los archivos que las ventanas abiertas leyeron o pidieron. Si agregás un archivo que ninguna pidió
 (un `.rml` nuevo, por ejemplo), apretá **Ctrl+R**: lee todo de nuevo.
 
-**F12** muestra y esconde el depurador de RmlUi sobre la ventana de más adelante: ahí ves cada elemento, su estilo y
-su caja. Mientras está abierto, esa ventana recibe el mouse.
+**F12** muestra y esconde el depurador de RmlUi sobre la ventana de más adelante, sin contar la del cursor, que va
+siempre arriba de todas: ahí ves cada elemento, su estilo y su caja. Mientras está abierto, esa ventana recibe el mouse.
 
 Una letra es la excepción: si cambiás el `.ttf`, cerrá el juego y abrilo de nuevo.
 

@@ -5,11 +5,9 @@
 #include "Input/InputState.h"
 #include "Input/Key.h"
 #include "Render/CanvasTransform.h"
-#include "Render/OriginalQuad.h"
 #include "Render/ScreenLayout.h"
 #include "Render/ReferenceScreen.h"
-#include "Render/SpriteBatch.h"
-#include "Render/SpriteVertex.h"
+#include "Ui/CursorView.h"
 #include "Ui/Widget.h"
 
 #include <glm/ext/vector_float2.hpp>
@@ -74,24 +72,22 @@ Core::PixelPoint MousePixelOverTheWorld(const Input::InputState& input)
     return {static_cast<int>(LowWordOf(input.MouseX())), static_cast<int>(LowWordOf(input.MouseY()))};
 }
 
-Render::OriginalQuad CursorQuad(Point mouse, bool leftDown, float widthScale)
+CursorView CursorViewAt(CursorKind kind, Point mouse, float widthScale)
 {
     // 0x41c00000 and the 2.0 at 0x6b8818, subtracted on the x87 and stored as float: exact with these integers (and
     // with a width scale of 1).
     constexpr float Size = 24.0f;
     constexpr float HotSpot = 2.0f;
-    return Render::OriginalQuad{.slot = leftDown ? CursorPushSlot : CursorSlot,
-                                .x = static_cast<float>(mouse.x) - HotSpot * widthScale,
-                                .y = static_cast<float>(mouse.y) - HotSpot,
-                                .width = Size * widthScale,
-                                .height = Size,
-                                .u = 0.0f,
-                                .v = 0.0f,
-                                .du = 1.0f,
-                                .dv = 1.0f,
-                                .scaleSize = true,
-                                .scalePosition = true,
-                                .alpha = 0.0f};
+    return CursorView{.kind = kind,
+                      .left = static_cast<float>(mouse.x) - HotSpot * widthScale,
+                      .top = static_cast<float>(mouse.y) - HotSpot,
+                      .width = Size * widthScale};
+}
+
+CursorView FrontEndCursorOf(const Input::InputState& input, Core::PixelSize screen)
+{
+    const CursorKind kind = input.IsDown(Input::MouseButton::Left) ? CursorKind::Pressed : CursorKind::Normal;
+    return CursorViewAt(kind, MouseInReferenceUnits(input, screen), CursorWidthScale(screen));
 }
 
 float CursorWidthScale(Core::PixelSize screen)
@@ -99,13 +95,5 @@ float CursorWidthScale(Core::PixelSize screen)
     if (screen.width <= 0 || screen.height <= 0)
         return 1.0f;
     return static_cast<float>(static_cast<double>(screen.height) * 640.0 / (static_cast<double>(screen.width) * 480.0));
-}
-
-void DrawGameCursor(Render::SpriteBatch& sprites, const Input::InputState& input, Core::PixelSize screen)
-{
-    sprites.SetBlend(Render::BlendMode::Alpha);
-    sprites.SetColor(Render::Color{});
-    sprites.Quad(CursorQuad(MouseInReferenceUnits(input, screen), input.IsDown(Input::MouseButton::Left),
-                            CursorWidthScale(sprites.Screen())));
 }
 } // namespace Client::Ui

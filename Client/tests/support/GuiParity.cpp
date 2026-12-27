@@ -488,6 +488,22 @@ std::vector<std::string> CompareOrRecord(const std::filesystem::path& path, cons
     return Differences(LinesOf(played), LinesOf(ReadRecordedCases(path)));
 }
 
+std::vector<std::string> DifferencesFromTheRecorded(const std::filesystem::path& path,
+                                                    const std::vector<std::string>& played, const RecordedPart& part)
+{
+    std::vector<std::string> recorded = ReadLines(path);
+    std::erase_if(recorded, [&part](const std::string& line) { return !part(line); });
+    return Differences(played, recorded);
+}
+
+std::vector<std::string> DifferencesFromTheRecorded(const std::filesystem::path& path,
+                                                    const std::vector<RecordedCase>& played, const RecordedPart& part)
+{
+    std::vector<RecordedCase> recorded = ReadRecordedCases(path);
+    std::erase_if(recorded, [&part](const RecordedCase& one) { return !part(one.name); });
+    return Differences(LinesOf(played), LinesOf(recorded));
+}
+
 namespace
 {
 // The string a vertex's text name holds, or none for art and for no texture.

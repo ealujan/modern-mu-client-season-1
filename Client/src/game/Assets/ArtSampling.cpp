@@ -41,15 +41,16 @@ bool SameArtPath(std::string_view left, std::string_view right)
 
 std::span<const std::span<const TextureSetEntry>> ArtSamplingSets()
 {
-    static const std::array<std::span<const TextureSetEntry>, 15 + CreditIllustrationSets.size()> sets = []
+    static const std::array<std::span<const TextureSetEntry>, 16 + CreditIllustrationSets.size()> sets = []
     {
-        std::array<std::span<const TextureSetEntry>, 15 + CreditIllustrationSets.size()> all{
+        std::array<std::span<const TextureSetEntry>, 16 + CreditIllustrationSets.size()> all{
             DamageTextureSet,     HudTextureSet,       CrywolfTextureSet,
             GlowTextureSet,       EffectTextureSet,    StartupSelectionTextureSet,
             FaunaJointTextureSet, GameTailTextureSet,  ClothTextureSet,
             LoginTextureSet,      WindowTextureSet,    SandTextureSet,
-            LoadingTextureSet,    SelectionTextureSet, WorldLoadingTextureSet};
-        std::ranges::copy(CreditIllustrationSets, all.begin() + 15);
+            LoadingTextureSet,    SelectionTextureSet, WorldLoadingTextureSet,
+            MapBannerTextureSet};
+        std::ranges::copy(CreditIllustrationSets, all.begin() + 16);
         return all;
     }();
     return sets;

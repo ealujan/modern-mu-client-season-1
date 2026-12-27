@@ -28,6 +28,17 @@ namespace
 constexpr const char* ZoneAttribute = "mu-zone";
 constexpr const char* IndexAttribute = "mu-zone-index";
 constexpr int NoIndex = -1;
+
+// Its width or height counts 0: not in dp, or not more than 0.
+bool IsEmpty(Rml::Element& element, float width, float height)
+{
+    const auto inDp = [&element](Rml::PropertyId id)
+    {
+        const Rml::Property* property = element.GetProperty(id);
+        return property != nullptr && property->unit == Rml::Unit::DP;
+    };
+    return !inDp(Rml::PropertyId::Width) || !inDp(Rml::PropertyId::Height) || width <= 0.0f || height <= 0.0f;
+}
 } // namespace
 
 void GuiZones::Know(std::string_view model, std::vector<std::string> zones)
@@ -88,13 +99,19 @@ void GuiZones::CollectFrom(Rml::Element& element)
         WarnIfUnknown(name->Get<Rml::String>());
         const float left = Reference(element, Rml::PropertyId::Left);
         const float top = Reference(element, Rml::PropertyId::Top);
+        const float width = Reference(element, Rml::PropertyId::Width, false);
+        const float height = Reference(element, Rml::PropertyId::Height, false);
         const Box& box = m_boxes.emplace_back(Box{.name = name->Get<Rml::String>(),
                                                   .index = element.GetAttribute<int>(IndexAttribute, NoIndex),
                                                   .left = left,
                                                   .top = top,
-                                                  .right = left + Reference(element, Rml::PropertyId::Width, false),
-                                                  .bottom = top + Reference(element, Rml::PropertyId::Height, false)});
-        WarnIfEmpty(element, box);
+                                                  .right = left + width,
+                                                  .bottom = top + height,
+                                                  .empty = IsEmpty(element, width, height)});
+        if (m_drawn)
+        {
+            WarnOfEmpty(box);
+        }
     }
     for (int child = 0; child < element.GetNumChildren(); ++child)
     {
@@ -112,20 +129,19 @@ void GuiZones::WarnIfUnknown(const std::string& zone)
                       m_model.c_str());
 }
 
-void GuiZones::WarnIfEmpty(Rml::Element& element, const Box& box)
+void GuiZones::WindowDrawn()
 {
-    const auto inDp = [&element](Rml::PropertyId id)
-    {
-        const Rml::Property* property = element.GetProperty(id);
-        return property != nullptr && property->unit == Rml::Unit::DP;
-    };
-    const bool sizeInDp = inDp(Rml::PropertyId::Width) && inDp(Rml::PropertyId::Height);
-    if (sizeInDp && box.right > box.left && box.bottom > box.top)
+    if (m_drawn)
     {
         return;
     }
-    const std::string key = std::format("{}/{}", box.name, box.index);
-    if (!m_warned.insert(key).second)
+    m_drawn = true;
+    std::ranges::for_each(m_boxes, [this](const Box& box) { WarnOfEmpty(box); });
+}
+
+void GuiZones::WarnOfEmpty(const Box& box)
+{
+    if (!box.empty || !m_warned.insert(std::format("{}/{}", box.name, box.index)).second)
     {
         return;
     }

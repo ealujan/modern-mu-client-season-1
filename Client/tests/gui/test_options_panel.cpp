@@ -12,6 +12,8 @@
 #include "Gui/CharacterWindows.h"
 #include "Gui/CommandsWindows.h"
 #include "Gui/Contracts.h"
+#include "Gui/CursorWindow.h"
+#include "Gui/MapBannerWindow.h"
 #include "Gui/DuelWindows.h"
 #include "Gui/GuildWindows.h"
 #include "Gui/BubbleWindows.h"
@@ -968,8 +970,8 @@ TEST_F(OptionsPanelTest, APanelBuiltAgainKeepsItsChangesWaitingForAccept)
 // the pet's, the quest's, the party's, the commands', the duel's, the guild's and the old windows' (social), the
 // login's seven (front end Task 4), the selection's four (front end Task 6; its menu and notice are the login's
 // models), the two loading screens' (front end Task 8), the chat's two (chat Task 5), the messages' (chat Task 7), the
-// notices' (chat Task 9), the heads' (chat Task 11), the tooltips' four and the damage numbers' (over the world Task
-// 9).
+// notices' (chat Task 9), the heads' (chat Task 11), the tooltips' four, the cursor's and the map banner's (over the
+// world Task 7) and the damage numbers' (over the world Task 9).
 TEST_F(OptionsPanelTest, ContractsFileListsTheModels)
 {
     const std::filesystem::path file = Tests::RepoDataDir().parent_path() / "Interface" / "contracts.md";
@@ -1015,13 +1017,17 @@ TEST_F(OptionsPanelTest, ContractsFileListsTheModels)
     ASSERT_NE(selection, nullptr);
     const std::unique_ptr<LoadingWindows> loading = documents.OpenWindows<LoadingWindows>();
     ASSERT_NE(loading, nullptr);
+    const auto cursor = OpenTheCursorWindow(*documents.host);
+    ASSERT_TRUE(cursor.HasValue()) << cursor.Error();
+    const auto mapBanner = OpenTheMapBannerWindow(*documents.host);
+    ASSERT_TRUE(mapBanner.HasValue()) << mapBanner.Error();
     const std::string itemTooltipNotes = TooltipContractNotesOf(TooltipDocument::Item);
     const std::string skillTooltipNotes = TooltipContractNotesOf(TooltipDocument::Skill);
     const std::string setTooltipNotes = TooltipContractNotesOf(TooltipDocument::Set);
     const std::string helpsNotes = TooltipContractNotesOf(TooltipDocument::Helps);
     const auto damage = OpenTheDamageWindow(*documents.host);
     ASSERT_TRUE(damage.HasValue()) << damage.Error();
-    const std::array<ModelContract, 44> models{{{m_model, OptionsActions},
+    const std::array<ModelContract, 46> models{{{m_model, OptionsActions},
                                                 {keepModel, KeepScreenActions},
                                                 {bar.Model(), {}},
                                                 {inventory.Model(), {}, {}, InventoryContractNotes},
@@ -1067,7 +1073,9 @@ TEST_F(OptionsPanelTest, ContractsFileListsTheModels)
                                                 {slides.Model(), {}, {}, SlidesContractNotes},
                                                 {bubbles.Model(), {}, {}, BubblesContractNotes},
                                                 {shopSigns.Model(), {}, {}, ShopSignsContractNotes},
-                                                {damage.Value()->Model(), {}, {}, DamageContractNotes}}};
+                                                {damage.Value()->Model(), {}, {}, DamageContractNotes},
+                                                {cursor.Value()->Model(), {}, {}, CursorContractNotes},
+                                                {mapBanner.Value()->Model(), {}}}};
 
     EXPECT_EQ(std::string(bytes->begin(), bytes->end()), ContractsText(models));
 }

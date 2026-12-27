@@ -360,3 +360,9 @@ digit 0 of the art in texels (each next digit is one width to the right) and `mi
 places each glyph and gives it its colour; a skin changes the art and the two rectangles. It is one element and not one
 for each digit because of its cost: with the pool full an element each took several milliseconds of every frame. Without
 any of `src`, `rect` or `miss-rect` it draws nothing and warns once.
+
+The mouse cursor is `cursor.rml` (model `cursor`), drawn last in the game, the login and the selection, and the banner
+with the map's name is `cartel-del-mapa.rml` (model `mapBanner`). Neither takes a click. The cursor has one image for
+each `kind` and six for the talk cursor's frames; a rule for `mu-img` resizes it (24 units high, its width from the
+game). The banner is 166 x 90 screen pixels at any interface size. The real client showed 0 px of difference in 26
+states of both, on OpenGL and SDL GPU, at 1024 x 768 and 1920 x 1080.
