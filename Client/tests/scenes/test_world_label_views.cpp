@@ -263,6 +263,8 @@ TEST_F(WorldLabelViewsTest, WithoutPortsTheQueuesStillEmpty)
     }
 }
 
+// A set's item's tint is White's: its letters and background, which are LabelViewDrawing's (the documents' are held by
+// the gui test's piso-conjunto), set it apart.
 TEST_F(WorldLabelViewsTest, EachKindHasItsOwnColour)
 {
     constexpr std::array Kinds{FloorNameKind::White,       FloorNameKind::Gold,      FloorNameKind::Archangel,

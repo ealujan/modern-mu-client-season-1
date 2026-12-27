@@ -4,6 +4,7 @@
 #include "Gui/SkinFiles.h"
 #include "Gui/WorldLabelWindows.h"
 #include "Render/CanvasTransform.h"
+#include "Render/Frame/SceneText.h"
 #include "Render/GuiDrawList.h"
 #include "Render/ScreenLayout.h"
 #include "Render/TextureSlot.h"
@@ -26,8 +27,9 @@ namespace Client::Tests
 struct WorldLabelDocumentsHost
 {
     explicit WorldLabelDocumentsHost(Core::PixelSize screen, const Gui::ISkinFiles* files = nullptr,
-                                     std::string skin = std::string(Gui::Season1Skin))
-        : skinned(screen, SkinDocuments::FakeLetters, files, std::move(skin))
+                                     std::string skin = std::string(Gui::Season1Skin),
+                                     Render::Frame::RasterizerFactory letters = SkinDocuments::FakeLetters)
+        : skinned(screen, std::move(letters), files, std::move(skin))
     {
         if (skinned.host == nullptr)
             return;

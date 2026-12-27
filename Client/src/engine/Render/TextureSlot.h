@@ -67,8 +67,9 @@ inline constexpr TextureSlot FirstGuiTextTextureSlot{
 inline constexpr std::size_t GuiStraightTextTextureSlotCount = 256;
 inline constexpr TextureSlot FirstGuiStraightTextTextureSlot{
     static_cast<std::uint16_t>(FirstGuiTextTextureSlot.value + GuiTextTextureSlotCount)};
-// And those of a mu-text with cache="labels" (the labels over the world), straight: a floor full of names does not
-// evict the other documents' letters, nor they its names, as the ported names had a cache apart from the documents'.
+// And those of a mu-text or mu-labels with cache="labels" (the labels over the world), straight: a floor full of names
+// does not evict the other documents' letters, nor they its names, as the ported names had a cache apart from the
+// documents'.
 inline constexpr std::size_t GuiLabelTextTextureSlotCount = 256;
 inline constexpr TextureSlot FirstGuiLabelTextTextureSlot{
     static_cast<std::uint16_t>(FirstGuiStraightTextTextureSlot.value + GuiStraightTextTextureSlotCount)};

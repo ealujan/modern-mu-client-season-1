@@ -1848,6 +1848,20 @@ TEST_F(Season1ElementsTest, LabelsThatCannotBeReadDrawNothing)
     EXPECT_EQ(LinesWith("mu-labels labels="), 1u);
 }
 
+// A colour that is not a dword and an unknown cache are said once, when they are read, not in every frame.
+TEST_F(Season1ElementsTest, LabelsWarnAboutAnAttributeOnce)
+{
+    ASSERT_TRUE(Draw(Xga, "<mu-labels text-color=\"red\" background=\"blue\" cache=\"floor\" "
+                          "labels=\"oro\tnormal\t10\t20\tZen 10\"/>"));
+    DrawAgain(Xga);
+    DrawAgain(Xga);
+
+    EXPECT_FALSE(m_list.Commands().empty());
+    EXPECT_EQ(LinesWith("mu-labels text-color="), 1u);
+    EXPECT_EQ(LinesWith("mu-labels background="), 1u);
+    EXPECT_EQ(LinesWith("mu-labels cache="), 1u);
+}
+
 // The bar's arithmetic (Ui::DrawNumber, Ui::DrawHelp and GameHud's quads), on the Hud canvas at 1024 × 768, where a
 // reference unit is 1.6 pixels.
 

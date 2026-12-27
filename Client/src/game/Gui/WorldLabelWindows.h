@@ -79,9 +79,8 @@ inline constexpr std::string_view WorldLabelContractNotes =
     "- `kind` is one of `blanco`, `dorado`, `arcangel`, `excelente`, `nivel-0`, `nivel-bajo`, `nivel-medio`, "
     "`nivel-alto` or `conjunto`; `font` and `monsterFont` are `normal` or `bold`.\n"
     "- A bar's `left` and `top` are its frame's corner; `fill` is the lit width, of the bar's 50.\n"
-    "- A `mu-text` with `cache=\"labels\"` keeps its letters apart from the other documents' texts: up to 256 "
-    "different "
-    "ones.";
+    "- A `mu-text` or `mu-labels` with `cache=\"labels\"` keeps its letters apart from the other documents' texts: "
+    "up to 256 different ones.";
 
 // The model "worldLabels" and the fields the documents show.
 class GAME_API WorldLabelsModel

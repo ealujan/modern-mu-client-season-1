@@ -3,6 +3,7 @@
 #include "Core/PixelSize.h"
 #include "Crt/CrtRandom.h"
 #include "FrontEnd/SelectionInventory.h"
+#include "Hud/HealthBars.h"
 #include "Input/InputEvent.h"
 #include "Input/Key.h"
 #include "Kernel/WorldState.h"
@@ -32,6 +33,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <format>
+#include <memory>
 #include <optional>
 #include <string>
 #include <string_view>
@@ -56,6 +58,8 @@ constexpr std::uint8_t SilentNpcType = 251;
 // Its name's bytes as a frame's line writes them: an actor holds the first eleven.
 constexpr std::string_view SilentNpcInALine = R"(\xb4\xeb\xc0\xe5\xc0\xe5\xc0\xcc \xc7\xd1)";
 constexpr std::uint8_t ChaosCastle = 18;
+// The life stone, whose bar is drawn (0x42a2b0).
+constexpr std::uint16_t LifeStoneType = 0x1a8;
 // Who the pick's targets[] are of.
 constexpr std::size_t ItemTarget = 0;
 constexpr std::size_t NpcTarget = 1;
@@ -155,10 +159,10 @@ public:
             {{.key = PlayerKey, .x = cell.x, .y = cell.y, .name = "Otro", .targetX = cell.x, .targetY = cell.y}}};
         Put(ViewportPlayersPacket(records));
     }
-    // The 20: a zen pile of 44.
-    void ZenPile(Cell cell)
+    // The 20: a zen pile, at the floor's entry `key`.
+    void ZenPile(Cell cell, std::uint8_t key = 5, std::uint8_t zen = 44)
     {
-        Receive(Bytes({0xc2, 0x00, 0x10, 0x20, 1, 0x00, 0x05, cell.x, cell.y, 0x0f, 0x00, 0x00, 0x00, 0x2c, 0xe0, 0}));
+        Receive(Bytes({0xc2, 0x00, 0x10, 0x20, 1, 0x00, key, cell.x, cell.y, 0x0f, 0x00, 0x00, 0x00, zen, 0xe0, 0}));
         Frames(ViewportFrames);
     }
     void Point(glm::vec2 pixel)
@@ -247,6 +251,45 @@ public:
                 { return drawn.command.texture.has_value() && IsALabelsText(*drawn.command.texture); })));
         }
         return flushes;
+    }
+    // A life stone's bar at the hero (0x42a2b0).
+    void QueueABar()
+    {
+        const auto actor = std::make_unique<Kernel::ActorState>();
+        actor->type = LifeStoneType;
+        actor->byte93 = 3;
+        actor->position = m_world->Hero().position;
+        Hud::QueueTheHealthBar(*actor, m_world->HealthBars());
+    }
+    // Whether the flush draws a life bar's quads: untextured, the shadow's alpha one and three additive ones.
+    [[nodiscard]] static bool DrawsABar(const std::vector<RecordedGuiCommand>& commands)
+    {
+        std::size_t alpha = 0;
+        std::size_t additive = 0;
+        for (const RecordedGuiCommand& drawn : commands)
+        {
+            if (drawn.command.texture.has_value())
+                continue;
+            alpha += drawn.command.blend == Render::GuiBlend::AlphaNoTest ? drawn.indices.size() / 6 : 0;
+            additive += drawn.command.blend == Render::GuiBlend::Additive ? drawn.indices.size() / 6 : 0;
+        }
+        return alpha == 1 && additive == 3;
+    }
+    // The places, among the last frame's flushes after its scene's end, of those with a bar.
+    [[nodiscard]] std::vector<std::size_t> FlushesWithABar() const
+    {
+        const RecordedFrame& frame = m_target.frames.back();
+        std::vector<std::size_t> at;
+        std::size_t flush = 0;
+        for (std::size_t event = frame.sceneEnd.value_or(0); event < frame.events.size(); ++event)
+        {
+            if (frame.events[event].kind != FrameEvent::Kind::GuiFlush)
+                continue;
+            if (DrawsABar(frame.events[event].guiCommands))
+                at.push_back(flush);
+            ++flush;
+        }
+        return at;
     }
     [[nodiscard]] BatchHandOff BatchNow() const
     {
@@ -655,11 +698,13 @@ LabelFlushes ReadTheLabelFlushes()
         return flushes;
     scene.Point(Away);
     scene.ZenPile(ItemCell);
-    scene.ZenPile({ItemCell.x, static_cast<std::uint8_t>(ItemCell.y + 2)});
+    scene.ZenPile({ItemCell.x, static_cast<std::uint8_t>(ItemCell.y + 2)}, 6, 45);
     scene.Key(Input::Key::AltLeft, true);
     scene.Frames(2);
     scene.QueueAText("Kalima");
+    scene.QueueABar();
     flushes.withLabels = scene.FlushesOfAFrame();
+    flushes.withABar = scene.FlushesWithABar();
     // The tap latched the names on: another turns them off.
     scene.Key(Input::Key::AltLeft, false);
     scene.Frames(1);

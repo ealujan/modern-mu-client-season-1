@@ -143,10 +143,13 @@ struct RealFrameSeams
 // texts (0 for another document's).
 struct LabelFlushes
 {
-    // With a gate's text queued and two zen piles named under Alt.
+    // With a gate's text and a life bar queued and two zen piles of two amounts named under Alt.
     std::vector<std::size_t> withLabels;
     // The frames after, with Alt up and its names off.
     std::vector<std::size_t> without;
+    // Of the frame with labels, the place among its flushes of each one with a life bar's quads: the shadow's
+    // alpha one and the three additive ones, with no texture.
+    std::vector<std::size_t> withABar;
 };
 
 [[nodiscard]] LabelFlushes ReadTheLabelFlushes();

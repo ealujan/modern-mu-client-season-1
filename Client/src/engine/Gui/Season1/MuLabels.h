@@ -4,6 +4,7 @@
 #include "Gui/Season1/ElementTextDrawer.h"
 #include "Render/SpriteBatch.h"
 #include "Render/Text/FontSet.h"
+#include "Render/Text/TextStyle.h"
 
 #include <RmlUi/Config/Config.h>
 #include <RmlUi/Core/Element.h>
@@ -43,8 +44,13 @@ private:
     };
 
     void ReadLabels();
+    void ReadColors();
+    void ReadCache();
 
     std::vector<Label> m_labels;
+    // The element's `text-color` and `background`, and whether it has the labels' cache: read once, and warned once.
+    Render::Text::TextColors m_colors;
+    bool m_ownCache = false;
     Render::SpriteBatch m_batch;
     ElementTextDrawer m_drawer;
     BatchGeometry m_geometry;
