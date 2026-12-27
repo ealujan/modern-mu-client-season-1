@@ -51,6 +51,9 @@ struct SiegeWeaponView
     Render::Text::FontKind font = Render::Text::FontKind::Normal;
     Render::PackedColor textColor{};
     Render::PackedColor background{};
+    // The blend the window finds in the batch and draws with until its first choice: "opaque", "alpha" after a
+    // party's list, or "additive".
+    std::string blend{"opaque"};
 };
 
 struct SiegeGateView

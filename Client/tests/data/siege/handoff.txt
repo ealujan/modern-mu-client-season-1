@@ -471,6 +471,18 @@ layer 1024x768 out arma-3
 leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
 layer 1920x1080 out arma-3
 leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 out a-mano-arma-1-en-alpha
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out a-mano-arma-1-en-alpha
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out a-mano-arma-3-en-alpha
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out a-mano-arma-3-en-alpha
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out arma-1-elegida-1-con-grupo
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out arma-1-elegida-1-con-grupo
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
 layer 1024x768 out compuerta-cerrada
 leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
 layer 1920x1080 out compuerta-cerrada
@@ -1006,6 +1018,26 @@ leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
 layer 1024x768 out minimapa-con-una-ventana
 leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
 layer 1920x1080 out minimapa-con-una-ventana
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 before frame arma-1-elegida-1-con-grupo
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 after frame arma-1-elegida-1-con-grupo
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 in stage arma-1-elegida-1-con-grupo
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out stage arma-1-elegida-1-con-grupo
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 next stage arma-1-elegida-1-con-grupo
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 before frame arma-1-elegida-1-con-grupo
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 after frame arma-1-elegida-1-con-grupo
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 in stage arma-1-elegida-1-con-grupo
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out stage arma-1-elegida-1-con-grupo
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 next stage arma-1-elegida-1-con-grupo
 leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
 layer 1024x768 before frame interruptores-los-dos
 leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1

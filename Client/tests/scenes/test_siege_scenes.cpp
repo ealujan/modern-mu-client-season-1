@@ -86,9 +86,9 @@ std::vector<DrawnVertex> ArtOf(std::vector<DrawnVertex> vertices)
 }
 
 // The states drawn in a real frame too.
-constexpr std::array<std::string_view, 7> FrameStates{
-    "interruptores-los-dos", "interruptores-con-asedio",     "reloj-1h05",       "arma-1-elegida-1",
-    "compuerta-cerrada",     "a-mano-skill-bando-1-maestro", "minimapa-2-zoom-1"};
+constexpr std::array<std::string_view, 8> FrameStates{
+    "arma-1-elegida-1-con-grupo", "interruptores-los-dos", "interruptores-con-asedio",     "reloj-1h05",
+    "arma-1-elegida-1",           "compuerta-cerrada",     "a-mano-skill-bando-1-maestro", "minimapa-2-zoom-1"};
 
 const SiegeState& StateNamed(std::string_view name)
 {
@@ -306,6 +306,17 @@ TEST_F(SiegeRecordingTest, TheRecordedBattleIsTodays)
     ASSERT_NO_FATAL_FAILURE(TakeTheRecordedQuadsAtTheTooltip(after));
     for (const std::string& differ : Client::Tests::CompareOrRecord(DataOf("after.txt"), after, AfterHeader))
         ADD_FAILURE() << differ;
+}
+
+// The minimap's member that no B6 gave a color: an untextured quad, white at the panel's alpha.
+TEST_F(SiegeRecordingTest, AMemberWithoutAColorIsWhiteAtThePanelsAlpha)
+{
+    const SiegeState& state = StateNamed("minimapa-2-miembro-sin-color-opacidad-05");
+    state.open(*this);
+    const SiegeDrawn drawn = DrawThePiece(state.piece, {1024, 768});
+    constexpr std::array<std::uint32_t, 4> HalfWhite{0x3f800000, 0x3f800000, 0x3f800000, 0x3f000000};
+    EXPECT_TRUE(std::ranges::any_of(drawn.vertices, [&HalfWhite](const DrawnVertex& vertex)
+                                    { return vertex.texture.empty() && vertex.color == HalfWhite; }));
 }
 
 // Two states look the same only if one says it is the other's twin.

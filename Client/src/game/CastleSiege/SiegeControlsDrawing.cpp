@@ -121,6 +121,13 @@ Core::Expected<void, std::string> FillChoices(Ui::GameHudContext& context, const
     }
     return {};
 }
+// The blend's word in the documents.
+std::string BlendKind(Render::BlendMode blend)
+{
+    if (blend == Render::BlendMode::Alpha)
+        return "alpha";
+    return blend == Render::BlendMode::Additive ? "additive" : "opaque";
+}
 // 0x44ea60.
 Core::Expected<void, std::string> FillWeapon(Ui::GameHudContext& context, const CastleSiegeState& castle,
                                              SiegeWeaponView& view)
@@ -129,6 +136,7 @@ Core::Expected<void, std::string> FillWeapon(Ui::GameHudContext& context, const 
     if (mode == 0)
         return {};
     view.mode = mode;
+    view.blend = BlendKind(context.sprites.Blend());
     if (mode == 1 || mode == 2)
     {
         if (auto title = Title(context, mode == 1 ? 1400 : 1401, view.title); !title.HasValue())
@@ -375,11 +383,6 @@ Core::Expected<void, std::string> DrawTheBattleSkill(Ui::GameHudContext& context
     {
         if (auto filled = FillTheSkillBar(context, castle.siegeBattleUi, view); !filled.HasValue())
             return filled;
-    }
-    else
-    {
-        // The next bar is where the original's is until it is drawn.
-        castle.siegeZones.at(static_cast<std::size_t>(SiegeLayer::Skill)).Opened();
     }
     if (ShownByADocument(castle, SiegeLayer::Skill, {.skill = &view}))
         LeaveTheBatchAfterTheBar(context.sprites, view);

@@ -38,6 +38,8 @@ inline constexpr std::string_view SiegeContractNotes =
     "  weapon's action can be pressed.\n"
     "- `font`, `textColor` and `background` are what the weapon's notes, labels and an action that is off are written\n"
     "  with: the title's, or what an earlier piece left when the mode has no title.\n"
+    "- `blend` is the blend that the weapon's window finds (`alpha`, `opaque` or `additive`): what it draws before\n"
+    "  its first choice, and all of it in a mode without choices, goes out with it.\n"
     "- `opened` is the gate's door and `lit` says the mouse is on its action.\n"
     "- `enough` says the hero has the skill's points; `up` and `down` are `normal` or `apretada`, or empty for no\n"
     "  arrows. `iconUv` is the skill's art in its atlas, as `uv` of `mu-img` takes it.\n"
