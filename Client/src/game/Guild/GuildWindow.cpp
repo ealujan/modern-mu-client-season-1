@@ -588,6 +588,11 @@ void PlaceTheSteppedControls(GuildWindowState& window)
 }
 } // namespace
 
+bool TheGuildWindowShowsTheMembers(const Kernel::WorldState& world, const GuildState& guild)
+{
+    return world.Hero().guildStatus != NoGuildStatus && guild.window.tab == MembersTab;
+}
+
 Core::Expected<void, std::string> StepTheGuildWindow(const GuildWindowStepContext& context)
 {
     GuildWindowState& window = context.guild.window;
