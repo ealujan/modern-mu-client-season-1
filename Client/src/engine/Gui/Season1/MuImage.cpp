@@ -333,7 +333,7 @@ Render::UiImage MuImage::UiImageAt(glm::vec2 place, glm::vec2 extent, Render::Co
     };
     if (m_ui.screen)
     {
-        // Ui::DarkenTheWholeScreen: the whole of the canvas's area from its corner.
+        // A full-screen window's darkening: the whole of the canvas's area from its corner.
         const Core::PixelSize screen = m_batch.Screen();
         image.x = 0;
         image.y = 0;

@@ -908,25 +908,6 @@ TEST(FrontEndScenesTest, ThePickStopsAtTheBarsZone)
     EXPECT_FALSE(chosenAfterPressingAt(-1));
 }
 
-// What the sprites' batch holds when the create preview's 3D pass is made (the last flush of the models in the frame,
-// the cursor draws with it next) is what the ported base left.
-TEST(FrontEndScenesTest, TheNextPortedPieceGetsTheSameState)
-{
-    const std::vector<RecordedCase> handOffs = Client::Tests::ReadRecordedCases(FrontEndData("handoff.txt"));
-    for (const PixelSize screen : Client::Tests::FrontEndScreens)
-    {
-        const auto base = std::ranges::find_if(handOffs, [&](const RecordedCase& one)
-                                               { return one.name == "create-base" && one.screen == screen; });
-        ASSERT_NE(base, handOffs.end());
-        FrontEndScene scene(FrontEndScreen::Selection, screen);
-        Client::Tests::AtTheCreateWindow(scene);
-        scene.Run("the create window");
-        const std::vector<Client::Tests::BatchHandOff>& atTheModels = scene.HandOffsAtTheModelFlushes();
-        ASSERT_FALSE(atTheModels.empty()) << screen.width << " x " << screen.height;
-        EXPECT_EQ(atTheModels.back(), base->handOff) << screen.width << " x " << screen.height;
-    }
-}
-
 // The balloons' document draws in alpha whatever it comes into (the blend is not in the document's contract, front end
 // Task 6 fix 1): that is the batch a real frame reaches them with, the messages before them leave. At every selection
 // state, the frame's first document (the balloons'), a frame with no messages among them, begins on an Alpha batch.

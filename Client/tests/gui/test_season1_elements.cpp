@@ -12,6 +12,7 @@
 #include "Gui/SkinFiles.h"
 #include "Input/InputState.h"
 #include "Math/X87.h"
+#include "Render/CanvasScope.h"
 #include "Render/CanvasTransform.h"
 #include "Render/DigitQuads.h"
 #include "Render/Frame/SceneText.h"
@@ -1367,7 +1368,13 @@ TEST_P(Season1PixelsTest, TheScreenShapeDarkensTheWholeScreen)
                                            tint="0 0 0 0.5" style="left: 10dp; top: 10dp; width: 5dp; height: 5dp;"/>)"));
 
     Render::SpriteBatch batch = NewUiBatch(Scene());
-    Ui::DarkenTheWholeScreen(batch, 0.5f);
+    // The darkening of the original's full-screen windows: an image without art over the whole screen.
+    const Render::CanvasScope whole(batch, Render::Canvas::Stretch);
+    batch.Image(Render::UiImage{.x = 0,
+                                .y = 0,
+                                .width = GetParam().width,
+                                .height = GetParam().height,
+                                .color = {.red = 0.0f, .green = 0.0f, .blue = 0.0f, .alpha = 0.5f}});
     ExpectDrawnAs(batch);
     ASSERT_EQ(m_list.Commands().size(), 1u);
     EXPECT_FALSE(m_list.Commands().front().texture.has_value());

@@ -58,5 +58,3 @@ game/Ui/OldWindowViews.cpp	leaves the batch's colour and blend as the ported dra
 game/Ui/OldWindowViews.h	leaves the batch's colour and blend as the ported drawing did, or reads the canvas; draws nothing	0x490390	plumbing: until the context loses the batch (closing 2)
 game/Ui/SlideBanner.cpp	leaves the batch's colour and blend as the ported drawing did, or reads the canvas; draws nothing	0x46b01d	plumbing: until the context loses the batch (closing 2)
 game/Ui/SlideBanner.h	leaves the batch's colour and blend as the ported drawing did, or reads the canvas; draws nothing	0x576352	plumbing: until the context loses the batch (closing 2)
-game/Ui/Widget.cpp	DarkenTheWholeScreen, called only for the batch state it leaves in the selection	0x640940	dead: the call and the function go once nothing reads that state
-game/Ui/Widget.h	DarkenTheWholeScreen, called only for the batch state it leaves in the selection	0x640940	dead: the call and the function go once nothing reads that state

@@ -20,7 +20,7 @@ struct UiImageShape
     // The texture's sides the nine-number form states; the keywords take the art's buffer.
     std::optional<float> textureWidth;
     std::optional<float> textureHeight;
-    // The whole screen of the canvas (Ui::DarkenTheWholeScreen), whatever the element's place and size.
+    // The whole screen of the canvas (a full-screen window's darkening), whatever the element's place and size.
     bool screen = false;
 };
 
