@@ -480,6 +480,30 @@ TEST_F(WorldLabelScenesTest, TheLabelsAreDrawnBetweenTheSceneAndTheHud)
     EXPECT_EQ(std::ranges::count(flushes.without, 0u), std::ssize(flushes.without));
 }
 
+// The damage numbers are drawn in the world's pass, and over it the queued texts, the names and the life bars: a
+// number, a name and a bar that overlap keep that order.
+TEST_F(WorldLabelScenesTest, TheLabelsAndTheDamageNumbersKeepTheirOrder)
+{
+    const Client::Tests::OverTheWorld drawn = Client::Tests::ReadTheOrderOverTheWorld();
+    ASSERT_TRUE(drawn.damage && drawn.texts && drawn.names && drawn.bar)
+        << drawn.damage.has_value() << drawn.texts.has_value() << drawn.names.has_value() << drawn.bar.has_value();
+    EXPECT_LT(*drawn.damage, *drawn.texts);
+    EXPECT_LT(*drawn.texts, *drawn.names);
+    EXPECT_LT(*drawn.names, *drawn.bar);
+
+    const auto overlap = [](const Client::Tests::CanvasBox& a, const Client::Tests::CanvasBox& b)
+    { return a.left < b.right && b.left < a.right && a.bottom < b.top && b.bottom < a.top; };
+    const auto say = [](const Client::Tests::CanvasBox& box)
+    { return std::format("{} {} {} {}", box.left, box.bottom, box.right, box.top); };
+    std::string names;
+    for (const Client::Tests::CanvasBox& name : drawn.nameBoxes)
+        names += say(name) + "; ";
+    EXPECT_TRUE(std::ranges::any_of(drawn.nameBoxes, [&](const Client::Tests::CanvasBox& name)
+                                    { return overlap(name, drawn.damageBox) && overlap(name, drawn.barBox); }) &&
+                overlap(drawn.damageBox, drawn.barBox))
+        << "number " << say(drawn.damageBox) << ", bar " << say(drawn.barBox) << ", names " << names;
+}
+
 TEST_F(WorldLabelScenesTest, ThePressesDoWhatTheyDid)
 {
     const std::vector<std::string> lines = Client::Tests::PlayedLabelScript();
