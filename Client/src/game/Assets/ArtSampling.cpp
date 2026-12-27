@@ -4,6 +4,7 @@
 #include "Core/Ascii.h"
 #include "Data/Textures/Sampling.h"
 #include "Data/Textures/TextureSet.h"
+#include "Terrain/WorldTerrain.h"
 
 #include <algorithm>
 #include <array>
@@ -41,16 +42,27 @@ bool SameArtPath(std::string_view left, std::string_view right)
 
 std::span<const std::span<const TextureSetEntry>> ArtSamplingSets()
 {
-    static const std::array<std::span<const TextureSetEntry>, 16 + CreditIllustrationSets.size()> sets = []
+    static const std::array<std::span<const TextureSetEntry>, 17 + CreditIllustrationSets.size()> sets = []
     {
-        std::array<std::span<const TextureSetEntry>, 16 + CreditIllustrationSets.size()> all{
-            DamageTextureSet,     HudTextureSet,       CrywolfTextureSet,
-            GlowTextureSet,       EffectTextureSet,    StartupSelectionTextureSet,
-            FaunaJointTextureSet, GameTailTextureSet,  ClothTextureSet,
-            LoginTextureSet,      WindowTextureSet,    SandTextureSet,
-            LoadingTextureSet,    SelectionTextureSet, WorldLoadingTextureSet,
-            MapBannerTextureSet};
-        std::ranges::copy(CreditIllustrationSets, all.begin() + 16);
+        std::array<std::span<const TextureSetEntry>, 17 + CreditIllustrationSets.size()> all{
+            DamageTextureSet,
+            HudTextureSet,
+            CrywolfTextureSet,
+            GlowTextureSet,
+            EffectTextureSet,
+            StartupSelectionTextureSet,
+            FaunaJointTextureSet,
+            GameTailTextureSet,
+            ClothTextureSet,
+            LoginTextureSet,
+            WindowTextureSet,
+            SandTextureSet,
+            LoadingTextureSet,
+            SelectionTextureSet,
+            WorldLoadingTextureSet,
+            MapBannerTextureSet,
+            Terrain::SiegeMapTextureSet};
+        std::ranges::copy(CreditIllustrationSets, all.begin() + 17);
         return all;
     }();
     return sets;

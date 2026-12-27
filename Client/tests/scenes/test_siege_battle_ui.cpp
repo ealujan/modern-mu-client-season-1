@@ -17,14 +17,12 @@
 #include "Models/LogicalAccess.h"
 #include "Render/SpriteBatch.h"
 #include "Render/PackedColor.h"
-#include "Render/SpriteVertex.h"
 #include "Kernel/ActorState.h"
 #include "Ui/GameHudContext.h"
 #include "Ui/GameUiContext.h"
 #include "Session/RuntimeStates.h"
 #include "Kernel/WorldState.h"
 #include "Ui/PanelRegistry.h"
-#include "Ui/HudPrimitives.h"
 #include "CastleSiege/SiegePanelState.h"
 #include "Tooltips/SkillTooltip.h"
 
@@ -48,7 +46,6 @@
 
 #include <algorithm>
 #include <array>
-#include <bit>
 #include <cstddef>
 #include <cstdint>
 #include <memory>
@@ -122,7 +119,7 @@ protected:
         {
             using Client::CastleSiege::SiegeLayer;
             if (layer == SiegeLayer::Panel)
-                return false;
+                shownPanel = *views.panel;
             if (layer == SiegeLayer::Skill)
                 shownSkill = *views.skill;
             if (layer == SiegeLayer::Gate)
@@ -217,6 +214,7 @@ protected:
     Client::CastleSiege::SiegeSkillView shownSkill{};
     Client::CastleSiege::SiegeGateView shownGate{};
     Client::CastleSiege::SiegeClockView shownClock{};
+    std::optional<Client::CastleSiege::SiegePanelView> shownPanel;
 };
 
 CrtRandom After(CrtRandom random, std::int32_t count)
@@ -747,6 +745,20 @@ TEST_F(SiegeUiTest, TheClockUsesOneMinuteBorrowAndTheOriginalTickWrap)
     EXPECT_FLOAT_EQ(runtime.castleSiege.siegeBattleUi.clock.blinkTime, 1000.5f);
 }
 
+// The map is drawn with the blend that the panel finds, and the batch is left as the ported rows left it.
+TEST_F(SiegeUiTest, TheMinimapTakesTheBlendItFindsAndLeavesTheRows)
+{
+    world->States().castleSiege.siegePanelKind = std::uint8_t{2};
+    auto draw = DrawContext();
+    sprites.SetBlend(Client::Render::BlendMode::Opaque);
+    ASSERT_TRUE(Client::CastleSiege::DrawTheBattlePanel(draw, Castle()).HasValue());
+
+    ASSERT_TRUE(shownPanel.has_value());
+    EXPECT_EQ(shownPanel->blend, "opaque");
+    const Client::Tests::BatchHandOff rows{.color = {1.0f, 0.6f, 0.3f, 1.0f}};
+    EXPECT_EQ(Client::Tests::HandOffOf(sprites), rows);
+}
+
 TEST_F(SiegeUiTest, TheMapReadsEachVisibleActorEvenWhenItsDotEndsOutsideTheMap)
 {
     auto& runtime = world->States();
@@ -767,7 +779,10 @@ TEST_F(SiegeUiTest, TheMapReadsEachVisibleActorEvenWhenItsDotEndsOutsideTheMap)
     EXPECT_EQ(runtime.castleSiege.siegePanel.offsetY, 128);
     EXPECT_EQ(actor.cellXAccesses, 0);
     EXPECT_EQ(actor.cellYAccesses, 0);
-    EXPECT_EQ(sprites.Commands()[0].texture->value, 0x69d);
+    ASSERT_TRUE(shownPanel.has_value());
+    // The actor's dot ends outside the map and is kept: the map does not cut the actors.
+    ASSERT_EQ(shownPanel->dots.size(), 2u);
+    EXPECT_EQ(shownPanel->dots.front().left, -191);
 }
 
 TEST_F(SiegeUiTest, TheCommanderWithoutSideBitsUsesTheMapOffsetAsItsFriendlyMask)
@@ -788,44 +803,6 @@ TEST_F(SiegeUiTest, TheCommanderWithoutSideBitsUsesTheMapOffsetAsItsFriendlyMask
     EXPECT_EQ(runtime.castleSiege.siegePanel.offsetY, 128);
 }
 
-// 0x411c12/0x411ce5/0x411db8: dv=0x3f100000. The menu icons use their full rectangles.
-TEST_F(SiegeUiTest, TheCommandMenuUsesTheNativeAtlasRectangles)
-{
-    auto& runtime = world->States();
-    runtime.castleSiege.siegePanelKind = std::uint8_t{2};
-    runtime.castleSiege.siegePanel.selected = 1;
-    auto draw = DrawContext();
-    ASSERT_TRUE(Client::CastleSiege::DrawTheBattlePanel(draw, Castle()).HasValue());
-    std::array<bool, 3> seen{};
-    std::size_t backgrounds = 0;
-    for (const auto& command : sprites.Commands())
-    {
-        if (!command.texture)
-            continue;
-        const auto slot = command.texture->value;
-        for (std::size_t first = command.firstVertex; first < command.firstVertex + command.vertexCount; first += 6)
-        {
-            const auto& corner = sprites.Vertices()[first + 2];
-            if (slot == 0x6a4)
-            {
-                EXPECT_EQ(std::bit_cast<std::uint32_t>(corner.u), 0x3f700000u);
-                EXPECT_EQ(std::bit_cast<std::uint32_t>(corner.v), 0x3f100000u);
-                ++backgrounds;
-            }
-            if (slot < 0x6a0 || slot > 0x6a2)
-                continue;
-            const std::size_t index = slot - 0x6a0;
-            constexpr std::array<std::uint32_t, 3> U{0x3f500000, 0x3f100000, 0x3f300000};
-            constexpr std::array<std::uint32_t, 3> V{0x3f500000, 0x3f700000, 0x3f400000};
-            EXPECT_EQ(std::bit_cast<std::uint32_t>(corner.u), U[index]);
-            EXPECT_EQ(std::bit_cast<std::uint32_t>(corner.v), V[index]);
-            seen[index] = true;
-        }
-    }
-    EXPECT_EQ(backgrounds, 3u);
-    EXPECT_EQ(seen, (std::array<bool, 3>{true, true, true}));
-}
-
 // 0x410434..0x410478 and 0x4119a2..0x4119e6: a status without a case keeps the three metrics of the previous row.
 TEST_F(SiegeUiTest, TheStatusMetricsSurviveAnUnrecognizedFollowingStatus)
 {
@@ -841,32 +818,20 @@ TEST_F(SiegeUiTest, TheStatusMetricsSurviveAnUnrecognizedFollowingStatus)
         runtime.castleSiege.siegePanel.selected = 1;
         auto draw = DrawContext();
         ASSERT_TRUE(Client::CastleSiege::DrawTheBattlePanel(draw, Castle()).HasValue());
-        bool foundStatus = false;
-        bool foundHighlight = false;
-        for (const auto& command : sprites.Commands())
+        ASSERT_TRUE(shownPanel.has_value());
+        ASSERT_EQ(shownPanel->marks.size(), 2u);
+        const Client::CastleSiege::SiegeMarkView& unknown = shownPanel->marks[1];
+        EXPECT_EQ(unknown.order, 4);
+        EXPECT_EQ(unknown.width, 11.0f);
+        EXPECT_EQ(unknown.du, 0.75f);
+        EXPECT_EQ(unknown.dv, 0.75f);
+        const Client::CastleSiege::SiegeOrderRowView& first = shownPanel->rows.front();
+        EXPECT_EQ(first.chosen, kind == 2);
+        if (kind == 2)
         {
-            if (!command.texture)
-                continue;
-            for (std::size_t first = command.firstVertex; first < command.firstVertex + command.vertexCount; first += 6)
-            {
-                const auto& origin = sprites.Vertices()[first];
-                const auto& corner = sprites.Vertices()[first + 2];
-                if (command.texture->value == 0x6a4 && corner.x - origin.x == 11.0f)
-                {
-                    EXPECT_EQ(std::bit_cast<std::uint32_t>(corner.u), 0x3f400000u);
-                    EXPECT_EQ(std::bit_cast<std::uint32_t>(corner.v), 0x3f400000u);
-                    foundStatus = true;
-                }
-                if (command.texture->value == 0x6a6)
-                {
-                    EXPECT_FLOAT_EQ(corner.x - origin.x, 13.0f);
-                    EXPECT_FLOAT_EQ(origin.y - corner.y, 13.0f);
-                    foundHighlight = true;
-                }
-            }
+            EXPECT_EQ(first.width, 13.0f);
+            EXPECT_EQ(first.height, 13.0f);
         }
-        EXPECT_TRUE(foundStatus);
-        EXPECT_EQ(foundHighlight, kind == 2);
     }
 }
 
@@ -884,39 +849,6 @@ TEST_F(SiegeUiTest, AFirstUnrecognizedStatusDoesNotInventUninitializedStackMetri
     EXPECT_NE(drawn.Error().find("stack"), std::string::npos);
     // The number and the blink come before the first use of the uninitialized metrics.
     EXPECT_EQ(runtime.castleSiege.siegePanel.status[0][4], 1);
-}
-
-// 0x411c20/0x411cf3/0x411dc6: height 18; the three backgrounds match the input rows of 0x410773.
-TEST_F(SiegeUiTest, EveryCommanderMenuBackgroundUsesItsNativeEighteenPixelHeight)
-{
-    auto& runtime = world->States();
-    runtime.castleSiege.siegePanelKind = std::uint8_t{2};
-    for (const std::uint8_t row : {std::uint8_t{1}, std::uint8_t{6}, std::uint8_t{7}})
-    {
-        SCOPED_TRACE(row);
-        runtime.castleSiege.siegePanel.selected = row;
-        const auto expected = After(random, 10);
-        auto draw = DrawContext();
-        ASSERT_TRUE(Client::CastleSiege::DrawTheBattlePanel(draw, Castle()).HasValue());
-        std::size_t backgrounds = 0;
-        for (const auto& command : sprites.Commands())
-        {
-            if (!command.texture || (command.texture->value != 0x6a4 && command.texture->value != 0x6a5))
-                continue;
-            for (std::size_t first = command.firstVertex; first < command.firstVertex + command.vertexCount; first += 6)
-            {
-                const auto& origin = sprites.Vertices()[first];
-                const auto& corner = sprites.Vertices()[first + 2];
-                EXPECT_EQ(corner.x - origin.x, 30.0f);
-                EXPECT_EQ(origin.y - corner.y, 18.0f);
-                EXPECT_EQ(corner.u, 0.9375f);
-                EXPECT_EQ(corner.v, 0.5625f);
-                ++backgrounds;
-            }
-        }
-        EXPECT_EQ(backgrounds, 3u);
-        EXPECT_EQ(random.State(), expected.State());
-    }
 }
 
 // 0x40f7ff..0x40f827: unordered passes the first test, and the C0 of the second sets alpha to 1.
@@ -949,14 +881,8 @@ TEST_F(SiegeUiTest, TheOpacityPercentageUsesTheNativeFtolLowDwordForNan)
     const auto expected = After(random, 10);
     auto draw = DrawContext();
     ASSERT_TRUE(Client::CastleSiege::DrawTheBattlePanel(draw, Castle()).HasValue());
-    std::size_t digitVertices = 0;
-    for (const auto& command : sprites.Commands())
-        if (command.texture == Client::Ui::DigitsSlot)
-        {
-            digitVertices += command.vertexCount;
-            EXPECT_EQ(sprites.Vertices()[command.firstVertex].u, 0.0f);
-        }
-    EXPECT_EQ(digitVertices, 6u);
+    ASSERT_TRUE(shownPanel.has_value());
+    EXPECT_EQ(shownPanel->percent, 0);
     EXPECT_EQ(random.State(), expected.State());
 }
 
@@ -971,7 +897,7 @@ TEST_F(SiegeUiTest, AnUnresolvedOpacityFtolStopsWithItsAddress)
     const auto result = Client::CastleSiege::DrawTheBattlePanel(draw, Castle());
     ASSERT_FALSE(result.HasValue());
     EXPECT_NE(result.Error().find("0x410274"), std::string::npos) << result.Error();
-    EXPECT_TRUE(sprites.Vertices().empty());
+    EXPECT_FALSE(shownPanel.has_value());
     // What the fill wrote before the figure stays.
     EXPECT_EQ(runtime.castleSiege.siegePanel.offsetX, 191);
     EXPECT_EQ(random.State(), expected.State());
@@ -995,7 +921,7 @@ TEST_F(SiegeUiTest, TheCommanderPreviewDoesNotInventTheFirstUnknownStatusAtlas)
     ASSERT_FALSE(result.HasValue());
     EXPECT_NE(result.Error().find("stack"), std::string::npos) << result.Error();
     EXPECT_EQ(panel.status[0][4], 1);
-    EXPECT_TRUE(sprites.Vertices().empty());
+    EXPECT_FALSE(shownPanel.has_value());
 }
 
 TEST_F(SiegeUiTest, AStatusOutsideTheCropDoesNotSeedMetricsOrConsumeItsFlashBeforeAnUnknownStatus)

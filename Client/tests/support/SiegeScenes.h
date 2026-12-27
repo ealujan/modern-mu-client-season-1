@@ -71,6 +71,7 @@ struct HeldSiegeViews
     CastleSiege::SiegeSkillView help;
     CastleSiege::SiegeClockView clock;
     CastleSiege::SwitchHoldersView holders;
+    CastleSiege::SiegePanelView panel;
 };
 
 // The views of `held` as the port hands `layer`'s.

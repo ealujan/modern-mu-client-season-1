@@ -62,7 +62,7 @@ protected:
                 panel = *views.panel;
             if (views.holders != nullptr)
                 holders = *views.holders;
-            return views.panel == nullptr;
+            return true;
         };
         Castle().siegePorts = &m_ports;
     }
@@ -113,6 +113,8 @@ protected:
                 skillHelp = shown.help;
             else if (layer == SiegeLayer::Clock)
                 clock = shown.clock;
+            else if (layer == SiegeLayer::Panel)
+                panel = shown.panel;
             else
                 holders = shown.holders;
         }

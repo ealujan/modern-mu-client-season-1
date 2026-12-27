@@ -196,9 +196,8 @@ protected:
         };
         open();
         const SiegeDrawn piece = DrawThePiece(state.piece, screen);
-        const std::vector<DrawnVertex> own = ArtOf(piece.vertices);
-        const bool documents = state.piece != Client::Tests::SiegePiece::Minimap;
-        ASSERT_EQ(own.empty(), documents) << name;
+        // The piece is its document's: its own batch draws none of it.
+        ASSERT_TRUE(ArtOf(piece.vertices).empty()) << name;
         open();
         std::vector<Seen> seen;
         const Client::Tests::FakeTextureStore none;
@@ -225,21 +224,12 @@ protected:
         m_target.onFlush = nullptr;
         m_target.onFlushModels = nullptr;
         seen = watched.Others(seen);
-        const auto holds = [&own](const Seen& point)
-        { return std::ranges::search(point.art, own).begin() != point.art.end(); };
-        auto found = std::ranges::find_if(seen, holds);
-        auto previous = found == seen.begin() ? seen.end() : std::prev(found);
-        if (documents)
-        {
-            const std::optional<std::size_t> before = watched.Before();
-            ASSERT_TRUE(before.has_value()) << name << ": the frame does not show the piece";
-            ASSERT_GE(*before, 1U) << name;
-            ASSERT_LT(*before, seen.size()) << name;
-            previous = seen.begin() + static_cast<std::ptrdiff_t>(*before - 1);
-            found = seen.begin() + static_cast<std::ptrdiff_t>(*before);
-        }
-        ASSERT_NE(found, seen.end()) << name << ": the frame does not draw the piece as the harness does";
-        ASSERT_NE(previous, seen.end()) << name;
+        const std::optional<std::size_t> before = watched.Before();
+        ASSERT_TRUE(before.has_value()) << name << ": the frame does not show the piece";
+        ASSERT_GE(*before, 1U) << name;
+        ASSERT_LT(*before, seen.size()) << name;
+        const auto previous = seen.begin() + static_cast<std::ptrdiff_t>(*before - 1);
+        const auto found = seen.begin() + static_cast<std::ptrdiff_t>(*before);
         const std::string label(name);
         handOffs.push_back({.name = "before frame " + label, .screen = screen, .handOff = previous->handOff});
         handOffs.push_back({.name = "after frame " + label, .screen = screen, .handOff = found->handOff});
@@ -288,14 +278,12 @@ TEST_F(SiegeRecordingTest, TheRecordedBattleIsTodays)
         for (const Client::Core::PixelSize screen : Screens)
             ASSERT_NO_FATAL_FAILURE(PlayTheFrame(name, screen, handOffs));
     }
-    // The controls', the skill bar's, the clock's and the holders' quads are their documents' (test_season1_siege):
+    // Every piece's quads are its document's (test_season1_siege):
     // here they draw none.
     const std::vector<RecordedCase> recorded = Client::Tests::ReadRecordedCases(DataOf("quads.txt"));
     ASSERT_EQ(quads.size(), recorded.size());
     for (std::size_t at = 0; at < recorded.size(); ++at)
     {
-        if (quads[at].name.starts_with("minimapa-"))
-            continue;
         EXPECT_TRUE(quads[at].vertices.empty()) << quads[at].name;
         quads[at].vertices = recorded[at].vertices;
     }
@@ -308,15 +296,15 @@ TEST_F(SiegeRecordingTest, TheRecordedBattleIsTodays)
         ADD_FAILURE() << differ;
 }
 
-// The minimap's member that no B6 gave a color: an untextured quad, white at the panel's alpha.
+// The minimap's member that no B6 gave a color is white at the panel's alpha.
 TEST_F(SiegeRecordingTest, AMemberWithoutAColorIsWhiteAtThePanelsAlpha)
 {
     const SiegeState& state = StateNamed("minimapa-2-miembro-sin-color-opacidad-05");
     state.open(*this);
     const SiegeDrawn drawn = DrawThePiece(state.piece, {1024, 768});
-    constexpr std::array<std::uint32_t, 4> HalfWhite{0x3f800000, 0x3f800000, 0x3f800000, 0x3f000000};
-    EXPECT_TRUE(std::ranges::any_of(drawn.vertices, [&HalfWhite](const DrawnVertex& vertex)
-                                    { return vertex.texture.empty() && vertex.color == HalfWhite; }));
+    ASSERT_EQ(drawn.shown.panel.members.size(), 1u);
+    EXPECT_EQ(drawn.shown.panel.members.front().kind, "miembro-sin-color");
+    EXPECT_EQ(drawn.shown.panel.alpha, 0.5f);
 }
 
 // Two states look the same only if one says it is the other's twin.
