@@ -15,9 +15,12 @@
 #include "Protocol/Party/Party.h"
 #include "Protocol/Actors/Viewport.h"
 #include "Models/Cloth.h"
+#include "Render/CanvasTransform.h"
+#include "Render/ScreenLayout.h"
 #include "Render/SpriteBatch.h"
 #include "Kernel/ActorState.h"
 #include "Ui/GameHudContext.h"
+#include "Ui/UiCanvas.h"
 #include "Kernel/GameProjection.h"
 #include "Hud/GameUi.h"
 #include "FrontEnd/LoginModels.h"
@@ -45,6 +48,7 @@
 
 #include <gtest/gtest.h>
 
+#include <glm/ext/vector_float2.hpp>
 #include <glm/ext/vector_float3.hpp>
 
 #include <array>
@@ -65,6 +69,7 @@ namespace
 using Client::Crt::CrtRandom;
 using Client::Kernel::ActorState;
 using Client::Render::BlendMode;
+using Client::Render::Canvas;
 using Client::Render::SpriteBatch;
 using Client::Tables::PlayerSkeletonModel;
 using Client::Tests::ViewportPlayerRecord;
@@ -225,7 +230,8 @@ protected:
         ASSERT_TRUE(picked.HasValue()) << picked.Error();
     }
 
-    Client::Core::Expected<void, std::string> DrawTheLife()
+    // Drawn on `canvas` of m_sprites' screen, with m_mouse in that canvas's units.
+    Client::Core::Expected<void, std::string> DrawTheLife(Canvas canvas = Canvas::Stretch)
     {
         ActorState& hero = game->world.Hero();
         Client::Ui::GameHudContext context{.world = game->world,
@@ -241,6 +247,7 @@ protected:
                                            .text = m_text,
                                            .mouse = m_mouse};
         m_view.reset();
+        const Client::Ui::HudCanvasScope scope(context, canvas);
         return Client::Party::DrawThePartyLife(context, &m_ports);
     }
 
@@ -321,6 +328,38 @@ TEST_P(PartyLifeTest, TheMouseOverABarShowsTheTenths)
     ASSERT_TRUE(DrawTheLife().HasValue());
     EXPECT_FALSE(m_view->life[1].hovered);
     EXPECT_TRUE(m_view->life[1].text.empty());
+}
+
+// On a wide screen the bars are drawn on the windows' canvas, at its scale, and the projection's point is the whole
+// screen's: the bar's middle is still on the pixel over the head, and the mouse there is over it.
+TEST_P(PartyLifeTest, OnAWideScreenTheBarStaysOverTheHead)
+{
+    constexpr Client::Core::PixelSize Wide{1920, 1080};
+    constexpr float HalfTheBar = 19.0f;
+    TwoPlayersArrive();
+    ThePartyArrives();
+    Pick();
+    const ActorState& zorzal = game->world.Actors()[2];
+    const auto above = Client::Kernel::ProjectGamePoint(
+        TestProjection(), {zorzal.position.x, zorzal.position.y, zorzal.boundsTop + zorzal.position.z + 100.0f});
+    ASSERT_TRUE(above.HasValue());
+    const Client::Render::ScreenLayout layout = Client::Render::ScreenLayout::For(Wide);
+    const Client::Render::CanvasTransform world = layout.Transform(Canvas::Projected);
+    const Client::Render::CanvasTransform windows = layout.Transform(Canvas::Right);
+    const glm::vec2 head{world.X(static_cast<float>(above.Value().x)), world.Y(static_cast<float>(above.Value().y))};
+    const glm::vec2 onTheWindows = windows.ToReference(head);
+    m_mouse = {.x = static_cast<std::int32_t>(onTheWindows.x), .y = static_cast<std::int32_t>(onTheWindows.y)};
+    m_sprites.Begin(Wide);
+
+    ASSERT_TRUE(DrawTheLife(Canvas::Right).HasValue());
+
+    ASSERT_TRUE(m_view.has_value());
+    ASSERT_EQ(m_view->life.size(), 2U);
+    const Client::Party::PartyLifeBar& bar = m_view->life[0];
+    // The bar's place is a whole unit of its canvas: half of one either way.
+    EXPECT_NEAR(windows.X(bar.left + HalfTheBar), head.x, windows.Width(0.5f));
+    EXPECT_NEAR(windows.Y(bar.top), head.y, windows.Height(0.5f));
+    EXPECT_TRUE(bar.hovered);
 }
 
 // Without the world pass's projection, a member with a character fails; with none, nothing.

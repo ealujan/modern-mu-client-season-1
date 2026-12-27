@@ -1021,6 +1021,27 @@ protected:
     Client::Guild::GuildPorts m_guildPorts;
 };
 
+// The hero stands in the middle of the wide screen, and so does the bar over them: the projection's point is the whole
+// screen's, not the windows' on its right edge.
+TEST_F(TheWindowsAreDrawnAtTheirPointsTest, TheLifeBarIsOverTheHeroOnAWideScreen)
+{
+    // The bar's 19 units to the left of the head, at the windows' scale, and a quarter of the hero's width.
+    constexpr float HalfTheBar = 19.0f * 2.25f;
+    constexpr float Near = 20.0f;
+    StartAfresh(TheParty());
+    Receive(ThePartyList().bytes);
+    RecordTheShows();
+
+    Run("drawn");
+
+    const auto life = std::ranges::find(*m_shows, "life", &Shown::layer);
+    ASSERT_NE(life, m_shows->end());
+    ASSERT_LT(life->point, m_guiPoints.size());
+    const GuiPoint& point = m_guiPoints[life->point];
+    ASSERT_TRUE(point.drew);
+    EXPECT_NEAR(point.firstX + HalfTheBar, static_cast<float>(Screen().width) / 2.0f, Near);
+}
+
 // The documents draw at the points of the frame where the ported windows were drawn, with the ported pieces around
 // them in the original's order:
 //  - the war score (stage 2) first, then the life (stage 3) before the switch holders;
