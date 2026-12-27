@@ -1,5 +1,7 @@
 #pragma once
 
+#include "Kernel/DrawTailState.h"
+#include "Math/OriginalRotation.h"
 #include "Camera/GameCamera.h"
 #include "Core/Expected.h"
 #include "Core/IClock.h"
@@ -215,6 +217,12 @@ void CloseTheInventory(GameFrame& frame);
 // closed at Leave (GameSceneGridNumbers.cpp); none without a GUI host.
 [[nodiscard]] Core::Expected<void, std::string> OpenTheGridNumbers(GameFrame& frame);
 void CloseTheGridNumbers(GameFrame& frame);
+// The damage numbers' document, opened at Enter and closed at Leave; none without a GUI host (GameSceneDamage.cpp).
+[[nodiscard]] Core::Expected<void, std::string> OpenTheDamage(GameFrame& frame);
+void CloseTheDamage(GameFrame& frame);
+// The pool's numbers of `mode`'s pass, over the world at the frame's draw point.
+void DrawTheDamage(GameFrame& frame, std::span<const Kernel::DamageNumberState> damage, std::uint8_t mode,
+                   const Math::OriginalMatrix& view);
 // The documents of the NPC's windows and their ports in NpcWindowState, opened at Enter and closed at Leave
 // (GameSceneNpcWindows.cpp); none without a GUI host.
 [[nodiscard]] Core::Expected<void, std::string> OpenTheNpcWindows(GameFrame& frame);

@@ -2068,6 +2068,19 @@ Notes:
   craft 7; `grilla`, the craft's cells, and `cerrar`. The craft's window is `ventana` moved 3 units to the right
   and its grid starts 2 units above `grilla`. The game reads nothing from `solapa`, `puerta` and `estatua`.
 
+## damage
+
+| Field | Kind |
+| --- | --- |
+| `glyphs` | string |
+
+Notes:
+
+- `glyphs` is the list a `<mu-glyphs>` draws: the digits and the words of a miss, in the order they are drawn (a later one is over an earlier one), ten numbers each, separated by spaces.
+- The ten are left, top, width and height in screen pixels; the digit, 0 to 9; 1 for the word of a miss instead (and 0 as its digit), else 0; and the color's red, green, blue and alpha, 0 to 1, with the fog on it.
+- Where each digit and the word of a miss are in the art is the document's (`rect` and `miss-rect`).
+- The game cuts what goes past the world's viewport.
+
 ## cursor
 
 | Field | Kind |

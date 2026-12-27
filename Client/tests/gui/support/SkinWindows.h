@@ -7,7 +7,9 @@
 #include "FrontEnd/LoadingViews.h"
 #include "FrontEnd/LoginViews.h"
 #include "FrontEnd/SelectionViews.h"
+#include "Combat/DamageView.h"
 #include "Gui/CastleDocuments.h"
+#include "Gui/DamageWindow.h" // IWYU pragma: keep (FrontEndFields<Combat::DamageView>)
 #include "Gui/BarWindows.h"
 #include "Gui/BubbleWindows.h"
 #include "Gui/CharacterWindows.h"
@@ -51,6 +53,7 @@
 #include "Platform/Resolution.h"
 #include "Render/Frame/SceneText.h"
 #include "Render/ScreenLayout.h"
+#include "Render/SpriteVertex.h"
 #include "Render/Text/FontSet.h"
 #include "Render/Text/IGlyphRasterizer.h"
 #include "Render/Text/SizedRasterizerFactory.h"
@@ -440,6 +443,22 @@ inline std::unique_ptr<WindowModel> ModelFor(std::string_view window, OptionsTar
         return FrontEndModel<FrontEnd::LoadingView>("loading");
     if (window == "cargando-mundo")
         return FrontEndModel<FrontEnd::WorldLoadingView>("worldLoading");
+    if (window == "danio")
+        // A digit and a miss, so that a skin's element draws each of its two rectangles.
+        return FrontEndModel<Combat::DamageView>(
+            "damage",
+            [](auto& fields)
+            {
+                const Render::Color white{1.0f, 1.0f, 1.0f, 1.0f};
+                fields = GameGui::FrontEndFields<Combat::DamageView>::Of(
+                    {.glyphs = {{.left = 10, .top = 10, .width = 16, .height = 16, .digit = 1, .tint = white},
+                                {.left = 30,
+                                 .top = 10,
+                                 .width = 32,
+                                 .height = 15,
+                                 .digit = Combat::MissGlyph,
+                                 .tint = white}}});
+            });
     if (window == "cursor")
         return FrontEndModel<Ui::CursorView>("cursor");
     if (window == "cartel-del-mapa")
@@ -685,6 +704,8 @@ inline std::vector<WindowSet> WindowSets()
     // The bubbles and the shop signs stand over the heads, in the area's pixels.
     sets.push_back({.documents = {BubblesDocuments.front()}, .units = Gui::GuiUnits::AreaPixels});
     sets.push_back({.documents = {ShopSignsDocuments.front()}, .units = Gui::GuiUnits::AreaPixels});
+    // The damage numbers, over the world in the area's pixels (OpenTheDamageWindow).
+    sets.push_back({.documents = {"danio"}, .units = Gui::GuiUnits::AreaPixels});
     // The HUD's dialogs are one set; the panels' dialog and the /move window open apart (DialogWindows::Open).
     constexpr auto PanelDocument = static_cast<std::size_t>(Ui::DialogLayer::Panels);
     family(std::span(DialogDocumentNames).first(PanelDocument));

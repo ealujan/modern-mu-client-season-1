@@ -490,7 +490,8 @@ protected:
     {
         std::ofstream file(m_folder.Path() / DocumentName);
         file << "<rml><head><style>body { width: 640dp; height: 480dp; } "
-                "mu-img, mu-text, mu-rect, mu-number, mu-help, mu-frame { position: absolute; display: block; }"
+                "mu-img, mu-text, mu-rect, mu-number, mu-help, mu-frame, mu-glyphs { position: absolute; display: "
+                "block; }"
                 "</style></head><body>"
              << body << "</body></rml>";
     }
@@ -1860,6 +1861,82 @@ TEST_F(Season1ElementsTest, LabelsWarnAboutAnAttributeOnce)
     EXPECT_EQ(LinesWith("mu-labels text-color="), 1u);
     EXPECT_EQ(LinesWith("mu-labels background="), 1u);
     EXPECT_EQ(LinesWith("mu-labels cache="), 1u);
+}
+
+// Each drawn vertex's color, in the order it is drawn.
+std::vector<glm::vec4> ColorsOfVertices(const Render::GuiDrawList& list)
+{
+    std::vector<glm::vec4> colors;
+    for (const Render::GuiDrawCommand& command : list.Commands())
+    {
+        const auto vertices = list.Vertices(command.mesh);
+        for (const std::uint32_t index : list.Indices(command.mesh))
+            colors.push_back(vertices[index].color);
+    }
+    return colors;
+}
+
+// <mu-glyphs> draws a whole list of the atlas's digits as one command: each as the <mu-img shape="pixels"> of its
+// rectangle, a digit's to the right of rect's by its width, the miss word's miss-rect, with its own color.
+TEST_F(Season1ElementsTest, GlyphsAreDrawnAsAnImageOfEachInOneCommand)
+{
+    constexpr std::string_view Atlas = R"(src="Data/Interface/FontTest.tga" mode="alpha")";
+    ASSERT_TRUE(Draw(FullHd, std::format(R"(<mu-img {0} shape="pixels" rect="48 0 16 16" tint="1 0.5 0 1" )"
+                                         R"(style="left: 10.3dp; top: 20dp; width: 16dp; height: 17dp;"/>)"
+                                         R"(<mu-img {0} shape="pixels" rect="0 17 32 15" tint="0.5 0.5 0.5 0.25" )"
+                                         R"(style="left: 40dp; top: 21dp; width: 32dp; height: 15dp;"/>)",
+                                         Atlas)));
+    const std::vector<DrawnVertex> images = Drawn(m_list);
+    ASSERT_EQ(images.size(), 12u);
+    const std::vector<glm::vec4> colors = ColorsOfVertices(m_list);
+
+    ASSERT_TRUE(Draw(FullHd, std::format(R"(<mu-glyphs {} rect="0 0 16 16" miss-rect="0 17 32 15" )"
+                                         R"(glyphs="10.3 20 16 17 3 0 1 0.5 0 1 40 21 32 15 0 1 0.5 0.5 0.5 0.25"/>)",
+                                         Atlas)));
+
+    EXPECT_EQ(Drawn(m_list), images);
+    EXPECT_EQ(ColorsOfVertices(m_list), colors);
+    ASSERT_EQ(m_list.Commands().size(), 1u);
+    EXPECT_EQ(m_list.Commands()[0].blend, Render::GuiBlend::Alpha);
+    EXPECT_TRUE(m_list.Commands()[0].texture.has_value());
+}
+
+// No glyphs draw nothing and say nothing; a list that is not whole glyphs, or no rect, warns once and draws nothing.
+TEST_F(Season1ElementsTest, GlyphsThatCannotBeReadDrawNothing)
+{
+    ASSERT_TRUE(Draw(Xga, R"(<mu-glyphs src="Data/Interface/FontTest.tga" rect="0 0 16 16" glyphs=""/>)"));
+    EXPECT_TRUE(m_list.Commands().empty());
+    EXPECT_EQ(LinesWith("mu-glyphs"), 0u);
+
+    ASSERT_TRUE(Draw(Xga, R"(<mu-glyphs src="Data/Interface/FontTest.tga" rect="0 0 16 16" glyphs="1 2 3"/>)"));
+    DrawAgain(Xga);
+    EXPECT_TRUE(m_list.Commands().empty());
+    EXPECT_EQ(LinesWith(R"(mu-glyphs glyphs="1 2 3")"), 1u);
+
+    ASSERT_TRUE(Draw(Xga, R"(<mu-glyphs src="Data/Interface/FontTest.tga" glyphs="1 2 16 16 0 0 1 1 1 1"/>)"));
+    DrawAgain(Xga);
+    EXPECT_TRUE(m_list.Commands().empty());
+    EXPECT_EQ(LinesWith("mu-glyphs has no rect"), 1u);
+}
+
+// A miss without its own rectangle would read as the digit 0, "no damage": the element draws nothing.
+TEST_F(Season1ElementsTest, GlyphsWithoutMissRectDrawNothingAndWarnOnce)
+{
+    ASSERT_TRUE(Draw(Xga, R"(<mu-glyphs src="Data/Interface/FontTest.tga" rect="0 0 16 16" )"
+                          R"(glyphs="1 2 32 15 0 1 1 1 1 1"/>)"));
+    DrawAgain(Xga);
+
+    EXPECT_TRUE(m_list.Commands().empty());
+    EXPECT_EQ(LinesWith("mu-glyphs has no miss-rect"), 1u);
+}
+
+TEST_F(Season1ElementsTest, GlyphsWithoutSrcDrawNothingAndWarnOnce)
+{
+    ASSERT_TRUE(Draw(Xga, R"(<mu-glyphs rect="0 0 16 16" miss-rect="0 17 32 15" glyphs="1 2 16 16 0 0 1 1 1 1"/>)"));
+    DrawAgain(Xga);
+
+    EXPECT_TRUE(m_list.Commands().empty());
+    EXPECT_EQ(LinesWith("mu-glyphs has no src"), 1u);
 }
 
 // The bar's arithmetic (Ui::DrawNumber, Ui::DrawHelp and GameHud's quads), on the Hud canvas at 1024 × 768, where a

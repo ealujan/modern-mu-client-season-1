@@ -9,14 +9,12 @@
 #include "Data/Textures/Sampling.h"
 #include "Data/Textures/Texture.h"
 #include "Data/Textures/TextureSet.h"
-#include "Render/Billboard.h"
 #include "Render/ITextureStore.h"
 #include "Render/ModelBatch.h"
 #include "Render/TextureSlot.h"
 #include "Joints/FaunaJointCreation.h"
 #include "Fauna/FaunaObject.h"
 #include "Kernel/DrawTailState.h"
-#include "Combat/DamageNumberDrawing.h"
 #include "Joints/JointDrawing.h"
 #include "Models/TextureMetadata.h"
 #include "Kernel/JointRequest.h"
@@ -26,7 +24,6 @@
 #include "support/GoldenDir.h"
 #include "support/RecordingSink.h"
 
-#include <glm/ext/matrix_float4x4.hpp>
 #include <glm/ext/vector_float2.hpp>
 #include <glm/ext/vector_float3.hpp>
 
@@ -133,37 +130,10 @@ protected:
     Client::Assets::GameModels m_models;
 };
 
-TEST_F(GameTailTextureTest, DamageGlyphBindingsResolveToTheUploadedNativeFontTestAtlas)
+// The HUD's digits still draw it from its slot.
+TEST_F(GameTailTextureTest, TheDamageAtlasUploadsTheNativeFontTest)
 {
     ASSERT_NO_FATAL_FAILURE(ExpectResource(DamageAtlas));
-    std::array<Client::Kernel::DamageNumberState, 2> damage{};
-    for (auto& number : damage)
-    {
-        number.alive = true;
-        number.position = {100, 200, 100};
-        number.scale = 16;
-        number.speed = 2;
-        number.light = {1, 0.5f, 0.25f};
-    }
-    damage[0].number = 12;
-    damage[1].number = -1;
-    Client::Render::ModelBatch batch;
-    const auto view = Client::Render::ViewRows(glm::mat4(1.0f));
-
-    const auto drawn = Client::Combat::DrawDamage(batch, damage, 0, view);
-
-    ASSERT_TRUE(drawn.HasValue()) << drawn.Error();
-    EXPECT_EQ(batch.Vertices().size(), 18u);
-    for (const auto& command : batch.Commands())
-    {
-        if (command.vertexCount == 0)
-            continue;
-        ASSERT_TRUE(command.state.texture.has_value());
-        EXPECT_EQ(command.state.texture->value, DamageAtlas.selector);
-        const auto handle = m_models.TextureSlotOf(command.state.texture->value);
-        ASSERT_TRUE(handle.has_value());
-        EXPECT_TRUE(m_store.Find(*handle).has_value());
-    }
 }
 
 TEST_F(GameTailTextureTest, SupportedFaunaJointBindingsResolveToTheirUploadedNativePixels)
