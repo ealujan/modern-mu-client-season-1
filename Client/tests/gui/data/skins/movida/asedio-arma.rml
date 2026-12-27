@@ -1,11 +1,12 @@
 <rml>
 <head>
     <link type="text/rcss" href="../season1/asedio-batalla.rcss"/>
-    <!-- A skin that moves the weapon's action 20 units left and 20 up, what it draws and what the game clicks. Nothing else
-         differs from season1's. -->
+    <!-- A skin that moves the weapon's window 200 units left, its action 20 units up, and what the game clicks of the
+         action with them. Nothing else differs from season1's. -->
     <style>
+        body .window { left: 250dp; }
         body .action { left: 0dp; top: 305dp; }
-        body .weapon-click { left: 450dp; top: 310dp; }
+        body .weapon-click { left: 250dp; top: 310dp; }
     </style>
 </head>
 <body data-model="asedio">
