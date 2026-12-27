@@ -17,6 +17,7 @@
 #include "Protocol/Opcodes.h"
 #include "Protocol/Session/BuildConstants.h"
 #include "Protocol/Session/Opcodes.h"
+#include "Tables/ItemCode.h"
 
 #include <arpa/inet.h>
 #include <cerrno>
@@ -89,6 +90,8 @@ struct Options
 {
     std::filesystem::path keys;
     std::uint16_t connectPort = DefaultConnectPort;
+    // Items dropped around the hero after the crowd (--floor-items), for the frame cost of their names with Alt.
+    std::uint16_t floorItems = 0;
 };
 
 // The entry cell, the GameServer's F3 03 for Lorencia's spawn.
@@ -150,6 +153,33 @@ std::vector<std::byte> CrowdMonsters()
         bytes[at + 0xB] = std::byte{y};
         bytes[at + 0xC] = std::byte{static_cast<std::uint8_t>((index % 8) << NibbleShift)};
     }
+    return bytes;
+}
+
+// A 20 with `count` items from the entry `first` on, on the cells around the hero: zen piles of different amounts, and
+// one in ten a Jewel of Bless or a sword (support/WorldLabelScenes.cpp writes the same entries).
+std::vector<std::byte> FloorItems(std::size_t first, std::size_t count)
+{
+    constexpr std::size_t Columns = 16;
+    const std::uint16_t zen = Client::Tables::Word(Client::Tables::ItemCodes::Zen);
+    const std::uint16_t jewel = Client::Tables::Word(Client::Tables::ItemCodes::JewelOfBless);
+    const std::uint16_t sword = Client::Tables::Word(Client::Tables::ItemCodeOf(Client::Tables::ItemGroup::Swords, 0));
+    std::vector<std::byte> bytes = Bytes({0xC2, 0x00, 0x00, 0x20, static_cast<int>(count)});
+    for (std::size_t index = first; index < first + count; ++index)
+    {
+        const std::uint16_t item = index % 10 != 9 ? zen : (index % 20 == 9 ? jewel : sword);
+        const bool isZen = item == zen;
+        const std::size_t amount = 1000 + index;
+        const int x = EntryX - static_cast<int>(Columns / 2) + static_cast<int>(index % Columns);
+        const int y = EntryY - static_cast<int>(Columns / 2) + static_cast<int>(index / Columns % Columns);
+        const std::vector<std::byte> entry =
+            Bytes({static_cast<int>(index >> 8), static_cast<int>(index & 0xff), x, y, item & 0xff,
+                   isZen ? static_cast<int>(amount >> 16 & 0xff) : 0, isZen ? static_cast<int>(amount >> 8 & 0xff) : 20,
+                   (item >> 1) & 0x80, isZen ? static_cast<int>(amount & 0xff) : 0, (item >> 5) & 0xf0, 0});
+        bytes.insert(bytes.end(), entry.begin(), entry.end());
+    }
+    bytes[1] = static_cast<std::byte>(bytes.size() >> 8);
+    bytes[2] = static_cast<std::byte>(bytes.size() & 0xff);
     return bytes;
 }
 
@@ -420,8 +450,18 @@ private:
             // An empty inventory (F3 10): the hero wears the class's own parts.
             SendClear(CrowdMonsters());
             std::puts("GameServer: the crowd is in");
+            DropTheFloorItems();
         }
         std::fflush(stdout);
+    }
+
+    // The count of a 20 is one byte.
+    void DropTheFloorItems()
+    {
+        constexpr std::size_t InAPacket = 200;
+        const std::size_t all = m_options.floorItems;
+        for (std::size_t first = 0; first < all; first += InAPacket)
+            SendClear(FloorItems(first, std::min(InAPacket, all - first)));
     }
 
     void SendClear(std::vector<std::byte> bytes)
@@ -484,12 +524,19 @@ template <typename T> bool ParseNumber(std::string_view text, T& value)
 
 std::optional<Options> ParseOptions(int argc, char** argv)
 {
-    constexpr int ExpectedArguments = 3;
-    if (argc != ExpectedArguments)
+    constexpr int RequiredArguments = 3;
+    constexpr int WithFloorItems = 5;
+    // The floor's table (0x77f46c8) holds 1000.
+    constexpr std::uint16_t MaxFloorItems = 1000;
+    if (argc != RequiredArguments && argc != WithFloorItems)
         return std::nullopt;
     Options options;
     options.keys = argv[1];
     if (!ParseNumber(std::string_view(argv[2]), options.connectPort))
+        return std::nullopt;
+    if (argc == WithFloorItems &&
+        (std::string_view(argv[3]) != "--floor-items" || !ParseNumber(std::string_view(argv[4]), options.floorItems) ||
+         options.floorItems > MaxFloorItems))
         return std::nullopt;
     return options;
 }
@@ -500,7 +547,9 @@ int main(int argc, char** argv)
     const std::optional<Options> options = ParseOptions(argc, argv);
     if (!options)
     {
-        std::fputs("uso: CrowdServer <carpeta con Enc2.dat y Dec1.dat> <puerto del ConnectServer>\n", stderr);
+        std::fputs("uso: CrowdServer <carpeta con Enc2.dat y Dec1.dat> <puerto del ConnectServer> "
+                   "[--floor-items <0 a 1000>]\n",
+                   stderr);
         return 2;
     }
     const auto keys = LoadServerKeys(options->keys);
