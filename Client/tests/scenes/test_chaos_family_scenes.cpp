@@ -238,12 +238,15 @@ protected:
         // Only the color the keypad finds is another piece's: the recording starts in white.
         seen.front().color = Client::Render::Color{1.0f, 1.0f, 1.0f, 1.0f};
         const auto& events = m_target.frames.back().events;
+        // The first quad or text after it, so that no other piece stands between the two.
         const auto next = std::find_if(events.begin() + static_cast<std::ptrdiff_t>(drawn), events.end(),
                                        [](const Client::Tests::FrameEvent& event) {
-                                           return event.kind == Client::Tests::FrameEvent::Kind::Quad &&
-                                                  event.texture == Client::Render::TextureSlot{0xfc};
+                                           return event.kind == Client::Tests::FrameEvent::Kind::Quad ||
+                                                  event.kind == Client::Tests::FrameEvent::Kind::Text;
                                        });
         ASSERT_NE(next, events.end());
+        ASSERT_EQ(next->kind, Client::Tests::FrameEvent::Kind::Quad);
+        ASSERT_EQ(next->texture, Client::Render::TextureSlot{0xfc});
         const BatchHandOff left{
             .color = next->vertices[0].color, .blend = next->blend, .alphaTest = next->alphaTest, .texture = true};
         EXPECT_EQ(seen.front(), entry);
