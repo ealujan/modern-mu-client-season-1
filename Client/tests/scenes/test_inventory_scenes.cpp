@@ -3,6 +3,7 @@
 #include "Gui/CharacterWindows.h"
 #include "Gui/InventoryWindows.h"
 #include "Gui/NpcShopWindows.h"
+#include "Gui/TradeWindows.h"
 #include "Gui/QuestWindows.h"
 #include "Gui/SkinFiles.h"
 #include "Hud/GameInventoryHud.h"
@@ -37,6 +38,7 @@
 #include "support/GuiScenes.h"
 #include "support/InventoryScenes.h"
 #include "support/InventoryViews.h"
+#include "support/LinesInPieces.h"
 #include "support/RecordingFrameTarget.h"
 #include "support/SkinDocuments.h"
 
@@ -826,7 +828,7 @@ std::vector<glm::vec3> PositionsOf(const Client::Tests::FrameEvent* event)
 }
 
 // With the party's neighbor, the trade window and the shop open together (the HUD draws what is open, in
-// WindowsInDrawOrder): the window comes after the character's drawing and before the trade window's, and the numbers
+// WindowsInDrawOrder): the window comes after the character's drawing and before the trade's document, and the numbers
 // after the 3D items' pass, the frame's last GUI point.
 TEST_F(InventoryScenesTest, TheInventoryIsDrawnBetweenItsNeighborsInTheFrame)
 {
@@ -849,7 +851,7 @@ TEST_F(InventoryScenesTest, TheInventoryIsDrawnBetweenItsNeighborsInTheFrame)
     // With the character open, the pet and quest buttons' documents have their points too.
     ASSERT_EQ(drawn.size(), 1 + Client::GameGui::CharacterDocuments.size() + Client::GameGui::QuestDocuments.size() +
                                 Client::GameGui::BarDocuments.size() + Client::GameGui::InventoryDocuments.size() +
-                                Client::GameGui::NpcShopDocuments.size());
+                                Client::GameGui::TradeDocuments.size() + Client::GameGui::NpcShopDocuments.size());
     const GuiPoint& character = drawn.front();
     EXPECT_NE(std::ranges::find(character.texts, "Level: 50"), character.texts.end());
     const std::size_t window = drawn[1].events;
@@ -857,18 +859,19 @@ TEST_F(InventoryScenesTest, TheInventoryIsDrawnBetweenItsNeighborsInTheFrame)
 
     const auto tradeTitle = Client::Ui::TextOrError(&*m_data->text, 226, "the trade title");
     ASSERT_TRUE(tradeTitle.HasValue());
-    const auto isText = [](const Client::Tests::FrameEvent& event)
-    { return event.kind == Client::Tests::FrameEvent::Kind::Text; };
-    const auto firstOf = [&recorded](auto predicate) -> std::size_t
+    const auto pointWith = [&drawn](std::string_view text)
     {
-        const auto at = std::ranges::find_if(recorded.events, predicate);
-        return static_cast<std::size_t>(at - recorded.events.begin());
+        return std::ranges::find_if(drawn, [text](const GuiPoint& point)
+                                    { return std::ranges::find(point.texts, text) != point.texts.end(); });
     };
-    const std::size_t tradeText = firstOf([&](const Client::Tests::FrameEvent& event)
-                                          { return isText(event) && event.text.text == tradeTitle.Value(); });
-    ASSERT_LT(tradeText, recorded.events.size());
+    const auto trade = pointWith(tradeTitle.Value());
+    ASSERT_NE(trade, drawn.end());
+    const auto inventoryTitle = Client::Ui::TextOrError(&*m_data->text, 223, "the inventory title");
+    ASSERT_TRUE(inventoryTitle.HasValue());
+    const auto inventory = pointWith(inventoryTitle.Value());
+    ASSERT_NE(inventory, drawn.end());
     EXPECT_LE(character.events, window);
-    EXPECT_LT(window, tradeText);
+    EXPECT_LT(inventory, trade);
 
     const Client::Render::CanvasTransform right = Client::Render::ScreenLayout::For(Screen()).Transform(Canvas::Right);
     const Client::Tests::FrameEvent* items = GridItemsOf(recorded, right);
@@ -876,10 +879,10 @@ TEST_F(InventoryScenesTest, TheInventoryIsDrawnBetweenItsNeighborsInTheFrame)
     const std::size_t itemsAt = static_cast<std::size_t>(items - recorded.events.data());
     EXPECT_LT(window, itemsAt);
     EXPECT_LT(itemsAt, numbers);
-    // The shop's document draws at its turn of stage 18, after the trade window.
-    const GuiPoint& shop = drawn[2];
-    EXPECT_NE(std::ranges::find(shop.texts, "Comerciante"), shop.texts.end());
-    EXPECT_LT(tradeText, shop.events);
+    // The shop's document draws at its turn of stage 18, after the trade's.
+    const auto shop = pointWith("Comerciante");
+    ASSERT_NE(shop, drawn.end());
+    EXPECT_LT(trade, shop);
     // The cursor's document comes after the numbers' and ends the frame.
     ASSERT_GT(recorded.events.size(), numbers + 1);
     EXPECT_EQ(recorded.events.back().kind, Client::Tests::FrameEvent::Kind::GuiFlush);
@@ -1126,8 +1129,10 @@ TEST_F(LowLevelScenesTest, ThePressesDoWhatTheyDid)
 // Level 6: the shop button's first level, with no repair.
 TEST_F(ShopLevelScenesTest, ThePressesDoWhatTheyDid)
 {
-    ExpectNoDifference(Client::Tests::CompareOrRecord(InventoryData("presses-level-6.txt"),
-                                                      Played(TheShopLevelStretches()), PressesHeader));
+    // The personal shop's texts are read back from its document.
+    const std::filesystem::path path = InventoryData("presses-level-6.txt");
+    ExpectNoDifference(Client::Tests::CompareOrRecord(
+        path, Client::Tests::JoinedAsRecorded(path, Played(TheShopLevelStretches())), PressesHeader));
 }
 
 // The event chips hold the corner.

@@ -131,6 +131,9 @@ protected:
         const auto text = texts.find(name);
         if (text != texts.end())
             return text->second;
+        const auto painted = m_painted.find(name);
+        if (painted != m_painted.end())
+            return painted->second;
         const std::optional<std::uint16_t> art = m_art->SlotOfFile(name);
         EXPECT_TRUE(art.has_value()) << name;
         return Render::TextureSlot{art.value_or(0)};
@@ -193,6 +196,8 @@ protected:
     Tables::GameData m_data;
     std::optional<BarArt> m_art;
     std::map<std::string, RecordedCase, std::less<>> m_ported;
+    // What the game painted itself (a guild's mark): the slot the documents' textures have it in, by its recorded name.
+    std::map<std::string, Render::TextureSlot> m_painted;
 };
 
 } // namespace Client::Tests

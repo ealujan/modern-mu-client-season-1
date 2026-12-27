@@ -68,6 +68,8 @@ Algunas ventanas son **una familia**: varios `.rml` que el juego abre juntos.
 | `shop` | `tienda` | la tienda de un NPC |
 | `vault` | `baul` | el baúl |
 | `agreement` | `acuerdo` | la ventana 0x2000, con sus instrucciones y su casilla |
+| `trade` | `comercio` | el comercio entre dos jugadores |
+| `personalShop` | `tienda-personal` | la tienda personal, la propia y la de otro |
 | `character` | `personaje` | el personaje, con sus puntos |
 | `pet` | `mascota`, `mascota-cuervo` | la mascota y el cartel del cuervo |
 | `quest` | `misiones` | las misiones |

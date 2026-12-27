@@ -112,6 +112,14 @@ layer 1920x1080 in comercio-apretado-ok
 leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
 layer 1920x1080 out comercio-apretado-ok
 leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 in comercio-ayuda-ok-espera
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out comercio-ayuda-ok-espera
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in comercio-ayuda-ok-espera
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out comercio-ayuda-ok-espera
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
 layer 1024x768 in comercio-ayuda-salir
 leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
 layer 1024x768 out comercio-ayuda-salir

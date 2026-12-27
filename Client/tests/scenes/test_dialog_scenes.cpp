@@ -38,6 +38,7 @@
 #include "support/GoldenDir.h"
 #include "support/GuiParity.h"
 #include "support/GuiScenes.h"
+#include "support/LinesInPieces.h"
 #include "support/RecordingFrameTarget.h"
 
 #include <glm/common.hpp>
@@ -1340,8 +1341,8 @@ TEST_P(DialogPresses, TheDialogPressesReplay)
         for (const std::string& line : RecordedAtTheSize(file, screens[screen]))
             out << line << '\n';
     }
-    for (const std::string& frame :
-         Client::Tests::CompareOrRecord(part, played, Client::Tests::PressGroupHeader(group)))
+    for (const std::string& frame : Client::Tests::CompareOrRecord(part, Client::Tests::JoinedAsRecorded(part, played),
+                                                                   Client::Tests::PressGroupHeader(group)))
         ADD_FAILURE() << frame;
 }
 

@@ -1,5 +1,8 @@
 #include "Hud/GameInventoryHud.h"
+#include "Hud/GamePersonalShopWindow.h"
 #include "Hud/GridNumbersView.h"
+#include "Hud/PersonalShopView.h"
+#include "Kernel/WindowLayouts.h"
 
 #include "Core/Expected.h"
 #include "Core/PixelSize.h"
@@ -8,10 +11,6 @@
 #include "Tables/TextTable.h"
 #include "Math/RoundedMath.h"
 #include "Render/SpriteBatch.h"
-#include "Render/SpriteVertex.h"
-#include "Render/Text/FontSet.h"
-#include "Render/Text/TextStyle.h"
-#include "Render/PackedColor.h"
 #include "Ui/GameHudContext.h"
 #include "Ui/PanelRegistry.h"
 #include "Kernel/OwnInventory.h"
@@ -30,6 +29,7 @@
 
 #include <gtest/gtest.h>
 
+#include <array>
 #include <cstddef>
 #include <cstdint>
 #include <memory>
@@ -37,37 +37,27 @@
 #include <string>
 #include <vector>
 
-using Client::Render::PackedColor;
-
 // The personal shops' window (0x5f3030) and its grid in the items' and numbers' passes (0x5f7821 and 0x5f7af9; CL9
 // milestone 7, phase 6a) in Lorencia (0) and Devias (2), against the ASM: the own one closed and open, another's and
 // with no mode. The titles, the texts and the items are made up.
 namespace
 {
 using Client::Crt::CrtRandom;
+using Client::Hud::PersonalShopView;
 using Client::Kernel::ItemState;
 using Client::Math::RoundedSin;
-using Client::Render::Color;
 using Client::Render::SpriteBatch;
-using Client::Render::Text::FontKind;
 using Client::Ui::GameHudContext;
 
 constexpr std::uint32_t Seed = 0x5f30;
 constexpr Client::Core::PixelSize Screen640{640, 480};
 // 0x5f306e: the corner, (0x104, 0).
 constexpr int Left = 0x104;
-constexpr float LeftF = 260.0f;
 // A 1 × 3 staff (0x0a05): its model (0xc17) draws two rand() without the 3D pass, as in the inventory.
 constexpr std::uint16_t StaffType = 0x0a05;
 constexpr int StaffRandoms = 2;
 // The potion (0x1c00) with 2 or more shows the durability.
 constexpr std::uint16_t PotionType = 0x1c00;
-// The window's background (0x5ee220), Item_Money, the empty cell and text_button.
-constexpr std::uint16_t BackTop = 0x104;
-constexpr std::uint16_t BackBottom = 0x105;
-constexpr std::uint16_t MoneyBox = 0x10f;
-constexpr std::uint16_t EmptyBox = 0x115;
-constexpr std::uint16_t TextButton = 0x659;
 
 std::uint32_t Drawn(CrtRandom from, const CrtRandom& to)
 {
@@ -79,88 +69,6 @@ std::uint32_t Drawn(CrtRandom from, const CrtRandom& to)
     }
     return 0xffffffffu;
 }
-
-std::vector<std::uint16_t> SlotsOf(const SpriteBatch& sprites)
-{
-    std::vector<std::uint16_t> slots;
-    for (const Client::Render::DrawCommand& command : sprites.Commands())
-    {
-        if (!command.texture || command.texture == Client::Tests::TextMarkerSlot)
-            continue;
-        for (std::size_t quad = 0; quad < command.vertexCount / 6; ++quad)
-            slots.push_back(command.texture->value);
-    }
-    return slots;
-}
-
-struct Corners
-{
-    Client::Render::SpriteVertex first;
-    Client::Render::SpriteVertex third;
-};
-
-// The quad `index` of the slot, or of the untextured ones (0x621aa0) with `slot` empty.
-std::optional<Corners> NthQuadOf(const SpriteBatch& sprites, std::optional<std::uint16_t> slot, std::size_t index = 0)
-{
-    const auto vertices = sprites.Vertices();
-    std::size_t seen = 0;
-    for (const Client::Render::DrawCommand& command : sprites.Commands())
-    {
-        const bool match = slot ? command.texture && command.texture->value == *slot : !command.texture;
-        if (!match)
-            continue;
-        for (std::size_t quad = 0; quad < command.vertexCount / 6; ++quad)
-        {
-            const std::size_t first = command.firstVertex + quad * 6;
-            if (seen++ == index)
-                return Corners{vertices[first], vertices[first + 2]};
-        }
-    }
-    return std::nullopt;
-}
-
-void ExpectQuad(const SpriteBatch& sprites, std::optional<std::uint16_t> slot, std::size_t index, float x, float y,
-                float width, float height)
-{
-    SCOPED_TRACE(slot.value_or(0));
-    SCOPED_TRACE(index);
-    const auto quad = NthQuadOf(sprites, slot, index);
-    ASSERT_TRUE(quad.has_value());
-    constexpr float Tolerance = 1e-3f;
-    EXPECT_NEAR(quad->first.x, x, Tolerance);
-    EXPECT_NEAR(quad->first.y, 480.0f - y, Tolerance);
-    EXPECT_NEAR(quad->third.x, x + width, Tolerance);
-    EXPECT_NEAR(quad->third.y, 480.0f - y - height, Tolerance);
-}
-
-std::vector<Client::Render::BlendMode> TextBlendsOf(const SpriteBatch& sprites)
-{
-    std::vector<Client::Render::BlendMode> blends;
-    for (const Client::Render::DrawCommand& command : sprites.Commands())
-    {
-        if (command.texture != Client::Tests::TextMarkerSlot)
-            continue;
-        for (std::size_t quad = 0; quad < command.vertexCount / 6; ++quad)
-            blends.push_back(command.blend);
-    }
-    return blends;
-}
-
-struct Expected
-{
-    std::string text;
-    int x;
-    int y;
-    PackedColor color;
-    PackedColor background;
-    // The columns of 0x467060's box, or 0 without a box.
-    int columns;
-};
-
-// sin(0) = 0: the pulsing warning's alpha, 275 clamped to 255.
-constexpr PackedColor Pulse{0xff0000d2u};
-constexpr PackedColor Lines{0xff96dcffu};
-constexpr PackedColor LinesBack{0xff141414u};
 
 // The game's world, on the heap.
 struct ShopWorld
@@ -230,7 +138,12 @@ protected:
     {
         Client::Ui::PanelRegistry panels(shop->world, random);
         GameHudContext context = Context();
-        return Client::Hud::DrawThePersonalShopWindow(context, panels);
+        const Client::Hud::PersonalShopPorts ports{.show = [this](const PersonalShopView& shown)
+                                                   {
+                                                       view = shown;
+                                                       return std::optional<Client::Kernel::PersonalShopLayout>{};
+                                                   }};
+        return Client::Hud::DrawThePersonalShopWindow(context, panels, &ports);
     }
 
     Client::Core::Expected<void, std::string> GridItems()
@@ -244,33 +157,15 @@ protected:
     {
         Client::Ui::PanelRegistry panels(shop->world, random);
         GameHudContext context = Context();
-        const Client::Hud::GridNumbersPorts ports{.show = [this](const Client::Hud::GridNumbersView& view)
-                                                  { numbers = view; }};
+        const Client::Hud::GridNumbersPorts ports{.show = [this](const Client::Hud::GridNumbersView& shown)
+                                                  { numbers = shown; }};
         return Client::Hud::DrawTheGridNumbers(context, panels, nullptr, &ports);
-    }
-
-    void ExpectTexts(const std::vector<Expected>& expected)
-    {
-        ASSERT_EQ(text.texts.size(), expected.size());
-        for (std::size_t at = 0; at < expected.size(); ++at)
-        {
-            SCOPED_TRACE(at);
-            EXPECT_EQ(text.texts[at].text, expected[at].text);
-            EXPECT_EQ(text.texts[at].x, expected[at].x);
-            EXPECT_EQ(text.texts[at].y, expected[at].y);
-            EXPECT_EQ(text.texts[at].style.font, FontKind::Bold);
-            EXPECT_EQ(text.texts[at].style.colors.text, expected[at].color);
-            EXPECT_EQ(text.texts[at].style.colors.background, expected[at].background);
-            EXPECT_EQ(text.texts[at].windowed, expected[at].columns != 0);
-            if (expected[at].columns != 0)
-            {
-                EXPECT_EQ(text.texts[at].columns, expected[at].columns);
-            }
-        }
     }
 
     std::unique_ptr<ShopWorld> shop;
     Client::Hud::GridNumbersView numbers;
+    // What the window's port was last given.
+    std::optional<PersonalShopView> view;
     CrtRandom random{Seed};
     std::optional<Client::Audio::SoundId> sound;
     SpriteBatch sprites;
@@ -280,25 +175,26 @@ protected:
     bool withTexts = true;
 };
 
-std::vector<std::uint16_t> EmptyGrid()
-{
-    return std::vector<std::uint16_t>(32, EmptyBox);
-}
+using Lines5 = std::array<std::string, 5>;
+using Lines2 = std::array<std::string, 2>;
+
+const Lines5 OwnLines{"propia uno", "dos", "tres", "propia cuatro", "propia cinco"};
+const Lines5 OtherLines{"ajena uno", "dos", "tres", "ajena cuatro", "ajena cinco"};
+const Lines2 Pulsing{"late uno", "late dos"};
 
 // With both closed, 0x5f3030 only queries the byte (no rand()) and does not set the corner.
-TEST_P(GamePersonalShopWindowTest, ClosedItDrawsNothing)
+TEST_P(GamePersonalShopWindowTest, ClosedItShowsNothing)
 {
     ASSERT_TRUE(Window().HasValue());
-    EXPECT_TRUE(SlotsOf(sprites).empty());
-    EXPECT_TRUE(text.texts.empty());
+    EXPECT_FALSE(view.has_value());
     EXPECT_EQ(Shops().windowX, 0);
     EXPECT_EQ(random.State(), CrtRandom(Seed).State());
 }
 
-// The own one closed and without a title: the corner, the background, the red untextured stripe with the 560 in white,
-// Item_Money with the 1105, the grid, the two buttons (the close one in gray), the pulsing warning, the own one's five
-// lines and the two that pulse. All in bold, no rand().
-TEST_P(GamePersonalShopWindowTest, TheClosedOwnShopDrawsItsStatusAndItsButtons)
+// The own one closed and without a title: the corner, the strip with 560 (the letter step, 12 in 640, plus 2 high),
+// 1105 as the title, the 32 empty cells, the two buttons, the pulsing warning, the own one's five lines and the two
+// that pulse. No rand(); the blend ends off.
+TEST_P(GamePersonalShopWindowTest, TheClosedOwnShopShowsItsStatusAndItsButtons)
 {
     OpenTheShop(Client::Kernel::OwnShopView);
     // 0x5f7440 leaves blending off before the windows.
@@ -307,45 +203,26 @@ TEST_P(GamePersonalShopWindowTest, TheClosedOwnShopDrawsItsStatusAndItsButtons)
 
     EXPECT_EQ(Shops().windowX, Left);
     EXPECT_EQ(Shops().windowY, 0);
-    std::vector<std::uint16_t> expected{BackTop, BackBottom, MoneyBox};
-    for (const std::uint16_t box : EmptyGrid())
-        expected.push_back(box);
-    expected.push_back(TextButton);
-    expected.push_back(TextButton);
-    EXPECT_EQ(SlotsOf(sprites), expected);
-    // 0x5f3140..0x5f318a: 150 wide and the letter step (12 in 640) plus 2 high, in (0.6, 0, 0, 0.8).
-    ExpectQuad(sprites, std::nullopt, 0, LeftF + 20.0f, 48.0f, 150.0f, 14.0f);
-    EXPECT_EQ(NthQuadOf(sprites, std::nullopt)->first.color, (Color{0.6f, 0.0f, 0.0f, 0.8f}));
-    ExpectQuad(sprites, MoneyBox, 0, LeftF + 20.0f, 65.0f, 150.0f, 24.0f);
-    ExpectQuad(sprites, EmptyBox, 0, LeftF + 15.0f, 110.0f, 20.0f, 20.0f);
-    ExpectQuad(sprites, EmptyBox, 31, LeftF + 15.0f + 140.0f, 170.0f, 20.0f, 20.0f);
-    ExpectQuad(sprites, TextButton, 0, LeftF + 30.0f, 396.0f, 56.0f, 24.0f);
-    ExpectQuad(sprites, TextButton, 1, LeftF + 105.0f, 396.0f, 56.0f, 24.0f);
-    EXPECT_EQ(NthQuadOf(sprites, TextButton)->first.color, (Color{1.0f, 1.0f, 1.0f, 1.0f}));
-
-    ExpectTexts({{"Tienda", Left + 0x23, 0xc, PackedColor{0xffdcdcdcu}, PackedColor{0xff141414u}, 120},
-                 {"cerrada", Left + 0x14, 0x32, PackedColor{0xffffffffu}, PackedColor{}, 150},
-                 {"sin titulo", Left + 0x14, 0x48, PackedColor{0xff0de90du}, PackedColor{}, 150},
-                 {"abrir", Left + 0x20, 0x193, PackedColor{0xff19ccffu}, PackedColor{}, 52},
-                 {"cerrar", Left + 0x6b, 0x193, PackedColor{0xffaaaaaau}, PackedColor{}, 52},
-                 {"ojo", Left + 0x1e, 0xe6, Pulse, LinesBack, 0},
-                 {"propia uno", Left + 0x1e, 0xf5, Lines, LinesBack, 0},
-                 {"dos", Left + 0x1e, 0x104, Lines, LinesBack, 0},
-                 {"tres", Left + 0x1e, 0x113, Lines, LinesBack, 0},
-                 {"propia cuatro", Left + 0x1e, 0x122, Lines, LinesBack, 0},
-                 {"propia cinco", Left + 0x1e, 0x131, Lines, LinesBack, 0},
-                 {"late uno", Left + 0x1e, 0x14a, Pulse, LinesBack, 0},
-                 {"late dos", Left + 0x1e, 0x159, Pulse, LinesBack, 0}});
-    // The title without blending (that of 0x5f7440), the others in the normal one; it ends without blending.
-    std::vector<Client::Render::BlendMode> blends(13, Client::Render::BlendMode::Alpha);
-    blends[0] = Client::Render::BlendMode::Opaque;
-    EXPECT_EQ(TextBlendsOf(sprites), blends);
+    ASSERT_TRUE(view.has_value());
+    EXPECT_EQ(view->title, "Tienda");
+    EXPECT_TRUE(view->own);
+    EXPECT_FALSE(view->open);
+    EXPECT_EQ(view->status, "cerrada");
+    EXPECT_EQ(view->statusHeight, 14);
+    EXPECT_EQ(view->name, "sin titulo");
+    EXPECT_EQ(view->cells.size(), 32u);
+    EXPECT_EQ(view->openLabel, "abrir");
+    EXPECT_EQ(view->closeLabel, "cerrar");
+    EXPECT_EQ(view->pulseAlpha, 255);
+    EXPECT_EQ(view->warning, "ojo");
+    EXPECT_TRUE(view->linesShown);
+    EXPECT_EQ(view->lines, OwnLines);
+    EXPECT_EQ(view->pulsingLines, Pulsing);
     EXPECT_EQ(sprites.Blend(), Client::Render::BlendMode::Opaque);
     EXPECT_EQ(random.State(), CrtRandom(Seed).State());
 }
 
-// The own one open with a title: the green stripe with the 1103 in 0xbe000000, the title in Item_Money, the apply
-// button (1106) and the close one in the buttons' color. With the clock, the warning and the last two pulse.
+// The own one open with a title: 1103, the title and the apply button (1106). With the clock, the warnings pulse.
 TEST_P(GamePersonalShopWindowTest, TheOpenOwnShopShowsItsTitle)
 {
     OpenTheShop(Client::Kernel::OwnShopView);
@@ -354,26 +231,18 @@ TEST_P(GamePersonalShopWindowTest, TheOpenOwnShopShowsItsTitle)
     worldClock = 1000.0f;
     ASSERT_TRUE(Window().HasValue());
 
-    EXPECT_EQ(NthQuadOf(sprites, std::nullopt)->first.color, (Color{0.1f, 0.8f, 0.1f, 0.6f}));
     const double alpha = RoundedSin(1000.0 * static_cast<double>(0.005f)) * 200.0 + 275.0;
-    const PackedColor pulse{(static_cast<std::uint32_t>(static_cast<std::int32_t>(alpha)) << 24u) + 0xd2u};
-    ExpectTexts({{"Tienda", Left + 0x23, 0xc, PackedColor{0xffdcdcdcu}, PackedColor{0xff141414u}, 120},
-                 {"abierta", Left + 0x14, 0x32, PackedColor{0xbe000000u}, PackedColor{}, 150},
-                 {"Ofertas del dia", Left + 0x14, 0x48, PackedColor{0xff0de90du}, PackedColor{}, 150},
-                 {"aplicar", Left + 0x20, 0x193, PackedColor{0xff19ccffu}, PackedColor{}, 52},
-                 {"cerrar", Left + 0x6b, 0x193, PackedColor{0xff19ccffu}, PackedColor{}, 52},
-                 {"ojo", Left + 0x1e, 0xe6, pulse, LinesBack, 0},
-                 {"propia uno", Left + 0x1e, 0xf5, Lines, LinesBack, 0},
-                 {"dos", Left + 0x1e, 0x104, Lines, LinesBack, 0},
-                 {"tres", Left + 0x1e, 0x113, Lines, LinesBack, 0},
-                 {"propia cuatro", Left + 0x1e, 0x122, Lines, LinesBack, 0},
-                 {"propia cinco", Left + 0x1e, 0x131, Lines, LinesBack, 0},
-                 {"late uno", Left + 0x1e, 0x14a, pulse, LinesBack, 0},
-                 {"late dos", Left + 0x1e, 0x159, pulse, LinesBack, 0}});
+    ASSERT_TRUE(view.has_value());
+    EXPECT_TRUE(view->open);
+    EXPECT_EQ(view->status, "abierta");
+    EXPECT_EQ(view->name, "Ofertas del dia");
+    EXPECT_EQ(view->openLabel, "aplicar");
+    EXPECT_EQ(view->closeLabel, "cerrar");
+    EXPECT_EQ(static_cast<int>(view->pulseAlpha), static_cast<std::int32_t>(alpha));
     EXPECT_EQ(random.State(), CrtRandom(Seed).State());
 }
 
-// Another's: without the stripe or the buttons; the title of the shop being looked at even if empty (0x5f32e5) and the
+// Another's: without the strip or the buttons; the title of the shop being looked at even if empty (0x5f32e5) and the
 // other's lines.
 TEST_P(GamePersonalShopWindowTest, TheOtherShopShowsItsNameAndItsLines)
 {
@@ -382,21 +251,15 @@ TEST_P(GamePersonalShopWindowTest, TheOtherShopShowsItsNameAndItsLines)
     ASSERT_TRUE(Window().HasValue());
 
     EXPECT_EQ(Shops().windowX, Left);
-    std::vector<std::uint16_t> expected{BackTop, BackBottom, MoneyBox};
-    for (const std::uint16_t box : EmptyGrid())
-        expected.push_back(box);
-    EXPECT_EQ(SlotsOf(sprites), expected);
-    EXPECT_FALSE(NthQuadOf(sprites, std::nullopt).has_value());
-    ExpectTexts({{"Tienda", Left + 0x23, 0xc, PackedColor{0xffdcdcdcu}, PackedColor{0xff141414u}, 120},
-                 {"", Left + 0x14, 0x48, PackedColor{0xff0de90du}, PackedColor{}, 150},
-                 {"ojo", Left + 0x1e, 0xe6, Pulse, LinesBack, 0},
-                 {"ajena uno", Left + 0x1e, 0xf5, Lines, LinesBack, 0},
-                 {"dos", Left + 0x1e, 0x104, Lines, LinesBack, 0},
-                 {"tres", Left + 0x1e, 0x113, Lines, LinesBack, 0},
-                 {"ajena cuatro", Left + 0x1e, 0x122, Lines, LinesBack, 0},
-                 {"ajena cinco", Left + 0x1e, 0x131, Lines, LinesBack, 0},
-                 {"late uno", Left + 0x1e, 0x14a, Pulse, LinesBack, 0},
-                 {"late dos", Left + 0x1e, 0x159, Pulse, LinesBack, 0}});
+    ASSERT_TRUE(view.has_value());
+    EXPECT_FALSE(view->own);
+    EXPECT_EQ(view->statusHeight, 0);
+    EXPECT_EQ(view->name, "");
+    EXPECT_EQ(view->openLabel, "");
+    EXPECT_EQ(view->closeLabel, "");
+    EXPECT_EQ(view->cells.size(), 32u);
+    EXPECT_EQ(view->lines, OtherLines);
+    EXPECT_EQ(view->pulsingLines, Pulsing);
     EXPECT_EQ(random.State(), CrtRandom(Seed).State());
 }
 
@@ -406,9 +269,11 @@ TEST_P(GamePersonalShopWindowTest, WithoutAModeOnlyTheWarningIsWritten)
     OpenTheShop(Client::Kernel::NoShopView);
     ASSERT_TRUE(Window().HasValue());
 
-    ExpectTexts({{"Tienda", Left + 0x23, 0xc, PackedColor{0xffdcdcdcu}, PackedColor{0xff141414u}, 120},
-                 {"sin titulo", Left + 0x14, 0x48, PackedColor{0xff0de90du}, PackedColor{}, 150},
-                 {"ojo", Left + 0x1e, 0xe6, Pulse, LinesBack, 0}});
+    ASSERT_TRUE(view.has_value());
+    EXPECT_EQ(view->title, "Tienda");
+    EXPECT_EQ(view->name, "sin titulo");
+    EXPECT_EQ(view->warning, "ojo");
+    EXPECT_FALSE(view->linesShown);
 }
 
 TEST_P(GamePersonalShopWindowTest, WithoutTheTextsItCuts)
@@ -418,6 +283,7 @@ TEST_P(GamePersonalShopWindowTest, WithoutTheTextsItCuts)
     const auto drawn = Window();
     ASSERT_FALSE(drawn.HasValue());
     EXPECT_NE(drawn.Error().find("0x5f30f9"), std::string::npos) << drawn.Error();
+    EXPECT_FALSE(view.has_value());
 }
 
 // 0x5f77f6..0x5f7821: the grid's staff at (x + 15 + 20, y + 110) draws its model's rand(), after those of the open
