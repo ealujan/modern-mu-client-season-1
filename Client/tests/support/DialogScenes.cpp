@@ -5,6 +5,8 @@
 #include "Core/Expected.h"
 #include "Core/PixelSize.h"
 #include "Events/Crywolf/CrywolfFill.h"
+#include "Events/EventsState.h"
+#include "Events/Crywolf/CrywolfView.h"
 #include "Guild/GuildDrawing.h"
 #include "Hud/Dialogs/GameDialogDrawing.h"
 #include "Hud/GameHud.h"
@@ -316,6 +318,36 @@ std::string DialogProbeOf(const Kernel::WorldState& world)
 
 namespace
 {
+// The Crywolf notice's banner is its document's (held against its recording by test_season1_crywolf): it goes into the
+// batch as the recording has it, so that what the panels' dialog leaves shows in what goes out with it.
+Core::Expected<void, std::string> DrawTheCrywolfBanner(Ui::GameHudContext& context)
+{
+    const Events::Crywolf::CrywolfPorts banner{
+        .show = [&context](Events::Crywolf::CrywolfLayer, const Events::Crywolf::CrywolfViews& views)
+        {
+            const Events::Crywolf::CrywolfView& view = *views.state;
+            context.sprites.Quad(
+                Render::OriginalQuad{.slot = Render::TextureSlot{static_cast<std::uint16_t>(0x6b6 + view.banner)},
+                                     .x = view.bannerLeft,
+                                     .y = 50.0f,
+                                     .width = 329.0f,
+                                     .height = 94.0f,
+                                     .u = 0.0f,
+                                     .v = 0.0f,
+                                     .du = 0.642578125f,
+                                     .dv = 0.734375f,
+                                     .scaleSize = true,
+                                     .scalePosition = true,
+                                     .alpha = view.bannerAlpha});
+            return false;
+        }};
+    Events::EventsState& events = context.world.States().events;
+    const Events::Crywolf::CrywolfPorts* before = std::exchange(events.crywolfPorts, &banner);
+    auto done = Events::Crywolf::DrawTheCrywolfInterface(context, events);
+    events.crywolfPorts = before;
+    return done;
+}
+
 // The piece the frame draws after `state`'s (GameInterfacePass.cpp's stage list): the tooltips after the dialogs (a
 // skill's), the first piece of steps 19 to 31 of the HUD's stage that draws after the panels' dialog (step 18; the map
 // banner is off, the bar's layers are documents, so it is the Crywolf interface's notice, step 21), the set label after
@@ -338,7 +370,7 @@ Core::Expected<void, std::string> DrawTheNextPiece(DialogScene& scene, const Dia
     {
         PrepareTheNextPiece(scene.world, DialogPiece::PanelDialog);
         const Ui::HudCanvasScope canvas(context, Render::Canvas::Hud);
-        return Events::Crywolf::DrawTheCrywolfInterface(context, scene.world.States().events);
+        return DrawTheCrywolfBanner(context);
     }
     case DialogPiece::Move:
     {
