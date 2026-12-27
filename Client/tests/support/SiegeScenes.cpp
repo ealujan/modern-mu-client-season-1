@@ -34,7 +34,7 @@
 #include "Ui/UiCanvas.h"
 #include "support/DialogScenes.h"
 #include "support/EventMaps.h"
-#include "support/FakeGlyphRasterizer.h"
+#include "support/FontRecord.h"
 #include "support/FakeTextureStore.h"
 #include "support/GameHudContexts.h"
 #include "support/InventoryScenes.h"
@@ -49,6 +49,7 @@
 #include <array>
 #include <bit>
 #include <format>
+#include <memory>
 #include <optional>
 #include <span>
 #include <string>
@@ -128,9 +129,12 @@ struct Canvas2d
     Crt::CrtRandom random{Seed};
     std::optional<Audio::SoundId> sound;
     Render::SpriteBatch sprites;
-    FakeGlyphRasterizer letters;
+    FontRecord fonts;
+    // The fake letters, which also keep each text's font.
+    std::unique_ptr<Render::Text::IGlyphRasterizer> letters{
+        std::move(fonts.Letters()(Render::ScreenLayout::For({1920, 1080}))).Value()};
     FakeTextureStore store;
-    Render::Text::TextCache cache{letters, store};
+    Render::Text::TextCache cache{*letters, store};
     RecordingSink sink;
     Core::Log log{sink, Core::LogLevel::Debug};
     Render::Frame::TextCacheDrawer drawer{cache, sprites, log};
@@ -142,6 +146,28 @@ struct Canvas2d
                           { return InventoryTextureName(store, slot); });
     }
 };
+std::string Hex(std::string_view bytes)
+{
+    std::string hex;
+    for (const char byte : bytes)
+        hex += std::format("{:02x}", static_cast<std::uint8_t>(byte));
+    return hex;
+}
+
+// Each of the `texts` (their bytes in hex) as the name of its font and its bytes.
+std::string FontsOf(const FontRecord& fonts, const std::vector<std::string>& texts)
+{
+    std::string named;
+    for (const std::string& drawn : fonts.Drawn())
+    {
+        const std::size_t colon = drawn.find(": ");
+        const std::string hex = Hex(std::string_view(drawn).substr(colon + 2));
+        if (std::ranges::find(texts, hex) != texts.end())
+            named += drawn.substr(0, colon) + ":" + hex + ",";
+    }
+    return named.empty() ? std::string("-") : named;
+}
+
 // The skill bar asks for the tooltip through a plain function: what it was asked, with the batch it would draw on.
 std::string& TooltipAsked()
 {
@@ -263,6 +289,8 @@ SiegeDrawn SiegeScene::DrawThePiece(SiegePiece piece, Core::PixelSize screen)
     CastleSiege::CastleSiegeState& castle = world.States().castleSiege;
     context.tickCount = castle.siegeBattleUi.clock.tick + inputs.elapsed;
     SiegeDrawn drawn;
+    // The holders' rand(): what the HUD with the object spends over the HUD without it.
+    std::uint64_t holdersRandoms = 0;
     switch (piece)
     {
     case SiegePiece::Minimap:
@@ -327,6 +355,7 @@ SiegeDrawn SiegeScene::DrawThePiece(SiegePiece piece, Core::PixelSize screen)
                 texts.erase(found);
         }
         canvas.text.drawn = std::move(texts);
+        holdersRandoms = RandomsBetween(without.random.State(), canvas.random.State());
         break;
     }
     case SiegePiece::Clock:
@@ -341,8 +370,10 @@ SiegeDrawn SiegeScene::DrawThePiece(SiegePiece piece, Core::PixelSize screen)
     std::string texts;
     for (const std::string& text : canvas.text.drawn)
         texts += text + ",";
-    drawn.after = std::format("rand={:08x} {} texts={}", piece == SiegePiece::Holders ? 0 : canvas.random.State(),
-                              StateText(world), texts.empty() ? "-" : texts);
+    const std::string randoms = piece == SiegePiece::Holders ? std::format("+{}", holdersRandoms)
+                                                             : std::format("{:08x}", canvas.random.State());
+    drawn.after = std::format("rand={} {} fonts={} texts={}", randoms, StateText(world),
+                              FontsOf(canvas.fonts, canvas.text.drawn), texts.empty() ? "-" : texts);
     if (piece == SiegePiece::Skill)
         drawn.after += TooltipAsked();
     return drawn;
