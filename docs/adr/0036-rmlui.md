@@ -381,3 +381,9 @@ local one is the shared build of 6.3; CI's static Linux triplet adds roughly the
   +0.05 and +0.20 ms on OpenGL and +0.10, +0.10 and +0.37 ms on SDL GPU, within the 1.0 ms gate. With a `<mu-img>` for
   each glyph it was +0.24, +1.06 and +4.38 ms on OpenGL and +0.21, +4.11 and +17.17 ms on SDL GPU. It was measured on a
   machine with other work (load about 4).
+  The real client agrees on the labels and the numbers (2026-12-27): 0 px against the base's `Main`, over a black world,
+  in the names (monster, NPC, floor items with Alt, 60 of them) and the numbers (normal, excellent, critical, double,
+  miss, the hero's, several at once, each at three moments) on OpenGL and SDL GPU at 1024 × 768 and 1920 × 1080, also
+  at 75 % interface size and at 75 % render scale on SDL GPU; and the same packets and screens after the clicks on an
+  item's name, a monster and an NPC. The clock and the numbers' moment are held still by a capture patch. A gate's text
+  and the life stone's bars are not reached with the fake server: `test_world_label_pixels` holds them offscreen.
