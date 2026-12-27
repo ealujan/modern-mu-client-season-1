@@ -12,7 +12,6 @@
 #include "Kernel/WorldState.h"
 #include "Models/LogicalAccess.h"
 #include "PetTrainer/PetTrainer.h"
-#include "PetTrainer/TrainerViewDrawing.h"
 #include "PetTrainer/TrainerViews.h"
 #include "Render/PackedColor.h"
 #include "Render/SpriteBatch.h"
@@ -408,14 +407,15 @@ Core::Expected<void, std::string> FillTheBox(Ui::GameHudContext& context, const 
     return FillTheHelp(context, layout.boxClose, CloseHelpText, "0x44dba1", view.closeHelp);
 }
 
-// The menu's and the recovery's view to its port, or drawn without one.
+// The menu's and the recovery's view to its port; without one, nothing is drawn.
 void ShowTheSmallWindow(Ui::GameHudContext& context, const TrainerSmallView& view, const TrainerPorts& ports)
 {
     Kernel::TrainerLayout& layout = context.world.GameUi().npcLayouts.trainer;
-    if (!ports.showSmall)
-        DrawTheTrainerSmallView(context, view, layout);
-    else if (const std::optional<Kernel::TrainerLayout> placed = ports.showSmall(view))
-        layout = *placed;
+    if (ports.showSmall)
+    {
+        if (const std::optional<Kernel::TrainerLayout> placed = ports.showSmall(view))
+            layout = *placed;
+    }
     // What the ported window left for the next piece: white, the Alpha blend, the alpha test and the texture.
     context.sprites.SetColor(White);
     context.sprites.SetBlend(Render::BlendMode::Alpha);
@@ -424,10 +424,11 @@ void ShowTheSmallWindow(Ui::GameHudContext& context, const TrainerSmallView& vie
 void ShowTheBox(Ui::GameHudContext& context, const TrainerBoxView& view, const TrainerPorts& ports)
 {
     Kernel::TrainerLayout& layout = context.world.GameUi().npcLayouts.trainer;
-    if (!ports.showBox)
-        DrawTheTrainerBoxView(context, view, layout);
-    else if (const std::optional<Kernel::TrainerLayout> placed = ports.showBox(view))
-        layout = *placed;
+    if (ports.showBox)
+    {
+        if (const std::optional<Kernel::TrainerLayout> placed = ports.showBox(view))
+            layout = *placed;
+    }
     // White and, after a help's box, the blend it found, set again (with its alpha test and the texture).
     context.sprites.SetColor(White);
     if (view.mixHelp.shown || view.closeHelp.shown)

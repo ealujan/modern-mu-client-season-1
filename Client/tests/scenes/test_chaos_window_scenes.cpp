@@ -10,6 +10,7 @@
 #include "Kernel/HudState.h"
 #include "Kernel/NpcGrids.h"
 #include "Npc/NpcTexts.h"
+#include "PetTrainer/TrainerViews.h"
 #include "Kernel/PetStats.h"
 #include "Kernel/OwnCharacterRecord.h"
 #include "Kernel/TradeState.h"
@@ -98,11 +99,6 @@ std::filesystem::path DataOf(const Window& window, std::string_view name)
     return Client::Tests::RecordedDataDir() / "shop" / window.folder / name;
 }
 
-constexpr std::string_view QuadsHeader =
-    "shop Task 12: the window's quads at stage 18 (the Right canvas) with each state's exit of the batch.";
-constexpr std::string_view AfterHeader =
-    "shop Task 12: what each state leaves after its draw: rand(), the DC, the corners, the mouse, the price the mix\n"
-    "button reads, the texts in hex, their fonts and colours (styles=) and the window's own fields.";
 constexpr std::string_view HandOffHeader =
     "shop Task 12: the batch at the window's draw. \"in <state>\" and \"out <state>\" are its entry and exit in the\n"
     "recording's scene; \"in frame <name>\" and \"out frame <name>\" the ones of a real GuiScene frame.";
@@ -113,10 +109,10 @@ constexpr std::string_view HandOffHeader =
     return Client::Tests::WithoutTheTexts(after.substr(0, after.find(" styles=")));
 }
 
-// The chaos box is drawn by its document: its quads.txt is what the ported window drew, which its pixel test reads, and
-// here only what each draw leaves is compared (the texts are the view test's).
-void ExpectWhatTheBoxLeaves(const Window& window, const std::vector<RecordedCase>& drawn,
-                            const std::vector<std::string>& after)
+// Both windows are drawn by their documents: their quads.txt is what the ported windows drew, which their pixel tests
+// read, and here only what each draw leaves is compared (the texts are the view tests').
+void ExpectWhatTheWindowsLeave(const Window& window, const std::vector<RecordedCase>& drawn,
+                               const std::vector<std::string>& after)
 {
     const std::vector<RecordedCase> quads = Client::Tests::ReadRecordedCases(DataOf(window, "quads.txt"));
     const std::vector<std::string> recorded = Client::Tests::ReadLines(DataOf(window, "after.txt"));
@@ -150,7 +146,7 @@ protected:
     Client::Tables::GameData m_data;
 };
 
-TEST_F(ChaosRecordingTest, TheWindowsDrawAndLeaveWhatWasRecorded)
+TEST_F(ChaosRecordingTest, TheWindowsLeaveWhatWasRecorded)
 {
     for (const Window& window : Windows)
     {
@@ -161,24 +157,13 @@ TEST_F(ChaosRecordingTest, TheWindowsDrawAndLeaveWhatWasRecorded)
             for (const Client::Core::PixelSize screen : Screens)
             {
                 const PieceDrawing drawing = Drawn(state, screen);
-                const bool nothing = window.piece == ShopPiece::ChaosBox || state.name.ends_with("-cerrado");
-                EXPECT_EQ(drawing.vertices.empty(), nothing) << state.name;
+                EXPECT_TRUE(drawing.vertices.empty()) << state.name;
                 quads.push_back(
                     {.name = state.name, .screen = screen, .vertices = drawing.vertices, .handOff = drawing.out});
                 after.push_back(std::format("{} {}x{} {}", state.name, screen.width, screen.height, drawing.after));
             }
         }
-        if (window.piece == ShopPiece::ChaosBox)
-        {
-            ExpectWhatTheBoxLeaves(window, quads, after);
-            continue;
-        }
-        for (const std::string& differ :
-             Client::Tests::CompareOrRecord(DataOf(window, "quads.txt"), quads, QuadsHeader))
-            ADD_FAILURE() << window.folder << " " << differ;
-        for (const std::string& differ :
-             Client::Tests::CompareOrRecord(DataOf(window, "after.txt"), after, AfterHeader))
-            ADD_FAILURE() << window.folder << " " << differ;
+        ExpectWhatTheWindowsLeave(window, quads, after);
     }
 }
 
@@ -215,9 +200,7 @@ TEST_F(ChaosRecordingTest, EveryStateDiffersFromItsTwin)
             for (const Client::Core::PixelSize screen : Screens)
             {
                 PieceDrawing& drawing = ofState.drawings.emplace_back(Drawn(state, screen));
-                if (window.piece != ShopPiece::ChaosBox)
-                    continue;
-                // What the ported box drew and wrote.
+                // What the ported window drew and wrote.
                 const std::size_t at = (looks.size() - 1) * Screens.size() + ofState.drawings.size() - 1;
                 drawing.vertices = recorded.at(at).vertices;
                 drawing.after = after.at(at);
@@ -1132,6 +1115,141 @@ TEST_F(ChaosPressTest, TheChaosBoxIsDrawnAtItsTurn)
     EXPECT_TRUE(m_guiPoints[shown[1].second].drew);
     EXPECT_GT(m_guiPoints[shown[1].second].vertices, 6u * 32u);
     EXPECT_EQ(shown[1].second + 1, shown[2].second);
+}
+
+// The trainer's two documents are drawn at their turn: after the inventory and before the siege weapon, the next
+// window.
+class TrainerDocumentTest : public TrainerPressTest
+{
+protected:
+    void ExpectTheTrainerAtItsTurn(bool box)
+    {
+        std::vector<std::pair<std::string_view, std::size_t>> shown;
+        Client::Session::RuntimeStates& states = m_world->States();
+        states.inventoryPorts.show = [this, &shown, show = states.inventoryPorts.show](
+                                         Client::Hud::InventoryLayer layer, const Client::Hud::InventoryView& view)
+        {
+            if (layer == Client::Hud::InventoryLayer::Window)
+                shown.emplace_back("inventory", m_guiPoints.size());
+            show(layer, view);
+        };
+        Client::PetTrainer::TrainerPorts& ports = states.npcWindows.trainerPorts;
+        ports.showSmall = [this, &shown, show = ports.showSmall](const Client::PetTrainer::TrainerSmallView& view)
+        {
+            shown.emplace_back("trainer", m_guiPoints.size());
+            return show(view);
+        };
+        ports.showBox = [this, &shown, show = ports.showBox](const Client::PetTrainer::TrainerBoxView& view)
+        {
+            shown.emplace_back("trainer", m_guiPoints.size());
+            return show(view);
+        };
+        WindowSeam next(*m_world, Client::Ui::SiegeWeaponPanel,
+                        [this, &shown]
+                        {
+                            shown.emplace_back("next", m_guiPoints.size());
+                            return BatchHandOff{};
+                        });
+
+        Run("turn");
+
+        // The box opens beside the inventory, whose document goes first.
+        std::vector<std::string_view> names;
+        for (const auto& [name, at] : shown)
+            names.push_back(name);
+        const std::vector<std::string_view> turns = box ? std::vector<std::string_view>{"inventory", "trainer", "next"}
+                                                        : std::vector<std::string_view>{"trainer", "next"};
+        // The siege weapon's panel has two places in the order, so its seam is called again after the first.
+        ASSERT_GE(names.size(), turns.size());
+        names.resize(turns.size());
+        ASSERT_EQ(names, turns);
+        const std::size_t trainer = box ? 1 : 0;
+        ASSERT_LT(shown[trainer].second, m_guiPoints.size());
+        EXPECT_TRUE(m_guiPoints[shown[trainer].second].drew);
+        EXPECT_EQ(shown[trainer].second + 1, shown[trainer + 1].second);
+    }
+};
+
+TEST_F(TrainerDocumentTest, TheTrainersMenuIsDrawnAtItsTurn)
+{
+    OpenTheMenu();
+    ExpectTheTrainerAtItsTurn(false);
+}
+
+TEST_F(TrainerDocumentTest, TheTrainersBoxIsDrawnAtItsTurn)
+{
+    OpenTheTrainersBox();
+    ExpectTheTrainerAtItsTurn(true);
+}
+
+// The third place of the menu, which nothing draws, spends the click (call 7).
+TEST_F(TrainerDocumentTest, TheThirdPlaceSpendsTheClick)
+{
+    OpenTheMenu();
+    EXPECT_EQ(m_world->GameUi().npcLayouts.trainer.menu[2], (LayoutBox{259, 240, 120, 22}));
+
+    const Lines third = Click(MenuButtons[2], "third");
+
+    EXPECT_EQ(Mode(), 1);
+    EXPECT_FALSE(World().Mouse().pendingClick);
+    EXPECT_FALSE(SentMoreThanTurns(third));
+    EXPECT_FALSE(Walked(third));
+}
+
+// The cross is clicked from one unit to the left of its art (07 Q-C958).
+TEST_F(TrainerDocumentTest, TheCloseIsClickedOneColumnLeftOfItsArt)
+{
+    OpenTheMenu();
+
+    const Lines lines = Act(PressAt(Gesture::Left, 393, 277, "left-of-the-art"));
+
+    EXPECT_EQ(SentCount(lines, CloseTrainerPacket), 1U);
+    EXPECT_EQ(Mode(), 0);
+}
+
+// The skin `movida` has the first button 10 lower and no third place, and the box's grid 10 lower.
+class MovedTrainerTest : public TrainerDocumentTest
+{
+protected:
+    std::string SkinName() const override
+    {
+        return "movida";
+    }
+};
+
+TEST_F(MovedTrainerTest, ASkinWithoutTheThirdPlaceHasNone)
+{
+    OpenTheMenu();
+    EXPECT_EQ(m_world->GameUi().npcLayouts.trainer.menu[0], (LayoutBox{259, 190, 120, 22}));
+    EXPECT_EQ(m_world->GameUi().npcLayouts.trainer.menu[2], LayoutBox{});
+
+    static_cast<void>(Act(PressAt(Gesture::Left, 319, 182, "where-the-first-button-was")));
+    EXPECT_EQ(Mode(), 1);
+    static_cast<void>(Click(MenuButtons[2], "third"));
+    EXPECT_EQ(Mode(), 1);
+    static_cast<void>(Act(PressAt(Gesture::Left, 319, 206, "the-moved-button")));
+    EXPECT_EQ(Mode(), 2);
+}
+
+TEST_F(MovedTrainerTest, TheBoxsItemsStandInTheDocumentsCells)
+{
+    OpenTheTrainersBox();
+    Client::Tests::PutGridItem(Client::Tests::CellsOfGrid(*m_world, ShopGrid::TrainerBox), 0, 0x1c00, 1, 1, 5);
+    std::vector<Client::Hud::GridNumber> numbers;
+    auto& port = m_world->States().gridNumbersPorts.show;
+    port = [&numbers, show = port](const Client::Hud::GridNumbersView& view)
+    {
+        numbers = view.numbers;
+        show(view);
+    };
+    Run("numbers");
+    EXPECT_EQ(m_world->GameUi().npcLayouts.trainer.grid, (LayoutBox{275, 120, 160, 80}));
+    EXPECT_EQ(numbers, (std::vector<Client::Hud::GridNumber>{{.left = 275 + 13, .top = 120, .value = 5}}));
+
+    static_cast<void>(Act(PressAt(Gesture::Left, 284, 115, "the-original's-first-row")));
+    EXPECT_EQ(m_world->Cursor().count, 0);
+    static_cast<void>(Act(PressAt(Gesture::Left, 284, 135, "the-moved-grid's-first-row")));
+    EXPECT_EQ(m_world->Cursor().count, 1);
 }
 
 // The skin `movida` has the grid 10 lower (120) and the mix button 20 to the right (95): the pick-up, the number and

@@ -346,6 +346,78 @@ Notes:
 - `barLeft` and `barWidth` are the typed bar's exact place. `stars` is one asterisk for each typed digit, at
   `starsLeft`: the typed number is never handed over; the key under the mouse is, with its digit, as it is seen.
 
+## trainer
+
+| Field | Kind |
+| --- | --- |
+| `recovery` | bool |
+| `title` | string |
+| `line` | string |
+| `name` | string |
+| `label0` | string |
+| `look0` | string |
+| `price0` | string |
+| `priceLook0` | string |
+| `bold0` | bool |
+| `label1` | string |
+| `look1` | string |
+| `price1` | string |
+| `priceLook1` | string |
+| `bold1` | bool |
+| `closeHelpShown` | bool |
+| `closeHelpText` | string |
+
+Zones:
+
+- `window`
+- `menu-button`
+- `recovery-button`
+- `close`
+- `close-help`
+
+Notes:
+
+- The trainer has no corner: every zone is a place on the screen. `window` is the window, `menu-button` (0 to 2)
+  and `recovery-button` (0 and 1) its buttons, `close` where its cross is clicked and `close-help` where the
+  cross shows its help, one unit to the right in season1 (07 Q-C958).
+- A document without a zone keeps the original's box, except `menu-button` 2, which is not drawn: without it the
+  menu has no third place.
+- `recovery` tells the recovery from the menu. `look0` and `look1` are `normal`, `encima` or `sin-mascota`, and
+  `priceLook0` and `priceLook1` `normal`, `sin-mascota` or `falta`; `bold0` and `bold1` say the price keeps the
+  font of a button with the mouse over it. The recovery leaves `name` empty.
+
+## trainerBox
+
+| Field | Kind |
+| --- | --- |
+| `cells` | list of records (filled, mark) |
+| `title` | string |
+| `tax` | string |
+| `name` | string |
+| `nameKind` | string |
+| `rate` | string |
+| `price` | string |
+| `jewel` | string |
+| `jewelSecond` | string |
+| `mixPressed` | bool |
+| `mixHelpShown` | bool |
+| `mixHelpText` | string |
+| `closeHelpShown` | bool |
+| `closeHelpText` | string |
+
+Zones:
+
+- `window`
+- `grid`
+- `mix`
+- `close`
+
+Notes:
+
+- The box has no corner: its zones `window`, `grid` (8 x 4 cells), `mix` and `close` are places on the screen. A
+  document without a zone keeps the original's box.
+- `nameKind` is `nada` or `mezcla`. `price` is empty without a mix.
+
 ## agreement
 
 | Field | Kind |

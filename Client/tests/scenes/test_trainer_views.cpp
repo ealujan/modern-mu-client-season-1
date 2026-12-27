@@ -21,6 +21,7 @@
 #include "Tables/TextIndex.h"
 #include "Ui/GameHudContext.h"
 #include "Ui/GameUiState.h"
+#include "Ui/HelpView.h"
 #include "Ui/ItemMarks.h"
 #include "Ui/UiCanvas.h"
 #include "support/FrontEndScenes.h"
@@ -41,6 +42,7 @@
 #include <optional>
 #include <string>
 #include <string_view>
+#include <tuple>
 #include <utility>
 #include <vector>
 
@@ -599,5 +601,121 @@ TEST_F(TrainerViewTest, TheFillConvertsEveryTextOfTheBoxToUtf8)
     EXPECT_EQ(empty.box.front().name, "sín mezclár");
     EXPECT_EQ(empty.box.front().price, "");
     EXPECT_EQ(empty.box.front().closeHelp.text, "cerrár");
+}
+
+// Texts of their own, so a view says which each of its lines is.
+void NameEveryText(ShopScene& scene)
+{
+    namespace Texts = Client::Tables::Texts;
+    scene.ownTexts = Client::Tests::TextsWith(scene.data, {{1227, "Entrenador"},
+                                                           {1202, "elegi"},
+                                                           {1203, "hola %s"},
+                                                           {1204, "recuperar"},
+                                                           {1205, "mezclar"},
+                                                           {1228, "a quien"},
+                                                           {1229, "no esta"},
+                                                           {1230, "esta entero"},
+                                                           {1231, "faltan %s"},
+                                                           {1232, "cuesta %s"},
+                                                           {1212, "mezcla"},
+                                                           {1213, "sin %s"},
+                                                           {Texts::DarkHorseText, "caballo"},
+                                                           {Texts::DarkRavenText, "cuervo"},
+                                                           {Texts::CloseText, "cerrar"},
+                                                           {Texts::SuccessRateText, "%s: %d%%"},
+                                                           {Texts::ZenNeededText, "zen %s (%s)"},
+                                                           {Texts::ChaosJewelRequiredText, "joya para %s"},
+                                                           {Texts::ToCombineTheItemsText, "y nada mas"},
+                                                           {Texts::TaxRateText, "tasa %d%%"}});
+}
+
+TEST_F(TrainerViewTest, TheIdleModesShowNothing)
+{
+    for (const std::int32_t mode : {0, 4, 5, -1})
+    {
+        const Port port =
+            FillOf("entrenador-menu", [mode](ShopScene& scene) { scene.world.Panels().delegated.trainer = mode; });
+        EXPECT_TRUE(port.small.empty()) << mode;
+        EXPECT_TRUE(port.box.empty()) << mode;
+    }
+}
+
+TEST_F(TrainerViewTest, TheMenuHandsItsTitleLinesAndLabels)
+{
+    const Port port = FillOf("entrenador-menu", NameEveryText);
+    ASSERT_EQ(port.small.size(), 1U);
+    const TrainerSmallView& view = port.small.front();
+    EXPECT_FALSE(view.recovery);
+    EXPECT_EQ(view.title, "Entrenador");
+    EXPECT_EQ(view.line, "elegi");
+    EXPECT_EQ(view.name, "hola Darklord");
+    EXPECT_EQ(view.buttons[0].label, "recuperar");
+    EXPECT_EQ(view.buttons[1].label, "mezclar");
+    EXPECT_EQ(view.buttons[0].price, "");
+    EXPECT_EQ(view.buttons[0].look, TrainerLabel::Normal);
+    EXPECT_FALSE(view.closeHelp.shown);
+}
+
+TEST_F(TrainerViewTest, TheRecoveryHandsEachPetsPriceAndLook)
+{
+    const Port missing = FillOf("entrenador-caballo-falta", NameEveryText);
+    ASSERT_EQ(missing.small.size(), 1U);
+    const TrainerSmallView& view = missing.small.front();
+    EXPECT_TRUE(view.recovery);
+    EXPECT_EQ(view.line, "a quien");
+    EXPECT_EQ(view.buttons[0].label, "caballo");
+    EXPECT_TRUE(view.buttons[0].price.starts_with("faltan ")) << view.buttons[0].price;
+    EXPECT_EQ(view.buttons[0].priceLook, TrainerPrice::Short);
+    EXPECT_EQ(view.buttons[1].label, "cuervo");
+    EXPECT_EQ(view.buttons[1].price, "no esta");
+    EXPECT_EQ(view.buttons[1].look, TrainerLabel::NoPet);
+
+    const Port paid = FillOf("entrenador-caballo-precio", NameEveryText);
+    ASSERT_EQ(paid.small.size(), 1U);
+    EXPECT_TRUE(paid.small.front().buttons[0].price.starts_with("cuesta "));
+    EXPECT_EQ(paid.small.front().buttons[0].priceLook, TrainerPrice::Normal);
+
+    const Port whole = FillOf("entrenador-caballo-entero", NameEveryText);
+    ASSERT_EQ(whole.small.size(), 1U);
+    EXPECT_EQ(whole.small.front().buttons[0].price, "esta entero");
+}
+
+TEST_F(TrainerViewTest, TheBoxHandsTheMixOfTheLastStep)
+{
+    const Port empty = FillOf("entrenador-caja-vacia", NameEveryText);
+    ASSERT_EQ(empty.box.size(), 1U);
+    EXPECT_FALSE(empty.box.front().named);
+    EXPECT_EQ(empty.box.front().name, "sin mezcla");
+    EXPECT_EQ(empty.box.front().rate, "mezcla: 0%");
+    EXPECT_EQ(empty.box.front().price, "");
+    EXPECT_EQ(empty.box.front().jewel, "joya para mezcla");
+    EXPECT_EQ(empty.box.front().jewelSecond, "y nada mas");
+
+    for (const auto& [state, pet, price] : {std::tuple{"entrenador-caja-caballo", "caballo", "5,000,000"},
+                                            std::tuple{"entrenador-caja-cuervo", "cuervo", "1,000,000"}})
+    {
+        const Port mixed = FillOf(state, NameEveryText);
+        ASSERT_EQ(mixed.box.size(), 1U) << state;
+        const TrainerBoxView& view = mixed.box.front();
+        EXPECT_TRUE(view.named) << state;
+        EXPECT_EQ(view.name, std::string(pet) + " mezcla") << state;
+        EXPECT_EQ(view.rate, "mezcla: 60%") << state;
+        EXPECT_NE(view.price.find(price), std::string::npos) << view.price;
+    }
+}
+
+TEST_F(TrainerViewTest, TheBoxHandsItsHelpsAndThePressedButton)
+{
+    const Port pressed = FillOf("entrenador-caja-boton-apretado", NameEveryText);
+    ASSERT_EQ(pressed.box.size(), 1U);
+    EXPECT_TRUE(pressed.box.front().mixPressed);
+    EXPECT_EQ(pressed.box.front().mixHelp, (Client::Ui::HelpView{.shown = true, .text = "mezcla"}));
+    EXPECT_FALSE(pressed.box.front().closeHelp.shown);
+
+    const Port cross = FillOf("entrenador-caja-ayuda-cerrar", NameEveryText);
+    ASSERT_EQ(cross.box.size(), 1U);
+    EXPECT_FALSE(cross.box.front().mixPressed);
+    EXPECT_FALSE(cross.box.front().mixHelp.shown);
+    EXPECT_EQ(cross.box.front().closeHelp, (Client::Ui::HelpView{.shown = true, .text = "cerrar"}));
 }
 } // namespace

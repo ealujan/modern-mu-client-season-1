@@ -1270,6 +1270,8 @@ TEST_F(TradeDocumentTest, LeavingTheSceneClearsThePortsAndKeepsThePlaces)
     ASSERT_TRUE(static_cast<bool>(states.npcWindows.ports.showShop));
     ASSERT_TRUE(static_cast<bool>(states.chaosMix.ports.show));
     ASSERT_TRUE(static_cast<bool>(states.keypadPorts.show));
+    ASSERT_TRUE(static_cast<bool>(states.npcWindows.trainerPorts.showSmall));
+    ASSERT_TRUE(static_cast<bool>(states.npcWindows.trainerPorts.showBox));
     Client::Kernel::NpcWindowLayouts& layouts = m_world->GameUi().npcLayouts;
     m_world->Hud().tradeLayout.ok.left = 1;
     m_world->PersonalShop().layout.open.left = 1;
@@ -1283,6 +1285,8 @@ TEST_F(TradeDocumentTest, LeavingTheSceneClearsThePortsAndKeepsThePlaces)
     EXPECT_FALSE(static_cast<bool>(states.personalShopPorts.show));
     EXPECT_FALSE(static_cast<bool>(states.chaosMix.ports.show));
     EXPECT_FALSE(static_cast<bool>(states.keypadPorts.show));
+    EXPECT_FALSE(static_cast<bool>(states.npcWindows.trainerPorts.showSmall));
+    EXPECT_FALSE(static_cast<bool>(states.npcWindows.trainerPorts.showBox));
     // As the corners the same draws wrote: the next show writes both again.
     EXPECT_EQ(m_world->Hud().tradeLayout.ok.left, 1);
     EXPECT_EQ(m_world->PersonalShop().layout.open.left, 1);

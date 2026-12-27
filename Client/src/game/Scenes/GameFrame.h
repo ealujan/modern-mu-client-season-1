@@ -38,6 +38,7 @@
 #include "Gui/PersonalShopWindows.h"
 #include "Gui/TooltipWindows.h"
 #include "Gui/TradeWindows.h"
+#include "Gui/TrainerWindows.h"
 #include "Gui/PetWindows.h"
 #include "Gui/QuestWindows.h"
 #include "Joints/EffectSpawner.h"
@@ -178,10 +179,11 @@ struct GameFrame
     std::unique_ptr<GameGui::AgreementWindows> agreement;
     // The trade's document, the same: its port is RuntimeStates::tradePorts.
     std::unique_ptr<GameGui::TradeWindows> trade;
-    // The chaos box's and the keypad's documents, the same: their ports are RuntimeStates::chaosMix.ports and
-    // keypadPorts.
+    // The chaos box's, the keypad's and the trainer's documents, the same: their ports are
+    // RuntimeStates::chaosMix.ports, keypadPorts and npcWindows.trainerPorts.
     std::unique_ptr<GameGui::ChaosBoxWindows> chaosBox;
     std::unique_ptr<GameGui::KeypadWindows> keypad;
+    std::unique_ptr<GameGui::TrainerWindows> trainer;
     // The personal shops' document, the same: its port is RuntimeStates::personalShopPorts.
     std::unique_ptr<GameGui::PersonalShopWindows> personalShop;
     // The dialogs' documents from Enter to Leave, with a GUI host; their ports are RuntimeStates::dialogPorts.
