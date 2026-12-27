@@ -1,6 +1,8 @@
 #pragma once
 
+#include "Audio/SoundId.h"
 #include "Core/PixelSize.h"
+#include "Crt/CrtRandom.h"
 #include "Render/CanvasTransform.h"
 #include "Kernel/ActorState.h"
 #include "Kernel/GuildDirectory.h"
@@ -8,6 +10,8 @@
 #include "Kernel/MouseState.h"
 #include "Kernel/WorldState.h"
 #include "Ui/GameUiState.h"
+#include "Render/Frame/ITextDrawer.h"
+#include "Render/SpriteBatch.h"
 #include "Ui/Widget.h"
 #include "support/EventMaps.h"
 #include "support/GuiParity.h"
@@ -112,6 +116,9 @@ public:
     void Clear();
     // The piece's drawing on a batch of its own that starts as a frame's.
     [[nodiscard]] SiegeDrawn DrawThePiece(SiegePiece piece, Core::PixelSize screen);
+    // The minimap's draw on a batch as it stands, with the right canvas and its blend set here.
+    void DrawTheMinimapInto(Render::SpriteBatch& sprites, Render::Frame::ITextDrawer& text, Crt::CrtRandom& random,
+                            std::optional<Audio::SoundId>& sound);
 
     SiegeInputs inputs{};
 

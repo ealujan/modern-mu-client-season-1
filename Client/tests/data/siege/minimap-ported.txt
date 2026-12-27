@@ -1,0 +1,5 @@
+# The ported minimap's frame time, MU_MEASURE_SIEGE=1 (test_siege_frame_time). Release, a 4-core machine shared with
+# other builds (load about 5), OpenGL llvmpipe and SDL GPU lavapipe, 2026-12-27. The second of three runs in a row; the
+# three medians were 2.205, 2.250 and 3.571 ms on opengl and 0.493, 0.401 and 0.355 ms on sdlgpu.
+opengl 1920x1080 frames=600 actors=399 median_ms=2.250 p95_ms=2.985
+sdlgpu 1920x1080 frames=600 actors=399 median_ms=0.401 p95_ms=18.618

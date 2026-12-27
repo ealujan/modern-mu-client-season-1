@@ -4,6 +4,7 @@
 #include "Core/PixelSize.h"
 #include "Kernel/ActorState.h"
 #include "Kernel/MouseState.h"
+#include "Render/Frame/ITextDrawer.h"
 #include "Render/TextureSlot.h"
 #include "Ui/Widget.h"
 #include "support/GuiParity.h"
@@ -265,15 +266,9 @@ SiegeDrawn SiegeScene::DrawThePiece(SiegePiece piece, Core::PixelSize screen)
     switch (piece)
     {
     case SiegePiece::Minimap:
-    {
-        // The map's quad goes out with the blend the bar left, at stage 31.
-        canvas.sprites.SetBlend(Render::BlendMode::Alpha);
-        const Ui::HudCanvasScope right(context, Render::Canvas::Right);
-        const auto done = CastleSiege::DrawTheBattlePanel(context, castle);
-        EXPECT_TRUE(done.HasValue()) << done.Error();
+        DrawTheMinimapInto(canvas.sprites, canvas.text, canvas.random, canvas.sound);
         drawn.vertices = canvas.Vertices();
         break;
-    }
     case SiegePiece::Skill:
     {
         TooltipAsked().clear();
@@ -351,6 +346,23 @@ SiegeDrawn SiegeScene::DrawThePiece(SiegePiece piece, Core::PixelSize screen)
     if (piece == SiegePiece::Skill)
         drawn.after += TooltipAsked();
     return drawn;
+}
+
+void SiegeScene::DrawTheMinimapInto(Render::SpriteBatch& sprites, Render::Frame::ITextDrawer& text,
+                                    Crt::CrtRandom& random, std::optional<Audio::SoundId>& sound)
+{
+    Kernel::WorldState& world = *m_world;
+    Ui::GameHudContext context = HudContextOf(world, random, sound, sprites, text);
+    context.texts = &*m_data->text;
+    context.items = &m_data->items->table;
+    context.skills = &*m_data->skills;
+    context.mouse = inputs.mouse;
+    context.worldClock = inputs.worldClock;
+    // The map's quad goes out with the blend the bar left, at stage 31.
+    sprites.SetBlend(Render::BlendMode::Alpha);
+    const Ui::HudCanvasScope right(context, Render::Canvas::Right);
+    const auto done = CastleSiege::DrawTheBattlePanel(context, world.States().castleSiege);
+    EXPECT_TRUE(done.HasValue()) << done.Error();
 }
 
 void FillTheField(SiegeScene& scene, int actors)
