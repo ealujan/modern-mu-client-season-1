@@ -12,7 +12,6 @@
 #include "Chat/GameMessages.h"
 #include "Core/Expected.h"
 #include "Gui/OldWindowDocuments.h"
-#include "Guild/GuildDrawing.h"
 #include "Hud/Dialogs/GameDialogDrawing.h"
 #include "Hud/GameHover.h"
 #include "Hud/FriendIconsPorts.h"

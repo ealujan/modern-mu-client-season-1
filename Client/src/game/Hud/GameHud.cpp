@@ -254,7 +254,6 @@ std::uint32_t LittleEndianAt(std::span<const std::byte, Tables::SkillRecordSize>
     return value;
 }
 
-// 0x465950 with the normal font (0x5763554) and the colors of 0x6c8e5c and 0x6c8e64: mode 1, which starts at x.
 // 0x65dd70: the view to the banner's document, and the batch it leaves.
 void DrawTheMapBanner(Frame& frame)
 {

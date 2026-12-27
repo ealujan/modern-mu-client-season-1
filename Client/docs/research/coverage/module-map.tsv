@@ -773,8 +773,6 @@ game/Events/Crywolf/CrywolfContract.cpp	260	game/Events/Crywolf	game/Events/Cryw
 game/Events/Crywolf/CrywolfContract.h	113	game/Events/Crywolf	game/Events/Crywolf	medium	one submodule per event (2026-11-21 review)
 game/Effects/CrywolfDeathSpiritEffects.cpp	138	game/Effects	game/Effects	high	a case of the effect switch (addr.), named after its first user
 game/Effects/CrywolfDeathSpiritEffects.h	34	game/Effects	game/Effects	high	a case of the effect switch (addr.), named after its first user
-game/Events/Crywolf/CrywolfInterfaceDrawing.cpp	708	game/Events/Crywolf	game/Events/Crywolf	high	one submodule per event (2026-11-21 review)
-game/Events/Crywolf/CrywolfInterfaceDrawing.h	33	game/Events/Crywolf	game/Events/Crywolf	high	one submodule per event (2026-11-21 review)
 game/Effects/CrywolfMissileDrawing.cpp	78	game/Effects	game/Effects	high	a case of the effect switch (addr.), named after its first user
 game/Effects/CrywolfMissileDrawing.h	28	game/Effects	game/Effects	high	a case of the effect switch (addr.), named after its first user
 game/Events/Crywolf/CrywolfMusic.cpp	80	game/Events/Crywolf	game/Events/Crywolf	high	the event's music (addr.): the track of the stage and, at the end stage, the result's sound (Crywolf homes plan, 2026-11-24)

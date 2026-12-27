@@ -97,8 +97,12 @@ void GuiSkins::Append(std::string file, std::string text)
 
 std::string GuiSkins::Season1sOf(std::string_view path)
 {
-    constexpr std::string_view Moved = "skins/movida/";
-    return path.starts_with(Moved) ? std::format("skins/season1/{}", path.substr(Moved.size())) : std::string(path);
+    for (const std::string_view moved : {"skins/movida/", "skins/cambiada/"})
+    {
+        if (path.starts_with(moved))
+            return std::format("skins/season1/{}", path.substr(moved.size()));
+    }
+    return std::string(path);
 }
 
 std::optional<std::string> GuiSkins::Read(std::string_view path) const
