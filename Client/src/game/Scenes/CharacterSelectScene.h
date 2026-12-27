@@ -298,6 +298,8 @@ private:
                      const Actors::Drawing::ItemDrawContext& itemContext, const Actors::FullSetScan& scan);
     // The game cursor (0x5ac2d0) at the end of the UI, also with the notice before the list.
     void DrawTheCursor(Render::Frame::SceneCanvas& canvas) const;
+    // 0x620a00(1), white and the cursor's document (CharacterSelectSceneGui.cpp).
+    void DrawTheCursorOn(Render::Frame::SceneCanvas& canvas, const Input::InputState& input) const;
     // The windows' documents (front end Task 6, CharacterSelectSceneGui.cpp): the notice, the Esc window and the bar
     // filled from their views and drawn at their turn of the frame. With no GUI host or a document that does not open,
     // none is drawn and each window keeps the original's boxes.

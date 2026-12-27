@@ -77,10 +77,6 @@ void DrawTheButton(const OldWindowDrawContext& context, const OldButton& button,
 GAME_API void DrawTheShownButton(Render::SpriteBatch& sprites, Render::Frame::ITextDrawer& text,
                                  Render::Text::FontKind font, const OldButtonView& shown);
 
-// 0x463090(x, y, checked): without blend, the 9 × 9 frame with palette 0; with the normal blend, the 5 × 5 mark
-// (win_check.tga, 0x64a) at (x + 2, y + 2). Leaves the normal blend and white with texture.
-void DrawTheCheckbox(Render::SpriteBatch& sprites, std::int32_t x, std::int32_t y, bool checked);
-
 // 0x461890 and 0x462620, the vtable + 0x7c of the friend list and of the window list (identical byte for byte):
 // places the bar (+0x70, 0x47b9c0), the win_scrollbar.jpg arrows (0x649) on the right edge, flipped with the click on
 // them, the track's two edges (palette 2) and the thumb in three quads: with fewer than the rows, the whole track.

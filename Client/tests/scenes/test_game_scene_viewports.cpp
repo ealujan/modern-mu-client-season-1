@@ -37,6 +37,7 @@
 #include "Terrain/TerrainCulling.h"
 #include "Terrain/TerrainPickingSegment.h"
 
+#include "support/SkinDocuments.h"
 #include "support/FakeClock.h"
 #include "support/FakeSceneFrameHooks.h"
 #include "support/FakeTextureStore.h"
@@ -237,6 +238,9 @@ protected:
 
     void StartGame()
     {
+        // The screen's 2D goes through the documents' host, the cursor's last.
+        m_documents = std::make_unique<Client::Tests::SkinDocuments>(std::get<0>(GetParam()).screen,
+                                                                     Client::Tests::SkinDocuments::FakeLetters);
         m_manager = std::make_unique<Client::Scenes::SceneManager>(
             [this](Client::Kernel::SceneId /*id*/)
             {
@@ -250,7 +254,8 @@ protected:
                                                            .cameraInput = &m_cameraInput,
                                                            .selection = &m_selection,
                                                            .world = &m_world,
-                                                           .states = &m_states};
+                                                           .states = &m_states,
+                                                           .gui = m_documents->host.get()};
                 auto game = std::make_unique<Client::Scenes::GameScene>(context, nullptr, &m_models,
                                                                         &m_data.items->table, &m_models.TextureSlots(),
                                                                         &*m_data.gates, &*m_data.skills, &*m_data.text);
@@ -326,6 +331,8 @@ protected:
     Client::Tests::RecordingFrameTarget m_target;
     Client::Tests::FakeSceneFrameHooks m_hooks;
     Client::Scenes::GameScene* m_game = nullptr;
+    // Before the manager, whose scene closes its documents on the host.
+    std::unique_ptr<Client::Tests::SkinDocuments> m_documents;
     std::unique_ptr<Client::Scenes::SceneManager> m_manager;
 };
 
@@ -518,7 +525,7 @@ TEST_P(GameSceneViewportTest, TheGameMarksTheSceneBetweenTheWorldAndTheInterface
     EXPECT_TRUE(std::ranges::none_of(firstOnTop, frame.events.end(),
                                      [](const auto& event) { return event.kind == Kind::World; }));
     EXPECT_TRUE(std::ranges::any_of(firstOnTop, frame.events.end(),
-                                    [](const auto& event) { return event.kind == Kind::Quad; }));
+                                    [](const auto& event) { return event.kind == Kind::GuiFlush; }));
     EXPECT_TRUE(std::ranges::any_of(firstOnTop, frame.events.end(),
                                     [](const auto& event) { return event.kind == Kind::Models; }));
 }

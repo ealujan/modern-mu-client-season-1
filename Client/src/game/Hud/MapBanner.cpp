@@ -1,13 +1,18 @@
 #include "Hud/MapBanner.h"
 
 #include "Core/Expected.h"
-#include "Data/Textures/Sampling.h"
+#include "Core/PixelSize.h"
 #include "Data/Textures/TextureSet.h"
+#include "Hud/MapBannerView.h"
 #include "Kernel/StepTime.h"
 #include "Maps/MapId.h"
 #include "Math/FloatConstants.h"
-#include "Render/ITextureStore.h"
+#include "Render/ReferenceScreen.h"
+#include "Render/SpriteBatch.h"
+#include "Render/SpriteVertex.h"
+#include "Ui/PanelRegistry.h"
 
+#include <algorithm>
 #include <array>
 #include <bit>
 #include <cstdint>
@@ -76,6 +81,16 @@ constexpr std::uint32_t HoldMilliseconds = 5000;
 constexpr double BannerTop = 220.0;
 constexpr double BannerWidth = 166.0;
 constexpr double Half = Math::HalfAsDouble;
+
+// "Interface\\loren.tga" as a document names it, under the client's folder; empty stays empty.
+std::string DataPathOf(std::string_view image)
+{
+    if (image.empty())
+        return {};
+    std::string path = std::format("Data/{}", image);
+    std::ranges::replace(path, '\\', '/');
+    return path;
+}
 } // namespace
 
 MapBanner MakeTheMapBanner()
@@ -155,19 +170,15 @@ void StepTheMapBanner(MapBanner& banner, std::uint32_t now, const Kernel::StepTi
     banner.last = now;
 }
 
-Core::Expected<void, std::string> UploadTheMapBanner(MapBanner& banner, const std::filesystem::path& dataRoot,
-                                                     Render::ITextureStore& textures)
+Core::Expected<void, std::string> CheckTheMapBanner(MapBanner& banner, const std::filesystem::path& dataRoot)
 {
     if (!banner.pendingImage)
         return {};
     const std::string image = std::move(*banner.pendingImage);
     banner.pendingImage.reset();
-    // 0x65dc8a..0x65dcb3: 0x63bd00 with GL_NEAREST (0x2600), GL_CLAMP (0x2900), 0 and 1.
-    const Data::Textures::TextureSetEntry entry{
-        .path = image,
-        .slot = MapBannerSlot,
-        .sampling = {Data::Textures::Filter::Nearest, Data::Textures::Wrap::Clamp}};
-    auto loaded = Data::Textures::LoadTextureSet(dataRoot, std::span(&entry, 1));
+    // 0x65dc8a..0x65dcb3: 0x63bd00 loads the image; the banner's document draws the last one that loaded.
+    const Data::Textures::TextureSetEntry entry{.path = image};
+    const auto loaded = Data::Textures::LoadTextureSet(dataRoot, std::span(&entry, 1));
     if (!loaded.HasValue())
     {
         const Data::Textures::TextureSetError& error = loaded.Error();
@@ -178,10 +189,27 @@ Core::Expected<void, std::string> UploadTheMapBanner(MapBanner& banner, const st
                         "avisa \"File not exist\" con un MessageBox y cierra el juego (Q-C23)",
                         image, banner.shownMap));
     }
-    auto uploaded = textures.Load(loaded.Value());
-    if (!uploaded.HasValue())
-        return Core::Unexpected(uploaded.Error());
+    banner.image = image;
     return {};
+}
+
+MapBannerView FillTheMapBanner(MapBanner& banner, std::uint32_t now, const Kernel::StepTime& time,
+                               Ui::PanelRegistry& panels, Core::PixelSize screen)
+{
+    StepTheMapBanner(banner, now, time);
+    if (banner.state == MapBannerState::Off)
+        return {};
+    const MapBannerQuad at = MapBannerQuadOf(panels.WorldWidth(), Render::RatioX(screen), Render::RatioY(screen));
+    return MapBannerView{
+        .shown = true, .image = DataPathOf(banner.image), .opacity = banner.alpha, .left = at.x, .top = at.y};
+}
+
+void LeaveTheMapBannersBatch(const MapBannerView& view, Render::SpriteBatch& sprites)
+{
+    if (!view.shown)
+        return;
+    sprites.SetColor(Render::Color{});
+    sprites.SetBlend(Render::BlendMode::Opaque);
 }
 
 MapBannerQuad MapBannerQuadOf(std::int32_t worldWidth, float rx, float ry)

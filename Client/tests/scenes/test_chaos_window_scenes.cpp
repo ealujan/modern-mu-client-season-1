@@ -226,8 +226,7 @@ constexpr std::int32_t ModeDialog = 0x8e;
 class ChaosGuiScene : public Client::Tests::ShopGuiScene
 {
 protected:
-    // What dialog 0x8e's step writes, without its click, which also walks the hero and so closes an empty box (the
-    // stretch elegir-el-modo records it).
+    // What dialog 0x8e's step writes, without a click (the stretch elegir-el-modo records the click).
     void ChooseTheModeByHand(int mode)
     {
         m_world->States().chaosMix.chaosMixMode = mode;
@@ -543,7 +542,7 @@ protected:
         Run("chosen");
     }
 
-    // Dialog 0x8e answered with a click: the step takes it and the same press walks the hero.
+    // Dialog 0x8e answered with a click: the step spends it, so the hero stays and the box stays open.
     void TheModeClicks()
     {
         for (const bool withAnItem : {false, true})
@@ -556,9 +555,9 @@ protected:
             const Lines lines = DoAndWait(ModeButton(1));
             EXPECT_EQ(World().States().chaosMix.chaosMixMode, 1) << m_stretch;
             EXPECT_EQ(World().Dialogs().current, 0) << m_stretch;
-            EXPECT_TRUE(Walked(lines)) << m_stretch;
-            EXPECT_EQ(SentCount(lines, CloseBoxPacket), withAnItem ? 0U : 1U) << m_stretch;
-            EndTheWalk();
+            EXPECT_FALSE(Walked(lines)) << m_stretch;
+            EXPECT_EQ(SentCount(lines, CloseBoxPacket), 0U) << m_stretch;
+            EXPECT_NE(OpenPanels() & Client::Ui::ChaosBoxPanel, 0U) << m_stretch;
         }
     }
 

@@ -3,6 +3,7 @@
 #include "Core/IClock.h"
 #include "Core/PixelSize.h"
 #include "Gui/ClientSettings.h"
+#include "Gui/CursorWindow.h"
 #include "Gui/GuiHost.h"
 #include "Gui/KeepScreen.h"
 #include "Gui/OptionsPanel.h"
@@ -12,7 +13,11 @@
 #include "Input/InputState.h"
 #include "Input/Key.h"
 #include "Platform/Resolution.h"
+#include "Render/CanvasTransform.h"
+#include "Render/GuiDrawList.h"
+#include "Render/ScreenLayout.h"
 #include "Ui/BarDragons.h"
+#include "Ui/CursorView.h"
 #include "support/OptionsPanelHost.h"
 
 #include <gtest/gtest.h>
@@ -284,6 +289,27 @@ TEST_F(OptionsPanelWindowTest, WithoutAHostItNeverOpens)
 
     EXPECT_FALSE(window.IsOpen());
     EXPECT_EQ(window.View(), nullptr);
+}
+
+// The cursor is drawn over the panel, and its art is always under the mouse.
+TEST_F(OptionsPanelWindowTest, APressUnderTheCursorReachesThePanel)
+{
+    // Before the windows: a window closes before the list it last drew into goes.
+    Render::GuiDrawList list;
+    auto cursor = OpenTheCursorWindow(*m_gui.host);
+    ASSERT_TRUE(cursor.HasValue()) << cursor.Error();
+    OptionsPanelWindow window(m_gui.host.get(), &m_settings, m_gui.log);
+    window.Open(JuegoView(), m_target, Screen);
+    window.Render(list, Screen);
+    const Render::CanvasTransform on = Render::ScreenLayout::For(Screen).Transform(Render::Canvas::Projected);
+    // On 640 x 480 a reference unit is a pixel.
+    cursor.Value()->Show(Ui::CursorView{.left = PantallaTab.x - 2.0f, .top = PantallaTab.y - 2.0f, .width = 24.0f}, on);
+    cursor.Value()->Draw(on, list);
+
+    Click(window, PantallaTab);
+
+    ASSERT_NE(window.View(), nullptr);
+    EXPECT_EQ(window.View()->tab, static_cast<int>(OptionsTab::Pantalla));
 }
 
 TEST_F(OptionsPanelWindowTest, ASecondOpenKeepsTheFirst)

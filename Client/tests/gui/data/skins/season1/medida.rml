@@ -1,0 +1,21 @@
+<rml>
+<head>
+    <style>
+        body {
+            width: 100%;
+            height: 100%;
+        }
+
+        div {
+            position: absolute;
+            left: 10dp;
+            top: 5dp;
+            height: 10dp;
+        }
+    </style>
+</head>
+<!-- A zone whose width is the game's to give: 0 in the model until it fills it. -->
+<body data-model="medida">
+    <div mu-zone="skill" data-style-width="ancho + 'dp'"></div>
+</body>
+</rml>

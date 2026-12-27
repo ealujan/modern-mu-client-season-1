@@ -148,8 +148,8 @@ public:
 };
 
 // 0x625910..0x6259c5, in Lorencia, Devias and Noria: the click on a button leaves its number at 0x7d3a114 and closes,
-// without spending the click or sounding; between the buttons, nothing. The step looks at y from 180 (the drawing,
-// from 190: Q-C945).
+// without sounding. MuRet also spends the click (Q-C945): the original leaves it for the walk. Between the buttons,
+// nothing, and the click stays. The step looks at y from 180 (the drawing, from 190: Q-C945).
 TEST(JewelMixDialogsTest, TheChaosMixModeButtonsLeaveTheModeAndClose)
 {
     for (const std::int32_t map : Maps)
@@ -160,10 +160,13 @@ TEST(JewelMixDialogsTest, TheChaosMixModeButtonsLeaveTheModeAndClose)
         tested.world->Dialogs().current = 0x8e;
         ASSERT_TRUE(tested.Click(MixButtonX, 240).HasValue());
         EXPECT_EQ(tested.world->Dialogs().current, 0x8e);
+        EXPECT_TRUE(tested.world->Mouse().pendingClick);
+        EXPECT_TRUE(tested.world->Mouse().leftHeld);
         ASSERT_TRUE(tested.Click(MixButtonX, 180 + 85).HasValue());
         EXPECT_EQ(runtime.chaosMix.chaosMixMode, 1);
         EXPECT_EQ(tested.world->Dialogs().current, 0);
-        EXPECT_TRUE(tested.world->Mouse().pendingClick);
+        EXPECT_FALSE(tested.world->Mouse().pendingClick);
+        EXPECT_FALSE(tested.world->Mouse().leftHeld);
         EXPECT_FALSE(tested.world->LastSoundId().has_value());
         tested.world->Dialogs().current = 0x8e;
         tested.world->Dialogs().pending = 0x94;

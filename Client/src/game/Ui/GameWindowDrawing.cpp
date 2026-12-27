@@ -1,7 +1,9 @@
+#include "Core/Windows1252.h"
 #include "Ui/GameWindowDrawing.h"
 
 #include "Core/PixelSize.h"
 #include "Kernel/HudState.h"
+#include "Ui/BoxedText.h"
 #include "Math/X87.h"
 #include "Render/OriginalQuad.h"
 #include "Render/PackedColor.h"
@@ -15,7 +17,6 @@
 #include "Render/TextureSlot.h"
 #include "Ui/GameHudContext.h"
 #include "Render/Frame/ITextDrawer.h"
-#include "Ui/HudPrimitives.h"
 #include "Ui/ItemMarks.h"
 #include "Ui/Widget.h"
 #include "Kernel/ItemState.h"
@@ -43,20 +44,15 @@ constexpr float WindowTopHeight = 256.0f;
 constexpr float WindowBottomHeight = 177.0f;
 constexpr float WindowDu = 0.7421875f;
 constexpr float WindowBottomDv = 0.69140625f;
-// The close button: 25 (0x6b8808) and 395 (0x6b8804) from the corner, 24 (0x6b8800) a side, and the help 13 higher.
+// The close button: 25 (0x6b8808) and 395 (0x6b8804) from the corner, 24 (0x6b8800) a side.
 constexpr double CloseLeft = 25.0;
 constexpr double CloseTop = 395.0;
 constexpr float CloseSize = 24.0f;
 constexpr float CloseUv = 0.75f;
-constexpr std::int32_t HelpAbove = 0xd;
-// 0x6c8e5c and 0x6c8e64 of the close button's help (0x5f1296, 0x40a861).
-constexpr Render::Text::TextColors CloseHelpColors{.text = Render::PackedColor{0xffffffffu},
-                                                   .background = Render::PackedColor{0xff000000u}};
 // 0x5f0cd6..0x5f0cef: the title box's width, 120 · W / 640 unsigned.
 constexpr std::uint32_t TitleBoxDesignWidth = 120;
 
 using Math::F32;
-using Math::Truncate;
 using Render::Color;
 
 // fild of the mouse against the float box: left ≤ x < left + side, with the sum on the x87.
@@ -77,14 +73,28 @@ void DrawTheCloseQuad(Render::SpriteBatch& sprites, std::int32_t x, std::int32_t
     Quad(sprites, CloseSlot, left, top, CloseSize, CloseSize, CloseUv, CloseUv);
 }
 
-// The close button's help box (0x554340) at the corner (x, y), with whatever the DC holds: DrawHelp's own colors.
-void DrawTheCloseHelpBox(Render::SpriteBatch& sprites, Render::Frame::ITextDrawer& text, std::int32_t x, std::int32_t y,
-                         std::string_view help)
+// 0x5542f0(x, y, text, 0, 1, 0) and, below, 0x5542f0(x, y, text, box, 2, 0): DrawText and DrawInBox without
+// 0x554180's measure, so 0x77f31b8 and 0x77f31bc keep what they had.
+void DrawTextWithoutMeasure(Ui::GameHudContext& context, std::int32_t x, std::int32_t y, std::string_view text)
 {
-    const float left = F32(static_cast<double>(x) + CloseLeft);
-    const float top = F32(static_cast<double>(y) + CloseTop);
-    Ui::DrawHelp(sprites, text, Truncate(static_cast<double>(left)), Truncate(static_cast<double>(top)) - HelpAbove,
-                 help);
+    const Kernel::HudState& hud = context.hud;
+    if (!text.empty())
+        context.text.Draw(x, y, text, Render::Text::TextStyle{.font = hud.dcFont, .colors = hud.textColors});
+}
+
+void DrawInBoxWithoutMeasure(Ui::GameHudContext& context, std::int32_t x, std::int32_t y, std::string_view text,
+                             std::int32_t box)
+{
+    const Kernel::HudState& hud = context.hud;
+    // 0x465950 with a text or with a box. 0x467060 in mode 2 (0x46711b..0x467132): the box of
+    // cx + 2 · ((box − cx) / 2) columns from _ftol(x · rx), with the whole background, and the text shifted (box − cx)
+    // / 2.
+    if (!text.empty() || box != 0)
+    {
+        const Render::Text::CenteredInBox placed = Render::Text::CenterInBox(context.text, hud.dcFont, text, box);
+        context.text.DrawColumns(x, y, text, Render::Text::TextStyle{.font = hud.dcFont, .colors = hud.textColors},
+                                 -placed.textColumn, placed.width);
+    }
 }
 } // namespace
 
@@ -162,13 +172,6 @@ void SelectFont(Ui::GameHudContext& context, Render::Text::FontKind font)
     context.hud.dcFont = font;
 }
 
-void DrawTextWithoutMeasure(Ui::GameHudContext& context, std::int32_t x, std::int32_t y, std::string_view text)
-{
-    const Kernel::HudState& hud = context.hud;
-    if (!text.empty())
-        context.text.Draw(x, y, text, Render::Text::TextStyle{.font = hud.dcFont, .colors = hud.textColors});
-}
-
 void DrawText(Ui::GameHudContext& context, std::int32_t x, std::int32_t y, std::string_view text)
 {
     DrawTextWithoutMeasure(context, x, y, text);
@@ -180,19 +183,16 @@ std::int32_t BoxWidth(const Ui::GameHudContext& context, std::uint32_t designWid
     return static_cast<std::int32_t>(Render::PixelsFromReferenceX(designWidth, context.sprites.Screen()));
 }
 
-void DrawInBoxWithoutMeasure(Ui::GameHudContext& context, std::int32_t x, std::int32_t y, std::string_view text,
-                             std::int32_t box)
+Ui::BoxedText CenteredText(Ui::GameHudContext& context, std::string_view bytes, std::int32_t box)
 {
-    const Kernel::HudState& hud = context.hud;
-    // 0x465950 with a text or with a box. 0x467060 in mode 2 (0x46711b..0x467132): the box of
-    // cx + 2 · ((box − cx) / 2) columns from _ftol(x · rx), with the whole background, and the text shifted (box − cx)
-    // / 2.
-    if (!text.empty() || box != 0)
-    {
-        const Render::Text::CenteredInBox placed = Render::Text::CenterInBox(context.text, hud.dcFont, text, box);
-        context.text.DrawColumns(x, y, text, Render::Text::TextStyle{.font = hud.dcFont, .colors = hud.textColors},
-                                 -placed.textColumn, placed.width);
-    }
+    Ui::BoxedText text{.text = Core::DecodeWindows1252(bytes)};
+    if (bytes.empty() && box == 0)
+        return text;
+    const Render::Text::CenteredInBox placed = Render::Text::CenterInBox(context.text, context.hud.dcFont, bytes, box);
+    text.boxed = true;
+    text.column = -placed.textColumn;
+    text.width = placed.width;
+    return text;
 }
 
 void DrawInBox(Ui::GameHudContext& context, std::int32_t x, std::int32_t y, std::string_view text, std::int32_t box)
@@ -249,14 +249,6 @@ void LeaveTheCloseHelp(Ui::GameHudContext& context)
     // 0x554340 selects the normal font, which stays in the DC, and leaves the text white on a transparent background.
     SelectFont(context, Render::Text::FontKind::Normal);
     context.hud.textColors = Render::Text::TextColors{.text = Render::PackedColor{0xffffffffu}};
-}
-
-void DrawTheCloseHelp(Ui::GameHudContext& context, std::int32_t x, std::int32_t y, std::string_view help)
-{
-    SelectFont(context, Render::Text::FontKind::Normal);
-    context.hud.textColors = CloseHelpColors;
-    DrawTheCloseHelpBox(context.sprites, context.text, x, y, help);
-    LeaveTheCloseHelp(context);
 }
 
 void SetWarningColor(Render::SpriteBatch& sprites, const Kernel::ItemState& item)

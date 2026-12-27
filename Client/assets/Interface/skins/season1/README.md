@@ -364,3 +364,24 @@ Their clicks come from those zones, under the same rule as the other dialogs':
 
 With these documents the real client showed 0 px of difference against the `Main` before the deletion in 11 states of
 the dialogs and /move, two of them at 75 % interface size, on OpenGL and SDL GPU, at 1024 x 768 and 1920 x 1080.
+
+The mouse cursor is `cursor.rml` (model `cursor`), drawn last in the game, the login and the selection, and the banner
+with the map's name is `cartel-del-mapa.rml` (model `mapBanner`). Neither takes a click. The cursor has one image for
+each `kind` and six for the talk cursor's frames; a rule for `mu-img` resizes it (24 units high, its width from the
+game). The banner is 166 x 90 screen pixels at any interface size. The real client showed 0 px of difference in 26
+states of both, on OpenGL and SDL GPU, at 1024 x 768 and 1920 x 1080.
+
+## The event windows and the castle's
+
+Devil Square's and Blood Castle's entrances are `plaza-del-diablo.rml` and `castillo-de-sangre.rml`, the chips' window
+is `fichas.rml` (with `eventos.rcss`), and the castle's registration and hunting ground are `asedio-registro.rml` and
+`asedio-caza.rml` (with `asedio.rcss`). Their clicks come from their zones.
+
+Senior's window of the castle is `asedio-senior.rml`. Its clicks come from its zones, and so does the craft: the page
+moves the window to the left, and the chaos box's cells follow `grilla`. The art is pixel for pixel offscreen, 0 px on
+OpenGL and SDL GPU (lavapipe), at 1024 × 768 and 1920 × 1080, for every recorded state; the texts are compared vertex by
+vertex.
+
+The event windows and the castle's registration and hunt look and answer in the real client as they did when the game
+drew them: 0 px in 34 states, both backends, both sizes. So do the trade (9 states), the personal shops (5) and Senior's
+window (12).

@@ -10,10 +10,13 @@
 #include "Protocol/Session/Logout.h"
 #include "Protocol/Npc/NpcWindows.h"
 #include "Chat/GameMessages.h"
+#include "Ui/GameUiState.h"
+#include "Kernel/WindowLayouts.h"
 #include "Ui/GameUiContext.h"
 #include "CastleSiege/SiegeBattleUi.h"
 #include "Kernel/WorldState.h"
 #include "CastleSiege/CastleSiegeState.h"
+#include "CastleSiege/CastleWindowView.h"
 #include "Ui/GameText.h"
 #include "Ui/PanelDialog.h"
 #include "Ui/PanelRegistry.h"
@@ -185,6 +188,12 @@ void CloseTheSiegeControl(Kernel::WorldState& world, CastleSiegeState& castle, c
     castle.siegeBattleUi.weaponChoice = 0;
 }
 
+// The next opening takes the original's places until the window is drawn again.
+void ForgetTheZones(CastleSiegeState& castle, CastleLayer layer)
+{
+    castle.windowZones.at(static_cast<std::size_t>(layer)).Opened();
+}
+
 std::string WithoutTheWire(Ui::PanelId id)
 {
     return std::format("0x657ab0({:#x}): el castillo sin el cable", id);
@@ -227,6 +236,7 @@ Core::Expected<bool, std::string> CastlePanels::Closing(Ui::PanelId id, bool /*a
         if (!m_send)
             return Core::Unexpected(WithoutTheWire(id));
         CloseTheRegistration(m_world, m_states.castle, m_send);
+        ForgetTheZones(m_states.castle, CastleLayer::Registration);
         return true;
     case Ui::SiegeWeaponPanel:
     case Ui::SecondSiegeWeaponPanel:
@@ -236,10 +246,19 @@ Core::Expected<bool, std::string> CastlePanels::Closing(Ui::PanelId id, bool /*a
         CloseTheSiegeControl(m_world, m_states.castle, m_send, id);
         return true;
     case Ui::SecondCastleSiegePanel:
+        ForgetTheZones(m_states.castle, CastleLayer::Hunt);
         return CloseHunt(m_world, m_states.castle, m_send, m_answer);
     default:
-        return CloseSenior(m_world, m_states, m_random, m_send, m_answer, ServicesOf(m_measure, m_texts, m_screen));
+        break;
     }
+    auto closed = CloseSenior(m_world, m_states, m_random, m_send, m_answer, ServicesOf(m_measure, m_texts, m_screen));
+    if (closed.HasValue() && closed.Value())
+    {
+        // Opened again, the window has the original's places until its document lays it out.
+        ForgetTheZones(m_states.castle, CastleLayer::Senior);
+        m_world.GameUi().npcLayouts.castleCraft = {};
+    }
+    return closed;
 }
 
 Core::Expected<void, std::string> CastlePanels::Refused(Ui::PanelId /*id*/)
