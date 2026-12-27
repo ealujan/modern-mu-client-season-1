@@ -2210,6 +2210,38 @@ layer 1920x1080 next crywolf-reloj-10-00
 leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
 layer 1920x1080 seeded crywolf-reloj-10-00
 leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 in crywolf-reloj-10-58
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 out crywolf-reloj-10-58
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 next crywolf-reloj-10-58
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 seeded crywolf-reloj-10-58
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 in crywolf-reloj-10-58
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 out crywolf-reloj-10-58
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 next crywolf-reloj-10-58
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 seeded crywolf-reloj-10-58
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 in crywolf-reloj-9-00
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 out crywolf-reloj-9-00
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 next crywolf-reloj-9-00
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 seeded crywolf-reloj-9-00
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 in crywolf-reloj-9-00
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 out crywolf-reloj-9-00
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 next crywolf-reloj-9-00
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 seeded crywolf-reloj-9-00
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
 layer 1024x768 in crywolf-reloj-9-59
 leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
 layer 1024x768 out crywolf-reloj-9-59
@@ -2225,22 +2257,6 @@ leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
 layer 1920x1080 next crywolf-reloj-9-59
 leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
 layer 1920x1080 seeded crywolf-reloj-9-59
-leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
-layer 1024x768 in crywolf-reloj-9-58
-leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
-layer 1024x768 out crywolf-reloj-9-58
-leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
-layer 1024x768 next crywolf-reloj-9-58
-leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
-layer 1024x768 seeded crywolf-reloj-9-58
-leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
-layer 1920x1080 in crywolf-reloj-9-58
-leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
-layer 1920x1080 out crywolf-reloj-9-58
-leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
-layer 1920x1080 next crywolf-reloj-9-58
-leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
-layer 1920x1080 seeded crywolf-reloj-9-58
 leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
 layer 1024x768 in crywolf-reloj-pasado-el-total
 leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
@@ -2337,6 +2353,54 @@ leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
 layer 1920x1080 next crywolf-consejo-3
 leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
 layer 1920x1080 seeded crywolf-consejo-3
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 in crywolf-consejo-4
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 out crywolf-consejo-4
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 next crywolf-consejo-4
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 seeded crywolf-consejo-4
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 in crywolf-consejo-4
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 out crywolf-consejo-4
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 next crywolf-consejo-4
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 seeded crywolf-consejo-4
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 in crywolf-etapa-3-con-jefe
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 out crywolf-etapa-3-con-jefe
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 next crywolf-etapa-3-con-jefe
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 seeded crywolf-etapa-3-con-jefe
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 in crywolf-etapa-3-con-jefe
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 out crywolf-etapa-3-con-jefe
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 next crywolf-etapa-3-con-jefe
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 seeded crywolf-etapa-3-con-jefe
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 in crywolf-estado-con-aviso
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 out crywolf-estado-con-aviso
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 next crywolf-estado-con-aviso
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 seeded crywolf-estado-con-aviso
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 in crywolf-estado-con-aviso
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 out crywolf-estado-con-aviso
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 next crywolf-estado-con-aviso
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 seeded crywolf-estado-con-aviso
 leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
 layer 1024x768 in crywolf-etapa-3-consejo-inicial-disparado
 leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
@@ -2930,6 +2994,70 @@ layer 1920x1080 next crywolf-resultado-perdido-5
 leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
 layer 1920x1080 seeded crywolf-resultado-perdido-5
 leaves 3e800000 3f000000 3f400000 3f000000 alpha 1 1
+layer 1024x768 in crywolf-resultado-perdido-1
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 out crywolf-resultado-perdido-1
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 next crywolf-resultado-perdido-1
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 seeded crywolf-resultado-perdido-1
+leaves 3e800000 3f000000 3f400000 3f000000 alpha 1 1
+layer 1920x1080 in crywolf-resultado-perdido-1
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 out crywolf-resultado-perdido-1
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 next crywolf-resultado-perdido-1
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 seeded crywolf-resultado-perdido-1
+leaves 3e800000 3f000000 3f400000 3f000000 alpha 1 1
+layer 1024x768 in crywolf-resultado-perdido-con-aviso
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 out crywolf-resultado-perdido-con-aviso
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 next crywolf-resultado-perdido-con-aviso
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 seeded crywolf-resultado-perdido-con-aviso
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in crywolf-resultado-perdido-con-aviso
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 out crywolf-resultado-perdido-con-aviso
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 next crywolf-resultado-perdido-con-aviso
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 seeded crywolf-resultado-perdido-con-aviso
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 in crywolf-resultado-ganado-sin-aviso
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 out crywolf-resultado-ganado-sin-aviso
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 next crywolf-resultado-ganado-sin-aviso
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 seeded crywolf-resultado-ganado-sin-aviso
+leaves 3e800000 3f000000 3f400000 3f000000 alpha 1 1
+layer 1920x1080 in crywolf-resultado-ganado-sin-aviso
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 out crywolf-resultado-ganado-sin-aviso
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 next crywolf-resultado-ganado-sin-aviso
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 seeded crywolf-resultado-ganado-sin-aviso
+leaves 3e800000 3f000000 3f400000 3f000000 alpha 1 1
+layer 1024x768 in crywolf-resultado-con-huecos
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 out crywolf-resultado-con-huecos
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 next crywolf-resultado-con-huecos
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 seeded crywolf-resultado-con-huecos
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in crywolf-resultado-con-huecos
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 out crywolf-resultado-con-huecos
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 next crywolf-resultado-con-huecos
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 seeded crywolf-resultado-con-huecos
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
 layer 1024x768 in crywolf-resultado-segundas-clases
 leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
 layer 1024x768 out crywolf-resultado-segundas-clases
@@ -3425,6 +3553,22 @@ leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
 layer 1920x1080 next a-mano-contrato-no-apretado
 leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
 layer 1920x1080 seeded a-mano-contrato-no-apretado
+leaves 3e800000 3f000000 3f400000 3f000000 additive 0 1
+layer 1024x768 in contrato-pregunta-fuera-de-la-defensa
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1024x768 out contrato-pregunta-fuera-de-la-defensa
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1024x768 next contrato-pregunta-fuera-de-la-defensa
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1024x768 seeded contrato-pregunta-fuera-de-la-defensa
+leaves 3e800000 3f000000 3f400000 3f000000 additive 0 1
+layer 1920x1080 in contrato-pregunta-fuera-de-la-defensa
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1920x1080 out contrato-pregunta-fuera-de-la-defensa
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1920x1080 next contrato-pregunta-fuera-de-la-defensa
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1920x1080 seeded contrato-pregunta-fuera-de-la-defensa
 leaves 3e800000 3f000000 3f400000 3f000000 additive 0 1
 layer 1024x768 in contrato-altar-ya-contratado
 leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
