@@ -2,6 +2,8 @@
 #include "Chat/ChatRuntime.h"
 #include "Core/PixelSize.h"
 #include "Events/EventMapObject.h"
+#include "Events/EventNoticeView.h"
+#include "Events/EventsState.h"
 #include "Kernel/HudState.h"
 #include "Kernel/WorldState.h"
 #include "Render/GuiDrawList.h"
@@ -60,10 +62,6 @@ protected:
         Client::Social::AddShopTitle(*m_world, m_world->Hero().key, m_world->HeroIndex(), "Vendo armas");
     }
 };
-
-// 0x40bbd1: where the event object's countdown goes.
-constexpr int CountdownLeft = 10;
-constexpr int CountdownTop = 0x174;
 
 class HeadScenesTest : public Client::Tests::GoldenDataTest
 {
@@ -136,9 +134,21 @@ TEST_F(HeadGameTest, TheHeadsAreDrawnAtTheirPoints)
         Client::Events::EventMapObject{.kind = Client::Events::EventMapKind::DevilSquare};
     m_world->States().events.eventObject->field08 = 1;
     const std::size_t points = m_guiPoints.size();
-    const std::size_t texts = m_target.Texts().size();
+    // The scene's port for the event notices, with the countdown's text kept on the way.
+    const Client::Events::NoticePorts* scenes = m_world->States().events.noticePorts;
+    ASSERT_NE(scenes, nullptr);
+    std::string countdownText;
+    const Client::Events::NoticePorts noted{
+        .show = [scenes, &countdownText](Client::Events::NoticeLayer layer, const Client::Events::NoticeViews& views)
+        {
+            if (views.countdown != nullptr)
+                countdownText = views.countdown->text;
+            scenes->show(layer, views);
+        }};
+    m_world->States().events.noticePorts = &noted;
 
     Run("drawn");
+    m_world->States().events.noticePorts = scenes;
 
     const auto pointWith = [this](std::size_t from, std::string_view text) -> std::optional<std::size_t>
     {
@@ -157,13 +167,10 @@ TEST_F(HeadGameTest, TheHeadsAreDrawnAtTheirPoints)
     ASSERT_TRUE(sign.has_value()) << "the signs' document drew the hero's after the bubble";
     EXPECT_TRUE(pointWith(*sign + 1, Rival).has_value()) << "the duel's score draws after the heads";
     EXPECT_FALSE(pointWith(points, Rival).value_or(*sign + 1) <= *sign);
-    // The countdown is the ported text drawer's: it was drawn before the bubbles.
-    const auto countdown =
-        std::find_if(m_target.Texts().begin() + static_cast<std::ptrdiff_t>(texts), m_target.Texts().end(),
-                     [](const auto& drawn) { return drawn.x == CountdownLeft && drawn.y == CountdownTop; });
-    ASSERT_NE(countdown, m_target.Texts().end()) << "the event object drew its countdown";
-    const auto before = static_cast<std::size_t>(countdown - m_target.Texts().begin());
-    EXPECT_LT(before, m_guiPoints[*bubble].textsBefore);
+    ASSERT_FALSE(countdownText.empty()) << "the event object showed its countdown";
+    const std::optional<std::size_t> countdown = pointWith(*macro + 1, countdownText);
+    ASSERT_TRUE(countdown.has_value()) << "the countdown's document drew its text";
+    EXPECT_LT(*countdown, *bubble);
 }
 
 // The scene's own port gives the signs' document the batch's colour and blend: with the macro time on and no bubble,
