@@ -350,3 +350,15 @@ local one is the shared build of 6.3; CI's static Linux triplet adds roughly the
   (800 × 600 and 2560 × 1440). The real client agrees (2026-12-27): 0 px against the base's `Main` in 5 states (one's
   own shop closed with prices and open, another's, and an item pointed at in each), on OpenGL and SDL GPU, at
   1024 × 768 and 1920 × 1080, and the same screens and packets after opening, closing and buying.
+- **Step 6, the labels over the world (over the world Task 4, 2026-12-27).** `textos-del-mundo.rml`, `nombres.rml` and
+  `barras-de-vida.rml` (model `worldLabels`) draw the labels in the game; the ported drawing (`WorldLabelsDrawing`) is
+  deleted. The pixel claim: every recorded state but the one that stops with an error, art pixel for pixel offscreen,
+  0 px on OpenGL and on SDL GPU (lavapipe), at 1024 × 768 and 1920 × 1080; the texts vertex by vertex
+  (`ExpectTheSameVertices`). A `mu-text` or `mu-labels` with `cache="labels"` keeps its letters in a third cache of 256
+  slots: without it, more than 256 texts in a frame made every letter be rasterized and uploaded again in every frame
+  (8.4 ms against 2.4 ms, `test_record_cost`). The floor items' names are one `mu-labels` element instead of one
+  `mu-text` each: the cost over the frame-time budget on SDL GPU was RmlUi's update, style and layout of an element per
+  name (`data-for`), not the GUI draws. With it the cost is within the budget on both backends (+1.0 ms with
+  60 names, +3.0 ms with 300): the whole frame's mean is at most +0.67 ms with 60 names and +1.47 ms with 300, measured
+  on an idle machine in blocks of 24 frames of each drawing, since turning them frame by frame locked each onto one of
+  lavapipe's two frame sizes (`Client/tests/data/world-labels/crowd.txt`).

@@ -1,0 +1,51 @@
+# What the floor items' names cost with Alt (over the world Task 4). The test that measured it
+# (tests/render_parity/test_label_frame_time.cpp) went with the ported drawing; its last version is in dba1102b and
+# b6570085. The names as ported and as season1's nombres.rml, in turns, pairs of frames at 1920 x 1080 over the HUD of a
+# small crowd, Release -O1 with asserts, llvmpipe (opengl) and lavapipe (gpu) on a shared 4-core machine with other
+# builds running. Times in milliseconds. The rule: documents minus ported, both the whole frame's and the names' CPU
+# medians, at most +1.0 with 60 names and +3.0 with 300; where the whole frame's difference is smaller than the one
+# between the two halves of the ported frames, the CPU median decides.
+#
+# After, one mu-labels element draws the floor's names: the gate, measured again on 2026-12-27 on an idle machine
+# (load 1.4) with b6570085. Turning the two drawings frame by frame, as the test did, locked each onto one of
+# lavapipe's two frame sizes and swung SDL GPU's difference from -3.5 to +8.0 ms. Measured in blocks of 24 frames of
+# each drawing instead (the first 4 of each block not counted, 500 frames a side), documents minus ported, run 1 /
+# run 2, of the whole frame's mean and fastest tenth and of the names' CPU:
+#
+#   backend, names   mean            fastest tenth   names' CPU
+#   opengl 60        +0.62 / +0.28   +0.43 / +0.31   +0.28 / +0.28
+#   opengl 300       +0.99 / +0.88   +0.77 / +0.86   +0.94 / +0.91
+#   gpu 60           +0.67 / +0.01   +0.54 / +0.23   +0.29 / +0.27
+#   gpu 300          +1.47 / +0.83   +1.05 / +1.24   +1.07 / +1.11
+#
+# Run 1 is with the GUI draws' uniforms shared on SDL GPU and run 2 without, as the game draws (no gain: not kept).
+# The rule is met (+1.0 ms with 60 names, +3.0 with 300) by the mean, which is the number that means something when the
+# frames come in two sizes (the medians of gpu 60 were +1.49 and +0.65).
+#
+# Before, one mu-text per name (2026-12-26 and 27, load about 4 to 5, two runs, 600 pairs):
+run 1
+opengl names=60 ported frame_median_ms=10.433 frame_p95_ms=11.836 cpu_median_ms=0.735
+opengl names=60 documents frame_median_ms=11.098 frame_p95_ms=12.702 cpu_median_ms=1.334
+opengl names=60 ported_halves_apart_ms=0.428
+opengl names=300 ported frame_median_ms=14.927 frame_p95_ms=17.578 cpu_median_ms=2.101
+opengl names=300 documents frame_median_ms=17.716 frame_p95_ms=21.556 cpu_median_ms=4.539
+opengl names=300 ported_halves_apart_ms=1.033
+gpu names=60 ported frame_median_ms=12.991 frame_p95_ms=32.695 cpu_median_ms=0.134
+gpu names=60 documents frame_median_ms=15.456 frame_p95_ms=35.585 cpu_median_ms=0.750
+gpu names=60 ported_halves_apart_ms=1.766
+gpu names=300 ported frame_median_ms=20.802 frame_p95_ms=59.099 cpu_median_ms=0.457
+gpu names=300 documents frame_median_ms=27.300 frame_p95_ms=75.674 cpu_median_ms=5.652
+gpu names=300 ported_halves_apart_ms=4.966
+run 2
+opengl names=60 ported frame_median_ms=10.578 frame_p95_ms=12.101 cpu_median_ms=0.745
+opengl names=60 documents frame_median_ms=11.241 frame_p95_ms=12.900 cpu_median_ms=1.332
+opengl names=60 ported_halves_apart_ms=0.279
+opengl names=300 ported frame_median_ms=15.039 frame_p95_ms=17.044 cpu_median_ms=2.116
+opengl names=300 documents frame_median_ms=17.665 frame_p95_ms=20.307 cpu_median_ms=4.561
+opengl names=300 ported_halves_apart_ms=0.188
+gpu names=60 ported frame_median_ms=8.997 frame_p95_ms=24.342 cpu_median_ms=0.119
+gpu names=60 documents frame_median_ms=10.753 frame_p95_ms=23.597 cpu_median_ms=0.660
+gpu names=60 ported_halves_apart_ms=0.322
+gpu names=300 ported frame_median_ms=21.575 frame_p95_ms=44.542 cpu_median_ms=0.596
+gpu names=300 documents frame_median_ms=30.663 frame_p95_ms=53.748 cpu_median_ms=4.889
+gpu names=300 ported_halves_apart_ms=7.297

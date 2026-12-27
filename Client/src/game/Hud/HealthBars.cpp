@@ -1,6 +1,7 @@
 #include "Hud/HealthBars.h"
 
 #include "Core/Expected.h"
+#include "Hud/WorldLabelsView.h"
 #include "Kernel/QueuedHealthBar.h"
 #include "Render/SpriteBatch.h"
 #include "Kernel/ActorState.h"
@@ -28,9 +29,6 @@ constexpr double AboveTheTop = 100.0;
 // 0x42a534 and 0x42a561: the bar starts 25 to the left and 12 below the point.
 constexpr std::uint32_t BarLeft = 0x19;
 constexpr std::uint32_t BarDown = 0xc;
-// 0x42a572 and 0x42a56a: 50 (0x42480000) by 2 (0x40000000).
-constexpr float BarWidth = 50.0f;
-constexpr float BarHeight = 2.0f;
 // 0x42a54c: times 10 (0x6b87a8), with _ftol.
 constexpr std::int32_t FillStep = 10;
 
@@ -52,9 +50,10 @@ void QueueTheHealthBar(const Kernel::ActorState& actor, std::deque<Kernel::Queue
         Kernel::QueuedHealthBar{.position = glm::vec3(actor.position.x, actor.position.y, top), .fill = actor.byte93});
 }
 
-Core::Expected<void, std::string> DrawTheHealthBars(std::deque<Kernel::QueuedHealthBar>& queue,
-                                                    const Kernel::GameProjection* projection,
-                                                    Render::SpriteBatch& sprites)
+namespace
+{
+Core::Expected<void, std::string> FillTheHealthBars(std::deque<Kernel::QueuedHealthBar>& queue,
+                                                    const Kernel::GameProjection* projection, LifeBarsView& view)
 {
     // 0x42a4d6..0x42a4e0 and 0x42a645..0x42a64d: the count is read again after each pop_front.
     for (std::size_t i = 0; i < queue.size(); ++i)
@@ -68,13 +67,34 @@ Core::Expected<void, std::string> DrawTheHealthBars(std::deque<Kernel::QueuedHea
             return Core::Unexpected(projected.Error());
         const glm::ivec2 point = projected.Value();
         // 0x42a53a..0x42a582: the low byte of the fourth DWORD, times 10 and truncated, and the three as float from the
-        // integer.
-        const std::int32_t fill = static_cast<std::int32_t>(bar.fill) * FillStep;
-        Ui::DrawGauge(sprites, static_cast<float>(Wrapped(point.x, 0u - BarLeft)),
-                      static_cast<float>(Wrapped(point.y, BarDown)), BarWidth, BarHeight, static_cast<float>(fill),
-                      false, true);
+        // integer. The clamps are 0x5a6af0's.
+        const Ui::GaugeCorner corner =
+            Ui::KeptOnScreen(static_cast<float>(Wrapped(point.x, 0u - BarLeft)),
+                             static_cast<float>(Wrapped(point.y, BarDown)), LifeBarWidth, LifeBarHeight);
+        view.bars.push_back(
+            {.left = corner.x, .top = corner.y, .fill = static_cast<std::int32_t>(bar.fill) * FillStep});
         queue.pop_front();
     }
     return {};
+}
+} // namespace
+
+Core::Expected<void, std::string> ShowTheHealthBars(std::deque<Kernel::QueuedHealthBar>& queue,
+                                                    const Kernel::GameProjection* projection,
+                                                    Render::SpriteBatch& sprites, const WorldLabelPorts* ports)
+{
+    LifeBarsView view;
+    auto filled = FillTheHealthBars(queue, projection, view);
+    // What each gauge's drawing leaves (0x5a6af0): its fill's color and no blend.
+    if (!view.bars.empty())
+    {
+        sprites.SetColor(Ui::GaugeFillColor(false));
+        sprites.SetBlend(Render::BlendMode::Opaque);
+    }
+    if (!filled.HasValue())
+        view = {};
+    if (ports != nullptr && ports->showTheLifeBars)
+        ports->showTheLifeBars(view);
+    return filled;
 }
 } // namespace Client::Hud

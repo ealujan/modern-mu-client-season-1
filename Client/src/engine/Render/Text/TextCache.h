@@ -12,6 +12,7 @@
 #include "Render/TextureSlot.h"
 
 #include <cstddef>
+#include <functional>
 #include <list>
 #include <map>
 #include <string>
@@ -24,9 +25,10 @@
 // puts the edge cut and the position in the quad.
 //
 // Bounded by its slots: when a new text does not fit, the least recently drawn are evicted, except one already in the
-// batch being drawn: Gl::GlSpriteRenderer looks each quad's slot up only when drawing, so a box released or overwritten
-// earlier would change what is shown. Not 0x466000's cache (a hash tree with 0x466560's slots, which does not run in
-// the measured scenes). Lives as long as the table it uploads to; not thread-safe.
+// batch being drawn or still to be drawn by its owner (KeepWhile): the renderers look each quad's slot up only when
+// drawing, so a box released or overwritten earlier would change what is shown. Not 0x466000's cache (a hash tree with
+// 0x466560's slots, which does not run in the measured scenes). Lives as long as the table it uploads to; not
+// thread-safe.
 namespace Client::Render::Text
 {
 class ENGINE_API TextCache
@@ -46,8 +48,8 @@ public:
     // 0x554180(x, y, text, 0, 0, 0) with TextOut other than 1, the login's: the text at (x, y) of 640 × 480 as
     // TextPieces quads in `batch` (with its screen, color and blend). A missing text is rasterized and uploaded; an
     // empty one draws nothing, like 0x467060. Error if the store does not upload a box, the text needs more boxes than
-    // the cache's slots, or making room would evict a text already in `batch`. One batch per frame: another batch's
-    // undrawn text may leave.
+    // the cache's slots, or making room would evict a text already in `batch`. Another batch's undrawn text may leave,
+    // unless KeepWhile says it is still to be drawn.
     [[nodiscard]] Core::Expected<void, std::string> Draw(SpriteBatch& batch, int x, int y, std::string_view text,
                                                          const TextStyle& style);
 
@@ -76,6 +78,11 @@ public:
     // Errors as Draw's.
     [[nodiscard]] Core::Expected<void, std::string> DrawBoxed(SpriteBatch& batch, int x, int y, std::string_view text,
                                                               const TextStyle& style, const BoxShape& box, bool clampY);
+
+    // Asked beside the batch before an entry is evicted: a slot for which `stillToDraw` is true is still to be drawn by
+    // whoever owns it (a GUI draw list, which holds the texts of many batches). Without it, the batch alone decides.
+    // What it captures must outlive the cache.
+    void KeepWhile(std::function<bool(TextureSlot)> stillToDraw);
 
     // GetTextExtentPointA, to place the text before drawing it (RightAlignedAt).
     [[nodiscard]] TextExtent Measure(FontKind font, std::string_view text) const;
@@ -143,5 +150,6 @@ private:
     Entries m_entries;
     std::map<Key, Entries::iterator, KeyLess> m_index;
     std::vector<TextureSlot> m_freeSlots;
+    std::function<bool(TextureSlot)> m_stillToDraw;
 };
 } // namespace Client::Render::Text

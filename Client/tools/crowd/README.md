@@ -30,6 +30,10 @@ python3 -I Client/tools/crowd/derive_server_keys.py Client/assets/Data/Dec2.dat 
 Client/tools/crowd/crowd_stats.sh build/linux-x64-release/bin keys crowd-out
 ```
 
+`CrowdServer <keys> <port> --floor-items <n>` also drops `n` items on the floor around the hero (zen piles of
+different amounts, jewels and swords), to measure the names that Alt shows: hold Alt in the client once it is in the
+world.
+
 `main` and `CrowdServer` have to be in the same folder (the first argument). The keys are the server side of the
 client's `Enc1.dat` and `Dec2.dat`: the server decrypts with the client's encryption key's inverse and the other way
 around. `SIZE`, `STATS_SECONDS`, `DATA` and `FONT_FILE` change the script's defaults, and `RENDERERS` the runs, in

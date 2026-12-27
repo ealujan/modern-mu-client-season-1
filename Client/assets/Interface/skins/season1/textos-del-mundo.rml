@@ -1,0 +1,13 @@
+<rml>
+<head>
+    <link type="text/rcss" href="etiquetas.rcss"/>
+</head>
+<body data-model="worldLabels">
+<!-- 0x4383f0: the queued 3D texts (the Kalima gates' names), centered on x, in the order they were queued. -->
+<div data-for="item : texts">
+    <mu-text class="texto-mundo" align="center" font="bold" mode="alpha" cache="labels" text-color="ffc8e6ff"
+             background="ff000064" data-attr-text="item.text" data-style-left="item.x + 'dp'"
+             data-style-top="item.y + 'dp'"/>
+</div>
+</body>
+</rml>

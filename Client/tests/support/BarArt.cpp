@@ -139,7 +139,8 @@ std::string TextNamed(const FakeTextureStore& store, Render::TextureSlot slot)
 
 bool IsGuiText(Render::TextureSlot slot)
 {
-    const std::size_t count = Render::GuiTextTextureSlotCount + Render::GuiStraightTextTextureSlotCount;
+    const std::size_t count = Render::GuiTextTextureSlotCount + Render::GuiStraightTextTextureSlotCount +
+                              Render::GuiLabelTextTextureSlotCount;
     return slot.value >= Render::FirstGuiTextTextureSlot.value &&
            slot.value < Render::FirstGuiTextTextureSlot.value + count;
 }

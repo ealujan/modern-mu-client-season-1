@@ -18,6 +18,7 @@
 
 #include <format>
 #include <memory>
+#include <set>
 #include <span>
 #include <string>
 #include <utility>
@@ -76,6 +77,7 @@ void Season1Services::Follow(Core::PixelSize screen)
     {
         m_cache->ChangeRasterizer(*next);
         m_straightCache->ChangeRasterizer(*next);
+        m_labelCache->ChangeRasterizer(*next);
     }
     else
     {
@@ -90,6 +92,17 @@ void Season1Services::MakeTheCaches(const Render::Text::IGlyphRasterizer& raster
                                                         Render::GuiTextTextureSlotCount);
     m_straightCache = std::make_unique<Render::Text::TextCache>(
         rasterizer, m_straightStore, Render::FirstGuiStraightTextTextureSlot, Render::GuiStraightTextTextureSlotCount);
+    m_labelCache = std::make_unique<Render::Text::TextCache>(
+        rasterizer, m_straightStore, Render::FirstGuiLabelTextTextureSlot, Render::GuiLabelTextTextureSlotCount);
+    // Each element has a batch of its own: what earlier elements drew is in the list, and keeps its letters.
+    const auto stillToDraw = [&render = m_render](Render::TextureSlot slot)
+    {
+        const Render::GuiDrawList* list = render.Filling();
+        return list != nullptr && list->Uses(slot);
+    };
+    m_cache->KeepWhile(stillToDraw);
+    m_straightCache->KeepWhile(stillToDraw);
+    m_labelCache->KeepWhile(stillToDraw);
 }
 
 void Season1Services::ForgetTheTexts()
@@ -102,12 +115,19 @@ void Season1Services::ForgetTheTexts()
     // the first.
     m_cache.reset();
     m_straightCache.reset();
+    m_labelCache.reset();
     MakeTheCaches(*m_rasterizer);
+    m_loggedTexts.clear();
 }
 
 Render::Text::TextCache* Season1Services::Text(Render::GuiBlend blend)
 {
     return blend == Render::GuiBlend::Premultiplied ? m_cache.get() : m_straightCache.get();
+}
+
+Render::Text::TextCache* Season1Services::LabelText()
+{
+    return m_labelCache.get();
 }
 
 const Render::Text::IGlyphRasterizer* Season1Services::Letters(int pixelsPerEm)
@@ -131,6 +151,11 @@ const Render::Text::IGlyphRasterizer* Season1Services::Letters(int pixelsPerEm)
     }
     sized = std::move(opened).Value();
     return sized.get();
+}
+
+std::set<std::string>& Season1Services::LoggedTexts()
+{
+    return m_loggedTexts;
 }
 
 Core::Log& Season1Services::Log() const

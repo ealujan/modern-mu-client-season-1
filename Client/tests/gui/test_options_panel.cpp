@@ -14,6 +14,7 @@
 #include "Gui/CommandsWindows.h"
 #include "Gui/Contracts.h"
 #include "Gui/CursorWindow.h"
+#include "Gui/WorldLabelWindows.h"
 #include "Gui/MapBannerWindow.h"
 #include "Gui/DuelWindows.h"
 #include "Gui/GuildWindows.h"
@@ -1028,11 +1029,13 @@ TEST_F(OptionsPanelTest, ContractsFileListsTheModels)
     ASSERT_TRUE(cursor.HasValue()) << cursor.Error();
     const auto mapBanner = OpenTheMapBannerWindow(*documents.host);
     ASSERT_TRUE(mapBanner.HasValue()) << mapBanner.Error();
+    const auto worldLabels = WorldLabelWindows::Open(*documents.host);
+    ASSERT_TRUE(worldLabels.HasValue()) << worldLabels.Error();
     const std::string itemTooltipNotes = TooltipContractNotesOf(TooltipDocument::Item);
     const std::string skillTooltipNotes = TooltipContractNotesOf(TooltipDocument::Skill);
     const std::string setTooltipNotes = TooltipContractNotesOf(TooltipDocument::Set);
     const std::string helpsNotes = TooltipContractNotesOf(TooltipDocument::Helps);
-    const std::array<ModelContract, 49> models{{{m_model, OptionsActions},
+    const std::array<ModelContract, 50> models{{{m_model, OptionsActions},
                                                 {keepModel, KeepScreenActions},
                                                 {bar.Model(), {}},
                                                 {inventory.Model(), {}, {}, InventoryContractNotes},
@@ -1083,7 +1086,8 @@ TEST_F(OptionsPanelTest, ContractsFileListsTheModels)
                                                 {events.Model(), {}, {}, EventContractNotes},
                                                 {castle.Model(), {}, {}, CastleContractNotes},
                                                 {cursor.Value()->Model(), {}, {}, CursorContractNotes},
-                                                {mapBanner.Value()->Model(), {}}}};
+                                                {mapBanner.Value()->Model(), {}},
+                                                {worldLabels.Value()->Model(), {}, {}, WorldLabelContractNotes}}};
 
     EXPECT_EQ(std::string(bytes->begin(), bytes->end()), ContractsText(models));
 }

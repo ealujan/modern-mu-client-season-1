@@ -1,0 +1,26 @@
+<rml>
+<head>
+    <style>
+        body {
+            width: 640dp;
+            height: 480dp;
+            pointer-events: none;
+        }
+        mu-text {
+            display: block;
+            position: absolute;
+        }
+        .nombre[kind="dorado"] { mu-tint: 1 0.8 0.1; }
+    </style>
+</head>
+<!-- Labels over the world as a data-for of records in season1's form (over the world Task 2): a wrapper for each, and
+     one element below it the mu-text with its kind, its font and its blend. -->
+<body data-model="registros">
+    <div data-for="item : registros">
+        <mu-text class="nombre" data-attr-mode="item.mode" data-attr-cache="item.cache"
+                 data-attr-kind="item.kind"
+                 data-attr-font="item.bold ? 'bold' : 'normal'" data-attr-text="item.texto"
+                 data-style-left="item.left + 'dp'" data-style-top="item.top + 'dp'"></mu-text>
+    </div>
+</body>
+</rml>

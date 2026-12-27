@@ -195,7 +195,7 @@ void MuButton::DrawLabel(const GuiContext& context, const Render::CanvasTransfor
     m_labelBatch.SetColor(TintOf(*this).value_or(m_tint));
     // 0x63c710: the area the canvas lays its pixels out on is the screen the label is placed by.
     const Core::PixelSize area = m_labelBatch.Screen();
-    Render::Frame::TextCacheDrawer& drawer = m_drawer.On(*cache, m_labelBatch, season1.Log());
+    Render::Frame::TextCacheDrawer& drawer = m_drawer.On(*cache, m_labelBatch, season1);
     const Render::Text::TextExtent extent = drawer.Measure(LabelFont, *m_label);
     // 0x63c7bf..0x63c7c9: the box as wide as the button, the text centred in it, cut on both sides if it is wider.
     const Render::Text::CenteredInBox placed = Render::Text::CenterInBox(box.width, extent.width);
