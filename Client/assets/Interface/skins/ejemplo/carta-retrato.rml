@@ -1,0 +1,27 @@
+<rml>
+<head>
+    <link type="text/rcss" href="amigos.rcss"/>
+    <style>mu-img, mu-rect { position: absolute; display: block; }</style>
+</head>
+<body data-model="oldWindows">
+<!-- 0x497c10, the letters' portrait's 2D pieces, drawn after the 3D portrait: the empty frame of the "webzen" letter
+     (black with the logo), or the help icon at the bottom left, grey and smaller while the help is on view. The click
+     on the icon follows the zone `help`. -->
+<div id="retrato">
+    <mu-rect data-if="portraitBlank" mode="alpha-notest" data-style-left="portraitLeft + 'dp'"
+             data-style-top="portraitTop + 'dp'" style="width: 119dp; height: 141dp; mu-tint: #000000ff;"/>
+    <mu-img data-if="portraitBlank" src="Data/Local/Webzenlogo.jpg" mode="alpha-notest" uv="0 0 1 0.76171875"
+            data-style-left="(portraitLeft + 20) + 'dp'" data-style-top="(portraitTop + 38) + 'dp'"
+            style="width: 80dp; height: 62dp;"/>
+    <div data-if="portraitHelp" mu-zone="help" data-style-left="(portraitLeft + 1) + 'dp'"
+         data-style-top="(portraitTop + portraitHeight - 17) + 'dp'" style="width: 16dp; height: 16dp;"></div>
+    <mu-img data-if="portraitHelp && !portraitHelpPressed" src="Data/Interface/win_question.tga" mode="opaque"
+            data-style-left="(portraitLeft + 1) + 'dp'" data-style-top="(portraitTop + portraitHeight - 17) + 'dp'"
+            style="width: 16dp; height: 16dp;"/>
+    <mu-img data-if="portraitHelp && portraitHelpPressed" src="Data/Interface/win_question.tga" mode="opaque"
+            uv="0 0 0.9375 0.9375" data-style-left="(portraitLeft + 2) + 'dp'"
+            data-style-top="(portraitTop + portraitHeight - 16) + 'dp'"
+            style="width: 15dp; height: 15dp; mu-tint: #999999ff;"/>
+</div>
+</body>
+</rml>

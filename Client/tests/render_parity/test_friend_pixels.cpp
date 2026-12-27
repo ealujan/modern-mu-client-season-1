@@ -17,6 +17,9 @@
 #include "support/FriendScenes.h"
 #include "Tables/GameData.h"
 #include "support/GoldenDir.h"
+#include "support/LetterPortraitStates.h"
+#include "Gui/SkinFiles.h"
+#include "Kernel/WindowLayouts.h"
 #include "support/TemporaryFolder.h"
 
 #include <gtest/gtest.h>
@@ -60,9 +63,9 @@ struct PixelsCase
     std::size_t batch = 0;
 };
 
-std::filesystem::path PortedData()
+std::array<std::filesystem::path, 2> PortedData()
 {
-    return RecordedDataDir() / "friends" / "quads.txt";
+    return {RecordedDataDir() / "friends" / "quads.txt", RecordedDataDir() / "letter-portrait" / "quads.txt"};
 }
 
 Render::Color ColorOf(const std::array<std::uint32_t, 4>& bits)
@@ -115,10 +118,13 @@ protected:
         m_data = std::move(loaded).Value();
         m_art.emplace(m_dataRoot, FriendArtSlots);
         ASSERT_FALSE(HasFailure());
-        for (RecordedCase& recorded : ReadRecordedCases(PortedData()))
+        for (const std::filesystem::path& data : PortedData())
         {
-            std::string key = std::format("{}x{} {}", recorded.screen.width, recorded.screen.height, recorded.name);
-            m_ported.emplace(std::move(key), std::move(recorded));
+            for (RecordedCase& recorded : ReadRecordedCases(data))
+            {
+                std::string key = std::format("{}x{} {}", recorded.screen.width, recorded.screen.height, recorded.name);
+                m_ported.emplace(std::move(key), std::move(recorded));
+            }
         }
         ASSERT_FALSE(m_ported.empty());
     }
@@ -267,6 +273,60 @@ TEST_P(FriendPixelsTest, TheDocumentsDrawTheOldWindowsOfThePortedGame)
 {
     ExpectTheSamePixelsOn(GetParam().screen, GetParam().batch);
 }
+
+// The letters' portrait's 2D pieces (data/letter-portrait/), by each skin's carta-retrato.rml: the example skin's look
+// as season1's, which is as the ported drawing put them.
+class LetterPortraitPixelsTest : public FriendPixelsTest
+{
+protected:
+    void ExpectThePieces(std::string_view skin)
+    {
+        const Core::PixelSize screen = GetParam().screen;
+        ParityTargets targets(screen);
+        targets.Open(TinyFonts(m_folder.Path()));
+        if (IsSkipped() || HasFatalFailure())
+            return;
+        ASSERT_TRUE(targets.Load(m_art->Loaded()).HasValue());
+        for (const PortraitPiecesState& state : PortraitPiecesStates)
+        {
+            SCOPED_TRACE(std::format("{} {} at {}", skin, state.name, screen.width));
+            FriendDocuments documents(screen, nullptr, skin);
+            ASSERT_TRUE(documents.Opened());
+            std::vector<GuiPiece> pieces;
+            const auto zone = documents.windows->PresentThePortrait(
+                {.left = state.left,
+                 .top = state.top,
+                 .height = PortraitPiecesHeight,
+                 .blank = state.blank,
+                 .help = !state.blank,
+                 .helpPressed = state.help != 0},
+                HudOf(screen), documents.documents.list, [] {}, [&] { pieces = PiecesOf(documents.documents.list); });
+            const std::optional<Kernel::LayoutBox> expected =
+                state.blank ? std::nullopt
+                            : std::optional<Kernel::LayoutBox>(Kernel::LayoutBox{
+                                  .left = 1, .top = PortraitPiecesHeight - 17, .width = 16, .height = 16});
+            EXPECT_EQ(zone, expected);
+            ExpectTheSameFrames(targets, documents.documents, screen, pieces,
+                                RecordedVertices(screen, std::string(state.name)));
+        }
+        targets.Close();
+    }
+};
+
+TEST_P(LetterPortraitPixelsTest, Season1DrawsThePortraitsPiecesOfThePortedGame)
+{
+    ExpectThePieces(Gui::Season1Skin);
+}
+
+TEST_P(LetterPortraitPixelsTest, TheExampleSkinDrawsThemAsBefore)
+{
+    ExpectThePieces("ejemplo");
+}
+
+INSTANTIATE_TEST_SUITE_P(Letters, LetterPortraitPixelsTest,
+                         ::testing::Values(PixelsCase{.screen = Xga}, PixelsCase{.screen = FullHd}),
+                         [](const ::testing::TestParamInfo<PixelsCase>& tested)
+                         { return std::format("At{}x{}", tested.param.screen.width, tested.param.screen.height); });
 
 std::vector<PixelsCase> EachBatchOnEachScreen()
 {

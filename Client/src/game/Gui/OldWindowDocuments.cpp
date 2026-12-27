@@ -2,6 +2,7 @@
 
 #include "Core/Expected.h"
 #include "Gui/DocumentLayers.h"
+#include "Gui/GuiBox.h"
 #include "Gui/GuiHost.h"
 #include "Gui/GuiModel.h"
 #include "Gui/OldChatFields.h"
@@ -9,6 +10,8 @@
 #include "Gui/OldLetterFields.h"
 #include "Gui/OldWindowFields.h"
 #include "Gui/ViewFields.h"
+#include "Gui/ZoneBoxes.h"
+#include "Kernel/WindowLayouts.h"
 #include "Render/CanvasTransform.h"
 #include "Render/GuiDrawList.h"
 #include "Render/SpriteBatch.h"
@@ -52,10 +55,12 @@ enum class Document : std::size_t
     Chat,
     Read,
     Write,
+    Portrait,
 };
-constexpr std::array<Document, 9> AllDocuments{Document::Frame,      Document::Box,   Document::AddFriend,
-                                               Document::WindowList, Document::Icons, Document::Friends,
-                                               Document::Chat,       Document::Read,  Document::Write};
+constexpr std::array<Document, 10> AllDocuments{
+    Document::Frame,   Document::Box,  Document::AddFriend, Document::WindowList, Document::Icons,
+    Document::Friends, Document::Chat, Document::Read,      Document::Write,      Document::Portrait};
+constexpr std::string_view HelpZone = "help";
 // 0x4a5120: the push button's art takes 1/64 and 1/32 of its size from the texture.
 constexpr float PushDu = 0.015625f;
 constexpr float PushDv = 0.03125f;
@@ -150,6 +155,14 @@ struct OldFields
     // 0x499d60 and 0x498480, the letters.
     OldReadFields read;
     OldWriteFields write;
+
+    // 0x497c10, the letters' portrait's 2D pieces.
+    int portraitLeft = 0;
+    int portraitTop = 0;
+    int portraitHeight = 0;
+    bool portraitBlank = false;
+    bool portraitHelp = false;
+    bool portraitHelpPressed = false;
 };
 
 struct EachChatRowField
@@ -273,6 +286,16 @@ template <typename Visit> void EachIconsField(OldFields& shown, const OldFields&
     visit("iconsPushUv", shown.iconsPushUv, view.iconsPushUv);
 }
 
+template <typename Visit> void EachPortraitField(OldFields& shown, const OldFields& view, Visit& visit)
+{
+    visit("portraitLeft", shown.portraitLeft, view.portraitLeft);
+    visit("portraitTop", shown.portraitTop, view.portraitTop);
+    visit("portraitHeight", shown.portraitHeight, view.portraitHeight);
+    visit("portraitBlank", shown.portraitBlank, view.portraitBlank);
+    visit("portraitHelp", shown.portraitHelp, view.portraitHelp);
+    visit("portraitHelpPressed", shown.portraitHelpPressed, view.portraitHelpPressed);
+}
+
 // The fields of one kind's document but the frame's.
 template <typename Visit>
 void EachContentField(Document document, OldFields& shown, const OldFields& view, OldLists& lists, Visit& visit)
@@ -293,13 +316,16 @@ void EachContentField(Document document, OldFields& shown, const OldFields& view
         EachReadField(shown.read, view.read, lists.read, visit);
     else if (document == Document::Write)
         EachWriteField(shown.write, view.write, lists.write, visit);
+    else if (document == Document::Portrait)
+        EachPortraitField(shown, view, visit);
 }
 
-// Every field a document reads: the window's frame, which the bar's icons lack, and its kind's own.
+// Every field a document reads: the window's frame, which the bar's icons and the portrait's pieces lack, and its
+// kind's own.
 template <typename Visit>
 void EachField(Document document, OldFields& shown, const OldFields& view, OldLists& lists, Visit& visit)
 {
-    if (document != Document::Icons)
+    if (document != Document::Icons && document != Document::Portrait)
         EachFrameField(shown, view, visit);
     EachContentField(document, shown, view, lists, visit);
 }
@@ -480,6 +506,7 @@ OldWindowsModel::OldWindowsModel() : m_state(std::make_unique<State>())
     EachFrameField(m_state->shown, m_state->shown, bind);
     for (const Document document : AllDocuments)
         EachContentField(document, m_state->shown, m_state->shown, m_state->lists, bind);
+    m_model.Zone(std::string(HelpZone));
 }
 
 OldWindowsModel::~OldWindowsModel() = default;
@@ -500,6 +527,19 @@ void OldWindowsModel::FillTheIcons(const Ui::FriendIconsView& view)
 {
     FieldFiller fill(m_model);
     EachField(Document::Icons, m_state->shown, FieldsOfTheIcons(view), m_state->lists, fill);
+}
+
+void OldWindowsModel::FillThePortrait(const Ui::LetterPortraitView& view)
+{
+    OldFields fields;
+    fields.portraitLeft = view.left;
+    fields.portraitTop = view.top;
+    fields.portraitHeight = view.height;
+    fields.portraitBlank = view.blank;
+    fields.portraitHelp = view.help;
+    fields.portraitHelpPressed = view.helpPressed;
+    FieldFiller fill(m_model);
+    EachField(Document::Portrait, m_state->shown, fields, m_state->lists, fill);
 }
 
 OldWindowDocuments::OldWindowDocuments() = default;
@@ -552,5 +592,26 @@ void OldWindowDocuments::ShowTheIcons(const Ui::FriendIconsView& view, const Ren
 void OldWindowDocuments::DrawTheIcons(const Render::CanvasTransform& canvas, Render::GuiDrawList& list)
 {
     m_layers->Draw(static_cast<std::size_t>(Document::Icons), canvas, list);
+}
+
+std::optional<Kernel::LayoutBox> OldWindowDocuments::PresentThePortrait(const Ui::LetterPortraitView& view,
+                                                                        const Render::CanvasTransform& canvas,
+                                                                        Render::GuiDrawList& list,
+                                                                        const std::function<void()>& flushSprites,
+                                                                        const std::function<void()>& flushGui)
+{
+    constexpr auto Layer = static_cast<std::size_t>(Document::Portrait);
+    m_model.FillThePortrait(view);
+    m_layers->Show(Layer, canvas);
+    m_layers->Draw(Layer, canvas, list);
+    if (!list.Commands().empty())
+    {
+        flushSprites();
+        flushGui();
+    }
+    const std::optional<Gui::GuiBox> help = m_layers->ZoneBox(Layer, HelpZone);
+    if (!help)
+        return std::nullopt;
+    return LayoutBoxOf(*help, view.left, view.top);
 }
 } // namespace Client::GameGui

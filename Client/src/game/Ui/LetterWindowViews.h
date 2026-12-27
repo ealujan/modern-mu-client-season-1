@@ -64,6 +64,18 @@ struct PortraitBoxView
     std::int32_t height = 0;
 };
 
+// The 2D pieces of the portrait (0x497c10), which carta-retrato.rml draws at the portrait's corner, over the 3D one:
+// the empty frame of the "webzen" letter, or the help icon with +0x4c & 1.
+struct LetterPortraitView
+{
+    std::int32_t left = 0;
+    std::int32_t top = 0;
+    std::int32_t height = 0;
+    bool blank = false;
+    bool help = false;
+    bool helpPressed = false;
+};
+
 // 0x499d60: the body's bar and rows, the black of the buttons' row (up to the portrait with one, and a line on its
 // side), the black of the header's row with the sender, the date and the time, and the five buttons.
 struct LetterReadView

@@ -158,6 +158,19 @@ Ui::GameHudContext HudContextOf(GameFrame& frame, const Kernel::GameProjection* 
 // character's and, for the helper, the world's) and the frame's things.
 // Without the set or the models, none: the portrait in view stops. A pose that cannot be published goes to
 // `poseFailure`.
+// The portrait's 2D pieces on the old windows' canvas, where the scene has their documents.
+std::function<std::optional<Kernel::LayoutBox>(const Ui::LetterPortraitView&)> PortraitPiecesOf(GameFrame& frame)
+{
+    return [&frame](const Ui::LetterPortraitView& view) -> std::optional<Kernel::LayoutBox>
+    {
+        if (frame.oldWindows == nullptr)
+            return std::nullopt;
+        Render::Frame::SceneCanvas& canvas = *frame.canvas;
+        const Render::CanvasTransform hud = Render::ScreenLayout::For(canvas.screen).Transform(Render::Canvas::Hud);
+        return frame.oldWindows->PresentThePortrait(view, hud, canvas.gui, canvas.flushSprites, canvas.flushGui);
+    };
+}
+
 std::optional<Messenger::LetterPortraitDraw> LetterPortraitDrawOf(GameInterface& ui,
                                                                   std::optional<std::string>& poseFailure)
 {
@@ -170,6 +183,7 @@ std::optional<Messenger::LetterPortraitDraw> LetterPortraitDrawOf(GameInterface&
         .batch = canvas.models,
         .flushSprites = canvas.flushSprites,
         .flushModels = canvas.flushModels,
+        .showPieces = PortraitPiecesOf(frame),
         .characters =
             Actors::Drawing::GameCharacterPass{
                 .dynamicLighting = &FrameLighting(frame),

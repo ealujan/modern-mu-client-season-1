@@ -62,7 +62,6 @@
 #include "support/ItemSetFiles.h"
 #include "support/PlayerActors.h"
 #include "support/PortraitModels.h"
-#include "support/BarArt.h"
 #include "support/GoldenDir.h"
 #include "support/GuiParity.h"
 #include "support/LetterPortraitStates.h"
@@ -698,6 +697,13 @@ public:
         Client::Messenger::LetterPortraitDraw draw{.hud = *m_hud, .batch = models};
         draw.flushSprites = [this]() { flushes.emplace_back("2d", models.Vertices().size()); };
         draw.flushModels = [this]() { flushes.emplace_back("3d", models.Vertices().size()); };
+        draw.showPieces = [this](const Client::Ui::LetterPortraitView& view) -> std::optional<Client::Kernel::LayoutBox>
+        {
+            pieces.push_back(view);
+            flushesBeforeThePieces = flushes.size();
+            viewsBeforeThePieces = kept.views.size();
+            return DocumentZone;
+        };
         draw.characters.dynamicLighting = lighting.get();
         draw.characters.clothWorld = &cloth;
         draw.characters.sprites = &frameSprites;
@@ -719,47 +725,32 @@ public:
     Client::Particles::FrameSprites frameSprites;
     Client::Joints::EffectSpawner effectSpawner;
     std::vector<std::pair<std::string, std::size_t>> flushes;
+    // Where the fake document says it put the icon's zone, and what it was asked to show.
+    static constexpr Client::Kernel::LayoutBox DocumentZone{.left = 1, .top = 124, .width = 16, .height = 16};
+    std::vector<Client::Ui::LetterPortraitView> pieces;
+    std::size_t flushesBeforeThePieces = 0;
+    std::size_t viewsBeforeThePieces = 0;
 
 private:
     Game& m_game;
     std::optional<Client::Ui::GameHudContext> m_hud;
 };
 
-struct SpriteQuad
+// A letter window's portrait in a state of data/letter-portrait/, with the game's portrait.
+std::unique_ptr<Client::Ui::OldPortraitPart> PiecesPart(Game& game, const Client::Tests::PortraitPiecesState& state)
 {
-    Client::Render::Color color{};
-    float left = 0.0f;
-    float top = 0.0f;
-    float right = 0.0f;
-    float bottom = 0.0f;
-    float u = 0.0f;
-    float v = 0.0f;
-};
-
-// The 2D batch's quads with `slot` (or without texture), at 640 × 480 with y down and with the u and v of their
-// bottom-right corner.
-std::vector<SpriteQuad> QuadsOf(const Client::Render::SpriteBatch& sprites,
-                                std::optional<Client::Render::TextureSlot> slot)
-{
-    std::vector<SpriteQuad> quads;
-    const auto vertices = sprites.Vertices();
-    for (const Client::Render::DrawCommand& command : sprites.Commands())
-    {
-        if (command.texture != slot)
-            continue;
-        for (std::size_t quad = 0; quad < command.vertexCount / 6; ++quad)
-        {
-            const std::size_t first = command.firstVertex + quad * 6;
-            quads.push_back(SpriteQuad{.color = vertices[first].color,
-                                       .left = vertices[first].x,
-                                       .top = 480.0f - vertices[first].y,
-                                       .right = vertices[first + 2].x,
-                                       .bottom = 480.0f - vertices[first + 2].y,
-                                       .u = vertices[first + 2].u,
-                                       .v = vertices[first + 2].v});
-        }
-    }
-    return quads;
+    auto part = std::make_unique<Client::Ui::OldPortraitPart>();
+    part->base.x = state.left;
+    part->base.y = state.top;
+    part->base.width = Client::Tests::PortraitPiecesWidth;
+    part->base.height = Client::Tests::PortraitPiecesHeight;
+    part->base.flags = 1;
+    part->blank = state.blank ? 1 : 0;
+    part->help = state.help;
+    part->action = 0x7a;
+    part->zoom = 1.0f;
+    part->actor = std::shared_ptr<void>(&game.portrait, [](void*) {});
+    return part;
 }
 
 // 0x4958e2..0x495a0c: closes the 2D, starts the portrait pass with the depth cleared, draws the horse
@@ -825,10 +816,9 @@ TEST_F(LetterPortraitTest, ThePortraitModelDrawsTheHelperAndThenTheCharacterOver
     }
 }
 
-// 0x497c1b..0x497ca2: the blank portrait (+0x6c0 at 1, the "webzen" letter), the black box of 119 × 141 and the logo
-// (0x653) of 80 × 62 at (x + 0x14, y + 0x26) with v at 0.76171875. Without the character, without pass and without
-// rand().
-TEST_F(LetterPortraitTest, ABlankPortraitIsABlackBoxWithTheLogo)
+// 0x497c1b..0x497ca2: the blank portrait (+0x6c0 at 1, the "webzen" letter): the letters' document draws its frame,
+// without the character, without pass and without rand().
+TEST_F(LetterPortraitTest, ABlankPortraitIsTheDocumentsFrameAlone)
 {
     auto game = Load(0);
     Client::Ui::OldPortraitPart part;
@@ -839,51 +829,30 @@ TEST_F(LetterPortraitTest, ABlankPortraitIsABlackBoxWithTheLogo)
     const CrtRandom before = game->cloth.random;
     const auto resources = game->Resources();
     ASSERT_TRUE(Client::Messenger::DrawTheLetterPortrait(part, drawing.Draw(game->cloth), resources).HasValue());
-    const std::vector<SpriteQuad> black = QuadsOf(drawing.sprites, std::nullopt);
-    ASSERT_EQ(black.size(), 1u);
-    EXPECT_EQ(black[0].color, (Client::Render::Color{.red = 0.0f, .green = 0.0f, .blue = 0.0f, .alpha = 1.0f}));
-    EXPECT_FLOAT_EQ(black[0].left, 100.0f);
-    EXPECT_FLOAT_EQ(black[0].top, 50.0f);
-    EXPECT_FLOAT_EQ(black[0].right, 219.0f);
-    EXPECT_FLOAT_EQ(black[0].bottom, 191.0f);
-    const std::vector<SpriteQuad> logo = QuadsOf(drawing.sprites, Client::Render::TextureSlot{0x653});
-    ASSERT_EQ(logo.size(), 1u);
-    EXPECT_EQ(logo[0].color, Client::Render::Color{});
-    EXPECT_FLOAT_EQ(logo[0].left, 120.0f);
-    EXPECT_FLOAT_EQ(logo[0].top, 88.0f);
-    EXPECT_FLOAT_EQ(logo[0].right, 200.0f);
-    EXPECT_FLOAT_EQ(logo[0].bottom, 150.0f);
-    EXPECT_FLOAT_EQ(logo[0].u, 1.0f);
-    EXPECT_FLOAT_EQ(logo[0].v, 0.76171875f);
+    ASSERT_EQ(drawing.pieces.size(), 1u);
+    EXPECT_TRUE(drawing.pieces[0].blank);
+    EXPECT_EQ(drawing.pieces[0].left, 100);
+    EXPECT_EQ(drawing.pieces[0].top, 50);
+    EXPECT_TRUE(drawing.sprites.Vertices().empty());
     EXPECT_TRUE(drawing.flushes.empty());
     EXPECT_EQ(game->cloth.random.State(), before.State());
 }
 
-// The empty frame and the help icon as the ported drawing puts them on the Hud canvas, for the letters' documents to
-// draw (data/letter-portrait/quads.txt); the batch comes in as the titled letter window leaves it.
-TEST_F(LetterPortraitTest, TheRecordedPiecesOfThePortrait)
+// The portrait leaves the batch as the ported drawing of its frame and its icon left it (data/letter-portrait/), and
+// asks the letters' document for them: the frame for the blank one, else the icon, pressed with the help on view.
+TEST_F(LetterPortraitTest, TheBatchIsLeftAsThePortedPiecesLeftIt)
 {
-    constexpr std::array<std::uint16_t, 2> ArtSlots{0x651, 0x653};
-    const Client::Tests::BarArt art(m_dataRoot, ArtSlots);
-    ASSERT_FALSE(HasFailure());
     auto game = Riding(0);
     ASSERT_FALSE(HasFatalFailure());
-    std::vector<Client::Tests::RecordedCase> played;
+    const auto recorded =
+        Client::Tests::ReadRecordedCases(Client::Tests::RecordedDataDir() / "letter-portrait" / "quads.txt");
+    std::size_t at = 0;
     for (const Client::Core::PixelSize screen : Client::Tests::PortraitPiecesScreens)
     {
         for (const Client::Tests::PortraitPiecesState& state : Client::Tests::PortraitPiecesStates)
         {
-            auto part = std::make_unique<Client::Ui::OldPortraitPart>();
-            part->base.x = state.left;
-            part->base.y = state.top;
-            part->base.width = Client::Tests::PortraitPiecesWidth;
-            part->base.height = Client::Tests::PortraitPiecesHeight;
-            part->base.flags = 1;
-            part->blank = state.blank ? 1 : 0;
-            part->help = state.help;
-            part->action = 0x7a;
-            part->zoom = 1.0f;
-            part->actor = std::shared_ptr<void>(&game->portrait, [](void*) {});
+            SCOPED_TRACE(state.name);
+            auto part = PiecesPart(*game, state);
             PortraitDrawing drawing(*game);
             drawing.sprites.Begin(screen);
             drawing.sprites.SetCanvas(Client::Render::ScreenLayout::For(screen).Transform(Client::Render::Canvas::Hud));
@@ -891,19 +860,20 @@ TEST_F(LetterPortraitTest, TheRecordedPiecesOfThePortrait)
             const auto resources = game->Resources();
             const auto drawn = Client::Messenger::DrawTheLetterPortrait(*part, drawing.Draw(game->cloth), resources);
             ASSERT_TRUE(drawn.HasValue()) << drawn.Error();
-            const auto name = [&art](std::optional<Client::Render::TextureSlot> slot)
-            { return slot ? art.FileOf(slot->value) : std::string(); };
-            played.push_back({.name = std::string(state.name),
-                              .screen = screen,
-                              .vertices = Client::Tests::VerticesOf(drawing.sprites, name),
-                              .handOff = Client::Tests::HandOffOf(drawing.sprites)});
+            ASSERT_LT(at, recorded.size());
+            EXPECT_EQ(Client::Tests::HandOffOf(drawing.sprites), recorded[at++].handOff);
+            EXPECT_TRUE(drawing.sprites.Vertices().empty());
+            ASSERT_EQ(drawing.pieces.size(), 1u);
+            EXPECT_EQ(drawing.pieces[0].left, state.left);
+            EXPECT_EQ(drawing.pieces[0].top, state.top);
+            EXPECT_EQ(drawing.pieces[0].height, Client::Tests::PortraitPiecesHeight);
+            EXPECT_EQ(drawing.pieces[0].blank, state.blank);
+            EXPECT_EQ(drawing.pieces[0].help, !state.blank);
+            EXPECT_EQ(drawing.pieces[0].helpPressed, state.help != 0);
+            EXPECT_EQ(part->helpZone, PortraitDrawing::DocumentZone);
         }
     }
-    for (const std::string& differ :
-         Client::Tests::CompareOrRecord(Client::Tests::RecordedDataDir() / "letter-portrait" / "quads.txt", played,
-                                        "The letters' portrait's 2D pieces (support/LetterPortraitStates.h) on the Hud "
-                                        "canvas, as the ported drawing at b23f20c4 made them."))
-        ADD_FAILURE() << differ;
+    EXPECT_EQ(at, recorded.size());
 }
 
 // MuRet: drawn from a 2D batch on the center canvas of a 1920 × 1080 screen, as the old windows are, the portrait's
@@ -931,9 +901,8 @@ TEST_F(LetterPortraitTest, TheWholePortraitDrawsOnItsWindowsCanvas)
 }
 
 // The whole 0x497c10 in Lorencia and Devias: the step (PrepareThePortraitDraw), the model and, with +0x4c & 1, the
-// help icon (0x651) of 16 × 16 at (x + 1, y + height − 0x11); with the help in view, gray (0.6) of 15 × 15 at (x + 2,
-// y + height − 0x10) with u and v at 0.9375 and texts 997 to 999 in 0x5af090's box with mode 1: centered at x + width
-// / 2, from y + height − (13 + 2) · 3 and each against the left edge.
+// help icon, which the letters' document draws; with the help in view, texts 997 to 999 in 0x5af090's box with mode 1:
+// centered at x + width / 2, from y + height − (13 + 2) · 3 and each against the left edge.
 TEST_F(LetterPortraitTest, TheWholePortraitDrawsTheModelAndThenItsHelp)
 {
     for (const std::uint8_t map : {std::uint8_t{0}, std::uint8_t{2}})
@@ -960,24 +929,17 @@ TEST_F(LetterPortraitTest, TheWholePortraitDrawsTheModelAndThenItsHelp)
             ASSERT_EQ(drawing.flushes.size(), 2u);
             EXPECT_GT(drawing.models.Vertices().size(), 0u);
             EXPECT_TRUE(game->portrait.helper.seen);
-            const std::vector<SpriteQuad> icon = QuadsOf(drawing.sprites, Client::Render::TextureSlot{0x651});
-            ASSERT_EQ(icon.size(), 1u);
+            // The icon is asked for after the model is drawn and before the help's box, which goes over it.
+            ASSERT_EQ(drawing.pieces.size(), 1u);
+            EXPECT_EQ(drawing.flushesBeforeThePieces, 2u);
+            EXPECT_EQ(drawing.viewsBeforeThePieces, 0u);
+            EXPECT_EQ(drawing.pieces[0].helpPressed, help != 0);
+            EXPECT_TRUE(drawing.sprites.Vertices().empty());
             if (help == 0)
             {
-                EXPECT_EQ(icon[0].color, Client::Render::Color{});
-                EXPECT_FLOAT_EQ(icon[0].left, 101.0f);
-                EXPECT_FLOAT_EQ(icon[0].top, 50.0f + 0x8d - 0x11);
-                EXPECT_FLOAT_EQ(icon[0].right, 117.0f);
-                EXPECT_FLOAT_EQ(icon[0].u, 1.0f);
                 EXPECT_TRUE(drawing.kept.views.empty());
                 continue;
             }
-            EXPECT_FLOAT_EQ(icon[0].color.red, 0.6f);
-            EXPECT_FLOAT_EQ(icon[0].left, 102.0f);
-            EXPECT_FLOAT_EQ(icon[0].top, 50.0f + 0x8d - 0x10);
-            EXPECT_FLOAT_EQ(icon[0].right, 117.0f);
-            EXPECT_FLOAT_EQ(icon[0].u, 0.9375f);
-            EXPECT_FLOAT_EQ(icon[0].v, 0.9375f);
             ASSERT_EQ(drawing.kept.views.size(), 1u);
             EXPECT_EQ(drawing.kept.views[0].source, Client::Ui::TooltipSource::Portrait);
             const std::vector<Client::Tests::ViewText> texts = Client::Tests::TextsOf(drawing.kept);
@@ -1197,5 +1159,34 @@ TEST_F(LetterPortraitWindowsTest, TheStepFollowsZoomsAndTurns)
     ASSERT_TRUE(Client::Ui::StepTheOldWindows(manager, globals, view).HasValue());
     EXPECT_EQ(part.angle, 90.0f);
     EXPECT_EQ(part.zoom, 1.0f);
+}
+
+// The help icon's click follows the zone the document put: a skin's icon elsewhere is clicked there, and the
+// original's place then turns the character, as the rest of the portrait does.
+TEST_F(LetterPortraitWindowsTest, TheHelpClickFollowsTheDocumentsZone)
+{
+    auto game = Load(2);
+    const auto resources = game->Resources();
+    Client::Ui::OldWindow* write = OpenTheWriteWindow(*game, resources);
+    ASSERT_NE(write, nullptr);
+    Client::Ui::OldPortraitPart& part = write->letter.portrait;
+    Client::Ui::OldWindowManager& manager = game->world.OldWindows();
+    const auto globals = Client::Ui::OldWindowGlobalsOf(game->world);
+    auto view = View(*game, resources);
+    part.helpZone = Client::Kernel::LayoutBox{.left = 60, .top = 20, .width = 16, .height = 16};
+
+    view.mouseX = part.base.x + 68;
+    view.mouseY = part.base.y + 28;
+    globals.leftClick = true;
+    ASSERT_TRUE(Client::Ui::StepTheOldWindows(manager, globals, view).HasValue());
+    EXPECT_EQ(part.help, 1);
+    EXPECT_EQ(part.base.state, Client::Ui::ShownWindow);
+
+    view.mouseX = part.base.x + 9;
+    view.mouseY = part.base.y + part.base.height - 9;
+    globals.leftClick = true;
+    ASSERT_TRUE(Client::Ui::StepTheOldWindows(manager, globals, view).HasValue());
+    EXPECT_EQ(part.help, 0);
+    EXPECT_EQ(part.base.state, 2);
 }
 } // namespace
