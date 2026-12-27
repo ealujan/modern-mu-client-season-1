@@ -8,7 +8,7 @@
 #include "Core/Log.h"
 #include "Crt/CrtRandom.h"
 #include "Events/Crywolf/CrywolfContract.h"
-#include "Events/Crywolf/CrywolfInterfaceDrawing.h"
+#include "Events/Crywolf/CrywolfFill.h"
 #include "Events/EventsState.h"
 #include "Guild/GuildDrawing.h"
 #include "Guild/GuildState.h"
@@ -549,7 +549,7 @@ void NoticeScene::DrawCrywolf(int frames, std::uint32_t elapsed)
     for (int frame = 0; frame < frames; ++frame)
     {
         canvas.sprites.Begin({1024, 768});
-        const auto drawn = Events::Crywolf::DrawTheCrywolfInterface(context);
+        const auto drawn = Events::Crywolf::DrawTheCrywolfInterface(context, world.States().events);
         ASSERT_TRUE(drawn.HasValue()) << drawn.Error();
     }
 }
@@ -571,6 +571,7 @@ void NoticeScene::PressTheContract(Ui::Point point)
     const auto stepped = Events::Crywolf::StepTheContractWindow({.world = world,
                                                                  .map = world.CurrentMap(),
                                                                  .texts = &*m_data->text,
+                                                                 .events = &world.States().events,
                                                                  .heroPet = world.Hero().pet.model,
                                                                  .mouseX = point.x,
                                                                  .mouseY = point.y,
@@ -687,8 +688,9 @@ NoticeDrawn NoticeScene::DrawAlone(NoticePiece piece, Core::PixelSize screen, co
     if (seeded)
         SeedTheBatch(canvas, world.Hud());
     const Ui::HudCanvasScope canvasScope(context, Render::Canvas::Hud);
-    const auto done = piece == NoticePiece::Crywolf ? Events::Crywolf::DrawTheCrywolfInterface(context)
-                                                    : Events::Crywolf::DrawTheCrywolfContract(context);
+    const auto done = piece == NoticePiece::Crywolf
+                          ? Events::Crywolf::DrawTheCrywolfInterface(context, world.States().events)
+                          : Events::Crywolf::DrawTheCrywolfContract(context, world.States().events);
     EXPECT_TRUE(done.HasValue()) << (done.HasValue() ? "" : done.Error());
     NoticeDrawn drawn;
     drawn.in = in;

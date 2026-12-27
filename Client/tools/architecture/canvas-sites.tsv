@@ -1,11 +1,4 @@
 file	function	canvas	address	note
-game/Events/Crywolf/CrywolfInterfaceDrawing.cpp	DrawTheAltars	hud	0x437113	the Crywolf interface, centered on the world
-game/Events/Crywolf/CrywolfInterfaceDrawing.cpp	DrawTheBoss	hud	0x437369	the Crywolf interface, centered on the world
-game/Events/Crywolf/CrywolfInterfaceDrawing.cpp	DrawTheCrywolfContract	hud	0x436264	the Crywolf interface, centered on the world
-game/Events/Crywolf/CrywolfInterfaceDrawing.cpp	DrawTheNotice	hud	0x436b97	the Crywolf interface, centered on the world
-game/Events/Crywolf/CrywolfInterfaceDrawing.cpp	DrawTheRank	hud	0x436dba	the Crywolf interface, centered on the world
-game/Events/Crywolf/CrywolfInterfaceDrawing.cpp	DrawTheResults	hud	0x4366dc	the Crywolf interface, centered on the world
-game/Events/Crywolf/CrywolfInterfaceDrawing.cpp	DrawTheState	hud	0x4370a8	the Crywolf interface, centered on the world
 game/Hud/GameHud.cpp	DrawHudText	caller	0x465950	a helper: it draws on the canvas its caller set
 game/Hud/GameHud.cpp	DrawSand	stretch	0x622000	the sands and the smoke, over the whole screen
 game/Messenger/LetterPortrait.cpp	DrawTheBlankPortrait	hud	0x497c22	the letters, old windows on the Hud canvas

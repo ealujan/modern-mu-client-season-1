@@ -1,0 +1,42 @@
+<rml>
+<head>
+    <link type="text/rcss" href="../season1/crywolf.rcss"/>
+    <!-- A skin that moves the Yes 100 units left and the No 100 right. Nothing else differs from
+         season1's. -->
+    <style>
+        body #accept { left: 150dp; }
+        body #refuse { left: 430dp; }
+    </style>
+</head>
+<body data-model="crywolf">
+<!-- 0x436240: the altar's contract. It sets no color, blend nor font of its own: it draws with what it finds. -->
+<div data-if="contractShown">
+    <mu-img id="contract-board" src="Data/Interface/m_main.tga" uv="0 0 0.80859375 0.6015625"
+            data-attr-mode="contractBlend" data-attr-tint="contractTint"/>
+    <div id="refuse" class="contract-button" mu-zone="no" data-if="question">
+        <mu-img class="button-art" uv="0 0 0.84375 0.9375" data-attr-mode="contractBlend" data-attr-tint="contractTint"
+                data-attr-kind="firstButton"
+                data-attr-src="firstButton == 'apretado' ? 'Data/Interface/m_b_no3.tga'
+                    : (firstButton == 'encima' ? 'Data/Interface/m_b_no2.tga' : 'Data/Interface/m_b_no1.tga')"/>
+    </div>
+    <div id="accept" class="contract-button" mu-zone="si" data-if="question">
+        <mu-img class="button-art" uv="0 0 0.84375 0.9375" data-attr-mode="contractBlend" data-attr-tint="contractTint"
+                data-attr-kind="secondButton"
+                data-attr-src="secondButton == 'apretado' ? 'Data/Interface/m_b_yes3.tga'
+                    : (secondButton == 'encima' ? 'Data/Interface/m_b_yes2.tga' : 'Data/Interface/m_b_yes1.tga')"/>
+    </div>
+    <div id="ok" class="contract-button" mu-zone="aceptar" data-if="!question">
+        <mu-img class="button-art" uv="0 0 0.84375 0.9375" data-attr-mode="contractBlend" data-attr-tint="contractTint"
+                data-attr-kind="firstButton"
+                data-attr-src="firstButton == 'apretado' ? 'Data/Interface/m_b_ok3.tga'
+                    : (firstButton == 'encima' ? 'Data/Interface/m_b_ok2.tga' : 'Data/Interface/m_b_ok1.tga')"/>
+    </div>
+    <mu-text class="contract-line" align="center" text-color="ff1594ff" background="00000000"
+             data-attr-mode="contractBlend" data-attr-font="contractFont" data-attr-tint="contractTint" data-style-top="firstTop + 'dp'"
+             data-attr-text="first"/>
+    <mu-text class="contract-line" align="center" text-color="ff1594ff" background="00000000"
+             data-attr-mode="contractBlend" data-attr-font="contractFont" data-attr-tint="contractTint" data-style-top="secondTop + 'dp'"
+             data-attr-text="second"/>
+</div>
+</body>
+</rml>

@@ -1,0 +1,87 @@
+<rml>
+<head>
+    <link type="text/rcss" href="../season1/crywolf.rcss"/>
+    <!-- A skin that moves the results' button 100 units right and 40 down. Nothing else differs from
+         season1's. -->
+    <style>
+        body #confirm { left: 400dp; top: 340dp; }
+    </style>
+</head>
+<body data-model="crywolf">
+<!-- 0x4365c0: the results, the end's notice with the rank, and the defense's state, in this order. -->
+<div data-if="resultsShown">
+    <mu-img id="board" src="Data/Interface/m_main_rank.tga" mode="alpha" uv="0 0 0.984375 0.630859375"/>
+    <mu-text id="header0" class="header" mode="alpha" align="center" text-color="ff1594ff" background="00000000" data-attr-text="header0"/>
+    <mu-text id="header1" class="header" mode="alpha" align="center" text-color="ff1594ff" background="00000000" data-attr-text="header1"/>
+    <mu-text id="header2" class="header" mode="alpha" align="center" text-color="ff1594ff" background="00000000" data-attr-text="header2"/>
+    <mu-text id="header3" class="header" mode="alpha" align="center" text-color="ff1594ff" background="00000000" data-attr-text="header3"/>
+    <div data-for="row : places">
+        <div>
+            <mu-text class="place" mode="alpha" align="center" text-color="ffffffff" background="00000000"
+                     data-style-top="row.top + 'dp'" data-attr-text="row.place"/>
+            <mu-text class="name" mode="alpha" align="center" text-color="ffffffff" background="00000000"
+                     data-style-top="row.top + 'dp'" data-attr-text="row.name"/>
+            <mu-text class="class" mode="alpha" align="center" text-color="ffffffff" background="00000000"
+                     data-style-top="row.top + 'dp'" data-attr-text="row.className"/>
+            <mu-text class="points" mode="alpha" align="center" text-color="ffffffff" background="00000000"
+                     data-style-top="row.top + 'dp'" data-attr-text="row.points"/>
+        </div>
+    </div>
+    <mu-text id="line0" mode="alpha" align="center" text-color="ffff00ff" background="00000000" data-attr-kind="result"
+             data-attr-text="line0"/>
+    <mu-text id="line1" mode="alpha" align="center" text-color="ffff00ff" background="00000000" data-attr-kind="result"
+             data-attr-text="line1"/>
+    <div id="confirm" mu-zone="aceptar">
+        <mu-img class="button-art" mode="alpha" uv="0 0 0.84375 0.9375" data-attr-kind="resultButton"
+                data-attr-src="resultButton == 'apretado' ? 'Data/Interface/m_b_yes3.tga'
+                    : (resultButton == 'encima' ? 'Data/Interface/m_b_yes2.tga' : 'Data/Interface/m_b_yes1.tga')"/>
+    </div>
+</div>
+<div data-if="noticeShown">
+    <mu-img id="banner" mode="alpha" uv="0 0 0.642578125 0.734375" data-attr-src="bannerArt" data-attr-tint="bannerTint"
+            data-style-left="bannerLeft + 'dp'"/>
+    <mu-img id="rank-table" src="Data/Interface/icon_Rank_table.tga" mode="alpha" uv="0 0 0.76171875 0.546875"/>
+    <mu-img id="rank-title" src="Data/Interface/icon_Rank_rank.tga" mode="alpha" uv="0 0 0.859375 0.84375"
+            data-style-left="rankLeft + 'dp'"/>
+    <div data-if="rankArrived">
+        <mu-img id="rank-letter" mode="alpha" uv="0 0 0.90625 0.84375" data-attr-src="rankArt"/>
+        <mu-img id="experience" src="Data/Interface/icon_Rank_exp.tga" mode="alpha" uv="0 0 0.9375 0.59375"/>
+        <div data-for="art : digitArts">
+            <mu-img class="digit" mode="alpha" uv="0 0 0.9375 0.59375" data-attr-src="art"
+                    data-style-left="(409 - it_index * 15) + 'dp'"/>
+        </div>
+    </div>
+</div>
+<div data-if="defense">
+    <mu-img id="frame" src="Data/Interface/in_main.tga" mode="alpha" uv="0 0 0.953125 0.765625"/>
+    <mu-img id="decoration" src="Data/Interface/in_deco.tga" mode="alpha" uv="0 0 0.625 0.53125"
+            data-style-top="decorationTop + 'dp'"/>
+    <mu-img id="altar0" class="altar" mode="alpha" uv="0 0 0.8125 0.8125" data-if="altar0 != ''" data-attr-src="altar0"/>
+    <mu-img id="altar1" class="altar" mode="alpha" uv="0 0 0.8125 0.8125" data-if="altar1 != ''" data-attr-src="altar1"/>
+    <mu-img id="altar2" class="altar" mode="alpha" uv="0 0 0.8125 0.8125" data-if="altar2 != ''" data-attr-src="altar2"/>
+    <mu-img id="altar3" class="altar" mode="alpha" uv="0 0 0.8125 0.8125" data-if="altar3 != ''" data-attr-src="altar3"/>
+    <mu-img id="altar4" class="altar" mode="alpha" uv="0 0 0.8125 0.8125" data-if="altar4 != ''" data-attr-src="altar4"/>
+    <mu-img id="count-icon" mode="alpha" uv="0 0 0.9375 0.9375"
+            data-attr-src="counted ? 'Data/Interface/in_main_icon_dl1.tga' : 'Data/Interface/in_main_icon_dl2.tga'"/>
+    <mu-img id="bottom" src="Data/Interface/t_main.tga" mode="alpha" uv="0 0 0.6015625 0.546875"/>
+    <mu-text id="count" mode="alpha" tint="1 0.6 0.3 1" align="center" text-color="ff1594ff" background="00000000" data-attr-text="count"/>
+    <div data-if="bossShown">
+        <mu-img id="boss-back" src="Data/Interface/in_bar.tga" mode="alpha" uv="0 0 0.7578125 0.65625" tint="1 0.6 0.3 1"/>
+        <mu-img id="boss-icon" src="Data/Interface/in_main_icon_bal1.tga" mode="alpha" uv="0 0 0.9375 0.9375" tint="1 0.6 0.3 1"/>
+        <mu-text id="boss" mode="alpha" tint="1 0.6 0.3 1" align="center" text-color="ff1594ff" background="00000000" data-attr-text="boss"/>
+        <mu-img id="boss-bar" src="Data/Interface/in_bar2.jpg" mode="alpha" tint="1 0.6 0.3 1" data-attr-uv="bossUv"
+                data-style-width="bossWidth + 'dp'"/>
+    </div>
+    <mu-number id="minutes" class="clock" src="Data/Interface/FontTest.tga" size="14 14" mode="alpha"
+               data-attr-tint="alarm ? '1 0.3 0.3 1' : '1 1 1 1'" data-attr-value="minutes"/>
+    <mu-number id="seconds" class="clock" src="Data/Interface/FontTest.tga" size="14 14" mode="alpha"
+               data-attr-tint="alarm ? '1 0.3 0.3 1' : '1 1 1 1'" data-attr-value="seconds"/>
+    <mu-img id="light" src="Data/Interface/in_main2.tga" mode="alpha" data-attr-uv="lightUv"
+            data-attr-tint="alarm ? '1 0.3 0.3 1' : '1 1 1 1'" data-style-width="lightWidth + 'dp'"/>
+    <div data-for="tip : tips">
+        <mu-text class="tip" font="bold" mode="alpha" background="aa000000" data-attr-row="it_index"
+                 data-attr-text-color="it_index == 0 ? 'ffffc864' : 'ffff9664'" data-attr-text="tip"/>
+    </div>
+</div>
+</body>
+</rml>
