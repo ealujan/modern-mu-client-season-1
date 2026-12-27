@@ -13,7 +13,6 @@
 #include "Ui/GameUiState.h"
 #include "Ui/GameWindowDrawing.h"
 #include "Ui/HudPrimitives.h"
-#include "Ui/ItemMarks.h"
 #include "Ui/GridCells.h"
 
 #include <array>
@@ -31,7 +30,6 @@ using Math::Truncate;
 using Ui::WindowDrawing::Quad;
 
 constexpr Render::Color White{1.0f, 1.0f, 1.0f, 1.0f};
-constexpr std::size_t GridColumns = 8;
 // The lines, from the corner (0x554180).
 constexpr std::int32_t TitleLeft = 0x23;
 constexpr std::int32_t TitleTop = 8;
@@ -85,22 +83,6 @@ void Draw(Ui::GameHudContext& context, std::int32_t x, std::int32_t y, std::stri
         context.text.Draw(x, y, bytes, Render::Text::TextStyle{.font = ChaosBoxFont, .colors = colors});
 }
 
-// 0x5e3660 from the cells' kinds.
-void DrawTheCells(Render::SpriteBatch& sprites, const ChaosBoxView& view, float x, float y)
-{
-    for (std::size_t at = 0; at < view.cells.size(); ++at)
-    {
-        const Ui::GridCell& cell = view.cells[at];
-        const float left = F32(static_cast<double>(static_cast<float>((at % GridColumns) * 20)) + x);
-        const float top = F32(static_cast<double>(static_cast<float>((at / GridColumns) * 20)) + y);
-        sprites.SetColor(Ui::ItemMarkColor(cell.mark));
-        if (cell.filled)
-            Quad(sprites, 0x116, left, top, 20.0f, 20.0f, 0.625f, 0.6666667f);
-        else
-            Quad(sprites, 0x115, left, top, 20.0f, 20.0f, 1.0f, 1.0f);
-    }
-}
-
 void DrawTheMixLines(Ui::GameHudContext& context, const ChaosBoxView& view, std::int32_t x, std::int32_t y)
 {
     const std::int32_t left = x + LineLeft;
@@ -135,7 +117,7 @@ void DrawTheChaosBoxView(Ui::GameHudContext& context, const ChaosBoxView& view, 
     const std::int32_t x = context.world.GameUi().npcWindowX;
     const std::int32_t y = context.world.GameUi().npcWindowY;
     Ui::WindowDrawing::DrawTheWindowBack(context.sprites, x, y);
-    DrawTheCells(context.sprites, view, Offset(x, layout.grid.left), Offset(y, layout.grid.top));
+    Ui::DrawTheCellsOfAView(context.sprites, view.cells, Offset(x, layout.grid.left), Offset(y, layout.grid.top));
     context.sprites.SetColor(White);
     const bool taxed = !view.tax.empty();
     DrawATitle(context, x + TitleLeft, y + (taxed ? TitleTop : PlainTitleTop), view.title);

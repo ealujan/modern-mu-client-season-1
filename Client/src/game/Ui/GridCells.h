@@ -8,6 +8,11 @@
 #include <vector>
 
 // A grid's cells as data, for the documents that draw them (interface step 6).
+namespace Client::Render
+{
+class SpriteBatch;
+} // namespace Client::Render
+
 namespace Client::Ui
 {
 struct GridCell
@@ -23,4 +28,8 @@ struct GridCell
 // The cells as WindowDrawing::DrawTheGridBoxes draws them, by rows. `inEffect` is the mark whose colour is set before
 // the first cell, and comes back as the one after the last (the trade's second grid starts from the first's).
 [[nodiscard]] GAME_API std::vector<GridCell> GridCellsOf(std::span<const Kernel::ItemState> cells, ItemMark& inEffect);
+
+// DrawTheGridBoxes from those cells, eight to a row from (x, y), until a window's document draws them. Leaves the last
+// cell's colour.
+void DrawTheCellsOfAView(Render::SpriteBatch& sprites, std::span<const GridCell> cells, float x, float y);
 } // namespace Client::Ui

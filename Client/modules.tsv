@@ -42,7 +42,7 @@ game/Npc	game	9		*layer<9;game/Actors;game/CastleSiege;game/ChaosMix;game/Chat;g
 game/Quests	game	9		*layer<9;game/Actors;game/Effects;game/Items;game/Joints;game/Monsters	quests
 game/ChaosMix	game	9		*layer<9;game/Chat;game/Items	the Chaos Goblin machine and jewel mixes
 game/Warehouse	game	9		*layer<9;game/Npc	the warehouse
-game/PetTrainer	game	9		*layer<9;game/Actors;game/ChaosMix;game/Chat;game/Items	the pet trainer
+game/PetTrainer	game	9		*layer<9;game/Actors;game/ChaosMix;game/Items	the pet trainer
 game/Party	game	9		*layer<9	the party
 game/Social	game	9		*layer<9;game/Actors;game/Chat;game/Items;game/Movement	trade and duel
 game/Messenger	game	9		*layer<9;game/Actors;game/Chat;game/Combat;game/Pets;game/Tooltips	friends and letters

@@ -49,6 +49,7 @@
 #include "Kernel/WorldMap.h"
 #include "Kernel/WindowLayouts.h"
 #include "Npc/NpcWindowViews.h"
+#include "PetTrainer/TrainerViews.h"
 #include "Session/RuntimeStates.h"
 #include "Kernel/WorldState.h"
 #include "CastleSiege/CastleBattleState.h"
@@ -2408,6 +2409,13 @@ TEST_F(GameHudTest, TheEighteenthChildDrawsTheWindowsInItsOrder)
         ++personalShops;
         return std::optional<Client::Kernel::PersonalShopLayout>{};
     };
+    // And the pet trainer's menu.
+    int trainers = 0;
+    world.States().npcWindows.trainerPorts.showSmall = [&trainers](const Client::PetTrainer::TrainerSmallView&)
+    {
+        ++trainers;
+        return std::optional<Client::Kernel::TrainerLayout>{};
+    };
     // And the warehouse keypad, of stage 30.
     world.GameUi().field78abb20 = 1;
     int keypads = 0;
@@ -2433,6 +2441,7 @@ TEST_F(GameHudTest, TheEighteenthChildDrawsTheWindowsInItsOrder)
     EXPECT_EQ(agreements, 1);
     EXPECT_EQ(personalShops, 1);
     EXPECT_EQ(keypads, 1);
+    EXPECT_EQ(trainers, 1);
     // Without the inventory window's 80 quads and 5 texts (632 and 152 before): its documents draw them (inventory Task
     // 4); and without the party window's and the commands' 61 quads (3 and 58, the texts' markers apart) and 20 texts
     // (552 and 147 before): their documents draw them (social Task 3); and without the guild's windows' 13 quads and 9
@@ -2447,12 +2456,13 @@ TEST_F(GameHudTest, TheEighteenthChildDrawsTheWindowsInItsOrder)
     // Task 7); the quads and texts left are the same. Without what documents draw now (195 and 75 before): the Devil
     // Square window's 8 quads and 13 texts, the chips window's 4 and 9 and the castle registration's 8 and 12 (events
     // Tasks 4, 5 and 9), the trade window's 74 and 13 (shop Task 10) and the personal shop's 35 and 3 (shop Task 11).
-    // The other quads and texts, and the rand() of their checks, are the same.
-    EXPECT_EQ(QuadsOf(sprites).size(), 66u);
-    EXPECT_EQ(text.texts.size(), 25u);
+    // The other quads and texts, and the rand() of their checks, are the same. Without the pet trainer's menu's 10
+    // quads and 5 texts (66 and 25 before), which its port takes (shop Task 14).
+    EXPECT_EQ(QuadsOf(sprites).size(), 56u);
+    EXPECT_EQ(text.texts.size(), 20u);
     // The rand() state apart, so the digest's re-baseline above cannot hide a change of the reads in it.
     EXPECT_EQ(random.State(), 0xaa1ad89cu);
-    EXPECT_EQ(DigestOf(sprites, text, random), 0xa4113960e5821a30ull);
+    EXPECT_EQ(DigestOf(sprites, text, random), 0x22baf832cafa8987ull);
 }
 
 // A %s without a 0 before the end of the 0x36 bytes would keep reading the heap (Q-C1403): it stops with the address.
