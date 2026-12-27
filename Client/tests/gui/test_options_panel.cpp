@@ -1,4 +1,5 @@
 #include "Gui/CastleDocuments.h"
+#include "Gui/SiegeDocuments.h"
 #include "Gui/ChatWindows.h"
 #include "Gui/DialogPanelFields.h"
 #include "Gui/DialogWindows.h"
@@ -40,6 +41,7 @@
 #include "Gui/PetWindows.h"
 #include "Gui/QuestWindows.h"
 #include "Gui/CastleModel.h"
+#include "Gui/SiegeModel.h"
 #include "Kernel/LoopTiming.h"
 #include "Platform/Resolution.h"
 #include "Ui/BarDragons.h"
@@ -1017,6 +1019,7 @@ TEST_F(OptionsPanelTest, ContractsFileListsTheModels)
     MoveModel move;
     EventModel events;
     CastleModel castle;
+    SiegeModel siege;
     Tests::SkinDocuments documents({1024, 768});
     const std::unique_ptr<LoginWindows> login = documents.OpenWindows<LoginWindows>();
     ASSERT_NE(login, nullptr);
@@ -1032,7 +1035,7 @@ TEST_F(OptionsPanelTest, ContractsFileListsTheModels)
     const std::string skillTooltipNotes = TooltipContractNotesOf(TooltipDocument::Skill);
     const std::string setTooltipNotes = TooltipContractNotesOf(TooltipDocument::Set);
     const std::string helpsNotes = TooltipContractNotesOf(TooltipDocument::Helps);
-    const std::array<ModelContract, 49> models{{{m_model, OptionsActions},
+    const std::array<ModelContract, 50> models{{{m_model, OptionsActions},
                                                 {keepModel, KeepScreenActions},
                                                 {bar.Model(), {}},
                                                 {inventory.Model(), {}, {}, InventoryContractNotes},
@@ -1082,6 +1085,7 @@ TEST_F(OptionsPanelTest, ContractsFileListsTheModels)
                                                 {shopSigns.Model(), {}, {}, ShopSignsContractNotes},
                                                 {events.Model(), {}, {}, EventContractNotes},
                                                 {castle.Model(), {}, {}, CastleContractNotes},
+                                                {siege.Model(), {}, {}, SiegeContractNotes},
                                                 {cursor.Value()->Model(), {}, {}, CursorContractNotes},
                                                 {mapBanner.Value()->Model(), {}}}};
 

@@ -1,3 +1,4 @@
+#include "CastleSiege/SiegeView.h"
 #include "Render/TextureSlot.h"
 #include "support/GuiScenes.h"
 #include "support/SiegeScenes.h"
@@ -100,6 +101,82 @@ const SiegeState& StateNamed(std::string_view name)
     return Client::Tests::SiegeStates().front();
 }
 
+// Around the scene's own port: which of a real frame's points the documents added, and how many points of the others
+// came before the piece's first layer was shown.
+class WatchedPorts
+{
+public:
+    WatchedPorts(Client::CastleSiege::CastleSiegeState& castle, std::vector<Client::CastleSiege::SiegeLayer> layers,
+                 const std::vector<Seen>& seen)
+        : m_castle(castle), m_inner(castle.siegePorts), m_added()
+    {
+        m_ports.show = [this, &seen, layers = std::move(layers)](Client::CastleSiege::SiegeLayer layer,
+                                                                 const Client::CastleSiege::SiegeViews& views)
+        {
+            const std::size_t from = seen.size();
+            if (!layers.empty() && layer == layers.front() && !m_before)
+                m_before = from - m_added.size();
+            const bool shown = m_inner != nullptr && m_inner->show(layer, views);
+            for (std::size_t at = from; at < seen.size(); ++at)
+                m_added.push_back(at);
+            return shown;
+        };
+        m_castle.siegePorts = &m_ports;
+    }
+    ~WatchedPorts()
+    {
+        m_castle.siegePorts = m_inner;
+    }
+    WatchedPorts(const WatchedPorts&) = delete;
+    WatchedPorts& operator=(const WatchedPorts&) = delete;
+    WatchedPorts(WatchedPorts&&) = delete;
+    WatchedPorts& operator=(WatchedPorts&&) = delete;
+
+    // The points that were there without the documents.
+    [[nodiscard]] std::vector<Seen> Others(const std::vector<Seen>& seen) const
+    {
+        std::vector<Seen> others;
+        for (std::size_t at = 0; at < seen.size(); ++at)
+        {
+            if (std::ranges::find(m_added, at) == m_added.end())
+                others.push_back(seen[at]);
+        }
+        return others;
+    }
+    [[nodiscard]] std::optional<std::size_t> Before() const
+    {
+        return m_before;
+    }
+
+private:
+    Client::CastleSiege::CastleSiegeState& m_castle;
+    const Client::CastleSiege::SiegePorts* m_inner;
+    Client::CastleSiege::SiegePorts m_ports;
+    std::vector<std::size_t> m_added;
+    std::optional<std::size_t> m_before;
+};
+
+// The skill's tooltip was asked with the bar's quads already in the batch; the bar is a document's now, so this batch
+// has none (test_siege_battle_ui holds that the tooltip comes after the bar). Each played line takes the recorded
+// number after its own zero is checked.
+void TakeTheRecordedQuadsAtTheTooltip(std::vector<std::string>& after)
+{
+    constexpr std::string_view None = " quads=0 ";
+    const std::vector<std::string> recorded = Client::Tests::ReadLines(DataOf("after.txt"));
+    for (std::string& line : after)
+    {
+        if (line.find(" tooltip=") == std::string::npos)
+            continue;
+        const std::string state = line.substr(0, line.find(" rand="));
+        const auto one = std::ranges::find_if(recorded, [&state](const std::string& each)
+                                              { return each.starts_with(state + " rand="); });
+        const std::size_t at = line.find(None);
+        ASSERT_TRUE(one != recorded.end() && at != std::string::npos) << line;
+        const std::size_t from = one->find(" quads=");
+        line.replace(at, None.size(), one->substr(from, one->find(' ', from + 1) - from + 1));
+    }
+}
+
 class SiegeRecordingTest : public SiegeScene
 {
 protected:
@@ -118,8 +195,10 @@ protected:
             MutableWorld().States().castleSiege.siegeBattleUi.clock.blinkTime = 1.0e9f;
         };
         open();
-        const std::vector<DrawnVertex> own = ArtOf(DrawThePiece(state.piece, screen).vertices);
-        ASSERT_FALSE(own.empty()) << name;
+        const SiegeDrawn piece = DrawThePiece(state.piece, screen);
+        const std::vector<DrawnVertex> own = ArtOf(piece.vertices);
+        const bool documents = state.piece != Client::Tests::SiegePiece::Minimap;
+        ASSERT_EQ(own.empty(), documents) << name;
         open();
         std::vector<Seen> seen;
         const Client::Tests::FakeTextureStore none;
@@ -138,18 +217,31 @@ protected:
         };
         m_target.onFlush = [&look](const Client::Render::SpriteBatch&) { look(); };
         m_target.onFlushModels = [&look](const Client::Render::SpriteBatch&) { look(); };
+        // A document's piece is where its port is asked to show it: the points from there on come after it.
+        const WatchedPorts watched(MutableWorld().States().castleSiege, piece.shown.layers, seen);
         Run("real-frame");
         look();
         m_target.onGui = gui;
         m_target.onFlush = nullptr;
         m_target.onFlushModels = nullptr;
+        seen = watched.Others(seen);
         const auto holds = [&own](const Seen& point)
         { return std::ranges::search(point.art, own).begin() != point.art.end(); };
-        const auto found = std::ranges::find_if(seen, holds);
+        auto found = std::ranges::find_if(seen, holds);
+        auto previous = found == seen.begin() ? seen.end() : std::prev(found);
+        if (documents)
+        {
+            const std::optional<std::size_t> before = watched.Before();
+            ASSERT_TRUE(before.has_value()) << name << ": the frame does not show the piece";
+            ASSERT_GE(*before, 1U) << name;
+            ASSERT_LT(*before, seen.size()) << name;
+            previous = seen.begin() + static_cast<std::ptrdiff_t>(*before - 1);
+            found = seen.begin() + static_cast<std::ptrdiff_t>(*before);
+        }
         ASSERT_NE(found, seen.end()) << name << ": the frame does not draw the piece as the harness does";
-        ASSERT_NE(found, seen.begin()) << name;
+        ASSERT_NE(previous, seen.end()) << name;
         const std::string label(name);
-        handOffs.push_back({.name = "before frame " + label, .screen = screen, .handOff = std::prev(found)->handOff});
+        handOffs.push_back({.name = "before frame " + label, .screen = screen, .handOff = previous->handOff});
         handOffs.push_back({.name = "after frame " + label, .screen = screen, .handOff = found->handOff});
         // A choice made at this screen's size is in the frame.
         open();
@@ -196,10 +288,22 @@ TEST_F(SiegeRecordingTest, TheRecordedBattleIsTodays)
         for (const Client::Core::PixelSize screen : Screens)
             ASSERT_NO_FATAL_FAILURE(PlayTheFrame(name, screen, handOffs));
     }
+    // The controls', the skill bar's, the clock's and the holders' quads are their documents' (test_season1_siege):
+    // here they draw none.
+    const std::vector<RecordedCase> recorded = Client::Tests::ReadRecordedCases(DataOf("quads.txt"));
+    ASSERT_EQ(quads.size(), recorded.size());
+    for (std::size_t at = 0; at < recorded.size(); ++at)
+    {
+        if (quads[at].name.starts_with("minimapa-"))
+            continue;
+        EXPECT_TRUE(quads[at].vertices.empty()) << quads[at].name;
+        quads[at].vertices = recorded[at].vertices;
+    }
     for (const std::string& differ : Client::Tests::CompareOrRecord(DataOf("quads.txt"), quads, QuadsHeader))
         ADD_FAILURE() << differ;
     for (const std::string& differ : Client::Tests::CompareOrRecord(DataOf("handoff.txt"), handOffs, HandOffHeader))
         ADD_FAILURE() << differ;
+    ASSERT_NO_FATAL_FAILURE(TakeTheRecordedQuadsAtTheTooltip(after));
     for (const std::string& differ : Client::Tests::CompareOrRecord(DataOf("after.txt"), after, AfterHeader))
         ADD_FAILURE() << differ;
 }
@@ -209,6 +313,8 @@ TEST_F(SiegeRecordingTest, EveryStateDiffersFromItsTwin)
 {
     std::map<std::string, std::string> looks;
     std::map<std::string, std::string> sameAs;
+    // What a document's piece looks like is its recorded quads.
+    const std::vector<RecordedCase> recorded = Client::Tests::ReadRecordedCases(DataOf("quads.txt"));
     for (const SiegeState& state : Client::Tests::SiegeStates())
     {
         std::string look;
@@ -216,7 +322,10 @@ TEST_F(SiegeRecordingTest, EveryStateDiffersFromItsTwin)
         {
             state.open(*this);
             const SiegeDrawn drawn = DrawThePiece(state.piece, screen);
-            for (const DrawnVertex& vertex : drawn.vertices)
+            const auto one = std::ranges::find_if(recorded, [&state, screen](const RecordedCase& each)
+                                                  { return each.name == state.name && each.screen == screen; });
+            ASSERT_NE(one, recorded.end()) << state.name;
+            for (const DrawnVertex& vertex : one->vertices)
                 look += std::format("{:08x}{:08x}{:08x}{:08x}{:08x}{:08x}{:08x}{:08x}{}{}", vertex.bits[0],
                                     vertex.bits[1], vertex.bits[2], vertex.bits[3], vertex.color[0], vertex.color[1],
                                     vertex.color[2], vertex.color[3], vertex.texture, static_cast<int>(vertex.blend));

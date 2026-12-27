@@ -308,7 +308,7 @@ Core::Expected<void, std::string> DrawTheBattlePanel(Ui::GameHudContext& context
         return filled;
     DrawThePanelView(context, view);
     if (castle.siegePorts != nullptr && castle.siegePorts->show)
-        castle.siegePorts->show(SiegeLayer::Panel, {.panel = &view});
+        static_cast<void>(castle.siegePorts->show(SiegeLayer::Panel, {.panel = &view}));
     return {};
 }
 } // namespace Client::CastleSiege

@@ -1,0 +1,93 @@
+/*
+ * season1's castle battle documents (asedio-arma.rml, asedio-puerta.rml, asedio-habilidad.rml,
+ * asedio-habilidad-ayuda.rml, asedio-reloj.rml and asedio-interruptores.rml): one dp is a reference unit, and every
+ * place is the ported drawing's own number. The documents take no input: the game keeps every press, and reads the
+ * places it lights and clicks from the zones (mu-zone).
+ */
+
+body {
+    width: 640dp;
+    height: 480dp;
+    pointer-events: none;
+}
+
+mu-img, mu-rect, mu-text, mu-help, mu-number, div {
+    position: absolute;
+    display: block;
+}
+
+.window { left: 450dp; top: 0dp; width: 190dp; height: 400dp; }
+.back-top { left: 0dp; top: 0dp; width: 190dp; height: 256dp; }
+.back-bottom { left: 0dp; top: 256dp; width: 190dp; height: 177dp; }
+.separator { left: 0dp; width: 190dp; height: 10dp; }
+.separator.high { top: 110dp; }
+.separator.low { top: 290dp; }
+.title { left: 35dp; top: 12dp; }
+.note { left: 95dp; }
+
+/* The weapon's choices: three small ones (mode 1) or two (mode 2), and the big one last. */
+.choice { top: 140dp; width: 32dp; height: 32dp; }
+.choice[weapon="2"] { width: 54dp; height: 42dp; }
+.choice[row="0"] { left: 20dp; }
+.choice[row="1"] { left: 78dp; }
+.choice[row="2"] { left: 136dp; }
+.choice[weapon="2"][row="1"] { left: 115dp; }
+.choice[big="si"], .choice[weapon="2"][big="si"] { left: 50dp; top: 200dp; width: 90dp; height: 64dp; }
+.choice-light { left: -1dp; top: -1dp; width: 34dp; height: 34dp; }
+.choice[weapon="2"] .choice-light { width: 56dp; height: 44dp; }
+.choice[big="si"] .choice-light { width: 92dp; height: 66dp; }
+.choice-art { left: 0dp; top: 0dp; width: 32dp; height: 32dp; mu-tint: 1 0.8 0.6 1; }
+.choice[weapon="2"] .choice-art { width: 54dp; height: 42dp; }
+.choice[big="si"] .choice-art { width: 90dp; height: 64dp; }
+.choice-text { left: 15dp; top: 12dp; }
+.choice[weapon="2"] .choice-text { left: 26dp; top: 16dp; }
+.choice[big="si"] .choice-text { left: 45dp; top: 26dp; }
+.choice-art[kind="normal"] { mu-tint: 1 1 1 1; }
+/* A label takes the color its art left. */
+.choice-text[kind="encima"], .choice-text[kind="elegida"] { mu-tint: 1 0.8 0.6 1; }
+
+.action { left: 20dp; top: 325dp; width: 150dp; height: 48dp; }
+.action-art { left: 0dp; top: 0dp; width: 150dp; height: 48dp; }
+.action-text { left: 75dp; top: 15dp; }
+.action-art.off, .action-text.off { mu-tint: 0.5 0.5 0.5 1; }
+.action-light { mu-tint: 0.8 0.6 0.4 1; }
+.weapon-click { left: 470dp; top: 330dp; width: 150dp; height: 48dp; }
+.gate-click { left: 470dp; top: 325dp; width: 213dp; height: 64dp; }
+.gate-action .action-text { top: 10dp; }
+.door { left: 17dp; top: 120dp; width: 155dp; height: 168dp; }
+
+.close { left: 20dp; top: 395dp; width: 24dp; height: 24dp; }
+.close-art { left: 0dp; top: 0dp; width: 24dp; height: 24dp; }
+.close-help { left: 0dp; top: -13dp; }
+
+/* The battle skill's bar, its arrows and its help. */
+#bar { left: 0dp; top: 0dp; width: 128dp; height: 32dp; }
+#bar-art { left: 0dp; top: 0dp; width: 128dp; height: 32dp; }
+#icon { left: 25dp; top: 4dp; width: 18dp; height: 24dp; }
+#icon-art { left: 0dp; top: 0dp; width: 18dp; height: 24dp; }
+#points { left: 65dp; top: 10dp; }
+#cost { left: 85dp; top: 10dp; }
+.arrow { left: 43dp; width: 13dp; }
+#up { top: 4dp; height: 11dp; }
+#down { top: 17dp; height: 12dp; }
+.arrow mu-img { left: 0dp; top: 0dp; width: 13dp; }
+#up mu-img { height: 11dp; }
+#down mu-img { height: 12dp; }
+#help-area { left: 0dp; top: 10dp; width: 128dp; height: 32dp; }
+.short { mu-tint: 1 0 0 1; }
+.arrow mu-img.pressed { mu-tint: 0.5 0.5 0.5 1; }
+#help { left: 3dp; top: 77dp; }
+
+/* The clock stands where the server's clock says. */
+#clock-back { left: -5dp; top: 5dp; width: 154dp; height: 30dp; }
+#clock-dot { left: 71dp; top: 16dp; width: 3dp; height: 9dp; mu-tint: 1 0.6 0.3 1; }
+.digits { top: 15dp; }
+.digits.lit { top: 14dp; }
+#hours-shadow { left: 63dp; }
+#minutes-shadow { left: 90dp; }
+#hours { left: 62dp; }
+#minutes { left: 89dp; }
+
+.holder { left: 0dp; }
+#first { top: 150dp; }
+#second { top: 165dp; }

@@ -16,6 +16,7 @@
 #include "CastleSiege/SiegeBattleUi.h"
 #include "Kernel/WorldState.h"
 #include "CastleSiege/CastleSiegeState.h"
+#include "CastleSiege/SiegeView.h"
 #include "CastleSiege/CastleWindowView.h"
 #include "Ui/GameText.h"
 #include "Ui/PanelDialog.h"
@@ -168,6 +169,7 @@ void OpenTheSiegeControl(Kernel::WorldState& world, CastleSiegeState& castle, Ui
         OpenTheSiegeGate(world, castle, static_cast<std::uint16_t>(auxiliary));
         return;
     }
+    castle.siegeZones.at(static_cast<std::size_t>(SiegeLayer::Weapon)).Opened();
     world.Panels().delegated.siegeWeapon = id == Ui::SiegeWeaponPanel ? 1 : 2;
     castle.siegeBattleUi.weaponChoice = 0;
 }

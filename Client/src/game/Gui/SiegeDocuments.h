@@ -1,0 +1,83 @@
+#pragma once
+
+#include "CastleSiege/SiegeView.h"
+#include "Core/Expected.h"
+#include "Core/Log.h"
+#include "GameApi.h"
+#include "Gui/DocumentLayers.h"
+#include "Gui/GuiHost.h"
+#include "Render/CanvasTransform.h"
+#include "Render/GuiDrawList.h"
+#include "Ui/Widget.h"
+
+#include <array>
+#include <memory>
+#include <optional>
+#include <string>
+#include <string_view>
+
+// The castle battle's season1 documents (interface step 6, family 8): the siege weapon's and the gate's windows on the
+// Right canvas, the battle skill's bar, its help and the clock on the Hud canvas and the switch holders on the Left
+// one, all bound to a model "asedio" that holds the views of CastleSiege/SiegeView.h. The documents take no input: the
+// game keeps every press, and reads the places it lights and clicks from their zones (Zone). The minimap is not one of
+// them.
+namespace Client::GameGui
+{
+class SiegeModel;
+
+inline constexpr std::string_view SiegeModelName = "asedio";
+inline constexpr std::array<std::string_view, 2> SiegeRightDocuments{"asedio-arma", "asedio-puerta"};
+inline constexpr std::array<std::string_view, 3> SiegeHudDocuments{"asedio-habilidad", "asedio-habilidad-ayuda",
+                                                                   "asedio-reloj"};
+inline constexpr std::array<std::string_view, 1> SiegeLeftDocuments{"asedio-interruptores"};
+
+// What the battle's kinds and zones are, which no field says (contracts.md).
+inline constexpr std::string_view SiegeContractNotes =
+    "- `mode` is the weapon's (1: three small choices and a big one; 2: two and a big one; other: none, and no\n"
+    "  title). A choice's `kind` is `normal`, `encima` or `elegida`; the big one is the last. `actionOn` says the\n"
+    "  weapon's action can be pressed.\n"
+    "- `font`, `textColor` and `background` are what the weapon's notes, labels and an action that is off are written\n"
+    "  with: the title's, or what an earlier piece left when the mode has no title.\n"
+    "- `opened` is the gate's door and `lit` says the mouse is on its action.\n"
+    "- `enough` says the hero has the skill's points; `up` and `down` are `normal` or `apretada`, or empty for no\n"
+    "  arrows. `iconUv` is the skill's art in its atlas, as `uv` of `mu-img` takes it.\n"
+    "- The clock's `clockX` and `clockY` are where the server's clock stands, and `dot` its blinking colon.\n"
+    "- Zones: the weapon's `ventana`, `arma` (0 to 3, each choice's box, the big one last), `accion`, `accion-clic`\n"
+    "  (what the game clicks) and `cerrar`; the gate's `ventana`, `accion`, `accion-clic` (what lights it and the\n"
+    "  game clicks) and `cerrar`; the skill's `barra` (where the wheel and the arrows count), `icono` (its tooltip\n"
+    "  goes 30 to its right and 65 under its top), `subir`, `bajar` and `ayuda` (where the mouse shows the help). A\n"
+    "  box a document lacks stays the original's.";
+
+class GAME_API SiegeDocuments
+{
+public:
+    // The skin's documents (season1's where it lacks them all) bound to a model "asedio". `host` and `log` outlive
+    // them.
+    [[nodiscard]] static Core::Expected<std::unique_ptr<SiegeDocuments>, std::string> Open(Gui::GuiHost& host,
+                                                                                           Core::Log& log);
+    // Closes them.
+    ~SiegeDocuments();
+    SiegeDocuments(const SiegeDocuments&) = delete;
+    SiegeDocuments& operator=(const SiegeDocuments&) = delete;
+    SiegeDocuments(SiegeDocuments&&) = delete;
+    SiegeDocuments& operator=(SiegeDocuments&&) = delete;
+
+    // The layer's view, its document laid out on `canvas` and updated. False for a layer without a document.
+    [[nodiscard]] bool Show(CastleSiege::SiegeLayer layer, const CastleSiege::SiegeViews& views,
+                            const Render::CanvasTransform& canvas);
+    // The layer's document, as last shown, into `list`.
+    void Draw(CastleSiege::SiegeLayer layer, const Render::CanvasTransform& canvas, Render::GuiDrawList& list);
+    // The zone of the layer's document as last laid out, in whole units by truncation.
+    [[nodiscard]] std::optional<Ui::Rect> Zone(CastleSiege::SiegeLayer layer, std::string_view zone, int index) const;
+
+private:
+    SiegeDocuments();
+
+    // Before the layers, which read it.
+    std::unique_ptr<SiegeModel> m_model;
+    std::unique_ptr<DocumentLayers> m_right;
+    std::unique_ptr<DocumentLayers> m_hud;
+    std::unique_ptr<DocumentLayers> m_left;
+    Core::Log* m_log = nullptr;
+};
+} // namespace Client::GameGui

@@ -1,3 +1,4 @@
+#include "CastleSiege/SiegeView.h"
 #include "Network/Xor32Packet.h"
 #include "CastleSiege/SiegeBattleUi.h"
 #include "Protocol/Player/OptionData.h"
@@ -93,21 +94,43 @@ struct LentTooltip
     std::int32_t slot = 0;
     std::int32_t skill = 0;
     std::uint32_t random = 0;
-    std::size_t vertices = 0;
 };
 
 std::vector<LentTooltip> lentTooltips{};
+// The documents' layers shown and the tooltip asked for, in the order of the draw.
+std::vector<std::string> shownInOrder{};
 
 Expected<void, std::string> RecordTheTooltip(GameHudContext& context, std::int32_t x, std::int32_t y, std::int32_t slot,
                                              std::int32_t skill)
 {
-    lentTooltips.push_back({x, y, slot, skill, context.random.State(), context.sprites.Vertices().size()});
+    lentTooltips.push_back({x, y, slot, skill, context.random.State()});
+    shownInOrder.emplace_back("tooltip");
     return {};
 }
 
 class SiegeUiTest : public testing::Test
 {
 protected:
+    void SetUp() override
+    {
+        shownInOrder.clear();
+        ports.show = [this](Client::CastleSiege::SiegeLayer layer, const Client::CastleSiege::SiegeViews& views)
+        {
+            using Client::CastleSiege::SiegeLayer;
+            if (layer == SiegeLayer::Panel)
+                return false;
+            if (layer == SiegeLayer::Skill)
+                shownSkill = *views.skill;
+            if (layer == SiegeLayer::Clock)
+                shownClock = *views.clock;
+            constexpr std::array<std::string_view, 7> Names{"arma",  "compuerta", "barra",        "ayuda",
+                                                            "reloj", "panel",     "interruptores"};
+            shownInOrder.emplace_back(Names.at(static_cast<std::size_t>(layer)));
+            return true;
+        };
+        Castle().siegePorts = &ports;
+    }
+
     GameUiContext StepContext(std::int32_t x = 0, std::int32_t y = 0)
     {
         return {.world = *world,
@@ -176,6 +199,9 @@ protected:
         Client::Tests::EncryptRecords(std::vector<std::byte>(Client::Tables::SkillTableSize), 60)};
     Client::Render::SpriteBatch sprites{};
     Client::Tests::RecordingTextDrawer text{sprites};
+    Client::CastleSiege::SiegePorts ports{};
+    Client::CastleSiege::SiegeSkillView shownSkill{};
+    Client::CastleSiege::SiegeClockView shownClock{};
 };
 
 CrtRandom After(CrtRandom random, std::int32_t count)
@@ -440,9 +466,8 @@ TEST_F(SiegeUiTest, TheSkillDrawConsumesSixtyRandomsAndResetsThePressedArrow)
         Client::CastleSiege::DrawTheBattleSkill(context, Castle(), Client::Tooltips::DrawTheSkillTooltip).HasValue());
     EXPECT_EQ(random.State(), expected.State());
     EXPECT_EQ(runtime.castleSiege.siegeBattleUi.skillPressed, 0);
-    ASSERT_FALSE(sprites.Commands().empty());
-    EXPECT_EQ(sprites.Commands()[0].texture->value, 0x65f);
-    EXPECT_EQ(sprites.Vertices()[0].color.green, 0.0f);
+    EXPECT_TRUE(shownSkill.shown);
+    EXPECT_FALSE(shownSkill.enough);
 }
 
 TEST_F(SiegeUiTest, TheSkillIconUnderTheCursorDrawsTheSkillTooltipAfterTheSlotLookup)
@@ -459,7 +484,7 @@ TEST_F(SiegeUiTest, TheSkillIconUnderTheCursorDrawsTheSkillTooltipAfterTheSlotLo
     ASSERT_FALSE(drawn.HasValue());
     EXPECT_EQ(drawn.Error(), "0x5b956a: sin el texto 170 de Text.bmd");
     EXPECT_EQ(random.State(), expected.State());
-    EXPECT_EQ(sprites.Vertices().size(), 48U);
+    EXPECT_EQ(shownInOrder, (std::vector<std::string>{"barra"}));
 
     // With the texts, the box after the slot lookup: the documents' view, and nothing more in the batch.
     std::map<std::size_t, std::string> invented;
@@ -488,6 +513,7 @@ TEST_F(SiegeUiTest, TheSkillTooltipGetsItsPlaceTheSlotAndTheSkillAfterTheSlotLoo
     auto away = DrawContext();
     ASSERT_TRUE(Client::CastleSiege::DrawTheBattleSkill(away, Castle(), RecordTheTooltip).HasValue());
     EXPECT_TRUE(lentTooltips.empty());
+    shownInOrder.clear();
     auto context = DrawContext();
     context.mouse = {30, 5};
     const CrtRandom expected = After(random, 60 + 3848);
@@ -498,7 +524,7 @@ TEST_F(SiegeUiTest, TheSkillTooltipGetsItsPlaceTheSlotAndTheSkillAfterTheSlotLoo
     EXPECT_EQ(lentTooltips[0].slot, 7);
     EXPECT_EQ(lentTooltips[0].skill, 0x46);
     EXPECT_EQ(lentTooltips[0].random, expected.State());
-    EXPECT_EQ(lentTooltips[0].vertices, 48U);
+    EXPECT_EQ(shownInOrder, (std::vector<std::string>{"barra", "tooltip", "ayuda"}));
 }
 
 // The windows' texts, the last one of each with its own length.
@@ -542,17 +568,22 @@ struct FailedSiegeWindow
 
 constexpr std::array<FailedSiegeWindow, 2> FailedSiegeWindows{{{1, 0, "1400"}, {0, 1, "1475"}}};
 
-TEST_F(SiegeUiTest, AFailedWindowDrawsNothing)
+// The gate's turn comes after the weapon's, which shows its empty view.
+TEST_F(SiegeUiTest, AFailedWindowShowsNothing)
 {
     for (const FailedSiegeWindow& window : FailedSiegeWindows)
     {
         SCOPED_TRACE(window.text);
         world->Panels().delegated.siegeWeapon = window.weapon;
         world->Panels().delegated.siegeGate = window.gate;
+        shownInOrder.clear();
         auto context = DrawContext();
         const auto drawn = Client::CastleSiege::DrawTheSiegeControls(context, Castle());
         ASSERT_FALSE(drawn.HasValue());
         EXPECT_NE(drawn.Error().find(window.text), std::string::npos) << drawn.Error();
+        const std::vector<std::string> before =
+            window.gate != 0 ? std::vector<std::string>{"arma"} : std::vector<std::string>{};
+        EXPECT_EQ(shownInOrder, before);
         EXPECT_TRUE(sprites.Vertices().empty());
     }
 }
@@ -571,7 +602,7 @@ TEST_F(SiegeUiTest, AFailedWindowWritesNoColorBeforeItsFirstText)
     }
 }
 
-TEST_F(SiegeUiTest, AFailedSkillHelpDrawsNoHelp)
+TEST_F(SiegeUiTest, AFailedSkillHelpShowsNoHelp)
 {
     BattleRole();
     Cost(10);
@@ -581,8 +612,8 @@ TEST_F(SiegeUiTest, AFailedSkillHelpDrawsNoHelp)
     const auto drawn = Client::CastleSiege::DrawTheBattleSkill(context, Castle(), RecordTheTooltip);
     ASSERT_FALSE(drawn.HasValue());
     EXPECT_NE(drawn.Error().find("1474"), std::string::npos) << drawn.Error();
-    // The bar and its arrows, drawn before the help.
-    EXPECT_EQ(sprites.Vertices().size(), 48U);
+    // The bar, shown before the help.
+    EXPECT_EQ(shownInOrder, (std::vector<std::string>{"barra"}));
 }
 
 TEST_F(SiegeUiTest, AFailedSkillHelpWritesNoColor)
@@ -609,14 +640,9 @@ TEST_F(SiegeUiTest, TheClockUsesOneMinuteBorrowAndTheOriginalTickWrap)
     context.worldClock = 1000.0f;
     Client::CastleSiege::DrawTheBattleClock(context, Castle());
     EXPECT_EQ(runtime.castleSiege.siegeBattleUi.clock.blink, 1);
-    std::size_t minusSigns = 0;
-    for (const auto& command : sprites.Commands())
-        if (command.texture && command.texture->value == 1)
-            for (std::size_t vertex = command.firstVertex; vertex < command.firstVertex + command.vertexCount;
-                 vertex += 6)
-                if (sprites.Vertices()[vertex].u == -0.1875f)
-                    ++minusSigns;
-    EXPECT_EQ(minusSigns, 4u); // −1 hours and −60 minutes, twice; it does not normalize to −2:00.
+    // −1 hours and −60 minutes: it does not normalize to −2:00.
+    EXPECT_EQ(shownClock.hours, -1);
+    EXPECT_EQ(shownClock.minutes, -60);
     context.worldClock = 1000.5f;
     Client::CastleSiege::DrawTheBattleClock(context, Castle());
     EXPECT_EQ(runtime.castleSiege.siegeBattleUi.clock.blink, 0);

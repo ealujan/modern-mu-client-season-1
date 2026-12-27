@@ -1,0 +1,20 @@
+<rml>
+<head>
+    <link type="text/rcss" href="asedio-batalla.rcss"/>
+</head>
+<body data-model="asedio">
+<!-- The siege's clock: the hours and the minutes over their shadows, and the colon that blinks. -->
+<div data-if="clockShown" data-style-left="clockX + 'dp'" data-style-top="clockY + 'dp'">
+    <mu-img id="clock-back" src="Data/Interface/hourglass.tga" mode="alpha" uv="0 0 0.6015625 0.71875"/>
+    <mu-img id="clock-dot" src="Data/Interface/dot.tga" mode="alpha" uv="0 0 0.75 0.5625" data-if="dot"/>
+    <mu-number id="hours-shadow" class="digits" tint="0 0 0 1" src="Data/Interface/FontTest.tga" size="14 14" mode="alpha"
+               data-attr-value="hours"/>
+    <mu-number id="minutes-shadow" class="digits" tint="0 0 0 1" src="Data/Interface/FontTest.tga" size="14 14" mode="alpha"
+               data-attr-value="minutes"/>
+    <mu-number id="hours" class="digits lit" tint="1 0.6 0.3 1" src="Data/Interface/FontTest.tga" size="14 14" mode="alpha"
+               data-attr-value="hours"/>
+    <mu-number id="minutes" class="digits lit" tint="1 0.6 0.3 1" src="Data/Interface/FontTest.tga" size="14 14" mode="alpha"
+               data-attr-value="minutes"/>
+</div>
+</body>
+</rml>
