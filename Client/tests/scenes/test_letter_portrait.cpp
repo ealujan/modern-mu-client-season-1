@@ -62,6 +62,10 @@
 #include "support/ItemSetFiles.h"
 #include "support/PlayerActors.h"
 #include "support/PortraitModels.h"
+#include "support/BarArt.h"
+#include "support/GoldenDir.h"
+#include "support/GuiParity.h"
+#include "support/LetterPortraitStates.h"
 #include "support/RecordingSink.h"
 #include "support/RecordingTextDrawer.h"
 #include "support/SceneDataFiles.h"
@@ -853,6 +857,53 @@ TEST_F(LetterPortraitTest, ABlankPortraitIsABlackBoxWithTheLogo)
     EXPECT_FLOAT_EQ(logo[0].v, 0.76171875f);
     EXPECT_TRUE(drawing.flushes.empty());
     EXPECT_EQ(game->cloth.random.State(), before.State());
+}
+
+// The empty frame and the help icon as the ported drawing puts them on the Hud canvas, for the letters' documents to
+// draw (data/letter-portrait/quads.txt); the batch comes in as the titled letter window leaves it.
+TEST_F(LetterPortraitTest, TheRecordedPiecesOfThePortrait)
+{
+    constexpr std::array<std::uint16_t, 2> ArtSlots{0x651, 0x653};
+    const Client::Tests::BarArt art(m_dataRoot, ArtSlots);
+    ASSERT_FALSE(HasFailure());
+    auto game = Riding(0);
+    ASSERT_FALSE(HasFatalFailure());
+    std::vector<Client::Tests::RecordedCase> played;
+    for (const Client::Core::PixelSize screen : Client::Tests::PortraitPiecesScreens)
+    {
+        for (const Client::Tests::PortraitPiecesState& state : Client::Tests::PortraitPiecesStates)
+        {
+            auto part = std::make_unique<Client::Ui::OldPortraitPart>();
+            part->base.x = state.left;
+            part->base.y = state.top;
+            part->base.width = Client::Tests::PortraitPiecesWidth;
+            part->base.height = Client::Tests::PortraitPiecesHeight;
+            part->base.flags = 1;
+            part->blank = state.blank ? 1 : 0;
+            part->help = state.help;
+            part->action = 0x7a;
+            part->zoom = 1.0f;
+            part->actor = std::shared_ptr<void>(&game->portrait, [](void*) {});
+            PortraitDrawing drawing(*game);
+            drawing.sprites.Begin(screen);
+            drawing.sprites.SetCanvas(Client::Render::ScreenLayout::For(screen).Transform(Client::Render::Canvas::Hud));
+            drawing.sprites.SetBlendWithoutAlphaTest();
+            const auto resources = game->Resources();
+            const auto drawn = Client::Messenger::DrawTheLetterPortrait(*part, drawing.Draw(game->cloth), resources);
+            ASSERT_TRUE(drawn.HasValue()) << drawn.Error();
+            const auto name = [&art](std::optional<Client::Render::TextureSlot> slot)
+            { return slot ? art.FileOf(slot->value) : std::string(); };
+            played.push_back({.name = std::string(state.name),
+                              .screen = screen,
+                              .vertices = Client::Tests::VerticesOf(drawing.sprites, name),
+                              .handOff = Client::Tests::HandOffOf(drawing.sprites)});
+        }
+    }
+    for (const std::string& differ :
+         Client::Tests::CompareOrRecord(Client::Tests::RecordedDataDir() / "letter-portrait" / "quads.txt", played,
+                                        "The letters' portrait's 2D pieces (support/LetterPortraitStates.h) on the Hud "
+                                        "canvas, as the ported drawing at b23f20c4 made them."))
+        ADD_FAILURE() << differ;
 }
 
 // MuRet: drawn from a 2D batch on the center canvas of a 1920 × 1080 screen, as the old windows are, the portrait's
