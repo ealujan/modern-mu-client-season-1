@@ -59,7 +59,9 @@ constexpr std::string_view HandOffHeader =
     "events Task 11: the batch around each piece. \"out <state>\" is the drawing's exit in the recording's harness.\n"
     "\"before frame <state>\" and \"after frame <state>\" are a real GuiScene frame's, read at the last GUI point or "
     "end\n"
-    "of the 2D before the piece's quads and at the first one after them.";
+    "of the 2D before the piece's quads and at the first one after them: they are its neighbours'.\n"
+    "\"in stage <state>\" and \"out stage <state>\" are the batch at the piece's own stage of a whole HUD, and \"next "
+    "stage\"\nthe one when the next piece starts, where something else draws in the stage after it.";
 constexpr std::string_view AfterHeader = "events Task 11: per state and size, what the drawing leaves: rand() (for "
                                          "the holders, drawn with the whole HUD,\n"
                                          "the calls they add to it), the clock, the holders' bytes, the DC and each "
@@ -81,9 +83,9 @@ std::vector<DrawnVertex> ArtOf(std::vector<DrawnVertex> vertices)
 }
 
 // The states drawn in a real frame too.
-constexpr std::array<std::string_view, 6> FrameStates{"interruptores-los-dos", "reloj-1h05",
-                                                      "arma-1-elegida-1",      "compuerta-cerrada",
-                                                      "skill-bando-1-maestro", "minimapa-2-zoom-1"};
+constexpr std::array<std::string_view, 7> FrameStates{
+    "interruptores-los-dos", "interruptores-con-asedio",     "reloj-1h05",       "arma-1-elegida-1",
+    "compuerta-cerrada",     "a-mano-skill-bando-1-maestro", "minimapa-2-zoom-1"};
 
 const SiegeState& StateNamed(std::string_view name)
 {
@@ -105,6 +107,7 @@ protected:
     {
         m_target.SetScreen(screen);
         m_gui->Resize(screen);
+        ShownOn(screen);
         const SiegeState& state = StateNamed(name);
         const auto open = [this, &state]
         {
@@ -146,6 +149,25 @@ protected:
         const std::string label(name);
         handOffs.push_back({.name = "before frame " + label, .screen = screen, .handOff = std::prev(found)->handOff});
         handOffs.push_back({.name = "after frame " + label, .screen = screen, .handOff = found->handOff});
+        // A choice made at this screen's size is in the frame.
+        open();
+        SCOPED_TRACE(std::string(name));
+        EXPECT_EQ(MutableWorld().CastleFlags().siegeActive,
+                  name.ends_with("-con-asedio") || name == "reloj-1h05" || name.starts_with("a-mano-skill"))
+            << name;
+        const Client::Tests::SiegeSeams seams = SeamsOfTheHud(state.piece, screen);
+        handOffs.push_back({.name = "in stage " + label, .screen = screen, .handOff = seams.in});
+        handOffs.push_back({.name = "out stage " + label, .screen = screen, .handOff = seams.out});
+        if (seams.next)
+            handOffs.push_back({.name = "next stage " + label, .screen = screen, .handOff = *seams.next});
+        // The state's own hand-off is the stage's.
+        open();
+        EXPECT_EQ(DrawThePiece(state.piece, screen).out, seams.out) << name;
+        if (state.piece == Client::Tests::SiegePiece::Controls && state.name.starts_with("arma"))
+        {
+            open();
+            EXPECT_EQ(MutableWorld().States().castleSiege.siegeBattleUi.weaponChoice, 1) << "the click missed";
+        }
     }
 };
 
@@ -342,6 +364,127 @@ std::vector<Stretch> WeaponScript()
     return stretches;
 }
 
+std::vector<Stretch> WeaponEdgesScript()
+{
+    const std::string close(Closes);
+    const std::string walks(Walks);
+    std::vector<Stretch> stretches;
+    for (const int mode : {1, 2})
+    {
+        const int count = mode == 1 ? 3 : 2;
+        std::string chosen = std::format("weapon={},0,", mode);
+        Stretch stretch{.name = std::format("arma-{} bordes-de-las-elecciones", mode),
+                        .from = mode == 1 ? "arma-1" : "arma-2",
+                        .acts = {}};
+        for (int index = 0; index <= count; ++index)
+        {
+            const int left = mode == 1 ? 470 + index * 58 : 470 + index * 95;
+            const auto edges = index == count ? Client::Tests::EdgesOf(500, 200, 590, 264)
+                               : mode == 1    ? Client::Tests::EdgesOf(left, 140, left + 32, 172)
+                                              : Client::Tests::EdgesOf(left, 140, left + 54, 182);
+            const std::string next = std::format("weapon={},{},", mode, index + 1);
+            // Each side's outside point comes before its inside one, so the first pair changes the choice.
+            for (std::size_t at = 0; at < edges.size(); ++at)
+                stretch.acts.push_back(
+                    Click(edges[at].point.x, edges[at].point.y, std::string(edges[at].name), at == 0 ? chosen : next));
+            chosen = next;
+        }
+        stretches.push_back(std::move(stretch));
+    }
+    stretches.push_back(
+        {.name = "trampa accion",
+         .from = "arma-2-elegida-1",
+         .acts = {Click(469, 350, "left-out", "weapon=2,1,"), Click(545, 329, "above-out", "weapon=2,1,"),
+                  Click(545, 350, "action", std::string(WeaponShut), {"c107b701010501", close})}});
+    stretches.push_back({.name = "catapulta accion-borde-izquierdo",
+                         .from = "arma-1-elegida-1",
+                         .acts = {Click(469, 350, "left-out", "weapon=1,1,"),
+                                  Click(470, 350, "left-in", std::string(WeaponShut), {"c107b701010501", close})}});
+    // The close box, x 470 to 493 and y 395 to 418; below y 399 a press beside it walks the hero.
+    stretches.push_back({.name = "catapulta cerrar-izquierda",
+                         .from = "arma-1",
+                         .acts = {Click(469, 397, "left-out", "weapon=1,0,"),
+                                  Click(470, 397, "left-in", std::string(WeaponShut), {close})}});
+    stretches.push_back({.name = "catapulta cerrar-arriba",
+                         .from = "arma-1",
+                         .acts = {Click(480, 394, "above-out", "weapon=1,0,"),
+                                  Click(480, 395, "top-in", std::string(WeaponShut), {close})}});
+    stretches.push_back({.name = "catapulta cerrar-abajo",
+                         .from = "arma-1",
+                         .acts = {Click(480, 419, "below-out", "weapon=1,0,", {walks}),
+                                  Click(480, 418, "bottom-in", std::string(WeaponShut), {close})}});
+    stretches.push_back({.name = "compuerta accion-borde-izquierdo",
+                         .from = "compuerta-cerrada",
+                         .acts = {Click(470, 350, "left-in", std::string(GateShut), {"c107b201010105", close})}});
+    stretches.push_back({.name = "compuerta cerrar-los-lados",
+                         .from = "compuerta-cerrada",
+                         .acts = {Click(469, 397, "left-out", "gate=1,"), Click(494, 397, "right-out", "gate=1,"),
+                                  Click(480, 394, "above-out", "gate=1,"),
+                                  Click(470, 397, "left-in", std::string(GateShut), {close})}});
+    stretches.push_back({.name = "compuerta cerrar-arriba",
+                         .from = "compuerta-cerrada",
+                         .acts = {Click(480, 395, "top-in", std::string(GateShut), {close})}});
+    return stretches;
+}
+
+// The minimap's rows, menu and map at each side. The rows are x 492 to 511, 18 high every 17: two rows share a unit
+// and the upper one takes it. The menu's orders are x 511 to 541, 18 high: two share a unit too.
+std::vector<Stretch> MinimapEdgesScript()
+{
+    std::vector<Stretch> stretches;
+    const auto chosen = [](int row) { return std::format(" chosen={} ", row); };
+    const auto command = [](int order) { return std::format(" command={} ", order); };
+    Stretch rows{.name = "minimapa bordes-de-las-filas", .from = "minimapa-2-zoom-1", .acts = {}};
+    rows.acts = {Click(501, 307, "above-the-rows", chosen(0)), Click(491, 317, "left-out", chosen(0)),
+                 Click(492, 317, "left-in", chosen(1)), Click(511, 334, "right-in", chosen(2)),
+                 Click(501, 308, "row-1-top", chosen(1))};
+    for (int row = 2; row <= 7; ++row)
+    {
+        const int top = 308 + 17 * (row - 1);
+        rows.acts.push_back(Click(501, top, std::format("row-{}-first-shared", row), chosen(row - 1)));
+        rows.acts.push_back(Click(501, top + 1, std::format("row-{}-last-shared", row), chosen(row - 1)));
+        rows.acts.push_back(Click(501, top + 2, std::format("row-{}-own", row), chosen(row)));
+    }
+    rows.acts.push_back(Click(501, 428, "row-7-bottom", chosen(7)));
+    rows.acts.push_back(On(Gesture::Right, Canvas::Right, 501, 334, "right", chosen(0)));
+    rows.acts.push_back(Click(501, 429, "below-the-rows", chosen(0)));
+    stretches.push_back(std::move(rows));
+    // Row 2's menu: x 511 to 541, its orders from y 325, 343 and 361.
+    const Act row = Click(501, 334, "row", command(3));
+    stretches.push_back(
+        {.name = "minimapa bordes-del-menu",
+         .from = "minimapa-2-zoom-1",
+         .acts = {row, Click(542, 334, "right-out", command(3)), Click(526, 324, "above-out", command(3)),
+                  Click(526, 380, "below-out", command(3)), Click(526, 325, "top-in", command(0)), row,
+                  Click(526, 343, "shared-0-1", command(0)), row, Click(526, 344, "order-1-top", command(1)), row,
+                  Click(526, 361, "shared-1-2", command(1)), row, Click(526, 362, "order-2-top", command(2)), row,
+                  Click(526, 379, "bottom-in", command(2)), row, Click(541, 334, "right-in", command(0)), row,
+                  Click(512, 334, "left-in", command(0))}});
+    // The orders of rows 6 and 7, whose menus stand 18 and 36 higher.
+    stretches.push_back({.name = "minimapa orden-de-la-fila-6",
+                         .from = "minimapa-2-zoom-1",
+                         .acts = {Click(501, 402, "row", chosen(6)), Click(526, 384, "order-0", command(0)),
+                                  Click(560, 350, "cell", command(3), {"c108b21d069fd200"})}});
+    stretches.push_back({.name = "minimapa orden-de-la-fila-7",
+                         .from = "minimapa-2-zoom-1",
+                         .acts = {Click(501, 419, "row", chosen(7)), Click(526, 419, "order-2", command(2)),
+                                  Click(560, 350, "cell", command(3), {"c108b21d079fd202"})}});
+    // The map, x 512 to 640 and y 304 to 432: each side's out point sends nothing, and its in point the cell.
+    const Act first = Click(501, 317, "row", chosen(1));
+    const Act order = Click(526, 335, "order", command(1));
+    Stretch map{.name = "minimapa bordes-del-mapa", .from = "minimapa-2-zoom-1", .acts = {}};
+    map.acts = {first, order, Click(560, 303, "above-out", command(1)),
+                Click(560, 304, "top-in", command(3), {"c108b21d019f0001"}), first, order,
+                Click(512, 350, "left-in", command(3), {"c108b21d016fd201"}), first, order,
+                Click(640, 350, "right-in", command(3), {"c108b21d01efd201"}), first, order,
+                Click(560, 433, "below-out", command(1), {std::string(Walks)}),
+                Click(560, 432, "bottom-in", command(3), {"c108b21d01a08001"}), first, order,
+                // x 511 is row 3's too, and its menu's: the click chooses both.
+                Click(511, 350, "left-out", " chosen=3 ")};
+    stretches.push_back(std::move(map));
+    return stretches;
+}
+
 std::vector<Stretch> GateScript()
 {
     const std::string close(Closes);
@@ -356,7 +499,8 @@ std::vector<Stretch> GateScript()
     stretches.push_back({.name = "compuerta cerrar-la-puerta",
                          .from = "a-mano-compuerta-abierta",
                          .acts = {Click(545, 388, "bottom-in", std::string(GateShut), {"c107b201000105", close})}});
-    // x 639 is the last unit of the screen's width: 640 is off it.
+    // x 639 is the last unit of the screen's width: 640 is off it, and no player gets there (pixel 1921 of 1920), but
+    // the step takes it.
     stretches.push_back({.name = "compuerta borde-derecho",
                          .from = "compuerta-cerrada",
                          .acts = {Click(639, 350, "x639", std::string(GateShut), {"c107b201010105", close})}});
@@ -385,6 +529,24 @@ Act Wheel(int x, int y, float notches, std::string note, std::string then)
     return act;
 }
 
+std::vector<Stretch> SkillEdgesScript()
+{
+    const std::string walks(Walks);
+    const auto skill = [](int id) { return std::format("skill={},", id); };
+    // The arrows, x 43 to 55 and y 4 to 14 (up) and 17 to 28 (down). A step down first, to tell an up from nothing.
+    return {{.name = "skill bordes-de-las-flechas",
+             .from = "a-mano-skill-bando-1-batalla",
+             .acts = {OnBar(Gesture::Left, 49, 20, "down", skill(68)),
+                      // The first press beside the arrows walks the hero; after it, the next ones do not.
+                      OnBar(Gesture::Left, 42, 8, "up-left-out", skill(68), {walks}),
+                      OnBar(Gesture::Left, 56, 8, "up-right-out", skill(68)),
+                      OnBar(Gesture::Left, 49, 3, "up-above-out", skill(68)),
+                      OnBar(Gesture::Left, 43, 4, "up-corner-in", skill(67)),
+                      OnBar(Gesture::Left, 42, 22, "down-left-out", skill(67)),
+                      OnBar(Gesture::Left, 49, 16, "down-above-out", skill(67)),
+                      OnBar(Gesture::Left, 55, 17, "down-corner-in", skill(68))}}};
+}
+
 std::vector<Stretch> SkillScript()
 {
     const std::string walks(Walks);
@@ -393,7 +555,7 @@ std::vector<Stretch> SkillScript()
     // 29, both half open.
     const auto skill = [](int id) { return std::format("skill={},", id); };
     stretches.push_back({.name = "skill flechas",
-                         .from = "skill-bando-1-batalla",
+                         .from = "a-mano-skill-bando-1-batalla",
                          .acts = {OnBar(Gesture::Left, 49, 4, "up-at-first", skill(67)),
                                   OnBar(Gesture::Left, 49, 17, "down", skill(68)),
                                   OnBar(Gesture::Left, 49, 28, "down-bottom-in", skill(69)),
@@ -406,7 +568,7 @@ std::vector<Stretch> SkillScript()
                                   OnBar(Gesture::Left, 49, 29, "down-below-out", skill(67))}});
     stretches.push_back(
         {.name = "skill rueda",
-         .from = "skill-bando-1-batalla",
+         .from = "a-mano-skill-bando-1-batalla",
          .acts = {Wheel(60, 16, -1.0f, "wheel-down", skill(68)), Wheel(60, 16, 1.0f, "wheel-up", skill(67)),
                   Wheel(60, 16, 1.0f, "wheel-up-at-first", skill(67)),
                   // The wheel changes the skill wherever the mouse is.
@@ -414,10 +576,20 @@ std::vector<Stretch> SkillScript()
     Act shift{.press = {.gesture = Gesture::Key, .canvas = Canvas::Hud, .key = Key::ShiftLeft, .note = "shift"},
               .then = "skill=70,200,0,255",
               .during = "skill=70,200,5,0"};
-    stretches.push_back({.name = "skill shift", .from = "skill-bando-1-maestro", .acts = {shift}});
+    stretches.push_back({.name = "skill shift", .from = "a-mano-skill-bando-1-maestro", .acts = {shift}});
+    Act justEnough = shift;
+    justEnough.then = "skill=70,";
+    justEnough.during = ",5,0";
+    stretches.push_back(
+        {.name = "skill shift-puntos-justos", .from = "a-mano-skill-puntos-justos", .acts = {justEnough}});
+    Act oneShort = shift;
+    oneShort.then = ",0,255";
+    oneShort.during = {};
+    stretches.push_back(
+        {.name = "skill shift-puntos-uno-menos", .from = "a-mano-skill-puntos-uno-menos", .acts = {oneShort}});
     shift.then = "skill=70,0,0,255";
     shift.during = {};
-    stretches.push_back({.name = "skill shift-sin-puntos", .from = "skill-sin-puntos", .acts = {shift}});
+    stretches.push_back({.name = "skill shift-sin-puntos", .from = "a-mano-skill-sin-puntos", .acts = {shift}});
     return stretches;
 }
 
@@ -438,7 +610,9 @@ std::vector<Stretch> MinimapScript()
          .acts = {Click(493, 295, "left-out", alpha("3f800000")), Click(533, 295, "right-out", alpha("3f800000")),
                   Click(513, 286, "above-out", alpha("3f800000")), Click(513, 304, "below-out", alpha("3f800000")),
                   Click(494, 287, "corner-in", alpha("3f8ccccd")), Click(532, 303, "far-corner-in", alpha("3f000000")),
-                  Click(513, 295, "again", alpha("3f19999a"))}});
+                  Click(513, 295, "again", alpha("3f19999a")), Click(513, 295, "0.7", alpha("3f333334")),
+                  Click(513, 295, "0.8", alpha("3f4cccce")), Click(513, 295, "0.9", alpha("3f666668")),
+                  Click(513, 295, "1.0", alpha("3f800001")), Click(513, 295, "second-wrap", alpha("3f000000"))}});
     stretches.push_back(
         {.name = "minimapa tab",
          .from = "minimapa-0-zoom-1",
@@ -528,8 +702,16 @@ TEST_F(SiegePressesTest, TheBattlePressesReplay)
     std::vector<Stretch> controls = WeaponScript();
     for (Stretch& stretch : GateScript())
         controls.push_back(std::move(stretch));
+    for (Stretch& stretch : WeaponEdgesScript())
+        controls.push_back(std::move(stretch));
     PlayTheStretches(controls, "presses-armas.txt");
-    PlayTheStretches(SkillScript(), "presses-skill.txt");
-    PlayTheStretches(MinimapScript(), "presses-minimapa.txt");
+    std::vector<Stretch> skill = SkillScript();
+    for (Stretch& stretch : SkillEdgesScript())
+        skill.push_back(std::move(stretch));
+    PlayTheStretches(skill, "presses-skill.txt");
+    std::vector<Stretch> minimap = MinimapScript();
+    for (Stretch& stretch : MinimapEdgesScript())
+        minimap.push_back(std::move(stretch));
+    PlayTheStretches(minimap, "presses-minimapa.txt");
 }
 } // namespace

@@ -66,6 +66,27 @@ struct SiegeDrawn
     std::string after;
 };
 
+// The batch at a piece's own stage of a whole HUD: as the stage gets it and as it leaves it. `next` is the batch when
+// the next piece starts, where it is not the stage's exit: the weapon's window and the gate's share stage 18 with what
+// draws after them.
+struct SiegeSeams
+{
+    BatchHandOff in{};
+    BatchHandOff out{};
+    std::optional<BatchHandOff> next{};
+};
+
+// A point at a side of a box: its last unit inside and its first one outside, in the middle of the other axis.
+struct EdgePoint
+{
+    std::string_view name;
+    Ui::Point point{};
+    bool inside = false;
+};
+
+// The box's eight points, with its last units inside.
+[[nodiscard]] std::array<EdgePoint, 8> EdgesOf(int left, int top, int right, int bottom);
+
 namespace Packets
 {
 // B2 17: the siege on or off; it resets the clock.
@@ -105,6 +126,15 @@ public:
     {
         Teleport(30, x, y, 0);
     }
+    // Skill.bmd's cost of the hero's siege skill.
+    [[nodiscard]] std::uint8_t CostOfTheSkill() const;
+    // The screen the frames are drawn on, which Click turns its points into pixels by.
+    void ShownOn(Core::PixelSize screen)
+    {
+        m_shown = screen;
+    }
+    // The stages' seams of the whole HUD as the world stands, from the batch a frame hands to the HUD.
+    [[nodiscard]] SiegeSeams SeamsOfTheHud(SiegePiece piece, Core::PixelSize screen);
     // The mouse on a point of the canvas, the left button clicked, and a frame for each.
     void Click(Ui::Point point, Render::Canvas canvas = Render::Canvas::Right);
     // An actor's slot of FillTheField, to take away in Clear.
@@ -134,6 +164,7 @@ protected:
     void TheWorld() override;
 
 private:
+    Core::PixelSize m_shown{1920, 1080};
     Ui::GameUiState m_savedUi{};
     Kernel::MouseState m_savedMouse{};
     Kernel::HudState m_savedHud{};
@@ -158,7 +189,7 @@ struct SiegeState
 // `actors` live actors in the pool's slots, set by hand (the viewport's packets would load their models, and no frame
 // can draw them): kinds 1, 2 and 4 in turn, every other one of the side of B2 19's 2, one NPC of kind 2 in every
 // seven, spread over the map. SiegeScene::Clear takes them away.
-void FillTheField(SiegeScene& scene, int actors);
+void FillTheField(SiegeScene& scene, int actors, bool everyOneAnEnemy = false);
 
 // The panel, the controls' state, the holders, the hero's skill, the clicks, the DC.
 [[nodiscard]] std::string SiegeProbe(const GuiScene& scene);

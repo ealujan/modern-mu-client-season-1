@@ -24,11 +24,12 @@
 #include <string_view>
 #include <vector>
 
-// What the siege's minimap costs with a full field (events Task 11): the commander's panel with 399 actors, every one
-// a dot, 600 frames of the ported draw alone at 1920 x 1080 on OpenGL and on SDL GPU (lavapipe on CI), with textures
-// of one colour in the art's slots. data/siege/minimap-ported.txt keeps what it cost on the machine that recorded it.
-// It measures only with MU_MEASURE_SIEGE=1, and then prints and fails on no time: a time is not a result a test run may
-// fail on. MU_RECORD_GUI_DATA=1 does not write the file: its two lines are the test's output, copied by hand.
+// What the siege's minimap costs with a full field (events Task 11): the commander's panel with 399 enemies, every one
+// a dot, the marks and the members, 600 frames of the ported draw alone at 1920 x 1080 on OpenGL and on SDL GPU
+// (lavapipe on CI), with textures of one colour in the art's slots. data/siege/minimap-ported.txt keeps what it cost on
+// the machine that recorded it. It measures only with MU_MEASURE_SIEGE=1, and then prints and fails on no time: a time
+// is not a result a test run may fail on. MU_RECORD_GUI_DATA=1 does not write the file: its two lines are the test's
+// output, copied by hand.
 namespace Client::Tests
 {
 namespace
@@ -38,7 +39,7 @@ constexpr int Frames = 600;
 constexpr Core::PixelSize FullHd{1920, 1080};
 // The frames' clock, the 40 ms the other parity frames use.
 constexpr auto FrameClock = std::chrono::milliseconds{40};
-constexpr std::string_view FullField = "minimapa-2-zoom-2-399-actores";
+constexpr std::string_view FullField = "minimapa-2-zoom-2-campo-lleno";
 // The map, the frame, the marks' and commands' art and the numbers' font.
 constexpr std::uint16_t FirstPanelSlot = 0x69d;
 constexpr std::uint16_t LastPanelSlot = 0x6a7;
@@ -140,13 +141,14 @@ TEST_F(SiegeFrameTimeTest, TheFullFieldsMinimapIsTimedOnBothBackends)
     const auto found = std::ranges::find(states, FullField, &SiegeState::name);
     ASSERT_NE(found, states.end());
     found->open(*this);
+    const std::size_t quads = DrawThePiece(SiegePiece::Minimap, FullHd).vertices.size() / 6;
     for (const auto& [backend, name] : {std::pair{Backend::OpenGl, "opengl"}, std::pair{Backend::SdlGpu, "sdlgpu"}})
     {
         const SiegeTimes times = MeasureTheMinimap(backend, FullHd, Frames);
         if (IsSkipped() || HasFatalFailure())
             return;
-        std::cout << std::format("{} {}x{} frames={} actors=399 median_ms={:.3f} p95_ms={:.3f}", name, FullHd.width,
-                                 FullHd.height, Frames, times.medianMs, times.p95Ms)
+        std::cout << std::format("{} {}x{} frames={} actors=399 quads={} median_ms={:.3f} p95_ms={:.3f}", name,
+                                 FullHd.width, FullHd.height, Frames, quads, times.medianMs, times.p95Ms)
                   << std::endl;
     }
 }
