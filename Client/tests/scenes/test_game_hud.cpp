@@ -49,6 +49,7 @@
 #include "Kernel/WorldMap.h"
 #include "Kernel/WindowLayouts.h"
 #include "Npc/NpcWindowViews.h"
+#include "PetTrainer/TrainerViews.h"
 #include "Session/RuntimeStates.h"
 #include "Kernel/WorldState.h"
 #include "CastleSiege/CastleBattleState.h"
@@ -64,6 +65,8 @@
 #include "Audio/SoundId.h"
 #include "Ui/TooltipView.h"
 #include "Ui/CursorView.h"
+#include "Warehouse/KeypadView.h"
+#include "ChaosMix/ChaosBoxView.h"
 #include "support/Fnv1a.h"
 #include "support/GameHudContexts.h"
 #include "support/GoldenDir.h"
@@ -1281,15 +1284,10 @@ TEST_F(GameHudTest, TheEighteenthChildDrawsThePartyAndTheCommands)
     }
 }
 
-// 18. and 30. (CL9 milestone 6, phase 3): the shop (0x5f4720) and the warehouse (0x5f4e30) through their ports, both
-// at (0x104, 0), and the password box (0x5e9b10) with the bar and the delete key, with the Text.bmd texts. In
-// Lorencia, Devias and Noria.
+// 18. and 30. (CL9 milestone 6, phase 3): the shop (0x5f4720), the warehouse (0x5f4e30) and the password box
+// (0x5e9b10) through their ports, the shop at (0x104, 0). In Lorencia, Devias and Noria.
 TEST_F(GameHudTest, TheNpcWindowsAndTheKeypadAreDrawn)
 {
-    const auto has = [](const std::vector<DrawnQuad>& quads, std::uint16_t slot, float x) {
-        return std::ranges::any_of(quads,
-                                   [&](const DrawnQuad& quad) { return quad.slot == slot && quad.first.x == x; });
-    };
     for (const std::int32_t map : {0, 2, 3})
     {
         SCOPED_TRACE(map);
@@ -1313,6 +1311,13 @@ TEST_F(GameHudTest, TheNpcWindowsAndTheKeypadAreDrawn)
         world.CurrentMap() = Client::Maps::MapId{map};
         world.Panels().warehouse = 1;
         world.GameUi().field78abb20 = 1;
+        // The keypad draws through its document's port.
+        int keypads = 0;
+        world.States().keypadPorts.show = [&keypads](const Client::Warehouse::KeypadView&)
+        {
+            ++keypads;
+            return std::optional<Client::Kernel::KeypadLayout>{};
+        };
         int vaults = 0;
         world.States().npcWindows.ports.showVault = [&vaults](const Client::Npc::VaultView&)
         {
@@ -1323,9 +1328,7 @@ TEST_F(GameHudTest, TheNpcWindowsAndTheKeypadAreDrawn)
         const auto warehouse = Hud();
         ASSERT_TRUE(warehouse.HasValue()) << warehouse.Error();
         EXPECT_EQ(vaults, 1);
-        const std::vector<DrawnQuad> quads = QuadsOf(sprites);
-        EXPECT_TRUE(has(quads, 0xfd, 294.0f));
-        EXPECT_TRUE(has(quads, 0xfe, 223.0f));
+        EXPECT_EQ(keypads, 1);
     }
 }
 
@@ -2039,6 +2042,12 @@ TEST_F(GameHudTest, TheBarIsDrawnAtItsFourPoints)
         .show = [&points, this](const Client::Ui::FriendIconsView& /*view*/)
         { points.emplace_back("icons", sprites.Vertices().size()); }};
     friendIcons = &iconsRecording;
+    // And the keypad's, of stage 30.
+    world.States().keypadPorts.show = [&points, this](const Client::Warehouse::KeypadView&)
+    {
+        points.emplace_back("keypad", sprites.Vertices().size());
+        return std::optional<Client::Kernel::KeypadLayout>{};
+    };
     const Client::Tests::TriangleModels models;
     Client::Render::ModelBatch batch;
     Client::Kernel::PoseBuffer pose;
@@ -2058,7 +2067,8 @@ TEST_F(GameHudTest, TheBarIsDrawnAtItsFourPoints)
 
     ASSERT_TRUE(drawn.HasValue()) << drawn.Error();
     const std::vector<std::pair<std::string_view, std::size_t>> expected{
-        {"Fondo", 0}, {"chat input", 0}, {"Medidores", 0}, {"3D items", 0}, {"Barra", 0}, {"icons", 0}, {"Frente", 0}};
+        {"Fondo", 0}, {"chat input", 0}, {"Medidores", 0}, {"3D items", 0},
+        {"Barra", 0}, {"icons", 0},      {"Frente", 0},    {"keypad", 0}};
     ASSERT_TRUE(std::ranges::equal(points, expected, {}, &std::pair<std::string_view, std::size_t>::first,
                                    &std::pair<std::string_view, std::size_t>::first))
         << ::testing::PrintToString(points);
@@ -2077,7 +2087,7 @@ TEST_F(GameHudTest, TheBarIsDrawnAtItsFourPoints)
         {"Barra", at("Barra")},
         {"friends' icons", at("icons")},
         {"Frente", at("Frente")},
-        {"keypad", SpanOfSlots(sprites, {0xfc, 0xfb})}};
+        {"keypad", at("keypad")}};
     for (std::size_t part = 0; part < frame.size(); ++part)
     {
         const auto& [name, span] = frame[part];
@@ -2407,6 +2417,28 @@ TEST_F(GameHudTest, TheEighteenthChildDrawsTheWindowsInItsOrder)
         ++personalShops;
         return std::optional<Client::Kernel::PersonalShopLayout>{};
     };
+    // And the pet trainer's menu.
+    int trainers = 0;
+    world.States().npcWindows.trainerPorts.showSmall = [&trainers](const Client::PetTrainer::TrainerSmallView&)
+    {
+        ++trainers;
+        return std::optional<Client::Kernel::TrainerLayout>{};
+    };
+    // And the warehouse keypad, of stage 30.
+    world.GameUi().field78abb20 = 1;
+    int keypads = 0;
+    world.States().keypadPorts.show = [&keypads](const Client::Warehouse::KeypadView&)
+    {
+        ++keypads;
+        return std::optional<Client::Kernel::KeypadLayout>{};
+    };
+    // And the chaos box.
+    int chaosBoxes = 0;
+    world.States().chaosMix.ports.show = [&chaosBoxes](const Client::ChaosMix::ChaosBoxView&)
+    {
+        ++chaosBoxes;
+        return std::optional<Client::Kernel::ChaosBoxLayout>{};
+    };
     // And the trade.
     int trades = 0;
     world.States().tradePorts.show = [&trades](const Client::Hud::TradeView&)
@@ -2423,6 +2455,9 @@ TEST_F(GameHudTest, TheEighteenthChildDrawsTheWindowsInItsOrder)
     EXPECT_EQ(vaults, 1);
     EXPECT_EQ(agreements, 1);
     EXPECT_EQ(personalShops, 1);
+    EXPECT_EQ(keypads, 1);
+    EXPECT_EQ(trainers, 1);
+    EXPECT_EQ(chaosBoxes, 1);
     // Without the inventory window's 80 quads and 5 texts (632 and 152 before): its documents draw them (inventory Task
     // 4); and without the party window's and the commands' 61 quads (3 and 58, the texts' markers apart) and 20 texts
     // (552 and 147 before): their documents draw them (social Task 3); and without the guild's windows' 13 quads and 9
@@ -2437,12 +2472,14 @@ TEST_F(GameHudTest, TheEighteenthChildDrawsTheWindowsInItsOrder)
     // Task 7); the quads and texts left are the same. Without what documents draw now (195 and 75 before): the Devil
     // Square window's 8 quads and 13 texts, the chips window's 4 and 9 and the castle registration's 8 and 12 (events
     // Tasks 4, 5 and 9), the trade window's 74 and 13 (shop Task 10) and the personal shop's 35 and 3 (shop Task 11).
-    // The other quads and texts, and the rand() of their checks, are the same.
-    EXPECT_EQ(QuadsOf(sprites).size(), 66u);
-    EXPECT_EQ(text.texts.size(), 25u);
+    // The other quads and texts, and the rand() of their checks, are the same. Without the pet trainer's menu's 10
+    // quads and 5 texts (66 and 25 before), which its port takes (shop Task 14). Without the chaos box's 35 quads and
+    // 7 texts (56 and 20 before), which its port takes (shop Task 15).
+    EXPECT_EQ(QuadsOf(sprites).size(), 21u);
+    EXPECT_EQ(text.texts.size(), 13u);
     // The rand() state apart, so the digest's re-baseline above cannot hide a change of the reads in it.
     EXPECT_EQ(random.State(), 0xaa1ad89cu);
-    EXPECT_EQ(DigestOf(sprites, text, random), 0xa4113960e5821a30ull);
+    EXPECT_EQ(DigestOf(sprites, text, random), 0x2b7a2dacbacd8c4cull);
 }
 
 // A %s without a 0 before the end of the 0x36 bytes would keep reading the heap (Q-C1403): it stops with the address.

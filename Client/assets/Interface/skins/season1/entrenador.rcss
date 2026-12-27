@@ -1,0 +1,78 @@
+/*
+ * season1's pet trainer (0x44b510) on the Right canvas: one dp is a reference unit, and every place and size is the
+ * ported drawing's own number. The documents take no input: the game keeps every press, and reads the places it clicks
+ * from the zones (mu-zone). entrenador.rml holds the menu and the recovery, entrenador-caja.rml the box.
+ */
+
+body {
+    width: 640dp;
+    height: 480dp;
+    pointer-events: none;
+}
+
+mu-img, mu-text, mu-help, div {
+    position: absolute;
+    display: block;
+}
+
+/* The menu and the recovery, 213 wide: five strips of 40 and a line at each end. */
+#window { left: 213dp; top: 90dp; width: 213dp; height: 200dp; }
+.tile { left: 0dp; width: 213dp; height: 40dp; }
+#tile-0 { top: 0dp; }
+#tile-1 { top: 40dp; }
+#tile-2 { top: 80dp; }
+#tile-3 { top: 120dp; }
+#tile-4 { top: 160dp; }
+.rule { left: 0dp; width: 213dp; height: 5dp; }
+#line-top { top: 0dp; }
+#line-bottom { top: 200dp; }
+#title { left: 5dp; top: 10dp; }
+#line, #name { left: 106dp; }
+#line { top: 30dp; }
+#name { top: 50dp; }
+
+/* The buttons, 120 x 22: one rule places each, with its frame, its texts and its zone. */
+.frame, .texts, .zone { width: 120dp; height: 22dp; }
+.menu-0, .menu-1, .menu-2, .recovery-0, .recovery-1 { left: 46dp; }
+.menu-0 { top: 90dp; }
+.menu-1 { top: 120dp; }
+.menu-2 { top: 150dp; }
+.recovery-0 { top: 60dp; }
+.recovery-1 { top: 120dp; }
+.label, .price { left: 60dp; }
+.label { top: 5dp; }
+.price { top: 30dp; }
+
+/* The cross, clicked one unit to the left of its art and its help's zone. */
+#close { left: 180dp; top: 175dp; width: 24dp; height: 24dp; }
+#close .art, #close-help-zone { left: 1dp; top: 0dp; width: 24dp; height: 24dp; }
+#close .help { left: 1dp; top: -13dp; }
+#close-zone { left: 0dp; top: 0dp; width: 24dp; height: 24dp; }
+
+/* The box, at the window's usual corner. */
+#box-window { left: 260dp; top: 0dp; width: 190dp; height: 433dp; }
+#back-top { left: 0dp; top: 0dp; width: 190dp; height: 256dp; }
+#back-bottom { left: 0dp; top: 256dp; width: 190dp; height: 177dp; }
+#grid, #grid-zone { left: 15dp; top: 110dp; width: 160dp; height: 80dp; }
+.bar { left: 0dp; width: 190dp; height: 10dp; }
+#bar-top { top: 100dp; }
+#bar-bottom { top: 190dp; }
+#box-title, #tax { left: 35dp; }
+#box-title { top: 8dp; }
+#tax { top: 20dp; }
+#mix-name, .line { left: 95dp; }
+#mix-name { top: 50dp; }
+#rate { top: 65dp; }
+#price { top: 80dp; }
+#jewel { top: 215dp; }
+#jewel-second { top: 230dp; }
+
+/* The mix button, 44 x 32, with its art, its help 13 above and its zone. */
+#mix { left: 75dp; top: 300dp; width: 44dp; height: 32dp; }
+#mix .art, #mix-zone { left: 0dp; top: 0dp; width: 44dp; height: 32dp; }
+#mix .help { left: 0dp; top: -13dp; }
+
+/* The box's cross. */
+#box-close { left: 20dp; top: 395dp; width: 24dp; height: 24dp; }
+#box-close .art, #box-close-zone { left: 0dp; top: 0dp; width: 24dp; height: 24dp; }
+#box-close .help { left: 0dp; top: -13dp; }

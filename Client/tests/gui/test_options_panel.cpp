@@ -12,6 +12,7 @@
 #include "Core/PixelSize.h"
 #include "Gui/BarWindows.h"
 #include "Gui/CharacterWindows.h"
+#include "Gui/ChaosBoxWindows.h"
 #include "Gui/CommandsWindows.h"
 #include "Gui/Contracts.h"
 #include "Gui/CursorWindow.h"
@@ -22,6 +23,7 @@
 #include "Gui/BubbleWindows.h"
 #include "Gui/HeroNoticeWindows.h"
 #include "Gui/LoadingWindows.h"
+#include "Gui/KeypadWindows.h"
 #include "Gui/LoginWindows.h"
 #include "Gui/MessageWindows.h"
 #include "Gui/OldWindowDocuments.h"
@@ -35,6 +37,7 @@
 #include "Gui/AgreementWindows.h"
 #include "Gui/NpcShopWindows.h"
 #include "Gui/VaultWindows.h"
+#include "Gui/TrainerWindows.h"
 #include "Gui/KeepScreen.h"
 #include "Gui/OptionsSettings.h"
 #include "Gui/OptionsTarget.h"
@@ -994,6 +997,10 @@ TEST_F(OptionsPanelTest, ContractsFileListsTheModels)
     GridNumbersModel gridNumbers;
     NpcShopModel shop;
     VaultModel vault;
+    ChaosBoxModel chaosBox;
+    KeypadModel keypad;
+    TrainerModel trainer;
+    TrainerBoxModel trainerBox;
     AgreementModel agreement;
     TradeModel trade;
     PersonalShopModel personalShop;
@@ -1040,13 +1047,17 @@ TEST_F(OptionsPanelTest, ContractsFileListsTheModels)
     const std::string helpsNotes = TooltipContractNotesOf(TooltipDocument::Helps);
     const auto damage = OpenTheDamageWindow(*documents.host);
     ASSERT_TRUE(damage.HasValue()) << damage.Error();
-    const std::array<ModelContract, 51> models{{{m_model, OptionsActions},
+    const std::array<ModelContract, 55> models{{{m_model, OptionsActions},
                                                 {keepModel, KeepScreenActions},
                                                 {bar.Model(), {}},
                                                 {inventory.Model(), {}, {}, InventoryContractNotes},
                                                 {gridNumbers.Model(), {}},
                                                 {shop.Model(), {}, {}, NpcShopContractNotes},
                                                 {vault.Model(), {}, {}, VaultContractNotes},
+                                                {chaosBox.Model(), {}, {}, ChaosBoxContractNotes},
+                                                {keypad.Model(), {}, {}, KeypadContractNotes},
+                                                {trainer.Model(), {}, {}, TrainerContractNotes},
+                                                {trainerBox.Model(), {}, {}, TrainerBoxContractNotes},
                                                 {agreement.Model(), {}, {}, AgreementContractNotes},
                                                 {trade.Model(), {}, {}, TradeContractNotes},
                                                 {personalShop.Model(), {}, {}, PersonalShopContractNotes},

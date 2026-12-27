@@ -1,0 +1,64 @@
+<rml>
+<head>
+    <link type="text/rcss" href="entrenador.rcss"/>
+</head>
+<body data-model="trainer">
+<!-- 18. 0x44b610 the menu and 0x44c850 the pet's recovery. -->
+<div id="window" mu-zone="window">
+    <!-- 0x44b619..0x44b72f: without blending, five strips, two lines and the two buttons' frames. -->
+    <mu-img id="tile-0" class="tile" src="Data/Interface/Message_box1.jpg" mode="opaque" uv="0 0 0.83203 0.625"/>
+    <mu-img id="tile-1" class="tile" src="Data/Interface/Message_box1.jpg" mode="opaque" uv="0 0 0.83203 0.625"/>
+    <mu-img id="tile-2" class="tile" src="Data/Interface/Message_box1.jpg" mode="opaque" uv="0 0 0.83203 0.625"/>
+    <mu-img id="tile-3" class="tile" src="Data/Interface/Message_box1.jpg" mode="opaque" uv="0 0 0.83203 0.625"/>
+    <mu-img id="tile-4" class="tile" src="Data/Interface/Message_box1.jpg" mode="opaque" uv="0 0 0.83203 0.625"/>
+    <mu-img id="line-top" class="rule" src="Data/Interface/Message_box2.jpg" mode="opaque" uv="0 0 0.83203 0.625"/>
+    <mu-img id="line-bottom" class="rule" src="Data/Interface/Message_box2.jpg" mode="opaque" uv="0 0 0.83203 0.625"/>
+    <mu-img class="frame" data-class-menu-0="!recovery" data-class-recovery-0="recovery"
+            src="Data/Interface/Message_box.jpg" mode="opaque" uv="0 0 0.83203 1"/>
+    <mu-img class="frame" data-class-menu-1="!recovery" data-class-recovery-1="recovery"
+            src="Data/Interface/Message_box.jpg" mode="opaque" uv="0 0 0.83203 1"/>
+    <!-- 0x44b731..0x44b78f: the title, black on gray, centered in 203. -->
+    <mu-text id="title" font="bold" text-color="00000000" background="c8c8c8c8" box="203" mode="opaque"
+             data-attr-text="title"/>
+    <mu-text id="line" background="00000000" align="center" mode="alpha" data-attr-text="line"
+             data-attr-text-color="recovery ? 'ffc8c8c8' : 'c8c8c8c8'"/>
+    <mu-text id="name" background="00000000" align="center" mode="alpha" data-attr-text="name"
+             data-attr-text-color="recovery ? 'ffc8c8c8' : 'c8c8c8c8'"/>
+    <!-- 0x44b83f..0x44b8a0 and 0x44ca3a..0x44cf1d: each button's label and, in the recovery, its price. -->
+    <div class="texts" data-class-menu-0="!recovery" data-class-recovery-0="recovery">
+        <mu-text class="label" background="00000000" align="center" mode="alpha" data-attr-text="label0"
+                 data-attr-font="look0 == 'encima' ? 'bold' : 'normal'"
+                 data-attr-text-color="look0 == 'sin-mascota' ? 'ff1933ff' : 'ff67bfdf'"/>
+        <mu-text class="price" align="center" mode="alpha" data-attr-text="price0"
+                 data-attr-font="bold0 ? 'bold' : 'normal'"
+                 data-attr-text-color="priceLook0 == 'falta' ? 'ffffffff' :
+                     (priceLook0 == 'sin-mascota' ? 'ff1933ff' : 'ff67bfdf')"
+                 data-attr-background="priceLook0 == 'falta' ? 'c80000ff' : '00000000'"/>
+    </div>
+    <div class="texts" data-class-menu-1="!recovery" data-class-recovery-1="recovery">
+        <mu-text class="label" background="00000000" align="center" mode="alpha" data-attr-text="label1"
+                 data-attr-font="look1 == 'encima' ? 'bold' : 'normal'"
+                 data-attr-text-color="look1 == 'sin-mascota' ? 'ff1933ff' : 'ff67bfdf'"/>
+        <mu-text class="price" align="center" mode="alpha" data-attr-text="price1"
+                 data-attr-font="bold1 ? 'bold' : 'normal'"
+                 data-attr-text-color="priceLook1 == 'falta' ? 'ffffffff' :
+                     (priceLook1 == 'sin-mascota' ? 'ff1933ff' : 'ff67bfdf')"
+                 data-attr-background="priceLook1 == 'falta' ? 'c80000ff' : '00000000'"/>
+    </div>
+    <!-- The places the game clicks, one for each button of each mode; the menu's third is not drawn. A button's frame,
+         texts and zone share its class (menu-0, recovery-0...), which a skin moves with one rule. -->
+    <div class="zone menu-0" mu-zone="menu-button" mu-zone-index="0"></div>
+    <div class="zone menu-1" mu-zone="menu-button" mu-zone-index="1"></div>
+    <div class="zone menu-2" mu-zone="menu-button" mu-zone-index="2"></div>
+    <div class="zone recovery-0" mu-zone="recovery-button" mu-zone-index="0"></div>
+    <div class="zone recovery-1" mu-zone="recovery-button" mu-zone-index="1"></div>
+    <!-- 0x44b89b..0x44b8f6: the cross and its help, which the step takes one unit to the left of them (Q-C958). -->
+    <div id="close">
+        <mu-img class="art" src="Data/Interface/exit_01.jpg" mode="alpha" uv="0 0 0.75 0.75"/>
+        <mu-help class="help" data-if="closeHelpShown" mode="alpha" data-attr-text="closeHelpText"/>
+        <div id="close-zone" mu-zone="close"></div>
+        <div id="close-help-zone" mu-zone="close-help"></div>
+    </div>
+</div>
+</body>
+</rml>

@@ -228,6 +228,11 @@ void DrawTheDamage(GameFrame& frame, std::span<const Kernel::DamageNumberState> 
 [[nodiscard]] Core::Expected<void, std::string> OpenTheNpcWindows(GameFrame& frame);
 void CloseTheNpcWindows(GameFrame& frame);
 
+// The documents of the chaos box, of the warehouse's keypad and of the pet trainer and their ports
+// (GameSceneChaosAndTrainer.cpp).
+[[nodiscard]] Core::Expected<void, std::string> OpenTheChaosAndTheTrainer(GameFrame& frame);
+void CloseTheChaosAndTheTrainer(GameFrame& frame);
+
 // The trade's document and its port (GameSceneTrade.cpp). Closing a window of these also gives its places back to the
 // original's.
 [[nodiscard]] Core::Expected<void, std::string> OpenTheTrade(GameFrame& frame);

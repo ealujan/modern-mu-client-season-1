@@ -1,0 +1,48 @@
+/*
+ * season1's chaos box (0x5febf0) on the Right canvas: one dp is a reference unit, and every place and size is the
+ * ported drawing's own number from the window's corner, at 260, 0. The document takes no input: the game keeps every
+ * press, and reads the places it clicks from the zones (mu-zone) below.
+ *
+ * A cell's kind (`mark`) is a word the model gives; celdas.rcss gives each kind its colour.
+ */
+
+body {
+    width: 640dp;
+    height: 480dp;
+    pointer-events: none;
+}
+
+mu-img, mu-text, mu-help, div {
+    position: absolute;
+    display: block;
+}
+
+#window { left: 260dp; top: 0dp; width: 190dp; height: 433dp; }
+
+/* The window's two backgrounds, 190 wide. */
+#back-top { left: 0dp; top: 0dp; width: 190dp; height: 256dp; }
+#back-bottom { left: 0dp; top: 256dp; width: 190dp; height: 177dp; }
+
+/* The grid, 8 × 4 cells of 20 (celdas.rcss places them). */
+#grid, #grid-zone { left: 15dp; top: 110dp; width: 160dp; height: 80dp; }
+
+/* The title, 4 higher with the tax below it. */
+#title { left: 35dp; top: 12dp; }
+#title[taxed="si"] { top: 8dp; }
+#tax { left: 35dp; top: 20dp; }
+
+/* The lines. The potion's goes on the third warning's row. */
+#name, #rate, #potion, #price, #jewel, #jewel-second, .warning { left: 20dp; }
+#name { top: 50dp; }
+#rate { top: 70dp; }
+#price { top: 90dp; }
+#jewel { top: 210dp; }
+#jewel-second { top: 225dp; }
+.warning[row="0"] { top: 240dp; }
+.warning[row="1"] { top: 255dp; }
+.warning[row="2"], #potion { top: 270dp; }
+
+/* The mix button, 44 × 32: one rule places it, with its art, its help 13 above and its zone. */
+#mix { left: 75dp; top: 300dp; width: 44dp; height: 32dp; }
+.art, .pressed, #mix-zone { left: 0dp; top: 0dp; width: 44dp; height: 32dp; }
+.help { left: 0dp; top: -13dp; }

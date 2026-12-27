@@ -13,6 +13,7 @@
 #include "Gui/BarWindows.h"
 #include "Gui/BubbleWindows.h"
 #include "Gui/CharacterWindows.h"
+#include "Gui/ChaosBoxWindows.h"
 #include "Gui/ChatWindows.h"
 #include "Gui/CommandsWindows.h"
 #include "Gui/CursorWindow.h" // IWYU pragma: keep (its view's field list)
@@ -29,6 +30,7 @@
 #include "Gui/HeroNoticeWindows.h"
 #include "Gui/InventoryWindows.h"
 #include "Gui/KeepScreen.h"
+#include "Gui/KeypadWindows.h"
 #include "Gui/MapBannerWindow.h" // IWYU pragma: keep (its view's field list)
 #include "Gui/MessageWindows.h"
 #include "Gui/MoveFields.h"
@@ -47,6 +49,7 @@
 #include "Gui/QuestWindows.h"
 #include "Gui/SelectionFields.h" // IWYU pragma: keep (the selection views' field lists)
 #include "Gui/TooltipWindows.h"
+#include "Gui/TrainerWindows.h"
 #include "Gui/ViewFields.h"
 #include "Gui/CastleModel.h"
 #include "Hud/MapBannerView.h"
@@ -309,6 +312,14 @@ struct WindowModel
             return personalShop->Model();
         if (worldLabels.has_value())
             return worldLabels->Model();
+        if (chaosBox.has_value())
+            return chaosBox->Model();
+        if (keypad.has_value())
+            return keypad->Model();
+        if (trainer.has_value())
+            return trainer->Model();
+        if (trainerBox.has_value())
+            return trainerBox->Model();
         if (party.has_value())
             return party->Model();
         if (commands.has_value())
@@ -368,6 +379,10 @@ struct WindowModel
     std::optional<AgreementModel> agreement;
     std::optional<TradeModel> trade;
     std::optional<PersonalShopModel> personalShop;
+    std::optional<ChaosBoxModel> chaosBox;
+    std::optional<KeypadModel> keypad;
+    std::optional<TrainerModel> trainer;
+    std::optional<TrainerBoxModel> trainerBox;
     std::optional<CharacterModel> character;
     std::optional<PetModel> pet;
     std::optional<QuestModel> quest;
@@ -521,6 +536,30 @@ inline std::unique_ptr<WindowModel> ModelFor(std::string_view window, OptionsTar
     {
         auto opened = std::make_unique<WindowModel>(std::string(PersonalShopModelName));
         opened->personalShop.emplace();
+        return opened;
+    }
+    if (std::ranges::find(ChaosBoxDocuments, window) != ChaosBoxDocuments.end())
+    {
+        auto opened = std::make_unique<WindowModel>(std::string(ChaosBoxModelName));
+        opened->chaosBox.emplace();
+        return opened;
+    }
+    if (std::ranges::find(KeypadDocuments, window) != KeypadDocuments.end())
+    {
+        auto opened = std::make_unique<WindowModel>(std::string(KeypadModelName));
+        opened->keypad.emplace();
+        return opened;
+    }
+    if (std::ranges::find(TrainerDocuments, window) != TrainerDocuments.end())
+    {
+        auto opened = std::make_unique<WindowModel>(std::string(TrainerModelName));
+        opened->trainer.emplace();
+        return opened;
+    }
+    if (std::ranges::find(TrainerBoxDocuments, window) != TrainerBoxDocuments.end())
+    {
+        auto opened = std::make_unique<WindowModel>(std::string(TrainerBoxModelName));
+        opened->trainerBox.emplace();
         return opened;
     }
     if (std::ranges::find(CharacterDocuments, window) != CharacterDocuments.end())
@@ -683,6 +722,10 @@ inline std::vector<WindowSet> WindowSets()
     family(AgreementDocuments);
     family(TradeDocuments);
     family(PersonalShopDocuments);
+    family(ChaosBoxDocuments);
+    family(KeypadDocuments);
+    family(TrainerDocuments);
+    family(TrainerBoxDocuments);
     family(CharacterDocuments);
     family(PetDocuments);
     family(QuestDocuments);

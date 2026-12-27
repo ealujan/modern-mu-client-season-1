@@ -1,5 +1,6 @@
 #pragma once
 
+#include "Warehouse/KeypadView.h"
 #include "Actors/Drawing/GameItemRenderState.h"
 #include "Actors/MovementSpeed.h"
 #include "Audio/MusicPlayer.h"
@@ -125,6 +126,7 @@ struct RuntimeStates
     Party::PartyWindowState partyWindow{};
     Hud::CommandsPorts commandsPorts{};
     Hud::TradePorts tradePorts{};
+    Warehouse::KeypadPorts keypadPorts{};
     Hud::PersonalShopPorts personalShopPorts{};
     // The dialogs' documents: the same, for the dialogs' stage.
     Ui::DialogPorts dialogPorts{};

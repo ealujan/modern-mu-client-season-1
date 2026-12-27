@@ -78,12 +78,6 @@ void DrawClipped(Ui::GameHudContext& context, std::int32_t x, std::int32_t y, st
 // 0x554180(x, y, text, 120 · W / 640, 1, 3), a window's title: DrawInBox with the 120 box.
 void DrawTitle(Ui::GameHudContext& context, std::int32_t x, std::int32_t y, std::string_view text);
 
-// 0x554180(x, y, text, width · W / 640, 1, p6), the same as DrawTitle with another box (CL9 milestone 2): the quest
-// name goes in a 150 one (0x41bedc and 0x41c322), and the event NPC windows (0x5f58f0, CL9 milestone 11) use 116, 120
-// or 130. The sixth argument reaches 0x467060, which does not read it.
-void DrawInBox(Ui::GameHudContext& context, std::int32_t x, std::int32_t y, std::string_view text,
-               std::uint32_t designWidth);
-
 // 0x623690(x, y, text): x − (cx · 640 / W) / 2 and 0x554180(…, 0, 0, 0).
 void DrawCenteredText(Ui::GameHudContext& context, std::int32_t x, std::int32_t y, std::string_view text);
 
