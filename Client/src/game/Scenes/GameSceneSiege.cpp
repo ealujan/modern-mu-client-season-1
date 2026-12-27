@@ -30,7 +30,7 @@ using CastleSiege::SiegeLayer;
 
 Render::Canvas CanvasKindOf(SiegeLayer layer)
 {
-    if (layer == SiegeLayer::Weapon || layer == SiegeLayer::Gate)
+    if (layer == SiegeLayer::Weapon || layer == SiegeLayer::Gate || layer == SiegeLayer::Panel)
         return Render::Canvas::Right;
     return layer == SiegeLayer::SwitchHolders ? Render::Canvas::Left : Render::Canvas::Hud;
 }

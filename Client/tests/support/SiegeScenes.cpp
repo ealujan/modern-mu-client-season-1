@@ -328,18 +328,15 @@ void SiegeScene::Clear()
 namespace
 {
 // Stands in for the scene's documents while a piece is drawn on a batch of its own: it keeps what each layer of the
-// siege's controls shows and says a document showed it. The minimap stays the game's, and goes to the port that was
-// there.
+// siege's pieces shows and says a document showed it.
 class HoldingPorts
 {
 public:
     HoldingPorts(CastleSiege::CastleSiegeState& castle, HeldSiegeViews& held)
         : m_castle(castle), m_saved(castle.siegePorts)
     {
-        m_ports.show = [this, &held](CastleSiege::SiegeLayer layer, const CastleSiege::SiegeViews& views)
+        m_ports.show = [&held](CastleSiege::SiegeLayer layer, const CastleSiege::SiegeViews& views)
         {
-            if (layer == CastleSiege::SiegeLayer::Panel)
-                return m_saved != nullptr && m_saved->show && m_saved->show(layer, views);
             Keep(held, layer, views);
             return true;
         };
@@ -368,6 +365,8 @@ private:
             held.help = *views.skill;
         else if (layer == SiegeLayer::Clock)
             held.clock = *views.clock;
+        else if (layer == SiegeLayer::Panel)
+            held.panel = *views.panel;
         else
             held.holders = *views.holders;
         if (std::ranges::find(held.layers, layer) == held.layers.end())
@@ -394,7 +393,7 @@ bool IsOfThePiece(SiegePiece piece, CastleSiege::SiegeLayer layer)
     case SiegePiece::Skill:
         return layer == SiegeLayer::Skill || layer == SiegeLayer::SkillHelp;
     case SiegePiece::Minimap:
-        break;
+        return layer == SiegeLayer::Panel;
     }
     return false;
 }
@@ -482,6 +481,7 @@ CastleSiege::SiegeViews ViewsOf(const HeldSiegeViews& held, CastleSiege::SiegeLa
             .gate = &held.gate,
             .skill = layer == CastleSiege::SiegeLayer::SkillHelp ? &held.help : &held.skill,
             .clock = &held.clock,
+            .panel = &held.panel,
             .holders = &held.holders};
 }
 

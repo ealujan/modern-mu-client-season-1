@@ -145,6 +145,8 @@ struct SiegePanelView
     std::int32_t y = 0;
     std::int32_t zoom = 1;
     float alpha = 1;
+    // The blend the panel finds in the batch and draws the map with: "opaque", "alpha" or "additive".
+    std::string blend{"alpha"};
     std::int32_t percent = 100;
     // The map's crop.
     float u = 0;
@@ -178,7 +180,7 @@ struct SiegeViews
 
 struct SiegePorts
 {
-    // False where no document shows the layer (the minimap's, drawn by the game).
+    // False where no document shows the layer.
     std::function<bool(SiegeLayer layer, const SiegeViews& views)> show;
 };
 } // namespace Client::CastleSiege

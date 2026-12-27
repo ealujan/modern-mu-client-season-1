@@ -1,9 +1,9 @@
 #include "CastleSiege/SiegeBattleUi.h"
 
+#include "CastleSiege/SiegeBoxes.h"
 #include "CastleSiege/CastleSiegeState.h"
 #include "CastleSiege/SiegePanelState.h"
 #include "CastleSiege/SiegeView.h"
-#include "CastleSiege/SiegeViewDrawing.h"
 #include "Core/Expected.h"
 #include "Crt/CrtRandom.h"
 #include "Kernel/ActorState.h"
@@ -12,9 +12,13 @@
 #include "Math/Ftol.h"
 #include "Math/RoundedMath.h"
 #include "Models/LogicalAccess.h"
+#include "Render/SpriteBatch.h"
+#include "Render/SpriteVertex.h"
 #include "Ui/GameHudContext.h"
+#include "Ui/OldWindowDrawParts.h"
 #include "Ui/PanelRegistry.h"
 #include "Ui/Widget.h"
+#include "Ui/WindowZones.h"
 
 #include <algorithm>
 #include <array>
@@ -22,6 +26,7 @@
 #include <cstdint>
 #include <optional>
 #include <string>
+#include <string_view>
 #include <utility>
 #include <vector>
 
@@ -29,9 +34,7 @@ namespace Client::CastleSiege
 {
 namespace
 {
-constexpr std::int32_t MapSize = 128;
-constexpr std::int32_t MapInsetX = 23;
-constexpr std::int32_t MapInsetY = 45;
+constexpr std::int32_t MapSize = SiegeMapSide;
 
 // The size of an order's art, and of its atlas.
 struct Metrics
@@ -209,47 +212,59 @@ void FillTheMembers(const SiegePanelState& panel, std::vector<SiegeDotView>& mem
     }
 }
 
-// The order picked and not placed yet, under the mouse over the map. `size` takes its measures.
-void FillTheOrderInHand(const Ui::GameHudContext& context, const SiegePanelState& panel, Metrics& size,
+Ui::Rect Zone(const CastleSiegeState& castle, std::string_view zone, Ui::Rect original, int index = -1)
+{
+    return Ui::ZoneOr(castle.siegeZones.at(static_cast<std::size_t>(SiegeLayer::Panel)), zone, index, original);
+}
+
+bool Over(const Ui::GameHudContext& context, const Ui::Rect& box)
+{
+    return Inside(static_cast<float>(context.mouse.x), static_cast<float>(context.mouse.y), static_cast<float>(box.x),
+                  static_cast<float>(box.y), static_cast<float>(box.width), static_cast<float>(box.height));
+}
+
+// The order picked and not placed yet, under the mouse over the map's height across the panel. `size` takes its
+// measures.
+void FillTheOrderInHand(const Ui::GameHudContext& context, const CastleSiegeState& castle, Metrics& size,
                         std::optional<SiegeMarkView>& inHand)
 {
-    const float x = static_cast<float>(context.mouse.x);
-    const float y = static_cast<float>(context.mouse.y);
+    const SiegePanelState& panel = castle.siegePanel;
+    const Ui::Rect whole = Zone(castle, "panel", SiegePanelBox(panel.x, panel.y));
+    const Ui::Rect map = Zone(castle, "mapa", SiegeMapBox(panel.x, panel.y));
     if (panel.selected == 0 || panel.command == 3 ||
-        !Inside(x, y, static_cast<float>(panel.x), static_cast<float>(panel.y + MapInsetY), 151.0f, MapSize))
+        !Over(context, {.x = whole.x, .y = map.y, .width = whole.width, .height = MapSize}))
         return;
     Metrics metrics{size.width, size.height};
     if (const auto own = MetricsOf(panel.command))
         metrics = *own;
     size.width = metrics.width;
     size.height = metrics.height;
-    SiegeMarkView mark = MarkOf(context.mouse.x - (panel.x + MapInsetX), context.mouse.y - (panel.y + MapInsetY),
-                                panel.selected, panel.command, metrics);
+    SiegeMarkView mark =
+        MarkOf(context.mouse.x - map.x, context.mouse.y - map.y, panel.selected, panel.command, metrics);
     mark.width = metrics.width;
     mark.height = metrics.height;
     mark.digitHeight = 10.0f;
     inHand = mark;
 }
 
-// The rows 6 and 7 open their menu higher.
-void FillTheMenu(const Ui::GameHudContext& context, const SiegePanelState& panel, std::int32_t row,
-                 SiegePanelView& view)
+// The menu's zones are the ones of the row it was last shown for.
+void FillTheMenu(const Ui::GameHudContext& context, CastleSiegeState& castle, std::int32_t row, SiegePanelView& view)
 {
+    SiegePanelState& panel = castle.siegePanel;
     view.menuShown = true;
-    view.menuTop = 54 + (row - 1) * 17 - 5;
-    if (row == 6)
-        view.menuTop -= 18;
-    else if (row == 7)
-        view.menuTop -= 36;
+    view.menuTop = SiegeMenuTop(row);
     for (std::int32_t command = 0; command < 3; ++command)
-        view.menuLit[static_cast<std::size_t>(command)] = Inside(
-            static_cast<float>(context.mouse.x), static_cast<float>(context.mouse.y), static_cast<float>(panel.x + 22),
-            static_cast<float>(panel.y + view.menuTop + command * 18), 30.0f, 18.0f);
+    {
+        const Ui::Rect original = SiegeOrderBox(panel.x, panel.y, view.menuTop, command);
+        view.menuLit[static_cast<std::size_t>(command)] =
+            Over(context, panel.menuRow == row ? Zone(castle, "orden", original, command) : original);
+    }
+    panel.menuRow = static_cast<std::uint8_t>(row);
 }
 
-void FillTheRows(const Ui::GameHudContext& context, const SiegePanelState& panel, const Metrics& size,
-                 SiegePanelView& view)
+void FillTheRows(const Ui::GameHudContext& context, CastleSiegeState& castle, const Metrics& size, SiegePanelView& view)
 {
+    SiegePanelState& panel = castle.siegePanel;
     for (std::int32_t row = 1; row <= 7; ++row)
     {
         SiegeOrderRowView& line = view.rows[static_cast<std::size_t>(row - 1)];
@@ -262,21 +277,24 @@ void FillTheRows(const Ui::GameHudContext& context, const SiegePanelState& panel
         line.du = size.width / 32.0f;
         line.dv = size.height / 32.0f;
         if (panel.command == 3)
-            FillTheMenu(context, panel, row, view);
+            FillTheMenu(context, castle, row, view);
     }
+    if (!view.menuShown)
+        panel.menuRow = 0;
 }
 
 // 0x410600: the members, the order in the hand, the marks and the rows.
-Core::Expected<void, std::string> FillTheCommander(Ui::GameHudContext& context, SiegePanelState& panel,
+Core::Expected<void, std::string> FillTheCommander(Ui::GameHudContext& context, CastleSiegeState& castle,
                                                    SiegePanelView& view)
 {
+    SiegePanelState& panel = castle.siegePanel;
     view.commander = true;
     FillTheMembers(panel, view.members);
     Metrics size{19.0f, 18.0f};
-    FillTheOrderInHand(context, panel, size, view.inHand);
+    FillTheOrderInHand(context, castle, size, view.inHand);
     if (auto marks = FillTheMarks(panel, &size, view.marks); !marks.HasValue())
         return marks;
-    FillTheRows(context, panel, size, view);
+    FillTheRows(context, castle, size, view);
     return {};
 }
 
@@ -296,19 +314,43 @@ Core::Expected<void, std::string> FillThePanel(Ui::GameHudContext& context, Cast
     if (kind == 1)
         return FillTheMarks(panel, nullptr, view.marks);
     if (kind == 2)
-        return FillTheCommander(context, panel, view);
+        return FillTheCommander(context, castle, view);
     return {};
+}
+std::string BlendKindOf(Render::BlendMode blend)
+{
+    if (blend == Render::BlendMode::Opaque)
+        return "opaque";
+    return blend == Render::BlendMode::Alpha ? "alpha" : "additive";
+}
+
+// What the ported drawing left in the batch: textured, blending by alpha and in the last color it set, the rows' of a
+// commander, else the last mark's, else the panel's white.
+void LeaveTheBatch(Render::SpriteBatch& sprites, const SiegePanelView& view)
+{
+    if (!view.shown)
+        return;
+    Render::Color color{1.0f, 1.0f, 1.0f, view.alpha};
+    if (view.commander && !view.rows.back().chosen)
+        color = {1.0f, 0.6f, 0.3f, view.alpha};
+    else if (!view.commander && !view.marks.empty())
+        color = {1.0f, view.marks.back().flash, view.marks.back().flash, 1.0f};
+    Ui::OldDraw::WhiteWithTexture(sprites);
+    sprites.SetColor(color);
+    sprites.SetBlend(Render::BlendMode::Alpha);
 }
 } // namespace
 
 Core::Expected<void, std::string> DrawTheBattlePanel(Ui::GameHudContext& context, CastleSiegeState& castle)
 {
     SiegePanelView view;
+    view.blend = BlendKindOf(context.sprites.Blend());
     if (auto filled = FillThePanel(context, castle, view); !filled.HasValue())
         return filled;
-    DrawThePanelView(context, view);
-    if (castle.siegePorts != nullptr && castle.siegePorts->show)
-        static_cast<void>(castle.siegePorts->show(SiegeLayer::Panel, {.panel = &view}));
+    if (castle.siegePorts != nullptr && castle.siegePorts->show &&
+        castle.siegePorts->show(SiegeLayer::Panel, {.panel = &view}))
+        castle.siegeZones.at(static_cast<std::size_t>(SiegeLayer::Panel)).Drawn();
+    LeaveTheBatch(context.sprites, view);
     return {};
 }
 } // namespace Client::CastleSiege

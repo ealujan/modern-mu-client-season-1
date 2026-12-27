@@ -1289,8 +1289,6 @@ game/CastleSiege/SiegeBattleUi.h	76	game/CastleSiege	game/CastleSiege	high	Castl
 game/CastleSiege/SiegeControlsDrawing.cpp	331	game/CastleSiege	game/CastleSiege	high	Castle Siege windows, receive B2..BB, battle UI, weapons, map server move
 game/CastleSiege/SiegeView.h	115	game/CastleSiege	game/CastleSiege	high	Castle Siege windows, receive B2..BB, battle UI, weapons, map server move
 game/CastleSiege/SiegeBoxes.h	32	game/CastleSiege	game/CastleSiege	high	the original's boxes of the siege's controls (events Task 14)
-game/CastleSiege/SiegeViewDrawing.cpp	245	game/CastleSiege	game/CastleSiege	high	Castle Siege windows, receive B2..BB, battle UI, weapons, map server move
-game/CastleSiege/SiegeViewDrawing.h	24	game/CastleSiege	game/CastleSiege	high	Castle Siege windows, receive B2..BB, battle UI, weapons, map server move
 game/CastleSiege/SwitchHolders.cpp	133	game/CastleSiege	game/CastleSiege	high	Castle Siege windows, receive B2..BB, battle UI, weapons, map server move
 game/CastleSiege/SwitchHolders.h	20	game/CastleSiege	game/CastleSiege	high	Castle Siege windows, receive B2..BB, battle UI, weapons, map server move
 game/CastleSiege/SiegePanelDrawing.cpp	321	game/CastleSiege	game/CastleSiege	high	Castle Siege windows, receive B2..BB, battle UI, weapons, map server move

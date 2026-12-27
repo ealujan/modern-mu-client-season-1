@@ -1,4 +1,5 @@
 #include "Core/PixelSize.h"
+#include "Render/TextureSlot.h"
 #include "support/GoldenDir.h"
 #include "support/ParityPictures.h"
 #include "support/PortedPixels.h"
@@ -11,8 +12,8 @@
 #include <string>
 #include <vector>
 
-// The castle battle's controls, skill bar, clock and holders drawn by season1's documents are the ported ones, pixel
-// for pixel: each recorded state, at both sizes, on OpenGL and on SDL GPU.
+// The castle battle's controls, skill bar, clock, holders and minimap drawn by season1's documents are the ported ones,
+// pixel for pixel: each recorded state, at both sizes, on OpenGL and on SDL GPU.
 namespace Client::Tests
 {
 namespace
@@ -28,6 +29,7 @@ protected:
         PortedPixelsTest::SetUp();
         ASSERT_FALSE(HasFatalFailure());
         Load(RecordedDataDir() / "siege", SiegeArtSlots);
+        m_painted.emplace(std::string(RecordedMapName), Render::TextureSlot{SiegeMapSlot});
     }
 
     void ExpectTheSamePixelsOn(Core::PixelSize screen)
