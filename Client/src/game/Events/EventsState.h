@@ -12,6 +12,11 @@
 
 // The globals of Devil Square, Blood Castle and Chaos Castle (CL9 milestone 11) that only the events and the modules
 // after them read. They start like the original's .data and .bss.
+namespace Client::Events::Crywolf
+{
+struct CrywolfPorts;
+} // namespace Client::Events::Crywolf
+
 namespace Client::Events
 {
 struct EventsState
@@ -38,6 +43,11 @@ struct EventsState
     // EventWindowLayer).
     const EventWindowPorts* windowPorts = nullptr;
     std::array<Ui::OpenWindowZones, 3> windowZones{};
+    // Crywolf's documents and their zones, one for each CrywolfLayer.
+    const Crywolf::CrywolfPorts* crywolfPorts = nullptr;
+    std::array<Ui::OpenWindowZones, 2> crywolfZones{};
+    // The opening of each window that its document drew last.
+    std::array<std::uint32_t, 2> crywolfDrawnOpenings{};
     std::int32_t storm = 0;
     Kernel::BattleScores battleScores{};
 };

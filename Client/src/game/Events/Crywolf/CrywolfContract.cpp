@@ -1,5 +1,8 @@
 #include "Events/Crywolf/CrywolfContract.h"
 
+#include "Events/Crywolf/CrywolfFill.h"
+#include "Events/Crywolf/CrywolfView.h"
+
 #include "Tables/ItemCode.h"
 #include "Core/Expected.h"
 #include "Kernel/CrywolfGlobals.h"
@@ -11,6 +14,7 @@
 #include "Actors/WalkPath.h"
 #include "Tables/ModelSlot.h"
 #include "Ui/GameText.h"
+#include "Ui/Widget.h"
 #include "Crt/OriginalFormat.h"
 #include "Kernel/CharacterClass.h"
 #include "Ui/GameUiState.h"
@@ -51,16 +55,6 @@ constexpr std::uint8_t AltarContracted = 0x10;
 constexpr std::int32_t RefusePushed = 1;
 constexpr std::int32_t AcceptPushed = 2;
 constexpr std::int32_t ConfirmPushed = 3;
-struct Box
-{
-    std::int32_t left;
-    std::int32_t right;
-    std::int32_t top;
-    std::int32_t bottom;
-};
-constexpr Box RefuseBox{0x14a, 0x180, 0xfa, 0x118};
-constexpr Box AcceptBox{0xfa, 0x130, 0xfa, 0x118};
-constexpr Box ConfirmBox{0x122, 0x158, 0xfa, 0x118};
 // 0x435cfe..0x435d16: the pets with which the Yes does not send.
 constexpr std::array<Tables::ModelSlot, 3> RefusedPets{ItemModels::HornOfUnilia, ItemModels::HornOfDinorant,
                                                        ItemModels::HornOfDoom};
@@ -69,9 +63,20 @@ constexpr std::array<Tables::ModelSlot, 3> RefusedPets{ItemModels::HornOfUnilia,
 constexpr std::uint16_t FirstAltarType = Actors::FirstCrywolfAltarType;
 constexpr std::uint16_t LastAltarType = Actors::LastCrywolfAltarType;
 
-bool Inside(const Box& box, std::int32_t x, std::int32_t y)
+// Whether the mouse is inside the button's box, without the edges.
+bool Over(const ContractWindowContext& context, std::string_view zone, Ui::Rect original, std::int32_t x,
+          std::int32_t y)
 {
-    return x > box.left && x < box.right && y > box.top && y < box.bottom;
+    const Ui::Rect box =
+        DrawnBoxOr(context.events, CrywolfLayer::Contract, context.world.Crywolf().ui.contractOpenings, zone, original);
+    return StrictlyInside(box, x, y);
+}
+
+// A window of another kind keeps the original's boxes until its document draws it.
+void NoteTheOpening(Kernel::CrywolfInterface& ui, std::uint8_t before)
+{
+    if (ui.byte723a44 != before)
+        ++ui.contractOpenings;
 }
 
 // strcpy and wsprintfA: the text and its '\0'; what was there stays behind.
@@ -99,6 +104,7 @@ Result ShowTheContractMessage(Kernel::WorldState& world, Maps::MapId map, const 
     if (!InTheCrywolfDefense(world.Crywolf(), map) || world.GameUi().logoutRequested)
         return {};
     Kernel::CrywolfInterface& ui = world.Crywolf().ui;
+    const std::uint8_t before = ui.byte723a44;
     if (message.line < 0 || static_cast<std::size_t>(message.line) >= ui.contractLines.size())
         return Core::Unexpected(std::format("0x435b00: el renglón {} escribe fuera de 0x723a48", message.line));
     std::array<char, 200>& line = ui.contractLines[static_cast<std::size_t>(message.line)];
@@ -142,6 +148,7 @@ Result ShowTheContractMessage(Kernel::WorldState& world, Maps::MapId map, const 
     if (message.line == 0)
         ui.contractLines[1][0] = '\0';
     ui.dwords723bdc[1] = message.value;
+    NoteTheOpening(world.Crywolf().ui, before);
     return {};
 }
 
@@ -167,7 +174,7 @@ Result StepTheContractWindow(const ContractWindowContext& context)
     if (ui.byte723a44 == QuestionWindow)
     {
         // 0x435c6b..0x435cb4: the No.
-        if (Inside(RefuseBox, x, y) && mouse.leftHeld)
+        if (Over(context, RefuseZone, ContractRefuseBox, x, y) && mouse.leftHeld)
         {
             ui.dwords723bdc[0] = RefusePushed;
             if (auto shown =
@@ -176,7 +183,7 @@ Result StepTheContractWindow(const ContractWindowContext& context)
                 return shown;
         }
         // 0x435cb7..0x435cec: the Yes; with the mouse over it and the button up, nothing.
-        if (Inside(AcceptBox, x, y))
+        if (Over(context, AcceptZone, ContractAcceptBox, x, y))
         {
             if (!mouse.leftHeld)
                 return {};
@@ -206,7 +213,7 @@ Result StepTheContractWindow(const ContractWindowContext& context)
         return {};
     }
     // 0x4361dc..0x436216: the OK.
-    if (ui.byte723a44 == NoticeWindow && Inside(ConfirmBox, x, y) && mouse.leftHeld)
+    if (ui.byte723a44 == NoticeWindow && Over(context, ConfirmZone, ContractConfirmBox, x, y) && mouse.leftHeld)
     {
         mouse.leftHeld = false;
         mouse.pendingClick = false;

@@ -325,6 +325,9 @@ private:
             ui.rankingClasses[place] = entry.classByte;
             std::copy(entry.name.begin(), entry.name.end(), ui.rankingNames[place].begin());
             ui.rankingNames[place][entry.name.size()] = '\0';
+            // The results opened: the original's button until their document draws it.
+            if (ui.byte723bf9 != 1)
+                ++ui.resultsOpenings;
             ui.byte723bf9 = 1;
         }
         return {};

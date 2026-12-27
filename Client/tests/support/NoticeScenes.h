@@ -64,7 +64,9 @@ struct NoticeDrawn
     // The batch the piece leaves when it gets one unlike any of the game's, and what it then leaves in the DC.
     BatchHandOff seededOut{};
     std::string seededDc;
-    // What the draw leaves: the rand() calls, the DC, the probe and each text in hex with its mode and font.
+    // What the draw leaves: the rand() calls, the DC, the probe and each text in hex with its mode and font. For
+    // Crywolf's two pieces the rand() calls and the DC are read at the next piece's seam, so they hold what is drawn
+    // until then (the UI's 3D and grids, the chat's input); `seededDc` is the piece's own.
     std::string after;
 };
 

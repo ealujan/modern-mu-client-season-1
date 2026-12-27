@@ -18,6 +18,10 @@ struct CrywolfInterface
     // opens it; the drawing (0x436240, with the button pressed under the mouse), the results window (0x436b15) and
     // 0x42fdc0 close it.
     std::uint8_t byte723a44 = 0;
+    // Not the original's: how many times the contract window and the results opened, which tells whether a document's
+    // boxes are of the window as it is (Events/Crywolf/CrywolfFill).
+    std::uint32_t contractOpenings = 0;
+    std::uint32_t resultsOpenings = 0;
     // 0x723a48 and 0x723b10: that window's two 200-byte lines, which 0x435b00 fills (strcpy from Text.bmd or
     // wsprintfA) and 0x436240 draws. 0x42fdc0 does not touch them.
     std::array<std::array<char, 200>, 2> contractLines{};
