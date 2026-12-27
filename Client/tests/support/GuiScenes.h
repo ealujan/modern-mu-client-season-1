@@ -211,6 +211,8 @@ protected:
         bool drew = false;
         std::size_t textsBefore = 0;
         std::vector<std::string> texts;
+        // Whether a faint text was left out of them.
+        bool faint = false;
         // How many vertices it drew, and where (in screen pixels) the first is.
         std::size_t vertices = 0;
         float firstX = 0.0f;

@@ -5,6 +5,7 @@
 #include "Ui/OldControlViews.h"
 #include "support/BarArt.h"
 #include "support/CastleRig.h"
+#include "support/CastleScenes.h"
 #include "support/FontRecord.h"
 #include "support/GoldenDir.h"
 #include "support/GuiParity.h"
@@ -21,30 +22,36 @@
 #include <filesystem>
 #include <format>
 #include <set>
+#include <span>
 #include <string>
+#include <utility>
 #include <vector>
 
-// season1's castle registration and hunting ground windows against the ported drawing (events Task 9): each recorded
-// state, drawn by the HUD's turn with the documents' ports, gives the quads the ported drawing gave, with the colors,
-// the art and the blends, and leaves the batch as it left it (data/castle/quads.txt and handoff.txt, events Task 6).
+// season1's castle registration, Senior and hunting ground windows against the ported drawing (events Tasks 9, 10):
+// each recorded state, drawn by the HUD's turn with the documents' ports, gives the quads the ported drawing gave, with
+// the colors, the art and the blends, and leaves the batch as it left it (data/castle/quads.txt and handoff.txt, events
+// Task 6).
 namespace
 {
 using Client::Core::PixelSize;
+using Client::Tests::CastleState;
 using Client::Tests::RecordedCase;
 
 using Client::Tests::ShownCastle;
 using Client::Tests::ShownCastleViews;
 using Client::Tests::ViewsOf;
 
-void ExpectTheStatesOn(PixelSize screen)
+// Each of `states` shown to its document against the ported drawing's quads and batch in data/castle/`file`.
+void ExpectTheStatesOn(PixelSize screen, std::span<const CastleState> states, const std::string& file)
 {
     const std::filesystem::path data = std::filesystem::path(MU_CLIENT_TEST_DATA_DIR) / "castle";
-    const std::vector<RecordedCase> recorded = Client::Tests::ReadRecordedCases(data / "quads.txt");
+    const std::vector<RecordedCase> recorded = Client::Tests::ReadRecordedCases(data / file);
     const Client::Tests::BarArt art(Client::Tests::RepoDataDir(), Client::Tests::CastleArtSlots);
     ASSERT_FALSE(::testing::Test::HasFailure());
-    const std::vector<ShownCastle> states = ShownCastleViews(screen);
-    ASSERT_GT(states.size(), 20u);
-    for (const ShownCastle& state : states)
+    const std::vector<ShownCastle> shown = ShownCastleViews(screen, states);
+    // A state whose window does not show has no view.
+    ASSERT_GE(shown.size() + 1, states.size());
+    for (const ShownCastle& state : shown)
     {
         SCOPED_TRACE(std::format("{} {}x{}", state.name, screen.width, screen.height));
         const auto ported = std::ranges::find_if(recorded, [&state, screen](const RecordedCase& one)
@@ -63,12 +70,45 @@ void ExpectTheStatesOn(PixelSize screen)
 
 TEST(Season1CastleTest, EachStateDrawsAsThePortedWindowAt1024x768)
 {
-    ExpectTheStatesOn({1024, 768});
+    ExpectTheStatesOn({1024, 768}, Client::Tests::CastleStates(), "quads.txt");
 }
 
 TEST(Season1CastleTest, EachStateDrawsAsThePortedWindowAt1920x1080)
 {
-    ExpectTheStatesOn({1920, 1080});
+    ExpectTheStatesOn({1920, 1080}, Client::Tests::CastleStates(), "quads.txt");
+}
+
+// Where no packet reaches and the document decides (data/castle/hand-set.txt).
+TEST(Season1CastleTest, EachHandSetStateDrawsAsThePortedWindow)
+{
+    for (const PixelSize screen : {PixelSize{1024, 768}, PixelSize{1920, 1080}})
+        ExpectTheStatesOn(screen, Client::Tests::CastleHandSetStates(), "hand-set.txt");
+}
+
+// A document is laid out once for a page: another page, a destroyed record or another document in between lays it out
+// again.
+TEST(Season1CastleTest, ADocumentIsLaidOutAgainForANewPageOrAfterAnother)
+{
+    using Client::CastleSiege::CastleLayer;
+    Client::Tests::CastleWindowsRig rig({1024, 768});
+    ASSERT_NE(rig.windows, nullptr);
+    const Client::CastleSiege::CastlePorts ports = rig.Ports();
+    Client::CastleSiege::CastleSeniorView gates;
+    gates.page = "puertas";
+    Client::CastleSiege::CastleSeniorView dead = gates;
+    dead.dead = true;
+    Client::CastleSiege::CastleRegistrationView list;
+    list.page = "lista";
+    const auto repairAt = [&ports](const Client::CastleSiege::CastleSeniorView& view)
+    {
+        ports.place(CastleLayer::Senior, {.senior = &view});
+        return ports.zone(CastleLayer::Senior, "boton", 1).value_or(Client::Ui::Rect{}).y;
+    };
+    EXPECT_EQ(repairAt(gates), 281);
+    EXPECT_EQ(repairAt(gates), 281);
+    EXPECT_EQ(repairAt(dead), 253);
+    ASSERT_TRUE(ports.show(CastleLayer::Registration, {.registration = &list}));
+    EXPECT_EQ(repairAt(gates), 281);
 }
 
 // The fonts a document asked for, showing the view on a host of its own.
@@ -148,6 +188,114 @@ TEST(Season1CastleTest, TheVisitorsMoneyLineIsBold)
     view.lines = {LineOf("enough", "alcanza", "precio"), LineOf("short", "no-alcanza", "entrada-1")};
     EXPECT_EQ(FontsOf(Client::CastleSiege::CastleLayer::Hunt, {.hunt = &view}),
               (std::set<std::string>{"bold: enough", "bold: short"}));
+}
+
+// Senior's `page` with the tabs, a button in each of `buttons`' places (bold in the last, as the craft's) and the close
+// button's help; the lines' slots and kinds are those the fill gives the page.
+Client::CastleSiege::CastleSeniorView SeniorPage(const std::string& page,
+                                                 const std::vector<std::pair<std::string, std::string>>& lines,
+                                                 const std::vector<std::size_t>& buttons)
+{
+    Client::CastleSiege::CastleSeniorView view;
+    view.x = page == "mezcla" || page == "sin-permiso" ? 257 : 450;
+    view.page = page;
+    view.title = {.text = "title"};
+    view.tabs = {{{.label = {.text = "first tab"}, .kind = "normal"},
+                  {.label = {.text = "second tab"}, .kind = "normal"},
+                  {.label = {.text = "third tab"}, .kind = "prohibida"},
+                  {.label = {.text = "fourth tab"}, .kind = "elegida"}}};
+    for (const auto& [slot, kind] : lines)
+        view.lines.push_back(LineOf(slot, kind, slot));
+    for (const std::size_t button : buttons)
+        view.buttons.at(button) =
+            ShownButton("button " + std::to_string(button),
+                        button == 6 ? Client::Render::Text::FontKind::Bold : Client::Render::Text::FontKind::Normal);
+    view.closeHelp = {.shown = true, .text = "close help"};
+    return view;
+}
+
+// The fonts of a page: the title's and the tabs' bold, each line's by its kind, each button's from the view and the
+// help's normal.
+void ExpectTheFontsOf(const Client::CastleSiege::CastleSeniorView& view)
+{
+    std::set<std::string> expected{"bold: title",     "bold: first tab",  "bold: second tab",
+                                   "bold: third tab", "bold: fourth tab", "normal: close help"};
+    for (const Client::CastleSiege::CastleTextView& line : view.lines)
+        expected.insert((line.kind == "normal" ? "normal: " : "bold: ") + line.text.text);
+    for (const Client::CastleSiege::CastleButtonView& button : view.buttons)
+        if (button.shown)
+            expected.insert((button.font == Client::Render::Text::FontKind::Bold ? "bold: " : "normal: ") +
+                            button.look.label);
+    EXPECT_EQ(FontsOf(Client::CastleSiege::CastleLayer::Senior, {.senior = &view}), expected);
+}
+
+// The fonts the ported drawing used (0x6694c0), a case for each page with each of its lines and buttons.
+TEST(Season1CastleTest, EachTextHasThePortedWindowsFontInSeniorsGates)
+{
+    ExpectTheFontsOf(SeniorPage("puertas",
+                                {{"titulo", "titulo"},
+                                 {"vida", "normal"},
+                                 {"defensa", "normal"},
+                                 {"mejora", "titulo"},
+                                 {"mejora-vida", "normal"},
+                                 {"mejora-defensa", "normal"}},
+                                {0, 1, 2}));
+}
+
+TEST(Season1CastleTest, EachTextHasThePortedWindowsFontInSeniorsStatues)
+{
+    ExpectTheFontsOf(SeniorPage("estatuas",
+                                {{"titulo", "titulo"},
+                                 {"vida", "normal"},
+                                 {"defensa", "normal"},
+                                 {"recuperacion", "normal"},
+                                 {"mejora", "titulo"},
+                                 {"mejora-vida", "normal"},
+                                 {"mejora-defensa", "normal"},
+                                 {"mejora-recuperacion", "normal"}},
+                                {0, 1, 2, 3}));
+}
+
+TEST(Season1CastleTest, EachTextHasThePortedWindowsFontInSeniorsTaxes)
+{
+    ExpectTheFontsOf(SeniorPage("impuestos",
+                                {{"titulo", "titulo"},
+                                 {"impuesto-caos", "normal"},
+                                 {"impuesto-tienda", "normal"},
+                                 {"nota-1", "normal"},
+                                 {"nota-2", "normal"},
+                                 {"nota-3", "normal"},
+                                 {"explicacion-1", "rosa"},
+                                 {"explicacion-2", "rosa"},
+                                 {"explicacion-3", "rosa"},
+                                 {"explicacion-4", "rosa"},
+                                 {"explicacion-5", "rosa"},
+                                 {"explicacion-6", "rosa"},
+                                 {"dinero", "titulo"},
+                                 {"retiro-1", "rosa"},
+                                 {"retiro-2", "rosa"},
+                                 {"retiro-3", "rosa"}},
+                                {4, 5}));
+}
+
+TEST(Season1CastleTest, EachTextHasThePortedWindowsFontInSeniorsCraft)
+{
+    ExpectTheFontsOf(SeniorPage("mezcla",
+                                {{"nota-1", "normal"},
+                                 {"nota-2", "normal"},
+                                 {"nota-3", "normal"},
+                                 {"aviso-1", "negro"},
+                                 {"aviso-2", "negro"},
+                                 {"aviso-3", "negro"},
+                                 {"aviso-4", "negro"},
+                                 {"aviso-5", "negro"},
+                                 {"aviso-6", "negro"}},
+                                {6}));
+}
+
+TEST(Season1CastleTest, EachTextHasThePortedWindowsFontInSeniorWithoutPermission)
+{
+    ExpectTheFontsOf(SeniorPage("sin-permiso", {{"sin-permiso", "rosa"}}, {}));
 }
 
 // The view's vertices in `skin`, at 1024 x 768 (one reference unit is 1.6 pixels).

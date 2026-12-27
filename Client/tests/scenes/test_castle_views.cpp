@@ -1,7 +1,6 @@
 #include "CastleSiege/CastleWindowDrawing.h"
 #include "CastleSiege/CastleWindows.h"
 #include "support/EventMaps.h"
-#include "support/RecordingTextDrawer.h"
 #include "Render/Text/FontSet.h"
 
 #include "Audio/SoundId.h"
@@ -13,15 +12,17 @@
 #include "Core/Windows1252.h"
 #include "Core/Log.h"
 #include "Crt/CrtRandom.h"
+#include "Kernel/WindowLayouts.h"
 #include "Kernel/WorldState.h"
 #include "Render/Frame/TextCacheDrawer.h"
 #include "Render/SpriteBatch.h"
-#include "Render/SpriteVertex.h"
 #include "Render/Text/TextCache.h"
 #include "Session/RuntimeStates.h"
 #include "Tables/TextTable.h"
 #include "Ui/Widget.h"
 #include "Ui/GameHudContext.h"
+#include "Ui/GridCells.h"
+#include "Ui/ItemMarks.h"
 #include "support/CastleScenes.h"
 #include "support/FakeGlyphRasterizer.h"
 #include "support/FakeTextureStore.h"
@@ -346,6 +347,51 @@ TEST_F(CastleViewsTest, ADocumentWithoutAZoneKeepsTheOriginalsBox)
     EXPECT_EQ((std::array{button.x, button.y, button.width, button.height}), (std::array{520, 367, 50, 18}));
 }
 
+// A skin that lacks `grilla` or `ventana` keeps the other: each of the craft's boxes is read alone.
+TEST_F(CastleViewsTest, ACraftWithoutAZoneKeepsTheOtherOne)
+{
+    using Client::Kernel::CastleCraftLayout;
+    using Client::Kernel::LayoutBox;
+    Clear();
+    Open("senior-mezcla");
+    for (const std::string_view missing : {"grilla", "ventana"})
+    {
+        SCOPED_TRACE(missing);
+        Client::CastleSiege::CastlePorts ports{
+            .place = [](auto /*layer*/, const auto& /*views*/) {},
+            .zone = [missing](auto /*layer*/, std::string_view zone, int /*index*/) -> std::optional<Client::Ui::Rect>
+            {
+                if (zone == missing)
+                    return std::nullopt;
+                if (zone == "ventana")
+                    return Client::Ui::Rect{237, 0, 190, 433};
+                if (zone == "grilla")
+                    return Client::Ui::Rect{292, 132, 160, 80};
+                return std::nullopt;
+            },
+            .show = [](auto /*layer*/, const auto& /*views*/) { return true; }};
+        MutableWorld().GameUi().npcLayouts.castleCraft = {};
+        Castle().windowPorts = &ports;
+        FillFrame frame(MutableWorld(), *m_data->text);
+        const auto drawn = Client::CastleSiege::DrawTheCastleWindows(frame.context, Castle());
+        Castle().windowPorts = nullptr;
+        ASSERT_TRUE(drawn.HasValue()) << drawn.Error();
+        const CastleCraftLayout original{};
+        const CastleCraftLayout& craft = MutableWorld().GameUi().npcLayouts.castleCraft;
+        if (missing == "grilla")
+        {
+            EXPECT_EQ(craft.window, (LayoutBox{240, 0, 190, 433}));
+            EXPECT_EQ(craft.grid, original.grid);
+        }
+        else
+        {
+            EXPECT_EQ(craft.window, original.window);
+            // From the original's art, at x 257.
+            EXPECT_EQ(craft.grid, (LayoutBox{35, 130, 160, 80}));
+        }
+    }
+}
+
 TEST_F(CastleViewsTest, TheHuntViewIsEachMode)
 {
     Open("caza-1-con-zen");
@@ -457,36 +503,6 @@ TEST_F(CastleViewsTest, EachHuntModeHasItsSlotsKindsAndButtons)
         EXPECT_EQ(view.buttons[1].id, CastleButtonId::HuntPlus);
         EXPECT_EQ(view.buttons[2].id, CastleButtonId::HuntMinus);
         EXPECT_EQ(ButtonFont(view.buttons[0]), "N");
-    }
-}
-
-// The font of each text of Senior's window, B or N in the order drawn: the fake letters cannot tell them apart. The
-// other two windows' are their documents' (test_season1_castle).
-TEST_F(CastleViewsTest, EachTextOfTheWindowsHasItsFont)
-{
-    const std::vector<std::pair<std::string_view, std::string>> fonts{
-        {"senior-puerta-1", "BBBBBBNNNNNBNN"},     {"senior-puerta-1-muerta", "BBBBBBN"},
-        {"senior-estatua-1", "BBBBBBNNNNNNNBNNN"}, {"senior-impuestos-1", "BBBBBBNNNNNNBBBBBBBNBBB"},
-        {"senior-mezcla", "BBBBBNNNBBBBBBB"},      {"senior-mezcla-sin-maestro", "BBBBBB"}};
-    for (const auto& [state, expected] : fonts)
-    {
-        SCOPED_TRACE(state);
-        Clear();
-        Open(state);
-        FillFrame frame(MutableWorld(), *m_data->text);
-        Client::Tests::RecordingTextDrawer drawn{frame.sprites};
-        Client::Ui::GameHudContext context =
-            Client::Tests::HudContextOf(MutableWorld(), frame.random, frame.sound, frame.sprites, drawn);
-        context.texts = &*m_data->text;
-        const auto done = Client::CastleSiege::DrawTheCastleWindows(context, Castle());
-        ASSERT_TRUE(done.HasValue()) << done.Error();
-        std::string read;
-        for (const Client::Tests::RecordedText& text : drawn.texts)
-        {
-            const bool bold = text.style.font == FontKind::Bold;
-            read += bold ? 'B' : text.style.font == FontKind::Normal ? 'N' : '?';
-        }
-        EXPECT_EQ(read, expected);
     }
 }
 
@@ -629,9 +645,11 @@ TEST_F(CastleViewsTest, TheCraftPageReadsTheGridOfTheChaosBox)
     EXPECT_EQ(view.page, "mezcla");
     ASSERT_EQ(view.cells.size(), 32u);
     // Items in cells 0 (no warning) and 9 (the mouse's).
-    Words expected(32, "libre");
-    expected[0] = "ocupada-normal";
-    expected[9] = "encima";
+    using Client::Ui::GridCell;
+    using Client::Ui::ItemMark;
+    std::vector<GridCell> expected(32);
+    expected[0] = {.filled = true, .mark = ItemMark::Normal};
+    expected[9] = {.filled = true, .mark = ItemMark::Over};
     EXPECT_EQ(view.cells, expected);
 
     // Each warning's tint, and one without a kind keeps the previous cell's.
@@ -648,17 +666,18 @@ TEST_F(CastleViewsTest, TheCraftPageReadsTheGridOfTheChaosBox)
     FillFrame frame(MutableWorld(), *m_data->text);
     view = Senior(frame);
     ASSERT_EQ(view.cells.size(), 32u);
-    EXPECT_EQ(view.cells[0], "ocupada");
-    EXPECT_EQ(view.cells[1], "libre-rechazada");
-    EXPECT_EQ(view.cells[2], "libre-encima");
-    EXPECT_EQ(view.cells[8], "libre-joya");
-    EXPECT_EQ(view.cells[9], "ocupada-joya");
-    EXPECT_EQ(view.cells[10], "ocupada-joya");
-    EXPECT_EQ(view.cells[11], "libre");
-    EXPECT_EQ(view.cells[24], "libre-gastada");
-    EXPECT_EQ(view.cells[25], "libre-muy-gastada");
-    EXPECT_EQ(view.cells[26], "libre-casi-rota");
-    EXPECT_EQ(view.cells[27], "libre-rota");
+    const auto cell = [](bool filled, ItemMark mark) { return GridCell{.filled = filled, .mark = mark}; };
+    EXPECT_EQ(view.cells[0], cell(true, ItemMark::Grey));
+    EXPECT_EQ(view.cells[1], cell(false, ItemMark::Refused));
+    EXPECT_EQ(view.cells[2], cell(false, ItemMark::Over));
+    EXPECT_EQ(view.cells[8], cell(false, ItemMark::Jewel));
+    EXPECT_EQ(view.cells[9], cell(true, ItemMark::Jewel));
+    EXPECT_EQ(view.cells[10], cell(true, ItemMark::Jewel));
+    EXPECT_EQ(view.cells[11], cell(false, ItemMark::Normal));
+    EXPECT_EQ(view.cells[24], cell(false, ItemMark::Worn));
+    EXPECT_EQ(view.cells[25], cell(false, ItemMark::VeryWorn));
+    EXPECT_EQ(view.cells[26], cell(false, ItemMark::NearlyBroken));
+    EXPECT_EQ(view.cells[27], cell(false, ItemMark::Broken));
 }
 
 TEST_F(CastleViewsTest, TheFourthTabsHeightFollowsTheThird)
@@ -868,8 +887,7 @@ TEST_F(CastleViewsTest, TheForbiddenTabCanBeTheOpenOne)
     EXPECT_EQ(view.tabs[2].kind, "prohibida");
 }
 
-// With ports, each window's view goes to them once and nothing else is drawn; without a `show`, only Senior's is
-// drawn by the game.
+// With ports, each window's view goes to them once; with them or without a `show`, the game draws nothing.
 TEST_F(CastleViewsTest, ThePortsTakeTheViews)
 {
     std::vector<Client::CastleSiege::CastleLayer> shown;
@@ -901,7 +919,7 @@ TEST_F(CastleViewsTest, ThePortsTakeTheViews)
             ASSERT_TRUE(done.HasValue()) << done.Error();
             const bool taken = given == &ports;
             EXPECT_EQ(shown, taken ? std::vector<CastleLayer>{layer} : std::vector<CastleLayer>{});
-            EXPECT_EQ(frame.sprites.Vertices().empty(), taken || layer != CastleLayer::Senior);
+            EXPECT_TRUE(frame.sprites.Vertices().empty());
         }
     }
 }
@@ -911,14 +929,6 @@ TEST_F(CastleViewsTest, ATabOutOfRangeChoosesNoTab)
 {
     Open("senior-puerta-1");
     MutableWorld().Panels().delegated.castleSiegeListMode = 4;
-    FillFrame frame(MutableWorld(), *m_data->text);
-    const auto done = Client::CastleSiege::DrawTheCastleWindows(frame.context, Castle());
-    ASSERT_TRUE(done.HasValue()) << done.Error();
-    // A chosen tab's top is at 48 (of 480, y up in pixels); the others' at 50.
-    const float chosenTop = 768.0f - 48.0f * 1.6f;
-    for (const Client::Render::SpriteVertex& vertex : frame.sprites.Vertices())
-        EXPECT_GT(std::abs(vertex.y - chosenTop), 0.5f);
-    // And the view says so.
     FillFrame filled(MutableWorld(), *m_data->text);
     const CastleSeniorView view = Senior(filled);
     EXPECT_EQ(view.x, 450);

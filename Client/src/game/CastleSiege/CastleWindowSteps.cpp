@@ -14,6 +14,7 @@
 #include "Ui/OldWindowRuntime.h"
 #include "Ui/GameUiContext.h"
 #include "Kernel/WorldState.h"
+#include "Kernel/WindowLayouts.h"
 #include "CastleSiege/CastleSiegeState.h"
 #include "Ui/ChatLogWindow.h"
 #include "Ui/ChatInput.h"
@@ -323,7 +324,9 @@ Core::Expected<void, std::string> SeniorTabs(const Ui::GameUiContext& context, c
     const bool busy = Ui::CastleSeniorBusy(context.world);
     for (std::int32_t next = 0; next < 4; ++next)
     {
-        if (tab == next || (busy && next != 3) || !Hit(context, window.x + 15 + 40 * next, window.y + 50, 40, 16))
+        const Ui::Rect art{.x = window.x + 15 + 40 * next, .y = window.y + 50, .width = 40, .height = 16};
+        if (tab == next || (busy && next != 3) ||
+            !Hit(context, Zone(states, CastleLayer::Senior, "solapa-clic", next, art)))
             continue;
         if (next == 2)
         {
@@ -355,8 +358,9 @@ Core::Expected<void, std::string> SeniorTabs(const Ui::GameUiContext& context, c
             context.world.Mouse().pendingClick = false;
             if (Ui::HeroCanCraftAtTheCastle(context.world))
             {
-                context.world.GameUi().npcWindowX = 0x104;
-                context.world.GameUi().npcWindowY = 0;
+                const Kernel::LayoutBox& craft = context.world.GameUi().npcLayouts.castleCraft.window;
+                context.world.GameUi().npcWindowX = craft.left;
+                context.world.GameUi().npcWindowY = craft.top;
                 if (auto opened = panels.Open(Ui::InventoryPanel); !opened.HasValue())
                     return Core::Unexpected(std::move(opened).Error());
             }
@@ -424,13 +428,16 @@ Core::Expected<void, std::string> SeniorNpcs(const Ui::GameUiContext& context, c
 {
     constexpr std::array<Ui::Point, 6> Gates{{{532, 122}, {514, 170}, {550, 170}, {498, 222}, {532, 222}, {566, 222}}};
     constexpr std::array<Ui::Point, 4> Statues{{{532, 107}, {532, 152}, {514, 197}, {550, 197}}};
-    if (context.world.Mouse().pendingClick && Hit(context, 465, 87, 160, 165))
+    const Ui::Rect plan{.x = 465, .y = 87, .width = 160, .height = 165};
+    if (context.world.Mouse().pendingClick && Hit(context, Zone(states, CastleLayer::Senior, "plano-clic", -1, plan)))
     {
         const std::size_t count = statue ? Statues.size() : Gates.size();
         for (std::size_t i = 0; i < count; ++i)
         {
             const auto& point = statue ? Statues[i] : Gates[i];
-            if (Hit(context, point.x, point.y, 24, 24))
+            const Ui::Rect art{.x = point.x, .y = point.y, .width = 24, .height = 24};
+            if (Hit(context, Zone(states, CastleLayer::Senior, statue ? "estatua-clic" : "puerta-clic",
+                                  static_cast<int>(i), art)))
             {
                 states.castle.data.SetU32(statue ? CastleSiege::SelectedStatueAt : CastleSiege::SelectedGateAt,
                                           static_cast<std::uint32_t>(i));
@@ -540,7 +547,7 @@ Core::Expected<void, std::string> StepSenior(const Ui::GameUiContext& context, c
                                              PanelDialogAnswerer answer)
 {
     const auto& window = states.castle.senior;
-    Cover(context, WindowAt(window.x, window.y));
+    Cover(context, Zone(states, CastleLayer::Senior, "ventana", -1, WindowAt(window.x, window.y)));
     if (Ui::PanelDialogHandle(context.world.Panels().delegated.panelDialog) != 0)
         return {};
     if (context.world.Mouse().leftHeld)
@@ -568,7 +575,8 @@ Core::Expected<void, std::string> StepSenior(const Ui::GameUiContext& context, c
     }
     if (!stepped.HasValue())
         return stepped;
-    return Close(context, Ui::CastleSiegeListPanel, CloseAt(window.x + 25));
+    return Close(context, Ui::CastleSiegeListPanel,
+                 Zone(states, CastleLayer::Senior, "cerrar", -1, CloseAt(window.x + 25)));
 }
 } // namespace
 

@@ -321,5 +321,32 @@ local one is the shared build of 6.3; CI's static Linux triplet adds roughly the
   pixel offscreen, 0 px on OpenGL and SDL GPU (lavapipe), at 1024 × 768 and 1920 × 1080, for every recorded state; the
   texts vertex by vertex. Their clicks come from the documents' zones. The real client agrees (2026-12-26): 0 px against
   the base's `Main` in 34 states of Devil Square's and Blood Castle's entrances, the chips' window, the castle's
-  registration and hunt and the Senior's window, on OpenGL and SDL GPU, at 1024 × 768 and 1920 × 1080, also at 75 %
-  interface size, and the same screens and packets after the clicks.
+  registration and hunt and the Senior's window (still the ported drawing then), on OpenGL and SDL GPU, at
+  1024 × 768 and 1920 × 1080, also at 75 % interface size, and the same screens and packets after the clicks.
+- **Step 6, Senior's window of the castle (events Task 10, 2026-12-26).** `asedio-senior.rml` is a season1 document
+  drawn at the HUD's stage 18; its ported drawing is deleted. The same pixel claim: the art pixel for pixel offscreen,
+  0 px on OpenGL and SDL GPU (lavapipe), at 1024 × 768 and 1920 × 1080, for every recorded state; the texts vertex by
+  vertex. Its clicks and the craft's window and grid come from the document's zones. The gate is 1.0 ms
+  a frame over the deleted drawing. Timed is the whole turn of `DrawTheCastleWindows` (the fill with its placings, the
+  document and its flush) against the old one (the fill and the ported drawing), in a whole frame with its present, at
+  1920 × 1080 on lavapipe, six runs of 600 frames a side. The medians of the runs' differences, OpenGL and SDL GPU:
+  Senior's gates 0.4 and 0.8 ms, its statues 0.3 and 0.5 ms, its taxes 0.4 and 0.5 ms, and the registration with 40
+  guilds 0.3 and 0.3 ms. A document is laid out for its zones only when its page changes: before that, each zone the
+  fill asked for laid it out again, up to seven times a frame (0.3 to 0.5 ms of the taxes' frame). The real client
+  agrees (2026-12-27): 0 px against the base's `Main` in 12 states (the four tabs as the guild's master and without
+  rights, a taxes' arrow pressed, the craft with an item, a button's help, 75 % interface size), on OpenGL and SDL GPU,
+  at 1024 × 768 and 1920 × 1080, and the same screens and packets after the clicks.
+- **Step 6, the trade (shop Task 10, 2026-12-26).** `comercio.rml` (model `trade`) is a season1 document drawn at the
+  HUD's stage 18 from `Hud::TradeView`; its ported drawing is deleted. The pixel claim: the art pixel for pixel
+  offscreen, 0 px on OpenGL and SDL GPU (lavapipe), at 1024 × 768 and 1920 × 1080, for every recorded state; the texts
+  vertex by vertex. Its places come from the document's zones. The real client agrees (2026-12-27): 0 px against the
+  base's `Main` in 9 states (empty, both sides' items and zen, a button's help, each side's OK, a guild's mark, 75 %
+  interface size), on OpenGL and SDL GPU, at 1024 × 768 and 1920 × 1080, and the same screens and packets after the
+  clicks.
+- **Step 6, the personal shops (shop Task 11, 2026-12-26).** `tienda-personal.rml` (model `personalShop`) is a season1
+  document drawn at the HUD's stage 18 from `Hud::PersonalShopView`; its ported drawing is deleted. The pixel claim: the
+  art pixel for pixel offscreen, 0 px on OpenGL and SDL GPU (lavapipe), at 1024 × 768 and 1920 × 1080, for every
+  recorded state; the texts vertex by vertex. The states that name a screen of their own are compared there
+  (800 × 600 and 2560 × 1440). The real client agrees (2026-12-27): 0 px against the base's `Main` in 5 states (one's
+  own shop closed with prices and open, another's, and an item pointed at in each), on OpenGL and SDL GPU, at
+  1024 × 768 and 1920 × 1080, and the same screens and packets after opening, closing and buying.

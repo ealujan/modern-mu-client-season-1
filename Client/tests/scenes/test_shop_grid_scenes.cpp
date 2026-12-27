@@ -19,6 +19,7 @@
 #include "support/GuiParity.h"
 #include "support/GuiScenes.h"
 #include "support/InventoryScenes.h"
+#include "support/LinesInPieces.h"
 #include "support/RecordingFrameTarget.h"
 #include "support/ShopScenes.h"
 
@@ -203,6 +204,33 @@ TEST_F(ShopGridRecordingTest, TheGridsItemsStandWhereTheyStood)
     }
     for (const std::string& differ : Client::Tests::CompareOrRecord(DataOf("items.txt"), lines, ItemsHeader))
         ADD_FAILURE() << differ;
+}
+
+// The layout that movida's Senior leaves (test_castle_window_zones) puts the chaos box's items a row lower: each
+// stands where the original's layout puts the item of the cell below.
+TEST_F(ShopGridRecordingTest, TheCastleCraftsItemsFollowItsLayout)
+{
+    const auto origins = [this](std::size_t cell, bool moved)
+    {
+        PieceState state = StateNamed("castillo-vacia");
+        const auto setUp = state.setUp;
+        state.setUp = [setUp, cell, moved](Client::Tests::ShopScene& scene)
+        {
+            setUp(scene);
+            scene.world.NpcGrids().chaosBox[cell] = {.id = 0x000e, .occupied = 1};
+            if (!moved)
+                return;
+            scene.world.GameUi().npcLayouts.castleCraft = {.window = {240, 0, 190, 433}, .grid = {35, 130, 160, 80}};
+            scene.world.GameUi().npcWindowX = 240;
+        };
+        std::vector<std::string> lines = ItemsOf(state, {1024, 768});
+        std::erase_if(lines, [](const std::string& line) { return !line.starts_with("origin "); });
+        return lines;
+    };
+    const std::vector<std::string> moved = origins(0, true);
+    ASSERT_FALSE(moved.empty());
+    EXPECT_NE(moved, origins(0, false));
+    EXPECT_EQ(moved, origins(8, false));
 }
 
 // Lesson 13: two states draw the same numbers and items only if one says it is the other's twin.
@@ -979,6 +1007,8 @@ protected:
     }
 };
 
+constexpr std::array<std::string_view, 4> ScriptsReadInPieces{"comercio", "tienda-personal", "otra-tienda", "castillo"};
+
 TEST_P(ShopGridPressTest, ThePressesDoWhatTheyDid)
 {
     std::vector<std::string> played;
@@ -995,6 +1025,10 @@ TEST_P(ShopGridPressTest, ThePressesDoWhatTheyDid)
     for (const ShopGrid grid : GetParam().grids)
         AddTheFirstSteps(Client::Tests::PlaceOfGrid(grid), played);
     const std::filesystem::path path = DataOf(std::format("presses-{}.txt", GetParam().file));
+    // The trade's, the shops' and Senior's windows are documents, whose lines are read from their quads in the pieces
+    // the text was cut in.
+    if (std::ranges::find(ScriptsReadInPieces, std::string_view(GetParam().file)) != ScriptsReadInPieces.end())
+        played = Client::Tests::JoinedAsRecorded(path, std::move(played));
     for (const std::string& differ : Client::Tests::CompareOrRecord(path, played, PressesHeader))
         ADD_FAILURE() << differ;
 }

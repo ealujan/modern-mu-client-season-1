@@ -1,12 +1,9 @@
 #include "Core/Expected.h"
-#include "Core/PixelSize.h"
 #include "Kernel/WorldState.h"
 #include "Npc/NpcWindowViews.h"
-#include "Render/CanvasTransform.h"
-#include "Render/Frame/SceneCanvas.h"
-#include "Render/ScreenLayout.h"
 #include "Scenes/GameFrame.h"
 #include "Scenes/GameStages.h"
+#include "Scenes/ShownWindow.h"
 #include "Session/RuntimeStates.h"
 
 #include <format>
@@ -21,24 +18,6 @@ namespace Client::Scenes
 {
 namespace
 {
-// An NPC's window at its point of the frame: the view shown on the Right canvas and, in a draw, its document drawn
-// there, after the batch with the ported 2D before it and before what follows. Its places come back to the fill.
-template <typename Windows, typename View>
-auto ShowTheNpcWindow(const GameFrame& frame, Windows& windows, const View& view)
-{
-    const Core::PixelSize screen = frame.canvas != nullptr ? frame.canvas->screen : frame.screen;
-    const Render::CanvasTransform right = Render::ScreenLayout::For(screen).Transform(Render::Canvas::Right);
-    const auto layout = windows.Show(view, right);
-    if (frame.canvas != nullptr)
-    {
-        Render::Frame::SceneCanvas& canvas = *frame.canvas;
-        canvas.flushSprites();
-        windows.Draw(right, canvas.gui);
-        canvas.flushGui();
-    }
-    return std::optional{layout};
-}
-
 // The window's documents on `host` into `windows`, and their port: the window shown when its fill hands its view.
 template <typename Windows, typename View, typename Layout>
 Core::Expected<void, std::string> OpenTheWindow(GameFrame& frame, std::unique_ptr<Windows>& windows,
@@ -50,7 +29,7 @@ Core::Expected<void, std::string> OpenTheWindow(GameFrame& frame, std::unique_pt
         return Core::Unexpected(std::format("{} no abre: {}", what, opened.Error()));
     windows = std::move(opened).Value();
     Windows& shown = *windows;
-    port = [&frame, &shown](const View& view) { return ShowTheNpcWindow(frame, shown, view); };
+    port = [&frame, &shown](const View& view) { return ShowTheRightWindow(frame, shown, view); };
     return {};
 }
 } // namespace
@@ -71,6 +50,7 @@ Core::Expected<void, std::string> OpenTheNpcWindows(GameFrame& frame)
 
 void CloseTheNpcWindows(GameFrame& frame)
 {
+    // The layouts stay, as the corners the same draws wrote: the next show writes both again.
     if (frame.context.world != nullptr)
         frame.context.world->States().npcWindows.ports = {};
     frame.npcShop.reset();

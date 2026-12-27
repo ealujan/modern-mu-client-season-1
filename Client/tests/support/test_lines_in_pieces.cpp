@@ -33,6 +33,50 @@ TEST(LinesInPiecesTest, TakesATextCutInPiecesAndAShorterRowOfSpaces)
     EXPECT_TRUE(IsTheLineInPieces(With("actual| |"), With("actual |")));
 }
 
+TEST(LinesInPiecesTest, TakesTheTradesLineWithoutItsUnreadTexts)
+{
+    const std::string recorded = With("Negociar|Sobre 10||Cuidado!|Noticia|");
+
+    EXPECT_TRUE(IsTheLineInPieces(With("Negociar|Sobre 10|Cuidado!|Noticia|"), recorded));
+    // The warning may be missing while the reader met it faint, and only then.
+    EXPECT_TRUE(IsTheLineInPieces(With("Negociar|Sobre 10|<faint>|Noticia|"), recorded));
+    EXPECT_FALSE(IsTheLineInPieces(With("Negociar|Sobre 10|Noticia|"), recorded));
+    EXPECT_FALSE(IsTheLineInPieces(With("Negociar|<faint>|Noticia|"), recorded));
+    // Only the recorded line's two texts may be missing: none more, and no other empty one.
+    for (const std::string_view texts :
+         {"Negociar|Sobre 10|Cuidado!|Cuidado!|Noticia|", "Negociar|Sobre 10|||Noticia|", "Negociar||Sobre 10|Noticia|",
+          "Negociar|Sobre 10|Noticia||", "Negociar|Sobre 10|Noticia|Cuidado!|"})
+        EXPECT_FALSE(IsTheLineInPieces(With("<faint>|" + std::string(texts)), recorded)) << texts;
+    EXPECT_FALSE(IsTheLineInPieces(With("<faint>|Negociar|Noticia|"), With("Negociar||Noticia|")));
+    // Only the trade's and the shops' lines have texts the reader leaves out.
+    EXPECT_FALSE(IsTheLineInPieces(With("<faint>|Sobre 10|Noticia|"), With("Sobre 10||Cuidado!|Noticia|")));
+}
+
+TEST(LinesInPiecesTest, TakesThePersonalShopsLineWithAllItsPulsingTextsOrNone)
+{
+    const std::string recorded =
+        With("Loja pessoal||Cuidado!|Precio|Todos os itens foram vendidos|so pode comprar usando zen|");
+
+    EXPECT_TRUE(IsTheLineInPieces(recorded, recorded));
+    EXPECT_TRUE(IsTheLineInPieces(With("Loja pessoal||<faint>|Precio|"), recorded));
+    EXPECT_FALSE(IsTheLineInPieces(With("Loja pessoal||Precio|"), recorded));
+    // They share one pulse: one alone is never missing, faint or not.
+    for (const std::string_view texts :
+         {"Loja pessoal||Cuidado!|Precio|so pode comprar usando zen|",
+          "Loja pessoal||Precio|Todos os itens foram vendidos|so pode comprar usando zen|",
+          "Loja pessoal||Cuidado!|Precio|"})
+    {
+        EXPECT_FALSE(IsTheLineInPieces(With(texts), recorded)) << texts;
+        EXPECT_FALSE(IsTheLineInPieces(With("<faint>|" + std::string(texts)), recorded)) << texts;
+    }
+    // No other text missing, the empty name among them, and none more.
+    for (const std::string_view texts :
+         {"Loja pessoal|Precio|", "Loja pessoal||", "Loja pessoal||Precio|Cuidado!|", "Loja pessoal||Precio||"})
+        EXPECT_FALSE(IsTheLineInPieces(With("<faint>|" + std::string(texts)), recorded)) << texts;
+    // The shops' pulsing texts may not be missing from the trade's line.
+    EXPECT_FALSE(IsTheLineInPieces(With("<faint>|Negociar|"), With("Negociar|so pode comprar usando zen|")));
+}
+
 TEST(LinesInPiecesTest, RefusesAnotherText)
 {
     for (const std::string_view texts :

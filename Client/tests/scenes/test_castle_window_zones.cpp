@@ -1,6 +1,8 @@
 #include "CastleSiege/CastleSiegeState.h"
 #include "CastleSiege/CastleWindowView.h"
 #include "Input/Key.h"
+#include "Kernel/WindowLayouts.h"
+#include "Ui/GameUiState.h"
 #include "Kernel/WorldState.h"
 #include "Render/CanvasTransform.h"
 #include "Session/RuntimeStates.h"
@@ -10,6 +12,9 @@
 #include "support/CastleScenes.h"
 #include "support/EventMaps.h"
 #include "support/GuiScenes.h"
+#include "support/InventoryScenes.h"
+#include <array>
+#include <cstdint>
 
 #include <cstddef>
 #include <gtest/gtest.h>
@@ -156,6 +161,10 @@ protected:
             return Castle().huntZone.minus;
         case CastleButtonId::HuntEnter:
             return Castle().huntZone.enter;
+        case CastleButtonId::NpcAct:
+            return Castle().senior.buttons[0];
+        case CastleButtonId::ApplyTaxes:
+            return Castle().senior.buttons[4];
         default:
             return Castle().registration.button;
         }
@@ -214,7 +223,13 @@ TEST_F(MovedCastleZonesTest, EachMovedButtonMovesItsClick)
         {"caza-3", Hunt, CastleButtonId::HuntEnter, {520, 329, 50, 18}, {460, 359, 50, 18}},
         {"caza-1-con-zen", Hunt, CastleButtonId::HuntEnter, {520, 95, 50, 18}, {460, 125, 50, 18}},
         {"caza-1-cerrada", Hunt, CastleButtonId::HuntEnter, {520, 105, 50, 18}, {460, 105, 50, 18}, false},
-        {"caza-2", Hunt, CastleButtonId::HuntEnter, {520, 105, 50, 18}, {460, 105, 50, 18}}};
+        {"caza-2", Hunt, CastleButtonId::HuntEnter, {520, 105, 50, 18}, {460, 105, 50, 18}},
+        {"senior-puerta-1", CastleLayer::Senior, CastleButtonId::NpcAct, {520, 281, 49, 16}, {490, 281, 49, 16}},
+        {"senior-impuestos-1",
+         CastleLayer::Senior,
+         CastleButtonId::ApplyTaxes,
+         {520, 181, 49, 16},
+         {520, 201, 49, 16}}};
     for (const MovedButton& button : buttons)
     {
         SCOPED_TRACE(std::format("{} boton {}", button.state, static_cast<int>(button.id)));
@@ -301,5 +316,147 @@ TEST_F(MovedCastleZonesTest, AJustOpenedHuntingGroundUsesTheOriginalsCloseBox)
     // The original's close button, pressed before the first drawing.
     PressBeforeADraw({487, 407});
     EXPECT_EQ(MutableWorld().Panels().delegated.secondCastleSiege, 0);
+}
+// Season1's zones are the original's boxes, and drawing writes neither the craft's layout nor the NPC corner.
+TEST_F(CastleZonesTest, SeniorsZonesAreTheOriginalsBoxes)
+{
+    constexpr auto Senior = Client::CastleSiege::CastleLayer::Senior;
+    Open("senior-puerta-1");
+    Run("drawn");
+    EXPECT_EQ(Zone(Senior, "ventana", -1), (Rect{450, 0, 190, 433}));
+    EXPECT_EQ(Zone(Senior, "solapa-clic", 0), (Rect{465, 50, 40, 16}));
+    EXPECT_EQ(Zone(Senior, "solapa-clic", 3), (Rect{585, 50, 40, 16}));
+    EXPECT_EQ(Zone(Senior, "solapa", 0), (Rect{465, 48, 40, 18}));
+    EXPECT_EQ(Zone(Senior, "plano-clic", -1), (Rect{465, 87, 160, 165}));
+    EXPECT_EQ(Zone(Senior, "puerta", 0), (Rect{532, 118, 24, 24}));
+    EXPECT_EQ(Zone(Senior, "puerta-clic", 0), (Rect{532, 122, 24, 24}));
+    EXPECT_EQ(Zone(Senior, "puerta-clic", 5), (Rect{566, 222, 24, 24}));
+    EXPECT_EQ(Zone(Senior, "boton", 1), (Rect{520, 281, 49, 16}));
+    EXPECT_EQ(Zone(Senior, "boton", 3), (Rect{565, 363, 49, 16}));
+    EXPECT_EQ(Zone(Senior, "cerrar", -1), (Rect{475, 395, 24, 24}));
+    Open("senior-estatua-1");
+    Run("drawn");
+    EXPECT_EQ(Zone(Senior, "estatua-clic", 0), (Rect{532, 107, 24, 24}));
+    EXPECT_EQ(Zone(Senior, "estatua-clic", 3), (Rect{550, 197, 24, 24}));
+    Open("senior-impuestos-1");
+    Run("drawn");
+    EXPECT_EQ(Zone(Senior, "flecha", 0), (Rect{607, 87, 13, 13}));
+    EXPECT_EQ(Zone(Senior, "flecha", 3), (Rect{607, 124, 13, 13}));
+    EXPECT_EQ(Zone(Senior, "boton", 5), (Rect{520, 181, 49, 16}));
+    EXPECT_EQ(Zone(Senior, "boton", 6), (Rect{520, 321, 49, 16}));
+    Clear();
+    Open("senior-mezcla");
+    // A value of the test's: a draw that wrote the corner in every frame would put the original's back.
+    MutableWorld().GameUi().npcWindowX = 1234;
+    Run("drawn");
+    EXPECT_EQ(Zone(Senior, "ventana", -1), (Rect{257, 0, 190, 433}));
+    EXPECT_EQ(Zone(Senior, "grilla", -1), (Rect{272, 112, 160, 80}));
+    EXPECT_EQ(Zone(Senior, "boton", 7), (Rect{327, 281, 49, 16}));
+    EXPECT_EQ(MutableWorld().GameUi().npcLayouts.castleCraft, Client::Kernel::CastleCraftLayout{});
+    EXPECT_EQ(MutableWorld().GameUi().npcWindowX, 1234);
+}
+
+TEST_F(CastleZonesTest, TheCraftTabMovesTheWindowAndItsZones)
+{
+    constexpr auto Senior = Client::CastleSiege::CastleLayer::Senior;
+    Open("senior-puerta-1");
+    Run("drawn");
+    ASSERT_EQ(Zone(Senior, "ventana", -1), (Rect{450, 0, 190, 433}));
+    Click({605, 58});
+    EXPECT_EQ(Castle().senior.x, 257);
+    EXPECT_EQ(Zone(Senior, "ventana", -1), (Rect{257, 0, 190, 433}));
+    EXPECT_EQ(MutableWorld().GameUi().npcWindowX, 0x104);
+    EXPECT_EQ(MutableWorld().GameUi().npcWindowY, 0);
+}
+
+TEST_F(MovedCastleZonesTest, AMovedArrowMovesItsClickInTheFill)
+{
+    Open("senior-impuestos-1");
+    Run("drawn");
+    auto& data = Castle().data;
+    Click({613, 93});
+    EXPECT_EQ(data.U32(Client::CastleSiege::ChaosTaxAt), 1u);
+    Click({593, 93});
+    EXPECT_EQ(data.U32(Client::CastleSiege::ChaosTaxAt), 2u);
+}
+
+TEST_F(MovedCastleZonesTest, AMovedGateMovesItsArtAndItsClickKeepsTheirGap)
+{
+    constexpr auto Senior = Client::CastleSiege::CastleLayer::Senior;
+    Open("senior-puerta-2");
+    Run("drawn");
+    EXPECT_EQ(Zone(Senior, "puerta", 0), (Rect{552, 128, 24, 24}));
+    EXPECT_EQ(Zone(Senior, "puerta-clic", 0), (Rect{552, 132, 24, 24}));
+    auto& data = Castle().data;
+    ASSERT_EQ(data.U32(Client::CastleSiege::SelectedGateAt), 1u);
+    Click({540, 126});
+    EXPECT_EQ(data.U32(Client::CastleSiege::SelectedGateAt), 1u);
+    Click({564, 150});
+    EXPECT_EQ(data.U32(Client::CastleSiege::SelectedGateAt), 0u);
+}
+
+// The craft's window is the art's moved 3 units right, its grid 2 above the cells: the layout and the drop (where the
+// items stand is ShopGridRecordingTest.TheCastleCraftsItemsFollowItsLayout).
+TEST_F(MovedCastleZonesTest, TheCraftGridsArtAndItemsMoveTogetherAndKeepTheirGap)
+{
+    using Client::CastleSiege::CastleLayer;
+    Open("senior-puerta-1");
+    Client::Tests::PutInventoryItem(MutableWorld(), 0, 0x1c15);
+    Run("drawn");
+    Click({605, 18});
+    ASSERT_EQ(Castle().senior.x, 257);
+    EXPECT_EQ(Zone(CastleLayer::Senior, "ventana", -1), (Rect{237, 0, 190, 433}));
+    EXPECT_EQ(Zone(CastleLayer::Senior, "grilla", -1), (Rect{272, 132, 160, 80}));
+    const auto& craft = MutableWorld().GameUi().npcLayouts.castleCraft;
+    EXPECT_EQ(craft.window, (Client::Kernel::LayoutBox{240, 0, 190, 433}));
+    EXPECT_EQ(craft.grid, (Client::Kernel::LayoutBox{35, 130, 160, 80}));
+    // The window moved since the last draw: the corner follows it.
+    EXPECT_EQ(MutableWorld().GameUi().npcWindowX, 240);
+    Click({475, 210});
+    ASSERT_GT(MutableWorld().Cursor().count, 0);
+    // The second row's first cell of the moved grid: the third row's of the original's.
+    const auto frames = Play({.gesture = Client::Tests::Gesture::Left,
+                              .canvas = Client::Render::Canvas::Right,
+                              .reference = {285.0f, 155.0f},
+                              .note = "drop"});
+    EXPECT_TRUE(
+        std::ranges::any_of(frames, [](const std::string& line)
+                            { return line.find(" | sent c10e24") != std::string::npos && line.ends_with("0308"); }));
+}
+
+// The same cell under the mouse is the one the tooltip looks at.
+TEST_F(MovedCastleZonesTest, TheCraftGridsHoverFollowsTheArt)
+{
+    Open("senior-puerta-1");
+    Client::Tests::PutInventoryItem(MutableWorld(), 0, 0x1c15);
+    Run("drawn");
+    Click({605, 18});
+    MutableWorld().NpcGrids().chaosBox[8] = MutableWorld().Inventory().cells[0];
+    static_cast<void>(Play({.gesture = Client::Tests::Gesture::Hover,
+                            .canvas = Client::Render::Canvas::Right,
+                            .reference = {285.0f, 155.0f},
+                            .note = "hover"}));
+    const auto& hovered = MutableWorld().GameUi().hoveredItem;
+    EXPECT_EQ(hovered.place, Client::Ui::HoveredItem::Place::ChaosBoxCell);
+    EXPECT_EQ(hovered.index, 8);
+}
+
+TEST_F(MovedCastleZonesTest, AJustOpenedSeniorUsesTheOriginalsBoxes)
+{
+    constexpr auto Senior = Client::CastleSiege::CastleLayer::Senior;
+    Open("senior-puerta-1");
+    Run("drawn");
+    ASSERT_EQ(Zone(Senior, "cerrar", -1), (Rect{505, 395, 24, 24}));
+    Click({517, 407});
+    ASSERT_EQ(MutableWorld().Panels().delegated.castleSiegeList, 0);
+    EXPECT_FALSE(Zone(Senior, "cerrar", -1).has_value());
+    EXPECT_EQ(MutableWorld().GameUi().npcLayouts.castleCraft, Client::Kernel::CastleCraftLayout{});
+    constexpr std::array<std::uint8_t, 1> ClosesWithChaos{1};
+    Packet(Client::Tests::Packets::NpcTalk(12, ClosesWithChaos));
+    ASSERT_EQ(MutableWorld().Panels().delegated.castleSiegeList, 1);
+    ASSERT_FALSE(Zone(Senior, "cerrar", -1).has_value());
+    // The original's close button, pressed before the first drawing.
+    PressBeforeADraw({487, 407});
+    EXPECT_EQ(MutableWorld().Panels().delegated.castleSiegeList, 0);
 }
 } // namespace

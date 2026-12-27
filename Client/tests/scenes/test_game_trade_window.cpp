@@ -1,7 +1,10 @@
 #include "Network/Xor32Packet.h"
 #include "Protocol/FrontEnd/CharacterName.h"
 #include "Hud/GameInventoryHud.h"
+#include "Hud/GameTradeWindow.h"
 #include "Hud/GridNumbersView.h"
+#include "Hud/TradeView.h"
+#include "Ui/ZenText.h"
 
 #include "Core/Expected.h"
 #include "Core/ILogSink.h"
@@ -21,10 +24,6 @@
 #include "Models/Cloth.h"
 #include "Math/RoundedMath.h"
 #include "Render/SpriteBatch.h"
-#include "Render/SpriteVertex.h"
-#include "Render/Text/FontSet.h"
-#include "Render/Text/TextStyle.h"
-#include "Render/PackedColor.h"
 #include "Kernel/ActorState.h"
 #include "Ui/GameHudContext.h"
 #include "Ui/PanelRegistry.h"
@@ -58,11 +57,11 @@
 #include "support/ViewportHandlers.h"
 #include "support/ViewportPackets.h"
 #include "Kernel/TradeState.h"
+#include "Kernel/WindowLayouts.h"
 #include "Kernel/GuildDirectory.h"
 
 #include <gtest/gtest.h>
 
-#include <algorithm>
 #include <array>
 #include <cstddef>
 #include <cstdint>
@@ -74,8 +73,6 @@
 #include <utility>
 #include <vector>
 
-using Client::Render::PackedColor;
-
 // The trade window (0x5f3b40) and its grids (0x5f7610 and 0x5f7840; CL9 milestone 7, phase 2) with the other one that
 // the 0x12 (milestone 1) brings next to the hero: the /trade, the 37 that opens the window, the 39 with an item and the
 // zen of both, in Lorencia (0) and Devias (2). The names, the texts and the items are made up.
@@ -84,9 +81,7 @@ namespace
 using Client::Crt::CrtRandom;
 using Client::Kernel::ActorState;
 using Client::Math::RoundedSin;
-using Client::Render::Color;
 using Client::Render::SpriteBatch;
-using Client::Render::Text::FontKind;
 using Client::Tables::PlayerSkeletonModel;
 using Client::Tests::ViewportPlayerRecord;
 using Client::Ui::GameHudContext;
@@ -96,8 +91,6 @@ constexpr std::uint16_t HeroKey = 33;
 constexpr std::uint16_t OtherKey = 0x0456;
 constexpr std::size_t Chosen = 2;
 constexpr Client::Core::PixelSize Screen640{640, 480};
-// 0x5f3b40 runs at (0x104, 0).
-constexpr float Left = 260.0f;
 // A 1 × 3 staff (0x0a05): its model (0xc17) draws two rand() without the 3D pass, as in the inventory.
 constexpr std::uint16_t StaffType = 0x0a05;
 constexpr int StaffRandoms = 2;
@@ -105,17 +98,6 @@ constexpr int StaffRandoms = 2;
 constexpr std::uint16_t PotionType = 0x1c00;
 // IsOpen(0x20): the protected entry of the trade byte, one rand() on closing it.
 constexpr int TradeQueryRandoms = 1;
-// Interface\accept_box01/02, Money_01/02, Item_Money, exit_01, Trading_line and the arrow (CursorSitDown).
-constexpr std::uint16_t OkOff = 0x122;
-constexpr std::uint16_t OkOn = 0x123;
-constexpr std::uint16_t Money = 0x110;
-constexpr std::uint16_t MoneyPressed = 0x111;
-constexpr std::uint16_t MoneyBox = 0x10f;
-constexpr std::uint16_t Close = 0x118;
-constexpr std::uint16_t Line = 0x117;
-constexpr std::uint16_t Arrow = 9;
-constexpr std::uint16_t EmptyBox = 0x115;
-constexpr std::uint16_t FullBox = 0x116;
 
 std::uint8_t Byte(int value)
 {
@@ -159,45 +141,6 @@ std::vector<std::uint16_t> SlotsOf(const SpriteBatch& sprites)
             slots.push_back(command.texture->value);
     }
     return slots;
-}
-
-struct Corners
-{
-    Client::Render::SpriteVertex first;
-    Client::Render::SpriteVertex third;
-    Color color;
-};
-
-std::optional<Corners> NthQuadOf(const SpriteBatch& sprites, std::uint16_t slot, std::size_t index = 0)
-{
-    const auto vertices = sprites.Vertices();
-    std::size_t seen = 0;
-    for (const Client::Render::DrawCommand& command : sprites.Commands())
-    {
-        if (!command.texture || command.texture->value != slot)
-            continue;
-        for (std::size_t quad = 0; quad < command.vertexCount / 6; ++quad)
-        {
-            const std::size_t first = command.firstVertex + quad * 6;
-            if (seen++ == index)
-                return Corners{vertices[first], vertices[first + 2], vertices[first].color};
-        }
-    }
-    return std::nullopt;
-}
-
-void ExpectQuad(const SpriteBatch& sprites, std::uint16_t slot, std::size_t index, float x, float y, float width,
-                float height)
-{
-    SCOPED_TRACE(slot);
-    SCOPED_TRACE(index);
-    const auto quad = NthQuadOf(sprites, slot, index);
-    ASSERT_TRUE(quad.has_value());
-    constexpr float Tolerance = 1e-3f;
-    EXPECT_NEAR(quad->first.x, x, Tolerance);
-    EXPECT_NEAR(quad->first.y, 480.0f - y, Tolerance);
-    EXPECT_NEAR(quad->third.x, x + width, Tolerance);
-    EXPECT_NEAR(quad->third.y, 480.0f - y - height, Tolerance);
 }
 
 // The game's world, on the heap.
@@ -341,7 +284,12 @@ protected:
     {
         Client::Ui::PanelRegistry panels(game->world, random);
         GameHudContext context = Context();
-        return Client::Hud::DrawTheTradeWindow(context, context.world.States().guild, panels);
+        const Client::Hud::TradePorts ports{.show = [this](const Client::Hud::TradeView& handed)
+                                            {
+                                                shown = handed;
+                                                return std::optional<Client::Kernel::TradeLayout>{};
+                                            }};
+        return Client::Hud::DrawTheTradeWindow(context, context.world.States().guild, panels, &ports);
     }
 
     Client::Core::Expected<void, std::string> GridItems()
@@ -362,6 +310,8 @@ protected:
 
     std::unique_ptr<Game> game;
     Client::Hud::GridNumbersView numbers;
+    // What the trade's fill handed to its port.
+    std::optional<Client::Hud::TradeView> shown;
     CrtRandom random{Seed};
     std::optional<Client::Audio::SoundId> sound;
     SpriteBatch sprites;
@@ -390,13 +340,14 @@ protected:
 TEST_P(GameTradeWindowTest, ClosedItDrawsNothing)
 {
     ASSERT_TRUE(Window().HasValue());
+    EXPECT_FALSE(shown.has_value());
     EXPECT_TRUE(SlotsOf(sprites).empty());
     EXPECT_TRUE(text.texts.empty());
     EXPECT_EQ(random.State(), Client::Tests::AfterDraws(Seed, TradeQueryRandoms).State());
 }
 
-// 0x5f3b40 with Brezal's trade open: the background at (260, 0) with the line, the two grids (the other's staff fills
-// three cells), the buttons, the zen boxes, the arrow and the texts in their order. Only IsOpen's rand().
+// 0x5f3b40 with Brezal's trade open: the corner (260, 0), the two grids (the other's staff fills three cells), the
+// texts and their kinds. The fill draws nothing: season1's document does. Only IsOpen's rand().
 TEST_P(GameTradeWindowTest, TheOpenTradeDrawsTheWindowOfTheOther)
 {
     TradeWithTheOther();
@@ -405,73 +356,39 @@ TEST_P(GameTradeWindowTest, TheOpenTradeDrawsTheWindowOfTheOther)
     const Client::Kernel::HudState& hud = game->world.Hud();
     EXPECT_EQ(hud.tradeX, 0x104);
     EXPECT_EQ(hud.tradeY, 0);
-    std::vector<std::uint16_t> expected{0x104, 0x105, Line};
+    ASSERT_TRUE(shown.has_value());
+    ASSERT_EQ(shown->otherCells.size(), 32U);
+    ASSERT_EQ(shown->ownCells.size(), 32U);
     for (std::size_t cell = 0; cell < 32; ++cell)
-        expected.push_back(cell == 9 || cell == 17 || cell == 25 ? FullBox : EmptyBox);
-    for (std::size_t cell = 0; cell < 32; ++cell)
-        expected.push_back(EmptyBox);
-    for (const std::uint16_t slot : {OkOff, Money, OkOff, Close, MoneyBox, MoneyBox, Arrow})
-        expected.push_back(slot);
-    EXPECT_EQ(SlotsOf(sprites), expected);
-    ExpectQuad(sprites, Line, 0, Left, 225.0f, 190.0f, 10.0f);
-    ExpectQuad(sprites, EmptyBox, 0, Left + 15.0f, 70.0f, 20.0f, 20.0f);
-    ExpectQuad(sprites, FullBox, 0, Left + 15.0f + 20.0f, 90.0f, 20.0f, 20.0f);
-    ExpectQuad(sprites, EmptyBox, 29, Left + 15.0f, 270.0f, 20.0f, 20.0f);
-    ExpectQuad(sprites, OkOff, 0, Left + 140.0f, 185.0f, 24.0f, 24.0f);
-    ExpectQuad(sprites, Money, 0, Left + 26.0f, 390.0f, 24.0f, 24.0f);
-    ExpectQuad(sprites, OkOff, 1, Left + 97.0f, 390.0f, 24.0f, 24.0f);
-    ExpectQuad(sprites, Close, 0, Left + 137.0f, 390.0f, 24.0f, 24.0f);
-    ExpectQuad(sprites, MoneyBox, 0, Left + 50.0f, 160.0f, 113.0f, 18.0f);
-    ExpectQuad(sprites, MoneyBox, 1, Left + 50.0f, 360.0f, 113.0f, 18.0f);
-    // sin(0) = 0: the arrow at y + 28, in (1, 0.86, 0.58).
-    ExpectQuad(sprites, Arrow, 0, Left + 140.0f, 28.0f, 15.0f, 24.0f);
-    const auto arrow = NthQuadOf(sprites, Arrow);
-    ASSERT_TRUE(arrow.has_value());
-    EXPECT_EQ(arrow->color, (Color{1.0f, 0.86f, 0.58f, 1.0f}));
-    EXPECT_EQ(NthQuadOf(sprites, OkOff)->color, (Color{1.0f, 1.0f, 1.0f, 1.0f}));
-
-    struct Expected
     {
-        std::string text;
-        int x;
-        int y;
-        FontKind font;
-        PackedColor color;
-    };
-    // Level 150 falls in the floor of 100, in green; the warning, with sin(0), at 275 clamped to 255.
-    const std::vector<Expected> texts{{"Comercio", 260 + 0x23, 0xc, FontKind::Bold, PackedColor{0xffdcdcdcu}},
-                                      {"Zen", 260 + 50 - 30, 162, FontKind::Bold, PackedColor{0xff96dcffu}},
-                                      {"2,500", 260 + 50 + 10, 162, FontKind::Bold, PackedColor{0xff96dcffu}},
-                                      {"Zen", 260 + 50 - 30, 362, FontKind::Bold, PackedColor{0xff96dcffu}},
-                                      {"1,000", 260 + 50 + 10, 362, FontKind::Bold, PackedColor{0xff96dcffu}},
-                                      {"Brezal", 260 + 0x14, 0x2d, FontKind::BigBold, PackedColor{0xffffe6d2u}},
-                                      {"Nivel", 260 + 0x8c, 0x2d, FontKind::Bold, PackedColor{0xff18c900u}},
-                                      {"100 o mas", 260 + 0x8c, 0x37, FontKind::Bold, PackedColor{0xff18c900u}},
-                                      {"Tejon", 260 + 0x14, 0xfa, FontKind::Bold, PackedColor{0xffffe6d2u}},
-                                      {"ojo", 260 + 0x14, 0xb9, FontKind::Bold, PackedColor{0xff0000d2u}},
-                                      {"mira bien", 260 + 0x2d, 0xb9, FontKind::Bold, PackedColor{0xff96dcffu}},
-                                      {"antes de", 260 + 0x14, 200, FontKind::Bold, PackedColor{0xff96dcffu}},
-                                      {"aceptar", 260 + 0x14, 0xd7, FontKind::Bold, PackedColor{0xff96dcffu}}};
-    ASSERT_EQ(text.texts.size(), texts.size());
-    for (std::size_t at = 0; at < texts.size(); ++at)
-    {
-        SCOPED_TRACE(at);
-        EXPECT_EQ(text.texts[at].text, texts[at].text);
-        EXPECT_EQ(text.texts[at].x, texts[at].x);
-        EXPECT_EQ(text.texts[at].y, texts[at].y);
-        EXPECT_EQ(text.texts[at].style.font, texts[at].font);
-        EXPECT_EQ(text.texts[at].style.colors.text, texts[at].color);
+        EXPECT_EQ(shown->otherCells[cell].filled, cell == 9 || cell == 17 || cell == 25) << cell;
+        EXPECT_FALSE(shown->ownCells[cell].filled) << cell;
     }
-    EXPECT_TRUE(text.texts[0].windowed);
-    EXPECT_EQ(text.texts[0].style.colors.background, PackedColor{0xff141414u});
-    EXPECT_EQ(text.texts[1].style.colors.background, PackedColor{0x80282828u});
+    EXPECT_TRUE(shown->guilds.empty());
+    EXPECT_EQ(shown->title, "Comercio");
+    EXPECT_EQ(shown->zenLabel, "Zen");
+    EXPECT_EQ(shown->otherZen, "2,500");
+    EXPECT_EQ(shown->otherZenKind, Client::Ui::ZenKind::Little);
+    EXPECT_EQ(shown->ownZen, "1,000");
+    EXPECT_EQ(shown->otherName, "Brezal");
+    // sin(0) = 0: the arrow at y + 28.
+    EXPECT_EQ(shown->arrowTop, 28.0f);
+    // Level 150 falls in the floor of 100; the warning, with sin(0), at 275 clamped to 255.
+    EXPECT_EQ(shown->levelLabel, "Nivel");
+    EXPECT_EQ(shown->level, "100 o mas");
+    EXPECT_EQ(shown->levelBracket, 100);
+    EXPECT_EQ(shown->heroName, "Tejon");
+    EXPECT_EQ(shown->pulseAlpha, 255);
+    EXPECT_EQ(shown->warning, "ojo");
+    EXPECT_EQ(shown->lines, (std::array<std::string, 3>{"mira bien", "antes de", "aceptar"}));
+    EXPECT_TRUE(SlotsOf(sprites).empty());
+    EXPECT_TRUE(text.texts.empty());
     EXPECT_EQ(random.State(), Client::Tests::AfterDraws(Seed, TradeQueryRandoms).State());
 }
 
-// 0x5f3bf9..0x5f3c8a (CL9 milestone 8): with the other's guild in the table (the 37's key at 0x6c9324), its mark goes
-// with 0x5f16a0(i, 0) at (260 − 32, 40), 32 × 32, after the grids, and its name at (260, 30) before the title, with the
-// font and colors that were there. With the 37's key 0 of the other tests ("no guild") and the keys at −1 (0x447ae0)
-// nothing comes out; without the marks, it stops. The guilds are made up.
+// 0x5f3bf9..0x5f3c8a (CL9 milestone 8): with the other's guild in the table (the 37's key at 0x6c9324), its mark
+// (0x5f16a0(i, 0)) and name. With the 37's key 0 of the other tests ("no guild") and the keys at −1 (0x447ae0) nothing
+// comes out; without the marks, it stops. The guilds are made up.
 TEST_P(GameTradeWindowTest, TheOthersGuildDrawsItsMarkAndName)
 {
     TradeWithTheOther();
@@ -484,19 +401,10 @@ TEST_P(GameTradeWindowTest, TheOthersGuildDrawsItsMarkAndName)
     game->world.Trade().otherGuild = 0x33;
     ASSERT_TRUE(Window().HasValue());
 
-    const std::uint16_t mark = Client::Guild::GuildMarkTextures::SlotOf(1, false).value;
-    const std::vector<std::uint16_t> slots = SlotsOf(sprites);
-    ASSERT_GT(slots.size(), 67U);
-    EXPECT_EQ(slots[67], mark);
-    EXPECT_EQ(slots[68], OkOff);
-    EXPECT_EQ(std::ranges::count(slots, mark), 1);
-    ExpectQuad(sprites, mark, 0, Left - 32.0f, 40.0f, 32.0f, 32.0f);
-    EXPECT_EQ(NthQuadOf(sprites, mark)->color, (Color{1.0f, 1.0f, 1.0f, 1.0f}));
-    ASSERT_FALSE(text.texts.empty());
-    EXPECT_EQ(text.texts[0].text, "Talas");
-    EXPECT_EQ(text.texts[0].x, 260);
-    EXPECT_EQ(text.texts[0].y, 30);
-    EXPECT_EQ(text.texts[1].text, "Comercio");
+    ASSERT_TRUE(shown.has_value());
+    ASSERT_EQ(shown->guilds.size(), 1U);
+    EXPECT_EQ(shown->guilds[0].mark.value, Client::Guild::GuildMarkTextures::SlotOf(1, false).value);
+    EXPECT_EQ(shown->guilds[0].name, "Talas");
     EXPECT_EQ(random.State(), Client::Tests::AfterDraws(Seed, TradeQueryRandoms).State());
 
     // Without the marks table, the loop stops at 0x5f3c10.
@@ -506,9 +414,9 @@ TEST_P(GameTradeWindowTest, TheOthersGuildDrawsItsMarkAndName)
     EXPECT_NE(cut.Error().find("0x5f3c10"), std::string::npos);
 }
 
-// With 0x78abac4 and the wait (0x78abac8) above 0 both OKs go red, with the mark if both gave them; the mouse over the
-// zen with the left button down puts Money_02 on top and its help 13 above in the normal font. With the clock, the
-// arrow goes up and down and the warning pulses.
+// With 0x78abac4 and the wait (0x78abac8) above 0 both OKs wait, with the mark if both gave them; the mouse over the
+// zen with the left button down presses it and shows its help. With the clock, the arrow goes up and down and the
+// warning pulses.
 TEST_P(GameTradeWindowTest, TheButtonsLightAndTheArrowMoves)
 {
     TradeWithTheOther();
@@ -522,29 +430,17 @@ TEST_P(GameTradeWindowTest, TheButtonsLightAndTheArrowMoves)
     worldClock = 1000.0f;
     ASSERT_TRUE(Window().HasValue());
 
-    const auto slots = SlotsOf(sprites);
-    ASSERT_GE(slots.size(), 3U + 64U + 5U);
-    EXPECT_EQ((std::vector<std::uint16_t>(slots.begin() + 67, slots.begin() + 72)),
-              (std::vector<std::uint16_t>{OkOn, Money, MoneyPressed, OkOn, Close}));
-    const Color red{1.0f, 0.0f, 0.0f, 1.0f};
-    EXPECT_EQ(NthQuadOf(sprites, OkOn, 0)->color, red);
-    EXPECT_EQ(NthQuadOf(sprites, OkOn, 1)->color, red);
-    EXPECT_EQ(NthQuadOf(sprites, Close)->color, (Color{1.0f, 1.0f, 1.0f, 1.0f}));
-    ASSERT_GE(text.texts.size(), 2U);
-    EXPECT_EQ(text.texts[1].text, "dar zen");
-    EXPECT_EQ(text.texts[1].x, 260 + 26);
-    EXPECT_EQ(text.texts[1].y, 390 - 13);
-    EXPECT_EQ(text.texts[1].style.font, FontKind::Normal);
-    EXPECT_EQ(text.texts[1].style.colors.text, PackedColor{0xffffffffu});
-    EXPECT_EQ(text.texts[1].style.colors.background, PackedColor{0xff000000u});
-
+    ASSERT_TRUE(shown.has_value());
+    EXPECT_TRUE(shown->moneyPressed);
+    EXPECT_EQ(shown->otherOk, (Client::Hud::TradeOkView{.on = true, .waiting = true}));
+    EXPECT_EQ(shown->ownOk, (Client::Hud::TradeOkView{.on = true, .waiting = true}));
+    EXPECT_TRUE(shown->moneyHelp.shown);
+    EXPECT_EQ(shown->moneyHelp.text, "dar zen");
+    EXPECT_FALSE(shown->okHelp.shown);
     const auto bob = static_cast<float>(RoundedSin(1000.0 * static_cast<double>(0.01f)) + 28.0);
-    ExpectQuad(sprites, Arrow, 0, Left + 140.0f, bob, 15.0f, 24.0f);
+    EXPECT_EQ(shown->arrowTop, bob);
     const double alpha = RoundedSin(1000.0 * static_cast<double>(0.005f)) * 200.0 + 275.0;
-    const PackedColor pulse{(static_cast<std::uint32_t>(static_cast<std::int32_t>(alpha)) << 24u) + 0xd2u};
-    ASSERT_EQ(text.texts.size(), 14U);
-    EXPECT_EQ(text.texts[10].text, "ojo");
-    EXPECT_EQ(text.texts[10].style.colors.text, pulse);
+    EXPECT_EQ(shown->pulseAlpha, static_cast<std::uint8_t>(static_cast<std::int32_t>(alpha)));
     EXPECT_EQ(random.State(), Client::Tests::AfterDraws(Seed, TradeQueryRandoms).State());
 }
 

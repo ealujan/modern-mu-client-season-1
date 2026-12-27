@@ -89,7 +89,8 @@ template <typename... Args>
                                                                      const CastlePorts* ports = nullptr);
 [[nodiscard]] GAME_API Core::Expected<void, std::string> FillTheSenior(Ui::GameHudContext& context,
                                                                        CastleSeniorWindow& window, CastleData& data,
-                                                                       std::int32_t tab, CastleSeniorView& view);
+                                                                       std::int32_t tab, CastleSeniorView& view,
+                                                                       const CastlePorts* ports = nullptr);
 // The list's frame, its headers (the lines of slot "cabecera") and the rows it shows.
 [[nodiscard]] GAME_API Core::Expected<void, std::string> FillTheGuildList(Ui::GameHudContext& context,
                                                                           SiegeRegistrationWindow& window,

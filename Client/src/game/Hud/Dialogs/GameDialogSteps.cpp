@@ -476,9 +476,9 @@ Core::Expected<void, std::string> StepTheButtons(const Ui::GameUiContext& contex
     return {};
 }
 
-// 0x625910..0x6259c5: the chaos box mode (0x8e). With the click, which it does not turn off, the button under the
-// mouse leaves its number in 0x7d3a114 (the mode 0x5fd4b0 and the box's drawing read) and closes, without sound or
-// MouseUpdateTime. The drawing puts the buttons 10 pixels lower (Q-C945).
+// 0x625910..0x6259c5: the chaos box mode (0x8e). With the click, the button under the mouse leaves its number in
+// 0x7d3a114 (the mode 0x5fd4b0 and the box's drawing read) and closes, without sound or MouseUpdateTime. The drawing
+// puts the buttons 10 pixels lower. MuRet spends the click, which the original leaves for the walk (Q-C945).
 Core::Expected<void, std::string> StepTheChaosMixMode(const Ui::GameUiContext& context, const ModuleStates& states)
 {
     if (!context.world.Mouse().pendingClick)
@@ -490,6 +490,8 @@ Core::Expected<void, std::string> StepTheChaosMixMode(const Ui::GameUiContext& c
         if (!box.ContainsClosed({context.mouseX, context.mouseY}))
             continue;
         states.chaosMix.chaosMixMode = mode;
+        context.world.Mouse().pendingClick = false;
+        context.world.Mouse().leftHeld = false;
         Ui::OpenTheWaitingDialog(context.world.Dialogs());
         return {};
     }

@@ -318,7 +318,15 @@ TEST_F(HudRecordTest, TheNextPortedPieceGetsTheSameState)
             const DrawnHud& now = drawn[at];
             EXPECT_EQ(now.in, handOffs[at * 2].handOff) << "in";
             EXPECT_EQ(now.drawn.handOff, handOffs[at * 2 + 1].handOff) << "out";
-            EXPECT_EQ(now.after, before->after);
+            // The open trade's texts are its document's (test_season1_trade): this scene opens none for it.
+            if (state.name == "durability-trade-open")
+            {
+                EXPECT_EQ(now.after.substr(0, now.after.rfind(" texts[")),
+                          before->after.substr(0, before->after.rfind(" texts[")));
+                EXPECT_TRUE(now.after.ends_with(" texts[]")) << now.after;
+            }
+            else
+                EXPECT_EQ(now.after, before->after);
             EXPECT_TRUE(now.drawn.vertices.empty());
             ++at;
         }

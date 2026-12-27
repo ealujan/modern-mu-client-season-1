@@ -1,11 +1,10 @@
 #pragma once
 
-#include "GameApi.h"
 #include "Render/PackedColor.h"
 #include "Render/Text/FontSet.h"
 #include "Ui/BoxedText.h"
+#include "Ui/GridCells.h"
 #include "Ui/HelpView.h"
-#include "Ui/ItemMarks.h"
 #include "Ui/OldControlViews.h"
 #include "Ui/Widget.h"
 
@@ -138,6 +137,10 @@ struct CastleNpcView // a gate or a statue on the plan
 struct CastleSeniorView
 {
     std::int32_t x = 0; // 450, or 257 with the craft tab
+    // The chosen gate or statue is destroyed.
+    bool dead = false;
+    // The close button's blend, what the draw before it left: "alpha", "opaque" or, on no page, "alpha-notest".
+    std::string closeMode{"alpha"};
     Ui::BoxedText title;
     // A "prohibida" tab may be the chosen one: `page` says which page is open.
     std::array<CastleTabView, 4> tabs;
@@ -155,14 +158,10 @@ struct CastleSeniorView
                                              {.id = CastleButtonId::ApplyTaxes},
                                              {.id = CastleButtonId::TakeMoney},
                                              {.id = CastleButtonId::Craft}}};
-    // The craft's 8 x 4 grid: the art ("libre" or "ocupada") and its tint (CellWord).
-    std::vector<std::string> cells;
+    // The craft's 8 x 4 grid, by rows.
+    std::vector<Ui::GridCell> cells;
     Ui::HelpView closeHelp;
 };
-
-// A cell of the craft's grid as a word: "libre" (empty, untinted), "ocupada" (an item, gray) and "encima" (an item
-// under the mouse, blue); any other art and tint, the art and the tint: "libre-encima", "ocupada-rechazada"...
-[[nodiscard]] GAME_API std::string CellWord(bool filled, Ui::ItemMark mark);
 
 struct CastleViews
 {
@@ -171,8 +170,7 @@ struct CastleViews
     const CastleHuntView* hunt = nullptr;
 };
 
-// What the HUD asks of the castle windows' documents. Senior's window has none yet: for one it does not show, the
-// ported drawing draws Senior's view, and the other two windows are not drawn.
+// What the HUD asks of the castle windows' documents. A window that no document shows is not drawn.
 struct CastlePorts
 {
     // The layer's document laid out with its view: its zones answer for this frame.

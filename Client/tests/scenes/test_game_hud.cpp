@@ -1,6 +1,8 @@
 #include "Core/Windows1252.h"
+#include "Hud/TradeView.h"
 #include "Hud/GameHud.h"
 #include "Hud/HeroNoticesView.h"
+#include "Hud/PersonalShopView.h"
 #include <map>
 
 #include "Hud/BarView.h"
@@ -2398,13 +2400,29 @@ TEST_F(GameHudTest, TheEighteenthChildDrawsTheWindowsInItsOrder)
         ++agreements;
         return std::optional<Client::Kernel::AgreementLayout>{};
     };
+    // And the personal shop.
+    int personalShops = 0;
+    world.States().personalShopPorts.show = [&personalShops](const Client::Hud::PersonalShopView&)
+    {
+        ++personalShops;
+        return std::optional<Client::Kernel::PersonalShopLayout>{};
+    };
+    // And the trade.
+    int trades = 0;
+    world.States().tradePorts.show = [&trades](const Client::Hud::TradeView&)
+    {
+        ++trades;
+        return std::optional<Client::Kernel::TradeLayout>{};
+    };
     GameHudContext context = Context();
     context.chosenServer = std::uint16_t{1};
     const auto drawn = Client::Hud::DrawTheHud(context, Client::Session::HudModuleStatesOf(context.world));
     ASSERT_TRUE(drawn.HasValue()) << drawn.Error();
+    EXPECT_EQ(trades, 1);
     EXPECT_EQ(shops, 1);
     EXPECT_EQ(vaults, 1);
     EXPECT_EQ(agreements, 1);
+    EXPECT_EQ(personalShops, 1);
     // Without the inventory window's 80 quads and 5 texts (632 and 152 before): its documents draw them (inventory Task
     // 4); and without the party window's and the commands' 61 quads (3 and 58, the texts' markers apart) and 20 texts
     // (552 and 147 before): their documents draw them (social Task 3); and without the guild's windows' 13 quads and 9
@@ -2416,14 +2434,15 @@ TEST_F(GameHudTest, TheEighteenthChildDrawsTheWindowsInItsOrder)
     // its document draws them (dialogs Task 15); at this height of 0 its box is its two edges, and its line "?".
     // Without the NPC shop's 124 quads and 2 texts (451 and 93 before): its document draws it (shop Task 6). Without
     // the warehouse's and window 0x2000's 132 quads and 16 texts (327 and 91 before): their documents draw them (shop
-    // Task 7); the quads and texts left are the same. Without the Devil Square window's 8 quads and 13 texts, the chips
-    // window's 4 and 9 and the castle registration's 8 and 12 (195 and 75 before): their documents draw them (events
-    // Tasks 4, 5 and 9). The rand() of their checks is the same.
-    EXPECT_EQ(QuadsOf(sprites).size(), 175u);
-    EXPECT_EQ(text.texts.size(), 41u);
+    // Task 7); the quads and texts left are the same. Without what documents draw now (195 and 75 before): the Devil
+    // Square window's 8 quads and 13 texts, the chips window's 4 and 9 and the castle registration's 8 and 12 (events
+    // Tasks 4, 5 and 9), the trade window's 74 and 13 (shop Task 10) and the personal shop's 35 and 3 (shop Task 11).
+    // The other quads and texts, and the rand() of their checks, are the same.
+    EXPECT_EQ(QuadsOf(sprites).size(), 66u);
+    EXPECT_EQ(text.texts.size(), 25u);
     // The rand() state apart, so the digest's re-baseline above cannot hide a change of the reads in it.
     EXPECT_EQ(random.State(), 0xaa1ad89cu);
-    EXPECT_EQ(DigestOf(sprites, text, random), 0x5b1af94848e6533aull);
+    EXPECT_EQ(DigestOf(sprites, text, random), 0xa4113960e5821a30ull);
 }
 
 // A %s without a 0 before the end of the 0x36 bytes would keep reading the heap (Q-C1403): it stops with the address.

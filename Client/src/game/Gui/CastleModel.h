@@ -3,6 +3,7 @@
 #include "CastleSiege/CastleWindowView.h"
 #include "GameApi.h"
 #include "Gui/CastleDocuments.h"
+#include "Gui/GridCellFields.h"
 #include "Gui/GuiModel.h"
 #include "Gui/ListBarFields.h"
 #include "Gui/OldWindowFields.h"
@@ -12,7 +13,7 @@
 #include <vector>
 
 // The model "castillo" of the castle windows' documents (CastleDocuments.h): what a document may read of a
-// CastleRegistrationView or a CastleHuntView.
+// CastleRegistrationView, a CastleHuntView or a CastleSeniorView.
 namespace Client::GameGui
 {
 struct CastleLineItem
@@ -28,6 +29,23 @@ struct CastleTabItem
     std::string text;
     std::string columns;
     std::string kind;
+    // Senior's: whether it is the page's, and its taller height.
+    std::string open{};
+    std::string tall{};
+};
+
+// A gate or a statue on Senior's plan.
+struct CastleNpcItem
+{
+    bool shown = false;
+    bool alive = false;
+    std::string chosen{};
+    std::string statue{};
+    std::string mode{};
+    float full = 0.0f;
+    float life = 0.0f;
+    float defense = 0.0f;
+    float recovery = 0.0f;
 };
 
 struct CastleHeaderItem
@@ -56,7 +74,8 @@ struct CastleRowItem
 };
 
 // What the documents show: the registration fills from `page` to `rows` and the button, the hunting ground `mode`, the
-// lines and everything after.
+// lines and the fields after `button`, Senior's window `page`, the title, the tabs, the lines and the fields from
+// `dead`.
 struct CastleFields
 {
     std::string page;
@@ -86,6 +105,12 @@ struct CastleFields
     std::string closeMode{"alpha"};
     bool closeHelpShown = false;
     std::string closeHelpText;
+    bool dead = false;
+    std::vector<CastleNpcItem> npcs;
+    std::vector<GridCellFields> cells;
+    std::array<std::string, 4> arrows{"normal", "normal", "normal", "normal"};
+    // By the button's number, from 1.
+    std::array<std::vector<OldButtonFields>, 7> seniorButtons;
 };
 
 class GAME_API CastleModel
@@ -105,6 +130,7 @@ public:
     // The fields from the view, each that differs from what the documents show marked Changed.
     void Fill(const CastleSiege::CastleRegistrationView& view);
     void Fill(const CastleSiege::CastleHuntView& view);
+    void Fill(const CastleSiege::CastleSeniorView& view);
 
 private:
     void Take(const CastleFields& fields);
@@ -112,6 +138,6 @@ private:
     Gui::GuiModel m_model{std::string(CastleModelName)};
     // What the documents show, and the records their lists read.
     CastleFields m_shown;
-    std::array<std::vector<Gui::GuiRecord>, 10> m_records;
+    std::array<std::vector<Gui::GuiRecord>, 19> m_records;
 };
 } // namespace Client::GameGui

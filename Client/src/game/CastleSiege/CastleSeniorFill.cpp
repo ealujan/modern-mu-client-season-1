@@ -8,14 +8,15 @@
 #include "Core/Windows1252.h"
 #include "Crt/SprintfFormat.h"
 #include "Kernel/NpcGrids.h"
-#include "Kernel/OwnCharacterRecord.h"
 #include "Kernel/WorldState.h"
 #include "Render/PackedColor.h"
 #include "Render/Text/FontSet.h"
 #include "Ui/ChatLogWindow.h"
 #include "Ui/GameHudContext.h"
 #include "Ui/GameWindowDrawing.h"
+#include "Ui/GridCells.h"
 #include "Ui/ItemMarks.h"
+#include "Ui/OldWindowBase.h"
 #include "Ui/PanelRegistry.h"
 #include "Ui/Widget.h"
 
@@ -23,6 +24,7 @@
 #include <bit>
 #include <cstddef>
 #include <cstdint>
+#include <span>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -35,6 +37,29 @@ constexpr std::int32_t Top = 65;
 constexpr Render::PackedColor White{0xffffffffu};
 constexpr Render::PackedColor Pink{0xff947bbbu};
 constexpr Render::PackedColor Black{0xff000000u};
+// The size the window's buttons are built with (0x661090).
+constexpr std::int32_t ButtonWidth = 49;
+constexpr std::int32_t ButtonHeight = 16;
+
+// What a page of the window fills: the game's context, the window, the documents' ports and the view.
+struct SeniorFill
+{
+    Ui::GameHudContext& context;
+    CastleSiege::CastleSeniorWindow& window;
+    const CastlePorts* ports = nullptr;
+    CastleSeniorView& view;
+};
+
+// The button of `id` at `at`, or where its zone of the laid out page puts it.
+Core::Expected<void, std::string> SeniorButton(const SeniorFill& fill, CastleButtonId id, Ui::Point at,
+                                               std::uint32_t label, std::int32_t state)
+{
+    const auto index = static_cast<std::size_t>(id) - static_cast<std::size_t>(CastleButtonId::NpcAct);
+    Ui::OldButton& button = fill.window.buttons.at(index);
+    const Ui::Point place = PlaceTheButton(fill.ports, CastleLayer::Senior, {.senior = &fill.view}, button, id,
+                                           {.x = at.x, .y = at.y, .width = ButtonWidth, .height = ButtonHeight});
+    return FillButton(fill.context, button, id, place.x, place.y, label, state, fill.view.buttons.at(index));
+}
 
 std::int32_t Signed(const CastleSiege::CastleData& data, std::uint32_t at)
 {
@@ -141,32 +166,29 @@ struct ChosenNpc
 };
 
 // The living record's buttons: repair and the upgrades.
-Core::Expected<void, std::string> NpcButtons(Ui::GameHudContext& context, CastleSiege::CastleSeniorWindow& window,
-                                             const CastleSiege::CastleData& data, ChosenNpc npc, CastleSeniorView& view)
+Core::Expected<void, std::string> NpcButtons(const SeniorFill& fill, const CastleSiege::CastleData& data, ChosenNpc npc)
 {
-    const auto x = view.x;
+    const auto x = fill.view.x;
     const bool full =
         Signed(data, npc.at + CastleSiege::RecordLife) == Signed(data, npc.at + CastleSiege::RecordMaxLife);
     const auto tier = CastleSiege::LifeLevelOf(data.U32(npc.at + CastleSiege::RecordType),
                                                Signed(data, npc.at + CastleSiege::RecordMaxLife));
-    if (auto button =
-            FillButton(context, window.buttons[0], CastleButtonId::NpcAct, x + 70, Top + (npc.statue ? 231 : 216),
-                       0x772f4d0, full ? CastleUi::Disabled : 0, view.buttons[0]);
+    if (auto button = SeniorButton(fill, CastleButtonId::NpcAct, {x + 70, Top + (npc.statue ? 231 : 216)}, 0x772f4d0,
+                                   full ? CastleUi::Disabled : 0);
         !button.HasValue())
         return button;
-    if (auto button = FillButton(context, window.buttons[1], CastleButtonId::UpgradeLife, x + 115, Top + 280, 0x772ea44,
-                                 tier == 3 ? CastleUi::Disabled : 0, view.buttons[1]);
+    if (auto button = SeniorButton(fill, CastleButtonId::UpgradeLife, {x + 115, Top + 280}, 0x772ea44,
+                                   tier == 3 ? CastleUi::Disabled : 0);
         !button.HasValue())
         return button;
-    if (auto button =
-            FillButton(context, window.buttons[2], CastleButtonId::UpgradeDefense, x + 115, Top + 298, 0x772ea44,
-                       CastleUi::DefenseLevel(data, npc.at) == 3 ? CastleUi::Disabled : 0, view.buttons[2]);
+    if (auto button = SeniorButton(fill, CastleButtonId::UpgradeDefense, {x + 115, Top + 298}, 0x772ea44,
+                                   CastleUi::DefenseLevel(data, npc.at) == 3 ? CastleUi::Disabled : 0);
         !button.HasValue())
         return button;
     if (!npc.statue)
         return {};
-    return FillButton(context, window.buttons[3], CastleButtonId::UpgradeRecovery, x + 115, Top + 316, 0x772ea44,
-                      CastleUi::RecoveryLevel(data, npc.at) == 3 ? CastleUi::Disabled : 0, view.buttons[3]);
+    return SeniorButton(fill, CastleButtonId::UpgradeRecovery, {x + 115, Top + 316}, 0x772ea44,
+                        CastleUi::RecoveryLevel(data, npc.at) == 3 ? CastleUi::Disabled : 0);
 }
 
 // The living record's numbers, and what each upgrade adds.
@@ -210,9 +232,10 @@ Core::Expected<void, std::string> NpcLines(Ui::GameHudContext& context, const Ca
 }
 
 // 0x663f40 (the gates) and 0x666650 (the statues).
-Core::Expected<void, std::string> Npcs(Ui::GameHudContext& context, CastleSiege::CastleSeniorWindow& window,
-                                       const CastleSiege::CastleData& data, bool statue, CastleSeniorView& view)
+Core::Expected<void, std::string> Npcs(const SeniorFill& fill, const CastleSiege::CastleData& data, bool statue)
 {
+    Ui::GameHudContext& context = fill.context;
+    CastleSeniorView& view = fill.view;
     view.page = statue ? "estatuas" : "puertas";
     Ui::WindowDrawing::SelectFont(context, Render::Text::FontKind::Bold);
     if (auto title = AddText(context, view.lines, "titulo", {Top + 6, view.x}, 0x772f278); !title.HasValue())
@@ -226,10 +249,10 @@ Core::Expected<void, std::string> Npcs(Ui::GameHudContext& context, CastleSiege:
     if (!CastleSiege::CastleData::Holds(npc.at, CastleSiege::NpcRecordBytes))
         return Core::Unexpected(std::string("el dibujo de Senior lee un registro fuera de 0x7d5c504..0x7d5c658"));
     Ui::WindowDrawing::SelectFont(context, Render::Text::FontKind::Normal);
-    if (data.bytes.at(npc.at + CastleSiege::RecordAlive - CastleSiege::CastleDataBase) == 0)
-        return FillButton(context, window.buttons[0], CastleButtonId::NpcAct, view.x + 70, Top + 188, 0x772f3a4, 0,
-                          view.buttons[0]);
-    if (auto buttons = NpcButtons(context, window, data, npc, view); !buttons.HasValue())
+    view.dead = data.bytes.at(npc.at + CastleSiege::RecordAlive - CastleSiege::CastleDataBase) == 0;
+    if (view.dead)
+        return SeniorButton(fill, CastleButtonId::NpcAct, {view.x + 70, Top + 188}, 0x772f3a4, 0);
+    if (auto buttons = NpcButtons(fill, data, npc); !buttons.HasValue())
         return buttons;
     return NpcLines(context, data, npc, view);
 }
@@ -242,9 +265,12 @@ struct Arrow
 };
 
 // 0x668230's arrows: the release moves the tax, and the first arrow under it spends it.
-std::string TaxArrow(Ui::GameHudContext& context, CastleSiege::CastleData& data, std::int32_t x, Arrow arrow)
+std::string TaxArrow(const SeniorFill& fill, CastleSiege::CastleData& data, int index, Arrow arrow)
 {
-    const bool hit = Ui::MouseInRect(context.mouse.x, context.mouse.y, x, arrow.y, 13, 13, 1);
+    Ui::GameHudContext& context = fill.context;
+    const Ui::Rect box = Placed(fill.ports, CastleLayer::Senior, {.senior = &fill.view}, "flecha", index,
+                                {.x = fill.view.x + 157, .y = arrow.y, .width = 13, .height = 13});
+    const bool hit = Ui::MouseInRect(context.mouse.x, context.mouse.y, box.x, box.y, box.width, box.height, 1);
     const std::string look = context.world.Mouse().pendingClick && hit ? "apretada" : "normal";
     bool& released = context.world.Mouse().releasedClick;
     if (!released || !hit)
@@ -259,9 +285,10 @@ std::string TaxArrow(Ui::GameHudContext& context, CastleSiege::CastleData& data,
     return look;
 }
 
-Core::Expected<void, std::string> TaxRates(Ui::GameHudContext& context, CastleSiege::CastleData& data,
-                                           CastleSeniorView& view)
+Core::Expected<void, std::string> TaxRates(const SeniorFill& fill, CastleSiege::CastleData& data)
 {
+    Ui::GameHudContext& context = fill.context;
+    CastleSeniorView& view = fill.view;
     const auto x = view.x;
     Ui::WindowDrawing::SelectFont(context, Render::Text::FontKind::Bold);
     if (auto title = AddText(context, view.lines, "titulo", {Top + 7, x + 30}, 0x773040c); !title.HasValue())
@@ -271,7 +298,7 @@ Core::Expected<void, std::string> TaxRates(Ui::GameHudContext& context, CastleSi
                                        {CastleSiege::StoreTaxAt, Top + 47, true},
                                        {CastleSiege::StoreTaxAt, Top + 59, false}}};
     for (std::size_t i = 0; i < arrows.size(); ++i)
-        view.arrows[i] = TaxArrow(context, data, x + 157, arrows[i]);
+        view.arrows[i] = TaxArrow(fill, data, static_cast<int>(i), arrows[i]);
     Ui::WindowDrawing::SelectFont(context, Render::Text::FontKind::Normal);
     if (auto line = AddFormatted(context, view.lines, "impuesto-caos", {Top + 30, view.x, 175}, 0x7730538,
                                  data.U32(CastleSiege::ServerChaosTaxAt), data.U32(CastleSiege::ChaosTaxAt));
@@ -294,9 +321,10 @@ Core::Expected<void, std::string> Paragraph(Ui::GameHudContext& context, CastleS
 }
 
 // The castle's money and its withdrawal.
-Core::Expected<void, std::string> Money(Ui::GameHudContext& context, CastleSiege::CastleSeniorWindow& window,
-                                        const CastleSiege::CastleData& data, CastleSeniorView& view)
+Core::Expected<void, std::string> Money(const SeniorFill& fill, const CastleSiege::CastleData& data)
 {
+    Ui::GameHudContext& context = fill.context;
+    CastleSeniorView& view = fill.view;
     context.hud.textColors.text = White;
     const auto money = data.U64(CastleSiege::CastleMoneyAt);
     if (auto line = AddFormatted(context, view.lines, "dinero", {Top + 236, view.x}, 0x773121c,
@@ -304,8 +332,8 @@ Core::Expected<void, std::string> Money(Ui::GameHudContext& context, CastleSiege
         !line.HasValue())
         return line;
     Ui::WindowDrawing::SelectFont(context, Render::Text::FontKind::Normal);
-    if (auto button = FillButton(context, window.buttons[5], CastleButtonId::TakeMoney, view.x + 70, Top + 256,
-                                 0x76ce66c, window.buttons[5].base.state, view.buttons[5]);
+    if (auto button = SeniorButton(fill, CastleButtonId::TakeMoney, {view.x + 70, Top + 256}, 0x76ce66c,
+                                   fill.window.buttons[5].base.state);
         !button.HasValue())
         return button;
     Ui::WindowDrawing::SelectFont(context, Render::Text::FontKind::Bold);
@@ -314,12 +342,13 @@ Core::Expected<void, std::string> Money(Ui::GameHudContext& context, CastleSiege
 }
 
 // 0x668230.
-Core::Expected<void, std::string> Taxes(Ui::GameHudContext& context, CastleSiege::CastleSeniorWindow& window,
-                                        CastleSiege::CastleData& data, CastleSeniorView& view)
+Core::Expected<void, std::string> Taxes(const SeniorFill& fill, CastleSiege::CastleData& data)
 {
+    Ui::GameHudContext& context = fill.context;
+    CastleSeniorView& view = fill.view;
     view.page = "impuestos";
     context.hud.textColors = {.text = White};
-    if (auto rates = TaxRates(context, data, view); !rates.HasValue())
+    if (auto rates = TaxRates(fill, data); !rates.HasValue())
         return rates;
     constexpr std::array<std::uint32_t, 3> Labels{0x7730790, 0x77308bc, 0x77309e8};
     for (std::size_t i = 0; i < Labels.size(); ++i)
@@ -330,34 +359,30 @@ Core::Expected<void, std::string> Taxes(Ui::GameHudContext& context, CastleSiege
         AddPlain(context, view, "nota-" + std::to_string(i + 1), view.x + (i == 0 ? 20 : 26),
                  Top + 75 + static_cast<std::int32_t>(i) * 13, line.Value());
     }
-    if (auto button = FillButton(context, window.buttons[4], CastleButtonId::ApplyTaxes, view.x + 70, Top + 116,
-                                 0x770e1f4, window.buttons[4].base.state, view.buttons[4]);
+    if (auto button = SeniorButton(fill, CastleButtonId::ApplyTaxes, {view.x + 70, Top + 116}, 0x770e1f4,
+                                   fill.window.buttons[4].base.state);
         !button.HasValue())
         return button;
     Ui::WindowDrawing::SelectFont(context, Render::Text::FontKind::Bold);
     context.hud.textColors.text = Pink;
     if (auto notes = Paragraph(context, view, "explicacion", Top + 136, 6, 0x7730b14); !notes.HasValue())
         return notes;
-    return Money(context, window, data, view);
+    return Money(fill, data);
 }
 
-// Each cell's art by its item, and its tint by its warning: a warning without a kind keeps the previous cell's.
+// The 8 x 4 cells the craft shows of the chaos box's; white holds before the first.
 void Cells(const Kernel::NpcGrids& grids, CastleSeniorView& view)
 {
     constexpr std::size_t Count = 8 * 4;
     Ui::ItemMark mark = Ui::ItemMark::Normal;
-    for (std::size_t i = 0; i < Count; ++i)
-    {
-        const Kernel::ItemState& item = grids.chaosBox[i];
-        mark = Ui::ItemMarkOf(item, mark);
-        view.cells.push_back(CellWord(item.id != Kernel::EmptyOwnItemId, mark));
-    }
+    view.cells = Ui::GridCellsOf(std::span(grids.chaosBox).first(Count), mark);
 }
 
 // 0x668d50.
-Core::Expected<void, std::string> Craft(Ui::GameHudContext& context, CastleSiege::CastleSeniorWindow& window,
-                                        CastleSeniorView& view)
+Core::Expected<void, std::string> Craft(const SeniorFill& fill)
 {
+    Ui::GameHudContext& context = fill.context;
+    CastleSeniorView& view = fill.view;
     view.page = "mezcla";
     context.hud.textColors = {.text = White};
     Ui::WindowDrawing::SelectFont(context, Render::Text::FontKind::Bold);
@@ -381,8 +406,8 @@ Core::Expected<void, std::string> Craft(Ui::GameHudContext& context, CastleSiege
                                 0x773586c + static_cast<std::uint32_t>(i) * 300);
             !line.HasValue())
             return line;
-    return FillButton(context, window.buttons[6], CastleButtonId::Craft, view.x + 70, Top + 216, 0x76e8670,
-                      window.buttons[6].base.state, view.buttons[6]);
+    return SeniorButton(fill, CastleButtonId::Craft, {view.x + 70, Top + 216}, 0x76e8670,
+                        fill.window.buttons[6].base.state);
 }
 
 // 0x6694c0, the tabs.
@@ -407,11 +432,24 @@ Core::Expected<void, std::string> Tabs(Ui::GameHudContext& context, std::int32_t
     view.fourthTabTall = tab == 2;
     return {};
 }
+
+// The blend the close button goes out in: a craft's or a destroyed record's button, drawn last, leaves it opaque
+// unless it is disabled; a page ends in alpha, and no page in alpha without its test, as the lines under the tabs.
+std::string CloseBlendOf(const CastleSeniorView& view)
+{
+    if (view.page.empty())
+        return "alpha-notest";
+    const std::size_t last = view.page == "mezcla" ? 6 : 0;
+    const bool buttonLast = view.page == "mezcla" || view.dead;
+    const CastleButtonView& button = view.buttons.at(last);
+    return buttonLast && button.shown && button.look.kind != "deshabilitado" ? "opaque" : "alpha";
+}
 } // namespace
 
 // 0x6694c0.
 Core::Expected<void, std::string> FillTheSenior(Ui::GameHudContext& context, CastleSiege::CastleSeniorWindow& window,
-                                                CastleSiege::CastleData& data, std::int32_t tab, CastleSeniorView& view)
+                                                CastleSiege::CastleData& data, std::int32_t tab, CastleSeniorView& view,
+                                                const CastlePorts* ports)
 {
     view = {};
     view.x = tab == 3 ? 257 : 450;
@@ -423,17 +461,20 @@ Core::Expected<void, std::string> FillTheSenior(Ui::GameHudContext& context, Cas
         return back;
     if (auto tabs = Tabs(context, tab, view); !tabs.HasValue())
         return tabs;
+    const SeniorFill fill{.context = context, .window = window, .ports = ports, .view = view};
     Core::Expected<void, std::string> body;
     if (tab == 0 || tab == 1)
-        body = Npcs(context, window, data, tab == 1, view);
+        body = Npcs(fill, data, tab == 1);
     else if (tab == 2)
-        body = Taxes(context, window, data, view);
+        body = Taxes(fill, data);
     else if (tab == 3)
-        body = Craft(context, window, view);
+        body = Craft(fill);
     if (!body.HasValue())
         return body;
-    return FillClose(
-        context, {.x = view.x + 25, .y = CastleUi::CloseY, .width = CastleUi::CloseSize, .height = CastleUi::CloseSize},
-        view.closeHelp);
+    view.closeMode = CloseBlendOf(view);
+    const Ui::Rect close =
+        Placed(ports, CastleLayer::Senior, {.senior = &view}, "cerrar", -1,
+               {.x = view.x + 25, .y = CastleUi::CloseY, .width = CastleUi::CloseSize, .height = CastleUi::CloseSize});
+    return FillClose(context, close, view.closeHelp);
 }
 } // namespace Client::CastleSiege::CastleDraw

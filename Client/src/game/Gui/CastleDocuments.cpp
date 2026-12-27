@@ -5,6 +5,8 @@
 #include "Core/Expected.h"
 #include "Core/Log.h"
 #include "Gui/DocumentLayers.h"
+#include "Gui/GridCellFields.h"
+#include "Gui/NpcWindowFields.h"
 #include "Gui/GuiBox.h"
 #include "Gui/GuiHost.h"
 #include "Gui/GuiModel.h"
@@ -37,11 +39,14 @@ using CastleSiege::CastleButtonView;
 using CastleSiege::CastleHuntView;
 using CastleSiege::CastleLayer;
 using CastleSiege::CastleRegistrationView;
+using CastleSiege::CastleSeniorView;
+using Records = std::array<std::vector<Gui::GuiRecord>, 19>;
 using CastleSiege::CastleTextView;
 
-constexpr std::array<std::string_view, 8> CastleZones{"ventana", "solapa",  "solapa-clic",  "boton",
-                                                      "lista",   "casilla", "casilla-clic", "cerrar"};
-// The close button's blend: what the draw before it left in the batch.
+constexpr std::array<std::string_view, 15> CastleZones{
+    "ventana", "solapa",      "solapa-clic", "boton",        "lista",      "casilla", "casilla-clic", "cerrar",
+    "puerta",  "puerta-clic", "estatua",     "estatua-clic", "plano-clic", "flecha",  "grilla"};
+// A disabled button's kind.
 constexpr std::string_view Disabled = "deshabilitado";
 
 constexpr auto EachLine = [](auto& item, const CastleLineItem& other, auto& visit)
@@ -57,6 +62,21 @@ constexpr auto EachTab = [](auto& item, const CastleTabItem& other, auto& visit)
     visit("text", item.text, other.text);
     visit("columns", item.columns, other.columns);
     visit("kind", item.kind, other.kind);
+    visit("open", item.open, other.open);
+    visit("tall", item.tall, other.tall);
+};
+
+constexpr auto EachNpc = [](auto& item, const CastleNpcItem& other, auto& visit)
+{
+    visit("shown", item.shown, other.shown);
+    visit("alive", item.alive, other.alive);
+    visit("chosen", item.chosen, other.chosen);
+    visit("statue", item.statue, other.statue);
+    visit("mode", item.mode, other.mode);
+    visit("full", item.full, other.full);
+    visit("life", item.life, other.life);
+    visit("defense", item.defense, other.defense);
+    visit("recovery", item.recovery, other.recovery);
 };
 
 constexpr auto EachHeader = [](auto& item, const CastleHeaderItem& other, auto& visit)
@@ -87,8 +107,23 @@ struct EachRow
 };
 
 template <typename Visit>
-void EachField(CastleFields& shown, const CastleFields& view, std::array<std::vector<Gui::GuiRecord>, 10>& records,
-               Visit& visit)
+void EachSeniorField(CastleFields& shown, const CastleFields& view, Records& records, Visit& visit)
+{
+    constexpr std::array<std::string_view, 4> ArrowNames{"arrow0", "arrow1", "arrow2", "arrow3"};
+    constexpr std::array<std::string_view, 7> ButtonNames{
+        "actButton", "lifeButton", "defenseButton", "recoveryButton", "applyButton", "moneyButton", "craftButton"};
+    visit("dead", shown.dead, view.dead);
+    visit("npcs", ListOf<CastleNpcItem, decltype(EachNpc)>(shown.npcs, records[10]), view.npcs);
+    visit("cells", ListOf<GridCellFields, EachGridCellField>(shown.cells, records[11]), view.cells);
+    for (std::size_t arrow = 0; arrow < ArrowNames.size(); ++arrow)
+        visit(ArrowNames[arrow], shown.arrows[arrow], view.arrows[arrow]);
+    for (std::size_t button = 0; button < ButtonNames.size(); ++button)
+        visit(ButtonNames[button],
+              ListOf<OldButtonFields, EachButtonField>(shown.seniorButtons[button], records[12 + button]),
+              view.seniorButtons[button]);
+}
+
+template <typename Visit> void EachField(CastleFields& shown, const CastleFields& view, Records& records, Visit& visit)
 {
     visit("page", shown.page, view.page);
     visit("mode", shown.mode, view.mode);
@@ -117,6 +152,7 @@ void EachField(CastleFields& shown, const CastleFields& view, std::array<std::ve
     visit("closeMode", shown.closeMode, view.closeMode);
     visit("closeHelpShown", shown.closeHelpShown, view.closeHelpShown);
     visit("closeHelpText", shown.closeHelpText, view.closeHelpText);
+    EachSeniorField(shown, view, records, visit);
 }
 
 std::string ColumnsOf(const Ui::BoxedText& text)
@@ -135,7 +171,7 @@ std::vector<OldButtonFields> ButtonOf(const CastleButtonView& button)
 
 // What the batch holds when the close button is drawn: the last shown button leaves it opaque, a disabled one in alpha,
 // and without a button it keeps drawing without the alpha test.
-std::string CloseModeOf(const CastleButtonView& button, std::string_view withoutOne)
+std::string CloseModeAfter(const CastleButtonView& button, std::string_view withoutOne)
 {
     if (!button.shown)
         return std::string(withoutOne);
@@ -194,7 +230,7 @@ CastleFields FieldsOf(const CastleRegistrationView& view)
         }
     }
     fields.button = ButtonOf(view.button);
-    fields.closeMode = CloseModeOf(view.button, "alpha-notest");
+    fields.closeMode = CloseModeAfter(view.button, "alpha-notest");
     fields.closeHelpShown = view.closeHelp.shown;
     fields.closeHelpText = view.closeHelp.text;
     return fields;
@@ -217,26 +253,95 @@ CastleFields FieldsOf(const CastleHuntView& view)
     fields.plusButton = ButtonOf(view.buttons[1]);
     fields.minusButton = ButtonOf(view.buttons[2]);
     fields.enterButton = ButtonOf(view.buttons[3]);
-    fields.closeMode = CloseModeOf(view.buttons[3], "alpha");
+    fields.closeMode = CloseModeAfter(view.buttons[3], "alpha");
     fields.closeHelpShown = view.closeHelp.shown;
     fields.closeHelpText = view.closeHelp.text;
     return fields;
 }
 
-// The layer's document, or none.
-std::optional<std::size_t> DocumentOf(CastleLayer layer)
+std::string YesOrNo(bool value)
 {
-    if (layer == CastleLayer::Registration)
+    return value ? "si" : "no";
+}
+
+// The page's tab: the craft's page is the fourth with or without permission, and no page is none.
+std::size_t OpenTab(const std::string& page)
+{
+    if (page == "puertas")
         return 0;
+    if (page == "estatuas")
+        return 1;
+    if (page == "impuestos")
+        return 2;
+    return page.empty() ? 4 : 3;
+}
+
+void TakeTheTabs(CastleFields& fields, const CastleSeniorView& view)
+{
+    const std::size_t open = OpenTab(view.page);
+    for (std::size_t tab = 0; tab < view.tabs.size(); ++tab)
+    {
+        const CastleSiege::CastleTabView& shown = view.tabs[tab];
+        fields.tabs.push_back({.text = shown.label.text,
+                               .columns = ColumnsOf(shown.label),
+                               .kind = shown.kind,
+                               .open = tab == open ? "elegida" : "normal",
+                               .tall = YesOrNo(tab == 3 ? view.fourthTabTall : tab == open)});
+    }
+}
+
+// The art goes in alpha until the first living record's bars leave the blend opaque.
+void TakeTheNpcs(CastleFields& fields, const std::vector<CastleSiege::CastleNpcView>& npcs)
+{
+    bool opaque = false;
+    for (const CastleSiege::CastleNpcView& npc : npcs)
+    {
+        opaque = opaque || npc.alive;
+        fields.npcs.push_back({.shown = npc.shown,
+                               .alive = npc.alive,
+                               .chosen = YesOrNo(npc.chosen),
+                               .statue = YesOrNo(npc.statue),
+                               .mode = opaque ? "opaque" : "alpha-notest",
+                               .full = npc.full,
+                               .life = npc.life,
+                               .defense = npc.defense,
+                               .recovery = npc.recovery});
+    }
+}
+
+CastleFields FieldsOf(const CastleSeniorView& view)
+{
+    CastleFields fields;
+    fields.page = view.page;
+    fields.title = view.title.text;
+    fields.titleColumns = ColumnsOf(view.title);
+    TakeTheTabs(fields, view);
+    TakeTheLines(fields, view.lines);
+    fields.dead = view.dead;
+    TakeTheNpcs(fields, view.npcs);
+    fields.cells = GridCellFieldsOf(view.cells);
+    fields.arrows = view.arrows;
+    for (std::size_t button = 0; button < view.buttons.size(); ++button)
+        fields.seniorButtons[button] = ButtonOf(view.buttons[button]);
+    fields.closeMode = view.closeMode;
+    fields.closeHelpShown = view.closeHelp.shown;
+    fields.closeHelpText = view.closeHelp.text;
+    return fields;
+}
+
+// The layer's document.
+std::size_t DocumentOf(CastleLayer layer)
+{
     if (layer == CastleLayer::Hunt)
         return 1;
-    return std::nullopt;
+    return layer == CastleLayer::Senior ? 2 : 0;
 }
 
 bool HasTheView(CastleLayer layer, const CastleSiege::CastleViews& views)
 {
     return (layer == CastleLayer::Registration && views.registration != nullptr) ||
-           (layer == CastleLayer::Hunt && views.hunt != nullptr);
+           (layer == CastleLayer::Hunt && views.hunt != nullptr) ||
+           (layer == CastleLayer::Senior && views.senior != nullptr);
 }
 } // namespace
 
@@ -260,6 +365,11 @@ void CastleModel::Place(const CastleSiege::CastleViews& views)
         fields.page = views.registration->page;
     if (views.hunt != nullptr)
         fields.mode = views.hunt->mode;
+    if (views.senior != nullptr)
+    {
+        fields.page = views.senior->page;
+        fields.dead = views.senior->dead;
+    }
     Take(fields);
 }
 
@@ -269,6 +379,11 @@ void CastleModel::Fill(const CastleRegistrationView& view)
 }
 
 void CastleModel::Fill(const CastleHuntView& view)
+{
+    Take(FieldsOf(view));
+}
+
+void CastleModel::Fill(const CastleSeniorView& view)
 {
     Take(FieldsOf(view));
 }
@@ -294,22 +409,38 @@ CastleDocuments::CastleDocuments() : m_model(std::make_unique<CastleModel>()) {}
 
 CastleDocuments::~CastleDocuments() = default;
 
+CastleDocuments::LaidOut CastleDocuments::LayoutOf(CastleLayer layer, const CastleSiege::CastleViews& views,
+                                                   const Render::CanvasTransform& canvas)
+{
+    LaidOut layout{.document = DocumentOf(layer), .page = {}, .mode = {}, .canvas = canvas};
+    if (layer == CastleLayer::Registration)
+        layout.page = views.registration->page;
+    else if (layer == CastleLayer::Hunt)
+        layout.mode = views.hunt->mode;
+    else
+    {
+        layout.page = views.senior->page;
+        layout.dead = views.senior->dead;
+    }
+    return layout;
+}
+
 void CastleDocuments::Place(CastleLayer layer, const CastleSiege::CastleViews& views,
                             const Render::CanvasTransform& canvas)
 {
-    const std::optional<std::size_t> document = DocumentOf(layer);
-    if (!document.has_value() || !HasTheView(layer, views))
+    if (!HasTheView(layer, views))
+        return;
+    LaidOut layout = LayoutOf(layer, views, canvas);
+    if (m_laidOut == layout)
         return;
     m_model->Place(views);
-    m_layers->Show(*document, canvas);
+    m_layers->Show(layout.document, canvas);
+    m_laidOut = std::move(layout);
 }
 
 bool CastleDocuments::Show(CastleLayer layer, const CastleSiege::CastleViews& views,
                            const Render::CanvasTransform& canvas)
 {
-    const std::optional<std::size_t> document = DocumentOf(layer);
-    if (!document.has_value())
-        return false;
     if (!HasTheView(layer, views))
     {
         m_log->Warning("the castle windows have no view for layer {}", static_cast<int>(layer));
@@ -317,24 +448,23 @@ bool CastleDocuments::Show(CastleLayer layer, const CastleSiege::CastleViews& vi
     }
     if (layer == CastleLayer::Registration)
         m_model->Fill(*views.registration);
-    else
+    else if (layer == CastleLayer::Hunt)
         m_model->Fill(*views.hunt);
-    m_layers->Show(*document, canvas);
+    else
+        m_model->Fill(*views.senior);
+    m_laidOut = LayoutOf(layer, views, canvas);
+    m_layers->Show(m_laidOut->document, canvas);
     return true;
 }
 
 void CastleDocuments::Draw(CastleLayer layer, const Render::CanvasTransform& canvas, Render::GuiDrawList& list)
 {
-    if (const std::optional<std::size_t> document = DocumentOf(layer))
-        m_layers->Draw(*document, canvas, list);
+    m_layers->Draw(DocumentOf(layer), canvas, list);
 }
 
 std::optional<Ui::Rect> CastleDocuments::Zone(CastleLayer layer, std::string_view zone, int index) const
 {
-    const std::optional<std::size_t> document = DocumentOf(layer);
-    if (!document.has_value())
-        return std::nullopt;
-    const std::optional<Gui::GuiBox> box = m_layers->ZoneBox(*document, zone, index);
+    const std::optional<Gui::GuiBox> box = m_layers->ZoneBox(DocumentOf(layer), zone, index);
     if (!box.has_value())
         return std::nullopt;
     return RectOf(*box);

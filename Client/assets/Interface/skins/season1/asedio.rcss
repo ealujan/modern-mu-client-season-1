@@ -1,8 +1,9 @@
 /*
- * season1's castle windows (asedio-registro.rml and asedio-caza.rml, on the Right canvas): one dp is a reference unit,
- * and every place is the ported drawing's own number. The documents take no input: the game keeps every press, and
- * reads the places it lights and clicks from the zones (mu-zone): `ventana`, `solapa` and `solapa-clic` (0 to 2),
- * `boton` (the button's number), `lista`, `casilla`, `casilla-clic` and `cerrar`.
+ * season1's castle windows (asedio-registro.rml, asedio-caza.rml and asedio-senior.rml, on the Right canvas): one dp is
+ * a reference unit, and every place is the ported drawing's own number. The documents take no input: the game keeps
+ * every press, and reads the places it lights and clicks from the zones (mu-zone): `ventana`, `solapa` and
+ * `solapa-clic` (0 to 2 in the registration, 0 to 3 in Senior), `boton` (the button's number), `lista`, `casilla`,
+ * `casilla-clic` and `cerrar`; and Senior's `puerta`, `estatua`, their `-clic`, `plano-clic`, `flecha` and `grilla`.
  *
  * A page's lines take their top here, by their slot; a list's headers, rows and columns come from the model, inside
  * the box of `lista`. A tab is `elegida` or `normal`; a row is `elegida`, `inscripta` or neither.
@@ -102,3 +103,139 @@ mu-img, mu-rect, mu-text, mu-help, div {
 #close { left: 475dp; top: 395dp; width: 24dp; height: 24dp; }
 #close .art { left: 0dp; top: 0dp; width: 24dp; height: 24dp; }
 #close-help { left: 0dp; top: -13dp; }
+
+/*
+ * Senior's window (asedio-senior.rml). Every place counts from `#senior`, the window: the craft's page moves it to the
+ * left of the inventory. `place` is the open page and `dead` whether the chosen gate or statue is destroyed.
+ */
+#senior { left: 450dp; top: 0dp; width: 190dp; height: 433dp; }
+#senior[place="mezcla"], #senior[place="sin-permiso"] { left: 257dp; }
+#senior-back-top { left: 0dp; top: 0dp; width: 190dp; height: 256dp; }
+#senior-back-bottom { left: 0dp; top: 256dp; width: 190dp; height: 177dp; }
+#senior-title { left: 0dp; top: 15dp; }
+
+/* The tabs: the open one stands 2 units higher; the fourth is tall while the third is open. */
+.stab { top: 50dp; width: 40dp; height: 16dp; }
+.stab-art { left: 0dp; top: 0dp; width: 40dp; height: 16dp; }
+/* A tab's text is tinted as its art is. */
+.stab-art, .stab-text { mu-tint: 0.6 0.6 0.6 1; }
+.stab-text { left: 0dp; top: 4dp; }
+.stab[open="elegida"] { top: 48dp; }
+.stab[open="elegida"] .stab-art, .stab[open="elegida"] .stab-text { mu-tint: 1 1 1 1; }
+.stab[open="elegida"] .stab-text { top: 5dp; }
+.stab[tall="si"], .stab[tall="si"] .stab-art { height: 18dp; }
+.stab[kind="prohibida"] .stab-art, .stab[kind="prohibida"] .stab-text { mu-tint: 1 0 0 1; }
+.stab-click { top: 50dp; width: 40dp; height: 16dp; }
+.stab-line { top: 65dp; width: 40dp; height: 1dp; mu-tint: #92908dff; }
+.stab[row="0"], .stab-click[row="0"], .stab-line[row="0"] { left: 15dp; }
+.stab[row="1"], .stab-click[row="1"], .stab-line[row="1"] { left: 55dp; }
+.stab[row="2"], .stab-click[row="2"], .stab-line[row="2"] { left: 95dp; }
+.stab[row="3"], .stab-click[row="3"], .stab-line[row="3"] { left: 135dp; }
+
+/* The plan and its gates and statues, each with its bars and, 4 units under its art, what the game clicks. */
+#plan { left: 15dp; top: 83dp; width: 160dp; height: 165dp; }
+#plan-click { left: 15dp; top: 87dp; width: 160dp; height: 165dp; }
+.puerta, .estatua { width: 24dp; height: 24dp; }
+.puerta[row="0"] { left: 82dp; top: 118dp; }
+.puerta[row="1"] { left: 64dp; top: 166dp; }
+.puerta[row="2"] { left: 100dp; top: 166dp; }
+.puerta[row="3"] { left: 48dp; top: 218dp; }
+.puerta[row="4"] { left: 82dp; top: 218dp; }
+.puerta[row="5"] { left: 116dp; top: 218dp; }
+.estatua[row="0"] { left: 82dp; top: 103dp; }
+.estatua[row="1"] { left: 82dp; top: 148dp; }
+.estatua[row="2"] { left: 64dp; top: 193dp; }
+.estatua[row="3"] { left: 100dp; top: 193dp; }
+.icon { left: 0dp; top: 0dp; width: 24dp; height: 24dp; }
+.npc-click { left: 0dp; top: 4dp; width: 24dp; height: 24dp; }
+.full { left: 0dp; top: -10dp; height: 3dp; }
+.life { left: 0dp; top: -10dp; width: 1dp; height: 3dp; mu-tint: #ff0000ff; }
+.defense, .defense-back { left: 0dp; top: -5dp; height: 3dp; }
+.defense-back, .recovery-back { width: 24dp; height: 3dp; }
+.defense { mu-tint: #00ff00ff; }
+[statue="si"] .full, [statue="si"] .life { top: -15dp; }
+[statue="si"] .defense, [statue="si"] .defense-back { top: -10dp; }
+.recovery, .recovery-back { left: 0dp; top: -5dp; height: 3dp; }
+.recovery { mu-tint: #ffff00ff; }
+.edge { mu-tint: #000000ff; }
+.edge-top, .edge-bottom { left: 0dp; width: 24dp; height: 1dp; }
+.edge-top { top: -10dp; }
+.edge-bottom { top: -7dp; }
+.edge-left, .edge-right { top: -10dp; width: 1dp; height: 3dp; }
+.edge-left { left: 0dp; }
+.edge-right { left: 24dp; }
+
+.senior-button { width: 49dp; height: 16dp; }
+#act { left: 70dp; top: 281dp; }
+#senior[place="estatuas"] #act { top: 296dp; }
+#senior[dead="si"] #act { top: 253dp; }
+#life { left: 115dp; top: 345dp; }
+#defense { left: 115dp; top: 363dp; }
+#recovery { left: 115dp; top: 381dp; }
+#apply { left: 70dp; top: 181dp; }
+#money { left: 70dp; top: 321dp; }
+#craft { left: 70dp; top: 281dp; }
+
+.separator { left: 0dp; width: 190dp; height: 10dp; }
+#separator-npc { top: 305dp; }
+#senior[place="estatuas"] #separator-npc { top: 317dp; }
+#separator-money { top: 281dp; }
+
+/* The taxes' two rates, each with its arrows. */
+.rate-back { left: 20dp; width: 140dp; height: 24dp; }
+#rate-back-chaos { top: 87dp; }
+#rate-back-store { top: 112dp; }
+.arrow { left: 157dp; width: 13dp; height: 13dp; }
+.arrow-art { left: 0dp; top: 0dp; width: 13dp; height: 13dp; }
+#arrow-0 { top: 87dp; }
+#arrow-1 { top: 99dp; }
+#arrow-2 { top: 112dp; }
+#arrow-3 { top: 124dp; }
+
+#grid { left: 15dp; top: 112dp; width: 160dp; height: 80dp; }
+
+#senior-close { left: 25dp; top: 395dp; width: 24dp; height: 24dp; }
+#senior-close .art { left: 0dp; top: 0dp; width: 24dp; height: 24dp; }
+.senior-help { left: 0dp; top: -13dp; }
+
+/* A page's lines, by their slot. */
+.sl { left: 0dp; }
+.sl[slot="titulo"] { top: 71dp; }
+.sl[slot="vida"] { top: 253dp; }
+.sl[slot="defensa"] { top: 267dp; }
+.sl[slot="recuperacion"] { top: 281dp; }
+.sl[slot="mejora"] { top: 324dp; }
+.sl[slot="mejora-vida"] { left: 30dp; top: 348dp; }
+.sl[slot="mejora-defensa"] { left: 30dp; top: 366dp; }
+.sl[slot="mejora-recuperacion"] { left: 30dp; top: 383dp; }
+#senior[place="estatuas"] .sl[slot="mejora"] { top: 332dp; }
+#senior[place="estatuas"] .sl[slot="mejora-vida"] { top: 349dp; }
+#senior[place="impuestos"] .sl[slot="titulo"] { left: 30dp; top: 72dp; }
+.sl[slot="impuesto-caos"] { top: 95dp; }
+.sl[slot="impuesto-tienda"] { top: 120dp; }
+#senior[place="impuestos"] .sl[slot="nota-1"] { left: 20dp; top: 140dp; }
+#senior[place="impuestos"] .sl[slot="nota-2"] { left: 26dp; top: 153dp; }
+#senior[place="impuestos"] .sl[slot="nota-3"] { left: 26dp; top: 166dp; }
+.sl[slot="explicacion-1"], .sl[slot="explicacion-2"], .sl[slot="explicacion-3"], .sl[slot="explicacion-4"],
+.sl[slot="explicacion-5"], .sl[slot="explicacion-6"], .sl[slot="retiro-1"], .sl[slot="retiro-2"],
+.sl[slot="retiro-3"] { left: 15dp; }
+.sl[slot="explicacion-1"] { top: 201dp; }
+.sl[slot="explicacion-2"] { top: 213dp; }
+.sl[slot="explicacion-3"] { top: 225dp; }
+.sl[slot="explicacion-4"] { top: 237dp; }
+.sl[slot="explicacion-5"] { top: 249dp; }
+.sl[slot="explicacion-6"] { top: 261dp; }
+.sl[slot="dinero"] { top: 301dp; }
+.sl[slot="retiro-1"] { top: 347dp; }
+.sl[slot="retiro-2"] { top: 359dp; }
+.sl[slot="retiro-3"] { top: 371dp; }
+.sl[slot="sin-permiso"] { top: 72dp; }
+#senior[place="mezcla"] .sl[slot="nota-1"] { top: 72dp; }
+#senior[place="mezcla"] .sl[slot="nota-2"] { top: 84dp; }
+#senior[place="mezcla"] .sl[slot="nota-3"] { top: 96dp; }
+.sl[slot="aviso-1"] { top: 202dp; }
+.sl[slot="aviso-2"] { top: 214dp; }
+.sl[slot="aviso-3"] { top: 226dp; }
+.sl[slot="aviso-4"] { top: 238dp; }
+.sl[slot="aviso-5"] { top: 250dp; }
+.sl[slot="aviso-6"] { top: 262dp; }

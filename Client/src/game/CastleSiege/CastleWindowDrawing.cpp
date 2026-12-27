@@ -1,29 +1,29 @@
-#include <vector>
 #include "CastleSiege/CastleWindowSupport.h"
 #include "CastleSiege/CastleWindows.h"
+#include <vector>
 
-#include "Core/Expected.h"
-#include "Render/PackedColor.h"
-#include "Render/SpriteBatch.h"
-#include "Render/ReferenceScreen.h"
-#include "Render/Text/FontSet.h"
-#include "CastleSiege/CastleViewDrawing.h"
+#include "CastleSiege/CastleSiegeState.h"
 #include "CastleSiege/CastleWindowDrawing.h"
 #include "CastleSiege/CastleWindowView.h"
+#include "Core/Expected.h"
 #include "Core/Windows1252.h"
-#include "Ui/OldWindowDrawParts.h"
-#include "Ui/BoxedText.h"
-#include "Ui/HelpView.h"
-#include "Ui/ItemMarks.h"
-#include "Ui/OldControlViews.h"
-#include "Ui/GameHudContext.h"
-#include "Ui/GameWindowDrawing.h"
+#include "Kernel/WindowLayouts.h"
 #include "Kernel/WorldState.h"
-#include "CastleSiege/CastleSiegeState.h"
+#include "Math/Ftol.h"
+#include "Render/PackedColor.h"
+#include "Render/ReferenceScreen.h"
+#include "Render/SpriteBatch.h"
+#include "Render/Text/FontSet.h"
+#include "Ui/BoxedText.h"
+#include "Ui/GameHudContext.h"
+#include "Ui/GameUiState.h"
+#include "Ui/GameWindowDrawing.h"
+#include "Ui/HelpView.h"
+#include "Ui/OldControlViews.h"
 #include "Ui/OldWindowBase.h"
 #include "Ui/OldWindowDraw.h"
+#include "Ui/OldWindowDrawParts.h"
 #include "Ui/Widget.h"
-#include "Math/Ftol.h"
 
 #include <array>
 #include <cstddef>
@@ -147,24 +147,13 @@ Core::Expected<void, std::string> FillClose(Ui::GameHudContext& context, Ui::Rec
 }
 } // namespace CastleDraw
 
-std::string CellWord(bool filled, Ui::ItemMark mark)
-{
-    if (!filled && mark == Ui::ItemMark::Normal)
-        return "libre";
-    if (filled && mark == Ui::ItemMark::Grey)
-        return "ocupada";
-    if (filled && mark == Ui::ItemMark::Over)
-        return "encima";
-    constexpr std::array<std::string_view, 9> Marks{"normal",  "gris",        "encima",    "rechazada", "joya",
-                                                    "gastada", "muy-gastada", "casi-rota", "rota"};
-    return std::string(filled ? "ocupada-" : "libre-") + std::string(Marks.at(static_cast<std::size_t>(mark)));
-}
-
 namespace
 {
-// What the ported drawing of a window with `button` left in the batch, for what draws after it: white and textured; in
-// the opaque blend after a shown button, in alpha after a disabled one, and without the alpha test without one. The
-// close button's help gives the blend back, which in alpha brings the test with it.
+// What the ported drawing of a window with `button` left in the batch, for what
+// draws after it: white and textured; in the opaque blend after a shown button,
+// in alpha after a disabled one, and without the alpha test without one. The
+// close button's help gives the blend back, which in alpha brings the test with
+// it.
 void LeaveTheBatch(Render::SpriteBatch& sprites, const CastleButtonView& button, bool help)
 {
     Ui::OldDraw::WhiteWithTexture(sprites);
@@ -197,14 +186,51 @@ Core::Expected<void, std::string> DrawTheRegistrationWindow(Ui::GameHudContext& 
     return {};
 }
 
+// What Senior's window left in the batch: white and textured, in its close
+// button's blend. The close help gives back alpha with its test.
+void LeaveTheBatch(Render::SpriteBatch& sprites, const CastleSeniorView& view)
+{
+    Ui::OldDraw::WhiteWithTexture(sprites);
+    if (view.closeMode == "alpha-notest" && !view.closeHelp.shown)
+        sprites.SetBlendWithoutAlphaTest();
+    else
+        sprites.SetBlend(view.closeMode == "opaque" ? Render::BlendMode::Opaque : Render::BlendMode::Alpha);
+}
+
+// The craft's places as the page's document gives them: the window 3 units to
+// the right of its art, and the grid 2 units above its cells. A box the
+// document lacks stays the original's. The corner is written again only when
+// the window moved since the last draw.
+void TakeTheCraftsLayout(Ui::GameUiState& ui, const CastlePorts& ports)
+{
+    const std::optional<Ui::Rect> window = ports.zone(CastleLayer::Senior, "ventana", -1);
+    const std::optional<Ui::Rect> grid = ports.zone(CastleLayer::Senior, "grilla", -1);
+    Kernel::CastleCraftLayout layout{};
+    const Ui::Rect art =
+        window.value_or(Ui::Rect{layout.window.left - 3, layout.window.top, layout.window.width, layout.window.height});
+    layout.window = {art.x + 3, art.y, art.width, art.height};
+    if (grid)
+        layout.grid = {grid->x - art.x, grid->y - art.y - 2, grid->width, grid->height};
+    if (layout.window != ui.npcLayouts.castleCraft.window)
+    {
+        ui.npcWindowX = layout.window.left;
+        ui.npcWindowY = layout.window.top;
+    }
+    ui.npcLayouts.castleCraft = layout;
+}
+
 Core::Expected<void, std::string> DrawTheSeniorWindow(Ui::GameHudContext& context, CastleSiegeState& castle,
                                                       std::int32_t tab)
 {
     CastleSeniorView view;
-    if (auto filled = CastleDraw::FillTheSenior(context, castle.senior, castle.data, tab, view); !filled.HasValue())
+    if (auto filled = CastleDraw::FillTheSenior(context, castle.senior, castle.data, tab, view, castle.windowPorts);
+        !filled.HasValue())
         return filled;
     if (!ShownByADocument(castle, CastleLayer::Senior, {.senior = &view}))
-        DrawTheSenior(context, view);
+        return {};
+    LeaveTheBatch(context.sprites, view);
+    if (view.page == "mezcla" && castle.windowPorts->zone)
+        TakeTheCraftsLayout(context.world.GameUi(), *castle.windowPorts);
     return {};
 }
 

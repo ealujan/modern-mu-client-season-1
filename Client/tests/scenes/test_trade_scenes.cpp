@@ -1,7 +1,11 @@
 #include "Core/Expected.h"
 #include "Core/PixelSize.h"
 #include "Input/Key.h"
+#include "Hud/InventoryView.h"
+#include "Hud/GridNumbersView.h"
+#include "Hud/TradeView.h"
 #include "Kernel/ActorState.h"
+#include "Kernel/HudState.h"
 #include "Kernel/MouseState.h"
 #include "Kernel/PersonalShopState.h"
 #include "Kernel/TradeState.h"
@@ -24,6 +28,7 @@
 #include "support/GoldenDir.h"
 #include "support/GuiParity.h"
 #include "support/GuiScenes.h"
+#include "support/LinesInPieces.h"
 #include "support/ShopScenes.h"
 #include "support/TradeScenes.h"
 #include "support/WindowPresses.h"
@@ -46,7 +51,7 @@
 #include <utility>
 #include <vector>
 
-// The trade and the personal shops as they are before they become documents (shop Task 8): the quads of each state and
+// The trade and the personal shops as they were before they became documents (shop Task 8): the quads of each state and
 // what it leaves (data/shop/comercio/ and tienda-personal/), and every button pressed inside and outside each edge with
 // what it sends.
 namespace
@@ -79,6 +84,7 @@ using Client::Tests::TradeBoxes;
 using Client::Tests::Walked;
 using Client::Tests::WindowCornerX;
 using Client::Tests::WindowSeam;
+using Client::Tests::WithoutTheTexts;
 
 constexpr std::array<Client::Core::PixelSize, 2> Screens{{{1024, 768}, {1920, 1080}}};
 
@@ -102,11 +108,6 @@ std::filesystem::path DataOf(std::string_view folder, std::string_view name)
     return Client::Tests::RecordedDataDir() / "shop" / folder / name;
 }
 
-constexpr std::string_view QuadsHeader =
-    "shop Task 8: the ported window's quads in each state (support/TradeScenes.h) at two sizes, or at the one the\n"
-    "state names. Cases that draw the same cells hold them once (TradeDrawingsOf puts them back).";
-constexpr std::string_view AfterHeader = "shop Task 8: what each state's draw leaves: rand(), the text globals, the "
-                                         "corners, the mouse and the texts' bytes.";
 constexpr std::string_view HandOffHeader =
     "shop Task 8: the batch at the window's draw. \"in <state>\" and \"out <state>\" are its entry and exit in the\n"
     "recording's scene; \"in frame <name>\" and \"out frame <name>\" the ones of a real GuiScene frame.";
@@ -144,6 +145,17 @@ void CheckTheHandOffs(const Window& window, const std::vector<RecordedCase>& pla
     }
 }
 
+// What each state leaves on the game, against the recording. Its quads and its texts are season1's documents' oracle
+// (test_season1_trade and test_season1_personal_shop).
+void ExpectTheRecordedLeaves(const std::filesystem::path& path, std::vector<std::string> played)
+{
+    std::vector<std::string> recorded = Client::Tests::ReadLines(path);
+    std::erase_if(recorded, [](const std::string& line) { return line.empty() || line.front() == '#'; });
+    std::ranges::transform(recorded, recorded.begin(), WithoutTheTexts);
+    std::ranges::transform(played, played.begin(), WithoutTheTexts);
+    EXPECT_EQ(played, recorded) << path;
+}
+
 class TradeRecordingTest : public Client::Tests::GoldenDataTest
 {
 protected:
@@ -165,11 +177,10 @@ protected:
     Client::Tables::GameData m_data;
 };
 
-TEST_F(TradeRecordingTest, TheWindowsAreTheRecorded)
+TEST_F(TradeRecordingTest, TheWindowsLeaveWhatWasRecorded)
 {
     for (const Window& window : Windows)
     {
-        std::vector<RecordedCase> drawn;
         std::vector<RecordedCase> handOffs;
         std::vector<std::string> after;
         for (const PieceState& state : Client::Tests::TradeStates(window.piece))
@@ -177,31 +188,13 @@ TEST_F(TradeRecordingTest, TheWindowsAreTheRecorded)
             for (const Client::Core::PixelSize screen : ScreensOf(state))
             {
                 const PieceDrawing drawing = Drawn(state, screen);
-                drawn.push_back(
-                    {.name = state.name, .screen = screen, .vertices = drawing.vertices, .handOff = drawing.out});
                 handOffs.push_back({.name = "in " + state.name, .screen = screen, .handOff = drawing.in});
                 handOffs.push_back({.name = "out " + state.name, .screen = screen, .handOff = drawing.out});
                 after.push_back(std::format("{} {}x{} {}", state.name, screen.width, screen.height, drawing.after));
             }
         }
-        const std::filesystem::path quads = DataOf(window.folder, "quads.txt");
-        for (const std::string& differ :
-             Client::Tests::CompareOrRecord(quads, Client::Tests::CompactedTradeDrawings(drawn), QuadsHeader))
-            ADD_FAILURE() << window.folder << ": " << differ;
-        for (const std::string& differ :
-             Client::Tests::CompareOrRecord(DataOf(window.folder, "after.txt"), after, AfterHeader))
-            ADD_FAILURE() << differ;
+        ExpectTheRecordedLeaves(DataOf(window.folder, "after.txt"), after);
         CheckTheHandOffs(window, handOffs, false);
-        if (Client::Tests::RecordingGuiData())
-            continue;
-        // The reader the documents' tasks use gives every state whole.
-        const std::vector<RecordedCase> whole = Client::Tests::TradeDrawingsOf(quads);
-        ASSERT_EQ(whole.size(), drawn.size()) << window.folder;
-        for (std::size_t at = 0; at < whole.size(); ++at)
-        {
-            EXPECT_EQ(whole[at].name, drawn[at].name);
-            Client::Tests::ExpectTheSameVertices(whole[at].vertices, drawn[at].vertices);
-        }
     }
 }
 
@@ -212,18 +205,40 @@ std::string TextsOf(const PieceDrawing& drawing)
     return drawing.after.substr(from, drawing.after.find(" counts=") - from);
 }
 
+// A state as its ported window left it (data/shop/comercio/ or tienda-personal/), at one size.
+PieceDrawing RecordedDrawing(const std::vector<RecordedCase>& quads, const std::vector<std::string>& after,
+                             const std::string& name, Client::Core::PixelSize screen)
+{
+    PieceDrawing drawing;
+    for (const RecordedCase& recorded : quads)
+    {
+        if (recorded.name != name || recorded.screen != screen)
+            continue;
+        drawing.vertices = recorded.vertices;
+        drawing.out = recorded.handOff;
+    }
+    const std::string start = std::format("{} {}x{} ", name, screen.width, screen.height);
+    const auto line = std::ranges::find_if(after, [&start](const std::string& one) { return one.starts_with(start); });
+    EXPECT_NE(line, after.end()) << start;
+    if (line != after.end())
+        drawing.after = *line;
+    return drawing;
+}
+
 // Lesson 13: two states draw the same only if one says it is the other's twin.
 TEST_F(TradeRecordingTest, EveryStateDiffersFromItsTwin)
 {
     for (const Window& window : Windows)
     {
         const std::vector<PieceState> states = Client::Tests::TradeStates(window.piece);
+        const std::vector<RecordedCase> quads = Client::Tests::TradeDrawingsOf(DataOf(window.folder, "quads.txt"));
+        const std::vector<std::string> after = Client::Tests::ReadLines(DataOf(window.folder, "after.txt"));
         std::vector<std::vector<PieceDrawing>> drawings;
         for (const PieceState& state : states)
         {
             std::vector<PieceDrawing>& ofState = drawings.emplace_back();
             for (const Client::Core::PixelSize screen : ScreensOf(state))
-                ofState.push_back(Drawn(state, screen));
+                ofState.push_back(RecordedDrawing(quads, after, state.name, screen));
         }
         const auto looksLike = [&drawings, &states](std::size_t one, std::size_t other)
         {
@@ -251,29 +266,11 @@ TEST_F(TradeRecordingTest, EveryStateDiffersFromItsTwin)
     }
 }
 
-// While the own OK waits it is red; the close button after it is white again.
-TEST_F(TradeRecordingTest, TheCloseButtonStaysWhiteWhileTheOwnOkWaits)
-{
-    const std::vector<PieceState> states = Client::Tests::TradeStates(ShopPiece::Trade);
-    const auto waiting = std::ranges::find(states, std::string("comercio-ok-propia-espera"), &PieceState::name);
-    ASSERT_NE(waiting, states.end());
-    const PieceDrawing drawing = Drawn(*waiting, Screens[1]);
-    const std::array<std::uint32_t, 4> white{0x3f800000u, 0x3f800000u, 0x3f800000u, 0x3f800000u};
-    std::size_t closes = 0;
-    for (const Client::Tests::DrawnVertex& vertex : drawing.vertices)
-    {
-        if (!vertex.texture.ends_with("exit_01.jpg"))
-            continue;
-        ++closes;
-        EXPECT_EQ(vertex.color, white);
-    }
-    EXPECT_EQ(closes, 6u);
-}
-
 // ------------------------------------------------------------------------------------------------------------------
 // The real frames
 
 constexpr std::size_t ZenHelpText = 227;
+constexpr std::size_t BadTitleText = 1130;
 
 enum class Opened : std::uint8_t
 {
@@ -281,6 +278,15 @@ enum class Opened : std::uint8_t
     OwnShop,
     OthersShop,
 };
+
+void ExpectTheTextTheStatesStartFrom(const Client::Kernel::HudState& frame, const std::string& name)
+{
+    Client::Kernel::HudState states;
+    Client::Tests::LeaveTheTextAsTheInventory(states);
+    EXPECT_EQ(frame.dcFont, states.dcFont) << name;
+    EXPECT_EQ(frame.textColors.text, states.textColors.text) << name;
+    EXPECT_EQ(frame.textColors.background, states.textColors.background) << name;
+}
 
 class TradeFrameTest : public Client::Tests::ShopGuiScene
 {
@@ -314,7 +320,14 @@ protected:
         {
             const Client::Ui::PanelId turn =
                 window == Opened::Trade ? Client::Ui::TradePanel : Client::Ui::PersonalShopPanel;
-            WindowSeam seam(*m_world, turn, [this] { return Client::Tests::HandOffOf(m_target.Sprites()); });
+            // The text globals at the seam's entry and exit.
+            std::vector<Client::Kernel::HudState> huds;
+            WindowSeam seam(*m_world, turn,
+                            [this, &huds]
+                            {
+                                huds.push_back(m_world->Hud());
+                                return Client::Tests::HandOffOf(m_target.Sprites());
+                            });
             const std::string line = FrameLine("real-frame");
             // The frame with the mouse on the zen button draws its help.
             if (spot != Client::Ui::Point{})
@@ -322,6 +335,8 @@ protected:
                 EXPECT_TRUE(Showed({line}, std::string(Client::Tables::TextOr(*m_data->text, ZenHelpText)))) << name;
             }
             ASSERT_EQ(seam.draws, 1) << name;
+            if (window == Opened::Trade)
+                ExpectTheTextTheStatesStartFrom(huds.front(), name);
             seams.push_back({.name = "in frame " + name, .screen = screen, .handOff = seam.in});
             seams.push_back({.name = "out frame " + name, .screen = screen, .handOff = seam.out});
         }
@@ -462,7 +477,7 @@ protected:
             std::string prices;
             for (const auto& [slot, price] : shops.ownPrices)
                 prices += std::format("{}:{},", slot, price);
-            return std::format("{} money={},{},{} zen={},{},{} changed={} shop-open={} mode={} asked={} title={} "
+            return std::format("{} money={},{},{} zen={},{},{} warning-byte={} shop-open={} mode={} asked={} title={} "
                                "prices={}",
                                Client::Tests::ShopProbe(scene), trade.otherMoney, trade.ownMoney, trade.sentMoney,
                                world.Trade().field78abacc, world.ChatInput().moneyField, world.ChatInput().typedMoney,
@@ -842,7 +857,7 @@ protected:
         EXPECT_FALSE(AnySent(no));
         Idle();
 
-        Begin("titulo-rechazado-y-cancelar");
+        Begin("titulo-cancelar");
         OpenTheOwnShop();
         Do(ClickOn(layout.title, WindowCornerX, "title"));
         Do(PressAt(Gesture::Left, (0x14a + 0x17e) / 2, 0xa8, "cancel", Canvas::Hud));
@@ -909,6 +924,38 @@ protected:
         Idle();
     }
 
+    // The own shop's step writes its corner before it reads it: the step right after opening, with nothing drawn yet,
+    // finds the open button where it will be seen.
+    void OwnShopFirstStep()
+    {
+        const auto open = [this]
+        {
+            Client::Ui::PanelRegistry panels(*m_world, m_cloth->random);
+            ASSERT_TRUE(panels.Open(Client::Ui::InventoryPanel).HasValue());
+            ASSERT_TRUE(panels.Open(Client::Ui::PersonalShopPanel).HasValue());
+            Client::Tests::PutGridItem(Client::Tests::CellsOfGrid(*m_world, ShopGrid::OwnShop), 10, 0x1c00, 1, 1, 5);
+            m_world->PersonalShop().ownPrices[ShopSlot] = 1000;
+            m_world->PersonalShop().ownTitle = "Arcos";
+        };
+        const Lines seen = FirstStep("propia-donde-se-ve", open, 318, 408, false);
+        EXPECT_TRUE(Has(seen, ConfirmDialog));
+        EXPECT_FALSE(Walked(seen));
+    }
+
+    // Two spaces at the start: a title the game refuses, with its message. Last: the message stays in the chat.
+    void OwnShopRefusedTitle()
+    {
+        Begin("titulo-rechazado");
+        OpenTheOwnShop();
+        Do(ClickOn(PersonalShopBoxes{}.title, WindowCornerX, "title"));
+        Type("  Arcos");
+        const Lines refused = Do(PressAt(Gesture::Left, (0xff + 0x133) / 2, 0xa8, "ok-rechazado", Canvas::Hud));
+        const Lines said = Idle();
+        const std::string message(Client::Tables::TextOr(*m_data->text, BadTitleText));
+        EXPECT_TRUE(Showed(refused, message) || Showed(said, message));
+        EXPECT_TRUE(Has(said, " title= "));
+    }
+
     // --- another's shop ---
 
     // The seller in sight and their 3F 05 with a potion at cell 10, for 1,000 zen.
@@ -917,6 +964,10 @@ protected:
         Client::Kernel::ActorState& seller = m_world->Actors()[Seller];
         seller.alive = true;
         seller.key = SellerKey;
+        // The buy and the leave packets carry the seller's name.
+        constexpr std::string_view Name = "Vende";
+        seller.name = {};
+        std::ranges::transform(Name, seller.name.begin(), [](char letter) { return static_cast<std::byte>(letter); });
         std::vector<std::byte> list = Bytes({0xc2, 0x00, 0x43, 0x3f, 0x05, 0x01, 0x02, 0x34});
         list.resize(0x37 + 0xc);
         list[0x12] = std::byte{'A'};
@@ -1013,6 +1064,8 @@ TEST_P(TradePressTest, ThePressesDoWhatTheyDid)
         OwnShopButtons();
         OwnShopScripts();
         OwnShopPrices();
+        OwnShopFirstStep();
+        OwnShopRefusedTitle();
         break;
     case Script::OthersShop:
         path = DataOf("tienda-personal", "presses-otra.txt");
@@ -1020,10 +1073,215 @@ TEST_P(TradePressTest, ThePressesDoWhatTheyDid)
         OthersFirstSteps();
         break;
     }
-    for (const std::string& differ : Client::Tests::CompareOrRecord(path, m_lines, PressesHeader))
+    for (const std::string& differ :
+         Client::Tests::CompareOrRecord(path, Client::Tests::JoinedAsRecorded(path, m_lines), PressesHeader))
         ADD_FAILURE() << differ;
 }
 
 INSTANTIATE_TEST_SUITE_P(Windows, TradePressTest,
                          ::testing::Values(Script::Trade, Script::OwnShop, Script::OthersShop));
+} // namespace
+
+// ------------------------------------------------------------------------------------------------------------------
+// The trade's document in the frame (shop Task 10)
+
+namespace
+{
+class TradeDocumentTest : public Client::Tests::ShopGuiScene
+{
+protected:
+    void OpenAndDraw()
+    {
+        OpenByPacket(ShopPiece::Trade);
+        static_cast<void>(Sent());
+        Run("opened");
+    }
+
+    // The left button down and up on (x, y) of the Right canvas; the lines of those two frames.
+    Lines Press(int x, int y)
+    {
+        Lines lines = Play(PressAt(Gesture::Left, x, y, "press"));
+        const Lines away = Play(Away());
+        lines.insert(lines.end(), away.begin(), away.end());
+        return lines;
+    }
+};
+
+// Drawn at its turn: after the inventory and before the personal shop, the next window.
+TEST_F(TradeDocumentTest, TheTradeIsDrawnAtItsTurn)
+{
+    OpenAndDraw();
+    std::vector<std::pair<std::string_view, std::size_t>> shown;
+    Client::Session::RuntimeStates& states = m_world->States();
+    states.inventoryPorts.show = [this, &shown, show = states.inventoryPorts.show](
+                                     Client::Hud::InventoryLayer layer, const Client::Hud::InventoryView& view)
+    {
+        if (layer == Client::Hud::InventoryLayer::Window)
+            shown.emplace_back("inventory", m_guiPoints.size());
+        show(layer, view);
+    };
+    states.tradePorts.show = [this, &shown, show = states.tradePorts.show](const Client::Hud::TradeView& view)
+    {
+        shown.emplace_back("trade", m_guiPoints.size());
+        return show(view);
+    };
+    WindowSeam next(*m_world, Client::Ui::PersonalShopPanel,
+                    [this, &shown]
+                    {
+                        shown.emplace_back("next", m_guiPoints.size());
+                        return BatchHandOff{};
+                    });
+
+    Run("turn");
+
+    ASSERT_GE(shown.size(), 3u);
+    EXPECT_EQ(shown[0].first, "inventory");
+    EXPECT_EQ(shown[1].first, "trade");
+    EXPECT_EQ(shown[2].first, "next");
+    ASSERT_LT(shown[1].second, m_guiPoints.size());
+    EXPECT_TRUE(m_guiPoints[shown[1].second].drew);
+    EXPECT_GT(m_guiPoints[shown[1].second].vertices, 6u * 64u);
+    EXPECT_EQ(shown[1].second + 1, shown[2].second);
+}
+
+// The skin `movida` has the own grid 10 lower (280), the other's 8 to the right (23) and the OK 20 to the left (77):
+// the pick-up, the numbers and the click go with them, and leaving the scene gives the original places back.
+class MovedTradeTest : public TradeDocumentTest
+{
+protected:
+    std::string SkinName() const override
+    {
+        return "movida";
+    }
+};
+
+TEST_F(MovedTradeTest, AMovedTradeMovesBothGridsAndTheOk)
+{
+    OpenAndDraw();
+    Client::Kernel::TradeLayout moved;
+    moved.ownGrid.top = 280;
+    moved.otherGrid.left = 23;
+    moved.ok.left = 77;
+    EXPECT_EQ(m_world->Hud().tradeLayout, moved);
+
+    EXPECT_EQ(SentCount(Press(WindowCornerX + 97 + 20, 402), OkPacket), 0u) << "where the OK was";
+    EXPECT_EQ(SentCount(Press(WindowCornerX + 77 + 4, 402), OkPacket), 1u);
+}
+
+TEST_F(MovedTradeTest, AMovedOthersGridMovesItsNumber)
+{
+    OpenAndDraw();
+    Client::Tests::PutGridItem(Client::Tests::CellsOfGrid(*m_world, ShopGrid::TradeOther), 0, 0x1c00, 1, 1, 5);
+    std::vector<Client::Hud::GridNumber> numbers;
+    auto& port = m_world->States().gridNumbersPorts.show;
+    port = [&numbers, show = port](const Client::Hud::GridNumbersView& view)
+    {
+        numbers = view.numbers;
+        show(view);
+    };
+    Run("numbers");
+    const int top = Client::Kernel::TradeLayout{}.otherGrid.top;
+    EXPECT_EQ(numbers,
+              (std::vector<Client::Hud::GridNumber>{{.left = WindowCornerX + 23 + 13, .top = top, .value = 5}}));
+}
+
+TEST_F(MovedTradeTest, AMovedOwnGridMovesItsPickUpAndItsNumber)
+{
+    OpenAndDraw();
+    Client::Tests::PutGridItem(Client::Tests::CellsOfGrid(*m_world, ShopGrid::TradeOwn), 0, 0x1c00, 1, 1, 5);
+    std::vector<Client::Hud::GridNumber> numbers;
+    auto& port = m_world->States().gridNumbersPorts.show;
+    port = [&numbers, show = port](const Client::Hud::GridNumbersView& view)
+    {
+        numbers = view.numbers;
+        show(view);
+    };
+    Run("numbers");
+    EXPECT_EQ(numbers,
+              (std::vector<Client::Hud::GridNumber>{{.left = WindowCornerX + 15 + 13, .top = 280, .value = 5}}));
+
+    Press(WindowCornerX + 15 + 9, 275);
+    EXPECT_EQ(m_world->Cursor().count, 0) << "the original's first row";
+    Press(WindowCornerX + 15 + 9, 280 + 9);
+    EXPECT_EQ(m_world->Cursor().count, 1) << "the moved grid's first row";
+}
+
+// The skin `movida` has "open" and "close" swapped and the shop's title 10 lower: the clicks go with them.
+class MovedPersonalShopTest : public MovedTradeTest
+{
+protected:
+    void OpenAndDrawTheOwnShop(bool open)
+    {
+        Client::Ui::PanelRegistry panels(*m_world, m_cloth->random);
+        ASSERT_TRUE(panels.Open(Client::Ui::InventoryPanel).HasValue());
+        ASSERT_TRUE(panels.Open(Client::Ui::PersonalShopPanel).HasValue());
+        m_world->PersonalShop().ownOpen = open ? 1 : 0;
+        static_cast<void>(Sent());
+        for (int frame = 0; frame < 30; ++frame)
+            Run("settle");
+    }
+
+    // The middle of `box`, counted from the window's corner.
+    Lines PressOn(const LayoutBox& box)
+    {
+        return Press(WindowCornerX + box.left + box.width / 2, box.top + box.height / 2);
+    }
+};
+
+TEST_F(MovedPersonalShopTest, SwappedButtonsSwapTheirClicks)
+{
+    ASSERT_NO_FATAL_FAILURE(OpenAndDrawTheOwnShop(true));
+    Client::Kernel::PersonalShopLayout moved;
+    std::swap(moved.open.left, moved.close.left);
+    moved.title.top = 75;
+    EXPECT_EQ(m_world->PersonalShop().layout, moved);
+
+    // Where "open" was, now "close" stands.
+    EXPECT_EQ(SentCount(PressOn(PersonalShopBoxes{}.open), CloseShopPacket), 1u);
+    // Where "close" was, now "open" (apply) stands: with an item, its price and a title it sends the shop, whose window
+    // closes with it.
+    Client::Kernel::PersonalShopState& shops = m_world->PersonalShop();
+    Client::Tests::PutGridItem(Client::Tests::CellsOfGrid(*m_world, ShopGrid::OwnShop), 10, 0x1c00, 1, 1, 5);
+    shops.ownPrices[ShopSlot] = 1000;
+    shops.ownTitle = "Arcos";
+    const Lines applied = PressOn(PersonalShopBoxes{}.close);
+    EXPECT_EQ(SentCount(applied, OpenShopPacket), 1u);
+    EXPECT_EQ(SentCount(applied, CloseShopPacket), 0u);
+}
+
+TEST_F(MovedPersonalShopTest, AMovedTitleMovesItsClick)
+{
+    ASSERT_NO_FATAL_FAILURE(OpenAndDrawTheOwnShop(false));
+
+    Press(WindowCornerX + 30, 65 + 4);
+    EXPECT_NE(m_world->Dialogs().current, 0x91) << "the original's first rows";
+    Press(WindowCornerX + 30, 75 + 20);
+    EXPECT_EQ(m_world->Dialogs().current, 0x91) << "the moved box";
+}
+
+TEST_F(TradeDocumentTest, LeavingTheSceneClearsThePortsAndKeepsThePlaces)
+{
+    OpenAndDraw();
+    Client::Session::RuntimeStates& states = m_world->States();
+    ASSERT_TRUE(static_cast<bool>(states.tradePorts.show));
+    ASSERT_TRUE(static_cast<bool>(states.personalShopPorts.show));
+    ASSERT_TRUE(static_cast<bool>(states.npcWindows.ports.showShop));
+    Client::Kernel::NpcWindowLayouts& layouts = m_world->GameUi().npcLayouts;
+    m_world->Hud().tradeLayout.ok.left = 1;
+    m_world->PersonalShop().layout.open.left = 1;
+    layouts.shop.buy.left = 1;
+    layouts.vault.deposit.left = 1;
+    layouts.agreement.window.left = 1;
+
+    m_scene->Leave();
+
+    EXPECT_FALSE(static_cast<bool>(states.tradePorts.show));
+    EXPECT_FALSE(static_cast<bool>(states.personalShopPorts.show));
+    // As the corners the same draws wrote: the next show writes both again.
+    EXPECT_EQ(m_world->Hud().tradeLayout.ok.left, 1);
+    EXPECT_EQ(m_world->PersonalShop().layout.open.left, 1);
+    EXPECT_EQ(layouts.shop.buy.left, 1);
+    EXPECT_EQ(layouts.vault.deposit.left, 1);
+    EXPECT_EQ(layouts.agreement.window.left, 1);
+}
 } // namespace
