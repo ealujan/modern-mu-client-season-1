@@ -360,3 +360,14 @@ local one is the shared build of 6.3; CI's static Linux triplet adds roughly the
   over the deleted drawing: timed is the window's turn (fill, document and flush) in a frame with its present and no
   read back, at 1920 × 1080 on lavapipe, one backend a run, 50 alternating blocks of 24 frames, three runs, means.
   The document costs 0.26 to 0.37 ms more for each window on either backend. The real client has not compared them yet.
+- **Step 6, the pet trainer (shop Task 16, 2026-12-27).** `entrenador.rml` (model `trainer`: the menu and the recovery)
+  and `entrenador-caja.rml` (model `trainerBox`) are season1 documents on the right canvas; the trainer's ported drawing
+  is deleted, and with it `Ui::DrawTheCellsOfAView`, so no grid is drawn by ported code but the castle's craft list,
+  which is its family's. The pixel claim: the art pixel for pixel offscreen, 0 px on OpenGL and SDL GPU (lavapipe), at
+  1024 x 768 and 1920 x 1080, for every recorded state; the texts vertex by vertex. A skin that moves a button moves its
+  click; one that does not name the menu's third button has none, and the cross keeps its click one unit to the left
+  of its art (07 Q-C958). The frame's gate is 1.0 ms, timed as the chaos box's (the window's turn in a frame with its
+  present, 1920 x 1080, lavapipe, one backend a run, 50 alternating blocks of 24 frames, three runs, means, load 2.5 to
+  3.4): the box costs 0.23 to 0.29 ms more than the deleted drawing, the recovery 0.09 to 0.12 ms. The real client has
+  not compared them yet.
+
