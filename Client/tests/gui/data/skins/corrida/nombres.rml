@@ -2,14 +2,11 @@
 <head>
     <style>
         body { width: 640dp; height: 480dp; pointer-events: none; }
-        mu-text { position: absolute; display: block; }
+        mu-labels { position: absolute; display: block; left: 8dp; }
     </style>
 </head>
 <!-- A skin that draws each floor name 8 units to the right of the game's place (over the world Task 4). -->
 <body data-model="worldLabels">
-    <div data-for="item : floorNames">
-        <mu-text mode="opaque" data-attr-text="item.text" data-style-left="(item.left + 8) + 'dp'"
-                 data-style-top="item.top + 'dp'"/>
-    </div>
+    <mu-labels mode="opaque" data-attr-labels="floorNames"/>
 </body>
 </rml>
