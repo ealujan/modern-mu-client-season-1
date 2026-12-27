@@ -76,6 +76,11 @@ struct SlidesPorts;
 struct DialogPorts;
 } // namespace Client::Ui
 
+namespace Client::Warehouse
+{
+struct KeypadPorts;
+} // namespace Client::Warehouse
+
 namespace Client::Hud
 {
 struct BarPorts;
@@ -115,6 +120,7 @@ struct ModuleStates
     const GridNumbersPorts* gridNumbers = nullptr;
     // The trade's document, if the scene has it: it sees the window's view at stage 18 and gives back its layout.
     const TradePorts* trade = nullptr;
+    const Warehouse::KeypadPorts* keypad = nullptr;
     // The personal shops' document, the same.
     const PersonalShopPorts* personalShop = nullptr;
     // The commands' document, if the scene has it: it places the window and sees its view at stage 18.

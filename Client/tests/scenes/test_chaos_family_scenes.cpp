@@ -6,7 +6,6 @@
 #include "Kernel/WorldState.h"
 #include "Npc/NpcWindowState.h"
 #include "Render/CanvasTransform.h"
-#include "Render/SpriteVertex.h"
 #include "Render/TextureSlot.h"
 #include "Session/RuntimeStates.h"
 #include "Tables/GameData.h"
@@ -20,6 +19,7 @@
 #include "support/GuiParity.h"
 #include "support/GuiScenes.h"
 #include "support/InventoryScenes.h"
+#include "support/KeypadScenes.h"
 #include "support/RecordingFrameTarget.h"
 #include "support/ShopScenes.h"
 #include "support/WindowPresses.h"
@@ -32,7 +32,6 @@
 #include <cstdint>
 #include <filesystem>
 #include <format>
-#include <functional>
 #include <optional>
 #include <string>
 #include <string_view>
@@ -46,11 +45,21 @@ using Client::Kernel::LayoutBox;
 using Client::Render::Canvas;
 using Client::Tests::AnySent;
 using Client::Tests::BatchHandOff;
+using Client::Tests::CancelKey;
 using Client::Tests::DrawnVertex;
+using Client::Tests::DrawTheKeypadState;
 using Client::Tests::EdgesOf;
+using Client::Tests::EraseKey;
 using Client::Tests::Gesture;
 using Client::Tests::Has;
+using Client::Tests::KeyBoxes;
+using Client::Tests::KeyName;
+using Client::Tests::KeypadDrawing;
+using Client::Tests::KeypadState;
+using Client::Tests::KeypadStates;
 using Client::Tests::Lines;
+using Client::Tests::MiddleOfKey;
+using Client::Tests::OkKey;
 using Client::Tests::PressAt;
 using Client::Tests::RecordedCase;
 using Client::Tests::ShopPiece;
@@ -59,151 +68,9 @@ using Client::Tests::Spot;
 
 constexpr std::array<Client::Core::PixelSize, 2> Screens{{{1024, 768}, {1920, 1080}}};
 
-// The original's click boxes, on the Hud canvas, written here and not read from the layout: the keys 0 to 9, erase,
-// OK and cancel. The keys are drawn 4 units lower than they are clicked in the first row and 2 in the second (Q-C923).
-constexpr std::array<LayoutBox, 13> KeyBoxes{{{223, 150, 32, 32},
-                                              {263, 150, 32, 32},
-                                              {303, 150, 32, 32},
-                                              {343, 150, 32, 32},
-                                              {383, 150, 32, 32},
-                                              {223, 190, 32, 32},
-                                              {263, 190, 32, 32},
-                                              {303, 190, 32, 32},
-                                              {343, 190, 32, 32},
-                                              {383, 190, 32, 32},
-                                              {223, 230, 32, 32},
-                                              {265, 235, 70, 21},
-                                              {343, 235, 70, 21}}};
-constexpr std::size_t EraseKey = 10;
-constexpr std::size_t OkKey = 11;
-constexpr std::size_t CancelKey = 12;
-
-[[nodiscard]] std::string KeyName(std::size_t key)
-{
-    if (key == EraseKey)
-        return "borrar";
-    if (key == OkKey)
-        return "aceptar";
-    if (key == CancelKey)
-        return "cancelar";
-    return std::format("tecla-{}", key);
-}
-
-[[nodiscard]] Client::Ui::Point MiddleOfKey(std::size_t key)
-{
-    const LayoutBox& box = KeyBoxes.at(key);
-    return {box.left + box.width / 2, box.top + box.height / 2};
-}
-
 std::filesystem::path DataOf(std::string_view name)
 {
     return Client::Tests::RecordedDataDir() / "shop" / "teclado" / name;
-}
-
-struct KeypadState
-{
-    std::string name;
-    std::function<void(ShopScene&)> setUp;
-    // The state it must equal, when the code cannot tell them apart.
-    std::string sameAs{};
-};
-
-// 0x5e7aa0 as Npc::OpenTheKeypad does it, which libGame does not export: the exported shuffle, nothing typed, the mode.
-void Open(ShopScene& scene, std::int32_t mode)
-{
-    Client::Items::ShuffleTheKeypad(scene.random, scene.world.WarehouseLock().keypad);
-    scene.world.WarehouseLock().typedNumber.fill(0);
-    scene.world.GameUi().field78abb20 = mode;
-}
-
-[[nodiscard]] std::function<void(ShopScene&)> InMode(std::int32_t mode)
-{
-    return [mode](ShopScene& scene) { Open(scene, mode); };
-}
-
-// With `length` digits typed. No opener types them, and the keys stop at the mode's 4 or 7.
-[[nodiscard]] std::function<void(ShopScene&)> Typed(std::int32_t mode, std::size_t length)
-{
-    return [mode, length](ShopScene& scene)
-    {
-        Open(scene, mode);
-        std::fill_n(scene.world.WarehouseLock().typedNumber.begin(), length, std::uint8_t{'1'});
-    };
-}
-
-// The mouse at `spot` in mode 1, with the key held or not (0x78abb3a, which the step writes).
-[[nodiscard]] std::function<void(ShopScene&)> Pointing(Client::Ui::Point spot, bool pressed)
-{
-    return [spot, pressed](ShopScene& scene)
-    {
-        Open(scene, 1);
-        scene.mouse = spot;
-        scene.world.States().npcWindows.keypadPressed = pressed ? 1 : 0;
-    };
-}
-
-[[nodiscard]] std::vector<KeypadState> KeypadStates()
-{
-    std::vector<KeypadState> states{{.name = "teclado-cerrado", .setUp = [](ShopScene&) {}}};
-    for (std::int32_t mode = 1; mode <= 6; ++mode)
-        states.push_back({.name = std::format("teclado-modo-{}", mode),
-                          .setUp = InMode(mode),
-                          // 6 has the title of 2 and asks for the personal number as 2 does.
-                          .sameAs = mode == 6 ? "teclado-modo-2" : ""});
-    for (const std::size_t length : {1U, 4U, 10U})
-        states.push_back({.name = std::format("teclado-escrito-{}", length), .setUp = Typed(1, length)});
-    states.push_back({.name = "teclado-personal-escrito-4", .setUp = Typed(2, 4)});
-    for (const std::size_t key : {0U, 4U, 5U, 9U, 10U, 11U, 12U})
-    {
-        const std::string hovered = std::format("teclado-encima-{}", KeyName(key));
-        states.push_back({.name = hovered, .setUp = Pointing(MiddleOfKey(key), false)});
-        // The OK and the cancel have no pressed art.
-        states.push_back({.name = std::format("teclado-apretada-{}", KeyName(key)),
-                          .setUp = Pointing(MiddleOfKey(key), true),
-                          .sameAs = key >= OkKey ? hovered : ""});
-    }
-    // 4 units above the art of the first row, which is at 154: the key is lit (Q-C923).
-    states.push_back({.name = "teclado-encima-sobre-el-arte",
-                      .setUp = Pointing({MiddleOfKey(0).x, 150}, false),
-                      .sameAs = "teclado-encima-tecla-0"});
-    states.push_back({.name = "teclado-un-renglon-mas-arriba",
-                      .setUp = Pointing({MiddleOfKey(0).x, 149}, false),
-                      .sameAs = "teclado-modo-1"});
-    states.push_back({.name = "teclado-apretada-fuera", .setUp = Pointing({}, true), .sameAs = "teclado-modo-1"});
-    return states;
-}
-
-struct KeypadDrawing
-{
-    std::vector<DrawnVertex> vertices;
-    BatchHandOff in{};
-    BatchHandOff out{};
-    std::string after;
-};
-
-// Stage 30 over the state, on the Hud canvas, from the batch a real frame hands to it: white, Alpha and the alpha test
-// (KeypadFrameTest pins it).
-[[nodiscard]] KeypadDrawing DrawTheState(const Client::Tables::GameData& data, const KeypadState& state,
-                                         Client::Core::PixelSize screen)
-{
-    ShopScene scene(data, screen);
-    scene.sprites.SetColor(Client::Render::Color{1.0f, 1.0f, 1.0f, 1.0f});
-    state.setUp(scene);
-    Client::Ui::GameHudContext context = Client::Tests::ShopContextOf(scene);
-    KeypadDrawing drawing;
-    drawing.in = Client::Tests::HandOffOf(scene.sprites);
-    const auto drawn = Client::Warehouse::DrawTheKeypad(context, scene.world.States().npcWindows);
-    EXPECT_TRUE(drawn.HasValue()) << state.name << ": " << drawn.Error();
-    drawing.out = Client::Tests::HandOffOf(scene.sprites);
-    drawing.vertices =
-        Client::Tests::VerticesOf(scene.sprites, [&scene](std::optional<Client::Render::TextureSlot> slot)
-                                  { return Client::Tests::InventoryTextureName(scene.store, slot); });
-    const auto& typed = scene.world.WarehouseLock().typedNumber;
-    drawing.after =
-        std::format("{} keypad={} typed={} pressed={} styles={}", Client::Tests::AfterOf(scene, "-"),
-                    scene.world.GameUi().field78abb20, std::ranges::find(typed, std::uint8_t{0}) - typed.begin(),
-                    scene.world.States().npcWindows.keypadPressed, scene.noted.Styles());
-    return drawing;
 }
 
 constexpr std::string_view QuadsHeader =
@@ -238,7 +105,7 @@ TEST_F(KeypadRecordingTest, TheKeypadDrawsAndLeavesWhatWasRecorded)
     {
         for (const Client::Core::PixelSize screen : Screens)
         {
-            const KeypadDrawing drawing = DrawTheState(m_data, state, screen);
+            const KeypadDrawing drawing = DrawTheKeypadState(m_data, state, screen);
             EXPECT_EQ(drawing.vertices.empty(), state.name == "teclado-cerrado") << state.name;
             quads.push_back(
                 {.name = state.name, .screen = screen, .vertices = drawing.vertices, .handOff = drawing.out});
@@ -259,7 +126,7 @@ TEST_F(KeypadRecordingTest, EveryStateDiffersFromItsTwin)
     {
         std::vector<KeypadDrawing>& ofState = drawings.emplace_back();
         for (const Client::Core::PixelSize screen : Screens)
-            ofState.push_back(DrawTheState(m_data, state, screen));
+            ofState.push_back(DrawTheKeypadState(m_data, state, screen));
     }
     // What is seen: the quads (the texts are among them), the texts' fonts and colours and what the next piece gets.
     const auto looksLike = [&drawings](std::size_t one, std::size_t other)
@@ -366,7 +233,7 @@ TEST_F(KeypadFrameTest, TheHandOffsAreARealFrames)
     {
         for (const Client::Core::PixelSize screen : Screens)
         {
-            const KeypadDrawing drawing = DrawTheState(*m_data, state, screen);
+            const KeypadDrawing drawing = DrawTheKeypadState(*m_data, state, screen);
             seams.push_back({.name = "in " + state.name, .screen = screen, .handOff = drawing.in});
             seams.push_back({.name = "out " + state.name, .screen = screen, .handOff = drawing.out});
         }
