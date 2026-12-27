@@ -271,6 +271,134 @@ layer 1024x768 out arma-2-borde-eleccion-1-abajo-dentro
 leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
 layer 1920x1080 out arma-2-borde-eleccion-1-abajo-dentro
 leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out arma-1-borde-eleccion-2-izquierda-fuera
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out arma-1-borde-eleccion-2-izquierda-fuera
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out arma-1-borde-eleccion-2-izquierda-dentro
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out arma-1-borde-eleccion-2-izquierda-dentro
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out arma-1-borde-eleccion-2-derecha-fuera
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out arma-1-borde-eleccion-2-derecha-fuera
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out arma-1-borde-eleccion-2-derecha-dentro
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out arma-1-borde-eleccion-2-derecha-dentro
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out arma-1-borde-eleccion-2-arriba-fuera
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out arma-1-borde-eleccion-2-arriba-fuera
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out arma-1-borde-eleccion-2-arriba-dentro
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out arma-1-borde-eleccion-2-arriba-dentro
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out arma-1-borde-eleccion-2-abajo-fuera
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out arma-1-borde-eleccion-2-abajo-fuera
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out arma-1-borde-eleccion-2-abajo-dentro
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out arma-1-borde-eleccion-2-abajo-dentro
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out arma-1-borde-eleccion-3-izquierda-fuera
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out arma-1-borde-eleccion-3-izquierda-fuera
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out arma-1-borde-eleccion-3-izquierda-dentro
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out arma-1-borde-eleccion-3-izquierda-dentro
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out arma-1-borde-eleccion-3-derecha-fuera
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out arma-1-borde-eleccion-3-derecha-fuera
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out arma-1-borde-eleccion-3-derecha-dentro
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out arma-1-borde-eleccion-3-derecha-dentro
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out arma-1-borde-eleccion-3-arriba-fuera
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out arma-1-borde-eleccion-3-arriba-fuera
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out arma-1-borde-eleccion-3-arriba-dentro
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out arma-1-borde-eleccion-3-arriba-dentro
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out arma-1-borde-eleccion-3-abajo-fuera
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out arma-1-borde-eleccion-3-abajo-fuera
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out arma-1-borde-eleccion-3-abajo-dentro
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out arma-1-borde-eleccion-3-abajo-dentro
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out arma-2-borde-eleccion-2-izquierda-fuera
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out arma-2-borde-eleccion-2-izquierda-fuera
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out arma-2-borde-eleccion-2-izquierda-dentro
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out arma-2-borde-eleccion-2-izquierda-dentro
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out arma-2-borde-eleccion-2-derecha-fuera
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out arma-2-borde-eleccion-2-derecha-fuera
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out arma-2-borde-eleccion-2-derecha-dentro
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out arma-2-borde-eleccion-2-derecha-dentro
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out arma-2-borde-eleccion-2-arriba-fuera
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out arma-2-borde-eleccion-2-arriba-fuera
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out arma-2-borde-eleccion-2-arriba-dentro
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out arma-2-borde-eleccion-2-arriba-dentro
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out arma-2-borde-eleccion-2-abajo-fuera
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out arma-2-borde-eleccion-2-abajo-fuera
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out arma-2-borde-eleccion-2-abajo-dentro
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out arma-2-borde-eleccion-2-abajo-dentro
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out arma-2-borde-ultima-izquierda-fuera
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out arma-2-borde-ultima-izquierda-fuera
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out arma-2-borde-ultima-izquierda-dentro
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out arma-2-borde-ultima-izquierda-dentro
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out arma-2-borde-ultima-derecha-fuera
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out arma-2-borde-ultima-derecha-fuera
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out arma-2-borde-ultima-derecha-dentro
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out arma-2-borde-ultima-derecha-dentro
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out arma-2-borde-ultima-arriba-fuera
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out arma-2-borde-ultima-arriba-fuera
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out arma-2-borde-ultima-arriba-dentro
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out arma-2-borde-ultima-arriba-dentro
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out arma-2-borde-ultima-abajo-fuera
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out arma-2-borde-ultima-abajo-fuera
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out arma-2-borde-ultima-abajo-dentro
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out arma-2-borde-ultima-abajo-dentro
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
 layer 1024x768 out arma-1-borde-ultima-izquierda-fuera
 leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
 layer 1920x1080 out arma-1-borde-ultima-izquierda-fuera
@@ -339,9 +467,9 @@ layer 1024x768 out arma-1-accion-encima
 leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
 layer 1920x1080 out arma-1-accion-encima
 leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1024x768 out a-mano-arma-3
+layer 1024x768 out arma-3
 leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
-layer 1920x1080 out a-mano-arma-3
+layer 1920x1080 out arma-3
 leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
 layer 1024x768 out compuerta-cerrada
 leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1

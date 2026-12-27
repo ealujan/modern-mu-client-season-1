@@ -13,6 +13,7 @@
 #include "Protocol/Outgoing.h"
 #include "Models/LogicalAccess.h"
 #include "Render/SpriteBatch.h"
+#include "Render/PackedColor.h"
 #include "Render/SpriteVertex.h"
 #include "Kernel/ActorState.h"
 #include "Ui/GameHudContext.h"
@@ -498,6 +499,77 @@ TEST_F(SiegeUiTest, TheSkillTooltipGetsItsPlaceTheSlotAndTheSkillAfterTheSlotLoo
     EXPECT_EQ(lentTooltips[0].skill, 0x46);
     EXPECT_EQ(lentTooltips[0].random, expected.State());
     EXPECT_EQ(lentTooltips[0].vertices, 48U);
+}
+
+// The windows' texts, the last one of each with its own length.
+Client::Tables::TextTable WindowTexts()
+{
+    std::map<std::size_t, std::string> invented;
+    for (std::size_t index = 1000; index < 1500; ++index)
+        invented[index] = "texto";
+    invented[1479] = "abrir";
+    invented[1499] = "disparar";
+    return Client::Tests::MakeTextTable(invented);
+}
+
+// The measure the windows leave is read by later pieces of the frame: their last text's.
+TEST_F(SiegeUiTest, TheWindowsLeaveTheirLastTextsMeasure)
+{
+    const Client::Tables::TextTable texts = WindowTexts();
+    world->Panels().delegated.siegeWeapon = 1;
+    auto weapon = DrawContext();
+    weapon.texts = &texts;
+    ASSERT_TRUE(Client::CastleSiege::DrawTheSiegeControls(weapon, Castle()).HasValue());
+    EXPECT_EQ(world->Hud().arrowsTextWidth, 8 * Client::Tests::RecordingTextDrawer::LetterWidth);
+    EXPECT_EQ(world->Hud().arrowsTextHeight, Client::Tests::RecordingTextDrawer::Height);
+
+    world->Panels().delegated.siegeWeapon = 0;
+    world->Panels().delegated.siegeGate = 1;
+    auto gate = DrawContext();
+    gate.texts = &texts;
+    ASSERT_TRUE(Client::CastleSiege::DrawTheSiegeControls(gate, Castle()).HasValue());
+    EXPECT_EQ(world->Hud().arrowsTextWidth, 5 * Client::Tests::RecordingTextDrawer::LetterWidth);
+    EXPECT_EQ(world->Hud().arrowsTextHeight, Client::Tests::RecordingTextDrawer::Height);
+}
+
+// A loaded Text.bmd has every index: without the table is the one way a text is missing.
+TEST_F(SiegeUiTest, AFailedWindowDrawsNothingAndWritesNothingBeforeItsFirstText)
+{
+    struct Window
+    {
+        std::uint8_t weapon;
+        std::uint8_t gate;
+        std::string_view text;
+    };
+    for (const auto& window : {Window{1, 0, "1400"}, Window{0, 1, "1475"}})
+    {
+        SCOPED_TRACE(window.text);
+        world->Panels().delegated.siegeWeapon = window.weapon;
+        world->Panels().delegated.siegeGate = window.gate;
+        world->Hud().textColors.text = Client::Render::PackedColor{0xff123456u};
+        auto context = DrawContext();
+        const auto drawn = Client::CastleSiege::DrawTheSiegeControls(context, Castle());
+        ASSERT_FALSE(drawn.HasValue());
+        EXPECT_NE(drawn.Error().find(window.text), std::string::npos) << drawn.Error();
+        EXPECT_TRUE(sprites.Vertices().empty());
+        EXPECT_EQ(world->Hud().textColors.text, Client::Render::PackedColor{0xff123456u});
+    }
+}
+
+TEST_F(SiegeUiTest, AFailedSkillHelpDrawsNoHelpAndWritesNoColor)
+{
+    BattleRole();
+    Cost(10);
+    world->Hero().byte372 = 10;
+    world->Hud().textColors.text = Client::Render::PackedColor{0xff123456u};
+    auto context = DrawContext();
+    context.mouse = {100, 20};
+    const auto drawn = Client::CastleSiege::DrawTheBattleSkill(context, Castle(), RecordTheTooltip);
+    ASSERT_FALSE(drawn.HasValue());
+    EXPECT_NE(drawn.Error().find("1474"), std::string::npos) << drawn.Error();
+    // The bar and its arrows, drawn before the help.
+    EXPECT_EQ(sprites.Vertices().size(), 48U);
+    EXPECT_EQ(world->Hud().textColors.text, Client::Render::PackedColor{0xff123456u});
 }
 
 TEST_F(SiegeUiTest, TheClockUsesOneMinuteBorrowAndTheOriginalTickWrap)

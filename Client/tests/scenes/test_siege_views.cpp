@@ -214,7 +214,7 @@ TEST_F(SiegeViewsTest, AWeaponsBigChoiceIsItsLast)
 
 TEST_F(SiegeViewsTest, AnUnknownWeaponModeWritesInTheDcsFont)
 {
-    Open("a-mano-arma-3");
+    Open("arma-3");
     static_cast<void>(Draw(SiegePiece::Controls));
 
     ASSERT_TRUE(weapon.has_value());
@@ -232,6 +232,25 @@ TEST_F(SiegeViewsTest, ASiegeThatIsOffEmptiesTheClocksView)
 
     ASSERT_TRUE(clock.has_value());
     EXPECT_FALSE(clock->shown);
+}
+
+TEST_F(SiegeViewsTest, AClosedWindowsViewIsEmptyAtTheNextFrame)
+{
+    Open("arma-1");
+    static_cast<void>(SeamsOfTheHud(SiegePiece::Controls, FullHd));
+    ASSERT_TRUE(weapon.has_value());
+    EXPECT_EQ(weapon->mode, 1);
+    MutableWorld().Panels().delegated.siegeWeapon = 0;
+    static_cast<void>(SeamsOfTheHud(SiegePiece::Controls, FullHd));
+    EXPECT_EQ(weapon->mode, 0);
+
+    Open("compuerta-cerrada");
+    static_cast<void>(SeamsOfTheHud(SiegePiece::Controls, FullHd));
+    ASSERT_TRUE(gate.has_value());
+    EXPECT_TRUE(gate->shown);
+    MutableWorld().Panels().delegated.siegeGate = 0;
+    static_cast<void>(SeamsOfTheHud(SiegePiece::Controls, FullHd));
+    EXPECT_FALSE(gate->shown);
 }
 
 TEST_F(SiegeViewsTest, TheHandOffIsTheSameWithAPort)
