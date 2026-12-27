@@ -22,6 +22,7 @@
 
 #include <algorithm>
 #include <array>
+#include <charconv>
 #include <cstddef>
 #include <cstdint>
 #include <filesystem>
@@ -215,6 +216,33 @@ TEST_F(NoticeRecordingTest, TheRecordedContractIsTodays)
 
 // ---- the real frames --------------------------------------------------------------------------------------------
 
+// The texts of a recorded line's "texts[..]": each "<mode><font>:<hex>", between semicolons.
+std::vector<std::string> TextsIn(const std::string& after)
+{
+    constexpr std::string_view Label = " texts[";
+    std::vector<std::string> texts;
+    const std::size_t at = after.find(Label);
+    if (at == std::string::npos)
+        return texts;
+    const std::size_t first = at + Label.size();
+    std::string_view rest = std::string_view(after).substr(first, after.rfind(']') - first);
+    while (!rest.empty())
+    {
+        const std::size_t next = rest.find(';');
+        const std::string_view one = rest.substr(0, next);
+        std::string text;
+        for (std::size_t byte = one.find(':') + 1; byte + 1 < one.size(); byte += 2)
+        {
+            unsigned value = 0;
+            std::from_chars(one.data() + byte, one.data() + byte + 2, value, 16);
+            text.push_back(static_cast<char>(value));
+        }
+        texts.push_back(std::move(text));
+        rest.remove_prefix(next == std::string_view::npos ? rest.size() : next + 1);
+    }
+    return texts;
+}
+
 // The quads that are no text: a real frame draws its texts as markers.
 std::vector<DrawnVertex> ArtOf(std::vector<DrawnVertex> vertices)
 {
@@ -304,11 +332,21 @@ protected:
             if (layer == Client::Social::DuelLayer::Score && batch != nullptr)
                 out = Client::Tests::HandOffOf(*batch);
         };
-        Run("real-frame");
+        const std::string line = FrameLine("real-frame");
         ports.show = saved;
         m_target.onFlush = nullptr;
         ASSERT_TRUE(out.has_value()) << name;
         EXPECT_EQ(*out, drawn.out) << name;
+        const std::vector<std::string> texts = TextsIn(drawn.after);
+        ASSERT_FALSE(texts.empty()) << name;
+        for (const std::string& text : texts)
+        {
+            // The match's time ends in the world clock's hundredths, which the real frame runs itself.
+            const std::size_t clock = text.rfind(':');
+            const std::string expected = clock == std::string::npos ? Client::Tests::Escaped(text) + "|"
+                                                                    : Client::Tests::Escaped(text.substr(0, clock + 1));
+            EXPECT_NE(line.find(expected), std::string::npos) << name << ": the frame did not draw " << expected;
+        }
     }
 };
 
@@ -657,6 +695,8 @@ protected:
         {
             act.run(*this);
             lines.push_back(act.note + " | " + probe(*this));
+            // StepTheDialog's click, shown in the line as the step left it: no frame follows to spend it.
+            MutableWorld().Mouse().pendingClick = false;
         }
         else if (act.press)
             lines = Play(*act.press, probe);

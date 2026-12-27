@@ -82,6 +82,7 @@ public:
         ASSERT_FALSE(m_pollFailure.has_value()) << *m_pollFailure;
     }
     // The open dialog's step alone, with a click pending at (x, y): for a dialog whose drawing is not ported (0xa7).
+    // The click stays as the step left it.
     void StepTheDialog(int x, int y);
     // The hero walks to another map as the server moves him (1C).
     void GoTo(std::uint8_t map)

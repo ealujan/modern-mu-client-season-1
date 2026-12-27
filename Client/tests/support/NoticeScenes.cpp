@@ -706,7 +706,6 @@ void NoticeScene::StepTheDialog(int x, int y)
     const Ui::GameUiContext context{.world = world, .random = random, .input = m_input, .mouseX = x, .mouseY = y};
     const auto stepped = Hud::StepTheGameDialogs(context, Session::HudModuleStatesOf(world));
     EXPECT_TRUE(stepped.HasValue()) << (stepped.HasValue() ? "" : stepped.Error());
-    world.Mouse().pendingClick = false;
 }
 
 std::string NoticeProbe(const GuiScene& scene)
