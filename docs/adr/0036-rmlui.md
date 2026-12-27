@@ -323,7 +323,8 @@ local one is the shared build of 6.3; CI's static Linux triplet adds roughly the
   slots: without it, more than 256 texts in a frame made every letter be rasterized and uploaded again in every frame
   (8.4 ms against 2.4 ms, `test_record_cost`). The floor items' names are one `mu-labels` element instead of one
   `mu-text` each: the cost over the frame-time budget on SDL GPU was RmlUi's update, style and layout of an element per
-  name (`data-for`), not the GUI draws. With it the names' CPU part is within the budget on both backends (+1.0 ms with
-  60 names, +3.0 ms with 300); the whole frame on SDL GPU with 60 names was over it in some runs, on a loaded machine
-  where the difference stayed within that noise (`Client/tests/data/world-labels/crowd.txt`).
+  name (`data-for`), not the GUI draws. With it the cost is within the budget on both backends (+1.0 ms with
+  60 names, +3.0 ms with 300): the whole frame's mean is at most +0.67 ms with 60 names and +1.47 ms with 300, measured
+  on an idle machine in blocks of 24 frames of each drawing, since turning them frame by frame locked each onto one of
+  lavapipe's two frame sizes (`Client/tests/data/world-labels/crowd.txt`).
 

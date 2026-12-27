@@ -6,18 +6,21 @@
 # medians, at most +1.0 with 60 names and +3.0 with 300; where the whole frame's difference is smaller than the one
 # between the two halves of the ported frames, the CPU median decides.
 #
-# After, one mu-labels element draws the floor's names (2026-12-27, load 7.6 to 8.7, three runs; documents minus ported,
-# whole frame / CPU):
-#   opengl 60:  +0.29/+0.23, +0.10/+0.32, +0.33/+0.29
-#   opengl 300: +0.96/+0.80, +0.57/+0.89, +0.89/+1.17
-#   gpu 60:     -0.12/+0.24 (halves 5.6), +1.20/+0.27 (halves 16.2), +4.96/+0.33 (halves 6.3)
-#   gpu 300:    +3.68/+1.41 (halves 9.1), +4.08/+1.06 (halves 4.9), +7.99/+0.91 (halves 12.1)
-# With the GUI draws' uniforms shared on SDL GPU (b6570085; load 9 to 11.4, no gain proven):
-#   gpu 60:     +3.30/+0.26 (halves 0.39: over the rule in this run), -1.02/+0.40 (halves 7.5),
-#               +1.59/+0.24 (halves 1.27: over), +1.32/+0.26 (halves 18.1)
-#   gpu 300:    +0.67/+0.86 (halves 16.4)
-# So the names' CPU is within the rule on both backends; SDL GPU's whole frame with 60 names should be measured again on
-# a quiet machine.
+# After, one mu-labels element draws the floor's names: the gate, measured again on 2026-12-27 on an idle machine
+# (load 1.4) with b6570085. Turning the two drawings frame by frame, as the test did, locked each onto one of
+# lavapipe's two frame sizes and swung SDL GPU's difference from -3.5 to +8.0 ms. Measured in blocks of 24 frames of
+# each drawing instead (the first 4 of each block not counted, 500 frames a side), documents minus ported, run 1 /
+# run 2, of the whole frame's mean and fastest tenth and of the names' CPU:
+#
+#   backend, names   mean            fastest tenth   names' CPU
+#   opengl 60        +0.62 / +0.28   +0.43 / +0.31   +0.28 / +0.28
+#   opengl 300       +0.99 / +0.88   +0.77 / +0.86   +0.94 / +0.91
+#   gpu 60           +0.67 / +0.01   +0.54 / +0.23   +0.29 / +0.27
+#   gpu 300          +1.47 / +0.83   +1.05 / +1.24   +1.07 / +1.11
+#
+# Run 1 is with the GUI draws' uniforms shared on SDL GPU and run 2 without, as the game draws (no gain: not kept).
+# The rule is met (+1.0 ms with 60 names, +3.0 with 300) by the mean, which is the number that means something when the
+# frames come in two sizes (the medians of gpu 60 were +1.49 and +0.65).
 #
 # Before, one mu-text per name (2026-12-26 and 27, load about 4 to 5, two runs, 600 pairs):
 run 1
