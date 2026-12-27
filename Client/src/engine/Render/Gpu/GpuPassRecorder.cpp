@@ -141,12 +141,12 @@ void PushUniforms(SDL_GPUCommandBuffer* commands, const GpuModelUniforms& unifor
     SDL_PushGPUFragmentUniformData(commands, FirstSlot, &fragment, sizeof(fragment));
 }
 
-// A skinned model's program reads the model's uniforms too, in the same slots. A GUI draw's are the same as the one
-// before's for the pieces of one element.
+// A skinned model's program reads the model's uniforms too, in the same slots. A GUI draw's are its own, and change
+// with each command.
 bool SameUniforms(const GpuQueuedDraw& a, const GpuQueuedDraw& b)
 {
     if (a.kind == GpuDrawKind::Gui || b.kind == GpuDrawKind::Gui)
-        return a.kind == b.kind && a.gui == b.gui;
+        return false;
     const bool sprites = a.kind == GpuDrawKind::Sprite;
     if (sprites != (b.kind == GpuDrawKind::Sprite))
         return false;
