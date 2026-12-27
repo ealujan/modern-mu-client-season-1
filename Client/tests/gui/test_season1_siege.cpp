@@ -1,7 +1,10 @@
+#include "Assets/ArtSampling.h"
 #include "CastleSiege/SiegeBoxes.h"
 #include "CastleSiege/SiegeView.h"
 #include "Core/PixelSize.h"
 #include "Gui/SkinFiles.h"
+#include "Terrain/WorldTerrain.h"
+#include "Render/GuiDrawList.h"
 #include "Render/Text/FontSet.h"
 #include "Ui/Widget.h"
 #include "support/BarArt.h"
@@ -15,6 +18,7 @@
 #include <gtest/gtest.h>
 
 #include <algorithm>
+#include <cstddef>
 #include <filesystem>
 #include <format>
 #include <optional>
@@ -24,8 +28,8 @@
 #include <vector>
 
 // season1's castle battle documents against the ported drawing (events Task 14): each recorded state of the controls,
-// the skill bar, the clock and the holders gives the quads the ported drawing gave, with the colors, the art and the
-// blends, and leaves the batch as it left it (data/siege/quads.txt, events Task 11).
+// the skill bar, the clock, the holders and the minimap gives the quads the ported drawing gave, with the colors, the
+// art and the blends, and leaves the batch as it left it (data/siege/quads.txt, events Task 11).
 namespace
 {
 using Client::CastleSiege::SiegeLayer;
@@ -37,9 +41,17 @@ using Client::Ui::Rect;
 void ExpectTheStatesOn(PixelSize screen)
 {
     const std::filesystem::path data = std::filesystem::path(MU_CLIENT_TEST_DATA_DIR) / "siege";
-    const std::vector<RecordedCase> recorded = Client::Tests::ReadRecordedCases(data / "quads.txt");
+    std::vector<RecordedCase> recorded = Client::Tests::ReadRecordedCases(data / "quads.txt");
     const Client::Tests::BarArt art(Client::Tests::RepoDataDir(), Client::Tests::SiegeArtSlots);
     ASSERT_FALSE(::testing::Test::HasFailure());
+    for (RecordedCase& one : recorded)
+    {
+        for (Client::Tests::DrawnVertex& vertex : one.vertices)
+        {
+            if (vertex.texture == Client::Tests::RecordedMapName)
+                vertex.texture = art.FileOf(Client::Tests::SiegeMapSlot);
+        }
+    }
     const std::vector<ShownSiege> states = Client::Tests::ShownSiegeViews(screen);
     ASSERT_GT(states.size(), 100u);
     Client::Tests::SiegeRig rig(screen);
@@ -94,6 +106,20 @@ std::optional<Rect> ZoneOf(Client::Tests::SiegeRig& rig, SiegeLayer layer, const
     return rig.windows->Zone(layer, name, index);
 }
 
+// A full panel of `dots` actors, `members` and `marks`, with the commander's rows.
+Client::CastleSiege::SiegePanelView Panel(std::size_t dots, std::size_t members, std::size_t marks)
+{
+    Client::CastleSiege::SiegePanelView view;
+    view.shown = true;
+    view.x = 489;
+    view.y = 259;
+    view.commander = true;
+    view.dots.assign(dots, {.left = 10, .top = 10, .kind = "amigo"});
+    view.members.assign(members, {.left = 20, .top = 20, .kind = "miembro"});
+    view.marks.assign(marks, {.left = 30, .top = 30, .number = 1, .order = 1, .width = 11.0f, .height = 11.0f});
+    return view;
+}
+
 TEST(Season1SiegeTest, EachZoneIsTheOriginalsBox)
 {
     namespace Siege = Client::CastleSiege;
@@ -112,6 +138,24 @@ TEST(Season1SiegeTest, EachZoneIsTheOriginalsBox)
     EXPECT_EQ(ZoneOf(rig, SiegeLayer::Gate, {.gate = &gate}, "ventana"), Siege::SiegeWindowBox);
     EXPECT_EQ(ZoneOf(rig, SiegeLayer::Gate, {.gate = &gate}, "accion-clic"), Siege::SiegeGateActionBox);
     EXPECT_EQ(ZoneOf(rig, SiegeLayer::Gate, {.gate = &gate}, "cerrar"), Siege::SiegeCloseBox);
+    const Siege::SiegePanelView panel = []
+    {
+        Siege::SiegePanelView view = Panel(1, 0, 0);
+        view.menuShown = true;
+        view.menuTop = Siege::SiegeMenuTop(2);
+        view.rows[1].chosen = true;
+        return view;
+    }();
+    const Siege::SiegeViews map{.panel = &panel};
+    EXPECT_EQ(ZoneOf(rig, SiegeLayer::Panel, map, "panel"), Siege::SiegePanelBox(489, 259));
+    EXPECT_EQ(ZoneOf(rig, SiegeLayer::Panel, map, "mapa"), Siege::SiegeMapBox(489, 259));
+    EXPECT_EQ(ZoneOf(rig, SiegeLayer::Panel, map, "zoom"), Siege::SiegeZoomBox(489, 259));
+    EXPECT_EQ(ZoneOf(rig, SiegeLayer::Panel, map, "opacidad-clic"), Siege::SiegeOpacityBox(489, 259));
+    for (int row = 0; row < 7; ++row)
+        EXPECT_EQ(ZoneOf(rig, SiegeLayer::Panel, map, "fila", row), Siege::SiegeRowBox(489, 259, row));
+    for (int command = 0; command < 3; ++command)
+        EXPECT_EQ(ZoneOf(rig, SiegeLayer::Panel, map, "orden", command),
+                  Siege::SiegeOrderBox(489, 259, panel.menuTop, command));
     Siege::SiegeSkillView skill{};
     skill.shown = true;
     skill.up = "normal";
@@ -184,5 +228,51 @@ TEST(Season1SiegeTest, EachTextHasThePortedWindowsFont)
     holders.lines = {{{.shown = true, .text = "first holder"}, {.shown = true, .text = "second holder"}}};
     EXPECT_EQ(FontsOf(SiegeLayer::SwitchHolders, {.holders = &holders}),
               (std::set<std::string>{"normal: first holder", "normal: second holder"}));
+}
+
+std::size_t QuadsOf(Client::Tests::SiegeRig& rig, const Client::CastleSiege::SiegePanelView& view)
+{
+    rig.documents.list.ClearCommands();
+    EXPECT_TRUE(rig.Show(SiegeLayer::Panel, {.panel = &view}));
+    std::size_t vertices = 0;
+    for (const Client::Render::GuiDrawCommand& command : rig.documents.list.Commands())
+        vertices += rig.documents.list.Vertices(command.mesh).size();
+    return vertices / 4;
+}
+
+TEST(Season1SiegeTest, TheListsShrinkWithoutAWarning)
+{
+    Client::Tests::SiegeRig rig({1024, 768});
+    const std::size_t full = QuadsOf(rig, Panel(399, 40, 7));
+    const std::size_t few = QuadsOf(rig, Panel(3, 0, 0));
+    EXPECT_GT(full, few + 396);
+    static_cast<void>(QuadsOf(rig, Panel(399, 40, 7)));
+    Client::Tests::ExpectNoWarning(rig.documents.sink);
+}
+
+TEST(Season1SiegeTest, AResizedMapIsWarnedAboutOnceAndKeepsItsScale)
+{
+    const Client::Tests::GuiSkins files;
+    Client::Tests::SiegeRig rig({1024, 768}, &files, "movida");
+    const Client::CastleSiege::SiegePanelView view = Panel(1, 0, 0);
+    for (int show = 0; show < 3; ++show)
+        ASSERT_TRUE(rig.Show(SiegeLayer::Panel, {.panel = &view}));
+
+    EXPECT_EQ(std::ranges::count_if(rig.documents.sink.lines, [](const std::string& line)
+                                    { return line.find("\"mapa\" is 200 x 200") != std::string::npos; }),
+              1);
+}
+
+// The terrain's loader uploads the two maps with the sampling the documents read them with.
+TEST(Season1SiegeTest, TheMapSamplesAsTheTerrainsLoader)
+{
+    const auto loaded = Client::Terrain::CastleSiegeTextures(30);
+    ASSERT_EQ(loaded.size(), 2u);
+    for (const Client::Terrain::WorldTileTexture& map : loaded)
+    {
+        const auto sampled = Client::Assets::SamplingOfArt(map.path);
+        ASSERT_TRUE(sampled.has_value()) << map.path;
+        EXPECT_TRUE(sampled->filter == map.sampling.filter && sampled->wrap == map.sampling.wrap) << map.path;
+    }
 }
 } // namespace

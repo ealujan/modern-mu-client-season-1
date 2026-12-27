@@ -1,0 +1,89 @@
+<rml>
+<head>
+    <link type="text/rcss" href="asedio-batalla.rcss"/>
+</head>
+<body data-model="asedio">
+<!-- A dot's colour is its kind's number in `colors`: neutral, amigo, enemigo, npc, heroe, miembro, miembro-1, miembro-2
+     and miembro-sin-color. -->
+<!-- 0x4125b0: the siege's battle panel. Its draw order is the ported one: the map, the frame, the dots, the zoom's
+     button, the opacity, the members, the order in the hand, the marks and the rows with the chosen one's menu. -->
+<div data-if="panelShown" data-style-left="x + 'dp'" data-style-top="y + 'dp'">
+    <div id="panel" mu-zone="panel"></div>
+    <!-- The map takes the blend that the panel finds. -->
+    <div class="map" mu-zone="mapa">
+        <mu-img class="map-art" src="Data/World31/Map1.jpg" data-attr-mode="mapMode" data-attr-uv="mapUv"
+                data-attr-tint="panelTint"/>
+    </div>
+    <mu-img id="frame" src="Data/Interface/frame.tga" mode="alpha" uv="0 0 0.58984375 0.67578125"
+            data-attr-tint="panelTint"/>
+    <mu-dots class="map" mode="opaque" size="3 3" data-attr-points="dotPoints"
+             colors="0.8 0.8 0.8 1  0 1 0 1  0.8 0 0 1  1 0 1 1  1 1 0 1  0 1 0 1  0 1 1 1  1 1 0 1  1 1 1 1"/>
+    <div id="zoom" mu-zone="zoom">
+        <mu-img data-if="zoom == 1" src="Data/Interface/b_zoomout01.jpg" mode="alpha" uv="0 0 0.75 0.6875"
+                data-attr-tint="panelTint"/>
+    </div>
+    <mu-number id="percent" mu-zone="opacidad" src="Data/Interface/FontTest.tga" size="8 8" mode="alpha"
+               data-attr-value="percent" data-attr-tint="panelTint"/>
+    <div class="opacity-click" mu-zone="opacidad-clic"></div>
+    <mu-dots class="map" mode="alpha" size="3 3" data-attr-points="memberPoints"
+             colors="0.8 0.8 0.8 1  0 1 0 1  0.8 0 0 1  1 0 1 1  1 1 0 1  0 1 0 1  0 1 1 1  1 1 0 1  1 1 1 1"/>
+    <!-- The order in the hand, white at the panel's alpha. -->
+    <div class="map" data-for="hand : hands">
+        <div>
+            <div data-style-left="hand.left + 'dp'" data-style-top="hand.top + 'dp'">
+                <mu-number class="mark-number" src="Data/Interface/FontTest.tga" mode="alpha"
+                           data-attr-value="hand.number" data-attr-size="hand.digits" data-attr-tint="hand.tint"/>
+                <mu-img class="mark-art" mode="alpha" data-if="hand.art != ''" data-attr-src="hand.art"
+                        data-attr-uv="hand.uv" data-attr-tint="hand.tint" data-style-width="hand.width + 'dp'"
+                        data-style-height="hand.height + 'dp'"/>
+            </div>
+        </div>
+    </div>
+    <!-- The marks on the map, opaque with their flash. -->
+    <div class="map" data-for="mark : marks">
+        <div>
+            <div data-style-left="mark.left + 'dp'" data-style-top="mark.top + 'dp'">
+                <mu-number class="mark-number" src="Data/Interface/FontTest.tga" mode="alpha"
+                           data-attr-value="mark.number" data-attr-size="mark.digits" data-attr-tint="mark.tint"/>
+                <mu-img class="mark-art" mode="alpha" data-if="mark.art != ''" data-attr-src="mark.art"
+                        data-attr-uv="mark.uv" data-attr-tint="mark.tint" data-style-width="mark.width + 'dp'"
+                        data-style-height="mark.height + 'dp'"/>
+            </div>
+        </div>
+    </div>
+    <div data-if="commander">
+        <div data-for="row : rows">
+            <div>
+                <div class="row-box" mu-zone="fila" data-attr-mu-zone-index="it_index" data-attr-row="it_index"></div>
+                <mu-img class="row-chosen" data-if="row.chosen" src="Data/Interface/b_group02.jpg" mode="alpha"
+                        data-attr-row="it_index" data-attr-uv="row.uv" data-attr-tint="panelTint"
+                        data-style-width="row.width + 'dp'" data-style-height="row.height + 'dp'"/>
+                <div data-if="row.chosen &amp;&amp; menuShown" data-style-top="menuTop + 'dp'">
+                <div class="menu-row" command="0" mu-zone="orden" mu-zone-index="0">
+                    <mu-img class="menu-back" mode="alpha" uv="0 0 0.9375 0.5625" data-attr-tint="panelTint"
+                            data-attr-src="menuLit0 ? 'Data/Interface/b_command02.jpg' : 'Data/Interface/b_command01.jpg'"/>
+                    <mu-img class="order-art" command="0" mode="alpha" src="Data/Interface/i_attack.tga" uv="0 0 0.8125 0.8125"
+                            data-attr-tint="panelTint"/>
+                </div>
+                <div class="menu-row" command="1" mu-zone="orden" mu-zone-index="1">
+                    <mu-img class="menu-back" mode="alpha" uv="0 0 0.9375 0.5625" data-attr-tint="panelTint"
+                            data-attr-src="menuLit1 ? 'Data/Interface/b_command02.jpg' : 'Data/Interface/b_command01.jpg'"/>
+                    <mu-img class="order-art" command="1" mode="alpha" src="Data/Interface/i_defense.tga" uv="0 0 0.5625 0.9375"
+                            data-attr-tint="panelTint"/>
+                </div>
+                <div class="menu-row" command="2" mu-zone="orden" mu-zone-index="2">
+                    <mu-img class="menu-back" mode="alpha" uv="0 0 0.9375 0.5625" data-attr-tint="panelTint"
+                            data-attr-src="menuLit2 ? 'Data/Interface/b_command02.jpg' : 'Data/Interface/b_command01.jpg'"/>
+                    <mu-img class="order-art" command="2" mode="alpha" src="Data/Interface/i_wait.tga" uv="0 0 0.6875 0.75"
+                            data-attr-tint="panelTint"/>
+                </div>
+                </div>
+                <mu-number class="row-number" src="Data/Interface/FontTest.tga" size="8 8" mode="alpha"
+                           data-attr-row="it_index" data-attr-value="row.number"
+                           data-attr-tint="row.chosen ? panelTint : rowTint"/>
+            </div>
+        </div>
+    </div>
+</div>
+</body>
+</rml>

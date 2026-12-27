@@ -63,6 +63,60 @@ struct SiegeFields
     std::string second;
 };
 
+struct SiegeMarkItem
+{
+    int left = 0;
+    int top = 0;
+    int number = 0;
+    std::string art;
+    int width = 0;
+    int height = 0;
+    std::string uv{"0 0 0 0"};
+    std::string tint{"1 1 1 1"};
+    std::string digits{"8 8"};
+};
+
+struct SiegeRowItem
+{
+    int number = 0;
+    bool chosen = false;
+    int width = 0;
+    int height = 0;
+    std::string uv{"0 0 0 0"};
+};
+
+// What the minimap's document shows, apart from the rest: its lists are long and only its own show fills them. The dots
+// are mu-dots' points, each "left top colour alpha" from the map's corner.
+struct SiegePanelFields
+{
+    bool panelShown = false;
+    int x = 0;
+    int y = 0;
+    int zoom = 1;
+    std::string panelTint{"1 1 1 1"};
+    std::string rowTint{"1 0.6 0.3 1"};
+    std::string mapMode{"alpha"};
+    std::string mapUv{"0 0 0 0"};
+    int percent = 100;
+    std::string dotPoints;
+    std::string memberPoints;
+    std::vector<SiegeMarkItem> hands;
+    std::vector<SiegeMarkItem> marks;
+    bool commander = false;
+    std::vector<SiegeRowItem> rows;
+    bool menuShown = false;
+    int menuTop = 0;
+    std::array<bool, 3> menuLit{};
+};
+
+// The records the minimap's lists are read from.
+struct SiegePanelRecords
+{
+    std::vector<Gui::GuiRecord> hands;
+    std::vector<Gui::GuiRecord> marks;
+    std::vector<Gui::GuiRecord> rows;
+};
+
 class GAME_API SiegeModel
 {
 public:
@@ -76,7 +130,7 @@ public:
 
     [[nodiscard]] Gui::GuiModel& Model();
     // The layer's fields from its view, each that differs from what the documents show marked Changed. False without
-    // the layer's view and for the minimap's layer, which has no document.
+    // the layer's view. A minimap that is not shown only says so: its lists stay.
     [[nodiscard]] bool Fill(CastleSiege::SiegeLayer layer, const CastleSiege::SiegeViews& views);
 
 private:
@@ -86,5 +140,7 @@ private:
     // What the documents show, and the records their list reads.
     SiegeFields m_shown;
     std::vector<Gui::GuiRecord> m_records;
+    SiegePanelFields m_panel;
+    SiegePanelRecords m_panelRecords;
 };
 } // namespace Client::GameGui
