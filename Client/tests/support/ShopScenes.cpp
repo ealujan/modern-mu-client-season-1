@@ -1,5 +1,8 @@
 #include "support/ShopScenes.h"
 
+#include "Guild/GuildMarks.h"
+#include "Kernel/GuildDirectory.h"
+
 #include "Core/Expected.h"
 #include "Core/PixelSize.h"
 #include "Hud/GameInventoryHud.h"
@@ -26,12 +29,14 @@
 #include "Ui/PanelRegistry.h"
 #include "Ui/UiCanvas.h"
 #include "support/Bytes.h"
+#include "support/ChaosScenes.h"
 #include "support/GameHudContexts.h"
 #include "support/GuiParity.h"
 #include "support/GuiScenes.h"
 #include "support/InventoryScenes.h"
 #include "support/ShopNpcScenes.h"
 #include "support/TradeScenes.h"
+#include "support/TrainerScenes.h"
 
 #include <glm/ext/vector_float3.hpp>
 
@@ -266,6 +271,20 @@ Ui::GameHudContext ShopContextOf(ShopScene& scene)
     return context;
 }
 
+bool IsAGuildMark(Render::TextureSlot slot)
+{
+    const auto first = Guild::GuildMarkTextures::SlotOf(0, false).value;
+    const auto last = Guild::GuildMarkTextures::SlotOf(static_cast<std::int32_t>(Kernel::GuildTableSize), false).value;
+    return slot.value >= first && slot.value < last;
+}
+
+std::string WithoutTheTexts(const std::string& line)
+{
+    const std::size_t from = line.find(" texts=");
+    const std::size_t to = line.find(" counts=");
+    return from == std::string::npos || to == std::string::npos ? line : line.substr(0, from) + line.substr(to);
+}
+
 const GridPlace& PlaceOfGrid(ShopGrid grid)
 {
     const auto found = std::ranges::find(ShopGrids, grid, &GridPlace::grid);
@@ -376,6 +395,10 @@ PieceDrawing DrawThePiece(ShopScene& scene, const PieceState& state)
 {
     if (state.piece == ShopPiece::Trade || state.piece == ShopPiece::PersonalShop)
         return DrawTheTradePiece(scene, state);
+    if (state.piece == ShopPiece::ChaosBox)
+        return DrawTheChaosPiece(scene, state);
+    if (state.piece == ShopPiece::Trainer)
+        return DrawTheTrainerPiece(scene, state);
     if (state.piece != ShopPiece::Numbers)
         return DrawTheNpcPiece(scene, state);
     PieceDrawing drawing;

@@ -14,9 +14,6 @@ game/Events/Crywolf/CrywolfInterfaceDrawing.cpp	DrawTheResults	hud	0x4366dc	the 
 game/Events/Crywolf/CrywolfInterfaceDrawing.cpp	DrawTheState	hud	0x4370a8	the Crywolf interface, centered on the world
 game/Hud/GameHud.cpp	DrawHudText	caller	0x465950	a helper: it draws on the canvas its caller set
 game/Hud/GameHud.cpp	DrawSand	stretch	0x622000	the sands and the smoke, over the whole screen
-game/Hud/GameInventoryHud.cpp	DrawText	caller	0x554180	a helper: it draws on the canvas its caller set
-game/Hud/GameInventoryHud.cpp	DrawTheOthersNameAndArrow	right	0x5f4430	a window on the right edge, drawn by 0x5f7440 under the right canvas
-game/Hud/GameInventoryHud.cpp	DrawTheShopStatus	right	0x5f310f	a window on the right edge, drawn by 0x5f7440 under the right canvas
 game/Messenger/LetterPortrait.cpp	DrawTheBlankPortrait	hud	0x497c22	the letters, old windows on the Hud canvas
 game/Scenes/CharacterSelectScene.cpp	Background	caller	0x621b60	a helper: it draws on the canvas its caller set
 game/Scenes/CharacterSelectScene.cpp	CharacterSelectScene::DrawTheBackgrounds	scene	0x6219b0	the backgrounds behind the selection pass, across its width

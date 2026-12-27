@@ -88,6 +88,8 @@ struct GridNumbersPorts;
 struct InventoryPorts;
 struct MapBannerPorts;
 struct MovePorts;
+struct PersonalShopPorts;
+struct TradePorts;
 
 // The other modules' states that the HUD steps and draws.
 struct ModuleStates
@@ -113,6 +115,10 @@ struct ModuleStates
     const InventoryPorts* inventory = nullptr;
     // The other grids' numbers' document, if the scene has it: it sees their view at stage 28.
     const GridNumbersPorts* gridNumbers = nullptr;
+    // The trade's document, if the scene has it: it sees the window's view at stage 18 and gives back its layout.
+    const TradePorts* trade = nullptr;
+    // The personal shops' document, the same.
+    const PersonalShopPorts* personalShop = nullptr;
     // The commands' document, if the scene has it: it places the window and sees its view at stage 18.
     const CommandsPorts* commands = nullptr;
     // The character window's document, if the scene has it: it sees the window's view and gives back its layout.

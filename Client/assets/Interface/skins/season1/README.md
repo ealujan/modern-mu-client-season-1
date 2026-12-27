@@ -124,6 +124,19 @@ corner, `grid`, `deposit`, `withdraw` and `lock`, and its cross is the inventory
 (model `agreement`), with `acuerdo.rcss`; its zones are `window`, `checkbox`, `accept`, `back` and `close` (nothing is
 drawn where it closes). The zen, the fee and window 0x2000's words stand where season1's documents put them, apart from
 the zones.
+
+The trade is `comercio.rml` (model `trade`), with `comercio.rcss` and `celdas.rcss`. Its zones are `window` and, from
+that corner, `other-grid`, `own-grid`, `money`, `ok` and `close`. `guilds` is drawn to the left of the window, a mark
+(`game:<slot>`, painted by the game) and a name for each entry. The arrow takes its exact top from `arrowTop`, and the
+warning's colour is `pulse + '0000d2'`. An OK that waits is red (`[ok="esperando"]` in `comercio.rcss`). Its texts stand
+where the document puts them, apart from the zones; its helps are plain texts.
+
+The personal shops' window, the own and another's, is `tienda-personal.rml` (model `personalShop`), with
+`tienda-personal.rcss` and `celdas.rcss`. Its zones are `window` and, from that corner, `grid`, `open`, `close` and
+`title`; the shop's title and each button are one element, which a skin moves whole. `own` shows the strip (as tall as
+`statusHeight`) and the two buttons, `linesShown` the lines, and the warnings' colour is `pulse + '0000d2'`. The cells
+are drawn with no blend (`mode="opaque"`), and so is the title's background in the own shop.
+
 The real client showed 0 px of difference against the `Main` before the deletion in 13 states of the shop, the
 warehouse, window 0x2000 and the grids' numbers, on OpenGL and SDL GPU, at 1024 x 768 and 1920 x 1080.
 
