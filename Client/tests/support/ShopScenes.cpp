@@ -331,6 +331,20 @@ void PutGridItem(std::span<Kernel::ItemState> cells, std::size_t origin, std::ui
     }
 }
 
+void MarkTheGrid(ShopScene& scene, ShopGrid grid)
+{
+    constexpr std::array<std::uint8_t, 11> Marks{0, 1, 2, 3, 4, 5, 6, 7, 8, 99, 50};
+    constexpr std::uint16_t MarkedItem = 0x1c00;
+    const auto cells = CellsOfGrid(scene.world, grid);
+    for (std::size_t at = 0; at < Marks.size(); ++at)
+    {
+        PutGridItem(cells, at, MarkedItem, 1, 1, 1);
+        cells[at].warning = Marks[at];
+        // An empty cell marked too.
+        cells[at + GridCellsAcross * 2].warning = Marks[at];
+    }
+}
+
 std::uint16_t TypeOfSize(const Tables::GameData& data, int width, int height)
 {
     constexpr std::uint16_t Types = 16 * 512;

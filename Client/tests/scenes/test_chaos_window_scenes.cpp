@@ -1,16 +1,23 @@
 #include "ChaosMix/ChaosMixState.h"
+#include "Crt/SprintfFormat.h"
+#include "Ui/ChatLog.h"
+#include "Chat/ChatRuntime.h"
 #include "Core/PixelSize.h"
 #include "Input/Key.h"
 #include "Kernel/CursorItem.h"
+#include "Kernel/HudState.h"
 #include "Kernel/NpcGrids.h"
+#include "Npc/NpcTexts.h"
 #include "Kernel/PetStats.h"
 #include "Kernel/OwnCharacterRecord.h"
 #include "Kernel/TradeState.h"
 #include "Kernel/WindowLayouts.h"
 #include "Kernel/WorldState.h"
+#include "Render/PackedColor.h"
 #include "Render/CanvasTransform.h"
 #include "Session/RuntimeStates.h"
 #include "Tables/GameData.h"
+#include "Tables/TextIndex.h"
 #include "Tables/TextTable.h"
 #include "Ui/Dialogs.h"
 #include "Ui/GameDialogs.h"
@@ -23,6 +30,7 @@
 #include "support/GuiScenes.h"
 #include "support/InventoryScenes.h"
 #include "support/ShopScenes.h"
+#include "support/TradeScenes.h"
 #include "support/TrainerScenes.h"
 #include "support/WindowPresses.h"
 
@@ -91,7 +99,7 @@ constexpr std::string_view QuadsHeader =
     "shop Task 12: the window's quads at stage 18 (the Right canvas) with each state's exit of the batch.";
 constexpr std::string_view AfterHeader =
     "shop Task 12: what each state leaves after its draw: rand(), the DC, the corners, the mouse, the price the mix\n"
-    "button reads, the texts in hex and the window's own fields.";
+    "button reads, the texts in hex, their fonts and colours (styles=) and the window's own fields.";
 constexpr std::string_view HandOffHeader =
     "shop Task 12: the batch at the window's draw. \"in <state>\" and \"out <state>\" are its entry and exit in the\n"
     "recording's scene; \"in frame <name>\" and \"out frame <name>\" the ones of a real GuiScene frame.";
@@ -250,9 +258,16 @@ protected:
         more();
         Run("changed");
         {
-            WindowSeam seam(*m_world, window.panel, [this] { return Client::Tests::HandOffOf(m_target.Sprites()); });
+            std::vector<Client::Kernel::HudState> huds;
+            WindowSeam seam(*m_world, window.panel,
+                            [this, &huds]
+                            {
+                                huds.push_back(m_world->Hud());
+                                return Client::Tests::HandOffOf(m_target.Sprites());
+                            });
             static_cast<void>(FrameLine("real-frame"));
             ASSERT_EQ(seam.draws, 1) << name;
+            ExpectTheTextTheStatesStartFrom(huds.front(), name);
             seams.push_back({.name = "in frame " + name, .screen = screen, .handOff = seam.in});
             seams.push_back({.name = "out frame " + name, .screen = screen, .handOff = seam.out});
         }
@@ -262,7 +277,7 @@ protected:
         Run("closed");
     }
 
-    // With dialog 0x8e still up the box is handed an opaque batch: recorded, and not one of the states' entry.
+    // With dialog 0x8e still up.
     void TheSeamsWhileChoosing(const Window& window, std::vector<RecordedCase>& seams)
     {
         OpenByPacket(window.piece);
@@ -295,21 +310,35 @@ protected:
             seams));
     }
 
-    // Each real frame's entry is the one of the states of its kind.
-    static void ExpectTheStatesStartAsTheFrames(const std::vector<RecordedCase>& seams, std::size_t states)
+    // Each real frame's entry and exit are the ones of the states of its kind.
+    static void ExpectTheStatesMatchTheFrames(const std::vector<RecordedCase>& seams, std::size_t states)
     {
         for (std::size_t at = states; at < seams.size(); ++at)
         {
             const std::string& name = seams[at].name;
-            if (!name.starts_with("in "))
-                continue;
-            std::string_view twin = "in caos-vacia";
-            if (name.starts_with("in frame entrenador"))
-                twin = name.ends_with("-caja") ? "in entrenador-caja-vacia" : "in entrenador-menu";
-            const auto state = std::ranges::find(seams, twin, &RecordedCase::name);
-            ASSERT_NE(state, seams.end()) << twin;
-            EXPECT_EQ(seams[at].handOff, state->handOff) << name << ": the states do not start as a frame does";
+            const std::string_view side = name.starts_with("in ") ? "in " : "out ";
+            std::string_view twin = "caos-vacia";
+            if (name.find("frame entrenador") != std::string::npos)
+                twin = name.ends_with("-caja") ? "entrenador-caja-vacia" : "entrenador-menu";
+            const std::string whole = std::format("{}{}", side, twin);
+            const auto state = std::ranges::find(seams, whole, &RecordedCase::name);
+            ASSERT_NE(state, seams.end()) << whole;
+            EXPECT_EQ(seams[at].handOff, state->handOff) << name << ": not what " << whole << " says";
         }
+    }
+
+    // The text globals a frame hands to the window: the ones the states start from.
+    static void ExpectTheTextTheStatesStartFrom(const Client::Kernel::HudState& frame, const std::string& name)
+    {
+        Client::Kernel::HudState states;
+        // The trainer's menu and recovery come without the inventory.
+        if (name.starts_with("entrenador") && !name.ends_with("-caja"))
+            states.textColors.background = Client::Render::PackedColor{0};
+        else
+            Client::Tests::LeaveTheTextAsTheInventory(states);
+        EXPECT_EQ(frame.dcFont, states.dcFont) << name;
+        EXPECT_EQ(frame.textColors.text, states.textColors.text) << name;
+        EXPECT_EQ(frame.textColors.background, states.textColors.background) << name;
     }
 
     void TheFrames(const Window& window, Client::Core::PixelSize screen, std::vector<RecordedCase>& seams)
@@ -355,14 +384,18 @@ TEST_F(ChaosFrameTest, TheHandOffsAreARealFrames)
             ASSERT_NO_FATAL_FAILURE(TheSeamsWhileChoosing(window, choosing));
         }
         const std::size_t states = seams.size();
+        seams.insert(seams.end(), choosing.begin(), choosing.end());
+        const std::size_t frames = seams.size();
         for (const Client::Core::PixelSize screen : Screens)
         {
             m_target.SetScreen(screen);
             m_gui->Resize(screen);
             ASSERT_NO_FATAL_FAILURE(TheFrames(window, screen, seams));
         }
-        ExpectTheStatesStartAsTheFrames(seams, states);
-        seams.insert(seams.end(), choosing.begin(), choosing.end());
+        ExpectTheStatesMatchTheFrames(seams, states);
+        // The dialog's frames are recorded after the others.
+        std::rotate(seams.begin() + static_cast<std::ptrdiff_t>(states),
+                    seams.begin() + static_cast<std::ptrdiff_t>(frames), seams.end());
         for (const std::string& differ :
              Client::Tests::CompareOrRecord(DataOf(window, "handoff.txt"), seams, HandOffHeader))
             ADD_FAILURE() << window.folder << " " << differ;
@@ -440,6 +473,24 @@ protected:
         return lines;
     }
 
+    // Whether the lines the chat log got since it held `before` are `text`: the log breaks it at the spaces.
+    void ExpectSaidSince(std::size_t before, const std::string& text) const
+    {
+        const auto& entries = World().States().chat.log.entries;
+        std::string said;
+        for (std::size_t at = entries.size() - before; at > 0; --at)
+            said += entries[at - 1].text;
+        std::string wanted = text;
+        std::erase(said, ' ');
+        std::erase(wanted, ' ');
+        EXPECT_EQ(said, wanted) << m_stretch;
+    }
+
+    [[nodiscard]] std::size_t Said() const
+    {
+        return World().States().chat.log.entries.size();
+    }
+
     [[nodiscard]] std::string Text(std::size_t index) const
     {
         return std::string(Client::Tables::TextOr(*m_data->text, index));
@@ -464,6 +515,11 @@ constexpr LayoutBox Cross{25, 395, 24, 24};
 constexpr std::string_view MixPacket = "c10486";
 constexpr std::string_view CloseBoxPacket = "c10387";
 constexpr std::int32_t ConfirmDialog = 0x98;
+// Text.bmd: not enough zen, no room in the inventory, the box not empty and the cape's level.
+constexpr std::size_t NotEnoughZenText = Client::Npc::Texts::NotEnoughZenToMixText;
+constexpr std::size_t NoRoomText = 581;
+constexpr std::size_t NotEmptyText = 593;
+constexpr std::size_t LevelTooLowText = 1171;
 
 // Whether a frame drew `text` alone: the button's help is a word that other lines end with.
 [[nodiscard]] bool ShowedAlone(const Lines& lines, const std::string& text)
@@ -557,38 +613,7 @@ protected:
         EXPECT_EQ(World().Dialogs().current, 0);
         EXPECT_EQ(World().States().chaosMix.mixPrice, 0U);
 
-        Begin("mezclar-sin-zen");
-        OpenWithTheUpgrade();
-        m_world->OwnCharacter().zen = 1;
-        EXPECT_FALSE(SentMoreThanTurns(PressMix()));
-        EXPECT_EQ(World().Dialogs().current, 0);
-
-        Begin("mezclar-con-el-zen-justo");
-        OpenWithTheUpgrade();
-        m_world->OwnCharacter().zen = World().States().chaosMix.mixPrice;
-        PressMix();
-        // The price equal to the zen is not enough.
-        EXPECT_EQ(World().Dialogs().current, 0);
-
-        Begin("mezclar-sin-el-nivel");
-        OpenTheBox();
-        Put(0, 0x1800);
-        Put(1, 0x1a0e, 1);
-        Put(2, 0x180f);
-        Put(3, 0x1000, 4, true);
-        m_world->OwnCharacter().level = 9;
-        Run("listed");
-        EXPECT_EQ(World().States().chaosMix.mixKind, -0x18);
-        PressMix();
-        EXPECT_EQ(World().Dialogs().current, 0);
-
-        Begin("mezclar-sin-lugar");
-        OpenWithTheUpgrade();
-        for (std::size_t cell = 0; cell < 64; ++cell)
-            Client::Tests::PutInventoryItem(*m_world, cell, 0x1c00, 1, 1, 1);
-        PressMix();
-        EXPECT_EQ(World().Dialogs().current, 0);
-
+        TheRefusals();
         AcceptedMixes();
 
         Begin("mezclar-arma");
@@ -599,6 +624,65 @@ protected:
         EXPECT_EQ(World().States().chaosMix.mixKind, 1);
         PressMix();
         EXPECT_EQ(World().Dialogs().current, ConfirmDialog);
+    }
+
+    // A press on the mix button that opens nothing, sends nothing and says `text`.
+    void ExpectARefusal(const std::string& text)
+    {
+        const std::size_t before = Said();
+        EXPECT_FALSE(SentMoreThanTurns(PressMix())) << m_stretch;
+        EXPECT_EQ(World().Dialogs().current, 0) << m_stretch;
+        ExpectSaidSince(before, text);
+    }
+
+    // The box with the capes' items and a hero of `level`.
+    void OpenForTheCape(std::uint16_t level)
+    {
+        OpenTheBox();
+        Put(0, 0x1800);
+        Put(1, 0x1a0e, 1);
+        Put(2, 0x180f);
+        Put(3, 0x1000, 4, true);
+        m_world->OwnCharacter().level = level;
+        Run("listed");
+    }
+
+    // Both sides of the zen's and of the level's thresholds, and the inventory without room.
+    void TheRefusals()
+    {
+        Begin("mezclar-sin-zen");
+        OpenWithTheUpgrade();
+        m_world->OwnCharacter().zen = 1;
+        ExpectARefusal(Text(NotEnoughZenText));
+
+        // The price equal to the zen is not enough.
+        Begin("mezclar-con-el-zen-justo");
+        OpenWithTheUpgrade();
+        m_world->OwnCharacter().zen = World().States().chaosMix.mixPrice;
+        ExpectARefusal(Text(NotEnoughZenText));
+
+        Begin("mezclar-con-un-zen-de-mas");
+        OpenWithTheUpgrade();
+        m_world->OwnCharacter().zen = World().States().chaosMix.mixPrice + 1;
+        PressMix();
+        EXPECT_EQ(World().Dialogs().current, ConfirmDialog);
+
+        Begin("mezclar-sin-el-nivel");
+        OpenForTheCape(9);
+        EXPECT_EQ(World().States().chaosMix.mixKind, -0x18);
+        ExpectARefusal(Client::Crt::Sprintf(Text(LevelTooLowText), std::int32_t{10}));
+
+        Begin("mezclar-con-el-nivel-justo");
+        OpenForTheCape(10);
+        EXPECT_EQ(World().States().chaosMix.mixKind, 0x18);
+        PressMix();
+        EXPECT_EQ(World().Dialogs().current, ConfirmDialog);
+
+        Begin("mezclar-sin-lugar");
+        OpenWithTheUpgrade();
+        for (std::size_t cell = 0; cell < 64; ++cell)
+            Client::Tests::PutInventoryItem(*m_world, cell, 0x1c00, 1, 1, 1);
+        ExpectARefusal(Text(NoRoomText));
     }
 
     void AcceptedMixes()
@@ -665,8 +749,10 @@ protected:
         }
         Begin("cerrar-con-objeto");
         OpenWithTheUpgrade();
+        const std::size_t before = Said();
         const Lines refused = DoAndWait(ClickOn(Cross, InventoryCornerX, "cross"));
-        EXPECT_EQ(SentCount(refused, CloseBoxPacket), 0U);
+        ExpectSaidSince(before, Text(NotEmptyText));
+        EXPECT_FALSE(SentMoreThanTurns(refused));
         EXPECT_NE(OpenPanels() & Client::Ui::ChaosBoxPanel, 0U);
     }
 
@@ -706,7 +792,9 @@ protected:
         const Lines empty = FirstStep("donde-se-ve", WindowCornerX + 97, 316, true);
         EXPECT_TRUE(Walked(empty));
         EXPECT_EQ(SentCount(empty, CloseBoxPacket), 1U);
+        const std::size_t before = Said();
         const Lines full = FirstStep("donde-se-ve-con-objeto", WindowCornerX + 97, 316, true, true);
+        ExpectSaidSince(before, Text(NotEmptyText));
         EXPECT_TRUE(Walked(full));
         EXPECT_EQ(SentCount(full, CloseBoxPacket), 0U);
         EXPECT_NE(OpenPanels() & Client::Ui::ChaosBoxPanel, 0U);
@@ -725,7 +813,10 @@ protected:
             OpenTheBox();
             if (withAnItem)
                 Put(0, 0x180f);
+            const std::size_t before = Said();
             const Lines lines = DoAndWait(PressAt(Gesture::Left, 100, 316, "world"));
+            if (withAnItem)
+                ExpectSaidSince(before, Text(NotEmptyText));
             EXPECT_TRUE(Walked(lines)) << m_stretch;
             EXPECT_EQ(SentCount(lines, CloseBoxPacket), withAnItem ? 0U : 1U) << m_stretch;
             EXPECT_EQ((OpenPanels() & Client::Ui::ChaosBoxPanel) != 0U, withAnItem) << m_stretch;
@@ -755,6 +846,9 @@ constexpr LayoutBox TrainerBoxClose{280, 395, 24, 24};
 
 constexpr std::string_view CloseTrainerPacket = "c10331";
 constexpr std::string_view RecoverPacket = "c10534";
+// What recovering each pet of level 10 at 100 of durability costs, with no tax.
+constexpr std::uint32_t HorseRecovery = 545'300;
+constexpr std::uint32_t RavenRecovery = 324'200;
 
 class TrainerPressTest : public WindowPressTest
 {
@@ -830,18 +924,7 @@ protected:
     // The jewels of the horse's mix (kind 1) or the raven's (2); the next step's 0x44ae10 sees them.
     void PutTheMix(std::uint8_t kind)
     {
-        const auto cells = Client::Tests::CellsOfGrid(*m_world, ShopGrid::TrainerBox);
-        std::size_t at = 0;
-        const auto put = [&](std::uint16_t type, int count, std::uint32_t level = 0)
-        {
-            for (int one = 0; one < count; ++one)
-                Client::Tests::PutGridItem(cells, at++, type, 1, 1, 1, level);
-        };
-        put(0x1a1f, 1, kind == 1 ? 0U : 1U);
-        put(0x1c0d, kind == 1 ? 5 : 2);
-        put(0x1c0e, kind == 1 ? 5 : 2);
-        put(0x1c16, 1);
-        put(0x180f, 1);
+        Client::Tests::PutTheTrainersMix(Client::Tests::CellsOfGrid(*m_world, ShopGrid::TrainerBox), kind);
         Run("listed");
         ASSERT_EQ(World().Panels().delegated.field724584, kind) << m_stretch;
     }
@@ -900,6 +983,15 @@ protected:
             OpenTheRecovery(true, true, 1);
             EXPECT_FALSE(SentMoreThanTurns(Click(RecoveryRows.at(row), "row"))) << pet;
             EXPECT_EQ(Mode(), 2) << pet;
+            const std::uint32_t price = row == 0 ? HorseRecovery : RavenRecovery;
+            Begin(std::format("recuperar-{}-con-un-zen-de-menos", pet));
+            OpenTheRecovery(true, true, price - 1);
+            EXPECT_FALSE(SentMoreThanTurns(Click(RecoveryRows.at(row), "row"))) << pet;
+            EXPECT_EQ(Mode(), 2) << pet;
+            // The price equal to the zen is enough here.
+            Begin(std::format("recuperar-{}-con-el-zen-justo", pet));
+            OpenTheRecovery(true, true, price);
+            EXPECT_EQ(SentCount(Click(RecoveryRows.at(row), "row"), RecoverPacket), 1U) << pet;
             Begin(std::format("recuperar-{}-sin-mascota", pet));
             OpenTheRecovery(row != 0, row != 1);
             EXPECT_FALSE(SentMoreThanTurns(Click(RecoveryRows.at(row), "row"))) << pet;
@@ -949,8 +1041,10 @@ protected:
         Begin("caja-cerrar-con-objetos");
         OpenTheTrainersBox();
         PutTheMix(1);
+        const std::size_t before = Said();
         const Lines refused = Click(TrainerBoxClose, "close");
-        EXPECT_EQ(SentCount(refused, CloseTrainerPacket), 0U);
+        ExpectSaidSince(before, Text(Client::Tables::Texts::DropTheItemToLeaveText));
+        EXPECT_FALSE(SentMoreThanTurns(refused));
         EXPECT_NE(OpenPanels() & Client::Ui::TrainerPanel, 0U);
     }
 };
