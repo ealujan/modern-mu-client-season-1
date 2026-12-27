@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Audio/SoundId.h"
+#include "CastleSiege/SiegeView.h"
 #include "Core/PixelSize.h"
 #include "Crt/CrtRandom.h"
 #include "Render/CanvasTransform.h"
@@ -58,9 +59,25 @@ struct SiegeInputs
     std::uint32_t elapsed = 0;
 };
 
+// What a piece's turn hands the documents' port: the layers it shows, in order, and their views.
+struct HeldSiegeViews
+{
+    std::vector<CastleSiege::SiegeLayer> layers;
+    CastleSiege::SiegeWeaponView weapon;
+    CastleSiege::SiegeGateView gate;
+    CastleSiege::SiegeSkillView skill;
+    CastleSiege::SiegeSkillView help;
+    CastleSiege::SiegeClockView clock;
+    CastleSiege::SwitchHoldersView holders;
+};
+
+// The views of `held` as the port hands `layer`'s.
+[[nodiscard]] CastleSiege::SiegeViews ViewsOf(const HeldSiegeViews& held, CastleSiege::SiegeLayer layer);
+
 // One state's draw: its quads, the batch after it and what it leaves.
 struct SiegeDrawn
 {
+    HeldSiegeViews shown{};
     std::vector<DrawnVertex> vertices;
     BatchHandOff out{};
     std::string after;
@@ -74,6 +91,8 @@ struct SiegeSeams
     BatchHandOff in{};
     BatchHandOff out{};
     std::optional<BatchHandOff> next{};
+    // What the HUD's turns showed to the documents.
+    HeldSiegeViews shown{};
 };
 
 // A point at a side of a box: its last unit inside and its first one outside, in the middle of the other axis.

@@ -1,8 +1,5 @@
 file	function	canvas	address	note
-game/CastleSiege/SiegeViewDrawing.cpp	Choice	right	0x44e930	the siege weapon window, on the right edge with the windows
 game/CastleSiege/SiegeViewDrawing.cpp	Quad	caller	0x44e930	a helper: it draws on the canvas its caller set
-game/CastleSiege/SiegeViewDrawing.cpp	Centered	caller	0x623690	a helper: it draws on the canvas its caller set
-game/CastleSiege/SiegeViewDrawing.cpp	Title	right	0x554180	the title of the siege weapon and gate windows, on the right edge
 game/CastleSiege/SiegeViewDrawing.cpp	Dots	right	0x40f850	the siege panel at x 489, against the right edge (its step reads the same canvas)
 game/Events/Crywolf/CrywolfInterfaceDrawing.cpp	DrawTheAltars	hud	0x437113	the Crywolf interface, centered on the world
 game/Events/Crywolf/CrywolfInterfaceDrawing.cpp	DrawTheBoss	hud	0x437369	the Crywolf interface, centered on the world

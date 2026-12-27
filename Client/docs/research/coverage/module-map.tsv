@@ -49,6 +49,7 @@ game/Hud/FriendIconsPorts.h	16	game/Hud	game/Hud	high	the port to the bar's frie
 game/Party/PartyView.h	129	game/Party	game/Party	high	the party's window, list and life bars as plain data that the HUD fills, and the ports to their documents (social Task 2)
 game/Scenes/GameSceneDialogs.cpp	83	game/Scenes	game/Scenes	high	scene 5: the dialogs' documents opened at Enter, closed at Leave, with their port for the HUD (dialogs Task 4)
 game/Scenes/GameSceneCastle.cpp	102	game/Scenes	game/Scenes	high	the scene's ports and zones for the castle windows' documents (events Task 9)
+game/Scenes/GameSceneSiege.cpp	100	game/Scenes	game/Scenes	high	the scene's ports and zones for the castle battle's documents (events Task 14)
 game/Scenes/GameSceneEvents.cpp	92	game/Scenes	game/Scenes	high	the scene's port and zones for the event windows' documents (events Task 4)
 game/Scenes/GameSceneChat.cpp	75	game/Scenes	game/Scenes	high	scene 5: the chat's documents opened at Enter, closed at Leave, with their ports for the HUD (chat Task 5)
 game/Scenes/GameSceneMessages.cpp	57	game/Scenes	game/Scenes	high	the messages' documents in a scene's draw and the game scene's opening of them (chat Task 7)
@@ -1287,6 +1288,7 @@ game/CastleSiege/SiegeBattleUi.cpp	395	game/CastleSiege	game/CastleSiege	high	Ca
 game/CastleSiege/SiegeBattleUi.h	76	game/CastleSiege	game/CastleSiege	high	Castle Siege windows, receive B2..BB, battle UI, weapons, map server move
 game/CastleSiege/SiegeControlsDrawing.cpp	331	game/CastleSiege	game/CastleSiege	high	Castle Siege windows, receive B2..BB, battle UI, weapons, map server move
 game/CastleSiege/SiegeView.h	115	game/CastleSiege	game/CastleSiege	high	Castle Siege windows, receive B2..BB, battle UI, weapons, map server move
+game/CastleSiege/SiegeBoxes.h	32	game/CastleSiege	game/CastleSiege	high	the original's boxes of the siege's controls (events Task 14)
 game/CastleSiege/SiegeViewDrawing.cpp	245	game/CastleSiege	game/CastleSiege	high	Castle Siege windows, receive B2..BB, battle UI, weapons, map server move
 game/CastleSiege/SiegeViewDrawing.h	24	game/CastleSiege	game/CastleSiege	high	Castle Siege windows, receive B2..BB, battle UI, weapons, map server move
 game/CastleSiege/SwitchHolders.cpp	133	game/CastleSiege	game/CastleSiege	high	Castle Siege windows, receive B2..BB, battle UI, weapons, map server move
@@ -1913,6 +1915,9 @@ game/Gui/QuestWindows.h	167	game/Gui	game/Gui	high	the quest window's skin docum
 game/Gui/CastleDocuments.cpp	472	game/Gui	game/Gui	high	the castle's registration, Senior and hunting ground documents over one model "castillo" and their zones (events Tasks 9 and 10)
 game/Gui/CastleModel.h	143	game/Gui	game/Gui	high	the castle's registration, Senior and hunting ground documents over one model "castillo" and their zones (events Tasks 9 and 10)
 game/Gui/CastleDocuments.h	120	game/Gui	game/Gui	high	the castle's registration, Senior and hunting ground documents over one model "castillo" and their zones (events Tasks 9 and 10)
+game/Gui/SiegeDocuments.cpp	295	game/Gui	game/Gui	high	the castle battle's controls, skill bar, clock and holders documents over one model "asedio" and their zones (events Task 14)
+game/Gui/SiegeDocuments.h	82	game/Gui	game/Gui	high	the castle battle's controls, skill bar, clock and holders documents over one model "asedio" and their zones (events Task 14)
+game/Gui/SiegeModel.h	89	game/Gui	game/Gui	high	the castle battle's controls, skill bar, clock and holders documents over one model "asedio" and their zones (events Task 14)
 game/Gui/EventWindows.cpp	215	game/Gui	game/Gui	high	the event NPC windows' two skin documents over one model "eventos" and their zones (events Task 4)
 game/Gui/EventWindows.h	141	game/Gui	game/Gui	high	the event NPC windows' two skin documents over one model "eventos" and their zones (events Task 4)
 game/Gui/PetWindows.cpp	255	game/Gui	game/Gui	high	the pet window's and the raven label's skin documents over their model "pet" (a Pets::PetView) and the window's zones

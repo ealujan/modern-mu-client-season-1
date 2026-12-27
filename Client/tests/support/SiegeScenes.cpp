@@ -1,15 +1,21 @@
 #include "CastleSiege/SiegeBattleUiState.h"
 #include "CastleSiege/SiegePanelState.h"
+#include "CastleSiege/SiegeView.h"
 #include "Core/Expected.h"
 #include "Core/PixelSize.h"
 #include "Kernel/ActorState.h"
 #include "Kernel/MouseState.h"
 #include "Render/Frame/ITextDrawer.h"
+#include "Render/Text/FontSet.h"
 #include "Render/TextureSlot.h"
 #include "Ui/Widget.h"
 #include "support/GuiParity.h"
 #include "support/GuiScenes.h"
 #include "support/SiegeScenes.h"
+
+#include "Core/Windows1252BestFit.h"
+#include "Gui/PartyWindows.h"
+#include "Ui/HelpView.h"
 
 #include "Audio/SoundId.h"
 #include "CastleSiege/CastleSiegeState.h"
@@ -58,6 +64,7 @@
 #include <array>
 #include <bit>
 #include <format>
+#include <set>
 #include <memory>
 #include <optional>
 #include <span>
@@ -316,6 +323,166 @@ void SiegeScene::Clear()
     inputs = {};
 }
 
+namespace
+{
+// Stands in for the scene's documents while a piece is drawn on a batch of its own: it keeps what each layer of the
+// siege's controls shows and says a document showed it. The minimap stays the game's, and goes to the port that was
+// there.
+class HoldingPorts
+{
+public:
+    HoldingPorts(CastleSiege::CastleSiegeState& castle, HeldSiegeViews& held)
+        : m_castle(castle), m_saved(castle.siegePorts)
+    {
+        m_ports.show = [this, &held](CastleSiege::SiegeLayer layer, const CastleSiege::SiegeViews& views)
+        {
+            if (layer == CastleSiege::SiegeLayer::Panel)
+                return m_saved != nullptr && m_saved->show && m_saved->show(layer, views);
+            Keep(held, layer, views);
+            return true;
+        };
+        m_castle.siegePorts = &m_ports;
+    }
+    ~HoldingPorts()
+    {
+        m_castle.siegePorts = m_saved;
+    }
+    HoldingPorts(const HoldingPorts&) = delete;
+    HoldingPorts& operator=(const HoldingPorts&) = delete;
+    HoldingPorts(HoldingPorts&&) = delete;
+    HoldingPorts& operator=(HoldingPorts&&) = delete;
+
+private:
+    static void Keep(HeldSiegeViews& held, CastleSiege::SiegeLayer layer, const CastleSiege::SiegeViews& views)
+    {
+        using CastleSiege::SiegeLayer;
+        if (layer == SiegeLayer::Weapon)
+            held.weapon = *views.weapon;
+        else if (layer == SiegeLayer::Gate)
+            held.gate = *views.gate;
+        else if (layer == SiegeLayer::Skill)
+            held.skill = *views.skill;
+        else if (layer == SiegeLayer::SkillHelp)
+            held.help = *views.skill;
+        else if (layer == SiegeLayer::Clock)
+            held.clock = *views.clock;
+        else
+            held.holders = *views.holders;
+        if (std::ranges::find(held.layers, layer) == held.layers.end())
+            held.layers.push_back(layer);
+    }
+
+    CastleSiege::CastleSiegeState& m_castle;
+    const CastleSiege::SiegePorts* m_saved;
+    CastleSiege::SiegePorts m_ports;
+};
+
+// The layers a piece's turn shows.
+bool IsOfThePiece(SiegePiece piece, CastleSiege::SiegeLayer layer)
+{
+    using CastleSiege::SiegeLayer;
+    switch (piece)
+    {
+    case SiegePiece::Holders:
+        return layer == SiegeLayer::SwitchHolders;
+    case SiegePiece::Clock:
+        return layer == SiegeLayer::Clock;
+    case SiegePiece::Controls:
+        return layer == SiegeLayer::Weapon || layer == SiegeLayer::Gate;
+    case SiegePiece::Skill:
+        return layer == SiegeLayer::Skill || layer == SiegeLayer::SkillHelp;
+    case SiegePiece::Minimap:
+        break;
+    }
+    return false;
+}
+// The texts the documents show, as the drawing that is gone put them out, in its order and with its fonts: after.txt
+// holds their bytes.
+class DocumentTexts
+{
+public:
+    explicit DocumentTexts(std::vector<std::string>& drawn) : m_drawn(drawn) {}
+
+    // As FontsOf names the fonts the fake letters were asked for: each text once, by font and bytes.
+    [[nodiscard]] std::string Fonts() const
+    {
+        std::string named;
+        for (const auto& [font, bytes] : m_fonts)
+            named += std::format("{}:{},", font, Hex(bytes));
+        return named;
+    }
+
+    void Of(const HeldSiegeViews& held, CastleSiege::SiegeLayer layer)
+    {
+        using CastleSiege::SiegeLayer;
+        if (layer == SiegeLayer::Weapon)
+            Of(held.weapon);
+        else if (layer == SiegeLayer::Gate)
+            Of(held.gate);
+        else if (layer == SiegeLayer::SkillHelp)
+            Help(held.help.help);
+        else if (layer == SiegeLayer::SwitchHolders)
+        {
+            Help(held.holders.lines[0]);
+            Help(held.holders.lines[1]);
+        }
+    }
+
+private:
+    void Put(Render::Text::FontKind font, const std::string& utf8)
+    {
+        const std::string bytes = Core::EncodeWindows1252Xp(utf8).value_or(std::string());
+        m_drawn.push_back(Hex(bytes));
+        m_fonts.emplace(std::string(GameGui::FontNameOf(font)), bytes);
+    }
+    void Text(Render::Text::FontKind font, const std::string& utf8)
+    {
+        if (!utf8.empty())
+            Put(font, utf8);
+    }
+    void Help(const Ui::HelpView& help)
+    {
+        if (help.shown)
+            Put(Render::Text::FontKind::Normal, help.text);
+    }
+    void Of(const CastleSiege::SiegeWeaponView& view)
+    {
+        if (view.mode == 0)
+            return;
+        if (view.mode == 1 || view.mode == 2)
+            Text(Render::Text::FontKind::Bold, view.title);
+        for (const CastleSiege::SiegeChoiceView& choice : view.choices)
+            Text(view.font, choice.label);
+        for (const std::string& note : view.notes)
+            Text(view.font, note);
+        Text(Render::Text::FontKind::BigBold, view.action);
+        Help(view.closeHelp);
+    }
+    void Of(const CastleSiege::SiegeGateView& view)
+    {
+        if (!view.shown)
+            return;
+        Text(Render::Text::FontKind::Bold, view.title);
+        for (const std::string& note : view.notes)
+            Text(Render::Text::FontKind::Bold, note);
+        Text(Render::Text::FontKind::BigBold, view.action);
+        Help(view.closeHelp);
+    }
+
+    std::vector<std::string>& m_drawn;
+    std::set<std::pair<std::string, std::string>> m_fonts;
+};
+} // namespace
+
+CastleSiege::SiegeViews ViewsOf(const HeldSiegeViews& held, CastleSiege::SiegeLayer layer)
+{
+    return {.weapon = &held.weapon,
+            .gate = &held.gate,
+            .skill = layer == CastleSiege::SiegeLayer::SkillHelp ? &held.help : &held.skill,
+            .clock = &held.clock,
+            .holders = &held.holders};
+}
+
 SiegeDrawn SiegeScene::DrawThePiece(SiegePiece piece, Core::PixelSize screen)
 {
     Kernel::WorldState& world = *m_world;
@@ -330,6 +497,7 @@ SiegeDrawn SiegeScene::DrawThePiece(SiegePiece piece, Core::PixelSize screen)
     CastleSiege::CastleSiegeState& castle = world.States().castleSiege;
     context.tickCount = castle.siegeBattleUi.clock.tick + inputs.elapsed;
     SiegeDrawn drawn;
+    const HoldingPorts holding(castle, drawn.shown);
     // The holders' rand(): what the HUD with the object spends over the HUD without it.
     std::uint64_t holdersRandoms = 0;
     switch (piece)
@@ -416,14 +584,21 @@ SiegeDrawn SiegeScene::DrawThePiece(SiegePiece piece, Core::PixelSize screen)
         break;
     }
     }
+    std::erase_if(drawn.shown.layers, [piece](CastleSiege::SiegeLayer layer) { return !IsOfThePiece(piece, layer); });
     drawn.out = piece == SiegePiece::Holders ? SeamsOfTheHud(piece, screen).out : HandOffOf(canvas.sprites);
+    // The documents' pieces draw no text on this batch: theirs are the views'.
+    DocumentTexts documentTexts(canvas.text.drawn);
+    for (const CastleSiege::SiegeLayer layer : drawn.shown.layers)
+        documentTexts.Of(drawn.shown, layer);
     std::string texts;
     for (const std::string& text : canvas.text.drawn)
         texts += text + ",";
     const std::string randoms = piece == SiegePiece::Holders ? std::format("+{}", holdersRandoms)
                                                              : std::format("{:08x}", canvas.random.State());
+    const std::string documentFonts = documentTexts.Fonts();
     drawn.after = std::format("rand={} {} fonts={} texts={}", randoms, StateText(world),
-                              FontsOf(canvas.fonts, canvas.text.drawn), texts.empty() ? "-" : texts);
+                              documentFonts.empty() ? FontsOf(canvas.fonts, canvas.text.drawn) : documentFonts,
+                              texts.empty() ? "-" : texts);
     if (piece == SiegePiece::Skill)
         drawn.after += TooltipAsked();
     return drawn;
@@ -485,6 +660,7 @@ SiegeSeams SiegeScene::SeamsOfTheHud(SiegePiece piece, Core::PixelSize screen)
     const CastleSiege::SiegePanelState savedPanel = world.States().castleSiege.siegePanel;
     const auto savedHolders = world.States().castleSiege.castleSiegeInfo;
     SiegeSeams seams;
+    const HoldingPorts holding(world.States().castleSiege, seams.shown);
     std::optional<BatchHandOff> in;
     std::optional<BatchHandOff> out;
     const auto read = [&canvas](std::optional<BatchHandOff>& into) { into = HandOffOf(canvas.sprites); };

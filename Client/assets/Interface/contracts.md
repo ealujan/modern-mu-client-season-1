@@ -2068,6 +2068,83 @@ Notes:
   craft 7; `grilla`, the craft's cells, and `cerrar`. The craft's window is `ventana` moved 3 units to the right
   and its grid starts 2 units above `grilla`. The game reads nothing from `solapa`, `puerta` and `estatua`.
 
+## asedio
+
+| Field | Kind |
+| --- | --- |
+| `mode` | int |
+| `title` | string |
+| `note0` | string |
+| `note1` | string |
+| `note2` | string |
+| `action` | string |
+| `actionOn` | bool |
+| `font` | string |
+| `textColor` | string |
+| `background` | string |
+| `closeHelpShown` | bool |
+| `closeHelpText` | string |
+| `choices` | list of records (text, kind) |
+| `gateShown` | bool |
+| `gateTitle` | string |
+| `gateNote0` | string |
+| `gateNote1` | string |
+| `gateNote2` | string |
+| `opened` | bool |
+| `lit` | bool |
+| `gateAction` | string |
+| `gateHelpShown` | bool |
+| `gateHelpText` | string |
+| `skillShown` | bool |
+| `enough` | bool |
+| `iconUv` | string |
+| `points` | int |
+| `cost` | int |
+| `up` | string |
+| `down` | string |
+| `helpShown` | bool |
+| `helpText` | string |
+| `clockShown` | bool |
+| `dot` | bool |
+| `clockX` | int |
+| `clockY` | int |
+| `hours` | int |
+| `minutes` | int |
+| `firstShown` | bool |
+| `first` | string |
+| `secondShown` | bool |
+| `second` | string |
+
+Zones:
+
+- `ventana`
+- `arma`
+- `accion`
+- `accion-clic`
+- `cerrar`
+- `barra`
+- `icono`
+- `subir`
+- `bajar`
+- `ayuda`
+
+Notes:
+
+- `mode` is the weapon's (1: three small choices and a big one; 2: two and a big one; other: none, and no
+  title). A choice's `kind` is `normal`, `encima` or `elegida`; the big one is the last. `actionOn` says the
+  weapon's action can be pressed.
+- `font`, `textColor` and `background` are what the weapon's notes, labels and an action that is off are written
+  with: the title's, or what an earlier piece left when the mode has no title.
+- `opened` is the gate's door and `lit` says the mouse is on its action.
+- `enough` says the hero has the skill's points; `up` and `down` are `normal` or `apretada`, or empty for no
+  arrows. `iconUv` is the skill's art in its atlas, as `uv` of `mu-img` takes it.
+- The clock's `clockX` and `clockY` are where the server's clock stands, and `dot` its blinking colon.
+- Zones: the weapon's `ventana`, `arma` (0 to 3, each choice's box, the big one last), `accion`, `accion-clic`
+  (what the game clicks) and `cerrar`; the gate's `ventana`, `accion`, `accion-clic` (what lights it and the
+  game clicks) and `cerrar`; the skill's `barra` (where the wheel and the arrows count), `icono` (its tooltip
+  goes 30 to its right and 65 under its top), `subir`, `bajar` and `ayuda` (where the mouse shows the help). A
+  box a document lacks stays the original's.
+
 ## cursor
 
 | Field | Kind |

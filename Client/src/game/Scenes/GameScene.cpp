@@ -76,7 +76,9 @@ Core::Expected<void, std::string> OpenTheEventAndCastleWindows(GameFrame& frame)
 {
     if (auto opened = OpenTheEventWindows(frame); !opened.HasValue())
         return opened;
-    return OpenTheCastleWindows(frame);
+    if (auto opened = OpenTheCastleWindows(frame); !opened.HasValue())
+        return opened;
+    return OpenTheSiegeDocuments(frame);
 }
 
 // 0x636838: the game camera's yaw on the first step, 0xc2340000.
@@ -227,6 +229,7 @@ GameScene::~GameScene()
     CloseTheGuild(*m_frame);
     CloseTheEventWindows(*m_frame);
     CloseTheCastleWindows(*m_frame);
+    CloseTheSiegeDocuments(*m_frame);
     CloseTheOldWindows(*m_frame);
     CloseTheTooltips(*m_frame);
     CloseTheCursor(*m_frame);
@@ -506,6 +509,7 @@ void GameScene::Leave()
     CloseTheGuild(*m_frame);
     CloseTheEventWindows(*m_frame);
     CloseTheCastleWindows(*m_frame);
+    CloseTheSiegeDocuments(*m_frame);
     CloseTheOldWindows(*m_frame);
     CloseTheTooltips(*m_frame);
     CloseTheCursor(*m_frame);

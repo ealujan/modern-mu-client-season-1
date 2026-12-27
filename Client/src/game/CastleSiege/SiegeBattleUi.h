@@ -64,7 +64,7 @@ GAME_API void InitializeTheBattleSkill(Kernel::WorldState& world, Crt::CrtRandom
 [[nodiscard]] GAME_API Core::Expected<void, std::string> StepTheBattlePanel(const Ui::GameUiContext& context,
                                                                             CastleSiegeState& castle);
 [[nodiscard]] GAME_API Core::Expected<void, std::string> DrawTheSiegeControls(Ui::GameHudContext& context,
-                                                                              const CastleSiegeState& castle);
+                                                                              CastleSiegeState& castle);
 // The skill tooltip at x, y with the slot and the skill: Tooltips::DrawTheSkillTooltip, which the HUD lends.
 using SkillTooltipDrawer = Core::Expected<void, std::string>(Ui::GameHudContext& context, std::int32_t x,
                                                              std::int32_t y, std::int32_t slot, std::int32_t skill);

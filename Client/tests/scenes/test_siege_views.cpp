@@ -62,6 +62,7 @@ protected:
                 panel = *views.panel;
             if (views.holders != nullptr)
                 holders = *views.holders;
+            return views.panel == nullptr;
         };
         Castle().siegePorts = &m_ports;
     }
@@ -92,7 +93,29 @@ protected:
 
     Client::Tests::SiegeDrawn Draw(SiegePiece piece)
     {
-        return DrawThePiece(piece, FullHd);
+        Client::Tests::SiegeDrawn drawn = DrawThePiece(piece, FullHd);
+        Take(drawn.shown);
+        return drawn;
+    }
+
+    // What the piece's own turn showed, the layer by layer.
+    void Take(const Client::Tests::HeldSiegeViews& shown)
+    {
+        for (const SiegeLayer layer : shown.layers)
+        {
+            if (layer == SiegeLayer::Weapon)
+                weapon = shown.weapon;
+            else if (layer == SiegeLayer::Gate)
+                gate = shown.gate;
+            else if (layer == SiegeLayer::Skill)
+                skill = shown.skill;
+            else if (layer == SiegeLayer::SkillHelp)
+                skillHelp = shown.help;
+            else if (layer == SiegeLayer::Clock)
+                clock = shown.clock;
+            else
+                holders = shown.holders;
+        }
     }
 
     // The minimap of a class, with the hero at his entry's cell (175, 205).
@@ -267,19 +290,19 @@ TEST_F(SiegeViewsTest, ASiegeThatIsOffEmptiesTheClocksView)
 TEST_F(SiegeViewsTest, AClosedWindowsViewIsEmptyAtTheNextFrame)
 {
     Open("arma-1");
-    static_cast<void>(SeamsOfTheHud(SiegePiece::Controls, FullHd));
+    Take(SeamsOfTheHud(SiegePiece::Controls, FullHd).shown);
     ASSERT_TRUE(weapon.has_value());
     EXPECT_EQ(weapon->mode, 1);
     MutableWorld().Panels().delegated.siegeWeapon = 0;
-    static_cast<void>(SeamsOfTheHud(SiegePiece::Controls, FullHd));
+    Take(SeamsOfTheHud(SiegePiece::Controls, FullHd).shown);
     EXPECT_EQ(weapon->mode, 0);
 
     Open("compuerta-cerrada");
-    static_cast<void>(SeamsOfTheHud(SiegePiece::Controls, FullHd));
+    Take(SeamsOfTheHud(SiegePiece::Controls, FullHd).shown);
     ASSERT_TRUE(gate.has_value());
     EXPECT_TRUE(gate->shown);
     MutableWorld().Panels().delegated.siegeGate = 0;
-    static_cast<void>(SeamsOfTheHud(SiegePiece::Controls, FullHd));
+    Take(SeamsOfTheHud(SiegePiece::Controls, FullHd).shown);
     EXPECT_FALSE(gate->shown);
 }
 
@@ -470,23 +493,5 @@ TEST_F(SiegeViewsTest, AHiddenPanelEmptiesItsView)
 
     ASSERT_TRUE(panel.has_value());
     EXPECT_FALSE(panel->shown);
-}
-
-TEST_F(SiegeViewsTest, TheHandOffIsTheSameWithAPort)
-{
-    for (const auto& [name, piece] :
-         {std::pair{"reloj-1h05", SiegePiece::Clock}, std::pair{"arma-1", SiegePiece::Controls},
-          std::pair{"a-mano-skill-ayuda", SiegePiece::Skill}, std::pair{"interruptores-los-dos", SiegePiece::Holders},
-          std::pair{"minimapa-2-zoom-1", SiegePiece::Minimap}})
-    {
-        Open(name);
-        const auto with = Draw(piece);
-        const auto ports = std::exchange(Castle().siegePorts, nullptr);
-        Open(name);
-        const auto without = Draw(piece);
-        Castle().siegePorts = ports;
-        EXPECT_EQ(with.out, without.out) << name;
-        EXPECT_EQ(with.vertices, without.vertices) << name;
-    }
 }
 } // namespace

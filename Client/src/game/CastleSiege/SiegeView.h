@@ -175,6 +175,7 @@ struct SiegeViews
 
 struct SiegePorts
 {
-    std::function<void(SiegeLayer layer, const SiegeViews& views)> show;
+    // False where no document shows the layer (the minimap's, drawn by the game).
+    std::function<bool(SiegeLayer layer, const SiegeViews& views)> show;
 };
 } // namespace Client::CastleSiege

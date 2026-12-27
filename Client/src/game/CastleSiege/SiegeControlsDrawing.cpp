@@ -1,6 +1,6 @@
 #include "CastleSiege/SiegeBattleUi.h"
+#include "CastleSiege/SiegeBoxes.h"
 #include "CastleSiege/SiegeView.h"
-#include "CastleSiege/SiegeViewDrawing.h"
 #include "Core/Windows1252.h"
 
 #include "Core/Expected.h"
@@ -8,6 +8,7 @@
 #include "Tables/SkillTable.h"
 #include "Models/LogicalAccess.h"
 #include "Render/PackedColor.h"
+#include "Render/SpriteBatch.h"
 #include "Render/Text/FontSet.h"
 #include "Kernel/ActorState.h"
 #include "Ui/GameHudContext.h"
@@ -16,6 +17,9 @@
 #include "Kernel/WorldState.h"
 #include "Ui/GameText.h"
 #include "Ui/HelpView.h"
+#include "Ui/OldWindowDrawParts.h"
+#include "Ui/Widget.h"
+#include "Ui/WindowZones.h"
 #include "CastleSiege/SiegeBattleUiState.h"
 #include "CastleSiege/CastleSiegeState.h"
 #include "Ui/PanelRegistry.h"
@@ -65,16 +69,23 @@ Core::Expected<void, std::string> Title(Ui::GameHudContext& context, std::size_t
     view = Core::DecodeWindows1252(text.Value());
     return {};
 }
-bool Inside(const Ui::GameHudContext& context, float left, float top, float width, float height, bool inclusive)
+bool Inside(const Ui::GameHudContext& context, const Ui::Rect& box, bool inclusive)
 {
-    const float x = static_cast<float>(context.mouse.x);
-    const float y = static_cast<float>(context.mouse.y);
-    return left <= x && (inclusive ? x <= left + width : x < left + width) && top <= y &&
-           (inclusive ? y <= top + height : y < top + height);
+    const std::int32_t x = context.mouse.x;
+    const std::int32_t y = context.mouse.y;
+    const std::int32_t right = box.x + box.width;
+    const std::int32_t bottom = box.y + box.height;
+    return box.x <= x && (inclusive ? x <= right : x < right) && box.y <= y && (inclusive ? y <= bottom : y < bottom);
 }
-Core::Expected<void, std::string> CloseHelp(Ui::GameHudContext& context, Ui::HelpView& help)
+// The layer's zone as its document last laid it out, or the original's box.
+Ui::Rect Zone(const CastleSiegeState& castle, SiegeLayer layer, std::string_view zone, Ui::Rect original,
+              int index = -1)
 {
-    if (!Inside(context, 470.0f, 395.0f, 24.0f, 24.0f, false))
+    return Ui::ZoneOr(castle.siegeZones.at(static_cast<std::size_t>(layer)), zone, index, original);
+}
+Core::Expected<void, std::string> CloseHelp(Ui::GameHudContext& context, const Ui::Rect& close, Ui::HelpView& help)
+{
+    if (!Inside(context, close, false))
         return {};
     auto text = Text(context, 1002);
     if (!text.HasValue())
@@ -86,26 +97,23 @@ Core::Expected<void, std::string> CloseHelp(Ui::GameHudContext& context, Ui::Hel
     return {};
 }
 // 0x44e930: the look of a choice; the mouse counts with its edges.
-std::string ChoiceKind(const Ui::GameHudContext& context, bool chosen, float x, float y, float width, float height)
+std::string ChoiceKind(const Ui::GameHudContext& context, bool chosen, const Ui::Rect& box)
 {
     if (chosen)
         return "elegida";
-    return Inside(context, x, y, width, height, true) ? "encima" : "normal";
+    return Inside(context, box, true) ? "encima" : "normal";
 }
 // The small choices of modes 1 and 2 and the big one, last.
-Core::Expected<void, std::string> FillChoices(Ui::GameHudContext& context, const SiegeBattleUiState& ui,
+Core::Expected<void, std::string> FillChoices(Ui::GameHudContext& context, const CastleSiegeState& castle,
                                               SiegeWeaponView& view)
 {
     const bool catapult = view.mode == 1;
     const std::int32_t count = catapult ? 3 : 2;
-    const std::int32_t stride = catapult ? 58 : 95;
     for (std::int32_t index = 0; index <= count; ++index)
     {
-        const bool big = index == count;
         SiegeChoiceView choice;
-        choice.kind = ChoiceKind(context, index == ui.weaponChoice - 1,
-                                 big ? 500.0f : static_cast<float>(470 + index * stride), big ? 200.0f : 140.0f,
-                                 big ? 90.0f : (catapult ? 32.0f : 54.0f), big ? 64.0f : (catapult ? 32.0f : 42.0f));
+        const Ui::Rect box = Zone(castle, SiegeLayer::Weapon, "arma", SiegeChoiceBox(view.mode, index), index);
+        choice.kind = ChoiceKind(context, index == castle.siegeBattleUi.weaponChoice - 1, box);
         if (auto label = Centered(context, static_cast<std::size_t>((catapult ? 1402 : 1406) + index), choice.label);
             !label.HasValue())
             return label;
@@ -114,7 +122,7 @@ Core::Expected<void, std::string> FillChoices(Ui::GameHudContext& context, const
     return {};
 }
 // 0x44ea60.
-Core::Expected<void, std::string> FillWeapon(Ui::GameHudContext& context, const SiegeBattleUiState& ui,
+Core::Expected<void, std::string> FillWeapon(Ui::GameHudContext& context, const CastleSiegeState& castle,
                                              SiegeWeaponView& view)
 {
     const std::uint8_t mode = context.world.Panels().delegated.siegeWeapon;
@@ -125,7 +133,7 @@ Core::Expected<void, std::string> FillWeapon(Ui::GameHudContext& context, const 
     {
         if (auto title = Title(context, mode == 1 ? 1400 : 1401, view.title); !title.HasValue())
             return title;
-        if (auto choices = FillChoices(context, ui, view); !choices.HasValue())
+        if (auto choices = FillChoices(context, castle, view); !choices.HasValue())
             return choices;
     }
     for (std::size_t line = 0; line < view.notes.size(); ++line)
@@ -137,12 +145,12 @@ Core::Expected<void, std::string> FillWeapon(Ui::GameHudContext& context, const 
     view.textColor = context.hud.textColors.text;
     view.background = context.hud.textColors.background;
     Ui::WindowDrawing::SelectFont(context, Render::Text::FontKind::BigBold);
-    view.actionOn = ui.weaponChoice != 0;
+    view.actionOn = castle.siegeBattleUi.weaponChoice != 0;
     if (view.actionOn)
         context.hud.textColors.text = Render::PackedColor{0xffffffffu};
     if (auto action = Centered(context, 1499, view.action); !action.HasValue())
         return action;
-    return CloseHelp(context, view.closeHelp);
+    return CloseHelp(context, Zone(castle, SiegeLayer::Weapon, "cerrar", SiegeCloseBox), view.closeHelp);
 }
 // The gate's three lines, the last over red.
 Core::Expected<void, std::string> FillGateNotes(Ui::GameHudContext& context, SiegeGateView& view)
@@ -158,7 +166,7 @@ Core::Expected<void, std::string> FillGateNotes(Ui::GameHudContext& context, Sie
     return {};
 }
 // 0x44ff00.
-Core::Expected<void, std::string> FillGate(Ui::GameHudContext& context, const SiegeBattleUiState& ui,
+Core::Expected<void, std::string> FillGate(Ui::GameHudContext& context, const CastleSiegeState& castle,
                                            SiegeGateView& view)
 {
     if (context.world.Panels().delegated.siegeGate == 0)
@@ -168,13 +176,13 @@ Core::Expected<void, std::string> FillGate(Ui::GameHudContext& context, const Si
         return title;
     if (auto notes = FillGateNotes(context, view); !notes.HasValue())
         return notes;
-    view.opened = ui.gateState == OpenGateFlag;
-    view.lit = Inside(context, 470.0f, 325.0f, 213.0f, 64.0f, false);
+    view.opened = castle.siegeBattleUi.gateState == OpenGateFlag;
+    view.lit = Inside(context, Zone(castle, SiegeLayer::Gate, "accion-clic", SiegeGateActionBox), false);
     context.hud.textColors.text = view.lit ? Render::PackedColor{0xffffffffu} : LightGray;
     Ui::WindowDrawing::SelectFont(context, Render::Text::FontKind::BigBold);
     if (auto action = Centered(context, view.opened ? 1002 : 1479, view.action); !action.HasValue())
         return action;
-    return CloseHelp(context, view.closeHelp);
+    return CloseHelp(context, Zone(castle, SiegeLayer::Gate, "cerrar", SiegeCloseBox), view.closeHelp);
 }
 bool HasRole(const Kernel::ActorState& hero)
 {
@@ -216,9 +224,10 @@ Core::Expected<void, std::string> FillTheSkillBar(Ui::GameHudContext& context, S
 }
 
 // The skill's tooltip while the mouse is over the icon, by the skill's place in the own record.
-Core::Expected<void, std::string> ShowTheSkillTooltip(Ui::GameHudContext& context, SkillTooltipDrawer& drawTooltip)
+Core::Expected<void, std::string> ShowTheSkillTooltip(Ui::GameHudContext& context, const Ui::Rect& icon,
+                                                      SkillTooltipDrawer& drawTooltip)
 {
-    if (!Inside(context, 25.0f, 4.0f, 18.0f, 24.0f, false))
+    if (!Inside(context, icon, false))
         return {};
     const Kernel::ActorState& hero = context.world.Hero();
     std::int32_t index = 0;
@@ -231,12 +240,14 @@ Core::Expected<void, std::string> ShowTheSkillTooltip(Ui::GameHudContext& contex
                 break;
             }
     }
-    return drawTooltip(context, 55, 69, index, hero.byte371);
+    // 0x652c90 puts it at (55, 69): 30 right of the icon and 65 under its top.
+    return drawTooltip(context, icon.x + 30, icon.y + 65, index, hero.byte371);
 }
 
-Core::Expected<void, std::string> FillTheSkillHelp(Ui::GameHudContext& context, Ui::HelpView& help)
+Core::Expected<void, std::string> FillTheSkillHelp(Ui::GameHudContext& context, const Ui::Rect& area,
+                                                   Ui::HelpView& help)
 {
-    if (!Inside(context, 0.0f, 10.0f, 128.0f, 32.0f, false))
+    if (!Inside(context, area, false))
         return {};
     auto text = Text(context, 1474);
     if (!text.HasValue())
@@ -248,10 +259,60 @@ Core::Expected<void, std::string> FillTheSkillHelp(Ui::GameHudContext& context, 
     return {};
 }
 
-void Show(const CastleSiegeState& castle, SiegeLayer layer, const SiegeViews& views)
+// The layer's document shows the view, and from then the game reads its zones.
+bool ShownByADocument(CastleSiegeState& castle, SiegeLayer layer, const SiegeViews& views)
 {
-    if (castle.siegePorts != nullptr && castle.siegePorts->show)
-        castle.siegePorts->show(layer, views);
+    if (castle.siegePorts == nullptr || !castle.siegePorts->show || !castle.siegePorts->show(layer, views))
+        return false;
+    castle.siegeZones.at(static_cast<std::size_t>(layer)).Drawn();
+    return true;
+}
+
+// What the ported drawing of each piece left in the batch, for what draws after it: white and textured. The weapon's
+// window sets no blend of its own without choices, and a help box gives back the blend it found.
+void LeaveTheBatch(Render::SpriteBatch& sprites, const SiegeWeaponView& view)
+{
+    if (view.mode == 0)
+        return;
+    Ui::OldDraw::WhiteWithTexture(sprites);
+    const bool choices = view.mode == 1 || view.mode == 2;
+    sprites.SetBlend(choices ? Render::BlendMode::Alpha : sprites.Blend());
+}
+
+void LeaveTheBatch(Render::SpriteBatch& sprites, const SiegeGateView& view)
+{
+    if (!view.shown)
+        return;
+    Ui::OldDraw::WhiteWithTexture(sprites);
+    sprites.SetBlend(Render::BlendMode::Alpha);
+}
+
+void LeaveTheBatchAfterTheBar(Render::SpriteBatch& sprites, const SiegeSkillView& view)
+{
+    if (!view.shown)
+        return;
+    // The bar's tint, red while the hero lacks the points.
+    const float lit = view.enough ? 1.0f : 0.0f;
+    Ui::OldDraw::WhiteWithTexture(sprites);
+    sprites.SetColor({1.0f, lit, lit, 1.0f});
+    sprites.SetBlend(Render::BlendMode::Alpha);
+}
+
+void LeaveTheBatchAfterTheHelp(Render::SpriteBatch& sprites, const SiegeSkillView& view)
+{
+    if (!view.help.shown)
+        return;
+    Ui::OldDraw::WhiteWithTexture(sprites);
+    sprites.SetBlend(sprites.Blend());
+}
+
+void LeaveTheBatch(Render::SpriteBatch& sprites, const SiegeClockView& view)
+{
+    if (!view.shown)
+        return;
+    Ui::OldDraw::WhiteWithTexture(sprites);
+    sprites.SetColor({1.0f, 0.6f, 0.3f, 1.0f});
+    sprites.SetBlend(Render::BlendMode::Alpha);
 }
 
 bool HasTheSkillBar(const Ui::GameHudContext& context)
@@ -282,18 +343,18 @@ void FillTheClock(const Ui::GameHudContext& context, SiegeBattleUiState::Clock& 
 }
 } // namespace
 
-Core::Expected<void, std::string> DrawTheSiegeControls(Ui::GameHudContext& context, const CastleSiegeState& castle)
+Core::Expected<void, std::string> DrawTheSiegeControls(Ui::GameHudContext& context, CastleSiegeState& castle)
 {
     SiegeWeaponView weapon;
-    if (auto filled = FillWeapon(context, castle.siegeBattleUi, weapon); !filled.HasValue())
+    if (auto filled = FillWeapon(context, castle, weapon); !filled.HasValue())
         return filled;
-    DrawTheWeaponView(context, weapon);
-    Show(castle, SiegeLayer::Weapon, {.weapon = &weapon});
+    if (ShownByADocument(castle, SiegeLayer::Weapon, {.weapon = &weapon}))
+        LeaveTheBatch(context.sprites, weapon);
     SiegeGateView gate;
-    if (auto filled = FillGate(context, castle.siegeBattleUi, gate); !filled.HasValue())
+    if (auto filled = FillGate(context, castle, gate); !filled.HasValue())
         return filled;
-    DrawTheGateView(context, gate);
-    Show(castle, SiegeLayer::Gate, {.gate = &gate});
+    if (ShownByADocument(castle, SiegeLayer::Gate, {.gate = &gate}))
+        LeaveTheBatch(context.sprites, gate);
     return {};
 }
 
@@ -301,8 +362,8 @@ void DrawTheBattleClock(Ui::GameHudContext& context, CastleSiegeState& castle)
 {
     SiegeClockView view;
     FillTheClock(context, castle.siegeBattleUi.clock, view);
-    DrawTheClockView(context, view);
-    Show(castle, SiegeLayer::Clock, {.clock = &view});
+    if (ShownByADocument(castle, SiegeLayer::Clock, {.clock = &view}))
+        LeaveTheBatch(context.sprites, view);
 }
 
 Core::Expected<void, std::string> DrawTheBattleSkill(Ui::GameHudContext& context, CastleSiegeState& castle,
@@ -315,17 +376,24 @@ Core::Expected<void, std::string> DrawTheBattleSkill(Ui::GameHudContext& context
         if (auto filled = FillTheSkillBar(context, castle.siegeBattleUi, view); !filled.HasValue())
             return filled;
     }
-    DrawTheSkillView(context, view);
-    Show(castle, SiegeLayer::Skill, {.skill = &view});
+    else
+    {
+        // The next bar is where the original's is until it is drawn.
+        castle.siegeZones.at(static_cast<std::size_t>(SiegeLayer::Skill)).Opened();
+    }
+    if (ShownByADocument(castle, SiegeLayer::Skill, {.skill = &view}))
+        LeaveTheBatchAfterTheBar(context.sprites, view);
     if (shown)
     {
-        if (auto tooltip = ShowTheSkillTooltip(context, drawTooltip); !tooltip.HasValue())
+        const Ui::Rect icon = Zone(castle, SiegeLayer::Skill, "icono", SiegeIconBox);
+        if (auto tooltip = ShowTheSkillTooltip(context, icon, drawTooltip); !tooltip.HasValue())
             return tooltip;
-        if (auto help = FillTheSkillHelp(context, view.help); !help.HasValue())
+        const Ui::Rect area = Zone(castle, SiegeLayer::Skill, "ayuda", SiegeHelpBox);
+        if (auto help = FillTheSkillHelp(context, area, view.help); !help.HasValue())
             return help;
     }
-    DrawTheSkillHelpView(context, view);
-    Show(castle, SiegeLayer::SkillHelp, {.skill = &view});
+    if (ShownByADocument(castle, SiegeLayer::SkillHelp, {.skill = &view}))
+        LeaveTheBatchAfterTheHelp(context.sprites, view);
     return {};
 }
 } // namespace Client::CastleSiege
