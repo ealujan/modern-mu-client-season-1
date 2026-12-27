@@ -3,6 +3,7 @@
 #include "Gui/CrywolfWindows.h"
 #include "Gui/DamageWindow.h"
 #include "Gui/SiegeDocuments.h"
+#include "Gui/EventNotices.h"
 #include "Gui/ChatWindows.h"
 #include "Gui/DialogPanelFields.h"
 #include "Gui/DialogWindows.h"
@@ -1034,6 +1035,7 @@ TEST_F(OptionsPanelTest, ContractsFileListsTheModels)
     CastleModel castle;
     SiegeModel siege;
     CrywolfModel crywolf;
+    EventNoticeModel notices;
     Tests::SkinDocuments documents({1024, 768});
     const std::unique_ptr<LoginWindows> login = documents.OpenWindows<LoginWindows>();
     ASSERT_NE(login, nullptr);
@@ -1053,7 +1055,7 @@ TEST_F(OptionsPanelTest, ContractsFileListsTheModels)
     const std::string helpsNotes = TooltipContractNotesOf(TooltipDocument::Helps);
     const auto damage = OpenTheDamageWindow(*documents.host);
     ASSERT_TRUE(damage.HasValue()) << damage.Error();
-    const std::array<ModelContract, 57> models{{{m_model, OptionsActions},
+    const std::array<ModelContract, 58> models{{{m_model, OptionsActions},
                                                 {keepModel, KeepScreenActions},
                                                 {bar.Model(), {}},
                                                 {inventory.Model(), {}, {}, InventoryContractNotes},
@@ -1108,6 +1110,7 @@ TEST_F(OptionsPanelTest, ContractsFileListsTheModels)
                                                 {events.Model(), {}, {}, EventContractNotes},
                                                 {castle.Model(), {}, {}, CastleContractNotes},
                                                 {siege.Model(), {}, {}, SiegeContractNotes},
+                                                {notices.Model(), {}, {}, EventNoticeContractNotes},
                                                 {crywolf.Model(), {}, {}, CrywolfContractNotes},
                                                 {damage.Value()->Model(), {}, {}, DamageContractNotes},
                                                 {cursor.Value()->Model(), {}, {}, CursorContractNotes},

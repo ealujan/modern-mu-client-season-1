@@ -1,8 +1,10 @@
 #pragma once
 
 #include "Events/EventMapObject.h"
+#include "Events/EventNoticeView.h"
 #include "Events/EventWindowView.h"
 #include "Kernel/BattleScores.h"
+#include "Ui/DialogZones.h"
 #include "Ui/WindowZones.h"
 
 #include <array>
@@ -48,6 +50,9 @@ struct EventsState
     std::array<Ui::OpenWindowZones, 2> crywolfZones{};
     // The opening of each window that its document drew last.
     std::array<std::uint32_t, 2> crywolfDrawnOpenings{};
+    // The event notices' documents, without which nothing of them is drawn, and the war outcome's button's zones.
+    const NoticePorts* noticePorts = nullptr;
+    Ui::DialogZones noticeZones{};
     std::int32_t storm = 0;
     Kernel::BattleScores battleScores{};
 };

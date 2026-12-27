@@ -1,0 +1,10 @@
+<rml>
+<head>
+    <link type="text/rcss" href="evento-avisos.rcss"/>
+</head>
+<body data-model="avisos">
+<!-- 0x40bab0: the event's countdown. -->
+<mu-text id="countdown" font="normal" mode="alpha" text-color="ffff8080" background="80000000"
+         data-attr-text="countdown"/>
+</body>
+</rml>

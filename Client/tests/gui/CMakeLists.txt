@@ -73,3 +73,5 @@ target_compile_definitions(test_season1_npc_shop PRIVATE MU_CLIENT_TEST_DATA_DIR
 foreach(npc_window_test test_season1_vault test_season1_agreement test_season1_trade test_season1_personal_shop)
     target_compile_definitions(${npc_window_test} PRIVATE MU_CLIENT_TEST_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/../data")
 endforeach()
+# test_season1_notices: the event notices' ported quads (data/notices/quads.txt, events Task 16).
+target_compile_definitions(test_season1_notices PRIVATE MU_CLIENT_TEST_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/../data")

@@ -1,3 +1,4 @@
+#include "Events/EventNoticeView.h"
 #include "support/NoticeScenes.h"
 
 #include "Core/PixelSize.h"
@@ -23,6 +24,7 @@
 
 #include <algorithm>
 #include <array>
+#include <charconv>
 #include <cstddef>
 #include <cstdint>
 #include <filesystem>
@@ -61,7 +63,6 @@ std::filesystem::path DataOf(std::string_view name)
 
 struct Records
 {
-    std::vector<RecordedCase> quads;
     std::vector<RecordedCase> handOffs;
     std::vector<std::string> after;
 };
@@ -75,37 +76,6 @@ const NoticeState& StateNamed(std::string_view name)
     }
     ADD_FAILURE() << "no state " << name;
     return Client::Tests::NoticeStates().front();
-}
-
-// The state that holds the drawing of `name`: itself, or the last of its chain of twins.
-std::string RootOf(std::string name)
-{
-    const auto states = Client::Tests::NoticeStates();
-    for (std::size_t steps = 0; steps < states.size(); ++steps)
-    {
-        const std::string& sameAs = StateNamed(name).sameAs;
-        if (sameAs.empty())
-            break;
-        name = sameAs;
-    }
-    return name;
-}
-
-// quads.txt holds one drawing for each set of twins: each twin is checked against its root's, then left out.
-void KeepOneOfEachTwins(std::vector<RecordedCase>& quads)
-{
-    for (const RecordedCase& one : quads)
-    {
-        const std::string root = RootOf(one.name);
-        if (root == one.name)
-            continue;
-        SCOPED_TRACE(one.name + " is " + root);
-        const auto found = std::ranges::find_if(quads, [&root, &one](const RecordedCase& other)
-                                                { return other.name == root && other.screen == one.screen; });
-        ASSERT_NE(found, quads.end());
-        Client::Tests::ExpectTheSameVertices(one.vertices, found->vertices);
-    }
-    std::erase_if(quads, [](const RecordedCase& one) { return RootOf(one.name) != one.name; });
 }
 
 // The recording was made by the ported drawing and is not written again: these compare with it.
@@ -126,8 +96,8 @@ protected:
                 ASSERT_FALSE(HasFailure()) << state.name;
                 const NoticeDrawn drawn = DrawThePiece(piece, screen);
                 const std::string name = state.name;
-                records.quads.push_back(
-                    {.name = name, .screen = screen, .vertices = drawn.vertices, .handOff = drawn.out});
+                // Every piece is a document's (tests/gui/test_season1_notices.cpp, test_season1_crywolf.cpp).
+                EXPECT_TRUE(drawn.vertices.empty()) << "it left quads in the batch";
                 records.handOffs.push_back({.name = "in " + name, .screen = screen, .handOff = drawn.in});
                 records.handOffs.push_back({.name = "out " + name, .screen = screen, .handOff = drawn.out});
                 if (drawn.next)
@@ -145,8 +115,6 @@ protected:
     {
         Records records;
         PlayTheStates(piece, records);
-        KeepOneOfEachTwins(records.quads);
-        const bool drawnByDocuments = piece == NoticePiece::Crywolf || piece == NoticePiece::Contract;
         const auto ofThePiece = [piece](std::string_view name)
         {
             for (const std::string_view prefix : {"in ", "out ", "next ", "seeded "})
@@ -163,15 +131,12 @@ protected:
         for (const std::string& differ :
              Client::Tests::DifferencesFromTheRecorded(DataOf("handoff.txt"), records.handOffs, ofThePiece))
             ADD_FAILURE() << differ;
-        if (drawnByDocuments)
+        if (piece == NoticePiece::Crywolf || piece == NoticePiece::Contract)
         {
-            // Their quads and texts are the documents' (gui/test_season1_crywolf.cpp): the rest of each line stays.
+            // Their texts are the documents' (gui/test_season1_crywolf.cpp): the rest of each line stays.
             ExpectTheRecordedAfterUpToTheTexts(records.after);
             return;
         }
-        for (const std::string& differ :
-             Client::Tests::DifferencesFromTheRecorded(DataOf("quads.txt"), records.quads, ofThePiece))
-            ADD_FAILURE() << differ;
         for (const std::string& differ :
              Client::Tests::DifferencesFromTheRecorded(DataOf("after.txt"), records.after, ofThePiece))
             ADD_FAILURE() << differ;
@@ -212,15 +177,33 @@ TEST_F(NoticeRecordingTest, TheRecordedContractIsTodays)
 
 // ---- the real frames --------------------------------------------------------------------------------------------
 
-// The quads that are no text: a real frame draws its texts as markers.
-std::vector<DrawnVertex> ArtOf(std::vector<DrawnVertex> vertices)
+// The texts of a recorded line's "texts[..]": each "<mode><font>:<hex>", between semicolons.
+std::vector<std::string> TextsIn(const std::string& after)
 {
-    std::erase_if(vertices, [](const DrawnVertex& vertex) { return vertex.texture.find("text") != std::string::npos; });
-    return vertices;
+    constexpr std::string_view Label = " texts[";
+    std::vector<std::string> texts;
+    const std::size_t at = after.find(Label);
+    if (at == std::string::npos)
+        return texts;
+    const std::size_t first = at + Label.size();
+    std::string_view rest = std::string_view(after).substr(first, after.rfind(']') - first);
+    while (!rest.empty())
+    {
+        const std::size_t next = rest.find(';');
+        const std::string_view one = rest.substr(0, next);
+        std::string text;
+        for (std::size_t byte = one.find(':') + 1; byte + 1 < one.size(); byte += 2)
+        {
+            unsigned value = 0;
+            std::from_chars(one.data() + byte, one.data() + byte + 2, value, 16);
+            text.push_back(static_cast<char>(value));
+        }
+        texts.push_back(std::move(text));
+        rest.remove_prefix(next == std::string_view::npos ? rest.size() : next + 1);
+    }
+    return texts;
 }
 
-// The pieces with art, found in a real frame by it.
-constexpr std::array<std::string_view, 1> ArtFrames{"guerra-gana-el-primero"};
 // Crywolf's pieces, read where the real frame asks its documents to draw.
 constexpr std::array<std::string_view, 7> DocumentFrames{"crywolf-estado",
                                                          "crywolf-jefe-vida-50",
@@ -236,53 +219,6 @@ constexpr std::array<std::string_view, 4> TextFrames{"cuenta-01-0s", "cuenta-04-
 class NoticeFrameTest : public NoticeRecordingTest
 {
 protected:
-    struct Seen
-    {
-        BatchHandOff handOff{};
-        std::vector<DrawnVertex> art;
-    };
-
-    // One real frame with the piece: its art is in it as the recording's draw gives it, one quad after another.
-    void PlayAnArtFrame(std::string_view name, Client::Core::PixelSize screen, std::vector<RecordedCase>& handOffs)
-    {
-        m_target.SetScreen(screen);
-        m_gui->Resize(screen);
-        const NoticeState& state = StateNamed(name);
-        state.open(*this);
-        const std::vector<DrawnVertex> own = ArtOf(DrawThePiece(state.piece, screen).vertices);
-        ASSERT_FALSE(own.empty()) << name;
-        state.open(*this);
-        std::vector<Seen> seen;
-        const Client::Tests::FakeTextureStore none;
-        const auto look = [this, &seen, &none]
-        {
-            seen.push_back({.handOff = Client::Tests::HandOffOf(m_target.Sprites()),
-                            .art = ArtOf(Client::Tests::VerticesOf(
-                                m_target.Sprites(), [&none](std::optional<Client::Render::TextureSlot> slot)
-                                { return Client::Tests::InventoryTextureName(none, slot); }))});
-        };
-        const auto gui = m_target.onGui;
-        m_target.onGui = [&look, &gui](const Client::Render::GuiDrawList& list)
-        {
-            look();
-            gui(list);
-        };
-        m_target.onFlush = [&look](const Client::Render::SpriteBatch&) { look(); };
-        m_target.onFlushModels = [&look](const Client::Render::SpriteBatch&) { look(); };
-        Run("real-frame");
-        look();
-        m_target.onGui = gui;
-        m_target.onFlush = nullptr;
-        m_target.onFlushModels = nullptr;
-        const auto found = std::ranges::find_if(seen, [&own](const Seen& point)
-                                                { return !std::ranges::search(point.art, own).empty(); });
-        ASSERT_NE(found, seen.end()) << name << ": the frame does not draw the piece as the recording does";
-        ASSERT_NE(found, seen.begin()) << name;
-        const std::string label(name);
-        handOffs.push_back({.name = "before frame " + label, .screen = screen, .handOff = std::prev(found)->handOff});
-        handOffs.push_back({.name = "after frame " + label, .screen = screen, .handOff = found->handOff});
-    }
-
     void PlayADocumentFrame(std::string_view name, Client::Core::PixelSize screen,
                             const std::vector<RecordedCase>& recorded)
     {
@@ -315,6 +251,44 @@ protected:
         EXPECT_EQ(*out, expected->handOff) << name;
     }
 
+    // A real frame, with the batch read where the piece's notice is shown.
+    std::string PlayTheNoticeFrame(const Client::Render::SpriteBatch* const& batch, std::optional<BatchHandOff>& at)
+    {
+        const Client::Events::NoticePorts* const own = MutableWorld().States().events.noticePorts;
+        Client::Events::NoticePorts read;
+        read.show = [&](Client::Events::NoticeLayer layer, const Client::Events::NoticeViews& views)
+        {
+            if (batch != nullptr)
+                at = Client::Tests::HandOffOf(*batch);
+            if (own != nullptr && own->show)
+                own->show(layer, views);
+        };
+        MutableWorld().States().events.noticePorts = &read;
+        std::string line = FrameLine("real-frame");
+        MutableWorld().States().events.noticePorts = own;
+        return line;
+    }
+
+    // The war's outcome in a real frame: its port gets the recorded batch.
+    void PlayTheOutcomeFrame(Client::Core::PixelSize screen)
+    {
+        m_target.SetScreen(screen);
+        m_gui->Resize(screen);
+        const NoticeState& state = StateNamed("guerra-gana-el-primero");
+        state.open(*this);
+        const NoticeDrawn drawn = DrawThePiece(state.piece, screen);
+        state.open(*this);
+        const Client::Render::SpriteBatch* batch = nullptr;
+        m_target.onFlush = [&batch](const Client::Render::SpriteBatch& flushed) { batch = &flushed; };
+        Run("learn-the-batch");
+        state.open(*this);
+        std::optional<BatchHandOff> in;
+        static_cast<void>(PlayTheNoticeFrame(batch, in));
+        m_target.onFlush = nullptr;
+        ASSERT_TRUE(in.has_value()) << "the frame shows no outcome";
+        EXPECT_EQ(*in, drawn.in);
+    }
+
     // A real frame read where the duel's score is shown: what stage 11 leaves, the same the recording's HUD reads.
     void PlayATextFrame(std::string_view name, Client::Core::PixelSize screen)
     {
@@ -338,39 +312,38 @@ protected:
             if (layer == Client::Social::DuelLayer::Score && batch != nullptr)
                 out = Client::Tests::HandOffOf(*batch);
         };
-        Run("real-frame");
+        std::optional<BatchHandOff> in;
+        const std::string line = PlayTheNoticeFrame(batch, in);
         ports.show = saved;
         m_target.onFlush = nullptr;
+        ASSERT_TRUE(in.has_value()) << name << ": stage 11 shows nothing";
+        EXPECT_EQ(*in, drawn.in) << name;
         ASSERT_TRUE(out.has_value()) << name;
         EXPECT_EQ(*out, drawn.out) << name;
+        const std::vector<std::string> texts = TextsIn(drawn.after);
+        ASSERT_FALSE(texts.empty()) << name;
+        for (const std::string& text : texts)
+        {
+            // The match's time ends in the world clock's hundredths, which the real frame runs itself.
+            const std::size_t clock = text.rfind(':');
+            const std::string expected = clock == std::string::npos ? Client::Tests::Escaped(text) + "|"
+                                                                    : Client::Tests::Escaped(text.substr(0, clock + 1));
+            EXPECT_NE(line.find(expected), std::string::npos) << name << ": the frame did not draw " << expected;
+        }
     }
 };
 
 TEST_F(NoticeFrameTest, TheRealFramesHandOverTheRecordedBatches)
 {
-    std::vector<RecordedCase> handOffs;
     for (const Client::Core::PixelSize screen : Screens)
     {
-        for (const std::string_view name : ArtFrames)
-        {
-            SCOPED_TRACE(name);
-            ASSERT_NO_FATAL_FAILURE(PlayAnArtFrame(name, screen, handOffs));
-        }
+        ASSERT_NO_FATAL_FAILURE(PlayTheOutcomeFrame(screen));
         for (const std::string_view name : TextFrames)
         {
             SCOPED_TRACE(name);
             ASSERT_NO_FATAL_FAILURE(PlayATextFrame(name, screen));
         }
     }
-    for (const std::string& differ : Client::Tests::DifferencesFromTheRecorded(
-             DataOf("handoff.txt"), handOffs,
-             [](std::string_view name)
-             {
-                 return (name.starts_with("before frame") || name.starts_with("after frame")) &&
-                        name.find("crywolf-") == std::string_view::npos &&
-                        name.find("contrato-") == std::string_view::npos;
-             }))
-        ADD_FAILURE() << differ;
 }
 
 // The batch when a real frame asks Crywolf's documents to draw: what the piece leaves, as recorded.
@@ -398,7 +371,7 @@ TEST_F(NoticeRecordingTest, EveryStateDiffersFromItsTwin)
         std::string look = std::format("{};", static_cast<int>(state.piece));
         for (const RecordedCase& one : quads)
         {
-            if (one.name != RootOf(state.name))
+            if (one.name != Client::Tests::RootOf(state.name))
                 continue;
             for (const DrawnVertex& vertex : one.vertices)
                 look += std::format("{:08x}{:08x}{:08x}{:08x}{:08x}{:08x}{:08x}{:08x}{}{}", vertex.bits[0],
@@ -415,11 +388,11 @@ TEST_F(NoticeRecordingTest, EveryStateDiffersFromItsTwin)
     }
     for (auto first = looks.begin(); first != looks.end(); ++first)
     {
-        const std::string root = RootOf(first->first);
+        const std::string root = Client::Tests::RootOf(first->first);
         EXPECT_EQ(first->second, looks.at(root)) << first->first << " is not " << root;
         for (auto other = std::next(first); other != looks.end(); ++other)
         {
-            if (root != RootOf(other->first))
+            if (root != Client::Tests::RootOf(other->first))
             {
                 EXPECT_NE(first->second, other->second) << "silent twins: " << first->first << " " << other->first;
             }
@@ -682,6 +655,8 @@ protected:
         {
             act.run(*this);
             lines.push_back(act.note + " | " + probe(*this));
+            // StepTheDialog's click, shown in the line as the step left it: no frame follows to spend it.
+            MutableWorld().Mouse().pendingClick = false;
         }
         else if (act.press)
             lines = Play(*act.press, probe);

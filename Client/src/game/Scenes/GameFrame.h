@@ -21,6 +21,8 @@
 #include "Gui/CastleDocuments.h"
 #include "Gui/CrywolfWindows.h"
 #include "Gui/SiegeDocuments.h"
+#include "Gui/EventNotices.h"
+#include "Events/EventNoticeView.h"
 #include "Gui/EventWindows.h"
 #include "Gui/CharacterWindows.h"
 #include "Gui/ChaosBoxWindows.h"
@@ -181,6 +183,9 @@ struct GameFrame
     // Crywolf's (GameSceneCrywolf.cpp).
     std::unique_ptr<GameGui::CrywolfWindows> crywolfWindows;
     Events::Crywolf::CrywolfPorts crywolfPorts;
+    // The event notices' (GameSceneNotices.cpp).
+    std::unique_ptr<GameGui::EventNotices> noticeDocuments;
+    Events::NoticePorts noticePorts;
     // The inventory's documents from Enter to Leave, with a GUI host; their ports are RuntimeStates::inventoryPorts.
     std::unique_ptr<GameGui::InventoryWindows> inventory;
     // The numbers of every other grid, the same: their port is RuntimeStates::gridNumbersPorts.
