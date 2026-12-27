@@ -1,0 +1,140 @@
+/*
+ * The example skin's party: its window (grupo.rml), the list at the screen's right with the window closed
+ * (grupo-lista.rml) and the life over each member's head (grupo-vida.rml), in the look of the character window. One dp
+ * is a reference unit. The window's box is the game's (190 x 433 at 450, 0) and what is in it has the skin's own place,
+ * from the box's corner. The list's rows and the lives stand where the game puts them, 50 x 19 and 42 wide, which is
+ * where it looks for the mouse. The documents take no input: an art and its zone move together. The PNGs hold 4 pixels
+ * a dp.
+ */
+@font-face {
+    font-family: "BarraEjemplo";
+    src: "letra.ttf";
+    font-weight: normal;
+}
+@font-face {
+    font-family: "BarraEjemplo";
+    src: "letra-negrita.ttf";
+    font-weight: bold;
+}
+
+@spritesheet ventana { src: ventana.png; resolution: 4x; ventana: 0px 0px 192px 320px; ventana-medio: 56px 56px 80px 208px; }
+@spritesheet ventana-borde { src: ventana-borde.png; resolution: 4x; borde: 0px 0px 112px 240px; borde-medio: 16px 16px 80px 208px; }
+@spritesheet pozo { src: inventario-pozo.png; resolution: 4x; pozo: 0px 0px 80px 80px; pozo-medio: 20px 20px 40px 40px; }
+@spritesheet pozo-borde { src: inventario-borde.png; resolution: 4x; pozo-borde: 0px 0px 80px 80px; pozo-borde-medio: 20px 20px 40px 40px; }
+@spritesheet hueco { src: hueco.png; resolution: 4x; hueco: 0px 0px 768px 48px; hueco-medio: 16px 16px 736px 16px; }
+
+body {
+    width: 640dp;
+    height: 480dp;
+    pointer-events: none;
+    font-family: BarraEjemplo;
+    font-weight: normal;
+    font-size: 7.6dp;
+    color: #ece6d6;
+}
+
+div, img {
+    position: absolute;
+    display: block;
+}
+
+/* A line of text: it never leaves its box. */
+.letra {
+    height: 12dp;
+    line-height: 12dp;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+/* The panel leaves 3 around it; its shadow is 10 wider on each side. */
+#ventana { left: 450dp; top: 0dp; width: 190dp; height: 433dp; }
+#panel { left: -7dp; top: -7dp; width: 204dp; height: 447dp; decorator: ninepatch(ventana, ventana-medio); }
+#borde { left: 3dp; top: 3dp; width: 184dp; height: 427dp; decorator: ninepatch(borde, borde-medio); image-color: #d9b062; }
+
+/* The title's row, as the character window's, with how many of the five places are taken. */
+#titulo { left: 13dp; top: 7dp; width: 110dp; height: 16dp; line-height: 16dp; font-size: 10dp; font-weight: bold; }
+#cuantos { left: 125dp; top: 8dp; width: 34dp; height: 16dp; line-height: 16dp; text-align: right; color: #a9a291; }
+#cerrar { left: 168dp; top: 10dp; width: 9dp; height: 9dp; image-color: #a9a291; }
+#cerrar.encima { image-color: #f0d38a; }
+#titulo-raya { left: 8dp; top: 25dp; width: 174dp; height: 1dp; image-color: #d9b062; }
+#zona-cerrar { left: 163dp; top: 5dp; width: 19dp; height: 19dp; }
+
+/* With no party. */
+#emblema { left: 71dp; top: 118dp; width: 48dp; height: 48dp; image-color: #7d6636; }
+#consejo { left: 25dp; top: 182dp; width: 140dp; }
+#consejo p { display: block; line-height: 12dp; text-align: center; word-break: break-word; }
+#consejo .segundo { margin-top: 9dp; color: #a9a291; }
+
+/* The five places, one every 78. */
+.lugar, .lugar-borde { width: 168dp; height: 73dp; }
+.lugar { left: 11dp; decorator: ninepatch(pozo, pozo-medio); }
+#lugar-0 { top: 31dp; }
+#lugar-1 { top: 109dp; }
+#lugar-2 { top: 187dp; }
+#lugar-3 { top: 265dp; }
+#lugar-4 { top: 343dp; }
+.libre { left: 11dp; width: 168dp; text-align: center; color: #66614f; }
+#libre-1 { top: 139dp; }
+#libre-2 { top: 217dp; }
+#libre-3 { top: 295dp; }
+#libre-4 { top: 373dp; }
+
+/* A member, from its place's corner. */
+.miembro { left: 11dp; width: 168dp; height: 73dp; }
+.lugar-borde { left: 0dp; top: 0dp; decorator: ninepatch(pozo-borde, pozo-borde-medio); image-color: #7d6636; }
+.nombre { left: 9dp; top: 8dp; width: 106dp; height: 15dp; line-height: 15dp; font-size: 9.6dp; font-weight: bold; }
+[kind="lider"] .nombre { color: #f0d38a; }
+.rango { left: 116dp; top: 9dp; width: 27dp; font-size: 6.6dp; text-align: right; color: #a9a291; }
+.mapa { left: 9dp; top: 26dp; width: 104dp; color: #b9b2a0; }
+.rango.solo { width: 43dp; }
+.celda { left: 115dp; top: 26dp; width: 44dp; text-align: right; color: #b9b2a0; }
+.vida { left: 8dp; top: 46dp; width: 152dp; height: 15dp; decorator: ninepatch(hueco, hueco-medio); }
+.vida-relleno { left: 9dp; top: 47dp; height: 13dp; }
+.vida-numero { left: 12dp; top: 46dp; width: 144dp; height: 15dp; line-height: 15dp; font-size: 7.4dp; font-weight: bold; text-align: center; font-effect: glow(1dp 1dp 0dp 0.5dp #000000e0); }
+
+/* The cross that takes a member out, or the hero himself. */
+.echar { left: 150dp; top: 11dp; width: 8dp; height: 8dp; image-color: #a9a291; }
+.echar.encima { image-color: #f0d38a; }
+.echar.apretada { image-color: #7d6636; }
+.zona-echar { left: 156dp; width: 18dp; height: 18dp; }
+#zona-echar-0 { top: 37dp; }
+#zona-echar-1 { top: 115dp; }
+#zona-echar-2 { top: 193dp; }
+#zona-echar-3 { top: 271dp; }
+#zona-echar-4 { top: 349dp; }
+
+/* The helps: under each cross. */
+#ayuda-cerrar { left: 8dp; top: 25dp; width: 174dp; height: 17dp; text-align: right; }
+.ayuda-echar { left: 13dp; width: 161dp; height: 17dp; text-align: right; }
+.ayuda {
+    position: static;
+    display: inline-block;
+    padding: 2dp 5dp 2dp 5dp;
+    line-height: 9dp;
+    font-size: 7dp;
+    font-weight: bold;
+    white-space: nowrap;
+    background-color: #0b0c0ef5;
+    border: 1dp #d9b062;
+    border-radius: 2dp;
+}
+
+/* grupo-lista.rml: a row from its place, which is 3 right of the box the mouse lights. */
+.fila { width: 50dp; height: 19dp; }
+.fila-placa { box-sizing: border-box; left: -3dp; top: 0.5dp; width: 50dp; height: 18dp; background-color: #0c0d0fd8; border: 0.75dp #2d2e33; border-radius: 2dp; }
+.fila-placa.encima { background-color: #2a2720e8; border-color: #d9b062; }
+.fila-placa[mark="lejos"] { background-color: #0c0d0f90; }
+.fila-placa[mark="marcado"] { border-color: #63b86c; }
+.fila-nombre { left: 0dp; top: 1.5dp; width: 45dp; height: 9dp; line-height: 9dp; font-size: 6.2dp; font-weight: bold; }
+.fila-nombre.encima { color: #f0d38a; }
+.fila-nombre[mark="lejos"] { color: #a9a291; }
+.fila-vida { left: 0dp; top: 12dp; width: 44dp; height: 3.5dp; background-color: #060708; border-radius: 1dp; }
+.fila-relleno { left: 0dp; top: 12dp; height: 3.5dp; }
+.fila-relleno[mark="lejos"] { image-color: #8a8a8a; }
+
+/* grupo-vida.rml: a life from its corner; the tenths are 3.9 each. */
+.cabeza { width: 42dp; height: 5dp; }
+.cabeza-fondo { box-sizing: border-box; left: 0dp; top: 0dp; width: 42dp; height: 5dp; background-color: #060708d8; border: 0.75dp #2d2e33; border-radius: 1.5dp; }
+.cabeza-relleno { left: 1.5dp; top: 1.25dp; height: 2.5dp; }
+.cabeza-texto { left: -29dp; top: -11dp; width: 100dp; height: 10dp; line-height: 10dp; font-size: 7dp; font-weight: bold; text-align: center; font-effect: glow(1dp 1dp 0dp 0.5dp #000000e0); }

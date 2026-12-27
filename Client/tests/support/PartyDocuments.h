@@ -4,6 +4,7 @@
 #include "Gui/CommandsWindows.h"
 #include "Gui/DuelWindows.h"
 #include "Gui/PartyWindows.h"
+#include "Gui/SkinFiles.h"
 #include "Hud/CommandsView.h"
 #include "Party/PartyView.h"
 #include "Render/CanvasTransform.h"
@@ -16,10 +17,13 @@
 
 #include <cmath>
 #include <memory>
+#include <string>
 #include <string_view>
+#include <utility>
 
-// The party's, the commands' and the duel's season1 documents on one host, and the ports that hand the HUD's views to
-// them and draw them into the host's list, at the point of the frame where the HUD calls the port (social Task 3).
+// The party's, the commands' and the duel's documents (season1's, or another skin's) on one host, and the ports that
+// hand the HUD's views to them and draw them into the host's list, at the point of the frame where the HUD calls the
+// port (social Task 3).
 namespace Client::Tests
 {
 inline Render::CanvasTransform CanvasFor(Core::PixelSize screen, Render::Canvas canvas)
@@ -35,7 +39,10 @@ inline glm::vec2 PixelOf(const Render::CanvasTransform& canvas, glm::vec2 refere
 
 struct PartyDocuments
 {
-    explicit PartyDocuments(Core::PixelSize size) : screen(size), documents(size)
+    // `files` and `skin`: other skin files than the repository's (a rule appended) and another skin than season1.
+    explicit PartyDocuments(Core::PixelSize size, const Gui::ISkinFiles* files = nullptr,
+                            std::string skin = std::string(Gui::Season1Skin))
+        : screen(size), documents(size, SkinDocuments::FakeLetters, files, std::move(skin))
     {
         party = documents.OpenWindows<GameGui::PartyWindows>();
         commands = documents.OpenWindows<GameGui::CommandsWindows>();

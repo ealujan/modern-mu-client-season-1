@@ -1,0 +1,20 @@
+<rml>
+<head>
+    <link type="text/rcss" href="grupo.rcss"/>
+</head>
+<body data-model="party">
+<!-- The party with its window closed: a plate for each member, where the game puts it and lights it. One that is far is
+     dim and a marked one has a green border. The items read `row` one element below their data-for. -->
+<div data-if="listShown">
+    <div data-for="row : list">
+        <div class="fila" data-style-left="row.left + 'dp'" data-style-top="row.top + 'dp'">
+            <div class="fila-placa" data-class-encima="row.hovered" data-attr-mark="row.mark"></div>
+            <div class="letra fila-nombre" data-class-encima="row.hovered" data-attr-mark="row.mark">{{row.name}}</div>
+            <div class="fila-vida"></div>
+            <img class="fila-relleno" data-if="row.tenths > 0" data-attr-mark="row.mark" src="mascota-vida.png"
+                 data-style-width="((row.tenths > 10 ? 10 : row.tenths) * 4.4) + 'dp'"/>
+        </div>
+    </div>
+</div>
+</body>
+</rml>
