@@ -1,0 +1,54 @@
+<rml>
+<head>
+    <link type="text/rcss" href="comandos.rcss"/>
+</head>
+<body data-model="commands">
+<!-- The commands. What the game clicks are the zones at the end: the window, its cross and each command, which are where
+     the sheet draws them. -->
+<div id="ventana" mu-zone="commands">
+    <div id="panel"></div>
+    <div class="letra" id="titulo">{{title}}</div>
+    <img id="cerrar" data-class-encima="closeHelpShown" src="cerrar.png"/>
+    <img id="titulo-raya" src="raya.png"/>
+    <!-- The commands in the game's order, in four groups: to trade, to talk, the guild's and the rest. The items read
+         `item` one element below their data-for. -->
+    <div data-for="item : commands">
+        <div class="comando" data-attr-n="item.command">
+            <div class="comando-fondo" data-attr-kind="item.kind"></div>
+            <div class="comando-luz" data-if="item.chosen"></div>
+            <div class="letra comando-nombre" data-attr-kind="item.kind">{{item.text}}</div>
+            <img class="comando-punto" data-if="item.checked" src="punto.png"/>
+        </div>
+    </div>
+    <div class="corte" id="corte-0"></div>
+    <div class="corte" id="corte-1"></div>
+    <div class="corte" id="corte-2"></div>
+    <!-- The foot: who is under the mouse, in red while the chosen command is not for them, and why it is not. -->
+    <div class="corte" id="corte-pie"></div>
+    <div class="letra" id="elegido" data-if="cardShown" data-attr-kind="cardKind">{{chosenName}}</div>
+    <div id="aviso" data-if="noticeShown"><p>{{notice}}</p></div>
+    <!-- The skin's words: the game does not say how a command is used. -->
+    <div id="pedir" data-if="cardShown && cardKind == 'listo' && !noticeShown"><p>Clic derecho para mandarle el comando.</p></div>
+    <div id="indicacion" data-if="!cardShown && !noticeShown"><p>Elegí un comando y hacé clic derecho en el jugador.</p></div>
+    <div id="borde"></div>
+    <div id="ayuda-cerrar" data-if="closeHelpShown"><div class="ayuda">{{closeHelpText}}</div></div>
+    <!-- Where the game takes the clicks. -->
+    <div class="zona-comando" n="1" mu-zone="command" mu-zone-index="1"></div>
+    <div class="zona-comando" n="2" mu-zone="command" mu-zone-index="2"></div>
+    <div class="zona-comando" n="3" mu-zone="command" mu-zone-index="3"></div>
+    <div class="zona-comando" n="4" mu-zone="command" mu-zone-index="4"></div>
+    <div class="zona-comando" n="5" mu-zone="command" mu-zone-index="5"></div>
+    <div class="zona-comando" n="6" mu-zone="command" mu-zone-index="6"></div>
+    <div class="zona-comando" n="7" mu-zone="command" mu-zone-index="7"></div>
+    <div class="zona-comando" n="8" mu-zone="command" mu-zone-index="8"></div>
+    <div class="zona-comando" n="9" mu-zone="command" mu-zone-index="9"></div>
+    <div class="zona-comando" n="10" mu-zone="command" mu-zone-index="10"></div>
+    <div class="zona-comando" n="11" mu-zone="command" mu-zone-index="11"></div>
+    <div id="zona-cerrar" mu-zone="close"></div>
+</div>
+<!-- The player under the mouse, next to it: in red while the chosen command is not for them. -->
+<div id="tarjeta" data-if="cardShown" data-style-left="cardLeft + 'dp'" data-style-top="cardTop + 'dp'">
+    <div class="ayuda" data-attr-kind="cardKind">{{cardName}}</div>
+</div>
+</body>
+</rml>

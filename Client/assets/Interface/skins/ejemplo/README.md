@@ -2,7 +2,8 @@
 
 Piel de muestra: rediseña la barra de abajo (`barra.rcss`), las ventanas de amigos, el chat y las cartas
 (`amigos.rcss`), el inventario (`inventario.rcss`), las ventanas del personaje (`personaje.rcss`), de misiones
-(`misiones.rcss`) y de mascota (`mascota.rcss`), y la del grupo (`grupo.rcss`). Las demás ventanas salen de season1.
+(`misiones.rcss`) y de mascota (`mascota.rcss`), la del grupo (`grupo.rcss`) y la de comandos (`comandos.rcss`).
+Las demás ventanas salen de season1.
 Las del personaje, de misiones y de mascota van juntas: en tu copia, dejalas o borralas las tres.
 Para hacer la tuya, copiá esta carpeta con otro nombre (`mia`) y probala con `--skin mia`
 (o armá el juego con `-DMU_SKIN=mia`). La guía está en `Client/assets/Interface/README.md`.
@@ -25,6 +26,11 @@ en su zona `kick`. Los números de la vida los escribe el juego; el ancho de la 
 dibuja con la ventana cerrada, y la vida sobre la cabeza de cada miembro (`grupo-vida.rml`). En la lista, un nombre de
 diez letras muy anchas se corta con puntos: ese renglón mide 50 `dp` y su lugar lo pone el juego. El dibujo de la
 ventana sin grupo (`grupo-emblema.png`) sale de `export-grupo.js`.
+
+La ventana de comandos (`comandos.rml`) tiene los once comandos en el orden del juego, separados en cuatro grupos. El
+lugar de cada uno está en `comandos.rcss`, por su número: la misma regla ubica el dibujo y la zona, así que se mueven
+juntos. Al pie salen el jugador que está bajo el mouse y, si el comando no va para él, el motivo. Las dos indicaciones
+del pie (cómo elegir un comando y cómo mandarlo) son palabras de la piel.
 
 Los íconos de las habilidades de la barra también son de la piel, pintados en oro, en tres atlas de 8 celdas por
 fila y 80 × 112 cada una (4 píxeles por `dp`): `habilidades.png` (habilidades 1 a 56, celda = número − 1),
