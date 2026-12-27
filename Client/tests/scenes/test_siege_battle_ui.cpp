@@ -1,4 +1,6 @@
+#include "CastleSiege/CastleBattleState.h"
 #include "CastleSiege/SiegeView.h"
+#include "CastleSiege/SwitchHolders.h"
 #include "Network/Xor32Packet.h"
 #include "CastleSiege/SiegeBattleUi.h"
 #include "Protocol/Player/OptionData.h"
@@ -28,6 +30,8 @@
 
 #include "Maps/MapId.h"
 #include "Ui/TooltipView.h"
+#include "Ui/Widget.h"
+#include "support/GuiParity.h"
 #include "support/RecordingSink.h"
 #include "support/Bytes.h"
 #include "support/KeptViews.h"
@@ -121,6 +125,8 @@ protected:
                 return false;
             if (layer == SiegeLayer::Skill)
                 shownSkill = *views.skill;
+            if (layer == SiegeLayer::Gate)
+                shownGate = *views.gate;
             if (layer == SiegeLayer::Clock)
                 shownClock = *views.clock;
             constexpr std::array<std::string_view, 7> Names{"arma",  "compuerta", "barra",        "ayuda",
@@ -200,7 +206,16 @@ protected:
     Client::Render::SpriteBatch sprites{};
     Client::Tests::RecordingTextDrawer text{sprites};
     Client::CastleSiege::SiegePorts ports{};
+    // The layer's document laid out `zone` at `box`, and was drawn.
+    void Lay(Client::CastleSiege::SiegeLayer layer, std::string_view zone, Client::Ui::Rect box)
+    {
+        auto& zones = Castle().siegeZones.at(static_cast<std::size_t>(layer));
+        zones.Set([zone, box](std::string_view asked, int) -> std::optional<Client::Ui::Rect>
+                  { return asked == zone ? std::optional(box) : std::nullopt; });
+        zones.Drawn();
+    }
     Client::CastleSiege::SiegeSkillView shownSkill{};
+    Client::CastleSiege::SiegeGateView shownGate{};
     Client::CastleSiege::SiegeClockView shownClock{};
 };
 
@@ -524,7 +539,55 @@ TEST_F(SiegeUiTest, TheSkillTooltipGetsItsPlaceTheSlotAndTheSkillAfterTheSlotLoo
     EXPECT_EQ(lentTooltips[0].slot, 7);
     EXPECT_EQ(lentTooltips[0].skill, 0x46);
     EXPECT_EQ(lentTooltips[0].random, expected.State());
+}
+
+TEST_F(SiegeUiTest, TheHelpDrawsOverTheTooltip)
+{
+    BattleRole();
+    Cost(10);
+    const Client::Tables::TextTable texts = Client::Tests::MakeTextTable({{1474, "help"}});
+    auto context = DrawContext();
+    context.mouse = {30, 15};
+    context.texts = &texts;
+    ASSERT_TRUE(Client::CastleSiege::DrawTheBattleSkill(context, Castle(), RecordTheTooltip).HasValue());
     EXPECT_EQ(shownInOrder, (std::vector<std::string>{"barra", "tooltip", "ayuda"}));
+}
+
+TEST_F(SiegeUiTest, TheTooltipFollowsTheIcon)
+{
+    BattleRole();
+    Cost(10);
+    const Client::Tables::TextTable texts = Client::Tests::MakeTextTable({{1474, "help"}});
+    Lay(Client::CastleSiege::SiegeLayer::Skill, "icono", {100, 50, 18, 24});
+    lentTooltips.clear();
+    auto context = DrawContext();
+    context.mouse = {105, 55};
+    context.texts = &texts;
+    ASSERT_TRUE(Client::CastleSiege::DrawTheBattleSkill(context, Castle(), RecordTheTooltip).HasValue());
+    ASSERT_EQ(lentTooltips.size(), 1U);
+    EXPECT_EQ(lentTooltips[0].x, 130);
+    EXPECT_EQ(lentTooltips[0].y, 115);
+}
+
+// Stage 4 may find the batch with the alpha test off (a war's score with no party): the lines' help boxes give back
+// the blend they found, which turns it on again.
+TEST_F(SiegeUiTest, TheHoldersPutBackTheBlendTheyFound)
+{
+    const Client::Tables::TextTable texts = Client::Tests::MakeTextTable({{1981, "switch"}});
+    auto& storage = Castle().castleSiegeInfo;
+    storage.emplace();
+    (*storage)[Client::CastleSiege::HolderShownAt] = 1;
+    world->Hero().cellX = 175;
+    world->Hero().cellY = 200;
+    auto context = DrawContext();
+    context.texts = &texts;
+    sprites.SetBlendWithoutAlphaTest();
+    ASSERT_TRUE(Client::CastleSiege::DrawTheSwitchHolders(context, Castle()).HasValue());
+    EXPECT_EQ(shownInOrder, (std::vector<std::string>{"interruptores"}));
+    const Client::Tests::BatchHandOff left = Client::Tests::HandOffOf(sprites);
+    EXPECT_EQ(left.blend, Client::Render::BlendMode::Alpha);
+    EXPECT_TRUE(left.alphaTest);
+    EXPECT_TRUE(left.texture);
 }
 
 // The windows' texts, the last one of each with its own length.
@@ -556,6 +619,41 @@ TEST_F(SiegeUiTest, TheWindowsLeaveTheirLastTextsMeasure)
     ASSERT_TRUE(Client::CastleSiege::DrawTheSiegeControls(gate, Castle()).HasValue());
     EXPECT_EQ(world->Hud().arrowsTextWidth, 5 * Client::Tests::RecordingTextDrawer::LetterWidth);
     EXPECT_EQ(world->Hud().arrowsTextHeight, Client::Tests::RecordingTextDrawer::Height);
+}
+
+TEST_F(SiegeUiTest, TheActionLightsAndClicksInItsOwnZones)
+{
+    const Client::Tables::TextTable texts = WindowTexts();
+    world->Panels().delegated.siegeGate = 1;
+    Lay(Client::CastleSiege::SiegeLayer::Gate, "accion-clic", {100, 100, 40, 20});
+    auto away = DrawContext();
+    away.texts = &texts;
+    away.mouse = {480, 340};
+    ASSERT_TRUE(Client::CastleSiege::DrawTheSiegeControls(away, Castle()).HasValue());
+    EXPECT_FALSE(shownGate.lit);
+    auto inside = DrawContext();
+    inside.texts = &texts;
+    inside.mouse = {110, 110};
+    ASSERT_TRUE(Client::CastleSiege::DrawTheSiegeControls(inside, Castle()).HasValue());
+    EXPECT_TRUE(shownGate.lit);
+
+    Click();
+    ASSERT_TRUE(Client::CastleSiege::StepTheSiegeControls(StepContext(480, 340), Castle()).HasValue());
+    EXPECT_TRUE(requests.packets.empty());
+    ASSERT_TRUE(Client::CastleSiege::StepTheSiegeControls(StepContext(110, 110), Castle()).HasValue());
+    EXPECT_FALSE(requests.packets.empty());
+}
+
+// Opening forgets the last document's boxes: a click before the first draw takes the original's.
+TEST_F(SiegeUiTest, AJustOpenedGateUsesTheOriginalsBoxes)
+{
+    Lay(Client::CastleSiege::SiegeLayer::Gate, "cerrar", {100, 100, 24, 24});
+    Client::CastleSiege::OpenTheSiegeGate(*world, Castle(), 0);
+    Click();
+    ASSERT_TRUE(Client::CastleSiege::StepTheSiegeControls(StepContext(110, 110), Castle()).HasValue());
+    EXPECT_EQ(world->Panels().delegated.siegeGate, 1);
+    ASSERT_TRUE(Client::CastleSiege::StepTheSiegeControls(StepContext(480, 400), Castle()).HasValue());
+    EXPECT_EQ(world->Panels().delegated.siegeGate, 0);
 }
 
 // A loaded Text.bmd has every index: without the table is the one way a text is missing.
