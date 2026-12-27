@@ -13,6 +13,7 @@
 #include <array>
 #include <cstddef>
 #include <cstdint>
+#include <optional>
 #include <span>
 #include <string>
 #include <string_view>
@@ -153,6 +154,31 @@ struct LabelFlushes
 };
 
 [[nodiscard]] LabelFlushes ReadTheLabelFlushes();
+
+// A piece's box on the canvas, in the units of the batch's vertices.
+struct CanvasBox
+{
+    float left = 0.0f;
+    float bottom = 0.0f;
+    float right = 0.0f;
+    float top = 0.0f;
+};
+
+// What one game frame draws over the world with a damage number, a gate's text, two zen piles named under Alt and a
+// life bar: the place of each among all the frame's GUI flushes, none if it was not drawn, and the boxes of the number,
+// the bar and each name.
+struct OverTheWorld
+{
+    std::optional<std::size_t> damage;
+    std::optional<std::size_t> texts;
+    std::optional<std::size_t> names;
+    std::optional<std::size_t> bar;
+    CanvasBox damageBox{};
+    CanvasBox barBox{};
+    std::vector<CanvasBox> nameBoxes;
+};
+
+[[nodiscard]] OverTheWorld ReadTheOrderOverTheWorld();
 
 // The press script played on the game scene at 1920 x 1080: each frame's line followed by LabelProbe. Every point on
 // an actor or an item is an edge of its pick, searched on a scout scene of the same state.

@@ -1,5 +1,6 @@
 #include "support/WorldLabelScenes.h"
 
+#include "Combat/DamageNumbers.h"
 #include "Core/PixelSize.h"
 #include "Crt/CrtRandom.h"
 #include "FrontEnd/SelectionInventory.h"
@@ -79,6 +80,8 @@ constexpr Cell MonsterCell{138, 125};
 constexpr Cell NpcCell{135, 128};
 constexpr Cell PlayerCell{132, 125};
 constexpr Cell ItemCell{135, 122};
+// The hero's own.
+constexpr Cell HeroCell{135, 125};
 constexpr Cell CastleCell{100, 100};
 constexpr Cell BesideInTheCastle{103, 100};
 constexpr Cell ItemInTheCastle{100, 97};
@@ -252,13 +255,14 @@ public:
         }
         return flushes;
     }
-    // A life stone's bar at the hero (0x42a2b0).
-    void QueueABar()
+    // A life stone's bar at the hero (0x42a2b0), `height` over him.
+    void QueueABar(float height = 0.0f)
     {
         const auto actor = std::make_unique<Kernel::ActorState>();
         actor->type = LifeStoneType;
         actor->byte93 = 3;
         actor->position = m_world->Hero().position;
+        actor->position.z += height;
         Hud::QueueTheHealthBar(*actor, m_world->HealthBars());
     }
     // Whether the flush draws a life bar's quads: untextured, the shadow's alpha one and three additive ones.
@@ -290,6 +294,67 @@ public:
             ++flush;
         }
         return at;
+    }
+    // A number born at the hero (0x548e40), `height` over it.
+    void NumberAtTheHero(float height)
+    {
+        glm::vec3 position = m_world->Hero().position;
+        position.z += height;
+        Combat::CreateDamageNumber(*m_world, position, 120, {1.0f, 1.0f, 1.0f}, 20.0f, false);
+    }
+    // What the next frame draws over the world.
+    [[nodiscard]] OverTheWorld OverTheWorldOfAFrame()
+    {
+        Run("measured");
+        const RecordedFrame& frame = m_target.frames.back();
+        OverTheWorld drawn;
+        std::size_t flush = 0;
+        for (std::size_t event = 0; event < frame.events.size(); ++event)
+        {
+            if (frame.events[event].kind != FrameEvent::Kind::GuiFlush)
+                continue;
+            const std::vector<RecordedGuiCommand>& commands = frame.events[event].guiCommands;
+            const auto names = std::ranges::count_if(
+                commands, [](const RecordedGuiCommand& one)
+                { return one.command.texture.has_value() && IsALabelsText(*one.command.texture); });
+            // The numbers are the flush before the scene ends.
+            if (event < frame.sceneEnd.value_or(0))
+            {
+                drawn.damage = flush;
+                drawn.damageBox = BoxOf(commands);
+            }
+            else if (DrawsABar(commands))
+            {
+                drawn.bar = flush;
+                drawn.barBox = BoxOf(commands);
+            }
+            else if (names == 1)
+                drawn.texts = flush;
+            else if (names == 2)
+            {
+                drawn.names = flush;
+                for (const RecordedGuiCommand& one : commands)
+                    drawn.nameBoxes.push_back(BoxOf({one}));
+            }
+            ++flush;
+        }
+        return drawn;
+    }
+    [[nodiscard]] static CanvasBox BoxOf(const std::vector<RecordedGuiCommand>& commands)
+    {
+        CanvasBox box{.left = 1e9f, .bottom = 1e9f, .right = -1e9f, .top = -1e9f};
+        for (const RecordedGuiCommand& drawn : commands)
+        {
+            for (const Render::GuiVertex& vertex : drawn.vertices)
+            {
+                const glm::vec2 at = vertex.position + drawn.command.translation;
+                box = {.left = std::min(box.left, at.x),
+                       .bottom = std::min(box.bottom, at.y),
+                       .right = std::max(box.right, at.x),
+                       .top = std::max(box.top, at.y)};
+            }
+        }
+        return box;
     }
     [[nodiscard]] BatchHandOff BatchNow() const
     {
@@ -715,6 +780,25 @@ LabelFlushes ReadTheLabelFlushes()
     flushes.without = scene.FlushesOfAFrame();
     scene.Stop();
     return flushes;
+}
+
+OverTheWorld ReadTheOrderOverTheWorld()
+{
+    OverTheWorld drawn;
+    LabelGameScene scene;
+    if (!scene.Start())
+        return drawn;
+    scene.Point(Away);
+    scene.ZenPile(HeroCell);
+    scene.ZenPile({HeroCell.x, static_cast<std::uint8_t>(HeroCell.y + 1)}, 6, 45);
+    scene.Key(Input::Key::AltLeft, true);
+    scene.Frames(2);
+    scene.QueueAText("Kalima");
+    scene.QueueABar(25.0f);
+    scene.NumberAtTheHero(-62.0f);
+    drawn = scene.OverTheWorldOfAFrame();
+    scene.Stop();
+    return drawn;
 }
 
 std::vector<std::string> PlayedLabelScript()
