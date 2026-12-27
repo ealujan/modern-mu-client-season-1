@@ -899,6 +899,15 @@ protected:
         return Act(ClickOn(box, 0, std::move(note)));
     }
 
+    // Whether the frame of `lines` with the button going down kept its click for the world.
+    static void ExpectThePressClick(const Lines& lines, int left)
+    {
+        const auto down = std::ranges::find_if(lines, [](const std::string& line)
+                                               { return line.find(" down step ") != std::string::npos; });
+        ASSERT_NE(down, lines.end());
+        EXPECT_NE(down->find(std::format(" click={} ", left)), std::string::npos) << *down;
+    }
+
     [[nodiscard]] std::int32_t Mode() const
     {
         return World().Panels().delegated.trainer;
@@ -1191,7 +1200,7 @@ TEST_F(TrainerDocumentTest, TheThirdPlaceSpendsTheClick)
     const Lines third = Click(MenuButtons[2], "third");
 
     EXPECT_EQ(Mode(), 1);
-    EXPECT_FALSE(World().Mouse().pendingClick);
+    ExpectThePressClick(third, 0);
     EXPECT_FALSE(SentMoreThanTurns(third));
     EXPECT_FALSE(Walked(third));
 }
@@ -1225,10 +1234,29 @@ TEST_F(MovedTrainerTest, ASkinWithoutTheThirdPlaceHasNone)
 
     static_cast<void>(Act(PressAt(Gesture::Left, 319, 182, "where-the-first-button-was")));
     EXPECT_EQ(Mode(), 1);
-    static_cast<void>(Click(MenuButtons[2], "third"));
+    ExpectThePressClick(Click(MenuButtons[2], "third"), 1);
     EXPECT_EQ(Mode(), 1);
     static_cast<void>(Act(PressAt(Gesture::Left, 319, 206, "the-moved-button")));
     EXPECT_EQ(Mode(), 2);
+}
+
+// Where the 3D items of the trainer's box stand with a jewel in its first cell, for the window's places `layout`.
+std::vector<std::string> TrainerBoxItemsAt(const Client::Tables::GameData& data, Client::Core::PixelSize screen,
+                                           const Client::Kernel::TrainerLayout& layout)
+{
+    ShopScene scene(data, screen);
+    const Client::Tests::PieceState state{.name = "items",
+                                          .piece = ShopPiece::Numbers,
+                                          .setUp = [&layout](ShopScene& world)
+                                          {
+                                              Client::Tests::EmptyTheShopGrids(world.world);
+                                              Client::Tests::OpenTheGridsWindow(world.world, ShopGrid::TrainerBox);
+                                              world.world.GameUi().npcLayouts.trainer = layout;
+                                              Client::Tests::PutGridItem(
+                                                  Client::Tests::CellsOfGrid(world.world, ShopGrid::TrainerBox), 0,
+                                                  0x1c00, 1, 1, 5);
+                                          }};
+    return Client::Tests::OriginsOf(Client::Tests::ItemsOfTheGrids(scene, state));
 }
 
 TEST_F(MovedTrainerTest, TheBoxsItemsStandInTheDocumentsCells)
@@ -1245,6 +1273,11 @@ TEST_F(MovedTrainerTest, TheBoxsItemsStandInTheDocumentsCells)
     Run("numbers");
     EXPECT_EQ(m_world->GameUi().npcLayouts.trainer.grid, (LayoutBox{275, 120, 160, 80}));
     EXPECT_EQ(numbers, (std::vector<Client::Hud::GridNumber>{{.left = 275 + 13, .top = 120, .value = 5}}));
+    Client::Kernel::TrainerLayout moved;
+    moved.grid.top = 120;
+    const std::vector<std::string> items = TrainerBoxItemsAt(*m_data, Screen(), m_world->GameUi().npcLayouts.trainer);
+    EXPECT_EQ(items, TrainerBoxItemsAt(*m_data, Screen(), moved));
+    EXPECT_NE(items, TrainerBoxItemsAt(*m_data, Screen(), {}));
 
     static_cast<void>(Act(PressAt(Gesture::Left, 284, 115, "the-original's-first-row")));
     EXPECT_EQ(m_world->Cursor().count, 0);

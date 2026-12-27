@@ -188,6 +188,9 @@ struct PieceDrawing
 // Where stage 27 puts the grids' 3D items over the state: the origins' bits, and the rand() and angles after them.
 [[nodiscard]] std::vector<std::string> ItemsOfTheGrids(ShopScene& scene, const PieceState& state);
 
+// The 3D items' places among `lines` (ItemsOfTheGrids'), without the frame's other lines.
+[[nodiscard]] std::vector<std::string> OriginsOf(std::vector<std::string> lines);
+
 // The states of the grids, each drawn at stages 27 and 28.
 [[nodiscard]] std::vector<PieceState> GridStates();
 

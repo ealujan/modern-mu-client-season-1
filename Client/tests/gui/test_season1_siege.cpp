@@ -237,7 +237,7 @@ std::size_t QuadsOf(Client::Tests::SiegeRig& rig, const Client::CastleSiege::Sie
     std::size_t vertices = 0;
     for (const Client::Render::GuiDrawCommand& command : rig.documents.list.Commands())
         vertices += rig.documents.list.Vertices(command.mesh).size();
-    return vertices / 4;
+    return vertices / 6;
 }
 
 TEST(Season1SiegeTest, TheListsShrinkWithoutAWarning)
@@ -245,7 +245,8 @@ TEST(Season1SiegeTest, TheListsShrinkWithoutAWarning)
     Client::Tests::SiegeRig rig({1024, 768});
     const std::size_t full = QuadsOf(rig, Panel(399, 40, 7));
     const std::size_t few = QuadsOf(rig, Panel(3, 0, 0));
-    EXPECT_GT(full, few + 396);
+    // 396 actors' dots, 40 members' and the quads of the marks and the rows that the small field does not have.
+    EXPECT_EQ(full - few, 450U);
     static_cast<void>(QuadsOf(rig, Panel(399, 40, 7)));
     Client::Tests::ExpectNoWarning(rig.documents.sink);
 }
@@ -263,7 +264,8 @@ TEST(Season1SiegeTest, AResizedMapIsWarnedAboutOnceAndKeepsItsScale)
               1);
 }
 
-// The terrain's loader uploads the two maps with the sampling the documents read them with.
+// The terrain's loader uploads the two maps with the sampling the documents read them with. The bilinear pixels on both
+// backends are held by test_siege_pixels' minimap states.
 TEST(Season1SiegeTest, TheMapSamplesAsTheTerrainsLoader)
 {
     const auto loaded = Client::Terrain::CastleSiegeTextures(30);

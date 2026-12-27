@@ -121,13 +121,6 @@ Core::Expected<void, std::string> FillChoices(Ui::GameHudContext& context, const
     }
     return {};
 }
-// The blend's word in the documents.
-std::string BlendKind(Render::BlendMode blend)
-{
-    if (blend == Render::BlendMode::Alpha)
-        return "alpha";
-    return blend == Render::BlendMode::Additive ? "additive" : "opaque";
-}
 // 0x44ea60.
 Core::Expected<void, std::string> FillWeapon(Ui::GameHudContext& context, const CastleSiegeState& castle,
                                              SiegeWeaponView& view)
@@ -136,7 +129,7 @@ Core::Expected<void, std::string> FillWeapon(Ui::GameHudContext& context, const 
     if (mode == 0)
         return {};
     view.mode = mode;
-    view.blend = BlendKind(context.sprites.Blend());
+    view.blend = BlendKindOf(context.sprites.Blend());
     if (mode == 1 || mode == 2)
     {
         if (auto title = Title(context, mode == 1 ? 1400 : 1401, view.title); !title.HasValue())

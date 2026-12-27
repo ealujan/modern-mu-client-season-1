@@ -53,7 +53,8 @@ TEST_F(Season1TrainerTest, ASkinWithoutAZoneKeepsTheOriginalBox)
     EXPECT_EQ(gone.small, original.small);
     EXPECT_EQ(gone.recovery, original.recovery);
     EXPECT_EQ(gone.smallClose, original.smallClose);
-    const Kernel::TrainerLayout elsewhere = LayoutWith(".zone.menu-0, .zone.close-help { display: none; } "
+    EXPECT_EQ(gone.smallCloseHelp, original.smallCloseHelp);
+    const Kernel::TrainerLayout elsewhere = LayoutWith(".zone.menu-0, #close-help-zone { display: none; } "
                                                        ".zone.recovery-1 { top: 140dp; }");
     EXPECT_EQ(elsewhere.menu[0], original.menu[0]);
     EXPECT_EQ(elsewhere.smallCloseHelp, original.smallCloseHelp);

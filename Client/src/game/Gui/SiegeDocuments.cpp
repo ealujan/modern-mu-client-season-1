@@ -240,7 +240,9 @@ std::string PointsOf(const std::vector<CastleSiege::SiegeDotView>& dots, const s
     return points;
 }
 
-// The art of an order's mark, the game's slots 0x6a0 + order: none past the order 7.
+// The art of an order's mark, the game's slots 0x6a0 + order: none past the order 7. The slots of 8 to 10 hold no
+// texture; from 11 (0x6ab, fi01.jpg) the deleted drawing showed an effect's art, which this does not: the byte comes
+// from the server, and the client only sends the orders 0 to 3.
 std::string ArtOfOrder(std::int32_t order)
 {
     constexpr std::array<std::string_view, 8> Art{"i_attack.tga",  "i_defense.tga",   "i_wait.tga",

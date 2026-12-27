@@ -166,7 +166,8 @@ std::pair<int, int> OrderAt(Client::Tests::SiegeScene& scene, Point shift, Point
     return {panel.targetX, panel.targetY};
 }
 
-void OpenTheCommandersMap(Client::Tests::SiegeScene& scene, bool zoomedOut)
+void OpenTheCommandersMap(Client::Tests::SiegeScene& scene, bool zoomedOut,
+                          std::uint8_t heroY = Client::Tests::SiegeHomeY)
 {
     for (const Client::Tests::SiegeState& state : Client::Tests::SiegeStates())
     {
@@ -175,18 +176,20 @@ void OpenTheCommandersMap(Client::Tests::SiegeScene& scene, bool zoomedOut)
     }
     // By hand: the zoom's button stands elsewhere with a skin that moves the panel.
     scene.MutableWorld().States().castleSiege.siegePanel.page = zoomedOut ? 2 : 1;
+    scene.MutableWorld().Hero().cellY = heroY;
     scene.Run("drawn");
 }
 
-// Each corner of the map and its middle, at each zoom: a byte keeps the low part of a cell.
-constexpr std::array<MapOrder, 10> MapOrders{{{false, {512, 304}, 111, 0},
-                                              {false, {640, 304}, 239, 0},
-                                              {false, {512, 432}, 111, 128},
-                                              {false, {640, 432}, 239, 128},
-                                              {true, {512, 304}, 0, 0},
-                                              {true, {640, 304}, 0, 0},
-                                              {true, {512, 432}, 0, 0},
-                                              {true, {640, 432}, 0, 0},
+// A unit inside each corner of the map, and its middle, at each zoom: the corners themselves give the cells 0 and 256
+// at zoom 2, which a byte keeps as one.
+constexpr std::array<MapOrder, 10> MapOrders{{{false, {513, 305}, 112, 255},
+                                              {false, {639, 305}, 238, 255},
+                                              {false, {513, 431}, 112, 129},
+                                              {false, {639, 431}, 238, 129},
+                                              {true, {513, 305}, 2, 254},
+                                              {true, {639, 305}, 254, 254},
+                                              {true, {513, 431}, 2, 2},
+                                              {true, {639, 431}, 254, 2},
                                               {false, {576, 368}, 175, 192},
                                               {true, {576, 368}, 128, 128}}};
 
@@ -202,6 +205,14 @@ TEST_F(MinimapOrdersTest, AnOrderSendsTheCellUnderTheMouse)
         EXPECT_EQ(OrderAt(*this, {0, 0}, order.from), std::pair(int{order.x}, int{order.y}))
             << order.zoomedOut << " " << order.from.x << "," << order.from.y;
     }
+}
+
+// A hero low in the map moves the map's window down at zoom 1, and the cell sent with it.
+TEST_F(MinimapOrdersTest, AHeroLowInTheMapMovesTheCellSent)
+{
+    OpenTheCommandersMap(*this, false, 100);
+    EXPECT_EQ(MutableWorld().States().castleSiege.siegePanel.offsetY, 92);
+    EXPECT_EQ(OrderAt(*this, {0, 0}, {576, 368}), std::pair(175, 100));
 }
 
 TEST_F(MovedSiegeZonesTest, AMovedMapSendsTheSameCell)

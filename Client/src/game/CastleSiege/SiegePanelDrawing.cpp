@@ -317,13 +317,6 @@ Core::Expected<void, std::string> FillThePanel(Ui::GameHudContext& context, Cast
         return FillTheCommander(context, castle, view);
     return {};
 }
-std::string BlendKindOf(Render::BlendMode blend)
-{
-    if (blend == Render::BlendMode::Opaque)
-        return "opaque";
-    return blend == Render::BlendMode::Alpha ? "alpha" : "additive";
-}
-
 // What the ported drawing left in the batch: textured, blending by alpha and in the last color it set, the rows' of a
 // commander, else the last mark's, else the panel's white.
 void LeaveTheBatch(Render::SpriteBatch& sprites, const SiegePanelView& view)
@@ -340,6 +333,13 @@ void LeaveTheBatch(Render::SpriteBatch& sprites, const SiegePanelView& view)
     sprites.SetBlend(Render::BlendMode::Alpha);
 }
 } // namespace
+
+std::string BlendKindOf(Render::BlendMode blend)
+{
+    if (blend == Render::BlendMode::Opaque)
+        return "opaque";
+    return blend == Render::BlendMode::Alpha ? "alpha" : "additive";
+}
 
 Core::Expected<void, std::string> DrawTheBattlePanel(Ui::GameHudContext& context, CastleSiegeState& castle)
 {
