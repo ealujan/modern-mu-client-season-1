@@ -433,22 +433,21 @@ void AddTheRegistrationActions(std::vector<Stretch>& stretches)
                          .acts = {Click(492, 99, "first", "owner=7 ")}});
 }
 
-// PageUp and PageDown leave the lists where they are. The original's list step (0x64d090) reads both keys; the port's
-// OldWindowKeyEdge does not know them: a known difference, to be decided apart.
+// PageUp and PageDown move a list by the 18 rows it shows (0x64d090).
 void AddTheRegistrationLists(std::vector<Stretch>& stretches)
 {
-    stretches.push_back(
-        {.name = "registro lista-registrados",
-         .from = "registro-5-lista-40",
-         .acts = {Click(540, 181, "row", "listed[36/40"), Wheel(-2.0f, "wheel", "scroll=16"),
-                  Press(Key::PageDown, "page-down", "scroll=16"), Press(Key::PageUp, "page-up", "scroll=16"),
-                  Drag(180, 330, "drag", "listed[36/40 scroll=0 ")}});
-    stretches.push_back(
-        {.name = "registro lista-inscripciones",
-         .from = "registro-1-lista-40",
-         .acts = {Click(540, 345, "row", "siege[24/40"), Wheel(-2.0f, "wheel", "scroll=16"),
-                  Press(Key::PageDown, "page-down", "scroll=16"), Press(Key::PageUp, "page-up", "scroll=16"),
-                  Drag(180, 330, "drag", "siege[24/40 scroll=0 ")}});
+    stretches.push_back({.name = "registro lista-registrados",
+                         .from = "registro-5-lista-40",
+                         .acts = {Click(540, 181, "row", "listed[36/40"), Wheel(-2.0f, "wheel", "scroll=16"),
+                                  Press(Key::PageDown, "page-down", "] listed[36/40 scroll=0 "),
+                                  Press(Key::PageUp, "page-up", "listed[36/40 scroll=18 "),
+                                  Drag(180, 330, "drag", "listed[36/40 scroll=0 ")}});
+    stretches.push_back({.name = "registro lista-inscripciones",
+                         .from = "registro-1-lista-40",
+                         .acts = {Click(540, 345, "row", "siege[24/40"), Wheel(-2.0f, "wheel", "scroll=16"),
+                                  Press(Key::PageDown, "page-down", "siege[24/40 scroll=0 "),
+                                  Press(Key::PageUp, "page-up", "siege[24/40 scroll=18 "),
+                                  Drag(180, 330, "drag", "siege[24/40 scroll=0 ")}});
     stretches.push_back({.name = "registro cerrar",
                          .from = "registro-1-estado",
                          .acts = {Click(487, 407, "close", "open=00000000")},
@@ -926,6 +925,23 @@ std::vector<Stretch> FirstStepScript()
     return stretches;
 }
 
+// 0x64d090: PageUp and PageDown move whichever of the two lists is shown by its 18 rows, once per press, and stop at
+// its ends: of 40 rows, 22 are above the first shown.
+std::vector<Stretch> PageKeyScript()
+{
+    std::vector<Stretch> stretches;
+    for (const auto& [from, list] : {std::pair{"registro-5-lista-40", "listed[40/40 scroll="},
+                                     std::pair{"registro-1-lista-40", "siege[40/40 scroll="}})
+    {
+        const auto at = [&list](int scroll) { return std::format("{}{} ", list, scroll); };
+        stretches.push_back({.name = std::format("{} teclas-de-pagina", from),
+                             .from = from,
+                             .acts = {Press(Key::PageUp, "first-end", at(22)), Press(Key::PageDown, "down", at(4)),
+                                      Press(Key::PageDown, "last-end", at(0)), Press(Key::PageUp, "up", at(18))}});
+    }
+    return stretches;
+}
+
 // Apart from the windows' scripts and played after them, so that theirs keep their rand().
 std::vector<Stretch> LaterScript()
 {
@@ -1146,6 +1162,13 @@ TEST_F(CastlePressesTest, TheCastlePressesReplay)
     PlayTheStretches(SeniorScript(), "presses-senior.txt");
     PlayTheStretches(HuntScript(), "presses-caza.txt");
     PlayTheStretches(FirstStepScript(), "presses-primer-paso.txt");
+}
+
+TEST_F(CastlePressesTest, PageUpAndPageDownMoveTheListsByTheirRows)
+{
+    // Play checks where each press leaves the list.
+    for (const Stretch& stretch : PageKeyScript())
+        CheckWhatItSent(stretch, Play(stretch));
 }
 
 // The refusal with an item on the cursor returns it to the inventory, which dresses the hero: the scene gets the world

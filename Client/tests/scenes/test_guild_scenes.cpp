@@ -213,9 +213,11 @@ Stretch Lists()
     for (int step = 0; step < 4; ++step)
         add(At(Gesture::Key, x, RowMiddle(10), "down", Key::Down), "members=22,0@");
     add(At(Gesture::Key, x, RowMiddle(10), "page-down", Key::PageDown), "members=22,0@");
-    add(At(Gesture::Key, x, RowMiddle(10), "page-up", Key::PageUp), "members=22,0@");
-    add(At(Gesture::Key, x, RowMiddle(10), "end", Key::End), "members=22,0@");
-    add(At(Gesture::Key, x, RowMiddle(10), "home", Key::Home), "members=22,0@");
+    // PgUp goes back as many rows as the list shows, up to the end of the list: the open list has the two keys
+    // (Q-C1847).
+    add(At(Gesture::Key, x, RowMiddle(10), "page-up", Key::PageUp), "members=22,7@");
+    add(At(Gesture::Key, x, RowMiddle(10), "end", Key::End), "members=22,7@");
+    add(At(Gesture::Key, x, RowMiddle(10), "home", Key::Home), "members=22,7@");
     return {"lists", Start::Master, std::move(presses), "tab=1", std::move(reaches), {}};
 }
 

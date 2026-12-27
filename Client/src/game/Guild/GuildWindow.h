@@ -108,6 +108,9 @@ GAME_API void AddTheUnion(GuildWindowState& window, const std::array<std::uint8_
 // 0x651830 → 0x4818b0, the union list's vtable + 0x2c: like 0x47a410.
 GAME_API void ClearTheUnions(GuildWindowState& window);
 
+// Whether the guild window, open, shows the members' list, which PgUp and PgDn move (0x650350).
+[[nodiscard]] bool TheGuildWindowShowsTheMembers(const Kernel::WorldState& world, const GuildState& guild);
+
 // 0x651840: the mouse over 0xbe × 0x1b1 turns 0x775857c on; the click on the close button (0x18 × 0x18 at (0x19,
 // 0x18b)) turns it off, leaves 0x77f3b10 at 0 and 0x6c8dcc at 6, plays 0x19 and closes the window (0x6522f0). With the
 // hero in a guild (+0x368 other than 0xff) and the left button down, the tabs (0x34 × 0x10 at x + 0xf, 0x43 and 0x77,
