@@ -15,7 +15,7 @@ messages are two, `avisos-centro.rml` for the centred notices and `mensajes.rml`
 notices are three, `estados.rml` for the status icons, `avisos-heroe.rml` for the arrows' count, the helper, the summon
 and the worn items and `macro.rml` for the macro time; the slide banner is `marquesina.rml`; the chat bubbles over the
 heads are `globos.rml` and the personal shops' signs `carteles.rml`; the chaos box is `caos.rml` and the vault lock's
-keypad `teclado.rml`), and the style sheets, fonts and art its documents
+keypad `teclado.rml`; the pet trainer is `entrenador.rml` and `entrenador-caja.rml`), and the style sheets, fonts and art its documents
 name. A skin may bring only some windows: the others, and any that fails to load, come from season1, the original's
 look, drawn with its own elements (`mu-img`, `mu-text`, `mu-rect`, the bar's `mu-number` and `mu-help`, and the front
 end's `mu-button`) and the art of the game's `Data/Interface`. A player's build carries season1 and its chosen skin
@@ -139,6 +139,14 @@ mix's name and rate, and `warnings` is the list of warnings, each with its `row`
 The keypad of the warehouse's lock is `teclado.rml` (model `keypad`), with `teclado.rcss`. Its zones are `key` (one for
 each of the eleven keys, by its index), `ok` and `cancel`, all places on the screen. A key's `look` (`normal`,
 `encima`, `apretada`) picks its tint, which its digit takes too. The bar under the typed digits is placed by the game.
+
+The pet trainer is two documents with `entrenador.rcss`: `entrenador.rml` (model `trainer`) draws the menu and the
+recovery, and `entrenador-caja.rml` (model `trainerBox`, with `celdas.rcss`) its box. Its zones are places on the screen:
+`window`, `menu-button` (0 to 2), `recovery-button` (0 and 1), `close` and `close-help` in the first; `window`, `grid`,
+`mix` and `close` in the box. A button's frame, texts and zone share a class (`menu-0`, `recovery-0`), which one rule
+moves. The third menu button is drawn by nothing and its press only spends the click: a skin that does not name it has
+no third button. The cross is clicked one unit to the left of its art, as in the original: `close` is where it is
+clicked and `close-help` where its help comes.
 
 The personal shops' window, the own and another's, is `tienda-personal.rml` (model `personalShop`), with
 `tienda-personal.rcss` and `celdas.rcss`. Its zones are `window` and, from that corner, `grid`, `open`, `close` and
