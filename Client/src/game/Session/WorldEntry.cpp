@@ -13,6 +13,7 @@
 #include "Actors/ActorActions.h"
 #include "Actors/ActorConstruction.h"
 #include "Actors/ActorEquipment.h"
+#include "Combat/CombatActionSpeeds.h"
 #include "Kernel/ActorState.h"
 #include "Ui/PanelRegistry.h"
 #include "Session/IWorldEntryPublisher.h"
@@ -325,6 +326,7 @@ Core::Expected<WorldEntryResult, std::string> ApplyWorldEntry(const Protocol::Fr
     {
         return Core::Unexpected(dressed.Error());
     }
+    Combat::SetCombatActionSpeeds(resources.world);
     return SettleWorldEntry(std::move(result), resources, publisher);
 }
 

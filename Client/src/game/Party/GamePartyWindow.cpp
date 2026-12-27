@@ -6,6 +6,8 @@
 #include "Math/X87.h"
 #include "Protocol/Party/Party.h"
 #include "Kernel/WindowLayouts.h"
+#include "Render/CanvasTransform.h"
+#include "Render/ScreenLayout.h"
 #include "Render/SpriteBatch.h"
 #include "Render/SpriteVertex.h"
 #include "Render/Text/FontSet.h"
@@ -29,10 +31,13 @@
 #include "Kernel/PartySlot.h"
 #include "Tables/TextIndex.h"
 
+#include <glm/ext/vector_float2.hpp>
 #include <glm/ext/vector_float3.hpp>
+#include <glm/ext/vector_int2.hpp>
 
 #include <algorithm>
 #include <array>
+#include <cmath>
 #include <cstddef>
 #include <cstdint>
 #include <format>
@@ -446,6 +451,17 @@ PartyLifeBar FillTheLifeBar(Ui::GameHudContext& context, const Kernel::PartySlot
     return bar;
 }
 
+// The projection's point, which is the whole screen's (the Projected canvas), in the units of the canvas the bars are
+// drawn and hovered on (ADR 0031): the same point where that canvas covers the screen.
+glm::ivec2 OnTheActiveCanvas(const Render::SpriteBatch& sprites, glm::ivec2 point)
+{
+    const Render::CanvasTransform world =
+        Render::ScreenLayout::For(sprites.PixelScreen()).Transform(Render::Canvas::Projected);
+    const glm::vec2 pixel{world.X(static_cast<float>(point.x)), world.Y(static_cast<float>(point.y))};
+    const glm::vec2 reference = sprites.ActiveCanvas().ToReference(pixel);
+    return {static_cast<std::int32_t>(std::lround(reference.x)), static_cast<std::int32_t>(std::lround(reference.y))};
+}
+
 // 0x5a89b0 for one member with a character: its bar's place from the projection.
 Core::Expected<PartyLifeBar, std::string> FillTheLifeOf(Ui::GameHudContext& context, const Kernel::PartySlot& slot)
 {
@@ -464,7 +480,8 @@ Core::Expected<PartyLifeBar, std::string> FillTheLifeOf(Ui::GameHudContext& cont
     const auto projected = Kernel::ProjectGamePoint(*context.projection, above);
     if (!projected.HasValue())
         return Core::Unexpected(projected.Error());
-    return FillTheLifeBar(context, slot, projected.Value().x - LifeLeft, projected.Value().y);
+    const glm::ivec2 head = OnTheActiveCanvas(context.sprites, projected.Value());
+    return FillTheLifeBar(context, slot, head.x - LifeLeft, head.y);
 }
 } // namespace
 
