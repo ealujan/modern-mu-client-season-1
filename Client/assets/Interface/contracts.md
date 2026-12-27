@@ -1827,3 +1827,29 @@ Notes:
 - The ten are left, top, width and height in screen pixels; the digit, 0 to 9; 1 for the word of a miss instead (and 0 as its digit), else 0; and the color's red, green, blue and alpha, 0 to 1, with the fog on it.
 - Where each digit and the word of a miss are in the art is the document's (`rect` and `miss-rect`).
 - The game cuts what goes past the world's viewport.
+
+## cursor
+
+| Field | Kind |
+| --- | --- |
+| `kind` | string |
+| `left` | exact float |
+| `top` | exact float |
+| `width` | exact float |
+| `talkFrame` | int |
+
+Notes:
+
+- `kind` is one of `normal`, `apretado`, `no-mover`, `recoger`, `hablar`, `apoyarse`, `sentarse`, `atacar`, `atacar-asedio`, `comandos`, `reparar`, `reparar-girado` or `reparar-derecho`.
+- `left` and `top` are the art's top left corner, or its centre with `reparar-girado` and `reparar-derecho`; `width` is the art's: 24 units, less on a screen wider than 4:3.
+- `talkFrame` is `hablar`'s frame, 0 to 5.
+
+## mapBanner
+
+| Field | Kind |
+| --- | --- |
+| `shown` | bool |
+| `image` | string |
+| `opacity` | exact float |
+| `left` | exact float |
+| `top` | exact float |

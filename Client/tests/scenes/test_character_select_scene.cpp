@@ -90,6 +90,7 @@
 #include "support/ItemFiles.h"
 #include "support/ItemSetFiles.h"
 #include "support/GoldenDir.h"
+#include "support/CursorArt.h"
 #include "support/GuiParity.h"
 #include "support/CodedLetters.h"
 #include "support/GuiFlushQuads.h"
@@ -830,14 +831,19 @@ TEST(CharacterSelectSceneTest, DrawsTheGameCursorAfterTheUi)
     ExpectTheBar(events, 5);
     const FrameEvent& cursor = events.back();
     EXPECT_EQ(cursor.texture, std::optional<TextureSlot>{TextureSlot{2}});
-    EXPECT_EQ(cursor.blend, Client::Render::BlendMode::Alpha);
-    EXPECT_TRUE(cursor.alphaTest);
-    for (const auto& vertex : cursor.vertices)
-    {
-        EXPECT_EQ(vertex.color, Client::Render::Color{});
-    }
     // (100, 200) of 640 × 480 is the WndProc's (100, 200): the quad goes from x 98 to 122.
-    EXPECT_EQ(cursor.vertices.front().x, 98.0f);
+    EXPECT_EQ(Client::Tests::LeftOf(cursor), 98.0f);
+}
+
+TEST(CharacterSelectSceneTest, OpensAndClosesItsCursor)
+{
+    Harness tested;
+    ASSERT_NO_FATAL_FAILURE(tested.Enter());
+    EXPECT_TRUE(Client::Tests::DocumentOpen(*tested.documents->host, "cursor.rml"));
+
+    tested.scene->Leave();
+
+    EXPECT_FALSE(Client::Tests::DocumentOpen(*tested.documents->host, "cursor.rml"));
 }
 
 // Each character at its place from 0x4c20a0, on the ground of its world, with its turn: each part's triangle starts at
@@ -1157,7 +1163,7 @@ TEST(CharacterSelectSceneTest, TheNoticeBeforeTheListHasTheGameCursor)
     ASSERT_TRUE(ShowsANotice(events));
     ASSERT_FALSE(events.empty());
     EXPECT_EQ(events.back().texture, std::optional<TextureSlot>{TextureSlot{2}});
-    EXPECT_EQ(events.back().vertices.front().x, 98.0f);
+    EXPECT_EQ(Client::Tests::LeftOf(events.back()), 98.0f);
 }
 
 // The 0x70 that opens in a step is handled from the next one: an Enter of that step does not close the game before

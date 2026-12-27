@@ -769,6 +769,8 @@ TEST_F(InventoryScenesTest, TheInventoryIsDrawnAtItsTwoPoints)
     ASSERT_FALSE(drawn.empty());
     ASSERT_EQ(drawn.front().texts, std::vector<std::string>{"Legendary Armor (20/42)"});
     drawn.erase(drawn.begin());
+    // The cursor's document, drawn before the dialog item and after it.
+    ASSERT_EQ(TakeOutTheCursor(drawn), 2u);
     // Then the bar's four layers and the inventory's two: the window (stage 18) is the first of them and the numbers
     // (stage 28) the last.
     ASSERT_EQ(drawn.size(), Client::GameGui::BarDocuments.size() + Client::GameGui::InventoryDocuments.size());
@@ -843,6 +845,7 @@ TEST_F(InventoryScenesTest, TheInventoryIsDrawnBetweenItsNeighborsInTheFrame)
     std::copy_if(m_guiPoints.begin() + static_cast<std::ptrdiff_t>(points), m_guiPoints.end(),
                  std::back_inserter(drawn),
                  [frame](const GuiPoint& point) { return point.frame == frame && point.drew; });
+    ASSERT_EQ(TakeOutTheCursor(drawn), 2u);
     // With the character open, the pet and quest buttons' documents have their points too.
     ASSERT_EQ(drawn.size(), 1 + Client::GameGui::CharacterDocuments.size() + Client::GameGui::QuestDocuments.size() +
                                 Client::GameGui::BarDocuments.size() + Client::GameGui::InventoryDocuments.size() +
@@ -877,6 +880,9 @@ TEST_F(InventoryScenesTest, TheInventoryIsDrawnBetweenItsNeighborsInTheFrame)
     const GuiPoint& shop = drawn[2];
     EXPECT_NE(std::ranges::find(shop.texts, "Comerciante"), shop.texts.end());
     EXPECT_LT(tradeText, shop.events);
+    // The cursor's document comes after the numbers' and ends the frame.
+    ASSERT_GT(recorded.events.size(), numbers + 1);
+    EXPECT_EQ(recorded.events.back().kind, Client::Tests::FrameEvent::Kind::GuiFlush);
 }
 
 // The character opens in the frame C is pressed, with the mouse over where the close button stands at 260: that frame's

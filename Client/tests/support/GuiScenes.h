@@ -216,8 +216,12 @@ protected:
         // The vertices it drew from the art, their texture empty: what a piece's ported quads of art are compared with.
         // Kept only with `m_keepTheArt`.
         std::vector<DrawnVertex> art;
+        // The GUI slots of the textures it drew from that are no text.
+        std::vector<Render::TextureSlot> drawnFrom{};
     };
     std::vector<GuiPoint> m_guiPoints;
+    // Takes out of `points` those that drew only the cursors' art, the cursor's document, and says how many they were.
+    [[nodiscard]] std::size_t TakeOutTheCursor(std::vector<GuiPoint>& points) const;
     // A test that reads GuiPoint::art sets it: a long replay would otherwise keep every frame's vertices.
     bool m_keepTheArt = false;
     // A GUI text's name by its slot, with the pixels it was hashed from: most frames draw the same texts.

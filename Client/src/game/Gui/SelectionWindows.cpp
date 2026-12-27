@@ -1,6 +1,7 @@
 #include "Gui/SelectionWindows.h"
 
 #include "Core/Expected.h"
+#include "Gui/CursorWindow.h"
 #include "Gui/FrontEndWindow.h"
 #include "Gui/GuiHost.h"
 #include "Gui/GuiUnits.h"
@@ -42,6 +43,10 @@ Core::Expected<std::unique_ptr<SelectionWindows>, std::string> SelectionWindows:
                         OpenWindow(host, windows->notice, "aviso", "notice", error);
     if (!opened)
         return Core::Unexpected(std::move(error));
+    auto cursor = OpenTheCursorWindow(host);
+    if (!cursor.HasValue())
+        return Core::Unexpected(std::move(cursor).Error());
+    windows->cursor = std::move(cursor).Value();
     return windows;
 }
 } // namespace Client::GameGui
