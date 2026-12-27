@@ -1,8 +1,14 @@
 #include "support/TradeScenes.h"
 
 #include "Core/Expected.h"
-#include "Guild/GuildMarks.h"
-#include "Hud/GameInventoryHud.h"
+#include "Hud/PersonalShopView.h"
+#include "Hud/TradeView.h"
+#include "Hud/GamePersonalShopWindow.h"
+#include "Hud/GameTradeWindow.h"
+#include "Kernel/HudState.h"
+#include "Render/PackedColor.h"
+#include "Render/Text/FontSet.h"
+#include "Render/Text/TextStyle.h"
 #include "Kernel/PersonalShopState.h"
 #include "Kernel/TradeState.h"
 #include "Kernel/WorldState.h"
@@ -11,6 +17,8 @@
 #include "Render/TextureSlot.h"
 #include "Session/RuntimeStates.h"
 #include "Ui/GameHudContext.h"
+#include "Ui/GridCells.h"
+#include "Ui/ItemMarks.h"
 #include "Ui/PanelRegistry.h"
 #include "Ui/UiCanvas.h"
 #include "Ui/Widget.h"
@@ -32,6 +40,7 @@
 #include <cstdint>
 #include <filesystem>
 #include <format>
+#include <fstream>
 #include <functional>
 #include <optional>
 #include <string>
@@ -39,19 +48,21 @@
 #include <utility>
 #include <vector>
 #include <initializer_list>
-#include <iterator>
 #include <type_traits>
 
 namespace Client::Tests
 {
 namespace
 {
+using Ui::ItemMark;
+
 constexpr std::string_view CellsPrefix = "cells ";
 constexpr std::string_view CellsSuffix = " cells=";
 
 constexpr std::uint16_t Potion = 0x1c00;
 constexpr std::int32_t HeroGuildKey = 7;
 constexpr Core::PixelSize LargeScreen{2560, 1440};
+constexpr Core::PixelSize SmallScreen{800, 600};
 constexpr std::uint16_t OkOffSlot = 0x122;
 
 using Setup = std::function<void(ShopScene&)>;
@@ -104,12 +115,12 @@ struct StateList
             {.name = std::move(name), .piece = piece, .setUp = std::move(setUp), .sameAs = std::move(sameAs)});
     }
 
-    // At a screen larger than the windows' ceiling, where the interface's size still tells.
-    void AddLarge(std::string name, Setup setUp, int interfacePercent)
+    // At one screen of its own, where the recording's two would not show what the name says.
+    void AddAt(std::string name, Setup setUp, Core::PixelSize screen, int interfacePercent = 100)
     {
         Add(std::move(name), std::move(setUp));
         states.back().interfacePercent = interfacePercent;
-        states.back().screen = LargeScreen;
+        states.back().screen = screen;
     }
 };
 
@@ -162,6 +173,9 @@ void AddTheTradeButtons(StateList& list)
     list.Add("comercio-apretado-fuera", Pressing(TheTrade), "comercio");
     list.Add("comercio-ayuda-ok", PointingAt(TheTrade, layout.ok));
     list.Add("comercio-apretado-ok", Pressing(PointingAt(TheTrade, layout.ok)), "comercio-ayuda-ok");
+    // The help of the own OK while it waits: the quad red, the help white.
+    list.Add("comercio-ayuda-ok-espera",
+             PointingAt(Trading([](Kernel::TradeState& trade) { trade.okWait = 150; }), layout.ok));
     list.Add("comercio-ayuda-salir", PointingAt(TheTrade, layout.close));
     list.Add("comercio-apretado-salir", Pressing(PointingAt(TheTrade, layout.close)), "comercio-ayuda-salir");
 }
@@ -330,11 +344,15 @@ void AddTheOwnShops(StateList& list)
     list.Add("tp-titulo-de-36", Titled(TheOwnShop, "Treinta y seis bytes de titulo, ya!!"));
     list.Add("tp-titulo-acentuado", Titled(TheOwnShop, "Ni\xF1o y se\xF1or"));
     // The status strip is as tall as the font's step plus 2, in reference units.
+    // LargeScreen is above the windows' ceiling, where the interface's size still tells.
     for (const int percent : {100, 150})
     {
-        list.AddLarge(std::format("tp-propia-franja-{}", percent), TheOwnShop, percent);
-        list.AddLarge(std::format("tp-propia-abierta-franja-{}", percent), Open(TheOwnShop), percent);
+        list.AddAt(std::format("tp-propia-franja-{}", percent), TheOwnShop, LargeScreen, percent);
+        list.AddAt(std::format("tp-propia-abierta-franja-{}", percent), Open(TheOwnShop), LargeScreen, percent);
     }
+    // On a small screen the font's step is another height in reference units.
+    list.AddAt("tp-propia-franja-800x600", TheOwnShop, SmallScreen);
+    list.AddAt("tp-propia-abierta-franja-800x600", Open(TheOwnShop), SmallScreen);
 }
 
 std::vector<PieceState> OfThePersonalShop()
@@ -366,9 +384,7 @@ std::vector<PieceState> OfThePersonalShop()
 // The other's guild mark is painted into its own slot: named by its pixels, not by the slot.
 std::string NameOf(ShopScene& scene, std::optional<Render::TextureSlot> slot)
 {
-    const auto first = Guild::GuildMarkTextures::SlotOf(0, false).value;
-    const auto last = Guild::GuildMarkTextures::SlotOf(static_cast<std::int32_t>(Kernel::GuildTableSize), false).value;
-    if (slot && slot->value >= first && slot->value < last)
+    if (slot && IsAGuildMark(*slot))
         return "mark " + TextNamed(scene.store, *slot);
     // 0x122, the OK without its mark: in neither of the sets the inventory's names come from.
     if (slot && slot->value == OkOffSlot)
@@ -376,11 +392,50 @@ std::string NameOf(ShopScene& scene, std::optional<Render::TextureSlot> slot)
     return InventoryTextureName(scene.store, slot);
 }
 
-bool IsACell(const DrawnVertex& vertex)
-{
-    return vertex.texture.ends_with("InventoryBox2.jpg") || vertex.texture.ends_with("Item_box.jpg");
-}
 } // namespace
+
+std::vector<std::string> RecordedLines(const std::filesystem::path& path)
+{
+    std::ifstream file(path);
+    std::vector<std::string> lines;
+    for (std::string line; std::getline(file, line);)
+    {
+        if (!line.empty() && line.back() == '\r')
+            line.pop_back();
+        if (!line.empty() && line.front() != '#')
+            lines.push_back(line);
+    }
+    return lines;
+}
+
+// The cells the states' MarkTheGrid leaves: a cell of every mark from 0 and from 16, the last one a mark no kind knows,
+// which keeps the one before.
+std::vector<Ui::GridCell> MarkedCells()
+{
+    constexpr std::array<ItemMark, 11> Marks{ItemMark::Normal,   ItemMark::Grey,         ItemMark::Over,
+                                             ItemMark::Refused,  ItemMark::Jewel,        ItemMark::Worn,
+                                             ItemMark::VeryWorn, ItemMark::NearlyBroken, ItemMark::Broken,
+                                             ItemMark::Refused,  ItemMark::Refused};
+    std::vector<Ui::GridCell> cells(GridCellCount);
+    for (std::size_t at = 0; at < Marks.size(); ++at)
+    {
+        cells[at] = {.filled = true, .mark = Marks[at]};
+        cells[at + 2 * GridCellsAcross] = {.filled = false, .mark = Marks[at]};
+    }
+    return cells;
+}
+
+void ExpectTheSameCells(const std::vector<Ui::GridCell>& shown, const std::vector<Ui::GridCell>& expected,
+                        std::string_view field)
+{
+    ASSERT_EQ(shown.size(), expected.size()) << field;
+    for (std::size_t at = 0; at < shown.size(); ++at)
+    {
+        EXPECT_EQ(shown[at].filled, expected[at].filled) << field << "[" << at << "].filled";
+        EXPECT_EQ(static_cast<int>(shown[at].mark), static_cast<int>(expected[at].mark))
+            << field << "[" << at << "].mark";
+    }
+}
 
 std::vector<PieceState> TradeStates(ShopPiece piece)
 {
@@ -396,12 +451,21 @@ std::vector<PieceState> TradeStates(ShopPiece piece)
     }
 }
 
+void LeaveTheTextAsTheInventory(Kernel::HudState& hud)
+{
+    hud.dcFont = Render::Text::FontKind::Bold;
+    hud.textColors = Render::Text::TextColors{.text = Render::PackedColor{0xffffffffu},
+                                              .background = Render::PackedColor{0x00000064u}};
+}
+
 PieceDrawing DrawTheTradePiece(ShopScene& scene, const PieceState& state)
 {
     PieceDrawing drawing;
     const ScopedInterfaceScale scale(state.interfacePercent);
     scene.sprites.SetBlend(Render::BlendMode::Alpha);
     scene.sprites.SetColor(Render::Color{1.0f, 1.0f, 1.0f, 1.0f});
+    if (state.piece == ShopPiece::Trade)
+        LeaveTheTextAsTheInventory(scene.world.Hud());
     state.setUp(scene);
     Ui::PanelRegistry panels(scene.world, scene.random);
     Ui::GameHudContext context = ShopContextOf(scene);
@@ -409,8 +473,9 @@ PieceDrawing DrawTheTradePiece(ShopScene& scene, const PieceState& state)
     {
         const Ui::HudCanvasScope right(context, Render::Canvas::Right);
         const Core::Expected<void, std::string> drawn =
-            state.piece == ShopPiece::Trade ? Hud::DrawTheTradeWindow(context, scene.world.States().guild, panels)
-                                            : Hud::DrawThePersonalShopWindow(context, panels);
+            state.piece == ShopPiece::Trade
+                ? Hud::DrawTheTradeWindow(context, scene.world.States().guild, panels, &scene.world.States().tradePorts)
+                : Hud::DrawThePersonalShopWindow(context, panels, &scene.world.States().personalShopPorts);
         EXPECT_TRUE(drawn.HasValue()) << state.name << ": " << drawn.Error();
     }
     drawing.out = HandOffOf(scene.sprites);
@@ -420,36 +485,30 @@ PieceDrawing DrawTheTradePiece(ShopScene& scene, const PieceState& state)
     return drawing;
 }
 
-std::vector<RecordedCase> CompactedTradeDrawings(const std::vector<RecordedCase>& drawings)
+std::optional<Hud::TradeView> TradeViewOf(ShopScene& scene, const PieceState& state)
 {
-    std::vector<RecordedCase> blocks;
-    std::vector<RecordedCase> kept;
-    for (const RecordedCase& drawing : drawings)
+    std::optional<Hud::TradeView> view;
+    scene.world.States().tradePorts.show = [&view](const Hud::TradeView& shown)
     {
-        RecordedCase without = drawing;
-        const auto first = std::ranges::find_if(without.vertices, IsACell);
-        const auto last = std::find_if_not(first, without.vertices.end(), IsACell);
-        if (first != last)
-        {
-            const std::vector<DrawnVertex> run(first, last);
-            auto block = std::ranges::find_if(blocks, [&](const RecordedCase& known)
-                                              { return known.screen == drawing.screen && known.vertices == run; });
-            if (block == blocks.end())
-            {
-                blocks.push_back({.name = std::string(CellsPrefix) + drawing.name,
-                                  .screen = drawing.screen,
-                                  .vertices = run,
-                                  .handOff = drawing.handOff});
-                block = std::prev(blocks.end());
-            }
-            without.name += std::format("{}{}@{}", CellsSuffix, block->name.substr(CellsPrefix.size()),
-                                        first - without.vertices.begin());
-            without.vertices.erase(first, last);
-        }
-        kept.push_back(std::move(without));
-    }
-    kept.insert(kept.end(), blocks.begin(), blocks.end());
-    return kept;
+        view = shown;
+        return std::optional<Kernel::TradeLayout>{};
+    };
+    static_cast<void>(DrawTheTradePiece(scene, state));
+    scene.world.States().tradePorts = {};
+    return view;
+}
+
+std::optional<Hud::PersonalShopView> PersonalShopViewOf(ShopScene& scene, const PieceState& state)
+{
+    std::optional<Hud::PersonalShopView> view;
+    scene.world.States().personalShopPorts.show = [&view](const Hud::PersonalShopView& shown)
+    {
+        view = shown;
+        return std::optional<Kernel::PersonalShopLayout>{};
+    };
+    static_cast<void>(DrawTheTradePiece(scene, state));
+    scene.world.States().personalShopPorts = {};
+    return view;
 }
 
 std::vector<RecordedCase> TradeDrawingsOf(const std::filesystem::path& path)

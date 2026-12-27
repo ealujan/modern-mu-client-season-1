@@ -1,0 +1,230 @@
+# shop Task 12: the batch at the keypad's draw. "in <state>" and "out <state>" are its entry and exit in the
+# recording's scene; "in frame teclado" and "out frame teclado" the ones of a real GuiScene frame.
+layer 1024x768 in teclado-cerrado
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out teclado-cerrado
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in teclado-cerrado
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out teclado-cerrado
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 in teclado-modo-1
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out teclado-modo-1
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in teclado-modo-1
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out teclado-modo-1
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 in teclado-modo-2
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out teclado-modo-2
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in teclado-modo-2
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out teclado-modo-2
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 in teclado-modo-3
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out teclado-modo-3
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in teclado-modo-3
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out teclado-modo-3
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 in teclado-modo-4
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out teclado-modo-4
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in teclado-modo-4
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out teclado-modo-4
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 in teclado-modo-5
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out teclado-modo-5
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in teclado-modo-5
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out teclado-modo-5
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 in teclado-modo-6
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out teclado-modo-6
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in teclado-modo-6
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out teclado-modo-6
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 in teclado-escrito-1
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out teclado-escrito-1
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in teclado-escrito-1
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out teclado-escrito-1
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 in teclado-escrito-4
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out teclado-escrito-4
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in teclado-escrito-4
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out teclado-escrito-4
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 in teclado-escrito-10
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out teclado-escrito-10
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in teclado-escrito-10
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out teclado-escrito-10
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 in teclado-personal-escrito-4
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out teclado-personal-escrito-4
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in teclado-personal-escrito-4
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out teclado-personal-escrito-4
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 in teclado-encima-tecla-0
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out teclado-encima-tecla-0
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in teclado-encima-tecla-0
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out teclado-encima-tecla-0
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 in teclado-apretada-tecla-0
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out teclado-apretada-tecla-0
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in teclado-apretada-tecla-0
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out teclado-apretada-tecla-0
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 in teclado-encima-tecla-4
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out teclado-encima-tecla-4
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in teclado-encima-tecla-4
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out teclado-encima-tecla-4
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 in teclado-apretada-tecla-4
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out teclado-apretada-tecla-4
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in teclado-apretada-tecla-4
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out teclado-apretada-tecla-4
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 in teclado-encima-tecla-5
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out teclado-encima-tecla-5
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in teclado-encima-tecla-5
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out teclado-encima-tecla-5
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 in teclado-apretada-tecla-5
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out teclado-apretada-tecla-5
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in teclado-apretada-tecla-5
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out teclado-apretada-tecla-5
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 in teclado-encima-tecla-9
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out teclado-encima-tecla-9
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in teclado-encima-tecla-9
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out teclado-encima-tecla-9
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 in teclado-apretada-tecla-9
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out teclado-apretada-tecla-9
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in teclado-apretada-tecla-9
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out teclado-apretada-tecla-9
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 in teclado-encima-borrar
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out teclado-encima-borrar
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in teclado-encima-borrar
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out teclado-encima-borrar
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 in teclado-apretada-borrar
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out teclado-apretada-borrar
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in teclado-apretada-borrar
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out teclado-apretada-borrar
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 in teclado-encima-aceptar
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out teclado-encima-aceptar
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in teclado-encima-aceptar
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out teclado-encima-aceptar
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 in teclado-apretada-aceptar
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out teclado-apretada-aceptar
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in teclado-apretada-aceptar
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out teclado-apretada-aceptar
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 in teclado-encima-cancelar
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out teclado-encima-cancelar
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in teclado-encima-cancelar
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out teclado-encima-cancelar
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 in teclado-apretada-cancelar
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out teclado-apretada-cancelar
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in teclado-apretada-cancelar
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out teclado-apretada-cancelar
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 in teclado-encima-sobre-el-arte
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out teclado-encima-sobre-el-arte
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in teclado-encima-sobre-el-arte
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out teclado-encima-sobre-el-arte
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 in teclado-un-renglon-mas-arriba
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out teclado-un-renglon-mas-arriba
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in teclado-un-renglon-mas-arriba
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out teclado-un-renglon-mas-arriba
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 in teclado-apretada-fuera
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out teclado-apretada-fuera
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in teclado-apretada-fuera
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out teclado-apretada-fuera
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in frame teclado
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out frame teclado
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1

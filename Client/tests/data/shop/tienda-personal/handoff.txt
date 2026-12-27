@@ -88,6 +88,14 @@ layer 2560x1440 in tp-propia-abierta-franja-150
 leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
 layer 2560x1440 out tp-propia-abierta-franja-150
 leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 800x600 in tp-propia-franja-800x600
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 800x600 out tp-propia-franja-800x600
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 800x600 in tp-propia-abierta-franja-800x600
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 800x600 out tp-propia-abierta-franja-800x600
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
 layer 1024x768 in tp-otra-titulo
 leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
 layer 1024x768 out tp-otra-titulo

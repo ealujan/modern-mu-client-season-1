@@ -147,11 +147,26 @@ Core::Expected<void, std::string> LoadTheSceneTextures(GameFrame& frame)
 }
 
 // The scene's documents and their ports, opened in this order; the first that fails stops the rest.
-constexpr std::array<Core::Expected<void, std::string> (*)(GameFrame&), 17> DocumentOpeners{
-    OpenTheBar,        OpenTheInventory, OpenTheGridNumbers, OpenTheNpcWindows, OpenTheCharacter,
-    OpenThePet,        OpenTheQuests,    OpenTheParty,       OpenTheChat,       OpenTheMessages,
-    OpenTheHudNotices, OpenTheHeads,     OpenTheDialogs,     OpenTheGuild,      OpenTheEventAndCastleWindows,
-    OpenTheOldWindows, OpenTheCursor};
+constexpr std::array<Core::Expected<void, std::string> (*)(GameFrame&), 19> DocumentOpeners{
+    OpenTheBar,
+    OpenTheInventory,
+    OpenTheGridNumbers,
+    OpenTheNpcWindows,
+    OpenTheTrade,
+    OpenThePersonalShop,
+    OpenTheCharacter,
+    OpenThePet,
+    OpenTheQuests,
+    OpenTheParty,
+    OpenTheChat,
+    OpenTheMessages,
+    OpenTheHudNotices,
+    OpenTheHeads,
+    OpenTheDialogs,
+    OpenTheGuild,
+    OpenTheEventAndCastleWindows,
+    OpenTheOldWindows,
+    OpenTheCursor};
 
 Core::Expected<void, std::string> OpenTheDocuments(GameFrame& frame)
 {
@@ -196,11 +211,14 @@ GameScene::GameScene(const SceneContext& context, Session::ServerSession* sessio
 
 GameScene::~GameScene()
 {
-    // The inventory's, the grid numbers', the NPC windows', the character's, the pet's, the quest's, the party's, the
-    // commands', the duel's, the chat's and the event windows' ports live in the world, which outlives the scene.
+    // The inventory's, the grid numbers', the NPC windows', the trade's, the personal shop's, the character's, the
+    // pet's, the quest's, the party's, the commands', the duel's, the chat's and the event windows' ports live in the
+    // world, which outlives the scene.
     CloseTheInventory(*m_frame);
     CloseTheGridNumbers(*m_frame);
     CloseTheNpcWindows(*m_frame);
+    CloseTheTrade(*m_frame);
+    CloseThePersonalShop(*m_frame);
     CloseTheCharacter(*m_frame);
     CloseThePet(*m_frame);
     CloseTheQuests(*m_frame);
@@ -474,6 +492,8 @@ void GameScene::Leave()
     CloseTheInventory(*m_frame);
     CloseTheGridNumbers(*m_frame);
     CloseTheNpcWindows(*m_frame);
+    CloseTheTrade(*m_frame);
+    CloseThePersonalShop(*m_frame);
     CloseTheCharacter(*m_frame);
     CloseThePet(*m_frame);
     CloseTheQuests(*m_frame);

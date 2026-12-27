@@ -249,6 +249,10 @@ public:
             m_world->States().npcWindows.ports.showVault = {};
         if (grid == ShopGrid::CastleCraft)
             m_world->States().castleSiege.windowPorts = nullptr;
+        if (grid == ShopGrid::TradeOwn || grid == ShopGrid::TradeOther)
+            m_world->States().tradePorts.show = {};
+        if (grid == ShopGrid::OwnShop || grid == ShopGrid::OtherShop)
+            m_world->States().personalShopPorts.show = {};
     }
     void OpenThePiece(ShopPiece piece)
     {
@@ -256,6 +260,8 @@ public:
         Settle();
         if (piece == ShopPiece::Agreement)
             m_world->States().npcWindows.ports.showAgreement = {};
+        if (piece == ShopPiece::Trade)
+            m_world->States().tradePorts.show = {};
     }
     void Settle()
     {

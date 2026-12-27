@@ -124,6 +124,19 @@ corner, `grid`, `deposit`, `withdraw` and `lock`, and its cross is the inventory
 (model `agreement`), with `acuerdo.rcss`; its zones are `window`, `checkbox`, `accept`, `back` and `close` (nothing is
 drawn where it closes). The zen, the fee and window 0x2000's words stand where season1's documents put them, apart from
 the zones.
+
+The trade is `comercio.rml` (model `trade`), with `comercio.rcss` and `celdas.rcss`. Its zones are `window` and, from
+that corner, `other-grid`, `own-grid`, `money`, `ok` and `close`. `guilds` is drawn to the left of the window, a mark
+(`game:<slot>`, painted by the game) and a name for each entry. The arrow takes its exact top from `arrowTop`, and the
+warning's colour is `pulse + '0000d2'`. An OK that waits is red (`[ok="esperando"]` in `comercio.rcss`). Its texts stand
+where the document puts them, apart from the zones; its helps are plain texts.
+
+The personal shops' window, the own and another's, is `tienda-personal.rml` (model `personalShop`), with
+`tienda-personal.rcss` and `celdas.rcss`. Its zones are `window` and, from that corner, `grid`, `open`, `close` and
+`title`; the shop's title and each button are one element, which a skin moves whole. `own` shows the strip (as tall as
+`statusHeight`) and the two buttons, `linesShown` the lines, and the warnings' colour is `pulse + '0000d2'`. The cells
+are drawn with no blend (`mode="opaque"`), and so is the title's background in the own shop.
+
 The real client showed 0 px of difference against the `Main` before the deletion in 13 states of the shop, the
 warehouse, window 0x2000 and the grids' numbers, on OpenGL and SDL GPU, at 1024 x 768 and 1920 x 1080.
 
@@ -367,7 +380,8 @@ is `fichas.rml` (with `eventos.rcss`), and the castle's registration and hunting
 Senior's window of the castle is `asedio-senior.rml`. Its clicks come from its zones, and so does the craft: the page
 moves the window to the left, and the chaos box's cells follow `grilla`. The art is pixel for pixel offscreen, 0 px on
 OpenGL and SDL GPU (lavapipe), at 1024 × 768 and 1920 × 1080, for every recorded state; the texts are compared vertex by
-vertex. The real client has not been looked at with this document.
+vertex.
 
 The event windows and the castle's registration and hunt look and answer in the real client as they did when the game
-drew them: 0 px in 34 states, both backends, both sizes.
+drew them: 0 px in 34 states, both backends, both sizes. So do the trade (9 states), the personal shops (5) and Senior's
+window (12).

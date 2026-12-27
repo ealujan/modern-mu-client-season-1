@@ -10,14 +10,13 @@
 #include "support/GoldenDir.h"
 #include "support/GuiParity.h"
 #include "support/GuiScenes.h"
-#include "support/PortedBar.h"
 #include "support/ScopedInterfaceScale.h"
-#include "support/ShopNpcScenes.h"
 #include "support/ShopScenes.h"
 #include "support/SkinDocuments.h"
 
 #include <gtest/gtest.h>
 
+#include <cstddef>
 #include <filesystem>
 #include <format>
 #include <functional>
@@ -27,9 +26,9 @@
 #include <string>
 #include <utility>
 
-// A season1 document of an NPC's window against the ported window (shop Task 7): shown the view of each recorded state
-// and drawn, it gives the quads the ported window gave (data/shop/<window>/quads.txt, recorded before the drawing was
-// deleted). `Document` is one of support/NpcWindowDocuments.h.
+// A season1 document of an NPC's window or the trade's against the ported window (shop Tasks 7 and 10): shown the view
+// of each recorded state and drawn, it gives the quads the ported window gave (data/shop/<window>/quads.txt, recorded
+// before the drawing was deleted). `Document` is one of support/NpcWindowDocuments.h.
 namespace Client::Tests
 {
 inline constexpr Core::PixelSize XgaScreen{1024, 768};
@@ -51,10 +50,10 @@ protected:
         auto loaded = Tables::LoadGameData(m_dataRoot);
         ASSERT_TRUE(loaded.HasValue()) << loaded.Error();
         m_data = std::move(loaded).Value();
-        m_art.emplace(m_dataRoot, ShopArtSlots);
+        m_art.emplace(m_dataRoot, Document::ArtSlots);
         ASSERT_FALSE(HasFailure());
         const std::filesystem::path quads = RecordedDataDir() / "shop" / Document::Folder / "quads.txt";
-        for (RecordedCase& recorded : NpcDrawingsOf(quads))
+        for (RecordedCase& recorded : Document::Recorded(quads))
         {
             std::string key = std::format("{}x{} {}", recorded.screen.width, recorded.screen.height, recorded.name);
             m_ported.emplace(std::move(key), std::move(recorded));
@@ -62,14 +61,18 @@ protected:
         ASSERT_FALSE(m_ported.empty());
     }
 
+    // The states recorded at `screen`: each at both screens, or at the one it names, with its interface size.
     void ExpectThePortedWindowOn(Core::PixelSize screen)
     {
         SkinDocuments documents(screen);
         const auto windows = documents.OpenWindows<typename Document::Windows>();
         ASSERT_NE(windows, nullptr);
-        const Render::CanvasTransform right = RightOf(screen);
-        for (const PieceState& state : NpcWindowStates(Document::Piece))
+        std::size_t drawn = 0;
+        for (const PieceState& state : Document::States())
         {
+            const bool here = state.screen ? *state.screen == screen : screen == XgaScreen || screen == FullHdScreen;
+            if (!here)
+                continue;
             const std::string key = std::format("{}x{} {}", screen.width, screen.height, state.name);
             SCOPED_TRACE(key);
             ShopScene scene(m_data, screen);
@@ -80,18 +83,25 @@ protected:
             ASSERT_EQ(view.has_value(), !ported->second.vertices.empty());
             if (!view.has_value())
                 continue;
+            const ScopedInterfaceScale scale(state.interfacePercent);
+            documents.host->Resize(screen);
+            // The canvas follows the interface's size.
+            const Render::CanvasTransform right = RightOf(screen);
+            Document::GiveTheArt(scene, documents);
             static_cast<void>(windows->Show(*view, right));
             documents.list.ClearCommands();
             windows->Draw(right, documents.list);
-            ExpectTheSameVertices(GuiVertices(documents.list, documents.store, *m_art), ported->second.vertices);
+            ExpectTheSameVertices(Document::Vertices(documents, *m_art), ported->second.vertices);
+            ++drawn;
         }
+        EXPECT_GT(drawn, 0u);
         ExpectNoWarning(documents.sink);
     }
 
     // The view of the state that shows the window as it opens.
     typename Document::View TheOpenWindow()
     {
-        for (const PieceState& state : NpcWindowStates(Document::Piece))
+        for (const PieceState& state : Document::States())
         {
             if (state.name != Document::OpenState)
                 continue;
