@@ -1,8 +1,8 @@
 # ejemplo
 
 Piel de muestra: rediseña la barra de abajo (`barra.rcss`), las ventanas de amigos, el chat y las cartas
-(`amigos.rcss`), el inventario (`inventario.rcss`) y las ventanas del personaje (`personaje.rcss`), de misiones
-(`misiones.rcss`) y de mascota (`mascota.rcss`). Las demás ventanas salen de season1.
+(`amigos.rcss`), el inventario (`inventario.rcss`), las ventanas del personaje (`personaje.rcss`), de misiones
+(`misiones.rcss`) y de mascota (`mascota.rcss`), y la del grupo (`grupo.rcss`). Las demás ventanas salen de season1.
 Las del personaje, de misiones y de mascota van juntas: en tu copia, dejalas o borralas las tres.
 Para hacer la tuya, copiá esta carpeta con otro nombre (`mia`) y probala con `--skin mia`
 (o armá el juego con `-DMU_SKIN=mia`). La guía está en `Client/assets/Interface/README.md`.
@@ -18,6 +18,13 @@ Las ventanas de misiones (`misiones.rml` y `misiones.rcss`) y de mascota (`masco
 `mascota.rcss`) dibujan también sus dos botones, al pie de la del personaje: la zona `boton` de cada una dice dónde. En
 el diálogo de una misión la cruz está abajo, porque ahí el juego toma para las respuestas cualquier clic que caiga más
 arriba de la última. Sus PNG salen de `export-mision.js` y `export-mascota.js`.
+
+La ventana del grupo (`grupo.rml`) tiene un lugar para cada uno de los cinco miembros. La cruz de cada uno toma el clic
+en su zona `kick`. Los números de la vida los escribe el juego; el ancho de la barra sale de `life`, que va de 0 a 90.
+"Líder" y "Lugar libre" son palabras de la piel. Con ella van la lista de la derecha (`grupo-lista.rml`), que el juego
+dibuja con la ventana cerrada, y la vida sobre la cabeza de cada miembro (`grupo-vida.rml`). En la lista, un nombre de
+diez letras muy anchas se corta con puntos: ese renglón mide 50 `dp` y su lugar lo pone el juego. El dibujo de la
+ventana sin grupo (`grupo-emblema.png`) sale de `export-grupo.js`.
 
 Los íconos de las habilidades de la barra también son de la piel, pintados en oro, en tres atlas de 8 celdas por
 fila y 80 × 112 cada una (4 píxeles por `dp`): `habilidades.png` (habilidades 1 a 56, celda = número − 1),
