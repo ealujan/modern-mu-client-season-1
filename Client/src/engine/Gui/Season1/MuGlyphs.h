@@ -16,11 +16,12 @@
 
 // season1's <mu-glyphs glyphs="..." rect="x y w h" miss-rect="x y w h" src="..." mode="...">: many pieces of one atlas
 // in one draw, each as <mu-img shape="pixels"> draws it (0x621b60), where hundreds of <mu-img> would be too slow.
-// `glyphs` is ten numbers a glyph, separated by spaces: "left top width height cell miss r g b a", the place in
-// reference units, and the color as glColor4f takes it. A glyph shows `rect` moved `cell` widths to the right, or with
-// a `miss` other than 0 `miss-rect`, both in texels. `src` and `mode` are <mu-img>'s, and art that does not load draws
-// nothing. A list that is not whole glyphs, and glyphs without a `rect`, are a warning and draw nothing. The element's
-// own place and size do not count.
+// `glyphs` is ten numbers a glyph, separated by spaces: "left top width height cell miss r g b a", the place in pixels
+// of the canvas's area, not scaled, and the color as glColor4f takes it: `tint`, `mu-tint` and `opacity` do not count,
+// nor do the element's own place and size. A glyph shows `rect` moved `cell` widths to the right, or with a `miss`
+// other than 0 `miss-rect`, both in texels. `src` and `mode` are <mu-img>'s, and art that does not load draws nothing.
+// A list that is not whole glyphs is a warning and draws nothing, and so are glyphs without `rect`, `miss-rect` or
+// `src`.
 namespace Client::Gui
 {
 class MuGlyphs final : public Rml::Element
@@ -45,6 +46,9 @@ private:
     };
 
     void ReadGlyphs();
+    // The first of `rect`, `miss-rect` and `src` that the element does not have, as a document writes it; none with
+    // all.
+    [[nodiscard]] const char* MissingAttribute() const;
     [[nodiscard]] std::optional<glm::vec4> ReadRect(const char* name) const;
 
     std::vector<Glyph> m_glyphs;
@@ -53,6 +57,7 @@ private:
     std::optional<glm::vec4> m_missRect;
     Rml::Texture m_texture;
     bool m_textureDirty = true;
+    bool m_hasSrc = false;
     // `src` was refused (ArtOf): nothing is drawn.
     bool m_artRefused = false;
     Render::SpriteBatch m_batch;

@@ -17,6 +17,7 @@
 #include <glm/ext/vector_float4.hpp>
 
 #include <cstddef>
+#include <format>
 #include <optional>
 #include <span>
 #include <string_view>
@@ -36,6 +37,10 @@ MuGlyphs::MuGlyphs(const Rml::String& tagName) : Rml::Element(tagName) {}
 void MuGlyphs::OnAttributeChange(const Rml::ElementAttributes& changed)
 {
     Rml::Element::OnAttributeChange(changed);
+    if (Changed(changed, "src"))
+    {
+        m_hasSrc = !GetAttribute<Rml::String>("src", "").empty();
+    }
     if (Changed(changed, "src") || Changed(changed, "mode"))
     {
         m_textureDirty = true;
@@ -62,9 +67,10 @@ void MuGlyphs::OnRender()
     {
         return;
     }
-    if (!m_rect.has_value())
+    // All three, whatever the list holds: a miss without its rectangle would read as the digit 0, "no damage".
+    if (const char* missing = MissingAttribute())
     {
-        context->Season1().WarnOnce("mu-glyphs has no rect=\"<x> <y> <w> <h>\", it is not drawn");
+        context->Season1().WarnOnce(std::format("mu-glyphs has no {}, it is not drawn", missing));
         return;
     }
     const Render::GuiBlend blend = BlendOf(*this, context->Season1());
@@ -89,7 +95,7 @@ void MuGlyphs::OnRender()
     SetBatchBlend(m_batch, blend);
     for (const Glyph& glyph : m_glyphs)
     {
-        const glm::vec4 rect = glyph.miss ? m_missRect.value_or(*m_rect) : *m_rect;
+        const glm::vec4 rect = glyph.miss ? *m_missRect : *m_rect;
         const float x = glyph.miss ? rect.x : rect.x + glyph.cell * rect.z;
         m_batch.SetColor(glyph.tint);
         m_batch.Quad(Render::OriginalQuad{.x = glyph.left,
@@ -102,6 +108,19 @@ void MuGlyphs::OnRender()
                                           .dv = rect.w / high});
     }
     m_geometry.Render(*this, m_batch.Vertices(), m_batch.Commands(), context->Canvas(), blend, m_texture);
+}
+
+const char* MuGlyphs::MissingAttribute() const
+{
+    if (!m_rect.has_value())
+    {
+        return "rect=\"<x> <y> <w> <h>\"";
+    }
+    if (!m_missRect.has_value())
+    {
+        return "miss-rect=\"<x> <y> <w> <h>\"";
+    }
+    return m_hasSrc ? nullptr : "src=\"Data/...\"";
 }
 
 void MuGlyphs::ReadGlyphs()

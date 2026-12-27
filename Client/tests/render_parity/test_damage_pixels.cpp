@@ -36,6 +36,9 @@ namespace Client::Tests
 namespace
 {
 constexpr std::array Scales{100, 75, 50, 67, 97};
+// The capped screen takes two more: at them the world's viewport starts over half a row down the scaled frame, where
+// the card leaves that row out and a scissor rounded down would keep it.
+constexpr std::array CutScales{90, 99};
 // The states go in batches, so that no case takes long.
 constexpr std::size_t Batches = 6;
 
@@ -161,7 +164,10 @@ TEST_P(DamagePixelsTest, EachNumberHasThePortedPixels)
         return;
     DamageDocuments documents(screen);
     ASSERT_NE(documents.window, nullptr);
-    for (const int scale : Scales)
+    std::vector<int> scales(Scales.begin(), Scales.end());
+    if (screen == CappedViewportScreen)
+        scales.insert(scales.end(), CutScales.begin(), CutScales.end());
+    for (const int scale : scales)
     {
         targets.SdlGpu().SetSceneScale(scale, 0);
         for (const DamageRecord& record : records)

@@ -73,6 +73,8 @@ struct DamageFrame
     std::size_t modelsAfterThem = 0;
     // Their vertices, in the order they are drawn, moved by their command's translation.
     std::vector<Render::GuiVertex> vertices;
+    // Each command's scissor.
+    std::vector<std::optional<Render::GuiScissor>> scissors;
 };
 
 struct DamageRecord

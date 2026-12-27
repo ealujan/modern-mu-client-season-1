@@ -154,26 +154,24 @@ bool SameUniforms(const GpuQueuedDraw& a, const GpuQueuedDraw& b)
 }
 
 // The scissor of a GUI draw on a target of `area`, for queue coordinates given for a `frameArea` frame, cut to the
-// target: the render scale's scene is smaller than the frame its draws were queued for, and a side that touches a
+// target: the render scale's scene is smaller than the frame its draws were queued for. A scaled side goes to the first
+// pixel whose center is past it, as the card cuts at a viewport with a fraction of a pixel; a side that touches a
 // border of the frame touches the same border of the target. Empty when nothing of it is on the target.
 GuiScissor TargetScissor(const GuiScissor& scissor, Core::PixelSize frameArea, Core::PixelSize area)
 {
     const bool scaled = area != frameArea && frameArea.width > 0 && frameArea.height > 0;
-    const auto scale = [](std::int32_t value, int to, int from, bool up)
-    {
-        const double exact = static_cast<double>(value) * to / from;
-        return static_cast<std::int32_t>(up ? std::ceil(exact) : std::floor(exact));
-    };
+    const auto scale = [](std::int32_t value, int to, int from)
+    { return static_cast<std::int32_t>(std::ceil(static_cast<double>(value) * to / from - 0.5)); };
     std::int64_t left = scissor.x;
     std::int64_t top = scissor.y;
     std::int64_t right = static_cast<std::int64_t>(scissor.x) + scissor.width;
     std::int64_t bottom = static_cast<std::int64_t>(scissor.y) + scissor.height;
     if (scaled)
     {
-        left = scale(scissor.x, area.width, frameArea.width, false);
-        top = scale(scissor.y, area.height, frameArea.height, false);
-        right = scale(static_cast<std::int32_t>(right), area.width, frameArea.width, true);
-        bottom = scale(static_cast<std::int32_t>(bottom), area.height, frameArea.height, true);
+        left = scale(scissor.x, area.width, frameArea.width);
+        top = scale(scissor.y, area.height, frameArea.height);
+        right = scale(static_cast<std::int32_t>(right), area.width, frameArea.width);
+        bottom = scale(static_cast<std::int32_t>(bottom), area.height, frameArea.height);
     }
     left = std::clamp<std::int64_t>(left, 0, area.width);
     top = std::clamp<std::int64_t>(top, 0, area.height);

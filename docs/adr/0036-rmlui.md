@@ -311,8 +311,13 @@ local one is the shared build of 6.3; CI's static Linux triplet adds roughly the
   (lavapipe) at a render scale of 100, 75, 67 and 50 %. **One accepted difference:** on SDL GPU at 97 % on 1920 × 1080,
   the state `cien` (a hundred numbers one over another) differs in 9 pixels over black (up to 13 of 255) and 10 over the
   lit one (up to 22); every other state is 0 at 97 % too. `test_damage_pixels` allows that state at that scale 10 pixels
-  and 22 of 255, and nothing else. The likely cause, not proven beyond the places of the pixels: the document's vertices
-  go through pixels of the 1920 screen before the scaled viewport, one rounding more than the card's own coordinates.
+  and 22 of 255, and nothing else.
+  **The world's viewport on SDL GPU:** at 1280 × 1024 it starts at a fraction of a row of the scaled frame, and at 24 of
+  the percents from 50 to 100 the scissor kept one row that the card cuts (93 to 256 pixels of `cortado-por-arriba`). A
+  scaled scissor now goes to the pixels whose centers are inside it, as a viewport does (`GpuPassRecorder.cpp`): 0 px at
+  the 24, measured once, and the test keeps 90 and 99 % for that screen. The likely cause, not proven beyond the places
+  of the pixels: the document's vertices go through pixels of the 1920 screen before the scaled viewport, one rounding
+  more than the card's own coordinates.
   The cost, the whole turn (fill, show, draw, flush and present) against the ported drawing in the same run, 600 frames
   a side in blocks of 100, 1920 × 1080, software renderers, medians: with 3, 20 and 100 numbers of three digits, +0.04,
   +0.05 and +0.20 ms on OpenGL and +0.10, +0.10 and +0.37 ms on SDL GPU, within the 1.0 ms gate. With a `<mu-img>` for

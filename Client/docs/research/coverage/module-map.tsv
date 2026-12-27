@@ -736,10 +736,10 @@ game/Combat/CombatActionSpeeds.cpp	85	game/Combat	game/Combat	medium	character a
 game/Combat/CombatActionSpeeds.h	19	game/Combat	game/Combat	medium	character attack step (addr.)/(addr.), hits, combat/skill replies, damage numbers; include graph pulls to Hero (7 vs 2
 game/Combat/In/CombatReplies.cpp	248	game/Combat/In	game/Combat/In	high	character attack step (addr.)/(addr.), hits, combat/skill replies, damage numbers
 game/Combat/In/CombatReplies.h	40	game/Combat/In	game/Combat/In	high	character attack step (addr.)/(addr.), hits, combat/skill replies, damage numbers
-game/Combat/DamageNumberDrawing.cpp	138	game/Combat	game/Combat	high	the damage numbers' step and draw, split from the scene's draw tail (AR4.6)
-game/Combat/DamageNumberDrawing.h	28	game/Combat	game/Combat	high	the damage numbers' step and draw, split from the scene's draw tail (AR4.6)
+game/Combat/DamageNumberDrawing.cpp	204	game/Combat	game/Combat	high	the damage numbers' step and fill (FillTheDamage makes the frame's DamageView), split from the scene's draw tail (AR4.6)
+game/Combat/DamageNumberDrawing.h	33	game/Combat	game/Combat	high	the damage numbers' step and fill (FillTheDamage makes the frame's DamageView), split from the scene's draw tail (AR4.6)
 game/Combat/DamageView.h	27	game/Combat	game/Combat	high	the damage numbers as the screen shows them (over the world Task 8)
-game/Gui/DamageWindow.cpp	62	game/Gui	game/Gui	high	the damage numbers' skin document over the model "damage" (a Combat::DamageView) (over the world Task 9)
+game/Gui/DamageWindow.cpp	59	game/Gui	game/Gui	high	the damage numbers' skin document over the model "damage" (a Combat::DamageView) (over the world Task 9)
 game/Gui/DamageWindow.h	65	game/Gui	game/Gui	high	the damage numbers' skin document over the model "damage" (a Combat::DamageView) (over the world Task 9)
 game/Scenes/GameSceneDamage.cpp	51	game/Scenes	game/Scenes	high	scene 5: the numbers' document opened at Enter, closed at Leave, filled and drawn at the tail's last stage (over the world Task 9)
 game/Assets/ArtSampling.cpp	69	game/Assets	game/Assets	high	how the original samples each file of its texture sets, which the GUI loads straight art with (front end Task 4 fix round 1)

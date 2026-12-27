@@ -224,6 +224,11 @@ void TheSceneDrawsThemLast(const DamageRecord& played, const DamageRecord& recor
     EXPECT_EQ(played.frame.modelsAfterThem, 0u);
     EXPECT_TRUE(CornersOf(played.frame.vertices) == expected)
         << played.frame.vertices.size() << " vertices, not " << expected.size();
+    // The scissor does not move a vertex: it is what shows that the scene handed over the world's viewport.
+    std::vector<std::optional<Client::Render::GuiScissor>> scissors;
+    for (const Client::Render::GuiDrawCommand& command : documents.skinned.list.Commands())
+        scissors.push_back(command.scissor);
+    EXPECT_TRUE(played.frame.scissors == scissors) << "the scissor";
 }
 
 // The recorded cases of a screen, which a scene reaches again and draws.
