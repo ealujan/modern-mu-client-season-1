@@ -20,7 +20,6 @@
 #include "Hud/GameUi.h"
 #include "Hud/MapBanner.h"
 #include "Hud/ModuleStates.h"
-#include "Hud/WorldLabelsDrawing.h"
 #include "Hud/WorldLabelsView.h"
 #include "Hud/WorldTexts.h"
 #include "Input/Key.h"
@@ -575,7 +574,7 @@ StageResult DrawThe2D(GameFrame& frame)
     states.slides = &notices.slides;
     const ScopedHeadPorts heads(frame.context.world->States().chat, frame.heads.get(), canvas);
     states.shopSigns = &heads.Signs();
-    const Hud::WorldLabelPorts labels = Hud::PortedWorldLabels(canvas.sprites, canvas.text);
+    const Hud::WorldLabelPorts labels = WorldLabelPortsOf(frame.worldLabels.get(), canvas);
     states.worldLabels = &labels;
     GameInterface ui{.frame = frame, .hud = hud, .states = states, .itemContext = itemContext, .projection = projected};
     return Then(RunTheStages(GameInterfaceStages(), ui));

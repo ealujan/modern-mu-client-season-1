@@ -8,6 +8,8 @@
 #include "Kernel/WorldState.h"
 #include "Kernel/WorldTextQueue.h"
 #include "Network/Packet.h"
+#include "Render/GuiDrawList.h"
+#include "Render/TextureSlot.h"
 #include "Party/PartyView.h"
 #include "Render/SpriteBatch.h"
 #include "Session/RuntimeStates.h"
@@ -21,6 +23,7 @@
 #include "support/ViewportPackets.h"
 
 #include <glm/ext/vector_float2.hpp>
+#include <glm/ext/vector_float4.hpp>
 
 #include <gtest/gtest.h>
 
@@ -75,6 +78,12 @@ constexpr Cell ItemCell{135, 122};
 constexpr Cell CastleCell{100, 100};
 constexpr Cell BesideInTheCastle{103, 100};
 constexpr Cell ItemInTheCastle{100, 97};
+
+bool IsALabelsText(Render::TextureSlot slot)
+{
+    return slot.value >= Render::FirstGuiLabelTextTextureSlot.value &&
+           slot.value < Render::FirstGuiLabelTextTextureSlot.value + Render::GuiLabelTextTextureSlotCount;
+}
 
 class LabelGameScene final : public GuiScene
 {
@@ -172,46 +181,34 @@ public:
         Kernel::QueueWorldText(m_world->WorldTexts(), text, m_world->Hero().position);
     }
 
-    // A frame with its seams: the batch at each end of the models' pass, with the texts drawn until then.
-    [[nodiscard]] BatchHandOff AtTheTextOf(std::string_view text)
+    // A frame read at the GUI flush of the labels' first document: the batch then, and the look of its first quad.
+    struct LabelsDrawn
     {
-        std::vector<std::pair<std::size_t, BatchHandOff>> seams;
-        m_target.onFlushModels = [this, &seams](const Render::SpriteBatch& batch)
-        { seams.emplace_back(m_target.Texts().size(), HandOffOf(batch)); };
-        const std::size_t before = m_target.Texts().size();
-        Run("measured");
-        m_target.onFlushModels = {};
-        const auto& texts = m_target.Texts();
-        for (std::size_t at = before; at < texts.size(); ++at)
-        {
-            if (texts[at].text != text)
-                continue;
-            for (auto seam = seams.rbegin(); seam != seams.rend(); ++seam)
-            {
-                if (seam->first <= at)
-                    return seam->second;
-            }
-        }
-        ADD_FAILURE() << "no seam before the text " << text;
-        return {};
-    }
-    // The state of the quad that a frame's text went out with.
-    [[nodiscard]] BatchHandOff QuadOfTheText(std::string_view text)
+        BatchHandOff batch{};
+        BatchHandOff quad{};
+    };
+    [[nodiscard]] LabelsDrawn AtTheLabels()
     {
-        Run("measured");
-        for (const FrameEvent& event : m_target.frames.back().events)
+        std::optional<LabelsDrawn> at;
+        m_target.onGui = [this, &at](const Render::GuiDrawList& list)
         {
-            if (event.kind == FrameEvent::Kind::Text && event.text.text.starts_with(text))
+            for (const Render::GuiDrawCommand& command : list.Commands())
             {
-                const auto& color = event.vertices.front().color;
-                return {.color = {color.red, color.green, color.blue, color.alpha},
-                        .blend = event.blend,
-                        .alphaTest = event.alphaTest,
-                        .texture = true};
+                if (at.has_value() || !command.texture.has_value() || !IsALabelsText(*command.texture))
+                    continue;
+                const glm::vec4 color = list.Vertices(command.mesh).front().color;
+                at = LabelsDrawn{.batch = HandOffOf(m_target.Sprites()),
+                                 .quad = {.color = {color.r, color.g, color.b, color.a},
+                                          .blend = command.blend == Render::GuiBlend::Opaque ? Render::BlendMode::Opaque
+                                                                                             : Render::BlendMode::Alpha,
+                                          .alphaTest = command.blend == Render::GuiBlend::Alpha,
+                                          .texture = true}};
             }
-        }
-        ADD_FAILURE() << "no text " << text;
-        return {};
+        };
+        Run("measured");
+        m_target.onGui = {};
+        EXPECT_TRUE(at.has_value()) << "no label was drawn";
+        return at.value_or(LabelsDrawn{});
     }
     // A frame whose batch is read at the party's bars, after their own show.
     [[nodiscard]] BatchHandOff AtTheParty()
@@ -234,6 +231,22 @@ public:
         m_target.onFlush = {};
         EXPECT_TRUE(at.has_value()) << "the party's bars were never shown";
         return at.value_or(BatchHandOff{});
+    }
+    [[nodiscard]] std::vector<std::size_t> FlushesOfAFrame()
+    {
+        Run("measured");
+        const RecordedFrame& frame = m_target.frames.back();
+        std::vector<std::size_t> flushes;
+        EXPECT_TRUE(frame.sceneEnd.has_value());
+        for (std::size_t at = frame.sceneEnd.value_or(0); at < frame.events.size(); ++at)
+        {
+            if (frame.events[at].kind != FrameEvent::Kind::GuiFlush)
+                continue;
+            flushes.push_back(static_cast<std::size_t>(std::ranges::count_if(
+                frame.events[at].guiCommands, [](const RecordedGuiCommand& drawn)
+                { return drawn.command.texture.has_value() && IsALabelsText(*drawn.command.texture); })));
+        }
+        return flushes;
     }
     [[nodiscard]] BatchHandOff BatchNow() const
     {
@@ -617,21 +630,46 @@ RealFrameSeams ReadTheRealFrames(Core::PixelSize screen)
     real.afterTheLastCursor = scene.BatchNow();
     real.globals = GlobalsOf(scene.World());
     scene.QueueAText("Kalima");
-    real.atStageOne = scene.AtTheTextOf("Kalima");
+    real.atStageOne = scene.AtTheLabels().batch;
     scene.Frames(2);
     real.atThePartyWithNoNames = scene.AtTheParty();
     scene.ZenPile(ItemCell);
     scene.Key(Input::Key::AltLeft, true);
     scene.Frames(1);
-    real.theZenName = scene.QuadOfTheText("Zen");
+    real.theZenName = scene.AtTheLabels().quad;
     real.atThePartyAfterAZenName = scene.AtTheParty();
     scene.PutTheLogInItsWindow();
     scene.Frames(2);
     real.globalsWithTheLogInItsWindow = GlobalsOf(scene.World());
     scene.QueueAText("Kalima");
-    real.atStageOneWithTheLogInItsWindow = scene.AtTheTextOf("Kalima");
+    real.atStageOneWithTheLogInItsWindow = scene.AtTheLabels().batch;
     scene.Stop();
     return real;
+}
+
+LabelFlushes ReadTheLabelFlushes()
+{
+    LabelFlushes flushes;
+    LabelGameScene scene;
+    if (!scene.Start())
+        return flushes;
+    scene.Point(Away);
+    scene.ZenPile(ItemCell);
+    scene.ZenPile({ItemCell.x, static_cast<std::uint8_t>(ItemCell.y + 2)});
+    scene.Key(Input::Key::AltLeft, true);
+    scene.Frames(2);
+    scene.QueueAText("Kalima");
+    flushes.withLabels = scene.FlushesOfAFrame();
+    // The tap latched the names on: another turns them off.
+    scene.Key(Input::Key::AltLeft, false);
+    scene.Frames(1);
+    scene.Key(Input::Key::AltLeft, true);
+    scene.Frames(1);
+    scene.Key(Input::Key::AltLeft, false);
+    scene.Frames(2);
+    flushes.without = scene.FlushesOfAFrame();
+    scene.Stop();
+    return flushes;
 }
 
 std::vector<std::string> PlayedLabelScript()

@@ -28,6 +28,7 @@
 #include "Guild/GuildView.h"
 #include "Gui/PartyWindows.h"
 #include "Gui/CursorWindow.h"
+#include "Gui/WorldLabelWindows.h"
 #include "Gui/MapBannerWindow.h"
 #include "Gui/TooltipWindows.h"
 #include "Gui/PetWindows.h"
@@ -183,6 +184,8 @@ struct GameFrame
     // RuntimeStates.
     std::unique_ptr<GameGui::CursorWindow> cursor;
     std::unique_ptr<GameGui::MapBannerWindow> mapBanner;
+    // The documents of the labels over the world, from Enter to Leave, with a GUI host.
+    std::unique_ptr<GameGui::WorldLabelWindows> worldLabels;
     // The guild's documents from Enter to Leave, with a GUI host, and GuildState::ports pointing at their ports.
     std::unique_ptr<GameGui::GuildWindows> guild;
     Guild::GuildPorts guildPorts;

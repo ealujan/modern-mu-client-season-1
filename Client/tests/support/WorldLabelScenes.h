@@ -11,6 +11,7 @@
 #include "support/HudNoticeScenes.h"
 
 #include <array>
+#include <cstddef>
 #include <cstdint>
 #include <span>
 #include <string>
@@ -90,15 +91,15 @@ struct DrawnLabels
     int shows = 0;
 };
 
-// Whether the frame has the labels' ports (the ported drawing's, which keep the views) or none.
+// Whether the frame has the labels' ports (LabelViewDrawing's, which keep the views) or none.
 enum class LabelPorts : std::uint8_t
 {
-    Ported,
+    Kept,
     None,
 };
 
 [[nodiscard]] DrawnLabels DrawnLabelState(const LabelState& state, Core::PixelSize screen, const Tables::GameData& data,
-                                          LabelPorts ports = LabelPorts::Ported);
+                                          LabelPorts ports = LabelPorts::Kept);
 
 // An item on the floor: its code, level and zen, at a cell. `bits` is the skill (0x80), the luck (4) and the option
 // (3); `excellent` and `ancient` are the packet's own bytes.
@@ -137,6 +138,18 @@ struct RealFrameSeams
 };
 
 [[nodiscard]] RealFrameSeams ReadTheRealFrames(Core::PixelSize screen);
+
+// The GUI flushes of a game frame from its scene's end on, each as the number of commands it draws with the labels'
+// texts (0 for another document's).
+struct LabelFlushes
+{
+    // With a gate's text queued and two zen piles named under Alt.
+    std::vector<std::size_t> withLabels;
+    // The frames after, with Alt up and its names off.
+    std::vector<std::size_t> without;
+};
+
+[[nodiscard]] LabelFlushes ReadTheLabelFlushes();
 
 // The press script played on the game scene at 1920 x 1080: each frame's line followed by LabelProbe. Every point on
 // an actor or an item is an edge of its pick, searched on a scout scene of the same state.

@@ -21,6 +21,7 @@
 #include "support/FontRecord.h"
 #include "support/GoldenDir.h"
 #include "support/GuiParity.h"
+#include "support/LabelViewDrawing.h"
 #include "support/HudNoticeScenes.h"
 #include "support/WorldLabelScenes.h"
 
@@ -161,7 +162,7 @@ protected:
         m_data = std::move(loaded).Value();
     }
 
-    [[nodiscard]] std::vector<Drawn> All(LabelPorts ports = LabelPorts::Ported) const
+    [[nodiscard]] std::vector<Drawn> All(LabelPorts ports = LabelPorts::Kept) const
     {
         std::vector<Drawn> all;
         for (const LabelState& state : Client::Tests::LabelStates())
@@ -271,7 +272,7 @@ TEST_F(WorldLabelViewsTest, EachKindHasItsOwnColour)
     for (const FloorNameKind kind : Kinds)
     {
         const Render::Color tint = Tooltips::FloorNameTint(kind);
-        const Render::Text::TextColors text = Tooltips::FloorNameColors(kind);
+        const Render::Text::TextColors text = Client::Tests::FloorNameColors(kind);
         colours.insert({tint.red, tint.green, tint.blue, Render::BitsOf(text.text), Render::BitsOf(text.background)});
     }
     EXPECT_EQ(colours.size(), Kinds.size());

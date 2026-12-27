@@ -3,7 +3,6 @@
 #include "Core/Expected.h"
 #include "GameApi.h"
 #include "Render/SpriteVertex.h"
-#include "Render/Text/TextStyle.h"
 
 #include <cstdint>
 #include <string>
@@ -38,9 +37,8 @@ enum class FloorNameKind : std::uint8_t
     SetItem
 };
 
-// The glColor3f of a kind and the DC's colors its name is drawn with.
+// The glColor3f of a kind.
 [[nodiscard]] GAME_API Render::Color FloorNameTint(FloorNameKind kind);
-[[nodiscard]] GAME_API Render::Text::TextColors FloorNameColors(FloorNameKind kind);
 
 struct FloorNameView
 {

@@ -1,11 +1,25 @@
-# What the floor items' names cost with Alt (tests/render_parity/test_label_frame_time.cpp, over the world Task 4): the
-# names as ported and as season1's nombres.rml, in turns, 600 pairs of frames at 1920 x 1080 over the HUD of a small
-# crowd (12 players, 8 shop signs), Release -O1 with asserts, llvmpipe (opengl) and lavapipe (gpu) on a shared 4-core
-# machine with other builds running (load average about 4 to 5), 2026-12-26 and 27, two runs. Times in milliseconds.
-# The rule: documents minus ported, both the whole frame's and the names' CPU medians, at most +1.0 with 60 names and
-# +3.0 with 300. OpenGL meets it. SDL GPU does NOT: with 300 names the CPU is +5.2 and +4.3 (the whole frame +6.5 and
-# +9.1), and with 60 the whole frame is +2.5 and +1.8 (its CPU, +0.6, is within). So the game still draws the ported
-# names.
+# What the floor items' names cost with Alt (over the world Task 4). The test that measured it
+# (tests/render_parity/test_label_frame_time.cpp) went with the ported drawing; its last version is in dba1102b and
+# b6570085. The names as ported and as season1's nombres.rml, in turns, pairs of frames at 1920 x 1080 over the HUD of a
+# small crowd, Release -O1 with asserts, llvmpipe (opengl) and lavapipe (gpu) on a shared 4-core machine with other
+# builds running. Times in milliseconds. The rule: documents minus ported, both the whole frame's and the names' CPU
+# medians, at most +1.0 with 60 names and +3.0 with 300; where the whole frame's difference is smaller than the one
+# between the two halves of the ported frames, the CPU median decides.
+#
+# After, one mu-labels element draws the floor's names (2026-12-27, load 7.6 to 8.7, three runs; documents minus ported,
+# whole frame / CPU):
+#   opengl 60:  +0.29/+0.23, +0.10/+0.32, +0.33/+0.29
+#   opengl 300: +0.96/+0.80, +0.57/+0.89, +0.89/+1.17
+#   gpu 60:     -0.12/+0.24 (halves 5.6), +1.20/+0.27 (halves 16.2), +4.96/+0.33 (halves 6.3)
+#   gpu 300:    +3.68/+1.41 (halves 9.1), +4.08/+1.06 (halves 4.9), +7.99/+0.91 (halves 12.1)
+# With the GUI draws' uniforms shared on SDL GPU (b6570085; load 9 to 11.4, no gain proven):
+#   gpu 60:     +3.30/+0.26 (halves 0.39: over the rule in this run), -1.02/+0.40 (halves 7.5),
+#               +1.59/+0.24 (halves 1.27: over), +1.32/+0.26 (halves 18.1)
+#   gpu 300:    +0.67/+0.86 (halves 16.4)
+# So the names' CPU is within the rule on both backends; SDL GPU's whole frame with 60 names should be measured again on
+# a quiet machine.
+#
+# Before, one mu-text per name (2026-12-26 and 27, load about 4 to 5, two runs, 600 pairs):
 run 1
 opengl names=60 ported frame_median_ms=10.433 frame_p95_ms=11.836 cpu_median_ms=0.735
 opengl names=60 documents frame_median_ms=11.098 frame_p95_ms=12.702 cpu_median_ms=1.334

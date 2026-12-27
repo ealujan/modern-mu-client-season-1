@@ -1,4 +1,3 @@
-#include "Hud/WorldLabelsDrawing.h"
 #include "Hud/WorldTexts.h"
 
 #include "Core/Expected.h"
@@ -9,6 +8,7 @@
 #include "Render/PackedColor.h"
 #include "Kernel/GameProjection.h"
 #include "Kernel/WorldTextQueue.h"
+#include "support/LabelViewDrawing.h"
 #include "support/RecordingTextDrawer.h"
 
 #include <glm/ext/vector_float3.hpp>
@@ -75,7 +75,7 @@ protected:
                                  .sprites = m_sprites,
                                  .text = m_text,
                                  .hud = m_hud};
-        const Client::Hud::WorldLabelPorts labels = Client::Hud::PortedWorldLabels(m_sprites, m_text);
+        const Client::Hud::WorldLabelPorts labels = Client::Tests::DrawnFromTheViews(m_sprites, m_text);
         return Client::Hud::ShowTheWorldTexts(context, &labels);
     }
 

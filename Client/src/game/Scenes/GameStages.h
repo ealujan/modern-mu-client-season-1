@@ -3,7 +3,9 @@
 #include "Camera/GameCamera.h"
 #include "Core/Expected.h"
 #include "Core/IClock.h"
+#include "Gui/WorldLabelWindows.h"
 #include "Hud/BarView.h"
+#include "Hud/WorldLabelsView.h"
 #include "Maps/MapId.h"
 #include "Npc/NpcWindows.h"
 #include "Pathfinding/PathCell.h"
@@ -17,6 +19,10 @@
 #include <span>
 #include <string>
 
+namespace Client::Render::Frame
+{
+struct SceneCanvas;
+} // namespace Client::Render::Frame
 namespace Client::Actors::Drawing
 {
 struct GameItemRenderState;
@@ -239,6 +245,12 @@ void CloseTheTooltips(GameFrame& frame);
 // (GameSceneCursor.cpp); none without a GUI host.
 [[nodiscard]] Core::Expected<void, std::string> OpenTheCursor(GameFrame& frame);
 void CloseTheCursor(GameFrame& frame);
+// The documents of the labels over the world, opened at Enter and closed at Leave (GameSceneWorldLabels.cpp), and the
+// ports that show and draw them on a frame's canvas; none without a GUI host.
+[[nodiscard]] Core::Expected<void, std::string> OpenTheWorldLabels(GameFrame& frame);
+void CloseTheWorldLabels(GameFrame& frame);
+[[nodiscard]] Hud::WorldLabelPorts WorldLabelPortsOf(GameGui::WorldLabelWindows* windows,
+                                                     Render::Frame::SceneCanvas& canvas);
 // The chat's documents and their ports, opened and closed like the party's.
 [[nodiscard]] Core::Expected<void, std::string> OpenTheChat(GameFrame& frame);
 void CloseTheChat(GameFrame& frame);

@@ -1,3 +1,4 @@
+#include "support/LabelViewDrawing.h"
 #include "support/WorldLabelScenes.h"
 
 #include "Camera/GameCamera.h"
@@ -16,7 +17,6 @@
 #include "Hud/HealthBars.h"
 #include "Hud/HeroNoticesView.h"
 #include "Hud/ModuleStates.h"
-#include "Hud/WorldLabelsDrawing.h"
 #include "Hud/WorldLabelsView.h"
 #include "Hud/WorldTexts.h"
 #include "Items/FloorItemDrawContext.h"
@@ -666,7 +666,7 @@ Ui::GameHudContext ContextOf(HudScene& scene, const LabelInputs& inputs)
     return context;
 }
 
-// The ported drawing's ports, which also keep in `result` what they are shown. `drawing` must outlive them.
+// The drawing of the views, whose ports also keep in `result` what they are shown. `drawing` must outlive them.
 Hud::WorldLabelPorts Keeping(const Hud::WorldLabelPorts& drawing, LabelLayer layer, DrawnLabels& result)
 {
     const auto count = [layer, &result](LabelLayer shown) { result.shows += shown == layer ? 1 : 0; };
@@ -960,9 +960,9 @@ DrawnLabels DrawnLabelState(const LabelState& state, Core::PixelSize screen, con
     LabelInputs inputs;
     HudWorld world = scene.AsWorld();
     staged->setUp(world, inputs);
-    const Hud::WorldLabelPorts drawing = Hud::PortedWorldLabels(scene.sprites, scene.tap);
+    const Hud::WorldLabelPorts drawing = DrawnFromTheViews(scene.sprites, scene.tap);
     const Hud::WorldLabelPorts keeping = Keeping(drawing, state.layer, result);
-    DrawTheLayer(scene, state, inputs, ports == LabelPorts::Ported ? &keeping : nullptr, result);
+    DrawTheLayer(scene, state, inputs, ports == LabelPorts::Kept ? &keeping : nullptr, result);
     return result;
 }
 
