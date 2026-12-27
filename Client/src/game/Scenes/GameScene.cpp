@@ -71,6 +71,14 @@ namespace Client::Scenes
 {
 namespace
 {
+// The documents of the event NPC windows and of the castle's.
+Core::Expected<void, std::string> OpenTheEventAndCastleWindows(GameFrame& frame)
+{
+    if (auto opened = OpenTheEventWindows(frame); !opened.HasValue())
+        return opened;
+    return OpenTheCastleWindows(frame);
+}
+
 // 0x636838: the game camera's yaw on the first step, 0xc2340000.
 constexpr float EntryYaw = -45.0f;
 // 0x4b321c: the FD_CLOSE's message (0x76bd560, text 3).
@@ -130,11 +138,20 @@ Core::Expected<void, std::string> OpenTheBar(GameFrame& frame)
     return {};
 }
 
+// The windows' and the sand's own textures, which each scene uploads.
+Core::Expected<void, std::string> LoadTheSceneTextures(GameFrame& frame)
+{
+    if (auto loaded = frame.windowTextures.Load(frame.context.dataRoot); !loaded.HasValue())
+        return loaded;
+    return frame.sandTextures.Load(frame.context.dataRoot);
+}
+
 // The scene's documents and their ports, opened in this order; the first that fails stops the rest.
-constexpr std::array<Core::Expected<void, std::string> (*)(GameFrame&), 16> DocumentOpeners{
-    OpenTheBar,     OpenTheInventory, OpenTheGridNumbers, OpenTheNpcWindows, OpenTheCharacter,  OpenThePet,
-    OpenTheQuests,  OpenTheParty,     OpenTheChat,        OpenTheMessages,   OpenTheHudNotices, OpenTheHeads,
-    OpenTheDialogs, OpenTheGuild,     OpenTheOldWindows,  OpenTheCursor};
+constexpr std::array<Core::Expected<void, std::string> (*)(GameFrame&), 17> DocumentOpeners{
+    OpenTheBar,        OpenTheInventory, OpenTheGridNumbers, OpenTheNpcWindows, OpenTheCharacter,
+    OpenThePet,        OpenTheQuests,    OpenTheParty,       OpenTheChat,       OpenTheMessages,
+    OpenTheHudNotices, OpenTheHeads,     OpenTheDialogs,     OpenTheGuild,      OpenTheEventAndCastleWindows,
+    OpenTheOldWindows, OpenTheCursor};
 
 Core::Expected<void, std::string> OpenTheDocuments(GameFrame& frame)
 {
@@ -180,7 +197,7 @@ GameScene::GameScene(const SceneContext& context, Session::ServerSession* sessio
 GameScene::~GameScene()
 {
     // The inventory's, the grid numbers', the NPC windows', the character's, the pet's, the quest's, the party's, the
-    // commands', the duel's and the chat's ports live in the world, which outlives the scene.
+    // commands', the duel's, the chat's and the event windows' ports live in the world, which outlives the scene.
     CloseTheInventory(*m_frame);
     CloseTheGridNumbers(*m_frame);
     CloseTheNpcWindows(*m_frame);
@@ -190,6 +207,8 @@ GameScene::~GameScene()
     CloseTheParty(*m_frame);
     CloseTheDialogs(*m_frame);
     CloseTheGuild(*m_frame);
+    CloseTheEventWindows(*m_frame);
+    CloseTheCastleWindows(*m_frame);
     CloseTheOldWindows(*m_frame);
     CloseTheTooltips(*m_frame);
     CloseTheCursor(*m_frame);
@@ -215,9 +234,7 @@ Core::Expected<void, std::string> GameScene::Enter()
     BindTheSceneModels(*m_frame);
     // The original uploads them in the load (0x61ccb0) and in the login (0x61c7c0) and does not release them; MuRet,
     // with each scene.
-    if (auto loaded = m_frame->windowTextures.Load(m_frame->context.dataRoot); !loaded.HasValue())
-        return loaded;
-    if (auto loaded = m_frame->sandTextures.Load(m_frame->context.dataRoot); !loaded.HasValue())
+    if (auto loaded = LoadTheSceneTextures(*m_frame); !loaded.HasValue())
         return loaded;
     return OpenTheDocuments(*m_frame);
 }
@@ -467,6 +484,8 @@ void GameScene::Leave()
     CloseTheHeads(*m_frame);
     CloseTheDialogs(*m_frame);
     CloseTheGuild(*m_frame);
+    CloseTheEventWindows(*m_frame);
+    CloseTheCastleWindows(*m_frame);
     CloseTheOldWindows(*m_frame);
     CloseTheTooltips(*m_frame);
     CloseTheCursor(*m_frame);

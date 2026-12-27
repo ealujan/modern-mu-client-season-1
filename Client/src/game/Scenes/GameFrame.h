@@ -12,7 +12,11 @@
 #include "Gui/CommandsWindows.h"
 #include "Gui/BubbleWindows.h"
 #include "Gui/DialogWindows.h"
+#include "CastleSiege/CastleWindowView.h"
+#include "Events/EventWindowView.h"
 #include "Gui/DuelWindows.h"
+#include "Gui/CastleDocuments.h"
+#include "Gui/EventWindows.h"
 #include "Gui/CharacterWindows.h"
 #include "Gui/GridNumbersWindows.h"
 #include "Gui/NpcShopWindows.h"
@@ -153,6 +157,13 @@ struct GameFrame
     std::unique_ptr<GameGui::PetWindows> pet;
     // The quest window's document from Enter to Leave, with a GUI host; its port is QuestState::ports.
     std::unique_ptr<GameGui::QuestWindows> quests;
+    // The event NPC windows' documents from Enter to Leave, with a GUI host, and EventsState::windowPorts pointing at
+    // their ports.
+    std::unique_ptr<GameGui::EventWindows> eventWindows;
+    Events::EventWindowPorts eventPorts;
+    // The castle windows' documents, as the event windows' (GameSceneCastle.cpp).
+    std::unique_ptr<GameGui::CastleDocuments> castleWindows;
+    CastleSiege::CastlePorts castlePorts;
     // The inventory's documents from Enter to Leave, with a GUI host; their ports are RuntimeStates::inventoryPorts.
     std::unique_ptr<GameGui::InventoryWindows> inventory;
     // The numbers of every other grid, the same: their port is RuntimeStates::gridNumbersPorts.

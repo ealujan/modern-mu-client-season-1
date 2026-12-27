@@ -13,6 +13,7 @@
 #include "Scenes/GameScene.h"
 #include "Session/GamePanelSet.h"
 #include "scenes/test_game_t16_support.h"
+#include "support/EventMaps.h"
 #include "support/GuiParity.h"
 #include "support/FakeClock.h"
 #include "support/FakeTextureStore.h"
@@ -113,8 +114,9 @@ using Probe = std::function<std::string(const GuiScene&)>;
 // The calls of rand() from `from` to `to`.
 [[nodiscard]] std::uint64_t RandomsBetween(std::uint32_t from, std::uint32_t to);
 
-// The game scene in Lorencia on a screen, with the GUI host as Main makes it and the panels' owners. A fixture: its
-// SetUp enters the game, takes its 31 first steps and calls TheWorld, where a family sets its state.
+// The game scene, in Lorencia unless StartsIn names a map, on a screen, with the GUI host as Main makes it and the
+// panels' owners. A fixture: its SetUp enters the game, takes its 31 first steps and calls TheWorld, where a family
+// sets its state.
 class GuiScene : public T16::SceneTest
 {
 public:
@@ -150,6 +152,16 @@ public:
 protected:
     void SetUp() override;
     void TearDown() override;
+    // The map the scene starts in, entered before the scene; none is Lorencia.
+    virtual std::optional<EntryMap> StartsIn() const
+    {
+        return std::nullopt;
+    }
+    // Whether SetUp hides the siege panel that the castle's map gives a hero without a guild.
+    virtual bool HidesTheSiegePanel() const
+    {
+        return true;
+    }
     // Where a family sets its world after the first steps.
     virtual void TheWorld() {}
     // The skin the scene's host opens its documents from; season1's, which a skin without a document falls back to.

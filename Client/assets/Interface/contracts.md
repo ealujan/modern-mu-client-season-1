@@ -1815,6 +1815,126 @@ Notes:
 
 `signs` are the signs in draw order, each with its one-line `rows`, and `places` where each sign goes, in the same order. A place's `left` and `top` are pixels of the projected canvas, a row's are pixels from its sign's place: moving the element at the place moves the whole sign. The rows are in the `font` `normal` or `bold`. A row's `kind` is `cabecera`, `nombre`, `linea`, `aviso-pk`, `asesino` or `asesino-mayor`, lit with `chosen`. `ink` is glColor4f's colour ("r g b a") and `mode` the blend (`alpha`, `opaque` or `additive`) left by what was drawn before the signs.
 
+## eventos
+
+| Field | Kind |
+| --- | --- |
+| `title` | string |
+| `rows` | list of records (text, columns, kind) |
+| `story` | list of strings |
+| `type` | string |
+| `button` | string |
+| `buttonText` | string |
+| `texts` | list of strings |
+| `counts` | list of records (label, value) |
+| `serialTexts` | list of strings |
+| `fieldShown` | bool |
+| `fieldText` | string |
+| `fieldMasked` | bool |
+| `fieldMultiline` | bool |
+| `fieldFirstColumn` | int |
+| `fieldCaretRow` | int |
+| `fieldCaretColumn` | int |
+| `fieldSelectionStart` | int |
+| `fieldSelectionEnd` | int |
+| `fieldBlackUnder` | bool |
+| `fieldRowHeight` | int |
+| `fieldVisibleLines` | int |
+| `fieldMeasureFont` | string |
+| `fieldLineCount` | int |
+| `confirm` | string |
+| `confirmText` | string |
+| `result` | string |
+| `resultKind` | string |
+| `closeHelpShown` | bool |
+| `closeHelpText` | string |
+
+Zones:
+
+- `ventana`
+- `cuadro`
+- `puente`
+- `boton`
+- `confirmar`
+- `cerrar`
+- `objeto`
+
+Notes:
+
+- A row's `kind` is `encima` under the mouse, `cerrada` (Blood Castle's, out of the hero's level) or `normal`.
+- A row's `columns` are the game's measure of its text, as `mu-text` reads them.
+- `ventana` is the window: where the game stands its corner and what it counts as the window's. `cuadro` (0 to 5)
+  and `puente` (0 to 6) are the rows the game lights and clicks, Devil Square's and Blood Castle's.
+- The chips' `type` is `rena`, `piedra`, `serie`, `muto` or `fondo`; `button` is `normal`, `sin-fichas` or
+  `apretado`; `confirm` is `normal`, `encima` or `apretado`; `resultKind` is `claro` or `apagado`.
+- `texts` are the type's four, `counts` each count with its label, `field`... `mu-edit`'s attributes.
+- The chips' `ventana` is what the game counts as the window's; `boton` (the type's button), `confirmar`,
+  `cerrar` and `objeto` (0 and 1, where the 3D items stand, their size their own) are what it clicks and places.
+
+## castillo
+
+| Field | Kind |
+| --- | --- |
+| `page` | string |
+| `mode` | string |
+| `title` | string |
+| `titleColumns` | string |
+| `master` | string |
+| `masterColumns` | string |
+| `guild` | string |
+| `guildColumns` | string |
+| `tabs` | list of records (text, columns, kind) |
+| `lines` | list of records (text, columns, kind, slot) |
+| `headers` | list of records (text, left, top) |
+| `rows` | list of records (top, kind, color, name, nameLeft, bandLeft, bandWidth, first, firstLeft, second, secondLeft, third, thirdLeft) |
+| `listBar` | list of records (boxLeft, boxTop, boxWidth, boxHeight, arrowX, upY, downY, upPressed, downPressed, trackX1, trackX2, trackTop, track, thumbX, thumbWidth, thumbTop, thumbHeight, tipY, fillMode) |
+| `pageButton` | list of records (width, height, label, labelLeft, labelTop, kind, over, font) |
+| `allowed` | bool |
+| `fee` | string |
+| `edited` | string |
+| `unit` | string |
+| `editedLeft` | int |
+| `unitLeft` | int |
+| `commitButton` | list of records (width, height, label, labelLeft, labelTop, kind, over, font) |
+| `plusButton` | list of records (width, height, label, labelLeft, labelTop, kind, over, font) |
+| `minusButton` | list of records (width, height, label, labelLeft, labelTop, kind, over, font) |
+| `enterButton` | list of records (width, height, label, labelLeft, labelTop, kind, over, font) |
+| `closeMode` | string |
+| `closeHelpShown` | bool |
+| `closeHelpText` | string |
+
+Zones:
+
+- `ventana`
+- `solapa`
+- `solapa-clic`
+- `boton`
+- `lista`
+- `casilla`
+- `casilla-clic`
+- `cerrar`
+
+Notes:
+
+- `page` is the registration's (`estado`, `inscripcion`, `marcas`, `aviso` or `lista`), `mode` the hunting
+  ground's (`administrador`, `visitante`, `cerrada` or `simple`).
+- A line's `slot` is its place: `aviso`, `aviso-2`, `inicio`, `fin`, `estado`, `proximo`, `proximo-fecha`,
+  `restante`, `marcas`, `propias` or `inscriptas` in the registration; `cabeza`, `nota-1` to `nota-3`,
+  `casilla`, `precio`, `maximo`, `paso-titulo`, `paso`, `entrada-1`, `entrada-2` or `cerrada-1` to `cerrada-4`
+  in the hunting ground. Its `kind` is its color and font: `normal`, `titulo` (bold), `alcanza` or
+  `no-alcanza` (the visitor's price, which the hero can pay or not; bold).
+- A tab's `kind` is `elegida` or `normal`; a row's is `elegida`, `inscripta` or empty. A button's `kind` is
+  `normal`, `encima`, `apretado` or `deshabilitado`.
+- `closeMode` is the close button's blend: `opaque`, `alpha` or `alpha-notest`, what the draw before it left.
+- `columns` are the game's measure of a text, as `mu-text` reads them. The list's `listBar`, `headers` and
+  `rows` are in the canvas's units, from the box of `lista`: the headers 12 units above it, the rows inside.
+  The list shows 18 rows whatever the box's height.
+- `ventana` is the window; `solapa` (0 to 2) the tabs' art and `solapa-clic` what the game clicks; `boton` the
+  buttons by their number: register 0 (`pageButton`), apply 8 (`commitButton`), more 9 (`plusButton`), less 10
+  (`minusButton`) and enter 11 (`enterButton`); `lista` the guilds' list; `casilla` the checkbox and
+  `casilla-clic` what the game clicks; `cerrar` the close button. The game reads nothing from `solapa` and
+  `casilla`; a box a document lacks stays the original's.
+
 ## cursor
 
 | Field | Kind |

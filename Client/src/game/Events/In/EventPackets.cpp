@@ -19,6 +19,7 @@
 #include "Events/EventChipWindow.h"
 #include "Kernel/GuildBattle.h"
 #include "Kernel/ObjectCollapse.h"
+#include "Events/EventWindowView.h"
 #include "Events/EventsState.h"
 #include "Events/EventMapObject.h"
 #include "Fauna/FaunaObject.h"
@@ -797,6 +798,7 @@ private:
         Ui::PanelState& panels = m_world.Panels();
         panels.field78abb04 = static_cast<std::int16_t>(packet.count);
         panels.field78abb00 = std::int32_t{packet.type} + 1;
+        m_context.events.windowZones[static_cast<std::size_t>(EventWindowLayer::Chips)].Opened();
         if (panels.field78abb00 == SerialNumberWindow)
         {
             // 0x4dd8ce..0x4dd920.

@@ -1,3 +1,4 @@
+#include <vector>
 #include "CastleSiege/CastleWindowSupport.h"
 #include "CastleSiege/CastleWindows.h"
 
@@ -6,7 +7,15 @@
 #include "Render/SpriteBatch.h"
 #include "Render/ReferenceScreen.h"
 #include "Render/Text/FontSet.h"
+#include "CastleSiege/CastleViewDrawing.h"
 #include "CastleSiege/CastleWindowDrawing.h"
+#include "CastleSiege/CastleWindowView.h"
+#include "Core/Windows1252.h"
+#include "Ui/OldWindowDrawParts.h"
+#include "Ui/BoxedText.h"
+#include "Ui/HelpView.h"
+#include "Ui/ItemMarks.h"
+#include "Ui/OldControlViews.h"
 #include "Ui/GameHudContext.h"
 #include "Ui/GameWindowDrawing.h"
 #include "Kernel/WorldState.h"
@@ -16,6 +25,8 @@
 #include "Ui/Widget.h"
 #include "Math/Ftol.h"
 
+#include <array>
+#include <cstddef>
 #include <cstdint>
 #include <optional>
 #include <string>
@@ -24,29 +35,50 @@
 
 namespace Client::CastleSiege
 {
-void CastleDraw::Center(Ui::GameHudContext& context, std::int32_t x, std::int32_t y, std::string_view text,
-                        std::int32_t width)
+namespace CastleDraw
 {
-    // 0x5542f0(x, y, text, box, 2, 0) with FLD rx, FMUL width (float) and _ftol, unlike the integer DIV of the old
-    // 0x554180 windows; it does not measure.
+Ui::BoxedText Boxed(Ui::GameHudContext& context, std::string_view bytes, std::int32_t width)
+{
     const auto box = Math::OriginalFtolLow(static_cast<double>(Render::RatioX(context.sprites.Screen())) *
                                            static_cast<double>(static_cast<float>(width)))
                          .value_or(0);
-    Ui::WindowDrawing::DrawInBoxWithoutMeasure(context, x, y, text, box);
+    return Ui::WindowDrawing::CenteredText(context, bytes, box);
 }
 
-Core::Expected<void, std::string> CastleDraw::Text(Ui::GameHudContext& context, std::int32_t x, std::int32_t y,
-                                                   std::uint32_t address, std::int32_t width)
+std::string_view KindOfTheDc(const Ui::GameHudContext& context)
+{
+    constexpr Render::PackedColor Pink{0xff947bbbu};
+    constexpr Render::PackedColor Black{0xff000000u};
+    if (context.hud.textColors.text == Pink)
+        return "rosa";
+    if (context.hud.textColors.text == Black)
+        return "negro";
+    return context.hud.dcFont == Render::Text::FontKind::Bold ? "titulo" : "normal";
+}
+
+void AddLine(Ui::GameHudContext& context, std::vector<CastleTextView>& lines, std::string_view slot, LinePlace at,
+             std::string_view bytes)
+{
+    lines.push_back({.text = Boxed(context, bytes, at.width),
+                     .kind = std::string(KindOfTheDc(context)),
+                     .slot = std::string(slot),
+                     .left = at.left,
+                     .top = at.top});
+}
+
+Core::Expected<void, std::string> AddText(Ui::GameHudContext& context, std::vector<CastleTextView>& lines,
+                                          std::string_view slot, LinePlace at, std::uint32_t address)
 {
     auto text = CastleUi::Text(context.texts, address);
     if (!text.HasValue())
         return Core::Unexpected(std::move(text).Error());
-    CastleSiege::CastleDraw::Center(context, x, y, text.Value(), width);
+    AddLine(context, lines, slot, at, text.Value());
     return {};
 }
 
-Core::Expected<void, std::string> CastleDraw::Button(Ui::GameHudContext& context, Ui::OldButton& button, std::int32_t x,
-                                                     std::int32_t y, std::uint32_t label, std::int32_t state)
+Core::Expected<void, std::string> FillButton(Ui::GameHudContext& context, Ui::OldButton& button, CastleButtonId id,
+                                             std::int32_t x, std::int32_t y, std::uint32_t label, std::int32_t state,
+                                             CastleButtonView& view)
 {
     if (label != 0)
     {
@@ -58,38 +90,136 @@ Core::Expected<void, std::string> CastleDraw::Button(Ui::GameHudContext& context
     button.base.x = x;
     button.base.y = y;
     button.base.state = state;
-    Ui::DrawTheOldButton({.sprites = context.sprites,
-                          .text = context.text,
-                          .dcFont = context.hud.dcFont,
-                          .textColors = context.hud.textColors},
-                         button, {.mouseX = context.mouse.x, .mouseY = context.mouse.y});
+    view.id = id;
+    view.font = context.hud.dcFont;
+    view.look = Ui::FillTheButton(button,
+                                  {.sprites = context.sprites,
+                                   .text = context.text,
+                                   .dcFont = context.hud.dcFont,
+                                   .textColors = context.hud.textColors},
+                                  {.mouseX = context.mouse.x, .mouseY = context.mouse.y});
+    view.shown = view.look.shown;
     return {};
 }
 
-Core::Expected<void, std::string> CastleDraw::Back(Ui::GameHudContext& context, std::int32_t x, std::uint32_t title)
+Core::Expected<void, std::string> FillBack(Ui::GameHudContext& context, std::uint32_t title, Ui::BoxedText& view)
 {
-    context.sprites.SetColor({1, 1, 1, 1});
-    context.sprites.SetBlend(Render::BlendMode::Opaque);
-    Ui::WindowDrawing::DrawTheWindowBack(context.sprites, x, 0);
-    context.sprites.SetBlend(Render::BlendMode::Alpha);
     context.hud.textColors = {.text = Render::PackedColor{0xffffffffu}};
     Ui::WindowDrawing::SelectFont(context, Render::Text::FontKind::Bold);
-    return CastleSiege::CastleDraw::Text(context, x, 15, title);
-}
-
-Core::Expected<void, std::string> CastleDraw::Close(Ui::GameHudContext& context, std::int32_t x)
-{
-    if (Ui::WindowDrawing::DrawTheCloseButton(context, x, 0))
-    {
-        auto help = CastleUi::Text(context.texts, 0x7706814);
-        if (!help.HasValue())
-            return Core::Unexpected(std::move(help).Error());
-        Ui::WindowDrawing::DrawTheCloseHelp(context, x, 0, help.Value());
-    }
-    Ui::WindowDrawing::SelectFont(context, Render::Text::FontKind::Normal);
-    context.sprites.SetColor({1, 1, 1, 1});
+    auto text = CastleUi::Text(context.texts, title);
+    if (!text.HasValue())
+        return Core::Unexpected(std::move(text).Error());
+    view = Boxed(context, text.Value());
     return {};
 }
+
+Ui::Rect Placed(const CastlePorts* ports, CastleLayer layer, const CastleViews& views, std::string_view zone, int index,
+                Ui::Rect original)
+{
+    if (ports == nullptr || !ports->place || !ports->zone)
+        return original;
+    ports->place(layer, views);
+    return ports->zone(layer, zone, index).value_or(original);
+}
+
+Ui::Point PlaceTheButton(const CastlePorts* ports, CastleLayer layer, const CastleViews& views, Ui::OldButton& button,
+                         CastleButtonId id, const Ui::Rect& original)
+{
+    const Ui::Rect box = Placed(ports, layer, views, "boton", static_cast<int>(id), original);
+    button.base.width = box.width;
+    button.base.height = box.height;
+    return {.x = box.x, .y = box.y};
+}
+
+Core::Expected<void, std::string> FillClose(Ui::GameHudContext& context, Ui::Rect button, Ui::HelpView& help)
+{
+    if (Ui::WindowDrawing::MouseInSquare(context, static_cast<float>(button.x), static_cast<float>(button.y),
+                                         static_cast<float>(button.width)))
+    {
+        auto text = CastleUi::Text(context.texts, 0x7706814);
+        if (!text.HasValue())
+            return Core::Unexpected(std::move(text).Error());
+        help = {.shown = true, .text = Core::DecodeWindows1252(text.Value())};
+        Ui::WindowDrawing::LeaveTheCloseHelp(context);
+    }
+    Ui::WindowDrawing::SelectFont(context, Render::Text::FontKind::Normal);
+    return {};
+}
+} // namespace CastleDraw
+
+std::string CellWord(bool filled, Ui::ItemMark mark)
+{
+    if (!filled && mark == Ui::ItemMark::Normal)
+        return "libre";
+    if (filled && mark == Ui::ItemMark::Grey)
+        return "ocupada";
+    if (filled && mark == Ui::ItemMark::Over)
+        return "encima";
+    constexpr std::array<std::string_view, 9> Marks{"normal",  "gris",        "encima",    "rechazada", "joya",
+                                                    "gastada", "muy-gastada", "casi-rota", "rota"};
+    return std::string(filled ? "ocupada-" : "libre-") + std::string(Marks.at(static_cast<std::size_t>(mark)));
+}
+
+namespace
+{
+// What the ported drawing of a window with `button` left in the batch, for what draws after it: white and textured; in
+// the opaque blend after a shown button, in alpha after a disabled one, and without the alpha test without one. The
+// close button's help gives the blend back, which in alpha brings the test with it.
+void LeaveTheBatch(Render::SpriteBatch& sprites, const CastleButtonView& button, bool help)
+{
+    Ui::OldDraw::WhiteWithTexture(sprites);
+    const bool disabled = button.look.kind == "deshabilitado";
+    if (!button.shown)
+        sprites.SetBlendWithoutAlphaTest();
+    else
+        sprites.SetBlend(disabled ? Render::BlendMode::Alpha : Render::BlendMode::Opaque);
+    if (help && (!button.shown || disabled))
+        sprites.SetBlend(Render::BlendMode::Alpha);
+}
+
+// The layer's document shows the view, and from then the steps read its zones.
+bool ShownByADocument(CastleSiegeState& castle, CastleLayer layer, const CastleViews& views)
+{
+    if (castle.windowPorts == nullptr || !castle.windowPorts->show || !castle.windowPorts->show(layer, views))
+        return false;
+    castle.windowZones.at(static_cast<std::size_t>(layer)).Drawn();
+    return true;
+}
+
+Core::Expected<void, std::string> DrawTheRegistrationWindow(Ui::GameHudContext& context, CastleSiegeState& castle)
+{
+    CastleRegistrationView view;
+    if (auto filled = CastleDraw::FillTheRegistration(context, castle.registration, view, castle.windowPorts);
+        !filled.HasValue())
+        return filled;
+    if (ShownByADocument(castle, CastleLayer::Registration, {.registration = &view}))
+        LeaveTheBatch(context.sprites, view.button, view.closeHelp.shown);
+    return {};
+}
+
+Core::Expected<void, std::string> DrawTheSeniorWindow(Ui::GameHudContext& context, CastleSiegeState& castle,
+                                                      std::int32_t tab)
+{
+    CastleSeniorView view;
+    if (auto filled = CastleDraw::FillTheSenior(context, castle.senior, castle.data, tab, view); !filled.HasValue())
+        return filled;
+    if (!ShownByADocument(castle, CastleLayer::Senior, {.senior = &view}))
+        DrawTheSenior(context, view);
+    return {};
+}
+
+Core::Expected<void, std::string> DrawTheHuntWindow(Ui::GameHudContext& context, CastleSiegeState& castle)
+{
+    CastleHuntView view;
+    if (auto filled = CastleDraw::FillTheHunt(context, castle.huntZone, view, castle.windowPorts); !filled.HasValue())
+        return filled;
+    if (view.mode.empty())
+        return {};
+    if (ShownByADocument(castle, CastleLayer::Hunt, {.hunt = &view}))
+        LeaveTheBatch(context.sprites, view.buttons[3], view.closeHelp.shown);
+    return {};
+}
+} // namespace
 
 Core::Expected<void, std::string> DrawTheCastleWindows(Ui::GameHudContext& context, CastleSiegeState& castle)
 {
@@ -98,17 +228,16 @@ Core::Expected<void, std::string> DrawTheCastleWindows(Ui::GameHudContext& conte
         return {};
     if (delegated.castleSiege != 0)
     {
-        if (auto drawn = CastleDraw::Registration(context, castle.registration); !drawn.HasValue())
+        if (auto drawn = DrawTheRegistrationWindow(context, castle); !drawn.HasValue())
             return drawn;
     }
     if (delegated.castleSiegeList != 0)
     {
-        if (auto drawn = CastleDraw::Senior(context, castle.senior, castle.data, delegated.castleSiegeListMode);
-            !drawn.HasValue())
+        if (auto drawn = DrawTheSeniorWindow(context, castle, delegated.castleSiegeListMode); !drawn.HasValue())
             return drawn;
     }
     if (delegated.secondCastleSiege != 0)
-        return CastleDraw::Hunt(context, castle.huntZone);
+        return DrawTheHuntWindow(context, castle);
     return {};
 }
 } // namespace Client::CastleSiege

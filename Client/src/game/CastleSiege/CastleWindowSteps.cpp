@@ -23,6 +23,8 @@
 #include "Ui/PanelRegistry.h"
 #include "Crt/SprintfFormat.h"
 #include "Ui/Widget.h"
+#include "Ui/WindowZones.h"
+#include "CastleSiege/CastleWindowView.h"
 #include "Audio/SoundId.h"
 #include "Sound/SoundIds.h"
 #include "Ui/GameUiState.h"
@@ -33,6 +35,7 @@
 #include <cstdint>
 #include <deque>
 #include <string>
+#include <string_view>
 #include <utility>
 
 namespace Client::CastleSiege
@@ -49,10 +52,31 @@ bool Hit(const Ui::GameUiContext& context, std::int32_t x, std::int32_t y, std::
     return Ui::MouseInRect(context.mouseX, context.mouseY, x, y, w, h, 1);
 }
 
-void Cover(const Ui::GameUiContext& context, std::int32_t x, std::int32_t y)
+// The zone of the window's document, or the original's rectangle.
+Ui::Rect Zone(const CastleStates& states, CastleLayer layer, std::string_view zone, int index, Ui::Rect original)
 {
-    if (Hit(context, x, y, CastleUi::WindowWidth, CastleUi::WindowHeight))
+    return Ui::ZoneOr(states.castle.windowZones.at(static_cast<std::size_t>(layer)), zone, index, original);
+}
+
+bool Hit(const Ui::GameUiContext& context, const Ui::Rect& box)
+{
+    return Hit(context, box.x, box.y, box.width, box.height);
+}
+
+void Cover(const Ui::GameUiContext& context, const Ui::Rect& window)
+{
+    if (Hit(context, window))
         context.world.GameUi().mouseOnUi = 1;
+}
+
+Ui::Rect WindowAt(std::int32_t x, std::int32_t y)
+{
+    return {.x = x, .y = y, .width = CastleUi::WindowWidth, .height = CastleUi::WindowHeight};
+}
+
+Ui::Rect CloseAt(std::int32_t x)
+{
+    return {.x = x, .y = CastleUi::CloseY, .width = CastleUi::CloseSize, .height = CastleUi::CloseSize};
 }
 
 bool Click(const Ui::GameUiContext& context, Ui::OldButton& button)
@@ -60,10 +84,9 @@ bool Click(const Ui::GameUiContext& context, Ui::OldButton& button)
     return Ui::ClickTheButton(button, Ui::OldWindowGlobalsOf(context.world), context.mouseX, context.mouseY);
 }
 
-Core::Expected<void, std::string> Close(const Ui::GameUiContext& context, Ui::PanelId id, std::int32_t x)
+Core::Expected<void, std::string> Close(const Ui::GameUiContext& context, Ui::PanelId id, const Ui::Rect& button)
 {
-    if (!context.world.Mouse().pendingClick ||
-        !Hit(context, x, CastleUi::CloseY, CastleUi::CloseSize, CastleUi::CloseSize))
+    if (!context.world.Mouse().pendingClick || !Hit(context, button))
         return {};
     ConsumeClick(context.world);
     context.world.RequestSound(ClickSound);
@@ -168,12 +191,14 @@ Core::Expected<void, std::string> RegistrationList(const Ui::GameUiContext& cont
 Core::Expected<void, std::string> StepRegistration(const Ui::GameUiContext& context, const CastleStates& states)
 {
     auto& window = states.castle.registration;
-    Cover(context, window.x, window.y);
+    Cover(context, Zone(states, CastleLayer::Registration, "ventana", -1, WindowAt(window.x, window.y)));
     if (context.world.Mouse().leftHeld)
     {
         for (std::int32_t tab = 0; tab < 3; ++tab)
         {
-            if (window.tab == tab || !Hit(context, window.x + 15 + 54 * tab, window.y + 91, 54, 16))
+            if (window.tab == tab ||
+                !Hit(context, Zone(states, CastleLayer::Registration, "solapa-clic", tab,
+                                   {.x = window.x + 15 + 54 * tab, .y = window.y + 91, .width = 54, .height = 16})))
                 continue;
             if (tab == 2)
             {
@@ -199,7 +224,7 @@ Core::Expected<void, std::string> StepRegistration(const Ui::GameUiContext& cont
         if (auto list = RegistrationList(context, states); !list.HasValue())
             return list;
     }
-    return Close(context, Ui::CastleSiegePanel, 475);
+    return Close(context, Ui::CastleSiegePanel, Zone(states, CastleLayer::Registration, "cerrar", -1, CloseAt(475)));
 }
 
 Core::Expected<void, std::string> EnterHunt(const Ui::GameUiContext& context, const CastleStates& states,
@@ -248,10 +273,12 @@ Core::Expected<void, std::string> StepHunt(const Ui::GameUiContext& context, con
     auto& window = states.castle.huntZone;
     if (window.mode == 0)
         return {};
-    Cover(context, window.x, window.y);
+    Cover(context, Zone(states, CastleLayer::Hunt, "ventana", -1, WindowAt(window.x, window.y)));
     if (window.mode == 3)
     {
-        if (context.world.Mouse().pendingClick && Hit(context, window.x + 20, window.y + 115, 150, 24))
+        if (context.world.Mouse().pendingClick &&
+            Hit(context, Zone(states, CastleLayer::Hunt, "casilla-clic", -1,
+                              {.x = window.x + 20, .y = window.y + 115, .width = 150, .height = 24})))
         {
             ConsumeClick(context.world);
             if (auto sent = Send(context, Castle::WriteHuntZoneGate(static_cast<std::uint8_t>(window.allowed ^ 1u)));
@@ -284,7 +311,7 @@ Core::Expected<void, std::string> StepHunt(const Ui::GameUiContext& context, con
     }
     if (Click(context, window.enter))
         return EnterHunt(context, states, answer);
-    return Close(context, Ui::SecondCastleSiegePanel, 475);
+    return Close(context, Ui::SecondCastleSiegePanel, Zone(states, CastleLayer::Hunt, "cerrar", -1, CloseAt(475)));
 }
 
 // 0x6691c0, the tabs; 0x661b60 cancels the window's own dialog.
@@ -513,7 +540,7 @@ Core::Expected<void, std::string> StepSenior(const Ui::GameUiContext& context, c
                                              PanelDialogAnswerer answer)
 {
     const auto& window = states.castle.senior;
-    Cover(context, window.x, window.y);
+    Cover(context, WindowAt(window.x, window.y));
     if (Ui::PanelDialogHandle(context.world.Panels().delegated.panelDialog) != 0)
         return {};
     if (context.world.Mouse().leftHeld)
@@ -541,7 +568,7 @@ Core::Expected<void, std::string> StepSenior(const Ui::GameUiContext& context, c
     }
     if (!stepped.HasValue())
         return stepped;
-    return Close(context, Ui::CastleSiegeListPanel, window.x + 25);
+    return Close(context, Ui::CastleSiegeListPanel, CloseAt(window.x + 25));
 }
 } // namespace
 

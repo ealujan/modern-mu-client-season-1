@@ -315,3 +315,11 @@ local one is the shared build of 6.3; CI's static Linux triplet adds roughly the
   The real client agrees (2026-12-26): 0 px against main's `Main` in 26 states of the cursor and the banner, in the login,
   the selection and the game, on both backends and at both sizes, also at 75 % interface size, and the same packets after
   each click. The cursor of what is not allowed has no state in the real client (nothing sets it): the offscreen tests hold it.
+- **Step 6, the event windows and the castle's registration and hunt (events Tasks 1 to 9, 2026-12-26).**
+  `plaza-del-diablo.rml`, `castillo-de-sangre.rml`, `fichas.rml`, `asedio-registro.rml` and `asedio-caza.rml` are
+  season1 documents drawn at the HUD's stage 18; their ported drawing is deleted. The pixel claim: the art pixel for
+  pixel offscreen, 0 px on OpenGL and SDL GPU (lavapipe), at 1024 × 768 and 1920 × 1080, for every recorded state; the
+  texts vertex by vertex. Their clicks come from the documents' zones. The real client agrees (2026-12-26): 0 px against
+  the base's `Main` in 34 states of Devil Square's and Blood Castle's entrances, the chips' window, the castle's
+  registration and hunt and the Senior's window, on OpenGL and SDL GPU, at 1024 × 768 and 1920 × 1080, also at 75 %
+  interface size, and the same screens and packets after the clicks.
