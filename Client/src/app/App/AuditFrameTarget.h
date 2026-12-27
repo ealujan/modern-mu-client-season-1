@@ -39,5 +39,6 @@ private:
     // The batch's first vertex of the interface; none before the scene's end.
     std::optional<std::size_t> m_mark;
     std::vector<std::optional<Render::TextureSlot>> m_logged;
+    bool m_saidNoSceneEnd = false;
 };
 } // namespace Client::App

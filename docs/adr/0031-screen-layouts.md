@@ -63,7 +63,7 @@ frustum. bernatvadell/muonline draws its UI on a virtual 1,280 × 720 screen.
    the credits lie on Center: the new UI lays its windows out on the canvas's area and reads the mouse from its corner,
    clamped to it (`Ui::MouseInPixels` with a canvas, `NewUi::Step` with a canvas, `NewUiTurn::canvas`), so a
    full-screen window keeps the mouse wherever it is, as in the original. The full-screen windows' darkening covers the
-   whole screen (`Ui::DarkenTheWholeScreen`). The scenes' 3D pass takes the screen's width over the 4:3 rows
+   whole screen (their documents' `canvas="stretch"` shade). The scenes' 3D pass takes the screen's width over the 4:3 rows
    (`ScreenLayout::SceneViewport`), and the backgrounds behind it and the login's sands over it take a fifth canvas,
    Scene, of the same rows and the screen's width; the create preview's pass goes through Center
    (`ScreenLayout::PanelViewport`). The messages go on Left and the notices on Center, as in the game; the login's

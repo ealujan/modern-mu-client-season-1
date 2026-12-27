@@ -1,6 +1,5 @@
 #pragma once
 
-#include "support/GuiAudit.h"
 #include "Core/ILogSink.h"
 #include "Core/Log.h"
 #include "Core/PixelSize.h"
@@ -162,12 +161,6 @@ protected:
     virtual bool HidesTheSiegePanel() const
     {
         return true;
-    }
-    // Whether this script's texts over the scene may come from the text drawer: only a piece that is not a document
-    // yet.
-    virtual PortedTexts TextsOfTheScript() const
-    {
-        return PortedTexts::None;
     }
     // Where a family sets its world after the first steps.
     virtual void TheWorld() {}

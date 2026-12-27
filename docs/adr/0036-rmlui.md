@@ -407,4 +407,7 @@ local one is the shared build of 6.3; CI's static Linux triplet adds roughly the
   present, 1920 x 1080, lavapipe, one backend a run, 50 alternating blocks of 24 frames, three runs, means, load 2.5 to
   3.4): the box costs 0.23 to 0.29 ms more than the deleted drawing, the recovery 0.09 to 0.12 ms. The real client has
   not compared them yet.
+- **The siege's minimap with a moving field (events Task 15).** 400 dots that all move in every frame, against the
+  deleted ported drawing, 50 alternating blocks of 24 frames at 1920 x 1080 on a quiet machine (2026-12-27): OpenGL
+  6.942 to 7.941 ms (+1.00), SDL GPU (lavapipe) 4.139 to 4.693 ms (+0.55). Accepted.
 

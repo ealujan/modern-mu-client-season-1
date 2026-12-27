@@ -248,8 +248,10 @@ void SpriteBatch::Append(const QuadCorners& corners, const std::array<Color, 4>&
                                           from.v, colors[corner]});
     }
 
+    // The last range may not end at the last vertex: DropFrom leaves the vertices it took out.
     const bool continues = !m_commands.empty() && m_commands.back().texture == used &&
-                           m_commands.back().blend == m_blend && m_commands.back().alphaTest == m_alphaTest;
+                           m_commands.back().blend == m_blend && m_commands.back().alphaTest == m_alphaTest &&
+                           m_commands.back().firstVertex + m_commands.back().vertexCount == first;
     if (continues)
     {
         m_commands.back().vertexCount += FanTriangles.size();

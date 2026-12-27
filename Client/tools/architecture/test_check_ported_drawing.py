@@ -45,6 +45,33 @@ class CheckPortedDrawingTests(unittest.TestCase):
         self.assertEqual(code, 1)
         self.assertIn('UNLISTED game/Hud/Window.h', out)
 
+    def test_a_draw_through_a_context_is_found(self):
+        source = 'void F(GameHudContext& context) { Ui::DrawNumber(context.sprites, 1); }\n'
+        code, out = self.run_check({'game/Hud/Window.cpp': source}, HEADER)
+
+        self.assertEqual(code, 1)
+        self.assertIn('UNLISTED game/Hud/Window.cpp', out)
+
+    def test_a_draw_through_a_canvas_is_found(self):
+        for call in ('canvas.sprites.ColorQuad(0, 0, 1, 1);', 'canvas.text.Draw(0, 0, "x", style);'):
+            code, out = self.run_check({'game/Scenes/Window.cpp': f'void F() {{ {call} }}\n'}, HEADER)
+
+            self.assertEqual(code, 1, call)
+            self.assertIn('UNLISTED game/Scenes/Window.cpp', out)
+
+    def test_leaving_the_batch_state_passes(self):
+        source = 'void F(GameHudContext& context) { context.sprites.SetColor({}); }\n'
+
+        self.assertEqual(self.run_check({'game/Hud/Window.cpp': source}, HEADER), (0, ''))
+
+    def test_an_address_outside_the_code_is_bad(self):
+        for address in ('0xff947b', '0x723c18', '0x76bd1d', '5a0000'):
+            row = f'game/Hud/Sands.cpp\tthe sands\t{address}\tthe world\n'
+            code, out = self.run_check({'game/Hud/Sands.cpp': BATCH}, HEADER + row)
+
+            self.assertEqual(code, 1, address)
+            self.assertIn('BAD game/Hud/Sands.cpp', out)
+
     def test_a_row_whose_file_names_neither_is_stale(self):
         code, out = self.run_check({'game/Hud/Sands.cpp': 'int x;\n'}, HEADER + ROW)
 

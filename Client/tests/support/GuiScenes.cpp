@@ -251,7 +251,7 @@ void GuiScene::Audit(std::string_view label) const
     ASSERT_TRUE(frame.sceneEnd.has_value()) << label << ": the frame has no end of the scene to audit after";
     const auto name = [](std::optional<Render::TextureSlot> slot)
     { return slot ? std::format("texture slot {:#x}", slot->value) : std::string("without a texture"); };
-    for (const std::string& found : PortedDrawingAfterTheScene(frame, name, TextsOfTheScript()))
+    for (const std::string& found : PortedDrawingAfterTheScene(frame, name))
         ADD_FAILURE() << label << ": drawn outside the documents: " << found;
 }
 
