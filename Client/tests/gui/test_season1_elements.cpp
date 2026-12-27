@@ -1868,6 +1868,26 @@ TEST_F(Season1ElementsTest, GlyphsThatCannotBeReadDrawNothing)
     EXPECT_EQ(LinesWith("mu-glyphs has no rect"), 1u);
 }
 
+// A miss without its own rectangle would read as the digit 0, "no damage": the element draws nothing.
+TEST_F(Season1ElementsTest, GlyphsWithoutMissRectDrawNothingAndWarnOnce)
+{
+    ASSERT_TRUE(Draw(Xga, R"(<mu-glyphs src="Data/Interface/FontTest.tga" rect="0 0 16 16" )"
+                          R"(glyphs="1 2 32 15 0 1 1 1 1 1"/>)"));
+    DrawAgain(Xga);
+
+    EXPECT_TRUE(m_list.Commands().empty());
+    EXPECT_EQ(LinesWith("mu-glyphs has no miss-rect"), 1u);
+}
+
+TEST_F(Season1ElementsTest, GlyphsWithoutSrcDrawNothingAndWarnOnce)
+{
+    ASSERT_TRUE(Draw(Xga, R"(<mu-glyphs rect="0 0 16 16" miss-rect="0 17 32 15" glyphs="1 2 16 16 0 0 1 1 1 1"/>)"));
+    DrawAgain(Xga);
+
+    EXPECT_TRUE(m_list.Commands().empty());
+    EXPECT_EQ(LinesWith("mu-glyphs has no src"), 1u);
+}
+
 // The bar's arithmetic (Ui::DrawNumber, Ui::DrawHelp and GameHud's quads), on the Hud canvas at 1024 × 768, where a
 // reference unit is 1.6 pixels.
 

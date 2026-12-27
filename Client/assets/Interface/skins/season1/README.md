@@ -358,4 +358,5 @@ model and before the scene ends, so a render scale below 100 % scales it with th
 world's viewport. Its one element is `<mu-glyphs src rect miss-rect mode data-attr-glyphs="glyphs">`: `rect` is the
 digit 0 of the art in texels (each next digit is one width to the right) and `miss-rect` the word of a miss. The game
 places each glyph and gives it its colour; a skin changes the art and the two rectangles. It is one element and not one
-for each digit because of its cost: with the pool full an element each took several milliseconds of every frame.
+for each digit because of its cost: with the pool full an element each took several milliseconds of every frame. Without
+any of `src`, `rect` or `miss-rect` it draws nothing and warns once.

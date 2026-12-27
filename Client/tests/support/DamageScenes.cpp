@@ -130,6 +130,7 @@ DamageFrame FrameOf(const RecordedFrame& shown)
         ++frame.flushesInScene;
         for (const RecordedGuiCommand& drawn : event.guiCommands)
         {
+            frame.scissors.push_back(drawn.command.scissor);
             for (const std::uint32_t index : drawn.indices)
             {
                 frame.vertices.push_back(drawn.vertices[index]);

@@ -12,10 +12,13 @@
 
 #include <gtest/gtest.h>
 
+#include <array>
 #include <bit>
 #include <cstddef>
 #include <cstdint>
+#include <format>
 #include <string>
+#include <utility>
 #include <vector>
 
 // season1's damage numbers against the recorded ones (over the world Task 9): each glyph of the view is drawn as its
@@ -39,18 +42,17 @@ void ExpectTheGlyph(const std::vector<DrawnVertex>& drawn, std::size_t first, co
 {
     const Render::ModelVertex& leftBottom = quad[0];
     const Render::ModelVertex& rightTop = quad[2];
-    const float height = static_cast<float>(screenHeight);
-    const float top = height - glyph.top;
-    const float right = glyph.left + glyph.width;
-    for (std::size_t corner = 0; corner < 6; ++corner)
+    const float top = static_cast<float>(screenHeight) - glyph.top;
+    // The two triangles of the fan: left-top, left-bottom, right-bottom; left-top, right-bottom, right-top.
+    constexpr std::array<std::pair<bool, bool>, 6> Corners{
+        {{true, true}, {true, false}, {false, false}, {true, true}, {false, false}, {false, true}}};
+    for (std::size_t corner = 0; corner < Corners.size(); ++corner)
     {
+        SCOPED_TRACE(std::format("corner {}", corner));
+        const auto [isLeft, isTop] = Corners[corner];
         const DrawnVertex& vertex = drawn[first + corner];
-        const float x = std::bit_cast<float>(vertex.bits[0]);
-        const float y = std::bit_cast<float>(vertex.bits[1]);
-        const bool isLeft = x == glyph.left;
-        const bool isTop = y == top;
-        EXPECT_TRUE(isLeft || x == right) << name;
-        EXPECT_NEAR(y, isTop ? top : top - glyph.height, 0.001f) << name;
+        EXPECT_EQ(std::bit_cast<float>(vertex.bits[0]), isLeft ? glyph.left : glyph.left + glyph.width) << name;
+        EXPECT_NEAR(std::bit_cast<float>(vertex.bits[1]), isTop ? top : top - glyph.height, 0.001f) << name;
         EXPECT_EQ(vertex.bits[2], Bits(isLeft ? leftBottom.uv.x : rightTop.uv.x)) << name;
         EXPECT_EQ(vertex.bits[3], Bits(isTop ? rightTop.uv.y : leftBottom.uv.y)) << name;
         EXPECT_EQ(vertex.color, (std::array{Bits(glyph.tint.red), Bits(glyph.tint.green), Bits(glyph.tint.blue),
