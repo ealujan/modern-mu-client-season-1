@@ -380,6 +380,13 @@ each `kind` and six for the talk cursor's frames; a rule for `mu-img` resizes it
 game). The banner is 166 x 90 screen pixels at any interface size. The real client showed 0 px of difference in 26
 states of both, on OpenGL and SDL GPU, at 1024 x 768 and 1920 x 1080.
 
+The labels over the world have their documents, `textos-del-mundo.rml` (the queued 3D texts), `nombres.rml` (the picked
+monster's name and the floor items' names) and `barras-de-vida.rml` (the life stone's bars), all on the model
+`worldLabels`, with their colors in `etiquetas.rcss`. The game draws the labels with them. The floor items' names are
+one `mu-labels` element (`cache="labels"`): a `<span class="nombre-piso" kind="..."/>` child for each kind of name gives
+its `mu-text-color`, `mu-background` and `mu-tint`. They match the ported drawing they replaced: every recorded state,
+the art pixel for pixel offscreen, 0 px on OpenGL and on SDL GPU (lavapipe), at 1024 x 768 and 1920 x 1080.
+
 ## The event windows and the castle's
 
 Devil Square's and Blood Castle's entrances are `plaza-del-diablo.rml` and `castillo-de-sangre.rml`, the chips' window
@@ -394,10 +401,3 @@ vertex.
 The event windows and the castle's registration and hunt look and answer in the real client as they did when the game
 drew them: 0 px in 34 states, both backends, both sizes. So do the trade (9 states), the personal shops (5) and Senior's
 window (12).
-
-The labels over the world have their documents, `textos-del-mundo.rml` (the queued 3D texts), `nombres.rml` (the picked
-monster's name and the floor items' names) and `barras-de-vida.rml` (the life stone's bars), all on the model
-`worldLabels`, with their colors in `etiquetas.rcss`. The game draws the labels with them. The floor items' names are
-one `mu-labels` element (`cache="labels"`): a `<span class="nombre-piso" kind="..."/>` child for each kind of name gives
-its `mu-text-color`, `mu-background` and `mu-tint`. They match the ported drawing they replaced: every recorded state,
-the art pixel for pixel offscreen, 0 px on OpenGL and on SDL GPU (lavapipe), at 1024 x 768 and 1920 x 1080.

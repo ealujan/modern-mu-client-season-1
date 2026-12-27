@@ -35,6 +35,7 @@
 #include <cstdint>
 #include <format>
 #include <memory>
+#include <iterator>
 #include <optional>
 #include <string>
 #include <string_view>
@@ -302,44 +303,6 @@ public:
         position.z += height;
         Combat::CreateDamageNumber(*m_world, position, 120, {1.0f, 1.0f, 1.0f}, 20.0f, false);
     }
-    // What the next frame draws over the world.
-    [[nodiscard]] OverTheWorld OverTheWorldOfAFrame()
-    {
-        Run("measured");
-        const RecordedFrame& frame = m_target.frames.back();
-        OverTheWorld drawn;
-        std::size_t flush = 0;
-        for (std::size_t event = 0; event < frame.events.size(); ++event)
-        {
-            if (frame.events[event].kind != FrameEvent::Kind::GuiFlush)
-                continue;
-            const std::vector<RecordedGuiCommand>& commands = frame.events[event].guiCommands;
-            const auto names = std::ranges::count_if(
-                commands, [](const RecordedGuiCommand& one)
-                { return one.command.texture.has_value() && IsALabelsText(*one.command.texture); });
-            // The numbers are the flush before the scene ends.
-            if (event < frame.sceneEnd.value_or(0))
-            {
-                drawn.damage = flush;
-                drawn.damageBox = BoxOf(commands);
-            }
-            else if (DrawsABar(commands))
-            {
-                drawn.bar = flush;
-                drawn.barBox = BoxOf(commands);
-            }
-            else if (names == 1)
-                drawn.texts = flush;
-            else if (names == 2)
-            {
-                drawn.names = flush;
-                for (const RecordedGuiCommand& one : commands)
-                    drawn.nameBoxes.push_back(BoxOf({one}));
-            }
-            ++flush;
-        }
-        return drawn;
-    }
     [[nodiscard]] static CanvasBox BoxOf(const std::vector<RecordedGuiCommand>& commands)
     {
         CanvasBox box{.left = 1e9f, .bottom = 1e9f, .right = -1e9f, .top = -1e9f};
@@ -355,6 +318,77 @@ public:
             }
         }
         return box;
+    }
+    // An image's draw: its texture and its box.
+    using ImageDraw = std::array<float, 5>;
+    [[nodiscard]] static ImageDraw DrawOf(const RecordedGuiCommand& one)
+    {
+        const CanvasBox box = BoxOf({one});
+        return {static_cast<float>(one.command.texture->value), box.left, box.bottom, box.right, box.top};
+    }
+    // The images that the next frame draws, the labels' texts left out.
+    [[nodiscard]] std::vector<ImageDraw> ImagesOfAFrame()
+    {
+        Run("measured");
+        std::vector<ImageDraw> images;
+        for (const FrameEvent& event : m_target.frames.back().events)
+        {
+            for (const RecordedGuiCommand& one : event.guiCommands)
+            {
+                if (one.command.texture.has_value() && !IsALabelsText(*one.command.texture))
+                    images.push_back(DrawOf(one));
+            }
+        }
+        return images;
+    }
+    // What the next frame draws over the world. A number is an image draw that `before`, a frame without numbers, did
+    // not have: the digits' atlas is the HUD's too, so its texture alone does not say it.
+    [[nodiscard]] OverTheWorld OverTheWorldOfAFrame(const std::vector<ImageDraw>& before)
+    {
+        Run("measured");
+        const RecordedFrame& frame = m_target.frames.back();
+        OverTheWorld drawn;
+        std::size_t flush = 0;
+        for (const FrameEvent& event : frame.events)
+        {
+            if (event.kind != FrameEvent::Kind::GuiFlush)
+                continue;
+            ReadTheFlush(event.guiCommands, flush, before, drawn);
+            ++flush;
+        }
+        return drawn;
+    }
+    static void ReadTheFlush(const std::vector<RecordedGuiCommand>& commands, std::size_t flush,
+                             const std::vector<ImageDraw>& before, OverTheWorld& drawn)
+    {
+        std::vector<RecordedGuiCommand> numbers;
+        std::ranges::copy_if(commands, std::back_inserter(numbers),
+                             [&before](const RecordedGuiCommand& one)
+                             {
+                                 return one.command.texture.has_value() && !IsALabelsText(*one.command.texture) &&
+                                        std::ranges::find(before, DrawOf(one)) == before.end();
+                             });
+        if (!numbers.empty())
+        {
+            drawn.damage = flush;
+            drawn.damageBox = BoxOf(numbers);
+        }
+        const auto names =
+            std::ranges::count_if(commands, [](const RecordedGuiCommand& one)
+                                  { return one.command.texture.has_value() && IsALabelsText(*one.command.texture); });
+        if (DrawsABar(commands))
+        {
+            drawn.bar = flush;
+            drawn.barBox = BoxOf(commands);
+        }
+        else if (names == 1)
+            drawn.texts = flush;
+        else if (names == 2)
+        {
+            drawn.names = flush;
+            for (const RecordedGuiCommand& one : commands)
+                drawn.nameBoxes.push_back(BoxOf({one}));
+        }
     }
     [[nodiscard]] BatchHandOff BatchNow() const
     {
@@ -793,10 +827,16 @@ OverTheWorld ReadTheOrderOverTheWorld()
     scene.ZenPile({HeroCell.x, static_cast<std::uint8_t>(HeroCell.y + 1)}, 6, 45);
     scene.Key(Input::Key::AltLeft, true);
     scene.Frames(2);
-    scene.QueueAText("Kalima");
-    scene.QueueABar(25.0f);
+    const auto queueTheLabels = [&scene]
+    {
+        scene.QueueAText("Kalima");
+        scene.QueueABar(25.0f);
+    };
+    queueTheLabels();
+    const auto before = scene.ImagesOfAFrame();
+    queueTheLabels();
     scene.NumberAtTheHero(-62.0f);
-    drawn = scene.OverTheWorldOfAFrame();
+    drawn = scene.OverTheWorldOfAFrame(before);
     scene.Stop();
     return drawn;
 }
