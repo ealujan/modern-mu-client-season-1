@@ -365,6 +365,14 @@ void FloorSwordWithLuck(HudWorld& world, LabelInputs& inputs)
     DropWithAlt(world, inputs, sword);
 }
 
+// The monster picked with Alt's names on: a gold pile and, after it, a name without a colour of its own.
+void MonsterWithAlt(HudWorld& world, LabelInputs& inputs)
+{
+    PickAMonster(world, "Arana");
+    inputs.altDown = true;
+    Drop(world, std::array{ZenAt(40, 30), ItemAt(Codes::Ale, 1, 80, 60)});
+}
+
 // A name without a colour of its own, first of all: the white that the hover sets.
 void FloorUnpaintedFirst(HudWorld& world, LabelInputs& inputs)
 {
@@ -550,6 +558,7 @@ constexpr std::array Stages{
     Staged{{"monstruo-normal", Names, "monstruo", ""}, &Monster, true},
     Staged{{"monstruo-260-largo", Names, "", "monstruo-260"}, &LongMonster260},
     Staged{{"monstruo-260-once", Names, "", "monstruo-260-largo"}, &ElevenLetterMonster260},
+    Staged{{"monstruo-con-alt", Names, "", "monstruo"}, &MonsterWithAlt},
     Staged{{"piso-zen", Names, "", "monstruo"}, &FloorZen},
     Staged{{"piso-joya", Names, "", "piso-zen"}, &FloorJewel},
     Staged{{"piso-arcangel", Names, "", "piso-joya"}, &FloorArchangel},
