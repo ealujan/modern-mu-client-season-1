@@ -1,11 +1,12 @@
 <rml>
 <head>
     <link type="text/rcss" href="../season1/crywolf.rcss"/>
-    <!-- A skin that moves the Yes 100 units left and the No 100 right. Nothing else differs from
+    <!-- A skin that moves the Yes 100 units left, the No 100 right and the OK 100 right. Nothing else differs from
          season1's. -->
     <style>
         body #accept { left: 150dp; }
         body #refuse { left: 430dp; }
+        body #ok { left: 390dp; }
     </style>
 </head>
 <body data-model="crywolf">

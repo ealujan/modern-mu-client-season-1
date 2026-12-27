@@ -307,6 +307,30 @@ TEST_F(NoticeViewsTest, TheOutcomesButtonLightsInsideItsHalfOpenBox)
     }
 }
 
+// The button lights inside the document's "aceptar" from its first draw after the opening; before it, the original's.
+TEST_F(NoticeViewsTest, TheOutcomesButtonFollowsItsZone)
+{
+    world->GuildBattle().guildWarOutcome.firstName[0] = 'A';
+    Events().noticeZones.Set(
+        [](std::string_view name, int) -> std::optional<Client::Ui::Rect>
+        { return name == "aceptar" ? Client::Ui::Rect{100, 50, 70, 20} : Client::Ui::Rect{500, 0, 10, 10}; });
+    const auto litAt = [this](int x, int y)
+    {
+        Restart();
+        mouse = {x, y};
+        EXPECT_TRUE(Time().HasValue());
+        return time.has_value() && time->okLit;
+    };
+    EXPECT_TRUE(litAt(285, 280));
+    EXPECT_FALSE(litAt(100, 50));
+    Events().noticeZones.Drawn();
+    EXPECT_TRUE(litAt(100, 50));
+    EXPECT_TRUE(litAt(169, 69));
+    EXPECT_FALSE(litAt(170, 50));
+    EXPECT_FALSE(litAt(100, 70));
+    EXPECT_FALSE(litAt(285, 280));
+}
+
 // The time and the frame take the batch they find; after an outcome it is white and without blend, after a time alone
 // it stays.
 TEST_F(NoticeViewsTest, TheEventTimeTakesTheBatchItFinds)

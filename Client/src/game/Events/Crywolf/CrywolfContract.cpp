@@ -63,13 +63,11 @@ constexpr std::array<Tables::ModelSlot, 3> RefusedPets{ItemModels::HornOfUnilia,
 constexpr std::uint16_t FirstAltarType = Actors::FirstCrywolfAltarType;
 constexpr std::uint16_t LastAltarType = Actors::LastCrywolfAltarType;
 
-// Whether the mouse is inside the button's box, without the edges.
-bool Over(const ContractWindowContext& context, std::string_view zone, Ui::Rect original, std::int32_t x,
-          std::int32_t y)
+// The button's box as its window stands now.
+Ui::Rect BoxOf(const ContractWindowContext& context, std::string_view zone, Ui::Rect original)
 {
-    const Ui::Rect box =
-        DrawnBoxOr(context.events, CrywolfLayer::Contract, context.world.Crywolf().ui.contractOpenings, zone, original);
-    return StrictlyInside(box, x, y);
+    return DrawnBoxOr(context.events, CrywolfLayer::Contract, context.world.Crywolf().ui.contractOpenings, zone,
+                      original);
 }
 
 // A window of another kind keeps the original's boxes until its document draws it.
@@ -173,8 +171,11 @@ Result StepTheContractWindow(const ContractWindowContext& context)
     const std::int32_t y = context.mouseY;
     if (ui.byte723a44 == QuestionWindow)
     {
+        // Both boxes are read before the No: the window it opens has not been drawn.
+        const Ui::Rect refuse = BoxOf(context, RefuseZone, ContractRefuseBox);
+        const Ui::Rect accept = BoxOf(context, AcceptZone, ContractAcceptBox);
         // 0x435c6b..0x435cb4: the No.
-        if (Over(context, RefuseZone, ContractRefuseBox, x, y) && mouse.leftHeld)
+        if (StrictlyInside(refuse, x, y) && mouse.leftHeld)
         {
             ui.dwords723bdc[0] = RefusePushed;
             if (auto shown =
@@ -183,7 +184,7 @@ Result StepTheContractWindow(const ContractWindowContext& context)
                 return shown;
         }
         // 0x435cb7..0x435cec: the Yes; with the mouse over it and the button up, nothing.
-        if (Over(context, AcceptZone, ContractAcceptBox, x, y))
+        if (StrictlyInside(accept, x, y))
         {
             if (!mouse.leftHeld)
                 return {};
@@ -213,7 +214,8 @@ Result StepTheContractWindow(const ContractWindowContext& context)
         return {};
     }
     // 0x4361dc..0x436216: the OK.
-    if (ui.byte723a44 == NoticeWindow && Over(context, ConfirmZone, ContractConfirmBox, x, y) && mouse.leftHeld)
+    if (ui.byte723a44 == NoticeWindow && StrictlyInside(BoxOf(context, ConfirmZone, ContractConfirmBox), x, y) &&
+        mouse.leftHeld)
     {
         mouse.leftHeld = false;
         mouse.pendingClick = false;

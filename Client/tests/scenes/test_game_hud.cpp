@@ -2139,10 +2139,11 @@ TEST_F(GameHudTest, TheBarIsDrawnAtItsFourPoints)
     world.States().events.crywolfPorts = nullptr;
 
     ASSERT_TRUE(drawn.HasValue()) << drawn.Error();
-    const std::vector<std::pair<std::string_view, std::size_t>> expected{
-        {"Fondo", 0},        {"Crywolf interface", 0}, {"chat input", 0}, {"Medidores", 0},
-        {"battle skill", 0}, {"3D items", 0},          {"Barra", 0},      {"icons", 0},
-        {"Frente", 0},       {"keypad", 0}};
+    const std::vector<std::pair<std::string_view, std::size_t>> expected{{"Fondo", 0},        {"Crywolf interface", 0},
+                                                                         {"chat input", 0},   {"Medidores", 0},
+                                                                         {"battle skill", 0}, {"3D items", 0},
+                                                                         {"Barra", 0},        {"icons", 0},
+                                                                         {"Frente", 0},       {"keypad", 0}};
     ASSERT_TRUE(std::ranges::equal(points, expected, {}, &std::pair<std::string_view, std::size_t>::first,
                                    &std::pair<std::string_view, std::size_t>::first))
         << ::testing::PrintToString(points);

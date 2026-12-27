@@ -1,0 +1,61 @@
+<rml>
+<head>
+    <link type="text/rcss" href="../season1/evento-avisos.rcss"/>
+    <!-- A skin that moves the outcome's button 100 units left and its click zone 100 right and 50 up. Nothing else
+         differs from season1's. -->
+    <style>
+        body #ok { left: 185dp; }
+        body #ok-click { left: 385dp; top: 212dp; }
+    </style>
+</head>
+<body data-model="avisos">
+<!-- 0x5a7eb0: the event time and its white shadow, in the colour that the HUD left. -->
+<div data-if="eventTime != ''">
+    <mu-text font="bigbold" align="center" background="00000000" style="top: 350dp;" data-style-left="center + 'dp'"
+             data-attr-mode="blend" data-attr-tint="tint"
+             data-attr-text-color="eventKind == 'ultimo' ? 'ff0affff' : 'ff0a0aff'" data-attr-text="eventTime"/>
+    <mu-text font="bigbold" align="center" background="00000000" text-color="ffffffff" style="top: 351dp;"
+             data-style-left="(center + 1) + 'dp'" data-attr-mode="blend" data-attr-tint="tint"
+             data-attr-text="eventTime"/>
+</div>
+<!-- The war's outcome (F3 24): the frame, the texts and the button added over it, and the button's click zone. -->
+<div data-if="outcomeShown">
+    <mu-img class="frame-edge" style="top: 120dp;" src="Data/Interface/Message_box2.jpg" data-attr-mode="blend"
+            data-attr-tint="tint" uv="0 0 0.5859375 0.625"/>
+    <mu-img class="frame-row" style="top: 125dp;" src="Data/Interface/Message_box1.jpg" data-attr-mode="blend"
+            data-attr-tint="tint" uv="0 0 0.83203125 0.625"/>
+    <mu-img class="frame-row" style="top: 165dp;" src="Data/Interface/Message_box1.jpg" data-attr-mode="blend"
+            data-attr-tint="tint" uv="0 0 0.83203125 0.625"/>
+    <mu-img class="frame-row" style="top: 205dp;" src="Data/Interface/Message_box1.jpg" data-attr-mode="blend"
+            data-attr-tint="tint" uv="0 0 0.83203125 0.625"/>
+    <mu-img class="frame-row" style="top: 245dp;" src="Data/Interface/Message_box1.jpg" data-attr-mode="blend"
+            data-attr-tint="tint" uv="0 0 0.83203125 0.625"/>
+    <mu-img class="frame-row" style="top: 285dp;" src="Data/Interface/Message_box1.jpg" data-attr-mode="blend"
+            data-attr-tint="tint" uv="0 0 0.83203125 0.625"/>
+    <mu-img class="frame-edge" style="top: 325dp;" src="Data/Interface/Message_box2.jpg" data-attr-mode="blend"
+            data-attr-tint="tint" uv="0 0 0.5859375 0.625"/>
+    <mu-text id="outcome-title" font="bigbold" mode="additive" text-color="fffff0c8" data-attr-background="background"
+             data-attr-text="outcomeTitle"/>
+    <mu-text id="versus" font="bigbold" mode="additive" text-color="ff0affff" data-attr-background="background"
+             data-attr-text="versus"/>
+    <mu-text class="name" font="bigbold" mode="additive" text-color="ffffffff" data-attr-background="background"
+             data-if="name0 != ''" data-style-left="nameLeft0 + 'dp'" data-attr-text="name0"/>
+    <mu-text class="name" font="bigbold" mode="additive" text-color="ffffffff" data-attr-background="background"
+             data-if="name1 != ''" data-style-left="nameLeft1 + 'dp'" data-attr-text="name1"/>
+    <mu-text class="score" style="left: 215dp;" font="bigbold" mode="additive" text-color="ffffffff"
+             data-attr-background="background" data-attr-text="score0"/>
+    <mu-text class="score" style="left: 385dp;" font="bigbold" mode="additive" text-color="ffffffff"
+             data-attr-background="background" data-attr-text="score1"/>
+    <div data-for="line : verdict">
+        <mu-text class="verdict" font="bigbold" mode="additive" data-style-left="line.left + 'dp'"
+                 data-attr-text-color="line.kind == 'empate' ? 'ff0affff' : (line.kind == 'primero' ? '0a0affff' : 'ff0a0aff')"
+                 data-attr-background="background" data-attr-text="line.text"/>
+    </div>
+    <div id="ok" mu-zone="aceptar">
+        <mu-img id="ok-art" mode="additive" uv="0 0 0.546875 0.625"
+                data-attr-src="okLit ? 'Data/Interface/ok2.jpg' : 'Data/Interface/ok.jpg'"/>
+    </div>
+    <div id="ok-click" mu-zone="aceptar-clic"></div>
+</div>
+</body>
+</rml>

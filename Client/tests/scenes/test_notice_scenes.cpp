@@ -8,6 +8,11 @@
 #include "Social/DuelView.h"
 #include "Tables/ItemCode.h"
 #include "Ui/Dialogs.h"
+#include "Render/ScreenLayout.h"
+#include "Ui/FriendWindows.h"
+#include "Ui/OldWindowRuntime.h"
+#include "Ui/OldWindows.h"
+#include "support/LetterMeasure.h"
 #include "support/FakeTextureStore.h"
 #include "support/GoldenDir.h"
 #include "support/GuiParity.h"
@@ -24,6 +29,7 @@
 
 #include <algorithm>
 #include <array>
+#include <bit>
 #include <charconv>
 #include <cstddef>
 #include <cstdint>
@@ -219,6 +225,51 @@ constexpr std::array<std::string_view, 4> TextFrames{"cuenta-01-0s", "cuenta-04-
 class NoticeFrameTest : public NoticeRecordingTest
 {
 protected:
+    // The GUI draws of the last frames whose texts hold `text`, by their place in m_guiPoints.
+    [[nodiscard]] std::vector<std::size_t> PointsWith(const std::string& text) const
+    {
+        std::vector<std::size_t> points;
+        for (std::size_t at = 0; at < m_guiPoints.size(); ++at)
+        {
+            if (std::ranges::any_of(m_guiPoints[at].texts, [&text](const std::string& drawn)
+                                    { return drawn.find(Client::Tests::Escaped(text)) != std::string::npos; }))
+                points.push_back(at);
+        }
+        return points;
+    }
+
+    static RecordedCase RecordedQuadsOf(std::string_view name, Client::Core::PixelSize screen)
+    {
+        const std::vector<RecordedCase> quads = Client::Tests::ReadRecordedCases(DataOf("quads.txt"));
+        const std::string root = Client::Tests::RootOf(std::string(name));
+        const auto found = std::ranges::find_if(quads, [&root, screen](const RecordedCase& one)
+                                                { return one.name == root && one.screen == screen; });
+        return found == quads.end() ? RecordedCase{} : *found;
+    }
+
+    static BatchHandOff HandOffNamed(const std::vector<RecordedCase>& cases, std::string_view name,
+                                     Client::Core::PixelSize screen)
+    {
+        const auto found = std::ranges::find_if(cases, [name, screen](const RecordedCase& one)
+                                                { return one.name == name && one.screen == screen; });
+        EXPECT_NE(found, cases.end()) << name;
+        return found == cases.end() ? BatchHandOff{} : found->handOff;
+    }
+
+    // The real friends window (0x491080).
+    void OpenTheFriends()
+    {
+        const Client::Tests::LetterMeasure letters;
+        const Client::Ui::OldWindowTexts texts{.notice = "Aviso", .question = "Pregunta", .yes = "Si", .no = "No"};
+        const Client::Ui::OldWindowMeasure measure{
+            .measure = letters, .dcFont = Client::Render::Text::FontKind::Normal, .screen = {640, 480}};
+        const Client::Ui::OldWindowStepView view{.texts = &texts, .measure = &measure};
+        const auto opened = Client::Ui::OpenTheFriendsWindow(MutableWorld().OldWindows(), Client::Ui::FriendsWindowX,
+                                                             Client::Ui::FriendsWindowY,
+                                                             Client::Ui::OldWindowGlobalsOf(MutableWorld()), view);
+        ASSERT_TRUE(opened.HasValue()) << opened.Error();
+    }
+
     void PlayADocumentFrame(std::string_view name, Client::Core::PixelSize screen,
                             const std::vector<RecordedCase>& recorded)
     {
@@ -358,6 +409,141 @@ TEST_F(NoticeFrameTest, TheRealFramesGiveCrywolfsDocumentsTheRecordedBatch)
             ASSERT_NO_FATAL_FAILURE(PlayADocumentFrame(name, screen, recorded));
         }
     }
+}
+
+// The countdown is on the left of a wide screen, where the recording's drawing put it.
+TEST_F(NoticeFrameTest, TheCountdownStaysOnTheLeftOnAWideScreen)
+{
+    constexpr Client::Core::PixelSize Wide{1920, 1080};
+    const Client::Render::ScreenLayout layout = Client::Render::ScreenLayout::For(Wide);
+    ASSERT_NE(layout.Transform(Client::Render::Canvas::Left).X(10.0f),
+              layout.Transform(Client::Render::Canvas::Hud).X(10.0f));
+    m_target.SetScreen(Wide);
+    m_gui->Resize(Wide);
+    const NoticeState& state = StateNamed("cuenta-01-0s");
+    state.open(*this);
+    const std::vector<std::string> texts = TextsIn(DrawThePiece(state.piece, Wide).after);
+    ASSERT_FALSE(texts.empty());
+    state.open(*this);
+    m_guiPoints.clear();
+    Run("drawn");
+    const std::vector<std::size_t> points = PointsWith(texts.front());
+    ASSERT_EQ(points.size(), 1u);
+    const RecordedCase recorded = RecordedQuadsOf("cuenta-01-0s", Wide);
+    ASSERT_FALSE(recorded.vertices.empty());
+    EXPECT_EQ(std::bit_cast<std::uint32_t>(m_guiPoints[points.front()].firstX), recorded.vertices.front().bits[0]);
+}
+
+// The event time and the outcome: one draw after the HUD's and before the old windows', which gets the recorded batch
+// and leaves it white and opaque; without a time, its first vertex is the frame's recorded left.
+TEST_F(NoticeFrameTest, TheEventTimeDrawsAfterTheHudAndBeforeTheOldWindows)
+{
+    const std::vector<RecordedCase> handOffs = Client::Tests::ReadRecordedCases(DataOf("handoff.txt"));
+    for (const Client::Core::PixelSize screen : Screens)
+    {
+        SCOPED_TRACE(screen.width);
+        m_target.SetScreen(screen);
+        m_gui->Resize(screen);
+        const NoticeState& timed = StateNamed("guerra-con-tiempo");
+        timed.open(*this);
+        const std::vector<std::string> texts = TextsIn(DrawThePiece(timed.piece, screen).after);
+        ASSERT_FALSE(texts.empty());
+        std::vector<std::string> without;
+        for (const bool friends : {false, true})
+        {
+            timed.open(*this);
+            if (friends)
+                OpenTheFriends();
+            m_guiPoints.clear();
+            Run("drawn");
+            const std::vector<std::size_t> points = PointsWith(texts.front());
+            ASSERT_EQ(points.size(), 1u);
+            ASSERT_GT(points.front(), 0u) << "the HUD draws first";
+            if (!friends)
+            {
+                for (const auto& point : m_guiPoints)
+                    without.insert(without.end(), point.texts.begin(), point.texts.end());
+                continue;
+            }
+            ASSERT_LT(points.front() + 1, m_guiPoints.size());
+            // The window's own texts are drawn after the event time, not before.
+            std::size_t windows = 0;
+            for (std::size_t at = 0; at < m_guiPoints.size(); ++at)
+            {
+                for (const std::string& text : m_guiPoints[at].texts)
+                {
+                    if (std::ranges::find(without, text) != without.end())
+                        continue;
+                    EXPECT_GT(at, points.front()) << text;
+                    ++windows;
+                }
+            }
+            EXPECT_GT(windows, 0u) << "the old window draws nothing";
+            // Closed again for the next size.
+            Client::Ui::ResetTheOldWindows(MutableWorld().OldWindows(), MutableWorld().GameUi().pressedButton);
+            const BatchHandOff before = m_guiPoints[points.front()].handOff;
+            const BatchHandOff next = m_guiPoints[points.front() + 1].handOff;
+            EXPECT_EQ(before, HandOffNamed(handOffs, "before frame guerra-gana-el-primero", screen));
+            EXPECT_EQ(next, HandOffNamed(handOffs, "after frame guerra-gana-el-primero", screen));
+        }
+
+        const NoticeState& outcome = StateNamed("guerra-gana-el-primero");
+        outcome.open(*this);
+        const std::vector<std::string> only = TextsIn(DrawThePiece(outcome.piece, screen).after);
+        ASSERT_FALSE(only.empty());
+        outcome.open(*this);
+        m_guiPoints.clear();
+        Run("drawn");
+        const std::vector<std::size_t> points = PointsWith(only.front());
+        ASSERT_EQ(points.size(), 1u);
+        const RecordedCase recorded = RecordedQuadsOf("guerra-gana-el-primero", screen);
+        ASSERT_FALSE(recorded.vertices.empty());
+        EXPECT_EQ(std::bit_cast<std::uint32_t>(m_guiPoints[points.front()].firstX), recorded.vertices.front().bits[0]);
+    }
+}
+
+class MovedNoticeTest : public NoticeScene
+{
+protected:
+    std::string SkinName() const override
+    {
+        return "movida";
+    }
+};
+
+// The outcome's button and its click follow the document's zones, through the scene's own ports.
+TEST_F(MovedNoticeTest, TheOutcomesButtonAndItsClickFollowTheDocument)
+{
+    StateNamed("guerra-gana-el-primero").open(*this);
+    MutableWorld().GuildBattle().timeValue = 300;
+    Run("drawn");
+    const Client::Events::NoticePorts* const own = MutableWorld().States().events.noticePorts;
+    std::optional<bool> lit;
+    Client::Events::NoticePorts read;
+    read.show = [&](Client::Events::NoticeLayer layer, const Client::Events::NoticeViews& views)
+    {
+        if (views.time != nullptr)
+            lit = views.time->okLit;
+        own->show(layer, views);
+    };
+    MutableWorld().States().events.noticePorts = &read;
+    const auto hover = [this, &lit](float x, float y)
+    {
+        lit.reset();
+        static_cast<void>(Play(ScenePress{
+            .gesture = Gesture::Hover, .canvas = Client::Render::Canvas::Hud, .reference = {x, y}, .note = "hover"}));
+        return lit.value_or(false);
+    };
+    EXPECT_TRUE(hover(220.5f, 290.5f));
+    EXPECT_FALSE(hover(320.5f, 290.5f));
+    MutableWorld().States().events.noticePorts = own;
+
+    MutableWorld().Dialogs().current = 0xa7;
+    StepTheDialog(320, 270);
+    EXPECT_EQ(MutableWorld().GuildBattle().timeValue, 300);
+    StepTheDialog(420, 220);
+    EXPECT_EQ(MutableWorld().GuildBattle().timeValue, 0);
+    EXPECT_TRUE(MutableWorld().Mouse().pendingClick);
 }
 
 // Two states look the same only if one says it is the other's twin, and a declared twin is one.

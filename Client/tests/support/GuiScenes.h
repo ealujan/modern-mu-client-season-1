@@ -46,7 +46,7 @@ namespace Client::Tests
 // The repository's skins, with a text after one file's own (a rule that moves a zone or a window), and the skins of the
 // GUI tests' own data (tests/gui/data/skins: movida), which only answer for what the repository's lack. The skin movida
 // is season1 with its own documents in place of season1's: a skin brings a family whole (GuiHost::OpenSet), so the
-// documents its folder lacks are read from season1's.
+// documents its folder lacks are read from season1's. So is cambiada, which only swaps two buttons.
 class GuiSkins final : public Gui::ISkinFiles
 {
 public:
@@ -57,7 +57,7 @@ public:
     [[nodiscard]] bool HasFolder(std::string_view path) const override;
 
 private:
-    // The path in season1 of a file of movida; the path itself for another skin's.
+    // The path in season1 of a file of movida or cambiada; the path itself for another skin's.
     [[nodiscard]] static std::string Season1sOf(std::string_view path);
 
     Gui::FolderSkinFiles m_files{RepoDataDir().parent_path() / "Interface"};
