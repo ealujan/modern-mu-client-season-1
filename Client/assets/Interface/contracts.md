@@ -2115,6 +2115,26 @@ Notes:
 | `first` | string |
 | `secondShown` | bool |
 | `second` | string |
+| `panelShown` | bool |
+| `x` | int |
+| `y` | int |
+| `zoom` | int |
+| `panelTint` | string |
+| `rowTint` | string |
+| `mapMode` | string |
+| `mapUv` | string |
+| `percent` | int |
+| `dotPoints` | string |
+| `memberPoints` | string |
+| `hands` | list of records (left, top, number, art, width, height, uv, tint, digits) |
+| `marks` | list of records (left, top, number, art, width, height, uv, tint, digits) |
+| `commander` | bool |
+| `rows` | list of records (number, chosen, width, height, uv) |
+| `menuShown` | bool |
+| `menuTop` | int |
+| `menuLit0` | bool |
+| `menuLit1` | bool |
+| `menuLit2` | bool |
 
 Zones:
 
@@ -2127,6 +2147,13 @@ Zones:
 - `icono`
 - `subir`
 - `bajar`
+- `panel`
+- `mapa`
+- `zoom`
+- `opacidad`
+- `opacidad-clic`
+- `fila`
+- `orden`
 - `ayuda`
 
 Notes:
@@ -2147,6 +2174,14 @@ Notes:
   game clicks) and `cerrar`; the skill's `barra` (where the wheel and the arrows count), `icono` (its tooltip
   goes 30 to its right and 65 under its top), `subir`, `bajar` and `ayuda` (where the mouse shows the help). A
   box a document lacks stays the original's.
+- The minimap: `x` and `y` are its corner and `mapUv` the map's crop. `dotPoints` (the actors and the hero) and
+  `memberPoints` are `mu-dots`' points, a dot's colour the number of its kind: `neutral`, `amigo`, `enemigo`,
+  `npc`, `heroe`, `miembro`, `miembro-1`, `miembro-2` and `miembro-sin-color` (white at the panel's alpha).
+  `panelTint` is white at that alpha and `rowTint` a row's that is not chosen. A mark (and
+  the one in the hand, `hands`) has its `art`, empty past the order 7, its `uv`, its `tint` and the size of its
+  number's `digits`; a row says whether it is `chosen`, with its highlight's size and `uv`.
+- Zones of the minimap: `panel` (over it the mouse is on the interface), `mapa` (moved, not resized: its side
+  is the map's scale), `zoom`, `opacidad` (the figure), `opacidad-clic`, `fila` (0 to 6) and `orden` (0 to 2).
 
 ## cursor
 

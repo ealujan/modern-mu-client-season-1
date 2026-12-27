@@ -15,6 +15,7 @@
 #include <cstdint>
 #include <memory>
 #include <string>
+#include <string_view>
 #include <utility>
 #include <vector>
 
@@ -22,8 +23,13 @@
 namespace Client::Tests
 {
 // The art the documents name, as the game's texture sets load it.
-inline constexpr std::array<std::uint16_t, 15> SiegeArtSlots{0x01,  0x104, 0x105, 0xf0,  0x115, 0x116, 0x117, 0x118,
-                                                             0x12b, 0x649, 0x65f, 0x665, 0x666, 0x669, 0x6a3};
+inline constexpr std::array<std::uint16_t, 24> SiegeArtSlots{0x01,  0x104, 0x105, 0xf0,  0x115, 0x116, 0x117, 0x118,
+                                                             0x12b, 0x649, 0x65f, 0x665, 0x666, 0x669, 0x6a3, 0x69d,
+                                                             0x69f, 0x6a0, 0x6a1, 0x6a2, 0x6a4, 0x6a5, 0x6a6, 0x6a7};
+
+// The recordings name the minimap's map by its slot, which had no set then.
+inline constexpr std::string_view RecordedMapName = "slot 1693";
+inline constexpr std::uint16_t SiegeMapSlot = 0x69d;
 
 struct SiegeRig
 {
@@ -38,7 +44,7 @@ struct SiegeRig
     [[nodiscard]] Render::CanvasTransform Canvas(CastleSiege::SiegeLayer layer) const
     {
         using CastleSiege::SiegeLayer;
-        const bool right = layer == SiegeLayer::Weapon || layer == SiegeLayer::Gate;
+        const bool right = layer == SiegeLayer::Weapon || layer == SiegeLayer::Gate || layer == SiegeLayer::Panel;
         const Render::Canvas canvas = right                                ? Render::Canvas::Right
                                       : layer == SiegeLayer::SwitchHolders ? Render::Canvas::Left
                                                                            : Render::Canvas::Hud;
@@ -87,8 +93,6 @@ inline std::vector<ShownSiege> ShownSiegeViews(Core::PixelSize screen)
     scene->SetUp();
     for (const SiegeState& state : SiegeStates())
     {
-        if (state.piece == SiegePiece::Minimap)
-            continue;
         state.open(*scene);
         shown.push_back({.name = state.name, .drawn = scene->DrawThePiece(state.piece, screen)});
     }

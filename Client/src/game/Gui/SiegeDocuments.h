@@ -16,17 +16,16 @@
 #include <string>
 #include <string_view>
 
-// The castle battle's season1 documents (interface step 6, family 8): the siege weapon's and the gate's windows on the
-// Right canvas, the battle skill's bar, its help and the clock on the Hud canvas and the switch holders on the Left
-// one, all bound to a model "asedio" that holds the views of CastleSiege/SiegeView.h. The documents take no input: the
-// game keeps every press, and reads the places it lights and clicks from their zones (Zone). The minimap is not one of
-// them.
+// The castle battle's season1 documents (interface step 6, family 8): the siege weapon's and the gate's windows and the
+// minimap's panel on the Right canvas, the battle skill's bar, its help and the clock on the Hud canvas and the switch
+// holders on the Left one, all bound to a model "asedio" that holds the views of CastleSiege/SiegeView.h. The documents
+// take no input: the game keeps every press, and reads the places it lights and clicks from their zones (Zone).
 namespace Client::GameGui
 {
 class SiegeModel;
 
 inline constexpr std::string_view SiegeModelName = "asedio";
-inline constexpr std::array<std::string_view, 2> SiegeRightDocuments{"asedio-arma", "asedio-puerta"};
+inline constexpr std::array<std::string_view, 3> SiegeRightDocuments{"asedio-arma", "asedio-puerta", "asedio-minimapa"};
 inline constexpr std::array<std::string_view, 3> SiegeHudDocuments{"asedio-habilidad", "asedio-habilidad-ayuda",
                                                                    "asedio-reloj"};
 inline constexpr std::array<std::string_view, 1> SiegeLeftDocuments{"asedio-interruptores"};
@@ -48,7 +47,15 @@ inline constexpr std::string_view SiegeContractNotes =
     "  (what the game clicks) and `cerrar`; the gate's `ventana`, `accion`, `accion-clic` (what lights it and the\n"
     "  game clicks) and `cerrar`; the skill's `barra` (where the wheel and the arrows count), `icono` (its tooltip\n"
     "  goes 30 to its right and 65 under its top), `subir`, `bajar` and `ayuda` (where the mouse shows the help). A\n"
-    "  box a document lacks stays the original's.";
+    "  box a document lacks stays the original's.\n"
+    "- The minimap: `x` and `y` are its corner and `mapUv` the map's crop. `dotPoints` (the actors and the hero) and\n"
+    "  `memberPoints` are `mu-dots`' points, a dot's colour the number of its kind: `neutral`, `amigo`, `enemigo`,\n"
+    "  `npc`, `heroe`, `miembro`, `miembro-1`, `miembro-2` and `miembro-sin-color` (white at the panel's alpha).\n"
+    "  `panelTint` is white at that alpha and `rowTint` a row's that is not chosen. A mark (and\n"
+    "  the one in the hand, `hands`) has its `art`, empty past the order 7, its `uv`, its `tint` and the size of its\n"
+    "  number's `digits`; a row says whether it is `chosen`, with its highlight's size and `uv`.\n"
+    "- Zones of the minimap: `panel` (over it the mouse is on the interface), `mapa` (moved, not resized: its side\n"
+    "  is the map's scale), `zoom`, `opacidad` (the figure), `opacidad-clic`, `fila` (0 to 6) and `orden` (0 to 2).";
 
 class GAME_API SiegeDocuments
 {
@@ -74,6 +81,7 @@ public:
 
 private:
     SiegeDocuments();
+    void WarnOfAResizedMap();
 
     // Before the layers, which read it.
     std::unique_ptr<SiegeModel> m_model;
@@ -81,5 +89,6 @@ private:
     std::unique_ptr<DocumentLayers> m_hud;
     std::unique_ptr<DocumentLayers> m_left;
     Core::Log* m_log = nullptr;
+    bool m_resizedMapLogged = false;
 };
 } // namespace Client::GameGui

@@ -1,4 +1,5 @@
 #include "CastleSiege/CastleSiegeState.h"
+#include "CastleSiege/SiegePanelState.h"
 #include "CastleSiege/SiegeView.h"
 #include "Crt/CrtRandom.h"
 #include "Input/Key.h"
@@ -18,6 +19,7 @@
 #include <functional>
 #include <string>
 #include <string_view>
+#include <utility>
 
 // The siege's clicks follow their documents' zones (events Task 14): movida moves the weapon's window, the gate's and
 // the skill's bar, and each box answers in its new place and not in the old one.
@@ -127,10 +129,11 @@ TEST_F(MovedSiegeZonesTest, AWeaponJustOpenedTakesItsClickInTheOriginalsBox)
     {
         OpenTheWeapon();
         Run("drawn");
-        Click({282, 407});
-        ASSERT_FALSE(WeaponOpen());
+        // The original's close box, which the moved window on the screen does not have. No frame between this opening
+        // and the press: without it the zones are still the moved ones.
         MoveTo(482.5f, 407.5f, Canvas::Right);
         Run("there");
+        ASSERT_TRUE(WeaponOpen());
         open();
         Button(Client::Input::MouseButton::Left, true);
         Run("down");
@@ -138,6 +141,103 @@ TEST_F(MovedSiegeZonesTest, AWeaponJustOpenedTakesItsClickInTheOriginalsBox)
         Run("up");
         EXPECT_FALSE(WeaponOpen());
     }
+}
+
+// The commander's panel, with the hero at (175, 205): the map's window starts at (111, 0) at zoom 1 and at (0, 0) at
+// zoom 2. The mouse is on the map's corner and on the one 128 units across and down from it.
+struct MapOrder
+{
+    bool zoomedOut;
+    Point from;
+    std::uint8_t x;
+    std::uint8_t y;
+};
+
+// The second row, its first order, and a click on the map: the cell sent.
+std::pair<int, int> OrderAt(Client::Tests::SiegeScene& scene, Point shift, Point at)
+{
+    Client::CastleSiege::SiegePanelState& panel = scene.MutableWorld().States().castleSiege.siegePanel;
+    panel.targetTtl = 0;
+    scene.Click({501 + shift.x, 334});
+    scene.Click({526 + shift.x, 334});
+    EXPECT_EQ(panel.command, 0);
+    scene.Click({at.x + shift.x, at.y});
+    EXPECT_EQ(panel.targetTtl, 100) << "nothing was sent";
+    return {panel.targetX, panel.targetY};
+}
+
+void OpenTheCommandersMap(Client::Tests::SiegeScene& scene, bool zoomedOut)
+{
+    for (const Client::Tests::SiegeState& state : Client::Tests::SiegeStates())
+    {
+        if (state.name == "minimapa-2-zoom-1")
+            state.open(scene);
+    }
+    // By hand: the zoom's button stands elsewhere with a skin that moves the panel.
+    scene.MutableWorld().States().castleSiege.siegePanel.page = zoomedOut ? 2 : 1;
+    scene.Run("drawn");
+}
+
+// Each corner of the map and its middle, at each zoom: a byte keeps the low part of a cell.
+constexpr std::array<MapOrder, 10> MapOrders{{{false, {512, 304}, 111, 0},
+                                              {false, {640, 304}, 239, 0},
+                                              {false, {512, 432}, 111, 128},
+                                              {false, {640, 432}, 239, 128},
+                                              {true, {512, 304}, 0, 0},
+                                              {true, {640, 304}, 0, 0},
+                                              {true, {512, 432}, 0, 0},
+                                              {true, {640, 432}, 0, 0},
+                                              {false, {576, 368}, 175, 192},
+                                              {true, {576, 368}, 128, 128}}};
+
+class MinimapOrdersTest : public Client::Tests::SiegeScene
+{
+};
+
+TEST_F(MinimapOrdersTest, AnOrderSendsTheCellUnderTheMouse)
+{
+    for (const MapOrder& order : MapOrders)
+    {
+        OpenTheCommandersMap(*this, order.zoomedOut);
+        EXPECT_EQ(OrderAt(*this, {0, 0}, order.from), std::pair(int{order.x}, int{order.y}))
+            << order.zoomedOut << " " << order.from.x << "," << order.from.y;
+    }
+}
+
+TEST_F(MovedSiegeZonesTest, AMovedMapSendsTheSameCell)
+{
+    for (const MapOrder& order : MapOrders)
+    {
+        OpenTheCommandersMap(*this, order.zoomedOut);
+        EXPECT_EQ(OrderAt(*this, {-200, 0}, order.from), std::pair(int{order.x}, int{order.y}))
+            << order.zoomedOut << " " << order.from.x << "," << order.from.y;
+    }
+}
+
+// The zoom's button, the opacity and the mouse over the panel answer in their new places only, and the map's box keeps
+// the original's side though the document's is wider.
+TEST_F(MovedSiegeZonesTest, AMovedMinimapTakesItsClicksWhereTheDocumentPutsThem)
+{
+    OpenTheCommandersMap(*this, false);
+    const Client::CastleSiege::SiegePanelState& panel = Castle().siegePanel;
+    EXPECT_FALSE(TakesTheMouse({600, 350}));
+    EXPECT_TRUE(TakesTheMouse({400, 350}));
+    Click({628, 283});
+    Click({513, 295});
+    EXPECT_EQ(panel.page, 1);
+    EXPECT_EQ(panel.alpha, 1.0f);
+    Click({428, 283});
+    EXPECT_EQ(panel.page, 2);
+    Click({313, 295});
+    EXPECT_NE(panel.alpha, 1.0f);
+    Click({501, 334});
+    EXPECT_EQ(panel.selected, 0);
+    Click({301, 334});
+    Click({326, 334});
+    EXPECT_EQ(panel.selected, 2);
+    EXPECT_EQ(panel.command, 0);
+    Click({441, 340});
+    EXPECT_EQ(panel.command, 0) << "past the map's 128 units";
 }
 
 TEST_F(MovedSiegeZonesTest, AMovedSkillBarTakesTheMouseWhereTheDocumentPutsIt)

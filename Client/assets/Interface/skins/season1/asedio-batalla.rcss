@@ -1,6 +1,6 @@
 /*
  * season1's castle battle documents (asedio-arma.rml, asedio-puerta.rml, asedio-habilidad.rml,
- * asedio-habilidad-ayuda.rml, asedio-reloj.rml and asedio-interruptores.rml): one dp is a reference unit, and every
+ * asedio-habilidad-ayuda.rml, asedio-reloj.rml, asedio-interruptores.rml and asedio-minimapa.rml): one dp is a reference unit, and every
  * place is the ported drawing's own number. The documents take no input: the game keeps every press, and reads the
  * places it lights and clicks from the zones (mu-zone).
  */
@@ -11,7 +11,7 @@ body {
     pointer-events: none;
 }
 
-mu-img, mu-rect, mu-text, mu-help, mu-number, div {
+mu-img, mu-rect, mu-text, mu-help, mu-number, mu-dots, div {
     position: absolute;
     display: block;
 }
@@ -91,3 +91,47 @@ mu-img, mu-rect, mu-text, mu-help, mu-number, div {
 .holder { left: 0dp; }
 #first { top: 150dp; }
 #second { top: 165dp; }
+
+/* The minimap's panel (asedio-minimapa.rml), from its corner: the map at (23, 45). */
+mu-number.mark-number { left: -10dp; top: -6dp; }
+.mark-art { left: -8dp; top: -8dp; }
+#panel { left: 0dp; top: 0dp; width: 151dp; height: 173dp; }
+.map { left: 23dp; top: 45dp; width: 128dp; height: 128dp; }
+.map-art { left: 0dp; top: 0dp; width: 128dp; height: 128dp; }
+#frame { left: 0dp; top: 0dp; width: 151dp; height: 173dp; }
+#zoom { left: 127dp; top: 13dp; width: 24dp; height: 22dp; }
+#zoom mu-img { left: 0dp; top: 0dp; width: 24dp; height: 22dp; }
+#percent { left: 25dp; top: 32dp; width: 8dp; height: 8dp; }
+.opacity-click { left: 5dp; top: 28dp; width: 38dp; height: 16dp; }
+.row-box { left: 3dp; width: 19dp; height: 18dp; }
+.row-chosen { left: 3dp; }
+.row-number { left: 12dp; }
+.menu-row { left: 22dp; width: 30dp; height: 18dp; }
+.menu-row[command="0"] { top: 0dp; }
+.menu-row[command="1"] { top: 18dp; }
+.menu-row[command="2"] { top: 36dp; }
+.menu-back { left: 0dp; top: 0dp; width: 30dp; height: 18dp; }
+.order-art[command="0"] { left: 8dp; top: 2dp; width: 13dp; height: 13dp; }
+.order-art[command="1"] { left: 7dp; top: 2dp; width: 18dp; height: 15dp; }
+.order-art[command="2"] { left: 10dp; top: 3dp; width: 11dp; height: 12dp; }
+.row-box[row="0"] { top: 49dp; }
+.row-number[row="0"] { top: 54dp; }
+.row-chosen[row="0"] { top: 49dp; }
+.row-box[row="1"] { top: 66dp; }
+.row-number[row="1"] { top: 71dp; }
+.row-chosen[row="1"] { top: 66dp; }
+.row-box[row="2"] { top: 83dp; }
+.row-number[row="2"] { top: 88dp; }
+.row-chosen[row="2"] { top: 83dp; }
+.row-box[row="3"] { top: 100dp; }
+.row-number[row="3"] { top: 105dp; }
+.row-chosen[row="3"] { top: 100dp; }
+.row-box[row="4"] { top: 117dp; }
+.row-number[row="4"] { top: 122dp; }
+.row-chosen[row="4"] { top: 117dp; }
+.row-box[row="5"] { top: 134dp; }
+.row-number[row="5"] { top: 139dp; }
+.row-chosen[row="5"] { top: 134dp; }
+.row-box[row="6"] { top: 151dp; }
+.row-number[row="6"] { top: 156dp; }
+.row-chosen[row="6"] { top: 151dp; }
