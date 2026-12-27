@@ -533,35 +533,49 @@ TEST_F(SiegeUiTest, TheWindowsLeaveTheirLastTextsMeasure)
 }
 
 // A loaded Text.bmd has every index: without the table is the one way a text is missing.
-TEST_F(SiegeUiTest, AFailedWindowDrawsNothingAndWritesNothingBeforeItsFirstText)
+struct FailedSiegeWindow
 {
-    struct Window
+    std::uint8_t weapon;
+    std::uint8_t gate;
+    std::string_view text;
+};
+
+constexpr std::array<FailedSiegeWindow, 2> FailedSiegeWindows{{{1, 0, "1400"}, {0, 1, "1475"}}};
+
+TEST_F(SiegeUiTest, AFailedWindowDrawsNothing)
+{
+    for (const FailedSiegeWindow& window : FailedSiegeWindows)
     {
-        std::uint8_t weapon;
-        std::uint8_t gate;
-        std::string_view text;
-    };
-    for (const auto& window : {Window{1, 0, "1400"}, Window{0, 1, "1475"}})
+        SCOPED_TRACE(window.text);
+        world->Panels().delegated.siegeWeapon = window.weapon;
+        world->Panels().delegated.siegeGate = window.gate;
+        auto context = DrawContext();
+        const auto drawn = Client::CastleSiege::DrawTheSiegeControls(context, Castle());
+        ASSERT_FALSE(drawn.HasValue());
+        EXPECT_NE(drawn.Error().find(window.text), std::string::npos) << drawn.Error();
+        EXPECT_TRUE(sprites.Vertices().empty());
+    }
+}
+
+TEST_F(SiegeUiTest, AFailedWindowWritesNoColorBeforeItsFirstText)
+{
+    for (const FailedSiegeWindow& window : FailedSiegeWindows)
     {
         SCOPED_TRACE(window.text);
         world->Panels().delegated.siegeWeapon = window.weapon;
         world->Panels().delegated.siegeGate = window.gate;
         world->Hud().textColors.text = Client::Render::PackedColor{0xff123456u};
         auto context = DrawContext();
-        const auto drawn = Client::CastleSiege::DrawTheSiegeControls(context, Castle());
-        ASSERT_FALSE(drawn.HasValue());
-        EXPECT_NE(drawn.Error().find(window.text), std::string::npos) << drawn.Error();
-        EXPECT_TRUE(sprites.Vertices().empty());
+        ASSERT_FALSE(Client::CastleSiege::DrawTheSiegeControls(context, Castle()).HasValue());
         EXPECT_EQ(world->Hud().textColors.text, Client::Render::PackedColor{0xff123456u});
     }
 }
 
-TEST_F(SiegeUiTest, AFailedSkillHelpDrawsNoHelpAndWritesNoColor)
+TEST_F(SiegeUiTest, AFailedSkillHelpDrawsNoHelp)
 {
     BattleRole();
     Cost(10);
     world->Hero().byte372 = 10;
-    world->Hud().textColors.text = Client::Render::PackedColor{0xff123456u};
     auto context = DrawContext();
     context.mouse = {100, 20};
     const auto drawn = Client::CastleSiege::DrawTheBattleSkill(context, Castle(), RecordTheTooltip);
@@ -569,6 +583,17 @@ TEST_F(SiegeUiTest, AFailedSkillHelpDrawsNoHelpAndWritesNoColor)
     EXPECT_NE(drawn.Error().find("1474"), std::string::npos) << drawn.Error();
     // The bar and its arrows, drawn before the help.
     EXPECT_EQ(sprites.Vertices().size(), 48U);
+}
+
+TEST_F(SiegeUiTest, AFailedSkillHelpWritesNoColor)
+{
+    BattleRole();
+    Cost(10);
+    world->Hero().byte372 = 10;
+    world->Hud().textColors.text = Client::Render::PackedColor{0xff123456u};
+    auto context = DrawContext();
+    context.mouse = {100, 20};
+    ASSERT_FALSE(Client::CastleSiege::DrawTheBattleSkill(context, Castle(), RecordTheTooltip).HasValue());
     EXPECT_EQ(world->Hud().textColors.text, Client::Render::PackedColor{0xff123456u});
 }
 

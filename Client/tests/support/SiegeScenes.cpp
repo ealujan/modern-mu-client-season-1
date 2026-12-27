@@ -1170,6 +1170,24 @@ void AddTheMinimap(std::vector<SiegeState>& states)
             edge.inside ? std::string{} : std::string("minimapa-2-orden-0-fuera-del-mapa"));
     }
     add("2-orden-0-franja", Ordering(Mapping({.kind = 2}), 2, 0, {500, 350}));
+    // The order in the hand is white at the panel's alpha; the marks on the map are not.
+    add("2-orden-0-en-la-mano-opacidad-05", Ordering(Mapping({.kind = 2, .opacityClicks = 2}), 2, 0, {560, 350}));
+    // A BB without a B6 before it, whose first member has no color: white at the panel's alpha.
+    add("2-miembro-sin-color-opacidad-05",
+        [](SiegeScene& scene)
+        {
+            Mapping({.kind = 2, .opacityClicks = 2})(scene);
+            const std::array<Packets::MinimapMemberFields, 1> members{{{.index = 2, .x = 100, .y = 200}}};
+            scene.Packet(Packets::MinimapMembers(members));
+        });
+    // A mark whose order has no case takes the measures of the one before it.
+    add("2-marca-orden-4-tras-una-de-orden-1",
+        [](SiegeScene& scene)
+        {
+            Mapping({.kind = 2})(scene);
+            scene.Packet(Packets::Castle(0x1d, std::array<std::uint8_t, 4>{1, 150, 190, 1}));
+            scene.Packet(Packets::Castle(0x1d, std::array<std::uint8_t, 4>{2, 180, 200, 4}));
+        });
     add("oculto",
         [](SiegeScene& scene)
         {
