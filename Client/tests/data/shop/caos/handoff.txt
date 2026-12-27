@@ -120,13 +120,13 @@ layer 1920x1080 in caos-fruta
 leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
 layer 1920x1080 out caos-fruta
 leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1024x768 in caos-alas
+layer 1024x768 in caos-segundas-alas
 leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1024x768 out caos-alas
+layer 1024x768 out caos-segundas-alas
 leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1920x1080 in caos-alas
+layer 1920x1080 in caos-segundas-alas
 leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1920x1080 out caos-alas
+layer 1920x1080 out caos-segundas-alas
 leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
 layer 1024x768 in caos-castillo-sangriento
 leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
@@ -136,13 +136,13 @@ layer 1920x1080 in caos-castillo-sangriento
 leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
 layer 1920x1080 out caos-castillo-sangriento
 leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1024x768 in caos-segundas-alas
+layer 1024x768 in caos-alas
 leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1024x768 out caos-segundas-alas
+layer 1024x768 out caos-alas
 leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1920x1080 in caos-segundas-alas
+layer 1920x1080 in caos-alas
 leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
-layer 1920x1080 out caos-segundas-alas
+layer 1920x1080 out caos-alas
 leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
 layer 1024x768 in caos-pocion-bendicion
 leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
@@ -311,6 +311,110 @@ leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
 layer 1920x1080 in caos-titulo-acentuado
 leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
 layer 1920x1080 out caos-titulo-acentuado
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 in caos-precio-mas-10
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out caos-precio-mas-10
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in caos-precio-mas-10
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out caos-precio-mas-10
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 in caos-precio-mas-10-impuesto-3
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out caos-precio-mas-10-impuesto-3
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in caos-precio-mas-10-impuesto-3
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out caos-precio-mas-10-impuesto-3
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 in caos-precio-pocion-bendicion
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out caos-precio-pocion-bendicion
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in caos-precio-pocion-bendicion
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out caos-precio-pocion-bendicion
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 in caos-precio-pocion-bendicion-impuesto-3
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out caos-precio-pocion-bendicion-impuesto-3
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in caos-precio-pocion-bendicion-impuesto-3
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out caos-precio-pocion-bendicion-impuesto-3
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 in caos-precio-par-armadura
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out caos-precio-par-armadura
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in caos-precio-par-armadura
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out caos-precio-par-armadura
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 in caos-precio-par-armadura-impuesto-3
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out caos-precio-par-armadura-impuesto-3
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in caos-precio-par-armadura-impuesto-3
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out caos-precio-par-armadura-impuesto-3
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 in caos-precio-par-garra
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out caos-precio-par-garra
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in caos-precio-par-garra
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out caos-precio-par-garra
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 in caos-precio-par-garra-impuesto-3
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out caos-precio-par-garra-impuesto-3
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in caos-precio-par-garra-impuesto-3
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out caos-precio-par-garra-impuesto-3
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 in caos-precio-par-cuerno
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out caos-precio-par-cuerno
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in caos-precio-par-cuerno
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out caos-precio-par-cuerno
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 in caos-precio-par-cuerno-impuesto-3
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out caos-precio-par-cuerno-impuesto-3
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in caos-precio-par-cuerno-impuesto-3
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out caos-precio-par-cuerno-impuesto-3
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 in caos-tasa-extra-castillo-sangriento
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out caos-tasa-extra-castillo-sangriento
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in caos-tasa-extra-castillo-sangriento
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out caos-tasa-extra-castillo-sangriento
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 in caos-con-suerte
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out caos-con-suerte
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in caos-con-suerte
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out caos-con-suerte
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 in caos-marcas
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out caos-marcas
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in caos-marcas
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out caos-marcas
 leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
 layer 1024x768 in frame caos
 leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1

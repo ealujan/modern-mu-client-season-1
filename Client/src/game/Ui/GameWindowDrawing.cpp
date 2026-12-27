@@ -201,12 +201,6 @@ void DrawInBox(Ui::GameHudContext& context, std::int32_t x, std::int32_t y, std:
     KeepTheMeasure(context, text, box);
 }
 
-void DrawInBox(Ui::GameHudContext& context, std::int32_t x, std::int32_t y, std::string_view text,
-               std::uint32_t designWidth)
-{
-    DrawInBox(context, x, y, text, BoxWidth(context, designWidth));
-}
-
 void DrawClipped(Ui::GameHudContext& context, std::int32_t x, std::int32_t y, std::string_view text, std::int32_t width)
 {
     Kernel::HudState& hud = context.hud;

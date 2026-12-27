@@ -6,6 +6,7 @@
 #include "Render/ScreenLayout.h"
 #include "Tables/GameData.h"
 #include "support/BarArt.h"
+#include "support/DocumentSpace.h"
 #include "support/FontRecord.h"
 #include "support/GoldenDir.h"
 #include "support/GuiParity.h"
@@ -86,7 +87,7 @@ protected:
             const ScopedInterfaceScale scale(state.interfacePercent);
             documents.host->Resize(screen);
             // The canvas follows the interface's size.
-            const Render::CanvasTransform right = RightOf(screen);
+            const Render::CanvasTransform right = SpaceOf<Document>(screen);
             Document::GiveTheArt(scene, documents);
             static_cast<void>(windows->Show(*view, right));
             documents.list.ClearCommands();
@@ -122,12 +123,12 @@ protected:
             SkinDocuments documents(screen);
             const auto windows = documents.OpenWindows<typename Document::Windows>();
             ASSERT_NE(windows, nullptr);
-            EXPECT_EQ(windows->Show(view, RightOf(screen)), original);
+            EXPECT_EQ(windows->Show(view, SpaceOf<Document>(screen)), original);
             documents.host->Resize(Hd900Screen);
-            EXPECT_EQ(windows->Show(view, RightOf(Hd900Screen)), original);
+            EXPECT_EQ(windows->Show(view, SpaceOf<Document>(Hd900Screen)), original);
             const ScopedInterfaceScale larger(150);
             documents.host->Resize(FullHdScreen);
-            EXPECT_EQ(windows->Show(view, RightOf(FullHdScreen)), original);
+            EXPECT_EQ(windows->Show(view, SpaceOf<Document>(FullHdScreen)), original);
             ExpectNoWarning(documents.sink);
         }
     }
@@ -142,7 +143,7 @@ protected:
         EXPECT_NE(windows, nullptr);
         if (windows == nullptr)
             return {};
-        return windows->Show(TheOpenWindow(), RightOf(FullHdScreen));
+        return windows->Show(TheOpenWindow(), SpaceOf<Document>(FullHdScreen));
     }
 
     // Where a rule that moves every zone three units right and down puts one: the window's box by three, and the
@@ -163,8 +164,8 @@ protected:
         EXPECT_NE(windows, nullptr);
         if (windows == nullptr)
             return {};
-        static_cast<void>(windows->Show(view, RightOf(XgaScreen)));
-        windows->Draw(RightOf(XgaScreen), documents.list);
+        static_cast<void>(windows->Show(view, SpaceOf<Document>(XgaScreen)));
+        windows->Draw(SpaceOf<Document>(XgaScreen), documents.list);
         ExpectNoWarning(documents.sink);
         return fonts.Drawn();
     }

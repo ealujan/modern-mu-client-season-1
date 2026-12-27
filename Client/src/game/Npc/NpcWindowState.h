@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Npc/NpcWindowViews.h"
+#include "PetTrainer/TrainerViews.h"
 
 #include <array>
 #include <cstdint>
@@ -32,5 +33,7 @@ struct NpcWindowState
     bool cursorWarpRequested = false;
     // Where the shop, the warehouse and window 0x2000 show their views; the scene's documents fill them.
     NpcWindowPorts ports{};
+    // The same for the pet trainer's windows.
+    PetTrainer::TrainerPorts trainerPorts{};
 };
 } // namespace Client::Npc
