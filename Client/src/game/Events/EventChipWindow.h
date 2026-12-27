@@ -22,11 +22,6 @@ namespace Client::Kernel
 class WorldState;
 } // namespace Client::Kernel
 
-namespace Client::Tables
-{
-struct TablesState;
-} // namespace Client::Tables
-
 namespace Client::Ui
 {
 struct GameHudContext;
@@ -42,6 +37,8 @@ inline constexpr std::int32_t RenaChipWindow = 1;
 inline constexpr std::int32_t StoneChipWindow = 2;
 inline constexpr std::int32_t SerialNumberWindow = 3;
 inline constexpr std::int32_t MutoNumberWindow = 4;
+// The tables at 0x5f7078 and 0x5f708c: its counts stand 10 units higher, and its 3D item is type 0.
+inline constexpr std::int32_t FifthWindow = 5;
 
 // 0x4dd8ce..0x4dd920, 94 with type 2: the 0x40 bytes of 9D (0x78ab078) zeroed, 0x553570(0), the chat field closed
 // (0x6c8e68), the zen mode (0x77f3b6a), the typed zen (0x77f3b6c) and 0x78abacc at 0 (SocialState), the dialog field's
@@ -63,23 +60,26 @@ GAME_API void CloseTheSerialEntry(Kernel::WorldState& world);
 // 0, the inventory closed (0x65cae0, with its rand()), 0x553570(0), the chat closed, the zen mode, the typed zen,
 // 0x78abacc and 0x77f3b6b at 0 and the focus to the game window. At the end it clears the release. The packets go out
 // through the step's send() (context.chat).
-[[nodiscard]] GAME_API Core::Expected<void, std::string> StepTheEventChipWindow(const Ui::GameUiContext& context,
-                                                                                Ui::PanelRegistry& panels);
-
-// 0x5f6550, from 0x5f75d0 after the event NPCs: the inventory's corner at (0x1c2, 0), the background, the title (the
-// name of NPC 236 of NpcName(%s).txt, 0x54ebb0), its type's button (window 4's at y 220 with 903; the others, except 3,
-// at 231 with 243 or 818, in white with the bold font if there are items and in gray if not), and with 3 the entry:
-// texts 893, 894, 916 and 917, frame 0x10f and the EDIT of [0x5763504] reconfigured every frame (+0x4c at 2, its
-// background at 0, the limit at 12, 150 × 14 at (495, 265), the focus and its drawing 0x468320) and button 895. With
-// the button pressed (0x7d366d4) and the release (0x7d366ec), the drawing clears them with the left button (0x7d36874).
-// Then the close button with its help (1002), each type's texts (700..703; 882..885; 891, 892, 897 and 898 with the 9D
-// result in bold, blinking with the clock; 900, 706, 901 and 902), and except with 3, the labels (245 or 819 and 246 or
-// 820) with "x%d" of the item count and of 0x78abb04 in the big font. No rand().
 [[nodiscard]] GAME_API Core::Expected<void, std::string>
-DrawTheEventChipWindow(Ui::GameHudContext& context, const EventsState& events, const Tables::TablesState& tables);
+StepTheEventChipWindow(const Ui::GameUiContext& context, const EventsState& events, Ui::PanelRegistry& panels);
+
+// 0x5f6550, from 0x5f75d0 after the event NPCs: the inventory's corner at (0x1c2, 0), and season1's fichas.rml from the
+// view that FillTheChips fills (EventWindowFill.h): the background, the title (the name of NPC 236 of NpcName(%s).txt,
+// 0x54ebb0), the type's button (window 4's at y 220 with 903; the others, except 3, at 231 with 243 or 818, in white
+// with the bold font if there are items and in gray if not), and with 3 the entry: texts 893, 894, 916 and 917, frame
+// 0x10f and the EDIT of [0x5763504] reconfigured every frame (+0x4c at 2, its background at 0, the limit at 12,
+// 150 x 14 at (495, 265), the focus and its drawing 0x468320) and button 895. With the button pressed (0x7d366d4) and
+// the release (0x7d366ec), the fill clears them with the left button (0x7d36874). Then the close button with its help
+// (1002), each type's texts (700..703; 882..885; 891, 892, 897 and 898 with the 9D result in bold, blinking with the
+// clock; 900, 706, 901 and 902), and except with 3, the labels (245 or 819 and 246 or 820) with "x%d" of the item count
+// and of 0x78abb04 in the big font. No rand().
+[[nodiscard]] GAME_API Core::Expected<void, std::string> DrawTheEventChipWindow(Ui::GameHudContext& context,
+                                                                                const EventsState& events);
 
 // 0x5f70a0, from the UI's 3D (0x5ac1da) with 0x78abb00 other than 0 and 3: the model of 0x1c15 (level 0, or 0xf in +4
-// with 2 and 4; with 5, type 0) at Item.bmd's size, at (540, 298) except with 4 and at (540, 333), with the rand() of
+// with 2 and 4; with 5, type 0) at Item.bmd's size, at the zones `objeto` 0 and 1
+// ((540, 298) and (540, 333)), the first except with 4, with the rand() of
 // 0x5e1480. Then 0x5ac120 does not draw the grids, the cursor item or the quick slots.
-[[nodiscard]] GAME_API Core::Expected<void, std::string> DrawTheEventChipItems(Ui::GameHudContext& context);
+[[nodiscard]] GAME_API Core::Expected<void, std::string> DrawTheEventChipItems(Ui::GameHudContext& context,
+                                                                               const EventsState& events);
 } // namespace Client::Events

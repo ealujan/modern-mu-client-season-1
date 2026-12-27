@@ -37,7 +37,7 @@ public:
           m_npc(world, NpcStatesOf(world), random, Items::InventoryServices{}, Npc::NpcWindowSender{}),
           m_castle(world, CastleSiege::CastleStates{.castle = world.States().castleSiege, .chat = world.States().chat},
                    random, CastleSiege::CastleSender{}, nullptr, nullptr, nullptr, std::function<Core::PixelSize()>{}),
-          m_eventNpcs(world.States().events, world.States().tables, std::function<void(Protocol::Outgoing)>{}),
+          m_eventNpcs(world.States().events, world.GameUi().npcLayouts, std::function<void(Protocol::Outgoing)>{}),
           m_quests(world, world.States().quest, world.States().tables, random, nullptr,
                    std::function<void(Protocol::Outgoing)>{}),
           m_pets(world.States().petWindow, std::function<void(Protocol::Outgoing)>{}),

@@ -31,6 +31,28 @@ inline constexpr std::array<Data::Textures::TextureSetEntry, 1> DamageTextureSet
     {"Interface\\FontTest.tga", 0x01, TextureSetsDetail::NearestClamp},
 }};
 
+// The map banner's images (0x65d080), which 0x65dc30 loads into slot 0x66a with GL_NEAREST and GL_CLAMP: only the
+// banner's document draws them.
+inline constexpr std::array<Data::Textures::TextureSetEntry, 17> MapBannerTextureSet{{
+    {"Interface\\lorencia.tga", 0x66a, TextureSetsDetail::NearestClamp},
+    {"Interface\\dungeun.tga", 0x66a, TextureSetsDetail::NearestClamp},
+    {"Interface\\devias.tga", 0x66a, TextureSetsDetail::NearestClamp},
+    {"Interface\\noria.tga", 0x66a, TextureSetsDetail::NearestClamp},
+    {"Interface\\losttower.tga", 0x66a, TextureSetsDetail::NearestClamp},
+    {"Interface\\stadium.tga", 0x66a, TextureSetsDetail::NearestClamp},
+    {"Interface\\atlans.tga", 0x66a, TextureSetsDetail::NearestClamp},
+    {"Interface\\tarcan.tga", 0x66a, TextureSetsDetail::NearestClamp},
+    {"Interface\\devilsquare.tga", 0x66a, TextureSetsDetail::NearestClamp},
+    {"Interface\\Icarus.tga", 0x66a, TextureSetsDetail::NearestClamp},
+    {"Interface\\bloodcastle.tga", 0x66a, TextureSetsDetail::NearestClamp},
+    {"Interface\\chaoscastle.tga", 0x66a, TextureSetsDetail::NearestClamp},
+    {"Interface\\Kalima.tga", 0x66a, TextureSetsDetail::NearestClamp},
+    {"Interface\\loren.tga", 0x66a, TextureSetsDetail::NearestClamp},
+    {"Interface\\ordeal.tga", 0x66a, TextureSetsDetail::NearestClamp},
+    {"Interface\\aida.tga", 0x66a, TextureSetsDetail::NearestClamp},
+    {"Interface\\crywolffortress.tga", 0x66a, TextureSetsDetail::NearestClamp},
+}};
+
 // The game HUD textures that 0x61ccb0 uploads (0x61cce0..0x61e5f0), in order and with their sampling: the game cursors
 // (0x63bd00 with GL_LINEAR and GL_CLAMP), the bottom bar (GL_NEAREST and GL_CLAMP), the AG, the commands button, those
 // of the old UI that 0x4a5120 draws, the chat input box (0xef, 0xf8 and 0xf9, drawn by 0x5aa9a0), the dialogs 0x62db60

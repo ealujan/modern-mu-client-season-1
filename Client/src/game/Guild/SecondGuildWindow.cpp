@@ -553,7 +553,7 @@ Core::Expected<void, std::string> FillTheQuestion(Ui::GameHudContext& context, G
         auto line = HeroGuildLine(context, guild, "0x65641e");
         if (!line.HasValue())
             return Core::Unexpected(std::move(line).Error());
-        view.guildLine = CenteredRun(context, line.Value(), BoxOfWidth(context, TextBox));
+        view.guildLine = Ui::WindowDrawing::CenteredText(context, line.Value(), BoxOfWidth(context, TextBox));
         create.base.state = Ui::DisabledWindow;
         mark.base.state = Ui::ShownWindow;
     }
@@ -633,7 +633,7 @@ Core::Expected<void, std::string> FillTheMark(Ui::GameHudContext& context, Guild
     auto line = HeroGuildLine(context, guild, "0x655cce");
     if (!line.HasValue())
         return Core::Unexpected(std::move(line).Error());
-    view.guildLine = CenteredRun(context, line.Value(), BoxOfWidth(context, TextBox));
+    view.guildLine = Ui::WindowDrawing::CenteredText(context, line.Value(), BoxOfWidth(context, TextBox));
     SelectFont(context, FontKind::Normal);
     if (auto uploaded = UploadTheNewMark(context, guild); !uploaded.HasValue())
         return uploaded;
@@ -653,8 +653,9 @@ Core::Expected<void, std::string> FillTheConfirmation(Ui::GameHudContext& contex
     auto name = TextOf(context.texts, NameText, "0x655b2a");
     if (!name.HasValue())
         return Core::Unexpected(std::move(name).Error());
-    view.name = CenteredRun(context, std::format("{} : {}", name.Value(), NameOf(guild.table[CreatingIndex].guildName)),
-                            BoxOfWidth(context, TextBox));
+    view.name = Ui::WindowDrawing::CenteredText(
+        context, std::format("{} : {}", name.Value(), NameOf(guild.table[CreatingIndex].guildName)),
+        BoxOfWidth(context, TextBox));
     if (context.guildMarks == nullptr)
         return Core::Unexpected(std::string("0x655b98: la marca nueva sin la tabla de las marcas"));
     auto slot = context.guildMarks->Upload(guild, Kernel::CreatingGuildIndex, true);

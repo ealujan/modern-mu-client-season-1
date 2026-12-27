@@ -42,7 +42,8 @@ Core::Expected<std::unique_ptr<LoginWindows>, std::string> LoginWindows::Open(Gu
         OpenWindow(host, windows->credits, "creditos", "credits", Pixels, error) &&
         OpenWindow(host, windows->menu, "menu", "menu", Pixels, error) &&
         OpenWindow(host, windows->notice, "aviso", "notice", Pixels, error) &&
-        OpenWindow(host, windows->texts, "entrada-textos", "loginTexts", Gui::GuiUnits::Reference, error);
+        OpenWindow(host, windows->texts, "entrada-textos", "loginTexts", Gui::GuiUnits::Reference, error) &&
+        OpenWindow(host, windows->cursor, "cursor", "cursor", Gui::GuiUnits::Reference, error);
     if (!opened)
         return Core::Unexpected(std::move(error));
     return windows;

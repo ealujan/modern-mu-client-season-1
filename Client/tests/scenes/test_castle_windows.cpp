@@ -1,6 +1,7 @@
 #include "Network/Xor32Packet.h"
 #include "CastleSiege/CastleWindows.h"
 
+#include "Core/Windows1252.h"
 #include "Core/Expected.h"
 #include "Core/ILogSink.h"
 #include "Core/Log.h"
@@ -12,7 +13,6 @@
 #include "Protocol/Player/OptionData.h"
 #include "Protocol/Outgoing.h"
 #include "Protocol/CastleSiege/CastleSiege.h"
-#include "Render/Text/FontSet.h"
 #include "Ui/GameUiContext.h"
 #include "Ui/GameHudContext.h"
 #include "Chat/GameChat.h"
@@ -21,20 +21,20 @@
 #include "CastleSiege/In/CastleSiegeReceive.h"
 #include "Guild/GuildState.h"
 #include "CastleSiege/CastleSiegeState.h"
+#include "CastleSiege/CastleWindowView.h"
 #include "Ui/PanelDialog.h"
 #include "Ui/ChatInput.h"
-#include "Render/PackedColor.h"
 #include "Render/SpriteBatch.h"
-#include "Render/ReferenceScreen.h"
-#include "Render/TextureSlot.h"
 #include "Session/RuntimeStates.h"
 #include "Kernel/WorldState.h"
 #include "Ui/OldWindowBase.h"
 #include "Ui/PanelRegistry.h"
 
 #include "Session/SessionContexts.h"
+#include "Ui/Widget.h"
 #include "support/Bytes.h"
 #include "support/CastleStates.h"
+#include "support/GuiParity.h"
 #include "support/LetterMeasure.h"
 #include "support/SameBytes.h"
 #include "support/SceneDataFiles.h"
@@ -51,7 +51,7 @@
 #include <cstdint>
 #include <map>
 #include <memory>
-#include <ranges>
+#include <optional>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -143,45 +143,61 @@ protected:
                                            .texts = &m_texts};
         return Client::CastleSiege::DrawTheCastleWindows(context, m_world->States().castleSiege);
     }
-    const Client::Render::DrawCommand* QuadAt(float x, float y) const
+    // A castle window's document for the steps: `moved` answers for its zone and index, and the window has been drawn.
+    void MoveTheZone(Client::CastleSiege::CastleLayer layer, std::string_view moved, int movedIndex,
+                     Client::Ui::Rect box)
     {
-        const auto screen = m_sprites.Screen();
-        const float pixelX = Client::Render::ScaleX(x, screen);
-        // FanCorners keeps the native float inverses even at 640 × 480: it is not simply H − y.
-        const float pixelTop = static_cast<float>(static_cast<double>(screen.height) -
-                                                  static_cast<double>(Client::Render::ScaleY(y, screen)));
-        const auto vertices = m_sprites.Vertices();
-        for (const auto& command : m_sprites.Commands())
-            for (std::size_t i = command.firstVertex; i < command.firstVertex + command.vertexCount; i += 6)
-                if (vertices[i].x == pixelX && vertices[i].y == pixelTop)
-                    return &command;
-        return nullptr;
-    }
-    void ExpectTextRow(std::int32_t y, bool alpha)
-    {
-        std::size_t count = 0;
-        for (const auto& text : m_text.texts)
-            if (text.y == y)
+        auto& zones = m_world->States().castleSiege.windowZones.at(static_cast<std::size_t>(layer));
+        zones.Set(
+            [moved, movedIndex, box](std::string_view zone, int index) -> std::optional<Client::Ui::Rect>
             {
-                const auto* command = QuadAt(static_cast<float>(text.x), static_cast<float>(text.y));
-                ASSERT_NE(command, nullptr) << text.text;
-                EXPECT_EQ(command->texture, Client::Tests::TextMarkerSlot) << text.text;
-                if (alpha)
-                {
-                    EXPECT_EQ(command->blend, Client::Render::BlendMode::Alpha) << text.text;
-                    EXPECT_TRUE(command->alphaTest) << text.text;
-                }
-                ++count;
-            }
-        EXPECT_GT(count, 0u) << y;
+                if (zone != moved || index != movedIndex)
+                    return std::nullopt;
+                return box;
+            });
+        zones.Drawn();
     }
-    void ExpectTexturedAlphaQuad(float x, float y, std::uint16_t slot)
+    void Step(Client::Ui::PanelId id, std::int32_t x, std::int32_t y)
     {
-        const auto* command = QuadAt(x, y);
-        ASSERT_NE(command, nullptr);
-        EXPECT_EQ(command->texture, Client::Render::TextureSlot{slot});
-        EXPECT_EQ(command->blend, Client::Render::BlendMode::Alpha);
-        EXPECT_TRUE(command->alphaTest);
+        const auto stepped = Client::CastleSiege::StepTheCastleWindow(
+            Context(x, y), Client::Tests::CastleStatesOf(*m_world), id, &Client::Session::AnswerThePanelDialog);
+        ASSERT_TRUE(stepped.HasValue()) << stepped.Error();
+    }
+    // The windows' views of a draw, as their documents get them.
+    struct Views
+    {
+        Client::CastleSiege::CastleRegistrationView registration;
+        Client::CastleSiege::CastleHuntView hunt;
+        Client::CastleSiege::CastleSeniorView senior;
+    };
+    Views DrawTheViews(Client::Core::PixelSize screen = {640, 480})
+    {
+        Views views;
+        Client::CastleSiege::CastlePorts ports;
+        ports.show = [&views](Client::CastleSiege::CastleLayer, const Client::CastleSiege::CastleViews& shown)
+        {
+            if (shown.registration != nullptr)
+                views.registration = *shown.registration;
+            if (shown.hunt != nullptr)
+                views.hunt = *shown.hunt;
+            if (shown.senior != nullptr)
+                views.senior = *shown.senior;
+            return true;
+        };
+        auto& castle = m_world->States().castleSiege;
+        castle.windowPorts = &ports;
+        const auto drawn = Draw(screen);
+        castle.windowPorts = nullptr;
+        EXPECT_TRUE(drawn.HasValue()) << drawn.Error();
+        return views;
+    }
+    // The line of Senior's view at `top`; an empty one, and a failure, without it.
+    static Client::CastleSiege::CastleTextView LineAt(const Client::CastleSiege::CastleSeniorView& view,
+                                                      std::int32_t top)
+    {
+        const auto found = std::ranges::find_if(view.lines, [top](const auto& line) { return line.top == top; });
+        EXPECT_NE(found, view.lines.end()) << top;
+        return found == view.lines.end() ? Client::CastleSiege::CastleTextView{} : *found;
     }
     std::unique_ptr<Client::Kernel::WorldState> m_world = std::make_unique<Client::Kernel::WorldState>();
     Client::Crt::CrtRandom m_random{4242};
@@ -284,6 +300,72 @@ TEST_F(CastleWindowsTest, TheOtherHuntModeEntersBeforeClosingWithoutReadingMoney
     EXPECT_TRUE(SameBytes(m_requests.sent[1].packet.Bytes(), Bytes({0xc1, 3, 0x31})));
     EXPECT_EQ(m_world->Panels().delegated.secondCastleSiege, 0);
     ExpectRandoms(0);
+}
+
+// The presses follow the zones of the window's document; the original's places take nothing then.
+TEST_F(CastleWindowsTest, AMovedRegistrationTabAndCloseTakeTheirClicksWhereTheDocumentPutsThem)
+{
+    using Client::CastleSiege::CastleLayer;
+    auto& window = m_world->States().castleSiege.registration;
+    window.x = 450;
+    window.state = 2;
+    m_world->Panels().delegated.castleSiege = 1;
+    MoveTheZone(CastleLayer::Registration, "solapa-clic", 2, {.x = 10, .y = 20, .width = 54, .height = 16});
+    m_world->Mouse().leftHeld = true;
+    Step(Client::Ui::CastleSiegePanel, 11, 21);
+    EXPECT_EQ(window.tab, 2);
+
+    MoveTheZone(CastleLayer::Registration, "cerrar", -1, {.x = 40, .y = 50, .width = 24, .height = 24});
+    m_world->Mouse().leftHeld = false;
+    m_world->Mouse().pendingClick = true;
+    Step(Client::Ui::CastleSiegePanel, 476, 396);
+    EXPECT_EQ(m_world->Panels().delegated.castleSiege, 1);
+    m_world->Mouse().pendingClick = true;
+    Step(Client::Ui::CastleSiegePanel, 41, 51);
+    EXPECT_EQ(m_world->Panels().delegated.castleSiege, 0);
+}
+
+TEST_F(CastleWindowsTest, AMovedHuntWindowCheckboxAndCloseTakeTheMouseWhereTheDocumentPutsThem)
+{
+    using Client::CastleSiege::CastleLayer;
+    auto& window = m_world->States().castleSiege.huntZone;
+    window.x = 450;
+    window.mode = 3;
+    m_world->Panels().delegated.secondCastleSiege = 1;
+    MoveTheZone(CastleLayer::Hunt, "ventana", -1, {.x = 0, .y = 0, .width = 190, .height = 433});
+    Step(Client::Ui::SecondCastleSiegePanel, 100, 100);
+    EXPECT_EQ(m_world->GameUi().mouseOnUi, 1);
+
+    MoveTheZone(CastleLayer::Hunt, "casilla-clic", -1, {.x = 10, .y = 20, .width = 150, .height = 24});
+    m_world->Mouse().pendingClick = true;
+    Step(Client::Ui::SecondCastleSiegePanel, 11, 21);
+    ASSERT_EQ(m_requests.sent.size(), 1u);
+    EXPECT_FALSE(m_world->Mouse().pendingClick);
+
+    MoveTheZone(CastleLayer::Hunt, "cerrar", -1, {.x = 40, .y = 50, .width = 24, .height = 24});
+    m_world->Mouse().pendingClick = true;
+    Step(Client::Ui::SecondCastleSiegePanel, 41, 51);
+    EXPECT_EQ(m_world->Panels().delegated.secondCastleSiege, 0);
+}
+
+// A window just opened has no laid out document of its own: the original's places until its first draw.
+TEST_F(CastleWindowsTest, AClosedCastleWindowForgetsItsDocumentsZones)
+{
+    using Client::CastleSiege::CastleLayer;
+    auto& window = m_world->States().castleSiege.registration;
+    window.x = 450;
+    window.state = 2;
+    m_world->Panels().delegated.castleSiege = 1;
+    MoveTheZone(CastleLayer::Registration, "solapa-clic", 2, {.x = 10, .y = 20, .width = 54, .height = 16});
+    m_world->Mouse().pendingClick = true;
+    Step(Client::Ui::CastleSiegePanel, 476, 396);
+    ASSERT_EQ(m_world->Panels().delegated.castleSiege, 0);
+    m_world->Panels().delegated.castleSiege = 1;
+    m_world->Mouse().leftHeld = true;
+    Step(Client::Ui::CastleSiegePanel, 11, 21);
+    EXPECT_EQ(window.tab, 0);
+    Step(Client::Ui::CastleSiegePanel, 580, 95);
+    EXPECT_EQ(window.tab, 2);
 }
 
 TEST_F(CastleWindowsTest, RegistrationChecksTheUnsignedLevelInsideItsLogicalAccess)
@@ -505,13 +587,10 @@ TEST_F(CastleWindowsTest, SiegeListDrawFiltersGuildsButTheMouseTogglesTheUnfilte
     window.state = 3;
     window.siegeGuilds.push_back({.name = {'O', 'T', 'H', 'E', 'R'}});
     window.siegeGuilds.push_back({.name = {'H', 'E', 'R', 'O'}});
-    auto drawn = Draw();
-    ASSERT_TRUE(drawn.HasValue()) << drawn.Error();
-    const auto other = std::ranges::find(m_text.texts, "OTHER", &Client::Tests::RecordedText::text);
-    const auto hero = std::ranges::find(m_text.texts, "HERO", &Client::Tests::RecordedText::text);
-    EXPECT_EQ(other, m_text.texts.end());
-    ASSERT_NE(hero, m_text.texts.end());
-    EXPECT_EQ(hero->y, 141);
+    const auto rows = DrawTheViews().registration.rows;
+    ASSERT_EQ(rows.size(), 1u);
+    EXPECT_EQ(rows[0].name, "HERO");
+    EXPECT_EQ(rows[0].top, 141);
     m_world->Mouse().pendingClick = true;
     const auto stepped =
         Client::CastleSiege::StepTheCastleWindow(Context(480, 139), Client::Tests::CastleStatesOf(*m_world),
@@ -540,22 +619,20 @@ TEST_F(CastleWindowsTest, SiegeGuildColumnsEndAtTheNativeAnchorsAtBothScreenWidt
     for (const int width : {640, 800})
     {
         SCOPED_TRACE(width);
-        m_text.texts.clear();
-        const auto drawn = Draw({width, 480});
-        ASSERT_TRUE(drawn.HasValue()) << drawn.Error();
-        std::vector<Client::Tests::RecordedText> row;
-        for (const auto& text : m_text.texts)
-            if (text.y == 128)
-                row.push_back(text);
-        ASSERT_EQ(row.size(), 4u);
-        EXPECT_EQ(row[0].text, "GUILD");
-        EXPECT_EQ(row[0].x, 476);
-        EXPECT_EQ(row[1].text, "-1");
-        EXPECT_EQ(row[1].x, width == 640 ? 547 : 549);
-        EXPECT_EQ(row[2].text, "texto 1531");
-        EXPECT_EQ(row[2].x, width == 640 ? 534 : 546);
-        EXPECT_EQ(row[3].text, "255");
-        EXPECT_EQ(row[3].x, width == 640 ? 596 : 599);
+        const auto view = DrawTheViews({width, 480}).registration;
+        ASSERT_EQ(view.rows.size(), 1u);
+        const auto& row = view.rows[0];
+        EXPECT_EQ(row.top, 128);
+        EXPECT_EQ(row.name, "GUILD");
+        ASSERT_TRUE(view.list.has_value());
+        EXPECT_EQ(view.list->left + 6, 476);
+        ASSERT_EQ(row.columns.size(), 3u);
+        EXPECT_EQ(row.columns[0].text, "-1");
+        EXPECT_EQ(row.columns[0].left, width == 640 ? 547 : 549);
+        EXPECT_EQ(row.columns[1].text, "texto 1531");
+        EXPECT_EQ(row.columns[1].left, width == 640 ? 534 : 546);
+        EXPECT_EQ(row.columns[2].text, "255");
+        EXPECT_EQ(row.columns[2].left, width == 640 ? 596 : 599);
     }
     ExpectRandoms(0);
 }
@@ -572,68 +649,54 @@ TEST_F(CastleWindowsTest, RegisteredGuildColumnsEndAtTheirOwnNativeAnchors)
     for (const int width : {640, 800})
     {
         SCOPED_TRACE(width);
-        m_text.texts.clear();
-        const auto drawn = Draw({width, 480});
-        ASSERT_TRUE(drawn.HasValue()) << drawn.Error();
-        std::vector<Client::Tests::RecordedText> row;
-        for (const auto& text : m_text.texts)
-            if (text.y == 128)
-                row.push_back(text);
-        ASSERT_EQ(row.size(), 3u);
-        EXPECT_EQ(row[0].text, "WINNER");
-        EXPECT_EQ(row[0].x, 476);
-        EXPECT_EQ(row[1].text, "texto 1606");
-        EXPECT_EQ(row[1].x, width == 640 ? 514 : 526);
-        EXPECT_EQ(row[2].text, "texto 1608");
-        EXPECT_EQ(row[2].x, width == 640 ? 551 : 563);
+        const auto view = DrawTheViews({width, 480}).registration;
+        ASSERT_EQ(view.rows.size(), 1u);
+        const auto& row = view.rows[0];
+        EXPECT_EQ(row.top, 128);
+        EXPECT_EQ(row.name, "WINNER");
+        ASSERT_TRUE(view.list.has_value());
+        EXPECT_EQ(view.list->left + 6, 476);
+        ASSERT_EQ(row.columns.size(), 2u);
+        EXPECT_EQ(row.columns[0].text, "texto 1606");
+        EXPECT_EQ(row.columns[0].left, width == 640 ? 514 : 526);
+        EXPECT_EQ(row.columns[1].text, "texto 1608");
+        EXPECT_EQ(row.columns[1].left, width == 640 ? 551 : 563);
     }
     ExpectRandoms(0);
 }
 
-TEST_F(CastleWindowsTest, RegistrationRestoresTextureAfterItsTabUnderlinesBeforeDatesAndClose)
+// What draws after a window with a document finds the batch as the ported drawing left it: without the alpha test
+// after the tabs' underlines with no button, and opaque after the hunting ground's enabled one.
+TEST_F(CastleWindowsTest, RegistrationWithoutAButtonLeavesTheAlphaTestOff)
 {
-    auto& runtime = m_world->States();
     m_world->Panels().delegated.castleSiege = 1;
-    runtime.castleSiege.registration.state = 1;
-    runtime.castleSiege.registration.tab = 0;
-    const auto drawn = Draw();
-    ASSERT_TRUE(drawn.HasValue()) << drawn.Error();
-    ExpectTextRow(125, false);
-    ExpectTextRow(139, false);
-    const auto* close = QuadAt(475, 395);
-    ASSERT_NE(close, nullptr);
-    EXPECT_EQ(close->texture, Client::Render::TextureSlot{0x118});
-    ExpectRandoms(0);
+    m_world->States().castleSiege.registration.state = 1;
+    static_cast<void>(DrawTheViews());
+    const Client::Tests::BatchHandOff left = Client::Tests::HandOffOf(m_sprites);
+    EXPECT_EQ(left.blend, Client::Render::BlendMode::Alpha);
+    EXPECT_FALSE(left.alphaTest);
+    EXPECT_TRUE(left.texture);
 }
 
-TEST_F(CastleWindowsTest, HuntAdminRestoresAlphaAfterTheAmountBackgroundAndBothButtonGroups)
+TEST_F(CastleWindowsTest, HuntAdminLeavesTheOpaqueBlendOfItsLastButton)
 {
-    auto& runtime = m_world->States();
     m_world->Panels().delegated.secondCastleSiege = 1;
-    runtime.castleSiege.huntZone.mode = 3;
-    const auto drawn = Draw();
-    ASSERT_TRUE(drawn.HasValue()) << drawn.Error();
-    ExpectTextRow(163, true);
-    ExpectTextRow(195, true);
-    ExpectTexturedAlphaQuad(570, 185, 9);
-    ExpectTexturedAlphaQuad(570, 206, 9);
-    ExpectTextRow(253, true);
-    ExpectTextRow(266, true);
-    ExpectTextRow(279, true);
-    ExpectRandoms(0);
+    m_world->States().castleSiege.huntZone.mode = 3;
+    static_cast<void>(DrawTheViews());
+    const Client::Tests::BatchHandOff left = Client::Tests::HandOffOf(m_sprites);
+    EXPECT_EQ(left.blend, Client::Render::BlendMode::Opaque);
+    EXPECT_TRUE(left.texture);
 }
 
-TEST_F(CastleWindowsTest, SeniorTaxesRestoreAlphaForBothInstructionsAndTheBalanceAfterTheirButtons)
+// The blends of what follows the taxes' buttons are the documents' (test_season1_castle).
+TEST_F(CastleWindowsTest, SeniorTaxesShowTheInstructionsAndTheBalanceAroundTheirButtons)
 {
     m_world->Panels().delegated.castleSiegeList = 1;
     m_world->Panels().delegated.castleSiegeListMode = 2;
-    const auto drawn = Draw();
-    ASSERT_TRUE(drawn.HasValue()) << drawn.Error();
-    ExpectTextRow(201, true);
-    ExpectTexturedAlphaQuad(450, 281, 0x117);
-    ExpectTextRow(301, true);
-    ExpectTextRow(347, true);
-    ExpectTexturedAlphaQuad(475, 395, 0x118);
+    const Views views = DrawTheViews();
+    for (const std::int32_t top : {201, 301, 347})
+        EXPECT_FALSE(LineAt(views.senior, top).text.text.empty()) << top;
+    EXPECT_EQ(views.senior.closeMode, "alpha");
     ExpectRandoms(0);
 }
 
@@ -643,26 +706,11 @@ TEST_F(CastleWindowsTest, SeniorCraftWritesItsIntroductionInWhiteNormalAndItsSte
     m_world->Panels().delegated.castleSiegeListMode = 3;
     m_world->Actors()[0].word1f2 = 0;
     m_world->Actors()[0].guildStatus = 0x80;
-    const auto drawn = Draw();
-    ASSERT_TRUE(drawn.HasValue()) << drawn.Error();
-    const auto at = [this](std::int32_t y)
-    {
-        const auto found = std::ranges::find_if(m_text.texts, [y](const auto& text) { return text.y == y; });
-        EXPECT_NE(found, m_text.texts.end()) << y;
-        return found == m_text.texts.end() ? Client::Tests::RecordedText{} : *found;
-    };
+    const Views views = DrawTheViews();
     for (const std::int32_t y : {72, 84, 96})
-    {
-        const auto line = at(y);
-        EXPECT_EQ(line.style.font, Client::Render::Text::FontKind::Normal) << y;
-        EXPECT_EQ(line.style.colors.text, Client::Render::PackedColor{0xffffffffu}) << y;
-    }
+        EXPECT_EQ(LineAt(views.senior, y).kind, "normal") << y;
     for (const std::int32_t y : {202, 214, 226, 238, 250, 262})
-    {
-        const auto line = at(y);
-        EXPECT_EQ(line.style.font, Client::Render::Text::FontKind::Bold) << y;
-        EXPECT_EQ(line.style.colors.text, Client::Render::PackedColor{0xff000000u}) << y;
-    }
+        EXPECT_EQ(LineAt(views.senior, y).kind, "negro") << y;
     ExpectRandoms(0);
 }
 
@@ -672,13 +720,10 @@ TEST_F(CastleWindowsTest, SeniorCraftWithoutTheMasterWritesOnlyItsRefusalInBoldP
     m_world->Panels().delegated.castleSiegeListMode = 3;
     m_world->Actors()[0].word1f2 = 0;
     m_world->Actors()[0].guildStatus = 0;
-    const auto drawn = Draw();
-    ASSERT_TRUE(drawn.HasValue()) << drawn.Error();
-    const auto refusal = std::ranges::find_if(m_text.texts, [](const auto& text) { return text.y == 72; });
-    ASSERT_NE(refusal, m_text.texts.end());
-    EXPECT_EQ(refusal->style.font, Client::Render::Text::FontKind::Bold);
-    EXPECT_EQ(refusal->style.colors.text, Client::Render::PackedColor{0xff947bbbu});
-    EXPECT_FALSE(std::ranges::any_of(m_text.texts, [](const auto& text) { return text.y == 84 || text.y == 202; }));
+    const Views views = DrawTheViews();
+    ASSERT_EQ(views.senior.lines.size(), 1u);
+    EXPECT_EQ(views.senior.lines[0].top, 72);
+    EXPECT_EQ(views.senior.lines[0].kind, "rosa");
 }
 
 TEST_F(CastleWindowsTest, SeniorAndRegistrationTextsKeepTheLastMeasure)
@@ -690,35 +735,10 @@ TEST_F(CastleWindowsTest, SeniorAndRegistrationTextsKeepTheLastMeasure)
     runtime.castleSiege.registration.state = 1;
     m_world->Panels().delegated.castleSiegeList = 1;
     m_world->Panels().delegated.castleSiegeListMode = 2;
-    const auto drawn = Draw();
-    ASSERT_TRUE(drawn.HasValue()) << drawn.Error();
-    EXPECT_TRUE(std::ranges::any_of(m_text.texts, [](const auto& text) { return text.y == 140; }));
+    const Views views = DrawTheViews();
+    EXPECT_FALSE(LineAt(views.senior, 140).text.text.empty());
     EXPECT_EQ(m_world->Hud().arrowsTextWidth, 77);
     EXPECT_EQ(m_world->Hud().arrowsTextHeight, 9);
-}
-
-TEST_F(CastleWindowsTest, HuntAdminArrowsAreTwelveHigh)
-{
-    auto& runtime = m_world->States();
-    m_world->Panels().delegated.secondCastleSiege = 1;
-    runtime.castleSiege.huntZone.mode = 3;
-    const auto drawn = Draw();
-    ASSERT_TRUE(drawn.HasValue()) << drawn.Error();
-    const auto vertices = m_sprites.Vertices();
-    for (const float top : {185.0f, 206.0f})
-    {
-        const auto* command = QuadAt(570, top);
-        ASSERT_NE(command, nullptr) << top;
-        const float pixelTop = 480.0f - top;
-        for (std::size_t i = command->firstVertex; i < command->firstVertex + command->vertexCount; i += 6)
-        {
-            if (vertices[i].x != 570.0f || vertices[i].y != pixelTop)
-                continue;
-            const auto [low, high] = std::ranges::minmax(
-                vertices.subspan(i, 6) | std::views::transform([](const auto& vertex) { return vertex.y; }));
-            EXPECT_NEAR(high - low, 12.0f, 0.001f) << top;
-        }
-    }
 }
 
 TEST_F(CastleWindowsTest, HuntVisitorWithoutEntryDrawsItsDisabledButtonTenLowerThanTheOpenOne)
@@ -765,9 +785,10 @@ TEST_F(CastleWindowsTest, TheStatueRecoveryGainKeepsTheTypeOfTheGateRecordReceiv
     ASSERT_EQ(runtime.castleSiege.data.U32(Client::CastleSiege::FirstStatueAt), Client::CastleSiege::GateType);
     m_world->Panels().delegated.castleSiegeList = 1;
     m_world->Panels().delegated.castleSiegeListMode = 1;
-    const auto drawn = Draw();
-    ASSERT_TRUE(drawn.HasValue()) << drawn.Error();
-    EXPECT_TRUE(std::ranges::any_of(m_text.texts, [](const auto& text) { return text.text == "recuperación 0"; }));
+    const Views views = DrawTheViews();
+    const std::string recovery = Client::Core::DecodeWindows1252("recuperación 0");
+    EXPECT_TRUE(
+        std::ranges::any_of(views.senior.lines, [&recovery](const auto& line) { return line.text.text == recovery; }));
     ExpectRandoms(0);
 }
 

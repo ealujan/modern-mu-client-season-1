@@ -1,0 +1,83 @@
+<rml>
+<head>
+    <link type="text/rcss" href="asedio.rcss"/>
+    <link type="text/template" href="boton-viejo.rml"/>
+    <link type="text/template" href="lista-vieja.rml"/>
+</head>
+<body data-model="castillo">
+<!-- 0x64d860: the registration window, in the order it draws: the back and the title, the owner's names, the tabs with
+     the lines under the ones not chosen, the page, its button and the close button. -->
+<div id="window" mu-zone="ventana"></div>
+    <mu-img id="back-top" src="Data/Interface/Item_Back01.jpg" mode="opaque" uv="0 0 0.7421875 1"/>
+    <mu-img id="back-bottom" src="Data/Interface/Item_Back02.jpg" mode="opaque" uv="0 0 0.7421875 0.69140625"/>
+    <mu-text id="title" font="bold" text-color="ffffffff" background="00000000" mode="alpha" data-if="title != ''"
+             data-attr-text="title" data-attr-columns="titleColumns"/>
+    <mu-text id="master" font="bold" text-color="ffffffff" background="00000000" mode="alpha" data-if="master != ''"
+             data-attr-text="master" data-attr-columns="masterColumns"/>
+    <mu-text id="guild" font="bold" text-color="ffffffff" background="00000000" mode="alpha" data-if="guild != ''"
+             data-attr-text="guild" data-attr-columns="guildColumns"/>
+    <div data-for="tab : tabs">
+        <div>
+            <div class="tab" mu-zone="solapa" data-attr-mu-zone-index="it_index" data-attr-row="it_index"
+                 data-attr-kind="tab.kind">
+                <mu-img class="tab-art" src="Data/Interface/win_button.tga" mode="alpha" uv="0 0 0.75 0.9375"
+                        data-attr-kind="tab.kind"/>
+                <mu-text class="tab-text" font="bold" text-color="ffffffff" background="00000000" mode="alpha"
+                         data-attr-kind="tab.kind" data-attr-text="tab.text" data-attr-columns="tab.columns"/>
+            </div>
+            <div class="tab-click" mu-zone="solapa-clic" data-attr-mu-zone-index="it_index" data-attr-row="it_index"></div>
+        </div>
+    </div>
+    <div data-for="tab : tabs">
+        <div>
+            <mu-rect class="tab-line" data-if="tab.kind != 'elegida'" mode="alpha" data-attr-row="it_index"/>
+        </div>
+    </div>
+    <!-- The lines of a page without a list; a list's headers come after its frame. -->
+    <div data-for="line : lines">
+    <div>
+        <mu-text class="line" mode="alpha-notest" background="00000000"
+                 data-attr-slot="line.slot" data-attr-font="line.kind == 'normal' ? 'normal' : 'bold'"
+                 data-attr-text-color="line.kind == 'alcanza' ? 'ff64ffff'
+                                       : line.kind == 'no-alcanza' ? 'ff3264ff' : 'ffffffff'"
+                 data-attr-text="line.text" data-attr-columns="line.columns"/>
+    </div>
+    </div>
+    <!-- 0x46fe00 and 0x470d50: the guilds' list, its frame, its headers and the rows it shows. -->
+    <div data-if="page == 'lista'">
+        <div id="list-zone" mu-zone="lista"></div>
+        <div data-alias-bar="listBar"><template src="s1-barra-lista"/></div>
+        <div data-for="header : headers">
+            <mu-text class="header" mode="alpha-notest" font="bold" text-color="ffffffff" background="00000000"
+                     data-attr-text="header.text" data-style-left="header.left + 'dp'"
+                     data-style-top="header.top + 'dp'"/>
+        </div>
+        <div data-for="row : rows">
+            <div>
+                <mu-rect class="row-band" data-if="row.kind != ''" mode="alpha" data-attr-kind="row.kind"
+                         data-style-left="row.bandLeft + 'dp'" data-style-top="(row.top - 3) + 'dp'"
+                         data-style-width="row.bandWidth + 'dp'"/>
+                <mu-text class="row-text" font="normal" background="00000000" mode="alpha-notest"
+                         data-attr-text-color="row.color" data-attr-text="row.name"
+                         data-style-left="row.nameLeft + 'dp'" data-style-top="row.top + 'dp'"/>
+                <mu-text class="row-text" data-if="row.first != ''" font="normal" background="00000000" mode="alpha-notest"
+                         data-attr-text-color="row.color" data-attr-text="row.first"
+                         data-style-left="row.firstLeft + 'dp'" data-style-top="row.top + 'dp'"/>
+                <mu-text class="row-text" data-if="row.second != ''" font="normal" background="00000000" mode="alpha-notest"
+                         data-attr-text-color="row.color" data-attr-text="row.second"
+                         data-style-left="row.secondLeft + 'dp'" data-style-top="row.top + 'dp'"/>
+                <mu-text class="row-text" data-if="row.third != ''" font="normal" background="00000000" mode="alpha-notest"
+                         data-attr-text-color="row.color" data-attr-text="row.third"
+                         data-style-left="row.thirdLeft + 'dp'" data-style-top="row.top + 'dp'"/>
+            </div>
+        </div>
+    </div>
+    <div id="register" class="button" mu-zone="boton" mu-zone-index="0" data-if="page == 'inscripcion' || page == 'marcas' || page == 'lista'" data-attr-place="page">
+        <div data-alias-button="pageButton"><template src="s1-boton"/></div>
+    </div>
+    <div id="close" mu-zone="cerrar">
+        <mu-img class="art" src="Data/Interface/exit_01.jpg" data-attr-mode="closeMode" uv="0 0 0.75 0.75"/>
+        <mu-help id="close-help" data-if="closeHelpShown" mode="alpha" data-attr-text="closeHelpText"/>
+    </div>
+</body>
+</rml>

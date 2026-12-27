@@ -456,6 +456,19 @@ TEST_F(GameWithThePanel, EscClosesThePanelAndNotTheMenu)
     EXPECT_EQ(World().Dialogs().current, 0);
 }
 
+// The cursor and the map banner are documents of the game scene's (over the world Task 7): open while it is.
+TEST_F(GameWithThePanel, TheSceneOpensAndClosesItsCursor)
+{
+    ASSERT_NO_FATAL_FAILURE(Enter());
+    EXPECT_TRUE(gui.DocumentOpen("cursor.rml"));
+    EXPECT_TRUE(gui.DocumentOpen("cartel-del-mapa.rml"));
+
+    scene->Leave();
+
+    EXPECT_FALSE(gui.DocumentOpen("cursor.rml"));
+    EXPECT_FALSE(gui.DocumentOpen("cartel-del-mapa.rml"));
+}
+
 // With a list of the panel open, Esc closes the list: the panel stays, and the menu does not open.
 TEST_F(GameWithThePanel, EscWithAListOpenKeepsThePanel)
 {

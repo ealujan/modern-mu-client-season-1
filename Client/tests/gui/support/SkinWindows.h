@@ -7,14 +7,17 @@
 #include "FrontEnd/LoadingViews.h"
 #include "FrontEnd/LoginViews.h"
 #include "FrontEnd/SelectionViews.h"
+#include "Gui/CastleDocuments.h"
 #include "Gui/BarWindows.h"
 #include "Gui/BubbleWindows.h"
 #include "Gui/CharacterWindows.h"
 #include "Gui/ChatWindows.h"
 #include "Gui/CommandsWindows.h"
+#include "Gui/CursorWindow.h" // IWYU pragma: keep (its view's field list)
 #include "Gui/DialogPanelFields.h"
 #include "Gui/DialogWindows.h"
 #include "Gui/DuelWindows.h"
+#include "Gui/EventWindows.h"
 #include "Gui/FrontEndFields.h"
 #include "Gui/GridNumbersWindows.h"
 #include "Gui/GuiHost.h"
@@ -24,6 +27,7 @@
 #include "Gui/HeroNoticeWindows.h"
 #include "Gui/InventoryWindows.h"
 #include "Gui/KeepScreen.h"
+#include "Gui/MapBannerWindow.h" // IWYU pragma: keep (its view's field list)
 #include "Gui/MessageWindows.h"
 #include "Gui/MoveFields.h"
 #include "Gui/NpcShopWindows.h"
@@ -41,6 +45,8 @@
 #include "Gui/SelectionFields.h" // IWYU pragma: keep (the selection views' field lists)
 #include "Gui/TooltipWindows.h"
 #include "Gui/ViewFields.h"
+#include "Gui/CastleModel.h"
+#include "Hud/MapBannerView.h"
 #include "Platform/Resolution.h"
 #include "Render/Frame/SceneText.h"
 #include "Render/ScreenLayout.h"
@@ -49,6 +55,7 @@
 #include "Render/Text/SizedRasterizerFactory.h"
 #include "Render/Text/TextBox.h"
 #include "Ui/BarDragons.h"
+#include "Ui/CursorView.h"
 #include "Ui/DialogView.h"
 #include "Ui/MenuBar.h"
 #include "Ui/NoticeWindow.h"
@@ -310,6 +317,10 @@ struct WindowModel
             return pet->Model();
         if (quest.has_value())
             return quest->Model();
+        if (castle.has_value())
+            return castle->Model();
+        if (events.has_value())
+            return events->Model();
         if (oldWindows.has_value())
             return oldWindows->Model();
         if (chatLog.has_value())
@@ -358,6 +369,8 @@ struct WindowModel
     std::optional<CommandsModel> commands;
     std::optional<DuelModel> duel;
     std::optional<GuildModel> guild;
+    std::optional<EventModel> events;
+    std::optional<CastleModel> castle;
     std::optional<OldWindowsModel> oldWindows;
     std::optional<ChatLogModel> chatLog;
     std::optional<ChatInputModel> chatInput;
@@ -423,6 +436,10 @@ inline std::unique_ptr<WindowModel> ModelFor(std::string_view window, OptionsTar
         return FrontEndModel<FrontEnd::LoadingView>("loading");
     if (window == "cargando-mundo")
         return FrontEndModel<FrontEnd::WorldLoadingView>("worldLoading");
+    if (window == "cursor")
+        return FrontEndModel<Ui::CursorView>("cursor");
+    if (window == "cartel-del-mapa")
+        return FrontEndModel<Hud::MapBannerView>("mapBanner");
     if (window == OptionsWindow)
     {
         auto opened = std::make_unique<WindowModel>(std::string(OptionsModelName));
@@ -567,6 +584,18 @@ inline std::unique_ptr<WindowModel> ModelFor(std::string_view window, OptionsTar
         opened->guild.emplace();
         return opened;
     }
+    if (std::ranges::find(EventDocuments, window) != EventDocuments.end())
+    {
+        auto opened = std::make_unique<WindowModel>(std::string(EventModelName));
+        opened->events.emplace();
+        return opened;
+    }
+    if (std::ranges::find(CastleDocumentNames, window) != CastleDocumentNames.end())
+    {
+        auto opened = std::make_unique<WindowModel>(std::string(CastleModelName));
+        opened->castle.emplace();
+        return opened;
+    }
     if (std::ranges::find(OldWindowDocumentNames, window) != OldWindowDocumentNames.end())
     {
         auto opened = std::make_unique<WindowModel>(std::string(OldWindowsModelName));
@@ -632,6 +661,8 @@ inline std::vector<WindowSet> WindowSets()
     family(CommandsDocuments);
     family(DuelDocuments);
     family(GuildDocuments);
+    family(EventDocuments);
+    family(CastleDocumentNames);
     family(OldWindowDocumentNames);
     family(ChatLogDocuments);
     family(ChatInputDocuments);
@@ -657,6 +688,9 @@ inline std::vector<WindowSet> WindowSets()
         sets.push_back({.documents = {document}, .units = Gui::GuiUnits::AreaPixels});
     for (const std::string_view document : {"entrada-textos", "cargando", "cargando-mundo"})
         sets.push_back({.documents = {document}});
+    // The cursor's and the map banner's (CursorWindow, MapBannerWindow).
+    sets.push_back({.documents = {"cursor"}});
+    sets.push_back({.documents = {"cartel-del-mapa"}, .units = Gui::GuiUnits::AreaPixels});
     return sets;
 }
 

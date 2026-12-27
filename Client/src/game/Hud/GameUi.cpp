@@ -449,8 +449,6 @@ constexpr GameKey CtrlKey{Key::Ctrl, 0x11};
 constexpr std::int32_t ShopGridColumns = 8;
 constexpr std::int32_t ShopGridRows = 4;
 constexpr std::uint8_t HoveredMark = 2;
-// 0xbe by 0x1b1: the event NPCs' windows, which have no layout yet.
-constexpr Kernel::LayoutBox EventNpcWindow{0, 0, 190, 433};
 // 0x5aed40: 0x78abb28 at 2 with the trade's own grid (0x78a92a8), at 3 with the other's (0x78a5a20) and at 5 with the
 // shop's while viewing another's (0x78ab0b8).
 constexpr std::int32_t OwnTradeTooltip = 2;
@@ -1466,9 +1464,11 @@ void NoteTheMouseOverTheWindows(const Ui::GameUiContext& context, Ui::PanelRegis
     if (panels.IsOpen(Ui::TradePanel))
         overTheWindow(world.Hud().tradeX, world.Hud().tradeY, world.Hud().tradeLayout.window);
     // 0x5e4e76..0x5e4ed0: with one of the event NPCs' windows, the mouse over its corner (0x78aba28, set by its step
-    // and its draw) belongs to the UI.
-    if (panels.IsOpen(Ui::EventNpcPanel) || panels.IsOpen(Ui::SecondEventNpcPanel))
-        overTheWindow(npcX, npcY, EventNpcWindow);
+    // and its draw) belongs to the UI, as far as their layouts say.
+    if (panels.IsOpen(Ui::EventNpcPanel))
+        overTheWindow(npcX, npcY, layouts.devilSquare.window);
+    if (panels.IsOpen(Ui::SecondEventNpcPanel))
+        overTheWindow(npcX, npcY, layouts.bloodCastle.window);
     // 0x5e4ed7..0x5e4f31: the mouse over the personal shops window (0xbe × 0x1b1 from 0x78aba58 and 0x78aba5c).
     const Kernel::PersonalShopState& shops = world.PersonalShop();
     if (panels.IsOpen(Ui::PersonalShopPanel) || panels.IsOpen(Ui::OtherShopPanel))
@@ -1775,7 +1775,7 @@ Core::Expected<void, std::string> StepThePanels(const Ui::GameUiContext& context
     // 0x5ee1ec: 0x5e6520, with 0x78abb00 other than 0.
     if (context.world.Panels().field78abb00 != 0)
     {
-        if (auto chips = Events::StepTheEventChipWindow(context, panels); !chips.HasValue())
+        if (auto chips = Events::StepTheEventChipWindow(context, states.events, panels); !chips.HasValue())
             return chips;
     }
     // 0x5e74f0

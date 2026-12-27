@@ -95,6 +95,16 @@ target_compile_definitions(test_skill_tooltip_scenes PRIVATE MU_CLIENT_TEST_DATA
 # support/TooltipDocuments.h also holds the pixel fixture of render_parity, whose header names GL 1.x functions.
 target_compile_definitions(test_skill_tooltip_scenes PRIVATE SDL_OPENGL_1_FUNCTION_TYPEDEFS)
 target_compile_definitions(test_character_view PRIVATE MU_CLIENT_TEST_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/../data")
+
+# The event windows' recorded data (tests/data/events/, events Task 2): quads.txt, handoff.txt, after.txt, items.txt,
+# presses-npc.txt and presses-fichas.txt.
+target_compile_definitions(test_event_window_scenes PRIVATE MU_CLIENT_TEST_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/../data")
+# The event windows' views (events Task 3) read the recorded texts of data/events/after.txt.
+target_compile_definitions(test_event_window_views PRIVATE MU_CLIENT_TEST_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/../data")
+
+# The castle windows' recorded data (tests/data/castle/, events Task 6): quads.txt, handoff.txt, after.txt and the three
+# presses files.
+target_compile_definitions(test_castle_scenes PRIVATE MU_CLIENT_TEST_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/../data")
 # The shop family's recorded data (tests/data/shop/, shop Task 1): grids/handoff.txt, after.txt and items.txt (what stage
 # 28 leaves and the 3D items at two sizes) and the grids' press scripts (grids/presses-*.txt).
 target_compile_definitions(test_shop_grid_scenes PRIVATE MU_CLIENT_TEST_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/../data")

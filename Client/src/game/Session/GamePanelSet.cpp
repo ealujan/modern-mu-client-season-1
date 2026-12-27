@@ -48,7 +48,7 @@ GamePanelSet::GamePanelSet(const Kernel::WorldEntryResources& resources, GamePan
                resources.texts, wires.send),
       m_pets(resources.world.States().petWindow, wires.send),
       m_party(resources.world, wires.send, &resources.world.States().partyWindow),
-      m_eventNpcs(resources.world.States().events, resources.world.States().tables, wires.send),
+      m_eventNpcs(resources.world.States().events, resources.world.GameUi().npcLayouts, wires.send),
       m_hud(resources.world, HudModuleStatesOf(resources.world), resources.cloth.random, resources.items,
             resources.itemSetTables)
 {

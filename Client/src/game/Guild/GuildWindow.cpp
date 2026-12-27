@@ -559,7 +559,7 @@ Core::Expected<void, std::string> FillTheTabs(Ui::GameHudContext& context, Guild
         auto text = TextOf(context.texts, TabTexts[index], "0x6520cd");
         if (!text.HasValue())
             return Core::Unexpected(std::move(text).Error());
-        view.tabs[index].label = CenteredRun(context, text.Value(), box);
+        view.tabs[index].label = Ui::WindowDrawing::CenteredText(context, text.Value(), box);
     }
     return {};
 }

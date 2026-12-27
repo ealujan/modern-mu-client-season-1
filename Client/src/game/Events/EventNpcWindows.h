@@ -3,6 +3,7 @@
 #include "Core/Expected.h"
 #include "GameApi.h"
 #include "Tables/ItemCode.h"
+#include "Kernel/WindowLayouts.h"
 #include "Ui/PanelRegistry.h"
 #include "Protocol/Outgoing.h"
 
@@ -11,8 +12,8 @@
 #include <string>
 
 // CL9 milestone 11, phase 2: the event NPC windows (06 § Las ventanas de los NPC de evento), Devil Square's (panel
-// 0x1000) and Blood Castle's (0x4000), with the corner at (0x104, 0) to the right of the inventory. The drawing is
-// *static*, with no GL trace (what the VM has to confirm is in 08, P-C294).
+// 0x1000) and Blood Castle's (0x4000), with the corner at (0x104, 0) to the right of the inventory unless their skin
+// moves it. Their documents draw them; the original's drawing was *static*, with no GL trace (08, P-C294).
 namespace Client::Kernel
 {
 struct OwnInventory;
@@ -66,16 +67,19 @@ public:
     // Both kinds and the chips (0x78abb00) draw in the first one's turn.
     static constexpr Ui::PanelId Windows = Ui::EventNpcPanel;
 
-    EventNpcPanels(EventsState& events, const Tables::TablesState& tables,
+    EventNpcPanels(EventsState& events, Kernel::NpcWindowLayouts& layouts,
                    std::function<void(Protocol::Outgoing)> send);
 
+    // Sends the close; the window opened again takes the original's boxes until its document draws it. The corner
+    // (GameUiState::npcWindowX and Y) stays where the last drawing put it, so in the first step after opening again the
+    // area of the window is still the skin's, and the original's in season1.
     [[nodiscard]] Core::Expected<bool, std::string> Closing(Ui::PanelId id, bool aux) override;
     [[nodiscard]] Core::Expected<void, std::string> Draw(Ui::PanelId window, Ui::GameHudContext& context,
                                                          Ui::PanelRegistry& panels) override;
 
 private:
     EventsState& m_events;
-    const Tables::TablesState& m_tables;
+    Kernel::NpcWindowLayouts& m_layouts;
     std::function<void(Protocol::Outgoing)> m_send;
 };
 

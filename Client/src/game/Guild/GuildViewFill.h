@@ -18,9 +18,6 @@ namespace Client::Guild
 [[nodiscard]] Ui::OldWindowDrawContext OldContextOf(Ui::GameHudContext& context);
 [[nodiscard]] Ui::OldWindowDrawView OldViewOf(const Ui::GameHudContext& context);
 
-// 0x5542f0(x, y, text, box, 2, 0) (0x467060 in mode 2): the text centered in the box. Empty and without a box, nothing.
-[[nodiscard]] GuildText CenteredRun(Ui::GameHudContext& context, std::string_view bytes, std::int32_t box);
-
 // 0x5542f0(x, y, text, box, 1, 0) (0x467102..0x467119): the box from x; a text that is wider shows from column
 // cx - box. Without a box, the text as it is.
 [[nodiscard]] GuildText ColumnRun(Ui::GameHudContext& context, std::string_view bytes, std::int32_t box);

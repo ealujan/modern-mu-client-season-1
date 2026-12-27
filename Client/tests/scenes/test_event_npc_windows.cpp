@@ -1,5 +1,7 @@
 #include "Events/EventNpcWindows.h"
 
+#include "Events/EventWindowView.h"
+
 #include "Core/Expected.h"
 #include "Core/PixelSize.h"
 #include "Crt/CrtRandom.h"
@@ -11,9 +13,6 @@
 #include "Protocol/Outgoing.h"
 #include "Models/LogicalAccess.h"
 #include "Render/SpriteBatch.h"
-#include "Render/SpriteVertex.h"
-#include "Render/Text/FontSet.h"
-#include "Render/PackedColor.h"
 #include "Kernel/ActorState.h"
 #include "Chat/GameChat.h"
 #include "Ui/GameHudContext.h"
@@ -30,12 +29,15 @@
 #include "Audio/SoundId.h"
 
 #include "Maps/MapId.h"
+#include "Render/SpriteVertex.h"
 #include "support/RecordingTextDrawer.h"
 #include "support/RegisteredPanel.h"
 #include "support/SameBytes.h"
 #include "support/SceneDataFiles.h"
 #include "Events/EventsState.h"
 #include "Ui/GameUiState.h"
+
+#include "support/GuiParity.h"
 
 #include <gtest/gtest.h>
 
@@ -50,8 +52,6 @@
 #include <utility>
 #include <vector>
 
-using Client::Render::PackedColor;
-
 // CL9 milestone 11, phase 2: the event NPC windows (0x5f58f0 and its step 0x5e5920) against the ASM of c32bbd5f, with
 // no GL trace (*static*). Text.bmd is made up, with the specifiers of the original's texts.
 namespace
@@ -59,15 +59,12 @@ namespace
 using Client::Crt::CrtRandom;
 using Client::Kernel::WorldState;
 using Client::Models::OwnRecordCloseRandoms;
-using Client::Render::Color;
 using Client::Render::SpriteBatch;
-using Client::Render::Text::FontKind;
 using Client::Ui::GameHudContext;
 using Client::Ui::GameUiContext;
 
 constexpr std::uint32_t Seed = 0x2468ace1u;
 constexpr Client::Core::PixelSize Screen640{640, 480};
-constexpr Color White{1.0f, 1.0f, 1.0f, 1.0f};
 
 std::map<std::size_t, std::string> NpcTexts()
 {
@@ -87,40 +84,6 @@ std::map<std::size_t, std::string> NpcTexts()
     for (std::size_t line = 0; line < 6; ++line)
         texts[670 + line] = "historia " + std::to_string(line);
     return texts;
-}
-
-struct DrawnQuad
-{
-    std::uint16_t slot = 0;
-    Color color{};
-    float x = 0.0f;
-    float top = 0.0f;
-};
-
-// The batch's textured quads, without the text marks.
-std::vector<DrawnQuad> QuadsOf(const SpriteBatch& sprites)
-{
-    std::vector<DrawnQuad> quads;
-    const auto vertices = sprites.Vertices();
-    for (const Client::Render::DrawCommand& command : sprites.Commands())
-    {
-        if (!command.texture || command.texture == Client::Tests::TextMarkerSlot)
-            continue;
-        for (std::size_t quad = 0; quad < command.vertexCount / 6; ++quad)
-        {
-            const Client::Render::SpriteVertex& first = vertices[command.firstVertex + quad * 6];
-            quads.push_back(
-                DrawnQuad{.slot = command.texture->value, .color = first.color, .x = first.x, .top = 480.0f - first.y});
-        }
-    }
-    return quads;
-}
-
-void ExpectColor(const Color& drawn, const Color& expected)
-{
-    EXPECT_FLOAT_EQ(drawn.red, expected.red);
-    EXPECT_FLOAT_EQ(drawn.green, expected.green);
-    EXPECT_FLOAT_EQ(drawn.blue, expected.blue);
 }
 
 CrtRandom Advanced(CrtRandom random, std::uint32_t count)
@@ -159,7 +122,17 @@ protected:
                                .texts = &texts,
                                .mouse = mouse};
         Client::Ui::PanelRegistry panels(*world, random);
-        return Client::Events::DrawTheEventNpcWindow(context, world->States().events, panels);
+        const Client::Events::EventWindowPorts ports{
+            .show = [this](Client::Events::EventWindowLayer layer, const Client::Events::EventWindowViews& views)
+            {
+                shownLayer = layer;
+                view = *views.npc;
+                return true;
+            }};
+        world->States().events.windowPorts = &ports;
+        auto drawn = Client::Events::DrawTheEventNpcWindow(context, world->States().events, panels);
+        world->States().events.windowPorts = nullptr;
+        return drawn;
     }
 
     Client::Core::Expected<void, std::string> Step(std::int32_t x, std::int32_t y)
@@ -177,7 +150,7 @@ protected:
                                     .chat = &chat,
                                     .texts = &texts};
         Client::Tests::RegisteredPanel<Client::Events::EventNpcPanels> eventNpcs(
-            *world, world->States().events, world->States().tables,
+            *world, world->States().events, world->GameUi().npcLayouts,
             [this](Client::Protocol::Outgoing packet) { sent.push_back(std::move(packet)); });
         Client::Ui::PanelRegistry panels(*world, random);
         return Client::Events::StepTheEventNpcWindow(context, world->States().events, panels);
@@ -208,6 +181,9 @@ protected:
     Client::Input::InputState input;
     Client::Tables::TextTable texts = Client::Tests::MakeTextTable(NpcTexts());
     std::vector<Client::Protocol::Outgoing> sent;
+    // What the last draw showed.
+    Client::Events::EventNpcView view;
+    std::optional<Client::Events::EventWindowLayer> shownLayer;
 };
 
 // 0x5583a0: from column 7 to 0 and, in each, from row 7 to 0; with +0x3c at 0 or with another level it does not count.
@@ -226,10 +202,10 @@ TEST_F(EventNpcWindowTest, FindsTheInventoryItemFromTheLastColumn)
     EXPECT_EQ(Client::Events::FindInventoryItem(inventory, Client::Tables::ItemCodes::InvisibilityCloak, -1), -1);
 }
 
-// Devil Square (0x1000): the background, the six 0xf0 buttons from (285, 187) in steps of 40 (white with the mouse,
-// otherwise (0.9, 0.8, 0.7)), the lines with the table of the own record's class (opened and closed per row: 6 × 3848
-// rand()), the title and the six bottom texts. Writes the corner and the levels the step reads. In Lorencia and Devias.
-TEST_F(EventNpcWindowTest, TheDevilSquareWindowDrawsItsSquares)
+// Devil Square (0x1000): the six squares, the one under the mouse lit, with the table of the own record's class (opened
+// and closed per row: 6 × 3848 rand()), the title and the six bottom texts. Writes the corner and the levels the step
+// reads. In Lorencia and Devias. Its document draws the view (test_season1_events).
+TEST_F(EventNpcWindowTest, TheDevilSquareWindowShowsItsSquares)
 {
     struct Case
     {
@@ -250,7 +226,6 @@ TEST_F(EventNpcWindowTest, TheDevilSquareWindowDrawsItsSquares)
         SCOPED_TRACE(probe.map);
         world = std::make_unique<WorldState>();
         sprites.Begin(Screen640);
-        text.texts.clear();
         world->CurrentMap() = Client::Maps::MapId{probe.map};
         world->OwnCharacter().characterClass = probe.characterClass;
         Open(0);
@@ -258,47 +233,25 @@ TEST_F(EventNpcWindowTest, TheDevilSquareWindowDrawsItsSquares)
         const auto drawn = Draw({300, 232});
         ASSERT_TRUE(drawn.HasValue()) << drawn.Error();
 
-        const std::vector<DrawnQuad> quads = QuadsOf(sprites);
-        ASSERT_EQ(quads.size(), 8u);
-        EXPECT_EQ(quads[0].slot, 0x104);
-        EXPECT_EQ(quads[1].slot, 0x105);
+        EXPECT_EQ(shownLayer, Client::Events::EventWindowLayer::DevilSquare);
+        ASSERT_EQ(view.rows.size(), 6u);
         for (std::size_t row = 0; row < 6; ++row)
         {
             SCOPED_TRACE(row);
-            const DrawnQuad& button = quads[2 + row];
-            EXPECT_EQ(button.slot, 0xf0);
-            EXPECT_FLOAT_EQ(button.x, 285.0f);
-            EXPECT_FLOAT_EQ(button.top, 187.0f + 40.0f * static_cast<float>(row));
-            ExpectColor(button.color, row == 1 ? White : Color{0.9f, 0.8f, 0.7f, 1.0f});
+            EXPECT_EQ(view.rows[row].text.text, probe.rows[row]);
+            EXPECT_TRUE(view.rows[row].text.boxed);
+            EXPECT_EQ(view.rows[row].kind, row == 1 ? "encima" : "normal");
         }
-        ASSERT_EQ(text.texts.size(), 13u);
-        for (std::size_t row = 0; row < 6; ++row)
-        {
-            SCOPED_TRACE(row);
-            const Client::Tests::RecordedText& line = text.texts[row];
-            EXPECT_EQ(line.text, probe.rows[row]);
-            EXPECT_EQ(line.x, 297);
-            EXPECT_EQ(line.y, 199 + 40 * static_cast<int>(row));
-            EXPECT_TRUE(line.windowed);
-            EXPECT_EQ(line.style.font, FontKind::Bold);
-            EXPECT_EQ(line.style.colors.text, PackedColor{0xc41432ffu});
-            EXPECT_EQ(line.style.colors.background, PackedColor{0x101000u});
-        }
-        EXPECT_EQ(text.texts[6].text, "el cuadrado");
-        EXPECT_EQ(text.texts[6].x, 0x104 + 0x23);
-        EXPECT_EQ(text.texts[6].y, 0xc);
-        EXPECT_EQ(text.texts[6].style.font, FontKind::Bold);
-        EXPECT_EQ(text.texts[6].style.colors.text, PackedColor{0xffdcdcdcu});
-        EXPECT_EQ(text.texts[6].style.colors.background, PackedColor{0xff141414u});
+        EXPECT_EQ(view.title, "el cuadrado");
+        ASSERT_EQ(view.story.size(), 6u);
         for (std::size_t line = 0; line < 6; ++line)
-        {
-            SCOPED_TRACE(line);
-            EXPECT_EQ(text.texts[7 + line].text, "historia " + std::to_string(line));
-            EXPECT_EQ(text.texts[7 + line].x, 0x104 + 0x1e);
-            EXPECT_EQ(text.texts[7 + line].y, 0x41 + 20 * static_cast<int>(line));
-            EXPECT_EQ(text.texts[7 + line].style.font, FontKind::Normal);
-            EXPECT_EQ(text.texts[7 + line].style.colors.text, PackedColor{0xffffffffu});
-        }
+            EXPECT_EQ(view.story[line], "historia " + std::to_string(line));
+        // The draw itself writes no 2D, and leaves the batch white and opaque.
+        EXPECT_TRUE(sprites.Vertices().empty());
+        EXPECT_TRUE(text.texts.empty());
+        const Client::Tests::BatchHandOff left = Client::Tests::HandOffOf(sprites);
+        EXPECT_EQ(left.color, (Client::Render::Color{.red = 1.0f, .green = 1.0f, .blue = 1.0f, .alpha = 1.0f}));
+        EXPECT_EQ(left.blend, Client::Render::BlendMode::Opaque);
         EXPECT_EQ(random.State(), expected.State());
         EXPECT_EQ(world->GameUi().npcWindowX, 0x104);
         EXPECT_EQ(States().events.devilSquareLevels[3][0], probe.characterClass == 3 ? 211 : 231);
@@ -312,24 +265,21 @@ TEST_F(EventNpcWindowTest, TheDevilSquareWindowWithAnItem)
     Open(0);
     world->Cursor().count = 1;
     ASSERT_TRUE(Draw({300, 232}).HasValue());
-    for (const DrawnQuad& quad : QuadsOf(sprites))
-    {
-        if (quad.slot == 0xf0)
-            ExpectColor(quad.color, Color{0.9f, 0.8f, 0.7f, 1.0f});
-    }
+    ASSERT_EQ(view.rows.size(), 6u);
+    for (const Client::Events::EventRowView& row : view.rows)
+        EXPECT_EQ(row.kind, "normal");
 }
 
-// Blood Castle (0x4000): seven buttons from (285, 170) in steps of 35, 30 high: in gray (0.4, 0.4, 0.5) those not of
-// the own record's level (100), white the one under the mouse and (0.7, 0.7, 0.9) the others; the table by the hero's
-// class (+0x1d4), seven accesses to the own record, the title and 832 in lines of under 26 bytes.
-TEST_F(EventNpcWindowTest, TheBloodCastleWindowDrawsItsBridges)
+// Blood Castle (0x4000): seven bridges, those not of the own record's level (100) closed and the one under the mouse
+// lit; the table by the hero's class (+0x1d4), seven accesses to the own record, the title and 832 in lines of under 26
+// bytes.
+TEST_F(EventNpcWindowTest, TheBloodCastleWindowShowsItsBridges)
 {
     for (const std::uint8_t characterClass : {std::uint8_t{0}, std::uint8_t{4}})
     {
         SCOPED_TRACE(static_cast<int>(characterClass));
         world = std::make_unique<WorldState>();
         sprites.Begin(Screen640);
-        text.texts.clear();
         world->CurrentMap() = Client::Maps::MapId{2};
         world->Hero().characterClass = characterClass;
         world->OwnCharacter().level = 100;
@@ -339,30 +289,18 @@ TEST_F(EventNpcWindowTest, TheBloodCastleWindowDrawsItsBridges)
         const auto drawn = Draw({300, 210});
         ASSERT_TRUE(drawn.HasValue()) << drawn.Error();
 
-        const std::vector<DrawnQuad> quads = QuadsOf(sprites);
-        ASSERT_EQ(quads.size(), 9u);
+        EXPECT_EQ(shownLayer, Client::Events::EventWindowLayer::BloodCastle);
+        ASSERT_EQ(view.rows.size(), 7u);
         // With class 0, 100 belongs to bridge 2 (81-130); with class 4, too (61-110).
         for (std::size_t row = 0; row < 7; ++row)
         {
             SCOPED_TRACE(row);
-            const DrawnQuad& button = quads[2 + row];
-            EXPECT_FLOAT_EQ(button.top, 170.0f + 35.0f * static_cast<float>(row));
-            ExpectColor(button.color, row == 1 ? White : Color{0.4f, 0.4f, 0.5f, 1.0f});
+            EXPECT_EQ(view.rows[row].kind, row == 1 ? "encima" : "cerrada");
         }
-        ASSERT_GE(text.texts.size(), 8u);
-        EXPECT_EQ(text.texts[0].text, characterClass == 0 ? "puente 1 (15-80)" : "puente 1 (10-60)");
-        EXPECT_EQ(text.texts[0].x, 295);
-        EXPECT_EQ(text.texts[0].y, 182);
-        EXPECT_EQ(text.texts[0].style.colors.text, PackedColor{0xdcffdcbeu});
-        EXPECT_EQ(text.texts[6].text, characterClass == 0 ? "puente 7 (331-400)" : "puente 7 (311-400)");
-        EXPECT_EQ(text.texts[7].text, "el castillo");
-        const std::vector<std::string> story = Client::Ui::SplitIntoLines(NpcTexts()[832], 7, 0x1a);
-        ASSERT_EQ(text.texts.size(), 8u + story.size());
-        for (std::size_t line = 0; line < story.size(); ++line)
-        {
-            EXPECT_EQ(text.texts[8 + line].text, story[line]);
-            EXPECT_EQ(text.texts[8 + line].y, 0x40 + 20 * static_cast<int>(line));
-        }
+        EXPECT_EQ(view.rows[0].text.text, characterClass == 0 ? "puente 1 (15-80)" : "puente 1 (10-60)");
+        EXPECT_EQ(view.rows[6].text.text, characterClass == 0 ? "puente 7 (331-400)" : "puente 7 (311-400)");
+        EXPECT_EQ(view.title, "el castillo");
+        EXPECT_EQ(view.story, Client::Ui::SplitIntoLines(NpcTexts()[832], 7, 0x1a));
         EXPECT_EQ(random.State(), expected.State());
     }
 }

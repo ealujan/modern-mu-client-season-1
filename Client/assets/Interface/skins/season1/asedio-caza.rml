@@ -1,0 +1,98 @@
+<rml>
+<head>
+    <link type="text/rcss" href="asedio.rcss"/>
+    <link type="text/template" href="boton-viejo.rml"/>
+    <link type="text/template" href="lista-vieja.rml"/>
+</head>
+<body data-model="castillo">
+<!-- 0x64a060: the hunting ground's window, in the order it draws: the back and the title, the page of its mode (the
+     guild master's with its checkbox, price and arrows), its buttons and the close button. -->
+<div id="window" mu-zone="ventana"></div>
+    <mu-img id="back-top" src="Data/Interface/Item_Back01.jpg" mode="opaque" uv="0 0 0.7421875 1"/>
+    <mu-img id="back-bottom" src="Data/Interface/Item_Back02.jpg" mode="opaque" uv="0 0 0.7421875 0.69140625"/>
+    <mu-text id="title" font="bold" text-color="ffffffff" background="00000000" mode="alpha" data-if="title != ''"
+             data-attr-text="title" data-attr-columns="titleColumns"/>
+    <div id="lines" data-attr-place="mode">
+    <div data-for="line : lines">
+    <div>
+        <mu-text class="line" mode="alpha" background="00000000"
+                 data-if="mode != 'administrador' || line.slot == 'cabeza' || line.slot == 'nota-1'
+                          || line.slot == 'nota-2' || line.slot == 'nota-3'"
+                 data-attr-slot="line.slot" data-attr-font="line.kind == 'normal' ? 'normal' : 'bold'"
+                 data-attr-text-color="line.kind == 'alcanza' ? 'ff64ffff'
+                                       : line.kind == 'no-alcanza' ? 'ff3264ff' : 'ffffffff'"
+                 data-attr-text="line.text" data-attr-columns="line.columns"/>
+    </div>
+    </div>
+    </div>
+    <div data-if="mode == 'administrador'">
+        <!-- 0x64a060's checkbox: its edges, then the check. -->
+        <div id="check-box" mu-zone="casilla">
+            <mu-rect class="check-edge" id="edge-top" mode="opaque"/>
+            <mu-rect class="check-edge" id="edge-bottom" mode="opaque"/>
+            <mu-rect class="check-edge" id="edge-left" mode="opaque"/>
+            <mu-rect class="check-edge" id="edge-right" mode="opaque"/>
+            <mu-img id="check" data-if="allowed" src="Data/Interface/win_check.tga" mode="alpha" uv="0 0 0.625 0.625"/>
+        </div>
+        <div id="check-click" mu-zone="casilla-clic"></div>
+    <div data-for="line : lines">
+    <div>
+        <mu-text class="line" mode="alpha" background="00000000"
+                 data-if="line.slot == 'casilla'"
+                 data-attr-slot="line.slot" data-attr-font="line.kind == 'normal' ? 'normal' : 'bold'"
+                 data-attr-text-color="line.kind == 'alcanza' ? 'ff64ffff'
+                                       : line.kind == 'no-alcanza' ? 'ff3264ff' : 'ffffffff'"
+                 data-attr-text="line.text" data-attr-columns="line.columns"/>
+    </div>
+    </div>
+        <mu-text id="fee" font="normal" text-color="ffffffff" background="00000000" mode="alpha" data-if="fee != ''"
+                 data-attr-text="fee"/>
+        <mu-rect id="price-back" mode="alpha" color="0 0 0 0.3"/>
+    <div data-for="line : lines">
+    <div>
+        <mu-text class="line" mode="alpha" background="00000000"
+                 data-if="line.slot == 'precio'"
+                 data-attr-slot="line.slot" data-attr-font="line.kind == 'normal' ? 'normal' : 'bold'"
+                 data-attr-text-color="line.kind == 'alcanza' ? 'ff64ffff'
+                                       : line.kind == 'no-alcanza' ? 'ff3264ff' : 'ffffffff'"
+                 data-attr-text="line.text" data-attr-columns="line.columns"/>
+    </div>
+    </div>
+        <mu-text id="edited" font="normal" text-color="ffffffff" background="00000000" mode="alpha"
+                 data-if="edited != ''" data-attr-text="edited" data-style-left="editedLeft + 'dp'"/>
+        <mu-text id="unit" font="normal" text-color="ffffffff" background="00000000" mode="alpha" data-if="unit != ''"
+                 data-attr-text="unit" data-style-left="unitLeft + 'dp'"/>
+    <div id="plus" class="button plus" mu-zone="boton" mu-zone-index="9">
+        <div data-alias-button="plusButton"><template src="s1-boton"/></div>
+    </div>
+    <div id="minus" class="button minus" mu-zone="boton" mu-zone-index="10">
+        <div data-alias-button="minusButton"><template src="s1-boton"/></div>
+    </div>
+        <!-- The two arrows are drawn with the art of slot 9, the sitting cursor's, after both buttons: each one in a div
+             that takes its button's place (.plus, .minus). -->
+        <div class="plus"><mu-img id="arrow-up" src="Data/Interface/CursorSitDown.tga" mode="alpha"
+                                  uv="0 0.99 1 -0.96875"/></div>
+        <div class="minus"><mu-img id="arrow-down" src="Data/Interface/CursorSitDown.tga" mode="alpha" uv="0 0 1 1"/></div>
+    <div id="commit" class="button" mu-zone="boton" mu-zone-index="8">
+        <div data-alias-button="commitButton"><template src="s1-boton"/></div>
+    </div>
+    <div data-for="line : lines">
+    <div>
+        <mu-text class="line" mode="alpha" background="00000000"
+                 data-if="line.slot == 'maximo' || line.slot == 'paso-titulo' || line.slot == 'paso'"
+                 data-attr-slot="line.slot" data-attr-font="line.kind == 'normal' ? 'normal' : 'bold'"
+                 data-attr-text-color="line.kind == 'alcanza' ? 'ff64ffff'
+                                       : line.kind == 'no-alcanza' ? 'ff3264ff' : 'ffffffff'"
+                 data-attr-text="line.text" data-attr-columns="line.columns"/>
+    </div>
+    </div>
+    </div>
+    <div id="enter" class="button" mu-zone="boton" mu-zone-index="11" data-if="mode != ''" data-attr-place="mode">
+        <div data-alias-button="enterButton"><template src="s1-boton"/></div>
+    </div>
+    <div id="close" mu-zone="cerrar">
+        <mu-img class="art" src="Data/Interface/exit_01.jpg" data-attr-mode="closeMode" uv="0 0 0.75 0.75"/>
+        <mu-help id="close-help" data-if="closeHelpShown" mode="alpha" data-attr-text="closeHelpText"/>
+    </div>
+</body>
+</rml>

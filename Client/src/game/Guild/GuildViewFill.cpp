@@ -6,7 +6,6 @@
 #include "Ui/GameUiState.h"
 #include "Math/X87.h"
 #include "Render/ReferenceScreen.h"
-#include "Render/Text/TextLayout.h"
 #include "Ui/GameHudContext.h"
 #include "Ui/KitColors.h"
 #include "Ui/OldWindowDraw.h"
@@ -36,15 +35,6 @@ Ui::OldWindowDrawView OldViewOf(const Ui::GameHudContext& context)
                                  .mouseY = context.mouse.y,
                                  .leftClick = context.world.Mouse().pendingClick,
                                  .focusedList = context.world.GameUi().focusedList};
-}
-
-GuildText CenteredRun(Ui::GameHudContext& context, std::string_view bytes, std::int32_t box)
-{
-    if (bytes.empty() && box == 0)
-        return {};
-    const Render::Text::CenteredInBox placed = Render::Text::CenterInBox(context.text, context.hud.dcFont, bytes, box);
-    return GuildText{
-        .text = Core::DecodeWindows1252(bytes), .boxed = true, .column = -placed.textColumn, .width = placed.width};
 }
 
 GuildText ColumnRun(Ui::GameHudContext& context, std::string_view bytes, std::int32_t box)

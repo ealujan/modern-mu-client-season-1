@@ -4,6 +4,7 @@
 #include "Render/Text/FontSet.h"
 #include "Render/Text/TextStyle.h"
 #include "Render/TextureSlot.h"
+#include "Ui/BoxedText.h"
 #include "Ui/EditView.h"
 #include "Ui/OldControlViews.h"
 
@@ -20,15 +21,7 @@
 // kind. A mark is the texture slot the game painted it in (Guild::GuildMarkTextures), uploaded in the fill.
 namespace Client::Guild
 {
-// A text the game draws in a box (0x5542f0): `boxed` says it goes out in `width` columns from `column` (a centered
-// one has the column the game measured, the others the measure of the text against the box) and not as it is.
-struct GuildText
-{
-    std::string text;
-    bool boxed = false;
-    std::int32_t column = 0;
-    std::int32_t width = 0;
-};
+using GuildText = Ui::BoxedText;
 
 // One of the guild's old lists as 0x47a810 draws it: its frame and bar, the headers over it and the font and colors the
 // headers go out in (what the DC holds when the list is drawn).
