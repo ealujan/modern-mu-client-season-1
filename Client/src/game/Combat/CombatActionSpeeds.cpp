@@ -67,18 +67,17 @@ void RefreshCombatActionSpeeds(const Kernel::WorldEntryResources& resources)
 }
 void RefreshCombatActionSpeeds(Kernel::WorldState& world, Crt::CrtRandom& random)
 {
-    float attack = 0.0f;
-    float magic = 0.0f;
-    float halfMagic = 0.0f;
-    {
-        const Models::LogicalAccess access(world.OwnRecordDepth(), random, Models::OwnRecordCloseRandoms);
-        const auto& own = world.OwnCharacter();
-        constexpr double FullFactor = static_cast<double>(0.004f);
-        constexpr double HalfFactor = static_cast<double>(0.002f);
-        attack = static_cast<float>(static_cast<double>(own.attackSpeed) * FullFactor);
-        magic = static_cast<float>(static_cast<double>(own.magicSpeed) * FullFactor);
-        halfMagic = static_cast<float>(static_cast<double>(own.magicSpeed) * HalfFactor);
-    }
+    const Models::LogicalAccess access(world.OwnRecordDepth(), random, Models::OwnRecordCloseRandoms);
+    SetCombatActionSpeeds(world);
+}
+void SetCombatActionSpeeds(Kernel::WorldState& world)
+{
+    constexpr double FullFactor = static_cast<double>(0.004f);
+    constexpr double HalfFactor = static_cast<double>(0.002f);
+    const auto& own = world.OwnCharacter();
+    const auto attack = static_cast<float>(static_cast<double>(own.attackSpeed) * FullFactor);
+    const auto magic = static_cast<float>(static_cast<double>(own.magicSpeed) * FullFactor);
+    const auto halfMagic = static_cast<float>(static_cast<double>(own.magicSpeed) * HalfFactor);
     SetAttackSpeeds(world.ActionSpeeds(), attack);
     SetMagicSpeeds(world.ActionSpeeds(), magic, halfMagic);
 }

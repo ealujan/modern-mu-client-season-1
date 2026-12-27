@@ -1793,7 +1793,7 @@ Core::Expected<void, std::string> DrawTheStatusIndicators(Frame& frame)
     if (auto war = Guild::DrawTheWarScore(context, frame.panels, states.guild, states.events.battleScores);
         !war.HasValue())
         return war;
-    // 3. 0x5a89b0: the party's bars, on the world's right edge.
+    // 3. 0x5a89b0: the party's bars, over the heads at the windows' scale.
     {
         const Ui::HudCanvasScope right(context, Canvas::Right);
         if (auto life = Party::DrawThePartyLife(context, &states.partyWindow.ports); !life.HasValue())
