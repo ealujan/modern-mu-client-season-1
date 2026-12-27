@@ -707,7 +707,7 @@ struct Map
 {
     // The panel's class: 0 without guild, 1 a member, 2 a master without union.
     std::uint8_t kind = 0;
-    bool far = false;
+    bool zoomedOut = false;
     int actors = 0;
     std::uint8_t x = SiegeHomeX;
     std::uint8_t y = SiegeHomeY;
@@ -742,7 +742,7 @@ Setup Mapping(Map wanted)
         const auto refreshed = CastleSiege::RefreshTheSiegePanel(world.States().castleSiege, guild, Maps::MapId{30});
         EXPECT_TRUE(refreshed.HasValue()) << refreshed.Error();
         scene.Stand(wanted.x, wanted.y);
-        if (wanted.far)
+        if (wanted.zoomedOut)
             scene.Click({628, 283});
         for (int click = 0; click < wanted.opacityClicks; ++click)
             scene.Click({513, 295});
@@ -812,26 +812,28 @@ void AddTheMinimap(std::vector<SiegeState>& states)
     { Add(states, SiegePiece::Minimap, "minimapa-" + std::move(name), std::move(setup), std::move(sameAs)); };
     for (std::uint8_t kind = 0; kind < 3; ++kind)
     {
-        for (const bool far : {false, true})
+        for (const bool zoomedOut : {false, true})
         {
-            const std::string name = std::format("{}-zoom-{}", kind, far ? 2 : 1);
+            const std::string name = std::format("{}-zoom-{}", kind, zoomedOut ? 2 : 1);
             // Without actors, marks or an order a member sees what one without guild does; a master too, with the rows.
-            add(name, Mapping({.kind = kind, .far = far}),
-                kind == 1 ? std::format("minimapa-0-zoom-{}", far ? 2 : 1) : std::string{});
-            add(name + "-5-actores", Mapping({.kind = kind, .far = far, .actors = 5}));
+            add(name, Mapping({.kind = kind, .zoomedOut = zoomedOut}),
+                kind == 1 ? std::format("minimapa-0-zoom-{}", zoomedOut ? 2 : 1) : std::string{});
+            add(name + "-5-actores", Mapping({.kind = kind, .zoomedOut = zoomedOut, .actors = 5}));
         }
     }
     add("0-zoom-1-399-actores", Mapping({.actors = 399}));
     add("1-zoom-1-399-actores", Mapping({.kind = 1, .actors = 399}));
-    add("2-zoom-2-399-actores", Mapping({.kind = 2, .far = true, .actors = 399}));
+    add("2-zoom-2-399-actores", Mapping({.kind = 2, .zoomedOut = true, .actors = 399}));
     const std::array<std::pair<std::string_view, Ui::Point>, 5> corners{
         {{"00", {0, 0}}, {"10", {255, 0}}, {"01", {0, 255}}, {"11", {255, 255}}, {"centro", {128, 128}}}};
-    for (const bool far : {false, true})
+    for (const bool zoomedOut : {false, true})
     {
         for (const auto& [name, at] : corners)
         {
-            add(std::format("heroe-{}-zoom-{}", name, far ? 2 : 1),
-                Mapping({.far = far, .x = static_cast<std::uint8_t>(at.x), .y = static_cast<std::uint8_t>(at.y)}));
+            add(std::format("heroe-{}-zoom-{}", name, zoomedOut ? 2 : 1),
+                Mapping({.zoomedOut = zoomedOut,
+                         .x = static_cast<std::uint8_t>(at.x),
+                         .y = static_cast<std::uint8_t>(at.y)}));
         }
     }
     for (int clicks = 1; clicks <= 3; ++clicks)
@@ -842,13 +844,13 @@ void AddTheMinimap(std::vector<SiegeState>& states)
         // The flash is sin(left / 5) + 1 on green and blue, which the batch cuts at 1: it shows only while the sine is
         // below 0, as with 24 left, and not on its first frame (100), its last (1) or after it.
         const std::string still = std::format("minimapa-{}-marcas", kind);
-        add(std::format("a-mano-{}-marcas-destello", kind), Marked(Mapping({.kind = kind}), 24));
-        add(std::format("a-mano-{}-marcas-al-final", kind), Marked(Mapping({.kind = kind}), 1), still);
-        add(std::format("a-mano-{}-marcas-quietas", kind), Marked(Mapping({.kind = kind}), 0), still);
-        add(std::format("{}-marcas-zoom-2", kind), Marked(Mapping({.kind = kind, .far = true})));
+        add(std::format("a-mano-{}-marcas-destello", kind), Marked(Mapping({.kind = kind}), std::uint8_t{24}));
+        add(std::format("a-mano-{}-marcas-al-final", kind), Marked(Mapping({.kind = kind}), std::uint8_t{1}), still);
+        add(std::format("a-mano-{}-marcas-quietas", kind), Marked(Mapping({.kind = kind}), std::uint8_t{0}), still);
+        add(std::format("{}-marcas-zoom-2", kind), Marked(Mapping({.kind = kind, .zoomedOut = true})));
     }
     add("2-miembros", Peopled(Mapping({.kind = 2})));
-    add("2-miembros-zoom-2", Peopled(Mapping({.kind = 2, .far = true})));
+    add("2-miembros-zoom-2", Peopled(Mapping({.kind = 2, .zoomedOut = true})));
     for (int row = 1; row <= 7; ++row)
     {
         add(std::format("2-fila-{}", row), Ordering(Mapping({.kind = 2}), row, std::nullopt, {}));

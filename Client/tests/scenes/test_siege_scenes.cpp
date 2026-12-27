@@ -453,13 +453,13 @@ std::vector<Stretch> MinimapScript()
                                   On(Gesture::Right, Canvas::Right, 501, 334, "right-on-row", " chosen=0 ")}});
     // An order: the row, its menu and a cell of the map, at both zooms. C1 B2 1D: the row, the cell and the order.
     // With the hero at (175, 205) the crop starts at (111, 0) at zoom 1 and at (0, 0) at zoom 2.
-    for (const bool far : {false, true})
+    for (const bool zoomedOut : {false, true})
     {
         stretches.push_back(
-            {.name = std::format("minimapa orden zoom-{}", far ? 2 : 1),
-             .from = far ? "minimapa-2-zoom-2" : "minimapa-2-zoom-1",
+            {.name = std::format("minimapa orden zoom-{}", zoomedOut ? 2 : 1),
+             .from = zoomedOut ? "minimapa-2-zoom-2" : "minimapa-2-zoom-1",
              .acts = {Click(501, 317, "row", " chosen=1 "), Click(526, 335, "order", " command=1 "),
-                      Click(560, 350, "cell", " command=3 ", {far ? "c108b21d0160a401" : "c108b21d019fd201"})}});
+                      Click(560, 350, "cell", " command=3 ", {zoomedOut ? "c108b21d0160a401" : "c108b21d019fd201"})}});
     }
     stretches.push_back(
         {.name = "minimapa orden-borrada",
