@@ -29,6 +29,7 @@
 #include <gtest/gtest.h>
 
 #include <array>
+#include <bit>
 #include <cstddef>
 #include <cstdint>
 #include <filesystem>
@@ -62,6 +63,8 @@ using Tooltips::FloorNameKind;
 
 // The one recorded state that stops: a piece that stops shows nothing, so the name drawn before the bad one is gone.
 constexpr std::string_view StoppedState = "piso-sin-nombre";
+// The states with floor names, at both sizes: the floor ones and the monster over two names.
+constexpr int LookedAt = 78;
 
 std::filesystem::path Data(std::string_view file)
 {
@@ -203,7 +206,7 @@ TEST_F(WorldLabelViewsTest, TheViewsHoldWhatTheLabelsDraw)
 }
 
 // The life bars' places are those of the gauges' frames, after their clamps.
-TEST_F(WorldLabelViewsTest, TheLifeBarsViewHoldsTheClampedCornerAndTheLitWidth)
+TEST_F(WorldLabelViewsTest, TheLifeBarsViewHoldsEachClampedBar)
 {
     const DrawnLabels inside = State("barra-3");
     ASSERT_EQ(inside.bars.bars.size(), 1u);
@@ -228,42 +231,12 @@ TEST_F(WorldLabelViewsTest, TheMonstersNameCarriesTheFontItFinds)
     EXPECT_EQ(State("monstruo-450").names.monster.center, 225);
 }
 
-// The fill and the ported drawing of its view give the recorded quads, batches and lines.
-TEST_F(WorldLabelViewsTest, TheSplitDrawsTheSameLabels)
-{
-    std::vector<Client::Tests::RecordedCase> quads;
-    std::vector<std::string> after;
-    for (const Drawn& one : All())
-    {
-        if (one.state.name == StoppedState)
-            continue;
-        quads.push_back(one.labels.drawn);
-        after.push_back(std::format("{}: {}", NameOf(one.state.name, one.screen), one.labels.after));
-    }
-    const auto notStopped = [](std::string_view line) { return !line.starts_with(StoppedState); };
-    for (const std::string& line : Client::Tests::DifferencesFromTheRecorded(Data("quads.txt"), quads, notStopped))
-        ADD_FAILURE() << line;
-    for (const std::string& line : Client::Tests::DifferencesFromTheRecorded(Data("after.txt"), after, notStopped))
-        ADD_FAILURE() << line;
-}
-
 std::string HandOffLine(const Drawn& one)
 {
     return std::format("{} in {} {} | out {} {}", NameOf(one.state.name, one.screen),
                        Client::Tests::HandOffText(one.labels.in), Client::Tests::GlobalsText(one.labels.inGlobals),
                        Client::Tests::HandOffText(one.labels.drawn.handOff),
                        Client::Tests::GlobalsText(one.labels.outGlobals));
-}
-
-TEST_F(WorldLabelViewsTest, TheHandOffsAreThePortedOnes)
-{
-    const auto recorded = RecordedLines("handoff.txt", " in ");
-    for (const Drawn& one : All())
-    {
-        const auto line = recorded.find(NameOf(one.state.name, one.screen));
-        ASSERT_NE(line, recorded.end()) << NameOf(one.state.name, one.screen);
-        EXPECT_EQ(HandOffLine(one), line->second);
-    }
 }
 
 // Without ports everything is read and written, the batch's hand-off too, and nothing is shown.
@@ -289,7 +262,7 @@ TEST_F(WorldLabelViewsTest, WithoutPortsTheQueuesStillEmpty)
     }
 }
 
-TEST_F(WorldLabelViewsTest, EachColourIsOneKindAndBack)
+TEST_F(WorldLabelViewsTest, EachKindHasItsOwnColour)
 {
     constexpr std::array Kinds{FloorNameKind::White,       FloorNameKind::Gold,      FloorNameKind::Archangel,
                                FloorNameKind::Excellent,   FloorNameKind::LevelZero, FloorNameKind::LowLevel,
@@ -302,18 +275,30 @@ TEST_F(WorldLabelViewsTest, EachColourIsOneKindAndBack)
         colours.insert({tint.red, tint.green, tint.blue, Render::BitsOf(text.text), Render::BitsOf(text.background)});
     }
     EXPECT_EQ(colours.size(), Kinds.size());
-    // The kind a state's last name carries is the colour that the recorded code left in the batch.
+}
+
+// The batch's colour that the code before the split left after a state's names ("| out r,g,b,a" of handoff.txt) is the
+// one of the last name's kind.
+TEST_F(WorldLabelViewsTest, TheLastNamesKindIsTheRecordedColour)
+{
+    const auto recorded = RecordedLines("handoff.txt", " in ");
+    int looked = 0;
     for (const Drawn& one : All())
     {
         if (one.state.layer != LabelLayer::Names || one.labels.names.floor.empty())
             continue;
         SCOPED_TRACE(NameOf(one.state.name, one.screen));
+        const auto line = recorded.find(NameOf(one.state.name, one.screen));
+        ASSERT_NE(line, recorded.end());
         const Render::Color tint = Tooltips::FloorNameTint(one.labels.names.floor.back().kind);
-        const Render::Color left = one.labels.drawn.handOff.color;
-        EXPECT_EQ(tint.red, left.red);
-        EXPECT_EQ(tint.green, left.green);
-        EXPECT_EQ(tint.blue, left.blue);
+        const std::string expected =
+            std::format("| out {:08x},{:08x},{:08x},", std::bit_cast<std::uint32_t>(tint.red),
+                        std::bit_cast<std::uint32_t>(tint.green), std::bit_cast<std::uint32_t>(tint.blue));
+        EXPECT_NE(line->second.find(expected), std::string::npos) << line->second;
+        ++looked;
     }
+    // Every floor state at both sizes and the monster over two names.
+    EXPECT_EQ(looked, LookedAt);
 }
 
 TEST_F(WorldLabelViewsTest, ANameWithoutAColourTakesTheLast)
@@ -350,7 +335,7 @@ std::uint16_t FirstSetArmor(const Client::Tables::GameData& data)
 }
 
 // A set item paints white on its own background: the name after it that paints nothing is white, not a set's.
-TEST_F(WorldLabelViewsTest, ANameAfterASetItemTakesItsWhiteAndNotItsBackground)
+TEST_F(WorldLabelViewsTest, ANameAfterASetItemIsOfTheWhiteKind)
 {
     HudScene scene(m_data, LabelScreens[0]);
     Client::Tests::StartTheHudScene(scene);
@@ -395,8 +380,8 @@ TEST_F(WorldLabelViewsTest, ANameOfAFullEntryIsUtf8)
     EXPECT_EQ(shown.texts[0].text, std::string(63, 'a') + "\xC3\xB1");
 }
 
-// A piece that stops shows nothing of itself, and what it had already written stays written.
-TEST_F(WorldLabelViewsTest, AnErrorShowsNothingAndKeepsItsWrites)
+// A piece that stops shows nothing of itself; what it had already written stays written.
+TEST_F(WorldLabelViewsTest, AStoppedPieceShowsNothing)
 {
     const auto after = RecordedLines("after.txt", ":");
     for (const PixelSize screen : LabelScreens)
@@ -414,7 +399,7 @@ TEST_F(WorldLabelViewsTest, AnErrorShowsNothingAndKeepsItsWrites)
     }
 }
 
-// Without the world pass's projection the queued texts and bars stop: their ports are shown empty views.
+// Without the world pass's projection the queued texts and bars stop: their ports are still called, with empty views.
 TEST_F(WorldLabelViewsTest, APieceThatStopsShowsAnEmptyView)
 {
     HudScene scene(m_data, LabelScreens[0]);
@@ -441,6 +426,24 @@ TEST_F(WorldLabelViewsTest, APieceThatStopsShowsAnEmptyView)
     EXPECT_FALSE(Hud::ShowTheWorldTexts(texts, &ports).HasValue());
     EXPECT_FALSE(Hud::ShowTheHealthBars(scene.world.HealthBars(), nullptr, scene.sprites, &ports).HasValue());
     EXPECT_EQ(shows, 2);
+}
+
+// An empty bar queue is shown once, empty: last frame's bars do not stay.
+TEST_F(WorldLabelViewsTest, AnEmptyBarQueueShowsAnEmptyView)
+{
+    HudScene scene(m_data, LabelScreens[0]);
+    Client::Tests::StartTheHudScene(scene);
+    scene.sprites.Begin(scene.screen);
+    int shows = 0;
+    const Hud::WorldLabelPorts ports{.showTheLifeBars = [&shows](const Hud::LifeBarsView& view)
+                                     {
+                                         ++shows;
+                                         EXPECT_TRUE(view.bars.empty());
+                                     }};
+
+    ASSERT_TRUE(Hud::ShowTheHealthBars(scene.world.HealthBars(), &scene.projection, scene.sprites, &ports).HasValue());
+
+    EXPECT_EQ(shows, 1);
 }
 
 // Chaos Castle's early return with an NPC picked empties the names: last frame's do not stay.

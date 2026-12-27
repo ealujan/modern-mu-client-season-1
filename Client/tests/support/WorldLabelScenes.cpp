@@ -468,7 +468,7 @@ void FloorCrowd(HudWorld& world, LabelInputs& inputs)
     Drop(world, items);
 }
 
-// Q-C1242: the Heart of level 3 has no text; the name before it is drawn.
+// Q-C1242: the Heart of level 3 has no text; the hover stops there and shows nothing.
 void FloorUnwritten(HudWorld& world, LabelInputs& inputs)
 {
     inputs.altDown = true;

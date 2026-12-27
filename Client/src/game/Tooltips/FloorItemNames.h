@@ -23,7 +23,8 @@ struct GameHudContext;
 namespace Client::Tooltips
 {
 
-// What colors a floor item's name: a skin's kind. The set items' is white letters' colors on their own background.
+// What colors a floor item's name: a skin's kind. A set item's is a white tint, with green letters on its own blue
+// background.
 enum class FloorNameKind : std::uint8_t
 {
     White,
@@ -60,8 +61,8 @@ struct FloorNameView
 // and +0x5e). It ends with the colors at (0xffc8e6ff, 0xff000000). Two cases stop: 0x1a0a, which reads the monsters
 // (0x7681eb8, CL9 milestone 2), and the models and levels with which the original does not write the text and draws
 // what was left on its stack (07 Q-C1242).
-// Without the drawing: it writes the DC, the measures and the batch's color as 0x5ba790 does. `inForce` is the kind of
-// the last name that set a colour; a name without one takes it.
+// Without the drawing: it writes the DC, the measures and the batch's color as 0x5ba790 does. `inForce` is the kind
+// that the last name to set a colour left, which a name without one takes: its own, or White after a set item's.
 [[nodiscard]] GAME_API Core::Expected<FloorNameView, std::string> FloorItemNameOf(Ui::GameHudContext& context,
                                                                                   const Kernel::FloorItemState& item,
                                                                                   bool atTheItem,
