@@ -19,7 +19,7 @@ app/App/SceneStartup.cpp	57	app/App	app/App	high	composition root: what WinMain 
 app/App/SceneStartup.h	29	app/App	app/App	high	composition root: what WinMain reads before scene 1, the tables and the fonts (AR5.5)
 app/App/Startup.cpp	117	app/App	app/App	high	composition root: the command line, the config, the keys and the account before the window (AR5.5)
 app/App/Startup.h	77	app/App	app/App	high	composition root: the command line, the config, the keys and the account before the window (AR5.5)
-game/ChaosMix/ChaosBoxView.h	75	game/ChaosMix	game/ChaosMix	high	the Chaos Goblin machine and jewel mixes (2026-11-21 review)
+game/ChaosMix/ChaosBoxView.h	76	game/ChaosMix	game/ChaosMix	high	the Chaos Goblin machine and jewel mixes (2026-11-21 review)
 game/FrontEnd/LoadingViews.h	21	game/FrontEnd	game/FrontEnd	high	the loading screens' plain views, bound by their documents (front end Tasks 7 and 8)
 game/FrontEnd/LoginViews.h	98	game/FrontEnd	game/FrontEnd	high	the login's windows' plain views and their ported drawing (front end Task 3)
 game/FrontEnd/SelectionViews.h	85	game/FrontEnd	game/FrontEnd	high	the selection's windows' plain views (front end Tasks 5 and 6)
@@ -33,7 +33,7 @@ game/Gui/DialogWindows.cpp	482	game/Gui	game/Gui	high	the dialogs family: season
 game/Gui/DialogMixFields.cpp	116	game/Gui	game/Gui	high	the chaos box and the jewel mix as dialogo-mezcla reads them
 game/Gui/DialogMixFields.h	75	game/Gui	game/Gui	high	the chaos box and the jewel mix as dialogo-mezcla reads them
 game/Gui/DialogWindows.h	259	game/Gui	game/Gui	high	the dialogs family: season1 documents dialogo-menu, dialogo-aviso, dialogo-caja, dialogo-pregunta, dialogo-mezcla and dialogo-paneles (model "panels"), and mover (model "move") (a Ui::DialogView)
-game/Gui/KeypadWindows.cpp	143	game/Gui	game/Gui	high	the skin document of the warehouse's keypad over one model "keypad" (a Warehouse::KeypadView) (shop Task 15)
+game/Gui/KeypadWindows.cpp	144	game/Gui	game/Gui	high	the skin document of the warehouse's keypad over one model "keypad" (a Warehouse::KeypadView) (shop Task 15)
 game/Gui/KeypadWindows.h	107	game/Gui	game/Gui	high	the keypad's model and window (shop Task 15)
 game/Hud/Dialogs/GameDialogBoxFill.cpp	187	game/Hud/Dialogs	game/Hud/Dialogs	high	the dialogs family: the message boxes' fill
 game/Hud/Dialogs/GameDialogFill.cpp	497	game/Hud/Dialogs	game/Hud/Dialogs	high	the dialogs family: 0x62db60 as a fill of the dialog view
@@ -87,13 +87,13 @@ game/Scenes/FrameScript.h	55	game/Scenes	game/Scenes	high	scenes: the frame scri
 game/Scenes/GameDrawStages.cpp	266	game/Scenes	game/Scenes	high	scene 5: the step and draw stages over the scene frame (AR5)
 game/Scenes/GameDrawStages.h	20	game/Scenes	game/Scenes	high	scene 5: the step and draw stages over the scene frame (AR5)
 game/Scenes/GameFrame.cpp	81	game/Scenes	game/Scenes	high	scene 5: the step and draw stages over the scene frame (AR5)
-game/Scenes/GameFrame.h	212	game/Scenes	game/Scenes	high	scene 5: the step and draw stages over the scene frame (AR5)
+game/Scenes/GameFrame.h	216	game/Scenes	game/Scenes	high	scene 5: the step and draw stages over the scene frame (AR5)
 game/Scenes/LoginSceneGui.cpp	166	game/Scenes	game/Scenes	high	the login scene opens, shows and closes its documents (front end Task 4)
 game/Scenes/StageProfile.cpp	30	game/Scenes	game/Scenes	high	scenes: the time of each stage of the frame script, for --stats
 game/Scenes/StageProfile.h	25	game/Scenes	game/Scenes	high	scenes: the time of each stage of the frame script, for --stats
 game/Scenes/GameInterfacePass.cpp	569	game/Scenes	game/Scenes	high	scene 5: the step and draw stages over the scene frame (AR5)
 game/Scenes/GameObjectStep.cpp	349	game/Scenes	game/Scenes	high	scene 5: the step and draw stages over the scene frame (AR5)
-game/Scenes/GameStages.h	279	game/Scenes	game/Scenes	high	scene 5: the step and draw stages over the scene frame (AR5)
+game/Scenes/GameStages.h	283	game/Scenes	game/Scenes	high	scene 5: the step and draw stages over the scene frame (AR5)
 game/Scenes/GameStepStages.cpp	286	game/Scenes	game/Scenes	high	scene 5: the step and draw stages over the scene frame (AR5)
 game/Scenes/GameStepStages.h	19	game/Scenes	game/Scenes	high	scene 5: the step and draw stages over the scene frame (AR5)
 game/Scenes/GameWorldPass.cpp	461	game/Scenes	game/Scenes	high	scene 5: the step and draw stages over the scene frame (AR5)
@@ -711,7 +711,7 @@ game/CastleSiege/CastleWindowSteps.cpp	592	game/CastleSiege	game/CastleSiege	hig
 game/CastleSiege/CastleWindowSupport.cpp	182	game/CastleSiege	game/CastleSiege	high	Castle Siege windows, receive B2..BB, battle UI, weapons, map server move
 game/CastleSiege/CastleWindowSupport.h	76	game/CastleSiege	game/CastleSiege	high	Castle Siege windows, receive B2..BB, battle UI, weapons, map server move
 game/CastleSiege/CastleWindows.h	93	game/CastleSiege	game/CastleSiege	high	Castle Siege windows, receive B2..BB, battle UI, weapons, map server move
-game/ChaosMix/ChaosBoxDrawing.cpp	429	game/ChaosMix	game/ChaosMix	high	the Chaos Goblin machine and jewel mixes (2026-11-21 review)
+game/ChaosMix/ChaosBoxDrawing.cpp	430	game/ChaosMix	game/ChaosMix	high	the Chaos Goblin machine and jewel mixes (2026-11-21 review)
 game/ChaosMix/ChaosBoxDrawing.h	41	game/ChaosMix	game/ChaosMix	high	the Chaos Goblin machine and jewel mixes (2026-11-21 review)
 game/ChaosMix/ChaosMix.cpp	864	game/ChaosMix	game/ChaosMix	high	the Chaos Goblin machine and jewel mixes (2026-11-21 review)
 game/ChaosMix/ChaosMix.h	105	game/ChaosMix	game/ChaosMix	high	the Chaos Goblin machine and jewel mixes (2026-11-21 review)
@@ -939,7 +939,7 @@ game/Kernel/GameProjection.cpp	109	game/Kernel	game/Kernel	high	the screen proje
 game/Kernel/GameProjection.h	48	game/Kernel	game/Kernel	high	the screen projection (addr.) that the names, the bubbles, the bars and the picking use, below their users
 game/Actors/Drawing/GameRibbonCreation.cpp	91	game/Actors/Drawing	game/Actors/Drawing	medium	(addr.) player draw: body, cloth, hanging items, item glows, weapon trails; include graph pulls to MonsterRender (2 vs 
 game/Actors/Drawing/GameRibbonCreation.h	31	game/Actors/Drawing	game/Actors/Drawing	medium	(addr.) player draw: body, cloth, hanging items, item glows, weapon trails; include graph pulls to MonsterRender (2 vs 
-game/Scenes/GameScene.cpp	563	game/Scenes	game/Scenes	medium	scene 5: logic/draw cycle, projection, the (addr.)..(addr.) draw tail; include graph pulls to Assets (8 vs 7 own)
+game/Scenes/GameScene.cpp	581	game/Scenes	game/Scenes	medium	scene 5: logic/draw cycle, projection, the (addr.)..(addr.) draw tail; include graph pulls to Assets (8 vs 7 own)
 game/Scenes/GameScene.h	120	game/Scenes	game/Scenes	medium	scene 5: logic/draw cycle, projection, the (addr.)..(addr.) draw tail; include graph pulls to Assets (8 vs 7 own)
 game/Scenes/GameSceneLogic.cpp	484	game/Scenes	game/Scenes	medium	scene 5: logic/draw cycle, projection, the (addr.)..(addr.) draw tail; include graph pulls to Effects.Models (5 vs 1 o
 game/Scenes/GameSceneMovement.cpp	270	game/Scenes	game/Scenes	medium	scene 5: logic/draw cycle, projection, the (addr.)..(addr.) draw tail; include graph pulls to WorldObjects (3 vs 1 own
@@ -1947,7 +1947,7 @@ game/Scenes/GameSceneInventory.cpp	73	game/Scenes	game/Scenes	high	scene 5: the 
 game/Scenes/GameSceneGridNumbers.cpp	58	game/Scenes	game/Scenes	high	scene 5: the other grids' numbers' document opened at Enter, closed at Leave, with its port for the HUD (shop Task 3)
 game/Scenes/GameSceneNpcWindows.cpp	60	game/Scenes	game/Scenes	high	scene 5: the NPC windows' documents opened at Enter, closed at Leave, with their ports (shop Task 6)
 game/Scenes/GameSceneTrade.cpp	62	game/Scenes	game/Scenes	high	scene 5: the trade's and the personal shops' documents opened at Enter, closed at Leave, with their ports (shop Tasks 10 and 11)
-game/Scenes/ShownWindow.h	30	game/Scenes	game/Scenes	high	a window shown on the Right canvas and drawn at its turn, for the scene's ports (shop Task 10)
+game/Scenes/ShownWindow.h	37	game/Scenes	game/Scenes	high	a window shown on the Right canvas and drawn at its turn, for the scene's ports (shop Task 10)
 game/Scenes/GameSceneCharacter.cpp	65	game/Scenes	game/Scenes	high	scene 5: the character window's document opened at Enter, closed at Leave, with its port for the HUD (character Task 7)
 game/Scenes/GameScenePet.cpp	69	game/Scenes	game/Scenes	high	scene 5: the pet window's and the raven label's documents opened at Enter, closed at Leave, with their port for the HUD (character Task 8)
 game/Scenes/GameSceneQuest.cpp	68	game/Scenes	game/Scenes	high	opens the quest window's document at Enter with its port for the HUD

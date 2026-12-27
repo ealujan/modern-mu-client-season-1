@@ -350,3 +350,9 @@ local one is the shared build of 6.3; CI's static Linux triplet adds roughly the
   (800 × 600 and 2560 × 1440). The real client agrees (2026-12-27): 0 px against the base's `Main` in 5 states (one's
   own shop closed with prices and open, another's, and an item pointed at in each), on OpenGL and SDL GPU, at
   1024 × 768 and 1920 × 1080, and the same screens and packets after opening, closing and buying.
+- **Step 6, the chaos box and the keypad (shop Task 15, 2026-12-27).** `caos.rml` (model `chaosBox`, drawn on the right
+  canvas) and `teclado.rml` (model `keypad`, drawn on the HUD's canvas) are season1 documents; their ported drawing is
+  deleted. The pixel claim: the art pixel for pixel offscreen, 0 px on OpenGL and SDL GPU (lavapipe), at 1024 × 768 and
+  1920 × 1080, for every recorded state; the texts vertex by vertex. The keypad's recording was drawn with no canvas
+  scope, on the stretched canvas, and it is compared there. The typed digits do not reach the document. The real client
+  has not compared them yet.
