@@ -323,6 +323,13 @@ private:
         std::vector<DrawnVertex> piece;
         if (first < all.size())
             piece.assign(all.begin() + static_cast<std::ptrdiff_t>(first), all.end());
+        // Step 6: over the scene only the sands come from the batch.
+        for (std::size_t at = 0; m_mark && at < piece.size(); at += 6)
+        {
+            EXPECT_TRUE(std::ranges::any_of(Assets::SandTextureSet, [&](const auto& sand)
+                                            { return piece[at].texture == std::format("slot {:x}", sand.slot); }))
+                << "drawn outside the documents: " << (piece[at].texture.empty() ? "no texture" : piece[at].texture);
+        }
         m_afterTheScene.insert(m_afterTheScene.end(), piece.begin(), piece.end());
         m_handOff = HandOffOf(m_sprites);
         m_pieces.push_back(

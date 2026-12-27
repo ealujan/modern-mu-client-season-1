@@ -171,10 +171,9 @@ Result StepTheContractWindow(const ContractWindowContext& context)
     const std::int32_t y = context.mouseY;
     if (ui.byte723a44 == QuestionWindow)
     {
-        // Both boxes are read before the No: the window it opens has not been drawn.
+        // Both boxes are read before the No (0x435c6b..0x435cb4): the window it opens has not been drawn.
         const Ui::Rect refuse = BoxOf(context, RefuseZone, ContractRefuseBox);
         const Ui::Rect accept = BoxOf(context, AcceptZone, ContractAcceptBox);
-        // 0x435c6b..0x435cb4: the No.
         if (StrictlyInside(refuse, x, y) && mouse.leftHeld)
         {
             ui.dwords723bdc[0] = RefusePushed;

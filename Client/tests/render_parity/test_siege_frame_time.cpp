@@ -33,6 +33,8 @@
 // field that stands still and on another load: its numbers do not compare with these. It measures only with
 // MU_MEASURE_SIEGE=1, and then prints and fails on no time: a time is not a result a test run may fail on.
 // MU_RECORD_GUI_DATA=1 does not write the file.
+// Against that drawing on the same quiet machine (2026-12-27, 400 moving dots, 50 blocks of 24 frames), the document
+// cost 1.00 ms more on OpenGL (6.942 to 7.941) and 0.55 ms more on SDL GPU (4.139 to 4.693): accepted.
 namespace Client::Tests
 {
 namespace

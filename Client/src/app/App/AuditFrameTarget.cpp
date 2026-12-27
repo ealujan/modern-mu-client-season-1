@@ -60,6 +60,12 @@ Render::Frame::SceneCanvas& AuditFrameTarget::BeginFrame(Core::Duration frameClo
 void AuditFrameTarget::Present()
 {
     Drop();
+    // The loading screens never end a scene: nothing of theirs is taken out.
+    if (m_inner != nullptr && !m_mark && !m_saidNoSceneEnd)
+    {
+        m_saidNoSceneEnd = true;
+        m_log.Warning("audit-gui: a frame without a scene end was not audited");
+    }
     m_target.Present();
 }
 
@@ -78,7 +84,7 @@ void AuditFrameTarget::Drop()
             continue;
         m_logged.push_back(texture);
         if (texture)
-            m_log.Warning("audit-gui: a quad of texture slot {} was taken out", texture->value);
+            m_log.Warning("audit-gui: a quad of texture slot {:#x} was taken out", texture->value);
         else
             m_log.Warning("audit-gui: a quad without a texture was taken out");
     }

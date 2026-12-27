@@ -1,9 +1,10 @@
 """Checks that only the listed files of the game can draw 2D by themselves (interface step 6).
 
 The interface is drawn by the RmlUi documents. A file under game/ whose code names the sprite batch (`SpriteBatch`) or
-the text drawer (`ITextDrawer`) needs a row in the table, with what it does there, the original's address and why it
-stays or until when. A file without a row fails as UNLISTED, a row whose file names neither fails as STALE, and a row
-twice or without an address or a reason fails as BAD. Measuring text (`ITextMeasure`) needs no row.
+the text drawer (`ITextDrawer`), or draws through a context or a canvas that holds them (a quad, a text, or a helper
+that takes them), needs a row in the table, with what it does there, the original's address and why it
+stays or until when. A file without a row fails as UNLISTED, a row whose file does neither fails as STALE, and a row
+twice, without a reason or whose address is not one of the original's code fails as BAD. Measuring text (`ITextMeasure`) needs no row.
 
     python3 -I Client/tools/architecture/check_ported_drawing.py --src Client/src \\
         --table Client/tools/architecture/ported-drawing.tsv
@@ -23,7 +24,13 @@ from check_rounded_math import code_of
 
 COLUMNS = ('file', 'what', 'address', 'why')
 SCOPE = 'game'
-NAMED = re.compile(r'\b(?:SpriteBatch|ITextDrawer)\b')
+NAMED = re.compile(r'\b(?:SpriteBatch|ITextDrawer)\b'
+                   r'|(?:\.|->)(?:Quad|ColorQuad|SkewedQuad|RotatedQuad)\s*\('
+                   r'|\bsprites(?:\.|->)Image\s*\('
+                   r'|\btext(?:\.|->)Draw\w*\s*\('
+                   r'|\b(?:DrawHud\w*|DrawNumber|DrawHelp|DrawDigits)\s*\(')
+ADDRESS = re.compile(r'0x[0-9a-f]{6}')
+CODE = range(0x401000, 0x6b8000)
 
 
 def naming_files(src: pathlib.Path, scope: str = SCOPE) -> set[str]:
@@ -49,6 +56,9 @@ def load_table(path: pathlib.Path) -> tuple[set[str], list[str]]:
         name = row['file']
         if not all((row[column] or '').strip() for column in COLUMNS[1:]):
             bad.append(f'BAD {name}: it needs what it does, an address and a reason')
+        address = (row['address'] or '').strip()
+        if address and not (ADDRESS.fullmatch(address) and int(address, 16) in CODE):
+            bad.append(f'BAD {name}: {address} is not an address of the original\'s code')
         if name in listed:
             bad.append(f'BAD {name}: listed twice')
         listed.add(name)

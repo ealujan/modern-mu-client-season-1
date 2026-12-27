@@ -1,3 +1,5 @@
+#include "Events/EventNoticeView.h"
+#include "Events/EventsState.h"
 #include "Core/Expected.h"
 #include "Core/PixelSize.h"
 #include "Items/InventoryMoves.h"
@@ -19,7 +21,6 @@
 #include "Warehouse/KeypadView.h"
 #include "Warehouse/WarehouseKeypad.h"
 #include "Render/TextureSlot.h"
-#include "support/GuiAudit.h"
 #include "support/GoldenDir.h"
 #include "support/GuiParity.h"
 #include "support/GuiScenes.h"
@@ -215,51 +216,44 @@ protected:
 class KeypadFrameTest : public KeypadSceneTest
 {
 protected:
-    // The guild war's outcome, which the seams draw after the keypad, is not a document yet.
-    Client::Tests::PortedTexts TextsOfTheScript() const override
-    {
-        return Client::Tests::PortedTexts::Accepted;
-    }
-
     // The batch when the keypad's document is handed its view, whose color is the piece's before it, and when the
-    // keypad returns: the batch of the next quad, which is the event outcome's frame, drawn with whatever it got.
+    // keypad returns: the batch that the next piece, the event outcome's document, is shown with.
     void TheSeamsOfTheFrame(const BatchHandOff& entry, const BatchHandOff& exit, std::vector<RecordedCase>& seams)
     {
         auto& ports = m_world->States().keypadPorts;
         const auto show = ports.show;
         ASSERT_TRUE(show);
         std::vector<BatchHandOff> seen;
-        std::size_t drawn = 0;
-        ports.show = [this, &show, &seen, &drawn](const Client::Warehouse::KeypadView& view)
+        ports.show = [this, &show, &seen](const Client::Warehouse::KeypadView& view)
         {
             seen.push_back(Client::Tests::HandOffOf(m_target.Sprites()));
-            const auto placed = show(view);
-            drawn = m_target.frames.back().events.size();
-            return placed;
+            return show(view);
         };
+        auto& events = m_world->States().events;
+        const Client::Events::NoticePorts* const notices = events.noticePorts;
+        ASSERT_NE(notices, nullptr);
+        std::optional<BatchHandOff> left;
+        Client::Events::NoticePorts read;
+        read.show = [this, &left, notices](Client::Events::NoticeLayer layer, const Client::Events::NoticeViews& views)
+        {
+            if (layer == Client::Events::NoticeLayer::EventTime)
+                left = Client::Tests::HandOffOf(m_target.Sprites());
+            notices->show(layer, views);
+        };
+        events.noticePorts = &read;
         m_world->GuildBattle().guildWarOutcome.firstName[0] = 'A';
         Run("real-frame");
         m_world->GuildBattle().guildWarOutcome.firstName[0] = '\0';
+        events.noticePorts = notices;
         ports.show = show;
         ASSERT_EQ(seen.size(), 1U);
+        ASSERT_TRUE(left.has_value()) << "the frame shows no outcome";
         // Only the color the keypad finds is another piece's: the recording starts in white.
         seen.front().color = Client::Render::Color{1.0f, 1.0f, 1.0f, 1.0f};
-        const auto& events = m_target.frames.back().events;
-        // The first quad or text after it, so that no other piece stands between the two.
-        const auto next = std::find_if(events.begin() + static_cast<std::ptrdiff_t>(drawn), events.end(),
-                                       [](const Client::Tests::FrameEvent& event) {
-                                           return event.kind == Client::Tests::FrameEvent::Kind::Quad ||
-                                                  event.kind == Client::Tests::FrameEvent::Kind::Text;
-                                       });
-        ASSERT_NE(next, events.end());
-        ASSERT_EQ(next->kind, Client::Tests::FrameEvent::Kind::Quad);
-        ASSERT_EQ(next->texture, Client::Render::TextureSlot{0xfc});
-        const BatchHandOff left{
-            .color = next->vertices[0].color, .blend = next->blend, .alphaTest = next->alphaTest, .texture = true};
         EXPECT_EQ(seen.front(), entry);
-        EXPECT_EQ(left, exit);
+        EXPECT_EQ(*left, exit);
         seams.push_back({.name = "in frame teclado", .screen = Screen(), .handOff = seen.front()});
-        seams.push_back({.name = "out frame teclado", .screen = Screen(), .handOff = left});
+        seams.push_back({.name = "out frame teclado", .screen = Screen(), .handOff = *left});
     }
 };
 

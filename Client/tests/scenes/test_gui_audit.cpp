@@ -81,6 +81,15 @@ TEST(GuiAuditTest, APortedTextAfterTheSceneIsFound)
     EXPECT_NE(found.front().find("hola"), std::string::npos) << found.front();
 }
 
+// The digits' and the common dialogs' art, which the ported pieces shared with the old drawers.
+TEST(GuiAuditTest, ArtThatThePortedPiecesSharedIsFound)
+{
+    EXPECT_EQ(
+        Found({Quad(Render::TextureSlot{1}), Quad(Render::TextureSlot{0xfb}), Quad(Render::TextureSlot{0x651})}, 0)
+            .size(),
+        3u);
+}
+
 TEST(GuiAuditTest, TheSandsAreNotFound)
 {
     EXPECT_TRUE(Found({Quad(Sand), Quad(Render::TextureSlot{0x5c3})}, 0).empty());
@@ -124,6 +133,23 @@ TEST(GuiAuditTest, TheAuditTargetDropsThemAndLogsOnce)
     const std::vector<std::optional<Render::TextureSlot>> left{Window, Sand, Sand};
     EXPECT_EQ(TexturesOf(inner.frames.front()), left);
     EXPECT_EQ(TexturesOf(inner.frames.back()), left);
+    EXPECT_EQ(sink.lines.size(), 1u);
+}
+
+TEST(GuiAuditTest, AFrameWithoutASceneEndIsSaidOnce)
+{
+    RecordingFrameTarget inner;
+    RecordingSink sink;
+    Core::Log log{sink, Core::LogLevel::Debug};
+    App::AuditFrameTarget audit(inner, log);
+
+    for (int frame = 0; frame < 2; ++frame)
+    {
+        DrawQuad(audit.BeginFrame({}).sprites, Window);
+        audit.Present();
+    }
+
+    EXPECT_EQ(TexturesOf(inner.frames.back()).size(), 1u);
     EXPECT_EQ(sink.lines.size(), 1u);
 }
 
