@@ -11,6 +11,8 @@
 #include "Tooltips/FloorItemNames.h"
 
 #include <cstddef>
+#include <format>
+#include <iterator>
 #include <memory>
 #include <string>
 #include <string_view>
@@ -58,19 +60,6 @@ struct EachTextField
     }
 };
 
-struct EachFloorNameField
-{
-    template <typename Item, typename Visit>
-    void operator()(Item& shown, const FloorNameFields& view, Visit& visit) const
-    {
-        visit("text", shown.text, view.text);
-        visit("kind", shown.kind, view.kind);
-        visit("font", shown.font, view.font);
-        visit("left", shown.left, view.left);
-        visit("top", shown.top, view.top);
-    }
-};
-
 struct EachLifeBarField
 {
     template <typename Item, typename Visit> void operator()(Item& shown, const LifeBarFields& view, Visit& visit) const
@@ -87,7 +76,6 @@ std::string FontWord(bool bold)
 }
 
 using TextRecords = FieldList<WorldTextFields, EachTextField>;
-using FloorRecords = FieldList<FloorNameFields, EachFloorNameField>;
 using BarRecords = FieldList<LifeBarFields, EachLifeBarField>;
 } // namespace
 
@@ -99,8 +87,7 @@ WorldLabelsModel::WorldLabelsModel()
     bind("monsterText", m_shown.monsterText, m_shown.monsterText);
     bind("monsterCenter", m_shown.monsterCenter, m_shown.monsterCenter);
     bind("monsterFont", m_shown.monsterFont, m_shown.monsterFont);
-    bind("floorNames", FloorRecords{.shown = m_shown.floorNames, .records = m_floorNames, .each = {}},
-         m_shown.floorNames);
+    bind("floorNames", m_shown.floorNames, m_shown.floorNames);
     bind("lifeBars", BarRecords{.shown = m_shown.lifeBars, .records = m_lifeBars, .each = {}}, m_shown.lifeBars);
 }
 
@@ -126,22 +113,18 @@ void WorldLabelsModel::Fill(const Hud::WorldTextsView& view)
 
 void WorldLabelsModel::Fill(const Hud::WorldNamesView& view)
 {
-    std::vector<FloorNameFields> names;
-    names.reserve(view.floor.size());
+    std::string names;
     for (const Tooltips::FloorNameView& name : view.floor)
     {
-        names.push_back({.text = name.text,
-                         .kind = std::string(KindOf(name.kind)),
-                         .font = FontWord(name.bold),
-                         .left = name.left,
-                         .top = name.top});
+        std::format_to(std::back_inserter(names), "{}\t{}\t{}\t{}\t{}\n", KindOf(name.kind), FontWord(name.bold),
+                       name.left, name.top, name.text);
     }
     FieldFiller fill(m_model);
     fill("monsterShown", m_shown.monsterShown, view.monster.shown);
     fill("monsterText", m_shown.monsterText, view.monster.text);
     fill("monsterCenter", m_shown.monsterCenter, view.monster.center);
     fill("monsterFont", m_shown.monsterFont, FontWord(view.monster.bold));
-    fill("floorNames", FloorRecords{.shown = m_shown.floorNames, .records = m_floorNames, .each = {}}, names);
+    fill("floorNames", m_shown.floorNames, names);
 }
 
 void WorldLabelsModel::Fill(const Hud::LifeBarsView& view)

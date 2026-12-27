@@ -6,7 +6,8 @@
  *
  * A floor name's `kind` is a word the model gives: `blanco`, `dorado`, `arcangel`, `excelente`, `nivel-0`,
  * `nivel-bajo`, `nivel-medio`, `nivel-alto` or `conjunto` (a set's item). Its `mu-tint` is the ported drawing's color
- * for it; a skin recolours a kind here. The letters of the labels are kept apart from the other documents'
+ * for it; a skin recolours a kind here. nombres.rml draws all the floor names with one <mu-labels>, whose
+ * children carry these rules. The letters of the labels are kept apart from the other documents'
  * (cache="labels").
  */
 
@@ -16,7 +17,7 @@ body {
     pointer-events: none;
 }
 
-mu-text, mu-rect, div {
+mu-text, mu-rect, mu-labels, div {
     position: absolute;
     display: block;
 }
