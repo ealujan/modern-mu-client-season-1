@@ -14,9 +14,11 @@
 #include "Gui/BubbleWindows.h"
 #include "Gui/DialogWindows.h"
 #include "CastleSiege/CastleWindowView.h"
+#include "CastleSiege/SiegeView.h"
 #include "Events/EventWindowView.h"
 #include "Gui/DuelWindows.h"
 #include "Gui/CastleDocuments.h"
+#include "Gui/SiegeDocuments.h"
 #include "Gui/EventWindows.h"
 #include "Gui/CharacterWindows.h"
 #include "Gui/ChaosBoxWindows.h"
@@ -171,6 +173,9 @@ struct GameFrame
     // The castle windows' documents, as the event windows' (GameSceneCastle.cpp).
     std::unique_ptr<GameGui::CastleDocuments> castleWindows;
     CastleSiege::CastlePorts castlePorts;
+    // The castle battle's (GameSceneSiege.cpp).
+    std::unique_ptr<GameGui::SiegeDocuments> siegeDocuments;
+    CastleSiege::SiegePorts siegePorts;
     // The inventory's documents from Enter to Leave, with a GUI host; their ports are RuntimeStates::inventoryPorts.
     std::unique_ptr<GameGui::InventoryWindows> inventory;
     // The numbers of every other grid, the same: their port is RuntimeStates::gridNumbersPorts.

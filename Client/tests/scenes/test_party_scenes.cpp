@@ -1081,19 +1081,14 @@ TEST_F(TheWindowsAreDrawnAtTheirPointsTest, EachOneSitsBetweenItsNeighbours)
     }
     ASSERT_EQ(at.size(), 7u);
 
-    // The index of the first text event with this text; the test fails if the piece did not draw.
-    const auto textAt = [&events](std::string_view text)
+    // The switch holders' document, by its line at its GUI point.
+    std::optional<std::size_t> holders;
+    for (std::size_t point = points; point < m_guiPoints.size() && !holders; ++point)
     {
-        std::optional<std::size_t> found;
-        for (std::size_t index = 0; index < events.size(); ++index)
-        {
-            if (events[index].kind == Client::Tests::FrameEvent::Kind::Text && events[index].text.text == text &&
-                !found)
-                found = index;
-        }
-        return found;
-    };
-    const auto holders = textAt("1 / Robles");
+        const std::vector<std::string>& texts = m_guiPoints[point].texts;
+        if (m_guiPoints[point].frame == frame && std::ranges::find(texts, "1 / Robles") != texts.end())
+            holders = m_guiPoints[point].events;
+    }
     // The slide banner is its document's (stage 15): where its flush is among the events.
     std::optional<std::size_t> slides;
     for (std::size_t point = points; point < m_guiPoints.size(); ++point)

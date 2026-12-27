@@ -1,22 +1,25 @@
 #include "CastleSiege/SiegeBattleUi.h"
+#include "CastleSiege/SiegeBoxes.h"
+#include "CastleSiege/SiegeView.h"
+#include "Core/Windows1252.h"
 
 #include "Core/Expected.h"
 #include "Maps/MapId.h"
 #include "Tables/SkillTable.h"
 #include "Models/LogicalAccess.h"
-#include "Render/OriginalQuad.h"
 #include "Render/PackedColor.h"
 #include "Render/SpriteBatch.h"
-#include "Render/SpriteVertex.h"
 #include "Render/Text/FontSet.h"
-#include "Render/TextureSlot.h"
 #include "Kernel/ActorState.h"
 #include "Ui/GameHudContext.h"
 #include "Ui/GameWindowDrawing.h"
 #include "Kernel/OwnCharacterRecord.h"
 #include "Kernel/WorldState.h"
 #include "Ui/GameText.h"
-#include "Ui/HudPrimitives.h"
+#include "Ui/HelpView.h"
+#include "Ui/OldWindowDrawParts.h"
+#include "Ui/Widget.h"
+#include "Ui/WindowZones.h"
 #include "CastleSiege/SiegeBattleUiState.h"
 #include "CastleSiege/CastleSiegeState.h"
 #include "Ui/PanelRegistry.h"
@@ -34,16 +37,9 @@ namespace Client::CastleSiege
 {
 namespace
 {
-constexpr Render::Color White{};
-constexpr Render::Color ButtonHighlight{1.0f, 0.8f, 0.6f, 1.0f};
 constexpr std::uint32_t OpenGateFlag = 0x20000;
 constexpr Render::PackedColor LightGray{0xffdcdcdc};
 
-void Quad(Render::SpriteBatch& sprites, std::uint16_t slot, float x, float y, float width, float height, float u = 0.0f,
-          float v = 0.0f, float du = 1.0f, float dv = 1.0f)
-{
-    sprites.Quad(Render::ScaledQuad(Render::TextureSlot{slot}, x, y, width, height, u, v, du, dv));
-}
 Core::Expected<std::string_view, std::string> Text(const Ui::GameHudContext& context, std::size_t index)
 {
     auto text = Ui::TextAt(context.texts, index);
@@ -51,15 +47,17 @@ Core::Expected<std::string_view, std::string> Text(const Ui::GameHudContext& con
         return Core::Unexpected(std::format("Castle Siege: falta el texto {} de Text.bmd", index));
     return *text;
 }
-Core::Expected<void, std::string> Center(Ui::GameHudContext& context, std::int32_t x, std::int32_t y, std::size_t index)
+// A text the frame centers: what 0x554180 keeps of its measure, and the text in UTF-8.
+Core::Expected<void, std::string> Centered(Ui::GameHudContext& context, std::size_t index, std::string& view)
 {
     auto text = Text(context, index);
     if (!text.HasValue())
         return Core::Unexpected(std::move(text).Error());
-    Ui::WindowDrawing::DrawCenteredText(context, x, y, text.Value());
+    Ui::WindowDrawing::KeepTheMeasure(context, text.Value(), 0);
+    view = Core::DecodeWindows1252(text.Value());
     return {};
 }
-Core::Expected<void, std::string> Title(Ui::GameHudContext& context, std::size_t index)
+Core::Expected<void, std::string> Title(Ui::GameHudContext& context, std::size_t index, std::string& view)
 {
     auto text = Text(context, index);
     if (!text.HasValue())
@@ -67,140 +65,132 @@ Core::Expected<void, std::string> Title(Ui::GameHudContext& context, std::size_t
     Ui::WindowDrawing::SelectFont(context, Render::Text::FontKind::Bold);
     context.hud.textColors.text = LightGray;
     context.hud.textColors.background = Render::PackedColor{};
-    Ui::WindowDrawing::DrawTitle(context, 485, 12, text.Value());
+    Ui::WindowDrawing::KeepTheTitleMeasure(context, text.Value());
+    view = Core::DecodeWindows1252(text.Value());
     return {};
 }
-bool Inside(const Ui::GameHudContext& context, float left, float top, float width, float height, bool inclusive)
+bool Inside(const Ui::GameHudContext& context, const Ui::Rect& box, bool inclusive)
 {
-    const float x = static_cast<float>(context.mouse.x);
-    const float y = static_cast<float>(context.mouse.y);
-    return left <= x && (inclusive ? x <= left + width : x < left + width) && top <= y &&
-           (inclusive ? y <= top + height : y < top + height);
+    const std::int32_t x = context.mouse.x;
+    const std::int32_t y = context.mouse.y;
+    const std::int32_t right = box.x + box.width;
+    const std::int32_t bottom = box.y + box.height;
+    return box.x <= x && (inclusive ? x <= right : x < right) && box.y <= y && (inclusive ? y <= bottom : y < bottom);
 }
-Core::Expected<void, std::string> CloseHelp(Ui::GameHudContext& context)
+// The layer's zone as its document last laid it out, or the original's box.
+Ui::Rect Zone(const CastleSiegeState& castle, SiegeLayer layer, std::string_view zone, Ui::Rect original,
+              int index = -1)
 {
-    Quad(context.sprites, 0x118, 470.0f, 395.0f, 24.0f, 24.0f, 0.0f, 0.0f, 0.75f, 0.75f);
-    if (!Inside(context, 470.0f, 395.0f, 24.0f, 24.0f, false))
+    return Ui::ZoneOr(castle.siegeZones.at(static_cast<std::size_t>(layer)), zone, index, original);
+}
+Core::Expected<void, std::string> CloseHelp(Ui::GameHudContext& context, const Ui::Rect& close, Ui::HelpView& help)
+{
+    if (!Inside(context, close, false))
         return {};
     auto text = Text(context, 1002);
     if (!text.HasValue())
         return Core::Unexpected(std::move(text).Error());
+    help = {.shown = true, .text = Core::DecodeWindows1252(text.Value())};
     Ui::WindowDrawing::SelectFont(context, Render::Text::FontKind::Normal);
     context.hud.textColors.text = Render::PackedColor{0xffffffffu};
-    context.hud.textColors.background = Render::PackedColor{0xff000000u};
-    Ui::DrawHelp(context.sprites, context.text, 470, 382, text.Value());
     context.hud.textColors.background = Render::PackedColor{};
     return {};
 }
-void DrawBack(Ui::GameHudContext& context)
+// 0x44e930: the look of a choice; the mouse counts with its edges.
+std::string ChoiceKind(const Ui::GameHudContext& context, bool chosen, const Ui::Rect& box)
 {
-    context.sprites.SetColor(White);
-    Ui::WindowDrawing::DrawTheWindowBack(context.sprites, 450, 0);
+    if (chosen)
+        return "elegida";
+    return Inside(context, box, true) ? "encima" : "normal";
 }
-void DrawSeparators(Ui::GameHudContext& context)
+// The small choices of modes 1 and 2 and the big one, last.
+Core::Expected<void, std::string> FillChoices(Ui::GameHudContext& context, const CastleSiegeState& castle,
+                                              SiegeWeaponView& view)
 {
-    Quad(context.sprites, 0x117, 450.0f, 110.0f, 190.0f, 10.0f, 0.0f, 0.0f, 0.7421875f, 0.625f);
-    Quad(context.sprites, 0x117, 450.0f, 290.0f, 190.0f, 10.0f, 0.0f, 0.0f, 0.7421875f, 0.625f);
+    const bool catapult = view.mode == 1;
+    const std::int32_t count = catapult ? 3 : 2;
+    for (std::int32_t index = 0; index <= count; ++index)
+    {
+        SiegeChoiceView choice;
+        const Ui::Rect box = Zone(castle, SiegeLayer::Weapon, "arma", SiegeChoiceBox(view.mode, index), index);
+        choice.kind = ChoiceKind(context, index == castle.siegeBattleUi.weaponChoice - 1, box);
+        if (auto label = Centered(context, static_cast<std::size_t>((catapult ? 1402 : 1406) + index), choice.label);
+            !label.HasValue())
+            return label;
+        view.choices.push_back(std::move(choice));
+    }
+    return {};
 }
-// 0x44e930.
-void DrawWeaponChoice(Ui::GameHudContext& context, const SiegeBattleUiState& ui, std::int32_t index, float x, float y,
-                      float width, float height)
+// The blend's word in the documents.
+std::string BlendKind(Render::BlendMode blend)
 {
-    Render::SpriteBatch& sprites = context.sprites;
-    const bool selected = index == ui.weaponChoice - 1;
-    sprites.SetColor(ButtonHighlight);
-    sprites.ColorQuad(x - 1.0f, y - 1.0f, width + 2.0f, height + 2.0f);
-    sprites.SetBlend(Render::BlendMode::Alpha);
-    if (!Inside(context, x, y, width, height, true) && !selected)
-        sprites.SetColor(White);
-    Quad(sprites, selected ? 0x116 : 0x115, x, y, width, height);
+    if (blend == Render::BlendMode::Alpha)
+        return "alpha";
+    return blend == Render::BlendMode::Additive ? "additive" : "opaque";
 }
 // 0x44ea60.
-Core::Expected<void, std::string> DrawWeapon(Ui::GameHudContext& context, const SiegeBattleUiState& ui)
+Core::Expected<void, std::string> FillWeapon(Ui::GameHudContext& context, const CastleSiegeState& castle,
+                                             SiegeWeaponView& view)
 {
     const std::uint8_t mode = context.world.Panels().delegated.siegeWeapon;
     if (mode == 0)
         return {};
-    DrawBack(context);
-    DrawSeparators(context);
+    view.mode = mode;
+    view.blend = BlendKind(context.sprites.Blend());
     if (mode == 1 || mode == 2)
     {
-        if (auto title = Title(context, mode == 1 ? 1400 : 1401); !title.HasValue())
+        if (auto title = Title(context, mode == 1 ? 1400 : 1401, view.title); !title.HasValue())
             return title;
-        const std::int32_t count = mode == 1 ? 3 : 2;
-        const std::int32_t stride = mode == 1 ? 58 : 95;
-        for (std::int32_t index = 0; index < count; ++index)
-        {
-            DrawWeaponChoice(context, ui, index, static_cast<float>(470 + index * stride), 140.0f,
-                             mode == 1 ? 32.0f : 54.0f, mode == 1 ? 32.0f : 42.0f);
-            if (auto label = Center(context, (mode == 1 ? 485 : 496) + index * stride, mode == 1 ? 152 : 156,
-                                    static_cast<std::size_t>((mode == 1 ? 1402 : 1406) + index));
-                !label.HasValue())
-                return label;
-        }
-        DrawWeaponChoice(context, ui, count, 500.0f, 200.0f, 90.0f, 64.0f);
-        if (auto label = Center(context, 545, 226, static_cast<std::size_t>((mode == 1 ? 1402 : 1406) + count));
-            !label.HasValue())
-            return label;
+        if (auto choices = FillChoices(context, castle, view); !choices.HasValue())
+            return choices;
     }
-    context.sprites.SetColor(White);
-    for (std::int32_t line = 0; line < 3; ++line)
+    for (std::size_t line = 0; line < view.notes.size(); ++line)
     {
-        if (auto label = Center(context, 545, 60 + line * 15, static_cast<std::size_t>(1409 + line)); !label.HasValue())
-            return label;
+        if (auto note = Centered(context, 1409 + line, view.notes[line]); !note.HasValue())
+            return note;
     }
+    view.font = context.hud.dcFont;
+    view.textColor = context.hud.textColors.text;
+    view.background = context.hud.textColors.background;
     Ui::WindowDrawing::SelectFont(context, Render::Text::FontKind::BigBold);
-    if (ui.weaponChoice == 0)
-        context.sprites.SetColor({0.5f, 0.5f, 0.5f, 1.0f});
-    else
-    {
-        context.sprites.SetColor(White);
+    view.actionOn = castle.siegeBattleUi.weaponChoice != 0;
+    if (view.actionOn)
         context.hud.textColors.text = Render::PackedColor{0xffffffffu};
-    }
-    Quad(context.sprites, 0xf0, 470.0f, 325.0f, 150.0f, 48.0f, 0.0f, 0.0f, 0.83203125f, 1.0f);
-    if (auto action = Center(context, 545, 340, 1499); !action.HasValue())
+    if (auto action = Centered(context, 1499, view.action); !action.HasValue())
         return action;
-    context.sprites.SetColor(White);
-    return CloseHelp(context);
+    return CloseHelp(context, Zone(castle, SiegeLayer::Weapon, "cerrar", SiegeCloseBox), view.closeHelp);
+}
+// The gate's three lines, the last over red.
+Core::Expected<void, std::string> FillGateNotes(Ui::GameHudContext& context, SiegeGateView& view)
+{
+    if (auto note = Centered(context, 1476, view.notes[0]); !note.HasValue())
+        return note;
+    if (auto note = Centered(context, 1477, view.notes[1]); !note.HasValue())
+        return note;
+    context.hud.textColors.background = Render::PackedColor{0xff0000a0u};
+    if (auto note = Centered(context, 1478, view.notes[2]); !note.HasValue())
+        return note;
+    context.hud.textColors.background = Render::PackedColor{};
+    return {};
 }
 // 0x44ff00.
-Core::Expected<void, std::string> DrawGate(Ui::GameHudContext& context, const SiegeBattleUiState& ui)
+Core::Expected<void, std::string> FillGate(Ui::GameHudContext& context, const CastleSiegeState& castle,
+                                           SiegeGateView& view)
 {
     if (context.world.Panels().delegated.siegeGate == 0)
         return {};
-    context.sprites.SetBlend(Render::BlendMode::Alpha);
-    DrawBack(context);
-    if (auto title = Title(context, 1475); !title.HasValue())
+    view.shown = true;
+    if (auto title = Title(context, 1475, view.title); !title.HasValue())
         return title;
-    DrawSeparators(context);
-    if (auto label = Center(context, 545, 50, 1476); !label.HasValue())
-        return label;
-    if (auto label = Center(context, 545, 67, 1477); !label.HasValue())
-        return label;
-    context.hud.textColors.background = Render::PackedColor{0xff0000a0u};
-    if (auto label = Center(context, 545, 84, 1478); !label.HasValue())
-        return label;
-    context.hud.textColors.background = Render::PackedColor{};
-    const bool opened = ui.gateState == OpenGateFlag;
-    Quad(context.sprites, opened ? 0x666 : 0x665, 467.0f, 120.0f, 155.0f, 168.0f, 0.0f, 0.0f, 155.0f / 256.0f,
-         168.0f / 256.0f);
-    Quad(context.sprites, 0xf0, 470.0f, 325.0f, 150.0f, 48.0f, 0.0f, 0.0f, 0.83203125f, 1.0f);
-    context.hud.textColors.text = LightGray;
-    if (Inside(context, 470.0f, 325.0f, 213.0f, 64.0f, false))
-    {
-        context.sprites.SetColor({0.8f, 0.6f, 0.4f, 1.0f});
-        context.sprites.SetBlend(Render::BlendMode::Additive);
-        Quad(context.sprites, 0xf0, 470.0f, 325.0f, 150.0f, 48.0f, 0.0f, 0.0f, 0.83203125f, 1.0f);
-        context.sprites.SetColor(White);
-        context.sprites.SetBlend(Render::BlendMode::Opaque);
-        context.sprites.SetBlend(Render::BlendMode::Alpha);
-        context.hud.textColors.text = Render::PackedColor{0xffffffffu};
-    }
+    if (auto notes = FillGateNotes(context, view); !notes.HasValue())
+        return notes;
+    view.opened = castle.siegeBattleUi.gateState == OpenGateFlag;
+    view.lit = Inside(context, Zone(castle, SiegeLayer::Gate, "accion-clic", SiegeGateActionBox), false);
+    context.hud.textColors.text = view.lit ? Render::PackedColor{0xffffffffu} : LightGray;
     Ui::WindowDrawing::SelectFont(context, Render::Text::FontKind::BigBold);
-    if (auto label = Center(context, 545, 335, opened ? 1002 : 1479); !label.HasValue())
-        return label;
-    context.sprites.SetColor(White);
-    return CloseHelp(context);
+    if (auto action = Centered(context, view.opened ? 1002 : 1479, view.action); !action.HasValue())
+        return action;
+    return CloseHelp(context, Zone(castle, SiegeLayer::Gate, "cerrar", SiegeCloseBox), view.closeHelp);
 }
 bool HasRole(const Kernel::ActorState& hero)
 {
@@ -218,54 +208,137 @@ Core::Expected<std::uint8_t, std::string> TheSkillCost(Ui::GameHudContext& conte
     return std::to_integer<std::uint8_t>((*record)[0x33]);
 }
 
-void DrawTheSkillArrows(Render::SpriteBatch& sprites, SiegeBattleUiState& ui, const Render::Color& color)
+// 0x652c90: the bar, with the arrow pressed since the last draw, which it lets go.
+Core::Expected<void, std::string> FillTheSkillBar(Ui::GameHudContext& context, SiegeBattleUiState& ui,
+                                                  SiegeSkillView& view)
 {
-    const std::uint8_t pressed = ui.skillPressed;
-    if (pressed > 2)
+    const Kernel::ActorState& hero = context.world.Hero();
+    const auto cost = TheSkillCost(context, hero);
+    if (!cost.HasValue())
+        return Core::Unexpected(cost.Error());
+    const std::int32_t icon = static_cast<std::int32_t>(hero.byte371) - 0x39;
+    view.shown = true;
+    view.enough = hero.byte372 >= cost.Value();
+    view.iconU = static_cast<float>((icon % 8) * 32 + 7) / 256.0f;
+    view.iconV = static_cast<float>((icon / 8) * 39 + 3) / 256.0f;
+    view.points = hero.byte372;
+    view.cost = cost.Value();
+    if (ui.skillPressed > 2)
+        return {};
+    view.up = ui.skillPressed == 1 ? "apretada" : "normal";
+    view.down = ui.skillPressed == 2 ? "apretada" : "normal";
+    ui.skillPressed = 0;
+    return {};
+}
+
+// The skill's tooltip while the mouse is over the icon, by the skill's place in the own record.
+Core::Expected<void, std::string> ShowTheSkillTooltip(Ui::GameHudContext& context, const Ui::Rect& icon,
+                                                      SkillTooltipDrawer& drawTooltip)
+{
+    if (!Inside(context, icon, false))
+        return {};
+    const Kernel::ActorState& hero = context.world.Hero();
+    std::int32_t index = 0;
+    {
+        const Models::LogicalAccess access(context.ownRecordDepth, context.random, Models::OwnRecordCloseRandoms);
+        for (std::size_t slot = 0; slot < 64; ++slot)
+            if (context.world.OwnCharacter().SkillAt(slot) == hero.byte371)
+            {
+                index = static_cast<std::int32_t>(slot);
+                break;
+            }
+    }
+    // 0x652c90 puts it at (55, 69): 30 right of the icon and 65 under its top.
+    return drawTooltip(context, icon.x + 30, icon.y + 65, index, hero.byte371);
+}
+
+Core::Expected<void, std::string> FillTheSkillHelp(Ui::GameHudContext& context, const Ui::Rect& area,
+                                                   Ui::HelpView& help)
+{
+    if (!Inside(context, area, false))
+        return {};
+    auto text = Text(context, 1474);
+    if (!text.HasValue())
+        return Core::Unexpected(std::move(text).Error());
+    help = {.shown = true, .text = Core::DecodeWindows1252(text.Value())};
+    context.hud.textColors.text = Render::PackedColor{0xffffffffu};
+    context.hud.textColors.background = Render::PackedColor{};
+    context.hud.dcFont = Render::Text::FontKind::Normal;
+    return {};
+}
+
+// The layer's document shows the view, and from then the game reads its zones.
+bool ShownByADocument(CastleSiegeState& castle, SiegeLayer layer, const SiegeViews& views)
+{
+    if (castle.siegePorts == nullptr || !castle.siegePorts->show || !castle.siegePorts->show(layer, views))
+        return false;
+    castle.siegeZones.at(static_cast<std::size_t>(layer)).Drawn();
+    return true;
+}
+
+// What the ported drawing of each piece left in the batch, for what draws after it: white and textured. The weapon's
+// window sets no blend of its own without choices, and a help box gives back the blend it found.
+void LeaveTheBatch(Render::SpriteBatch& sprites, const SiegeWeaponView& view)
+{
+    if (view.mode == 0)
         return;
-    if (pressed == 1)
-        sprites.SetColor({0.5f, 0.5f, 0.5f, 1.0f});
-    else if (pressed == 0)
-        sprites.SetColor(color);
-    Quad(sprites, 0x649, 43.0f, 4.0f, 13.0f, 11.0f, 0.0f, 0.125f, 0.8125f, 0.34375f);
-    sprites.SetColor(pressed == 2 ? Render::Color{0.5f, 0.5f, 0.5f, 1.0f} : color);
-    Quad(sprites, 0x649, 43.0f, 17.0f, 13.0f, 12.0f, 0.0f, 0.5f, 0.8125f, 0.375f);
-    if (pressed == 2)
-        sprites.SetColor(color);
-    if (pressed != 0)
-        ui.skillPressed = 0;
+    Ui::OldDraw::WhiteWithTexture(sprites);
+    const bool choices = view.mode == 1 || view.mode == 2;
+    sprites.SetBlend(choices ? Render::BlendMode::Alpha : sprites.Blend());
 }
-} // namespace
 
-Core::Expected<void, std::string> DrawTheSiegeControls(Ui::GameHudContext& context, const CastleSiegeState& castle)
+void LeaveTheBatch(Render::SpriteBatch& sprites, const SiegeGateView& view)
 {
-    if (auto weapon = DrawWeapon(context, castle.siegeBattleUi); !weapon.HasValue())
-        return weapon;
-    return DrawGate(context, castle.siegeBattleUi);
+    if (!view.shown)
+        return;
+    Ui::OldDraw::WhiteWithTexture(sprites);
+    sprites.SetBlend(Render::BlendMode::Alpha);
 }
 
-void DrawTheBattleClock(Ui::GameHudContext& context, CastleSiegeState& castle)
+void LeaveTheBatchAfterTheBar(Render::SpriteBatch& sprites, const SiegeSkillView& view)
+{
+    if (!view.shown)
+        return;
+    // The bar's tint, red while the hero lacks the points.
+    const float lit = view.enough ? 1.0f : 0.0f;
+    Ui::OldDraw::WhiteWithTexture(sprites);
+    sprites.SetColor({1.0f, lit, lit, 1.0f});
+    sprites.SetBlend(Render::BlendMode::Alpha);
+}
+
+void LeaveTheBatchAfterTheHelp(Render::SpriteBatch& sprites, const SiegeSkillView& view)
+{
+    if (!view.help.shown)
+        return;
+    Ui::OldDraw::WhiteWithTexture(sprites);
+    sprites.SetBlend(sprites.Blend());
+}
+
+void LeaveTheBatch(Render::SpriteBatch& sprites, const SiegeClockView& view)
+{
+    if (!view.shown)
+        return;
+    Ui::OldDraw::WhiteWithTexture(sprites);
+    sprites.SetColor({1.0f, 0.6f, 0.3f, 1.0f});
+    sprites.SetBlend(Render::BlendMode::Alpha);
+}
+
+bool HasTheSkillBar(const Ui::GameHudContext& context)
+{
+    const Kernel::ActorState& hero = context.world.Hero();
+    return context.world.CastleFlags().siegeActive && HasRole(hero) && static_cast<std::int16_t>(hero.word1f2) >= 0 &&
+           hero.guildStatus != 0;
+}
+
+// The minutes since the clock's tick off what the server said, and the colon that blinks each second.
+void FillTheClock(const Ui::GameHudContext& context, SiegeBattleUiState::Clock& clock, SiegeClockView& view)
 {
     if (!context.world.CastleFlags().siegeActive || context.world.CurrentMap() != Maps::CastleSiegeMap)
         return;
-    auto& clock = castle.siegeBattleUi.clock;
-    Render::SpriteBatch& sprites = context.sprites;
-    sprites.SetBlend(Render::BlendMode::Alpha);
-    sprites.SetColor(White);
-    sprites.SetBlend(Render::BlendMode::Alpha);
-    Quad(sprites, 0x6a3, static_cast<float>(clock.x - 5), static_cast<float>(clock.y + 5), 154.0f, 30.0f, 0.0f, 0.0f,
-         154.0f / 256.0f, 0.71875f);
     if (1000.0 < static_cast<double>(context.worldClock) - static_cast<double>(clock.blinkTime))
     {
         clock.blinkTime = context.worldClock;
         clock.blink ^= 1;
-    }
-    const Render::Color Orange{1.0f, 0.6f, 0.3f, 1.0f};
-    if (clock.blink != 0)
-    {
-        sprites.SetColor(Orange);
-        Quad(sprites, 0x669, static_cast<float>(clock.x + 71), static_cast<float>(clock.y + 16), 3.0f, 9.0f, 0.0f, 0.0f,
-             0.75f, 0.5625f);
     }
     std::int32_t hours = std::bit_cast<std::int32_t>(clock.hours);
     std::int32_t minutes = std::bit_cast<std::int32_t>(clock.minutes - ((context.tickCount - clock.tick) / 60000u));
@@ -274,62 +347,56 @@ void DrawTheBattleClock(Ui::GameHudContext& context, CastleSiegeState& castle)
         minutes += 60;
         hours = std::bit_cast<std::int32_t>(static_cast<std::uint32_t>(hours) - 1u);
     }
-    sprites.SetColor({0.0f, 0.0f, 0.0f, 1.0f});
-    Ui::DrawNumber(sprites, static_cast<float>(clock.x + 63), static_cast<float>(clock.y + 15), hours, 14.0f, 14.0f);
-    Ui::DrawNumber(sprites, static_cast<float>(clock.x + 90), static_cast<float>(clock.y + 15), minutes, 14.0f, 14.0f);
-    sprites.SetColor(Orange);
-    Ui::DrawNumber(sprites, static_cast<float>(clock.x + 62), static_cast<float>(clock.y + 14), hours, 14.0f, 14.0f);
-    Ui::DrawNumber(sprites, static_cast<float>(clock.x + 89), static_cast<float>(clock.y + 14), minutes, 14.0f, 14.0f);
+    view = {.shown = true, .dot = clock.blink != 0, .x = clock.x, .y = clock.y, .hours = hours, .minutes = minutes};
+}
+} // namespace
+
+Core::Expected<void, std::string> DrawTheSiegeControls(Ui::GameHudContext& context, CastleSiegeState& castle)
+{
+    SiegeWeaponView weapon;
+    if (auto filled = FillWeapon(context, castle, weapon); !filled.HasValue())
+        return filled;
+    if (ShownByADocument(castle, SiegeLayer::Weapon, {.weapon = &weapon}))
+        LeaveTheBatch(context.sprites, weapon);
+    SiegeGateView gate;
+    if (auto filled = FillGate(context, castle, gate); !filled.HasValue())
+        return filled;
+    if (ShownByADocument(castle, SiegeLayer::Gate, {.gate = &gate}))
+        LeaveTheBatch(context.sprites, gate);
+    return {};
+}
+
+void DrawTheBattleClock(Ui::GameHudContext& context, CastleSiegeState& castle)
+{
+    SiegeClockView view;
+    FillTheClock(context, castle.siegeBattleUi.clock, view);
+    if (ShownByADocument(castle, SiegeLayer::Clock, {.clock = &view}))
+        LeaveTheBatch(context.sprites, view);
 }
 
 Core::Expected<void, std::string> DrawTheBattleSkill(Ui::GameHudContext& context, CastleSiegeState& castle,
                                                      SkillTooltipDrawer& drawTooltip)
 {
-    Kernel::ActorState& hero = context.world.Hero();
-    if (!context.world.CastleFlags().siegeActive || !HasRole(hero) || static_cast<std::int16_t>(hero.word1f2) < 0 ||
-        hero.guildStatus == 0)
-        return {};
-    const auto skillCost = TheSkillCost(context, hero);
-    if (!skillCost.HasValue())
-        return Core::Unexpected(skillCost.Error());
-    const std::uint8_t cost = skillCost.Value();
-    Render::SpriteBatch& sprites = context.sprites;
-    const bool enough = hero.byte372 >= cost;
-    const Render::Color color{1.0f, enough ? 1.0f : 0.0f, enough ? 1.0f : 0.0f, 1.0f};
-    sprites.SetBlend(Render::BlendMode::Alpha);
-    sprites.SetColor(color);
-    Quad(sprites, 0x65f, 0.0f, 0.0f, 128.0f, 32.0f);
-    const std::int32_t icon = static_cast<std::int32_t>(hero.byte371) - 0x39;
-    Quad(sprites, 299, 25.0f, 4.0f, 18.0f, 24.0f, static_cast<float>((icon % 8) * 32 + 7) / 256.0f,
-         static_cast<float>((icon / 8) * 39 + 3) / 256.0f, 0.0703125f, 0.08984375f);
-    Ui::DrawNumber(sprites, 65.0f, 10.0f, hero.byte372, 9.0f, 10.0f);
-    Ui::DrawNumber(sprites, 85.0f, 10.0f, cost, 9.0f, 10.0f);
-    DrawTheSkillArrows(sprites, castle.siegeBattleUi, color);
-    if (Inside(context, 25.0f, 4.0f, 18.0f, 24.0f, false))
+    SiegeSkillView view;
+    const bool shown = HasTheSkillBar(context);
+    if (shown)
     {
-        std::int32_t index = 0;
-        {
-            const Models::LogicalAccess access(context.ownRecordDepth, context.random, Models::OwnRecordCloseRandoms);
-            for (std::size_t slot = 0; slot < 64; ++slot)
-                if (context.world.OwnCharacter().SkillAt(slot) == hero.byte371)
-                {
-                    index = static_cast<std::int32_t>(slot);
-                    break;
-                }
-        }
-        if (auto tooltip = drawTooltip(context, 55, 69, index, hero.byte371); !tooltip.HasValue())
+        if (auto filled = FillTheSkillBar(context, castle.siegeBattleUi, view); !filled.HasValue())
+            return filled;
+    }
+    if (ShownByADocument(castle, SiegeLayer::Skill, {.skill = &view}))
+        LeaveTheBatchAfterTheBar(context.sprites, view);
+    if (shown)
+    {
+        const Ui::Rect icon = Zone(castle, SiegeLayer::Skill, "icono", SiegeIconBox);
+        if (auto tooltip = ShowTheSkillTooltip(context, icon, drawTooltip); !tooltip.HasValue())
             return tooltip;
+        const Ui::Rect area = Zone(castle, SiegeLayer::Skill, "ayuda", SiegeHelpBox);
+        if (auto help = FillTheSkillHelp(context, area, view.help); !help.HasValue())
+            return help;
     }
-    if (Inside(context, 0.0f, 10.0f, 128.0f, 32.0f, false))
-    {
-        auto text = Text(context, 1474);
-        if (!text.HasValue())
-            return Core::Unexpected(std::move(text).Error());
-        Ui::DrawHelp(sprites, context.text, 3, 77, text.Value());
-        context.hud.textColors.text = Render::PackedColor{0xffffffffu};
-        context.hud.textColors.background = Render::PackedColor{};
-        context.hud.dcFont = Render::Text::FontKind::Normal;
-    }
+    if (ShownByADocument(castle, SiegeLayer::SkillHelp, {.skill = &view}))
+        LeaveTheBatchAfterTheHelp(context.sprites, view);
     return {};
 }
 } // namespace Client::CastleSiege

@@ -416,7 +416,9 @@ std::vector<WorldTileTexture> CastleSiegeTextures(std::uint8_t map)
     constexpr std::uint8_t CastleMap = Maps::LowByte(Maps::CastleSiegeMap);
     if (map != CastleMap)
         return {};
-    constexpr Data::Textures::Sampling Clamp{Data::Textures::Filter::Linear, Data::Textures::Wrap::Clamp};
-    return {{"World31\\Map1.jpg", 0x69d, Clamp, true}, {"World31\\Map2.jpg", 0x69e, Clamp, true}};
+    std::vector<WorldTileTexture> maps;
+    for (const Data::Textures::TextureSetEntry& entry : SiegeMapTextureSet)
+        maps.push_back({std::string(entry.path), entry.slot, entry.sampling, true});
+    return maps;
 }
 } // namespace Client::Terrain

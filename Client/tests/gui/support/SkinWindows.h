@@ -10,6 +10,7 @@
 #include "Combat/DamageView.h"
 #include "Gui/CastleDocuments.h"
 #include "Gui/DamageWindow.h" // IWYU pragma: keep (FrontEndFields<Combat::DamageView>)
+#include "Gui/SiegeDocuments.h"
 #include "Gui/BarWindows.h"
 #include "Gui/BubbleWindows.h"
 #include "Gui/CharacterWindows.h"
@@ -52,6 +53,7 @@
 #include "Gui/TrainerWindows.h"
 #include "Gui/ViewFields.h"
 #include "Gui/CastleModel.h"
+#include "Gui/SiegeModel.h"
 #include "Hud/MapBannerView.h"
 #include "Platform/Resolution.h"
 #include "Render/Frame/SceneText.h"
@@ -336,6 +338,8 @@ struct WindowModel
             return quest->Model();
         if (castle.has_value())
             return castle->Model();
+        if (siege.has_value())
+            return siege->Model();
         if (events.has_value())
             return events->Model();
         if (oldWindows.has_value())
@@ -393,6 +397,7 @@ struct WindowModel
     std::optional<GuildModel> guild;
     std::optional<EventModel> events;
     std::optional<CastleModel> castle;
+    std::optional<SiegeModel> siege;
     std::optional<OldWindowsModel> oldWindows;
     std::optional<ChatLogModel> chatLog;
     std::optional<ChatInputModel> chatInput;
@@ -664,6 +669,14 @@ inline std::unique_ptr<WindowModel> ModelFor(std::string_view window, OptionsTar
         opened->castle.emplace();
         return opened;
     }
+    if (std::ranges::find(SiegeRightDocuments, window) != SiegeRightDocuments.end() ||
+        std::ranges::find(SiegeHudDocuments, window) != SiegeHudDocuments.end() ||
+        std::ranges::find(SiegeLeftDocuments, window) != SiegeLeftDocuments.end())
+    {
+        auto opened = std::make_unique<WindowModel>(std::string(SiegeModelName));
+        opened->siege.emplace();
+        return opened;
+    }
     if (std::ranges::find(OldWindowDocumentNames, window) != OldWindowDocumentNames.end())
     {
         auto opened = std::make_unique<WindowModel>(std::string(OldWindowsModelName));
@@ -736,6 +749,9 @@ inline std::vector<WindowSet> WindowSets()
     family(GuildDocuments);
     family(EventDocuments);
     family(CastleDocumentNames);
+    family(SiegeRightDocuments);
+    family(SiegeHudDocuments);
+    family(SiegeLeftDocuments);
     family(OldWindowDocumentNames);
     family(ChatLogDocuments);
     family(ChatInputDocuments);

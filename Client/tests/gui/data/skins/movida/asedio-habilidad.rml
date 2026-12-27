@@ -1,0 +1,36 @@
+<rml>
+<head>
+    <link type="text/rcss" href="../season1/asedio-batalla.rcss"/>
+    <!-- A skin that moves the skill's bar 200 units right and 100 down, with its arrows and where it shows its help.
+         Nothing else differs from season1's. -->
+    <style>
+        body #bar { left: 200dp; top: 100dp; }
+        body #help-area { left: 200dp; top: 110dp; }
+    </style>
+</head>
+<body data-model="asedio">
+<!-- 0x652c90: the battle skill's bar, red while the hero lacks its points, and its arrows. -->
+<div id="help-area" mu-zone="ayuda" data-if="skillShown"></div>
+<div id="bar" mu-zone="barra" data-if="skillShown">
+    <mu-img id="bar-art" src="Data/Interface/BattleSkill.tga" mode="alpha" uv="0 0 1 1" data-class-short="!enough"/>
+    <div id="icon" mu-zone="icono">
+        <mu-img id="icon-art" src="Data/Interface/Skill2.jpg" mode="alpha" data-attr-uv="iconUv"
+                data-class-short="!enough"/>
+    </div>
+    <mu-number id="points" src="Data/Interface/FontTest.tga" size="9 10" mode="alpha"
+               data-attr-tint="enough ? '1 1 1 1' : '1 0 0 1'"
+               data-attr-value="points"/>
+    <mu-number id="cost" src="Data/Interface/FontTest.tga" size="9 10" mode="alpha"
+               data-attr-tint="enough ? '1 1 1 1' : '1 0 0 1'"
+               data-attr-value="cost"/>
+    <div id="up" class="arrow" mu-zone="subir" data-if="up != ''">
+        <mu-img src="Data/Interface/win_scrollbar.jpg" mode="alpha" uv="0 0.125 0.8125 0.34375"
+                data-class-short="!enough" data-class-pressed="up == 'apretada'"/>
+    </div>
+    <div id="down" class="arrow" mu-zone="bajar" data-if="down != ''">
+        <mu-img src="Data/Interface/win_scrollbar.jpg" mode="alpha" uv="0 0.5 0.8125 0.375"
+                data-class-short="!enough" data-class-pressed="down == 'apretada'"/>
+    </div>
+</div>
+</body>
+</rml>
