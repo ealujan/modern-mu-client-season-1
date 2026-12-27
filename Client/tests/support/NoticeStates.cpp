@@ -11,7 +11,6 @@
 
 #include <array>
 #include <format>
-#include <tuple>
 #include <utility>
 #include <cstddef>
 #include <cstdint>
