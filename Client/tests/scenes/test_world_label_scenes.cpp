@@ -367,13 +367,13 @@ struct BarPlace
 TEST_F(WorldLabelEdgesTest, EachBarStandsWhereItsClampPutsIt)
 {
     const std::vector<BarPlace> places{
-        {"barra-derecha-611", {{586, 112}}},   {"barra-derecha-612", {{585, 122}}},
-        {"barra-derecha", {{585, 212}}},       {"barra-abajo-415", {{75, 427}}},
-        {"barra-abajo-416", {{95, 426}}},      {"barra-abajo", {{295, 426}}},
-        {"barra-izquierda-25", {{0, 212}}},    {"barra-izquierda-24", {{0, 222}}},
-        {"barra-arriba-12", {{175, 0}}},       {"barra-arriba-13", {{195, 0}}},
-        {"barra-negativa", {{0, 0}}},          {"barras-tres", {{295, 212}, {95, 112}}},
-        {"barras-tres-segundo", {{495, 312}}},
+        {"barra-derecha-611", {{586.0f, 112.0f}}},   {"barra-derecha-612", {{585.0f, 122.0f}}},
+        {"barra-derecha", {{585.0f, 212.0f}}},       {"barra-abajo-415", {{75.0f, 427.0f}}},
+        {"barra-abajo-416", {{95.0f, 426.0f}}},      {"barra-abajo", {{295.0f, 426.0f}}},
+        {"barra-izquierda-25", {{0.0f, 212.0f}}},    {"barra-izquierda-24", {{0.0f, 222.0f}}},
+        {"barra-arriba-12", {{175.0f, 0.0f}}},       {"barra-arriba-13", {{195.0f, 0.0f}}},
+        {"barra-negativa", {{0.0f, 0.0f}}},          {"barras-tres", {{295.0f, 212.0f}, {95.0f, 112.0f}}},
+        {"barras-tres-segundo", {{495.0f, 312.0f}}},
     };
     for (const BarPlace& place : places)
     {
