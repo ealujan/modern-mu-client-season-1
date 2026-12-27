@@ -74,8 +74,9 @@ constexpr std::string_view HandOffHeader =
     "end\n"
     "of the 2D before the piece's quads and at the first one after them.";
 constexpr std::string_view AfterHeader =
-    "events Task 16: per state and size, what the drawing leaves: the calls it makes to rand(), the DC at the piece's\n"
-    "exit and after the whole HUD and the event time, Crywolf's interface, the event object, the event time, the\n"
+    "events Task 16: per state and size, what the drawing leaves: the calls it makes to rand() and the DC at the\n"
+    "piece's exit (for Crywolf's two pieces, at the next one's seam) and after the whole HUD and the event time,\n"
+    "Crywolf's interface, the event object, the event time, the\n"
     "outcome, the dialog, the clicks and each text in hex in draw order, after its mode and font. \"seeded\" is the "
     "DC\n"
     "the piece leaves when it gets font 2, text 11223344 and background 55667788.";
@@ -460,7 +461,7 @@ Act StepOk(int x, int y, std::string note, std::string then)
             .frameless = true};
 }
 
-// The packets of a frame's line; a walk (C1 D3) is as long as its path, and the hero's turn (C1 05 18) is left out.
+// The packets of a frame's line, without the hero's turn (C1 05 18).
 std::vector<std::string> SentIn(const std::string& line)
 {
     constexpr std::string_view Label = " | sent ";
@@ -474,9 +475,7 @@ std::vector<std::string> SentIn(const std::string& line)
     {
         const std::size_t space = rest.find(' ');
         const std::string_view word = rest.substr(0, space);
-        if (word.starts_with("c1") && word.size() > 6 && word.substr(4, 2) == "d3")
-            packets.emplace_back("walk");
-        else if (word != "-" && !word.starts_with("c10518"))
+        if (word != "-" && !word.starts_with("c10518"))
             packets.emplace_back(word);
         rest.remove_prefix(space == std::string_view::npos ? rest.size() : space + 1);
     }
@@ -492,13 +491,13 @@ std::vector<Stretch> ContractScript()
     const std::string noticed = " a44=2 ";
     const std::string shut = " a44=0 ";
     std::vector<Stretch> stretches;
-    // The question takes every click on the map: beside its buttons nothing happens and the hero does not walk.
+    // The question takes every click on the map: beside its buttons nothing happens and the click is spent.
     stretches.push_back(
         {.name = "pregunta si",
          .from = "contrato-pregunta",
          .acts = {Click(250, 265, "yes-left-out", asking), Click(304, 265, "yes-right-out", asking),
                   Click(277, 250, "yes-above-out", asking), Click(277, 280, "yes-below-out", asking),
-                  Click(100, 100, "elsewhere", asking), Click(251, 265, "yes-left-in", shut, {SignsTheAltar}),
+                  Click(100, 100, "elsewhere", asking), Click(251, 251, "yes-corner-top-in", shut, {SignsTheAltar}),
                   Click(100, 100, "map-takes-when-shut", shut)}});
     stretches.push_back({.name = "pregunta si-por-la-derecha-y-abajo",
                          .from = "contrato-pregunta",
@@ -572,7 +571,7 @@ std::vector<Stretch> ResultsScript()
                          },
                          .acts = {Click(277, 265, "yes-under-results", " a44=1 "), Click(327, 315, "button", " a44=0 "),
                                   Click(277, 265, "yes-gone-with-the-results", " a44=0 ")}});
-    // BD 08 opens them in any map, but only map 34 steps them: in another the button does nothing and the hero walks.
+    // BD 08 opens them in any map, but only map 34 steps them: in another the button does nothing.
     stretches.push_back({.name = "resultado en-lorencia",
                          .from = "crywolf-resultado-en-lorencia",
                          .acts = {Click(327, 315, "button", open)}});
@@ -690,8 +689,6 @@ protected:
         for (const Stretch& stretch : stretches)
         {
             StateNamed(stretch.from).open(*this);
-            // Where the hero may walk to from the middle of Crywolf is the terrain's: the map stays as the state has
-            // it.
             if (stretch.prepare)
                 stretch.prepare(*this);
             static_cast<void>(Sent());
