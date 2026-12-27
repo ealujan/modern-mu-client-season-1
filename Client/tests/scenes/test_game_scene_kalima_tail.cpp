@@ -14,6 +14,8 @@
 #include "Actors/Drawing/CharacterDrawing.h"
 #include "Kernel/DrawTailState.h"
 #include "Combat/DamageNumberDrawing.h"
+#include "Combat/DamageView.h"
+#include "Core/PixelSize.h"
 #include "Render/Frame/SceneCanvas.h"
 #include "Particles/SpriteDrawing.h"
 #include "Particles/Sprites.h"
@@ -279,7 +281,13 @@ TEST(GameSceneKalimaTailTest, RealSpritesOverlapBothBandsWhileDamageOnlyUsesTheS
     std::array<std::uint8_t, 2> spriteModes{};
     std::size_t spritePass = 0;
     std::size_t damagePasses = 0;
-    std::size_t damageVertices = 0;
+    std::size_t damageGlyphs = 0;
+    // The numbers seen from an eye that looks down at them, 1000 units away.
+    constexpr Client::Core::PixelSize Screen{1024, 768};
+    const Client::Render::Pass3D eye = Client::Render::MakePass3D(Screen, Client::Render::ViewportRect{},
+                                                                  Client::Render::Camera3D{.farPlane = 2000.0f});
+    glm::mat4 away(1.0f);
+    away[3] = {0.0f, 0.0f, -1000.0f, 1.0f};
     const Client::Scenes::GameTailPassCallbacks callbacks{
         [&](GameTailStage stage, std::uint8_t mode) -> Client::Core::Expected<void, std::string>
         {
@@ -297,9 +305,9 @@ TEST(GameSceneKalimaTailTest, RealSpritesOverlapBothBandsWhileDamageOnlyUsesTheS
                 batch.Begin(pass);
                 ++damagePasses;
                 EXPECT_EQ(mode, 2);
-                auto drawn = Client::Combat::DrawDamage(batch, damage, mode, view);
-                damageVertices = batch.Vertices().size();
-                return drawn;
+                const Client::Combat::DamageView filled =
+                    Client::Combat::FillTheDamage(batch, damage, mode, Client::Render::ViewRows(away), eye, Screen);
+                damageGlyphs = filled.glyphs.size();
             }
             return {};
         },
@@ -309,6 +317,6 @@ TEST(GameSceneKalimaTailTest, RealSpritesOverlapBothBandsWhileDamageOnlyUsesTheS
     EXPECT_EQ(spriteVertices, (std::array<std::size_t, 2>{12, 12}));
     EXPECT_FALSE(sprites.Any());
     EXPECT_EQ(damagePasses, 1u);
-    EXPECT_EQ(damageVertices, 12u);
+    EXPECT_EQ(damageGlyphs, 2u);
     EXPECT_TRUE(damage[0].alive);
 }

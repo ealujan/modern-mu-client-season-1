@@ -96,6 +96,9 @@ public:
     [[nodiscard]] GuiMeshId AddMesh(std::vector<GuiVertex> vertices, std::vector<std::uint32_t> indices);
     void ReleaseMesh(GuiMeshId mesh);
     void Draw(const GuiDrawCommand& command);
+    // Cuts the commands added since there were `first` of them to `box`, inside their own scissor: what a window drew,
+    // to the part of the screen it may show in.
+    void ClipFrom(std::size_t first, const GuiScissor& box);
 
     // Empty for an id that is not alive.
     [[nodiscard]] std::span<const GuiVertex> Vertices(GuiMeshId mesh) const;

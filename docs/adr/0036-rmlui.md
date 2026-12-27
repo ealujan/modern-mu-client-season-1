@@ -362,3 +362,22 @@ local one is the shared build of 6.3; CI's static Linux triplet adds roughly the
   60 names, +3.0 ms with 300): the whole frame's mean is at most +0.67 ms with 60 names and +1.47 ms with 300, measured
   on an idle machine in blocks of 24 frames of each drawing, since turning them frame by frame locked each onto one of
   lavapipe's two frame sizes (`Client/tests/data/world-labels/crowd.txt`).
+- **Step 6, the damage numbers (over the world Task 9, 2026-12-27).** `danio.rml` (model `damage`) is a season1 document
+  drawn inside the world pass, at the tail's last stage, from `Combat::DamageView`; `Combat::DrawDamage` is deleted. One
+  `<mu-glyphs>` draws every digit and word of a miss from one string. The pixel claim: every recorded state, over black
+  and over a lit background, at 1024 × 768, 1280 × 1024 (its one state) and 1920 × 1080, 0 px on OpenGL and on SDL GPU
+  (lavapipe) at a render scale of 100, 75, 67 and 50 %. **One accepted difference:** on SDL GPU at 97 % on 1920 × 1080,
+  the state `cien` (a hundred numbers one over another) differs in 9 pixels over black (up to 13 of 255) and 10 over the
+  lit one (up to 22); every other state is 0 at 97 % too. `test_damage_pixels` allows that state at that scale 10 pixels
+  and 22 of 255, and nothing else.
+  The likely cause, not proven beyond the places of the pixels: the document's vertices go through pixels of the 1920
+  screen before the scaled viewport, one rounding more than the card's own coordinates.
+  **The world's viewport on SDL GPU:** at 1280 × 1024 it starts at a fraction of a row of the scaled frame, and at 24 of
+  the percents from 50 to 100 the scissor kept one row that the card cuts (93 to 256 pixels of `cortado-por-arriba`;
+  measured on lavapipe only). A scaled scissor now goes to the pixels whose centers are inside it, as a viewport does
+  (`GpuPassRecorder.cpp`): 0 px at the 24, measured once, and the test keeps 90 and 99 % for that screen.
+  The cost, the whole turn (fill, show, draw, flush and present) against the ported drawing in the same run, 600 frames
+  a side in blocks of 100, 1920 × 1080, software renderers, medians: with 3, 20 and 100 numbers of three digits, +0.04,
+  +0.05 and +0.20 ms on OpenGL and +0.10, +0.10 and +0.37 ms on SDL GPU, within the 1.0 ms gate. With a `<mu-img>` for
+  each glyph it was +0.24, +1.06 and +4.38 ms on OpenGL and +0.21, +4.11 and +17.17 ms on SDL GPU. It was measured on a
+  machine with other work (load about 4).
