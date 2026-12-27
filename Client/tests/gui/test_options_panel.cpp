@@ -1,3 +1,4 @@
+#include "Gui/DamageWindow.h"
 #include "Gui/ChatWindows.h"
 #include "Gui/DialogPanelFields.h"
 #include "Gui/DialogWindows.h"
@@ -967,7 +968,8 @@ TEST_F(OptionsPanelTest, APanelBuiltAgainKeepsItsChangesWaitingForAccept)
 // the pet's, the quest's, the party's, the commands', the duel's, the guild's and the old windows' (social), the
 // login's seven (front end Task 4), the selection's four (front end Task 6; its menu and notice are the login's
 // models), the two loading screens' (front end Task 8), the chat's two (chat Task 5), the messages' (chat Task 7), the
-// notices' (chat Task 9), the heads' (chat Task 11) and the tooltips' four.
+// notices' (chat Task 9), the heads' (chat Task 11), the tooltips' four and the damage numbers' (over the world Task
+// 9).
 TEST_F(OptionsPanelTest, ContractsFileListsTheModels)
 {
     const std::filesystem::path file = Tests::RepoDataDir().parent_path() / "Interface" / "contracts.md";
@@ -1017,7 +1019,9 @@ TEST_F(OptionsPanelTest, ContractsFileListsTheModels)
     const std::string skillTooltipNotes = TooltipContractNotesOf(TooltipDocument::Skill);
     const std::string setTooltipNotes = TooltipContractNotesOf(TooltipDocument::Set);
     const std::string helpsNotes = TooltipContractNotesOf(TooltipDocument::Helps);
-    const std::array<ModelContract, 43> models{{{m_model, OptionsActions},
+    const auto damage = OpenTheDamageWindow(*documents.host);
+    ASSERT_TRUE(damage.HasValue()) << damage.Error();
+    const std::array<ModelContract, 44> models{{{m_model, OptionsActions},
                                                 {keepModel, KeepScreenActions},
                                                 {bar.Model(), {}},
                                                 {inventory.Model(), {}, {}, InventoryContractNotes},
@@ -1062,7 +1066,8 @@ TEST_F(OptionsPanelTest, ContractsFileListsTheModels)
                                                 {heroNotices.Model(), {}, {}, HeroNoticesContractNotes},
                                                 {slides.Model(), {}, {}, SlidesContractNotes},
                                                 {bubbles.Model(), {}, {}, BubblesContractNotes},
-                                                {shopSigns.Model(), {}, {}, ShopSignsContractNotes}}};
+                                                {shopSigns.Model(), {}, {}, ShopSignsContractNotes},
+                                                {damage.Value()->Model(), {}, {}, DamageContractNotes}}};
 
     EXPECT_EQ(std::string(bytes->begin(), bytes->end()), ContractsText(models));
 }
