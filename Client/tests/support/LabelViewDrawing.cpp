@@ -1,4 +1,4 @@
-#include "Hud/WorldLabelsDrawing.h"
+#include "support/LabelViewDrawing.h"
 
 #include "Core/Windows1252BestFit.h"
 #include "Hud/WorldLabelsView.h"
@@ -6,6 +6,7 @@
 #include "Render/CanvasTransform.h"
 #include "Render/Frame/ITextDrawer.h"
 #include "Render/SpriteBatch.h"
+#include "Render/PackedColor.h"
 #include "Render/SpriteVertex.h"
 #include "Render/Text/FontSet.h"
 #include "Render/Text/TextLayout.h"
@@ -17,10 +18,15 @@
 #include <string>
 #include <string_view>
 
-namespace Client::Hud
+namespace Client::Tests
 {
 namespace
 {
+using Hud::LifeBarsView;
+using Hud::LifeBarView;
+using Hud::WorldNamesView;
+using Hud::WorldTextsView;
+using Hud::WorldTextView;
 using Render::Text::FontKind;
 
 constexpr Render::Color White{1.0f, 1.0f, 1.0f, 1.0f};
@@ -50,7 +56,7 @@ void DrawCentered(Render::SpriteBatch& sprites, Render::Frame::ITextDrawer& text
 {
     const std::string line = BytesOf(utf8);
     const int left = Render::Text::CenteredAt(x, text.Measure(font, line), sprites.Screen());
-    DrawLine(text, left, y, line, {.font = font, .colors = WorldTextColors});
+    DrawLine(text, left, y, line, {.font = font, .colors = Hud::WorldTextColors});
 }
 
 void DrawNames(Render::SpriteBatch& sprites, Render::Frame::ITextDrawer& text, const WorldNamesView& view)
@@ -66,13 +72,22 @@ void DrawNames(Render::SpriteBatch& sprites, Render::Frame::ITextDrawer& text, c
     {
         sprites.SetColor(Tooltips::FloorNameTint(name.kind));
         DrawLine(text, name.left, name.top, BytesOf(name.text),
-                 {.font = FontOf(name.bold), .colors = Tooltips::FloorNameColors(name.kind)});
+                 {.font = FontOf(name.bold), .colors = FloorNameColors(name.kind)});
     }
     sprites.SetColor(left);
 }
 } // namespace
 
-WorldLabelPorts PortedWorldLabels(Render::SpriteBatch& sprites, Render::Frame::ITextDrawer& text)
+Render::Text::TextColors FloorNameColors(Tooltips::FloorNameKind kind)
+{
+    constexpr Render::Text::TextColors Plain{.text = Render::PackedColor{0xffffffffu},
+                                             .background = Render::PackedColor{0xff000000u}};
+    constexpr Render::Text::TextColors Set{.text = Render::PackedColor{0xff00ff00u},
+                                           .background = Render::PackedColor{0xffc83c3cu}};
+    return kind == Tooltips::FloorNameKind::SetItem ? Set : Plain;
+}
+
+Hud::WorldLabelPorts DrawnFromTheViews(Render::SpriteBatch& sprites, Render::Frame::ITextDrawer& text)
 {
     return {.showTheTexts =
                 [&sprites, &text](const WorldTextsView& view)
@@ -87,9 +102,9 @@ WorldLabelPorts PortedWorldLabels(Render::SpriteBatch& sprites, Render::Frame::I
                 // Each gauge leaves what the fill left: the fill's color and no blend.
                 for (const LifeBarView& bar : view.bars)
                 {
-                    Ui::DrawGauge(sprites, bar.left, bar.top, LifeBarWidth, LifeBarHeight, static_cast<float>(bar.fill),
-                                  false, false);
+                    Ui::DrawGauge(sprites, bar.left, bar.top, Hud::LifeBarWidth, Hud::LifeBarHeight,
+                                  static_cast<float>(bar.fill), false, false);
                 }
             }};
 }
-} // namespace Client::Hud
+} // namespace Client::Tests

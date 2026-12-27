@@ -902,8 +902,6 @@ game/Hud/GameMoveWindow.cpp	363	game/Hud	game/Hud	high	game UI step/frame order,
 game/Hud/GameMoveWindow.h	53	game/Hud	game/Hud	high	game UI step/frame order, HUD (addr.), character/inventory windows, panels, misc windows
 game/Hud/MapBannerView.h	29	game/Hud	game/Hud	high	the map name banner as plain data and the port to its document (over the world Task 6)
 game/Hud/WorldLabelsView.h	91	game/Hud	game/Hud	high	the labels over the world as plain data and the ports to their documents (over the world Task 3)
-game/Hud/WorldLabelsDrawing.h	21	game/Hud	game/Hud	high	the ported drawing of the labels from their views (over the world Task 3; Task 4 deletes it)
-game/Hud/WorldLabelsDrawing.cpp	96	game/Hud	game/Hud	high	the ported drawing of the labels from their views (over the world Task 3; Task 4 deletes it)
 game/Hud/MoveWindowView.h	52	game/Hud	game/Hud	high	the dialogs family: the /move window as a view
 game/Movement/GameMovement.cpp	907	game/Movement	game/Movement	medium	movement and gates, out of Hero (2026-11-21 review)
 game/Movement/GameMovement.h	114	game/Movement	game/Movement	medium	movement and gates, out of Hero (2026-11-21 review)
@@ -1939,5 +1937,6 @@ game/PersonalShop/ShopSignsView.h	44	game/PersonalShop	game/PersonalShop	high	th
 game/Gui/BubbleWindows.cpp	290	game/Gui	game/Gui	high	the bubbles' and the shop signs' season1 documents and their models (chat Task 11)
 game/Gui/BubbleWindows.h	197	game/Gui	game/Gui	high	the bubbles' and the shop signs' season1 documents and their models (chat Task 11)
 game/Scenes/GameSceneBubbles.cpp	80	game/Scenes	game/Scenes	high	the heads' documents in the game scene's draw and their opening (chat Task 11)
+game/Scenes/GameSceneWorldLabels.cpp	82	game/Scenes	game/Scenes	high	scene 5: the documents of the labels over the world opened at Enter, closed at Leave, with their ports for the HUD (over the world Task 4)
 game/Scenes/SceneBubbles.h	43	game/Scenes	game/Scenes	high	the heads' documents in a scene's draw (chat Task 11)
 game/Scenes/GameSceneTooltips.cpp	58	game/Scenes	game/Scenes	high	scene 5: the tooltips' documents opened at Enter, closed at Leave, with their port for the HUD

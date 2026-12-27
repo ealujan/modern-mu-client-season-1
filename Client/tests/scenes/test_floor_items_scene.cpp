@@ -30,7 +30,6 @@
 #include "Items/In/FloorItemPackets.h"
 #include "Kernel/DrawTailState.h"
 #include "Hud/GameHover.h"
-#include "Hud/WorldLabelsDrawing.h"
 #include "Hud/WorldLabelsView.h"
 #include "Ui/GameHudContext.h"
 #include "Items/InventoryMoves.h"
@@ -54,6 +53,7 @@
 #include "Audio/SoundId.h"
 
 #include "Maps/MapId.h"
+#include "support/LabelViewDrawing.h"
 #include "support/Bytes.h"
 #include "support/ItemSetFiles.h"
 #include "support/PlayerActors.h"
@@ -828,7 +828,7 @@ protected:
         const auto named = Client::Tooltips::FloorItemNameOf(context, item, atTheItem, m_inForce);
         if (!named.HasValue())
             return Client::Core::Unexpected(named.Error());
-        Client::Hud::PortedWorldLabels(context.sprites, context.text)
+        Client::Tests::DrawnFromTheViews(context.sprites, context.text)
             .showTheNames(Client::Hud::WorldNamesView{.monster = {}, .floor = {named.Value()}});
         return {};
     }
@@ -1018,7 +1018,7 @@ TEST_F(FloorItemNameTest, TheHoverNamesThePickedItemAndAltTheOthers)
                                         .text = m_stage->text,
                                         .names = &context};
     const auto before = m_stage->cloth.random.State();
-    const Client::Hud::WorldLabelPorts labels = Client::Hud::PortedWorldLabels(m_stage->sprites, m_stage->text);
+    const Client::Hud::WorldLabelPorts labels = Client::Tests::DrawnFromTheViews(m_stage->sprites, m_stage->text);
     ASSERT_TRUE(Client::Hud::ShowTheHover(hover, &labels).HasValue());
     EXPECT_EQ(m_stage->cloth.random.State(), before);
     ASSERT_EQ(m_stage->text.texts.size(), 2u);

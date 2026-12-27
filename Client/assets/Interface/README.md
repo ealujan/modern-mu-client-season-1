@@ -259,6 +259,7 @@ atlas (una imagen con muchos íconos en grilla), del juego o tuyo: el ejemplo di
 | `mu-rect` | un rectángulo de un color | `color`, `shape`, `mode`, `canvas` |
 | `mu-text` | un texto con la letra del juego | `text`, `font`, `text-color`, `background`, `align`, `box`, `tint`, `mode`, `canvas` |
 | `mu-number` | un número con los dígitos del juego | `value`, `size`, `src`, `tint`, `mode`, `canvas` |
+| `mu-labels` | muchos textos con un solo elemento (los nombres del piso); un hijo con `kind` da los colores de ese tipo | `labels`, `mode`, `cache`, `text-color`, `background`, `canvas` |
 | `mu-help` | el cartel de ayuda del original | `text`, `mode`, `canvas` |
 | `mu-edit` | un renglón donde el jugador escribe, con el cursor y la selección, con la letra del juego | los que te da el modelo (los `…Text`, `…CaretRow` y demás de `contracts.md`), `text-color`, `background` |
 

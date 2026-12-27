@@ -315,13 +315,15 @@ local one is the shared build of 6.3; CI's static Linux triplet adds roughly the
   The real client agrees (2026-12-26): 0 px against main's `Main` in 26 states of the cursor and the banner, in the login,
   the selection and the game, on both backends and at both sizes, also at 75 % interface size, and the same packets after
   each click. The cursor of what is not allowed has no state in the real client (nothing sets it): the offscreen tests hold it.
-- **Step 6, the labels over the world (over the world Task 4, 2026-12-26).** `textos-del-mundo.rml`, `nombres.rml` and
-  `barras-de-vida.rml` (model `worldLabels`) are written and tested, and **the game does not draw them yet**. The pixel
-  claim: every recorded state but the one that stops with an error, art pixel for pixel offscreen, 0 px on OpenGL and on
-  SDL GPU (lavapipe), at 1024 × 768 and 1920 × 1080; the texts vertex by vertex (`ExpectTheSameVertices`). A `mu-text`
-  with `cache="labels"` keeps its letters in a third cache of 256 slots: without it, more than 256 texts in a frame made
-  every letter be rasterized and uploaded again in every frame (8.4 ms against 2.4 ms, `test_record_cost`). The
-  frame-time gate passes on OpenGL and fails on SDL GPU: with 300 names the names' CPU part is +4.3 to +5.2 ms (limit
-  +3.0), and with 60 the whole frame is +1.8 to +2.5 ms (limit +1.0; `Client/tests/data/world-labels/crowd.txt`), so the
-  ported drawing stays.
+- **Step 6, the labels over the world (over the world Task 4, 2026-12-27).** `textos-del-mundo.rml`, `nombres.rml` and
+  `barras-de-vida.rml` (model `worldLabels`) draw the labels in the game; the ported drawing (`WorldLabelsDrawing`) is
+  deleted. The pixel claim: every recorded state but the one that stops with an error, art pixel for pixel offscreen,
+  0 px on OpenGL and on SDL GPU (lavapipe), at 1024 × 768 and 1920 × 1080; the texts vertex by vertex
+  (`ExpectTheSameVertices`). A `mu-text` or `mu-labels` with `cache="labels"` keeps its letters in a third cache of 256
+  slots: without it, more than 256 texts in a frame made every letter be rasterized and uploaded again in every frame
+  (8.4 ms against 2.4 ms, `test_record_cost`). The floor items' names are one `mu-labels` element instead of one
+  `mu-text` each: the cost over the frame-time budget on SDL GPU was RmlUi's update, style and layout of an element per
+  name (`data-for`), not the GUI draws. With it the names' CPU part is within the budget on both backends (+1.0 ms with
+  60 names, +3.0 ms with 300); the whole frame on SDL GPU with 60 names was over it in some runs, on a loaded machine
+  where the difference stayed within that noise (`Client/tests/data/world-labels/crowd.txt`).
 

@@ -17,8 +17,6 @@ namespace Client::Hud
 // 0x4384a3..0x4384b0 and 0x5bbcdd..0x5bbce7: the background and the text of a queued text and of a monster's name.
 inline constexpr Render::Text::TextColors WorldTextColors{.text = Render::PackedColor{0xffc8e6ffu},
                                                           .background = Render::PackedColor{0xff000064u}};
-// 0x5bbcdb: the monster's name's y, on the screen's top edge (the HudTop canvas).
-inline constexpr std::int32_t MonsterNameTop = 10;
 
 // In the bold font, centered on `x`.
 struct WorldTextView

@@ -473,11 +473,6 @@ Render::Color FloorNameTint(FloorNameKind kind)
     return {1.0f, 1.0f, 1.0f, 1.0f};
 }
 
-Render::Text::TextColors FloorNameColors(FloorNameKind kind)
-{
-    return kind == FloorNameKind::SetItem ? SetColors : StartColors;
-}
-
 Core::Expected<FloorNameView, std::string>
 FloorItemNameOf(Ui::GameHudContext& context, const Kernel::FloorItemState& item, bool atTheItem, FloorNameKind& inForce)
 {
