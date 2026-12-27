@@ -2,7 +2,6 @@
 
 #include "Core/Windows1252.h"
 #include "Warehouse/KeypadView.h"
-#include "Warehouse/KeypadViewDrawing.h"
 #include "Crt/Atoi.h"
 #include "Core/Expected.h"
 #include "Math/FloatConstants.h"
@@ -380,10 +379,11 @@ Core::Expected<void, std::string> DrawTheKeypad(Ui::GameHudContext& context,
     KeypadView view;
     if (auto filled = FillTheKeypad(context, npcWindows, layout, view); !filled.HasValue())
         return filled;
-    if (ports == nullptr || !ports->show)
-        DrawTheKeypadView(context, view);
-    else if (const std::optional<Kernel::KeypadLayout> placed = ports->show(view))
-        layout = *placed;
+    if (ports != nullptr && ports->show)
+    {
+        if (const std::optional<Kernel::KeypadLayout> placed = ports->show(view))
+            layout = *placed;
+    }
     // What the ported keypad left for the next piece: white.
     context.sprites.SetColor(White);
     return {};

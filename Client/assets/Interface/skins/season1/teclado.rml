@@ -1,0 +1,62 @@
+<rml>
+<head>
+    <link type="text/rcss" href="teclado.rcss"/>
+</head>
+<body data-model="keypad">
+<!-- 30. 0x5e9b10, the warehouse's password box, on the Hud canvas. -->
+<div id="window">
+    <!-- 0x5e9b45: the frame, two edges and four rows. -->
+    <mu-img id="edge-top" class="frame" src="Data/Interface/Message_box2.jpg" mode="alpha" uv="0 0 0.83203125 0.625"/>
+    <mu-img id="row-0" class="frame row" src="Data/Interface/Message_box1.jpg" mode="alpha" uv="0 0 0.83203125 0.625"/>
+    <mu-img id="row-1" class="frame row" src="Data/Interface/Message_box1.jpg" mode="alpha" uv="0 0 0.83203125 0.625"/>
+    <mu-img id="row-2" class="frame row" src="Data/Interface/Message_box1.jpg" mode="alpha" uv="0 0 0.83203125 0.625"/>
+    <mu-img id="row-3" class="frame row" src="Data/Interface/Message_box1.jpg" mode="alpha" uv="0 0 0.83203125 0.625"/>
+    <mu-img id="edge-bottom" class="frame" src="Data/Interface/Message_box2.jpg" mode="alpha"
+            uv="0 0 0.83203125 0.625"/>
+    <!-- 0x5e9bfd: the title and the prompt, centered on 320. -->
+    <mu-text id="title" class="heading" font="bold" text-color="ffffc4c4" background="00000000" align="center"
+             mode="alpha" data-attr-text="title"/>
+    <mu-text id="prompt" class="heading" font="bold" text-color="ffffc4c4" background="00000000" align="center"
+             mode="alpha" data-attr-text="prompt"/>
+    <!-- 0x5e9cbb: the typed bar, and an asterisk for each typed digit: the model holds nothing else of them. -->
+    <mu-img id="bar" src="Data/Interface/bar.jpg" mode="alpha" uv="0 0 0.625 0.5625"
+            data-style-left="barLeft + 'dp'" data-style-width="barWidth + 'dp'"/>
+    <mu-text id="stars" font="bigbold" text-color="ffc48080" background="00000000" mode="alpha"
+             data-attr-text="stars" data-style-left="starsLeft + 'dp'"/>
+    <!-- 0x5e9e1c: the ten digits in their shown order and the erase key. A key is one div: its art and its zone, which
+         stands where it is clicked, above where it is seen in the first two rows (Q-C923). -->
+    <div id="keys">
+    <div data-for="key : keys" class="key">
+        <mu-img src="Data/Interface/Item_box.jpg" mode="alpha" uv="0 0 1 1" data-attr-look="key.look"/>
+        <mu-img data-if="key.digit != '' && key.look != 'apretada'" src="Data/Interface/Item_box.jpg" mode="alpha"
+                uv="0 0 1 1" data-attr-look="key.look"/>
+        <mu-img data-if="key.digit != '' && key.look == 'apretada'" src="Data/Interface/InventoryBox2.jpg"
+                mode="alpha" uv="0 0 1 1" data-attr-look="key.look"/>
+        <mu-img data-if="key.digit == '' && key.look == 'normal'" src="Data/Interface/back1.jpg" mode="alpha"
+                uv="0 0 1 1" data-attr-look="key.look"/>
+        <mu-img data-if="key.digit == '' && key.look == 'encima'" src="Data/Interface/back2.jpg" mode="alpha"
+                uv="0 0 1 1" data-attr-look="key.look"/>
+        <mu-img data-if="key.digit == '' && key.look == 'apretada'" src="Data/Interface/back3.jpg" mode="alpha"
+                uv="0 0 1 1" data-attr-look="key.look"/>
+        <mu-text class="digit" font="bigbold" background="00000000" mode="alpha" data-attr-look="key.look"
+                 data-attr-text="key.digit"
+                 data-attr-text-color="key.look == 'normal' ? 'ffc48080' : 'ff00c4c4'"/>
+        <div class="key-zone" mu-zone="key" data-attr-mu-zone-index="it_index"></div>
+    </div>
+    </div>
+    <!-- 0x5e9fbe: OK and cancel, drawn 4 below where they are clicked. -->
+    <div id="ok">
+        <mu-img class="art" data-if="!okHovered" src="Data/Interface/ok.jpg" mode="alpha" uv="0 0 0.546875 0.65625"/>
+        <mu-img class="art" data-if="okHovered" src="Data/Interface/ok2.jpg" mode="alpha" uv="0 0 0.546875 0.65625"/>
+        <div class="button-zone" mu-zone="ok"></div>
+    </div>
+    <div id="cancel">
+        <mu-img class="art" data-if="!cancelHovered" src="Data/Interface/cancel.jpg" mode="alpha"
+                uv="0 0 0.546875 0.65625"/>
+        <mu-img class="art" data-if="cancelHovered" src="Data/Interface/cancel2.jpg" mode="alpha"
+                uv="0 0 0.546875 0.65625"/>
+        <div class="button-zone" mu-zone="cancel"></div>
+    </div>
+</div>
+</body>
+</rml>

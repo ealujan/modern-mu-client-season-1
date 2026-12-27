@@ -1,0 +1,70 @@
+/*
+ * season1's warehouse keypad (0x5e9b10) on the Hud canvas: one dp is a reference unit, and every place and size is the
+ * ported drawing's own number. The document takes no input: the game keeps every press, and reads the places it clicks
+ * from the zones (mu-zone). `#window` holds the whole keypad, so a skin moves it with one rule.
+ *
+ * A key's kind (`look`) is a word the model gives.
+ */
+
+body {
+    width: 640dp;
+    height: 480dp;
+    pointer-events: none;
+}
+
+mu-img, mu-text, div {
+    position: absolute;
+    display: block;
+}
+
+#window { left: 0dp; top: 0dp; }
+
+/* The frame, 213 wide: an edge of 5, four rows of 40 and an edge. */
+.frame { left: 213dp; width: 213dp; height: 5dp; }
+.row { height: 40dp; }
+#edge-top { top: 100dp; }
+#row-0 { top: 105dp; }
+#row-1 { top: 145dp; }
+#row-2 { top: 185dp; }
+#row-3 { top: 225dp; }
+#edge-bottom { top: 265dp; }
+
+.heading { left: 320dp; }
+#title { top: 110dp; }
+#prompt { top: 122dp; }
+
+/* The bar's left and width come with the view. */
+#bar { top: 134dp; height: 16dp; mu-tint: 0.3 0.3 0.3 1; }
+#stars { top: 132dp; }
+
+/* The keys, 32 × 32, five in a row every 40 and drawn every 38; each zone where its key is clicked, 4 units above the
+ * art in the first row, 2 in the second and on it in the third. */
+#keys { left: 0dp; top: 0dp; }
+.key { width: 32dp; height: 32dp; }
+.key mu-img, .key-zone { left: 0dp; width: 32dp; height: 32dp; }
+.key mu-img { top: 0dp; }
+.key:nth-child(5n+1) { left: 223dp; }
+.key:nth-child(5n+2) { left: 263dp; }
+.key:nth-child(5n+3) { left: 303dp; }
+.key:nth-child(5n+4) { left: 343dp; }
+.key:nth-child(5n+5) { left: 383dp; }
+.key:nth-child(-n+5) { top: 154dp; }
+.key:nth-child(n+6):nth-child(-n+10) { top: 192dp; }
+.key:nth-child(n+11) { top: 230dp; }
+.key:nth-child(-n+5) .key-zone { top: -4dp; }
+.key:nth-child(n+6):nth-child(-n+10) .key-zone { top: -2dp; }
+.key:nth-child(n+11) .key-zone { top: 0dp; }
+/* A key's art and number go out in its tint. */
+[look="normal"] { mu-tint: 0.85 0.85 0.65 1; }
+[look="encima"], [look="apretada"] { mu-tint: 1 1 0.8 1; }
+
+/* The key's number, one higher when pressed. */
+.digit { left: 12dp; top: 6dp; }
+.digit[look="apretada"] { top: 5dp; }
+
+/* OK and cancel, 70 × 21: one rule places each, with its art and its zone 4 above the art. */
+#ok, #cancel { top: 235dp; width: 70dp; height: 21dp; }
+#ok { left: 265dp; }
+#cancel { left: 343dp; }
+.art { left: 0dp; top: 4dp; width: 70dp; height: 21dp; }
+.button-zone { left: 0dp; top: 0dp; width: 70dp; height: 21dp; }

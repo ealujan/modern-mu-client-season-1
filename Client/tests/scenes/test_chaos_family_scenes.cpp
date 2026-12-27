@@ -6,7 +6,9 @@
 #include "Kernel/WorldState.h"
 #include "Npc/NpcWindowState.h"
 #include "Render/CanvasTransform.h"
-#include "Render/TextureSlot.h"
+#include "Render/GuiDrawList.h"
+#include "Render/ScreenLayout.h"
+#include "Render/SpriteVertex.h"
 #include "Session/RuntimeStates.h"
 #include "Tables/GameData.h"
 #include "Ui/ChatInput.h"
@@ -14,6 +16,7 @@
 #include "Ui/GameUiState.h"
 #include "Ui/PanelRegistry.h"
 #include "Ui/Widget.h"
+#include "Warehouse/KeypadView.h"
 #include "Warehouse/WarehouseKeypad.h"
 #include "support/GoldenDir.h"
 #include "support/GuiParity.h"
@@ -73,11 +76,6 @@ std::filesystem::path DataOf(std::string_view name)
     return Client::Tests::RecordedDataDir() / "shop" / "teclado" / name;
 }
 
-constexpr std::string_view QuadsHeader =
-    "shop Task 12: the warehouse keypad's quads (0x5e9b10, the Hud canvas) with each state's exit of the batch.";
-constexpr std::string_view AfterHeader =
-    "shop Task 12: what each state of the keypad leaves after its draw: rand(), the DC, the corners, the mouse, the\n"
-    "texts in hex with their fonts and colours, and the keypad's mode, typed length and held key.";
 constexpr std::string_view HandOffHeader =
     "shop Task 12: the batch at the keypad's draw. \"in <state>\" and \"out <state>\" are its entry and exit in the\n"
     "recording's scene; \"in frame teclado\" and \"out frame teclado\" the ones of a real GuiScene frame.";
@@ -97,36 +95,54 @@ protected:
     Client::Tables::GameData m_data;
 };
 
-TEST_F(KeypadRecordingTest, TheKeypadDrawsAndLeavesWhatWasRecorded)
+// What a line of after.txt leaves but its texts and their styles.
+[[nodiscard]] std::string WhatIsLeft(const std::string& after)
 {
-    std::vector<RecordedCase> quads;
-    std::vector<std::string> after;
-    for (const KeypadState& state : KeypadStates())
+    return Client::Tests::WithoutTheTexts(after.substr(0, after.find(" styles=")));
+}
+
+// The keypad is drawn by its document: quads.txt is what the ported one drew, which its pixel test reads, and here only
+// what each draw leaves is compared (the texts are the view test's).
+TEST_F(KeypadRecordingTest, TheKeypadLeavesWhatWasRecorded)
+{
+    const std::vector<RecordedCase> quads = Client::Tests::ReadRecordedCases(DataOf("quads.txt"));
+    const std::vector<std::string> after = Client::Tests::ReadLines(DataOf("after.txt"));
+    const std::vector<KeypadState> states = KeypadStates();
+    ASSERT_EQ(quads.size(), states.size() * Screens.size());
+    ASSERT_EQ(after.size(), quads.size());
+    std::size_t at = 0;
+    for (const KeypadState& state : states)
     {
         for (const Client::Core::PixelSize screen : Screens)
         {
             const KeypadDrawing drawing = DrawTheKeypadState(m_data, state, screen);
-            EXPECT_EQ(drawing.vertices.empty(), state.name == "teclado-cerrado") << state.name;
-            quads.push_back(
-                {.name = state.name, .screen = screen, .vertices = drawing.vertices, .handOff = drawing.out});
-            after.push_back(std::format("{} {}x{} {}", state.name, screen.width, screen.height, drawing.after));
+            EXPECT_TRUE(drawing.vertices.empty()) << state.name;
+            EXPECT_EQ(drawing.out, quads[at].handOff) << state.name;
+            EXPECT_EQ(WhatIsLeft(std::format("{} {}x{} {}", state.name, screen.width, screen.height, drawing.after)),
+                      WhatIsLeft(after[at]))
+                << state.name;
+            ++at;
         }
     }
-    for (const std::string& differ : Client::Tests::CompareOrRecord(DataOf("quads.txt"), quads, QuadsHeader))
-        ADD_FAILURE() << differ;
-    for (const std::string& differ : Client::Tests::CompareOrRecord(DataOf("after.txt"), after, AfterHeader))
-        ADD_FAILURE() << differ;
 }
 
 TEST_F(KeypadRecordingTest, EveryStateDiffersFromItsTwin)
 {
     const std::vector<KeypadState> states = KeypadStates();
+    const std::vector<RecordedCase> quads = Client::Tests::ReadRecordedCases(DataOf("quads.txt"));
+    const std::vector<std::string> after = Client::Tests::ReadLines(DataOf("after.txt"));
     std::vector<std::vector<KeypadDrawing>> drawings;
+    std::size_t at = 0;
     for (const KeypadState& state : states)
     {
         std::vector<KeypadDrawing>& ofState = drawings.emplace_back();
         for (const Client::Core::PixelSize screen : Screens)
-            ofState.push_back(DrawTheKeypadState(m_data, state, screen));
+        {
+            KeypadDrawing& drawing = ofState.emplace_back(DrawTheKeypadState(m_data, state, screen));
+            // What the ported keypad drew and wrote.
+            drawing.vertices = quads.at(at).vertices;
+            drawing.after = after.at(at++);
+        }
     }
     // What is seen: the quads (the texts are among them), the texts' fonts and colours and what the next piece gets.
     const auto looksLike = [&drawings](std::size_t one, std::size_t other)
@@ -135,7 +151,7 @@ TEST_F(KeypadRecordingTest, EveryStateDiffersFromItsTwin)
         {
             const KeypadDrawing& first = drawings[one][size];
             const KeypadDrawing& second = drawings[other][size];
-            const auto styles = [](const std::string& after) { return after.substr(after.find(" styles=")); };
+            const auto styles = [](const std::string& line) { return line.substr(line.find(" styles=")); };
             if (first.vertices != second.vertices || first.out != second.out ||
                 styles(first.after) != styles(second.after))
                 return false;
@@ -197,32 +213,30 @@ protected:
 class KeypadFrameTest : public KeypadSceneTest
 {
 protected:
+    // The batch when the keypad's document is handed its view and when it has drawn. Its color is the piece's before
+    // it: the ported keypad set white for its first quad, and the fill sets it again after the document.
     void TheSeamsOfTheFrame(const BatchHandOff& entry, const BatchHandOff& exit, std::vector<RecordedCase>& seams)
     {
-        const auto& events = m_target.frames.back().events;
-        // The keypad's first quad is its frame's top edge (slot 0xfc) and the last its cancel button (0xf3).
-        const auto isSlot = [](std::uint16_t slot)
+        auto& ports = m_world->States().keypadPorts;
+        const auto show = ports.show;
+        ASSERT_TRUE(show);
+        std::vector<BatchHandOff> seen;
+        ports.show = [this, &show, &seen](const Client::Warehouse::KeypadView& view)
         {
-            return [slot](const Client::Tests::FrameEvent& event) {
-                return event.kind == Client::Tests::FrameEvent::Kind::Quad &&
-                       event.texture == Client::Render::TextureSlot{slot};
-            };
+            seen.push_back(Client::Tests::HandOffOf(m_target.Sprites()));
+            const auto placed = show(view);
+            seen.push_back(Client::Tests::HandOffOf(m_target.Sprites()));
+            return placed;
         };
-        const auto first = std::ranges::find_if(events, isSlot(0xfc));
-        const auto last = std::ranges::find_if(events, isSlot(0xf3));
-        ASSERT_NE(first, events.end());
-        ASSERT_NE(last, events.end());
-        // The keypad's draw ends with its last button and changes nothing of the batch after it, so that quad says how
-        // the batch is left.
-        const auto handOffOf = [](const Client::Tests::FrameEvent& quad)
-        {
-            return BatchHandOff{
-                .color = quad.vertices[0].color, .blend = quad.blend, .alphaTest = quad.alphaTest, .texture = true};
-        };
-        EXPECT_EQ(handOffOf(*first), entry);
-        EXPECT_EQ(handOffOf(*last), exit);
-        seams.push_back({.name = "in frame teclado", .screen = Screen(), .handOff = handOffOf(*first)});
-        seams.push_back({.name = "out frame teclado", .screen = Screen(), .handOff = handOffOf(*last)});
+        Run("real-frame");
+        ports.show = show;
+        ASSERT_EQ(seen.size(), 2U);
+        for (BatchHandOff& seam : seen)
+            seam.color = Client::Render::Color{1.0f, 1.0f, 1.0f, 1.0f};
+        EXPECT_EQ(seen.front(), entry);
+        EXPECT_EQ(seen.back(), exit);
+        seams.push_back({.name = "in frame teclado", .screen = Screen(), .handOff = seen.front()});
+        seams.push_back({.name = "out frame teclado", .screen = Screen(), .handOff = seen.back()});
     }
 };
 
@@ -247,11 +261,51 @@ TEST_F(KeypadFrameTest, TheHandOffsAreARealFrames)
     {
         m_target.SetScreen(screen);
         m_gui->Resize(screen);
-        Run("real-frame");
         ASSERT_NO_FATAL_FAILURE(TheSeamsOfTheFrame(entry, exit, seams));
     }
     for (const std::string& differ : Client::Tests::CompareOrRecord(DataOf("handoff.txt"), seams, HandOffHeader))
         ADD_FAILURE() << differ;
+}
+
+// Stage 30: the keypad's document is drawn after the bar's, on the Hud canvas.
+TEST_F(KeypadFrameTest, TheKeypadIsDrawnOverTheBar)
+{
+    ASSERT_NO_FATAL_FAILURE(OpenByTheLockButton(false));
+    constexpr Client::Core::PixelSize Wide{1920, 1080};
+    m_target.SetScreen(Wide);
+    m_gui->Resize(Wide);
+    auto& ports = m_world->States().keypadPorts;
+    const auto show = ports.show;
+    ASSERT_TRUE(show);
+    std::size_t before = 0;
+    std::size_t after = 0;
+    ports.show = [this, &show, &before, &after](const Client::Warehouse::KeypadView& view)
+    {
+        before = m_target.frames.back().events.size();
+        const auto placed = show(view);
+        after = m_target.frames.back().events.size();
+        return placed;
+    };
+    Run("real-frame");
+    ports.show = show;
+
+    const auto& events = m_target.frames.back().events;
+    const auto isGui = [](const Client::Tests::FrameEvent& event)
+    { return event.kind == Client::Tests::FrameEvent::Kind::GuiFlush && !event.guiCommands.empty(); };
+    EXPECT_TRUE(std::any_of(events.begin(), events.begin() + static_cast<std::ptrdiff_t>(before), isGui))
+        << "the bar's documents go before the keypad's";
+    float left = 1.0e9f;
+    for (std::size_t at = before; at < after; ++at)
+    {
+        for (const Client::Tests::RecordedGuiCommand& command : events.at(at).guiCommands)
+        {
+            for (const Client::Render::GuiVertex& vertex : command.vertices)
+                left = std::min(left, vertex.position.x + command.command.translation.x);
+        }
+    }
+    // The frame's left edge, 213, on the Hud canvas, which leaves margins on a wide screen.
+    const Client::Render::CanvasTransform hud = Client::Render::ScreenLayout::For(Wide).Transform(Canvas::Hud);
+    EXPECT_FLOAT_EQ(left, hud.X(213.0f));
 }
 
 constexpr std::string_view PressesHeader =

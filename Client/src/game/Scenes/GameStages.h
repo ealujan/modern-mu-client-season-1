@@ -214,6 +214,10 @@ void CloseTheGridNumbers(GameFrame& frame);
 [[nodiscard]] Core::Expected<void, std::string> OpenTheNpcWindows(GameFrame& frame);
 void CloseTheNpcWindows(GameFrame& frame);
 
+// The documents of the chaos box and of the warehouse's keypad and their ports (GameSceneChaosAndTrainer.cpp).
+[[nodiscard]] Core::Expected<void, std::string> OpenTheChaosAndTheTrainer(GameFrame& frame);
+void CloseTheChaosAndTheTrainer(GameFrame& frame);
+
 // The trade's document and its port (GameSceneTrade.cpp). Closing a window of these also gives its places back to the
 // original's.
 [[nodiscard]] Core::Expected<void, std::string> OpenTheTrade(GameFrame& frame);

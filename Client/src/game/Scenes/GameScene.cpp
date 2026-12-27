@@ -147,13 +147,14 @@ Core::Expected<void, std::string> LoadTheSceneTextures(GameFrame& frame)
 }
 
 // The scene's documents and their ports, opened in this order; the first that fails stops the rest.
-constexpr std::array<Core::Expected<void, std::string> (*)(GameFrame&), 19> DocumentOpeners{
+constexpr std::array<Core::Expected<void, std::string> (*)(GameFrame&), 20> DocumentOpeners{
     OpenTheBar,
     OpenTheInventory,
     OpenTheGridNumbers,
     OpenTheNpcWindows,
     OpenTheTrade,
     OpenThePersonalShop,
+    OpenTheChaosAndTheTrainer,
     OpenTheCharacter,
     OpenThePet,
     OpenTheQuests,
@@ -219,6 +220,7 @@ GameScene::~GameScene()
     CloseTheNpcWindows(*m_frame);
     CloseTheTrade(*m_frame);
     CloseThePersonalShop(*m_frame);
+    CloseTheChaosAndTheTrainer(*m_frame);
     CloseTheCharacter(*m_frame);
     CloseThePet(*m_frame);
     CloseTheQuests(*m_frame);
@@ -494,6 +496,7 @@ void GameScene::Leave()
     CloseTheNpcWindows(*m_frame);
     CloseTheTrade(*m_frame);
     CloseThePersonalShop(*m_frame);
+    CloseTheChaosAndTheTrainer(*m_frame);
     CloseTheCharacter(*m_frame);
     CloseThePet(*m_frame);
     CloseTheQuests(*m_frame);

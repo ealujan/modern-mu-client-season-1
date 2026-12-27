@@ -279,6 +279,73 @@ Notes:
 - The cross that closes the warehouse is the inventory's (`npcClose`).
 - `zenKind` is `poco` (under 100,000), `cien-mil`, `millon` or `diez-millones` (from 10,000,000).
 
+## chaosBox
+
+| Field | Kind |
+| --- | --- |
+| `cells` | list of records (filled, mark) |
+| `title` | string |
+| `tax` | string |
+| `taxed` | bool |
+| `requested` | bool |
+| `name` | string |
+| `nameKind` | string |
+| `rate` | string |
+| `rateKind` | string |
+| `potionLine` | string |
+| `price` | string |
+| `jewel` | string |
+| `jewelSecond` | string |
+| `warnings` | list of records (row, text) |
+| `mixPressed` | bool |
+| `mixHelpShown` | bool |
+| `mixHelpText` | string |
+
+Zones:
+
+- `window`
+- `grid`
+- `mix`
+
+Notes:
+
+- `window` is the window's corner and size; `grid` (8 x 4 cells) and the button `mix` count from it. A document
+  without a zone keeps the original's box.
+- The cross that closes the chaos box is the inventory's (`npcClose`).
+- `taxed` says that `tax` is shown and the title stands 4 higher. With `requested`, nothing but the grid and the
+  titles shows.
+- `nameKind` is `nada` or `mezcla`, and `rateKind` `normal` or `extra`. `warnings` has an item for each warning:
+  its `row` (0 to 2) and `text`; `potionLine` goes on the row 2.
+
+## keypad
+
+| Field | Kind |
+| --- | --- |
+| `title` | string |
+| `prompt` | string |
+| `barLeft` | exact float |
+| `barWidth` | exact float |
+| `starsLeft` | int |
+| `stars` | string |
+| `keys` | list of records (digit, look) |
+| `okHovered` | bool |
+| `cancelHovered` | bool |
+
+Zones:
+
+- `key`
+- `ok`
+- `cancel`
+
+Notes:
+
+- `key` (index 0 to 10, the last one erases), `ok` and `cancel` are where the game clicks, on the screen's units.
+  A document without a zone keeps the original's box.
+- `keys` has an item for each key: its `digit` (empty for the erase key) and `look` (`normal`, `encima` or
+  `apretada`).
+- `barLeft` and `barWidth` are the typed bar's exact place. `stars` is one asterisk for each typed digit, at
+  `starsLeft`: the typed digits never reach a document.
+
 ## agreement
 
 | Field | Kind |

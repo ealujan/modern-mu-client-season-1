@@ -3,7 +3,6 @@
 #include "ChaosMix/ChaosBoxView.h"
 #include "Kernel/WindowLayouts.h"
 #include "Render/SpriteVertex.h"
-#include "ChaosMix/ChaosBoxViewDrawing.h"
 #include "Core/Windows1252.h"
 #include "Ui/GridCells.h"
 #include "Ui/ItemMarks.h"
@@ -123,6 +122,7 @@ Core::Expected<void, std::string> FillTheTitle(Ui::GameHudContext& context, cons
     if (!title.HasValue())
         return Core::Unexpected(title.Error());
     KeepATitle(context, title.Value(), view.title);
+    view.taxed = true;
     auto format = TextOf(context, TaxText, "0x5fed54");
     if (!format.HasValue())
         return Core::Unexpected(format.Error());
@@ -414,10 +414,11 @@ Core::Expected<void, std::string> DrawTheChaosBox(Ui::GameHudContext& context, U
         return title;
     if (auto filled = FillTheMix(context, mix, taxes, layout.mix, view); !filled.HasValue())
         return filled;
-    if (!mix.ports.show)
-        DrawTheChaosBoxView(context, view, layout);
-    else if (const std::optional<Kernel::ChaosBoxLayout> placed = mix.ports.show(view))
-        layout = *placed;
+    if (mix.ports.show)
+    {
+        if (const std::optional<Kernel::ChaosBoxLayout> placed = mix.ports.show(view))
+            layout = *placed;
+    }
     WriteTheNpcCorner(ui, layout.window);
     // What the ported window left for the next piece: white and, after the help's box, the blend it found, set again
     // (with its alpha test and the texture).

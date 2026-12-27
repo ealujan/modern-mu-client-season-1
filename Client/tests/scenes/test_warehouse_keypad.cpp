@@ -1,6 +1,7 @@
 #include "Network/Xor32Packet.h"
 #include "Kernel/WindowLayouts.h"
 #include "Kernel/MouseState.h"
+#include "Warehouse/KeypadView.h"
 #include "Warehouse/WarehouseKeypad.h"
 
 #include "Core/Expected.h"
@@ -13,10 +14,6 @@
 #include "Network/Packet.h"
 #include "Protocol/Outgoing.h"
 #include "Render/SpriteBatch.h"
-#include "Render/SpriteVertex.h"
-#include "Render/Text/FontSet.h"
-#include "Render/Text/TextStyle.h"
-#include "Render/PackedColor.h"
 #include "Kernel/ActorState.h"
 #include "Ui/GameHudContext.h"
 #include "Ui/GameUiContext.h"
@@ -53,8 +50,6 @@
 #include <utility>
 #include <vector>
 
-using Client::Render::PackedColor;
-
 // The warehouse password box (CL9 milestone 6, phase 3; 06 § Los dibujos de las ventanas de los NPC and 04 § Las
 // ventanas de los NPC): what is under the mouse (0x5e7b50), the step (0x5e7bf0, with the 83 and the 99 byte by byte
 // and their rand()) and the drawing (0x5e9b10), in 640 × 480. The texts, the numbers and the chat are made up and the
@@ -65,26 +60,20 @@ using Client::Crt::CrtRandom;
 using Client::Kernel::WorldState;
 using Client::Network::Delivery;
 using Client::Network::Xor32Decode;
-using Client::Render::Color;
 using Client::Render::SpriteBatch;
-using Client::Render::SpriteVertex;
-using Client::Render::Text::FontKind;
 using Client::Tests::Bytes;
 using Client::Tests::SameBytes;
 using Client::Ui::GameHudContext;
+using Client::Warehouse::KeyLook;
 using Client::Warehouse::KeypadKeyAt;
+using Client::Warehouse::KeypadView;
+using Client::Warehouse::KeyView;
 
 constexpr Client::Core::PixelSize Screen640{640, 480};
 constexpr std::uint32_t Seed = 0x2b7e1516u;
 constexpr std::int32_t Lorencia = 0;
 constexpr std::int32_t Devias = 2;
 constexpr std::int32_t Noria = 3;
-constexpr Color White{1.0f, 1.0f, 1.0f, 1.0f};
-constexpr Color HoveredKey{1.0f, 1.0f, 0.8f, 1.0f};
-constexpr Color Key{0.85f, 0.85f, 0.65f, 1.0f};
-constexpr int NoTexture = -1;
-// The frame (6), the bar (1), two per key (22) and the OK and cancel (2).
-constexpr std::size_t KeypadQuads = 6 + 1 + 22 + 2;
 // The padding's rand() and the serial's of a C1 in C3; 0x657a90's trade (0x20) and shop (0x10000) queries.
 constexpr std::uint32_t C3 = 2;
 constexpr std::uint32_t CloseAllRandoms = 2;
@@ -102,51 +91,6 @@ std::map<std::size_t, std::string> KeypadTexts()
 {
     return {{690, "Clave"},   {691, "Cambiar"}, {692, "Quitar"},   {693, "Nueva"},
             {694, "Repetir"}, {695, "Cuatro"},  {696, "Otra vez"}, {697, "Siete"}};
-}
-
-struct DrawnQuad
-{
-    int slot = NoTexture;
-    Color color{};
-    SpriteVertex first{};
-    SpriteVertex third{};
-};
-
-// The textured quads that are not text marks, in their order.
-std::vector<DrawnQuad> TexturedQuadsOf(const SpriteBatch& sprites)
-{
-    std::vector<DrawnQuad> quads;
-    const auto vertices = sprites.Vertices();
-    for (const Client::Render::DrawCommand& command : sprites.Commands())
-    {
-        if (!command.texture || command.texture == Client::Tests::TextMarkerSlot)
-            continue;
-        for (std::size_t quad = 0; quad < command.vertexCount / 6; ++quad)
-        {
-            const std::size_t first = command.firstVertex + quad * 6;
-            quads.push_back(DrawnQuad{.slot = command.texture->value,
-                                      .color = vertices[first].color,
-                                      .first = vertices[first],
-                                      .third = vertices[first + 2]});
-        }
-    }
-    return quads;
-}
-
-void ExpectQuadAt(const DrawnQuad& quad, int slot, float x, float y, float width, float height)
-{
-    constexpr float Tolerance = 1e-3f;
-    EXPECT_EQ(quad.slot, slot);
-    EXPECT_NEAR(quad.first.x, x, Tolerance);
-    EXPECT_NEAR(quad.first.y, 480.0f - y, Tolerance);
-    EXPECT_NEAR(quad.third.x, x + width, Tolerance);
-    EXPECT_NEAR(quad.third.y, 480.0f - y - height, Tolerance);
-}
-
-// Key `key`'s corner in the drawing: every 40 in x from 0xdf and every 38 in y from 0x9a.
-std::tuple<float, float> KeyCorner(int key)
-{
-    return {static_cast<float>((key % 5) * 40 + 0xdf), static_cast<float>((key / 5) * 38 + 0x9a)};
 }
 
 class WarehouseKeypadTest : public ::testing::TestWithParam<std::int32_t>
@@ -167,8 +111,12 @@ protected:
 
     Client::Core::Expected<void, std::string> Draw(std::int32_t x, std::int32_t y)
     {
-        m_text.texts.clear();
-        m_sprites.Begin(Screen640);
+        m_view.reset();
+        const Client::Warehouse::KeypadPorts ports{.show = [this](const KeypadView& view)
+                                                   {
+                                                       m_view = view;
+                                                       return std::optional<Client::Kernel::KeypadLayout>{};
+                                                   }};
         Client::Session::RuntimeStates& runtime = States();
         Client::Kernel::ActorState& hero = m_world->Hero();
         GameHudContext context{.world = *m_world,
@@ -183,7 +131,15 @@ protected:
                                .text = m_text,
                                .texts = m_drawnTexts,
                                .mouse = {.x = x, .y = y}};
-        return Client::Warehouse::DrawTheKeypad(context, m_world->States().npcWindows);
+        return Client::Warehouse::DrawTheKeypad(context, m_world->States().npcWindows, &ports);
+    }
+
+    // The view of the last draw.
+    [[nodiscard]] const KeypadView& View() const
+    {
+        EXPECT_TRUE(m_view.has_value());
+        static const KeypadView None{};
+        return m_view ? *m_view : None;
     }
 
     void Type(std::string_view digits)
@@ -253,6 +209,7 @@ protected:
     const Client::Tables::TextTable* m_drawnTexts = &m_texts;
     Client::Input::InputState m_input;
     std::vector<Client::Protocol::Outgoing> m_sent;
+    std::optional<KeypadView> m_view{};
 };
 
 // 0x5e7b50: the eleven keys of 32 from (0xdf, 0x96) every 40, and the OK and cancel of 0x46 × 0x15 from (0x109, 0xeb)
@@ -277,12 +234,19 @@ TEST_P(WarehouseKeypadTest, ClosedItDrawsNothing)
 {
     ASSERT_TRUE(Draw(0, 0).HasValue());
 
-    EXPECT_TRUE(TexturedQuadsOf(m_sprites).empty());
-    EXPECT_TRUE(m_text.texts.empty());
+    EXPECT_FALSE(m_view.has_value());
 }
 
-// 0x5e9b23..0x5ea042 with mode 1 (the four-digit password): the frame, the two lines (690 and 695), the 52 bar
-// centered on 320, the keys with their number and the OK and cancel. No rand().
+// The ten digits of the shuffled keypad in their order, the erase key without one, and none lit.
+void ExpectTheShuffledKeys(const KeypadView& view)
+{
+    constexpr std::array<std::string_view, 11> Digits{"7", "3", "9", "0", "5", "1", "8", "2", "6", "4", ""};
+    for (std::size_t key = 0; key < view.keys.size(); ++key)
+        EXPECT_EQ(view.keys[key], (KeyView{.digit = std::string(Digits[key]), .look = KeyLook::Normal})) << key;
+}
+
+// 0x5e9b23..0x5ea042 with mode 1 (the four-digit password): the two lines (690 and 695), the 52 bar centered on 320,
+// the keys with their number and the OK and cancel. No rand().
 TEST_P(WarehouseKeypadTest, ThePasswordModeDrawsTheFrameTheBarAndTheKeys)
 {
     m_world->GameUi().field78abb20 = 1;
@@ -290,71 +254,36 @@ TEST_P(WarehouseKeypadTest, ThePasswordModeDrawsTheFrameTheBarAndTheKeys)
     ASSERT_TRUE(Draw(0, 0).HasValue());
 
     EXPECT_EQ(m_random.State(), Seed);
-    const std::vector<DrawnQuad> quads = TexturedQuadsOf(m_sprites);
-    ASSERT_EQ(quads.size(), KeypadQuads);
-    ExpectQuadAt(quads[0], 0xfc, 213.0f, 100.0f, 213.0f, 5.0f);
-    for (std::size_t row = 0; row < 4; ++row)
-        ExpectQuadAt(quads[1 + row], 0xfb, 213.0f, 105.0f + 40.0f * static_cast<float>(row), 213.0f, 40.0f);
-    ExpectQuadAt(quads[5], 0xfc, 213.0f, 265.0f, 213.0f, 5.0f);
-    EXPECT_EQ(quads[5].color, White);
-    ExpectQuadAt(quads[6], 0xfd, 294.0f, 134.0f, 52.0f, 16.0f);
-    EXPECT_EQ(quads[6].color, (Color{0.3f, 0.3f, 0.3f, 1.0f}));
-    for (int key = 0; key < 10; ++key)
-    {
-        SCOPED_TRACE(key);
-        const auto [x, y] = KeyCorner(key);
-        ExpectQuadAt(quads[7 + 2 * static_cast<std::size_t>(key)], 0x115, x, y, 32.0f, 32.0f);
-        ExpectQuadAt(quads[8 + 2 * static_cast<std::size_t>(key)], 0x115, x, y, 32.0f, 32.0f);
-        EXPECT_EQ(quads[7 + 2 * static_cast<std::size_t>(key)].color, Key);
-    }
-    ExpectQuadAt(quads[27], 0x115, 223.0f, 230.0f, 32.0f, 32.0f);
-    ExpectQuadAt(quads[28], 0xfe, 223.0f, 230.0f, 32.0f, 32.0f);
-    ExpectQuadAt(quads[29], 0xf1, 265.0f, 239.0f, 70.0f, 21.0f);
-    ExpectQuadAt(quads[30], 0xf3, 343.0f, 239.0f, 70.0f, 21.0f);
-    EXPECT_EQ(quads[29].color, White);
-
-    const auto& texts = m_text.texts;
-    ASSERT_EQ(texts.size(), 2U + 10U);
-    EXPECT_EQ(texts[0].text, "Clave");
-    EXPECT_EQ(std::tuple(texts[0].x, texts[0].y), std::tuple(320 - 15, 0x6e));
-    EXPECT_EQ(texts[0].style.font, FontKind::Bold);
-    EXPECT_EQ(texts[0].style.colors.text, PackedColor{0xffffc4c4u});
-    EXPECT_EQ(texts[0].style.colors.background, PackedColor{});
-    EXPECT_EQ(texts[1].text, "Cuatro");
-    EXPECT_EQ(std::tuple(texts[1].x, texts[1].y), std::tuple(320 - 18, 0x7a));
-    // The "*" of the empty typed digits is not drawn; the numbers, in the big bold font.
-    EXPECT_EQ(texts[2].text, "7");
-    EXPECT_EQ(std::tuple(texts[2].x, texts[2].y), std::tuple(0xdf + 0xc, 0x9a + 6));
-    EXPECT_EQ(texts[2].style.font, FontKind::BigBold);
-    EXPECT_EQ(texts[2].style.colors.text, PackedColor{0xffc48080u});
-    EXPECT_EQ(texts[11].text, "4");
-    EXPECT_EQ(std::tuple(texts[11].x, texts[11].y), std::tuple(0xdf + 160 + 0xc, 0x9a + 38 + 6));
+    const KeypadView& view = View();
+    EXPECT_EQ(view.title, "Clave");
+    EXPECT_EQ(view.prompt, "Cuatro");
+    EXPECT_EQ(view.barLeft, 294.0f);
+    EXPECT_EQ(view.barWidth, 52.0f);
+    EXPECT_EQ(view.stars, "");
+    ExpectTheShuffledKeys(view);
+    EXPECT_FALSE(view.okHovered);
+    EXPECT_FALSE(view.cancelHovered);
 }
 
-// 0x5e9d7b..0x5e9e12: the typed digits, a "*" per byte, at (digits − _ftol(half − 320), 0x84): with four digits,
-// 4 + 294; with seven (modes 2, 3 and 6), the 91 bar and 7 − _ftol(−274.5) = 281.
+// 0x5e9d7b..0x5e9e12: the typed digits, a "*" per byte, from digits − _ftol(half − 320): with four digits, 4 + 294;
+// with seven (modes 2, 3 and 6), the 91 bar and 7 − _ftol(−274.5) = 281.
 TEST_P(WarehouseKeypadTest, TheTypedDigitsAreStars)
 {
     m_world->GameUi().field78abb20 = 1;
     Type("1234");
     ASSERT_TRUE(Draw(0, 0).HasValue());
-    ASSERT_GE(m_text.texts.size(), 3U);
-    EXPECT_EQ(m_text.texts[2].text, "****");
-    EXPECT_EQ(std::tuple(m_text.texts[2].x, m_text.texts[2].y), std::tuple(298, 0x84));
-    EXPECT_EQ(m_text.texts[2].style.font, FontKind::BigBold);
-    EXPECT_EQ(m_text.texts[2].style.colors.text, PackedColor{0xffc48080u});
+    EXPECT_EQ(View().stars, "****");
+    EXPECT_EQ(View().starsLeft, 298);
 
     m_world->GameUi().field78abb20 = 2;
     Type("98765");
     ASSERT_TRUE(Draw(0, 0).HasValue());
-    const std::vector<DrawnQuad> quads = TexturedQuadsOf(m_sprites);
-    ASSERT_EQ(quads.size(), KeypadQuads);
-    ExpectQuadAt(quads[6], 0xfd, 274.5f, 134.0f, 91.0f, 16.0f);
-    ASSERT_GE(m_text.texts.size(), 3U);
-    EXPECT_EQ(m_text.texts[0].text, "Cambiar");
-    EXPECT_EQ(m_text.texts[1].text, "Siete");
-    EXPECT_EQ(m_text.texts[2].text, "*****");
-    EXPECT_EQ(m_text.texts[2].x, 281);
+    EXPECT_EQ(View().barLeft, 274.5f);
+    EXPECT_EQ(View().barWidth, 91.0f);
+    EXPECT_EQ(View().title, "Cambiar");
+    EXPECT_EQ(View().prompt, "Siete");
+    EXPECT_EQ(View().stars, "*****");
+    EXPECT_EQ(View().starsLeft, 281);
 }
 
 // 0x5e9c15..0x5e9cb3: title 690 + (mode − 1) between 0 and 4, 6 with 691; prompt 697 with 2, 3 and 6, 696 with 5 and
@@ -368,67 +297,47 @@ TEST_P(WarehouseKeypadTest, TheModeChoosesTheTitleAndThePrompt)
         SCOPED_TRACE(mode);
         m_world->GameUi().field78abb20 = mode;
         ASSERT_TRUE(Draw(0, 0).HasValue());
-        ASSERT_GE(m_text.texts.size(), 2U);
-        EXPECT_EQ(m_text.texts[0].text, title);
-        EXPECT_EQ(m_text.texts[1].text, prompt);
+        EXPECT_EQ(View().title, title);
+        EXPECT_EQ(View().prompt, prompt);
     }
 }
 
-// 0x5e9e1c..0x5e9fb4: the hovered key (by 0x5e7b50, every 40 from 0x96) goes in (1, 1, 0.8) with the text in
-// 0xff00c4c4; pressed (0x78abb3a), InventoryBox2 on top and the number one point higher. Key 8 is drawn at
-// y = 0x9a + 38 = 192 and is hit from y = 190.
+// 0x5e9e1c..0x5e9fb4: the hovered key (by 0x5e7b50, every 40 from 0x96) lights up, and pressed (0x78abb3a) goes down.
+// Key 8 is drawn at y = 192 and is hit from y = 190.
 TEST_P(WarehouseKeypadTest, TheKeyUnderTheMouseLightsUpAndPresses)
 {
     m_world->GameUi().field78abb20 = 1;
-    const int key = 8;
     const int mouseX = 0xdf + 3 * 40;
     const int mouseY = 0x96 + 40;
     ASSERT_TRUE(Draw(mouseX, mouseY).HasValue());
-    std::vector<DrawnQuad> quads = TexturedQuadsOf(m_sprites);
-    ASSERT_EQ(quads.size(), KeypadQuads);
-    const auto [x, y] = KeyCorner(key);
-    ExpectQuadAt(quads[7 + 2 * key], 0x115, x, y, 32.0f, 32.0f);
-    EXPECT_EQ(quads[7 + 2 * key].color, HoveredKey);
-    ExpectQuadAt(quads[8 + 2 * key], 0x115, x, y, 32.0f, 32.0f);
-    EXPECT_EQ(quads[9 + 2 * key].color, Key);
-    ASSERT_EQ(m_text.texts.size(), 12U);
-    EXPECT_EQ(m_text.texts[2 + key].text, "6");
-    EXPECT_EQ(m_text.texts[2 + key].y, 192 + 6);
-    EXPECT_EQ(m_text.texts[2 + key].style.colors.text, PackedColor{0xff00c4c4u});
+    for (std::size_t key = 0; key < View().keys.size(); ++key)
+        EXPECT_EQ(View().keys[key].look, key == 8 ? KeyLook::Hovered : KeyLook::Normal) << key;
+    EXPECT_EQ(View().keys[8].digit, "6");
 
     States().npcWindows.keypadPressed = 1;
     ASSERT_TRUE(Draw(mouseX, mouseY).HasValue());
-    quads = TexturedQuadsOf(m_sprites);
-    ExpectQuadAt(quads[8 + 2 * key], 0x116, x, y, 32.0f, 32.0f);
-    EXPECT_EQ(m_text.texts[2 + key].y, 192 + 5);
-    EXPECT_EQ(m_text.texts[2 + key + 1].y, 192 + 6);
+    for (std::size_t key = 0; key < View().keys.size(); ++key)
+        EXPECT_EQ(View().keys[key].look, key == 8 ? KeyLook::Pressed : KeyLook::Normal) << key;
 }
 
-// 0x5e9ee3..0x5e9f27 and 0x5e9fee..0x5ea02a: erase is back1 (0xfe), back2 hovered and back3 pressed; the OK and cancel
-// go up one when hovered.
+// 0x5e9ee3..0x5e9f27 and 0x5e9fee..0x5ea02a: erase lights and presses like a key; the OK and cancel light when hovered.
 TEST_P(WarehouseKeypadTest, TheEraseKeyAndTheButtonsLightUp)
 {
     m_world->GameUi().field78abb20 = 5;
     ASSERT_TRUE(Draw(0xdf, 0x96 + 80).HasValue());
-    std::vector<DrawnQuad> quads = TexturedQuadsOf(m_sprites);
-    ASSERT_EQ(quads.size(), KeypadQuads);
-    ExpectQuadAt(quads[28], 0xff, 223.0f, 230.0f, 32.0f, 32.0f);
-    EXPECT_EQ(quads[27].color, HoveredKey);
+    EXPECT_EQ(View().keys[10], (KeyView{.digit = "", .look = KeyLook::Hovered}));
 
     States().npcWindows.keypadPressed = 1;
     ASSERT_TRUE(Draw(0xdf, 0x96 + 80).HasValue());
-    quads = TexturedQuadsOf(m_sprites);
-    ExpectQuadAt(quads[28], 0x100, 223.0f, 230.0f, 32.0f, 32.0f);
+    EXPECT_EQ(View().keys[10].look, KeyLook::Pressed);
 
     ASSERT_TRUE(Draw(0x109, 0xeb).HasValue());
-    quads = TexturedQuadsOf(m_sprites);
-    EXPECT_EQ(quads[28].slot, 0xfe);
-    EXPECT_EQ(quads[29].slot, 0xf2);
-    EXPECT_EQ(quads[30].slot, 0xf3);
+    EXPECT_EQ(View().keys[10].look, KeyLook::Normal);
+    EXPECT_TRUE(View().okHovered);
+    EXPECT_FALSE(View().cancelHovered);
     ASSERT_TRUE(Draw(0x157, 0xff).HasValue());
-    quads = TexturedQuadsOf(m_sprites);
-    EXPECT_EQ(quads[29].slot, 0xf1);
-    EXPECT_EQ(quads[30].slot, 0xf4);
+    EXPECT_FALSE(View().okHovered);
+    EXPECT_TRUE(View().cancelHovered);
 }
 
 TEST_P(WarehouseKeypadTest, AMissingTextStopsWithItsAddress)

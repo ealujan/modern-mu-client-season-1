@@ -4,8 +4,8 @@
 #include "Guild/GuildMarks.h"
 #include "Kernel/GuildDirectory.h"
 #include "Render/CanvasTransform.h"
-#include "Render/ScreenLayout.h"
 #include "support/BarArt.h"
+#include "support/DocumentSpace.h"
 #include "support/GoldenDir.h"
 #include "support/GuiParity.h"
 #include "support/ParityPictures.h"
@@ -79,7 +79,7 @@ private:
             const ScopedInterfaceScale scale(state.interfacePercent);
             documents.host->Resize(screen);
             // The canvas follows the interface's size.
-            const Render::CanvasTransform right = Render::ScreenLayout::For(screen).Transform(Render::Canvas::Right);
+            const Render::CanvasTransform right = SpaceOf<Document>(screen);
             Document::GiveTheArt(scene, documents);
             KeepTheMarks(documents);
             const std::string key = std::format("{}x{} {}", screen.width, screen.height, state.name);
