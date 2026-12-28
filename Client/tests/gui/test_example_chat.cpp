@@ -6,6 +6,7 @@
 #include "Render/GuiDrawList.h"
 #include "Tables/GameData.h"
 #include "Ui/ChatInput.h"
+#include "Ui/Widget.h"
 #include "gui/support/ExampleArt.h"
 #include "gui/support/ExampleSkin.h"
 #include "gui/support/ExampleWindow.h"
