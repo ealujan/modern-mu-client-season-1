@@ -1,0 +1,18 @@
+<rml>
+<head>
+    <link type="text/rcss" href="mensajes.rcss"/>
+</head>
+<body data-model="messages">
+<!-- The rows at the screen's left top, each at its top. The items read `line` one element below their data-for. -->
+<div class="renglones" data-if="areaShown">
+    <div class="renglones" data-for="line : area">
+        <div class="mensaje" data-attr-kind="line.kind" data-class-elegida="line.swapped" data-style-top="line.top + 'dp'">
+            <img class="mensaje-luz" src="mensaje-luz.png"/>
+            <div class="mensaje-elegido"></div>
+            <div class="mensaje-marca"></div>
+            <div class="mensaje-texto">{{line.text}}</div>
+        </div>
+    </div>
+</div>
+</body>
+</rml>

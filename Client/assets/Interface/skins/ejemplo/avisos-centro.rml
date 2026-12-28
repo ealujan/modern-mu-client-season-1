@@ -1,0 +1,16 @@
+<rml>
+<head>
+    <link type="text/rcss" href="mensajes.rcss"/>
+</head>
+<body data-model="messages">
+<!-- The centred notices, centred on 320, in one plate from the first one's top to the last one's. Each is 13 high, so
+     what a notice has to move is what the game leaves empty above it. -->
+<div class="avisos" data-if="notices.size > 0" data-style-top="(notices.size > 0 ? notices[0].top : 0) + 'dp'">
+    <div class="avisos-placa" data-style-height="(notices.size > 0 ? notices[notices.size - 1].top - notices[0].top + 13 : 0) + 'dp'">
+        <div class="avisos-lista" data-for="notice, at : notices">
+            <div class="aviso" data-attr-kind="notice.kind" data-style-top="(notice.top - notices[0].top - at * 13) + 'dp'">{{notice.text}}</div>
+        </div>
+    </div>
+</div>
+</body>
+</rml>
