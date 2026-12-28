@@ -271,14 +271,16 @@ The old windows (the friends window, the add-a-friend box, the message boxes, th
 the bar's friends icons) are documents too, one for each kind, over one model `oldWindows`: `marco.rml` (a bare frame),
 `caja.rml` (the message boxes), `agregar-amigo.rml`, `lista-ventanas.rml` and `amigos-barra.rml` (the bar's friends
 icons, between the bar's layers), `amigos.rml` (the friends window with its three tabs), `charla.rml` (the chat),
-`carta-leer.rml` and `carta-escribir.rml` (the letters); `barra-vieja.rml` is the template `s1-barra-vieja`, the list bar
+`carta-leer.rml` and `carta-escribir.rml` (the letters) and `carta-retrato.rml` (the 2D pieces of their portrait: the
+empty frame and the help icon, drawn after the 3D character; its zone `help` is where the click on the icon goes, at its
+place from the portrait's corner); `barra-vieja.rml` is the template `s1-barra-vieja`, the list bar
 the old windows share. It is not `s1-barra-lista` (the guild's, `lista-vieja.rml`) because the two bars are not the same
 drawing: the guild's has the box under the bar and draws every piece in one blend, and the old windows' has no box and
 each piece in the blend the batch had then (`mode`, `edgeMode`, `thumbMode`, which the game works out), so merging them
 would give the guild's fields a box flag and three modes to carry for nothing. A skin that restyles scroll bars edits
 both. The game places these windows (the player drags and resizes them, and the game puts their children), so the documents draw
-at the places the model gives, in whole reference units from the screen's corner, and have no zones and no input: a skin
-restyles them and does not move a control inside them yet. The frame of every window is the template `s1-marco`
+at the places the model gives, in whole reference units from the screen's corner, and have no input and, `help` apart, no
+zones: a skin restyles them and does not move a control inside them yet. The frame of every window is the template `s1-marco`
 (`marco-viejo.rml`): the shadow, then the window's content, then the title bar, the border, the title with its buttons and
 the resize grip, in the order the original draws them; its `frameMode` is the blend the content leaves the batch in, which
 the title bar and the border are drawn in. The kinds are words: a title button is `normal`, `encima` or `apretado`, and a

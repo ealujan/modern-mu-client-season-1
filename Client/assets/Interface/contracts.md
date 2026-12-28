@@ -1295,6 +1295,16 @@ Notes:
 | `writeButtonLeft4` | int |
 | `writeButtonTop4` | int |
 | `writeButton4` | list of records (width, height, label, labelLeft, labelTop, kind, over, font) |
+| `portraitLeft` | int |
+| `portraitTop` | int |
+| `portraitHeight` | int |
+| `portraitBlank` | bool |
+| `portraitHelp` | bool |
+| `portraitHelpPressed` | bool |
+
+Zones:
+
+- `help`
 
 Notes:
 

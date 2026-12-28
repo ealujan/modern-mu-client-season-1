@@ -2,12 +2,9 @@
 
 #include "Core/PixelSize.h"
 #include "Input/InputState.h"
-#include "Render/SpriteBatch.h"
-#include "Render/Text/FontSet.h"
 #include "Render/TextureSlot.h"
 #include "Render/PackedColor.h"
 #include "Ui/Widget.h"
-#include "support/RecordingTextDrawer.h"
 #include "support/UiInput.h"
 
 #include <gtest/gtest.h>
@@ -35,7 +32,6 @@ using Client::Ui::Point;
 using Client::Ui::Rect;
 
 constexpr PixelSize Screen640{640, 480};
-constexpr PixelSize Screen1024{1024, 768};
 
 // A group button: 108 × 26, cha_bt (slot 0xc) with four frames, 3 checked.
 Button GroupButton()
@@ -244,100 +240,34 @@ TEST(ButtonTest, ADisabledLabelHasItsColor)
     button.SetLabel("abc",
                     ButtonColors{.disabled = PackedColor{0xff777777}, .checkedDisabled = PackedColor{0xff666666}});
     button.SetEnabled(false);
-    Client::Render::SpriteBatch batch;
-    batch.Begin(Screen640);
-    Client::Tests::RecordingTextDrawer text(batch);
 
-    EXPECT_EQ(button.DrawLabel(text, Screen640), std::optional<PackedColor>{PackedColor{0xff777777}});
+    EXPECT_EQ(button.LabelColorLeft(Screen640), std::optional<PackedColor>{PackedColor{0xff777777}});
     button.SetChecked(true);
-    EXPECT_EQ(button.DrawLabel(text, Screen640), std::optional<PackedColor>{PackedColor{0xff666666}});
+    EXPECT_EQ(button.LabelColorLeft(Screen640), std::optional<PackedColor>{PackedColor{0xff666666}});
 }
 
-// 0x63c710: the label goes with font DAT_05763560, the state's color and background 0, centered in the button's width
-// (0x467060's mode 2), and the y in 640 × 480 is ((h − cy) · 0.5 + y) / ry plus 0.5, or 1.5 pressed, truncated. In
-// 640 × 480, a 3-letter label (18 × 13) on a 108 × 26 button at (100, 50) goes in a 108-wide box from (100, 57), and
-// pressed from (100, 58), with the text at column (108 − 18) / 2 = 45.
-TEST(ButtonTest, TheLabelIsCenteredWithTheColorOfItsState)
+// The label's color is its state's (Q-C83); without a screen or a label there is none.
+TEST(ButtonTest, TheLabelTakesTheColorOfItsState)
 {
     Button button = GroupButton();
     button.SetLabel("abc", ButtonColors{.normal = PackedColor{0xffe2e2e2},
                                         .pressed = PackedColor{0xffe2e2e2},
                                         .hover = PackedColor{0xffffffff}});
-    Client::Render::SpriteBatch batch;
-    batch.Begin(Screen640);
-    Client::Tests::RecordingTextDrawer text(batch);
     InputState input;
     MoveMouse(input, 10, 10);
     StepOnce(button, input);
-    button.DrawLabel(text, Screen640);
+    EXPECT_EQ(button.LabelColorLeft(Screen640), std::optional<PackedColor>{PackedColor{0xffe2e2e2}});
 
     MoveMouse(input, 120, 60);
     StepOnce(button, input);
-    // Returns the color it drew with (Q-C83).
-    EXPECT_EQ(button.DrawLabel(text, Screen640), std::optional<PackedColor>{PackedColor{0xffffffff}});
+    EXPECT_EQ(button.LabelColorLeft(Screen640), std::optional<PackedColor>{PackedColor{0xffffffff}});
 
     PressLeft(input);
     StepOnce(button, input);
-    button.DrawLabel(text, Screen640);
+    EXPECT_EQ(button.LabelColorLeft(Screen640), std::optional<PackedColor>{PackedColor{0xffe2e2e2}});
 
-    ASSERT_EQ(text.texts.size(), 3u);
-    EXPECT_EQ(text.texts[0].text, "abc");
-    EXPECT_EQ(text.texts[0].x, 100);
-    EXPECT_EQ(text.texts[0].y, 57);
-    EXPECT_TRUE(text.texts[0].windowed);
-    EXPECT_EQ(text.texts[0].firstColumn, -45);
-    EXPECT_EQ(text.texts[0].columns, 108);
-    EXPECT_EQ(text.texts[0].style.font, Client::Render::Text::FontKind::OtherFace12);
-    EXPECT_EQ(text.texts[0].style.colors.text, PackedColor{0xffe2e2e2u});
-    EXPECT_EQ(text.texts[0].style.colors.background, PackedColor{});
-    EXPECT_EQ(text.texts[1].style.colors.text, PackedColor{0xffffffffu});
-    EXPECT_EQ(text.texts[2].y, 58);
-    EXPECT_EQ(text.texts[2].style.colors.text, PackedColor{0xffe2e2e2u});
-}
-
-// In 1024 × 768, the button's x goes to 640 × 480 with DesignX (100 / 1.6000001 gives 62) and the box starts there,
-// with the text 45 columns in; the y, 56.5 / 1.6000001 + 0.5, ends at 35.
-TEST(ButtonTest, TheLabelGoesToTheDesignSpace)
-{
-    Button button = GroupButton();
-    button.SetLabel("abc", ButtonColors{});
-    Client::Render::SpriteBatch batch;
-    batch.Begin(Screen1024);
-    Client::Tests::RecordingTextDrawer text(batch);
-
-    button.DrawLabel(text, Screen1024);
-
-    ASSERT_EQ(text.texts.size(), 1u);
-    EXPECT_EQ(text.texts[0].x, 62);
-    EXPECT_EQ(text.texts[0].y, 35);
-    EXPECT_EQ(text.texts[0].firstColumn, -45);
-    EXPECT_EQ(text.texts[0].columns, 108);
-}
-
-// Without a screen (a side at 0) the label has nowhere to go: the y is divided by the ratio.
-TEST(ButtonTest, WithoutAScreenTheLabelIsNotDrawn)
-{
-    Button button = GroupButton();
-    button.SetLabel("abc", ButtonColors{});
-    Client::Render::SpriteBatch batch;
-    batch.Begin(Screen640);
-    Client::Tests::RecordingTextDrawer text(batch);
-
-    EXPECT_EQ(button.DrawLabel(text, PixelSize{0, 0}), std::nullopt);
-    EXPECT_EQ(button.DrawLabel(text, PixelSize{640, 0}), std::nullopt);
-
-    EXPECT_TRUE(text.texts.empty());
-}
-
-TEST(ButtonTest, WithoutALabelThereIsNoText)
-{
-    const Button button = GroupButton();
-    Client::Render::SpriteBatch batch;
-    batch.Begin(Screen640);
-    Client::Tests::RecordingTextDrawer text(batch);
-
-    EXPECT_EQ(button.DrawLabel(text, Screen640), std::nullopt);
-
-    EXPECT_TRUE(text.texts.empty());
+    EXPECT_EQ(button.LabelColorLeft(PixelSize{0, 0}), std::nullopt);
+    EXPECT_EQ(button.LabelColorLeft(PixelSize{640, 0}), std::nullopt);
+    EXPECT_EQ(GroupButton().LabelColorLeft(Screen640), std::nullopt);
 }
 } // namespace

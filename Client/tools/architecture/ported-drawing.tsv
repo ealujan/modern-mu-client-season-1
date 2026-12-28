@@ -28,7 +28,7 @@ game/Hud/HeroNoticesBatch.h	leaves the batch's colour and blend as the ported dr
 game/Hud/MapBanner.cpp	leaves the batch's colour and blend as the ported drawing did, or reads the canvas; draws nothing	0x65d080	plumbing: until the context loses the batch (closing 2)
 game/Hud/MapBanner.h	leaves the batch's colour and blend as the ported drawing did, or reads the canvas; draws nothing	0x65d080	plumbing: until the context loses the batch (closing 2)
 game/Hud/WorldTexts.h	hands the batch or the text drawer on (screen size, measures, state); draws nothing	0x4383f0	plumbing: until the context loses them (closing 2)
-game/Messenger/LetterPortrait.cpp	the letter's empty portrait frame and the portrait's help icon	0x497c22	leftover: move to the letter's document
+game/Messenger/LetterPortrait.cpp	hands the batch or the text drawer on (screen size, measures, state); draws nothing	0x497c22	plumbing: until the context loses them (closing 2)
 game/Npc/NpcWindowDrawing.cpp	leaves the batch's colour and blend as the ported drawing did, or reads the canvas; draws nothing	0x5f4720	plumbing: until the context loses the batch (closing 2)
 game/Party/GamePartyWindow.cpp	leaves the batch's colour and blend as the ported drawing did, or reads the canvas; draws nothing	0x5f7465	plumbing: until the context loses the batch (closing 2)
 game/PersonalShop/ShopSigns.h	hands the batch or the text drawer on (screen size, measures, state); draws nothing	0x451c20	plumbing: until the context loses them (closing 2)
@@ -41,19 +41,17 @@ game/Scenes/LoginScene.h	hands the batch or the text drawer on (screen size, mea
 game/Scenes/LoginSceneGui.cpp	leaves the batch's colour and blend as the ported drawing did, or reads the canvas; draws nothing	0x6353d0	plumbing: until the context loses the batch (closing 2)
 game/Social/GameSocialDrawing.cpp	hands the batch or the text drawer on (screen size, measures, state); draws nothing	0x5f3a55	plumbing: until the context loses them (closing 2)
 game/Tooltips/TooltipBox.cpp	leaves the batch's colour and blend as the ported drawing did, or reads the canvas; draws nothing	0x5af090	plumbing: until the context loses the batch (closing 2)
-game/Ui/Button.cpp	the old button's label and the colour it leaves	0x63c490	dead drawing (only tests call Button::DrawLabel): delete; LabelColorLeft stays
-game/Ui/Button.h	the old button's label and the colour it leaves	0x63c330	dead drawing (only tests call Button::DrawLabel): delete; LabelColorLeft stays
 game/Ui/GameHudContext.h	hands the batch or the text drawer on (screen size, measures, state); draws nothing	0x5a7520	plumbing: until the context loses them (closing 2)
-game/Ui/GameWindowDrawing.cpp	the ported windows' helpers, without a caller	0x5ee220	dead: delete
-game/Ui/GameWindowDrawing.h	the ported windows' helpers, without a caller	0x5ee220	dead: delete
-game/Ui/HudPrimitives.cpp	DrawNumber and DrawHelp, without a caller	0x5a6af0	dead: delete
-game/Ui/HudPrimitives.h	DrawNumber and DrawHelp, without a caller	0x6218f0	dead: delete
+game/Ui/GameWindowDrawing.cpp	Quad, DrawText and DrawCenteredText, without a caller	0x5ee220	dead: delete (closing 2)
+game/Ui/GameWindowDrawing.h	Quad, DrawText and DrawCenteredText, without a caller	0x5ee220	dead: delete (closing 2)
+game/Ui/HudPrimitives.cpp	DrawNumber, called by tests only	0x5a6af0	dead: delete (closing 2)
+game/Ui/HudPrimitives.h	DrawNumber, called by tests only	0x6218f0	dead: delete (closing 2)
 game/Ui/HudText.cpp	the HUD's text line, without a caller; its measure for others	0x554180	the drawing is dead: delete; NoteHudLine stays as plumbing
 game/Ui/HudText.h	the HUD's text line, without a caller; its measure for others	0x554180	the drawing is dead: delete; NoteHudLine stays as plumbing
 game/Ui/MessageArea.h	hands the batch or the text drawer on (screen size, measures, state); draws nothing	0x6350b0	plumbing: until the context loses them (closing 2)
-game/Ui/OldWindowDraw.cpp	the old windows' drawers; only the letter portrait still calls Quad, Gray and WhiteWithTexture	0x459f00	dead but for the portrait: delete the drawers, keep the batch state functions
-game/Ui/OldWindowDraw.h	the old windows' drawers; only the letter portrait still calls Quad, Gray and WhiteWithTexture	0x490390	dead but for the portrait: delete the drawers, keep the batch state functions
-game/Ui/OldWindowDrawParts.h	the old windows' drawers; only the letter portrait still calls Quad, Gray and WhiteWithTexture	0x621aa0	dead but for the portrait: delete the drawers, keep the batch state functions
+game/Ui/OldWindowDraw.cpp	hands the batch or the text drawer on (screen size, measures, state); draws nothing	0x459f00	plumbing: until the context loses them (closing 2)
+game/Ui/OldWindowDraw.h	hands the batch or the text drawer on (screen size, measures, state); draws nothing	0x490390	plumbing: until the context loses them (closing 2)
+game/Ui/OldWindowDrawParts.h	hands the batch or the text drawer on (screen size, measures, state); draws nothing	0x621aa0	plumbing: until the context loses them (closing 2)
 game/Ui/OldWindowViews.cpp	leaves the batch's colour and blend as the ported drawing did, or reads the canvas; draws nothing	0x492500	plumbing: until the context loses the batch (closing 2)
 game/Ui/OldWindowViews.h	leaves the batch's colour and blend as the ported drawing did, or reads the canvas; draws nothing	0x490390	plumbing: until the context loses the batch (closing 2)
 game/Ui/SlideBanner.cpp	leaves the batch's colour and blend as the ported drawing did, or reads the canvas; draws nothing	0x46b01d	plumbing: until the context loses the batch (closing 2)

@@ -137,6 +137,11 @@ The plan's Steps 2 and 3 built on it: the base that draws and the options panel.
   `alpha`); a text's colour is data, the one the original's DC held for that row (not a closed set), and a skin recolours
   a kind of text with `mu-tint`. There are two scroll-bar templates, `s1-barra-lista` (the guild's, with its box) and
   `s1-barra-vieja` (the old windows', with the blend of each piece as the game worked it out); the README says why.
+- **Step 6, the portrait's 2D pieces (2026-12-27).** The empty frame and the help icon of the letters' portrait are
+  `carta-retrato.rml`, a tenth layer of `oldWindows`, shown after the 3D portrait and before the help's box. The click on
+  the icon follows the document's zone `help`, read as an offset from the portrait's corner. `test_friend_pixels`
+  (`LetterPortraitPixelsTest`, data/letter-portrait/) proves 0 px on both backends at 1024x768 and 1920x1080, with
+  season1's document and the example skin's.
 - **Step 6, the dialogs' menu and notices (dialogs Task 4).** The Esc menu and the notices (the OKs, the yes/no
   questions, the number and money boxes) are season1 documents (`dialogo-menu.rml`, `dialogo-aviso.rml`) over one model
   `dialogs`, drawn where the ported drawing was. `test_dialog_pixels` proves it for every recorded state of the two

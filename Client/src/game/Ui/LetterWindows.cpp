@@ -1,3 +1,4 @@
+#include "Kernel/WindowLayouts.h"
 #include "Ui/LetterWindows.h"
 
 #include "Core/Expected.h"
@@ -233,14 +234,23 @@ void BlockTheClickOnThePortrait(const Ui::OldWindowBase& base, const Ui::OldWind
     }
 }
 
+// The help icon's box: the document's zone, or the original's before its first draw.
+Kernel::LayoutBox HelpIconBoxOf(const Ui::OldPortraitPart& portrait)
+{
+    const Ui::OldWindowBase& base = portrait.base;
+    const Kernel::LayoutBox box = portrait.helpZone.value_or(Kernel::LayoutBox{
+        .left = 1, .top = base.height - HelpIconBottom, .width = HelpIconSide, .height = HelpIconSide});
+    return {.left = base.x + box.left, .top = base.y + box.top, .width = box.width, .height = box.height};
+}
+
 // 0x4979df..0x497a44: on view, the help icon turns it on or off with the click.
 void StepTheViewedPortrait(Ui::OldPortraitPart& portrait, const Ui::OldWindowGlobals& globals,
                            const Ui::OldWindowStepView& view)
 {
     const Ui::OldWindowBase& base = portrait.base;
+    const Kernel::LayoutBox icon = HelpIconBoxOf(portrait);
     const bool onTheIcon =
-        base.state == Ui::ShownWindow &&
-        Ui::Steps::MouseIn(view, base.x + 1, base.y + base.height - HelpIconBottom, HelpIconSide, HelpIconSide, 1);
+        base.state == Ui::ShownWindow && Ui::Steps::MouseIn(view, icon.left, icon.top, icon.width, icon.height, 1);
     if (onTheIcon)
     {
         globals.mouseOnUi = 1;

@@ -35,6 +35,7 @@
 #include "Render/TextureSlot.h"
 #include "Render/TooltipFrame.h"
 #include "Render/UiImage.h"
+#include "support/PortedButtonLabel.h"
 #include "support/CodedLetters.h"
 #include "support/FakeClock.h"
 #include "support/FakeTextureStore.h"
@@ -1568,7 +1569,7 @@ TEST_P(Season1ButtonTest, AButtonDrawsAsUiButton)
         const Ui::TextureSizes sizes = [](Render::TextureSlot)
         { return Assets::TextureBufferSize{.width = 64, .height = 128}; };
         ported.batch.Image(button.Image(sizes));
-        static_cast<void>(button.DrawLabel(ported.drawer, ported.batch.Screen()));
+        Client::Tests::DrawPortedButtonLabel(ported.drawer, ported.batch.Screen(), button, each.label);
         ExpectDrawnAs(ported.batch);
         // The label's colour is in its box's pixels.
         EXPECT_EQ(TextBoxesOf(m_store), TextBoxesOf(ported.store));
