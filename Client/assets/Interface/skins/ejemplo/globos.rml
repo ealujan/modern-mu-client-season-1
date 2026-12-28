@@ -1,0 +1,26 @@
+<rml>
+<head>
+    <link type="text/rcss" href="mundo.rcss"/>
+</head>
+<!-- A name alone is a soft plate; with something said or a shop, a balloon. The items read `bubble` and `box` one
+     element below their data-for, and the last box is always a line, as wide as the bubble. -->
+<body data-model="bubbles" mu-merge="true">
+<div data-for="bubble, at : bubbles">
+    <div class="lugar" data-style-left="places[at].left + 'dp'" data-style-top="places[at].top + 'dp'">
+        <div class="cabeza" data-class-dice="bubble.boxes[0].shop || bubble.boxes[bubble.boxes.size - 1].textKind == 'linea' || bubble.boxes[bubble.boxes.size - 1].textKind == 'apagada'"
+             data-class-elegida="bubble.boxes[0].chosen"
+             data-style-top="bubble.boxes[0].top + 'dp'" data-style-width="(bubble.boxes[bubble.boxes.size - 1].width + 240) + 'dp'"
+             data-style-font-size="(bubble.boxes[0].rows * 0.76) + 'dp'" data-style-line-height="bubble.boxes[0].rows + 'dp'">
+            <div class="placa">
+                <div class="punta izquierda"></div>
+                <div class="punta derecha"></div>
+                <div class="cola"></div>
+                <div class="renglon" data-for="box : bubble.boxes" data-attr-clase="box.shop ? 'tienda' : (box.prefixColumns > 0 ? 'gremio' : ((box.textKind == 'linea' || box.textKind == 'apagada') ? 'dicho' : 'nombre'))"
+                     data-attr-kind="box.textKind" data-attr-relacion="box.prefixKind"
+                     data-attr-parte="box.shop && box.prefixColumns > 0 ? 'cabecera' : 'nombre'" data-class-encima="box.swapped">{{box.text}}</div>
+            </div>
+        </div>
+    </div>
+</div>
+</body>
+</rml>
