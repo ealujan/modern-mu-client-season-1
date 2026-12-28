@@ -354,15 +354,15 @@ def pick_up():
     return forge.done()
 
 
-HOT_STEEL = {"slope": 0.62, "contrast": 1.15, "lift": -0.06, "tone": red_hot}
+HOT_STEEL = {"slope": 0.62, "contrast": 1.35, "lift": 0.12, "tone": red_hot}
 
 
 def attack():
-    forge = Forge(0.96)
+    forge = Forge(1.02)
     sword = Axes(0, 0, 47)
     forge.piece(sword.line(both_sides([(16.6, 0), (16.6, 0.95), (20.9, 0.85), (20.9, 0)])), STEEL, dome, 0.95)
     forge.stone(*sword.at(21.9, 0), 1.2, power=0.9, seat=True)
-    forge.piece(sword.line(both_sides([(0, 0), (3.8, 1.95), (15.4, 2.25), (15.4, 0)])), BRIGHT, chisel, **HOT_STEEL)
+    forge.piece(sword.line(both_sides([(0, 0), (4.2, 2.4), (15.4, 2.75), (15.4, 0)])), BRIGHT, chisel, **HOT_STEEL)
     front = curve((13.0, 5.7), (15.4, 4.2), (14.9, 1.2)) + curve((14.9, -1.2), (15.4, -4.2), (13.0, -5.7))
     back = curve((14.6, -6.1), (17.5, -3.6), (17.3, 0)) + curve((17.3, 0), (17.5, 3.6), (14.6, 6.1))
     forge.piece(sword.line(front + back), GOLD, chisel)
