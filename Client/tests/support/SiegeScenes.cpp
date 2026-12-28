@@ -522,6 +522,7 @@ SiegeDrawn SiegeScene::DrawThePiece(SiegePiece piece, Core::PixelSize screen)
         // The weapon's window sets no blend before its background: the state says with which one the batch enters
         // stage 18.
         canvas.sprites.SetBlend(inputs.entered);
+        context.paint.blend = inputs.entered;
         context.hud.textColors.text = Render::PackedColor{0xffff8080u};
         const Ui::HudCanvasScope right(context, Render::Canvas::Right);
         // The turn of the panels' table that draws both.

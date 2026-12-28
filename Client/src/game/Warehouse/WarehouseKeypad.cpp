@@ -386,6 +386,7 @@ Core::Expected<void, std::string> DrawTheKeypad(Ui::GameHudContext& context,
     }
     // What the ported keypad left for the next piece: white.
     context.sprites.SetColor(White);
+    context.paint.color = White;
     return {};
 }
 } // namespace Client::Warehouse

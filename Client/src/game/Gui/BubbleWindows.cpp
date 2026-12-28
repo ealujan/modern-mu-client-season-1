@@ -231,7 +231,7 @@ Gui::GuiModel& ShopSignsModel::Model()
     return m_model;
 }
 
-void ShopSignsModel::Fill(const PersonalShop::ShopSignsView& view, const Render::Color& ink, Render::BlendMode blend)
+void ShopSignsModel::Fill(const PersonalShop::ShopSignsView& view)
 {
     FieldFiller fill(m_model);
     ShopSignsFields fields = FieldsOf(view);
@@ -243,8 +243,8 @@ void ShopSignsModel::Fill(const PersonalShop::ShopSignsView& view, const Render:
         m_signs = RecordsOfHeads(m_shown.signs, &ShopSignFields::rows, "rows", EachSignRowField{});
         m_model.Changed("signs");
     }
-    fill("ink", m_shown.ink, std::format("{} {} {} {}", ink.red, ink.green, ink.blue, ink.alpha));
-    fill("mode", m_shown.mode, ModeOf(blend));
+    fill("ink", m_shown.ink, std::format("{} {} {} {}", view.ink.red, view.ink.green, view.ink.blue, view.ink.alpha));
+    fill("mode", m_shown.mode, ModeOf(view.blend));
 }
 
 Core::Expected<std::unique_ptr<BubbleWindows>, std::string> BubbleWindows::Open(Gui::GuiHost& host)
@@ -276,10 +276,9 @@ void BubbleWindows::DrawTheBubbles(const Render::CanvasTransform& canvas, Render
     m_bubbleLayer->Draw(0, canvas, list);
 }
 
-void BubbleWindows::ShowTheSigns(const PersonalShop::ShopSignsView& view, const Render::Color& ink,
-                                 Render::BlendMode blend, const Render::CanvasTransform& canvas)
+void BubbleWindows::ShowTheSigns(const PersonalShop::ShopSignsView& view, const Render::CanvasTransform& canvas)
 {
-    m_signs.Fill(view, ink, blend);
+    m_signs.Fill(view);
     m_signLayer->Show(0, canvas);
 }
 

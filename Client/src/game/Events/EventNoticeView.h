@@ -55,8 +55,8 @@ struct EventTimeView
     std::int32_t center = 0;
     // "normal", or "ultimo" in the last minute.
     std::string timeKind;
-    // The blend and the colour that the batch has when the notice starts: what the time and the outcome's frame are
-    // drawn with.
+    // What the time and the outcome's frame are drawn with: the main bar's numbers' blend, the last one that the HUD
+    // sets (0x620a00 in 0x5a9630), and the colour of the last piece that the HUD drew.
     std::string blend{"alpha"};
     std::string tint{"1 1 1 1"};
     bool outcomeShown = false;

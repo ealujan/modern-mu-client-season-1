@@ -1,3 +1,6 @@
+#include "Ui/HudPrimitives.h"
+#include "Render/BlendMode.h"
+#include "Ui/FramePaint.h"
 #include "Hud/HealthBars.h"
 #include "support/GaugeDrawing.h"
 #include "support/LabelViewDrawing.h"
@@ -28,8 +31,10 @@ namespace
 using Client::Kernel::ActorState;
 using Client::Kernel::GameProjection;
 using Client::Kernel::QueuedHealthBar;
+using Client::Render::BlendMode;
 using Client::Render::SpriteBatch;
 using Client::Render::SpriteVertex;
+using Client::Ui::FramePaint;
 
 constexpr Client::Core::PixelSize Screen640{640, 480};
 constexpr std::uint16_t LifeStoneType = 0x1a8;
@@ -124,9 +129,13 @@ TEST(HealthBarsTest, EachFrameDrawsTheFirstHalfRoundedUp)
         Client::Tests::RecordingTextDrawer text(sprites);
         const Client::Hud::WorldLabelPorts labels = BarLabels(sprites, text);
 
-        const auto drawn = Client::Hud::ShowTheHealthBars(queue, &flat, sprites, &labels);
+        FramePaint paint{.color = {0.25f, 0.5f, 0.75f, 0.5f}, .blend = BlendMode::Additive};
+        const auto drawn = Client::Hud::ShowTheHealthBars(queue, &flat, sprites, paint, &labels);
 
         ASSERT_TRUE(drawn.HasValue()) << drawn.Error();
+        // 0x5a6af0: what draws next without a color of its own draws in the fill's.
+        EXPECT_EQ(paint.color, Client::Ui::GaugeFillColor(false));
+        EXPECT_EQ(paint.blend, BlendMode::Opaque);
         const std::size_t shown = (queued + 1) / 2;
         const std::vector<QueuedHealthBar> first(bars.begin(), bars.begin() + static_cast<std::ptrdiff_t>(shown));
         const std::vector<SpriteVertex> expected = ExpectedGauges(first, flat);
@@ -156,7 +165,8 @@ TEST(HealthBarsTest, TheBarHangsUnderThePoint)
     Client::Tests::RecordingTextDrawer text(sprites);
     const Client::Hud::WorldLabelPorts labels = BarLabels(sprites, text);
 
-    ASSERT_TRUE(Client::Hud::ShowTheHealthBars(queue, &flat, sprites, &labels).HasValue());
+    FramePaint paint;
+    ASSERT_TRUE(Client::Hud::ShowTheHealthBars(queue, &flat, sprites, paint, &labels).HasValue());
 
     SpriteBatch expected;
     expected.Begin(Screen640);
@@ -179,10 +189,14 @@ TEST(HealthBarsTest, WithoutTheProjectionAQueuedBarStops)
     Client::Tests::RecordingTextDrawer text(sprites);
     const Client::Hud::WorldLabelPorts labels = BarLabels(sprites, text);
     std::deque<QueuedHealthBar> empty;
-    EXPECT_TRUE(Client::Hud::ShowTheHealthBars(empty, nullptr, sprites, &labels).HasValue());
+    const Client::Render::Color found{0.25f, 0.5f, 0.75f, 0.5f};
+    FramePaint paint{.color = found, .blend = BlendMode::Additive};
+    EXPECT_TRUE(Client::Hud::ShowTheHealthBars(empty, nullptr, sprites, paint, &labels).HasValue());
+    EXPECT_EQ(paint.color, found);
+    EXPECT_EQ(paint.blend, BlendMode::Additive);
 
     std::deque<QueuedHealthBar> queue{QueuedHealthBar{}, QueuedHealthBar{}};
-    const auto drawn = Client::Hud::ShowTheHealthBars(queue, nullptr, sprites, &labels);
+    const auto drawn = Client::Hud::ShowTheHealthBars(queue, nullptr, sprites, paint, &labels);
     ASSERT_FALSE(drawn.HasValue());
     EXPECT_NE(drawn.Error().find("0x42a529"), std::string::npos) << drawn.Error();
     EXPECT_EQ(queue.size(), 2u);

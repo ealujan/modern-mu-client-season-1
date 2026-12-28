@@ -9,6 +9,7 @@
 #include "CastleSiege/SiegeBattleUi.h"
 #include "CastleSiege/SwitchHolders.h"
 
+#include "Ui/FramePaint.h"
 #include "Core/Expected.h"
 #include "Core/PixelSize.h"
 #include "Core/Windows1252.h"
@@ -344,6 +345,7 @@ void DrawTheSands(Frame& frame)
         DrawSmoke(frame, Color{0.3f, 0.3f, 0.25f, 1.0f});
     }
     sprites.SetColor(White);
+    frame.context.paint.color = White;
 }
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -506,10 +508,12 @@ Core::Expected<void, std::string> DrawTheStatusHelp(Frame& frame)
 // The stage's point: the layer's document, if the scene has them, and the batch as the original left it here.
 void ShowTheNotices(Frame& frame, HeroNoticeLayer layer)
 {
+    frame.notices.ink = frame.context.paint.color;
     const HeroNoticesPorts* ports = frame.states.heroNotices;
     if (ports != nullptr && ports->show)
         ports->show(layer, frame.notices);
     LeaveTheNoticesBatch(layer, frame.notices, frame.context.sprites);
+    LeaveThePaint(layer, frame.notices, frame.context.paint);
 }
 
 // 6. The icons with their view, and then the hovered one's help, over the icons' document, which it does not overlap.
@@ -901,6 +905,7 @@ Core::Expected<void, std::string> DrawTheWindows(Frame& frame)
     Render::SpriteBatch& sprites = frame.context.sprites;
     sprites.SetColor(White);
     sprites.SetBlend(BlendMode::Opaque);
+    frame.context.paint = {.color = White, .blend = BlendMode::Opaque};
     frame.context.hud.textColors.text = Render::PackedColor{0xffff8080u};
     return frame.panels.DrawTheWindows(frame.context);
 }
@@ -1572,7 +1577,8 @@ Core::Expected<void, std::string> FillTheBarOverTheIcons(Frame& frame, BarView& 
 // ported piece: the back with the opaque blend; the meters with the normal one and the AG number's color, or white
 // after the AG's help (0x554340 leaves white); the bar under the icons white and the bar over them the numbers' color,
 // both with the normal blend. SetBlend turns the texture on, and the alpha test only with the normal blend.
-void LeaveTheBatchAsTheBarLeftIt(BarLayer layer, const BarView& bar, Render::SpriteBatch& sprites)
+void LeaveTheBatchAsTheBarLeftIt(BarLayer layer, const BarView& bar, Render::SpriteBatch& sprites,
+                                 Ui::FramePaint& paint)
 {
     constexpr Color NumberColor{1.0f, 0.95f, 0.75f, 1.0f};
     switch (layer)
@@ -1583,6 +1589,7 @@ void LeaveTheBatchAsTheBarLeftIt(BarLayer layer, const BarView& bar, Render::Spr
     case BarLayer::Medidores:
         sprites.SetBlend(BlendMode::Alpha);
         sprites.SetColor(bar.agHelp.shown ? White : NumberColor);
+        paint = {.color = bar.agHelp.shown ? White : NumberColor, .blend = BlendMode::Alpha};
         return;
     case BarLayer::Barra:
         sprites.SetBlend(BlendMode::Alpha);
@@ -1591,6 +1598,7 @@ void LeaveTheBatchAsTheBarLeftIt(BarLayer layer, const BarView& bar, Render::Spr
     case BarLayer::Frente:
         sprites.SetBlend(BlendMode::Alpha);
         sprites.SetColor(NumberColor);
+        paint = {.color = NumberColor, .blend = BlendMode::Alpha};
         return;
     }
 }
@@ -1599,7 +1607,7 @@ void LeaveTheBatchAsTheBarLeftIt(BarLayer layer, const BarView& bar, Render::Spr
 // if the scene has them, which draw it there.
 void ShowTheLayer(const Frame& frame, BarLayer layer, const BarView& bar)
 {
-    LeaveTheBatchAsTheBarLeftIt(layer, bar, frame.context.sprites);
+    LeaveTheBatchAsTheBarLeftIt(layer, bar, frame.context.sprites, frame.context.paint);
     const BarPorts* ports = frame.states.bar;
     if (ports != nullptr && ports->show)
         ports->show(layer, bar);
@@ -1669,7 +1677,8 @@ Core::Expected<void, std::string> DrawTheStatusIndicators(Frame& frame)
     // 5. 0x42a4d0: the health bars of the 0x7239a8 queue (Hud/HealthBars).
     {
         const Ui::HudCanvasScope projected(context, Canvas::Projected);
-        if (auto bars = ShowTheHealthBars(world.HealthBars(), context.projection, context.sprites, states.worldLabels);
+        if (auto bars = ShowTheHealthBars(world.HealthBars(), context.projection, context.sprites, context.paint,
+                                          states.worldLabels);
             !bars.HasValue())
             return bars;
     }
@@ -1736,6 +1745,8 @@ Core::Expected<void, std::string> DrawTheBubbles(Frame& frame)
     if (filled.HasValue() && ports.show)
         ports.show(view);
     Chat::LeaveTheBubblesBatch(view, context.sprites);
+    if (!view.bubbles.empty())
+        context.paint.blend = BlendMode::Alpha;
     return filled;
 }
 
@@ -1752,7 +1763,7 @@ Core::Expected<void, std::string> DrawTheSigns(Frame& frame)
                                             .measure = context.measure,
                                             .dcFont = context.hud.dcFont,
                                             .texts = context.texts};
-    PersonalShop::ShopSignsView view;
+    PersonalShop::ShopSignsView view{.signs = {}, .ink = {}, .blend = context.paint.blend};
     auto filled = PersonalShop::FillTheShopSigns(signs, view);
     const PersonalShop::ShopSignsPorts* ports = frame.states.shopSigns;
     if (filled.HasValue() && ports != nullptr && ports->show)

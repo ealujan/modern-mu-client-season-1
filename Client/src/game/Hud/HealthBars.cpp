@@ -1,5 +1,6 @@
 #include "Hud/HealthBars.h"
 
+#include "Ui/FramePaint.h"
 #include "Core/Expected.h"
 #include "Hud/WorldLabelsView.h"
 #include "Kernel/QueuedHealthBar.h"
@@ -81,7 +82,8 @@ Core::Expected<void, std::string> FillTheHealthBars(std::deque<Kernel::QueuedHea
 
 Core::Expected<void, std::string> ShowTheHealthBars(std::deque<Kernel::QueuedHealthBar>& queue,
                                                     const Kernel::GameProjection* projection,
-                                                    Render::SpriteBatch& sprites, const WorldLabelPorts* ports)
+                                                    Render::SpriteBatch& sprites, Ui::FramePaint& paint,
+                                                    const WorldLabelPorts* ports)
 {
     LifeBarsView view;
     auto filled = FillTheHealthBars(queue, projection, view);
@@ -90,6 +92,7 @@ Core::Expected<void, std::string> ShowTheHealthBars(std::deque<Kernel::QueuedHea
     {
         sprites.SetColor(Ui::GaugeFillColor(false));
         sprites.SetBlend(Render::BlendMode::Opaque);
+        paint = {.color = Ui::GaugeFillColor(false), .blend = Render::BlendMode::Opaque};
     }
     if (!filled.HasValue())
         view = {};

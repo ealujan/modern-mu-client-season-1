@@ -132,6 +132,7 @@ void ShowTheCountdown(Ui::GameHudContext& context, const EventsState& events, st
 {
     context.sprites.SetBlend(Render::BlendMode::Opaque);
     context.sprites.SetBlend(Render::BlendMode::Alpha);
+    context.paint.blend = Render::BlendMode::Alpha;
     context.hud.textColors =
         Render::Text::TextColors{.text = CountdownTextColor, .background = Ui::KitColors::HalfBlack};
     const CountdownView view{.text = Core::DecodeWindows1252(text)};
@@ -249,6 +250,7 @@ Result DrawTheCastleTimeAndPoints(Ui::GameHudContext& context, const EventMapObj
     // 0x40c2fe..0x40c32c: 0x620980, 0x620a00(0), glColor3f(1, 1, 1) and the colors.
     context.sprites.SetBlend(Render::BlendMode::Opaque);
     context.sprites.SetBlend(Render::BlendMode::Alpha);
+    context.paint.blend = Render::BlendMode::Alpha;
     context.sprites.SetColor(White);
     context.hud.textColors = Render::Text::TextColors{.text = CastlePointsColor};
     const std::uint8_t state = event.field10;
@@ -412,13 +414,6 @@ Result FillTheOutcome(Ui::GameHudContext& context, const EventsState& events, Ev
                  context.mouse.y < lit.y + lit.height;
     return {};
 }
-
-std::string BlendName(Render::BlendMode blend)
-{
-    if (blend == Render::BlendMode::Additive)
-        return "additive";
-    return blend == Render::BlendMode::Alpha ? "alpha" : "opaque";
-}
 } // namespace
 
 Result DrawTheEventObject(Ui::GameHudContext& context, EventsState& events)
@@ -440,8 +435,7 @@ Result DrawTheEventObject(Ui::GameHudContext& context, EventsState& events)
 Result DrawTheEventTimeAndOutcome(Ui::GameHudContext& context, EventsState& events)
 {
     EventTimeView view;
-    const Render::Color color = context.sprites.CurrentColor();
-    view.blend = BlendName(context.sprites.Blend());
+    const Render::Color& color = context.paint.color;
     view.tint = std::format("{} {} {} {}", color.red, color.green, color.blue, color.alpha);
     if (auto time = FillTheEventTime(context, view); !time.HasValue())
         return time;

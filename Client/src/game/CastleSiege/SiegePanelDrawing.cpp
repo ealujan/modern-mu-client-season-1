@@ -1,5 +1,6 @@
 #include "CastleSiege/SiegeBattleUi.h"
 
+#include "Ui/FramePaint.h"
 #include "CastleSiege/SiegeBoxes.h"
 #include "CastleSiege/CastleSiegeState.h"
 #include "CastleSiege/SiegePanelState.h"
@@ -319,7 +320,7 @@ Core::Expected<void, std::string> FillThePanel(Ui::GameHudContext& context, Cast
 }
 // What the ported drawing left in the batch: textured, blending by alpha and in the last color it set, the rows' of a
 // commander, else the last mark's, else the panel's white.
-void LeaveTheBatch(Render::SpriteBatch& sprites, const SiegePanelView& view)
+void LeaveTheBatch(Render::SpriteBatch& sprites, Ui::FramePaint& paint, const SiegePanelView& view)
 {
     if (!view.shown)
         return;
@@ -331,6 +332,7 @@ void LeaveTheBatch(Render::SpriteBatch& sprites, const SiegePanelView& view)
     Ui::OldDraw::WhiteWithTexture(sprites);
     sprites.SetColor(color);
     sprites.SetBlend(Render::BlendMode::Alpha);
+    paint.color = color;
 }
 } // namespace
 
@@ -344,13 +346,12 @@ std::string BlendKindOf(Render::BlendMode blend)
 Core::Expected<void, std::string> DrawTheBattlePanel(Ui::GameHudContext& context, CastleSiegeState& castle)
 {
     SiegePanelView view;
-    view.blend = BlendKindOf(context.sprites.Blend());
     if (auto filled = FillThePanel(context, castle, view); !filled.HasValue())
         return filled;
     if (castle.siegePorts != nullptr && castle.siegePorts->show &&
         castle.siegePorts->show(SiegeLayer::Panel, {.panel = &view}))
         castle.siegeZones.at(static_cast<std::size_t>(SiegeLayer::Panel)).Drawn();
-    LeaveTheBatch(context.sprites, view);
+    LeaveTheBatch(context.sprites, context.paint, view);
     return {};
 }
 } // namespace Client::CastleSiege

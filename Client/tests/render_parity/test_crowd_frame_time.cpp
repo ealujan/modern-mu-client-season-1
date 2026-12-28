@@ -97,7 +97,7 @@ PersonalShop::ShopSignsPorts SetHeadPorts(HudScene& crowd, GameGui::BubbleWindow
     signs.show = [&windows, &canvas, flush](const PersonalShop::ShopSignsView& view)
     {
         const Render::CanvasTransform on = canvas.sprites.ActiveCanvas();
-        windows.ShowTheSigns(view, canvas.sprites.CurrentColor(), canvas.sprites.Blend(), on);
+        windows.ShowTheSigns(view, on);
         windows.DrawTheSigns(on, canvas.gui);
         flush();
     };

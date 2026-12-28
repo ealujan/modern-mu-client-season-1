@@ -2,6 +2,7 @@
 
 #include "Core/PixelSize.h"
 #include "EngineApi.h"
+#include "Render/BlendMode.h" // IWYU pragma: export
 #include "Render/CanvasTransform.h"
 #include "Render/OriginalQuad.h"
 #include "Render/OriginalSkewedQuad.h"
@@ -12,7 +13,6 @@
 
 #include <array>
 #include <cstddef>
-#include <cstdint>
 #include <optional>
 #include <span>
 #include <vector>
@@ -23,17 +23,6 @@
 // and Begin does not reset it: as in the original, the state carries over from one frame to the next.
 namespace Client::Render
 {
-enum class BlendMode : std::uint8_t
-{
-    // 0x620a00: (GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA), and turns the alpha test on.
-    Alpha,
-    // 0x620a90: (GL_ONE, GL_ONE), and turns the alpha test off.
-    Additive,
-    // 0x620980: no blend (glDisable(GL_BLEND)), no alpha test, texture on: what is drawn covers what is below with its
-    // color, ignoring alpha. The game's bottom bar (0x5a9290).
-    Opaque,
-};
-
 struct DrawCommand
 {
     // None for 0x621aa0's untextured quad, an image without a slot, or a quad that came with the texture off (Q-C75).

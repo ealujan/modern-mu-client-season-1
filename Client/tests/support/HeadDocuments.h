@@ -61,7 +61,7 @@ struct HeadDocuments
         {
             NoteTheSignTexts(scene.tap, view);
             const Render::CanvasTransform on = scene.sprites.ActiveCanvas();
-            windows->ShowTheSigns(view, scene.sprites.CurrentColor(), scene.sprites.Blend(), on);
+            windows->ShowTheSigns(view, on);
             documents.list.ClearCommands();
             windows->DrawTheSigns(on, documents.list);
             Keep(art);

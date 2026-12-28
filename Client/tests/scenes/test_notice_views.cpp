@@ -17,6 +17,7 @@
 #include "Render/Text/TextStyle.h"
 #include "Session/RuntimeStates.h"
 #include "Tables/TextTable.h"
+#include "Ui/FramePaint.h"
 #include "Ui/GameHudContext.h"
 #include "Ui/PanelRegistry.h"
 #include "Ui/Widget.h"
@@ -105,6 +106,7 @@ protected:
     GameHudContext Context()
     {
         GameHudContext context = Client::Tests::HudContextOf(*world, random, sound, sprites, text);
+        context.paint = paint;
         context.texts = &texts;
         context.worldClock = worldClock;
         context.tickCount = tick;
@@ -128,13 +130,17 @@ protected:
     Client::Core::Expected<void, std::string> Object()
     {
         GameHudContext context = Context();
-        return Client::Events::DrawTheEventObject(context, Events());
+        auto drawn = Client::Events::DrawTheEventObject(context, Events());
+        paint = context.paint;
+        return drawn;
     }
 
     Client::Core::Expected<void, std::string> Time()
     {
         GameHudContext context = Context();
-        return Client::Events::DrawTheEventTimeAndOutcome(context, Events());
+        auto drawn = Client::Events::DrawTheEventTimeAndOutcome(context, Events());
+        paint = context.paint;
+        return drawn;
     }
 
     void Castle(EventMapKind kind, std::uint8_t state, std::int32_t remaining, std::int32_t target, std::int32_t kills)
@@ -150,6 +156,8 @@ protected:
     CrtRandom random{Seed};
     std::optional<Client::Audio::SoundId> sound;
     SpriteBatch sprites;
+    // What the last piece left: each stage starts with it and leaves its own.
+    Client::Ui::FramePaint paint{};
     Client::Tests::RecordingTextDrawer text{sprites};
     Client::Tables::TextTable texts = Client::Tests::MakeTextTable(NoticeTexts());
     float worldClock = 0.0f;
@@ -331,17 +339,19 @@ TEST_F(NoticeViewsTest, TheOutcomesButtonFollowsItsZone)
     EXPECT_FALSE(litAt(285, 280));
 }
 
-// The time and the frame take the batch they find; after an outcome it is white and without blend, after a time alone
-// it stays.
-TEST_F(NoticeViewsTest, TheEventTimeTakesTheBatchItFinds)
+// The time and the frame are drawn in the colour the last piece left, and always in alpha: the main bar's numbers set
+// it and nothing after them changes it. After an outcome the batch is white and without blend, after a time alone it
+// stays.
+TEST_F(NoticeViewsTest, TheEventTimeTakesTheColorItFinds)
 {
     const Color found{0.25f, 0.5f, 0.75f, 0.5f};
     world->GuildBattle().timeValue = 61;
+    paint = {.color = found, .blend = BlendMode::Additive};
     sprites.SetBlend(BlendMode::Additive);
     sprites.SetColor(found);
     ASSERT_TRUE(Time().HasValue());
     ASSERT_TRUE(time.has_value());
-    EXPECT_EQ(time->blend, "additive");
+    EXPECT_EQ(time->blend, "alpha");
     EXPECT_EQ(time->tint, "0.25 0.5 0.75 0.5");
     EXPECT_EQ(sprites.Blend(), BlendMode::Additive);
     EXPECT_EQ(sprites.CurrentColor().red, found.red);

@@ -8,7 +8,6 @@
 #include "Hud/HeroNoticesView.h"
 #include "Render/CanvasTransform.h"
 #include "Render/GuiDrawList.h"
-#include "Render/SpriteVertex.h"
 #include "Ui/SlidesView.h"
 
 #include <array>
@@ -121,9 +120,8 @@ public:
     ~HeroNoticesModel() = default;
 
     [[nodiscard]] Gui::GuiModel& Model();
-    // The layer's fields from `view`, with `ink` the colour the batch holds where the layer draws, each that differs
-    // from what the documents show marked Changed.
-    void Fill(Hud::HeroNoticeLayer layer, const Hud::HeroNoticesView& view, const Render::Color& ink);
+    // The layer's fields from `view`, each that differs from what the documents show marked Changed.
+    void Fill(Hud::HeroNoticeLayer layer, const Hud::HeroNoticesView& view);
 
 private:
     Gui::GuiModel m_model{std::string(HeroNoticesModelName)};
@@ -198,8 +196,7 @@ public:
     HeroNoticeWindows& operator=(HeroNoticeWindows&&) = delete;
 
     // The layer's fields from `view`, its document laid out on `canvas` and updated.
-    void Show(Hud::HeroNoticeLayer layer, const Hud::HeroNoticesView& view, const Render::Color& ink,
-              const Render::CanvasTransform& canvas);
+    void Show(Hud::HeroNoticeLayer layer, const Hud::HeroNoticesView& view, const Render::CanvasTransform& canvas);
     // The layer's document, as last shown, into `list`.
     void Draw(Hud::HeroNoticeLayer layer, const Render::CanvasTransform& canvas, Render::GuiDrawList& list);
     void ShowTheSlides(const Ui::SlidesView& view, const Render::CanvasTransform& canvas);

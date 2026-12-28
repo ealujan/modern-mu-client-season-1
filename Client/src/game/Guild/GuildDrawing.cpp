@@ -229,6 +229,7 @@ Core::Expected<void, std::string> DrawTheWarScore(Ui::GameHudContext& context, U
         guild.ports->show(GuildLayer::War, views);
     // 0x5a76b0 leaves the batch in the normal blend if a score drew, and without blend if none did.
     context.sprites.SetBlend(view.shown || view.secondScore ? Render::BlendMode::Alpha : Render::BlendMode::Opaque);
+    context.paint.blend = view.shown || view.secondScore ? Render::BlendMode::Alpha : Render::BlendMode::Opaque;
     return {};
 }
 

@@ -745,8 +745,9 @@ TEST_F(SiegeUiTest, TheClockUsesOneMinuteBorrowAndTheOriginalTickWrap)
     EXPECT_FLOAT_EQ(runtime.castleSiege.siegeBattleUi.clock.blinkTime, 1000.5f);
 }
 
-// The map is drawn with the blend that the panel finds, and the batch is left as the ported rows left it.
-TEST_F(SiegeUiTest, TheMinimapTakesTheBlendItFindsAndLeavesTheRows)
+// The map is drawn in alpha, which the main bar's numbers leave and the keypad keeps, and what draws next takes the
+// rows' color.
+TEST_F(SiegeUiTest, TheMinimapIsDrawnInAlphaAndLeavesTheRows)
 {
     world->States().castleSiege.siegePanelKind = std::uint8_t{2};
     auto draw = DrawContext();
@@ -754,9 +755,10 @@ TEST_F(SiegeUiTest, TheMinimapTakesTheBlendItFindsAndLeavesTheRows)
     ASSERT_TRUE(Client::CastleSiege::DrawTheBattlePanel(draw, Castle()).HasValue());
 
     ASSERT_TRUE(shownPanel.has_value());
-    EXPECT_EQ(shownPanel->blend, "opaque");
+    EXPECT_EQ(shownPanel->blend, "alpha");
     const Client::Tests::BatchHandOff rows{.color = {1.0f, 0.6f, 0.3f, 1.0f}};
     EXPECT_EQ(Client::Tests::HandOffOf(sprites), rows);
+    EXPECT_EQ(draw.paint.color, rows.color);
 }
 
 TEST_F(SiegeUiTest, TheMapReadsEachVisibleActorEvenWhenItsDotEndsOutsideTheMap)

@@ -1,5 +1,6 @@
 #pragma once
 
+#include "Ui/FramePaint.h"
 #include "Audio/SoundId.h"
 #include "Protocol/Outgoing.h"
 #include "Render/SpriteBatch.h"
@@ -76,6 +77,8 @@ struct GameHudContext
     // stops.
     const Kernel::GameProjection* projection = nullptr;
     Render::SpriteBatch& sprites;
+    // What the last piece left, for the few that draw with it.
+    FramePaint paint{};
     const Render::Text::ITextMeasure& measure;
     // Text.bmd, Item.bmd and Skill.bmd; without one, whatever reads it stops with an error.
     const Tables::TextTable* texts = nullptr;

@@ -36,7 +36,7 @@ HudNoticePorts HudNoticePortsOf(GameGui::HeroNoticeWindows* windows, Render::Fra
     ports.notices.show = [windows, &canvas](Hud::HeroNoticeLayer layer, const Hud::HeroNoticesView& view)
     {
         const Render::CanvasTransform on = canvas.sprites.ActiveCanvas();
-        windows->Show(layer, view, canvas.sprites.CurrentColor(), on);
+        windows->Show(layer, view, on);
         windows->Draw(layer, on, canvas.gui);
         FlushWhatItDrew(canvas);
     };
