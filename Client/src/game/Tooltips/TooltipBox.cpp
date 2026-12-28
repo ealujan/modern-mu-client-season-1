@@ -4,7 +4,6 @@
 #include "Core/PixelSize.h"
 #include "Core/Windows1252.h"
 #include "Math/X87.h"
-#include "Render/Frame/ITextDrawer.h"
 #include "Render/PackedColor.h"
 #include "Render/ReferenceScreen.h"
 #include "Render/SpriteBatch.h"
@@ -113,7 +112,7 @@ TooltipMeasure MeasureTheLines(Ui::GameHudContext& context, std::int32_t count)
             break;
         }
         context.hud.dcFont = FontOf(lines.bold[line]);
-        const Render::Text::TextExtent extent = context.text.Measure(context.hud.dcFont, lines.text[line]);
+        const Render::Text::TextExtent extent = context.measure.Measure(context.hud.dcFont, lines.text[line]);
         if (measure.widest < static_cast<float>(extent.width))
             measure.widest = static_cast<float>(extent.width);
         measure.cy = extent.height;
@@ -168,7 +167,7 @@ bool IsGap(const std::string& text)
 
 double GapRows(Ui::GameHudContext& context, const std::string& text)
 {
-    const Render::Text::TextExtent extent = context.text.Measure(context.hud.dcFont, text);
+    const Render::Text::TextExtent extent = context.measure.Measure(context.hud.dcFont, text);
     const double ry = Render::RatioY(context.sprites.Screen());
     return static_cast<double>(extent.height) / ry / (text.front() == '\n' ? 2.0 : 1.0);
 }
@@ -212,7 +211,7 @@ void FillTheLines(Ui::GameHudContext& context, const BoxPlace& box, std::int32_t
             const std::int32_t color = lines.colors[line];
             kind = KindOf(color, kind);
             context.hud.textColors = LineColors(color);
-            const Render::Text::TextExtent extent = context.text.Measure(context.hud.dcFont, text);
+            const Render::Text::TextExtent extent = context.measure.Measure(context.hud.dcFont, text);
             const Columns columns = ColumnsOf(mode, extent.width, box.boxPixels);
             out.push_back({.text = Core::DecodeWindows1252(text),
                            .kind = kind,

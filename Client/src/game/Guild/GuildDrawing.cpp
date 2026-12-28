@@ -21,7 +21,7 @@
 #include "Ui/DialogView.h"
 #include "Ui/EditView.h"
 #include "Ui/OldControlViews.h"
-#include "Render/Frame/ITextDrawer.h"
+#include "Render/Text/IGlyphRasterizer.h"
 #include "Kernel/BattleScores.h"
 #include "Kernel/WorldState.h"
 #include "Ui/GameText.h"
@@ -363,7 +363,7 @@ void FillTheLines(Ui::GameHudContext& context, const Ui::PanelDialogState& dialo
         const std::string& text = dialog.lines[static_cast<std::size_t>(line)];
         // 0x6608f2..0x66093f: GetTextExtentPoint32A with the DC, cx / rx with _ftol and the signed half.
         const std::int32_t width =
-            Render::Text::DesignX(context.text.Measure(context.hud.dcFont, text).width, context.sprites.Screen());
+            Render::Text::DesignX(context.measure.Measure(context.hud.dcFont, text).width, context.sprites.Screen());
         // 0x5542f0 neither draws an empty one nor measures it (0x77f31b8 is 0x554180's).
         if (!text.empty())
             view.rows.push_back({.text = Core::DecodeWindows1252(text),
@@ -380,7 +380,7 @@ void FillTheLines(Ui::GameHudContext& context, const Ui::PanelDialogState& dialo
 Ui::OldWindowDrawContext PanelDrawContextOf(Ui::GameHudContext& context)
 {
     return {.sprites = context.sprites,
-            .text = context.text,
+            .measure = context.measure,
             .dcFont = context.hud.dcFont,
             .textColors = context.hud.textColors};
 }

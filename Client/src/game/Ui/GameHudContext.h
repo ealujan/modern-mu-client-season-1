@@ -2,8 +2,8 @@
 
 #include "Audio/SoundId.h"
 #include "Protocol/Outgoing.h"
-#include "Render/Frame/ITextDrawer.h"
 #include "Render/SpriteBatch.h"
+#include "Render/Text/IGlyphRasterizer.h"
 #include "Tables/ItemSetTables.h"
 #include "Tables/ItemTable.h"
 #include "Tables/SkillTable.h"
@@ -76,7 +76,7 @@ struct GameHudContext
     // stops.
     const Kernel::GameProjection* projection = nullptr;
     Render::SpriteBatch& sprites;
-    Render::Frame::ITextDrawer& text;
+    const Render::Text::ITextMeasure& measure;
     // Text.bmd, Item.bmd and Skill.bmd; without one, whatever reads it stops with an error.
     const Tables::TextTable* texts = nullptr;
     const Tables::ItemTable* items = nullptr;

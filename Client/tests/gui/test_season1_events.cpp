@@ -171,13 +171,13 @@ void ExpectTheFieldAsTheEdit(const EditCase& one, Events::EventChipView view, Co
     Render::Text::FontKind font = Render::Text::FontKind::Normal;
     Render::Text::TextColors colors{};
     const Ui::OldWindowDrawContext drawing{
-        .sprites = sprites, .text = drawer, .dcFont = font, .textColors = colors, .arrowHeld = one.arrowHeld};
+        .sprites = sprites, .measure = drawer, .dcFont = font, .textColors = colors, .arrowHeld = one.arrowHeld};
     // An arrow held leaves the count at 0 for the next draw, which is the one with the caret.
     static_cast<void>(Ui::ViewOfTheEdit(edit, true, drawing));
     view.field = Ui::ViewOfTheEdit(edit, true, drawing);
     ASSERT_EQ(view.field->caretColumn >= 0, one.caretOn) << view.field->caretColumn;
     ASSERT_EQ(view.field->firstColumn > 0, one.scrolled) << view.field->firstColumn;
-    Client::Tests::DrawTheShownEdit(drawing, edit, *view.field, true);
+    Client::Tests::DrawTheShownEdit(drawing, drawer, edit, *view.field, true);
     const std::vector<Tests::DrawnVertex> ported = Tests::VerticesOf(
         sprites, [&art, &store](std::optional<Render::TextureSlot> slot) { return art.NameOf(store, slot); });
 

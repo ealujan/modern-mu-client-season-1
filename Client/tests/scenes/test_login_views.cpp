@@ -100,7 +100,7 @@ struct Drawing
     Client::Ui::OldWindowDrawContext Context()
     {
         return Client::Ui::OldWindowDrawContext{
-            .sprites = batch, .text = text, .dcFont = dcFont, .textColors = colors, .arrowHeld = false};
+            .sprites = batch, .measure = text, .dcFont = dcFont, .textColors = colors, .arrowHeld = false};
     }
 };
 

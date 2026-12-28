@@ -11,7 +11,6 @@
 #include "Render/Text/IGlyphRasterizer.h"
 #include "Render/Text/TextLayout.h"
 #include "Ui/GameHudContext.h"
-#include "Render/Frame/ITextDrawer.h"
 #include "Ui/Widget.h"
 
 #include <cstdint>
@@ -31,7 +30,7 @@ constexpr std::uint32_t TitleBoxDesignWidth = 120;
 void KeepTheMeasure(Ui::GameHudContext& context, std::string_view text, std::int32_t limit)
 {
     Kernel::HudState& hud = context.hud;
-    const Render::Text::TextExtent extent = context.text.Measure(hud.dcFont, text);
+    const Render::Text::TextExtent extent = context.measure.Measure(hud.dcFont, text);
     std::int32_t width = extent.width;
     if (limit > 0 && width > limit)
         width = limit;
@@ -60,7 +59,8 @@ Ui::BoxedText CenteredText(Ui::GameHudContext& context, std::string_view bytes, 
     Ui::BoxedText text{.text = Core::DecodeWindows1252(bytes)};
     if (bytes.empty() && box == 0)
         return text;
-    const Render::Text::CenteredInBox placed = Render::Text::CenterInBox(context.text, context.hud.dcFont, bytes, box);
+    const Render::Text::CenteredInBox placed =
+        Render::Text::CenterInBox(context.measure, context.hud.dcFont, bytes, box);
     text.boxed = true;
     text.column = -placed.textColumn;
     text.width = placed.width;

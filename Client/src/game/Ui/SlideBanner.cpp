@@ -16,7 +16,6 @@
 #include "Render/Text/IGlyphRasterizer.h"
 #include "Render/Text/TextLayout.h"
 #include "Render/Text/TextStyle.h"
-#include "Render/Frame/ITextDrawer.h"
 #include "Render/SpriteVertex.h"
 #include "Ui/ChatLogWindow.h"
 
@@ -314,12 +313,12 @@ Core::Expected<void, std::string> FillTheQueue(SlideBanner& banner, SlideQueue& 
     if (goingOut && !forced)
         return {};
     context.dcFont = queue.font;
-    if (auto dropped = DropTheChunk(queue, context.text); !dropped.HasValue())
+    if (auto dropped = DropTheChunk(queue, context.measure); !dropped.HasValue())
         return dropped;
     if (queue.lineHeight == 0)
     {
         // 0x46a74d: the height of "Z" over ry, truncated, and the y rises by that (0x45a9d0).
-        queue.lineHeight = Render::Text::DesignY(context.text.Measure(queue.font, "Z").height, screen);
+        queue.lineHeight = Render::Text::DesignY(context.measure.Measure(queue.font, "Z").height, screen);
         queue.y -= queue.lineHeight;
     }
     context.textColors = TheTextColors(banner, queue);

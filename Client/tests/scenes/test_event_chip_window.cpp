@@ -167,7 +167,7 @@ protected:
                                .crywolfSandOverlay = runtime.crywolf.sandOverlay,
                                .sound = sound,
                                .sprites = sprites,
-                               .text = text,
+                               .measure = text,
                                .texts = &texts,
                                .worldClock = worldClock,
                                .mouse = mouse};

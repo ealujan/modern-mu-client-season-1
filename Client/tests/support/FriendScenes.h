@@ -681,7 +681,7 @@ template <typename Body> inline void WithTheFriendDraw(FriendScene& scene, const
 {
     Ui::OldWindowManager& manager = scene.Manager();
     const Ui::OldWindowDrawContext windowContext{.sprites = scene.sprites,
-                                                 .text = scene.text,
+                                                 .measure = scene.text,
                                                  .dcFont = scene.dcFont,
                                                  .textColors = scene.colors,
                                                  .arrowHeld = scene.arrowHeld};

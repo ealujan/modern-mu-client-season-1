@@ -128,7 +128,7 @@ Ui::GameHudContext HudContextOf(GameFrame& frame, const Kernel::GameProjection* 
         .soundRequest = [&world = *frame.context.world](Audio::SoundId sound) { world.RequestSound(sound); },
         .projection = projection,
         .sprites = canvas.sprites,
-        .text = canvas.text,
+        .measure = canvas.text,
         .texts = frame.texts,
         .items = frame.items,
         .skills = frame.skills,
@@ -310,7 +310,7 @@ StageResult DrawTheWorldTexts(GameInterface& ui)
     Hud::WorldTextContext worldTexts{.queue = ui.frame.context.world->WorldTexts(),
                                      .projection = ui.projection,
                                      .sprites = canvas.sprites,
-                                     .text = canvas.text,
+                                     .measure = canvas.text,
                                      .hud = ui.hud.hud};
     return Then(Hud::ShowTheWorldTexts(worldTexts, ui.states.worldLabels));
 }
@@ -330,7 +330,7 @@ StageResult DrawTheHover(GameInterface& ui)
                                 .altNames = frame.context.world->GameUi().altNames,
                                 .altDown = DrawInputOf(frame).IsDown(Input::Key::Alt),
                                 .sprites = canvas.sprites,
-                                .text = canvas.text,
+                                .measure = canvas.text,
                                 .texts = frame.texts,
                                 .names = &ui.hud};
     return Then(Hud::ShowTheHover(hover, ui.states.worldLabels));
@@ -386,7 +386,7 @@ StageResult DrawTheOldWindows(GameInterface& ui)
     // 0x637673: 0x490390, the old windows, and 0x637680: the window list, always.
     Ui::OldWindowManager& oldWindows = frame.context.world->OldWindows();
     const Ui::OldWindowDrawContext windowContext{.sprites = canvas.sprites,
-                                                 .text = canvas.text,
+                                                 .measure = canvas.text,
                                                  .dcFont = ui.hud.hud.dcFont,
                                                  .textColors = ui.hud.hud.textColors,
                                                  .arrowHeld = ui.hud.arrowHeld};

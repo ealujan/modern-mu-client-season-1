@@ -12,7 +12,6 @@
 #include "Ui/GameHudContext.h"
 #include "Tooltips/TooltipBox.h"
 #include "Items/HudItems.h"
-#include "Render/Frame/ITextDrawer.h"
 #include "Items/ItemPrice.h"
 #include "Tooltips/ItemTooltipParts.h"
 #include "Tooltips/PetTooltip.h"
@@ -239,7 +238,7 @@ Core::Expected<void, std::string> DrawTheRepairBox(const ItemTooltipContext& con
     Ui::GameHudContext& hud = context.hud;
     const TooltipLines& lines = hud.hud.tooltip;
     const std::string_view first = std::string_view(lines.text[0]).substr(0, 1);
-    const std::int32_t cy = hud.text.Measure(hud.hud.dcFont, first).height;
+    const std::int32_t cy = hud.measure.Measure(hud.hud.dcFont, first).height;
     const std::int32_t sum = (lines.next - lines.halves) * cy + lines.halves * cy / 2;
     const Core::PixelSize screen = hud.sprites.Screen();
     if (screen.height == 0)
@@ -258,7 +257,7 @@ Core::Expected<void, std::string> DrawTheItemBox(const ItemTooltipContext& conte
     Ui::GameHudContext& hud = context.hud;
     const TooltipLines& lines = hud.hud.tooltip;
     const std::string_view first = std::string_view(lines.text[0]).substr(0, 1);
-    const std::int32_t cy = hud.text.Measure(hud.hud.dcFont, first).height;
+    const std::int32_t cy = hud.measure.Measure(hud.hud.dcFont, first).height;
     const std::int32_t whole = lines.next - lines.halves;
     const std::int32_t sum = whole * cy + lines.halves * cy / 2;
     const double ry = Render::RatioY(hud.sprites.Screen());

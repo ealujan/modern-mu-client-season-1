@@ -317,7 +317,7 @@ protected:
                                .crywolfSandOverlay = runtime.crywolf.sandOverlay,
                                .sound = m_sound,
                                .sprites = m_sprites,
-                               .text = m_text,
+                               .measure = m_text,
                                .texts = &m_texts,
                                .mouse = {m_mouseX, m_mouseY},
                                .guildMarks = &m_marks};
@@ -393,7 +393,7 @@ protected:
                                .crywolfSandOverlay = runtime.crywolf.sandOverlay,
                                .sound = m_sound,
                                .sprites = m_sprites,
-                               .text = m_text,
+                               .measure = m_text,
                                .texts = &m_texts,
                                .mouse = {m_mouseX, m_mouseY},
                                .guildMarks = &m_marks};

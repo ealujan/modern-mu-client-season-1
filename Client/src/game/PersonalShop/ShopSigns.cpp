@@ -282,7 +282,7 @@ Core::Expected<PlacedSigns, std::string> PlaceTheShopSigns(const ShopSignDrawCon
             return Core::Unexpected(std::string("0x452146: el cartel no tiene la proyección del pase del mundo"));
         if (screen.width <= 0 || screen.height <= 0)
             return Core::Unexpected(std::string("0x452146: la pantalla no tiene tamaño"));
-        ShopSignLayout layout = MeasureTheShopSign(sign, header, context.text, rows);
+        ShopSignLayout layout = MeasureTheShopSign(sign, header, context.measure, rows);
         const auto box = PlaceTheShopSign(*context.projection, actors[index], layout.width, screen);
         if (!box.HasValue())
             return Core::Unexpected(box.Error());

@@ -118,7 +118,7 @@ protected:
                                .crywolfSandOverlay = runtime.crywolf.sandOverlay,
                                .sound = sound,
                                .sprites = sprites,
-                               .text = text,
+                               .measure = text,
                                .texts = &texts,
                                .mouse = mouse};
         Client::Ui::PanelRegistry panels(*world, random);

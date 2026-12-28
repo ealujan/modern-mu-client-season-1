@@ -27,10 +27,10 @@ class SpriteBatch;
 // (0x555840), the projection (0x6205b0) and each one's draw (0x555b00 with TextOut other than 1, 0x553e50 and
 // 0x554000). None of this calls rand(). It writes in each entry where it ended up and how big it is (+0x278..+0x284),
 // which the step's right click reads (0x557650).
-namespace Client::Render::Frame
+namespace Client::Render::Text
 {
-class ITextDrawer;
-} // namespace Client::Render::Frame
+class ITextMeasure;
+} // namespace Client::Render::Text
 namespace Client::Kernel
 {
 class WorldState;
@@ -59,7 +59,7 @@ struct ChatBubbleDrawContext
     // 0x6203c0 of this frame's world pass, the one 0x6205b0 reads. Without it, a live bubble stops.
     const Kernel::GameProjection* projection = nullptr;
     Render::SpriteBatch& sprites;
-    Render::Frame::ITextDrawer& text;
+    const Render::Text::ITextMeasure& measure;
     // The SelectObject of 0x5a9050 (the normal font) and those of 0x555b00's shop (the bold and the normal).
     Render::Text::FontKind& dcFont;
     // 0x6c8e5c and 0x6c8e64: the last line's colors stay.

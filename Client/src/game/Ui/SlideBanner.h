@@ -38,10 +38,10 @@ namespace Client::Render::Text
 class ITextMeasure;
 }
 
-namespace Client::Render::Frame
+namespace Client::Render::Text
 {
-class ITextDrawer;
-}
+class ITextMeasure;
+} // namespace Client::Render::Text
 
 namespace Client::Kernel
 {
@@ -173,7 +173,7 @@ struct SlideStepContext
 struct SlideDrawContext
 {
     Render::SpriteBatch& sprites;
-    Render::Frame::ITextDrawer& text;
+    const Render::Text::ITextMeasure& measure;
     Render::Text::FontKind& dcFont;
     Render::Text::TextColors& textColors;
     std::int32_t mouseX = 0;

@@ -12,7 +12,7 @@
 #include "Ui/GameHudContext.h"
 #include "Ui/TooltipView.h"
 #include "Tooltips/TooltipBox.h"
-#include "Render/Frame/ITextDrawer.h"
+#include "Render/Text/IGlyphRasterizer.h"
 #include "Player/ItemSetOptionList.h"
 #include "Player/ItemSetState.h"
 #include "Tooltips/ItemTooltipParts.h"
@@ -227,7 +227,7 @@ Core::Expected<void, std::string> DrawTheBoxAbove(Ui::GameHudContext& context, s
 {
     const TooltipLines& lines = context.hud.tooltip;
     const std::string_view first = std::string_view(lines.text[0]).substr(0, 1);
-    const std::int32_t cy = context.text.Measure(context.hud.dcFont, first).height;
+    const std::int32_t cy = context.measure.Measure(context.hud.dcFont, first).height;
     const std::int32_t sum = (count - halves) * cy + halves * cy / 2;
     const double ry = Render::RatioY(context.sprites.Screen());
     const std::optional<std::int32_t> height = Math::OriginalFtolLow(static_cast<double>(sum) / ry);

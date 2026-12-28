@@ -125,8 +125,9 @@ inline Render::EditMarks MarksOf(const OldEdit& edit, bool caretOn, bool focused
                              .selectionEnd = focused ? Render::EditRelative(edit.text.SelectionEnd(), first) : 0};
 }
 
-inline void DrawTheSingleLine(const OldWindowDrawContext& context, const OldEdit& edit, const std::string& text,
-                              std::int32_t textWidth, const EditPaint& paint)
+inline void DrawTheSingleLine(const OldWindowDrawContext& context, Render::Frame::ITextDrawer& drawer,
+                              const OldEdit& edit, const std::string& text, std::int32_t textWidth,
+                              const EditPaint& paint)
 {
     // What the Windows EDIT paints starts at its first byte in view (ViewOfTheEdit followed the caret) and ends at its
     // right margin (*inferred*, P-C181); the bitmap's width is still the whole text's. With ES_PASSWORD, the text is
@@ -140,12 +141,12 @@ inline void DrawTheSingleLine(const OldWindowDrawContext& context, const OldEdit
         .first = first,
         .marks = MarksOf(edit, paint.caretOn, paint.focused, first),
         .ink = InkOf(context, edit)};
-    Render::DrawEditSingleLine(context.text, text, line);
+    Render::DrawEditSingleLine(drawer, text, line);
 }
 
 // What the multiline Windows EDIT paints: the whole rows that fit in the height from the first in view, each as tall
 // as "Q" (*inferred*, P-C217), with the single-line one's margin and caret (the caret's column in the caret's row).
-inline void DrawTheLines(const OldWindowDrawContext& context, const OldEdit& edit,
+inline void DrawTheLines(const OldWindowDrawContext& context, Render::Frame::ITextDrawer& drawer, const OldEdit& edit,
                          const std::vector<std::string_view>& lines, std::int32_t caretLine, const EditPaint& paint)
 {
     const std::string_view value = edit.text.Value();
@@ -158,7 +159,7 @@ inline void DrawTheLines(const OldWindowDrawContext& context, const OldEdit& edi
         const std::string_view line = lines[static_cast<std::size_t>(at)];
         const auto lineStart = static_cast<std::size_t>(line.data() - value.data());
         Render::DrawEditRow(
-            context.text, line,
+            drawer, line,
             Render::EditRow{.area = {paint.left, paint.top, paint.width},
                             .index = row,
                             .rowHeight = lineHeight,
@@ -170,8 +171,8 @@ inline void DrawTheLines(const OldWindowDrawContext& context, const OldEdit& edi
 // What DrawTheOldEdit draws after ViewOfTheEdit, up to the bar: the black under it, the bitmap box, the text, the
 // selection and the caret, from `shown` (the view of this draw) and the EDIT. The DC's font is the view's (EditView::
 // dcFont), whatever a later view left in the context.
-inline void DrawTheShownEdit(const OldWindowDrawContext& context, const OldEdit& edit, const EditView& shown,
-                             bool focused)
+inline void DrawTheShownEdit(const OldWindowDrawContext& context, Render::Frame::ITextDrawer& drawer,
+                             const OldEdit& edit, const EditView& shown, bool focused)
 {
     Render::SpriteBatch& sprites = context.sprites;
     const Core::PixelSize screen = sprites.Screen();
@@ -180,7 +181,7 @@ inline void DrawTheShownEdit(const OldWindowDrawContext& context, const OldEdit&
     // The font the DC had when the view was made: a later view (the next EDIT's) may have left another.
     Render::Text::FontKind dcFont = shown.dcFont;
     const OldWindowDrawContext drawing{.sprites = sprites,
-                                       .text = context.text,
+                                       .measure = context.measure,
                                        .dcFont = dcFont,
                                        .textColors = context.textColors,
                                        .arrowHeld = context.arrowHeld};
@@ -190,9 +191,10 @@ inline void DrawTheShownEdit(const OldWindowDrawContext& context, const OldEdit&
         Render::DrawEditBlackUnder(sprites, ToFloat(base.x), ToFloat(base.y), ToFloat(base.width), edit.caretHeight);
     // The measures are the view's again (pure reads of the font; the view does not hand them over).
     const std::string text = edit.text.Shown();
-    const std::int32_t textWidth = edit.text.Masked() ? drawing.text.Measure(Render::Text::FontKind::Bold, text).width
-                                                      : drawing.text.Measure(drawing.dcFont, text).width;
-    const std::vector<std::string_view> lines = EditLines(edit, drawing.text);
+    const std::int32_t textWidth = edit.text.Masked()
+                                       ? drawing.measure.Measure(Render::Text::FontKind::Bold, text).width
+                                       : drawing.measure.Measure(drawing.dcFont, text).width;
+    const std::vector<std::string_view> lines = EditLines(edit, drawing.measure);
     const auto lineCount = static_cast<std::int32_t>(lines.size());
     const std::int32_t caretLine = EditCaretLine(edit, lines);
     const Render::EditBitmapSize bitmap = EditBitmapOf(edit, textWidth, lineCount, rx, ry);
@@ -205,9 +207,9 @@ inline void DrawTheShownEdit(const OldWindowDrawContext& context, const OldEdit&
                           .caretOn = shown.caretColumn >= 0};
     Render::DrawEditBox(sprites, paint.left, paint.top, bitmap, rx, ry, ColorOf(edit.backgroundColor));
     if (edit.multiline == 0)
-        DrawTheSingleLine(drawing, edit, text, textWidth, paint);
+        DrawTheSingleLine(drawing, drawer, edit, text, textWidth, paint);
     else
-        DrawTheLines(drawing, edit, lines, caretLine, paint);
+        DrawTheLines(drawing, drawer, edit, lines, caretLine, paint);
 }
 
 // An EDIT as 0x468320 drew it, with its bar after it (0x468970): nothing if it was hidden.
@@ -220,16 +222,16 @@ inline void DrawTheEditFieldView(Render::SpriteBatch& sprites, Render::Frame::IT
     // the text in the EDIT's own ink (InkOf) and never reads the DC's colors, so those stay empty.
     Render::Text::FontKind font = field.edit.dcFont;
     Render::Text::TextColors colors{};
-    const OldWindowDrawContext context{.sprites = sprites, .text = text, .dcFont = font, .textColors = colors};
-    DrawTheShownEdit(context, *field.field, field.edit, field.focused);
+    const OldWindowDrawContext context{.sprites = sprites, .measure = text, .dcFont = font, .textColors = colors};
+    DrawTheShownEdit(context, text, *field.field, field.edit, field.focused);
     if (field.bar)
         DrawTheShownEditBar(sprites, *field.bar);
 }
 
-inline void DrawTheOldEdit(const Ui::OldWindowDrawContext& context, Ui::OldEdit& edit, bool focused,
-                           const Ui::OldWindowDrawView& view = {})
+inline void DrawTheOldEdit(const Ui::OldWindowDrawContext& context, Render::Frame::ITextDrawer& text, Ui::OldEdit& edit,
+                           bool focused, const Ui::OldWindowDrawView& view = {})
 {
-    DrawTheEditFieldView(context.sprites, context.text, FillTheEditField(edit, focused, context, view));
+    DrawTheEditFieldView(context.sprites, text, FillTheEditField(edit, focused, context, view));
 }
 } // namespace PortedEdit
 

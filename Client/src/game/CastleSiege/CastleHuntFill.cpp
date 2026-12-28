@@ -78,13 +78,13 @@ Core::Expected<void, std::string> EditedPrice(Ui::GameHudContext& context, const
     const auto edited = Ui::FormatZen(static_cast<std::uint32_t>(window.editedFee));
     view.edited = Core::DecodeWindows1252(edited);
     view.editedLeft =
-        Render::Text::EndingAt(540, context.text.Measure(context.hud.dcFont, edited), context.sprites.Screen());
+        Render::Text::EndingAt(540, context.measure.Measure(context.hud.dcFont, edited), context.sprites.Screen());
     auto zen = CastleUi::Text(context.texts, 0x76cd85c);
     if (!zen.HasValue())
         return Core::Unexpected(std::move(zen).Error());
     view.unit = Core::DecodeWindows1252(zen.Value());
     view.unitLeft =
-        Render::Text::EndingAt(550, context.text.Measure(context.hud.dcFont, zen.Value()), context.sprites.Screen());
+        Render::Text::EndingAt(550, context.measure.Measure(context.hud.dcFont, zen.Value()), context.sprites.Screen());
     return {};
 }
 

@@ -563,7 +563,7 @@ TEST_F(HudRecordTest, TheIdleStagesBetweenTheCutsLeaveTheBatchAsTheyFindIt)
                                                     .chat = scene.world.States().chat,
                                                     .projection = &scene.projection,
                                                     .sprites = scene.sprites,
-                                                    .text = scene.tap,
+                                                    .measure = scene.tap,
                                                     .dcFont = hud.dcFont,
                                                     .textColors = hud.textColors,
                                                     .clampBoxes = hud.durabilityWarning,
@@ -580,7 +580,7 @@ TEST_F(HudRecordTest, TheIdleStagesBetweenTheCutsLeaveTheBatchAsTheyFindIt)
                                                         .panels = panels,
                                                         .projection = &scene.projection,
                                                         .sprites = scene.sprites,
-                                                        .text = scene.tap,
+                                                        .measure = scene.tap,
                                                         .dcFont = hud.dcFont,
                                                         .texts = &*m_data.text};
         Client::PersonalShop::ShopSignsView signView;

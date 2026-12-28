@@ -139,7 +139,7 @@ protected:
                                            .crywolfSandOverlay = m_world->Crywolf().sandOverlay,
                                            .sound = m_world->LastSoundId(),
                                            .sprites = m_sprites,
-                                           .text = m_text,
+                                           .measure = m_text,
                                            .texts = &m_texts};
         return Client::CastleSiege::DrawTheCastleWindows(context, m_world->States().castleSiege);
     }
@@ -452,7 +452,7 @@ TEST_F(CastleWindowsTest, SeniorTaxArrowsModifyOnlyOnTheReleasedSignalDuringDraw
                                        .crywolfSandOverlay = m_world->Crywolf().sandOverlay,
                                        .sound = m_world->LastSoundId(),
                                        .sprites = m_sprites,
-                                       .text = m_text,
+                                       .measure = m_text,
                                        .texts = &m_texts,
                                        .mouse = {608, 88}};
     auto drawn = Client::CastleSiege::DrawTheCastleWindows(context, m_world->States().castleSiege);
@@ -491,7 +491,7 @@ TEST_F(CastleWindowsTest, SeniorMoneyRunsFromItsButtonThroughTheSharedEditAndEnt
                                    .crywolfSandOverlay = m_world->Crywolf().sandOverlay,
                                    .sound = m_world->LastSoundId(),
                                    .sprites = m_sprites,
-                                   .text = m_text,
+                                   .measure = m_text,
                                    .texts = &m_texts};
     const auto drawn = Client::Guild::DrawThePanelDialog(hud, dialog, m_world->States().guild);
     ASSERT_TRUE(drawn.HasValue()) << drawn.Error();

@@ -323,7 +323,7 @@ protected:
         views.log = Chat::FillTheChatLog(
             log, frame, modes,
             Chat::ChatLogDrawContext{
-                .sprites = canvas.sprites, .text = canvas.text, .dcFont = dcFont, .textColors = colors},
+                .sprites = canvas.sprites, .measure = canvas.text, .dcFont = dcFont, .textColors = colors},
             Chat::ChatLogDrawView{.mouseX = -100, .mouseY = -100, .texts = &*m_data.text});
         return views;
     }

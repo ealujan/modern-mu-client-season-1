@@ -150,7 +150,7 @@ protected:
                                .crywolfSandOverlay = runtime.crywolf.sandOverlay,
                                .sound = m_sound,
                                .sprites = m_sprites,
-                               .text = m_text,
+                               .measure = m_text,
                                .guildMarks = withMarks ? &m_marks : nullptr};
         Client::Ui::PanelRegistry panels(*m_world, m_random);
         return Client::Guild::DrawTheWarScore(context, panels, m_world->States().guild,
@@ -204,7 +204,7 @@ protected:
                                .crywolfSandOverlay = runtime.crywolf.sandOverlay,
                                .sound = m_sound,
                                .sprites = m_sprites,
-                               .text = m_text,
+                               .measure = m_text,
                                .texts = withTexts ? &m_texts : nullptr,
                                .tickCount = tick};
         // The port that keeps what the panels' dialog's document shows.

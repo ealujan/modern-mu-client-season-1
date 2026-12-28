@@ -439,7 +439,7 @@ void FillTheField(Fill& fill, Ui::OldEdit& edit, bool focused)
     if (edit.base.state == Ui::HiddenWindow)
         return;
     const Ui::OldWindowDrawContext drawing{.sprites = fill.context.sprites,
-                                           .text = fill.context.text,
+                                           .measure = fill.context.measure,
                                            .dcFont = fill.context.hud.dcFont,
                                            .textColors = fill.context.hud.textColors,
                                            .arrowHeld = fill.context.arrowHeld};

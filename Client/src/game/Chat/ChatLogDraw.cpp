@@ -11,7 +11,7 @@
 #include "Render/Text/FontSet.h"
 #include "Render/Text/TextLayout.h"
 #include "Render/Text/TextStyle.h"
-#include "Render/Frame/ITextDrawer.h"
+#include "Render/Text/IGlyphRasterizer.h"
 #include "Ui/ChatLog.h"
 #include "Ui/ChatLogWindow.h"
 #include "Ui/GameText.h"
@@ -248,7 +248,7 @@ std::int32_t FillTheRow(ChatLogView& out, const Ui::ChatLogState& log, Ui::ChatL
         const std::string name = Ui::NameOf(entry) + ": ";
         drawn.name = Core::DecodeWindows1252(name);
         drawn.nameWidth =
-            Render::Text::DesignX(context.text.Measure(context.dcFont, name).width, context.sprites.Screen());
+            Render::Text::DesignX(context.measure.Measure(context.dcFont, name).width, context.sprites.Screen());
     }
     if (const std::optional<Render::Text::TextColors> painted = ChatTypeColors(entry.type, false))
         context.textColors = *painted;

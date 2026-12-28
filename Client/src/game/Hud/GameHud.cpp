@@ -538,7 +538,7 @@ void MeasureTheHudText(Frame& frame, std::string_view text)
 {
     if (text.empty())
         return;
-    const Render::Text::TextExtent extent = frame.context.text.Measure(Render::Text::FontKind::Normal, text);
+    const Render::Text::TextExtent extent = frame.context.measure.Measure(Render::Text::FontKind::Normal, text);
     frame.context.hud.arrowsTextWidth = Render::Text::DesignX(extent.width, frame.context.sprites.Screen());
     frame.context.hud.arrowsTextHeight = Render::Text::DesignY(extent.height, frame.context.sprites.Screen());
 }
@@ -574,7 +574,7 @@ void FillTheChatEdit(Frame& frame, Ui::OldEdit& edit, bool focused, Ui::EditView
     Ui::GameHudContext& context = frame.context;
     view = Ui::ViewOfTheEdit(edit, focused,
                              Ui::OldWindowDrawContext{.sprites = context.sprites,
-                                                      .text = context.text,
+                                                      .measure = context.measure,
                                                       .dcFont = context.hud.dcFont,
                                                       .textColors = context.hud.textColors,
                                                       .arrowHeld = context.arrowHeld});
@@ -600,7 +600,7 @@ void FillTheWhisperNames(Frame& frame, Chat::ChatInputView& view)
         const std::string_view name = Ui::CStringOf(input.whisperNames[static_cast<std::size_t>(slot)]);
         view.whisperNames.emplace_back((slot - input.whisperNameAt) * WhisperNamesStep + WhisperNamesTop,
                                        Core::DecodeWindows1252(name));
-        const Render::Text::TextExtent extent = context.text.Measure(Render::Text::FontKind::Normal, name);
+        const Render::Text::TextExtent extent = context.measure.Measure(Render::Text::FontKind::Normal, name);
         hud.arrowsTextWidth = Render::Text::DesignX(extent.width, context.sprites.Screen());
         hud.arrowsTextHeight = Render::Text::DesignY(extent.height, context.sprites.Screen());
     }
@@ -1720,7 +1720,7 @@ Core::Expected<void, std::string> DrawTheBubbles(Frame& frame)
                                         .chat = frame.states.chat,
                                         .projection = context.projection,
                                         .sprites = context.sprites,
-                                        .text = context.text,
+                                        .measure = context.measure,
                                         .dcFont = hud.dcFont,
                                         .textColors = hud.textColors,
                                         .clampBoxes = hud.durabilityWarning,
@@ -1749,7 +1749,7 @@ Core::Expected<void, std::string> DrawTheSigns(Frame& frame)
                                             .panels = frame.panels,
                                             .projection = context.projection,
                                             .sprites = context.sprites,
-                                            .text = context.text,
+                                            .measure = context.measure,
                                             .dcFont = context.hud.dcFont,
                                             .texts = context.texts};
     PersonalShop::ShopSignsView view;
@@ -1792,7 +1792,7 @@ Core::Expected<void, std::string> DrawTheSlideBanner(Frame& frame)
     Ui::SlidesView view;
     auto filled = Ui::FillTheSlides(hud.slides,
                                     Ui::SlideDrawContext{.sprites = context.sprites,
-                                                         .text = context.text,
+                                                         .measure = context.measure,
                                                          .dcFont = hud.dcFont,
                                                          .textColors = hud.textColors,
                                                          .mouseX = context.mouse.x,
@@ -1830,7 +1830,7 @@ Core::Expected<void, std::string> DrawTheDuelSlidesClockAndLog(Frame& frame)
     Chat::ChatViews chatViews;
     chatViews.log = Chat::FillTheChatLog(states.chat.log, hud.chatFrame, world.GameUi().chatModes,
                                          Chat::ChatLogDrawContext{.sprites = context.sprites,
-                                                                  .text = context.text,
+                                                                  .measure = context.measure,
                                                                   .dcFont = hud.dcFont,
                                                                   .textColors = hud.textColors,
                                                                   .time = &world.Time()},
