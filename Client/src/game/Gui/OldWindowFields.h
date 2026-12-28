@@ -55,6 +55,7 @@ struct OldEditFields
     int firstColumn = 0;
     int caretRow = 0;
     int caretColumn = -1;
+    int caretPlace = 0;
     int selectionStart = 0;
     int selectionEnd = 0;
     bool blackUnder = false;
@@ -113,6 +114,7 @@ void EachEditField(std::string_view name, OldEditFields& shown, const OldEditFie
     visit(named("FirstColumn"), shown.firstColumn, view.firstColumn);
     visit(named("CaretRow"), shown.caretRow, view.caretRow);
     visit(named("CaretColumn"), shown.caretColumn, view.caretColumn);
+    visit(named("CaretPlace"), shown.caretPlace, view.caretPlace);
     visit(named("SelectionStart"), shown.selectionStart, view.selectionStart);
     visit(named("SelectionEnd"), shown.selectionEnd, view.selectionEnd);
     visit(named("BlackUnder"), shown.blackUnder, view.blackUnder);

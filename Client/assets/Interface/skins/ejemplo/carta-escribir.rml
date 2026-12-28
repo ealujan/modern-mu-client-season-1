@@ -27,11 +27,13 @@
         <div class="campo" data-style-left="(writeLeft - (117 - writeWidth)) + 'dp'" data-style-top="(writeBodyTop - 2) + 'dp'"
              style="width: 116dp;" data-style-height="(writeBodyHeight + 4) + 'dp'"></div>
         <mu-edit data-if="writeToShown" letters="0.85" data-attr-text="writeToText"
+                 data-attr-first-column="writeToFirstColumn" data-attr-caret-place="writeToCaretPlace"
                  data-attr-caret-column="writeToCaretColumn" data-attr-selection-start="writeToSelectionStart"
                  data-attr-selection-end="writeToSelectionEnd" data-style-left="writeToLeft + 'dp'"
                  data-style-top="writeToTop + 'dp'" data-style-width="writeToWidth + 'dp'"
                  data-style-height="writeToHeight + 'dp'"/>
         <mu-edit data-if="writeSubjectShown" letters="0.85" data-attr-text="writeSubjectText"
+                 data-attr-first-column="writeSubjectFirstColumn" data-attr-caret-place="writeSubjectCaretPlace"
                  data-attr-caret-column="writeSubjectCaretColumn"
                  data-attr-selection-start="writeSubjectSelectionStart"
                  data-attr-selection-end="writeSubjectSelectionEnd" data-style-left="writeSubjectLeft + 'dp'"

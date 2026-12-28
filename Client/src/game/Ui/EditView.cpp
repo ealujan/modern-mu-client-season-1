@@ -108,12 +108,14 @@ void ViewOfTheRows(EditView& view, const OldEdit& edit, const std::vector<std::s
     view.text = Core::DecodeWindows1252(JoinedRows(rows));
     view.caretRow = caretLine - edit.firstLine;
     const bool caretInView = view.caretRow >= 0 && static_cast<std::size_t>(view.caretRow) < rows.size();
-    if (caretOn && caretInView)
+    if (caretInView)
     {
         const std::string_view row = rows[static_cast<std::size_t>(view.caretRow)];
         const std::size_t start = StartOf(edit, row);
         const std::size_t cursor = edit.text.Cursor();
-        view.caretColumn = static_cast<int>(std::min(cursor > start ? cursor - start : std::size_t{0}, row.size()));
+        view.caretPlace = static_cast<int>(std::min(cursor > start ? cursor - start : std::size_t{0}, row.size()));
+        if (caretOn)
+            view.caretColumn = view.caretPlace;
     }
     view.selectionStart = JoinedOffsetOf(edit, rows, edit.text.SelectionBegin());
     view.selectionEnd = JoinedOffsetOf(edit, rows, edit.text.SelectionEnd());
@@ -123,8 +125,9 @@ void ViewOfTheSingleLine(EditView& view, const OldEdit& edit, const std::string&
 {
     view.text = Core::DecodeWindows1252(shown);
     view.firstColumn = static_cast<int>(edit.text.FirstShown());
+    view.caretPlace = static_cast<int>(edit.text.Cursor());
     if (caretOn)
-        view.caretColumn = static_cast<int>(edit.text.Cursor());
+        view.caretColumn = view.caretPlace;
     view.selectionStart = static_cast<int>(edit.text.SelectionBegin());
     view.selectionEnd = static_cast<int>(edit.text.SelectionEnd());
 }

@@ -300,6 +300,8 @@ void MuEdit::ReadAttributes(const Rml::ElementAttributes& changed)
         m_caretRow = NumberAttribute("caret-row", 0);
     if (Changed(changed, "caret-column"))
         m_caretColumn = NumberAttribute("caret-column", -1);
+    if (Changed(changed, "caret-place"))
+        m_caretPlace = NumberAttribute("caret-place", -1);
     if (Changed(changed, "selection-start"))
         m_selectionStart = NumberAttribute("selection-start", 0);
     if (Changed(changed, "selection-end"))
@@ -375,6 +377,8 @@ void MuEdit::DrawInLetters(Season1Services& season1, Render::Frame::TextCacheDra
         m_field.Render(*render, {std::round(corner.x), std::round(corner.y)},
                        SkinEdit::Shown{.text = GetAttribute<Rml::String>("text", ""),
                                        .multiline = m_multiline,
+                                       .firstColumn = m_firstColumn,
+                                       .caretPlace = m_caretPlace,
                                        .caretRow = m_caretRow,
                                        .caretColumn = m_caretColumn,
                                        .selectionStart = m_selectionStart,

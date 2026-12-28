@@ -23,6 +23,7 @@ struct EditView
     int firstColumn = 0;    // a single-line field's first character in view
     int caretRow = 0;       // a multiline field's, from its first row in view
     int caretColumn = -1;   // -1: no caret this draw (no Windows focus, or the blink's off half: +0x80 % 24 >= 12)
+    int caretPlace = 0; // where the caret is, lit or not and with the focus or without it: caretColumn when it is lit
     int selectionStart = 0; // a field with the focus; start == end, none. Characters of `text`
     int selectionEnd = 0;
     bool blackUnder = false; // +0x4c & 8

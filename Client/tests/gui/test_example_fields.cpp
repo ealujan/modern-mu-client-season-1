@@ -17,11 +17,11 @@
 #include "Ui/OldControlViews.h"
 #include "Ui/OldControls.h"
 #include "Ui/OldEditLines.h"
-#include "Ui/OldWindows.h"
 #include "Ui/OldWindowBase.h"
 #include "Ui/OldWindowViews.h"
-#include "Ui/Widget.h"
+#include "Ui/OldWindows.h"
 #include "Ui/TextField.h"
+#include "Ui/Widget.h"
 #include "gui/support/ExampleArt.h"
 #include "gui/support/ExampleSkin.h"
 #include "gui/support/ExampleWindow.h"
@@ -85,14 +85,59 @@ Box BoxOf(const Ui::Rect& rect)
     return {left, top, left + static_cast<float>(rect.width), top + static_cast<float>(rect.height)};
 }
 
+// An old window's field.
+constexpr std::int32_t FieldWidth = 120;
+constexpr std::int32_t FieldHeight = 14;
+
 // A field with the caret after `caret` characters of `text`; without one, the caret's off half.
 EditView Typed(std::string_view text, std::optional<int> caret = std::nullopt)
 {
     EditView view;
     view.text = text;
     view.caretColumn = caret.value_or(-1);
+    view.caretPlace = caret.value_or(0);
     return view;
 }
+
+// The same field in the caret's off half.
+EditView Unlit(EditView view)
+{
+    view.caretColumn = -1;
+    return view;
+}
+
+// A single-line EDIT with the focus, as the game's windows have it: its text, its caret and its first column in view,
+// in the game's letters.
+class GameField
+{
+public:
+    GameField(std::string_view bytes, Core::PixelSize screen)
+        : m_screen(Tests::HudOf(screen).area), m_letters(GameLettersOf(Render::ScreenLayout::For(screen)).Value())
+    {
+        constexpr std::int32_t MostLetters = 100;
+        edit.base.width = FieldWidth;
+        edit.base.height = FieldHeight;
+        edit.text = Ui::TextField(MostLetters, false, Ui::TextField::Charset::Windows1252Xp);
+        edit.text.SetText(bytes);
+    }
+
+    // What this draw shows, with the caret lit or in its off half.
+    [[nodiscard]] EditView View(bool lit)
+    {
+        constexpr int FirstUnlitDraw = 12;
+        edit.draws = lit ? 0 : FirstUnlitDraw;
+        return Ui::ViewOfTheEdit(edit, true,
+                                 {.screen = m_screen, .measure = *m_letters, .dcFont = m_font, .textColors = m_colors});
+    }
+
+    Ui::OldEdit edit;
+
+private:
+    Core::PixelSize m_screen;
+    std::unique_ptr<Render::Text::IGlyphRasterizer> m_letters;
+    Render::Text::FontKind m_font = Render::Text::FontKind::Normal;
+    Render::Text::TextColors m_colors{};
+};
 
 // What a field drew: its letters, a piece a row, its caret and the bands of its selection.
 struct DrawnField
@@ -171,8 +216,8 @@ public:
         Ui::OldEdit place;
         place.base.x = 60;
         place.base.y = 90;
-        place.base.width = 120;
-        place.base.height = 14;
+        place.base.width = FieldWidth;
+        place.base.height = FieldHeight;
         const Ui::EditFieldView old{.shown = true, .focused = true, .edit = edit, .bar = std::nullopt, .field = &place};
         switch (field)
         {
@@ -196,6 +241,22 @@ public:
             return OldWindowOf(Ui::OldWindowKind::AddFriendBox, box);
         }
         return {};
+    }
+
+    // Where the text of `field` starts, seen or not.
+    [[nodiscard]] float StartOf(Field field, const EditView& edit)
+    {
+        const DrawnWindow drawn = WindowOf(field, edit);
+        const auto letters = std::ranges::max_element(drawn.texts, {}, &DrawnPiece::glyphs);
+        EXPECT_NE(letters, drawn.texts.end());
+        return letters != drawn.texts.end() ? letters->box.left : 0.0f;
+    }
+
+    void Resize(Core::PixelSize screen)
+    {
+        m_documents.host->Resize(screen);
+        m_documents.screenOf = screen;
+        m_hud = Tests::HudOf(screen);
     }
 
     // The body of a letter being written, `edit`, whose rows `body` has.
@@ -332,7 +393,7 @@ TEST(ExampleFieldsTest, TheCaretAndTheSelectionAreMeasuredInTheSkinsLetters)
     }
 }
 
-// A text longer than its field, with the game's first column anywhere: the caret is always inside, and so is every
+// A text longer than its field, from whatever column the game shows it: the caret is always inside, and so is every
 // letter that is seen. The caret's off half moves nothing.
 TEST(ExampleFieldsTest, ALongTextRunsSoThatTheCaretIsInSight)
 {
@@ -352,28 +413,138 @@ TEST(ExampleFieldsTest, ALongTextRunsSoThatTheCaretIsInSight)
             ASSERT_TRUE(fields.Opened());
             for (const int caret : {length, length - 1, length / 2, length / 2 + 3, 0, 1, length / 3, length})
             {
-                SCOPED_TRACE(caret);
-                const DrawnField drawn = fields.Message(Typed(text, caret));
-                ASSERT_EQ(drawn.carets.size(), 1u);
-                EXPECT_TRUE(IsInside(drawn.carets.front(), {field.left, field.top - 1.0f, field.right, field.bottom},
-                                     fields.Pixels(Rounding)))
-                    << ::testing::PrintToString(drawn.carets.front());
-                ASSERT_EQ(drawn.letters.size(), 1u);
-                const DrawnPiece& letters = drawn.letters.front();
-                EXPECT_GE(letters.seen.left, field.left - fields.Pixels(3.5f));
-                EXPECT_LE(letters.seen.right, field.right + fields.Pixels(Rounding));
-                // No room is left at an end while there is text beyond the other.
-                EXPECT_LE(letters.seen.left, field.left + fields.Pixels(3.0f));
-                EXPECT_GE(letters.seen.right, field.right - fields.Pixels(5.0f));
-                const DrawnField off = fields.Message(Typed(text));
-                ASSERT_EQ(off.letters.size(), 1u);
-                EXPECT_EQ(off.letters.front().box.left, letters.box.left);
+                for (const int first : {0, caret / 2, caret})
+                {
+                    SCOPED_TRACE(std::format("{} from {}", caret, first));
+                    EditView view = Typed(text, caret);
+                    view.firstColumn = first;
+                    const DrawnField drawn = fields.Message(view);
+                    ASSERT_EQ(drawn.carets.size(), 1u);
+                    EXPECT_TRUE(IsInside(drawn.carets.front(),
+                                         {field.left, field.top - 1.0f, field.right, field.bottom},
+                                         fields.Pixels(Rounding)))
+                        << ::testing::PrintToString(drawn.carets.front());
+                    ASSERT_EQ(drawn.letters.size(), 1u);
+                    const DrawnPiece& letters = drawn.letters.front();
+                    EXPECT_GE(letters.seen.left, field.left - fields.Pixels(3.5f));
+                    EXPECT_LE(letters.seen.right, field.right + fields.Pixels(Rounding));
+                    // No room is left at an end while there is text beyond the other.
+                    EXPECT_LE(letters.seen.left, field.left + fields.Pixels(3.0f));
+                    EXPECT_GE(letters.seen.right, field.right - fields.Pixels(5.0f));
+                    const DrawnField off = fields.Message(Unlit(view));
+                    ASSERT_EQ(off.letters.size(), 1u);
+                    EXPECT_EQ(off.letters.front().box.left, letters.box.left);
+                }
             }
             // A text that is short again starts at the field's left.
             const DrawnField drawn = fields.Message(Typed("Wi", 2));
             ASSERT_EQ(drawn.letters.size(), 1u);
             EXPECT_NEAR(drawn.letters.front().box.left, field.left, fields.Pixels(3.0f));
         }
+    }
+}
+
+// The windows of a kind share one document: with two friends' chats open, or two letters being written, the text of the
+// one that is typed in stays where it is while its caret blinks, wherever that is.
+TEST(ExampleFieldsTest, AnotherWindowOfTheDocumentMovesNoText)
+{
+    constexpr std::size_t Length = 60;
+    for (const Core::PixelSize screen : Screens)
+    {
+        FieldsOnScreen fields(screen);
+        ASSERT_TRUE(fields.Opened());
+        for (const auto& [field, name] : SingleLines)
+        {
+            for (const std::size_t caret : {Length, Length / 2, std::size_t{0}})
+            {
+                SCOPED_TRACE(std::format("{} {} {}", name, screen.width, caret));
+                GameField typed(std::string(Length, 'W'), screen);
+                typed.edit.text.SetCursor(caret);
+                static_cast<void>(fields.WindowOf(field, Typed("hola")));
+                const float lit = fields.StartOf(field, typed.View(true));
+                static_cast<void>(fields.WindowOf(field, Typed("hola")));
+                EXPECT_EQ(fields.StartOf(field, typed.View(false)), lit);
+            }
+        }
+    }
+}
+
+// Home, End and Delete do not light the caret: the text goes at once where it is with the caret lit.
+TEST(ExampleFieldsTest, HomeEndAndDeleteShowTheirPlaceInTheOffHalf)
+{
+    constexpr std::size_t Length = 60;
+    constexpr std::size_t Deleted = 25;
+    using Step = void (*)(Ui::TextField&);
+    constexpr std::array<std::pair<Step, std::string_view>, 5> Steps{
+        {{[](Ui::TextField& text) { text.MoveEnd(); }, "End"},
+         {[](Ui::TextField& text) { text.MoveHome(); }, "Home"},
+         {[](Ui::TextField& text) { text.MoveEnd(); }, "End again"},
+         {[](Ui::TextField& text) { text.SetCursor(Length / 2); }, "the middle"},
+         {[](Ui::TextField& text)
+          {
+              for (std::size_t letter = 0; letter < Deleted; ++letter)
+                  text.Delete();
+          },
+          "Delete"}}};
+    FieldsOnScreen fields(FullHdScreen);
+    ASSERT_TRUE(fields.Opened());
+    GameField typed(std::string(Length, 'W'), FullHdScreen);
+    std::vector<float> starts;
+    for (const auto& [step, name] : Steps)
+    {
+        SCOPED_TRACE(name);
+        step(typed.edit.text);
+        const float unlit = fields.StartOf(Field::Talk, typed.View(false));
+        EXPECT_EQ(unlit, fields.StartOf(Field::Talk, typed.View(true)));
+        starts.push_back(unlit);
+    }
+    EXPECT_LT(starts[0], starts[1]);
+    EXPECT_EQ(starts[2], starts[0]);
+    EXPECT_GT(starts[3], starts[0]);
+}
+
+// Where the chat's text starts with the caret after its last letter and in its middle, lit or in the off half.
+std::vector<float> StartsOnScreen(FieldsOnScreen& fields, Core::PixelSize screen, bool lit)
+{
+    constexpr std::size_t Length = 60;
+    std::vector<float> starts;
+    for (const std::size_t caret : {Length, Length / 2})
+    {
+        GameField typed(std::string(Length, 'W'), screen);
+        typed.edit.text.SetCursor(caret);
+        starts.push_back(fields.StartOf(Field::Message, typed.View(lit)));
+    }
+    return starts;
+}
+
+// A text that has run is at the same place after a resize, or a change of the interface's size, as in a client that
+// opened with them, the caret lit or not.
+TEST(ExampleFieldsTest, ATextThatRanFollowsTheScreensSize)
+{
+    constexpr std::array<std::pair<Core::PixelSize, int>, 6> Sizes{{{FullHdScreen, 100},
+                                                                    {{800, 600}, 100},
+                                                                    {{2560, 1440}, 100},
+                                                                    {FullHdScreen, 75},
+                                                                    {FullHdScreen, 150},
+                                                                    {FullHdScreen, 100}}};
+    std::vector<std::vector<float>> asOpened;
+    for (const auto& [screen, percent] : Sizes)
+    {
+        const Tests::ScopedInterfaceScale scale(percent);
+        FieldsOnScreen fields(screen);
+        ASSERT_TRUE(fields.Opened());
+        asOpened.push_back(StartsOnScreen(fields, screen, true));
+    }
+    FieldsOnScreen fields(FullHdScreen);
+    ASSERT_TRUE(fields.Opened());
+    for (std::size_t at = 0; at < Sizes.size(); ++at)
+    {
+        const auto& [screen, percent] = Sizes.at(at);
+        SCOPED_TRACE(std::format("{} at {}", screen.width, percent));
+        const Tests::ScopedInterfaceScale scale(percent);
+        fields.Resize(screen);
+        EXPECT_EQ(StartsOnScreen(fields, screen, false), asOpened[at]);
+        EXPECT_EQ(StartsOnScreen(fields, screen, true), asOpened[at]);
     }
 }
 
