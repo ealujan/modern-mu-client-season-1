@@ -59,7 +59,7 @@
                  data-attr-first-column="chatFieldFirstColumn" data-attr-caret-place="chatFieldCaretPlace"
                  data-attr-caret-column="chatFieldCaretColumn" data-attr-selection-start="chatFieldSelectionStart"
                  data-attr-selection-end="chatFieldSelectionEnd" data-style-left="chatFieldLeft + 'dp'"
-                 data-style-top="chatFieldTop + 'dp'" data-style-width="(chatFieldWidth - 4) + 'dp'"
+                 data-style-top="chatFieldTop + 'dp'" data-style-width="(chatFieldWidth - 2) + 'dp'"
                  data-style-height="chatFieldHeight + 'dp'"/>
         <div data-if="chatSendShown" data-alias-button="chatSend" data-style-left="chatSendLeft + 'dp'"
              data-style-top="chatSendTop + 'dp'"><template src="boton-ventana"/></div>

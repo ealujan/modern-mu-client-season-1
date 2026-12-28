@@ -180,7 +180,9 @@ p { display: block; word-break: break-word; }
 #nombre-rotulo { left: 13dp; top: 31dp; width: 164dp; }
 #nombre-gremio { left: 13dp; top: 44dp; width: 164dp; height: 17dp; line-height: 17dp; font-size: 9dp; font-weight: bold; color: #f0d38a; }
 #campo { left: 13dp; top: 44dp; width: 164dp; height: 17dp; decorator: ninepatch(hueco, hueco-medio); }
-.campo-nombre { left: 19dp; top: 49dp; width: 150dp; height: 14dp; caret-color: #f0d38a; }
+.campo-nombre { left: 19dp; top: 49dp; width: 150dp; height: 14dp; }
+/* What is typed: a margin between the field's edges and the text. */
+mu-edit { box-sizing: border-box; padding: 0 2dp; caret-color: #f0d38a; }
 #grilla-pozo { left: 28dp; top: 83dp; width: 134dp; height: 134dp; decorator: ninepatch(pozo, pozo-medio); }
 .grilla { left: 35dp; top: 90dp; width: 120dp; height: 120dp; }
 .paleta { left: 15dp; top: 272dp; width: 160dp; height: 40dp; }
