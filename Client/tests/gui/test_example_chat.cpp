@@ -656,16 +656,19 @@ TEST_F(ExampleChatInputTest, TheWhisperModesButtonIsDrawnOnAndOff)
     EXPECT_NE(envelopes.front(), envelopes.back());
 }
 
-// The boxes of the letters, the selection and the caret, which are all drawn as text, inside `box`.
-std::vector<glm::vec4> LettersIn(const DrawnWindow& drawn, const Box& box)
+// The boxes of the letters, the selection and the caret inside `box`, as they are seen.
+std::vector<glm::vec4> TypedIn(const DrawnWindow& drawn, const Box& box)
 {
-    std::vector<glm::vec4> letters;
-    for (const DrawnPiece& text : drawn.texts)
+    std::vector<glm::vec4> typed;
+    for (const std::vector<DrawnPiece>& pieces : {drawn.texts, drawn.flats})
     {
-        if (IsInside(text.box, box, HalfAPixel))
-            letters.emplace_back(text.box.left, text.box.top, text.box.right, text.box.bottom);
+        for (const DrawnPiece& piece : pieces)
+        {
+            if (IsInside(piece.seen, box, HalfAPixel))
+                typed.emplace_back(piece.seen.left, piece.seen.top, piece.seen.right, piece.seen.bottom);
+        }
     }
-    return letters;
+    return typed;
 }
 
 // What is typed, its caret and its selection are drawn in each of the two fields.
@@ -692,10 +695,10 @@ TEST_F(ExampleChatInputTest, EachFieldDrawsItsTextCaretAndSelection)
         SCOPED_TRACE(field.x);
         const Box box{static_cast<float>(field.x), static_cast<float>(field.y),
                       static_cast<float>(field.x + field.width), static_cast<float>(field.y + field.height)};
-        const std::vector<glm::vec4> letters = LettersIn(whole, box);
-        EXPECT_FALSE(letters.empty());
-        EXPECT_NE(LettersIn(withoutCaret, box), letters);
-        EXPECT_NE(LettersIn(withoutSelection, box), letters);
+        const std::vector<glm::vec4> typed = TypedIn(whole, box);
+        EXPECT_FALSE(typed.empty());
+        EXPECT_NE(TypedIn(withoutCaret, box), typed);
+        EXPECT_NE(TypedIn(withoutSelection, box), typed);
     }
 }
 } // namespace

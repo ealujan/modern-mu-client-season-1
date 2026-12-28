@@ -16,16 +16,18 @@
 
 #include <array>
 #include <cstddef>
+#include <cstdint>
 #include <map>
 #include <string>
 #include <tuple>
 #include <vector>
 
-// <mu-names labels="..." letters="<share>" fade="<em>" align="left|center" canvas="...">: the texts of a <mu-labels> in
-// a skin's own letters, each on a plate, where an element each would be too slow (the floor full of items). `labels` is
-// <mu-labels>' list. The game measured each text in its own letters and spread the boxes; a name is drawn on its box's
-// middle and as tall as its rows, whatever the skin's letters measure. With `align="center"` a label's left is that
-// middle, as the picked monster's name is given. `canvas` is <mu-img>'s.
+// <mu-names labels="..." letters="<share>" fade="<em>" align="left|center|start" canvas="...">: the texts of a
+// <mu-labels> in a skin's own letters, each on a plate, where an element each would be too slow (the floor full of
+// items). `labels` is <mu-labels>' list. The game measured each text in its own letters and spread the boxes; a name is
+// drawn on its box's middle and as tall as its rows, whatever the skin's letters measure. With `align="center"` a
+// label's left is that middle, as the picked monster's name is given; with `align="start"` the skin's letters start at
+// it, for texts one under another. `canvas` is <mu-img>'s.
 //
 // The RCSS is the usual one: a name takes the `color`, the `background-color` (its plate), the `opacity`, the
 // `font-family` and the `font-weight` of the element's child whose `kind` attribute is its kind, or the element's own
@@ -48,6 +50,14 @@ private:
     static constexpr float DefaultLetters = 0.75f;
     // The kind's own weight and bold.
     static constexpr std::size_t Weights = 2;
+
+    // What a label's left is: the left of the box that the game measured, its middle, or where the letters start.
+    enum class Align : std::uint8_t
+    {
+        Left,
+        Center,
+        Start,
+    };
 
     // What the drawing of a kind's names depends on.
     struct Look
@@ -87,6 +97,7 @@ private:
         Look look;
         // The width of the box that the game measured, in pixels.
         float boxWidth = 0.0f;
+        float lettersWidth = 0.0f;
         Rml::Geometry plate;
         std::vector<Letters> letters;
         bool used = false;
@@ -94,20 +105,20 @@ private:
 
     using Key = std::tuple<std::string, Render::Text::FontKind, Rml::String>;
 
-    // The number of attribute `name`; `missing`, with a warning, for a text that is not one.
-    [[nodiscard]] float NumberOf(const char* name, float missing) const;
     [[nodiscard]] static Key KeyOf(const ListedLabel& label);
     // The element's own look first, for a kind with no child, and then each child's.
     [[nodiscard]] std::vector<KindLook> Looks(const Render::CanvasTransform& canvas, float rows);
     // Puts the letters of the names that are to be made, the new ones and those of another look, in the fonts' pages,
     // and then reads the pages' versions: a page made again makes the names of its font again.
     void AskForTheLetters(std::vector<KindLook>& looks, Rml::RenderManager& render) const;
+    // How far the middle of a name is from its label's left.
+    [[nodiscard]] float MiddleOf(const Drawn& drawn) const;
     // `label`'s meshes, made again if its look is another.
     Drawn& DrawnOf(const ListedLabel& label, const Look& look, Render::Frame::TextCacheDrawer& game,
                    Rml::RenderManager& render);
 
     std::vector<ListedLabel> m_labels;
-    bool m_centered = false;
+    Align m_align = Align::Left;
     // The em in shares of the box's rows, and the fade in ems.
     float m_letters = DefaultLetters;
     float m_fade = 0.0f;

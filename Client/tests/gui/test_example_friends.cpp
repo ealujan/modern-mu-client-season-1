@@ -188,7 +188,8 @@ struct Controls
     std::vector<Box> bands; // chosen rows
     std::vector<Box> tabs;  // the one on view
     std::vector<Box> texts;
-    std::vector<Box> lines; // upright ones: a list's columns and a check box's side
+    std::vector<Box> carets; // a column of a field's text, which the example draws without letters
+    std::vector<Box> lines;  // upright ones: a list's columns and a check box's side
     std::size_t ticks = 0;
 };
 
@@ -243,10 +244,13 @@ Controls ControlsOf(const std::vector<DrawnPiece>& pieces)
     constexpr float ArrowWidth = 13.0f;
     // A thumb's two tips are one high.
     constexpr float TipHeight = 2.0f;
+    constexpr float OneColumn = 0.7f;
     Controls controls;
     for (const DrawnPiece& piece : pieces)
     {
-        if (piece.kind == PieceKind::Letters)
+        if (piece.kind == PieceKind::Letters && piece.box.Width() < OneColumn)
+            controls.carets.push_back(piece.box);
+        else if (piece.kind == PieceKind::Letters)
             AddTheText(controls.texts, piece.box);
         else if (piece.kind == PieceKind::Flat)
             AddTheFlatControl(controls, pieces, piece);
@@ -315,6 +319,15 @@ void ExpectTheControls(const Controls& controls, const std::vector<DrawnPiece>& 
     for (const Box& text : controls.texts)
         EXPECT_TRUE(text.right > AtTheEdge || Has(pieces, PieceKind::Letters, isOver(text)))
             << "a text at " << ::testing::PrintToString(text);
+    for (const Box& caret : controls.carets)
+    {
+        const auto isInItsRow = [&caret](const DrawnPiece& piece)
+        {
+            return piece.box.Width() < Near && std::abs(piece.box.top - caret.top) <= Near &&
+                   std::abs(piece.box.bottom - caret.bottom) <= Near;
+        };
+        EXPECT_TRUE(Has(pieces, PieceKind::Flat, isInItsRow)) << "a caret at " << ::testing::PrintToString(caret);
+    }
 }
 
 // How far apart, in units, two skins may put the same text's left edge and its middle line.
