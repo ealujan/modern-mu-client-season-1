@@ -167,7 +167,8 @@ std::vector<Triangle> TrianglesOf(const Render::GuiDrawList& list)
     return triangles;
 }
 
-// Whether the boxes of two triangles share a pixel. The ported 2D's have their y negated.
+// Whether the boxes of two triangles share a pixel of FullHd. The ported 2D's y counts up from the screen's bottom, and
+// is negated.
 bool Overlap(const Triangle& one, const Triangle& other)
 {
     const auto boxOf = [](const Triangle& triangle)
@@ -175,7 +176,9 @@ bool Overlap(const Triangle& one, const Triangle& other)
         const auto cornerOf = [&triangle](std::size_t at)
         {
             const glm::vec2 corner = triangle.corners[at];
-            return Render::UsesSpriteSpace(triangle.blend) ? glm::vec2{corner.x, -corner.y} : corner;
+            return Render::UsesSpriteSpace(triangle.blend)
+                       ? glm::vec2{corner.x, static_cast<float>(FullHd.height) + corner.y}
+                       : corner;
         };
         return std::pair{glm::min(cornerOf(0), glm::min(cornerOf(1), cornerOf(2))),
                          glm::max(cornerOf(0), glm::max(cornerOf(1), cornerOf(2)))};
