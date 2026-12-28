@@ -12,6 +12,7 @@
              data-style-top="(addFieldTop - 3) + 'dp'" data-style-width="(addFieldWidth + 8) + 'dp'"
              data-style-height="(addFieldHeight + 2) + 'dp'"></div>
         <mu-edit data-if="addFieldShown" letters="0.85" data-attr-text="addFieldText"
+                 data-attr-first-column="addFieldFirstColumn" data-attr-caret-place="addFieldCaretPlace"
                  data-attr-caret-column="addFieldCaretColumn" data-attr-selection-start="addFieldSelectionStart"
                  data-attr-selection-end="addFieldSelectionEnd" data-style-left="addFieldLeft + 'dp'"
                  data-style-top="addFieldTop + 'dp'" data-style-width="addFieldWidth + 'dp'"

@@ -56,6 +56,7 @@
              data-style-top="(chatFieldTop - 2) + 'dp'" data-style-width="chatFieldWidth + 'dp'"
              data-style-height="chatFieldHeight + 'dp'"></div>
         <mu-edit data-if="chatFieldShown" letters="0.85" data-attr-text="chatFieldText"
+                 data-attr-first-column="chatFieldFirstColumn" data-attr-caret-place="chatFieldCaretPlace"
                  data-attr-caret-column="chatFieldCaretColumn" data-attr-selection-start="chatFieldSelectionStart"
                  data-attr-selection-end="chatFieldSelectionEnd" data-style-left="chatFieldLeft + 'dp'"
                  data-style-top="chatFieldTop + 'dp'" data-style-width="(chatFieldWidth - 4) + 'dp'"

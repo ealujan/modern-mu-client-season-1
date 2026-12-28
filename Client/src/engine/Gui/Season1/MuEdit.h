@@ -50,8 +50,11 @@
 // a row of the game's letters (a multiline field's `row-height`), so that they grow with the game's. The colors are the
 // RCSS's `color` and `caret-color`, the letters' without one; the selection is a band of the caret's, a third as
 // opaque. The box is the element's own, as any other's. SkinEdit.h says what a text or a row wider than the box does.
-// It reads `text`, `multiline`, `caret-row`, `caret-column`, `selection-start`, `selection-end` and `row-height`;
-// `text` is '*'s already in a masked field. A family without a font draws nothing and warns once.
+// It reads `text`, `multiline`, `first-column`, `caret-row`, `caret-column`, `caret-place`, `selection-start`,
+// `selection-end` and `row-height`; `text` is '*'s already in a masked field. `caret-place`, only of this mode, is the
+// caret's column of a single-line field also while `caret-column` is -1 (Ui::EditView::caretPlace): the text runs so
+// that this place is in the box. Without it the text starts at `first-column`, and the caret may be out. A family
+// without a font draws nothing and warns once.
 namespace Client::Gui
 {
 class MuEdit final : public Rml::Element
@@ -81,6 +84,7 @@ private:
     int m_firstColumn = 0;
     int m_caretRow = 0;
     int m_caretColumn = -1;
+    int m_caretPlace = -1;
     int m_selectionStart = 0;
     int m_selectionEnd = 0;
     int m_rowHeight = 0;

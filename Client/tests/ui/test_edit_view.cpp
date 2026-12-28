@@ -102,6 +102,26 @@ TEST_F(EditViewTest, TheViewCountsTheDrawsAsTheDrawDid)
     EXPECT_EQ(edit.draws, BlinkPeriod);
 }
 
+// A document that places the text by its caret needs the place in the off half and without the focus.
+TEST_F(EditViewTest, TheCaretsPlaceIsGivenLitOrNot)
+{
+    OldEdit edit = Field("Lorencia");
+    edit.text.SetCursor(3);
+    OldEdit body = Body("uno\r\ndos\r\ntres\r\ncuatro\r\ncinco\r\nseis");
+    body.text.SetCursor(body.text.Value().size() - 1);
+    body.followCaret = true;
+
+    for (int draw = 0; draw < BlinkPeriod; ++draw)
+    {
+        EXPECT_EQ(View(edit, true).caretPlace, 3) << "draw " << draw;
+        EXPECT_EQ(View(body, true).caretPlace, 3) << "draw " << draw;
+    }
+    EXPECT_EQ(View(edit, false).caretPlace, 3);
+
+    body.firstLine = 0;
+    EXPECT_EQ(View(body, false).caretPlace, 0) << "its row is out of view";
+}
+
 TEST_F(EditViewTest, AFieldWithoutTheFocusShowsNoCaretAndNoSelection)
 {
     OldEdit edit = Field("Lorencia");

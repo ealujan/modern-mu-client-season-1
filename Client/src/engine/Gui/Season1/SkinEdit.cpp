@@ -26,8 +26,6 @@ namespace
 // The caret's width in ems, and how much of its opacity the selection's band has.
 constexpr float CaretEms = 0.1f;
 constexpr float BandOpacity = 1.0f / 3.0f;
-// The share of the box that is seen before a caret that goes back past its left edge, as in the game's field.
-constexpr int SeenBefore = 4;
 
 Rml::FontEngineInterface& Fonts()
 {
@@ -124,20 +122,17 @@ std::vector<SkinEdit::Row> SkinEdit::RowsOf(const Shown& shown)
     return rows;
 }
 
-void SkinEdit::Follow(const Row& row)
+int SkinEdit::StartOf(const Shown& shown, const Row& row)
 {
-    const int caret = CaretWidth(m_shown.em);
-    const int most = std::max(0, WidthOf(row.face, row.text, row.length) + caret - m_shown.width);
-    if (m_shown.caretColumn >= 0)
+    const int caret = CaretWidth(shown.em);
+    const int most = std::max(0, WidthOf(row.face, row.text, row.length) + caret - shown.width);
+    int start = WidthOf(row.face, row.text, std::clamp(shown.firstColumn, 0, row.length));
+    if (shown.caretPlace >= 0)
     {
-        const int at = WidthOf(row.face, row.text, std::min(m_shown.caretColumn, row.length));
-        if (at < m_start)
-        {
-            m_start = at - m_shown.width / SeenBefore;
-        }
-        m_start = std::max(m_start, at + caret - m_shown.width);
+        const int place = WidthOf(row.face, row.text, std::min(shown.caretPlace, row.length));
+        start = std::min(std::max(start, place + caret - shown.width), place);
     }
-    m_start = std::clamp(m_start, 0, most);
+    return std::clamp(start, 0, most);
 }
 
 void SkinEdit::Make(Rml::RenderManager& render)
@@ -145,19 +140,12 @@ void SkinEdit::Make(Rml::RenderManager& render)
     // Every row is measured first, which puts its letters in the fonts' pages: a page made again after the first
     // row's mesh would leave that mesh without it.
     const std::vector<Row> rows = RowsOf(m_shown);
-    if (m_shown.multiline)
-    {
-        m_start = 0;
-    }
-    else
-    {
-        Follow(rows.front());
-    }
-    MakeTheLetters(render, rows);
-    MakeTheMarks(render, rows);
+    const int start = m_shown.multiline ? 0 : StartOf(m_shown, rows.front());
+    MakeTheLetters(render, rows, start);
+    MakeTheMarks(render, rows, start);
 }
 
-void SkinEdit::MakeTheLetters(Rml::RenderManager& render, const std::vector<Row>& rows)
+void SkinEdit::MakeTheLetters(Rml::RenderManager& render, const std::vector<Row>& rows, int start)
 {
     m_letters.clear();
     m_faces.clear();
@@ -169,7 +157,7 @@ void SkinEdit::MakeTheLetters(Rml::RenderManager& render, const std::vector<Row>
             std::round((m_shown.rowHeight - metrics.ascent - metrics.descent) / 2.0f + metrics.ascent);
         Rml::TexturedMeshList meshes;
         Fonts().GenerateString(render, row.face, {}, ViewOf(row.text),
-                               {static_cast<float>(-m_start), TopOf(at, m_shown.rowHeight) + baseline},
+                               {static_cast<float>(-start), TopOf(at, m_shown.rowHeight) + baseline},
                                m_shown.color.ToPremultiplied(m_shown.opacity), m_shown.opacity, SkinShaping(), meshes);
         for (Rml::TexturedMesh& mesh : meshes)
         {
@@ -182,15 +170,15 @@ void SkinEdit::MakeTheLetters(Rml::RenderManager& render, const std::vector<Row>
     }
 }
 
-void SkinEdit::MakeTheMarks(Rml::RenderManager& render, const std::vector<Row>& rows)
+void SkinEdit::MakeTheMarks(Rml::RenderManager& render, const std::vector<Row>& rows, int start)
 {
     Rml::Mesh selection;
     Rml::Mesh caret;
     for (std::size_t at = 0; at < rows.size(); ++at)
     {
         const Row& row = rows[at];
-        const auto placeOf = [&row, this](int character)
-        { return static_cast<float>(WidthOf(row.face, row.text, character) - m_start); };
+        const auto placeOf = [&row, start](int character)
+        { return static_cast<float>(WidthOf(row.face, row.text, character) - start); };
         const float top = TopOf(at, m_shown.rowHeight);
         const float bottom = TopOf(at + 1, m_shown.rowHeight);
         const int first = std::clamp(m_shown.selectionStart - row.start, 0, row.length);

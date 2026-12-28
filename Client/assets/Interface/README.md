@@ -315,23 +315,35 @@ atributo está en los `.h` de [`engine/Gui/Season1/`](../../src/engine/Gui/Seaso
 **Para que lo que el jugador escribe salga con la letra de tu piel**, poné `letters` en el `mu-edit`:
 
 ```html
-<mu-edit id="message-edit" letters="0.9" data-attr-text="messageText" data-attr-caret-column="messageCaretColumn"
+<mu-edit id="message-edit" letters="0.9" data-attr-text="messageText" data-attr-first-column="messageFirstColumn"
+         data-attr-caret-place="messageCaretPlace" data-attr-caret-column="messageCaretColumn"
          data-attr-selection-start="messageSelectionStart" data-attr-selection-end="messageSelectionEnd"/>
 ```
 
 ```css
-#message-edit { width: 178dp; height: 14dp; color: #ece6d6; caret-color: #f0d38a; }
+#message-edit {
+    box-sizing: border-box; width: 178dp; height: 14dp; padding: 0 2dp;
+    color: #ece6d6; caret-color: #f0d38a;
+}
 ```
 
-`letters` es el tamaño de la letra, en partes de un renglón del juego: crece con la pantalla igual que él. La letra es
-la `font-family` del elemento, y el cursor y la selección se miden con ella. `color` es el color del texto y
+`letters` es el tamaño de la letra, en partes de un renglón del juego: crece con la pantalla igual que él. Va con punto
+(`0.9`, no `0,9`): si no es un número mayor que 0, el registro lo dice y el campo queda con la letra del juego. La letra
+es la `font-family` del elemento, y el cursor y la selección se miden con ella. `color` es el color del texto y
 `caret-color` el del cursor; la selección es una banda de ese mismo color, tres veces más transparente. Sin
 `caret-color`, los dos van con el color del texto.
 
-El ancho que cuenta es el del elemento. En un campo de un renglón, un texto más largo corre para que el cursor quede
-siempre a la vista. En uno de varios (`data-attr-multiline` y `data-attr-row-height`, como el texto de una carta), los
-renglones los corta el juego con su letra: el que en la tuya no entra se escribe un poco más chico. Dejale lugar a la
-barra, si tiene. Lo que se puede escribir y lo que se manda no cambia.
+El ancho que cuenta es el del elemento, sin su `padding`, que separa el texto del borde.
+
+En un campo de un renglón, un texto más largo corre para que el cursor quede siempre a la vista. Para eso poné la
+columna donde lo empieza el juego (`…FirstColumn`) y el lugar del cursor (`…CaretPlace`, que vale también mientras el
+parpadeo lo apaga y `…CaretColumn` es -1): el texto se corre lo justo para que ese lugar entre con tu letra. Sin ellos,
+el cursor puede quedar afuera.
+
+En uno de varios (`data-attr-multiline` y `data-attr-row-height`, como el texto de una carta), los renglones los corta el
+juego con su letra: el que en la tuya no entra se escribe un poco más chico. Dejale lugar a la barra, si tiene.
+
+Lo que se puede escribir y lo que se manda no cambia.
 
 ## Ver los cambios
 
