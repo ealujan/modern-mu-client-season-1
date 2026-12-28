@@ -5,6 +5,7 @@
 #include "Items/HudItems.h"
 #include "Kernel/ItemState.h"
 #include "Kernel/OwnCharacterRecord.h"
+#include "Kernel/WindowLayouts.h"
 #include "Protocol/Messenger/Letters.h"
 #include "Render/CanvasTransform.h"
 #include "Render/TextureSlot.h"
