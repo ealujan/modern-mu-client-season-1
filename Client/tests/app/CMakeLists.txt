@@ -8,7 +8,7 @@ endif()
 mu_add_module_tests(
     OTHER_SYSTEM ${other_system_test}
     XOR_REMAP test_server_session_loopback.cpp test_server_session_xor_remap.cpp
-    EXCLUDE test_make_obfuscation.cpp test_interface_host.cpp)
+    EXCLUDE test_make_obfuscation.cpp test_interface_host.cpp test_host_devices.cpp)
 
 # MakeObfuscation() is the one MU_XOR_REMAP picked for Main: the test compiles the same source and expects its mask.
 mu_add_test(NAME test_make_obfuscation SOURCES test_make_obfuscation.cpp ${MU_MAKE_OBFUSCATION_SOURCE})
@@ -22,6 +22,9 @@ endif()
 # The reports' death tests start the Crashpad handler vcpkg installed.
 target_link_libraries(test_crash_reports PRIVATE CrashReports)
 target_compile_definitions(test_crash_reports PRIVATE MU_CRASHPAD_HANDLER_DIR="${MU_CRASHPAD_HANDLER_DIR}")
+
+# Main's own source, which no library holds.
+mu_add_test(NAME test_host_devices SOURCES test_host_devices.cpp ../../src/app/Main/HostDevices.cpp)
 
 # The game's interface host (Main/InterfaceHost.cpp) compiled into its test, with the skin build Main has: the repository's
 # folder with MU_SKIN_FOLDER, the skins inside the executable without it.
