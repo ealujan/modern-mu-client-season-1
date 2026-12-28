@@ -1,5 +1,5 @@
 file	function	canvas	address	note
-game/Hud/GameHud.cpp	DrawSand	stretch	0x622000	the sands and the smoke, over the whole screen
+game/Hud/WorldSands.cpp	DrawSand	stretch	0x622000	the sands and the smoke, over the whole screen
 game/Scenes/CharacterSelectScene.cpp	Background	caller	0x621b60	a helper: it draws on the canvas its caller set
 game/Scenes/CharacterSelectScene.cpp	CharacterSelectScene::DrawTheBackgrounds	scene	0x6219b0	the backgrounds behind the selection pass, across its width
 game/Scenes/LoginScene.cpp	Background	caller	0x621b60	a helper: it draws on the canvas its caller set

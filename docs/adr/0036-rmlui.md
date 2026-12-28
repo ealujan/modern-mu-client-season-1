@@ -428,8 +428,8 @@ local one is the shared build of 6.3; CI's static Linux triplet adds roughly the
   6.942 to 7.941 ms (+1.00), SDL GPU (lavapipe) 4.139 to 4.693 ms (+0.55). Accepted.
 
 - **Step 6, the closing (2026-12-28).** Every family is drawn by season1's documents. Step 6 is **not** done: of the six
-  points of its plan (`docs/superpowers/plans/2026-12-23-family-over-the-world.md`, "The end of step 6"), 1, 4 and 6
-  hold, 2 holds in part, and 3 and 5 are open.
+  points of its plan (`docs/superpowers/plans/2026-12-23-family-over-the-world.md`, "The end of step 6"), 1, 3, 4, 5 and
+  6 hold, and 2 holds in part.
   1. *After the scene only documents and 3D items draw, but for the sands and the smoke.* Holds for the scripted
      frames: every frame of a game scene's script (`GuiScene`, `support/GuiAudit.h`) and of the front end's
      (`FrontEndScene`) is audited, `GuiAuditTest` holds the audit, and `DocumentCoverageTest` makes every document of
@@ -440,14 +440,14 @@ local one is the shared build of 6.3; CI's static Linux triplet adds roughly the
      and Alt. The plan asked for both backends at 1920 x 1080, with the shop, a dialog, the guild and the options too.
      A letter was not opened, and three frames without an end of the scene were not audited. Apart from the audit, the
      captures of the last windows did not reach Crywolf's contract question, Chaos Castle or Devil Square.
-  3. *`Ui::GameHudContext` has no batch and no text drawer.* **Open:** it still holds them. That is Task 12 (branch
-     `claude/step6-context`), with no visible effect.
+  3. *`Ui::GameHudContext` has no batch and no text drawer.* Holds: it has the canvas, the measure of the texts and, for
+     the few pieces that draw with what the last one left, `Ui::FramePaint` (a color and a blend). No piece leaves the
+     batch in a state for the next any more, so the tests that compared that state with the recorded one are gone.
   4. *CI fails if a file of `game/` outside a list names `Render::SpriteBatch` or `ITextDrawer`.* Holds:
      `check_ported_drawing.py` with `ported-drawing.tsv`, held by `test_check_ported_drawing.py`.
-  5. *The list has only the exceptions.* **Open.** Its exceptions, which stay, are `Hud/GameHud.cpp` (the HUD's sands
-     and smoke), `Scenes/LoginScene.cpp` (the login's backgrounds and sands) and `Scenes/CharacterSelectScene.cpp` (the
-     selection's backgrounds): the world, not the interface. Its other rows are plumbing and dead drawing that leave
-     with point 3.
+  5. *The list has only the exceptions.* Holds: `Hud/WorldSands` (the HUD's sands and smoke), `Scenes/LoginScene.cpp`
+     (the login's backgrounds and sands) and `Scenes/CharacterSelectScene.cpp` (the selection's backgrounds): the world,
+     not the interface.
   6. *season1's README names every document with its piece and `contracts.md` every model.* Holds: the README's table,
      `OptionsPanelTest.ContractsFileListsTheModels` holds `contracts.md` to the models' bindings, and it has a section
      for each model the documents name (compared by hand on 2026-12-28).
