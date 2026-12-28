@@ -345,3 +345,13 @@ menu-grupo.png, menu-personaje.png, menu-inventario.png and menu-comandos.png ar
 menu-*-dorado.png are the same, lightened by a script.
 
 They carry no third party's art.
+
+-----------------------------------------------------------
+-----------------------------------------------------------
+---    Mouse cursor                                     ---
+-----------------------------------------------------------
+-----------------------------------------------------------
+
+cursor.png is composed by a script of this project (docs/superpowers/mockups/skin-ejemplo/cursor.py) from paintings made
+for this skin with FLUX.2 klein 4B (Black Forest Labs, Apache License 2.0). It carries no third party's art, nor the
+game's.
