@@ -828,8 +828,7 @@ Core::Expected<void, std::string> DrawThePortraitModel(LetterPortrait& portrait,
 
 namespace
 {
-// 0x497c22..0x497ca2: the black square and the logo.
-// Shows the frame or the icon, and keeps where the icon's zone is for the step.
+// 0x497c22..0x497ca2: shows the frame or the icon, and keeps where the icon's zone is for the step.
 void ShowThePieces(Ui::OldPortraitPart& part, const LetterPortraitDraw& draw)
 {
     if (!draw.showPieces)

@@ -247,9 +247,9 @@ void AtTheSelectionEscapeWindow(FrontEndScene& scene)
     ClickRect(scene, FrontEnd::LayoutSelectionBar(scene.Area()).menu, "Menu");
 }
 
-std::vector<EdgePress> EdgePressesOf(const EdgeControl& control)
+std::vector<FrontEndEdgePress> EdgePressesOf(const EdgeControl& control)
 {
-    std::vector<EdgePress> presses;
+    std::vector<FrontEndEdgePress> presses;
     struct Where
     {
         std::string_view name;

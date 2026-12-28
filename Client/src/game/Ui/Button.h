@@ -112,14 +112,8 @@ public:
 
     // +0xcc and +0xd0. An empty label is not drawn.
     void SetLabel(std::string label, ButtonColors colors);
-    // 0x63c710: with font DAT_05763560, the state's color and background 0, centered in the button's width (0x467060's
-    // mode 2). The y in 640 × 480 is ((h − cy) · 0.5 + y) / ry plus 0.5, or 1.5 pressed (+0xd8), truncated. The box, as
-    // wide as the button, starts at its x in 640 × 480 (DesignX), and 0x467060 places the text inside, in pixels
-    // (ITextDrawer::DrawColumns with CenterInBox): a label wider than the button is cut on both sides (Q-C710), and the
-    // background 0 does not show. Without a screen (a side at 0), nothing. Returns the color it drew with, or none if
-    // it did not draw: 0x63c710 leaves it as the text color (DAT_006c8e5c), and what is drawn next without setting
-    // another comes out with it (Q-C83).
-    // The colour DrawLabel leaves as the text colour (Q-C83), without drawing: none for an empty label or no screen.
+    // The colour that 0x63c710's draw of the label leaves as the text colour (DAT_006c8e5c, Q-C83), which what is drawn
+    // next without setting another comes out with: none for an empty label or no screen. Nothing is drawn here.
     [[nodiscard]] std::optional<Render::PackedColor> LabelColorLeft(Core::PixelSize screen) const;
 
 private:
