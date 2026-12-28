@@ -57,7 +57,6 @@ namespace
 {
 using Render::BlendMode;
 using Render::Text::FontKind;
-using Ui::WindowDrawing::DrawText;
 using Ui::WindowDrawing::SelectFont;
 
 // 0x656df0: the UI's mouse rectangle, 0xbe (+0x58) × 0x1b1, with mode 1.

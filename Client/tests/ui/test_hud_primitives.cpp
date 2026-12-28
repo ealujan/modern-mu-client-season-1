@@ -1,3 +1,4 @@
+#include "Render/DigitQuads.h"
 #include "Ui/HudPrimitives.h"
 
 #include "Core/PixelSize.h"
@@ -81,7 +82,7 @@ TEST(HudPrimitivesTest, TheNumberIsTheAgOfTheTrace)
 {
     SpriteBatch sprites;
     sprites.Begin(Screen1024);
-    const float end = Client::Ui::DrawNumber(sprites, 571.0f, 467.0f, 17749, 9.0f, 10.0f);
+    const float end = Client::Render::DrawDigits(sprites, Client::Ui::DigitsSlot, 571.0f, 467.0f, 17749, 9.0f, 10.0f);
 
     constexpr std::array<std::array<float, 3>, 5> Trace{{{877.600037f, 892.000061f, 0.0625f},
                                                          {887.679993f, 902.080017f, 0.4375f},
@@ -113,7 +114,7 @@ TEST(HudPrimitivesTest, TheMinusIsTheDigitMinusThree)
 {
     SpriteBatch sprites;
     sprites.Begin(Screen640);
-    static_cast<void>(Client::Ui::DrawNumber(sprites, 100.0f, 50.0f, -12, 8.0f, 9.0f));
+    static_cast<void>(Client::Render::DrawDigits(sprites, Client::Ui::DigitsSlot, 100.0f, 50.0f, -12, 8.0f, 9.0f));
 
     ASSERT_EQ(sprites.Vertices().size(), 18u);
     EXPECT_EQ(CornersOf(sprites, 0).first.u, -0.1875f);

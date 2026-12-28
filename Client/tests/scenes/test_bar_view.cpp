@@ -1,3 +1,4 @@
+#include "Render/DigitQuads.h"
 #include "Hud/BarView.h"
 
 #include "Core/Expected.h"
@@ -842,7 +843,7 @@ TEST_F(BarViewTest, ACommandNumberOfMinusOneIsDrawn)
     SpriteBatch expected;
     expected.Begin(Screen640);
     expected.SetColor(Client::Render::Color{1.0f, 0.9f, 0.8f, 1.0f});
-    Client::Ui::DrawNumber(expected, 308.0f, 470.0f, -1, 9.0f, 10.0f);
+    Client::Render::DrawDigits(expected, Client::Ui::DigitsSlot, 308.0f, 470.0f, -1, 9.0f, 10.0f);
     ASSERT_FALSE(expected.Vertices().empty());
     ASSERT_EQ(documents.layers.size(), 4u);
     const std::vector<Client::Tests::DocumentQuad>& front = documents.layers.back().quads;
