@@ -320,12 +320,14 @@ std::vector<glm::vec4> ColorsOf(const DrawnWindow& drawn)
     return colors;
 }
 
-// Where the game's draw holds a box: inside the sides of `screen` and over the bar (BoxedQuad).
+// Inside the sides of `screen`, over the row where the game's draw holds a box (BoxedQuad) and over the Hud's bar.
 Box HeldInsideOf(Core::PixelSize screen)
 {
     constexpr int BarRows = 47;
-    return {0.0f, 0.0f, static_cast<float>(screen.width),
-            static_cast<float>(screen.height - screen.height * BarRows / Render::ReferenceWidth)};
+    constexpr float BarTop = 432.0f;
+    const auto gamesLimit = static_cast<float>(screen.height - screen.height * BarRows / Render::ReferenceWidth);
+    const float bar = Render::ScreenLayout::For(screen).Transform(Render::Canvas::Hud).Y(BarTop);
+    return {0.0f, 0.0f, static_cast<float>(screen.width), std::min(gamesLimit, bar)};
 }
 
 // `bubble` with its corner at (`left`, `top`), each box held as the game's are.

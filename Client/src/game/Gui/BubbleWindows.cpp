@@ -13,10 +13,12 @@
 #include "Render/CanvasTransform.h"
 #include "Render/GuiDrawList.h"
 #include "Render/OriginalQuad.h"
+#include "Render/ScreenLayout.h"
 #include "Render/SpriteVertex.h"
 #include "Render/Text/TextLayout.h"
 
 #include <algorithm>
+#include <cmath>
 #include <format>
 #include <memory>
 #include <string>
@@ -141,7 +143,17 @@ BubbleFields BoxesOf(const Chat::BubbleView& bubble)
     return fields;
 }
 
-// `bubble`'s place, and the one that BoxedQuad's rule for a box gives to all its `boxes` as one.
+// The pixel row where the bar starts: 48 units of the Hud canvas, under the world's pass (0x620db0(0, 0, w, 432)).
+int BarTopOf(Core::PixelSize screen)
+{
+    constexpr float BarTop = 432.0f;
+    const Render::CanvasTransform hud = Render::ScreenLayout::For(screen).Transform(Render::Canvas::Hud);
+    return static_cast<int>(std::floor(hud.Y(BarTop)));
+}
+
+// `bubble`'s place, and the one that BoxedQuad's rule for a box gives to all its `boxes` as one. For the bar that rule
+// leaves 47 640ths of the screen's height, less than the 48 480ths it has while the Hud fills the screen: the bubble
+// stops over both.
 BubblePlaceFields PlaceOf(const Chat::BubbleView& bubble, const std::vector<BubbleBoxFields>& boxes,
                           Core::PixelSize screen)
 {
@@ -157,10 +169,11 @@ BubblePlaceFields PlaceOf(const Chat::BubbleView& bubble, const std::vector<Bubb
     const Render::OriginalQuad held =
         Render::Text::BoxedQuad(bubble.left, bubble.top + first, bubble.width, end - first, clampY, screen);
     const int heldLeft = static_cast<int>(held.x);
+    const int heldTop = static_cast<int>(held.y) - first;
     return {.left = bubble.left,
             .top = bubble.top,
             .heldLeft = heldLeft,
-            .heldTop = static_cast<int>(held.y) - first,
+            .heldTop = clampY ? std::min(heldTop, BarTopOf(screen) - end) : heldTop,
             .rightRoom = screen.width - heldLeft - bubble.width};
 }
 
