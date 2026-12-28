@@ -63,6 +63,8 @@ constexpr std::array<Core::PixelSize, 6> Screens{
 constexpr std::array<int, 3> Percents{100, 75, 150};
 // In pixels, how far a letter or a caret may be from its place: that falls on a whole one, and a j begins before it.
 constexpr float Rounding = 1.5f;
+// Between a field's edges and what it shows, in units.
+constexpr float Margin = 2.0f;
 constexpr std::string_view Accents = "Ação, señor: ¿vamos à maçã com você?";
 
 int GameRowsOn(const Render::ScreenLayout& layout)
@@ -398,10 +400,9 @@ TEST(ExampleFieldsTest, TheCaretAndTheSelectionAreMeasuredInTheSkinsLetters)
 TEST(ExampleFieldsTest, ALongTextRunsSoThatTheCaretIsInSight)
 {
     constexpr int Length = 60;
-    // The text stops short of the game's field, whose edge the well is drawn on.
-    constexpr float RoomAtTheEnd = 2.0f;
     Box field = BoxOf(Ui::ChatMessageBox);
-    field.right -= RoomAtTheEnd;
+    field.left += Margin;
+    field.right -= Margin;
     for (const char letter : {'W', 'i'})
     {
         const std::string text(static_cast<std::size_t>(letter == 'W' ? Length : 4 * Length), letter);
@@ -548,12 +549,12 @@ TEST(ExampleFieldsTest, ATextThatRanFollowsTheScreensSize)
     }
 }
 
-// Each field's text ends inside the well that the skin draws around it, with some room before its edge.
+// Each field's text stays inside the well that the skin draws around it, with some room before its edges.
 TEST(ExampleFieldsTest, ALongTextAndItsCaretEndInsideTheirWell)
 {
     constexpr int Length = 60;
-    constexpr float Room = 1.0f;
-    constexpr float RoomAtTheStart = 0.5f;
+    constexpr float Room = 1.5f;
+    constexpr float RoomAtTheStart = 3.0f;
     constexpr float CaretsRed = 0xf0 / 255.0f;
     constexpr float CaretsGreen = 0xd3 / 255.0f;
     const std::string text(static_cast<std::size_t>(Length), 'W');
@@ -660,13 +661,14 @@ TEST(ExampleFieldsTest, ALettersRowsAreWholeInTheirBoxAndApart)
                 ASSERT_EQ(drawn.letters.size(), rows);
                 EXPECT_FALSE(drawn.inTheGamesLetters);
                 EXPECT_EQ(drawn.Glyphs(), LettersOf(view.text) - (rows - 1));
-                const auto left = static_cast<float>(edit.base.x);
+                const float left = static_cast<float>(edit.base.x) + Margin;
                 const auto top = static_cast<float>(edit.base.y);
                 const float height = fields.Pixels(static_cast<float>(rowHeight));
                 for (std::size_t row = 0; row < rows; ++row)
                 {
                     const float rowTop = top + static_cast<float>(row) * height;
-                    const Box place{left, rowTop, left + static_cast<float>(edit.base.width) - 15.0f, rowTop + height};
+                    const Box place{left, rowTop, left + static_cast<float>(edit.base.width) - 15.0f - 2.0f * Margin,
+                                    rowTop + height};
                     EXPECT_TRUE(IsInside(drawn.letters[row].box, place, fields.Pixels(Rounding)))
                         << row << ": " << ::testing::PrintToString(drawn.letters[row].box) << " in "
                         << ::testing::PrintToString(place);
