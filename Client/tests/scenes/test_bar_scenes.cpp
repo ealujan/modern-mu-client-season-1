@@ -1,5 +1,6 @@
 #include "test_game_t16_support.h"
 
+#include "Chat/ChatRuntime.h"
 #include "Core/PixelSize.h"
 #include "Gui/BarWindows.h"
 #include "Gui/GuiHost.h"
@@ -14,6 +15,8 @@
 #include "Scenes/GameScene.h"
 #include "Scenes/SceneContext.h"
 #include "Session/GamePanelSet.h"
+#include "Session/RuntimeStates.h"
+#include "Ui/ChatLog.h"
 #include "Ui/GameUiState.h"
 #include "Ui/PanelRegistry.h"
 #include "support/Bytes.h"
@@ -449,6 +452,14 @@ protected:
     {
         return "ejemplo";
     }
+
+    // Whether the log says it. The example draws the log with its own letter, so the frame's line, which has the texts
+    // in the game's, does not.
+    [[nodiscard]] bool FriendsNeedALevel() const
+    {
+        return std::ranges::any_of(m_world->States().chat.log.entries, [](const Client::Ui::ChatEntry& entry)
+                                   { return entry.text.find("level 6 para usar a funcao 'Meu") != std::string::npos; });
+    }
 };
 
 // What a recorded line holds of what a press does: the panels open after its step, and what went to the GameServer.
@@ -485,17 +496,16 @@ TEST_F(ExampleBarScenesTest, TheExamplesButtonsOpenTheirWindows)
     }};
     ASSERT_EQ(BarDocumentsOpen(), 2U);
 
+    // At level 1 the friends button only answers that they need level 6.
+    bool answered = false;
     for (const ScenePress& press : buttons)
     {
         const std::vector<std::string> played = Play(press);
         ASSERT_EQ(played.size(), 3U);
         EXPECT_EQ(WhatItDid(played[1]), RecordedWhatItDid(std::format("{} down", press.note))) << press.note;
         EXPECT_EQ(WhatItDid(played[2]), RecordedWhatItDid(std::format("{} up", press.note))) << press.note;
-        // At level 1 the friends button only answers that they need level 6, in two lines of the log.
-        if (press.note == "friends")
-        {
-            EXPECT_NE(played[1].find("level 6 para usar a funcao 'Meu"), std::string::npos) << played[1];
-        }
+        answered = answered || press.note == "friends";
+        EXPECT_EQ(FriendsNeedALevel(), answered) << press.note;
     }
 }
 
