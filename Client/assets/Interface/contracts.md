@@ -2446,7 +2446,7 @@ Notes:
   `apretado`. `question` is the contract's: the No (`firstButton`) and the Yes (`secondButton`), or the OK alone
   (`firstButton`).
 - `contractTint` and `contractBlend` are the color and the blend (`alpha`, `opaque` or `additive`) that the
-  contract finds in the batch and draws with, and `contractFont` the font in the DC.
+  piece before the contract left and it draws with, and `contractFont` the font in the DC.
 - Zones: the state's `aceptar` (the results' button); the contract's `no`, `si` and `aceptar`. The game tests
   them without their edges, and a box a document lacks stays the original's.
 

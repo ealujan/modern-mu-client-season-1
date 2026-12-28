@@ -124,7 +124,6 @@ Ui::GameHudContext HudContextOf(GameFrame& frame, const Kernel::GameProjection* 
         .cellXDepth = hero.cellXAccesses,
         .cellYDepth = hero.cellYAccesses,
         .hud = frame.context.world->Hud(),
-        .crywolfSandOverlay = frame.context.world->Crywolf().sandOverlay,
         .sound = frame.context.world->LastSoundId(),
         .soundRequest = [&world = *frame.context.world](Audio::SoundId sound) { world.RequestSound(sound); },
         .projection = projection,
@@ -340,7 +339,7 @@ StageResult DrawTheHover(GameInterface& ui)
 StageResult DrawTheHud(GameInterface& ui)
 {
     // 0x637660: 0x5a7320(1), the HUD, with 0x7d36899 at 0. Its sands (0x5a7520) go in the frame's batch.
-    Hud::DrawTheSands(ui.frame.canvas->sprites, ui.hud);
+    Hud::DrawTheSands(ui.frame.canvas->sprites, ui.hud, ui.hud.world.Crywolf().sandOverlay);
     return Then(Hud::DrawTheHud(ui.hud, ui.states));
 }
 
@@ -367,8 +366,8 @@ PortraitDrawer PortraitDrawerOf(const GameFrame& frame,
     };
 }
 
-// Each old window at its turn: its document where it has one, between the batch's flushes (the ported 2D before it,
-// and what follows after it). Without documents (a scene without a skin) nothing is shown.
+// Each old window at its turn: its document where it has one, over what came before it and under what follows. Without
+// documents (a scene without a skin) nothing is shown.
 std::function<void(const Ui::OldWindowView&)> ShowTheOldWindow(GameFrame& frame)
 {
     return [&frame](const Ui::OldWindowView& view)
@@ -523,8 +522,8 @@ constexpr std::array<FrameStage<GameInterface>, 15> InterfaceStages{{
     {"dialog item", 0x6376dc, &DrawnOn<Canvas::Hud, &DrawTheDialogItem>},
     {"cursor again", 0x6376e1, &DrawnOn<Canvas::Projected, &DrawTheCursor>},
 }};
-// 0x5a9ddb: the bar's friends icons, between barra.rml and barra-frente.rml, shown by their document on the Hud canvas
-// (the batch is the bar's, in alpha); without documents nothing is shown. `frame` and `canvas` outlive the ports.
+// 0x5a9ddb: the bar's friends icons, between barra.rml and barra-frente.rml, shown by their document on the Hud canvas;
+// without documents nothing is shown. `frame` and `canvas` outlive the ports.
 Hud::FriendIconsPorts FriendIconsPortsOf(GameFrame& frame, Render::Frame::SceneCanvas& canvas)
 {
     return Hud::FriendIconsPorts{.show = [&frame, &canvas](const Ui::FriendIconsView& icons)

@@ -17,8 +17,8 @@
 #include <utility>
 
 // The pet window's and the raven label's documents (interface step 6): opened at Enter, closed at Leave, with their
-// port for the HUD. Each layer is shown on its canvas at the pet's turn, and in a draw it is drawn there, after the
-// batch with the ported 2D before it and before what follows. A layer with nothing to show is not shown.
+// port for the HUD. Each layer is shown on its canvas at the pet's turn, and in a draw it is drawn there, over what
+// came before it and under what follows. A layer with nothing to show is not shown.
 namespace Client::Scenes
 {
 namespace

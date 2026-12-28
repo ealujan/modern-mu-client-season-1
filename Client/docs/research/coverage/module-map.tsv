@@ -1918,8 +1918,8 @@ game/Gui/OptionsTarget.h	27	game/Gui	game/Gui	high	the port the options panel ap
 game/Gui/WorldOptions.cpp	103	game/Gui	game/Gui	high	the options panel's targets over the world and over a scene's own options
 game/Gui/WorldOptions.h	71	game/Gui	game/Gui	high	the options panel's targets over the world and over a scene's own options
 game/Hud/BarView.h	165	game/Hud	game/Hud	high	the bottom bar as plain data that the HUD fills, and the ports to its documents (bar Task 4)
-game/Hud/HeroNoticesBatch.cpp	47	game/Hud	game/Hud	high	the batch the status icons, the warnings and the macro time leave behind (chat Task 9)
-game/Hud/HeroNoticesBatch.h	16	game/Hud	game/Hud	high	the batch the status icons, the warnings and the macro time leave behind (chat Task 9)
+game/Hud/HeroNoticesPaint.cpp	47	game/Hud	game/Hud	high	the color and the blend that the status icons, the warnings and the macro time leave (chat Task 9)
+game/Hud/HeroNoticesPaint.h	16	game/Hud	game/Hud	high	the color and the blend that the status icons, the warnings and the macro time leave (chat Task 9)
 game/Gui/InventoryWindows.cpp	298	game/Gui	game/Gui	high	the inventory's two skin documents over one model "inventory" (a Hud::InventoryView) and their zones
 game/Gui/GridNumbersWindows.cpp	79	game/Gui	game/Gui	high	the skin document of the other grids' numbers over one model "gridNumbers" (a Hud::GridNumbersView) (shop Task 3)
 game/Gui/NpcShopWindows.cpp	122	game/Gui	game/Gui	high	the skin document of the NPC shop over one model "shop" (an Npc::ShopView) (shop Task 6)

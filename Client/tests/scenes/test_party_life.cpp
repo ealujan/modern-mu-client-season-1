@@ -241,7 +241,6 @@ protected:
                                            .cellXDepth = hero.cellXAccesses,
                                            .cellYDepth = hero.cellYAccesses,
                                            .hud = game->world.Hud(),
-                                           .crywolfSandOverlay = game->world.Crywolf().sandOverlay,
                                            .sound = m_sound,
                                            .projection = m_projection ? &*m_projection : nullptr,
                                            .canvas = m_sprites.ActiveCanvas(),

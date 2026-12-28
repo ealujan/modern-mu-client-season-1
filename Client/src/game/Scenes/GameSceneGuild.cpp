@@ -15,8 +15,8 @@
 #include <utility>
 
 // The guild's documents (interface step 6, family 4b): opened at Enter, closed at Leave, with their ports for the HUD.
-// Each layer is shown on its canvas at its point of the frame, and in a draw its document is drawn there, after the
-// batch with the ported 2D before it and before what follows.
+// Each layer is shown on its canvas at its point of the frame, and in a draw its document is drawn there, over what
+// came before it and under what follows.
 namespace Client::Scenes
 {
 namespace

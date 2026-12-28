@@ -90,9 +90,9 @@ struct RecordedCase
 // <width>x<height> and the name), "quad" (its GUI blend, its color's four channels, its four corners' x, y up, u and v
 // and its texture, "-" for none) and "leaves" (the paint: the color's four channels, the blend, and the alpha test and
 // the texture switch that nothing takes). A line end of \r\n reads as \n, and a line that starts with # or is empty is
-// skipped. Cases come
-// back in the order they were written; a quad is six vertices in the batch's fan order. A record the format does not
-// know, a quad before any layer, a token that is not eight hex digits and a short record each fail the test.
+// skipped. Cases come back in the order they were written; a quad is six vertices in the batch's fan order. A record
+// the format does not know, a quad before any layer, a token that is not eight hex digits and a short record each fail
+// the test.
 [[nodiscard]] std::vector<RecordedCase> ReadRecordedCases(const std::filesystem::path& path);
 // The names, the screens and the vertices: a paint is only read. A quad that the format would write lossily (six
 // vertices that are not one quad's fan, or that differ in color, texture or blend) fails the test.

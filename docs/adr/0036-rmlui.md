@@ -131,9 +131,9 @@ The plan's Steps 2 and 3 built on it: the base that draws and the options panel.
   `agregar-amigo.rml`, `amigos.rml`, `charla.rml`, `carta-leer.rml`, `carta-escribir.rml`, `lista-ventanas.rml`,
   `amigos-barra.rml`) over one model `oldWindows`; the ported drawing (`OldWindowViewDrawing` and the friends and letters
   drawings) is deleted. `test_friend_pixels` proves it for every recorded state (the windows and 288 icon cases):
-  the art pixel for pixel offscreen, 0 px on OpenGL and SDL GPU at 1024x768 and 1920x1080 for every recorded state; the texts vertex by vertex (`ExpectTheSameVertices`), each pinned by a hash of its pixels (the offscreen pixel test draws both sides' texts from the document's own textures, so the hash is what pins the raster). The stage and the tests show a window through one function (`OldWindowDocuments::Present`), which leaves
-  the batch as the ported window did whether or not its document drew, so the next ported piece finds the state it
-  found. Colours: the window list's background, edges and stripes are kinds in RCSS and its blink a number (`mu-rect`'s
+  the art pixel for pixel offscreen, 0 px on OpenGL and SDL GPU at 1024x768 and 1920x1080 for every recorded state; the texts vertex by vertex (`ExpectTheSameVertices`), each pinned by a hash of its pixels (the offscreen pixel test draws both sides' texts from the document's own textures, so the hash is what pins the raster). The stage and the tests show a window through one function (`OldWindowDocuments::Present`), which draws
+  it over what came before it in the frame. Until step 6 closed it also left the batch as the ported window did, for the
+  ported piece that came next. Colours: the window list's background, edges and stripes are kinds in RCSS and its blink a number (`mu-rect`'s
   `alpha`); a text's colour is data, the one the original's DC held for that row (not a closed set), and a skin recolours
   a kind of text with `mu-tint`. There are two scroll-bar templates, `s1-barra-lista` (the guild's, with its box) and
   `s1-barra-vieja` (the old windows', with the blend of each piece as the game worked it out); the README says why.

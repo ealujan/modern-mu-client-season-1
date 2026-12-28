@@ -27,7 +27,7 @@ Render::CanvasTransform RightCanvasOf(const GameFrame& frame)
 }
 
 // A layer of the inventory at its point of the frame: the view shown on the Right canvas and, in a draw, its document
-// drawn there, after the batch with the ported 2D before it and before what follows.
+// drawn there, over what came before it and under what follows.
 void ShowTheInventoryLayer(const GameFrame& frame, GameGui::InventoryWindows& windows, Hud::InventoryLayer layer,
                            const Hud::InventoryView& view)
 {

@@ -2,7 +2,6 @@
 
 #include "Core/Expected.h"
 #include "GameApi.h"
-#include "Render/SpriteVertex.h"
 
 #include <cstdint>
 #include <string>
@@ -22,23 +21,20 @@ struct GameHudContext;
 namespace Client::Tooltips
 {
 
-// What colors a floor item's name: a skin's kind. A set item's is a white tint, with green letters on its own blue
-// background.
+// What colors a floor item's name (0x5ba790's glColor3f): a skin's kind. A set item's is a white tint, with green
+// letters on its own blue background.
 enum class FloorNameKind : std::uint8_t
 {
     White,
-    Gold,
-    Archangel,
-    Excellent,
+    Gold,      // almost every case
+    Archangel, // 0x5bb51f, the archangel's weapons
+    Excellent, // 0x5bb489
     LevelZero,
-    LowLevel,
-    MiddleLevel,
-    HighLevel,
-    SetItem
+    LowLevel,    // 1 and 2
+    MiddleLevel, // 3 and 4
+    HighLevel,   // 0x5bb50e: 5 and 6, or with options
+    SetItem      // 0x5bb55e
 };
-
-// The glColor3f of a kind.
-[[nodiscard]] GAME_API Render::Color FloorNameTint(FloorNameKind kind);
 
 struct FloorNameView
 {

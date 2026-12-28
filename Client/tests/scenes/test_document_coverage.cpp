@@ -565,14 +565,17 @@ public:
     [[nodiscard]] std::size_t SandsOfTheLastFrame() const
     {
         const RecordedFrame& frame = m_target.frames.back();
-        std::size_t sands = 0;
-        for (std::size_t index = frame.sceneEnd.value_or(0); index < frame.events.size(); ++index)
-        {
-            const FrameEvent& event = frame.events[index];
-            sands += event.kind == FrameEvent::Kind::Quad && event.texture && IsASand(*event.texture) ? std::size_t{1}
-                                                                                                      : std::size_t{0};
-        }
-        return sands;
+        return SandsIn(frame, frame.events.size());
+    }
+    // The ones drawn before any document of the frame's interface: the HUD's are over them.
+    [[nodiscard]] std::size_t SandsUnderTheInterface() const
+    {
+        const RecordedFrame& frame = m_target.frames.back();
+        const auto after = static_cast<std::ptrdiff_t>(frame.sceneEnd.value_or(0));
+        const auto firstDocument =
+            std::find_if(frame.events.begin() + after, frame.events.end(),
+                         [](const FrameEvent& event) { return event.kind == FrameEvent::Kind::GuiFlush; });
+        return SandsIn(frame, static_cast<std::size_t>(firstDocument - frame.events.begin()));
     }
     // With a potion in it, whose model is drawn over its document.
     void OpenTheInventory()
@@ -605,6 +608,18 @@ protected:
     }
 
 private:
+    // The quads of the sands from the end of the scene to the event `end`.
+    [[nodiscard]] static std::size_t SandsIn(const RecordedFrame& frame, std::size_t end)
+    {
+        std::size_t sands = 0;
+        for (std::size_t index = frame.sceneEnd.value_or(0); index < end; ++index)
+        {
+            const FrameEvent& event = frame.events[index];
+            sands += event.kind == FrameEvent::Kind::Quad && event.texture && IsASand(*event.texture) ? std::size_t{1}
+                                                                                                      : std::size_t{0};
+        }
+        return sands;
+    }
     [[nodiscard]] static bool IsASand(Render::TextureSlot slot)
     {
         return std::ranges::any_of(Assets::SandTextureSet,
@@ -624,6 +639,7 @@ TEST(DocumentCoverageTest, TarkansSandsGoWithTheInventoryOpen)
     scene.Run("inventory");
 
     EXPECT_EQ(scene.SandsOfTheLastFrame(), Assets::SandTextureSet.size());
+    EXPECT_EQ(scene.SandsUnderTheInterface(), Assets::SandTextureSet.size());
     EXPECT_TRUE(ledger.Drawn().contains("inventario"));
     scene.End();
 }

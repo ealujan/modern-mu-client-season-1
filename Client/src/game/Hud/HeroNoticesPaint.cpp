@@ -1,4 +1,4 @@
-#include "Hud/HeroNoticesBatch.h"
+#include "Hud/HeroNoticesPaint.h"
 
 #include "Ui/FramePaint.h"
 #include "Hud/HeroNoticesView.h"

@@ -19,9 +19,9 @@ struct SceneCanvas;
 } // namespace Client::Render::Frame
 
 // The bubbles' and the shop signs' documents in the game scene's draw (interface step 6, family 5): while one lives,
-// their ports show and draw them on the canvas the batch is on, after the 2D before them and before what follows; the
-// signs in the colour and the blend that the last piece left (Ui::FramePaint). Without windows (no GUI host), nothing
-// is drawn.
+// their ports show and draw them on the HUD's canvas (Ui::GameHudContext), over what came before them and under what
+// follows; the signs in the colour and the blend that the last piece left (Ui::FramePaint). Without windows (no GUI
+// host), nothing is drawn.
 namespace Client::Scenes
 {
 class ScopedHeadPorts

@@ -274,7 +274,7 @@ TEST_F(WorldLabelViewsTest, EachKindHasItsOwnColour)
     std::set<std::tuple<float, float, float, std::uint32_t, std::uint32_t>> colours;
     for (const FloorNameKind kind : Kinds)
     {
-        const Render::Color tint = Tooltips::FloorNameTint(kind);
+        const Render::Color tint = Client::Tests::FloorNameTint(kind);
         const Render::Text::TextColors text = Client::Tests::FloorNameColors(kind);
         colours.insert({tint.red, tint.green, tint.blue, Render::BitsOf(text.text), Render::BitsOf(text.background)});
     }
@@ -297,7 +297,7 @@ TEST_F(WorldLabelViewsTest, TheLastNamesKindIsTheRecordedColour)
                                                 { return each.name == one.state.name && each.screen == one.screen; });
         ASSERT_NE(drawn, recorded.end());
         ASSERT_FALSE(drawn->vertices.empty());
-        const Render::Color tint = Tooltips::FloorNameTint(one.labels.names.floor.back().kind);
+        const Render::Color tint = Client::Tests::FloorNameTint(one.labels.names.floor.back().kind);
         const std::array<std::uint32_t, 4> expected{
             std::bit_cast<std::uint32_t>(tint.red), std::bit_cast<std::uint32_t>(tint.green),
             std::bit_cast<std::uint32_t>(tint.blue), std::bit_cast<std::uint32_t>(tint.alpha)};

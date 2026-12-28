@@ -331,7 +331,6 @@ Core::Expected<RowsStart, std::string> FillTheWarningHead(Fill& fill, std::int32
     {
         const int titleY = top + MixTitleDrop;
         fill.context.hud.dcFont = Render::Text::FontKind::Bold;
-        fill.view.leftKind = "amarillo";
         auto title = TheMixTitle(fill);
         if (!title.HasValue())
             return Core::Unexpected(std::move(title).Error());
@@ -361,8 +360,8 @@ Core::Expected<void, std::string> FillTheWarningRows(Fill& fill, std::int32_t id
     int y = start.Value().y;
     for (std::int32_t row = 0; row < box.lineCount; ++row, y += Ui::DialogLineStep)
     {
+        // It sets the DC's font, which the row is measured with.
         const std::string_view kind = KindOfTheWarningRow(fill, choice, row);
-        fill.view.leftKind = kind;
         AddCenteredRow(fill, start.Value().x, y, Ui::DialogRow(box, static_cast<std::size_t>(row)), kind);
     }
     return {};
@@ -373,7 +372,6 @@ void FillTheBlessRows(Fill& fill)
 {
     const Ui::DialogBoxState& box = fill.context.world.DialogBox();
     fill.context.hud.dcFont = Render::Text::FontKind::Bold;
-    fill.view.leftKind = "amarillo";
     int y = LowerYesNoTextY;
     for (std::int32_t row = 0; row < box.lineCount; ++row, y += Ui::DialogLineStep)
         AddCenteredRow(fill, CenterX, y, Ui::DialogRow(box, static_cast<std::size_t>(row)), "amarillo");

@@ -99,7 +99,7 @@ Render::CanvasTransform HudCanvasOf(const GameFrame& frame)
 }
 
 // A layer of the bar at its point of the frame: the view shown on the Hud canvas and, in a draw, its document drawn
-// there, after the batch with the ported 2D before it and before what follows.
+// there, over what came before it and under what follows.
 void ShowTheBarLayer(const GameFrame& frame, GameGui::BarWindows& bar, Hud::BarLayer layer, const Hud::BarView& view)
 {
     const Render::CanvasTransform hud = HudCanvasOf(frame);

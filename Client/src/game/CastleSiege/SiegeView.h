@@ -1,7 +1,7 @@
 #pragma once
 
+#include "Render/BlendMode.h"
 #include "Render/PackedColor.h"
-#include "Render/SpriteBatch.h"
 #include "Render/Text/FontSet.h"
 #include "Ui/HelpView.h"
 

@@ -611,7 +611,6 @@ void DrawTheCrowdInto(HudScene& scene, Render::SpriteBatch& into, Render::Frame:
                              .cellXDepth = context.cellXDepth,
                              .cellYDepth = context.cellYDepth,
                              .hud = context.hud,
-                             .crywolfSandOverlay = context.crywolfSandOverlay,
                              .sound = context.sound,
                              .canvas = into.ActiveCanvas(),
                              .measure = text,

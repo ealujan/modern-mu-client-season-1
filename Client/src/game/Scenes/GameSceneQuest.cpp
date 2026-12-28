@@ -19,7 +19,7 @@
 
 // The quest window's document (interface step 6): opened at Enter, closed at Leave, with its port for the HUD. It is
 // shown at the quest's turn, before the 3D pass reads the column of the asked items, and in a draw it is drawn there,
-// after the batch with the ported 2D before it and before what follows. With no window and no button it is not shown.
+// over what came before it and under what follows. With no window and no button it is not shown.
 namespace Client::Scenes
 {
 namespace

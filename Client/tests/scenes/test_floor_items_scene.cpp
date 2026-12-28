@@ -809,7 +809,6 @@ protected:
                                           .cellXDepth = m_cellX,
                                           .cellYDepth = m_cellY,
                                           .hud = m_hud,
-                                          .crywolfSandOverlay = m_sand,
                                           .sound = m_sound,
                                           .canvas = stage.sprites.ActiveCanvas(),
                                           .measure = stage.text,
