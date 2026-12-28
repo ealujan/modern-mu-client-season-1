@@ -10,6 +10,7 @@
 #include "Render/CanvasTransform.h"
 #include "Render/CanvasScope.h"
 #include "Render/Text/FontSet.h"
+#include "Render/Text/IGlyphRasterizer.h"
 #include "Render/Text/TextStyle.h"
 #include "Render/PackedColor.h"
 #include "support/RecordingTextDrawer.h"
@@ -21,6 +22,7 @@
 #include <iterator>
 #include <optional>
 #include <string>
+#include <string_view>
 #include <vector>
 
 using Client::Render::PackedColor;
@@ -35,6 +37,7 @@ using Client::Crt::CrtRandom;
 using Client::Render::SpriteBatch;
 using Client::Render::Text::FontKind;
 using Client::Render::Text::TextColors;
+using Client::Render::Text::TextExtent;
 using Client::Tests::RecordingTextDrawer;
 using Client::Ui::SlideBanner;
 using Client::Ui::SlideDrawContext;
@@ -48,6 +51,18 @@ constexpr std::size_t SpacesAt640 = 106;
 constexpr float MaxOpacity = 205.0f;
 // More draws than any pace takes to fade in.
 constexpr int ManyDraws = 100;
+
+// Letters whose width a change of screen changes.
+class SizedLetters final : public Client::Render::Text::ITextMeasure
+{
+public:
+    int width = RecordingTextDrawer::LetterWidth;
+
+    [[nodiscard]] TextExtent Measure(FontKind /*font*/, std::string_view text) const override
+    {
+        return {.width = static_cast<int>(text.size()) * width, .height = 2 * width};
+    }
+};
 
 class SlideBannerTest : public ::testing::Test
 {
@@ -67,11 +82,12 @@ protected:
     std::vector<Client::Ui::SlideQueueView> m_shown;
     std::int32_t m_mouseX = 700;
     std::int32_t m_mouseY = 0;
+    const Client::Render::Text::ITextMeasure* m_measure = &m_text;
 
     [[nodiscard]] bool Step(std::uint32_t now, PixelSize screen = Screen640)
     {
         return Client::Ui::StepTheSlides(
-                   m_banner, SlideStepContext{.measure = &m_text, .dcFont = m_dcFont, .screen = screen, .now = now})
+                   m_banner, SlideStepContext{.measure = m_measure, .dcFont = m_dcFont, .screen = screen, .now = now})
             .HasValue();
     }
 
@@ -81,7 +97,7 @@ protected:
         m_view = {};
         const bool filled = Client::Ui::FillTheSlides(m_banner,
                                                       SlideDrawContext{.canvas = m_sprites.ActiveCanvas(),
-                                                                       .measure = m_text,
+                                                                       .measure = *m_measure,
                                                                        .dcFont = m_dcFont,
                                                                        .textColors = m_colors,
                                                                        .mouseX = m_mouseX,
@@ -443,6 +459,56 @@ TEST_F(SlideBannerTest, TheNoticeIsOutWhenItsQueueIsEmpty)
     ASSERT_EQ(m_view.queues.size(), 1U);
     EXPECT_FALSE(m_view.queues[0].textShown);
     EXPECT_TRUE(m_view.queues[0].notice.empty());
+}
+
+// A change of screen in the middle of a notice changes the letters: it goes on from the same place and is out, no
+// sooner and no later, when the queue has nothing left.
+TEST_F(SlideBannerTest, AChangeOfScreenKeepsTheNoticesPlaceAndItsEnd)
+{
+    constexpr int Small = 6;
+    constexpr int Big = 12;
+    constexpr PixelSize Screen1280{1280, 960};
+    struct Change
+    {
+        int from;
+        int to;
+        PixelSize before;
+        PixelSize after;
+    };
+    for (const Change& change : {Change{Small, Big, Screen640, Screen1280}, Change{Big, Small, Screen1280, Screen640}})
+    {
+        SCOPED_TRACE(change.to);
+        SizedLetters letters;
+        letters.width = change.from;
+        m_measure = &letters;
+        m_sprites.Begin(change.before);
+        Client::Ui::ResetTheSlideQueues(m_banner, 0);
+        Client::Ui::QueueTheSlide(m_banner, 1, 0, "Atenção: não saia", 1, 2.0f, PackedColor{0xffffffffu});
+        ASSERT_TRUE(Step(0, change.before));
+        while (m_banner.normal.text.size() > SpacesAt640 / 2)
+            ASSERT_TRUE(Draw());
+        const float before = m_view.queues[0].run;
+        ASSERT_GT(before, 40.0f);
+        ASSERT_LT(before, 70.0f);
+
+        letters.width = change.to;
+        m_sprites.Begin(change.after);
+        ASSERT_TRUE(Draw());
+
+        EXPECT_NEAR(m_view.queues[0].run, before, 1.0f);
+        float last = before;
+        float withLettersLeft = 0.0f;
+        while (!m_banner.normal.text.empty())
+        {
+            if (m_banner.normal.text.size() > 4)
+                withLettersLeft = m_view.queues[0].run;
+            ASSERT_TRUE(Draw());
+            EXPECT_GE(m_view.queues[0].run, last);
+            last = m_view.queues[0].run;
+        }
+        EXPECT_LT(withLettersLeft, 100.0f);
+        EXPECT_NEAR(last, 100.0f, 0.1f);
+    }
 }
 
 TEST_F(SlideBannerTest, TheNextNoticeStartsFromTheRightEdgeAgain)

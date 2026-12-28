@@ -104,10 +104,11 @@ struct SlideQueue
     std::int32_t blink = 0;
     // MuRet's, for a skin's own letters, which the original's columns do not place: the notice without the spaces in
     // front, how far it ran and how far it goes until its last letter is out (0 until its first drawing), in the
-    // scroll's pixels. A dropped chunk changes none of the three.
+    // scroll's pixels on the screen `measuredOn`. A dropped chunk changes none of the four.
     std::string notice;
     float ran = 0.0f;
     float journey = 0.0f;
+    Core::PixelSize measuredOn{};
 };
 
 struct SlideBanner
