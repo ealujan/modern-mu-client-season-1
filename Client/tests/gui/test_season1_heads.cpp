@@ -8,6 +8,7 @@
 #include "PersonalShop/ShopSignsView.h"
 #include "Render/CanvasTransform.h"
 #include "Render/GuiDrawList.h"
+#include "Render/ReferenceScreen.h"
 #include "Render/ScreenLayout.h"
 #include "Render/SpriteBatch.h"
 #include "Render/SpriteVertex.h"
@@ -262,13 +263,13 @@ TEST_F(Season1HeadsTest, MovingTheHeadsMarksOnlyTheirPlaces)
     Chat::BubblesView bubbles;
     bubbles.bubbles = {ShopBubbleAt(10, 40)};
     BubblesModel model;
-    model.Fill(bubbles);
+    model.Fill(bubbles, Render::ReferenceScreen);
     static_cast<void>(model.Model().TakeChanged());
     bubbles.bubbles = {ShopBubbleAt(13, 42)};
-    model.Fill(bubbles);
+    model.Fill(bubbles, Render::ReferenceScreen);
     EXPECT_EQ(model.Model().TakeChanged(), std::vector<std::string>{"places"});
     bubbles.bubbles.back().lines.back().text = "Calandria";
-    model.Fill(bubbles);
+    model.Fill(bubbles, Render::ReferenceScreen);
     EXPECT_EQ(model.Model().TakeChanged(), std::vector<std::string>{"bubbles"});
 
     PersonalShop::ShopSignsView signs;
@@ -288,7 +289,7 @@ TEST_F(Season1HeadsTest, ThereIsOnePlaceForEachHead)
     Chat::BubblesView bubbles;
     bubbles.bubbles = {ShopBubbleAt(10, 40), ShopBubbleAt(200, 40)};
     BubblesModel model;
-    model.Fill(bubbles);
+    model.Fill(bubbles, Render::ReferenceScreen);
     EXPECT_EQ(RecordsOf(model.Model(), "places"), 2u);
 
     PersonalShop::ShopSignsView signs;

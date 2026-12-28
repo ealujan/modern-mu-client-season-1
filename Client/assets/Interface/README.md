@@ -278,7 +278,17 @@ Mové siempre con `left` o `top`: RmlUi no vuelve a acomodar ni a dibujar las le
 `marquesina.rml` y `marquesina.rcss` de `ejemplo`.
 
 **Muchas cosas chicas que se mueven** (los nombres sobre las cabezas): `<body mu-merge="true">` junta lo que dibuja el
-archivo en pocas órdenes. Se ve igual y cuesta menos. En una ventana quieta no hace falta.
+archivo en pocas órdenes. Se ve igual y cuesta menos. En una ventana quieta no hace falta. Con otro valor, o sin él, no
+junta nada.
+
+**Una `transition` en una lista** (`data-for`): cuando un renglón se va, RmlUi no mueve los elementos, les cambia el
+dato, y cada uno queda con el renglón de al lado. Si el color dice qué es el renglón, no le pongas `transition`:
+empezaría por el color del otro. Animá otra cosa, como la `opacity` de una luz.
+
+**Lo que se dice sobre una cabeza** puede quedar más allá del borde de la pantalla: el juego frena cada caja recién al
+dibujarla. Para que tu globo quede entero adentro y arriba de la barra, leé `heldLeft` y `heldTop` en lugar de `left` y
+`top`. Si tu placa es más ancha que la caja del juego, sumale lo que falte con `rightRoom`, como `globos.rml` de
+`ejemplo`.
 
 **Los elementos de season1** repiten las cuentas del original. En una piel nueva usalos solo para sacar una celda de un
 atlas (una imagen con muchos íconos en grilla), del juego o tuyo: el ejemplo dibuja así sus íconos de habilidades.

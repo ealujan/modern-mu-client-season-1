@@ -2,6 +2,7 @@
 
 #include "Chat/BubblesView.h"
 #include "Core/Expected.h"
+#include "Core/PixelSize.h"
 #include "Gui/DocumentLayers.h"
 #include "Gui/GuiHost.h"
 #include "Gui/GuiModel.h"
@@ -11,8 +12,11 @@
 #include "Render/SpriteBatch.h"
 #include "Render/CanvasTransform.h"
 #include "Render/GuiDrawList.h"
+#include "Render/OriginalQuad.h"
 #include "Render/SpriteVertex.h"
+#include "Render/Text/TextLayout.h"
 
+#include <algorithm>
 #include <format>
 #include <memory>
 #include <string>
@@ -30,6 +34,19 @@ struct EachPlaceField
     {
         visit("left", shown.left, view.left);
         visit("top", shown.top, view.top);
+    }
+};
+
+struct EachBubblePlaceField
+{
+    template <typename Place, typename Visit>
+    void operator()(Place& shown, const BubblePlaceFields& view, Visit& visit) const
+    {
+        visit("left", shown.left, view.left);
+        visit("top", shown.top, view.top);
+        visit("heldLeft", shown.heldLeft, view.heldLeft);
+        visit("heldTop", shown.heldTop, view.heldTop);
+        visit("rightRoom", shown.rightRoom, view.rightRoom);
     }
 };
 
@@ -70,6 +87,7 @@ struct EachSignRowField
 };
 
 using PlaceRecords = FieldList<HeadPlaceFields, EachPlaceField>;
+using BubblePlaceRecords = FieldList<BubblePlaceFields, EachBubblePlaceField>;
 
 // 0x5563a4..0x5565ef: text 1104 as the prefix of its own width, and the title to its right.
 void AddTheShopHeader(const Chat::BubbleView& bubble, const Chat::BubbleShopView& shop, BubbleFields& fields)
@@ -123,13 +141,36 @@ BubbleFields BoxesOf(const Chat::BubbleView& bubble)
     return fields;
 }
 
-BubblesFields FieldsOf(const Chat::BubblesView& view)
+// `bubble`'s place, and the one that BoxedQuad's rule for a box gives to all its `boxes` as one.
+BubblePlaceFields PlaceOf(const Chat::BubbleView& bubble, const std::vector<BubbleBoxFields>& boxes,
+                          Core::PixelSize screen)
+{
+    int first = 0;
+    int end = 0;
+    bool clampY = false;
+    for (const BubbleBoxFields& box : boxes)
+    {
+        first = std::min(first, box.top);
+        end = std::max(end, box.top + box.rows);
+        clampY = clampY || box.clampY != 0;
+    }
+    const Render::OriginalQuad held =
+        Render::Text::BoxedQuad(bubble.left, bubble.top + first, bubble.width, end - first, clampY, screen);
+    const int heldLeft = static_cast<int>(held.x);
+    return {.left = bubble.left,
+            .top = bubble.top,
+            .heldLeft = heldLeft,
+            .heldTop = static_cast<int>(held.y) - first,
+            .rightRoom = screen.width - heldLeft - bubble.width};
+}
+
+BubblesFields FieldsOf(const Chat::BubblesView& view, Core::PixelSize screen)
 {
     BubblesFields fields;
     for (const Chat::BubbleView& bubble : view.bubbles)
     {
         fields.bubbles.push_back(BoxesOf(bubble));
-        fields.places.push_back({.left = bubble.left, .top = bubble.top});
+        fields.places.push_back(PlaceOf(bubble, fields.bubbles.back().boxes, screen));
     }
     return fields;
 }
@@ -193,7 +234,7 @@ BubblesModel::BubblesModel()
     m_model.Bind("bubbles", &m_bubbles, {},
                  {{.name = "boxes", .itemFields = ItemFieldNames<BubbleBoxFields>(EachBoxField{})}});
     FieldBinder bind(m_model);
-    const PlaceRecords places{.shown = m_shown.places, .records = m_places, .each = {}};
+    const BubblePlaceRecords places{.shown = m_shown.places, .records = m_places, .each = {}};
     bind("places", places, m_shown.places);
 }
 
@@ -202,11 +243,11 @@ Gui::GuiModel& BubblesModel::Model()
     return m_model;
 }
 
-void BubblesModel::Fill(const Chat::BubblesView& view)
+void BubblesModel::Fill(const Chat::BubblesView& view, Core::PixelSize screen)
 {
     FieldFiller fill(m_model);
-    BubblesFields fields = FieldsOf(view);
-    const PlaceRecords places{.shown = m_shown.places, .records = m_places, .each = {}};
+    BubblesFields fields = FieldsOf(view, screen);
+    const BubblePlaceRecords places{.shown = m_shown.places, .records = m_places, .each = {}};
     fill("places", places, fields.places);
     if (m_shown.bubbles == fields.bubbles)
         return;
@@ -267,7 +308,7 @@ BubbleWindows::~BubbleWindows() = default;
 
 void BubbleWindows::ShowTheBubbles(const Chat::BubblesView& view, const Render::CanvasTransform& canvas)
 {
-    m_bubbles.Fill(view);
+    m_bubbles.Fill(view, canvas.area);
     m_bubbleLayer->Show(0, canvas);
 }
 

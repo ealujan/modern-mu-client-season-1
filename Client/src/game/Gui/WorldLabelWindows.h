@@ -71,9 +71,9 @@ struct WorldLabelFields
 // The skin contract's words for the model's kinds.
 inline constexpr std::string_view WorldLabelContractNotes =
     "- `texts` and `lifeBars` are lists: a document reads each item one element below its `data-for`.\n"
-    "- `floorNames` is the list a `<mu-labels>` draws: a line a name, in the order they are drawn, with its kind, "
-    "font, "
-    "left, top and text apart by tabs. Each kind's colors are the rules of the element's child with that `kind`.\n"
+    "- `floorNames` is the list a `<mu-labels>` or a `<mu-names>` draws: a line a name, in the order they are drawn, "
+    "with its kind, font, left, top and text apart by tabs. Each kind's colors are the rules of the element's child "
+    "with that `kind`.\n"
     "- Every place is in reference units of the Projected canvas; `monsterCenter` is drawn on the `hud-top` canvas, "
     "10 units from the screen's top edge.\n"
     "- `kind` is one of `blanco`, `dorado`, `arcangel`, `excelente`, `nivel-0`, `nivel-bajo`, `nivel-medio`, "

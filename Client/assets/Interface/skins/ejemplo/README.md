@@ -70,7 +70,8 @@ gremio y charla. Para cambiar un color, buscá su `[kind="…"]` en `mensajes.rc
 que la rodea y el del texto. El alto de un renglón (13 `dp`) y su lugar los pone el juego, y el clic derecho sobre un
 renglón vale en el ancho que midió desde el borde de la pantalla: por eso el texto empieza a solo 7 `dp` de ahí. El
 renglón que está bajo el mouse se prende enseguida y se apaga despacio, y un aviso que titila pasa de un oro al otro sin
-corte: son las líneas `transition` de la hoja. Las placas y los dos íconos nuevos de los botones salen de
+corte: son las líneas `transition` de la hoja. Los colores que dicen el tipo no llevan ninguna, porque un renglón que
+sube toma el elemento del que estaba ahí. Las placas y los dos íconos nuevos de los botones salen de
 `export-mensajes.js`. Las placas son blancas y toman el color de la hoja (`image-color`), menos `aviso-placa.png`, que
 ya viene con el suyo.
 
@@ -93,6 +94,8 @@ Los textos sobre el mundo son cinco archivos, en dos hojas:
 
 El juego mide cada texto con su letra, separa las cajas que se pisan y toma el clic en ellas. Por eso cada placa va
 centrada en su caja y tiene el alto de sus renglones; el tamaño de la letra sale de ese alto y crece con la pantalla.
+Cerca de un borde el globo se frena entero adentro y arriba de la barra, y pierde la punta si ya no está sobre su dueño:
+los 24 de `globos.rml` son los píxeles que una placa puede tener de más a cada lado.
 Para cambiar un color, buscá su `[kind="…"]`: en `mundo.rcss` están el NPC, el héroe, el jugador, los tres asesinos y los
 gremios (`relacion`); en `etiquetas.rcss`, los objetos. El renglón bajo el mouse se prende enseguida y se apaga despacio.
 

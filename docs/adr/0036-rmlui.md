@@ -378,6 +378,9 @@ local one is the shared build of 6.3; CI's static Linux triplet adds roughly the
   on its plate, and centres it on the box that the game measured. What costs on the software OpenGL is the pixels: a
   PNG plate and a text shadow took the crowd (40 heads talking, 8 signs, 1920 × 1080) 8 ms over season1's; flat plates
   without round corners keep it under the +1.0 ms of the test (`test_crowd_frame_time`, by blocks that take turns).
+  The game does not hold a bubble inside the screen, its draw holds each box (0x554000), so a document with one plate for
+  the whole bubble would cut it at the right and at the bottom. `places` also gives the place with the whole bubble held
+  by that rule (`heldLeft`, `heldTop`) and the room left at its right; `left` and `top`, which season1 reads, stay.
 - **The running text in a skin's letters (2026-12-28).** The banner's queue drops its front letters, four at a time, once
   they left the screen, and moves the text by their width in the game's letters (0x46a850): letters of another width
   would jump at each drop. So the queue also keeps the whole notice, how far it ran and the whole way it has to go, all
