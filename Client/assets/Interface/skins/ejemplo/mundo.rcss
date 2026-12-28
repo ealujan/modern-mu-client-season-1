@@ -41,12 +41,12 @@ div { display: block; }
     display: inline-block;
     position: relative;
     white-space: pre;
-    background-color: #0c0d0fa8;
+    background-color: #0c0d0fc4;
     transition: background-color 0.4s;
 }
 .punta { position: absolute; top: 0dp; width: 0.8em; height: 100%; }
-.punta.izquierda { left: -0.8em; decorator: horizontal-gradient(#0c0d0f00 #0c0d0fa8); }
-.punta.derecha { right: -0.8em; decorator: horizontal-gradient(#0c0d0fa8 #0c0d0f00); }
+.punta.izquierda { left: -0.8em; decorator: horizontal-gradient(#0c0d0f00 #0c0d0fc4); }
+.punta.derecha { right: -0.8em; decorator: horizontal-gradient(#0c0d0fc4 #0c0d0f00); }
 
 /* What someone says: a solid plate with the skin's gold line. */
 .dice .placa {
@@ -71,9 +71,9 @@ div { display: block; }
 .renglon[kind="asesino-mayor"] { color: #ffb3a6; decorator: vertical-gradient(#d4463a60 #d4463ad0); }
 .renglon[kind="apagada"] { opacity: 0.5; }
 /* An alliance or a guild, by what it is to the player's. */
-.renglon[clase="gremio"] { font-size: 0.9em; color: #b8b2c4; decorator: none; }
-.renglon[clase="gremio"][relacion="propio"], .renglon[clase="gremio"][relacion="aliado"] { color: #9fdc9a; }
-.renglon[clase="gremio"][relacion="rival"] { color: #ff7a66; }
+.renglon[clase="gremio"] { font-size: 0.93em; color: #cdc7d8; decorator: none; }
+.renglon[clase="gremio"][relacion="propio"], .renglon[clase="gremio"][relacion="aliado"] { color: #b0ecaa; }
+.renglon[clase="gremio"][relacion="rival"] { color: #ff8d7a; }
 /* A shop's: its word and, to its right, the name or the title. */
 .dice .renglon[clase="tienda"] { display: inline-block; margin: 0dp; padding: 0dp; }
 .renglon[clase="tienda"] { font-weight: bold; color: #f0d38a; decorator: none; }
