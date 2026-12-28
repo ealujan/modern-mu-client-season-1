@@ -39,8 +39,8 @@ struct SlideQueueView
     bool bold = false;
     // 0xAABBGGRR.
     std::uint32_t textColor = 0;
-    // For a skin's own letters: the same text, whole and without the spaces in front, and how far it ran, from 0 with
-    // its first letter at the strip's right edge to 100 with its last one out at the left.
+    // For a skin's own letters: the same text, whole and without the spaces in front, and how far it went of its
+    // way, from 0 as it sets out from the right to 100 with its last letter out at the left.
     std::string notice;
     float run = 0.0f;
     // The queue's color without its opacity, also while it goes out with no text.

@@ -53,23 +53,32 @@ rojo: para un gremio que no es el principal, sale al hacer clic, sin preguntar. 
 no está, porque el juego la escribe sin ninguna fecha. El escudo (`gremio-emblema.png`) sale de `export-grupo.js`. Los puntos de la guerra van con la letra del juego:
 cuelgan del borde de arriba de la pantalla, y eso lo hacen solo los elementos `mu-img` y `mu-text`.
 
-Los mensajes del juego son cuatro archivos y comparten `mensajes.rcss`:
+Los mensajes del juego son cuatro archivos. Los tres primeros comparten `mensajes.rcss`:
 
 - `chat.rml`, el registro del chat. Jugando está fuera de su ventana y se ven solo sus renglones, a la izquierda: ahí
   salen el "Lorencia Bienvenido" y todo lo demás. En su ventana tiene marco, barra y tres botones (`chat.rcss`);
 - `mensajes.rml`, los mismos renglones en lo alto de la pantalla, con el registro en su ventana o antes de entrar;
 - `avisos-centro.rml`, los avisos del centro, juntos en una sola placa;
-- `marquesina.rml`, el texto que corre sobre la barra.
+- `marquesina.rml`, el texto que corre sobre la barra (`marquesina.rcss`).
 
 Cada renglón lleva a la izquierda una marca con el color de su tipo: sistema, susurro, error, grupo, gremio, aviso del
 gremio y charla. Para cambiar un color, buscá su `[kind="…"]` en `mensajes.rcss`: son tres, el de la marca, el de la luz
 que la rodea y el del texto. El alto de un renglón (13 `dp`) y su lugar los pone el juego, y el clic derecho sobre un
 renglón vale en el ancho que midió desde el borde de la pantalla: por eso el texto empieza a solo 7 `dp` de ahí. El
 renglón que está bajo el mouse se prende enseguida y se apaga despacio, y un aviso que titila pasa de un oro al otro sin
-corte: son las líneas `transition` de la hoja. El texto que corre queda con la letra del juego, porque avanza y se corta
-por las columnas de esa letra; el negro de su franja lo da el juego y se va con ella. Las placas y los dos íconos nuevos
-de los botones salen de `export-mensajes.js`. Las placas son blancas y toman el color de la hoja (`image-color`), menos
-`aviso-placa.png` y `marquesina-borde.png`, que ya vienen con el suyo.
+corte: son las líneas `transition` de la hoja. Las placas y los dos íconos nuevos de los botones salen de
+`export-mensajes.js`. Las placas son blancas y toman el color de la hoja (`image-color`), menos `aviso-placa.png`, que
+ya viene con el suyo.
+
+El texto que corre va con la letra de la piel, como los avisos del centro. El juego dice cuánto del camino hizo
+(`run`, de 0 a 100) y el texto entra por una piedra y sale por la otra junto con el suyo, aunque las dos letras midan
+distinto; la guía cuenta cómo (`Client/assets/Interface/README.md`, "Un texto que corre"). La tira ocupa los 14 `dp` de
+arriba de la barra, igual que la del juego, y se abre y se cierra con su `opacity`: la línea de oro y las piedras salen
+del medio. Hay dos colas: la común va callada, y la de los eventos (`[cola="bold"]`) lleva negrita y una luz del color
+del aviso. Las piezas son `tira-*.png` y también salen de `export-mensajes.js`: la placa, la línea, la piedra
+(`tira-marca.png`), la luz, que es blanca y toma el color, y la cortina, que es el mismo oscuro de la placa puesto sobre
+el texto para que las letras aparezcan y se vayan de a poco. Si cambiás el color de la placa, cambiá también el de la
+cortina.
 
 Los textos sobre el mundo son cinco archivos, en dos hojas:
 
