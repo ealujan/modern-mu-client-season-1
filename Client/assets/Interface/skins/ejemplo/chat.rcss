@@ -1,7 +1,8 @@
 /*
- * The example skin's chat: its log (chat.rml) and, at the end, the input over the bar (chat-entrada.rml). The log, with mensajes.rcss, which has the looks of its rows. Out of its window the log
- * is only those rows, at the screen's left; in its window it has a panel, a bar, a grip on its top edge and, near the
- * foot of the screen, three buttons. The game gives the places (the player changes the window's size) and asks the zones
+ * The example skin's chat: its log (chat.rml) and, at the end, the input over the bar (chat-entrada.rml).
+ * The log uses mensajes.rcss too, which has the looks of its rows. Out of its window the log is only those rows, at the
+ * screen's left; in its window it has a panel, a bar, a grip on its top edge and, near the foot of the screen, three
+ * buttons. The game gives the places (the player changes the window's size) and asks the zones
  * where the mouse is, so the art moves with its zone. The document takes no input.
  */
 @spritesheet ventana { src: ventana.png; resolution: 4x; ventana: 0px 0px 192px 320px; ventana-medio: 56px 56px 80px 208px; }
@@ -63,10 +64,12 @@
 }
 
 /* The input (chat-entrada.rml): the panel where season1 has its box, 186 to 454, and the wells a little larger than the
-   fields, which are the game's. */
+   fields, which are the game's. The wells end at 434, over the trough where the bar's front layer, drawn after the
+   input, has the experience. */
 .entrada-panel { left: 176dp; top: 405dp; width: 288dp; height: 49dp; decorator: ninepatch(ventana, ventana-medio); }
 .entrada-borde { left: 186dp; top: 415dp; width: 268dp; height: 29dp; decorator: ninepatch(borde, borde-medio); image-color: #d9b062; }
-.entrada-pozo { top: 420dp; height: 18dp; decorator: ninepatch(hueco, hueco-medio); }
+.entrada-canal { left: 187dp; top: 434.5dp; width: 266dp; height: 4dp; background-color: #08090b; }
+.entrada-pozo { top: 420dp; height: 14dp; decorator: ninepatch(hueco, hueco-medio); }
 #pozo-mensaje { left: 190dp; width: 184dp; }
 #pozo-susurro { left: 374dp; width: 54dp; }
 mu-edit { position: absolute; display: block; }
@@ -74,17 +77,26 @@ mu-edit { position: absolute; display: block; }
 #message-edit { left: 0dp; top: 0dp; width: 180dp; height: 14dp; }
 #whisper-field { left: 376dp; top: 422dp; width: 50dp; height: 14dp; }
 #whisper-edit { left: 0dp; top: 0dp; width: 50dp; height: 14dp; }
+/* The names' rows are as wide as the screen, for each plate to take its name's width. */
+.entrada-fila { left: 0dp; top: 0dp; width: 640dp; }
+/* A plate as wide as its name, never narrower than the whisper field, in the help's frame. */
 .entrada-nombre {
+    box-sizing: border-box;
     left: 376dp;
-    width: 46dp;
+    min-width: 50dp;
     height: 13dp;
-    line-height: 13dp;
-    padding-left: 3dp;
+    line-height: 11dp;
+    padding: 0dp 3dp 0dp 3dp;
     font-size: 7.6dp;
     white-space: nowrap;
-    overflow: hidden;
-    background-color: #0b0c0ef0;
-    border-left: 1dp #d9b062;
+    background-color: #0b0c0ef5;
+    border: 1dp #d9b062;
+    border-radius: 2dp;
 }
-#modo-susurro { left: 432dp; top: 421dp; width: 16dp; height: 16dp; decorator: ninepatch(boton, boton-medio); }
-#modo-susurro img { left: 2.5dp; top: 4dp; width: 11dp; height: 7.6dp; image-color: #f0d38a; }
+/* The small screens' letters, as mensajes.rcss grows them. */
+@media (max-resolution: 1.3x) { .entrada-nombre { font-size: 8dp; } }
+@media (max-resolution: 1.1x) { .entrada-nombre { font-size: 9dp; } }
+/* F3, lit with the whisper mode on. */
+#modo-susurro { left: 432dp; top: 418dp; width: 16dp; height: 16dp; decorator: ninepatch(boton, boton-medio); }
+#modo-susurro img { left: 2.5dp; top: 4dp; width: 11dp; height: 7.6dp; image-color: #5c5648; }
+#modo-susurro.encendido img { image-color: #f0d38a; }

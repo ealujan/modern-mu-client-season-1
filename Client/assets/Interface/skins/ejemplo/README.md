@@ -55,13 +55,16 @@ línea "Fecha de creación del gremio" no está, porque el juego la escribe sin 
 (`gremio-emblema.png`) sale de `export-grupo.js`. Los puntos de la guerra van con la letra del juego: cuelgan del borde
 de arriba de la pantalla, y eso lo hacen solo los elementos `mu-img` y `mu-text`.
 
-Los mensajes del juego y la entrada del chat son cinco archivos. Los cuatro primeros comparten `mensajes.rcss`:
+Los mensajes del juego y la entrada del chat son cinco archivos. Los cuatro primeros comparten `mensajes.rcss`, y el
+registro y la entrada, además, `chat.rcss`:
 
 - `chat.rml`, el registro del chat. Jugando está fuera de su ventana y se ven solo sus renglones, a la izquierda: ahí
   salen el "Lorencia Bienvenido" y todo lo demás. En su ventana tiene marco, barra y tres botones (`chat.rcss`);
 - `mensajes.rml`, los mismos renglones en lo alto de la pantalla, con el registro en su ventana o antes de entrar;
-- `chat-entrada.rml`, lo que se escribe, sobre la barra: el panel, un hueco por campo, los nombres de susurro y la
-  marca del modo susurro (F3). El texto, el cursor y la selección son del juego, así que van con su letra;
+- `chat-entrada.rml`, lo que se escribe, sobre la barra: el panel, un hueco por campo, los nombres de susurro y el
+  botón del modo susurro (F3), con el sobre dorado si está encendido y apagado si no. Los huecos terminan arriba de la
+  experiencia, que la barra dibuja después y pasa por su canal. El texto, el cursor y la selección son del juego, así
+  que van con su letra;
 - `avisos-centro.rml`, los avisos del centro, juntos en una sola placa;
 - `marquesina.rml`, el texto que corre sobre la barra (`marquesina.rcss`).
 
