@@ -1,0 +1,113 @@
+/*
+ * The example skin's commands window (comandos.rml), in the look of the character window. One dp is a reference unit of
+ * the Right canvas. The window's box is the game's (190 x 433 at 450, 0) and what is in it has the skin's own place,
+ * from the box's corner. A command is drawn and clicked at the place its number gives (`n`), so the two move together.
+ * The document takes no input. The PNGs hold 4 pixels a dp.
+ */
+@font-face {
+    font-family: "BarraEjemplo";
+    src: "letra.ttf";
+    font-weight: normal;
+}
+@font-face {
+    font-family: "BarraEjemplo";
+    src: "letra-negrita.ttf";
+    font-weight: bold;
+}
+
+@spritesheet ventana { src: ventana.png; resolution: 4x; ventana: 0px 0px 192px 320px; ventana-medio: 56px 56px 80px 208px; }
+@spritesheet ventana-borde { src: ventana-borde.png; resolution: 4x; borde: 0px 0px 112px 240px; borde-medio: 16px 16px 80px 208px; }
+@spritesheet boton { src: boton.png; resolution: 4x; boton: 0px 0px 208px 72px; boton-medio: 16px 16px 176px 40px; }
+@spritesheet boton-encima { src: boton-encima.png; resolution: 4x; encima: 0px 0px 208px 72px; encima-medio: 16px 16px 176px 40px; }
+@spritesheet boton-apretado { src: boton-apretado.png; resolution: 4x; apretado: 0px 0px 208px 72px; apretado-medio: 16px 16px 176px 40px; }
+@spritesheet boton-abierto { src: boton-abierto.png; resolution: 4x; abierto: 0px 0px 248px 112px; abierto-medio: 36px 36px 176px 40px; }
+
+body {
+    width: 640dp;
+    height: 480dp;
+    pointer-events: none;
+    font-family: BarraEjemplo;
+    font-weight: normal;
+    font-size: 7.6dp;
+    color: #ece6d6;
+}
+
+div, img {
+    position: absolute;
+    display: block;
+}
+
+/* A line of text: it never leaves its box. */
+.letra {
+    height: 12dp;
+    line-height: 12dp;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+/* The panel leaves 3 around it; its shadow is 10 wider on each side. */
+#ventana { left: 450dp; top: 0dp; width: 190dp; height: 433dp; }
+#panel { left: -7dp; top: -7dp; width: 204dp; height: 447dp; decorator: ninepatch(ventana, ventana-medio); }
+#borde { left: 3dp; top: 3dp; width: 184dp; height: 427dp; decorator: ninepatch(borde, borde-medio); image-color: #d9b062; }
+
+.corte { left: 8dp; width: 174dp; height: 0.9dp; background-color: #2d2e33; }
+
+/* The title's row, as the character window's. */
+#titulo { left: 13dp; top: 7dp; width: 144dp; height: 16dp; line-height: 16dp; font-size: 10dp; font-weight: bold; }
+#cerrar { left: 168dp; top: 10dp; width: 9dp; height: 9dp; image-color: #a9a291; }
+#cerrar.encima { image-color: #f0d38a; }
+#titulo-raya { left: 8dp; top: 25dp; width: 174dp; height: 1dp; image-color: #d9b062; }
+#zona-cerrar { left: 163dp; top: 5dp; width: 19dp; height: 19dp; }
+
+/* The commands. The game takes a click inside the zone's sides, not on them. */
+.comando, .zona-comando { left: 13dp; width: 164dp; height: 25dp; }
+[n="1"] { top: 33dp; }
+[n="2"] { top: 62dp; }
+[n="3"] { top: 99dp; }
+[n="4"] { top: 128dp; }
+[n="5"] { top: 165dp; }
+[n="6"] { top: 194dp; }
+[n="7"] { top: 223dp; }
+[n="8"] { top: 252dp; }
+[n="9"] { top: 289dp; }
+[n="10"] { top: 318dp; }
+[n="11"] { top: 347dp; }
+#corte-0 { top: 92.5dp; }
+#corte-1 { top: 158.5dp; }
+#corte-2 { top: 282.5dp; }
+.comando-fondo { left: 0dp; top: 0dp; width: 164dp; height: 25dp; decorator: ninepatch(boton, boton-medio); }
+.comando-fondo[kind="encima"] { decorator: ninepatch(encima, encima-medio); }
+.comando-fondo[kind="apretado"] { decorator: ninepatch(apretado, apretado-medio); }
+.comando-luz { left: -5dp; top: -5dp; width: 174dp; height: 35dp; decorator: ninepatch(abierto, abierto-medio); }
+.comando-nombre { left: 9dp; top: 0dp; width: 136dp; height: 25dp; line-height: 25dp; font-weight: bold; }
+.comando-nombre[kind="encima"], .comando-nombre[kind="elegido"] { color: #f0d38a; }
+.comando-nombre[kind="apretado"] { color: #d9b062; }
+.comando-punto { left: 150dp; top: 10.5dp; width: 4dp; height: 4dp; image-color: #f0d38a; }
+
+/* The foot. */
+#corte-pie { top: 381dp; }
+#elegido { left: 13dp; top: 387dp; width: 164dp; height: 13dp; line-height: 13dp; font-size: 8.6dp; font-weight: bold; text-align: center; color: #f0d38a; }
+#elegido[kind="no-listo"] { color: #f07a62; }
+#aviso, #pedir { left: 13dp; top: 400dp; width: 164dp; height: 24dp; display: flex; align-items: center; justify-content: center; }
+#indicacion { left: 45dp; top: 394dp; width: 100dp; height: 24dp; display: flex; align-items: center; justify-content: center; }
+#indicacion p { display: block; line-height: 10dp; font-size: 7dp; text-align: center; color: #7d7868; }
+#aviso p, #pedir p { display: block; line-height: 9dp; font-size: 7dp; text-align: center; color: #b9b2a0; }
+
+/* The help under the cross and the name at the mouse. */
+#ayuda-cerrar { left: 8dp; top: 25dp; width: 174dp; height: 17dp; text-align: right; }
+#tarjeta { width: 128dp; height: 21dp; }
+.ayuda {
+    position: static;
+    display: inline-block;
+    padding: 2dp 5dp 2dp 5dp;
+    line-height: 9dp;
+    font-size: 7dp;
+    font-weight: bold;
+    white-space: nowrap;
+    background-color: #0b0c0ef5;
+    border: 1dp #d9b062;
+    border-radius: 2dp;
+}
+#tarjeta .ayuda { margin: 4dp 0dp 0dp 10dp; padding: 3dp 7dp 3dp 7dp; font-size: 8dp; line-height: 10dp; }
+.ayuda[kind="no-listo"] { border-color: #e2503f; color: #f07a62; }
