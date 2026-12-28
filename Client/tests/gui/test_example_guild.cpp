@@ -9,6 +9,7 @@
 #include "Render/TextureSlot.h"
 #include "Tables/GameData.h"
 #include "Ui/OldControlViews.h"
+#include "Ui/OldControls.h"
 #include "Ui/Widget.h"
 #include "gui/support/ExampleArt.h"
 #include "gui/support/ExampleSkin.h"
@@ -26,6 +27,7 @@
 
 #include <gtest/gtest.h>
 
+#include <algorithm>
 #include <array>
 #include <cmath>
 #include <cstddef>
@@ -129,6 +131,26 @@ void TheFullUnion(GuildScene& scene)
     for (std::uint8_t union_ = 0; union_ < 7; ++union_)
         Guild::AddTheUnion(scene.Guild().window, mark, WidestGuild, MostMembers);
     Tests::TheGuildTab(scene, 2);
+}
+
+// The dialog for the member with the widest name, to be the master's assistant: its longest question.
+void TheWidestPositions(GuildScene& scene)
+{
+    TheFullGuild(scene);
+    // The third of the list is an assistant: the question names the rank that the member has.
+    Ui::SelectInTheList(scene.Guild().window.memberList, scene.Guild().window.members.size(), 2);
+    EXPECT_TRUE(Tests::OpenThePositionsWindow(scene).HasValue());
+}
+
+// A war between the two widest names, by the largest scores.
+void TheWidestWar(GuildScene& scene)
+{
+    Tests::TheWarAsTheBlueTeam(scene);
+    Guild::GuildState& guild = scene.Guild();
+    Tests::PutGuildText(guild.table[static_cast<std::size_t>(Tests::HeroGuild)].guildName, WidestGuild);
+    Tests::PutGuildText(guild.table[5].guildName, WidestGuild);
+    Tests::PutGuildText(guild.rival, WidestGuild);
+    scene.world.States().events.battleScores = Kernel::BattleScores{.ours = 255, .theirs = 255};
 }
 
 class ExampleGuildTest : public Tests::GoldenDataTest
@@ -357,12 +379,17 @@ TEST_F(ExampleGuildTest, TheAlliancesListStaysInItsPlace)
 
 TEST_F(ExampleGuildTest, NoTextLeavesTheWindowNorIsCutNorIsOverAnother)
 {
+    // The dialog has its own corner and size. The war's score hangs from the screen's top, which these coordinates
+    // count upwards from.
+    constexpr Box TheDialog{0.0f, 0.0f, 213.0f, 156.0f};
+    constexpr Box TheScreen{-640.0f, -480.0f, 640.0f, 480.0f};
     struct Page
     {
         void (*setUp)(GuildScene& scene) = nullptr;
         GuildPiece piece = GuildPiece::Window;
+        Box bounds = TheWindow;
     };
-    constexpr std::array<Page, 10> Pages{{{TheFullNotice, GuildPiece::Window},
+    constexpr std::array<Page, 12> Pages{{{TheFullNotice, GuildPiece::Window},
                                           {TheFullMembers, GuildPiece::Window},
                                           {TheFullUnion, GuildPiece::Window},
                                           {Tests::NoGuildCloseHelp, GuildPiece::Window},
@@ -371,9 +398,17 @@ TEST_F(ExampleGuildTest, NoTextLeavesTheWindowNorIsCutNorIsOverAnother)
                                           {Tests::ThePageQuestionWithAGuild, GuildPiece::Second},
                                           {Tests::TheNamePageWithTheMark, GuildPiece::Second},
                                           {Tests::TheMarkPageOfAGuild, GuildPiece::Second},
-                                          {Tests::TheConfirmPage, GuildPiece::Second}}};
+                                          {Tests::TheConfirmPage, GuildPiece::Second},
+                                          {TheWidestPositions, GuildPiece::Positions, TheDialog},
+                                          {TheWidestWar, GuildPiece::War, TheScreen}}};
     Tests::GuiSkins unlimited;
     unlimited.Append("gremio.rcss", ".letra { overflow: visible; text-overflow: clip; }");
+    const auto drawnOf = [this](Tests::GuildDocuments& windows, const Page& page)
+    {
+        const Seen seen = Draw(windows, page.setUp, page.piece);
+        const glm::vec2 dialog(static_cast<float>(seen.positions.x), static_cast<float>(seen.positions.y));
+        return Read(windows, page.piece, page.piece == GuildPiece::Positions ? dialog : WindowCorner);
+    };
     const auto expectWhole = [&](Core::PixelSize screen)
     {
         std::vector<DrawnWindow> limited;
@@ -382,19 +417,16 @@ TEST_F(ExampleGuildTest, NoTextLeavesTheWindowNorIsCutNorIsOverAnother)
             Tests::GuildDocuments windows(screen, nullptr, std::string(Example));
             ASSERT_TRUE(windows.Opened());
             for (const Page& page : Pages)
-            {
-                static_cast<void>(Draw(windows, page.setUp, page.piece));
-                limited.push_back(Read(windows, page.piece));
-            }
+                limited.push_back(drawnOf(windows, page));
         }
         Tests::GuildDocuments windows(screen, &unlimited, std::string(Example));
         ASSERT_TRUE(windows.Opened());
         for (std::size_t page = 0; page < Pages.size(); ++page)
         {
             SCOPED_TRACE(page);
+            EXPECT_FALSE(limited[page].texts.empty());
             ExpectTextsApart(limited[page]);
-            static_cast<void>(Draw(windows, Pages[page].setUp, Pages[page].piece));
-            ExpectWholeTexts(limited[page], Read(windows, Pages[page].piece), TheWindow);
+            ExpectWholeTexts(limited[page], drawnOf(windows, Pages[page]), Pages[page].bounds);
         }
     };
     for (const Core::PixelSize screen : Tests::GuildScreens)
@@ -405,6 +437,117 @@ TEST_F(ExampleGuildTest, NoTextLeavesTheWindowNorIsCutNorIsOverAnother)
         const Tests::ScopedInterfaceScale scale(percent);
         expectWhole(FullHdScreen);
     }
+}
+
+// The first tab says what the window's title says and the last what the game calls the alliance, each in its zone.
+TEST_F(ExampleGuildTest, TheTabsSayTheGamesWords)
+{
+    // "Guild Alianza", text 1352 of the repository's Text.bmd, in the tabs' letters.
+    constexpr float AllianceWidth = 41.7f;
+    constexpr float TitleSize = 10.0f;
+    constexpr float TabSize = 7.2f;
+    Tests::GuildDocuments windows(FullHdScreen, nullptr, std::string(Example));
+    ASSERT_TRUE(windows.Opened());
+    const Seen seen = Draw(windows, Tests::TheNoticeTab, GuildPiece::Window);
+    const DrawnWindow window = Read(windows);
+    const auto textIn = [&window](const Box& box)
+    {
+        const std::vector<DrawnPiece> texts = TextsIn(window, box);
+        EXPECT_EQ(texts.size(), 1u);
+        if (texts.empty())
+            return 0.0f;
+        EXPECT_TRUE(IsInside(texts.front().seen, box, HalfAPixel));
+        return texts.front().box.right - texts.front().box.left;
+    };
+
+    const float title = textIn({13.0f, 7.0f, 157.0f, 23.0f});
+    const float first = textIn(BoxOf(seen.windowPlaces.tabs[0]));
+    const float last = textIn(BoxOf(seen.windowPlaces.tabs[2]));
+
+    EXPECT_NEAR(first * TitleSize / TabSize, title, 1.5f);
+    EXPECT_NEAR(last, AllianceWidth, 2.0f);
+}
+
+// The wells of the lists start a little above their first row and end a little below their last.
+TEST_F(ExampleGuildTest, TheWellsHugTheirRows)
+{
+    Tests::GuildDocuments windows(FullHdScreen, nullptr, std::string(Example));
+    ASSERT_TRUE(windows.Opened());
+    const auto expectHugged = [&](void (*setUp)(GuildScene&), auto rowsOf)
+    {
+        const Seen seen = Draw(windows, setUp, GuildPiece::Window);
+        const DrawnWindow window = Read(windows);
+        const auto& rows = rowsOf(seen.window);
+        ASSERT_FALSE(rows.empty());
+        // A row's text and band are 13 high, from 3 over the row.
+        const auto [low, high] = std::ranges::minmax(rows, {}, [](const auto& row) { return row.top; });
+        const float first = static_cast<float>(low.top) - 3.0f;
+        const float last = static_cast<float>(high.top) + 10.0f;
+        const auto well = std::ranges::find_if(window.art,
+                                               [first](const DrawnPiece& piece)
+                                               {
+                                                   return std::abs(piece.box.right - piece.box.left - 152.0f) < 1.0f &&
+                                                          piece.box.top < first && piece.box.bottom > first;
+                                               });
+        // The last of them is the well: the panel and its border are wider.
+        ASSERT_NE(well, window.art.end());
+        EXPECT_GE(first - well->box.top, 3.0f - HalfAPixel);
+        EXPECT_LE(first - well->box.top, 4.0f + HalfAPixel);
+        EXPECT_GE(well->box.bottom - last, -HalfAPixel);
+        EXPECT_LE(well->box.bottom - last, 4.0f + HalfAPixel);
+    };
+    expectHugged(TheFullNotice, [](const Guild::GuildWindowView& view) -> const auto& { return view.notice; });
+    expectHugged(TheFullMembers, [](const Guild::GuildWindowView& view) -> const auto& { return view.members; });
+    expectHugged(TheFullUnion, [](const Guild::GuildWindowView& view) -> const auto& { return view.unions; });
+}
+
+// The game's question about a kick from the alliance names nobody: a line over the button names the chosen guild.
+TEST_F(ExampleGuildTest, TheChosenGuildOfTheAllianceIsNamed)
+{
+    constexpr Box TheLine{13.0f, 174.0f, 177.0f, 190.0f};
+    Tests::GuildDocuments windows(FullHdScreen, nullptr, std::string(Example));
+    ASSERT_TRUE(windows.Opened());
+    const auto lineOf = [&](std::int32_t chosen)
+    {
+        GuildScene scene(m_data);
+        Tests::TheUnionMasterOfIt(scene);
+        Ui::SelectInTheList(scene.Guild().window.unionList, scene.Guild().window.unions.size(), chosen);
+        static_cast<void>(Draw(windows, scene, GuildPiece::Window));
+        const DrawnWindow window = Read(windows);
+        float width = 0.0f;
+        for (const DrawnPiece& text : TextsIn(window, TheLine))
+            width += text.box.right - text.box.left;
+        return width;
+    };
+
+    const float one = lineOf(1);
+    const float other = lineOf(2);
+
+    EXPECT_GT(one, 0.0f);
+    EXPECT_GT(other, 0.0f);
+    EXPECT_NE(one, other);
+}
+
+// The button that leaves the alliance asks nothing for a member guild: it is narrower than the others and in its own
+// color.
+TEST_F(ExampleGuildTest, LeavingTheAllianceLooksUnlikeTheSafeButtons)
+{
+    Tests::GuildDocuments windows(FullHdScreen, nullptr, std::string(Example));
+    ASSERT_TRUE(windows.Opened());
+    const Seen safe = Draw(windows, Tests::TheNoticeTab, GuildPiece::Window);
+    const Box leave = BoxOf(safe.windowPlaces.tabButtons[Guild::GuildLeaveButton]);
+    const DrawnWindow first = Read(windows);
+    const Seen lost = Draw(windows, Tests::TheUnionMasterOfIt, GuildPiece::Window);
+    const Box unionLeave = BoxOf(lost.windowPlaces.tabButtons[Guild::GuildUnionLeaveButton]);
+    const DrawnWindow last = Read(windows);
+
+    EXPECT_LT(unionLeave.right - unionLeave.left, (leave.right - leave.left) * 0.75f);
+    ASSERT_NE(ArtOn(first, leave), nullptr);
+    ASSERT_NE(ArtOn(last, unionLeave), nullptr);
+    EXPECT_NE(ArtOn(first, leave)->color, ArtOn(last, unionLeave)->color);
+    ASSERT_EQ(TextsIn(first, leave).size(), 1u);
+    ASSERT_EQ(TextsIn(last, unionLeave).size(), 1u);
+    EXPECT_NE(TextsIn(first, leave).front().color, TextsIn(last, unionLeave).front().color);
 }
 
 // Each row of the members has the name in the first column, the rank's word in the second, by its color, and the
