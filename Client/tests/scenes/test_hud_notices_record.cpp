@@ -1,3 +1,6 @@
+#include "Ui/HudPrimitives.h"
+#include "Hud/HeroNoticesView.h"
+#include "Ui/FramePaint.h"
 #include "Ui/Widget.h"
 #include "PersonalShop/ShopSignsView.h"
 #include "Chat/BubblesView.h"
@@ -296,6 +299,73 @@ std::vector<DrawnHud> RecordedHeads()
     return Recorded("heads");
 }
 
+// The colours of the notices' texts, which set none of their own, on one frame of `state`.
+struct NoticeInks
+{
+    Client::Render::Color icons{};
+    Client::Render::Color macro{};
+};
+
+NoticeInks InksOf(const HudState& state, Client::Core::PixelSize screen, const Client::Tables::GameData& data)
+{
+    NoticeInks inks;
+    static_cast<void>(Client::Tests::DrawnHudState(state, screen, data,
+                                                   [&inks](Client::Tests::HudScene& scene)
+                                                   {
+                                                       scene.heroNotices.show =
+                                                           [&inks](Client::Hud::HeroNoticeLayer layer,
+                                                                   const Client::Hud::HeroNoticesView& view)
+                                                       {
+                                                           if (layer == Client::Hud::HeroNoticeLayer::Icons)
+                                                               inks.icons = view.ink;
+                                                           if (layer == Client::Hud::HeroNoticeLayer::Macro)
+                                                               inks.macro = view.ink;
+                                                       };
+                                                   }));
+    return inks;
+}
+
+// The icons draw in the colour that the recorded frames had when the group started, and the macro in the white that the
+// durability's rows leave.
+TEST_F(HudRecordTest, TheNoticesDrawInTheRecordedColor)
+{
+    const std::vector<RecordedCase> handOffs = Client::Tests::ReadRecordedCases(DataOf("hud-notices", "handoff.txt"));
+    for (const HudState& state : Client::Tests::HudNoticeStates())
+    {
+        // A banner's hand-off is read at the duel's score, after the icons.
+        if (state.layer == Client::Tests::HudLayer::Banner)
+            continue;
+        for (const Client::Core::PixelSize screen : Client::Tests::HudScreens)
+        {
+            SCOPED_TRACE(std::format("{} on {} x {}", state.name, screen.width, screen.height));
+            const auto in = std::ranges::find_if(handOffs, [&state, screen](const RecordedCase& one)
+                                                 { return one.name == state.name + " in" && one.screen == screen; });
+            ASSERT_NE(in, handOffs.end());
+
+            const NoticeInks inks = InksOf(state, screen, m_data);
+
+            EXPECT_EQ(inks.icons, in->handOff.color);
+            EXPECT_EQ(inks.macro, Client::Render::Color{});
+        }
+    }
+}
+
+// With the trade open there are no durability's rows, and the macro after a pet draws in its bar's colour (0x5a6af0).
+TEST_F(HudRecordTest, TheMacroAfterAPetWithTheTradeOpenDrawsInTheBarsColor)
+{
+    const std::span<const HudState> states = Client::Tests::HudNoticeStates();
+    const auto pet = std::ranges::find(states, "helper-guardian-angel", &HudState::name);
+    ASSERT_NE(pet, states.end());
+    HudState state = *pet;
+    state.setUp = [wearThePet = state.setUp](Client::Tests::HudWorld& world)
+    {
+        wearThePet(world);
+        world.world.Panels().trade = 1;
+    };
+
+    EXPECT_EQ(InksOf(state, Client::Tests::HudScreens.front(), m_data).macro, Client::Ui::GaugeFillColor(false));
+}
+
 // The documents draw the notices, the banner and the status help's box (test_season1_hud_notices holds them to the
 // recorded quads). What the HUD's own frame still does must be what it did: the batch each piece leaves for the ported
 // one after it (the status help's box after the icons, the event object after the macro, the battle clock after the
@@ -590,8 +660,10 @@ TEST_F(HudRecordTest, TheIdleStagesBetweenTheCutsLeaveTheBatchAsTheyFindIt)
         EXPECT_EQ(Client::Tests::HandOffOf(scene.sprites), before);
         // Stage 4 reads the castle siege info (none) and stage 5 the health bar queue (empty).
         EXPECT_FALSE(scene.world.States().castleSiege.castleSiegeInfo.has_value());
-        EXPECT_TRUE(Client::Hud::ShowTheHealthBars(scene.world.HealthBars(), &scene.projection, scene.sprites, nullptr)
-                        .HasValue());
+        Client::Ui::FramePaint paint;
+        EXPECT_TRUE(
+            Client::Hud::ShowTheHealthBars(scene.world.HealthBars(), &scene.projection, scene.sprites, paint, nullptr)
+                .HasValue());
         EXPECT_TRUE(scene.sprites.Vertices().empty());
         EXPECT_EQ(Client::Tests::HandOffOf(scene.sprites), before);
     }

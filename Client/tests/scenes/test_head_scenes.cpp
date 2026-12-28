@@ -1,3 +1,6 @@
+#include "Render/BlendMode.h"
+#include "PersonalShop/ShopSignsView.h"
+#include "Chat/BubblesView.h"
 #include "Chat/ChatBubbles.h"
 #include "Chat/ChatRuntime.h"
 #include "Core/PixelSize.h"
@@ -117,6 +120,44 @@ TEST_F(HeadScenesTest, TheNextPortedPieceGetsTheSameState)
         }
     }
     EXPECT_GT(compared, 0u);
+}
+
+// The signs set neither colour nor blend: they take the ones that the recorded frames had when the group started, but
+// after the bubbles, which draw in alpha.
+TEST_F(HeadScenesTest, TheSignsDrawInTheRecordedPaint)
+{
+    const std::vector<Client::Tests::RecordedCase> handOffs =
+        Client::Tests::ReadRecordedCases(std::filesystem::path(MU_CLIENT_TEST_DATA_DIR) / "heads" / "handoff.txt");
+    std::size_t opaque = 0;
+    std::size_t alpha = 0;
+    for (const Client::Core::PixelSize screen : Client::Tests::HudScreens)
+    {
+        for (const Client::Tests::HudState& state : Client::Tests::HeadStates())
+        {
+            SCOPED_TRACE(std::format("{} on {} x {}", state.name, screen.width, screen.height));
+            bool bubbles = false;
+            std::optional<Client::PersonalShop::ShopSignsView> signs;
+            static_cast<void>(Client::Tests::DrawnHudState(
+                state, screen, m_data,
+                [&bubbles, &signs](Client::Tests::HudScene& scene)
+                {
+                    scene.world.States().chat.bubblePorts.show = [&bubbles](const Client::Chat::BubblesView& view)
+                    { bubbles = !view.bubbles.empty(); };
+                    scene.shopSigns.show = [&signs](const Client::PersonalShop::ShopSignsView& view) { signs = view; };
+                }));
+            ASSERT_TRUE(signs.has_value());
+            if (signs->signs.empty())
+                continue;
+            const auto in = std::ranges::find_if(handOffs, [&](const Client::Tests::RecordedCase& one)
+                                                 { return one.name == state.name + " in" && one.screen == screen; });
+            ASSERT_NE(in, handOffs.end());
+            EXPECT_EQ(signs->ink, in->handOff.color);
+            EXPECT_EQ(signs->blend, bubbles ? Client::Render::BlendMode::Alpha : in->handOff.blend);
+            ++(signs->blend == Client::Render::BlendMode::Opaque ? opaque : alpha);
+        }
+    }
+    EXPECT_GT(opaque, 0u);
+    EXPECT_GT(alpha, 0u);
 }
 
 // The game scene opens the two documents itself, and the heads are drawn at their own point of the frame: after the

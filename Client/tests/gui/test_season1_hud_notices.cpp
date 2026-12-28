@@ -235,7 +235,7 @@ TEST_F(Season1HudNoticesTest, TheIconZonesAreTheHoverRectangles)
     Hud::HeroNoticesView view;
     for (int slot = 0; slot < 8; ++slot)
         view.icons.push_back({.left = 180 + 25 * slot, .atlas = Hud::SkillAtlas, .cell = slot, .hovered = false});
-    notices.windows->Show(Hud::HeroNoticeLayer::Icons, view, Render::Color{},
+    notices.windows->Show(Hud::HeroNoticeLayer::Icons, view,
                           Render::ScreenLayout::For(Screen).Transform(Render::Canvas::LeftTop));
     for (int slot = 0; slot < 8; ++slot)
     {
@@ -266,7 +266,7 @@ TEST_F(Season1HudNoticesTest, TheWarningsDocumentDrawsEachTextAtItsPlace)
     view.colours = {.text = 0xffffffffu, .background = 0u};
     const Render::CanvasTransform on = Render::ScreenLayout::For(Screen).Transform(Render::Canvas::RightTop);
 
-    windows->Show(Hud::HeroNoticeLayer::Warnings, view, Render::Color{}, on);
+    windows->Show(Hud::HeroNoticeLayer::Warnings, view, on);
     windows->Draw(Hud::HeroNoticeLayer::Warnings, on, documents.list);
 
     EXPECT_EQ(Tests::DecodedGuiTexts(documents.list, documents.store),
@@ -282,13 +282,14 @@ TEST_F(Season1HudNoticesTest, TheInkTintsTheIconsAndTheCounts)
     const auto layout = Render::ScreenLayout::For(Screen);
     const Render::Color ink{0.0f, 0.5f, 0.25f, 1.0f};
     Hud::HeroNoticesView view;
+    view.ink = ink;
     view.icons.push_back({.left = 180, .atlas = Hud::StatusAtlas, .cell = 0, .hovered = false});
     view.ammo.push_back({.left = 500, .top = 4, .text = "Flechas"});
     view.colours = {.text = 0xffffffffu, .background = 0u};
     const auto check = [&](Hud::HeroNoticeLayer layer, Render::Canvas canvas)
     {
         const Render::CanvasTransform on = layout.Transform(canvas);
-        notices.windows->Show(layer, view, ink, on);
+        notices.windows->Show(layer, view, on);
         notices.documents.list.ClearCommands();
         notices.windows->Draw(layer, on, notices.documents.list);
         const auto drawn = Tests::GuiVertices(notices.documents.list, notices.documents.store, *m_art);

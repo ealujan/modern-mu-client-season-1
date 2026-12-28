@@ -1,5 +1,6 @@
 #pragma once
 
+#include "Ui/FramePaint.h"
 #include "Core/Expected.h"
 #include "GameApi.h"
 #include "Kernel/QueuedHealthBar.h"
@@ -34,8 +35,7 @@ GAME_API void QueueTheHealthBar(const Kernel::ActorState& actor, std::deque<Kern
 // count drops with each one, it shows half rounded up; the rest stays for the next frame, ahead of the new ones.
 // Without `projection`, a queue with something stops. With a bar, the batch is left with its fill's color and without
 // blend, as the gauge's drawing leaves it.
-[[nodiscard]] GAME_API Core::Expected<void, std::string> ShowTheHealthBars(std::deque<Kernel::QueuedHealthBar>& queue,
-                                                                           const Kernel::GameProjection* projection,
-                                                                           Render::SpriteBatch& sprites,
-                                                                           const WorldLabelPorts* ports);
+[[nodiscard]] GAME_API Core::Expected<void, std::string>
+ShowTheHealthBars(std::deque<Kernel::QueuedHealthBar>& queue, const Kernel::GameProjection* projection,
+                  Render::SpriteBatch& sprites, Ui::FramePaint& paint, const WorldLabelPorts* ports);
 } // namespace Client::Hud

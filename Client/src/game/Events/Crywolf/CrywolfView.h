@@ -86,8 +86,8 @@ struct CrywolfContractView
     std::array<std::string, 2> lines;
     // The first line stands higher when there is a second.
     std::array<std::int32_t, 2> lineTops{};
-    // What the piece finds and draws with: the color and the blend that an earlier piece left in the batch
-    // ("alpha", "opaque" or "additive") and the font in the DC.
+    // What the piece finds and draws with: the color and the blend that an earlier piece left ("alpha", "opaque" or
+    // "additive") and the font in the DC.
     std::string tint{"1 1 1 1"};
     std::string blend{"alpha"};
     Render::Text::FontKind font = Render::Text::FontKind::Normal;

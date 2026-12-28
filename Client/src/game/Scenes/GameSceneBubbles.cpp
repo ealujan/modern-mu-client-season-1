@@ -45,7 +45,7 @@ ScopedHeadPorts::ScopedHeadPorts(Chat::ChatRuntime& chat, GameGui::BubbleWindows
     m_signs.show = [windows, &canvas](const PersonalShop::ShopSignsView& view)
     {
         const Render::CanvasTransform on = canvas.sprites.ActiveCanvas();
-        windows->ShowTheSigns(view, canvas.sprites.CurrentColor(), canvas.sprites.Blend(), on);
+        windows->ShowTheSigns(view, on);
         windows->DrawTheSigns(on, canvas.gui);
         FlushWhatItDrew(canvas);
     };

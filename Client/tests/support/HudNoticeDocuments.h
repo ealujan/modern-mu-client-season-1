@@ -51,7 +51,7 @@ struct HudNoticeDocuments
             if (layer == Hud::HeroNoticeLayer::Icons)
                 Forget();
             const Render::CanvasTransform on = scene.sprites.ActiveCanvas();
-            windows->Show(layer, view, scene.sprites.CurrentColor(), on);
+            windows->Show(layer, view, on);
             documents.list.ClearCommands();
             windows->Draw(layer, on, documents.list);
             Keep(art);

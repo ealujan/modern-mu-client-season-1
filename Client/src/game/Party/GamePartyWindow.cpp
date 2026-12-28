@@ -370,7 +370,10 @@ Core::Expected<void, std::string> DrawTheClosedPartyWindow(Ui::GameHudContext& c
     }
     // 0x5f1685: the list leaves the batch in the normal blend and white, if it drew.
     if (view.listShown)
+    {
         LeaveTheBatch(context.sprites, Render::BlendMode::Alpha);
+        context.paint.blend = Render::BlendMode::Alpha;
+    }
     if (ports != nullptr && ports->show)
         ports->show(PartyLayer::List, view);
     return {};
@@ -510,7 +513,10 @@ Core::Expected<void, std::string> DrawThePartyLife(Ui::GameHudContext& context, 
     }
     // 0x5a8c81..0x5a8c95: the bars leave the batch without blend and white, if they drew.
     if (view.lifeShown)
+    {
         LeaveTheBatch(context.sprites, Render::BlendMode::Opaque);
+        context.paint.blend = Render::BlendMode::Opaque;
+    }
     if (ports != nullptr && ports->show)
         ports->show(PartyLayer::Life, view);
     return {};

@@ -582,9 +582,9 @@ void FillTheContract(Ui::GameHudContext& context, Kernel::CrywolfInterface& ui, 
 {
     const bool question = ui.byte723a44 == QuestionWindow;
     view.kind = question ? "pregunta" : "aviso";
-    const Render::Color color = context.sprites.CurrentColor();
+    const Render::Color& color = context.paint.color;
     view.tint = std::format("{} {} {} {}", color.red, color.green, color.blue, color.alpha);
-    view.blend = BlendNameOf(context.sprites.Blend());
+    view.blend = BlendNameOf(context.paint.blend);
     view.font = context.hud.dcFont;
     const std::span<const ContractButton> buttons =
         question ? std::span<const ContractButton>(QuestionButtons) : std::span<const ContractButton>(NoticeButtons);

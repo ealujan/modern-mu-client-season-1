@@ -738,6 +738,7 @@ NoticeDrawn NoticeScene::DrawAlone(NoticePiece piece, Core::PixelSize screen, co
     canvas.sprites.SetBlend(in.blend);
     canvas.sprites.SetColor(in.color);
     Ui::GameHudContext context = HudContextOf(world, canvas.random, canvas.sound, canvas.sprites, canvas.text);
+    context.paint = {.color = in.color, .blend = in.blend};
     context.texts = &*m_data->text;
     context.mouse = inputs.mouse;
     context.worldClock = inputs.worldClock;

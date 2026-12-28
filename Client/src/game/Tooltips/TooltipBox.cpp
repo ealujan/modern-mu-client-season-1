@@ -268,6 +268,7 @@ void ShowTheTooltip(Ui::GameHudContext& context, const Ui::TooltipView& view)
     if (ports != nullptr && ports->show)
         ports->show(view, context.sprites.ActiveCanvas());
     LeaveTheBatch(context.sprites);
+    context.paint = {.color = Render::Color{}, .blend = BlendMode::Opaque};
 }
 
 Core::Expected<void, std::string> PutTheTooltip(Ui::GameHudContext& context, const TooltipBox& box)

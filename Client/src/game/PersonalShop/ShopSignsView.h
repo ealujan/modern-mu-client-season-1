@@ -1,5 +1,8 @@
 #pragma once
 
+#include "Render/BlendMode.h"
+#include "Render/SpriteVertex.h"
+
 #include <functional>
 #include <string>
 #include <vector>
@@ -33,6 +36,10 @@ struct ShopSignsView
 {
     // One per sign drawn, in the map's order.
     std::vector<ShopSignView> signs;
+    // The colour and the blend they are drawn with. The colour is always the white that the HUD sets after the macro
+    // time, which nothing between them changes; the blend is the last piece's before them.
+    Render::Color ink{};
+    Render::BlendMode blend = Render::BlendMode::Alpha;
 };
 
 // What the HUD asks of the signs' document, which it cannot name (game/Gui is above it). ModuleStates carries a

@@ -1,3 +1,5 @@
+#include "Render/SpriteVertex.h"
+#include "Render/BlendMode.h"
 #include "Events/EventNoticeView.h"
 #include "support/NoticeScenes.h"
 
@@ -176,6 +178,96 @@ TEST_F(NoticeRecordingTest, TheRecordedCrywolfIsTodays)
 TEST_F(NoticeRecordingTest, TheRecordedContractIsTodays)
 {
     ExpectTheRecorded(NoticePiece::Contract);
+}
+
+// ---- what the pieces find ---------------------------------------------------------------------------------------
+
+std::string TintOf(const Client::Render::Color& color)
+{
+    return std::format("{} {} {} {}", color.red, color.green, color.blue, color.alpha);
+}
+
+std::string BlendWordOf(Client::Render::BlendMode blend)
+{
+    return blend == Client::Render::BlendMode::Opaque ? "opaque" : "alpha";
+}
+
+// The color and the blend of the real frame's event time (0x5a7eb0) and contract (0x436240), which set neither, are the
+// ones the recorded frames had when each started.
+class NoticePaintTest : public NoticeRecordingTest
+{
+protected:
+    struct Shown
+    {
+        std::string tint;
+        std::string blend;
+    };
+
+    [[nodiscard]] std::optional<Shown> InTheFrame(const NoticeState& state, Client::Core::PixelSize screen)
+    {
+        m_target.SetScreen(screen);
+        m_gui->Resize(screen);
+        state.open(*this);
+        Client::Events::EventsState& events = MutableWorld().States().events;
+        const Client::Events::NoticePorts* const notices = events.noticePorts;
+        const Client::Events::Crywolf::CrywolfPorts* const crywolf = events.crywolfPorts;
+        std::optional<Shown> shown;
+        const Client::Events::NoticePorts time{
+            .show = [&shown, notices](Client::Events::NoticeLayer layer, const Client::Events::NoticeViews& views)
+            {
+                if (views.time != nullptr)
+                    shown = Shown{.tint = views.time->tint, .blend = views.time->blend};
+                notices->show(layer, views);
+            }};
+        const Client::Events::Crywolf::CrywolfPorts contract{
+            .show = [&shown, crywolf](Client::Events::Crywolf::CrywolfLayer layer,
+                                      const Client::Events::Crywolf::CrywolfViews& views)
+            {
+                if (views.contract != nullptr)
+                    shown = Shown{.tint = views.contract->tint, .blend = views.contract->blend};
+                return crywolf->show(layer, views);
+            }};
+        if (state.piece == NoticePiece::Time)
+            events.noticePorts = &time;
+        else
+            events.crywolfPorts = &contract;
+        Run("real-frame");
+        events.noticePorts = notices;
+        events.crywolfPorts = crywolf;
+        return shown;
+    }
+};
+
+TEST_F(NoticePaintTest, TheEventTimeAndTheContractDrawInTheRecordedPaint)
+{
+    const std::vector<RecordedCase> recorded = Client::Tests::ReadRecordedCases(DataOf("handoff.txt"));
+    const std::vector<RecordedCase> quads = Client::Tests::ReadRecordedCases(DataOf("quads.txt"));
+    std::size_t compared = 0;
+    for (const Client::Core::PixelSize screen : Screens)
+    {
+        for (const NoticeState& state : Client::Tests::NoticeStates())
+        {
+            if (state.piece != NoticePiece::Time && state.piece != NoticePiece::Contract)
+                continue;
+            SCOPED_TRACE(std::format("{} on {} x {}", state.name, screen.width, screen.height));
+            const auto in = std::ranges::find_if(recorded, [&state, screen](const RecordedCase& one)
+                                                 { return one.name == "in " + state.name && one.screen == screen; });
+            ASSERT_NE(in, recorded.end());
+            const std::optional<Shown> shown = InTheFrame(state, screen);
+            ASSERT_FALSE(HasFatalFailure());
+            const auto drawn =
+                std::ranges::find_if(quads, [root = Client::Tests::RootOf(state.name), screen](const RecordedCase& one)
+                                     { return one.name == root && one.screen == screen; });
+            ASSERT_NE(drawn, quads.end());
+            ASSERT_EQ(shown.has_value(), !drawn->vertices.empty());
+            if (!shown.has_value())
+                continue;
+            EXPECT_EQ(shown->tint, TintOf(in->handOff.color));
+            EXPECT_EQ(shown->blend, BlendWordOf(in->handOff.blend));
+            ++compared;
+        }
+    }
+    EXPECT_GT(compared, 0u);
 }
 
 // ---- the real frames --------------------------------------------------------------------------------------------

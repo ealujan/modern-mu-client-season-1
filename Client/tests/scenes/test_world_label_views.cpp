@@ -1,3 +1,4 @@
+#include "Ui/FramePaint.h"
 #include "Hud/WorldLabelsView.h"
 
 #include "Core/Expected.h"
@@ -427,7 +428,8 @@ TEST_F(WorldLabelViewsTest, APieceThatStopsShowsAnEmptyView)
                                      }};
 
     EXPECT_FALSE(Hud::ShowTheWorldTexts(texts, &ports).HasValue());
-    EXPECT_FALSE(Hud::ShowTheHealthBars(scene.world.HealthBars(), nullptr, scene.sprites, &ports).HasValue());
+    Client::Ui::FramePaint paint;
+    EXPECT_FALSE(Hud::ShowTheHealthBars(scene.world.HealthBars(), nullptr, scene.sprites, paint, &ports).HasValue());
     EXPECT_EQ(shows, 2);
 }
 
@@ -444,7 +446,9 @@ TEST_F(WorldLabelViewsTest, AnEmptyBarQueueShowsAnEmptyView)
                                          EXPECT_TRUE(view.bars.empty());
                                      }};
 
-    ASSERT_TRUE(Hud::ShowTheHealthBars(scene.world.HealthBars(), &scene.projection, scene.sprites, &ports).HasValue());
+    Client::Ui::FramePaint paint;
+    ASSERT_TRUE(
+        Hud::ShowTheHealthBars(scene.world.HealthBars(), &scene.projection, scene.sprites, paint, &ports).HasValue());
 
     EXPECT_EQ(shows, 1);
 }

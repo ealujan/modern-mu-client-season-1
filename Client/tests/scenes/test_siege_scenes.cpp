@@ -296,6 +296,32 @@ TEST_F(SiegeRecordingTest, TheRecordedBattleIsTodays)
         ADD_FAILURE() << differ;
 }
 
+// The weapon's window and the minimap set no blend: they draw with the one that the recorded frame had at their stage.
+TEST_F(SiegeRecordingTest, TheWeaponAndTheMinimapDrawWithTheRecordedBlend)
+{
+    const std::vector<RecordedCase> recorded = Client::Tests::ReadRecordedCases(DataOf("handoff.txt"));
+    std::vector<std::string> blends;
+    for (const Client::Core::PixelSize screen : Screens)
+    {
+        for (const std::string_view name : {"arma-1-elegida-1", "arma-1-elegida-1-con-grupo", "minimapa-2-zoom-1"})
+        {
+            SCOPED_TRACE(name);
+            const auto in =
+                std::ranges::find_if(recorded, [name, screen](const RecordedCase& one)
+                                     { return one.name == "in stage " + std::string(name) && one.screen == screen; });
+            ASSERT_NE(in, recorded.end());
+            const SiegeState& state = StateNamed(name);
+            state.open(*this);
+            const Client::Tests::SiegeSeams seams = SeamsOfTheHud(state.piece, screen);
+            const bool weapon = state.piece == Client::Tests::SiegePiece::Controls;
+            const std::string& blend = weapon ? seams.shown.weapon.blend : seams.shown.panel.blend;
+            EXPECT_EQ(blend, in->handOff.blend == Client::Render::BlendMode::Opaque ? "opaque" : "alpha");
+            blends.push_back(blend);
+        }
+    }
+    EXPECT_EQ(blends, (std::vector<std::string>{"opaque", "alpha", "alpha", "opaque", "alpha", "alpha"}));
+}
+
 // The minimap's member that no B6 gave a color is white at the panel's alpha.
 TEST_F(SiegeRecordingTest, AMemberWithoutAColorIsWhiteAtThePanelsAlpha)
 {
