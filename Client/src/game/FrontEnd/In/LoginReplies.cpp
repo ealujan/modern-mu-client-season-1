@@ -12,6 +12,7 @@
 #include "Protocol/FrontEnd/CharacterList.h"
 #include "Protocol/Session/AccountReplies.h"
 #include "Protocol/Session/BuildConstants.h"
+#include "Protocol/Session/ClientBuild.h"
 #include "Protocol/Session/Hello.h"
 #include "Protocol/Session/Login.h"
 #include "Protocol/Session/Logout.h"
@@ -40,7 +41,7 @@ namespace Client::FrontEnd::In
 {
 namespace
 {
-// The hello's version as text for the log: it comes from the server, and an unprintable byte (a \0, a newline) becomes
+// A version as text for the log: the hello's comes from the server, and an unprintable byte (a \0, a newline) becomes
 // '?', so the line stays one.
 std::string VersionText(const std::array<char, Protocol::Session::VersionSize>& version)
 {
@@ -103,7 +104,8 @@ void OnGameHelloAfterLogin(const Network::Packet& packet, LoginFlow& flow, ISess
         Protocol::Session::MapServerAuth{.account = flow.account,
                                          .character = name,
                                          .codes = flow.mapServerMove->codes,
-                                         .tick = Kernel::TickCountMs(session.Now())});
+                                         .tick = Kernel::TickCountMs(session.Now()),
+                                         .build = session.Build()});
     if (!auth.HasValue())
     {
         session.Log().Error("no se puede escribir el B1 01: la cuenta pasa de 10 bytes");
@@ -224,11 +226,11 @@ void OnGameHello(const Network::Packet& packet, LoginFlow& flow, ISessionLink& s
     }
     // 0x4c1ec0 keeps the key with result 1, before comparing the version.
     flow.playerIndex = hello.Value().playerIndex;
-    const std::string_view version(hello.Value().version.data(), hello.Value().version.size());
-    if (version != Protocol::Session::ClientVersion)
+    const Protocol::Session::ClientBuild& build = session.Build();
+    if (hello.Value().version != build.version)
     {
         session.Log().Error("el GameServer tiene la versión {} y este cliente la {}: no se manda el login",
-                            VersionText(hello.Value().version), Protocol::Session::ClientVersion);
+                            VersionText(hello.Value().version), VersionText(build.version));
         session.Fail(FrontEnd::SessionFailure::VersionMismatch);
         return;
     }

@@ -8,7 +8,6 @@
 #include "Network/PacketLayout.h"
 #include "Network/PacketWriter.h"
 #include "Network/ProtocolError.h"
-#include "Protocol/Session/BuildConstants.h"
 #include "Protocol/Outgoing.h"
 #include "Protocol/Opcodes.h"
 
@@ -47,12 +46,6 @@ CredentialField Credential(std::string_view text)
     Crypto::Xor3(field);
     return field;
 }
-
-// The bytes of a build constant.
-std::span<const std::byte> BytesOf(std::string_view text)
-{
-    return std::as_bytes(std::span(text));
-}
 } // namespace
 
 Core::Expected<Outgoing, Network::ProtocolError> WriteLoginRequest(const LoginRequest& request)
@@ -67,8 +60,8 @@ Core::Expected<Outgoing, Network::ProtocolError> WriteLoginRequest(const LoginRe
     writer.PutBytes(account)
         .PutBytes(password)
         .PutU32Le(request.tick)
-        .PutBytes(BytesOf(ClientVersion))
-        .PutBytes(BytesOf(ClientSerial));
+        .PutBytes(std::as_bytes(std::span(request.build.version)))
+        .PutBytes(std::as_bytes(std::span(request.build.serial)));
     return EncryptedC1(writer);
 }
 

@@ -4,6 +4,7 @@
 #include "GameApi.h"
 #include "Network/Packet.h"
 #include "Protocol/Outgoing.h"
+#include "Protocol/Session/ClientBuild.h"
 #include "Network/ProtocolError.h"
 
 #include <array>
@@ -51,6 +52,7 @@ struct MapServerAuth
     std::string_view character;
     MapServerCodes codes{};
     std::uint32_t tick = 0; // 0x412bb0's GetTickCount
+    ClientBuild build{};
 };
 
 // B1 01 (0x412bb0): C1 45 B1 01, the account in 12 bytes (strcpy onto 12 zeroes and the XOR3 over the 12, 0x4c1690(…,
