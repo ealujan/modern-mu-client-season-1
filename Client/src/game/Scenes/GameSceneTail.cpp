@@ -29,7 +29,6 @@
 #include "Effects/GameModelEffectDrawing.h"
 #include "MapScripts/Kalima/KalimaObjectServices.h"
 #include "Effects/RibbonDrawing.h"
-#include "Combat/DamageNumberDrawing.h"
 #include "Joints/JointDrawing.h"
 #include "Effects/GameParticles.h"
 #include "Kernel/GameProjection.h"
@@ -264,7 +263,8 @@ Core::Expected<void, std::string> DrawTheTailStage(const EyePassDraw& draw, Game
         return Effects::DrawGameParticles(canvas.models, FrameParticles(frame), frame.worldModels, draw.view,
                                           draw.clock, mode);
     case GameTailStage::Damage:
-        return Combat::DrawDamage(canvas.models, draw.tail.damage, mode, draw.view);
+        DrawTheDamage(frame, draw.tail.damage, mode, draw.view);
+        return {};
     case GameTailStage::KalimaWater:
         return DrawKalimaWater(frame, canvas);
     }

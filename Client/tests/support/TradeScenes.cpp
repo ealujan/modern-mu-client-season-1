@@ -257,20 +257,6 @@ void AddTheGuilds(StateList& list)
              Then(trading(-1), [](ShopScene& scene) { PutTheGuild(scene, 3, HeroGuildKey, "Talas", 2); }), "comercio");
 }
 
-// A cell of every mark from `origin`, the last one a mark no kind knows.
-void MarkTheGrid(ShopScene& scene, ShopGrid grid)
-{
-    constexpr std::array<std::uint8_t, 11> Marks{0, 1, 2, 3, 4, 5, 6, 7, 8, 99, 50};
-    const auto cells = CellsOfGrid(scene.world, grid);
-    for (std::size_t at = 0; at < Marks.size(); ++at)
-    {
-        PutGridItem(cells, at, Potion, 1, 1, 1);
-        cells[at].warning = Marks[at];
-        // An empty cell marked too.
-        cells[at + GridCellsAcross * 2].warning = Marks[at];
-    }
-}
-
 // The other's grid is drawn first and ends coloured; the own grid starts with a mark no kind knows.
 void MarkTheSecondGridFirst(ShopScene& scene)
 {

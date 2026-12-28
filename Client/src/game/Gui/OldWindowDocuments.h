@@ -5,6 +5,7 @@
 #include "Gui/DocumentLayers.h"
 #include "Gui/GuiHost.h"
 #include "Gui/GuiModel.h"
+#include "Kernel/WindowLayouts.h"
 #include "Render/CanvasTransform.h"
 #include "Render/GuiDrawList.h"
 #include "Render/SpriteBatch.h"
@@ -15,13 +16,15 @@
 #include <array>
 #include <functional>
 #include <memory>
+#include <optional>
 #include <string>
 #include <string_view>
 
 // season1's documents for the old windows (interface step 6, family 4c): one document per kind (marco.rml for a bare
 // frame, caja.rml for the message boxes, agregar-amigo.rml), bound to one model
 // "oldWindows" that holds the frame's fields and the fields of the kind shown. The game places the windows, so the
-// documents have no zones and take no input: they draw where the views say.
+// documents take no input and draw where the views say; only carta-retrato.rml has a zone, `help`, which the click on
+// the portrait's help icon follows.
 namespace Client::GameGui
 {
 inline constexpr std::string_view OldWindowsModelName = "oldWindows";
@@ -45,9 +48,9 @@ inline constexpr std::string_view OldWindowsContractNotes =
     "  separate `friendIcons` section.";
 
 // The old windows' documents, in the order of their layers.
-inline constexpr std::array<std::string_view, 9> OldWindowDocumentNames{
+inline constexpr std::array<std::string_view, 10> OldWindowDocumentNames{
     "marco",  "caja",   "agregar-amigo", "lista-ventanas", "amigos-barra",
-    "amigos", "charla", "carta-leer",    "carta-escribir"};
+    "amigos", "charla", "carta-leer",    "carta-escribir", "carta-retrato"};
 
 // The model "oldWindows": the frame's fields and the fields of the kind shown, each from a view. The model keeps
 // pointers to its own variables.
@@ -66,6 +69,7 @@ public:
     // Changed.
     void Fill(const Ui::OldWindowView& view);
     void FillTheIcons(const Ui::FriendIconsView& view);
+    void FillThePortrait(const Ui::LetterPortraitView& view);
 
 private:
     struct State;
@@ -100,6 +104,15 @@ public:
     // The bar's friends icons (0x4a5120), which its own document shows: `amigos-barra.rml`, between the bar's layers.
     void ShowTheIcons(const Ui::FriendIconsView& view, const Render::CanvasTransform& canvas);
     void DrawTheIcons(const Render::CanvasTransform& canvas, Render::GuiDrawList& list);
+
+    // The letters' portrait's 2D pieces (`carta-retrato.rml`), which the scene draws after the 3D portrait: shown,
+    // drawn into `list` and, when it drew, the batch flushed and then the list. Returns where the document put the zone
+    // `help`, from the portrait's corner (none when it has none).
+    std::optional<Kernel::LayoutBox> PresentThePortrait(const Ui::LetterPortraitView& view,
+                                                        const Render::CanvasTransform& canvas,
+                                                        Render::GuiDrawList& list,
+                                                        const std::function<void()>& flushSprites,
+                                                        const std::function<void()>& flushGui);
 
 private:
     OldWindowDocuments();

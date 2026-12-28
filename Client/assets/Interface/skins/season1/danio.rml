@@ -1,0 +1,24 @@
+<rml>
+<head>
+    <style>
+        body {
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+        }
+
+        mu-glyphs {
+            position: absolute;
+            display: block;
+        }
+    </style>
+</head>
+<!-- 0x548eb0: the damage numbers over the world, in screen pixels. A digit is a 16 x 16 square of the atlas and the
+     word of a miss is 32 x 15 of its second row; each with its own color, and nothing under 0.25 of alpha. The game
+     places each glyph and cuts them to the world's viewport. One element draws them all: with the pool full an
+     element each costs several milliseconds a frame. -->
+<body data-model="damage">
+    <mu-glyphs src="Data/Interface/FontTest.tga" mode="alpha" rect="0 0 16 16" miss-rect="0 17 32 15"
+               data-attr-glyphs="glyphs"/>
+</body>
+</rml>

@@ -137,6 +137,11 @@ The plan's Steps 2 and 3 built on it: the base that draws and the options panel.
   `alpha`); a text's colour is data, the one the original's DC held for that row (not a closed set), and a skin recolours
   a kind of text with `mu-tint`. There are two scroll-bar templates, `s1-barra-lista` (the guild's, with its box) and
   `s1-barra-vieja` (the old windows', with the blend of each piece as the game worked it out); the README says why.
+- **Step 6, the portrait's 2D pieces (2026-12-27).** The empty frame and the help icon of the letters' portrait are
+  `carta-retrato.rml`, a tenth layer of `oldWindows`, shown after the 3D portrait and before the help's box. The click on
+  the icon follows the document's zone `help`, read as an offset from the portrait's corner. `test_friend_pixels`
+  (`LetterPortraitPixelsTest`, data/letter-portrait/) proves 0 px on both backends at 1024x768 and 1920x1080, with
+  season1's document and the example skin's.
 - **Step 6, the dialogs' menu and notices (dialogs Task 4).** The Esc menu and the notices (the OKs, the yes/no
   questions, the number and money boxes) are season1 documents (`dialogo-menu.rml`, `dialogo-aviso.rml`) over one model
   `dialogs`, drawn where the ported drawing was. `test_dialog_pixels` proves it for every recorded state of the two
@@ -350,3 +355,64 @@ local one is the shared build of 6.3; CI's static Linux triplet adds roughly the
   (800 × 600 and 2560 × 1440). The real client agrees (2026-12-27): 0 px against the base's `Main` in 5 states (one's
   own shop closed with prices and open, another's, and an item pointed at in each), on OpenGL and SDL GPU, at
   1024 × 768 and 1920 × 1080, and the same screens and packets after opening, closing and buying.
+- **Step 6, the labels over the world (over the world Task 4, 2026-12-27).** `textos-del-mundo.rml`, `nombres.rml` and
+  `barras-de-vida.rml` (model `worldLabels`) draw the labels in the game; the ported drawing (`WorldLabelsDrawing`) is
+  deleted. The pixel claim: every recorded state but the one that stops with an error, art pixel for pixel offscreen,
+  0 px on OpenGL and on SDL GPU (lavapipe), at 1024 × 768 and 1920 × 1080; the texts vertex by vertex
+  (`ExpectTheSameVertices`). A `mu-text` or `mu-labels` with `cache="labels"` keeps its letters in a third cache of 256
+  slots: without it, more than 256 texts in a frame made every letter be rasterized and uploaded again in every frame
+  (8.4 ms against 2.4 ms, `test_record_cost`). The floor items' names are one `mu-labels` element instead of one
+  `mu-text` each: the cost over the frame-time budget on SDL GPU was RmlUi's update, style and layout of an element per
+  name (`data-for`), not the GUI draws. With it the cost is within the budget on both backends (+1.0 ms with
+  60 names, +3.0 ms with 300): the whole frame's mean is at most +0.67 ms with 60 names and +1.47 ms with 300, measured
+  on an idle machine in blocks of 24 frames of each drawing, since turning them frame by frame locked each onto one of
+  lavapipe's two frame sizes (`Client/tests/data/world-labels/crowd.txt`).
+- **Step 6, the damage numbers (over the world Task 9, 2026-12-27).** `danio.rml` (model `damage`) is a season1 document
+  drawn inside the world pass, at the tail's last stage, from `Combat::DamageView`; `Combat::DrawDamage` is deleted. One
+  `<mu-glyphs>` draws every digit and word of a miss from one string. The pixel claim: every recorded state, over black
+  and over a lit background, at 1024 × 768, 1280 × 1024 (its one state) and 1920 × 1080, 0 px on OpenGL and on SDL GPU
+  (lavapipe) at a render scale of 100, 75, 67 and 50 %. **One accepted difference:** on SDL GPU at 97 % on 1920 × 1080,
+  the state `cien` (a hundred numbers one over another) differs in 9 pixels over black (up to 13 of 255) and 10 over the
+  lit one (up to 22); every other state is 0 at 97 % too. `test_damage_pixels` allows that state at that scale 10 pixels
+  and 22 of 255, and nothing else.
+  The likely cause, not proven beyond the places of the pixels: the document's vertices go through pixels of the 1920
+  screen before the scaled viewport, one rounding more than the card's own coordinates.
+  **The world's viewport on SDL GPU:** at 1280 × 1024 it starts at a fraction of a row of the scaled frame, and at 24 of
+  the percents from 50 to 100 the scissor kept one row that the card cuts (93 to 256 pixels of `cortado-por-arriba`;
+  measured on lavapipe only). A scaled scissor now goes to the pixels whose centers are inside it, as a viewport does
+  (`GpuPassRecorder.cpp`): 0 px at the 24, measured once, and the test keeps 90 and 99 % for that screen.
+  The cost, the whole turn (fill, show, draw, flush and present) against the ported drawing in the same run, 600 frames
+  a side in blocks of 100, 1920 × 1080, software renderers, medians: with 3, 20 and 100 numbers of three digits, +0.04,
+  +0.05 and +0.20 ms on OpenGL and +0.10, +0.10 and +0.37 ms on SDL GPU, within the 1.0 ms gate. With a `<mu-img>` for
+  each glyph it was +0.24, +1.06 and +4.38 ms on OpenGL and +0.21, +4.11 and +17.17 ms on SDL GPU. It was measured on a
+  machine with other work (load about 4).
+  The real client agrees on the labels and the numbers (2026-12-27): 0 px against the base's `Main`, over a black world,
+  in the names (monster, NPC, floor items with Alt, 60 of them) and the numbers (normal, excellent, critical, double,
+  miss, the hero's, several at once, each at three moments) on OpenGL and SDL GPU at 1024 × 768 and 1920 × 1080, also
+  at 75 % interface size and at 75 % render scale on SDL GPU; and the same packets and screens after the clicks on an
+  item's name, a monster and an NPC. The clock and the numbers' moment are held still by a capture patch. A gate's text
+  and the life stone's bars are not reached with the fake server: `test_world_label_pixels` holds them offscreen.
+- **Step 6, the chaos box and the keypad (shop Task 15, 2026-12-27).** `caos.rml` (model `chaosBox`, drawn on the right
+  canvas) and `teclado.rml` (model `keypad`, drawn on the HUD's canvas) are season1 documents; their ported drawing is
+  deleted. The pixel claim: the art pixel for pixel offscreen, 0 px on OpenGL and SDL GPU (lavapipe), at 1024 × 768 and
+  1920 × 1080, for every recorded state; the texts vertex by vertex. The keypad's recording was drawn with no canvas
+  scope, on the stretched canvas, where its pixels are compared. On the HUD's canvas at 1920 × 1080 its art is compared
+  with the recorded 1024 × 768 vertices put on that canvas; its texts there are for the real client's captures (shop
+  Task 17). The typed number is never handed over; the key under the mouse is, as it is seen. The gate is 1.0 ms a frame
+  over the deleted drawing: timed is the window's turn (fill, document and flush) in a frame with its present and no
+  read back, at 1920 × 1080 on lavapipe, one backend a run, 50 alternating blocks of 24 frames, three runs, means.
+  The document costs 0.26 to 0.37 ms more for each window on either backend. The real client has not compared them yet.
+- **Step 6, the pet trainer (shop Task 16, 2026-12-27).** `entrenador.rml` (model `trainer`: the menu and the recovery)
+  and `entrenador-caja.rml` (model `trainerBox`) are season1 documents on the right canvas; the trainer's ported drawing
+  is deleted, and with it `Ui::DrawTheCellsOfAView`, so no grid is drawn by ported code but the castle's craft list,
+  which is its family's. The pixel claim: the art pixel for pixel offscreen, 0 px on OpenGL and SDL GPU (lavapipe), at
+  1024 x 768 and 1920 x 1080, for every recorded state; the texts vertex by vertex. A skin that moves a button moves its
+  click; one that does not name the menu's third button has none, and the cross keeps its click one unit to the left
+  of its art (07 Q-C958). The frame's gate is 1.0 ms, timed as the chaos box's (the window's turn in a frame with its
+  present, 1920 x 1080, lavapipe, one backend a run, 50 alternating blocks of 24 frames, three runs, means, load 2.5 to
+  3.4): the box costs 0.23 to 0.29 ms more than the deleted drawing, the recovery 0.09 to 0.12 ms. The real client has
+  not compared them yet.
+- **The siege's minimap with a moving field (events Task 15).** 400 dots that all move in every frame, against the
+  deleted ported drawing, 50 alternating blocks of 24 frames at 1920 x 1080 on a quiet machine (2026-12-27): OpenGL
+  6.942 to 7.941 ms (+1.00), SDL GPU (lavapipe) 4.139 to 4.693 ms (+0.55). Accepted.
+

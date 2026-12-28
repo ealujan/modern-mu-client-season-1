@@ -1,5 +1,7 @@
 #pragma once
 
+#include "CastleSiege/CastleSiegeState.h"
+#include "CastleSiege/SiegeView.h"
 #include "Core/PixelSize.h"
 #include "Hud/GameHud.h"
 #include "Items/HudItems.h"
@@ -9,6 +11,7 @@
 #include "Player/OwnDerivedStats.h"
 #include "Player/OwnStatHelpers.h"
 #include "Render/CanvasTransform.h"
+#include "Session/RuntimeStates.h"
 #include "Session/SessionContexts.h"
 #include "Tables/GameData.h"
 #include "Tables/ItemRecord.h"
@@ -165,6 +168,10 @@ inline void DrawTheSetLabelStage(TooltipScene& scene)
 
 inline void DrawTheHudStage(TooltipScene& scene)
 {
+    // The game's documents take the siege's pieces: the skill's bar leaves the batch as they do (events Task 14).
+    static const CastleSiege::SiegePorts ports{.show = [](CastleSiege::SiegeLayer, const CastleSiege::SiegeViews&)
+                                               { return true; }};
+    scene.world.States().castleSiege.siegePorts = &ports;
     const auto drawn = Hud::DrawTheHud(scene.context, Session::HudModuleStatesOf(scene.world));
     EXPECT_TRUE(drawn.HasValue()) << drawn.Error();
 }

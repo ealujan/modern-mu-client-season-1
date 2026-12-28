@@ -14,12 +14,14 @@
 namespace
 {
 using Client::Render::FirstGuiImageTextureSlot;
+using Client::Render::FirstGuiLabelTextTextureSlot;
 using Client::Render::FirstGuildUnionMarkTextureSlot;
 using Client::Render::FirstGuiStraightTextTextureSlot;
 using Client::Render::FirstGuiTextTextureSlot;
 using Client::Render::GuiDrawCommand;
 using Client::Render::GuiDrawList;
 using Client::Render::GuiImageTextureSlotCount;
+using Client::Render::GuiLabelTextTextureSlotCount;
 using Client::Render::GuildUnionMarkTextureSlotCount;
 using Client::Render::GuiScissor;
 using Client::Render::GuiStraightTextTextureSlotCount;
@@ -89,12 +91,47 @@ TEST(GuiDrawList, CommandsKeepTheirOrderUntilCleared)
     EXPECT_TRUE(list.Commands().empty());
 }
 
+// The same answer decides that a text keeps its letters and that a released texture waits: a command whose mesh is
+// gone draws nothing.
+TEST(GuiDrawList, UsesASlotWhileACommandWithAMeshDrawsIt)
+{
+    GuiDrawList list;
+    const auto mesh = list.AddMesh(Triangle(), {0, 1, 2});
+    EXPECT_FALSE(list.Uses(TextureSlot{7}));
+    list.Draw({.mesh = mesh, .translation = {}, .texture = TextureSlot{7}, .scissor = std::nullopt});
+    EXPECT_TRUE(list.Uses(TextureSlot{7}));
+    EXPECT_FALSE(list.Uses(TextureSlot{8}));
+
+    list.ReleaseMesh(mesh);
+    EXPECT_FALSE(list.Uses(TextureSlot{7}));
+}
+
 TEST(GuiDrawList, TheGuiSlotsFollowTheAllianceMarks)
 {
     EXPECT_EQ(FirstGuiImageTextureSlot.value, FirstGuildUnionMarkTextureSlot.value + GuildUnionMarkTextureSlotCount);
     EXPECT_EQ(FirstGuiTextTextureSlot.value, FirstGuiImageTextureSlot.value + GuiImageTextureSlotCount);
     EXPECT_EQ(GuiImageTextureSlotCount + GuiTextTextureSlotCount, 1280u);
     EXPECT_EQ(FirstGuiStraightTextTextureSlot.value, FirstGuiTextTextureSlot.value + GuiTextTextureSlotCount);
-    EXPECT_EQ(TextureSlotCount, FirstGuiStraightTextTextureSlot.value + GuiStraightTextTextureSlotCount);
+    EXPECT_EQ(FirstGuiLabelTextTextureSlot.value,
+              FirstGuiStraightTextTextureSlot.value + GuiStraightTextTextureSlotCount);
+    EXPECT_EQ(TextureSlotCount, FirstGuiLabelTextTextureSlot.value + GuiLabelTextTextureSlotCount);
+}
+} // namespace
+
+namespace
+{
+TEST(GuiDrawList, ClipFromCutsOnlyTheCommandsSinceThen)
+{
+    GuiDrawList list;
+    list.Draw({});
+    list.Draw({});
+    GuiDrawCommand clipped;
+    clipped.scissor = GuiScissor{.x = 0, .y = 0, .width = 50, .height = 50};
+    list.Draw(clipped);
+    list.ClipFrom(1, {.x = 10, .y = 20, .width = 100, .height = 100});
+    ASSERT_EQ(list.Commands().size(), 3u);
+    EXPECT_FALSE(list.Commands()[0].scissor.has_value());
+    EXPECT_EQ(list.Commands()[1].scissor, (GuiScissor{.x = 10, .y = 20, .width = 100, .height = 100}));
+    EXPECT_EQ(list.Commands()[2].scissor, (GuiScissor{.x = 10, .y = 20, .width = 40, .height = 30}));
 }
 } // namespace

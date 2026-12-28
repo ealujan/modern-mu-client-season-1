@@ -1,0 +1,15 @@
+<rml>
+<head>
+    <link type="text/rcss" href="evento-avisos.rcss"/>
+</head>
+<body data-model="avisos">
+<!-- 0x40c2d0 and 0x405090: Blood and Chaos Castle's points and time. -->
+<mu-text id="points" class="column" font="bold" mode="alpha" align="center" text-color="ff0096ff" background="00000000"
+         data-if="points != ''" data-attr-text="points"/>
+<mu-text class="column" font="bold" mode="alpha" align="center" text-color="ff0096ff" background="00000000"
+         data-style-top="titleTop + 'dp'" data-attr-text="title"/>
+<mu-text class="column" font="bigbold" mode="alpha" align="center" background="00000000"
+         data-style-top="timeTop + 'dp'" data-attr-text-color="timeKind == 'poco' ? 'ff2020ff' : 'ff0096ff'"
+         data-attr-text="time"/>
+</body>
+</rml>

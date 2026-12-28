@@ -62,10 +62,6 @@ using Items::DrawUiItem;
 using Items::ItemSizeOf;
 using Render::BlendMode;
 using Render::Color;
-using Ui::WindowDrawing::DrawTheGridBoxes;
-using Ui::WindowDrawing::DrawTheWindowBack;
-using Ui::WindowDrawing::Quad;
-using Ui::WindowDrawing::SetWarningColor;
 
 constexpr Color White{1.0f, 1.0f, 1.0f, 1.0f};
 // glColor3f(1, 0.9, 0.7) of 0x5e3760's numbers.

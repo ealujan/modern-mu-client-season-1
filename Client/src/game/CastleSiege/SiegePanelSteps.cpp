@@ -6,29 +6,35 @@
 #include "Ui/OldWindowRuntime.h"
 #include "Ui/GameUiContext.h"
 #include "Kernel/WorldState.h"
+#include "Ui/Widget.h"
+#include "Ui/WindowZones.h"
 #include "Ui/GameUiState.h"
+#include "CastleSiege/SiegeBoxes.h"
 #include "CastleSiege/SiegePanelState.h"
+#include "CastleSiege/SiegeView.h"
 #include "Math/Ftol.h"
 #include "CastleSiege/CastleSiegeState.h"
 
+#include <cstddef>
 #include <cstdint>
 #include <bit>
 #include <string>
+#include <string_view>
 
 namespace Client::CastleSiege
 {
 namespace
 {
-constexpr std::int32_t MapInsetX = 23;
-constexpr std::int32_t MapInsetY = 45;
-constexpr std::int32_t MapSize = 128;
-constexpr std::int32_t RowStride = 17;
 constexpr std::uint8_t NoCommand = 3;
 
-bool Inside(std::int32_t x, std::int32_t y, std::int32_t left, std::int32_t top, std::int32_t width,
-            std::int32_t height)
+// Every box of the panel's clicks takes its four edges.
+bool Inside(std::int32_t x, std::int32_t y, const Ui::Rect& box)
 {
-    return left <= x && x <= left + width && top <= y && y <= top + height;
+    return box.x <= x && x <= box.x + box.width && box.y <= y && y <= box.y + box.height;
+}
+Ui::Rect Zone(const CastleSiegeState& castle, std::string_view zone, Ui::Rect original, int index = -1)
+{
+    return Ui::ZoneOr(castle.siegeZones.at(static_cast<std::size_t>(SiegeLayer::Panel)), zone, index, original);
 }
 void ConsumeLeft(Kernel::WorldState& world)
 {
@@ -46,8 +52,9 @@ Core::Expected<void, std::string> SendCommand(const Ui::GameUiContext& context,
 }
 
 // 0x40f6d0: the same prefix of the three vtables.
-bool StepBase(const Ui::GameUiContext& context, CastleSiege::SiegePanelState& panel)
+bool StepBase(const Ui::GameUiContext& context, CastleSiegeState& castle)
 {
+    CastleSiege::SiegePanelState& panel = castle.siegePanel;
     // 0x40f6df..0x40f6f6: first 0x6578e0; only without another's field/focus does it check and consume Tab.
     if (!Ui::GameTextInputBusy(context.world) && Ui::OldWindowKeyEdge(context.world.GameUi(), context.input, 9))
         panel.visible ^= 1;
@@ -55,11 +62,12 @@ bool StepBase(const Ui::GameUiContext& context, CastleSiege::SiegePanelState& pa
         return false;
     const std::int32_t x = context.mouseX;
     const std::int32_t y = context.mouseY;
-    if (panel.x < x && x <= panel.x + 151 && panel.y < y && y < panel.y + 173)
+    const Ui::Rect whole = Zone(castle, "panel", SiegePanelBox(panel.x, panel.y));
+    if (whole.x < x && x <= whole.x + whole.width && whole.y < y && y < whole.y + whole.height)
         context.world.GameUi().mouseOnUi = 1;
     if (!context.world.Mouse().pendingClick)
         return true;
-    if (Inside(x, y, panel.x + 127, panel.y + 13, 24, 22))
+    if (Inside(x, y, Zone(castle, "zoom", SiegeZoomBox(panel.x, panel.y))))
     {
         panel.page = std::bit_cast<std::int32_t>(std::bit_cast<std::uint32_t>(panel.page) + 1u);
         if (panel.page >= 3)
@@ -69,7 +77,7 @@ bool StepBase(const Ui::GameUiContext& context, CastleSiege::SiegePanelState& pa
     }
     else
     {
-        if (!Inside(x, y, panel.x + 5, panel.y + 28, 38, 16))
+        if (!Inside(x, y, Zone(castle, "opacidad-clic", SiegeOpacityBox(panel.x, panel.y))))
             return true;
         const double sum = static_cast<double>(panel.alpha) + static_cast<double>(0.1f);
         panel.alpha = static_cast<float>(sum);
@@ -83,14 +91,31 @@ bool StepBase(const Ui::GameUiContext& context, CastleSiege::SiegePanelState& pa
     return true;
 }
 
-// 0x41066f..0x4107df: pick a row and one of its three orders. The right button on a row returns without consuming it.
-bool ChooseCommand(const Ui::GameUiContext& context, CastleSiege::SiegePanelState& panel)
+// The menu's order under the mouse. Until the panel shows the menu of the chosen row, its boxes are the original's.
+void ChooseOrder(const Ui::GameUiContext& context, CastleSiegeState& castle)
 {
-    const std::int32_t x = context.mouseX;
-    const std::int32_t y = context.mouseY;
+    CastleSiege::SiegePanelState& panel = castle.siegePanel;
+    for (std::uint8_t command = 0; command < 3; ++command)
+    {
+        const Ui::Rect original = SiegeOrderBox(panel.x, panel.y, SiegeMenuTop(panel.selected), command);
+        const Ui::Rect box = panel.menuRow == panel.selected ? Zone(castle, "orden", original, command) : original;
+        if (Inside(context.mouseX, context.mouseY, box))
+        {
+            panel.command = command;
+            ConsumeLeft(context.world);
+            return;
+        }
+    }
+}
+
+// 0x41066f..0x4107df: pick a row and one of its three orders. The right button on a row returns without consuming it.
+bool ChooseCommand(const Ui::GameUiContext& context, CastleSiegeState& castle)
+{
+    CastleSiege::SiegePanelState& panel = castle.siegePanel;
     for (std::uint8_t row = 0; row < 7; ++row)
     {
-        if (!Inside(x, y, panel.x + 3, panel.y + 49 + RowStride * row, 19, 18))
+        const Ui::Rect box = Zone(castle, "fila", SiegeRowBox(panel.x, panel.y, row), row);
+        if (!Inside(context.mouseX, context.mouseY, box))
             continue;
         panel.command = NoCommand;
         if (context.world.GameUi().rightClick)
@@ -101,35 +126,25 @@ bool ChooseCommand(const Ui::GameUiContext& context, CastleSiege::SiegePanelStat
         panel.selected = static_cast<std::uint8_t>(row + 1);
         break;
     }
-    if (panel.selected == 0 || panel.command != NoCommand)
-        return true;
-    std::int32_t top = panel.y + 54 + (panel.selected - 1) * RowStride - 5;
-    if (panel.selected == 6)
-        top -= 18;
-    else if (panel.selected == 7)
-        top -= 36;
-    for (std::uint8_t command = 0; command < 3; ++command)
-    {
-        if (Inside(x, y, panel.x + 22, top + command * 18, 30, 18))
-        {
-            panel.command = command;
-            ConsumeLeft(context.world);
-            break;
-        }
-    }
+    if (panel.selected != 0 && panel.command == NoCommand)
+        ChooseOrder(context, castle);
     return true;
 }
 
-Core::Expected<void, std::string> PlaceCommand(const Ui::GameUiContext& context, CastleSiege::SiegePanelState& panel)
+Core::Expected<void, std::string> PlaceCommand(const Ui::GameUiContext& context, CastleSiegeState& castle)
 {
-    if (!Inside(context.mouseX, context.mouseY, panel.x + MapInsetX, panel.y + MapInsetY, MapSize, MapSize) ||
-        panel.selected == 0 || panel.selected >= 8 || panel.command == NoCommand)
+    CastleSiege::SiegePanelState& panel = castle.siegePanel;
+    // The map's side is its scale: a skin moves the box and does not resize it.
+    Ui::Rect map = Zone(castle, "mapa", SiegeMapBox(panel.x, panel.y));
+    map.width = map.height = SiegeMapSide;
+    if (!Inside(context.mouseX, context.mouseY, map) || panel.selected == 0 || panel.selected >= 8 ||
+        panel.command == NoCommand)
         return {};
     if (context.world.Mouse().pendingClick)
     {
         // 0x41085e..0x4108a3: map coordinates, truncated by _ftol and then to the low byte.
-        const double x = static_cast<double>(panel.offsetX + context.mouseX) - static_cast<double>(panel.x + MapInsetX);
-        const double y = static_cast<double>(panel.offsetY + context.mouseY) - static_cast<double>(panel.y + MapInsetY);
+        const double x = static_cast<double>(panel.offsetX + context.mouseX) - static_cast<double>(map.x);
+        const double y = static_cast<double>(panel.offsetY + context.mouseY) - static_cast<double>(map.y);
         panel.targetX = static_cast<std::uint8_t>(Math::OriginalFtolLow(x * panel.page).value_or(0));
         panel.targetY = static_cast<std::uint8_t>(Math::OriginalFtolLow(256.0 - y * panel.page).value_or(0));
         panel.targetTtl = 100;
@@ -157,12 +172,12 @@ Core::Expected<void, std::string> PlaceCommand(const Ui::GameUiContext& context,
 
 Core::Expected<void, std::string> StepTheBattlePanel(const Ui::GameUiContext& context, CastleSiegeState& castle)
 {
-    if (!castle.siegePanelKind || !StepBase(context, castle.siegePanel))
+    if (!castle.siegePanelKind || !StepBase(context, castle))
         return {};
     if (*castle.siegePanelKind != 2 || (!context.world.Mouse().pendingClick && !context.world.GameUi().rightClick))
         return {};
-    if (!ChooseCommand(context, castle.siegePanel))
+    if (!ChooseCommand(context, castle))
         return {};
-    return PlaceCommand(context, castle.siegePanel);
+    return PlaceCommand(context, castle);
 }
 } // namespace Client::CastleSiege

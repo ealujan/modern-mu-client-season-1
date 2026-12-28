@@ -1,5 +1,6 @@
 #pragma once
 
+#include "Kernel/WindowLayouts.h"
 #include "Core/Expected.h"
 #include "Core/PixelSize.h"
 #include "GameApi.h"
@@ -261,6 +262,9 @@ struct OldPortraitPart
     float dragX = 0.0f;
     // +0x690: the help shown (the bottom-left icon, 0x497970 and 0x497c10).
     std::int32_t help = 0;
+    // Where the letter's document put the help icon's zone, from the portrait's corner, at its last draw: none before
+    // the first one, and then the original's box.
+    std::optional<Kernel::LayoutBox> helpZone;
     // +0x694 (vtable + 0x48, 0x495ee0): the writing one sets it to 1.
     std::int32_t follow = 0;
     // +0x6c0: the blank portrait (0x497970 and 0x497c10). Only 0x495e50 writes it (to 0), but in the reading one it

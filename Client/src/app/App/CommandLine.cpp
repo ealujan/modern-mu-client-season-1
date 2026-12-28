@@ -56,9 +56,9 @@ CLI::Option* AddValue(CLI::App& app, std::string_view name, std::optional<std::s
         ->type_name(std::string(typeName));
 }
 
-void AddFlag(CLI::App& app, std::string_view name, bool& value, const std::string& help)
+CLI::Option* AddFlag(CLI::App& app, std::string_view name, bool& value, const std::string& help)
 {
-    app.add_flag(std::string(name), value, help)->disable_flag_override();
+    return app.add_flag(std::string(name), value, help)->disable_flag_override();
 }
 
 void AddOptions(CLI::App& app, OptionTexts& texts)
@@ -106,6 +106,12 @@ void AddOptions(CLI::App& app, OptionTexts& texts)
     if (!Client::App::SkinFolderBuild)
     {
         skin->group("");
+    }
+    CLI::Option* const audit = AddFlag(app, OptionNames::AuditGui, texts.auditGui,
+                                       "Draw no 2D over the scene but the sands and the interface's documents");
+    if (!Client::App::SkinFolderBuild)
+    {
+        audit->group("");
     }
     AddFlag(app, OptionNames::Stats, texts.stats,
             std::format("Print the FPS and the steps per second every {} s",

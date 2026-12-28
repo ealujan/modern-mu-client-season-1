@@ -145,9 +145,6 @@ public:
     // The texts the documents drew in the last frame, quad by quad, named by their letters (the login's windows draw
     // theirs through the GUI, not into the batch Layer reads).
     [[nodiscard]] RecordedCase GuiTexts(std::string_view name);
-    // What the sprites' batch held at each flush of the models in the last frame, in order: the last one, with the
-    // create window open, is the preview's 3D pass's.
-    [[nodiscard]] const std::vector<BatchHandOff>& HandOffsAtTheModelFlushes() const;
     // What the batch held when the last frame's first GUI list began to be drawn: with the selection's documents, the
     // balloons' (none if the frame drew no document).
     [[nodiscard]] std::optional<BatchHandOff> HandOffAtTheFirstGuiFlush() const;

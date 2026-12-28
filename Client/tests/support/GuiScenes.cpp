@@ -28,10 +28,13 @@
 #include "scenes/test_game_t16_support.h"
 #include "support/CodedLetters.h"
 #include "support/DocumentBar.h"
+#include "support/DocumentLedger.h"
 #include "support/EventMaps.h"
 #include "support/FakeSocket.h"
+#include "support/GuiAudit.h"
 #include "support/GuiParity.h"
 #include "support/LinesInPieces.h"
+#include "support/RecordingFrameTarget.h"
 
 #include <glm/ext/vector_float2.hpp>
 
@@ -97,8 +100,12 @@ void GuiSkins::Append(std::string file, std::string text)
 
 std::string GuiSkins::Season1sOf(std::string_view path)
 {
-    constexpr std::string_view Moved = "skins/movida/";
-    return path.starts_with(Moved) ? std::format("skins/season1/{}", path.substr(Moved.size())) : std::string(path);
+    for (const std::string_view moved : {"skins/movida/", "skins/cambiada/"})
+    {
+        if (path.starts_with(moved))
+            return std::format("skins/season1/{}", path.substr(moved.size()));
+    }
+    return std::string(path);
 }
 
 std::optional<std::string> GuiSkins::Read(std::string_view path) const
@@ -110,6 +117,8 @@ std::optional<std::string> GuiSkins::Read(std::string_view path) const
         read = m_files.Read(Season1sOf(path));
     if (read && !m_file.empty() && path.ends_with(m_file))
         *read += m_text;
+    if (read)
+        read = DocumentLedger::Marked(path, std::move(*read));
     return read;
 }
 
@@ -220,6 +229,7 @@ std::string GuiScene::FrameLine(std::string_view label, const Probe& probe)
     std::string line = std::format("{} step {}", label, StepState(before, stepped));
     m_gui->Update();
     Draw();
+    Audit(label);
     const std::uint32_t drawn = m_cloth->random.State();
     line += std::format(" | draw rand={:08x}+{} texts={}", drawn, RandomsBetween(stepped, drawn), NewTexts());
     static_cast<void>(m_online->session.Poll());
@@ -235,6 +245,17 @@ std::string GuiScene::FrameLine(std::string_view label, const Probe& probe)
 void GuiScene::Run(std::string_view label)
 {
     static_cast<void>(FrameLine(label));
+}
+
+void GuiScene::Audit(std::string_view label) const
+{
+    ASSERT_FALSE(m_target.frames.empty()) << label;
+    const RecordedFrame& frame = m_target.frames.back();
+    ASSERT_TRUE(frame.sceneEnd.has_value()) << label << ": the frame has no end of the scene to audit after";
+    const auto name = [](std::optional<Render::TextureSlot> slot)
+    { return slot ? std::format("texture slot {:#x}", slot->value) : std::string("without a texture"); };
+    for (const std::string& found : PortedDrawingAfterTheScene(frame, name))
+        ADD_FAILURE() << label << ": drawn outside the documents: " << found;
 }
 
 std::string GuiScene::StepState(std::uint32_t before, std::uint32_t stepped) const
@@ -294,6 +315,7 @@ void GuiScene::RecordTheGui(const Render::GuiDrawList& list)
                                    .textsBefore = m_target.Texts().size(),
                                    .texts = {},
                                    .art = {}});
+    DocumentLedger::Note(list);
     m_guiPoints.back().texts = DecodedGuiTexts(list, m_guiTextures, &m_guiPoints.back().faint);
     m_guiPoints.back().handOff = HandOffOf(m_target.Sprites());
     for (const Render::GuiDrawCommand& command : list.Commands())

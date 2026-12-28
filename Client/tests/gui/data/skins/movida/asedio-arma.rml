@@ -1,0 +1,62 @@
+<rml>
+<head>
+    <link type="text/rcss" href="../season1/asedio-batalla.rcss"/>
+    <!-- A skin that moves the weapon's window 200 units left, its action 20 units up, and what the game clicks of the
+         action with them. Nothing else differs from season1's. -->
+    <style>
+        body .window { left: 250dp; }
+        body .action { left: 0dp; top: 305dp; }
+        body .weapon-click { left: 250dp; top: 310dp; }
+    </style>
+</head>
+<body data-model="asedio">
+<!-- 0x44ea60: the siege weapon's window. It sets no blend of its own: what it draws before its first choice goes out
+     with the blend it finds (`blend`), and all of it does when the mode has no choices. -->
+<div class="window" mu-zone="ventana" data-if="mode != 0">
+    <mu-img class="back-top" src="Data/Interface/Item_Back01.jpg" data-attr-mode="blend" uv="0 0 0.7421875 1"/>
+    <mu-img class="back-bottom" src="Data/Interface/Item_Back02.jpg" data-attr-mode="blend" uv="0 0 0.7421875 0.69140625"/>
+    <mu-img class="separator high" src="Data/Interface/Trading_line.jpg" data-attr-mode="blend" uv="0 0 0.7421875 0.625"/>
+    <mu-img class="separator low" src="Data/Interface/Trading_line.jpg" data-attr-mode="blend" uv="0 0 0.7421875 0.625"/>
+    <mu-text class="title" font="bold" text-color="ffdcdcdc" background="00000000" data-attr-mode="blend" box="120"
+             data-if="mode == 1 || mode == 2" data-attr-text="title"/>
+    <div data-for="choice : choices">
+        <div>
+            <div class="choice" mu-zone="arma" data-attr-mu-zone-index="it_index" data-attr-row="it_index"
+                 data-attr-weapon="mode" data-attr-big="it_index == (mode == 1 ? 3 : 2) ? 'si' : 'no'">
+                <mu-rect class="choice-light" color="1 0.8 0.6 1"
+                         data-attr-mode="it_index == 0 ? blend : 'alpha-notest'"/>
+                <mu-img class="choice-art" mode="alpha" data-attr-kind="choice.kind"
+                        data-attr-src="choice.kind == 'elegida' ? 'Data/Interface/InventoryBox2.jpg'
+                                                                : 'Data/Interface/Item_box.jpg'"/>
+                <mu-text class="choice-text" font="bold" mode="alpha" align="center" data-attr-kind="choice.kind"
+                         data-attr-font="font" data-attr-text-color="textColor" data-attr-background="background"
+                         data-attr-text="choice.text"/>
+            </div>
+        </div>
+    </div>
+    <mu-text class="note" style="top: 60dp;" align="center" data-attr-font="font" data-attr-text-color="textColor"
+             data-attr-background="background" data-attr-mode="mode == 1 || mode == 2 ? 'alpha' : blend"
+             data-attr-text="note0"/>
+    <mu-text class="note" style="top: 75dp;" align="center" data-attr-font="font" data-attr-text-color="textColor"
+             data-attr-background="background" data-attr-mode="mode == 1 || mode == 2 ? 'alpha' : blend"
+             data-attr-text="note1"/>
+    <mu-text class="note" style="top: 90dp;" align="center" data-attr-font="font" data-attr-text-color="textColor"
+             data-attr-background="background" data-attr-mode="mode == 1 || mode == 2 ? 'alpha' : blend"
+             data-attr-text="note2"/>
+    <div class="action" mu-zone="accion">
+        <mu-img class="action-art" src="Data/Interface/Message_box.jpg" uv="0 0 0.83203125 1"
+                data-class-off="!actionOn" data-attr-mode="mode == 1 || mode == 2 ? 'alpha' : blend"/>
+        <mu-text class="action-text" font="bigbold" align="center" data-class-off="!actionOn"
+                 data-attr-text-color="actionOn ? 'ffffffff' : textColor" data-attr-background="background"
+                 data-attr-mode="mode == 1 || mode == 2 ? 'alpha' : blend" data-attr-text="action"/>
+    </div>
+    <div class="close" mu-zone="cerrar">
+        <mu-img class="close-art" src="Data/Interface/exit_01.jpg" uv="0 0 0.75 0.75"
+                data-attr-mode="mode == 1 || mode == 2 ? 'alpha' : blend"/>
+        <mu-help class="close-help" data-if="closeHelpShown" mode="alpha" data-attr-text="closeHelpText"/>
+    </div>
+</div>
+<!-- What the game clicks of the action. -->
+<div class="weapon-click" mu-zone="accion-clic" data-if="mode != 0"></div>
+</body>
+</rml>

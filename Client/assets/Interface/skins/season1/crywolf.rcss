@@ -1,0 +1,77 @@
+/*
+ * season1's Crywolf windows (crywolf.rml and crywolf-contrato.rml, on the Hud canvas): one dp is a reference unit, and
+ * every place is the ported drawing's own number. The documents take no input: the game keeps every press, and reads
+ * the places it lights and clicks from the zones (mu-zone): `aceptar`, and the contract's `no` and `si`. A button is
+ * `normal`, `encima` or `apretado`. The colors of the texts are the ones the game writes them with.
+ */
+
+body {
+    width: 640dp;
+    height: 480dp;
+    pointer-events: none;
+}
+
+mu-img, mu-number, mu-text, div {
+    position: absolute;
+    display: block;
+}
+
+/* The results. */
+#board { left: 200dp; top: 110dp; width: 252dp; height: 240dp; }
+.header { top: 160dp; }
+#header0 { left: 240dp; }
+#header1 { left: 285dp; }
+#header2 { left: 333dp; }
+#header3 { left: 387dp; }
+/* A place's line stands at its own top: a place without points keeps its gap. */
+.place { left: 240dp; }
+.name { left: 285dp; }
+.class { left: 335dp; }
+.points { left: 385dp; }
+#line0 { left: 330dp; top: 260dp; }
+#line1 { left: 328dp; top: 277dp; }
+#confirm { left: 300dp; top: 300dp; width: 54dp; height: 30dp; }
+.button-art { left: 0dp; top: 0dp; width: 54dp; height: 30dp; }
+
+/* The end's notice and the rank. */
+#banner { top: 50dp; width: 329dp; height: 94dp; }
+#rank-table { left: 230dp; top: 150dp; width: 196dp; height: 141dp; }
+#rank-title { top: 188dp; width: 110dp; height: 28dp; }
+#rank-letter { left: 370dp; top: 188dp; width: 29dp; height: 28dp; }
+#experience { left: 229dp; top: 235dp; width: 60dp; height: 19dp; }
+/* The experience's digits, from the lowest at the right. */
+.digit { top: 235dp; width: 15dp; height: 19dp; }
+
+/* The defense's state. */
+#frame { left: 0dp; top: 1dp; width: 122dp; height: 98dp; }
+#decoration { left: 4dp; width: 20dp; height: 9dp; }
+.altar { width: 13dp; height: 13dp; }
+#altar0 { left: 4dp; top: 29dp; }
+#altar1 { left: 16dp; top: 17dp; }
+#altar2 { left: 30dp; top: 9dp; }
+#altar3 { left: 46dp; top: 5dp; }
+#altar4 { left: 62dp; top: 4dp; }
+#count-icon { left: 4dp; top: 81dp; width: 15dp; height: 15dp; }
+#bottom { left: 240dp; top: 396dp; width: 156dp; height: 36dp; }
+#count { left: 57dp; top: 85dp; }
+#boss-back { left: 0dp; top: 98dp; width: 97dp; height: 21dp; }
+#boss-icon { left: 4dp; top: 101dp; width: 15dp; height: 15dp; }
+#boss { left: 38dp; top: 101dp; }
+#boss-bar { left: 25dp; top: 109dp; height: 8dp; }
+.clock { top: 414dp; }
+#minutes { left: 300dp; }
+#seconds { left: 327dp; }
+#light { left: 4dp; top: 46dp; height: 30dp; }
+.tip { left: 190dp; }
+.tip[row="0"] { top: 63dp; }
+.tip[row="1"] { top: 76dp; }
+.tip[row="2"] { top: 89dp; }
+.tip[row="3"] { top: 102dp; }
+
+/* The contract. */
+#contract-board { left: 212dp; top: 206dp; width: 209dp; height: 80dp; }
+.contract-button { top: 250dp; width: 54dp; height: 30dp; }
+#refuse { left: 330dp; }
+#accept { left: 250dp; }
+#ok { left: 290dp; }
+.contract-line { left: 317dp; }

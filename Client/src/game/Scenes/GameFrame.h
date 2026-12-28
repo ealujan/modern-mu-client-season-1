@@ -1,5 +1,6 @@
 #pragma once
 
+#include "Gui/DamageWindow.h"
 #include "Assets/SceneTextures.h"
 #include "Assets/TerrainTiles.h"
 #include "Assets/WorldModels.h"
@@ -13,12 +14,20 @@
 #include "Gui/BubbleWindows.h"
 #include "Gui/DialogWindows.h"
 #include "CastleSiege/CastleWindowView.h"
+#include "CastleSiege/SiegeView.h"
+#include "Events/Crywolf/CrywolfView.h"
 #include "Events/EventWindowView.h"
 #include "Gui/DuelWindows.h"
 #include "Gui/CastleDocuments.h"
+#include "Gui/CrywolfWindows.h"
+#include "Gui/SiegeDocuments.h"
+#include "Gui/EventNotices.h"
+#include "Events/EventNoticeView.h"
 #include "Gui/EventWindows.h"
 #include "Gui/CharacterWindows.h"
+#include "Gui/ChaosBoxWindows.h"
 #include "Gui/GridNumbersWindows.h"
+#include "Gui/KeypadWindows.h"
 #include "Gui/NpcShopWindows.h"
 #include "Gui/VaultWindows.h"
 #include "Gui/InventoryWindows.h"
@@ -32,10 +41,12 @@
 #include "Guild/GuildView.h"
 #include "Gui/PartyWindows.h"
 #include "Gui/CursorWindow.h"
+#include "Gui/WorldLabelWindows.h"
 #include "Gui/MapBannerWindow.h"
 #include "Gui/PersonalShopWindows.h"
 #include "Gui/TooltipWindows.h"
 #include "Gui/TradeWindows.h"
+#include "Gui/TrainerWindows.h"
 #include "Gui/PetWindows.h"
 #include "Gui/QuestWindows.h"
 #include "Joints/EffectSpawner.h"
@@ -166,16 +177,32 @@ struct GameFrame
     // The castle windows' documents, as the event windows' (GameSceneCastle.cpp).
     std::unique_ptr<GameGui::CastleDocuments> castleWindows;
     CastleSiege::CastlePorts castlePorts;
+    // The castle battle's (GameSceneSiege.cpp).
+    std::unique_ptr<GameGui::SiegeDocuments> siegeDocuments;
+    CastleSiege::SiegePorts siegePorts;
+    // Crywolf's (GameSceneCrywolf.cpp).
+    std::unique_ptr<GameGui::CrywolfWindows> crywolfWindows;
+    Events::Crywolf::CrywolfPorts crywolfPorts;
+    // The event notices' (GameSceneNotices.cpp).
+    std::unique_ptr<GameGui::EventNotices> noticeDocuments;
+    Events::NoticePorts noticePorts;
     // The inventory's documents from Enter to Leave, with a GUI host; their ports are RuntimeStates::inventoryPorts.
     std::unique_ptr<GameGui::InventoryWindows> inventory;
     // The numbers of every other grid, the same: their port is RuntimeStates::gridNumbersPorts.
     std::unique_ptr<GameGui::GridNumbersWindows> gridNumbers;
+    // The damage numbers' document from Enter to Leave, with a GUI host.
+    std::unique_ptr<GameGui::DamageWindow> damage;
     // The NPC windows' documents from Enter to Leave, with a GUI host; their ports are in RuntimeStates::npcWindows.
     std::unique_ptr<GameGui::NpcShopWindows> npcShop;
     std::unique_ptr<GameGui::VaultWindows> vault;
     std::unique_ptr<GameGui::AgreementWindows> agreement;
     // The trade's document, the same: its port is RuntimeStates::tradePorts.
     std::unique_ptr<GameGui::TradeWindows> trade;
+    // The chaos box's, the keypad's and the trainer's documents, the same: their ports are
+    // RuntimeStates::chaosMix.ports, keypadPorts and npcWindows.trainerPorts.
+    std::unique_ptr<GameGui::ChaosBoxWindows> chaosBox;
+    std::unique_ptr<GameGui::KeypadWindows> keypad;
+    std::unique_ptr<GameGui::TrainerWindows> trainer;
     // The personal shops' document, the same: its port is RuntimeStates::personalShopPorts.
     std::unique_ptr<GameGui::PersonalShopWindows> personalShop;
     // The dialogs' documents from Enter to Leave, with a GUI host; their ports are RuntimeStates::dialogPorts.
@@ -200,6 +227,8 @@ struct GameFrame
     // RuntimeStates.
     std::unique_ptr<GameGui::CursorWindow> cursor;
     std::unique_ptr<GameGui::MapBannerWindow> mapBanner;
+    // The documents of the labels over the world, from Enter to Leave, with a GUI host.
+    std::unique_ptr<GameGui::WorldLabelWindows> worldLabels;
     // The guild's documents from Enter to Leave, with a GUI host, and GuildState::ports pointing at their ports.
     std::unique_ptr<GameGui::GuildWindows> guild;
     Guild::GuildPorts guildPorts;

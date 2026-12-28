@@ -13,6 +13,7 @@
 #include "Kernel/DrawTailState.h"
 #include "Session/RuntimeStates.h"
 #include "Kernel/WorldState.h"
+#include "support/LabelViewDrawing.h"
 #include "support/RecordingTextDrawer.h"
 #include "Chat/ChatRuntime.h"
 
@@ -99,7 +100,8 @@ protected:
                                  .altDown = altDown,
                                  .sprites = m_sprites,
                                  .text = m_text};
-        return Client::Hud::DrawTheHover(context);
+        const Client::Hud::WorldLabelPorts labels = Client::Tests::DrawnFromTheViews(m_sprites, m_text);
+        return Client::Hud::ShowTheHover(context, &labels);
     }
 
     [[nodiscard]] Client::Chat::ChatBubbleTable& Bubbles()

@@ -78,6 +78,11 @@ void GuiRenderInterface::Leave()
     m_offset = {};
 }
 
+const Render::GuiDrawList* GuiRenderInterface::Filling() const
+{
+    return m_list;
+}
+
 void GuiRenderInterface::SetGeneratedFilter(Data::Textures::Filter filter)
 {
     m_generatedFilter = filter;
@@ -251,17 +256,7 @@ bool GuiRenderInterface::StillToDraw(Render::TextureSlot slot) const
             lists.insert(geometry.list);
         }
     }
-    return std::ranges::any_of(lists,
-                               [slot](const Render::GuiDrawList* list)
-                               {
-                                   return std::ranges::any_of(list->Commands(),
-                                                              [slot, list](const Render::GuiDrawCommand& command)
-                                                              {
-                                                                  return command.texture.has_value() &&
-                                                                         command.texture->value == slot.value &&
-                                                                         !list->Vertices(command.mesh).empty();
-                                                              });
-                               });
+    return std::ranges::any_of(lists, [slot](const Render::GuiDrawList* list) { return list->Uses(slot); });
 }
 
 void GuiRenderInterface::EnableScissorRegion(bool enable)

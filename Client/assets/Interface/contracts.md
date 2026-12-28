@@ -279,6 +279,145 @@ Notes:
 - The cross that closes the warehouse is the inventory's (`npcClose`).
 - `zenKind` is `poco` (under 100,000), `cien-mil`, `millon` or `diez-millones` (from 10,000,000).
 
+## chaosBox
+
+| Field | Kind |
+| --- | --- |
+| `cells` | list of records (filled, mark) |
+| `title` | string |
+| `tax` | string |
+| `taxed` | bool |
+| `requested` | bool |
+| `name` | string |
+| `nameKind` | string |
+| `rate` | string |
+| `rateKind` | string |
+| `potionLine` | string |
+| `price` | string |
+| `jewel` | string |
+| `jewelSecond` | string |
+| `warnings` | list of records (row, text) |
+| `mixPressed` | bool |
+| `mixHelpShown` | bool |
+| `mixHelpText` | string |
+
+Zones:
+
+- `window`
+- `grid`
+- `mix`
+
+Notes:
+
+- `window` is the window's corner and size; `grid` (8 x 4 cells) and the button `mix` count from it. A document
+  without a zone keeps the original's box.
+- The cross that closes the chaos box is the inventory's (`npcClose`).
+- `taxed` says that `tax` is shown and the title stands 4 higher. With `requested`, nothing but the grid and the
+  titles shows.
+- `nameKind` is `nada` or `mezcla`, and `rateKind` `normal` or `extra`. `warnings` has an item for each warning:
+  its `row` (0 to 2) and `text`; `potionLine` goes on the row 2.
+
+## keypad
+
+| Field | Kind |
+| --- | --- |
+| `title` | string |
+| `prompt` | string |
+| `barLeft` | exact float |
+| `barWidth` | exact float |
+| `starsLeft` | int |
+| `stars` | string |
+| `keys` | list of records (digit, look) |
+| `okHovered` | bool |
+| `cancelHovered` | bool |
+
+Zones:
+
+- `key`
+- `ok`
+- `cancel`
+
+Notes:
+
+- `key` (index 0 to 10, the last one erases), `ok` and `cancel` are where the game clicks, on the screen's units.
+  A document without a zone keeps the original's box.
+- `keys` has an item for each key: its `digit` (empty for the erase key) and `look` (`normal`, `encima` or
+  `apretada`).
+- `barLeft` and `barWidth` are the typed bar's exact place. `stars` is one asterisk for each typed digit, at
+  `starsLeft`: the typed number is never handed over; the key under the mouse is, with its digit, as it is seen.
+
+## trainer
+
+| Field | Kind |
+| --- | --- |
+| `recovery` | bool |
+| `title` | string |
+| `line` | string |
+| `name` | string |
+| `label0` | string |
+| `look0` | string |
+| `price0` | string |
+| `priceLook0` | string |
+| `bold0` | bool |
+| `label1` | string |
+| `look1` | string |
+| `price1` | string |
+| `priceLook1` | string |
+| `bold1` | bool |
+| `closeHelpShown` | bool |
+| `closeHelpText` | string |
+
+Zones:
+
+- `window`
+- `menu-button`
+- `recovery-button`
+- `close`
+- `close-help`
+
+Notes:
+
+- The trainer has no corner: every zone is a place on the screen. `window` is the window, `menu-button` (0 to 2)
+  and `recovery-button` (0 and 1) its buttons, `close` where its cross is clicked and `close-help` where the
+  cross shows its help, one unit to the right in season1 (07 Q-C958).
+- A document without a zone keeps the original's box, except `menu-button` 2, which is not drawn: without it the
+  menu has no third place.
+- `recovery` tells the recovery from the menu. `look0` and `look1` are `normal`, `encima` or `sin-mascota`, and
+  `priceLook0` and `priceLook1` `normal`, `sin-mascota` or `falta`; `bold0` and `bold1` say the price keeps the
+  font of a button with the mouse over it. The recovery leaves `name` empty.
+
+## trainerBox
+
+| Field | Kind |
+| --- | --- |
+| `cells` | list of records (filled, mark) |
+| `title` | string |
+| `tax` | string |
+| `name` | string |
+| `nameKind` | string |
+| `rate` | string |
+| `price` | string |
+| `jewel` | string |
+| `jewelSecond` | string |
+| `mixPressed` | bool |
+| `mixHelpShown` | bool |
+| `mixHelpText` | string |
+| `closeHelpShown` | bool |
+| `closeHelpText` | string |
+
+Zones:
+
+- `window`
+- `grid`
+- `mix`
+- `close`
+
+Notes:
+
+- The box has no corner: its zones `window`, `grid` (8 x 4 cells), `mix` and `close` are places on the screen. A
+  document without a zone keeps the original's box.
+- `nameKind` is `nada` or `mezcla`. `price` is empty without a mix.
+
 ## agreement
 
 | Field | Kind |
@@ -1156,6 +1295,16 @@ Notes:
 | `writeButtonLeft4` | int |
 | `writeButtonTop4` | int |
 | `writeButton4` | list of records (width, height, label, labelLeft, labelTop, kind, over, font) |
+| `portraitLeft` | int |
+| `portraitTop` | int |
+| `portraitHeight` | int |
+| `portraitBlank` | bool |
+| `portraitHelp` | bool |
+| `portraitHelpPressed` | bool |
+
+Zones:
+
+- `help`
 
 Notes:
 
@@ -2068,6 +2217,249 @@ Notes:
   craft 7; `grilla`, the craft's cells, and `cerrar`. The craft's window is `ventana` moved 3 units to the right
   and its grid starts 2 units above `grilla`. The game reads nothing from `solapa`, `puerta` and `estatua`.
 
+## asedio
+
+| Field | Kind |
+| --- | --- |
+| `mode` | int |
+| `title` | string |
+| `note0` | string |
+| `note1` | string |
+| `note2` | string |
+| `action` | string |
+| `actionOn` | bool |
+| `font` | string |
+| `textColor` | string |
+| `background` | string |
+| `blend` | string |
+| `closeHelpShown` | bool |
+| `closeHelpText` | string |
+| `choices` | list of records (text, kind) |
+| `gateShown` | bool |
+| `gateTitle` | string |
+| `gateNote0` | string |
+| `gateNote1` | string |
+| `gateNote2` | string |
+| `opened` | bool |
+| `lit` | bool |
+| `gateAction` | string |
+| `gateHelpShown` | bool |
+| `gateHelpText` | string |
+| `skillShown` | bool |
+| `enough` | bool |
+| `iconUv` | string |
+| `points` | int |
+| `cost` | int |
+| `up` | string |
+| `down` | string |
+| `helpShown` | bool |
+| `helpText` | string |
+| `clockShown` | bool |
+| `dot` | bool |
+| `clockX` | int |
+| `clockY` | int |
+| `hours` | int |
+| `minutes` | int |
+| `firstShown` | bool |
+| `first` | string |
+| `secondShown` | bool |
+| `second` | string |
+| `panelShown` | bool |
+| `x` | int |
+| `y` | int |
+| `zoom` | int |
+| `panelTint` | string |
+| `rowTint` | string |
+| `mapMode` | string |
+| `mapUv` | string |
+| `percent` | int |
+| `dotPoints` | string |
+| `memberPoints` | string |
+| `hands` | list of records (left, top, number, art, width, height, uv, tint, digits) |
+| `marks` | list of records (left, top, number, art, width, height, uv, tint, digits) |
+| `commander` | bool |
+| `rows` | list of records (number, chosen, width, height, uv) |
+| `menuShown` | bool |
+| `menuTop` | int |
+| `menuLit0` | bool |
+| `menuLit1` | bool |
+| `menuLit2` | bool |
+
+Zones:
+
+- `ventana`
+- `arma`
+- `accion`
+- `accion-clic`
+- `cerrar`
+- `barra`
+- `icono`
+- `subir`
+- `bajar`
+- `panel`
+- `mapa`
+- `zoom`
+- `opacidad`
+- `opacidad-clic`
+- `fila`
+- `orden`
+- `ayuda`
+
+Notes:
+
+- `mode` is the weapon's (1: three small choices and a big one; 2: two and a big one; other: none, and no
+  title). A choice's `kind` is `normal`, `encima` or `elegida`; the big one is the last. `actionOn` says the
+  weapon's action can be pressed.
+- `font`, `textColor` and `background` are what the weapon's notes, labels and an action that is off are written
+  with: the title's, or what an earlier piece left when the mode has no title.
+- `blend` is the blend that the weapon's window finds (`alpha`, `opaque` or `additive`): what it draws before
+  its first choice, and all of it in a mode without choices, goes out with it.
+- `opened` is the gate's door and `lit` says the mouse is on its action.
+- `enough` says the hero has the skill's points; `up` and `down` are `normal` or `apretada`, or empty for no
+  arrows. `iconUv` is the skill's art in its atlas, as `uv` of `mu-img` takes it.
+- The clock's `clockX` and `clockY` are where the server's clock stands, and `dot` its blinking colon.
+- Zones: the weapon's `ventana`, `arma` (0 to 3, each choice's box, the big one last), `accion`, `accion-clic`
+  (what the game clicks) and `cerrar`; the gate's `ventana`, `accion`, `accion-clic` (what lights it and the
+  game clicks) and `cerrar`; the skill's `barra` (where the wheel and the arrows count), `icono` (its tooltip
+  goes 30 to its right and 65 under its top), `subir`, `bajar` and `ayuda` (where the mouse shows the help). A
+  box a document lacks stays the original's.
+- The minimap: `x` and `y` are its corner and `mapUv` the map's crop. `dotPoints` (the actors and the hero) and
+  `memberPoints` are `mu-dots`' points, a dot's colour the number of its kind: `neutral`, `amigo`, `enemigo`,
+  `npc`, `heroe`, `miembro`, `miembro-1`, `miembro-2` and `miembro-sin-color` (white at the panel's alpha).
+  `panelTint` is white at that alpha and `rowTint` a row's that is not chosen. A mark (and
+  the one in the hand, `hands`) has its `art`, empty past the order 7, its `uv`, its `tint` and the size of its
+  number's `digits`; a row says whether it is `chosen`, with its highlight's size and `uv`.
+- Zones of the minimap: `panel` (over it the mouse is on the interface), `mapa` (moved, not resized: its side
+  is the map's scale), `zoom`, `opacidad` (the figure), `opacidad-clic`, `fila` (0 to 6) and `orden` (0 to 2).
+
+## avisos
+
+| Field | Kind |
+| --- | --- |
+| `countdown` | string |
+| `points` | string |
+| `title` | string |
+| `titleTop` | int |
+| `time` | string |
+| `timeTop` | int |
+| `timeKind` | string |
+| `eventTime` | string |
+| `center` | int |
+| `eventKind` | string |
+| `blend` | string |
+| `tint` | string |
+| `outcomeShown` | bool |
+| `background` | string |
+| `outcomeTitle` | string |
+| `versus` | string |
+| `name0` | string |
+| `name1` | string |
+| `nameLeft0` | int |
+| `nameLeft1` | int |
+| `score0` | string |
+| `score1` | string |
+| `verdict` | list of records (text, left, kind) |
+| `okLit` | bool |
+
+Zones:
+
+- `aceptar`
+- `aceptar-clic`
+
+Notes:
+
+- `countdown` is the event's countdown. `points` is empty without a kill target, and `timeKind` is `poco` under
+  five minutes, else `normal`.
+- `eventTime` is the event time's text, empty without one, centred on `center`, its shadow one unit right and
+  down; `eventKind` is `ultimo` in the last minute, else `normal`.
+- `blend` is the blend (`alpha`, `opaque` or `additive`) and `tint` the colour the event time and the outcome's
+  frame are drawn in: what the HUD left. `background` is what the outcome's texts have behind them.
+- Each line of `verdict` stands at `left` with the `kind` `empate`, `primero` or `segundo`.
+- Zones: `aceptar` lights the outcome's button, and `aceptar-clic` is what the game clicks.
+
+## crywolf
+
+| Field | Kind |
+| --- | --- |
+| `resultsShown` | bool |
+| `header0` | string |
+| `header1` | string |
+| `header2` | string |
+| `header3` | string |
+| `places` | list of records (top, place, name, className, points) |
+| `result` | string |
+| `line0` | string |
+| `line1` | string |
+| `resultButton` | string |
+| `noticeShown` | bool |
+| `bannerArt` | string |
+| `bannerLeft` | exact float |
+| `bannerTint` | string |
+| `rankLeft` | int |
+| `rankArrived` | bool |
+| `rankArt` | string |
+| `digitArts` | list of strings |
+| `defense` | bool |
+| `decorationTop` | exact float |
+| `altar0` | string |
+| `altar1` | string |
+| `altar2` | string |
+| `altar3` | string |
+| `altar4` | string |
+| `counted` | bool |
+| `count` | string |
+| `bossShown` | bool |
+| `boss` | string |
+| `bossWidth` | exact float |
+| `bossUv` | string |
+| `minutes` | int |
+| `seconds` | int |
+| `alarm` | bool |
+| `lightWidth` | exact float |
+| `lightUv` | string |
+| `tips` | list of strings |
+| `contractShown` | bool |
+| `question` | bool |
+| `firstButton` | string |
+| `secondButton` | string |
+| `first` | string |
+| `second` | string |
+| `firstTop` | int |
+| `secondTop` | int |
+| `contractTint` | string |
+| `contractBlend` | string |
+| `contractFont` | string |
+
+Zones:
+
+- `aceptar`
+- `no`
+- `si`
+
+Notes:
+
+- The art fields (`bannerArt`, `rankArt`, `digitArts`, `altar0` to `altar4`) are paths, empty for nothing.
+- `result` is `ganado` or `perdido`; `resultButton`, `firstButton` and `secondButton` are `normal`, `encima` or
+  `apretado`. `question` is the contract's: the No (`firstButton`) and the Yes (`secondButton`), or the OK alone
+  (`firstButton`).
+- `contractTint` and `contractBlend` are the color and the blend (`alpha`, `opaque` or `additive`) that the
+  contract finds in the batch and draws with, and `contractFont` the font in the DC.
+- Zones: the state's `aceptar` (the results' button); the contract's `no`, `si` and `aceptar`. The game tests
+  them without their edges, and a box a document lacks stays the original's.
+
+## damage
+
+| Field | Kind |
+| --- | --- |
+| `glyphs` | string |
+
+Notes:
+
+- `glyphs` is the list a `<mu-glyphs>` draws: the digits and the words of a miss, in the order they are drawn (a later one is over an earlier one), ten numbers each, separated by spaces.
+- The ten are left, top, width and height in screen pixels; the digit, 0 to 9; 1 for the word of a miss instead (and 0 as its digit), else 0; and the color's red, green, blue and alpha, 0 to 1, with the fog on it.
+- Where each digit and the word of a miss are in the art is the document's (`rect` and `miss-rect`).
+- The game cuts what goes past the world's viewport.
+
 ## cursor
 
 | Field | Kind |
@@ -2093,3 +2485,24 @@ Notes:
 | `opacity` | exact float |
 | `left` | exact float |
 | `top` | exact float |
+
+## worldLabels
+
+| Field | Kind |
+| --- | --- |
+| `texts` | list of records (text, x, y) |
+| `monsterShown` | bool |
+| `monsterText` | string |
+| `monsterCenter` | int |
+| `monsterFont` | string |
+| `floorNames` | string |
+| `lifeBars` | list of records (left, top, fill) |
+
+Notes:
+
+- `texts` and `lifeBars` are lists: a document reads each item one element below its `data-for`.
+- `floorNames` is the list a `<mu-labels>` draws: a line a name, in the order they are drawn, with its kind, font, left, top and text apart by tabs. Each kind's colors are the rules of the element's child with that `kind`.
+- Every place is in reference units of the Projected canvas; `monsterCenter` is drawn on the `hud-top` canvas, 10 units from the screen's top edge.
+- `kind` is one of `blanco`, `dorado`, `arcangel`, `excelente`, `nivel-0`, `nivel-bajo`, `nivel-medio`, `nivel-alto` or `conjunto`; `font` and `monsterFont` are `normal` or `bold`.
+- A bar's `left` and `top` are its frame's corner; `fill` is the lit width, of the bar's 50.
+- A `mu-text` or `mu-labels` with `cache="labels"` keeps its letters apart from the other documents' texts: up to 256 different ones.

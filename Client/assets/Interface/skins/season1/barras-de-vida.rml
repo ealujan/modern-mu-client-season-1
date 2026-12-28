@@ -1,0 +1,17 @@
+<rml>
+<head>
+    <link type="text/rcss" href="etiquetas.rcss"/>
+</head>
+<body data-model="worldLabels">
+<!-- 0x42a4d0 and 0x5a6af0: the siege's life stone's bars, in their green colours: the shadow, the frame, the back and
+     the fill. The elements read `bar` one element below their data-for. -->
+<div data-for="bar : lifeBars">
+    <div class="bar" data-style-left="bar.left + 'dp'" data-style-top="bar.top + 'dp'">
+        <mu-rect class="sombra" mode="alpha"/>
+        <mu-rect class="marco" mode="additive"/>
+        <mu-rect class="fondo" mode="additive"/>
+        <mu-rect class="relleno" mode="additive" data-style-width="bar.fill + 'dp'"/>
+    </div>
+</div>
+</body>
+</rml>

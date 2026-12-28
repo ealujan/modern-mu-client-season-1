@@ -19,6 +19,25 @@
 // first time a document draws it, so a test reads a fresh host, with texts that differ from each other.
 namespace Client::Tests
 {
+// The documents' names of the fonts.
+[[nodiscard]] inline std::string_view FontName(Render::Text::FontKind font)
+{
+    switch (font)
+    {
+    case Render::Text::FontKind::Normal:
+        return "normal";
+    case Render::Text::FontKind::Bold:
+        return "bold";
+    case Render::Text::FontKind::BigBold:
+        return "bigbold";
+    case Render::Text::FontKind::OtherFace12:
+        return "other12";
+    case Render::Text::FontKind::Credits:
+        return "credits";
+    }
+    return "?";
+}
+
 class FontRecord
 {
 public:
@@ -37,24 +56,6 @@ public:
     }
 
 private:
-    static std::string_view NameOf(Render::Text::FontKind font)
-    {
-        switch (font)
-        {
-        case Render::Text::FontKind::Normal:
-            return "normal";
-        case Render::Text::FontKind::Bold:
-            return "bold";
-        case Render::Text::FontKind::BigBold:
-            return "bigbold";
-        case Render::Text::FontKind::OtherFace12:
-            return "other12";
-        case Render::Text::FontKind::Credits:
-            return "credits";
-        }
-        return "?";
-    }
-
     class Rasterizer final : public Render::Text::IGlyphRasterizer
     {
     public:
@@ -69,7 +70,7 @@ private:
         void DrawInk(Render::Text::FontKind font, std::string_view text, int firstColumn,
                      Render::Text::InkMask ink) const override
         {
-            m_drawn.insert(std::format("{}: {}", NameOf(font), text));
+            m_drawn.insert(std::format("{}: {}", FontName(font), text));
             m_fake.DrawInk(font, text, firstColumn, ink);
         }
 

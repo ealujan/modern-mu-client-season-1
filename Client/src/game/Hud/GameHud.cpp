@@ -7,6 +7,7 @@
 #include "Hud/MapBanner.h"
 #include "Hud/MapBannerView.h"
 #include "CastleSiege/SiegeBattleUi.h"
+#include "CastleSiege/SwitchHolders.h"
 
 #include "Core/Expected.h"
 #include "Core/PixelSize.h"
@@ -35,10 +36,9 @@
 #include "Ui/CursorView.h"
 #include "Ui/GameCursor.h"
 #include "CastleSiege/CastleWindows.h"
-#include "Events/Crywolf/CrywolfInterfaceDrawing.h"
-#include "Events/EventMapObject.h"
+#include "Events/Crywolf/CrywolfFill.h"
 #include "Events/EventChipWindow.h"
-#include "Events/EventDrawing.h"
+#include "Events/EventNoticeFill.h"
 #include "Events/EventNpcWindows.h"
 #include "Events/In/EventPackets.h"
 #include "Hud/GameCharacterHud.h"
@@ -76,7 +76,6 @@
 #include "Kernel/WorldState.h"
 #include "Kernel/WorldMap.h"
 #include "Kernel/WorldObjectPicking.h"
-#include "CastleSiege/CastleBattleState.h"
 #include "Ui/ChatInput.h"
 #include "Ui/SlidesView.h"
 #include "Ui/EditView.h"
@@ -90,7 +89,6 @@
 #include "Chat/ChatViews.h"
 #include "Ui/GameText.h"
 #include "Ui/TooltipView.h"
-#include "Ui/HudPrimitives.h"
 #include "Ui/LetterWindowViews.h"
 #include "Ui/LetterWindowsDraw.h"
 #include "Ui/MessageArea.h"
@@ -103,10 +101,8 @@
 #include "Ui/Widget.h"
 #include "Kernel/ItemState.h"
 #include "Audio/SoundId.h"
-#include "CastleSiege/CastleSiegeState.h"
 #include "Chat/ChatRuntime.h"
 #include "Ui/GameUiState.h"
-#include "Ui/KitColors.h"
 #include "Movement/GameMovementState.h"
 #include "Events/EventsState.h"
 #include "Kernel/TradeState.h"
@@ -255,20 +251,6 @@ std::uint32_t LittleEndianAt(std::span<const std::byte, Tables::SkillRecordSize>
     for (std::size_t i = bytes; i-- > 0;)
         value = (value << 8u) | ByteAt(record, at + i);
     return value;
-}
-
-// 0x465950 with the normal font (0x5763554) and the colors of 0x6c8e5c and 0x6c8e64: mode 1, which starts at x.
-void DrawHudText(Frame& frame, int x, int y, std::string_view text)
-{
-    const Render::Text::TextStyle style{.font = Render::Text::FontKind::Normal, .colors = frame.context.hud.textColors};
-    frame.context.text.Draw(x, y, text, style);
-}
-
-// 0x554340 leaves the text white on a transparent background (0x6c8e5c at −1 and 0x6c8e64 at 0).
-void DrawHelp(Frame& frame, int x, int y, std::string_view help)
-{
-    Ui::DrawHelp(frame.context.sprites, frame.context.text, x, y, help);
-    frame.context.hud.textColors = Render::Text::TextColors{.text = Render::PackedColor{0xffffffffu}};
 }
 
 // 0x65dd70: the view to the banner's document, and the batch it leaves.
@@ -909,39 +891,6 @@ Core::Expected<void, std::string> FillTheDurability(Frame& frame, std::int32_t t
     }
     hud.textColors.background = Render::PackedColor{0x80000000u};
     return {};
-}
-
-// ---------------------------------------------------------------------------------------------------------------
-// 11. The event object ([0x723c60]): 0x40bab0 and its method +4.
-
-// 0x40bafe and 0x40bb08: the countdown's colors (0x6c8e5c and 0x6c8e64), and 0x40bbd1: where 0x554180 writes it.
-constexpr Render::PackedColor EventCountdownTextColor{0xffff8080u};
-constexpr Render::PackedColor EventCountdownBackground = Ui::KitColors::HalfBlack;
-constexpr int EventCountdownLeft = 10;
-constexpr int EventCountdownTop = 0x174;
-
-Core::Expected<void, std::string> DrawTheEventObject(Frame& frame)
-{
-    if (!frame.states.events.eventObject)
-        return {};
-    Events::EventMapObject& event = *frame.states.events.eventObject;
-    // 0x40bab0: the 30-second countdown with +8 from 1 to 14 (GetTickCount against +0xc and the entry's texts).
-    auto countdown = Events::In::EventCountdownText(event, frame.context.tickCount, frame.context.texts);
-    if (!countdown.HasValue())
-        return Core::Unexpected(std::move(countdown).Error());
-    if (countdown.Value())
-    {
-        // 0x40baf2..0x40bbd8: 0x620980 and 0x620a00(0), the text in 0xffff8080 on 0x80000000 and 0x554180(10, 0x174).
-        frame.context.sprites.SetBlend(BlendMode::Opaque);
-        frame.context.sprites.SetBlend(BlendMode::Alpha);
-        frame.context.hud.textColors =
-            Render::Text::TextColors{.text = EventCountdownTextColor, .background = EventCountdownBackground};
-        const Ui::HudCanvasScope left(frame.context, Canvas::Left);
-        DrawHudText(frame, EventCountdownLeft, EventCountdownTop, *countdown.Value());
-    }
-    // Method +4: Blood Castle's (0x40c2d0), Chaos Castle's (0x405090) and Devil Square's (0x40bdb0), a ret. The 9B
-    // writes the fields (CL9 milestone 11).
-    return Events::DrawTheCastleTimeAndPoints(frame.context, event, frame.states.events);
 }
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -1679,94 +1628,6 @@ Core::Expected<void, std::string> DrawTheMainBar(Frame& frame, BarView& bar)
 }
 
 // ---------------------------------------------------------------------------------------------------------------
-// 4. Who holds the castle switches (0x5a6fc0), with the object at 0x5767924 that the B2 20 builds.
-
-// 0x5a71af..0x5a71d9: the hero's zone, X in 150..200 and Y in 180..230 (JL and JG, edges inside).
-constexpr std::uint8_t SwitchZoneLeft = 0x96;
-constexpr std::uint8_t SwitchZoneRight = 0xc8;
-constexpr std::uint8_t SwitchZoneTop = 0xb4;
-constexpr std::uint8_t SwitchZoneBottom = 0xe6;
-// 0x5a71eb and 0x5a72f3: the first line at y 150 and the next one 15 lower, at x 0.
-constexpr int SwitchLinesTop = 0x96;
-constexpr int SwitchLineStep = 0xf;
-constexpr std::size_t SwitchHolderText = 1981; // 0x774e358
-// 0x5a7207..0x5a7295: each half's side (+7) against the bits of the hero's +0x78.
-constexpr std::array<std::pair<std::uint32_t, std::uint8_t>, 3> SwitchSides{
-    {{std::uint32_t{0x80000}, std::uint8_t{2}},
-     {std::uint32_t{0x400000}, std::uint8_t{3}},
-     {std::uint32_t{0x800000}, std::uint8_t{4}}}};
-
-// A sprintf %s on the object from `at`: up to the first 0. With none before the end of the 0x36 bytes, the original
-// keeps reading the heap that follows (Q-C1403): std::nullopt.
-std::optional<std::string> HolderText(const std::array<std::uint8_t, CastleSiege::SwitchHoldersSize>& holders,
-                                      std::size_t at)
-{
-    std::string text;
-    for (std::size_t i = at; i < holders.size(); ++i)
-    {
-        if (holders[i] == 0)
-            return text;
-        text.push_back(static_cast<char>(holders[i]));
-    }
-    return std::nullopt;
-}
-
-Core::Expected<void, std::string> DrawTheSwitchHolders(Frame& frame)
-{
-    auto& storage = frame.states.castle.castleSiegeInfo;
-    if (!storage)
-        return {};
-    // 0x5a6fdb..0x5a71aa: the hero's X (+0x41c) and Y (+0x420), each with its access to the protection table.
-    std::uint8_t x = 0;
-    std::uint8_t y = 0;
-    {
-        const Models::LogicalAccess access(frame.context.cellXDepth, frame.context.random,
-                                           Models::SmallLogicalCloseRandoms);
-        x = frame.hero.cellX;
-    }
-    {
-        const Models::LogicalAccess access(frame.context.cellYDepth, frame.context.random,
-                                           Models::SmallLogicalCloseRandoms);
-        y = frame.hero.cellY;
-    }
-    if (x < SwitchZoneLeft || x > SwitchZoneRight || y < SwitchZoneTop || y > SwitchZoneBottom)
-    {
-        // 0x5a730d: 0x4e05f0 frees the object.
-        storage.reset();
-        return {};
-    }
-    const auto& holders = *storage;
-    for (std::size_t half = 0; half < 2; ++half)
-    {
-        const std::size_t base = half * CastleSiege::SwitchHolderHalf;
-        // 0x5a71f0: JBE, the unsigned byte at 0.
-        if (holders[base + CastleSiege::HolderShownAt] == 0)
-            continue;
-        const std::uint8_t side = holders[base + CastleSiege::HolderSideAt];
-        bool withName = false;
-        for (const auto& [flag, sideOfFlag] : SwitchSides)
-            withName = withName || ((frame.hero.flags78 & flag) == flag && side == sideOfFlag);
-        auto title = TextOf(frame, SwitchHolderText, "0x5a7227");
-        if (!title.HasValue())
-            return Core::Unexpected(title.Error());
-        const auto guild = HolderText(holders, base + CastleSiege::HolderGuildAt);
-        const auto name =
-            withName ? HolderText(holders, base + CastleSiege::HolderNameAt) : std::optional<std::string>{};
-        if (!guild || (withName && !name))
-            return Core::Unexpected(std::format("0x5a6fc0: el %s de la mitad {} del objeto de 0x5767924 no tiene un 0 "
-                                                "antes del final de sus 0x36 bytes y sigue leyendo el heap (Q-C1403)",
-                                                half));
-        const auto number = static_cast<std::int32_t>(half + 1);
-        // 0x6c9288, 0x6c9298 and 0x6c92a8 are the same text; 0x6c92b8, without the name.
-        const std::string line = withName ? Crt::Sprintf("%s%d / %s / %s", title.Value(), number,
-                                                         std::string_view(*guild), std::string_view(*name))
-                                          : Crt::Sprintf("%s%d / %s", title.Value(), number, std::string_view(*guild));
-        DrawHelp(frame, 0, SwitchLinesTop + (static_cast<int>(half) * SwitchLineStep), line);
-    }
-    return {};
-}
-
-// ---------------------------------------------------------------------------------------------------------------
 // 31. The siege panel (0x4125b0).
 
 // 0x5ac421..0x5ac4ea: the chosen object's, by the map (0x6c9dd0) and its type (+2): CursorLeanAgainst (8) for
@@ -1802,13 +1663,14 @@ Core::Expected<void, std::string> DrawTheStatusIndicators(Frame& frame)
     // 4. 0x5a6fc0: who holds the switches, from the left edge.
     {
         const Ui::HudCanvasScope left(context, Canvas::Left);
-        if (auto holders = DrawTheSwitchHolders(frame); !holders.HasValue())
+        if (auto holders = CastleSiege::DrawTheSwitchHolders(context, states.castle); !holders.HasValue())
             return holders;
     }
     // 5. 0x42a4d0: the health bars of the 0x7239a8 queue (Hud/HealthBars).
     {
         const Ui::HudCanvasScope projected(context, Canvas::Projected);
-        if (auto bars = DrawTheHealthBars(world.HealthBars(), context.projection, context.sprites); !bars.HasValue())
+        if (auto bars = ShowTheHealthBars(world.HealthBars(), context.projection, context.sprites, states.worldLabels);
+            !bars.HasValue())
             return bars;
     }
     // 6. 0x42a660, from the left edge, on the screen's top edge (ADR 0031 decision 10).
@@ -1844,7 +1706,7 @@ Core::Expected<void, std::string> DrawTheHeroWarnings(Frame& frame)
     ShowTheNotices(frame, HeroNoticeLayer::Macro);
     // 11.
     context.sprites.SetColor(White);
-    return DrawTheEventObject(frame);
+    return Events::DrawTheEventObject(frame.context, frame.states.events);
 }
 
 // 12. 0x5a9050: the bubbles and the names over the heads (0x77e1be0, Chat/ChatBubbleDraw). It draws no rand() and
@@ -1992,9 +1854,9 @@ Core::Expected<void, std::string> DrawUpToTheMeters(Frame& frame, BarView& bar)
     // 20. 0x5a9290.
     FillTheBottomBar(frame, bar);
     ShowTheLayer(frame, BarLayer::Fondo, bar);
-    // 21. 0x4365c0: the Crywolf interface (Events/Crywolf/CrywolfInterfaceDrawing), which always starts with
+    // 21. 0x4365c0: the Crywolf interface (Events/Crywolf/CrywolfFill), which always starts with
     // 0x620a00(1); the trace shows it before the experience.
-    if (auto crywolf = Events::Crywolf::DrawTheCrywolfInterface(context); !crywolf.HasValue())
+    if (auto crywolf = Events::Crywolf::DrawTheCrywolfInterface(context, frame.states.events); !crywolf.HasValue())
         return crywolf;
     // 22. 0x5aa9a0.
     DrawTheChatInput(frame);
@@ -2013,8 +1875,8 @@ Core::Expected<void, std::string> DrawUpToTheMainBar(Frame& frame, BarView& bar)
     if (auto siege = CastleSiege::DrawTheBattleSkill(context, frame.states.castle, Tooltips::DrawTheSkillTooltip);
         !siege.HasValue())
         return siege;
-    // 26. 0x436240: the text color and the window of the Crywolf contract (Events/Crywolf/CrywolfInterfaceDrawing).
-    if (auto contract = Events::Crywolf::DrawTheCrywolfContract(context); !contract.HasValue())
+    // 26. 0x436240: the text color and the window of the Crywolf contract (Events/Crywolf/CrywolfFill).
+    if (auto contract = Events::Crywolf::DrawTheCrywolfContract(context, frame.states.events); !contract.HasValue())
         return contract;
     // 27. and 28. 0x5ac120 and 0x5f7840.
     if (auto ui3D = DrawTheUi3D(frame); !ui3D.HasValue())
@@ -2064,7 +1926,7 @@ Core::Expected<void, std::string> DrawTheHud(Ui::GameHudContext& context, const 
     if (auto mainBar = DrawUpToTheMainBar(frame, bar); !mainBar.HasValue())
         return mainBar;
     // 30. 0x5e9b10, which starts with the keypad's mode (0x78abb20).
-    if (auto keypad = Warehouse::DrawTheKeypad(frame.context, states.npcWindows); !keypad.HasValue())
+    if (auto keypad = Warehouse::DrawTheKeypad(frame.context, states.npcWindows, states.keypad); !keypad.HasValue())
         return keypad;
     // 31. With no window, 0x4125b0.
     return DrawTheSiegePanel(frame);

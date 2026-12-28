@@ -1,0 +1,12 @@
+<rml>
+<head>
+    <style>
+        body { width: 640dp; height: 480dp; pointer-events: none; }
+        mu-labels { position: absolute; display: block; left: 8dp; }
+    </style>
+</head>
+<!-- A skin that draws each floor name 8 units to the right of the game's place (over the world Task 4). -->
+<body data-model="worldLabels">
+    <mu-labels mode="opaque" data-attr-labels="floorNames"/>
+</body>
+</rml>

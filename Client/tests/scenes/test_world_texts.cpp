@@ -8,6 +8,7 @@
 #include "Render/PackedColor.h"
 #include "Kernel/GameProjection.h"
 #include "Kernel/WorldTextQueue.h"
+#include "support/LabelViewDrawing.h"
 #include "support/RecordingTextDrawer.h"
 
 #include <glm/ext/vector_float3.hpp>
@@ -27,7 +28,7 @@ using Client::Render::PackedColor;
 namespace
 {
 using Client::Core::PixelSize;
-using Client::Hud::WorldTextDrawContext;
+using Client::Hud::WorldTextContext;
 using Client::Kernel::GameProjection;
 using Client::Kernel::HudState;
 using Client::Kernel::WorldText;
@@ -69,12 +70,13 @@ protected:
 
     Client::Core::Expected<void, std::string> Draw(bool withProjection = true)
     {
-        WorldTextDrawContext context{.queue = m_queue,
-                                     .projection = withProjection ? &m_projection : nullptr,
-                                     .sprites = m_sprites,
-                                     .text = m_text,
-                                     .hud = m_hud};
-        return Client::Hud::DrawTheWorldTexts(context);
+        WorldTextContext context{.queue = m_queue,
+                                 .projection = withProjection ? &m_projection : nullptr,
+                                 .sprites = m_sprites,
+                                 .text = m_text,
+                                 .hud = m_hud};
+        const Client::Hud::WorldLabelPorts labels = Client::Tests::DrawnFromTheViews(m_sprites, m_text);
+        return Client::Hud::ShowTheWorldTexts(context, &labels);
     }
 
     SpriteBatch m_sprites;

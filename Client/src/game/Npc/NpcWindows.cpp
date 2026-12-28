@@ -114,7 +114,7 @@ Core::Expected<void, std::string> NpcPanels::Draw(Ui::PanelId window, Ui::GameHu
         return ChaosMix::DrawTheChaosBox(context, panels, m_states.chaosMix, m_states.taxes);
     case Ui::TrainerPanel:
         // 0x5f75b7: 0x44b510, which checks the mode.
-        return PetTrainer::DrawTheTrainer(context, m_states.items, m_states.taxes);
+        return PetTrainer::DrawTheTrainer(context, m_states.items, m_states.taxes, m_states.npc.trainerPorts);
     case Ui::WarehousePanel:
         // 0x5f4e30, which starts with its IsOpen (no rand()).
         return DrawTheWarehouse(context, panels, m_states.npc.ports);
