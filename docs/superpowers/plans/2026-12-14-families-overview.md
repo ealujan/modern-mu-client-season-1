@@ -68,6 +68,9 @@ data files and assertions unchanged.
 
 ## The families
 
+**Status (2026-12-28):** the ten families below are drawn by season1's documents. Step 6 is not closed: the HUD's
+context still holds the batch (ADR 0036, "Step 6, the closing").
+
 Copy layers are the spike's (`RmlSpike.cpp`'s `Layers`, layer n at marker n + 1). "Steps" are the ported functions
 that compare the mouse with rectangles; they move to layouts (call 3) or zones.
 
