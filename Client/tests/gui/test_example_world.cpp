@@ -3,12 +3,15 @@
 #include "Data/Textures/Texture.h"
 #include "Gui/BubbleWindows.h"
 #include "Gui/SkinFiles.h"
+#include "Gui/WorldLabelWindows.h"
+#include "Hud/WorldLabelsView.h"
 #include "PersonalShop/ShopSignsView.h"
 #include "Render/CanvasTransform.h"
 #include "Render/GuiDrawList.h"
 #include "Render/ScreenLayout.h"
 #include "Render/SpriteBatch.h"
 #include "Render/SpriteVertex.h"
+#include "Tooltips/FloorItemNames.h"
 #include "gui/support/ExampleArt.h"
 #include "gui/support/ExampleSkin.h"
 #include "gui/support/ExampleWindow.h"
@@ -35,8 +38,9 @@
 #include <utility>
 #include <vector>
 
-// The example skin's texts over the world: the names, the balloons and the shops' signs over the heads. The game
-// measures each head's box, spreads the boxes and takes the right click on them; the skin puts a plate on its middle.
+// The example skin's texts over the world: the names, the balloons and the shops' signs over the heads, the names of
+// the floor's items, of the monster under the mouse and of the gates, and the stones' life bars. The game measures each
+// text's box, spreads the boxes and takes the clicks on them; the skin puts a plate on its middle.
 namespace Client::GameGui
 {
 namespace
@@ -171,18 +175,34 @@ PersonalShop::ShopSignView SignAt(int left, int top, int rows, bool chosen)
             .chosen = chosen};
 }
 
+// The floor's names, one of each kind, one under the other.
+Hud::WorldNamesView OneOfEachFloorKind()
+{
+    using enum Tooltips::FloorNameKind;
+    Hud::WorldNamesView view;
+    for (const Tooltips::FloorNameKind kind :
+         {White, Gold, Archangel, Excellent, LevelZero, LowLevel, MiddleLevel, HighLevel, SetItem})
+        view.floor.push_back({.text = "Poción",
+                              .kind = kind,
+                              .bold = kind == SetItem,
+                              .left = 100,
+                              .top = 60 + 20 * static_cast<std::int32_t>(view.floor.size())});
+    return view;
+}
+
 struct WorldDocuments
 {
     explicit WorldDocuments(Core::PixelSize screen, const Gui::ISkinFiles* files)
         : on(Render::ScreenLayout::For(screen).Transform(Render::Canvas::Projected)),
           documents(screen, Tests::SkinDocuments::FakeLetters, files, std::string(Example)),
-          heads(documents.OpenWindows<BubbleWindows>())
+          heads(documents.OpenWindows<BubbleWindows>()), labels(documents.OpenWindows<WorldLabelWindows>())
     {
     }
 
     Render::CanvasTransform on;
     Tests::SkinDocuments documents;
     std::unique_ptr<BubbleWindows> heads;
+    std::unique_ptr<WorldLabelWindows> labels;
 };
 
 class ExampleWorldTest : public ::testing::Test
@@ -193,6 +213,7 @@ protected:
     {
         auto world = std::make_unique<WorldDocuments>(screen, &m_apart);
         EXPECT_NE(world->heads, nullptr);
+        EXPECT_NE(world->labels, nullptr);
         return world;
     }
 
@@ -213,6 +234,24 @@ protected:
         return Read(world);
     }
 
+    [[nodiscard]] DrawnWindow Draw(WorldDocuments& world, const Hud::WorldNamesView& view) const
+    {
+        world.labels->ShowTheNames(view, world.on);
+        return DrawLayer(world, WorldLabelLayer::Names);
+    }
+
+    [[nodiscard]] DrawnWindow Draw(WorldDocuments& world, const Hud::WorldTextsView& view) const
+    {
+        world.labels->ShowTheTexts(view, world.on);
+        return DrawLayer(world, WorldLabelLayer::Texts);
+    }
+
+    [[nodiscard]] DrawnWindow Draw(WorldDocuments& world, const Hud::LifeBarsView& view) const
+    {
+        world.labels->ShowTheLifeBars(view, world.on);
+        return DrawLayer(world, WorldLabelLayer::LifeBars);
+    }
+
     // The last of `frames` draws of `view`.
     template <typename View>
     [[nodiscard]] DrawnWindow DrawFrames(WorldDocuments& world, const View& view, int frames) const
@@ -227,6 +266,13 @@ protected:
     }
 
 private:
+    [[nodiscard]] DrawnWindow DrawLayer(WorldDocuments& world, WorldLabelLayer layer) const
+    {
+        world.documents.list.ClearCommands();
+        world.labels->Draw(layer, world.on, world.documents.list);
+        return Read(world);
+    }
+
     [[nodiscard]] DrawnWindow Read(WorldDocuments& world) const
     {
         // The reference screen's own canvas: its units are the pixels.
@@ -487,6 +533,135 @@ TEST_F(ExampleWorldTest, ACrowdIsDrawnInAFewCommands)
     world.heads->DrawTheBubbles(world.on, world.documents.list);
     EXPECT_FALSE(world.documents.list.Commands().empty());
     EXPECT_LE(world.documents.list.Commands().size(), Most);
+}
+
+TEST_F(ExampleWorldTest, EveryLabelIsDrawnWithTheExamplesFilesAlone)
+{
+    for (const Core::PixelSize screen : Screens)
+    {
+        SCOPED_TRACE(screen.width);
+        const auto world = Open(screen);
+        ASSERT_NE(world->labels, nullptr);
+        Hud::WorldNamesView names = OneOfEachFloorKind();
+        names.monster = {.shown = true, .text = "Dragón", .center = 320, .bold = true};
+        EXPECT_EQ(Draw(*world, names).texts.size(), names.floor.size() + 1);
+        EXPECT_EQ(Draw(*world, Hud::WorldTextsView{{{.text = "Kalima 1", .x = 200, .y = 90}}}).texts.size(), 1u);
+        EXPECT_FALSE(Draw(*world, Hud::LifeBarsView{{{.left = 100.0f, .top = 50.0f, .fill = 25}}}).flats.empty());
+        // Nothing left in view.
+        EXPECT_TRUE(Draw(*world, Hud::WorldNamesView{}).texts.empty());
+        EXPECT_TRUE(Draw(*world, Hud::WorldTextsView{}).texts.empty());
+        EXPECT_TRUE(Draw(*world, Hud::LifeBarsView{}).flats.empty());
+        ExpectTheExamplesOwnFiles(*world->documents.host, WorldLabelDocuments);
+        Tests::ExpectNoWarning(world->documents.sink);
+    }
+}
+
+// The game places a floor's name by its left, with the width of its own letters, and a monster's or a gate's by its
+// middle: the skin's are on the same middles, on a plate as tall as the game's box.
+TEST_F(ExampleWorldTest, ALabelIsOnTheMiddleOfTheGamesBox)
+{
+    // The fake letters of the game.
+    constexpr int LetterWidth = 6;
+    constexpr int LetterRows = 13;
+    constexpr std::string_view Text = "Espada del Ñandú";
+    constexpr int Letters = 16;
+    constexpr int Left = 100;
+    constexpr int Top = 80;
+    for (const Core::PixelSize screen : Screens)
+    {
+        SCOPED_TRACE(screen.width);
+        const auto world = Open(screen);
+        ASSERT_NE(world->labels, nullptr);
+        const auto expectOn = [&](const DrawnWindow& drawn, float middle, float top)
+        {
+            ASSERT_EQ(drawn.texts.size(), 1u);
+            ASSERT_EQ(drawn.flats.size(), 1u);
+            EXPECT_NEAR(MiddleXOf(drawn.texts.front().box), middle, 2.0f * Pixel);
+            const Box& plate = drawn.flats.front().box;
+            EXPECT_NEAR(MiddleXOf(plate), middle, 2.0f * Pixel);
+            EXPECT_NEAR(plate.top, top, Pixel);
+            EXPECT_NEAR(plate.Height(), static_cast<float>(LetterRows), Pixel);
+            EXPECT_TRUE(IsInside(drawn.texts.front().box, plate, 2.0f * Pixel));
+        };
+        const float boxLeft = world->on.X(static_cast<float>(Left));
+        const float top = world->on.Y(static_cast<float>(Top));
+        Hud::WorldNamesView names;
+        names.floor = {{.text = std::string(Text), .kind = Tooltips::FloorNameKind::Gold, .left = Left, .top = Top}};
+        expectOn(Draw(*world, names), boxLeft + static_cast<float>(Letters * LetterWidth) / 2.0f, top);
+        expectOn(Draw(*world, Hud::WorldTextsView{{{.text = std::string(Text), .x = Left, .y = Top}}}), boxLeft, top);
+        const Render::CanvasTransform hud = Render::ScreenLayout::For(screen).Transform(Render::Canvas::HudTop);
+        Hud::WorldNamesView monster;
+        monster.monster = {.shown = true, .text = std::string(Text), .center = 320, .bold = false};
+        expectOn(Draw(*world, monster), hud.X(320.0f), hud.Y(10.0f));
+    }
+}
+
+TEST_F(ExampleWorldTest, EachFloorKindHasAColorOfItsOwn)
+{
+    constexpr float LeastApart = 0.15f;
+    const auto world = Open(FullHdScreen);
+    ASSERT_NE(world->labels, nullptr);
+    const Hud::WorldNamesView view = OneOfEachFloorKind();
+    const DrawnWindow drawn = Draw(*world, view);
+    ASSERT_EQ(drawn.texts.size(), view.floor.size());
+    for (std::size_t one = 0; one < drawn.texts.size(); ++one)
+    {
+        for (std::size_t other = one + 1; other < drawn.texts.size(); ++other)
+            EXPECT_GT(glm::distance(drawn.texts[one].color, drawn.texts[other].color), LeastApart)
+                << one << " and " << other;
+    }
+    // A set's item has a plate of its own too, as in the game.
+    ASSERT_EQ(drawn.flats.size(), view.floor.size());
+}
+
+// A stone's bar covers the game's frame across, and its red is the part of its inside that is left.
+TEST_F(ExampleWorldTest, ALifeBarShowsWhatIsLeft)
+{
+    constexpr float FrameWidth = 54.0f;
+    constexpr float FrameHeight = 6.0f;
+    for (const Core::PixelSize screen : Screens)
+    {
+        SCOPED_TRACE(screen.width);
+        const auto world = Open(screen);
+        ASSERT_NE(world->labels, nullptr);
+        const auto fillAt = [&](int fill)
+        {
+            const DrawnWindow drawn = Draw(*world, Hud::LifeBarsView{{{.left = 100.0f, .top = 50.0f, .fill = fill}}});
+            const Box trough = HullOf(drawn.flats);
+            const Box frame{world->on.X(100.0f), world->on.Y(50.0f), world->on.X(100.0f + FrameWidth),
+                            world->on.Y(50.0f + FrameHeight)};
+            EXPECT_TRUE(IsInside(trough, frame, Pixel)) << ::testing::PrintToString(trough);
+            EXPECT_NEAR(trough.left, frame.left, Pixel);
+            EXPECT_NEAR(trough.right, frame.right, Pixel);
+            return drawn.art.empty() ? 0.0f : drawn.art.front().box.Width() / (trough.Width() - 2.0f * Pixel);
+        };
+        EXPECT_NEAR(fillAt(50), 1.0f, 0.02f);
+        EXPECT_NEAR(fillAt(20), 0.4f, 0.02f);
+        EXPECT_NEAR(fillAt(0), 0.0f, 0.02f);
+    }
+}
+
+// Alt with the floor full: the names that stay are the same meshes, also when the camera moves them.
+TEST_F(ExampleWorldTest, TheFloorsNamesAreNotMadeAgain)
+{
+    const auto world = Open(FullHdScreen);
+    ASSERT_NE(world->labels, nullptr);
+    Hud::WorldNamesView view = OneOfEachFloorKind();
+    const auto meshesOf = [&](const Hud::WorldNamesView& shown)
+    {
+        EXPECT_FALSE(Draw(*world, shown).texts.empty());
+        std::vector<Render::GuiMeshId> meshes;
+        for (const Render::GuiDrawCommand& command : world->documents.list.Commands())
+            meshes.push_back(command.mesh);
+        return meshes;
+    };
+    const std::vector<Render::GuiMeshId> before = meshesOf(view);
+    EXPECT_EQ(meshesOf(view), before);
+    for (Tooltips::FloorNameView& name : view.floor)
+        name.left += 2;
+    EXPECT_EQ(meshesOf(view), before);
+    view.floor.erase(view.floor.begin());
+    EXPECT_EQ(meshesOf(view), std::vector<Render::GuiMeshId>(before.begin() + 2, before.end()));
 }
 } // namespace
 } // namespace Client::GameGui

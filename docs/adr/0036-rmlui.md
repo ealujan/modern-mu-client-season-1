@@ -367,6 +367,14 @@ local one is the shared build of 6.3; CI's static Linux triplet adds roughly the
   60 names, +3.0 ms with 300): the whole frame's mean is at most +0.67 ms with 60 names and +1.47 ms with 300, measured
   on an idle machine in blocks of 24 frames of each drawing, since turning them frame by frame locked each onto one of
   lavapipe's two frame sizes (`Client/tests/data/world-labels/crowd.txt`).
+- **The example skin's texts over the world (2026-12-28).** `globos.rml`, `carteles.rml` and the three `worldLabels`
+  documents of `ejemplo` are native RmlUi, in the skin's letters. Two pieces of the engine make them affordable. A
+  document with `<body mu-merge="true">` has its premultiplied draws joined (`GuiMerge`): a draw goes with the last one
+  of its texture and scissor unless something drawn since lies over its place, so no pixel changes; without the
+  attribute (season1's documents) nothing does. `<mu-names>` draws a `<mu-labels>` list in the skin's letters, each name
+  on its plate, and centres it on the box that the game measured. What costs on the software OpenGL is the pixels: a
+  PNG plate and a text shadow took the crowd (40 heads talking, 8 signs, 1920 × 1080) 8 ms over season1's; flat plates
+  without round corners keep it under the +1.0 ms of the test (`test_crowd_frame_time`, by blocks that take turns).
 - **Step 6, the damage numbers (over the world Task 9, 2026-12-27).** `danio.rml` (model `damage`) is a season1 document
   drawn inside the world pass, at the tail's last stage, from `Combat::DamageView`; `Combat::DrawDamage` is deleted. One
   `<mu-glyphs>` draws every digit and word of a miss from one string. The pixel claim: every recorded state, over black
