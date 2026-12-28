@@ -3,14 +3,11 @@
     <link type="text/rcss" href="mundo.rcss"/>
 </head>
 <!-- A name alone is a soft plate; with something said or a shop, a balloon. The items read `bubble` and `box` one
-     element below their data-for, and the last box is always a line, as wide as the bubble. Past an edge the balloon
-     stays at the `held` place, whole, with a pixel for its border. A plate may be some pixels wider than the game's box,
-     with its ends: the box stops 24 before each side. -->
+     element below their data-for, and the last box is always a line, as wide as the bubble. The balloon goes at the
+     `held` place, whole inside the screen and over the bar. -->
 <body data-model="bubbles" mu-merge="true">
 <div data-for="bubble, at : bubbles">
-    <div class="lugar" data-class-corrido="places[at].heldLeft != places[at].left || places[at].heldTop != places[at].top"
-         data-style-left="(places[at].heldLeft < 24 ? 24 : (places[at].rightRoom < 24 ? places[at].heldLeft + places[at].rightRoom - 24 : places[at].heldLeft)) + 'dp'"
-         data-style-top="(places[at].heldTop + (places[at].heldTop > places[at].top ? 1 : (places[at].heldTop < places[at].top ? -1 : 0))) + 'dp'">
+    <div class="lugar" data-class-corrido="places[at].held" data-style-left="places[at].heldLeft + 'dp'" data-style-top="places[at].heldTop + 'dp'">
         <div class="cabeza" data-class-dice="bubble.boxes[0].shop || bubble.boxes[bubble.boxes.size - 1].textKind == 'linea' || bubble.boxes[bubble.boxes.size - 1].textKind == 'apagada'"
              data-class-elegida="bubble.boxes[0].chosen"
              data-style-top="bubble.boxes[0].top + 'dp'" data-style-width="(bubble.boxes[bubble.boxes.size - 1].width + 240) + 'dp'"

@@ -380,9 +380,11 @@ local one is the shared build of 6.3; CI's static Linux triplet adds roughly the
   without round corners keep it under the +1.0 ms of the test (`test_crowd_frame_time`, by blocks that take turns).
   The game does not hold a bubble inside the screen, its draw holds each box (0x554000), so a document with one plate for
   the whole bubble would cut it at the right and at the bottom. `places` also gives the place with the whole bubble held
-  by that rule (`heldLeft`, `heldTop`) and the room left at its right. The rule leaves the bar 47/640 of the screen's
-  height, and the bar has 48/480 of the Hud, so season1 hides part of the last row under it: `heldTop` stops over the
-  Hud's bar too. `left` and `top`, which season1 reads, stay.
+  by that rule (`heldLeft`, `heldTop`), with 24 pixels of room at each side for a plate wider than the box. The rule
+  leaves the bar 47/640 of the screen's height, and the bar has 48/480 of the Hud, so season1 hides part of the last row
+  under it: `heldTop` stops over the Hud's bar too. `left` and `top`, which season1 reads, stay. The model does that
+  arithmetic, not the document: RmlUi finds each field by its name for every head in every frame, and a dozen of them a
+  head cost 0.5 to 0.7 ms more than three (40 heads, the main thread's time).
 - **The running text in a skin's letters (2026-12-28).** The banner's queue drops its front letters, four at a time, once
   they left the screen, and moves the text by their width in the game's letters (0x46a850): letters of another width
   would jump at each drop. So the queue also keeps the whole notice, how far it ran and the whole way it has to go, all

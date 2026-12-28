@@ -94,8 +94,8 @@ Los textos sobre el mundo son cinco archivos, en dos hojas:
 
 El juego mide cada texto con su letra, separa las cajas que se pisan y toma el clic en ellas. Por eso cada placa va
 centrada en su caja y tiene el alto de sus renglones; el tamaño de la letra sale de ese alto y crece con la pantalla.
-Cerca de un borde el globo se frena entero adentro y arriba de la barra, y pierde la punta si ya no está sobre su dueño:
-los 24 de `globos.rml` son los píxeles que una placa puede tener de más a cada lado.
+Cerca de un borde el globo se frena entero adentro y arriba de la barra, y pierde la punta porque ya no está sobre su
+dueño.
 Para cambiar un color, buscá su `[kind="…"]`: en `mundo.rcss` están el NPC, el héroe, el jugador, los tres asesinos y los
 gremios (`relacion`); en `etiquetas.rcss`, los objetos. El renglón bajo el mouse se prende enseguida y se apaga despacio.
 

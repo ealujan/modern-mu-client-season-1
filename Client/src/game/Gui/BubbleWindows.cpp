@@ -48,7 +48,7 @@ struct EachBubblePlaceField
         visit("top", shown.top, view.top);
         visit("heldLeft", shown.heldLeft, view.heldLeft);
         visit("heldTop", shown.heldTop, view.heldTop);
-        visit("rightRoom", shown.rightRoom, view.rightRoom);
+        visit("held", shown.held, view.held);
     }
 };
 
@@ -151,12 +151,15 @@ int BarTopOf(Core::PixelSize screen)
     return static_cast<int>(std::floor(hud.Y(BarTop)));
 }
 
-// `bubble`'s place, and the one that BoxedQuad's rule for a box gives to all its `boxes` as one. For the bar that rule
-// leaves 47 640ths of the screen's height, less than the 48 480ths it has while the Hud fills the screen: the bubble
-// stops over both.
+// `bubble`'s place, and the one that BoxedQuad's rule for a box gives to all its `boxes` as one, with the room that a
+// plate may take around them: letters wider than the game's, soft ends and a line. For the bar that rule leaves 47
+// 640ths of the screen's height, less than the 48 480ths it has while the Hud fills the screen: the bubble stops over
+// both.
 BubblePlaceFields PlaceOf(const Chat::BubbleView& bubble, const std::vector<BubbleBoxFields>& boxes,
                           Core::PixelSize screen)
 {
+    constexpr int SideRoom = 24;
+    constexpr int LineRoom = 1;
     int first = 0;
     int end = 0;
     bool clampY = false;
@@ -166,15 +169,18 @@ BubblePlaceFields PlaceOf(const Chat::BubbleView& bubble, const std::vector<Bubb
         end = std::max(end, box.top + box.rows);
         clampY = clampY || box.clampY != 0;
     }
-    const Render::OriginalQuad held =
-        Render::Text::BoxedQuad(bubble.left, bubble.top + first, bubble.width, end - first, clampY, screen);
-    const int heldLeft = static_cast<int>(held.x);
-    const int heldTop = static_cast<int>(held.y) - first;
+    first -= LineRoom;
+    end += LineRoom;
+    const Render::OriginalQuad plate = Render::Text::BoxedQuad(
+        bubble.left - SideRoom, bubble.top + first, bubble.width + 2 * SideRoom, end - first, clampY, screen);
+    const int left = static_cast<int>(plate.x) + SideRoom;
+    const int top = static_cast<int>(plate.y) - first;
+    const int overTheBar = clampY ? std::min(top, BarTopOf(screen) - end) : top;
     return {.left = bubble.left,
             .top = bubble.top,
-            .heldLeft = heldLeft,
-            .heldTop = clampY ? std::min(heldTop, BarTopOf(screen) - end) : heldTop,
-            .rightRoom = screen.width - heldLeft - bubble.width};
+            .heldLeft = left,
+            .heldTop = overTheBar,
+            .held = left != bubble.left || overTheBar != bubble.top};
 }
 
 BubblesFields FieldsOf(const Chat::BubblesView& view, Core::PixelSize screen)
