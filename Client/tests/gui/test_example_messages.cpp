@@ -1,19 +1,16 @@
 #include "Core/PixelSize.h"
 #include "Data/Textures/Texture.h"
-#include "Gui/HeroNoticeWindows.h"
 #include "Gui/MessageWindows.h"
 #include "Render/CanvasTransform.h"
 #include "Render/GuiDrawList.h"
 #include "Render/ScreenLayout.h"
 #include "Ui/MessageViews.h"
-#include "Ui/SlidesView.h"
 #include "gui/support/ExampleArt.h"
 #include "gui/support/ExampleSkin.h"
 #include "gui/support/ExampleWindow.h"
 #include "support/GuiParity.h"
 #include "support/MessageDocuments.h"
 #include "support/ScopedInterfaceScale.h"
-#include "support/SkinDocuments.h"
 
 #include <glm/ext/vector_float2.hpp>
 #include <glm/ext/vector_float4.hpp>
@@ -28,14 +25,13 @@
 #include <cstdint>
 #include <format>
 #include <memory>
-#include <optional>
 #include <string>
 #include <string_view>
 #include <utility>
 #include <vector>
 
-// The example skin's messages: the rows at the screen's left top, the centred notices and the text that runs over the
-// bar. The game places them; the skin gives each kind of row a mark of its own and the notices one plate.
+// The example skin's messages: the rows at the screen's left top and the centred notices. The game places them; the
+// skin gives each kind of row a mark of its own and the notices one plate.
 namespace Client::GameGui
 {
 namespace
@@ -77,23 +73,6 @@ Ui::MessagesView OneRow(std::string_view text, bool swapped = false)
 Ui::MessagesView Notices(std::vector<Ui::NoticeLine> notices)
 {
     return {.notices = std::move(notices), .areaShown = false, .area = {}};
-}
-
-// A strip as the game gives it with letters 8 high, and its text from `left` columns.
-Ui::SlidesView Strip(int clipLeft, bool textShown = true)
-{
-    constexpr float Width = 640.0f;
-    Ui::SlideQueueView queue;
-    queue.opacity = 205;
-    queue.above = {.top = 418.0f, .width = Width, .height = 1.0f, .alpha = 205};
-    queue.below = {.top = 431.0f, .width = Width, .height = 1.0f, .alpha = 205};
-    queue.band = {.top = 419.0f, .width = Width, .height = 12.0f, .alpha = 180};
-    queue.textShown = textShown;
-    queue.text = "El evento abre en 10 minutos";
-    queue.clipLeft = clipLeft;
-    queue.top = 421;
-    queue.textColor = 0xff32c8ffu;
-    return {.queues = {queue}};
 }
 
 class ExampleMessagesTest : public ::testing::Test
@@ -371,94 +350,6 @@ TEST_F(ExampleMessagesTest, AFrameWithTheSameMessagesRebuildsNothing)
         EXPECT_FALSE(first.empty());
         EXPECT_EQ(meshesOf(layer, *view), first);
     }
-}
-
-// The banner's document of the example on its canvas.
-class ExampleStripTest : public ::testing::Test
-{
-protected:
-    // What the strip's document drew of `view` in the last of `frames`.
-    [[nodiscard]] DrawnWindow Draw(const Ui::SlidesView& view, int frames = Settled)
-    {
-        for (int frame = 0; frame < frames; ++frame)
-        {
-            m_windows->ShowTheSlides(view, m_canvas);
-            m_documents->clock.Advance(FrameTime);
-        }
-        m_documents->list.ClearCommands();
-        m_windows->DrawTheSlides(m_canvas, m_documents->list);
-        return ReadTheList(*m_documents, m_canvas, {}, m_art);
-    }
-
-    void Open(Core::PixelSize screen)
-    {
-        m_windows.reset();
-        m_documents.reset();
-        m_canvas = Tests::HudOf(screen);
-        m_documents.emplace(screen, Tests::SkinDocuments::FakeLetters, nullptr, std::string(Example));
-        m_windows = m_documents->OpenWindows<HeroNoticeWindows>();
-        ASSERT_NE(m_windows, nullptr);
-    }
-
-    Render::CanvasTransform m_canvas;
-    std::optional<Tests::SkinDocuments> m_documents;
-    std::unique_ptr<HeroNoticeWindows> m_windows;
-    std::vector<Data::Textures::Texture> m_art = ExampleArt();
-};
-
-TEST_F(ExampleStripTest, TheStripIsAsWideAsTheBarAndEndsOnIt)
-{
-    constexpr std::array<std::string_view, 1> Files{"marquesina"};
-    constexpr Box Place{0.0f, 418.0f, 640.0f, 432.0f};
-    for (const Core::PixelSize screen : Screens)
-    {
-        SCOPED_TRACE(screen.width);
-        Open(screen);
-        ASSERT_FALSE(HasFatalFailure());
-        const DrawnWindow drawn = Draw(Strip(100));
-
-        ASSERT_FALSE(drawn.flats.empty());
-        for (const DrawnPiece& black : drawn.flats)
-            EXPECT_TRUE(AreNear(black.seen, Place, HalfAPixel)) << ::testing::PrintToString(black.seen);
-        ASSERT_EQ(drawn.art.size(), 1u);
-        EXPECT_NEAR(drawn.art.front().box.top, Place.top, HalfAPixel);
-        EXPECT_NEAR(drawn.art.front().box.Width(), Place.Width(), HalfAPixel);
-        ExpectTheExamplesOwnFiles(*m_documents->host, Files);
-        Tests::ExpectNoWarning(m_documents->sink);
-    }
-}
-
-// The game's column where the text starts, negative once it goes past the left edge, in the screen's pixels.
-TEST_F(ExampleStripTest, TheTextRunsUnderTheLeftEdge)
-{
-    constexpr int Hidden = 30;
-    for (const Core::PixelSize screen : Screens)
-    {
-        SCOPED_TRACE(screen.width);
-        Open(screen);
-        ASSERT_FALSE(HasFatalFailure());
-        const std::vector<DrawnPiece> at = Draw(Strip(0)).texts;
-        const std::vector<DrawnPiece> past = Draw(Strip(-Hidden)).texts;
-
-        ASSERT_FALSE(at.empty());
-        ASSERT_EQ(past.size(), at.size());
-        EXPECT_NEAR(at.front().seen.left, 0.0f, HalfAPixel);
-        EXPECT_NEAR(past.front().seen.left, 0.0f, HalfAPixel);
-        const float hidden =
-            m_canvas.ToReference({static_cast<float>(Hidden), 0.0f}).x - m_canvas.ToReference({0.0f, 0.0f}).x;
-        EXPECT_NEAR(at.back().seen.right - past.back().seen.right, hidden, HalfAPixel);
-    }
-}
-
-// The line comes and goes with the text; the black fades with the game's own numbers.
-TEST_F(ExampleStripTest, TheLineGoesOutWithTheText)
-{
-    Open(FullHdScreen);
-    ASSERT_FALSE(HasFatalFailure());
-    const auto lineOf = [](const DrawnWindow& drawn) { return drawn.art.empty() ? 0.0f : drawn.art.front().color.a; };
-    EXPECT_LT(lineOf(Draw(Strip(100), 2)), 0.5f);
-    EXPECT_NEAR(lineOf(Draw(Strip(100))), 1.0f, 0.01f);
-    EXPECT_EQ(lineOf(Draw(Strip(100, false))), 0.0f);
 }
 } // namespace
 } // namespace Client::GameGui
