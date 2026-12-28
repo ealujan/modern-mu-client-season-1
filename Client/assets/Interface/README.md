@@ -259,6 +259,24 @@ degradados (`linear-gradient` y parecidos), `filter` ni `transform`: las sombras
 dentro del PNG. Los dos simples, `horizontal-gradient` y `vertical-gradient` (de un color a otro), sí se dibujan. El test de pieles falla con un degradado o un `filter`, porque RmlUi avisa al dibujarlos.
 `box-shadow` y `transform` se ignoran sin aviso.
 
+**Un texto que corre** (la marquesina) avanza con la letra del juego, que mide distinto que la tuya. Por eso el modelo
+`slides` te da `run`: cuánto del camino hizo el aviso, de 0 (está por entrar por la derecha) a 100 (ya salió por la
+izquierda). Con dos porcentajes, tu texto entra y sale junto con el del juego, mida lo que mida:
+
+```xml
+<div class="camino"> <!-- clip: always -->
+    <div class="corre" data-style-left="(100 - queue.run) + '%'"> <!-- absolute, width: 6000dp -->
+        <div class="ancho"> <!-- absolute, sin width -->
+            <div class="texto" data-style-left="(0 - queue.run) + '%'">{{queue.notice}}</div> <!-- relative -->
+        </div>
+    </div>
+</div>
+```
+
+Mové siempre con `left` o `top`: RmlUi no vuelve a acomodar ni a dibujar las letras. Por eso mismo el camino corta con
+`clip: always`: `overflow: hidden` corta solo lo que sobraba la última vez que acomodó. El ejemplo completo está en
+`marquesina.rml` y `marquesina.rcss` de `ejemplo`.
+
 **Muchas cosas chicas que se mueven** (los nombres sobre las cabezas): `<body mu-merge="true">` junta lo que dibuja el
 archivo en pocas órdenes. Se ve igual y cuesta menos. En una ventana quieta no hace falta.
 

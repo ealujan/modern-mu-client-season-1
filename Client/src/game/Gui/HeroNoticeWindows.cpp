@@ -10,6 +10,7 @@
 #include "Math/X87.h"
 #include "Render/CanvasTransform.h"
 #include "Render/GuiDrawList.h"
+#include "Render/PackedColor.h"
 #include "Render/SpriteVertex.h"
 #include "Ui/HudPrimitives.h"
 #include "Ui/SlidesView.h"
@@ -44,6 +45,17 @@ std::string ColorText(const Render::Color& color)
 std::string DwordText(std::uint32_t color)
 {
     return std::format("{:08x}", color);
+}
+
+// A color as RmlUi writes it back, without the alpha of an opaque one: a style bound to it is then set again only when
+// the color changes.
+std::string RcssText(Render::PackedColor color)
+{
+    constexpr std::uint8_t Opaque = 0xff;
+    const std::string solid =
+        std::format("#{:02x}{:02x}{:02x}", Render::RedOf(color), Render::GreenOf(color), Render::BlueOf(color));
+    const std::uint8_t alpha = Render::AlphaOf(color);
+    return alpha == Opaque ? solid : solid + std::format("{:02x}", alpha);
 }
 
 struct EachIconField
@@ -103,6 +115,10 @@ struct EachQueueField
         visit("top", shown.top, view.top);
         visit("font", shown.font, view.font);
         visit("color", shown.color, view.color);
+        visit("opacity", shown.opacity, view.opacity);
+        visit("notice", shown.notice, view.notice);
+        visit("run", shown.run, view.run);
+        visit("noticeColor", shown.noticeColor, view.noticeColor);
     }
 };
 
@@ -301,7 +317,11 @@ SlidesFields FieldsOf(const Ui::SlidesView& view)
                                  .clipLeft = queue.clipLeft,
                                  .top = queue.top,
                                  .font = queue.bold ? "bold" : "normal",
-                                 .color = DwordText(queue.textColor)});
+                                 .color = DwordText(queue.textColor),
+                                 .opacity = static_cast<float>(queue.opacity) / Ui::SlideFullOpacity,
+                                 .notice = queue.notice,
+                                 .run = queue.run,
+                                 .noticeColor = RcssText(Render::PackedColor{queue.noticeColor})});
     }
     return fields;
 }
