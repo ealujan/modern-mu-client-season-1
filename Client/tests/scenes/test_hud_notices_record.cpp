@@ -1,9 +1,6 @@
 #include "Ui/HudPrimitives.h"
 #include "Hud/HeroNoticesView.h"
-#include "Ui/FramePaint.h"
 #include "Ui/Widget.h"
-#include "PersonalShop/ShopSignsView.h"
-#include "Chat/BubblesView.h"
 #include "Chat/ChatBubbleDraw.h"
 #include "Chat/ChatBubbles.h"
 #include "Chat/ChatRuntime.h"
@@ -14,12 +11,9 @@
 #include "Hud/HealthBars.h"
 #include "Kernel/ActorState.h"
 #include "PersonalShop/ShopSigns.h"
-#include "Render/SpriteBatch.h"
 #include "Render/SpriteVertex.h"
 #include "Ui/PanelRegistry.h"
-#include "Party/PartyView.h"
 #include "Render/PackedColor.h"
-#include "Social/DuelView.h"
 #include "Social/PersonalShopTitles.h"
 #include "Kernel/HudState.h"
 #include "Input/Key.h"
@@ -43,7 +37,6 @@
 #include "Ui/TooltipView.h"
 
 #include <glm/ext/vector_float2.hpp>
-#include <bit>
 #include <gtest/gtest.h>
 #include <algorithm>
 #include <array>
@@ -329,22 +322,23 @@ NoticeInks InksOf(const HudState& state, Client::Core::PixelSize screen, const C
 // durability's rows leave.
 TEST_F(HudRecordTest, TheNoticesDrawInTheRecordedColor)
 {
-    const std::vector<RecordedCase> handOffs = Client::Tests::ReadRecordedCases(DataOf("hud-notices", "handoff.txt"));
+    const std::vector<RecordedCase> recorded = Client::Tests::ReadRecordedCases(DataOf("hud-notices", "handoff.txt"));
     for (const HudState& state : Client::Tests::HudNoticeStates())
     {
-        // A banner's hand-off is read at the duel's score, after the icons.
+        // A banner's recorded "in" was read at the duel's score, after the icons.
         if (state.layer == Client::Tests::HudLayer::Banner)
             continue;
         for (const Client::Core::PixelSize screen : Client::Tests::HudScreens)
         {
             SCOPED_TRACE(std::format("{} on {} x {}", state.name, screen.width, screen.height));
-            const auto in = std::ranges::find_if(handOffs, [&state, screen](const RecordedCase& one)
+            const auto in = std::ranges::find_if(recorded, [&state, screen](const RecordedCase& one)
                                                  { return one.name == state.name + " in" && one.screen == screen; });
-            ASSERT_NE(in, handOffs.end());
+            ASSERT_NE(in, recorded.end());
+            ASSERT_TRUE(in->paint.has_value());
 
             const NoticeInks inks = InksOf(state, screen, m_data);
 
-            EXPECT_EQ(inks.icons, in->handOff.color);
+            EXPECT_EQ(inks.icons, in->paint->color);
             EXPECT_EQ(inks.macro, Client::Render::Color{});
         }
     }
@@ -367,16 +361,13 @@ TEST_F(HudRecordTest, TheMacroAfterAPetWithTheTradeOpenDrawsInTheBarsColor)
 }
 
 // The documents draw the notices, the banner and the status help's box (test_season1_hud_notices holds them to the
-// recorded quads). What the HUD's own frame still does must be what it did: the batch each piece leaves for the ported
-// one after it (the status help's box after the icons, the event object after the macro, the battle clock after the
-// banner) and the after line; nothing is left in the batch.
-TEST_F(HudRecordTest, TheNextPortedPieceGetsTheSameState)
+// recorded quads). What the HUD's own frame still does must be what it did: the after line; nothing is left in the
+// batch.
+TEST_F(HudRecordTest, TheNoticesFramesLeaveWhatTheyLeft)
 {
     const std::vector<DrawnHud> drawn = Drawn(Client::Tests::HudNoticeStates());
     const std::vector<DrawnHud> recorded = RecordedNotices();
-    const std::vector<RecordedCase> handOffs = Client::Tests::ReadRecordedCases(DataOf("hud-notices", "handoff.txt"));
     ASSERT_EQ(drawn.size(), recorded.size());
-    ASSERT_EQ(handOffs.size(), drawn.size() * 2);
     std::size_t at = 0;
     for (const HudState& state : Client::Tests::HudNoticeStates())
     {
@@ -386,8 +377,6 @@ TEST_F(HudRecordTest, TheNextPortedPieceGetsTheSameState)
             const DrawnHud* before = Find(recorded, state.name, screen);
             ASSERT_NE(before, nullptr);
             const DrawnHud& now = drawn[at];
-            EXPECT_EQ(now.in, handOffs[at * 2].handOff) << "in";
-            EXPECT_EQ(now.drawn.handOff, handOffs[at * 2 + 1].handOff) << "out";
             // The open trade's texts are its document's (test_season1_trade): this scene opens none for it.
             if (state.name == "durability-trade-open")
             {
@@ -410,22 +399,17 @@ TEST_F(HudRecordTest, TheRecordedNoticeStatesShowWhatTheyName)
 }
 
 // The documents draw the heads (test_season1_heads holds them to data/heads/quads.txt): the frame itself draws none,
-// and hands the next piece the recorded batch with the recorded writes and texts.
+// with the recorded writes and texts.
 TEST_F(HudRecordTest, TheHeadsFramesLeaveWhatTheyLeft)
 {
     const std::vector<DrawnHud> drawn = Drawn(Client::Tests::HeadStates());
     const std::vector<std::string> afters = Client::Tests::ReadLines(DataOf("heads", "after.txt"));
-    const std::vector<RecordedCase> handOffs = Client::Tests::ReadRecordedCases(DataOf("heads", "handoff.txt"));
-    ASSERT_EQ(handOffs.size(), drawn.size() * 2);
-    for (std::size_t at = 0; at < drawn.size(); ++at)
+    for (const DrawnHud& one : drawn)
     {
-        const DrawnHud& one = drawn[at];
         const std::string start =
             std::format("{} {}x{} ", one.drawn.name, one.drawn.screen.width, one.drawn.screen.height);
         SCOPED_TRACE(start);
         EXPECT_TRUE(one.drawn.vertices.empty());
-        EXPECT_EQ(one.in, handOffs[at * 2].handOff) << "in";
-        EXPECT_EQ(one.drawn.handOff, handOffs[at * 2 + 1].handOff) << "out";
         EXPECT_NE(std::ranges::find(afters, start + one.after), afters.end()) << one.after;
     }
 }
@@ -610,62 +594,6 @@ TEST_F(HudRecordTest, TheChunkStateHasDroppedWholeChunks)
         ASSERT_GT(chunkBytes, 0);
         EXPECT_LT(chunkText, fadedText) << "no chunk dropped between the two";
         EXPECT_EQ((fadedText - chunkText) % chunkBytes, 0) << "the queue lost " << fadedText - chunkText << " bytes";
-    }
-}
-
-// An idle stage 12 or 13 (no bubble, no sign) leaves the batch as it finds it, so "in" of stage 13 and the batch at the
-// duel's score of a frame with idle heads are the batch after stage 11 (handoff.txt's header). Stages 4 and 5 are idle
-// the same way: no castle siege info and no health bar in the queue.
-TEST_F(HudRecordTest, TheIdleStagesBetweenTheCutsLeaveTheBatchAsTheyFindIt)
-{
-    for (const Client::Core::PixelSize screen : Client::Tests::HudScreens)
-    {
-        Client::Tests::HudScene scene(m_data, screen);
-        Client::Tests::StartTheHudScene(scene);
-        Client::Kernel::HudState& hud = scene.world.Hud();
-        scene.sprites.Begin(screen);
-        // A batch unlike the one a frame starts with.
-        scene.sprites.SetBlend(Client::Render::BlendMode::Additive);
-        scene.sprites.SetColor(Client::Render::Color{0.25f, 0.5f, 0.75f, 0.5f});
-        const Client::Tests::BatchHandOff before = Client::Tests::HandOffOf(scene.sprites);
-        Client::Ui::PanelRegistry panels(scene.world, scene.random);
-        Client::Chat::ChatBubbleDrawContext bubbles{.world = scene.world,
-                                                    .chat = scene.world.States().chat,
-                                                    .projection = &scene.projection,
-                                                    .sprites = scene.sprites,
-                                                    .measure = scene.tap,
-                                                    .dcFont = hud.dcFont,
-                                                    .textColors = hud.textColors,
-                                                    .clampBoxes = hud.durabilityWarning,
-                                                    .boxWidth = hud.arrowsTextWidth,
-                                                    .boxHeight = hud.arrowsTextHeight,
-                                                    .mouse = scene.mouse,
-                                                    .blink = hud.messageFrame.areaBlink,
-                                                    .texts = &*m_data.text};
-        Client::Chat::BubblesView bubbleView;
-        EXPECT_TRUE(Client::Chat::FillTheChatBubbles(bubbles, bubbleView).HasValue());
-        Client::Chat::LeaveTheBubblesBatch(bubbleView, scene.sprites);
-        EXPECT_TRUE(bubbleView.bubbles.empty());
-        Client::PersonalShop::ShopSignDrawContext signs{.world = scene.world,
-                                                        .panels = panels,
-                                                        .projection = &scene.projection,
-                                                        .sprites = scene.sprites,
-                                                        .measure = scene.tap,
-                                                        .dcFont = hud.dcFont,
-                                                        .texts = &*m_data.text};
-        Client::PersonalShop::ShopSignsView signView;
-        EXPECT_TRUE(Client::PersonalShop::FillTheShopSigns(signs, signView).HasValue());
-        EXPECT_TRUE(signView.signs.empty());
-        EXPECT_TRUE(scene.sprites.Vertices().empty());
-        EXPECT_EQ(Client::Tests::HandOffOf(scene.sprites), before);
-        // Stage 4 reads the castle siege info (none) and stage 5 the health bar queue (empty).
-        EXPECT_FALSE(scene.world.States().castleSiege.castleSiegeInfo.has_value());
-        Client::Ui::FramePaint paint;
-        EXPECT_TRUE(
-            Client::Hud::ShowTheHealthBars(scene.world.HealthBars(), &scene.projection, scene.sprites, paint, nullptr)
-                .HasValue());
-        EXPECT_TRUE(scene.sprites.Vertices().empty());
-        EXPECT_EQ(Client::Tests::HandOffOf(scene.sprites), before);
     }
 }
 
@@ -884,26 +812,6 @@ TEST_F(HudPressTest, TheBubblesPressesDoWhatTheyDid)
 
 // ---- the real game frames ---------------------------------------------------------------------------------------
 
-constexpr std::string_view RealHandOffHeader =
-    "chat Task 2 (lesson 17): the batch a real game frame (the game scene of the harness at 1920 x 1080, with the GUI "
-    "host and the\n"
-    "panels' owners) hands over at the cuts of the HUD's frame, after each state the real world can play, as "
-    "support/HudNoticeScenes.cpp's\n"
-    "cuts give them. Each cut is read after the port's own show has run (the party's, the duel's), which is when the "
-    "next piece starts.\n"
-    "The notices: party-cut is the in of the icons, the warnings and the macro (stage 3, with stages 4 and 5 idle) and "
-    "duel-cut is their\n"
-    "out (stage 14). \"idle-heads\" is the duel's cut of a frame with nothing over the heads: the in of stages 12 and "
-    "13. "
-    "\"sign\" and\n"
-    "\"bubble\" are a character standing beside the hero with a shop sign or a bubble from the game's openers (the "
-    "flat "
-    "projection of the\n"
-    "recording cannot be used on the real camera): their duel-cut is the out of stage 13 and 12. The banner's in is "
-    "the "
-    "duel's cut\n"
-    "(stage 15); its out is read by the replay of the recording (no seam of the real frame sits after the banner).";
-
 constexpr std::string_view SignPressesHeader =
     "chat Task 2, Step 3: the click on a personal shop sign, in the game scene of the harness at 1920 x 1080: the "
     "commands window\n"
@@ -915,15 +823,6 @@ constexpr std::string_view SignPressesHeader =
     "(his key and name; the GameServer received it decoded), the window closes, and the idle step after it asks "
     "nothing more "
     "(it sends the hero's turn, C1 05 18).";
-
-std::string HandOffLine(const Client::Tests::BatchHandOff& handOff)
-{
-    return std::format(
-        "blend={} alphaTest={} texture={} color={:08x},{:08x},{:08x},{:08x}", static_cast<int>(handOff.blend),
-        handOff.alphaTest, handOff.texture, std::bit_cast<std::uint32_t>(handOff.color.red),
-        std::bit_cast<std::uint32_t>(handOff.color.green), std::bit_cast<std::uint32_t>(handOff.color.blue),
-        std::bit_cast<std::uint32_t>(handOff.color.alpha));
-}
 
 class HudRealTest : public Client::Tests::GuiScene
 {
@@ -948,56 +847,6 @@ protected:
         Run("settle");
     }
 
-    // The batch at the two cuts of the HUD's frame in a real frame: the party's life bars (after the party's own show)
-    // and the duel's score (after the duel's own show).
-    struct RealCuts
-    {
-        std::optional<Client::Tests::BatchHandOff> party;
-        std::optional<Client::Tests::BatchHandOff> duel;
-    };
-
-    RealCuts PlayedOnTheRealScene(const std::function<void(Client::Tests::HudWorld&)>& setUp,
-                                  Client::Tests::HudScene& ruler)
-    {
-        StartAfresh();
-        Client::Crt::CrtRandom random;
-        Client::Tests::HudWorld world{.world = *m_world,
-                                      .random = random,
-                                      .data = *m_data,
-                                      .log = m_log,
-                                      .measure = ruler.tap,
-                                      .screen = Screen(),
-                                      .projection = nullptr};
-        if (setUp)
-            setUp(world);
-        RealCuts cuts;
-        const Client::Render::SpriteBatch* batch = nullptr;
-        m_target.onFlush = [&batch](const Client::Render::SpriteBatch& flushed) { batch = &flushed; };
-        Run("learn-the-batch");
-        auto& ports = m_world->States();
-        const auto party = ports.partyWindow.ports.show;
-        const auto duel = ports.social.duelPorts.show;
-        ports.partyWindow.ports.show = [&](Client::Party::PartyLayer layer, const Client::Party::PartyView& view)
-        {
-            if (party)
-                party(layer, view);
-            if (layer == Client::Party::PartyLayer::Life && batch != nullptr)
-                cuts.party = Client::Tests::HandOffOf(*batch);
-        };
-        ports.social.duelPorts.show = [&](Client::Social::DuelLayer layer, const Client::Social::DuelView& view)
-        {
-            if (duel)
-                duel(layer, view);
-            if (layer == Client::Social::DuelLayer::Score && batch != nullptr)
-                cuts.duel = Client::Tests::HandOffOf(*batch);
-        };
-        Run("measured");
-        ports.partyWindow.ports.show = party;
-        ports.social.duelPorts.show = duel;
-        m_target.onFlush = {};
-        return cuts;
-    }
-
     // A character standing beside the hero (the 12 packets bring him), who is in view on the real camera.
     static void StandBesideTheHero(Client::Kernel::WorldState& world, std::size_t slot, std::string_view name)
     {
@@ -1016,111 +865,7 @@ protected:
         for (std::size_t at = 0; at < name.size(); ++at)
             other.name[at] = static_cast<std::byte>(name[at]);
     }
-
-    static void ExpectTheLine(std::vector<std::string>& lines, std::string_view name, const RealCuts& real,
-                              const Client::Tests::BatchHandOff* in, const Client::Tests::BatchHandOff* out)
-    {
-        ASSERT_TRUE(real.party.has_value()) << name;
-        ASSERT_TRUE(real.duel.has_value()) << name;
-        if (in != nullptr)
-        {
-            EXPECT_EQ(*in, *real.party) << name << " in";
-        }
-        if (out != nullptr)
-        {
-            EXPECT_EQ(*out, *real.duel) << name << " out";
-        }
-        lines.push_back(
-            std::format("{} party-cut=[{}] duel-cut=[{}]", name, HandOffLine(*real.party), HandOffLine(*real.duel)));
-    }
 };
-
-// What a real game frame hands over at the cuts (lesson 17): the "in" and the "out" of each state of the notices that
-// the real world can play are the batch the recording says (data/hud-notices/handoff.txt), in the frame of the real
-// scene; the banner's in is the duel's cut; the bubbles' and the signs' in is the idle frame's and their out the
-// character's beside the hero, whose drawing must differ from the idle one's (it did draw).
-TEST_F(HudRealTest, TheRealFramesHandOverTheRecordedBatchAtTheCuts)
-{
-    const auto loaded = Client::Tables::LoadGameData(Client::Tests::RepoDataDir());
-    ASSERT_TRUE(loaded.HasValue()) << loaded.Error();
-    const Client::Tables::GameData& data = loaded.Value();
-    Client::Tests::HudScene ruler(data, Screen());
-    std::vector<std::string> lines;
-    const auto find = [](std::span<const HudState> states, std::string_view name) -> const HudState&
-    {
-        const auto found = std::ranges::find_if(states, [name](const HudState& one) { return one.name == name; });
-        EXPECT_NE(found, states.end()) << name;
-        return *found;
-    };
-    for (const std::string_view name :
-         std::array<std::string_view, 12>{"icon-bit-200", "icons-all", "arrows-100", "arrows-and-bolts",
-                                          "helper-fenrir", "summon-100", "durability-broken", "durability-20",
-                                          "durability-every-slot", "macro-100", "macro-1", "helper-with-arrows"})
-    {
-        const HudState& state = find(Client::Tests::HudNoticeStates(), name);
-        const RealCuts real = PlayedOnTheRealScene(state.setUp, ruler);
-        const DrawnHud recorded = Client::Tests::DrawnHudState(state, Screen(), data);
-        ExpectTheLine(lines, name, real, &recorded.in, &recorded.drawn.handOff);
-    }
-    // The banner (stage 15): its in is the duel's cut, which the real frame reads after the duel's show.
-    for (const std::string_view name : {"banner-normal-fading-in", "banner-slides-off"})
-    {
-        const HudState& state = find(Client::Tests::HudNoticeStates(), name);
-        const RealCuts real = PlayedOnTheRealScene(state.setUp, ruler);
-        const DrawnHud recorded = Client::Tests::DrawnHudState(state, Screen(), data);
-        ASSERT_TRUE(real.duel.has_value()) << name;
-        EXPECT_EQ(*real.duel, recorded.in) << name << " in";
-        lines.push_back(std::format("{} duel-cut=[{}]", name, HandOffLine(*real.duel)));
-    }
-    // The heads (stages 12 and 13).
-    const DrawnHud bubble =
-        Client::Tests::DrawnHudState(find(Client::Tests::HeadStates(), "bubble-one"), Screen(), data);
-    const DrawnHud sign = Client::Tests::DrawnHudState(find(Client::Tests::HeadStates(), "sign-one"), Screen(), data);
-    const RealCuts idle = PlayedOnTheRealScene({}, ruler);
-    ASSERT_TRUE(idle.duel.has_value());
-    EXPECT_EQ(bubble.in, sign.in);
-    EXPECT_EQ(*idle.duel, bubble.in) << "idle heads: the in of stages 12 and 13";
-    lines.push_back(std::format("idle-heads duel-cut=[{}]", HandOffLine(*idle.duel)));
-    const RealCuts signed_ = PlayedOnTheRealScene(
-        [&](Client::Tests::HudWorld& world)
-        {
-            const std::size_t slot = world.world.HeroIndex() + 1;
-            StandBesideTheHero(world.world, slot, "Zorzal");
-            Client::Social::AddShopTitle(world.world, world.world.Actors()[slot].key, slot, "Vendo armas");
-        },
-        ruler);
-    ASSERT_TRUE(signed_.duel.has_value());
-    EXPECT_EQ(*signed_.duel, sign.drawn.handOff) << "sign out";
-    // The sign leaves the batch in the state it found it (alpha, white, alpha test on, texture on), so the hand-off
-    // does not show that it drew: the sign's own place (+0x48, +0x4c) written by the draw does.
-    for (const auto& [index, placed] : m_world->PersonalShop().titles)
-        EXPECT_TRUE(placed.visible && (placed.x != 0 || placed.y != 0)) << "the sign of " << index << " was not drawn";
-    EXPECT_FALSE(m_world->PersonalShop().titles.empty());
-    lines.push_back(std::format("sign duel-cut=[{}]", HandOffLine(*signed_.duel)));
-    const RealCuts spoke = PlayedOnTheRealScene(
-        [&](Client::Tests::HudWorld& world)
-        {
-            const std::size_t slot = world.world.HeroIndex() + 1;
-            StandBesideTheHero(world.world, slot, "Zorzal");
-            const auto said = Client::Chat::AddChatBubble(
-                world.world, world.world.States().chat,
-                Client::Chat::ChatBubbleMeasure{.measure = ruler.tap, .screen = Screen(), .texts = &*data.text},
-                "Zorzal", "hola", slot, Client::Chat::ChatBubbleMode::Chat);
-            EXPECT_TRUE(said.HasValue()) << (said.HasValue() ? "" : said.Error());
-        },
-        ruler);
-    ASSERT_TRUE(spoke.duel.has_value());
-    EXPECT_EQ(*spoke.duel, bubble.drawn.handOff) << "bubble out";
-    // As the sign, the bubble leaves the batch as it found it: its box (+0x278..+0x284) written by the draw says it
-    // drew.
-    const auto live = std::ranges::count_if(m_world->States().chat.bubbles, [](const Client::Chat::ChatBubble& one)
-                                            { return (one.nameTime > 0 || one.time1 > 0) && one.width > 0; });
-    EXPECT_EQ(live, 1) << "the bubble was not drawn";
-    lines.push_back(std::format("bubble duel-cut=[{}]", HandOffLine(*spoke.duel)));
-    for (const std::string& differ :
-         Client::Tests::CompareOrRecord(DataOf("hud-notices", "real-handoff.txt"), lines, RealHandOffHeader))
-        ADD_FAILURE() << differ;
-}
 
 // The click on a shop sign (0x406b02), through the scene's own steps: the commands window opens from the panel
 // registry, a left click on the shop command's button chooses it, and a right click with the character beside the hero

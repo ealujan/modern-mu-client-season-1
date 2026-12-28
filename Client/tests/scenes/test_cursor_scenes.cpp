@@ -19,8 +19,7 @@
 #include <vector>
 
 // The cursor and the map banner recorded before they move to documents (over the world Task 5): the quads of each state
-// at both sizes with the batch each gets and leaves (quads.txt, handoff.txt), the line of what the frame left
-// (after.txt) and the press scripts.
+// at both sizes (quads.txt), the line of what the frame left (after.txt) and the press scripts.
 namespace
 {
 using Client::Core::PixelSize;
@@ -28,22 +27,13 @@ using Client::Tests::CompareOrRecord;
 using Client::Tests::CursorScreens;
 using Client::Tests::CursorState;
 using Client::Tests::DrawnFrame;
-using Client::Tests::DrawnPiece;
-using Client::Tests::HandOffText;
 using Client::Tests::RecordedCase;
 
 constexpr std::string_view QuadsHeader =
     "The quads of each state (support/CursorScenes.h) as the ported code of da5a25e0 drew them (over the world\n"
     "Task 5): the cursor's in one file per screen (1024 x 768, 1920 x 1080), the banner's both in one. An art is its\n"
     "texture slot; the banner's also names the pixels of the image its slot held. A banner state that draws nothing\n"
-    "has a case with no quads; cartel-sin-imagen fails before the draw and has no case. The line after each case's\n"
-    "quads is the batch it leaves; where the frame has no seam between the two cursors, the first one's is the batch\n"
-    "at the frame's end (handoff says \"-\" there).";
-constexpr std::string_view BannerHandOffHeader =
-    "The batch the banner gets (\"in\") and leaves (\"out\"): color's four channels as bits, blend, alpha test and\n"
-    "texture, read at the frame's seams. \"out\" is what stage 20 (the bar) set, not what the banner leaves (white "
-    "and\n"
-    "Opaque): no seam stands between the two, and nothing can see the difference.";
+    "has a case with no quads; cartel-sin-imagen fails before the draw and has no case.";
 constexpr std::string_view AfterHeader =
     "Each state's recorded frame: GuiScene's line (the state after the step, the rand() after the draw\n"
     "with the texts it drew, the packets) and the family's probe.";
@@ -104,26 +94,8 @@ std::vector<RecordedCase> CasesOf(const std::vector<Drawn>& drawn)
 {
     std::vector<RecordedCase> cases;
     for (const Drawn& state : drawn)
-    {
-        for (const DrawnPiece& piece : state.frame.pieces)
-            cases.push_back(piece.drawn);
-    }
+        cases.insert(cases.end(), state.frame.pieces.begin(), state.frame.pieces.end());
     return cases;
-}
-
-std::vector<std::string> HandOffsOf(const std::vector<Drawn>& drawn)
-{
-    std::vector<std::string> lines;
-    for (const Drawn& state : drawn)
-    {
-        for (const DrawnPiece& piece : state.frame.pieces)
-        {
-            lines.push_back(std::format("{} {}x{} in {} | out {}", piece.drawn.name, state.screen.width,
-                                        state.screen.height, piece.inSeen ? HandOffText(piece.in) : "-",
-                                        piece.outSeen ? HandOffText(piece.drawn.handOff) : "-"));
-        }
-    }
-    return lines;
 }
 
 std::vector<std::string> AfterOf(const std::vector<Drawn>& drawn)
@@ -141,7 +113,7 @@ void ExpectNoDifference(const std::vector<std::string>& differ)
         ADD_FAILURE() << line;
 }
 
-// The part of a screen's three cursor files that `drawn` holds. The files were recorded whole, by the ported drawing.
+// The part of a screen's two cursor files that `drawn` holds. The files were recorded whole, by the ported drawing.
 void CompareTheCursors(PixelSize screen, bool frontEnd, const std::vector<Drawn>& drawn)
 {
     const auto file = [screen](std::string_view name)
@@ -149,15 +121,13 @@ void CompareTheCursors(PixelSize screen, bool frontEnd, const std::vector<Drawn>
     // A line and a case's name start with their state's name.
     const Client::Tests::RecordedPart part = [frontEnd](std::string_view line) { return IsFrontEnd(line) == frontEnd; };
     ExpectNoDifference(Client::Tests::DifferencesFromTheRecorded(file("quads"), CasesOf(drawn), part));
-    ExpectNoDifference(Client::Tests::DifferencesFromTheRecorded(file("handoff"), HandOffsOf(drawn), part));
     ExpectNoDifference(Client::Tests::DifferencesFromTheRecorded(file("after"), AfterOf(drawn), part));
 }
 
-// The banner's three files.
+// The banner's two files.
 void CompareTheBanners(const std::vector<Drawn>& drawn)
 {
     ExpectNoDifference(CompareOrRecord(Data("map-banner", "quads.txt"), CasesOf(drawn), QuadsHeader));
-    ExpectNoDifference(CompareOrRecord(Data("map-banner", "handoff.txt"), HandOffsOf(drawn), BannerHandOffHeader));
     ExpectNoDifference(CompareOrRecord(Data("map-banner", "after.txt"), AfterOf(drawn), AfterHeader));
 }
 
@@ -171,8 +141,8 @@ const Drawn* Find(const std::vector<Drawn>& drawn, std::string_view state, Pixel
 std::vector<std::vector<Client::Tests::DrawnVertex>> QuadsOf(const Drawn& state)
 {
     std::vector<std::vector<Client::Tests::DrawnVertex>> quads;
-    for (const DrawnPiece& piece : state.frame.pieces)
-        quads.push_back(piece.drawn.vertices);
+    for (const RecordedCase& piece : state.frame.pieces)
+        quads.push_back(piece.vertices);
     return quads;
 }
 
@@ -210,7 +180,7 @@ void TheTwoCursorsOfAFrameAreTheSame(const std::vector<Drawn>& drawn)
         ASSERT_EQ(state.frame.pieces.size(), frontEnd ? 1u : 2u) << state.state << ' ' << state.screen.width;
         if (!frontEnd)
         {
-            EXPECT_EQ(state.frame.pieces[0].drawn.vertices, state.frame.pieces[1].drawn.vertices)
+            EXPECT_EQ(state.frame.pieces[0].vertices, state.frame.pieces[1].vertices)
                 << state.state << ' ' << state.screen.width;
         }
     }
@@ -274,7 +244,7 @@ void EachStateReachesWhatItIsNamedFor(const std::vector<Drawn>& drawn, PixelSize
         const Drawn* own = Find(drawn, one.state, screen);
         ASSERT_NE(own, nullptr) << one.state;
         ASSERT_FALSE(own->frame.pieces.empty()) << one.state;
-        EXPECT_EQ(own->frame.pieces[0].drawn.vertices.front().texture, one.art) << one.state << ' ' << screen.width;
+        EXPECT_EQ(own->frame.pieces[0].vertices.front().texture, one.art) << one.state << ' ' << screen.width;
         for (const std::string_view part : one.probe)
             EXPECT_NE(ProbeHalf(own->frame.after).find(part), std::string_view::npos)
                 << one.state << ' ' << screen.width << " without " << part << ": " << own->frame.after;

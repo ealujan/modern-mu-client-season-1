@@ -1,5 +1,6 @@
 #pragma once
 
+#include "Core/PixelSize.h"
 #include "Core/Expected.h"
 #include "GameApi.h"
 #include "Render/SpriteVertex.h"
@@ -11,11 +12,6 @@
 #include <functional>
 #include <optional>
 #include <string>
-
-namespace Client::Render
-{
-class SpriteBatch;
-}
 
 namespace Client::Render::Text
 {
@@ -33,10 +29,11 @@ inline constexpr std::uint16_t WindowButtonSlot = 0x646;
 inline constexpr std::uint16_t WindowTitleButtonsSlot = 0x647;
 inline constexpr std::uint16_t WindowResizeSlot = 0x648;
 
-// What the draw uses and leaves: the batch, the texts, the DC's font (0x57634f4) and 0x465950's colors.
+// What the fill uses and leaves: the screen its measures take, the measure, the DC's font (0x57634f4) and 0x465950's
+// colors.
 struct OldWindowDrawContext
 {
-    Render::SpriteBatch& sprites;
+    Core::PixelSize screen;
     const Render::Text::ITextMeasure& measure;
     Render::Text::FontKind& dcFont;
     // 0x6c8e5c and 0x6c8e64.

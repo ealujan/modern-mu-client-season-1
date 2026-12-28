@@ -6,7 +6,6 @@
 #include "Render/CanvasTransform.h"
 #include "Ui/MessageViews.h"
 #include "support/BarArt.h"
-#include "support/ChatScenes.h"
 #include "support/GuiParity.h"
 #include "support/GuiPieces.h"
 #include "support/PortedBar.h"
@@ -35,16 +34,16 @@ struct MessageDocuments
         return windows != nullptr;
     }
 
-    // The ports `scene`'s messages draw through, each layer on the canvas its batch is on; what the documents drew is
+    // The ports `scene`'s messages draw through, each layer on the canvas it is handed; what the documents drew is
     // kept, in order, until the next call of this or of Take.
-    Ui::MessagePorts Ports(ChatScene& scene, const BarArt& art)
+    Ui::MessagePorts Ports(const BarArt& art)
     {
         drawn.clear();
         pieces.clear();
         Ui::MessagePorts ports;
-        ports.show = [this, &scene, &art](Ui::MessageLayer layer, const Ui::MessagesView& view)
+        ports.show =
+            [this, &art](Ui::MessageLayer layer, const Ui::MessagesView& view, const Render::CanvasTransform& on)
         {
-            const Render::CanvasTransform on = scene.sprites.ActiveCanvas();
             windows->Show(layer, view, on);
             documents.list.ClearCommands();
             windows->Draw(layer, on, documents.list);

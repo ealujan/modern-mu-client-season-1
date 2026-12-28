@@ -14,8 +14,6 @@
 #include "Kernel/WorldState.h"
 #include "Math/RoundedMath.h"
 #include "Math/X87.h"
-#include "Render/SpriteBatch.h"
-#include "Render/SpriteVertex.h"
 #include "Render/Text/FontSet.h"
 #include "Tables/TextIndex.h"
 #include "Ui/GameHudContext.h"
@@ -47,8 +45,6 @@ namespace
 
 using Math::F32;
 using Render::Text::FontKind;
-
-constexpr Render::Color White{1.0f, 1.0f, 1.0f, 1.0f};
 
 // The texts: 0x76cdab4 (the title), 0x76cdbe0, 0x76cdd0c and 0x76cde38 (the zen, OK and close helps), 0x76d811c and
 // 0x76d8248 (the level and its format) and 0x76d8374, 0x76d7d98, 0x76d7ec4 and 0x76d7ff0 (the lines).
@@ -290,8 +286,6 @@ Core::Expected<void, std::string> DrawTheTradeWindow(Ui::GameHudContext& context
             layout = *placed;
     }
     WriteTheCorner(hud, layout.window);
-    // What the ported window left for the next piece: white, in the blend, alpha test and texture it found.
-    context.sprites.SetColor(White);
     return {};
 }
 } // namespace Client::Hud

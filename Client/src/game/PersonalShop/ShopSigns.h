@@ -1,5 +1,6 @@
 #pragma once
 
+#include "Render/CanvasTransform.h"
 #include "Core/Expected.h"
 #include "Core/PixelSize.h"
 #include "GameApi.h"
@@ -17,11 +18,6 @@
 namespace Client::Tables
 {
 class TextTable;
-}
-
-namespace Client::Render
-{
-class SpriteBatch;
 }
 
 namespace Client::Ui
@@ -105,7 +101,8 @@ struct ShopSignDrawContext
     // 0x6203c0 of this frame's world pass: 0x451d60 builds with 0x620db0 the same rectangle (0, 0, w, 432) with the
     // same camera, and 0x6205b0 reads the same (*inferred*). Without it, a sign stops.
     const Kernel::GameProjection* projection = nullptr;
-    Render::SpriteBatch& sprites;
+    // The canvas they are laid out on (ADR 0031).
+    Render::CanvasTransform canvas;
     const Render::Text::ITextMeasure& measure;
     // 0x452d50's SelectObject: the last drawn row's font stays.
     Render::Text::FontKind& dcFont;

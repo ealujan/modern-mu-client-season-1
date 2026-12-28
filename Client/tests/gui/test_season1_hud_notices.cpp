@@ -38,9 +38,9 @@
 #include <vector>
 
 // season1's notice documents against the ported drawing (chat Task 9): each state of the status icons, the hero's
-// warnings, the macro time and the slide banner gives the quads, the hand-off and the writes that chat Task 2 recorded
-// before the drawing was deleted (data/hud-notices/). A status help's box is the tooltips' document, shown on the same
-// host: its quads are the recorded ones.
+// warnings, the macro time and the slide banner gives the quads and the writes that chat Task 2 recorded before the
+// drawing was deleted (data/hud-notices/). A status help's box is the tooltips' document, shown on the same host: its
+// quads are the recorded ones.
 namespace Client::GameGui
 {
 namespace
@@ -148,7 +148,6 @@ protected:
             EXPECT_TRUE(box.empty());
             Tests::ExpectTheSameVerticesAsTheRecordedTexts(notices.drawn, recorded.vertices);
         }
-        EXPECT_EQ(one.drawn.handOff, recorded.handOff);
         // The after line holds every drawn text's bytes, the documents' as they read them from the view.
         const std::string after = std::format("{} {}", key, one.after);
         // The open trade's texts are its own document's (test_season1_trade), and this scene opens no document for it.
@@ -168,8 +167,8 @@ protected:
     std::map<std::string, std::string> m_afters;
 };
 
-// Every state at both sizes: the same vertices, colours and blends as the ported drawing, and the batch and the frame
-// left as it left them for the next piece.
+// Every state at both sizes: the same vertices, colours and blends as the ported drawing, and the frame left as it left
+// it for the next piece.
 TEST_F(Season1HudNoticesTest, EachLayerDrawsAsThePortedNotices)
 {
     for (const Core::PixelSize screen : Tests::HudScreens)
@@ -219,7 +218,6 @@ TEST_F(Season1HudNoticesTest, ALongBannerClippedAtBothEndsDrawsAsThePortedOne)
                                                       { notices.Install(scene, *m_art); });
             EXPECT_TRUE(one.drawn.vertices.empty());
             Tests::ExpectTheSameVerticesAsTheRecordedTexts(notices.drawn, ported.drawn.vertices);
-            EXPECT_EQ(one.drawn.handOff, ported.drawn.handOff);
             EXPECT_EQ(one.after, ported.after);
         }
         Tests::ExpectNoWarning(notices.documents.sink);
@@ -273,7 +271,7 @@ TEST_F(Season1HudNoticesTest, TheWarningsDocumentDrawsEachTextAtItsPlace)
               (std::vector<std::string>{"Flechas", "Virotes", "Guardia", "Criatur"}));
 }
 
-// The icons and the texts take the colour the batch holds where they draw (health bars leave their gauge's).
+// The icons and the texts take the view's colour (Ui::FramePaint: the gauge's after a health bar).
 TEST_F(Season1HudNoticesTest, TheInkTintsTheIconsAndTheCounts)
 {
     constexpr Core::PixelSize Screen{1024, 768};

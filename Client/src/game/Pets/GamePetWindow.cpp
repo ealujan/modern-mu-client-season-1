@@ -9,8 +9,6 @@
 #include "Pets/PetView.h"
 #include "Pets/PetWindowState.h"
 #include "Render/PackedColor.h"
-#include "Render/SpriteBatch.h"
-#include "Render/SpriteVertex.h"
 #include "Render/Text/FontSet.h"
 #include "Render/Text/TextStyle.h"
 #include "Kernel/ActorState.h"
@@ -606,27 +604,15 @@ Core::Expected<void, std::string> FillThePetWindow(Turn& turn, const PetWindowSt
     return FillTheRavenHud(turn, hero, *hero.darkSpirit);
 }
 
-// The batch as the ported window and label left it for the next ported piece: after the window, the normal blend and
-// white; after the raven's label, the gauge's opaque blend and white.
-void LeaveTheBatch(Render::SpriteBatch& sprites, Render::BlendMode blend)
-{
-    sprites.SetBlend(blend);
-    sprites.SetColor(Render::Color{1.0f, 1.0f, 1.0f, 1.0f});
-}
-
 // The documents draw the view, and the window's says where its zones stand.
 void ShowThePetWindow(Ui::GameHudContext& context, const PetView& view, PetWindowState& window)
 {
-    if (view.windowOpen)
-        LeaveTheBatch(context.sprites, Render::BlendMode::Alpha);
     if (window.ports.show)
     {
         if (const std::optional<Kernel::PetLayout> layout = window.ports.show(PetLayer::Window, view))
             window.layout = *layout;
     }
     const Ui::HudCanvasScope top(context, Render::Canvas::RightTop);
-    if (view.ravenShown)
-        LeaveTheBatch(context.sprites, Render::BlendMode::Opaque);
     if (window.ports.show)
         static_cast<void>(window.ports.show(PetLayer::Raven, view));
 }

@@ -9,8 +9,6 @@
 #include "Kernel/WorldState.h"
 #include "Render/ReferenceScreen.h"
 #include "Render/ScreenLayout.h"
-#include "Render/SpriteBatch.h"
-#include "Render/SpriteVertex.h"
 #include "Render/Text/FontSet.h"
 #include "Render/Text/TextStyle.h"
 #include "Tables/TextIndex.h"
@@ -35,10 +33,7 @@ namespace
 // ---------------------------------------------------------------------------------------------------------------
 // The personal shops window (0x5f3030).
 
-using Render::BlendMode;
 using Render::Text::FontKind;
-
-constexpr Render::Color White{1.0f, 1.0f, 1.0f, 1.0f};
 
 // The texts: 0x770dd44 (the title), 0x770de70 and 0x76e621c (the own shop open or closed), 0x770e0c8 (no title),
 // 0x770e1f4, 0x770e320 and 0x770e44c (the buttons), 0x770e578 and 0x770e6a4..0x770edac (the lines of the own shop and
@@ -105,13 +100,12 @@ Core::Expected<void, std::string> FillTheTitle(Ui::GameHudContext& context, Pers
 // 0x5f310f..0x5f3233, with the own shop: the strip's height and 1103 or 560.
 Core::Expected<void, std::string> FillTheStatus(Ui::GameHudContext& context, PersonalShopView& view)
 {
-    const Render::SpriteBatch& sprites = context.sprites;
-    if (static_cast<std::uint32_t>(sprites.Screen().width) == 0)
+    if (static_cast<std::uint32_t>(context.canvas.area.width) == 0)
         return Core::Unexpected(std::string("0x5f314e: el alto de la franja de la tienda sin pantalla (DIV por 0)"));
     const auto step =
-        static_cast<std::uint32_t>(Render::Text::FontStepFor(Render::ScreenLayout::For(sprites.PixelScreen())));
+        static_cast<std::uint32_t>(Render::Text::FontStepFor(Render::ScreenLayout::For(context.canvas.screen)));
     // 0x5f3148..0x5f314e: the step times 640, DIV by the width.
-    view.statusHeight = static_cast<std::int32_t>(Render::ReferenceFromPixelsX(step, sprites.Screen())) + StatusGap;
+    view.statusHeight = static_cast<std::int32_t>(Render::ReferenceFromPixelsX(step, context.canvas.area)) + StatusGap;
     context.hud.textColors = ShopStatusColors(view.open);
     return FillText(context, view.open ? ShopOpenText : ShopClosedText, "0x5f322b", StatusBox, view.status);
 }
@@ -226,9 +220,6 @@ Core::Expected<void, std::string> DrawThePersonalShopWindow(Ui::GameHudContext& 
             shops.layout = *placed;
     }
     WriteTheCorner(shops);
-    // What the ported window left for the next piece: white and no blend.
-    context.sprites.SetColor(White);
-    context.sprites.SetBlend(BlendMode::Opaque);
     return {};
 }
 } // namespace Client::Hud

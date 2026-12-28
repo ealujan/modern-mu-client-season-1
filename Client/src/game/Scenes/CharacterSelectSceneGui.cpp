@@ -17,14 +17,11 @@
 #include "Render/Frame/SceneCanvas.h"
 #include "Render/Pass3D.h"
 #include "Render/ScreenLayout.h"
-#include "Render/SpriteBatch.h"
-#include "Render/SpriteVertex.h"
 #include "Ui/WindowZones.h"
 #include "Gui/MessageWindows.h"
 
 #include <glm/ext/vector_float3.hpp>
 
-#include <algorithm>
 #include <array>
 #include <cstddef>
 #include <memory>
@@ -50,21 +47,11 @@ void DrawDocument(Render::Frame::SceneCanvas& canvas, Window& window, const View
     window.Draw(on, canvas.gui);
     canvas.flushGui();
 }
-
-// What the ported windows left in the batch for the next ported piece (handoff.txt): the blend with its alpha test and
-// the white.
-void LeaveTheBatchAs(Render::SpriteBatch& sprites, Render::BlendMode blend)
-{
-    sprites.SetBlend(blend);
-    sprites.SetColor(Render::Color{});
-}
 } // namespace
 
-// The cursor, the last thing drawn: 0x620a00(1), white and its document.
+// The cursor, the last thing drawn.
 void CharacterSelectScene::DrawTheCursorOn(Render::Frame::SceneCanvas& canvas, const Input::InputState& input) const
 {
-    canvas.sprites.SetBlend(Render::BlendMode::Alpha);
-    canvas.sprites.SetColor(Render::Color{});
     if (m_documents != nullptr)
         GameGui::DrawTheCursorWindow(*m_documents->cursor, Ui::FrontEndCursorOf(input, canvas.screen), canvas);
 }
@@ -146,13 +133,7 @@ void CharacterSelectScene::DrawTheBalloons(Render::Frame::SceneCanvas& canvas, c
     // The fill moves each balloon's image and finds the cut, with or without a document to draw it.
     const FrontEnd::BalloonsView view = m_balloons.ViewUpToTheCut(heads, projected.area);
     if (m_documents != nullptr)
-    {
         DrawDocument(canvas, *m_documents->balloons, view, projected);
-        // The last box and text drawn with the blend the frame reached them with (alpha, after the messages): the
-        // white of the box's color.
-        if (std::ranges::any_of(view.balloons, [](const FrontEnd::BalloonView& balloon) { return balloon.shown; }))
-            LeaveTheBatchAs(canvas.sprites, Render::BlendMode::Alpha);
-    }
     if (view.cut)
         m_failure = *view.cut;
 }
@@ -163,7 +144,6 @@ void CharacterSelectScene::DrawTheBar(Render::Frame::SceneCanvas& canvas, std::s
         return;
     const Render::CanvasTransform windows = WindowCanvas();
     DrawDocument(canvas, *m_documents->bar, m_bar.View(serverNotice, windows.area), windows);
-    LeaveTheBatchAs(canvas.sprites, Render::BlendMode::Alpha);
 }
 
 void CharacterSelectScene::DrawTheNotice(Render::Frame::SceneCanvas& canvas)
@@ -172,7 +152,6 @@ void CharacterSelectScene::DrawTheNotice(Render::Frame::SceneCanvas& canvas)
         return;
     const Render::CanvasTransform windows = WindowCanvas();
     DrawDocument(canvas, *m_documents->notice, m_notice.View(windows.area), windows);
-    LeaveTheBatchAs(canvas.sprites, Render::BlendMode::Alpha);
 }
 
 void CharacterSelectScene::DrawTheEscapeWindow(Render::Frame::SceneCanvas& canvas)
@@ -181,7 +160,6 @@ void CharacterSelectScene::DrawTheEscapeWindow(Render::Frame::SceneCanvas& canva
         return;
     const Render::CanvasTransform windows = WindowCanvas();
     DrawDocument(canvas, *m_documents->menu, m_escape.View(windows.area), windows);
-    LeaveTheBatchAs(canvas.sprites, Render::BlendMode::Alpha);
 }
 
 // 0x66a050: the window's base; 0x63e460: the preview in its own pass, without clearing the depth (it is tested
@@ -211,6 +189,5 @@ void CharacterSelectScene::DrawTheCreateWindow(Render::Frame::SceneCanvas& canva
     canvas.flushSprites();
     m_documents->create->Draw(windows, canvas.gui);
     canvas.flushGui();
-    LeaveTheBatchAs(canvas.sprites, Render::BlendMode::Alpha);
 }
 } // namespace Client::Scenes

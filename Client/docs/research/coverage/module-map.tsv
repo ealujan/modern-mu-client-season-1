@@ -1434,6 +1434,8 @@ game/Kernel/WorldState.cpp	232	game/Kernel	game/Kernel	medium	durable globals, m
 game/Kernel/WorldState.h	192	game/Kernel	game/Kernel	medium	durable globals, map load, world entry F3 03, map transitions, terrain state; include graph pulls to CastleSiege (20 vs 
 game/Hud/WorldTexts.cpp	88	game/Hud	game/Hud	medium	game UI step/frame order, HUD (addr.), character/inventory windows, panels, misc windows; include graph pulls to Monste
 game/Hud/WorldTexts.h	50	game/Hud	game/Hud	medium	game UI step/frame order, HUD (addr.), character/inventory windows, panels, misc windows; include graph pulls to Monste
+game/Hud/WorldSands.cpp	84	game/Hud	game/Hud	high	the sands and the smoke over the world, out of GameHud (interface step 6, the context without the batch)
+game/Hud/WorldSands.h	18	game/Hud	game/Hud	high	the sands and the smoke over the world, out of GameHud (interface step 6, the context without the batch)
 game/Session/WorldTransitionSupport.cpp	223	game/Session	game/Session	medium	top-level packet/transition application that reaches every feature: durable globals, map load, world entry F3 03, map tr
 game/Session/WorldTransitionSupport.h	51	game/Session	game/Session	medium	top-level packet/transition application that reaches every feature: durable globals, map load, world entry F3 03, map tr
 game/Session/WorldTransitions.cpp	281	game/Session	game/Session	high	top-level packet/transition application that reaches every feature: durable globals, map load, world entry F3 03, map tr

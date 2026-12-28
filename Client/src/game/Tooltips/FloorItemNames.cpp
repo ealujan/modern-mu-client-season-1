@@ -7,7 +7,6 @@
 #include "Tables/ItemRecord.h"
 #include "Render/PackedColor.h"
 #include "Render/ReferenceScreen.h"
-#include "Render/SpriteBatch.h"
 #include "Render/SpriteVertex.h"
 #include "Render/Text/FontSet.h"
 #include "Render/Text/IGlyphRasterizer.h"
@@ -19,7 +18,6 @@
 #include "Ui/GameHudContext.h"
 #include "Items/HudItems.h"
 #include "Ui/HudText.h"
-#include "Render/Frame/ITextDrawer.h" // IWYU pragma: keep (ITextDrawer as ITextMeasure)
 #include "Items/ItemNames.h"
 #include "Tooltips/ItemTooltipParts.h"
 #include "Monsters/NpcNames.h"
@@ -165,7 +163,6 @@ void Bold(const NameFrame& frame)
 
 void Paint(const NameFrame& frame, FloorNameKind kind)
 {
-    frame.context.sprites.SetColor(FloorNameTint(kind));
     frame.painted = kind;
 }
 
@@ -491,7 +488,7 @@ FloorItemNameOf(Ui::GameHudContext& context, const Kernel::FloorItemState& item,
         inForce = kind == FloorNameKind::SetItem ? FloorNameKind::White : kind;
     // 0x5bb811..0x5bb894: GetTextExtentPointA with the DC's font; half of cx, signed (CDQ, SUB and SAR), times 640 and
     // by W unsigned; 0x554180(x − that, y − 15, text, 0, 0, 3).
-    const Core::PixelSize screen = context.sprites.Screen();
+    const Core::PixelSize screen = context.canvas.area;
     const Render::Text::TextExtent extent = context.measure.Measure(hud.dcFont, name.Value());
     const std::int32_t x = atTheItem ? item.screenX : context.mouse.x;
     const std::int32_t y = atTheItem ? item.screenY : context.mouse.y;

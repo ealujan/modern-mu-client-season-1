@@ -10,7 +10,6 @@
 #include "Render/CanvasTransform.h"
 #include "Render/ScreenLayout.h"
 #include "Render/ReferenceScreen.h"
-#include "Render/SpriteBatch.h"
 #include "Render/Text/IGlyphRasterizer.h"
 #include "Ui/GameHudContext.h"
 #include "Tooltips/TooltipBox.h"
@@ -265,7 +264,7 @@ Core::Expected<Ui::TooltipView, std::string> FillTheHelpBox(Ui::GameHudContext& 
     context.hud.durabilityWarning = 1;
     lines.At("0x5b0c25");
     const std::size_t spaces =
-        Render::ScreenLayout::For(context.sprites.PixelScreen()).SwitchScreen(Render::Canvas::Hud).width > WideScreen
+        Render::ScreenLayout::For(context.canvas.screen).SwitchScreen(Render::Canvas::Hud).width > WideScreen
             ? WideSpaces
             : NarrowSpaces;
     if (std::string* line = lines.Current(); line != nullptr)
@@ -398,7 +397,7 @@ public:
             return;
         }
         AddTheCells(m_layout.rowY, written.next);
-        const Core::PixelSize screen = m_context.sprites.Screen();
+        const Core::PixelSize screen = m_context.canvas.area;
         const Render::Text::TextExtent extent = m_context.measure.Measure(m_context.hud.dcFont, sample);
         m_x += Truncate(static_cast<double>(extent.width) / static_cast<double>(Render::RatioX(screen)));
         written.next -= last + 1;
@@ -505,12 +504,9 @@ Core::Expected<void, std::string> FillTheColumns(Ui::GameHudContext& context, Ta
 
 Core::Expected<void, std::string> DrawTheItemHelp(Ui::GameHudContext& context)
 {
-    // 0x5b0802.
-    context.sprites.SetBlend(Render::BlendMode::Opaque);
     Ui::PanelState& panels = context.world.Panels();
     const Tables::ItemCode item{panels.helpItem};
-    const Core::PixelSize screen =
-        Render::ScreenLayout::For(context.sprites.PixelScreen()).SwitchScreen(Render::Canvas::Hud);
+    const Core::PixelSize screen = Render::ScreenLayout::For(context.canvas.screen).SwitchScreen(Render::Canvas::Hud);
     const int design = Render::DesignWidthFor(screen.width);
     const std::optional<ItemKind> kind = item == BoltsItem || item == ArrowsItem ? std::nullopt : KindOf(item, design);
     if (!kind)

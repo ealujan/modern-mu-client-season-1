@@ -576,27 +576,6 @@ protected:
     std::vector<glm::vec3> OriginsOf(const std::function<void(InventoryScene&)>& setUp,
                                      const std::function<void(Client::Kernel::InventoryLayout&)>& layout);
 
-    // What `layer` of `state` leaves in the batch with the documents drawing it, as the scene's port does: shown, the
-    // batch's sprites flushed (restarted) and the document drawn.
-    Client::Tests::BatchHandOff LeftBy(const InventoryState& state, Client::Core::PixelSize screen,
-                                       Client::Hud::InventoryLayer layer)
-    {
-        Client::Tests::SkinDocuments documents(screen);
-        const auto windows = documents.OpenWindows<Client::GameGui::InventoryWindows>();
-        EXPECT_NE(windows, nullptr);
-        const Client::Render::CanvasTransform right =
-            Client::Render::ScreenLayout::For(screen).Transform(Canvas::Right);
-        const auto shown = [&](const Client::Hud::InventoryView& view, Client::Render::SpriteBatch& sprites)
-        {
-            if (windows == nullptr)
-                return;
-            windows->Show(layer, view, right);
-            sprites.Restart();
-            windows->Draw(layer, right, documents.list);
-        };
-        return Client::Tests::InventoryStageOf(m_data, state, screen, layer, shown).leaves;
-    }
-
     std::vector<std::string> ItemsEverywhere(bool withTheDocuments = false)
     {
         std::vector<std::vector<Client::Kernel::InventoryLayout>> layouts;
@@ -1053,31 +1032,6 @@ TEST_F(InventoryItemsTest, AMovedGridMovesItsItemsAndItsNumbers)
                     shift, 1e-3f)
             << index;
     }
-}
-
-// After stages 18 and 28 with the documents drawing them, the batch is what the ported window and numbers left for the
-// next ported piece (the trade window, the shop's numbers): data/inventory/handoff.txt, at both sizes.
-TEST_F(InventoryItemsTest, TheNextPortedPieceGetsTheSameState)
-{
-    const std::vector<Client::Tests::RecordedCase> recorded =
-        Client::Tests::ReadRecordedCases(InventoryData("handoff.txt"));
-    ASSERT_FALSE(recorded.empty());
-    std::size_t index = 0;
-    for (const InventoryState& state : Client::Tests::InventoryStates)
-    {
-        for (const Client::Core::PixelSize screen : Client::Tests::InventoryScreens)
-        {
-            for (const Client::Hud::InventoryLayer layer :
-                 {Client::Hud::InventoryLayer::Window, Client::Hud::InventoryLayer::Numbers})
-            {
-                ASSERT_LT(index, recorded.size());
-                SCOPED_TRACE(recorded[index].name);
-                EXPECT_EQ(LeftBy(state, screen, layer), recorded[index].handOff);
-                ++index;
-            }
-        }
-    }
-    EXPECT_EQ(index, recorded.size());
 }
 
 // The hero's window, helps, picks and drops, the edges of a cell and of a slot, and the window beside the character:

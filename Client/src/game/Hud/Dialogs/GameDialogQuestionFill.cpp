@@ -11,7 +11,6 @@
 #include "Kernel/WorldState.h"
 #include "Render/PackedColor.h"
 #include "Render/ScreenLayout.h"
-#include "Render/SpriteBatch.h"
 #include "Render/Text/FontSet.h"
 #include "Social/SocialState.h"
 #include "Tables/TextIndex.h"
@@ -448,7 +447,7 @@ void FillTheConfirmBox(Fill& fill)
     fill.context.world.Dialogs().current = ConfirmDialog;
     const Social::ConfirmBoxState& box = fill.states.social.confirmBox;
     const std::int32_t step =
-        Render::Text::FontStepFor(Render::ScreenLayout::For(fill.context.sprites.PixelScreen())) + ConfirmLineGap;
+        Render::Text::FontStepFor(Render::ScreenLayout::For(fill.context.canvas.screen)) + ConfirmLineGap;
     const std::int32_t height = step * static_cast<std::int32_t>(box.lines.size());
     Ui::TakeTheConfirmRows(fill.context.world.Dialogs(), height);
     view.openings = fill.context.world.Dialogs().openings;

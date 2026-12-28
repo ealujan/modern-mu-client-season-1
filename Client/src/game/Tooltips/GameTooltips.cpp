@@ -8,7 +8,6 @@
 #include "Models/LogicalAccess.h"
 #include "Render/PackedColor.h"
 #include "Render/ReferenceScreen.h"
-#include "Render/SpriteBatch.h"
 #include "Render/Text/TextStyle.h"
 #include "Ui/GameHudContext.h"
 #include "Ui/TooltipView.h"
@@ -29,6 +28,7 @@
 #include "Kernel/ItemState.h"
 #include "Kernel/TradeState.h"
 #include "Tables/TextIndex.h"
+#include "Render/BlendMode.h"
 #include "Tooltips/TooltipsTexts.h"
 
 #include <array>
@@ -311,7 +311,6 @@ Core::Expected<void, std::string> DrawTheTooltips(Ui::GameHudContext& context)
 {
     Kernel::WorldState& world = context.world;
     const Ui::GameUiState& ui = world.GameUi();
-    context.sprites.SetBlend(BlendMode::Opaque);
     context.hud.durabilityWarning = 0;
     std::int32_t repairMode = world.Panels().repairMode;
     if (repairMode != 0)

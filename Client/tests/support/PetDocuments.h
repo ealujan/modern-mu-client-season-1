@@ -67,7 +67,6 @@ inline Core::Expected<void, std::string> DrawThePetState(CharacterScene& scene, 
 {
     scene.sprites.Begin(screen);
     state.setUp(scene);
-    EnterAsInTheFrame(scene.sprites, scene.world.Panels(), FamilyWindow::Pet);
     scene.world.States().petWindow.ports = ports;
     Ui::PanelRegistry panels(scene.world, scene.random);
     Ui::GameHudContext context = CharacterContextOf(scene);

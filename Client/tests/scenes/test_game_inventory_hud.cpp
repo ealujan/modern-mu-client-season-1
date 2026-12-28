@@ -660,7 +660,7 @@ TEST_F(GameInventoryHudTest, TheNumbersShowThePotionsAndTheJewelBundles)
     EXPECT_EQ(numbers.counts[1].row, 0);
     EXPECT_EQ(numbers.counts[1].value, 30);
     EXPECT_TRUE(numbers.counts[1].bundle);
-    // The ported digits are gone; what the batch is left with for the next ported piece is the hand-off's test.
+    // The ported digits are gone.
     EXPECT_TRUE(SlotsOf(sprites).empty());
 }
 

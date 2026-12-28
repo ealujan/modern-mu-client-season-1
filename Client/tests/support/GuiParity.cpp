@@ -5,10 +5,8 @@
 #include "Core/PixelSize.h"
 #include "Math/X87.h"
 #include "Render/GuiDrawList.h"
-#include "Render/OriginalQuad.h"
 #include "Render/SpriteBatch.h"
 #include "Render/SpriteVertex.h"
-#include "Render/TextureSlot.h"
 #include "support/RecordingSink.h"
 
 #include <glm/ext/vector_float2.hpp>
@@ -110,11 +108,6 @@ std::string HexOf(std::uint32_t bits)
     return std::format("{:08x}", bits);
 }
 
-std::string HexOf(float value)
-{
-    return HexOf(std::bit_cast<std::uint32_t>(value));
-}
-
 // The bits a token holds: exactly eight hex digits, or a failure (a partial token such as "1.5" or "3f80zzzz" is not
 // read as the number it starts with).
 std::uint32_t BitsOf(std::istream& in)
@@ -177,21 +170,17 @@ void ReadAQuad(std::istream& in, RecordedCase& recorded)
             .bits = corners[corner], .color = color, .texture = texture, .blend = Named(GuiBlendNames, blend)});
 }
 
-BatchHandOff HandOffFrom(std::istream& in)
+RecordedPaint PaintFrom(std::istream& in)
 {
-    BatchHandOff handOff;
-    handOff.color.red = FloatOf(in);
-    handOff.color.green = FloatOf(in);
-    handOff.color.blue = FloatOf(in);
-    handOff.color.alpha = FloatOf(in);
+    RecordedPaint paint;
+    paint.color.red = FloatOf(in);
+    paint.color.green = FloatOf(in);
+    paint.color.blue = FloatOf(in);
+    paint.color.alpha = FloatOf(in);
     std::string blend;
-    int alphaTest = 0;
-    int texture = 0;
-    in >> blend >> alphaTest >> texture;
-    handOff.blend = Named(BlendNames, blend);
-    handOff.alphaTest = alphaTest != 0;
-    handOff.texture = texture != 0;
-    return handOff;
+    in >> blend;
+    paint.blend = Named(BlendNames, blend);
+    return paint;
 }
 
 // Whether a record has the tokens its kind needs: a quad its blend, 4 + 16 numbers and a texture, leaves 7.
@@ -243,10 +232,6 @@ void WriteACase(std::ostream& out, const RecordedCase& recorded)
         ADD_FAILURE() << recorded.name << ": " << recorded.vertices.size() << " vertices are not whole quads";
     for (std::size_t first = 0; first + FanSize <= recorded.vertices.size(); first += FanSize)
         WriteAQuad(out, recorded, first);
-    const BatchHandOff& left = recorded.handOff;
-    out << "leaves " << HexOf(left.color.red) << ' ' << HexOf(left.color.green) << ' ' << HexOf(left.color.blue) << ' '
-        << HexOf(left.color.alpha) << ' ' << NameOf(BlendNames, left.blend) << ' ' << (left.alphaTest ? 1 : 0) << ' '
-        << (left.texture ? 1 : 0) << '\n';
 }
 
 void WriteHeader(std::ostream& out, std::string_view header)
@@ -292,13 +277,6 @@ void PrintTo(const DrawnVertex& vertex, std::ostream* out)
                         std::bit_cast<float>(v), std::bit_cast<float>(red), std::bit_cast<float>(green),
                         std::bit_cast<float>(blue), std::bit_cast<float>(alpha),
                         vertex.texture.empty() ? "untextured" : vertex.texture, static_cast<int>(vertex.blend));
-}
-
-void PrintTo(const BatchHandOff& handOff, std::ostream* out)
-{
-    *out << std::format("color ({}, {}, {}, {}) blend {} alpha test {} texture {}", handOff.color.red,
-                        handOff.color.green, handOff.color.blue, handOff.color.alpha, static_cast<int>(handOff.blend),
-                        handOff.alphaTest, handOff.texture);
 }
 
 std::array<std::uint32_t, 4> BitsOfColor(const glm::vec4& color)
@@ -367,26 +345,6 @@ void ExpectNoWarning(const RecordingSink& sink)
                   << " warnings, the first: " << sink.lines[static_cast<std::size_t>(warning - sink.levels.begin())];
 }
 
-BatchHandOff HandOffOf(const Render::SpriteBatch& batch)
-{
-    Render::SpriteBatch probe = batch;
-    probe.Quad(Render::ScaledQuad(Render::TextureSlot{1}, 0.0f, 0.0f, 1.0f, 1.0f));
-    const Render::DrawCommand& command = probe.Commands().back();
-    return BatchHandOff{.color = probe.Vertices().back().color,
-                        .blend = command.blend,
-                        .alphaTest = command.alphaTest,
-                        .texture = command.texture.has_value()};
-}
-
-std::string HandOffText(const BatchHandOff& handOff)
-{
-    return std::format(
-        "{:08x},{:08x},{:08x},{:08x} blend={} alphaTest={} texture={}", std::bit_cast<std::uint32_t>(handOff.color.red),
-        std::bit_cast<std::uint32_t>(handOff.color.green), std::bit_cast<std::uint32_t>(handOff.color.blue),
-        std::bit_cast<std::uint32_t>(handOff.color.alpha), static_cast<int>(handOff.blend), handOff.alphaTest ? 1 : 0,
-        handOff.texture ? 1 : 0);
-}
-
 std::vector<RecordedCase> ReadRecordedCases(const std::filesystem::path& path)
 {
     std::vector<RecordedCase> cases;
@@ -415,7 +373,7 @@ std::vector<RecordedCase> ReadRecordedCases(const std::filesystem::path& path)
         else if (kind == "quad")
             ReadAQuad(in, cases.back());
         else
-            cases.back().handOff = HandOffFrom(in);
+            cases.back().paint = PaintFrom(in);
     }
     return cases;
 }

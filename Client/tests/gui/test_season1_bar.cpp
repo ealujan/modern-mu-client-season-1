@@ -161,7 +161,6 @@ TEST(PortedLayersDataTest, ACrlfCopyReadsTheSameLayers)
         const auto read = fromCrlf.find(key);
         ASSERT_NE(read, fromCrlf.end()) << key;
         EXPECT_EQ(read->second.vertices, layer.vertices) << key;
-        EXPECT_EQ(read->second.handOff, layer.handOff) << key;
     }
 }
 

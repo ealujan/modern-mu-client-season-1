@@ -23,7 +23,7 @@ struct GaugeCorner
 // the x is 640 - (w + 5) (and the same with 433 and the height).
 [[nodiscard]] GAME_API GaugeCorner KeptOnScreen(float x, float y, float width, float height);
 
-// glColor3f of a gauge's fill, the colour 0x5a6af0 leaves in the batch.
+// glColor3f of a gauge's fill, the colour 0x5a6af0 leaves.
 [[nodiscard]] GAME_API Render::Color GaugeFillColor(bool red);
 
 } // namespace Client::Ui

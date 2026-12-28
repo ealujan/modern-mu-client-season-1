@@ -90,18 +90,18 @@ struct FriendDocuments
         const Render::CanvasTransform hud = HudOf(screen);
         const auto show = [&](const Ui::OldWindowView& view)
         {
-            windows->Present(view, hud, documents.list, scene.sprites, [] {}, collect);
+            windows->Present(view, hud, documents.list, [] {}, collect);
             collect();
         };
         Ui::GameHudContext hudContext = FriendContextOf(scene);
         const Ui::HudCanvasScope canvasScope(hudContext, Render::Canvas::Hud);
-        WithTheFriendDraw(scene,
+        WithTheFriendDraw(scene, hudContext.canvas.area,
                           [&](const Ui::OldWindowDrawContext& context, const Ui::OldWindowDrawView& view)
                           {
                               Ui::OldWindowDrawView walking = view;
                               walking.portrait = [&](Ui::OldPortraitPart& /*part*/) -> Core::Expected<void, std::string>
                               {
-                                  drawn.cuts.push_back(PortraitCut{.vertices = 0, .handOff = HandOffOf(scene.sprites)});
+                                  drawn.cuts.push_back(PortraitCut{.vertices = 0});
                                   drawn.cutAt.push_back(drawn.vertices.size());
                                   return {};
                               };

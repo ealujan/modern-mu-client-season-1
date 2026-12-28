@@ -166,7 +166,7 @@ protected:
                                .hud = runtime.hud,
                                .crywolfSandOverlay = runtime.crywolf.sandOverlay,
                                .sound = sound,
-                               .sprites = sprites,
+                               .canvas = sprites.ActiveCanvas(),
                                .measure = text,
                                .texts = &texts,
                                .worldClock = worldClock,

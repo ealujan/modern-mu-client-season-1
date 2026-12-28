@@ -164,8 +164,6 @@ struct PieceState
 struct PieceDrawing
 {
     std::vector<DrawnVertex> vertices;
-    BatchHandOff in{};
-    BatchHandOff out{};
     // rand(), textColors, dcFont, the arrows' measure, the corners, the mouse, mixPrice, the texts in hex and the
     // numbers the inventory's document is given.
     std::string after;

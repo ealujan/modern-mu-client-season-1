@@ -77,25 +77,12 @@ struct HeldSiegeViews
 // The views of `held` as the port hands `layer`'s.
 [[nodiscard]] CastleSiege::SiegeViews ViewsOf(const HeldSiegeViews& held, CastleSiege::SiegeLayer layer);
 
-// One state's draw: its quads, the batch after it and what it leaves.
+// One state's draw: its quads and what it leaves.
 struct SiegeDrawn
 {
     HeldSiegeViews shown{};
     std::vector<DrawnVertex> vertices;
-    BatchHandOff out{};
     std::string after;
-};
-
-// The batch at a piece's own stage of a whole HUD: as the stage gets it and as it leaves it. `next` is the batch when
-// the next piece starts, where it is not the stage's exit: the weapon's window and the gate's share stage 18 with what
-// draws after them.
-struct SiegeSeams
-{
-    BatchHandOff in{};
-    BatchHandOff out{};
-    std::optional<BatchHandOff> next{};
-    // What the HUD's turns showed to the documents.
-    HeldSiegeViews shown{};
 };
 
 // A point at a side of a box: its last unit inside and its first one outside, in the middle of the other axis.
@@ -155,8 +142,8 @@ public:
     {
         m_shown = screen;
     }
-    // The stages' seams of the whole HUD as the world stands, from the batch a frame hands to the HUD.
-    [[nodiscard]] SiegeSeams SeamsOfTheHud(SiegePiece piece, Core::PixelSize screen);
+    // What the turns of the whole HUD show to the siege's documents as the world stands.
+    [[nodiscard]] HeldSiegeViews ShownInTheHud(Core::PixelSize screen);
     // The mouse on a point of the canvas, the left button clicked, and a frame for each.
     void Click(Ui::Point point, Render::Canvas canvas = Render::Canvas::Right);
     // An actor's slot of FillTheField, to take away in Clear.

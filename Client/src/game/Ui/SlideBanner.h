@@ -1,5 +1,6 @@
 #pragma once
 
+#include "Render/CanvasTransform.h"
 #include "Core/Expected.h"
 #include "Core/PixelSize.h"
 #include "GameApi.h"
@@ -21,11 +22,6 @@
 namespace Client::Tables
 {
 struct SlideTable;
-}
-
-namespace Client::Render
-{
-class SpriteBatch;
 }
 
 namespace Client::Crt
@@ -168,11 +164,12 @@ struct SlideStepContext
 // 0x46a510: without text, or with fewer bytes than its front chunk.
 [[nodiscard]] bool SlideQueueIsIdle(const SlideQueue& queue);
 
-// What the drawing uses and leaves: the batch, the texts, the DC's font and 0x465950's colors, the mouse in
-// 640 × 480 and 0x6c7a8c.
+// What the drawing uses and leaves: the canvas, the measure of the texts, the DC's font and 0x465950's colors, the
+// mouse in 640 × 480 and 0x6c7a8c.
 struct SlideDrawContext
 {
-    Render::SpriteBatch& sprites;
+    // The canvas it is laid out on (ADR 0031).
+    Render::CanvasTransform canvas;
     const Render::Text::ITextMeasure& measure;
     Render::Text::FontKind& dcFont;
     Render::Text::TextColors& textColors;
@@ -187,11 +184,7 @@ struct SlideDrawContext
 // faded, the normal one (0x46a540(0)); then, with the normal one faded, the bold one. Each queue raises or lowers its
 // opacity, puts in `view` its three black strips and, if it has something, its text with 0x467060's mode 6, and
 // scrolls it. It bails out in 0x46a850 if it would have to drop more bytes from the front than remain (Q-C518), with
-// the queue's strips already in `view`. It draws nothing: `context.sprites` gives the canvas and the screen.
+// the queue's strips already in `view`. It draws nothing.
 [[nodiscard]] GAME_API Core::Expected<void, std::string>
 FillTheSlides(SlideBanner& banner, const SlideDrawContext& context, SlidesView& view);
-
-// The batch as 0x46b090's drawing of `view` leaves it for what comes next: with a queue drawn, white, without blend or
-// alpha test and with the texture on.
-GAME_API void LeaveTheSlidesBatch(const SlidesView& view, Render::SpriteBatch& sprites);
 } // namespace Client::Ui

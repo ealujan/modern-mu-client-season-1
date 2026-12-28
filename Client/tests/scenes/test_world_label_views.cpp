@@ -30,6 +30,7 @@
 
 #include <gtest/gtest.h>
 
+#include <algorithm>
 #include <array>
 #include <bit>
 #include <cstddef>
@@ -233,15 +234,14 @@ TEST_F(WorldLabelViewsTest, TheMonstersNameCarriesTheFontItFinds)
     EXPECT_EQ(State("monstruo-450").names.monster.center, 225);
 }
 
-std::string HandOffLine(const Drawn& one)
+std::string GlobalsLine(const Drawn& one)
 {
-    return std::format("{} in {} {} | out {} {}", NameOf(one.state.name, one.screen),
-                       Client::Tests::HandOffText(one.labels.in), Client::Tests::GlobalsText(one.labels.inGlobals),
-                       Client::Tests::HandOffText(one.labels.drawn.handOff),
+    return std::format("{} in {} | out {}", NameOf(one.state.name, one.screen),
+                       Client::Tests::GlobalsText(one.labels.inGlobals),
                        Client::Tests::GlobalsText(one.labels.outGlobals));
 }
 
-// Without ports everything is read and written, the batch's hand-off too, and nothing is shown.
+// Without ports everything is read and written, the DC too, and nothing is shown.
 TEST_F(WorldLabelViewsTest, WithoutPortsTheQueuesStillEmpty)
 {
     const auto recorded = RecordedLines("handoff.txt", " in ");
@@ -252,7 +252,7 @@ TEST_F(WorldLabelViewsTest, WithoutPortsTheQueuesStillEmpty)
         EXPECT_EQ(one.labels.shows, 0);
         const auto line = recorded.find(NameOf(one.state.name, one.screen));
         ASSERT_NE(line, recorded.end());
-        EXPECT_EQ(HandOffLine(one), line->second);
+        EXPECT_EQ(GlobalsLine(one), line->second);
         if (one.state.name == "texto-tres")
         {
             EXPECT_NE(one.labels.after.find("queued=3/0 left=0/0"), std::string::npos) << one.labels.after;
@@ -281,24 +281,27 @@ TEST_F(WorldLabelViewsTest, EachKindHasItsOwnColour)
     EXPECT_EQ(colours.size(), Kinds.size());
 }
 
-// The batch's colour that the code before the split left after a state's names ("| out r,g,b,a" of handoff.txt) is the
-// one of the last name's kind.
+// The colour of the last quad that the code before the split drew for a state's names (quads.txt) is the one of the
+// last name's kind.
 TEST_F(WorldLabelViewsTest, TheLastNamesKindIsTheRecordedColour)
 {
-    const auto recorded = RecordedLines("handoff.txt", " in ");
+    const std::vector<Client::Tests::RecordedCase> recorded =
+        Client::Tests::ReadRecordedCases(Client::Tests::RecordedDataDir() / "world-labels" / "quads.txt");
     int looked = 0;
     for (const Drawn& one : All())
     {
         if (one.state.layer != LabelLayer::Names || one.labels.names.floor.empty())
             continue;
         SCOPED_TRACE(NameOf(one.state.name, one.screen));
-        const auto line = recorded.find(NameOf(one.state.name, one.screen));
-        ASSERT_NE(line, recorded.end());
+        const auto drawn = std::ranges::find_if(recorded, [&one](const Client::Tests::RecordedCase& each)
+                                                { return each.name == one.state.name && each.screen == one.screen; });
+        ASSERT_NE(drawn, recorded.end());
+        ASSERT_FALSE(drawn->vertices.empty());
         const Render::Color tint = Tooltips::FloorNameTint(one.labels.names.floor.back().kind);
-        const std::string expected =
-            std::format("| out {:08x},{:08x},{:08x},", std::bit_cast<std::uint32_t>(tint.red),
-                        std::bit_cast<std::uint32_t>(tint.green), std::bit_cast<std::uint32_t>(tint.blue));
-        EXPECT_NE(line->second.find(expected), std::string::npos) << line->second;
+        const std::array<std::uint32_t, 4> expected{
+            std::bit_cast<std::uint32_t>(tint.red), std::bit_cast<std::uint32_t>(tint.green),
+            std::bit_cast<std::uint32_t>(tint.blue), std::bit_cast<std::uint32_t>(tint.alpha)};
+        EXPECT_EQ(drawn->vertices.back().color, expected);
         ++looked;
     }
     // Every floor state at both sizes and the monster over two names.
@@ -372,7 +375,7 @@ TEST_F(WorldLabelViewsTest, ANameOfAFullEntryIsUtf8)
     Kernel::QueueWorldText(scene.world.WorldTexts(), bytes, glm::vec3{0.0f, 0.0f, -370.0f});
     Hud::WorldTextContext texts{.queue = scene.world.WorldTexts(),
                                 .projection = &scene.projection,
-                                .sprites = scene.sprites,
+                                .screen = scene.sprites.Screen(),
                                 .measure = scene.tap,
                                 .hud = scene.world.Hud()};
     Hud::WorldTextsView shown;
@@ -411,8 +414,10 @@ TEST_F(WorldLabelViewsTest, APieceThatStopsShowsAnEmptyView)
     scene.sprites.Begin(scene.screen);
     Kernel::QueueWorldText(scene.world.WorldTexts(), "Puerta", glm::vec3{});
     scene.world.HealthBars().push_back(Kernel::QueuedHealthBar{});
-    Hud::WorldTextContext texts{
-        .queue = scene.world.WorldTexts(), .sprites = scene.sprites, .measure = scene.tap, .hud = scene.world.Hud()};
+    Hud::WorldTextContext texts{.queue = scene.world.WorldTexts(),
+                                .screen = scene.sprites.Screen(),
+                                .measure = scene.tap,
+                                .hud = scene.world.Hud()};
     int shows = 0;
     const Hud::WorldLabelPorts ports{.showTheTexts =
                                          [&shows](const Hud::WorldTextsView& view)
@@ -429,7 +434,7 @@ TEST_F(WorldLabelViewsTest, APieceThatStopsShowsAnEmptyView)
 
     EXPECT_FALSE(Hud::ShowTheWorldTexts(texts, &ports).HasValue());
     Client::Ui::FramePaint paint;
-    EXPECT_FALSE(Hud::ShowTheHealthBars(scene.world.HealthBars(), nullptr, scene.sprites, paint, &ports).HasValue());
+    EXPECT_FALSE(Hud::ShowTheHealthBars(scene.world.HealthBars(), nullptr, paint, &ports).HasValue());
     EXPECT_EQ(shows, 2);
 }
 
@@ -447,8 +452,7 @@ TEST_F(WorldLabelViewsTest, AnEmptyBarQueueShowsAnEmptyView)
                                      }};
 
     Client::Ui::FramePaint paint;
-    ASSERT_TRUE(
-        Hud::ShowTheHealthBars(scene.world.HealthBars(), &scene.projection, scene.sprites, paint, &ports).HasValue());
+    ASSERT_TRUE(Hud::ShowTheHealthBars(scene.world.HealthBars(), &scene.projection, paint, &ports).HasValue());
 
     EXPECT_EQ(shows, 1);
 }
@@ -471,7 +475,7 @@ TEST_F(WorldLabelViewsTest, TheEarlyReturnShowsNoNames)
                                 .hud = scene.world.Hud(),
                                 .altLatch = latch,
                                 .altNames = altNames,
-                                .sprites = scene.sprites,
+                                .canvas = scene.sprites.ActiveCanvas(),
                                 .measure = scene.tap};
     int shows = 0;
     const Hud::WorldLabelPorts ports{.showTheNames = [&shows](const Hud::WorldNamesView& view)

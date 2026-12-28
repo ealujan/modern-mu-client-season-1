@@ -33,7 +33,7 @@
 
 // The party's, the commands' and the duel's views (social Task 2): what the HUD fills and shows the documents, with the
 // rand(), the DC and the corners it leaves as recorded before the split (data/party/after.txt). The documents' drawing
-// of them is test_season1_party's (data/party/quads.txt and handoff.txt).
+// of them is test_season1_party's (data/party/quads.txt).
 namespace
 {
 using Client::Tests::PartyPiece;

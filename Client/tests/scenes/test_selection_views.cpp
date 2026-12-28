@@ -434,13 +434,11 @@ TEST(SelectionViewsTest, TheCaretFollowsTheName)
 }
 
 // The scenes' draw path (the bar, the balloons and the create window drawn by their documents at the scene's points)
-// against Task 2's recording: the selection's layers, their hand-offs and the rand() of each frame's draw, which the
-// windows do not touch. The layers' vertices are not the recording's: the documents' pieces are not in the batch.
+// against Task 2's recording: the selection's layers and the rand() of each frame's draw, which the windows do not
+// touch. The layers' vertices are not the recording's: the documents' pieces are not in the batch.
 TEST(SelectionViewsTest, TheScenesDrawPathLeavesTheRecordedSelectionLayers)
 {
     const std::vector<Client::Tests::RecordedCase> quads = Client::Tests::ReadRecordedCases(RecordedFile("quads.txt"));
-    const std::vector<Client::Tests::RecordedCase> handOffs =
-        Client::Tests::ReadRecordedCases(RecordedFile("handoff.txt"));
     const std::map<std::string, int> rands = RecordedDrawRands();
     std::size_t compared = 0;
     for (const PixelSize screen : Client::Tests::FrontEndScreens)
@@ -454,11 +452,7 @@ TEST(SelectionViewsTest, TheScenesDrawPathLeavesTheRecordedSelectionLayers)
             const auto same = [&](const Client::Tests::RecordedCase& one)
             { return one.name == layer.name && one.screen == screen; };
             const auto quad = std::ranges::find_if(quads, same);
-            const auto leaves = std::ranges::find_if(handOffs, same);
             ASSERT_NE(quad, quads.end());
-            ASSERT_NE(leaves, handOffs.end());
-            EXPECT_EQ(layer.handOff, quad->handOff);
-            EXPECT_EQ(layer.handOff, leaves->handOff);
             ++compared;
         }
         std::size_t counted = 0;

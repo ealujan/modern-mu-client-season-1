@@ -25,32 +25,32 @@ target_compile_definitions(test_season1_selection PRIVATE MU_CLIENT_TEST_DATA_DI
 # test_season1_character: the character window's recorded quads (data/character/), recorded before its drawing was
 # deleted (character Task 7).
 target_compile_definitions(test_season1_character PRIVATE MU_CLIENT_TEST_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/../data")
-# test_season1_party: the party's, the commands' and the duel's ported quads (data/party/quads.txt and handoff.txt),
-# recorded before their drawings were deleted (social Task 3).
+# test_season1_party: the party's, the commands' and the duel's ported quads (data/party/quads.txt), recorded before
+# their drawings were deleted (social Task 3).
 target_compile_definitions(test_season1_party PRIVATE MU_CLIENT_TEST_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/../data")
 # test_season1_pet does what the party's does with the pet window's and the raven label's (data/pet).
 target_compile_definitions(test_season1_pet PRIVATE MU_CLIENT_TEST_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/../data")
 # test_season1_quest does what the party's does with the quest window's (data/quest).
 target_compile_definitions(test_season1_quest PRIVATE MU_CLIENT_TEST_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/../data")
-# test_season1_guild: the guild's ported quads (data/guild/quads.txt and handoff.txt), recorded before its drawing was
-# deleted (social Task 5), which test_season1_guild reads.
+# test_season1_guild: the guild's ported quads (data/guild/quads.txt), recorded before its drawing was deleted (social
+# Task 5), which test_season1_guild reads.
 target_compile_definitions(test_season1_guild PRIVATE MU_CLIENT_TEST_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/../data")
-# test_season1_friends: the old windows' ported quads (data/friends/quads.txt and handoff.txt), recorded before their drawing
-# was deleted (social Task 7), which it reads.
+# test_season1_friends: the old windows' ported quads (data/friends/quads.txt), recorded before their drawing was
+# deleted (social Task 7), which it reads.
 target_compile_definitions(test_season1_friends PRIVATE MU_CLIENT_TEST_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/../data")
 # test_season1_tooltips: the tooltips' recorded box (data/tooltips/box-quads.txt, tooltips Task 1).
 target_compile_definitions(test_season1_tooltips PRIVATE MU_CLIENT_TEST_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/../data")
 # support/TooltipDocuments.h also holds the pixel fixture of render_parity, whose header names GL 1.x functions.
 target_compile_definitions(test_season1_tooltips PRIVATE SDL_OPENGL_1_FUNCTION_TYPEDEFS)
-# test_season1_chat: the chat's recorded quads, hand-offs and afters (data/chat), recorded before its drawing was deleted
-# (chat Task 5).
+# test_season1_chat: the chat's recorded quads and afters (data/chat), recorded before its drawing was deleted (chat
+# Task 5).
 target_compile_definitions(test_season1_chat PRIVATE MU_CLIENT_TEST_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/../data")
-# test_season1_messages reads the messages' recorded quads, hand-offs and afters (data/messages),
-# recorded before their drawing was deleted (chat Task 7).
+# test_season1_messages reads the messages' recorded quads and afters (data/messages), recorded before their drawing was
+# deleted (chat Task 7).
 target_compile_definitions(test_season1_messages PRIVATE MU_CLIENT_TEST_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/../data")
 # test_season1_heads reads the heads' recorded quads (data/heads, chat Task 11).
 target_compile_definitions(test_season1_heads PRIVATE MU_CLIENT_TEST_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/../data")
-# test_season1_hud_notices reads the notices' recorded quads, hand-offs and afters (data/hud-notices).
+# test_season1_hud_notices reads the notices' recorded quads and afters (data/hud-notices).
 target_compile_definitions(test_season1_hud_notices PRIVATE MU_CLIENT_TEST_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/../data")
 # support/TooltipDocuments.h also holds the pixel fixture of render_parity, whose header names GL 1.x functions.
 target_compile_definitions(test_season1_hud_notices PRIVATE SDL_OPENGL_1_FUNCTION_TYPEDEFS)

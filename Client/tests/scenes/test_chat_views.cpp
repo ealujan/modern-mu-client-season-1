@@ -6,7 +6,6 @@
 #include "Input/Key.h"
 #include "Render/CanvasTransform.h"
 #include "Render/PackedColor.h"
-#include "Render/SpriteVertex.h"
 #include "Render/Text/TextStyle.h"
 #include "Tables/GameData.h"
 #include "Ui/ChatInput.h"
@@ -441,37 +440,6 @@ TEST_F(ChatViewsSceneTest, AClickInEntersOwnStepReadsTheOriginalBox)
     EXPECT_EQ(m_world->ChatInput().field, Client::Ui::WhisperField);
     EXPECT_EQ(m_world->ChatInput().focus, Client::Ui::ChatFocus::Whisper);
     EXPECT_EQ(WhisperBox(), MovedWhisper);
-}
-
-// The input's document is shown with the batch white, as the ported drawing left it: the fill writes it at stage 22 and
-// LeaveTheInputBatch before the document.
-TEST_F(ChatViewsTest, TheInputIsShownInWhite)
-{
-    const auto states = Client::Tests::ChatStates();
-    const auto state =
-        std::ranges::find_if(states, [](const ChatState& one) { return one.piece == Client::Tests::ChatPiece::Input; });
-    ASSERT_NE(state, states.end());
-    std::optional<Client::Render::Color> shown;
-    static_cast<void>(
-        Client::Tests::DrawnChatState(*state, Client::Tests::ChatScreens[1], m_data,
-                                      [&shown](Client::Tests::ChatScene& scene)
-                                      {
-                                          Client::Chat::ChatPorts& ports = scene.world.States().chat.ports;
-                                          ports.show = [&scene, &shown](Client::Chat::ChatLayer layer, const ChatViews&)
-                                          {
-                                              if (layer == Client::Chat::ChatLayer::Log)
-                                              {
-                                                  scene.sprites.SetColor(Client::Render::Color{1.0f, 0.0f, 0.0f, 0.5f});
-                                                  return;
-                                              }
-                                              const std::size_t before = scene.sprites.Vertices().size();
-                                              scene.sprites.ColorQuad(0.0f, 0.0f, 1.0f, 1.0f);
-                                              ASSERT_GT(scene.sprites.Vertices().size(), before);
-                                              shown = scene.sprites.Vertices()[before].color;
-                                          };
-                                      }));
-    ASSERT_TRUE(shown.has_value());
-    EXPECT_EQ(*shown, (Client::Render::Color{1.0f, 1.0f, 1.0f, 1.0f}));
 }
 
 // Without documents (no ports) nothing moves the boxes.

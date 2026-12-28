@@ -1,5 +1,6 @@
 #pragma once
 
+#include "Ui/GameHudContext.h"
 #include "Hud/HeroNoticesView.h"
 #include "Ui/SlidesView.h"
 
@@ -25,5 +26,6 @@ struct HudNoticePorts
 };
 
 // Without windows (no GUI host), ports that draw nothing. `canvas` outlives the ports.
-[[nodiscard]] HudNoticePorts HudNoticePortsOf(GameGui::HeroNoticeWindows* windows, Render::Frame::SceneCanvas& canvas);
+[[nodiscard]] HudNoticePorts HudNoticePortsOf(GameGui::HeroNoticeWindows* windows, Render::Frame::SceneCanvas& canvas,
+                                              const Ui::GameHudContext& hud);
 } // namespace Client::Scenes

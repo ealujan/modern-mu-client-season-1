@@ -1,5 +1,6 @@
 #pragma once
 
+#include "Render/CanvasTransform.h"
 #include <array>
 #include <cstdint>
 #include <functional>
@@ -67,6 +68,7 @@ enum class MessageLayer : std::uint8_t
 // is drawn.
 struct MessagePorts
 {
-    std::function<void(MessageLayer layer, const MessagesView& view)> show;
+    // `canvas`: where the layer lies (ADR 0031).
+    std::function<void(MessageLayer layer, const MessagesView& view, const Render::CanvasTransform& canvas)> show;
 };
 } // namespace Client::Ui

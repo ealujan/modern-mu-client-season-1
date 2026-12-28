@@ -36,7 +36,6 @@
 #include <cstdint>
 #include <map>
 #include <memory>
-#include <optional>
 #include <span>
 #include <string>
 #include <string_view>
@@ -44,9 +43,9 @@
 
 // The front end recorded before its 2D moves to season1 documents (interface step 6, front end Task 2): the login's
 // windows, its bar and credits, the selection's bar, create window and balloons, and both loading screens. The quads
-// each ported drawing makes and the batch it leaves (data/front-end/quads.txt and handoff.txt), the presses and the
-// replies that make the scenes step (login-presses.txt and selection-presses.txt) and the create preview's viewport
-// (preview.txt), so the check outlives the ported drawing.
+// each ported drawing makes (data/front-end/quads.txt), the presses and the replies that make the scenes step
+// (login-presses.txt and selection-presses.txt) and the create preview's viewport (preview.txt), so the check outlives
+// the ported drawing.
 namespace Client::Kernel
 {
 class WorldState;
@@ -152,9 +151,6 @@ public:
     // The texts the documents drew in the last frame, quad by quad, named by their letters (the login's windows draw
     // theirs through the GUI, not into the batch Layer reads).
     [[nodiscard]] RecordedCase GuiTexts(std::string_view name);
-    // What the batch held when the last frame's first GUI list began to be drawn: with the selection's documents, the
-    // balloons' (none if the frame drew no document).
-    [[nodiscard]] std::optional<BatchHandOff> HandOffAtTheFirstGuiFlush() const;
     // What the documents' art was uploaded to (GuiQuads names it by those slots).
     [[nodiscard]] const FakeTextureStore& GuiTextures() const
     {
@@ -163,7 +159,7 @@ public:
     // The quads of all the documents' pieces in the last frame, the art named "slot <n>", the texts by their letters.
     [[nodiscard]] RecordedCase GuiQuads(std::string_view name);
     // The same, one case for each piece the frame flushed (the batch is flushed around the options panel and the create
-    // window's 3D), named "<name>/<n>", each with the hand-off it left.
+    // window's 3D), named "<name>/<n>".
     [[nodiscard]] std::vector<RecordedCase> Pieces(std::string_view name);
     // The cloth's rand() the last frame's step and draw took.
     [[nodiscard]] std::string LastRands() const;
@@ -282,7 +278,7 @@ struct FrontEndState
 // The two screens every state is recorded on.
 inline constexpr std::array<Core::PixelSize, 2> FrontEndScreens{{{1024, 768}, {1920, 1080}}};
 
-// `state` drawn by the ported code on `screen`: the vertices (a text named by the letters it shows) and the hand-off.
+// `state` drawn by the ported code on `screen`: the vertices (a text named by the letters it shows).
 [[nodiscard]] RecordedCase DrawnState(const FrontEndState& state, Core::PixelSize screen, const Tables::GameData& data);
 
 // What the documents of the login's `state` drew on `screen`, kept to be drawn again through a backend: the commands

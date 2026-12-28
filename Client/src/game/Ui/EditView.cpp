@@ -3,7 +3,6 @@
 #include "Core/PixelSize.h"
 #include "Core/Windows1252.h"
 #include "Render/EditRows.h"
-#include "Render/SpriteBatch.h"
 #include "Render/Text/FontSet.h"
 #include "Render/Text/IGlyphRasterizer.h"
 #include "Ui/OldControls.h"
@@ -148,7 +147,7 @@ Render::EditBitmapSize EditBitmapOf(const OldEdit& edit, std::int32_t textWidth,
 
 EditView ViewOfTheEdit(OldEdit& edit, bool focused, const OldWindowDrawContext& context)
 {
-    const Core::PixelSize screen = context.sprites.Screen();
+    const Core::PixelSize screen = context.screen;
     const double rx = RatioX(screen);
     const double ry = RatioY(screen);
     // 0x468444: GetTextExtentPointA of "Q" in the DC, in pixels, the first time.

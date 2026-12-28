@@ -13,7 +13,6 @@
 #include "Render/CanvasTransform.h"
 #include "Render/Text/FontSet.h"
 #include "Render/SpriteBatch.h"
-#include "Render/SpriteVertex.h"
 #include "Session/RuntimeStates.h"
 #include "Tables/GameData.h"
 #include "Tables/TextIndex.h"
@@ -59,7 +58,6 @@ using Client::Kernel::VaultLayout;
 using Client::Npc::AgreementView;
 using Client::Npc::ShopView;
 using Client::Npc::VaultView;
-using Client::Tests::BatchHandOff;
 using Client::Tests::PieceDrawing;
 using Client::Tests::PieceState;
 using Client::Tests::RecordedCase;
@@ -465,16 +463,13 @@ std::vector<std::string> RecordedLines(const std::filesystem::path& path)
     return lines;
 }
 
-// The fill's rand(), writes and batch are the recorded draw's: with a port that draws nothing, only the texts and the
-// quads are missing.
+// The fill's rand() and writes are the recorded draw's: with a port that draws nothing, only the texts and the quads
+// are missing.
 TEST_F(NpcWindowViewTest, TheFillLeavesWhatTheDrawingLeft)
 {
     for (const Window& window : Windows)
     {
         const std::vector<std::string> after = RecordedLines(DataOf(window, "after.txt"));
-        std::map<std::string, BatchHandOff> handOffs;
-        for (const RecordedCase& seam : Client::Tests::ReadRecordedCases(DataOf(window, "handoff.txt")))
-            handOffs.emplace(std::format("{}x{} {}", seam.screen.width, seam.screen.height, seam.name), seam.handOff);
         std::size_t line = 0;
         for (const PieceState& state : Client::Tests::NpcWindowStates(window.piece))
         {
@@ -490,9 +485,6 @@ TEST_F(NpcWindowViewTest, TheFillLeavesWhatTheDrawingLeft)
                 const std::string filled =
                     std::format("{} {}x{} {}", state.name, screen.width, screen.height, drawing.after);
                 EXPECT_EQ(WithoutTheTexts(filled), WithoutTheTexts(after[line++]));
-                const std::string out = std::format("{}x{} out {}", screen.width, screen.height, state.name);
-                ASSERT_TRUE(handOffs.contains(out));
-                EXPECT_EQ(drawing.out, handOffs.at(out));
             }
         }
         EXPECT_EQ(line, after.size()) << window.folder;
@@ -635,57 +627,6 @@ TEST_F(NpcWindowViewTest, TheFillsConvertTheirTextsToUtf8)
     EXPECT_EQ(shown.vault[0].zenLabel, "Z\xC3\xA9n");
     EXPECT_EQ(shown.vault[0].feeLabel, "Cu\xC3\xB3ta");
     EXPECT_EQ(shown.vault[0].deposit.help.text, "Dep\xC3\xB3sito");
-}
-
-// A batch as no frame hands it over: a color, opaque, without alpha test or texture.
-void LeaveAnotherBatch(Client::Render::SpriteBatch& sprites)
-{
-    sprites.SetColor({0.5f, 0.25f, 0.125f, 1.0f});
-    sprites.SetBlend(Client::Render::BlendMode::Opaque);
-    sprites.ColorQuad(0.0f, 0.0f, 1.0f, 1.0f);
-    sprites.Restart();
-}
-
-// The batch each window leaves for the next piece, whatever it came in with: white; after a help, the blend it found
-// set again (with the texture); window 0x2000, Alpha.
-TEST_F(NpcWindowViewTest, TheWindowsLeaveWhiteAndTheirBlend)
-{
-    constexpr Client::Render::Color White{1.0f, 1.0f, 1.0f, 1.0f};
-    using Client::Render::BlendMode;
-    struct Case
-    {
-        ShopPiece piece;
-        std::optional<LayoutBox> pointed;
-        BatchHandOff left;
-    };
-    const BatchHandOff untouched{.color = White, .blend = BlendMode::Opaque, .alphaTest = false, .texture = false};
-    const BatchHandOff helped{.color = White, .blend = BlendMode::Opaque, .alphaTest = false, .texture = true};
-    const std::array<Case, 5> cases{{
-        {ShopPiece::Shop, std::nullopt, untouched},
-        {ShopPiece::Shop, ShopLayout{}.buy, helped},
-        {ShopPiece::Vault, std::nullopt, untouched},
-        {ShopPiece::Vault, VaultLayout{}.lock, helped},
-        {ShopPiece::Agreement,
-         std::nullopt,
-         {.color = White, .blend = BlendMode::Alpha, .alphaTest = true, .texture = true}},
-    }};
-    for (const Case& window : cases)
-    {
-        SCOPED_TRACE(std::format("piece {} help {}", static_cast<int>(window.piece), window.pointed.has_value()));
-        ShopScene scene(m_data, Vga);
-        OpenTheShop(scene, false);
-        scene.world.Panels().warehouse = 1;
-        scene.world.Panels().panel2000 = 1;
-        if (window.pointed.has_value())
-            PointAt(scene, *window.pointed);
-        Shown shown;
-        KeepTheViews(scene, shown);
-        LeaveAnotherBatch(scene.sprites);
-
-        DrawOnce(scene, window.piece);
-
-        EXPECT_EQ(Client::Tests::HandOffOf(scene.sprites), window.left);
-    }
 }
 
 // Only a missing table lacks a text (it always has its 2048), so it is each window's first one that stops.

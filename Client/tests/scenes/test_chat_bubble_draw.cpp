@@ -1,5 +1,4 @@
 #include "Chat/ChatBubbleDraw.h"
-#include "Render/SpriteVertex.h"
 
 #include "Chat/BubblesView.h"
 #include "Core/Windows1252BestFit.h"
@@ -191,14 +190,14 @@ protected:
         return bubble;
     }
 
-    // The stage's fill and what it leaves in the batch; the view's boxes add up until a test clears them.
+    // The stage's fill; the view's boxes add up until a test clears them.
     Client::Core::Expected<void, std::string> Draw(Client::Ui::Point mouse = {}, int blink = 0,
                                                    bool withProjection = true)
     {
         ChatBubbleDrawContext context{.world = *m_world,
                                       .chat = m_world->States().chat,
                                       .projection = withProjection ? &m_projection : nullptr,
-                                      .sprites = m_sprites,
+                                      .canvas = m_sprites.ActiveCanvas(),
                                       .measure = m_text,
                                       .dcFont = m_dcFont,
                                       .textColors = m_textColors,
@@ -210,7 +209,6 @@ protected:
                                       .texts = m_withTexts ? &m_texts : nullptr};
         Client::Chat::BubblesView view;
         auto filled = Client::Chat::FillTheChatBubbles(context, view);
-        Client::Chat::LeaveTheBubblesBatch(view, m_sprites);
         for (BubbleRow& row : RowsOf(view))
             m_rows.push_back(std::move(row));
         return filled;
@@ -300,8 +298,6 @@ TEST_F(ChatBubbleDrawTest, TheBubbleGoesCenteredAboveItsOwner)
 {
     Actor(4, "Tero", glm::vec3(100.0f, 7.0f, 10.0f));
     Bubble(0, 4, "Tero", "hola");
-    m_sprites.SetBlend(Client::Render::BlendMode::Opaque);
-    m_sprites.SetColor({1.0f, 0.0f, 0.0f, 1.0f});
 
     const auto drawn = Draw();
 
@@ -326,9 +322,6 @@ TEST_F(ChatBubbleDrawTest, TheBubbleGoesCenteredAboveItsOwner)
     EXPECT_EQ(m_clampBoxes, 1);
     EXPECT_EQ(m_boxWidth, 27);
     EXPECT_EQ(m_boxHeight, 60);
-    // The batch the next ported piece gets: 0x620a00's blend and white.
-    EXPECT_EQ(m_sprites.Blend(), Client::Render::BlendMode::Alpha);
-    EXPECT_EQ(m_sprites.CurrentColor(), Client::Render::Color{});
 }
 
 // At 1024 × 768 the bubble is placed in 640 × 480 (half of 27 · 640 / 1024 is 8) and drawn in pixels, step 14.

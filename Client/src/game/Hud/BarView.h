@@ -119,8 +119,7 @@ struct BarPorts
     // The zone's box in whole units on the Hud canvas, as the documents last laid it out; none if none shows it. The
     // quick slots' 3D potions stand on it.
     std::function<std::optional<Kernel::LayoutBox>(std::string_view zone, int index)> box{};
-    // The layer's part of the view, at its point of the frame, where the documents draw it: the batch as the layer's
-    // ported drawing left it, which the documents leave as it is.
+    // The layer's part of the view, at its point of the frame, where the documents draw it.
     std::function<void(BarLayer layer, const BarView& view)> show;
 };
 

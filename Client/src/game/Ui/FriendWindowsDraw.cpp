@@ -5,7 +5,6 @@
 #include "Math/FloatConstants.h"
 #include "Math/X87.h"
 #include "Render/PackedColor.h"
-#include "Render/SpriteBatch.h"
 #include "Render/Text/IGlyphRasterizer.h"
 #include "Render/Text/TextLayout.h"
 #include "Render/Text/TextStyle.h"
@@ -201,7 +200,7 @@ LetterRowView FillTheLetterRow(const Ui::OldWindowDrawContext& context, const Ui
     shown.read = entry.type == OpenedLetter;
     shown.mailLeft = x + MailX;
     shown.mailTop = shown.read ? y - OpenedMailRise : y - 1;
-    const double rx = RatioX(context.sprites.Screen());
+    const double rx = RatioX(context.screen);
     const std::int32_t mark = list.headers;
     shown.sender = FillTheBoxedText(context, x + mark + LetterTextGap, y, entry.name,
                                     Truncate(static_cast<double>(list.nameWidth) * rx - LetterBoxCut));
@@ -365,7 +364,7 @@ std::array<OldText, FriendsTabCount> FillTheHeaderTitles(const Ui::OldWindow& wi
                                                          const Ui::OldWindowDrawContext& context)
 {
     std::array<OldText, FriendsTabCount> titles;
-    const Core::PixelSize screen = context.sprites.Screen();
+    const Core::PixelSize screen = context.screen;
     for (std::size_t at = 0; at < FriendsTabCount; ++at)
     {
         const std::optional<std::string>& title = window.tabs[at].frame.title;
@@ -389,7 +388,7 @@ void FillTheStateButton(const Ui::OldWindowManager& manager, const Ui::OldWindow
                         const Ui::OldWindowDrawContext& context, const Ui::OldWindowDrawView& view,
                         FriendsWindowView& shown)
 {
-    const Core::PixelSize screen = context.sprites.Screen();
+    const Core::PixelSize screen = context.screen;
     const std::string label = TextAt(view, StateButtonText);
     context.textColors.text = DimColor;
     const Render::Text::TextExtent extent = context.measure.Measure(context.dcFont, label);

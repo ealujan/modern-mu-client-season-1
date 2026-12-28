@@ -130,7 +130,7 @@ TEST(HealthBarsTest, EachFrameDrawsTheFirstHalfRoundedUp)
         const Client::Hud::WorldLabelPorts labels = BarLabels(sprites, text);
 
         FramePaint paint{.color = {0.25f, 0.5f, 0.75f, 0.5f}, .blend = BlendMode::Additive};
-        const auto drawn = Client::Hud::ShowTheHealthBars(queue, &flat, sprites, paint, &labels);
+        const auto drawn = Client::Hud::ShowTheHealthBars(queue, &flat, paint, &labels);
 
         ASSERT_TRUE(drawn.HasValue()) << drawn.Error();
         // 0x5a6af0: what draws next without a color of its own draws in the fill's.
@@ -166,7 +166,7 @@ TEST(HealthBarsTest, TheBarHangsUnderThePoint)
     const Client::Hud::WorldLabelPorts labels = BarLabels(sprites, text);
 
     FramePaint paint;
-    ASSERT_TRUE(Client::Hud::ShowTheHealthBars(queue, &flat, sprites, paint, &labels).HasValue());
+    ASSERT_TRUE(Client::Hud::ShowTheHealthBars(queue, &flat, paint, &labels).HasValue());
 
     SpriteBatch expected;
     expected.Begin(Screen640);
@@ -191,12 +191,12 @@ TEST(HealthBarsTest, WithoutTheProjectionAQueuedBarStops)
     std::deque<QueuedHealthBar> empty;
     const Client::Render::Color found{0.25f, 0.5f, 0.75f, 0.5f};
     FramePaint paint{.color = found, .blend = BlendMode::Additive};
-    EXPECT_TRUE(Client::Hud::ShowTheHealthBars(empty, nullptr, sprites, paint, &labels).HasValue());
+    EXPECT_TRUE(Client::Hud::ShowTheHealthBars(empty, nullptr, paint, &labels).HasValue());
     EXPECT_EQ(paint.color, found);
     EXPECT_EQ(paint.blend, BlendMode::Additive);
 
     std::deque<QueuedHealthBar> queue{QueuedHealthBar{}, QueuedHealthBar{}};
-    const auto drawn = Client::Hud::ShowTheHealthBars(queue, nullptr, sprites, paint, &labels);
+    const auto drawn = Client::Hud::ShowTheHealthBars(queue, nullptr, paint, &labels);
     ASSERT_FALSE(drawn.HasValue());
     EXPECT_NE(drawn.Error().find("0x42a529"), std::string::npos) << drawn.Error();
     EXPECT_EQ(queue.size(), 2u);

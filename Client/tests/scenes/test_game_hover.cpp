@@ -39,7 +39,6 @@ using Client::Kernel::ActorState;
 using Client::Kernel::GameDrawTailState;
 using Client::Kernel::HudState;
 using Client::Kernel::WorldState;
-using Client::Render::BlendMode;
 using Client::Render::SpriteBatch;
 using Client::Tests::RecordingTextDrawer;
 
@@ -98,7 +97,7 @@ protected:
                                  .altLatch = m_altLatch,
                                  .altNames = m_altNames,
                                  .altDown = altDown,
-                                 .sprites = m_sprites,
+                                 .canvas = m_sprites.ActiveCanvas(),
                                  .measure = m_text};
         const Client::Hud::WorldLabelPorts labels = Client::Tests::DrawnFromTheViews(m_sprites, m_text);
         return Client::Hud::ShowTheHover(context, &labels);
@@ -121,12 +120,11 @@ protected:
     RecordingTextDrawer m_text;
 };
 
-// 0x5bbc10..0x5bbc2c: with no target, only 0x77f3b66 at 1, the white and no blending.
+// 0x5bbc10..0x5bbc2c: with no target, only 0x77f3b66 at 1.
 TEST_F(GameHoverTest, WithoutATargetItOnlyRaisesTheDurabilityWarning)
 {
     ASSERT_TRUE(Draw().HasValue());
     EXPECT_EQ(m_hud.durabilityWarning, 1);
-    EXPECT_EQ(m_sprites.Blend(), BlendMode::Opaque);
     EXPECT_TRUE(m_text.texts.empty());
     EXPECT_FALSE(Bubbles()[0].owner.has_value());
     EXPECT_EQ(m_random.State(), Seed);

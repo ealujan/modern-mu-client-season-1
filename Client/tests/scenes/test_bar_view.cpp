@@ -24,9 +24,6 @@
 #include "support/BarScenes.h"
 #include "Ui/GameText.h"
 #include "support/DocumentBar.h"
-#include "support/GuiParity.h"
-#include "support/OriginalBarZones.h"
-#include "support/PortedBar.h"
 #include "support/RecordingTextDrawer.h"
 #include "support/SceneDataFiles.h"
 
@@ -57,8 +54,7 @@
 
 // The bottom bar's view (bar Tasks 4 and 7): what the HUD's stages 20, 23, 24 and 29 fill and show to the bar's
 // documents, and the rest of the HUD's frame, which must equal the drawing recorded before the split
-// (data/bar/split-before.txt) outside the bar's layers (data/bar/split-layers.txt), with the batch state the ported
-// drawing left for what follows (data/bar/ported-layers.txt).
+// (data/bar/split-before.txt) outside the bar's layers (data/bar/split-layers.txt).
 namespace
 {
 using Client::Hud::BarLayer;
@@ -139,11 +135,6 @@ std::filesystem::path SplitData()
 std::filesystem::path SplitLayersData()
 {
     return std::filesystem::path(MU_CLIENT_TEST_DATA_DIR) / "bar" / "split-layers.txt";
-}
-
-std::filesystem::path PortedData()
-{
-    return std::filesystem::path(MU_CLIENT_TEST_DATA_DIR) / "bar" / "ported-layers.txt";
 }
 
 // Where a layer of the bar lay in a recorded frame: its batch vertices and its texts.
@@ -597,7 +588,7 @@ void ExpectTheSameDrawing(const HudDrawing& drawn, const HudDrawing& recorded, s
 
 // Each state draws, outside the bar's layers, what GameHud.cpp drew before the split: the same vertices with the same
 // texture, blend and alpha test, the same texts, rand() and sound. The layers are the documents' now
-// (test_season1_bar); the batch state they leave for the next ported piece is TheNextPortedPieceGetsTheSameState's.
+// (test_season1_bar).
 TEST_F(BarViewTest, OutsideTheBarTheFrameDrawsAsBeforeTheSplit)
 {
     const auto recorded = ReadTheDrawings(SplitData());
@@ -622,40 +613,6 @@ TEST_F(BarViewTest, OutsideTheBarTheFrameDrawsAsBeforeTheSplit)
             {titleOf(938), CommandsWindowTexts},   {titleOf(GuildTitleText), GuildWindowTexts},
             {std::string(), CharacterWindowTexts}, {RavenName, RavenLabelTexts}};
         ExpectTheSameDrawing(DrawingOf(*scene), found->second, bar->second, windows);
-    }
-}
-
-// What the ported drawing of each layer left in the batch (data/bar/ported-layers.txt) is what the next ported piece
-// gets (the Crywolf interface after Fondo, the battle skill after Medidores, the friends' icons after Barra, the keypad
-// after Frente): the color, the blend, the alpha test and the texture switch, in each of the bar's states.
-TEST_F(BarViewTest, TheNextPortedPieceGetsTheSameState)
-{
-    const Client::Tests::PortedLayers ported = Client::Tests::ReadPortedLayers(PortedData());
-    for (const Client::Tests::BarState& state : Client::Tests::BarStates)
-    {
-        SCOPED_TRACE(state.name);
-        auto scene = NewScene(Screen1024);
-        state.setUp(*scene);
-        scene->mouse = state.mouse;
-        Client::Tests::OriginalBarPorts zones(scene->mouse);
-        std::vector<std::pair<BarLayer, Client::Tests::BatchHandOff>> left;
-        const BarPorts ports{.inZone = zones.Ports()->inZone,
-                             .show = [&](BarLayer layer, const BarView& view)
-                             {
-                                 zones.Ports()->show(layer, view);
-                                 left.emplace_back(layer, Client::Tests::HandOffOf(scene->sprites));
-                             }};
-
-        const auto drawn = Hud(*scene, &ports);
-
-        ASSERT_TRUE(drawn.HasValue()) << drawn.Error();
-        ASSERT_EQ(left.size(), 4u);
-        for (const auto& [layer, leaves] : left)
-        {
-            const auto recorded = ported.find(Client::Tests::PortedLayerKey(Screen1024, state.name, layer));
-            ASSERT_NE(recorded, ported.end());
-            EXPECT_EQ(leaves, recorded->second.handOff) << static_cast<int>(layer);
-        }
     }
 }
 

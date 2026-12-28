@@ -60,7 +60,6 @@ inline Core::Expected<void, std::string> DrawTheCharacterState(CharacterScene& s
 {
     scene.sprites.Begin(screen);
     state.setUp(scene);
-    EnterAsInTheFrame(scene.sprites, scene.world.Panels(), FamilyWindow::Character);
     Ui::GameHudContext context = CharacterContextOf(scene);
     const Ui::HudCanvasScope right(context, Render::Canvas::Right);
     return Hud::DrawTheCharacterWindow(context, &ports);

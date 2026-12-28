@@ -8,10 +8,8 @@
 #include "Ui/ChatInput.h"
 #include "Ui/ChatLog.h"
 #include "Ui/SlideBanner.h"
-#include "support/ChatScenes.h"
 #include "support/ChatScript.h"
 #include "support/GuiParity.h"
-#include "support/RecordingFrameTarget.h"
 #include "support/ScopedInterfaceScale.h"
 
 #include <gtest/gtest.h>
@@ -20,7 +18,6 @@
 #include <cmath>
 #include <cstddef>
 #include <filesystem>
-#include <map>
 #include <optional>
 #include <string>
 #include <string_view>
@@ -95,47 +92,6 @@ TEST_F(ChatScenesTest, TheSceneOpensTheDocumentsAndClearsThePortsWhenItLeaves)
     EXPECT_FALSE(static_cast<bool>(ports.place));
     EXPECT_FALSE(static_cast<bool>(ports.show));
     m_scene = nullptr;
-}
-
-// What the next ported piece gets after each document on the real scene's frame (the windows at stage 18 after the
-// log's, the meters after the input's): the batch as data/chat/handoff.txt recorded it with the ported drawing.
-TEST_F(ChatScenesTest, TheNextPortedPieceGetsTheSameState)
-{
-    std::map<std::string, std::string> recorded;
-    for (const std::string& line : Client::Tests::ReadLines(ChatData("handoff.txt")))
-        recorded.emplace(line.substr(0, line.find(" in ")), line.substr(line.find("| out ") + 6));
-    std::optional<Client::Tests::BatchHandOff> log;
-    std::optional<Client::Tests::BatchHandOff> input;
-    int compared = 0;
-    for (const Client::Tests::ChatState& state : Client::Tests::ChatStates())
-    {
-        if (state.mouse.x >= 0 || state.leftDown)
-            continue;
-        SCOPED_TRACE(state.name);
-        StartAfresh();
-        state.setUp(*m_world);
-        Run("settle");
-        Run("settle");
-        Client::Chat::ChatPorts& ports = m_world->States().chat.ports;
-        const auto show = ports.show;
-        ports.show = [this, show, &log, &input](Client::Chat::ChatLayer layer, const Client::Chat::ChatViews& views)
-        {
-            show(layer, views);
-            (layer == Client::Chat::ChatLayer::Log ? log : input) = Client::Tests::HandOffOf(m_target.Sprites());
-        };
-        log.reset();
-        input.reset();
-        Run("measured");
-        ports.show = show;
-        const bool ofTheLog = state.piece == Client::Tests::ChatPiece::Log;
-        const std::optional<Client::Tests::BatchHandOff>& out = ofTheLog ? log : input;
-        ASSERT_TRUE(out.has_value());
-        const auto line = recorded.find(std::string(state.name) + " 1920x1080");
-        ASSERT_NE(line, recorded.end());
-        EXPECT_EQ(Client::Tests::HandOffText(*out), line->second);
-        ++compared;
-    }
-    EXPECT_GT(compared, 30);
 }
 
 // The documents draw where the ported drawing did: the log after the slides and before the first window (stage 17), the

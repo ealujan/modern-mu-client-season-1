@@ -72,7 +72,7 @@ protected:
     {
         WorldTextContext context{.queue = m_queue,
                                  .projection = withProjection ? &m_projection : nullptr,
-                                 .sprites = m_sprites,
+                                 .screen = m_sprites.Screen(),
                                  .measure = m_text,
                                  .hud = m_hud};
         const Client::Hud::WorldLabelPorts labels = Client::Tests::DrawnFromTheViews(m_sprites, m_text);

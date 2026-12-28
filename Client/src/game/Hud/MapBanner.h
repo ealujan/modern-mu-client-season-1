@@ -24,11 +24,6 @@ namespace Client::Kernel
 class StepTime;
 }
 
-namespace Client::Render
-{
-class SpriteBatch;
-} // namespace Client::Render
-
 namespace Client::Ui
 {
 class PanelRegistry;
@@ -102,7 +97,5 @@ struct MapBannerQuad
 [[nodiscard]] GAME_API MapBannerView FillTheMapBanner(MapBanner& banner, std::uint32_t now,
                                                       const Kernel::StepTime& time, Ui::PanelRegistry& panels,
                                                       Core::PixelSize screen);
-// The end of 0x65dd70, while the banner is on: glColor4f(1, 1, 1, 1) and 0x620980 (Opaque); off, nothing.
-GAME_API void LeaveTheMapBannersBatch(const MapBannerView& view, Render::SpriteBatch& sprites);
 
 } // namespace Client::Hud

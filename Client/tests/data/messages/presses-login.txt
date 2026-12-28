@@ -1,7 +1,7 @@
 # chat Task 1, Step 3: each frame of the messages at the login at 1920 x 1080 (Chat::DrawTheMessages on that scene's
 # canvas; the front end's own frames cannot draw them in the harness, which has no loaded world and models): a
 # message and a notice added as 0x555190 and 0x554610 do, the clocks running out (StepTheMessageClocks), the hover
-# swap, and the batch each frame leaves for what draws next (login's windows), from the 120 empty messages a scene enters with.
+# swap, from the 120 empty messages a scene enters with.
 # The ported drawing of 741e60a2.
 first vertices=0 hash=cbf29ce484222325 area[count=120 notices=0 clock=150 nclock=300] rand=2468ace1 font=0 text=8050c8ff background=80000000 measure=0x5 log[-10,101 268x250 bar=00000000,00000000,00000000,41500000,00000000 blink=0 buttons=00000000] msg[area=1 notice=1 widths=dbacacbbc7e7cc25] texts[]
 system vertices=6 hash=44f853917f6ad9c8 area[count=120 notices=0 clock=150 nclock=300] rand=2468ace1 font=0 text=ffff9664 background=96000000 measure=64x5 log[-10,101 268x250 bar=00000000,00000000,00000000,41500000,00000000 blink=0 buttons=00000000] msg[area=2 notice=2 widths=7f84ea1ca8beedd4] texts[5072696d657220746578746f2064656c2073697374656d61]
@@ -35,36 +35,3 @@ notice-clock vertices=36 hash=11c005fe85ca214a area[count=120 notices=3 clock=14
 notice-clock vertices=36 hash=11c005fe85ca214a area[count=120 notices=3 clock=139 nclock=288] rand=2468ace1 font=0 text=ff001eff background=96000000 measure=138x5 log[-10,101 268x250 bar=00000000,00000000,00000000,41500000,00000000 blink=0 buttons=00000000] msg[area=30 notice=30 widths=b419492ef7f2cc8a] texts[417669736f2064656c2063656e74726f,417669736f20726573616c7461646f,5072696d657220746578746f2064656c2073697374656d61,536567756e646f20746578746f2c206d6173206c6172676f2071756520656c207072696d65726f2079,2020202020202020202071756520736520706172746520656e20646f732072656e676c6f6e657320706f7220656c206d6564696f]
 notice-clock vertices=36 hash=1b72e7421b6b7582 area[count=120 notices=3 clock=138 nclock=287] rand=2468ace1 font=0 text=ff001eff background=96000000 measure=138x5 log[-10,101 268x250 bar=00000000,00000000,00000000,41500000,00000000 blink=0 buttons=00000000] msg[area=31 notice=31 widths=b419492ef7f2cc8a] texts[417669736f2064656c2063656e74726f,417669736f20726573616c7461646f,5072696d657220746578746f2064656c2073697374656d61,536567756e646f20746578746f2c206d6173206c6172676f2071756520656c207072696d65726f2079,2020202020202020202071756520736520706172746520656e20646f732072656e676c6f6e657320706f7220656c206d6564696f]
 end vertices=36 hash=1b72e7421b6b7582 area[count=120 notices=3 clock=138 nclock=287] rand=2468ace1 font=0 text=ff001eff background=96000000 measure=138x5 log[-10,101 268x250 bar=00000000,00000000,00000000,41500000,00000000 blink=0 buttons=00000000] msg[area=32 notice=32 widths=b419492ef7f2cc8a] texts[417669736f2064656c2063656e74726f,417669736f20726573616c7461646f,5072696d657220746578746f2064656c2073697374656d61,536567756e646f20746578746f2c206d6173206c6172676f2071756520656c207072696d65726f2079,2020202020202020202071756520736520706172746520656e20646f732072656e676c6f6e657320706f7220656c206d6564696f]
-hand-offs
-first 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
-system 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
-system-idle 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
-chat 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
-error 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
-notice 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
-notice-highlighted 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
-notice-blink 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
-notice-blink 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
-notice-blink 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
-notice-blink 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
-notice-blink 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
-notice-blink 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
-hover-swap 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
-hover-swap 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
-hover-swap 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
-hover-swap 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
-hover-swap 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
-hover-swap 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
-area-clock 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
-area-clock 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
-area-clock 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
-area-clock 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
-area-clock 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
-area-clock 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
-notice-clock 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
-notice-clock 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
-notice-clock 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
-notice-clock 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
-notice-clock 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
-notice-clock 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1
-end 3f800000,3f800000,3f800000,3f800000 blend=0 alphaTest=1 texture=1

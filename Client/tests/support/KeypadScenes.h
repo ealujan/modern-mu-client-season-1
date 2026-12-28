@@ -52,13 +52,10 @@ struct KeypadState
 struct KeypadDrawing
 {
     std::vector<DrawnVertex> vertices;
-    BatchHandOff in{};
-    BatchHandOff out{};
     std::string after;
 };
 
-// Stage 30 over the state, on the Hud canvas, from the batch a real frame hands to it: white, Alpha and the alpha test
-// (KeypadFrameTest pins it).
+// Stage 30 over the state, on the Hud canvas.
 [[nodiscard]] KeypadDrawing DrawTheKeypadState(const Tables::GameData& data, const KeypadState& state,
                                                Core::PixelSize screen);
 } // namespace Client::Tests

@@ -36,9 +36,9 @@
 #include <vector>
 
 // season1's chat documents against the ported drawing (chat Task 5): each state of the log and the input, read from the
-// HUD's own frame with the documents' ports, gives the quads, the hand-off and the frame's writes that chat Task 1
-// recorded before the drawing was deleted (data/chat/quads.txt, handoff.txt and after.txt); the zones are the boxes the
-// log's step and the input's EDITs had.
+// HUD's own frame with the documents' ports, gives the quads and the frame's writes that chat Task 1 recorded before
+// the drawing was deleted (data/chat/quads.txt and after.txt); the zones are the boxes the log's step and the input's
+// EDITs had.
 namespace Client::GameGui
 {
 namespace
@@ -142,7 +142,6 @@ protected:
             m_quads.emplace(std::move(key), std::move(recorded));
         }
         ASSERT_FALSE(m_quads.empty());
-        m_handOffs = LinesByCase("handoff.txt");
         m_afters = LinesByCase("after.txt");
     }
 
@@ -185,11 +184,6 @@ protected:
             const ChatLayer layer = state.piece == Tests::ChatPiece::Log ? ChatLayer::Log : ChatLayer::Input;
             Tests::ExpectTheSameVerticesAsTheRecordedTexts(chat.Drawn(layer), quads->second.vertices);
             drawn += quads->second.vertices.empty() ? 0U : 1U;
-            EXPECT_EQ(one.drawn.handOff, quads->second.handOff);
-            const std::string handOff =
-                std::format("{} in {} | out {}", key, one.in ? Tests::HandOffText(*one.in) : std::string("-"),
-                            Tests::HandOffText(one.drawn.handOff));
-            EXPECT_EQ(handOff, m_handOffs[key]);
             const std::string after = std::format("{} {}", key, one.after);
             if (layer == ChatLayer::Log)
                 EXPECT_EQ(after, m_afters[key]);
@@ -209,12 +203,11 @@ protected:
     Chat::ChatInputView m_input;
     std::optional<Tests::BarArt> m_art;
     std::map<std::string, RecordedCase, std::less<>> m_quads;
-    std::map<std::string, std::string> m_handOffs;
     std::map<std::string, std::string> m_afters;
 };
 
 // Every state of the log and the input at both sizes: the same vertices, colors, art and blends as the ported drawing,
-// and the batch and the frame left as it left them for the next piece.
+// and the frame left as it left it for the next piece.
 TEST_F(Season1ChatTest, EachLayerDrawsAsThePortedChat)
 {
     std::size_t drawn = 0;

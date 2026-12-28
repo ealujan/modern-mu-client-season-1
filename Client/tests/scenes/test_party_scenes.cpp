@@ -1,7 +1,6 @@
 #include "CastleSiege/CastleBattleState.h"
 #include "Render/PackedColor.h"
 #include "CastleSiege/CastleSiegeState.h"
-#include "Render/SpriteBatch.h"
 #include "Ui/SlideBanner.h"
 #include "Ui/OldWindowRuntime.h"
 #include "Ui/FriendWindows.h"
@@ -1158,34 +1157,7 @@ TEST_F(TheWindowsAreDrawnAtTheirPointsTest, EachOneSitsBetweenItsNeighbours)
                                      [](const Client::Tests::FrameEvent& event)
                                      { return event.kind == Client::Tests::FrameEvent::Kind::Text; }));
 }
-// What the next ported piece finds after the old windows: with the friends window (titled, the last of the windows)
-// open and the window list hidden, the batch is as the deleted window list left it (white, textured, opaque with no
-// alpha test: social Task 8). The duel request is the next piece; with no request its port is still asked, and it has
-// drawn nothing to the batch by then.
-TEST_F(TheWindowsAreDrawnAtTheirPointsTest, TheNextPieceFindsTheBatchAsTheWindowListLeavesIt)
-{
-    StartAfresh(TheParty());
-    OpenTheNeighbours();
-    ASSERT_FALSE(HasFatalFailure());
-    m_world->GameUi().field78abad9 = 0;
-    std::optional<Client::Tests::BatchHandOff> found;
-    Client::Social::DuelPorts& ports = m_world->States().social.duelPorts;
-    const auto show = ports.show;
-    ports.show = [this, &found, show](Client::Social::DuelLayer layer, const Client::Social::DuelView& view)
-    {
-        if (layer == Client::Social::DuelLayer::Request)
-            found = Client::Tests::HandOffOf(m_target.Sprites());
-        show(layer, view);
-    };
 
-    Run("drawn");
-
-    ASSERT_TRUE(found.has_value());
-    EXPECT_EQ(*found, (Client::Tests::BatchHandOff{.color = {1.0f, 1.0f, 1.0f, 1.0f},
-                                                   .blend = Client::Render::BlendMode::Opaque,
-                                                   .alphaTest = false,
-                                                   .texture = true}));
-}
 // A need whose note no beat has is never checked: the stretch would claim to open its window without being asked.
 TEST(PartyScriptNeedsTest, ANeedWithoutABeatIsNamed)
 {

@@ -8,8 +8,6 @@
 #include "Render/ScreenLayout.h"
 #include "Render/PackedColor.h"
 #include "Render/ReferenceScreen.h"
-#include "Render/SpriteBatch.h"
-#include "Render/SpriteVertex.h"
 #include "Render/Text/FontSet.h"
 #include "Render/Text/IGlyphRasterizer.h"
 #include "Render/Text/TextStyle.h"
@@ -288,7 +286,7 @@ Core::Expected<void, std::string> FillTheBubble(ChatBubbleDrawContext& context, 
     context.boxWidth = bubble.width;
     context.boxHeight = bubble.height;
     context.clampBoxes = 1;
-    const Core::PixelSize screen = context.sprites.Screen();
+    const Core::PixelSize screen = context.canvas.area;
     // 0x5562dc..0x55631f: to pixels, with IMUL and the signed division by 640 and by 480.
     box.x = Render::SignedPixelsFromReferenceX(bubble.x, screen);
     box.y = Render::SignedPixelsFromReferenceY(bubble.y, screen);
@@ -439,8 +437,8 @@ Core::Expected<void, std::string> MeasureTheChatBubble(ChatBubble& bubble, const
 
 Core::Expected<void, std::string> FillTheChatBubbles(ChatBubbleDrawContext& context, BubblesView& view)
 {
-    const Core::PixelSize screen = context.sprites.Screen();
-    const int fontStep = Render::Text::FontStepFor(Render::ScreenLayout::For(context.sprites.PixelScreen()));
+    const Core::PixelSize screen = context.canvas.area;
+    const int fontStep = Render::Text::FontStepFor(Render::ScreenLayout::For(context.canvas.screen));
     ChatBubbleTable& bubbles = context.chat.bubbles;
 
     // 0x5a9056..0x5a9065: SelectObject with the normal font.
@@ -466,14 +464,5 @@ Core::Expected<void, std::string> FillTheChatBubbles(ChatBubbleDrawContext& cont
             return filled;
     }
     return {};
-}
-
-void LeaveTheBubblesBatch(const BubblesView& view, Render::SpriteBatch& sprites)
-{
-    if (view.bubbles.empty())
-        return;
-    // 0x55627a..0x556291: 0x620a00(1) and glColor3f(1, 1, 1) before each bubble, whose boxes change neither.
-    sprites.SetBlend(Render::BlendMode::Alpha);
-    sprites.SetColor(Render::Color{});
 }
 } // namespace Client::Chat

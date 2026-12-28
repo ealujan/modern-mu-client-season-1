@@ -17,6 +17,7 @@
 #include "Render/Text/TextStyle.h"
 #include "Render/PackedColor.h"
 #include "Kernel/ActorState.h"
+#include "Ui/FramePaint.h"
 #include "Ui/GameHudContext.h"
 #include "Ui/GameUiContext.h"
 #include "Hud/GameUi.h"
@@ -192,14 +193,17 @@ protected:
                                .hud = runtime.hud,
                                .crywolfSandOverlay = runtime.crywolf.sandOverlay,
                                .sound = m_sound,
-                               .sprites = m_sprites,
+                               .canvas = m_sprites.ActiveCanvas(),
+                               .paint = {.color = {}, .blend = BlendMode::Additive},
                                .measure = m_text,
                                .texts = m_drawnTexts,
                                .mouse = {.x = x, .y = y},
                                .leftDown = m_leftDown};
         Client::Ui::PanelRegistry panels(*m_world, m_random);
         m_view.reset();
-        return Client::Party::DrawThePartyWindow(context, panels, Left, Top, &m_ports);
+        auto drawn = Client::Party::DrawThePartyWindow(context, panels, Left, Top, &m_ports);
+        m_paint = context.paint;
+        return drawn;
     }
 
     // Three members with made-up names: the hero as leader, one outside the viewport and one with +0x78 & 8.
@@ -273,6 +277,8 @@ protected:
     Client::Input::InputState m_input;
     std::optional<Client::Audio::SoundId> m_sound{};
     SpriteBatch m_sprites;
+    // What the last draw left for the next piece.
+    Client::Ui::FramePaint m_paint{};
     Client::Tests::RecordingTextDrawer m_text;
     Client::Tables::TextTable m_texts = Client::Tests::MakeTextTable(PartyTexts());
     const Client::Tables::TextTable* m_drawnTexts = &m_texts;
@@ -495,7 +501,7 @@ TEST_P(GamePartyWindowTest, TheClosedPartyListsItsMembersOnTheRight)
     EXPECT_EQ(view.list[2].tenths, 0);
     EXPECT_EQ(view.list[2].mark, "marcado");
     EXPECT_EQ(view.list[2].name, "Zorzal");
-    EXPECT_EQ(m_sprites.Blend(), BlendMode::Alpha);
+    EXPECT_EQ(m_paint.blend, BlendMode::Alpha);
     EXPECT_TRUE(m_sprites.Vertices().empty());
     EXPECT_EQ(m_random.State(), Seed);
 }
@@ -549,7 +555,6 @@ TEST_P(GamePartyWindowTest, TheEmptyPartyDrawsItsFrameTitleAndLines)
     EXPECT_EQ(m_world->Hud().arrowsTextWidth, 66);
     EXPECT_EQ(m_world->Hud().arrowsTextHeight, 13);
     EXPECT_EQ(m_world->Hud().dcFont, FontKind::Normal);
-    EXPECT_EQ(m_sprites.Blend(), BlendMode::Alpha);
     EXPECT_EQ(m_random.State(), Seed);
 }
 
@@ -574,7 +579,6 @@ TEST_P(GamePartyWindowTest, TheCloseButtonShowsItsHelpUnderTheMouse)
     EXPECT_EQ(m_world->Hud().textColors.text, PackedColor{0xffffffffu});
     EXPECT_EQ(m_world->Hud().textColors.background, PackedColor{});
     EXPECT_EQ(m_world->Hud().dcFont, FontKind::Normal);
-    EXPECT_EQ(m_sprites.Blend(), BlendMode::Alpha);
 }
 
 // 0x5f0df0..0x5f11ad: open, each member every 0x23: the name (the leader's on a red background), the map (0x5f0b40: 2

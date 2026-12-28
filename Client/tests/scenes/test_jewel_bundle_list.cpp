@@ -407,7 +407,7 @@ public:
                                            .hud = world->Hud(),
                                            .crywolfSandOverlay = world->Crywolf().sandOverlay,
                                            .sound = sound,
-                                           .sprites = sprites,
+                                           .canvas = sprites.ActiveCanvas(),
                                            .measure = text,
                                            .texts = withTexts ? &texts : nullptr,
                                            .mouse = mouse};

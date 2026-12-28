@@ -95,17 +95,17 @@ PersonalShop::ShopSignsPorts SetHeadPorts(HudScene& crowd, GameGui::BubbleWindow
         canvas.flushSprites();
         canvas.flushGui();
     };
-    crowd.world.States().chat.bubblePorts.show = [&windows, &canvas, flush](const Chat::BubblesView& view)
+    crowd.world.States().chat.bubblePorts.show = [&windows, &canvas, &crowd, flush](const Chat::BubblesView& view)
     {
-        const Render::CanvasTransform on = canvas.sprites.ActiveCanvas();
+        const Render::CanvasTransform on = crowd.drawing->canvas;
         windows.ShowTheBubbles(view, on);
         windows.DrawTheBubbles(on, canvas.gui);
         flush();
     };
     PersonalShop::ShopSignsPorts signs;
-    signs.show = [&windows, &canvas, flush](const PersonalShop::ShopSignsView& view)
+    signs.show = [&windows, &canvas, &crowd, flush](const PersonalShop::ShopSignsView& view)
     {
-        const Render::CanvasTransform on = canvas.sprites.ActiveCanvas();
+        const Render::CanvasTransform on = crowd.drawing->canvas;
         windows.ShowTheSigns(view, on);
         windows.DrawTheSigns(on, canvas.gui);
         flush();

@@ -6,14 +6,12 @@
 #include "Core/PixelSize.h"
 #include "Render/ScreenLayout.h"
 #include "Render/ReferenceScreen.h"
-#include "Render/SpriteBatch.h"
 #include "Render/Text/FontSet.h"
 #include "Render/Text/IGlyphRasterizer.h"
 #include "Kernel/ActorState.h"
 #include "Kernel/GameProjection.h"
 #include "Kernel/ShopTitles.h"
 #include "Kernel/GameContext.h"
-#include "Render/Frame/ITextDrawer.h" // IWYU pragma: keep, the text drawer is also the sign's measure
 #include "Kernel/WorldState.h"
 #include "Ui/PanelRegistry.h"
 #include "Ui/Widget.h"
@@ -310,8 +308,8 @@ Core::Expected<void, std::string> FillTheShopSigns(ShopSignDrawContext& context,
 
     // 0x451d6a: 0x5bb8d0, the world's width, with its rand(); the rectangle is the world pass's.
     static_cast<void>(context.panels.WorldWidth());
-    const Core::PixelSize screen = context.sprites.Screen();
-    const int rows = Render::Text::FontStepFor(Render::ScreenLayout::For(context.sprites.PixelScreen()));
+    const Core::PixelSize screen = context.canvas.area;
+    const int rows = Render::Text::FontStepFor(Render::ScreenLayout::For(context.canvas.screen));
     const auto header = Kernel::ShopSignHeader(context.texts, "0x452776");
     if (!header.HasValue())
         return Core::Unexpected(header.Error());

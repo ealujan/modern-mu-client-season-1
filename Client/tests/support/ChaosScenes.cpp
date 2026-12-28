@@ -9,8 +9,6 @@
 #include "Kernel/WindowLayouts.h"
 #include "Kernel/WorldState.h"
 #include "Render/CanvasTransform.h"
-#include "Render/SpriteBatch.h"
-#include "Render/SpriteVertex.h"
 #include "Render/TextureSlot.h"
 #include "Session/RuntimeStates.h"
 #include "Ui/GameHudContext.h"
@@ -331,20 +329,16 @@ std::vector<PieceState> ChaosBoxStates()
 PieceDrawing DrawTheChaosPiece(ShopScene& scene, const PieceState& state)
 {
     PieceDrawing drawing;
-    scene.sprites.SetBlend(Render::BlendMode::Alpha);
-    scene.sprites.SetColor(Render::Color{1.0f, 1.0f, 1.0f, 1.0f});
     LeaveTheTextAsTheInventory(scene.world.Hud());
     state.setUp(scene);
     Ui::PanelRegistry panels(scene.world, scene.random);
     Ui::GameHudContext context = ShopContextOf(scene);
-    drawing.in = HandOffOf(scene.sprites);
     {
         const Ui::HudCanvasScope right(context, Render::Canvas::Right);
         const auto drawn = ChaosMix::DrawTheChaosBox(context, panels, scene.world.States().chaosMix,
                                                      scene.world.States().castleSiege.taxes);
         EXPECT_TRUE(drawn.HasValue()) << state.name << ": " << drawn.Error();
     }
-    drawing.out = HandOffOf(scene.sprites);
     drawing.vertices = VerticesOf(scene.sprites, [&scene](std::optional<Render::TextureSlot> slot)
                                   { return InventoryTextureName(scene.store, slot); });
     drawing.after = std::format("{} kind={} value={} requested={} styles={}", AfterOf(scene, "-"),

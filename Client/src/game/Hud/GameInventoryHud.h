@@ -56,7 +56,7 @@ DrawTheInventory(Ui::GameHudContext& context, Ui::PanelRegistry& panels, const I
 
 // 0x5f7840: the grids' numbers (0x5e3760 with 1): potions with more than 1 and the jewel bundles. The inventory's go
 // through its view, from the corner the frame holds plus its grid's place; the other grids' go through theirs, to
-// `others`, once and after the inventory's. It draws nothing itself: it leaves the batch as the numbers left it.
+// `others`, once and after the inventory's. It draws nothing itself.
 [[nodiscard]] GAME_API Core::Expected<void, std::string> DrawTheGridNumbers(Ui::GameHudContext& context,
                                                                             Ui::PanelRegistry& panels,
                                                                             const InventoryPorts* inventory = nullptr,

@@ -66,10 +66,8 @@ struct LabelGlobals
 [[nodiscard]] LabelGlobals GlobalsOf(const Kernel::WorldState& world);
 [[nodiscard]] std::string GlobalsText(const LabelGlobals& globals);
 
-// What the frame before leaves to the 2D pass of the next one in the game: the batch of its second cursor, and the DC
-// its last writers left. A test reads both from a real frame and holds every state to them.
-[[nodiscard]] BatchHandOff BatchAtTheStartOfTheTwoD();
-// The measure's height is the screen's.
+// What the frame before leaves to the 2D pass of the next one in the game: the DC its last writers left. A test reads
+// it from a real frame and holds every state to it. The measure's height is the screen's.
 [[nodiscard]] LabelGlobals GlobalsAtTheStartOfTheTwoD(Core::PixelSize screen);
 // The same with the chat log in its window (F4): the frame before ends in the normal font, which the picked monster's
 // name draws with.
@@ -77,9 +75,8 @@ struct LabelGlobals
 
 struct DrawnLabels
 {
-    // The layer's quads and the batch after it ("out").
+    // The layer's quads.
     RecordedCase drawn;
-    BatchHandOff in{};
     LabelGlobals inGlobals{};
     LabelGlobals outGlobals{};
     // The rand() of the layer, the queues before and after it, Alt, the targets, the world's width, what stopped the
@@ -123,18 +120,8 @@ void DropFloorItems(HudWorld& world, std::span<const DroppedItem> items);
 // What a real game frame (the game scene at `screen` with its documents) hands the labels' pieces.
 struct RealFrameSeams
 {
-    // The batch at the end of a frame (the second cursor's "out") and at the next one's stage 1, with a gate's text
-    // queued; and the DC between them.
-    BatchHandOff afterTheLastCursor{};
-    BatchHandOff atStageOne{};
+    // The DC between the end of a frame and the next one's stage 1, and the same with the chat log in its window.
     LabelGlobals globals{};
-    // The batch at the party's bars (the HUD's stage 3) with no name drawn, and with a zen pile's name under Alt.
-    BatchHandOff atThePartyWithNoNames{};
-    BatchHandOff atThePartyAfterAZenName{};
-    // What the zen pile's name went out with.
-    BatchHandOff theZenName{};
-    // The batch and the DC at the next stage 1 with the chat log in its window.
-    BatchHandOff atStageOneWithTheLogInItsWindow{};
     LabelGlobals globalsWithTheLogInItsWindow{};
 };
 

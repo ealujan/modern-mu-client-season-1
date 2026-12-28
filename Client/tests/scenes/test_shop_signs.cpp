@@ -172,7 +172,7 @@ protected:
         Client::PersonalShop::ShopSignDrawContext context{.world = *m_world,
                                                           .panels = m_panels,
                                                           .projection = withProjection ? &m_projection : nullptr,
-                                                          .sprites = m_sprites,
+                                                          .canvas = m_sprites.ActiveCanvas(),
                                                           .measure = m_text,
                                                           .dcFont = m_dcFont,
                                                           .texts = withTexts ? &m_texts : nullptr};

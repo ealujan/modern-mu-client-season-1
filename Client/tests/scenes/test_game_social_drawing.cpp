@@ -42,7 +42,6 @@ namespace
 {
 using Client::Crt::CrtRandom;
 using Client::Kernel::WorldState;
-using Client::Render::BlendMode;
 using Client::Render::SpriteBatch;
 using Client::Ui::GameHudContext;
 
@@ -152,7 +151,6 @@ TEST_P(GameSocialDrawingTest, TheScoreDrawsTheBandTheNamesAndThePoints)
     EXPECT_TRUE(m_text.texts.empty());
     EXPECT_EQ(m_world->Hud().dcFont, Client::Render::Text::FontKind::Normal);
     EXPECT_EQ(m_world->Hud().textColors.text, PackedColor{0xff1919ffu});
-    EXPECT_EQ(m_sprites.Blend(), BlendMode::Opaque);
     EXPECT_EQ(Draws(m_random), 0);
 }
 
@@ -188,7 +186,6 @@ TEST_P(GameSocialDrawingTest, TheRequestDrawsTheBoxTheImageAndTheButtons)
     EXPECT_TRUE(m_sprites.Vertices().empty());
     EXPECT_TRUE(m_text.texts.empty());
     EXPECT_EQ(m_world->Hud().dcFont, Client::Render::Text::FontKind::Bold);
-    EXPECT_EQ(m_sprites.Blend(), BlendMode::Opaque);
     EXPECT_EQ(Draws(m_random), 0);
 }
 

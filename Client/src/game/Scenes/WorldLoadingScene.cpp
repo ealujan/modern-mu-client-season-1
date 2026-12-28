@@ -9,7 +9,6 @@
 #include "Models/LogicalAccess.h"
 #include "Movement/GameMovementState.h"
 #include "Render/CanvasTransform.h"
-#include "Render/SpriteBatch.h"
 #include "Render/ScreenLayout.h"
 #include "Render/UiImage.h"
 #include "Assets/SceneTextures.h"
@@ -103,8 +102,6 @@ void WorldLoadingScene::Render(Render::Frame::SceneCanvas& canvas)
         canvas.flushSprites();
         m_window->Draw(center, canvas.gui);
         canvas.flushGui();
-        // What the ported drawing left for the next piece: the normal blend (0x620a00(1)).
-        canvas.sprites.SetBlend(Render::BlendMode::Alpha);
     }
     m_drawn = true;
 }

@@ -7,7 +7,6 @@
 #include "Render/CanvasTransform.h"
 #include "Ui/GameHudContext.h"
 #include "Ui/PanelRegistry.h"
-#include "support/GuiParity.h"
 #include "support/GuiScenes.h"
 
 #include <algorithm>
@@ -133,12 +132,12 @@ struct Spot
                                });
 }
 
-// Stands in the window's turn of stage 18 in the world's panel table and tells the batch before and after.
+// Stands in the window's turn of stage 18 in the world's panel table and tells when it starts and when it ends.
 class WindowSeam final : public Ui::IPanel
 {
 public:
-    WindowSeam(Kernel::WorldState& world, Ui::PanelId window, std::function<BatchHandOff()> read)
-        : m_world(world), m_window(window), m_inner(world.PanelTable().WindowOf(window)), m_read(std::move(read))
+    WindowSeam(Kernel::WorldState& world, Ui::PanelId window, std::function<void()> noted)
+        : m_world(world), m_window(window), m_inner(world.PanelTable().WindowOf(window)), m_noted(std::move(noted))
     {
         m_world.PanelTable().RegisterTheWindows(m_window, *this);
     }
@@ -154,21 +153,16 @@ public:
     [[nodiscard]] Core::Expected<void, std::string> Draw(Ui::PanelId window, Ui::GameHudContext& context,
                                                          Ui::PanelRegistry& panels) override
     {
-        in = m_read();
+        m_noted();
         auto drawn = m_inner->Draw(window, context, panels);
-        out = m_read();
-        ++draws;
+        m_noted();
         return drawn;
     }
-
-    BatchHandOff in{};
-    BatchHandOff out{};
-    int draws = 0;
 
 private:
     Kernel::WorldState& m_world;
     Ui::PanelId m_window;
     Ui::IPanel* m_inner;
-    std::function<BatchHandOff()> m_read;
+    std::function<void()> m_noted;
 };
 } // namespace Client::Tests

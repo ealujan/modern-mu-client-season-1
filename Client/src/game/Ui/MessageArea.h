@@ -1,5 +1,6 @@
 #pragma once
 
+#include "Core/PixelSize.h"
 #include "GameApi.h"
 #include "Render/Text/FontSet.h"
 #include "Render/Text/IGlyphRasterizer.h"
@@ -12,11 +13,6 @@
 #include <string>
 #include <string_view>
 #include <vector>
-
-namespace Client::Render
-{
-class SpriteBatch;
-}
 
 namespace Client::Kernel
 {
@@ -128,8 +124,8 @@ struct MessageAreaView
 // SelectObject calls choose it and the GetTextExtentPointA calls that choose no other use it, like 0x555190.
 struct MessageFillContext
 {
-    // The fills set the color and the blend each draw set.
-    Render::SpriteBatch& sprites;
+    // The screen the measures take: the area of the canvas the lines lie on.
+    Core::PixelSize screen;
     // Only to measure: the documents draw the texts.
     const Render::Text::ITextMeasure& measure;
     Render::Text::FontKind& dcFont;

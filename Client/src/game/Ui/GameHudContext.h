@@ -3,7 +3,7 @@
 #include "Ui/FramePaint.h"
 #include "Audio/SoundId.h"
 #include "Protocol/Outgoing.h"
-#include "Render/SpriteBatch.h"
+#include "Render/CanvasTransform.h"
 #include "Render/Text/IGlyphRasterizer.h"
 #include "Tables/ItemSetTables.h"
 #include "Tables/ItemTable.h"
@@ -76,7 +76,9 @@ struct GameHudContext
     // 0x6203c0 of this frame's world pass, which the bubbles read (0x5a9050 → 0x6205b0). Without it, a live bubble
     // stops.
     const Kernel::GameProjection* projection = nullptr;
-    Render::SpriteBatch& sprites;
+    // The canvas the piece lays out on and its document is drawn on (Ui::HudCanvasScope, ADR 0031): its `area` is the
+    // screen the original's measures take, its `screen` the window's pixels.
+    Render::CanvasTransform canvas{};
     // What the last piece left, for the few that draw with it.
     FramePaint paint{};
     const Render::Text::ITextMeasure& measure;

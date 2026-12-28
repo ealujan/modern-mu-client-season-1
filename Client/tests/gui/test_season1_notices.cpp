@@ -25,7 +25,7 @@
 
 // season1's event notice documents against the ported drawing (events Task 19): each recorded state of the countdown,
 // the castle's points and time, the event time and the war's outcome gives the quads the ported drawing gave, with the
-// colors, the art and the blends, and leaves the batch as it left it (data/notices/, events Task 16).
+// colors, the art and the blends (data/notices/, events Task 16).
 namespace
 {
 using Client::Core::PixelSize;

@@ -13,12 +13,11 @@
 #include "Math/Ftol.h"
 #include "Math/RoundedMath.h"
 #include "Models/LogicalAccess.h"
-#include "Render/SpriteBatch.h"
 #include "Render/SpriteVertex.h"
 #include "Ui/GameHudContext.h"
-#include "Ui/OldWindowDrawParts.h"
 #include "Ui/PanelRegistry.h"
 #include "Ui/Widget.h"
+#include "Render/BlendMode.h"
 #include "Ui/WindowZones.h"
 
 #include <algorithm>
@@ -318,9 +317,9 @@ Core::Expected<void, std::string> FillThePanel(Ui::GameHudContext& context, Cast
         return FillTheCommander(context, castle, view);
     return {};
 }
-// What the ported drawing left in the batch: textured, blending by alpha and in the last color it set, the rows' of a
-// commander, else the last mark's, else the panel's white.
-void LeaveTheBatch(Render::SpriteBatch& sprites, Ui::FramePaint& paint, const SiegePanelView& view)
+// What the original leaves for the next piece: the last color it set, the rows' of a commander, else the last mark's,
+// else the panel's white.
+void LeaveTheColor(Ui::FramePaint& paint, const SiegePanelView& view)
 {
     if (!view.shown)
         return;
@@ -329,9 +328,6 @@ void LeaveTheBatch(Render::SpriteBatch& sprites, Ui::FramePaint& paint, const Si
         color = {1.0f, 0.6f, 0.3f, view.alpha};
     else if (!view.commander && !view.marks.empty())
         color = {1.0f, view.marks.back().flash, view.marks.back().flash, 1.0f};
-    Ui::OldDraw::WhiteWithTexture(sprites);
-    sprites.SetColor(color);
-    sprites.SetBlend(Render::BlendMode::Alpha);
     paint.color = color;
 }
 } // namespace
@@ -351,7 +347,7 @@ Core::Expected<void, std::string> DrawTheBattlePanel(Ui::GameHudContext& context
     if (castle.siegePorts != nullptr && castle.siegePorts->show &&
         castle.siegePorts->show(SiegeLayer::Panel, {.panel = &view}))
         castle.siegeZones.at(static_cast<std::size_t>(SiegeLayer::Panel)).Drawn();
-    LeaveTheBatch(context.sprites, context.paint, view);
+    LeaveTheColor(context.paint, view);
     return {};
 }
 } // namespace Client::CastleSiege

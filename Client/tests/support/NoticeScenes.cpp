@@ -51,7 +51,6 @@
 #include "Kernel/WindowLayouts.h"
 #include "Render/CanvasTransform.h"
 #include "Render/PackedColor.h"
-#include "Render/SpriteVertex.h"
 #include "Render/Text/FontSet.h"
 #include "Render/TextureSlot.h"
 #include "Ui/GameUiContext.h"
@@ -152,7 +151,6 @@ std::vector<std::byte> CrywolfContractResult(std::uint8_t result, std::uint8_t v
 namespace
 {
 constexpr std::uint32_t Seed = 0x5eed0c1fu;
-constexpr Render::Color SeededColor{0.25f, 0.5f, 0.75f, 0.5f};
 
 // What a frame draws on: a batch, the fake letters and each text drawn.
 struct Canvas2d
@@ -199,7 +197,6 @@ std::string DcOf(const Kernel::HudState& hud)
 struct Seam
 {
     std::size_t at = 0;
-    BatchHandOff handOff{};
     std::uint32_t random = 0;
     std::string dc;
     std::string texts;
@@ -208,7 +205,6 @@ struct Seam
 Seam SeamOf(Canvas2d& canvas, const Kernel::HudState& hud)
 {
     return {.at = canvas.sprites.Vertices().size(),
-            .handOff = HandOffOf(canvas.sprites),
             .random = canvas.random.State(),
             .dc = DcOf(hud),
             .texts = canvas.text.Take()};
@@ -264,7 +260,7 @@ private:
     const Events::NoticePorts* m_notices;
 };
 
-// What the draw writes in the world, put back after a run of which only the hand-off is kept.
+// What the draw writes in the world, put back after a run of which only the DC is kept.
 class Rewound
 {
 public:
@@ -298,10 +294,8 @@ private:
     std::uint8_t m_area;
 };
 
-void SeedTheBatch(Canvas2d& canvas, Kernel::HudState& hud)
+void SeedTheDc(Kernel::HudState& hud)
 {
-    canvas.sprites.SetBlend(Render::BlendMode::Additive);
-    canvas.sprites.SetColor(SeededColor);
     hud.dcFont = Render::Text::FontKind::BigBold;
     hud.textColors = {.text = Render::PackedColor{0x11223344u}, .background = Render::PackedColor{0x55667788u}};
 }
@@ -471,7 +465,7 @@ void DrawTheFrame(Ui::GameHudContext& context, Kernel::WorldState& world, Canvas
             return;
         static_cast<void>(canvas.text.Take());
         if (frame.seeded)
-            SeedTheBatch(canvas, hud);
+            SeedTheDc(hud);
         frame.seams.in = SeamOf(canvas, hud);
     };
     const auto leave = [&](std::optional<Seam>& into)
@@ -677,11 +671,6 @@ void NoticeScene::RunTheHud(NoticePiece piece, Core::PixelSize screen, bool seed
         ADD_FAILURE() << "the HUD never got to the piece's seams";
         return;
     }
-    drawn.in = frame.seams.in->handOff;
-    drawn.out = out->handOff;
-    if (crywolfs)
-        drawn.next = out->handOff;
-    drawn.seededOut = out->handOff;
     drawn.seededDc = out->dc;
     drawn.vertices = Slice(canvas.Vertices(), frame.seams.in->at, out->at);
     drawn.after = AfterOf(world, frame, *frame.seams.in, *out);
@@ -692,70 +681,40 @@ NoticeDrawn NoticeScene::DrawThePiece(NoticePiece piece, Core::PixelSize screen)
 {
     Kernel::WorldState& world = *m_world;
     const bool crywolfs = piece == NoticePiece::Crywolf || piece == NoticePiece::Contract;
-    // From the same world each time: the frame as it is for the batch the piece gets, Crywolf's own functions for what
-    // they leave of it (the pieces after them change it before any port is asked), the frame with a batch unlike any of
-    // the game's, and last the frame whose leftovers stay.
-    NoticeDrawn alone;
-    BatchHandOff seededOut{};
-    std::string seededDc;
+    // From the same world each time: the seeded DC (Crywolf's from its own functions, as the pieces after them change
+    // it before any port is asked), and last the frame whose leftovers stay.
+    NoticeDrawn seeded;
+    if (crywolfs)
+        seeded.seededDc = SeededDcAlone(piece, screen);
+    else
     {
-        NoticeDrawn first;
-        {
-            const Rewound rewound(world);
-            RunTheHud(piece, screen, false, first);
-        }
-        if (crywolfs)
-        {
-            alone = DrawAlone(piece, screen, first.in, false);
-            const NoticeDrawn seeded = DrawAlone(piece, screen, first.in, true);
-            seededOut = seeded.out;
-            seededDc = seeded.seededDc;
-        }
-        else
-        {
-            const Rewound rewound(world);
-            NoticeDrawn seeded;
-            RunTheHud(piece, screen, true, seeded);
-            seededOut = seeded.seededOut;
-            seededDc = seeded.seededDc;
-        }
+        const Rewound rewound(world);
+        RunTheHud(piece, screen, true, seeded);
     }
     NoticeDrawn drawn;
     RunTheHud(piece, screen, false, drawn);
-    drawn.seededOut = seededOut;
-    drawn.seededDc = seededDc;
-    if (crywolfs)
-        drawn.out = alone.out;
+    drawn.seededDc = seeded.seededDc;
     return drawn;
 }
 
-NoticeDrawn NoticeScene::DrawAlone(NoticePiece piece, Core::PixelSize screen, const BatchHandOff& in, bool seeded)
+std::string NoticeScene::SeededDcAlone(NoticePiece piece, Core::PixelSize screen)
 {
     Kernel::WorldState& world = *m_world;
     const Rewound rewound(world);
     Canvas2d canvas;
     canvas.sprites.Begin(screen);
-    canvas.sprites.SetBlend(in.blend);
-    canvas.sprites.SetColor(in.color);
     Ui::GameHudContext context = HudContextOf(world, canvas.random, canvas.sound, canvas.sprites, canvas.text);
-    context.paint = {.color = in.color, .blend = in.blend};
     context.texts = &*m_data->text;
     context.mouse = inputs.mouse;
     context.worldClock = inputs.worldClock;
     context.tickCount = CountedFrom(world, piece) + inputs.elapsed;
-    if (seeded)
-        SeedTheBatch(canvas, world.Hud());
+    SeedTheDc(world.Hud());
     const Ui::HudCanvasScope canvasScope(context, Render::Canvas::Hud);
     const auto done = piece == NoticePiece::Crywolf
                           ? Events::Crywolf::DrawTheCrywolfInterface(context, world.States().events)
                           : Events::Crywolf::DrawTheCrywolfContract(context, world.States().events);
     EXPECT_TRUE(done.HasValue()) << (done.HasValue() ? "" : done.Error());
-    NoticeDrawn drawn;
-    drawn.in = in;
-    drawn.out = HandOffOf(canvas.sprites);
-    drawn.seededDc = DcOf(world.Hud());
-    drawn.vertices = canvas.Vertices();
-    return drawn;
+    return DcOf(world.Hud());
 }
 
 void NoticeScene::StepTheDialog(int x, int y)

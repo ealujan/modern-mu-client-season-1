@@ -92,7 +92,6 @@
 #include "support/ItemSetFiles.h"
 #include "support/GoldenDir.h"
 #include "support/CursorArt.h"
-#include "support/GuiParity.h"
 #include "support/CodedLetters.h"
 #include "support/GuiFlushQuads.h"
 #include "support/SkinDocuments.h"
@@ -3698,63 +3697,30 @@ TEST(CharacterSelectSceneTest, EscWithAListOpenKeepsThePanel)
 
     EXPECT_TRUE(selection.gui.PanelOpen());
 }
-// What a frame's GUI flushes found in the batch and the texts each one drew.
-struct GuiFlushes
-{
-    std::vector<Client::Tests::BatchHandOff> handOffs;
-    std::vector<std::vector<std::string>> texts;
-};
 
-GuiFlushes HandOffsAtTheGuiFlushes(Harness& tested)
-{
-    GuiFlushes atEachFlush;
-    tested.target.onGui = [&tested, &atEachFlush](const Client::Render::GuiDrawList& list)
-    {
-        atEachFlush.handOffs.push_back(Client::Tests::HandOffOf(tested.target.Sprites()));
-        atEachFlush.texts.push_back(Client::Tests::DecodedGuiTexts(list, tested.documents->store));
-    };
-    static_cast<void>(tested.Frame());
-    tested.target.onGui = {};
-    return atEachFlush;
-}
-
-// 0x63ca20: the balloons draw right after the messages (flushes 0 and 1, the notices and the area) with the blend the
-// messages' fill leaves, with a message or a notice on screen or with none, as the ported drawing left it (the front
-// end's final review, Minor 1).
-TEST(CharacterSelectSceneTest, TheSelectionBalloonsGetAlphaAfterTheMessages)
+// 0x63ca20: the balloons draw right after the messages (flushes 0 and 1, the notices and the area).
+TEST(CharacterSelectSceneTest, TheMessagesDrawInTheFirstFlushes)
 {
     SelectionWithItsWorld with;
     Harness tested(true, false, false, &with.selection, &with.world, &with.cloth);
     ASSERT_NO_FATAL_FAILURE(tested.ReachTheChoiceWith(Bare(TwoCharacters())));
     Client::Ui::MessageAreaState& area = with.world.States().chat.area;
-    const auto expectAlpha = [&tested](std::string_view when)
-    {
-        SCOPED_TRACE(when);
-        const std::vector<Client::Tests::BatchHandOff> atEachFlush = HandOffsAtTheGuiFlushes(tested).handOffs;
-        constexpr std::size_t Balloons = 2;
-        ASSERT_GT(atEachFlush.size(), Balloons);
-        const Client::Tests::BatchHandOff& in = atEachFlush[Balloons];
-        EXPECT_EQ(in.blend, Client::Render::BlendMode::Alpha);
-        EXPECT_TRUE(in.alphaTest);
-        EXPECT_EQ(in.color.red, 1.0f);
-        EXPECT_EQ(in.color.alpha, 1.0f);
-    };
-
     area = {};
-    expectAlpha("no message");
     area.notices[0] = Client::Ui::NoticeRow{.text = "aviso", .highlighted = 1};
     area.noticeCount = 1;
-    expectAlpha("a notice");
     area.rows[static_cast<std::size_t>(area.firstShown)] =
         Client::Ui::MessageAreaRow{.name = "Zorzal", .text = "hola", .type = Client::Ui::ChatMessage};
     area.count = 120;
-    expectAlpha("a notice and a row");
     // The scene's own draw: the notice in the first flush and the row in the second, read as drawn.
-    const std::vector<std::vector<std::string>> texts = HandOffsAtTheGuiFlushes(tested).texts;
-    ASSERT_GT(texts.size(), 1u);
+    std::vector<std::vector<std::string>> texts;
+    tested.target.onGui = [&tested, &texts](const Client::Render::GuiDrawList& list)
+    { texts.push_back(Client::Tests::DecodedGuiTexts(list, tested.documents->store)); };
+
+    static_cast<void>(tested.Frame());
+
+    tested.target.onGui = {};
+    ASSERT_GT(texts.size(), 2u);
     EXPECT_NE(std::ranges::find(texts[0], "aviso"), texts[0].end()) << testing::PrintToString(texts[0]);
     EXPECT_NE(std::ranges::find(texts[1], "Zorzal: hola"), texts[1].end()) << testing::PrintToString(texts[1]);
-    area = {};
-    expectAlpha("the messages gone");
 }
 } // namespace

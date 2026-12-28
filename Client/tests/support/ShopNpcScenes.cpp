@@ -9,7 +9,6 @@
 #include "Npc/NpcWindowViews.h"
 #include "Render/CanvasTransform.h"
 #include "Render/SpriteBatch.h"
-#include "Render/SpriteVertex.h"
 #include "Render/TextureSlot.h"
 #include "Session/RuntimeStates.h"
 #include "Ui/GameHudContext.h"
@@ -317,20 +316,12 @@ std::vector<PieceState> NpcWindowStates(ShopPiece piece)
     }
 }
 
-void EnterAsAFrameDoes(ShopScene& scene, ShopPiece piece)
-{
-    scene.sprites.SetBlend(piece == ShopPiece::Agreement ? Render::BlendMode::Opaque : Render::BlendMode::Alpha);
-    scene.sprites.SetColor(Render::Color{1.0f, 1.0f, 1.0f, 1.0f});
-}
-
 PieceDrawing DrawTheNpcPiece(ShopScene& scene, const PieceState& state)
 {
     PieceDrawing drawing;
-    EnterAsAFrameDoes(scene, state.piece);
     state.setUp(scene);
     Ui::PanelRegistry panels(scene.world, scene.random);
     Ui::GameHudContext context = ShopContextOf(scene);
-    drawing.in = HandOffOf(scene.sprites);
     {
         const Ui::HudCanvasScope right(context, Render::Canvas::Right);
         Core::Expected<void, std::string> drawn{};
@@ -343,7 +334,6 @@ PieceDrawing DrawTheNpcPiece(ShopScene& scene, const PieceState& state)
             drawn = Npc::DrawThePanel2000(context, panels, scene.world.States().npcWindows.ports);
         EXPECT_TRUE(drawn.HasValue()) << state.name << ": " << drawn.Error();
     }
-    drawing.out = HandOffOf(scene.sprites);
     drawing.vertices = VerticesOf(scene.sprites,
                                   [&scene](std::optional<Render::TextureSlot> slot)
                                   {

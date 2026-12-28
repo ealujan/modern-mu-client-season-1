@@ -88,7 +88,6 @@ struct ShownCrywolf
     bool shown = false;
     Events::Crywolf::CrywolfView state{};
     Events::Crywolf::CrywolfContractView contract{};
-    BatchHandOff out{};
 };
 
 inline bool Show(CrywolfRig& rig, const ShownCrywolf& held)
@@ -138,7 +137,7 @@ inline std::vector<ShownCrywolf> ShownCrywolfViews(Core::PixelSize screen)
             }};
         Events::EventsState& events = scene->MutableWorld().States().events;
         const Events::Crywolf::CrywolfPorts* before = std::exchange(events.crywolfPorts, &capture);
-        held.out = scene->DrawThePiece(state.piece, screen).out;
+        static_cast<void>(scene->DrawThePiece(state.piece, screen));
         events.crywolfPorts = before;
         shown.push_back(std::move(held));
     }

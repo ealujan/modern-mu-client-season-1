@@ -1,10 +1,9 @@
-#include "Core/Expected.h"
 #include "Render/SpriteVertex.h"
-#include "Render/SpriteBatch.h"
 #include "Render/GuiDrawList.h"
 #include "Events/EventWindowFill.h"
 #include "Events/EventWindowView.h"
 #include "Events/EventsState.h"
+#include "Kernel/MouseState.h"
 #include "Kernel/WindowLayouts.h"
 #include "Ui/GameUiState.h"
 #include "Ui/Widget.h"
@@ -25,7 +24,6 @@
 #include "support/GuiScenes.h"
 #include "support/InventoryScenes.h"
 #include "support/RecordingFrameTarget.h"
-#include "support/StageSeam.h"
 
 #include <glm/common.hpp>
 #include <glm/ext/vector_float2.hpp>
@@ -50,13 +48,12 @@
 #include <utility>
 #include <vector>
 
-// The event NPC windows and the chips' window, recorded before anything moves (events Task 2): their quads, hand-offs,
-// what they leave and their 3D items, and the presses on them with what they send.
+// The event NPC windows and the chips' window, recorded before anything moves (events Task 2): their quads, what they
+// leave and their 3D items, and the presses on them with what they send.
 namespace
 {
 using Client::Input::Key;
 using Client::Render::Canvas;
-using Client::Tests::BatchHandOff;
 using Client::Tests::Bytes;
 using Client::Tests::DrawnVertex;
 using Client::Tests::EventDrawn;
@@ -75,10 +72,6 @@ std::filesystem::path DataOf(std::string_view name)
     return std::filesystem::path(MU_CLIENT_TEST_DATA_DIR) / "events" / name;
 }
 
-constexpr std::string_view HandOffHeader =
-    "events Task 2: the batch at stage 18. \"in <state>\" and \"out <state>\" are the drawing's entry and exit in the\n"
-    "recording's harness. \"in frame <state>\" and \"out frame <state>\" are a real GuiScene frame's, read at the\n"
-    "windows' turn of the panels' table, and \"stage frame <state>\" when stage 18 returns.";
 constexpr std::string_view AfterHeader =
     "events Task 2: per state and size, what the drawing leaves: rand(), both corners, the chips' globals, the Devil\n"
     "Square levels, the serial result, the EDIT, the clicks, the DC, the box and each drawn text in hex.";
@@ -95,60 +88,9 @@ constexpr std::string_view ChipPressesHeader =
 
 struct Recording
 {
-    std::vector<RecordedCase> handOffs;
     std::vector<std::string> after;
     std::vector<std::string> items;
 };
-
-// Stands in the event windows' turn of stage 18 in the world's panel table and tells the batch before and after.
-class WindowsSeam final : public Client::Ui::IPanel
-{
-public:
-    WindowsSeam(Client::Kernel::WorldState& world, std::function<void()> entered, std::function<void()> left)
-        : m_world(world), m_inner(world.PanelTable().WindowOf(Client::Ui::EventNpcPanel)),
-          m_entered(std::move(entered)), m_left(std::move(left))
-    {
-        m_world.PanelTable().RegisterTheWindows(Client::Ui::EventNpcPanel, *this);
-    }
-    ~WindowsSeam() override
-    {
-        m_world.PanelTable().RegisterTheWindows(Client::Ui::EventNpcPanel, *m_inner);
-    }
-    WindowsSeam(const WindowsSeam&) = delete;
-    WindowsSeam& operator=(const WindowsSeam&) = delete;
-    WindowsSeam(WindowsSeam&&) = delete;
-    WindowsSeam& operator=(WindowsSeam&&) = delete;
-
-    [[nodiscard]] Client::Core::Expected<void, std::string>
-    Draw(Client::Ui::PanelId window, Client::Ui::GameHudContext& context, Client::Ui::PanelRegistry& panels) override
-    {
-        m_entered();
-        auto drawn = m_inner->Draw(window, context, panels);
-        m_left();
-        return drawn;
-    }
-
-private:
-    Client::Kernel::WorldState& m_world;
-    Client::Ui::IPanel* m_inner;
-    std::function<void()> m_entered;
-    std::function<void()> m_left;
-};
-
-const EventState& StateNamed(std::string_view name)
-{
-    for (const EventState& state : Client::Tests::EventStates())
-    {
-        if (state.name == name)
-            return state;
-    }
-    ADD_FAILURE() << "no state " << name;
-    return Client::Tests::EventStates().front();
-}
-
-constexpr std::array<std::string_view, 8> FrameStates{
-    "plaza-caballero", "castillo-nivel-15", "rena-3-fichas",       "piedra-2-fichas", "muto",
-    "tipo-5",          "serie-12-letras",   "serie-resultado-gris"};
 
 class EventRecordingTest : public EventScene
 {
@@ -163,13 +105,9 @@ protected:
                 TheWorld();
                 state.open(*this);
                 ASSERT_FALSE(HasFailure()) << state.name;
-                const BatchHandOff entry = EntryOfTheOpenWindow();
                 const EventDrawn drawn = DrawThePiece(screen);
-                recording.handOffs.push_back({.name = "in " + state.name, .screen = screen, .handOff = entry});
                 // A window's quads are its document's, compared with quads.txt in test_season1_events.
                 EXPECT_TRUE(drawn.vertices.empty()) << state.name;
-
-                recording.handOffs.push_back({.name = "out " + state.name, .screen = screen, .handOff = drawn.out});
                 const std::string size = std::format("{} {}x{}", state.name, screen.width, screen.height);
                 recording.after.push_back(size + " " + drawn.after);
                 for (const std::string& line : drawn.items)
@@ -177,57 +115,13 @@ protected:
             }
         }
     }
-
-    // One real frame with `name`'s window: the batch when the windows' turn starts and returns, and when stage 18
-    // does.
-    void PlayTheFrame(std::string_view name, Client::Core::PixelSize screen, Recording& recording)
-    {
-        m_target.SetScreen(screen);
-        m_gui->Resize(screen);
-        TheWorld();
-        StateNamed(name).open(*this);
-        MutableWorld().Mouse().pendingClick = false;
-        const auto canvas = Client::Render::ScreenLayout::For(screen).Transform(Canvas::Right);
-        MoveToPixel(canvas.X(100.0f), canvas.Y(100.0f));
-        Run("opened");
-        const BatchHandOff entry = EntryOfTheOpenWindow();
-        BatchHandOff in{};
-        BatchHandOff out{};
-        BatchHandOff stage{};
-        int seen = 0;
-        const auto read = [this, &seen](BatchHandOff& handOff)
-        {
-            handOff = Client::Tests::HandOffOf(m_target.Sprites());
-            ++seen;
-        };
-        {
-            const WindowsSeam seam(MutableWorld(), [&] { read(in); }, [&] { read(out); });
-            const Client::Tests::StageSeam end(MutableWorld(), [&] { read(stage); });
-            Run("real-frame");
-        }
-        ASSERT_EQ(seen, 3) << name;
-        // Lessons 3 and 17: the recorded states enter as a real frame does.
-        EXPECT_EQ(in, entry) << name;
-        const std::string label(name);
-        recording.handOffs.push_back({.name = "in frame " + label, .screen = screen, .handOff = in});
-        recording.handOffs.push_back({.name = "out frame " + label, .screen = screen, .handOff = out});
-        recording.handOffs.push_back({.name = "stage frame " + label, .screen = screen, .handOff = stage});
-    }
 };
 
-// Every state's quads, hand-offs, leftovers and items are the recorded, and so are a real frame's at the windows' turn.
+// Every state's leftovers and items are the recorded.
 TEST_F(EventRecordingTest, TheRecordedEventWindowsAreTodays)
 {
     Recording recording;
     ASSERT_NO_FATAL_FAILURE(PlayTheStates(recording));
-    for (const std::string_view name : FrameStates)
-    {
-        for (const Client::Core::PixelSize screen : Screens)
-            ASSERT_NO_FATAL_FAILURE(PlayTheFrame(name, screen, recording));
-    }
-    for (const std::string& differ :
-         Client::Tests::CompareOrRecord(DataOf("handoff.txt"), recording.handOffs, HandOffHeader))
-        ADD_FAILURE() << differ;
     for (const std::string& differ : Client::Tests::CompareOrRecord(DataOf("after.txt"), recording.after, AfterHeader))
         ADD_FAILURE() << differ;
     for (const std::string& differ : Client::Tests::CompareOrRecord(DataOf("items.txt"), recording.items, ItemsHeader))
@@ -283,36 +177,6 @@ TEST_F(EventRecordingTest, EveryStateDiffersFromItsTwin)
             {
                 EXPECT_NE(first->second, other->second) << "silent twins: " << first->first << " " << other->first;
             }
-        }
-    }
-}
-
-// The documents leave the batch as the ported windows left it, for what draws next: white, and opaque after an NPC
-// window; with the alpha blend after the chips', without the alpha test after its serial entry.
-TEST_F(EventRecordingTest, TheNextPieceGetsTheSameState)
-{
-    using Client::Render::BlendMode;
-    constexpr Client::Render::Color White{.red = 1.0f, .green = 1.0f, .blue = 1.0f, .alpha = 1.0f};
-    const BatchHandOff afterNpc{.color = White, .blend = BlendMode::Opaque, .alphaTest = false};
-    const BatchHandOff afterChips{.color = White, .blend = BlendMode::Alpha, .alphaTest = true};
-    const BatchHandOff afterSerial{.color = White, .blend = BlendMode::Alpha, .alphaTest = false};
-    const std::array<std::pair<std::string_view, BatchHandOff>, 6> states{{{"plaza-caballero", afterNpc},
-                                                                           {"castillo-nivel-15", afterNpc},
-                                                                           {"rena-3-fichas", afterChips},
-                                                                           {"muto", afterChips},
-                                                                           {"serie-12-letras", afterSerial},
-                                                                           {"serie-resultado-gris", afterSerial}}};
-    for (const auto& [name, expected] : states)
-    {
-        for (const Client::Core::PixelSize screen : Screens)
-        {
-            SCOPED_TRACE(std::format("{} {}x{}", name, screen.width, screen.height));
-            Recording recording;
-            ASSERT_NO_FATAL_FAILURE(PlayTheFrame(name, screen, recording));
-            // "out frame" and "stage frame", after "in frame".
-            ASSERT_EQ(recording.handOffs.size(), 3u);
-            EXPECT_EQ(recording.handOffs[1].handOff, expected) << recording.handOffs[1].name;
-            EXPECT_EQ(recording.handOffs[2].handOff, expected) << recording.handOffs[2].name;
         }
     }
 }

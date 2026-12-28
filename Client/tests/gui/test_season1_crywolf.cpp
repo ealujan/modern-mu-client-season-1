@@ -25,7 +25,7 @@
 
 // season1's Crywolf documents against the ported drawing (events Task 18): each recorded state of the results, the
 // notice, the defense and the contract gives the quads the ported drawing gave, with the colors, the art and the
-// blends, and leaves the batch as it left it (data/notices/quads.txt, events Task 16).
+// blends (data/notices/quads.txt, events Task 16).
 namespace
 {
 using Client::Core::PixelSize;
@@ -50,7 +50,6 @@ void ExpectTheStatesOn(PixelSize screen)
         const auto ported = std::ranges::find_if(recorded, [&state, screen](const RecordedCase& one)
                                                  { return one.name == state.recordedAs && one.screen == screen; });
         ASSERT_NE(ported, recorded.end());
-        EXPECT_EQ(state.out, ported->handOff);
         rig.documents.list.ClearCommands();
         ASSERT_TRUE(Client::Tests::Show(rig, state));
         Client::Tests::ExpectNoWarning(rig.documents.sink);

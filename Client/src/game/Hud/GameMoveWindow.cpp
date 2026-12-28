@@ -12,7 +12,6 @@
 #include "Render/ScreenLayout.h"
 #include "Render/PackedColor.h"
 #include "Render/ReferenceScreen.h"
-#include "Render/SpriteBatch.h"
 #include "Render/Text/FontSet.h"
 #include "Render/Text/TextLayout.h"
 #include "Render/Text/TextStyle.h"
@@ -209,7 +208,7 @@ Core::Expected<MoveWindowTexts, std::string> TheWindowTexts(const Tables::TextTa
 void MeasureTheText(Ui::GameHudContext& context, std::string_view bytes)
 {
     const Render::Text::TextExtent extent = context.measure.Measure(context.hud.dcFont, bytes);
-    const Core::PixelSize screen = context.sprites.Screen();
+    const Core::PixelSize screen = context.canvas.area;
     context.hud.arrowsTextWidth = Render::Text::DesignX(extent.width, screen);
     context.hud.arrowsTextHeight = Render::Text::DesignY(extent.height, screen);
 }
@@ -252,7 +251,7 @@ MoveRow FillTheDestination(Ui::GameHudContext& context, const MoveWindowView& vi
 // 0x449062..0x44907a and 0x448fbd..0x449050: the window's size and the places of its columns.
 MoveWindowView PlacesOf(const Ui::GameHudContext& context, std::size_t destinations)
 {
-    const Render::ScreenLayout layout = Render::ScreenLayout::For(context.sprites.PixelScreen());
+    const Render::ScreenLayout layout = Render::ScreenLayout::For(context.canvas.screen);
     const MoveColumns columns = ColumnsOf(layout);
     MoveWindowView view;
     view.open = true;
@@ -375,9 +374,6 @@ Core::Expected<void, std::string> ShowTheMoveWindow(Ui::GameHudContext& context,
         return Core::Unexpected(std::move(view).Error());
     if (ports != nullptr && ports->show)
         ports->show(view.Value());
-    // 0x448fa0 ends white and without blend.
-    context.sprites.SetColor({1.0f, 1.0f, 1.0f, 1.0f});
-    context.sprites.SetBlend(Render::BlendMode::Opaque);
     return {};
 }
 } // namespace Client::Hud

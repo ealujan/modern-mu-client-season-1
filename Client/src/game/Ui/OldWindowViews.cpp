@@ -4,7 +4,6 @@
 #include "Core/Windows1252.h"
 #include "Render/Text/IGlyphRasterizer.h"
 #include "Render/PackedColor.h"
-#include "Render/SpriteBatch.h"
 #include "Render/Text/FontSet.h"
 #include "Render/Text/TextStyle.h"
 #include "Ui/ChatLog.h"
@@ -21,6 +20,7 @@
 #include "Ui/OldWindowBase.h"
 #include "Ui/OldWindowDraw.h"
 #include "Ui/OldWindowDrawParts.h"
+#include "Render/BlendMode.h"
 #include "Ui/OldWindows.h"
 
 #include <cstddef>
@@ -72,8 +72,8 @@ double HeightOf(const OldWindowDrawContext& context, std::string_view text)
 {
     if (text.empty())
         return 0.0;
-    const double height = static_cast<double>(context.measure.Measure(context.dcFont, text).height) /
-                          OldDraw::RatioY(context.sprites.Screen());
+    const double height =
+        static_cast<double>(context.measure.Measure(context.dcFont, text).height) / OldDraw::RatioY(context.screen);
     return text.front() == '\n' ? height / 2.0 : height;
 }
 
@@ -153,19 +153,6 @@ Render::BlendMode BlendAfterTheContent(const OldWindowContent& content)
     return Render::BlendMode::Alpha;
 }
 
-void LeaveTheBatchAfterTheWindow(Render::SpriteBatch& sprites, const OldWindowView& view)
-{
-    OldDraw::WhiteWithTexture(sprites);
-    if (view.frame.dim)
-        sprites.SetBlend(Render::BlendMode::Opaque);
-    else if (view.frame.titled)
-        // The title's line is an untextured rectangle in the alpha blend, which the buttons and the grip do not change.
-        sprites.SetBlendWithoutAlphaTest();
-    else
-        sprites.SetBlend(BlendAfterTheContent(view.content) == Render::BlendMode::Alpha ? Render::BlendMode::Alpha
-                                                                                        : Render::BlendMode::Opaque);
-}
-
 OldFrameView ShapeOfTheFrame(const OldWindowManager& manager, const OldWindow& window, const OldWindowDrawView& view)
 {
     const OldWindowBase& base = window.base;
@@ -199,7 +186,7 @@ Core::Expected<void, std::string> FinishTheFrame(OldFrameView& frame, const OldW
     context.textColors = Render::Text::TextColors{.text = frame.dim ? DimTitleColor : TitleColor};
     // 0x459c70(title, row, w - 0x32, 1, 0x100, 0, 0), with the DC's font.
     auto wrapped = Ui::WrapByWidth(window.frame.title.value_or(std::string()), context.measure, context.dcFont,
-                                   context.sprites.Screen(), window.base.width - TitleWrapCut, 1, 0);
+                                   context.screen, window.base.width - TitleWrapCut, 1, 0);
     if (!wrapped.HasValue())
         return Core::Unexpected(std::move(wrapped).Error());
     const std::string title = wrapped.Value().lines.empty() ? std::string() : wrapped.Value().lines[0];
