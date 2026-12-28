@@ -47,6 +47,11 @@
 // each ported drawing makes and the batch it leaves (data/front-end/quads.txt and handoff.txt), the presses and the
 // replies that make the scenes step (login-presses.txt and selection-presses.txt) and the create preview's viewport
 // (preview.txt), so the check outlives the ported drawing.
+namespace Client::Kernel
+{
+class WorldState;
+} // namespace Client::Kernel
+
 namespace Client::Tests
 {
 // The slots whose buffers the layouts read: the list's description line and the Esc window's line (op1_back3).
@@ -106,6 +111,8 @@ public:
     {
         m_lendsTheWorld = true;
     }
+    // The world the scene is lent, for a test to put in it what a server would.
+    [[nodiscard]] Kernel::WorldState& World();
     // Before Start: the scene draws no cursor, so that the batch the frame ends with is the one its windows leave.
     void WithoutTheCursor()
     {

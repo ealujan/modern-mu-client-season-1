@@ -1,5 +1,5 @@
-// The last step of the audit of step 6: every document of season1 is drawn by some audited frame. One test plays the
-// shortest script of each family on the game's and the front end's scenes, whose every frame is audited
+// The last step of the audit of step 6: every document of season1 is drawn by some audited frame. A test for each group
+// of families plays their shortest scripts on the game's and the front end's scenes, whose every frame is audited
 // (support/GuiAudit.h), with a ledger of the documents that drew (support/DocumentLedger.h).
 #include "Assets/TextureSets.h"
 #include "Chat/ChatBubbles.h"
@@ -14,8 +14,11 @@
 #include "Render/TextureSlot.h"
 #include "Session/CharacterStepHooks.h"
 #include "Ui/OldWindows.h"
+#include "Player/ItemSetState.h"
+#include "Render/PackedColor.h"
 #include "Protocol/Messenger/Letters.h"
 #include "Ui/PanelRegistry.h"
+#include "Ui/SlideBanner.h"
 #include "support/Bytes.h"
 #include "Input/InputEvent.h"
 #include "Input/Key.h"
@@ -23,6 +26,7 @@
 #include "Render/CanvasTransform.h"
 #include "Tables/GameData.h"
 #include "support/CastleScenes.h"
+#include "support/CharacterPackets.h"
 #include "support/CharacterScenes.h"
 #include "support/ChatScenes.h"
 #include "support/ChatScript.h"
@@ -79,10 +83,6 @@ constexpr Core::PixelSize Wide{1920, 1080};
 
 // The documents that no scene can show, each with the suite that draws it and why.
 const std::map<std::string, std::string, std::less<>> DrawnElsewhere{
-    {"ayuda-conjunto",
-     "tests/scenes/test_help_scenes.cpp (the ayuda-conjunto state): no short script here yet hovers a set's piece"},
-    {"globos-seleccion", "tests/gui/test_season1_selection.cpp: no audited front end frame draws the balloons"},
-    {"marquesina", "tests/scenes/test_chat_scenes.cpp: no short script here yet brings a slide onto the screen"},
     {"mantener", "tests/scenes/test_options_panel_scenes.cpp: it asks to keep a screen change, which needs the "
                  "client's settings, that no audited scene has"},
     {"carta-escribir", "tests/gui/test_season1_friends.cpp: writing a letter builds the hero's portrait from player "
@@ -243,6 +243,19 @@ void DrawTheKeypad()
     scene.End();
 }
 
+// The balloon over a character of the list, who stands in the world before the list arrives.
+void DrawTheBalloons()
+{
+    FrontEndScene scene(FrontEndScreen::Selection, Wide);
+    scene.LendTheWorld();
+    scene.Servers().LogIn();
+    scene.Start();
+    scene.World().Actors()[0].alive = true;
+    static_cast<void>(scene.Receive("list", CharacterListBytes({CharacterEntryFields{.slot = 0, .name = "Tejon"}})));
+    for (int frame = 0; frame < 3; ++frame)
+        scene.Run("front");
+}
+
 void DrawTheFrontEnd()
 {
     for (const auto reach : {&AtTheTypedAccount, &AtTheRejection, &AtTheLoginEscapeWindow, &AtTheCredits, &AtTheGroup})
@@ -261,6 +274,7 @@ void DrawTheFrontEnd()
         for (int frame = 0; frame < 3; ++frame)
             scene.Run("front");
     }
+    DrawTheBalloons();
     for (const FrontEndScreen loading : {FrontEndScreen::Loading, FrontEndScreen::WorldLoading})
     {
         FrontEndScene scene(loading, Wide);
@@ -512,6 +526,33 @@ void DrawTheHud()
               });
 }
 
+// The inventory's set window, as the mouse over a worn set's name leaves it, with one option in the list.
+void DrawTheSetWindow()
+{
+    InTheGame("set window",
+              [](GameScene& scene)
+              {
+                  Player::ItemSetState& sets = scene.Mutable().ItemSets();
+                  sets.byte9304 = 1;
+                  sets.list.count9348 = 1;
+                  scene.Mutable().Panels().inventory = 1;
+              });
+}
+
+// A notice sliding over the bar.
+void DrawTheSlide()
+{
+    InTheGame("slide",
+              [](GameScene& scene)
+              {
+                  Ui::SlideQueue& slide = scene.Mutable().Hud().slides.normal;
+                  slide.alpha = 205.0f;
+                  slide.x = 20;
+                  slide.color = Render::PackedColor{0xffffffffU};
+                  slide.text = "Saludos a todos";
+              });
+}
+
 void DrawTheChat()
 {
     InABody<ChatScriptScene> scene;
@@ -591,35 +632,104 @@ TEST(DocumentCoverageTest, TheLoginsCreditsAreDocumentsAlone)
     EXPECT_TRUE(ledger.Drawn().contains("creditos"));
 }
 
-TEST(DocumentCoverageTest, EveryDocumentOfSeason1IsDrawnByAnAuditedFrame)
+// The documents by family of scripts, one test each: together with DrawnElsewhere they are all of season1's
+// (TheFamiliesAreEveryDocumentOfSeason1).
+using Documents = std::vector<std::string_view>;
+
+const Documents FrontEndAndDialogDocuments{"aviso",          "barra",           "barra-entrada",
+                                           "barra-fondo",    "barra-frente",    "barra-medidores",
+                                           "cargando",       "cargando-mundo",  "crear",
+                                           "crear-fondo",    "creditos",        "cursor",
+                                           "dialogo-aviso",  "dialogo-caja",    "dialogo-menu",
+                                           "dialogo-mezcla", "dialogo-paneles", "dialogo-pregunta",
+                                           "entrada",        "entrada-textos",  "globos-seleccion",
+                                           "menu",           "mover",           "seleccion",
+                                           "servidores"};
+const Documents WindowDocuments{
+    "acuerdo", "agregar-amigo", "amigos",          "amigos-barra",  "avisos-centro",  "baul",         "caja",
+    "caos",    "carta-leer",    "carta-retrato",   "charla",        "chat",           "chat-entrada", "comercio",
+    "duelo",   "entrenador",    "entrenador-caja", "gremio-cargos", "guerra",         "inventario",   "lista-ventanas",
+    "marco",   "mensajes",      "teclado",         "tienda",        "tienda-personal"};
+const Documents HudAndHelpDocuments{
+    "avisos-heroe", "ayuda-conjunto",  "ayuda-habilidad", "ayuda-objeto",   "ayudas",     "carteles",
+    "comandos",     "danio",           "duelo-marcador",  "estados",        "globos",     "gremio",
+    "gremio-crear", "grillas-numeros", "grupo",           "grupo-lista",    "grupo-vida", "inventario-numeros",
+    "macro",        "marquesina",      "mascota",         "mascota-cuervo", "misiones",   "nombres",
+    "opciones",     "personaje",       "textos-del-mundo"};
+const Documents EventAndSiegeDocuments{
+    "asedio-arma",          "asedio-caza",     "asedio-habilidad", "asedio-habilidad-ayuda",
+    "asedio-interruptores", "asedio-minimapa", "asedio-puerta",    "asedio-registro",
+    "asedio-reloj",         "asedio-senior",   "barras-de-vida",   "cartel-del-mapa",
+    "castillo-de-sangre",   "crywolf",         "crywolf-contrato", "evento-cuenta",
+    "evento-puntos",        "evento-tiempo",   "fichas",           "plaza-del-diablo"};
+
+void ExpectDrawn(const DocumentLedger& ledger, const Documents& documents)
+{
+    for (const std::string_view document : documents)
+        EXPECT_TRUE(ledger.Drawn().contains(document)) << document << ".rml: no audited frame drew it";
+    for (const auto& [document, reason] : DrawnElsewhere)
+        EXPECT_FALSE(ledger.Drawn().contains(document)) << document << " is drawn by a scene now: " << reason;
+}
+
+TEST(DocumentCoverageTest, TheFrontEndAndTheDialogsDrawTheirDocuments)
+{
+    DocumentLedger ledger;
+    DrawTheFrontEnd();
+    DrawTheDialogs();
+
+    ExpectDrawn(ledger, FrontEndAndDialogDocuments);
+}
+
+TEST(DocumentCoverageTest, TheWindowsDrawTheirDocuments)
 {
     DocumentLedger ledger;
     DrawTheChat();
-    DrawTheFrontEnd();
-    DrawTheDialogs();
     DrawTheShopWindows();
     DrawTheKeypad();
-    DrawTheHud();
-    DrawTheHelps();
-    DrawTheStackedItems();
-    DrawTheNames();
     DrawTheGuildsBusiness();
     DrawTheWindowList();
-    DrawTheSiegeSkillsHelp();
+    DrawTheOldWindows();
+
+    ExpectDrawn(ledger, WindowDocuments);
+}
+
+TEST(DocumentCoverageTest, TheHudAndTheHelpsDrawTheirDocuments)
+{
+    DocumentLedger ledger;
+    DrawTheHud();
+    DrawTheSlide();
+    DrawTheHelps();
+    DrawTheSetWindow();
+    DrawTheStackedItems();
+    DrawTheNames();
     DrawTheCharacterWindows();
     DrawTheGuildAndTheParty();
-    DrawTheOldWindows();
+
+    ExpectDrawn(ledger, HudAndHelpDocuments);
+}
+
+TEST(DocumentCoverageTest, TheEventsAndTheSiegeDrawTheirDocuments)
+{
+    DocumentLedger ledger;
+    DrawTheSiegeSkillsHelp();
     DrawTheLabelsAndTheWorld();
+
+    ExpectDrawn(ledger, EventAndSiegeDocuments);
+}
+
+TEST(DocumentCoverageTest, TheFamiliesAreEveryDocumentOfSeason1)
+{
+    std::set<std::string, std::less<>> listed;
+    for (const Documents* family :
+         {&FrontEndAndDialogDocuments, &WindowDocuments, &HudAndHelpDocuments, &EventAndSiegeDocuments})
+        listed.insert(family->begin(), family->end());
+    for (const auto& [document, reason] : DrawnElsewhere)
+        EXPECT_TRUE(listed.insert(document).second) << document << " is in a family and drawn elsewhere";
 
     const std::set<std::string, std::less<>> documents =
         DocumentsOf(RepoDataDir().parent_path() / "Interface" / "skins" / "season1");
+
     ASSERT_GT(documents.size(), 80u);
-    for (const std::string& document : documents)
-    {
-        EXPECT_TRUE(DrawnElsewhere.contains(document) || ledger.Drawn().contains(document))
-            << document << ".rml: no audited frame drew it";
-    }
-    for (const auto& [document, reason] : DrawnElsewhere)
-        EXPECT_FALSE(ledger.Drawn().contains(document)) << document << " is drawn by a scene now: " << reason;
+    EXPECT_EQ(listed, documents);
 }
 } // namespace
