@@ -155,10 +155,6 @@ Ui::GameHudContext HudContextOf(GameFrame& frame, const Kernel::GameProjection* 
     return hud;
 }
 
-// 0x49a1d0 and 0x498800 → 0x497c10: the letters' portrait, with SceneContext::worldEntry's set, the models (the
-// character's and, for the helper, the world's) and the frame's things.
-// Without the set or the models, none: the portrait in view stops. A pose that cannot be published goes to
-// `poseFailure`.
 // The portrait's 2D pieces on the old windows' canvas, where the scene has their documents.
 std::function<std::optional<Kernel::LayoutBox>(const Ui::LetterPortraitView&)> PortraitPiecesOf(GameFrame& frame)
 {
@@ -172,6 +168,10 @@ std::function<std::optional<Kernel::LayoutBox>(const Ui::LetterPortraitView&)> P
     };
 }
 
+// 0x49a1d0 and 0x498800 → 0x497c10: the letters' portrait, with SceneContext::worldEntry's set, the models (the
+// character's and, for the helper, the world's) and the frame's things.
+// Without the set or the models, none: the portrait in view stops. A pose that cannot be published goes to
+// `poseFailure`.
 std::optional<Messenger::LetterPortraitDraw> LetterPortraitDrawOf(GameInterface& ui,
                                                                   std::optional<std::string>& poseFailure)
 {

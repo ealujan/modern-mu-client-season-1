@@ -49,8 +49,8 @@ using Client::Core::PixelSize;
 using Client::Input::Key;
 using Client::Tests::Click;
 using Client::Tests::EdgeControl;
-using Client::Tests::EdgePress;
 using Client::Tests::FirstCharacter;
+using Client::Tests::FrontEndEdgePress;
 using Client::Tests::FrontEndPress;
 using Client::Tests::FrontEndScene;
 using Client::Tests::FrontEndScreen;
@@ -317,7 +317,7 @@ std::vector<std::string> TheSelectionEntries()
 struct EdgeRun
 {
     EdgeControl control;
-    std::vector<EdgePress> presses;
+    std::vector<FrontEndEdgePress> presses;
 };
 
 std::vector<EdgeRun> RunTheEdges(const std::vector<EdgeControl>& controls)
@@ -345,7 +345,7 @@ std::vector<std::string> EdgeLines(const std::vector<EdgeRun>& runs)
     std::vector<std::string> lines;
     for (const EdgeRun& run : runs)
     {
-        for (const EdgePress& press : run.presses)
+        for (const FrontEndEdgePress& press : run.presses)
             lines.push_back(std::format("edge {} {}: {}", run.control.name, press.where, press.line));
     }
     return lines;
@@ -356,11 +356,11 @@ void ExpectEachInsideToDifferFromEachOutside(const std::vector<EdgeRun>& runs)
     for (const EdgeRun& run : runs)
     {
         ASSERT_EQ(run.presses.size(), 8u) << run.control.name;
-        for (const EdgePress& inside : run.presses)
+        for (const FrontEndEdgePress& inside : run.presses)
         {
             if (!inside.inside)
                 continue;
-            for (const EdgePress& outside : run.presses)
+            for (const FrontEndEdgePress& outside : run.presses)
             {
                 if (outside.inside)
                     continue;

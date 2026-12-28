@@ -1,7 +1,7 @@
-#include "Kernel/WindowLayouts.h"
 #include "Ui/LetterWindows.h"
 
 #include "Core/Expected.h"
+#include "Kernel/WindowLayouts.h"
 #include "Render/PackedColor.h"
 #include "Render/ReferenceScreen.h"
 #include "Render/Text/IGlyphRasterizer.h"

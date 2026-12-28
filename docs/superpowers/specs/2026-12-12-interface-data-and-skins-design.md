@@ -198,7 +198,7 @@ Each step is a small PR stacked on the one before; he merges.
 | 3 | The options panel: its model, intents, season1 document, the config writer; both old options windows retired | the approved panel, in the game and at login |
 | 4 | The bar in season1: model, intents, document; its ported drawing deleted | identical to today |
 | 5 | The guide and the example skin (pictures first) | the example skin, when he picks it |
-| 6 | The rest by family, in the copy's order: inventory and grids; character; shop, vault, trade and chaos; party, guild and friends; chat, notices and balloons; tooltips; dialogs; events and siege; login, selection and loading. Two PRs each: one splits the model from the drawing (no visible change), one adds the document and deletes the ported drawing. What is drawn over the world (names, health bars, damage numbers, world texts, the cursor, the map banner) comes last | identical, family by family |
+| 6 | The rest by family, in the copy's order: inventory and grids; character; shop, vault, trade and chaos; party, guild and friends; chat, notices and balloons; tooltips; dialogs; events and siege; login, selection and loading. Two PRs each: one splits the model from the drawing (no visible change), one adds the document and deletes the ported drawing. What is drawn over the world (names, health bars, damage numbers, world texts, the cursor, the map banner) comes last | identical, family by family. Every family is drawn by documents (2026-12-28); the step is not closed (ADR 0036, "Step 6, the closing") |
 
 ## Testing
 

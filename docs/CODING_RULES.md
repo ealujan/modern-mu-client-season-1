@@ -155,6 +155,9 @@ module is a folder of its library, and a new file joins by its folder. The game 
   sees SDL's headers, and only who calls SDL links it. CI checks who defines each one.
 - **One binary:** `-DMU_MONOLITHIC=ON` builds the five libraries static and the macros expand to
   nothing. CI builds that shape in its Release job.
+- **The interface is drawn by documents** (ADR 0036): the game fills a view and a skin's document in
+  `Client/assets/Interface/skins/` draws it. A file of `game/` names `Render::SpriteBatch` or
+  `Render::Frame::ITextDrawer` only with its row in `Client/tools/architecture/ported-drawing.tsv`, which CI checks.
 
 ## 6. Una clase por archivo
 

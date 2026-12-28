@@ -4,6 +4,7 @@
 #include "Core/PixelSize.h"
 #include "Data/Textures/Sampling.h"
 #include "Gui/GuiHost.h"
+#include "Gui/GuiMerge.h"
 #include "Gui/GuiTextures.h"
 #include "Render/GuiDrawList.h"
 #include "Render/SpriteVertex.h"
@@ -15,6 +16,7 @@
 #include <RmlUi/Core/Types.h>
 #include <RmlUi/Core/Vertex.h>
 
+#include <glm/common.hpp>
 #include <glm/ext/vector_float2.hpp>
 #include <glm/ext/vector_float4.hpp>
 #include <glm/ext/vector_int2.hpp>
@@ -51,6 +53,30 @@ Render::GuiVertex ToGuiVertex(const Rml::Vertex& vertex, const Render::Color* co
                              .uv = {vertex.tex_coord.x, vertex.tex_coord.y}};
 }
 
+// Each with its own color in `colors`, if it has one there.
+std::vector<Render::GuiVertex> ToGuiVertices(Rml::Span<const Rml::Vertex> vertices,
+                                             std::span<const Render::Color> colors)
+{
+    std::vector<Render::GuiVertex> converted;
+    converted.reserve(vertices.size());
+    for (std::size_t index = 0; index < vertices.size(); ++index)
+    {
+        converted.push_back(ToGuiVertex(vertices[index], index < colors.size() ? &colors[index] : nullptr));
+    }
+    return converted;
+}
+
+std::vector<std::uint32_t> ToGuiIndices(Rml::Span<const int> indices)
+{
+    std::vector<std::uint32_t> converted;
+    converted.reserve(indices.size());
+    for (const int index : indices)
+    {
+        converted.push_back(static_cast<std::uint32_t>(index));
+    }
+    return converted;
+}
+
 std::optional<Render::TextureSlot> SlotOf(Rml::TextureHandle texture)
 {
     if (texture == 0)
@@ -71,11 +97,31 @@ void GuiRenderInterface::Enter(WindowId window, Render::GuiDrawList* list, glm::
     m_offset = offset;
 }
 
+void GuiRenderInterface::MergeTheDraws()
+{
+    if (m_window.has_value() && m_list != nullptr)
+    {
+        m_merge = &m_merges[*m_window];
+        m_merge->Begin();
+    }
+}
+
 void GuiRenderInterface::Leave()
 {
+    if (m_merge != nullptr)
+    {
+        m_merge->DrawInto(*m_list);
+        m_merge->End();
+        m_merge = nullptr;
+    }
     m_window.reset();
     m_list = nullptr;
     m_offset = {};
+}
+
+void GuiRenderInterface::ForgetTheMerge(WindowId window)
+{
+    m_merges.erase(window);
 }
 
 const Render::GuiDrawList* GuiRenderInterface::Filling() const
@@ -154,13 +200,24 @@ void GuiRenderInterface::RenderGeometry(Rml::CompiledGeometryHandle geometry, Rm
     {
         return;
     }
+    const glm::vec2 at = glm::vec2{translation.x, translation.y} + glm::vec2{m_offset};
+    if (m_merge != nullptr)
+    {
+        if (m_blend == Render::GuiBlend::Premultiplied)
+        {
+            AddToTheMerge(geometry, found->second, at, SlotOf(texture));
+            return;
+        }
+        // The ported 2D's draws are not joined: they go over what came before them.
+        m_merge->DrawInto(*m_list);
+    }
     if (found->second.list != m_list)
     {
         MoveTo(*m_list, found->second);
     }
     m_list->Draw(Render::GuiDrawCommand{
         .mesh = found->second.mesh,
-        .translation = glm::vec2{translation.x, translation.y} + glm::vec2{m_offset},
+        .translation = at,
         .texture = SlotOf(texture),
         .scissor = Scissor(),
         .blend = m_blend,
@@ -173,6 +230,10 @@ void GuiRenderInterface::ReleaseGeometry(Rml::CompiledGeometryHandle geometry)
     if (found == m_geometry.end())
     {
         return;
+    }
+    if (m_merge != nullptr && m_merge->Holds(geometry))
+    {
+        m_merge->DrawInto(*m_list);
     }
     if (found->second.list != nullptr)
     {
@@ -256,6 +317,13 @@ bool GuiRenderInterface::StillToDraw(Render::TextureSlot slot) const
             lists.insert(geometry.list);
         }
     }
+    for (const auto& [window, merge] : m_merges)
+    {
+        if (merge.List() != nullptr)
+        {
+            lists.insert(merge.List());
+        }
+    }
     return std::ranges::any_of(lists, [slot](const Render::GuiDrawList* list) { return list->Uses(slot); });
 }
 
@@ -275,21 +343,33 @@ void GuiRenderInterface::MoveTo(Render::GuiDrawList& list, Geometry& geometry)
     {
         geometry.list->ReleaseMesh(geometry.mesh);
     }
-    std::vector<Render::GuiVertex> vertices;
-    vertices.reserve(geometry.vertices.size());
-    for (std::size_t index = 0; index < geometry.vertices.size(); ++index)
-    {
-        const bool own = index < geometry.colors.size();
-        vertices.push_back(ToGuiVertex(geometry.vertices[index], own ? &geometry.colors[index] : nullptr));
-    }
-    std::vector<std::uint32_t> indices;
-    indices.reserve(geometry.indices.size());
-    for (const int index : geometry.indices)
-    {
-        indices.push_back(static_cast<std::uint32_t>(index));
-    }
-    geometry.mesh = list.AddMesh(std::move(vertices), std::move(indices));
+    geometry.mesh = list.AddMesh(ToGuiVertices(geometry.vertices, geometry.colors), ToGuiIndices(geometry.indices));
     geometry.list = &list;
+}
+
+void GuiRenderInterface::AddToTheMerge(std::uint64_t handle, Geometry& geometry, glm::vec2 at,
+                                       std::optional<Render::TextureSlot> texture)
+{
+    if (geometry.joinedVertices.empty() && !geometry.vertices.empty())
+    {
+        geometry.joinedVertices = ToGuiVertices(geometry.vertices, geometry.colors);
+        geometry.joinedIndices = ToGuiIndices(geometry.indices);
+        geometry.least = geometry.joinedVertices.front().position;
+        geometry.most = geometry.least;
+        for (const Render::GuiVertex& vertex : geometry.joinedVertices)
+        {
+            geometry.least = glm::min(geometry.least, vertex.position);
+            geometry.most = glm::max(geometry.most, vertex.position);
+        }
+    }
+    m_merge->Add({.geometry = handle,
+                  .vertices = geometry.joinedVertices,
+                  .indices = geometry.joinedIndices,
+                  .least = geometry.least,
+                  .most = geometry.most,
+                  .at = at,
+                  .texture = texture,
+                  .scissor = Scissor()});
 }
 
 std::optional<Render::GuiScissor> GuiRenderInterface::Scissor() const
