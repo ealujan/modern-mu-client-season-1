@@ -1,5 +1,6 @@
 #include "Gui/Season1/MuNames.h"
 
+#include "Core/Windows1252BestFit.h"
 #include "Gui/GuiContext.h"
 #include "Gui/Season1/LabelList.h"
 #include "Gui/Season1/Season1Attributes.h"
@@ -73,6 +74,12 @@ Rml::Mesh PlateOf(float width, float rows, float fade, Rml::ColourbPremultiplied
 } // namespace
 
 MuNames::MuNames(const Rml::String& tagName) : Rml::Element(tagName) {}
+
+bool MuNames::SameButThePages(const Look& one, Look other)
+{
+    other.versions = one.versions;
+    return one == other;
+}
 
 void MuNames::OnAttributeChange(const Rml::ElementAttributes& changed)
 {
@@ -200,12 +207,13 @@ void MuNames::AskForTheLetters(std::vector<KindLook>& looks, Rml::RenderManager&
     std::set<Rml::FontFaceHandle> asked;
     for (const ListedLabel& label : m_labels)
     {
-        if (m_drawn.contains(KeyOf(label)))
+        const auto found = std::ranges::find(looks, label.kind, &KindLook::kind);
+        const Look& look = found != looks.end() ? found->look : looks.front().look;
+        if (const auto drawn = m_drawn.find(KeyOf(label));
+            drawn != m_drawn.end() && SameButThePages(drawn->second.look, look))
         {
             continue;
         }
-        const auto found = std::ranges::find(looks, label.kind, &KindLook::kind);
-        const Look& look = found != looks.end() ? found->look : looks.front().look;
         if (const Rml::FontFaceHandle face = look.faces[WeightOf(label)]; face != 0)
         {
             static_cast<void>(fonts.GetStringWidth(face, label.text, Shaping()));
@@ -235,7 +243,8 @@ MuNames::Drawn& MuNames::DrawnOf(const ListedLabel& label, const Look& look, Ren
         return drawn;
     }
     drawn.look = look;
-    const std::optional<std::string> gameText = Windows1252Of(*this, label.text);
+    // Only to measure it: the skin's letters may have some that the game's do not.
+    const std::optional<std::string> gameText = Core::EncodeWindows1252Xp(label.text);
     const Render::Text::TextExtent box = game.Measure(label.font, gameText.value_or(std::string()));
     drawn.boxWidth = static_cast<float>(box.width) * look.canvas.magnification;
     Rml::FontEngineInterface& fonts = *Rml::GetFontEngineInterface();
@@ -252,8 +261,9 @@ MuNames::Drawn& MuNames::DrawnOf(const ListedLabel& label, const Look& look, Ren
     {
         drawn.letters.push_back({.geometry = render.MakeGeometry(std::move(mesh.mesh)), .texture = mesh.texture});
     }
-    drawn.plate = render.MakeGeometry(
-        PlateOf(static_cast<float>(width), look.rows, look.fade, look.plate.ToPremultiplied(look.opacity)));
+    drawn.plate = width > 0 ? render.MakeGeometry(PlateOf(static_cast<float>(width), look.rows, look.fade,
+                                                          look.plate.ToPremultiplied(look.opacity)))
+                            : Rml::Geometry{};
     return drawn;
 }
 } // namespace Client::Gui

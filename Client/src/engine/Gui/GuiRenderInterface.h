@@ -47,7 +47,7 @@ public:
     // window whose document asks for it.
     void MergeTheDraws();
     void Leave();
-    // `window` is closed: what was kept of its joined draws is released.
+    // `window` is closed or does not join its draws: what was kept of them is released.
     void ForgetTheMerge(WindowId window);
     // The list the geometry is being drawn into, between Enter and Leave: none outside, or for an Enter without one.
     [[nodiscard]] const Render::GuiDrawList* Filling() const;
