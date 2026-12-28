@@ -17,12 +17,16 @@
 #include "Protocol/Messenger/Letters.h"
 #include "Ui/PanelRegistry.h"
 #include "support/Bytes.h"
+#include "Input/InputEvent.h"
+#include "Input/Key.h"
+#include "Quests/QuestState.h"
+#include "Render/CanvasTransform.h"
+#include "Tables/GameData.h"
 #include "support/CastleScenes.h"
 #include "support/CharacterScenes.h"
 #include "support/ChatScenes.h"
 #include "support/ChatScript.h"
 #include "support/DialogPresses.h"
-#include "support/DialogScenes.h"
 #include "support/DocumentLedger.h"
 #include "support/EventMaps.h"
 #include "support/EventScenes.h"
@@ -43,6 +47,7 @@
 #include <array>
 #include <cstddef>
 #include <cstdint>
+#include <functional>
 #include <map>
 #include <optional>
 #include <set>
@@ -347,8 +352,8 @@ std::vector<std::byte> LetterBody()
     const std::vector<std::byte> head = Bytes({0xc2, 0, Size, 0xc7, 1, 0, 1, 0, 0x20});
     std::ranges::copy(head, packet.begin());
     std::fill_n(packet.begin() + 9, Protocol::Messenger::PortraitEquipmentSize, std::byte{0xff});
-    for (const std::size_t at : {8, 9, 10, 15})
-        packet[9 + at] = std::byte{0};
+    for (const int at : {8, 9, 10, 15})
+        packet[static_cast<std::size_t>(9 + at)] = std::byte{0};
     packet[9 + 8] = std::byte{0xf8};
     packet[9 + 11] = std::byte{0xf0};
     packet[0x1a] = std::byte{0x0f};
@@ -376,9 +381,10 @@ void DrawTheOldWindows()
 void DrawTheHelps()
 {
     InTheGame("F1",
-              [](GameScene& scene) {
-                  static_cast<void>(
-                      scene.Play({.gesture = Gesture::Key, .reference = {320.0f, 100.0f}, .key = Input::Key::F1}));
+              [](GameScene& scene)
+              {
+                  static_cast<void>(scene.Play(
+                      {.gesture = Gesture::Key, .reference = {320.0f, 100.0f}, .key = Input::Key::F1, .note = ""}));
               });
     InTheGame("skill",
               [](GameScene& scene)
@@ -386,7 +392,7 @@ void DrawTheHelps()
                   constexpr std::uint8_t Skill = 1;
                   scene.Mutable().OwnCharacter().SetSkillAt(0, Skill);
                   scene.Mutable().OwnCharacter().byte6a = 1;
-                  static_cast<void>(scene.Play({.gesture = Gesture::Hover, .reference = {320.0f, 462.0f}}));
+                  static_cast<void>(scene.Play({.gesture = Gesture::Hover, .reference = {320.0f, 462.0f}, .note = ""}));
               });
     InTheGame("options", [](GameScene& scene) { scene.Mutable().GameUi().optionsRequested = true; });
 }
@@ -406,7 +412,8 @@ void DrawTheStackedItems()
     static_cast<void>(
         scene.Play({.gesture = Gesture::Hover,
                     .canvas = Render::Canvas::Right,
-                    .reference = {static_cast<float>(place.left) + 10.0f, static_cast<float>(place.top) + 10.0f}}));
+                    .reference = {static_cast<float>(place.left) + 10.0f, static_cast<float>(place.top) + 10.0f},
+                    .note = ""}));
     scene.End();
 }
 
@@ -433,8 +440,8 @@ void DrawTheWindowList()
                   for (const std::int32_t x : {40, 200, 340})
                       OpenAChatIn(scene.Mutable(), x, 80, 1, 3);
                   scene.Frames("chats");
-                  static_cast<void>(
-                      scene.Play({.gesture = Gesture::Key, .reference = {5.0f, 5.0f}, .key = Input::Key::F5}));
+                  static_cast<void>(scene.Play(
+                      {.gesture = Gesture::Key, .reference = {5.0f, 5.0f}, .key = Input::Key::F5, .note = ""}));
               });
 }
 
@@ -479,7 +486,8 @@ void DrawTheSiegeSkillsHelp()
         scene.Clear();
         state.open(scene);
         for (const Render::Canvas canvas : {Render::Canvas::Hud, Render::Canvas::LeftTop, Render::Canvas::Left})
-            static_cast<void>(scene.Play({.gesture = Gesture::Hover, .canvas = canvas, .reference = {34.0f, 16.0f}}));
+            static_cast<void>(
+                scene.Play({.gesture = Gesture::Hover, .canvas = canvas, .reference = {34.0f, 16.0f}, .note = ""}));
     }
     scene.End();
 }
@@ -530,7 +538,8 @@ public:
         for (std::size_t index = frame.sceneEnd.value_or(0); index < frame.events.size(); ++index)
         {
             const FrameEvent& event = frame.events[index];
-            sands += event.kind == FrameEvent::Kind::Quad && event.texture && IsASand(*event.texture) ? 1 : 0;
+            sands += event.kind == FrameEvent::Kind::Quad && event.texture && IsASand(*event.texture) ? std::size_t{1}
+                                                                                                      : std::size_t{0};
         }
         return sands;
     }
@@ -607,8 +616,8 @@ TEST(DocumentCoverageTest, EveryDocumentOfSeason1IsDrawnByAnAuditedFrame)
     ASSERT_GT(documents.size(), 80u);
     for (const std::string& document : documents)
     {
-        if (!DrawnElsewhere.contains(document))
-            EXPECT_TRUE(ledger.Drawn().contains(document)) << document << ".rml: no audited frame drew it";
+        EXPECT_TRUE(DrawnElsewhere.contains(document) || ledger.Drawn().contains(document))
+            << document << ".rml: no audited frame drew it";
     }
     for (const auto& [document, reason] : DrawnElsewhere)
         EXPECT_FALSE(ledger.Drawn().contains(document)) << document << " is drawn by a scene now: " << reason;
