@@ -414,10 +414,11 @@ protected:
         m_grown = true;
         const std::filesystem::path folder = m_folder.Path() / "skins" / "season1";
         std::filesystem::create_directories(folder);
-        std::ofstream(folder / "prueba.rml") << "<rml><head><style>body { width: 1024dp; height: 768dp; } "
-                                                "mu-img, mu-text, mu-button { position: absolute; display: block; }"
-                                                "</style></head><body data-model=\"prueba\">"
-                                             << body << "</body></rml>";
+        std::ofstream(folder / "prueba.rml", std::ios::binary)
+            << "<rml><head><style>body { width: 1024dp; height: 768dp; } "
+               "mu-img, mu-text, mu-button { position: absolute; display: block; }"
+               "</style></head><body data-model=\"prueba\">"
+            << body << "</body></rml>";
         if (!CreateHost(screen, m_skins))
         {
             return false;
@@ -488,7 +489,8 @@ protected:
 
     void WriteDocument(std::string_view body) const
     {
-        std::ofstream file(m_folder.Path() / DocumentName);
+        // Binary: in text mode Windows writes a carriage return before the line ends of a labels attribute.
+        std::ofstream file(m_folder.Path() / DocumentName, std::ios::binary);
         file << "<rml><head><style>body { width: 640dp; height: 480dp; } "
                 "mu-img, mu-text, mu-rect, mu-number, mu-help, mu-frame, mu-glyphs { position: absolute; display: "
                 "block; }"
