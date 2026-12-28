@@ -10,6 +10,7 @@
 #include "Ui/OldWindowBase.h"
 #include "Ui/OldWindowDraw.h"
 #include "Ui/OldWindowDrawParts.h"
+#include "support/PortedOldEdit.h"
 #include "support/RecordingTextDrawer.h"
 
 #include <gtest/gtest.h>
@@ -203,18 +204,12 @@ TEST_F(OldControlViewsTest, AButtonsLabelIsCentredAsToday)
     }
 }
 
-// The view holds UTF-8; the drawing gives the game's bytes (one for the accent) to the text.
-TEST_F(OldControlViewsTest, TheShownButtonDrawsItsLabelInTheGamesBytes)
+// The view holds UTF-8.
+TEST_F(OldControlViewsTest, TheShownButtonsViewHoldsItsLabelInUtf8)
 {
     m_sprites.Begin(Screen640);
     const OldButtonView view = ViewOfTheButton(Button("Posici\xf3n"), Context(), {});
-    ASSERT_EQ(view.label, "Posici\xc3\xb3n");
-
-    OldDraw::DrawTheShownButton(m_sprites, m_text, m_dcFont, view);
-
-    ASSERT_EQ(m_text.texts.size(), 1U);
-    EXPECT_EQ(m_text.texts[0].text, "Posici\xf3n");
-    EXPECT_EQ(m_text.texts[0].x, view.labelLeft);
+    EXPECT_EQ(view.label, "Posici\xc3\xb3n");
 }
 
 TEST_F(OldControlViewsTest, APressedButtonsLabelGoesOneDownAndOneRight)
@@ -276,49 +271,8 @@ TEST_F(OldControlViewsTest, AButtonIsEncimaWithTheMouseOverItAndNormalWithout)
     EXPECT_EQ(over.height, ButtonHeight);
 }
 
-// DrawTheListBar is the fill and the drawing from it, in one: the same quads.
-TEST_F(OldControlViewsTest, TheBarDrawnFromItsFrameIsTheBarDraw)
-{
-    OldList drawn = List();
-    OldList filled = List();
-    drawn.scroll = filled.scroll = 9;
-    OldWindowDrawView view;
-    view.leftClick = true;
-    view.mouseX = ListX + ListWidth - 12 + 5;
-    view.mouseY = ListY - 12 + 5;
-
-    OldDraw::DrawTheListBar(m_sprites, drawn, ListSize, view);
-    const std::size_t count = m_sprites.Vertices().size();
-    const OldListFrame frame = FrameOfTheList(filled, ListSize, view);
-    OldDraw::DrawTheListFrame(m_sprites, frame);
-
-    ASSERT_GT(count, 0u);
-    ASSERT_EQ(m_sprites.Vertices().size(), 2 * count);
-    EXPECT_TRUE(SameVertices(m_sprites.Vertices().first(count), m_sprites.Vertices().last(count)));
-    EXPECT_EQ(drawn.thumbY, filled.thumbY);
-}
-
-// The temporary drawings draw from views only: drawing a frame again places nothing and puts the same quads.
-TEST_F(OldControlViewsTest, DrawingAFrameTwiceWritesNothing)
-{
-    OldList list = List();
-    list.scroll = 9;
-    const OldListFrame frame = FrameOfTheList(list, ListSize, {});
-    const float thumb = list.thumbY;
-    // A later fill's change to the list is not undone nor repeated by the drawing.
-    list.scroll = 20;
-
-    OldDraw::DrawTheListFrame(m_sprites, frame);
-    const std::size_t count = m_sprites.Vertices().size();
-    OldDraw::DrawTheListFrame(m_sprites, frame);
-
-    EXPECT_EQ(list.thumbY, thumb);
-    ASSERT_EQ(m_sprites.Vertices().size(), 2 * count);
-    EXPECT_TRUE(SameVertices(m_sprites.Vertices().first(count), m_sprites.Vertices().last(count)));
-}
-
 // The field's blink counts the draws (+0x80): the fill counts it once, however many times the view is drawn, and
-// DrawTheOldEdit (the fill and the draw) counts it as it always did.
+// the ported fill and draw (support/PortedOldEdit.h) count it as they always did.
 TEST_F(OldControlViewsTest, AFieldFilledOnceAndDrawnTwiceCountsOneDraw)
 {
     OldEdit edit;
@@ -330,9 +284,9 @@ TEST_F(OldControlViewsTest, AFieldFilledOnceAndDrawnTwiceCountsOneDraw)
     edit.text.SetCursor(3);
 
     const EditView shown = ViewOfTheEdit(edit, true, Context());
-    OldDraw::DrawTheShownEdit(Context(), edit, shown, true);
+    Client::Tests::DrawTheShownEdit(Context(), edit, shown, true);
     const std::size_t count = m_sprites.Vertices().size();
-    OldDraw::DrawTheShownEdit(Context(), edit, shown, true);
+    Client::Tests::DrawTheShownEdit(Context(), edit, shown, true);
 
     EXPECT_EQ(edit.draws, 1);
     EXPECT_EQ(shown.caretColumn, 3);
@@ -351,10 +305,10 @@ TEST_F(OldControlViewsTest, TheEditDrawIsTheFillAndTheDrawingFromIt)
     first.text.SetCursor(3);
     OldEdit second = first;
 
-    OldDraw::DrawTheOldEdit(Context(), first, true);
+    Client::Tests::DrawTheOldEdit(Context(), first, true);
     const std::size_t count = m_sprites.Vertices().size();
     const EditView shown = ViewOfTheEdit(second, true, Context());
-    OldDraw::DrawTheShownEdit(Context(), second, shown, true);
+    Client::Tests::DrawTheShownEdit(Context(), second, shown, true);
 
     EXPECT_EQ(first.draws, 1);
     EXPECT_EQ(second.draws, 1);

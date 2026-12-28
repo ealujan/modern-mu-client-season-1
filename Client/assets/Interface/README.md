@@ -77,7 +77,7 @@ Algunas ventanas son **una familia**: varios `.rml` que el juego abre juntos.
 | `commands` | `comandos` | los comandos |
 | `duel` | `duelo-marcador`, `duelo` | el duelo |
 | `guild` | `guerra`, `gremio`, `gremio-crear`, `gremio-cargos` | el clan (guild) |
-| `oldWindows` | `marco`, `amigos`, `charla`, `carta-leer`, `carta-escribir`, `agregar-amigo`, `caja`, `lista-ventanas`, `amigos-barra` | los amigos, el chat y las cartas |
+| `oldWindows` | `marco`, `amigos`, `charla`, `carta-leer`, `carta-escribir`, `carta-retrato`, `agregar-amigo`, `caja`, `lista-ventanas`, `amigos-barra` | los amigos, el chat y las cartas |
 | `chatLog`, `chatInput` | `chat`, `chat-entrada` | el chat: los mensajes y el renglón donde se escribe, una familia cada uno |
 | `messages` | `avisos-centro`, `mensajes` | los avisos del centro y los mensajes de arriba |
 | `heroNotices` | `estados`, `avisos-heroe`, `macro` | los íconos de estado, los avisos del héroe y el tiempo del macro |

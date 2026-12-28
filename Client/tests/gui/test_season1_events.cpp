@@ -1,6 +1,7 @@
 #include "Core/PixelSize.h"
 #include "Gui/SkinFiles.h"
 #include "Events/EventWindowView.h"
+#include "support/PortedOldEdit.h"
 #include "support/BarArt.h"
 #include "support/EventDocuments.h"
 #include "support/EventScenes.h"
@@ -176,7 +177,7 @@ void ExpectTheFieldAsTheEdit(const EditCase& one, Events::EventChipView view, Co
     view.field = Ui::ViewOfTheEdit(edit, true, drawing);
     ASSERT_EQ(view.field->caretColumn >= 0, one.caretOn) << view.field->caretColumn;
     ASSERT_EQ(view.field->firstColumn > 0, one.scrolled) << view.field->firstColumn;
-    Ui::OldDraw::DrawTheShownEdit(drawing, edit, *view.field, true);
+    Client::Tests::DrawTheShownEdit(drawing, edit, *view.field, true);
     const std::vector<Tests::DrawnVertex> ported = Tests::VerticesOf(
         sprites, [&art, &store](std::optional<Render::TextureSlot> slot) { return art.NameOf(store, slot); });
 

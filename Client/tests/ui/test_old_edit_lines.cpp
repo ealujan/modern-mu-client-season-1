@@ -16,6 +16,7 @@
 #include "Ui/OldWindows.h"
 #include "Ui/TextField.h"
 #include "Audio/SoundId.h"
+#include "support/PortedOldEdit.h"
 #include "support/RecordingTextDrawer.h"
 
 #include <gtest/gtest.h>
@@ -367,8 +368,8 @@ protected:
     {
         m_sprites.Begin(screen);
         m_text.texts.clear();
-        Client::Ui::OldDraw::DrawTheOldEdit(Context(), edit, focused,
-                                            OldWindowDrawView{.mouseX = x, .mouseY = y, .leftClick = m_leftClick});
+        Client::Tests::DrawTheOldEdit(Context(), edit, focused,
+                                      OldWindowDrawView{.mouseX = x, .mouseY = y, .leftClick = m_leftClick});
     }
 
     const SpriteVertex& VertexOf(std::size_t command, std::size_t quad = 0, std::size_t corner = 0) const

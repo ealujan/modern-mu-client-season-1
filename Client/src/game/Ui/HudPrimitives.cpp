@@ -2,17 +2,9 @@
 
 #include "Math/X87.h"
 #include "Render/DigitQuads.h"
-#include "Render/HelpBox.h"
-#include "Render/PackedColor.h"
 #include "Render/ReferenceScreen.h"
 #include "Render/SpriteBatch.h"
 #include "Render/SpriteVertex.h"
-#include "Render/Text/FontSet.h"
-#include "Render/Text/IGlyphRasterizer.h"
-#include "Render/Text/TextStyle.h"
-#include "Render/Frame/ITextDrawer.h"
-
-#include <string_view>
 
 namespace Client::Ui
 {
@@ -53,22 +45,4 @@ Render::Color GaugeFillColor(bool red)
     return red ? Render::Color{Of255_200, Of255_50, 0.0f, 1.0f} : Render::Color{0.0f, Of255_200, Of255_50, 1.0f};
 }
 
-void DrawHelp(Render::SpriteBatch& sprites, Render::Frame::ITextDrawer& text, int x, int y, std::string_view help)
-{
-    // 0x554346..0x55437a: SelectObject with the normal font and GetTextExtentPoint32 of the text.
-    const Render::Text::TextExtent extent = text.Measure(Render::Text::FontKind::Normal, help);
-    const double textWidth = static_cast<double>(extent.width) / static_cast<double>(Render::RatioX(sprites.Screen()));
-    const double textHeight =
-        static_cast<double>(extent.height) / static_cast<double>(Render::RatioY(sprites.Screen()));
-    const Render::BlendMode before = sprites.Blend();
-    Render::DrawHelpBox(sprites, x, y, textWidth, textHeight);
-    sprites.SetColor(Render::Color{});
-    sprites.EnableTexture();
-    // 0x55450f..0x554523: background 0 and white text, and 0x465950(x, y, text, 0, 0, 1, 0, 0x280).
-    text.Draw(x, y, help,
-              Render::Text::TextStyle{.font = Render::Text::FontKind::Normal,
-                                      .colors = Render::Text::TextColors{.text = Render::PackedColor{0xffffffffu}}});
-    // 0x55452d..0x554576: the previous blend, by its number (0x620980 with 0, 0x620a00(1) with 2 and 0x620a90 with 3).
-    sprites.SetBlend(before);
-}
 } // namespace Client::Ui
