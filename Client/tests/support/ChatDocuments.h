@@ -3,6 +3,7 @@
 #include "Chat/ChatViews.h"
 #include "Core/PixelSize.h"
 #include "Gui/ChatWindows.h"
+#include "Gui/SkinFiles.h"
 #include "Render/CanvasTransform.h"
 #include "Render/ScreenLayout.h"
 #include "support/BarArt.h"
@@ -15,6 +16,8 @@
 #include <cstddef>
 #include <functional>
 #include <memory>
+#include <string>
+#include <utility>
 #include <vector>
 
 // The chat's season1 documents on one host, and the ports that hand the HUD's views to them and draw them into the
@@ -31,8 +34,10 @@ struct ChatDocuments
 {
     // `input`: the canvas the input's document goes on, the HUD's in the game (GameSceneChat); a scene's frame without
     // the Hud scope draws its input on the batch's own, the stretched one.
-    explicit ChatDocuments(Core::PixelSize size, Render::Canvas input = Render::Canvas::Hud)
-        : screen(size), inputCanvas(input), documents(size)
+    // `skin`: another than season1.
+    explicit ChatDocuments(Core::PixelSize size, Render::Canvas input = Render::Canvas::Hud,
+                           std::string skin = std::string(Gui::Season1Skin))
+        : screen(size), inputCanvas(input), documents(size, SkinDocuments::FakeLetters, nullptr, std::move(skin))
     {
         windows = documents.OpenWindows<GameGui::ChatWindows>();
     }
