@@ -2,6 +2,7 @@
 
 #include "Core/PixelSize.h"
 #include "Gui/MessageWindows.h"
+#include "Gui/SkinFiles.h"
 #include "Render/CanvasTransform.h"
 #include "Ui/MessageViews.h"
 #include "support/BarArt.h"
@@ -12,8 +13,9 @@
 #include "support/SkinDocuments.h"
 
 #include <memory>
-#include <vector>
+#include <string>
 #include <utility>
+#include <vector>
 
 // The messages' season1 documents on one host, and the ports that hand the fills' views to them and draw them into the
 // host's list at the point of the draw where the port is called (chat Task 7).
@@ -21,7 +23,9 @@ namespace Client::Tests
 {
 struct MessageDocuments
 {
-    explicit MessageDocuments(Core::PixelSize size) : screen(size), documents(size)
+    // `skin`: another than season1.
+    explicit MessageDocuments(Core::PixelSize size, std::string skin = std::string(Gui::Season1Skin))
+        : screen(size), documents(size, SkinDocuments::FakeLetters, nullptr, std::move(skin))
     {
         windows = documents.OpenWindows<GameGui::MessageWindows>();
     }
