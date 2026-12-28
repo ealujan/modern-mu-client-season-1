@@ -1,5 +1,5 @@
 /*
- * The example skin's chat log (chat.rml), with mensajes.rcss, which has the looks of its rows. Out of its window the log
+ * The example skin's chat: its log (chat.rml) and, at the end, the input over the bar (chat-entrada.rml). The log, with mensajes.rcss, which has the looks of its rows. Out of its window the log
  * is only those rows, at the screen's left; in its window it has a panel, a bar, a grip on its top edge and, near the
  * foot of the screen, three buttons. The game gives the places (the player changes the window's size) and asks the zones
  * where the mouse is, so the art moves with its zone. The document takes no input.
@@ -9,6 +9,7 @@
 @spritesheet boton { src: boton.png; resolution: 4x; boton: 0px 0px 208px 72px; boton-medio: 16px 16px 176px 40px; }
 @spritesheet boton-encima { src: boton-encima.png; resolution: 4x; encima: 0px 0px 208px 72px; encima-medio: 16px 16px 176px 40px; }
 @spritesheet boton-apretado { src: boton-apretado.png; resolution: 4x; apretado: 0px 0px 208px 72px; apretado-medio: 16px 16px 176px 40px; }
+@spritesheet hueco { src: hueco.png; resolution: 4x; hueco: 0px 0px 768px 48px; hueco-medio: 16px 16px 736px 16px; }
 @spritesheet corredera { src: corredera.png; resolution: 4x; corredera: 0px 0px 12px 48px; corredera-medio: 5px 8px 2px 32px; }
 
 /* The panel, whose shadow is 10 wider on each side; the player's transparency is the panel's alone. It ends 2 above the
@@ -27,8 +28,10 @@
 .registro-corredera[kind="encima"], .registro-corredera[kind="arrastrado"] { image-color: #ffffff; }
 .registro-corredera.quieta { image-color: #5c5648; }
 
-/* In its window a row lies on the panel: it needs no plate of its own. */
-.en-ventana .mensaje { decorator: none; }
+/* In its window the rows are 2 higher, clear of the panel's lower line, and 2 nearer its left edge, short of the bar.
+   On a dark panel they need no plate of their own; on a light one, which lets the snow through, they keep it. */
+.en-ventana .mensaje { margin-top: -2dp; padding-left: 5dp; padding-right: 12dp; }
+.sin-placa .mensaje { decorator: none; }
 .en-ventana .mensaje-marca { top: 2.5dp; height: 8dp; }
 
 /* The buttons that come near the foot of the screen, and the area that counts as over them. */
@@ -58,3 +61,30 @@
     border: 1dp #d9b062;
     border-radius: 2dp;
 }
+
+/* The input (chat-entrada.rml): the panel where season1 has its box, 186 to 454, and the wells a little larger than the
+   fields, which are the game's. */
+.entrada-panel { left: 176dp; top: 405dp; width: 288dp; height: 49dp; decorator: ninepatch(ventana, ventana-medio); }
+.entrada-borde { left: 186dp; top: 415dp; width: 268dp; height: 29dp; decorator: ninepatch(borde, borde-medio); image-color: #d9b062; }
+.entrada-pozo { top: 420dp; height: 18dp; decorator: ninepatch(hueco, hueco-medio); }
+#pozo-mensaje { left: 190dp; width: 184dp; }
+#pozo-susurro { left: 374dp; width: 54dp; }
+mu-edit { position: absolute; display: block; }
+#message-field { left: 193dp; top: 422dp; width: 180dp; height: 14dp; }
+#message-edit { left: 0dp; top: 0dp; width: 180dp; height: 14dp; }
+#whisper-field { left: 376dp; top: 422dp; width: 50dp; height: 14dp; }
+#whisper-edit { left: 0dp; top: 0dp; width: 50dp; height: 14dp; }
+.entrada-nombre {
+    left: 376dp;
+    width: 46dp;
+    height: 13dp;
+    line-height: 13dp;
+    padding-left: 3dp;
+    font-size: 7.6dp;
+    white-space: nowrap;
+    overflow: hidden;
+    background-color: #0b0c0ef0;
+    border-left: 1dp #d9b062;
+}
+#modo-susurro { left: 432dp; top: 421dp; width: 16dp; height: 16dp; decorator: ninepatch(boton, boton-medio); }
+#modo-susurro img { left: 2.5dp; top: 4dp; width: 11dp; height: 7.6dp; image-color: #f0d38a; }

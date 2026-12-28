@@ -55,8 +55,12 @@
                     <img data-if="row.mailKind == 'leida'" class="sobre" kind="leida" src="sobre-abierto.png" data-style-left="row.mailLeft + 'dp'" data-style-top="row.mailTop + 'dp'"/>
                     <div class="letra" data-style-left="row.senderLeft + 'dp'" data-style-top="(row.senderTop - 3) + 'dp'"
                          data-style-width="(tabTitle1Left - row.senderLeft - 1) + 'dp'">{{row.senderText}}</div>
-                    <div class="letra fecha apagada" data-style-left="tabTitle1Left + 'dp'" data-style-top="(row.dateTop - 3) + 'dp'"
-                         data-style-width="(row.subjectLeft - tabTitle1Left - 4) + 'dp'">{{row.dateText}}</div>
+                    <!-- The game's column is as narrow as two digits, and it cuts the date on both sides: season1 shows the month. The
+                         date is centred on the column, in a box wider than any of the packet's ten bytes, and cut there. -->
+                    <div class="fecha-columna" data-style-left="row.dateLeft + 'dp'" data-style-top="(row.dateTop - 3) + 'dp'"
+                         data-style-width="(row.subjectLeft - row.dateLeft - 4) + 'dp'">
+                        <div class="letra fecha apagada" data-style-left="((row.subjectLeft - row.dateLeft - 4) / 2 - 50) + 'dp'">{{row.dateText}}</div>
+                    </div>
                     <div class="letra" data-style-left="row.subjectLeft + 'dp'" data-style-top="(row.subjectTop - 3) + 'dp'"
                          data-style-width="(barWidth - (row.subjectLeft - barLeft) - 15) + 'dp'">{{row.subjectText}}</div>
                 </div>

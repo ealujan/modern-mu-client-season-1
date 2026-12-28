@@ -92,6 +92,9 @@ void ResetTheQueue(SlideQueue& queue, FontKind font, std::uint32_t now)
     queue.chunkWidth = 0;
     queue.lineHeight = 0;
     queue.alpha = 0.0f;
+    queue.notice.clear();
+    queue.ran = 0.0f;
+    queue.journey = 0.0f;
 }
 
 // 0x46abf0(repeats, gap, text, kind, speed, color), with the scene and the text already checked.
@@ -143,6 +146,10 @@ Core::Expected<bool, std::string> Append(SlideQueue& queue, const SlideEntry& en
         return false;
     queue.text.append(static_cast<std::size_t>(spaces), ' ');
     queue.text += entry.text;
+    queue.notice = entry.text;
+    // The last chunk's scroll past its width stays for this text.
+    queue.ran = -queue.scroll;
+    queue.journey = 0.0f;
     return true;
 }
 
@@ -229,8 +236,9 @@ void Scroll(SlideQueue& queue, const SlideDrawContext& context, const Kernel::St
         if (sum < 0.0)
             queue.velocity = 0.0f;
     }
-    queue.scroll =
-        F32(static_cast<double>(queue.scroll) - static_cast<double>(time.FrameRate(queue.velocity))); // 0x46a984
+    const float step = time.FrameRate(queue.velocity); // 0x46a984
+    queue.scroll = F32(static_cast<double>(queue.scroll) - static_cast<double>(step));
+    queue.ran += step;
 }
 
 // The original's whole opacity.
@@ -281,6 +289,17 @@ SlideQueueView StripsOf(const SlideQueue& queue, const Render::CanvasTransform& 
     return shown;
 }
 
+// 0x46a7e3: the draws of the blink that dim the text.
+bool BlinksDim(const SlideBanner& banner, const SlideQueue& queue)
+{
+    return queue.blink == 1 && banner.drawn % BlinkCycle < BlinkDim;
+}
+
+Render::PackedColor WithAlpha(Render::PackedColor color, std::uint32_t alpha)
+{
+    return Render::PackedColor{(Render::BitsOf(color) & 0xffffffU) + (alpha << 24U)};
+}
+
 // 0x46a775..0x46a80a: the color's alpha times the opacity (plus 50) over 255, on the x87, and the _ftol byte.
 Render::Text::TextColors TheTextColors(const SlideBanner& banner, const SlideQueue& queue)
 {
@@ -288,10 +307,23 @@ Render::Text::TextColors TheTextColors(const SlideBanner& banner, const SlideQue
     const double lifted = static_cast<double>(Faded(Opacity(queue)) + TextLift) * static_cast<double>(colorAlpha);
     auto textAlpha = static_cast<std::uint32_t>(
         static_cast<std::uint8_t>(static_cast<std::int32_t>(lifted * static_cast<double>(InverseByte)) & 0xff));
-    if (queue.blink == 1 && banner.drawn % BlinkCycle < BlinkDim)
+    if (BlinksDim(banner, queue))
         textAlpha >>= 1U;
-    return Render::Text::TextColors{
-        .text = Render::PackedColor{(Render::BitsOf(queue.color) & 0xffffffU) + (textAlpha << 24U)}};
+    return Render::Text::TextColors{.text = WithAlpha(queue.color, textAlpha)};
+}
+
+// MuRet's: the queue's color for a skin's own letters, with the blink and without the opacity.
+Render::PackedColor TheNoticeColor(const SlideBanner& banner, const SlideQueue& queue)
+{
+    const std::uint32_t alpha = Render::AlphaOf(queue.color);
+    return WithAlpha(queue.color, BlinksDim(banner, queue) ? alpha >> 1U : alpha);
+}
+
+// MuRet's: the share of its way that the notice ran, in hundredths.
+float RunOf(const SlideQueue& queue)
+{
+    constexpr float Whole = 100.0f;
+    return queue.journey > 0.0f ? std::min(Whole * queue.ran / queue.journey, Whole) : 0.0f;
 }
 
 // 0x46a540(forced): `forced` fades the queue out even if it has text (the normal one, while the thick one scrolls),
@@ -307,9 +339,12 @@ Core::Expected<void, std::string> FillTheQueue(SlideBanner& banner, SlideQueue& 
         return {};
     const Core::PixelSize screen = context.canvas.area;
     SlideQueueView& shown = view.queues.emplace_back(StripsOf(queue, context.canvas));
+    shown.noticeColor = Render::BitsOf(TheNoticeColor(banner, queue));
     if (goingOut && !forced)
         return {};
     context.dcFont = queue.font;
+    if (queue.journey <= 0.0f)
+        queue.journey = static_cast<float>(context.measure.Measure(queue.font, queue.text).width);
     if (auto dropped = DropTheChunk(queue, context.measure); !dropped.HasValue())
         return dropped;
     if (queue.lineHeight == 0)
@@ -325,6 +360,8 @@ Core::Expected<void, std::string> FillTheQueue(SlideBanner& banner, SlideQueue& 
     shown.clipLeft = static_cast<std::int32_t>(static_cast<double>(queue.x) + static_cast<double>(queue.scroll));
     shown.top = queue.y;
     shown.textColor = Render::BitsOf(context.textColors.text);
+    shown.notice = Core::DecodeWindows1252(queue.notice);
+    shown.run = RunOf(queue);
     Scroll(queue, context, time);
     ++banner.drawn;
     return {};

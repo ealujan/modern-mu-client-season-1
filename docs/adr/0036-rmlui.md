@@ -378,6 +378,18 @@ local one is the shared build of 6.3; CI's static Linux triplet adds roughly the
   on its plate, and centres it on the box that the game measured. What costs on the software OpenGL is the pixels: a
   PNG plate and a text shadow took the crowd (40 heads talking, 8 signs, 1920 × 1080) 8 ms over season1's; flat plates
   without round corners keep it under the +1.0 ms of the test (`test_crowd_frame_time`, by blocks that take turns).
+- **The running text in a skin's letters (2026-12-28).** The banner's queue drops its front letters, four at a time, once
+  they left the screen, and moves the text by their width in the game's letters (0x46a850): letters of another width
+  would jump at each drop. So the queue also keeps the whole notice, how far it ran and the whole way it has to go, all
+  in the game's own letters, and the model `slides` gives them as `notice` and `run` (0 to 100), with the queue's
+  `opacity` and the notice's `noticeColor` without it. A drop changes none of the four, and nothing the game does reads
+  them. A document places its text with two percents of `run`, one of the strip and one of the text's own width
+  (`marquesina.rml` of `ejemplo`): the notice comes in and goes out with the game's whatever its letters measure, and no
+  C++ knows how wide they are. An element of the engine would have had to measure and draw what RmlUi already does. In
+  RmlUi `left` changes neither the layout nor the letters' meshes, so a notice that moves only moves
+  (`ANoticeThatOnlyMovesRebuildsNothing`): 0.03 to 0.04 ms a frame in Release, against 0.01 still and 0.10 to 0.14 with
+  letters that change. A bound `width` would be laid out in every frame, and `overflow: hidden` clips only what stuck
+  out in the last layout, so the path has `clip: always`. season1 keeps its three strips and its text, pixel by pixel.
 - **Step 6, the damage numbers (over the world Task 9, 2026-12-27).** `danio.rml` (model `damage`) is a season1 document
   drawn inside the world pass, at the tail's last stage, from `Combat::DamageView`; `Combat::DrawDamage` is deleted. One
   `<mu-glyphs>` draws every digit and word of a miss from one string. The pixel claim: every recorded state, over black

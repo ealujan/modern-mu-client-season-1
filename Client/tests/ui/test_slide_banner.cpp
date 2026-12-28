@@ -119,6 +119,18 @@ protected:
         return dropped - m_banner.normal.scroll;
     }
 
+    // What each of `draws` draws says of the notice of a skin's own letters: how far it ran.
+    [[nodiscard]] std::vector<float> Runs(int draws)
+    {
+        std::vector<float> runs;
+        for (int draw = 0; draw < draws && Draw(); ++draw)
+        {
+            if (!m_view.queues.empty() && m_view.queues.front().textShown)
+                runs.push_back(m_view.queues.front().run);
+        }
+        return runs;
+    }
+
     // The draws the band takes to fade in whole at the pace of `rate`.
     [[nodiscard]] int DrawsToFadeIn(Client::Kernel::StepRate rate)
     {
@@ -389,6 +401,124 @@ TEST_F(SlideBannerTest, TheMouseOverTheBandSlowsIt)
 
     EXPECT_EQ(m_banner.normal.push, -1.0f);
     EXPECT_EQ(m_banner.normal.velocity, 1.0f);
+}
+
+// ADR 0036: a skin's letters have other widths than the game's, so the view also says which share of its way the whole
+// notice ran. A dropped chunk moves the game's text by the chunk's letters; that share goes on by the same step.
+TEST_F(SlideBannerTest, TheNoticeRunsByEvenStepsAcrossADroppedChunk)
+{
+    constexpr float Speed = 2.0f;
+    constexpr float Journey = static_cast<float>((SpacesAt640 + 4) * RecordingTextDrawer::LetterWidth);
+    Client::Ui::QueueTheSlide(m_banner, 1, 0, "hola", 2, Speed, PackedColor{0xffffffffu});
+    ASSERT_TRUE(Step(0));
+    ASSERT_EQ(Runs(2).size(), 2U);
+    const std::size_t before = m_banner.normal.text.size();
+
+    const std::vector<float> runs = Runs(40);
+
+    ASSERT_EQ(runs.size(), 40U);
+    EXPECT_LT(m_banner.normal.text.size(), before);
+    for (std::size_t draw = 1; draw < runs.size(); ++draw)
+        EXPECT_NEAR(runs[draw] - runs[draw - 1], 100.0f * Speed / Journey, 0.001f) << draw;
+}
+
+// It comes in with the game's first draw of the text and is out when the queue has nothing left.
+TEST_F(SlideBannerTest, TheNoticeIsOutWhenItsQueueIsEmpty)
+{
+    Client::Ui::QueueTheSlide(m_banner, 1, 0, "Atenção: não saia", 2, 2.0f, PackedColor{0xffffffffu});
+    ASSERT_TRUE(Step(0));
+
+    ASSERT_TRUE(Draw());
+    EXPECT_EQ(m_view.queues[0].run, 0.0f);
+    float last = 0.0f;
+    while (!m_banner.normal.text.empty())
+    {
+        ASSERT_TRUE(Draw());
+        EXPECT_GE(m_view.queues[0].run, last);
+        last = m_view.queues[0].run;
+    }
+
+    EXPECT_EQ(last, 100.0f);
+    ASSERT_TRUE(Draw());
+    ASSERT_EQ(m_view.queues.size(), 1U);
+    EXPECT_FALSE(m_view.queues[0].textShown);
+    EXPECT_TRUE(m_view.queues[0].notice.empty());
+}
+
+TEST_F(SlideBannerTest, TheNextNoticeStartsFromTheRightEdgeAgain)
+{
+    Client::Ui::QueueTheSlide(m_banner, 1, 0, "\xc0 noite", 2, 2.0f, PackedColor{0xff0000ffu});
+    Client::Ui::QueueTheSlide(m_banner, 1, 0, "  segundo aviso", 2, 2.0f, PackedColor{0x8000ff00u});
+    ASSERT_TRUE(Step(0));
+    ASSERT_TRUE(Draw());
+    EXPECT_EQ(m_view.queues[0].notice, "\u00c0 noite");
+    while (!m_banner.normal.text.empty())
+        ASSERT_TRUE(Draw());
+
+    ASSERT_TRUE(Step(1));
+    ASSERT_TRUE(Draw());
+
+    EXPECT_EQ(m_view.queues[0].notice, "  segundo aviso");
+    EXPECT_LT(m_view.queues[0].run, 1.0f);
+    EXPECT_EQ(m_view.queues[0].noticeColor, 0x8000ff00u);
+}
+
+TEST_F(SlideBannerTest, TheMouseOverTheBandStopsTheNotice)
+{
+    Client::Ui::QueueTheSlide(m_banner, 1, 0, "hola", 2, 2.0f, PackedColor{0xffffffffu});
+    ASSERT_TRUE(Step(0));
+    ASSERT_EQ(Runs(10).size(), 10U);
+    m_mouseX = 10;
+    m_mouseY = m_banner.normal.y;
+
+    const std::vector<float> slowing = Runs(5);
+
+    ASSERT_EQ(slowing.size(), 5U);
+    EXPECT_GT(slowing[1], slowing[0]);
+    EXPECT_LT(slowing[2] - slowing[1], slowing[1] - slowing[0]);
+    EXPECT_EQ(slowing[4], slowing[3]);
+}
+
+// While the bold one passes, the notice waits where the fade left it.
+TEST_F(SlideBannerTest, ANoticePushedOutGoesOnFromWhereItWas)
+{
+    Client::Ui::QueueTheSlide(m_banner, 1, 0, "normal", 2, 2.0f, PackedColor{0xffffffffu});
+    ASSERT_TRUE(Step(0));
+    const std::vector<float> first = Runs(20);
+    ASSERT_EQ(first.size(), 20U);
+    Client::Ui::QueueTheSlide(m_banner, 1, 0, "grueso", 5, 2.0f, PackedColor{0xffffffffu});
+    ASSERT_TRUE(Step(0));
+    ASSERT_TRUE(Draw());
+    EXPECT_GT(m_view.queues[0].run, first.back());
+    while (m_banner.normal.alpha > 0.0f)
+        ASSERT_TRUE(Draw());
+    const float left = m_banner.normal.ran;
+    m_banner.bold.text.clear();
+    while (m_banner.normal.alpha <= 0.0f)
+        ASSERT_TRUE(Draw());
+
+    ASSERT_EQ(m_view.queues.size(), 1U);
+    EXPECT_FALSE(m_view.queues[0].bold);
+    EXPECT_FLOAT_EQ(m_view.queues[0].run, 100.0f * left / m_banner.normal.journey);
+}
+
+// The game's color carries the queue's opacity, which a skin takes apart; the blink stays.
+TEST_F(SlideBannerTest, TheNoticesColorIsWithoutTheFade)
+{
+    Client::Ui::QueueTheSlide(m_banner, 1, 0, "hola", 2, 2.0f, PackedColor{0xc0112233u});
+    ASSERT_TRUE(Step(0));
+
+    ASSERT_TRUE(Draw());
+    EXPECT_NE(m_view.queues[0].textColor, 0xc0112233u);
+    EXPECT_EQ(m_view.queues[0].noticeColor, 0xc0112233u);
+
+    m_banner.normal.blink = 1;
+    m_banner.drawn = 0;
+    ASSERT_TRUE(Draw());
+    EXPECT_EQ(m_view.queues[0].noticeColor, 0x60112233u);
+    m_banner.drawn = 5;
+    ASSERT_TRUE(Draw());
+    EXPECT_EQ(m_view.queues[0].noticeColor, 0xc0112233u);
 }
 
 // 0x46b090: while the bold one passes, the normal one fades out while drawing; the bold one waits for the normal one
