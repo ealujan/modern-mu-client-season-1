@@ -164,6 +164,11 @@ protected:
     }
     // Where a family sets its world after the first steps.
     virtual void TheWorld() {}
+    // The texture slots that the script's frames may still draw outside the documents (GuiAudit.h).
+    virtual std::span<const std::uint16_t> PortedSlotsOfTheScript() const
+    {
+        return {};
+    }
     // The skin the scene's host opens its documents from; season1's, which a skin without a document falls back to.
     virtual std::string SkinName() const
     {

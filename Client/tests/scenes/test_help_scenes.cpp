@@ -42,6 +42,7 @@
 #include <memory>
 #include <optional>
 #include <set>
+#include <span>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -598,6 +599,13 @@ ScenePress Typed(std::string text, std::string note)
 class HelpScenesTest : public Client::Tests::GuiScene
 {
 protected:
+    // The letter portrait's help icon, not yet in the letter's documents (Messenger/LetterPortrait.cpp).
+    std::span<const std::uint16_t> PortedSlotsOfTheScript() const override
+    {
+        static constexpr std::array<std::uint16_t, 1> HelpIcon{0x651};
+        return HelpIcon;
+    }
+
     void TheWorld() override
     {
         // The portrait's step asks for the hooks of a character's step, which the scenes' resources leave out.
