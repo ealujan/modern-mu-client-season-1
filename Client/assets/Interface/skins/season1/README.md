@@ -14,10 +14,11 @@ and `duelo.rml` for the request; the chat is two, `chat.rml` for the log and `ch
 messages are two, `avisos-centro.rml` for the centred notices and `mensajes.rml` for the old message area; the HUD's
 notices are three, `estados.rml` for the status icons, `avisos-heroe.rml` for the arrows' count, the helper, the summon
 and the worn items and `macro.rml` for the macro time; the slide banner is `marquesina.rml`; the chat bubbles over the
-heads are `globos.rml` and the personal shops' signs `carteles.rml`), and the style sheets, fonts and art its documents
+heads are `globos.rml` and the personal shops' signs `carteles.rml`; the damage numbers over the world are
+`danio.rml`), and the style sheets, fonts and art its documents
 name. A skin may bring only some windows: the others, and any that fails to load, come from season1, the original's
-look, drawn with its own elements (`mu-img`, `mu-text`, `mu-rect`, the bar's `mu-number` and `mu-help`, and the front
-end's `mu-button`) and the art of the game's `Data/Interface`. A player's build carries season1 and its chosen skin
+look, drawn with its own elements (`mu-img`, `mu-text`, `mu-rect`, the bar's `mu-number` and `mu-help`, the damage
+numbers' `mu-glyphs`, and the front end's `mu-button`) and the art of the game's `Data/Interface`. A player's build carries season1 and its chosen skin
 inside the executable, without these notes.
 
 A skin's dialog document (`dialogo-*.rml`) links the shared style sheet as `../season1/dialogo.rcss` and, the boxes and
@@ -365,11 +366,30 @@ Their clicks come from those zones, under the same rule as the other dialogs':
 With these documents the real client showed 0 px of difference against the `Main` before the deletion in 11 states of
 the dialogs and /move, two of them at 75 % interface size, on OpenGL and SDL GPU, at 1024 x 768 and 1920 x 1080.
 
+The damage numbers are `danio.rml` (model `damage`), in screen pixels and inside the world: it is drawn after the last
+model and before the scene ends, so a render scale below 100 % scales it with the world, and the game cuts it to the
+world's viewport. Its one element is `<mu-glyphs src rect miss-rect mode data-attr-glyphs="glyphs">`: `rect` is the
+digit 0 of the art in texels (each next digit is one width to the right) and `miss-rect` the word of a miss. The game
+places each glyph and gives it its colour; a skin changes the art and the two rectangles. It is one element and not one
+for each digit because of its cost: with the pool full an element each took several milliseconds of every frame. Without
+any of `src`, `rect` or `miss-rect` it draws nothing and warns once.
+
 The mouse cursor is `cursor.rml` (model `cursor`), drawn last in the game, the login and the selection, and the banner
 with the map's name is `cartel-del-mapa.rml` (model `mapBanner`). Neither takes a click. The cursor has one image for
 each `kind` and six for the talk cursor's frames; a rule for `mu-img` resizes it (24 units high, its width from the
 game). The banner is 166 x 90 screen pixels at any interface size. The real client showed 0 px of difference in 26
 states of both, on OpenGL and SDL GPU, at 1024 x 768 and 1920 x 1080.
+
+The labels over the world have their documents, `textos-del-mundo.rml` (the queued 3D texts), `nombres.rml` (the picked
+monster's name and the floor items' names) and `barras-de-vida.rml` (the life stone's bars), all on the model
+`worldLabels`, with their colors in `etiquetas.rcss`. The game draws the labels with them. The floor items' names are
+one `mu-labels` element (`cache="labels"`): a `<span class="nombre-piso" kind="..."/>` child for each kind of name gives
+its `mu-text-color`, `mu-background` and `mu-tint`. They match the ported drawing they replaced: every recorded state,
+the art pixel for pixel offscreen, 0 px on OpenGL and on SDL GPU (lavapipe), at 1024 x 768 and 1920 x 1080.
+
+The names over the world and the damage numbers look and answer in the real client as they did when the game drew them:
+0 px over a black world, both backends, both sizes, and the same packets after the clicks. A gate's text and the life
+stone's bars were not seen there.
 
 ## The event windows and the castle's
 

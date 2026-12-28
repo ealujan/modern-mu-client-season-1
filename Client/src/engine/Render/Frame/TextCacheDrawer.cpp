@@ -12,6 +12,7 @@
 #include "Render/Text/TextStyle.h"
 
 #include <cmath>
+#include <set>
 #include <string>
 #include <string_view>
 
@@ -57,8 +58,9 @@ int Shrunk(int pixels, float growth)
 }
 } // namespace
 
-TextCacheDrawer::TextCacheDrawer(Render::Text::TextCache& cache, Render::SpriteBatch& batch, Core::Log& log)
-    : m_cache(cache), m_batch(batch), m_log(log)
+TextCacheDrawer::TextCacheDrawer(Render::Text::TextCache& cache, Render::SpriteBatch& batch, Core::Log& log,
+                                 std::set<std::string>* logged)
+    : m_cache(cache), m_batch(batch), m_log(log), m_logged(logged)
 {
 }
 
@@ -117,7 +119,8 @@ void TextCacheDrawer::DrawBoxed(int x, int y, std::string_view text, const Rende
 
 void TextCacheDrawer::LogOnce(const Core::Expected<void, std::string>& drawn)
 {
-    if (!drawn.HasValue() && m_logged.insert(drawn.Error()).second)
+    std::set<std::string>& logged = m_logged != nullptr ? *m_logged : m_own;
+    if (!drawn.HasValue() && logged.insert(drawn.Error()).second)
     {
         m_log.Error("un texto no se dibuja: {}", drawn.Error());
     }

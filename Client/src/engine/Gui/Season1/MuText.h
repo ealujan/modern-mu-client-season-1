@@ -28,7 +28,8 @@
 // at the element's left and top in reference units, rounded to whole units, as Render::Frame::TextCacheDrawer draws on
 // the element's canvas (at its drawn size on a grown one). The colors are 0xAABBGGRR dwords in hex
 // (Render::PackedColor); `tint` is glColor4f's, which multiplies the boxes, or the RCSS property `mu-tint`, which wins;
-// `canvas` as <mu-img>'s.
+// `canvas` as <mu-img>'s. `cache="labels"`, with a mode other than premultiplied, keeps its letters in a cache apart
+// from the other documents' (Render::FirstGuiLabelTextTextureSlot), 256 different texts of its own.
 //
 // - `text` is UTF-8, as RmlUi reads documents, and the fonts draw the game's Windows-1252 bytes, encoded as XP does
 //   (Core::EncodeWindows1252Xp): a letter the code page does not have is a '?' and a warning; a text that is not UTF-8
@@ -113,6 +114,7 @@ private:
 
     void ReadStyle();
     void ReadAlign();
+    void ReadCache();
     void ReadBox();
     void ReadPlace();
     void ReadColumns();
@@ -145,6 +147,8 @@ private:
     // In Windows-1252; none if the attribute is not UTF-8.
     std::optional<std::string> m_text{std::string()};
     Render::Text::TextStyle m_style;
+    // cache="labels": the letters are kept in the labels' own cache.
+    bool m_ownCache = false;
     bool m_centered = false;
     bool m_labelled = false;
     bool m_ended = false;

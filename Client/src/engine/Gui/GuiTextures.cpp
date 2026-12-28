@@ -90,7 +90,8 @@ std::optional<Render::TextureSlot> TextSlotOf(std::string_view source)
     }
     const std::uint16_t slot = *number;
     if (!(InRange(slot, Render::FirstGuiTextTextureSlot, Render::GuiTextTextureSlotCount) ||
-          InRange(slot, Render::FirstGuiStraightTextTextureSlot, Render::GuiStraightTextTextureSlotCount)))
+          InRange(slot, Render::FirstGuiStraightTextTextureSlot, Render::GuiStraightTextTextureSlotCount) ||
+          InRange(slot, Render::FirstGuiLabelTextTextureSlot, Render::GuiLabelTextTextureSlotCount)))
     {
         return std::nullopt;
     }
@@ -328,7 +329,8 @@ std::optional<GuiTexture> GuiTextures::TextSlot(std::string_view source)
     if (!slot.has_value())
     {
         m_log.Error("GUI texture {}: not one of the {} GUI text slots", source,
-                    Render::GuiTextTextureSlotCount + Render::GuiStraightTextTextureSlotCount);
+                    Render::GuiTextTextureSlotCount + Render::GuiStraightTextTextureSlotCount +
+                        Render::GuiLabelTextTextureSlotCount);
         return std::nullopt;
     }
     return GuiTexture{.slot = *slot, .size = {Render::Text::TextBoxWidth, Render::Text::TextBoxHeight}};

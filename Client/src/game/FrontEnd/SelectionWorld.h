@@ -188,11 +188,9 @@ public:
                                                                         const SelectionWorldFrame& frame,
                                                                         const Render::Camera3D& camera,
                                                                         Kernel::PoseBuffer& poseCarry);
-    // 0x6213e0..0x6213f0: 0x549440(0), 0x548550(0) and 0x548eb0(0) with the modelview at identity.
-    [[nodiscard]] Core::Expected<void, std::string> DrawEye(const Render::Pass3D& pass,
-                                                            const SelectionWorldFrame& frame,
-                                                            const Assets::SceneTextures& sceneTextures,
-                                                            std::span<const Kernel::DamageNumberState> damage);
+    // 0x6213e0..0x6213f0: 0x549440(0) and 0x548550(0) with the modelview at identity.
+    [[nodiscard]] Core::Expected<void, std::string>
+    DrawEye(const Render::Pass3D& pass, const SelectionWorldFrame& frame, const Assets::SceneTextures& sceneTextures);
 
 private:
     [[nodiscard]] std::span<Kernel::WorldObject> FrameObjects();

@@ -275,40 +275,6 @@ TEST(GameDrawTailTest, MissingRibbonOwnerFailsBeforeChangingBlend)
     EXPECT_TRUE(batch.Commands().empty());
 }
 
-TEST(GameDrawTailTest, DamageKeepsItsUnconditionalStateAndReportsItsLiveFrontier)
-{
-    Client::Render::ModelBatch batch;
-    Client::Kernel::DamageNumberState damage;
-    ASSERT_TRUE(Client::Combat::DrawDamage(batch, std::span(&damage, 1), 0).HasValue());
-    EXPECT_FALSE(batch.State().depthTest);
-    EXPECT_EQ(batch.State().blend, Client::Render::ModelBlend::Alpha);
-    damage.alive = true;
-    damage.position.z = 351;
-    EXPECT_TRUE(Client::Combat::DrawDamage(batch, std::span(&damage, 1), 1).HasValue());
-    EXPECT_FALSE(Client::Combat::DrawDamage(batch, std::span(&damage, 1), 0).HasValue());
-    EXPECT_TRUE(damage.alive);
-}
-
-TEST(GameDrawTailTest, DamageDigitsUseTheAtlasAndKeepTheirSlotsAlive)
-{
-    Client::Render::ModelBatch batch;
-    Client::Kernel::DamageNumberState damage;
-    damage.alive = true;
-    damage.number = 12;
-    damage.scale = 16;
-    damage.speed = 2;
-    damage.light = {1, 0.5f, 0.25f};
-    const auto view = Client::Render::ViewRows(glm::mat4(1.0f));
-    ASSERT_TRUE(Client::Combat::DrawDamage(batch, std::span(&damage, 1), 0, view).HasValue());
-    ASSERT_EQ(batch.Vertices().size(), 12u);
-    EXPECT_EQ(batch.State().texture->value, 1);
-    EXPECT_FALSE(batch.State().depthTest);
-    EXPECT_FLOAT_EQ(batch.Vertices()[0].uv.x, 0.0625f);
-    EXPECT_FLOAT_EQ(batch.Vertices()[6].uv.x, 0.125f);
-    EXPECT_FLOAT_EQ(batch.Vertices()[0].color.alpha, 0.8f);
-    EXPECT_TRUE(damage.alive);
-}
-
 TEST(GameDrawTailTest, DamageStepDelaysMotionUntilTheTimerIsNegative)
 {
     Client::Kernel::DamageNumberState damage;

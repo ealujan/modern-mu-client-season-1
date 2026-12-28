@@ -1,0 +1,40 @@
+/*
+ * season1's labels over the world (textos-del-mundo.rml, the queued 3D texts at the 2D pass's stage 1; nombres.rml, the
+ * picked monster's name and the floor items' names at stage 2; barras-de-vida.rml, the life stone's bars at the HUD's
+ * stage 5), in one style sheet. All are on the Projected canvas, one dp a reference unit; the game gives every place.
+ * The documents take no input.
+ *
+ * A floor name's `kind` is a word the model gives: `blanco`, `dorado`, `arcangel`, `excelente`, `nivel-0`,
+ * `nivel-bajo`, `nivel-medio`, `nivel-alto` or `conjunto` (a set's item). Its `mu-tint` is the ported drawing's color
+ * for it; a skin recolours a kind here. nombres.rml draws all the floor names with one <mu-labels>, whose
+ * children carry these rules. The letters of the labels are kept apart from the other documents'
+ * (cache="labels").
+ */
+
+body {
+    width: 640dp;
+    height: 480dp;
+    pointer-events: none;
+}
+
+mu-text, mu-rect, mu-labels, div {
+    position: absolute;
+    display: block;
+}
+
+/* nombres.rml: the floor names by kind. The others have white letters on black, a set's green ones on its blue. */
+.nombre-piso[kind="blanco"] { mu-tint: 1 1 1 1; }
+.nombre-piso[kind="dorado"] { mu-tint: 1 0.8 0.1 1; }
+.nombre-piso[kind="arcangel"] { mu-tint: 1 0.1 1 1; }
+.nombre-piso[kind="excelente"] { mu-tint: 0.1 1 0.5 1; }
+.nombre-piso[kind="nivel-0"] { mu-tint: 0.7 0.7 0.7 1; }
+.nombre-piso[kind="nivel-bajo"] { mu-tint: 0.9 0.9 0.9 1; }
+.nombre-piso[kind="nivel-medio"] { mu-tint: 1 0.5 0.2 1; }
+.nombre-piso[kind="nivel-alto"] { mu-tint: 0.4 0.7 1 1; }
+.nombre-piso[kind="conjunto"] { mu-tint: 1 1 1 1; mu-text-color: #00ff00ff; mu-background: #3c3cc8ff; }
+
+/* barras-de-vida.rml: a bar from its frame's corner; the fill's width is the view's. */
+.sombra { left: 1dp; top: 1dp; width: 54dp; height: 6dp; mu-tint: 0 0 0 0.5; }
+.marco { left: 0dp; top: 0dp; width: 54dp; height: 6dp; mu-tint: 0 0.2 0.2 1; }
+.fondo { left: 2dp; top: 2dp; width: 50dp; height: 2dp; mu-tint: 0 0.19607843 0.19607843 1; }
+.relleno { left: 2dp; top: 2dp; height: 2dp; mu-tint: 0 0.78431373 0.19607843 1; }

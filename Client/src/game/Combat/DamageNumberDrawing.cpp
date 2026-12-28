@@ -1,6 +1,7 @@
 #include "Combat/DamageNumberDrawing.h"
 
-#include "Core/Expected.h"
+#include "Combat/DamageView.h"
+#include "Core/PixelSize.h"
 #include "Kernel/DrawTailState.h"
 #include "Kernel/GameTailDrawingPrimitives.h"
 #include "Kernel/StepTime.h"
@@ -8,27 +9,30 @@
 #include "Math/X87.h"
 #include "Render/Billboard.h"
 #include "Render/ModelBatch.h"
-#include "Render/ModelVertex.h"
+#include "Render/SpriteVertex.h"
+#include "Render/Pass3D.h"
+#include "Render/ModelFog.h"
 #include "Render/TextureSlot.h"
 
 #include <glm/ext/vector_float2.hpp>
 #include <glm/ext/vector_float3.hpp>
+#include <glm/ext/vector_float4.hpp>
 
+#include <algorithm>
 #include <array>
 #include <bit>
 #include <charconv>
+#include <cmath>
 #include <cstddef>
 #include <cstdint>
-#include <format>
+#include <optional>
 #include <span>
-#include <string>
 
 namespace Client::Combat
 {
 namespace
 {
 using Kernel::TailDrawing::Blend;
-using Kernel::TailDrawing::Quad;
 using Math::F32;
 } // namespace
 void StepDamage(std::span<Kernel::DamageNumberState> damage, const Kernel::StepTime& time)
@@ -55,48 +59,33 @@ void StepDamage(std::span<Kernel::DamageNumberState> damage, const Kernel::StepT
             number.scale = 15;
     }
 }
-Core::Expected<void, std::string> DrawDamage(Render::ModelBatch& batch,
-                                             std::span<const Kernel::DamageNumberState> damage, std::uint8_t mode)
-{
-    Blend(batch, Render::ModelBlend::Alpha);
-    auto state = batch.State();
-    state.depthTest = false;
-    batch.ApplyState(state);
-    for (std::size_t i = 0; i < damage.size(); ++i)
-    {
-        const auto& number = damage[i];
-        if (!number.alive)
-            continue;
-        if (mode == 1 && number.position.z > 350.0f)
-            continue;
-        if (mode == 2 && !(number.position.z > 300.0f))
-            continue;
-        return Core::Unexpected(std::format("0x548efd: el atlas 0x621710 del número de daño {} no está portado", i));
-    }
-    return {};
-}
 namespace
 {
-void DamageGlyph(Render::ModelBatch& batch, const Math::OriginalMatrix& view, const glm::vec3& position, float width,
-                 float height, const glm::vec3& light, float alpha, glm::vec2 uv, glm::vec2 extent)
+// A digit or the word of a miss: the square the draw gives the card, in eye space, and what it shows.
+struct DamageSquare
 {
-    auto state = batch.State();
-    state.texture = Render::TextureSlot{1}; // 0x621710: the common digits/miss atlas.
-    state.space = Render::ModelCoordinateSpace::Eye;
-    batch.ApplyOperation(state, Render::ModelStateOperation::Binding);
-    const auto corners = Render::MakeBillboardGeometry(view, position, width, height, 0, uv, extent);
-    std::array<Render::ModelVertex, 4> vertices{};
-    for (std::size_t i = 0; i < vertices.size(); ++i)
-        vertices[i] = {corners[i].position, corners[i].uv, {light.x, light.y, light.z, alpha}};
-    Quad(batch, vertices);
-}
+    std::array<Render::BillboardCorner, 4> corners;
+    std::int32_t digit = 0;
+    glm::vec3 light{};
+    float alpha = 0.0f;
+};
 
-void DamageDigits(Render::ModelBatch& batch, const Kernel::DamageNumberState& number, const Math::OriginalMatrix& view)
+// 0x548f02: the squares of a number, in the order they are drawn.
+template <typename Sink>
+void SquaresOf(const Kernel::DamageNumberState& number, const Math::OriginalMatrix& view, Sink&& sink)
 {
     const float alpha = F32(static_cast<double>(number.speed) * static_cast<double>(0.4f));
+    const auto square =
+        [&](const glm::vec3& position, float width, float height, std::int32_t digit, glm::vec2 uv, glm::vec2 extent)
+    {
+        sink(DamageSquare{.corners = Render::MakeBillboardGeometry(view, position, width, height, 0, uv, extent),
+                          .digit = digit,
+                          .light = number.light,
+                          .alpha = alpha});
+    };
     if (number.number == -1)
     {
-        DamageGlyph(batch, view, number.position, 45, 20, number.light, alpha, {0, 0.53125f}, {0.125f, 0.46875f});
+        square(number.position, 45, 20, MissGlyph, {0, 0.53125f}, {0.125f, 0.46875f});
         return;
     }
     std::array<char, 16> text{};
@@ -111,21 +100,17 @@ void DamageDigits(Render::ModelBatch& batch, const Kernel::DamageNumberState& nu
     {
         const auto digit = static_cast<int>(text[i]) - static_cast<int>('0');
         const float u = F32(static_cast<double>(digit) * 0.0625);
-        DamageGlyph(batch, view, position, number.scale, number.scale, number.light, alpha, {u, 0}, {0.0625f, 0.5f});
+        square(position, number.scale, number.scale, digit, {u, 0}, {0.0625f, 0.5f});
         position.x = F32(static_cast<double>(position.x) + advance);
         position.y = F32(static_cast<double>(position.y) + advance);
     }
 }
-} // namespace
 
-Core::Expected<void, std::string> DrawDamage(Render::ModelBatch& batch,
-                                             std::span<const Kernel::DamageNumberState> damage, std::uint8_t mode,
-                                             const Math::OriginalMatrix& view)
+// The squares of the pool's numbers that the pass of `mode` draws.
+template <typename Sink>
+void SquaresOfThePool(std::span<const Kernel::DamageNumberState> damage, std::uint8_t mode,
+                      const Math::OriginalMatrix& view, Sink&& sink)
 {
-    Blend(batch, Render::ModelBlend::Alpha);
-    auto state = batch.State();
-    state.depthTest = false;
-    batch.ApplyState(state);
     for (const auto& number : damage)
     {
         if (!number.alive)
@@ -134,8 +119,86 @@ Core::Expected<void, std::string> DrawDamage(Render::ModelBatch& batch,
             continue;
         if (mode == 2 && !(number.position.z > 300.0f))
             continue;
-        DamageDigits(batch, number, view);
+        SquaresOf(number, view, sink);
     }
-    return {};
+}
+
+void BeginTheNumbers(Render::ModelBatch& batch)
+{
+    Blend(batch, Render::ModelBlend::Alpha);
+    auto state = batch.State();
+    state.depthTest = false;
+    batch.ApplyState(state);
+}
+
+// Before each square.
+void BindTheAtlas(Render::ModelBatch& batch)
+{
+    auto state = batch.State();
+    state.texture = Render::TextureSlot{1}; // 0x621710: the common digits/miss atlas.
+    state.space = Render::ModelCoordinateSpace::Eye;
+    batch.ApplyOperation(state, Render::ModelStateOperation::Binding);
+}
+
+// Where the card puts an eye point, in the area's pixels with y from the top, with its floats. None if it clips it by
+// depth: a square's corners have one depth, so it is then clipped whole.
+std::optional<glm::vec2> PixelOf(const Render::Pass3D& pass, Core::PixelSize screen, const glm::vec3& eye)
+{
+    const glm::vec4 clip = pass.projection * glm::vec4(eye, 1.0f);
+    if (!(clip.w > 0.0f) || std::abs(clip.z) > clip.w)
+        return std::nullopt;
+    const float halfWidth = static_cast<float>(pass.viewport.z) * 0.5f;
+    const float halfHeight = static_cast<float>(pass.viewport.w) * 0.5f;
+    const float x = (clip.x / clip.w) * halfWidth + (static_cast<float>(pass.viewport.x) + halfWidth);
+    const float fromTheBottom = (clip.y / clip.w) * halfHeight + (static_cast<float>(pass.viewport.y) + halfHeight);
+    return glm::vec2(x, static_cast<float>(screen.height) - fromTheBottom);
+}
+
+// What the model shaders make of a square's color at `depth` (its clip w, one for the whole square): clamped to 0 and
+// 1, then the fog on eye |z| (Render/ModelFog.h). The numbers' fog is black (the siege's), so it scales the color.
+Render::Color TintOf(const DamageSquare& square, float depth, const std::optional<Render::ModelFog>& fog)
+{
+    // The card carries the color across the square divided by w and multiplies it by 1 / (1 / w): not always 1 in
+    // floats, and a color that lands on half a byte (the gray of a miss) then rounds down.
+    const float overW = 1.0f / depth;
+    const float back = 1.0f / overW;
+    const auto carried = [overW, back](float value) { return std::clamp(value, 0.0f, 1.0f) * overW * back; };
+    Render::Color tint{carried(square.light.x), carried(square.light.y), carried(square.light.z),
+                       carried(square.alpha)};
+    if (!fog)
+        return tint;
+    const float fogDepth = std::abs(square.corners[0].position.z);
+    const float factor = std::clamp((fog->end - fogDepth) / (fog->end - fog->start), 0.0f, 1.0f);
+    tint.red *= factor;
+    tint.green *= factor;
+    tint.blue *= factor;
+    return tint;
+}
+} // namespace
+
+DamageView FillTheDamage(Render::ModelBatch& batch, std::span<const Kernel::DamageNumberState> damage,
+                         std::uint8_t mode, const Math::OriginalMatrix& view, const Render::Pass3D& pass,
+                         Core::PixelSize screen)
+{
+    DamageView filled;
+    BeginTheNumbers(batch);
+    SquaresOfThePool(damage, mode, view,
+                     [&](const DamageSquare& square)
+                     {
+                         BindTheAtlas(batch);
+                         const auto leftBottom = PixelOf(pass, screen, square.corners[0].position);
+                         const auto rightTop = PixelOf(pass, screen, square.corners[2].position);
+                         if (!leftBottom || !rightTop)
+                             return;
+                         filled.glyphs.push_back(
+                             {.left = leftBottom->x,
+                              .top = rightTop->y,
+                              .width = rightTop->x - leftBottom->x,
+                              .height = leftBottom->y - rightTop->y,
+                              .digit = square.digit,
+                              .tint = TintOf(square, (pass.projection * glm::vec4(square.corners[0].position, 1.0f)).w,
+                                             batch.Fog())});
+                     });
+    return filled;
 }
 } // namespace Client::Combat

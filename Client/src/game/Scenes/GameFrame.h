@@ -1,5 +1,6 @@
 #pragma once
 
+#include "Gui/DamageWindow.h"
 #include "Assets/SceneTextures.h"
 #include "Assets/TerrainTiles.h"
 #include "Assets/WorldModels.h"
@@ -32,6 +33,7 @@
 #include "Guild/GuildView.h"
 #include "Gui/PartyWindows.h"
 #include "Gui/CursorWindow.h"
+#include "Gui/WorldLabelWindows.h"
 #include "Gui/MapBannerWindow.h"
 #include "Gui/PersonalShopWindows.h"
 #include "Gui/TooltipWindows.h"
@@ -170,6 +172,8 @@ struct GameFrame
     std::unique_ptr<GameGui::InventoryWindows> inventory;
     // The numbers of every other grid, the same: their port is RuntimeStates::gridNumbersPorts.
     std::unique_ptr<GameGui::GridNumbersWindows> gridNumbers;
+    // The damage numbers' document from Enter to Leave, with a GUI host.
+    std::unique_ptr<GameGui::DamageWindow> damage;
     // The NPC windows' documents from Enter to Leave, with a GUI host; their ports are in RuntimeStates::npcWindows.
     std::unique_ptr<GameGui::NpcShopWindows> npcShop;
     std::unique_ptr<GameGui::VaultWindows> vault;
@@ -200,6 +204,8 @@ struct GameFrame
     // RuntimeStates.
     std::unique_ptr<GameGui::CursorWindow> cursor;
     std::unique_ptr<GameGui::MapBannerWindow> mapBanner;
+    // The documents of the labels over the world, from Enter to Leave, with a GUI host.
+    std::unique_ptr<GameGui::WorldLabelWindows> worldLabels;
     // The guild's documents from Enter to Leave, with a GUI host, and GuildState::ports pointing at their ports.
     std::unique_ptr<GameGui::GuildWindows> guild;
     Guild::GuildPorts guildPorts;

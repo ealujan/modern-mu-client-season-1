@@ -1808,7 +1808,8 @@ Core::Expected<void, std::string> DrawTheStatusIndicators(Frame& frame)
     // 5. 0x42a4d0: the health bars of the 0x7239a8 queue (Hud/HealthBars).
     {
         const Ui::HudCanvasScope projected(context, Canvas::Projected);
-        if (auto bars = DrawTheHealthBars(world.HealthBars(), context.projection, context.sprites); !bars.HasValue())
+        if (auto bars = ShowTheHealthBars(world.HealthBars(), context.projection, context.sprites, states.worldLabels);
+            !bars.HasValue())
             return bars;
     }
     // 6. 0x42a660, from the left edge, on the screen's top edge (ADR 0031 decision 10).

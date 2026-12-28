@@ -96,11 +96,16 @@ public:
     [[nodiscard]] GuiMeshId AddMesh(std::vector<GuiVertex> vertices, std::vector<std::uint32_t> indices);
     void ReleaseMesh(GuiMeshId mesh);
     void Draw(const GuiDrawCommand& command);
+    // Cuts the commands added since there were `first` of them to `box`, inside their own scissor: what a window drew,
+    // to the part of the screen it may show in.
+    void ClipFrom(std::size_t first, const GuiScissor& box);
 
     // Empty for an id that is not alive.
     [[nodiscard]] std::span<const GuiVertex> Vertices(GuiMeshId mesh) const;
     [[nodiscard]] std::span<const std::uint32_t> Indices(GuiMeshId mesh) const;
     [[nodiscard]] std::span<const GuiDrawCommand> Commands() const;
+    // Whether a command since the last ClearCommands draws with `slot`: one whose mesh was released draws nothing.
+    [[nodiscard]] bool Uses(TextureSlot slot) const;
     void ClearCommands();
 
 private:

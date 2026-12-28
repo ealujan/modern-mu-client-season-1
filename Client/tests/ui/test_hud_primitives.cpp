@@ -6,6 +6,7 @@
 #include "Render/Text/FontSet.h"
 #include "Render/Text/TextStyle.h"
 #include "Render/PackedColor.h"
+#include "support/GaugeDrawing.h"
 #include "support/RecordingTextDrawer.h"
 
 #include <gtest/gtest.h>
@@ -131,7 +132,7 @@ TEST(HudPrimitivesTest, TheGaugeIsTheHelperOfTheTrace)
 {
     SpriteBatch sprites;
     sprites.Begin(Screen1024);
-    Client::Ui::DrawGauge(sprites, 575.0f, 16.0f, 50.0f, 2.0f, 48.0f, false, true);
+    Client::Tests::DrawGauge(sprites, 575.0f, 16.0f, 50.0f, 2.0f, 48.0f, false, true);
 
     ASSERT_EQ(sprites.Vertices().size(), 24u);
     ExpectRectangle(sprites, 0, {921.600037f, 740.799988f, 1008.000061f, 731.200012f}, TraceTolerance);
@@ -160,7 +161,7 @@ TEST(HudPrimitivesTest, TheRedGaugeHasItsColors)
 {
     SpriteBatch sprites;
     sprites.Begin(Screen640);
-    Client::Ui::DrawGauge(sprites, 10.0f, 10.0f, 50.0f, 2.0f, 25.0f, true, false);
+    Client::Tests::DrawGauge(sprites, 10.0f, 10.0f, 50.0f, 2.0f, 25.0f, true, false);
 
     ASSERT_EQ(sprites.Vertices().size(), 24u);
     EXPECT_EQ(sprites.Vertices()[6].color, (Color{0.2f, 0.0f, 0.0f, 1.0f}));
@@ -176,16 +177,16 @@ TEST(HudPrimitivesTest, TheGaugeStaysOnTheScreen)
 {
     SpriteBatch sprites;
     sprites.Begin(Screen640);
-    Client::Ui::DrawGauge(sprites, -5.0f, 430.0f, 50.0f, 2.0f, 0.0f, false, true);
+    Client::Tests::DrawGauge(sprites, -5.0f, 430.0f, 50.0f, 2.0f, 0.0f, false, true);
     // The frame (quad 1) is at (x, y).
     ExpectRectangle(sprites, 1, {0.0f, 480.0f - 426.0f, 54.0f, 480.0f - 432.0f});
 
     sprites.Begin(Screen640);
-    Client::Ui::DrawGauge(sprites, 600.0f, -3.0f, 50.0f, 2.0f, 0.0f, false, true);
+    Client::Tests::DrawGauge(sprites, 600.0f, -3.0f, 50.0f, 2.0f, 0.0f, false, true);
     ExpectRectangle(sprites, 1, {585.0f, 480.0f, 639.0f, 474.0f});
 
     sprites.Begin(Screen640);
-    Client::Ui::DrawGauge(sprites, 600.0f, 430.0f, 50.0f, 2.0f, 0.0f, false, false);
+    Client::Tests::DrawGauge(sprites, 600.0f, 430.0f, 50.0f, 2.0f, 0.0f, false, false);
     ExpectRectangle(sprites, 1, {600.0f, 50.0f, 654.0f, 44.0f});
 }
 

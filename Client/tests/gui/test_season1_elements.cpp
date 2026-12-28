@@ -64,6 +64,7 @@
 #include <filesystem>
 #include <fstream>
 #include <functional>
+#include <ios>
 #include <limits>
 #include <memory>
 #include <optional>
@@ -414,10 +415,11 @@ protected:
         m_grown = true;
         const std::filesystem::path folder = m_folder.Path() / "skins" / "season1";
         std::filesystem::create_directories(folder);
-        std::ofstream(folder / "prueba.rml") << "<rml><head><style>body { width: 1024dp; height: 768dp; } "
-                                                "mu-img, mu-text, mu-button { position: absolute; display: block; }"
-                                                "</style></head><body data-model=\"prueba\">"
-                                             << body << "</body></rml>";
+        std::ofstream(folder / "prueba.rml", std::ios::binary)
+            << "<rml><head><style>body { width: 1024dp; height: 768dp; } "
+               "mu-img, mu-text, mu-button { position: absolute; display: block; }"
+               "</style></head><body data-model=\"prueba\">"
+            << body << "</body></rml>";
         if (!CreateHost(screen, m_skins))
         {
             return false;
@@ -488,9 +490,11 @@ protected:
 
     void WriteDocument(std::string_view body) const
     {
-        std::ofstream file(m_folder.Path() / DocumentName);
+        // Binary: in text mode Windows writes a carriage return before the line ends of a labels attribute.
+        std::ofstream file(m_folder.Path() / DocumentName, std::ios::binary);
         file << "<rml><head><style>body { width: 640dp; height: 480dp; } "
-                "mu-img, mu-text, mu-rect, mu-number, mu-help, mu-frame { position: absolute; display: block; }"
+                "mu-img, mu-text, mu-rect, mu-number, mu-help, mu-frame, mu-glyphs { position: absolute; display: "
+                "block; }"
                 "</style></head><body>"
              << body << "</body></rml>";
     }
@@ -1809,6 +1813,133 @@ TEST_F(Season1ElementsTest, WithoutFontsAtTheSizeTheWarningIsGivenOnce)
     DrawAgain(FullHd);
 
     EXPECT_EQ(LinesWith("drawn in the game's letters"), 1u);
+}
+
+// <mu-labels> draws a whole list of texts: each as the <mu-text> with its font, at its place from the element's, in
+// the colors of the child that has its kind.
+TEST_F(Season1ElementsTest, LabelsAreDrawnAsAMuTextOfEach)
+{
+    ASSERT_TRUE(Draw(FullHd, R"(<mu-text mode="opaque" cache="labels" text="Zen 10" tint="1 0.5 0 1" )"
+                             R"(text-color="ffffffff" background="ff000000" style="left: 13dp; top: 22dp;"/>)"
+                             R"(<mu-text mode="opaque" cache="labels" text="Ara&#241;a" font="bold" )"
+                             R"(text-color="ff00ff00" background="ffc83c3c" style="left: 43dp; top: 52dp;"/>)"));
+    const std::vector<DrawnVertex> texts = Drawn(m_list);
+    ASSERT_EQ(texts.size(), 12u);
+    const std::vector<glm::vec4> colors = ColorsOf(m_list);
+
+    ASSERT_TRUE(Draw(FullHd, "<mu-labels mode=\"opaque\" cache=\"labels\" text-color=\"ffffffff\" "
+                             "background=\"ff000000\" style=\"left: 3dp; top: 2dp;\" "
+                             "labels=\"oro\tnormal\t10\t20\tZen 10\njuego\tbold\t40\t50\tAra&#241;a\">"
+                             "<span kind=\"oro\" style=\"mu-tint: 1 0.5 0 1;\"/>"
+                             "<span kind=\"juego\" style=\"mu-text-color: #00ff00ff; mu-background: #3c3cc8ff;\"/>"
+                             "</mu-labels>"));
+
+    EXPECT_EQ(Drawn(m_list), texts);
+    EXPECT_EQ(ColorsOf(m_list), colors);
+    EXPECT_EQ(m_list.Commands().size(), 2u);
+}
+
+// No labels draw nothing and say nothing; a label that is not five fields warns once and the list draws nothing.
+TEST_F(Season1ElementsTest, LabelsThatCannotBeReadDrawNothing)
+{
+    ASSERT_TRUE(Draw(Xga, R"(<mu-labels labels=""/>)"));
+    EXPECT_TRUE(m_list.Commands().empty());
+    EXPECT_EQ(LinesWith("mu-labels"), 0u);
+
+    ASSERT_TRUE(Draw(Xga, R"(<mu-labels labels="oro normal 1 2 Zen"/>)"));
+    DrawAgain(Xga);
+    EXPECT_TRUE(m_list.Commands().empty());
+    EXPECT_EQ(LinesWith("mu-labels labels="), 1u);
+}
+
+// A colour that is not a dword and an unknown cache are said once, when they are read, not in every frame.
+TEST_F(Season1ElementsTest, LabelsWarnAboutAnAttributeOnce)
+{
+    ASSERT_TRUE(Draw(Xga, "<mu-labels text-color=\"red\" background=\"blue\" cache=\"floor\" "
+                          "labels=\"oro\tnormal\t10\t20\tZen 10\"/>"));
+    DrawAgain(Xga);
+    DrawAgain(Xga);
+
+    EXPECT_FALSE(m_list.Commands().empty());
+    EXPECT_EQ(LinesWith("mu-labels text-color="), 1u);
+    EXPECT_EQ(LinesWith("mu-labels background="), 1u);
+    EXPECT_EQ(LinesWith("mu-labels cache="), 1u);
+}
+
+// Each drawn vertex's color, in the order it is drawn.
+std::vector<glm::vec4> ColorsOfVertices(const Render::GuiDrawList& list)
+{
+    std::vector<glm::vec4> colors;
+    for (const Render::GuiDrawCommand& command : list.Commands())
+    {
+        const auto vertices = list.Vertices(command.mesh);
+        for (const std::uint32_t index : list.Indices(command.mesh))
+            colors.push_back(vertices[index].color);
+    }
+    return colors;
+}
+
+// <mu-glyphs> draws a whole list of the atlas's digits as one command: each as the <mu-img shape="pixels"> of its
+// rectangle, a digit's to the right of rect's by its width, the miss word's miss-rect, with its own color.
+TEST_F(Season1ElementsTest, GlyphsAreDrawnAsAnImageOfEachInOneCommand)
+{
+    constexpr std::string_view Atlas = R"(src="Data/Interface/FontTest.tga" mode="alpha")";
+    ASSERT_TRUE(Draw(FullHd, std::format(R"(<mu-img {0} shape="pixels" rect="48 0 16 16" tint="1 0.5 0 1" )"
+                                         R"(style="left: 10.3dp; top: 20dp; width: 16dp; height: 17dp;"/>)"
+                                         R"(<mu-img {0} shape="pixels" rect="0 17 32 15" tint="0.5 0.5 0.5 0.25" )"
+                                         R"(style="left: 40dp; top: 21dp; width: 32dp; height: 15dp;"/>)",
+                                         Atlas)));
+    const std::vector<DrawnVertex> images = Drawn(m_list);
+    ASSERT_EQ(images.size(), 12u);
+    const std::vector<glm::vec4> colors = ColorsOfVertices(m_list);
+
+    ASSERT_TRUE(Draw(FullHd, std::format(R"(<mu-glyphs {} rect="0 0 16 16" miss-rect="0 17 32 15" )"
+                                         R"(glyphs="10.3 20 16 17 3 0 1 0.5 0 1 40 21 32 15 0 1 0.5 0.5 0.5 0.25"/>)",
+                                         Atlas)));
+
+    EXPECT_EQ(Drawn(m_list), images);
+    EXPECT_EQ(ColorsOfVertices(m_list), colors);
+    ASSERT_EQ(m_list.Commands().size(), 1u);
+    EXPECT_EQ(m_list.Commands()[0].blend, Render::GuiBlend::Alpha);
+    EXPECT_TRUE(m_list.Commands()[0].texture.has_value());
+}
+
+// No glyphs draw nothing and say nothing; a list that is not whole glyphs, or no rect, warns once and draws nothing.
+TEST_F(Season1ElementsTest, GlyphsThatCannotBeReadDrawNothing)
+{
+    ASSERT_TRUE(Draw(Xga, R"(<mu-glyphs src="Data/Interface/FontTest.tga" rect="0 0 16 16" glyphs=""/>)"));
+    EXPECT_TRUE(m_list.Commands().empty());
+    EXPECT_EQ(LinesWith("mu-glyphs"), 0u);
+
+    ASSERT_TRUE(Draw(Xga, R"(<mu-glyphs src="Data/Interface/FontTest.tga" rect="0 0 16 16" glyphs="1 2 3"/>)"));
+    DrawAgain(Xga);
+    EXPECT_TRUE(m_list.Commands().empty());
+    EXPECT_EQ(LinesWith(R"(mu-glyphs glyphs="1 2 3")"), 1u);
+
+    ASSERT_TRUE(Draw(Xga, R"(<mu-glyphs src="Data/Interface/FontTest.tga" glyphs="1 2 16 16 0 0 1 1 1 1"/>)"));
+    DrawAgain(Xga);
+    EXPECT_TRUE(m_list.Commands().empty());
+    EXPECT_EQ(LinesWith("mu-glyphs has no rect"), 1u);
+}
+
+// A miss without its own rectangle would read as the digit 0, "no damage": the element draws nothing.
+TEST_F(Season1ElementsTest, GlyphsWithoutMissRectDrawNothingAndWarnOnce)
+{
+    ASSERT_TRUE(Draw(Xga, R"(<mu-glyphs src="Data/Interface/FontTest.tga" rect="0 0 16 16" )"
+                          R"(glyphs="1 2 32 15 0 1 1 1 1 1"/>)"));
+    DrawAgain(Xga);
+
+    EXPECT_TRUE(m_list.Commands().empty());
+    EXPECT_EQ(LinesWith("mu-glyphs has no miss-rect"), 1u);
+}
+
+TEST_F(Season1ElementsTest, GlyphsWithoutSrcDrawNothingAndWarnOnce)
+{
+    ASSERT_TRUE(Draw(Xga, R"(<mu-glyphs rect="0 0 16 16" miss-rect="0 17 32 15" glyphs="1 2 16 16 0 0 1 1 1 1"/>)"));
+    DrawAgain(Xga);
+
+    EXPECT_TRUE(m_list.Commands().empty());
+    EXPECT_EQ(LinesWith("mu-glyphs has no src"), 1u);
 }
 
 // The bar's arithmetic (Ui::DrawNumber, Ui::DrawHelp and GameHud's quads), on the Hud canvas at 1024 × 768, where a

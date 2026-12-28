@@ -1,9 +1,13 @@
 #pragma once
 
+#include "Kernel/DrawTailState.h"
+#include "Math/OriginalRotation.h"
 #include "Camera/GameCamera.h"
 #include "Core/Expected.h"
 #include "Core/IClock.h"
+#include "Gui/WorldLabelWindows.h"
 #include "Hud/BarView.h"
+#include "Hud/WorldLabelsView.h"
 #include "Maps/MapId.h"
 #include "Npc/NpcWindows.h"
 #include "Pathfinding/PathCell.h"
@@ -17,6 +21,10 @@
 #include <span>
 #include <string>
 
+namespace Client::Render::Frame
+{
+struct SceneCanvas;
+} // namespace Client::Render::Frame
 namespace Client::Actors::Drawing
 {
 struct GameItemRenderState;
@@ -209,6 +217,12 @@ void CloseTheInventory(GameFrame& frame);
 // closed at Leave (GameSceneGridNumbers.cpp); none without a GUI host.
 [[nodiscard]] Core::Expected<void, std::string> OpenTheGridNumbers(GameFrame& frame);
 void CloseTheGridNumbers(GameFrame& frame);
+// The damage numbers' document, opened at Enter and closed at Leave; none without a GUI host (GameSceneDamage.cpp).
+[[nodiscard]] Core::Expected<void, std::string> OpenTheDamage(GameFrame& frame);
+void CloseTheDamage(GameFrame& frame);
+// The pool's numbers of `mode`'s pass, over the world at the frame's draw point.
+void DrawTheDamage(GameFrame& frame, std::span<const Kernel::DamageNumberState> damage, std::uint8_t mode,
+                   const Math::OriginalMatrix& view);
 // The documents of the NPC's windows and their ports in NpcWindowState, opened at Enter and closed at Leave
 // (GameSceneNpcWindows.cpp); none without a GUI host.
 [[nodiscard]] Core::Expected<void, std::string> OpenTheNpcWindows(GameFrame& frame);
@@ -253,6 +267,12 @@ void CloseTheTooltips(GameFrame& frame);
 // (GameSceneCursor.cpp); none without a GUI host.
 [[nodiscard]] Core::Expected<void, std::string> OpenTheCursor(GameFrame& frame);
 void CloseTheCursor(GameFrame& frame);
+// The documents of the labels over the world, opened at Enter and closed at Leave (GameSceneWorldLabels.cpp), and the
+// ports that show and draw them on a frame's canvas; none without a GUI host.
+[[nodiscard]] Core::Expected<void, std::string> OpenTheWorldLabels(GameFrame& frame);
+void CloseTheWorldLabels(GameFrame& frame);
+[[nodiscard]] Hud::WorldLabelPorts WorldLabelPortsOf(GameGui::WorldLabelWindows* windows,
+                                                     Render::Frame::SceneCanvas& canvas);
 // The chat's documents and their ports, opened and closed like the party's.
 [[nodiscard]] Core::Expected<void, std::string> OpenTheChat(GameFrame& frame);
 void CloseTheChat(GameFrame& frame);
