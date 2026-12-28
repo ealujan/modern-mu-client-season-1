@@ -18,10 +18,13 @@ struct SlideStripView
     int alpha = 0;
 };
 
+// A queue's whole opacity.
+inline constexpr int SlideFullOpacity = 205;
+
 // One drawn queue.
 struct SlideQueueView
 {
-    // The queue's opacity, 0 to 205.
+    // The queue's opacity, 0 to SlideFullOpacity.
     int opacity = 0;
     // The line above the text, the one below it and the band.
     SlideStripView above;
@@ -36,6 +39,12 @@ struct SlideQueueView
     bool bold = false;
     // 0xAABBGGRR.
     std::uint32_t textColor = 0;
+    // For a skin's own letters: the same text, whole and without the spaces in front, and how far it ran, from 0 with
+    // its first letter at the strip's right edge to 100 with its last one out at the left.
+    std::string notice;
+    float run = 0.0f;
+    // The queue's color without its opacity, also while it goes out with no text.
+    std::uint32_t noticeColor = 0;
 };
 
 struct SlidesView

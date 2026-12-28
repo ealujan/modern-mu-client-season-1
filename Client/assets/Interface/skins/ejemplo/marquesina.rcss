@@ -1,0 +1,64 @@
+/*
+ * The example skin's marquesina.rml, the text that runs over the bar. One dp is a reference unit; the strip is 14 high
+ * and ends where the bar's panel begins, at 432. The document takes no input: the game asks the mouse over its own
+ * strip, which is in the same place, and slows the text. The PNGs hold 4 pixels a dp (export-mensajes.js).
+ */
+@font-face {
+    font-family: "BarraEjemplo";
+    src: "letra.ttf";
+    font-weight: normal;
+}
+@font-face {
+    font-family: "BarraEjemplo";
+    src: "letra-negrita.ttf";
+    font-weight: bold;
+}
+
+body {
+    width: 640dp;
+    height: 480dp;
+    pointer-events: none;
+    font-family: BarraEjemplo;
+    font-size: 8dp;
+}
+
+div, img {
+    position: absolute;
+    display: block;
+}
+
+.tira { left: 0dp; width: 640dp; height: 14dp; }
+.tira-placa, .tira-luz { left: 0dp; top: 0dp; width: 640dp; height: 14dp; }
+
+/* The letters run between the two marks. The curtains, which are the plate's own dark over the text, take them out little
+   by little at both ends: there is no letter cut in half. `clip: always`, because `overflow` cuts only what stuck out in
+   the last layout, and the text moves without one. */
+.tira-paso { left: 42dp; top: 0dp; width: 556dp; height: 14dp; clip: always; }
+.tira-cortina { left: 0dp; top: 0dp; width: 96dp; height: 14dp; decorator: image(tira-cortina.png fill); }
+.tira-cortina.derecha { left: 544dp; decorator: image(tira-cortina.png flip-horizontal fill); }
+
+/* What `left` moves is not laid out again. The first box is wider than any notice, so that the second one is as wide as
+   its text. */
+.tira-corre { top: 0dp; width: 6000dp; height: 14dp; }
+.tira-ancho { left: 0dp; top: 0dp; height: 14dp; }
+.tira-texto {
+    position: relative;
+    height: 14dp;
+    line-height: 14dp;
+    white-space: pre;
+    font-effect: shadow(0dp 0.6dp #000000d0);
+}
+
+/* The gold line, in two halves that slide out from the middle. */
+.tira-mitad { left: 0dp; top: 0dp; width: 320dp; height: 14dp; clip: always; }
+.tira-mitad.derecha { left: 320dp; }
+.tira-hoja { left: 0dp; top: 0dp; width: 320dp; height: 14dp; }
+.tira-linea { left: 0dp; top: 0dp; width: 320dp; height: 1dp; decorator: image(tira-linea.png fill); }
+.derecha .tira-linea { decorator: image(tira-linea.png flip-horizontal fill); }
+.tira-marca { left: 36dp; top: 3.5dp; width: 6dp; height: 8dp; }
+.derecha .tira-marca { left: 278dp; }
+
+/* The other queue, the events': bold, and lit in the notice's color. */
+.tira-luz { display: none; }
+[cola="bold"] .tira-luz { display: block; }
+[cola="bold"] .tira-texto { font-weight: bold; }
