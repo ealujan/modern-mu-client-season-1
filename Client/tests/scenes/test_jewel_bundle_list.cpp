@@ -408,7 +408,7 @@ public:
                                            .crywolfSandOverlay = world->Crywolf().sandOverlay,
                                            .sound = sound,
                                            .sprites = sprites,
-                                           .text = text,
+                                           .measure = text,
                                            .texts = withTexts ? &texts : nullptr,
                                            .mouse = mouse};
         return Client::ChaosMix::FillTheBundleList(context, world->States().chaosMix.jewels, ListX, ListY, nullptr,

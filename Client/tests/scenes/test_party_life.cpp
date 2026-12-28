@@ -244,7 +244,7 @@ protected:
                                            .sound = m_sound,
                                            .projection = m_projection ? &*m_projection : nullptr,
                                            .sprites = m_sprites,
-                                           .text = m_text,
+                                           .measure = m_text,
                                            .mouse = m_mouse};
         m_view.reset();
         const Client::Ui::HudCanvasScope scope(context, canvas);

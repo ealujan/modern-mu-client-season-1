@@ -6,7 +6,6 @@
 #include "Render/SpriteBatch.h"
 #include "Render/Text/IGlyphRasterizer.h"
 #include "Kernel/ActorState.h"
-#include "Render/Frame/ITextDrawer.h"
 #include "Kernel/StepTime.h"
 #include "Kernel/WorldState.h"
 #include "Ui/ChatLog.h"
@@ -109,10 +108,11 @@ Core::Expected<void, std::string> StepTheMessageClocks(Kernel::WorldState& world
 }
 
 void DrawTheMessages(const Kernel::WorldState& world, const ChatRuntime& chat, Kernel::HudState& hud,
-                     Render::SpriteBatch& sprites, Render::Frame::ITextDrawer& text, Ui::Point mouse, bool inTheGame)
+                     Render::SpriteBatch& sprites, const Render::Text::ITextMeasure& measure, Ui::Point mouse,
+                     bool inTheGame)
 {
     const Ui::MessageFillContext context{.sprites = sprites,
-                                         .text = text,
+                                         .measure = measure,
                                          .dcFont = hud.dcFont,
                                          .textColors = hud.textColors,
                                          .textWidth = hud.arrowsTextWidth,

@@ -6,7 +6,6 @@
 #include "Kernel/IOnScreenMessages.h"
 #include "Render/SpriteBatch.h"
 #include "Render/Text/IGlyphRasterizer.h"
-#include "Render/Frame/ITextDrawer.h"
 #include "Ui/MessageLog.h"
 #include "Ui/Widget.h"
 
@@ -73,6 +72,6 @@ AddTheEmptyMessages(Kernel::WorldState& world, ChatRuntime& chat, const Render::
 // the login and 0x634949..0x63495f in the selection): the notices (0x554810) and, with the chat log in its window or
 // outside the game, the old area (0x5554e0). It writes in `hud` what the draw leaves.
 GAME_API void DrawTheMessages(const Kernel::WorldState& world, const ChatRuntime& chat, Kernel::HudState& hud,
-                              Render::SpriteBatch& sprites, Render::Frame::ITextDrawer& text, Ui::Point mouse,
+                              Render::SpriteBatch& sprites, const Render::Text::ITextMeasure& measure, Ui::Point mouse,
                               bool inTheGame);
 } // namespace Client::Chat

@@ -5,7 +5,7 @@
 #include "Tables/TextTable.h"
 #include "FrontEnd/SelectionViews.h"
 #include "Input/InputState.h"
-#include "Render/Frame/ITextDrawer.h"
+#include "Render/Text/IGlyphRasterizer.h"
 #include "Ui/Button.h"
 #include "Ui/NewUi.h"
 #include "Ui/TextField.h"
@@ -108,7 +108,7 @@ public:
     [[nodiscard]] Ui::Rect PreviewBox(Core::PixelSize screen) const;
     // 0x63e0a0's reads, without drawing: the box's corner, the seven buttons, the attributes and the description of the
     // chosen class and the name with where its caret goes. `text` measures the name. The window is open.
-    [[nodiscard]] CreateView View(Render::Frame::ITextDrawer& text, Core::PixelSize screen) const;
+    [[nodiscard]] CreateView View(const Render::Text::ITextMeasure& measure, Core::PixelSize screen) const;
 
 private:
     void Place(Core::PixelSize screen);

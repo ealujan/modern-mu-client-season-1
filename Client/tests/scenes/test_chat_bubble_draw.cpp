@@ -199,7 +199,7 @@ protected:
                                       .chat = m_world->States().chat,
                                       .projection = withProjection ? &m_projection : nullptr,
                                       .sprites = m_sprites,
-                                      .text = m_text,
+                                      .measure = m_text,
                                       .dcFont = m_dcFont,
                                       .textColors = m_textColors,
                                       .clampBoxes = m_clampBoxes,

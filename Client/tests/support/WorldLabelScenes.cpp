@@ -701,7 +701,7 @@ std::string DrawStageOne(HudScene& scene, const LabelInputs& inputs, const Hud::
     Hud::WorldTextContext texts{.queue = scene.world.WorldTexts(),
                                 .projection = &scene.projection,
                                 .sprites = scene.sprites,
-                                .text = scene.tap,
+                                .measure = scene.tap,
                                 .hud = scene.world.Hud()};
     const auto drawn = Hud::ShowTheWorldTexts(texts, ports);
     return drawn.HasValue() ? "" : drawn.Error();
@@ -723,7 +723,7 @@ std::string DrawStageTwo(HudScene& scene, const LabelInputs& inputs, const Hud::
                                 .altNames = world.GameUi().altNames,
                                 .altDown = inputs.altDown,
                                 .sprites = scene.sprites,
-                                .text = scene.tap,
+                                .measure = scene.tap,
                                 .texts = &*scene.data.text,
                                 .names = &context};
     const auto drawn = Hud::ShowTheHover(hover, ports);

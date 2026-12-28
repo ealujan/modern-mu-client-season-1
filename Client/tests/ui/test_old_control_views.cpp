@@ -89,7 +89,8 @@ protected:
 
     OldWindowDrawContext Context()
     {
-        return OldWindowDrawContext{.sprites = m_sprites, .text = m_text, .dcFont = m_dcFont, .textColors = m_colors};
+        return OldWindowDrawContext{
+            .sprites = m_sprites, .measure = m_text, .dcFont = m_dcFont, .textColors = m_colors};
     }
 
     Render::SpriteBatch m_sprites;
@@ -284,9 +285,9 @@ TEST_F(OldControlViewsTest, AFieldFilledOnceAndDrawnTwiceCountsOneDraw)
     edit.text.SetCursor(3);
 
     const EditView shown = ViewOfTheEdit(edit, true, Context());
-    Client::Tests::DrawTheShownEdit(Context(), edit, shown, true);
+    Client::Tests::DrawTheShownEdit(Context(), m_text, edit, shown, true);
     const std::size_t count = m_sprites.Vertices().size();
-    Client::Tests::DrawTheShownEdit(Context(), edit, shown, true);
+    Client::Tests::DrawTheShownEdit(Context(), m_text, edit, shown, true);
 
     EXPECT_EQ(edit.draws, 1);
     EXPECT_EQ(shown.caretColumn, 3);
@@ -305,10 +306,10 @@ TEST_F(OldControlViewsTest, TheEditDrawIsTheFillAndTheDrawingFromIt)
     first.text.SetCursor(3);
     OldEdit second = first;
 
-    Client::Tests::DrawTheOldEdit(Context(), first, true);
+    Client::Tests::DrawTheOldEdit(Context(), m_text, first, true);
     const std::size_t count = m_sprites.Vertices().size();
     const EditView shown = ViewOfTheEdit(second, true, Context());
-    Client::Tests::DrawTheShownEdit(Context(), second, shown, true);
+    Client::Tests::DrawTheShownEdit(Context(), m_text, second, shown, true);
 
     EXPECT_EQ(first.draws, 1);
     EXPECT_EQ(second.draws, 1);

@@ -94,7 +94,7 @@ Core::Expected<void, std::string> FillButton(Ui::GameHudContext& context, Ui::Ol
     view.font = context.hud.dcFont;
     view.look = Ui::FillTheButton(button,
                                   {.sprites = context.sprites,
-                                   .text = context.text,
+                                   .measure = context.measure,
                                    .dcFont = context.hud.dcFont,
                                    .textColors = context.hud.textColors},
                                   {.mouseX = context.mouse.x, .mouseY = context.mouse.y});

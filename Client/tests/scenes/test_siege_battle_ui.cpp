@@ -157,7 +157,7 @@ protected:
                 .crywolfSandOverlay = world->Crywolf().sandOverlay,
                 .sound = world->LastSoundId(),
                 .sprites = sprites,
-                .text = text,
+                .measure = text,
                 .skills = &skills,
                 .mouse = {-1, -1}};
     }

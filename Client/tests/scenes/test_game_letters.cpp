@@ -1073,7 +1073,7 @@ TEST_P(GameLettersMapsTest, TheChatAndItsRowInTheWindowListAreDrawnInEveryMap)
     FontKind font = FontKind::Bold;
     Client::Render::Text::TextColors colors{};
     const Client::Ui::OldWindowDrawContext context{
-        .sprites = sprites, .text = text, .dcFont = font, .textColors = colors};
+        .sprites = sprites, .measure = text, .dcFont = font, .textColors = colors};
     const Client::Ui::OldWindowDrawView view{
         .friendsOpen = true, .texts = &m_oldTexts, .chatPlacement = m_world->GameUi().chatModes.placement};
     Client::Tests::WalkedViews walked;
@@ -1135,7 +1135,7 @@ TEST_P(GameLettersMapsTest, TheLongLinesOfAChatAndOfALetterAreWrappedInEveryMap)
     FontKind font = FontKind::Bold;
     Client::Render::Text::TextColors colors{};
     const Client::Ui::OldWindowDrawContext context{
-        .sprites = sprites, .text = text, .dcFont = font, .textColors = colors};
+        .sprites = sprites, .measure = text, .dcFont = font, .textColors = colors};
     const Client::Ui::OldWindowDrawView drawView{
         .friendsOpen = true, .texts = &m_oldTexts, .chatPlacement = m_world->GameUi().chatModes.placement};
     Client::Tests::WalkedViews walked;

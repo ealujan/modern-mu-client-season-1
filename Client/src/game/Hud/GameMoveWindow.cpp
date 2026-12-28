@@ -208,7 +208,7 @@ Core::Expected<MoveWindowTexts, std::string> TheWindowTexts(const Tables::TextTa
 // 0x554180's measure of a text, which stays in 0x77f31b8 and 0x77f31bc: the drawing centres each text on the same one.
 void MeasureTheText(Ui::GameHudContext& context, std::string_view bytes)
 {
-    const Render::Text::TextExtent extent = context.text.Measure(context.hud.dcFont, bytes);
+    const Render::Text::TextExtent extent = context.measure.Measure(context.hud.dcFont, bytes);
     const Core::PixelSize screen = context.sprites.Screen();
     context.hud.arrowsTextWidth = Render::Text::DesignX(extent.width, screen);
     context.hud.arrowsTextHeight = Render::Text::DesignY(extent.height, screen);

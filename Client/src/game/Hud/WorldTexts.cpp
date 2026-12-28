@@ -54,7 +54,7 @@ Core::Expected<void, std::string> FillOne(WorldTextContext& context, const Kerne
     context.hud.dcFont = Render::Text::FontKind::Bold;
     context.hud.textColors = WorldTextColors;
     const std::string_view text = TextOf(entry);
-    Ui::NoteHudLine(context.text, context.sprites.Screen(), context.hud, text);
+    Ui::NoteHudLine(context.measure, context.sprites.Screen(), context.hud, text);
     view.texts.push_back({.text = Core::DecodeWindows1252(text), .x = projected.Value().x, .y = projected.Value().y});
     return {};
 }

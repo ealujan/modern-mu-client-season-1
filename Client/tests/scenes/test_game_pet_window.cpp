@@ -147,7 +147,7 @@ protected:
                                .crywolfSandOverlay = runtime.crywolf.sandOverlay,
                                .sound = m_sound,
                                .sprites = m_sprites,
-                               .text = m_text,
+                               .measure = m_text,
                                .texts = &m_texts,
                                .skills = &m_skills,
                                .mouse = {.x = x, .y = y}};
@@ -481,7 +481,7 @@ TEST_P(GamePetWindowTest, MissingTablesCut)
                            .crywolfSandOverlay = runtime.crywolf.sandOverlay,
                            .sound = m_sound,
                            .sprites = m_sprites,
-                           .text = m_text,
+                           .measure = m_text,
                            .texts = &m_texts};
     Client::Ui::PanelRegistry panels(*m_world, m_random);
     const auto drawn = Client::Pets::DrawThePetWindow(context, panels, States().petWindow);

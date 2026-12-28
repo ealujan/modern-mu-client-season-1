@@ -1098,7 +1098,7 @@ public:
                                .crywolfSandOverlay = world.Crywolf().sandOverlay,
                                .sound = sound,
                                .sprites = sprites,
-                               .text = text,
+                               .measure = text,
                                .texts = &texts,
                                .mouse = mouse,
                                .arrowHeld = arrowHeld};

@@ -17,10 +17,10 @@ namespace Client::Render
 class SpriteBatch;
 }
 
-namespace Client::Render::Frame
+namespace Client::Render::Text
 {
-class ITextDrawer;
-}
+class ITextMeasure;
+} // namespace Client::Render::Text
 
 // The old windows' draw (CL8 milestone 7; 06 § HUD y ventanas): 0x490390 (0x637673) draws the manager's from bottom
 // to top, and 0x637680 the window list, always, with its vtable + 0x14 (0x492500, the frame). All in 640 × 480.
@@ -37,7 +37,7 @@ inline constexpr std::uint16_t WindowResizeSlot = 0x648;
 struct OldWindowDrawContext
 {
     Render::SpriteBatch& sprites;
-    Render::Frame::ITextDrawer& text;
+    const Render::Text::ITextMeasure& measure;
     Render::Text::FontKind& dcFont;
     // 0x6c8e5c and 0x6c8e64.
     Render::Text::TextColors& textColors;

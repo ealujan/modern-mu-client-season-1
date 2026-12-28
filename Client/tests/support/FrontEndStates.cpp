@@ -458,7 +458,7 @@ void DrawTheLogin(FrontEndStage& stage, FrontEnd::LoginWindow& login, int draws 
     for (int draw = 0; draw < draws; ++draw)
     {
         view = login.View(Ui::OldWindowDrawContext{.sprites = stage.sprites,
-                                                   .text = stage.text,
+                                                   .measure = stage.text,
                                                    .dcFont = stage.dcFont,
                                                    .textColors = stage.textColors,
                                                    .arrowHeld = false},

@@ -15,10 +15,10 @@ namespace Client::Render
 class SpriteBatch;
 }
 
-namespace Client::Render::Frame
+namespace Client::Render::Text
 {
-class ITextDrawer;
-}
+class ITextMeasure;
+} // namespace Client::Render::Text
 
 namespace Client::Kernel
 {
@@ -34,7 +34,7 @@ namespace Client::Chat
 struct ChatLogDrawContext
 {
     Render::SpriteBatch& sprites;
-    Render::Frame::ITextDrawer& text;
+    const Render::Text::ITextMeasure& measure;
     Render::Text::FontKind& dcFont;
     // 0x6c8e5c and 0x6c8e64.
     Render::Text::TextColors& textColors;

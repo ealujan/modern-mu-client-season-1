@@ -158,8 +158,8 @@ void KeepTheEdit(std::vector<std::string>& texts, Kernel::WorldState& world, con
     Render::Text::FontKind font = shown.dcFont;
     Render::Text::TextColors colors{};
     const Ui::OldWindowDrawContext drawing{
-        .sprites = canvas.sprites, .text = canvas.text, .dcFont = font, .textColors = colors, .arrowHeld = false};
-    DrawTheShownEdit(drawing, world.ChatInput().dialogEdit, shown, true);
+        .sprites = canvas.sprites, .measure = canvas.text, .dcFont = font, .textColors = colors, .arrowHeld = false};
+    DrawTheShownEdit(drawing, canvas.text, world.ChatInput().dialogEdit, shown, true);
     texts.insert(texts.end(), canvas.text.drawn.begin(), canvas.text.drawn.end());
 }
 

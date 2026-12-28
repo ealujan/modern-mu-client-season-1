@@ -11,7 +11,6 @@
 #include "Render/Text/IGlyphRasterizer.h"
 #include "Render/Text/TextLayout.h"
 #include "Render/Text/TextStyle.h"
-#include "Render/Frame/ITextDrawer.h"
 #include "Kernel/StepTime.h"
 #include "Ui/MessageViews.h"
 
@@ -204,7 +203,7 @@ MessageLine FillTheRow(const MessageAreaRow& row, std::int32_t& width, int y, co
 {
     ColorsOf(row.type, context.textColors);
     const std::string line = LineOf(row);
-    const Render::Text::TextExtent extent = context.text.Measure(context.dcFont, line);
+    const Render::Text::TextExtent extent = context.measure.Measure(context.dcFont, line);
     width = extent.width;
     MessageLine filled{.top = y, .text = Core::DecodeWindows1252(line), .kind = KindOf(row.type)};
     if (filled.kind == InheritedMessageKind)
@@ -226,7 +225,7 @@ MessageLine FillTheRow(const MessageAreaRow& row, std::int32_t& width, int y, co
     if (view.crywolfStage == Protocol::Events::CrywolfReadyStage ||
         view.crywolfStage == Protocol::Events::CrywolfStartStage)
         filled.top = y + CrywolfOffset;
-    KeepTheSize(context, context.text.Measure(context.dcFont, line));
+    KeepTheSize(context, context.measure.Measure(context.dcFont, line));
     return filled;
 }
 } // namespace
@@ -358,7 +357,7 @@ void FillTheNotices(const MessageAreaState& area, MessageFrameState& frame, cons
             notices.push_back(NoticeLine{.top = chatPlacement == 1 ? y - NoticeRise : y,
                                          .text = Core::DecodeWindows1252(notice.text),
                                          .kind = KindOfNotice(notice, frame.noticeBlink)});
-        KeepTheSize(context, context.text.Measure(context.dcFont, notice.text));
+        KeepTheSize(context, context.measure.Measure(context.dcFont, notice.text));
         y += RowHeight;
     }
     if (TimeOf(context).DrawnFrame()) // 0x554810

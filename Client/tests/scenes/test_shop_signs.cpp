@@ -173,7 +173,7 @@ protected:
                                                           .panels = m_panels,
                                                           .projection = withProjection ? &m_projection : nullptr,
                                                           .sprites = m_sprites,
-                                                          .text = m_text,
+                                                          .measure = m_text,
                                                           .dcFont = m_dcFont,
                                                           .texts = withTexts ? &m_texts : nullptr};
         Client::PersonalShop::ShopSignsView view;

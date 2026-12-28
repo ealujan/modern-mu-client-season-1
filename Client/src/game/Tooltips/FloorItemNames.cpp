@@ -492,11 +492,11 @@ FloorItemNameOf(Ui::GameHudContext& context, const Kernel::FloorItemState& item,
     // 0x5bb811..0x5bb894: GetTextExtentPointA with the DC's font; half of cx, signed (CDQ, SUB and SAR), times 640 and
     // by W unsigned; 0x554180(x − that, y − 15, text, 0, 0, 3).
     const Core::PixelSize screen = context.sprites.Screen();
-    const Render::Text::TextExtent extent = context.text.Measure(hud.dcFont, name.Value());
+    const Render::Text::TextExtent extent = context.measure.Measure(hud.dcFont, name.Value());
     const std::int32_t x = atTheItem ? item.screenX : context.mouse.x;
     const std::int32_t y = atTheItem ? item.screenY : context.mouse.y;
     const std::uint32_t half = Render::ReferenceFromPixelsX(static_cast<std::uint32_t>(extent.width / 2), screen);
-    Ui::NoteHudLine(context.text, screen, hud, name.Value());
+    Ui::NoteHudLine(context.measure, screen, hud, name.Value());
     FloorNameView view{.text = Core::DecodeWindows1252(name.Value()),
                        .kind = kind,
                        .bold = hud.dcFont == FontKind::Bold,

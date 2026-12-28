@@ -133,7 +133,7 @@ protected:
                                .crywolfSandOverlay = runtime.crywolf.sandOverlay,
                                .sound = m_sound,
                                .sprites = m_sprites,
-                               .text = m_text,
+                               .measure = m_text,
                                .texts = &m_texts,
                                .mouse = {.x = x, .y = y}};
         m_view.reset();

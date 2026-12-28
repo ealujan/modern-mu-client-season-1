@@ -6,7 +6,6 @@
 #include "Render/SpriteBatch.h"
 #include "Render/Text/IGlyphRasterizer.h"
 #include "Render/Text/TextStyle.h"
-#include "Render/Frame/ITextDrawer.h"
 #include "Ui/ChatLog.h"
 #include "Ui/FriendWindowViews.h"
 #include "Ui/FriendWindowsDraw.h"
@@ -185,7 +184,7 @@ ChatLineView FillTheChatLine(const Ui::OldWindowDrawContext& context, const Ui::
         ChatNameColors(line.kind, context.textColors);
         const std::string name = line.name + std::string(NameEnd);
         shown.name = TextOfTheDc(context, list.base.x + ChatNameX, y, name);
-        nameWidth = Truncate(static_cast<double>(context.text.Measure(context.dcFont, name).width) /
+        nameWidth = Truncate(static_cast<double>(context.measure.Measure(context.dcFont, name).width) /
                              RatioX(context.sprites.Screen()));
     }
     ChatTextColors(line.kind, context.textColors);
@@ -256,7 +255,7 @@ Core::Expected<std::string, std::string> TextOfTheChatRow(const Ui::OldWindow* c
     if (token.size() <= chatting.size())
         return closed;
     const std::size_t skip = token.starts_with(closed) ? closed.size() + chatting.size() : chatting.size();
-    auto wrapped = Ui::WrapByWidth(token.substr(std::min(skip, token.size())), context.text, context.dcFont,
+    auto wrapped = Ui::WrapByWidth(token.substr(std::min(skip, token.size())), context.measure, context.dcFont,
                                    context.sprites.Screen(), window.base.width - ChatTextCut, 1, 0);
     if (!wrapped.HasValue())
         return Core::Unexpected(std::move(wrapped).Error());
@@ -339,7 +338,7 @@ OldBoxedText FillTheRightAlignedText(const Ui::OldWindowDrawContext& context, st
     shown.text = TextOfTheDc(context, x, y, text);
     if (text.empty() && box == 0)
         return shown;
-    const std::int32_t width = context.text.Measure(context.dcFont, text.empty() ? EmptyTextMeasure : text).width;
+    const std::int32_t width = context.measure.Measure(context.dcFont, text.empty() ? EmptyTextMeasure : text).width;
     shown.drawn = true;
     shown.firstColumn = width - box;
     shown.width = box;
@@ -372,7 +371,8 @@ void FillTheBodyLines(const Ui::OldWindowDrawContext& context, Ui::OldLetterPart
 // whatever font it has at that moment.
 Ui::OldWindowMeasure MeasureOfTheDraw(const Ui::OldWindowDrawContext& context)
 {
-    return Ui::OldWindowMeasure{.measure = context.text, .dcFont = context.dcFont, .screen = context.sprites.Screen()};
+    return Ui::OldWindowMeasure{
+        .measure = context.measure, .dcFont = context.dcFont, .screen = context.sprites.Screen()};
 }
 } // namespace
 
@@ -474,7 +474,7 @@ Core::Expected<LetterWriteView, std::string> FillTheWriteWindow(Ui::OldWindowMan
     context.textColors.text = WriteTextColor;
     // GetTextExtentPointA of the 1000 with the DC (0x498702..0x49871b): the box for both.
     const std::string to = TextAt(view, ToText);
-    const std::int32_t box = context.text.Measure(context.dcFont, to).width;
+    const std::int32_t box = context.measure.Measure(context.dcFont, to).width;
     shown.toLabel = FillTheRightAlignedText(context, Ui::Steps::ClientX(write, WriteLabelX),
                                             Ui::Steps::ClientY(write, ToLabelY), to, box);
     shown.subjectLabel =
@@ -577,7 +577,7 @@ Core::Expected<WindowListView, std::string> FillTheWindowList(Ui::OldWindowManag
     Ui::OldWindowListPart& list = window.list;
     if (list.rowHeight == 0.0f)
     {
-        const Render::Text::TextExtent extent = context.text.Measure(context.dcFont, EmptyTextMeasure);
+        const Render::Text::TextExtent extent = context.measure.Measure(context.dcFont, EmptyTextMeasure);
         list.rowHeight = static_cast<float>(static_cast<double>(extent.height) / RatioY(context.sprites.Screen()));
     }
     const double blink = static_cast<double>(list.blink) + static_cast<double>(list.blinkStep);

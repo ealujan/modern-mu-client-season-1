@@ -24,7 +24,7 @@ namespace Client::Guild
 Ui::OldWindowDrawContext OldContextOf(Ui::GameHudContext& context)
 {
     return Ui::OldWindowDrawContext{.sprites = context.sprites,
-                                    .text = context.text,
+                                    .measure = context.measure,
                                     .dcFont = context.hud.dcFont,
                                     .textColors = context.hud.textColors};
 }
@@ -41,7 +41,8 @@ GuildText ColumnRun(Ui::GameHudContext& context, std::string_view bytes, std::in
 {
     if (box <= 0)
         return GuildText{.text = Core::DecodeWindows1252(bytes)};
-    const int measured = context.text.Measure(context.hud.dcFont, bytes.empty() ? std::string_view("0") : bytes).width;
+    const int measured =
+        context.measure.Measure(context.hud.dcFont, bytes.empty() ? std::string_view("0") : bytes).width;
     return GuildText{.text = Core::DecodeWindows1252(bytes),
                      .boxed = true,
                      .column = box < measured ? measured - box : 0,

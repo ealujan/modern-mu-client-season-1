@@ -13,7 +13,6 @@
 #include "Render/Text/IGlyphRasterizer.h"
 #include "Render/Text/TextLayout.h"
 #include "Render/TextureSlot.h"
-#include "Render/Frame/ITextDrawer.h"
 #include "Ui/Button.h"
 #include "Ui/GameText.h"
 #include "Ui/NewUi.h"
@@ -358,7 +357,7 @@ std::vector<std::string> CreateCharacterWindow::DescriptionOfTheClass() const
     return lines;
 }
 
-CreateView CreateCharacterWindow::View(Render::Frame::ITextDrawer& text, Core::PixelSize screen) const
+CreateView CreateCharacterWindow::View(const Render::Text::ITextMeasure& measure, Core::PixelSize screen) const
 {
     const CreateWindowLayout layout = LayoutCreateWindow(screen, m_class);
     CreateView view;
@@ -378,7 +377,7 @@ CreateView CreateCharacterWindow::View(Render::Frame::ITextDrawer& text, Core::P
     view.nameLeft = layout.nameField.x;
     view.nameTop = layout.nameField.y;
     // The caret goes after the name's width, which the drawer measures: 0 for an empty name.
-    view.nameColumns = name.empty() ? 0 : Render::Text::DesignX(text.Measure(NameFont, name).width, screen);
+    view.nameColumns = name.empty() ? 0 : Render::Text::DesignX(measure.Measure(NameFont, name).width, screen);
     m_zones.Drawn();
     return view;
 }

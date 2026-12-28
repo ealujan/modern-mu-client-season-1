@@ -691,7 +691,7 @@ public:
                                                  .crywolfSandOverlay = m_game.world.Crywolf().sandOverlay,
                                                  .sound = sound,
                                                  .sprites = sprites,
-                                                 .text = text,
+                                                 .measure = text,
                                                  .texts = &texts});
         m_hud->tooltips = &kept.ports;
         Client::Messenger::LetterPortraitDraw draw{.hud = *m_hud, .batch = models};

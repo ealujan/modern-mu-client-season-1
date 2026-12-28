@@ -361,14 +361,15 @@ protected:
 
     OldWindowDrawContext Context()
     {
-        return OldWindowDrawContext{.sprites = m_sprites, .text = m_text, .dcFont = m_dcFont, .textColors = m_colors};
+        return OldWindowDrawContext{
+            .sprites = m_sprites, .measure = m_text, .dcFont = m_dcFont, .textColors = m_colors};
     }
 
     void Draw(OldEdit& edit, PixelSize screen, bool focused, std::int32_t x = 0, std::int32_t y = 0)
     {
         m_sprites.Begin(screen);
         m_text.texts.clear();
-        Client::Tests::DrawTheOldEdit(Context(), edit, focused,
+        Client::Tests::DrawTheOldEdit(Context(), m_text, edit, focused,
                                       OldWindowDrawView{.mouseX = x, .mouseY = y, .leftClick = m_leftClick});
     }
 

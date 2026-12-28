@@ -99,7 +99,7 @@ protected:
                                  .altNames = m_altNames,
                                  .altDown = altDown,
                                  .sprites = m_sprites,
-                                 .text = m_text};
+                                 .measure = m_text};
         const Client::Hud::WorldLabelPorts labels = Client::Tests::DrawnFromTheViews(m_sprites, m_text);
         return Client::Hud::ShowTheHover(context, &labels);
     }

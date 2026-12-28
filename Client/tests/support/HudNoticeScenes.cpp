@@ -333,7 +333,7 @@ std::string ReplayTheBannerDc(HudScene& scene)
         Ui::SlidesView view;
         const auto filled = Ui::FillTheSlides(slides,
                                               Ui::SlideDrawContext{.sprites = batch,
-                                                                   .text = text,
+                                                                   .measure = text,
                                                                    .dcFont = font,
                                                                    .textColors = colors,
                                                                    .mouseX = context.mouse.x,
@@ -641,7 +641,7 @@ void DrawTheCrowdInto(HudScene& scene, Render::SpriteBatch& into, Render::Frame:
                              .crywolfSandOverlay = context.crywolfSandOverlay,
                              .sound = context.sound,
                              .sprites = into,
-                             .text = text,
+                             .measure = text,
                              .tables = context.tables,
                              .taxes = context.taxes,
                              .itemsState = context.itemsState};

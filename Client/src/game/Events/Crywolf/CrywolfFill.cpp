@@ -11,7 +11,6 @@
 #include "Math/Ftol.h"
 #include "Math/X87.h"
 #include "Protocol/Events/Events.h"
-#include "Render/Frame/ITextDrawer.h"
 #include "Render/PackedColor.h"
 #include "Render/SpriteBatch.h"
 #include "Render/SpriteVertex.h"
@@ -192,7 +191,7 @@ Core::Expected<std::string, std::string> TextInBuffer(const Ui::GameHudContext& 
 std::string Measured(Ui::GameHudContext& context, std::string_view bytes)
 {
     Kernel::HudState& hud = context.hud;
-    const Render::Text::TextExtent extent = context.text.Measure(hud.dcFont, bytes);
+    const Render::Text::TextExtent extent = context.measure.Measure(hud.dcFont, bytes);
     hud.arrowsTextWidth = Render::Text::DesignX(extent.width, context.sprites.Screen());
     hud.arrowsTextHeight = Render::Text::DesignY(extent.height, context.sprites.Screen());
     return Core::DecodeWindows1252(bytes);

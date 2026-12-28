@@ -34,10 +34,10 @@ class PanelRegistry;
 // (0x451e40) and each sign (0x452a10's colors, with its box 0x452d50 and its quad 0x452e50), and what the add measures
 // for it (0x452540: text 1104, 0x452f80's two lines and 0x4531b0's size). The title's texts and colors, which the chat
 // bubbles also read, are Kernel/ShopTitles. Only 0x5bb8d0 draws rand().
-namespace Client::Render::Frame
+namespace Client::Render::Text
 {
-class ITextDrawer;
-} // namespace Client::Render::Frame
+class ITextMeasure;
+} // namespace Client::Render::Text
 namespace Client::Kernel
 {
 class WorldState;
@@ -106,7 +106,7 @@ struct ShopSignDrawContext
     // same camera, and 0x6205b0 reads the same (*inferred*). Without it, a sign stops.
     const Kernel::GameProjection* projection = nullptr;
     Render::SpriteBatch& sprites;
-    Render::Frame::ITextDrawer& text;
+    const Render::Text::ITextMeasure& measure;
     // 0x452d50's SelectObject: the last drawn row's font stays.
     Render::Text::FontKind& dcFont;
     const Tables::TextTable* texts = nullptr;

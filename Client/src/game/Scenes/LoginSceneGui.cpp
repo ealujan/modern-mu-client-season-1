@@ -108,7 +108,7 @@ Ui::OldWindowDrawContext LoginContext(Render::Frame::SceneCanvas& canvas, Kernel
                                       const Input::InputState* input)
 {
     return Ui::OldWindowDrawContext{.sprites = canvas.sprites,
-                                    .text = canvas.text,
+                                    .measure = canvas.text,
                                     .dcFont = hud.dcFont,
                                     .textColors = hud.textColors,
                                     .arrowHeld = input != nullptr && Ui::AnArrowIsDown(*input)};

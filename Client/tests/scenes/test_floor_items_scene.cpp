@@ -812,7 +812,7 @@ protected:
                                           .crywolfSandOverlay = m_sand,
                                           .sound = m_sound,
                                           .sprites = stage.sprites,
-                                          .text = stage.text,
+                                          .measure = stage.text,
                                           .texts = &stage.texts,
                                           .items = &stage.items,
                                           .setOptions = &stage.sets.options,
@@ -828,7 +828,7 @@ protected:
         const auto named = Client::Tooltips::FloorItemNameOf(context, item, atTheItem, m_inForce);
         if (!named.HasValue())
             return Client::Core::Unexpected(named.Error());
-        Client::Tests::DrawnFromTheViews(context.sprites, context.text)
+        Client::Tests::DrawnFromTheViews(context.sprites, m_stage->text)
             .showTheNames(Client::Hud::WorldNamesView{.monster = {}, .floor = {named.Value()}});
         return {};
     }
@@ -1015,7 +1015,7 @@ TEST_F(FloorItemNameTest, TheHoverNamesThePickedItemAndAltTheOthers)
                                         .altNames = names,
                                         .altDown = true,
                                         .sprites = m_stage->sprites,
-                                        .text = m_stage->text,
+                                        .measure = m_stage->text,
                                         .names = &context};
     const auto before = m_stage->cloth.random.State();
     const Client::Hud::WorldLabelPorts labels = Client::Tests::DrawnFromTheViews(m_stage->sprites, m_stage->text);

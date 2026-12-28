@@ -57,7 +57,7 @@ Core::Expected<void, std::string> NameBubble(GameHoverContext& context, std::int
     const Kernel::ActorState& actor = context.world.Actors()[static_cast<std::size_t>(index)];
     return Chat::AddChatBubble(
         context.world, context.chat,
-        Chat::ChatBubbleMeasure{.measure = context.text, .screen = context.sprites.Screen(), .texts = context.texts},
+        Chat::ChatBubbleMeasure{.measure = context.measure, .screen = context.sprites.Screen(), .texts = context.texts},
         Actors::ChatNameOf(actor), "", static_cast<std::size_t>(index), Chat::ChatBubbleMode::Chat);
 }
 
@@ -81,7 +81,7 @@ Core::Expected<void, std::string> CharacterName(HoverFill& fill, std::int32_t in
     // measures take.
     const Render::CanvasScope top(context.sprites, Render::Canvas::HudTop);
     const std::string name = Actors::ChatNameOf(actor);
-    Ui::NoteHudLine(context.text, context.sprites.Screen(), context.hud, name);
+    Ui::NoteHudLine(context.measure, context.sprites.Screen(), context.hud, name);
     fill.view.monster = {.shown = true,
                          .text = Core::DecodeWindows1252(name),
                          .center = worldWidth / 2,

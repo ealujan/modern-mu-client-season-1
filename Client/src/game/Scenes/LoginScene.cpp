@@ -74,7 +74,6 @@
 #include "Chat/GameMessages.h"
 #include "Effects/GameParticles.h"
 #include "Effects/HandShine.h"
-#include "Render/Frame/ITextDrawer.h"
 #include "Actors/Drawing/ItemDrawResources.h"
 #include "Actors/Drawing/ItemDrawing.h"
 #include "Session/ItemCreators.h"
@@ -2435,7 +2434,7 @@ void LoginScene::DrawTheMessages(Render::Frame::SceneCanvas& canvas, Kernel::Hud
 // The two texts meet at the middle, on the center canvas; the version, at the left edge, on the left one. The two rest
 // on the version's row. The texts are measured with the batch's active canvas (the stage's default, whose magnification
 // is 1 like Center's and Left's): a grown or magnified texts canvas would need the measuring inside its scope.
-FrontEnd::LoginTextsView LoginScene::TextsView(Render::Frame::ITextDrawer& text, Core::PixelSize screen) const
+FrontEnd::LoginTextsView LoginScene::TextsView(const Render::Text::ITextMeasure& measure, Core::PixelSize screen) const
 {
     const Render::ScreenLayout layout = Render::ScreenLayout::For(screen);
     const Core::PixelSize center = layout.Transform(Render::Canvas::Center).area;
@@ -2443,20 +2442,20 @@ FrontEnd::LoginTextsView LoginScene::TextsView(Render::Frame::ITextDrawer& text,
     FrontEnd::LoginTextsView view;
     if (m_left)
     {
-        const Render::Text::TextExtent extent = text.Measure(Render::Text::FontKind::Normal, *m_left);
+        const Render::Text::TextExtent extent = measure.Measure(Render::Text::FontKind::Normal, *m_left);
         view.left = Core::DecodeWindows1252(*m_left);
         view.leftX = Render::Text::RightAlignedAt(TextSplit, extent, center);
         view.textsTop = Render::Text::BottomAlignedAt(TextBottom, extent, center) + down;
     }
     if (m_right)
     {
-        const Render::Text::TextExtent extent = text.Measure(Render::Text::FontKind::Normal, *m_right);
+        const Render::Text::TextExtent extent = measure.Measure(Render::Text::FontKind::Normal, *m_right);
         view.right = Core::DecodeWindows1252(*m_right);
         view.textsTop = Render::Text::BottomAlignedAt(TextBottom, extent, center) + down;
     }
     if (m_version)
     {
-        const Render::Text::TextExtent extent = text.Measure(Render::Text::FontKind::Normal, *m_version);
+        const Render::Text::TextExtent extent = measure.Measure(Render::Text::FontKind::Normal, *m_version);
         view.version = Core::DecodeWindows1252(*m_version);
         view.versionTop =
             Render::Text::BottomAlignedAt(TextBottom, extent, layout.Transform(Render::Canvas::Left).area);

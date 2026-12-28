@@ -81,7 +81,7 @@ protected:
         m_view = {};
         const bool filled = Client::Ui::FillTheSlides(m_banner,
                                                       SlideDrawContext{.sprites = m_sprites,
-                                                                       .text = m_text,
+                                                                       .measure = m_text,
                                                                        .dcFont = m_dcFont,
                                                                        .textColors = m_colors,
                                                                        .mouseX = m_mouseX,

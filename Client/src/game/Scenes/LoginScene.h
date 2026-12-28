@@ -4,7 +4,7 @@
 #include "Models/Cloth.h"
 #include "Models/IModelLibrary.h"
 #include "Render/CanvasTransform.h"
-#include "Render/Frame/ITextDrawer.h"
+#include "Render/Text/IGlyphRasterizer.h"
 #include "Render/Pass3D.h"
 #include "Camera/GameCamera.h"
 
@@ -307,7 +307,8 @@ private:
     [[nodiscard]] glm::vec3 TerrainLightAt(const glm::vec3& position) const;
     // The bottom texts, measured as they are drawn (`screen` is the physical screen): the two on the center canvas's
     // area and the version on the left one's.
-    [[nodiscard]] FrontEnd::LoginTextsView TextsView(Render::Frame::ITextDrawer& text, Core::PixelSize screen) const;
+    [[nodiscard]] FrontEnd::LoginTextsView TextsView(const Render::Text::ITextMeasure& measure,
+                                                     Core::PixelSize screen) const;
     // 0x63552a..0x63553f: the notices and the old area, before the UI.
     void DrawTheMessages(Render::Frame::SceneCanvas& canvas, Kernel::HudState& hud);
     // What changed in the session since the last step: opens or closes the windows.

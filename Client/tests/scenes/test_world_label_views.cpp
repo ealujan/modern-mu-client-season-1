@@ -372,7 +372,7 @@ TEST_F(WorldLabelViewsTest, ANameOfAFullEntryIsUtf8)
     Hud::WorldTextContext texts{.queue = scene.world.WorldTexts(),
                                 .projection = &scene.projection,
                                 .sprites = scene.sprites,
-                                .text = scene.tap,
+                                .measure = scene.tap,
                                 .hud = scene.world.Hud()};
     Hud::WorldTextsView shown;
     const Hud::WorldLabelPorts ports{.showTheTexts = [&shown](const Hud::WorldTextsView& view) { shown = view; }};
@@ -411,7 +411,7 @@ TEST_F(WorldLabelViewsTest, APieceThatStopsShowsAnEmptyView)
     Kernel::QueueWorldText(scene.world.WorldTexts(), "Puerta", glm::vec3{});
     scene.world.HealthBars().push_back(Kernel::QueuedHealthBar{});
     Hud::WorldTextContext texts{
-        .queue = scene.world.WorldTexts(), .sprites = scene.sprites, .text = scene.tap, .hud = scene.world.Hud()};
+        .queue = scene.world.WorldTexts(), .sprites = scene.sprites, .measure = scene.tap, .hud = scene.world.Hud()};
     int shows = 0;
     const Hud::WorldLabelPorts ports{.showTheTexts =
                                          [&shows](const Hud::WorldTextsView& view)
@@ -468,7 +468,7 @@ TEST_F(WorldLabelViewsTest, TheEarlyReturnShowsNoNames)
                                 .altLatch = latch,
                                 .altNames = altNames,
                                 .sprites = scene.sprites,
-                                .text = scene.tap};
+                                .measure = scene.tap};
     int shows = 0;
     const Hud::WorldLabelPorts ports{.showTheNames = [&shows](const Hud::WorldNamesView& view)
                                      {

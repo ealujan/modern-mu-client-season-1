@@ -849,7 +849,7 @@ Core::Expected<void, std::string> PutThePortraitHelpBox(const Ui::OldWindowBase&
     // 0x497ef1..0x497f3f: GetTextExtentPoint32A with "Z" (0x6c7af8) and the DC's font, cy / ry truncated.
     const double ry = static_cast<double>(Render::RatioY(sprites.Screen()));
     const auto rowHeight =
-        static_cast<std::int32_t>(static_cast<double>(hud.text.Measure(hud.hud.dcFont, "Z").height) / ry);
+        static_cast<std::int32_t>(static_cast<double>(hud.measure.Measure(hud.hud.dcFont, "Z").height) / ry);
     constexpr std::int32_t RowGap = 2;
     const std::int32_t y = base.y + base.height - (rowHeight + RowGap) * hud.hud.tooltip.next;
     const std::int32_t x = base.x + base.width / 2;
