@@ -23,6 +23,10 @@ off), with no skin tools.
 .PARAMETER NoData
 With -Package, leaves Client\assets\Data out: main.exe then looks for a Data folder beside it.
 
+.PARAMETER NoObfuscation
+Builds main.exe without the packet obfuscation layer the lab server expects (MU_XOR_REMAP=OFF), for a server that speaks
+like the original main.exe. With -Package, the package's name says so. Without it, the layer is built.
+
 .PARAMETER GraphicsTests
 Builds the tests that need a graphics card (CTest's labels gl and gpu, the graphics_tests target) and packages them,
 with their DLLs, the folders of the repo they read and run-graphics-tests.ps1, in build\package\<name>.zip, to run on a
@@ -35,7 +39,7 @@ Deletes the preset's build folder first.
 How many files to compile at once. By default Ninja's choice; lower it if cl runs out of memory (C1060).
 
 .PARAMETER Define
-CMake cache variables for the configure step, for example MU_XOR_REMAP=OFF.
+CMake cache variables for the configure step, for example MURET_PROFILER=ON.
 
 .PARAMETER VcpkgRoot
 A vcpkg clone to use as it is. By default the script keeps its own clone in %LOCALAPPDATA%\MuRet\vcpkg.
@@ -45,6 +49,9 @@ Client\tools\windows\build.cmd
 
 .EXAMPLE
 Client\tools\windows\build.cmd -Package
+
+.EXAMPLE
+Client\tools\windows\build.cmd -NoObfuscation
 
 .EXAMPLE
 Client\tools\windows\build.cmd -Config Debug -Tests
@@ -59,6 +66,7 @@ param(
     [switch]$Tests,
     [switch]$Package,
     [switch]$NoData,
+    [switch]$NoObfuscation,
     [switch]$GraphicsTests,
     [switch]$Clean,
     [int]$Jobs = 0,
@@ -203,8 +211,13 @@ function Get-PackageName([string]$Prefix = 'muret-client') {
     if ($Config -eq 'Debug') {
         $name += '-debug'
     }
-    if ($NoData -and $Prefix -eq 'muret-client') {
-        $name += '-no-data'
+    if ($Prefix -eq 'muret-client') {
+        if ($NoObfuscation) {
+            $name += '-no-obfuscation'
+        }
+        if ($NoData) {
+            $name += '-no-data'
+        }
     }
     return $name
 }
@@ -440,9 +453,10 @@ Assert-Tools
 $env:VCPKG_ROOT = Initialize-Vcpkg
 $env:VCPKG_DISABLE_METRICS = '1'
 
-$configureArgs = @('--preset', $Preset) + @($Define | ForEach-Object { "-D$_" })
-# They are sticky cache entries: set them either way, so a build after a -Package one in the same folder does not
-# keep the packaged build's version or its skins.
+# The cache entries below are sticky: set them either way, so a build does not keep what an earlier one in the same
+# folder chose (the obfuscation layer, a packaged build's version or its skins). -Define goes after the layer's, to win.
+$xorRemap = if ($NoObfuscation) { 'OFF' } else { 'ON' }
+$configureArgs = @('--preset', $Preset, "-DMU_XOR_REMAP=$xorRemap") + @($Define | ForEach-Object { "-D$_" })
 if ($Package) {
     $commit = (& git -C $Repo rev-parse HEAD).Trim()
     $configureArgs += @('-DMU_PACKAGE_SYMBOLS=ON', "-DMU_BUILD_COMMIT=$commit", '-DMU_SKIN_FOLDER=OFF')
