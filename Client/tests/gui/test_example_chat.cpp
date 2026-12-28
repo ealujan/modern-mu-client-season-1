@@ -4,7 +4,6 @@
 #include "Kernel/WindowLayouts.h"
 #include "Render/CanvasTransform.h"
 #include "Render/GuiDrawList.h"
-#include "Render/ScreenLayout.h"
 #include "Tables/GameData.h"
 #include "gui/support/ExampleArt.h"
 #include "gui/support/ExampleSkin.h"
