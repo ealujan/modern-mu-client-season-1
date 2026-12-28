@@ -134,7 +134,9 @@ La hoja sale de `python docs/superpowers/mockups/skin-ejemplo/cursor.py <tu piel
 piezas de la carpeta `cursor` de al lado, las gira, las achica y les pone el borde oscuro, la sombra y, a las que no lo
 traen, el filo de oro. Las piezas las pintó un modelo de imágenes abierto (ver `LICENSE.txt`). Para cambiar una,
 reemplazá su PNG por otro derecho, con la luz de arriba a la izquierda y el fondo transparente; si tu dibujo tiene el
-fondo blanco, `cursor.py --cut <dibujo> <pieza>` se lo saca.
+fondo blanco, `cursor.py --cut <dibujo> <pieza>` se lo saca. En el globo y en el martillo no alcanza con el PNG: el
+medio, el radio y las cuentas del globo (`MIDDLE`, `PLATE`, `FACE`, `BEADS`) y la cara y el mango del martillo
+(`STRIKES`, `GRIP`) son lugares medidos en ese dibujo, y van con él en `cursor.py`.
 
 Los íconos de las habilidades de la barra también son de la piel, pintados en oro, en tres atlas de 8 celdas por
 fila y 80 × 112 cada una (4 píxeles por `dp`): `habilidades.png` (habilidades 1 a 56, celda = número − 1),
