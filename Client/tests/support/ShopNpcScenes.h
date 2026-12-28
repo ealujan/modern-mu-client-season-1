@@ -41,15 +41,10 @@ struct AgreementBoxes
 // The inventory's cross with an NPC's window open, from the inventory's corner.
 inline constexpr Kernel::LayoutBox InventoryCross{25, 395, 24, 24};
 
-// Leaves the scene's batch as a real frame hands it to the window's draw at stage 18 (ShopNpcFrameTest pins it): white,
-// with the Alpha blend and the alpha test for the shop and the vault, and opaque for window 0x2000, beside which no
-// inventory is open.
-void EnterAsAFrameDoes(ShopScene& scene, ShopPiece piece);
-
 // The states of `piece` (Shop, Vault or Agreement), named after its window: tienda-, baul- and acuerdo-.
 [[nodiscard]] std::vector<PieceState> NpcWindowStates(ShopPiece piece);
 
-// The state's window drawn over it, from the batch of EnterAsAFrameDoes.
+// The state's window drawn over it.
 [[nodiscard]] PieceDrawing DrawTheNpcPiece(ShopScene& scene, const PieceState& state);
 
 // What the shop's draw over `state` hands to its port; none if it calls no port (the window closed). The port it sets

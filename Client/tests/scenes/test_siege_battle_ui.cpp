@@ -1,4 +1,3 @@
-#include "CastleSiege/CastleBattleState.h"
 #include "CastleSiege/SiegeView.h"
 #include "CastleSiege/SwitchHolders.h"
 #include "Network/Xor32Packet.h"
@@ -29,7 +28,6 @@
 #include "Maps/MapId.h"
 #include "Ui/TooltipView.h"
 #include "Ui/Widget.h"
-#include "support/GuiParity.h"
 #include "support/RecordingSink.h"
 #include "support/Bytes.h"
 #include "support/KeptViews.h"
@@ -40,6 +38,7 @@
 #include "support/UiInput.h"
 #include "CastleSiege/CastleSiegeState.h"
 #include "Guild/GuildState.h"
+#include "Render/SpriteVertex.h"
 #include "Ui/GameUiState.h"
 
 #include <gtest/gtest.h>
@@ -156,7 +155,7 @@ protected:
                 .hud = world->Hud(),
                 .crywolfSandOverlay = world->Crywolf().sandOverlay,
                 .sound = world->LastSoundId(),
-                .sprites = sprites,
+                .canvas = sprites.ActiveCanvas(),
                 .measure = text,
                 .skills = &skills,
                 .mouse = {-1, -1}};
@@ -567,27 +566,6 @@ TEST_F(SiegeUiTest, TheTooltipFollowsTheIcon)
     EXPECT_EQ(lentTooltips[0].y, 115);
 }
 
-// The batch is invented, with the alpha test off: the lines' help boxes give back the blend that they found, which
-// turns the test on again and tells a right hand-off from an opaque one.
-TEST_F(SiegeUiTest, TheHoldersPutBackTheBlendTheyFound)
-{
-    const Client::Tables::TextTable texts = Client::Tests::MakeTextTable({{1981, "switch"}});
-    auto& storage = Castle().castleSiegeInfo;
-    storage.emplace();
-    (*storage)[Client::CastleSiege::HolderShownAt] = 1;
-    world->Hero().cellX = 175;
-    world->Hero().cellY = 200;
-    auto context = DrawContext();
-    context.texts = &texts;
-    sprites.SetBlendWithoutAlphaTest();
-    ASSERT_TRUE(Client::CastleSiege::DrawTheSwitchHolders(context, Castle()).HasValue());
-    EXPECT_EQ(shownInOrder, (std::vector<std::string>{"interruptores"}));
-    const Client::Tests::BatchHandOff left = Client::Tests::HandOffOf(sprites);
-    EXPECT_EQ(left.blend, Client::Render::BlendMode::Alpha);
-    EXPECT_TRUE(left.alphaTest);
-    EXPECT_TRUE(left.texture);
-}
-
 // The windows' texts, the last one of each with its own length.
 Client::Tables::TextTable WindowTexts()
 {
@@ -751,14 +729,11 @@ TEST_F(SiegeUiTest, TheMinimapIsDrawnInAlphaAndLeavesTheRows)
 {
     world->States().castleSiege.siegePanelKind = std::uint8_t{2};
     auto draw = DrawContext();
-    sprites.SetBlend(Client::Render::BlendMode::Opaque);
     ASSERT_TRUE(Client::CastleSiege::DrawTheBattlePanel(draw, Castle()).HasValue());
 
     ASSERT_TRUE(shownPanel.has_value());
     EXPECT_EQ(shownPanel->blend, "alpha");
-    const Client::Tests::BatchHandOff rows{.color = {1.0f, 0.6f, 0.3f, 1.0f}};
-    EXPECT_EQ(Client::Tests::HandOffOf(sprites), rows);
-    EXPECT_EQ(draw.paint.color, rows.color);
+    EXPECT_EQ(draw.paint.color, (Client::Render::Color{1.0f, 0.6f, 0.3f, 1.0f}));
 }
 
 TEST_F(SiegeUiTest, TheMapReadsEachVisibleActorEvenWhenItsDotEndsOutsideTheMap)

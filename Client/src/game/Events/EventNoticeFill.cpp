@@ -14,7 +14,6 @@
 #include "Maps/MapId.h"
 #include "Math/Ftol.h"
 #include "Render/PackedColor.h"
-#include "Render/SpriteBatch.h"
 #include "Render/SpriteVertex.h"
 #include "Render/Text/FontSet.h"
 #include "Render/Text/TextStyle.h"
@@ -24,6 +23,7 @@
 #include "Ui/GameWindowDrawing.h"
 #include "Ui/KitColors.h"
 #include "Ui/PanelRegistry.h"
+#include "Render/BlendMode.h"
 #include "Ui/Widget.h"
 
 #include <algorithm>
@@ -43,8 +43,6 @@ namespace
 using Render::Text::FontKind;
 using Result = Core::Expected<void, std::string>;
 using Ui::WindowDrawing::KeepTheMeasure;
-
-constexpr Render::Color White{1.0f, 1.0f, 1.0f, 1.0f};
 
 // 0x40bafe and 0x40bb08: the countdown's colors (0x6c8e5c and 0x6c8e64).
 constexpr Render::PackedColor CountdownTextColor{0xffff8080u};
@@ -130,8 +128,6 @@ std::string Measured(Ui::GameHudContext& context, std::string_view bytes)
 // 0x40baf2..0x40bbd8: 0x620980 and 0x620a00(0), the text in 0xffff8080 on 0x80000000 and 0x554180(10, 0x174).
 void ShowTheCountdown(Ui::GameHudContext& context, const EventsState& events, std::string_view text)
 {
-    context.sprites.SetBlend(Render::BlendMode::Opaque);
-    context.sprites.SetBlend(Render::BlendMode::Alpha);
     context.paint.blend = Render::BlendMode::Alpha;
     context.hud.textColors =
         Render::Text::TextColors{.text = CountdownTextColor, .background = Ui::KitColors::HalfBlack};
@@ -235,7 +231,7 @@ Result FillTheCastlePoints(Ui::GameHudContext& context, const EventMapObject& ev
     return FillTheTimeLeft(context, event.field14[1], view);
 }
 
-// The event object's method +4. Without a play state and time left, only its batch and colors stay set.
+// The event object's method +4. Without a play state and time left, only its blend and colors stay set.
 Result DrawTheCastleTimeAndPoints(Ui::GameHudContext& context, const EventMapObject& event, EventsState& events)
 {
     const bool bloodCastle = event.kind == EventMapKind::BloodCastle;
@@ -248,10 +244,7 @@ Result DrawTheCastleTimeAndPoints(Ui::GameHudContext& context, const EventMapObj
                     : map < FirstChaosCastleMap || map > LastChaosCastleMap)
         return {};
     // 0x40c2fe..0x40c32c: 0x620980, 0x620a00(0), glColor3f(1, 1, 1) and the colors.
-    context.sprites.SetBlend(Render::BlendMode::Opaque);
-    context.sprites.SetBlend(Render::BlendMode::Alpha);
     context.paint.blend = Render::BlendMode::Alpha;
-    context.sprites.SetColor(White);
     context.hud.textColors = Render::Text::TextColors{.text = CastlePointsColor};
     const std::uint8_t state = event.field10;
     const bool playing = bloodCastle ? state <= BloodCastleLastPlay || state == BloodCastleSoccerPlay
@@ -445,12 +438,6 @@ Result DrawTheEventTimeAndOutcome(Ui::GameHudContext& context, EventsState& even
         return {};
     if (events.noticePorts != nullptr && events.noticePorts->show)
         events.noticePorts->show(NoticeLayer::EventTime, {.time = &view});
-    // The outcome's texts and button go out added, and leave the batch white and without blend.
-    if (view.outcomeShown)
-    {
-        context.sprites.SetColor(White);
-        context.sprites.SetBlend(Render::BlendMode::Opaque);
-    }
     return {};
 }
 } // namespace Client::Events

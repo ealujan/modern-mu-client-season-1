@@ -53,25 +53,10 @@
 // party's life bars (stage 3, PartyPorts::show), the duel's score (stage 14, DuelPorts::show) and the bar's background
 // (stage 20, BarPorts::show). So:
 // - the status icons, the warnings, the macro time, the bubbles and the signs (stages 6 to 13) are what the frame drew
-//   between the first two cuts; a state wakes one piece and leaves the others idle (an idle piece draws nothing and
-//   leaves nothing in the batch but the white that stage 11 sets);
+//   between the first two cuts; a state wakes one piece and leaves the others idle;
 // - the banner (stage 15) is what the frame drew between the second and the third;
-// - the hand-offs are read where the piece starts and where the next one does (lesson 17, rulings R5 and R11):
-//   * "in" of the icons, the warnings and the macro (stages 6 to 10) is the batch at the party's cut (stage 3, after
-//   the
-//     party's own show); stages 4 and 5 leave it as it is (no switch holders, an empty health bar queue);
-//   * "in" of the bubbles and the signs (stages 12 and 13) is the batch at the duel's cut of a frame with the heads
-//   idle
-//     (the batch after stages 6 to 11); an idle stage 12 or 13 leaves the batch as it finds it (a test runs both);
-//   * "out" of those two is the batch at the duel's cut (stage 14) of the state's own frame; the other of the two
-//     stages is idle in a state, so it is the "in" of stage 13 for a bubble and the "out" of stage 12 for a sign;
-//   * "in" of the banner (stage 15) is the batch at the duel's cut, and its "out" is the batch of the real frame where
-//     the chat log's first port is asked (stage 17): stage 16 draws nothing in these states and the log's fill does
-//     not touch the batch. What the banner leaves in the DC is what FillTheSlides gives on copies taken at the duel's
-//     cut, because the log's fill writes the DC before any seam;
-//   * "out" of the macro is read at the duel's cut too: stage 11 sets the colour white before the event object, so the
-//     colour the next piece gets is white whatever the macro leaves, and the blend, the alpha test and the texture
-//     survive the idle stages 11 to 13.
+// - what the banner leaves in the DC is what FillTheSlides gives on copies taken at the duel's cut, because the log's
+//   fill writes the DC before any seam;
 // - what a piece leaves in the DC (the font, the text colours) and in the measure and the durability flag
 //   (0x77f31b8, 0x77f31bc, 0x77f3b66) is read at those cuts too, because stage 20 resets them: the after line has
 //   duel[...] for stages 6 to 13 and banner[...] for stage 15.
@@ -136,7 +121,7 @@ private:
 };
 
 // What a state's setUp is given: the world it fills with the game's own openers where they can be called, and what
-// they measure with. On a real scene (the hand-off test) `projection` is null: the camera gives the places.
+// they measure with.
 struct HudWorld
 {
     Kernel::WorldState& world;
@@ -186,6 +171,8 @@ public:
     Ui::TooltipPorts tooltips{};
 
     [[nodiscard]] Ui::GameHudContext Context();
+    // The context of the frame being drawn, for a port that asks where its piece lies; none between frames.
+    const Ui::GameHudContext* drawing = nullptr;
     // What a state's setUp is given for this scene.
     [[nodiscard]] HudWorld AsWorld();
 };
@@ -199,8 +186,6 @@ struct HudState
     std::string name;
     HudLayer layer = HudLayer::Icons;
     std::function<void(HudWorld&)> setUp;
-    // For a state of the heads: what the frame with them idle also has, whose batch is the state's "in".
-    std::function<void(HudWorld&)> idle{};
     // Frames drawn before the recorded one, each with the mouse of `warmAims` at its index (away past the end).
     int warm = 0;
     std::vector<HudAim> warmAims{};
@@ -234,13 +219,11 @@ struct HudState
 
 inline constexpr Ui::Point HudAway{-100, -100};
 
-// The handed-over batch of the cuts, and what the frame wrote besides its quads.
+// What the frame drew between its cuts, and what it wrote besides its quads.
 struct DrawnHud
 {
-    // The layer's vertices and the batch after it ("out").
+    // The layer's vertices.
     RecordedCase drawn;
-    // The batch the group gets ("in"); for the banner, the batch at the duel's cut.
-    BatchHandOff in{};
     // What the frame drew before the first cut and after the third, which a state must leave empty.
     std::size_t strayBefore = 0;
     std::size_t strayAfter = 0;
@@ -306,25 +289,16 @@ void NoteTheSignTexts(TextTap& tap, const PersonalShop::ShopSignsView& view);
 // The same for a tooltip's box (mode K, as 0x5af090 drew its lines).
 void NoteTheTooltipTexts(TextTap& tap, const Ui::TooltipView& view);
 
-// What the HUD's cuts saw: the batch at the party's life bars and at the duel's score, once per frame, what the frame
-// had left in its DC and flags at the duel's cut, what the banner leaves in the DC, and the batch where the chat log
-// starts (the banner's "out").
+// What the HUD's cuts saw: the vertices drawn until each, what the frame had left in its DC and flags at the duel's
+// cut, and what the banner leaves in the DC.
 struct HudCuts
 {
     std::optional<std::size_t> partyVertices;
     std::optional<std::size_t> duelVertices;
     std::optional<std::size_t> barVertices;
-    BatchHandOff partyHandOff{};
-    BatchHandOff duelHandOff{};
     std::string duelLeaves;
     std::optional<std::string> bannerLeaves;
-    std::optional<BatchHandOff> logHandOff;
 };
-
-// The batch at the duel's cut of a frame with nothing over the heads and no notice but what `also` sets up: what
-// stage 12 starts from.
-[[nodiscard]] BatchHandOff HandOffOfTheIdleHeads(Core::PixelSize screen, const Tables::GameData& data,
-                                                 const std::function<void(HudWorld&)>& also = {});
 
 // The size of the slice of a layer, for the asserts of the test.
 [[nodiscard]] std::size_t VerticesOfLayer(const DrawnHud& drawn);

@@ -1,5 +1,6 @@
 #pragma once
 
+#include "Ui/GameHudContext.h"
 #include "PersonalShop/ShopSignsView.h"
 
 namespace Client::GameGui
@@ -19,14 +20,16 @@ struct SceneCanvas;
 
 // The bubbles' and the shop signs' documents in the game scene's draw (interface step 6, family 5): while one lives,
 // their ports show and draw them on the canvas the batch is on, after the 2D before them and before what follows; the
-// signs in the colour and the blend the batch holds. Without windows (no GUI host), nothing is drawn.
+// signs in the colour and the blend that the last piece left (Ui::FramePaint). Without windows (no GUI host), nothing
+// is drawn.
 namespace Client::Scenes
 {
 class ScopedHeadPorts
 {
 public:
     // `chat` and `canvas` outlive it.
-    ScopedHeadPorts(Chat::ChatRuntime& chat, GameGui::BubbleWindows* windows, Render::Frame::SceneCanvas& canvas);
+    ScopedHeadPorts(Chat::ChatRuntime& chat, GameGui::BubbleWindows* windows, Render::Frame::SceneCanvas& canvas,
+                    const Ui::GameHudContext& hud);
     ~ScopedHeadPorts();
     ScopedHeadPorts(const ScopedHeadPorts&) = delete;
     ScopedHeadPorts& operator=(const ScopedHeadPorts&) = delete;

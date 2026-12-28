@@ -17,7 +17,7 @@ namespace Client::Ui
 // The step's context on `canvas`: the mouse read there and the screen its area, as the draw lays out there.
 [[nodiscard]] GAME_API GameUiContext OnCanvas(const GameUiContext& context, Render::Canvas canvas);
 
-// A piece of the HUD on `canvas`: its quads and text go there and context.mouse is read there, until the scope ends.
+// A piece of the HUD on `canvas`: it lays out and is drawn there and context.mouse is read there, until the scope ends.
 class GAME_API HudCanvasScope
 {
 public:

@@ -80,18 +80,12 @@ struct NoticeDrawn
 {
     HeldNoticeViews shown{};
     std::vector<DrawnVertex> vertices;
-    // The batch when the piece starts drawing and the one it leaves.
-    BatchHandOff in{};
-    BatchHandOff out{};
-    // Crywolf's two pieces: the batch when the next piece asks its ports (the meters after stage 22's chat input, the
-    // main bar after the UI's 3D and the grids), where their seam is.
-    std::optional<BatchHandOff> next{};
-    // The batch the piece leaves when it gets one unlike any of the game's, and what it then leaves in the DC.
-    BatchHandOff seededOut{};
+    // What the piece leaves in the DC when it gets one unlike any of the game's.
     std::string seededDc;
     // What the draw leaves: the rand() calls, the DC, the probe and each text in hex with its mode and font. For
-    // Crywolf's two pieces the rand() calls and the DC are read at the next piece's seam, so they hold what is drawn
-    // until then (the UI's 3D and grids, the chat's input); `seededDc` is the piece's own.
+    // Crywolf's two pieces the rand() calls and the DC are read where the next piece asks its ports (the meters after
+    // stage 22's chat input, the main bar after the UI's 3D and the grids), so they hold what is drawn until then;
+    // `seededDc` is the piece's own.
     std::string after;
 };
 
@@ -139,9 +133,9 @@ protected:
     void TheWorld() override;
 
 private:
-    // Crywolf's or the contract's own draw from the batch `in`, without the rest of the HUD, and what it leaves put
-    // back.
-    [[nodiscard]] NoticeDrawn DrawAlone(NoticePiece piece, Core::PixelSize screen, const BatchHandOff& in, bool seeded);
+    // What Crywolf's or the contract's own draw leaves in a DC unlike any of the game's, without the rest of the HUD;
+    // the world is put back.
+    [[nodiscard]] std::string SeededDcAlone(NoticePiece piece, Core::PixelSize screen);
     // The whole HUD with the piece's seams.
     void RunTheHud(NoticePiece piece, Core::PixelSize screen, bool seeded, NoticeDrawn& drawn);
 

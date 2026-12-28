@@ -15,11 +15,9 @@
 #include "Ui/ItemMarks.h"
 #include "Ui/PanelRegistry.h"
 #include "Ui/UiCanvas.h"
-#include "Render/SpriteVertex.h"
 #include "support/ChaosScenes.h"
 #include "support/FrontEndScenes.h"
 #include "support/GoldenDir.h"
-#include "support/GuiParity.h"
 #include "support/ShopScenes.h"
 #include "Core/Windows1252BestFit.h"
 #include "Render/PackedColor.h"
@@ -53,7 +51,6 @@
 #include <functional>
 #include <tuple>
 #include <filesystem>
-#include <algorithm>
 
 // The chaos box's view (shop Task 13), over every state of its recording.
 namespace
@@ -234,7 +231,6 @@ void ExpectTheRecordedDraw(const PieceDrawing& with, const ChaosBoxView& view, c
 
 TEST_F(ChaosViewTest, EachStateFillsItsView)
 {
-    const auto handOffs = Client::Tests::ReadRecordedCases(DataOf("handoff.txt"));
     for (const PieceState& state : Client::Tests::ChaosBoxStates())
     {
         ShopScene filled(m_data, Screen);
@@ -242,10 +238,6 @@ TEST_F(ChaosViewTest, EachStateFillsItsView)
         port.Wire(filled);
         const PieceDrawing with = Client::Tests::DrawThePiece(filled, state);
         EXPECT_TRUE(with.vertices.empty()) << state.name << ": with a port the box draws nothing";
-        const auto out = std::ranges::find_if(handOffs, [&state](const Client::Tests::RecordedCase& seam)
-                                              { return seam.screen == Screen && seam.name == "out " + state.name; });
-        ASSERT_NE(out, handOffs.end()) << state.name;
-        EXPECT_EQ(with.out, out->handOff) << state.name;
         if (state.name == "caos-cerrada")
         {
             EXPECT_TRUE(port.views.empty());
@@ -410,39 +402,6 @@ TEST_F(ChaosViewTest, TheFillLeavesTheFontAndColorsOfTheBoxOrOfTheHelp)
     }
 }
 
-// With a port the box draws nothing, so only its last lines set the batch the next piece gets: white and, after the
-// help's box, the blend it found set again.
-TEST_F(ChaosViewTest, TheBoxLeavesWhiteAndItsBlendWithAPort)
-{
-    using Client::Render::BlendMode;
-    using Client::Tests::BatchHandOff;
-    constexpr Client::Render::Color White{1.0f, 1.0f, 1.0f, 1.0f};
-    const BatchHandOff box{.color = White, .blend = BlendMode::Opaque, .alphaTest = false, .texture = false};
-    const BatchHandOff helped{.color = White, .blend = BlendMode::Opaque, .alphaTest = false, .texture = true};
-    for (const auto& [name, left] :
-         {std::pair{std::string_view("caos-vacia"), box}, std::pair{std::string_view("caos-boton-encima"), helped}})
-    {
-        SCOPED_TRACE(name);
-        ShopScene scene(m_data, Screen);
-        Port port;
-        port.Wire(scene);
-        StateNamed(name).setUp(scene);
-        scene.sprites.SetColor({0.5f, 0.25f, 0.125f, 1.0f});
-        scene.sprites.SetBlend(BlendMode::Opaque);
-        scene.sprites.ColorQuad(0.0f, 0.0f, 1.0f, 1.0f);
-        scene.sprites.Restart();
-        Client::Ui::PanelRegistry panels(scene.world, scene.random);
-        Client::Ui::GameHudContext context = Client::Tests::ShopContextOf(scene);
-        const Client::Ui::HudCanvasScope right(context, Client::Render::Canvas::Right);
-
-        ASSERT_TRUE(Client::ChaosMix::DrawTheChaosBox(context, panels, scene.world.States().chaosMix,
-                                                      scene.world.States().castleSiege.taxes)
-                        .HasValue());
-
-        EXPECT_EQ(Client::Tests::HandOffOf(scene.sprites), left);
-    }
-}
-
 TEST_F(ChaosViewTest, ThePortsLayoutIsKept)
 {
     ShopScene scene(m_data, Screen);
@@ -535,7 +494,7 @@ protected:
                                .hud = runtime.hud,
                                .crywolfSandOverlay = runtime.crywolf.sandOverlay,
                                .sound = m_sound,
-                               .sprites = m_sprites,
+                               .canvas = m_sprites.ActiveCanvas(),
                                .measure = m_text,
                                .texts = m_drawnTexts,
                                .mouse = {.x = x, .y = y},

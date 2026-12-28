@@ -55,12 +55,10 @@ std::string AfterOf(const std::vector<std::string>& after, std::string_view stat
     return line == after.end() ? std::string() : *line;
 }
 
-// For every state and size, what a ported piece after the box can read (the batch, the DC and the flags) is as the
-// ported box left it; only the box's texts no longer pass through the text drawer. A state that drew a box starts from
-// a tinted colour.
+// For every state and size, what a ported piece after the box can read (the DC and the flags) is as the ported box left
+// it; only the box's texts no longer pass through the text drawer.
 TEST(TooltipBoxTest, TheNextPortedPieceGetsTheSameState)
 {
-    const std::vector<RecordedCase> quads = Client::Tests::ReadRecordedCases(DataOf("box-quads.txt"));
     const std::vector<std::string> after = Client::Tests::ReadLines(DataOf("box-after.txt"));
     const auto withoutTexts = [](const std::string& line) { return line.substr(0, line.find(" texts=")); };
     Client::Tests::KeptViews kept;
@@ -69,16 +67,12 @@ TEST(TooltipBoxTest, TheNextPortedPieceGetsTheSameState)
         for (const Client::Core::PixelSize screen : Client::Tests::TooltipScreens)
         {
             SCOPED_TRACE(std::format("{} at {}", state.name, screen.width));
-            const RecordedCase& recorded = Client::Tests::CaseOf(quads, state.name, screen);
             const TooltipDrawn drawn = Client::Tests::DrawnTooltip(state, screen,
                                                                    [&](TooltipScene& scene)
                                                                    {
-                                                                       if (!recorded.vertices.empty())
-                                                                           Client::Tests::Tint(scene);
                                                                        scene.context.tooltips = &kept.ports;
                                                                        state.draw(scene);
                                                                    });
-            EXPECT_EQ(drawn.quads.handOff, recorded.handOff);
             EXPECT_EQ(withoutTexts(drawn.after), withoutTexts(AfterOf(after, state.name, screen)));
         }
     }
@@ -238,12 +232,9 @@ TEST(TooltipBoxTest, EveryByteComesBackInTheDrawing)
     EXPECT_EQ(Client::Tests::DecodedGuiTexts(documents.list, documents.store), bytes);
 }
 
-// The port gets the box with its canvas. With a port or without one, nothing is drawn into the batch, which
-// is left as the recorded box left it.
+// The port gets the box with its canvas. With a port or without one, nothing is drawn into the batch.
 TEST(TooltipBoxTest, ThePortTakesTheBox)
 {
-    const std::vector<RecordedCase> recorded = Client::Tests::ReadRecordedCases(DataOf("box-quads.txt"));
-    const RecordedCase& box = Client::Tests::CaseOf(recorded, "centro", {1920, 1080});
     for (const bool ported : {true, false})
     {
         SCOPED_TRACE(ported ? "a port" : "no port");
@@ -260,15 +251,13 @@ TEST(TooltipBoxTest, ThePortTakesTheBox)
         if (ported)
             scene.context.tooltips = &ports;
         const Ui::HudCanvasScope right(scene.context, Client::Render::Canvas::Right);
-        Client::Tests::Tint(scene);
         Client::Tests::TheBox(scene);
         ASSERT_EQ(shown.size(), ported ? 1u : 0u);
         if (ported)
         {
-            EXPECT_EQ(canvases[0], scene.sprites.ActiveCanvas());
+            EXPECT_EQ(canvases[0], scene.context.canvas);
             EXPECT_EQ(shown[0].lines.size(), 4u);
         }
-        EXPECT_EQ(Client::Tests::HandOffOf(scene.sprites), box.handOff);
         EXPECT_TRUE(scene.sprites.Vertices().empty());
     }
 }

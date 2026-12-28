@@ -8,7 +8,6 @@
 #include "Math/X87.h"
 #include "Protocol/Session/Logout.h"
 #include "Protocol/Npc/NpcWindows.h"
-#include "Render/SpriteBatch.h"
 #include "Ui/GameHudContext.h"
 #include "Ui/GameUiContext.h"
 #include "Ui/GameWindowDrawing.h"
@@ -384,8 +383,7 @@ Core::Expected<void, std::string> DrawTheKeypad(Ui::GameHudContext& context,
         if (const std::optional<Kernel::KeypadLayout> placed = ports->show(view))
             layout = *placed;
     }
-    // What the ported keypad left for the next piece: white.
-    context.sprites.SetColor(White);
+    // What the original leaves for the next piece: white.
     context.paint.color = White;
     return {};
 }

@@ -6,8 +6,6 @@
 #include "Kernel/WindowLayouts.h"
 #include "Protocol/Events/Events.h"
 #include "Render/PackedColor.h"
-#include "Render/SpriteBatch.h"
-#include "Render/SpriteVertex.h"
 #include "Render/Text/FontSet.h"
 #include "Render/Text/TextLayout.h"
 #include "Render/Text/TextStyle.h"
@@ -247,8 +245,7 @@ std::int32_t FillTheRow(ChatLogView& out, const Ui::ChatLogState& log, Ui::ChatL
         drawn.nameKind = KindOfType(entry.type, true);
         const std::string name = Ui::NameOf(entry) + ": ";
         drawn.name = Core::DecodeWindows1252(name);
-        drawn.nameWidth =
-            Render::Text::DesignX(context.measure.Measure(context.dcFont, name).width, context.sprites.Screen());
+        drawn.nameWidth = Render::Text::DesignX(context.measure.Measure(context.dcFont, name).width, context.screen);
     }
     if (const std::optional<Render::Text::TextColors> painted = ChatTypeColors(entry.type, false))
         context.textColors = *painted;
@@ -330,24 +327,5 @@ ChatLogView FillTheChatLog(const Ui::ChatLogState& log, Ui::ChatLogFrame& frame,
     out.x = frame.x;
     out.y = frame.y;
     return out;
-}
-
-void LeaveTheLogBatch(const ChatLogView& view, Render::SpriteBatch& sprites)
-{
-    sprites.SetColor(Render::Color{});
-    // The frame, the title, each row and the buttons end with the blend off; with none of them, the blend stays.
-    if (view.framed || !view.filterTitle.empty() || !view.rows.empty() || view.buttonsShown)
-        sprites.SetBlend(Render::BlendMode::Opaque);
-}
-
-void LeaveTheInputBatch(const ChatInputView& view, Render::SpriteBatch& sprites)
-{
-    if (!view.boxShown)
-        return;
-    sprites.SetBlend(Render::BlendMode::Alpha);
-    // The EDITs leave the alpha test off.
-    if (view.fieldsShown)
-        sprites.SetBlendWithoutAlphaTest();
-    sprites.SetColor(Render::Color{});
 }
 } // namespace Client::Chat

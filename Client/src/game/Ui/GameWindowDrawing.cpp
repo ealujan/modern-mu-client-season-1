@@ -6,7 +6,6 @@
 #include "Ui/BoxedText.h"
 #include "Render/PackedColor.h"
 #include "Render/ReferenceScreen.h"
-#include "Render/SpriteBatch.h"
 #include "Render/Text/FontSet.h"
 #include "Render/Text/IGlyphRasterizer.h"
 #include "Render/Text/TextLayout.h"
@@ -34,7 +33,7 @@ void KeepTheMeasure(Ui::GameHudContext& context, std::string_view text, std::int
     std::int32_t width = extent.width;
     if (limit > 0 && width > limit)
         width = limit;
-    const Core::PixelSize screen = context.sprites.Screen();
+    const Core::PixelSize screen = context.canvas.area;
     hud.arrowsTextWidth = Render::Text::DesignX(width, screen);
     hud.arrowsTextHeight = Render::Text::DesignY(extent.height, screen);
 }
@@ -51,7 +50,7 @@ void SelectFont(Ui::GameHudContext& context, Render::Text::FontKind font)
 
 std::int32_t BoxWidth(const Ui::GameHudContext& context, std::uint32_t designWidth)
 {
-    return static_cast<std::int32_t>(Render::PixelsFromReferenceX(designWidth, context.sprites.Screen()));
+    return static_cast<std::int32_t>(Render::PixelsFromReferenceX(designWidth, context.canvas.area));
 }
 
 Ui::BoxedText CenteredText(Ui::GameHudContext& context, std::string_view bytes, std::int32_t box)

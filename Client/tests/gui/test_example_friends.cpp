@@ -87,7 +87,7 @@ std::vector<Ui::OldWindowView> ViewsOf(Tests::FriendScene& scene)
     Ui::GameHudContext hudContext = Tests::FriendContextOf(scene);
     const Ui::HudCanvasScope canvas(hudContext, Render::Canvas::Hud);
     const auto keep = [&views](const Ui::OldWindowView& view) { views.push_back(view); };
-    Tests::WithTheFriendDraw(scene,
+    Tests::WithTheFriendDraw(scene, hudContext.canvas.area,
                              [&](const Ui::OldWindowDrawContext& context, const Ui::OldWindowDrawView& view)
                              {
                                  EXPECT_TRUE(Ui::WalkTheOldWindows(scene.Manager(), context, view, keep).HasValue());

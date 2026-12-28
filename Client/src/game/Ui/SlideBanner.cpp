@@ -11,12 +11,10 @@
 #include "Render/PackedColor.h"
 #include "Render/CanvasTransform.h"
 #include "Render/ReferenceScreen.h"
-#include "Render/SpriteBatch.h"
 #include "Render/Text/FontSet.h"
 #include "Render/Text/IGlyphRasterizer.h"
 #include "Render/Text/TextLayout.h"
 #include "Render/Text/TextStyle.h"
-#include "Render/SpriteVertex.h"
 #include "Ui/ChatLogWindow.h"
 
 #include <algorithm>
@@ -206,21 +204,20 @@ Core::Expected<void, std::string> DropTheChunk(SlideQueue& queue, const Render::
 
 // 0x46a5c3..0x46a6b4: the band W units wide, the screen's width in pixels as if it were 640 × 480. On a canvas narrower
 // than the screen (ADR 0031), the canvas's 640 units: the band ends at the bar's edges.
-float BandWidth(const Render::SpriteBatch& sprites)
+float BandWidth(const Render::CanvasTransform& canvas)
 {
-    const Render::CanvasTransform& canvas = sprites.ActiveCanvas();
     if (canvas.area != canvas.screen)
         return static_cast<float>(Render::ReferenceWidth);
-    return static_cast<float>(sprites.Screen().width);
+    return static_cast<float>(canvas.area.width);
 }
 
 // 0x46a910: with the mouse over the strip it slows by 1 per draw, otherwise it speeds up to the maximum. The
 // comparisons use the sum on the x87; the speed is stored as float.
 void Scroll(SlideQueue& queue, const SlideDrawContext& context, const Kernel::StepTime& time)
 {
-    const bool hovered = Ui::MouseInRect(context.mouseX, context.mouseY, 0, queue.y - HoverAbove,
-                                         static_cast<std::int32_t>(BandWidth(context.sprites)),
-                                         queue.lineHeight + HoverExtra, HoverMode);
+    const bool hovered =
+        Ui::MouseInRect(context.mouseX, context.mouseY, 0, queue.y - HoverAbove,
+                        static_cast<std::int32_t>(BandWidth(context.canvas)), queue.lineHeight + HoverExtra, HoverMode);
     queue.push = hovered ? -1.0f : 1.0f;
     const double sum =
         static_cast<double>(queue.velocity) + static_cast<double>(time.FrameRate(queue.push)); // 0x46a957
@@ -267,9 +264,9 @@ bool FadeTheQueue(SlideQueue& queue, bool forced, const Kernel::StepTime& time)
 }
 
 // 0x46a5c3..0x46a6b4: the two 1-pixel lines and the band, BandWidth wide.
-SlideQueueView StripsOf(const SlideQueue& queue, const Render::SpriteBatch& sprites)
+SlideQueueView StripsOf(const SlideQueue& queue, const Render::CanvasTransform& canvas)
 {
-    const float width = BandWidth(sprites);
+    const float width = BandWidth(canvas);
     const std::int32_t line = Faded(Opacity(queue));
     SlideQueueView shown;
     shown.opacity = Opacity(queue);
@@ -308,8 +305,8 @@ Core::Expected<void, std::string> FillTheQueue(SlideBanner& banner, SlideQueue& 
     const bool goingOut = FadeTheQueue(queue, forced, time);
     if (queue.alpha <= 0.0f)
         return {};
-    const Core::PixelSize screen = context.sprites.Screen();
-    SlideQueueView& shown = view.queues.emplace_back(StripsOf(queue, context.sprites));
+    const Core::PixelSize screen = context.canvas.area;
+    SlideQueueView& shown = view.queues.emplace_back(StripsOf(queue, context.canvas));
     if (goingOut && !forced)
         return {};
     context.dcFont = queue.font;
@@ -418,14 +415,5 @@ Core::Expected<void, std::string> FillTheSlides(SlideBanner& banner, const Slide
     if (banner.normal.alpha > 0.0f)
         return {};
     return FillTheQueue(banner, banner.bold, false, context, view);
-}
-
-void LeaveTheSlidesBatch(const SlidesView& view, Render::SpriteBatch& sprites)
-{
-    if (view.queues.empty())
-        return;
-    // 0x459ec0 after the strips and 0x620980 after the text.
-    sprites.SetColor(Render::Color{});
-    sprites.SetBlend(Render::BlendMode::Opaque);
 }
 } // namespace Client::Ui

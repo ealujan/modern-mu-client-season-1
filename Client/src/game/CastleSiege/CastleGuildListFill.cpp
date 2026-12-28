@@ -70,7 +70,7 @@ Core::Expected<void, std::string> Columns(Ui::GameHudContext& context, const Ui:
     const auto add = [&](std::int32_t x, std::string_view text)
     {
         const auto left = Render::Text::EndingAt(list.base.x + x, context.measure.Measure(context.hud.dcFont, text),
-                                                 context.sprites.Screen());
+                                                 context.canvas.area);
         row.columns.push_back({.text = Core::DecodeWindows1252(text), .left = left});
         MeasureTheDrawn(context, text);
     };

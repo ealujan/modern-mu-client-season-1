@@ -3,7 +3,6 @@
 #include "Core/Expected.h"
 #include "Kernel/HudState.h"
 #include "Tables/TextTable.h"
-#include "Render/SpriteBatch.h"
 #include "Ui/GameHudContext.h"
 #include "Tooltips/TooltipBox.h"
 #include "Tooltips/TooltipLines.h"
@@ -46,8 +45,7 @@ Core::Expected<void, std::string> DrawTheFunctionHelp(Ui::GameHudContext& contex
     if (context.texts == nullptr)
         return Core::Unexpected(std::format("0x5b0590: la ayuda {} de F1 sin Text.bmd", mode));
     const FunctionHelpTexts& help = mode == Ui::FirstHelpMode ? FirstHelpTexts : SecondHelpTexts;
-    // 0x5b056c and 0x5b0571..0x5b0581: no blending and the next line (0x78abb30) at 0.
-    context.sprites.SetBlend(Render::BlendMode::Opaque);
+    // 0x5b0571..0x5b0581: the next line (0x78abb30) at 0.
     TooltipLines& lines = context.hud.tooltip;
     lines.next = 0;
     const auto next = [&lines]() { return static_cast<std::size_t>(lines.next++); };

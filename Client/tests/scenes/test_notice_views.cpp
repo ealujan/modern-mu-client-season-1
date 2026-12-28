@@ -340,25 +340,18 @@ TEST_F(NoticeViewsTest, TheOutcomesButtonFollowsItsZone)
 }
 
 // The time and the frame are drawn in the colour the last piece left, and always in alpha: the main bar's numbers set
-// it and nothing after them changes it. After an outcome the batch is white and without blend, after a time alone it
-// stays.
+// it and nothing after them changes it.
 TEST_F(NoticeViewsTest, TheEventTimeTakesTheColorItFinds)
 {
     const Color found{0.25f, 0.5f, 0.75f, 0.5f};
     world->GuildBattle().timeValue = 61;
     paint = {.color = found, .blend = BlendMode::Additive};
-    sprites.SetBlend(BlendMode::Additive);
-    sprites.SetColor(found);
     ASSERT_TRUE(Time().HasValue());
     ASSERT_TRUE(time.has_value());
     EXPECT_EQ(time->blend, "alpha");
     EXPECT_EQ(time->tint, "0.25 0.5 0.75 0.5");
-    EXPECT_EQ(sprites.Blend(), BlendMode::Additive);
-    EXPECT_EQ(sprites.CurrentColor().red, found.red);
-    world->GuildBattle().guildWarOutcome.firstName[0] = 'A';
-    ASSERT_TRUE(Time().HasValue());
-    EXPECT_EQ(sprites.Blend(), BlendMode::Opaque);
-    EXPECT_EQ(sprites.CurrentColor().red, 1.0f);
+    EXPECT_EQ(paint.blend, BlendMode::Additive);
+    EXPECT_EQ(paint.color, found);
 }
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -386,7 +379,7 @@ TEST_F(NoticeViewsTest, TheCountdownEndsInTheFill)
     EXPECT_NE(Events().eventObject->field08, 1);
 }
 
-// The countdown sets its own blend and text colors, whatever the batch it finds, and leaves the color alone.
+// The countdown sets its own blend and text colors, whatever it finds, and leaves the color alone.
 TEST_F(NoticeViewsTest, TheCountdownSetsItsBlendWhateverItFinds)
 {
     EventMapObject event;
@@ -399,16 +392,15 @@ TEST_F(NoticeViewsTest, TheCountdownSetsItsBlendWhateverItFinds)
         countdownTexts.try_emplace(index, "cuenta");
     texts = Client::Tests::MakeTextTable(countdownTexts);
     tick = 1000;
-    sprites.SetBlend(BlendMode::Additive);
-    sprites.SetColor(Color{0.25f, 0.5f, 0.75f, 1.0f});
+    paint = {.color = {0.25f, 0.5f, 0.75f, 1.0f}, .blend = BlendMode::Additive};
     ASSERT_TRUE(Object().HasValue());
     EXPECT_TRUE(countdown.has_value());
-    EXPECT_EQ(sprites.Blend(), BlendMode::Alpha);
-    EXPECT_EQ(sprites.CurrentColor().red, 0.25f);
+    EXPECT_EQ(paint.blend, BlendMode::Alpha);
+    EXPECT_EQ(paint.color.red, 0.25f);
     EXPECT_EQ(world->Hud().textColors.text, PackedColor{0xffff8080u});
 }
 
-// Devil Square (0x40bdb0 is a ret), a castle without a state or outside its maps show nothing and leave the batch.
+// Devil Square (0x40bdb0 is a ret), a castle without a state or outside its maps show nothing and leave what they find.
 TEST_F(NoticeViewsTest, TheCastleShowsNothingOutsideItsMaps)
 {
     struct Case
@@ -426,17 +418,18 @@ TEST_F(NoticeViewsTest, TheCastleShowsNothingOutsideItsMaps)
     {
         SCOPED_TRACE(probe.map);
         world->CurrentMap() = Client::Maps::MapId{probe.map};
-        sprites.SetColor(Color{0.25f, 0.5f, 0.75f, 1.0f});
+        paint = {.color = {0.25f, 0.5f, 0.75f, 1.0f}, .blend = BlendMode::Additive};
         Castle(probe.kind, probe.state, 100, 10, 41);
         ASSERT_TRUE(Object().HasValue());
         EXPECT_TRUE(shown.empty());
-        EXPECT_EQ(sprites.CurrentColor().red, 0.25f);
+        EXPECT_EQ(paint.color.red, 0.25f);
+        EXPECT_EQ(paint.blend, BlendMode::Additive);
         EXPECT_EQ(world->Hud().textColors.text, WhiteText);
         EXPECT_EQ(Events().chaosCastleArea, 0xff);
     }
 }
 
-// In its map, the blend state, the white and the colors (0xff0096ff over 0) come before looking at the state.
+// In its map, the blend and the colors (0xff0096ff over 0) come before looking at the state.
 TEST_F(NoticeViewsTest, TheCastleColorsAreSetBeforeTheStateIsRead)
 {
     struct Case
@@ -455,13 +448,11 @@ TEST_F(NoticeViewsTest, TheCastleColorsAreSetBeforeTheStateIsRead)
         Restart();
         world->CurrentMap() = Client::Maps::MapId{probe.map};
         world->Hud().textColors = {.text = WhiteText, .background = PackedColor{0x80000000u}};
-        sprites.SetColor(Color{0.25f, 0.5f, 0.75f, 1.0f});
-        sprites.SetBlend(BlendMode::Opaque);
+        paint.blend = BlendMode::Opaque;
         Castle(probe.kind, probe.state, probe.remaining, 10, 41);
         ASSERT_TRUE(Object().HasValue());
         EXPECT_TRUE(shown.empty());
-        EXPECT_EQ(sprites.Blend(), BlendMode::Alpha);
-        EXPECT_EQ(sprites.CurrentColor().red, 1.0f);
+        EXPECT_EQ(paint.blend, BlendMode::Alpha);
         EXPECT_EQ(world->Hud().textColors.text, PackedColor{0xff0096ffu});
         EXPECT_EQ(world->Hud().textColors.background, PackedColor{});
         EXPECT_EQ(Events().chaosCastleArea, 0xff);

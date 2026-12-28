@@ -3,9 +3,6 @@
 #include "Ui/GameHudContext.h"
 #include "Render/ReferenceScreen.h"
 #include "Core/Windows1252.h"
-#include "Hud/GameHud.h"
-#include "Hud/HeroNoticesView.h"
-#include "Hud/ModuleStates.h"
 #include "Input/Key.h"
 #include "Kernel/OwnCharacterRecord.h"
 #include "Kernel/WindowLayouts.h"
@@ -38,7 +35,6 @@
 #include <filesystem>
 #include <format>
 #include <functional>
-#include <iterator>
 #include <utility>
 #include <optional>
 #include <set>
@@ -47,7 +43,7 @@
 #include <vector>
 
 // The skills', raven orders', siege skill's, status icons' and sets' tooltips, recorded before they move (tooltips Task
-// 4): each state's drawing, what each frame of the presses did, and what the pieces get from the frame.
+// 4): each state's drawing and what each frame of the presses did.
 namespace
 {
 namespace Ui = Client::Ui;
@@ -456,183 +452,12 @@ TEST_F(SkillTooltipScenesTest, ThePressesDoWhatTheyDid)
         ADD_FAILURE() << differ;
 }
 
-// ------------------------------------------------------------------------------------------------------------------
-// The hand-offs. "skill-in" is read where the GUI draws right before the tooltip's document.
-
-using Client::Tests::BatchHandOff;
-
-constexpr std::string_view HandOffHeader =
-    "tooltips Task 4, Step 2: the batch's hand-off around the skill's, set window's, status help's, siege's and set\n"
-    "label's boxes at 1920 x 1080. \"skill-in\" (the set window's too: the same stage) is read from a real frame when\n"
-    "the options panel, the stage right before \"tooltips\", draws. The others are derived, and the test reads no\n"
-    "other seam of a real frame: the \"out\"s are the stage or the box run alone from their \"in\" on a new\n"
-    "TooltipScene; \"status-in\" is the state when the icons' document is shown, right before the box, and\n"
-    "\"siege-in\" that of the last quad before the box, each in a HUD drawn on a new TooltipScene (which starts\n"
-    "Opaque); \"label-in\" is what the stages between the options panel and the label "
-    "(tooltips, messages, overlays) leave\n"
-    "from \"skill-in\" (the messages' with no notice sets Alpha and white: Ui/MessageArea.cpp,\n"
-    "DrawTheNotices). The set label's next stage, the cursor, sets its own blend and colour before it draws.";
-
-void Enter(Client::Tests::TooltipScene& scene, const BatchHandOff& in)
-{
-    scene.sprites.SetColor(in.color);
-    scene.sprites.SetBlend(in.blend);
-    if (!in.alphaTest)
-        scene.sprites.SetBlendWithoutAlphaTest();
-}
-
-// The hand-off `draw` leaves, from `in`, on the canvas the piece's caller sets.
-BatchHandOff LeftBy(const std::function<void(Client::Tests::TooltipScene&)>& prepare,
-                    const std::function<void(Client::Tests::TooltipScene&)>& draw, const BatchHandOff& in,
-                    Canvas canvas, Client::Core::PixelSize screen)
-{
-    Client::Tests::TooltipScene scene(screen);
-    Enter(scene, in);
-    prepare(scene);
-    const Ui::HudCanvasScope scope(scene.context, canvas);
-    draw(scene);
-    return Client::Tests::HandOffOf(scene.sprites);
-}
-
 const TooltipState& StateNamed(std::string_view name)
 {
     const auto states = Client::Tests::SkillTooltipStates();
     const auto found = std::ranges::find(states, name, &TooltipState::name);
     EXPECT_NE(found, states.end()) << name;
     return *found;
-}
-
-// The batch's state where the box of the HUD state `name` is shown, and the lines the box left.
-struct BeforeTheBox
-{
-    BatchHandOff in;
-    Client::Tooltips::TooltipLines lines;
-};
-
-BeforeTheBox ReadBeforeTheBox(std::string_view name, Client::Core::PixelSize screen)
-{
-    const TooltipState& state = StateNamed(name);
-    Client::Tests::TooltipScene scene(screen);
-    state.prepare(scene);
-    BeforeTheBox result{};
-    int shown = 0;
-    const Ui::TooltipPorts ports{.show = [&](const Ui::TooltipView&, const Client::Render::CanvasTransform&)
-                                 {
-                                     result.in = Client::Tests::HandOffOf(scene.sprites);
-                                     ++shown;
-                                 }};
-    scene.context.tooltips = &ports;
-    const Ui::HudCanvasScope scope(scene.context, scene.canvas);
-    state.draw(scene);
-    EXPECT_EQ(shown, 1) << name;
-    result.lines = scene.world.Hud().tooltip;
-    return result;
-}
-
-// The batch's state where the icons' document of the HUD state `name` is shown, right before their help's box, and the
-// lines the box left.
-BeforeTheBox ReadWhereTheIconsShow(std::string_view name, Client::Core::PixelSize screen)
-{
-    Client::Tests::TooltipScene scene(screen);
-    StateNamed(name).prepare(scene);
-    BeforeTheBox result{};
-    Client::Hud::HeroNoticesPorts documents;
-    documents.show = [&](Client::Hud::HeroNoticeLayer layer, const Client::Hud::HeroNoticesView&)
-    {
-        if (layer == Client::Hud::HeroNoticeLayer::Icons)
-            result.in = Client::Tests::HandOffOf(scene.sprites);
-    };
-    Client::Hud::ModuleStates states = Client::Session::HudModuleStatesOf(scene.world);
-    states.heroNotices = &documents;
-    const Ui::HudCanvasScope scope(scene.context, scene.canvas);
-    const auto drawn = Client::Hud::DrawTheHud(scene.context, states);
-    EXPECT_TRUE(drawn.HasValue()) << drawn.Error();
-    result.lines = scene.world.Hud().tooltip;
-    return result;
-}
-
-TEST_F(SkillTooltipScenesTest, TheSkillTooltipsStartAndEndAsInARealFrame)
-{
-    MoveTo(BarX, BarY);
-    Run("moved");
-    Run("hovered");
-    ASSERT_EQ(m_world->GameUi().skillTooltip, 0);
-    m_world->GameUi().optionsRequested = true;
-    Run("opened");
-    ASSERT_TRUE(DocumentOpen("opciones"));
-    m_guiPoints.clear();
-    Run("drawn");
-    // The options panel draws right before the skill's box, which is its document's.
-    const std::string skill = SkillName(ListedSkills[0]);
-    const auto box =
-        std::ranges::find_if(m_guiPoints,
-                             [&skill](const GuiPoint& point)
-                             {
-                                 return std::ranges::any_of(point.texts, [&skill](const std::string& text)
-                                                            { return Client::Tests::Escaped(text) == skill; });
-                             });
-    ASSERT_NE(box, m_guiPoints.end());
-    const auto options = std::find_if(std::make_reverse_iterator(box), m_guiPoints.rend(),
-                                      [](const GuiPoint& point) { return point.drew; });
-    ASSERT_NE(options, m_guiPoints.rend());
-    const BatchHandOff in = options->handOff;
-    const Client::Core::PixelSize screen = Screen();
-
-    const auto hero = [](Client::Tests::TooltipScene& scene) { StateNamed("mago-bola-de-fuego").prepare(scene); };
-    const BatchHandOff skillOut = LeftBy(hero, Client::Tests::DrawTheTooltipsStage, in, Canvas::Right, screen);
-    const auto set = [](Client::Tests::TooltipScene& scene) { StateNamed("conjunto-uno").prepare(scene); };
-    const BatchHandOff setOut = LeftBy(set, Client::Tests::DrawTheTooltipsStage, in, Canvas::Right, screen);
-
-    const BeforeTheBox status = ReadWhereTheIconsShow("estado-cc", screen);
-    const BatchHandOff statusOut =
-        LeftBy([&status](Client::Tests::TooltipScene& scene) { scene.world.Hud().tooltip = status.lines; },
-               [](Client::Tests::TooltipScene& scene)
-               {
-                   const auto drawn = Client::Tooltips::PutTheTooltip(
-                       scene.context, {.source = Ui::TooltipSource::Status,
-                                       .x = 190,
-                                       .y = 0x1d,
-                                       .count = 7,
-                                       .anchor = {.x = 190, .top = 0x1d, .bottom = 0x1d}});
-                   EXPECT_TRUE(drawn.HasValue()) << drawn.Error();
-               },
-               status.in, Canvas::LeftTop, screen);
-    const BeforeTheBox siege = ReadBeforeTheBox("asedio-con-su-lugar", screen);
-    const BatchHandOff siegeOut =
-        LeftBy([](Client::Tests::TooltipScene& scene) { StateNamed("asedio-con-su-lugar").prepare(scene); },
-               [](Client::Tests::TooltipScene& scene)
-               {
-                   const auto drawn = Client::Tooltips::DrawTheSkillTooltip(scene.context, 55, 69, 5, 0x43);
-                   EXPECT_TRUE(drawn.HasValue()) << drawn.Error();
-               },
-               siege.in, Canvas::Hud, screen);
-
-    const BatchHandOff labelIn = LeftBy(
-        hero,
-        [](Client::Tests::TooltipScene& scene)
-        {
-            scene.world.GameUi().skillTooltip = -1;
-            Client::Tests::DrawTheTooltipsStage(scene);
-            // The messages' stage with no notice: what Ui::DrawTheNotices sets before its empty loop.
-            scene.sprites.SetBlend(Client::Render::BlendMode::Alpha);
-            scene.sprites.SetColor(Client::Render::Color{});
-            const auto drawn =
-                Client::Hud::DrawTheOverlays(scene.context, Client::Session::HudModuleStatesOf(scene.world));
-            EXPECT_TRUE(drawn.HasValue()) << drawn.Error();
-        },
-        in, Canvas::Hud, screen);
-    const auto label = [](Client::Tests::TooltipScene& scene) { StateNamed("cartel-hyon").prepare(scene); };
-    const BatchHandOff labelOut = LeftBy(label, Client::Tests::DrawTheSetLabelStage, labelIn, Canvas::Hud, screen);
-
-    std::vector<RecordedCase> handOffs;
-    for (const auto& [name, handOff] :
-         {std::pair{"skill-in", in}, std::pair{"skill-out", skillOut}, std::pair{"set-window-out", setOut},
-          std::pair{"status-in", status.in}, std::pair{"status-out", statusOut}, std::pair{"siege-in", siege.in},
-          std::pair{"siege-out", siegeOut}, std::pair{"label-in", labelIn}, std::pair{"label-out", labelOut}})
-        handOffs.push_back({.name = name, .screen = screen, .handOff = handOff});
-    for (const std::string& differ :
-         Client::Tests::CompareOrRecord(DataOf("skills-handoff.txt"), handOffs, HandOffHeader))
-        ADD_FAILURE() << differ;
 }
 
 // ------------------------------------------------------------------------------------------------------------------
@@ -764,16 +589,13 @@ TEST(SkillTooltipViewsTest, AStatusIconWithoutTextShowsTheOldLine)
 // The documents (tooltips Task 5)
 
 // `state` with `host`'s port: the box is the documents', in host.drawn, and the sprites get only what is around it.
-// With `tinted`, the state is drawn from a tinted colour.
 TooltipDrawn DrawnWithTheDocuments(Client::Tests::TooltipHost& host, const TooltipState& state,
-                                   Client::Core::PixelSize screen, bool tinted = false)
+                                   Client::Core::PixelSize screen)
 {
     host.drawn.clear();
     return Client::Tests::DrawnSkillTooltip(state, screen,
-                                            [&host, &state, tinted](Client::Tests::TooltipScene& scene)
+                                            [&host, &state](Client::Tests::TooltipScene& scene)
                                             {
-                                                if (tinted)
-                                                    Client::Tests::Tint(scene);
                                                 scene.context.tooltips = &host.ports;
                                                 state.draw(scene);
                                             });
@@ -798,11 +620,10 @@ TEST(SkillTooltipDocumentsTest, TheDocumentsDrawTheRecordedSkillTooltips)
     }
 }
 
-// The messages, the next piece of the HUD and the cursor find the batch, the DC and the flags as before; only the box's
-// texts no longer pass through the text drawer.
+// The messages, the next piece of the HUD and the cursor find the DC and the flags as before; only the box's texts no
+// longer pass through the text drawer.
 TEST(SkillTooltipDocumentsTest, TheNextPortedPieceGetsTheSameState)
 {
-    const std::vector<RecordedCase> recorded = Client::Tests::ReadRecordedCases(DataOf("skills-quads.txt"));
     const std::vector<std::string> after = Client::Tests::ReadLines(DataOf("skills-after.txt"));
     const auto withoutTexts = [](const std::string& line) { return line.substr(0, line.find(" texts=")); };
     for (const Client::Core::PixelSize screen : Client::Tests::TooltipScreens)
@@ -812,9 +633,7 @@ TEST(SkillTooltipDocumentsTest, TheNextPortedPieceGetsTheSameState)
         for (const TooltipState& state : Client::Tests::SkillTooltipStates())
         {
             SCOPED_TRACE(std::format("{} at {}", state.name, screen.width));
-            const RecordedCase& quads = Client::Tests::CaseOf(recorded, state.name, screen);
-            const TooltipDrawn drawn = DrawnWithTheDocuments(host, state, screen, !quads.vertices.empty());
-            EXPECT_EQ(drawn.quads.handOff, quads.handOff);
+            const TooltipDrawn drawn = DrawnWithTheDocuments(host, state, screen);
             const std::string start = std::format("{} {}x{} ", state.name, screen.width, screen.height);
             const auto line =
                 std::ranges::find_if(after, [&start](const std::string& one) { return one.starts_with(start); });

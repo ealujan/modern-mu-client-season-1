@@ -208,8 +208,6 @@ Core::Expected<std::vector<Kernel::WorldObject>, std::string> CreateTheAddedObje
 
 // What 0x620a00(1) leaves with the white, before the backgrounds.
 constexpr Render::Color White{1.0f, 1.0f, 1.0f, 1.0f};
-// glColor4f(1, 1, 1, 0.5) with the normal blend, before switching to the additive one: nothing is drawn with it.
-constexpr Render::Color HalfWhite{1.0f, 1.0f, 1.0f, 0.5f};
 // glColor3f(0.25, 0.1, 0.1), the sand's (0x3e800000 and 0x3dcccccd). glColor3f leaves alpha at 1.
 constexpr Render::Color SandColor{0.25f, 0.1f, 0.1f, 1.0f};
 
@@ -1961,8 +1959,6 @@ StageResult LoginScene::DrawTheSands(DrawFrame& draw)
 {
     Render::SpriteBatch& sprites = draw.canvas.sprites;
     const Render::CanvasScope scene(sprites, Render::Canvas::Scene);
-    sprites.SetBlend(Render::BlendMode::Alpha);
-    sprites.SetColor(HalfWhite);
     sprites.SetBlend(Render::BlendMode::Additive);
     sprites.SetColor(SandColor);
     sprites.SkewedQuad(SandQuad(SlowSand, draw.canvas.frameClock));
@@ -1977,7 +1973,7 @@ StageResult LoginScene::EndTheScene(DrawFrame& draw)
     return FrameFlow::Next;
 }
 
-// 6: the texts, with the additive blend that remained (0x554000 does not change it).
+// 6: the texts.
 StageResult LoginScene::DrawTheTexts(DrawFrame& draw)
 {
     DrawTheTextsOn(draw.canvas);
@@ -2421,14 +2417,13 @@ void LoginScene::DrawTheMessages(Render::Frame::SceneCanvas& canvas, Kernel::Hud
 {
     if (m_context.world == nullptr)
         return;
-    const Render::CanvasScope left(canvas.sprites, Render::Canvas::Left);
+    const Render::ScreenLayout layout = Render::ScreenLayout::For(canvas.screen);
     const Ui::Point mouse = m_context.input != nullptr
-                                ? Ui::MouseInReferenceUnits(*m_context.input, Render::ScreenLayout::For(canvas.screen),
-                                                            Render::Canvas::Left)
+                                ? Ui::MouseInReferenceUnits(*m_context.input, layout, Render::Canvas::Left)
                                 : Ui::Point{};
     const ScopedMessagePorts documents(m_context.world->States().chat, m_messages.get(), canvas);
-    Chat::DrawTheMessages(*m_context.world, m_context.world->States().chat, hud, canvas.sprites, canvas.text, mouse,
-                          false);
+    Chat::DrawTheMessages(*m_context.world, m_context.world->States().chat, hud, layout.Transform(Render::Canvas::Left),
+                          canvas.text, mouse, false);
 }
 
 // The two texts meet at the middle, on the center canvas; the version, at the left edge, on the left one. The two rest

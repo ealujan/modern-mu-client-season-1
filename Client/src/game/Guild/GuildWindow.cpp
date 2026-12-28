@@ -8,7 +8,6 @@
 #include "Math/X87.h"
 #include "Protocol/Guild/Guild.h"
 #include "Render/PackedColor.h"
-#include "Render/SpriteBatch.h"
 #include "Render/Text/FontSet.h"
 #include "Render/Text/TextStyle.h"
 #include "Kernel/ActorState.h"
@@ -40,6 +39,7 @@
 #include "Audio/SoundId.h"
 #include "Kernel/GuildDirectory.h"
 #include "Guild/GuildTexts.h"
+#include "Render/BlendMode.h"
 #include "Kernel/WindowLayouts.h"
 
 #include <algorithm>
@@ -858,10 +858,7 @@ Core::Expected<void, std::string> DrawTheGuildWindow(Ui::GameHudContext& context
     }
     const GuildViews views{.window = &view};
     if (guild.ports != nullptr && guild.ports->show)
-    {
         guild.ports->show(GuildLayer::Window, views);
-        LeaveTheGuildWindowBatch(context.sprites, view);
-    }
     return {};
 }
 } // namespace Client::Guild

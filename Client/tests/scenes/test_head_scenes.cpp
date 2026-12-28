@@ -37,8 +37,8 @@
 #include <cstring>
 
 // The bubbles and the signs drawn by season1's documents (chat Task 11): the presses on the bubbles (chat Task 2) leave
-// what they left when the HUD drew them itself (data/heads/presses.txt), and each state hands the next piece the batch
-// recorded with the ported drawing (data/heads/handoff.txt).
+// what they left when the HUD drew them itself (data/heads/presses.txt), and the signs draw in the paint recorded with
+// the ported drawing (data/heads/handoff.txt).
 namespace
 {
 // The game's own scene, with the macro brake on and the hero saying something.
@@ -96,37 +96,11 @@ TEST_F(HeadScenesTest, ThePressesDoWhatTheyDid)
     EXPECT_FALSE(heads.pieces.empty()) << "the documents drew";
 }
 
-// The duel's score, the next ported piece after the signs, gets the batch the ported drawing left it.
-TEST_F(HeadScenesTest, TheNextPortedPieceGetsTheSameState)
-{
-    const std::vector<Client::Tests::RecordedCase> handOffs =
-        Client::Tests::ReadRecordedCases(std::filesystem::path(MU_CLIENT_TEST_DATA_DIR) / "heads" / "handoff.txt");
-    const Client::Tests::BarArt art(m_dataRoot, Client::Tests::HeadArtSlots);
-    std::size_t compared = 0;
-    for (const Client::Core::PixelSize screen : Client::Tests::HudScreens)
-    {
-        Client::Tests::HeadDocuments heads(screen);
-        ASSERT_TRUE(heads.Opened());
-        for (const Client::Tests::HudState& state : Client::Tests::HeadStates())
-        {
-            SCOPED_TRACE(std::format("{} on {} x {}", state.name, screen.width, screen.height));
-            const Client::Tests::DrawnHud drawn = Client::Tests::DrawnHudState(
-                state, screen, m_data, [&heads, &art](Client::Tests::HudScene& scene) { heads.Install(scene, art); });
-            const auto out = std::ranges::find_if(handOffs, [&](const Client::Tests::RecordedCase& one)
-                                                  { return one.name == state.name + " out" && one.screen == screen; });
-            ASSERT_NE(out, handOffs.end());
-            EXPECT_EQ(drawn.drawn.handOff, out->handOff);
-            ++compared;
-        }
-    }
-    EXPECT_GT(compared, 0u);
-}
-
 // The signs set neither colour nor blend: they take the ones that the recorded frames had when the group started, but
 // after the bubbles, which draw in alpha.
 TEST_F(HeadScenesTest, TheSignsDrawInTheRecordedPaint)
 {
-    const std::vector<Client::Tests::RecordedCase> handOffs =
+    const std::vector<Client::Tests::RecordedCase> recorded =
         Client::Tests::ReadRecordedCases(std::filesystem::path(MU_CLIENT_TEST_DATA_DIR) / "heads" / "handoff.txt");
     std::size_t opaque = 0;
     std::size_t alpha = 0;
@@ -148,11 +122,12 @@ TEST_F(HeadScenesTest, TheSignsDrawInTheRecordedPaint)
             ASSERT_TRUE(signs.has_value());
             if (signs->signs.empty())
                 continue;
-            const auto in = std::ranges::find_if(handOffs, [&](const Client::Tests::RecordedCase& one)
+            const auto in = std::ranges::find_if(recorded, [&](const Client::Tests::RecordedCase& one)
                                                  { return one.name == state.name + " in" && one.screen == screen; });
-            ASSERT_NE(in, handOffs.end());
-            EXPECT_EQ(signs->ink, in->handOff.color);
-            EXPECT_EQ(signs->blend, bubbles ? Client::Render::BlendMode::Alpha : in->handOff.blend);
+            ASSERT_NE(in, recorded.end());
+            ASSERT_TRUE(in->paint.has_value());
+            EXPECT_EQ(signs->ink, in->paint->color);
+            EXPECT_EQ(signs->blend, bubbles ? Client::Render::BlendMode::Alpha : in->paint->blend);
             ++(signs->blend == Client::Render::BlendMode::Opaque ? opaque : alpha);
         }
     }

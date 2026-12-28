@@ -107,7 +107,7 @@ struct GameUiContext
     // none, and the banner that has to add a text stops.
     const Render::Text::ITextMeasure* measure = nullptr;
     // The screen in pixels (0x6d5d60 and 0x6d5d64): the old area's right click scales to 640 the widths its draw left,
-    // and the banner uses it in its rx (0x46a9c0 and 0x46abc0). On a canvas, its area (SpriteBatch::Screen).
+    // and the banner uses it in its rx (0x46a9c0 and 0x46abc0). On a canvas, its area.
     Core::PixelSize screen = Render::ReferenceScreen;
     // What the macros (0x5a116f) send and notify. nullptr (the tests that do not check them): a macro is the error.
     const Chat::GameChatContext* chat = nullptr;

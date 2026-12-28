@@ -8,7 +8,6 @@
 #include "Render/Frame/SceneText.h"
 #include "Render/ScreenLayout.h"
 #include "support/CastleScenes.h"
-#include "support/GuiParity.h"
 #include "support/GuiScenes.h"
 #include "support/SkinDocuments.h"
 
@@ -71,7 +70,7 @@ struct CastleWindowsRig
     std::unique_ptr<GameGui::CastleDocuments> windows;
 };
 
-// What the HUD's turn hands the documents' port for a state, and the batch it leaves.
+// What the HUD's turn hands the documents' port for a state.
 struct ShownCastle
 {
     std::string name{};
@@ -79,7 +78,6 @@ struct ShownCastle
     CastleSiege::CastleRegistrationView registration{};
     CastleSiege::CastleHuntView hunt{};
     CastleSiege::CastleSeniorView senior{};
-    BatchHandOff out{};
 };
 
 class HeldCastleScene : public CastleScene
@@ -119,7 +117,6 @@ inline std::vector<ShownCastle> ShownCastleViews(Core::PixelSize screen,
         };
         const CastleDrawn drawn = scene.DrawThePiece(screen, &ports);
         EXPECT_TRUE(drawn.vertices.empty()) << state.name;
-        one.out = drawn.out;
         if (taken)
             shown.push_back(std::move(one));
     }

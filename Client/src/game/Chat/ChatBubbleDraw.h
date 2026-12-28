@@ -1,5 +1,6 @@
 #pragma once
 
+#include "Render/CanvasTransform.h"
 #include "Chat/BubblesView.h"
 #include "Core/Expected.h"
 #include "GameApi.h"
@@ -16,11 +17,6 @@
 namespace Client::Tables
 {
 class TextTable;
-}
-
-namespace Client::Render
-{
-class SpriteBatch;
 }
 
 // The bubbles' drawing (CL8 milestone 3; 06 § El chat, "Los globos"): the HUD's 12, 0x5a9050, with the measurement
@@ -58,7 +54,8 @@ struct ChatBubbleDrawContext
     ChatRuntime& chat;
     // 0x6203c0 of this frame's world pass, the one 0x6205b0 reads. Without it, a live bubble stops.
     const Kernel::GameProjection* projection = nullptr;
-    Render::SpriteBatch& sprites;
+    // The canvas they are laid out on (ADR 0031).
+    Render::CanvasTransform canvas;
     const Render::Text::ITextMeasure& measure;
     // The SelectObject of 0x5a9050 (the normal font) and those of 0x555b00's shop (the bold and the normal).
     Render::Text::FontKind& dcFont;
@@ -83,7 +80,4 @@ struct ChatBubbleDrawContext
 // 0x5a9050 up to its drawing: what the bubbles read and write, leaving in `view` what it draws.
 [[nodiscard]] GAME_API Core::Expected<void, std::string> FillTheChatBubbles(ChatBubbleDrawContext& context,
                                                                             BubblesView& view);
-
-// What the ported drawing left in the batch after the bubbles: with one drawn, the alpha blend and white.
-GAME_API void LeaveTheBubblesBatch(const BubblesView& view, Render::SpriteBatch& sprites);
 } // namespace Client::Chat

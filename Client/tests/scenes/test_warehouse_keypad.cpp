@@ -15,6 +15,7 @@
 #include "Protocol/Outgoing.h"
 #include "Render/SpriteBatch.h"
 #include "Kernel/ActorState.h"
+#include "Ui/FramePaint.h"
 #include "Ui/GameHudContext.h"
 #include "Ui/GameUiContext.h"
 #include "Items/InventoryMoves.h"
@@ -32,9 +33,8 @@
 #include "support/RegisteredPanel.h"
 #include "support/SameBytes.h"
 #include "support/SceneDataFiles.h"
+#include "Render/SpriteVertex.h"
 #include "Ui/ChatInput.h"
-
-#include "support/GuiParity.h"
 
 #include <gtest/gtest.h>
 
@@ -129,11 +129,14 @@ protected:
                                .hud = runtime.hud,
                                .crywolfSandOverlay = runtime.crywolf.sandOverlay,
                                .sound = m_sound,
-                               .sprites = m_sprites,
+                               .canvas = m_sprites.ActiveCanvas(),
+                               .paint = m_paint,
                                .measure = m_text,
                                .texts = m_drawnTexts,
                                .mouse = {.x = x, .y = y}};
-        return Client::Warehouse::DrawTheKeypad(context, m_world->States().npcWindows, &ports);
+        auto drawn = Client::Warehouse::DrawTheKeypad(context, m_world->States().npcWindows, &ports);
+        m_paint = context.paint;
+        return drawn;
     }
 
     // The view of the last draw.
@@ -206,6 +209,7 @@ protected:
     CrtRandom m_random{Seed};
     std::optional<Client::Audio::SoundId> m_sound{};
     SpriteBatch m_sprites;
+    Client::Ui::FramePaint m_paint{};
     Client::Tests::RecordingTextDrawer m_text;
     Client::Tables::TextTable m_texts = Client::Tests::MakeTextTable(KeypadTexts());
     const Client::Tables::TextTable* m_drawnTexts = &m_texts;
@@ -571,17 +575,12 @@ TEST_P(WarehouseKeypadTest, TheKeypadLeavesWhiteWithAPort)
 {
     using Client::Render::BlendMode;
     m_world->GameUi().field78abb20 = 4;
-    m_sprites.SetColor({0.5f, 0.25f, 0.125f, 1.0f});
-    m_sprites.SetBlend(BlendMode::Opaque);
-    m_sprites.ColorQuad(0.0f, 0.0f, 1.0f, 1.0f);
-    m_sprites.Restart();
+    m_paint = {.color = {0.5f, 0.25f, 0.125f, 1.0f}, .blend = BlendMode::Opaque};
 
     ASSERT_TRUE(Draw(0, 0).HasValue());
 
-    EXPECT_EQ(
-        Client::Tests::HandOffOf(m_sprites),
-        (Client::Tests::BatchHandOff{
-            .color = {1.0f, 1.0f, 1.0f, 1.0f}, .blend = BlendMode::Opaque, .alphaTest = false, .texture = false}));
+    EXPECT_EQ(m_paint.color, (Client::Render::Color{1.0f, 1.0f, 1.0f, 1.0f}));
+    EXPECT_EQ(m_paint.blend, BlendMode::Opaque);
 }
 
 } // namespace

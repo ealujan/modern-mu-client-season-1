@@ -9,7 +9,6 @@
 #include "Tables/SkillTable.h"
 #include "Models/LogicalAccess.h"
 #include "Render/PackedColor.h"
-#include "Render/SpriteBatch.h"
 #include "Render/Text/FontSet.h"
 #include "Kernel/ActorState.h"
 #include "Ui/GameHudContext.h"
@@ -18,11 +17,11 @@
 #include "Kernel/WorldState.h"
 #include "Ui/GameText.h"
 #include "Ui/HelpView.h"
-#include "Ui/OldWindowDrawParts.h"
 #include "Ui/Widget.h"
 #include "Ui/WindowZones.h"
 #include "CastleSiege/SiegeBattleUiState.h"
 #include "CastleSiege/CastleSiegeState.h"
+#include "Render/BlendMode.h"
 #include "Ui/PanelRegistry.h"
 
 #include <bit>
@@ -270,53 +269,20 @@ bool ShownByADocument(CastleSiegeState& castle, SiegeLayer layer, const SiegeVie
     return true;
 }
 
-// What the ported drawing of each piece left in the batch, for what draws after it: white and textured. The weapon's
-// window sets no blend of its own without choices, and a help box gives back the blend it found.
-void LeaveTheBatch(Render::SpriteBatch& sprites, const SiegeWeaponView& view)
-{
-    if (view.mode == 0)
-        return;
-    Ui::OldDraw::WhiteWithTexture(sprites);
-    const bool choices = view.mode == 1 || view.mode == 2;
-    sprites.SetBlend(choices ? Render::BlendMode::Alpha : sprites.Blend());
-}
-
-void LeaveTheBatch(Render::SpriteBatch& sprites, const SiegeGateView& view)
-{
-    if (!view.shown)
-        return;
-    Ui::OldDraw::WhiteWithTexture(sprites);
-    sprites.SetBlend(Render::BlendMode::Alpha);
-}
-
-void LeaveTheBatchAfterTheBar(Render::SpriteBatch& sprites, Ui::FramePaint& paint, const SiegeSkillView& view)
+// What the skill's bar and its help leave for the next piece.
+void LeaveTheBarsPaint(Ui::FramePaint& paint, const SiegeSkillView& view)
 {
     if (!view.shown)
         return;
     // The bar's tint, red while the hero lacks the points.
     const float lit = view.enough ? 1.0f : 0.0f;
-    Ui::OldDraw::WhiteWithTexture(sprites);
-    sprites.SetColor({1.0f, lit, lit, 1.0f});
-    sprites.SetBlend(Render::BlendMode::Alpha);
     paint = {.color = {1.0f, lit, lit, 1.0f}, .blend = Render::BlendMode::Alpha};
 }
 
-void LeaveTheBatchAfterTheHelp(Render::SpriteBatch& sprites, Ui::FramePaint& paint, const SiegeSkillView& view)
+void LeaveTheHelpsPaint(Ui::FramePaint& paint, const SiegeSkillView& view)
 {
-    if (!view.help.shown)
-        return;
-    Ui::OldDraw::WhiteWithTexture(sprites);
-    sprites.SetBlend(sprites.Blend());
-    paint.color = {};
-}
-
-void LeaveTheBatch(Render::SpriteBatch& sprites, const SiegeClockView& view)
-{
-    if (!view.shown)
-        return;
-    Ui::OldDraw::WhiteWithTexture(sprites);
-    sprites.SetColor({1.0f, 0.6f, 0.3f, 1.0f});
-    sprites.SetBlend(Render::BlendMode::Alpha);
+    if (view.help.shown)
+        paint.color = {};
 }
 
 bool HasTheSkillBar(const Ui::GameHudContext& context)
@@ -352,13 +318,11 @@ Core::Expected<void, std::string> DrawTheSiegeControls(Ui::GameHudContext& conte
     SiegeWeaponView weapon;
     if (auto filled = FillWeapon(context, castle, weapon); !filled.HasValue())
         return filled;
-    if (ShownByADocument(castle, SiegeLayer::Weapon, {.weapon = &weapon}))
-        LeaveTheBatch(context.sprites, weapon);
+    static_cast<void>(ShownByADocument(castle, SiegeLayer::Weapon, {.weapon = &weapon}));
     SiegeGateView gate;
     if (auto filled = FillGate(context, castle, gate); !filled.HasValue())
         return filled;
-    if (ShownByADocument(castle, SiegeLayer::Gate, {.gate = &gate}))
-        LeaveTheBatch(context.sprites, gate);
+    static_cast<void>(ShownByADocument(castle, SiegeLayer::Gate, {.gate = &gate}));
     return {};
 }
 
@@ -366,8 +330,7 @@ void DrawTheBattleClock(Ui::GameHudContext& context, CastleSiegeState& castle)
 {
     SiegeClockView view;
     FillTheClock(context, castle.siegeBattleUi.clock, view);
-    if (ShownByADocument(castle, SiegeLayer::Clock, {.clock = &view}))
-        LeaveTheBatch(context.sprites, view);
+    static_cast<void>(ShownByADocument(castle, SiegeLayer::Clock, {.clock = &view}));
 }
 
 Core::Expected<void, std::string> DrawTheBattleSkill(Ui::GameHudContext& context, CastleSiegeState& castle,
@@ -381,7 +344,7 @@ Core::Expected<void, std::string> DrawTheBattleSkill(Ui::GameHudContext& context
             return filled;
     }
     if (ShownByADocument(castle, SiegeLayer::Skill, {.skill = &view}))
-        LeaveTheBatchAfterTheBar(context.sprites, context.paint, view);
+        LeaveTheBarsPaint(context.paint, view);
     if (shown)
     {
         const Ui::Rect icon = Zone(castle, SiegeLayer::Skill, "icono", SiegeIconBox);
@@ -392,7 +355,7 @@ Core::Expected<void, std::string> DrawTheBattleSkill(Ui::GameHudContext& context
             return help;
     }
     if (ShownByADocument(castle, SiegeLayer::SkillHelp, {.skill = &view}))
-        LeaveTheBatchAfterTheHelp(context.sprites, context.paint, view);
+        LeaveTheHelpsPaint(context.paint, view);
     return {};
 }
 } // namespace Client::CastleSiege

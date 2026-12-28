@@ -317,7 +317,6 @@ void GuiScene::RecordTheGui(const Render::GuiDrawList& list)
                                    .art = {}});
     DocumentLedger::Note(list);
     m_guiPoints.back().texts = DecodedGuiTexts(list, m_guiTextures, &m_guiPoints.back().faint);
-    m_guiPoints.back().handOff = HandOffOf(m_target.Sprites());
     for (const Render::GuiDrawCommand& command : list.Commands())
     {
         if (command.texture && !IsGuiText(*command.texture))

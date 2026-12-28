@@ -8,7 +8,6 @@
 #include "Kernel/WindowLayouts.h"
 #include "Kernel/WorldState.h"
 #include "Render/CanvasTransform.h"
-#include "Render/SpriteBatch.h"
 #include "Render/Text/FontSet.h"
 #include "Render/Text/TextStyle.h"
 #include "Session/RuntimeStates.h"
@@ -45,7 +44,6 @@ namespace
 {
 using Client::Hud::PersonalShopView;
 using Client::Kernel::PersonalShopLayout;
-using Client::Tests::BatchHandOff;
 using Client::Tests::ExpectTheSameCells;
 using Client::Tests::MarkedCells;
 using Client::Tests::PieceDrawing;
@@ -275,14 +273,11 @@ TEST_F(PersonalShopViewTest, EachStateFillsItsView)
     EXPECT_EQ(compared, expected.size());
 }
 
-// The recorded after.txt (rand(), the DC, the measure, the corners, the mouse) and "out" hand-off of each state, with a
-// port that draws nothing: what is left is the fill's.
+// The recorded after.txt (rand(), the DC, the measure, the corners, the mouse) of each state, with a port that draws
+// nothing: what is left is the fill's.
 TEST_F(PersonalShopViewTest, TheFillLeavesWhatTheDrawingLeft)
 {
     const std::vector<std::string> after = RecordedLines(DataOf("after.txt"));
-    std::map<std::string, BatchHandOff> handOffs;
-    for (const RecordedCase& seam : Client::Tests::ReadRecordedCases(DataOf("handoff.txt")))
-        handOffs.emplace(std::format("{}x{} {}", seam.screen.width, seam.screen.height, seam.name), seam.handOff);
     std::size_t line = 0;
     for (const PieceState& state : Client::Tests::TradeStates(ShopPiece::PersonalShop))
     {
@@ -298,9 +293,6 @@ TEST_F(PersonalShopViewTest, TheFillLeavesWhatTheDrawingLeft)
             const std::string filled =
                 std::format("{} {}x{} {}", state.name, screen.width, screen.height, drawing.after);
             EXPECT_EQ(WithoutTheTexts(filled), WithoutTheTexts(after[line++]));
-            const std::string out = std::format("{}x{} out {}", screen.width, screen.height, state.name);
-            ASSERT_TRUE(handOffs.contains(out));
-            EXPECT_EQ(drawing.out, handOffs.at(out));
         }
     }
     EXPECT_EQ(line, after.size());
@@ -414,28 +406,6 @@ TEST_F(PersonalShopViewTest, TheFillConvertsItsTextsToUtf8)
     EXPECT_EQ(open.status, "Abi\xC3\xA9rta");
     EXPECT_EQ(open.openLabel, "Aplic\xC3\xA1r");
     EXPECT_EQ(another.lines, lines({1110, 1111, 1112, 1114, 1116}));
-}
-
-// The next ported piece starts from this hand-off, whatever the batch came in with: white, opaque, without the alpha
-// test and with the texture on.
-TEST_F(PersonalShopViewTest, TheWindowLeavesWhiteAndOpaque)
-{
-    ShopScene scene(m_data, Vga);
-    OpenTheShop(scene);
-    scene.sprites.SetColor({0.5f, 0.25f, 0.125f, 1.0f});
-    scene.sprites.ColorQuad(0.0f, 0.0f, 1.0f, 1.0f);
-    scene.sprites.Restart();
-    std::vector<PersonalShopView> shown;
-    KeepTheViews(scene, shown);
-
-    DrawOnce(scene);
-
-    EXPECT_EQ(shown.size(), 1u);
-    const BatchHandOff left{.color = {1.0f, 1.0f, 1.0f, 1.0f},
-                            .blend = Client::Render::BlendMode::Opaque,
-                            .alphaTest = false,
-                            .texture = true};
-    EXPECT_EQ(Client::Tests::HandOffOf(scene.sprites), left);
 }
 
 // Before the fill, from the layout of the last draw; after the show, from the one that came back, which is kept.

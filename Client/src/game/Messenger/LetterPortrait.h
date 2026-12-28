@@ -148,7 +148,8 @@ PrepareThePortraitDraw(LetterPortrait& portrait, Ui::OldPortraitPart& part, cons
 // What the portrait's drawing uses from the game's drawing (0x637673's 2D, after the HUD).
 struct LetterPortraitDraw
 {
-    // The 2D batch, the texts, Text.bmd and the tooltip box (0x5af090); the portrait does not use its rand().
+    // The canvas, the measure of the texts, Text.bmd and the tooltip box (0x5af090); the portrait does not use its
+    // rand().
     Ui::GameHudContext& hud;
     // The model batch and the two batches' ends (SceneCanvas): the portrait's pass closes the earlier 2D and stays
     // under the later one.
@@ -182,8 +183,7 @@ DrawThePortraitModel(LetterPortrait& portrait, const Render::Pass3D& pass, const
 // PrepareThePortraitDraw and DrawThePortraitModel, and with +0x4c & 1 the help icon and, with the help on view
 // (+0x690), texts 997, 998 and 999 of Text.bmd in 0x5af090's box (mode 1, framed), centered at x + width / 2 and
 // raised (cy("Z") / ry + 2) · 3 from the bottom. The frame and the icon are drawn by the letters' documents
-// (LetterPortraitDraw::showPieces); the batch is left as the ported drawing left it. Without `part`'s character, it
-// cuts.
+// (LetterPortraitDraw::showPieces). Without `part`'s character, it cuts.
 [[nodiscard]] GAME_API Core::Expected<void, std::string>
 DrawTheLetterPortrait(Ui::OldPortraitPart& part, const LetterPortraitDraw& draw,
                       const Kernel::WorldEntryResources& resources);

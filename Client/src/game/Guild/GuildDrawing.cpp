@@ -1,11 +1,10 @@
 #include "Guild/GuildDrawing.h"
 
+#include "Ui/UiCanvas.h"
 #include "Core/Expected.h"
 #include "Math/X87.h"
-#include "Render/CanvasScope.h"
 #include "Render/CanvasTransform.h"
 #include "Render/PackedColor.h"
-#include "Render/SpriteBatch.h"
 #include "Render/SpriteVertex.h"
 #include "Render/Text/FontSet.h"
 #include "Render/Text/TextLayout.h"
@@ -29,7 +28,6 @@
 #include "Ui/OldControls.h"
 #include "Ui/OldWindowBase.h"
 #include "Ui/OldWindowDraw.h"
-#include "Ui/OldWindowDrawParts.h"
 #include "Ui/PanelDialog.h"
 #include "Ui/PanelRegistry.h"
 #include "Ui/PanelTimerFrame.h"
@@ -40,6 +38,7 @@
 #include "Ui/KitColors.h"
 #include "Kernel/GuildDirectory.h"
 #include "Tables/TextIndex.h"
+#include "Render/BlendMode.h"
 #include "Kernel/WindowLayouts.h"
 
 #include <algorithm>
@@ -216,7 +215,7 @@ Core::Expected<void, std::string> DrawTheWarScore(Ui::GameHudContext& context, U
                                                   const GuildState& guild, const Kernel::BattleScores& scores)
 {
     // Centered on the world, on the screen's top edge: the Hud's top variant (ADR 0031 decision 10).
-    const Render::CanvasScope top(context.sprites, Render::Canvas::HudTop);
+    const Ui::HudCanvasScope top(context, Render::Canvas::HudTop);
     context.hud.textColors.background = ScoreBackground;
     WarScoreView view;
     if (auto war = FillTheGuildWarScore(context, panels, guild, scores, view); !war.HasValue())
@@ -227,8 +226,7 @@ Core::Expected<void, std::string> DrawTheWarScore(Ui::GameHudContext& context, U
     // Without a score the document is not shown at all, so the frame has no flush where nothing is drawn.
     if (guild.ports != nullptr && guild.ports->show && (view.shown || view.secondScore))
         guild.ports->show(GuildLayer::War, views);
-    // 0x5a76b0 leaves the batch in the normal blend if a score drew, and without blend if none did.
-    context.sprites.SetBlend(view.shown || view.secondScore ? Render::BlendMode::Alpha : Render::BlendMode::Opaque);
+    // 0x5a76b0 leaves the normal blend if a score drew, and none if none did.
     context.paint.blend = view.shown || view.secondScore ? Render::BlendMode::Alpha : Render::BlendMode::Opaque;
     return {};
 }
@@ -318,10 +316,7 @@ Core::Expected<void, std::string> DrawTheGuildPositions(Ui::GameHudContext& cont
     }
     const GuildViews views{.positions = &view};
     if (guild.ports != nullptr && guild.ports->show)
-    {
         guild.ports->show(GuildLayer::Positions, views);
-        LeaveTheBatchAfterAButton(context.sprites, view.cancel);
-    }
     return {};
 }
 
@@ -364,7 +359,7 @@ void FillTheLines(Ui::GameHudContext& context, const Ui::PanelDialogState& dialo
         const std::string& text = dialog.lines[static_cast<std::size_t>(line)];
         // 0x6608f2..0x66093f: GetTextExtentPoint32A with the DC, cx / rx with _ftol and the signed half.
         const std::int32_t width =
-            Render::Text::DesignX(context.measure.Measure(context.hud.dcFont, text).width, context.sprites.Screen());
+            Render::Text::DesignX(context.measure.Measure(context.hud.dcFont, text).width, context.canvas.area);
         // 0x5542f0 neither draws an empty one nor measures it (0x77f31b8 is 0x554180's).
         if (!text.empty())
             view.rows.push_back({.text = Core::DecodeWindows1252(text),
@@ -380,7 +375,7 @@ void FillTheLines(Ui::GameHudContext& context, const Ui::PanelDialogState& dialo
 
 Ui::OldWindowDrawContext PanelDrawContextOf(Ui::GameHudContext& context)
 {
-    return {.sprites = context.sprites,
+    return {.screen = context.canvas.area,
             .measure = context.measure,
             .dcFont = context.hud.dcFont,
             .textColors = context.hud.textColors};
@@ -466,32 +461,6 @@ void FillTheDialogButtons(Ui::GameHudContext& context, const Ui::PanelDialogStat
         add(Ui::PanelCancelButton);
     }
 }
-
-Ui::OldButtonView ButtonViewOf(const Ui::DialogButtonView& button)
-{
-    return {.shown = true,
-            .left = static_cast<std::int32_t>(button.x),
-            .top = static_cast<std::int32_t>(button.y),
-            .width = static_cast<std::int32_t>(button.width),
-            .height = static_cast<std::int32_t>(button.height),
-            .label = button.label,
-            .labelLeft = button.labelRow.x,
-            .labelTop = button.labelRow.y,
-            .kind = button.state,
-            .mouseOver = button.mouseOver};
-}
-
-// The blend and the color that 0x660830 leaves for the next piece: the last button's, or else the timer's or the rows'.
-void LeaveTheBatchAsThePanelView(Render::SpriteBatch& sprites, const Ui::DialogView& view)
-{
-    if (!view.buttons.empty())
-    {
-        LeaveTheBatchAfterAButton(sprites, ButtonViewOf(view.buttons.back()));
-        return;
-    }
-    sprites.SetColor(White);
-    sprites.SetBlend(view.timerShown ? BlendMode::Opaque : BlendMode::Alpha);
-}
 } // namespace
 
 Core::Expected<Ui::DialogView, std::string> FillThePanelDialog(Ui::GameHudContext& context,
@@ -544,7 +513,6 @@ Core::Expected<void, std::string> DrawThePanelDialog(Ui::GameHudContext& context
         return Core::Unexpected(std::move(view).Error());
     if (guild.dialogPorts.show)
         guild.dialogPorts.show(view.Value());
-    LeaveTheBatchAsThePanelView(context.sprites, view.Value());
     return {};
 }
 } // namespace Client::Guild

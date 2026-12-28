@@ -6,10 +6,7 @@
 #include "Kernel/StepTime.h"
 #include "Kernel/WorldState.h"
 #include "Maps/MapId.h"
-#include "Render/SpriteBatch.h"
-#include "Render/SpriteVertex.h"
 #include "Ui/PanelRegistry.h"
-#include "support/GuiParity.h"
 #include "support/SceneDataFiles.h"
 #include "support/TemporaryFolder.h"
 #include "support/TextureFiles.h"
@@ -202,25 +199,6 @@ TEST(MapBannerTest, TheLastImageThatReadsStaysAndAMissingOneCuts)
     ASSERT_FALSE(dungeon.HasValue());
     EXPECT_NE(dungeon.Error().find("dungeun"), std::string::npos) << dungeon.Error();
     EXPECT_FALSE(show(5).HasValue());
-}
-
-// Stage 19's end, which stage 20 covers in a frame: white and Opaque while the banner is on, the batch as it was off.
-TEST(MapBannerTest, ABannerThatIsOnLeavesWhiteAndOpaque)
-{
-    Client::Render::SpriteBatch sprites;
-    sprites.Begin({.width = 640, .height = 480});
-    sprites.SetColor(Client::Render::Color{0.5f, 0.5f, 0.5f, 0.5f});
-    const Client::Tests::BatchHandOff before = Client::Tests::HandOffOf(sprites);
-
-    Client::Hud::LeaveTheMapBannersBatch({}, sprites);
-    EXPECT_EQ(Client::Tests::HandOffOf(sprites), before);
-
-    Client::Hud::MapBannerView on;
-    on.shown = true;
-    Client::Hud::LeaveTheMapBannersBatch(on, sprites);
-    const Client::Tests::BatchHandOff left = Client::Tests::HandOffOf(sprites);
-    EXPECT_EQ(left.color, Client::Render::Color{});
-    EXPECT_EQ(left.blend, Client::Render::BlendMode::Opaque);
 }
 
 // A first image that does not read leaves no image (Q-C14): the view of a banner that is on names none, not "Data/".

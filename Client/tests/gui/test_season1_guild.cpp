@@ -30,9 +30,9 @@
 #include <cstdint>
 
 // season1's guild documents against the ported drawing (social Task 6): each piece, drawn by the HUD's function with
-// the documents' ports, gives the quads the ported drawing gave, with the colors, the art and the blends, and leaves
-// the batch as it did, as recorded before the drawing was deleted (data/guild/quads.txt and handoff.txt); the windows
-// lie where the game stood them with the layouts the steps had.
+// the documents' ports, gives the quads the ported drawing gave, with the colors, the art and the blends, as recorded
+// before the drawing was deleted (data/guild/quads.txt); the windows lie where the game stood them with the layouts the
+// steps had.
 namespace Client::GameGui
 {
 namespace
@@ -68,11 +68,6 @@ protected:
             std::string key = Key(recorded.screen, recorded.name);
             m_quads.emplace(std::move(key), std::move(recorded));
         }
-        for (RecordedCase& recorded : Tests::ReadRecordedCases(GuildData("handoff.txt")))
-        {
-            std::string key = Key(recorded.screen, recorded.name);
-            m_handOffs.emplace(std::move(key), recorded.handOff);
-        }
         ASSERT_FALSE(m_quads.empty());
     }
 
@@ -102,11 +97,8 @@ protected:
             Tests::DrawTheGuildPiece(scene, state);
             scene.Guild().ports = nullptr;
             const auto quads = m_quads.find(key);
-            const auto handOff = m_handOffs.find(key);
             ASSERT_NE(quads, m_quads.end());
-            ASSERT_NE(handOff, m_handOffs.end());
             Tests::ExpectTheSameVertices(windows.Vertices(*m_art), quads->second.vertices);
-            EXPECT_EQ(Tests::HandOffOf(scene.sprites), handOff->second);
             EXPECT_TRUE(scene.sprites.Vertices().empty());
             ++compared;
         }
@@ -117,11 +109,9 @@ protected:
     Tables::GameData m_data;
     std::optional<Tests::BarArt> m_art;
     std::map<std::string, RecordedCase, std::less<>> m_quads;
-    std::map<std::string, Tests::BatchHandOff, std::less<>> m_handOffs;
 };
 
-// Every state at both sizes: the same vertices, colors, art and blends as the ported drawing, and the batch left as it
-// left it for the next piece.
+// Every state at both sizes: the same vertices, colors, art and blends as the ported drawing.
 TEST_F(Season1GuildTest, EachLayerDrawsAsThePortedGuild)
 {
     const auto drawn = [](GuildPiece) { return true; };

@@ -23,10 +23,10 @@ namespace Client::Hud
 {
 
 // 0x5a7320(1): the HUD's 31 children in their order (06 § HUD y ventanas, "El HUD hijo por hijo"). In the base state
-// (no windows, no party, no event) it draws its map's sands or smoke, the bottom bar, the experience, the AG, the orbs,
+// (no windows, no party, no event) it draws the bottom bar, the experience, the AG, the orbs,
 // the current skill, the cells, the numbers and the quick slots' counts, and takes from rand() the closes of the
 // arrows' own record, the twelve durability warnings, the bar, the experience, the AG and the main bar, the trade and
-// shop queries and the hero's two cells.
+// shop queries and the hero's two cells. The first child, the map's sands or smoke, is Hud/WorldSands.h's.
 [[nodiscard]] GAME_API Core::Expected<void, std::string> DrawTheHud(Ui::GameHudContext& context,
                                                                     const ModuleStates& states);
 
@@ -43,7 +43,7 @@ namespace Client::Hud
 [[nodiscard]] GAME_API Core::Expected<Ui::CursorView, std::string> FillTheGameCursor(Ui::GameHudContext& context,
                                                                                      const ModuleStates& states);
 
-// The cursor's two calls: the batch left with 0x620a00(1) and white, and the view filled and shown to its document.
+// The cursor's two calls: the view filled and shown to its document.
 [[nodiscard]] GAME_API Core::Expected<void, std::string> ShowTheGameCursor(Ui::GameHudContext& context,
                                                                            const ModuleStates& states);
 

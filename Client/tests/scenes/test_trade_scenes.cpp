@@ -25,7 +25,6 @@
 #include "Ui/GameDialogs.h"
 #include "Ui/GameUiState.h"
 #include "Ui/PanelRegistry.h"
-#include "Ui/Widget.h"
 #include "support/Bytes.h"
 #include "support/GoldenDir.h"
 #include "support/GuiParity.h"
@@ -63,7 +62,6 @@ using Client::Kernel::LayoutBox;
 using Client::Render::Canvas;
 using Client::Tests::AnySent;
 using Client::Tests::Away;
-using Client::Tests::BatchHandOff;
 using Client::Tests::Bytes;
 using Client::Tests::ClickOn;
 using Client::Tests::EdgesOf;
@@ -110,43 +108,6 @@ std::filesystem::path DataOf(std::string_view folder, std::string_view name)
     return Client::Tests::RecordedDataDir() / "shop" / folder / name;
 }
 
-constexpr std::string_view HandOffHeader =
-    "shop Task 8: the batch at the window's draw. \"in <state>\" and \"out <state>\" are its entry and exit in the\n"
-    "recording's scene; \"in frame <name>\" and \"out frame <name>\" the ones of a real GuiScene frame.";
-
-bool IsAFrameSeam(const RecordedCase& recorded)
-{
-    return recorded.name.starts_with("in frame ") || recorded.name.starts_with("out frame ");
-}
-
-// Writes or compares the cases of handoff.txt of one kind (the states' or the real frames'), keeping the other's.
-void CheckTheHandOffs(const Window& window, const std::vector<RecordedCase>& played, bool frames)
-{
-    const std::filesystem::path path = DataOf(window.folder, "handoff.txt");
-    std::vector<RecordedCase> mine;
-    std::vector<RecordedCase> others;
-    if (std::filesystem::exists(path))
-    {
-        for (RecordedCase& recorded : Client::Tests::ReadRecordedCases(path))
-            (IsAFrameSeam(recorded) == frames ? mine : others).push_back(std::move(recorded));
-    }
-    if (Client::Tests::RecordingGuiData())
-    {
-        std::vector<RecordedCase> all = frames ? others : played;
-        const std::vector<RecordedCase>& rest = frames ? played : others;
-        all.insert(all.end(), rest.begin(), rest.end());
-        Client::Tests::WriteRecordedCases(path, all, HandOffHeader);
-        Client::Tests::FailBecauseRecorded(path);
-        return;
-    }
-    ASSERT_EQ(mine.size(), played.size()) << window.folder;
-    for (std::size_t line = 0; line < mine.size(); ++line)
-    {
-        EXPECT_EQ(mine[line].name, played[line].name);
-        EXPECT_EQ(mine[line].handOff, played[line].handOff) << mine[line].name;
-    }
-}
-
 // What each state leaves on the game, against the recording. Its quads and its texts are season1's documents' oracle
 // (test_season1_trade and test_season1_personal_shop).
 void ExpectTheRecordedLeaves(const std::filesystem::path& path, std::vector<std::string> played)
@@ -183,20 +144,16 @@ TEST_F(TradeRecordingTest, TheWindowsLeaveWhatWasRecorded)
 {
     for (const Window& window : Windows)
     {
-        std::vector<RecordedCase> handOffs;
         std::vector<std::string> after;
         for (const PieceState& state : Client::Tests::TradeStates(window.piece))
         {
             for (const Client::Core::PixelSize screen : ScreensOf(state))
             {
                 const PieceDrawing drawing = Drawn(state, screen);
-                handOffs.push_back({.name = "in " + state.name, .screen = screen, .handOff = drawing.in});
-                handOffs.push_back({.name = "out " + state.name, .screen = screen, .handOff = drawing.out});
                 after.push_back(std::format("{} {}x{} {}", state.name, screen.width, screen.height, drawing.after));
             }
         }
         ExpectTheRecordedLeaves(DataOf(window.folder, "after.txt"), after);
-        CheckTheHandOffs(window, handOffs, false);
     }
 }
 
@@ -217,7 +174,6 @@ PieceDrawing RecordedDrawing(const std::vector<RecordedCase>& quads, const std::
         if (recorded.name != name || recorded.screen != screen)
             continue;
         drawing.vertices = recorded.vertices;
-        drawing.out = recorded.handOff;
     }
     const std::string start = std::format("{} {}x{} ", name, screen.width, screen.height);
     const auto line = std::ranges::find_if(after, [&start](const std::string& one) { return one.starts_with(start); });
@@ -250,7 +206,7 @@ TEST_F(TradeRecordingTest, EveryStateDiffersFromItsTwin)
             {
                 const PieceDrawing& first = drawings[one][size];
                 const PieceDrawing& second = drawings[other][size];
-                if (first.vertices != second.vertices || first.out != second.out || TextsOf(first) != TextsOf(second))
+                if (first.vertices != second.vertices || TextsOf(first) != TextsOf(second))
                     return false;
             }
             return true;
@@ -274,119 +230,40 @@ TEST_F(TradeRecordingTest, EveryStateDiffersFromItsTwin)
 constexpr std::size_t ZenHelpText = 227;
 constexpr std::size_t BadTitleText = 1130;
 
-enum class Opened : std::uint8_t
-{
-    Trade,
-    OwnShop,
-    OthersShop,
-};
-
-void ExpectTheTextTheStatesStartFrom(const Client::Kernel::HudState& frame, const std::string& name)
+void ExpectTheTextTheStatesStartFrom(const Client::Kernel::HudState& frame)
 {
     Client::Kernel::HudState states;
     Client::Tests::LeaveTheTextAsTheInventory(states);
-    EXPECT_EQ(frame.dcFont, states.dcFont) << name;
-    EXPECT_EQ(frame.textColors.text, states.textColors.text) << name;
-    EXPECT_EQ(frame.textColors.background, states.textColors.background) << name;
+    EXPECT_EQ(frame.dcFont, states.dcFont);
+    EXPECT_EQ(frame.textColors.text, states.textColors.text);
+    EXPECT_EQ(frame.textColors.background, states.textColors.background);
 }
 
-class TradeFrameTest : public Client::Tests::ShopGuiScene
-{
-protected:
-    void Open(Opened window)
-    {
-        Client::Ui::PanelRegistry panels(*m_world, m_cloth->random);
-        switch (window)
-        {
-        case Opened::Trade:
-            OpenByPacket(ShopPiece::Trade);
-            break;
-        case Opened::OwnShop:
-            ASSERT_TRUE(panels.Open(Client::Ui::InventoryPanel).HasValue());
-            ASSERT_TRUE(panels.Open(Client::Ui::PersonalShopPanel).HasValue());
-            break;
-        case Opened::OthersShop:
-            OpenByPacket(ShopPiece::PersonalShop);
-            break;
-        }
-    }
+// Lesson 3: the trade's states enter the draw with the text globals of a real frame.
+using TradeFrameTest = Client::Tests::ShopGuiScene;
 
-    // One real frame with the window open, `spot` under the mouse if it is not (0, 0).
-    void TheSeamsOf(Opened window, const std::string& name, Client::Core::PixelSize screen, Client::Ui::Point spot,
-                    std::vector<RecordedCase>& seams)
+TEST_F(TradeFrameTest, TheStatesStartFromTheTextOfARealFrame)
+{
+    for (const Client::Core::PixelSize screen : Screens)
     {
-        ASSERT_NO_FATAL_FAILURE(Open(window));
-        if (spot != Client::Ui::Point{})
-            MoveTo(static_cast<float>(spot.x), static_cast<float>(spot.y), Canvas::Right);
+        SCOPED_TRACE(screen.width);
+        m_target.SetScreen(screen);
+        m_gui->Resize(screen);
+        OpenByPacket(ShopPiece::Trade);
         Run("opened");
         {
-            const Client::Ui::PanelId turn =
-                window == Opened::Trade ? Client::Ui::TradePanel : Client::Ui::PersonalShopPanel;
-            // The text globals at the seam's entry and exit.
+            // The text globals at the window's entry and exit.
             std::vector<Client::Kernel::HudState> huds;
-            WindowSeam seam(*m_world, turn,
-                            [this, &huds]
-                            {
-                                huds.push_back(m_world->Hud());
-                                return Client::Tests::HandOffOf(m_target.Sprites());
-                            });
-            const std::string line = FrameLine("real-frame");
-            // The frame with the mouse on the zen button draws its help.
-            if (spot != Client::Ui::Point{})
-            {
-                EXPECT_TRUE(Showed({line}, std::string(Client::Tables::TextOr(*m_data->text, ZenHelpText)))) << name;
-            }
-            ASSERT_EQ(seam.draws, 1) << name;
-            if (window == Opened::Trade)
-                ExpectTheTextTheStatesStartFrom(huds.front(), name);
-            seams.push_back({.name = "in frame " + name, .screen = screen, .handOff = seam.in});
-            seams.push_back({.name = "out frame " + name, .screen = screen, .handOff = seam.out});
+            const WindowSeam seam(*m_world, Client::Ui::TradePanel, [this, &huds] { huds.push_back(m_world->Hud()); });
+            static_cast<void>(FrameLine("real-frame"));
+            ASSERT_EQ(huds.size(), 2u);
+            ExpectTheTextTheStatesStartFrom(huds.front());
         }
         Client::Ui::PanelRegistry panels(*m_world, m_cloth->random);
         const auto closed = panels.CloseAll();
         ASSERT_TRUE(closed.HasValue()) << closed.Error();
         static_cast<void>(Sent());
         Run("closed");
-    }
-};
-
-// Lessons 3 and 17: each recorded state enters the draw as a real frame does, and the real frames hand over what
-// handoff.txt says.
-TEST_F(TradeFrameTest, TheHandOffsAreARealFrames)
-{
-    for (const Window& window : Windows)
-    {
-        std::vector<RecordedCase> seams;
-        const std::string name(window.folder);
-        for (const Client::Core::PixelSize screen : Screens)
-        {
-            m_target.SetScreen(screen);
-            m_gui->Resize(screen);
-            if (window.piece == ShopPiece::Trade)
-            {
-                ASSERT_NO_FATAL_FAILURE(TheSeamsOf(Opened::Trade, name, screen, {}, seams));
-                continue;
-            }
-            ASSERT_NO_FATAL_FAILURE(TheSeamsOf(Opened::OwnShop, name, screen, {}, seams));
-            ASSERT_NO_FATAL_FAILURE(TheSeamsOf(Opened::OthersShop, name + "-otra", screen, {}, seams));
-        }
-        // With a help drawn, which only the trade has.
-        if (window.piece == ShopPiece::Trade)
-        {
-            ASSERT_NO_FATAL_FAILURE(
-                TheSeamsOf(Opened::Trade, name + "-ayuda", Screens[1], {WindowCornerX + 38, 402}, seams));
-        }
-        CheckTheHandOffs(window, seams, true);
-        ShopScene scene(*m_data, Screens[1]);
-        const std::vector<PieceState> states = Client::Tests::TradeStates(window.piece);
-        const BatchHandOff entry = Client::Tests::DrawThePiece(scene, states.front()).in;
-        for (const RecordedCase& seam : seams)
-        {
-            if (seam.name.starts_with("in "))
-            {
-                EXPECT_EQ(seam.handOff, entry) << seam.name << ": the states do not start as a frame does";
-            }
-        }
     }
 }
 
@@ -1128,11 +1005,7 @@ TEST_F(TradeDocumentTest, TheTradeIsDrawnAtItsTurn)
         return show(view);
     };
     WindowSeam next(*m_world, Client::Ui::PersonalShopPanel,
-                    [this, &shown]
-                    {
-                        shown.emplace_back("next", m_guiPoints.size());
-                        return BatchHandOff{};
-                    });
+                    [this, &shown] { shown.emplace_back("next", m_guiPoints.size()); });
 
     Run("turn");
 

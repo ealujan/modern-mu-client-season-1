@@ -29,8 +29,7 @@
 
 // season1's castle registration, Senior and hunting ground windows against the ported drawing (events Tasks 9, 10):
 // each recorded state, drawn by the HUD's turn with the documents' ports, gives the quads the ported drawing gave, with
-// the colors, the art and the blends, and leaves the batch as it left it (data/castle/quads.txt and handoff.txt, events
-// Task 6).
+// the colors, the art and the blends (data/castle/quads.txt, events Task 6).
 namespace
 {
 using Client::Core::PixelSize;
@@ -41,7 +40,7 @@ using Client::Tests::ShownCastle;
 using Client::Tests::ShownCastleViews;
 using Client::Tests::ViewsOf;
 
-// Each of `states` shown to its document against the ported drawing's quads and batch in data/castle/`file`.
+// Each of `states` shown to its document against the ported drawing's quads in data/castle/`file`.
 void ExpectTheStatesOn(PixelSize screen, std::span<const CastleState> states, const std::string& file)
 {
     const std::filesystem::path data = std::filesystem::path(MU_CLIENT_TEST_DATA_DIR) / "castle";
@@ -57,7 +56,6 @@ void ExpectTheStatesOn(PixelSize screen, std::span<const CastleState> states, co
         const auto ported = std::ranges::find_if(recorded, [&state, screen](const RecordedCase& one)
                                                  { return one.name == state.name && one.screen == screen; });
         ASSERT_NE(ported, recorded.end());
-        EXPECT_EQ(state.out, ported->handOff);
         Client::Tests::CastleWindowsRig rig(screen);
         ASSERT_NE(rig.windows, nullptr);
         ASSERT_TRUE(rig.Ports().show(state.layer, ViewsOf(state)));

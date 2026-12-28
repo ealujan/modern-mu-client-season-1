@@ -39,11 +39,8 @@
 
 // season1's party, commands and duel documents against the ported drawings (social Task 3): each piece, drawn by the
 // HUD's function with the documents' ports, gives the quads the ported drawing gave, with the colors, the art and the
-// blends, and leaves the batch as it did, as recorded before the drawings were deleted (data/party/quads.txt and
-// handoff.txt); the windows lie where the game stood them with the layouts the steps had; the duel's zones are the
-// steps' rectangles. The scenes' check that the next ported piece gets the same batch state (the brief's
-// TheNextPortedPieceGetsTheSameState) is EachLayerDrawsAsThePortedWindows' hand-off comparison, through
-// support/PartyDocuments.h's port; the backends' flush keeps the colour and blend the batch had, so it holds there too.
+// blends, as recorded before the drawings were deleted (data/party/quads.txt); the windows lie where the game stood
+// them with the layouts the steps had; the duel's zones are the steps' rectangles.
 namespace Client::GameGui
 {
 namespace
@@ -96,11 +93,6 @@ protected:
             std::string key = Key(recorded.screen, recorded.name);
             m_quads.emplace(std::move(key), std::move(recorded));
         }
-        for (RecordedCase& recorded : Tests::ReadRecordedCases(PartyData("handoff.txt")))
-        {
-            std::string key = Key(recorded.screen, recorded.name);
-            m_handOffs.emplace(std::move(key), recorded.handOff);
-        }
         ASSERT_FALSE(m_quads.empty());
     }
 
@@ -127,13 +119,10 @@ protected:
             windows.documents.list.ClearCommands();
             Tests::DrawThePiece(scene, state, &ports);
             const auto quads = m_quads.find(key);
-            const auto handOff = m_handOffs.find(key);
             ASSERT_NE(quads, m_quads.end());
-            ASSERT_NE(handOff, m_handOffs.end());
             Tests::ExpectTheSameVertices(Tests::GuiVertices(windows.documents.list, windows.documents.store, *m_art),
                                          quads->second.vertices);
             drawn += quads->second.vertices.empty() ? 0U : 1U;
-            EXPECT_EQ(Tests::HandOffOf(scene.sprites), handOff->second);
             EXPECT_TRUE(scene.sprites.Vertices().empty());
         }
         Tests::ExpectNoWarning(windows.documents.sink);
@@ -144,11 +133,9 @@ protected:
     Tables::GameData m_data;
     std::optional<Tests::BarArt> m_art;
     std::map<std::string, RecordedCase, std::less<>> m_quads;
-    std::map<std::string, Tests::BatchHandOff, std::less<>> m_handOffs;
 };
 
-// Every state at both sizes: the same vertices, colors, art and blends as the ported drawings, and the batch left as
-// they left it for the next piece.
+// Every state at both sizes: the same vertices, colors, art and blends as the ported drawings.
 TEST_F(Season1PartyTest, EachLayerDrawsAsThePortedWindows)
 {
     ExpectThePiecesOn(Xga);

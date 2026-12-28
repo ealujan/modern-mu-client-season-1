@@ -27,8 +27,6 @@
 #include "Ui/WindowZones.h"
 #include "Ui/Widget.h"
 #include "Kernel/WindowLayouts.h"
-#include "Render/SpriteBatch.h"
-#include "Render/SpriteVertex.h"
 #include "Protocol/Session/Logout.h"
 #include "Events/EventsTexts.h"
 
@@ -98,7 +96,6 @@ bool InRow(const Ui::GameUiContext& context, const Ui::Rect& row)
 }
 
 // The document shows the view at its point of the frame; from then on its zones answer and its window gives the corner.
-// The batch is left as the ported window left it: white and opaque.
 void ShowTheNpcWindow(Ui::GameHudContext& context, const EventsState& events, EventWindowLayer layer,
                       const EventNpcView& view, Kernel::LayoutBox& window)
 {
@@ -112,8 +109,6 @@ void ShowTheNpcWindow(Ui::GameHudContext& context, const EventsState& events, Ev
         window = {.left = box.x, .top = box.y, .width = box.width, .height = box.height};
         WriteTheNpcCorner(context.world.GameUi(), window);
     }
-    context.sprites.SetColor(Render::Color{.red = 1.0f, .green = 1.0f, .blue = 1.0f, .alpha = 1.0f});
-    context.sprites.SetBlend(Render::BlendMode::Opaque);
 }
 
 // 0x5e5978..0x5e5f2c.

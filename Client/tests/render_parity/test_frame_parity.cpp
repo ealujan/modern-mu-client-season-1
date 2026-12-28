@@ -1530,7 +1530,7 @@ TEST_F(MessageFrameParityTest, TheMessagesMatchAcrossBackends)
         const auto state = std::ranges::find(states, name, &ChatState::name);
         ASSERT_NE(state, states.end()) << name;
         static_cast<void>(DrawnChatState(*state, BarScreen, m_data, [&messages, &art](ChatScene& scene)
-                                         { scene.world.States().chat.messagePorts = messages.Ports(scene, art); }));
+                                         { scene.world.States().chat.messagePorts = messages.Ports(art); }));
         pieces.push_back(messages.pieces);
         ASSERT_FALSE(pieces.back().empty()) << name;
     }

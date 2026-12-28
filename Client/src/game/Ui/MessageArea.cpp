@@ -5,8 +5,6 @@
 #include "Protocol/Events/Events.h"
 #include "Render/PackedColor.h"
 #include "Render/ReferenceScreen.h"
-#include "Render/SpriteBatch.h"
-#include "Render/SpriteVertex.h"
 #include "Render/Text/FontSet.h"
 #include "Render/Text/IGlyphRasterizer.h"
 #include "Render/Text/TextLayout.h"
@@ -170,8 +168,8 @@ HalvedText OriginalHalves(std::string_view source)
 // 0x77f31b8 and 0x77f31bc: ftol(cx / rx) and ftol(cy / ry).
 void KeepTheSize(const MessageFillContext& context, Render::Text::TextExtent extent)
 {
-    context.textWidth = Render::Text::DesignX(extent.width, context.sprites.Screen());
-    context.textHeight = Render::Text::DesignY(extent.height, context.sprites.Screen());
+    context.textWidth = Render::Text::DesignX(extent.width, context.screen);
+    context.textHeight = Render::Text::DesignY(extent.height, context.screen);
 }
 
 // The kind of a row's type: 6 and the others have no case and take the colours they find.
@@ -212,7 +210,7 @@ MessageLine FillTheRow(const MessageAreaRow& row, std::int32_t& width, int y, co
         filled.inheritedBackground = Render::BitsOf(context.textColors.background);
     }
     // The width goes to 640 with cx · 640 / W in unsigned 32 bits.
-    const Core::PixelSize screen = context.sprites.Screen();
+    const Core::PixelSize screen = context.screen;
     const auto pixels = static_cast<std::uint32_t>(extent.width);
     const std::uint32_t right = screen.width > 0 ? Render::ReferenceFromPixelsX(pixels, screen) : pixels;
     if (Swaps(view, row, y, right, blink))
@@ -321,7 +319,6 @@ void StepTheNoticeClock(MessageAreaState& area, const Render::Text::ITextMeasure
 void FillTheMessageArea(const MessageAreaState& area, MessageFrameState& frame, const MessageFillContext& context,
                         const MessageAreaView& view, std::vector<MessageLine>& lines)
 {
-    context.sprites.SetColor(Render::Color{});
     context.dcFont = Render::Text::FontKind::Normal;
     for (int y = 0, shown = 0; y <= LastAreaY; y += RowHeight, ++shown)
     {
@@ -342,9 +339,7 @@ void FillTheMessageArea(const MessageAreaState& area, MessageFrameState& frame, 
 void FillTheNotices(const MessageAreaState& area, MessageFrameState& frame, const MessageFillContext& context,
                     std::int32_t chatPlacement, std::vector<NoticeLine>& notices)
 {
-    context.sprites.SetBlend(Render::BlendMode::Alpha);
     context.dcFont = Render::Text::FontKind::Bold;
-    context.sprites.SetColor(Render::Color{});
     int y = FirstNoticeY;
     for (const NoticeRow& notice : area.notices)
     {

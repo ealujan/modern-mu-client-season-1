@@ -19,8 +19,6 @@
 #include "Math/RoundedTransforms.h"
 #include "Render/Pass3D.h"
 #include "Render/ReferenceScreen.h"
-#include "Render/SpriteBatch.h"
-#include "Render/SpriteVertex.h"
 #include "Actors/In/ActionReply.h"
 #include "Actors/ActorActions.h"
 #include "Actors/ActorCharacterSet.h"
@@ -48,7 +46,6 @@
 #include "Kernel/GameContext.h"
 #include "Kernel/WorldState.h"
 #include "Ui/OldWindowBase.h"
-#include "Ui/OldWindowDrawParts.h"
 #include "Ui/OldWindows.h"
 #include "Ui/TooltipView.h"
 #include "Camera/GameCamera.h"
@@ -844,9 +841,8 @@ void ShowThePieces(Ui::OldPortraitPart& part, const LetterPortraitDraw& draw)
 // The box of the help's lines, over the bottom of the portrait and against its middle.
 Core::Expected<void, std::string> PutThePortraitHelpBox(const Ui::OldWindowBase& base, Ui::GameHudContext& hud)
 {
-    Render::SpriteBatch& sprites = hud.sprites;
     // 0x497ef1..0x497f3f: GetTextExtentPoint32A with "Z" (0x6c7af8) and the DC's font, cy / ry truncated.
-    const double ry = static_cast<double>(Render::RatioY(sprites.Screen()));
+    const double ry = static_cast<double>(Render::RatioY(hud.canvas.area));
     const auto rowHeight =
         static_cast<std::int32_t>(static_cast<double>(hud.measure.Measure(hud.hud.dcFont, "Z").height) / ry);
     constexpr std::int32_t RowGap = 2;
@@ -869,9 +865,6 @@ Core::Expected<void, std::string> DrawThePortraitHelp(Ui::OldPortraitPart& part,
         return {};
     ShowThePieces(part, draw);
     Ui::GameHudContext& hud = draw.hud;
-    // The batch as the icon's quad left it: white, and 0x620980.
-    hud.sprites.SetColor(Render::Color{});
-    hud.sprites.SetBlend(Render::BlendMode::Opaque);
     if (part.help == 0)
         return {};
     // 0x497e52..0x497eec: texts 997, 998 and 999 (0x7706238, 0x7706364 and 0x7706490) with color 0 and not bold.
@@ -902,14 +895,12 @@ Core::Expected<void, std::string> DrawTheLetterPortrait(Ui::OldPortraitPart& par
     if (part.blank == 1)
     {
         ShowThePieces(part, draw);
-        // The batch as the frame's two quads left it.
-        Ui::OldDraw::WhiteWithTexture(draw.hud.sprites);
         return {};
     }
     if (!part.actor)
         return Core::Unexpected(std::string("0x497c10: el retrato sin su personaje (Scenes::LetterPortrait)"));
     LetterPortrait& portrait = *std::static_pointer_cast<LetterPortrait>(part.actor);
-    auto prepared = PrepareThePortraitDraw(portrait, part, draw.hud.sprites.ActiveCanvas(), resources);
+    auto prepared = PrepareThePortraitDraw(portrait, part, draw.hud.canvas, resources);
     if (!prepared.HasValue())
         return Core::Unexpected(prepared.Error());
     if (auto drawn = DrawThePortraitModel(portrait, prepared.Value(), draw, resources); !drawn.HasValue())

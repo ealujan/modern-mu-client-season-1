@@ -22,7 +22,6 @@
 #include "PersonalShop/PersonalShopWindow.h"
 #include "Render/PackedColor.h"
 #include "Render/SpriteBatch.h"
-#include "Render/SpriteVertex.h"
 #include "Ui/OldWindowBase.h"
 #include "Render/CanvasTransform.h"
 #include "Session/RuntimeStates.h"
@@ -768,31 +767,26 @@ TEST_F(DialogViewsTest, AClosedOrHookedPanelsDialogFillsNothing)
     EXPECT_FALSE(hooked.Value().open);
 }
 
-// The castle siege's: a timer and no button. With or without a port, the batch is left as the drawing did.
-TEST_F(DialogViewsTest, ATimedDialogWithoutButtonsLeavesTheSameBatchWithAndWithoutAPort)
+// The castle siege's: a timer and no button.
+TEST_F(DialogViewsTest, ATimedDialogWithoutButtonsShowsNone)
 {
     const DialogState* state = StateNamed("panels-timer-2500ms");
     ASSERT_NE(state, nullptr);
-    const auto handOff = [&](bool throughAPort)
+    DialogScene scene(m_data);
+    scene.sprites.Begin(Client::Core::PixelSize{1024, 768});
+    scene.Open(*state);
+    scene.world.Panels().delegated.panelDialog.flags = Client::Ui::PanelDialogTimed;
+    std::size_t shown = 0;
+    scene.world.States().guild.dialogPorts.show = [&shown](const Client::Ui::DialogView& view)
     {
-        DialogScene scene(m_data);
-        scene.sprites.Begin(Client::Core::PixelSize{1024, 768});
-        scene.Open(*state);
-        scene.world.Panels().delegated.panelDialog.flags = Client::Ui::PanelDialogTimed;
-        if (throughAPort)
-            scene.world.States().guild.dialogPorts.show = [](const Client::Ui::DialogView& view)
-            { EXPECT_TRUE(view.buttons.empty()); };
-        scene.sprites.SetColor(Client::Render::Color{.red = 0.5f});
-        scene.sprites.SetBlend(Client::Render::BlendMode::Additive);
-        EXPECT_TRUE(Client::Tests::DrawTheDialogPiece(scene, *state).HasValue());
-        EXPECT_TRUE(scene.sprites.Vertices().empty());
-        return Client::Tests::HandOffOf(scene.sprites);
+        EXPECT_TRUE(view.buttons.empty());
+        ++shown;
     };
 
-    const auto without = handOff(false);
+    EXPECT_TRUE(Client::Tests::DrawTheDialogPiece(scene, *state).HasValue());
 
-    EXPECT_EQ(without.blend, Client::Render::BlendMode::Opaque);
-    EXPECT_EQ(handOff(true), without);
+    EXPECT_EQ(shown, 1u);
+    EXPECT_TRUE(scene.sprites.Vertices().empty());
 }
 
 // The panels' lines are Windows-1252: the view holds them in UTF-8, which comes back to the same bytes, and an empty
@@ -894,10 +888,9 @@ TEST_F(DialogViewsTest, TheMoveColumnsFollowTheDesignWidth)
     EXPECT_EQ(columnsOn({1280, 1024}), (std::array<std::int32_t, 4>{0x96, 0x23, 0x5a, 0x82}));
 }
 
-// With a port, the panels' dialog hands it the view, draws nothing and leaves the batch as the drawing did.
+// With a port, the panels' dialog hands it the view and draws nothing.
 TEST_F(DialogViewsTest, ThePanelsPortShowsTheViewInPlaceOfTheDrawing)
 {
-    const std::vector<RecordedCase> quads = Client::Tests::ReadRecordedCases(DialogData("quads.txt"));
     std::size_t played = 0;
     for (const DialogState* state : StatesOf(Client::Tests::DialogPiece::PanelDialog))
     {
@@ -910,26 +903,19 @@ TEST_F(DialogViewsTest, ThePanelsPortShowsTheViewInPlaceOfTheDrawing)
             std::size_t shown = 0;
             scene.world.States().guild.dialogPorts.show = [&shown](const Client::Ui::DialogView& view)
             { shown += view.open ? 1U : 0U; };
-            // Not what the piece leaves, so that the port's path has to set it.
-            scene.sprites.SetColor(Client::Render::Color{.red = 0.5f});
-            scene.sprites.SetBlend(Client::Render::BlendMode::Additive);
 
             const auto drawn = Client::Tests::DrawTheDialogPiece(scene, *state);
 
             ASSERT_TRUE(drawn.HasValue()) << drawn.Error();
             EXPECT_EQ(shown, 1u);
             EXPECT_TRUE(scene.sprites.Vertices().empty());
-            const auto recorded = std::ranges::find_if(quads, [&](const RecordedCase& entry)
-                                                       { return entry.name == state->name && entry.screen == screen; });
-            ASSERT_NE(recorded, quads.end());
-            EXPECT_EQ(Client::Tests::HandOffOf(scene.sprites), recorded->handOff);
             ++played;
         }
     }
     EXPECT_EQ(played, PanelPlays);
 }
 
-// With a port, the overlays hand it the view and draw nothing; the batch is left as the drawing leaves it.
+// With a port, the overlays hand it the view and draw nothing.
 TEST_F(DialogViewsTest, TheMovePortShowsTheViewInPlaceOfTheDrawing)
 {
     const DialogState* state = StateNamed("move");
@@ -953,7 +939,6 @@ TEST_F(DialogViewsTest, TheMovePortShowsTheViewInPlaceOfTheDrawing)
     EXPECT_EQ(shown.front().rows.size(), 6u);
     EXPECT_TRUE(scene.sprites.Vertices().empty());
     EXPECT_TRUE(scene.tap.drawn.empty());
-    EXPECT_EQ(Client::Tests::HandOffOf(scene.sprites).blend, Client::Render::BlendMode::Opaque);
 }
 } // namespace
 
@@ -964,7 +949,6 @@ TEST_F(DialogViewsTest, TheMovePortShowsTheViewInPlaceOfTheDrawing)
 namespace
 {
 using Client::Kernel::WorldState;
-using Client::Render::BlendMode;
 using Client::Render::PackedColor;
 using Client::Render::SpriteBatch;
 using Client::Ui::DialogButtonView;
@@ -1097,7 +1081,7 @@ public:
                                .hud = world.Hud(),
                                .crywolfSandOverlay = world.Crywolf().sandOverlay,
                                .sound = sound,
-                               .sprites = sprites,
+                               .canvas = sprites.ActiveCanvas(),
                                .measure = text,
                                .texts = &texts,
                                .mouse = mouse,
@@ -1216,20 +1200,17 @@ public:
     });
 };
 
-// 0x62db60 with no dialog: white, the text colors and the font, and normal blending at the end; the port gets a closed
-// view, so that a document hides.
+// 0x62db60 with no dialog: the text colors and the font; the port gets a closed view, so that a document hides.
 TEST(GameDialogViewTest, WithoutADialogItOnlyLeavesTheState)
 {
     FilledDialogs tested(Lorencia);
     tested.world.Hud().textColors = {.text = PackedColor{0xff00ff00u}, .background = PackedColor{0x80000000u}};
-    tested.sprites.SetColor({0.5f, 0.5f, 0.5f, 1.0f});
 
     ASSERT_TRUE(tested.Draw().HasValue());
     EXPECT_EQ(tested.shows, 1);
     EXPECT_FALSE(tested.view.open);
     EXPECT_TRUE(tested.view.rows.empty());
     EXPECT_TRUE(tested.view.buttons.empty());
-    EXPECT_EQ(tested.sprites.Blend(), BlendMode::Alpha);
     EXPECT_EQ(tested.world.Hud().textColors.text, PackedColor{0xffffffffu});
     EXPECT_EQ(tested.world.Hud().textColors.background, PackedColor{});
     EXPECT_EQ(tested.world.Hud().dcFont, Client::Render::Text::FontKind::Normal);
@@ -1256,7 +1237,6 @@ TEST(GameDialogViewTest, TheEscapeMenuHasItsButtonsAndItsTexts)
         EXPECT_EQ(texts.at(4).y, 0xb9);
         // 0x554180 leaves the size of the last text.
         EXPECT_EQ(tested.world.Hud().arrowsTextWidth, 6 * LetterWidth);
-        EXPECT_EQ(tested.sprites.Blend(), BlendMode::Alpha);
     }
 }
 
@@ -1470,7 +1450,6 @@ TEST(GameDialogViewTest, ThePartyInvitationNamesWhoInvites)
         EXPECT_EQ(texts.at(0).font, "normal");
         EXPECT_EQ(texts.at(1).y, 75 + 6);
         EXPECT_EQ(texts.at(1).color, PackedColor{0xffffffffu});
-        EXPECT_EQ(tested->sprites.Blend(), BlendMode::Alpha);
 
         // The unsigned key of the 40 (0x8456) is nobody's: the 400, no name.
         tested->world.Party().requestKey = 0x8456;
@@ -1534,7 +1513,6 @@ TEST(GameDialogViewTest, TheWarRequestNamesTheRivalAndAsksByWarType)
         EXPECT_EQ(texts.at(0).font, "normal");
         EXPECT_EQ(texts.at(1).x, CenteredX("aceptas?"));
         EXPECT_EQ(texts.at(1).y, 75 + 6);
-        EXPECT_EQ(tested->sprites.Blend(), BlendMode::Alpha);
 
         runtime.guild.warType = 1;
         tested->mouse = {0x14e, 0x62};
@@ -1593,7 +1571,6 @@ TEST(GameDialogViewTest, TheLeaveNumberHasItsEditAndTheNarrowButtons)
         EXPECT_EQ(texts.at(1).x, CenteredX("seguro?"));
         EXPECT_EQ(texts.at(1).y, 75 + 6);
         EXPECT_EQ(tested->world.Hud().textColors.text, PackedColor{0xff0000ffu});
-        EXPECT_EQ(tested->sprites.Blend(), BlendMode::Alpha);
 
         // Limit 7 (EM_LIMITTEXT) stops what is typed from now on. Each WM_CHAR goes through the subclass (0x467b10),
         // which sets +0x80 to 0 (0x467b9d) before giving it to the EDIT.
@@ -1673,7 +1650,6 @@ TEST(GameDialogViewTest, TheConfirmBoxHasItsTwoButtonsAndItsRows)
         EXPECT_EQ(texts[1].y, 0x87 + 14);
         EXPECT_EQ(texts[1].font, "normal");
         EXPECT_EQ(texts[1].color, PackedColor{0xffffffffu});
-        EXPECT_EQ(tested->sprites.Blend(), BlendMode::Alpha);
         EXPECT_EQ(tested->world.Dialogs().current, 0x9c);
     }
 }
@@ -1769,7 +1745,6 @@ TEST(GameDialogViewTest, TheMoneyDialogHasItsEditAndItsText)
             ASSERT_EQ(tested->Texts(), (Words{expected}));
             EXPECT_EQ(tested->Shown()[0].x, CenteredX(expected));
             EXPECT_EQ(tested->Shown()[0].y, 0x4b);
-            EXPECT_EQ(tested->sprites.Blend(), BlendMode::Alpha);
 
             // The typing limit is 8 (the vtable + 0x3c).
             edit.text.SetText({});
@@ -1830,7 +1805,6 @@ TEST(GameDialogViewTest, TheShopDialogHasItsBoxItsEditAndItsButtons)
                 EXPECT_EQ(tested->Shown()[0].x, CenteredX(expected));
                 EXPECT_EQ(tested->Shown()[0].y, 0x73);
             }
-            EXPECT_EQ(tested->sprites.Blend(), BlendMode::Alpha);
         }
     }
 }
@@ -2422,7 +2396,6 @@ TEST(GameDialogViewTest, TheJewelMenuHasItsTwoButtonsAndTheCancel)
         EXPECT_EQ(texts[4].color, PackedColor{0xfffff0c8u});
         EXPECT_EQ(texts[5].y, 135);
         EXPECT_EQ(texts[5].color, PackedColor{0xff0080ffu});
-        EXPECT_EQ(tested->sprites.Blend(), BlendMode::Alpha);
     }
 }
 
@@ -2700,7 +2673,6 @@ TEST(GameDialogViewTest, TheTradeWarningHasItsBoxAndItsRows)
             EXPECT_EQ(texts[row].font, "bold");
         }
         EXPECT_EQ(tested->ColorKinds(), (Kinds{"naranja", "naranja", "naranja", "alerta"}));
-        EXPECT_EQ(tested->sprites.Blend(), BlendMode::Alpha);
     }
 }
 

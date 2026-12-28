@@ -475,13 +475,11 @@ PieceDrawing DrawThePiece(ShopScene& scene, const PieceState& state)
                                     }};
     const Hud::GridNumbersPorts others{.show = [&drawing](const Hud::GridNumbersView& view)
                                        { drawing.numbers = view; }};
-    drawing.in = HandOffOf(scene.sprites);
     {
         const Ui::HudCanvasScope right(context, Render::Canvas::Right);
         const auto drawn = Hud::DrawTheGridNumbers(context, panels, &ports, &others);
         EXPECT_TRUE(drawn.HasValue()) << state.name << ": " << drawn.Error();
     }
-    drawing.out = HandOffOf(scene.sprites);
     drawing.vertices = VerticesOf(scene.sprites, [&scene](std::optional<Render::TextureSlot> slot)
                                   { return InventoryTextureName(scene.store, slot); });
     drawing.after = AfterOf(scene, CountsText(shown));

@@ -6,7 +6,6 @@
 #include "Math/X87.h"
 #include "Render/PackedColor.h"
 #include "Render/ReferenceScreen.h"
-#include "Render/SpriteBatch.h"
 #include "Render/SpriteVertex.h"
 #include "Render/Text/FontSet.h"
 #include "Render/Text/IGlyphRasterizer.h"
@@ -15,6 +14,7 @@
 #include "Tooltips/TooltipLines.h"
 #include "Kernel/HudState.h"
 #include "Ui/GameHudContext.h"
+#include "Render/BlendMode.h"
 #include "Ui/TooltipView.h"
 
 #include <cstddef>
@@ -168,7 +168,7 @@ bool IsGap(const std::string& text)
 double GapRows(Ui::GameHudContext& context, const std::string& text)
 {
     const Render::Text::TextExtent extent = context.measure.Measure(context.hud.dcFont, text);
-    const double ry = Render::RatioY(context.sprites.Screen());
+    const double ry = Render::RatioY(context.canvas.area);
     return static_cast<double>(extent.height) / ry / (text.front() == '\n' ? 2.0 : 1.0);
 }
 
@@ -190,7 +190,7 @@ void FillTheLines(Ui::GameHudContext& context, const BoxPlace& box, std::int32_t
                   std::vector<Ui::TooltipLineView>& out)
 {
     const TooltipLines& lines = context.hud.tooltip;
-    const double ry = Render::RatioY(context.sprites.Screen());
+    const double ry = Render::RatioY(context.canvas.area);
     const auto textX = static_cast<float>(box.left + 1);
     auto textY = static_cast<float>(box.top);
     Ui::TooltipKind kind = Ui::TooltipKind::Normal;
@@ -236,13 +236,6 @@ Core::Expected<void, std::string> CheckTheBox(std::int32_t count, std::int32_t t
             std::format("0x5af0c5: la caja de {} renglones lee más allá de los 30 (0x7879f80)", count));
     return {};
 }
-
-// What 0x5af090 leaves the batch with: white and no blending.
-void LeaveTheBatch(Render::SpriteBatch& sprites)
-{
-    sprites.SetColor(Color{1.0f, 1.0f, 1.0f, 1.0f});
-    sprites.SetBlend(BlendMode::Opaque);
-}
 } // namespace
 
 Core::Expected<Ui::TooltipView, std::string> FillTheTooltip(Ui::GameHudContext& context, const TooltipBox& box)
@@ -250,7 +243,7 @@ Core::Expected<Ui::TooltipView, std::string> FillTheTooltip(Ui::GameHudContext& 
     if (auto checked = CheckTheBox(box.count, box.mode); !checked.HasValue())
         return Core::Unexpected(checked.Error());
     const TooltipMeasure measure = MeasureTheLines(context, box.count);
-    const BoxPlace place = PlaceTheBox(context.sprites.Screen(), measure, box.x, box.y, box.width);
+    const BoxPlace place = PlaceTheBox(context.canvas.area, measure, box.x, box.y, box.width);
     Ui::TooltipView view{.source = box.source,
                          .framed = box.framed,
                          .left = place.left,
@@ -266,8 +259,8 @@ void ShowTheTooltip(Ui::GameHudContext& context, const Ui::TooltipView& view)
 {
     const Ui::TooltipPorts* ports = context.tooltips;
     if (ports != nullptr && ports->show)
-        ports->show(view, context.sprites.ActiveCanvas());
-    LeaveTheBatch(context.sprites);
+        ports->show(view, context.canvas);
+    // What 0x5af090 leaves: white and no blending.
     context.paint = {.color = Render::Color{}, .blend = BlendMode::Opaque};
 }
 

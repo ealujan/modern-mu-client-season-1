@@ -3,7 +3,6 @@
 #include "Core/PixelSize.h"
 #include "Core/Windows1252.h"
 #include "Kernel/HudState.h"
-#include "Render/SpriteBatch.h"
 #include "Render/Text/FontSet.h"
 #include "Render/Text/IGlyphRasterizer.h"
 #include "Render/Text/TextLayout.h"
@@ -36,7 +35,7 @@ void AddDialogRow(GameHudContext& context, std::vector<DialogRowView>& rows, con
 {
     Kernel::HudState& hud = context.hud;
     const Render::Text::TextExtent extent = context.measure.Measure(hud.dcFont, bytes);
-    const Core::PixelSize screen = context.sprites.Screen();
+    const Core::PixelSize screen = context.canvas.area;
     hud.arrowsTextWidth = Render::Text::DesignX(extent.width, screen);
     hud.arrowsTextHeight = Render::Text::DesignY(extent.height, screen);
     rows.push_back({.text = Core::DecodeWindows1252(bytes),

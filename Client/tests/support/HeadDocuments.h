@@ -51,7 +51,7 @@ struct HeadDocuments
         {
             NoteTheBubbleTexts(scene.tap, view);
             Forget();
-            const Render::CanvasTransform on = scene.sprites.ActiveCanvas();
+            const Render::CanvasTransform on = scene.drawing->canvas;
             windows->ShowTheBubbles(view, on);
             documents.list.ClearCommands();
             windows->DrawTheBubbles(on, documents.list);
@@ -60,7 +60,7 @@ struct HeadDocuments
         scene.shopSigns.show = [this, &scene, &art](const PersonalShop::ShopSignsView& view)
         {
             NoteTheSignTexts(scene.tap, view);
-            const Render::CanvasTransform on = scene.sprites.ActiveCanvas();
+            const Render::CanvasTransform on = scene.drawing->canvas;
             windows->ShowTheSigns(view, on);
             documents.list.ClearCommands();
             windows->DrawTheSigns(on, documents.list);

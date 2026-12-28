@@ -41,8 +41,8 @@ namespace Client::Hud
 [[nodiscard]] Render::PackedColor MoveColorOf(std::string_view kind);
 
 // 0x448fa0's reads and writes in its order, as a view: the texts, the own record opened and closed for each destination
-// (3848 rand() each), the measure and what it leaves of the DC's font and colors. It draws nothing and leaves the batch
-// alone. Without Text.bmd, it stops. With `zones`, the highlight is under the mouse where the document put the row.
+// (3848 rand() each), the measure and what it leaves of the DC's font and colors. It draws nothing. Without Text.bmd,
+// it stops. With `zones`, the highlight is under the mouse where the document put the row.
 [[nodiscard]] GAME_API Core::Expected<MoveWindowView, std::string>
 FillTheMoveWindow(Ui::GameHudContext& context, const Tables::TablesState& tables,
                   const Ui::DialogZones* zones = nullptr);
@@ -51,7 +51,7 @@ FillTheMoveWindow(Ui::GameHudContext& context, const Tables::TablesState& tables
 // title (933, bold) and the columns (934 to 936), and for each destination, with the own record opened and closed as
 // in the step, the highlight under the mouse if it passes (with nobody holding the mouse), its name, the level and the
 // zen in their colors; at the end, 1002 in the bottom row. Without Text.bmd, it stops.
-// It fills the view and shows it through `ports`, leaving the batch as the drawing did; without ports, draws nothing.
+// It fills the view and shows it through `ports`; without ports, draws nothing.
 [[nodiscard]] Core::Expected<void, std::string>
 ShowTheMoveWindow(Ui::GameHudContext& context, const Tables::TablesState& tables, const MovePorts* ports);
 } // namespace Client::Hud

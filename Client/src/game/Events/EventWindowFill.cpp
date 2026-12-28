@@ -302,7 +302,7 @@ void FillTheSerialField(Ui::GameHudContext& context, std::int32_t left, std::int
     input.focus = Ui::ChatFocus::Dialog;
     context.world.GameUi().focusedList = edit.base.id;
     // The EDIT's vtable + 0x14, 0x468320, with the Windows focus on it.
-    const Ui::OldWindowDrawContext drawing{.sprites = context.sprites,
+    const Ui::OldWindowDrawContext drawing{.screen = context.canvas.area,
                                            .measure = context.measure,
                                            .dcFont = context.hud.dcFont,
                                            .textColors = context.hud.textColors,

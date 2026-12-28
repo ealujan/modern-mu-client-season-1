@@ -24,7 +24,7 @@
 
 // The guild's views (social Task 5): what the guild fills and shows the documents, with the rand(), the DC, the
 // controls and the uploads it leaves (data/guild/after.txt). The drawing the documents make of them is the recorded one
-// (data/guild/quads.txt and handoff.txt), tested in test_season1_guild.
+// (data/guild/quads.txt), tested in test_season1_guild.
 namespace
 {
 using Client::Tests::GuildCase;

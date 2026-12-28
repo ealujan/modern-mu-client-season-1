@@ -10,7 +10,6 @@
 #include "Ui/CursorView.h"
 #include "Ui/PanelRegistry.h"
 #include "support/CursorScenes.h"
-#include "support/GuiParity.h"
 #include "support/SceneDataFiles.h"
 #include "support/TemporaryFolder.h"
 #include "support/TextureFiles.h"
@@ -30,7 +29,7 @@
 #include <vector>
 
 // The views the cursor and the map banner fill (over the world Task 6), over the states recorded before the split
-// (support/CursorScenes.h; test_cursor_scenes holds their quads, hand-offs and rand() against the recordings).
+// (support/CursorScenes.h; test_cursor_scenes holds their quads and rand() against the recordings).
 namespace
 {
 using Client::Core::PixelSize;
@@ -125,14 +124,6 @@ void ExpectTheViewHoldsTheCursor(std::string_view state, const CursorView& view,
     ExpectTheEdges(state, view, scale);
 }
 
-// The batch the recorded frame left after the cursor is the one ShowTheGameCursor leaves, whatever it got.
-void ExpectTheHandOffIsThePortedOne(std::string_view state, const DrawnFrame& drawn)
-{
-    ASSERT_TRUE(drawn.shown.has_value()) << state;
-    ASSERT_FALSE(drawn.pieces.empty()) << state;
-    EXPECT_EQ(drawn.shown.value_or(Client::Tests::BatchHandOff{}), drawn.pieces.back().drawn.handOff) << state;
-}
-
 TEST_P(CursorViewsTest, TheViewsHoldTheCursor)
 {
     const PixelSize screen = GetParam();
@@ -144,8 +135,6 @@ TEST_P(CursorViewsTest, TheViewsHoldTheCursor)
         ExpectTheViewHoldsTheCursor(state.name, drawn.view.value_or(CursorView{}), screen);
         // Two in the game, one in the front end.
         EXPECT_EQ(drawn.pieces.size(), IsFrontEnd(state.name) ? 1u : 2u) << state.name;
-        if (!IsFrontEnd(state.name))
-            ExpectTheHandOffIsThePortedOne(state.name, drawn);
     }
 }
 

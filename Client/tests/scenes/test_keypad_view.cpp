@@ -5,7 +5,6 @@
 #include "Kernel/WorldState.h"
 #include "Npc/NpcWindowState.h"
 #include "Render/SpriteBatch.h"
-#include "Render/SpriteVertex.h"
 #include "Session/RuntimeStates.h"
 #include "Tables/GameData.h"
 #include "Ui/GameHudContext.h"
@@ -17,7 +16,6 @@
 #include "support/KeypadScenes.h"
 #include "support/ShopScenes.h"
 #include "Core/Windows1252BestFit.h"
-#include "support/GuiParity.h"
 
 #include <gtest/gtest.h>
 
@@ -47,7 +45,6 @@ struct Filled
 {
     std::vector<KeypadView> views;
     std::string after;
-    Client::Tests::BatchHandOff out{};
     std::size_t vertices = 0;
 };
 
@@ -63,7 +60,6 @@ struct Filled
     Client::Ui::GameHudContext context = Client::Tests::ShopContextOf(scene);
     const auto drawn = Client::Warehouse::DrawTheKeypad(context, scene.world.States().npcWindows, &ports);
     EXPECT_TRUE(drawn.HasValue()) << drawn.Error();
-    filled.out = Client::Tests::HandOffOf(scene.sprites);
     filled.vertices = scene.sprites.Vertices().size();
     filled.after = Client::Tests::AfterOf(scene, "-");
     return filled;
@@ -118,15 +114,9 @@ protected:
         m_data = std::move(loaded).Value();
     }
 
-    static void StartAsAFrame(ShopScene& scene)
-    {
-        scene.sprites.SetColor(Client::Render::Color{1.0f, 1.0f, 1.0f, 1.0f});
-    }
-
     // The scene with the keypad in mode 1 and `change` made to it.
     [[nodiscard]] static ShopScene& Opened(ShopScene& scene)
     {
-        StartAsAFrame(scene);
         for (const KeypadState& state : Client::Tests::KeypadStates())
         {
             if (state.name == "teclado-modo-1")
@@ -164,18 +154,12 @@ void ExpectTheBoxes(const ShopScene& scene, const KeypadView& view, const std::s
 
 TEST_F(KeypadViewTest, EachStateFillsItsView)
 {
-    const auto handOffs = Client::Tests::ReadRecordedCases(DataOf("handoff.txt"));
     for (const KeypadState& state : Client::Tests::KeypadStates())
     {
         ShopScene scene(m_data, Screen);
-        StartAsAFrame(scene);
         state.setUp(scene);
         const Filled filled = FillOver(scene);
         EXPECT_EQ(filled.vertices, 0U) << state.name << ": with a port the keypad draws nothing";
-        const auto out = std::ranges::find_if(handOffs, [&state](const Client::Tests::RecordedCase& seam)
-                                              { return seam.screen == Screen && seam.name == "out " + state.name; });
-        ASSERT_NE(out, handOffs.end()) << state.name;
-        EXPECT_EQ(filled.out, out->handOff) << state.name;
         if (state.name == "teclado-cerrado")
         {
             EXPECT_TRUE(filled.views.empty());

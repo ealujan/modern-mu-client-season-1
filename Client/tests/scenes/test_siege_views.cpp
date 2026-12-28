@@ -292,19 +292,19 @@ TEST_F(SiegeViewsTest, ASiegeThatIsOffEmptiesTheClocksView)
 TEST_F(SiegeViewsTest, AClosedWindowsViewIsEmptyAtTheNextFrame)
 {
     Open("arma-1");
-    Take(SeamsOfTheHud(SiegePiece::Controls, FullHd).shown);
+    Take(ShownInTheHud(FullHd));
     ASSERT_TRUE(weapon.has_value());
     EXPECT_EQ(weapon->mode, 1);
     MutableWorld().Panels().delegated.siegeWeapon = 0;
-    Take(SeamsOfTheHud(SiegePiece::Controls, FullHd).shown);
+    Take(ShownInTheHud(FullHd));
     EXPECT_EQ(weapon->mode, 0);
 
     Open("compuerta-cerrada");
-    Take(SeamsOfTheHud(SiegePiece::Controls, FullHd).shown);
+    Take(ShownInTheHud(FullHd));
     ASSERT_TRUE(gate.has_value());
     EXPECT_TRUE(gate->shown);
     MutableWorld().Panels().delegated.siegeGate = 0;
-    Take(SeamsOfTheHud(SiegePiece::Controls, FullHd).shown);
+    Take(ShownInTheHud(FullHd));
     EXPECT_FALSE(gate->shown);
 }
 

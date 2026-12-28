@@ -65,7 +65,6 @@ inline Core::Expected<void, std::string> DrawTheQuestState(CharacterScene& scene
 {
     scene.sprites.Begin(screen);
     state.setUp(scene);
-    EnterAsInTheFrame(scene.sprites, scene.world.Panels(), FamilyWindow::Quest);
     scene.world.States().quest.ports = ports;
     Ui::PanelRegistry panels(scene.world, scene.random);
     Ui::GameHudContext context = CharacterContextOf(scene);

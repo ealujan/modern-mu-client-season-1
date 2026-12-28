@@ -15,7 +15,6 @@
 #include "Render/Frame/TextCacheDrawer.h"
 #include "Render/PackedColor.h"
 #include "Render/SpriteBatch.h"
-#include "Render/SpriteVertex.h"
 #include "Render/Text/FontSet.h"
 #include "Render/Text/IGlyphRasterizer.h"
 #include "Render/Text/TextBox.h"
@@ -101,8 +100,7 @@ struct TooltipScene
     explicit TooltipScene(Core::PixelSize screen)
     {
         sprites.Begin(screen);
-        // Every caller of the box hands it over Opaque, and each box leaves it so.
-        sprites.SetBlend(Render::BlendMode::Opaque);
+        context.canvas = sprites.ActiveCanvas();
         context.send = [this](const Protocol::Outgoing& outgoing)
         {
             std::string hex;
@@ -166,12 +164,6 @@ inline std::string AfterLine(const TooltipScene& scene)
                        scene.text.Drawn());
 }
 
-// A colour no box leaves, so that a hand-off compared after a box shows that the box set its own.
-inline void Tint(TooltipScene& scene)
-{
-    scene.sprites.SetColor(Render::Color{.red = 0.25f, .green = 0.5f, .blue = 0.75f, .alpha = 0.5f});
-}
-
 struct TooltipState
 {
     std::string_view name;
@@ -205,8 +197,7 @@ inline TooltipDrawn DrawnTooltip(const TooltipState& state, Core::PixelSize scre
     result.quads = RecordedCase{.name = std::string(state.name),
                                 .screen = screen,
                                 .vertices = VerticesOf(scene.sprites, [&scene](std::optional<Render::TextureSlot> slot)
-                                                       { return InventoryTextureName(scene.store, slot); }),
-                                .handOff = HandOffOf(scene.sprites)};
+                                                       { return InventoryTextureName(scene.store, slot); })};
     result.after = std::format("{} {}x{} {}", state.name, screen.width, screen.height, AfterLine(scene));
     result.cache = std::format("cache={} slots={}", scene.cache.Size(), scene.cache.UsedSlots());
     return result;

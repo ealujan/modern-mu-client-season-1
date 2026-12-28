@@ -14,8 +14,6 @@
 #include "PetTrainer/PetTrainer.h"
 #include "PetTrainer/TrainerViews.h"
 #include "Render/PackedColor.h"
-#include "Render/SpriteBatch.h"
-#include "Render/SpriteVertex.h"
 #include "Render/Text/TextStyle.h"
 #include "Tables/TextIndex.h"
 #include "Ui/GameHudContext.h"
@@ -43,7 +41,6 @@ using Ui::WindowDrawing::KeepTheMeasure;
 using Ui::WindowDrawing::KeepTheTitleMeasure;
 using Ui::WindowDrawing::SelectFont;
 
-constexpr Render::Color White{1.0f, 1.0f, 1.0f, 1.0f};
 // The Text.bmd texts (0x76bd1dc + 300 · n).
 constexpr std::size_t CloseHelpText = Tables::Texts::CloseText;               // 0x7706814
 constexpr std::size_t HorseText = Tables::Texts::DarkHorseText;               // 0x77140e0
@@ -416,9 +413,6 @@ void ShowTheSmallWindow(Ui::GameHudContext& context, const TrainerSmallView& vie
         if (const std::optional<Kernel::TrainerLayout> placed = ports.showSmall(view))
             layout = *placed;
     }
-    // What the ported window left for the next piece: white, the Alpha blend, the alpha test and the texture.
-    context.sprites.SetColor(White);
-    context.sprites.SetBlend(Render::BlendMode::Alpha);
 }
 
 void ShowTheBox(Ui::GameHudContext& context, const TrainerBoxView& view, const TrainerPorts& ports)
@@ -429,10 +423,6 @@ void ShowTheBox(Ui::GameHudContext& context, const TrainerBoxView& view, const T
         if (const std::optional<Kernel::TrainerLayout> placed = ports.showBox(view))
             layout = *placed;
     }
-    // White and, after a help's box, the blend it found, set again (with its alpha test and the texture).
-    context.sprites.SetColor(White);
-    if (view.mixHelp.shown || view.closeHelp.shown)
-        context.sprites.SetBlend(context.sprites.Blend());
 }
 } // namespace
 

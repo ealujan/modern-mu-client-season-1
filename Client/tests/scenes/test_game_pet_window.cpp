@@ -12,7 +12,6 @@
 #include "Tables/TextTable.h"
 #include "Models/LogicalAccess.h"
 #include "Render/SpriteBatch.h"
-#include "Render/SpriteVertex.h"
 #include "Render/Text/FontSet.h"
 #include "Render/Text/TextStyle.h"
 #include "Render/PackedColor.h"
@@ -25,7 +24,6 @@
 #include "Kernel/WorldState.h"
 #include "Audio/SoundId.h"
 #include "support/RecordingTextDrawer.h"
-#include "support/GuiParity.h"
 #include "support/ScopedInterfaceScale.h"
 #include "Render/CanvasScope.h"
 #include "Render/CanvasTransform.h"
@@ -146,13 +144,16 @@ protected:
                                .hud = runtime.hud,
                                .crywolfSandOverlay = runtime.crywolf.sandOverlay,
                                .sound = m_sound,
-                               .sprites = m_sprites,
+                               .canvas = m_sprites.ActiveCanvas(),
                                .measure = m_text,
                                .texts = &m_texts,
                                .skills = &m_skills,
                                .mouse = {.x = x, .y = y}};
         Client::Ui::PanelRegistry panels(*m_world, m_random);
-        return Client::Pets::DrawThePetWindow(context, panels, States().petWindow);
+        m_canvas = &context.canvas;
+        auto drawn = Client::Pets::DrawThePetWindow(context, panels, States().petWindow);
+        m_canvas = nullptr;
+        return drawn;
     }
 
     // The character window and the pet window open (0x723911 at 2), on tab `tab`.
@@ -215,6 +216,8 @@ protected:
     PetView m_view;
     std::vector<PetLayer> m_shown;
     Client::Tests::RecordingTextDrawer m_text;
+    // The canvas of the turn under way.
+    const Client::Render::CanvasTransform* m_canvas = nullptr;
     Client::Tables::TextTable m_texts = Client::Tests::MakeTextTable(PetTexts());
     Client::Tables::SkillTable m_skills = HorseSkills();
 };
@@ -449,21 +452,6 @@ TEST_P(GamePetWindowTest, TheCloseButtonShowsItsHelp)
     EXPECT_FALSE(m_view.closeHelp.shown);
 }
 
-// The turn leaves the batch as the ported window did, whatever blend and color it entered with.
-TEST_P(GamePetWindowTest, TheWindowLeavesTheBatchAlphaAndWhite)
-{
-    OpenTheWindow(0);
-    GiveTheHorse();
-    m_sprites.SetBlend(Client::Render::BlendMode::Opaque);
-    m_sprites.SetColor(Client::Render::Color{1.0f, 0.0f, 0.0f, 0.5f});
-
-    ASSERT_TRUE(Draw().HasValue());
-
-    const Client::Tests::BatchHandOff left = Client::Tests::HandOffOf(m_sprites);
-    EXPECT_EQ(left.blend, Client::Render::BlendMode::Alpha);
-    EXPECT_EQ(left.color, (Client::Render::Color{1.0f, 1.0f, 1.0f, 1.0f}));
-}
-
 // Without Skill.bmd, the horse damage stops (0x414fd6); without a text, it stops with its address.
 TEST_P(GamePetWindowTest, MissingTablesCut)
 {
@@ -480,7 +468,7 @@ TEST_P(GamePetWindowTest, MissingTablesCut)
                            .hud = runtime.hud,
                            .crywolfSandOverlay = runtime.crywolf.sandOverlay,
                            .sound = m_sound,
-                           .sprites = m_sprites,
+                           .canvas = m_sprites.ActiveCanvas(),
                            .measure = m_text,
                            .texts = &m_texts};
     Client::Ui::PanelRegistry panels(*m_world, m_random);
@@ -495,7 +483,7 @@ TEST_P(GamePetWindowTest, MissingTablesCut)
     EXPECT_NE(noTexts.Error().find("0x424dfb"), std::string::npos) << noTexts.Error();
 }
 
-// The turn calls the label's port with the batch on RightTop, the screen's top edge (ADR 0031 decision 10). Where the
+// The turn calls the label's port with the context on RightTop, the screen's top edge (ADR 0031 decision 10). Where the
 // label's document lies is the scene's choice: test_character_family_scenes holds it.
 TEST_P(GamePetWindowTest, At75PercentTheLabelsPortIsCalledOnTheRightTopCanvas)
 {
@@ -507,7 +495,7 @@ TEST_P(GamePetWindowTest, At75PercentTheLabelsPortIsCalledOnTheRightTopCanvas)
                                                       const PetView&) -> std::optional<Client::Kernel::PetLayout>
     {
         if (layer == PetLayer::Raven)
-            canvases.push_back(m_sprites.ActiveCanvas());
+            canvases.push_back(*m_canvas);
         return std::nullopt;
     };
     {

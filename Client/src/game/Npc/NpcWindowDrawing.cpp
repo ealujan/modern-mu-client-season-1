@@ -13,8 +13,6 @@
 #include "Models/LogicalAccess.h"
 #include "Npc/NpcWindowState.h"
 #include "Npc/NpcWindowViews.h"
-#include "Render/SpriteBatch.h"
-#include "Render/SpriteVertex.h"
 #include "Render/Text/FontSet.h"
 #include "Tables/TextIndex.h"
 #include "Ui/GameHudContext.h"
@@ -47,8 +45,6 @@ using Render::Text::FontKind;
 using Ui::WindowDrawing::KeepTheMeasure;
 using Ui::WindowDrawing::KeepTheTitleMeasure;
 using Ui::WindowDrawing::SelectFont;
-
-constexpr Render::Color White{1.0f, 1.0f, 1.0f, 1.0f};
 
 // The Text.bmd texts (the address − 0x76bd1dc, over 300).
 constexpr std::size_t ShopTitleText = 230;
@@ -386,15 +382,6 @@ void WriteTheNpcCorner(Ui::GameUiState& ui, const Kernel::LayoutBox& window)
     ui.npcWindowX = window.left;
     ui.npcWindowY = window.top;
 }
-
-// What the ported window left in the batch for the next piece: white, and, after a help's box, the blend it found, set
-// again (with its alpha test and the texture).
-void LeaveTheBatch(Render::SpriteBatch& sprites, bool helped)
-{
-    sprites.SetColor(White);
-    if (helped)
-        sprites.SetBlend(sprites.Blend());
-}
 } // namespace
 
 Core::Expected<void, std::string> DrawTheNpcShop(Ui::GameHudContext& context, Ui::PanelRegistry& panels,
@@ -410,8 +397,6 @@ Core::Expected<void, std::string> DrawTheNpcShop(Ui::GameHudContext& context, Ui
         return filled;
     Show(npc.ports.showShop, view, layout);
     WriteTheNpcCorner(ui, layout.window);
-    LeaveTheBatch(context.sprites,
-                  view.buyHelp.shown || view.sellHelp.shown || view.repairHelp.shown || view.repairAllHelp.shown);
     return {};
 }
 
@@ -428,7 +413,6 @@ Core::Expected<void, std::string> DrawTheWarehouse(Ui::GameHudContext& context, 
         return filled;
     Show(ports.showVault, view, layout);
     WriteTheNpcCorner(ui, layout.window);
-    LeaveTheBatch(context.sprites, view.deposit.help.shown || view.withdraw.help.shown || view.lock.help.shown);
     return {};
 }
 
@@ -447,8 +431,6 @@ Core::Expected<void, std::string> DrawThePanel2000(Ui::GameHudContext& context, 
     Show(ports.showAgreement, view, layout);
     hud.inventoryX = layout.window.left;
     hud.inventoryY = layout.window.top;
-    context.sprites.SetColor(White);
-    context.sprites.SetBlend(Render::BlendMode::Alpha);
     return {};
 }
 } // namespace Client::Npc

@@ -63,7 +63,6 @@
 #include "support/PlayerActors.h"
 #include "support/PortraitModels.h"
 #include "support/GoldenDir.h"
-#include "support/GuiParity.h"
 #include "support/LetterPortraitStates.h"
 #include "support/RecordingSink.h"
 #include "support/RecordingTextDrawer.h"
@@ -690,7 +689,7 @@ public:
                                                  .hud = m_game.world.Hud(),
                                                  .crywolfSandOverlay = m_game.world.Crywolf().sandOverlay,
                                                  .sound = sound,
-                                                 .sprites = sprites,
+                                                 .canvas = sprites.ActiveCanvas(),
                                                  .measure = text,
                                                  .texts = &texts});
         m_hud->tooltips = &kept.ports;
@@ -838,15 +837,12 @@ TEST_F(LetterPortraitTest, ABlankPortraitIsTheDocumentsFrameAlone)
     EXPECT_EQ(game->cloth.random.State(), before.State());
 }
 
-// The portrait leaves the batch as the ported drawing of its frame and its icon left it (data/letter-portrait/), and
-// asks the letters' document for them: the frame for the blank one, else the icon, pressed with the help on view.
-TEST_F(LetterPortraitTest, TheBatchIsLeftAsThePortedPiecesLeftIt)
+// The portrait draws nothing of its frame and its icon, and asks the letters' document for them: the frame for the
+// blank one, else the icon, pressed with the help on view.
+TEST_F(LetterPortraitTest, TheFrameAndTheIconAreAskedOfTheLettersDocument)
 {
     auto game = Riding(0);
     ASSERT_FALSE(HasFatalFailure());
-    const auto recorded =
-        Client::Tests::ReadRecordedCases(Client::Tests::RecordedDataDir() / "letter-portrait" / "quads.txt");
-    std::size_t at = 0;
     for (const Client::Core::PixelSize screen : Client::Tests::PortraitPiecesScreens)
     {
         for (const Client::Tests::PortraitPiecesState& state : Client::Tests::PortraitPiecesStates)
@@ -856,12 +852,9 @@ TEST_F(LetterPortraitTest, TheBatchIsLeftAsThePortedPiecesLeftIt)
             PortraitDrawing drawing(*game);
             drawing.sprites.Begin(screen);
             drawing.sprites.SetCanvas(Client::Render::ScreenLayout::For(screen).Transform(Client::Render::Canvas::Hud));
-            drawing.sprites.SetBlendWithoutAlphaTest();
             const auto resources = game->Resources();
             const auto drawn = Client::Messenger::DrawTheLetterPortrait(*part, drawing.Draw(game->cloth), resources);
             ASSERT_TRUE(drawn.HasValue()) << drawn.Error();
-            ASSERT_LT(at, recorded.size());
-            EXPECT_EQ(Client::Tests::HandOffOf(drawing.sprites), recorded[at++].handOff);
             EXPECT_TRUE(drawing.sprites.Vertices().empty());
             ASSERT_EQ(drawing.pieces.size(), 1u);
             EXPECT_EQ(drawing.pieces[0].left, state.left);
@@ -873,7 +866,6 @@ TEST_F(LetterPortraitTest, TheBatchIsLeftAsThePortedPiecesLeftIt)
             EXPECT_EQ(part->helpZone, PortraitDrawing::DocumentZone);
         }
     }
-    EXPECT_EQ(at, recorded.size());
 }
 
 // MuRet: drawn from a 2D batch on the center canvas of a 1920 × 1080 screen, as the old windows are, the portrait's

@@ -2,12 +2,10 @@
 
 #include "ChaosMix/ChaosBoxView.h"
 #include "Kernel/WindowLayouts.h"
-#include "Render/SpriteVertex.h"
 #include "Core/Windows1252.h"
 #include "Ui/GridCells.h"
 #include "Ui/ItemMarks.h"
 #include "Core/Expected.h"
-#include "Render/SpriteBatch.h"
 #include "Render/Text/TextStyle.h"
 #include "ChaosMix/ChaosMix.h"
 #include "Ui/GameHudContext.h"
@@ -37,8 +35,6 @@ namespace
 using Ui::WindowDrawing::KeepTheMeasure;
 using Ui::WindowDrawing::KeepTheTitleMeasure;
 using Ui::WindowDrawing::SelectFont;
-
-constexpr Render::Color White{1.0f, 1.0f, 1.0f, 1.0f};
 
 // The Text.bmd texts (0x76bd1dc + 300 · n).
 constexpr std::size_t PlainTitleText = 583;                                   // 0x76e7d10, mode 2 onward
@@ -420,11 +416,6 @@ Core::Expected<void, std::string> DrawTheChaosBox(Ui::GameHudContext& context, U
             layout = *placed;
     }
     WriteTheNpcCorner(ui, layout.window);
-    // What the ported window left for the next piece: white and, after the help's box, the blend it found, set again
-    // (with its alpha test and the texture).
-    context.sprites.SetColor(White);
-    if (view.mixHelp.shown)
-        context.sprites.SetBlend(context.sprites.Blend());
     return {};
 }
 } // namespace Client::ChaosMix

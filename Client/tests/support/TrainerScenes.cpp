@@ -9,8 +9,6 @@
 #include "PetTrainer/PetTrainerDrawing.h"
 #include "Render/PackedColor.h"
 #include "Render/CanvasTransform.h"
-#include "Render/SpriteBatch.h"
-#include "Render/SpriteVertex.h"
 #include "Render/TextureSlot.h"
 #include "Session/RuntimeStates.h"
 #include "Ui/GameHudContext.h"
@@ -247,17 +245,14 @@ PieceDrawing DrawTheTrainerPiece(ShopScene& scene, const PieceState& state)
 {
     PieceDrawing drawing;
     state.setUp(scene);
-    // The box opens with the inventory, which leaves the Alpha blend; the menu and the recovery come without it.
     const bool box = scene.world.Panels().delegated.trainer == 3;
-    scene.sprites.SetBlend(box ? Render::BlendMode::Alpha : Render::BlendMode::Opaque);
-    scene.sprites.SetColor(Render::Color{1.0f, 1.0f, 1.0f, 1.0f});
-    // The text globals too: the inventory's for the box, the normal font on no background without it.
+    // The box opens with the inventory, whose text globals it finds; the menu and the recovery come without it, and
+    // find the normal font on no background.
     if (box)
         LeaveTheTextAsTheInventory(scene.world.Hud());
     else
         scene.world.Hud().textColors.background = Render::PackedColor{0};
     Ui::GameHudContext context = ShopContextOf(scene);
-    drawing.in = HandOffOf(scene.sprites);
     {
         const Ui::HudCanvasScope right(context, Render::Canvas::Right);
         const auto drawn =
@@ -265,7 +260,6 @@ PieceDrawing DrawTheTrainerPiece(ShopScene& scene, const PieceState& state)
                                        scene.world.States().npcWindows.trainerPorts);
         EXPECT_TRUE(drawn.HasValue()) << state.name << ": " << drawn.Error();
     }
-    drawing.out = HandOffOf(scene.sprites);
     drawing.vertices = VerticesOf(scene.sprites, [&scene](std::optional<Render::TextureSlot> slot)
                                   { return InventoryTextureName(scene.store, slot); });
     const auto& delegated = scene.world.Panels().delegated;

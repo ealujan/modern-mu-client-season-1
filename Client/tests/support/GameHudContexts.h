@@ -30,7 +30,7 @@ inline Ui::GameHudContext HudContextOf(Kernel::WorldState& world, Crt::CrtRandom
                               .hud = world.Hud(),
                               .crywolfSandOverlay = world.Crywolf().sandOverlay,
                               .sound = sound,
-                              .sprites = sprites,
+                              .canvas = sprites.ActiveCanvas(),
                               .measure = text,
                               .tables = &runtime.tables,
                               .taxes = &runtime.castleSiege.taxes,

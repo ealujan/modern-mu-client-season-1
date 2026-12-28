@@ -22,8 +22,6 @@
 #include "Ui/PanelRegistry.h"
 #include "Ui/Widget.h"
 #include "Ui/WindowZones.h"
-#include "Render/SpriteBatch.h"
-#include "Render/SpriteVertex.h"
 #include "Ui/GameUiState.h"
 #include "Tables/ItemCode.h"
 
@@ -222,8 +220,7 @@ Core::Expected<void, std::string> StepTheEventChipWindow(const Ui::GameUiContext
     return {};
 }
 
-// The document shows the view at its point of the frame; from then on its zones answer. The batch is left as the ported
-// window left it: white, in alpha.
+// The document shows the view at its point of the frame; from then on its zones answer.
 Core::Expected<void, std::string> DrawTheEventChipWindow(Ui::GameHudContext& context, const EventsState& events)
 {
     if (context.world.Panels().field78abb00 == 0)
@@ -233,12 +230,6 @@ Core::Expected<void, std::string> DrawTheEventChipWindow(Ui::GameHudContext& con
         return filled;
     if (ShowTheViews(events.windowPorts, EventWindowLayer::Chips, {.chips = &view}))
         events.windowZones[static_cast<std::size_t>(EventWindowLayer::Chips)].Drawn();
-    context.sprites.SetColor(Render::Color{.red = 1.0f, .green = 1.0f, .blue = 1.0f, .alpha = 1.0f});
-    // The ported EDIT left the alpha test off, and the close button's help, drawn after it, put it back.
-    if (view.field && !view.closeHelp.shown)
-        context.sprites.SetBlendWithoutAlphaTest();
-    else
-        context.sprites.SetBlend(Render::BlendMode::Alpha);
     return {};
 }
 

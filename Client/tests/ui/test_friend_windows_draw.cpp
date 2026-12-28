@@ -23,7 +23,6 @@
 #include "Ui/OldControls.h"
 #include "Ui/OldWindowBase.h"
 #include "Ui/OldWindowDraw.h"
-#include "Ui/OldWindowDrawParts.h"
 #include "Ui/OldWindowViews.h"
 #include "Ui/OldWindows.h"
 #include "Render/Frame/TextCacheDrawer.h"
@@ -257,7 +256,7 @@ protected:
     OldWindowDrawContext Context()
     {
         return OldWindowDrawContext{
-            .sprites = m_sprites, .measure = m_text, .dcFont = m_dcFont, .textColors = m_colors};
+            .screen = m_sprites.Screen(), .measure = m_text, .dcFont = m_dcFont, .textColors = m_colors};
     }
 
     // 0x490390 with the friends window open.
@@ -830,9 +829,10 @@ TEST(OldEditBitmapIntegrationTest, PixelCaretInvertsTheRasterizedGlyphColumn)
     edit.backgroundColor = PackedColor{};
     FontKind dcFont = FontKind::Normal;
     TextColors textColors{};
-    const OldWindowDrawContext context{.sprites = sprites, .measure = text, .dcFont = dcFont, .textColors = textColors};
+    const OldWindowDrawContext context{
+        .screen = sprites.Screen(), .measure = text, .dcFont = dcFont, .textColors = textColors};
 
-    Client::Tests::DrawTheOldEdit(context, text, edit, true);
+    Client::Tests::DrawTheOldEdit(sprites, context, text, edit, true);
 
     const TextureSlot selectedSlot{static_cast<std::uint16_t>(Client::Render::FirstTextTextureSlot.value)};
     const auto selected = textures.Find(selectedSlot);
@@ -923,7 +923,7 @@ TEST_F(FriendWindowsDrawTest, TheEditDrawsTextAtItsPixelMarginAndCaretAtTheByteC
     edit.text.SetText("abcd");
     edit.text.SetCursor(2);
 
-    Client::Tests::DrawTheOldEdit(Context(), m_text, edit, true);
+    Client::Tests::DrawTheOldEdit(m_sprites, Context(), m_text, edit, true);
 
     ASSERT_EQ(m_text.texts.size(), 3u);
     EXPECT_EQ(m_text.texts[0].text, "abcd");
@@ -957,7 +957,7 @@ TEST_F(FriendWindowsDrawTest, TheEditClipsTheCaretAtTheEndOfText)
     edit.base.height = 14;
     edit.text.SetText("abcd");
 
-    Client::Tests::DrawTheOldEdit(Context(), m_text, edit, true);
+    Client::Tests::DrawTheOldEdit(m_sprites, Context(), m_text, edit, true);
 
     ASSERT_EQ(m_text.texts.size(), 1u);
     EXPECT_EQ(m_sprites.Vertices().size(), 12u);
@@ -971,7 +971,7 @@ TEST_F(FriendWindowsDrawTest, TheEditClipsTheCaretForEmptyText)
     edit.base.width = 80;
     edit.base.height = 14;
 
-    Client::Tests::DrawTheOldEdit(Context(), m_text, edit, true);
+    Client::Tests::DrawTheOldEdit(m_sprites, Context(), m_text, edit, true);
 
     EXPECT_TRUE(m_text.texts.empty());
     EXPECT_EQ(m_sprites.Vertices().size(), 6u);
@@ -987,7 +987,7 @@ TEST_F(FriendWindowsDrawTest, TheEditDrawsSelectionAndCaretFromFullTextColumns)
     edit.text.SetText("abcd");
     edit.text.Select(1, 3);
 
-    Client::Tests::DrawTheOldEdit(Context(), m_text, edit, true);
+    Client::Tests::DrawTheOldEdit(m_sprites, Context(), m_text, edit, true);
 
     ASSERT_EQ(m_text.texts.size(), 5u);
     EXPECT_EQ(m_text.texts[0].text, "abcd");
@@ -1033,7 +1033,7 @@ TEST_F(FriendWindowsDrawTest, TheEditSelectionUsesTheEditTextColor)
     edit.text.SetText("abcd");
     edit.text.Select(1, 3);
 
-    Client::Tests::DrawTheOldEdit(Context(), m_text, edit, true);
+    Client::Tests::DrawTheOldEdit(m_sprites, Context(), m_text, edit, true);
 
     ASSERT_EQ(m_text.texts.size(), 5u);
     EXPECT_EQ(m_text.texts[0].style.colors.text, PackedColor{0xff123456u});
@@ -1054,7 +1054,7 @@ TEST_F(FriendWindowsDrawTest, TheEditUsesTheActiveCaretForReverseSelection)
     edit.text.SetText("abcd");
     edit.text.Select(3, 1);
 
-    Client::Tests::DrawTheOldEdit(Context(), m_text, edit, true);
+    Client::Tests::DrawTheOldEdit(m_sprites, Context(), m_text, edit, true);
 
     ASSERT_EQ(m_text.texts.size(), 5u);
     EXPECT_EQ(m_text.texts[4].x, 30);
@@ -1074,7 +1074,7 @@ TEST_F(FriendWindowsDrawTest, TheEditHidesSelectionWhenUnfocusedButKeepsItInTheM
     edit.text.SetText("abcd");
     edit.text.Select(1, 3);
 
-    Client::Tests::DrawTheOldEdit(Context(), m_text, edit, false);
+    Client::Tests::DrawTheOldEdit(m_sprites, Context(), m_text, edit, false);
 
     ASSERT_EQ(m_text.texts.size(), 1u);
     EXPECT_TRUE(edit.text.HasSelection());
@@ -1097,24 +1097,24 @@ TEST_F(FriendWindowsDrawTest, TheEditCaretBlinksAndAHiddenEditDrawsNothing)
     const auto quads = [this] { return m_sprites.Vertices().size() / 6; };
 
     edit.draws = 11;
-    Client::Tests::DrawTheOldEdit(Context(), m_text, edit, true);
+    Client::Tests::DrawTheOldEdit(m_sprites, Context(), m_text, edit, true);
     // The bitmap, the two text spans and the caret column.
     EXPECT_EQ(quads(), 4u);
     EXPECT_EQ(edit.draws, 12);
 
     m_sprites.Begin(Screen640);
-    Client::Tests::DrawTheOldEdit(Context(), m_text, edit, true);
+    Client::Tests::DrawTheOldEdit(m_sprites, Context(), m_text, edit, true);
     EXPECT_EQ(quads(), 2u);
     EXPECT_EQ(edit.draws, 13);
 
     m_sprites.Begin(Screen640);
     edit.draws = 24;
-    Client::Tests::DrawTheOldEdit(Context(), m_text, edit, false);
+    Client::Tests::DrawTheOldEdit(m_sprites, Context(), m_text, edit, false);
     EXPECT_EQ(quads(), 2u);
 
     m_sprites.Begin(Screen640);
     edit.base.state = Client::Ui::HiddenWindow;
-    Client::Tests::DrawTheOldEdit(Context(), m_text, edit, true);
+    Client::Tests::DrawTheOldEdit(m_sprites, Context(), m_text, edit, true);
     EXPECT_EQ(quads(), 0u);
     EXPECT_EQ(edit.draws, 25);
 }
@@ -1142,25 +1142,25 @@ TEST_F(FriendWindowsDrawTest, AHeldArrowKeepsTheEditCaretOn)
     held.arrowHeld = true;
 
     edit.draws = 13;
-    Client::Tests::DrawTheOldEdit(held, m_text, edit, true);
+    Client::Tests::DrawTheOldEdit(m_sprites, held, m_text, edit, true);
     // The bitmap and the text: the caret was chosen with 13.
     EXPECT_FALSE(caretDrawn());
     EXPECT_EQ(edit.draws, 1);
 
     m_sprites.Begin(Screen640);
     m_text.texts.clear();
-    Client::Tests::DrawTheOldEdit(held, m_text, edit, true);
+    Client::Tests::DrawTheOldEdit(m_sprites, held, m_text, edit, true);
     EXPECT_TRUE(caretDrawn());
     EXPECT_EQ(edit.draws, 1);
 
     // Without the focus the WM_GETTEXT arrives the same.
     edit.draws = 20;
-    Client::Tests::DrawTheOldEdit(held, m_text, edit, false);
+    Client::Tests::DrawTheOldEdit(m_sprites, held, m_text, edit, false);
     EXPECT_EQ(edit.draws, 1);
 
     edit.draws = 20;
     edit.base.state = Client::Ui::HiddenWindow;
-    Client::Tests::DrawTheOldEdit(held, m_text, edit, true);
+    Client::Tests::DrawTheOldEdit(m_sprites, held, m_text, edit, true);
     EXPECT_EQ(edit.draws, 20);
 }
 
@@ -1176,7 +1176,7 @@ TEST_F(FriendWindowsDrawTest, TheEditDrawsTheTextFromItsFirstByteInView)
     edit.text = Client::Ui::TextField(0x32, false, Client::Ui::TextField::Charset::Windows1252Xp);
     edit.text.SetText("abcdefghijklmnopqrst");
 
-    Client::Tests::DrawTheOldEdit(Context(), m_text, edit, true);
+    Client::Tests::DrawTheOldEdit(m_sprites, Context(), m_text, edit, true);
 
     EXPECT_EQ(edit.text.FirstShown(), 8u);
     ASSERT_EQ(m_text.texts.size(), 2u);
@@ -1204,7 +1204,7 @@ TEST_F(FriendWindowsDrawTest, TheEditTextStopsAtTheRightMargin)
     edit.text.SetText("abcdefghijklmnopqrst");
     edit.text.MoveHome();
 
-    Client::Tests::DrawTheOldEdit(Context(), m_text, edit, false);
+    Client::Tests::DrawTheOldEdit(m_sprites, Context(), m_text, edit, false);
 
     EXPECT_EQ(edit.text.FirstShown(), 0u);
     ASSERT_EQ(m_text.texts.size(), 1u);
@@ -1225,7 +1225,7 @@ TEST_F(FriendWindowsDrawTest, TheScrolledEditSelectsFromItsFirstByteInView)
     edit.text.ShowFrom(8);
     edit.text.Select(10, 14);
 
-    Client::Tests::DrawTheOldEdit(Context(), m_text, edit, true);
+    Client::Tests::DrawTheOldEdit(m_sprites, Context(), m_text, edit, true);
 
     EXPECT_EQ(edit.text.FirstShown(), 8u);
     ASSERT_EQ(m_text.texts.size(), 5u);
@@ -1252,7 +1252,7 @@ TEST_F(FriendWindowsDrawTest, AMaskedEditDrawsStarsAndLeavesTheNormalFont)
     edit.text.Type("4321");
     m_dcFont = FontKind::Bold;
 
-    Client::Tests::DrawTheOldEdit(Context(), m_text, edit, true);
+    Client::Tests::DrawTheOldEdit(m_sprites, Context(), m_text, edit, true);
 
     EXPECT_EQ(m_dcFont, FontKind::Normal);
     ASSERT_EQ(m_text.texts.size(), 1u);

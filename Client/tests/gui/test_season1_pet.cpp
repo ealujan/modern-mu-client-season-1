@@ -34,8 +34,8 @@
 
 // season1's pet window and raven label against the ported drawing (character Task 8): each recorded state, drawn by the
 // HUD's function with the documents' port, gives the quads the ported drawing gave, with the colors, the art and the
-// blends, and leaves the batch as it did, as recorded before the drawing was deleted (data/pet/quads.txt and
-// handoff.txt); the window lies where the game stood it with the layout the step had.
+// blends, as recorded before the drawing was deleted (data/pet/quads.txt); the window lies where the game stood it with
+// the layout the step had.
 namespace Client::GameGui
 {
 namespace
@@ -71,11 +71,6 @@ protected:
             std::string key = Key(recorded.screen, recorded.name);
             m_quads.emplace(std::move(key), std::move(recorded));
         }
-        for (RecordedCase& recorded : Tests::ReadRecordedCases(PetData("handoff.txt")))
-        {
-            std::string key = Key(recorded.screen, recorded.name);
-            m_handOffs.emplace(std::move(key), recorded.handOff);
-        }
         ASSERT_FALSE(m_quads.empty());
     }
 
@@ -97,12 +92,9 @@ protected:
             const auto drawn = Tests::DrawThePetState(scene, state, screen, windows.Ports());
             ASSERT_TRUE(drawn.HasValue()) << drawn.Error();
             const auto quads = m_quads.find(key);
-            const auto handOff = m_handOffs.find(key);
             ASSERT_NE(quads, m_quads.end());
-            ASSERT_NE(handOff, m_handOffs.end());
             Tests::ExpectTheSameVerticesAsTheRecordedTexts(
                 Tests::GuiVertices(windows.documents.list, windows.documents.store, *m_art), quads->second.vertices);
-            EXPECT_EQ(Tests::HandOffOf(scene.sprites), handOff->second);
             EXPECT_TRUE(scene.sprites.Vertices().empty());
             Tests::ExpectNoWarning(windows.documents.sink);
         }
@@ -141,7 +133,6 @@ protected:
     Tables::GameData m_data;
     std::optional<Tests::BarArt> m_art;
     std::map<std::string, RecordedCase, std::less<>> m_quads;
-    std::map<std::string, Tests::BatchHandOff, std::less<>> m_handOffs;
 };
 
 TEST_F(Season1PetTest, EachStateDrawsAsThePortedWindowAt1024x768)

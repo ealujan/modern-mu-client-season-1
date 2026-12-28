@@ -204,7 +204,7 @@ protected:
                                .hud = runtime.hud,
                                .crywolfSandOverlay = runtime.crywolf.sandOverlay,
                                .sound = m_sound,
-                               .sprites = m_sprites,
+                               .canvas = m_sprites.ActiveCanvas(),
                                .measure = m_text,
                                .texts = &m_texts,
                                .mouse = {m_mouseX, m_mouseY},
@@ -583,7 +583,7 @@ TEST_P(SecondGuildWindowTest, WithoutTheMarksOrTheTextsTheDrawIsCut)
                            .hud = m_world->Hud(),
                            .crywolfSandOverlay = m_world->Crywolf().sandOverlay,
                            .sound = m_sound,
-                           .sprites = m_sprites,
+                           .canvas = m_sprites.ActiveCanvas(),
                            .measure = m_text};
     EXPECT_FALSE(Client::Guild::DrawTheSecondGuildWindow(context, m_world->States().guild).HasValue());
 }

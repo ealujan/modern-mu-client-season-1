@@ -31,7 +31,7 @@ class HelpPixelsTest : public TooltipPixels
 {
 protected:
     // All of `states` on one pair of targets. The fixture has one draw for them all, so each state's prepare says which
-    // it is; what the state leaves in the batch is not in the recorded boxes and is dropped.
+    // it is; only its box counts, so the batch is emptied after it.
     void ExpectTheHelpsOn(Core::PixelSize screen, std::vector<TooltipState> states)
     {
         std::function<void(TooltipScene&)> current;

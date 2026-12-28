@@ -1353,18 +1353,6 @@ inline Core::Expected<void, std::string> DrawTheFamilyWindow(CharacterScene& sce
     return {};
 }
 
-// What the batch holds as `window`'s turn begins in a real frame (the spy of test_character_family_scenes.cpp's
-// TheRecordedStatesStartFromARealFrame reads it): the first window of the frame to draw finds the opaque blend the
-// HUD before it leaves, and the one after an open window finds the default one that window leaves.
-inline void EnterAsInTheFrame(Render::SpriteBatch& sprites, const Ui::PanelState& panels, FamilyWindow window)
-{
-    const bool afterAnOpenWindow =
-        window != FamilyWindow::Character &&
-        (panels.character != 0 || (window == FamilyWindow::Pet && panels.delegated.quest != 0));
-    if (!afterAnOpenWindow)
-        sprites.SetBlend(Render::BlendMode::Opaque);
-}
-
 // What a state's window drew, and what it left besides its quads.
 struct FamilyDrawn
 {
@@ -1400,7 +1388,6 @@ inline FamilyDrawn DrawnFamilyState(const Tables::GameData& data, const FamilySt
     CharacterScene scene(data);
     scene.sprites.Begin(screen);
     state.setUp(scene);
-    EnterAsInTheFrame(scene.sprites, scene.world.Panels(), state.window);
     const Core::Expected<void, std::string> drawn = draw ? draw(scene) : DrawTheFamilyWindow(scene, state.window);
     FamilyDrawn result;
     result.drawn = drawn.HasValue();
@@ -1409,8 +1396,7 @@ inline FamilyDrawn DrawnFamilyState(const Tables::GameData& data, const FamilySt
     result.quads = RecordedCase{.name = std::format("{} {}", state.name, WindowName(state.window)),
                                 .screen = screen,
                                 .vertices = VerticesOf(scene.sprites, [&scene](std::optional<Render::TextureSlot> slot)
-                                                       { return InventoryTextureName(scene.store, slot); }),
-                                .handOff = HandOffOf(scene.sprites)};
+                                                       { return InventoryTextureName(scene.store, slot); })};
     result.after = AfterLineOf(state, screen, scene);
     return result;
 }

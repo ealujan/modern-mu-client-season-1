@@ -59,7 +59,6 @@ namespace
 using Client::Kernel::LayoutBox;
 using Client::Render::Canvas;
 using Client::Tests::Away;
-using Client::Tests::BatchHandOff;
 using Client::Tests::ClickOn;
 using Client::Tests::EdgesOf;
 using Client::Tests::Gesture;
@@ -99,10 +98,6 @@ std::filesystem::path DataOf(const Window& window, std::string_view name)
     return Client::Tests::RecordedDataDir() / "shop" / window.folder / name;
 }
 
-constexpr std::string_view HandOffHeader =
-    "shop Task 12: the batch at the window's draw. \"in <state>\" and \"out <state>\" are its entry and exit in the\n"
-    "recording's scene; \"in frame <name>\" and \"out frame <name>\" the ones of a real GuiScene frame.";
-
 // What a line of after.txt leaves but its texts and their styles.
 [[nodiscard]] std::string WhatIsLeft(const std::string& after)
 {
@@ -111,18 +106,12 @@ constexpr std::string_view HandOffHeader =
 
 // Both windows are drawn by their documents: their quads.txt is what the ported windows drew, which their pixel tests
 // read, and here only what each draw leaves is compared (the texts are the view tests').
-void ExpectWhatTheWindowsLeave(const Window& window, const std::vector<RecordedCase>& drawn,
-                               const std::vector<std::string>& after)
+void ExpectWhatTheWindowsLeave(const Window& window, const std::vector<std::string>& after)
 {
-    const std::vector<RecordedCase> quads = Client::Tests::ReadRecordedCases(DataOf(window, "quads.txt"));
     const std::vector<std::string> recorded = Client::Tests::ReadLines(DataOf(window, "after.txt"));
-    ASSERT_EQ(quads.size(), drawn.size());
     ASSERT_EQ(recorded.size(), after.size());
-    for (std::size_t at = 0; at < drawn.size(); ++at)
-    {
-        EXPECT_EQ(drawn[at].handOff, quads[at].handOff) << drawn[at].name;
-        EXPECT_EQ(WhatIsLeft(after[at]), WhatIsLeft(recorded[at])) << drawn[at].name;
-    }
+    for (std::size_t at = 0; at < after.size(); ++at)
+        EXPECT_EQ(WhatIsLeft(after[at]), WhatIsLeft(recorded[at]));
 }
 
 class ChaosRecordingTest : public Client::Tests::GoldenDataTest
@@ -150,7 +139,6 @@ TEST_F(ChaosRecordingTest, TheWindowsLeaveWhatWasRecorded)
 {
     for (const Window& window : Windows)
     {
-        std::vector<RecordedCase> quads;
         std::vector<std::string> after;
         for (const PieceState& state : window.states())
         {
@@ -158,16 +146,14 @@ TEST_F(ChaosRecordingTest, TheWindowsLeaveWhatWasRecorded)
             {
                 const PieceDrawing drawing = Drawn(state, screen);
                 EXPECT_TRUE(drawing.vertices.empty()) << state.name;
-                quads.push_back(
-                    {.name = state.name, .screen = screen, .vertices = drawing.vertices, .handOff = drawing.out});
                 after.push_back(std::format("{} {}x{} {}", state.name, screen.width, screen.height, drawing.after));
             }
         }
-        ExpectWhatTheWindowsLeave(window, quads, after);
+        ExpectWhatTheWindowsLeave(window, after);
     }
 }
 
-// What is seen of a state: the quads, the texts' bytes, fonts and colours and what the next piece gets.
+// What is seen of a state: the quads and the texts' bytes, fonts and colours.
 struct Looks
 {
     std::vector<PieceDrawing> drawings;
@@ -180,9 +166,8 @@ struct Looks
 
     [[nodiscard]] bool SameAs(const Looks& other) const
     {
-        return std::ranges::equal(
-            drawings, other.drawings, [](const PieceDrawing& one, const PieceDrawing& two)
-            { return one.vertices == two.vertices && one.out == two.out && TextsOf(one.after) == TextsOf(two.after); });
+        return std::ranges::equal(drawings, other.drawings, [](const PieceDrawing& one, const PieceDrawing& two)
+                                  { return one.vertices == two.vertices && TextsOf(one.after) == TextsOf(two.after); });
     }
 };
 
@@ -262,13 +247,11 @@ protected:
     }
 };
 
-// Lessons 3 and 17: the states enter the draw as a real frame does, and the real frames hand over what handoff.txt
-// says.
+// Lesson 3: the states enter the draw with the text globals of a real frame.
 class ChaosFrameTest : public ChaosGuiScene
 {
 protected:
-    void TheSeamsOf(const Window& window, const std::string& name, Client::Core::PixelSize screen,
-                    const std::function<void()>& more, std::vector<RecordedCase>& seams)
+    void TheTextOf(const Window& window, const std::string& name, const std::function<void()>& more)
     {
         OpenByPacket(window.piece);
         Run("opened");
@@ -280,17 +263,10 @@ protected:
         Run("changed");
         {
             std::vector<Client::Kernel::HudState> huds;
-            WindowSeam seam(*m_world, window.panel,
-                            [this, &huds]
-                            {
-                                huds.push_back(m_world->Hud());
-                                return Client::Tests::HandOffOf(m_target.Sprites());
-                            });
+            const WindowSeam seam(*m_world, window.panel, [this, &huds] { huds.push_back(m_world->Hud()); });
             static_cast<void>(FrameLine("real-frame"));
-            ASSERT_EQ(seam.draws, 1) << name;
+            ASSERT_EQ(huds.size(), 2u) << name;
             ExpectTheTextTheStatesStartFrom(huds.front(), name);
-            seams.push_back({.name = "in frame " + name, .screen = screen, .handOff = seam.in});
-            seams.push_back({.name = "out frame " + name, .screen = screen, .handOff = seam.out});
         }
         m_world->Panels() = Client::Ui::PanelState{};
         Client::Tests::EmptyTheShopGrids(*m_world);
@@ -298,54 +274,19 @@ protected:
         Run("closed");
     }
 
-    // With dialog 0x8e still up.
-    void TheSeamsWhileChoosing(const Window& window, std::vector<RecordedCase>& seams)
-    {
-        OpenByPacket(window.piece);
-        Run("opened");
-        ASSERT_EQ(World().Dialogs().current, ModeDialog);
-        WindowSeam seam(*m_world, window.panel, [this] { return Client::Tests::HandOffOf(m_target.Sprites()); });
-        static_cast<void>(FrameLine("real-frame"));
-        ASSERT_EQ(seam.draws, 1);
-        seams.push_back({.name = "in frame caos-eligiendo", .screen = Screen(), .handOff = seam.in});
-        seams.push_back({.name = "out frame caos-eligiendo", .screen = Screen(), .handOff = seam.out});
-        m_world->Panels() = Client::Ui::PanelState{};
-        m_world->Dialogs() = Client::Ui::DialogState{};
-        Run("closed");
-    }
-
     // The trainer's menu, its recovery and its box with the mix button's help.
-    void TheTrainersFrames(const Window& window, Client::Core::PixelSize screen, std::vector<RecordedCase>& seams)
+    void TheTrainersFrames(const Window& window)
     {
-        ASSERT_NO_FATAL_FAILURE(TheSeamsOf(window, "entrenador", screen, [] {}, seams));
-        ASSERT_NO_FATAL_FAILURE(TheSeamsOf(
-            window, "entrenador-recuperar", screen, [this] { m_world->Panels().delegated.trainer = 2; }, seams));
-        ASSERT_NO_FATAL_FAILURE(TheSeamsOf(
-            window, "entrenador-caja", screen,
-            [this]
-            {
-                m_world->Panels().delegated.trainer = 3;
-                m_world->Panels().inventory = 1;
-                MoveTo(357.0f, 316.0f, Canvas::Right);
-            },
-            seams));
-    }
-
-    // Each real frame's entry and exit are the ones of the states of its kind.
-    static void ExpectTheStatesMatchTheFrames(const std::vector<RecordedCase>& seams, std::size_t states)
-    {
-        for (std::size_t at = states; at < seams.size(); ++at)
-        {
-            const std::string& name = seams[at].name;
-            const std::string_view side = name.starts_with("in ") ? "in " : "out ";
-            std::string_view twin = "caos-vacia";
-            if (name.find("frame entrenador") != std::string::npos)
-                twin = name.ends_with("-caja") ? "entrenador-caja-vacia" : "entrenador-menu";
-            const std::string whole = std::format("{}{}", side, twin);
-            const auto state = std::ranges::find(seams, whole, &RecordedCase::name);
-            ASSERT_NE(state, seams.end()) << whole;
-            EXPECT_EQ(seams[at].handOff, state->handOff) << name << ": not what " << whole << " says";
-        }
+        ASSERT_NO_FATAL_FAILURE(TheTextOf(window, "entrenador", [] {}));
+        ASSERT_NO_FATAL_FAILURE(
+            TheTextOf(window, "entrenador-recuperar", [this] { m_world->Panels().delegated.trainer = 2; }));
+        ASSERT_NO_FATAL_FAILURE(TheTextOf(window, "entrenador-caja",
+                                          [this]
+                                          {
+                                              m_world->Panels().delegated.trainer = 3;
+                                              m_world->Panels().inventory = 1;
+                                              MoveTo(357.0f, 316.0f, Canvas::Right);
+                                          }));
     }
 
     // The text globals a frame hands to the window: the ones the states start from.
@@ -362,64 +303,37 @@ protected:
         EXPECT_EQ(frame.textColors.background, states.textColors.background) << name;
     }
 
-    void TheFrames(const Window& window, Client::Core::PixelSize screen, std::vector<RecordedCase>& seams)
+    void TheFrames(const Window& window)
     {
         const std::string name(window.folder);
         if (window.piece == ShopPiece::Trainer)
         {
-            TheTrainersFrames(window, screen, seams);
+            TheTrainersFrames(window);
             return;
         }
-        ASSERT_NO_FATAL_FAILURE(TheSeamsOf(window, name, screen, [this] { ExpectAnEmptyBox(); }, seams));
+        ASSERT_NO_FATAL_FAILURE(TheTextOf(window, name, [this] { ExpectAnEmptyBox(); }));
         // With an item and the help of the mix button drawn.
-        ASSERT_NO_FATAL_FAILURE(TheSeamsOf(
-            window, name + "-ayuda", screen,
-            [this]
-            {
-                Client::Tests::PutGridItem(Client::Tests::CellsOfGrid(*m_world, ShopGrid::ChaosBox), 0, 0x180f, 1, 1,
-                                           1);
-                MoveTo(static_cast<float>(WindowCornerX + 97), 316.0f, Canvas::Right);
-            },
-            seams));
+        ASSERT_NO_FATAL_FAILURE(TheTextOf(window, name + "-ayuda",
+                                          [this]
+                                          {
+                                              Client::Tests::PutGridItem(
+                                                  Client::Tests::CellsOfGrid(*m_world, ShopGrid::ChaosBox), 0, 0x180f,
+                                                  1, 1, 1);
+                                              MoveTo(static_cast<float>(WindowCornerX + 97), 316.0f, Canvas::Right);
+                                          }));
     }
 };
 
-TEST_F(ChaosFrameTest, TheHandOffsAreARealFrames)
+TEST_F(ChaosFrameTest, TheStatesStartFromTheTextOfARealFrame)
 {
     for (const Window& window : Windows)
     {
-        std::vector<RecordedCase> seams;
-        for (const PieceState& state : window.states())
-        {
-            for (const Client::Core::PixelSize screen : Screens)
-            {
-                ShopScene scene(*m_data, screen);
-                const PieceDrawing drawing = Client::Tests::DrawThePiece(scene, state);
-                seams.push_back({.name = "in " + state.name, .screen = screen, .handOff = drawing.in});
-                seams.push_back({.name = "out " + state.name, .screen = screen, .handOff = drawing.out});
-            }
-        }
-        std::vector<RecordedCase> choosing;
-        if (window.piece == ShopPiece::ChaosBox)
-        {
-            ASSERT_NO_FATAL_FAILURE(TheSeamsWhileChoosing(window, choosing));
-        }
-        const std::size_t states = seams.size();
-        seams.insert(seams.end(), choosing.begin(), choosing.end());
-        const std::size_t frames = seams.size();
         for (const Client::Core::PixelSize screen : Screens)
         {
             m_target.SetScreen(screen);
             m_gui->Resize(screen);
-            ASSERT_NO_FATAL_FAILURE(TheFrames(window, screen, seams));
+            ASSERT_NO_FATAL_FAILURE(TheFrames(window));
         }
-        ExpectTheStatesMatchTheFrames(seams, states);
-        // The dialog's frames are recorded after the others.
-        std::rotate(seams.begin() + static_cast<std::ptrdiff_t>(states),
-                    seams.begin() + static_cast<std::ptrdiff_t>(frames), seams.end());
-        for (const std::string& differ :
-             Client::Tests::CompareOrRecord(DataOf(window, "handoff.txt"), seams, HandOffHeader))
-            ADD_FAILURE() << window.folder << " " << differ;
     }
 }
 
@@ -1108,11 +1022,7 @@ TEST_F(ChaosPressTest, TheChaosBoxIsDrawnAtItsTurn)
         return show(view);
     };
     WindowSeam next(*m_world, Client::Ui::TrainerPanel,
-                    [this, &shown]
-                    {
-                        shown.emplace_back("next", m_guiPoints.size());
-                        return BatchHandOff{};
-                    });
+                    [this, &shown] { shown.emplace_back("next", m_guiPoints.size()); });
 
     Run("turn");
 
@@ -1154,11 +1064,7 @@ protected:
             return show(view);
         };
         WindowSeam next(*m_world, Client::Ui::SiegeWeaponPanel,
-                        [this, &shown]
-                        {
-                            shown.emplace_back("next", m_guiPoints.size());
-                            return BatchHandOff{};
-                        });
+                        [this, &shown] { shown.emplace_back("next", m_guiPoints.size()); });
 
         Run("turn");
 

@@ -54,7 +54,6 @@ namespace
 {
 using Client::Crt::CrtRandom;
 using Client::Kernel::WorldState;
-using Client::Render::BlendMode;
 using Client::Render::SpriteBatch;
 using Client::Ui::GameHudContext;
 using Client::Ui::GameUiContext;
@@ -139,7 +138,7 @@ protected:
                                .hud = m_world->Hud(),
                                .crywolfSandOverlay = m_world->Crywolf().sandOverlay,
                                .sound = m_sound,
-                               .sprites = m_sprites,
+                               .canvas = m_sprites.ActiveCanvas(),
                                .measure = m_text,
                                .texts = m_drawnTexts,
                                .mouse = {.x = x, .y = y}};
@@ -331,7 +330,6 @@ TEST_F(GameMoveWindowTest, TheWindowShowsItsDestinations)
     EXPECT_EQ(m_world->Hud().textColors.text, Allowed);
     EXPECT_EQ(m_world->Hud().arrowsTextWidth, 30);
     EXPECT_EQ(m_random.State(), Advanced(3 * OwnRecordRandoms).State());
-    EXPECT_EQ(m_sprites.Blend(), BlendMode::Opaque);
     EXPECT_EQ(m_world->Hud().dcFont, Client::Render::Text::FontKind::Normal);
 }
 

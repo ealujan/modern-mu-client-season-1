@@ -43,7 +43,6 @@ using Ui::OldDraw::RatioX;
 using Ui::OldDraw::RatioY;
 using Ui::OldDraw::ToFloat;
 using Ui::OldDraw::Truncate;
-using Ui::OldDraw::WhiteWithTexture;
 
 inline constexpr std::uint16_t ScrollbarSlot = 0x649;
 inline constexpr float ArrowSide = 13.0f;
@@ -63,6 +62,13 @@ inline void SetThePalette(Render::SpriteBatch& sprites, std::int32_t index, floa
 {
     if (const auto color = Ui::OldWindowPalette(index, alpha))
         sprites.SetColor(*color);
+}
+
+// 0x459ec0: glColor4f(1, 1, 1, 1) and glEnable(GL_TEXTURE_2D), after the untextured quads.
+inline void WhiteWithTexture(Render::SpriteBatch& sprites)
+{
+    sprites.SetColor(Render::Color{});
+    sprites.EnableTexture();
 }
 
 // 0x621b60 with the texture's own place.
@@ -133,14 +139,13 @@ inline void DrawTheSingleLine(const OldWindowDrawContext& context, Render::Frame
     // right margin (*inferred*, P-C181); the bitmap's width is still the whole text's. With ES_PASSWORD, the text is
     // measured in bold and the caret in the normal font the DC has now.
     const std::size_t first = edit.text.FirstShown();
-    const Render::EditSingleLine line{
-        .area = {paint.left, paint.top, paint.width},
-        .window = Truncate(static_cast<double>(edit.base.width) * RatioX(context.sprites.Screen())),
-        .textWidth = textWidth,
-        .textFont = edit.text.Masked() ? Render::Text::FontKind::Bold : context.dcFont,
-        .first = first,
-        .marks = MarksOf(edit, paint.caretOn, paint.focused, first),
-        .ink = InkOf(context, edit)};
+    const Render::EditSingleLine line{.area = {paint.left, paint.top, paint.width},
+                                      .window = Truncate(static_cast<double>(edit.base.width) * RatioX(context.screen)),
+                                      .textWidth = textWidth,
+                                      .textFont = edit.text.Masked() ? Render::Text::FontKind::Bold : context.dcFont,
+                                      .first = first,
+                                      .marks = MarksOf(edit, paint.caretOn, paint.focused, first),
+                                      .ink = InkOf(context, edit)};
     Render::DrawEditSingleLine(drawer, text, line);
 }
 
@@ -171,16 +176,16 @@ inline void DrawTheLines(const OldWindowDrawContext& context, Render::Frame::ITe
 // What DrawTheOldEdit draws after ViewOfTheEdit, up to the bar: the black under it, the bitmap box, the text, the
 // selection and the caret, from `shown` (the view of this draw) and the EDIT. The DC's font is the view's (EditView::
 // dcFont), whatever a later view left in the context.
-inline void DrawTheShownEdit(const OldWindowDrawContext& context, Render::Frame::ITextDrawer& drawer,
-                             const OldEdit& edit, const EditView& shown, bool focused)
+inline void DrawTheShownEdit(Render::SpriteBatch& sprites, const OldWindowDrawContext& context,
+                             Render::Frame::ITextDrawer& drawer, const OldEdit& edit, const EditView& shown,
+                             bool focused)
 {
-    Render::SpriteBatch& sprites = context.sprites;
     const Core::PixelSize screen = sprites.Screen();
     const double rx = RatioX(screen);
     const double ry = RatioY(screen);
     // The font the DC had when the view was made: a later view (the next EDIT's) may have left another.
     Render::Text::FontKind dcFont = shown.dcFont;
-    const OldWindowDrawContext drawing{.sprites = sprites,
+    const OldWindowDrawContext drawing{.screen = sprites.Screen(),
                                        .measure = context.measure,
                                        .dcFont = dcFont,
                                        .textColors = context.textColors,
@@ -222,16 +227,18 @@ inline void DrawTheEditFieldView(Render::SpriteBatch& sprites, Render::Frame::IT
     // the text in the EDIT's own ink (InkOf) and never reads the DC's colors, so those stay empty.
     Render::Text::FontKind font = field.edit.dcFont;
     Render::Text::TextColors colors{};
-    const OldWindowDrawContext context{.sprites = sprites, .measure = text, .dcFont = font, .textColors = colors};
-    DrawTheShownEdit(context, text, *field.field, field.edit, field.focused);
+    const OldWindowDrawContext context{
+        .screen = sprites.Screen(), .measure = text, .dcFont = font, .textColors = colors};
+    DrawTheShownEdit(sprites, context, text, *field.field, field.edit, field.focused);
     if (field.bar)
         DrawTheShownEditBar(sprites, *field.bar);
 }
 
-inline void DrawTheOldEdit(const Ui::OldWindowDrawContext& context, Render::Frame::ITextDrawer& text, Ui::OldEdit& edit,
-                           bool focused, const Ui::OldWindowDrawView& view = {})
+inline void DrawTheOldEdit(Render::SpriteBatch& sprites, const Ui::OldWindowDrawContext& context,
+                           Render::Frame::ITextDrawer& text, Ui::OldEdit& edit, bool focused,
+                           const Ui::OldWindowDrawView& view = {})
 {
-    DrawTheEditFieldView(context.sprites, text, FillTheEditField(edit, focused, context, view));
+    DrawTheEditFieldView(sprites, text, FillTheEditField(edit, focused, context, view));
 }
 } // namespace PortedEdit
 

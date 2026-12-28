@@ -1,5 +1,4 @@
 #include "CastleSiege/SiegeView.h"
-#include "Render/TextureSlot.h"
 #include "support/GuiScenes.h"
 #include "support/SiegeScenes.h"
 #include "support/EventMaps.h"
@@ -9,11 +8,8 @@
 #include "Input/Key.h"
 #include "Render/CanvasTransform.h"
 #include "Kernel/WorldState.h"
-#include "Render/GuiDrawList.h"
 #include "Render/SpriteBatch.h"
 #include "Session/RuntimeStates.h"
-#include "support/FakeTextureStore.h"
-#include "support/InventoryScenes.h"
 #include "support/GoldenDir.h"
 #include "support/GuiParity.h"
 
@@ -33,13 +29,12 @@
 #include <utility>
 #include <vector>
 
-// The castle battle's interface, recorded before anything moves (events Task 11): each piece's quads, hand-offs and
-// what it leaves, the real frames' and the presses with what they send.
+// The castle battle's interface, recorded before anything moves (events Task 11): each piece's quads, the blend it
+// started with, what it leaves and the presses with what they send.
 namespace
 {
 using Client::Input::Key;
 using Client::Render::Canvas;
-using Client::Tests::BatchHandOff;
 using Client::Tests::DrawnVertex;
 using Client::Tests::Gesture;
 using Client::Tests::RecordedCase;
@@ -57,33 +52,11 @@ std::filesystem::path DataOf(std::string_view name)
 
 constexpr std::string_view QuadsHeader = "events Task 11: per state of the castle battle's interface and size, the "
                                          "quads its ported drawing draws (texts are\n"
-                                         "quads of the fake letters, named by their pixels) and the batch it leaves.";
-constexpr std::string_view HandOffHeader =
-    "events Task 11: the batch around each piece. \"out <state>\" is the drawing's exit in the recording's harness.\n"
-    "\"before frame <state>\" and \"after frame <state>\" are a real GuiScene frame's, read at the last GUI point or "
-    "end\n"
-    "of the 2D before the piece's quads and at the first one after them: they are its neighbours'.\n"
-    "\"in stage <state>\" and \"out stage <state>\" are the batch at the piece's own stage of a whole HUD, and \"next "
-    "stage\"\nthe one when the next piece starts, where something else draws in the stage after it.";
+                                         "quads of the fake letters, named by their pixels).";
 constexpr std::string_view AfterHeader = "events Task 11: per state and size, what the drawing leaves: rand() (for "
                                          "the holders, drawn with the whole HUD,\n"
                                          "the calls they add to it), the clock, the holders' bytes, the DC and each "
                                          "drawn text in hex in draw order, and each with its font.";
-
-// A point of a real frame where the 2D batch can be read: a GUI point, an end of the 2D or of the models, or the
-// frame's end.
-struct Seen
-{
-    BatchHandOff handOff{};
-    std::vector<DrawnVertex> art;
-};
-
-// The quads that are no text: a real frame draws its texts as markers, a piece's harness as the fake letters.
-std::vector<DrawnVertex> ArtOf(std::vector<DrawnVertex> vertices)
-{
-    std::erase_if(vertices, [](const DrawnVertex& vertex) { return vertex.texture.find("text") != std::string::npos; });
-    return vertices;
-}
 
 // The states drawn in a real frame too.
 constexpr std::array<std::string_view, 8> FrameStates{
@@ -101,89 +74,13 @@ const SiegeState& StateNamed(std::string_view name)
     return Client::Tests::SiegeStates().front();
 }
 
-// Around the scene's own port: which of a real frame's points the documents added, and how many points of the others
-// came before the piece's first layer was shown.
-class WatchedPorts
-{
-public:
-    WatchedPorts(Client::CastleSiege::CastleSiegeState& castle, std::vector<Client::CastleSiege::SiegeLayer> layers,
-                 const std::vector<Seen>& seen)
-        : m_castle(castle), m_inner(castle.siegePorts), m_added()
-    {
-        m_ports.show = [this, &seen, layers = std::move(layers)](Client::CastleSiege::SiegeLayer layer,
-                                                                 const Client::CastleSiege::SiegeViews& views)
-        {
-            const std::size_t from = seen.size();
-            if (!layers.empty() && layer == layers.front() && !m_before)
-                m_before = from - m_added.size();
-            const bool shown = m_inner != nullptr && m_inner->show(layer, views);
-            for (std::size_t at = from; at < seen.size(); ++at)
-                m_added.push_back(at);
-            return shown;
-        };
-        m_castle.siegePorts = &m_ports;
-    }
-    ~WatchedPorts()
-    {
-        m_castle.siegePorts = m_inner;
-    }
-    WatchedPorts(const WatchedPorts&) = delete;
-    WatchedPorts& operator=(const WatchedPorts&) = delete;
-    WatchedPorts(WatchedPorts&&) = delete;
-    WatchedPorts& operator=(WatchedPorts&&) = delete;
-
-    // The points that were there without the documents.
-    [[nodiscard]] std::vector<Seen> Others(const std::vector<Seen>& seen) const
-    {
-        std::vector<Seen> others;
-        for (std::size_t at = 0; at < seen.size(); ++at)
-        {
-            if (std::ranges::find(m_added, at) == m_added.end())
-                others.push_back(seen[at]);
-        }
-        return others;
-    }
-    [[nodiscard]] std::optional<std::size_t> Before() const
-    {
-        return m_before;
-    }
-
-private:
-    Client::CastleSiege::CastleSiegeState& m_castle;
-    const Client::CastleSiege::SiegePorts* m_inner;
-    Client::CastleSiege::SiegePorts m_ports;
-    std::vector<std::size_t> m_added;
-    std::optional<std::size_t> m_before;
-};
-
-// The skill's tooltip was asked with the bar's quads already in the batch; the bar is a document's now, so this batch
-// has none (test_siege_battle_ui holds that the tooltip comes after the bar). Each played line takes the recorded
-// number after its own zero is checked.
-void TakeTheRecordedQuadsAtTheTooltip(std::vector<std::string>& after)
-{
-    constexpr std::string_view None = " quads=0 ";
-    const std::vector<std::string> recorded = Client::Tests::ReadLines(DataOf("after.txt"));
-    for (std::string& line : after)
-    {
-        if (line.find(" tooltip=") == std::string::npos)
-            continue;
-        const std::string state = line.substr(0, line.find(" rand="));
-        const auto one = std::ranges::find_if(recorded, [&state](const std::string& each)
-                                              { return each.starts_with(state + " rand="); });
-        const std::size_t at = line.find(None);
-        ASSERT_TRUE(one != recorded.end() && at != std::string::npos) << line;
-        const std::size_t from = one->find(" quads=");
-        line.replace(at, None.size(), one->substr(from, one->find(' ', from + 1) - from + 1));
-    }
-}
-
 class SiegeRecordingTest : public SiegeScene
 {
 protected:
-    // One real frame with `name`'s piece: the piece's quads are in it as the harness draws them, one after another, and
-    // the batch before and after them is what the frame held.
-    void PlayTheFrame(std::string_view name, Client::Core::PixelSize screen, std::vector<RecordedCase>& handOffs)
+    // A real frame asks the siege's documents for `name`'s piece, by its first layer.
+    void ExpectTheFrameShows(std::string_view name, Client::Core::PixelSize screen)
     {
+        SCOPED_TRACE(std::format("{} on {} x {}", name, screen.width, screen.height));
         m_target.SetScreen(screen);
         m_gui->Resize(screen);
         ShownOn(screen);
@@ -196,70 +93,37 @@ protected:
         };
         open();
         const SiegeDrawn piece = DrawThePiece(state.piece, screen);
-        // The piece is its document's: its own batch draws none of it.
-        ASSERT_TRUE(ArtOf(piece.vertices).empty()) << name;
+        ASSERT_FALSE(piece.shown.layers.empty());
         open();
-        std::vector<Seen> seen;
-        const Client::Tests::FakeTextureStore none;
-        const auto look = [this, &seen, &none]
-        {
-            seen.push_back({.handOff = Client::Tests::HandOffOf(m_target.Sprites()),
-                            .art = ArtOf(Client::Tests::VerticesOf(
-                                m_target.Sprites(), [&none](std::optional<Client::Render::TextureSlot> slot)
-                                { return Client::Tests::InventoryTextureName(none, slot); }))});
-        };
-        const auto gui = m_target.onGui;
-        m_target.onGui = [&look, &gui](const Client::Render::GuiDrawList& list)
-        {
-            look();
-            gui(list);
-        };
-        m_target.onFlush = [&look](const Client::Render::SpriteBatch&) { look(); };
-        m_target.onFlushModels = [&look](const Client::Render::SpriteBatch&) { look(); };
-        // A document's piece is where its port is asked to show it: the points from there on come after it.
-        const WatchedPorts watched(MutableWorld().States().castleSiege, piece.shown.layers, seen);
+        Client::CastleSiege::CastleSiegeState& castle = MutableWorld().States().castleSiege;
+        const Client::CastleSiege::SiegePorts* const own = castle.siegePorts;
+        ASSERT_NE(own, nullptr);
+        std::vector<Client::CastleSiege::SiegeLayer> layers;
+        const Client::CastleSiege::SiegePorts watched{
+            .show = [&layers, own](Client::CastleSiege::SiegeLayer layer, const Client::CastleSiege::SiegeViews& views)
+            {
+                layers.push_back(layer);
+                return own->show(layer, views);
+            }};
+        castle.siegePorts = &watched;
         Run("real-frame");
-        look();
-        m_target.onGui = gui;
-        m_target.onFlush = nullptr;
-        m_target.onFlushModels = nullptr;
-        seen = watched.Others(seen);
-        const std::optional<std::size_t> before = watched.Before();
-        ASSERT_TRUE(before.has_value()) << name << ": the frame does not show the piece";
-        ASSERT_GE(*before, 1U) << name;
-        ASSERT_LT(*before, seen.size()) << name;
-        const auto previous = seen.begin() + static_cast<std::ptrdiff_t>(*before - 1);
-        const auto found = seen.begin() + static_cast<std::ptrdiff_t>(*before);
-        const std::string label(name);
-        handOffs.push_back({.name = "before frame " + label, .screen = screen, .handOff = previous->handOff});
-        handOffs.push_back({.name = "after frame " + label, .screen = screen, .handOff = found->handOff});
+        castle.siegePorts = own;
+        EXPECT_NE(std::ranges::find(layers, piece.shown.layers.front()), layers.end());
         // A choice made at this screen's size is in the frame.
         open();
-        SCOPED_TRACE(std::string(name));
         EXPECT_EQ(MutableWorld().CastleFlags().siegeActive,
-                  name.ends_with("-con-asedio") || name == "reloj-1h05" || name.starts_with("a-mano-skill"))
-            << name;
-        const Client::Tests::SiegeSeams seams = SeamsOfTheHud(state.piece, screen);
-        handOffs.push_back({.name = "in stage " + label, .screen = screen, .handOff = seams.in});
-        handOffs.push_back({.name = "out stage " + label, .screen = screen, .handOff = seams.out});
-        if (seams.next)
-            handOffs.push_back({.name = "next stage " + label, .screen = screen, .handOff = *seams.next});
-        // The state's own hand-off is the stage's.
-        open();
-        EXPECT_EQ(DrawThePiece(state.piece, screen).out, seams.out) << name;
+                  name.ends_with("-con-asedio") || name == "reloj-1h05" || name.starts_with("a-mano-skill"));
         if (state.piece == Client::Tests::SiegePiece::Controls && state.name.starts_with("arma"))
         {
-            open();
             EXPECT_EQ(MutableWorld().States().castleSiege.siegeBattleUi.weaponChoice, 1) << "the click missed";
         }
     }
 };
 
-// Every state's quads, hand-off and leftovers are the recorded.
+// Every state's quads and leftovers are the recorded.
 TEST_F(SiegeRecordingTest, TheRecordedBattleIsTodays)
 {
     std::vector<RecordedCase> quads;
-    std::vector<RecordedCase> handOffs;
     std::vector<std::string> after;
     for (const SiegeState& state : Client::Tests::SiegeStates())
     {
@@ -268,15 +132,14 @@ TEST_F(SiegeRecordingTest, TheRecordedBattleIsTodays)
             state.open(*this);
             ASSERT_FALSE(HasFailure()) << state.name;
             const SiegeDrawn drawn = DrawThePiece(state.piece, screen);
-            quads.push_back({.name = state.name, .screen = screen, .vertices = drawn.vertices, .handOff = drawn.out});
-            handOffs.push_back({.name = "out " + state.name, .screen = screen, .handOff = drawn.out});
+            quads.push_back({.name = state.name, .screen = screen, .vertices = drawn.vertices});
             after.push_back(std::format("{} {}x{} {}", state.name, screen.width, screen.height, drawn.after));
         }
     }
     for (const std::string_view name : FrameStates)
     {
         for (const Client::Core::PixelSize screen : Screens)
-            ASSERT_NO_FATAL_FAILURE(PlayTheFrame(name, screen, handOffs));
+            ASSERT_NO_FATAL_FAILURE(ExpectTheFrameShows(name, screen));
     }
     // Every piece's quads are its document's (test_season1_siege):
     // here they draw none.
@@ -289,9 +152,6 @@ TEST_F(SiegeRecordingTest, TheRecordedBattleIsTodays)
     }
     for (const std::string& differ : Client::Tests::CompareOrRecord(DataOf("quads.txt"), quads, QuadsHeader))
         ADD_FAILURE() << differ;
-    for (const std::string& differ : Client::Tests::CompareOrRecord(DataOf("handoff.txt"), handOffs, HandOffHeader))
-        ADD_FAILURE() << differ;
-    ASSERT_NO_FATAL_FAILURE(TakeTheRecordedQuadsAtTheTooltip(after));
     for (const std::string& differ : Client::Tests::CompareOrRecord(DataOf("after.txt"), after, AfterHeader))
         ADD_FAILURE() << differ;
 }
@@ -310,12 +170,13 @@ TEST_F(SiegeRecordingTest, TheWeaponAndTheMinimapDrawWithTheRecordedBlend)
                 std::ranges::find_if(recorded, [name, screen](const RecordedCase& one)
                                      { return one.name == "in stage " + std::string(name) && one.screen == screen; });
             ASSERT_NE(in, recorded.end());
+            ASSERT_TRUE(in->paint.has_value());
             const SiegeState& state = StateNamed(name);
             state.open(*this);
-            const Client::Tests::SiegeSeams seams = SeamsOfTheHud(state.piece, screen);
+            const Client::Tests::HeldSiegeViews shown = ShownInTheHud(screen);
             const bool weapon = state.piece == Client::Tests::SiegePiece::Controls;
-            const std::string& blend = weapon ? seams.shown.weapon.blend : seams.shown.panel.blend;
-            EXPECT_EQ(blend, in->handOff.blend == Client::Render::BlendMode::Opaque ? "opaque" : "alpha");
+            const std::string& blend = weapon ? shown.weapon.blend : shown.panel.blend;
+            EXPECT_EQ(blend, in->paint->blend == Client::Render::BlendMode::Opaque ? "opaque" : "alpha");
             blends.push_back(blend);
         }
     }

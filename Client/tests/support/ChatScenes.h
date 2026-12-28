@@ -190,14 +190,11 @@ struct ChatState
 // its scene and size did, with what the draw wrote besides; one with `sameAs` drew and handed over what that one did.
 void ExpectNoTwinStates(std::span<const ChatState> states, const std::filesystem::path& data);
 
-// What a state's drawing gave and left: the batch's vertices (empty: the documents draw), the batch's state it left,
-// and what the frame writes besides.
+// What a state's drawing gave and left: the batch's vertices (empty: the documents draw) and what the frame writes
+// besides.
 struct DrawnChat
 {
-    // The vertices, and in `handOff` what the batch holds when the next ported piece starts ("out").
     RecordedCase drawn;
-    // What the batch holds when the piece starts ("in"); none for the messages, which set their own state first.
-    std::optional<BatchHandOff> in;
     // The line of what the draw wrote, read when the next ported piece starts: the rand(), the DC's font and colors,
     // 0x77f31b8 and 0x77f31bc, the blink counters, the log's frame and the rows' widths, and the bytes (hex) of each
     // text the piece drew, in draw order.
@@ -211,9 +208,9 @@ struct DrawnChat
 
 // A message area's script on a scene without the front end's own frames (which need the loaded world's models): a
 // text, a chat line, an error and two notices arriving, the clocks running out (StepTheMessageClocks), the blinks and
-// the hover swap. A line for each frame, and the batch's state each left.
+// the hover swap. A line for each frame.
 [[nodiscard]] std::vector<std::string> MessagesScript(ChatWhere where, Core::PixelSize screen,
-                                                      const Tables::GameData& data, std::vector<std::string>& handOffs,
+                                                      const Tables::GameData& data,
                                                       const std::function<void(ChatScene&)>& prepare = {},
                                                       const std::function<std::vector<DrawnVertex>()>& drawnBy = {});
 
@@ -243,9 +240,6 @@ public:
 struct HudSeam
 {
     bool seen = false;
-    // The frame's batch, for the seam stage 21 runs from.
-    std::optional<Render::SpriteBatch> batch;
-    BatchHandOff handOff{};
     std::string after;
 };
 
@@ -256,10 +250,6 @@ struct HudSeams
     HudSeam barBackground;
     HudSeam inputOut;
 };
-
-// What stage 21 (Events::Crywolf::DrawTheCrywolfInterface) leaves of `before` in `state`'s world: the input's "in".
-[[nodiscard]] BatchHandOff TheCrywolfInterfaceLeaves(const ChatState& state, Core::PixelSize screen,
-                                                     const Tables::GameData& data, const Render::SpriteBatch& before);
 
 // Wraps the duel score's port (stage 14 of the HUD's frame, called even with no duel on) in `world`: it calls `seen`
 // with the batch and then the port that was there, and puts it back when it goes.

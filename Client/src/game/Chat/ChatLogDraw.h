@@ -1,5 +1,6 @@
 #pragma once
 
+#include "Core/PixelSize.h"
 #include "Chat/ChatViews.h"
 #include "GameApi.h"
 #include "Tables/TextTable.h"
@@ -9,11 +10,6 @@
 #include "Ui/ChatLog.h"
 
 #include <cstdint>
-
-namespace Client::Render
-{
-class SpriteBatch;
-}
 
 namespace Client::Render::Text
 {
@@ -30,10 +26,11 @@ class StepTime;
 // lines (0x45cbb0) and the buttons (0x45d420), all in 640 × 480.
 namespace Client::Chat
 {
-// What the draw uses and leaves: the batch, the texts, the DC's font (0x57634f4) and the colors of 0x465950.
+// What the fill uses and leaves: the screen its measures take, the measure, the DC's font (0x57634f4) and the colors of
+// 0x465950.
 struct ChatLogDrawContext
 {
-    Render::SpriteBatch& sprites;
+    Core::PixelSize screen;
     const Render::Text::ITextMeasure& measure;
     Render::Text::FontKind& dcFont;
     // 0x6c8e5c and 0x6c8e64.
@@ -67,9 +64,4 @@ struct ChatLogDrawView
 [[nodiscard]] GAME_API ChatLogView FillTheChatLog(const Ui::ChatLogState& log, Ui::ChatLogFrame& frame,
                                                   Ui::ChatModes modes, const ChatLogDrawContext& context,
                                                   const ChatLogDrawView& view);
-
-// What the ported drawing left of the batch after the log and after the input, for the ported piece that follows their
-// documents: the colour, the blend, the alpha test and the texture switch. Called before the document is drawn.
-GAME_API void LeaveTheLogBatch(const ChatLogView& view, Render::SpriteBatch& sprites);
-GAME_API void LeaveTheInputBatch(const ChatInputView& view, Render::SpriteBatch& sprites);
 } // namespace Client::Chat

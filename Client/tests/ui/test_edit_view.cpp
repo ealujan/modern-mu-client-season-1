@@ -75,7 +75,7 @@ protected:
     OldWindowDrawContext context()
     {
         return OldWindowDrawContext{
-            .sprites = m_sprites, .measure = m_text, .dcFont = m_dcFont, .textColors = m_colors};
+            .screen = m_sprites.Screen(), .measure = m_text, .dcFont = m_dcFont, .textColors = m_colors};
     }
 
     Render::SpriteBatch m_sprites;

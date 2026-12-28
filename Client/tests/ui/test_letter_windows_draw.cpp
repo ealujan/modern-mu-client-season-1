@@ -267,7 +267,7 @@ protected:
     OldWindowDrawContext Context()
     {
         return OldWindowDrawContext{
-            .sprites = m_sprites, .measure = m_text, .dcFont = m_dcFont, .textColors = m_colors};
+            .screen = m_sprites.Screen(), .measure = m_text, .dcFont = m_dcFont, .textColors = m_colors};
     }
 
     // 0x490390 with the friends window open.

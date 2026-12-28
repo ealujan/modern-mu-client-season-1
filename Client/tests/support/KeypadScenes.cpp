@@ -9,7 +9,6 @@
 #include "Kernel/WarehouseLock.h"
 #include "Kernel/WorldState.h"
 #include "Npc/NpcWindowState.h"
-#include "Render/SpriteVertex.h"
 #include "Render/TextureSlot.h"
 #include "Session/RuntimeStates.h"
 #include "Ui/GameHudContext.h"
@@ -120,14 +119,11 @@ std::vector<KeypadState> KeypadStates()
 KeypadDrawing DrawTheKeypadState(const Tables::GameData& data, const KeypadState& state, Core::PixelSize screen)
 {
     ShopScene scene(data, screen);
-    scene.sprites.SetColor(Render::Color{1.0f, 1.0f, 1.0f, 1.0f});
     state.setUp(scene);
     Ui::GameHudContext context = ShopContextOf(scene);
     KeypadDrawing drawing;
-    drawing.in = HandOffOf(scene.sprites);
     const auto drawn = Warehouse::DrawTheKeypad(context, scene.world.States().npcWindows);
     EXPECT_TRUE(drawn.HasValue()) << state.name << ": " << drawn.Error();
-    drawing.out = HandOffOf(scene.sprites);
     drawing.vertices = VerticesOf(scene.sprites, [&scene](std::optional<Render::TextureSlot> slot)
                                   { return InventoryTextureName(scene.store, slot); });
     const auto& typed = scene.world.WarehouseLock().typedNumber;

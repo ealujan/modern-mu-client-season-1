@@ -3,7 +3,6 @@
 #include "Core/Expected.h"
 #include "Math/X87.h"
 #include "Render/PackedColor.h"
-#include "Render/SpriteBatch.h"
 #include "Render/Text/IGlyphRasterizer.h"
 #include "Render/Text/TextStyle.h"
 #include "Ui/ChatLog.h"
@@ -184,8 +183,8 @@ ChatLineView FillTheChatLine(const Ui::OldWindowDrawContext& context, const Ui::
         ChatNameColors(line.kind, context.textColors);
         const std::string name = line.name + std::string(NameEnd);
         shown.name = TextOfTheDc(context, list.base.x + ChatNameX, y, name);
-        nameWidth = Truncate(static_cast<double>(context.measure.Measure(context.dcFont, name).width) /
-                             RatioX(context.sprites.Screen()));
+        nameWidth =
+            Truncate(static_cast<double>(context.measure.Measure(context.dcFont, name).width) / RatioX(context.screen));
     }
     ChatTextColors(line.kind, context.textColors);
     if (view.chatPlacement == 1 && (Render::BitsOf(context.textColors.background) & BackgroundColorMask) == 0)
@@ -256,7 +255,7 @@ Core::Expected<std::string, std::string> TextOfTheChatRow(const Ui::OldWindow* c
         return closed;
     const std::size_t skip = token.starts_with(closed) ? closed.size() + chatting.size() : chatting.size();
     auto wrapped = Ui::WrapByWidth(token.substr(std::min(skip, token.size())), context.measure, context.dcFont,
-                                   context.sprites.Screen(), window.base.width - ChatTextCut, 1, 0);
+                                   context.screen, window.base.width - ChatTextCut, 1, 0);
     if (!wrapped.HasValue())
         return Core::Unexpected(std::move(wrapped).Error());
     return wrapped.Value().lines.empty() ? std::string() : wrapped.Value().lines.front();
@@ -371,8 +370,7 @@ void FillTheBodyLines(const Ui::OldWindowDrawContext& context, Ui::OldLetterPart
 // whatever font it has at that moment.
 Ui::OldWindowMeasure MeasureOfTheDraw(const Ui::OldWindowDrawContext& context)
 {
-    return Ui::OldWindowMeasure{
-        .measure = context.measure, .dcFont = context.dcFont, .screen = context.sprites.Screen()};
+    return Ui::OldWindowMeasure{.measure = context.measure, .dcFont = context.dcFont, .screen = context.screen};
 }
 } // namespace
 
@@ -578,7 +576,7 @@ Core::Expected<WindowListView, std::string> FillTheWindowList(Ui::OldWindowManag
     if (list.rowHeight == 0.0f)
     {
         const Render::Text::TextExtent extent = context.measure.Measure(context.dcFont, EmptyTextMeasure);
-        list.rowHeight = static_cast<float>(static_cast<double>(extent.height) / RatioY(context.sprites.Screen()));
+        list.rowHeight = static_cast<float>(static_cast<double>(extent.height) / RatioY(context.screen));
     }
     const double blink = static_cast<double>(list.blink) + static_cast<double>(list.blinkStep);
     list.blink = static_cast<float>(blink);

@@ -229,7 +229,6 @@ public:
         guiTextQuads.clear();
         guiArtQuads.clear();
         guiQuads.clear();
-        handOffAtTheFirstGuiFlush.reset();
         m_afterTheScene.clear();
         m_pieces.clear();
         m_mark.reset();
@@ -262,10 +261,6 @@ public:
     std::vector<DrawnVertex> guiArtQuads;
     // The vertices of all the documents' pieces, art and texts, the art named by its slot (cleared with each frame).
     std::vector<DrawnVertex> guiQuads;
-    // What the sprites' batch held at the sprite flush right before the frame's first GUI list was drawn (cleared with
-    // each frame): in the selection, the batch the balloons' document comes into.
-    std::optional<BatchHandOff> handOffAtTheFirstGuiFlush;
-
     // The texts the frame drew into the batch, in order. The GUI's (the options panel's) stay out: its letters are the
     // panel's, recorded with its own tests.
     [[nodiscard]] std::vector<std::string> Texts() const
@@ -282,18 +277,17 @@ public:
     // What the frame drew after the scene's end.
     [[nodiscard]] RecordedCase After(std::string_view name) const
     {
-        return RecordedCase{
-            .name = std::string(name), .screen = m_screen, .vertices = m_afterTheScene, .handOff = m_handOff};
+        return RecordedCase{.name = std::string(name), .screen = m_screen, .vertices = m_afterTheScene};
     }
     // The documents' texts the frame drew, named by their letters.
     [[nodiscard]] RecordedCase GuiTexts(std::string_view name) const
     {
-        return RecordedCase{.name = std::string(name), .screen = m_screen, .vertices = guiTextQuads, .handOff = {}};
+        return RecordedCase{.name = std::string(name), .screen = m_screen, .vertices = guiTextQuads};
     }
     // The documents' quads the frame drew, art and texts.
     [[nodiscard]] RecordedCase GuiQuads(std::string_view name) const
     {
-        return RecordedCase{.name = std::string(name), .screen = m_screen, .vertices = guiQuads, .handOff = {}};
+        return RecordedCase{.name = std::string(name), .screen = m_screen, .vertices = guiQuads};
     }
     // What each flush of the frame took, one case each.
     [[nodiscard]] std::vector<RecordedCase> Pieces(std::string_view name) const
@@ -326,15 +320,12 @@ private:
         if (first < all.size())
             piece.assign(all.begin() + static_cast<std::ptrdiff_t>(first), all.end());
         m_afterTheScene.insert(m_afterTheScene.end(), piece.begin(), piece.end());
-        m_handOff = HandOffOf(m_sprites);
-        m_pieces.push_back(
-            RecordedCase{.name = {}, .screen = m_screen, .vertices = std::move(piece), .handOff = m_handOff});
+        m_pieces.push_back(RecordedCase{.name = {}, .screen = m_screen, .vertices = std::move(piece)});
         m_mark = m_mark ? std::optional<std::size_t>(0) : std::nullopt;
     }
 
     void FlushSprites()
     {
-        m_handOffAtTheLastSpriteFlush = HandOffOf(m_sprites);
         if (m_mark)
             TakeTheBatch();
         m_sprites.Restart();
@@ -350,8 +341,6 @@ private:
     }
     void FlushGui()
     {
-        if (!handOffAtTheFirstGuiFlush)
-            handOffAtTheFirstGuiFlush = m_handOffAtTheLastSpriteFlush;
         if (noteGuiTexts)
             noteGuiTexts(m_gui, m_texts);
         m_gui.ClearCommands();
@@ -388,8 +377,6 @@ private:
     std::optional<std::size_t> m_mark;
     std::vector<DrawnVertex> m_afterTheScene;
     std::vector<RecordedCase> m_pieces;
-    BatchHandOff m_handOff;
-    BatchHandOff m_handOffAtTheLastSpriteFlush;
 };
 
 const char* NameOfTheWindow(const Ui::NewUiWindow* window, const Scenes::LoginScene::Windows& login)
@@ -916,11 +903,6 @@ void FrontEndScene::SendTheLeftButton(bool down)
 {
     Send({.kind = down ? Input::InputEvent::Kind::ButtonDown : Input::InputEvent::Kind::ButtonUp,
           .button = Input::MouseButton::Left});
-}
-
-std::optional<BatchHandOff> FrontEndScene::HandOffAtTheFirstGuiFlush() const
-{
-    return m_owned->target.handOffAtTheFirstGuiFlush;
 }
 
 RecordedCase FrontEndScene::GuiQuads(std::string_view name)

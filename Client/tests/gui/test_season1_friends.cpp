@@ -33,8 +33,8 @@
 #include <vector>
 
 // season1's old window documents against the ported drawing (social Task 8): each window, drawn by the walk with the
-// documents as `show`, gives the quads the ported drawing gave, with the colors, the art and the blends, and leaves the
-// batch as it did, as recorded before the drawing was deleted (data/friends/quads.txt and handoff.txt).
+// documents as `show`, gives the quads the ported drawing gave, with the colors, the art and the blends, as recorded
+// before the drawing was deleted (data/friends/quads.txt).
 namespace Client::GameGui
 {
 namespace
@@ -176,9 +176,6 @@ protected:
                 const std::vector<Tests::DrawnVertex> piece(drawn.vertices.begin() + static_cast<std::ptrdiff_t>(from),
                                                             drawn.vertices.begin() + static_cast<std::ptrdiff_t>(to));
                 Tests::ExpectTheSameVertices(piece, recorded[part]->vertices);
-                const Tests::BatchHandOff left =
-                    part < drawn.cuts.size() ? drawn.cuts[part].handOff : Tests::HandOffOf(scene.sprites);
-                EXPECT_EQ(left, recorded[part]->handOff) << "part " << part;
                 from = to;
             }
             Tests::ExpectNoWarning(documents.documents.sink);
@@ -443,34 +440,6 @@ TEST_F(Season1FriendsTest, APortraitSitsBetweenItsWindowAndTheNext)
     EXPECT_FALSE(tail.empty());
     EXPECT_GT(TextsOf(tail).size(), 0U);
     EXPECT_NE(TextsOf(head), TextsOf(tail));
-}
-
-// What the next ported piece finds: after each window state the batch is as the recording says, at each portrait cut
-// and at the end (the old windows, the window list, and the icons that leave it alone).
-TEST_F(Season1FriendsTest, TheNextPortedPieceGetsTheSameState)
-{
-    std::size_t withCuts = 0;
-    for (const Core::PixelSize screen : Tests::FriendScreens)
-    {
-        for (const FriendCase& state : Tests::FriendStates())
-        {
-            if (state.piece != Tests::FriendPiece::Windows)
-                continue;
-            SCOPED_TRACE(Key(screen, state.name));
-            Tests::FriendScene scene(m_data, screen);
-            state.setUp(scene);
-            Tests::FriendDocuments documents(screen);
-            ASSERT_TRUE(documents.Opened());
-            const Tests::FriendDocuments::Drawn drawn = documents.DrawTheWindows(scene, *m_art);
-            const std::vector<const RecordedCase*> recorded = RecordedOf(state, screen, drawn.cuts.size() + 1);
-            ASSERT_EQ(recorded.size(), drawn.cuts.size() + 1);
-            for (std::size_t cut = 0; cut < drawn.cuts.size(); ++cut)
-                EXPECT_EQ(drawn.cuts[cut].handOff, recorded[cut]->handOff) << "cut " << cut;
-            EXPECT_EQ(Tests::HandOffOf(scene.sprites), recorded.back()->handOff);
-            withCuts += drawn.cuts.empty() ? 0U : 1U;
-        }
-    }
-    EXPECT_GT(withCuts, 0U);
 }
 
 // The fields take typing and keys as the game's EDITs did (the add box's, and the letter's three): what is typed shows

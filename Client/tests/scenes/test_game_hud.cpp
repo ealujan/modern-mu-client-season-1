@@ -3,6 +3,7 @@
 #include "Events/EventNoticeView.h"
 #include "Hud/TradeView.h"
 #include "Hud/GameHud.h"
+#include "Hud/WorldSands.h"
 #include "Hud/HeroNoticesView.h"
 #include "Hud/PersonalShopView.h"
 #include <functional>
@@ -613,6 +614,9 @@ protected:
         return HudWith(context);
     }
 
+    // The context of the last frame drawn, for a port that asks where its piece lies while it is drawn.
+    const GameHudContext* drawing = nullptr;
+
     // Hud() with the test's own `notices.show`.
     Client::Core::Expected<void, std::string> HudKeepingTheNoticesPort()
     {
@@ -645,6 +649,8 @@ protected:
         { shownBubbles = view; };
         shopSigns.show = [this](const Client::PersonalShop::ShopSignsView& view) { shownSigns = view; };
         states.shopSigns = &shopSigns;
+        drawing = &context;
+        Client::Hud::DrawTheSands(sprites, context);
         return Client::Hud::DrawTheHud(context, states);
     }
 
@@ -2630,7 +2636,7 @@ TEST_F(GameHudTest, At75PercentTheStatusIconsStayOnTheScreensTop)
     {
         if (layer != Client::Hud::HeroNoticeLayer::Icons)
             return;
-        on = sprites.ActiveCanvas();
+        on = drawing->canvas;
         shownNotices.insert_or_assign(layer, view);
     };
     {
@@ -2657,7 +2663,7 @@ TEST_F(GameHudTest, At75PercentTheArrowsCountStaysOnTheScreensTop)
     {
         if (layer != Client::Hud::HeroNoticeLayer::Warnings)
             return;
-        on = sprites.ActiveCanvas();
+        on = drawing->canvas;
         shownNotices.insert_or_assign(layer, view);
     };
     {

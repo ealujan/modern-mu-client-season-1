@@ -12,7 +12,6 @@
 #include "Kernel/WindowLayouts.h"
 #include "Kernel/WorldState.h"
 #include "Render/CanvasTransform.h"
-#include "Render/SpriteBatch.h"
 #include "Render/Text/FontSet.h"
 #include "Render/Text/TextStyle.h"
 #include "Render/TextureSlot.h"
@@ -55,7 +54,6 @@ namespace
 using Client::Hud::TradeView;
 using Client::Kernel::LayoutBox;
 using Client::Kernel::TradeLayout;
-using Client::Tests::BatchHandOff;
 using Client::Tests::ExpectTheSameCells;
 using Client::Tests::MarkedCells;
 using Client::Tests::PieceDrawing;
@@ -109,15 +107,6 @@ void PutText(auto& target, std::string_view text)
     target = {};
     for (std::size_t at = 0; at < text.size() && at + 1 < target.size(); ++at)
         target[at] = static_cast<std::remove_reference_t<decltype(target[0])>>(text[at]);
-}
-
-// A batch as no frame hands it over: a color, opaque, without alpha test or texture.
-void LeaveAnotherBatch(Client::Render::SpriteBatch& sprites)
-{
-    sprites.SetColor({0.5f, 0.25f, 0.125f, 1.0f});
-    sprites.SetBlend(Client::Render::BlendMode::Opaque);
-    sprites.ColorQuad(0.0f, 0.0f, 1.0f, 1.0f);
-    sprites.Restart();
 }
 
 void OpenTheTrade(ShopScene& scene)
@@ -399,14 +388,11 @@ TEST_F(TradeViewTest, EachStateFillsItsView)
     EXPECT_EQ(changed, changes.size());
 }
 
-// The recorded after.txt (rand(), the DC, the corners, the mouse) and "out" hand-off of each state, with a port that
-// draws nothing: what is left is the fill's.
+// The recorded after.txt (rand(), the DC, the corners, the mouse) of each state, with a port that draws nothing: what
+// is left is the fill's.
 TEST_F(TradeViewTest, TheFillLeavesWhatTheDrawingLeft)
 {
     const std::vector<std::string> after = RecordedLines(DataOf("after.txt"));
-    std::map<std::string, BatchHandOff> handOffs;
-    for (const RecordedCase& seam : Client::Tests::ReadRecordedCases(DataOf("handoff.txt")))
-        handOffs.emplace(std::format("{}x{} {}", seam.screen.width, seam.screen.height, seam.name), seam.handOff);
     std::size_t line = 0;
     for (const PieceState& state : Client::Tests::TradeStates(ShopPiece::Trade))
     {
@@ -422,9 +408,6 @@ TEST_F(TradeViewTest, TheFillLeavesWhatTheDrawingLeft)
             const std::string filled =
                 std::format("{} {}x{} {}", state.name, screen.width, screen.height, drawing.after);
             EXPECT_EQ(WithoutTheTexts(filled), WithoutTheTexts(after[line++]));
-            const std::string out = std::format("{}x{} out {}", screen.width, screen.height, state.name);
-            ASSERT_TRUE(handOffs.contains(out));
-            EXPECT_EQ(drawing.out, handOffs.at(out));
         }
     }
     EXPECT_EQ(line, after.size());
@@ -611,32 +594,6 @@ TEST_F(TradeViewTest, TheFillConvertsItsTextsToUtf8)
     EXPECT_EQ(view.lines[0], "L\xC3\xADnea");
     EXPECT_EQ(view.lines[1], "Seg\xC3\xBAn");
     EXPECT_EQ(view.lines[2], "Tambi\xC3\xA9n");
-}
-
-// The batch the trade leaves for the next piece, whatever it came in with: white. It never sets the blend, so the
-// blend, the alpha test and the texture stay as it found them, with a help shown too (its helps are plain texts).
-TEST_F(TradeViewTest, TheWindowLeavesWhiteAndTheBlendItFound)
-{
-    const BatchHandOff left{.color = {1.0f, 1.0f, 1.0f, 1.0f},
-                            .blend = Client::Render::BlendMode::Opaque,
-                            .alphaTest = false,
-                            .texture = false};
-    for (const std::optional<LayoutBox> pointed : {std::optional<LayoutBox>{}, std::optional{TradeLayout{}.ok}})
-    {
-        SCOPED_TRACE(pointed.has_value());
-        ShopScene scene(m_data, Vga);
-        OpenTheTrade(scene);
-        if (pointed.has_value())
-            PointAt(scene, *pointed);
-        std::vector<TradeView> shown;
-        KeepTheViews(scene, shown);
-        LeaveAnotherBatch(scene.sprites);
-
-        DrawOnce(scene);
-
-        EXPECT_EQ(shown.size(), 1u);
-        EXPECT_EQ(Client::Tests::HandOffOf(scene.sprites), left);
-    }
 }
 
 // 0x5e3660 keeps the color in effect for a warning outside its table, from the last cell of the other's grid to the

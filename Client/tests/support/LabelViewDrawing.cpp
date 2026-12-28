@@ -3,6 +3,7 @@
 
 #include "Core/Windows1252BestFit.h"
 #include "Hud/WorldLabelsView.h"
+#include "Render/BlendMode.h"
 #include "Render/CanvasScope.h"
 #include "Render/CanvasTransform.h"
 #include "Render/Frame/ITextDrawer.h"
@@ -62,6 +63,8 @@ void DrawCentered(Render::SpriteBatch& sprites, Render::Frame::ITextDrawer& text
 void DrawNames(Render::SpriteBatch& sprites, Render::Frame::ITextDrawer& text, const WorldNamesView& view)
 {
     const Render::Color left = sprites.CurrentColor();
+    // 0x5bbbc0 turns the blend off before the names.
+    sprites.SetBlend(Render::BlendMode::Opaque);
     if (view.monster.shown)
     {
         sprites.SetColor(White);

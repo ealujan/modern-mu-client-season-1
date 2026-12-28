@@ -944,7 +944,7 @@ Core::Expected<void, std::string> DrawUiItem(Ui::GameHudContext& context, const 
         return {};
     }
     UiItemResources& resources = *context.uiItems;
-    if (auto followed = FollowTheCanvas(resources, context.sprites.ActiveCanvas()); !followed.HasValue())
+    if (auto followed = FollowTheCanvas(resources, context.canvas); !followed.HasValue())
         return followed;
     const Kernel::UnprojectedPoint point =
         Kernel::UnprojectGamePoint(resources.pass.projection, anchor.Value().x, anchor.Value().y);
