@@ -2,6 +2,7 @@
 
 #include "Chat/BubblesView.h"
 #include "Core/Expected.h"
+#include "Core/PixelSize.h"
 #include "GameApi.h"
 #include "Gui/DocumentLayers.h"
 #include "Gui/GuiHost.h"
@@ -33,8 +34,11 @@ inline constexpr std::array<std::string_view, 1> ShopSignsDocuments{"carteles"};
 inline constexpr std::string_view BubblesContractNotes =
     "`bubbles` are the bubbles in draw order, each with its one-line `boxes`, and `places` where each bubble goes, in "
     "the same order. A place's `left` and `top` are pixels of the projected canvas, a box's are pixels from its "
-    "bubble's place: moving the element at the place moves the whole bubble. A box has `width` box columns and `rows` "
-    "rows. With `shop` it is a shop owner's header or title, in bold, "
+    "bubble's place: moving the element at the place moves the whole bubble. The game holds only each box as it draws "
+    "it (`mu-text`'s `boxed` and `clamp-y`), so a place may be past an edge: `heldLeft` and `heldTop` are the place "
+    "with the whole bubble held by the same rule, inside the screen and over the bar, and `rightRoom` the pixels "
+    "between it and the screen's right side, for a plate wider than the game's box. A box has `width` box columns and "
+    "`rows` rows. With `shop` it is a shop owner's header or title, in bold, "
     "lit with `chosen`: `textKind` and `backgroundKind` name the colours of its name, `prefixKind` of text 1104, with "
     "the kinds `cabecera`, `nombre`, `aviso-pk`, `asesino` and `asesino-mayor`. Otherwise `textKind` is `npc`, "
     "`heroe`, "
@@ -51,7 +55,7 @@ inline constexpr std::string_view ShopSignsContractNotes =
     "`asesino-mayor`, lit with `chosen`. `ink` is glColor4f's colour (\"r g b a\") and `mode` the blend (`alpha`, "
     "`opaque` or `additive`) left by what was drawn before the signs.";
 
-// Where a bubble or a sign goes. A list of its own: the heads move in every frame the camera or their owner does, and
+// Where a sign goes. A list of its own: the heads move in every frame the camera or their owner does, and
 // a change of the list the boxes are made from would run every expression of the document again.
 struct HeadPlaceFields
 {
@@ -59,6 +63,18 @@ struct HeadPlaceFields
     int top = 0;
 
     friend bool operator==(const HeadPlaceFields&, const HeadPlaceFields&) = default;
+};
+
+// A bubble's, and where it goes held whole inside the screen, with the pixels that leaves free at its right.
+struct BubblePlaceFields
+{
+    int left = 0;
+    int top = 0;
+    int heldLeft = 0;
+    int heldTop = 0;
+    int rightRoom = 0;
+
+    friend bool operator==(const BubblePlaceFields&, const BubblePlaceFields&) = default;
 };
 
 // One box of a bubble, as the document reads it, at its place from the bubble's.
@@ -113,7 +129,7 @@ struct ShopSignFields
 struct BubblesFields
 {
     std::vector<BubbleFields> bubbles;
-    std::vector<HeadPlaceFields> places;
+    std::vector<BubblePlaceFields> places;
 };
 
 struct ShopSignsFields
@@ -136,7 +152,8 @@ public:
     ~BubblesModel() = default;
 
     [[nodiscard]] Gui::GuiModel& Model();
-    void Fill(const Chat::BubblesView& view);
+    // On a canvas of `screen` pixels.
+    void Fill(const Chat::BubblesView& view, Core::PixelSize screen);
 
 private:
     Gui::GuiModel m_model{std::string(BubblesModelName)};

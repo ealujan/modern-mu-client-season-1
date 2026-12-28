@@ -97,7 +97,8 @@ div, img {
 .elegida .mensaje-texto { color: #fff6dd; }
 
 /* The centred notices share one plate, as wide as the widest. The highlighted ones are steady and the others breathe
-   between two strengths of the gold. */
+   between two strengths of the gold: it is the strength that changes slowly, since a notice that moves up a row takes
+   the element of the one that was there and would start in its color. */
 .avisos { left: 0dp; width: 640dp; text-align: center; }
 .avisos-placa {
     position: static;
@@ -117,8 +118,7 @@ div, img {
     white-space: pre;
     text-align: center;
     font-effect: shadow(0dp 0.6dp #000000d0);
-    transition: color 0.18s;
 }
 .aviso[kind="resaltado"] { color: #fff6dd; }
-.aviso[kind="encendido"] { color: #f0d38a; }
-.aviso[kind="apagado"] { color: #a98a4a; }
+.aviso[kind="encendido"], .aviso[kind="apagado"] { color: #f0d38a; transition: opacity 0.18s; }
+.aviso[kind="apagado"] { opacity: 0.66; }

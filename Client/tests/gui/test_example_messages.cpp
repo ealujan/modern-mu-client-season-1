@@ -328,6 +328,33 @@ TEST_F(ExampleMessagesTest, ABlinkingNoticeBreathesAndAHighlightedOneIsSteady)
     EXPECT_EQ(steady, colorAfter(Settled, "resaltado"));
 }
 
+// The game's notices move up when another comes: none takes the color of the one that was in its place.
+TEST_F(ExampleMessagesTest, ANoticeHasItsOwnColorWhenTheListShifts)
+{
+    constexpr std::array<std::string_view, 3> Kinds{"resaltado", "encendido", "apagado"};
+    const auto messages = Open(FullHdScreen);
+    ASSERT_TRUE(messages->Opened());
+    const auto noticeOf = [](int top, std::string_view kind)
+    { return Ui::NoticeLine{.top = top, .text = "El castillo", .kind = std::string(kind)}; };
+    // Without its strength, which breathes.
+    const auto hueAfter = [&](int frames, std::vector<Ui::NoticeLine> notices)
+    {
+        const glm::vec4 color =
+            DrawFrames(*messages, MessageLayer::Notices, Notices(std::move(notices)), frames).texts.back().color;
+        return color / color.a;
+    };
+    for (const std::string_view first : Kinds)
+    {
+        for (const std::string_view second : Kinds)
+        {
+            SCOPED_TRACE(std::format("{} after {}", second, first));
+            static_cast<void>(hueAfter(Settled, {noticeOf(300, first), noticeOf(313, second)}));
+            const glm::vec4 shifted = hueAfter(1, {noticeOf(300, second)});
+            EXPECT_LT(glm::distance(shifted, hueAfter(Settled, {noticeOf(300, second)})), 0.02f);
+        }
+    }
+}
+
 // A frame with the same messages makes no geometry again.
 TEST_F(ExampleMessagesTest, AFrameWithTheSameMessagesRebuildsNothing)
 {
