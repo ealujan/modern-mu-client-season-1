@@ -75,7 +75,7 @@
 /* What the player types. The caret's color is the selection's too. */
 mu-edit { position: absolute; display: block; caret-color: #f0d38a; }
 #message-field { left: 193dp; top: 422dp; width: 180dp; height: 14dp; }
-#message-edit { left: 0dp; top: 0dp; width: 180dp; height: 14dp; }
+#message-edit { left: 0dp; top: 0dp; width: 178dp; height: 14dp; }
 #whisper-field { left: 376dp; top: 422dp; width: 50dp; height: 14dp; }
 #whisper-edit { left: 0dp; top: 0dp; width: 50dp; height: 14dp; color: #f8dc95; }
 /* The names' rows are as wide as the screen, for each plate to take its name's width. */
