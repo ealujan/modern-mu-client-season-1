@@ -30,7 +30,7 @@
 
 /* In its window the rows are 2 higher, clear of the panel's lower line, and 2 nearer its left edge, short of the bar.
    On a dark panel they need no plate of their own; on a light one, which lets the snow through, they keep it. */
-.en-ventana .mensaje { margin-top: -2dp; padding-left: 5dp; }
+.en-ventana .mensaje { margin-top: -2dp; padding-left: 5dp; padding-right: 12dp; }
 .sin-placa .mensaje { decorator: none; }
 .en-ventana .mensaje-marca { top: 2.5dp; height: 8dp; }
 
