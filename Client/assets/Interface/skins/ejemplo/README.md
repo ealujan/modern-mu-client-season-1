@@ -3,7 +3,8 @@
 Piel de muestra: rediseña la barra de abajo (`barra.rcss`), las ventanas de amigos, el chat y las cartas
 (`amigos.rcss`), el inventario (`inventario.rcss`), las ventanas del personaje (`personaje.rcss`), de misiones
 (`misiones.rcss`) y de mascota (`mascota.rcss`), la del grupo (`grupo.rcss`), la de comandos (`comandos.rcss`)
-y las del gremio (`gremio.rcss`). Las demás ventanas salen de season1.
+y las del gremio (`gremio.rcss`), y los mensajes del juego (`mensajes.rcss` y `chat.rcss`). Las demás ventanas salen de
+season1.
 Las del personaje, de misiones y de mascota van juntas: en tu copia, dejalas o borralas las tres.
 Para hacer la tuya, copiá esta carpeta con otro nombre (`mia`) y probala con `--skin mia`
 (o armá el juego con `-DMU_SKIN=mia`). La guía está en `Client/assets/Interface/README.md`.
@@ -47,6 +48,24 @@ Son palabras de la piel los nombres de las tres pestañas, los de los cargos en 
 cambialas en `gremio.rml`. La línea "Fecha de creación del gremio" no está, porque el juego la escribe sin ninguna
 fecha. El escudo (`gremio-emblema.png`) sale de `export-grupo.js`. Los puntos de la guerra van con la letra del juego:
 cuelgan del borde de arriba de la pantalla, y eso lo hacen solo los elementos `mu-img` y `mu-text`.
+
+Los mensajes del juego son cuatro archivos y comparten `mensajes.rcss`:
+
+- `chat.rml`, el registro del chat. Jugando está fuera de su ventana y se ven solo sus renglones, a la izquierda: ahí
+  salen el "Lorencia Bienvenido" y todo lo demás. En su ventana tiene marco, barra y tres botones (`chat.rcss`);
+- `mensajes.rml`, los mismos renglones en lo alto de la pantalla, con el registro en su ventana o antes de entrar;
+- `avisos-centro.rml`, los avisos del centro, juntos en una sola placa;
+- `marquesina.rml`, el texto que corre sobre la barra.
+
+Cada renglón lleva a la izquierda una marca con el color de su tipo: sistema, susurro, error, grupo, gremio, aviso del
+gremio y charla. Para cambiar un color, buscá su `[kind="…"]` en `mensajes.rcss`: son tres, el de la marca, el de la luz
+que la rodea y el del texto. El alto de un renglón (13 `dp`) y su lugar los pone el juego, y el clic derecho sobre un
+renglón vale en el ancho que midió desde el borde de la pantalla: por eso el texto empieza a solo 7 `dp` de ahí. El
+renglón que está bajo el mouse se prende enseguida y se apaga despacio, y un aviso que titila pasa de un oro al otro sin
+corte: son las líneas `transition` de la hoja. El texto que corre queda con la letra del juego, porque avanza y se corta
+por las columnas de esa letra; el negro de su franja lo da el juego y se va con ella. Las placas y los dos íconos nuevos
+de los botones salen de `export-mensajes.js`. Las placas son blancas y toman el color de la hoja (`image-color`), menos
+`aviso-placa.png` y `marquesina-borde.png`, que ya vienen con el suyo.
 
 Los íconos de las habilidades de la barra también son de la piel, pintados en oro, en tres atlas de 8 celdas por
 fila y 80 × 112 cada una (4 píxeles por `dp`): `habilidades.png` (habilidades 1 a 56, celda = número − 1),
