@@ -19,7 +19,9 @@
 #include <RmlUi/Core/FontMetrics.h>
 #include <RmlUi/Core/ID.h>
 #include <RmlUi/Core/Mesh.h>
+#include <RmlUi/Core/Property.h>
 #include <RmlUi/Core/RenderManager.h>
+#include <RmlUi/Core/StringUtilities.h>
 #include <RmlUi/Core/StyleTypes.h>
 #include <RmlUi/Core/TextShapingContext.h>
 #include <RmlUi/Core/Types.h>
@@ -70,6 +72,13 @@ Rml::Mesh PlateOf(float width, float rows, float fade, Rml::ColourbPremultiplied
             mesh.indices.push_back(first + corner);
     }
     return mesh;
+}
+
+// Rml::ComputedValues::font_family, which RmlUi's DLL does not export.
+Rml::String FamilyOf(Rml::Element& element)
+{
+    const Rml::Property* family = element.GetProperty(Rml::PropertyId::FontFamily);
+    return family != nullptr ? Rml::StringUtilities::ToLower(family->Get<Rml::String>()) : Rml::String();
 }
 } // namespace
 
@@ -174,15 +183,15 @@ MuNames::Key MuNames::KeyOf(const ListedLabel& label)
     return {label.kind, label.font, label.text};
 }
 
-std::vector<MuNames::KindLook> MuNames::Looks(const Render::CanvasTransform& canvas, float rows) const
+std::vector<MuNames::KindLook> MuNames::Looks(const Render::CanvasTransform& canvas, float rows)
 {
     const float em = std::max(1.0f, std::round(rows * m_letters));
     Rml::FontEngineInterface& fonts = *Rml::GetFontEngineInterface();
-    const auto lookOf = [this, &fonts, &canvas, rows, em](const Rml::Element& element)
+    const auto lookOf = [this, &fonts, &canvas, rows, em](Rml::Element& element)
     {
         const Rml::ComputedValues& style = element.GetComputedValues();
-        const auto faceOf = [&fonts, &style, em](Rml::Style::FontWeight weight)
-        { return fonts.GetFontFaceHandle(style.font_family(), style.font_style(), weight, static_cast<int>(em)); };
+        const auto faceOf = [&fonts, &style, em, family = FamilyOf(element)](Rml::Style::FontWeight weight)
+        { return fonts.GetFontFaceHandle(family, style.font_style(), weight, static_cast<int>(em)); };
         return Look{.faces = {faceOf(style.font_weight()), faceOf(Rml::Style::FontWeight::Bold)},
                     .versions = {},
                     .color = style.color(),
@@ -195,7 +204,7 @@ std::vector<MuNames::KindLook> MuNames::Looks(const Render::CanvasTransform& can
     std::vector<KindLook> looks{{.kind = {}, .look = lookOf(*this)}};
     for (int at = 0; at < GetNumChildren(); ++at)
     {
-        const Rml::Element& child = *GetChild(at);
+        Rml::Element& child = *GetChild(at);
         looks.push_back({.kind = child.GetAttribute<Rml::String>("kind", ""), .look = lookOf(child)});
     }
     return looks;
