@@ -3,9 +3,9 @@
 Piel de muestra: rediseña la barra de abajo (`barra.rcss`), las ventanas de amigos, el chat y las cartas
 (`amigos.rcss`), el inventario (`inventario.rcss`), las ventanas del personaje (`personaje.rcss`), de misiones
 (`misiones.rcss`) y de mascota (`mascota.rcss`), la del grupo (`grupo.rcss`), la de comandos (`comandos.rcss`)
-y las del gremio (`gremio.rcss`), los mensajes del juego (`mensajes.rcss` y `chat.rcss`) y los textos sobre el mundo:
-los nombres, los globos y los carteles de tienda (`mundo.rcss`), y los objetos del piso y las barras de vida
-(`etiquetas.rcss`). Los números de daño y las demás ventanas salen de season1.
+y las del gremio (`gremio.rcss`), los mensajes del juego (`mensajes.rcss` y `chat.rcss`), los textos sobre el mundo:
+los nombres, los globos y los carteles de tienda (`mundo.rcss`), los objetos del piso y las barras de vida
+(`etiquetas.rcss`), y el cursor del mouse (`cursor.rcss`). Los números de daño y las demás ventanas salen de season1.
 Las del personaje, de misiones y de mascota van juntas: en tu copia, dejalas o borralas las tres.
 Para hacer la tuya, copiá esta carpeta con otro nombre (`mia`) y probala con `--skin mia`
 (o armá el juego con `-DMU_SKIN=mia`). La guía está en `Client/assets/Interface/README.md`.
@@ -110,6 +110,32 @@ liso, sin PNG, sin sombra en la letra y sin esquinas redondas, y `mu-merge="true
 dibuja el archivo. Una sombra (`font-effect`) o una placa con PNG en cada nombre se notan en los cuadros por segundo. La
 marca del gremio no está sobre la cabeza porque el juego no se la da a estos archivos.
 
+El cursor (`cursor.rml` y `cursor.rcss`) es de acero negro con el filo de oro, una pieza por tipo:
+
+| Tipo | Dibujo |
+| --- | --- |
+| `normal`, `apretado` | una punta; con el botón apretado se achica y su oro se enciende |
+| `no-mover` | la punta con el aro de prohibido al lado |
+| `recoger` | una bolsa de monedas |
+| `hablar` | un globo con tres cuentas que se encienden por turno, en los seis cuadros del juego |
+| `atacar`, `atacar-asedio` | una espada y un hacha de guerra |
+| `apoyarse`, `sentarse` | una columna y un banco |
+| `comandos` | un peón: el jugador que vas a elegir |
+| `reparar`, `reparar-girado`, `reparar-derecho` | un martillo quieto, en el golpe y levantado |
+
+Los dibujos están todos en `cursor.png`, en celdas de 32 × 32 `dp` (128 píxeles): el nombre del tipo es el del pedazo
+(`cursor-atacar`), y `hablar` tiene uno por cuadro (`cursor-hablar0` a `cursor-hablar5`). El clic va a la punta, que en
+todas las celdas está a 7 `dp` del borde izquierdo y a 7 del de arriba: el `margin` de `cursor.rcss` la pone sobre el
+mouse. En lo que no tiene punta (la bolsa, la columna, el banco, el peón) es su primera esquina de arriba a la
+izquierda, y en el martillo, el medio de la cara que golpea. Si cambiás un dibujo, dejá su punta ahí. El cursor no lleva
+ninguna `transition`: tiene que estar donde está el mouse en el mismo cuadro.
+
+La hoja sale de `python docs/superpowers/mockups/skin-ejemplo/cursor.py <tu piel>` (Pillow, numpy y scipy), que toma las
+piezas de la carpeta `cursor` de al lado, las gira, las achica y les pone el borde oscuro, la sombra y, a las que no lo
+traen, el filo de oro. Las piezas las pintó un modelo de imágenes abierto (ver `LICENSE.txt`). Para cambiar una,
+reemplazá su PNG por otro derecho, con la luz de arriba a la izquierda y el fondo transparente; si tu dibujo tiene el
+fondo blanco, `cursor.py --cut <dibujo> <pieza>` se lo saca.
+
 Los íconos de las habilidades de la barra también son de la piel, pintados en oro, en tres atlas de 8 celdas por
 fila y 80 × 112 cada una (4 píxeles por `dp`): `habilidades.png` (habilidades 1 a 56, celda = número − 1),
 `habilidades-2.png` (57 a 80, celda = número − 57) y `habilidades-ordenes.png` (las celdas 0 a 3 son las órdenes 120 a
@@ -139,7 +165,7 @@ Los cuatro íconos del menú (`menu-grupo.png`, `menu-personaje.png`, `menu-inve
 11 × 11 `dp` y ya vienen en oro. Con el mouse encima o con su ventana abierta se dibuja arriba la versión más clara
 (`menu-*-dorado.png`), que sale del mismo `barras.py`.
 
-Letras: LatoLatin, SIL OFL 1.1 (ver `LICENSE.txt`). Salvo las barras y los íconos del menú, los demás PNG son dibujados para esta piel con
+Letras: LatoLatin, SIL OFL 1.1 (ver `LICENSE.txt`). Salvo las barras, los íconos del menú y el cursor, los demás PNG son dibujados para esta piel con
 `docs/superpowers/mockups/skin-ejemplo/export.js`; los del inventario están en `export-inventario.js`.
 Lo que se ve en cada caja vacía del equipo (`inventario-espada.png`, `inventario-casco.png` y las otras nueve) no es un dibujo:
 es la silueta de un objeto del juego, sacada de cómo lo dibuja el cliente, a 4 píxeles por `dp`.
