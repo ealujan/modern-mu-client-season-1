@@ -223,7 +223,7 @@ The plan's Steps 2 and 3 built on it: the base that draws and the options panel.
   `Client/assets/Interface/README.md` is the guide to changing a window. Its character window has the stats' "+" and
   the close button in places of its own: their zones take the clicks there. Its quest and pet windows draw their two
   buttons in that window's foot, and the quest's dialog has its close button under the answers, because the game spends
-  for them any click over the last one.
+  for them any click over the last one. Its party, commands and guild windows have every button in a place of its own.
 - **season1 does not change: what was compared.** The real client's captures, against a `Main` of the base, cover the
   bar's band at rest, the skill, the letter and the friends button with its window open: 100 % at 1024 x 768, and 75,
   100 and 150 % at 1920 x 1080 (54 states, 52 at 0 pixels; the other 2 are the hover on a potion, where two runs of the
