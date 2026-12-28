@@ -16,7 +16,7 @@
 
 // season1's <mu-edit text="..." masked multiline first-column="0" caret-row="0" caret-column="-1" selection-start="0"
 // selection-end="0" black-under row-height="0" visible-lines="0" line-count="0" text-color="ffffffff"
-// background="ff000000" mode="..." canvas="...">: an EDIT as 0x468320 draws it (OldDraw::DrawTheOldEdit), from the
+// background="ff000000" mode="..." canvas="...">: an EDIT as 0x468320 draws it (0x468320), from the
 // game's field state (Ui::EditView). Its box is the EDIT's: its left and top, and its width and height, in reference
 // units. The game keeps the keys, the focus, the caret and the selection; the element only draws.
 //

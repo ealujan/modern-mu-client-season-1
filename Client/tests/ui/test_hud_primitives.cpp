@@ -3,11 +3,8 @@
 #include "Core/PixelSize.h"
 #include "Render/SpriteBatch.h"
 #include "Render/SpriteVertex.h"
-#include "Render/Text/FontSet.h"
-#include "Render/Text/TextStyle.h"
 #include "Render/PackedColor.h"
 #include "support/GaugeDrawing.h"
-#include "support/RecordingTextDrawer.h"
 
 #include <gtest/gtest.h>
 
@@ -15,7 +12,6 @@
 #include <cstddef>
 #include <optional>
 #include <span>
-#include <vector>
 
 using Client::Render::PackedColor;
 
@@ -188,62 +184,5 @@ TEST(HudPrimitivesTest, TheGaugeStaysOnTheScreen)
     sprites.Begin(Screen640);
     Client::Tests::DrawGauge(sprites, 600.0f, 430.0f, 50.0f, 2.0f, 0.0f, false, false);
     ExpectRectangle(sprites, 1, {600.0f, 50.0f, 654.0f, 44.0f});
-}
-
-// 0x554340(100, 200, "abcd") in 640 × 480 with 6 × 13 per letter: the one-point black frame around (98, 197, 28, 17),
-// the background with alpha 0.8 at (99, 198, 26, 15), the white text on transparent and the previous blend.
-TEST(HudPrimitivesTest, TheHelpHasItsFrameAndGivesTheBlendBack)
-{
-    SpriteBatch sprites;
-    sprites.Begin(Screen640);
-    Client::Tests::RecordingTextDrawer text(sprites);
-    sprites.SetBlend(BlendMode::Additive);
-
-    Client::Ui::DrawHelp(sprites, text, 100, 200, "abcd");
-
-    ASSERT_EQ(sprites.Vertices().size(), 6u * 6);
-    ExpectRectangle(sprites, 0, {98.0f, 283.0f, 126.0f, 282.0f});
-    ExpectRectangle(sprites, 1, {98.0f, 283.0f, 99.0f, 266.0f});
-    ExpectRectangle(sprites, 2, {125.0f, 283.0f, 126.0f, 266.0f});
-    ExpectRectangle(sprites, 3, {98.0f, 267.0f, 126.0f, 266.0f});
-    ExpectRectangle(sprites, 4, {99.0f, 282.0f, 125.0f, 267.0f});
-    for (std::size_t i = 0; i < 4; ++i)
-        EXPECT_EQ(sprites.Vertices()[i * 6].color, (Color{0.0f, 0.0f, 0.0f, 1.0f})) << i;
-    EXPECT_EQ(sprites.Vertices()[4 * 6].color, (Color{0.0f, 0.0f, 0.0f, 0.8f}));
-    const auto background = CommandOf(sprites, 4);
-    ASSERT_TRUE(background.has_value());
-    EXPECT_EQ(background->blend, BlendMode::Alpha);
-    EXPECT_EQ(background->texture, std::nullopt);
-
-    // The text comes out white, with the texture on and the alpha test still off from the untextured quads.
-    ASSERT_EQ(text.texts.size(), 1u);
-    EXPECT_EQ(text.texts[0].x, 100);
-    EXPECT_EQ(text.texts[0].y, 200);
-    EXPECT_EQ(text.texts[0].style.font, Client::Render::Text::FontKind::Normal);
-    EXPECT_EQ(text.texts[0].style.colors.text, PackedColor{0xffffffffu});
-    EXPECT_EQ(text.texts[0].style.colors.background, PackedColor{});
-    EXPECT_EQ(sprites.Vertices()[5 * 6].color, Color{});
-    const auto marker = CommandOf(sprites, 5);
-    ASSERT_TRUE(marker.has_value());
-    EXPECT_EQ(marker->texture, Client::Tests::TextMarkerSlot);
-    EXPECT_FALSE(marker->alphaTest);
-    EXPECT_EQ(sprites.Blend(), BlendMode::Additive);
-}
-
-// The text is measured in pixels and the frame goes in 640 × 480: in 1024 × 768, "abcd" measures 24 / 1.6 = 15.
-TEST(HudPrimitivesTest, TheHelpMeasuresInPixels)
-{
-    SpriteBatch sprites;
-    sprites.Begin(Screen1024);
-    Client::Tests::RecordingTextDrawer text(sprites);
-
-    Client::Ui::DrawHelp(sprites, text, 100, 200, "abcd");
-
-    // The background: (99, 198, 15 + 2, 13 / 1.6 + 2), scaled.
-    const Corners background = CornersOf(sprites, 4);
-    EXPECT_NEAR(background.first.x, 99.0f * 1.6f, 1e-4f);
-    EXPECT_NEAR(background.third.x - background.first.x, 17.0f * 1.6f, 1e-4f);
-    EXPECT_NEAR(background.first.y - background.third.y, (13.0f / 1.6f + 2.0f) * 1.6f, 1e-4f);
-    EXPECT_EQ(sprites.Blend(), BlendMode::Alpha);
 }
 } // namespace

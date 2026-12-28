@@ -61,7 +61,7 @@ GAME_API void ScrollTheEdit(OldEdit& edit, std::int32_t lineCount, std::int32_t 
 
 // The caret's row (TextField::Cursor): the last one that starts at it or before. With the caret at a row break, the
 // lower one (*inferred*, P-C217). `lines` are EditLines' for the same text.
-[[nodiscard]] std::int32_t EditCaretLine(const OldEdit& edit, std::span<const std::string_view> lines);
+[[nodiscard]] GAME_API std::int32_t EditCaretLine(const OldEdit& edit, std::span<const std::string_view> lines);
 
 // ES_AUTOVSCROLL: after a text change, the caret's row in view (without `caretLine`, the last one).
 GAME_API void FollowTheEditCaret(OldEdit& edit, std::int32_t lineCount, std::int32_t caretLine = -1);

@@ -28,6 +28,7 @@
 #include "Ui/OldWindowDraw.h"
 #include "Ui/OldWindowDrawParts.h"
 #include "Ui/TextField.h"
+#include "support/PortedOldEdit.h"
 #include "support/CodedLetters.h"
 #include "support/FakeClock.h"
 #include "support/FakeTextureStore.h"
@@ -56,7 +57,8 @@
 #include <vector>
 
 // season1's mu-edit against the ported EDIT (social Task 1): campo.rml, bound to the view Ui::ViewOfTheEdit gives a
-// field, draws the quads OldDraw::DrawTheOldEdit draws for a copy of it, with the colors, the letters and the blends.
+// field, draws the quads the ported DrawTheOldEdit (support/PortedOldEdit.h) draws for a copy of it, with the colors,
+// the letters and the blends.
 namespace Client::Gui
 {
 namespace
@@ -336,7 +338,7 @@ protected:
 
         PortedSide ported(canvas, letterHeight);
         ported.dcFont = m_dcFont;
-        Ui::OldDraw::DrawTheOldEdit(ported.Context(), portedEdit, field.focused);
+        Client::Tests::DrawTheOldEdit(ported.Context(), portedEdit, field.focused);
 
         const auto drawn = Tests::VerticesOf(m_list, NamerOf(m_store));
         auto expected = Tests::VerticesOf(ported.batch, NamerOf(ported.store));
@@ -498,7 +500,7 @@ TEST_P(Season1EditResizeTest, AFieldDrawnBeforeAResizeKeepsItsRowHeight)
     PortedSide before(Tests::HudOf(Xga), LetterHeightAt(Xga));
     static_cast<void>(Ui::ViewOfTheEdit(shownEdit, field.focused, before.Context()));
     PortedSide beforePorted(Tests::HudOf(Xga), LetterHeightAt(Xga));
-    Ui::OldDraw::DrawTheOldEdit(beforePorted.Context(), portedEdit, field.focused);
+    Client::Tests::DrawTheOldEdit(beforePorted.Context(), portedEdit, field.focused);
     ASSERT_GT(shownEdit.caretHeight, 0.0f);
 
     m_host->Resize(GetParam().later);

@@ -6,7 +6,6 @@
 #include "Render/PackedColor.h"
 #include "Render/TextureSlot.h"
 #include "Render/UiImage.h"
-#include "Render/Frame/ITextDrawer.h"
 #include "Ui/KitColors.h"
 #include "Ui/Widget.h"
 
@@ -14,7 +13,6 @@
 #include <functional>
 #include <optional>
 #include <string>
-#include <string_view>
 
 // A new-UI button (CL5.5): 0x63c330 builds it, 0x63c490 handles it and 0x63c710 draws its label (06 § Las ventanas de
 // la UI nueva). Its texture has the frames one below the other, each as tall as the button: frame k starts at row
@@ -70,12 +68,6 @@ struct ButtonColors
 [[nodiscard]] GAME_API Render::UiImage ButtonImageOf(Render::TextureSlot slot, const Rect& area, int frame,
                                                      const TextureSizes& sizes);
 
-// 0x63c710 for a label of `area`: the one DrawLabel draws, from what a view holds. `label` in the game's bytes. Returns
-// the colour it drew with, or none without a label or a screen.
-GAME_API std::optional<Render::PackedColor> DrawTheButtonLabel(Render::Frame::ITextDrawer& text, Core::PixelSize screen,
-                                                               const Rect& area, std::string_view label, bool pressed,
-                                                               Render::PackedColor color);
-
 class GAME_API Button
 {
 public:
@@ -127,7 +119,6 @@ public:
     // background 0 does not show. Without a screen (a side at 0), nothing. Returns the color it drew with, or none if
     // it did not draw: 0x63c710 leaves it as the text color (DAT_006c8e5c), and what is drawn next without setting
     // another comes out with it (Q-C83).
-    std::optional<Render::PackedColor> DrawLabel(Render::Frame::ITextDrawer& text, Core::PixelSize screen) const;
     // The colour DrawLabel leaves as the text colour (Q-C83), without drawing: none for an empty label or no screen.
     [[nodiscard]] std::optional<Render::PackedColor> LabelColorLeft(Core::PixelSize screen) const;
 
