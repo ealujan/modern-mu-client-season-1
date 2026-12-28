@@ -287,8 +287,11 @@ empezaría por el color del otro. Animá otra cosa, como la `opacity` de una luz
 
 **Lo que se dice sobre una cabeza** puede quedar más allá del borde de la pantalla: el juego frena cada caja recién al
 dibujarla. Para que tu globo quede entero adentro y arriba de la barra, leé `heldLeft` y `heldTop` en lugar de `left` y
-`top`. Si tu placa es más ancha que la caja del juego, sumale lo que falte con `rightRoom`, como `globos.rml` de
-`ejemplo`.
+`top`: ya dejan lugar para una placa hasta 24 píxeles más ancha que la caja del juego de cada lado. `held` dice que el
+globo no está sobre su dueño, por si tiene punta.
+
+**Cada campo que leés de algo que se mueve cuesta en cada cuadro**, una vez por cabeza. Dejá las cuentas en el juego y
+leé el resultado: con cuarenta personajes hablando, una docena de campos por globo es medio milisegundo más que tres.
 
 **Los elementos de season1** repiten las cuentas del original. En una piel nueva usalos solo para sacar una celda de un
 atlas (una imagen con muchos íconos en grilla), del juego o tuyo: el ejemplo dibuja así sus íconos de habilidades.

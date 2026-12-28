@@ -36,9 +36,9 @@ inline constexpr std::string_view BubblesContractNotes =
     "the same order. A place's `left` and `top` are pixels of the projected canvas, a box's are pixels from its "
     "bubble's place: moving the element at the place moves the whole bubble. The game holds only each box as it draws "
     "it (`mu-text`'s `boxed` and `clamp-y`), so a place may be past an edge: `heldLeft` and `heldTop` are the place "
-    "with the whole bubble held inside the screen by the same rule and over the Hud's bar, and `rightRoom` the pixels "
-    "between it and the screen's right side, for a plate wider than the game's box. A box has `width` box columns and "
-    "`rows` rows. With `shop` it is a shop owner's header or title, in bold, "
+    "with the whole bubble held inside the screen by the same rule and over the Hud's bar, for a plate up to 24 pixels "
+    "wider than the box at each side and one taller above and below, and `held` tells that it is another place. "
+    "A box has `width` box columns and `rows` rows. With `shop` it is a shop owner's header or title, in bold, "
     "lit with `chosen`: `textKind` and `backgroundKind` name the colours of its name, `prefixKind` of text 1104, with "
     "the kinds `cabecera`, `nombre`, `aviso-pk`, `asesino` and `asesino-mayor`. Otherwise `textKind` is `npc`, "
     "`heroe`, "
@@ -65,14 +65,15 @@ struct HeadPlaceFields
     friend bool operator==(const HeadPlaceFields&, const HeadPlaceFields&) = default;
 };
 
-// A bubble's, and where it goes held whole inside the screen, with the pixels that leaves free at its right.
+// A bubble's, and where it goes held whole inside the screen; `held` if that is another place. A document reads it for
+// every head in every frame, and each field that it reads costs: they need no arithmetic there.
 struct BubblePlaceFields
 {
     int left = 0;
     int top = 0;
     int heldLeft = 0;
     int heldTop = 0;
-    int rightRoom = 0;
+    bool held = false;
 
     friend bool operator==(const BubblePlaceFields&, const BubblePlaceFields&) = default;
 };
