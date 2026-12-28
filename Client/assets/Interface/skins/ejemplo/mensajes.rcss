@@ -1,9 +1,8 @@
 /*
- * The example skin's messages: mensajes.rml, the rows at the screen's left top, avisos-centro.rml, the centred
- * notices, and marquesina.rml, the text that runs over the bar. One dp is a reference unit. The game gives each row and
- * each notice its top, 13 apart, and keeps the right click on a row over the width it measured from the left edge: a
- * row's text starts 7 from that edge. The documents take no input. The PNGs hold 4 pixels a dp, and a white one takes its
- * color from here (image-color).
+ * The example skin's messages: mensajes.rml, the rows at the screen's left top, and avisos-centro.rml, the centred
+ * notices. One dp is a reference unit. The game gives each row and each notice its top, 13 apart, and keeps the right
+ * click on a row over the width it measured from the left edge: a row's text starts 7 from that edge. The documents take
+ * no input. The PNGs hold 4 pixels a dp, and a white one takes its color from here (image-color).
  */
 @font-face {
     font-family: "BarraEjemplo";
@@ -119,12 +118,3 @@ div, img {
 .aviso[kind="resaltado"] { color: #fff6dd; }
 .aviso[kind="encendido"] { color: #f0d38a; }
 .aviso[kind="apagado"] { color: #a98a4a; }
-
-/* The text that runs over the bar, on a strip that ends where the bar's panel does, with the panel's line on top. The
-   game gives the strip's black, which fades with it, and the text, in its own letters: it runs by their columns. */
-.tira { left: 0dp; top: 0dp; width: 640dp; height: 480dp; overflow: hidden; }
-.tira-fondo { left: 0dp; width: 640dp; }
-.tira-borde { left: 0dp; width: 640dp; height: 1dp; animation: 0.25s linear tira-llega; transition: opacity 0.25s; }
-.tira-borde.se-va { opacity: 0; }
-@keyframes tira-llega { from { opacity: 0; } to { opacity: 1; } }
-mu-rect, mu-text { position: absolute; display: block; left: 0dp; top: 0dp; }

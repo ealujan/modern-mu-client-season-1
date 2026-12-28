@@ -1,22 +1,38 @@
 <rml>
 <head>
-    <link type="text/rcss" href="mensajes.rcss"/>
+    <link type="text/rcss" href="marquesina.rcss"/>
 </head>
 <body data-model="slides">
-<!-- The text that runs over the bar: each queue's strip, its line and its text, clipped at the left by the game's own
-     column. The strip is the game's black twice, one over the other: it is read over the snow and fades as the game
-     says. A number of the game's here is a text, which `+` would only put beside another. The items read `queue` one element below their data-for. -->
-<div class="tira" data-for="queue : queues">
-    <div class="tira">
-        <mu-rect class="tira-fondo" mode="alpha" data-attr-color="queue.bandColor" data-style-top="queue.aboveTop + 'dp'"
-                 data-style-height="(queue.belowTop - queue.aboveTop + 1 * queue.belowHeight) + 'dp'"/>
-        <mu-rect class="tira-fondo" mode="alpha" data-attr-color="queue.aboveColor" data-style-top="queue.aboveTop + 'dp'"
-                 data-style-height="(queue.belowTop - queue.aboveTop + 1 * queue.belowHeight) + 'dp'"/>
-        <img class="tira-borde" src="marquesina-borde.png" data-class-se-va="!queue.textShown"
-             data-style-top="queue.aboveTop + 'dp'"/>
-        <mu-text mode="alpha-notest" data-if="queue.textShown" data-attr-font="queue.font" data-attr-text="queue.text"
-                 data-attr-text-color="queue.color" data-attr-clip-left="queue.clipLeft"
-                 data-style-left="queue.left + 'dp'" data-style-top="queue.top + 'dp'"/>
+<!-- The text that runs over the bar: one strip for each queue, which ends on the bar and comes and goes with the
+     queue's opacity. The notice runs by the game's `run`, from 0 to 100: its place is that share of the way from one
+     mark to the other, and the text goes back that share of its own width, so it comes in and goes out with the game's
+     whatever these letters measure. The items read `queue` one element below their data-for. -->
+<div data-for="queue : queues">
+    <div class="tira" data-attr-cola="queue.font" data-style-opacity="queue.opacity" data-style-top="(queue.belowTop - 13) + 'dp'">
+        <img class="tira-placa" src="tira-placa.png"/>
+        <div class="tira-paso" data-if="queue.textShown">
+            <div class="tira-corre" data-style-left="(100 - queue.run) + '%'">
+                <div class="tira-ancho">
+                    <div class="tira-texto" data-style-left="(0 - queue.run) + '%'" data-style-color="queue.noticeColor">{{queue.notice}}</div>
+                </div>
+            </div>
+        </div>
+        <div class="tira-cortina"></div>
+        <div class="tira-cortina derecha"></div>
+        <img class="tira-luz" src="tira-luz.png" data-style-image-color="queue.noticeColor"/>
+        <!-- Two halves that part from the middle, quick at first, by `left` alone: a width would be laid out in each frame. -->
+        <div class="tira-mitad">
+            <div class="tira-hoja" data-style-left="(320 * (1 - queue.opacity) * (1 - queue.opacity)) + 'dp'">
+                <div class="tira-linea"></div>
+                <img class="tira-marca" src="tira-marca.png"/>
+            </div>
+        </div>
+        <div class="tira-mitad derecha">
+            <div class="tira-hoja" data-style-left="(0 - 320 * (1 - queue.opacity) * (1 - queue.opacity)) + 'dp'">
+                <div class="tira-linea"></div>
+                <img class="tira-marca" src="tira-marca.png"/>
+            </div>
+        </div>
     </div>
 </div>
 </body>
