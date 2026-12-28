@@ -11,12 +11,15 @@
 #include "Kernel/ActorState.h"
 #include "Actors/Drawing/CharacterCloth.h"
 #include "Actors/Drawing/GameCharacters.h"
+#include "Kernel/WindowLayouts.h"
 #include "Pets/HelperTable.h"
+#include "Ui/LetterWindowViews.h"
 #include "Ui/OldWindowBase.h"
 #include "Ui/OldWindows.h"
 
 #include <cstdint>
 #include <functional>
+#include <optional>
 #include <span>
 #include <string>
 
@@ -152,6 +155,9 @@ struct LetterPortraitDraw
     Render::ModelBatch& batch;
     std::function<void()> flushSprites{};
     std::function<void()> flushModels{};
+    // The portrait's 2D pieces, which the letters' documents draw over what came before; returns where the document put
+    // the help icon's zone, from the portrait's corner. Empty without documents.
+    std::function<std::optional<Kernel::LayoutBox>(const Ui::LetterPortraitView&)> showPieces{};
     // What 0x50ba30 reads (DrawCharacterOutsideThePool), with the frame's rand() in `clothWorld`.
     Actors::Drawing::GameCharacterPass characters{};
     // The helpers' models (the world's, like DrawHelpers) and what 0x445260 reads: the pose to the global buffer
@@ -172,12 +178,12 @@ struct LetterPortraitDraw
 DrawThePortraitModel(LetterPortrait& portrait, const Render::Pass3D& pass, const LetterPortraitDraw& draw,
                      const Kernel::WorldEntryResources& resources);
 
-// The whole 0x497c10 (the vtable + 0x14, from 0x49a1d0 and 0x498800): blank (+0x6c0 at 1), the 119 × 141 black square
-// and Local\Webzenlogo.jpg (0x653) of 80 × 62 at (x + 0x14; y + 0x26) with v at 0.76171875; otherwise,
-// PrepareThePortraitDraw and DrawThePortraitModel, and with +0x4c & 1 the help icon (0x651): 16 × 16 at (x + 1;
-// y + height − 0x11), or with the help on view (+0x690) gray (0.6) 15 × 15 at (x + 2; y + height − 0x10) with u and v
-// at 0.9375, and texts 997, 998 and 999 of Text.bmd in 0x5af090's box (mode 1, framed), centered at x + width / 2 and
-// raised (cy("Z") / ry + 2) · 3 from the bottom. Without `part`'s character, it cuts.
+// The whole 0x497c10 (the vtable + 0x14, from 0x49a1d0 and 0x498800): blank (+0x6c0 at 1), the empty frame; otherwise,
+// PrepareThePortraitDraw and DrawThePortraitModel, and with +0x4c & 1 the help icon and, with the help on view
+// (+0x690), texts 997, 998 and 999 of Text.bmd in 0x5af090's box (mode 1, framed), centered at x + width / 2 and
+// raised (cy("Z") / ry + 2) · 3 from the bottom. The frame and the icon are drawn by the letters' documents
+// (LetterPortraitDraw::showPieces); the batch is left as the ported drawing left it. Without `part`'s character, it
+// cuts.
 [[nodiscard]] GAME_API Core::Expected<void, std::string>
 DrawTheLetterPortrait(Ui::OldPortraitPart& part, const LetterPortraitDraw& draw,
                       const Kernel::WorldEntryResources& resources);

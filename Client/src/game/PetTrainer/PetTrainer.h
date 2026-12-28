@@ -14,7 +14,7 @@
 // (0x724580, Ui::DelegatedPanels::trainer) and its box (0x723c80, Kernel::NpcGrids::trainerBox). 0x44b4e0's step
 // dispatches by mode: 1 the menu (0x44b540), 2 recovering the life of the dark horse (0x1a04, equipment slot 8) or the
 // raven (0x1a05, slot 1) with the 34 (0x44b910), and 3 the box, which mixes the spirit of one of the two with jewels
-// (0x44d010, with 0x44ae10). The drawing of the three modes is PetTrainer/PetTrainerDrawing.h.
+// (0x44d010, with 0x44ae10). The fill of the three modes is PetTrainer/PetTrainerDrawing.h.
 namespace Client::Crt
 {
 class CrtRandom;

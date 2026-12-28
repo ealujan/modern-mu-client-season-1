@@ -21,6 +21,7 @@
 #include "support/GuiParity.h"
 #include "support/InventoryScenes.h"
 #include "support/ShopScenes.h"
+#include "support/TradeScenes.h"
 
 #include <gtest/gtest.h>
 
@@ -45,7 +46,7 @@ constexpr Kernel::LayoutBox MixButton{WindowCornerX + 75, 300, 44, 32};
 
 constexpr std::uint16_t Sword = 0x0001;
 constexpr std::uint16_t Armor = 0x1000;
-constexpr std::uint16_t ExcellentStaff = 0x0a07;
+constexpr std::uint16_t ChaosLightningStaff = 0x0a07;
 constexpr std::uint16_t Wings = 0x1800;
 constexpr std::uint16_t ChaosJewel = 0x180f;
 constexpr std::uint16_t CapeFeather = 0x1a0e;
@@ -66,6 +67,9 @@ constexpr std::uint16_t DevilsKey = 0x1c12;
 constexpr std::uint16_t Creation = 0x1c16;
 constexpr std::uint16_t Guardian = 0x1c1f;
 constexpr std::uint8_t ExcellentOption = 0x50;
+constexpr std::uint8_t LuckOption = 0x54;
+// The mark 0x5e4ce0 leaves on a cell with an item, in each step with the inventory open.
+constexpr std::uint8_t ItemCellMark = 1;
 
 // An item the mix's scan looks at: `count` of it, one cell each.
 struct Ingredient
@@ -75,6 +79,7 @@ struct Ingredient
     std::uint32_t level = 0;
     std::uint8_t durability = 1;
     bool excellent = false;
+    bool lucky = false;
 };
 
 // The ingredients in the box's cells from the first one, as the server lists them.
@@ -87,11 +92,12 @@ void PutIngredients(Kernel::WorldState& world, const std::vector<Ingredient>& in
         for (std::size_t one = 0; one < ingredient.count; ++one, ++at)
         {
             PutGridItem(cells, at, ingredient.type, 1, 1, ingredient.durability, ingredient.level);
-            if (!ingredient.excellent)
+            cells[at].warning = ItemCellMark;
+            if (!ingredient.excellent && !ingredient.lucky)
                 continue;
             cells[at].flags1b = 1;
             cells[at].optionCount = 1;
-            cells[at].optionBytes[0] = ExcellentOption;
+            cells[at].optionBytes[0] = ingredient.lucky ? LuckOption : ExcellentOption;
         }
     }
 }
@@ -180,9 +186,9 @@ std::vector<std::pair<std::string, Setup>> Recipes()
         {"mas-11", Mixing(Upgrade(10, 2), 4)},
         {"unirias", Mixing({{.type = Uniria, .count = 10, .durability = 0xff}, ChaosOne()}, 5)},
         {"fruta", Mixing({{.type = Creation}, ChaosOne()}, 6)},
-        {"alas", Mixing(SecondWings(0), 7)},
+        {"segundas-alas", Mixing(SecondWings(0), 7)},
         {"castillo-sangriento", Mixing({{.type = Scroll, .level = 3}, {.type = Bone, .level = 3}, ChaosOne()}, 8)},
-        {"segundas-alas", Mixing({{.type = ExcellentStaff, .level = 4, .excellent = true}, ChaosOne()}, 0xb)},
+        {"alas", Mixing({{.type = ChaosLightningStaff, .level = 4, .excellent = true}, ChaosOne()}, 0xb)},
         {"pocion-bendicion", Mixing({{.type = Bless, .count = 3}}, 0xf)},
         {"pocion-alma", Mixing({{.type = Soul, .count = 3}}, 0x10)},
         {"guardian",
@@ -231,6 +237,7 @@ void AddTheModesAndRates(std::vector<PieceState>& states)
     Add(states, "caos-vacia", TheChaosBox);
     Add(states, "caos-vacia-modo-arma",
         Then(TheChaosBox, [](ShopScene& scene) { scene.world.States().chaosMix.chaosMixMode = 1; }));
+    // The dialog gives only the modes 0 and 1: the game cannot reach this one. The drawing has a title for it.
     Add(states, "caos-modo-2", Then(upgrade, [](ShopScene& scene) { scene.world.States().chaosMix.chaosMixMode = 2; }));
     Add(states, "caos-pedida", Then(upgrade, [](ShopScene& scene) { scene.world.NpcGrids().chaosMixState = 2; }));
     // With the mix asked and not yet 2, everything is still drawn.
@@ -242,6 +249,38 @@ void AddTheModesAndRates(std::vector<PieceState>& states)
         Then(upgrade, [](ShopScene& scene) { scene.world.States().chaosMix.field7d2dc9d = 7; }), "caos-mas-10");
     Add(states, "caos-impuesto-3",
         Then(upgrade, [](ShopScene& scene) { scene.world.States().castleSiege.taxes.chaosBox = 3; }));
+}
+
+// Formats with two %s, which the golden Text.bmd lacks, and a name for each pair, which it leaves empty.
+void ShowThePricesAndTheNames(ShopScene& scene)
+{
+    scene.ownTexts = TextsWith(
+        scene.data,
+        {{1622, "Zen %s (%s)"}, {1636, "Pocion %s de %s"}, {1921, "Armadura"}, {1922, "Garra"}, {1923, "Cuerno"}});
+}
+
+void AddThePricesAndNames(std::vector<PieceState>& states)
+{
+    for (const auto& [name, setUp] : Recipes())
+    {
+        if (name != "mas-10" && name != "pocion-bendicion" && !name.starts_with("par-"))
+            continue;
+        const Setup priced = Then(setUp, ShowThePricesAndTheNames);
+        Add(states, std::format("caos-precio-{}", name), priced);
+        Add(states, std::format("caos-precio-{}-impuesto-3", name),
+            Then(priced, [](ShopScene& scene) { scene.world.States().castleSiege.taxes.chaosBox = 3; }));
+    }
+}
+
+void AddTheExtraRatesAndMarks(std::vector<PieceState>& states)
+{
+    const Setup castle = Mixing({{.type = Scroll, .level = 3}, {.type = Bone, .level = 3}, ChaosOne()}, 8);
+    Add(states, "caos-tasa-extra-castillo-sangriento",
+        Then(castle, [](ShopScene& scene) { scene.world.States().chaosMix.field7d2dc9d = 7; }));
+    std::vector<Ingredient> lucky = Upgrade(9, 1);
+    lucky.front().lucky = true;
+    Add(states, "caos-con-suerte", Mixing(std::move(lucky), 3));
+    Add(states, "caos-marcas", Then(TheChaosBox, [](ShopScene& scene) { MarkTheGrid(scene, ShopGrid::ChaosBox); }));
 }
 
 void AddTheWarningsInModeOne(std::vector<PieceState>& states)
@@ -284,6 +323,8 @@ std::vector<PieceState> ChaosBoxStates()
              [](ShopScene& scene) { scene.ownTexts = TextsWith(scene.data, {{1864, "de Armaduras"}}); }));
     AddTheWarningsInModeOne(states);
     AddTheButton(states);
+    AddThePricesAndNames(states);
+    AddTheExtraRatesAndMarks(states);
     return states;
 }
 
@@ -292,6 +333,7 @@ PieceDrawing DrawTheChaosPiece(ShopScene& scene, const PieceState& state)
     PieceDrawing drawing;
     scene.sprites.SetBlend(Render::BlendMode::Alpha);
     scene.sprites.SetColor(Render::Color{1.0f, 1.0f, 1.0f, 1.0f});
+    LeaveTheTextAsTheInventory(scene.world.Hud());
     state.setUp(scene);
     Ui::PanelRegistry panels(scene.world, scene.random);
     Ui::GameHudContext context = ShopContextOf(scene);

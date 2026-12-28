@@ -40,9 +40,6 @@ struct GuildState;
                                                                          const GuildState& guild,
                                                                          const Kernel::BattleScores& scores);
 
-// 0x5a7eb0, after the HUD even when hidden (0x637668): the event clock and the F3 24 outcome.
-[[nodiscard]] GAME_API Core::Expected<void, std::string> DrawTheEventTimeAndOutcome(Ui::GameHudContext& context);
-
 // 0x660830, open: with 0x6602b0's own drawing (+0xc), only that (DrawTheGuildPositions). Otherwise, 0x6576a0's box
 // (0x620c10, glColor4f(1, 1, 1, 0.8), Message_box2 (0xfc) of 213 × 5 at (214, y), a row of Message_box1 (0xfb) of
 // 213 × 40 for every 40 of (height − 10), the rest scaled and 0xfc again; then white and 0x620980), with y = 0x82 −

@@ -272,6 +272,46 @@ layer 1920x1080 in entrenador-caja-impuesto-3
 leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
 layer 1920x1080 out entrenador-caja-impuesto-3
 leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 in entrenador-caja-marcas
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out entrenador-caja-marcas
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in entrenador-caja-marcas
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out entrenador-caja-marcas
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 in entrenador-caja-precio-caballo
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out entrenador-caja-precio-caballo
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in entrenador-caja-precio-caballo
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out entrenador-caja-precio-caballo
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 in entrenador-caja-precio-caballo-impuesto-3
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out entrenador-caja-precio-caballo-impuesto-3
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in entrenador-caja-precio-caballo-impuesto-3
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out entrenador-caja-precio-caballo-impuesto-3
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 in entrenador-caja-precio-cuervo
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out entrenador-caja-precio-cuervo
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in entrenador-caja-precio-cuervo
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out entrenador-caja-precio-cuervo
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 in entrenador-caja-precio-cuervo-impuesto-3
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out entrenador-caja-precio-cuervo-impuesto-3
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in entrenador-caja-precio-cuervo-impuesto-3
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out entrenador-caja-precio-cuervo-impuesto-3
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
 layer 1024x768 in frame entrenador
 leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
 layer 1024x768 out frame entrenador

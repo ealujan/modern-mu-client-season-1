@@ -1,12 +1,12 @@
 #include "Hud/WorldTexts.h"
 
 #include "Core/Expected.h"
+#include "Core/Windows1252.h"
+#include "Hud/WorldLabelsView.h"
 #include "Kernel/HudState.h"
-#include "Render/PackedColor.h"
 #include "Render/SpriteBatch.h"
 #include "Render/SpriteVertex.h"
 #include "Render/Text/FontSet.h"
-#include "Render/Text/TextStyle.h"
 #include "Kernel/GameProjection.h"
 #include "Ui/HudText.h"
 #include "Kernel/WorldTextQueue.h"
@@ -23,9 +23,6 @@ namespace
 {
 // 0x438434: the entry's z plus 370 (0x6b8b88).
 constexpr double AboveThePosition = 370.0;
-// 0x4384a3..0x4384b0: the background and the text.
-constexpr Render::Text::TextColors WorldTextColors{.text = Render::PackedColor{0xffc8e6ffu},
-                                                   .background = Render::PackedColor{0xff000064u}};
 constexpr Render::Color White{1.0f, 1.0f, 1.0f, 1.0f};
 
 // strlen over the entry's 64 bytes: 0x4381f0 copies the 64 it is passed, with its '\0' inside.
@@ -38,7 +35,9 @@ std::string_view TextOf(const Kernel::WorldText& entry)
     return {entry.text.data(), length};
 }
 
-Core::Expected<void, std::string> DrawOne(WorldTextDrawContext& context, const Kernel::WorldText& entry)
+// The front entry's record, if it is on the screen.
+Core::Expected<void, std::string> FillOne(WorldTextContext& context, const Kernel::WorldText& entry,
+                                          WorldTextsView& view)
 {
     if (context.projection == nullptr)
         return Core::Unexpected(std::string("0x438455: un texto 3D sin la proyección del pase del mundo (0x6203c0)"));
@@ -54,13 +53,13 @@ Core::Expected<void, std::string> DrawOne(WorldTextDrawContext& context, const K
     // 0x43846b..0x438494: SelectObject with the bold font; the GetTextExtentPointA here is not used.
     context.hud.dcFont = Render::Text::FontKind::Bold;
     context.hud.textColors = WorldTextColors;
-    Ui::DrawHudCentered(context.text, context.sprites.Screen(), context.hud, projected.Value().x, projected.Value().y,
-                        TextOf(entry));
+    const std::string_view text = TextOf(entry);
+    Ui::NoteHudLine(context.text, context.sprites.Screen(), context.hud, text);
+    view.texts.push_back({.text = Core::DecodeWindows1252(text), .x = projected.Value().x, .y = projected.Value().y});
     return {};
 }
-} // namespace
 
-Core::Expected<void, std::string> DrawTheWorldTexts(WorldTextDrawContext& context)
+Core::Expected<void, std::string> FillTheWorldTexts(WorldTextContext& context, WorldTextsView& view)
 {
     // 0x4383f6..0x438405.
     context.sprites.SetColor(White);
@@ -69,9 +68,21 @@ Core::Expected<void, std::string> DrawTheWorldTexts(WorldTextDrawContext& contex
     {
         const Kernel::WorldText entry = context.queue.front();
         context.queue.pop_front();
-        if (auto drawn = DrawOne(context, entry); !drawn.HasValue())
-            return drawn;
+        if (auto filled = FillOne(context, entry, view); !filled.HasValue())
+            return filled;
     }
     return {};
+}
+} // namespace
+
+Core::Expected<void, std::string> ShowTheWorldTexts(WorldTextContext& context, const WorldLabelPorts* ports)
+{
+    WorldTextsView view;
+    auto filled = FillTheWorldTexts(context, view);
+    if (!filled.HasValue())
+        view = {};
+    if (ports != nullptr && ports->showTheTexts)
+        ports->showTheTexts(view);
+    return filled;
 }
 } // namespace Client::Hud

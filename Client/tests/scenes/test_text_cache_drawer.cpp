@@ -20,6 +20,7 @@
 
 #include <cstddef>
 #include <string>
+#include <type_traits>
 
 using Client::Render::PackedColor;
 
@@ -62,6 +63,9 @@ struct Harness
     TextCache cache;
     TextCacheDrawer drawer;
 };
+
+// Drawers share a set of logged errors by pointing to it, never by copying one another.
+static_assert(!std::is_copy_constructible_v<TextCacheDrawer>);
 
 TEST(TextCacheDrawerTest, DrawsIntoTheBatchOfTheFrame)
 {

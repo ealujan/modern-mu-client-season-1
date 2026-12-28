@@ -1373,6 +1373,16 @@ TEST(GameUiTest, AnOpenListKeepsPageUpFromTheChatLog)
     Press(tested.input, Key::PageUp);
     ASSERT_TRUE(tested.Step(320, 100).HasValue());
     EXPECT_EQ(log.scroll, log.rows);
+
+    // With the player writing in the chat, the chat keeps them though the list is open.
+    Release(tested.input, Key::PageUp);
+    ASSERT_TRUE(tested.Step(320, 100).HasValue());
+    registration.tab = 2;
+    Client::Ui::ShowTheChatFields(tested.world.ChatInput(), 0);
+    log.scroll = 0;
+    Press(tested.input, Key::PageUp);
+    ASSERT_TRUE(tested.Step(320, 100).HasValue());
+    EXPECT_EQ(log.scroll, log.rows);
 }
 
 // 0x5a0124..0x5a03c3: with the focus on the message EDIT, up brings the last thing said; with the focus on the game,

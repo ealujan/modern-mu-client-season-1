@@ -1,3 +1,4 @@
+#include "Events/EventNoticeFill.h"
 #include "Kernel/GameContext.h"
 
 #include "Actors/ActorPickingBox.h"
@@ -11,7 +12,6 @@
 #include "Chat/GameMessages.h"
 #include "Core/Expected.h"
 #include "Gui/OldWindowDocuments.h"
-#include "Guild/GuildDrawing.h"
 #include "Hud/Dialogs/GameDialogDrawing.h"
 #include "Hud/GameHover.h"
 #include "Hud/FriendIconsPorts.h"
@@ -20,12 +20,14 @@
 #include "Hud/GameUi.h"
 #include "Hud/MapBanner.h"
 #include "Hud/ModuleStates.h"
+#include "Hud/WorldLabelsView.h"
 #include "Hud/WorldTexts.h"
 #include "Input/Key.h"
 #include "Items/UiItemDrawing.h"
 #include "Kernel/TickCount.h"
 #include "Kernel/GameProjection.h"
 #include "Kernel/MouseState.h"
+#include "Kernel/WindowLayouts.h"
 #include "Render/CanvasTransform.h"
 #include "Render/Frame/SceneCanvas.h"
 #include "Render/ScreenLayout.h"
@@ -157,6 +159,19 @@ Ui::GameHudContext HudContextOf(GameFrame& frame, const Kernel::GameProjection* 
 // character's and, for the helper, the world's) and the frame's things.
 // Without the set or the models, none: the portrait in view stops. A pose that cannot be published goes to
 // `poseFailure`.
+// The portrait's 2D pieces on the old windows' canvas, where the scene has their documents.
+std::function<std::optional<Kernel::LayoutBox>(const Ui::LetterPortraitView&)> PortraitPiecesOf(GameFrame& frame)
+{
+    return [&frame](const Ui::LetterPortraitView& view) -> std::optional<Kernel::LayoutBox>
+    {
+        if (frame.oldWindows == nullptr)
+            return std::nullopt;
+        Render::Frame::SceneCanvas& canvas = *frame.canvas;
+        const Render::CanvasTransform hud = Render::ScreenLayout::For(canvas.screen).Transform(Render::Canvas::Hud);
+        return frame.oldWindows->PresentThePortrait(view, hud, canvas.gui, canvas.flushSprites, canvas.flushGui);
+    };
+}
+
 std::optional<Messenger::LetterPortraitDraw> LetterPortraitDrawOf(GameInterface& ui,
                                                                   std::optional<std::string>& poseFailure)
 {
@@ -169,6 +184,7 @@ std::optional<Messenger::LetterPortraitDraw> LetterPortraitDrawOf(GameInterface&
         .batch = canvas.models,
         .flushSprites = canvas.flushSprites,
         .flushModels = canvas.flushModels,
+        .showPieces = PortraitPiecesOf(frame),
         .characters =
             Actors::Drawing::GameCharacterPass{
                 .dynamicLighting = &FrameLighting(frame),
@@ -291,12 +307,12 @@ StageResult DrawTheWorldTexts(GameInterface& ui)
 {
     Render::Frame::SceneCanvas& canvas = *ui.frame.canvas;
     // 0x63764b: 0x4383f0, the 3D texts.
-    Hud::WorldTextDrawContext worldTexts{.queue = ui.frame.context.world->WorldTexts(),
-                                         .projection = ui.projection,
-                                         .sprites = canvas.sprites,
-                                         .text = canvas.text,
-                                         .hud = ui.hud.hud};
-    return Then(Hud::DrawTheWorldTexts(worldTexts));
+    Hud::WorldTextContext worldTexts{.queue = ui.frame.context.world->WorldTexts(),
+                                     .projection = ui.projection,
+                                     .sprites = canvas.sprites,
+                                     .text = canvas.text,
+                                     .hud = ui.hud.hud};
+    return Then(Hud::ShowTheWorldTexts(worldTexts, ui.states.worldLabels));
 }
 
 StageResult DrawTheHover(GameInterface& ui)
@@ -317,7 +333,7 @@ StageResult DrawTheHover(GameInterface& ui)
                                 .text = canvas.text,
                                 .texts = frame.texts,
                                 .names = &ui.hud};
-    return Then(Hud::DrawTheHover(hover));
+    return Then(Hud::ShowTheHover(hover, ui.states.worldLabels));
 }
 
 StageResult DrawTheHud(GameInterface& ui)
@@ -329,7 +345,7 @@ StageResult DrawTheHud(GameInterface& ui)
 StageResult DrawTheEventTime(GameInterface& ui)
 {
     // 0x637668: 0x5a7eb0, the time and the F3 24 outcome, even with the HUD hidden.
-    return Then(Guild::DrawTheEventTimeAndOutcome(ui.hud));
+    return Then(Events::DrawTheEventTimeAndOutcome(ui.hud, ui.hud.world.States().events));
 }
 
 using PortraitDrawer = std::function<Core::Expected<void, std::string>(Ui::OldPortraitPart&)>;
@@ -573,6 +589,8 @@ StageResult DrawThe2D(GameFrame& frame)
     states.slides = &notices.slides;
     const ScopedHeadPorts heads(frame.context.world->States().chat, frame.heads.get(), canvas);
     states.shopSigns = &heads.Signs();
+    const Hud::WorldLabelPorts labels = WorldLabelPortsOf(frame.worldLabels.get(), canvas);
+    states.worldLabels = &labels;
     GameInterface ui{.frame = frame, .hud = hud, .states = states, .itemContext = itemContext, .projection = projected};
     return Then(RunTheStages(GameInterfaceStages(), ui));
 }

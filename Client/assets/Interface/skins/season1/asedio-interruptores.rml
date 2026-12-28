@@ -1,0 +1,10 @@
+<rml>
+<head>
+    <link type="text/rcss" href="asedio-batalla.rcss"/>
+</head>
+<body data-model="asedio">
+<!-- 0x5a6fc0: who holds each of the castle's switches. -->
+<mu-help id="first" class="holder" data-if="firstShown" mode="alpha" data-attr-text="first"/>
+<mu-help id="second" class="holder" data-if="secondShown" mode="alpha" data-attr-text="second"/>
+</body>
+</rml>

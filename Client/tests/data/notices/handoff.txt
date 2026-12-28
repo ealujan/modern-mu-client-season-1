@@ -1,0 +1,3908 @@
+# events Task 16: the batch around each piece, read at its seams of the whole HUD and of the event time after it
+# (support/NoticeScenes.cpp). "in <state>" is the batch when the piece starts drawing and "out <state>" the one
+# it leaves, read for stage 11 where stage 12 starts and for the event time where the old windows do. For Crywolf
+# (stage 21) and the contract (stage 26) "out" is the drawing's exit from that "in", and "next" the batch when the
+# piece after it asks its ports: after the chat input of stage 22, and after the UI's 3D and the grids. "seeded"
+# is the same exit from a batch unlike any of the game's (additive, a color of its own): what the piece sets and
+# what it keeps. "before frame" and "after frame" are a real GuiScene frame's, read at the last GUI point or end
+# of the 2D before the piece's quads and at the first one after them.
+layer 1024x768 in cuenta-01-0s
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out cuenta-01-0s
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 seeded cuenta-01-0s
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in cuenta-01-0s
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out cuenta-01-0s
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 seeded cuenta-01-0s
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 in cuenta-01-15s
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out cuenta-01-15s
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 seeded cuenta-01-15s
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in cuenta-01-15s
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out cuenta-01-15s
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 seeded cuenta-01-15s
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 in cuenta-01-30s
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out cuenta-01-30s
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 seeded cuenta-01-30s
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in cuenta-01-30s
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out cuenta-01-30s
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 seeded cuenta-01-30s
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 in cuenta-01-vencida
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out cuenta-01-vencida
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 seeded cuenta-01-vencida
+leaves 3f800000 3f800000 3f800000 3f800000 additive 0 1
+layer 1920x1080 in cuenta-01-vencida
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out cuenta-01-vencida
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 seeded cuenta-01-vencida
+leaves 3f800000 3f800000 3f800000 3f800000 additive 0 1
+layer 1024x768 in cuenta-02-0s
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out cuenta-02-0s
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 seeded cuenta-02-0s
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in cuenta-02-0s
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out cuenta-02-0s
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 seeded cuenta-02-0s
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 in cuenta-02-15s
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out cuenta-02-15s
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 seeded cuenta-02-15s
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in cuenta-02-15s
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out cuenta-02-15s
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 seeded cuenta-02-15s
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 in cuenta-02-30s
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out cuenta-02-30s
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 seeded cuenta-02-30s
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in cuenta-02-30s
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out cuenta-02-30s
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 seeded cuenta-02-30s
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 in cuenta-02-vencida
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out cuenta-02-vencida
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 seeded cuenta-02-vencida
+leaves 3f800000 3f800000 3f800000 3f800000 additive 0 1
+layer 1920x1080 in cuenta-02-vencida
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out cuenta-02-vencida
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 seeded cuenta-02-vencida
+leaves 3f800000 3f800000 3f800000 3f800000 additive 0 1
+layer 1024x768 in cuenta-03-0s
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out cuenta-03-0s
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 seeded cuenta-03-0s
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in cuenta-03-0s
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out cuenta-03-0s
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 seeded cuenta-03-0s
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 in cuenta-03-15s
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out cuenta-03-15s
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 seeded cuenta-03-15s
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in cuenta-03-15s
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out cuenta-03-15s
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 seeded cuenta-03-15s
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 in cuenta-03-30s
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out cuenta-03-30s
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 seeded cuenta-03-30s
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in cuenta-03-30s
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out cuenta-03-30s
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 seeded cuenta-03-30s
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 in cuenta-03-vencida
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out cuenta-03-vencida
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 seeded cuenta-03-vencida
+leaves 3f800000 3f800000 3f800000 3f800000 additive 0 1
+layer 1920x1080 in cuenta-03-vencida
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out cuenta-03-vencida
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 seeded cuenta-03-vencida
+leaves 3f800000 3f800000 3f800000 3f800000 additive 0 1
+layer 1024x768 in cuenta-04-0s
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out cuenta-04-0s
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 seeded cuenta-04-0s
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in cuenta-04-0s
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out cuenta-04-0s
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 seeded cuenta-04-0s
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 in cuenta-04-15s
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out cuenta-04-15s
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 seeded cuenta-04-15s
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in cuenta-04-15s
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out cuenta-04-15s
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 seeded cuenta-04-15s
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 in cuenta-04-30s
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out cuenta-04-30s
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 seeded cuenta-04-30s
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in cuenta-04-30s
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out cuenta-04-30s
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 seeded cuenta-04-30s
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 in cuenta-04-vencida
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out cuenta-04-vencida
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 seeded cuenta-04-vencida
+leaves 3f800000 3f800000 3f800000 3f800000 additive 0 1
+layer 1920x1080 in cuenta-04-vencida
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out cuenta-04-vencida
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 seeded cuenta-04-vencida
+leaves 3f800000 3f800000 3f800000 3f800000 additive 0 1
+layer 1024x768 in cuenta-05-0s
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out cuenta-05-0s
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 seeded cuenta-05-0s
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in cuenta-05-0s
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out cuenta-05-0s
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 seeded cuenta-05-0s
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 in cuenta-05-15s
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out cuenta-05-15s
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 seeded cuenta-05-15s
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in cuenta-05-15s
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out cuenta-05-15s
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 seeded cuenta-05-15s
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 in cuenta-05-30s
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out cuenta-05-30s
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 seeded cuenta-05-30s
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in cuenta-05-30s
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out cuenta-05-30s
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 seeded cuenta-05-30s
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 in cuenta-05-vencida
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out cuenta-05-vencida
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 seeded cuenta-05-vencida
+leaves 3f800000 3f800000 3f800000 3f800000 additive 0 1
+layer 1920x1080 in cuenta-05-vencida
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out cuenta-05-vencida
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 seeded cuenta-05-vencida
+leaves 3f800000 3f800000 3f800000 3f800000 additive 0 1
+layer 1024x768 in cuenta-06-0s
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out cuenta-06-0s
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 seeded cuenta-06-0s
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in cuenta-06-0s
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out cuenta-06-0s
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 seeded cuenta-06-0s
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 in cuenta-06-15s
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out cuenta-06-15s
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 seeded cuenta-06-15s
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in cuenta-06-15s
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out cuenta-06-15s
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 seeded cuenta-06-15s
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 in cuenta-06-30s
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out cuenta-06-30s
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 seeded cuenta-06-30s
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in cuenta-06-30s
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out cuenta-06-30s
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 seeded cuenta-06-30s
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 in cuenta-06-vencida
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out cuenta-06-vencida
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 seeded cuenta-06-vencida
+leaves 3f800000 3f800000 3f800000 3f800000 additive 0 1
+layer 1920x1080 in cuenta-06-vencida
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out cuenta-06-vencida
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 seeded cuenta-06-vencida
+leaves 3f800000 3f800000 3f800000 3f800000 additive 0 1
+layer 1024x768 in cuenta-07-0s
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out cuenta-07-0s
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 seeded cuenta-07-0s
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in cuenta-07-0s
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out cuenta-07-0s
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 seeded cuenta-07-0s
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 in cuenta-07-15s
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out cuenta-07-15s
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 seeded cuenta-07-15s
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in cuenta-07-15s
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out cuenta-07-15s
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 seeded cuenta-07-15s
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 in cuenta-07-30s
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out cuenta-07-30s
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 seeded cuenta-07-30s
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in cuenta-07-30s
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out cuenta-07-30s
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 seeded cuenta-07-30s
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 in cuenta-07-vencida
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out cuenta-07-vencida
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 seeded cuenta-07-vencida
+leaves 3f800000 3f800000 3f800000 3f800000 additive 0 1
+layer 1920x1080 in cuenta-07-vencida
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out cuenta-07-vencida
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 seeded cuenta-07-vencida
+leaves 3f800000 3f800000 3f800000 3f800000 additive 0 1
+layer 1024x768 in cuenta-08-0s
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out cuenta-08-0s
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 seeded cuenta-08-0s
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in cuenta-08-0s
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out cuenta-08-0s
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 seeded cuenta-08-0s
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 in cuenta-08-15s
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out cuenta-08-15s
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 seeded cuenta-08-15s
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in cuenta-08-15s
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out cuenta-08-15s
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 seeded cuenta-08-15s
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 in cuenta-08-30s
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out cuenta-08-30s
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 seeded cuenta-08-30s
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in cuenta-08-30s
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out cuenta-08-30s
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 seeded cuenta-08-30s
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 in cuenta-08-vencida
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out cuenta-08-vencida
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 seeded cuenta-08-vencida
+leaves 3f800000 3f800000 3f800000 3f800000 additive 0 1
+layer 1920x1080 in cuenta-08-vencida
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out cuenta-08-vencida
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 seeded cuenta-08-vencida
+leaves 3f800000 3f800000 3f800000 3f800000 additive 0 1
+layer 1024x768 in cuenta-09-0s
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out cuenta-09-0s
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 seeded cuenta-09-0s
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in cuenta-09-0s
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out cuenta-09-0s
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 seeded cuenta-09-0s
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 in cuenta-09-15s
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out cuenta-09-15s
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 seeded cuenta-09-15s
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in cuenta-09-15s
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out cuenta-09-15s
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 seeded cuenta-09-15s
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 in cuenta-09-30s
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out cuenta-09-30s
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 seeded cuenta-09-30s
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in cuenta-09-30s
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out cuenta-09-30s
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 seeded cuenta-09-30s
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 in cuenta-09-vencida
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out cuenta-09-vencida
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 seeded cuenta-09-vencida
+leaves 3f800000 3f800000 3f800000 3f800000 additive 0 1
+layer 1920x1080 in cuenta-09-vencida
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out cuenta-09-vencida
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 seeded cuenta-09-vencida
+leaves 3f800000 3f800000 3f800000 3f800000 additive 0 1
+layer 1024x768 in cuenta-10-0s
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out cuenta-10-0s
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 seeded cuenta-10-0s
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in cuenta-10-0s
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out cuenta-10-0s
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 seeded cuenta-10-0s
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 in cuenta-10-15s
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out cuenta-10-15s
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 seeded cuenta-10-15s
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in cuenta-10-15s
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out cuenta-10-15s
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 seeded cuenta-10-15s
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 in cuenta-10-30s
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out cuenta-10-30s
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 seeded cuenta-10-30s
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in cuenta-10-30s
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out cuenta-10-30s
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 seeded cuenta-10-30s
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 in cuenta-10-vencida
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out cuenta-10-vencida
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 seeded cuenta-10-vencida
+leaves 3f800000 3f800000 3f800000 3f800000 additive 0 1
+layer 1920x1080 in cuenta-10-vencida
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out cuenta-10-vencida
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 seeded cuenta-10-vencida
+leaves 3f800000 3f800000 3f800000 3f800000 additive 0 1
+layer 1024x768 in cuenta-11-0s
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out cuenta-11-0s
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 seeded cuenta-11-0s
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in cuenta-11-0s
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out cuenta-11-0s
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 seeded cuenta-11-0s
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 in cuenta-11-15s
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out cuenta-11-15s
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 seeded cuenta-11-15s
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in cuenta-11-15s
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out cuenta-11-15s
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 seeded cuenta-11-15s
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 in cuenta-11-30s
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out cuenta-11-30s
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 seeded cuenta-11-30s
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in cuenta-11-30s
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out cuenta-11-30s
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 seeded cuenta-11-30s
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 in cuenta-11-vencida
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out cuenta-11-vencida
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 seeded cuenta-11-vencida
+leaves 3f800000 3f800000 3f800000 3f800000 additive 0 1
+layer 1920x1080 in cuenta-11-vencida
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out cuenta-11-vencida
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 seeded cuenta-11-vencida
+leaves 3f800000 3f800000 3f800000 3f800000 additive 0 1
+layer 1024x768 in cuenta-12-0s
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out cuenta-12-0s
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 seeded cuenta-12-0s
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in cuenta-12-0s
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out cuenta-12-0s
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 seeded cuenta-12-0s
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 in cuenta-12-15s
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out cuenta-12-15s
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 seeded cuenta-12-15s
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in cuenta-12-15s
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out cuenta-12-15s
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 seeded cuenta-12-15s
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 in cuenta-12-30s
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out cuenta-12-30s
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 seeded cuenta-12-30s
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in cuenta-12-30s
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out cuenta-12-30s
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 seeded cuenta-12-30s
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 in cuenta-12-vencida
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out cuenta-12-vencida
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 seeded cuenta-12-vencida
+leaves 3f800000 3f800000 3f800000 3f800000 additive 0 1
+layer 1920x1080 in cuenta-12-vencida
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out cuenta-12-vencida
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 seeded cuenta-12-vencida
+leaves 3f800000 3f800000 3f800000 3f800000 additive 0 1
+layer 1024x768 in cuenta-13-0s
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out cuenta-13-0s
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 seeded cuenta-13-0s
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in cuenta-13-0s
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out cuenta-13-0s
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 seeded cuenta-13-0s
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 in cuenta-13-15s
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out cuenta-13-15s
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 seeded cuenta-13-15s
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in cuenta-13-15s
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out cuenta-13-15s
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 seeded cuenta-13-15s
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 in cuenta-13-30s
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out cuenta-13-30s
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 seeded cuenta-13-30s
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in cuenta-13-30s
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out cuenta-13-30s
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 seeded cuenta-13-30s
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 in cuenta-13-vencida
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out cuenta-13-vencida
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 seeded cuenta-13-vencida
+leaves 3f800000 3f800000 3f800000 3f800000 additive 0 1
+layer 1920x1080 in cuenta-13-vencida
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out cuenta-13-vencida
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 seeded cuenta-13-vencida
+leaves 3f800000 3f800000 3f800000 3f800000 additive 0 1
+layer 1024x768 in cuenta-14-0s
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out cuenta-14-0s
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 seeded cuenta-14-0s
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in cuenta-14-0s
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out cuenta-14-0s
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 seeded cuenta-14-0s
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 in cuenta-14-15s
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out cuenta-14-15s
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 seeded cuenta-14-15s
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in cuenta-14-15s
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out cuenta-14-15s
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 seeded cuenta-14-15s
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 in cuenta-14-30s
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out cuenta-14-30s
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 seeded cuenta-14-30s
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in cuenta-14-30s
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out cuenta-14-30s
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 seeded cuenta-14-30s
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 in cuenta-14-vencida
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out cuenta-14-vencida
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 seeded cuenta-14-vencida
+leaves 3f800000 3f800000 3f800000 3f800000 additive 0 1
+layer 1920x1080 in cuenta-14-vencida
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out cuenta-14-vencida
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 seeded cuenta-14-vencida
+leaves 3f800000 3f800000 3f800000 3f800000 additive 0 1
+layer 1024x768 in puntos-sangre-0-meta-0-16min
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out puntos-sangre-0-meta-0-16min
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 seeded puntos-sangre-0-meta-0-16min
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in puntos-sangre-0-meta-0-16min
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out puntos-sangre-0-meta-0-16min
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 seeded puntos-sangre-0-meta-0-16min
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 in puntos-sangre-0-meta-0-14min
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out puntos-sangre-0-meta-0-14min
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 seeded puntos-sangre-0-meta-0-14min
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in puntos-sangre-0-meta-0-14min
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out puntos-sangre-0-meta-0-14min
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 seeded puntos-sangre-0-meta-0-14min
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 in puntos-sangre-0-meta-0-4min
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out puntos-sangre-0-meta-0-4min
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 seeded puntos-sangre-0-meta-0-4min
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in puntos-sangre-0-meta-0-4min
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out puntos-sangre-0-meta-0-4min
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 seeded puntos-sangre-0-meta-0-4min
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 in puntos-sangre-0-meta-0-0
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out puntos-sangre-0-meta-0-0
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 seeded puntos-sangre-0-meta-0-0
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in puntos-sangre-0-meta-0-0
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out puntos-sangre-0-meta-0-0
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 seeded puntos-sangre-0-meta-0-0
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 in puntos-sangre-0-meta-100-16min
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out puntos-sangre-0-meta-100-16min
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 seeded puntos-sangre-0-meta-100-16min
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in puntos-sangre-0-meta-100-16min
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out puntos-sangre-0-meta-100-16min
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 seeded puntos-sangre-0-meta-100-16min
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 in puntos-sangre-0-meta-100-14min
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out puntos-sangre-0-meta-100-14min
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 seeded puntos-sangre-0-meta-100-14min
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in puntos-sangre-0-meta-100-14min
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out puntos-sangre-0-meta-100-14min
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 seeded puntos-sangre-0-meta-100-14min
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 in puntos-sangre-0-meta-100-4min
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out puntos-sangre-0-meta-100-4min
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 seeded puntos-sangre-0-meta-100-4min
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in puntos-sangre-0-meta-100-4min
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out puntos-sangre-0-meta-100-4min
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 seeded puntos-sangre-0-meta-100-4min
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 in puntos-sangre-0-meta-100-0
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out puntos-sangre-0-meta-100-0
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 seeded puntos-sangre-0-meta-100-0
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in puntos-sangre-0-meta-100-0
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out puntos-sangre-0-meta-100-0
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 seeded puntos-sangre-0-meta-100-0
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 in puntos-sangre-0-sin-meta-16min
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out puntos-sangre-0-sin-meta-16min
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 seeded puntos-sangre-0-sin-meta-16min
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in puntos-sangre-0-sin-meta-16min
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out puntos-sangre-0-sin-meta-16min
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 seeded puntos-sangre-0-sin-meta-16min
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 in puntos-sangre-0-sin-meta-14min
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out puntos-sangre-0-sin-meta-14min
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 seeded puntos-sangre-0-sin-meta-14min
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in puntos-sangre-0-sin-meta-14min
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out puntos-sangre-0-sin-meta-14min
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 seeded puntos-sangre-0-sin-meta-14min
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 in puntos-sangre-0-sin-meta-4min
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out puntos-sangre-0-sin-meta-4min
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 seeded puntos-sangre-0-sin-meta-4min
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in puntos-sangre-0-sin-meta-4min
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out puntos-sangre-0-sin-meta-4min
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 seeded puntos-sangre-0-sin-meta-4min
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 in puntos-sangre-0-sin-meta-0
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out puntos-sangre-0-sin-meta-0
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 seeded puntos-sangre-0-sin-meta-0
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in puntos-sangre-0-sin-meta-0
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out puntos-sangre-0-sin-meta-0
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 seeded puntos-sangre-0-sin-meta-0
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 in puntos-sangre-1-meta-0-16min
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out puntos-sangre-1-meta-0-16min
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 seeded puntos-sangre-1-meta-0-16min
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in puntos-sangre-1-meta-0-16min
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out puntos-sangre-1-meta-0-16min
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 seeded puntos-sangre-1-meta-0-16min
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 in puntos-sangre-1-meta-0-14min
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out puntos-sangre-1-meta-0-14min
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 seeded puntos-sangre-1-meta-0-14min
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in puntos-sangre-1-meta-0-14min
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out puntos-sangre-1-meta-0-14min
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 seeded puntos-sangre-1-meta-0-14min
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 in puntos-sangre-1-meta-0-4min
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out puntos-sangre-1-meta-0-4min
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 seeded puntos-sangre-1-meta-0-4min
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in puntos-sangre-1-meta-0-4min
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out puntos-sangre-1-meta-0-4min
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 seeded puntos-sangre-1-meta-0-4min
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 in puntos-sangre-1-meta-0-0
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out puntos-sangre-1-meta-0-0
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 seeded puntos-sangre-1-meta-0-0
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in puntos-sangre-1-meta-0-0
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out puntos-sangre-1-meta-0-0
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 seeded puntos-sangre-1-meta-0-0
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 in puntos-sangre-1-meta-100-16min
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out puntos-sangre-1-meta-100-16min
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 seeded puntos-sangre-1-meta-100-16min
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in puntos-sangre-1-meta-100-16min
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out puntos-sangre-1-meta-100-16min
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 seeded puntos-sangre-1-meta-100-16min
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 in puntos-sangre-1-meta-100-14min
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out puntos-sangre-1-meta-100-14min
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 seeded puntos-sangre-1-meta-100-14min
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in puntos-sangre-1-meta-100-14min
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out puntos-sangre-1-meta-100-14min
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 seeded puntos-sangre-1-meta-100-14min
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 in puntos-sangre-1-meta-100-4min
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out puntos-sangre-1-meta-100-4min
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 seeded puntos-sangre-1-meta-100-4min
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in puntos-sangre-1-meta-100-4min
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out puntos-sangre-1-meta-100-4min
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 seeded puntos-sangre-1-meta-100-4min
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 in puntos-sangre-1-meta-100-0
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out puntos-sangre-1-meta-100-0
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 seeded puntos-sangre-1-meta-100-0
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in puntos-sangre-1-meta-100-0
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out puntos-sangre-1-meta-100-0
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 seeded puntos-sangre-1-meta-100-0
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 in puntos-sangre-1-sin-meta-16min
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out puntos-sangre-1-sin-meta-16min
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 seeded puntos-sangre-1-sin-meta-16min
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in puntos-sangre-1-sin-meta-16min
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out puntos-sangre-1-sin-meta-16min
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 seeded puntos-sangre-1-sin-meta-16min
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 in puntos-sangre-1-sin-meta-14min
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out puntos-sangre-1-sin-meta-14min
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 seeded puntos-sangre-1-sin-meta-14min
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in puntos-sangre-1-sin-meta-14min
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out puntos-sangre-1-sin-meta-14min
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 seeded puntos-sangre-1-sin-meta-14min
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 in puntos-sangre-1-sin-meta-4min
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out puntos-sangre-1-sin-meta-4min
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 seeded puntos-sangre-1-sin-meta-4min
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in puntos-sangre-1-sin-meta-4min
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out puntos-sangre-1-sin-meta-4min
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 seeded puntos-sangre-1-sin-meta-4min
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 in puntos-sangre-1-sin-meta-0
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out puntos-sangre-1-sin-meta-0
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 seeded puntos-sangre-1-sin-meta-0
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in puntos-sangre-1-sin-meta-0
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out puntos-sangre-1-sin-meta-0
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 seeded puntos-sangre-1-sin-meta-0
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 in puntos-sangre-4-meta-0-16min
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out puntos-sangre-4-meta-0-16min
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 seeded puntos-sangre-4-meta-0-16min
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in puntos-sangre-4-meta-0-16min
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out puntos-sangre-4-meta-0-16min
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 seeded puntos-sangre-4-meta-0-16min
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 in puntos-sangre-4-meta-0-14min
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out puntos-sangre-4-meta-0-14min
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 seeded puntos-sangre-4-meta-0-14min
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in puntos-sangre-4-meta-0-14min
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out puntos-sangre-4-meta-0-14min
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 seeded puntos-sangre-4-meta-0-14min
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 in puntos-sangre-4-meta-0-4min
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out puntos-sangre-4-meta-0-4min
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 seeded puntos-sangre-4-meta-0-4min
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in puntos-sangre-4-meta-0-4min
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out puntos-sangre-4-meta-0-4min
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 seeded puntos-sangre-4-meta-0-4min
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 in puntos-sangre-4-meta-0-0
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out puntos-sangre-4-meta-0-0
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 seeded puntos-sangre-4-meta-0-0
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in puntos-sangre-4-meta-0-0
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out puntos-sangre-4-meta-0-0
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 seeded puntos-sangre-4-meta-0-0
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 in puntos-sangre-4-meta-100-16min
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out puntos-sangre-4-meta-100-16min
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 seeded puntos-sangre-4-meta-100-16min
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in puntos-sangre-4-meta-100-16min
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out puntos-sangre-4-meta-100-16min
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 seeded puntos-sangre-4-meta-100-16min
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 in puntos-sangre-4-meta-100-14min
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out puntos-sangre-4-meta-100-14min
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 seeded puntos-sangre-4-meta-100-14min
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in puntos-sangre-4-meta-100-14min
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out puntos-sangre-4-meta-100-14min
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 seeded puntos-sangre-4-meta-100-14min
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 in puntos-sangre-4-meta-100-4min
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out puntos-sangre-4-meta-100-4min
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 seeded puntos-sangre-4-meta-100-4min
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in puntos-sangre-4-meta-100-4min
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out puntos-sangre-4-meta-100-4min
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 seeded puntos-sangre-4-meta-100-4min
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 in puntos-sangre-4-meta-100-0
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out puntos-sangre-4-meta-100-0
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 seeded puntos-sangre-4-meta-100-0
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in puntos-sangre-4-meta-100-0
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out puntos-sangre-4-meta-100-0
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 seeded puntos-sangre-4-meta-100-0
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 in puntos-sangre-4-sin-meta-16min
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out puntos-sangre-4-sin-meta-16min
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 seeded puntos-sangre-4-sin-meta-16min
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in puntos-sangre-4-sin-meta-16min
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out puntos-sangre-4-sin-meta-16min
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 seeded puntos-sangre-4-sin-meta-16min
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 in puntos-sangre-4-sin-meta-14min
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out puntos-sangre-4-sin-meta-14min
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 seeded puntos-sangre-4-sin-meta-14min
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in puntos-sangre-4-sin-meta-14min
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out puntos-sangre-4-sin-meta-14min
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 seeded puntos-sangre-4-sin-meta-14min
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 in puntos-sangre-4-sin-meta-4min
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out puntos-sangre-4-sin-meta-4min
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 seeded puntos-sangre-4-sin-meta-4min
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in puntos-sangre-4-sin-meta-4min
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out puntos-sangre-4-sin-meta-4min
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 seeded puntos-sangre-4-sin-meta-4min
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 in puntos-sangre-4-sin-meta-0
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out puntos-sangre-4-sin-meta-0
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 seeded puntos-sangre-4-sin-meta-0
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in puntos-sangre-4-sin-meta-0
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out puntos-sangre-4-sin-meta-0
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 seeded puntos-sangre-4-sin-meta-0
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 in puntos-sangre-15min-justos
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out puntos-sangre-15min-justos
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 seeded puntos-sangre-15min-justos
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in puntos-sangre-15min-justos
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out puntos-sangre-15min-justos
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 seeded puntos-sangre-15min-justos
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 in puntos-sangre-899s
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out puntos-sangre-899s
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 seeded puntos-sangre-899s
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in puntos-sangre-899s
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out puntos-sangre-899s
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 seeded puntos-sangre-899s
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 in puntos-sangre-5min-justos
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out puntos-sangre-5min-justos
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 seeded puntos-sangre-5min-justos
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in puntos-sangre-5min-justos
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out puntos-sangre-5min-justos
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 seeded puntos-sangre-5min-justos
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 in puntos-sangre-299s
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out puntos-sangre-299s
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 seeded puntos-sangre-299s
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in puntos-sangre-299s
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out puntos-sangre-299s
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 seeded puntos-sangre-299s
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 in puntos-sangre-reloj-61
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out puntos-sangre-reloj-61
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 seeded puntos-sangre-reloj-61
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in puntos-sangre-reloj-61
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out puntos-sangre-reloj-61
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 seeded puntos-sangre-reloj-61
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 in puntos-sangre-terminado
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out puntos-sangre-terminado
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 seeded puntos-sangre-terminado
+leaves 3f800000 3f800000 3f800000 3f800000 additive 0 1
+layer 1920x1080 in puntos-sangre-terminado
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out puntos-sangre-terminado
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 seeded puntos-sangre-terminado
+leaves 3f800000 3f800000 3f800000 3f800000 additive 0 1
+layer 1024x768 in puntos-sangre-fuera-del-mapa
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out puntos-sangre-fuera-del-mapa
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 seeded puntos-sangre-fuera-del-mapa
+leaves 3f800000 3f800000 3f800000 3f800000 additive 0 1
+layer 1920x1080 in puntos-sangre-fuera-del-mapa
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out puntos-sangre-fuera-del-mapa
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 seeded puntos-sangre-fuera-del-mapa
+leaves 3f800000 3f800000 3f800000 3f800000 additive 0 1
+layer 1024x768 in puntos-caos-46-de-47
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out puntos-caos-46-de-47
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 seeded puntos-caos-46-de-47
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in puntos-caos-46-de-47
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out puntos-caos-46-de-47
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 seeded puntos-caos-46-de-47
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 in puntos-caos-36-de-47
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out puntos-caos-36-de-47
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 seeded puntos-caos-36-de-47
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in puntos-caos-36-de-47
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out puntos-caos-36-de-47
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 seeded puntos-caos-36-de-47
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 in puntos-caos-26-de-47
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out puntos-caos-26-de-47
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 seeded puntos-caos-26-de-47
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in puntos-caos-26-de-47
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out puntos-caos-26-de-47
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 seeded puntos-caos-26-de-47
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 in puntos-caos-41-de-47
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out puntos-caos-41-de-47
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 seeded puntos-caos-41-de-47
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in puntos-caos-41-de-47
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out puntos-caos-41-de-47
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 seeded puntos-caos-41-de-47
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 in puntos-caos-31-de-47
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out puntos-caos-31-de-47
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 seeded puntos-caos-31-de-47
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in puntos-caos-31-de-47
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out puntos-caos-31-de-47
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 seeded puntos-caos-31-de-47
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 in puntos-caos-21-de-47
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out puntos-caos-21-de-47
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 seeded puntos-caos-21-de-47
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in puntos-caos-21-de-47
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out puntos-caos-21-de-47
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 seeded puntos-caos-21-de-47
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 in puntos-caos-47-de-47
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out puntos-caos-47-de-47
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 seeded puntos-caos-47-de-47
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in puntos-caos-47-de-47
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out puntos-caos-47-de-47
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 seeded puntos-caos-47-de-47
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 in puntos-caos-40-de-47
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out puntos-caos-40-de-47
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 seeded puntos-caos-40-de-47
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in puntos-caos-40-de-47
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out puntos-caos-40-de-47
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 seeded puntos-caos-40-de-47
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 in puntos-caos-37-de-47
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out puntos-caos-37-de-47
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 seeded puntos-caos-37-de-47
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in puntos-caos-37-de-47
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out puntos-caos-37-de-47
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 seeded puntos-caos-37-de-47
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 in puntos-caos-30-de-47
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out puntos-caos-30-de-47
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 seeded puntos-caos-30-de-47
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in puntos-caos-30-de-47
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out puntos-caos-30-de-47
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 seeded puntos-caos-30-de-47
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 in puntos-caos-27-de-47
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out puntos-caos-27-de-47
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 seeded puntos-caos-27-de-47
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in puntos-caos-27-de-47
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out puntos-caos-27-de-47
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 seeded puntos-caos-27-de-47
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 in puntos-caos-20-de-47
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out puntos-caos-20-de-47
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 seeded puntos-caos-20-de-47
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in puntos-caos-20-de-47
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out puntos-caos-20-de-47
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 seeded puntos-caos-20-de-47
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 in puntos-caos-estado-5
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out puntos-caos-estado-5
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 seeded puntos-caos-estado-5
+leaves 3f800000 3f800000 3f800000 3f800000 additive 0 1
+layer 1920x1080 in puntos-caos-estado-5
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out puntos-caos-estado-5
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 seeded puntos-caos-estado-5
+leaves 3f800000 3f800000 3f800000 3f800000 additive 0 1
+layer 1024x768 in puntos-caos-sin-meta-4min
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out puntos-caos-sin-meta-4min
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 seeded puntos-caos-sin-meta-4min
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in puntos-caos-sin-meta-4min
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out puntos-caos-sin-meta-4min
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 seeded puntos-caos-sin-meta-4min
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 in puntos-caos-16min
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out puntos-caos-16min
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 seeded puntos-caos-16min
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in puntos-caos-16min
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out puntos-caos-16min
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 seeded puntos-caos-16min
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 in puntos-caos-0
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out puntos-caos-0
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 seeded puntos-caos-0
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in puntos-caos-0
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out puntos-caos-0
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 seeded puntos-caos-0
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 in puntos-y-cuenta
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 out puntos-y-cuenta
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 seeded puntos-y-cuenta
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in puntos-y-cuenta
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 out puntos-y-cuenta
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 seeded puntos-y-cuenta
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 in tiempo-0-600s
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1024x768 out tiempo-0-600s
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1024x768 seeded tiempo-0-600s
+leaves 3e800000 3f000000 3f400000 3f000000 additive 0 1
+layer 1920x1080 in tiempo-0-600s
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1920x1080 out tiempo-0-600s
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1920x1080 seeded tiempo-0-600s
+leaves 3e800000 3f000000 3f400000 3f000000 additive 0 1
+layer 1024x768 in tiempo-0-61s
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1024x768 out tiempo-0-61s
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1024x768 seeded tiempo-0-61s
+leaves 3e800000 3f000000 3f400000 3f000000 additive 0 1
+layer 1920x1080 in tiempo-0-61s
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1920x1080 out tiempo-0-61s
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1920x1080 seeded tiempo-0-61s
+leaves 3e800000 3f000000 3f400000 3f000000 additive 0 1
+layer 1024x768 in tiempo-0-60s
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1024x768 out tiempo-0-60s
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1024x768 seeded tiempo-0-60s
+leaves 3e800000 3f000000 3f400000 3f000000 additive 0 1
+layer 1920x1080 in tiempo-0-60s
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1920x1080 out tiempo-0-60s
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1920x1080 seeded tiempo-0-60s
+leaves 3e800000 3f000000 3f400000 3f000000 additive 0 1
+layer 1024x768 in tiempo-0-59s
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1024x768 out tiempo-0-59s
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1024x768 seeded tiempo-0-59s
+leaves 3e800000 3f000000 3f400000 3f000000 additive 0 1
+layer 1920x1080 in tiempo-0-59s
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1920x1080 out tiempo-0-59s
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1920x1080 seeded tiempo-0-59s
+leaves 3e800000 3f000000 3f400000 3f000000 additive 0 1
+layer 1024x768 in tiempo-0-9s
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1024x768 out tiempo-0-9s
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1024x768 seeded tiempo-0-9s
+leaves 3e800000 3f000000 3f400000 3f000000 additive 0 1
+layer 1920x1080 in tiempo-0-9s
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1920x1080 out tiempo-0-9s
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1920x1080 seeded tiempo-0-9s
+leaves 3e800000 3f000000 3f400000 3f000000 additive 0 1
+layer 1024x768 in tiempo-0-659s
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1024x768 out tiempo-0-659s
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1024x768 seeded tiempo-0-659s
+leaves 3e800000 3f000000 3f400000 3f000000 additive 0 1
+layer 1920x1080 in tiempo-0-659s
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1920x1080 out tiempo-0-659s
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1920x1080 seeded tiempo-0-659s
+leaves 3e800000 3f000000 3f400000 3f000000 additive 0 1
+layer 1024x768 in tiempo-0-660s
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1024x768 out tiempo-0-660s
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1024x768 seeded tiempo-0-660s
+leaves 3e800000 3f000000 3f400000 3f000000 additive 0 1
+layer 1920x1080 in tiempo-0-660s
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1920x1080 out tiempo-0-660s
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1920x1080 seeded tiempo-0-660s
+leaves 3e800000 3f000000 3f400000 3f000000 additive 0 1
+layer 1024x768 in tiempo-3-600s
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1024x768 out tiempo-3-600s
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1024x768 seeded tiempo-3-600s
+leaves 3e800000 3f000000 3f400000 3f000000 additive 0 1
+layer 1920x1080 in tiempo-3-600s
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1920x1080 out tiempo-3-600s
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1920x1080 seeded tiempo-3-600s
+leaves 3e800000 3f000000 3f400000 3f000000 additive 0 1
+layer 1024x768 in tiempo-3-61s
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1024x768 out tiempo-3-61s
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1024x768 seeded tiempo-3-61s
+leaves 3e800000 3f000000 3f400000 3f000000 additive 0 1
+layer 1920x1080 in tiempo-3-61s
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1920x1080 out tiempo-3-61s
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1920x1080 seeded tiempo-3-61s
+leaves 3e800000 3f000000 3f400000 3f000000 additive 0 1
+layer 1024x768 in tiempo-3-60s
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1024x768 out tiempo-3-60s
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1024x768 seeded tiempo-3-60s
+leaves 3e800000 3f000000 3f400000 3f000000 additive 0 1
+layer 1920x1080 in tiempo-3-60s
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1920x1080 out tiempo-3-60s
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1920x1080 seeded tiempo-3-60s
+leaves 3e800000 3f000000 3f400000 3f000000 additive 0 1
+layer 1024x768 in tiempo-3-59s
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1024x768 out tiempo-3-59s
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1024x768 seeded tiempo-3-59s
+leaves 3e800000 3f000000 3f400000 3f000000 additive 0 1
+layer 1920x1080 in tiempo-3-59s
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1920x1080 out tiempo-3-59s
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1920x1080 seeded tiempo-3-59s
+leaves 3e800000 3f000000 3f400000 3f000000 additive 0 1
+layer 1024x768 in tiempo-3-9s
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1024x768 out tiempo-3-9s
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1024x768 seeded tiempo-3-9s
+leaves 3e800000 3f000000 3f400000 3f000000 additive 0 1
+layer 1920x1080 in tiempo-3-9s
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1920x1080 out tiempo-3-9s
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1920x1080 seeded tiempo-3-9s
+leaves 3e800000 3f000000 3f400000 3f000000 additive 0 1
+layer 1024x768 in tiempo-3-659s
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1024x768 out tiempo-3-659s
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1024x768 seeded tiempo-3-659s
+leaves 3e800000 3f000000 3f400000 3f000000 additive 0 1
+layer 1920x1080 in tiempo-3-659s
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1920x1080 out tiempo-3-659s
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1920x1080 seeded tiempo-3-659s
+leaves 3e800000 3f000000 3f400000 3f000000 additive 0 1
+layer 1024x768 in tiempo-3-660s
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1024x768 out tiempo-3-660s
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1024x768 seeded tiempo-3-660s
+leaves 3e800000 3f000000 3f400000 3f000000 additive 0 1
+layer 1920x1080 in tiempo-3-660s
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1920x1080 out tiempo-3-660s
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1920x1080 seeded tiempo-3-660s
+leaves 3e800000 3f000000 3f400000 3f000000 additive 0 1
+layer 1024x768 in tiempo-nada
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1024x768 out tiempo-nada
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1024x768 seeded tiempo-nada
+leaves 3e800000 3f000000 3f400000 3f000000 additive 0 1
+layer 1920x1080 in tiempo-nada
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1920x1080 out tiempo-nada
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1920x1080 seeded tiempo-nada
+leaves 3e800000 3f000000 3f400000 3f000000 additive 0 1
+layer 1024x768 in tiempo-600s-con-inventario
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1024x768 out tiempo-600s-con-inventario
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1024x768 seeded tiempo-600s-con-inventario
+leaves 3e800000 3f000000 3f400000 3f000000 additive 0 1
+layer 1920x1080 in tiempo-600s-con-inventario
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1920x1080 out tiempo-600s-con-inventario
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1920x1080 seeded tiempo-600s-con-inventario
+leaves 3e800000 3f000000 3f400000 3f000000 additive 0 1
+layer 1024x768 in tiempo-9s-con-inventario
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1024x768 out tiempo-9s-con-inventario
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1024x768 seeded tiempo-9s-con-inventario
+leaves 3e800000 3f000000 3f400000 3f000000 additive 0 1
+layer 1920x1080 in tiempo-9s-con-inventario
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1920x1080 out tiempo-9s-con-inventario
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1920x1080 seeded tiempo-9s-con-inventario
+leaves 3e800000 3f000000 3f400000 3f000000 additive 0 1
+layer 1024x768 in tiempo-600s-con-inventario-y-personaje
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1024x768 out tiempo-600s-con-inventario-y-personaje
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1024x768 seeded tiempo-600s-con-inventario-y-personaje
+leaves 3e800000 3f000000 3f400000 3f000000 additive 0 1
+layer 1920x1080 in tiempo-600s-con-inventario-y-personaje
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1920x1080 out tiempo-600s-con-inventario-y-personaje
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1920x1080 seeded tiempo-600s-con-inventario-y-personaje
+leaves 3e800000 3f000000 3f400000 3f000000 additive 0 1
+layer 1024x768 in guerra-gana-el-primero
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1024x768 out guerra-gana-el-primero
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 seeded guerra-gana-el-primero
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 in guerra-gana-el-primero
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1920x1080 out guerra-gana-el-primero
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 seeded guerra-gana-el-primero
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 in guerra-gana-el-segundo
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1024x768 out guerra-gana-el-segundo
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 seeded guerra-gana-el-segundo
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 in guerra-gana-el-segundo
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1920x1080 out guerra-gana-el-segundo
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 seeded guerra-gana-el-segundo
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 in guerra-empate
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1024x768 out guerra-empate
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 seeded guerra-empate
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 in guerra-empate
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1920x1080 out guerra-empate
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 seeded guerra-empate
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 in guerra-nombres-de-1
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1024x768 out guerra-nombres-de-1
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 seeded guerra-nombres-de-1
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 in guerra-nombres-de-1
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1920x1080 out guerra-nombres-de-1
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 seeded guerra-nombres-de-1
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 in guerra-nombres-de-10
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1024x768 out guerra-nombres-de-10
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 seeded guerra-nombres-de-10
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 in guerra-nombres-de-10
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1920x1080 out guerra-nombres-de-10
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 seeded guerra-nombres-de-10
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 in guerra-nombres-acentuados
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1024x768 out guerra-nombres-acentuados
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 seeded guerra-nombres-acentuados
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 in guerra-nombres-acentuados
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1920x1080 out guerra-nombres-acentuados
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 seeded guerra-nombres-acentuados
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 in guerra-sin-primer-nombre
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1024x768 out guerra-sin-primer-nombre
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1024x768 seeded guerra-sin-primer-nombre
+leaves 3e800000 3f000000 3f400000 3f000000 additive 0 1
+layer 1920x1080 in guerra-sin-primer-nombre
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1920x1080 out guerra-sin-primer-nombre
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1920x1080 seeded guerra-sin-primer-nombre
+leaves 3e800000 3f000000 3f400000 3f000000 additive 0 1
+layer 1024x768 in guerra-presente-2
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1024x768 out guerra-presente-2
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 seeded guerra-presente-2
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 in guerra-presente-2
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1920x1080 out guerra-presente-2
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 seeded guerra-presente-2
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 in guerra-presente-3-ignorado
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1024x768 out guerra-presente-3-ignorado
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1024x768 seeded guerra-presente-3-ignorado
+leaves 3e800000 3f000000 3f400000 3f000000 additive 0 1
+layer 1920x1080 in guerra-presente-3-ignorado
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1920x1080 out guerra-presente-3-ignorado
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1920x1080 seeded guerra-presente-3-ignorado
+leaves 3e800000 3f000000 3f400000 3f000000 additive 0 1
+layer 1024x768 in guerra-boton-encima
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1024x768 out guerra-boton-encima
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 seeded guerra-boton-encima
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 in guerra-boton-encima
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1920x1080 out guerra-boton-encima
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 seeded guerra-boton-encima
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 in guerra-boton-borde-izquierdo
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1024x768 out guerra-boton-borde-izquierdo
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 seeded guerra-boton-borde-izquierdo
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 in guerra-boton-borde-izquierdo
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1920x1080 out guerra-boton-borde-izquierdo
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 seeded guerra-boton-borde-izquierdo
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 in guerra-boton-borde-derecho
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1024x768 out guerra-boton-borde-derecho
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 seeded guerra-boton-borde-derecho
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 in guerra-boton-borde-derecho
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1920x1080 out guerra-boton-borde-derecho
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 seeded guerra-boton-borde-derecho
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 in guerra-boton-borde-de-arriba
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1024x768 out guerra-boton-borde-de-arriba
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 seeded guerra-boton-borde-de-arriba
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 in guerra-boton-borde-de-arriba
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1920x1080 out guerra-boton-borde-de-arriba
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 seeded guerra-boton-borde-de-arriba
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 in guerra-boton-borde-de-abajo
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1024x768 out guerra-boton-borde-de-abajo
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 seeded guerra-boton-borde-de-abajo
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 in guerra-boton-borde-de-abajo
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1920x1080 out guerra-boton-borde-de-abajo
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 seeded guerra-boton-borde-de-abajo
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 in guerra-fuera-izquierda
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1024x768 out guerra-fuera-izquierda
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 seeded guerra-fuera-izquierda
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 in guerra-fuera-izquierda
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1920x1080 out guerra-fuera-izquierda
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 seeded guerra-fuera-izquierda
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 in guerra-fuera-derecha
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1024x768 out guerra-fuera-derecha
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 seeded guerra-fuera-derecha
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 in guerra-fuera-derecha
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1920x1080 out guerra-fuera-derecha
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 seeded guerra-fuera-derecha
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 in guerra-fuera-arriba
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1024x768 out guerra-fuera-arriba
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 seeded guerra-fuera-arriba
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 in guerra-fuera-arriba
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1920x1080 out guerra-fuera-arriba
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 seeded guerra-fuera-arriba
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 in guerra-fuera-abajo
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1024x768 out guerra-fuera-abajo
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 seeded guerra-fuera-abajo
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 in guerra-fuera-abajo
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1920x1080 out guerra-fuera-abajo
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 seeded guerra-fuera-abajo
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 in guerra-con-tiempo
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1024x768 out guerra-con-tiempo
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 seeded guerra-con-tiempo
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 in guerra-con-tiempo
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1920x1080 out guerra-con-tiempo
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 seeded guerra-con-tiempo
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 in crywolf-estado
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 out crywolf-estado
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 next crywolf-estado
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 seeded crywolf-estado
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 in crywolf-estado
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 out crywolf-estado
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 next crywolf-estado
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 seeded crywolf-estado
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 in crywolf-altares-00
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 out crywolf-altares-00
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 next crywolf-altares-00
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 seeded crywolf-altares-00
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 in crywolf-altares-00
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 out crywolf-altares-00
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 next crywolf-altares-00
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 seeded crywolf-altares-00
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 in crywolf-altares-01
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 out crywolf-altares-01
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 next crywolf-altares-01
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 seeded crywolf-altares-01
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 in crywolf-altares-01
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 out crywolf-altares-01
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 next crywolf-altares-01
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 seeded crywolf-altares-01
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 in crywolf-altares-02
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 out crywolf-altares-02
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 next crywolf-altares-02
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 seeded crywolf-altares-02
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 in crywolf-altares-02
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 out crywolf-altares-02
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 next crywolf-altares-02
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 seeded crywolf-altares-02
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 in crywolf-altares-03
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 out crywolf-altares-03
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 next crywolf-altares-03
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 seeded crywolf-altares-03
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 in crywolf-altares-03
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 out crywolf-altares-03
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 next crywolf-altares-03
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 seeded crywolf-altares-03
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 in crywolf-altares-10
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 out crywolf-altares-10
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 next crywolf-altares-10
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 seeded crywolf-altares-10
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 in crywolf-altares-10
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 out crywolf-altares-10
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 next crywolf-altares-10
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 seeded crywolf-altares-10
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 in crywolf-altares-11
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 out crywolf-altares-11
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 next crywolf-altares-11
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 seeded crywolf-altares-11
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 in crywolf-altares-11
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 out crywolf-altares-11
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 next crywolf-altares-11
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 seeded crywolf-altares-11
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 in crywolf-altares-12
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 out crywolf-altares-12
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 next crywolf-altares-12
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 seeded crywolf-altares-12
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 in crywolf-altares-12
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 out crywolf-altares-12
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 next crywolf-altares-12
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 seeded crywolf-altares-12
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 in crywolf-altares-13
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 out crywolf-altares-13
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 next crywolf-altares-13
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 seeded crywolf-altares-13
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 in crywolf-altares-13
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 out crywolf-altares-13
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 next crywolf-altares-13
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 seeded crywolf-altares-13
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 in crywolf-altares-22
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 out crywolf-altares-22
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 next crywolf-altares-22
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 seeded crywolf-altares-22
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 in crywolf-altares-22
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 out crywolf-altares-22
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 next crywolf-altares-22
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 seeded crywolf-altares-22
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 in crywolf-altares-mezclados
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 out crywolf-altares-mezclados
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 next crywolf-altares-mezclados
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 seeded crywolf-altares-mezclados
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 in crywolf-altares-mezclados
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 out crywolf-altares-mezclados
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 next crywolf-altares-mezclados
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 seeded crywolf-altares-mezclados
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 in crywolf-luz-0
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 out crywolf-luz-0
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 next crywolf-luz-0
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 seeded crywolf-luz-0
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 in crywolf-luz-0
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 out crywolf-luz-0
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 next crywolf-luz-0
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 seeded crywolf-luz-0
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 in crywolf-luz-100
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 out crywolf-luz-100
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 next crywolf-luz-100
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 seeded crywolf-luz-100
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 in crywolf-luz-100
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 out crywolf-luz-100
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 next crywolf-luz-100
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 seeded crywolf-luz-100
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 in crywolf-cuenta-0
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 out crywolf-cuenta-0
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 next crywolf-cuenta-0
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 seeded crywolf-cuenta-0
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 in crywolf-cuenta-0
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 out crywolf-cuenta-0
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 next crywolf-cuenta-0
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 seeded crywolf-cuenta-0
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 in crywolf-etapa-3-consejo-inicial
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 out crywolf-etapa-3-consejo-inicial
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 next crywolf-etapa-3-consejo-inicial
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 seeded crywolf-etapa-3-consejo-inicial
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 in crywolf-etapa-3-consejo-inicial
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 out crywolf-etapa-3-consejo-inicial
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 next crywolf-etapa-3-consejo-inicial
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 seeded crywolf-etapa-3-consejo-inicial
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 in crywolf-jefe-bajando-0
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 out crywolf-jefe-bajando-0
+leaves 3f800000 3e99999a 3e99999a 3f800000 opaque 0 1
+layer 1024x768 next crywolf-jefe-bajando-0
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 seeded crywolf-jefe-bajando-0
+leaves 3f800000 3e99999a 3e99999a 3f800000 opaque 0 1
+layer 1920x1080 in crywolf-jefe-bajando-0
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 out crywolf-jefe-bajando-0
+leaves 3f800000 3e99999a 3e99999a 3f800000 opaque 0 1
+layer 1920x1080 next crywolf-jefe-bajando-0
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 seeded crywolf-jefe-bajando-0
+leaves 3f800000 3e99999a 3e99999a 3f800000 opaque 0 1
+layer 1024x768 in crywolf-jefe-bajando-10
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 out crywolf-jefe-bajando-10
+leaves 3f800000 3e99999a 3e99999a 3f800000 opaque 0 1
+layer 1024x768 next crywolf-jefe-bajando-10
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 seeded crywolf-jefe-bajando-10
+leaves 3f800000 3e99999a 3e99999a 3f800000 opaque 0 1
+layer 1920x1080 in crywolf-jefe-bajando-10
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 out crywolf-jefe-bajando-10
+leaves 3f800000 3e99999a 3e99999a 3f800000 opaque 0 1
+layer 1920x1080 next crywolf-jefe-bajando-10
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 seeded crywolf-jefe-bajando-10
+leaves 3f800000 3e99999a 3e99999a 3f800000 opaque 0 1
+layer 1024x768 in crywolf-jefe-bajando-20
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 out crywolf-jefe-bajando-20
+leaves 3f800000 3e99999a 3e99999a 3f800000 opaque 0 1
+layer 1024x768 next crywolf-jefe-bajando-20
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 seeded crywolf-jefe-bajando-20
+leaves 3f800000 3e99999a 3e99999a 3f800000 opaque 0 1
+layer 1920x1080 in crywolf-jefe-bajando-20
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 out crywolf-jefe-bajando-20
+leaves 3f800000 3e99999a 3e99999a 3f800000 opaque 0 1
+layer 1920x1080 next crywolf-jefe-bajando-20
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 seeded crywolf-jefe-bajando-20
+leaves 3f800000 3e99999a 3e99999a 3f800000 opaque 0 1
+layer 1024x768 in crywolf-jefe-vida-1
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 out crywolf-jefe-vida-1
+leaves 3f800000 3e99999a 3e99999a 3f800000 opaque 0 1
+layer 1024x768 next crywolf-jefe-vida-1
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 seeded crywolf-jefe-vida-1
+leaves 3f800000 3e99999a 3e99999a 3f800000 opaque 0 1
+layer 1920x1080 in crywolf-jefe-vida-1
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 out crywolf-jefe-vida-1
+leaves 3f800000 3e99999a 3e99999a 3f800000 opaque 0 1
+layer 1920x1080 next crywolf-jefe-vida-1
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 seeded crywolf-jefe-vida-1
+leaves 3f800000 3e99999a 3e99999a 3f800000 opaque 0 1
+layer 1024x768 in crywolf-jefe-vida-50
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 out crywolf-jefe-vida-50
+leaves 3f800000 3e99999a 3e99999a 3f800000 opaque 0 1
+layer 1024x768 next crywolf-jefe-vida-50
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 seeded crywolf-jefe-vida-50
+leaves 3f800000 3e99999a 3e99999a 3f800000 opaque 0 1
+layer 1920x1080 in crywolf-jefe-vida-50
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 out crywolf-jefe-vida-50
+leaves 3f800000 3e99999a 3e99999a 3f800000 opaque 0 1
+layer 1920x1080 next crywolf-jefe-vida-50
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 seeded crywolf-jefe-vida-50
+leaves 3f800000 3e99999a 3e99999a 3f800000 opaque 0 1
+layer 1024x768 in crywolf-jefe-vida-100
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 out crywolf-jefe-vida-100
+leaves 3f800000 3e99999a 3e99999a 3f800000 opaque 0 1
+layer 1024x768 next crywolf-jefe-vida-100
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 seeded crywolf-jefe-vida-100
+leaves 3f800000 3e99999a 3e99999a 3f800000 opaque 0 1
+layer 1920x1080 in crywolf-jefe-vida-100
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 out crywolf-jefe-vida-100
+leaves 3f800000 3e99999a 3e99999a 3f800000 opaque 0 1
+layer 1920x1080 next crywolf-jefe-vida-100
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 seeded crywolf-jefe-vida-100
+leaves 3f800000 3e99999a 3e99999a 3f800000 opaque 0 1
+layer 1024x768 in crywolf-jefe-subiendo
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 out crywolf-jefe-subiendo
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 next crywolf-jefe-subiendo
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 seeded crywolf-jefe-subiendo
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 in crywolf-jefe-subiendo
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 out crywolf-jefe-subiendo
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 next crywolf-jefe-subiendo
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 seeded crywolf-jefe-subiendo
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 in crywolf-reloj-10-00
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 out crywolf-reloj-10-00
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 next crywolf-reloj-10-00
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 seeded crywolf-reloj-10-00
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 in crywolf-reloj-10-00
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 out crywolf-reloj-10-00
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 next crywolf-reloj-10-00
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 seeded crywolf-reloj-10-00
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 in crywolf-reloj-10-58
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 out crywolf-reloj-10-58
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 next crywolf-reloj-10-58
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 seeded crywolf-reloj-10-58
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 in crywolf-reloj-10-58
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 out crywolf-reloj-10-58
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 next crywolf-reloj-10-58
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 seeded crywolf-reloj-10-58
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 in crywolf-reloj-9-00
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 out crywolf-reloj-9-00
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 next crywolf-reloj-9-00
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 seeded crywolf-reloj-9-00
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 in crywolf-reloj-9-00
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 out crywolf-reloj-9-00
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 next crywolf-reloj-9-00
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 seeded crywolf-reloj-9-00
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 in crywolf-reloj-9-59
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 out crywolf-reloj-9-59
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 next crywolf-reloj-9-59
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 seeded crywolf-reloj-9-59
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 in crywolf-reloj-9-59
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 out crywolf-reloj-9-59
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 next crywolf-reloj-9-59
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 seeded crywolf-reloj-9-59
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 in crywolf-reloj-pasado-el-total
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 out crywolf-reloj-pasado-el-total
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 next crywolf-reloj-pasado-el-total
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 seeded crywolf-reloj-pasado-el-total
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 in crywolf-reloj-pasado-el-total
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 out crywolf-reloj-pasado-el-total
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 next crywolf-reloj-pasado-el-total
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 seeded crywolf-reloj-pasado-el-total
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 in crywolf-reloj-alarma
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 out crywolf-reloj-alarma
+leaves 3f800000 3e99999a 3e99999a 3f800000 opaque 0 1
+layer 1024x768 next crywolf-reloj-alarma
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 seeded crywolf-reloj-alarma
+leaves 3f800000 3e99999a 3e99999a 3f800000 opaque 0 1
+layer 1920x1080 in crywolf-reloj-alarma
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 out crywolf-reloj-alarma
+leaves 3f800000 3e99999a 3e99999a 3f800000 opaque 0 1
+layer 1920x1080 next crywolf-reloj-alarma
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 seeded crywolf-reloj-alarma
+leaves 3f800000 3e99999a 3e99999a 3f800000 opaque 0 1
+layer 1024x768 in crywolf-consejo-0
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 out crywolf-consejo-0
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 next crywolf-consejo-0
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 seeded crywolf-consejo-0
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 in crywolf-consejo-0
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 out crywolf-consejo-0
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 next crywolf-consejo-0
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 seeded crywolf-consejo-0
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 in crywolf-consejo-1
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 out crywolf-consejo-1
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 next crywolf-consejo-1
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 seeded crywolf-consejo-1
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 in crywolf-consejo-1
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 out crywolf-consejo-1
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 next crywolf-consejo-1
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 seeded crywolf-consejo-1
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 in crywolf-consejo-2
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 out crywolf-consejo-2
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 next crywolf-consejo-2
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 seeded crywolf-consejo-2
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 in crywolf-consejo-2
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 out crywolf-consejo-2
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 next crywolf-consejo-2
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 seeded crywolf-consejo-2
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 in crywolf-consejo-3
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 out crywolf-consejo-3
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 next crywolf-consejo-3
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 seeded crywolf-consejo-3
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 in crywolf-consejo-3
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 out crywolf-consejo-3
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 next crywolf-consejo-3
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 seeded crywolf-consejo-3
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 in crywolf-consejo-4
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 out crywolf-consejo-4
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 next crywolf-consejo-4
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 seeded crywolf-consejo-4
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 in crywolf-consejo-4
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 out crywolf-consejo-4
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 next crywolf-consejo-4
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 seeded crywolf-consejo-4
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 in crywolf-etapa-3-con-jefe
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 out crywolf-etapa-3-con-jefe
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 next crywolf-etapa-3-con-jefe
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 seeded crywolf-etapa-3-con-jefe
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 in crywolf-etapa-3-con-jefe
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 out crywolf-etapa-3-con-jefe
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 next crywolf-etapa-3-con-jefe
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 seeded crywolf-etapa-3-con-jefe
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 in crywolf-estado-con-aviso
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 out crywolf-estado-con-aviso
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 next crywolf-estado-con-aviso
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 seeded crywolf-estado-con-aviso
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 in crywolf-estado-con-aviso
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 out crywolf-estado-con-aviso
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 next crywolf-estado-con-aviso
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 seeded crywolf-estado-con-aviso
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 in crywolf-etapa-3-consejo-inicial-disparado
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 out crywolf-etapa-3-consejo-inicial-disparado
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 next crywolf-etapa-3-consejo-inicial-disparado
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 seeded crywolf-etapa-3-consejo-inicial-disparado
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 in crywolf-etapa-3-consejo-inicial-disparado
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 out crywolf-etapa-3-consejo-inicial-disparado
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 next crywolf-etapa-3-consejo-inicial-disparado
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 seeded crywolf-etapa-3-consejo-inicial-disparado
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 in crywolf-aviso-exito-entra-0
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 out crywolf-aviso-exito-entra-0
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 next crywolf-aviso-exito-entra-0
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 seeded crywolf-aviso-exito-entra-0
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in crywolf-aviso-exito-entra-0
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 out crywolf-aviso-exito-entra-0
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 next crywolf-aviso-exito-entra-0
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 seeded crywolf-aviso-exito-entra-0
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 in crywolf-aviso-exito-entra-16
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 out crywolf-aviso-exito-entra-16
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 next crywolf-aviso-exito-entra-16
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 seeded crywolf-aviso-exito-entra-16
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in crywolf-aviso-exito-entra-16
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 out crywolf-aviso-exito-entra-16
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 next crywolf-aviso-exito-entra-16
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 seeded crywolf-aviso-exito-entra-16
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 in crywolf-aviso-exito-rango-a-15
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 out crywolf-aviso-exito-rango-a-15
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 next crywolf-aviso-exito-rango-a-15
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 seeded crywolf-aviso-exito-rango-a-15
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in crywolf-aviso-exito-rango-a-15
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 out crywolf-aviso-exito-rango-a-15
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 next crywolf-aviso-exito-rango-a-15
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 seeded crywolf-aviso-exito-rango-a-15
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 in crywolf-aviso-exito-rango-llegado
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 out crywolf-aviso-exito-rango-llegado
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 next crywolf-aviso-exito-rango-llegado
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 seeded crywolf-aviso-exito-rango-llegado
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in crywolf-aviso-exito-rango-llegado
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 out crywolf-aviso-exito-rango-llegado
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 next crywolf-aviso-exito-rango-llegado
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 seeded crywolf-aviso-exito-rango-llegado
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 in crywolf-aviso-exito-llegado
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 out crywolf-aviso-exito-llegado
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 next crywolf-aviso-exito-llegado
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 seeded crywolf-aviso-exito-llegado
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in crywolf-aviso-exito-llegado
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 out crywolf-aviso-exito-llegado
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 next crywolf-aviso-exito-llegado
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 seeded crywolf-aviso-exito-llegado
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 in crywolf-aviso-exito-queda-pico
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 out crywolf-aviso-exito-queda-pico
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 next crywolf-aviso-exito-queda-pico
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 seeded crywolf-aviso-exito-queda-pico
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in crywolf-aviso-exito-queda-pico
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 out crywolf-aviso-exito-queda-pico
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 next crywolf-aviso-exito-queda-pico
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 seeded crywolf-aviso-exito-queda-pico
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 in crywolf-aviso-exito-queda-bajando
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 out crywolf-aviso-exito-queda-bajando
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 next crywolf-aviso-exito-queda-bajando
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 seeded crywolf-aviso-exito-queda-bajando
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in crywolf-aviso-exito-queda-bajando
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 out crywolf-aviso-exito-queda-bajando
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 next crywolf-aviso-exito-queda-bajando
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 seeded crywolf-aviso-exito-queda-bajando
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 in crywolf-aviso-exito-queda-ultimo
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 out crywolf-aviso-exito-queda-ultimo
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 next crywolf-aviso-exito-queda-ultimo
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 seeded crywolf-aviso-exito-queda-ultimo
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in crywolf-aviso-exito-queda-ultimo
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 out crywolf-aviso-exito-queda-ultimo
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 next crywolf-aviso-exito-queda-ultimo
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 seeded crywolf-aviso-exito-queda-ultimo
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 in crywolf-aviso-exito-sale-0
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 out crywolf-aviso-exito-sale-0
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 next crywolf-aviso-exito-sale-0
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 seeded crywolf-aviso-exito-sale-0
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in crywolf-aviso-exito-sale-0
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 out crywolf-aviso-exito-sale-0
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 next crywolf-aviso-exito-sale-0
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 seeded crywolf-aviso-exito-sale-0
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 in crywolf-aviso-exito-sale-16
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 out crywolf-aviso-exito-sale-16
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 next crywolf-aviso-exito-sale-16
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 seeded crywolf-aviso-exito-sale-16
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in crywolf-aviso-exito-sale-16
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 out crywolf-aviso-exito-sale-16
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 next crywolf-aviso-exito-sale-16
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 seeded crywolf-aviso-exito-sale-16
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 in crywolf-aviso-exito-sale-31
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 out crywolf-aviso-exito-sale-31
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 next crywolf-aviso-exito-sale-31
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 seeded crywolf-aviso-exito-sale-31
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in crywolf-aviso-exito-sale-31
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 out crywolf-aviso-exito-sale-31
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 next crywolf-aviso-exito-sale-31
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 seeded crywolf-aviso-exito-sale-31
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 in crywolf-aviso-exito-ido
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 out crywolf-aviso-exito-ido
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 next crywolf-aviso-exito-ido
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 seeded crywolf-aviso-exito-ido
+leaves 3e800000 3f000000 3f400000 3f000000 alpha 1 1
+layer 1920x1080 in crywolf-aviso-exito-ido
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 out crywolf-aviso-exito-ido
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 next crywolf-aviso-exito-ido
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 seeded crywolf-aviso-exito-ido
+leaves 3e800000 3f000000 3f400000 3f000000 alpha 1 1
+layer 1024x768 in crywolf-aviso-fracaso-entra-0
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 out crywolf-aviso-fracaso-entra-0
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 next crywolf-aviso-fracaso-entra-0
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 seeded crywolf-aviso-fracaso-entra-0
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in crywolf-aviso-fracaso-entra-0
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 out crywolf-aviso-fracaso-entra-0
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 next crywolf-aviso-fracaso-entra-0
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 seeded crywolf-aviso-fracaso-entra-0
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 in crywolf-aviso-fracaso-entra-16
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 out crywolf-aviso-fracaso-entra-16
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 next crywolf-aviso-fracaso-entra-16
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 seeded crywolf-aviso-fracaso-entra-16
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in crywolf-aviso-fracaso-entra-16
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 out crywolf-aviso-fracaso-entra-16
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 next crywolf-aviso-fracaso-entra-16
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 seeded crywolf-aviso-fracaso-entra-16
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 in crywolf-aviso-fracaso-rango-a-15
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 out crywolf-aviso-fracaso-rango-a-15
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 next crywolf-aviso-fracaso-rango-a-15
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 seeded crywolf-aviso-fracaso-rango-a-15
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in crywolf-aviso-fracaso-rango-a-15
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 out crywolf-aviso-fracaso-rango-a-15
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 next crywolf-aviso-fracaso-rango-a-15
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 seeded crywolf-aviso-fracaso-rango-a-15
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 in crywolf-aviso-fracaso-rango-llegado
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 out crywolf-aviso-fracaso-rango-llegado
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 next crywolf-aviso-fracaso-rango-llegado
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 seeded crywolf-aviso-fracaso-rango-llegado
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in crywolf-aviso-fracaso-rango-llegado
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 out crywolf-aviso-fracaso-rango-llegado
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 next crywolf-aviso-fracaso-rango-llegado
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 seeded crywolf-aviso-fracaso-rango-llegado
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 in crywolf-aviso-fracaso-llegado
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 out crywolf-aviso-fracaso-llegado
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 next crywolf-aviso-fracaso-llegado
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 seeded crywolf-aviso-fracaso-llegado
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in crywolf-aviso-fracaso-llegado
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 out crywolf-aviso-fracaso-llegado
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 next crywolf-aviso-fracaso-llegado
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 seeded crywolf-aviso-fracaso-llegado
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 in crywolf-aviso-fracaso-queda-pico
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 out crywolf-aviso-fracaso-queda-pico
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 next crywolf-aviso-fracaso-queda-pico
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 seeded crywolf-aviso-fracaso-queda-pico
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in crywolf-aviso-fracaso-queda-pico
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 out crywolf-aviso-fracaso-queda-pico
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 next crywolf-aviso-fracaso-queda-pico
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 seeded crywolf-aviso-fracaso-queda-pico
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 in crywolf-aviso-fracaso-queda-bajando
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 out crywolf-aviso-fracaso-queda-bajando
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 next crywolf-aviso-fracaso-queda-bajando
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 seeded crywolf-aviso-fracaso-queda-bajando
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in crywolf-aviso-fracaso-queda-bajando
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 out crywolf-aviso-fracaso-queda-bajando
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 next crywolf-aviso-fracaso-queda-bajando
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 seeded crywolf-aviso-fracaso-queda-bajando
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 in crywolf-aviso-fracaso-queda-ultimo
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 out crywolf-aviso-fracaso-queda-ultimo
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 next crywolf-aviso-fracaso-queda-ultimo
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 seeded crywolf-aviso-fracaso-queda-ultimo
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in crywolf-aviso-fracaso-queda-ultimo
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 out crywolf-aviso-fracaso-queda-ultimo
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 next crywolf-aviso-fracaso-queda-ultimo
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 seeded crywolf-aviso-fracaso-queda-ultimo
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 in crywolf-aviso-fracaso-sale-0
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 out crywolf-aviso-fracaso-sale-0
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 next crywolf-aviso-fracaso-sale-0
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 seeded crywolf-aviso-fracaso-sale-0
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in crywolf-aviso-fracaso-sale-0
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 out crywolf-aviso-fracaso-sale-0
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 next crywolf-aviso-fracaso-sale-0
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 seeded crywolf-aviso-fracaso-sale-0
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 in crywolf-aviso-fracaso-sale-16
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 out crywolf-aviso-fracaso-sale-16
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 next crywolf-aviso-fracaso-sale-16
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 seeded crywolf-aviso-fracaso-sale-16
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in crywolf-aviso-fracaso-sale-16
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 out crywolf-aviso-fracaso-sale-16
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 next crywolf-aviso-fracaso-sale-16
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 seeded crywolf-aviso-fracaso-sale-16
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 in crywolf-aviso-fracaso-sale-31
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 out crywolf-aviso-fracaso-sale-31
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 next crywolf-aviso-fracaso-sale-31
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 seeded crywolf-aviso-fracaso-sale-31
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in crywolf-aviso-fracaso-sale-31
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 out crywolf-aviso-fracaso-sale-31
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 next crywolf-aviso-fracaso-sale-31
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 seeded crywolf-aviso-fracaso-sale-31
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 in crywolf-aviso-fracaso-ido
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 out crywolf-aviso-fracaso-ido
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 next crywolf-aviso-fracaso-ido
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 seeded crywolf-aviso-fracaso-ido
+leaves 3e800000 3f000000 3f400000 3f000000 alpha 1 1
+layer 1920x1080 in crywolf-aviso-fracaso-ido
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 out crywolf-aviso-fracaso-ido
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 next crywolf-aviso-fracaso-ido
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 seeded crywolf-aviso-fracaso-ido
+leaves 3e800000 3f000000 3f400000 3f000000 alpha 1 1
+layer 1024x768 in crywolf-rango-0-0
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 out crywolf-rango-0-0
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 next crywolf-rango-0-0
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 seeded crywolf-rango-0-0
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in crywolf-rango-0-0
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 out crywolf-rango-0-0
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 next crywolf-rango-0-0
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 seeded crywolf-rango-0-0
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 in crywolf-rango-1-7
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 out crywolf-rango-1-7
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 next crywolf-rango-1-7
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 seeded crywolf-rango-1-7
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in crywolf-rango-1-7
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 out crywolf-rango-1-7
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 next crywolf-rango-1-7
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 seeded crywolf-rango-1-7
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 in crywolf-rango-2-90
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 out crywolf-rango-2-90
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 next crywolf-rango-2-90
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 seeded crywolf-rango-2-90
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in crywolf-rango-2-90
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 out crywolf-rango-2-90
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 next crywolf-rango-2-90
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 seeded crywolf-rango-2-90
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 in crywolf-rango-3-mil
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 out crywolf-rango-3-mil
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 next crywolf-rango-3-mil
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 seeded crywolf-rango-3-mil
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in crywolf-rango-3-mil
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 out crywolf-rango-3-mil
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 next crywolf-rango-3-mil
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 seeded crywolf-rango-3-mil
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 in crywolf-rango-4-nueve
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 out crywolf-rango-4-nueve
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 next crywolf-rango-4-nueve
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 seeded crywolf-rango-4-nueve
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in crywolf-rango-4-nueve
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 out crywolf-rango-4-nueve
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 next crywolf-rango-4-nueve
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 seeded crywolf-rango-4-nueve
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 in crywolf-rango-0-diez
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 out crywolf-rango-0-diez
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 next crywolf-rango-0-diez
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 seeded crywolf-rango-0-diez
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in crywolf-rango-0-diez
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 out crywolf-rango-0-diez
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 next crywolf-rango-0-diez
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 seeded crywolf-rango-0-diez
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 in crywolf-resultado-ganado-1
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 out crywolf-resultado-ganado-1
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 next crywolf-resultado-ganado-1
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 seeded crywolf-resultado-ganado-1
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in crywolf-resultado-ganado-1
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 out crywolf-resultado-ganado-1
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 next crywolf-resultado-ganado-1
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 seeded crywolf-resultado-ganado-1
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 in crywolf-resultado-ganado-2
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 out crywolf-resultado-ganado-2
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 next crywolf-resultado-ganado-2
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 seeded crywolf-resultado-ganado-2
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in crywolf-resultado-ganado-2
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 out crywolf-resultado-ganado-2
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 next crywolf-resultado-ganado-2
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 seeded crywolf-resultado-ganado-2
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 in crywolf-resultado-ganado-3
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 out crywolf-resultado-ganado-3
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 next crywolf-resultado-ganado-3
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 seeded crywolf-resultado-ganado-3
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in crywolf-resultado-ganado-3
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 out crywolf-resultado-ganado-3
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 next crywolf-resultado-ganado-3
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 seeded crywolf-resultado-ganado-3
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 in crywolf-resultado-ganado-4
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 out crywolf-resultado-ganado-4
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 next crywolf-resultado-ganado-4
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 seeded crywolf-resultado-ganado-4
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in crywolf-resultado-ganado-4
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 out crywolf-resultado-ganado-4
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 next crywolf-resultado-ganado-4
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 seeded crywolf-resultado-ganado-4
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 in crywolf-resultado-ganado-5
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 out crywolf-resultado-ganado-5
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 next crywolf-resultado-ganado-5
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 seeded crywolf-resultado-ganado-5
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in crywolf-resultado-ganado-5
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 out crywolf-resultado-ganado-5
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 next crywolf-resultado-ganado-5
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 seeded crywolf-resultado-ganado-5
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 in crywolf-resultado-perdido-5
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 out crywolf-resultado-perdido-5
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 next crywolf-resultado-perdido-5
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 seeded crywolf-resultado-perdido-5
+leaves 3e800000 3f000000 3f400000 3f000000 alpha 1 1
+layer 1920x1080 in crywolf-resultado-perdido-5
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 out crywolf-resultado-perdido-5
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 next crywolf-resultado-perdido-5
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 seeded crywolf-resultado-perdido-5
+leaves 3e800000 3f000000 3f400000 3f000000 alpha 1 1
+layer 1024x768 in crywolf-resultado-perdido-1
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 out crywolf-resultado-perdido-1
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 next crywolf-resultado-perdido-1
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 seeded crywolf-resultado-perdido-1
+leaves 3e800000 3f000000 3f400000 3f000000 alpha 1 1
+layer 1920x1080 in crywolf-resultado-perdido-1
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 out crywolf-resultado-perdido-1
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 next crywolf-resultado-perdido-1
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 seeded crywolf-resultado-perdido-1
+leaves 3e800000 3f000000 3f400000 3f000000 alpha 1 1
+layer 1024x768 in crywolf-resultado-perdido-con-aviso
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 out crywolf-resultado-perdido-con-aviso
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 next crywolf-resultado-perdido-con-aviso
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 seeded crywolf-resultado-perdido-con-aviso
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in crywolf-resultado-perdido-con-aviso
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 out crywolf-resultado-perdido-con-aviso
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 next crywolf-resultado-perdido-con-aviso
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 seeded crywolf-resultado-perdido-con-aviso
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 in crywolf-resultado-ganado-sin-aviso
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 out crywolf-resultado-ganado-sin-aviso
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 next crywolf-resultado-ganado-sin-aviso
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 seeded crywolf-resultado-ganado-sin-aviso
+leaves 3e800000 3f000000 3f400000 3f000000 alpha 1 1
+layer 1920x1080 in crywolf-resultado-ganado-sin-aviso
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 out crywolf-resultado-ganado-sin-aviso
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 next crywolf-resultado-ganado-sin-aviso
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 seeded crywolf-resultado-ganado-sin-aviso
+leaves 3e800000 3f000000 3f400000 3f000000 alpha 1 1
+layer 1024x768 in crywolf-resultado-con-huecos
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 out crywolf-resultado-con-huecos
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 next crywolf-resultado-con-huecos
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 seeded crywolf-resultado-con-huecos
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in crywolf-resultado-con-huecos
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 out crywolf-resultado-con-huecos
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 next crywolf-resultado-con-huecos
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 seeded crywolf-resultado-con-huecos
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 in crywolf-resultado-segundas-clases
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 out crywolf-resultado-segundas-clases
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 next crywolf-resultado-segundas-clases
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 seeded crywolf-resultado-segundas-clases
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in crywolf-resultado-segundas-clases
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 out crywolf-resultado-segundas-clases
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 next crywolf-resultado-segundas-clases
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 seeded crywolf-resultado-segundas-clases
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 in crywolf-resultado-clases-desconocidas
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 out crywolf-resultado-clases-desconocidas
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 next crywolf-resultado-clases-desconocidas
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 seeded crywolf-resultado-clases-desconocidas
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in crywolf-resultado-clases-desconocidas
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 out crywolf-resultado-clases-desconocidas
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 next crywolf-resultado-clases-desconocidas
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 seeded crywolf-resultado-clases-desconocidas
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 in crywolf-resultado-boton-encima
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 out crywolf-resultado-boton-encima
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 next crywolf-resultado-boton-encima
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 seeded crywolf-resultado-boton-encima
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in crywolf-resultado-boton-encima
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 out crywolf-resultado-boton-encima
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 next crywolf-resultado-boton-encima
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 seeded crywolf-resultado-boton-encima
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 in crywolf-resultado-boton-borde-izquierdo
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 out crywolf-resultado-boton-borde-izquierdo
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 next crywolf-resultado-boton-borde-izquierdo
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 seeded crywolf-resultado-boton-borde-izquierdo
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in crywolf-resultado-boton-borde-izquierdo
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 out crywolf-resultado-boton-borde-izquierdo
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 next crywolf-resultado-boton-borde-izquierdo
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 seeded crywolf-resultado-boton-borde-izquierdo
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 in crywolf-resultado-boton-borde-derecho
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 out crywolf-resultado-boton-borde-derecho
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 next crywolf-resultado-boton-borde-derecho
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 seeded crywolf-resultado-boton-borde-derecho
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in crywolf-resultado-boton-borde-derecho
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 out crywolf-resultado-boton-borde-derecho
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 next crywolf-resultado-boton-borde-derecho
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 seeded crywolf-resultado-boton-borde-derecho
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 in crywolf-resultado-boton-borde-de-arriba
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 out crywolf-resultado-boton-borde-de-arriba
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 next crywolf-resultado-boton-borde-de-arriba
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 seeded crywolf-resultado-boton-borde-de-arriba
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in crywolf-resultado-boton-borde-de-arriba
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 out crywolf-resultado-boton-borde-de-arriba
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 next crywolf-resultado-boton-borde-de-arriba
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 seeded crywolf-resultado-boton-borde-de-arriba
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 in crywolf-resultado-boton-borde-de-abajo
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 out crywolf-resultado-boton-borde-de-abajo
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 next crywolf-resultado-boton-borde-de-abajo
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 seeded crywolf-resultado-boton-borde-de-abajo
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in crywolf-resultado-boton-borde-de-abajo
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 out crywolf-resultado-boton-borde-de-abajo
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 next crywolf-resultado-boton-borde-de-abajo
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 seeded crywolf-resultado-boton-borde-de-abajo
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 in crywolf-resultado-fuera-izquierda
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 out crywolf-resultado-fuera-izquierda
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 next crywolf-resultado-fuera-izquierda
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 seeded crywolf-resultado-fuera-izquierda
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in crywolf-resultado-fuera-izquierda
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 out crywolf-resultado-fuera-izquierda
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 next crywolf-resultado-fuera-izquierda
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 seeded crywolf-resultado-fuera-izquierda
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 in crywolf-resultado-fuera-derecha
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 out crywolf-resultado-fuera-derecha
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 next crywolf-resultado-fuera-derecha
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 seeded crywolf-resultado-fuera-derecha
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in crywolf-resultado-fuera-derecha
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 out crywolf-resultado-fuera-derecha
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 next crywolf-resultado-fuera-derecha
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 seeded crywolf-resultado-fuera-derecha
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 in crywolf-resultado-fuera-arriba
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 out crywolf-resultado-fuera-arriba
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 next crywolf-resultado-fuera-arriba
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 seeded crywolf-resultado-fuera-arriba
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in crywolf-resultado-fuera-arriba
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 out crywolf-resultado-fuera-arriba
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 next crywolf-resultado-fuera-arriba
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 seeded crywolf-resultado-fuera-arriba
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 in crywolf-resultado-fuera-abajo
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 out crywolf-resultado-fuera-abajo
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 next crywolf-resultado-fuera-abajo
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 seeded crywolf-resultado-fuera-abajo
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in crywolf-resultado-fuera-abajo
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 out crywolf-resultado-fuera-abajo
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 next crywolf-resultado-fuera-abajo
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 seeded crywolf-resultado-fuera-abajo
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 in a-mano-resultado-boton-apretado
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 out a-mano-resultado-boton-apretado
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 next a-mano-resultado-boton-apretado
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 seeded a-mano-resultado-boton-apretado
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in a-mano-resultado-boton-apretado
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 out a-mano-resultado-boton-apretado
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 next a-mano-resultado-boton-apretado
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 seeded a-mano-resultado-boton-apretado
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 in crywolf-resultado-en-lorencia
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 out crywolf-resultado-en-lorencia
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 next crywolf-resultado-en-lorencia
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 seeded crywolf-resultado-en-lorencia
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 in crywolf-resultado-en-lorencia
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 out crywolf-resultado-en-lorencia
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 next crywolf-resultado-en-lorencia
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 seeded crywolf-resultado-en-lorencia
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 in crywolf-resultado-con-el-estado
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 out crywolf-resultado-con-el-estado
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 next crywolf-resultado-con-el-estado
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 seeded crywolf-resultado-con-el-estado
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 in crywolf-resultado-con-el-estado
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 out crywolf-resultado-con-el-estado
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 next crywolf-resultado-con-el-estado
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 seeded crywolf-resultado-con-el-estado
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 in contrato-cerrado
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1024x768 out contrato-cerrado
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1024x768 next contrato-cerrado
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1024x768 seeded contrato-cerrado
+leaves 3e800000 3f000000 3f400000 3f000000 additive 0 1
+layer 1920x1080 in contrato-cerrado
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1920x1080 out contrato-cerrado
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1920x1080 next contrato-cerrado
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1920x1080 seeded contrato-cerrado
+leaves 3e800000 3f000000 3f400000 3f000000 additive 0 1
+layer 1024x768 in contrato-pregunta
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1024x768 out contrato-pregunta
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1024x768 next contrato-pregunta
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1024x768 seeded contrato-pregunta
+leaves 3e800000 3f000000 3f400000 3f000000 additive 0 1
+layer 1920x1080 in contrato-pregunta
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1920x1080 out contrato-pregunta
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1920x1080 next contrato-pregunta
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1920x1080 seeded contrato-pregunta
+leaves 3e800000 3f000000 3f400000 3f000000 additive 0 1
+layer 1024x768 in contrato-pregunta-sobre-no
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1024x768 out contrato-pregunta-sobre-no
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1024x768 next contrato-pregunta-sobre-no
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1024x768 seeded contrato-pregunta-sobre-no
+leaves 3e800000 3f000000 3f400000 3f000000 additive 0 1
+layer 1920x1080 in contrato-pregunta-sobre-no
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1920x1080 out contrato-pregunta-sobre-no
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1920x1080 next contrato-pregunta-sobre-no
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1920x1080 seeded contrato-pregunta-sobre-no
+leaves 3e800000 3f000000 3f400000 3f000000 additive 0 1
+layer 1024x768 in contrato-pregunta-sobre-si
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1024x768 out contrato-pregunta-sobre-si
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1024x768 next contrato-pregunta-sobre-si
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1024x768 seeded contrato-pregunta-sobre-si
+leaves 3e800000 3f000000 3f400000 3f000000 additive 0 1
+layer 1920x1080 in contrato-pregunta-sobre-si
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1920x1080 out contrato-pregunta-sobre-si
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1920x1080 next contrato-pregunta-sobre-si
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1920x1080 seeded contrato-pregunta-sobre-si
+leaves 3e800000 3f000000 3f400000 3f000000 additive 0 1
+layer 1024x768 in contrato-pregunta-no-borde-izquierdo
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1024x768 out contrato-pregunta-no-borde-izquierdo
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1024x768 next contrato-pregunta-no-borde-izquierdo
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1024x768 seeded contrato-pregunta-no-borde-izquierdo
+leaves 3e800000 3f000000 3f400000 3f000000 additive 0 1
+layer 1920x1080 in contrato-pregunta-no-borde-izquierdo
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1920x1080 out contrato-pregunta-no-borde-izquierdo
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1920x1080 next contrato-pregunta-no-borde-izquierdo
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1920x1080 seeded contrato-pregunta-no-borde-izquierdo
+leaves 3e800000 3f000000 3f400000 3f000000 additive 0 1
+layer 1024x768 in contrato-pregunta-no-borde-derecho
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1024x768 out contrato-pregunta-no-borde-derecho
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1024x768 next contrato-pregunta-no-borde-derecho
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1024x768 seeded contrato-pregunta-no-borde-derecho
+leaves 3e800000 3f000000 3f400000 3f000000 additive 0 1
+layer 1920x1080 in contrato-pregunta-no-borde-derecho
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1920x1080 out contrato-pregunta-no-borde-derecho
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1920x1080 next contrato-pregunta-no-borde-derecho
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1920x1080 seeded contrato-pregunta-no-borde-derecho
+leaves 3e800000 3f000000 3f400000 3f000000 additive 0 1
+layer 1024x768 in contrato-pregunta-si-borde-izquierdo
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1024x768 out contrato-pregunta-si-borde-izquierdo
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1024x768 next contrato-pregunta-si-borde-izquierdo
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1024x768 seeded contrato-pregunta-si-borde-izquierdo
+leaves 3e800000 3f000000 3f400000 3f000000 additive 0 1
+layer 1920x1080 in contrato-pregunta-si-borde-izquierdo
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1920x1080 out contrato-pregunta-si-borde-izquierdo
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1920x1080 next contrato-pregunta-si-borde-izquierdo
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1920x1080 seeded contrato-pregunta-si-borde-izquierdo
+leaves 3e800000 3f000000 3f400000 3f000000 additive 0 1
+layer 1024x768 in contrato-pregunta-si-borde-derecho
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1024x768 out contrato-pregunta-si-borde-derecho
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1024x768 next contrato-pregunta-si-borde-derecho
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1024x768 seeded contrato-pregunta-si-borde-derecho
+leaves 3e800000 3f000000 3f400000 3f000000 additive 0 1
+layer 1920x1080 in contrato-pregunta-si-borde-derecho
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1920x1080 out contrato-pregunta-si-borde-derecho
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1920x1080 next contrato-pregunta-si-borde-derecho
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1920x1080 seeded contrato-pregunta-si-borde-derecho
+leaves 3e800000 3f000000 3f400000 3f000000 additive 0 1
+layer 1024x768 in contrato-pregunta-borde-de-arriba
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1024x768 out contrato-pregunta-borde-de-arriba
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1024x768 next contrato-pregunta-borde-de-arriba
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1024x768 seeded contrato-pregunta-borde-de-arriba
+leaves 3e800000 3f000000 3f400000 3f000000 additive 0 1
+layer 1920x1080 in contrato-pregunta-borde-de-arriba
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1920x1080 out contrato-pregunta-borde-de-arriba
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1920x1080 next contrato-pregunta-borde-de-arriba
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1920x1080 seeded contrato-pregunta-borde-de-arriba
+leaves 3e800000 3f000000 3f400000 3f000000 additive 0 1
+layer 1024x768 in contrato-pregunta-borde-de-abajo
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1024x768 out contrato-pregunta-borde-de-abajo
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1024x768 next contrato-pregunta-borde-de-abajo
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1024x768 seeded contrato-pregunta-borde-de-abajo
+leaves 3e800000 3f000000 3f400000 3f000000 additive 0 1
+layer 1920x1080 in contrato-pregunta-borde-de-abajo
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1920x1080 out contrato-pregunta-borde-de-abajo
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1920x1080 next contrato-pregunta-borde-de-abajo
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1920x1080 seeded contrato-pregunta-borde-de-abajo
+leaves 3e800000 3f000000 3f400000 3f000000 additive 0 1
+layer 1024x768 in contrato-pregunta-fuera-izquierda
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1024x768 out contrato-pregunta-fuera-izquierda
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1024x768 next contrato-pregunta-fuera-izquierda
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1024x768 seeded contrato-pregunta-fuera-izquierda
+leaves 3e800000 3f000000 3f400000 3f000000 additive 0 1
+layer 1920x1080 in contrato-pregunta-fuera-izquierda
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1920x1080 out contrato-pregunta-fuera-izquierda
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1920x1080 next contrato-pregunta-fuera-izquierda
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1920x1080 seeded contrato-pregunta-fuera-izquierda
+leaves 3e800000 3f000000 3f400000 3f000000 additive 0 1
+layer 1024x768 in contrato-pregunta-fuera-derecha
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1024x768 out contrato-pregunta-fuera-derecha
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1024x768 next contrato-pregunta-fuera-derecha
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1024x768 seeded contrato-pregunta-fuera-derecha
+leaves 3e800000 3f000000 3f400000 3f000000 additive 0 1
+layer 1920x1080 in contrato-pregunta-fuera-derecha
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1920x1080 out contrato-pregunta-fuera-derecha
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1920x1080 next contrato-pregunta-fuera-derecha
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1920x1080 seeded contrato-pregunta-fuera-derecha
+leaves 3e800000 3f000000 3f400000 3f000000 additive 0 1
+layer 1024x768 in contrato-pregunta-fuera-arriba
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1024x768 out contrato-pregunta-fuera-arriba
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1024x768 next contrato-pregunta-fuera-arriba
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1024x768 seeded contrato-pregunta-fuera-arriba
+leaves 3e800000 3f000000 3f400000 3f000000 additive 0 1
+layer 1920x1080 in contrato-pregunta-fuera-arriba
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1920x1080 out contrato-pregunta-fuera-arriba
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1920x1080 next contrato-pregunta-fuera-arriba
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1920x1080 seeded contrato-pregunta-fuera-arriba
+leaves 3e800000 3f000000 3f400000 3f000000 additive 0 1
+layer 1024x768 in contrato-pregunta-fuera-abajo
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1024x768 out contrato-pregunta-fuera-abajo
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1024x768 next contrato-pregunta-fuera-abajo
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1024x768 seeded contrato-pregunta-fuera-abajo
+leaves 3e800000 3f000000 3f400000 3f000000 additive 0 1
+layer 1920x1080 in contrato-pregunta-fuera-abajo
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1920x1080 out contrato-pregunta-fuera-abajo
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1920x1080 next contrato-pregunta-fuera-abajo
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1920x1080 seeded contrato-pregunta-fuera-abajo
+leaves 3e800000 3f000000 3f400000 3f000000 additive 0 1
+layer 1024x768 in contrato-pregunta-fuera-entre-los-dos
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1024x768 out contrato-pregunta-fuera-entre-los-dos
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1024x768 next contrato-pregunta-fuera-entre-los-dos
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1024x768 seeded contrato-pregunta-fuera-entre-los-dos
+leaves 3e800000 3f000000 3f400000 3f000000 additive 0 1
+layer 1920x1080 in contrato-pregunta-fuera-entre-los-dos
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1920x1080 out contrato-pregunta-fuera-entre-los-dos
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1920x1080 next contrato-pregunta-fuera-entre-los-dos
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1920x1080 seeded contrato-pregunta-fuera-entre-los-dos
+leaves 3e800000 3f000000 3f400000 3f000000 additive 0 1
+layer 1024x768 in contrato-si-apretado
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1024x768 out contrato-si-apretado
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1024x768 next contrato-si-apretado
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1024x768 seeded contrato-si-apretado
+leaves 3e800000 3f000000 3f400000 3f000000 additive 0 1
+layer 1920x1080 in contrato-si-apretado
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1920x1080 out contrato-si-apretado
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1920x1080 next contrato-si-apretado
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1920x1080 seeded contrato-si-apretado
+leaves 3e800000 3f000000 3f400000 3f000000 additive 0 1
+layer 1024x768 in a-mano-contrato-no-apretado
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1024x768 out a-mano-contrato-no-apretado
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1024x768 next a-mano-contrato-no-apretado
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1024x768 seeded a-mano-contrato-no-apretado
+leaves 3e800000 3f000000 3f400000 3f000000 additive 0 1
+layer 1920x1080 in a-mano-contrato-no-apretado
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1920x1080 out a-mano-contrato-no-apretado
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1920x1080 next a-mano-contrato-no-apretado
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1920x1080 seeded a-mano-contrato-no-apretado
+leaves 3e800000 3f000000 3f400000 3f000000 additive 0 1
+layer 1024x768 in contrato-pregunta-fuera-de-la-defensa
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1024x768 out contrato-pregunta-fuera-de-la-defensa
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1024x768 next contrato-pregunta-fuera-de-la-defensa
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1024x768 seeded contrato-pregunta-fuera-de-la-defensa
+leaves 3e800000 3f000000 3f400000 3f000000 additive 0 1
+layer 1920x1080 in contrato-pregunta-fuera-de-la-defensa
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1920x1080 out contrato-pregunta-fuera-de-la-defensa
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1920x1080 next contrato-pregunta-fuera-de-la-defensa
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1920x1080 seeded contrato-pregunta-fuera-de-la-defensa
+leaves 3e800000 3f000000 3f400000 3f000000 additive 0 1
+layer 1024x768 in contrato-altar-ya-contratado
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1024x768 out contrato-altar-ya-contratado
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1024x768 next contrato-altar-ya-contratado
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1024x768 seeded contrato-altar-ya-contratado
+leaves 3e800000 3f000000 3f400000 3f000000 additive 0 1
+layer 1920x1080 in contrato-altar-ya-contratado
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1920x1080 out contrato-altar-ya-contratado
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1920x1080 next contrato-altar-ya-contratado
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1920x1080 seeded contrato-altar-ya-contratado
+leaves 3e800000 3f000000 3f400000 3f000000 additive 0 1
+layer 1024x768 in contrato-altar-agotado
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1024x768 out contrato-altar-agotado
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1024x768 next contrato-altar-agotado
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1024x768 seeded contrato-altar-agotado
+leaves 3e800000 3f000000 3f400000 3f000000 additive 0 1
+layer 1920x1080 in contrato-altar-agotado
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1920x1080 out contrato-altar-agotado
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1920x1080 next contrato-altar-agotado
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1920x1080 seeded contrato-altar-agotado
+leaves 3e800000 3f000000 3f400000 3f000000 additive 0 1
+layer 1024x768 in contrato-aviso-rechazado
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1024x768 out contrato-aviso-rechazado
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1024x768 next contrato-aviso-rechazado
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1024x768 seeded contrato-aviso-rechazado
+leaves 3e800000 3f000000 3f400000 3f000000 additive 0 1
+layer 1920x1080 in contrato-aviso-rechazado
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1920x1080 out contrato-aviso-rechazado
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1920x1080 next contrato-aviso-rechazado
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1920x1080 seeded contrato-aviso-rechazado
+leaves 3e800000 3f000000 3f400000 3f000000 additive 0 1
+layer 1024x768 in contrato-aviso-sobre-ok
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1024x768 out contrato-aviso-sobre-ok
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1024x768 next contrato-aviso-sobre-ok
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1024x768 seeded contrato-aviso-sobre-ok
+leaves 3e800000 3f000000 3f400000 3f000000 additive 0 1
+layer 1920x1080 in contrato-aviso-sobre-ok
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1920x1080 out contrato-aviso-sobre-ok
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1920x1080 next contrato-aviso-sobre-ok
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1920x1080 seeded contrato-aviso-sobre-ok
+leaves 3e800000 3f000000 3f400000 3f000000 additive 0 1
+layer 1024x768 in contrato-aviso-ok-borde-izquierdo
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1024x768 out contrato-aviso-ok-borde-izquierdo
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1024x768 next contrato-aviso-ok-borde-izquierdo
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1024x768 seeded contrato-aviso-ok-borde-izquierdo
+leaves 3e800000 3f000000 3f400000 3f000000 additive 0 1
+layer 1920x1080 in contrato-aviso-ok-borde-izquierdo
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1920x1080 out contrato-aviso-ok-borde-izquierdo
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1920x1080 next contrato-aviso-ok-borde-izquierdo
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1920x1080 seeded contrato-aviso-ok-borde-izquierdo
+leaves 3e800000 3f000000 3f400000 3f000000 additive 0 1
+layer 1024x768 in contrato-aviso-ok-borde-derecho
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1024x768 out contrato-aviso-ok-borde-derecho
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1024x768 next contrato-aviso-ok-borde-derecho
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1024x768 seeded contrato-aviso-ok-borde-derecho
+leaves 3e800000 3f000000 3f400000 3f000000 additive 0 1
+layer 1920x1080 in contrato-aviso-ok-borde-derecho
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1920x1080 out contrato-aviso-ok-borde-derecho
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1920x1080 next contrato-aviso-ok-borde-derecho
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1920x1080 seeded contrato-aviso-ok-borde-derecho
+leaves 3e800000 3f000000 3f400000 3f000000 additive 0 1
+layer 1024x768 in contrato-aviso-ok-borde-de-arriba
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1024x768 out contrato-aviso-ok-borde-de-arriba
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1024x768 next contrato-aviso-ok-borde-de-arriba
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1024x768 seeded contrato-aviso-ok-borde-de-arriba
+leaves 3e800000 3f000000 3f400000 3f000000 additive 0 1
+layer 1920x1080 in contrato-aviso-ok-borde-de-arriba
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1920x1080 out contrato-aviso-ok-borde-de-arriba
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1920x1080 next contrato-aviso-ok-borde-de-arriba
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1920x1080 seeded contrato-aviso-ok-borde-de-arriba
+leaves 3e800000 3f000000 3f400000 3f000000 additive 0 1
+layer 1024x768 in contrato-aviso-ok-borde-de-abajo
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1024x768 out contrato-aviso-ok-borde-de-abajo
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1024x768 next contrato-aviso-ok-borde-de-abajo
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1024x768 seeded contrato-aviso-ok-borde-de-abajo
+leaves 3e800000 3f000000 3f400000 3f000000 additive 0 1
+layer 1920x1080 in contrato-aviso-ok-borde-de-abajo
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1920x1080 out contrato-aviso-ok-borde-de-abajo
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1920x1080 next contrato-aviso-ok-borde-de-abajo
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1920x1080 seeded contrato-aviso-ok-borde-de-abajo
+leaves 3e800000 3f000000 3f400000 3f000000 additive 0 1
+layer 1024x768 in contrato-aviso-ok-fuera-izquierda
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1024x768 out contrato-aviso-ok-fuera-izquierda
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1024x768 next contrato-aviso-ok-fuera-izquierda
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1024x768 seeded contrato-aviso-ok-fuera-izquierda
+leaves 3e800000 3f000000 3f400000 3f000000 additive 0 1
+layer 1920x1080 in contrato-aviso-ok-fuera-izquierda
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1920x1080 out contrato-aviso-ok-fuera-izquierda
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1920x1080 next contrato-aviso-ok-fuera-izquierda
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1920x1080 seeded contrato-aviso-ok-fuera-izquierda
+leaves 3e800000 3f000000 3f400000 3f000000 additive 0 1
+layer 1024x768 in contrato-aviso-ok-fuera-derecha
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1024x768 out contrato-aviso-ok-fuera-derecha
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1024x768 next contrato-aviso-ok-fuera-derecha
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1024x768 seeded contrato-aviso-ok-fuera-derecha
+leaves 3e800000 3f000000 3f400000 3f000000 additive 0 1
+layer 1920x1080 in contrato-aviso-ok-fuera-derecha
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1920x1080 out contrato-aviso-ok-fuera-derecha
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1920x1080 next contrato-aviso-ok-fuera-derecha
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1920x1080 seeded contrato-aviso-ok-fuera-derecha
+leaves 3e800000 3f000000 3f400000 3f000000 additive 0 1
+layer 1024x768 in contrato-aviso-ok-fuera-arriba
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1024x768 out contrato-aviso-ok-fuera-arriba
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1024x768 next contrato-aviso-ok-fuera-arriba
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1024x768 seeded contrato-aviso-ok-fuera-arriba
+leaves 3e800000 3f000000 3f400000 3f000000 additive 0 1
+layer 1920x1080 in contrato-aviso-ok-fuera-arriba
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1920x1080 out contrato-aviso-ok-fuera-arriba
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1920x1080 next contrato-aviso-ok-fuera-arriba
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1920x1080 seeded contrato-aviso-ok-fuera-arriba
+leaves 3e800000 3f000000 3f400000 3f000000 additive 0 1
+layer 1024x768 in contrato-aviso-ok-fuera-abajo
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1024x768 out contrato-aviso-ok-fuera-abajo
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1024x768 next contrato-aviso-ok-fuera-abajo
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1024x768 seeded contrato-aviso-ok-fuera-abajo
+leaves 3e800000 3f000000 3f400000 3f000000 additive 0 1
+layer 1920x1080 in contrato-aviso-ok-fuera-abajo
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1920x1080 out contrato-aviso-ok-fuera-abajo
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1920x1080 next contrato-aviso-ok-fuera-abajo
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1920x1080 seeded contrato-aviso-ok-fuera-abajo
+leaves 3e800000 3f000000 3f400000 3f000000 additive 0 1
+layer 1024x768 in contrato-ok-apretado
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1024x768 out contrato-ok-apretado
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1024x768 next contrato-ok-apretado
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1024x768 seeded contrato-ok-apretado
+leaves 3e800000 3f000000 3f400000 3f000000 additive 0 1
+layer 1920x1080 in contrato-ok-apretado
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1920x1080 out contrato-ok-apretado
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1920x1080 next contrato-ok-apretado
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1920x1080 seeded contrato-ok-apretado
+leaves 3e800000 3f000000 3f400000 3f000000 additive 0 1
+layer 1024x768 in contrato-si-con-mascota
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1024x768 out contrato-si-con-mascota
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1024x768 next contrato-si-con-mascota
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1024x768 seeded contrato-si-con-mascota
+leaves 3e800000 3f000000 3f400000 3f000000 additive 0 1
+layer 1920x1080 in contrato-si-con-mascota
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1920x1080 out contrato-si-con-mascota
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1920x1080 next contrato-si-con-mascota
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1920x1080 seeded contrato-si-con-mascota
+leaves 3e800000 3f000000 3f400000 3f000000 additive 0 1
+layer 1024x768 in contrato-respuesta-fallo
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1024x768 out contrato-respuesta-fallo
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1024x768 next contrato-respuesta-fallo
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1024x768 seeded contrato-respuesta-fallo
+leaves 3e800000 3f000000 3f400000 3f000000 additive 0 1
+layer 1920x1080 in contrato-respuesta-fallo
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1920x1080 out contrato-respuesta-fallo
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1920x1080 next contrato-respuesta-fallo
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1920x1080 seeded contrato-respuesta-fallo
+leaves 3e800000 3f000000 3f400000 3f000000 additive 0 1
+layer 1024x768 in contrato-respuesta-fallo-nivel
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1024x768 out contrato-respuesta-fallo-nivel
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1024x768 next contrato-respuesta-fallo-nivel
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1024x768 seeded contrato-respuesta-fallo-nivel
+leaves 3e800000 3f000000 3f400000 3f000000 additive 0 1
+layer 1920x1080 in contrato-respuesta-fallo-nivel
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1920x1080 out contrato-respuesta-fallo-nivel
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1920x1080 next contrato-respuesta-fallo-nivel
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1920x1080 seeded contrato-respuesta-fallo-nivel
+leaves 3e800000 3f000000 3f400000 3f000000 additive 0 1
+layer 1024x768 in contrato-respuesta-firmado
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1024x768 out contrato-respuesta-firmado
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1024x768 next contrato-respuesta-firmado
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1024x768 seeded contrato-respuesta-firmado
+leaves 3e800000 3f000000 3f400000 3f000000 additive 0 1
+layer 1920x1080 in contrato-respuesta-firmado
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1920x1080 out contrato-respuesta-firmado
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1920x1080 next contrato-respuesta-firmado
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1920x1080 seeded contrato-respuesta-firmado
+leaves 3e800000 3f000000 3f400000 3f000000 additive 0 1
+layer 1024x768 before frame guerra-gana-el-primero
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1024x768 after frame guerra-gana-el-primero
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 before frame crywolf-estado
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 after frame crywolf-estado
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 before frame crywolf-jefe-vida-50
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 after frame crywolf-jefe-vida-50
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 before frame crywolf-aviso-exito-llegado
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 after frame crywolf-aviso-exito-llegado
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 before frame crywolf-resultado-ganado-5
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 after frame crywolf-resultado-ganado-5
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 before frame crywolf-resultado-con-el-estado
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 after frame crywolf-resultado-con-el-estado
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1024x768 before frame contrato-pregunta
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1024x768 after frame contrato-pregunta
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1024x768 before frame contrato-aviso-rechazado
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1024x768 after frame contrato-aviso-rechazado
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 before frame guerra-gana-el-primero
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1920x1080 after frame guerra-gana-el-primero
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 before frame crywolf-estado
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 after frame crywolf-estado
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 before frame crywolf-jefe-vida-50
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 after frame crywolf-jefe-vida-50
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 before frame crywolf-aviso-exito-llegado
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 after frame crywolf-aviso-exito-llegado
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 before frame crywolf-resultado-ganado-5
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 after frame crywolf-resultado-ganado-5
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 before frame crywolf-resultado-con-el-estado
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 after frame crywolf-resultado-con-el-estado
+leaves 3f800000 3f800000 3f800000 3f800000 opaque 0 1
+layer 1920x1080 before frame contrato-pregunta
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1920x1080 after frame contrato-pregunta
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1
+layer 1920x1080 before frame contrato-aviso-rechazado
+leaves 3f800000 3f733333 3f400000 3f800000 alpha 1 1
+layer 1920x1080 after frame contrato-aviso-rechazado
+leaves 3f800000 3f800000 3f800000 3f800000 alpha 1 1

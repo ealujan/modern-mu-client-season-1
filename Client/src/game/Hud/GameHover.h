@@ -50,6 +50,8 @@ struct GameHudContext;
 
 namespace Client::Hud
 {
+struct WorldLabelPorts;
+
 struct GameHoverContext
 {
     Kernel::WorldState& world;
@@ -78,13 +80,15 @@ struct GameHoverContext
     Ui::GameHudContext* names = nullptr;
 };
 
-// 0x5bbbc0: in Chaos Castle (18 to 23), without "webzen" in the hero's name, with an NPC or a character chosen it does
-// nothing. Otherwise, 0x77f3b66 at 1, glColor3f(1, 1, 1), 0x620980 (no blend) and, in this order: with an NPC chosen,
-// its name alone in a bubble (0x557170 with the empty text of 0x78abb3c, mode 0 and no color); otherwise, with a
-// character and 0x6c8e38 at −1, a monster (+0x88 at 2) goes with its name centered at half the world width and at
-// y = 10 (0x623690, with the DC font, the background 0xff000064 and the text 0xffc8e6ff) and the rest, without a
-// personal shop at 0x7245c8 (0x451770), in a bubble like the NPC; otherwise, with a floor item chosen, its name at the
-// mouse (0x5ba790 with 0). Then Alt: the edge (0x553520(0x12)) flips 0x78abb38, and with it on or Alt down, the name
-// of each live and visible floor item that is not the chosen one, at its projection (0x5ba790 with 1).
-[[nodiscard]] GAME_API Core::Expected<void, std::string> DrawTheHover(GameHoverContext& context);
+// 0x5bbbc0 without its drawing: the monster's name and the floor items' are records of the view. In Chaos Castle (18 to
+// 23), without "webzen" in the hero's name, with an NPC or a character chosen it does nothing. Otherwise, 0x77f3b66 at
+// 1, glColor3f(1, 1, 1), 0x620980 (no blend) and, in this order: with an NPC chosen, its name alone in a bubble
+// (0x557170 with the empty text of 0x78abb3c, mode 0 and no color); otherwise, with a character and 0x6c8e38 at −1, a
+// monster (+0x88 at 2) goes with its name centered at half the world width and at y = 10 (0x623690, with the DC font,
+// the background 0xff000064 and the text 0xffc8e6ff) and the rest, without a personal shop at 0x7245c8 (0x451770), in a
+// bubble like the NPC; otherwise, with a floor item chosen, its name at the mouse (0x5ba790 with 0). Then Alt: the edge
+// (0x553520(0x12)) flips 0x78abb38, and with it on or Alt down, the name of each live and visible floor item that is
+// not the chosen one, at its projection (0x5ba790 with 1).
+[[nodiscard]] GAME_API Core::Expected<void, std::string> ShowTheHover(GameHoverContext& context,
+                                                                      const WorldLabelPorts* ports);
 } // namespace Client::Hud

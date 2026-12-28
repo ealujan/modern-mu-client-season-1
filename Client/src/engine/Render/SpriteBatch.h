@@ -58,6 +58,10 @@ public:
     // keeps the screen and the canvas, so the canvas scope it falls in goes on (ADR 0031).
     void Restart();
 
+    // Takes out the ranges of the vertices from `firstVertex` on whose texture is not in `kept`, and says the texture
+    // of each range it took out. The vertices stay: nothing draws them. For the audit of the interface (--audit-gui).
+    std::vector<std::optional<TextureSlot>> DropFrom(std::size_t firstVertex, std::span<const TextureSlot> kept);
+
     // The canvas the following quads, images and text go on (ADR 0031): they are laid out as the original's on a
     // screen of its area, then moved to its place. Render::CanvasScope sets it for a piece of the 2D.
     void SetCanvas(const CanvasTransform& canvas);

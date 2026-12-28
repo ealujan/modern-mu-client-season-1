@@ -27,8 +27,9 @@ struct HudState;
 
 namespace Client::Hud
 {
+struct WorldLabelPorts;
 
-struct WorldTextDrawContext
+struct WorldTextContext
 {
     // 0x723c18, which the frame empties.
     Kernel::WorldTextQueue& queue;
@@ -40,8 +41,10 @@ struct WorldTextDrawContext
     Kernel::HudState& hud;
 };
 
-// 0x4383f0: glColor3f(1, 1, 1) and, while the queue has entries, the front one: its position with the z 370 higher
-// (0x6b8b88) projected with 0x6205b0; with both coordinates at 0 or more, the bold font in the DC, background
-// 0xff000064, text 0xffc8e6ff and 0x623690, the text centered on the x. Then it takes it off the queue, drawn or not.
-[[nodiscard]] GAME_API Core::Expected<void, std::string> DrawTheWorldTexts(WorldTextDrawContext& context);
+// 0x4383f0 without its drawing: glColor3f(1, 1, 1) and, while the queue has entries, the front one: its position with
+// the z 370 higher (0x6b8b88) projected with 0x6205b0; with both coordinates at 0 or more, the bold font in the DC,
+// background 0xff000064, text 0xffc8e6ff, the measures of 0x623690 and a record of the view. Then it takes it off the
+// queue, drawn or not.
+[[nodiscard]] GAME_API Core::Expected<void, std::string> ShowTheWorldTexts(WorldTextContext& context,
+                                                                           const WorldLabelPorts* ports);
 } // namespace Client::Hud

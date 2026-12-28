@@ -24,7 +24,12 @@ class WorldState;
 // CL9 milestone 11, phase 4: the Crywolf altar contract (06 § La interfaz de Crywolf), *static*. GS 0.97 has no
 // Crywolf: the oracle is the client's ASM. The window (0x723a44, its two lines and 0x723be0) is filled by 0x435b00,
 // from BD 03 (0x4e1010, Events/In/EventPackets), the click on an altar (0x567b00, inside 0x5650c0) and the window's own
-// buttons; 0x436240 draws it (Events/Crywolf/CrywolfInterfaceDrawing).
+// buttons; 0x436240 draws it (Events/Crywolf/CrywolfFill).
+namespace Client::Events
+{
+struct EventsState;
+} // namespace Client::Events
+
 namespace Client::Events::Crywolf
 {
 
@@ -78,6 +83,8 @@ struct ContractWindowContext
     // 0x6c9dd0, the current map.
     Maps::MapId map;
     const Tables::TextTable* texts = nullptr;
+    // The documents' zones; without them, the original's boxes.
+    const Events::EventsState* events = nullptr;
     // The hero's word +0x318 (0x435cf7): with 0x1c14, 0x1c15 or 0x1c37 the Yes sends nothing.
     std::uint16_t heroPet = 0;
     // 0x7d3682c and 0x7d36828: the mouse in 640 × 480.

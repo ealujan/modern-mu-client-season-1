@@ -29,6 +29,7 @@ struct NpcWindowState;
 
 namespace Client::Warehouse
 {
+struct KeypadPorts;
 
 // 0x7d3a0a4: the personal number's digits that modes 2, 3 and 6 ask for. Only the static initializer 0x622ac0 writes
 // it, with the .data 7 (0x6c76c0); the other modes ask for 4.
@@ -67,7 +68,9 @@ StepTheKeypad(const Ui::GameUiContext& context, Ui::PanelRegistry& panels, Npc::
 // (text 690 plus the mode − 1 between 0 and 4; 6 is 691) and the prompt (697 with modes 2, 3 and 6, 696 with 5,
 // otherwise 695) centered on 0x140, the typed bar (0xfd, 52 wide, 13 more per digit after the fourth) with a "*" per
 // byte of 0x78ab9fc, the eleven keys (with their number from 0x7879fc8, or erase), the hovered one in yellow, pressed
-// with 0x78abb3a, and the OK and cancel. No rand(). Leaves white and the big bold font.
-[[nodiscard]] GAME_API Core::Expected<void, std::string> DrawTheKeypad(Ui::GameHudContext& context,
-                                                                       const Npc::NpcWindowState& npcWindows);
+// with 0x78abb3a, and the OK and cancel. It fills them as a view (Warehouse/KeypadView.h) and hands it to `ports`,
+// whose layout it keeps; without a port nothing is drawn. No rand(). Leaves white and the big
+// bold font.
+[[nodiscard]] GAME_API Core::Expected<void, std::string>
+DrawTheKeypad(Ui::GameHudContext& context, const Npc::NpcWindowState& npcWindows, const KeypadPorts* ports = nullptr);
 } // namespace Client::Warehouse

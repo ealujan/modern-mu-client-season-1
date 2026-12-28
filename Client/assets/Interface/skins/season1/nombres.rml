@@ -1,0 +1,25 @@
+<rml>
+<head>
+    <link type="text/rcss" href="etiquetas.rcss"/>
+</head>
+<body data-model="worldLabels">
+<!-- 0x5bbcf9: the picked monster's name, centered on the world, 10 units under the screen's top edge. -->
+<mu-text class="monstruo" data-if="monsterShown" canvas="hud-top" align="center" mode="opaque" cache="labels"
+         text-color="ffc8e6ff" background="ff000064" data-attr-font="monsterFont" data-attr-text="monsterText"
+         data-style-left="monsterCenter + 'dp'" style="top: 10dp;"/>
+<!-- 0x5ba790: the floor items' names, in the order the game gives them. One element draws them all, since an element
+     each costs milliseconds a frame with the floor full; its children say each kind's colors. -->
+<mu-labels class="nombres-piso" mode="opaque" cache="labels" text-color="ffffffff" background="ff000000"
+           data-attr-labels="floorNames">
+    <span class="nombre-piso" kind="blanco"/>
+    <span class="nombre-piso" kind="dorado"/>
+    <span class="nombre-piso" kind="arcangel"/>
+    <span class="nombre-piso" kind="excelente"/>
+    <span class="nombre-piso" kind="nivel-0"/>
+    <span class="nombre-piso" kind="nivel-bajo"/>
+    <span class="nombre-piso" kind="nivel-medio"/>
+    <span class="nombre-piso" kind="nivel-alto"/>
+    <span class="nombre-piso" kind="conjunto"/>
+</mu-labels>
+</body>
+</rml>

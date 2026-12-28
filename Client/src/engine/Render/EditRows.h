@@ -11,7 +11,7 @@
 #include <string_view>
 
 // The EDIT's drawing, 0x468320's arithmetic on a field's rows (11-edit-win32.md): the bitmap's size, the box, the rows'
-// letters with their selection and caret. The ported windows (Ui::OldDraw::DrawTheOldEdit) and season1's mu-edit draw
+// letters with their selection and caret. The ported EDIT (tests/support/PortedOldEdit.h) and season1's mu-edit draw
 // through it, so there is one copy until the last EDIT moves to a document.
 namespace Client::Render
 {

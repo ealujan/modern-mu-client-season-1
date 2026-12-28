@@ -1764,9 +1764,9 @@ TEST_F(GameSceneDrawTest, AtSixtyTheMagicGladiatorWingBeamsKeepOneSetInEveryDraw
     scene.Leave();
 }
 
-// 0x5a7eb0 (0x637668): with the F3 22 word (0x5767816) at 1 or more and up to 10 minutes (659 s), the time comes out
-// after the HUD with texts 1390 and 1391 of the Data's Text.bmd (test_event_drawing looks at the drawing); with 11
-// minutes (660 s) or at 0, it leaves without drawing. It never stops.
+// 0x5a7eb0 (0x637668): the F3 22 word (0x5767816) with texts 1390 and 1391 of the Data's Text.bmd, at the edges of the
+// time that is shown (1 s to 10 minutes) and past them. The pass never stops; what is shown is test_notice_views' and
+// test_notice_scenes'.
 TEST_F(GameSceneDrawTest, TheEventTimeOfTheF322DrawsUpToTenMinutes)
 {
     struct Case

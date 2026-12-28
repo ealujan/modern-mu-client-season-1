@@ -37,14 +37,10 @@ namespace Client::Ui
 {
 namespace
 {
-using Ui::OldDraw::DrawText;
-using Ui::OldDraw::DrawTheButton;
 using Ui::OldDraw::RatioX;
 using Ui::OldDraw::RatioY;
-using Ui::OldDraw::SetThePalette;
 using Ui::OldDraw::ToFloat;
 using Ui::OldDraw::Truncate;
-using Ui::OldDraw::WhiteWithTexture;
 
 // 0x460550: row `row` at y − 13 · row − 0x10 (its y, the list's bottom edge), the name at x + 8 and the text after the
 // name's width.

@@ -2,16 +2,11 @@
 
 #include "Actors/ActorName.h"
 #include "Core/Expected.h"
-#include "Maps/MapId.h"
 #include "Render/PackedColor.h"
-#include "Render/SpriteBatch.h"
-#include "Render/SpriteVertex.h"
 #include "Render/Text/FontSet.h"
 #include "Render/Text/TextStyle.h"
 #include "Kernel/ActorState.h"
 #include "Chat/ChatBubbles.h"
-#include "Kernel/GuildBattle.h"
-#include "Events/EventsState.h"
 #include "Events/EventMapObject.h"
 #include "Ui/GameHudContext.h"
 #include "Ui/PanelRegistry.h"
@@ -22,7 +17,6 @@
 #include "Ui/GameText.h"
 #include "Ui/KitColors.h"
 #include "Crt/OriginalFormat.h"
-#include "Math/Ftol.h"
 
 #include <array>
 #include <cstddef>
@@ -37,78 +31,37 @@
 
 namespace Client::Events
 {
+Core::Expected<std::string, std::string> FormattedInBuffer(Crt::FormatFunction function, std::string_view format,
+                                                           std::span<const Crt::FormatArgument> arguments,
+                                                           std::size_t buffer, std::string_view where)
+{
+    auto text = Crt::FormatOriginal(function, format, arguments, where);
+    if (!text.HasValue())
+        return Core::Unexpected(std::move(text).Error());
+    if (text.Value().size() >= buffer)
+        return Core::Unexpected(std::format("{}: \"{}\" ocupa {} bytes con su '\\0' y el buffer de la pila tiene {}",
+                                            where, text.Value(), text.Value().size() + 1, buffer));
+    return text;
+}
+
+Core::Expected<std::string, std::string> FormattedTextInBuffer(const Ui::GameHudContext& context,
+                                                               Crt::FormatFunction function, std::size_t index,
+                                                               std::span<const Crt::FormatArgument> arguments,
+                                                               std::size_t buffer, std::string_view where)
+{
+    const std::optional<std::string_view> format = Ui::TextAt(context.texts, index);
+    if (!format)
+        return Core::Unexpected(std::format("{}: sin el texto {} de Text.bmd", where, index));
+    return FormattedInBuffer(function, *format, arguments, buffer, where);
+}
+
 namespace
 {
 using Render::Text::FontKind;
 using Result = Core::Expected<void, std::string>;
 
-// 0x5a7eb9..0x5a7f16: the F3 22 word in minutes and seconds (IDIV by 60), with up to 10 minutes.
-constexpr std::int32_t SecondsPerMinute = 60;
-constexpr std::int32_t MaxEventTimeMinutes = 10;
-// 0x5a7f36..0x5a7f76: the text in 0xff0a0aff, or 0xff0affff with type 3 or under a minute, over 0.
-constexpr Render::PackedColor EventTimeColor{0xff0a0affu};
-constexpr Render::PackedColor EventTimeLastMinuteColor{0xff0affffu};
-constexpr std::uint8_t EventTimeStartKind = 3;
-// 0x5a7f52, 0x5a7f8a and 0x5a7f95: 1392 "…%d segundos" with type 3; 1390 "…%d:0%d" under 10 seconds and 1391 "…%d:%d"
-// with 10 or more.
-constexpr std::size_t EventTimeStartText = 1392;
-constexpr std::size_t EventTimeShortText = 1390;
-constexpr std::size_t EventTimeText = 1391;
-constexpr std::int32_t EventTimeTwoDigits = 10;
-// [ebp-0x1c]: 28 bytes, filled first by the strcpy of 0x77f3cbc (.bss, empty).
-constexpr std::size_t EventTimeBuffer = 0x1c;
-// 0x5a7fb2 and 0x5a7fe4: the two rows, with the x of the world's middle (0.5f at 0x6b882c) and one more (1f at
-// 0x6b87d4).
-constexpr int EventTimeTop = 0x15e;
-constexpr int EventTimeShadowTop = 0x15f;
 constexpr Render::PackedColor WhiteText = Ui::KitColors::White;
-
-// 0x40c322..0x40c339 and 0x4050e2..0x4050f9: the points in 0xff0096ff over 0, from y = 345f.
-constexpr Render::PackedColor CastlePointsColor = Ui::KitColors::Orange;
-constexpr float CastleFirstRow = 345.0f;
-constexpr float CastleSecondRow = 357.0f;
-constexpr float CastleTimeGap = 10.0f; // 0x6b87a8
-constexpr int CastleColumn = 0x23a;
-constexpr float CastleTimeColumn = 570.0f; // 0x440e8000
-// 0x40c33f..0x40c348: Blood Castle with +0x10 at 1, 2 or 5; 0x405100..0x40510a: Chaos Castle from 6 to 8.
-constexpr std::uint8_t BloodCastleLastPlay = 2;
-constexpr std::uint8_t BloodCastleSoccerPlay = 5;
-constexpr std::uint8_t ChaosCastleFirstPlay = 6;
-constexpr std::uint8_t ChaosCastleLastPlay = 8;
-constexpr std::int32_t NoKillTarget = 0xffff;
-// 0x40c381, 0x40c393 and 0x40513e: "Monstruos: ( %d/%d )", the one of 5 and Chaos Castle's.
-constexpr std::size_t BloodCastlePointsText = 864;
-constexpr std::size_t BloodCastleSoccerPointsText = 866;
-constexpr std::size_t ChaosCastlePointsText = 1161;
-// 0x40c3ee and 0x405197: "Tiempo restante", by wsprintfA with no arguments.
-constexpr std::size_t TimeLeftText = 865;
 constexpr std::size_t CastleTextBuffer = 0x100;
-// The maps of the two (0x6c9dd0).
-using Maps::FirstBloodCastleMap;
-using Maps::FirstChaosCastleMap;
-using Maps::LastBloodCastleMap;
-using Maps::LastChaosCastleMap;
-// 0x4051d9..0x405214: the trap area by +0x20, in (40, 46], (30, 36] and (20, 26].
-struct TrapArea
-{
-    std::int32_t above;
-    std::int32_t upTo;
-    std::uint8_t area;
-};
-constexpr std::array<TrapArea, 3> TrapAreas{{{0x28, 0x2e, 0}, {0x1e, 0x24, 3}, {0x14, 0x1a, 6}}};
-
-// 0x40bbf0: " %.2d :" with the minutes, " %.2d" with the seconds (if not negative) and, under 15 minutes, ": %.2d"
-// with ftol(0x5767b88) % 60; under 5, the text in 0xff2020ff.
-constexpr std::string_view MinutesFormat = " %.2d :";   // 0x6c63ac
-constexpr std::string_view SecondsFormat = " %.2d";     // 0x6c63a4
-constexpr std::string_view HundredthsFormat = ": %.2d"; // 0x6c639c
-constexpr std::int32_t RedMinutes = 5;
-constexpr std::int32_t HundredthsMinutes = 15;
-constexpr Render::PackedColor LastMinutesColor{0xff2020ffu};
-// [ebp-0xc]: 12 bytes for the seconds and the hundredths.
-constexpr std::size_t TimePartBuffer = 0xc;
-
-constexpr Render::Color White{1.0f, 1.0f, 1.0f, 1.0f};
 
 // 0x632a2b → method +0x10: the texts of the results boxes, *static*. Their glColor3f: "titulo" (0.5; 1; 0.5) at
 // 0x40bdfe, 0x40c452 and 0x405232, "cabecera" (0.5; 0.5; 1) at 0x40be76 and "propio" (0.9; 0.9; 0) at 0x40bf26.
@@ -154,77 +107,6 @@ constexpr std::string_view RewardFormat = "%6d"; // 0x6c63b4
 // A results record: 24 bytes, the name in the first 10 and dwords +0xc, +0x10 and +0x14.
 constexpr std::size_t ResultRecordBytes = 24;
 constexpr std::size_t ResultNameBytes = 10;
-
-Core::Expected<std::string, std::string> Formatted(Crt::FormatFunction function, std::string_view format,
-                                                   std::span<const Crt::FormatArgument> arguments, std::size_t buffer,
-                                                   std::string_view where)
-{
-    auto text = Crt::FormatOriginal(function, format, arguments, where);
-    if (!text.HasValue())
-        return Core::Unexpected(std::move(text).Error());
-    if (text.Value().size() >= buffer)
-        return Core::Unexpected(std::format("{}: \"{}\" ocupa {} bytes con su '\\0' y el buffer de la pila tiene {}",
-                                            where, text.Value(), text.Value().size() + 1, buffer));
-    return text;
-}
-
-Core::Expected<std::string, std::string> FormattedText(const Ui::GameHudContext& context, Crt::FormatFunction function,
-                                                       std::size_t index,
-                                                       std::span<const Crt::FormatArgument> arguments,
-                                                       std::size_t buffer, std::string_view where)
-{
-    const std::optional<std::string_view> format = Ui::TextAt(context.texts, index);
-    if (!format)
-        return Core::Unexpected(std::format("{}: sin el texto {} de Text.bmd", where, index));
-    return Formatted(function, *format, arguments, buffer, where);
-}
-
-void DrawCentered(Ui::GameHudContext& context, int x, int y, std::string_view text)
-{
-    Ui::DrawHudCentered(context.text, context.sprites.Screen(), context.hud, x, y, text);
-}
-
-// 0x40bbf0(x, y, seconds), in font 0x576355c.
-Result DrawTheTimeLeft(Ui::GameHudContext& context, float x, float y, std::int32_t seconds)
-{
-    constexpr auto Wsprintf = Crt::FormatFunction::Wsprintf;
-    const std::int32_t minutes = seconds / SecondsPerMinute;
-    const std::array<Crt::FormatArgument, 1> minuteArguments{minutes};
-    auto text = Formatted(Wsprintf, MinutesFormat, minuteArguments, CastleTextBuffer, "0x40bc27");
-    if (!text.HasValue())
-        return Core::Unexpected(std::move(text).Error());
-    std::string line = std::move(text).Value();
-    // 0x40bc29..0x40bc37: the remainder by subtraction, and without it if negative (JS).
-    const std::int32_t rest = seconds - minutes * SecondsPerMinute;
-    if (rest >= 0)
-    {
-        const std::array<Crt::FormatArgument, 1> restArguments{rest};
-        auto part = Formatted(Wsprintf, SecondsFormat, restArguments, TimePartBuffer, "0x40bc43");
-        if (!part.HasValue())
-            return Core::Unexpected(std::move(part).Error());
-        line += part.Value();
-    }
-    if (minutes < RedMinutes)
-        context.hud.textColors.text = LastMinutesColor;
-    if (minutes < HundredthsMinutes)
-    {
-        // 0x40bc90..0x40bca1: _ftol of the world clock and the signed division's remainder.
-        const std::optional<std::int32_t> clock = Math::OriginalFtolLow(static_cast<double>(context.worldClock));
-        if (!clock)
-            return Core::Unexpected(
-                std::format("0x40bc96: el reloj del mundo {} fuera del perfil de ftol", context.worldClock));
-        const std::array<Crt::FormatArgument, 1> clockArguments{*clock % SecondsPerMinute};
-        auto part = Formatted(Wsprintf, HundredthsFormat, clockArguments, TimePartBuffer, "0x40bcad");
-        if (!part.HasValue())
-            return Core::Unexpected(std::move(part).Error());
-        line += part.Value();
-    }
-    if (line.size() >= CastleTextBuffer)
-        return Core::Unexpected(std::format("0x40bcde: el tiempo ocupa {} bytes con su '\\0'", line.size() + 1));
-    context.hud.dcFont = FontKind::BigBold;
-    DrawCentered(context, static_cast<int>(x), static_cast<int>(y), line);
-    return {};
-}
 
 Core::Expected<std::string_view, std::string> TextOf(const Ui::GameHudContext& context, std::size_t index,
                                                      std::string_view where)
@@ -306,8 +188,8 @@ Result AddTheRankingCells(BoxText& box, const EventMapObject& event, std::size_t
         box.context.hud.textColors.text = cells[cell].color;
         const std::array<Crt::FormatArgument, 1> value{
             ResultDword(event, record * ResultRecordBytes + cells[cell].offset)};
-        auto text =
-            Formatted(Crt::FormatFunction::Wsprintf, cells[cell].format, value, CastleTextBuffer, cells[cell].where);
+        auto text = FormattedInBuffer(Crt::FormatFunction::Wsprintf, cells[cell].format, value, CastleTextBuffer,
+                                      cells[cell].where);
         if (!text.HasValue())
             return Core::Unexpected(std::move(text).Error());
         AddLine(box, RankingColumns[cell + 2], y, text.Value());
@@ -328,7 +210,8 @@ Result FillTheDevilSquareRanking(BoxText& box, const EventMapObject& event)
     const Kernel::ActorState& hero = box.context.world.Hero();
     const std::string heroName = Actors::ChatNameOf(hero);
     const std::array<Crt::FormatArgument, 1> nameArguments{Crt::StringArgument{.text = heroName}};
-    auto honor = FormattedText(box.context, Wsprintf, RankingHonorText, nameArguments, CastleTextBuffer, "0x40be5c");
+    auto honor =
+        FormattedTextInBuffer(box.context, Wsprintf, RankingHonorText, nameArguments, CastleTextBuffer, "0x40be5c");
     if (!honor.HasValue())
         return Core::Unexpected(std::move(honor).Error());
     AddLine(box, RankingTitleLeft, 0x56, honor.Value());
@@ -358,7 +241,7 @@ Result FillTheDevilSquareRanking(BoxText& box, const EventMapObject& event)
             rank = event.field28;
         }
         const std::array<Crt::FormatArgument, 1> rankArguments{rank};
-        auto rankText = Formatted(Wsprintf, RankFormat, rankArguments, CastleTextBuffer, "0x40bf7e");
+        auto rankText = FormattedInBuffer(Wsprintf, RankFormat, rankArguments, CastleTextBuffer, "0x40bf7e");
         if (!rankText.HasValue())
             return Core::Unexpected(std::move(rankText).Error());
         box.context.hud.textColors.text = WhiteText;
@@ -391,8 +274,8 @@ Result AddTheChaosCastleTitles(BoxText& box, bool won)
     const std::array<Crt::FormatArgument, 2> arguments{
         Crt::TextArgument{.index = ChaosCastleQuestText, .text = quest.Value()},
         Crt::TextArgument{.index = won ? BloodCastleQuestText : BloodCastleFailedText, .text = second.Value()}};
-    auto joined = Formatted(Crt::FormatFunction::Wsprintf, TwoTextsFormat, arguments, CastleTextBuffer,
-                            won ? "0x40527c" : "0x4052b2");
+    auto joined = FormattedInBuffer(Crt::FormatFunction::Wsprintf, TwoTextsFormat, arguments, CastleTextBuffer,
+                                    won ? "0x40527c" : "0x4052b2");
     if (!joined.HasValue())
         return Core::Unexpected(std::move(joined).Error());
     if (!won)
@@ -434,7 +317,7 @@ Result FillTheCastleResult(BoxText& box, const EventMapObject& event)
     const auto valueLine = [&](int y, std::size_t index, std::size_t offset, std::string_view where) -> Result
     {
         const std::array<Crt::FormatArgument, 1> value{ResultDword(event, offset - 0x2c)};
-        auto text = FormattedText(box.context, Wsprintf, index, value, CastleTextBuffer, where);
+        auto text = FormattedTextInBuffer(box.context, Wsprintf, index, value, CastleTextBuffer, where);
         if (!text.HasValue())
             return Core::Unexpected(std::move(text).Error());
         line(y, text.Value());
@@ -476,131 +359,6 @@ Result FillTheEventBoxRows(Ui::GameHudContext& context, const EventMapObject& ev
     case EventMapKind::ChaosCastle:
         return FillTheCastleResult(box, event);
     }
-    return {};
-}
-
-namespace
-{
-Result DrawTheCastlePoints(Ui::GameHudContext& context, bool bloodCastle, std::uint8_t state, std::int32_t kills,
-                           std::int32_t killTarget)
-{
-    const std::size_t format = !bloodCastle                     ? ChaosCastlePointsText
-                               : state == BloodCastleSoccerPlay ? BloodCastleSoccerPointsText
-                                                                : BloodCastlePointsText;
-    const std::array<Crt::FormatArgument, 2> arguments{kills, killTarget};
-    auto points = FormattedText(context, Crt::FormatFunction::Wsprintf, format, arguments, CastleTextBuffer,
-                                bloodCastle ? "0x40c399" : "0x405144");
-    if (!points.HasValue())
-        return Core::Unexpected(std::move(points).Error());
-    context.hud.dcFont = FontKind::Bold;
-    context.hud.textColors.text = CastlePointsColor;
-    DrawCentered(context, CastleColumn, static_cast<int>(CastleFirstRow), points.Value());
-    return {};
-}
-
-void SetTheTrapArea(EventsState& events, std::int32_t kills)
-{
-    for (const TrapArea& trap : TrapAreas)
-    {
-        if (kills > trap.above && kills <= trap.upTo)
-        {
-            events.chaosCastleArea = trap.area;
-            break;
-        }
-    }
-}
-} // namespace
-
-Result DrawTheEventTime(Ui::GameHudContext& context)
-{
-    const Kernel::GuildBattle& battle = context.world.GuildBattle();
-    const std::uint16_t time = battle.timeValue;
-    if (time == 0)
-        return {};
-    const std::int32_t seconds = time % SecondsPerMinute;
-    const std::int32_t minutes = time / SecondsPerMinute;
-    if (minutes > MaxEventTimeMinutes)
-        return {};
-    // 0x5a7f1c..0x5a7fa0: font 0x576355c, the colors and the sprintf.
-    Kernel::HudState& hud = context.hud;
-    hud.dcFont = FontKind::BigBold;
-    hud.textColors = Render::Text::TextColors{.text = EventTimeColor};
-    constexpr auto Sprintf = Crt::FormatFunction::Sprintf;
-    Core::Expected<std::string, std::string> text = std::string{};
-    if (battle.timeKind == EventTimeStartKind)
-    {
-        hud.textColors.text = EventTimeLastMinuteColor;
-        const std::array<Crt::FormatArgument, 1> arguments{seconds};
-        text = FormattedText(context, Sprintf, EventTimeStartText, arguments, EventTimeBuffer, "0x5a7f62");
-    }
-    else
-    {
-        if (time < SecondsPerMinute)
-            hud.textColors.text = EventTimeLastMinuteColor;
-        const std::array<Crt::FormatArgument, 2> arguments{minutes, seconds};
-        text = FormattedText(context, Sprintf, seconds < EventTimeTwoDigits ? EventTimeShortText : EventTimeText,
-                             arguments, EventTimeBuffer, "0x5a7f9b");
-    }
-    if (!text.HasValue())
-        return Core::Unexpected(std::move(text).Error());
-    // 0x5a7fa3: 0x5bb8d0, with its queries; FILD · 0.5f stored as a float.
-    const std::int32_t worldWidth = Ui::PanelRegistry(context.world, context.random).WorldWidth();
-    const auto half = static_cast<float>(static_cast<double>(worldWidth) * 0.5);
-    DrawCentered(context, static_cast<int>(half), EventTimeTop, text.Value());
-    hud.textColors.text = WhiteText;
-    DrawCentered(context, static_cast<int>(half + 1.0f), EventTimeShadowTop, text.Value());
-    // 0x5a7ff4..0x5a8006: the normal font and the white text.
-    hud.dcFont = FontKind::Normal;
-    hud.textColors.text = WhiteText;
-    return {};
-}
-
-Result DrawTheCastleTimeAndPoints(Ui::GameHudContext& context, EventMapObject& event, EventsState& events)
-{
-    const bool bloodCastle = event.kind == EventMapKind::BloodCastle;
-    if (!bloodCastle && event.kind != EventMapKind::ChaosCastle)
-        return {};
-    if (event.field10 == 0)
-        return {};
-    const Maps::MapId map = context.world.CurrentMap();
-    if (bloodCastle ? map < FirstBloodCastleMap || map > LastBloodCastleMap
-                    : map < FirstChaosCastleMap || map > LastChaosCastleMap)
-        return {};
-    // 0x40c2fe..0x40c32c: 0x620980, 0x620a00(0), glColor3f(1, 1, 1) and the colors.
-    context.sprites.SetBlend(Render::BlendMode::Opaque);
-    context.sprites.SetBlend(Render::BlendMode::Alpha);
-    context.sprites.SetColor(White);
-    Kernel::HudState& hud = context.hud;
-    hud.textColors = Render::Text::TextColors{.text = CastlePointsColor};
-    float y = CastleFirstRow;
-    const std::uint8_t state = event.field10;
-    const bool playing = bloodCastle ? state <= BloodCastleLastPlay || state == BloodCastleSoccerPlay
-                                     : state >= ChaosCastleFirstPlay && state <= ChaosCastleLastPlay;
-    if (!playing)
-        return {};
-    const std::int32_t remaining = event.field14[1];
-    if (remaining <= 0)
-        return {};
-    const std::int32_t killTarget = event.field14[2];
-    const std::int32_t kills = event.field14[3];
-    constexpr auto Wsprintf = Crt::FormatFunction::Wsprintf;
-    if (killTarget != NoKillTarget)
-    {
-        if (auto points = DrawTheCastlePoints(context, bloodCastle, state, kills, killTarget); !points.HasValue())
-            return points;
-        y = CastleSecondRow;
-    }
-    hud.dcFont = FontKind::Bold;
-    auto timeLeft =
-        FormattedText(context, Wsprintf, TimeLeftText, {}, CastleTextBuffer, bloodCastle ? "0x40c3f4" : "0x40519d");
-    if (!timeLeft.HasValue())
-        return Core::Unexpected(std::move(timeLeft).Error());
-    DrawCentered(context, CastleColumn, static_cast<int>(y), timeLeft.Value());
-    if (auto drawn = DrawTheTimeLeft(context, CastleTimeColumn, y + CastleTimeGap, remaining); !drawn.HasValue())
-        return drawn;
-    if (bloodCastle)
-        return {};
-    SetTheTrapArea(events, kills);
     return {};
 }
 } // namespace Client::Events

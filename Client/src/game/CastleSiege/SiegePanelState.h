@@ -29,5 +29,7 @@ struct SiegePanelState
     std::uint8_t targetY = 0;
     std::uint8_t command = 3;
     std::uint8_t targetTtl = 0;
+    // The row whose menu the panel last showed, or 0: the menu's zones are that row's and no other's.
+    std::uint8_t menuRow = 0;
 };
 } // namespace Client::CastleSiege

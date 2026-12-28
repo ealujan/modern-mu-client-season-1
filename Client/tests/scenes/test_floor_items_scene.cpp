@@ -30,6 +30,7 @@
 #include "Items/In/FloorItemPackets.h"
 #include "Kernel/DrawTailState.h"
 #include "Hud/GameHover.h"
+#include "Hud/WorldLabelsView.h"
 #include "Ui/GameHudContext.h"
 #include "Items/InventoryMoves.h"
 #include "Items/In/ItemReplies.h"
@@ -52,6 +53,7 @@
 #include "Audio/SoundId.h"
 
 #include "Maps/MapId.h"
+#include "support/LabelViewDrawing.h"
 #include "support/Bytes.h"
 #include "support/ItemSetFiles.h"
 #include "support/PlayerActors.h"
@@ -819,11 +821,19 @@ protected:
                                           .mouse = {300, 200}};
     }
 
+    // The name's view, drawn as the hover's port draws it.
     Expected<void, std::string> Draw(const FloorItemState& item, bool atTheItem = false)
     {
         Client::Ui::GameHudContext context = Context();
-        return Client::Tooltips::DrawTheFloorItemName(context, item, atTheItem);
+        const auto named = Client::Tooltips::FloorItemNameOf(context, item, atTheItem, m_inForce);
+        if (!named.HasValue())
+            return Client::Core::Unexpected(named.Error());
+        Client::Tests::DrawnFromTheViews(context.sprites, context.text)
+            .showTheNames(Client::Hud::WorldNamesView{.monster = {}, .floor = {named.Value()}});
+        return {};
     }
+
+    Client::Tooltips::FloorNameKind m_inForce = Client::Tooltips::FloorNameKind::White;
 
     [[nodiscard]] static FloorItemState Item(std::uint16_t type, std::int32_t value, std::uint8_t excellent = 0)
     {
@@ -964,7 +974,7 @@ TEST_F(FloorItemNameTest, TheTransformationRingStopsWithoutTheMonsters)
 {
     Client::Ui::GameHudContext context = Context();
     context.tables = nullptr;
-    const auto drawn = Client::Tooltips::DrawTheFloorItemName(context, Item(0x1a0a, 1 << 3), false);
+    const auto drawn = Client::Tooltips::FloorItemNameOf(context, Item(0x1a0a, 1 << 3), false, m_inForce);
     ASSERT_FALSE(drawn.HasValue());
     EXPECT_NE(drawn.Error().find("0x7681eb8"), std::string::npos) << drawn.Error();
 }
@@ -1008,7 +1018,8 @@ TEST_F(FloorItemNameTest, TheHoverNamesThePickedItemAndAltTheOthers)
                                         .text = m_stage->text,
                                         .names = &context};
     const auto before = m_stage->cloth.random.State();
-    ASSERT_TRUE(Client::Hud::DrawTheHover(hover).HasValue());
+    const Client::Hud::WorldLabelPorts labels = Client::Tests::DrawnFromTheViews(m_stage->sprites, m_stage->text);
+    ASSERT_TRUE(Client::Hud::ShowTheHover(hover, &labels).HasValue());
     EXPECT_EQ(m_stage->cloth.random.State(), before);
     ASSERT_EQ(m_stage->text.texts.size(), 2u);
     EXPECT_EQ(m_stage->text.texts[0].text, "Pocion inventada");

@@ -1,37 +1,10 @@
 file	function	canvas	address	note
-game/CastleSiege/SiegeControlsDrawing.cpp	DrawWeaponChoice	right	0x44e930	the siege weapon window, on the right edge with the windows
-game/CastleSiege/SiegeControlsDrawing.cpp	Quad	caller	0x44e930	a helper: it draws on the canvas its caller set
-game/CastleSiege/SiegePanelDrawing.cpp	DrawBase	right	0x410261	the siege panel at x 489, against the right edge (its step reads the same canvas)
-game/CastleSiege/SiegePanelDrawing.cpp	DrawMemberPoints	right	0x4125b0	the siege panel at x 489, against the right edge (its step reads the same canvas)
-game/CastleSiege/SiegePanelDrawing.cpp	DrawTheActorDots	right	0x40f850	the siege panel at x 489, against the right edge (its step reads the same canvas)
-game/CastleSiege/SiegePanelDrawing.cpp	Quad	caller	0x4125b0	a helper: it draws on the canvas its caller set
-game/Events/Crywolf/CrywolfInterfaceDrawing.cpp	DrawTheAltars	hud	0x437113	the Crywolf interface, centered on the world
-game/Events/Crywolf/CrywolfInterfaceDrawing.cpp	DrawTheBoss	hud	0x437369	the Crywolf interface, centered on the world
-game/Events/Crywolf/CrywolfInterfaceDrawing.cpp	DrawTheCrywolfContract	hud	0x436264	the Crywolf interface, centered on the world
-game/Events/Crywolf/CrywolfInterfaceDrawing.cpp	DrawTheNotice	hud	0x436b97	the Crywolf interface, centered on the world
-game/Events/Crywolf/CrywolfInterfaceDrawing.cpp	DrawTheRank	hud	0x436dba	the Crywolf interface, centered on the world
-game/Events/Crywolf/CrywolfInterfaceDrawing.cpp	DrawTheResults	hud	0x4366dc	the Crywolf interface, centered on the world
-game/Events/Crywolf/CrywolfInterfaceDrawing.cpp	DrawTheState	hud	0x4370a8	the Crywolf interface, centered on the world
-game/Hud/GameHud.cpp	DrawHudText	caller	0x465950	a helper: it draws on the canvas its caller set
 game/Hud/GameHud.cpp	DrawSand	stretch	0x622000	the sands and the smoke, over the whole screen
-game/Messenger/LetterPortrait.cpp	DrawTheBlankPortrait	hud	0x497c22	the letters, old windows on the Hud canvas
 game/Scenes/CharacterSelectScene.cpp	Background	caller	0x621b60	a helper: it draws on the canvas its caller set
 game/Scenes/CharacterSelectScene.cpp	CharacterSelectScene::DrawTheBackgrounds	scene	0x6219b0	the backgrounds behind the selection pass, across its width
 game/Scenes/LoginScene.cpp	Background	caller	0x621b60	a helper: it draws on the canvas its caller set
 game/Scenes/LoginScene.cpp	LoginScene::DrawTheBackgrounds	scene	0x621a90	the backgrounds behind the login pass, across its width
 game/Scenes/LoginScene.cpp	LoginScene::DrawTheSands	scene	0x634c60	the sands over the login pass, across its width
-game/Ui/Button.cpp	DrawTheButtonLabel	caller	0x63c710	a helper: it draws on the canvas its caller set
-game/Ui/GameWindowDrawing.cpp	DrawClipped	caller	0x467060	a helper: it draws on the canvas its caller set
-game/Ui/GameWindowDrawing.cpp	DrawInBoxWithoutMeasure	caller	0x465950	a helper: it draws on the canvas its caller set
 game/Ui/GameWindowDrawing.cpp	DrawTextWithoutMeasure	caller	0x5f0be0	a helper: it draws on the canvas its caller set
-game/Ui/GameWindowDrawing.cpp	DrawTheFrame	caller	0x471532	a helper: it draws on the canvas its caller set
 game/Ui/GameWindowDrawing.cpp	Quad	caller	0x5f0be0	a helper: it draws on the canvas its caller set
-game/Ui/HudPrimitives.cpp	DrawGauge	caller	0x6218f0	a helper: it draws on the canvas its caller set
-game/Ui/HudPrimitives.cpp	DrawHelp	caller	0x554346	a helper: it draws on the canvas its caller set
 game/Ui/HudText.cpp	DrawHudLine	caller	0x554180	a helper: it draws on the canvas its caller set
-game/Ui/OldWindowDraw.cpp	DrawText	caller	0x5542f0	a helper: it draws on the canvas its caller set
-game/Ui/OldWindowDraw.cpp	DrawTheListFrame	hud	0x461a53	the old windows (0x490390), on the Hud canvas
-game/Ui/OldWindowDraw.cpp	DrawTheShownButton	caller	0x45b2e0	a helper: it draws on the canvas its caller set
-game/Ui/OldWindowDraw.cpp	DrawTheShownEditBar	caller	0x490390	a helper: it draws on the canvas its caller set
-game/Ui/OldWindowDraw.cpp	Quad	caller	0x621b60	a helper: it draws on the canvas its caller set
-game/Ui/Widget.cpp	DarkenTheWholeScreen	stretch	0x66a050	the full-screen windows' darkening, over the whole screen whatever canvas the caller set

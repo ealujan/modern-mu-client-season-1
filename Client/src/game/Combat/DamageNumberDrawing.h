@@ -1,6 +1,7 @@
 #pragma once
 
-#include "Core/Expected.h"
+#include "Combat/DamageView.h"
+#include "Core/PixelSize.h"
 #include "GameApi.h"
 #include "Kernel/DrawTailState.h"
 #include "Kernel/StepTime.h"
@@ -8,12 +9,12 @@
 
 #include <cstdint>
 #include <span>
-#include <string>
 
 namespace Client::Render
 {
 class ModelBatch;
-}
+struct Pass3D;
+} // namespace Client::Render
 
 namespace Client::Combat
 {
@@ -22,10 +23,11 @@ namespace Client::Combat
 GAME_API void StepDamage(std::span<Kernel::DamageNumberState> damage,
                          const Kernel::StepTime& time = Kernel::OriginalStepTime());
 
-[[nodiscard]] GAME_API Core::Expected<void, std::string>
-DrawDamage(Render::ModelBatch& batch, std::span<const Kernel::DamageNumberState> damage, std::uint8_t mode);
-[[nodiscard]] GAME_API Core::Expected<void, std::string> DrawDamage(Render::ModelBatch& batch,
-                                                                    std::span<const Kernel::DamageNumberState> damage,
-                                                                    std::uint8_t mode,
-                                                                    const Math::OriginalMatrix& view);
+// 0x548eb0 without its quads, which the document draws. `batch` keeps the state the original leaves it (Alpha, no depth
+// test, texture 1, Eye), and its fog is read. A glyph the card would clip whole, behind the near plane or past the far
+// one, is left out.
+[[nodiscard]] GAME_API DamageView FillTheDamage(Render::ModelBatch& batch,
+                                                std::span<const Kernel::DamageNumberState> damage, std::uint8_t mode,
+                                                const Math::OriginalMatrix& view, const Render::Pass3D& pass,
+                                                Core::PixelSize screen);
 } // namespace Client::Combat

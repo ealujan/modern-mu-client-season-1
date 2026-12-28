@@ -58,44 +58,8 @@ using Client::Ui::GameHudContext;
 
 constexpr std::uint32_t Seed = 7;
 constexpr Client::Core::PixelSize Screen640{640, 480};
-constexpr int NoTexture = -1;
 constexpr std::int32_t HeroGuild = 3;
 constexpr std::int32_t RivalGuild = 5;
-
-struct DrawnQuad
-{
-    int slot = NoTexture;
-    SpriteVertex first{};
-    SpriteVertex third{};
-};
-
-std::vector<DrawnQuad> QuadsOf(const SpriteBatch& sprites)
-{
-    std::vector<DrawnQuad> quads;
-    const auto vertices = sprites.Vertices();
-    for (const Client::Render::DrawCommand& command : sprites.Commands())
-    {
-        int slot = NoTexture;
-        if (command.texture)
-            slot = command.texture->value;
-        for (std::size_t quad = 0; quad < command.vertexCount / 6; ++quad)
-        {
-            const std::size_t first = command.firstVertex + quad * 6;
-            quads.push_back(DrawnQuad{.slot = slot, .first = vertices[first], .third = vertices[first + 2]});
-        }
-    }
-    return quads;
-}
-
-void ExpectQuadAt(const DrawnQuad& quad, int slot, float x, float y, float width, float height)
-{
-    constexpr float Tolerance = 1e-3f;
-    EXPECT_EQ(quad.slot, slot);
-    EXPECT_NEAR(quad.first.x, x, Tolerance);
-    EXPECT_NEAR(quad.first.y, 480.0f - y, Tolerance);
-    EXPECT_NEAR(quad.third.x, x + width, Tolerance);
-    EXPECT_NEAR(quad.third.y, 480.0f - y - height, Tolerance);
-}
 
 void ExpectButtonAt(const Client::Ui::DialogButtonView& button, float x, float y, std::string_view label)
 {
@@ -209,24 +173,6 @@ protected:
         return scored;
     }
 
-    Client::Core::Expected<void, std::string> EventSummary()
-    {
-        auto& runtime = States();
-        auto& hero = Hero();
-        GameHudContext context{.world = *m_world,
-                               .random = m_random,
-                               .ownRecordDepth = m_world->OwnRecordDepth(),
-                               .cellXDepth = hero.cellXAccesses,
-                               .cellYDepth = hero.cellYAccesses,
-                               .hud = runtime.hud,
-                               .crywolfSandOverlay = runtime.crywolf.sandOverlay,
-                               .sound = m_sound,
-                               .sprites = m_sprites,
-                               .text = m_text,
-                               .texts = &m_texts};
-        return Client::Guild::DrawTheEventTimeAndOutcome(context);
-    }
-
     Client::Ui::PanelDialogState& PanelDialog()
     {
         return m_world->Panels().delegated.panelDialog;
@@ -279,62 +225,6 @@ protected:
     Client::Tests::FakeTextureStore m_store;
     GuildMarkTextures m_marks{m_store};
 };
-
-TEST_P(GuildDrawingTest, TheEventClockKeepsItsNativeWindowAndShadow)
-{
-    m_world->GuildBattle().timeValue = 61;
-    m_world->GuildBattle().timeKind = 1;
-    m_world->Panels().inventory = 1;
-    ASSERT_TRUE(EventSummary().HasValue());
-    ASSERT_EQ(m_text.texts.size(), 2u);
-    EXPECT_EQ(m_text.texts[0].text, "1:01");
-    EXPECT_EQ(m_text.texts[0].x, 213);
-    EXPECT_EQ(m_text.texts[0].y, 350);
-    EXPECT_EQ(m_text.texts[0].style.font, Client::Render::Text::FontKind::BigBold);
-    EXPECT_EQ(m_text.texts[0].style.colors.text, PackedColor{0xff0a0affu});
-    EXPECT_EQ(m_text.texts[1].x, 214);
-    EXPECT_EQ(m_text.texts[1].y, 351);
-    EXPECT_EQ(m_text.texts[1].style.colors.text, PackedColor{0xffffffffu});
-    EXPECT_EQ(m_world->Hud().dcFont, Client::Render::Text::FontKind::Normal);
-    EXPECT_EQ(Draws(m_random), 2);
-    m_text.texts.clear();
-    m_world->GuildBattle().timeValue = 660;
-    ASSERT_TRUE(EventSummary().HasValue());
-    EXPECT_TRUE(m_text.texts.empty());
-    EXPECT_EQ(Draws(m_random), 2);
-}
-
-TEST_P(GuildDrawingTest, TheOutcomeReadsTenBytesAndTheAdjacentSecondScore)
-{
-    auto& outcome = m_world->GuildBattle().guildWarOutcome;
-    outcome.present = 0;
-    outcome.firstName = {'A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J'};
-    outcome.secondName = {'0', '1', '2', '3', '4', '5', '6', '7', '8', '9'};
-    outcome.firstScore = 0x1234;
-    outcome.secondScore = 65;
-    m_world->Hud().textColors.background = PackedColor{0x80000000u};
-    ASSERT_TRUE(EventSummary().HasValue());
-    ASSERT_EQ(m_text.texts.size(), 8u);
-    EXPECT_EQ(m_text.texts[0].text, "Result");
-    EXPECT_EQ(m_text.texts[2].text, "ABCDEFGHIJ");
-    EXPECT_EQ(m_text.texts[2].x, 180);
-    EXPECT_EQ(m_text.texts[3].text, "0123456789A");
-    EXPECT_EQ(m_text.texts[3].x, 345);
-    EXPECT_EQ(m_text.texts[4].text, "(4660)");
-    EXPECT_EQ(m_text.texts[5].text, "(65)");
-    EXPECT_EQ(m_text.texts[6].text, "Won");
-    EXPECT_EQ(m_text.texts[6].style.colors.text, PackedColor{0x0a0affffu});
-    EXPECT_EQ(m_text.texts[7].text, "Lost");
-    EXPECT_EQ(m_text.texts[7].style.colors.text, PackedColor{0xff0a0affu});
-    EXPECT_EQ(m_world->Hud().textColors.background, PackedColor{0x80000000u});
-    EXPECT_EQ(m_world->Hud().dcFont, Client::Render::Text::FontKind::Normal);
-    EXPECT_EQ(Draws(m_random), 0);
-    const auto quads = QuadsOf(m_sprites);
-    ASSERT_EQ(quads.size(), 16u);
-    ExpectQuadAt(quads[0], 0xfc, 170, 120, 300, 5);
-    ExpectQuadAt(quads[6], 0xfc, 170, 325, 300, 5);
-    ExpectQuadAt(quads.back(), 0xf1, 285, 280, 70, 20);
-}
 
 // 0x5a7649..0x5a7672: without the war, or with the hero without a guild, only blending off and the text background.
 TEST_P(GuildDrawingTest, WithoutAWarOnlyTheStateChanges)

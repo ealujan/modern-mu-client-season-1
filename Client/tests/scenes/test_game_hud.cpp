@@ -1,8 +1,11 @@
+#include "CastleSiege/SiegeView.h"
 #include "Core/Windows1252.h"
+#include "Events/EventNoticeView.h"
 #include "Hud/TradeView.h"
 #include "Hud/GameHud.h"
 #include "Hud/HeroNoticesView.h"
 #include "Hud/PersonalShopView.h"
+#include <functional>
 #include <map>
 
 #include "Hud/BarView.h"
@@ -33,6 +36,7 @@
 #include "Render/PackedColor.h"
 #include "Kernel/ActorState.h"
 #include "Chat/ChatBubbles.h"
+#include "Events/Crywolf/CrywolfView.h"
 #include "Events/EventMapObject.h"
 #include "Tables/GameData.h"
 #include "Kernel/GameProjection.h"
@@ -49,6 +53,7 @@
 #include "Kernel/WorldMap.h"
 #include "Kernel/WindowLayouts.h"
 #include "Npc/NpcWindowViews.h"
+#include "PetTrainer/TrainerViews.h"
 #include "Session/RuntimeStates.h"
 #include "Kernel/WorldState.h"
 #include "CastleSiege/CastleBattleState.h"
@@ -64,6 +69,8 @@
 #include "Audio/SoundId.h"
 #include "Ui/TooltipView.h"
 #include "Ui/CursorView.h"
+#include "Warehouse/KeypadView.h"
+#include "ChaosMix/ChaosBoxView.h"
 #include "support/Fnv1a.h"
 #include "support/GameHudContexts.h"
 #include "support/GoldenDir.h"
@@ -542,6 +549,21 @@ protected:
     Client::PersonalShop::ShopSignsView shownSigns;
     bool keepNoticesPort = false;
     std::map<Client::Hud::HeroNoticeLayer, Client::Hud::HeroNoticesView> shownNotices;
+    // What the event object's notices showed on the last frame, with the text colors at that moment.
+    std::optional<Client::Events::CountdownView> shownCountdown;
+    std::optional<Client::Events::CastlePointsView> shownPoints;
+    Client::Render::Text::TextColors countdownColors{};
+    Client::Events::NoticePorts eventNoticePorts{
+        .show = [this](Client::Events::NoticeLayer, const Client::Events::NoticeViews& views)
+        {
+            if (views.countdown != nullptr)
+            {
+                shownCountdown = *views.countdown;
+                countdownColors = world.Hud().textColors;
+            }
+            if (views.points != nullptr)
+                shownPoints = *views.points;
+        }};
 
     void SetUp() override
     {
@@ -741,6 +763,41 @@ protected:
     bool controlDown = false;
     const Client::Kernel::GameProjection* projection = nullptr;
     Client::Tables::GameData data;
+
+    // What the siege's documents are shown (events Task 14): the HUD draws none of those pieces.
+    struct ShownToTheSiege
+    {
+        bool clock = false;
+        bool skill = false;
+        std::int32_t weapon = 0;
+        bool gate = false;
+        Client::CastleSiege::SwitchHoldersView holders{};
+    };
+    ShownToTheSiege siegeShown;
+    Client::CastleSiege::SiegePorts siegePorts;
+
+    // The port that keeps them, and `then` for each show, as the game's documents take them.
+    void KeepTheSiegeViews(std::function<void(Client::CastleSiege::SiegeLayer)> then = {})
+    {
+        siegePorts.show = [this, then = std::move(then)](Client::CastleSiege::SiegeLayer layer,
+                                                         const Client::CastleSiege::SiegeViews& views)
+        {
+            if (views.clock != nullptr)
+                siegeShown.clock = views.clock->shown;
+            if (views.skill != nullptr)
+                siegeShown.skill = views.skill->shown;
+            if (views.weapon != nullptr)
+                siegeShown.weapon = views.weapon->mode;
+            if (views.gate != nullptr)
+                siegeShown.gate = views.gate->shown;
+            if (views.holders != nullptr)
+                siegeShown.holders = *views.holders;
+            if (then)
+                then(layer);
+            return true;
+        };
+        world.States().castleSiege.siegePorts = &siegePorts;
+    }
 };
 
 TEST_F(GameHudTest, TheLorenciaFrameDrawsTheQuadsOfTheTrace)
@@ -1281,15 +1338,10 @@ TEST_F(GameHudTest, TheEighteenthChildDrawsThePartyAndTheCommands)
     }
 }
 
-// 18. and 30. (CL9 milestone 6, phase 3): the shop (0x5f4720) and the warehouse (0x5f4e30) through their ports, both
-// at (0x104, 0), and the password box (0x5e9b10) with the bar and the delete key, with the Text.bmd texts. In
-// Lorencia, Devias and Noria.
+// 18. and 30. (CL9 milestone 6, phase 3): the shop (0x5f4720), the warehouse (0x5f4e30) and the password box
+// (0x5e9b10) through their ports, the shop at (0x104, 0). In Lorencia, Devias and Noria.
 TEST_F(GameHudTest, TheNpcWindowsAndTheKeypadAreDrawn)
 {
-    const auto has = [](const std::vector<DrawnQuad>& quads, std::uint16_t slot, float x) {
-        return std::ranges::any_of(quads,
-                                   [&](const DrawnQuad& quad) { return quad.slot == slot && quad.first.x == x; });
-    };
     for (const std::int32_t map : {0, 2, 3})
     {
         SCOPED_TRACE(map);
@@ -1313,6 +1365,13 @@ TEST_F(GameHudTest, TheNpcWindowsAndTheKeypadAreDrawn)
         world.CurrentMap() = Client::Maps::MapId{map};
         world.Panels().warehouse = 1;
         world.GameUi().field78abb20 = 1;
+        // The keypad draws through its document's port.
+        int keypads = 0;
+        world.States().keypadPorts.show = [&keypads](const Client::Warehouse::KeypadView&)
+        {
+            ++keypads;
+            return std::optional<Client::Kernel::KeypadLayout>{};
+        };
         int vaults = 0;
         world.States().npcWindows.ports.showVault = [&vaults](const Client::Npc::VaultView&)
         {
@@ -1323,9 +1382,7 @@ TEST_F(GameHudTest, TheNpcWindowsAndTheKeypadAreDrawn)
         const auto warehouse = Hud();
         ASSERT_TRUE(warehouse.HasValue()) << warehouse.Error();
         EXPECT_EQ(vaults, 1);
-        const std::vector<DrawnQuad> quads = QuadsOf(sprites);
-        EXPECT_TRUE(has(quads, 0xfd, 294.0f));
-        EXPECT_TRUE(has(quads, 0xfe, 223.0f));
+        EXPECT_EQ(keypads, 1);
     }
 }
 
@@ -1552,30 +1609,29 @@ TEST_F(GameHudTest, TheCastleObjectsDrawTheirPointsAndTime)
         world.CurrentMap() = Client::Maps::MapId{probe.map};
         world.States().events.eventObject =
             Client::Events::EventMapObject{.kind = probe.kind, .field10 = probe.state, .field14 = {900, 1000, 70, 42}};
-        text.texts.clear();
+        world.States().events.noticePorts = &eventNoticePorts;
+        shownPoints.reset();
         const auto drawn = Hud();
         ASSERT_TRUE(drawn.HasValue()) << drawn.Error();
-        const auto line = std::ranges::find(text.texts, points.Value(), &Client::Tests::RecordedText::text);
-        const auto time = std::ranges::find(text.texts, std::string(" 16 : 40"), &Client::Tests::RecordedText::text);
         if (!probe.draws)
         {
-            EXPECT_EQ(line, text.texts.end());
-            EXPECT_EQ(time, text.texts.end());
+            EXPECT_FALSE(shownPoints.has_value());
             EXPECT_EQ(world.States().events.chaosCastleArea, 0xff);
             continue;
         }
-        ASSERT_NE(line, text.texts.end());
-        EXPECT_EQ(line->y, 345);
-        ASSERT_NE(time, text.texts.end());
-        EXPECT_EQ(time->y, 367);
+        ASSERT_TRUE(shownPoints.has_value());
+        EXPECT_EQ(shownPoints->points, Client::Core::DecodeWindows1252(points.Value()));
+        EXPECT_EQ(shownPoints->titleTop, 357);
+        EXPECT_EQ(shownPoints->time, " 16 : 40");
+        EXPECT_EQ(shownPoints->timeTop, 367);
         const bool writes = probe.kind == Client::Events::EventMapKind::ChaosCastle;
         EXPECT_EQ(world.States().events.chaosCastleArea, writes ? 0 : 0xff);
     }
 }
 
 // CL9 milestone 11, 0x40bab0: with +8 from 1 to 14, the entry text with the seconds left of 30 since +0xc
-// (GetTickCount), in 0xffff8080 over 0x80000000 at (10, 0x174). Chaos Castle's 12 takes the 828 (not the 825).
-// Expired, the original's frame turns off +8. In Lorencia, Devias and the event maps.
+// (GetTickCount), in 0xffff8080 over 0x80000000 (its place, (10, 0x174), is the document's). Chaos Castle's 12 takes
+// the 828 (not the 825). Expired, the original's frame turns off +8. In Lorencia, Devias and the event maps.
 TEST_F(GameHudTest, TheEventCountdownDrawsTheSecondsLeftAndExpires)
 {
     const std::optional<std::string_view> format = Client::Ui::TextAt(&*data.text, 828);
@@ -1593,14 +1649,13 @@ TEST_F(GameHudTest, TheEventCountdownDrawsTheSecondsLeftAndExpires)
         world.CurrentMap() = Client::Maps::MapId{map};
         world.States().events.eventObject = Client::Events::EventMapObject{.field08 = 12, .field0c = 1000};
         tickCount = 1000 + 12345;
-        text.texts.clear();
+        world.States().events.noticePorts = &eventNoticePorts;
+        shownCountdown.reset();
         ASSERT_TRUE(Hud().HasValue());
-        const auto countdown = std::ranges::find(text.texts, expected.Value(), &Client::Tests::RecordedText::text);
-        ASSERT_NE(countdown, text.texts.end());
-        EXPECT_EQ(countdown->x, 10);
-        EXPECT_EQ(countdown->y, 0x174);
-        EXPECT_EQ(countdown->style.colors.text, PackedColor{0xffff8080u});
-        EXPECT_EQ(countdown->style.colors.background, PackedColor{0x80000000u});
+        ASSERT_TRUE(shownCountdown.has_value());
+        EXPECT_EQ(shownCountdown->text, Client::Core::DecodeWindows1252(expected.Value()));
+        EXPECT_EQ(countdownColors.text, PackedColor{0xffff8080u});
+        EXPECT_EQ(countdownColors.background, PackedColor{0x80000000u});
 
         tickCount = 1000 + 30001;
         ASSERT_TRUE(Hud().HasValue());
@@ -1617,24 +1672,29 @@ TEST_F(GameHudTest, TheCrywolfNoticeIsDrawnOnAnyMap)
         SCOPED_TRACE(map);
         Client::Tests::ResetStates(world);
         world.CurrentMap() = Client::Maps::MapId{map};
-        const auto countOf = [this](std::uint16_t slot)
-        {
-            const std::vector<DrawnQuad> quads = QuadsOf(sprites);
-            return std::count_if(quads.begin(), quads.end(),
-                                 [slot](const DrawnQuad& quad) { return quad.slot == slot; });
-        };
+        std::optional<Client::Events::Crywolf::CrywolfView> shown;
+        const Client::Events::Crywolf::CrywolfPorts recording{
+            .show = [&shown](Client::Events::Crywolf::CrywolfLayer /*layer*/,
+                             const Client::Events::Crywolf::CrywolfViews& views)
+            {
+                if (views.state != nullptr)
+                    shown = *views.state;
+                return false;
+            }};
+        world.States().events.crywolfPorts = &recording;
         sprites.Begin(Screen640);
         ASSERT_EQ(world.Crywolf().ui.message, -1);
         const auto quiet = Hud();
         ASSERT_TRUE(quiet.HasValue()) << quiet.Error();
-        EXPECT_EQ(countOf(0x6c0), 0);
-        EXPECT_EQ(countOf(0x6d0), 0);
+        EXPECT_FALSE(shown.has_value() && shown->noticeShown);
         sprites.Begin(Screen640);
         world.Crywolf().ui.message = 1;
         const auto drawn = Hud();
         ASSERT_TRUE(drawn.HasValue()) << drawn.Error();
-        EXPECT_EQ(countOf(0x6c0), 1);
-        EXPECT_EQ(countOf(0x6d0), 1);
+        world.States().events.crywolfPorts = nullptr;
+        ASSERT_TRUE(shown.has_value());
+        EXPECT_TRUE(shown->noticeShown);
+        EXPECT_EQ(shown->banner, 0x6c0 - 0x6b6);
         EXPECT_EQ(world.Crywolf().ui.dword6c73d8, 2);
     }
 }
@@ -1992,8 +2052,9 @@ TEST_F(GameHudTest, TheChatLogIsShownAfterTheBattleClock)
         [&clockBefore, this](Client::Chat::ChatLayer layer, const Client::Chat::ChatViews& /*views*/)
     {
         if (layer == Client::Chat::ChatLayer::Log)
-            clockBefore = SpanOfSlots(sprites, {0x6a3}).has_value();
+            clockBefore = siegeShown.clock;
     };
+    KeepTheSiegeViews();
 
     const auto drawn = Hud();
 
@@ -2034,11 +2095,31 @@ TEST_F(GameHudTest, TheBarIsDrawnAtItsFourPoints)
         if (layer == Client::Chat::ChatLayer::Input)
             points.emplace_back("chat input", sprites.Vertices().size());
     };
+    const Client::Events::Crywolf::CrywolfPorts crywolfRecording{
+        .show = [&points, this](Client::Events::Crywolf::CrywolfLayer /*layer*/,
+                                const Client::Events::Crywolf::CrywolfViews& /*views*/)
+        {
+            points.emplace_back("Crywolf interface", sprites.Vertices().size());
+            return false;
+        }};
+    world.States().events.crywolfPorts = &crywolfRecording;
     // The friends' icons are handed to their port between the bar's layers; the batch holds its place there.
     const Client::Hud::FriendIconsPorts iconsRecording{
         .show = [&points, this](const Client::Ui::FriendIconsView& /*view*/)
         { points.emplace_back("icons", sprites.Vertices().size()); }};
     friendIcons = &iconsRecording;
+    // And the keypad's, of stage 30.
+    world.States().keypadPorts.show = [&points, this](const Client::Warehouse::KeypadView&)
+    {
+        points.emplace_back("keypad", sprites.Vertices().size());
+        return std::optional<Client::Kernel::KeypadLayout>{};
+    };
+    KeepTheSiegeViews(
+        [&points, this](Client::CastleSiege::SiegeLayer layer)
+        {
+            if (layer == Client::CastleSiege::SiegeLayer::Skill && siegeShown.skill)
+                points.emplace_back("battle skill", sprites.Vertices().size());
+        });
     const Client::Tests::TriangleModels models;
     Client::Render::ModelBatch batch;
     Client::Kernel::PoseBuffer pose;
@@ -2055,10 +2136,14 @@ TEST_F(GameHudTest, TheBarIsDrawnAtItsFourPoints)
     uiItems = &resources;
 
     const auto drawn = Hud();
+    world.States().events.crywolfPorts = nullptr;
 
     ASSERT_TRUE(drawn.HasValue()) << drawn.Error();
-    const std::vector<std::pair<std::string_view, std::size_t>> expected{
-        {"Fondo", 0}, {"chat input", 0}, {"Medidores", 0}, {"3D items", 0}, {"Barra", 0}, {"icons", 0}, {"Frente", 0}};
+    const std::vector<std::pair<std::string_view, std::size_t>> expected{{"Fondo", 0},        {"Crywolf interface", 0},
+                                                                         {"chat input", 0},   {"Medidores", 0},
+                                                                         {"battle skill", 0}, {"3D items", 0},
+                                                                         {"Barra", 0},        {"icons", 0},
+                                                                         {"Frente", 0},       {"keypad", 0}};
     ASSERT_TRUE(std::ranges::equal(points, expected, {}, &std::pair<std::string_view, std::size_t>::first,
                                    &std::pair<std::string_view, std::size_t>::first))
         << ::testing::PrintToString(points);
@@ -2069,15 +2154,15 @@ TEST_F(GameHudTest, TheBarIsDrawnAtItsFourPoints)
     };
     const std::vector<std::pair<std::string_view, std::optional<BatchSpan>>> frame{
         {"Fondo", at("Fondo")},
-        {"Crywolf interface", SpanOfSlots(sprites, {0x6c0, 0x6d0})},
+        {"Crywolf interface", at("Crywolf interface")},
         {"chat input", at("chat input")},
         {"Medidores", at("Medidores")},
-        {"battle skill", SpanOfSlots(sprites, {0x65f, 299})},
+        {"battle skill", at("battle skill")},
         {"3D items", at("3D items")},
         {"Barra", at("Barra")},
         {"friends' icons", at("icons")},
         {"Frente", at("Frente")},
-        {"keypad", SpanOfSlots(sprites, {0xfc, 0xfb})}};
+        {"keypad", at("keypad")}};
     for (std::size_t part = 0; part < frame.size(); ++part)
     {
         const auto& [name, span] = frame[part];
@@ -2150,7 +2235,8 @@ TEST_F(GameHudTest, TheSwitchHoldersDrawOneLinePerShownHalfInsideTheZone)
         Hero().cellY = 230;
         // Bit 0x80000 with side 2 of the first half: with the name; the second (4 without 0x800000), without it.
         Hero().flags78 = 0x80000;
-        text.texts.clear();
+        siegeShown = {};
+        KeepTheSiegeViews();
         random = CrtRandom(Seed);
         const CrtRandom expected = Advanced(random, HudBaseDraws + 2 * SmallLogicalCloseRandoms);
 
@@ -2160,12 +2246,11 @@ TEST_F(GameHudTest, TheSwitchHoldersDrawOneLinePerShownHalfInsideTheZone)
         EXPECT_EQ(random.State(), expected.State());
         EXPECT_EQ(Hero().cellXAccesses, 0);
         EXPECT_EQ(Hero().cellYAccesses, 0);
-        ASSERT_EQ(text.texts.size(), 2u);
-        EXPECT_EQ(text.texts[0].text, std::string(*title) + "1 / Robles / Garza");
-        EXPECT_EQ(text.texts[0].x, 0);
-        EXPECT_EQ(text.texts[0].y, 150);
-        EXPECT_EQ(text.texts[1].text, std::string(*title) + "2 / Pinos");
-        EXPECT_EQ(text.texts[1].y, 165);
+        const auto& lines = siegeShown.holders.lines;
+        ASSERT_TRUE(lines[0].shown);
+        ASSERT_TRUE(lines[1].shown);
+        EXPECT_EQ(lines[0].text, Client::Core::DecodeWindows1252(std::string(*title) + "1 / Robles / Garza"));
+        EXPECT_EQ(lines[1].text, Client::Core::DecodeWindows1252(std::string(*title) + "2 / Pinos"));
         EXPECT_TRUE(world.States().castleSiege.castleSiegeInfo.has_value());
     }
 }
@@ -2181,19 +2266,23 @@ TEST_F(GameHudTest, TheSwitchHoldersMatchEachSideWithItsFlag)
     Hero().flags78 = 0x800000;
     const auto title = data.text->Text(1981);
     ASSERT_TRUE(title.has_value());
+    KeepTheSiegeViews();
+    const auto utf8 = [&title](std::string_view line)
+    { return Client::Core::DecodeWindows1252(std::string(*title) + std::string(line)); };
+    const auto& lines = siegeShown.holders.lines;
     ASSERT_TRUE(Hud().HasValue());
-    ASSERT_EQ(text.texts.size(), 1u);
-    EXPECT_EQ(text.texts[0].text, std::string(*title) + "2 / Pinos / Tero");
-    EXPECT_EQ(text.texts[0].y, 165);
+    EXPECT_FALSE(lines[0].shown);
+    ASSERT_TRUE(lines[1].shown);
+    EXPECT_EQ(lines[1].text, utf8("2 / Pinos / Tero"));
 
     holders[6] = 1;
     holders[7] = 3;
     Hero().flags78 = 0x400000;
-    text.texts.clear();
     ASSERT_TRUE(Hud().HasValue());
-    ASSERT_EQ(text.texts.size(), 2u);
-    EXPECT_EQ(text.texts[0].text, std::string(*title) + "1 / Robles / Garza");
-    EXPECT_EQ(text.texts[1].text, std::string(*title) + "2 / Pinos");
+    ASSERT_TRUE(lines[0].shown);
+    ASSERT_TRUE(lines[1].shown);
+    EXPECT_EQ(lines[0].text, utf8("1 / Robles / Garza"));
+    EXPECT_EQ(lines[1].text, utf8("2 / Pinos"));
 }
 
 // Outside the zone, 0x4e05f0 frees the object after the two accesses.
@@ -2407,6 +2496,28 @@ TEST_F(GameHudTest, TheEighteenthChildDrawsTheWindowsInItsOrder)
         ++personalShops;
         return std::optional<Client::Kernel::PersonalShopLayout>{};
     };
+    // And the pet trainer's menu.
+    int trainers = 0;
+    world.States().npcWindows.trainerPorts.showSmall = [&trainers](const Client::PetTrainer::TrainerSmallView&)
+    {
+        ++trainers;
+        return std::optional<Client::Kernel::TrainerLayout>{};
+    };
+    // And the warehouse keypad, of stage 30.
+    world.GameUi().field78abb20 = 1;
+    int keypads = 0;
+    world.States().keypadPorts.show = [&keypads](const Client::Warehouse::KeypadView&)
+    {
+        ++keypads;
+        return std::optional<Client::Kernel::KeypadLayout>{};
+    };
+    // And the chaos box.
+    int chaosBoxes = 0;
+    world.States().chaosMix.ports.show = [&chaosBoxes](const Client::ChaosMix::ChaosBoxView&)
+    {
+        ++chaosBoxes;
+        return std::optional<Client::Kernel::ChaosBoxLayout>{};
+    };
     // And the trade.
     int trades = 0;
     world.States().tradePorts.show = [&trades](const Client::Hud::TradeView&)
@@ -2414,6 +2525,8 @@ TEST_F(GameHudTest, TheEighteenthChildDrawsTheWindowsInItsOrder)
         ++trades;
         return std::optional<Client::Kernel::TradeLayout>{};
     };
+    // And the siege weapon's and the gate's windows.
+    KeepTheSiegeViews();
     GameHudContext context = Context();
     context.chosenServer = std::uint16_t{1};
     const auto drawn = Client::Hud::DrawTheHud(context, Client::Session::HudModuleStatesOf(context.world));
@@ -2423,6 +2536,9 @@ TEST_F(GameHudTest, TheEighteenthChildDrawsTheWindowsInItsOrder)
     EXPECT_EQ(vaults, 1);
     EXPECT_EQ(agreements, 1);
     EXPECT_EQ(personalShops, 1);
+    EXPECT_EQ(keypads, 1);
+    EXPECT_EQ(trainers, 1);
+    EXPECT_EQ(chaosBoxes, 1);
     // Without the inventory window's 80 quads and 5 texts (632 and 152 before): its documents draw them (inventory Task
     // 4); and without the party window's and the commands' 61 quads (3 and 58, the texts' markers apart) and 20 texts
     // (552 and 147 before): their documents draw them (social Task 3); and without the guild's windows' 13 quads and 9
@@ -2437,12 +2553,17 @@ TEST_F(GameHudTest, TheEighteenthChildDrawsTheWindowsInItsOrder)
     // Task 7); the quads and texts left are the same. Without what documents draw now (195 and 75 before): the Devil
     // Square window's 8 quads and 13 texts, the chips window's 4 and 9 and the castle registration's 8 and 12 (events
     // Tasks 4, 5 and 9), the trade window's 74 and 13 (shop Task 10) and the personal shop's 35 and 3 (shop Task 11).
-    // The other quads and texts, and the rand() of their checks, are the same.
-    EXPECT_EQ(QuadsOf(sprites).size(), 66u);
-    EXPECT_EQ(text.texts.size(), 25u);
+    // The other quads and texts, and the rand() of their checks, are the same. Without the pet trainer's menu's 10
+    // quads and 5 texts (66 and 25 before), which its port takes (shop Task 14). Without the chaos box's 35 quads and
+    // 7 texts (56 and 20 before), which its port takes (shop Task 15). Without the siege weapon's and the gate's
+    // windows' 21 quads and 13 texts, which their documents draw (events Task 14): nothing ported is left.
+    EXPECT_EQ(siegeShown.weapon, 1);
+    EXPECT_TRUE(siegeShown.gate);
+    EXPECT_EQ(QuadsOf(sprites).size(), 0u);
+    EXPECT_EQ(text.texts.size(), 0u);
     // The rand() state apart, so the digest's re-baseline above cannot hide a change of the reads in it.
     EXPECT_EQ(random.State(), 0xaa1ad89cu);
-    EXPECT_EQ(DigestOf(sprites, text, random), 0xa4113960e5821a30ull);
+    EXPECT_EQ(DigestOf(sprites, text, random), 0x640b37bae31e9ab9ull);
 }
 
 // A %s without a 0 before the end of the 0x36 bytes would keep reading the heap (Q-C1403): it stops with the address.

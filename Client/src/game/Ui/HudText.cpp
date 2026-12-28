@@ -11,14 +11,20 @@
 
 namespace Client::Ui
 {
+void NoteHudLine(const Render::Frame::ITextDrawer& text, Core::PixelSize screen, Kernel::HudState& hud,
+                 std::string_view line)
+{
+    const Render::Text::TextExtent extent = text.Measure(hud.dcFont, line);
+    hud.arrowsTextWidth = Render::Text::DesignX(extent.width, screen);
+    hud.arrowsTextHeight = Render::Text::DesignY(extent.height, screen);
+}
+
 void DrawHudLine(Render::Frame::ITextDrawer& text, Core::PixelSize screen, Kernel::HudState& hud, int x, int y,
                  std::string_view line)
 {
     if (!line.empty())
         text.Draw(x, y, line, Render::Text::TextStyle{.font = hud.dcFont, .colors = hud.textColors});
-    const Render::Text::TextExtent extent = text.Measure(hud.dcFont, line);
-    hud.arrowsTextWidth = Render::Text::DesignX(extent.width, screen);
-    hud.arrowsTextHeight = Render::Text::DesignY(extent.height, screen);
+    NoteHudLine(text, screen, hud, line);
 }
 
 void DrawHudCentered(Render::Frame::ITextDrawer& text, Core::PixelSize screen, Kernel::HudState& hud, int x, int y,
