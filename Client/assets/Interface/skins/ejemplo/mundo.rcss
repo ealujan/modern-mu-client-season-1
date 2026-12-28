@@ -1,10 +1,10 @@
 /*
  * The example skin's texts over the heads: globos.rml, the names and the balloons, and carteles.rml, the personal shops'
- * signs. One dp is a pixel and the size of everything follows the game's rows (`em`), which grow with the screen. The
- * game places each head and keeps the right click on the box it measured: a plate is centred on that box and no taller
- * than its rows. The documents take no input. There may be fifty heads on the screen and all move in every frame, so a
- * plate is of flat colors, without a picture, a shadow or a round corner, and each document joins what it draws
- * (mu-merge).
+ * signs. One dp is a pixel and the size of everything follows the game's rows (`em`), which grow with the screen: on a
+ * small one the letters take more of the row. The game places each head and keeps the right click on the box it
+ * measured: a plate is centred on that box and no taller than its rows. The documents take no input. There may be fifty
+ * heads on the screen and all move in every frame, so a plate is of flat colors, without a picture, a shadow or a round
+ * corner, and each document joins what it draws (mu-merge).
  */
 @font-face {
     font-family: "BarraEjemplo";

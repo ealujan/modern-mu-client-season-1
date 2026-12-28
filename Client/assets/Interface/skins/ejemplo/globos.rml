@@ -10,7 +10,7 @@
         <div class="cabeza" data-class-dice="bubble.boxes[0].shop || bubble.boxes[bubble.boxes.size - 1].textKind == 'linea' || bubble.boxes[bubble.boxes.size - 1].textKind == 'apagada'"
              data-class-elegida="bubble.boxes[0].chosen"
              data-style-top="bubble.boxes[0].top + 'dp'" data-style-width="(bubble.boxes[bubble.boxes.size - 1].width + 240) + 'dp'"
-             data-style-font-size="(bubble.boxes[0].rows * 0.76) + 'dp'" data-style-line-height="bubble.boxes[0].rows + 'dp'">
+             data-style-font-size="(bubble.boxes[0].rows * (bubble.boxes[0].rows < 18 ? 0.86 : 0.76)) + 'dp'" data-style-line-height="bubble.boxes[0].rows + 'dp'">
             <div class="placa">
                 <div class="punta izquierda"></div>
                 <div class="punta derecha"></div>
