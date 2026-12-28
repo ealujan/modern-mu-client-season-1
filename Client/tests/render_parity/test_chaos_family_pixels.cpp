@@ -23,7 +23,9 @@ protected:
     {
         const std::size_t drawn = ExpectTheSamePixelsOn<Document>(screen);
         if (!IsSkipped())
+        {
             EXPECT_GT(drawn, 0U);
+        }
     }
 };
 

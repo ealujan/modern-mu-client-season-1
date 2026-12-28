@@ -6,6 +6,7 @@
 #include "Network/Packet.h"
 #include "Network/PacketSerials.h"
 #include "Protocol/Session/BuildConstants.h"
+#include "Protocol/Session/ClientBuild.h"
 #include "Protocol/Outgoing.h"
 #include "Network/ProtocolError.h"
 
@@ -37,12 +38,16 @@ using Client::Network::PacketSerials;
 using Client::Network::ProtocolError;
 using Client::Network::Xor32Decode;
 using Client::Protocol::Outgoing;
+using Client::Protocol::Session::ClientBuild;
 using Client::Protocol::Session::ClientSerial;
 using Client::Protocol::Session::ClientVersion;
 using Client::Protocol::Session::CredentialSize;
 using Client::Protocol::Session::LoginAccepted;
 using Client::Protocol::Session::LoginRequest;
+using Client::Protocol::Session::PaddedText;
 using Client::Protocol::Session::ReadLoginResult;
+using Client::Protocol::Session::SerialSize;
+using Client::Protocol::Session::VersionSize;
 using Client::Protocol::Session::WriteClearWorldEntryReport;
 using Client::Protocol::Session::WriteDecryptErrorReport;
 using Client::Protocol::Session::WriteLoginRequest;
@@ -127,6 +132,22 @@ TEST(LoginTest, PutsEachFieldAtItsOffset)
     EXPECT_TRUE(SameBytes(bytes.subspan(TickOffset, 4), Bytes({0x44, 0x33, 0x22, 0x11})));
     EXPECT_TRUE(SameBytes(bytes.subspan(VersionOffset, ClientVersion.size()), BytesOf(ClientVersion)));
     EXPECT_TRUE(SameBytes(bytes.subspan(SerialOffset), BytesOf(ClientSerial)));
+}
+
+// ADR 0039: another build's version and serial go out in place of the original's, the serial padded with \0.
+TEST(LoginTest, CarriesTheBuildItIsGiven)
+{
+    LoginRequest request = ShortCredentials;
+    request.build =
+        ClientBuild{.version = PaddedText<VersionSize>("09908"), .serial = PaddedText<SerialSize>("SHORTSERIAL")};
+
+    const Packet plain = Xor32Decode(Written(request).packet);
+    const std::span<const std::byte> bytes = plain.Bytes();
+
+    ASSERT_EQ(bytes.size(), LoginSize);
+    EXPECT_TRUE(SameBytes(bytes.subspan(VersionOffset, VersionSize), BytesOf("09908")));
+    EXPECT_TRUE(SameBytes(bytes.subspan(SerialOffset),
+                          Bytes({'S', 'H', 'O', 'R', 'T', 'S', 'E', 'R', 'I', 'A', 'L', 0, 0, 0, 0, 0})));
 }
 
 // An account or password that does not fit its 10 bytes is FieldTooLong: it is not truncated.

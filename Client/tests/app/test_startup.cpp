@@ -7,6 +7,8 @@
 #include "Core/PathText.h"
 #include "FrontEnd/Credentials.h"
 #include "FrontEnd/ServerAddress.h"
+#include "Protocol/Session/BuildConstants.h"
+#include "Protocol/Session/ClientBuild.h"
 #include "Protocol/Session/MainCheck.h"
 #include "Render/InterfaceScale.h"
 
@@ -22,6 +24,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <filesystem>
+#include <fstream>
 #include <optional>
 #include <span>
 #include <string>
@@ -44,6 +47,9 @@ using Client::Core::LogLevel;
 using Client::Core::Unexpected;
 using Client::FrontEnd::EnvironmentLookup;
 using Client::FrontEnd::ServerAddress;
+using Client::Protocol::Session::PaddedText;
+using Client::Protocol::Session::SerialSize;
+using Client::Protocol::Session::VersionSize;
 using Client::Tests::RecordingSink;
 using Client::Tests::ScopedInterfaceScale;
 using Client::Tests::TemporaryFolder;
@@ -222,6 +228,25 @@ TEST_F(StartupWithDataTest, AHostReadsTheKeysAndTheMainCheckFile)
     EXPECT_EQ(startup->server->mainCheckFile,
               Client::Core::PathFromUtf8(Client::Protocol::Session::MainCheckFileName("C:\\MU\\main.exe connect")));
     EXPECT_TRUE(asked.empty());
+}
+
+TEST_F(StartupWithDataTest, TheServersBuildComesFromTheConfig)
+{
+    const TemporaryFolder folder("startup-build");
+    std::ofstream(folder.Path() / "muret-client.ini") << "[Server]\nVersion = 0.99.08\nSerial = ABC\n";
+    RecordingSink sink;
+    Log log(sink, LogLevel::Debug);
+    std::vector<std::string> asked;
+    CommandLine commandLine;
+    commandLine.connect = ServerAddress{"127.0.0.1", 44405};
+    commandLine.dataPath = m_dataRoot;
+
+    const auto startup = ReadStartup(commandLine, folder.Path(), "main.exe", EmptyEnvironment(asked), log);
+
+    ASSERT_TRUE(startup.has_value()) << (sink.lines.empty() ? "" : sink.lines.back());
+    ASSERT_TRUE(startup->server.has_value());
+    EXPECT_EQ(startup->server->build.version, PaddedText<VersionSize>("09908"));
+    EXPECT_EQ(startup->server->build.serial, PaddedText<SerialSize>("ABC"));
 }
 
 TEST_F(StartupWithDataTest, AMainCheckFileNameWithALetterOutsideAsciiStaysUtf8)

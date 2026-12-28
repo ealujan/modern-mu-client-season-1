@@ -10,6 +10,8 @@
 #include "Platform/DisplayMode.h"
 #include "Platform/Resolution.h"
 #include "Platform/VSyncMode.h"
+#include "Protocol/Session/BuildConstants.h"
+#include "Protocol/Session/ClientBuild.h"
 #include "Render/RendererChoice.h"
 #include "Ui/BarDragons.h"
 
@@ -46,6 +48,9 @@ using Client::Kernel::MaxFpsLimit;
 using Client::Kernel::MinFpsLimit;
 using Client::Platform::DisplayMode;
 using Client::Platform::VSyncMode;
+using Client::Protocol::Session::PaddedText;
+using Client::Protocol::Session::SerialSize;
+using Client::Protocol::Session::VersionSize;
 using Client::Render::GpuDriver;
 using Client::Render::RendererKind;
 
@@ -441,6 +446,60 @@ TEST(ConfigTest, RefusesAnUnknownTextEncodingNamingTheValidOnes)
               "windows-1254, windows-1257 o utf-8");
 }
 
+TEST(ConfigTest, TheBuildDefaultsToTheOriginals)
+{
+    const auto config = ParseConfig("[Server]\nHost = 10.0.0.1\n");
+    ASSERT_TRUE(config.HasValue());
+    EXPECT_EQ(config.Value().build.version, PaddedText<VersionSize>("10209"));
+    EXPECT_EQ(config.Value().build.serial, PaddedText<SerialSize>("MULORDSVERSAO102"));
+}
+
+TEST(ConfigTest, ReadsTheServersVersionAndSerial)
+{
+    const auto config = ParseConfig("[Server]\nVersion = 09908\nSerial = 0123456789ABCDEF\n");
+    ASSERT_TRUE(config.HasValue());
+    EXPECT_EQ(config.Value().build.version, PaddedText<VersionSize>("09908"));
+    EXPECT_EQ(config.Value().build.serial, PaddedText<SerialSize>("0123456789ABCDEF"));
+    // Neither is an address: Main goes on without network.
+    EXPECT_FALSE(config.Value().server.has_value());
+}
+
+// The GameServer's ClientExeVersion is written with dots (GameMain.cpp of the server research, 0x48cbd2..0x48cc71).
+TEST(ConfigTest, TheVersionMayBeWrittenAsTheGameServersConfigWritesIt)
+{
+    const auto config = ParseConfig("[Server]\nVersion = 0.99.08\n");
+    ASSERT_TRUE(config.HasValue());
+    EXPECT_EQ(config.Value().build.version, PaddedText<VersionSize>("09908"));
+}
+
+TEST(ConfigTest, AShorterSerialIsPadded)
+{
+    const auto config = ParseConfig("[Server]\nSerial = \"ABC\"\n");
+    ASSERT_TRUE(config.HasValue());
+    EXPECT_EQ(config.Value().build.serial, PaddedText<SerialSize>("ABC"));
+}
+
+TEST(ConfigTest, RejectsAVersionThatIsNotFiveCharacters)
+{
+    for (const std::string_view version : {"1020", "102091", "1.02i", "102 9", "1020\xC3\xB1"})
+    {
+        const ConfigError error = ErrorOf(std::string("[Server]\nVersion = ").append(version).append("\n"));
+        EXPECT_EQ(error.line, 2u) << version;
+        EXPECT_EQ(error.message, "[Server] Version: it has to be 5 ASCII characters, such as 10209 or 1.02.09")
+            << version;
+    }
+}
+
+TEST(ConfigTest, RejectsASerialThatDoesNotFitOrIsNotAscii)
+{
+    for (const std::string_view serial : {"\"\"", "0123456789ABCDEFG", "SERIAL CON", "SERIAL\tCON", "SERI\xC3\x91"})
+    {
+        const ConfigError error = ErrorOf(std::string("[Server]\nSerial = ").append(serial).append("\n"));
+        EXPECT_EQ(error.line, 2u) << serial;
+        EXPECT_EQ(error.message, "[Server] Serial: it has to be 1 to 16 ASCII characters without spaces") << serial;
+    }
+}
+
 TEST(ConfigTest, ReadsTheCrashReportSettings)
 {
     using Client::Diagnostics::CrashReportMode;
@@ -768,6 +827,21 @@ TEST(ConfigTest, TheCommandLineWins)
     const auto fixed = Resolve(exeFolder.Path(), vsyncOff);
     ASSERT_TRUE(fixed.HasValue()) << fixed.Error();
     EXPECT_EQ(fixed.Value().vsync, VSyncMode::Off);
+}
+
+// The launcher gives only the address: the config's build stays.
+TEST(ConfigTest, TheCommandLinesServerKeepsTheConfigsBuild)
+{
+    const TempFolder exeFolder;
+    exeFolder.Write("[Server]\nHost = 10.0.0.1\nVersion = 09908\nSerial = ABC\n");
+    CommandLine commandLine;
+    commandLine.connect = ServerAddress{"192.168.0.2", 55901};
+
+    const auto config = Resolve(exeFolder.Path(), commandLine);
+
+    ASSERT_TRUE(config.HasValue()) << config.Error();
+    EXPECT_EQ(config.Value().build.version, PaddedText<VersionSize>("09908"));
+    EXPECT_EQ(config.Value().build.serial, PaddedText<SerialSize>("ABC"));
 }
 
 // --config and --data are taken from the current folder, like any argument.

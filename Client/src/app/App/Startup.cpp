@@ -79,7 +79,8 @@ std::optional<ServerStartup> ReadServerStartup(const ClientConfig& config, bool 
     return ServerStartup{.connectServer = config.server.value_or(FrontEnd::ServerAddress{}),
                          .credentials = std::move(credentials),
                          .keys = keys.Value(),
-                         .mainCheckFile = {}};
+                         .mainCheckFile = {},
+                         .build = config.build};
 }
 
 std::optional<Startup> ReadStartup(CommandLine commandLine,

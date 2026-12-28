@@ -8,7 +8,6 @@
 #include "Network/PacketLayout.h"
 #include "Network/PacketWriter.h"
 #include "Network/ProtocolError.h"
-#include "Protocol/Session/BuildConstants.h"
 #include "Protocol/Outgoing.h"
 #include "Protocol/Opcodes.h"
 
@@ -62,11 +61,6 @@ AuthNameBytes NameField(std::string_view text)
     std::ranges::copy(std::as_bytes(std::span(text)), field.begin());
     return field;
 }
-
-std::span<const std::byte> BytesOf(std::string_view text)
-{
-    return std::as_bytes(std::span(text));
-}
 } // namespace
 
 Core::Expected<MapServerMove, Network::ProtocolError> ReadMapServerMove(const Network::Packet& packet)
@@ -89,8 +83,8 @@ Core::Expected<Outgoing, Network::ProtocolError> WriteMapServerAuth(const MapSer
         .PutBytes(character)
         .PutBytes(auth.codes)
         .PutU32Le(auth.tick)
-        .PutBytes(BytesOf(ClientVersion))
-        .PutBytes(BytesOf(ClientSerial));
+        .PutBytes(std::as_bytes(std::span(auth.build.version)))
+        .PutBytes(std::as_bytes(std::span(auth.build.serial)));
     return EncryptedC1(writer);
 }
 } // namespace Client::Protocol::Session

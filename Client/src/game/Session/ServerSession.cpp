@@ -40,6 +40,7 @@
 #include "Protocol/FrontEnd/CharacterList.h"
 #include "Protocol/FrontEnd/CharacterSelect.h"
 #include "Protocol/Items/InventoryList.h"
+#include "Protocol/Session/ClientBuild.h"
 #include "Protocol/Session/ServerList.h"
 #include "Session/Dispatcher.h"
 #include "Session/OpcodeTable.h"
@@ -561,6 +562,11 @@ void ServerSession::SleepFor(Core::Duration duration)
 const std::filesystem::path& ServerSession::MainCheckFile() const
 {
     return m_settings.mainCheckFile;
+}
+
+const Protocol::Session::ClientBuild& ServerSession::Build() const
+{
+    return m_settings.build;
 }
 
 bool ServerSession::Check(Core::Expected<void, std::string> applied)

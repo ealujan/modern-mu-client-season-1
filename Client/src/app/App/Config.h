@@ -9,6 +9,7 @@
 #include "FrontEnd/ServerAddress.h"
 #include "Platform/DisplayMode.h"
 #include "Platform/VSyncMode.h"
+#include "Protocol/Session/ClientBuild.h"
 #include "Render/InterfaceScale.h"
 #include "Render/RenderScale.h"
 #include "Render/RendererChoice.h"
@@ -31,6 +32,8 @@
 //   [Server]
 //   Host = 10.0.0.1            ; 1 to 255 bytes, no spaces (Q-C37)
 //   Port = 44405               ; 1 to 65535
+//   Version = 10209            ; the server's ClientExeVersion, 5 ASCII characters; its dots (1.02.09) do not count
+//   Serial = MULORDSVERSAO102  ; the server's ClientExeSerial, 1 to 16 visible ASCII characters
 //   TextEncoding = windows-1252 ; the text encoding of the server: windows-1252 (the default; the 1.02 server's),
 //                               ; windows-1250, windows-1251, windows-1253, windows-1254, windows-1257 or utf-8
 //                               ; (OpenMU's)
@@ -110,6 +113,8 @@ struct ClientConfig
     // [Server] Host and Port. Empty if neither is there; with only one, the other keeps its default (empty host, port
     // DefaultConnectPort).
     std::optional<FrontEnd::ServerAddress> server;
+    // [Server] Version and Serial, each the original's if not given.
+    Protocol::Session::ClientBuild build;
     // [Server] TextEncoding: the code page of the texts on the wire (names, chat). Nothing reads it yet.
     Core::TextEncoding serverText = Core::TextEncoding::Windows1252;
     // [Data] TextEncoding: the code page of the text in the original's data files. Nothing reads it yet.

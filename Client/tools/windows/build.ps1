@@ -190,7 +190,9 @@ function Write-ClientIni([string]$Path, [string]$DataPath) {
         '',
         '; [Server]',
         '; Host = 127.0.0.1',
-        '; Port = 44405'
+        '; Port = 44405',
+        '; Version = 10209',
+        '; Serial = MULORDSVERSAO102'
     )
     [System.IO.File]::WriteAllLines($Path, [string[]]$lines, (New-Object System.Text.UTF8Encoding $false))
 }
