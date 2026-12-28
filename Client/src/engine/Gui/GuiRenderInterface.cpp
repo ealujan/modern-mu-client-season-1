@@ -288,6 +288,11 @@ void GuiRenderInterface::ReleaseTexture(Rml::TextureHandle texture)
     const std::optional<Render::TextureSlot> slot = SlotOf(texture);
     if (slot.has_value())
     {
+        // The list keeps a slot for the commands it has, and what waits to be joined is not one yet.
+        if (m_merge != nullptr && m_merge->Uses(*slot))
+        {
+            m_merge->DrawInto(*m_list);
+        }
         m_released.push_back(*slot);
         ReleaseDrawn();
     }

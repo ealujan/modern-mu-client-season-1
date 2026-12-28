@@ -66,6 +66,9 @@ private:
         friend bool operator==(const Look&, const Look&) = default;
     };
 
+    // Whether two looks differ at most in the versions of the fonts' pages.
+    [[nodiscard]] static bool SameButThePages(const Look& one, Look other);
+
     struct KindLook
     {
         std::string kind;
@@ -96,8 +99,8 @@ private:
     [[nodiscard]] static Key KeyOf(const ListedLabel& label);
     // The element's own look first, for a kind with no child, and then each child's.
     [[nodiscard]] std::vector<KindLook> Looks(const Render::CanvasTransform& canvas, float rows) const;
-    // Puts the letters of the names that are not drawn yet in the fonts' pages, and then reads the pages' versions: a
-    // page made again makes the names of its font again.
+    // Puts the letters of the names that are to be made, the new ones and those of another look, in the fonts' pages,
+    // and then reads the pages' versions: a page made again makes the names of its font again.
     void AskForTheLetters(std::vector<KindLook>& looks, Rml::RenderManager& render) const;
     // `label`'s meshes, made again if its look is another.
     Drawn& DrawnOf(const ListedLabel& label, const Look& look, Render::Frame::TextCacheDrawer& game,

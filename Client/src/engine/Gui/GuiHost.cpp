@@ -93,8 +93,9 @@ struct Window
     GuiDebugging debugging = GuiDebugging::Offered;
 };
 
-// The body's attribute of a document whose draws are joined (GuiMerge).
+// The body's attribute of a document whose draws are joined (GuiMerge), with this value.
 constexpr const char* MergeAttribute = "mu-merge";
+constexpr std::string_view Merged = "true";
 
 // What a window opened from memory shows when its skin does not bring its document: nothing, and no zone. Its body
 // passes the mouse, as a set's documents do.
@@ -843,9 +844,14 @@ void GuiHost::Render(WindowId window, const Render::CanvasTransform& canvas, Ren
         m_state->Place(*open, canvas);
     }
     open->zones.WindowDrawn();
-    if (open->document->HasAttribute(MergeAttribute))
+    if (open->document->GetAttribute<std::string>(MergeAttribute, "") == Merged)
     {
         m_state->render.MergeTheDraws();
+    }
+    else
+    {
+        // A document read again without it.
+        m_state->render.ForgetTheMerge(window);
     }
     open->context->Render();
     m_state->render.Leave();
