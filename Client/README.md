@@ -168,9 +168,9 @@ it. CI keeps building Debug, with its checks.
 The lab server expects another shape of some packets (the 0xAA XOR of what it sends and a few
 remapped opcodes, what `FoxAnti.dll` does to the original). That layer is the CMake option
 `MU_XOR_REMAP`, on by default. For a server that speaks like `main.exe`, configure with
-`-DMU_XOR_REMAP=OFF`: `Main` is built without the layer's code (the `XorRemap` library and its
-tests are not built). The `.ini` has no key for it: `[Server] Obfuscation` is now an error that
-names the option.
+`-DMU_XOR_REMAP=OFF` (on Windows, `build.cmd -NoObfuscation`): `Main` is built without the layer's
+code (the `XorRemap` library and its tests are not built). The `.ini` has no key for it:
+`[Server] Obfuscation` is now an error that names the option.
 
 The interface's skins (`Client/assets/Interface/skins/`) are read from that folder in a development
 build, the default (`MU_SKIN_FOLDER` on). With `-DMU_SKIN_FOLDER=OFF`, which `build.ps1 -Package`
