@@ -439,19 +439,34 @@ local one is the shared build of 6.3; CI's static Linux triplet adds roughly the
   deleted ported drawing, 50 alternating blocks of 24 frames at 1920 x 1080 on a quiet machine (2026-12-27): OpenGL
   6.942 to 7.941 ms (+1.00), SDL GPU (lavapipe) 4.139 to 4.693 ms (+0.55). Accepted.
 
-- **Step 6, the closing (2026-12-28).** Every family is drawn by season1's documents. Step 6 is **not** done: of the six
-  points of its plan (`docs/superpowers/plans/2026-12-23-family-over-the-world.md`, "The end of step 6"), 1, 3, 4, 5 and
-  6 hold, and 2 holds in part.
+- **Step 6, the closing (2026-12-28).** Every family is drawn by season1's documents, and the six points of its plan
+  (`docs/superpowers/plans/2026-12-23-family-over-the-world.md`, "The end of step 6") hold: step 6 is done. Point 2 says
+  what its captures did not reach.
   1. *After the scene only documents and 3D items draw, but for the sands and the smoke.* Holds for the scripted
      frames: every frame of a game scene's script (`GuiScene`, `support/GuiAudit.h`) and of the front end's
      (`FrontEndScene`) is audited, `GuiAuditTest` holds the audit, and `DocumentCoverageTest` makes every document of
      season1 draw in an audited frame. Two are drawn only by other suites: `mantener.rml`
      (`test_options_panel_scenes`) and `carta-escribir.rml` (`test_season1_friends`).
-  2. *In the real client, the ported 2D switched off after the scene (`--audit-gui`) changes no pixel.* In part: 0 px on
-     OpenGL at 1024 x 768 at the login, the selection and in the game with the bar, the inventory, the chat, a tooltip
-     and Alt. The plan asked for both backends at 1920 x 1080, with the shop, a dialog, the guild and the options too.
-     A letter was not opened, and three frames without an end of the scene were not audited. Apart from the audit, the
-     captures of the last windows did not reach Crywolf's contract question, Chaos Castle or Devil Square.
+  2. *In the real client, the ported 2D switched off after the scene (`--audit-gui`) changes no pixel.* Holds for the
+     460 captures of 2026-12-28 (7f2cb486): 0 px, and the audit found nothing to take out. A shim drew one frame of the
+     running client three times at a stopped clock: with the audit, without it, and with it again as the control.
+     - 384 are 48 screens on season1 and the example skin, OpenGL and SDL GPU (lavapipe), 1024 x 768 and 1920 x 1080:
+       the bar, the inventory, the character, the chat, the tooltips, Alt, /move, the notices, the party, the commands,
+       the guild's three tabs, the friends with a letter open, the Esc menu, the options' four tabs, the shop, the
+       vault with its keypad, the trade, a personal shop, the trainer, the NPCs' dialogs, the chaos box, the entries of
+       Devil Square and Blood Castle, the siege's windows, Crywolf's and the jewel mix. 16 more are the maps of Blood
+       Castle, Devil Square and Chaos Castle, on four of the eight configurations.
+     - 60 leave the scene's 3D out, because it moves between two draws of one frame (the control changes as many pixels
+       as the audit, or more): the login and the selection on the eight configurations, their menus, the rooms, the
+       account window, the credits and the character's creation at 1920 x 1080, and the status icons with the duel and
+       the war, F1's help, the inventory over them, window 0x2000 and the golden archer's on four.
+     - The control that must differ does: without the siege's smoke, which the audit leaves, 621 022 to 1 733 134 px
+       change.
+     - Not audited: the two loading screens, which end no scene. They are the log's "a frame without a scene end was not
+       audited", said once for each run, and `cargando.rml` and `cargando-mundo.rml` draw them.
+     - Not every document was open. Among those not reached: Crywolf's contract question, writing a letter, a friend's
+       chat, the pets' window, the damage numbers, the duel's request, the guild's positions, the set's tooltip and
+       `mantener.rml`. The suites that point 1 names draw them.
   3. *`Ui::GameHudContext` has no batch and no text drawer.* Holds: it has the canvas, the measure of the texts and, for
      the few pieces that draw with what the last one left, `Ui::FramePaint` (a color and a blend). No piece leaves the
      batch in a state for the next any more, so the tests that compared that state with the recorded one are gone.
