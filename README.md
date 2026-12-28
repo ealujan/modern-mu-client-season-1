@@ -65,6 +65,7 @@ Studio with "Desktop development with C++" and "C++ CMake tools for Windows"; `V
 ```bat
 Client\tools\windows\build.cmd
 Client\tools\windows\build.cmd -Package
+Client\tools\windows\build.cmd -NoObfuscation
 Client\tools\windows\build.cmd -Config Debug -Tests
 ```
 
@@ -75,9 +76,10 @@ Client\tools\windows\build.cmd -Config Debug -Tests
 | `-Package` | `main.exe` and the DLLs it imports (in Release, the Visual C++ runtime's too), a `muret-client.ini` and `Client\assets\Data` in `build\package\<name>\`, and its zip; the interface's skins go inside `main.exe` (`MU_SKIN_FOLDER=OFF`) |
 | `-GraphicsTests` | the tests that need a graphics card (CTest's labels `gl` and `gpu`), with their DLLs and the folders of the repo they read, in a zip under `build\package\`: on a PC with a card, unzip it and run `run-graphics-tests.cmd -Data <Data folder>` |
 | `-NoData` | with `-Package`, no `Data`: `main.exe` then reads a `Data` folder beside it |
+| `-NoObfuscation` | `main.exe` without the packet obfuscation layer the lab server expects (`MU_XOR_REMAP=OFF`), for a server that speaks like the original `main.exe`; with `-Package`, the zip's name says `no-obfuscation` |
 | `-Clean` | deletes the build folder first |
 | `-Jobs <N>` | N compilations at once, if `cl` runs out of memory (C1060) |
-| `-Define <NAME=VALUE>` | a CMake cache variable, for example `MU_XOR_REMAP=OFF` |
+| `-Define <NAME=VALUE>` | a CMake cache variable, for example `MURET_PROFILER=ON` |
 | `-VcpkgRoot <path>` | your own vcpkg clone, used as it is |
 
 The first run is the long one: it clones vcpkg and builds its ports, which vcpkg then keeps in its binary cache. At
@@ -87,8 +89,9 @@ the end the script prints how to run `main.exe` with the repo's `Data`, through 
 
 Without a Windows toolchain, Actions > Windows build > Run workflow
 ([`windows-build.yml`](.github/workflows/windows-build.yml)) builds the chosen branch, `main` by default, and leaves the
-zip without `Data` as the run's artifact, with the graphics tests' zip beside it. Re-running an old run builds that
-run's commit again, not `main`.
+zip without `Data` as the run's artifact, with the graphics tests' zip beside it. Its "Without the packet obfuscation
+layer" box builds only the client, with `-NoObfuscation`. Re-running an old run builds that run's commit again, not
+`main`.
 
 ## Documentación
 
