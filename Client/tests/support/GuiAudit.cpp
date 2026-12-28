@@ -19,7 +19,8 @@ namespace
 {
 [[nodiscard]] bool Accepted(Render::TextureSlot slot, std::span<const std::uint16_t> ofTheScript)
 {
-    return std::ranges::find(ofTheScript, slot.value) != ofTheScript.end() || std::ranges::any_of(Assets::SandTextureSet, [slot](const auto& sand) { return sand.slot == slot.value; });
+    return std::ranges::find(ofTheScript, slot.value) != ofTheScript.end() ||
+           std::ranges::any_of(Assets::SandTextureSet, [slot](const auto& sand) { return sand.slot == slot.value; });
 }
 } // namespace
 
