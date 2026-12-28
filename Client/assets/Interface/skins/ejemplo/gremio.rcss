@@ -80,6 +80,11 @@ p { display: block; word-break: break-word; }
 .al-pie { left: 13dp; top: 393dp; width: 164dp; height: 22dp; }
 .al-pie.de-dos { width: 79dp; }
 .al-pie.de-tres { width: 52dp; }
+/* The button that loses the alliance. */
+.al-pie.peligro { left: 40dp; width: 110dp; }
+.peligro .boton { image-color: #e8867d; }
+.peligro .boton-nombre { color: #e8867d; }
+.peligro .boton-nombre[over="si"] { color: #ffb3aa; }
 
 /* The guild and the tabs. */
 #gremio { left: 13dp; top: 29dp; width: 164dp; height: 16dp; line-height: 16dp; font-size: 9dp; font-weight: bold; color: #f0d38a; }
@@ -117,11 +122,13 @@ p { display: block; word-break: break-word; }
 #zona-alianza { left: 13dp; top: 85dp; width: 164dp; height: 100dp; }
 #zona-quitar, #quitar-gremio { left: 13dp; top: 192dp; width: 164dp; height: 20dp; }
 #quitar-nombre { width: 162dp; height: 20dp; line-height: 20dp; }
-#alianza-consejo { box-sizing: border-box; left: 13dp; top: 78dp; width: 164dp; padding: 12dp 8dp 8dp 8dp; decorator: ninepatch(pozo, pozo-medio); }
-#alianza-consejo div { position: static; }
-.renglon { position: static; padding-bottom: 5dp; line-height: 11dp; text-align: center; word-break: break-word; }
-.renglon.parrafo { padding-top: 7dp; }
-.renglon[kind="resaltada"] { color: #f0d38a; }
+.elegido-gremio { left: 13dp; top: 176dp; width: 164dp; text-align: center; color: #a9a291; }
+.elegido-gremio span { font-weight: bold; color: #f0d38a; }
+#alianza-emblema { top: 90dp; }
+#alianza-rotulo { left: 13dp; top: 148dp; width: 164dp; height: 14dp; line-height: 14dp; text-align: center; font-size: 8.6dp; font-weight: bold; color: #f0d38a; }
+#alianza-consejo { left: 20dp; top: 170dp; width: 150dp; }
+#alianza-consejo p { line-height: 12dp; font-size: 7.6dp; text-align: center; }
+#alianza-consejo .segundo { margin-top: 9dp; color: #a9a291; }
 
 /* A list, from where the game puts it: a row is 13 high, 3 over its text. */
 .pozo { decorator: ninepatch(pozo, pozo-medio); }
@@ -151,7 +158,7 @@ p { display: block; word-break: break-word; }
 .boton[over="si"] { decorator: ninepatch(encima, encima-medio); }
 .boton[kind="apretado"] { decorator: ninepatch(apretado, apretado-medio); }
 .boton[kind="deshabilitado"] { decorator: ninepatch(apagado, apagado-medio); }
-.boton-nombre { left: 1dp; top: 0dp; font-size: 6.4dp; font-weight: bold; text-align: center; }
+.boton-nombre { left: 1dp; top: 0dp; font-size: 7.4dp; font-weight: bold; text-align: center; }
 .boton-nombre[over="si"] { color: #f0d38a; }
 .boton-nombre[kind="apretado"] { color: #d9b062; }
 .boton-nombre[kind="deshabilitado"] { color: #66614f; }
@@ -208,7 +215,7 @@ p { display: block; word-break: break-word; }
 #aro-batalla { top: 80.5dp; }
 #punto-asistente { top: 58.5dp; }
 #punto-batalla { top: 82.5dp; }
-#cargos-corte { width: 197dp; top: 110dp; }
+#cargos-corte { width: 197dp; top: 108dp; }
 .cargo-nombre { left: 32dp; width: 165dp; height: 21dp; line-height: 21dp; font-weight: bold; }
 .cargo-nombre.elegido { color: #f0d38a; }
 #nombre-asistente { top: 50dp; }

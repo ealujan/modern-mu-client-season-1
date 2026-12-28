@@ -1,6 +1,7 @@
 #include "Core/PixelSize.h"
 #include "Data/Textures/Texture.h"
 #include "Gui/PartyWindows.h"
+#include "Gui/SkinFiles.h"
 #include "Kernel/PartyMembers.h"
 #include "Kernel/PartySlot.h"
 #include "Kernel/WindowLayouts.h"
@@ -371,6 +372,38 @@ TEST_F(ExamplePartyTest, TheListIsInItsPlace)
                 EXPECT_EQ(TextsIn(list, {place.left, top, place.right, top + RowStep}).size(), 1u) << row;
             }
         }
+    }
+}
+
+// A name of ten ordinary letters is whole in the closed window's row: only very wide ones are cut.
+TEST_F(ExamplePartyTest, AnOrdinaryTenLetterNameIsWholeInTheList)
+{
+    constexpr std::string_view Name = "Mburucuyam";
+    Tests::GuiSkins unlimited;
+    unlimited.Append("grupo.rcss", ".letra { overflow: visible; text-overflow: clip; }");
+    for (const Core::PixelSize screen : Tests::PartyScreens)
+    {
+        SCOPED_TRACE(std::format("{}x{}", screen.width, screen.height));
+        const auto nameWidth = [this, screen, Name](const Gui::ISkinFiles* files)
+        {
+            Tests::PartyDocuments windows(screen, files, std::string(Example));
+            EXPECT_TRUE(windows.Opened());
+            Party::PartyView view = Draw(windows, StateOf("closed-list"));
+            view.list.front().name = Name;
+            const Render::CanvasTransform right = Tests::CanvasFor(windows.screen, Render::Canvas::Right);
+            windows.party->Show(PartyLayer::List, view, right);
+            windows.documents.list.ClearCommands();
+            windows.party->Draw(PartyLayer::List, right, windows.documents.list);
+            const DrawnWindow list = Read(windows, {});
+            const Box row{view.listLeft, view.list.front().top, view.listLeft + 50.0f, view.list.front().top + 19.0f};
+            const std::vector<DrawnPiece> texts = TextsIn(list, row);
+            return texts.size() == 1 ? texts.front().seen.right - texts.front().seen.left : 0.0f;
+        };
+
+        const float whole = nameWidth(&unlimited);
+
+        EXPECT_GT(whole, 0.0f);
+        EXPECT_NEAR(nameWidth(nullptr), whole, HalfAPixel);
     }
 }
 

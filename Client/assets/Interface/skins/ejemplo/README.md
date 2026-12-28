@@ -42,10 +42,13 @@ Hay medidas que son del juego y no se cambian en la hoja:
 - la zona del anuncio mide 100 `dp` de alto, porque el juego ubica con ese alto la lista de la alianza;
 - las celdas de la marca miden 15 `dp` y las de los colores 20.
 
-Son palabras de la piel los nombres de las tres pestañas, los de los cargos en la lista (Maestro, Asistente, Batalla) y
-"Quitar de la alianza": los del juego no entran, y ese botón no tiene nombre en `Text.bmd`. Para otro idioma,
-cambialas en `gremio.rml`. La línea "Fecha de creación del gremio" no está, porque el juego la escribe sin ninguna
-fecha. El escudo (`gremio-emblema.png`) sale de `export-grupo.js`. Los puntos de la guerra van con la letra del juego:
+La primera pestaña y la última dicen lo que dice tu `Text.bmd`: el título de la ventana y el nombre de la alianza. Son
+palabras de la piel la del medio ("Miembros", porque "Miembro del gremio" no entra en un tercio de la ventana), los
+cargos de la lista (Maestro, Asistente, Batalla), "Sin alianza", "Gremio elegido" y "Quitar de la alianza": ese botón
+no tiene nombre en `Text.bmd`, y la pregunta que abre no dice a qué gremio, así que la línea de arriba lo dice. Para otro
+idioma, cambialas en `gremio.rml`. El botón para salir de la alianza o deshacerla es más angosto que los demás y va en
+rojo: para un gremio que no es el principal, sale al hacer clic, sin preguntar. La línea "Fecha de creación del gremio"
+no está, porque el juego la escribe sin ninguna fecha. El escudo (`gremio-emblema.png`) sale de `export-grupo.js`. Los puntos de la guerra van con la letra del juego:
 cuelgan del borde de arriba de la pantalla, y eso lo hacen solo los elementos `mu-img` y `mu-text`.
 
 Los íconos de las habilidades de la barra también son de la piel, pintados en oro, en tres atlas de 8 celdas por
