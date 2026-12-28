@@ -29,6 +29,11 @@ body {
     color: #ece6d6;
 }
 
+/* On the small screens the letters would be of 7 and 9 pixels: they are made larger, as much as the longest line of the
+   log in its window bears. */
+@media (max-resolution: 1.3x) { body { font-size: 8dp; } }
+@media (max-resolution: 1.1x) { body { font-size: 9dp; } }
+
 div, img {
     position: absolute;
     display: block;
@@ -52,7 +57,6 @@ div, img {
     line-height: 13dp;
     white-space: pre;
     font-effect: shadow(0dp 0.6dp #000000d0);
-    transition: color 0.4s;
 }
 .mensaje-luz { left: 0dp; top: 0dp; width: 48dp; height: 13dp; opacity: 0.34; }
 .mensaje-marca { left: 0dp; top: 1.5dp; width: 2dp; height: 10dp; }
@@ -90,7 +94,7 @@ div, img {
     transition: opacity 0.4s;
 }
 .elegida .mensaje-elegido { opacity: 1; transition: opacity 0.06s; }
-.elegida .mensaje-texto { color: #fff6dd; transition: color 0.06s; }
+.elegida .mensaje-texto { color: #fff6dd; }
 
 /* The centred notices share one plate, as wide as the widest. The highlighted ones are steady and the others breathe
    between two strengths of the gold. */

@@ -72,8 +72,8 @@
         <div class="letra" id="alianza-rotulo">Sin alianza</div>
         <div id="alianza-consejo">
             <p>{{noUnionLines.size > 10 ? noUnionLines[0].text + ' ' + noUnionLines[1].text + ' ' + noUnionLines[2].text + ' ' + noUnionLines[3].text + ' ' + noUnionLines[4].text : ''}}</p>
-            <p class="segundo">{{noUnionLines.size > 10 ? noUnionLines[5].text + ' ' + noUnionLines[6].text + ' ' + noUnionLines[7].text : ''}}</p>
-            <p class="segundo">{{noUnionLines.size > 10 ? noUnionLines[8].text + ' ' + noUnionLines[9].text + ' ' + noUnionLines[10].text : ''}}</p>
+            <p class="segundo">{{noUnionLines.size > 10 ? noUnionLines[5].text + ' · ' + noUnionLines[6].text + ' · ' + noUnionLines[7].text : ''}}</p>
+            <p class="segundo">{{noUnionLines.size > 10 ? noUnionLines[8].text + ' · ' + noUnionLines[9].text + ' · ' + noUnionLines[10].text : ''}}</p>
         </div>
     </div>
     <div data-if="inGuild && tab == 2 && !noUnion && unionButtonsShown">
@@ -98,9 +98,8 @@
     </div>
 </div>
 <!-- The lists: the rows and the bar stand where the game puts them, from the lists' zones. The well is the skin's and
-     hugs the rows, beside the bar: the zones are taller than what
-     the rows fill. The items read their record one element below their
-     data-for. -->
+     hugs the rows, beside the bar: the zones are taller than what the rows fill. The items read their record one element
+     below their data-for. -->
 <div data-if="inGuild && tab == 0">
     <div data-for="item : noticeBar">
         <div class="pozo" data-style-left="item.boxLeft + 'dp'" data-style-top="(item.boxTop - 2.5) + 'dp'"
