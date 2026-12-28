@@ -304,13 +304,34 @@ atlas (una imagen con muchos íconos en grilla), del juego o tuyo: el ejemplo di
 | `mu-text` | un texto con la letra del juego | `text`, `font`, `text-color`, `background`, `align`, `box`, `tint`, `mode`, `canvas` |
 | `mu-number` | un número con los dígitos del juego | `value`, `size`, `src`, `tint`, `mode`, `canvas` |
 | `mu-labels` | muchos textos con un solo elemento (los nombres del piso); un hijo con `kind` da los colores de ese tipo | `labels`, `mode`, `cache`, `text-color`, `background`, `canvas` |
-| `mu-names` | los textos de un `mu-labels` con la letra de tu piel, cada uno en su placa; un hijo con `kind` da el `color`, el `background-color` y la letra de ese tipo | `labels`, `letters` (la letra, en partes del renglón), `fade` (cuánto se desvanece la placa a los lados), `align`, `canvas` |
+| `mu-names` | los textos de un `mu-labels` con la letra de tu piel, cada uno en su placa; un hijo con `kind` da el `color`, el `background-color` y la letra de ese tipo | `labels`, `letters` (la letra, en partes del renglón), `fade` (cuánto se desvanece la placa a los lados), `align` (qué es el `left` de cada texto: `left`, el de la caja que midió el juego; `center`, su medio; `start`, donde empieza tu letra), `canvas` |
 | `mu-glyphs` | muchos pedazos de un mismo atlas de una vez: los números de daño | `glyphs` (te lo da el modelo), `rect`, `miss-rect`, `src`, `mode` |
 | `mu-help` | el cartel de ayuda del original | `text`, `mode`, `canvas` |
-| `mu-edit` | un renglón donde el jugador escribe, con el cursor y la selección, con la letra del juego | los que te da el modelo (los `…Text`, `…CaretRow` y demás de `contracts.md`), `text-color`, `background` |
+| `mu-edit` | un campo donde el jugador escribe, con el cursor y la selección: con la letra del juego o, con `letters`, con la de tu piel | los que te da el modelo (los `…Text`, `…CaretRow` y demás de `contracts.md`), `letters`; sin `letters`, también `text-color` y `background` |
 
 La propiedad `mu-letter-size` del `.rcss` cambia el tamaño de la letra de un `mu-text`. Qué valores toma cada
 atributo está en los `.h` de [`engine/Gui/Season1/`](../../src/engine/Gui/Season1/).
+
+**Para que lo que el jugador escribe salga con la letra de tu piel**, poné `letters` en el `mu-edit`:
+
+```html
+<mu-edit id="message-edit" letters="0.9" data-attr-text="messageText" data-attr-caret-column="messageCaretColumn"
+         data-attr-selection-start="messageSelectionStart" data-attr-selection-end="messageSelectionEnd"/>
+```
+
+```css
+#message-edit { width: 178dp; height: 14dp; color: #ece6d6; caret-color: #f0d38a; }
+```
+
+`letters` es el tamaño de la letra, en partes de un renglón del juego: crece con la pantalla igual que él. La letra es
+la `font-family` del elemento, y el cursor y la selección se miden con ella. `color` es el color del texto y
+`caret-color` el del cursor; la selección es una banda de ese mismo color, tres veces más transparente. Sin
+`caret-color`, los dos van con el color del texto.
+
+El ancho que cuenta es el del elemento. En un campo de un renglón, un texto más largo corre para que el cursor quede
+siempre a la vista. En uno de varios (`data-attr-multiline` y `data-attr-row-height`, como el texto de una carta), los
+renglones los corta el juego con su letra: el que en la tuya no entra se escribe un poco más chico. Dejale lugar a la
+barra, si tiene. Lo que se puede escribir y lo que se manda no cambia.
 
 ## Ver los cambios
 
