@@ -240,8 +240,8 @@ void Scroll(SlideQueue& queue, const SlideDrawContext& context, const Kernel::St
         if (sum < 0.0)
             queue.velocity = 0.0f;
     }
-    const float step = time.FrameRate(queue.velocity);
-    queue.scroll = F32(static_cast<double>(queue.scroll) - static_cast<double>(step)); // 0x46a984
+    const float step = time.FrameRate(queue.velocity); // 0x46a984
+    queue.scroll = F32(static_cast<double>(queue.scroll) - static_cast<double>(step));
     queue.ran += step;
 }
 
