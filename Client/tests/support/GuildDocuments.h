@@ -18,10 +18,12 @@
 #include <cstdint>
 #include <memory>
 #include <optional>
+#include <string>
+#include <utility>
 #include <vector>
 
-// The guild's season1 documents on one host, and the ports that hand the HUD's views to them and draw them into the
-// host's list, at the point of the frame where the HUD calls the port (social Task 6).
+// The guild's documents (season1's, or another skin's) on one host, and the ports that hand the HUD's views to them and
+// draw them into the host's list, at the point of the frame where the HUD calls the port (social Task 6).
 namespace Client::Tests
 {
 // The slots the guild's documents draw besides the bar's: the backgrounds, the frames' lines, the close button, the
@@ -52,9 +54,11 @@ inline void CopyThePainted(const FakeTextureStore& from, FakeTextureStore& to)
 
 struct GuildDocuments
 {
-    // `files`: other skin files than the repository's (a rule that resizes a zone).
-    explicit GuildDocuments(Core::PixelSize size, const Gui::ISkinFiles* files = nullptr)
-        : screen(size), documents(size, SkinDocuments::FakeLetters, files)
+    // `files` and `skin`: other skin files than the repository's (a rule that resizes a zone) and another skin than
+    // season1.
+    explicit GuildDocuments(Core::PixelSize size, const Gui::ISkinFiles* files = nullptr,
+                            std::string skin = std::string(Gui::Season1Skin))
+        : screen(size), documents(size, SkinDocuments::FakeLetters, files, std::move(skin))
     {
         guild = documents.OpenWindows<GameGui::GuildWindows>(documents.log);
     }
