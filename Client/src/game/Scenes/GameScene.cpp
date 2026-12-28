@@ -144,14 +144,6 @@ Core::Expected<void, std::string> OpenTheBar(GameFrame& frame)
     return {};
 }
 
-// The windows' and the sand's own textures, which each scene uploads.
-Core::Expected<void, std::string> LoadTheSceneTextures(GameFrame& frame)
-{
-    if (auto loaded = frame.windowTextures.Load(frame.context.dataRoot); !loaded.HasValue())
-        return loaded;
-    return frame.sandTextures.Load(frame.context.dataRoot);
-}
-
 // The scene's documents and their ports, opened in this order; the first that fails stops the rest.
 constexpr std::array<Core::Expected<void, std::string> (*)(GameFrame&), 22> DocumentOpeners{
     OpenTheBar,
@@ -267,7 +259,7 @@ Core::Expected<void, std::string> GameScene::Enter()
     BindTheSceneModels(*m_frame);
     // The original uploads them in the load (0x61ccb0) and in the login (0x61c7c0) and does not release them; MuRet,
     // with each scene.
-    if (auto loaded = LoadTheSceneTextures(*m_frame); !loaded.HasValue())
+    if (auto loaded = m_frame->windowTextures.Load(m_frame->context.dataRoot); !loaded.HasValue())
         return loaded;
     return OpenTheDocuments(*m_frame);
 }
@@ -539,7 +531,6 @@ void GameScene::Leave()
     m_frame->worldModels.Release();
     m_frame->worldModelsMap.reset();
     m_frame->windowTextures.Release();
-    m_frame->sandTextures.Release();
 }
 
 // Q-C70: without a connection, the game goes on under dialog 0x70 (FollowTheLostConnection).

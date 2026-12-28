@@ -45,6 +45,8 @@ std::vector<Terrain::WorldTileTexture> WantedTextures(std::uint8_t map, GrassTex
     wanted.insert(wanted.end(), tarkan.begin(), tarkan.end());
     const auto icarus = Terrain::IcarusObjectTextures(map);
     wanted.insert(wanted.end(), icarus.begin(), icarus.end());
+    const auto smoke = Terrain::SmokeTextures(map);
+    wanted.insert(wanted.end(), smoke.begin(), smoke.end());
     const auto castle = Terrain::CastleSiegeTextures(map);
     wanted.insert(wanted.end(), castle.begin(), castle.end());
     const auto caustics = Terrain::CausticTextures(map);
@@ -77,8 +79,8 @@ void RecordTheBuffer(std::uint16_t slot, const Data::Textures::Texture& texture,
         grass[static_cast<std::size_t>(slot - Terrain::FirstGrassSlot)] = height;
         return;
     }
-    // Tile i is slot i + 0x23; 0x122 is tile 255 (Q-C19). The Tarkan object textures (0x5c2, 0x5c3 and 0x716) fall
-    // outside the 256 and belong to no tile.
+    // Tile i is slot i + 0x23; 0x122 is tile 255 (Q-C19). Tarkan's textures and the smoke (0x5c2, 0x5c3 and
+    // 0x716) fall outside the 256 and belong to no tile.
     if (slot < Terrain::FirstTileSlot || static_cast<std::size_t>(slot - Terrain::FirstTileSlot) >= sizes.size())
         return;
     sizes[static_cast<std::size_t>(slot - Terrain::FirstTileSlot)] = {static_cast<float>(texture.textureWidth), height};

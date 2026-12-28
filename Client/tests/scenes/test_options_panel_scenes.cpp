@@ -171,9 +171,6 @@ protected:
         ASSERT_NE(online.session.ChosenCharacter(), nullptr);
         std::filesystem::copy(Client::Tests::RepoDataDir() / "Interface", data.Path() / "Interface",
                               std::filesystem::copy_options::recursive);
-        std::filesystem::create_directories(data.Path() / "Object9");
-        for (const char* sand : {"sand01.OZJ", "sand02.OZJ"})
-            std::filesystem::copy(Client::Tests::RepoDataDir() / "Object9" / sand, data.Path() / "Object9" / sand);
         const auto loaded = models->Load(Client::Tests::RepoDataDir(), store, online.log);
         ASSERT_TRUE(loaded.HasValue()) << loaded.Error();
         ASSERT_NE(gui.host, nullptr);
