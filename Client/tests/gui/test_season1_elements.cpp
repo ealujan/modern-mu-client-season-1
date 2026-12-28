@@ -1893,6 +1893,22 @@ TEST_F(Season1ElementsTest, LabelsWarnAboutAnAttributeOnce)
     EXPECT_EQ(LinesWith("mu-labels cache="), 1u);
 }
 
+// <mu-names> has the skin's letters: without a font of the skin's it draws nothing and says so once, and so does an
+// attribute it cannot read.
+TEST_F(Season1ElementsTest, NamesWithoutAFontOfTheSkinDrawNothing)
+{
+    ASSERT_TRUE(Draw(Xga, "<mu-names align=\"right\" letters=\"big\" fade=\"soft\" "
+                          "labels=\"oro\tnormal\t10\t20\tZen 10\"/>"));
+    DrawAgain(Xga);
+    DrawAgain(Xga);
+
+    EXPECT_TRUE(m_list.Commands().empty());
+    EXPECT_EQ(LinesWith("mu-names: a kind has no font"), 1u);
+    EXPECT_EQ(LinesWith("mu-names align="), 1u);
+    EXPECT_EQ(LinesWith("mu-names letters="), 1u);
+    EXPECT_EQ(LinesWith("mu-names fade="), 1u);
+}
+
 // Each drawn vertex's color, in the order it is drawn.
 std::vector<glm::vec4> ColorsOfVertices(const Render::GuiDrawList& list)
 {
