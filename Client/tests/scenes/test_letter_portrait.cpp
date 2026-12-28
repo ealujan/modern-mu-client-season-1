@@ -1,6 +1,8 @@
+#include "Kernel/WindowLayouts.h"
 #include "Models/IModelLibrary.h"
 #include "Protocol/FrontEnd/CharacterList.h"
 #include "Messenger/LetterPortrait.h"
+#include "Ui/LetterWindowViews.h"
 #include "Ui/TooltipView.h"
 #include "support/KeptViews.h"
 
@@ -18,8 +20,6 @@
 #include "Render/ModelBatch.h"
 #include "Models/Cloth.h"
 #include "Render/SpriteBatch.h"
-#include "Render/SpriteVertex.h"
-#include "Render/TextureSlot.h"
 #include "Tables/TextTable.h"
 #include "Protocol/Messenger/Letters.h"
 #include "Render/Text/FontSet.h"
