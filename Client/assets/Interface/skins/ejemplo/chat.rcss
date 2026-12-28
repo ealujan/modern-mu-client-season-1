@@ -1,0 +1,60 @@
+/*
+ * The example skin's chat log (chat.rml), with mensajes.rcss, which has the looks of its rows. Out of its window the log
+ * is only those rows, at the screen's left; in its window it has a panel, a bar, a grip on its top edge and, near the
+ * foot of the screen, three buttons. The game gives the places (the player changes the window's size) and asks the zones
+ * where the mouse is, so the art moves with its zone. The document takes no input.
+ */
+@spritesheet ventana { src: ventana.png; resolution: 4x; ventana: 0px 0px 192px 320px; ventana-medio: 56px 56px 80px 208px; }
+@spritesheet ventana-borde { src: ventana-borde.png; resolution: 4x; borde: 0px 0px 112px 240px; borde-medio: 16px 16px 80px 208px; }
+@spritesheet boton { src: boton.png; resolution: 4x; boton: 0px 0px 208px 72px; boton-medio: 16px 16px 176px 40px; }
+@spritesheet boton-encima { src: boton-encima.png; resolution: 4x; encima: 0px 0px 208px 72px; encima-medio: 16px 16px 176px 40px; }
+@spritesheet boton-apretado { src: boton-apretado.png; resolution: 4x; apretado: 0px 0px 208px 72px; apretado-medio: 16px 16px 176px 40px; }
+@spritesheet corredera { src: corredera.png; resolution: 4x; corredera: 0px 0px 12px 48px; corredera-medio: 5px 8px 2px 32px; }
+
+/* The panel, whose shadow is 10 wider on each side; the player's transparency is the panel's alone. It ends 2 above the
+   game's, over the text that runs over the bar. */
+.registro-panel { left: -10dp; top: -10dp; decorator: ninepatch(ventana, ventana-medio); }
+.registro-borde { left: 0dp; top: 0dp; decorator: ninepatch(borde, borde-medio); image-color: #d9b062; }
+.registro-asa { top: 2.5dp; width: 22dp; height: 2dp; border-radius: 1dp; background-color: #7d6636; }
+.registro-asa.apretada { background-color: #f0d38a; }
+
+/* The bar. */
+.registro-flecha { left: 0dp; top: 0dp; width: 13dp; height: 13dp; image-color: #a9a291; }
+.registro-flecha[kind="encima"] { image-color: #f0d38a; }
+.registro-flecha[kind="apretado"] { image-color: #d9b062; }
+.registro-carril { left: 4dp; width: 1dp; background-color: #33343a; }
+.registro-corredera { left: 3dp; width: 3dp; decorator: ninepatch(corredera, corredera-medio); image-color: #d9d9d9; }
+.registro-corredera[kind="encima"], .registro-corredera[kind="arrastrado"] { image-color: #ffffff; }
+.registro-corredera.quieta { image-color: #5c5648; }
+
+/* In its window a row lies on the panel: it needs no plate of its own. */
+.en-ventana .mensaje { decorator: none; }
+.en-ventana .mensaje-marca { top: 2.5dp; height: 8dp; }
+
+/* The buttons that come near the foot of the screen, and the area that counts as over them. */
+#zona-botones { left: 160dp; top: 436dp; width: 320dp; height: 50dp; }
+.registro-boton { width: 16dp; height: 16dp; }
+#boton-0 { left: 295dp; top: 417dp; }
+#boton-1 { left: 313dp; top: 417dp; }
+#boton-2 { left: 331dp; top: 417dp; }
+.registro-boton-fondo { left: 0dp; top: 0dp; width: 16dp; height: 16dp; decorator: ninepatch(boton, boton-medio); }
+[kind="encima"] .registro-boton-fondo { decorator: ninepatch(encima, encima-medio); }
+[kind="apretado"] .registro-boton-fondo { decorator: ninepatch(apretado, apretado-medio); }
+.registro-icono { left: 3.5dp; top: 3.5dp; width: 9dp; height: 9dp; image-color: #d9b062; }
+[kind="encima"] .registro-icono { image-color: #f0d38a; }
+[kind="apagado"] .registro-icono { image-color: #5c5648; }
+
+/* The help of the button under the mouse, centred on it. */
+.ayuda { top: 401dp; width: 160dp; height: 13dp; text-align: center; }
+.caja {
+    position: static;
+    display: inline-block;
+    padding: 2dp 6dp 2dp 6dp;
+    line-height: 9dp;
+    font-size: 7.6dp;
+    font-weight: bold;
+    white-space: nowrap;
+    background-color: #0b0c0ef5;
+    border: 1dp #d9b062;
+    border-radius: 2dp;
+}
