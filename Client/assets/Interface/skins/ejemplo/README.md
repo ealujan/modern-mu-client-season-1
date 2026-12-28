@@ -12,7 +12,9 @@ Para hacer la tuya, copiá esta carpeta con otro nombre (`mia`) y probala con `-
 
 Las ventanas de amigos comparten tres moldes: `marco-ventana.rml` (el marco con su título), `boton-ventana.rml` y
 `lista-barra.rml` (la barra de una lista). El lugar de cada cosa lo da el juego; la piel cambia cómo se ve.
-Lo que el jugador escribe en un campo sale con la letra del juego, porque el cursor se mide con ella.
+Lo que el jugador escribe, en todos los campos de esta piel, sale con su letra: el `letters` de cada `<mu-edit>` da el
+tamaño, y `color` y `caret-color` los colores. En el texto de una carta los renglones los corta el juego, así que uno
+muy ancho sale un poco más chico para no pisar la barra.
 
 La ventana del personaje (`personaje.rml` y `personaje.rcss`) también es de esta piel. Sus `+` y su cruz están en
 otros lugares que en season1: el clic va con la zona, así que cada dibujo se mueve junto con la suya.
@@ -52,8 +54,9 @@ sale de las filas a la vista: si la fila elegida se desplaza fuera de la lista, 
 sigue quitando a ese gremio. Para otro idioma, cambialas en `gremio.rml`. El botón para salir de la alianza o deshacerla
 es más angosto que los demás y va en rojo: para un gremio que no es el principal, sale al hacer clic, sin preguntar. La
 línea "Fecha de creación del gremio" no está, porque el juego la escribe sin ninguna fecha. El escudo
-(`gremio-emblema.png`) sale de `export-grupo.js`. Los puntos de la guerra van con la letra del juego: cuelgan del borde
-de arriba de la pantalla, y eso lo hacen solo los elementos `mu-img` y `mu-text`.
+(`gremio-emblema.png`) sale de `export-grupo.js`. Los puntos de la guerra cuelgan del borde de arriba de la pantalla, y
+eso lo hacen solo los elementos de season1 (`canvas="hud-top"`): el escudo es un `mu-img`, y los puntos y el nombre un
+`mu-names`, con la letra de la piel.
 
 Los mensajes del juego y la entrada del chat son cinco archivos. Los cuatro primeros comparten `mensajes.rcss`, y el
 registro y la entrada, además, `chat.rcss`:
@@ -63,8 +66,8 @@ registro y la entrada, además, `chat.rcss`:
 - `mensajes.rml`, los mismos renglones en lo alto de la pantalla, con el registro en su ventana o antes de entrar;
 - `chat-entrada.rml`, lo que se escribe, sobre la barra: el panel, un hueco por campo, los nombres de susurro y el
   botón del modo susurro (F3), con el sobre dorado si está encendido y apagado si no. Los huecos terminan arriba de la
-  experiencia, que la barra dibuja después y pasa por su canal. El texto, el cursor y la selección son del juego, así
-  que van con su letra;
+  experiencia, que la barra dibuja después y pasa por su canal. El texto, el cursor y la selección son los del
+  juego, dibujados con la letra de la piel; en el susurro, del color de los susurros;
 - `avisos-centro.rml`, los avisos del centro, juntos en una sola placa;
 - `marquesina.rml`, el texto que corre sobre la barra (`marquesina.rcss`).
 

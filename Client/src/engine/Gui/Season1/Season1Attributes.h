@@ -40,6 +40,9 @@ namespace Client::Gui
 // float: exactly, and "nan" is NaN.
 [[nodiscard]] std::vector<float> NumbersOf(std::string_view text);
 
+// The number of the element's attribute `name`; `missing`, with a warning, for a text that is not one.
+[[nodiscard]] float NumberOf(const Rml::Element& element, const char* name, float missing);
+
 // The one number after `name` and a space ("rotated 30" after "rotated"); none if `text` is not that.
 [[nodiscard]] std::optional<float> NumberAfter(std::string_view text, std::string_view name);
 

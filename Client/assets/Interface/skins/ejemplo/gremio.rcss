@@ -39,7 +39,7 @@ body {
     color: #ece6d6;
 }
 
-div, img, mu-img, mu-text, mu-edit {
+div, img, mu-img, mu-names, mu-edit {
     position: absolute;
     display: block;
 }
@@ -180,7 +180,7 @@ p { display: block; word-break: break-word; }
 #nombre-rotulo { left: 13dp; top: 31dp; width: 164dp; }
 #nombre-gremio { left: 13dp; top: 44dp; width: 164dp; height: 17dp; line-height: 17dp; font-size: 9dp; font-weight: bold; color: #f0d38a; }
 #campo { left: 13dp; top: 44dp; width: 164dp; height: 17dp; decorator: ninepatch(hueco, hueco-medio); }
-.campo-nombre { left: 19dp; top: 49dp; width: 150dp; height: 14dp; }
+.campo-nombre { left: 19dp; top: 49dp; width: 150dp; height: 14dp; caret-color: #f0d38a; }
 #grilla-pozo { left: 28dp; top: 83dp; width: 134dp; height: 134dp; decorator: ninepatch(pozo, pozo-medio); }
 .grilla { left: 35dp; top: 90dp; width: 120dp; height: 120dp; }
 .paleta { left: 15dp; top: 272dp; width: 160dp; height: 40dp; }
@@ -224,11 +224,11 @@ p { display: block; word-break: break-word; }
 #zona-aceptar, #aceptar { left: 12dp; }
 #zona-cancelar, #cancelar { left: 109dp; }
 
-/* guerra.rml: a side, from its row's top: the mark, the score 13 units on and the name 30. */
+/* guerra.rml: a side, from its row's top: its mark, and its score and its name on dark plates. */
 .bando { left: 0dp; width: 1dp; height: 8dp; }
 .bando-marca { left: 0dp; top: 0dp; width: 8dp; height: 8dp; }
-.bando-puntos { left: 13dp; top: 0dp; }
-.bando-nombre { left: 30dp; top: 0dp; }
+.bando-textos { color: #f07a62; background-color: #0c0d0fd8; }
+.bando-textos [kind="equipo"] { color: #8db3ff; background-color: #0c0d0fd8; }
 
 /* The help under the cross. */
 .ayuda-cerrar { left: 8dp; top: 25dp; width: 174dp; height: 17dp; text-align: right; }

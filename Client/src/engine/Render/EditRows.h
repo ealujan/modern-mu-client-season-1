@@ -9,6 +9,7 @@
 
 #include <cstddef>
 #include <string_view>
+#include <vector>
 
 // The EDIT's drawing, 0x468320's arithmetic on a field's rows (11-edit-win32.md): the bitmap's size, the box, the rows'
 // letters with their selection and caret. The ported EDIT (tests/support/PortedOldEdit.h) and season1's mu-edit draw
@@ -107,6 +108,9 @@ struct EditRow
     EditInk ink;
 };
 ENGINE_API void DrawEditRow(Frame::ITextDrawer& drawer, std::string_view row, const EditRow& place);
+
+// The rows of a multiline field's text, which '\n' keeps apart.
+[[nodiscard]] ENGINE_API std::vector<std::string_view> EditRowsOf(std::string_view text);
 
 // The bytes of an offset from `first`: 0 before it.
 [[nodiscard]] constexpr std::size_t EditRelative(std::size_t offset, std::size_t first) noexcept

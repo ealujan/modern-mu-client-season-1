@@ -175,6 +175,21 @@ std::vector<float> NumbersOf(std::string_view text)
     return numbers;
 }
 
+float NumberOf(const Rml::Element& element, const char* name, float missing)
+{
+    const Rml::String value = element.GetAttribute<Rml::String>(name, "");
+    const std::vector<float> numbers = NumbersOf(value);
+    if (numbers.size() == 1)
+    {
+        return numbers.front();
+    }
+    if (!value.empty())
+    {
+        WarnAboutAttribute(element, name, value, "a number");
+    }
+    return missing;
+}
+
 std::optional<float> NumberAfter(std::string_view text, std::string_view name)
 {
     if (!text.starts_with(name) || text.size() <= name.size() || text[name.size()] != ' ')
