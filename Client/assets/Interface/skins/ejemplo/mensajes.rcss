@@ -58,8 +58,8 @@ div, img {
 .mensaje-luz { left: 0dp; top: 0dp; width: 48dp; height: 13dp; opacity: 0.34; }
 .mensaje-marca { left: 0dp; top: 1.5dp; width: 2dp; height: 10dp; }
 
-[kind="sistema"] .mensaje-marca { background-color: #93a9d1; }
-[kind="sistema"] .mensaje-luz { image-color: #93a9d1; }
+[kind="sistema"] .mensaje-marca { background-color: #7c94dc; }
+[kind="sistema"] .mensaje-luz { image-color: #7c94dc; }
 [kind="error"] .mensaje-marca { background-color: #f0624f; }
 [kind="error"] .mensaje-luz { image-color: #f0624f; }
 [kind="error"] .mensaje-texto { color: #ffb3a6; }
@@ -72,8 +72,8 @@ div, img {
 [kind="gremio"] .mensaje-marca { background-color: #63b86c; }
 [kind="gremio"] .mensaje-luz { image-color: #63b86c; }
 [kind="gremio"] .mensaje-texto { color: #b4e3b0; }
-[kind="heredado"] .mensaje-marca, [kind="aviso-gremio"] .mensaje-marca { background-color: #a7cf4b; }
-[kind="heredado"] .mensaje-luz, [kind="aviso-gremio"] .mensaje-luz { image-color: #a7cf4b; }
+[kind="heredado"] .mensaje-marca, [kind="aviso-gremio"] .mensaje-marca { background-color: #c3e86a; }
+[kind="heredado"] .mensaje-luz, [kind="aviso-gremio"] .mensaje-luz { image-color: #c3e86a; }
 [kind="charla"] .mensaje-marca { background-color: #a9a291; }
 [kind="charla"] .mensaje-luz { opacity: 0; }
 [kind="filtro"] .mensaje-marca { background-color: #d9b062; }
