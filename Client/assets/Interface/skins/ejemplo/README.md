@@ -46,18 +46,22 @@ Hay medidas que son del juego y no se cambian en la hoja:
 
 La primera pestaña y la última dicen lo que dice tu `Text.bmd`: el título de la ventana y el nombre de la alianza. Son
 palabras de la piel la del medio ("Miembros", porque "Miembro del gremio" no entra en un tercio de la ventana), los
-cargos de la lista (Maestro, Asistente, Batalla), "Sin alianza", "Gremio elegido" y "Quitar de la alianza": ese botón
-no tiene nombre en `Text.bmd`, y la pregunta que abre no dice a qué gremio, así que la línea de arriba lo dice. Para otro
-idioma, cambialas en `gremio.rml`. El botón para salir de la alianza o deshacerla es más angosto que los demás y va en
-rojo: para un gremio que no es el principal, sale al hacer clic, sin preguntar. La línea "Fecha de creación del gremio"
-no está, porque el juego la escribe sin ninguna fecha. El escudo (`gremio-emblema.png`) sale de `export-grupo.js`. Los puntos de la guerra van con la letra del juego:
-cuelgan del borde de arriba de la pantalla, y eso lo hacen solo los elementos `mu-img` y `mu-text`.
+cargos de la lista (Maestro, Asistente, Batalla), "Sin alianza", "Gremio elegido" y "Quitar de la alianza": ese botón no
+tiene nombre en `Text.bmd`, y la pregunta que abre no dice a qué gremio, así que la línea de arriba lo dice. Esa línea
+sale de las filas a la vista: si la fila elegida se desplaza fuera de la lista, el nombre desaparece, pero el botón
+sigue quitando a ese gremio. Para otro idioma, cambialas en `gremio.rml`. El botón para salir de la alianza o deshacerla
+es más angosto que los demás y va en rojo: para un gremio que no es el principal, sale al hacer clic, sin preguntar. La
+línea "Fecha de creación del gremio" no está, porque el juego la escribe sin ninguna fecha. El escudo
+(`gremio-emblema.png`) sale de `export-grupo.js`. Los puntos de la guerra van con la letra del juego: cuelgan del borde
+de arriba de la pantalla, y eso lo hacen solo los elementos `mu-img` y `mu-text`.
 
-Los mensajes del juego son cuatro archivos y comparten `mensajes.rcss`:
+Los mensajes del juego y la entrada del chat son cinco archivos y comparten `mensajes.rcss`:
 
 - `chat.rml`, el registro del chat. Jugando está fuera de su ventana y se ven solo sus renglones, a la izquierda: ahí
   salen el "Lorencia Bienvenido" y todo lo demás. En su ventana tiene marco, barra y tres botones (`chat.rcss`);
 - `mensajes.rml`, los mismos renglones en lo alto de la pantalla, con el registro en su ventana o antes de entrar;
+- `chat-entrada.rml`, lo que se escribe, sobre la barra: el panel, un hueco por campo, los nombres de susurro y la
+  marca del modo susurro (F3). El texto, el cursor y la selección son del juego, así que van con su letra;
 - `avisos-centro.rml`, los avisos del centro, juntos en una sola placa;
 - `marquesina.rml`, el texto que corre sobre la barra.
 

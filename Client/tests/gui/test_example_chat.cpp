@@ -5,6 +5,7 @@
 #include "Render/CanvasTransform.h"
 #include "Render/GuiDrawList.h"
 #include "Tables/GameData.h"
+#include "Ui/ChatInput.h"
 #include "gui/support/ExampleArt.h"
 #include "gui/support/ExampleSkin.h"
 #include "gui/support/ExampleWindow.h"
@@ -21,11 +22,13 @@
 
 #include <algorithm>
 #include <array>
+#include <chrono>
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
 #include <format>
 #include <optional>
+#include <span>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -44,6 +47,9 @@ constexpr float ReferenceHeight = 480.0f;
 constexpr float RowHeight = 13.0f;
 constexpr std::array<std::string_view, 8> RowKinds{"susurro", "sistema", "error",        "charla",
                                                    "grupo",   "gremio",  "aviso-gremio", "heredado"};
+
+// As long as the game cuts a line of the log, by its own letters.
+constexpr std::string_view LongestLine = "a armadura do vovô José e as maçãs";
 
 // A row of each kind out of the window, the newest at the bottom.
 Chat::ChatViews OneOfEachKind()
@@ -254,8 +260,15 @@ TEST_F(ExampleChatTest, InItsWindowTheRowsAreOnThePanelBesideTheBar)
         for (const DrawnPiece& text : drawn.texts)
             EXPECT_TRUE(IsInside(text.box, {left, top, right - BarWidth, StripTop}, HalfAPixel))
                 << ::testing::PrintToString(text.box);
+        constexpr float Raised = 2.0f;
+        constexpr float MarkDown = 2.5f;
         for (const Chat::ChatLogRow& row : log.rows)
-            EXPECT_NE(MarkAt(drawn, left + 10.0f, static_cast<float>(row.top)), nullptr) << row.top;
+        {
+            const float rowTop = static_cast<float>(row.top) - Raised;
+            const DrawnPiece* mark = MarkAt(drawn, left + 10.0f, rowTop);
+            ASSERT_NE(mark, nullptr) << row.top;
+            EXPECT_NEAR(mark->box.top, rowTop + MarkDown, HalfAPixel) << row.top;
+        }
         // The thumb, in the middle of its track.
         const auto thumb = std::ranges::find_if(drawn.art,
                                                 [&log](const DrawnPiece& piece) {
@@ -267,12 +280,100 @@ TEST_F(ExampleChatTest, InItsWindowTheRowsAreOnThePanelBesideTheBar)
     }
 }
 
+// Whether a plate lies under the whole of the row at `top`.
+bool HasPlate(const DrawnWindow& drawn, float top)
+{
+    constexpr float LeastWidth = 60.0f;
+    const Box row{0.0f, top, 2000.0f, top + RowHeight};
+    return std::ranges::any_of(
+        drawn.art, [&row](const DrawnPiece& piece)
+        { return piece.color.a > 0.5f && piece.box.Width() > LeastWidth && IsInside(piece.box, row, 1.0f); });
+}
+
+// With the panel made light the rows keep their plates, or over the snow they could not be read.
+TEST_F(ExampleChatTest, ALightPanelLeavesEachRowItsPlate)
+{
+    Tests::ChatDocuments chat(FullHdScreen, Render::Canvas::Hud, std::string(Example));
+    ASSERT_TRUE(chat.Opened());
+    Chat::ChatViews views = TheLogInItsWindow();
+    for (const float alpha : {0.6f, 0.8f, 0.4f, 0.2f})
+    {
+        SCOPED_TRACE(alpha);
+        views.log.backgroundAlpha = alpha;
+        const DrawnWindow drawn = Draw(chat, views);
+        for (const Chat::ChatLogRow& row : views.log.rows)
+            EXPECT_EQ(HasPlate(drawn, static_cast<float>(row.top - 2)), alpha < 0.5f) << row.top;
+    }
+}
+
+// A row that takes another's place when the log moves on has its own color at once, not the other's fading.
+TEST_F(ExampleChatTest, ARowThatMovesHasItsColorAtOnce)
+{
+    constexpr std::chrono::milliseconds FrameTime{40};
+    constexpr int Settled = 15;
+    Tests::ChatDocuments chat(FullHdScreen, Render::Canvas::Hud, std::string(Example));
+    ASSERT_TRUE(chat.Opened());
+    Chat::ChatViews views;
+    views.log.rows.push_back({});
+    Chat::ChatLogRow& row = views.log.rows.front();
+    row.top = static_cast<std::int32_t>(RowHeight);
+    row.text = "No tienes permiso";
+    const auto colorsAfter = [&](int frames)
+    {
+        std::vector<glm::vec4> colors;
+        for (int frame = 0; frame < frames; ++frame)
+        {
+            colors.clear();
+            for (const DrawnPiece& text : Draw(chat, views).texts)
+                colors.push_back(text.color);
+            chat.documents.clock.Advance(FrameTime);
+        }
+        return colors;
+    };
+    row.textKind = "sistema";
+    static_cast<void>(colorsAfter(Settled));
+    row.textKind = "error";
+    const std::vector<glm::vec4> first = colorsAfter(1);
+    ASSERT_FALSE(first.empty());
+    EXPECT_EQ(first, colorsAfter(Settled));
+}
+
+// A line as long as the game wraps them, after a ten-letter name, ends short of the bar, and the letters of a small
+// screen are no smaller on it than those of a large one.
+TEST_F(ExampleChatTest, TheLongestLineInItsWindowEndsShortOfTheBar)
+{
+    constexpr std::array<Core::PixelSize, 5> Screens{{FullHdScreen, {640, 480}, {800, 600}, {1024, 768}, {1280, 960}}};
+    constexpr float TrackFromTheRight = 19.0f;
+    float onTheLargest = 0.0f;
+    for (const Core::PixelSize screen : Screens)
+    {
+        SCOPED_TRACE(screen.width);
+        Tests::ChatDocuments chat(screen, Render::Canvas::Hud, std::string(Example));
+        ASSERT_TRUE(chat.Opened());
+        Chat::ChatViews views = TheLogInItsWindow();
+        views.log.rows.resize(1);
+        views.log.rows.front().name = "Quebracho7: ";
+        views.log.rows.front().text = LongestLine;
+        const DrawnWindow drawn = Draw(chat, views);
+        ASSERT_FALSE(drawn.texts.empty());
+        const float end =
+            std::ranges::max(drawn.texts, {}, [](const DrawnPiece& text) { return text.box.right; }).box.right;
+        EXPECT_LE(end, static_cast<float>(views.log.x + views.log.width) - TrackFromTheRight);
+        const float left =
+            std::ranges::min(drawn.texts, {}, [](const DrawnPiece& text) { return text.box.left; }).box.left;
+        if (onTheLargest == 0.0f)
+            onTheLargest = end - left;
+        EXPECT_GE(end - left, onTheLargest - HalfAPixel);
+    }
+}
+
 // The player's transparency is the panel's: the texts and the line stay as they are.
 TEST_F(ExampleChatTest, TheTransparencyIsThePanelsAlone)
 {
     Tests::ChatDocuments chat(FullHdScreen, Render::Canvas::Hud, std::string(Example));
     ASSERT_TRUE(chat.Opened());
     Chat::ChatViews views = TheLogInItsWindow();
+    views.log.backgroundAlpha = 0.4f;
     const DrawnWindow most = Draw(chat, views);
     views.log.backgroundAlpha = 0.0f;
     const DrawnWindow least = Draw(chat, views);
@@ -333,6 +434,134 @@ TEST_F(ExampleChatTest, AFrameWithTheSameLogRebuildsNothing)
         const std::vector<Render::GuiMeshId> first = meshesOf(views);
         EXPECT_FALSE(first.empty());
         EXPECT_EQ(meshesOf(views), first);
+    }
+}
+// The input's state `name` of the recording.
+const Tests::ChatState& InputState(std::string_view name)
+{
+    const std::span<const Tests::ChatState> states = Tests::ChatStates();
+    const auto state = std::ranges::find_if(states, [name](const Tests::ChatState& each) { return each.name == name; });
+    EXPECT_NE(state, states.end());
+    return state == states.end() ? states.front() : *state;
+}
+
+class ExampleChatInputTest : public ExampleChatTest
+{
+protected:
+    // The input's view of `state` in the HUD's frame, drawn by `chat`.
+    [[nodiscard]] Chat::ChatViews InputViewsOf(Tests::ChatDocuments& chat, const Tests::ChatState& state) const
+    {
+        Chat::ChatViews seen;
+        static_cast<void>(Tests::DrawnChatState(state, chat.screen, m_data,
+                                                [&](Tests::ChatScene& scene)
+                                                {
+                                                    Chat::ChatPorts ports = chat.Ports(*m_gameArt);
+                                                    ports.show = [&seen, show = ports.show](
+                                                                     ChatLayer layer, const Chat::ChatViews& views)
+                                                    {
+                                                        if (layer == ChatLayer::Input)
+                                                            seen = views;
+                                                        show(layer, views);
+                                                    };
+                                                    scene.world.States().chat.ports = std::move(ports);
+                                                }));
+        return seen;
+    }
+
+    // What the input's document drew of `views`.
+    [[nodiscard]] DrawnWindow DrawInput(Tests::ChatDocuments& chat, const Chat::ChatViews& views) const
+    {
+        const Render::CanvasTransform on = chat.On(ChatLayer::Input, views);
+        chat.windows->Show(ChatLayer::Input, views, on);
+        chat.documents.list.ClearCommands();
+        chat.windows->Draw(ChatLayer::Input, on, chat.documents.list);
+        return ReadTheList(chat.documents, on, {}, m_art);
+    }
+};
+
+// Whether some art holds `box` whole and little more: the well of a field.
+bool HasWellAround(const DrawnWindow& drawn, const Box& box)
+{
+    constexpr float MostOver = 8.0f;
+    return std::ranges::any_of(drawn.art,
+                               [&box](const DrawnPiece& piece)
+                               {
+                                   return IsInside(box, piece.box, HalfAPixel) &&
+                                          piece.box.Height() < box.Height() + MostOver &&
+                                          piece.box.Width() < box.Width() + MostOver + 2.0f;
+                               });
+}
+
+TEST_F(ExampleChatInputTest, EveryStateIsTheExamplesAndClickedWhereSeason1Is)
+{
+    constexpr std::array<std::string_view, 1> Files{"chat-entrada"};
+    const auto boxOf = [](const Ui::Rect& rect)
+    {
+        const auto left = static_cast<float>(rect.x);
+        const auto top = static_cast<float>(rect.y);
+        return Box{left, top, left + static_cast<float>(rect.width), top + static_cast<float>(rect.height)};
+    };
+    const Box message = boxOf(Ui::ChatMessageBox);
+    const Box whisper = boxOf(Ui::ChatWhisperBox);
+    for (const Core::PixelSize screen : Tests::ChatScreens)
+    {
+        Tests::ChatDocuments chat(screen, Render::Canvas::Hud, std::string(Example));
+        ASSERT_TRUE(chat.Opened());
+        for (const Tests::ChatState& state : Tests::ChatStates())
+        {
+            if (state.piece != Tests::ChatPiece::Input)
+                continue;
+            SCOPED_TRACE(std::format("{}x{} {}", screen.width, screen.height, state.name));
+            const Chat::ChatViews views = InputViewsOf(chat, state);
+            const DrawnWindow drawn = DrawInput(chat, views);
+            EXPECT_EQ(HasWellAround(drawn, message), views.input.fieldsShown);
+            EXPECT_EQ(HasWellAround(drawn, whisper), views.input.fieldsShown);
+            EXPECT_EQ(drawn.art.empty(), !views.input.boxShown && !views.input.fieldsShown);
+            const auto place = chat.windows->Place(views, ChatLayer::Input, chat.On(ChatLayer::Input, views));
+            ASSERT_TRUE(place.has_value());
+            EXPECT_EQ(place->message, Ui::ChatMessageBox);
+            EXPECT_EQ(place->whisper, Ui::ChatWhisperBox);
+        }
+        ExpectTheExamplesOwnFiles(*chat.documents.host, Files);
+        Tests::ExpectNoWarning(chat.documents.sink);
+    }
+}
+
+// The other places' names are in the skin's letter, each on a plate of its own at the game's top.
+TEST_F(ExampleChatInputTest, EachWhisperNameIsAtItsTopOnAPlate)
+{
+    Tests::ChatDocuments chat(FullHdScreen, Render::Canvas::Hud, std::string(Example));
+    ASSERT_TRUE(chat.Opened());
+    const Chat::ChatViews views = InputViewsOf(chat, InputState("input-whisper-names"));
+    const DrawnWindow drawn = DrawInput(chat, views);
+    std::size_t names = 0;
+    for (const auto& [top, name] : views.input.whisperNames)
+    {
+        if (name.empty())
+            continue;
+        ++names;
+        const auto left = static_cast<float>(Ui::ChatWhisperBox.x);
+        const Box row{left, static_cast<float>(top), left + static_cast<float>(Ui::ChatWhisperBox.width),
+                      static_cast<float>(top) + 13.0f};
+        EXPECT_FALSE(TextsIn(drawn, row).empty()) << name;
+        EXPECT_TRUE(
+            std::ranges::any_of(drawn.flats, [&row](const DrawnPiece& piece) { return AreNear(piece.box, row, 1.5f); }))
+            << name;
+    }
+    EXPECT_GT(names, 1u);
+}
+
+// F3's mark is shown only with the whisper mode on.
+TEST_F(ExampleChatInputTest, TheWhisperModeHasItsMark)
+{
+    Tests::ChatDocuments chat(FullHdScreen, Render::Canvas::Hud, std::string(Example));
+    ASSERT_TRUE(chat.Opened());
+    const Box mark{432.0f, 421.0f, 448.0f, 437.0f};
+    for (const std::string_view name : {"input-whisper-mode-on", "input-whisper-mode-off"})
+    {
+        SCOPED_TRACE(name);
+        const DrawnWindow drawn = DrawInput(chat, InputViewsOf(chat, InputState(name)));
+        EXPECT_EQ(ArtOn(drawn, mark) != nullptr, name == "input-whisper-mode-on");
     }
 }
 } // namespace
