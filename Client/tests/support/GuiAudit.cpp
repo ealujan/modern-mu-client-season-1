@@ -7,7 +7,9 @@
 
 #include <algorithm>
 #include <cstddef>
+#include <cstdint>
 #include <format>
+#include <span>
 #include <string>
 #include <vector>
 
@@ -15,13 +17,14 @@ namespace Client::Tests
 {
 namespace
 {
-[[nodiscard]] bool Accepted(Render::TextureSlot slot)
+[[nodiscard]] bool Accepted(Render::TextureSlot slot, std::span<const std::uint16_t> ofTheScript)
 {
-    return std::ranges::any_of(Assets::SandTextureSet, [slot](const auto& sand) { return sand.slot == slot.value; });
+    return std::ranges::find(ofTheScript, slot.value) != ofTheScript.end() || std::ranges::any_of(Assets::SandTextureSet, [slot](const auto& sand) { return sand.slot == slot.value; });
 }
 } // namespace
 
-std::vector<std::string> PortedDrawingAfterTheScene(const RecordedFrame& frame, const TextureNamer& name)
+std::vector<std::string> PortedDrawingAfterTheScene(const RecordedFrame& frame, const TextureNamer& name,
+                                                    std::span<const std::uint16_t> ofTheScript)
 {
     std::vector<std::string> found;
     if (!frame.sceneEnd)
@@ -34,7 +37,7 @@ std::vector<std::string> PortedDrawingAfterTheScene(const RecordedFrame& frame, 
             found.push_back(
                 std::format("text \"{}\" at {},{}", event.text.text, event.vertices[0].x, event.vertices[0].y));
         }
-        if (event.kind == FrameEvent::Kind::Quad && !(event.texture && Accepted(*event.texture)))
+        if (event.kind == FrameEvent::Kind::Quad && !(event.texture && Accepted(*event.texture, ofTheScript)))
         {
             found.push_back(std::format("quad {} at {},{}",
                                         event.texture ? name(event.texture) : std::string("without a texture"),
