@@ -128,7 +128,7 @@ p { display: block; word-break: break-word; }
 #alianza-rotulo { left: 13dp; top: 148dp; width: 164dp; height: 14dp; line-height: 14dp; text-align: center; font-size: 8.6dp; font-weight: bold; color: #f0d38a; }
 #alianza-consejo { left: 20dp; top: 170dp; width: 150dp; }
 #alianza-consejo p { line-height: 12dp; font-size: 7.6dp; text-align: center; }
-#alianza-consejo .segundo { margin-top: 9dp; color: #a9a291; }
+#alianza-consejo .segundo { margin-top: 9dp; color: #d9b062; }
 
 /* A list, from where the game puts it: a row is 13 high, 3 over its text. */
 .pozo { decorator: ninepatch(pozo, pozo-medio); }

@@ -104,7 +104,9 @@ div, img, mu-edit {
 .sobre[kind="nueva"] { height: 9dp; image-color: #f0d38a; }
 .sobre[kind="leida"] { height: 10dp; image-color: #7a7466; }
 .sobre[kind="todas"] { height: 9dp; image-color: #a9a291; }
-.fecha { font-size: 6.6dp; }
+/* The content that overflows on the left is no scrollable overflow, so only `always` cuts it. */
+.fecha-columna { height: 13dp; overflow: hidden; clip: always; }
+.fecha { top: 0dp; width: 100dp; font-size: 6.6dp; text-align: center; }
 .estado { font-size: 6.6dp; }
 
 /* The message box, the chat and the letters. */

@@ -40,7 +40,12 @@ inline constexpr std::string_view HeroNoticesContractNotes =
 inline constexpr std::string_view SlidesContractNotes =
     "`queues` are the banner's drawn queues, in order: three black strips (`above`, `below`, `band`, their colour "
     "\"0 0 0 a\") and, with `textShown`, the text at `left`, `top`, clipped at the screen's left by `clipLeft` when it "
-    "is negative. Its `font` is `normal` or `bold` and its `color` comes with the notice (0xAABBGGRR in hex digits).";
+    "is negative. Its `font` is `normal` or `bold` and its `color` comes with the notice (0xAABBGGRR in hex digits). "
+    "For a skin's own letters, which `clipLeft` cannot place, the same text is `notice`, whole and without the spaces "
+    "in front, and `run` is how far it went of its way: 0 as it sets out from the right, 100 with its last letter out "
+    "at the left. A box at `100 - run` % of the strip, with the text at `-run` % of its own width, comes in and goes "
+    "out with the game's, whatever its letters measure. `opacity`, 0 to 1, is the queue's fade, and `noticeColor` "
+    "(#rrggbb, or #rrggbbaa if it is not opaque) the notice's colour without it.";
 
 // What the documents show of an icon, a count of arrows and a durability row: the fields as they read them.
 struct NoticeIconFields
@@ -154,6 +159,10 @@ struct SlideQueueFields
     int top = 0;
     std::string font;
     std::string color;
+    float opacity = 0.0f;
+    std::string notice;
+    float run = 0.0f;
+    std::string noticeColor;
 
     friend bool operator==(const SlideQueueFields&, const SlideQueueFields&) = default;
 };
