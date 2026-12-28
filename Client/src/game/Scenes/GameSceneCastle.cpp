@@ -19,8 +19,8 @@
 #include <utility>
 
 // The castle windows' documents (interface step 6, family 8): opened at Enter, closed at Leave, with their port for the
-// HUD and their zones for the steps. A window is shown at its turn of stage 18 and in a draw it is drawn there, after
-// the batch with the ported 2D before it and before what follows.
+// HUD and their zones for the steps. A window is shown at its turn of stage 18 and in a draw it is drawn there, over
+// what came before it and under what follows.
 namespace Client::Scenes
 {
 namespace

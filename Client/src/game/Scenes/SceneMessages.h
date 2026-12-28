@@ -16,8 +16,8 @@ struct SceneCanvas;
 } // namespace Client::Render::Frame
 
 // The messages' documents in a scene's draw (interface step 6, family 5): while one lives, Chat::DrawTheMessages shows
-// and draws the scene's documents, on the canvas the batch is on, after the batch with the 2D before them and before
-// what follows. Without windows (no GUI host), nothing is drawn.
+// and draws the scene's documents, on the canvas that its caller gives, over what came before them and under what
+// follows. Without windows (no GUI host), nothing is drawn.
 namespace Client::Scenes
 {
 class ScopedMessagePorts

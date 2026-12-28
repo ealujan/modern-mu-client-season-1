@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Hud/WorldLabelsView.h"
+#include "Render/SpriteVertex.h"
 #include "Render/Text/TextStyle.h"
 #include "Tooltips/FloorItemNames.h"
 
@@ -23,10 +24,13 @@ namespace Client::Tests
 // 0x5bbcdb: the monster's name's y, on the screen's top edge (the HudTop canvas).
 inline constexpr std::int32_t MonsterNameTop = 10;
 
+// 0x5ba790's glColor3f of a floor name's kind, as the recorded quads hold it.
+[[nodiscard]] Render::Color FloorNameTint(Tooltips::FloorNameKind kind);
+
 // The DC's colors a floor name of `kind` is drawn with: a set item's are its own (0x5bb89c's, and the set's).
 [[nodiscard]] Render::Text::TextColors FloorNameColors(Tooltips::FloorNameKind kind);
 
-// Ports that draw each view when it is shown, on the batch's canvas, and leave the batch's color as the fill left it.
-// `sprites` and `text` must outlive them.
+// Ports that draw each view when it is shown, on the batch's canvas, and leave the batch's color white. `sprites` and
+// `text` must outlive them.
 [[nodiscard]] Hud::WorldLabelPorts DrawnFromTheViews(Render::SpriteBatch& sprites, Render::Frame::ITextDrawer& text);
 } // namespace Client::Tests

@@ -62,7 +62,6 @@ void DrawCentered(Render::SpriteBatch& sprites, Render::Frame::ITextDrawer& text
 
 void DrawNames(Render::SpriteBatch& sprites, Render::Frame::ITextDrawer& text, const WorldNamesView& view)
 {
-    const Render::Color left = sprites.CurrentColor();
     // 0x5bbbc0 turns the blend off before the names.
     sprites.SetBlend(Render::BlendMode::Opaque);
     if (view.monster.shown)
@@ -73,13 +72,38 @@ void DrawNames(Render::SpriteBatch& sprites, Render::Frame::ITextDrawer& text, c
     }
     for (const Tooltips::FloorNameView& name : view.floor)
     {
-        sprites.SetColor(Tooltips::FloorNameTint(name.kind));
+        sprites.SetColor(FloorNameTint(name.kind));
         DrawLine(text, name.left, name.top, BytesOf(name.text),
                  {.font = FontOf(name.bold), .colors = FloorNameColors(name.kind)});
     }
-    sprites.SetColor(left);
+    sprites.SetColor(White);
 }
 } // namespace
+
+Render::Color FloorNameTint(Tooltips::FloorNameKind kind)
+{
+    switch (kind)
+    {
+    case Tooltips::FloorNameKind::Gold:
+        return {1.0f, 0.8f, 0.1f, 1.0f};
+    case Tooltips::FloorNameKind::Archangel:
+        return {1.0f, 0.1f, 1.0f, 1.0f};
+    case Tooltips::FloorNameKind::Excellent:
+        return {0.1f, 1.0f, 0.5f, 1.0f};
+    case Tooltips::FloorNameKind::LevelZero:
+        return {0.7f, 0.7f, 0.7f, 1.0f};
+    case Tooltips::FloorNameKind::LowLevel:
+        return {0.9f, 0.9f, 0.9f, 1.0f};
+    case Tooltips::FloorNameKind::MiddleLevel:
+        return {1.0f, 0.5f, 0.2f, 1.0f};
+    case Tooltips::FloorNameKind::HighLevel:
+        return {0.4f, 0.7f, 1.0f, 1.0f};
+    case Tooltips::FloorNameKind::White:
+    case Tooltips::FloorNameKind::SetItem:
+        break;
+    }
+    return White;
+}
 
 Render::Text::TextColors FloorNameColors(Tooltips::FloorNameKind kind)
 {

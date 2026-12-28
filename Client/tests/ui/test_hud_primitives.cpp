@@ -150,7 +150,8 @@ TEST(HudPrimitivesTest, TheGaugeIsTheHelperOfTheTrace)
         EXPECT_EQ(command->blend, blends[i]);
         EXPECT_EQ(command->texture, std::nullopt);
     }
-    EXPECT_EQ(sprites.Blend(), BlendMode::Opaque);
+    sprites.ColorQuad(0, 0, 10, 10);
+    EXPECT_EQ(sprites.Commands().back().blend, BlendMode::Opaque);
 }
 
 // The summon's red life gauge: the frame (0.2, 0, 0), the background (50, 10, 0)/255 and the fill (200, 50, 0)/255.

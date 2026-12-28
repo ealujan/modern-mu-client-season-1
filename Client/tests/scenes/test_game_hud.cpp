@@ -650,7 +650,7 @@ protected:
         shopSigns.show = [this](const Client::PersonalShop::ShopSignsView& view) { shownSigns = view; };
         states.shopSigns = &shopSigns;
         drawing = &context;
-        Client::Hud::DrawTheSands(sprites, context);
+        Client::Hud::DrawTheSands(sprites, context, context.world.Crywolf().sandOverlay);
         return Client::Hud::DrawTheHud(context, states);
     }
 

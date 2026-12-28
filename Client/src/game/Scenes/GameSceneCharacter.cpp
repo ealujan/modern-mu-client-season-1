@@ -17,8 +17,8 @@
 #include <utility>
 
 // The character window's document (interface step 6): opened at Enter, closed at Leave, with its port for the HUD. It
-// is shown on the Right canvas at the window's turn, and in a draw it is drawn there, after the batch with the ported
-// 2D before it and before what follows.
+// is shown on the Right canvas at the window's turn, and in a draw it is drawn there, over what came before it and
+// under what follows.
 namespace Client::Scenes
 {
 namespace

@@ -9,7 +9,7 @@
 #include "Gui/GuiUnits.h"
 #include "Gui/ViewFields.h"
 #include "PersonalShop/ShopSignsView.h"
-#include "Render/SpriteBatch.h"
+#include "Render/BlendMode.h"
 #include "Render/CanvasTransform.h"
 #include "Render/GuiDrawList.h"
 #include "Render/OriginalQuad.h"

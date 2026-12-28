@@ -688,12 +688,10 @@ TEST(SpriteBatchTest, TheOpaqueBlendKeepsTheTextureAndTurnsTheAlphaTestOff)
 {
     SpriteBatch batch;
     batch.Begin(Screen640);
-    EXPECT_EQ(batch.Blend(), BlendMode::Alpha);
 
     batch.SetBlend(BlendMode::Opaque);
     batch.Quad(PixelQuad(SlotA));
 
-    EXPECT_EQ(batch.Blend(), BlendMode::Opaque);
     ASSERT_EQ(batch.Commands().size(), 1u);
     EXPECT_EQ(batch.Commands()[0].blend, BlendMode::Opaque);
     EXPECT_EQ(batch.Commands()[0].texture, SlotA);
@@ -717,7 +715,6 @@ TEST(SpriteBatchTest, EnablingTheTextureLeavesTheAlphaTestOff)
     EXPECT_EQ(commands[1].texture, SlotA);
     EXPECT_FALSE(commands[1].alphaTest);
     EXPECT_EQ(commands[1].blend, BlendMode::Additive);
-    EXPECT_EQ(batch.Blend(), BlendMode::Additive);
 }
 
 // 0x621cc0(slot, 100, 200, 24, 24, degrees): centered at (100, 200) of 640 × 480, always scaled, with the UVs

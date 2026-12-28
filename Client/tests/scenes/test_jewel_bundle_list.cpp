@@ -405,7 +405,6 @@ public:
                                            .cellXDepth = cellDepth,
                                            .cellYDepth = cellDepth,
                                            .hud = world->Hud(),
-                                           .crywolfSandOverlay = world->Crywolf().sandOverlay,
                                            .sound = sound,
                                            .canvas = sprites.ActiveCanvas(),
                                            .measure = text,

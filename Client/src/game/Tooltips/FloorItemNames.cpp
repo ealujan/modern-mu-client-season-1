@@ -7,7 +7,6 @@
 #include "Tables/ItemRecord.h"
 #include "Render/PackedColor.h"
 #include "Render/ReferenceScreen.h"
-#include "Render/SpriteVertex.h"
 #include "Render/Text/FontSet.h"
 #include "Render/Text/IGlyphRasterizer.h"
 #include "Render/Text/TextStyle.h"
@@ -47,7 +46,6 @@ using Tables::ItemCodeOf;
 using Tables::ItemGroup;
 using Tables::ModelOf;
 
-using Render::Color;
 using Render::Text::FontKind;
 using Render::Text::TextColors;
 
@@ -443,32 +441,6 @@ Name ComposeTheName(const NameFrame& frame)
     return GenericName(frame);
 }
 } // namespace
-
-// 0x5ba790's glColor3f of each kind.
-Render::Color FloorNameTint(FloorNameKind kind)
-{
-    switch (kind)
-    {
-    case FloorNameKind::Gold: // Almost every case.
-        return {1.0f, 0.8f, 0.1f, 1.0f};
-    case FloorNameKind::Archangel: // 0x5bb51f, the archangel's weapons.
-        return {1.0f, 0.1f, 1.0f, 1.0f};
-    case FloorNameKind::Excellent: // 0x5bb489.
-        return {0.1f, 1.0f, 0.5f, 1.0f};
-    case FloorNameKind::LevelZero:
-        return {0.7f, 0.7f, 0.7f, 1.0f};
-    case FloorNameKind::LowLevel: // 1 and 2.
-        return {0.9f, 0.9f, 0.9f, 1.0f};
-    case FloorNameKind::MiddleLevel: // 3 and 4.
-        return {1.0f, 0.5f, 0.2f, 1.0f};
-    case FloorNameKind::HighLevel: // 0x5bb50e: 5 and 6, or with options.
-        return {0.4f, 0.7f, 1.0f, 1.0f};
-    case FloorNameKind::White:
-    case FloorNameKind::SetItem: // 0x5bb55e: its letters and background are SetColors.
-        break;
-    }
-    return {1.0f, 1.0f, 1.0f, 1.0f};
-}
 
 Core::Expected<FloorNameView, std::string>
 FloorItemNameOf(Ui::GameHudContext& context, const Kernel::FloorItemState& item, bool atTheItem, FloorNameKind& inForce)

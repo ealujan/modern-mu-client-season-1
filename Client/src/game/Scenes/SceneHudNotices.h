@@ -15,8 +15,7 @@ struct SceneCanvas;
 } // namespace Client::Render::Frame
 
 // The HUD's notices' and the slide banner's documents in the game scene's draw (interface step 6, family 5): their
-// ports show and draw them on the canvas the batch is on, in the batch's colour, after the 2D before them and before
-// what follows.
+// ports show and draw them on the canvas of `hud`, over what came before them and under what follows.
 namespace Client::Scenes
 {
 struct HudNoticePorts

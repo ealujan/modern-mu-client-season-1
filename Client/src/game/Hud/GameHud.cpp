@@ -15,7 +15,7 @@
 #include "Core/Windows1252.h"
 #include "Hud/BarView.h"
 #include "Hud/FriendIconsPorts.h"
-#include "Hud/HeroNoticesBatch.h"
+#include "Hud/HeroNoticesPaint.h"
 #include "Hud/HeroNoticesView.h"
 #include "Hud/ModuleStates.h"
 #include "Tables/ItemRecord.h"

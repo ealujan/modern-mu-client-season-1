@@ -202,7 +202,6 @@ protected:
                                .cellXDepth = hero.cellXAccesses,
                                .cellYDepth = hero.cellYAccesses,
                                .hud = runtime.hud,
-                               .crywolfSandOverlay = runtime.crywolf.sandOverlay,
                                .sound = m_sound,
                                .canvas = m_sprites.ActiveCanvas(),
                                .measure = m_text,
@@ -581,7 +580,6 @@ TEST_P(SecondGuildWindowTest, WithoutTheMarksOrTheTextsTheDrawIsCut)
                            .cellXDepth = Hero().cellXAccesses,
                            .cellYDepth = Hero().cellYAccesses,
                            .hud = m_world->Hud(),
-                           .crywolfSandOverlay = m_world->Crywolf().sandOverlay,
                            .sound = m_sound,
                            .canvas = m_sprites.ActiveCanvas(),
                            .measure = m_text};

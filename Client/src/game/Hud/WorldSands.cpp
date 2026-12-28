@@ -55,7 +55,7 @@ void DrawSmoke(Render::SpriteBatch& sprites, float worldClock, const Color& colo
 }
 } // namespace
 
-void DrawTheSands(Render::SpriteBatch& sprites, const Ui::GameHudContext& context)
+void DrawTheSands(Render::SpriteBatch& sprites, const Ui::GameHudContext& context, std::uint8_t& crywolfSmoke)
 {
     const Render::CanvasScope whole(sprites, Render::Canvas::Stretch);
     const Maps::MapId map = context.world.CurrentMap();
@@ -70,10 +70,10 @@ void DrawTheSands(Render::SpriteBatch& sprites, const Ui::GameHudContext& contex
     else if (map == Maps::CrywolfMap)
     {
         // 0x5a760e: only once per 0x576353c, which turns it off.
-        if (context.crywolfSandOverlay != 1)
+        if (crywolfSmoke != 1)
             return;
         DrawSmoke(sprites, context.worldClock, CrywolfSmoke);
-        context.crywolfSandOverlay = 0;
+        crywolfSmoke = 0;
     }
     else if (map == Maps::CastleSiegeMap && context.world.CastleFlags().siegeActive)
     {

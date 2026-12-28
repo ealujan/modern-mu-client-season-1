@@ -687,7 +687,6 @@ public:
                                                  .cellXDepth = hero.cellXAccesses,
                                                  .cellYDepth = hero.cellYAccesses,
                                                  .hud = m_game.world.Hud(),
-                                                 .crywolfSandOverlay = m_game.world.Crywolf().sandOverlay,
                                                  .sound = sound,
                                                  .canvas = sprites.ActiveCanvas(),
                                                  .measure = text,

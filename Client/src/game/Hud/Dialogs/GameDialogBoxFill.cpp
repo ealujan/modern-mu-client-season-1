@@ -129,15 +129,12 @@ Core::Expected<void, std::string> FillTheAnswers(Fill& fill, std::int32_t y)
     return {};
 }
 
-// 0x632a2b: the event object's box text; without the object, nothing. Devil Square's ranking leaves the hero's own
-// color set.
+// 0x632a2b: the event object's box text; without the object, nothing.
 Core::Expected<void, std::string> FillTheEventText(Fill& fill)
 {
     const auto& event = fill.states.events.eventObject;
     if (!event)
         return {};
-    if (event->kind == Events::EventMapKind::DevilSquare && event->field24 > 0)
-        fill.view.leftKind = "propio";
     return Events::FillTheEventBoxRows(fill.context, *event, fill.view.rows);
 }
 } // namespace

@@ -28,7 +28,6 @@ inline Ui::GameHudContext HudContextOf(Kernel::WorldState& world, Crt::CrtRandom
                               .cellXDepth = hero.cellXAccesses,
                               .cellYDepth = hero.cellYAccesses,
                               .hud = world.Hud(),
-                              .crywolfSandOverlay = world.Crywolf().sandOverlay,
                               .sound = sound,
                               .canvas = sprites.ActiveCanvas(),
                               .measure = text,

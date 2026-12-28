@@ -58,10 +58,8 @@ struct GameHudContext
     std::uint8_t& ownRecordDepth;
     std::uint8_t& cellXDepth;
     std::uint8_t& cellYDepth;
-    // What the HUD writes that lasts from one frame to the next: HudState's globals and 0x576353c (Crywolf's smoke,
-    // which 0x5a7520 turns off after drawing it once).
+    // What the HUD writes that lasts from one frame to the next: HudState's globals.
     Kernel::HudState& hud;
-    std::uint8_t& crywolfSandOverlay;
     // 0x41ed10(id, 0, 0): the sound the main bar asks for (0x22, low life), the CL10 hook.
     std::optional<Audio::SoundId>& sound;
     std::function<void(Audio::SoundId)> soundRequest{};

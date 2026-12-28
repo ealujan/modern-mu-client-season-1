@@ -19,7 +19,7 @@
 
 // The dialogs' documents (interface step 6, family 7), with the panels' dialog's and the /move window's: opened at
 // Enter, closed at Leave, with their ports for the HUD. At the dialogs' stage (0x637696) the open dialog's document is
-// drawn after the batch with the ported 2D before it and before what follows.
+// drawn over what came before it and under what follows.
 namespace Client::Scenes
 {
 namespace

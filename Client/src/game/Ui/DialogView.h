@@ -219,8 +219,6 @@ struct DialogView
     std::vector<DialogRowView> listRows;
     // The list is drawn before the button of this index (its rows are `listRows`, their kind RowKindOf's).
     std::size_t buttonsBeforeList = 0;
-    // The glColor3f the boxes and the questions leave set, as a row's kind; the next piece gets it.
-    std::string leftKind = "normal";
     bool itemShown = false; // 0x633110 draws the dialog item this frame
 };
 

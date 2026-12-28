@@ -112,7 +112,6 @@ protected:
                                .cellXDepth = hero.cellXAccesses,
                                .cellYDepth = hero.cellYAccesses,
                                .hud = runtime.hud,
-                               .crywolfSandOverlay = runtime.crywolf.sandOverlay,
                                .sound = sound,
                                .canvas = sprites.ActiveCanvas(),
                                .measure = text,

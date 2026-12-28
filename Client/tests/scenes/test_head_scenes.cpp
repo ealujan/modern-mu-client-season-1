@@ -189,9 +189,9 @@ TEST_F(HeadGameTest, TheHeadsAreDrawnAtTheirPoints)
     EXPECT_LT(*countdown, *bubble);
 }
 
-// The scene's own port gives the signs' document the batch's colour and blend: with the macro time on and no bubble,
-// the batch reaches the signs opaque (stage 10), and white.
-TEST_F(HeadSignGameTest, TheSignsDrawInTheBlendAndColourOfTheBatch)
+// The scene's own port gives the signs' document the colour and the blend of the HUD's paint: with the macro time on
+// and no bubble, the paint reaches the signs opaque (stage 10), and white.
+TEST_F(HeadSignGameTest, TheSignsDrawInTheBlendAndColourOfThePaint)
 {
     const std::size_t points = m_guiPoints.size();
 

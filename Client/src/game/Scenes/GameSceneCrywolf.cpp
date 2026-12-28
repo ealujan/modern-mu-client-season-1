@@ -19,8 +19,8 @@
 #include <utility>
 
 // Crywolf's documents (interface step 6, family 8): opened at Enter, closed at Leave, with their port for the HUD and
-// their zones for the steps. A piece is shown and drawn at its point of the frame, after the batch with the ported 2D
-// before it and before what follows.
+// their zones for the steps. A piece is shown and drawn at its point of the frame, over what came before it and under
+// what follows.
 namespace Client::Scenes
 {
 namespace
