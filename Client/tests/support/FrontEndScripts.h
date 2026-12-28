@@ -20,7 +20,7 @@ namespace Client::Tests
 inline constexpr Core::PixelSize Wide{1920, 1080};
 
 [[nodiscard]] Ui::Point Middle(const Ui::Rect& rect);
-[[nodiscard]] FrontEndPress PressOf(Gesture gesture, Ui::Point at, std::string note);
+[[nodiscard]] FrontEndPress FrontEndPressOf(Gesture gesture, Ui::Point at, std::string note);
 [[nodiscard]] FrontEndPress Click(Ui::Point at, std::string note);
 [[nodiscard]] FrontEndPress Hover(Ui::Point at, std::string note);
 [[nodiscard]] FrontEndPress Tap(Input::Key key, std::string note);
