@@ -95,6 +95,7 @@ void ResetTheQueue(SlideQueue& queue, FontKind font, std::uint32_t now)
     queue.notice.clear();
     queue.ran = 0.0f;
     queue.journey = 0.0f;
+    queue.measuredOn = {};
 }
 
 // 0x46abf0(repeats, gap, text, kind, speed, color), with the scene and the text already checked.
@@ -319,6 +320,29 @@ Render::PackedColor TheNoticeColor(const SlideBanner& banner, const SlideQueue& 
     return WithAlpha(queue.color, BlinksDim(banner, queue) ? alpha >> 1U : alpha);
 }
 
+// MuRet's: the notice's way on `screen`. When the screen changes in the middle, the letters do too: what is left is
+// measured again, with the front chunk at the width it will be dropped by, and what the notice ran keeps its share, so
+// it goes on from where it was and is out with the game's text.
+void MeasureTheJourney(SlideQueue& queue, const Render::Text::ITextMeasure& measure, Core::PixelSize screen)
+{
+    if (queue.journey > 0.0f && queue.measuredOn == screen)
+        return;
+    queue.measuredOn = screen;
+    if (queue.journey <= 0.0f)
+    {
+        queue.journey = static_cast<float>(measure.Measure(queue.font, queue.text).width);
+        return;
+    }
+    const std::string_view behind =
+        std::string_view(queue.text).substr(std::min<std::size_t>(queue.chunkBytes, queue.text.size()));
+    const float left = static_cast<float>(queue.chunkWidth + measure.Measure(queue.font, behind).width) + queue.scroll;
+    const float share = queue.ran / queue.journey;
+    if (left <= 0.0f || share >= 1.0f)
+        return;
+    queue.journey = left / (1.0f - share);
+    queue.ran = share * queue.journey;
+}
+
 // MuRet's: the share of its way that the notice ran, in hundredths.
 float RunOf(const SlideQueue& queue)
 {
@@ -343,8 +367,7 @@ Core::Expected<void, std::string> FillTheQueue(SlideBanner& banner, SlideQueue& 
     if (goingOut && !forced)
         return {};
     context.dcFont = queue.font;
-    if (queue.journey <= 0.0f)
-        queue.journey = static_cast<float>(context.measure.Measure(queue.font, queue.text).width);
+    MeasureTheJourney(queue, context.measure, screen);
     if (auto dropped = DropTheChunk(queue, context.measure); !dropped.HasValue())
         return dropped;
     if (queue.lineHeight == 0)
