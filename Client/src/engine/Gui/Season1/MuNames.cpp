@@ -92,7 +92,7 @@ void MuNames::OnAttributeChange(const Rml::ElementAttributes& changed)
     }
     if (Changed(changed, "letters"))
     {
-        m_letters = NumberOf(*this, "letters", DefaultLetters);
+        m_letters = ShareOf(*this, "letters", DefaultLetters);
     }
     if (Changed(changed, "fade"))
     {

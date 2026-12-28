@@ -28,6 +28,7 @@
 #include <algorithm>
 #include <array>
 #include <charconv>
+#include <cmath>
 #include <cstddef>
 #include <cstdint>
 #include <format>
@@ -95,6 +96,25 @@ float DpOf(Rml::Element& element, Rml::PropertyId id)
         return 0.0f;
     }
     return property->Get<float>();
+}
+
+// The finite number that `text` is, but for the spaces around it.
+std::optional<float> FiniteNumberIn(std::string_view text)
+{
+    const std::size_t first = text.find_first_not_of(' ');
+    if (first == std::string_view::npos)
+    {
+        return std::nullopt;
+    }
+    const std::string_view digits = text.substr(first, text.find_last_not_of(' ') + 1 - first);
+    const char* const end = digits.data() + digits.size();
+    float number = 0.0f;
+    const auto [next, error] = std::from_chars(digits.data(), end, number);
+    if (error != std::errc{} || next != end || !std::isfinite(number))
+    {
+        return std::nullopt;
+    }
+    return number;
 }
 
 std::optional<Render::Canvas> CanvasNamed(std::string_view name)
@@ -177,16 +197,32 @@ std::vector<float> NumbersOf(std::string_view text)
 
 float NumberOf(const Rml::Element& element, const char* name, float missing)
 {
-    const Rml::String value = element.GetAttribute<Rml::String>(name, "");
-    const std::vector<float> numbers = NumbersOf(value);
-    if (numbers.size() == 1)
+    if (!element.HasAttribute(name))
     {
-        return numbers.front();
+        return missing;
     }
-    if (!value.empty())
+    const Rml::String value = element.GetAttribute<Rml::String>(name, "");
+    const std::optional<float> number = FiniteNumberIn(value);
+    if (!number.has_value())
     {
         WarnAboutAttribute(element, name, value, "a number");
     }
+    return number.value_or(missing);
+}
+
+float ShareOf(const Rml::Element& element, const char* name, float missing)
+{
+    if (!element.HasAttribute(name))
+    {
+        return missing;
+    }
+    const Rml::String value = element.GetAttribute<Rml::String>(name, "");
+    const std::optional<float> share = FiniteNumberIn(value);
+    if (share.has_value() && *share > 0.0f)
+    {
+        return *share;
+    }
+    WarnAboutAttribute(element, name, value, "a number above 0");
     return missing;
 }
 

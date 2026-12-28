@@ -315,7 +315,7 @@ void MuEdit::ReadAttributes(const Rml::ElementAttributes& changed)
     if (Changed(changed, "measure-font"))
         ReadMeasureFont();
     if (Changed(changed, "letters"))
-        m_letters = NumberOf(*this, "letters", 0.0f);
+        m_letters = ShareOf(*this, "letters", 0.0f);
 }
 
 void MuEdit::ReadMeasureFont()
