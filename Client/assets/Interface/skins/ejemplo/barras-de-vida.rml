@@ -1,0 +1,13 @@
+<rml>
+<head>
+    <link type="text/rcss" href="etiquetas.rcss"/>
+</head>
+<!-- `fill` is the lit part of the bar's 50 units. -->
+<body data-model="worldLabels" mu-merge="true">
+<div data-for="bar : lifeBars">
+    <div class="barra" data-style-left="(bar.left / 6.4) + '%'" data-style-top="bar.top + 'dp'">
+        <div class="vida" data-style-width="(bar.fill * 2) + '%'"></div>
+    </div>
+</div>
+</body>
+</rml>

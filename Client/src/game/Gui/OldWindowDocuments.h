@@ -45,7 +45,12 @@ inline constexpr std::string_view OldWindowsContractNotes =
     "  as a number (`listBlink`, `listBackBlink`: the alpha the original's palette makes of it). A text's colour is\n"
     "  data: the colours the original's DC held for that row, not a closed set. The friend icons of the bar live in "
     "this model too (`icons...`): there is no\n"
-    "  separate `friendIcons` section.";
+    "  separate `friendIcons` section.\n"
+    "- The letter's portrait, `carta-retrato`, is drawn after the 3D character, over it. `portraitBlank` (the black "
+    "square\n"
+    "  and the logo) and `portraitHelp` (the help's icon) exclude each other. Its zone `help` is where a click shows "
+    "or\n"
+    "  hides the help, from the portrait's corner; without it the click stays at the original's box.";
 
 // The old windows' documents, in the order of their layers.
 inline constexpr std::array<std::string_view, 10> OldWindowDocumentNames{

@@ -7,6 +7,7 @@
 #include "Hud/GameHud.h"
 #include "Kernel/CharacterAppearance.h"
 #include "Kernel/OwnCharacterRecord.h"
+#include "Kernel/WindowLayouts.h"
 #include "Kernel/WorldEntryResources.h"
 #include "Messenger/LetterPortrait.h"
 #include "Models/Cloth.h"
@@ -22,6 +23,7 @@
 #include "Terrain/TerrainLighting.h"
 #include "Terrain/WorldTerrain.h"
 #include "Tooltips/ItemHelpLevels.h"
+#include "Ui/LetterWindowViews.h"
 #include "Ui/OldWindows.h"
 #include "Ui/PanelRegistry.h"
 #include "support/CharacterScenes.h"
@@ -377,6 +379,13 @@ struct PortraitStage
         draw.characters.effects = &scene.world.Map().effects;
         draw.characters.effectSpawner = &effectSpawner;
         draw.helperModels = &models;
+        // The icon is the document's: the stage only says when it is asked for.
+        draw.showPieces = [this](const Ui::LetterPortraitView& /*view*/) -> std::optional<Kernel::LayoutBox>
+        {
+            if (scene.portraitIcon)
+                scene.portraitIcon();
+            return std::nullopt;
+        };
         const auto resources = Resources();
         for (const auto& part : parts)
         {

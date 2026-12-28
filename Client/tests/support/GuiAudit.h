@@ -14,7 +14,7 @@ namespace Client::Tests
 [[nodiscard]] std::vector<std::string> PortedDrawingAfterTheScene(const RecordedFrame& frame, const TextureNamer& name);
 
 // The same for the front end (the login, the selection and both loading screens), whose target keeps what it drew
-// after the scene's end as vertices, their art named "slot <n>": a line for each quad whose art is neither a background
-// nor a sand of the login or the selection.
+// after the scene's end as vertices, their art named "slot <n>": a line for each quad whose art is not a sand (the
+// backgrounds are drawn before the scene's end).
 [[nodiscard]] std::vector<std::string> PortedDrawingOfTheFrontEnd(std::span<const DrawnVertex> afterTheScene);
 } // namespace Client::Tests

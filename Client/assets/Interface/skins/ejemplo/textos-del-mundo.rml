@@ -1,0 +1,12 @@
+<rml>
+<head>
+    <link type="text/rcss" href="etiquetas.rcss"/>
+</head>
+<!-- Each text is a list of one, on its middle. -->
+<body data-model="worldLabels" mu-merge="true">
+<div data-for="item : texts">
+    <mu-names class="portal" align="center" letters="0.76" fade="0.8"
+              data-attr-labels="'portal&#9;bold&#9;' + item.x + '&#9;' + item.y + '&#9;' + item.text"/>
+</div>
+</body>
+</rml>

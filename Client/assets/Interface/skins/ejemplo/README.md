@@ -3,8 +3,9 @@
 Piel de muestra: rediseña la barra de abajo (`barra.rcss`), las ventanas de amigos, el chat y las cartas
 (`amigos.rcss`), el inventario (`inventario.rcss`), las ventanas del personaje (`personaje.rcss`), de misiones
 (`misiones.rcss`) y de mascota (`mascota.rcss`), la del grupo (`grupo.rcss`), la de comandos (`comandos.rcss`)
-y las del gremio (`gremio.rcss`), y los mensajes del juego (`mensajes.rcss` y `chat.rcss`). Las demás ventanas salen de
-season1.
+y las del gremio (`gremio.rcss`), los mensajes del juego (`mensajes.rcss` y `chat.rcss`) y los textos sobre el mundo:
+los nombres, los globos y los carteles de tienda (`mundo.rcss`), y los objetos del piso y las barras de vida
+(`etiquetas.rcss`). Los números de daño y las demás ventanas salen de season1.
 Las del personaje, de misiones y de mascota van juntas: en tu copia, dejalas o borralas las tres.
 Para hacer la tuya, copiá esta carpeta con otro nombre (`mia`) y probala con `--skin mia`
 (o armá el juego con `-DMU_SKIN=mia`). La guía está en `Client/assets/Interface/README.md`.
@@ -69,6 +70,23 @@ corte: son las líneas `transition` de la hoja. El texto que corre queda con la 
 por las columnas de esa letra; el negro de su franja lo da el juego y se va con ella. Las placas y los dos íconos nuevos
 de los botones salen de `export-mensajes.js`. Las placas son blancas y toman el color de la hoja (`image-color`), menos
 `aviso-placa.png` y `marquesina-borde.png`, que ya vienen con el suyo.
+
+Los textos sobre el mundo son cinco archivos, en dos hojas:
+
+- `globos.rml` y `carteles.rml` (`mundo.rcss`): el nombre sobre una cabeza, lo que dice y su tienda. Un nombre solo va
+  en una placa oscura y suave; con algo dicho o con una tienda, la placa tiene la línea de oro de la piel;
+- `nombres.rml`, `textos-del-mundo.rml` y `barras-de-vida.rml` (`etiquetas.rcss`): los objetos del piso, el monstruo
+  bajo el mouse, los portales de Kalima y la vida de las piedras del asedio.
+
+El juego mide cada texto con su letra, separa las cajas que se pisan y toma el clic en ellas. Por eso cada placa va
+centrada en su caja y tiene el alto de sus renglones; el tamaño de la letra sale de ese alto y crece con la pantalla.
+Para cambiar un color, buscá su `[kind="…"]`: en `mundo.rcss` están el NPC, el héroe, el jugador, los tres asesinos y los
+gremios (`relacion`); en `etiquetas.rcss`, los objetos. El renglón bajo el mouse se prende enseguida y se apaga despacio.
+
+Puede haber cincuenta nombres y todos se mueven con la cámara, así que estas hojas cuidan el costo: placas de color
+liso, sin PNG, sin sombra en la letra y sin esquinas redondas, y `mu-merge="true"` en el `<body>`, que junta lo que
+dibuja el archivo. Una sombra (`font-effect`) o una placa con PNG en cada nombre se notan en los cuadros por segundo. La
+marca del gremio no está sobre la cabeza porque el juego no se la da a estos archivos.
 
 Los íconos de las habilidades de la barra también son de la piel, pintados en oro, en tres atlas de 8 celdas por
 fila y 80 × 112 cada una (4 píxeles por `dp`): `habilidades.png` (habilidades 1 a 56, celda = número − 1),

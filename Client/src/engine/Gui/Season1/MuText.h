@@ -58,7 +58,7 @@
 // `background`, `mode`, `canvas` and the window's units as the older ones do:
 // - `align="end"`: 0x554180's mode 4 (0x5542f0 passes it on): the text ends at the element's left,
 //   Render::Text::EndingAt with the drawer's measure on the canvas's area. An empty text draws nothing.
-// - `left-box="<columns>"`: 0x467060's mode 1, as WindowDrawing::DrawClipped draws it: a box of that many reference
+// - `left-box="<columns>"`: 0x467060's mode 1: a box of that many reference
 //   columns from the element's left (area pixels in a window of them), its background whole, and a text wider than the
 //   box shows its end, from column cx − box. An empty text measures as "0" (0x4670ba).
 // - `clip-left="<x>"`: 0x467060's mode 6. With a negative x the text shifts −x DIB columns (pixels, whatever the unit:

@@ -1,4 +1,3 @@
-#include "support/PortedOldEdit.h"
 #include "support/EventScenes.h"
 
 #include "Actors/Drawing/CharacterDrawing.h"
@@ -52,6 +51,7 @@
 #include "support/GuiParity.h"
 #include "support/GuiScenes.h"
 #include "support/InventoryScenes.h"
+#include "support/PortedOldEdit.h"
 #include "support/RecordingSink.h"
 
 #include <cstdint>

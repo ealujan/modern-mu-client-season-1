@@ -93,6 +93,9 @@ struct Window
     GuiDebugging debugging = GuiDebugging::Offered;
 };
 
+// The body's attribute of a document whose draws are joined (GuiMerge).
+constexpr const char* MergeAttribute = "mu-merge";
+
 // What a window opened from memory shows when its skin does not bring its document: nothing, and no zone. Its body
 // passes the mouse, as a set's documents do.
 constexpr std::string_view EmptyDocument = "<rml><body style=\"pointer-events: none\"></body></rml>";
@@ -298,6 +301,7 @@ struct GuiHost::State
     // RmlUi's context hovers nothing until the mouse moves on it: a window that comes under a still mouse (opened,
     // reopened, moved) gets the mouse where it is, so the next press or wheel is its own.
     void PointAt(Rml::Context& context, const Render::CanvasTransform& canvas) const;
+    // With what was kept of its joined draws.
     void ForgetTextures(WindowId id);
     // Before a load: the style sheets, the templates and the skin art that did not load, so the document reads them
     // again. It reads all its files then, also those another window read first (OpenFiles), and art still missing is
@@ -399,6 +403,7 @@ void GuiHost::State::PointAt(Rml::Context& context, const Render::CanvasTransfor
 
 void GuiHost::State::ForgetTextures(WindowId id)
 {
+    render.ForgetTheMerge(id);
     for (const std::string& source : render.TakeSources(id))
     {
         Rml::ReleaseTexture(source, &render);
@@ -838,6 +843,10 @@ void GuiHost::Render(WindowId window, const Render::CanvasTransform& canvas, Ren
         m_state->Place(*open, canvas);
     }
     open->zones.WindowDrawn();
+    if (open->document->HasAttribute(MergeAttribute))
+    {
+        m_state->render.MergeTheDraws();
+    }
     open->context->Render();
     m_state->render.Leave();
 }

@@ -4,9 +4,8 @@
 #include "Render/TextureSlot.h"
 #include "Render/SpriteVertex.h"
 
-// The game HUD's shared primitives (06 § HUD y ventanas, CL8 milestone 2): the FontTest digits' slot (0x6218f0), the
-// small gauges (0x5a6af0) and the framed help that shows on hover (0x554340). All in 640 × 480 and with the GL state
-// they leave, as in the original.
+// The game HUD's shared primitives (06 § HUD y ventanas, CL8 milestone 2): the FontTest digits' slot (0x6218f0) and
+// the small gauges (0x5a6af0). All in 640 × 480 and with the GL state they leave, as in the original.
 namespace Client::Ui
 {
 // Interface\FontTest.tga, the digits' atlas (Assets::DamageTextureSet): 16 columns of 16 pixels in a 32-pixel row of
