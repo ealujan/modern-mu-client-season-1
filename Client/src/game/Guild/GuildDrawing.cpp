@@ -58,8 +58,6 @@ namespace
 {
 using Render::BlendMode;
 using Render::Text::FontKind;
-using Ui::WindowDrawing::DrawText;
-using Ui::WindowDrawing::Quad;
 using Ui::WindowDrawing::SelectFont;
 
 // 0x5a764e..0x5a7653.
