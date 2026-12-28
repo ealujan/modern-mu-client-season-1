@@ -8,6 +8,7 @@
 <div id="entrada" data-if="boxShown">
     <div class="entrada-panel"></div>
     <div class="entrada-borde"></div>
+    <div class="entrada-canal"></div>
 </div>
 <div data-if="fieldsShown">
     <div class="entrada-pozo" id="pozo-mensaje"></div>
@@ -35,12 +36,12 @@
 </div>
 <!-- The other places' names, with the whisper field chosen, each at its top. -->
 <div data-for="name : names">
-    <div>
+    <div class="entrada-fila">
         <div class="entrada-nombre" data-style-top="name.top + 'dp'">{{name.name}}</div>
     </div>
 </div>
-<!-- F3, the whisper mode. -->
-<div id="modo-susurro" data-if="boxShown &amp;&amp; whisperMode">
+<!-- F3, the whisper mode: the game takes its click with the mode off too. -->
+<div id="modo-susurro" data-if="boxShown" data-class-encendido="whisperMode">
     <img src="sobre.png"/>
 </div>
 </body>

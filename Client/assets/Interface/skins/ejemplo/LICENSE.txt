@@ -345,12 +345,3 @@ menu-grupo.png, menu-personaje.png, menu-inventario.png and menu-comandos.png ar
 menu-*-dorado.png are the same, lightened by a script.
 
 They carry no third party's art.
-
------------------------------------------------------------
------------------------------------------------------------
----    Mouse cursor                                     ---
------------------------------------------------------------
------------------------------------------------------------
-
-cursor.png is drawn, not painted: a script of this project shades it from outlines of its own
-(docs/superpowers/mockups/skin-ejemplo/cursor.py). It carries no third party's art, nor the game's.

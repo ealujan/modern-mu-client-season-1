@@ -4,8 +4,8 @@ Piel de muestra: rediseña la barra de abajo (`barra.rcss`), las ventanas de ami
 (`amigos.rcss`), el inventario (`inventario.rcss`), las ventanas del personaje (`personaje.rcss`), de misiones
 (`misiones.rcss`) y de mascota (`mascota.rcss`), la del grupo (`grupo.rcss`), la de comandos (`comandos.rcss`)
 y las del gremio (`gremio.rcss`), los mensajes del juego (`mensajes.rcss` y `chat.rcss`) y los textos sobre el mundo:
-los nombres, los globos y los carteles de tienda (`mundo.rcss`), los objetos del piso y las barras de vida
-(`etiquetas.rcss`), y el cursor del mouse (`cursor.rcss`). Los números de daño y las demás ventanas salen de season1.
+los nombres, los globos y los carteles de tienda (`mundo.rcss`), y los objetos del piso y las barras de vida
+(`etiquetas.rcss`). Los números de daño y las demás ventanas salen de season1.
 Las del personaje, de misiones y de mascota van juntas: en tu copia, dejalas o borralas las tres.
 Para hacer la tuya, copiá esta carpeta con otro nombre (`mia`) y probala con `--skin mia`
 (o armá el juego con `-DMU_SKIN=mia`). La guía está en `Client/assets/Interface/README.md`.
@@ -55,13 +55,16 @@ línea "Fecha de creación del gremio" no está, porque el juego la escribe sin 
 (`gremio-emblema.png`) sale de `export-grupo.js`. Los puntos de la guerra van con la letra del juego: cuelgan del borde
 de arriba de la pantalla, y eso lo hacen solo los elementos `mu-img` y `mu-text`.
 
-Los mensajes del juego y la entrada del chat son cinco archivos. Los cuatro primeros comparten `mensajes.rcss`:
+Los mensajes del juego y la entrada del chat son cinco archivos. Los cuatro primeros comparten `mensajes.rcss`, y el
+registro y la entrada, además, `chat.rcss`:
 
 - `chat.rml`, el registro del chat. Jugando está fuera de su ventana y se ven solo sus renglones, a la izquierda: ahí
   salen el "Lorencia Bienvenido" y todo lo demás. En su ventana tiene marco, barra y tres botones (`chat.rcss`);
 - `mensajes.rml`, los mismos renglones en lo alto de la pantalla, con el registro en su ventana o antes de entrar;
-- `chat-entrada.rml`, lo que se escribe, sobre la barra: el panel, un hueco por campo, los nombres de susurro y la
-  marca del modo susurro (F3). El texto, el cursor y la selección son del juego, así que van con su letra;
+- `chat-entrada.rml`, lo que se escribe, sobre la barra: el panel, un hueco por campo, los nombres de susurro y el
+  botón del modo susurro (F3), con el sobre dorado si está encendido y apagado si no. Los huecos terminan arriba de la
+  experiencia, que la barra dibuja después y pasa por su canal. El texto, el cursor y la selección son del juego, así
+  que van con su letra;
 - `avisos-centro.rml`, los avisos del centro, juntos en una sola placa;
 - `marquesina.rml`, el texto que corre sobre la barra (`marquesina.rcss`).
 
@@ -70,7 +73,8 @@ gremio y charla. Para cambiar un color, buscá su `[kind="…"]` en `mensajes.rc
 que la rodea y el del texto. El alto de un renglón (13 `dp`) y su lugar los pone el juego, y el clic derecho sobre un
 renglón vale en el ancho que midió desde el borde de la pantalla: por eso el texto empieza a solo 7 `dp` de ahí. El
 renglón que está bajo el mouse se prende enseguida y se apaga despacio, y un aviso que titila pasa de un oro al otro sin
-corte: son las líneas `transition` de la hoja. Las placas y los dos íconos nuevos de los botones salen de
+corte: son las líneas `transition` de la hoja. Los colores que dicen el tipo no llevan ninguna, porque un renglón que
+sube toma el elemento del que estaba ahí. Las placas y los dos íconos nuevos de los botones salen de
 `export-mensajes.js`. Las placas son blancas y toman el color de la hoja (`image-color`), menos `aviso-placa.png`, que
 ya viene con el suyo.
 
@@ -93,6 +97,8 @@ Los textos sobre el mundo son cinco archivos, en dos hojas:
 
 El juego mide cada texto con su letra, separa las cajas que se pisan y toma el clic en ellas. Por eso cada placa va
 centrada en su caja y tiene el alto de sus renglones; el tamaño de la letra sale de ese alto y crece con la pantalla.
+Cerca de un borde el globo se frena entero adentro y arriba de la barra, y pierde la punta porque ya no está sobre su
+dueño.
 Para cambiar un color, buscá su `[kind="…"]`: en `mundo.rcss` están el NPC, el héroe, el jugador, los tres asesinos y los
 gremios (`relacion`); en `etiquetas.rcss`, los objetos. El renglón bajo el mouse se prende enseguida y se apaga despacio.
 
@@ -100,26 +106,6 @@ Puede haber cincuenta nombres y todos se mueven con la cámara, así que estas h
 liso, sin PNG, sin sombra en la letra y sin esquinas redondas, y `mu-merge="true"` en el `<body>`, que junta lo que
 dibuja el archivo. Una sombra (`font-effect`) o una placa con PNG en cada nombre se notan en los cuadros por segundo. La
 marca del gremio no está sobre la cabeza porque el juego no se la da a estos archivos.
-
-El cursor (`cursor.rml` y `cursor.rcss`) es una familia de piezas forjadas con una misma brasa, que cuenta lo que pasa:
-
-| Tipo | Dibujo |
-| --- | --- |
-| `normal` | una hoja corta de acero con filo de oro; dos garras sostienen la brasa, como las gemas de la barra |
-| `apretado` | la hoja se hunde y la brasa se enciende |
-| `no-mover` | la brasa apagada, detrás de un aro con barra |
-| `recoger` | un guantelete que cierra sus garras |
-| `hablar` | una placa con tres cuentas que se encienden por turno, en los seis cuadros del juego |
-| `atacar`, `atacar-asedio` | una espada y una alabarda, con el filo al rojo |
-| `apoyarse`, `sentarse`, `comandos` | una hoja chica y, al lado, alguien contra una columna, alguien sentado o el jugador que vas a elegir |
-| `reparar`, `reparar-girado`, `reparar-derecho` | un martillo recién salido del fuego: quieto, en el golpe y levantado |
-
-Los dibujos están todos en `cursor.png`, en celdas de 32 × 32 `dp` (128 píxeles): el nombre del tipo es el del pedazo
-(`cursor-atacar`), y `hablar` tiene uno por cuadro (`cursor-hablar0` a `cursor-hablar5`). El clic va a la punta, que en
-todas las celdas está a 7 `dp` del borde izquierdo y a 7 del de arriba: el `margin` de `cursor.rcss` la pone sobre el
-mouse. Si cambiás un dibujo, dejá su punta ahí. El cursor no lleva ninguna `transition`: tiene que estar donde está el
-mouse en el mismo cuadro. La hoja sale de `python docs/superpowers/mockups/skin-ejemplo/cursor.py <tu piel>` (Pillow,
-numpy y scipy), que dibuja cada pieza desde su contorno.
 
 Los íconos de las habilidades de la barra también son de la piel, pintados en oro, en tres atlas de 8 celdas por
 fila y 80 × 112 cada una (4 píxeles por `dp`): `habilidades.png` (habilidades 1 a 56, celda = número − 1),
@@ -150,7 +136,7 @@ Los cuatro íconos del menú (`menu-grupo.png`, `menu-personaje.png`, `menu-inve
 11 × 11 `dp` y ya vienen en oro. Con el mouse encima o con su ventana abierta se dibuja arriba la versión más clara
 (`menu-*-dorado.png`), que sale del mismo `barras.py`.
 
-Letras: LatoLatin, SIL OFL 1.1 (ver `LICENSE.txt`). Salvo las barras, los íconos del menú y el cursor, los demás PNG son dibujados para esta piel con
+Letras: LatoLatin, SIL OFL 1.1 (ver `LICENSE.txt`). Salvo las barras y los íconos del menú, los demás PNG son dibujados para esta piel con
 `docs/superpowers/mockups/skin-ejemplo/export.js`; los del inventario están en `export-inventario.js`.
 Lo que se ve en cada caja vacía del equipo (`inventario-espada.png`, `inventario-casco.png` y las otras nueve) no es un dibujo:
 es la silueta de un objeto del juego, sacada de cómo lo dibuja el cliente, a 4 píxeles por `dp`.
