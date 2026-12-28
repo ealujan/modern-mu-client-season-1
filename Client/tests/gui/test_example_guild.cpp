@@ -14,6 +14,7 @@
 #include "gui/support/ExampleArt.h"
 #include "gui/support/ExampleSkin.h"
 #include "gui/support/ExampleWindow.h"
+#include "support/BarArt.h"
 #include "support/GoldenDir.h"
 #include "support/GuiParity.h"
 #include "support/GuiScenes.h"
@@ -436,6 +437,46 @@ TEST_F(ExampleGuildTest, NoTextLeavesTheWindowNorIsCutNorIsOverAnother)
         SCOPED_TRACE(percent);
         const Tests::ScopedInterfaceScale scale(percent);
         expectWhole(FullHdScreen);
+    }
+}
+
+// The war's rows hang from the screen's top edge, in the skin's letters: two names of other widths start one under the
+// other, and so do the scores.
+TEST_F(ExampleGuildTest, TheWarsScoresAndNamesAreInTwoColumnsAtTheScreensTop)
+{
+    constexpr float FirstTop = 4.0f;
+    constexpr float RowsApart = 15.0f;
+    constexpr float RowHeight = 13.0f;
+    constexpr float FromScoreToName = 17.0f;
+    const auto war = [](GuildScene& scene)
+    {
+        TheWidestWar(scene);
+        Tests::PutGuildText(scene.Guild().rival, "iii");
+        scene.world.States().events.battleScores = Kernel::BattleScores{.ours = 255, .theirs = 1};
+    };
+    for (const Core::PixelSize screen : Tests::GuildScreens)
+    {
+        SCOPED_TRACE(screen.width);
+        Tests::GuildDocuments windows(screen, nullptr, std::string(Example));
+        ASSERT_TRUE(windows.Opened());
+        static_cast<void>(Draw(windows, war, GuildPiece::War));
+        const Render::CanvasTransform top = Tests::CanvasFor(screen, Render::Canvas::HudTop);
+        const DrawnWindow drawn =
+            ReadTheList(windows.documents, top, {}, m_exampleArt, Render::FirstGuildMarkTextureSlot.value,
+                        Render::FirstGuiImageTextureSlot.value);
+
+        ASSERT_EQ(drawn.texts.size(), 4u);
+        for (std::size_t text = 0; text < drawn.texts.size(); ++text)
+        {
+            SCOPED_TRACE(text);
+            const Box& box = drawn.texts[text].box;
+            EXPECT_FALSE(Tests::IsGuiText(*drawn.texts[text].texture));
+            const float rowTop = FirstTop + static_cast<float>(text / 2) * RowsApart;
+            EXPECT_GE(box.top, rowTop - HalfAPixel);
+            EXPECT_LE(box.bottom, rowTop + RowHeight);
+            const float score = drawn.texts[0].box.left;
+            EXPECT_NEAR(box.left, text % 2 == 0 ? score : score + FromScoreToName, 1.5f);
+        }
     }
 }
 
