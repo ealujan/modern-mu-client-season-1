@@ -313,11 +313,12 @@ TEST_P(ExampleCursorTest, EveryKindIsDrawnWithTheExamplesFilesAlone)
     Tests::ExpectNoWarning(Documents().skinned.sink);
 }
 
-// Told apart in one glance: a kind changes a good part of what another draws, and a frame of the talk its beads.
+// Told apart in one glance: a kind changes more of what another draws than the same picture a pixel away would, which
+// is up to half of it, and a frame of the talk changes its beads.
 TEST_P(ExampleCursorTest, EachKindAndEachFrameDrawsSomethingOfItsOwn)
 {
-    constexpr float KindShare = 0.3f;
-    constexpr float FrameShare = 0.01f;
+    constexpr float KindShare = 0.55f;
+    constexpr float FrameShare = 0.02f;
     const std::vector<NamedView> views = EveryView(Screen());
     std::vector<DrawnCursor> drawn;
     for (const NamedView& one : views)
