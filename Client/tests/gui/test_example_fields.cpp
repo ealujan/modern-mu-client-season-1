@@ -35,6 +35,7 @@
 
 #include <algorithm>
 #include <array>
+#include <cmath>
 #include <cstddef>
 #include <cstdint>
 #include <filesystem>
@@ -110,6 +111,23 @@ struct DrawnField
     }
 };
 
+// The skin's single-line fields, but for the guild's name, which is short.
+enum class Field : std::uint8_t
+{
+    Message,
+    Whisper,
+    Talk,
+    Receiver,
+    Subject,
+    Friend,
+};
+constexpr std::array<std::pair<Field, std::string_view>, 6> SingleLines{{{Field::Message, "message"},
+                                                                         {Field::Whisper, "whisper"},
+                                                                         {Field::Talk, "talk"},
+                                                                         {Field::Receiver, "receiver"},
+                                                                         {Field::Subject, "subject"},
+                                                                         {Field::Friend, "friend"}}};
+
 class FieldsOnScreen
 {
 public:
@@ -143,6 +161,43 @@ public:
         return Read(BoxOf(Ui::ChatMessageBox));
     }
 
+    // The window of `field`, which shows `edit`.
+    [[nodiscard]] DrawnWindow WindowOf(Field field, const EditView& edit)
+    {
+        Chat::ChatViews chat;
+        Ui::ChatWindowView talk;
+        Ui::LetterWriteView letter;
+        Ui::AddFriendBoxView box;
+        Ui::OldEdit place;
+        place.base.x = 60;
+        place.base.y = 90;
+        place.base.width = 120;
+        place.base.height = 14;
+        const Ui::EditFieldView old{.shown = true, .focused = true, .edit = edit, .bar = std::nullopt, .field = &place};
+        switch (field)
+        {
+        case Field::Message:
+            chat.input.message = edit;
+            return ChatWindowOf(chat);
+        case Field::Whisper:
+            chat.input.whisper = edit;
+            return ChatWindowOf(chat);
+        case Field::Talk:
+            talk.field = old;
+            return OldWindowOf(Ui::OldWindowKind::ChatWindow, talk);
+        case Field::Receiver:
+            letter.to = old;
+            return OldWindowOf(Ui::OldWindowKind::LetterWriteWindow, letter);
+        case Field::Subject:
+            letter.subject = old;
+            return OldWindowOf(Ui::OldWindowKind::LetterWriteWindow, letter);
+        case Field::Friend:
+            box.field = old;
+            return OldWindowOf(Ui::OldWindowKind::AddFriendBox, box);
+        }
+        return {};
+    }
+
     // The body of a letter being written, `edit`, whose rows `body` has.
     [[nodiscard]] DrawnField Body(const Ui::OldEdit& edit, const EditView& body)
     {
@@ -168,6 +223,25 @@ public:
     }
 
 private:
+    [[nodiscard]] DrawnWindow ChatWindowOf(Chat::ChatViews& views)
+    {
+        views.input.boxShown = true;
+        views.input.fieldsShown = true;
+        m_chat->Show(Chat::ChatLayer::Input, views, m_hud);
+        m_documents.list.ClearCommands();
+        m_chat->Draw(Chat::ChatLayer::Input, m_hud, m_documents.list);
+        return ReadTheList(m_documents, m_hud, {}, m_art);
+    }
+
+    [[nodiscard]] DrawnWindow OldWindowOf(Ui::OldWindowKind kind, Ui::OldWindowContent content)
+    {
+        const Ui::OldWindowView view{.kind = kind, .frame = {}, .content = std::move(content)};
+        m_windows->Show(view, m_hud);
+        m_documents.list.ClearCommands();
+        m_windows->Draw(kind, m_hud, m_documents.list);
+        return ReadTheList(m_documents, m_hud, {}, m_art);
+    }
+
     // What the documents' list has around `field`.
     [[nodiscard]] DrawnField Read(const Box& field)
     {
@@ -263,7 +337,10 @@ TEST(ExampleFieldsTest, TheCaretAndTheSelectionAreMeasuredInTheSkinsLetters)
 TEST(ExampleFieldsTest, ALongTextRunsSoThatTheCaretIsInSight)
 {
     constexpr int Length = 60;
-    const Box field = BoxOf(Ui::ChatMessageBox);
+    // The text stops short of the game's field, whose edge the well is drawn on.
+    constexpr float RoomAtTheEnd = 2.0f;
+    Box field = BoxOf(Ui::ChatMessageBox);
+    field.right -= RoomAtTheEnd;
     for (const char letter : {'W', 'i'})
     {
         const std::string text(static_cast<std::size_t>(letter == 'W' ? Length : 4 * Length), letter);
@@ -296,6 +373,48 @@ TEST(ExampleFieldsTest, ALongTextRunsSoThatTheCaretIsInSight)
             const DrawnField drawn = fields.Message(Typed("Wi", 2));
             ASSERT_EQ(drawn.letters.size(), 1u);
             EXPECT_NEAR(drawn.letters.front().box.left, field.left, fields.Pixels(3.0f));
+        }
+    }
+}
+
+// Each field's text ends inside the well that the skin draws around it, with some room before its edge.
+TEST(ExampleFieldsTest, ALongTextAndItsCaretEndInsideTheirWell)
+{
+    constexpr int Length = 60;
+    constexpr float Room = 1.0f;
+    constexpr float RoomAtTheStart = 0.5f;
+    constexpr float CaretsRed = 0xf0 / 255.0f;
+    constexpr float CaretsGreen = 0xd3 / 255.0f;
+    const std::string text(static_cast<std::size_t>(Length), 'W');
+    for (const Core::PixelSize screen : Screens)
+    {
+        FieldsOnScreen fields(screen);
+        ASSERT_TRUE(fields.Opened());
+        for (const auto& [field, name] : SingleLines)
+        {
+            SCOPED_TRACE(std::format("{} {}", name, screen.width));
+            const DrawnWindow drawn = fields.WindowOf(field, Typed(text, Length));
+            const auto letters = std::ranges::max_element(drawn.texts, {}, &DrawnPiece::glyphs);
+            ASSERT_NE(letters, drawn.texts.end());
+            const auto caret = std::ranges::find_if(
+                drawn.flats, [](const DrawnPiece& flat)
+                { return std::abs(flat.color.r - CaretsRed) < 0.01f && std::abs(flat.color.g - CaretsGreen) < 0.01f; });
+            ASSERT_NE(caret, drawn.flats.end());
+            // The well is the smallest art under the text's start.
+            const Box start{letters->seen.left, MiddleOf(letters->seen).y, letters->seen.left + 1.0f,
+                            MiddleOf(letters->seen).y + 1.0f};
+            const DrawnPiece* well = nullptr;
+            for (const DrawnPiece& art : drawn.art)
+            {
+                if (IsInside(start, art.box, 0.0f) && (well == nullptr || art.box.Width() < well->box.Width()))
+                    well = &art;
+            }
+            ASSERT_NE(well, nullptr);
+            EXPECT_GE(letters->seen.left, well->box.left + RoomAtTheStart);
+            EXPECT_LE(letters->seen.right, well->box.right - Room);
+            EXPECT_LE(caret->box.right, well->box.right - Room);
+            EXPECT_GE(caret->box.top, well->box.top);
+            EXPECT_LE(caret->box.bottom, well->box.bottom);
         }
     }
 }
