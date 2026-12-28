@@ -1,0 +1,19 @@
+<rml>
+<head>
+    <link type="text/rcss" href="grupo.rcss"/>
+</head>
+<body data-model="party">
+<!-- The life over each member's head, where the game puts it, and its number under the mouse. The items read `bar` one
+     element below their data-for. -->
+<div data-if="lifeShown">
+    <div data-for="bar : bars">
+        <div class="cabeza" data-style-left="bar.left + 'dp'" data-style-top="bar.top + 'dp'">
+            <div class="cabeza-fondo"></div>
+            <img class="cabeza-relleno" data-if="bar.tenths > 0" src="mascota-vida.png"
+                 data-style-width="((bar.tenths > 10 ? 10 : bar.tenths) * 3.9) + 'dp'"/>
+            <div class="letra cabeza-texto" data-if="bar.hovered">{{bar.text}}</div>
+        </div>
+    </div>
+</div>
+</body>
+</rml>
