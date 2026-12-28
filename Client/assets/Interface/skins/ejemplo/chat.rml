@@ -41,7 +41,8 @@
      data-style-height="(height > 2 ? height - 2 : 1) + 'dp'" style="width: 33dp; height: 1dp;"></div>
 <!-- The rows, each at its top, and the filter's title under them. The items read `row` one element below their
      data-for. -->
-<div class="renglones" data-class-en-ventana="framed" data-style-left="(x + 10) + 'dp'">
+<div class="renglones" data-class-en-ventana="framed" data-class-sin-placa="framed && backgroundAlpha > 0.5"
+     data-style-left="(x + 10) + 'dp'">
     <div class="renglones" data-for="row : rows">
         <div class="mensaje" data-attr-kind="row.name != '' ? row.nameKind : row.textKind" data-class-elegida="row.blinking"
              data-style-top="row.top + 'dp'">
