@@ -3,6 +3,7 @@
 #include "Gui/GuiContext.h"
 #include "Gui/Season1/BatchGeometry.h"
 #include "Gui/Season1/ElementTextDrawer.h"
+#include "Gui/Season1/LabelList.h"
 #include "Gui/Season1/Season1Attributes.h"
 #include "Gui/Season1/Season1Services.h"
 #include "Render/CanvasTransform.h"
@@ -11,7 +12,6 @@
 #include "Render/PackedColor.h"
 #include "Render/SpriteBatch.h"
 #include "Render/SpriteVertex.h"
-#include "Render/Text/FontSet.h"
 #include "Render/Text/TextCache.h"
 #include "Render/Text/TextStyle.h"
 
@@ -21,9 +21,7 @@
 #include <RmlUi/Core/Types.h>
 
 #include <algorithm>
-#include <array>
 #include <cmath>
-#include <cstddef>
 #include <optional>
 #include <string>
 #include <string_view>
@@ -34,9 +32,6 @@ namespace Client::Gui
 {
 namespace
 {
-// kind, font, left, top and text.
-constexpr std::size_t LabelFields = 5;
-
 // A kind's look: its child's, or the element's own.
 struct KindStyle
 {
@@ -44,24 +39,6 @@ struct KindStyle
     Render::Color tint{};
     Render::Text::TextColors colors;
 };
-
-// The line's fields, apart by tabs; none if they are not five.
-std::optional<std::array<std::string_view, LabelFields>> FieldsOf(std::string_view line)
-{
-    std::array<std::string_view, LabelFields> fields;
-    for (std::size_t at = 0; at + 1 < LabelFields; ++at)
-    {
-        const std::size_t tab = line.find('\t');
-        if (tab == std::string_view::npos)
-        {
-            return std::nullopt;
-        }
-        fields[at] = line.substr(0, tab);
-        line.remove_prefix(tab + 1);
-    }
-    fields.back() = line;
-    return fields;
-}
 
 // The element's own look first, for a kind with no child, and then each child's.
 std::vector<KindStyle> StylesOf(Rml::Element& element, const Render::Text::TextColors& attributes)
@@ -170,31 +147,15 @@ void MuLabels::ReadCache()
 void MuLabels::ReadLabels()
 {
     m_labels.clear();
-    const Rml::String all = GetAttribute<Rml::String>("labels", "");
-    std::string_view rest = all;
-    while (!rest.empty())
+    for (const ListedLabel& label : LabelsOf(*this).value_or(std::vector<ListedLabel>{}))
     {
-        const std::size_t end = std::min(rest.find('\n'), rest.size());
-        const std::string_view line = rest.substr(0, end);
-        rest.remove_prefix(std::min(end + 1, rest.size()));
-        const auto fields = FieldsOf(line);
-        const std::vector<float> place = fields.has_value()
-                                             ? NumbersOf(std::string((*fields)[2]) + ' ' + std::string((*fields)[3]))
-                                             : std::vector<float>{};
-        const std::optional<Render::Text::FontKind> font = fields.has_value() ? FontNamed((*fields)[1]) : std::nullopt;
-        if (place.size() != 2 || !font.has_value())
-        {
-            WarnAboutAttribute(*this, "labels", line, "kind, font, left, top and text, apart by tabs");
-            m_labels.clear();
-            return;
-        }
-        std::optional<std::string> text = Windows1252Of(*this, Rml::String((*fields)[4]));
+        std::optional<std::string> text = Windows1252Of(*this, label.text);
         if (text.has_value())
         {
-            m_labels.push_back({.kind = std::string((*fields)[0]),
-                                .font = *font,
-                                .left = place[0],
-                                .top = place[1],
+            m_labels.push_back({.kind = label.kind,
+                                .font = label.font,
+                                .left = label.left,
+                                .top = label.top,
                                 .text = std::move(*text)});
         }
     }

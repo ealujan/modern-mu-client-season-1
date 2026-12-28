@@ -1,0 +1,55 @@
+/*
+ * The example skin's labels over the world: nombres.rml, the names of what lies on the floor and of the monster under
+ * the mouse, textos-del-mundo.rml, the Kalima gates' names, and barras-de-vida.rml, the siege stones' lives. The game
+ * gives every place in the reference's units, 640 across and 480 down; a <mu-names> reads them as they are, and a
+ * native element takes its left and its width as a share of the screen. The documents take no input.
+ */
+@font-face {
+    font-family: "BarraEjemplo";
+    src: "letra.ttf";
+    font-weight: normal;
+}
+@font-face {
+    font-family: "BarraEjemplo";
+    src: "letra-negrita.ttf";
+    font-weight: bold;
+}
+
+@spritesheet vida { src: mascota-vida.png; resolution: 4x; vida: 0px 0px 16px 40px; }
+
+body {
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    font-family: BarraEjemplo;
+    font-weight: normal;
+}
+
+div { display: block; }
+mu-names { display: block; position: absolute; left: 0dp; top: 0dp; }
+
+/* What lies on the floor, by kind: the game's colors, softer. */
+.piso { color: #fff6e0; }
+.piso span { background-color: #0c0d0fd0; }
+.piso [kind="dorado"] { color: #f5cf5a; }
+.piso [kind="arcangel"] { color: #f07af0; }
+.piso [kind="excelente"] { color: #5fe89a; }
+.piso [kind="nivel-0"] { color: #bdb6a8; }
+.piso [kind="nivel-bajo"] { color: #ccd5dd; }
+.piso [kind="nivel-medio"] { color: #ff9a55; }
+.piso [kind="nivel-alto"] { color: #7db8ff; }
+.piso span[kind="conjunto"] { color: #8dff78; background-color: #2a2f86e0; }
+
+/* The monster under the mouse, at the screen's top, and a gate's name: a dark red plate. */
+.monstruo, .portal { color: #ffe6c8; background-color: #4a120ecc; }
+
+/* A stone's life, from its frame's corner: a thin trough with the skin's gold line, and its red. */
+.barra {
+    position: absolute;
+    box-sizing: border-box;
+    width: 8.4375%;
+    height: 5dp;
+    background-color: #0c0d0fd8;
+    border: 1px #7d6636;
+}
+.vida { height: 100%; decorator: image(vida); }

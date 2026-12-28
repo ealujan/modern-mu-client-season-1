@@ -1,10 +1,10 @@
 /*
- * The example skin's texts over the world: globos.rml, the names and the balloons over the heads, carteles.rml, the
- * personal shops' signs, and barras-de-vida.rml, the siege stones' lives. In globos.rml and carteles.rml one dp is a
- * pixel and the size of everything follows the game's rows (`em`), which grow with the screen. The game places each
- * head and keeps the right click on the box it measured: a plate is centred on that box and no taller than its rows.
- * The documents take no input. There may be fifty heads on the screen and all move in every frame, so a plate is of flat
- * colors, without a picture, a shadow or a round corner, and each document joins what it draws (mu-merge).
+ * The example skin's texts over the heads: globos.rml, the names and the balloons, and carteles.rml, the personal shops'
+ * signs. One dp is a pixel and the size of everything follows the game's rows (`em`), which grow with the screen. The
+ * game places each head and keeps the right click on the box it measured: a plate is centred on that box and no taller
+ * than its rows. The documents take no input. There may be fifty heads on the screen and all move in every frame, so a
+ * plate is of flat colors, without a picture, a shadow or a round corner, and each document joins what it draws
+ * (mu-merge).
  */
 @font-face {
     font-family: "BarraEjemplo";
@@ -19,7 +19,6 @@
 
 /* The balloon's tail: the friends' help's. */
 @spritesheet cola { src: punta.png; resolution: 4x; cola: 0px 0px 32px 20px; }
-@spritesheet vida { src: mascota-vida.png; resolution: 4x; vida: 0px 0px 16px 40px; }
 
 body {
     width: 100%;
