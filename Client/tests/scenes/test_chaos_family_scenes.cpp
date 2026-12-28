@@ -20,7 +20,6 @@
 #include "Ui/Widget.h"
 #include "Warehouse/KeypadView.h"
 #include "Warehouse/WarehouseKeypad.h"
-#include "Render/TextureSlot.h"
 #include "support/GoldenDir.h"
 #include "support/GuiParity.h"
 #include "support/GuiScenes.h"
