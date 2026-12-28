@@ -603,6 +603,7 @@ void NoticeScene::DrawCrywolf(int frames, std::uint32_t elapsed)
     for (int frame = 0; frame < frames; ++frame)
     {
         canvas.sprites.Begin({1024, 768});
+        context.canvas = canvas.sprites.ActiveCanvas();
         const auto drawn = Events::Crywolf::DrawTheCrywolfInterface(context, world.States().events);
         ASSERT_TRUE(drawn.HasValue()) << drawn.Error();
     }

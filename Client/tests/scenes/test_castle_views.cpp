@@ -64,6 +64,7 @@ struct FillFrame
         : context(Client::Tests::HudContextOf(world, random, sound, sprites, drawer))
     {
         sprites.Begin({1024, 768});
+        context.canvas = sprites.ActiveCanvas();
         context.texts = &texts;
     }
 
