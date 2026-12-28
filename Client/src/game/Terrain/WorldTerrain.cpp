@@ -394,6 +394,16 @@ std::vector<WorldTileTexture> TarkanObjectTextures(std::uint8_t map)
             {"Object9\\Impack03.jpg", 0x716, Clamp, true}};
 }
 
+std::vector<WorldTileTexture> SmokeTextures(std::uint8_t map)
+{
+    constexpr std::uint8_t SiegeMap = Maps::LowByte(Maps::CastleSiegeMap);
+    constexpr std::uint8_t CrywolfMap = Maps::LowByte(Maps::CrywolfMap);
+    if (map != SiegeMap && map != CrywolfMap)
+        return {};
+    constexpr Data::Textures::Sampling Repeat{Data::Textures::Filter::Linear, Data::Textures::Wrap::Repeat};
+    return {{"Effect\\Map_Smoke1.jpg", 0x5c2, Repeat, true}, {"Effect\\Map_Smoke2.tga", 0x5c3, Repeat, true}};
+}
+
 std::vector<WorldTileTexture> IcarusObjectTextures(std::uint8_t map)
 {
     constexpr std::uint8_t IcarusMap = Maps::LowByte(Maps::IcarusMap);

@@ -127,6 +127,12 @@ struct WorldTileTexture
 // repeat (the sprites of 0x3f and 0x40 of 0x602ed0). The others, none.
 [[nodiscard]] std::vector<WorldTileTexture> TarkanObjectTextures(std::uint8_t map);
 
+// 0x617fbc..0x617fe3, map 30 of 0x616ec0, and 0x617a7c..0x617aa3, map 34: the smoke over the screen in the siege
+// (0x42b100) and in Crywolf (0x435930), in the slots of Tarkan's sands and as them, GL_LINEAR, repeating and with the
+// sixth argument 1. Effect\Map_Smoke1.jpg at 0x5c2 (0x63b870) and Map_Smoke2.tga at 0x5c3 (0x63bd00), whose alpha lets
+// the world be seen. The others, none.
+[[nodiscard]] std::vector<WorldTileTexture> SmokeTextures(std::uint8_t map);
+
 // 0x6178da..0x6178f2, map 10 of the second switch of 0x616ec0 (the one that always runs): 0x63b870 with GL_LINEAR,
 // GL_CLAMP and sixth argument 1. Effect\cloudLight.jpg at 0x623 (the sprite of 0x6063d0). The others, none.
 [[nodiscard]] std::vector<WorldTileTexture> IcarusObjectTextures(std::uint8_t map);

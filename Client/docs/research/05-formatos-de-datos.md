@@ -503,10 +503,10 @@ texturas desde `0x60d530(0x69)`:
 | 11 a 17 | `0xbc` `Crow01` (`Object12`), con las texturas de `0x10c` y `0x10d` | `clouds` e `iBloodCastle.wav` |
 | 18 a 23 | `0x1f7` `Angel` (`Player`) | `clouds` e `iChaosCastle.wav` |
 | 24 a 29 y 36 | `0x11d..0x124` `cd71a..h`, `0x125` `dragonhead`, `0x126` `phoenix` y `0x127` `cundun_gone` | `Object25\water1.tga` en `0x23` y `water2.jpg` en `0x24` |
-| 30 | — | el humo en `0x5c2` y `0x5c3`, `World31\Map1` y `Map2` en `0x69d` y `0x69e`, 33 sonidos `BattleCastle` |
+| 30 | — | el humo en `0x5c2` y `0x5c3` (`Effect\Map_Smoke1.jpg` y `Map_Smoke2.tga`, `0x617fbc..0x617fe3`), `World31\Map1` y `Map2` en `0x69d` y `0x69e`, 33 sonidos `BattleCastle` |
 | 31 | `0xae` `Butterfly01` | `clouds`, las texturas del jefe y los sonidos `w31` |
 | 33 | `0xae`, `0x141` `tree_eff` (`Object34`) y `0xb2` `Bug02` (`Object9`) | `clouds` y los sonidos `w34` |
-| 34 | `0x148` `scorpion` (`Object35`) y `0xed`, `0xee` `arrowstusk` | el humo, `mhoujin`, `Impack03`, `chasellight` en `0x729` y los sonidos `w35` |
+| 34 | `0x148` `scorpion` (`Object35`) y `0xed`, `0xee` `arrowstusk` | el mismo humo (`0x617a7c..0x617aa3`), `mhoujin`, `Impack03`, `chasellight` en `0x729` y los sonidos `w35` |
 | 55 | `0xb4` `Dragon` (`Object56`) | crea al dueño en (5.600; 23.000; 0) ([06](06-render-escenas-y-ui.md#el-mundo-del-login)) |
 
 Después del lazo, en el mapa 1 el `+0x14` de un objeto del modelo 40 va a 0,4, y en el 8 el byte

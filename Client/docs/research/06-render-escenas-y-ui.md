@@ -9564,7 +9564,10 @@ mundo (`0x5767b88`, en ms) y `ftol` corta hacia cero en 32 bits.
 `GL_LINEAR` y el sexto argumento en 1 (avisa si falta) sube `Object9\sand01.jpg` a `0x5c2` y `sand02.jpg` a `0x5c3`,
 repitiendo (`0x2901`), e `Impack03.jpg` a `0x716`, sin repetir (`0x2900`). Las dos arenas son del HUD
 (`0x5a7520`, desde `0x5a7320`, que en el mapa 8 corre dos `0x622000` sobre la pantalla: CL8); `Impack03`, de los
-sprites del `0x3f` y el `0x40`. Al final de la carga de los modelos del mundo (`0x61a145..0x61a18f`), el byte
+sprites del `0x3f` y el `0x40`. Los mismos dos slots llevan el humo en el asedio (30, `0x617fbc..0x617fe3`) y en
+Crywolf (34, `0x617a7c..0x617aa3`): `Effect\Map_Smoke1.jpg` en `0x5c2` y `Map_Smoke2.tga` en `0x5c3`, con el mismo
+filtro, repetición y sexto argumento. La segunda tiene alfa y se dibuja con la mezcla normal (`0x42b100` y
+`0x435930`): con la arena de Tarkan en su lugar, que es opaca, el humo tapa el mundo entero. Al final de la carga de los modelos del mundo (`0x61a145..0x61a18f`), el byte
 `model+0x88` de los modelos 11, 12, 13, 73, 75 y 79 queda en 0: su malla 0 va sin luz, en el color del modelo, y
 con la U y la V del objeto (`0x4ecc30`, abajo).
 

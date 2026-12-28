@@ -505,9 +505,10 @@ inline constexpr std::array<std::array<Data::Textures::TextureSetEntry, 2>, 8> C
      {{{"Interface\\im8_1.jpg", 0x6f8, TextureSetsDetail::LinearClamp},
        {"Interface\\im8_2.jpg", 0x6f9, TextureSetsDetail::LinearClamp}}}}};
 
-// The Tarkan sands and the Crywolf and siege smoke that the game HUD draws (0x5a7520): 0x61c7c0, the login, uploads
-// them with GL_LINEAR and GL_REPEAT and does not release them, and the game uses them as they are. MuRet releases them
-// with the login (LoginTextureSet): the game uploads and releases its own.
+// The sands over the screen: the login's (0x635127), which 0x61c7c0 uploads with GL_LINEAR and GL_REPEAT and does not
+// release, and Tarkan's (0x5a7520). MuRet releases the login's with it (LoginTextureSet) and in the game each map
+// brings what goes in these two slots: Terrain::TarkanObjectTextures and, for the siege and Crywolf,
+// Terrain::SmokeTextures.
 inline constexpr std::array<Data::Textures::TextureSetEntry, 2> SandTextureSet{{
     {"Object9\\sand01.jpg", 0x5c2, TextureSetsDetail::LinearRepeat},
     {"Object9\\sand02.jpg", 0x5c3, TextureSetsDetail::LinearRepeat},
