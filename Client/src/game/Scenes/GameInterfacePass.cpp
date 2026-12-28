@@ -27,6 +27,7 @@
 #include "Kernel/TickCount.h"
 #include "Kernel/GameProjection.h"
 #include "Kernel/MouseState.h"
+#include "Kernel/WindowLayouts.h"
 #include "Render/CanvasTransform.h"
 #include "Render/Frame/SceneCanvas.h"
 #include "Render/ScreenLayout.h"

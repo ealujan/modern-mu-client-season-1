@@ -328,8 +328,8 @@ TEST(HelpViewTest, AnArrowsHelpShowsNothing)
 // ------------------------------------------------------------------------------------------------------------------
 // season1's document (tooltips Task 8)
 
-// A case drawn with season1's document behind the HUD's port: each box's vertices after those of the ported 2D before
-// it (a portrait's icon), and what the piece left.
+// A case drawn with season1's document behind the HUD's port: each box's vertices after those of any ported 2D before
+// it, and what the piece left.
 struct DocumentDrawn
 {
     std::vector<Client::Tests::DrawnVertex> vertices;
@@ -381,10 +381,15 @@ DocumentDrawn DrawnByTheDocument(Client::Tests::TooltipHost& host, const HelpCas
     return result;
 }
 
-// The recorded ported case of each help case, in Cases()'s order.
+// The recorded ported case of each help case, in Cases()'s order. The portrait's help icon, recorded before its box,
+// is now the portrait's document's (test_letter_portrait and test_friend_pixels hold it), so it is left out.
 std::vector<RecordedCase> RecordedHelps()
 {
-    return Client::Tests::ReadRecordedCases(DataOf("helps-quads.txt"));
+    std::vector<RecordedCase> cases = Client::Tests::ReadRecordedCases(DataOf("helps-quads.txt"));
+    for (RecordedCase& one : cases)
+        std::erase_if(one.vertices, [](const Client::Tests::DrawnVertex& vertex)
+                      { return vertex.texture == "Interface\\win_question.tga"; });
+    return cases;
 }
 
 // Every case on season1's document, a screen at a time: one host a screen (RmlUi has one state per process), and no
