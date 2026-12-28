@@ -1,6 +1,8 @@
 #include "Chat/ChatViews.h"
 #include "Core/PixelSize.h"
 #include "Data/Textures/Texture.h"
+#include "Gui/BarWindows.h"
+#include "Hud/BarView.h"
 #include "Kernel/WindowLayouts.h"
 #include "Render/CanvasTransform.h"
 #include "Render/GuiDrawList.h"
@@ -15,6 +17,7 @@
 #include "support/ChatScenes.h"
 #include "support/GoldenDir.h"
 #include "support/GuiParity.h"
+#include "support/SkinDocuments.h"
 
 #include <glm/ext/vector_float4.hpp>
 #include <glm/geometric.hpp>
@@ -28,6 +31,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <format>
+#include <iterator>
 #include <optional>
 #include <span>
 #include <string>
@@ -516,8 +520,16 @@ TEST_F(ExampleChatInputTest, EveryStateIsTheExamplesAndClickedWhereSeason1Is)
         const auto top = static_cast<float>(rect.y);
         return Box{left, top, left + static_cast<float>(rect.width), top + static_cast<float>(rect.height)};
     };
-    const Box message = boxOf(Ui::ChatMessageBox);
-    const Box whisper = boxOf(Ui::ChatWhisperBox);
+    // A well holds its field's letters and ends over the experience's trough, short of the field's foot.
+    constexpr float LettersHeight = 10.0f;
+    const auto lettersOf = [&boxOf](const Ui::Rect& field)
+    {
+        Box box = boxOf(field);
+        box.bottom = box.top + LettersHeight;
+        return box;
+    };
+    const Box message = lettersOf(Ui::ChatMessageBox);
+    const Box whisper = lettersOf(Ui::ChatWhisperBox);
     for (const Core::PixelSize screen : Tests::ChatScreens)
     {
         Tests::ChatDocuments chat(screen, Render::Canvas::Hud, std::string(Example));
@@ -542,41 +554,148 @@ TEST_F(ExampleChatInputTest, EveryStateIsTheExamplesAndClickedWhereSeason1Is)
     }
 }
 
-// The other places' names are in the skin's letter, each on a plate of its own at the game's top.
+// The bar's front layer, drawn after the input, has the experience in its trough, under the wells and the button.
+TEST_F(ExampleChatInputTest, TheExperienceRunsUnderTheWellsAndNotAcrossThem)
+{
+    constexpr float FillTop = 435.0f;
+    constexpr float LeastHeight = 10.0f;
+    constexpr float MostHeight = 22.0f;
+    Tests::ChatDocuments chat(FullHdScreen, Render::Canvas::Hud, std::string(Example));
+    ASSERT_TRUE(chat.Opened());
+    const auto bar = chat.documents.OpenWindows<BarWindows>();
+    ASSERT_NE(bar, nullptr);
+    DrawnWindow input = DrawInput(chat, InputViewsOf(chat, InputState("input-whisper-mode-on")));
+    std::erase_if(input.art, [](const DrawnPiece& piece)
+                  { return piece.box.Height() < LeastHeight || piece.box.Height() > MostHeight; });
+    // The two wells and the button.
+    ASSERT_EQ(input.art.size(), 3u);
+
+    const Render::CanvasTransform hud = Tests::HudOf(FullHdScreen);
+    Hud::BarView view;
+    view.experienceShown = true;
+    for (const float experience : {0.5f, 1.0f})
+    {
+        SCOPED_TRACE(experience);
+        view.experienceFraction = experience;
+        chat.documents.list.ClearCommands();
+        bar->Show(Hud::BarLayer::Frente, view, hud);
+        bar->Draw(Hud::BarLayer::Frente, hud, chat.documents.list);
+        const DrawnWindow front = ReadTheList(chat.documents, hud, {}, m_art);
+        EXPECT_TRUE(std::ranges::any_of(front.art, [](const DrawnPiece& piece)
+                                        { return std::abs(piece.box.top - FillTop) < 1.0f; }));
+        for (const DrawnPiece& well : input.art)
+        {
+            for (const DrawnPiece& piece : front.art)
+                EXPECT_FALSE(Overlap(piece.box, well.box)) << ::testing::PrintToString(piece.box);
+        }
+    }
+}
+
+// The other places' names are in the skin's letter, each on a plate of its own at the game's top, as wide as its
+// longest name needs.
 TEST_F(ExampleChatInputTest, EachWhisperNameIsAtItsTopOnAPlate)
 {
     Tests::ChatDocuments chat(FullHdScreen, Render::Canvas::Hud, std::string(Example));
     ASSERT_TRUE(chat.Opened());
-    const Chat::ChatViews views = InputViewsOf(chat, InputState("input-whisper-names"));
-    const DrawnWindow drawn = DrawInput(chat, views);
-    std::size_t names = 0;
-    for (const auto& [top, name] : views.input.whisperNames)
+    Chat::ChatViews views = InputViewsOf(chat, InputState("input-whisper-names"));
+    for (const std::string_view longest : {"", "WWWWWWWWWW"})
     {
-        if (name.empty())
-            continue;
-        ++names;
-        const auto left = static_cast<float>(Ui::ChatWhisperBox.x);
-        const Box row{left, static_cast<float>(top), left + static_cast<float>(Ui::ChatWhisperBox.width),
-                      static_cast<float>(top) + 13.0f};
-        EXPECT_FALSE(TextsIn(drawn, row).empty()) << name;
-        EXPECT_TRUE(
-            std::ranges::any_of(drawn.flats, [&row](const DrawnPiece& piece) { return AreNear(piece.box, row, 1.5f); }))
-            << name;
+        SCOPED_TRACE(longest);
+        for (auto& [top, name] : views.input.whisperNames)
+        {
+            if (!name.empty() && !longest.empty())
+                name = longest;
+        }
+        const DrawnWindow drawn = DrawInput(chat, views);
+        std::size_t names = 0;
+        for (const auto& [top, name] : views.input.whisperNames)
+        {
+            if (name.empty())
+                continue;
+            ++names;
+            const auto left = static_cast<float>(Ui::ChatWhisperBox.x);
+            const Box row{left, static_cast<float>(top), left + static_cast<float>(Ui::ChatWhisperBox.width),
+                          static_cast<float>(top) + 13.0f};
+            const auto plate = std::ranges::find_if(drawn.flats,
+                                                    [&row](const DrawnPiece& piece)
+                                                    {
+                                                        return std::abs(piece.box.left - row.left) <= 1.5f &&
+                                                               std::abs(piece.box.top - row.top) <= 1.5f &&
+                                                               std::abs(piece.box.bottom - row.bottom) <= 1.5f &&
+                                                               piece.box.right >= row.right - 1.5f;
+                                                    });
+            ASSERT_NE(plate, drawn.flats.end()) << name;
+            const std::vector<DrawnPiece> texts = TextsIn(drawn, row);
+            EXPECT_FALSE(texts.empty()) << name;
+            for (const DrawnPiece& text : texts)
+                EXPECT_TRUE(IsInside(text.box, plate->box, HalfAPixel))
+                    << name << ": " << ::testing::PrintToString(text.box) << " in "
+                    << ::testing::PrintToString(plate->box);
+        }
+        EXPECT_GT(names, 1u);
     }
-    EXPECT_GT(names, 1u);
 }
 
-// F3's mark is shown only with the whisper mode on.
-TEST_F(ExampleChatInputTest, TheWhisperModeHasItsMark)
+// The game takes the click on F3's button with the mode off too, so it is drawn in both, lit when on.
+TEST_F(ExampleChatInputTest, TheWhisperModesButtonIsDrawnOnAndOff)
 {
     Tests::ChatDocuments chat(FullHdScreen, Render::Canvas::Hud, std::string(Example));
     ASSERT_TRUE(chat.Opened());
-    const Box mark{432.0f, 421.0f, 448.0f, 437.0f};
+    const Box clicked{434.0f, 415.0f, 454.0f, 444.0f};
+    std::vector<glm::vec4> envelopes;
     for (const std::string_view name : {"input-whisper-mode-on", "input-whisper-mode-off"})
     {
         SCOPED_TRACE(name);
         const DrawnWindow drawn = DrawInput(chat, InputViewsOf(chat, InputState(name)));
-        EXPECT_EQ(ArtOn(drawn, mark) != nullptr, name == "input-whisper-mode-on");
+        std::vector<DrawnPiece> button;
+        std::ranges::copy_if(drawn.art, std::back_inserter(button), [&clicked](const DrawnPiece& piece)
+                             { return piece.box.Width() < clicked.Width() && IsInside(piece.box, clicked, 2.0f); });
+        ASSERT_EQ(button.size(), 2u);
+        envelopes.push_back(button.back().color);
+    }
+    EXPECT_NE(envelopes.front(), envelopes.back());
+}
+
+// The boxes of the letters, the selection and the caret, which are all drawn as text, inside `box`.
+std::vector<glm::vec4> LettersIn(const DrawnWindow& drawn, const Box& box)
+{
+    std::vector<glm::vec4> letters;
+    for (const DrawnPiece& text : drawn.texts)
+    {
+        if (IsInside(text.box, box, HalfAPixel))
+            letters.emplace_back(text.box.left, text.box.top, text.box.right, text.box.bottom);
+    }
+    return letters;
+}
+
+// What is typed, its caret and its selection are drawn in each of the two fields.
+TEST_F(ExampleChatInputTest, EachFieldDrawsItsTextCaretAndSelection)
+{
+    Tests::ChatDocuments chat(FullHdScreen, Render::Canvas::Hud, std::string(Example));
+    ASSERT_TRUE(chat.Opened());
+    Chat::ChatViews views = InputViewsOf(chat, InputState("input-selection-2-5"));
+    ASSERT_LT(views.input.message.selectionStart, views.input.message.selectionEnd);
+    // The caret before the selection, where the narrow field shows it too.
+    views.input.message.caretColumn = 1;
+    views.input.whisper = views.input.message;
+    Chat::ChatViews noCaret = views;
+    noCaret.input.message.caretColumn = -1;
+    noCaret.input.whisper.caretColumn = -1;
+    Chat::ChatViews noSelection = views;
+    noSelection.input.message.selectionEnd = noSelection.input.message.selectionStart;
+    noSelection.input.whisper.selectionEnd = noSelection.input.whisper.selectionStart;
+    const DrawnWindow whole = DrawInput(chat, views);
+    const DrawnWindow withoutCaret = DrawInput(chat, noCaret);
+    const DrawnWindow withoutSelection = DrawInput(chat, noSelection);
+    for (const Ui::Rect& field : {Ui::ChatMessageBox, Ui::ChatWhisperBox})
+    {
+        SCOPED_TRACE(field.x);
+        const Box box{static_cast<float>(field.x), static_cast<float>(field.y),
+                      static_cast<float>(field.x + field.width), static_cast<float>(field.y + field.height)};
+        const std::vector<glm::vec4> letters = LettersIn(whole, box);
+        EXPECT_FALSE(letters.empty());
+        EXPECT_NE(LettersIn(withoutCaret, box), letters);
+        EXPECT_NE(LettersIn(withoutSelection, box), letters);
     }
 }
 } // namespace

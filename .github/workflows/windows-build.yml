@@ -2,11 +2,17 @@
 # Data), and beside it the tests that need a graphics card (build.ps1 -GraphicsTests), to run on a PC with a real one:
 # unzip, then run-graphics-tests.cmd -Data <the client's Data>. Actions > Windows build > Run workflow builds the branch
 # it is given, main by default; a PR that changes the script or this file builds it too. A re-run of an old run builds
-# that run's commit again, not main.
+# that run's commit again, not main. The no_obfuscation box leaves out the packet layer the lab server expects.
 name: Windows build
+run-name: ${{ inputs.no_obfuscation && 'Windows build (no obfuscation)' || '' }}
 
 on:
   workflow_dispatch:
+    inputs:
+      no_obfuscation:
+        description: 'Without the packet obfuscation layer (MU_XOR_REMAP=OFF)'
+        type: boolean
+        default: false
   pull_request:
     paths:
       - 'Client/tools/windows/**'
@@ -16,7 +22,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: windows-build-${{ github.ref }}
+  group: windows-build-${{ github.ref }}-${{ inputs.no_obfuscation || false }}
   cancel-in-progress: true
 
 # The BugSplat secrets are Emanuel's: without them the symbols stay in the run's artifact and the upload is skipped.
@@ -48,7 +54,9 @@ jobs:
 
       - name: Build and package
         shell: pwsh
-        run: ./Client/tools/windows/build.ps1 -Package -NoData -Jobs 2
+        env:
+          NO_OBFUSCATION: ${{ inputs.no_obfuscation || false }}
+        run: ./Client/tools/windows/build.ps1 -Package -NoData -Jobs 2 -NoObfuscation:($env:NO_OBFUSCATION -eq 'true')
 
       - name: What the package holds
         shell: pwsh
@@ -56,13 +64,13 @@ jobs:
 
       - uses: actions/upload-artifact@v7
         with:
-          name: muret-client-windows-x64-no-data
+          name: muret-client-windows-x64${{ inputs.no_obfuscation && '-no-obfuscation' || '' }}-no-data
           path: build/package/*-no-data.zip
           retention-days: 14
 
       - uses: actions/upload-artifact@v7
         with:
-          name: muret-client-windows-x64-symbols
+          name: muret-client-windows-x64${{ inputs.no_obfuscation && '-no-obfuscation' || '' }}-symbols
           path: build/package/symbols
           retention-days: 90
 
@@ -86,8 +94,10 @@ jobs:
 
   # The runners have no graphics card, so here the tests skip (-AllowSkips): this run checks that the package unzips,
   # finds its DLLs, Data and scenes, and that its script works. The real check is run-graphics-tests on a PC with a card.
+  # They do not use the obfuscation layer, so a run without it does not build them again.
   graphics-tests:
     name: build.ps1 -GraphicsTests (windows-2022)
+    if: ${{ !inputs.no_obfuscation }}
     runs-on: windows-2022
     timeout-minutes: 150
     steps:

@@ -2,9 +2,13 @@
  * The example skin's texts over the heads: globos.rml, the names and the balloons, and carteles.rml, the personal shops'
  * signs. One dp is a pixel and the size of everything follows the game's rows (`em`), which grow with the screen: on a
  * small one the letters take more of the row. The game places each head and keeps the right click on the box it
- * measured: a plate is centred on that box and no taller than its rows. The documents take no input. There may be fifty
- * heads on the screen and all move in every frame, so a plate is of flat colors, without a picture, a shadow or a round
- * corner, and each document joins what it draws (mu-merge).
+ * measured: a plate is centred on that box and as tall as its rows, with the line of a balloon or a sign a pixel outside
+ * them and its tail below. The documents take no input. There may be fifty heads on the screen and all move in every
+ * frame, so a plate is of flat colors, without a picture, a shadow or a round corner, and each document joins what it
+ * draws (mu-merge).
+ *
+ * The game's lists hold only the heads in view, so an element passes from one head to another. A color that says who one
+ * is has no transition: it would start from the other's.
  */
 @font-face {
     font-family: "BarraEjemplo";
@@ -42,7 +46,6 @@ div { display: block; }
     position: relative;
     white-space: pre;
     background-color: #0c0d0fc4;
-    transition: background-color 0.4s;
 }
 .punta { position: absolute; top: 0dp; width: 0.8em; height: 100%; }
 .punta.izquierda { left: -0.8em; decorator: horizontal-gradient(#0c0d0f00 #0c0d0fc4); }
@@ -58,9 +61,11 @@ div { display: block; }
 .dice .punta { display: none; }
 .cola { display: none; position: absolute; left: 50%; bottom: -0.4em; width: 0.64em; height: 0.4em; margin-left: -0.32em; decorator: image(cola); }
 .dice .cola { display: block; }
+/* Away from its head, at an edge of the screen, a balloon points at nobody. */
+.corrido .cola { display: none; }
 
 /* A row, and the color of its text by who it is. A murderer's name has a red light behind it too. */
-.renglon { transition: background-color color 0.4s; }
+.renglon { transition: background-color 0.4s; }
 .dice .renglon { margin: 0dp -0.5em; padding: 0dp 0.5em; }
 .renglon[clase="nombre"] { font-weight: bold; }
 .renglon[kind="npc"] { color: #8fe6d2; }
@@ -70,9 +75,10 @@ div { display: block; }
 .renglon[kind="asesino"] { color: #ff7a58; decorator: vertical-gradient(#d4463a00 #d4463a70); }
 .renglon[kind="asesino-mayor"] { color: #ffb3a6; decorator: vertical-gradient(#d4463a60 #d4463ad0); }
 .renglon[kind="apagada"] { opacity: 0.5; }
-/* An alliance or a guild, by what it is to the player's. */
+/* An alliance or a guild, by what it is to the player's: his own name's, his guild's or an ally's, a rival's. */
 .renglon[clase="gremio"] { font-size: 0.93em; color: #cdc7d8; decorator: none; }
-.renglon[clase="gremio"][relacion="propio"], .renglon[clase="gremio"][relacion="aliado"] { color: #b0ecaa; }
+.renglon[clase="gremio"][relacion="propio"] { color: #dcec86; }
+.renglon[clase="gremio"][relacion="aliado"] { color: #b0ecaa; }
 .renglon[clase="gremio"][relacion="rival"] { color: #ff8d7a; }
 /* A shop's: its word and, to its right, the name or the title. */
 .dice .renglon[clase="tienda"] { display: inline-block; margin: 0dp; padding: 0dp; }
@@ -83,6 +89,6 @@ div { display: block; }
 .renglon[clase="tienda"][kind="asesino"], .renglon[clase="tienda"][kind="asesino-mayor"] { color: #ff7a58; }
 /* A shop that was chosen. */
 .elegida .placa { background-color: #40341cf0; border-color: #e3bd72; }
-/* Under the mouse. The game lights it in some draws and not in others: here it lights at
-   once and goes out slowly, over a text that reads the same in between. */
-.renglon.encima { color: #fff6dc; background-color: #d9b06266; transition: background-color color 0.06s; }
+/* Under the mouse. The game lights it in some draws and not in others: here it lights at once and goes out slowly, and
+   the text keeps the color of who it is. */
+.renglon.encima { background-color: #d9b06240; transition: background-color 0.06s; }

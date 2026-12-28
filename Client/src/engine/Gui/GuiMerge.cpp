@@ -1,6 +1,7 @@
 #include "Gui/GuiMerge.h"
 
 #include "Render/GuiDrawList.h"
+#include "Render/TextureSlot.h"
 
 #include <glm/common.hpp>
 #include <glm/ext/vector_float2.hpp>
@@ -123,6 +124,12 @@ bool GuiMerge::Holds(std::uint64_t geometry) const
     return std::ranges::any_of(
         m_groups, [geometry](const Group& group)
         { return std::ranges::find(group.pieces, geometry, &Piece::geometry) != group.pieces.end(); });
+}
+
+bool GuiMerge::Uses(Render::TextureSlot texture) const
+{
+    return std::ranges::any_of(m_groups,
+                               [texture](const Group& group) { return group.pieces.front().texture == texture; });
 }
 
 const Render::GuiDrawList* GuiMerge::List() const

@@ -8,7 +8,9 @@
 #include "PersonalShop/ShopSignsView.h"
 #include "Render/CanvasTransform.h"
 #include "Render/GuiDrawList.h"
+#include "Render/ReferenceScreen.h"
 #include "Render/ScreenLayout.h"
+#include "Render/Text/FontSet.h"
 #include "Tooltips/FloorItemNames.h"
 #include "gui/support/ExampleArt.h"
 #include "gui/support/ExampleSkin.h"
@@ -46,7 +48,7 @@ namespace
 using std::chrono::milliseconds;
 
 constexpr Core::PixelSize FullHdScreen{1920, 1080};
-constexpr std::array<Core::PixelSize, 2> Screens{{{1024, 768}, FullHdScreen}};
+constexpr std::array<Core::PixelSize, 4> Screens{{{640, 480}, {1024, 768}, FullHdScreen, {2560, 1440}}};
 constexpr std::array<std::string_view, 7> NameKinds{"npc",      "heroe",   "heroe-menor",  "comun",
                                                     "aviso-pk", "asesino", "asesino-mayor"};
 constexpr float Pixel = 1.0f;
@@ -57,7 +59,7 @@ constexpr int Settled = 15;
 // A box's rows, as the game measures its own letters at `screen`.
 int RowsAt(Core::PixelSize screen)
 {
-    return screen == FullHdScreen ? 20 : 14;
+    return Render::Text::FontStepFor(Render::ScreenLayout::For(screen));
 }
 
 // The example's files without the attribute that joins a document's draws, so that a plate and a text are a draw each.
@@ -296,6 +298,72 @@ float MiddleXOf(const Box& box)
     return MiddleOf(box).x;
 }
 
+// All that `drawn` has: the plates, the texts and the balloon's tail.
+Box HullOf(const DrawnWindow& drawn)
+{
+    std::vector<DrawnPiece> pieces = drawn.flats;
+    pieces.insert(pieces.end(), drawn.texts.begin(), drawn.texts.end());
+    pieces.insert(pieces.end(), drawn.art.begin(), drawn.art.end());
+    return HullOf(pieces);
+}
+
+// The texts' colors and then the plates'.
+std::vector<glm::vec4> ColorsOf(const DrawnWindow& drawn)
+{
+    std::vector<glm::vec4> colors;
+    for (const DrawnPiece& text : drawn.texts)
+        colors.push_back(text.color);
+    for (const DrawnPiece& flat : drawn.flats)
+        colors.push_back(flat.color);
+    return colors;
+}
+
+// Inside the sides of `screen`, over the row where the game's draw holds a box (BoxedQuad) and over the Hud's bar.
+Box HeldInsideOf(Core::PixelSize screen)
+{
+    constexpr int BarRows = 47;
+    constexpr float BarTop = 432.0f;
+    const auto gamesLimit = static_cast<float>(screen.height - screen.height * BarRows / Render::ReferenceWidth);
+    const float bar = Render::ScreenLayout::For(screen).Transform(Render::Canvas::Hud).Y(BarTop);
+    return {0.0f, 0.0f, static_cast<float>(screen.width), std::min(gamesLimit, bar)};
+}
+
+// `bubble` with its corner at (`left`, `top`), each box held as the game's are.
+Chat::BubbleView MovedTo(Chat::BubbleView bubble, int left, int top)
+{
+    const int down = top - bubble.top;
+    bubble.left = left;
+    bubble.top = top;
+    for (Chat::BubbleLineView& line : bubble.lines)
+    {
+        line.top += down;
+        line.clampY = true;
+    }
+    if (bubble.shop)
+    {
+        bubble.shop->top += down;
+        bubble.shop->clampY = true;
+    }
+    return bubble;
+}
+
+// A head of each make, in boxes as wide as the game's own letters have on a small screen, where the skin's are wider.
+std::vector<std::pair<std::string_view, Chat::BubbleView>> NarrowHeads(int rows)
+{
+    std::vector<std::pair<std::string_view, Chat::BubbleView>> heads{
+        {"a name", NameOf("Quebracho7", "comun", 0, 0, 0, rows)},
+        {"a guild's member", MemberOf("[Horneros] Miembro", "aliado", 0, 0, rows)},
+        {"one line said", TalkerAt(0, 0, rows)},
+        {"two lines said", TalkerAt(0, 0, rows)},
+        {"a shop's owner", OwnerAt(0, 0, rows, false)}};
+    heads[2].second.lines.pop_back();
+    // In rows: the letters' width follows their height.
+    constexpr std::array<int, 5> Widths{4, 6, 4, 4, 9};
+    for (std::size_t head = 0; head < heads.size(); ++head)
+        heads[head].second.width = Widths[head] * rows;
+    return heads;
+}
+
 TEST_F(ExampleWorldTest, EveryStateIsDrawnWithTheExamplesFilesAlone)
 {
     constexpr std::array<std::string_view, 2> Files{"globos", "carteles"};
@@ -311,9 +379,9 @@ TEST_F(ExampleWorldTest, EveryStateIsDrawnWithTheExamplesFilesAlone)
                 NameOf("Quebracho7", NameKinds[kind], 40, 40 + static_cast<int>(kind) * 40, 110, rows));
         for (const std::string_view relation : {"propio", "aliado", "sin-gremio-ambos", "rival", "otro"})
             view.bubbles.push_back(MemberOf("[Horneros] Miembro", relation, 300, 300, rows));
-        view.bubbles.push_back(TalkerAt(600, 200, rows));
-        view.bubbles.push_back(OwnerAt(600, 400, rows, false));
-        view.bubbles.push_back(OwnerAt(600, 600, rows, true));
+        view.bubbles.push_back(TalkerAt(400, 40, rows));
+        view.bubbles.push_back(OwnerAt(400, 200, rows, false));
+        view.bubbles.push_back(OwnerAt(400, 320, rows, true));
         // A name is one text; a guild's member two; the talker three; an owner its shop's word, its title and its name.
         EXPECT_EQ(Draw(*world, view).texts.size(), 7u + 5u * 2u + 3u + 2u * 3u);
         const PersonalShop::ShopSignsView signs{.signs = {SignAt(40, 40, rows, false), SignAt(40, 200, rows, true)}};
@@ -358,6 +426,54 @@ TEST_F(ExampleWorldTest, APlateIsOnTheMiddleOfTheGamesBox)
     }
 }
 
+// The game's draw holds each box inside the screen: a plate stays there whole, with its ends, its border and its tail,
+// also when it is wider than the box.
+TEST_F(ExampleWorldTest, APlateIsHeldInsideTheScreen)
+{
+    constexpr int Past = 40;
+    for (const Core::PixelSize screen : Screens)
+    {
+        const int rows = RowsAt(screen);
+        const auto world = Open(screen);
+        ASSERT_NE(world->heads, nullptr);
+        for (const auto& [name, head] : NarrowHeads(rows))
+        {
+            const int right = screen.width - head.width;
+            const int middle = screen.height / 2;
+            for (const auto& [left, top] :
+                 {std::pair{right + Past, middle}, std::pair{right, middle}, std::pair{right - 4, middle},
+                  std::pair{-Past, middle}, std::pair{0, middle}, std::pair{4, middle}, std::pair{300, -Past},
+                  std::pair{300, screen.height - rows}, std::pair{right + Past, screen.height - rows}})
+            {
+                const Box drawn = HullOf(Draw(*world, Chat::BubblesView{{MovedTo(head, left, top)}}));
+                EXPECT_TRUE(IsInside(drawn, HeldInsideOf(screen), 0.0f))
+                    << name << " at " << left << ", " << top << " of " << screen.width << ": "
+                    << ::testing::PrintToString(drawn);
+            }
+        }
+    }
+}
+
+// Walking to the edge, a plate stops there: it never moves more than its owner.
+TEST_F(ExampleWorldTest, APlateReachesTheEdgeWithoutAJump)
+{
+    constexpr int Around = 40;
+    const int rows = RowsAt(FullHdScreen);
+    const auto world = Open(FullHdScreen);
+    ASSERT_NE(world->heads, nullptr);
+    for (const int edge : {0, FullHdScreen.width - NarrowHeads(rows).back().second.width})
+    {
+        std::optional<float> before;
+        for (int left = edge - Around; left <= edge + Around; ++left)
+        {
+            Chat::BubbleView head = NarrowHeads(rows).back().second;
+            const float now = MiddleXOf(HullOf(Draw(*world, Chat::BubblesView{{MovedTo(std::move(head), left, 500)}})));
+            EXPECT_LE(std::abs(now - before.value_or(now)), Pixel) << left;
+            before = now;
+        }
+    }
+}
+
 // The plate of a balloon has a row for each of the game's, one under the other, and holds them all.
 TEST_F(ExampleWorldTest, ABalloonHoldsItsRows)
 {
@@ -399,6 +515,40 @@ TEST_F(ExampleWorldTest, AShopsWordAndItsTitleAreOneRow)
     }
 }
 
+// The game's list holds only the heads in view: when one leaves it or comes in, the others are another element's. None
+// passes its color to the next, which says who is a murderer.
+TEST_F(ExampleWorldTest, AHeadHasItsOwnColorsWhenTheListShifts)
+{
+    const auto world = Open(FullHdScreen);
+    ASSERT_NE(world->heads, nullptr);
+    Chat::BubblesView heads;
+    for (const std::string_view kind : {"asesino-mayor", "comun", "asesino", "npc", "heroe", "aviso-pk"})
+        heads.bubbles.push_back(NameOf("Tero", kind, 300, 200, 60, 20));
+    for (const std::string_view relation : {"rival", "otro", "propio", "aliado"})
+        heads.bubbles.push_back(MemberOf("[Teros]", relation, 300, 300, 20));
+    for (const bool chosen : {true, false})
+        heads.bubbles.push_back(OwnerAt(500, 200, 20, chosen));
+    heads.bubbles.push_back(TalkerAt(500, 400, 20));
+    heads.bubbles.push_back(NameOf("Tero", "comun", 300, 200, 60, 20));
+    const auto expectSettled = [&](const auto& view)
+    {
+        const std::vector<glm::vec4> first = ColorsOf(DrawFrames(*world, view, 1));
+        EXPECT_FALSE(first.empty());
+        EXPECT_EQ(first, ColorsOf(DrawFrames(*world, view, Settled)));
+    };
+    EXPECT_FALSE(DrawFrames(*world, heads, Settled).texts.empty());
+    const Chat::BubbleView leaves = heads.bubbles.front();
+    heads.bubbles.erase(heads.bubbles.begin());
+    expectSettled(heads);
+    heads.bubbles.insert(heads.bubbles.begin(), leaves);
+    expectSettled(heads);
+
+    PersonalShop::ShopSignsView signs{{SignAt(300, 200, 20, true), SignAt(600, 200, 20, false)}};
+    EXPECT_FALSE(DrawFrames(*world, signs, Settled).texts.empty());
+    signs.signs.erase(signs.signs.begin());
+    expectSettled(signs);
+}
+
 // Each kind the game tells apart by its color has one of its own.
 TEST_F(ExampleWorldTest, EachKindHasAColorOfItsOwn)
 {
@@ -425,7 +575,7 @@ TEST_F(ExampleWorldTest, EachKindHasAColorOfItsOwn)
     }
     expectApart(names);
     std::vector<std::pair<std::string_view, glm::vec4>> guilds;
-    for (const std::string_view relation : {"aliado", "rival", "otro"})
+    for (const std::string_view relation : {"propio", "aliado", "rival", "otro"})
     {
         const DrawnWindow drawn =
             DrawFrames(*world, Chat::BubblesView{{MemberOf("[Teros]", relation, 300, 200, 20)}}, Settled);
@@ -592,6 +742,17 @@ TEST_F(ExampleWorldTest, ALabelIsOnTheMiddleOfTheGamesBox)
         monster.monster = {.shown = true, .text = std::string(Text), .center = 320, .bold = false};
         expectOn(Draw(*world, monster), hud.X(320.0f), hud.Y(10.0f));
     }
+}
+
+// A name without a text has no plate.
+TEST_F(ExampleWorldTest, AnEmptyLabelDrawsNothing)
+{
+    const auto world = Open(FullHdScreen);
+    ASSERT_NE(world->labels, nullptr);
+    Hud::WorldNamesView names;
+    names.monster = {.shown = true, .text = "", .center = 320, .bold = false};
+    static_cast<void>(Draw(*world, names));
+    EXPECT_TRUE(world->documents.list.Commands().empty());
 }
 
 TEST_F(ExampleWorldTest, EachFloorKindHasAColorOfItsOwn)

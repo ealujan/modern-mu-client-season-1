@@ -2044,11 +2044,11 @@ Notes:
 | Field | Kind |
 | --- | --- |
 | `bubbles` | list of records (boxes: list of records (left, top, width, rows, text, shop, chosen, swapped, textKind, backgroundKind, prefixColumns, prefixKind, clampY)) |
-| `places` | list of records (left, top) |
+| `places` | list of records (left, top, heldLeft, heldTop, held) |
 
 Notes:
 
-`bubbles` are the bubbles in draw order, each with its one-line `boxes`, and `places` where each bubble goes, in the same order. A place's `left` and `top` are pixels of the projected canvas, a box's are pixels from its bubble's place: moving the element at the place moves the whole bubble. A box has `width` box columns and `rows` rows. With `shop` it is a shop owner's header or title, in bold, lit with `chosen`: `textKind` and `backgroundKind` name the colours of its name, `prefixKind` of text 1104, with the kinds `cabecera`, `nombre`, `aviso-pk`, `asesino` and `asesino-mayor`. Otherwise `textKind` is `npc`, `heroe`, `heroe-menor`, `comun`, `aviso-pk`, `asesino`, `asesino-mayor`, `linea` or `apagada`; `backgroundKind` is `propio`, `aliado`, `sin-gremio-ambos` (neither has a guild), `rival`, `otro`, `sin-gremio`, `gremio` or `otro-gremio`; `prefixKind` is `propio`, `aliado`, `sin-gremio-ambos`, `rival` or `otro`, and `swapped` exchanges text and background under the mouse. The first `prefixColumns` columns are in the prefix's colour.
+`bubbles` are the bubbles in draw order, each with its one-line `boxes`, and `places` where each bubble goes, in the same order. A place's `left` and `top` are pixels of the projected canvas, a box's are pixels from its bubble's place: moving the element at the place moves the whole bubble. The game holds only each box as it draws it (`mu-text`'s `boxed` and `clamp-y`), so a place may be past an edge: `heldLeft` and `heldTop` are the place with the whole bubble held inside the screen by the same rule and over the Hud's bar, for a plate up to 24 pixels wider than the box at each side and one taller above and below, and `held` tells that it is another place. A box has `width` box columns and `rows` rows. With `shop` it is a shop owner's header or title, in bold, lit with `chosen`: `textKind` and `backgroundKind` name the colours of its name, `prefixKind` of text 1104, with the kinds `cabecera`, `nombre`, `aviso-pk`, `asesino` and `asesino-mayor`. Otherwise `textKind` is `npc`, `heroe`, `heroe-menor`, `comun`, `aviso-pk`, `asesino`, `asesino-mayor`, `linea` or `apagada`; `backgroundKind` is `propio`, `aliado`, `sin-gremio-ambos` (neither has a guild), `rival`, `otro`, `sin-gremio`, `gremio` or `otro-gremio`; `prefixKind` is `propio`, `aliado`, `sin-gremio-ambos`, `rival` or `otro`, and `swapped` exchanges text and background under the mouse. The first `prefixColumns` columns are in the prefix's colour.
 
 ## shopSigns
 
@@ -2504,7 +2504,7 @@ Notes:
 Notes:
 
 - `texts` and `lifeBars` are lists: a document reads each item one element below its `data-for`.
-- `floorNames` is the list a `<mu-labels>` draws: a line a name, in the order they are drawn, with its kind, font, left, top and text apart by tabs. Each kind's colors are the rules of the element's child with that `kind`.
+- `floorNames` is the list a `<mu-labels>` or a `<mu-names>` draws: a line a name, in the order they are drawn, with its kind, font, left, top and text apart by tabs. Each kind's colors are the rules of the element's child with that `kind`.
 - Every place is in reference units of the Projected canvas; `monsterCenter` is drawn on the `hud-top` canvas, 10 units from the screen's top edge.
 - `kind` is one of `blanco`, `dorado`, `arcangel`, `excelente`, `nivel-0`, `nivel-bajo`, `nivel-medio`, `nivel-alto` or `conjunto`; `font` and `monsterFont` are `normal` or `bold`.
 - A bar's `left` and `top` are its frame's corner; `fill` is the lit width, of the bar's 50.

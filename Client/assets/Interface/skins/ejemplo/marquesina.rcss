@@ -22,6 +22,9 @@ body {
     font-size: 8dp;
 }
 
+/* The small screens' letters, as mensajes.rcss grows them. */
+@media (max-resolution: 1.1x) { body { font-size: 9dp; } }
+
 div, img {
     position: absolute;
     display: block;

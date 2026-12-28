@@ -54,6 +54,8 @@ public:
     void End();
     // Whether `geometry` was added and is still to be drawn.
     [[nodiscard]] bool Holds(std::uint64_t geometry) const;
+    // Whether what was added and is still to be drawn has a draw with `texture`.
+    [[nodiscard]] bool Uses(Render::TextureSlot texture) const;
     // The list its meshes are in; none without meshes.
     [[nodiscard]] const Render::GuiDrawList* List() const;
 
