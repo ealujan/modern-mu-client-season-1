@@ -23,6 +23,7 @@
 #include "Models/Animation.h"
 #include "Models/Skeleton.h"
 #include "Models/Skinning.h"
+#include "Render/BlendMode.h"
 #include "Render/CanvasTransform.h"
 #include "Render/ModelBatch.h"
 #include "Render/ModelVertex.h"
@@ -98,6 +99,7 @@
 #include "support/LetterMeasure.h"
 #include "support/LiveScreenSettings.h"
 #include "support/OptionsPanelHost.h"
+#include "support/OddBatch.h"
 #include "support/RecordingFrameTarget.h"
 #include "support/RecordingSink.h"
 #include "support/PlayerActors.h"
@@ -797,6 +799,30 @@ TEST(CharacterSelectSceneTest, DrawsInTheOrderOfTheOriginal)
     EXPECT_EQ(events[3].kind, Kind::World);
     EXPECT_EQ(events[4].kind, Kind::Models);
     ExpectTheBar(events, 5);
+}
+
+// The backgrounds set their blend and color: the frame is the same whatever the last scene's left.
+TEST(CharacterSelectSceneTest, TheBackgroundsAreTheSameWhateverTheLastFrameLeft)
+{
+    Harness tested;
+    ASSERT_NO_FATAL_FAILURE(tested.ReachTheChoice());
+    for (const Client::Render::BlendMode left : Client::Tests::OddBlends)
+    {
+        SCOPED_TRACE(static_cast<int>(left));
+        Client::Tests::LeaveTheBatchOdd(tested.target, left);
+
+        const std::vector<FrameEvent> events = tested.Frame();
+
+        ASSERT_GE(events.size(), 2u);
+        for (const std::size_t background : {0u, 1u})
+        {
+            EXPECT_EQ(events[background].kind, Kind::Quad);
+            EXPECT_EQ(events[background].blend, Client::Render::BlendMode::Alpha);
+            EXPECT_TRUE(events[background].alphaTest);
+            for (const Client::Render::SpriteVertex& vertex : events[background].vertices)
+                EXPECT_EQ(vertex.color, Client::Render::Color{});
+        }
+    }
 }
 
 // The render scale's mark: the backgrounds and the world pass are the scene; the bar is the interface.

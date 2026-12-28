@@ -17,6 +17,7 @@
 #include "Network/SocketError.h"
 #include "Render/OriginalQuad.h"
 #include "Render/OriginalSkewedQuad.h"
+#include "Render/BlendMode.h"
 #include "Render/CanvasTransform.h"
 #include "Render/QuadCorner.h"
 #include "Render/ScreenLayout.h"
@@ -46,6 +47,7 @@
 #include "support/GoldenDir.h"
 #include "support/ItemFiles.h"
 #include "support/ItemSetFiles.h"
+#include "support/OddBatch.h"
 #include "support/RecordingFrameTarget.h"
 #include "support/RecordingSink.h"
 #include "support/RecordingTextDrawer.h"
@@ -355,6 +357,23 @@ std::vector<Kind> KindsOf(const std::vector<FrameEvent>& events)
     return kinds;
 }
 
+// The backgrounds (events 0 and 1) in alpha and white, and the sands (4 and 5) additive and in their color.
+void ExpectTheBackgroundsAndTheSands(const std::vector<FrameEvent>& events)
+{
+    for (const std::size_t background : {0u, 1u})
+    {
+        EXPECT_EQ(events[background].blend, BlendMode::Alpha);
+        EXPECT_TRUE(events[background].alphaTest);
+        ExpectColor(events[background], White);
+    }
+    for (const std::size_t sand : {4u, 5u})
+    {
+        EXPECT_EQ(events[sand].blend, BlendMode::Additive);
+        EXPECT_FALSE(events[sand].alphaTest);
+        ExpectColor(events[sand], SandColor);
+    }
+}
+
 // 0x6350b0: the two backgrounds, the end of 2D, the 3D pass and the two sands; the three texts are the document's
 // (a scene without a GUI host draws none; test_front_end_scenes has the host). Two frames: the
 // second starts with the additive blending the first left, and the backgrounds still go with normal.
@@ -374,18 +393,24 @@ TEST(LoginSceneTest, DrawsInTheOrderOfTheOriginal)
         EXPECT_EQ(events[1].texture, TextureSlot{0x16});
         EXPECT_EQ(events[4].texture, TextureSlot{0x5c2});
         EXPECT_EQ(events[5].texture, TextureSlot{0x5c3});
-        for (const std::size_t background : {0u, 1u})
-        {
-            EXPECT_EQ(events[background].blend, BlendMode::Alpha);
-            EXPECT_TRUE(events[background].alphaTest);
-            ExpectColor(events[background], White);
-        }
-        for (const std::size_t sand : {4u, 5u})
-        {
-            EXPECT_EQ(events[sand].blend, BlendMode::Additive);
-            EXPECT_FALSE(events[sand].alphaTest);
-            ExpectColor(events[sand], SandColor);
-        }
+        ExpectTheBackgroundsAndTheSands(events);
+    }
+}
+
+// The backgrounds and the sands each set their blend and color: the frame is the same whatever the last scene's left.
+TEST(LoginSceneTest, TheFrameIsTheSameWhateverTheLastOneLeft)
+{
+    Harness tested;
+    ASSERT_TRUE(tested.Make().Enter().HasValue());
+    for (const BlendMode left : Client::Tests::OddBlends)
+    {
+        SCOPED_TRACE(static_cast<int>(left));
+        Client::Tests::LeaveTheBatchOdd(tested.target, left);
+
+        const std::vector<FrameEvent> events = tested.Frame();
+
+        ASSERT_EQ(events.size(), 6u);
+        ExpectTheBackgroundsAndTheSands(events);
     }
 }
 
