@@ -1,0 +1,19 @@
+<rml>
+<head>
+    <link type="text/rcss" href="mundo.rcss"/>
+</head>
+<body data-model="shopSigns" mu-merge="true">
+<div data-for="sign, at : signs">
+    <div class="lugar" data-style-left="places[at].left + 'dp'" data-style-top="places[at].top + 'dp'">
+        <div class="cabeza dice" data-class-elegida="sign.rows[0].chosen" data-style-width="(sign.rows[0].width + sign.rows[1].width + 240) + 'dp'"
+             data-style-font-size="(sign.rows[0].rows * (sign.rows[0].rows < 18 ? 0.86 : 0.76)) + 'dp'" data-style-line-height="sign.rows[0].rows + 'dp'">
+            <div class="placa">
+                <div class="cola"></div>
+                <div class="renglon" data-for="row, place : sign.rows" data-attr-clase="row.font == 'bold' ? 'tienda' : 'dicho'"
+                     data-attr-kind="row.kind" data-attr-parte="place == 0 ? 'cabecera' : 'nombre'">{{row.text}}</div>
+            </div>
+        </div>
+    </div>
+</div>
+</body>
+</rml>

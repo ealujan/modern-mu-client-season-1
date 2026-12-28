@@ -10,12 +10,14 @@ dice cómo se ve y dónde va (parecido a CSS). Los lee RmlUi, la librería de in
 ## Tu piel
 
 Copiá `skins/ejemplo` a `skins/<nombre>`, con un nombre en minúsculas y sin espacios. Acá usamos `mia`. El ejemplo
-rediseña doce familias: la barra de abajo, las ventanas de amigos, la del personaje, la de misiones, la de mascota, el
+rediseña quince familias: la barra de abajo, las ventanas de amigos, la del personaje, la de misiones, la de mascota, el
 inventario, la del grupo, la de comandos, las del gremio, los mensajes con los avisos del centro, el texto que corre
-sobre la barra y el registro del chat. La que no quieras cambiar, borrala entera de tu copia (la tabla de
+sobre la barra, el registro del chat, los nombres y los globos sobre las cabezas, los carteles de tienda y los textos
+sobre el mundo. La que no quieras cambiar, borrala entera de tu copia (la tabla de
 [más abajo](#qué-archivo-es-cada-ventana) dice qué archivos son) y sale de season1. Las del personaje, de misiones y de
 mascota van juntas: dejalas o borralas las tres, porque los botones de las dos últimas están donde la del ejemplo les
-deja lugar. Las tres últimas comparten `mensajes.rcss`: dejá esa hoja mientras quede una de ellas.
+deja lugar. Los mensajes, el texto que corre y el registro del chat comparten `mensajes.rcss`, y los globos y los
+carteles, `mundo.rcss`: dejá esa hoja mientras quede una de las suyas.
 
 ```bat
 xcopy /E /I Client\assets\Interface\skins\ejemplo Client\assets\Interface\skins\mia
@@ -254,8 +256,11 @@ body { font-family: MiLetra; font-size: 8dp; }
 [RCSS](https://mikke89.github.io/RmlUiDoc/pages/rcss.html) y
 [los `data-*`](https://mikke89.github.io/RmlUiDoc/pages/data_bindings.html). El cliente no dibuja `box-shadow`,
 degradados (`linear-gradient` y parecidos), `filter` ni `transform`: las sombras y los degradados van pintados
-dentro del PNG. El test de pieles falla con un degradado o un `filter`, porque RmlUi avisa al dibujarlos.
+dentro del PNG. Los dos simples, `horizontal-gradient` y `vertical-gradient` (de un color a otro), sí se dibujan. El test de pieles falla con un degradado o un `filter`, porque RmlUi avisa al dibujarlos.
 `box-shadow` y `transform` se ignoran sin aviso.
+
+**Muchas cosas chicas que se mueven** (los nombres sobre las cabezas): `<body mu-merge="true">` junta lo que dibuja el
+archivo en pocas órdenes. Se ve igual y cuesta menos. En una ventana quieta no hace falta.
 
 **Los elementos de season1** repiten las cuentas del original. En una piel nueva usalos solo para sacar una celda de un
 atlas (una imagen con muchos íconos en grilla), del juego o tuyo: el ejemplo dibuja así sus íconos de habilidades.
@@ -267,6 +272,7 @@ atlas (una imagen con muchos íconos en grilla), del juego o tuyo: el ejemplo di
 | `mu-text` | un texto con la letra del juego | `text`, `font`, `text-color`, `background`, `align`, `box`, `tint`, `mode`, `canvas` |
 | `mu-number` | un número con los dígitos del juego | `value`, `size`, `src`, `tint`, `mode`, `canvas` |
 | `mu-labels` | muchos textos con un solo elemento (los nombres del piso); un hijo con `kind` da los colores de ese tipo | `labels`, `mode`, `cache`, `text-color`, `background`, `canvas` |
+| `mu-names` | los textos de un `mu-labels` con la letra de tu piel, cada uno en su placa; un hijo con `kind` da el `color`, el `background-color` y la letra de ese tipo | `labels`, `letters` (la letra, en partes del renglón), `fade` (cuánto se desvanece la placa a los lados), `align`, `canvas` |
 | `mu-glyphs` | muchos pedazos de un mismo atlas de una vez: los números de daño | `glyphs` (te lo da el modelo), `rect`, `miss-rect`, `src`, `mode` |
 | `mu-help` | el cartel de ayuda del original | `text`, `mode`, `canvas` |
 | `mu-edit` | un renglón donde el jugador escribe, con el cursor y la selección, con la letra del juego | los que te da el modelo (los `…Text`, `…CaretRow` y demás de `contracts.md`), `text-color`, `background` |
