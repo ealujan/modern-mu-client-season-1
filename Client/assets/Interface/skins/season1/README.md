@@ -417,6 +417,115 @@ The names over the world and the damage numbers look and answer in the real clie
 0 px over a black world, both backends, both sizes, and the same packets after the clicks. A gate's text and the life
 stone's bars were not seen there.
 
+## The documents
+
+The canvas is where the game places the document. Places says who decides where its pieces go: `skin`, the document and
+its sheets; `game`, the view, which gives `left` or `top` to some of them (`data-style-left`, `data-style-top`); `both`,
+the view does, and the document has zones (`mu-zone`) that the clicks follow.
+
+| File | Piece | Canvas | Model | Places |
+| --- | --- | --- | --- | --- |
+| `acuerdo.rml` | window 0x2000, the agreement | right | `agreement` | skin |
+| `agregar-amigo.rml` | add-a-friend window | hud | `oldWindows` | game |
+| `amigos-barra.rml` | the bar's friend icons | hud | `oldWindows` | game |
+| `amigos.rml` | friends window | hud | `oldWindows` | game |
+| `asedio-arma.rml` | siege weapon window | right | `asedio` | skin |
+| `asedio-caza.rml` | castle hunting ground | right | `castillo` | both |
+| `asedio-habilidad-ayuda.rml` | a siege skill's help | hud | `asedio` | skin |
+| `asedio-habilidad.rml` | siege skill bar | hud | `asedio` | skin |
+| `asedio-interruptores.rml` | switch holders | left | `asedio` | skin |
+| `asedio-minimapa.rml` | siege minimap | right | `asedio` | both |
+| `asedio-puerta.rml` | castle gate window | right | `asedio` | skin |
+| `asedio-registro.rml` | castle registration | right | `castillo` | both |
+| `asedio-reloj.rml` | siege clock | hud | `asedio` | game |
+| `asedio-senior.rml` | Senior's window | right | `castillo` | both |
+| `aviso.rml` | notices and yes/no questions | scene | `notice` | both |
+| `avisos-centro.rml` | centred notices | center, hud | `messages` | game |
+| `avisos-heroe.rml` | arrows count, helper, summon, worn items | right top | `heroNotices` | game |
+| `ayuda-conjunto.rml` | set option window | right | `setTooltip` | game |
+| `ayuda-habilidad.rml` | skill tooltip | hud | `skillTooltip` | game |
+| `ayuda-objeto.rml` | item tooltip | right | `itemTooltip` | game |
+| `ayudas.rml` | helps (F1, numbers, portrait) | hud | `helps` | game |
+| `barra-entrada.rml` | login's bar | scene | `loginBar` | both |
+| `barra-fondo.rml` | bar, back | hud | `bar` | skin |
+| `barra-frente.rml` | bar, front | hud | `bar` | both |
+| `barra-medidores.rml` | bar, gauges | hud | `bar` | both |
+| `barra.rml` | bottom bar | hud | `bar` | skin |
+| `barras-de-vida.rml` | life stone's bars | projected | `worldLabels` | game |
+| `baul.rml` | warehouse | right | `vault` | skin |
+| `caja.rml` | message window | hud | `oldWindows` | game |
+| `caos.rml` | chaos box | right | `chaosBox` | skin |
+| `cargando-mundo.rml` | world loading screen | center | `worldLoading` | skin |
+| `cargando.rml` | loading screen | center | `loading` | skin |
+| `carta-escribir.rml` | write a letter | hud | `oldWindows` | game |
+| `carta-leer.rml` | read a letter | hud | `oldWindows` | game |
+| `carta-retrato.rml` | the letter portrait's frame and icon | hud | `oldWindows` | both |
+| `cartel-del-mapa.rml` | map name banner | hud | `mapBanner` | game |
+| `carteles.rml` | personal shops' signs | projected | `shopSigns` | game |
+| `castillo-de-sangre.rml` | Blood Castle entrance | right | `eventos` | both |
+| `charla.rml` | chat window | hud | `oldWindows` | game |
+| `chat-entrada.rml` | chat input | hud | `chatInput` | both |
+| `chat.rml` | chat log | left, left top | `chatLog` | both |
+| `comandos.rml` | commands window | right | `commands` | both |
+| `comercio.rml` | trade | right | `trade` | both |
+| `crear-fondo.rml` | create window's background | scene | `createBase` | skin |
+| `crear.rml` | create a character | scene | `create` | both |
+| `creditos.rml` | credits | center | `credits` | both |
+| `crywolf-contrato.rml` | Crywolf contract question | hud | `crywolf` | both |
+| `crywolf.rml` | Crywolf interface | hud | `crywolf` | both |
+| `cursor.rml` | cursor | projected | `cursor` | game |
+| `danio.rml` | damage numbers | stretch | `damage` | skin |
+| `dialogo-aviso.rml` | dialog notices and questions | hud | `dialogs` | both |
+| `dialogo-caja.rml` | message boxes | hud | `dialogs` | both |
+| `dialogo-menu.rml` | Esc menu | hud | `dialogs` | both |
+| `dialogo-mezcla.rml` | mix confirmation | hud | `dialogs` | both |
+| `dialogo-paneles.rml` | panels dialog | hud | `panels` | both |
+| `dialogo-pregunta.rml` | questions | hud | `dialogs` | both |
+| `duelo-marcador.rml` | duel score | hud | `duel` | game |
+| `duelo.rml` | duel request | hud | `duel` | skin |
+| `entrada-textos.rml` | login screen's texts | center | `loginTexts` | game |
+| `entrada.rml` | login window | scene | `login` | both |
+| `entrenador-caja.rml` | pet trainer's box | right | `trainerBox` | skin |
+| `entrenador.rml` | pet trainer, menu and recovery | right | `trainer` | skin |
+| `estados.rml` | status icons | left top | `heroNotices` | both |
+| `evento-cuenta.rml` | event countdown | left | `avisos` | skin |
+| `evento-puntos.rml` | castle points | hud | `avisos` | game |
+| `evento-tiempo.rml` | event time and war outcome | hud | `avisos` | both |
+| `fichas.rml` | chips' window | right | `eventos` | both |
+| `globos-seleccion.rml` | selection's balloons | projected | `balloons` | game |
+| `globos.rml` | chat bubbles | projected | `bubbles` | game |
+| `gremio-cargos.rml` | guild ranks | hud | `guild` | both |
+| `gremio-crear.rml` | create a guild | right | `guild` | both |
+| `gremio.rml` | guild window | right | `guild` | both |
+| `grillas-numeros.rml` | numbers of the other grids | right | `gridNumbers` | game |
+| `grupo-lista.rml` | party list | right | `party` | game |
+| `grupo-vida.rml` | party life bars | right | `party` | game |
+| `grupo.rml` | party window | right | `party` | both |
+| `guerra.rml` | guild war score | hud | `guild` | game |
+| `inventario-numeros.rml` | inventory's numbers | right | `inventory` | game |
+| `inventario.rml` | inventory | right | `inventory` | skin |
+| `lista-ventanas.rml` | window list | hud | `oldWindows` | game |
+| `macro.rml` | macro time | hud | `heroNotices` | game |
+| `mantener.rml` | keep the new screen? | hud | `keepScreen` | skin |
+| `marco.rml` | old windows' frame | hud | `oldWindows` | game |
+| `marquesina.rml` | slide banner | hud | `slides` | game |
+| `mascota-cuervo.rml` | raven's label | right top | `pet` | game |
+| `mascota.rml` | pet window | right | `pet` | both |
+| `mensajes.rml` | old message area | left, left top | `messages` | game |
+| `menu.rml` | front end's Esc menu | scene | `menu` | both |
+| `misiones.rml` | quest window | right | `quest` | both |
+| `mover.rml` | /move window | left | `move` | both |
+| `nombres.rml` | monster and floor item names | projected | `worldLabels` | game |
+| `opciones.rml` | options panel | hud | `options` | game |
+| `personaje.rml` | character window | right | `character` | skin |
+| `plaza-del-diablo.rml` | Devil Square entrance | right | `eventos` | both |
+| `seleccion.rml` | character selection | scene | `selection` | both |
+| `servidores.rml` | server list | scene | `servers` | both |
+| `teclado.rml` | vault lock's keypad | hud | `keypad` | both |
+| `textos-del-mundo.rml` | queued 3D texts | projected | `worldLabels` | game |
+| `tienda-personal.rml` | personal shop | right | `personalShop` | skin |
+| `tienda.rml` | NPC shop | right | `shop` | skin |
+
 ## The event windows and the castle's
 
 Devil Square's and Blood Castle's entrances are `plaza-del-diablo.rml` and `castillo-de-sangre.rml`, the chips' window

@@ -142,6 +142,9 @@ The plan's Steps 2 and 3 built on it: the base that draws and the options panel.
   the icon follows the document's zone `help`, read as an offset from the portrait's corner. `test_friend_pixels`
   (`LetterPortraitPixelsTest`, data/letter-portrait/) proves 0 px on both backends at 1024x768 and 1920x1080, with
   season1's document and the example skin's.
+  The ported icon drew with whatever blend the letter's window had left (opaque on a dim letter, alpha without the test
+  on the top one); `carta-retrato.rml` always says `alpha-notest`, and only that state was recorded. Both quads are
+  opaque (black at alpha 1 and a jpg), so the picture should be the same: reasoned, not measured.
 - **Step 6, the dialogs' menu and notices (dialogs Task 4).** The Esc menu and the notices (the OKs, the yes/no
   questions, the number and money boxes) are season1 documents (`dialogo-menu.rml`, `dialogo-aviso.rml`) over one model
   `dialogs`, drawn where the ported drawing was. `test_dialog_pixels` proves it for every recorded state of the two
@@ -416,3 +419,29 @@ local one is the shared build of 6.3; CI's static Linux triplet adds roughly the
   deleted ported drawing, 50 alternating blocks of 24 frames at 1920 x 1080 on a quiet machine (2026-12-27): OpenGL
   6.942 to 7.941 ms (+1.00), SDL GPU (lavapipe) 4.139 to 4.693 ms (+0.55). Accepted.
 
+- **Step 6, the closing (2026-12-28).** Every family is drawn by season1's documents. Step 6 is **not** done: of the six
+  points of its plan (`docs/superpowers/plans/2026-12-23-family-over-the-world.md`, "The end of step 6"), 1, 4 and 6
+  hold, 2 holds in part, and 3 and 5 are open.
+  1. *After the scene only documents and 3D items draw, but for the sands and the smoke.* Holds for the scripted
+     frames: every frame of a game scene's script (`GuiScene`, `support/GuiAudit.h`) and of the front end's
+     (`FrontEndScene`) is audited, `GuiAuditTest` holds the audit, and `DocumentCoverageTest` makes every document of
+     season1 draw in an audited frame. Two are drawn only by other suites: `mantener.rml`
+     (`test_options_panel_scenes`) and `carta-escribir.rml` (`test_season1_friends`).
+  2. *In the real client, the ported 2D switched off after the scene (`--audit-gui`) changes no pixel.* In part: 0 px on
+     OpenGL at 1024 x 768 at the login, the selection and in the game with the bar, the inventory, the chat, a tooltip
+     and Alt. The plan asked for both backends at 1920 x 1080, with the shop, a dialog, the guild and the options too.
+     A letter was not opened, and three frames without an end of the scene were not audited. Apart from the audit, the
+     captures of the last windows did not reach Crywolf's contract question, Chaos Castle or Devil Square.
+  3. *`Ui::GameHudContext` has no batch and no text drawer.* **Open:** it still holds them. That is Task 12 (branch
+     `claude/step6-context`), with no visible effect.
+  4. *CI fails if a file of `game/` outside a list names `Render::SpriteBatch` or `ITextDrawer`.* Holds:
+     `check_ported_drawing.py` with `ported-drawing.tsv`, held by `test_check_ported_drawing.py`.
+  5. *The list has only the exceptions.* **Open.** Its exceptions, which stay, are `Hud/GameHud.cpp` (the HUD's sands
+     and smoke), `Scenes/LoginScene.cpp` (the login's backgrounds and sands) and `Scenes/CharacterSelectScene.cpp` (the
+     selection's backgrounds): the world, not the interface. Its other rows are plumbing and dead drawing that leave
+     with point 3.
+  6. *season1's README names every document with its piece and `contracts.md` every model.* Holds: the README's table,
+     `OptionsPanelTest.ContractsFileListsTheModels` holds `contracts.md` to the models' bindings, and it has a section
+     for each model the documents name (compared by hand on 2026-12-28).
+
+  The frame time of the pieces drawn over the world is in their entries above (the labels, the damage numbers).
