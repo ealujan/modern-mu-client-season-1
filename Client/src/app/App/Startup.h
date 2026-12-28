@@ -7,6 +7,7 @@
 #include "FrontEnd/Credentials.h"
 #include "FrontEnd/ServerAddress.h"
 #include "Network/Connection.h"
+#include "Protocol/Session/ClientBuild.h"
 
 #include <cstdio>
 #include <filesystem>
@@ -34,6 +35,8 @@ struct ServerStartup
     Network::ConnectionKeys keys;
     // The executable that the reply to the GS's 03 sums (FrontEnd::In::OnMainCheck).
     std::filesystem::path mainCheckFile;
+    // [Server] Version and Serial.
+    Protocol::Session::ClientBuild build{};
 };
 
 struct Startup

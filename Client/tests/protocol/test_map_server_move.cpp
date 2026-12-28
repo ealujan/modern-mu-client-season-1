@@ -4,6 +4,7 @@
 #include "Network/Delivery.h"
 #include "Network/Packet.h"
 #include "Protocol/Session/BuildConstants.h"
+#include "Protocol/Session/ClientBuild.h"
 #include "Protocol/Outgoing.h"
 #include "Network/ProtocolError.h"
 
@@ -31,12 +32,16 @@ using Client::Network::Packet;
 using Client::Network::ProtocolError;
 using Client::Network::Xor32Decode;
 using Client::Protocol::Outgoing;
+using Client::Protocol::Session::ClientBuild;
 using Client::Protocol::Session::ClientSerial;
 using Client::Protocol::Session::ClientVersion;
 using Client::Protocol::Session::MapServerAuth;
 using Client::Protocol::Session::MapServerCodes;
 using Client::Protocol::Session::MapServerMove;
+using Client::Protocol::Session::PaddedText;
 using Client::Protocol::Session::ReadMapServerMove;
+using Client::Protocol::Session::SerialSize;
+using Client::Protocol::Session::VersionSize;
 using Client::Protocol::Session::WriteMapServerAuth;
 using Client::Tests::Bytes;
 using Client::Tests::BytesOf;
@@ -152,6 +157,20 @@ TEST(MapServerMoveTest, WritesTheAuthWithEachFieldAtItsOffset)
     EXPECT_TRUE(SameBytes(bytes.subspan(44, 4), Bytes({0x0d, 0x0c, 0x0b, 0x0a})));
     EXPECT_TRUE(SameBytes(bytes.subspan(48, 5), BytesOf(ClientVersion)));
     EXPECT_TRUE(SameBytes(bytes.subspan(53, 16), BytesOf(ClientSerial)));
+}
+
+// ADR 0039: the B1 01 carries the same build as the login.
+TEST(MapServerMoveTest, TheAuthCarriesTheBuildItIsGiven)
+{
+    const ClientBuild build{.version = PaddedText<VersionSize>("09908"),
+                            .serial = PaddedText<SerialSize>("0123456789ABCDEF")};
+
+    auto written = WriteMapServerAuth({.account = "cuenta7", .character = "Halcon", .build = build});
+
+    ASSERT_TRUE(written.HasValue());
+    const Packet plain = Xor32Decode(std::move(written).Value().packet);
+    EXPECT_TRUE(SameBytes(plain.Bytes().subspan(48, 5), BytesOf("09908")));
+    EXPECT_TRUE(SameBytes(plain.Bytes().subspan(53, 16), BytesOf("0123456789ABCDEF")));
 }
 
 // 0x412c1e cuts the name at 10; an account longer than 10 does not fit in its 12 without overwriting the stack.

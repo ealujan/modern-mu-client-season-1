@@ -5,6 +5,7 @@
 #include "Network/Packet.h"
 #include "Network/Xor32Packet.h"
 #include "Protocol/Session/BuildConstants.h"
+#include "Protocol/Session/ClientBuild.h"
 #include "FrontEnd/SessionState.h"
 
 #include "support/Bytes.h"
@@ -43,7 +44,11 @@ using Client::FrontEnd::In::OnPasswordChangeResult;
 using Client::FrontEnd::In::OnPasswordQuestion;
 using Client::Network::Packet;
 using Client::Network::Xor32Decode;
+using Client::Protocol::Session::PaddedText;
+using Client::Protocol::Session::SerialSize;
+using Client::Protocol::Session::VersionSize;
 using Client::Tests::Bytes;
+using Client::Tests::BytesOf;
 using Client::Tests::GameHello;
 using Client::Tests::LogoutResult;
 using Client::Tests::RecordingSessionLink;
@@ -206,6 +211,25 @@ TEST(LoginRepliesTest, TheMapServerLoginReadsItsTickAfterTheWorldReset)
     EXPECT_EQ(tick, Client::Kernel::TickCountMs(std::chrono::milliseconds(17)));
     EXPECT_EQ(replies.session.state, SessionState::EnteringWorld);
 }
+
+// ADR 0039: the B1 01 presents the session's build, as the login did.
+TEST(LoginRepliesTest, TheMapServerLoginCarriesTheSessionsBuild)
+{
+    Replies replies;
+    replies.session.build = {.version = PaddedText<VersionSize>("09908"),
+                             .serial = PaddedText<SerialSize>("0123456789ABCDEF")};
+    replies.flow.loginSent = true;
+    replies.flow.account = "cuenta";
+    replies.flow.mapServerMove.emplace();
+
+    ASSERT_NO_FATAL_FAILURE(replies.Receive(OnGameHello, GameHello(1, "10209"), true));
+
+    ASSERT_EQ(replies.Sent().size(), 1u);
+    const std::vector<std::byte> auth = replies.Sent()[0];
+    ASSERT_EQ(auth.size(), 0x45u);
+    EXPECT_TRUE(SameBytes(std::span<const std::byte>(auth).subspan(48), BytesOf("099080123456789ABCDEF")));
+}
+
 // `text` and zeros up to `size` bytes with the XOR of FC CF AB by its place % 3 (0x6c82e4), after `head`.
 std::vector<std::byte> WithTheText(std::vector<std::byte> head, std::string_view text, std::size_t size)
 {

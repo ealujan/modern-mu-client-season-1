@@ -14,6 +14,7 @@
 #include "Network/PacketSerials.h"
 #include "Network/Xor32Packet.h"
 #include "Protocol/Session/BuildConstants.h"
+#include "Protocol/Session/ClientBuild.h"
 #include "Protocol/Outgoing.h"
 #include "Protocol/Pets/PetInfo.h"
 #include "Protocol/Session/Login.h"
@@ -75,8 +76,12 @@ using Client::Network::PacketSerials;
 using Client::Network::SerialCheck;
 using Client::Network::Xor32Decode;
 using Client::Protocol::Character::SelectSubcode;
+using Client::Protocol::Session::ClientBuild;
 using Client::Protocol::Session::ClientVersion;
 using Client::Protocol::Session::LoginRequest;
+using Client::Protocol::Session::PaddedText;
+using Client::Protocol::Session::SerialSize;
+using Client::Protocol::Session::VersionSize;
 using Client::Protocol::Session::WriteLoginRequest;
 using Client::Session::SessionSettings;
 using Client::Tests::BareWorld;
@@ -255,6 +260,44 @@ TEST(ServerSessionTest, AnotherVersionFails)
     EXPECT_EQ(tested.socket.sent.size(), tested.gameServerStart);
     EXPECT_TRUE(tested.Logged(LogLevel::Error, std::format("el GameServer tiene la versión {} y este cliente la {}",
                                                            OtherVersion, ClientVersion)));
+}
+
+// ADR 0039: with the config's build, its version is the one the GameServer must have, and the login carries both.
+TEST(ServerSessionTest, TheConfiguredBuildEntersAServerOfThatBuild)
+{
+    SessionSettings settings = Settings();
+    settings.build =
+        ClientBuild{.version = PaddedText<VersionSize>(OtherVersion), .serial = PaddedText<SerialSize>("OTHERSERIAL")};
+    Harness tested(IdentityObfuscation::Shared(), settings);
+    ASSERT_NO_FATAL_FAILURE(tested.ReachGameHello());
+    tested.socket.reads = {GameHello(1, OtherVersion)};
+    static_cast<void>(tested.session.Poll());
+    ASSERT_EQ(tested.session.State(), SessionState::WaitingCredentials);
+
+    tested.session.SubmitCredentials(TheCredentials());
+
+    const auto expected =
+        WriteLoginRequest(LoginRequest{Account, Password, TickCountMs(tested.clock.Now()), settings.build});
+    ASSERT_TRUE(expected.HasValue());
+    const GameServerReceived received = tested.GameServerReads();
+    ASSERT_EQ(received.packets.size(), 1u);
+    EXPECT_TRUE(SameBytesWithoutValues(received.packets[0].Bytes(), expected.Value().packet.Bytes()));
+}
+
+// With the config's build, a server of the original's is another version, and the log names both.
+TEST(ServerSessionTest, TheConfiguredBuildRejectsTheOriginalsVersion)
+{
+    SessionSettings settings = Settings();
+    settings.build.version = PaddedText<VersionSize>(OtherVersion);
+    Harness tested(IdentityObfuscation::Shared(), settings);
+    ASSERT_NO_FATAL_FAILURE(tested.ReachGameHello());
+
+    tested.socket.reads = {GameHello(1, ClientVersion)};
+    static_cast<void>(tested.session.Poll());
+
+    EXPECT_EQ(tested.session.Failure(), SessionFailure::VersionMismatch);
+    EXPECT_TRUE(tested.Logged(LogLevel::Error, std::format("el GameServer tiene la versión {} y este cliente la {}",
+                                                           ClientVersion, OtherVersion)));
 }
 
 // The version comes from the server: a byte that does not print (a \0, a line break, a DEL) is logged as '?', so the

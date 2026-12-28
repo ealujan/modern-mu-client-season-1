@@ -9,6 +9,7 @@
 #include "Protocol/FrontEnd/CharacterSelectResult.h"
 #include "Protocol/Items/InventoryList.h"
 #include "Protocol/Outgoing.h"
+#include "Protocol/Session/ClientBuild.h"
 #include "FrontEnd/ServerAddress.h"
 #include "FrontEnd/SessionState.h"
 
@@ -55,6 +56,7 @@ public:
     virtual void SleepFor(Core::Duration duration) = 0;
     [[nodiscard]] virtual Core::Log& Log() const = 0;
     [[nodiscard]] virtual const std::filesystem::path& MainCheckFile() const = 0;
+    [[nodiscard]] virtual const Protocol::Session::ClientBuild& Build() const = 0;
 
     [[nodiscard]] virtual bool Check(Core::Expected<void, std::string> applied) = 0;
     [[nodiscard]] virtual bool Apply(WorldStep step) = 0;
