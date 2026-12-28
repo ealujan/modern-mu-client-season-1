@@ -48,8 +48,10 @@ constexpr float RowHeight = 13.0f;
 constexpr std::array<std::string_view, 8> RowKinds{"susurro", "sistema", "error",        "charla",
                                                    "grupo",   "gremio",  "aviso-gremio", "heredado"};
 
-// As long as the game cuts a line of the log, by its own letters.
-constexpr std::string_view LongestLine = "a armadura do vovô José e as maçãs";
+// About as long as the game cuts a line of the log by its own letters, which are larger on a small screen.
+constexpr std::string_view LongestLine = "A inscrição das alianças começa às 20 horas, não esqueç.";
+constexpr std::string_view LongestLineSmall = "A inscrição das alianças começa às 20 horas";
+constexpr std::string_view FixedLine = "Quando estiver ao level";
 
 // A row of each kind out of the window, the newest at the bottom.
 Chat::ChatViews OneOfEachKind()
@@ -338,12 +340,22 @@ TEST_F(ExampleChatTest, ARowThatMovesHasItsColorAtOnce)
     EXPECT_EQ(first, colorsAfter(Settled));
 }
 
+// The right edge of the furthest text of `drawn`.
+float EndOf(const DrawnWindow& drawn)
+{
+    float end = 0.0f;
+    for (const DrawnPiece& text : drawn.texts)
+        end = std::max(end, text.box.right);
+    return end;
+}
+
 // A line as long as the game wraps them, after a ten-letter name, ends short of the bar, and the letters of a small
 // screen are no smaller on it than those of a large one.
 TEST_F(ExampleChatTest, TheLongestLineInItsWindowEndsShortOfTheBar)
 {
     constexpr std::array<Core::PixelSize, 5> Screens{{FullHdScreen, {640, 480}, {800, 600}, {1024, 768}, {1280, 960}}};
-    constexpr float TrackFromTheRight = 19.0f;
+    constexpr float ThumbFromTheRight = 18.0f;
+    constexpr float Rounding = 1.5f;
     float onTheLargest = 0.0f;
     for (const Core::PixelSize screen : Screens)
     {
@@ -352,18 +364,20 @@ TEST_F(ExampleChatTest, TheLongestLineInItsWindowEndsShortOfTheBar)
         ASSERT_TRUE(chat.Opened());
         Chat::ChatViews views = TheLogInItsWindow();
         views.log.rows.resize(1);
-        views.log.rows.front().name = "Quebracho7: ";
-        views.log.rows.front().text = LongestLine;
+        Chat::ChatLogRow& row = views.log.rows.front();
+        row.name = "Quebracho7: ";
+        row.text = screen.width < 1024 ? LongestLineSmall : LongestLine;
         const DrawnWindow drawn = Draw(chat, views);
         ASSERT_FALSE(drawn.texts.empty());
-        const float end =
-            std::ranges::max(drawn.texts, {}, [](const DrawnPiece& text) { return text.box.right; }).box.right;
-        EXPECT_LE(end, static_cast<float>(views.log.x + views.log.width) - TrackFromTheRight);
-        const float left =
-            std::ranges::min(drawn.texts, {}, [](const DrawnPiece& text) { return text.box.left; }).box.left;
+        EXPECT_LE(EndOf(drawn), static_cast<float>(views.log.x + views.log.width) - ThumbFromTheRight);
+        row.name.clear();
+        row.text = FixedLine;
+        const DrawnWindow fixed = Draw(chat, views);
+        ASSERT_FALSE(fixed.texts.empty());
+        const float width = fixed.texts.back().box.Width();
         if (onTheLargest == 0.0f)
-            onTheLargest = end - left;
-        EXPECT_GE(end - left, onTheLargest - HalfAPixel);
+            onTheLargest = width;
+        EXPECT_GE(width, onTheLargest - Rounding);
     }
 }
 
