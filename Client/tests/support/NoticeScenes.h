@@ -12,7 +12,6 @@
 #include "Ui/Widget.h"
 #include "scenes/test_game_t16_support.h"
 #include "support/EventMaps.h"
-#include "support/GuiAudit.h"
 #include "support/GuiParity.h"
 #include "support/GuiScenes.h"
 
