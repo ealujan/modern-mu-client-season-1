@@ -469,6 +469,8 @@ local one is the shared build of 6.3; CI's static Linux triplet adds roughly the
        the war, F1's help, the inventory over them, window 0x2000 and the golden archer's on four.
      - The control that must differ does: without the siege's smoke, which the audit leaves, 621 022 to 1 733 134 px
        change.
+       That smoke still had Tarkan's sands as its textures. With its own (3cd5631a), the siege and Crywolf again, on
+       OpenGL at 1024 x 768: the audit 0 px, and 619 476 and 662 049 px without the smoke.
      - Not audited: the two loading screens, which end no scene. They are the log's "a frame without a scene end was not
        audited", said once for each run, and `cargando.rml` and `cargando-mundo.rml` draw them.
      - Not every document was open. Among those not reached: Crywolf's contract question, writing a letter, a friend's
