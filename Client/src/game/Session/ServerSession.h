@@ -22,6 +22,7 @@
 #include "Protocol/FrontEnd/CharacterList.h"
 #include "Protocol/FrontEnd/CharacterSelectResult.h"
 #include "Protocol/Items/InventoryList.h"
+#include "Protocol/Session/ClientBuild.h"
 #include "Protocol/Session/ServerList.h"
 #include "Session/Dispatcher.h"
 #include "Session/OpcodeTable.h"
@@ -143,6 +144,8 @@ struct SessionSettings
     // (Protocol::Session::MainCheckFileName), relative to the current folder like 0x4aec13's CreateFileA. Empty, or if
     // it does not open, the sum is 0, as at 0x4aec28.
     std::filesystem::path mainCheckFile{};
+    // The version its GameServer must have, and what the login and the B1 01 carry.
+    Protocol::Session::ClientBuild build{};
 };
 
 // What the friend chat rooms' connections need (IChatRoomLinks.h): a new socket per room and the GameServer
@@ -343,6 +346,7 @@ private:
     [[nodiscard]] Core::Duration Now() const override;
     void SleepFor(Core::Duration duration) override;
     [[nodiscard]] const std::filesystem::path& MainCheckFile() const override;
+    [[nodiscard]] const Protocol::Session::ClientBuild& Build() const override;
     [[nodiscard]] bool Check(Core::Expected<void, std::string> applied) override;
     [[nodiscard]] bool Apply(FrontEnd::WorldStep step) override;
     [[nodiscard]] bool ApplyCharacterList(Protocol::FrontEnd::CharacterList list) override;

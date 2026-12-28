@@ -32,7 +32,8 @@ App::GameClientServer ServerOf(const App::ServerStartup& server, HostDevices& ho
                                  .obfuscation = obfuscation,
                                  .keys = server.keys,
                                  .settings = Session::SessionSettings{.connectServer = server.connectServer,
-                                                                      .mainCheckFile = server.mainCheckFile},
+                                                                      .mainCheckFile = server.mainCheckFile,
+                                                                      .build = server.build},
                                  .autoLogin = server.credentials,
                                  .paddingSeed = std::random_device{}(),
                                  .chatRooms = Session::ChatRoomSockets{

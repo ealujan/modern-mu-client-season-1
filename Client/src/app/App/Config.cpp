@@ -12,6 +12,8 @@
 #include "FrontEnd/Credentials.h"
 #include "FrontEnd/ServerAddress.h"
 #include "Platform/VSyncMode.h"
+#include "Protocol/Session/BuildConstants.h"
+#include "Protocol/Session/ClientBuild.h"
 #include "Render/InterfaceScale.h"
 #include "Render/RenderScale.h"
 #include "Render/RendererChoice.h"
@@ -31,6 +33,7 @@
 #include <format>
 #include <fstream>
 #include <ios>
+#include <iterator>
 #include <optional>
 #include <string>
 #include <string_view>
@@ -53,6 +56,8 @@ enum class Key : std::uint8_t
     DataTextEncoding,
     ServerHost,
     ServerPort,
+    ServerVersion,
+    ServerSerial,
     ServerTextEncoding,
     VideoWidth,
     VideoHeight,
@@ -94,6 +99,8 @@ constexpr std::array KnownKeys = {
     KnownKey{"Data", "TextEncoding", Key::DataTextEncoding},
     KnownKey{"Server", "Host", Key::ServerHost},
     KnownKey{"Server", "Port", Key::ServerPort},
+    KnownKey{"Server", "Version", Key::ServerVersion},
+    KnownKey{"Server", "Serial", Key::ServerSerial},
     KnownKey{"Server", "TextEncoding", Key::ServerTextEncoding},
     KnownKey{"Video", "Width", Key::VideoWidth},
     KnownKey{"Video", "Height", Key::VideoHeight},
@@ -137,6 +144,11 @@ bool IsControl(char c)
 {
     const auto byte = static_cast<unsigned char>(c);
     return byte < 0x20 || byte == 0x7F;
+}
+
+bool IsVisibleAscii(char c)
+{
+    return c > ' ' && c <= '~';
 }
 
 // Strips a pair of surrounding double quotes, the ones Explorer's "Copy as path" adds. A lone quote stays part of
@@ -404,6 +416,33 @@ Core::Expected<Ui::BarDragons, std::string> ParseBarDragons(std::string_view val
     return Unexpected(std::string("tiene que ser auto, shown o hidden"));
 }
 
+using VersionField = std::array<char, Protocol::Session::VersionSize>;
+using SerialField = std::array<char, Protocol::Session::SerialSize>;
+
+// Without the dots of the server's ClientExeVersion, which the GameServer drops too.
+Core::Expected<VersionField, std::string> ParseServerVersion(std::string_view value)
+{
+    std::string version;
+    std::ranges::copy_if(WithoutQuotes(value), std::back_inserter(version), [](char c) { return c != '.'; });
+    if (version.size() != Protocol::Session::VersionSize || !std::ranges::all_of(version, IsVisibleAscii))
+    {
+        return Unexpected(
+            std::format("it has to be {} ASCII characters, such as 10209 or 1.02.09", Protocol::Session::VersionSize));
+    }
+    return Protocol::Session::PaddedText<Protocol::Session::VersionSize>(version);
+}
+
+Core::Expected<SerialField, std::string> ParseServerSerial(std::string_view value)
+{
+    const std::string_view serial = WithoutQuotes(value);
+    if (serial.empty() || serial.size() > Protocol::Session::SerialSize || !std::ranges::all_of(serial, IsVisibleAscii))
+    {
+        return Unexpected(
+            std::format("it has to be 1 to {} ASCII characters without spaces", Protocol::Session::SerialSize));
+    }
+    return Protocol::Session::PaddedText<Protocol::Session::SerialSize>(serial);
+}
+
 std::string TextEncodingChoices()
 {
     constexpr std::array<Core::TextEncoding, 7> encodings = {
@@ -558,6 +597,27 @@ FrontEnd::ServerAddress& ServerOf(ClientConfig& config)
     return *config.server;
 }
 
+// [Server]'s keys but the text encoding: the address and the build it accepts.
+std::optional<std::string> StoreServer(ClientConfig& config, Key key, std::string_view value)
+{
+    switch (key)
+    {
+    case Key::ServerHost:
+        // ParseHost accepts only ASCII, so UTF-8 needs no check here.
+        return StoreParsed(WithoutQuotes(value), FrontEnd::ParseHost,
+                           [&](std::string host) { ServerOf(config).host = std::move(host); });
+    case Key::ServerPort:
+        return StoreParsed(value, FrontEnd::ParsePort, [&](std::uint16_t port) { ServerOf(config).port = port; });
+    case Key::ServerVersion:
+        return StoreParsed(value, ParseServerVersion,
+                           [&](const VersionField& version) { config.build.version = version; });
+    case Key::ServerSerial:
+        return StoreParsed(value, ParseServerSerial, [&](const SerialField& serial) { config.build.serial = serial; });
+    default:
+        return std::nullopt;
+    }
+}
+
 // Store for the [Video] keys but the font files, which Store reads as paths.
 std::optional<std::string> StoreVideo(ClientConfig& config, Key key, std::string_view value)
 {
@@ -630,11 +690,10 @@ std::optional<std::string> Store(ClientConfig& config, Key key, std::string_view
         return StoreParsed(value, ParsePath,
                            [&](std::filesystem::path path) { PathField(config, key) = std::move(path); });
     case Key::ServerHost:
-        // ParseHost accepts only ASCII, so UTF-8 needs no check here.
-        return StoreParsed(WithoutQuotes(value), FrontEnd::ParseHost,
-                           [&](std::string host) { ServerOf(config).host = std::move(host); });
     case Key::ServerPort:
-        return StoreParsed(value, FrontEnd::ParsePort, [&](std::uint16_t port) { ServerOf(config).port = port; });
+    case Key::ServerVersion:
+    case Key::ServerSerial:
+        return StoreServer(config, key, value);
     case Key::VideoWidth:
     case Key::VideoHeight:
     case Key::VideoDisplayMode:

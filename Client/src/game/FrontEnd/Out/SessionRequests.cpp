@@ -69,7 +69,7 @@ void SendTheLogin(const Credentials& credentials, LoginFlow& flow, ISessionLink&
         return;
     }
     const Protocol::Session::LoginRequest request{credentials.account, credentials.password,
-                                                  Kernel::TickCountMs(session.Now())};
+                                                  Kernel::TickCountMs(session.Now()), session.Build()};
     auto login = Protocol::Session::WriteLoginRequest(request);
     if (!login.HasValue())
     {
