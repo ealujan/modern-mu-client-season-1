@@ -387,7 +387,9 @@ local one is the shared build of 6.3; CI's static Linux triplet adds roughly the
   (`marquesina.rml` of `ejemplo`): the notice comes in and goes out with the game's whatever its letters measure, and no
   C++ knows how wide they are. An element of the engine would have had to measure and draw what RmlUi already does. In
   RmlUi `left` changes neither the layout nor the letters' meshes, so a notice that moves only moves
-  (`ANoticeThatOnlyMovesRebuildsNothing`). season1 keeps its three strips and its text, pixel by pixel.
+  (`ANoticeThatOnlyMovesRebuildsNothing`): 0.03 to 0.04 ms a frame in Release, against 0.01 still and 0.10 to 0.14 with
+  letters that change. A bound `width` would be laid out in every frame, and `overflow: hidden` clips only what stuck
+  out in the last layout, so the path has `clip: always`. season1 keeps its three strips and its text, pixel by pixel.
 - **Step 6, the damage numbers (over the world Task 9, 2026-12-27).** `danio.rml` (model `damage`) is a season1 document
   drawn inside the world pass, at the tail's last stage, from `Combat::DamageView`; `Combat::DrawDamage` is deleted. One
   `<mu-glyphs>` draws every digit and word of a miss from one string. The pixel claim: every recorded state, over black
