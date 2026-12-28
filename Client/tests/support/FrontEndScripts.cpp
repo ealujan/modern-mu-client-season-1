@@ -62,7 +62,7 @@ Ui::Point Middle(const Ui::Rect& rect)
     return {rect.x + rect.width / 2, rect.y + rect.height / 2};
 }
 
-FrontEndPress PressOf(Gesture gesture, Ui::Point at, std::string note)
+FrontEndPress FrontEndPressOf(Gesture gesture, Ui::Point at, std::string note)
 {
     FrontEndPress press;
     press.gesture = gesture;
@@ -73,24 +73,24 @@ FrontEndPress PressOf(Gesture gesture, Ui::Point at, std::string note)
 
 FrontEndPress Click(Ui::Point at, std::string note)
 {
-    return PressOf(Gesture::Left, at, std::move(note));
+    return FrontEndPressOf(Gesture::Left, at, std::move(note));
 }
 
 FrontEndPress Hover(Ui::Point at, std::string note)
 {
-    return PressOf(Gesture::Hover, at, std::move(note));
+    return FrontEndPressOf(Gesture::Hover, at, std::move(note));
 }
 
 FrontEndPress Tap(Input::Key key, std::string note)
 {
-    FrontEndPress press = PressOf(Gesture::Key, {}, std::move(note));
+    FrontEndPress press = FrontEndPressOf(Gesture::Key, {}, std::move(note));
     press.key = key;
     return press;
 }
 
 FrontEndPress Typing(std::string text, std::string note)
 {
-    FrontEndPress press = PressOf(Gesture::Type, {}, std::move(note));
+    FrontEndPress press = FrontEndPressOf(Gesture::Type, {}, std::move(note));
     press.typed = std::move(text);
     return press;
 }
