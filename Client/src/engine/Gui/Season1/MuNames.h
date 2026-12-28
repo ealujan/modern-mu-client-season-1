@@ -98,7 +98,7 @@ private:
     [[nodiscard]] float NumberOf(const char* name, float missing) const;
     [[nodiscard]] static Key KeyOf(const ListedLabel& label);
     // The element's own look first, for a kind with no child, and then each child's.
-    [[nodiscard]] std::vector<KindLook> Looks(const Render::CanvasTransform& canvas, float rows) const;
+    [[nodiscard]] std::vector<KindLook> Looks(const Render::CanvasTransform& canvas, float rows);
     // Puts the letters of the names that are to be made, the new ones and those of another look, in the fonts' pages,
     // and then reads the pages' versions: a page made again makes the names of its font again.
     void AskForTheLetters(std::vector<KindLook>& looks, Rml::RenderManager& render) const;
