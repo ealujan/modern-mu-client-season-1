@@ -385,6 +385,14 @@ local one is the shared build of 6.3; CI's static Linux triplet adds roughly the
   under it: `heldTop` stops over the Hud's bar too. `left` and `top`, which season1 reads, stay. The model does that
   arithmetic, not the document: RmlUi finds each field by its name for every head in every frame, and a dozen of them a
   head cost 0.5 to 0.7 ms more than three (40 heads, the main thread's time).
+- **What the player types in a skin's letters (2026-12-28).** `<mu-edit letters="0.9">` measures and draws the text, the
+  caret and the selection with RmlUi's font engine, in the element's `font-family`; without the attribute it is
+  season1's, vertex by vertex. `mu-letter-size` was no way to it: it sizes the game's font. Nor was RmlUi's own
+  `<input>`: it would hold the text, the limit and the keys, which are the game's. The model still gives characters, not
+  pixels, and none of them depends on a letter's width but two. The game scrolls a long line by columns of its own
+  letters, so the element ignores that column and keeps the caret in its box by itself. It wraps a letter's body in its
+  own letters, so a row that is wider in the skin's takes smaller ones. The click needs nothing: the game does not look
+  for the letter under the mouse, a click on a field takes the caret to the end (0x468d50).
 - **The running text in a skin's letters (2026-12-28).** The banner's queue drops its front letters, four at a time, once
   they left the screen, and moves the text by their width in the game's letters (0x46a850): letters of another width
   would jump at each drop. So the queue also keeps the whole notice, how far it ran and the whole way it has to go, all
