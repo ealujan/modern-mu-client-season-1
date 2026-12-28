@@ -93,7 +93,7 @@ struct EdgeControl
 };
 
 // One press at an edge: where, whether it is inside the rectangle, and its last frame's line (the release's).
-struct EdgePress
+struct FrontEndEdgePress
 {
     std::string where;
     bool inside = false;
@@ -102,7 +102,7 @@ struct EdgePress
 
 // The eight presses around the control: one area pixel outside each side and one on each inside edge, each at the
 // side's middle.
-[[nodiscard]] std::vector<EdgePress> EdgePressesOf(const EdgeControl& control);
+[[nodiscard]] std::vector<FrontEndEdgePress> EdgePressesOf(const EdgeControl& control);
 
 [[nodiscard]] std::vector<EdgeControl> LoginEdgeControls();
 [[nodiscard]] std::vector<EdgeControl> SelectionEdgeControls();

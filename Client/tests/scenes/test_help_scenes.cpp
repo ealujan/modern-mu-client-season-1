@@ -337,6 +337,8 @@ struct DocumentDrawn
     std::vector<std::string> sprites; // the textures of what the batch kept
     TooltipDrawn drawn;
     std::size_t shows = 0;
+    // The boxes already shown when each letter's portrait asked for its icon.
+    std::vector<std::size_t> boxesAtEachIcon;
 };
 
 DocumentDrawn DrawnByTheDocument(Client::Tests::TooltipHost& host, const HelpCase& one)
@@ -374,6 +376,8 @@ DocumentDrawn DrawnByTheDocument(Client::Tests::TooltipHost& host, const HelpCas
                                                {
                                                    under = &scene;
                                                    scene.context.tooltips = &ports;
+                                                   scene.portraitIcon = [&result]
+                                                   { result.boxesAtEachIcon.push_back(result.shows); };
                                                    one.state.draw(scene);
                                                    takeTheSprites();
                                                    table = Client::Tests::HelpTableOf(scene.world);
@@ -386,10 +390,17 @@ DocumentDrawn DrawnByTheDocument(Client::Tests::TooltipHost& host, const HelpCas
 // is now the portrait's document's (test_letter_portrait and test_friend_pixels hold it), so it is left out.
 std::vector<RecordedCase> RecordedHelps()
 {
+    constexpr std::size_t QuadVertices = 6;
     std::vector<RecordedCase> cases = Client::Tests::ReadRecordedCases(DataOf("helps-quads.txt"));
     for (RecordedCase& one : cases)
-        std::erase_if(one.vertices, [](const Client::Tests::DrawnVertex& vertex)
-                      { return vertex.texture == "Interface\\win_question.tga"; });
+    {
+        const std::size_t erased = std::erase_if(one.vertices, [](const Client::Tests::DrawnVertex& vertex)
+                                                 { return vertex.texture == "Interface\\win_question.tga"; });
+        std::size_t portraits = one.name == "dos-retratos" ? 2 : 0;
+        if (one.name.starts_with("retrato-"))
+            portraits = 1;
+        EXPECT_EQ(erased, portraits * QuadVertices) << one.name;
+    }
     return cases;
 }
 
@@ -459,6 +470,8 @@ TEST(HelpDocumentTest, TwoLettersShowTheirHelps)
         ASSERT_NE(host.windows, nullptr);
         const DocumentDrawn drawn = DrawnByTheDocument(host, {HelpStateNamed("dos-retratos"), screen});
         EXPECT_EQ(drawn.shows, 2u);
+        // Icon, box, icon, box: the second letter's icon goes over the first one's help.
+        EXPECT_EQ(drawn.boxesAtEachIcon, (std::vector<std::size_t>{0, 1}));
         const std::vector<RecordedCase> recorded = RecordedHelps();
         const auto ported = std::ranges::find_if(recorded, [&](const RecordedCase& one)
                                                  { return one.name == "dos-retratos" && one.screen == screen; });
@@ -731,6 +744,9 @@ void HelpScenesTest::ExpectHelpButtonToggles(std::int32_t window, std::int32_t s
     const auto found = m_world->OldWindows().windows.find(window);
     ASSERT_NE(found, m_world->OldWindows().windows.end());
     const Ui::OldWindowBase base = found->second.letter.portrait.base;
+    // The icon's zone comes from the letter's document: empty when the scene does not present it.
+    EXPECT_EQ(found->second.letter.portrait.helpZone,
+              (Client::Kernel::LayoutBox{.left = 1, .top = 124, .width = 16, .height = 16}));
     Stretch({{Gesture::Left,
               Canvas::Hud,
               {static_cast<float>(base.x) + 9.0f, static_cast<float>(base.y + base.height) - 9.0f},

@@ -24,6 +24,7 @@
 #include "Input/Key.h"
 #include "Quests/QuestState.h"
 #include "Render/CanvasTransform.h"
+#include "Render/GuiDrawList.h"
 #include "Tables/GameData.h"
 #include "support/CastleScenes.h"
 #include "support/CharacterPackets.h"
@@ -36,6 +37,7 @@
 #include "support/EventScenes.h"
 #include "support/FriendScenes.h"
 #include "support/FrontEndScenes.h"
+#include "support/FrontEndScripts.h"
 #include "support/GoldenDir.h"
 #include "support/GuildScenes.h"
 #include "support/GuiScenes.h"
@@ -45,6 +47,7 @@
 #include "support/SiegeScenes.h"
 #include "support/RecordingFrameTarget.h"
 
+#include <glm/ext/vector_float4.hpp>
 #include <gtest/gtest.h>
 
 #include <algorithm>
@@ -60,20 +63,6 @@
 #include <utility>
 #include <vector>
 
-// The front end's openers (support/FrontEndScripts.h, whose EdgePress is not the dialogs').
-namespace Client::Tests
-{
-void AtTheTypedAccount(FrontEndScene& scene);
-void AtTheRejection(FrontEndScene& scene);
-void AtTheLoginEscapeWindow(FrontEndScene& scene);
-void AtTheCredits(FrontEndScene& scene);
-void AtTheGroup(FrontEndScene& scene);
-void AtTheNamedCreateWindow(FrontEndScene& scene);
-void AtTheSelectionEscapeWindow(FrontEndScene& scene);
-void AtTheDeletionNotice(FrontEndScene& scene);
-void AtTheSelection(FrontEndScene& scene);
-} // namespace Client::Tests
-
 namespace
 {
 using namespace Client;
@@ -81,7 +70,7 @@ using namespace Client::Tests;
 
 constexpr Core::PixelSize Wide{1920, 1080};
 
-// The documents that no scene can show, each with the suite that draws it and why.
+// The documents that no script here shows, each with the suite that draws it and why.
 const std::map<std::string, std::string, std::less<>> DrawnElsewhere{
     {"mantener", "tests/scenes/test_options_panel_scenes.cpp: it asks to keep a screen change, which needs the "
                  "client's settings, that no audited scene has"},
@@ -268,8 +257,6 @@ void DrawTheFrontEnd()
          {&AtTheSelection, &AtTheNamedCreateWindow, &AtTheSelectionEscapeWindow, &AtTheDeletionNotice})
     {
         FrontEndScene scene(FrontEndScreen::Selection, Wide);
-        // With the world, where the balloons find the characters' heads.
-        scene.LendTheWorld();
         reach(scene);
         for (int frame = 0; frame < 3; ++frame)
             scene.Run("front");
@@ -630,6 +617,34 @@ TEST(DocumentCoverageTest, TheLoginsCreditsAreDocumentsAlone)
     scene.Run("credits");
 
     EXPECT_TRUE(ledger.Drawn().contains("creditos"));
+}
+
+// A list as the host flushes a document: one quad of `alpha` and then the mark of the first document the ledger
+// numbered.
+Render::GuiDrawList AListWithAQuadOfAlpha(float alpha)
+{
+    constexpr float Byte = 255.0f;
+    Render::GuiDrawList list;
+    const auto draw = [&list](const glm::vec4& color)
+    {
+        const std::vector<Render::GuiVertex> vertices(4, Render::GuiVertex{.position = {}, .color = color, .uv = {}});
+        list.Draw({.mesh = list.AddMesh(vertices, {0, 1, 2, 0, 2, 3}), .texture = {}, .scissor = {}});
+    };
+    draw({alpha, alpha, alpha, alpha});
+    draw({8.0f / Byte, 8.0f / Byte, 248.0f / Byte, 1.0f});
+    return list;
+}
+
+TEST(DocumentCoverageTest, ADocumentThatShowsNothingDoesNotCountAsDrawn)
+{
+    DocumentLedger ledger;
+    static_cast<void>(DocumentLedger::Marked("unused.rml", "<rml><body></body></rml>"));
+
+    DocumentLedger::Note(AListWithAQuadOfAlpha(0.0f));
+    EXPECT_FALSE(ledger.Drawn().contains("unused"));
+
+    DocumentLedger::Note(AListWithAQuadOfAlpha(0.5f));
+    EXPECT_TRUE(ledger.Drawn().contains("unused"));
 }
 
 // The documents by family of scripts, one test each: together with DrawnElsewhere they are all of season1's

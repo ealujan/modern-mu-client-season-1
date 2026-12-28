@@ -136,6 +136,8 @@ struct TooltipScene
     Render::Canvas canvas = Render::Canvas::Hud;
     int interfacePercent = 100;
     BoxCall box{};
+    // Called where a letter's portrait asks for its icon (support/HelpScenes.h's PortraitStage).
+    std::function<void()> portraitIcon;
 };
 
 // What a piece left besides its quads, in one line: the DC, 0x77f31b8's pair, the flags the tooltips write, the next

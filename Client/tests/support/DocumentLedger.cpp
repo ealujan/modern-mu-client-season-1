@@ -102,7 +102,9 @@ void DocumentLedger::Read(const Render::GuiDrawList& list)
         const std::optional<std::size_t> mark = MarkOf(list, command);
         if (!mark || *mark >= m_names.size())
         {
-            drewSomething = drewSomething || !list.Vertices(command.mesh).empty();
+            drewSomething =
+                drewSomething || std::ranges::any_of(list.Vertices(command.mesh), [](const Render::GuiVertex& vertex)
+                                                     { return vertex.color.a > 0.0f; });
             continue;
         }
         if (drewSomething)

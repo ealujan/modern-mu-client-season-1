@@ -74,8 +74,7 @@ struct OldButtonView
     std::int32_t top = 0;
     std::int32_t width = 0;
     std::int32_t height = 0;
-    // UTF-8, whoever fills the view: the fill decodes the game's Windows-1252 bytes and the drawing
-    // (`DrawTheShownButton`) encodes them back.
+    // UTF-8, whoever fills the view: the fill decodes the game's Windows-1252 bytes.
     std::string label;
     std::int32_t labelLeft = 0;
     std::int32_t labelTop = 0;
@@ -115,7 +114,8 @@ struct EditBarView
 };
 [[nodiscard]] GAME_API EditBarView FillTheEditBar(OldEdit& edit, std::int32_t lineCount, const OldWindowDrawView& view);
 // An EDIT of a window: 0x468320's view and, for a multiline one, the bar that 0x468970 draws after it. `field` is the
-// EDIT itself, which DrawTheOldEdit reads its colors, text and caret from; a document shows `edit` and `bar`.
+// EDIT itself, whose colors, text and caret the tests' ported drawing reads (support/PortedOldEdit.h); a document shows
+// `edit` and `bar`.
 struct EditFieldView
 {
     bool shown = false;   // not hidden (IsWindowVisible, 0x468260)
