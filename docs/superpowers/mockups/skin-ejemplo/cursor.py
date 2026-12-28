@@ -5,8 +5,8 @@
 
 The pieces are in cursor/, beside this file: each a painting of one object on a white ground (FLUX.2 klein 4B),
 upright, lit from the upper left, cut from its ground by --cut and brought down to PIECE pixels. The ring was painted
-with two bars; one was taken out by hand. The script turns each piece, puts the gold edge on those that have little
-gold and the dark soft edge and the shadow under all, and leaves the point at HOT, HOT dp of its CELL, where cursor.rcss
+with two bars; one was taken out by hand. The script turns each piece, puts the gold edge where it has none
+and the dark soft edge and the shadow under all, and leaves the point at HOT, HOT dp of its CELL, where cursor.rcss
 expects it. The same pieces give the same bytes.
 """
 
@@ -220,7 +220,7 @@ def pressed():
 
 def weapon(name, size):
     cell = Cell()
-    cell.lay(load(name), size, 45, (0.5, 0))
+    cell.lay(gilded(name, 4), size, 45, (0.5, 0))
     cell.to_the_point()
     return cell
 
@@ -248,7 +248,7 @@ REST, BLOW, RAISED = 18, 24, -12
 
 def hammer(angle, light=0.0, size=18.0):
     """The hammer's face on the point at rest and at the blow; raised, it turns about its grip, away from the point."""
-    painted = lit(load("reparar"), light)
+    painted = lit(gilded("reparar", 5), light)
     cell = Cell()
     if angle != RAISED:
         cell.lay(painted, size, angle, STRIKES)
