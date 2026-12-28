@@ -415,6 +415,7 @@ game/Protocol/Session/Hello.cpp	45	game/Protocol/Session	game/Protocol/Session	h
 game/Protocol/Session/Hello.h	30	game/Protocol/Session	game/Protocol/Session	high	the packets of Session
 game/Protocol/Session/Keepalive.cpp	50	game/Protocol/Session	game/Protocol/Session	high	the packets of Session
 game/Protocol/Session/Keepalive.h	39	game/Protocol/Session	game/Protocol/Session	high	the packets of Session
+game/Protocol/Session/ClientBuild.h	27	game/Protocol/Session	game/Protocol/Session	high	the packets of Session
 game/Protocol/Session/Login.cpp	99	game/Protocol/Session	game/Protocol/Session	high	the packets of Session
 game/Protocol/Session/Login.h	56	game/Protocol/Session	game/Protocol/Session	high	the packets of Session
 game/Protocol/Session/Logout.cpp	54	game/Protocol/Session	game/Protocol/Session	high	the packets of Session

@@ -37,8 +37,9 @@ Desde la CL2.5, `Protocol/Connection` lee y escribe los paquetes del login, camp
 red: pedir la lista de servidores (`F4 02`), leerla (`F4 06`), elegir uno (`F4 03`) y leer su
 dirección, el saludo del GameServer (`F1 00`), el login (`F1 01`) y su respuesta, el aviso del
 checksum malo (`F1 03`) y el keepalive (`0E`). Lo que sale es un `Outgoing`: el paquete, con el
-XOR32 si lo lleva, y si va en claro o como C3. La versión y el serial del build están en
-`Protocol/BuildConstants.h`, y el XOR3 pasó a `Core`, porque lo usan las tablas y el login.
+XOR32 si lo lleva, y si va en claro o como C3. La versión y el serial del original están en
+`Protocol/Session/BuildConstants.h` (la config puede dar otros: `[Server] Version` y `Serial`), y
+el XOR3 pasó a `Core`, porque lo usan las tablas y el login.
 
 Desde la CL3.1, la ventana y el contexto GL salieron de `main.cpp` a `Platform/`: `SdlContext`
 (el `SDL_Init` y el `SDL_Quit`), `Window` (la ventana con su contexto 3.3 core, la tabla de GL de
@@ -416,6 +417,8 @@ Todas las claves son opcionales:
 [Server]
 Host = 127.0.0.1         ; de 1 a 255 bytes, sin espacios
 Port = 44405             ; de 1 a 65535
+Version = 10209          ; la versión que espera el servidor (su ClientExeVersion)
+Serial = MULORDSVERSAO102 ; el serial que espera el servidor (su ClientExeSerial)
 TextEncoding = windows-1252 ; la codificación de los textos del servidor (ver la tabla)
 
 [Data]
@@ -459,6 +462,8 @@ CrashReports = local     ; off (sin manejador), local (los reportes quedan en Cr
 | --- | --- | --- |
 | `[Server] Host` | ninguno | el host del ConnectServer; lo pide la red (CL4) |
 | `[Server] Port` | 44405 | el puerto del ConnectServer, el compilado en el original (`0x6d5dc4`) |
+| `[Server] Version` | `10209` | la versión del cliente: la que tiene que traer el saludo del GameServer y la que manda el login. Tiene que ser la `ClientExeVersion` del servidor: 5 caracteres ASCII, y se puede copiar con los puntos (`1.02.09`). Con otra, el cliente no manda el login y el log nombra las dos ([ADR 0039](../docs/adr/0039-configurable-client-build.md)) |
+| `[Server] Serial` | `MULORDSVERSAO102` | el serial que manda el login. Tiene que ser el `ClientExeSerial` del servidor: de 1 a 16 caracteres ASCII, sin espacios. Con otro, el GameServer rechaza el login con el resultado 6 |
 | `[Server] TextEncoding` | `windows-1252` | la codificación de los textos del servidor (nombres, chat). El servidor 1.02 usa `windows-1252`; uno en UTF-8 como OpenMU, `utf-8`. Valen `windows-1252`, `windows-1250`, `windows-1251`, `windows-1253`, `windows-1254`, `windows-1257` y `utf-8` (sin mirar mayúsculas); otro nombre es un error que dice cuáles valen. Todavía nada la lee |
 | `[Data] Path` | ninguna | la carpeta `Data\` de una instalación del cliente original |
 | `[Data] TextEncoding` | `windows-1252` | la codificación de los textos de los archivos de datos del original (`Text.bmd` y los demás). Los mismos siete nombres que `[Server] TextEncoding`. Todavía nada la lee |

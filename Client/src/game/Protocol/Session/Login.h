@@ -4,6 +4,7 @@
 #include "GameApi.h"
 #include "Network/Packet.h"
 #include "Protocol/Outgoing.h"
+#include "Protocol/Session/ClientBuild.h"
 #include "Network/ProtocolError.h"
 
 #include <cstddef>
@@ -24,10 +25,11 @@ struct LoginRequest
     std::string_view account;
     std::string_view password;
     std::uint32_t tick; // the client's GetTickCount
+    ClientBuild build{};
 };
 
 // F1 01: C1 31 F1 01, the account and the password in 10 bytes each (padded with \0, with the XOR3 over the field's 10
-// bytes, as 0x4c1690), the tick (u32 little-endian), ClientVersion and ClientSerial; with the XOR32, to encrypt.
+// bytes, as 0x4c1690), the tick (u32 little-endian), the build's version and serial; with the XOR32, to encrypt.
 // FieldTooLong with an account or password over CredentialSize bytes. The original does not refuse it: 0x641bf0
 // strcpys the account into a zeroed 10-byte buffer with 2 spare before the password's, so 11 or 12 bytes go out cut
 // to 10; only the login scene's text field limits it (CL5; Q-C43). An empty one is written all the same: the original

@@ -9,6 +9,7 @@
 #include "Protocol/FrontEnd/CharacterSelectResult.h"
 #include "Protocol/Items/InventoryList.h"
 #include "Protocol/Outgoing.h"
+#include "Protocol/Session/ClientBuild.h"
 #include "FrontEnd/ServerAddress.h"
 #include "FrontEnd/SessionState.h"
 
@@ -89,6 +90,10 @@ public:
     {
         return mainCheckFile;
     }
+    [[nodiscard]] const Protocol::Session::ClientBuild& Build() const override
+    {
+        return build;
+    }
 
     [[nodiscard]] bool Check(Core::Expected<void, std::string> applied) override
     {
@@ -137,6 +142,7 @@ public:
     bool open = true;
     Core::Duration now{};
     std::filesystem::path mainCheckFile;
+    Protocol::Session::ClientBuild build;
     // How long each application takes on the clock.
     Core::Duration applicationTime{};
     // The error the next application returns: the session then fails with ApplicationFailed.
