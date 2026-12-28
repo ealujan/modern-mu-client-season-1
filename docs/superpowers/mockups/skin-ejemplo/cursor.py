@@ -224,7 +224,7 @@ class Forge:
             self.color *= (1 - 0.93 * smooth(-edge - 0.12, -edge + 0.12, depth))[..., None]
         color = self.lit(shape(np.maximum(depth - rim, 0), slope, width), in_x, in_y, material, lift, contrast)
         if rim:
-            around = self.lit(lip(depth, 1.15, rim), in_x, in_y, gold, 0.04, 1.0)
+            around = self.lit(lip(depth, 1.15, rim), in_x, in_y, gold, 0.10, 1.0)
             inner = smooth(rim - 2 * soft, rim + 2 * soft, depth)[..., None]
             groove = 1 - 0.55 * np.exp(-(((depth - rim) / 0.16) ** 2))
             color = (around * (1 - inner) + color * inner) * groove[..., None]
@@ -279,7 +279,7 @@ FIRE = "ff3a08"
 BLADE = 51  # degrees
 
 
-def blade(forge, length=1.0, width=1.0, stone=EMBER, power=1.0, gold=GOLD, steel=STEEL, lift=0.0):
+def blade(forge, length=1.0, width=1.0, stone=EMBER, power=1.0, gold=GOLD, steel=STEEL, lift=0.08):
     """The pointer: a short forged blade whose ember two claws hold, as they hold the bar's gems. Gives its place."""
     axes = Axes(0, 0, BLADE)
 
@@ -316,7 +316,7 @@ def normal():
 def pressed():
     """The blade goes in, close to its shadow, and the ember lights."""
     forge = Forge(1.1)
-    x, y = blade(forge, 0.86, 1.02, power=1.35, lift=-0.05)
+    x, y = blade(forge, 0.86, 1.02, power=1.35, lift=0.03)
     forge.glow(x, y, 2.4, "ff7a22", 1.5, 1.25)
     return forge.done(("ff5a10", 0.9, 0.5), (0.25, 0.4, 0.5, 0.6))
 
