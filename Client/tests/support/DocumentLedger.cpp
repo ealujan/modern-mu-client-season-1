@@ -14,9 +14,10 @@
 #include <optional>
 #include <set>
 #include <span>
+#include <functional>
+#include <ios>
 #include <string>
 #include <string_view>
-#include <utility>
 #include <vector>
 
 namespace Client::Tests
