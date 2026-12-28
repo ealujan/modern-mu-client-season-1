@@ -14,6 +14,7 @@
 #include "Render/SpriteVertex.h"
 #include "Render/Text/FontSet.h"
 #include "Tables/TextTable.h"
+#include "Ui/FramePaint.h"
 #include "Ui/GameHudContext.h"
 #include "Ui/Widget.h"
 #include "Ui/WindowZones.h"
@@ -93,6 +94,7 @@ protected:
         context.texts = &texts;
         context.tickCount = tickCount;
         context.mouse = mouse;
+        context.paint = paint;
         return context;
     }
 
@@ -144,6 +146,8 @@ protected:
     Client::Tables::TextTable texts = Client::Tests::MakeTextTable(CrywolfTexts());
     std::uint32_t tickCount = 50000;
     Client::Ui::Point mouse{};
+    // What the piece before left.
+    Client::Ui::FramePaint paint{};
     Client::Events::Crywolf::CrywolfPorts ports;
     std::optional<CrywolfView> shown;
     std::optional<CrywolfContractView> contract;
@@ -524,6 +528,7 @@ TEST_F(CrywolfViewsTest, TheNoticeShowsTheOk)
     Ui().contractLines[0][0] = 'a';
     mouse = {0x121, 0x100};
     world->Hud().dcFont = FontKind::BigBold;
+    paint = {.color = {0.5f, 0.25f, 0.75f, 1.0f}, .blend = BlendMode::Alpha};
     ContractFrame();
     ASSERT_TRUE(contract.has_value());
     EXPECT_EQ(contract->kind, "aviso");
@@ -531,7 +536,7 @@ TEST_F(CrywolfViewsTest, TheNoticeShowsTheOk)
     EXPECT_EQ(contract->lines[0], "a");
     EXPECT_EQ(contract->lineTops[0], 0xef);
     EXPECT_EQ(contract->font, FontKind::BigBold);
-    EXPECT_EQ(contract->tint, "1 1 1 1");
+    EXPECT_EQ(contract->tint, "0.5 0.25 0.75 1");
     EXPECT_EQ(contract->blend, "alpha");
 
     mouse = {0x123, 0x100};
