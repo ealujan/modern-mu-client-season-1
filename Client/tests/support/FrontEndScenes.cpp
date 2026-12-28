@@ -881,6 +881,11 @@ std::string FrontEndScene::FrameLine(std::string_view label)
     return line + " | " + FrontEndProbe(*this);
 }
 
+Kernel::WorldState& FrontEndScene::World()
+{
+    return m_owned->world;
+}
+
 void FrontEndScene::Run(std::string_view label)
 {
     static_cast<void>(FrameLine(label));
