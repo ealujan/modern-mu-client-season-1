@@ -11,6 +11,7 @@
 #include "Gui/CastleDocuments.h"
 #include "Gui/DamageWindow.h" // IWYU pragma: keep (FrontEndFields<Combat::DamageView>)
 #include "Gui/SiegeDocuments.h"
+#include "Gui/CrywolfWindows.h"
 #include "Gui/EventNotices.h"
 #include "Gui/BarWindows.h"
 #include "Gui/BubbleWindows.h"
@@ -55,6 +56,7 @@
 #include "Gui/ViewFields.h"
 #include "Gui/CastleModel.h"
 #include "Gui/SiegeModel.h"
+#include "Gui/CrywolfModel.h"
 #include "Hud/MapBannerView.h"
 #include "Platform/Resolution.h"
 #include "Render/Frame/SceneText.h"
@@ -343,6 +345,8 @@ struct WindowModel
             return siege->Model();
         if (notices.has_value())
             return notices->Model();
+        if (crywolf.has_value())
+            return crywolf->Model();
         if (events.has_value())
             return events->Model();
         if (oldWindows.has_value())
@@ -402,6 +406,7 @@ struct WindowModel
     std::optional<CastleModel> castle;
     std::optional<SiegeModel> siege;
     std::optional<EventNoticeModel> notices;
+    std::optional<CrywolfModel> crywolf;
     std::optional<OldWindowsModel> oldWindows;
     std::optional<ChatLogModel> chatLog;
     std::optional<ChatInputModel> chatInput;
@@ -688,6 +693,12 @@ inline std::unique_ptr<WindowModel> ModelFor(std::string_view window, OptionsTar
         opened->notices.emplace();
         return opened;
     }
+    if (std::ranges::find(CrywolfDocumentNames, window) != CrywolfDocumentNames.end())
+    {
+        auto opened = std::make_unique<WindowModel>(std::string(CrywolfModelName));
+        opened->crywolf.emplace();
+        return opened;
+    }
     if (std::ranges::find(OldWindowDocumentNames, window) != OldWindowDocumentNames.end())
     {
         auto opened = std::make_unique<WindowModel>(std::string(OldWindowsModelName));
@@ -765,6 +776,7 @@ inline std::vector<WindowSet> WindowSets()
     family(SiegeLeftDocuments);
     family(EventNoticeLeftDocuments);
     family(EventNoticeHudDocuments);
+    family(CrywolfDocumentNames);
     family(OldWindowDocumentNames);
     family(ChatLogDocuments);
     family(ChatInputDocuments);

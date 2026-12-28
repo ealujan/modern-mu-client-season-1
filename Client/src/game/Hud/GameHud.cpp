@@ -37,7 +37,6 @@
 #include "Ui/GameCursor.h"
 #include "CastleSiege/CastleWindows.h"
 #include "Events/Crywolf/CrywolfFill.h"
-#include "Events/EventMapObject.h"
 #include "Events/EventChipWindow.h"
 #include "Events/EventNoticeFill.h"
 #include "Events/EventNpcWindows.h"
