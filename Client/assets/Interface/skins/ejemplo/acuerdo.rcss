@@ -1,0 +1,34 @@
+/*
+ * The example skin's agreement (acuerdo.rml), over objetos.rcss: at the inventory's place, with its two buttons where the
+ * inventory has its two. The one that confirms is off until the box is ticked, and then gold.
+ */
+@spritesheet cumplir { src: mision-cumplir.png; resolution: 4x; cumplir: 0px 0px 248px 112px; cumplir-medio: 36px 36px 176px 40px; }
+
+#ventana { left: 450dp; }
+#titulo { width: 144dp; }
+#cerrar { left: 163dp; top: 5dp; width: 19dp; height: 19dp; }
+#cerrar img { left: 5dp; top: 5dp; width: 9dp; height: 9dp; image-color: #a9a291; }
+
+/* The three points, in the middle of their well. */
+#puntos { left: 9dp; top: 31dp; width: 172dp; height: 288dp; }
+#puntos .pozo { left: 0dp; top: 0dp; width: 172dp; height: 288dp; }
+#puntos-lista { position: relative; width: 100%; box-sizing: border-box; padding: 0dp 13dp; }
+#puntos p { font-size: 7.8dp; line-height: 11.6dp; margin: 6dp 0dp; color: #cfc7b2; }
+
+/* What is accepted, with its box: the whole strip takes the click. */
+#acepto { left: 9dp; top: 326dp; width: 172dp; height: 30dp; }
+#acepto-fondo { left: 0dp; top: 0dp; width: 172dp; height: 30dp; border-radius: 3dp; background-color: #1c1d22; }
+#acepto img { left: 10dp; top: 10dp; width: 10dp; height: 10dp; }
+#acepto-que { left: 28dp; top: 0dp; width: 136dp; height: 30dp; }
+#acepto-que p { font-size: 7.4dp; line-height: 9.2dp; font-weight: bold; }
+#acepto-que.marcada p { color: #f0d38a; }
+
+#confirmar, #volver { top: 365dp; }
+#confirmar { left: 9dp; }
+#volver { left: 97dp; }
+#confirmar .boton-luz.listo { decorator: ninepatch(cumplir, cumplir-medio); }
+#confirmar .boton-nombre.listo { color: #1a1408; }
+
+#pie-raya { top: 393dp; }
+#pie { left: 13dp; top: 396dp; width: 164dp; height: 32dp; }
+#pie p { font-size: 6.6dp; line-height: 9.5dp; text-align: center; color: #a9a291; }
