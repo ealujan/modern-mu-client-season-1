@@ -459,6 +459,27 @@ TEST(LoginWindowTest, EnterWithBothFieldsSubmits)
     EXPECT_FALSE(window.IsOpen());
 }
 
+// The credentials are what the login packet carries: the bytes of the typed letters.
+TEST(LoginWindowTest, TheSubmittedCredentialsAreTheBytesOfTheTypedAccents)
+{
+    LoginWindow window(LabSizes(), nullptr);
+    window.Open();
+    InputState input;
+    TypeText(input, "NIÑº");
+    StepOnce(window, input);
+    TapKey(input, Key::Tab);
+    StepOnce(window, input);
+    TypeText(input, "CAFÉ»");
+    StepOnce(window, input);
+
+    TapKey(input, Key::Enter);
+    const std::optional<LoginRequest> request = StepOnce(window, input);
+
+    ASSERT_TRUE(request.has_value());
+    EXPECT_TRUE(request->credentials.account == "NI\xd1\xba");
+    EXPECT_TRUE(request->credentials.password == "CAF\xc9\xbb");
+}
+
 // 0x641bf0: with an empty account, notice 0x64; with an empty password, 0x65. Nothing goes out.
 TEST(LoginWindowTest, EnterWithAnEmptyFieldDoesNotSubmit)
 {

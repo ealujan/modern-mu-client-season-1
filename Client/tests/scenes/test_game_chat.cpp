@@ -421,6 +421,28 @@ TEST_F(GameChat, MessageAndWhisperFieldsUseXpWindows1252BytesOnTheWire)
     EXPECT_TRUE(whisper.text == messageBytes);
 }
 
+// What the server gets of a typed accent is its windows-1252 byte, whatever the field holds inside. The pairs C9 BB, CD
+// A1 and D1 BA would also be one UTF-8 letter.
+TEST_F(GameChat, TypedAccentsReachTheChatPacketAsTheirBytes)
+{
+    ASSERT_TRUE(Type("\rñandú CAFÉ» SÍ¡\r").HasValue());
+
+    ASSERT_EQ(sent.size(), 1u);
+    EXPECT_EQ(Decode(sent.front()).opcode, 0x00);
+    EXPECT_EQ(Decode(sent.front()).text, "\xf1"
+                                         "and\xfa CAF\xc9\xbb S\xcd\xa1");
+}
+
+TEST_F(GameChat, TypedAccentsReachTheWhisperPacketAsTheirBytes)
+{
+    ASSERT_TRUE(Type("\rCAFÉ»\tNIÑº\r").HasValue());
+
+    ASSERT_EQ(sent.size(), 1u);
+    EXPECT_EQ(Decode(sent.front()).opcode, 0x02);
+    EXPECT_EQ(Decode(sent.front()).name, "NI\xd1\xba");
+    EXPECT_EQ(Decode(sent.front()).text, "CAF\xc9\xbb");
+}
+
 // 0x4691e0 → 0x467fe0 → 0x467b10: the message and the recipient use the same EDIT; the navigation keys go to the
 // control's previous procedure, not to the game's WndProc, which only understands Tab/Enter/Backspace.
 TEST_F(GameChat, OrderedInputEventsMoveAndEditBothChatCarets)

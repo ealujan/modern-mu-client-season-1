@@ -332,6 +332,24 @@ TEST_F(FriendWindowsTest, TheAddBoxSendsTheTypedName)
     EXPECT_FALSE(m_manager.windows.contains(box));
 }
 
+// The name goes to the server as the bytes of its letters.
+TEST_F(FriendWindowsTest, TheAddBoxSendsTheTypedAccentsAsTheirBytes)
+{
+    ASSERT_TRUE(OpenFriends().HasValue());
+    ASSERT_TRUE(Step().HasValue());
+    Client::Ui::PostToTheWindow(m_manager, FriendTab().base.id, Client::Ui::CommandMessage, 1, 0);
+    ASSERT_TRUE(Step().HasValue());
+
+    Client::Ui::TypeInTheOldEdit(m_manager, "NIÑº");
+    Client::Ui::PressEnterInTheOldEdit(m_manager);
+    ASSERT_TRUE(Step().HasValue());
+    ASSERT_TRUE(Step().HasValue());
+
+    ASSERT_EQ(m_sent.size(), 1u);
+    EXPECT_EQ(m_sent[0].kind, FriendSendKind::Add);
+    EXPECT_EQ(m_sent[0].name, "NI\xd1\xba");
+}
+
 TEST_F(FriendWindowsTest, DestroyingTheFocusedAddBoxKeepsItsEditBufferWithoutItsParent)
 {
     const std::int32_t boxId = OpenAddFriendBox();

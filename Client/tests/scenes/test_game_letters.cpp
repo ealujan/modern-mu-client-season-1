@@ -38,6 +38,7 @@
 #include "Ui/OldControls.h"
 #include "Ui/OldWindowBase.h"
 #include "Ui/OldWindowDraw.h"
+#include "Ui/OldEditLines.h"
 #include "Ui/OldWindows.h"
 #include "Audio/SoundId.h"
 
@@ -827,6 +828,79 @@ TEST_F(GameLettersTest, WritingALetterSendsItByteByByte)
     EXPECT_TRUE(ClosePosted(writeId));
     ASSERT_FALSE(States().chat.log.entries.empty());
     EXPECT_EQ(States().chat.log.entries.back().text, "Carta mandada, costo 1000");
+}
+
+// The three fields' accents go out as windows-1252 bytes, whatever the fields hold inside.
+TEST_F(GameLettersTest, ALettersTypedAccentsGoOutAsTheirBytes)
+{
+    OpenTheFriendsWithThree();
+    const std::int32_t friendTab = Friends().tabs[Client::Ui::FriendTabNumber].base.id;
+    Client::Ui::PostToTheWindow(Manager(), friendTab, Client::Ui::CommandMessage, 4, 0);
+    ASSERT_TRUE(Step().HasValue());
+    OldWindow* write = FirstOfKind(OldWindowKind::LetterWriteWindow);
+    ASSERT_NE(write, nullptr);
+    write->letter.to.text.Clear();
+    Client::Ui::TypeInTheEdit(write->letter.to, "NIÑº");
+    Client::Ui::TypeInTheEdit(write->letter.subject, "SÍ¡");
+    Client::Ui::TypeInTheEdit(write->letter.text, "CAFÉ»");
+    Client::Ui::BreakTheEditLine(write->letter.text);
+    Client::Ui::TypeInTheEdit(write->letter.text, "ñandú");
+    const std::int32_t writeId = write->base.id;
+
+    Client::Ui::PostToTheWindow(Manager(), writeId, Client::Ui::CommandMessage, 1, 0);
+    ASSERT_TRUE(Step().HasValue());
+
+    const std::string_view body = "CAF\xc9\xbb\n\xf1"
+                                  "and\xfa";
+    auto plain = Bytes({0xc2, 0x00, static_cast<int>(54 + body.size()), 0xc5});
+    const auto window = static_cast<std::uint32_t>(writeId);
+    for (std::uint32_t shift = 0; shift < 32; shift += 8)
+        plain.push_back(static_cast<std::byte>((window >> shift) & 0xffU));
+    Append(plain, "NI\xd1\xba", 10);
+    Append(plain, "S\xcd\xa1", 0x20);
+    for (const int value : {0x0f, 0x02, static_cast<int>(body.size()), 0x00})
+        plain.push_back(static_cast<std::byte>(value));
+    Append(plain, body, body.size());
+    ASSERT_EQ(m_sent.size(), 1u);
+    EXPECT_EQ(BytesOf(Client::Messenger::FriendPacketOf(m_sent[0])), Xor32Of(plain, 4));
+}
+
+// Replying copies the sender and the subject to fields, and sends their same bytes.
+TEST_F(GameLettersTest, AReplySendsTheAccentsOfTheLetterItAnswers)
+{
+    OpenTheFriendsWithThree();
+    Client::Ui::AddALetter(Manager().letterModel, 7, "NI\xd1\xba", "S\xcd\xa1", "2026/11/13", "10:20", 1);
+    auto view = View();
+    auto globals = Globals();
+    const auto read = Client::Ui::CreateTheOldWindow(
+        Manager(),
+        Client::Ui::OldWindowRequest{
+            .kind = Client::Ui::LetterReadCase, .x = 120, .y = 110, .data = "Leer", .aux = 0, .flags = 0},
+        m_oldTexts, m_oldMeasure, &globals, &view);
+    ASSERT_TRUE(read.HasValue()) << read.Error();
+    ASSERT_TRUE(Client::Ui::SetTheLetter(Manager(), Manager().windows.at(read.Value()),
+                                         Manager().letterModel.letters[0], "Hola", &m_oldMeasure)
+                    .HasValue());
+    Client::Ui::PostToTheWindow(Manager(), read.Value(), Client::Ui::CommandMessage, 1, 0);
+    ASSERT_TRUE(Step().HasValue());
+    OldWindow* write = FirstOfKind(OldWindowKind::LetterWriteWindow);
+    ASSERT_NE(write, nullptr);
+    Client::Ui::TypeInTheEdit(write->letter.text, "a");
+    Client::Ui::PostToTheWindow(Manager(), write->base.id, Client::Ui::CommandMessage, 1, 0);
+    ASSERT_TRUE(Step().HasValue());
+
+    ASSERT_EQ(m_sent.size(), 1u);
+    const std::vector<std::byte> packet = BytesOf(Client::Messenger::FriendPacketOf(m_sent[0]));
+    auto plain = Bytes({0xc2, 0x00, 55, 0xc5});
+    const auto window = static_cast<std::uint32_t>(write->base.id);
+    for (std::uint32_t shift = 0; shift < 32; shift += 8)
+        plain.push_back(static_cast<std::byte>((window >> shift) & 0xffU));
+    Append(plain, "NI\xd1\xba", 10);
+    Append(plain, "Re: S\xcd\xa1", 0x20);
+    for (const int value : {0x0f, 0x02, 1, 0x00})
+        plain.push_back(static_cast<std::byte>(value));
+    Append(plain, "a", 1);
+    EXPECT_EQ(packet, Xor32Of(plain, 4));
 }
 
 // 0x49817a..0x498192: Tab moves the focus from To to Subject, to Body and back to To (0x467d07 and 0x4682a0(1): the

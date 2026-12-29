@@ -304,6 +304,24 @@ TEST(CreateCharacterWindowTest, TheNameKeepsTheNWithTildeByte)
                              "a");
 }
 
+// ADR 0016's verdict is of the bytes that the server gets, and so is the buffer's copy.
+TEST(CreateCharacterWindowTest, AnAccentedNameIsCheckedAndSentAsItsBytes)
+{
+    CreateCharacterWindow window(LabSizes(), nullptr);
+    window.Open();
+    InputState input;
+    TypeText(input, "NIÑºo");
+    static_cast<void>(StepOnce(window, input));
+    TapKey(input, Key::Enter);
+    static_cast<void>(StepOnce(window, input));
+
+    EXPECT_EQ(std::string(window.Name()), "NI\xd1\xbao");
+    EXPECT_EQ(std::string(window.Buffer().data()), "NI\xd1\xbao");
+    const Client::Ui::NameFilters filters{
+        .filterName = {}, .filter = {}, .operation = "Operador", .server = "Servidor"};
+    EXPECT_EQ(Client::Ui::NoticeOfNewName(window.Name(), window.Buffer(), filters), std::nullopt);
+}
+
 TEST(CreateCharacterWindowTest, TheNameUsesXpWindows1252BeforeTheExistingByteCheck)
 {
     CreateCharacterWindow window(LabSizes(), nullptr);
