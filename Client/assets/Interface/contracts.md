@@ -1702,6 +1702,7 @@ Zones:
 | `lineCount` | int |
 | `line0` | string |
 | `line1` | string |
+| `textNumber` | int |
 | `code` | string |
 | `okFrame` | int |
 | `okState` | string |
@@ -1709,6 +1710,8 @@ Zones:
 | `cancelFrame` | int |
 | `cancelState` | string |
 | `cancelLabel` | string |
+
+`textNumber` is the number in `Text.bmd` of the notice's text, the first of two, for a skin's own words where the game's are empty. season1's document does not read it.
 
 Zones:
 
@@ -2464,6 +2467,7 @@ Notes:
 | `secondButton` | string |
 | `first` | string |
 | `second` | string |
+| `contractText` | int |
 | `firstTop` | int |
 | `secondTop` | int |
 | `contractTint` | string |
@@ -2484,6 +2488,9 @@ Notes:
 - `result` is `ganado` or `perdido`; `resultButton`, `firstButton` and `secondButton` are `normal`, `encima` or
   `apretado`. `question` is the contract's: the No (`firstButton`) and the Yes (`secondButton`), or the OK alone
   (`firstButton`).
+- `contractText` is the number in `Text.bmd` of the contract's first line, for a skin's own words where the game's
+  are empty: 2006 asks, 1952 is its No, 1953 signed, 1956 not with a mount, 2002 an altar that has its contract,
+  2003 one with no contracts left, and 2004 and 2008 failed, under level 350 and from it. season1 does not read it.
 - `contractTint` and `contractBlend` are the color and the blend (`alpha`, `opaque` or `additive`) that the
   piece before the contract left and it draws with, and `contractFont` the font in the DC.
 - Zones: the state's `aceptar` (the results' button); the contract's `no`, `si` and `aceptar`. The game tests

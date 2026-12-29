@@ -295,6 +295,7 @@ NoticeFields FrontEndFields<Ui::NoticeView>::Of(const Ui::NoticeView& view)
                         .lineCount = static_cast<int>(view.lines.size()),
                         .line0 = LineAt(view.lines, 0),
                         .line1 = LineAt(view.lines, 1),
+                        .textNumber = view.textNumber,
                         .code = view.code,
                         .ok = FieldsOf(view.ok),
                         .cancel = FieldsOf(view.cancel)};

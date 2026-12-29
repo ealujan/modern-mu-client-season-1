@@ -65,6 +65,7 @@ struct CrywolfContractFields
     std::string secondButton{"normal"};
     std::string first;
     std::string second;
+    int contractText = 0;
     int firstTop = 0;
     int secondTop = 0;
     std::string contractTint{"1 1 1 1"};

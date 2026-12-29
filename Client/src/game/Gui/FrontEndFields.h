@@ -413,6 +413,7 @@ struct NoticeFields
     std::string kind = "aceptar";
     int lineCount = 0;
     std::string line0, line1;
+    int textNumber = 0;
     std::string code;
     ButtonFields ok, cancel;
 };
@@ -437,6 +438,7 @@ template <> struct FrontEndFields<Ui::NoticeView>
         visit("lineCount", shown.lineCount, view.lineCount);
         visit("line0", shown.line0, view.line0);
         visit("line1", shown.line1, view.line1);
+        visit("textNumber", shown.textNumber, view.textNumber);
         visit("code", shown.code, view.code);
         EachButtonField(ok, shown.ok, view.ok, visit);
         EachButtonField(cancel, shown.cancel, view.cancel, visit);

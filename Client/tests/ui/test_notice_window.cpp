@@ -236,6 +236,27 @@ TEST(NoticeWindowTest, TheConfirmationPlacesTheName)
     EXPECT_EQ(view.lines, (std::vector<std::string>{"Delete char0001?"}));
 }
 
+// The view says which text is the notice's, the first of two, also when Text.bmd has none.
+TEST(NoticeWindowTest, TheViewHoldsItsTextsNumber)
+{
+    const auto texts = Client::Tests::MakeTextTable({{1715, "Forbidden"}});
+    NoticeWindow window(LabSizes(), &texts);
+    struct Numbered
+    {
+        NoticeId notice;
+        int text;
+    };
+    for (const Numbered& numbered : {Numbered{Client::Ui::HighLevelNotice, 1711},
+                                     {Client::Ui::CharacterDeletedNotice, 1714},
+                                     {Client::Ui::ForbiddenNameNotice, 1715},
+                                     {Client::Ui::CreateRefusedNotice, 1716},
+                                     {Client::Ui::VersionMismatchNotice, 405}})
+    {
+        window.Open(numbered.notice);
+        EXPECT_EQ(window.View(Screen640).textNumber, numbered.text);
+    }
+}
+
 // The code does not stay in the window: cancel erases it, and TakeCode returns and erases it (0x643740 empties the
 // EDIT after copying it).
 TEST(NoticeWindowTest, TheCodeIsForgottenAfterCancelOrTake)

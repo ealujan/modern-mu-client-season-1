@@ -16,6 +16,7 @@
 #include "Assets/TextureSlots.h"
 
 #include <cstddef>
+#include <cstdint>
 #include <optional>
 #include <span>
 #include <string>
@@ -238,6 +239,8 @@ NoticeView NoticeWindow::View(Core::PixelSize screen)
     view.top = layout.box.y;
     view.kind = KindOf(*m_notice);
     view.lines = RowsOf(m_texts, *m_notice, m_argument);
+    if (const std::optional<NoticeTexts> texts = TextsOf(*m_notice))
+        view.textNumber = static_cast<std::int32_t>(texts->first);
     view.code = m_code.Shown();
     view.ok = m_ok.View();
     view.cancel = m_cancel.View();
