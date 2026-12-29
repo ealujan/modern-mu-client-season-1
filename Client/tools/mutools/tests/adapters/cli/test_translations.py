@@ -200,3 +200,11 @@ def test_check_po_finds_a_record_twice(cli: Cli, tmp_path: Path) -> None:
     po.write_text('msgctxt "text:2"\nmsgid "a"\nmsgstr "b"\n\n' * 2, "utf-8")
     run = cli("text", "check-po", po)
     assert [finding["code"] for finding in run.json["data"]["findings"]] == ["PO_DUPLICATE"]
+
+
+def test_the_committed_template_is_the_export_of_the_original_table(
+    cli: Cli, reference_data: Path, tmp_path: Path
+) -> None:
+    out = tmp_path / "game.pot"
+    cli("text", "export-pot", reference_data / "Local" / "Text.bmd", "--out", out)
+    assert (reference_data / "MuRet" / "Lang" / "game.pot").read_bytes() == out.read_bytes()

@@ -125,11 +125,14 @@ is `PARENT_AFTER_CHILD`. The skill has the rules in full.
 | `mutools emote add <data> <N> --trigger <word>... [--elf-action N] [--keys-per-step K] [--once] [--replace]` | A new emote in `Data/MuRet/Emotes.txt`: action N of `player/Player.bmd`, played when the chat has a trigger |
 | `mutools emote list <data>` | The new emotes, with a warning for each trigger one of the original's takes |
 | `mutools emote remove <data> <N>` | Take action N's emote out; the action stays in `Player.bmd` |
+| `mutools text export-pot <Text.bmd> --out <file.pot>` | The texts as a gettext template ([translations](#translations)) |
+| `mutools text make-po <file.pot> <json> --language <es\|en> --out <file.po>` | A language's `.po` from `{"<number>": "text"}` |
+| `mutools text check-po <file.po> [--pot <file.pot>]` | The rules of `make-po` over a finished `.po` |
 | `mutools roundtrip <folder>` | Decode and encode every file and report any that changes |
 | `mutools tui [<folder or file>]` | The console UI |
 | `mutools web [<folder or model>] [--port N] [--no-browser] [--edit]` | The studio of models, in the browser; `--edit` lets it change a working copy's actions |
 
-`set`, `apply`, `build`, `dump`, the `action` and `gltf` commands, `emote add` and `remove` and `workspace init` take `--dry-run`. `--human` anywhere prints tables instead of JSON.
+`set`, `apply`, `build`, `dump`, the `action` and `gltf` commands, `emote add` and `remove`, `text export-pot` and `make-po` and `workspace init` take `--dry-run`. `--human` anywhere prints tables instead of JSON.
 Every list pages the same way: 50 items by default, with `total` and `next_offset` (`null` on the last page).
 
 Output is one JSON object on stdout, `{"ok": true, "schema": 1, "command", "data", "warnings"}`. An error is one JSON
@@ -248,6 +251,27 @@ A model's view follows the file. This is its shape, with each list cut to one it
 - **`dump` writes a list or an object on one line when it fits in 120 columns**, so a vertex or a gate takes one
   line. `build` reads any layout.
 - **To decrypt or encrypt a model**, `dump` it, change `version` (10 is plain, 12 is K16) and `build` it over itself.
+
+## Translations
+
+`Data/MuRet/Lang/game.pot` is `Local/Text.bmd` as a gettext template, one entry per non-empty text: `msgctxt
+"text:<number>"`, `msgid` the text in UTF-8, `c-format` where it has printf marks, no date, so the same table gives the
+same bytes. A text's two characters `\n` and a real line end stay different (`\\n` and `\n` in the file). Nothing is
+written inside the reference folder, so the committed file is made elsewhere and copied over, and a test compares
+the two:
+
+```bash
+mutools text export-pot Client/assets/Data/Local/Text.bmd --out /tmp/game.pot
+cp /tmp/game.pot Client/assets/Data/MuRet/Lang/game.pot
+mutools text make-po /tmp/game.pot en.json --language en --out /tmp/en.po
+mutools text check-po Client/assets/Data/MuRet/Lang/en.po --pot Client/assets/Data/MuRet/Lang/game.pot
+```
+
+A translation keeps its text's printf marks, the same ones in the same order, and its number of `\n`. A mark is what
+`sprintf` would read, so the space in `después de% d` is part of it: the translation says `% d` too. `make-po` refuses
+the whole file (`INVALID_VALUE`, or `POINTER_NOT_FOUND` for a number with no entry) and names each text. `check-po`
+reports `PO_PRINTF_MISMATCH`, `PO_NEWLINE_MISMATCH`, `PO_BAD_CONTEXT`, `PO_DUPLICATE` and, with `--pot`,
+`PO_NOT_IN_TEMPLATE`, and exits 1. An empty translation is not an error: both commands count it in `missing`.
 
 ## The console UI
 
