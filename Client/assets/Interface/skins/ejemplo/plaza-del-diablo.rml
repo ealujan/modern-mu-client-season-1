@@ -1,0 +1,26 @@
+<rml>
+<head>
+    <link type="text/rcss" href="objetos.rcss"/>
+    <link type="text/rcss" href="eventos.rcss"/>
+</head>
+<body data-model="eventos" class="plaza">
+<!-- Devil Square's window, beside the inventory: what the NPC says and a row for each one, gold where the hero's level enters (`open`)
+     and off where it does not. A row is one element with its zone, so the game clicks where the row is. The cross that
+     closes the window is the inventory's. -->
+<div id="ventana" mu-zone="ventana">
+    <div id="panel"></div>
+    <div class="letra" id="titulo">{{title}}</div>
+    <img id="raya" src="raya.png"/>
+    <!-- The game cuts the story in lines of its own: here they are one paragraph. -->
+    <div class="historia"><div class="pozo"></div><p><span data-for="line : story">{{line}} </span></p></div>
+    <div class="fila" data-for="item : rows" mu-zone="cuadro" data-attr-mu-zone-index="it_index" data-attr-row="it_index">
+        <div class="fila-fondo" data-class-abierta="item.open" data-class-encima="item.kind == 'encima'"></div>
+        <div class="fila-nombre" data-class-abierta="item.open" data-class-encima="item.kind == 'encima'"><div>{{item.text}}</div></div>
+    </div>
+    <!-- The skin's words: the game does not say why a row is another color. -->
+    <div class="corte" id="pie-raya"></div>
+    <div class="renglones" id="pie"><p>En dorado, las que tu nivel permite.<br/>Para entrar, clic en una.</p></div>
+    <div id="borde"></div>
+</div>
+</body>
+</rml>

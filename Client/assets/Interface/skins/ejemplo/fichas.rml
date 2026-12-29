@@ -1,0 +1,58 @@
+<rml>
+<head>
+    <link type="text/rcss" href="objetos.rcss"/>
+    <link type="text/rcss" href="eventos.rcss"/>
+</head>
+<body data-model="eventos" class="fichas" data-attr-tipo="type">
+<!-- The Golden Archer's window, at the inventory's place: what the event is about and, by its `type`, the chips the hero
+     has and has registered with the button that registers one, or a lucky number to type. Each thing that takes the
+     mouse is its own zone, so the game clicks, and stands its two 3D items, where the thing is. -->
+<div id="ventana" mu-zone="ventana">
+    <div id="panel"></div>
+    <div class="letra" id="titulo">{{title}}</div>
+    <div id="cerrar" mu-zone="cerrar"><img data-class-encima="closeHelpShown" src="cerrar.png"/></div>
+    <img id="raya" src="raya.png"/>
+    <div class="historia"><div class="pozo"></div><div class="lineas"><p data-for="line : texts">{{line}}</p></div></div>
+    <!-- How many the hero has, and how many are registered. Only two of the types give them a name, and the exchange
+         (`muto`) stands no item by the first, which would be a number of nothing. -->
+    <div class="cuenta" data-for="item : counts" data-if="type != 'muto' || it_index == 1" data-attr-row="it_index">
+        <div class="cuenta-fondo" data-if="item.value != ''"></div>
+        <div class="renglones cuenta-nombre"><p>{{item.label}}</p></div>
+        <div class="letra cuenta-valor">{{item.value}}</div>
+    </div>
+    <div class="objeto" id="objeto-0" mu-zone="objeto" mu-zone-index="0"></div>
+    <div class="objeto" id="objeto-1" mu-zone="objeto" mu-zone-index="1"></div>
+    <!-- To register one: off without any. The foot is the skin's words. -->
+    <div data-if="type != 'serie'">
+        <div class="boton ancho" id="registrar" mu-zone="boton">
+            <div class="boton-fondo" data-class-apagado="button == 'sin-fichas'" data-class-apretado="button == 'apretado'"></div>
+            <div class="boton-nombre" data-class-apagado="button == 'sin-fichas'"><div>{{buttonText}}</div></div>
+        </div>
+    </div>
+    <div data-if="type == 'rena' || type == 'piedra'">
+        <div class="corte" id="pie-raya"></div>
+        <div class="renglones" id="pie"><p data-if="button == 'sin-fichas'">No tenés ninguna en el inventario.</p><p data-if="button != 'sin-fichas'">Cada clic registra una.</p></div>
+    </div>
+    <!-- The lucky number: what to type, its field, an example and what not to mix up, and the server's answer. -->
+    <div data-if="type == 'serie'">
+        <div class="renglones" id="numero-que"><p><span data-for="line : serialTexts"><span data-if="it_index == 0">{{line}}</span></span></p></div>
+        <div id="numero"></div>
+        <mu-edit id="numero-campo" data-if="fieldShown" letters="0.9" data-attr-text="fieldText"
+                 data-attr-first-column="fieldFirstColumn" data-attr-caret-place="fieldCaretPlace"
+                 data-attr-caret-column="fieldCaretColumn" data-attr-selection-start="fieldSelectionStart"
+                 data-attr-selection-end="fieldSelectionEnd"/>
+        <div id="numero-notas">
+            <p class="ejemplo"><span data-for="line : serialTexts"><span data-if="it_index == 3">{{line}}</span></span></p>
+            <p data-for="line : serialTexts" data-if="it_index == 1 || it_index == 2">{{line}}</p>
+        </div>
+        <div class="renglones" id="respuesta" data-if="result != ''" data-attr-kind="resultKind"><p>{{result}}</p></div>
+        <div class="boton ancho" id="confirmar" mu-zone="confirmar">
+            <div class="boton-fondo" data-class-encima="confirm == 'encima'" data-class-apretado="confirm == 'apretado'"></div>
+            <div class="boton-nombre" data-class-encima="confirm != 'normal'"><div>{{confirmText}}</div></div>
+        </div>
+    </div>
+    <div id="borde"></div>
+    <div class="ayuda al-final" id="ayuda-cerrar" data-if="closeHelpShown"><div>{{closeHelpText}}</div></div>
+</div>
+</body>
+</rml>
