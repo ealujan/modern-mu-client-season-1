@@ -122,7 +122,8 @@ mu-edit { box-sizing: border-box; padding: 0 2dp; caret-color: #f0d38a; }
 .quien { color: #f0d38a; }
 .separador { width: 1dp; background-color: #2d2e33; }
 .remitente { height: 14dp; line-height: 14dp; color: #a9a291; }
-.rotulo { font-size: 6.2dp; text-align: right; color: #a9a291; }
+.rotulo { text-align: right; color: #a9a291; }
+.rotulo span { font-size: 0.85em; }
 
 /* The open chats over the bar. */
 .aviso[kind="elegida"] { background-color: #d9b06240; }
@@ -137,7 +138,14 @@ mu-edit { box-sizing: border-box; padding: 0 2dp; caret-color: #f0d38a; }
 .barra-nombre { left: 4dp; top: 4dp; width: 28dp; height: 10dp; line-height: 10dp; font-size: 7.6dp; font-weight: bold; color: #f0d38a; font-effect: shadow(0dp 1dp #000000); }
 .barra-nombre.espera { color: #fff6dd; }
 
-/* The letter portrait's help button (carta-retrato.rml), the bar's round one at the size of its zone. */
+/* The letter portrait's frame (carta-retrato.rml): its line, as a field's, and around it the colours of the panel at that
+   height, half a line under it for its round corners. The 3D starts at the whole pixel before its place, and so do they. */
+.retrato-marco { box-sizing: border-box; width: 115dp; border: 1dp #2d2e33; border-radius: 1.25dp; }
+.retrato-tapa { margin-top: -0.49px; decorator: vertical-gradient(#16171a #0e0f11); }
+.retrato-tapa.arriba, .retrato-tapa.abajo { width: 115dp; height: 2.5dp; decorator: none; background-color: #16171a; }
+.retrato-tapa.abajo { background-color: #0e0f11; }
+
+/* The letter portrait's help button, the bar's round one at the size of its zone. */
 .retrato-ayuda, .retrato-ayuda img, .retrato-ayuda div { width: 16dp; height: 16dp; }
 .retrato-ayuda div { line-height: 16dp; font-size: 8.5dp; font-weight: bold; text-align: center; color: #d9b062; }
 .retrato-ayuda.abierta div { color: #f0d38a; }

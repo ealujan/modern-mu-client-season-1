@@ -7,7 +7,7 @@
 </head>
 <body data-model="oldWindows">
 <!-- A letter being read: who sent it and when, its text and its buttons. The game draws the
-     sender's portrait over the well at the right. -->
+     sender's portrait over the well at the right, and carta-retrato.rml its frame. -->
 <div>
     <template src="marco-ventana">
         <div class="letra remitente" data-style-left="readHeaderLeft + 'dp'" data-style-top="readHeaderBarTop + 'dp'"
@@ -21,9 +21,9 @@
             </div>
         </div>
         <div class="raya" data-style-left="readLeft + 'dp'" data-style-top="readButtonsLineTop + 'dp'" data-style-width="readButtonsWidth + 'dp'"></div>
-        <div data-if="readPortraitSide" class="campo" data-style-left="(readPortraitLineLeft - 0 + 2) + 'dp'"
+        <div data-if="readPortraitSide" class="campo" data-style-left="(readPortraitLineLeft - 0 + 3) + 'dp'"
              data-style-top="(readHeaderLineTop - 0 + 3) + 'dp'"
-             data-style-width="(readWidth - (readPortraitLineLeft - readLeft) - 3) + 'dp'"
+             data-style-width="(readWidth - (readPortraitLineLeft - readLeft) - 5) + 'dp'"
              data-style-height="(frameTop + frameHeight - 10 - readHeaderLineTop) + 'dp'"></div>
         <div data-if="readButtonCount > 0" data-alias-button="readButton0" data-style-left="readButtonLeft0 + 'dp'"
              data-style-top="readButtonTop0 + 'dp'"><template src="boton-ventana"/></div>
