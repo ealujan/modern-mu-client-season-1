@@ -119,15 +119,11 @@ app/App/MakeObfuscationNone.cpp	14	app/App	app/App	high	composition root: the fa
 app/App/MakeObfuscationXorRemap.cpp	15	app/App	app/App	high	composition root: the factory of a build with the XOR and remap layer (AR1.1)
 engine/Platform/Resolution.cpp	36	engine/Platform	engine/Platform	high	included by Render, UI and Platform
 engine/Platform/Resolution.h	36	engine/Platform	engine/Platform	high	included by Render, UI and Platform
-game/FrontEnd/ServerAddress.cpp	75	game/FrontEnd	game/FrontEnd	high	the server address the session connects to and its checks;
-FrontEnd 's handlers keep the GameServer' s,
-    and the app reads it from the config(AR4 .6) game / FrontEnd / ServerAddress.h 38 game / FrontEnd game
-        / FrontEnd high the server address the session connects to and its checks;
-FrontEnd 's handlers keep the GameServer' s,
-    and the app reads it from the config(AR4 .6) game / Session / ServerSession.cpp 709 game / Session game
-        / Session medium the session with the servers game / Session / ServerSession.h 425 game / Session game
-        / Session medium the session with the servers game / FrontEnd / SessionState.h 49 game / FrontEnd game
-        / FrontEnd high the server session 's states and failures, which FrontEnd' s handlers and requests move; the session and the scenes that show them read it (AR4.6)
+game/FrontEnd/ServerAddress.cpp	75	game/FrontEnd	game/FrontEnd	high	the server address the session connects to and its checks; FrontEnd's handlers keep the GameServer's, and the app reads it from the config (AR4.6)
+game/FrontEnd/ServerAddress.h	38	game/FrontEnd	game/FrontEnd	high	the server address the session connects to and its checks; FrontEnd's handlers keep the GameServer's, and the app reads it from the config (AR4.6)
+game/Session/ServerSession.cpp	709	game/Session	game/Session	medium	the session with the servers
+game/Session/ServerSession.h	425	game/Session	game/Session	medium	the session with the servers
+game/FrontEnd/SessionState.h	49	game/FrontEnd	game/FrontEnd	high	the server session's states and failures, which FrontEnd's handlers and requests move; the session and the scenes that show them read it (AR4.6)
 engine/Platform/VSyncMode.h	19	engine/Platform	engine/Platform	high	included by Render, UI and Platform
 engine/Platform/WindowState.cpp	39	engine/Platform	engine/Platform	high	included by Render, UI and Platform
 engine/Platform/WindowState.h	44	engine/Platform	engine/Platform	high	included by Render, UI and Platform
@@ -136,28 +132,15 @@ game/Assets/TextureSlots.h	40	game/Assets	game/Assets	high	the texture slots sev
 game/Assets/EffectTextures.h	12	game/Assets	game/Assets	high	the Data/Effect texture slots that several modules draw with (AR4.3)
 game/Assets/PlayerSkeleton.cpp	37	game/Assets	game/Assets	high	what 0x60dbe0 sets on Player.bmd's skeleton, out of the engine (item vocabulary)
 game/Assets/PlayerSkeleton.h	14	game/Assets	game/Assets	high	what 0x60dbe0 sets on Player.bmd's skeleton, out of the engine (item vocabulary)
-engine/Audio/ISoundCatalog.h	19	engine/Audio	engine/Audio	high	the sound lookup the platform audio asks for;
-the game's catalog implements it (AR1.1) engine / Audio / IAudioSwitches.h 16 engine / Audio engine / Audio
-    high the sound effects and the music muted and heard again while the game
-    runs(options panel);
-the miniaudio backend implements it engine / Audio / IMusicStream.h 16 engine / Audio engine /
-    Audio high the music stream the player asks for (play, stop and progress, as wzAudio.dll);
-the SDL audio implements it(music plan) engine / Audio / MusicPlayer.cpp 33 engine / Audio engine
-    / Audio high the music player(play, stop, end)
-over its stream;
-it knows paths,
-    not MU's tracks (music plan) engine / Audio / MusicPlayer.h 44 engine / Audio engine / Audio high the music player(
-        play, stop, end)
-over its stream;
-it knows paths,
-    not MU's tracks (music plan) engine / Audio / Playback.h 28 engine / Audio engine / Audio high engine or protocol
-        layer,
-    no game state engine / Audio / SoundId.h 11 engine / Audio engine /
-        Audio high the id of the sound catalog a sound request names,
-    its own type(AR4 .1) engine / Audio / VoicePicker.cpp 51 engine / Audio engine
-        / Audio high which copy of a sound a request starts(voices, same source);
-no audio types(audio plan, task 2) engine / Audio / VoicePicker.h 29 engine / Audio engine
-    / Audio high which copy of a sound a request starts(voices, same source); no audio types (audio plan, task 2)
+engine/Audio/ISoundCatalog.h	19	engine/Audio	engine/Audio	high	the sound lookup the platform audio asks for; the game's catalog implements it (AR1.1)
+engine/Audio/IAudioSwitches.h	16	engine/Audio	engine/Audio	high	the sound effects and the music muted and heard again while the game runs (options panel); the miniaudio backend implements it
+engine/Audio/IMusicStream.h	16	engine/Audio	engine/Audio	high	the music stream the player asks for (play, stop and progress, as wzAudio.dll); the SDL audio implements it (music plan)
+engine/Audio/MusicPlayer.cpp	33	engine/Audio	engine/Audio	high	the music player (play, stop, end) over its stream; it knows paths, not MU's tracks (music plan)
+engine/Audio/MusicPlayer.h	44	engine/Audio	engine/Audio	high	the music player (play, stop, end) over its stream; it knows paths, not MU's tracks (music plan)
+engine/Audio/Playback.h	28	engine/Audio	engine/Audio	high	engine or protocol layer, no game state
+engine/Audio/SoundId.h	11	engine/Audio	engine/Audio	high	the id of the sound catalog a sound request names, its own type (AR4.1)
+engine/Audio/VoicePicker.cpp	51	engine/Audio	engine/Audio	high	which copy of a sound a request starts (voices, same source); no audio types (audio plan, task 2)
+engine/Audio/VoicePicker.h	29	engine/Audio	engine/Audio	high	which copy of a sound a request starts (voices, same source); no audio types (audio plan, task 2)
 engine/Audio/Volumes.h	19	engine/Audio	engine/Audio	high	the player's master, music, ambience and interface volumes in percent (audio plan, task 4)
 engine/Audio/Environment.h	15	engine/Audio	engine/Audio	high	the echo or muffle a map puts on the effects and the ambience (audio plan, task 6)
 game/Music/MapMusic.cpp	76	game/Music	game/Music	high	MU's map music block (addr.) and the world sweep over the track table (music plan, Task 5)
@@ -215,172 +198,84 @@ engine/Core/Windows1252.cpp	57	engine/Core	engine/Core	high	engine or protocol l
 engine/Core/Windows1252.h	13	engine/Core	engine/Core	high	engine or protocol layer, no game state
 engine/Core/Windows1252BestFit.cpp	170	engine/Core	engine/Core	high	engine or protocol layer, no game state
 engine/Core/Windows1252BestFit.h	14	engine/Core	engine/Core	high	engine or protocol layer, no game state
-engine/Crypto/Xor3.cpp	22	engine/Crypto	engine/Crypto	high	MU byte ciphers, apart from sockets and formats;
-Xor32 leaves Network / Packet in AR1 .1(2026 - 11 - 21 review) engine / Crypto / Xor3.h 20 engine / Crypto engine
-    / Crypto high MU byte ciphers,
-    apart from sockets and formats;
-Xor32 leaves Network / Packet in AR1 .1(2026 - 11 - 21 review) engine / Crt / CrtRandom.cpp 49 engine / Crt engine
-    / Crt high(addr.) the CRT rand() of the original,
-    which cloth,
-    effects and the HUD draw from(AR1 .1) engine / Crt / CrtRandom.h 23 engine / Crt engine
-        / Crt high(addr.) the CRT rand() of the original,
-    which cloth,
-    effects and the HUD draw from(AR1 .1) engine / Data / DataError.h 14 engine / Data engine / Data high engine
-        or protocol layer,
-    no game state engine / Data / DataFile.cpp 87 engine / Data engine / Data high engine or protocol layer,
-    no game state engine / Data / DataFile.h 33 engine / Data engine / Data high engine or protocol layer,
-    no game state engine / Data / DataPath.cpp 163 engine / Data engine / Data high engine or protocol layer,
-    no game state engine / Data / DataPath.h 35 engine / Data engine / Data high engine or protocol layer,
-    no game state engine / Data / Models / Bmd.cpp 415 engine / Data / Models engine / Data / Models high engine
-        or protocol layer,
-    no game state engine / Data / Models / Bmd.h 75 engine / Data / Models engine / Data / Models high engine
-        or protocol layer,
-    no game state engine / Data / Models / Model.h 105 engine / Data / Models engine / Data / Models high engine
-        or protocol layer,
-    no game state engine / Data / Models / ModelFiles.cpp 106 engine / Data / Models engine / Data / Models high engine
-        or protocol layer,
-    no game state engine / Data / Models / ModelFiles.h 68 engine / Data / Models engine / Data / Models high engine
-        or protocol layer,
-    no game state game / Tables / AddedEmotes.cpp 134 game / Tables game /
-        Tables high MuRet's own emote table (Data/MuRet/Emotes.txt), read once with the other data files game / Tables /
-        AddedEmotes.h 42 game / Tables game /
-        Tables high MuRet's own emote table (Data/MuRet/Emotes.txt), read once with the other data files game / Tables /
-        ItemCode.h 104 game / Tables game / Tables high an item 's group, code and model are Item.bmd' s identity,
-    which every module that names an item shares(item vocabulary, Task 9) game / Tables / ModelLoadCalls.cpp 51 game
-            / Tables game /
-            Tables high which file main.exe loads into which slot is MU
-            's content, not the engine' s(item vocabulary) game
-            / Tables / ModelLoadCalls.h 18 game / Tables game /
-            Tables high which file main.exe loads into which slot is MU
-            's content, not the engine' s(item vocabulary) game
-            / Tables / ModelTextureCalls.cpp 240 game / Tables game /
-            Tables high which file main.exe loads into which slot is MU
-            's content, not the engine' s(item vocabulary) game
-            / Tables / ModelTextureCalls.h 51 game / Tables game /
-            Tables high which file main.exe loads into which slot is MU
-            's content, not the engine' s(item vocabulary) engine
-            / Data / Models / ModelTextures.cpp 114 engine / Data / Models engine / Data / Models high engine
-        or protocol layer,
-    no game state engine / Data / Models / ModelTextures.h 42 engine / Data / Models engine / Data / Models high engine
-        or protocol layer,
-    no game state game / Tables / PlayerActions.cpp 83 game / Tables game /
-        Tables high which file main.exe loads into which slot is MU 's content, not the engine' s(item vocabulary) game
-        / Tables / PlayerActions.h 52 game / Tables game /
-        Tables high which file main.exe loads into which slot is MU 's content, not the engine' s(item vocabulary) game
-        / Tables / PlayerBones.h 18 game / Tables game /
-        Tables high the Player.bmd bones the game hangs things from are MU
-        's content, not the engine' s(item vocabulary) game
-        / Tables / KalimaLevels.h 36 game / Tables game
-        / Tables high the Kalima entry levels(a.rdata table) that the Lost Map and the Kalima sounds share game / Tables
-        / PlayerModels.cpp 610 game / Tables game /
-        Tables high which file main.exe loads into which slot is MU 's content, not the engine' s(item vocabulary) game
-        / Tables / PlayerModels.h 66 game / Tables game /
-        Tables high which file main.exe loads into which slot is MU 's content, not the engine' s(item vocabulary) game
-        / Tables / GateRecord.cpp 24 game / Tables game / Tables high a MU data table;
-the generic reader stays in engine / Data(2026 - 11 - 21 review) game / Tables / GateRecord.h 29 game / Tables game
-    / Tables high a MU data table;
-the generic reader stays in engine / Data(2026 - 11 - 21 review) game / Tables / GateTable.cpp 19 game / Tables game
-    / Tables high a MU data table;
-the generic reader stays in engine / Data(2026 - 11 - 21 review) game / Tables / GateTable.h 34 game / Tables game
-    / Tables high a MU data table;
-the generic reader stays in engine / Data(2026 - 11 - 21 review) game / Tables / ItemSetTables.cpp 54 game / Tables game
-    / Tables high a MU data table;
-the generic reader stays in engine / Data(2026 - 11 - 21 review) game / Tables / ItemSetTables.h 60 game / Tables game
-    / Tables high a MU data table;
-the generic reader stays in engine / Data(2026 - 11 - 21 review) game / Tables / ItemTable.cpp 26 game / Tables game
-    / Tables high a MU data table;
-the generic reader stays in engine / Data(2026 - 11 - 21 review) game / Tables / ItemTable.h 49 game / Tables game
-    / Tables high a MU data table;
-the generic reader stays in engine / Data(2026 - 11 - 21 review) game / Tables / ItemRecord.h 215 game / Tables game
-    / Tables high the fields of an Item.bmd record by name,
-    which every module that reads an item's row shares (item vocabulary, Task 2) game / Tables /
-        MonsterSkillTable.cpp 70 game / Tables game / Tables high a MU data table;
-the generic reader stays in engine / Data(2026 - 11 - 21 review) game / Tables / MonsterSkillTable.h 51 game
-    / Tables game / Tables high a MU data table;
-the generic reader stays in engine / Data(2026 - 11 - 21 review) game / Tables / QuestTable.cpp 112 game / Tables game
-    / Tables high a MU data table;
-the generic reader stays in engine / Data(2026 - 11 - 21 review) game / Tables / QuestTable.h 110 game / Tables game
-    / Tables high a MU data table;
-the generic reader stays in engine / Data(2026 - 11 - 21 review) engine / Data / Tables / RecordTable.h 67 engine / Data
-        / Tables engine / Data / Tables high engine
-    or protocol layer,
-    no game state game / Tables / SkillTable.cpp 28 game / Tables game / Tables high a MU data table;
-the generic reader stays in engine / Data(2026 - 11 - 21 review) game / Tables / SkillTable.h 39 game / Tables game
-    / Tables high a MU data table;
-the generic reader stays in engine / Data(2026 - 11 - 21 review) game / Tables / SkillRecord.h 24 game / Tables game
-        / Tables high the offsets of a Skill.bmd record the client reads game / Tables / SkillId.h 18 game / Tables game
-        / Tables high the Skill.bmd ids several modules compare with(named - values home of the skill space) game
-        / Tables / TextIndex.h 71 game / Tables game
-        / Tables high the Text.bmd lines several modules print(named - values home of the text space) engine / Data
-        / Tables / TableChecksum.cpp 55 engine / Data / Tables engine / Data / Tables high engine
-    or protocol layer,
-    no game state engine / Data / Tables / TableChecksum.h 38 engine / Data / Tables engine / Data / Tables high engine
-        or protocol layer,
-    no game state engine / Crypto / K16.cpp 22 engine / Crypto engine / Crypto high MU byte ciphers,
-    apart from sockets and formats;
-Xor32 leaves Network / Packet in AR1 .1(2026 - 11 - 21 review) engine / Crypto / K16.h 39 engine / Crypto engine
-    / Crypto high MU byte ciphers,
-    apart from sockets and formats;
-Xor32 leaves Network / Packet in AR1 .1(2026 - 11 - 21 review) engine / Data / Terrain / TerrainAttributes.cpp 91 engine
-        / Data / Terrain engine / Data / Terrain high engine
-    or protocol layer,
-    no game state engine / Data / Terrain / TerrainAttributes.h 71 engine / Data / Terrain engine / Data
-            / Terrain high engine
-        or protocol layer,
-    no game state engine / Data / Terrain / TerrainGrid.h 31 engine / Data / Terrain engine / Data / Terrain high engine
-        or protocol layer,
-    no game state engine / Data / Terrain / TerrainHeights.cpp 32 engine / Data / Terrain engine / Data
-            / Terrain high engine
-        or protocol layer,
-    no game state engine / Data / Terrain / TerrainHeights.h 72 engine / Data / Terrain engine / Data
-            / Terrain high engine
-        or protocol layer,
-    no game state engine / Data / Terrain / TerrainLight.cpp 70 engine / Data / Terrain engine / Data
-            / Terrain high engine
-        or protocol layer,
-    no game state engine / Data / Terrain / TerrainLight.h 58 engine / Data / Terrain engine / Data
-            / Terrain high engine
-        or protocol layer,
-    no game state engine / Data / Terrain / TerrainMapping.cpp 45 engine / Data / Terrain engine / Data
-            / Terrain high engine
-        or protocol layer,
-    no game state engine / Data / Terrain / TerrainMapping.h 78 engine / Data / Terrain engine / Data
-            / Terrain high engine
-        or protocol layer,
-    no game state engine / Data / Terrain / TerrainObjects.cpp 108 engine / Data / Terrain engine / Data
-            / Terrain high engine
-        or protocol layer,
-    no game state engine / Data / Terrain / TerrainObjects.h 68 engine / Data / Terrain engine / Data
-            / Terrain high engine
-        or protocol layer,
-    no game state game / Tables / Credits.cpp 47 game / Tables game / Tables high a MU text table;
-the generic reader stays in engine / Data(2026 - 11 - 21 review) game / Tables / Credits.h 53 game / Tables game
-    / Tables high a MU text table;
-the generic reader stays in engine / Data(2026 - 11 - 21 review) game / Tables / DialogTable.cpp 84 game / Tables game
-    / Tables high a MU text table;
-the generic reader stays in engine / Data(2026 - 11 - 21 review) game / Tables / DialogTable.h 73 game / Tables game
-    / Tables high a MU text table;
-the generic reader stays in engine / Data(2026 - 11 - 21 review) game / Tables / FilterWords.cpp 58 game / Tables game
-    / Tables high a MU text table;
-the generic reader stays in engine / Data(2026 - 11 - 21 review) game / Tables / FilterWords.h 36 game / Tables game
-    / Tables high a MU text table;
-the generic reader stays in engine / Data(2026 - 11 - 21 review) game / Tables / MoveRequirements.cpp 72 game
-    / Tables game / Tables high a MU text table;
-the generic reader stays in engine / Data(2026 - 11 - 21 review) game / Tables / MoveRequirements.h 52 game
-    / Tables game / Tables high a MU text table;
-the generic reader stays in engine / Data(2026 - 11 - 21 review) game / Tables / NpcNames.cpp 305 game / Tables game
-    / Tables high a MU text table;
-the generic reader stays in engine / Data(2026 - 11 - 21 review) game / Tables / NpcNames.h 57 game / Tables game
-    / Tables high a MU text table;
-the generic reader stays in engine / Data(2026 - 11 - 21 review) game / Tables / SlideTable.cpp 66 game / Tables game
-    / Tables high a MU text table;
-the generic reader stays in engine / Data(2026 - 11 - 21 review) game / Tables / SlideTable.h 54 game / Tables game
-    / Tables high a MU text table;
-the generic reader stays in engine / Data(2026 - 11 - 21 review) game / Tables / TablesState.h 31 game / Tables game
-    / Tables high the tables the client copies from its data at start,
-    held by the session(AR4 .6) game / Tables / TextTable.cpp 44 game / Tables game / Tables high a MU text table;
-the generic reader stays in engine / Data(2026 - 11 - 21 review) game / Tables / TextTable.h 74 game / Tables game
-    / Tables high a MU text table; the generic reader stays in engine/Data (2026-11-21 review)
+engine/Crypto/Xor3.cpp	22	engine/Crypto	engine/Crypto	high	MU byte ciphers, apart from sockets and formats; Xor32 leaves Network/Packet in AR1.1 (2026-11-21 review)
+engine/Crypto/Xor3.h	20	engine/Crypto	engine/Crypto	high	MU byte ciphers, apart from sockets and formats; Xor32 leaves Network/Packet in AR1.1 (2026-11-21 review)
+engine/Crt/CrtRandom.cpp	49	engine/Crt	engine/Crt	high	(addr.) the CRT rand() of the original, which cloth, effects and the HUD draw from (AR1.1)
+engine/Crt/CrtRandom.h	23	engine/Crt	engine/Crt	high	(addr.) the CRT rand() of the original, which cloth, effects and the HUD draw from (AR1.1)
+engine/Data/DataError.h	14	engine/Data	engine/Data	high	engine or protocol layer, no game state
+engine/Data/DataFile.cpp	87	engine/Data	engine/Data	high	engine or protocol layer, no game state
+engine/Data/DataFile.h	33	engine/Data	engine/Data	high	engine or protocol layer, no game state
+engine/Data/DataPath.cpp	163	engine/Data	engine/Data	high	engine or protocol layer, no game state
+engine/Data/DataPath.h	35	engine/Data	engine/Data	high	engine or protocol layer, no game state
+engine/Data/Models/Bmd.cpp	415	engine/Data/Models	engine/Data/Models	high	engine or protocol layer, no game state
+engine/Data/Models/Bmd.h	75	engine/Data/Models	engine/Data/Models	high	engine or protocol layer, no game state
+engine/Data/Models/Model.h	105	engine/Data/Models	engine/Data/Models	high	engine or protocol layer, no game state
+engine/Data/Models/ModelFiles.cpp	106	engine/Data/Models	engine/Data/Models	high	engine or protocol layer, no game state
+engine/Data/Models/ModelFiles.h	68	engine/Data/Models	engine/Data/Models	high	engine or protocol layer, no game state
+game/Tables/AddedEmotes.cpp	134	game/Tables	game/Tables	high	MuRet's own emote table (Data/MuRet/Emotes.txt), read once with the other data files
+game/Tables/AddedEmotes.h	42	game/Tables	game/Tables	high	MuRet's own emote table (Data/MuRet/Emotes.txt), read once with the other data files
+game/Tables/ItemCode.h	104	game/Tables	game/Tables	high	an item's group, code and model are Item.bmd's identity, which every module that names an item shares (item vocabulary, Task 9)
+game/Tables/ModelLoadCalls.cpp	51	game/Tables	game/Tables	high	which file main.exe loads into which slot is MU's content, not the engine's (item vocabulary)
+game/Tables/ModelLoadCalls.h	18	game/Tables	game/Tables	high	which file main.exe loads into which slot is MU's content, not the engine's (item vocabulary)
+game/Tables/ModelTextureCalls.cpp	240	game/Tables	game/Tables	high	which file main.exe loads into which slot is MU's content, not the engine's (item vocabulary)
+game/Tables/ModelTextureCalls.h	51	game/Tables	game/Tables	high	which file main.exe loads into which slot is MU's content, not the engine's (item vocabulary)
+engine/Data/Models/ModelTextures.cpp	114	engine/Data/Models	engine/Data/Models	high	engine or protocol layer, no game state
+engine/Data/Models/ModelTextures.h	42	engine/Data/Models	engine/Data/Models	high	engine or protocol layer, no game state
+game/Tables/PlayerActions.cpp	83	game/Tables	game/Tables	high	which file main.exe loads into which slot is MU's content, not the engine's (item vocabulary)
+game/Tables/PlayerActions.h	52	game/Tables	game/Tables	high	which file main.exe loads into which slot is MU's content, not the engine's (item vocabulary)
+game/Tables/PlayerBones.h	18	game/Tables	game/Tables	high	the Player.bmd bones the game hangs things from are MU's content, not the engine's (item vocabulary)
+game/Tables/KalimaLevels.h	36	game/Tables	game/Tables	high	the Kalima entry levels (a .rdata table) that the Lost Map and the Kalima sounds share
+game/Tables/PlayerModels.cpp	610	game/Tables	game/Tables	high	which file main.exe loads into which slot is MU's content, not the engine's (item vocabulary)
+game/Tables/PlayerModels.h	66	game/Tables	game/Tables	high	which file main.exe loads into which slot is MU's content, not the engine's (item vocabulary)
+game/Tables/GateRecord.cpp	24	game/Tables	game/Tables	high	a MU data table; the generic reader stays in engine/Data (2026-11-21 review)
+game/Tables/GateRecord.h	29	game/Tables	game/Tables	high	a MU data table; the generic reader stays in engine/Data (2026-11-21 review)
+game/Tables/GateTable.cpp	19	game/Tables	game/Tables	high	a MU data table; the generic reader stays in engine/Data (2026-11-21 review)
+game/Tables/GateTable.h	34	game/Tables	game/Tables	high	a MU data table; the generic reader stays in engine/Data (2026-11-21 review)
+game/Tables/ItemSetTables.cpp	54	game/Tables	game/Tables	high	a MU data table; the generic reader stays in engine/Data (2026-11-21 review)
+game/Tables/ItemSetTables.h	60	game/Tables	game/Tables	high	a MU data table; the generic reader stays in engine/Data (2026-11-21 review)
+game/Tables/ItemTable.cpp	26	game/Tables	game/Tables	high	a MU data table; the generic reader stays in engine/Data (2026-11-21 review)
+game/Tables/ItemTable.h	49	game/Tables	game/Tables	high	a MU data table; the generic reader stays in engine/Data (2026-11-21 review)
+game/Tables/ItemRecord.h	215	game/Tables	game/Tables	high	the fields of an Item.bmd record by name, which every module that reads an item's row shares (item vocabulary, Task 2)
+game/Tables/MonsterSkillTable.cpp	70	game/Tables	game/Tables	high	a MU data table; the generic reader stays in engine/Data (2026-11-21 review)
+game/Tables/MonsterSkillTable.h	51	game/Tables	game/Tables	high	a MU data table; the generic reader stays in engine/Data (2026-11-21 review)
+game/Tables/QuestTable.cpp	112	game/Tables	game/Tables	high	a MU data table; the generic reader stays in engine/Data (2026-11-21 review)
+game/Tables/QuestTable.h	110	game/Tables	game/Tables	high	a MU data table; the generic reader stays in engine/Data (2026-11-21 review)
+engine/Data/Tables/RecordTable.h	67	engine/Data/Tables	engine/Data/Tables	high	engine or protocol layer, no game state
+game/Tables/SkillTable.cpp	28	game/Tables	game/Tables	high	a MU data table; the generic reader stays in engine/Data (2026-11-21 review)
+game/Tables/SkillTable.h	39	game/Tables	game/Tables	high	a MU data table; the generic reader stays in engine/Data (2026-11-21 review)
+game/Tables/SkillRecord.h	24	game/Tables	game/Tables	high	the offsets of a Skill.bmd record the client reads
+game/Tables/SkillId.h	18	game/Tables	game/Tables	high	the Skill.bmd ids several modules compare with (named-values home of the skill space)
+game/Tables/TextIndex.h	71	game/Tables	game/Tables	high	the Text.bmd lines several modules print (named-values home of the text space)
+engine/Data/Tables/TableChecksum.cpp	55	engine/Data/Tables	engine/Data/Tables	high	engine or protocol layer, no game state
+engine/Data/Tables/TableChecksum.h	38	engine/Data/Tables	engine/Data/Tables	high	engine or protocol layer, no game state
+engine/Crypto/K16.cpp	22	engine/Crypto	engine/Crypto	high	MU byte ciphers, apart from sockets and formats; Xor32 leaves Network/Packet in AR1.1 (2026-11-21 review)
+engine/Crypto/K16.h	39	engine/Crypto	engine/Crypto	high	MU byte ciphers, apart from sockets and formats; Xor32 leaves Network/Packet in AR1.1 (2026-11-21 review)
+engine/Data/Terrain/TerrainAttributes.cpp	91	engine/Data/Terrain	engine/Data/Terrain	high	engine or protocol layer, no game state
+engine/Data/Terrain/TerrainAttributes.h	71	engine/Data/Terrain	engine/Data/Terrain	high	engine or protocol layer, no game state
+engine/Data/Terrain/TerrainGrid.h	31	engine/Data/Terrain	engine/Data/Terrain	high	engine or protocol layer, no game state
+engine/Data/Terrain/TerrainHeights.cpp	32	engine/Data/Terrain	engine/Data/Terrain	high	engine or protocol layer, no game state
+engine/Data/Terrain/TerrainHeights.h	72	engine/Data/Terrain	engine/Data/Terrain	high	engine or protocol layer, no game state
+engine/Data/Terrain/TerrainLight.cpp	70	engine/Data/Terrain	engine/Data/Terrain	high	engine or protocol layer, no game state
+engine/Data/Terrain/TerrainLight.h	58	engine/Data/Terrain	engine/Data/Terrain	high	engine or protocol layer, no game state
+engine/Data/Terrain/TerrainMapping.cpp	45	engine/Data/Terrain	engine/Data/Terrain	high	engine or protocol layer, no game state
+engine/Data/Terrain/TerrainMapping.h	78	engine/Data/Terrain	engine/Data/Terrain	high	engine or protocol layer, no game state
+engine/Data/Terrain/TerrainObjects.cpp	108	engine/Data/Terrain	engine/Data/Terrain	high	engine or protocol layer, no game state
+engine/Data/Terrain/TerrainObjects.h	68	engine/Data/Terrain	engine/Data/Terrain	high	engine or protocol layer, no game state
+game/Tables/Credits.cpp	47	game/Tables	game/Tables	high	a MU text table; the generic reader stays in engine/Data (2026-11-21 review)
+game/Tables/Credits.h	53	game/Tables	game/Tables	high	a MU text table; the generic reader stays in engine/Data (2026-11-21 review)
+game/Tables/DialogTable.cpp	84	game/Tables	game/Tables	high	a MU text table; the generic reader stays in engine/Data (2026-11-21 review)
+game/Tables/DialogTable.h	73	game/Tables	game/Tables	high	a MU text table; the generic reader stays in engine/Data (2026-11-21 review)
+game/Tables/FilterWords.cpp	58	game/Tables	game/Tables	high	a MU text table; the generic reader stays in engine/Data (2026-11-21 review)
+game/Tables/FilterWords.h	36	game/Tables	game/Tables	high	a MU text table; the generic reader stays in engine/Data (2026-11-21 review)
+game/Tables/MoveRequirements.cpp	72	game/Tables	game/Tables	high	a MU text table; the generic reader stays in engine/Data (2026-11-21 review)
+game/Tables/MoveRequirements.h	52	game/Tables	game/Tables	high	a MU text table; the generic reader stays in engine/Data (2026-11-21 review)
+game/Tables/NpcNames.cpp	305	game/Tables	game/Tables	high	a MU text table; the generic reader stays in engine/Data (2026-11-21 review)
+game/Tables/NpcNames.h	57	game/Tables	game/Tables	high	a MU text table; the generic reader stays in engine/Data (2026-11-21 review)
+game/Tables/SlideTable.cpp	66	game/Tables	game/Tables	high	a MU text table; the generic reader stays in engine/Data (2026-11-21 review)
+game/Tables/SlideTable.h	54	game/Tables	game/Tables	high	a MU text table; the generic reader stays in engine/Data (2026-11-21 review)
+game/Tables/TablesState.h	31	game/Tables	game/Tables	high	the tables the client copies from its data at start, held by the session (AR4.6)
+game/Tables/TextTable.cpp	44	game/Tables	game/Tables	high	a MU text table; the generic reader stays in engine/Data (2026-11-21 review)
+game/Tables/TextTable.h	74	game/Tables	game/Tables	high	a MU text table; the generic reader stays in engine/Data (2026-11-21 review)
 engine/Data/Textures/JpegErrors.cpp	16	engine/Data/Textures	engine/Data/Textures	high	engine or protocol layer, no game state
 engine/Data/Textures/JpegErrors.h	21	engine/Data/Textures	engine/Data/Textures	high	engine or protocol layer, no game state
 engine/Data/Textures/JpegImage.cpp	232	engine/Data/Textures	engine/Data/Textures	high	engine or protocol layer, no game state
@@ -435,269 +330,162 @@ engine/Network/CloseReason.cpp	30	engine/Network	engine/Network	high	engine or p
 engine/Network/CloseReason.h	25	engine/Network	engine/Network	high	engine or protocol layer, no game state
 engine/Network/Connection.cpp	364	engine/Network	engine/Network	high	engine or protocol layer, no game state
 engine/Network/Connection.h	180	engine/Network	engine/Network	high	engine or protocol layer, no game state
-engine/Crypto/CryptoError.cpp	30	engine/Crypto	engine/Crypto	high	MU byte ciphers, apart from sockets and formats;
-Xor32 leaves Network / Packet in AR1 .1(2026 - 11 - 21 review) engine / Crypto / CryptoError.h 29 engine / Crypto engine
-    / Crypto high MU byte ciphers,
-    apart from sockets and formats;
-Xor32 leaves Network / Packet in AR1 .1(2026 - 11 - 21 review) engine / Crypto / SimpleModulus.cpp 205 engine
-    / Crypto engine / Crypto high MU byte ciphers,
-    apart from sockets and formats;
-Xor32 leaves Network / Packet in AR1 .1(2026 - 11 - 21 review) engine / Crypto / SimpleModulus.h 123 engine
-    / Crypto engine / Crypto high MU byte ciphers,
-    apart from sockets and formats;
-Xor32 leaves Network / Packet in AR1 .1(2026 - 11 - 21 review) engine / Crypto / SimpleModulusKeyFile.cpp 68 engine
-    / Crypto engine / Crypto high MU byte ciphers,
-    apart from sockets and formats;
-Xor32 leaves Network / Packet in AR1 .1(2026 - 11 - 21 review) engine / Crypto / SimpleModulusKeyFile.h 37 engine
-    / Crypto engine / Crypto high MU byte ciphers,
-    apart from sockets and formats;
-Xor32 leaves Network / Packet in AR1 .1(2026 - 11 - 21 review) engine / Crypto / Xor32.cpp 69 engine / Crypto engine
-    / Crypto high MU byte ciphers,
-    apart from sockets and formats;
-Xor32 leaves Network / Packet in AR1 .1(2026 - 11 - 21 review) engine / Crypto / Xor32.h 44 engine / Crypto engine
-    / Crypto high MU byte ciphers,
-    apart from sockets and formats;
-Xor32 leaves Network / Packet in AR1 .1(2026 - 11 - 21 review) engine / Network / Delivery.h 19 engine / Network engine
-        / Network high engine
-    or protocol layer,
-    no game state engine / Network / EncryptedPacket.cpp 197 engine / Network engine / Network high engine
-        or protocol layer,
-    no game state engine / Network / EncryptedPacket.h 57 engine / Network engine / Network high engine
-        or protocol layer,
-    no game state engine / Network / XorRemap / XorRemapObfuscation.cpp 239 engine / Network / XorRemap engine / Network
-        /
-        XorRemap high the lab
-        server's XOR and remap layer: optional, linked only by app; Network keeps the IObfuscation contract and the identity (2026-11-21 review) engine /
-        Network / XorRemap / XorRemapObfuscation.h 48 engine / Network / XorRemap engine / Network /
-        XorRemap high the lab
-        server's XOR and remap layer: optional, linked only by app; Network keeps the IObfuscation contract and the identity (2026-11-21 review) engine /
-        Network / XorRemap / XorRemapTables.h 40 engine / Network / XorRemap engine / Network
-        / XorRemap high the values the layer translates with,
-    injected by the composition root(AR1 .1) engine / Network / IObfuscation.h 60 engine / Network engine
-            / Network high engine
-        or protocol layer,
-    no game state engine / Network / IResolver.h 34 engine / Network engine / Network high engine or protocol layer,
-    no game state engine / Network / ISocket.h 67 engine / Network engine / Network high engine or protocol layer,
-    no game state engine / Network / IdentityObfuscation.cpp 41 engine / Network engine / Network high engine
-        or protocol layer,
-    no game state engine / Network / IdentityObfuscation.h 28 engine / Network engine / Network high engine
-        or protocol layer,
-    no game state engine / Network / LinkState.h 16 engine / Network engine / Network high engine or protocol layer,
-    no game state engine / Network / ObfuscationError.h 18 engine / Network engine / Network high engine
-        or protocol layer,
-    no game state engine / Network / Packet.cpp 168 engine / Network engine / Network high engine or protocol layer,
-    no game state engine / Network / Packet.h 97 engine / Network engine / Network high engine or protocol layer,
-    no game state engine / Network / PacketError.h 18 engine / Network engine / Network high engine or protocol layer,
-    no game state engine / Network / PacketReader.cpp 133 engine / Network engine / Network high engine
-        or protocol layer,
-    no game state engine / Network / PacketReader.h 86 engine / Network engine / Network high engine or protocol layer,
-    no game state engine / Network / PacketSerials.cpp 33 engine / Network engine / Network high engine
-        or protocol layer,
-    no game state engine / Network / PacketSerials.h 46 engine / Network engine / Network high engine or protocol layer,
-    no game state engine / Network / PacketWriter.cpp 125 engine / Network engine / Network high engine
-        or protocol layer,
-    no game state engine / Network / PacketWriter.h 78 engine / Network engine / Network high engine or protocol layer,
-    no game state engine / Network / SendQueue.cpp 85 engine / Network engine / Network high engine or protocol layer,
-    no game state engine / Network / SendQueue.h 61 engine / Network engine / Network high engine or protocol layer,
-    no game state engine / Network / SocketApi.cpp 550 engine / Network engine / Network high engine or protocol layer,
-    no game state engine / Network / SocketApi.h 159 engine / Network engine / Network high engine or protocol layer,
-    no game state engine / Network / SocketError.h 18 engine / Network engine / Network high engine or protocol layer,
-    no game state engine / Network / SystemResolver.cpp 32 engine / Network engine / Network high engine
-        or protocol layer,
-    no game state engine / Network / SystemResolver.h 24 engine / Network engine / Network high engine or protocol layer
-    ,
-    no game state engine / Network / SystemSocket.cpp 157 engine / Network engine / Network high engine
-        or protocol layer,
-    no game state engine / Network / SystemSocket.h 70 engine / Network engine / Network high engine or protocol layer,
-    no game state engine / Network / Xor32Packet.cpp 40 engine / Network engine / Network high XOR32 over a whole C1
-        or C2,
-    on top of the Crypto bytes(AR1 .1) engine / Network / Xor32Packet.h 12 engine / Network engine
-            / Network high XOR32 over a whole C1
-        or C2,
-    on top of the Crypto bytes(AR1 .1) engine / Platform / Sdl / BasePath.cpp 28 engine / Platform / Sdl engine
-            / Platform / Sdl high engine
-        or protocol layer,
-    no game state engine / Platform / Sdl / BasePath.h 14 engine / Platform / Sdl engine / Platform / Sdl high engine
-        or protocol layer,
-    no game state engine / Platform / Sdl / Clipboard.cpp 60 engine / Platform / Sdl engine / Platform / Sdl high engine
-        or protocol layer,
-    no game state engine / Platform / Sdl / Clipboard.h 18 engine / Platform / Sdl engine / Platform / Sdl high engine
-        or protocol layer,
-    no game state engine / Platform / Sdl / DisplayModes.cpp 53 engine / Platform / Sdl engine / Platform
-            / Sdl high engine
-        or protocol layer,
-    no game state engine / Platform / Sdl / DisplayModes.h 20 engine / Platform / Sdl engine / Platform
-            / Sdl high engine
-        or protocol layer,
-    no game state engine / Platform / Sdl / GlFunctionList.h 89 engine / Platform / Sdl engine / Platform
-            / Sdl high engine
-        or protocol layer,
-    no game state engine / Platform / Sdl / GlLoader.cpp 130 engine / Platform / Sdl engine / Platform / Sdl high engine
-        or protocol layer,
-    no game state engine / Platform / Sdl / GlLoader.h 106 engine / Platform / Sdl engine / Platform / Sdl high engine
-        or protocol layer,
-    no game state engine / Platform / Sdl / InputEvents.cpp 235 engine / Platform / Sdl engine / Platform
-            / Sdl high engine
-        or protocol layer,
-    no game state engine / Platform / Sdl / InputEvents.h 52 engine / Platform / Sdl engine / Platform / Sdl high engine
-        or protocol layer,
-    no game state engine / Platform / Sdl / LocalTime.cpp 24 engine / Platform / Sdl engine / Platform / Sdl high engine
-        or protocol layer,
-    no game state engine / Platform / Sdl / LocalTime.h 16 engine / Platform / Sdl engine / Platform / Sdl high engine
-        or protocol layer,
-    no game state engine / Audio / Miniaudio / MiniaudioAudio.cpp 783 engine / Audio / Miniaudio engine / Audio
-            / Miniaudio high engine
-        or protocol layer,
-    no game state engine / Audio / Miniaudio / MiniaudioAudio.h 64 engine / Audio / Miniaudio engine / Audio
-            / Miniaudio high engine
-        or protocol layer,
-    no game state engine / Audio / Miniaudio / MiniaudioImplementation.cpp 28 engine / Audio / Miniaudio engine / Audio
-            / Miniaudio high engine
-        or protocol layer,
-    no game state engine / Platform / Sdl / SdlClock.cpp 31 engine / Platform / Sdl engine / Platform / Sdl high engine
-        or protocol layer,
-    no game state engine / Platform / Sdl / SdlClock.h 16 engine / Platform / Sdl engine / Platform / Sdl high engine
-        or protocol layer,
-    no game state engine / Platform / Sdl / SdlContext.cpp 46 engine / Platform / Sdl engine / Platform
-            / Sdl high engine
-        or protocol layer,
-    no game state engine / Platform / Sdl / SdlContext.h 27 engine / Platform / Sdl engine / Platform / Sdl high engine
-        or protocol layer,
-    no game state engine / Platform / Sdl / SdlLog.cpp 111 engine / Platform / Sdl engine / Platform / Sdl high engine
-        or protocol layer,
-    no game state engine / Platform / Sdl / SdlLog.h 51 engine / Platform / Sdl engine / Platform / Sdl high engine
-        or protocol layer,
-    no game state engine / Platform / Sdl / SwapInterval.cpp 103 engine / Platform / Sdl engine / Platform
-            / Sdl high engine
-        or protocol layer,
-    no game state engine / Platform / Sdl / SwapInterval.h 38 engine / Platform / Sdl engine / Platform
-            / Sdl high engine
-        or protocol layer,
-    no game state engine / Platform / Sdl / SystemFonts.cpp 217 engine / Platform / Sdl engine / Platform
-            / Sdl high engine
-        or protocol layer,
-    no game state engine / Platform / Sdl / SystemFonts.h 30 engine / Platform / Sdl engine / Platform / Sdl high engine
-        or protocol layer,
-    no game state engine / Platform / Sdl / Window.cpp 148 engine / Platform / Sdl engine / Platform / Sdl high engine
-        or protocol layer,
-    no game state engine / Platform / Sdl / Window.h 94 engine / Platform / Sdl engine / Platform / Sdl high engine
-        or protocol layer,
-    no game state engine / Platform / Sdl / WindowEvents.cpp 84 engine / Platform / Sdl engine / Platform
-            / Sdl high engine
-        or protocol layer,
-    no game state engine / Platform / Sdl / WindowEvents.h 29 engine / Platform / Sdl engine / Platform
-            / Sdl high engine
-        or protocol layer,
-    no game state game / Protocol / Session / BuildConstants.h 32 game / Protocol / Session game / Protocol
-        / Session high the packets of Session game / Protocol / CastleSiege / CastleBattle.cpp 397 game / Protocol
-        / CastleSiege game / Protocol / CastleSiege high the packets of CastleSiege game / Protocol / CastleSiege
-        / CastleBattle.h 189 game / Protocol / CastleSiege game / Protocol
-        / CastleSiege high the packets of CastleSiege game / Protocol / CastleSiege / CastleSiege.cpp 707 game
-        / Protocol / CastleSiege game / Protocol / CastleSiege high the packets of CastleSiege game / Protocol
-        / CastleSiege / CastleSiege.h 277 game / Protocol / CastleSiege game / Protocol
-        / CastleSiege high the packets of CastleSiege game / Protocol / FrontEnd / CharacterCreate.cpp 69 game
-        / Protocol / FrontEnd game / Protocol / FrontEnd high the packets of FrontEnd game / Protocol / FrontEnd
-        / CharacterCreate.h 47 game / Protocol / FrontEnd game / Protocol / FrontEnd high the packets of FrontEnd game
-        / Protocol / FrontEnd / CharacterDelete.cpp 56 game / Protocol / FrontEnd game / Protocol
-        / FrontEnd high the packets of FrontEnd game / Protocol / FrontEnd / CharacterDelete.h 40 game / Protocol
-        / FrontEnd game / Protocol / FrontEnd high the packets of FrontEnd game / Protocol / FrontEnd
-        / CharacterList.cpp 84 game / Protocol / FrontEnd game / Protocol / FrontEnd high the packets of FrontEnd game
-        / Protocol / FrontEnd / CharacterList.h 75 game / Protocol / FrontEnd game / Protocol
-        / FrontEnd high the packets of FrontEnd game / Protocol / FrontEnd / CharacterName.cpp 43 game / Protocol
-        / FrontEnd game / Protocol / FrontEnd high the packets of FrontEnd game / Protocol / FrontEnd
-        / CharacterName.h 27 game / Protocol / FrontEnd game / Protocol / FrontEnd high the packets of FrontEnd game
-        / Protocol / FrontEnd / CharacterSelect.cpp 72 game / Protocol / FrontEnd game / Protocol
-        / FrontEnd high the packets of FrontEnd game / Protocol / FrontEnd / CharacterSelect.h 27 game / Protocol
-        / FrontEnd game / Protocol / FrontEnd high the packets of FrontEnd game / Protocol / FrontEnd
-        / CharacterSelectResult.h 35 game / Protocol / FrontEnd game / Protocol
-        / FrontEnd high the packets of FrontEnd game / Protocol / Items / InventoryList.cpp 51 game / Protocol
-        / Items game / Protocol / Items high the packets of Items game / Protocol / Items / InventoryList.h 38 game
-        / Protocol / Items game / Protocol / Items high the packets of Items game / Protocol / Player
-        / LevelUpPoint.cpp 44 game / Protocol / Player game / Protocol / Player high the packets of Player game
-        / Protocol / Player / LevelUpPoint.h 39 game / Protocol / Player game / Protocol
-        / Player high the packets of Player game / Protocol / Player / PkLevel.cpp 25 game / Protocol / Player game
-        / Protocol / Player high the packets of Player game / Protocol / Player / PkLevel.h 21 game / Protocol
-        / Player game / Protocol / Player high the packets of Player game / Protocol / Player / PoisonDamage.cpp 28 game
-        / Protocol / Player game / Protocol / Player high the packets of Player game / Protocol / Player
-        / PoisonDamage.h 21 game / Protocol / Player game / Protocol / Player high the packets of Player game / Protocol
-        / Player / SpecialTime.cpp 40 game / Protocol / Player game / Protocol / Player high the packets of Player game
-        / Protocol / Player / SpecialTime.h 29 game / Protocol / Player game / Protocol
-        / Player high the packets of Player game / Protocol / Chat / ChatSend.cpp 42 game / Protocol / Chat game
-        / Protocol / Chat high the packets of Chat game / Protocol / Chat / ChatSend.h 35 game / Protocol / Chat game
-        / Protocol / Chat high the packets of Chat game / Protocol / Combat / Combat.cpp 98 game / Protocol
-        / Combat game / Protocol / Combat high the packets of Combat game / Protocol / Combat / Combat.h 62 game
-        / Protocol / Combat game / Protocol / Combat high the packets of Combat game / Protocol / Session
-        / AccountReplies.cpp 142 game / Protocol / Session game / Protocol / Session high the packets of Session game
-        / Protocol / Session / AccountReplies.h 51 game / Protocol / Session game / Protocol
-        / Session high the packets of Session game / Protocol / Session / Hello.cpp 45 game / Protocol / Session game
-        / Protocol / Session high the packets of Session game / Protocol / Session / Hello.h 30 game / Protocol
-        / Session game / Protocol / Session high the packets of Session game / Protocol / Session
-        / Keepalive.cpp 50 game / Protocol / Session game / Protocol / Session high the packets of Session game
-        / Protocol / Session / Keepalive.h 39 game / Protocol / Session game / Protocol
-        / Session high the packets of Session game / Protocol / Session / ClientBuild.h 27 game / Protocol
-        / Session game / Protocol / Session high the packets of Session game / Protocol / Session / Login.cpp 99 game
-        / Protocol / Session game / Protocol / Session high the packets of Session game / Protocol / Session
-        / Login.h 56 game / Protocol / Session game / Protocol / Session high the packets of Session game / Protocol
-        / Session / Logout.cpp 54 game / Protocol / Session game / Protocol / Session high the packets of Session game
-        / Protocol / Session / Logout.h 48 game / Protocol / Session game / Protocol
-        / Session high the packets of Session game / Protocol / Session / MainCheck.cpp 111 game / Protocol
-        / Session game / Protocol / Session high the packets of Session game / Protocol / Session / MainCheck.h 47 game
-        / Protocol / Session game / Protocol / Session high the packets of Session game / Protocol / Session
-        / MapServerMove.cpp 101 game / Protocol / Session game / Protocol / Session high the packets of Session game
-        / Protocol / Session / MapServerMove.h 66 game / Protocol / Session game / Protocol
-        / Session high the packets of Session game / Protocol / Session / Opcodes.h 37 game / Protocol / Session game
-        / Protocol / Session high the packets of Session game / Protocol / Session / ServerList.cpp 96 game / Protocol
-        / Session game / Protocol / Session high the packets of Session game / Protocol / Session / ServerList.h 58 game
-        / Protocol / Session game / Protocol / Session high the packets of Session game / Protocol / Npc
-        / DialogAnswers.cpp 20 game / Protocol / Npc game / Protocol / Npc high the packets of Npc game / Protocol / Npc
-        / DialogAnswers.h 25 game / Protocol / Npc game / Protocol / Npc high the packets of Npc game / Session
-        / Dispatcher.cpp 94 game / Session game / Session high routes the packets that arrive;
-the session owns it game / Session / Dispatcher.h 79 game / Session game / Session high routes the packets that arrive;
-the session owns it game / Session / ConnectServerOpcodes.cpp 29 game / Session game /
-    Session high the opcode tables : one row per case of the dispatcher,
-    the handler the session calls(AR2 .2) game / Session / GameServerOpcodes.cpp 580 game / Session game
-        / Session high the opcode tables:
-one row per case of the dispatcher, the handler the session calls(AR2 .2) game / Session / OpcodeTable.h 75 game
-                                        / Session game / Session high the opcode tables:
-one row per case of the dispatcher,
-    the handler the session calls(AR2 .2) game / Protocol / Social / Duel.cpp 104 game / Protocol / Social game
-        / Protocol / Social high the packets of Social game / Protocol / Social / Duel.h 76 game / Protocol
-        / Social game / Protocol / Social high the packets of Social game / Protocol / Events / Events.cpp 424 game
-        / Protocol / Events game / Protocol / Events high the packets of Events game / Protocol / Events
-        / Events.h 365 game / Protocol / Events game / Protocol / Events high the packets of Events game / Protocol
-        / Items / FloorItems.cpp 185 game / Protocol / Items game / Protocol / Items high the packets of Items game
-        / Protocol / Items / FloorItems.h 146 game / Protocol / Items game / Protocol
-        / Items high the packets of Items game / Protocol / Messenger / FriendChat.cpp 273 game / Protocol
-        / Messenger game / Protocol / Messenger high the packets of Messenger game / Protocol / Messenger
-        / FriendChat.h 134 game / Protocol / Messenger game / Protocol / Messenger high the packets of Messenger game
-        / Protocol / Messenger / Friends.cpp 158 game / Protocol / Messenger game / Protocol
-        / Messenger high the packets of Messenger game / Protocol / Messenger / Friends.h 89 game / Protocol
-        / Messenger game / Protocol / Messenger high the packets of Messenger game / Protocol / Guild
-        / Guild.cpp 493 game / Protocol / Guild game / Protocol / Guild high the packets of Guild game / Protocol
-        / Guild / Guild.h 303 game / Protocol / Guild game / Protocol / Guild high the packets of Guild game / Protocol
-        / Items / Inventory.cpp 177 game / Protocol / Items game / Protocol / Items high the packets of Items game
-        / Protocol / Items / Inventory.h 131 game / Protocol / Items game / Protocol
-        / Items high the packets of Items game / Protocol / ChaosMix / JewelMix.cpp 19 game / Protocol / ChaosMix game
-        / Protocol / ChaosMix high the packets of ChaosMix game / Protocol / ChaosMix / JewelMix.h 24 game / Protocol
-        / ChaosMix game / Protocol / ChaosMix high the packets of ChaosMix game / Protocol / Messenger
-        / Letters.cpp 174 game / Protocol / Messenger game / Protocol / Messenger high the packets of Messenger game
-        / Protocol / Messenger / Letters.h 116 game / Protocol / Messenger game / Protocol
-        / Messenger high the packets of Messenger game / Protocol / Chat / Messages.cpp 117 game / Protocol / Chat game
-        / Protocol / Chat high the packets of Chat game / Protocol / Chat / Messages.h 78 game / Protocol / Chat game
-        / Protocol / Chat high the packets of Chat game / Protocol / Movement / Movement.cpp 163 game / Protocol
-        / Movement game / Protocol / Movement high the packets of Movement game / Protocol / Movement
-        / Movement.h 93 game / Protocol / Movement game / Protocol / Movement high the packets of Movement game
-        / Protocol / Npc / NpcWindows.cpp 263 game / Protocol / Npc game / Protocol / Npc high the packets of Npc game
-        / Protocol / Npc / NpcWindows.h 186 game / Protocol / Npc game / Protocol / Npc high the packets of Npc game
-        / Protocol / Opcodes.h 266 game / Protocol game
-        / Protocol high the protocol's shared kit: the opcode list and the outgoing packet game / Protocol / Player /
-        OptionData.cpp 57 game / Protocol / Player game / Protocol / Player high the packets of Player game / Protocol
-        / Player / OptionData.h 45 game / Protocol / Player game / Protocol / Player high the packets of Player game
-        / Protocol / Outgoing.cpp 23 game / Protocol game
-        / Protocol high the protocol's shared kit: the opcode list and the outgoing packet game / Protocol /
-        Outgoing.h 35 game / Protocol game
-        / Protocol high the protocol's shared kit: the opcode list and the outgoing packet engine / Network /
-        PacketFields.cpp 50 engine / Network engine / Network high packet field reading: knows only the C1 to C4 framing, the opcode and the subcode (AR1.1)
+engine/Crypto/CryptoError.cpp	30	engine/Crypto	engine/Crypto	high	MU byte ciphers, apart from sockets and formats; Xor32 leaves Network/Packet in AR1.1 (2026-11-21 review)
+engine/Crypto/CryptoError.h	29	engine/Crypto	engine/Crypto	high	MU byte ciphers, apart from sockets and formats; Xor32 leaves Network/Packet in AR1.1 (2026-11-21 review)
+engine/Crypto/SimpleModulus.cpp	205	engine/Crypto	engine/Crypto	high	MU byte ciphers, apart from sockets and formats; Xor32 leaves Network/Packet in AR1.1 (2026-11-21 review)
+engine/Crypto/SimpleModulus.h	123	engine/Crypto	engine/Crypto	high	MU byte ciphers, apart from sockets and formats; Xor32 leaves Network/Packet in AR1.1 (2026-11-21 review)
+engine/Crypto/SimpleModulusKeyFile.cpp	68	engine/Crypto	engine/Crypto	high	MU byte ciphers, apart from sockets and formats; Xor32 leaves Network/Packet in AR1.1 (2026-11-21 review)
+engine/Crypto/SimpleModulusKeyFile.h	37	engine/Crypto	engine/Crypto	high	MU byte ciphers, apart from sockets and formats; Xor32 leaves Network/Packet in AR1.1 (2026-11-21 review)
+engine/Crypto/Xor32.cpp	69	engine/Crypto	engine/Crypto	high	MU byte ciphers, apart from sockets and formats; Xor32 leaves Network/Packet in AR1.1 (2026-11-21 review)
+engine/Crypto/Xor32.h	44	engine/Crypto	engine/Crypto	high	MU byte ciphers, apart from sockets and formats; Xor32 leaves Network/Packet in AR1.1 (2026-11-21 review)
+engine/Network/Delivery.h	19	engine/Network	engine/Network	high	engine or protocol layer, no game state
+engine/Network/EncryptedPacket.cpp	197	engine/Network	engine/Network	high	engine or protocol layer, no game state
+engine/Network/EncryptedPacket.h	57	engine/Network	engine/Network	high	engine or protocol layer, no game state
+engine/Network/XorRemap/XorRemapObfuscation.cpp	239	engine/Network/XorRemap	engine/Network/XorRemap	high	the lab server's XOR and remap layer: optional, linked only by app; Network keeps the IObfuscation contract and the identity (2026-11-21 review)
+engine/Network/XorRemap/XorRemapObfuscation.h	48	engine/Network/XorRemap	engine/Network/XorRemap	high	the lab server's XOR and remap layer: optional, linked only by app; Network keeps the IObfuscation contract and the identity (2026-11-21 review)
+engine/Network/XorRemap/XorRemapTables.h	40	engine/Network/XorRemap	engine/Network/XorRemap	high	the values the layer translates with, injected by the composition root (AR1.1)
+engine/Network/IObfuscation.h	60	engine/Network	engine/Network	high	engine or protocol layer, no game state
+engine/Network/IResolver.h	34	engine/Network	engine/Network	high	engine or protocol layer, no game state
+engine/Network/ISocket.h	67	engine/Network	engine/Network	high	engine or protocol layer, no game state
+engine/Network/IdentityObfuscation.cpp	41	engine/Network	engine/Network	high	engine or protocol layer, no game state
+engine/Network/IdentityObfuscation.h	28	engine/Network	engine/Network	high	engine or protocol layer, no game state
+engine/Network/LinkState.h	16	engine/Network	engine/Network	high	engine or protocol layer, no game state
+engine/Network/ObfuscationError.h	18	engine/Network	engine/Network	high	engine or protocol layer, no game state
+engine/Network/Packet.cpp	168	engine/Network	engine/Network	high	engine or protocol layer, no game state
+engine/Network/Packet.h	97	engine/Network	engine/Network	high	engine or protocol layer, no game state
+engine/Network/PacketError.h	18	engine/Network	engine/Network	high	engine or protocol layer, no game state
+engine/Network/PacketReader.cpp	133	engine/Network	engine/Network	high	engine or protocol layer, no game state
+engine/Network/PacketReader.h	86	engine/Network	engine/Network	high	engine or protocol layer, no game state
+engine/Network/PacketSerials.cpp	33	engine/Network	engine/Network	high	engine or protocol layer, no game state
+engine/Network/PacketSerials.h	46	engine/Network	engine/Network	high	engine or protocol layer, no game state
+engine/Network/PacketWriter.cpp	125	engine/Network	engine/Network	high	engine or protocol layer, no game state
+engine/Network/PacketWriter.h	78	engine/Network	engine/Network	high	engine or protocol layer, no game state
+engine/Network/SendQueue.cpp	85	engine/Network	engine/Network	high	engine or protocol layer, no game state
+engine/Network/SendQueue.h	61	engine/Network	engine/Network	high	engine or protocol layer, no game state
+engine/Network/SocketApi.cpp	550	engine/Network	engine/Network	high	engine or protocol layer, no game state
+engine/Network/SocketApi.h	159	engine/Network	engine/Network	high	engine or protocol layer, no game state
+engine/Network/SocketError.h	18	engine/Network	engine/Network	high	engine or protocol layer, no game state
+engine/Network/SystemResolver.cpp	32	engine/Network	engine/Network	high	engine or protocol layer, no game state
+engine/Network/SystemResolver.h	24	engine/Network	engine/Network	high	engine or protocol layer, no game state
+engine/Network/SystemSocket.cpp	157	engine/Network	engine/Network	high	engine or protocol layer, no game state
+engine/Network/SystemSocket.h	70	engine/Network	engine/Network	high	engine or protocol layer, no game state
+engine/Network/Xor32Packet.cpp	40	engine/Network	engine/Network	high	XOR32 over a whole C1 or C2, on top of the Crypto bytes (AR1.1)
+engine/Network/Xor32Packet.h	12	engine/Network	engine/Network	high	XOR32 over a whole C1 or C2, on top of the Crypto bytes (AR1.1)
+engine/Platform/Sdl/BasePath.cpp	28	engine/Platform/Sdl	engine/Platform/Sdl	high	engine or protocol layer, no game state
+engine/Platform/Sdl/BasePath.h	14	engine/Platform/Sdl	engine/Platform/Sdl	high	engine or protocol layer, no game state
+engine/Platform/Sdl/Clipboard.cpp	60	engine/Platform/Sdl	engine/Platform/Sdl	high	engine or protocol layer, no game state
+engine/Platform/Sdl/Clipboard.h	18	engine/Platform/Sdl	engine/Platform/Sdl	high	engine or protocol layer, no game state
+engine/Platform/Sdl/DisplayModes.cpp	53	engine/Platform/Sdl	engine/Platform/Sdl	high	engine or protocol layer, no game state
+engine/Platform/Sdl/DisplayModes.h	20	engine/Platform/Sdl	engine/Platform/Sdl	high	engine or protocol layer, no game state
+engine/Platform/Sdl/GlFunctionList.h	89	engine/Platform/Sdl	engine/Platform/Sdl	high	engine or protocol layer, no game state
+engine/Platform/Sdl/GlLoader.cpp	130	engine/Platform/Sdl	engine/Platform/Sdl	high	engine or protocol layer, no game state
+engine/Platform/Sdl/GlLoader.h	106	engine/Platform/Sdl	engine/Platform/Sdl	high	engine or protocol layer, no game state
+engine/Platform/Sdl/InputEvents.cpp	235	engine/Platform/Sdl	engine/Platform/Sdl	high	engine or protocol layer, no game state
+engine/Platform/Sdl/InputEvents.h	52	engine/Platform/Sdl	engine/Platform/Sdl	high	engine or protocol layer, no game state
+engine/Platform/Sdl/LocalTime.cpp	24	engine/Platform/Sdl	engine/Platform/Sdl	high	engine or protocol layer, no game state
+engine/Platform/Sdl/LocalTime.h	16	engine/Platform/Sdl	engine/Platform/Sdl	high	engine or protocol layer, no game state
+engine/Audio/Miniaudio/MiniaudioAudio.cpp	783	engine/Audio/Miniaudio	engine/Audio/Miniaudio	high	engine or protocol layer, no game state
+engine/Audio/Miniaudio/MiniaudioAudio.h	64	engine/Audio/Miniaudio	engine/Audio/Miniaudio	high	engine or protocol layer, no game state
+engine/Audio/Miniaudio/MiniaudioImplementation.cpp	28	engine/Audio/Miniaudio	engine/Audio/Miniaudio	high	engine or protocol layer, no game state
+engine/Platform/Sdl/SdlClock.cpp	31	engine/Platform/Sdl	engine/Platform/Sdl	high	engine or protocol layer, no game state
+engine/Platform/Sdl/SdlClock.h	16	engine/Platform/Sdl	engine/Platform/Sdl	high	engine or protocol layer, no game state
+engine/Platform/Sdl/SdlContext.cpp	46	engine/Platform/Sdl	engine/Platform/Sdl	high	engine or protocol layer, no game state
+engine/Platform/Sdl/SdlContext.h	27	engine/Platform/Sdl	engine/Platform/Sdl	high	engine or protocol layer, no game state
+engine/Platform/Sdl/SdlLog.cpp	111	engine/Platform/Sdl	engine/Platform/Sdl	high	engine or protocol layer, no game state
+engine/Platform/Sdl/SdlLog.h	51	engine/Platform/Sdl	engine/Platform/Sdl	high	engine or protocol layer, no game state
+engine/Platform/Sdl/SwapInterval.cpp	103	engine/Platform/Sdl	engine/Platform/Sdl	high	engine or protocol layer, no game state
+engine/Platform/Sdl/SwapInterval.h	38	engine/Platform/Sdl	engine/Platform/Sdl	high	engine or protocol layer, no game state
+engine/Platform/Sdl/SystemFonts.cpp	217	engine/Platform/Sdl	engine/Platform/Sdl	high	engine or protocol layer, no game state
+engine/Platform/Sdl/SystemFonts.h	30	engine/Platform/Sdl	engine/Platform/Sdl	high	engine or protocol layer, no game state
+engine/Platform/Sdl/Window.cpp	148	engine/Platform/Sdl	engine/Platform/Sdl	high	engine or protocol layer, no game state
+engine/Platform/Sdl/Window.h	94	engine/Platform/Sdl	engine/Platform/Sdl	high	engine or protocol layer, no game state
+engine/Platform/Sdl/WindowEvents.cpp	84	engine/Platform/Sdl	engine/Platform/Sdl	high	engine or protocol layer, no game state
+engine/Platform/Sdl/WindowEvents.h	29	engine/Platform/Sdl	engine/Platform/Sdl	high	engine or protocol layer, no game state
+game/Protocol/Session/BuildConstants.h	32	game/Protocol/Session	game/Protocol/Session	high	the packets of Session
+game/Protocol/CastleSiege/CastleBattle.cpp	397	game/Protocol/CastleSiege	game/Protocol/CastleSiege	high	the packets of CastleSiege
+game/Protocol/CastleSiege/CastleBattle.h	189	game/Protocol/CastleSiege	game/Protocol/CastleSiege	high	the packets of CastleSiege
+game/Protocol/CastleSiege/CastleSiege.cpp	707	game/Protocol/CastleSiege	game/Protocol/CastleSiege	high	the packets of CastleSiege
+game/Protocol/CastleSiege/CastleSiege.h	277	game/Protocol/CastleSiege	game/Protocol/CastleSiege	high	the packets of CastleSiege
+game/Protocol/FrontEnd/CharacterCreate.cpp	69	game/Protocol/FrontEnd	game/Protocol/FrontEnd	high	the packets of FrontEnd
+game/Protocol/FrontEnd/CharacterCreate.h	47	game/Protocol/FrontEnd	game/Protocol/FrontEnd	high	the packets of FrontEnd
+game/Protocol/FrontEnd/CharacterDelete.cpp	56	game/Protocol/FrontEnd	game/Protocol/FrontEnd	high	the packets of FrontEnd
+game/Protocol/FrontEnd/CharacterDelete.h	40	game/Protocol/FrontEnd	game/Protocol/FrontEnd	high	the packets of FrontEnd
+game/Protocol/FrontEnd/CharacterList.cpp	84	game/Protocol/FrontEnd	game/Protocol/FrontEnd	high	the packets of FrontEnd
+game/Protocol/FrontEnd/CharacterList.h	75	game/Protocol/FrontEnd	game/Protocol/FrontEnd	high	the packets of FrontEnd
+game/Protocol/FrontEnd/CharacterName.cpp	43	game/Protocol/FrontEnd	game/Protocol/FrontEnd	high	the packets of FrontEnd
+game/Protocol/FrontEnd/CharacterName.h	27	game/Protocol/FrontEnd	game/Protocol/FrontEnd	high	the packets of FrontEnd
+game/Protocol/FrontEnd/CharacterSelect.cpp	72	game/Protocol/FrontEnd	game/Protocol/FrontEnd	high	the packets of FrontEnd
+game/Protocol/FrontEnd/CharacterSelect.h	27	game/Protocol/FrontEnd	game/Protocol/FrontEnd	high	the packets of FrontEnd
+game/Protocol/FrontEnd/CharacterSelectResult.h	35	game/Protocol/FrontEnd	game/Protocol/FrontEnd	high	the packets of FrontEnd
+game/Protocol/Items/InventoryList.cpp	51	game/Protocol/Items	game/Protocol/Items	high	the packets of Items
+game/Protocol/Items/InventoryList.h	38	game/Protocol/Items	game/Protocol/Items	high	the packets of Items
+game/Protocol/Player/LevelUpPoint.cpp	44	game/Protocol/Player	game/Protocol/Player	high	the packets of Player
+game/Protocol/Player/LevelUpPoint.h	39	game/Protocol/Player	game/Protocol/Player	high	the packets of Player
+game/Protocol/Player/PkLevel.cpp	25	game/Protocol/Player	game/Protocol/Player	high	the packets of Player
+game/Protocol/Player/PkLevel.h	21	game/Protocol/Player	game/Protocol/Player	high	the packets of Player
+game/Protocol/Player/PoisonDamage.cpp	28	game/Protocol/Player	game/Protocol/Player	high	the packets of Player
+game/Protocol/Player/PoisonDamage.h	21	game/Protocol/Player	game/Protocol/Player	high	the packets of Player
+game/Protocol/Player/SpecialTime.cpp	40	game/Protocol/Player	game/Protocol/Player	high	the packets of Player
+game/Protocol/Player/SpecialTime.h	29	game/Protocol/Player	game/Protocol/Player	high	the packets of Player
+game/Protocol/Chat/ChatSend.cpp	42	game/Protocol/Chat	game/Protocol/Chat	high	the packets of Chat
+game/Protocol/Chat/ChatSend.h	35	game/Protocol/Chat	game/Protocol/Chat	high	the packets of Chat
+game/Protocol/Combat/Combat.cpp	98	game/Protocol/Combat	game/Protocol/Combat	high	the packets of Combat
+game/Protocol/Combat/Combat.h	62	game/Protocol/Combat	game/Protocol/Combat	high	the packets of Combat
+game/Protocol/Session/AccountReplies.cpp	142	game/Protocol/Session	game/Protocol/Session	high	the packets of Session
+game/Protocol/Session/AccountReplies.h	51	game/Protocol/Session	game/Protocol/Session	high	the packets of Session
+game/Protocol/Session/Hello.cpp	45	game/Protocol/Session	game/Protocol/Session	high	the packets of Session
+game/Protocol/Session/Hello.h	30	game/Protocol/Session	game/Protocol/Session	high	the packets of Session
+game/Protocol/Session/Keepalive.cpp	50	game/Protocol/Session	game/Protocol/Session	high	the packets of Session
+game/Protocol/Session/Keepalive.h	39	game/Protocol/Session	game/Protocol/Session	high	the packets of Session
+game/Protocol/Session/ClientBuild.h	27	game/Protocol/Session	game/Protocol/Session	high	the packets of Session
+game/Protocol/Session/Login.cpp	99	game/Protocol/Session	game/Protocol/Session	high	the packets of Session
+game/Protocol/Session/Login.h	56	game/Protocol/Session	game/Protocol/Session	high	the packets of Session
+game/Protocol/Session/Logout.cpp	54	game/Protocol/Session	game/Protocol/Session	high	the packets of Session
+game/Protocol/Session/Logout.h	48	game/Protocol/Session	game/Protocol/Session	high	the packets of Session
+game/Protocol/Session/MainCheck.cpp	111	game/Protocol/Session	game/Protocol/Session	high	the packets of Session
+game/Protocol/Session/MainCheck.h	47	game/Protocol/Session	game/Protocol/Session	high	the packets of Session
+game/Protocol/Session/MapServerMove.cpp	101	game/Protocol/Session	game/Protocol/Session	high	the packets of Session
+game/Protocol/Session/MapServerMove.h	66	game/Protocol/Session	game/Protocol/Session	high	the packets of Session
+game/Protocol/Session/Opcodes.h	37	game/Protocol/Session	game/Protocol/Session	high	the packets of Session
+game/Protocol/Session/ServerList.cpp	96	game/Protocol/Session	game/Protocol/Session	high	the packets of Session
+game/Protocol/Session/ServerList.h	58	game/Protocol/Session	game/Protocol/Session	high	the packets of Session
+game/Protocol/Npc/DialogAnswers.cpp	20	game/Protocol/Npc	game/Protocol/Npc	high	the packets of Npc
+game/Protocol/Npc/DialogAnswers.h	25	game/Protocol/Npc	game/Protocol/Npc	high	the packets of Npc
+game/Session/Dispatcher.cpp	94	game/Session	game/Session	high	routes the packets that arrive; the session owns it
+game/Session/Dispatcher.h	79	game/Session	game/Session	high	routes the packets that arrive; the session owns it
+game/Session/ConnectServerOpcodes.cpp	29	game/Session	game/Session	high	the opcode tables: one row per case of the dispatcher, the handler the session calls (AR2.2)
+game/Session/GameServerOpcodes.cpp	580	game/Session	game/Session	high	the opcode tables: one row per case of the dispatcher, the handler the session calls (AR2.2)
+game/Session/OpcodeTable.h	75	game/Session	game/Session	high	the opcode tables: one row per case of the dispatcher, the handler the session calls (AR2.2)
+game/Protocol/Social/Duel.cpp	104	game/Protocol/Social	game/Protocol/Social	high	the packets of Social
+game/Protocol/Social/Duel.h	76	game/Protocol/Social	game/Protocol/Social	high	the packets of Social
+game/Protocol/Events/Events.cpp	424	game/Protocol/Events	game/Protocol/Events	high	the packets of Events
+game/Protocol/Events/Events.h	365	game/Protocol/Events	game/Protocol/Events	high	the packets of Events
+game/Protocol/Items/FloorItems.cpp	185	game/Protocol/Items	game/Protocol/Items	high	the packets of Items
+game/Protocol/Items/FloorItems.h	146	game/Protocol/Items	game/Protocol/Items	high	the packets of Items
+game/Protocol/Messenger/FriendChat.cpp	273	game/Protocol/Messenger	game/Protocol/Messenger	high	the packets of Messenger
+game/Protocol/Messenger/FriendChat.h	134	game/Protocol/Messenger	game/Protocol/Messenger	high	the packets of Messenger
+game/Protocol/Messenger/Friends.cpp	158	game/Protocol/Messenger	game/Protocol/Messenger	high	the packets of Messenger
+game/Protocol/Messenger/Friends.h	89	game/Protocol/Messenger	game/Protocol/Messenger	high	the packets of Messenger
+game/Protocol/Guild/Guild.cpp	493	game/Protocol/Guild	game/Protocol/Guild	high	the packets of Guild
+game/Protocol/Guild/Guild.h	303	game/Protocol/Guild	game/Protocol/Guild	high	the packets of Guild
+game/Protocol/Items/Inventory.cpp	177	game/Protocol/Items	game/Protocol/Items	high	the packets of Items
+game/Protocol/Items/Inventory.h	131	game/Protocol/Items	game/Protocol/Items	high	the packets of Items
+game/Protocol/ChaosMix/JewelMix.cpp	19	game/Protocol/ChaosMix	game/Protocol/ChaosMix	high	the packets of ChaosMix
+game/Protocol/ChaosMix/JewelMix.h	24	game/Protocol/ChaosMix	game/Protocol/ChaosMix	high	the packets of ChaosMix
+game/Protocol/Messenger/Letters.cpp	174	game/Protocol/Messenger	game/Protocol/Messenger	high	the packets of Messenger
+game/Protocol/Messenger/Letters.h	116	game/Protocol/Messenger	game/Protocol/Messenger	high	the packets of Messenger
+game/Protocol/Chat/Messages.cpp	117	game/Protocol/Chat	game/Protocol/Chat	high	the packets of Chat
+game/Protocol/Chat/Messages.h	78	game/Protocol/Chat	game/Protocol/Chat	high	the packets of Chat
+game/Protocol/Movement/Movement.cpp	163	game/Protocol/Movement	game/Protocol/Movement	high	the packets of Movement
+game/Protocol/Movement/Movement.h	93	game/Protocol/Movement	game/Protocol/Movement	high	the packets of Movement
+game/Protocol/Npc/NpcWindows.cpp	263	game/Protocol/Npc	game/Protocol/Npc	high	the packets of Npc
+game/Protocol/Npc/NpcWindows.h	186	game/Protocol/Npc	game/Protocol/Npc	high	the packets of Npc
+game/Protocol/Opcodes.h	266	game/Protocol	game/Protocol	high	the protocol's shared kit: the opcode list and the outgoing packet
+game/Protocol/Player/OptionData.cpp	57	game/Protocol/Player	game/Protocol/Player	high	the packets of Player
+game/Protocol/Player/OptionData.h	45	game/Protocol/Player	game/Protocol/Player	high	the packets of Player
+game/Protocol/Outgoing.cpp	23	game/Protocol	game/Protocol	high	the protocol's shared kit: the opcode list and the outgoing packet
+game/Protocol/Outgoing.h	35	game/Protocol	game/Protocol	high	the protocol's shared kit: the opcode list and the outgoing packet
+engine/Network/PacketFields.cpp	50	engine/Network	engine/Network	high	packet field reading: knows only the C1 to C4 framing, the opcode and the subcode (AR1.1)
 engine/Network/PacketFields.h	42	engine/Network	engine/Network	high	packet field reading: knows only the C1 to C4 framing, the opcode and the subcode (AR1.1)
 engine/Network/WireText.cpp	30	engine/Network	engine/Network	high	a text of the wire in the server's encoding: no game state (C4c)
 engine/Network/WireText.h	45	engine/Network	engine/Network	high	a text of the wire in the server's encoding: no game state (C4c)
@@ -796,124 +584,65 @@ engine/Models/Pose.cpp	201	engine/Models	engine/Models	medium	model simulation (
 engine/Models/Pose.h	72	engine/Models	engine/Models	medium	model simulation (skeleton, pose, cloth, x87 math), not drawing
 engine/Models/RayPicking.cpp	74	engine/Models	engine/Models	medium	model simulation (skeleton, pose, cloth, x87 math), not drawing
 engine/Models/RayPicking.h	36	engine/Models	engine/Models	medium	model simulation (skeleton, pose, cloth, x87 math), not drawing
-engine/Math/RoundedMath.h	23	engine/Math	engine/Math	high	correctly rounded sin, cos, tan, acos and log10, the same bits on every system;
-used by every layer above engine / Math / RoundedMath / RoundedMath.cpp 67 engine / Math / RoundedMath engine / Math /
-    RoundedMath high correctly rounded sin,
-    cos, tan, acos and log10, the same bits on every system;
-used by every layer above engine / Math / RoundedTransforms.cpp 39 engine / Math engine /
-    Math high
-        glm's rotation and perspective with the rounded sine, cosine and tangent; used by Render and Scenes engine / Math /
-    RoundedTransforms.h 13 engine / Math engine /
-    Math high
-        glm's rotation and perspective with the rounded sine, cosine and tangent; used by Render and Scenes engine / Models /
-    Shine.cpp 95 engine / Models engine / Models medium model simulation(skeleton, pose, cloth, x87 math),
-    not drawing engine / Models / Shine.h 36 engine / Models engine
-        / Models medium model simulation(skeleton, pose, cloth, x87 math),
-    not drawing engine / Models / MeshTraits.cpp 29 engine / Models engine
-        / Models high what a mesh's texture script says, read once at load (AR4.1) engine / Models /
-        MeshTraits.h 26 engine / Models engine /
-        Models high what a mesh's texture script says, read once at load (AR4.1) engine / Models / ModelId.h 11 engine /
-        Models engine / Models high the model slot a model library is asked by,
-    its own type(AR4 .1) engine / Models / Skeleton.cpp 71 engine / Models engine
-        / Models medium model simulation(skeleton, pose, cloth, x87 math),
-    not drawing engine / Models / Skeleton.h 63 engine / Models engine
-        / Models medium model simulation(skeleton, pose, cloth, x87 math),
-    not drawing engine / Models / Skinning.cpp 149 engine / Models engine
-        / Models medium model simulation(skeleton, pose, cloth, x87 math),
-    not drawing engine / Models / Skinning.h 82 engine / Models engine
-        / Models medium model simulation(skeleton, pose, cloth, x87 math),
-    not drawing engine / Render / OriginalQuad.cpp 29 engine / Render engine / Render high engine or protocol layer,
-    no game state engine / Render / OriginalQuad.h 40 engine / Render engine / Render high engine or protocol layer,
-    no game state engine / Render / OriginalSkewedQuad.cpp 44 engine / Render engine / Render high engine
-        or protocol layer,
-    no game state engine / Render / OriginalSkewedQuad.h 31 engine / Render engine / Render high engine
-        or protocol layer,
-    no game state engine / Render / PackedColor.h 37 engine / Render engine
-        / Render high the packed color strong type the text and the windows share,
-    no game state(AR4 .6) engine / Render / ParticleBillboardRequest.h 21 engine / Render engine / Render high engine
-        or protocol layer,
-    no game state engine / Render / Pass3D.cpp 105 engine / Render engine / Render high engine or protocol layer,
-    no game state engine / Render / Pass3D.h 67 engine / Render engine / Render high engine or protocol layer,
-    no game state engine / Render / QuadCorner.h 22 engine / Render engine / Render high engine or protocol layer,
-    no game state engine / Render / ReferenceScreen.cpp 37 engine / Render engine / Render high engine or protocol layer
-    ,
-    no game state engine / Render / ReferenceScreen.h 23 engine / Render engine / Render high engine or protocol layer,
-    no game state engine / Render / SpriteBatch.cpp 266 engine / Render engine / Render high engine or protocol layer,
-    no game state engine / Render / SpriteBatch.h 136 engine / Render engine / Render high engine or protocol layer,
-    no game state engine / Render / SpriteVertex.h 31 engine / Render engine / Render high engine or protocol layer,
-    no game state engine / Render / Text / FallbackFaces.h 18 engine / Render / Text engine / Render / Text high engine
-        or protocol layer,
-    no game state engine / Render / Text / FontSet.cpp 56 engine / Render / Text engine / Render / Text high engine
-        or protocol layer,
-    no game state engine / Render / Text / FontSet.h 43 engine / Render / Text engine / Render / Text high engine
-        or protocol layer,
-    no game state engine / Render / Text / FreeTypeRasterizer.cpp 422 engine / Render / Text engine / Render
-            / Text high engine
-        or protocol layer,
-    no game state engine / Render / Text / FreeTypeRasterizer.h 63 engine / Render / Text engine / Render
-            / Text high engine
-        or protocol layer,
-    no game state engine / Render / Text / IGlyphRasterizer.h 45 engine / Render / Text engine / Render
-            / Text high engine
-        or protocol layer,
-    no game state engine / Render / Text / InlineColors.cpp 65 engine / Render / Text engine / Render / Text high engine
-        or protocol layer,
-    no game state engine / Render / Text / InlineColors.h 63 engine / Render / Text engine / Render / Text high engine
-        or protocol layer,
-    no game state engine / Render / Text / TextBox.cpp 79 engine / Render / Text engine / Render / Text high engine
-        or protocol layer,
-    no game state engine / Render / Text / TextBox.h 66 engine / Render / Text engine / Render / Text high engine
-        or protocol layer,
-    no game state engine / Render / Text / TextCache.cpp 363 engine / Render / Text engine / Render / Text high engine
-        or protocol layer,
-    no game state engine / Render / Text / TextCache.h 155 engine / Render / Text engine / Render / Text high engine
-        or protocol layer,
-    no game state engine / Render / Text / TextLayout.cpp 207 engine / Render / Text engine / Render / Text high engine
-        or protocol layer,
-    no game state engine / Render / Text / TextLayout.h 100 engine / Render / Text engine / Render / Text high engine
-        or protocol layer,
-    no game state engine / Render / Text / TextStyle.h 31 engine / Render / Text engine / Render / Text high engine
-        or protocol layer,
-    no game state engine / Render / Text / Windows1252Measure.cpp 34 engine / Render / Text engine / Render
-            / Text high engine
-        or protocol layer,
-    no game state engine / Render / Text / Windows1252Measure.h 26 engine / Render / Text engine / Render
-            / Text high engine
-        or protocol layer,
-    no game state engine / Render / TextureEnvMode.h 17 engine / Render engine / Render high engine or protocol layer,
-    no game state engine / Render / TextureSlot.h 81 engine / Render engine / Render high engine or protocol layer,
-    no game state engine / Render / UiImage.cpp 120 engine / Render engine / Render high engine or protocol layer,
-    no game state engine / Render / UiImage.h 78 engine / Render engine / Render high engine or protocol layer,
-    no game state game / Actors / In / ActionReply.cpp 161 game / Actors / In game / Actors / In high actor record
-        / pool,
-    creation, equipment, flags, per - actor step,
-    viewport packets 0x12 / 0x14 / ... game / Actors / In / ActionReply.h 47 game / Actors / In game / Actors
-        / In high actor record / pool,
-    creation, equipment, flags, per - actor step,
-    viewport packets 0x12 / 0x14 / ... game / Actors / ActionSend.cpp 46 game / Actors game / Actors high actor record
-        / pool,
-    creation, equipment, flags, per - actor step,
-    viewport packets 0x12 / 0x14 / ... game / Actors / ActionSend.h 29 game / Actors game / Actors high actor record
-        / pool,
-    creation, equipment, flags, per - actor step,
-    viewport packets 0x12 / 0x14 / ... game / Actors / ActorActions.cpp 465 game / Actors game
-        / Actors high actor record / pool,
-    creation, equipment, flags, per - actor step,
-    viewport packets 0x12 / 0x14 / ... game / Actors / ActorActions.h 98 game / Actors game / Actors high actor record
-        / pool,
-    creation, equipment, flags, per - actor step,
-    viewport packets 0x12 / 0x14 / ... game / Actors / ActorAppearance.cpp 39 game / Actors game
-        / Actors high the equipment projection of the actor record that character drawing reads(AR0 .1 review) game
-        / Actors / ActorAppearance.h 11 game / Actors game
-        / Actors high the equipment projection of the actor record that character drawing reads(AR0 .1 review) game
-        / Actors / ActorCharacterSet.cpp 235 game / Actors game / Actors high actor record / pool,
-    creation, equipment, flags, per - actor step,
-    viewport packets 0x12 / 0x14 / ... game / Actors / ActorCharacterSet.h 55 game / Actors game
-        / Actors high actor record / pool,
-    creation, equipment, flags, per - actor step,
-    viewport packets 0x12 / 0x14 / ... game / Combat / ActorCombat.cpp 626 game / Combat game
-        / Combat medium character attack step(addr.) / (addr.),
-    hits, combat / skill replies, damage numbers; include graph pulls to Hero (10 vs 
+engine/Math/RoundedMath.h	23	engine/Math	engine/Math	high	correctly rounded sin, cos, tan, acos and log10, the same bits on every system; used by every layer above
+engine/Math/RoundedMath/RoundedMath.cpp	67	engine/Math/RoundedMath	engine/Math/RoundedMath	high	correctly rounded sin, cos, tan, acos and log10, the same bits on every system; used by every layer above
+engine/Math/RoundedTransforms.cpp	39	engine/Math	engine/Math	high	glm's rotation and perspective with the rounded sine, cosine and tangent; used by Render and Scenes
+engine/Math/RoundedTransforms.h	13	engine/Math	engine/Math	high	glm's rotation and perspective with the rounded sine, cosine and tangent; used by Render and Scenes
+engine/Models/Shine.cpp	95	engine/Models	engine/Models	medium	model simulation (skeleton, pose, cloth, x87 math), not drawing
+engine/Models/Shine.h	36	engine/Models	engine/Models	medium	model simulation (skeleton, pose, cloth, x87 math), not drawing
+engine/Models/MeshTraits.cpp	29	engine/Models	engine/Models	high	what a mesh's texture script says, read once at load (AR4.1)
+engine/Models/MeshTraits.h	26	engine/Models	engine/Models	high	what a mesh's texture script says, read once at load (AR4.1)
+engine/Models/ModelId.h	11	engine/Models	engine/Models	high	the model slot a model library is asked by, its own type (AR4.1)
+engine/Models/Skeleton.cpp	71	engine/Models	engine/Models	medium	model simulation (skeleton, pose, cloth, x87 math), not drawing
+engine/Models/Skeleton.h	63	engine/Models	engine/Models	medium	model simulation (skeleton, pose, cloth, x87 math), not drawing
+engine/Models/Skinning.cpp	149	engine/Models	engine/Models	medium	model simulation (skeleton, pose, cloth, x87 math), not drawing
+engine/Models/Skinning.h	82	engine/Models	engine/Models	medium	model simulation (skeleton, pose, cloth, x87 math), not drawing
+engine/Render/OriginalQuad.cpp	29	engine/Render	engine/Render	high	engine or protocol layer, no game state
+engine/Render/OriginalQuad.h	40	engine/Render	engine/Render	high	engine or protocol layer, no game state
+engine/Render/OriginalSkewedQuad.cpp	44	engine/Render	engine/Render	high	engine or protocol layer, no game state
+engine/Render/OriginalSkewedQuad.h	31	engine/Render	engine/Render	high	engine or protocol layer, no game state
+engine/Render/PackedColor.h	37	engine/Render	engine/Render	high	the packed color strong type the text and the windows share, no game state (AR4.6)
+engine/Render/ParticleBillboardRequest.h	21	engine/Render	engine/Render	high	engine or protocol layer, no game state
+engine/Render/Pass3D.cpp	105	engine/Render	engine/Render	high	engine or protocol layer, no game state
+engine/Render/Pass3D.h	67	engine/Render	engine/Render	high	engine or protocol layer, no game state
+engine/Render/QuadCorner.h	22	engine/Render	engine/Render	high	engine or protocol layer, no game state
+engine/Render/ReferenceScreen.cpp	37	engine/Render	engine/Render	high	engine or protocol layer, no game state
+engine/Render/ReferenceScreen.h	23	engine/Render	engine/Render	high	engine or protocol layer, no game state
+engine/Render/SpriteBatch.cpp	266	engine/Render	engine/Render	high	engine or protocol layer, no game state
+engine/Render/SpriteBatch.h	136	engine/Render	engine/Render	high	engine or protocol layer, no game state
+engine/Render/SpriteVertex.h	31	engine/Render	engine/Render	high	engine or protocol layer, no game state
+engine/Render/Text/FallbackFaces.h	18	engine/Render/Text	engine/Render/Text	high	engine or protocol layer, no game state
+engine/Render/Text/FontSet.cpp	56	engine/Render/Text	engine/Render/Text	high	engine or protocol layer, no game state
+engine/Render/Text/FontSet.h	43	engine/Render/Text	engine/Render/Text	high	engine or protocol layer, no game state
+engine/Render/Text/FreeTypeRasterizer.cpp	422	engine/Render/Text	engine/Render/Text	high	engine or protocol layer, no game state
+engine/Render/Text/FreeTypeRasterizer.h	63	engine/Render/Text	engine/Render/Text	high	engine or protocol layer, no game state
+engine/Render/Text/IGlyphRasterizer.h	45	engine/Render/Text	engine/Render/Text	high	engine or protocol layer, no game state
+engine/Render/Text/InlineColors.cpp	65	engine/Render/Text	engine/Render/Text	high	engine or protocol layer, no game state
+engine/Render/Text/InlineColors.h	63	engine/Render/Text	engine/Render/Text	high	engine or protocol layer, no game state
+engine/Render/Text/TextBox.cpp	79	engine/Render/Text	engine/Render/Text	high	engine or protocol layer, no game state
+engine/Render/Text/TextBox.h	66	engine/Render/Text	engine/Render/Text	high	engine or protocol layer, no game state
+engine/Render/Text/TextCache.cpp	363	engine/Render/Text	engine/Render/Text	high	engine or protocol layer, no game state
+engine/Render/Text/TextCache.h	155	engine/Render/Text	engine/Render/Text	high	engine or protocol layer, no game state
+engine/Render/Text/TextLayout.cpp	207	engine/Render/Text	engine/Render/Text	high	engine or protocol layer, no game state
+engine/Render/Text/TextLayout.h	100	engine/Render/Text	engine/Render/Text	high	engine or protocol layer, no game state
+engine/Render/Text/TextStyle.h	31	engine/Render/Text	engine/Render/Text	high	engine or protocol layer, no game state
+engine/Render/Text/Windows1252Measure.cpp	34	engine/Render/Text	engine/Render/Text	high	engine or protocol layer, no game state
+engine/Render/Text/Windows1252Measure.h	26	engine/Render/Text	engine/Render/Text	high	engine or protocol layer, no game state
+engine/Render/TextureEnvMode.h	17	engine/Render	engine/Render	high	engine or protocol layer, no game state
+engine/Render/TextureSlot.h	81	engine/Render	engine/Render	high	engine or protocol layer, no game state
+engine/Render/UiImage.cpp	120	engine/Render	engine/Render	high	engine or protocol layer, no game state
+engine/Render/UiImage.h	78	engine/Render	engine/Render	high	engine or protocol layer, no game state
+game/Actors/In/ActionReply.cpp	161	game/Actors/In	game/Actors/In	high	actor record/pool, creation, equipment, flags, per-actor step, viewport packets 0x12/0x14/...
+game/Actors/In/ActionReply.h	47	game/Actors/In	game/Actors/In	high	actor record/pool, creation, equipment, flags, per-actor step, viewport packets 0x12/0x14/...
+game/Actors/ActionSend.cpp	46	game/Actors	game/Actors	high	actor record/pool, creation, equipment, flags, per-actor step, viewport packets 0x12/0x14/...
+game/Actors/ActionSend.h	29	game/Actors	game/Actors	high	actor record/pool, creation, equipment, flags, per-actor step, viewport packets 0x12/0x14/...
+game/Actors/ActorActions.cpp	465	game/Actors	game/Actors	high	actor record/pool, creation, equipment, flags, per-actor step, viewport packets 0x12/0x14/...
+game/Actors/ActorActions.h	98	game/Actors	game/Actors	high	actor record/pool, creation, equipment, flags, per-actor step, viewport packets 0x12/0x14/...
+game/Actors/ActorAppearance.cpp	39	game/Actors	game/Actors	high	the equipment projection of the actor record that character drawing reads (AR0.1 review)
+game/Actors/ActorAppearance.h	11	game/Actors	game/Actors	high	the equipment projection of the actor record that character drawing reads (AR0.1 review)
+game/Actors/ActorCharacterSet.cpp	235	game/Actors	game/Actors	high	actor record/pool, creation, equipment, flags, per-actor step, viewport packets 0x12/0x14/...
+game/Actors/ActorCharacterSet.h	55	game/Actors	game/Actors	high	actor record/pool, creation, equipment, flags, per-actor step, viewport packets 0x12/0x14/...
+game/Combat/ActorCombat.cpp	626	game/Combat	game/Combat	medium	character attack step (addr.)/(addr.), hits, combat/skill replies, damage numbers; include graph pulls to Hero (10 vs 
 game/Combat/ActorCombat.h	84	game/Combat	game/Combat	medium	character attack step (addr.)/(addr.), hits, combat/skill replies, damage numbers; include graph pulls to Hero (10 vs 
 game/Actors/ActorConstruction.cpp	462	game/Actors	game/Actors	medium	actor record/pool, creation, equipment, flags, per-actor step, viewport packets 0x12/0x14/...; include graph pulls to Fr
 game/Actors/ActorConstruction.h	69	game/Actors	game/Actors	medium	actor record/pool, creation, equipment, flags, per-actor step, viewport packets 0x12/0x14/...; include graph pulls to Fr
