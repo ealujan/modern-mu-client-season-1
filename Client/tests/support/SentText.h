@@ -1,5 +1,7 @@
 #pragma once
 
+#include "Network/WireText.h"
+
 #include <string>
 #include <string_view>
 
@@ -7,8 +9,8 @@
 // that they stay as written whatever type the writers take.
 namespace Client::Tests
 {
-inline std::string Sent(std::string_view bytes)
+inline Network::WireText Sent(std::string_view bytes)
 {
-    return std::string(bytes);
+    return Network::WireText(std::string(bytes));
 }
 } // namespace Client::Tests

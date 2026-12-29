@@ -2,6 +2,7 @@
 
 #include "Core/Expected.h"
 #include "Core/Letters.h"
+#include "Core/MixedText.h"
 #include "Core/PixelSize.h"
 #include "Render/ReferenceScreen.h"
 #include "Render/Text/FontSet.h"
@@ -421,11 +422,13 @@ bool PassesTheChatFilter(const ChatLogState& log, std::string_view text)
 {
     if (log.filter[0].empty())
         return true;
+    // The words are typed bytes and the log's texts UTF-8: both as letters.
+    const std::string shown = Core::ReadMixed(CString(text));
     for (const std::string& word : log.filter)
     {
         if (word.empty())
             return false;
-        if (Ui::ContainsLikeTheOriginal(CString(text), word))
+        if (Ui::ContainsLikeTheOriginal(shown, Core::ReadMixed(word)))
             return true;
     }
     return false;
@@ -491,11 +494,13 @@ bool SaidRecently(const ChatLogState& log, std::string_view text, std::int32_t c
     if (log.entries.empty())
         return false;
     count = std::min(count, static_cast<std::int32_t>(log.entries.size()));
-    const std::string wanted(CString(text).substr(0, RecentBytes));
+    // The log's texts are UTF-8 and the one asked about may be the field's bytes: letters against letters.
+    const std::string asked = Core::ReadMixed(CString(text));
+    const std::string_view wanted = Core::FirstLetters(asked, RecentBytes);
     for (std::int32_t at = 0; at < count; ++at)
     {
         const ChatEntry& entry = log.entries[static_cast<std::size_t>(at)];
-        if (entry.text.substr(0, RecentBytes) == wanted || entry.age != 0)
+        if (Core::FirstLetters(Core::ReadMixed(entry.text), RecentBytes) == wanted || entry.age != 0)
             return true;
     }
     return false;

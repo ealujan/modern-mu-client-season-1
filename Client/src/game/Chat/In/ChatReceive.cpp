@@ -1,3 +1,4 @@
+#include "Network/WireText.h"
 #include "Chat/In/ChatReceive.h"
 
 #include "Tables/ItemCode.h"
@@ -98,6 +99,12 @@ std::string SpeakerName(const Protocol::Chat::SpokenText& spoken)
     return name;
 } // namespace Client::Chat::In
 
+// The wire's bytes, after every cut, to the letters the client keeps.
+std::string Shown(std::string_view bytes, const ChatReceiveContext& context)
+{
+    return Network::WireText(std::string(bytes)).Shown(context.world.Encodings().server);
+}
+
 // `count` bytes from pkt[0xd + skip] in the zeroed 61-byte buffer: what did not arrive is '\0'.
 std::string_view CopiedText(std::string_view raw, std::size_t skip, std::size_t count)
 {
@@ -156,22 +163,23 @@ Core::Expected<void, std::string> ApplyChat(const Protocol::Chat::Chat& chat, co
     if (!measure.HasValue())
         return Core::Unexpected(measure.Error());
     const std::string name = SpeakerName(chat);
-    const std::string_view raw = chat.text;
+    const std::string_view raw = chat.text.Bytes();
     const char mark = raw.empty() ? '\0' : raw.front();
     const ChatBubbleMeasure bubbleMeasure{
         .measure = *measure.Value(), .screen = context.screen, .texts = context.texts};
     if (mark == PartyMark)
-        return AddMessage(context, name, CopiedText(raw, 1, MarkedTextBytes), Ui::PartyMessage);
+        return AddMessage(context, name, Shown(CopiedText(raw, 1, MarkedTextBytes), context), Ui::PartyMessage);
     if (mark == GuildMark)
     {
         if (raw.size() > 1 && raw[1] == GuildMark)
-            return AddMessage(context, name, CopiedText(raw, 2, GuildNoticeTextBytes), Ui::GuildNoticeMessage);
-        return AddMessage(context, name, CopiedText(raw, 1, MarkedTextBytes), Ui::GuildMessage);
+            return AddMessage(context, name, Shown(CopiedText(raw, 2, GuildNoticeTextBytes), context),
+                              Ui::GuildNoticeMessage);
+        return AddMessage(context, name, Shown(CopiedText(raw, 1, MarkedTextBytes), context), Ui::GuildMessage);
     }
     if (mark == BubbleMark)
         return AddChatBubbleByName(context.world, context.chat, bubbleMeasure, name,
-                                   CopiedText(raw, 1, MarkedTextBytes), ChatBubbleMode::Log);
-    const std::string_view text = CopiedText(raw, 0, Protocol::Chat::SpokenTextSize);
+                                   Shown(CopiedText(raw, 1, MarkedTextBytes), context), ChatBubbleMode::Log);
+    const std::string text = Shown(CopiedText(raw, 0, Protocol::Chat::SpokenTextSize), context);
     if (auto bubble = AddChatBubbleByName(context.world, context.chat, bubbleMeasure, name, text, ChatBubbleMode::Chat);
         !bubble.HasValue())
         return bubble;
@@ -196,7 +204,7 @@ Core::Expected<void, std::string> ApplyKeyChat(const Protocol::Chat::KeyChat& ch
     return AddChatBubble(
         world, context.chat,
         ChatBubbleMeasure{.measure = *measure.Value(), .screen = context.screen, .texts = context.texts},
-        Actors::ChatNameOf(speaker), CString(chat.text), index, ChatBubbleMode::Chat);
+        Actors::ChatNameOf(speaker), Shown(CString(chat.text.Bytes()), context), index, ChatBubbleMode::Chat);
 }
 
 Core::Expected<void, std::string> ApplyWhisper(const Protocol::Chat::Whisper& whisper,
@@ -205,7 +213,7 @@ Core::Expected<void, std::string> ApplyWhisper(const Protocol::Chat::Whisper& wh
     if (context.chat.whisperBlocked)
         return {};
     const std::string name = SpeakerName(whisper);
-    const std::string_view text = CopiedText(whisper.text, 0, Protocol::Chat::SpokenTextSize);
+    const std::string text = Shown(CopiedText(whisper.text.Bytes(), 0, Protocol::Chat::SpokenTextSize), context);
     // 0x554d20(10, name): the level (+0xe) is read with the record open, and the list is looked at after closing it.
     std::uint16_t level = 0;
     {
@@ -233,7 +241,7 @@ Core::Expected<void, std::string> ApplyWhisperResult(const Protocol::Chat::Whisp
 
 Core::Expected<void, std::string> ApplyNotice(const Protocol::Chat::Notice& notice, const ChatReceiveContext& context)
 {
-    const std::string_view text = CString(notice.text);
+    const std::string text = Shown(CString(notice.text.Bytes()), context);
     if (notice.type == CenterNotice)
     {
         auto measure = MeasureOf(context, "0x554610");

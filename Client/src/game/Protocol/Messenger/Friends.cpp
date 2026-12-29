@@ -1,6 +1,7 @@
 #include "Protocol/Messenger/Friends.h"
 
 #include "Core/Expected.h"
+#include "Network/WireText.h"
 #include "Network/Field.h"
 #include "Network/LayoutReader.h"
 #include "Network/Packet.h"
@@ -53,7 +54,7 @@ constexpr Network::PacketLayout FriendStateLayout{
     {Network::PacketType::C1, FriendStateOpcode, std::nullopt}, State::End, 0x4dc720};
 
 // strncpy of 10 to a zeroed buffer of 11: up to the first '\0'.
-template <typename F> std::string ReadName(Network::LayoutReader& reader)
+template <typename F> Network::WireText ReadName(Network::LayoutReader& reader)
 {
     return Network::TextField(reader.Read<F>());
 }
@@ -125,21 +126,21 @@ Outgoing WriteFriendListRequest()
     return ClearC1(Network::PacketWriter::C1(FriendListOpcode));
 }
 
-Outgoing WriteFriendAdd(std::string_view name)
+Outgoing WriteFriendAdd(const Network::WireText& name)
 {
-    const NameBytes bytes = NameField(name);
+    const NameBytes bytes = NameField(name.Bytes());
     return Xor32C1(Network::PacketWriter::C1(FriendAddOpcode).PutBytes(bytes));
 }
 
-Outgoing WriteFriendAnswer(std::uint8_t answer, std::string_view name)
+Outgoing WriteFriendAnswer(std::uint8_t answer, const Network::WireText& name)
 {
-    const NameBytes bytes = NameField(name);
+    const NameBytes bytes = NameField(name.Bytes());
     return Xor32C1(Network::PacketWriter::C1(FriendRequestOpcode).PutU8(answer).PutBytes(bytes));
 }
 
-Outgoing WriteFriendDelete(std::string_view name)
+Outgoing WriteFriendDelete(const Network::WireText& name)
 {
-    const NameBytes bytes = NameField(name);
+    const NameBytes bytes = NameField(name.Bytes());
     return Xor32C1(Network::PacketWriter::C1(FriendDeleteOpcode).PutBytes(bytes));
 }
 

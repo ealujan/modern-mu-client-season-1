@@ -1,5 +1,6 @@
 #pragma once
 
+#include "Core/TextCodec.h"
 #include "Core/PixelSize.h"
 #include "Core/Expected.h"
 #include "GameApi.h"
@@ -41,6 +42,8 @@ struct OldWindowDrawContext
     // GetAsyncKeyState of the arrows (0x25..0x28) at draw time: the EDITs' subclass (0x467b10) checks it with the
     // WM_GETTEXT that 0x468320 sends them.
     bool arrowHeld = false;
+    // The server's code page, of the friends' and the letters' names.
+    Core::TextEncoding server = Core::TextEncoding::Windows1252;
 };
 
 // What the draw reads from the game.

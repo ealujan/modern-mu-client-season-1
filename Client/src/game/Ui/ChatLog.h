@@ -190,7 +190,7 @@ AddToTheLog(ChatLogState& log, ChatModes modes, const ChatMeasure& measure, std:
             std::string_view text, std::int32_t type, std::int32_t param, bool noticeSound);
 
 // 0x45ddc0: without a filter, everything passes; with one, `text` has to have one of the words (0x576960).
-[[nodiscard]] bool PassesTheChatFilter(const ChatLogState& log, std::string_view text);
+[[nodiscard]] GAME_API bool PassesTheChatFilter(const ChatLogState& log, std::string_view text);
 
 // 0x45de20: the words separated by ", ". With all five set, it reads one byte past the object (+0x640): MuRet takes
 // it as 0 and does not add the final comma.

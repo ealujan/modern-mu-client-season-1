@@ -2,6 +2,7 @@
 
 #include "Core/ByteReader.h"
 #include "Core/Expected.h"
+#include "Network/WireText.h"
 #include "Network/Field.h"
 #include "Network/LayoutReader.h"
 #include "Network/Packet.h"
@@ -74,7 +75,7 @@ std::uint16_t KeyOf(std::span<const std::byte, KeySize> bytes)
 }
 
 // The title's 36 bytes up to the first 0: the stack's terminator goes in the 37th.
-std::string TitleText(std::span<const std::byte> bytes)
+Network::WireText TitleText(std::span<const std::byte> bytes)
 {
     std::string title;
     for (const std::byte letter : bytes)
@@ -85,7 +86,7 @@ std::string TitleText(std::span<const std::byte> bytes)
         }
         title.push_back(static_cast<char>(letter));
     }
-    return title;
+    return Network::WireText(std::move(title));
 }
 
 ShopTitleEntry ReadTitleEntry(std::span<const std::byte, TitleEntrySize> bytes)

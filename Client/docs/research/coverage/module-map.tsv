@@ -487,6 +487,8 @@ game/Protocol/Outgoing.cpp	23	game/Protocol	game/Protocol	high	the protocol's sh
 game/Protocol/Outgoing.h	35	game/Protocol	game/Protocol	high	the protocol's shared kit: the opcode list and the outgoing packet
 engine/Network/PacketFields.cpp	50	engine/Network	engine/Network	high	packet field reading: knows only the C1 to C4 framing, the opcode and the subcode (AR1.1)
 engine/Network/PacketFields.h	42	engine/Network	engine/Network	high	packet field reading: knows only the C1 to C4 framing, the opcode and the subcode (AR1.1)
+engine/Network/WireText.cpp	30	engine/Network	engine/Network	high	a text of the wire in the server's encoding: no game state (C4c)
+engine/Network/WireText.h	45	engine/Network	engine/Network	high	a text of the wire in the server's encoding: no game state (C4c)
 engine/Network/Field.h	31	engine/Network	engine/Network	high	packet layouts: a packet's code, its fields at fixed offsets and their reader, no game knowledge (AR2.1)
 engine/Network/LayoutReader.cpp	82	engine/Network	engine/Network	high	packet layouts: a packet's code, its fields at fixed offsets and their reader, no game knowledge (AR2.1)
 engine/Network/LayoutReader.h	82	engine/Network	engine/Network	high	packet layouts: a packet's code, its fields at fixed offsets and their reader, no game knowledge (AR2.1)

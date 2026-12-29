@@ -1,3 +1,4 @@
+#include "Network/WireText.h"
 #include "Chat/GameChat.h"
 
 #include "Crt/Atoi.h"
@@ -350,7 +351,7 @@ Core::Expected<void, std::string> SayInTheChat(const GameChatContext& context, s
             return {};
     }
     if (context.send)
-        context.send(Protocol::Chat::WriteChat(hero.name, said));
+        context.send(Protocol::Chat::WriteChat(hero.name, Network::WireText(std::string(said))));
     return {};
 }
 
@@ -395,7 +396,7 @@ Core::Expected<void, std::string> WhisperIt(const GameChatContext& context, std:
         std::transform(input.whisperBuffer.begin(), input.whisperBuffer.begin() + Protocol::Chat::ChatNameSize,
                        target.begin(), [](char letter) { return static_cast<std::byte>(letter); });
         if (context.send)
-            context.send(Protocol::Chat::WriteWhisper(target, said));
+            context.send(Protocol::Chat::WriteWhisper(target, Network::WireText(std::string(said))));
         // 0x4b87e9: the ten bytes and the '\0' of 0x57678ce, as the 0C reads them.
         const std::string_view sent(input.whisperBuffer.data(), Protocol::Chat::ChatNameSize);
         context.chat.lastWhisperTarget = std::string(sent.substr(0, sent.find('\0')));

@@ -1,3 +1,4 @@
+#include "Network/WireText.h"
 #include "Messenger/GameFriends.h"
 
 #include "Core/Expected.h"
@@ -89,26 +90,27 @@ Protocol::Outgoing FriendPacketOf(const Ui::FriendSend& send)
     switch (send.kind)
     {
     case Ui::FriendSendKind::Add:
-        return Protocol::Messenger::WriteFriendAdd(send.name);
+        return Protocol::Messenger::WriteFriendAdd(Network::WireText(send.name));
     case Ui::FriendSendKind::Answer:
-        return Protocol::Messenger::WriteFriendAnswer(send.value, send.name);
+        return Protocol::Messenger::WriteFriendAnswer(send.value, Network::WireText(send.name));
     case Ui::FriendSendKind::Delete:
-        return Protocol::Messenger::WriteFriendDelete(send.name);
+        return Protocol::Messenger::WriteFriendDelete(Network::WireText(send.name));
     case Ui::FriendSendKind::State:
         return Protocol::Messenger::WriteFriendState(send.value);
     // CL9 hito 10.
     case Ui::FriendSendKind::RoomRequest:
-        return Protocol::Messenger::WriteRoomRequest(send.name);
+        return Protocol::Messenger::WriteRoomRequest(Network::WireText(send.name));
     case Ui::FriendSendKind::Invite:
-        return Protocol::Messenger::WriteInvite(send.name, send.room, static_cast<std::uint32_t>(send.window));
+        return Protocol::Messenger::WriteInvite(Network::WireText(send.name), send.room,
+                                                static_cast<std::uint32_t>(send.window));
     case Ui::FriendSendKind::LetterSend:
         return Protocol::Messenger::WriteLetterSend(
             Protocol::Messenger::LetterToSend{.window = static_cast<std::uint32_t>(send.window),
-                                              .name = send.name,
-                                              .subject = send.subject,
+                                              .name = Network::WireText(send.name),
+                                              .subject = Network::WireText(send.subject),
                                               .direction = send.value,
                                               .action = send.action,
-                                              .body = send.body});
+                                              .body = Network::WireText(send.body)});
     case Ui::FriendSendKind::LetterRead:
         return Protocol::Messenger::WriteLetterReadRequest(send.index);
     case Ui::FriendSendKind::LetterDelete:

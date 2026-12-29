@@ -97,7 +97,7 @@ Core::Expected<void, std::string> ApplyFriendList(const Protocol::Messenger::Fri
     Ui::OldWindowManager& manager = context.world.OldWindows();
     Ui::ClearTheFriends(manager.friendModel);
     for (const Protocol::Messenger::FriendRow& row : list.friends)
-        Ui::AddAFriend(manager.friendModel, row.name, 0, row.state);
+        Ui::AddAFriend(manager.friendModel, row.name.Bytes(), 0, row.state);
     Ui::SortTheFriends(manager.friendModel, Ui::ByNameSort);
     Ui::SortTheFriends(manager.friendModel, Ui::ByStateSort);
     Ui::RefreshTheFriendTab(manager);
@@ -119,7 +119,7 @@ Core::Expected<void, std::string> ApplyFriendAddResult(const Protocol::Messenger
                                                        const Chat::ChatReceiveContext& context)
 {
     Ui::OldWindowManager& manager = context.world.OldWindows();
-    const std::string name = Ui::FriendName(result.name);
+    const std::string name = Ui::FriendName(result.name.Bytes());
     std::size_t index = 0;
     bool withName = false;
     switch (result.result)
@@ -169,7 +169,7 @@ Core::Expected<void, std::string> ApplyFriendAddResult(const Protocol::Messenger
 Core::Expected<void, std::string> ApplyFriendRequest(const Protocol::Messenger::FriendRequest& request,
                                                      const Chat::ChatReceiveContext& context)
 {
-    const std::string name = Ui::FriendName(request.name);
+    const std::string name = Ui::FriendName(request.name.Bytes());
     auto text = NoticeText(context, AsksToBeAFriendText, &name);
     if (!text.HasValue())
         return Core::Unexpected(std::move(text).Error());
@@ -194,7 +194,7 @@ Core::Expected<void, std::string> ApplyFriendDeleteResult(const Protocol::Messen
     }
     if (result.result != Deleted)
         return {};
-    Ui::RemoveAFriend(context.world.OldWindows().friendModel, result.name);
+    Ui::RemoveAFriend(context.world.OldWindows().friendModel, result.name.Bytes());
     Ui::RefreshTheFriendTab(context.world.OldWindows());
     return {};
 }
@@ -221,14 +221,14 @@ Core::Expected<void, std::string> ApplyFriendState(const Protocol::Messenger::Fr
         Ui::MarkTheFriendList(manager, 0, texts);
         return {};
     }
-    Ui::SetAFriend(manager.friendModel, state.name, 0, state.state);
+    Ui::SetAFriend(manager.friendModel, state.name.Bytes(), 0, state.state);
     Ui::SortTheFriends(manager.friendModel, Ui::SameSort);
     Ui::RefreshTheFriendTab(manager);
     // 0x4dc7f4: 0x4a6840 and the chat with the friend (0x4a6430; the −1 passes the JBE and 0x490a00 does not find it):
     // with the state from 0xfd (offline), 0x495630(1); otherwise, 0x495630(0).
     const std::string_view hero = Actors::HeroNameOf(context.world.Hero());
     Ui::RefreshTheInvites(manager, hero);
-    const std::int32_t id = Ui::FindTheChatWith(manager, Ui::FriendName(state.name), hero);
+    const std::int32_t id = Ui::FindTheChatWith(manager, Ui::FriendName(state.name.Bytes()), hero);
     if (id == 0)
         return {};
     if (Ui::OldWindow* chat = Ui::FindTheOldWindow(manager, id); chat != nullptr)

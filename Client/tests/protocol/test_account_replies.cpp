@@ -1,5 +1,6 @@
 #include "Protocol/Session/AccountReplies.h"
 
+#include "Network/WireText.h"
 #include "Network/Packet.h"
 #include "Network/ProtocolError.h"
 
@@ -100,7 +101,7 @@ TEST(AccountRepliesTest, ThePasswordQuestionDecodesItsThirtyBytes)
 
     ASSERT_TRUE(reply.HasValue());
     EXPECT_EQ(reply.Value().state, std::optional<std::uint8_t>{std::uint8_t{0x3e}});
-    EXPECT_EQ(reply.Value().text, std::optional<std::string>{"Mascota?"});
+    EXPECT_EQ(reply.Value().text, std::optional<Client::Network::WireText>{Client::Network::WireText("Mascota?")});
 }
 
 // 0x4e2e28..0x4e2e2f: the copy is a strlen from pkt[5], which does not stop at the 30 decoded bytes: without a 0 among
@@ -117,7 +118,8 @@ TEST(AccountRepliesTest, AQuestionWithoutItsZeroGoesOnWithWhatFollows)
     const auto reply = ReadPasswordQuestion(PacketOf(std::move(bytes)));
 
     ASSERT_TRUE(reply.HasValue());
-    EXPECT_EQ(reply.Value().text, std::optional<std::string>{std::string(30, 'a') + "bc"});
+    EXPECT_EQ(reply.Value().text,
+              std::optional<Client::Network::WireText>{Client::Network::WireText(std::string(30, 'a') + "bc")});
 }
 
 // 0x4e2e74, by the table of 0x4e5fd8: 0 gives 0x41, 2 gives 0x42 and 3 gives 0x43; above 3, nothing.
@@ -134,7 +136,7 @@ TEST(AccountRepliesTest, ThePasswordAnswerDecodesItsTenBytes)
 
     ASSERT_TRUE(reply.HasValue());
     EXPECT_EQ(reply.Value().state, std::optional<std::uint8_t>{std::uint8_t{0x40}});
-    EXPECT_EQ(reply.Value().text, std::optional<std::string>{"clave"});
+    EXPECT_EQ(reply.Value().text, std::optional<Client::Network::WireText>{Client::Network::WireText("clave")});
 }
 
 // The result alone is the minimum; with 1, the 30 or the 10 bytes the XOR walks.

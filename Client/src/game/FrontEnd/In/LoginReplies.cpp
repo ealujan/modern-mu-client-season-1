@@ -96,7 +96,7 @@ void OnGameHelloAfterLogin(const Network::Packet& packet, LoginFlow& flow, ISess
         return;
     }
     const Protocol::FrontEnd::CharacterEntry* chosen = ChosenCharacter(flow);
-    const std::string name = chosen != nullptr ? Network::TextField(chosen->name) : std::string{};
+    const std::string name = chosen != nullptr ? Network::TextField(chosen->name).Bytes() : std::string{};
     if (!session.Apply(WorldStep::JoinTheMapServer))
         return;
     // 0x4133cb: the clock is read after the reset and its two closes, before the padding and the serial.
@@ -194,7 +194,10 @@ std::optional<std::string> TakeAccountReply(AccountReplyReader read, std::string
     }
     flow.accountReplyState = reply.Value().state;
     session.Log().Info("the GameServer sent {}: the session state takes {:#04x}", what, *reply.Value().state);
-    return std::move(reply).Value().text;
+    // Nothing shows them yet: they stay as the wire's bytes.
+    if (!reply.Value().text)
+        return std::nullopt;
+    return reply.Value().text->Bytes();
 }
 } // namespace
 

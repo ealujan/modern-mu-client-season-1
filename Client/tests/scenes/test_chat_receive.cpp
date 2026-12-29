@@ -9,6 +9,7 @@
 #include "Core/PixelSize.h"
 #include "Crt/CrtRandom.h"
 #include "Tables/TextTable.h"
+#include "Network/WireText.h"
 #include "Protocol/Chat/Messages.h"
 #include "Protocol/Player/OptionData.h"
 #include "Models/Cloth.h"
@@ -110,7 +111,7 @@ template <typename Spoken> Spoken SpokenBy(std::string_view name, std::string te
     Spoken spoken;
     for (std::size_t i = 0; i < name.size(); ++i)
         spoken.name[i] = static_cast<std::byte>(name[i]);
-    spoken.text = std::move(text);
+    spoken.text = Client::Network::WireText(std::move(text));
     return spoken;
 }
 
@@ -315,9 +316,12 @@ TEST_F(ChatReceiveTest, AKeyChatFindsTheSpeakerByItsKey)
 {
     Player(12, "Hornero").key = 0x1234;
     Player(13, "Carancho").key = 0x8001;
-    ASSERT_TRUE(Client::Chat::In::ApplyKeyChat(KeyChat{.key = 0x1234, .text = std::string("hola\0x", 6)}, Context())
+    ASSERT_TRUE(Client::Chat::In::ApplyKeyChat(
+                    KeyChat{.key = 0x1234, .text = Client::Network::WireText(std::string("hola\0x", 6))}, Context())
                     .HasValue());
-    ASSERT_TRUE(Client::Chat::In::ApplyKeyChat(KeyChat{.key = 0x8001, .text = "chau"}, Context()).HasValue());
+    ASSERT_TRUE(
+        Client::Chat::In::ApplyKeyChat(KeyChat{.key = 0x8001, .text = Client::Network::WireText("chau")}, Context())
+            .HasValue());
 
     EXPECT_EQ(States().chat.bubbles[0].owner, std::optional<std::size_t>(12));
     EXPECT_EQ(States().chat.bubbles[0].name, "Hornero");
@@ -344,7 +348,9 @@ TEST_F(ChatReceiveTest, TheGuildMasterKeyChatOpensTheSecondGuildWindow)
     input.fieldCount = 2;
     Client::Ui::CopyIntoTheBuffer(input.messageBuffer, "algo");
     input.messageLength = 4;
-    ASSERT_TRUE(Client::Chat::In::ApplyKeyChat(KeyChat{.key = 0x0042, .text = "hola"}, Context()).HasValue());
+    ASSERT_TRUE(
+        Client::Chat::In::ApplyKeyChat(KeyChat{.key = 0x0042, .text = Client::Network::WireText("hola")}, Context())
+            .HasValue());
 
     EXPECT_EQ(m_world->Panels().delegated.secondGuild, 1);
     EXPECT_TRUE(input.dialogFieldOn);
@@ -398,7 +404,8 @@ TEST_F(ChatReceiveTest, TheGuildMasterUsesTheSharedCastleAndBattleClosers)
         auto expected = m_random;
         expected.Discard(4); // The same protected accesses as opening the guild without another window.
 
-        auto result = Client::Chat::In::ApplyKeyChat(KeyChat{.key = 0x0042, .text = "hola"}, Context());
+        auto result = Client::Chat::In::ApplyKeyChat(KeyChat{.key = 0x0042, .text = Client::Network::WireText("hola")},
+                                                     Context());
 
         ASSERT_TRUE(result.HasValue()) << result.Error();
         ASSERT_EQ(sent.size(), 1u);
@@ -427,7 +434,8 @@ TEST_F(ChatReceiveTest, TheGuildMasterUsesTheSharedCastleAndBattleClosers)
         CastlePanels([&](Client::Protocol::Outgoing packet) { sent.push_back(std::move(packet)); });
     auto expected = m_random;
     expected.Discard(2); // CanOpen checks shop/trade before refusing; it does not reach CloseByMask.
-    const auto result = Client::Chat::In::ApplyKeyChat(KeyChat{.key = 0x0042, .text = "hola"}, Context());
+    const auto result =
+        Client::Chat::In::ApplyKeyChat(KeyChat{.key = 0x0042, .text = Client::Network::WireText("hola")}, Context());
     ASSERT_TRUE(result.HasValue()) << result.Error();
     EXPECT_TRUE(sent.empty());
     EXPECT_EQ(delegated.castleSiegeList, 1);
@@ -481,7 +489,8 @@ TEST_F(ChatReceiveTest, TheGuildMasterKeepsTheWarehouseWhenTheNativeGuardRefuses
     auto expected = m_random;
     expected.Discard(2); // Only the protected queries of the NPC shop and the trade.
 
-    auto result = Client::Chat::In::ApplyKeyChat(KeyChat{.key = 0x0042, .text = "hola"}, context);
+    auto result =
+        Client::Chat::In::ApplyKeyChat(KeyChat{.key = 0x0042, .text = Client::Network::WireText("hola")}, context);
 
     ASSERT_TRUE(result.HasValue()) << result.Error();
     EXPECT_TRUE(sent.empty());
@@ -508,7 +517,9 @@ TEST_F(ChatReceiveTest, TheGuildMasterKeepsTheHerosGuild)
     ActorState& hero = m_world->Hero();
     hero.guildStatus = 0x80;
     hero.word1f2 = 12;
-    ASSERT_TRUE(Client::Chat::In::ApplyKeyChat(KeyChat{.key = 0x0042, .text = "hola"}, Context()).HasValue());
+    ASSERT_TRUE(
+        Client::Chat::In::ApplyKeyChat(KeyChat{.key = 0x0042, .text = Client::Network::WireText("hola")}, Context())
+            .HasValue());
     EXPECT_EQ(hero.word1f2, 12);
     EXPECT_EQ(m_world->Panels().delegated.secondGuild, 1);
 }
@@ -516,8 +527,12 @@ TEST_F(ChatReceiveTest, TheGuildMasterKeepsTheHerosGuild)
 // 0x4c65b0: the 0 to the centered notice; the 1 to the chat outside the selection.
 TEST_F(ChatReceiveTest, NoticesGoToTheCenterOrToTheChat)
 {
-    ASSERT_TRUE(Client::Chat::In::ApplyNotice(Notice{.type = 0, .text = "atencion"}, Context()).HasValue());
-    ASSERT_TRUE(Client::Chat::In::ApplyNotice(Notice{.type = 1, .text = "sistema"}, Context()).HasValue());
+    ASSERT_TRUE(
+        Client::Chat::In::ApplyNotice(Notice{.type = 0, .text = Client::Network::WireText("atencion")}, Context())
+            .HasValue());
+    ASSERT_TRUE(
+        Client::Chat::In::ApplyNotice(Notice{.type = 1, .text = Client::Network::WireText("sistema")}, Context())
+            .HasValue());
 
     EXPECT_EQ(States().chat.area.noticeCount, 1);
     EXPECT_EQ(States().chat.area.notices[0].text, "atencion");
@@ -534,8 +549,10 @@ TEST_F(ChatReceiveTest, TheGuildNoticeGoesToTheAreaAndToTheGuildWindow)
     ASSERT_TRUE(table.HasValue());
     ChatReceiveContext context = Context();
     context.texts = &table.Value();
-    ASSERT_TRUE(Client::Chat::In::ApplyNotice(Notice{.type = 2, .text = "reunion"}, context).HasValue());
-    ASSERT_TRUE(Client::Chat::In::ApplyNotice(Notice{.type = 2, .text = "hoy"}, context).HasValue());
+    ASSERT_TRUE(Client::Chat::In::ApplyNotice(Notice{.type = 2, .text = Client::Network::WireText("reunion")}, context)
+                    .HasValue());
+    ASSERT_TRUE(
+        Client::Chat::In::ApplyNotice(Notice{.type = 2, .text = Client::Network::WireText("hoy")}, context).HasValue());
 
     EXPECT_EQ(States().chat.area.noticeCount, 2);
     const auto& notices = States().chat.area.notices;
@@ -553,8 +570,12 @@ TEST_F(ChatReceiveTest, TheGuildNoticeGoesToTheAreaAndToTheGuildWindow)
 TEST_F(ChatReceiveTest, TheFirstSystemNoticeInTheSelectionGoesToTheBar)
 {
     const ChatReceiveContext selection = Context(SceneId::CharacterSelect);
-    ASSERT_TRUE(Client::Chat::In::ApplyNotice(Notice{.type = 1, .text = "primero"}, selection).HasValue());
-    ASSERT_TRUE(Client::Chat::In::ApplyNotice(Notice{.type = 1, .text = "segundo"}, selection).HasValue());
+    ASSERT_TRUE(
+        Client::Chat::In::ApplyNotice(Notice{.type = 1, .text = Client::Network::WireText("primero")}, selection)
+            .HasValue());
+    ASSERT_TRUE(
+        Client::Chat::In::ApplyNotice(Notice{.type = 1, .text = Client::Network::WireText("segundo")}, selection)
+            .HasValue());
 
     EXPECT_EQ(States().chat.selectionNotice, std::optional<std::string>("primero"));
     ASSERT_EQ(States().chat.log.entries.size(), 1u);
@@ -565,11 +586,17 @@ TEST_F(ChatReceiveTest, TheFirstSystemNoticeInTheSelectionGoesToTheBar)
 TEST_F(ChatReceiveTest, AfterTheBarsReleaseTheNextSystemNoticeReplacesTheStrip)
 {
     const ChatReceiveContext selection = Context(SceneId::CharacterSelect);
-    ASSERT_TRUE(Client::Chat::In::ApplyNotice(Notice{.type = 1, .text = "primero"}, selection).HasValue());
+    ASSERT_TRUE(
+        Client::Chat::In::ApplyNotice(Notice{.type = 1, .text = Client::Network::WireText("primero")}, selection)
+            .HasValue());
     States().chat.selectionNoticeTaken = false;
 
-    ASSERT_TRUE(Client::Chat::In::ApplyNotice(Notice{.type = 1, .text = "otra vez"}, selection).HasValue());
-    ASSERT_TRUE(Client::Chat::In::ApplyNotice(Notice{.type = 1, .text = "al chat"}, selection).HasValue());
+    ASSERT_TRUE(
+        Client::Chat::In::ApplyNotice(Notice{.type = 1, .text = Client::Network::WireText("otra vez")}, selection)
+            .HasValue());
+    ASSERT_TRUE(
+        Client::Chat::In::ApplyNotice(Notice{.type = 1, .text = Client::Network::WireText("al chat")}, selection)
+            .HasValue());
 
     EXPECT_EQ(States().chat.selectionNotice, std::optional<std::string>("otra vez"));
     ASSERT_EQ(States().chat.log.entries.size(), 1u);
@@ -581,20 +608,30 @@ TEST_F(ChatReceiveTest, AfterTheBarsReleaseTheNextSystemNoticeReplacesTheStrip)
 TEST_F(ChatReceiveTest, TheSlideNoticeQueuesOnlyInTheGame)
 {
     const auto& slides = m_world->Hud().slides;
-    EXPECT_TRUE(Client::Chat::In::ApplyNotice(Notice{.type = 11, .byte4 = 1, .text = "evento"},
-                                              Context(SceneId::CharacterSelect))
+    EXPECT_TRUE(
+        Client::Chat::In::ApplyNotice(Notice{.type = 11, .byte4 = 1, .text = Client::Network::WireText("evento")},
+                                      Context(SceneId::CharacterSelect))
+            .HasValue());
+    EXPECT_TRUE(Client::Chat::In::ApplyNotice(
+                    Notice{.type = 11, .byte4 = 31, .text = Client::Network::WireText("evento")}, Context())
                     .HasValue());
-    EXPECT_TRUE(Client::Chat::In::ApplyNotice(Notice{.type = 11, .byte4 = 31, .text = "evento"}, Context()).HasValue());
-    EXPECT_TRUE(Client::Chat::In::ApplyNotice(Notice{.type = 11, .byte4 = 1, .text = ""}, Context()).HasValue());
+    EXPECT_TRUE(
+        Client::Chat::In::ApplyNotice(Notice{.type = 11, .byte4 = 1, .text = Client::Network::WireText("")}, Context())
+            .HasValue());
     EXPECT_TRUE(slides.normal.entries.empty());
     EXPECT_TRUE(slides.bold.entries.empty());
 
+    ASSERT_TRUE(Client::Chat::In::ApplyNotice(Notice{.type = 11,
+                                                     .byte4 = 2,
+                                                     .word6 = 5,
+                                                     .color = 0xff112233u,
+                                                     .speed = 30,
+                                                     .text = Client::Network::WireText("evento")},
+                                              Context())
+                    .HasValue());
     ASSERT_TRUE(
         Client::Chat::In::ApplyNotice(
-            Notice{.type = 11, .byte4 = 2, .word6 = 5, .color = 0xff112233u, .speed = 30, .text = "evento"}, Context())
-            .HasValue());
-    ASSERT_TRUE(
-        Client::Chat::In::ApplyNotice(Notice{.type = 14, .byte4 = 1, .color = 0x80ffffffu, .text = "aviso"}, Context())
+            Notice{.type = 14, .byte4 = 1, .color = 0x80ffffffu, .text = Client::Network::WireText("aviso")}, Context())
             .HasValue());
 
     ASSERT_EQ(slides.normal.entries.size(), 2U);
@@ -667,5 +704,18 @@ TEST_F(ChatReceiveTest, TheOptionDataWithoutAChosenSlotIsCutBeforeTheRecord)
     OptionData data;
     EXPECT_FALSE(Client::Chat::In::ApplyOptionData(data, context).HasValue());
     EXPECT_EQ(m_random.State(), After(0));
+}
+
+TEST_F(ChatReceiveTest, TheServersBytesReachTheLogAndTheBubbleAsUtf8)
+{
+    Player(7, "Zorzal");
+    const std::string spoken = "\xc2\xbfqu\xc3\xa9?";
+    ASSERT_TRUE(Client::Chat::In::ApplyChat(SpokenBy<Chat>("Zorzal", "\xbfqu\xe9?"), Context()).HasValue());
+    EXPECT_EQ(States().chat.bubbles[0].line1, spoken);
+    ASSERT_EQ(States().chat.log.entries.size(), 1u);
+    EXPECT_EQ(States().chat.log.entries[0].text, spoken);
+    m_world->Encodings().server = Client::Core::TextEncoding::Utf8;
+    ASSERT_TRUE(Client::Chat::In::ApplyChat(SpokenBy<Chat>("Zorzal", spoken), Context()).HasValue());
+    EXPECT_EQ(States().chat.log.entries[0].text, spoken);
 }
 } // namespace

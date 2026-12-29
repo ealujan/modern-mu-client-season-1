@@ -2,6 +2,7 @@
 
 #include "Core/Expected.h"
 #include "GameApi.h"
+#include "Network/WireText.h"
 #include "Network/Packet.h"
 #include "Network/ProtocolError.h"
 #include "Protocol/FrontEnd/CharacterName.h"
@@ -31,7 +32,7 @@ inline constexpr std::size_t TitleSize = 36;
 struct ShopTitleEntry
 {
     std::uint16_t key = 0;
-    std::string title;
+    Network::WireText title;
 };
 
 // The 3F 00 (0x4dae80): the count at pkt[5] and the entries from pkt[6]. With the subcode at pkt[4], it is a C2.
@@ -73,7 +74,7 @@ struct ShopNotice
 struct ShopTitle
 {
     std::uint16_t key = 0;
-    std::string title;
+    Network::WireText title;
     FrontEnd::NameBytes name{};
 };
 

@@ -3,6 +3,7 @@
 #include "Core/ByteReader.h"
 #include "Core/Expected.h"
 #include "EngineApi.h"
+#include "Network/WireText.h"
 #include "Network/Packet.h"
 #include "Network/ProtocolError.h"
 
@@ -33,5 +34,5 @@ Core::Expected<Core::ByteReader, ProtocolError> FieldsAfterSubcode(const Network
                                                                    const PacketKind& kind) = delete;
 
 // Up to the first \0, or the whole field if it has none: a full field carries no terminator (Q-C07).
-[[nodiscard]] ENGINE_API std::string TextField(std::span<const std::byte> field);
+[[nodiscard]] ENGINE_API WireText TextField(std::span<const std::byte> field);
 } // namespace Client::Network

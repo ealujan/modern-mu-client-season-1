@@ -1,3 +1,4 @@
+#include "Network/WireText.h"
 #include "Hud/GameHud.h"
 #include "Maps/MapId.h"
 #include "Math/X87.h"
@@ -540,7 +541,7 @@ void FillTheWhisperNames(Frame& frame, Chat::ChatInputView& view)
             continue;
         const std::string_view name = Ui::CStringOf(input.whisperNames[static_cast<std::size_t>(slot)]);
         view.whisperNames.emplace_back((slot - input.whisperNameAt) * WhisperNamesStep + WhisperNamesTop,
-                                       Core::DecodeWindows1252(name));
+                                       Network::WireText(std::string(name)).Shown(context.world.Encodings().server));
         const Render::Text::TextExtent extent = context.measure.Measure(Render::Text::FontKind::Normal, name);
         hud.arrowsTextWidth = Render::Text::DesignX(extent.width, context.canvas.area);
         hud.arrowsTextHeight = Render::Text::DesignY(extent.height, context.canvas.area);

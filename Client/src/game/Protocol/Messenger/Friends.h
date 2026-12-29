@@ -2,6 +2,7 @@
 
 #include "Core/Expected.h"
 #include "GameApi.h"
+#include "Network/WireText.h"
 #include "Network/Packet.h"
 #include "Network/ProtocolError.h"
 #include "Protocol/Outgoing.h"
@@ -24,7 +25,7 @@ inline constexpr std::size_t FriendRowSize = 11;
 
 struct FriendRow
 {
-    std::string name;
+    Network::WireText name;
     std::uint8_t state = 0;
     friend bool operator==(const FriendRow&, const FriendRow&) = default;
 };
@@ -42,27 +43,27 @@ struct FriendList
 struct FriendAddResult
 {
     std::uint8_t result = 0;
-    std::string name;
+    Network::WireText name;
     std::uint8_t state = 0;
 };
 
 // C1 C2 (0x4dc5b0): pkt[3..12], the one asking to be a friend.
 struct FriendRequest
 {
-    std::string name;
+    Network::WireText name;
 };
 
 // C1 C3 (0x4dc690): pkt[3] the result and pkt[4..13] the name.
 struct FriendDeleteResult
 {
     std::uint8_t result = 0;
-    std::string name;
+    Network::WireText name;
 };
 
 // C1 C4 (0x4dc720): pkt[3..12] the name and pkt[0xd] the state.
 struct FriendState
 {
-    std::string name;
+    Network::WireText name;
     std::uint8_t state = 0;
 };
 
@@ -80,12 +81,12 @@ ReadFriendState(const Network::Packet& packet);
 // XOR32.
 [[nodiscard]] GAME_API Outgoing WriteFriendListRequest();
 // 0x49d0b0 with 11 (the name in the add box): C1 0D C1 and the name, with the XOR32 from byte 3.
-[[nodiscard]] GAME_API Outgoing WriteFriendAdd(std::string_view name);
+[[nodiscard]] GAME_API Outgoing WriteFriendAdd(const Network::WireText& name);
 // 0x4a3b80 with owner −1 (0x4a3bde and 0x4a3fc8): C1 0E C2, 1 (yes) or 0 (no) and the requester's name, with the
 // XOR32.
-[[nodiscard]] GAME_API Outgoing WriteFriendAnswer(std::uint8_t answer, std::string_view name);
+[[nodiscard]] GAME_API Outgoing WriteFriendAnswer(std::uint8_t answer, const Network::WireText& name);
 // 0x49d0b0 with 12 and 1 (delete the chosen one): C1 0D C3 and the name, with the XOR32.
-[[nodiscard]] GAME_API Outgoing WriteFriendDelete(std::string_view name);
+[[nodiscard]] GAME_API Outgoing WriteFriendDelete(const Network::WireText& name);
 // 0x4a2be0 (12 with 1) and 0x4a3030 (the state button): C1 04 C4 and 0 (offline) or 1, with the XOR32.
 [[nodiscard]] GAME_API Outgoing WriteFriendState(std::uint8_t state);
 } // namespace Client::Protocol::Messenger
