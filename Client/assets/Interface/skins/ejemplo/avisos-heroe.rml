@@ -2,9 +2,9 @@
 <head>
     <link type="text/rcss" href="avisos-heroe.rcss"/>
 </head>
-<!-- The hero's warnings, in rows that end at the world's right edge: the arrows' and the bolts' count, the helper's name
-     and life, and the worn pieces. The game puts the helper's name 15 before that edge, the summon's farther in, and
-     starts the arrows' count at a place of its own, which here ends with the other rows: they share their edge
+<!-- The hero's warnings, in rows that end at the world's right edge: the arrows' and the bolts' count, the helper's
+     name and life, and the worn pieces. The game puts the helper's name 15 before that edge, the summon's farther in,
+     and starts the arrows' count at a place of its own, which here ends with the other rows: they share their edge
      (durabilityLeft, which the game does not give with the trade open). -->
 <body data-model="heroNotices">
 <div data-for="count : ammo">
