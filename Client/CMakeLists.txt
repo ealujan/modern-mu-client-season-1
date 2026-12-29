@@ -99,6 +99,9 @@ if(MURET_PROFILER)
     find_package(Tracy CONFIG REQUIRED)
     target_link_libraries(Engine PUBLIC Tracy::TracyClient)
 endif()
+# tinygettext (third_party/, vendored): the .po reader of I18n/Catalog.cpp, inside Engine and seen only by it.
+add_subdirectory("${PROJECT_SOURCE_DIR}/third_party/tinygettext" tinygettext)
+target_link_libraries(Engine PRIVATE tinygettext)
 # stb_image is Engine's alone: only PngImage.cpp includes it.
 target_include_directories(Engine SYSTEM PRIVATE "${STB_INCLUDE_DIR}")
 # Sus headers quedan en FreeTypeRasterizer.cpp: nadie más los ve.

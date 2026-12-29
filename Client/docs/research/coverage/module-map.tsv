@@ -305,6 +305,8 @@ engine/Pathfinding/Path.h	22	engine/Pathfinding	engine/Pathfinding	medium	the or
 engine/Pathfinding/PathCell.h	14	engine/Pathfinding	engine/Pathfinding	medium	the original's A* over the wall grid: an algorithm with no game state, like Pathfinding in OpenMU (2026-11-21 review)
 engine/Pathfinding/PathFinder.cpp	344	engine/Pathfinding	engine/Pathfinding	medium	the original's A* over the wall grid: an algorithm with no game state, like Pathfinding in OpenMU (2026-11-21 review)
 engine/Pathfinding/PathFinder.h	45	engine/Pathfinding	engine/Pathfinding	medium	the original's A* over the wall grid: an algorithm with no game state, like Pathfinding in OpenMU (2026-11-21 review)
+engine/I18n/Catalog.cpp	323	engine/I18n	engine/I18n	high	engine or protocol layer, no game state
+engine/I18n/Catalog.h	65	engine/I18n	engine/I18n	high	engine or protocol layer, no game state
 engine/Input/DoubleClick.cpp	29	engine/Input	engine/Input	high	engine or protocol layer, no game state
 engine/Input/DoubleClick.h	30	engine/Input	engine/Input	high	engine or protocol layer, no game state
 engine/Input/InputEvent.h	74	engine/Input	engine/Input	high	engine or protocol layer, no game state
