@@ -1114,7 +1114,7 @@ TEST_F(OptionsPanelTest, ContractsFileListsTheModels)
                                                 {crywolf.Model(), {}, {}, CrywolfContractNotes},
                                                 {damage.Value()->Model(), {}, {}, DamageContractNotes},
                                                 {cursor.Value()->Model(), {}, {}, CursorContractNotes},
-                                                {mapBanner.Value()->Model(), {}},
+                                                {mapBanner.Value()->Model(), {}, {}, MapBannerContractNotes},
                                                 {worldLabels.Value()->Model(), {}, {}, WorldLabelContractNotes}}};
 
     EXPECT_EQ(std::string(bytes->begin(), bytes->end()), ContractsText(models));

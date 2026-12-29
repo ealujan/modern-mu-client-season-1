@@ -2506,9 +2506,15 @@ Notes:
 | --- | --- |
 | `shown` | bool |
 | `image` | string |
+| `name` | string |
 | `opacity` | exact float |
 | `left` | exact float |
 | `top` | exact float |
+
+Notes:
+
+- `image` is the picture that has the map's name painted, 166 x 90 pixels at (`left`, `top`); `name` is the same
+  name as text, for a document that writes it with its own letters. A document draws one of the two.
 
 ## worldLabels
 

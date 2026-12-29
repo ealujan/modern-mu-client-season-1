@@ -1,0 +1,82 @@
+/*
+ * The example skin's warnings of the hero: estados.rml, the status icons at the screen's left top, avisos-heroe.rml, the
+ * rows at its right top, and macro.rml, the macro's bar. One dp is a reference unit and the places are the game's: it
+ * asks the mouse over a status icon where its zone is. The documents take no input. The rows are the messages' own
+ * (mensajes.rcss), turned to the edge they end at.
+ */
+@font-face {
+    font-family: "BarraEjemplo";
+    src: "letra.ttf";
+    font-weight: normal;
+}
+@font-face {
+    font-family: "BarraEjemplo";
+    src: "letra-negrita.ttf";
+    font-weight: bold;
+}
+
+body {
+    width: 640dp;
+    height: 480dp;
+    pointer-events: none;
+    font-family: BarraEjemplo;
+    font-weight: normal;
+    font-size: 7.8dp;
+    color: #ece6d6;
+}
+
+/* The small screens' letters, as mensajes.rcss grows them. */
+@media (max-resolution: 1.3x) { body { font-size: 8dp; } }
+@media (max-resolution: 1.1x) { body { font-size: 9dp; } }
+
+div, img, mu-img {
+    position: absolute;
+    display: block;
+}
+
+/* A status icon, 20 x 24 at the game's place, in a thin frame a unit around it. */
+.estado { top: 1dp; }
+.estado-marco { box-sizing: border-box; left: -1dp; top: -1dp; width: 22dp; height: 26dp; background-color: #0c0d0f; border: 0.5dp #a88446; border-radius: 1.5dp; }
+.estado-dibujo, .estado-zona { left: 0dp; top: 0dp; width: 20dp; height: 24dp; }
+
+/* A row ends at its left: it is laid out from there back, and what it holds is against its right. */
+.fila { width: 400dp; height: 12dp; margin-left: -400dp; }
+.fila-placa {
+    right: 0dp;
+    height: 12dp;
+    padding: 0dp 7dp 0dp 30dp;
+    decorator: horizontal-gradient(#0c0d0f00 #0c0d0fd8);
+}
+.fila-marca { right: 0dp; top: 1dp; width: 2dp; height: 10dp; background-color: #d9b062; }
+.fila-texto {
+    position: relative;
+    display: inline-block;
+    height: 12dp;
+    line-height: 12dp;
+    white-space: pre;
+    font-effect: shadow(0dp 0.6dp #000000d0);
+}
+
+/* The durability's, by how worn the piece is. */
+[kind="gastada"] .fila-marca { background-color: #f2d24b; }
+[kind="gastada"] .fila-texto { color: #f8e69a; }
+[kind="muy-gastada"] .fila-marca { background-color: #f59a3c; }
+[kind="muy-gastada"] .fila-texto { color: #ffc583; }
+[kind="casi-rota"] .fila-marca { background-color: #f0624f; }
+[kind="casi-rota"] .fila-texto { color: #ff9c8c; }
+[kind="rota"] .fila-marca { background-color: #f0624f; }
+[kind="rota"] .fila-placa { decorator: horizontal-gradient(#8e1f1600 #8e1f16e8); }
+[kind="rota"] .fila-texto { color: #ffffff; font-weight: bold; }
+
+/* The helper's and the summon's: the name, and its life under it. */
+.con-vida .fila-placa, .con-vida { height: 19dp; }
+.con-vida .fila-marca { height: 17dp; }
+.vida { box-sizing: border-box; width: 54dp; height: 5dp; background-color: #060708d8; border: 0.75dp #2d2e33; border-radius: 1.5dp; }
+.con-vida .vida { right: 7dp; top: 12dp; }
+.vida-relleno { left: 1.25dp; top: 1.25dp; height: 2.5dp; }
+
+/* The macro's: a thin gold bar under its words. */
+.macro { width: 134dp; height: 17dp; }
+.macro-texto { left: 0dp; top: 0dp; width: 134dp; height: 11dp; line-height: 11dp; font-weight: bold; text-align: center; white-space: pre; color: #f0d38a; font-effect: glow(1dp 1dp 0dp 0.5dp #000000e0); }
+.macro-canal { left: 40dp; top: 12dp; width: 54dp; height: 3.5dp; box-sizing: border-box; background-color: #060708d8; border: 0.5dp #6b5530; border-radius: 1.5dp; }
+.macro-relleno { left: 1.5dp; top: 0.75dp; height: 1dp; background-color: #f0d38a; }

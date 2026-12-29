@@ -1,0 +1,14 @@
+<rml>
+<head>
+    <style>
+        body { width: 100%; height: 100%; pointer-events: none; }
+        mu-glyphs { position: absolute; display: block; }
+    </style>
+</head>
+<!-- The damage numbers over the world, in screen pixels: the skin's letter with a dark edge, white in the picture, where
+     each takes the game's color for its hit. numeros.png has the game's own squares at three pixels for one, so a digit
+     and the word of a miss are where the game puts them and as large. -->
+<body data-model="damage">
+    <mu-glyphs src="numeros.png" rect="0 0 48 48" miss-rect="0 51 96 45" data-attr-glyphs="glyphs"/>
+</body>
+</rml>

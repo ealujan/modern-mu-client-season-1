@@ -25,6 +25,7 @@ struct MapBannerFields
 {
     bool shown = false;
     std::string image;
+    std::string name;
     float opacity = 0.0f;
     float left = 0.0f;
     float top = 0.0f;
@@ -44,11 +45,17 @@ template <> struct FrontEndFields<Hud::MapBannerView>
     {
         visit("shown", shown.shown, view.shown);
         visit("image", shown.image, view.image);
+        visit("name", shown.name, view.name);
         visit("opacity", shown.opacity, view.opacity);
         visit("left", shown.left, view.left);
         visit("top", shown.top, view.top);
     }
 };
+
+// The contract's word on the banner's fields, printed into contracts.md with its section.
+inline constexpr std::string_view MapBannerContractNotes =
+    "- `image` is the picture that has the map's name painted, 166 x 90 pixels at (`left`, `top`); `name` is the same\n"
+    "  name as text, for a document that writes it with its own letters. A document draws one of the two.";
 
 using MapBannerWindow = FrontEndWindow<Hud::MapBannerView>;
 
