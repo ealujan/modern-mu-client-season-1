@@ -82,7 +82,7 @@
     <div class="texto tecla-habilidad" data-if="skillNumbered">{{skillNumber}}</div>
     </div>
 </div>
-<div data-if="skillShown && skillListOpen"
+<div id="lista-habilidades" data-if="skillShown && skillListOpen"
      data-style-left="(chatRight + 195 <= worldRight ? chatRight + 3 : (chatLeft - 168 >= worldLeft ? chatLeft - 168 : chatLeft + 4)) + 'dp'">
     <!-- The items read `item` one element below their data-for, as season1's: a list that shrinks drops them first. -->
     <div data-for="item : skillList">
