@@ -56,6 +56,9 @@ struct NoticeView
     // None, one row (centered in the box) or two (on the left, one slot each: an empty one leaves its place blank), the
     // 0x5e's name placed.
     std::vector<std::string> lines;
+    // Its text's number in Text.bmd, the first of two (NoticeTexts), which tells which notice it is when the text is
+    // empty.
+    std::int32_t textNumber = 0;
     std::string code; // TextField::Shown: asterisks
     ButtonView ok, cancel;
 };

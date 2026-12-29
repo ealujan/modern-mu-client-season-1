@@ -165,6 +165,7 @@ void EachContractField(CrywolfContractFields& shown, const CrywolfContractFields
     visit("secondButton", shown.secondButton, view.secondButton);
     visit("first", shown.first, view.first);
     visit("second", shown.second, view.second);
+    visit("contractText", shown.contractText, view.contractText);
     visit("firstTop", shown.firstTop, view.firstTop);
     visit("secondTop", shown.secondTop, view.secondTop);
     visit("contractTint", shown.contractTint, view.contractTint);
@@ -235,6 +236,7 @@ CrywolfContractFields FieldsOf(const Events::Crywolf::CrywolfContractView& view)
             .secondButton = view.buttons[1],
             .first = view.lines[0],
             .second = view.lines[1],
+            .contractText = view.textNumber,
             .firstTop = view.lineTops[0],
             .secondTop = view.lineTops[1],
             .contractTint = view.tint,

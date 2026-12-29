@@ -178,6 +178,32 @@ TEST_F(CrywolfContractTest, TheOfferFormatsTheContractsLeft)
     EXPECT_EQ(Ui().dwords723bdc[1], 0x13f);
 }
 
+// Which text the window says: its first line's, 1950 + the message, whatever the second line adds.
+TEST_F(CrywolfContractTest, TheFirstLinesTextIsKnown)
+{
+    namespace Crywolf = Client::Events::Crywolf;
+    Enter(CrywolfMap, 3);
+    struct Numbered
+    {
+        std::int32_t message;
+        std::int32_t text;
+    };
+    for (const Numbered& numbered : {Numbered{Crywolf::ContractRefusedMessage, 1952},
+                                     {Crywolf::ContractSignedMessage, 1953},
+                                     {Crywolf::ContractWithPetMessage, 1956},
+                                     {Crywolf::AltarTakenMessage, 2002},
+                                     {Crywolf::AltarSpentMessage, 2003},
+                                     {Crywolf::ContractFailedMessage, 2004},
+                                     {Crywolf::ContractLevelMessage, 2008}})
+    {
+        ASSERT_TRUE(Show({.message = numbered.message}).HasValue());
+        EXPECT_EQ(Ui().contractText, numbered.text);
+    }
+    ASSERT_TRUE(Show({.message = Crywolf::AltarOfferMessage, .altar = 0}).HasValue());
+    ASSERT_TRUE(Show({.message = Crywolf::AltarQuestionMessage, .line = 1}).HasValue());
+    EXPECT_EQ(Ui().contractText, 2006);
+}
+
 // strcpy and wsprintfA have no bound: a text of 200 bytes or more would overwrite what follows, and it stops. So does a
 // line or an altar outside its tables.
 TEST_F(CrywolfContractTest, WhatDoesNotFitIsCut)

@@ -25,6 +25,9 @@ struct CrywolfInterface
     // 0x723a48 and 0x723b10: that window's two 200-byte lines, which 0x435b00 fills (strcpy from Text.bmd or
     // wsprintfA) and 0x436240 draws. 0x42fdc0 does not touch them.
     std::array<std::array<char, 200>, 2> contractLines{};
+    // Not the original's: the number of the first line's text in Text.bmd, which tells what the window says when the
+    // text is empty.
+    std::int32_t contractText = 0;
     std::uint8_t byte723ca0 = 0;
     std::uint8_t byte723bec = 0;
     // 0x723bd8: the BD 05's pkt[8] (0x435a8e): text number 1948 and icon 0x6bb (or 0x6bc with 0).
