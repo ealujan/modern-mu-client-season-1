@@ -72,6 +72,8 @@
 #include "Guild/GuildDrawing.h"
 #include "Kernel/WorldObject.h"
 #include "Kernel/WorldState.h"
+#include "Maps/MapId.h"
+#include "Maps/MapNames.h"
 #include "Kernel/WorldMap.h"
 #include "Kernel/WorldObjectPicking.h"
 #include "Ui/ChatInput.h"
@@ -255,8 +257,15 @@ std::uint32_t LittleEndianAt(std::span<const std::byte, Tables::SkillRecordSize>
 void DrawTheMapBanner(Frame& frame)
 {
     Ui::GameHudContext& context = frame.context;
-    const MapBannerView view = FillTheMapBanner(context.hud.mapBanner, context.tickCount, context.world.Time(),
-                                                frame.panels, context.canvas.area);
+    MapBannerView view = FillTheMapBanner(context.hud.mapBanner, context.tickCount, context.world.Time(), frame.panels,
+                                          context.canvas.area);
+    // The original's banner is a picture alone: without the text there is no name, and nothing fails.
+    if (view.shown)
+    {
+        const Maps::MapId map{context.hud.mapBanner.shownMap};
+        if (const auto name = TextOf(frame, Maps::MapNameText(map), "0x65dd70"); name.HasValue())
+            view.name = Core::DecodeWindows1252(name.Value());
+    }
     const MapBannerPorts* ports = frame.states.mapBanner;
     if (ports != nullptr && ports->show)
         ports->show(view);

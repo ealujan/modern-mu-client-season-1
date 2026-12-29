@@ -1,0 +1,35 @@
+<rml>
+<head>
+    <link type="text/rcss" href="avisos-heroe.rcss"/>
+</head>
+<!-- The hero's warnings, in rows that end at the world's right edge: the arrows' and the bolts' count, the helper's name
+     and life, and the worn pieces. The game puts the helper's name 15 before that edge, the summon's farther in, and
+     starts the arrows' count at a place of its own, which here ends with the other rows: they share their edge
+     (durabilityLeft, which the game does not give with the trade open). -->
+<body data-model="heroNotices">
+<div data-for="count : ammo">
+    <div class="fila" data-style-left="(durabilityShown ? durabilityLeft : 640) + 'dp'" data-style-top="count.top + 'dp'">
+        <div class="fila-placa"><div class="fila-texto">{{count.text}}</div></div>
+        <div class="fila-marca"></div>
+    </div>
+</div>
+<div class="fila con-vida" data-if="helperShown" data-style-left="(helperEnd + 15) + 'dp'" data-style-top="helperTop + 'dp'">
+    <div class="fila-placa"><div class="fila-texto">{{helperText}}</div></div>
+    <div class="vida"><img class="vida-relleno" src="mascota-vida.png" data-style-width="(helperFill * 1.03) + 'dp'"/></div>
+    <div class="fila-marca"></div>
+</div>
+<div class="fila con-vida" data-if="summonShown" data-style-left="(summonEnd + 15) + 'dp'" data-style-top="summonTop + 'dp'">
+    <div class="fila-placa"><div class="fila-texto">{{summonText}}</div></div>
+    <div class="vida"><img class="vida-relleno" src="mascota-vida.png" data-style-width="(summonFill * 1.03) + 'dp'"/></div>
+    <div class="fila-marca"></div>
+</div>
+<div data-if="durabilityShown">
+    <div data-for="row : durability">
+        <div class="fila" data-attr-kind="row.kind" data-style-left="durabilityLeft + 'dp'" data-style-top="row.top + 'dp'">
+            <div class="fila-placa"><div class="fila-texto">{{row.text}}</div></div>
+            <div class="fila-marca"></div>
+        </div>
+    </div>
+</div>
+</body>
+</rml>

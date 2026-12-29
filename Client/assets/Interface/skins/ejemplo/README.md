@@ -6,7 +6,8 @@ Piel de muestra: rediseña la barra de abajo (`barra.rcss`), las ventanas de ami
 y las del gremio (`gremio.rcss`), los mensajes del juego (`mensajes.rcss` y `chat.rcss`), los textos sobre el mundo:
 los nombres, los globos y los carteles de tienda (`mundo.rcss`), los objetos del piso y las barras de vida
 (`etiquetas.rcss`), los carteles de ayuda (`ayudas.rcss`), la caja del caos y el entrenador de mascotas
-(`mezcla.rcss`) y el cursor del mouse (`cursor.rcss`). Los números de daño y las demás ventanas salen de season1.
+(`mezcla.rcss`), los avisos del héroe (`avisos-heroe.rcss`), el nombre del mapa al entrar (`cartel-del-mapa.rml`), los
+números de daño (`danio.rml`) y el cursor del mouse (`cursor.rcss`). Las demás ventanas salen de season1.
 Las del personaje, de misiones y de mascota van juntas: en tu copia, dejalas o borralas las tres.
 Para hacer la tuya, copiá esta carpeta con otro nombre (`mia`) y probala con `--skin mia`
 (o armá el juego con `-DMU_SKIN=mia`). La guía está en `Client/assets/Interface/README.md`.
@@ -110,6 +111,16 @@ Puede haber cincuenta nombres y todos se mueven con la cámara, así que estas h
 liso, sin PNG, sin sombra en la letra y sin esquinas redondas, y `mu-merge="true"` en el `<body>`, que junta lo que
 dibuja el archivo. Una sombra (`font-effect`) o una placa con PNG en cada nombre se notan en los cuadros por segundo. La
 marca del gremio no está sobre la cabeza porque el juego no se la da a estos archivos.
+
+Los avisos del héroe son tres archivos con la misma hoja (`avisos-heroe.rcss`): los íconos de estado (`estados.rml`, los
+del juego dentro de un marco fino), las flechas, la mascota y las piezas gastadas (`avisos-heroe.rml`) y la barra del
+macro (`macro.rml`). Los renglones son los de los mensajes, dados vuelta: terminan todos en el borde derecho del mundo,
+con el color de cada `[kind="…"]`. El alto de un renglón (12 `dp`) y su lugar los pone el juego.
+
+El nombre del mapa al que entraste (`cartel-del-mapa.rml`) va escrito con la letra de la piel donde el juego pone su
+cartel, y se va con él. Los números de daño (`danio.rml`) son `numeros.png`: cada dígito y la palabra del golpe fallido
+ocupan los mismos lugares que en la imagen del juego, a tres píxeles por uno, en blanco para que tomen el color del
+golpe. Sale de `python docs/superpowers/mockups/skin-ejemplo/numeros.py`.
 
 La caja del caos (`caos.rml`) y la del entrenador (`entrenador-caja.rml`) comparten `mezcla.rcss`, con las medidas del
 inventario, que está siempre al lado. Bajo la grilla van lo que saldría y su probabilidad, y abajo los avisos en rojo; el

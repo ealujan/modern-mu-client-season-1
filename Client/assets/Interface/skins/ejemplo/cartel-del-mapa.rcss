@@ -1,0 +1,37 @@
+/*
+ * The example skin's name of the map one comes into (cartel-del-mapa.rml). One dp is a pixel of the screen, and the
+ * letter is a share of its height. The document takes no input.
+ */
+@font-face {
+    font-family: "BarraEjemplo";
+    src: "letra-negrita.ttf";
+    font-weight: bold;
+}
+
+body {
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    font-family: BarraEjemplo;
+    font-weight: bold;
+    font-size: 3.4vh;
+    color: #f0d38a;
+}
+
+div { position: absolute; display: block; }
+
+.cartel { width: 1400dp; height: 6vh; margin-top: 20dp; }
+.nombre {
+    left: 0dp;
+    top: 0dp;
+    width: 1400dp;
+    height: 4.4vh;
+    line-height: 4.4vh;
+    text-align: center;
+    white-space: nowrap;
+    font-effect: glow(2dp 2dp 0dp 1dp #000000b0);
+}
+/* The line, strong under the name and gone at both ends. */
+.raya { top: 4.9vh; width: 16vh; height: 0.18vh; }
+.izquierda { right: 700dp; decorator: horizontal-gradient(#d9b06200 #d9b062); }
+.derecha { left: 700dp; decorator: horizontal-gradient(#d9b062 #d9b06200); }

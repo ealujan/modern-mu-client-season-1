@@ -20,6 +20,7 @@
 #include "Crt/CrtRandom.h"
 #include "Kernel/QueuedHealthBar.h"
 #include "Maps/MapId.h"
+#include "Maps/MapNames.h"
 #include "Session/SessionContexts.h"
 #include "Tables/ItemCode.h"
 #include "Tables/ItemRecord.h"
@@ -1486,6 +1487,7 @@ TEST_F(GameHudTest, TheNineteenthChildShowsTheMapBannerWhileItFades)
     ASSERT_EQ(views.size(), 2u);
     EXPECT_TRUE(views[1].shown);
     EXPECT_EQ(views[1].image, "Data/Interface/lorencia.tga");
+    EXPECT_EQ(views[1].name, data.text->Text(Client::Maps::MapNameText(Client::Maps::MapId{0})));
     EXPECT_EQ(views[1].opacity, alpha);
     EXPECT_EQ(views[1].left, 429.0f);
     EXPECT_EQ(views[1].top, 352.00003f);

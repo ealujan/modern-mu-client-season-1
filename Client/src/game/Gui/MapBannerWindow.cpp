@@ -17,8 +17,12 @@ namespace Client::GameGui
 {
 FrontEndFields<Hud::MapBannerView>::Fields FrontEndFields<Hud::MapBannerView>::Of(const Hud::MapBannerView& view)
 {
-    return Fields{
-        .shown = view.shown, .image = view.image, .opacity = view.opacity, .left = view.left, .top = view.top};
+    return Fields{.shown = view.shown,
+                  .image = view.image,
+                  .name = view.name,
+                  .opacity = view.opacity,
+                  .left = view.left,
+                  .top = view.top};
 }
 
 std::span<const std::string_view> FrontEndFields<Hud::MapBannerView>::Zones()
