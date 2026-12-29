@@ -2,10 +2,11 @@
 <head>
     <link type="text/rcss" href="portada.rcss"/>
 </head>
-<!-- The create window, over the class's 3D, which stands in `vista`: the five classes, the chosen one's numbers and what
-     the game says of it, the name with its caret and the two buttons. Its panel is crear-fondo.rml's, under the 3D. -->
+<!-- The create window, over the class's 3D, which stands in `vista`: what the game says of the class over its picture,
+     the five classes, the chosen one's numbers, the name with its caret and the two buttons. Its panel is
+     crear-fondo.rml's, under the 3D. -->
 <body data-model="create">
-<div id="crear" data-style-left="left + 'dp'" data-style-top="top + 'dp'">
+<div id="crear" data-style-left="(left - 21) + 'dp'" data-style-top="(top - 0 + 11) + 'dp'">
     <div id="crear-vista" mu-zone="vista"></div>
     <div id="crear-borde"></div>
     <div id="crear-titulo">Crear personaje</div>
@@ -13,34 +14,35 @@
     <div class="boton clase" mu-zone="class" mu-zone-index="0" data-attr-state="class0State" style="top: 44dp;">
         <div class="nombre"><p>{{class0Label}}</p></div>
     </div>
-    <div class="boton clase" mu-zone="class" mu-zone-index="1" data-attr-state="class1State" style="top: 74dp;">
+    <div class="boton clase" mu-zone="class" mu-zone-index="1" data-attr-state="class1State" style="top: 79dp;">
         <div class="nombre"><p>{{class1Label}}</p></div>
     </div>
-    <div class="boton clase" mu-zone="class" mu-zone-index="2" data-attr-state="class2State" style="top: 104dp;">
+    <div class="boton clase" mu-zone="class" mu-zone-index="2" data-attr-state="class2State" style="top: 114dp;">
         <div class="nombre"><p>{{class2Label}}</p></div>
     </div>
-    <div class="boton clase" mu-zone="class" mu-zone-index="3" data-attr-state="class3State" style="top: 142dp;">
+    <div class="boton clase" mu-zone="class" mu-zone-index="3" data-attr-state="class3State" style="top: 155dp;">
         <div class="nombre"><p>{{class3Label}}</p></div>
     </div>
-    <div class="boton clase" mu-zone="class" mu-zone-index="4" data-attr-state="class4State" style="top: 172dp;">
+    <div class="boton clase" mu-zone="class" mu-zone-index="4" data-attr-state="class4State" style="top: 190dp;">
         <div class="nombre"><p>{{class4Label}}</p></div>
     </div>
     <div id="crear-numeros">
         <div data-for="item : attributes">
-            <div class="numero-fila" data-style-top="(4 + item.row * 17) + 'dp'">
+            <div class="numero-fila" data-style-top="(item.row * 18) + 'dp'">
                 <div class="numero-nombre">{{item.label != '' ? item.label : (item.row == 0 ? 'Fuerza' : (item.row == 1 ? 'Agilidad' : (item.row == 2 ? 'Vitalidad' : (item.row == 3 ? 'Energía' : 'Comando'))))}}</div>
                 <div class="numero-valor">{{item.value}}</div>
             </div>
         </div>
     </div>
-    <div id="crear-dice">
+    <div id="crear-dice" data-if="description0 != '' || description1 != ''">
         <p data-if="description0 != ''">{{description0}}</p>
         <p data-if="description1 != ''">{{description1}}</p>
     </div>
     <div class="rotulo crear-nombre"><p>Nombre</p></div>
     <div class="campo crear-campo"></div>
     <div id="crear-letras"><div class="crear-letra" data-if="name != ''">{{name}}</div><div id="crear-cursor"></div></div>
-    <div class="boton crear-aceptar" mu-zone="ok" data-attr-state="okState">
+    <div class="boton crear-aceptar principal" mu-zone="ok" data-attr-state="okState">
+        <div class="oro"></div>
         <div class="nombre"><p>{{okLabel == '' ? 'Aceptar' : okLabel}}</p></div>
     </div>
     <div class="boton crear-cancelar" mu-zone="cancel" data-attr-state="cancelState">

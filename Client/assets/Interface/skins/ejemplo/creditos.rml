@@ -23,7 +23,7 @@
         data-attr-tint="'0 0 0 ' + bar1Opacity"/>
 <mu-img class="cortina" style="top: 84dp;" mode="alpha" data-attr-shape="'ui-image scale ' + scaleX + ' ' + scaleY"
         data-attr-tint="'0 0 0 ' + bar2Opacity"/>
-<div class="boton creditos-cerrar" mu-zone="close" data-attr-state="closeState" data-style-left="(decoLeft - 0 + 80) + 'dp'" data-style-top="(569.5 * scaleY - 16) + 'dp'">
+<div class="boton creditos-cerrar" mu-zone="close" data-attr-state="closeState" data-style-left="(decoLeft - 0 + 42) + 'dp'" data-style-top="(569.5 * scaleY - 16) + 'dp'">
     <div class="nombre"><p>{{closeLabel == '' ? 'Cerrar' : closeLabel}}</p></div>
 </div>
 </body>

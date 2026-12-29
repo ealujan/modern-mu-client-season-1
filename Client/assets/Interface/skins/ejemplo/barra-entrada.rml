@@ -8,7 +8,7 @@
     <div class="boton barra-boton" mu-zone="menu" data-attr-state="menuState">
         <div class="nombre"><p>{{menuLabel == '' ? 'Menú' : menuLabel}}</p></div>
     </div>
-    <div class="boton barra-boton" mu-zone="credit" data-attr-state="creditState" data-style-left="(width - 96) + 'dp'">
+    <div class="boton barra-boton" mu-zone="credit" data-attr-state="creditState" data-style-left="(width - 134) + 'dp'">
         <div class="nombre"><p>{{creditLabel == '' ? 'Créditos' : creditLabel}}</p></div>
     </div>
 </div>

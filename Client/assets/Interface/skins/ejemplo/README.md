@@ -83,10 +83,15 @@ personaje (`globos-seleccion.rml`) y la creación (`crear.rml`, sobre el 3D de l
 
 - Acá un `dp` es un píxel de una pantalla de unos 1024 x 768 y no una unidad de 640 x 480: por eso los PNG van a `2.5x`
   y no a `4x`. En `entrada-textos.rml` sí es una unidad de 640 x 480.
-- La ventana de los servidores crece con lo que tiene: una columna o dos de grupos y una o dos de servidores. La línea
-  de oro abajo de cada servidor es su carga, y un servidor sin PVP va en verde.
+- Un botón mide 32 `dp` de alto, como los del inventario en la pantalla. El principal de cada pantalla ("Conectar", el
+  "Aceptar" de la cuenta y el de la creación) lleva la clase `principal` y un `<div class="oro">` adentro: es de oro
+  macizo mientras se puede apretar y se apaga como cualquiera cuando no.
+- La ventana de los servidores crece con lo que tiene: una columna o dos de grupos y una o dos de servidores, más
+  angostas si son dos (`en-dos`). La línea de oro abajo de cada servidor es su carga, y un servidor sin PVP va en verde.
 - El 3D de la clase va donde diga la zona `vista` de `crear.rml`: `#fondo-vista` es su hueco en `crear-fondo.rml` y
-  tiene que medir lo mismo.
+  tiene que medir lo mismo. Lo que el juego dice de la clase sale sobre el pie del 3D, solo si `Text.bmd` lo trae.
+- La clase elegida lleva el filo de oro, también la que la cuenta todavía no puede crear, con el nombre más apagado.
+- La placa de cada personaje es tan ancha como su texto y crece hacia arriba.
 - Los cuatro números de una clase son su fuerza, agilidad, vitalidad y energía (y el comando del Dark Lord). El juego
   los nombra con textos de `Text.bmd` que pueden estar vacíos: en ese caso el nombre lo pone la piel. Son también
   palabras de la piel "Servidores", "Crear personaje", "Nombre" y las de los botones que en season1 están dibujadas.
