@@ -167,6 +167,21 @@ inline void ExpectWholeTexts(const DrawnWindow& drawn, const DrawnWindow& whole,
     }
 }
 
+// A rule for the sheets of the example skin that cuts each text at its box where the box has a fixed height. The text
+// goes to the box's top, for RmlUi does not cut what overflows a centred box.
+inline constexpr std::string_view CutAtFixedBoxes = " .renglones { align-items: flex-start; overflow: hidden; }";
+
+// No line of `drawn`, drawn with CutAtFixedBoxes, is out of its box.
+inline void ExpectNoLineCut(const DrawnWindow& drawn)
+{
+    for (const DrawnPiece& text : drawn.texts)
+    {
+        SCOPED_TRACE(::testing::PrintToString(text.box));
+        EXPECT_NEAR(text.seen.top, text.box.top, HalfAPixel);
+        EXPECT_NEAR(text.seen.bottom, text.box.bottom, HalfAPixel);
+    }
+}
+
 // The smallest art of `drawn` that has the middle of `text`: the button, the field or the panel it is written on.
 inline const DrawnPiece* ArtUnder(const DrawnWindow& drawn, const DrawnPiece& text)
 {

@@ -74,8 +74,8 @@ inline Ui::HelpView Longer(Ui::HelpView help)
     return help;
 }
 
-// The repository's skins with a rule more in the sheet the windows share and, if `longer`, with the words written in
-// their documents 40 % longer.
+// The repository's skins with a rule more in the sheet the windows share and in the notices' and, if `longer`, with the
+// words written in their documents 40 % longer.
 class ExampleShopFiles final : public Gui::ISkinFiles
 {
 public:
@@ -84,7 +84,7 @@ public:
     [[nodiscard]] std::optional<std::string> Read(std::string_view path) const override
     {
         std::optional<std::string> text = m_files.Read(path);
-        if (text.has_value() && path.ends_with("objetos.rcss"))
+        if (text.has_value() && (path.ends_with("objetos.rcss") || path.ends_with("evento-avisos.rcss")))
             *text += m_rule;
         if (text.has_value() && m_longer && path.ends_with(".rml"))
             return WithLongerWords(*text);
@@ -332,6 +332,7 @@ protected:
     {
         const ExampleShopFiles limited(longer);
         const ExampleShopFiles unlimited(longer, ".letra { overflow: visible; text-overflow: clip; }");
+        const ExampleShopFiles cut(longer, std::string(CutAtFixedBoxes));
         const auto expectOn = [&](Core::PixelSize screen)
         {
             SCOPED_TRACE(std::format("{}x{}", screen.width, screen.height));
@@ -346,13 +347,19 @@ protected:
                     check(drawn.back(), shop.Layout());
                 }
             }
-            ExampleShop<Document> shop(screen, canvas, &unlimited);
-            ASSERT_TRUE(shop.Opened());
-            for (std::size_t view = 0; view < views.size(); ++view)
             {
-                SCOPED_TRACE(view);
-                ExpectWholeTexts(drawn[view], shop.Draw(views[view]), window);
+                ExampleShop<Document> shop(screen, canvas, &unlimited);
+                ASSERT_TRUE(shop.Opened());
+                for (std::size_t view = 0; view < views.size(); ++view)
+                {
+                    SCOPED_TRACE(view);
+                    ExpectWholeTexts(drawn[view], shop.Draw(views[view]), window);
+                }
             }
+            ExampleShop<Document> shop(screen, canvas, &cut);
+            ASSERT_TRUE(shop.Opened());
+            for (const View& view : views)
+                ExpectNoLineCut(shop.Draw(view));
         };
         for (const Core::PixelSize screen : LookedAtScreens)
             expectOn(screen);

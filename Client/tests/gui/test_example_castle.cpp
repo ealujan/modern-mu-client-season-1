@@ -418,12 +418,22 @@ void ExpectWholeTextsAt(Core::PixelSize screen, bool longer)
             ExpectTheTextsInTheirPlaces(drawn.back(), castle);
         }
     }
-    Castle castle(screen, &unlimited);
-    ASSERT_TRUE(castle.Opened());
-    for (std::size_t state = 0; state < states.size(); ++state)
     {
-        SCOPED_TRACE(states[state].name);
-        ExpectWholeTexts(drawn[state], castle.Draw(states[state]), WindowOf(states[state]));
+        Castle castle(screen, &unlimited);
+        ASSERT_TRUE(castle.Opened());
+        for (std::size_t state = 0; state < states.size(); ++state)
+        {
+            SCOPED_TRACE(states[state].name);
+            ExpectWholeTexts(drawn[state], castle.Draw(states[state]), WindowOf(states[state]));
+        }
+    }
+    const ExampleShopFiles cut(longer, std::string(CutAtFixedBoxes));
+    Castle castle(screen, &cut);
+    ASSERT_TRUE(castle.Opened());
+    for (const ShownCastle& state : states)
+    {
+        SCOPED_TRACE(state.name);
+        ExpectNoLineCut(castle.Draw(state));
     }
 }
 
