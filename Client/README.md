@@ -177,7 +177,8 @@ code (the `XorRemap` library and its tests are not built). The `.ini` has no key
 The interface's skins (`Client/assets/Interface/skins/`) are read from that folder in a development
 build, the default (`MU_SKIN_FOLDER` on). With `-DMU_SKIN_FOLDER=OFF`, which `build.ps1 -Package`
 passes, `Main` carries them inside instead: season1 and the skin the cache variable `MU_SKIN` names
-(`season1` by default), as a player gets them (`cmake/EmbedSkins.cmake`). A development build reads
+(`season1` by default), as a player gets them (`cmake/EmbedSkins.cmake`); the package has the licence
+texts of their fonts in `licenses/`. A development build reads
 the folder at the repository's path fixed when CMake configured it, so a copy of it run elsewhere,
 without that repository, finds no skin: it warns (`the skins have no folder skins/...`) and opens no
 options panel. Players get builds with `MU_SKIN_FOLDER` off ([ADR 0036](../docs/adr/0036-rmlui.md)).

@@ -339,6 +339,29 @@ function Copy-Symbols([string]$Dir, [string]$SymbolsDir) {
     }
 }
 
+# The licence texts of the fonts inside main.exe, which carries season1 and MU_SKIN (MU_SKIN_FOLDER off): DejaVu's and
+# Lato's ask for their notice in every copy.
+function Copy-Licenses([string]$Dir) {
+    $cache = Join-Path $BuildDir 'CMakeCache.txt'
+    $line = Select-String -Path $cache -Pattern '^MU_SKIN:[A-Z]+=(.*)$' | Select-Object -First 1
+    if (-not $line) {
+        throw "There is no MU_SKIN in ${cache}: the configure did not run"
+    }
+    $skins = @('season1', $line.Matches[0].Groups[1].Value.Trim()) | Where-Object { $_ } | Select-Object -Unique
+    foreach ($skin in $skins) {
+        $folder = Join-Path $Repo "Client\assets\Interface\skins\$skin"
+        $texts = @(Get-ChildItem $folder -File -Filter '*LICENSE*')
+        if ((Get-ChildItem $folder -File -Filter '*.ttf') -and -not $texts) {
+            throw "The skin $skin has fonts and no licence text in $folder"
+        }
+        if ($texts) {
+            $target = Join-Path $Dir "licenses\$skin"
+            New-Item -ItemType Directory -Force $target | Out-Null
+            $texts | Copy-Item -Destination $target
+        }
+    }
+}
+
 function New-Package {
     $name = Get-PackageName
     $packageRoot = Join-Path $Repo 'build\package'
@@ -360,6 +383,7 @@ function New-Package {
         Copy-Item -Recurse $RepoData (Join-Path $dir 'Data')
     }
     Write-ClientIni (Join-Path $dir 'muret-client.ini') 'Data'
+    Copy-Licenses $dir
 
     $version = & (Join-Path $dir 'main.exe') --version
     if ($LASTEXITCODE -ne 0) {
