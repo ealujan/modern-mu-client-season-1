@@ -2,11 +2,12 @@
 
 Piel de muestra: rediseña la barra de abajo (`barra.rcss`), las ventanas de amigos, el chat y las cartas
 (`amigos.rcss`), el inventario (`inventario.rcss`), las ventanas del personaje (`personaje.rcss`), de misiones
-(`misiones.rcss`) y de mascota (`mascota.rcss`), la del grupo (`grupo.rcss`), la de comandos (`comandos.rcss`)
-y las del gremio (`gremio.rcss`), los mensajes del juego (`mensajes.rcss` y `chat.rcss`), los textos sobre el mundo:
-los nombres, los globos y los carteles de tienda (`mundo.rcss`), los objetos del piso y las barras de vida
-(`etiquetas.rcss`), los diálogos (`dialogo.rcss`) y el cursor del mouse (`cursor.rcss`). Los números de daño y las demás ventanas salen de season1.
-Las del personaje, de misiones y de mascota van juntas: en tu copia, dejalas o borralas las tres.
+(`misiones.rcss`) y de mascota (`mascota.rcss`), la del grupo (`grupo.rcss`), la de comandos (`comandos.rcss`) y las del
+gremio (`gremio.rcss`), los mensajes del juego (`mensajes.rcss` y `chat.rcss`), los textos sobre el mundo: los nombres,
+los globos y los carteles de tienda (`mundo.rcss`), los objetos del piso y las barras de vida (`etiquetas.rcss`), los
+diálogos (`dialogo.rcss`), las opciones (`opciones.rcss`) y el cursor del mouse (`cursor.rcss`). Los números de daño y
+las demás ventanas salen de season1. Las del personaje, de misiones y de mascota van juntas: en tu copia, dejalas o
+borralas las tres.
 Para hacer la tuya, copiá esta carpeta con otro nombre (`mia`) y probala con `--skin mia`
 (o armá el juego con `-DMU_SKIN=mia`). La guía está en `Client/assets/Interface/README.md`.
 
@@ -64,6 +65,10 @@ con su campo (`dialogo-aviso.rml`), los mensajes, las respuestas de un NPC y los
 los paneles (`dialogo-paneles.rml`). `marco-caja.rml` hace un solo panel con las piezas del marco del juego. Los
 renglones de cada diálogo van uno debajo del otro en el medio de su lugar, así que uno largo sigue en el renglón de
 abajo sin pisar nada. "Aceptar" y "Cancelar" son palabras de la piel, porque en season1 están dibujadas en el botón.
+
+Las opciones (`opciones.rml`) y la pregunta que sale al cambiar la pantalla (`mantener.rml`) comparten `opciones.rcss`.
+Estos dos documentos toman el mouse ellos mismos, sin zonas: un control responde donde está dibujado. Las perillas y los
+interruptores salen de `export-menu.js`.
 
 Los mensajes del juego y la entrada del chat son cinco archivos. Los cuatro primeros comparten `mensajes.rcss`, y el
 registro y la entrada, además, `chat.rcss`:

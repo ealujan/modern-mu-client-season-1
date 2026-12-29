@@ -205,5 +205,4 @@ mu-edit { box-sizing: border-box; padding: 0 2dp; caret-color: #f0d38a; }
 .boton[kind="deshabilitado"] .nombre { color: #66614f; }
 .paneles-zona { left: 0dp; top: 0dp; width: 50dp; height: 18dp; }
 #reloj { left: 245dp; width: 150dp; height: 12dp; }
-#reloj-corte { left: 3dp; top: 3dp; height: 6dp; overflow: hidden; }
-#reloj-relleno { left: 0dp; top: 0dp; width: 144dp; height: 6dp; }
+#reloj-relleno { left: 3dp; top: 3dp; height: 6dp; }
