@@ -3,9 +3,7 @@
 #include "Hud/BarView.h"
 #include "support/OriginalBarZones.h"
 
-#include <algorithm>
 #include <array>
-#include <iterator>
 #include <string_view>
 #include <vector>
 
@@ -13,19 +11,23 @@ namespace Client::Tests
 {
 namespace
 {
-constexpr std::array<OriginalBarZone, 9> MovedZones{{
-    {.name = "experience", .left = 8, .top = 432, .right = 572, .bottom = 441},
-    {.name = "life", .left = 22, .top = 443, .right = 204, .bottom = 455},
-    {.name = "mana", .left = 22, .top = 459, .right = 204, .bottom = 471},
-    {.name = "ag", .left = 340, .top = 459, .right = 470, .bottom = 471},
-    {.name = "party", .left = 474, .top = 447, .right = 496, .bottom = 469},
-    {.name = "character", .left = 500, .top = 447, .right = 522, .bottom = 469},
-    {.name = "inventory", .left = 526, .top = 447, .right = 548, .bottom = 469},
-    {.name = "commands", .left = 552, .top = 447, .right = 574, .bottom = 469},
-    {.name = "commandsHelp", .left = 552, .top = 447, .right = 574, .bottom = 469},
+constexpr std::array<OriginalBarZone, 15> BarZones{{
+    {.name = "experience", .left = 10, .top = 435, .right = 52, .bottom = 477},
+    {.name = "life", .left = 60, .top = 434, .right = 244, .bottom = 448},
+    {.name = "mana", .left = 60, .top = 448, .right = 244, .bottom = 462},
+    {.name = "ag", .left = 60, .top = 462, .right = 244, .bottom = 477},
+    {.name = "skill", .left = 268, .top = 438, .right = 300, .bottom = 475},
+    {.name = "quickSlot", .index = 0, .left = 310, .top = 444, .right = 335, .bottom = 469},
+    {.name = "quickSlot", .index = 1, .left = 341, .top = 444, .right = 366, .bottom = 469},
+    {.name = "quickSlot", .index = 2, .left = 372, .top = 444, .right = 397, .bottom = 469},
+    {.name = "party", .left = 424, .top = 450, .right = 448, .bottom = 474},
+    {.name = "character", .left = 459, .top = 450, .right = 483, .bottom = 474},
+    {.name = "inventory", .left = 494, .top = 450, .right = 518, .bottom = 474},
+    {.name = "commands", .left = 529, .top = 450, .right = 553, .bottom = 474},
+    {.name = "commandsHelp", .left = 529, .top = 450, .right = 553, .bottom = 474},
+    {.name = "friends", .left = 564, .top = 450, .right = 588, .bottom = 474},
+    {.name = "guild", .left = 599, .top = 450, .right = 623, .bottom = 474},
 }};
-
-constexpr std::array<std::string_view, 4> KeptZones{"quickSlot", "skill", "friends", "guild"};
 
 // The skills' list, in rows from the bottom up, and the raven's orders on its last. In rows of 6, 3 past the chat's
 // window, if they end before the first open window; else in rows of 5 that end 8 before the chat's, if they start on
@@ -50,9 +52,7 @@ OriginalBarZone CellOf(std::string_view name, int index, int listLeft, int colum
 
 std::vector<OriginalBarZone> ExampleBarZones(const Hud::BarView& view)
 {
-    std::vector<OriginalBarZone> zones(MovedZones.begin(), MovedZones.end());
-    std::ranges::copy_if(OriginalBarZones(view), std::back_inserter(zones), [](const OriginalBarZone& zone)
-                         { return std::ranges::find(KeptZones, zone.name) != KeptZones.end(); });
+    std::vector<OriginalBarZone> zones(BarZones.begin(), BarZones.end());
     if (!view.skillShown || !view.skillListOpen)
         return zones;
     const bool past = view.chatRight + PastTheChat + WideColumns * CellWidth <= view.worldRight;

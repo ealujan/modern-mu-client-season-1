@@ -1,18 +1,13 @@
 <rml>
 <head>
-    <link type="text/rcss" href="amigos.rcss"/>
+    <link type="text/rcss" href="amigos-barra.rcss"/>
 </head>
 <body data-model="oldWindows">
-<!-- What changes in the bar's button "Amigos" (barra-fondo.rml), between the bar's layers: its gold ring with the window
-     open, the button lit up while a chat waits (it blinks) and the envelope of a letter in its socket. -->
-<div data-if="iconsFriendsOpen || iconsManLit" data-style-left="iconsLeft + 'dp'" data-style-top="iconsTop + 'dp'">
-    <img data-if="!iconsManLit" class="barra-boton" src="boton-abierto.png"/>
-    <img data-if="iconsManLit" class="barra-boton" src="boton-avisa.png"/>
-    <img class="barra-carta" src="carta.png"/>
-    <div class="letra barra-nombre" data-class-espera="iconsManLit">Amigos</div>
-</div>
-<div data-if="iconsLetterShown" data-style-left="iconsLeft + 'dp'" data-style-top="iconsTop + 'dp'">
-    <img class="barra-carta" src="carta-nueva.png"/>
-</div>
+<!-- What changes in the bar's friends button (barra-fondo.rml), between the bar's layers: its ring of light and its lit
+     icon with the window open, the same while a chat waits (it blinks; with the window open only the icon does) and the
+     mark of a letter. The button's place is the skin's: `iconsLeft` and `iconsTop` are season1's. -->
+<img class="abierto" data-if="iconsFriendsOpen || iconsManLit" src="barra-disco-abierto.png"/>
+<img class="icono" data-if="iconsFriendsOpen != iconsManLit" src="menu-amigos-dorado.png"/>
+<img class="aviso" data-if="iconsLetterShown" src="aviso.png"/>
 </body>
 </rml>

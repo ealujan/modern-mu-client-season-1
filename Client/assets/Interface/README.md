@@ -194,14 +194,17 @@ Poné **lo que cambia** en `barra-frente.rml`. En las capas de atrás, algunos c
 La barra ocupa la franja de **y 432 a 480**. Más arriba empieza el mundo: un botón ahí arriba no frena el clic y el
 personaje camina. Las ayudas y la lista de habilidades sí pueden salir por arriba.
 
-Estos lugares no se mueven, porque el juego dibuja ahí cosas suyas. Dejalos donde los tiene el ejemplo:
+Todo lo de la barra se puede mover, y lo que dibuja el juego sigue a su zona:
 
-- los tres casilleros de pociones (Q, W, E);
-- el botón de amigos, con el de clan al lado;
-- el botón de la habilidad.
+- la poción en 3D de un casillero (Q, W, E) mide 20 × 20 `dp` y sale 2 `dp` más abajo que la esquina de su zona
+  `quickSlot`. Si tu casillero es más grande, poné dos zonas con el mismo número: la poción usa la primera, y el clic,
+  las dos;
+- el cartel de una habilidad sale sobre su celda: la de la barra (`skill`), las de la lista (`skillList`) y las órdenes
+  del cuervo (`ravenOrder`). El ejemplo pone la lista al lado de la ventana del chat.
 
-Las celdas de la lista de habilidades y de las órdenes del cuervo sí se mueven, cada una con su zona: el cartel de cada
-habilidad sale sobre su celda. El ejemplo las pone al lado de la ventana del chat.
+Lo que cambia en el botón de amigos (su ventana abierta, un chat que espera, una carta sin leer) lo dibuja
+`amigos-barra.rml`, de otra familia: si movés ese botón, movelo también ahí. Lo único que se queda en su lugar es la lista
+de los chats abiertos (`lista-ventanas.rml`), que sale arriba de la barra, entre x 582 y 634.
 
 La barra no recibe el mouse: cada `.rcss` de la barra necesita esto, y ningún elemento puede pedir
 `pointer-events: auto`. Si no, la barra vuelve a season1.
@@ -368,11 +371,11 @@ Una letra es la excepción: si cambiás el `.ttf`, cerrá el juego y abrilo de n
 ## Si algo se rompe
 
 El juego sigue andando: la familia de esa ventana sale entera de season1. El log dice qué falló. Por
-ejemplo, si en `barra-frente.rml` a `<img id="marcas-xp" src="marcas-xp.png"/>` le falta el `>` del final:
+ejemplo, si en `barra-frente.rml` a `<img id="posicion" src="posicion.png"/>` le falta el `>` del final:
 
 ```text
 [warning] season1's barra-fondo, barra-medidores, barra and barra-frente open instead of skin mia's:
-skins/mia/barra-frente.rml: XML parse error on line 9 of skins/mia/barra-frente.rml.
+skins/mia/barra-frente.rml: XML parse error on line 29 of skins/mia/barra-frente.rml.
 ```
 
 Arreglá el archivo y guardá: vuelve tu piel. No todos los `>` que faltan rompen el archivo: algunos RmlUi los deja

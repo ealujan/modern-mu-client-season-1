@@ -5,8 +5,7 @@
 
 #include <vector>
 
-// The example skin's places of the bar (skins Task 4's table), for the tests that check its zones: the ones it moves,
-// and the ones it keeps at season1's, taken from OriginalBarZones.
+// The example skin's places of the bar, for the tests that check its zones: none is season1's.
 namespace Client::Tests
 {
 // As OriginalBarZones(view), in the same shape.

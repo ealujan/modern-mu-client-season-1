@@ -3,64 +3,50 @@
     <link type="text/rcss" href="barra.rcss"/>
 </head>
 <body data-model="bar">
-<!-- Everything that changes, over the potions and every fill of the frame, and every zone. -->
-<!-- The experience's fill, its marks and the number of whole bars it has. -->
-<img id="xp" data-if="experienceShown" src="relleno-xp.png" data-style-width="(experienceFraction * 554) + 'dp'"/>
-<img id="marcas-xp" src="marcas-xp.png"/>
-<img id="fase" data-if="experienceShown" src="fase.png"/>
-<div class="texto" id="fase-numero" data-if="experienceShown">{{experiencePhase}}</div>
-<!-- Life (green with poison), mana and AG: the fill, up to its value, the bright edge on its end and, over both, the
-     frame. A value or a maximum of 0 draws neither. The frame's ring covers up to 12 dp of life and mana (the gems,
-     4 of the AG), so a fill starts past them: what is left, however little, is seen. -->
-<img class="relleno vida" data-if="!poisoned" src="relleno-vida.png"
-     data-style-width="(lifeMaximum > 0 && lifeValue > 0 ? 12 + lifeValue * 162 / lifeMaximum : 0) + 'dp'"/>
-<img class="relleno vida" data-if="poisoned" src="relleno-veneno.png"
-     data-style-width="(lifeMaximum > 0 && lifeValue > 0 ? 12 + lifeValue * 162 / lifeMaximum : 0) + 'dp'"/>
-<img class="relleno mana" src="relleno-mana.png"
-     data-style-width="(manaMaximum > 0 && manaValue > 0 ? 12 + manaValue * 162 / manaMaximum : 0) + 'dp'"/>
-<img class="relleno ag" src="relleno-ag.png"
-     data-style-width="(agMaximum > 0 && ag > 0 ? 4 + ag * 106 / agMaximum : 0) + 'dp'"/>
-<img class="filo vida" data-if="lifeValue > 0 && lifeMaximum > 0" src="filo.png"
-     data-style-left="(lifeMaximum > 0 ? 34 + lifeValue * 162 / lifeMaximum - 0.75 : 0) + 'dp'"/>
-<img class="filo mana" data-if="manaValue > 0 && manaMaximum > 0" src="filo.png"
-     data-style-left="(manaMaximum > 0 ? 34 + manaValue * 162 / manaMaximum - 0.75 : 0) + 'dp'"/>
-<img class="filo ag" data-if="ag > 0 && agMaximum > 0" src="filo.png"
-     data-style-left="(agMaximum > 0 ? 354 + ag * 106 / agMaximum - 0.75 : 0) + 'dp'"/>
-<img id="barras-marco" src="barras-marco.png"/>
-<img id="ag-marco" src="ag-marco.png"/>
-<!-- The hovered gauge, when its help shows: a line around its fill's box, which the frame's ring and claws cover as
-     they cover the fill. -->
-<div class="luz vida" data-if="lifeHelpShown"></div>
-<div class="luz mana" data-if="manaHelpShown"></div>
-<div class="luz" id="luz-ag" data-if="agHelpShown"></div>
-<img id="barras-adornos" data-if="lifeHelpShown || manaHelpShown" src="barras-adornos.png"/>
-<img id="ag-adornos" data-if="agHelpShown" src="ag-adornos.png"/>
-<div class="texto etiqueta fila-vida">Vida</div>
-<div class="texto valores fila-vida">{{lifeValue}} / {{lifeMaximum}}</div>
-<div class="texto etiqueta fila-mana">Maná</div>
-<div class="texto valores fila-mana">{{manaValue}} / {{manaMaximum}}</div>
-<div class="texto etiqueta" id="etiqueta-ag">AG</div>
-<div class="texto" id="valores-ag">{{ag}} / {{agMaximum}}</div>
+<!-- Everything that changes, over the potions and the troughs, and every zone. -->
+<!-- The experience: a turn of the ring is the ten parts of a level, each 30 degrees of gold with 3 of air at each side.
+     The number is that of the whole parts. -->
+<progress id="circulo" class="circulo" data-if="experienceShown" direction="clockwise" start-edge="top" max="360"
+          data-attr-value="experiencePhase >= 10 ? 360 : experiencePhase * 36 + 3 + experienceFraction * 30"></progress>
+<div class="texto" id="tramos" data-if="experienceShown">{{experiencePhase}}</div>
+<div class="texto" id="exp">Exp.</div>
+<!-- Life (green with poison), mana and AG, up to their value. The least of them is the line's two round ends; a value
+     or a maximum of 0 draws nothing. -->
+<div class="linea vida llena" data-if="!poisoned && lifeValue > 0 && lifeMaximum > 0"
+     data-style-width="(lifeMaximum > 0 && lifeValue * 184 / lifeMaximum > 3.5 ? lifeValue * 184 / lifeMaximum : 3.5) + 'dp'"></div>
+<div class="linea vida veneno" data-if="poisoned && lifeValue > 0 && lifeMaximum > 0"
+     data-style-width="(lifeMaximum > 0 && lifeValue * 184 / lifeMaximum > 3.5 ? lifeValue * 184 / lifeMaximum : 3.5) + 'dp'"></div>
+<div class="linea mana llena" data-if="manaValue > 0 && manaMaximum > 0"
+     data-style-width="(manaMaximum > 0 && manaValue * 184 / manaMaximum > 3.5 ? manaValue * 184 / manaMaximum : 3.5) + 'dp'"></div>
+<div class="linea ag llena" data-if="ag > 0 && agMaximum > 0"
+     data-style-width="(agMaximum > 0 && ag * 184 / agMaximum > 3.5 ? ag * 184 / agMaximum : 3.5) + 'dp'"></div>
+<div class="texto nombre fila-vida">Vida</div>
+<div class="texto valores fila-vida">{{lifeValue}}<span class="maximo"> / {{lifeMaximum}}</span></div>
+<div class="texto nombre fila-mana">Maná</div>
+<div class="texto valores fila-mana">{{manaValue}}<span class="maximo"> / {{manaMaximum}}</span></div>
+<div class="texto nombre fila-ag">AG</div>
+<div class="texto valores fila-ag">{{ag}}<span class="maximo"> / {{agMaximum}}</span></div>
 <img id="posicion" src="posicion.png"/>
 <div class="texto" id="coordenadas">{{cellX}}, {{cellY}}</div>
-<!-- The quick slots' counts above 0. -->
-<img class="cuenta" id="cuenta-0" data-if="quickSlotCount0 > 0" src="cuenta.png"/>
-<div class="texto cantidad" id="cantidad-0" data-if="quickSlotCount0 > 0">{{quickSlotCount0}}</div>
-<img class="cuenta" id="cuenta-1" data-if="quickSlotCount1 > 0" src="cuenta.png"/>
-<div class="texto cantidad" id="cantidad-1" data-if="quickSlotCount1 > 0">{{quickSlotCount1}}</div>
-<img class="cuenta" id="cuenta-2" data-if="quickSlotCount2 > 0" src="cuenta.png"/>
-<div class="texto cantidad" id="cantidad-2" data-if="quickSlotCount2 > 0">{{quickSlotCount2}}</div>
-<!-- A button: hovered, its lit icon is drawn over the one at rest; with its window open, also its ring. -->
-<img class="abierto" id="abierto-grupo" data-if="partyOpen" src="disco-abierto.png"/>
+<!-- The quick slots' keys and their counts above 0, over the potions. -->
+<div class="texto tecla casillero-0">Q</div>
+<div class="texto cantidad casillero-0" data-if="quickSlotCount0 > 0">{{quickSlotCount0}}</div>
+<div class="texto tecla casillero-1">W</div>
+<div class="texto cantidad casillero-1" data-if="quickSlotCount1 > 0">{{quickSlotCount1}}</div>
+<div class="texto tecla casillero-2">E</div>
+<div class="texto cantidad casillero-2" data-if="quickSlotCount2 > 0">{{quickSlotCount2}}</div>
+<!-- A button: hovered, its lit icon is drawn over the one at rest; with its window open, also a ring of light. The
+     friends' are in amigos-barra.rml. -->
+<img class="abierto" id="abierto-grupo" data-if="partyOpen" src="barra-disco-abierto.png"/>
 <img class="icono icono-grupo" data-if="partyOpen || partyHelpShown" src="menu-grupo-dorado.png"/>
-<img class="abierto" id="abierto-personaje" data-if="characterOpen" src="disco-abierto.png"/>
+<img class="abierto" id="abierto-personaje" data-if="characterOpen" src="barra-disco-abierto.png"/>
 <img class="icono icono-personaje" data-if="characterOpen || characterHelpShown" src="menu-personaje-dorado.png"/>
-<img class="abierto" id="abierto-inventario" data-if="inventoryOpen" src="disco-abierto.png"/>
+<img class="abierto" id="abierto-inventario" data-if="inventoryOpen" src="barra-disco-abierto.png"/>
 <img class="icono icono-inventario" data-if="inventoryOpen || inventoryHelpShown" src="menu-inventario-dorado.png"/>
-<img class="abierto" id="abierto-comandos" data-if="commandsOpen" src="disco-abierto.png"/>
-<img class="icono icono-comandos" data-if="commandsOpen || commandsHelpShown" src="menu-comandos-dorado.png"/>
-<img id="clan-abierto" data-if="guildOpen" src="boton-abierto.png"/>
-<div class="texto nombre dorado" id="nombre-clan" data-if="guildOpen || guildHelpShown">Clan</div>
+<img class="abierto" id="abierto-comandos" data-if="commandsOpen" src="barra-disco-abierto.png"/>
+<img class="icono icono-comandos" data-if="commandsOpen || commandsHelpShown" src="barra-comandos-dorado.png"/>
+<img class="abierto" id="abierto-clan" data-if="guildOpen" src="barra-disco-abierto.png"/>
+<img class="icono icono-clan" data-if="guildOpen || guildHelpShown" src="menu-clan-dorado.png"/>
 <!-- The hero's skill and, with the list open, its cells and the raven's orders. The list is in rows from the bottom up
      (the game's are of 20) and the orders are the row over its last. It goes where nothing else takes the click: in
      rows of 6 past the chat's window, if they end before the first open window (worldRight); else in rows of 5 before
@@ -150,8 +136,8 @@
 <div class="zona-disco" id="zona-inventario" mu-zone="inventory"></div>
 <div class="zona-disco" id="zona-comandos" mu-zone="commands"></div>
 <div class="zona-disco" id="zona-comandos-ayuda" mu-zone="commandsHelp"></div>
-<div class="zona-boton" id="zona-amigos" mu-zone="friends"></div>
-<div class="zona-boton" id="zona-clan" mu-zone="guild"></div>
+<div class="zona-disco" id="zona-amigos" mu-zone="friends"></div>
+<div class="zona-disco" id="zona-clan" mu-zone="guild"></div>
 <div id="zona-habilidad" mu-zone="skill"></div>
 <div
      data-style-left="(chatRight + 195 <= worldRight ? chatRight + 3 : (chatLeft - 168 >= worldLeft ? chatLeft - 168 : chatLeft + 4)) + 'dp'">
@@ -166,8 +152,19 @@
              data-style-top="(370 - ((skillList.size / (chatRight + 195 <= worldRight || chatLeft - 168 < worldLeft ? 6 : 5) + 0.49) | round) * 46) + 'dp'"></div>
     </div>
 </div>
-<div class="zona-casillero" id="zona-casillero-0" mu-zone="quickSlot" mu-zone-index="0"></div>
-<div class="zona-casillero" id="zona-casillero-1" mu-zone="quickSlot" mu-zone-index="1"></div>
-<div class="zona-casillero" id="zona-casillero-2" mu-zone="quickSlot" mu-zone-index="2"></div>
+<!-- A quick slot has two zones: the game stands its potion, 20 x 20, on the first, 2 under its top; the second is the
+     slot. -->
+<div class="lugar casillero-0">
+    <div class="zona-pocion" mu-zone="quickSlot" mu-zone-index="0"></div>
+    <div class="zona-casillero" mu-zone="quickSlot" mu-zone-index="0"></div>
+</div>
+<div class="lugar casillero-1">
+    <div class="zona-pocion" mu-zone="quickSlot" mu-zone-index="1"></div>
+    <div class="zona-casillero" mu-zone="quickSlot" mu-zone-index="1"></div>
+</div>
+<div class="lugar casillero-2">
+    <div class="zona-pocion" mu-zone="quickSlot" mu-zone-index="2"></div>
+    <div class="zona-casillero" mu-zone="quickSlot" mu-zone-index="2"></div>
+</div>
 </body>
 </rml>

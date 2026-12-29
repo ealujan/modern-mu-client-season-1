@@ -520,7 +520,7 @@ TEST_F(ExampleChatInputTest, EveryStateIsTheExamplesAndClickedWhereSeason1Is)
         const auto top = static_cast<float>(rect.y);
         return Box{left, top, left + static_cast<float>(rect.width), top + static_cast<float>(rect.height)};
     };
-    // A well holds its field's letters and ends over the experience's trough, short of the field's foot.
+    // A well holds its field's letters and ends short of the field's foot, over the bar's first row.
     constexpr float LettersHeight = 10.0f;
     const auto lettersOf = [&boxOf](const Ui::Rect& field)
     {
@@ -554,39 +554,48 @@ TEST_F(ExampleChatInputTest, EveryStateIsTheExamplesAndClickedWhereSeason1Is)
     }
 }
 
-// The bar's front layer, drawn after the input, has the experience in its trough, under the wells and the button.
-TEST_F(ExampleChatInputTest, TheExperienceRunsUnderTheWellsAndNotAcrossThem)
+// The bar's front layer is drawn after the input: nothing of it is over the input's panel, with a bar that has it all.
+TEST_F(ExampleChatInputTest, TheInputEndsOverWhatTheBarHas)
 {
-    constexpr float FillTop = 435.0f;
-    constexpr float LeastHeight = 10.0f;
-    constexpr float MostHeight = 22.0f;
-    Tests::ChatDocuments chat(FullHdScreen, Render::Canvas::Hud, std::string(Example));
-    ASSERT_TRUE(chat.Opened());
-    const auto bar = chat.documents.OpenWindows<BarWindows>();
-    ASSERT_NE(bar, nullptr);
-    DrawnWindow input = DrawInput(chat, InputViewsOf(chat, InputState("input-whisper-mode-on")));
-    std::erase_if(input.art, [](const DrawnPiece& piece)
-                  { return piece.box.Height() < LeastHeight || piece.box.Height() > MostHeight; });
-    // The two wells and the button.
-    ASSERT_EQ(input.art.size(), 3u);
-
-    const Render::CanvasTransform hud = Tests::HudOf(FullHdScreen);
-    Hud::BarView view;
-    view.experienceShown = true;
-    for (const float experience : {0.5f, 1.0f})
+    // The panel's picture has a shadow around it.
+    constexpr float Shadow = 10.0f;
+    for (const Core::PixelSize screen : Tests::ChatScreens)
     {
-        SCOPED_TRACE(experience);
-        view.experienceFraction = experience;
+        SCOPED_TRACE(std::format("{}x{}", screen.width, screen.height));
+        Tests::ChatDocuments chat(screen, Render::Canvas::Hud, std::string(Example));
+        ASSERT_TRUE(chat.Opened());
+        const auto bar = chat.documents.OpenWindows<BarWindows>();
+        ASSERT_NE(bar, nullptr);
+        const DrawnWindow input = DrawInput(chat, InputViewsOf(chat, InputState("input-whisper-mode-on")));
+        ASSERT_FALSE(input.art.empty());
+        const Box shaded = std::ranges::max_element(input.art, {}, [](const DrawnPiece& piece)
+                                                    { return piece.box.Width() * piece.box.Height(); })
+                               ->box;
+        const Box panel{shaded.left + Shadow, shaded.top + Shadow, shaded.right - Shadow, shaded.bottom - Shadow};
+        const std::size_t wells = static_cast<std::size_t>(std::ranges::count_if(
+            input.art, [&panel](const DrawnPiece& piece) { return IsInside(piece.box, panel, HalfAPixel); }));
+        // Its line, the two wells, the button and its icon.
+        EXPECT_EQ(wells, 5u);
+
+        const Render::CanvasTransform hud = Tests::HudOf(screen);
+        Hud::BarView view;
+        view.experienceShown = true;
+        view.life = {.value = 65535, .maximum = 65535, .missing = 0.0f, .help = {}};
+        view.mana = view.life;
+        view.skillShown = true;
+        view.skill = {.art = std::string(Hud::SkillArt), .chosen = true, .number = 7, .numbered = true};
+        view.cellX = 255;
+        view.cellY = 255;
+        view.quickSlotCounts = {255, 255, 255};
         chat.documents.list.ClearCommands();
         bar->Show(Hud::BarLayer::Frente, view, hud);
         bar->Draw(Hud::BarLayer::Frente, hud, chat.documents.list);
         const DrawnWindow front = ReadTheList(chat.documents, hud, {}, m_art);
-        EXPECT_TRUE(std::ranges::any_of(front.art, [](const DrawnPiece& piece)
-                                        { return std::abs(piece.box.top - FillTop) < 1.0f; }));
-        for (const DrawnPiece& well : input.art)
+        ASSERT_FALSE(front.texts.empty());
+        for (const std::vector<DrawnPiece>* pieces : {&front.art, &front.texts, &front.flats})
         {
-            for (const DrawnPiece& piece : front.art)
-                EXPECT_FALSE(Overlap(piece.box, well.box)) << ::testing::PrintToString(piece.box);
+            for (const DrawnPiece& piece : *pieces)
+                EXPECT_FALSE(Overlap(piece.box, panel)) << ::testing::PrintToString(piece.box);
         }
     }
 }
