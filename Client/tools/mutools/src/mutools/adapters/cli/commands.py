@@ -42,7 +42,7 @@ from mutools.app.queries import (
     info,
     list_formats,
 )
-from mutools.app.translations import PotExport, export_pot
+from mutools.app.translations import PoChecked, PoMade, PotExport, check_po, export_pot, make_po
 from mutools.app.workspace import WorkspaceResult, workspace_init
 from mutools.core.errors import ErrorCode, MutoolsError
 from mutools.core.findings import Finding, Severity
@@ -153,6 +153,8 @@ OUTPUT_TYPES: Final[dict[str, Any]] = {
     "emote add": EmoteEdit,
     "emote remove": EmoteEdit,
     "text export-pot": PotExport,
+    "text make-po": PoMade,
+    "text check-po": PoChecked,
     "roundtrip": RoundtripResult,
     "tui": TuiData,
     "web": WebData,
@@ -182,6 +184,8 @@ EXAMPLES: Final = {
     "emote add": "mutools emote add ~/mu/Data 205 --trigger wave --trigger /wave --dry-run",
     "emote remove": "mutools emote remove ~/mu/Data 205",
     "text export-pot": "mutools text export-pot ~/mu/Data/Local/Text.bmd --out game.pot",
+    "text make-po": "mutools text make-po game.pot en.json --language en --out en.po --dry-run",
+    "text check-po": "mutools text check-po en.po --pot game.pot",
     "roundtrip": "mutools roundtrip ~/mu/Data",
     "tui": "mutools tui ~/mu/Data",
     "web": "mutools web ~/mu/Data",
@@ -747,6 +751,42 @@ def text_export_pot_command(
     with about(file):
         exported = export_pot(STORE, expanded(file), expanded(out), encoding=encoding, dry_run=dry_run)
     return Outcome("text export-pot", exported.result, PotExport, warnings=exported.warnings)
+
+
+@text_app.command(
+    "make-po",
+    help="Join a .pot of export-pot with a JSON object {number: translation} into --out, a language's .po in record "
+    "order. Refuses, naming the text, other printf marks or another order, another number of literal \\n and a number "
+    "the .pot does not have; missing counts the entries with no translation",
+)
+def text_make_po_command(
+    pot: Annotated[Path, typer.Argument(help="A .pot written by mutools text export-pot", show_default=False)],
+    translations: Annotated[Path, typer.Argument(help='A JSON object {"<number>": "translation"}', show_default=False)],
+    language: Annotated[str, typer.Option("--language", help="es or en", show_default=False)],
+    out: Annotated[Path, typer.Option("--out", help="The .po file to write", show_default=False)],
+    dry_run: DryRunOption = False,
+) -> Outcome:
+    with about(translations):
+        result = make_po(
+            STORE, expanded(pot), expanded(translations), expanded(out), language=language, dry_run=dry_run
+        )
+    return Outcome("text make-po", result, PoMade)
+
+
+@text_app.command(
+    "check-po",
+    help="Check a finished .po with make-po's rules (findings, exit 1): printf marks, literal \\n, msgctxt, one entry "
+    "per text, and with --pot that every entry is still the template's",
+)
+def text_check_po_command(
+    file: Annotated[Path, typer.Argument(help="A .po file", show_default=False)],
+    pot: Annotated[
+        Path | None, typer.Option("--pot", help="The template its entries must come from", show_default=False)
+    ] = None,
+) -> Outcome:
+    with about(file):
+        result = check_po(STORE, expanded(file), pot=None if pot is None else expanded(pot))
+    return Outcome("text check-po", result, PoChecked, exit_code=EXIT_FINDINGS if result.findings else EXIT_OK)
 
 
 @app.command("roundtrip", help="Decode and encode every .bmd of a folder and report any file that changes")

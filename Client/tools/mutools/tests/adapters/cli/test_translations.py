@@ -1,3 +1,4 @@
+import json
 from collections.abc import Callable
 from pathlib import Path
 
@@ -6,7 +7,7 @@ import pytest
 from mutools.core.documents.text_table import TEXT_RECORD_COUNT, TEXT_RECORD_SIZE, TextTable
 from mutools.core.formats.po_file import read_po
 from mutools.core.formats.text_format import TextFormat
-from tests.adapters.cli.conftest import Cli
+from tests.adapters.cli.conftest import Cli, Run
 
 type MakeTable = Callable[..., Path]
 
@@ -92,3 +93,110 @@ def test_an_output_that_is_not_a_po_name_is_refused(cli: Cli, table: MakeTable) 
     before = source.read_bytes()
     run = cli("text", "export-pot", source, "--out", source)
     assert (run.code, run.error["code"], source.read_bytes()) == (2, "USAGE", before)
+
+
+@pytest.fixture
+def pot(cli: Cli, table: MakeTable, tmp_path: Path) -> Path:
+    out = tmp_path / "game.pot"
+    cli("text", "export-pot", table({2: "Zen", 10: "%d de %s", 30: "a\\nb"}), "--out", out)
+    return out
+
+
+@pytest.fixture
+def make_po(cli: Cli, pot: Path, tmp_path: Path) -> Callable[..., Run]:
+    def make(translations: dict[str, str], *flags: str, language: str = "en") -> Run:
+        source = tmp_path / "translations.json"
+        source.write_text(json.dumps(translations), "utf-8")
+        return cli("text", "make-po", pot, source, "--language", language, "--out", tmp_path / "en.po", *flags)
+
+    return make
+
+
+def test_make_po_joins_the_translations_in_record_order_and_counts_the_missing(
+    make_po: Callable[..., Run], tmp_path: Path
+) -> None:
+    run = make_po({"30": "c\\nd", "2": "Zen"}, language="es")
+    po = read_po((tmp_path / "en.po").read_bytes())
+    assert [(entry.context, entry.msgstr) for entry in po.entries] == [
+        ("text:2", "Zen"),
+        ("text:10", ""),
+        ("text:30", "c\\nd"),
+    ]
+    assert po.entries[1].flags == ("c-format",)
+    assert po.header.splitlines() == [
+        "Language: es",
+        "MIME-Version: 1.0",
+        "Content-Type: text/plain; charset=UTF-8",
+        "Content-Transfer-Encoding: 8bit",
+        "Plural-Forms: nplurals=2; plural=(n != 1);",
+    ]
+    assert (run.json["data"]["translated"], run.json["data"]["missing"]) == (2, 1)
+
+
+@pytest.mark.parametrize(
+    ("translations", "code", "record"),
+    [
+        ({"10": "%s of %d"}, "INVALID_VALUE", "10"),
+        ({"10": "%d of"}, "INVALID_VALUE", "10"),
+        ({"2": "%d Zen"}, "INVALID_VALUE", "2"),
+        ({"30": "a b"}, "INVALID_VALUE", "30"),
+        ({"30": "a\nb"}, "INVALID_VALUE", "30"),
+        ({"4": "Zen"}, "POINTER_NOT_FOUND", "4"),
+    ],
+)
+def test_make_po_refuses_a_translation_and_names_its_record(
+    make_po: Callable[..., Run], tmp_path: Path, translations: dict[str, str], code: str, record: str
+) -> None:
+    run = make_po(translations)
+    assert (run.error["code"], run.error["pointer"]) == (code, f"/{record}")
+    assert f"text {record}:" in run.error["message"]
+    assert not (tmp_path / "en.po").exists()
+
+
+@pytest.mark.parametrize(
+    ("content", "language"),
+    [('{"2": "a", "2": "b"}', "en"), ('["Zen"]', "en"), ('{"2": 3}', "en"), ('{"2": "a"}', "fr")],
+)
+def test_make_po_refuses_bad_input(cli: Cli, pot: Path, tmp_path: Path, content: str, language: str) -> None:
+    source = tmp_path / "translations.json"
+    source.write_text(content, "utf-8")
+    run = cli("text", "make-po", pot, source, "--language", language, "--out", tmp_path / "en.po")
+    assert (run.code, (tmp_path / "en.po").exists()) == (2, False)
+
+
+def test_a_dry_run_writes_no_po(make_po: Callable[..., Run], tmp_path: Path) -> None:
+    run = make_po({"2": "Zen"}, "--dry-run")
+    assert (run.json["data"]["changed"], (tmp_path / "en.po").exists()) == (True, False)
+
+
+def test_check_po_accepts_what_make_po_wrote(cli: Cli, make_po: Callable[..., Run], pot: Path, tmp_path: Path) -> None:
+    make_po({"2": "Zen", "10": "%d of %s"})
+    run = cli("text", "check-po", tmp_path / "en.po", "--pot", pot)
+    data = run.json["data"]
+    assert (run.code, data["findings"], data["translated"], data["missing"]) == (0, [], 2, 1)
+
+
+@pytest.mark.parametrize(
+    ("context", "msgid", "msgstr", "code"),
+    [
+        ("text:10", "%d de %s", "%s of %d", "PO_PRINTF_MISMATCH"),
+        ("text:30", "a\\\\nb", "a b", "PO_NEWLINE_MISMATCH"),
+        ("text:4", "Zen", "Zen", "PO_NOT_IN_TEMPLATE"),
+        ("text:2", "Old", "Zen", "PO_NOT_IN_TEMPLATE"),
+        ("other", "Zen", "Zen", "PO_BAD_CONTEXT"),
+    ],
+)
+def test_check_po_finds_a_hand_edit(
+    cli: Cli, pot: Path, tmp_path: Path, context: str, msgid: str, msgstr: str, code: str
+) -> None:
+    po = tmp_path / "es.po"
+    po.write_text(f'msgctxt "{context}"\nmsgid "{msgid}"\nmsgstr "{msgstr}"\n', "utf-8")
+    run = cli("text", "check-po", po, "--pot", pot)
+    assert (run.code, [finding["code"] for finding in run.json["data"]["findings"]]) == (1, [code])
+
+
+def test_check_po_finds_a_record_twice(cli: Cli, tmp_path: Path) -> None:
+    po = tmp_path / "es.po"
+    po.write_text('msgctxt "text:2"\nmsgid "a"\nmsgstr "b"\n\n' * 2, "utf-8")
+    run = cli("text", "check-po", po)
+    assert [finding["code"] for finding in run.json["data"]["findings"]] == ["PO_DUPLICATE"]
