@@ -8,6 +8,7 @@
 #include "Ui/CursorView.h"
 #include "Ui/GameHudContext.h"
 
+#include <cstdint>
 #include <string>
 
 namespace Client::Render
