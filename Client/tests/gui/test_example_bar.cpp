@@ -1156,6 +1156,28 @@ TEST_F(ExampleHeroTest, TheRingsGoldFollowsTheExperience)
     ExpectNoProblem(m_documents->sink);
 }
 
+// Where a part ends the game says that it is whole and a fraction of 1 (GameHud.cpp, FillTheExperience).
+TEST_F(ExampleHeroTest, WhenAPartIsJustDoneTheNextOneIsDark)
+{
+    const auto gold = ExampleArtOf(ExampleRoot() / RingGold);
+    ASSERT_TRUE(gold.has_value());
+    for (const int parts : {1, 3, 9})
+    {
+        SCOPED_TRACE(parts);
+        Hud::BarView view = m_view;
+        view.experienceShown = true;
+        view.experiencePhase = parts;
+        view.experienceFraction = 1.0f;
+        Draw(view);
+        for (int part = 0; part < 10; ++part)
+        {
+            const float middle = (static_cast<float>(part) + 0.5f) * 36.0f;
+            EXPECT_EQ(IsTheRingGoldAt(*m_documents, *gold, middle), part < parts) << part;
+        }
+    }
+    ExpectNoProblem(m_documents->sink);
+}
+
 TEST_F(ExampleHeroTest, AWholeRingIsGoldAndWithoutALevelThereIsNone)
 {
     const auto gold = ExampleArtOf(ExampleRoot() / RingGold);
@@ -1188,8 +1210,11 @@ TEST_F(ExampleHeroTest, TheRingsNumberIsInItsMiddle)
         view.experiencePhase = parts;
         Draw(view);
 
-        std::vector<DrawnPiece> texts = TextsIn(RingPlace);
+        const std::vector<DrawnPiece> texts = TextsIn(RingPlace);
         ASSERT_FALSE(texts.empty());
+        const auto [highest, lowest] =
+            std::ranges::minmax(texts, {}, [](const DrawnPiece& text) { return MiddleOf(text.box).y; });
+        EXPECT_GE(MiddleOf(lowest.box).y - MiddleOf(highest.box).y, 5.0f) << "the number and its Exp.";
         for (const DrawnPiece& text : texts)
         {
             EXPECT_TRUE(IsInside(text.box, inside, 0.0f)) << testing::PrintToString(text.box);
@@ -1307,8 +1332,8 @@ TEST_F(ExampleHeroTest, AFrameWithTheSameViewRebuildsNothing)
     EXPECT_EQ(meshesOf(), first);
 }
 
-// The six discs' icons: 12 x 12 in the middle of their discs, each a picture of its own. The friends' is lit by
-// amigos-barra.rml, after what the game says of the friends.
+// The six discs' icons: 12 x 12 in the middle of their discs, each a picture of its own. With its window open the
+// friends' is lit by amigos-barra.rml, after what the game says of the friends.
 struct MenuIcon
 {
     std::string_view file;
@@ -1369,9 +1394,8 @@ protected:
         Hud::BarView view = m_view;
         for (const MenuIcon& icon : MenuIcons)
         {
-            if (icon.open == nullptr)
-                continue;
-            view.*icon.open = false;
+            if (icon.open != nullptr)
+                view.*icon.open = false;
             (view.*icon.help).shown = false;
         }
         return view;
@@ -1418,8 +1442,6 @@ TEST_F(ExampleMenuTest, AHoveredIconIsDrawnLit)
 {
     for (const MenuIcon& hovered : MenuIcons)
     {
-        if (hovered.help == nullptr)
-            continue;
         SCOPED_TRACE(hovered.file);
         Hud::BarView view = AtRest();
         (view.*hovered.help) = {.shown = true, .text = "Ayuda"};

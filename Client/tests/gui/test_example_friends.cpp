@@ -1186,13 +1186,22 @@ TEST_F(ExampleFriendsTest, TheWebzenLettersPictureIsInTheSameFrame)
 
     EXPECT_TRUE(AreNear(drawn.frame, frame, 0.0f));
     EXPECT_FALSE(drawn.help.has_value());
-    // The black and the logo.
+    constexpr float BlackWidth = 113.0f;
+    constexpr float BlackHeight = 135.0f;
     constexpr float LogoWidth = 80.0f;
     constexpr float LogoHeight = 62.0f;
+    const auto black = std::ranges::find_if(drawn.pieces,
+                                            [&](const DrawnPiece& piece) {
+                                                return IsWideAndHigh(piece.box, BlackWidth, BlackHeight) &&
+                                                       piece.color == glm::vec4(0.0f, 0.0f, 0.0f, 1.0f);
+                                            });
+    ASSERT_NE(black, drawn.pieces.end());
+    EXPECT_TRUE(IsInside(black->box, frame, 0.0f));
     const auto logo = std::ranges::find_if(drawn.pieces, [&](const DrawnPiece& piece)
                                            { return IsWideAndHigh(piece.box, LogoWidth, LogoHeight); });
     ASSERT_NE(logo, drawn.pieces.end());
     EXPECT_TRUE(IsInside(logo->box, frame, 0.0f));
+    EXPECT_LT(black, logo) << "the logo is over the black";
 }
 
 TEST_F(ExampleFriendsTest, TheFieldAndThePortraitOfAWrittenLetterAreSideBySide)

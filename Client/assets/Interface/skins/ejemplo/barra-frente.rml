@@ -5,9 +5,9 @@
 <body data-model="bar">
 <!-- Everything that changes, over the potions and the troughs, and every zone. -->
 <!-- The experience: a turn of the ring is the ten parts of a level, each 30 degrees of gold with 3 of air at each side.
-     The number is that of the whole parts. -->
+     The number is that of the whole parts, and with nothing after them the game says a fraction of 1. -->
 <progress id="circulo" class="circulo" data-if="experienceShown" direction="clockwise" start-edge="top" max="360"
-          data-attr-value="experiencePhase >= 10 ? 360 : experiencePhase * 36 + 3 + experienceFraction * 30"></progress>
+          data-attr-value="experienceFraction >= 1 ? experiencePhase * 36 : experiencePhase * 36 + 3 + experienceFraction * 30"></progress>
 <div class="texto" id="tramos" data-if="experienceShown">{{experiencePhase}}</div>
 <div class="texto" id="exp">Exp.</div>
 <!-- Life (green with poison), mana and AG, up to their value. The least of them is the line's two round ends; a value
