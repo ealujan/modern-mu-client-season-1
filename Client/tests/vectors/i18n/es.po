@@ -1,0 +1,51 @@
+# Spanish vectors for test_catalog.
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+msgid "Options"
+msgstr "Opciones"
+
+msgctxt "menu"
+msgid "Exit"
+msgstr "Salir"
+
+msgctxt "door"
+msgid "Exit"
+msgstr "Salida"
+
+msgid "Untranslated"
+msgstr ""
+
+#, fuzzy
+msgid "Draft"
+msgstr "Borrador"
+
+msgid "Say \"hi\"\nto C:\\mu"
+msgstr "Decí \"hola\"\na C:\\mu"
+
+msgid "Level {0}"
+msgstr "Nivel {0} de {1}"
+
+msgid "{0} of {1}"
+msgstr "{1} tiene {0}"
+
+msgid "Zen: %d, %s"
+msgstr "%s: %d zen"
+
+msgid "Kills: %d by %s"
+msgstr "Muertes: %d por %s"
+
+msgid "100%% sure"
+msgstr "100% seguro"
+
+msgid "%d item"
+msgid_plural "%d items"
+msgstr[0] "%d objeto"
+msgstr[1] "%d objetos"
+
+msgid "One {0}"
+msgid_plural "Many {0}"
+msgstr[0] "Un {0}"
+msgstr[1] "Muchos {1}"
