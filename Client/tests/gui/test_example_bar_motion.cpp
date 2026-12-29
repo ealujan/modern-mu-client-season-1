@@ -9,7 +9,6 @@
 #include "Hud/GameHud.h"
 #include "Render/CanvasTransform.h"
 #include "Render/GuiDrawList.h"
-#include "support/GuiPieces.h"
 #include "support/SkinDocuments.h"
 
 #include <gtest/gtest.h>
