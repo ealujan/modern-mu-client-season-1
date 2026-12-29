@@ -410,6 +410,7 @@ TEST_F(ExampleChipsTest, EachButtonSaysItsState)
     for (const char* state : {"normal", "sin-fichas", "apretado"})
     {
         chips.button = state;
+        chips.counts[0] = chips.button == "sin-fichas" ? "x0" : "x3";
         const DrawnWindow drawn = window.Draw(chips);
         looks.push_back(LookOf(drawn, window.Layout().button.value_or(LayoutBox{})));
     }
@@ -424,6 +425,26 @@ TEST_F(ExampleChipsTest, EachButtonSaysItsState)
         EXPECT_NE(looks[first], looks[first + 1]);
         EXPECT_NE(looks[first], looks[first + 2]);
         EXPECT_NE(looks[first + 1], looks[first + 2]);
+    }
+}
+
+// A click waits one step with `button` at "apretado": without chips the button stays off and the foot does not change.
+TEST_F(ExampleChipsTest, WithoutChipsAClickChangesNothing)
+{
+    for (const char* state : {"rena-sin-fichas", "piedra-sin-fichas"})
+    {
+        SCOPED_TRACE(state);
+        EventChipView view = StateOf<ChipDocument>(state);
+        ASSERT_EQ(view.counts[0], "x0");
+        ChipWindow window(FullHd);
+        ASSERT_TRUE(window.Opened());
+        view.button = "sin-fichas";
+        const DrawnWindow before = window.Draw(view);
+        const LayoutBox button = window.Layout().button.value_or(LayoutBox{});
+        view.button = "apretado";
+        const DrawnWindow clicked = window.Draw(view);
+        EXPECT_EQ(LookOf(clicked, button), LookOf(before, button));
+        ExpectTheSameTexts(before, clicked);
     }
 }
 
