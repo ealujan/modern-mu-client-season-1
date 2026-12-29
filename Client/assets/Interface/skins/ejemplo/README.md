@@ -186,6 +186,21 @@ pantalla, el héroe en oro y el otro en rojo, y `duelo.rml`, el pedido. El marca
 puntos de la guerra: es de `mu-img` y `mu-names`, y sus lugares están en el atributo `labels`, contados desde el medio.
 "Aceptar" y "Cancelar" son palabras de la piel, porque en el juego están pintadas en el botón.
 
+Las ventanas del castillo son tres: la inscripción al asedio (`asedio-registro.rml`), la del Senior, que es la del señor
+del castillo (`asedio-senior.rml`), y la zona de caza (`asedio-caza.rml`). Usan `objetos.rcss` y, encima,
+`castillo.rcss`. Van juntas: en tu copia, dejalas o borralas las tres. Tres medidas son del juego:
+
+- la lista de gremios tiene 18 renglones de 13 `dp`, y los ubica desde la zona `lista`;
+- la tienda del señor se abre al lado del inventario. El juego dibuja los objetos 3 `dp` a la derecha y 2 arriba de la
+  zona `grilla`, así que la zona está corrida al revés de las celdas; la zona `ventana` también va 3 a la izquierda;
+- cada zona tiene un lugar fijo, aunque el texto de arriba ocupe más renglones: el juego la lee antes de escribirlo.
+
+En las puertas y las estatuas, cada marca del plano lleva su vida. La defensa, la recuperación y la vida máxima se ven
+solo de la elegida, en tres pasos al lado de cada mejora. El plano es el del juego (`senatusmap.jpg`), más oscuro por el
+`mu-tint` de `#plano`. Son palabras de la piel "Destruida", la que explica para qué sirve inscribirse, la que dice que
+tu gremio ya tiene el castillo y las dos que dicen que no hay lista o que está vacía. Los íconos salen de
+`export-castillo.js`.
+
 El cursor (`cursor.rml` y `cursor.rcss`) es de acero negro con el filo de oro, una pieza por tipo:
 
 | Tipo | Dibujo |
