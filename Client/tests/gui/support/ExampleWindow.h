@@ -21,6 +21,7 @@
 #include <iterator>
 #include <optional>
 #include <span>
+#include <string_view>
 #include <utility>
 #include <vector>
 
@@ -151,4 +152,36 @@ inline void ExpectWholeTexts(const DrawnWindow& drawn, const DrawnWindow& whole,
         EXPECT_NEAR(drawn.texts[text].seen.left, whole.texts[text].box.left, HalfAPixel);
     }
 }
+
+// The smallest art of `drawn` that has the middle of `text`: the button, the field or the panel it is written on.
+inline const DrawnPiece* ArtUnder(const DrawnWindow& drawn, const DrawnPiece& text)
+{
+    const glm::vec2 middle = MiddleOf(text.box);
+    const DrawnPiece* under = nullptr;
+    for (const DrawnPiece& art : drawn.art)
+    {
+        const bool holds = middle.x >= art.box.left && middle.x <= art.box.right && middle.y >= art.box.top &&
+                           middle.y <= art.box.bottom;
+        const float size = art.box.Width() * art.box.Height();
+        if (holds && (under == nullptr || size < under->box.Width() * under->box.Height()))
+            under = &art;
+    }
+    return under;
+}
+
+// No text of `drawn` is cut, nor leaves the button, the field or the panel that it is written on.
+inline void ExpectTextsInTheirBoxes(const DrawnWindow& drawn)
+{
+    for (const DrawnPiece& text : drawn.texts)
+    {
+        SCOPED_TRACE(::testing::PrintToString(text.box));
+        EXPECT_TRUE(AreNear(text.seen, text.box, HalfAPixel)) << "seen " << ::testing::PrintToString(text.seen);
+        const DrawnPiece* const under = ArtUnder(drawn, text);
+        ASSERT_NE(under, nullptr);
+        EXPECT_TRUE(IsInside(text.box, under->box, HalfAPixel)) << "in " << ::testing::PrintToString(under->box);
+    }
+}
+
+// A rule for a skin's sheet that makes its texts 40 % longer: a letter is about half as wide as it is high.
+inline constexpr std::string_view LongerTexts = "body { letter-spacing: 0.2em; }";
 } // namespace Client::GameGui

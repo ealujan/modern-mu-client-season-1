@@ -5,7 +5,7 @@ Piel de muestra: rediseña la barra de abajo (`barra.rcss`), las ventanas de ami
 (`misiones.rcss`) y de mascota (`mascota.rcss`), la del grupo (`grupo.rcss`), la de comandos (`comandos.rcss`)
 y las del gremio (`gremio.rcss`), los mensajes del juego (`mensajes.rcss` y `chat.rcss`), los textos sobre el mundo:
 los nombres, los globos y los carteles de tienda (`mundo.rcss`), los objetos del piso y las barras de vida
-(`etiquetas.rcss`), y el cursor del mouse (`cursor.rcss`). Los números de daño y las demás ventanas salen de season1.
+(`etiquetas.rcss`), los diálogos (`dialogo.rcss`) y el cursor del mouse (`cursor.rcss`). Los números de daño y las demás ventanas salen de season1.
 Las del personaje, de misiones y de mascota van juntas: en tu copia, dejalas o borralas las tres.
 Para hacer la tuya, copiá esta carpeta con otro nombre (`mia`) y probala con `--skin mia`
 (o armá el juego con `-DMU_SKIN=mia`). La guía está en `Client/assets/Interface/README.md`.
@@ -57,6 +57,13 @@ línea "Fecha de creación del gremio" no está, porque el juego la escribe sin 
 (`gremio-emblema.png`) sale de `export-grupo.js`. Los puntos de la guerra cuelgan del borde de arriba de la pantalla, y
 eso lo hacen solo los elementos de season1 (`canvas="hud-top"`): el escudo es un `mu-img`, y los puntos y el nombre un
 `mu-names`, con la letra de la piel.
+
+Los diálogos son seis documentos con una sola hoja, `dialogo.rcss`: el menú de Esc (`dialogo-menu.rml`), los avisos
+con su campo (`dialogo-aviso.rml`), los mensajes, las respuestas de un NPC y los resultados de los eventos
+(`dialogo-caja.rml`), las preguntas (`dialogo-pregunta.rml`), las mezclas (`dialogo-mezcla.rml`) y el que se abre sobre
+los paneles (`dialogo-paneles.rml`). `marco-caja.rml` hace un solo panel con las piezas del marco del juego. Los
+renglones de cada diálogo van uno debajo del otro en el medio de su lugar, así que uno largo sigue en el renglón de
+abajo sin pisar nada. "Aceptar" y "Cancelar" son palabras de la piel, porque en season1 están dibujadas en el botón.
 
 Los mensajes del juego y la entrada del chat son cinco archivos. Los cuatro primeros comparten `mensajes.rcss`, y el
 registro y la entrada, además, `chat.rcss`:
