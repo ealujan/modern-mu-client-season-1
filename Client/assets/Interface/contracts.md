@@ -514,6 +514,9 @@ Notes:
 | `status` | string |
 | `statusHeight` | int |
 | `name` | string |
+| `priceShown` | bool |
+| `price` | string |
+| `priceKind` | string |
 | `openLabel` | string |
 | `closeLabel` | string |
 | `pulse` | string |
@@ -543,6 +546,9 @@ Notes:
   the field `open` whether the shop is open.
 - `own` is the own shop (the strip and the two buttons), `open` whether it is open and `linesShown` whether the
   lines are written. `statusHeight` is the strip's height, and `pulse` the warnings' alpha as two hex digits.
+- `price` is the price of the shop's item under the mouse, which its help also gives, and `priceKind` how much
+  it is, as `zenKind` of `inventory`. Without such an item `priceShown` is off; an item of the own shop without
+  a price has it on and `price` empty.
 
 ## character
 

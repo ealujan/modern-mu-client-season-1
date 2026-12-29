@@ -4,6 +4,7 @@
 #include "Hud/GamePersonalShopWindow.h"
 #include "Hud/PersonalShopView.h"
 #include "Input/Key.h"
+#include "Kernel/ItemState.h"
 #include "Kernel/PersonalShopState.h"
 #include "Kernel/WindowLayouts.h"
 #include "Kernel/WorldState.h"
@@ -15,8 +16,10 @@
 #include "Tables/TextIndex.h"
 #include "Tables/TextTable.h"
 #include "Ui/GameHudContext.h"
+#include "Ui/GameUiState.h"
 #include "Ui/ItemMarks.h"
 #include "Ui/PanelRegistry.h"
+#include "Ui/ZenText.h"
 #include "support/GoldenDir.h"
 #include "support/GuiParity.h"
 #include "support/FrontEndScenes.h"
@@ -327,6 +330,51 @@ TEST_F(PersonalShopViewTest, TheShopsNameFollowsItsMode)
         ASSERT_EQ(shown.size(), 1u);
         EXPECT_EQ(shown.front().name, one.name);
     }
+}
+
+// The price that the item's help gives, of the shop's item under the mouse: by its cell, in the map of the shop that is
+// open. An item of the own shop can be without one; another's has it, or the original says nothing.
+TEST_F(PersonalShopViewTest, ThePriceIsOfTheItemUnderTheMouse)
+{
+    using Client::Hud::ShopPriceView;
+    using Client::Ui::HoveredItem;
+    using Client::Ui::ZenKind;
+    constexpr std::size_t Cell = 11;
+    static constexpr std::int32_t PlaceOfTheCell = 0x4c + 11;
+    const auto priceOf = [this](std::int32_t mode, HoveredItem hovered, bool priced)
+    {
+        ShopScene scene(m_data, Vga);
+        OpenTheShop(scene);
+        Client::Kernel::PersonalShopState& shops = scene.world.PersonalShop();
+        shops.mode = mode;
+        shops.pricesBuilt = true;
+        if (priced)
+        {
+            shops.ownPrices[PlaceOfTheCell] = 2500000;
+            shops.otherPrices[PlaceOfTheCell] = 12000000;
+        }
+        Client::Kernel::ItemState& item = scene.world.Inventory().secondCells.at(Cell);
+        item.gridColumn = 3;
+        item.gridRow = 1;
+        scene.world.GameUi().shopGridHovered = hovered.place == HoveredItem::Place::ShopCell ? 1 : 0;
+        scene.world.GameUi().hoveredItem = hovered;
+        std::vector<PersonalShopView> shown;
+        KeepTheViews(scene, shown);
+        DrawOnce(scene);
+        EXPECT_EQ(shown.size(), 1u);
+        return shown.empty() ? ShopPriceView{} : shown.front().price;
+    };
+    const HoveredItem item{.place = HoveredItem::Place::ShopCell, .index = Cell};
+    const HoveredItem carried{.place = HoveredItem::Place::InventoryCell, .index = Cell};
+
+    using Client::Kernel::OtherShopView;
+    using Client::Kernel::OwnShopView;
+    EXPECT_EQ(priceOf(OwnShopView, item, true), (ShopPriceView{true, "2,500,000", ZenKind::Million}));
+    EXPECT_EQ(priceOf(OtherShopView, item, true), (ShopPriceView{true, "12,000,000", ZenKind::TenMillion}));
+    EXPECT_EQ(priceOf(OwnShopView, item, false), (ShopPriceView{true, "", {}}));
+    EXPECT_EQ(priceOf(OtherShopView, item, false), ShopPriceView{});
+    EXPECT_EQ(priceOf(OwnShopView, carried, true), ShopPriceView{});
+    EXPECT_EQ(priceOf(OwnShopView, {}, true), ShopPriceView{});
 }
 
 TEST_F(PersonalShopViewTest, WithoutAScreenTheStripStops)
