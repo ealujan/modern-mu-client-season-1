@@ -1088,7 +1088,11 @@ TEST_F(OptionsPanelTest, ContractsFileListsTheModels)
                                                  {},
                                                  "season1's document does not read `anotherServer`: the other-server "
                                                  "button is hidden while `serverState` says it is disabled."},
-                                                {login->notice->Model(), {}},
+                                                {login->notice->Model(),
+                                                 {},
+                                                 "`textNumber` is the number in `Text.bmd` of the notice's text, the "
+                                                 "first of two, for a skin's own words where the game's are empty. "
+                                                 "season1's document does not read it."},
                                                 {login->texts->Model(), {}},
                                                 {selection->bar->Model(), {}},
                                                 {selection->createBase->Model(), {}},

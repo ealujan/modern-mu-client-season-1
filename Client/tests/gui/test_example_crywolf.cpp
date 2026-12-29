@@ -21,7 +21,9 @@
 #include <cstddef>
 #include <cstdint>
 #include <format>
+#include <iterator>
 #include <optional>
+#include <set>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -47,6 +49,8 @@ constexpr float BarTop = 432.0f;
 constexpr float HeadTop = 85.0f;
 constexpr Box Results{202.0f, 100.0f, 438.0f, 296.0f};
 constexpr Box Contract{205.0f, 200.0f, 435.0f, 308.0f};
+// Between the contract's title and its buttons.
+constexpr Box ContractSays{205.0f, 224.0f, 435.0f, 278.0f};
 
 std::string Longer(const std::string& text)
 {
@@ -145,6 +149,13 @@ bool HasArtOn(const DrawnWindow& drawn, const Box& zone)
 {
     return std::ranges::any_of(drawn.art,
                                [&zone](const DrawnPiece& piece) { return AreNear(piece.box, zone, HalfAPixel); });
+}
+
+std::vector<float> WidthsOf(const std::vector<DrawnPiece>& texts)
+{
+    std::vector<float> widths;
+    std::ranges::transform(texts, std::back_inserter(widths), [](const DrawnPiece& text) { return text.box.Width(); });
+    return widths;
 }
 
 void ExpectTextsInside(const DrawnWindow& drawn, const Box& place)
@@ -395,8 +406,8 @@ TEST_F(ExampleCrywolfTest, TheTipsAreOverTheHero)
     }
 }
 
-// An installation can have none of Crywolf's texts: the results are only as tall as their five, and the contract says
-// in the skin's words what it asks and where to see what became of it.
+// An installation can have none of Crywolf's texts: the results are only as tall as their five, and the contract asks
+// in the skin's words.
 TEST_F(ExampleCrywolfTest, WithoutTheGamesTextsNothingIsEmpty)
 {
     CrywolfRig rig(FullHd, nullptr, std::string(Example));
@@ -410,15 +421,44 @@ TEST_F(ExampleCrywolfTest, WithoutTheGamesTextsNothingIsEmpty)
     EXPECT_TRUE(HasArtOn(shorter, risen));
     ExpectTextsApart(shorter);
 
-    for (const std::string_view kind : {"pregunta", "aviso"})
+    CrywolfContractView question = TheContract("pregunta");
+    question.lines = {};
+    const DrawnWindow asked = Draw(rig, question);
+    EXPECT_FALSE(TextsIn(asked, ContractSays).empty());
+    ExpectTextsApart(asked);
+}
+
+// Each answer of the contract has words of its own, whole at any size, and the game's text wins where it is there.
+TEST_F(ExampleCrywolfTest, EachAnswerSaysWhatHappened)
+{
+    // Text.bmd's: the No, signed, with a mount, an altar taken and one spent, and failed under level 350 and from it.
+    constexpr std::array<int, 7> Answers{1952, 1953, 1956, 2002, 2003, 2004, 2008};
+    for (const Core::PixelSize screen : Screens)
     {
-        SCOPED_TRACE(kind);
-        CrywolfContractView contract = TheContract(kind);
-        contract.lines = {};
-        const DrawnWindow drawn = Draw(rig, contract);
-        EXPECT_FALSE(
-            TextsIn(drawn, {Contract.left, Contract.top + 24.0f, Contract.right, Contract.bottom - 30.0f}).empty());
-        ExpectTextsApart(drawn);
+        for (const int percent : Percents)
+        {
+            const Tests::ScopedInterfaceScale scale(percent);
+            CrywolfRig rig(screen, nullptr, std::string(Example));
+            std::set<std::vector<float>> said;
+            for (const int answer : Answers)
+            {
+                SCOPED_TRACE(std::format("{} on {} at {} %", answer, screen.width, percent));
+                CrywolfContractView contract = TheContract("aviso");
+                contract.textNumber = answer;
+                contract.lines = {};
+                const DrawnWindow own = Draw(rig, contract);
+                EXPECT_FALSE(TextsIn(own, ContractSays).empty());
+                ExpectTextsInside(own, Contract);
+                ExpectTextsApart(own);
+                said.insert(WidthsOf(TextsIn(own, ContractSays)));
+
+                contract.lines = {"Texto", ""};
+                const std::vector<DrawnPiece> games = TextsIn(Draw(rig, contract), ContractSays);
+                ASSERT_EQ(games.size(), 1u);
+                EXPECT_EQ(games[0].glyphs, std::string_view("Texto").size());
+            }
+            EXPECT_EQ(said.size(), Answers.size()) << "two answers say the same";
+        }
     }
 }
 

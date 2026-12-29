@@ -108,8 +108,8 @@ personaje (`globos-seleccion.rml`) y la creación (`crear.rml`, sobre el 3D de l
   los nombra con textos de `Text.bmd` que pueden estar vacíos: en ese caso el nombre lo pone la piel. Son también
   palabras de la piel "Servidores", "Crear personaje", "Nombre" y las de los botones que en season1 están dibujadas.
 - La pregunta al borrar un personaje y la del código también las hace la piel si `Text.bmd` las trae vacías (1712 y
-  1713). Los avisos de un solo botón no dicen cuál son, así que uno sin texto en `Text.bmd` sale en blanco: el nombre
-  prohibido (1715), el personaje que no se pudo crear (1716), el que se borró (1714) y el de nivel alto (1711).
+  1713). Lo mismo con cuatro avisos de un solo botón: el nivel alto (1711), el personaje que se borró (1714), el nombre
+  prohibido (1715) y el personaje que no se pudo crear (1716). Cuál es lo dice `textNumber`, el número de su texto.
 - El logo de la escena y las ilustraciones de los créditos son los del juego.
 
 Las pantallas de carga (`cargando.rml`, al abrir el juego, y `cargando-mundo.rml`, al entrar al mundo) comparten
@@ -358,4 +358,5 @@ asedio; los consejos; el aviso del final, sobre la cabeza del héroe, con el ran
 de la piel; y los resultados. `crywolf-contrato.rml` es el contrato de un altar. `crywolf-altar.rml` es el molde de un
 altar. Casi todos los textos de Crywolf están vacíos en la instalación o pintados en un dibujo del juego, así que son
 palabras de la piel: "Estatua", "Elfos oscuros", "Victoria", "Derrota", "Rango", "Experiencia", los títulos y lo que
-dice el contrato. Si tu `Text.bmd` tiene el suyo, sale el tuyo.
+dice el contrato, con una frase para cada respuesta (`contractText` es el número de su texto). Si tu `Text.bmd` tiene el
+suyo, sale el tuyo.
