@@ -271,7 +271,7 @@ TEST_F(ExampleCrywolfTest, TheDefenseIsAtTheEdges)
         CrywolfRig rig(screen, nullptr, std::string(Example));
         CrywolfView view = TheDefense();
         const DrawnWindow drawn = Draw(rig, view);
-        const Box state{4.0f, 4.0f, 122.0f, 100.0f};
+        const Box state{4.0f, 28.0f, 122.0f, 126.0f};
         const Box clock{290.0f, 414.0f, 350.0f, BarTop + 1.5f};
         for (const DrawnPiece& text : drawn.texts)
             EXPECT_TRUE(IsInside(text.seen, state, 0.0f) || IsInside(text.seen, clock, 0.0f))
@@ -317,7 +317,7 @@ TEST_F(ExampleCrywolfTest, EachKindOfAltarLooksItsOwn)
         view.altars = {};
         view.altars[0] = look.kind;
         const DrawnWindow drawn = Draw(rig, view);
-        const Box altar{10.0f, 8.0f, 30.0f, 29.0f};
+        const Box altar{10.0f, 34.0f, 30.0f, 55.0f};
         EXPECT_EQ(TextsIn(drawn, altar).size(), look.numbers);
         const auto disc = std::ranges::find_if(drawn.flats, [&altar](const DrawnPiece& piece)
                                                { return IsInside(piece.box, altar, HalfAPixel); });

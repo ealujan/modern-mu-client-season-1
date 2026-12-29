@@ -49,7 +49,9 @@ constexpr int PanelLeft = 489;
 constexpr int PanelTop = 259;
 constexpr float BarTop = 432.0f;
 // Where the game puts the foot of the skill's tooltip, by the icon (0x652c90).
-constexpr float TooltipBottom = 73.0f;
+constexpr float TooltipBottom = 99.0f;
+// The foot of the status icons, which are at the screen's top (estados.rml): at 4:3 the two canvases are one.
+constexpr float StatusIconsBottom = 27.0f;
 constexpr int Orders = 7;
 
 std::string Longer(const std::string& text)
@@ -391,6 +393,7 @@ TEST_F(ExampleSiegeTest, TheSkillsNumbersAreBetweenItsIconAndItsArrows)
             const std::array<Box, 3> parts{zone("icono"), zone("subir"), zone("bajar")};
             const Box plate = zone("barra");
             ExpectApartInside(parts, plate);
+            EXPECT_GE(plate.top, StatusIconsBottom);
             EXPECT_TRUE(HasArtOn(drawn, parts[0]));
             EXPECT_TRUE(HasArtOn(drawn, parts[1]));
             EXPECT_TRUE(HasArtOn(drawn, parts[2]));
@@ -400,7 +403,7 @@ TEST_F(ExampleSiegeTest, TheSkillsNumbersAreBetweenItsIconAndItsArrows)
                     << ::testing::PrintToString(number.seen);
             const DrawnWindow help = Draw(rig, SiegeLayer::SkillHelp, {.skill = &view});
             for (const DrawnPiece& text : help.texts)
-                EXPECT_TRUE(IsInside(text.seen, {0.0f, TooltipBottom, 200.0f, 110.0f}, 0.0f));
+                EXPECT_TRUE(IsInside(text.seen, {0.0f, TooltipBottom, 200.0f, 136.0f}, 0.0f));
         }
     }
 }
