@@ -1,0 +1,38 @@
+<rml>
+<head>
+    <link type="text/rcss" href="mezcla.rcss"/>
+    <link type="text/rcss" href="entrenador.rcss"/>
+</head>
+<body data-model="trainer">
+<!-- The pet trainer: what it says and its two buttons, the menu's or, in the recovery, each pet's with its price. A
+     button's drawing and its zones share its class, which moves them all with one rule. -->
+<div id="ventana" mu-zone="window">
+    <div id="panel"></div>
+    <div id="titulo"><div>{{title}}</div></div>
+    <img id="cruz" data-class-encima="closeHelpShown" src="cerrar.png"/>
+    <img id="raya" src="raya.png"/>
+    <div id="dichos">
+        <div>{{line}}</div>
+        <div>{{name}}</div>
+    </div>
+    <div class="fila fila-0" data-class-apagada="look0 == 'sin-mascota'" data-class-encima="look0 == 'encima'">
+        <div class="boton-fondo"></div>
+        <div class="textos" data-class-solo="!recovery"><div class="nombre">{{label0}}</div><div class="precio" data-if="recovery" data-class-falta="priceLook0 == 'falta'" data-class-sin="priceLook0 == 'sin-mascota'">{{price0}}</div></div>
+    </div>
+    <div class="fila fila-1" data-class-apagada="look1 == 'sin-mascota'" data-class-encima="look1 == 'encima'">
+        <div class="boton-fondo"></div>
+        <div class="textos" data-class-solo="!recovery"><div class="nombre">{{label1}}</div><div class="precio" data-if="recovery" data-class-falta="priceLook1 == 'falta'" data-class-sin="priceLook1 == 'sin-mascota'">{{price1}}</div></div>
+    </div>
+    <div id="borde"></div>
+    <div class="ayuda" id="ayuda-cerrar" data-if="closeHelpShown"><div>{{closeHelpText}}</div></div>
+    <!-- The places the game clicks, one for each button of each mode; the menu's third is not drawn, as in the game. -->
+    <div class="fila fila-0" mu-zone="menu-button" mu-zone-index="0"></div>
+    <div class="fila fila-1" mu-zone="menu-button" mu-zone-index="1"></div>
+    <div class="fila fila-2" mu-zone="menu-button" mu-zone-index="2"></div>
+    <div class="fila fila-0" mu-zone="recovery-button" mu-zone-index="0"></div>
+    <div class="fila fila-1" mu-zone="recovery-button" mu-zone-index="1"></div>
+    <div class="cerrar" mu-zone="close"></div>
+    <div class="cerrar" mu-zone="close-help"></div>
+</div>
+</body>
+</rml>

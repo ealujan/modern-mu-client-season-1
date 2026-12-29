@@ -5,8 +5,8 @@ Piel de muestra: rediseña la barra de abajo (`barra.rcss`), las ventanas de ami
 (`misiones.rcss`) y de mascota (`mascota.rcss`), la del grupo (`grupo.rcss`), la de comandos (`comandos.rcss`)
 y las del gremio (`gremio.rcss`), los mensajes del juego (`mensajes.rcss` y `chat.rcss`), los textos sobre el mundo:
 los nombres, los globos y los carteles de tienda (`mundo.rcss`), los objetos del piso y las barras de vida
-(`etiquetas.rcss`), los carteles de ayuda (`ayudas.rcss`) y el cursor del mouse (`cursor.rcss`). Los números de daño y
-las demás ventanas salen de season1.
+(`etiquetas.rcss`), los carteles de ayuda (`ayudas.rcss`), la caja del caos y el entrenador de mascotas
+(`mezcla.rcss`) y el cursor del mouse (`cursor.rcss`). Los números de daño y las demás ventanas salen de season1.
 Las del personaje, de misiones y de mascota van juntas: en tu copia, dejalas o borralas las tres.
 Para hacer la tuya, copiá esta carpeta con otro nombre (`mia`) y probala con `--skin mia`
 (o armá el juego con `-DMU_SKIN=mia`). La guía está en `Client/assets/Interface/README.md`.
@@ -110,6 +110,12 @@ Puede haber cincuenta nombres y todos se mueven con la cámara, así que estas h
 liso, sin PNG, sin sombra en la letra y sin esquinas redondas, y `mu-merge="true"` en el `<body>`, que junta lo que
 dibuja el archivo. Una sombra (`font-effect`) o una placa con PNG en cada nombre se notan en los cuadros por segundo. La
 marca del gremio no está sobre la cabeza porque el juego no se la da a estos archivos.
+
+La caja del caos (`caos.rml`) y la del entrenador (`entrenador-caja.rml`) comparten `mezcla.rcss`, con las medidas del
+inventario, que está siempre al lado. Bajo la grilla van lo que saldría y su probabilidad, y abajo los avisos en rojo; el
+botón se enciende cuando hay algo para mezclar. "Combinar" es una palabra de la piel. La caja del caos no tiene cruz: la
+cierra la del inventario. El menú del entrenador (`entrenador.rml` y `entrenador.rcss`) tiene un tercer lugar que toma
+el clic y no se dibuja, como en season1: va al pie, bajo sus dos botones.
 
 Los carteles de ayuda son una sola caja, `caja-ayuda.rml`, que usan los cuatro archivos: el de un objeto
 (`ayuda-objeto.rml`), el de una habilidad (`ayuda-habilidad.rml`), el de un conjunto (`ayuda-conjunto.rml`) y las ayudas

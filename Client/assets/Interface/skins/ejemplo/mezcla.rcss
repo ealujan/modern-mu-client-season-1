@@ -1,0 +1,131 @@
+/*
+ * The example skin's two boxes that mix: the Chaos Goblin's (caos.rml) and the pet trainer's (entrenador-caja.rml). One
+ * dp is a reference unit of the Right canvas, and the window is the game's 190 x 433 with its corner at 260, 0: its
+ * panel, its title, its cells and its foot are the inventory's (inventario.rcss), to the unit, for the two are always
+ * seen side by side. The game reads the zones (mu-zone) and stands the items on the grid, whose cells are 20 x 20. The
+ * PNGs hold 4 pixels a dp.
+ */
+@font-face {
+    font-family: "BarraEjemplo";
+    src: "letra.ttf";
+    font-weight: normal;
+}
+@font-face {
+    font-family: "BarraEjemplo";
+    src: "letra-negrita.ttf";
+    font-weight: bold;
+}
+
+@spritesheet ventana { src: ventana.png; resolution: 4x; ventana: 0px 0px 192px 320px; ventana-medio: 56px 56px 80px 208px; }
+@spritesheet ventana-borde { src: ventana-borde.png; resolution: 4x; borde: 0px 0px 112px 240px; borde-medio: 16px 16px 80px 208px; }
+@spritesheet pozo { src: inventario-pozo.png; resolution: 4x; pozo: 0px 0px 80px 80px; pozo-medio: 20px 20px 40px 40px; }
+@spritesheet boton { src: boton.png; resolution: 4x; boton: 0px 0px 208px 72px; boton-medio: 16px 16px 176px 40px; }
+@spritesheet boton-encima { src: boton-encima.png; resolution: 4x; encima: 0px 0px 208px 72px; encima-medio: 16px 16px 176px 40px; }
+@spritesheet boton-apagado { src: boton-apagado.png; resolution: 4x; apagado: 0px 0px 208px 72px; apagado-medio: 16px 16px 176px 40px; }
+@spritesheet boton-abierto { src: boton-abierto.png; resolution: 4x; abierto: 0px 0px 248px 112px; abierto-medio: 36px 36px 176px 40px; }
+
+body {
+    width: 640dp;
+    height: 480dp;
+    pointer-events: none;
+    font-family: BarraEjemplo;
+    font-weight: normal;
+    font-size: 7dp;
+    color: #ece6d6;
+}
+
+div, img {
+    position: absolute;
+    display: block;
+}
+
+#ventana { left: 260dp; top: 0dp; width: 190dp; height: 433dp; }
+#panel { left: -7dp; top: -7dp; width: 204dp; height: 447dp; decorator: ninepatch(ventana, ventana-medio); }
+#borde { left: 3dp; top: 3dp; width: 184dp; height: 427dp; decorator: ninepatch(borde, borde-medio); image-color: #d9b062; }
+/* A title too long for one line takes two, close together, over the same line. */
+#titulo { left: 13dp; top: 5dp; width: 148dp; height: 20dp; display: flex; align-items: center; }
+#titulo div { position: static; line-height: 9.5dp; font-size: 10dp; font-weight: bold; }
+#raya { left: 8dp; top: 25dp; width: 174dp; height: 1dp; image-color: #d9b062; }
+#impuesto { left: 13dp; top: 30dp; width: 164dp; line-height: 8dp; font-size: 6.2dp; color: #a9a291; }
+
+/* The trainer's cross, at the inventory's place; under the mouse, gold. */
+#cerrar { left: 163dp; top: 5dp; width: 19dp; height: 19dp; }
+#cerrar img { left: 5dp; top: 5dp; width: 9dp; height: 9dp; image-color: #a9a291; }
+#cerrar img.encima { image-color: #f0d38a; }
+
+/* The grid in its well, with the inventory's cells. */
+.pozo { decorator: ninepatch(pozo, pozo-medio); }
+#bolsa { left: 9dp; top: 50dp; width: 172dp; height: 92dp; }
+#grilla, #grilla-fin { left: 15dp; top: 56dp; width: 160dp; height: 80dp; }
+#grilla-fin { border-right: 0.5dp #2f3036; border-bottom: 0.5dp #2f3036; }
+.lugar { position: static; float: left; width: 20dp; height: 20dp; }
+.celda {
+    position: static;
+    box-sizing: border-box;
+    width: 20dp;
+    height: 20dp;
+    background-color: #16171a;
+    border-left: 0.5dp #2f3036;
+    border-top: 0.5dp #2f3036;
+}
+.celda.llena { background-color: #242019; }
+.celda[kind="encima"] { background-color: #6b5a34; border-color: #6b5a34; }
+.celda[kind="rechazada"] { background-color: #6d231b; border-color: #6d231b; }
+.celda[kind="joya"] { background-color: #275c2d; border-color: #275c2d; }
+
+/* What it makes, in a well as wide as the grid's: the name and, larger than anything else here, its chance. */
+#datos { left: 9dp; top: 146dp; width: 172dp; }
+#datos div { position: static; }
+#resultado { padding: 9dp 4dp 9dp 4dp; text-align: center; }
+#nombre { line-height: 11dp; font-size: 8dp; font-weight: bold; color: #f0d38a; }
+#nombre.nada { font-weight: normal; color: #ff9a86; }
+#chance { margin-top: 3dp; line-height: 13dp; font-size: 9.4dp; font-weight: bold; }
+#chance.extra { color: #5fe59a; }
+#pocion { margin-top: 2dp; line-height: 9dp; color: #8fb8ff; }
+
+/* The warnings: red letters on a dark red ground, with a red line at their left. */
+.aviso {
+    margin-top: 5dp;
+    padding: 5dp 7dp 5dp 7dp;
+    line-height: 9.5dp;
+    color: #ff9a86;
+    background-color: #5a1a1566;
+    border-left: 1.5dp #e2503f;
+    border-radius: 2dp;
+}
+.aviso span { display: inline; margin-right: 1.8dp; }
+
+/* The button, as wide as the inventory's two and at their height. */
+#mezclar { left: 9dp; top: 365dp; width: 172dp; height: 20dp; }
+.boton-fondo, .boton-nombre { left: 0dp; top: 0dp; width: 172dp; height: 20dp; }
+.boton-luz { left: -5dp; top: -5dp; width: 182dp; height: 30dp; decorator: ninepatch(abierto, abierto-medio); }
+.boton-fondo.apagado { decorator: ninepatch(apagado, apagado-medio); }
+.boton-fondo { decorator: ninepatch(boton, boton-medio); }
+.boton-fondo.encima, .boton-fondo.apretado { decorator: ninepatch(encima, encima-medio); }
+.boton-nombre { line-height: 20dp; font-size: 8dp; font-weight: bold; text-align: center; color: #f0d38a; }
+.boton-nombre.encima { color: #fffaf0; }
+.boton-nombre.apagado { color: #66614f; }
+.boton-nombre.apretado { top: 0.5dp; color: #fffaf0; }
+
+/* The price, at the foot, beside the inventory's zen. */
+#pie-raya { left: 8dp; top: 393dp; width: 174dp; height: 0.9dp; background-color: #2d2e33; }
+#precio { left: 13dp; top: 403dp; width: 164dp; line-height: 10dp; font-size: 8dp; font-weight: bold; }
+
+/* The helps: over the button, and the cross's under it. */
+.ayuda { width: 172dp; height: 17dp; text-align: center; }
+#ayuda-cerrar { left: 8dp; top: 25dp; width: 174dp; text-align: right; }
+.ayuda div {
+    position: static;
+    display: inline-block;
+    height: auto;
+    padding: 3dp 6dp 3dp 6dp;
+    line-height: 9dp;
+    font-size: 7.4dp;
+    white-space: nowrap;
+    background-color: #0b0c0e;
+    border: 1dp #d9b062;
+    border-radius: 2dp;
+}
+#ayuda-mezclar { left: 9dp; top: 344dp; }
+.punta { width: 8dp; height: 5dp; }
+#punta-mezclar { left: 91dp; top: 360dp; }
