@@ -111,6 +111,7 @@ Frame::SceneCanvas& GlFrameTarget::BeginFrame(Core::Duration frameClock)
     m_models.Begin(Render::Pass3D{}, false);
     m_canvas.emplace(Frame::SceneCanvas{.sprites = m_sprites,
                                         .text = m_text->Drawer(),
+                                        .measure = m_text->GameMeasure(),
                                         .world = m_world,
                                         .models = m_models,
                                         .gui = m_gui,
@@ -156,7 +157,7 @@ void GlFrameTarget::Discard()
 
 const Render::Text::ITextMeasure& GlFrameTarget::TextMeasure() const
 {
-    return m_text->Drawer();
+    return m_text->GameMeasure();
 }
 
 Frame::FrameCounts GlFrameTarget::TakeCounts()

@@ -9,14 +9,11 @@
 #include <RmlUi/Core/Element.h>
 #include <RmlUi/Core/Types.h>
 
-#include <optional>
-#include <string>
-
 // season1's <mu-help text="..." mode="premultiplied|alpha|alpha-notest|opaque|additive" canvas="...">: the help that
 // shows on hover as 0x554340 draws it, at the element's left and top in reference units, rounded to
 // whole units as <mu-text>'s: Render::DrawHelpBox's frame and background for the text's size in the normal font,
-// measured through the season1 text drawer, then the text in white on a transparent background. `text` is UTF-8 and
-// is drawn in Windows-1252, as <mu-text>'s; `canvas` is <mu-img>'s.
+// measured through the season1 text drawer, then the text in white on a transparent background. `text` and
+// `canvas` are <mu-text>'s.
 //
 // The box sets its own blend, so `mode` only says how the pieces are drawn. Without it, or premultiplied, as RmlUi
 // draws. With another, each with the blend 0x554340 leaves in the batch, BlendMode::Alpha without the alpha test
@@ -36,8 +33,7 @@ private:
     // The box and the text at (x, y) of the reference.
     void Draw(Render::Frame::TextCacheDrawer& drawer, int x, int y);
 
-    // In Windows-1252; none if the attribute is not UTF-8.
-    std::optional<std::string> m_text{std::string()};
+    Rml::String m_text;
     Render::SpriteBatch m_batch;
     ElementTextDrawer m_drawer;
     BatchGeometry m_geometry;

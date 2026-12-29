@@ -13,19 +13,15 @@
 #include <RmlUi/Core/Element.h>
 #include <RmlUi/Core/Types.h>
 
-#include <optional>
-#include <string>
-
 // season1's <mu-edit text="..." masked multiline first-column="0" caret-row="0" caret-column="-1" selection-start="0"
 // selection-end="0" black-under row-height="0" visible-lines="0" line-count="0" text-color="ffffffff"
 // background="ff000000" mode="..." canvas="...">: an EDIT as 0x468320 draws it, from the
 // game's field state (Ui::EditView). Its box is the EDIT's: its left and top, and its width and height, in reference
 // units. The game keeps the keys, the focus, the caret and the selection; the element only draws.
 //
-// - `text` is UTF-8, as RmlUi reads documents, and the fonts draw the game's Windows-1252 bytes, encoded as XP does
-//   (Core::EncodeWindows1252Xp): positions count those bytes, so an accented letter is one column. A multiline field's
-//   rows are the lines of `text`, '\n' between them, from its first row in view; a masked one holds one '*' for each
-//   character. `masked` measures the bitmap in bold, as ES_PASSWORD's.
+// - `text` is UTF-8, as RmlUi reads documents, and every position counts its characters: an accented letter is one
+//   column. A multiline field's rows are the lines of `text`, '\n' between them, from its first row in view; a masked
+//   one holds one '*' for each character. `masked` measures the bitmap in bold, as ES_PASSWORD's.
 // - A single-line field draws from `first-column` on. `caret-column` is -1 for no caret this draw; the caret's row is
 //   `caret-row` (a multiline field's, from its first row in view). The selection is `selection-start` to
 //   `selection-end` in characters of `text`, none when they are equal. `black-under` draws the black 0x468477 draws
@@ -76,8 +72,7 @@ private:
     // In the skin's letters; `game` measures the game's.
     void DrawInLetters(Season1Services& season1, Render::Frame::TextCacheDrawer& game, float magnification);
 
-    // In Windows-1252; none if the attribute is not UTF-8.
-    std::optional<std::string> m_text{std::string()};
+    Rml::String m_text;
     bool m_masked = false;
     bool m_multiline = false;
     bool m_blackUnder = false;

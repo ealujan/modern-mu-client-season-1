@@ -602,6 +602,7 @@ engine/Render/ReferenceScreen.h	23	engine/Render	engine/Render	high	engine or pr
 engine/Render/SpriteBatch.cpp	266	engine/Render	engine/Render	high	engine or protocol layer, no game state
 engine/Render/SpriteBatch.h	136	engine/Render	engine/Render	high	engine or protocol layer, no game state
 engine/Render/SpriteVertex.h	31	engine/Render	engine/Render	high	engine or protocol layer, no game state
+engine/Render/Text/FallbackFaces.h	18	engine/Render/Text	engine/Render/Text	high	engine or protocol layer, no game state
 engine/Render/Text/FontSet.cpp	56	engine/Render/Text	engine/Render/Text	high	engine or protocol layer, no game state
 engine/Render/Text/FontSet.h	43	engine/Render/Text	engine/Render/Text	high	engine or protocol layer, no game state
 engine/Render/Text/FreeTypeRasterizer.cpp	422	engine/Render/Text	engine/Render/Text	high	engine or protocol layer, no game state
@@ -616,6 +617,8 @@ engine/Render/Text/TextCache.h	155	engine/Render/Text	engine/Render/Text	high	en
 engine/Render/Text/TextLayout.cpp	207	engine/Render/Text	engine/Render/Text	high	engine or protocol layer, no game state
 engine/Render/Text/TextLayout.h	100	engine/Render/Text	engine/Render/Text	high	engine or protocol layer, no game state
 engine/Render/Text/TextStyle.h	31	engine/Render/Text	engine/Render/Text	high	engine or protocol layer, no game state
+engine/Render/Text/Windows1252Measure.cpp	34	engine/Render/Text	engine/Render/Text	high	engine or protocol layer, no game state
+engine/Render/Text/Windows1252Measure.h	26	engine/Render/Text	engine/Render/Text	high	engine or protocol layer, no game state
 engine/Render/TextureEnvMode.h	17	engine/Render	engine/Render	high	engine or protocol layer, no game state
 engine/Render/TextureSlot.h	81	engine/Render	engine/Render	high	engine or protocol layer, no game state
 engine/Render/UiImage.cpp	120	engine/Render	engine/Render	high	engine or protocol layer, no game state

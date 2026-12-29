@@ -5,7 +5,6 @@
 #include "Core/ILogSink.h"
 #include "Core/Log.h"
 #include "Core/PixelSize.h"
-#include "Core/Windows1252BestFit.h"
 #include "Gui/GuiHost.h"
 #include "Gui/GuiModel.h"
 #include "Gui/KeepScreen.h"
@@ -35,6 +34,7 @@
 #include "support/GlTestContext.h"
 #include "support/GoldenDir.h"
 #include "support/GuiColors.h"
+#include "support/LetterCount.h"
 #include "support/RecordingSink.h"
 #include "support/ScopedInterfaceScale.h"
 #include "support/TemporaryFolder.h"
@@ -121,11 +121,6 @@ OptionsView TabView(OptionsTab tab)
 glm::vec2 PixelOf(glm::vec2 texel)
 {
     return PanelTopLeft + texel * TexelPixels;
-}
-
-std::string Windows1252(std::string_view utf8)
-{
-    return Core::EncodeWindows1252Xp(utf8).value_or(std::string(utf8));
 }
 
 template <typename T> T FieldOf(const Gui::GuiModel& model, std::string_view field)
@@ -279,7 +274,7 @@ protected:
 
     [[nodiscard]] bool Drew(std::string_view utf8) const
     {
-        return std::ranges::find(m_texts, Windows1252(utf8)) != m_texts.end();
+        return std::ranges::find(m_texts, utf8) != m_texts.end();
     }
 
     Tests::RecordingSink m_sink;
@@ -349,13 +344,12 @@ TEST_P(Season1OptionsTabs, EachTabShowsItsRows)
     std::vector<std::string> rowLabels;
     for (const TabRows& tab : EveryTab())
     {
-        std::ranges::transform(tab.labels, std::back_inserter(rowLabels), Windows1252);
+        rowLabels.insert(rowLabels.end(), tab.labels.begin(), tab.labels.end());
     }
     std::vector<std::string> drawn;
     std::ranges::copy_if(m_texts, std::back_inserter(drawn), [&](const std::string& text)
                          { return std::ranges::find(rowLabels, text) != rowLabels.end(); });
-    std::vector<std::string> expected;
-    std::ranges::transform(GetParam().labels, std::back_inserter(expected), Windows1252);
+    const std::vector<std::string> expected(GetParam().labels.begin(), GetParam().labels.end());
     EXPECT_EQ(drawn, expected);
 }
 
@@ -481,16 +475,16 @@ TEST_P(Season1OptionsLetters, TheLettersAreTheMockupsSize)
     const int normal = GetParam().normal;
     const int small = GetParam().small;
     const std::map<std::string, int> expected{
-        {Windows1252("Opciones"), title},
-        {Windows1252("Gráficos"), normal},
-        {Windows1252("Tamaño de la interfaz"), normal},
-        {Windows1252("1920 x 1080"), normal},
-        {Windows1252("150 %"), normal},
-        {Windows1252("Pantalla completa"), normal},
-        {Windows1252("Aceptar"), normal},
-        {Windows1252("Cancelar"), normal},
-        {Windows1252("En 1920 x 1080 la interfaz no crece más allá de 115 %."), small},
-        {Windows1252(RestartLine), small},
+        {"Opciones", title},
+        {"Gráficos", normal},
+        {"Tamaño de la interfaz", normal},
+        {"1920 x 1080", normal},
+        {"150 %", normal},
+        {"Pantalla completa", normal},
+        {"Aceptar", normal},
+        {"Cancelar", normal},
+        {"En 1920 x 1080 la interfaz no crece más allá de 115 %.", small},
+        {std::string(RestartLine), small},
     };
     std::map<std::string, int> drawn;
     for (const auto& [text, em] : expected)
@@ -858,14 +852,14 @@ protected:
 
     [[nodiscard]] bool Drew(std::string_view utf8) const
     {
-        return std::ranges::find(m_texts, Windows1252(utf8)) != m_texts.end();
+        return std::ranges::find(m_texts, utf8) != m_texts.end();
     }
 
-    // The color `utf8` is painted in, RGBA: RecordingLetters inks all of its texture, as wide as its bytes and as tall
-    // as its em.
+    // The color `utf8` is painted in, RGBA: RecordingLetters inks all of its texture, as wide as its letters and as
+    // tall as its em.
     [[nodiscard]] std::array<std::uint8_t, Channels> InkOf(std::string_view utf8) const
     {
-        const std::string text = Windows1252(utf8);
+        const std::string text(utf8);
         const auto em = m_ems.find(text);
         if (em == m_ems.end())
         {
@@ -875,7 +869,7 @@ protected:
         for (const Render::GuiDrawCommand& command : m_list.Commands())
         {
             const auto texture = command.texture ? m_store.Find(*command.texture) : std::nullopt;
-            if (texture && texture->texture.width == static_cast<int>(text.size()) &&
+            if (texture && texture->texture.width == Tests::LetterCount(utf8) &&
                 texture->texture.height == em->second && texture->texture.pixels.size() >= Channels)
                 return {texture->texture.pixels[0], texture->texture.pixels[1], texture->texture.pixels[2],
                         texture->texture.pixels[3]};
@@ -1014,11 +1008,11 @@ protected:
 TEST_P(Season1KeepScreenLetters, TheLettersAreTheMockupsSize)
 {
     const std::map<std::string, int> expected{
-        {Windows1252("Pantalla"), GetParam().title},
-        {Windows1252("¿Mantener esta resolución?"), GetParam().normal},
-        {Windows1252("Vuelve a 1920 x 1080 en 15 s."), GetParam().small},
-        {Windows1252("Mantener"), GetParam().normal},
-        {Windows1252("Volver"), GetParam().normal},
+        {"Pantalla", GetParam().title},
+        {"¿Mantener esta resolución?", GetParam().normal},
+        {"Vuelve a 1920 x 1080 en 15 s.", GetParam().small},
+        {"Mantener", GetParam().normal},
+        {"Volver", GetParam().normal},
     };
     std::map<std::string, int> drawn;
     for (const auto& [text, em] : expected)
@@ -1279,8 +1273,7 @@ protected:
             ADD_FAILURE() << letters.Error();
             return {};
         }
-        const Render::Text::TextExtent extent =
-            letters.Value()->Measure(Render::Text::FontKind::Normal, Windows1252(utf8));
+        const Render::Text::TextExtent extent = letters.Value()->Measure(Render::Text::FontKind::Normal, utf8);
         return TexturedAs(extent.width, extent.height);
     }
 

@@ -456,6 +456,19 @@ TEST_F(GlFrameTargetTest, DrawsTheTextFromTheTable)
     EXPECT_TRUE(m_sink.lines.empty());
 }
 
+// "\xc3\xb1" is two letters of the game, and one that `text` reads in UTF-8.
+TEST_F(GlFrameTargetTest, TheGameMeasuresOneLetterPerByte)
+{
+    constexpr const char* Text = "\xc3\xb1";
+    const int letter = FramebufferSide / 8;
+    const SceneCanvas& canvas = m_target->BeginFrame(std::chrono::milliseconds{40});
+
+    EXPECT_EQ(canvas.text.Measure(FontKind::Normal, Text).width, letter);
+    EXPECT_EQ(canvas.measure.Measure(FontKind::Normal, Text).width, 2 * letter);
+    EXPECT_EQ(m_target->TextMeasure().Measure(FontKind::Normal, Text).width, 2 * letter);
+    m_target->Present();
+}
+
 TEST_F(GlFrameTargetTest, TheFontsFollowTheScreenWidth)
 {
     const SceneCanvas& first = m_target->BeginFrame(std::chrono::milliseconds{40});

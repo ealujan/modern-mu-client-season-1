@@ -308,7 +308,7 @@ protected:
         log.rows = scene.rows;
         Render::Text::FontKind dcFont = Render::Text::FontKind::Normal;
         Render::Text::TextColors colors;
-        const Ui::ChatMeasure measure{.measure = canvas.text,
+        const Ui::ChatMeasure measure{.measure = canvas.measure,
                                       .dcFont = dcFont,
                                       .screen =
                                           Render::ScreenLayout::For(canvas.screen).CanvasArea(Render::Canvas::Left)};
@@ -323,7 +323,7 @@ protected:
         views.log = Chat::FillTheChatLog(
             log, frame, modes,
             Chat::ChatLogDrawContext{
-                .screen = canvas.sprites.Screen(), .measure = canvas.text, .dcFont = dcFont, .textColors = colors},
+                .screen = canvas.sprites.Screen(), .measure = canvas.measure, .dcFont = dcFont, .textColors = colors},
             Chat::ChatLogDrawView{.mouseX = -100, .mouseY = -100, .texts = &*m_data.text});
         return views;
     }

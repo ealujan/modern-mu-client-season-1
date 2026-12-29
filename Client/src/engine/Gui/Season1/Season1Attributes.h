@@ -50,11 +50,6 @@ namespace Client::Gui
 // The one number after `name` and a space ("rotated 30" after "rotated"); none if `text` is not that.
 [[nodiscard]] std::optional<float> NumberAfter(std::string_view text, std::string_view name);
 
-// A text attribute's UTF-8, as RmlUi reads documents, in the game's Windows-1252, encoded as XP does
-// (Core::EncodeWindows1252Xp): a letter the code page does not have is a '?' and a warning. None, with a warning, for a
-// text that is not UTF-8.
-[[nodiscard]] std::optional<std::string> Windows1252Of(const Rml::Element& element, const Rml::String& utf8);
-
 // The element's `src` as the art `blend` draws (GuiTextures): premultiplied for Premultiplied, straight for the
 // others. An empty texture without `src`; none at all, with a warning, for a `src` with the straight: prefix, which
 // the element refuses: it draws nothing, as for art that did not load.

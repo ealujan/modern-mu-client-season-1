@@ -17,6 +17,7 @@
 #include "support/FakeClock.h"
 #include "support/FakeTextureStore.h"
 #include "support/GoldenDir.h"
+#include "support/LetterCount.h"
 #include "support/RecordingSink.h"
 
 #include <glm/ext/vector_float2.hpp>
@@ -115,7 +116,7 @@ public:
 
     [[nodiscard]] Render::Text::TextExtent Measure(FontKind font, std::string_view text) const override
     {
-        return {static_cast<int>(text.size()) * Letter, Render::Text::FontHeightFor(font, m_layout)};
+        return {Tests::LetterCount(text) * Letter, Render::Text::FontHeightFor(font, m_layout)};
     }
 
     void DrawInk(FontKind /*font*/, std::string_view text, int /*firstColumn*/,

@@ -2423,7 +2423,7 @@ void LoginScene::DrawTheMessages(Render::Frame::SceneCanvas& canvas, Kernel::Hud
                                 : Ui::Point{};
     const ScopedMessagePorts documents(m_context.world->States().chat, m_messages.get(), canvas);
     Chat::DrawTheMessages(*m_context.world, m_context.world->States().chat, hud, layout.Transform(Render::Canvas::Left),
-                          canvas.text, mouse, false);
+                          canvas.measure, mouse, false);
 }
 
 // The two texts meet at the middle, on the center canvas; the version, at the left edge, on the left one. The two rest

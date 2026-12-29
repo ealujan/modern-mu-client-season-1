@@ -15,8 +15,6 @@
 
 #include <array>
 #include <cstddef>
-#include <optional>
-#include <string>
 
 // season1's <mu-button src="Data/Interface/b_connect.tga" frame="0" state="normal" label="Conectar" colors="..."
 // mode="alpha" tint="r g b a" canvas="...">: a button of the new UI as Ui::Button draws it (0x63c330 and 0x63c710), at
@@ -69,8 +67,7 @@ private:
     // The state's index in the order of `colors`.
     std::size_t m_state = 0;
     std::array<Render::PackedColor, StateCount> m_colors{};
-    // In Windows-1252; none if the attribute is not UTF-8.
-    std::optional<std::string> m_label{std::string()};
+    Rml::String m_label;
     Render::Color m_tint{};
     Render::SpriteBatch m_imageBatch;
     BatchGeometry m_imageGeometry;

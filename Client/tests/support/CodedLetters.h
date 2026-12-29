@@ -1,20 +1,26 @@
 #pragma once
 
 #include "Core/Expected.h"
+#include "Core/Utf8.h"
+#include "Core/Windows1252BestFit.h"
 #include "Data/Textures/Texture.h"
 #include "Render/ScreenLayout.h"
 #include "Render/Text/FontSet.h"
 #include "Render/Text/IGlyphRasterizer.h"
 #include "Render/Text/TextBox.h"
+#include "support/LetterCount.h"
 
 #include <algorithm>
 #include <cstddef>
+#include <cstdint>
 #include <memory>
+#include <optional>
 #include <string>
 #include <string_view>
 
 // Letters a test can read back from a text's texture (bar Task 7): the fake rasterizer's measures (6 columns a letter,
-// 13 rows), and in each letter's first column a mark in row 0 and its byte's bits, the lowest first, in rows 1 to 8.
+// 13 rows), and in each letter's first column a mark in row 0 and the bits of its Windows-1252 byte, the lowest first,
+// in rows 1 to 8.
 // The GUI draws its texts (a help's, say) into its own textures, which a test reads with DecodedText.
 namespace Client::Tests
 {
@@ -32,19 +38,20 @@ public:
     [[nodiscard]] Render::Text::TextExtent Measure(Render::Text::FontKind /*font*/,
                                                    std::string_view text) const override
     {
-        return {static_cast<int>(text.size()) * m_letterWidth, Height};
+        return {LetterCount(text) * m_letterWidth, Height};
     }
 
     void DrawInk(Render::Text::FontKind /*font*/, std::string_view text, int firstColumn,
                  Render::Text::InkMask ink) const override
     {
         const int rows = static_cast<int>(ink.size()) / Render::Text::TextBoxWidth;
-        for (std::size_t letter = 0; letter < text.size(); ++letter)
+        int column = -firstColumn - m_letterWidth;
+        for (std::size_t offset = 0; offset < text.size();)
         {
-            const int column = static_cast<int>(letter) * m_letterWidth - firstColumn;
+            column += m_letterWidth;
+            const std::uint8_t byte = ByteOf(text, offset);
             if (column < 0 || column >= Render::Text::TextBoxWidth)
                 continue;
-            const auto byte = static_cast<unsigned char>(text[letter]);
             for (int row = 0; row <= BitCount && row < rows; ++row)
             {
                 if (row == 0 || ((byte >> (row - 1)) & 1u) != 0)
@@ -54,6 +61,20 @@ public:
     }
 
 private:
+    // The Windows-1252 byte of the letter at `offset`, and `offset` after it. A byte that is not UTF-8 is the game's
+    // own, from a ported drawing: the same letter in both drawings is the same mark.
+    [[nodiscard]] static std::uint8_t ByteOf(std::string_view text, std::size_t& offset)
+    {
+        const std::size_t start = offset;
+        if (const std::optional<char32_t> codePoint = Core::ReadUtf8CodePoint(text, offset))
+        {
+            constexpr char32_t LastCodeUnit = 0xffff;
+            return *codePoint <= LastCodeUnit ? Core::Windows1252XpCodeUnit(static_cast<char16_t>(*codePoint)) : '?';
+        }
+        static_cast<void>(Core::NextUtf8CodePoint(text, offset));
+        return static_cast<std::uint8_t>(text[start]);
+    }
+
     int m_letterWidth;
 };
 

@@ -95,7 +95,7 @@ void MuText::OnAttributeChange(const Rml::ElementAttributes& changed)
     Rml::Element::OnAttributeChange(changed);
     if (Changed(changed, "text"))
     {
-        m_text = Windows1252Of(*this, GetAttribute<Rml::String>("text", ""));
+        m_text = GetAttribute<Rml::String>("text", "");
     }
     if (Changed(changed, "cache"))
     {
@@ -160,7 +160,7 @@ void MuText::OnPropertyChange(const Rml::PropertyIdSet& changed)
 void MuText::OnRender()
 {
     const GuiContext* context = GuiContextOf(*this);
-    if (context == nullptr || !m_text.has_value())
+    if (context == nullptr)
     {
         return;
     }
@@ -217,9 +217,9 @@ void MuText::DrawLabelled(Render::Frame::TextCacheDrawer& drawer, const GuiConte
     const bool inPixels = InAreaPixels(context);
     const int pixelLeft = inPixels ? left : static_cast<int>(Render::ScaleX(static_cast<float>(left), area));
     const int boxPixels = m_boxIsArea ? area.width : static_cast<int>(m_box);
-    const Render::Text::TextExtent extent = drawer.Measure(m_style.font, *m_text);
+    const Render::Text::TextExtent extent = drawer.Measure(m_style.font, m_text);
     const int x = Render::Text::DesignX(pixelLeft + (boxPixels - extent.width) / 2, area);
-    drawer.Draw(x, inPixels ? Render::Text::DesignY(top, area) : top, *m_text, m_style);
+    drawer.Draw(x, inPixels ? Render::Text::DesignY(top, area) : top, m_text, m_style);
 }
 
 int MuText::BoxPixels(std::uint32_t columns, bool inPixels) const
@@ -240,14 +240,15 @@ void MuText::DrawBoxedLine(Render::Frame::TextCacheDrawer& drawer, int x, int y,
     }
     const Render::Text::BoxShape shape{
         .width = m_boxed->width, .rows = m_boxed->rows, .prefixColumns = m_prefixColumns, .prefixColor = m_prefixColor};
-    drawer.DrawBoxed(x, y, *m_text, m_style, shape, m_clampY);
+    drawer.DrawBoxed(x, y, m_text, m_style, shape, m_clampY);
 }
 
 void MuText::DrawFromTheLeft(Render::Frame::TextCacheDrawer& drawer, int x, int y, int boxPixels)
 {
     // The cx of GetTextExtentPoint32A in 0x467060: an empty text measures "0" (0x4670ba..0x4670d0).
-    const int measured = drawer.Measure(m_style.font, m_text->empty() ? std::string_view("0") : *m_text).width;
-    drawer.DrawColumns(x, y, *m_text, m_style, boxPixels < measured ? measured - boxPixels : 0, boxPixels);
+    const int measured =
+        drawer.Measure(m_style.font, m_text.empty() ? std::string_view("0") : std::string_view(m_text)).width;
+    drawer.DrawColumns(x, y, m_text, m_style, boxPixels < measured ? measured - boxPixels : 0, boxPixels);
 }
 
 void MuText::DrawPlaced(Render::Frame::TextCacheDrawer& drawer, int x, int y, bool inPixels)
@@ -256,23 +257,23 @@ void MuText::DrawPlaced(Render::Frame::TextCacheDrawer& drawer, int x, int y, bo
     if (m_clipLeft.has_value())
     {
         // 0x467060's mode 6 from the element's left: the text shifts −x columns and shows cx + x of them.
-        const int columns = drawer.Measure(m_style.font, *m_text).width + *m_clipLeft;
-        if (columns > 0 && !m_text->empty())
+        const int columns = drawer.Measure(m_style.font, m_text).width + *m_clipLeft;
+        if (columns > 0 && !m_text.empty())
         {
-            drawer.DrawColumns(x, y, *m_text, m_style, -*m_clipLeft, columns);
+            drawer.DrawColumns(x, y, m_text, m_style, -*m_clipLeft, columns);
         }
         return;
     }
     if (m_columns.has_value())
     {
-        drawer.DrawColumns(x, y, *m_text, m_style, m_columns->first, m_columns->width);
+        drawer.DrawColumns(x, y, m_text, m_style, m_columns->first, m_columns->width);
         return;
     }
     if (m_box != 0)
     {
         const Render::Text::CenteredInBox placed =
-            Render::Text::CenterInBox(drawer, m_style.font, *m_text, BoxPixels(m_box, inPixels));
-        drawer.DrawColumns(x, y, *m_text, m_style, -placed.textColumn, placed.width);
+            Render::Text::CenterInBox(drawer, m_style.font, m_text, BoxPixels(m_box, inPixels));
+        drawer.DrawColumns(x, y, m_text, m_style, -placed.textColumn, placed.width);
         return;
     }
     if (m_leftBox != 0)
@@ -282,15 +283,15 @@ void MuText::DrawPlaced(Render::Frame::TextCacheDrawer& drawer, int x, int y, bo
     }
     if (m_ended)
     {
-        drawer.Draw(Render::Text::EndingAt(x, drawer.Measure(m_style.font, *m_text), area), y, *m_text, m_style);
+        drawer.Draw(Render::Text::EndingAt(x, drawer.Measure(m_style.font, m_text), area), y, m_text, m_style);
         return;
     }
     if (m_centered)
     {
-        drawer.Draw(Render::Text::CenteredAt(x, drawer.Measure(m_style.font, *m_text), area), y, *m_text, m_style);
+        drawer.Draw(Render::Text::CenteredAt(x, drawer.Measure(m_style.font, m_text), area), y, m_text, m_style);
         return;
     }
-    drawer.Draw(x, y, *m_text, m_style);
+    drawer.Draw(x, y, m_text, m_style);
 }
 
 bool MuText::DrawInLetters(const GuiContext& context, Render::GuiBlend blend)
@@ -332,10 +333,10 @@ bool MuText::DrawInLetters(const GuiContext& context, Render::GuiBlend blend)
     }
     const LetteredText shown{.pixelsPerEm = pixelsPerEm,
                              .style = m_style,
-                             .text = *m_text,
+                             .text = m_text,
                              .firstColumn = placed.firstColumn,
                              .columns = placed.columns,
-                             .rows = letters->Measure(m_style.font, *m_text).height,
+                             .rows = letters->Measure(m_style.font, m_text).height,
                              .blend = blend};
     const Rml::Texture texture = m_letters.TextureOf(*render, season1.Render(), *letters, shown);
     m_batch.Begin(drawn.screen);
@@ -357,17 +358,18 @@ MuText::LetteredColumns MuText::ColumnsAt(const Render::Text::IGlyphRasterizer& 
         return {.firstColumn = m_columns->first, .columns = m_columns->width, .left = x};
     if (m_box != 0)
     {
-        const Render::Text::CenteredInBox placed = Render::Text::CenterInBox(letters, m_style.font, *m_text, boxPixels);
+        const Render::Text::CenteredInBox placed = Render::Text::CenterInBox(letters, m_style.font, m_text, boxPixels);
         return {.firstColumn = -placed.textColumn, .columns = placed.width, .left = x};
     }
     if (m_leftBox != 0)
     {
-        const int measured = letters.Measure(m_style.font, m_text->empty() ? std::string_view("0") : *m_text).width;
+        const int measured =
+            letters.Measure(m_style.font, m_text.empty() ? std::string_view("0") : std::string_view(m_text)).width;
         return {.firstColumn = leftBoxPixels < measured ? measured - leftBoxPixels : 0,
                 .columns = leftBoxPixels,
                 .left = x};
     }
-    const int width = letters.Measure(m_style.font, *m_text).width;
+    const int width = letters.Measure(m_style.font, m_text).width;
     if (m_ended)
         return {.firstColumn = 0, .columns = width, .left = x - width};
     return {.firstColumn = 0, .columns = width, .left = m_centered ? x - width / 2.0 : x};

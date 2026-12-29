@@ -3,12 +3,14 @@
 #include "Render/Text/FontSet.h"
 #include "Render/Text/IGlyphRasterizer.h"
 #include "Render/Text/TextBox.h"
+#include "support/LetterCount.h"
 
 #include <cstddef>
 #include <string_view>
 
-// Each byte is a letter `letterWidth` columns wide and the cell is `height` rows, in all four fonts. Each letter's ink
-// is the 3 × 4 block at its cell's top left, so a test knows which pixel has a letter. Counts calls, for the cache.
+// Each code point is a letter `letterWidth` columns wide and the cell is `height` rows, in all four fonts. Each
+// letter's ink is the 3 × 4 block at its cell's top left, so a test knows which pixel has a letter. Counts calls, for
+// the cache.
 namespace Client::Tests
 {
 class FakeGlyphRasterizer final : public Render::Text::IGlyphRasterizer
@@ -23,7 +25,7 @@ public:
                                                    std::string_view text) const override
     {
         ++measureCalls;
-        return {static_cast<int>(text.size()) * m_letterWidth, m_height};
+        return {LetterCount(text) * m_letterWidth, m_height};
     }
 
     void DrawInk(Render::Text::FontKind /*font*/, std::string_view text, int firstColumn,
@@ -31,9 +33,10 @@ public:
     {
         ++drawCalls;
         const int rows = static_cast<int>(ink.size()) / Render::Text::TextBoxWidth;
-        for (std::size_t letter = 0; letter < text.size(); ++letter)
+        const int letters = LetterCount(text);
+        for (int letter = 0; letter < letters; ++letter)
         {
-            const int left = static_cast<int>(letter) * m_letterWidth - firstColumn;
+            const int left = letter * m_letterWidth - firstColumn;
             for (int row = 0; row < InkHeight && row < m_height && row < rows; ++row)
             {
                 for (int column = left; column < left + InkWidth; ++column)

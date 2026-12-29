@@ -9,6 +9,7 @@
 #include "Render/SpriteBatch.h"
 #include "Render/Text/IGlyphRasterizer.h"
 #include "Render/Text/TextCache.h"
+#include "Render/Text/Windows1252Measure.h"
 #include "Render/Frame/ITextDrawer.h"
 #include "Render/Frame/TextCacheDrawer.h"
 
@@ -44,6 +45,8 @@ public:
     void FollowScreenLayout(Core::PixelSize screen);
 
     ITextDrawer& Drawer();
+    // What the game measures its texts with, in the canvas and outside the frame.
+    [[nodiscard]] const Render::Text::ITextMeasure& GameMeasure() const;
 
 private:
     SceneText(Render::ITextureStore& store, Render::SpriteBatch& batch, RasterizerFactory fonts,
@@ -58,5 +61,6 @@ private:
     std::optional<Render::ScreenLayout> m_failedLayout;
     Render::Text::TextCache m_cache;
     TextCacheDrawer m_drawer;
+    Render::Text::Windows1252Measure m_gameMeasure{m_drawer};
 };
 } // namespace Client::Render::Frame

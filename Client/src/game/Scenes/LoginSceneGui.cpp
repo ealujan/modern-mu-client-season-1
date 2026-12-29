@@ -74,7 +74,7 @@ void LoginScene::DrawTheTextsOn(Render::Frame::SceneCanvas& canvas)
     if (m_documents == nullptr)
         return;
     const Render::CanvasTransform center = Render::ScreenLayout::For(canvas.screen).Transform(Render::Canvas::Center);
-    m_documents->texts->Show(TextsView(canvas.text, canvas.screen), center);
+    m_documents->texts->Show(TextsView(canvas.measure, canvas.screen), center);
     canvas.flushSprites();
     m_documents->texts->Draw(center, canvas.gui);
     canvas.flushGui();
@@ -87,7 +87,7 @@ Ui::OldWindowDrawContext LoginContext(Render::Frame::SceneCanvas& canvas, Kernel
                                       const Input::InputState* input)
 {
     return Ui::OldWindowDrawContext{.screen = canvas.screen,
-                                    .measure = canvas.text,
+                                    .measure = canvas.measure,
                                     .dcFont = hud.dcFont,
                                     .textColors = hud.textColors,
                                     .arrowHeld = input != nullptr && Ui::AnArrowIsDown(*input)};

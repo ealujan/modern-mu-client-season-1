@@ -180,7 +180,7 @@ void CharacterSelectScene::DrawTheCreateWindow(Render::Frame::SceneCanvas& canva
     FrontEnd::CreateView view;
     {
         const Render::CanvasScope center(canvas.sprites, windows);
-        view = m_create.View(canvas.text, windows.area);
+        view = m_create.View(canvas.measure, windows.area);
     }
     m_documents->create->Show(view, windows);
     DrawThePreview(canvas, windows);

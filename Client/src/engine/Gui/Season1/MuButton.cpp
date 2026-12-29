@@ -72,7 +72,7 @@ void MuButton::OnAttributeChange(const Rml::ElementAttributes& changed)
     }
     if (Changed(changed, "label"))
     {
-        m_label = Windows1252Of(*this, GetAttribute<Rml::String>("label", ""));
+        m_label = GetAttribute<Rml::String>("label", "");
     }
     if (Changed(changed, "tint"))
     {
@@ -179,7 +179,7 @@ void MuButton::DrawLabel(const GuiContext& context, const Render::CanvasTransfor
                          Render::GuiBlend blend)
 {
     Season1Services& season1 = context.Season1();
-    if (!m_label.has_value() || m_label->empty())
+    if (m_label.empty())
     {
         return;
     }
@@ -196,11 +196,11 @@ void MuButton::DrawLabel(const GuiContext& context, const Render::CanvasTransfor
     // 0x63c710: the area the canvas lays its pixels out on is the screen the label is placed by.
     const Core::PixelSize area = m_labelBatch.Screen();
     Render::Frame::TextCacheDrawer& drawer = m_drawer.On(*cache, m_labelBatch, season1);
-    const Render::Text::TextExtent extent = drawer.Measure(LabelFont, *m_label);
+    const Render::Text::TextExtent extent = drawer.Measure(LabelFont, m_label);
     // 0x63c7bf..0x63c7c9: the box as wide as the button, the text centred in it, cut on both sides if it is wider.
     const Render::Text::CenteredInBox placed = Render::Text::CenterInBox(box.width, extent.width);
     const int top = Render::ButtonLabelTop(box.y, box.height, extent.height, IsPressed(), area);
-    drawer.DrawColumns(Render::Text::DesignX(box.x, area), top, *m_label,
+    drawer.DrawColumns(Render::Text::DesignX(box.x, area), top, m_label,
                        Render::Text::TextStyle{LabelFont, Render::Text::TextColors{.text = m_colors[m_state]}},
                        -placed.textColumn, placed.width);
     m_labelGeometry.Render(*this, m_labelBatch.Vertices(), m_labelBatch.Commands(), context.Canvas(), blend);

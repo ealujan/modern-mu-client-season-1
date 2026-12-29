@@ -32,14 +32,14 @@ void MuHelp::OnAttributeChange(const Rml::ElementAttributes& changed)
     Rml::Element::OnAttributeChange(changed);
     if (Changed(changed, "text"))
     {
-        m_text = Windows1252Of(*this, GetAttribute<Rml::String>("text", ""));
+        m_text = GetAttribute<Rml::String>("text", "");
     }
 }
 
 void MuHelp::OnRender()
 {
     const GuiContext* context = GuiContextOf(*this);
-    if (context == nullptr || !m_text.has_value())
+    if (context == nullptr)
     {
         return;
     }
@@ -63,13 +63,13 @@ void MuHelp::OnRender()
 void MuHelp::Draw(Render::Frame::TextCacheDrawer& drawer, int x, int y)
 {
     // 0x554346..0x55437a: the text's size in the normal font, in pixels over the screen's ratios.
-    const Render::Text::TextExtent extent = drawer.Measure(Render::Text::FontKind::Normal, *m_text);
+    const Render::Text::TextExtent extent = drawer.Measure(Render::Text::FontKind::Normal, m_text);
     const Core::PixelSize screen = m_batch.Screen();
     Render::DrawHelpBox(m_batch, x, y, static_cast<double>(extent.width) / static_cast<double>(Render::RatioX(screen)),
                         static_cast<double>(extent.height) / static_cast<double>(Render::RatioY(screen)));
     m_batch.SetColor(Render::Color{});
     m_batch.EnableTexture();
     // 0x55450f..0x554523: white on a transparent background.
-    drawer.Draw(x, y, *m_text, Render::Text::TextStyle{.font = Render::Text::FontKind::Normal, .colors = {}});
+    drawer.Draw(x, y, m_text, Render::Text::TextStyle{.font = Render::Text::FontKind::Normal, .colors = {}});
 }
 } // namespace Client::Gui

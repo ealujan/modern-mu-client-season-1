@@ -16,6 +16,7 @@
 #include "Render/Text/FontSet.h"
 #include "Render/Text/IGlyphRasterizer.h"
 #include "Render/Text/TextCache.h"
+#include "Render/Text/Windows1252Measure.h"
 #include "Render/Text/TextStyle.h"
 #include "Tables/GameData.h"
 #include "Ui/FriendModel.h"
@@ -96,7 +97,9 @@ public:
     Render::Frame::TextCacheDrawer text{cache, sprites, log};
     const Tables::GameData& data;
     Ui::OldWindowTexts texts;
-    Ui::OldWindowMeasure measure{.measure = text, .dcFont = Render::Text::FontKind::Normal, .screen = screen};
+    // The game's text is Windows-1252, as in the app: an accented letter of these UTF-8 names is two of its letters.
+    Render::Text::Windows1252Measure gameMeasure{text};
+    Ui::OldWindowMeasure measure{.measure = gameMeasure, .dcFont = Render::Text::FontKind::Normal, .screen = screen};
 
     // The DC as the frame before left it, so that what a window inherits shows in the recording.
     Render::Text::FontKind dcFont = Render::Text::FontKind::Bold;
@@ -679,7 +682,7 @@ template <typename Body> inline void WithTheFriendDraw(FriendScene& scene, Core:
 {
     Ui::OldWindowManager& manager = scene.Manager();
     const Ui::OldWindowDrawContext windowContext{.screen = screen,
-                                                 .measure = scene.text,
+                                                 .measure = scene.gameMeasure,
                                                  .dcFont = scene.dcFont,
                                                  .textColors = scene.colors,
                                                  .arrowHeld = scene.arrowHeld};

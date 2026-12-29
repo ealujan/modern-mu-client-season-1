@@ -3,8 +3,9 @@
 #include "Core/ErrorText.h"
 #include "Core/Expected.h"
 #include "Core/PathText.h"
-#include "Core/Windows1252.h"
+#include "Core/Utf8.h"
 #include "Render/ScreenLayout.h"
+#include "Render/Text/FallbackFaces.h"
 #include "Render/Text/FontSet.h"
 #include "Render/Text/IGlyphRasterizer.h"
 #include "Render/Text/TextBox.h"
@@ -30,9 +31,11 @@
 #include <ios>
 #include <memory>
 #include <optional>
+#include <span>
 #include <string>
 #include <string_view>
 #include <system_error>
+#include <unordered_map>
 #include <utility>
 #include <vector>
 
@@ -144,15 +147,37 @@ struct FontSize
 constexpr std::array AllFonts = {FontKind::Normal, FontKind::Bold, FontKind::BigBold, FontKind::OtherFace12,
                                  FontKind::Credits};
 
-struct Font
+// A face at a font's size.
+struct SizedFace
 {
     FaceHandle face;
+    // Widened one pixel, for a bold font whose face is not one.
+    bool syntheticBold = false;
+};
+
+struct Glyph
+{
+    // None until the letter is asked for.
+    const SizedFace* face = nullptr;
+    FT_UInt index = 0;
+    // Hinted, in pixels: what GetTextExtentPointA adds up.
+    int advance = 0;
+};
+
+// The first code points, which nearly every text is made of, are found without a hash: the ones of Latin-1.
+constexpr std::size_t DirectGlyphs = 256;
+
+struct Font
+{
+    SizedFace main;
     // In pixels; the baseline is measured from the top.
     int height = 0;
     int baseline = 0;
-    bool syntheticBold = false;
-    // Each byte's hinted advance in pixels: what GetTextExtentPointA adds up.
-    std::array<int, 256> advances{};
+    bool bold = false;
+    // Opened when `main` first lacks a letter, which in most games is never.
+    std::optional<std::vector<SizedFace>> fallbacks;
+    std::array<Glyph, DirectGlyphs> direct{};
+    std::unordered_map<char32_t, Glyph> others;
 };
 } // namespace
 
@@ -168,23 +193,36 @@ struct FreeTypeRasterizer::State
     // reverse).
     std::vector<FT_Byte> regularBytes;
     std::vector<FT_Byte> boldBytes;
+    std::shared_ptr<const FallbackFaces> fallbacks;
     LibraryHandle library;
-    std::array<Font, 5> fonts;
+    std::array<Font, AllFonts.size()> fonts;
+
+    // The letter's glyph in the font, found the first time it is asked for.
+    [[nodiscard]] const Glyph& GlyphOf(Font& font, char32_t codePoint) const
+    {
+        Glyph& glyph = codePoint < DirectGlyphs ? font.direct[codePoint] : font.others[codePoint];
+        if (glyph.face == nullptr)
+        {
+            glyph = Find(font, codePoint);
+        }
+        return glyph;
+    }
+
+    [[nodiscard]] Glyph Find(Font& font, char32_t codePoint) const;
 };
 
 namespace
 {
-// The glyph for the Windows-1252 byte, with the synthetic bold if needed. Returns FreeType's error, or 0.
-FT_Error LoadGlyph(const Font& font, unsigned char byte)
+// The glyph in its face's slot, with the synthetic bold if needed. Returns FreeType's error, or 0.
+FT_Error LoadGlyph(const SizedFace& sized, FT_UInt index)
 {
-    const FT_ULong codePoint = static_cast<FT_ULong>(Core::Windows1252CodePoint(byte));
-    const FT_Error error = FT_Load_Char(font.face.get(), codePoint, LoadFlags);
+    const FT_Error error = FT_Load_Glyph(sized.face.get(), index, LoadFlags);
     if (error != 0)
     {
         return error;
     }
-    FT_GlyphSlot slot = font.face->glyph;
-    if (font.syntheticBold && slot->format == FT_GLYPH_FORMAT_OUTLINE)
+    FT_GlyphSlot slot = sized.face->glyph;
+    if (sized.syntheticBold && slot->format == FT_GLYPH_FORMAT_OUTLINE)
     {
         // Widens the outline one pixel to the right (the left edge stays). An outline without area (some fonts'
         // underscore, which hinting flattens to a line) has no orientation and FT_Outline_EmboldenXY rejects it: the
@@ -207,29 +245,34 @@ int AdvanceInPixels(FT_GlyphSlot slot)
     return static_cast<int>((slot->advance.x + OnePixel / 2) / OnePixel);
 }
 
+// `scale` brings font units to 26.6 pixels, in 16.16.
+FT_Error RequestScale(FT_Face face, FT_Fixed scale)
+{
+    FT_Size_RequestRec request{};
+    request.type = FT_SIZE_REQUEST_TYPE_SCALES;
+    request.width = scale;
+    request.height = scale;
+    return FT_Request_Size(face, &request);
+}
+
 // The face scaled so that `size.pixels` is its cell (ascent plus descent), as CreateFontA with a positive height, or
 // its em; and the cell's height and baseline in pixels.
 Core::Expected<void, std::string> Scale(Font& font, FontSize size, const std::string& name)
 {
-    const CellMetrics cell = CellOf(font.face.get());
+    const FT_Face face = font.main.face.get();
+    const CellMetrics cell = CellOf(face);
     const FT_Long cellUnits = cell.ascent + cell.descent;
     if (cellUnits <= 0)
     {
         return Unexpected(std::format("la fuente {} no dice el alto de su celda", name));
     }
-    const auto emUnits = static_cast<FT_Long>(font.face->units_per_EM);
+    const auto emUnits = static_cast<FT_Long>(face->units_per_EM);
     if (size.ofTheEm && emUnits <= 0)
     {
         return Unexpected(std::format("the font {} does not say its em", name));
     }
-    // FT_SIZE_REQUEST_TYPE_SCALES: font units to 26.6 pixels, in 16.16.
     const FT_Fixed scale = FT_DivFix(static_cast<FT_Long>(size.pixels) * OnePixel, size.ofTheEm ? emUnits : cellUnits);
-    FT_Size_RequestRec request{};
-    request.type = FT_SIZE_REQUEST_TYPE_SCALES;
-    request.width = scale;
-    request.height = scale;
-    const FT_Error error = FT_Request_Size(font.face.get(), &request);
-    if (error != 0)
+    if (const FT_Error error = RequestScale(face, scale); error != 0)
     {
         return Unexpected(std::format("la fuente {} no toma el alto {}: {}", name, size.pixels, FreeTypeError(error)));
     }
@@ -242,13 +285,11 @@ Core::Expected<void, std::string> Scale(Font& font, FontSize size, const std::st
     return {};
 }
 
-// The font's face at its size, with the advances of the 256 bytes. Error if a glyph does not load or the font gives no
-// one-bit letters.
-Core::Expected<void, std::string> SetUp(Font& font, FontSize size, bool syntheticBold, const std::string& name)
+// The font's face at its size. Error if the font gives no one-bit letters.
+Core::Expected<void, std::string> SetUp(Font& font, FontSize size, const std::string& name)
 {
-    font.syntheticBold = syntheticBold;
-
-    FT_Error error = FT_Select_Charmap(font.face.get(), FT_ENCODING_UNICODE);
+    const FT_Face face = font.main.face.get();
+    FT_Error error = FT_Select_Charmap(face, FT_ENCODING_UNICODE);
     if (error != 0)
     {
         return Unexpected(std::format("la fuente {} no tiene un mapa Unicode: {}", name, FreeTypeError(error)));
@@ -258,28 +299,17 @@ Core::Expected<void, std::string> SetUp(Font& font, FontSize size, bool syntheti
         return Unexpected(scaled.Error());
     }
 
-    for (std::size_t byte = 0; byte < font.advances.size(); ++byte)
-    {
-        error = LoadGlyph(font, static_cast<unsigned char>(byte));
-        if (error != 0)
-        {
-            return Unexpected(
-                std::format("la fuente {} no carga la letra {:#04x}: {}", name, byte, FreeTypeError(error)));
-        }
-        font.advances[byte] = AdvanceInPixels(font.face->glyph);
-    }
-
     // A test glyph must come out in one bit.
-    error = LoadGlyph(font, static_cast<unsigned char>('A'));
+    error = LoadGlyph(font.main, FT_Get_Char_Index(face, 'A'));
     if (error == 0)
     {
-        error = FT_Render_Glyph(font.face->glyph, FT_RENDER_MODE_MONO);
+        error = FT_Render_Glyph(face->glyph, FT_RENDER_MODE_MONO);
     }
     if (error != 0)
     {
         return Unexpected(std::format("la fuente {} no dibuja: {}", name, FreeTypeError(error)));
     }
-    if (font.face->glyph->bitmap.pixel_mode != FT_PIXEL_MODE_MONO)
+    if (face->glyph->bitmap.pixel_mode != FT_PIXEL_MODE_MONO)
     {
         return Unexpected(std::format("la fuente {} no da letras de un bit", name));
     }
@@ -288,7 +318,7 @@ Core::Expected<void, std::string> SetUp(Font& font, FontSize size, bool syntheti
 
 // The file's first face (0, also in a TTC collection). The bytes must outlive it (FT_New_Memory_Face does not copy
 // them).
-Core::Expected<FaceHandle, std::string> OpenFace(FT_Library library, const std::vector<FT_Byte>& bytes,
+Core::Expected<FaceHandle, std::string> OpenFace(FT_Library library, std::span<const FT_Byte> bytes,
                                                  const std::string& name)
 {
     FT_Face face = nullptr;
@@ -298,6 +328,67 @@ Core::Expected<FaceHandle, std::string> OpenFace(FT_Library library, const std::
         return Unexpected(std::format("FreeType no abre la fuente {}: {}", name, FreeTypeError(error)));
     }
     return FaceHandle(face);
+}
+
+// The fallback at the font's pixels per em, so that its letters are as big as the ones beside them; no face if FreeType
+// does not take it.
+SizedFace OpenFallback(FT_Library library, const Font& font, const FallbackFace& fallback)
+{
+    const std::span bytes(reinterpret_cast<const FT_Byte*>(fallback.file.data()), fallback.file.size());
+    auto opened = OpenFace(library, bytes, {});
+    if (!opened.HasValue())
+    {
+        return {};
+    }
+    SizedFace sized{.face = std::move(opened).Value(), .syntheticBold = font.bold && !fallback.bold};
+    const FT_Face main = font.main.face.get();
+    const FT_Face face = sized.face.get();
+    if (face->units_per_EM == 0 || FT_Select_Charmap(face, FT_ENCODING_UNICODE) != 0 ||
+        RequestScale(face, FT_MulDiv(main->size->metrics.y_scale, main->units_per_EM, face->units_per_EM)) != 0)
+    {
+        return {};
+    }
+    return sized;
+}
+
+// The faces the font looks for a letter in after its own: a bold font's are the bold ones and then the others.
+std::vector<SizedFace> OpenFallbacks(FT_Library library, const Font& font, const FallbackFaces& fallbacks)
+{
+    std::vector<SizedFace> faces;
+    for (const bool bold : {true, false})
+    {
+        for (const FallbackFace& fallback : fallbacks)
+        {
+            if (fallback.bold != bold || (bold && !font.bold))
+            {
+                continue;
+            }
+            if (SizedFace face = OpenFallback(library, font, fallback); face.face != nullptr)
+            {
+                faces.push_back(std::move(face));
+            }
+        }
+    }
+    return faces;
+}
+
+// FreeType with the v35 interpreter (FreeTypeRasterizer.h), which is set before the faces open.
+Core::Expected<LibraryHandle, std::string> OpenLibrary()
+{
+    FT_Library opened = nullptr;
+    FT_Error error = FT_Init_FreeType(&opened);
+    if (error != 0)
+    {
+        return Unexpected(std::format("FreeType no arranca: {}", FreeTypeError(error)));
+    }
+    LibraryHandle library(opened);
+    FT_UInt interpreter = TT_INTERPRETER_VERSION_35;
+    error = FT_Property_Set(opened, "truetype", "interpreter-version", &interpreter);
+    if (error != 0)
+    {
+        return Unexpected(std::format("FreeType no tiene el intérprete v35: {}", FreeTypeError(error)));
+    }
+    return library;
 }
 
 // Bitmap rows top to bottom: with a negative pitch, buffer is the bottom row (ftimage.h) and adding pitch still goes
@@ -342,36 +433,63 @@ void CopyGlyph(const FT_Bitmap& bitmap, int left, int top, InkMask ink)
 }
 } // namespace
 
+Glyph FreeTypeRasterizer::State::Find(Font& font, char32_t codePoint) const
+{
+    Glyph glyph{.face = &font.main, .index = FT_Get_Char_Index(font.main.face.get(), codePoint)};
+    if (glyph.index == 0 && fallbacks != nullptr)
+    {
+        if (!font.fallbacks.has_value())
+        {
+            font.fallbacks = OpenFallbacks(library.get(), font, *fallbacks);
+        }
+        for (const SizedFace& face : *font.fallbacks)
+        {
+            if (const FT_UInt index = FT_Get_Char_Index(face.face.get(), codePoint); index != 0)
+            {
+                glyph = {.face = &face, .index = index};
+                break;
+            }
+        }
+    }
+    // One that does not load is nothing, neither drawn nor measured.
+    if (LoadGlyph(*glyph.face, glyph.index) == 0)
+    {
+        glyph.advance = AdvanceInPixels(glyph.face->face->glyph);
+    }
+    return glyph;
+}
+
 FreeTypeRasterizer::FreeTypeRasterizer(std::unique_ptr<State> state) : m_state(std::move(state)) {}
 
 FreeTypeRasterizer::~FreeTypeRasterizer() = default;
 
 Core::Expected<std::unique_ptr<FreeTypeRasterizer>, std::string>
 FreeTypeRasterizer::Open(const std::filesystem::path& regular, const std::optional<std::filesystem::path>& bold,
-                         const ScreenLayout& layout)
+                         const ScreenLayout& layout, std::shared_ptr<const FallbackFaces> fallbacks)
 {
     FontSizes sizes;
     for (const FontKind kind : AllFonts)
     {
         sizes.sizes[static_cast<std::size_t>(kind)] = FontSize{.pixels = FontHeightFor(kind, layout)};
     }
-    return OpenSized(regular, bold, sizes);
+    return OpenSized(regular, bold, sizes, std::move(fallbacks));
 }
 
 Core::Expected<std::unique_ptr<FreeTypeRasterizer>, std::string>
 FreeTypeRasterizer::OpenAtEm(const std::filesystem::path& regular, const std::optional<std::filesystem::path>& bold,
-                             int pixelsPerEm)
+                             int pixelsPerEm, std::shared_ptr<const FallbackFaces> fallbacks)
 {
     FontSizes sizes;
     sizes.sizes.fill(FontSize{.pixels = pixelsPerEm, .ofTheEm = true});
-    return OpenSized(regular, bold, sizes);
+    return OpenSized(regular, bold, sizes, std::move(fallbacks));
 }
 
 Core::Expected<std::unique_ptr<FreeTypeRasterizer>, std::string>
 FreeTypeRasterizer::OpenSized(const std::filesystem::path& regular, const std::optional<std::filesystem::path>& bold,
-                              const FontSizes& sizes)
+                              const FontSizes& sizes, std::shared_ptr<const FallbackFaces> fallbacks)
 {
     auto state = std::make_unique<State>();
+    state->fallbacks = std::move(fallbacks);
     const std::string regularName = Core::PathText(regular);
     const std::string boldName = bold ? Core::PathText(*bold) : regularName;
 
@@ -390,37 +508,26 @@ FreeTypeRasterizer::OpenSized(const std::filesystem::path& regular, const std::o
         }
         state->boldBytes = std::move(boldBytes).Value();
     }
-
-    FT_Library library = nullptr;
-    FT_Error error = FT_Init_FreeType(&library);
-    if (error != 0)
+    auto library = OpenLibrary();
+    if (!library.HasValue())
     {
-        return Unexpected(std::format("FreeType no arranca: {}", FreeTypeError(error)));
+        return Unexpected(library.Error());
     }
-    state->library.reset(library);
-
-    // The v35 interpreter (FreeTypeRasterizer.h), before opening the faces.
-    FT_UInt interpreter = TT_INTERPRETER_VERSION_35;
-    error = FT_Property_Set(library, "truetype", "interpreter-version", &interpreter);
-    if (error != 0)
-    {
-        return Unexpected(std::format("FreeType no tiene el intérprete v35: {}", FreeTypeError(error)));
-    }
+    state->library = std::move(library).Value();
 
     for (const FontKind kind : AllFonts)
     {
         const bool fromBoldFile = bold.has_value() && IsBold(kind);
         const std::string& name = fromBoldFile ? boldName : regularName;
-        auto face = OpenFace(library, fromBoldFile ? state->boldBytes : state->regularBytes, name);
+        auto face = OpenFace(state->library.get(), fromBoldFile ? state->boldBytes : state->regularBytes, name);
         if (!face.HasValue())
         {
             return Unexpected(face.Error());
         }
         Font& font = state->fonts[static_cast<std::size_t>(kind)];
-        font.face = std::move(face).Value();
-        const auto ready =
-            SetUp(font, sizes.sizes[static_cast<std::size_t>(kind)], IsBold(kind) && !fromBoldFile, name);
-        if (!ready.HasValue())
+        font.bold = IsBold(kind);
+        font.main = SizedFace{.face = std::move(face).Value(), .syntheticBold = font.bold && !fromBoldFile};
+        if (const auto ready = SetUp(font, sizes.sizes[static_cast<std::size_t>(kind)], name); !ready.HasValue())
         {
             return Unexpected(ready.Error());
         }
@@ -430,37 +537,37 @@ FreeTypeRasterizer::OpenSized(const std::filesystem::path& regular, const std::o
 
 TextExtent FreeTypeRasterizer::Measure(FontKind font, std::string_view text) const
 {
-    const Font& face = m_state->fonts[static_cast<std::size_t>(font)];
+    Font& measured = m_state->fonts[static_cast<std::size_t>(font)];
     int width = 0;
-    for (const char letter : text)
+    for (std::size_t offset = 0; offset < text.size();)
     {
-        width += face.advances[static_cast<unsigned char>(letter)];
+        width += m_state->GlyphOf(measured, Core::NextUtf8CodePoint(text, offset)).advance;
     }
-    return {width, face.height};
+    return {width, measured.height};
 }
 
 void FreeTypeRasterizer::DrawInk(FontKind font, std::string_view text, int firstColumn, InkMask ink) const
 {
-    const Font& face = m_state->fonts[static_cast<std::size_t>(font)];
+    Font& drawn = m_state->fonts[static_cast<std::size_t>(font)];
     int pen = -firstColumn;
-    for (const char letter : text)
+    for (std::size_t offset = 0; offset < text.size();)
     {
-        const auto byte = static_cast<unsigned char>(letter);
-        // A glyph that does not load or render (Open already loaded them all) gets no ink, and the text goes on with
-        // its advance, as Measure measures it.
-        const FT_GlyphSlot slot = face.face->glyph;
-        if (LoadGlyph(face, byte) == 0 && FT_Render_Glyph(slot, FT_RENDER_MODE_MONO) == 0 &&
+        const Glyph& glyph = m_state->GlyphOf(drawn, Core::NextUtf8CodePoint(text, offset));
+        // A glyph that does not load or render gets no ink, and the text goes on with its advance, as Measure measures
+        // it.
+        const FT_GlyphSlot slot = glyph.face->face->glyph;
+        if (LoadGlyph(*glyph.face, glyph.index) == 0 && FT_Render_Glyph(slot, FT_RENDER_MODE_MONO) == 0 &&
             slot->bitmap.pixel_mode == FT_PIXEL_MODE_MONO)
         {
-            CopyGlyph(slot->bitmap, pen + slot->bitmap_left, face.baseline - slot->bitmap_top, ink);
+            CopyGlyph(slot->bitmap, pen + slot->bitmap_left, drawn.baseline - slot->bitmap_top, ink);
         }
-        pen += face.advances[byte];
+        pen += glyph.advance;
     }
 }
 
 int FreeTypeRasterizer::PixelsPerEm(FontKind font) const
 {
-    return static_cast<int>(m_state->fonts[static_cast<std::size_t>(font)].face->size->metrics.y_ppem);
+    return static_cast<int>(m_state->fonts[static_cast<std::size_t>(font)].main.face->size->metrics.y_ppem);
 }
 
 unsigned FreeTypeRasterizer::InterpreterVersion() const

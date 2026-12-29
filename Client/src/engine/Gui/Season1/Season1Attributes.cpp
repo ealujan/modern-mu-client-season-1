@@ -1,6 +1,5 @@
 #include "Gui/Season1/Season1Attributes.h"
 
-#include "Core/Windows1252BestFit.h"
 #include "Gui/GuiContext.h"
 #include "Gui/GuiTextures.h"
 #include "Gui/Season1/Season1Services.h"
@@ -239,22 +238,6 @@ std::optional<float> NumberAfter(std::string_view text, std::string_view name)
         return std::nullopt;
     }
     return numbers.front();
-}
-
-std::optional<std::string> Windows1252Of(const Rml::Element& element, const Rml::String& utf8)
-{
-    std::optional<std::string> encoded = Core::EncodeWindows1252Xp(utf8);
-    if (!encoded.has_value())
-    {
-        Rml::Log::Message(Rml::Log::LT_WARNING, "%s text is not UTF-8, it is not drawn", element.GetTagName().c_str());
-        return std::nullopt;
-    }
-    // XP's fallback for a letter with neither a byte nor a best fit.
-    if (std::ranges::count(*encoded, '?') > std::ranges::count(utf8, '?'))
-    {
-        WarnAboutAttribute(element, "text", utf8, "a letter Windows-1252 does not have is drawn as '?'");
-    }
-    return encoded;
 }
 
 std::optional<Rml::Texture> ArtOf(const Rml::Element& element, Rml::RenderManager& render, Render::GuiBlend blend)
