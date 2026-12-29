@@ -1,3 +1,4 @@
+#include "Kernel/ShownName.h"
 #include "Guild/GuildWindowTabs.h"
 
 #include "Core/MixedText.h"
@@ -207,7 +208,7 @@ FillTheMemberRow(Ui::GameHudContext& context, const GuildWindowState& window, st
                      : look->status == AssistantStatus ? "asistente"
                                                        : "maestro-de-batalla";
     shown.kind = FillTheRowBand(context, list, row);
-    shown.name = Core::DecodeWindows1252(Kernel::GuildTextOf(member.name));
+    shown.name = Kernel::ShownName(member.name, context.world.Encodings().server);
     if (look)
     {
         // 0x46d300: 0x465950(x, y, text, 0x46, 0, 2, 0, 0x280), centered in a 0x46 box without scaling.
@@ -254,7 +255,7 @@ Core::Expected<GuildUnionRowView, std::string> FillTheUnionRow(Ui::GameHudContex
         return Core::Unexpected(std::format("0x46e101: el gremio {} del héroe cae fuera de la tabla", index));
     else
         creating = guild.table[static_cast<std::size_t>(index)].mark;
-    shown.name = Core::DecodeWindows1252(Kernel::GuildTextOf(element.name));
+    shown.name = Kernel::ShownName(element.name, context.world.Encodings().server);
     // 0x46e1bd: 0x465950 in mode 4 (0x467146): x = _ftol(x − cx / rx), and the text from there.
     const std::string number = Crt::Sprintf("%d", static_cast<std::int32_t>(element.byte0));
     const auto measured = static_cast<double>(context.measure.Measure(context.hud.dcFont, number).width);
@@ -312,13 +313,15 @@ Core::Expected<std::string, std::string> MembersLineOf(Ui::GameHudContext& conte
     return Crt::Sprintf(format.Value(), guild.memberCount);
 }
 
-Core::Expected<std::string_view, std::string> NoticeWriterOf(Ui::GameHudContext& context,
-                                                             const GuildWindowState& window)
+Core::Expected<std::string, std::string> NoticeWriterOf(Ui::GameHudContext& context, const GuildWindowState& window)
 {
     const std::string_view writer = Kernel::GuildTextOf(window.name88);
     if (!writer.empty())
-        return writer;
-    return TextOf(context, NoNoticeNameText, "0x65021c");
+        return Kernel::ShownName(writer, context.world.Encodings().server);
+    auto none = TextOf(context, NoNoticeNameText, "0x65021c");
+    if (!none.HasValue())
+        return Core::Unexpected(std::move(none).Error());
+    return std::string(none.Value());
 }
 
 // 0x650298..0x6502c2: the size (the vtable + 8), the place (0x45a9d0) and the draw of the notice list.
@@ -373,7 +376,8 @@ Core::Expected<void, std::string> FillTheNoticeTab(Ui::GameHudContext& context, 
     auto writer = NoticeWriterOf(context, window);
     if (!writer.HasValue())
         return Core::Unexpected(std::move(writer).Error());
-    view.info[3] = ColumnRun(context, Crt::Sprintf("%s : %s", noticeName.Value(), writer.Value()), box);
+    view.info[3] =
+        ColumnRun(context, Crt::Sprintf("%s : %s", noticeName.Value(), std::string_view(writer.Value())), box);
     auto title = TextOf(context, NoticeTitleText, "0x650277");
     if (!title.HasValue())
         return Core::Unexpected(std::move(title).Error());

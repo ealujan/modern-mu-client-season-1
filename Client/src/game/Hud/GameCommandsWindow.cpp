@@ -695,7 +695,8 @@ Core::Expected<void, std::string> FillTheChosenName(Ui::GameHudContext& context,
     card.shown = true;
     card.left = F32(static_cast<double>(mouse.x) + NameCardOffset);
     card.top = F32(static_cast<double>(mouse.y) + NameCardOffset);
-    const std::string name = Actors::ChatNameOf(context.world.Actors()[static_cast<std::size_t>(chosen)]);
+    const std::string name =
+        Actors::ShownNameOf(context.world.Actors()[static_cast<std::size_t>(chosen)], context.world.Encodings().server);
     context.hud.textColors = CommandsText::ChosenName;
     Ui::WindowDrawing::KeepTheTitleMeasure(context, name);
     bool ready = false;
@@ -709,7 +710,7 @@ Core::Expected<void, std::string> FillTheChosenName(Ui::GameHudContext& context,
     card.kind = ready ? "listo" : "no-listo";
     context.hud.textColors = CommandsText::NextToTheMouse;
     Ui::WindowDrawing::KeepTheMeasure(context, name, 0);
-    view.chosenName = Core::DecodeWindows1252(name);
+    view.chosenName = name;
     card.name = view.chosenName;
     return {};
 }

@@ -78,7 +78,7 @@ Core::Expected<void, std::string> CharacterName(HoverFill& fill, std::int32_t in
     // measures take.
     const Core::PixelSize top = Render::ScreenLayout::For(context.canvas.screen).Transform(Render::Canvas::HudTop).area;
     // Read before it is measured: some of the binary's Korean names have two bytes that are also a letter of UTF-8.
-    const std::string name = Core::DecodeWindows1252(Actors::ChatNameOf(actor));
+    const std::string name = Actors::ShownNameOf(actor, context.world.Encodings().server);
     Ui::NoteHudLine(context.measure, top, context.hud, name);
     fill.view.monster = {.shown = true,
                          .text = name,

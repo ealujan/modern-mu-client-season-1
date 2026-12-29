@@ -485,6 +485,50 @@ TEST_F(MonsterViewportTest, TheTailCopiesTheNameOfTheTable)
     }
 }
 
+// NpcName is read with the data's code page and the actor's name, like any other, with the server's: the tail writes
+// it from one to the other, and with both equal the file's bytes.
+TEST_F(MonsterViewportTest, TheNameOfTheTableGoesFromTheDataEncodingToTheServers)
+{
+    Load(0);
+    auto& names = game->world.States().tables.npcNames;
+    names[4].type = 3;
+    names[4].name = {'\xE9'};
+    const Cell cell = FreeRow();
+    std::array<MonsterRecordBytes, 1> records{
+        {{.key = 0x0123, .typeLow = 3, .x = cell.x, .y = cell.y, .targetX = cell.x, .targetY = cell.y}}};
+    game->world.Encodings().data = Client::Core::TextEncoding::Windows1251;
+    auto applied = Monsters(records);
+    ASSERT_TRUE(applied.HasValue()) << applied.Error();
+    EXPECT_EQ(Client::Monsters::ActorText(Actor(1)), "?");
+
+    game->world.Encodings().server = Client::Core::TextEncoding::Windows1251;
+    records[0].key = 0x0124;
+    applied = Monsters(records);
+    ASSERT_TRUE(applied.HasValue()) << applied.Error();
+    EXPECT_EQ(Client::Monsters::ActorText(Actor(2)), "\xE9");
+    EXPECT_EQ(Client::Monsters::ShownNpcNameOf(names, 3, Client::Core::TextEncoding::Windows1251), "\xD0\xB9");
+}
+
+// Text 485 is UTF-8 and the summon's name is in the server's bytes.
+TEST_F(MonsterViewportTest, TheSummonsTextGoesIntoTheNameInTheServersEncoding)
+{
+    Load(0);
+    const Cell cell = FreeRow();
+    const Client::Tables::TextTable texts = Client::Tests::MakeTextTable({{485, " de \xF1 "}});
+    game->texts = &texts;
+    const std::array<SummonRecordBytes, 1> records{{{.key = 0x0c00,
+                                                     .type = 3,
+                                                     .x = cell.x,
+                                                     .y = cell.y,
+                                                     .targetX = cell.x,
+                                                     .targetY = cell.y,
+                                                     .directionAndPk = 0x10,
+                                                     .owner = "Carpincho"}}};
+    const auto applied = Summons(records);
+    ASSERT_TRUE(applied.HasValue()) << applied.Error();
+    EXPECT_EQ(Client::Monsters::ActorText(Actor(1)), "Carpincho de \xF1 \xb0\xc5\xb9\xcc");
+}
+
 // The three NpcName(Eng).txt names longer than 24 letters: the 0x51416b strcpy goes on through +0x1f2 (76 and 246, with
 // their '\0' in the high byte) and, with the 34 of 231, through the key at +0x1f4 (which 0x512926 already wrote),
 // +0x1f6 and +0x1f7 (which MuRet does not keep), the head at +0x1f8 and +0x1fa..+0x1fb (P-C352). The name of 231 has

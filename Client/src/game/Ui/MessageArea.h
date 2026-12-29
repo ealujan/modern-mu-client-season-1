@@ -1,5 +1,6 @@
 #pragma once
 
+#include "Core/TextCodec.h"
 #include "Core/PixelSize.h"
 #include "GameApi.h"
 #include "Render/Text/FontSet.h"
@@ -137,6 +138,8 @@ struct MessageFillContext
     std::int32_t& textHeight;
     // The world's time base, for the blinks' count of drawn frames (ADR 0030); without it, the original's.
     const Kernel::StepTime* time = nullptr;
+    // [Server] TextEncoding, to read the rows' names with.
+    Core::TextEncoding server = Core::TextEncoding::Windows1252;
 };
 
 // Cuts `text` in two at a space, as MuMain's CutText: the last one up to the half or, without one, the first one after

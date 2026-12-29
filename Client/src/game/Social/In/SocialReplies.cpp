@@ -1,3 +1,4 @@
+#include "Kernel/ShownName.h"
 #include "Social/In/SocialReplies.h"
 
 #include "Tables/ItemCode.h"
@@ -675,7 +676,7 @@ Core::Expected<void, std::string> ApplyDuelStart(const Protocol::Social::DuelSta
     auto format = TextOf(resources, index, "0x4dac90");
     if (!format.HasValue())
         return Core::Unexpected(std::move(format).Error());
-    const std::string rival = NameText(duel.rivalName);
+    const std::string rival = Kernel::ShownName(duel.rivalName, resources.world.Encodings().server);
     if (auto shown = GameMessageText(resources, Crt::Sprintf(format.Value(), std::string_view(rival)), Ui::ErrorMessage,
                                      "0x4dac90");
         !shown.HasValue())
@@ -762,7 +763,8 @@ Core::Expected<void, std::string> ApplyShopNotice(const Protocol::PersonalShop::
             break;
         name.push_back(static_cast<char>(std::to_integer<std::uint8_t>(letter)));
     }
-    const std::string text = Crt::Sprintf(format.Value(), std::string_view(name));
+    const std::string shown = Kernel::ShownName(name, resources.world.Encodings().server);
+    const std::string text = Crt::Sprintf(format.Value(), std::string_view(shown));
     if (Core::LettersIn(text) >= ShopNoticeBufferSize)
         return Core::Unexpected(std::format("0x4e4f93: el texto {} con el nombre no entra en los {} bytes de la pila",
                                             ShopNoticeText, ShopNoticeBufferSize));

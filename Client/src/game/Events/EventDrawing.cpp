@@ -1,3 +1,4 @@
+#include "Kernel/ShownName.h"
 #include "Events/EventDrawing.h"
 
 #include "Actors/ActorName.h"
@@ -209,7 +210,7 @@ Result FillTheDevilSquareRanking(BoxText& box, const EventMapObject& event)
     AddLine(box, RankingTitleLeft, 0x46, title.Value());
     // 0x40be3a..0x40be6e: wsprintfA with the hero's name (+0x1d9 of [0x743a170]).
     const Kernel::ActorState& hero = box.context.world.Hero();
-    const std::string heroName = Actors::ChatNameOf(hero);
+    const std::string heroName = Actors::ShownNameOf(hero, box.context.world.Encodings().server);
     const std::array<Crt::FormatArgument, 1> nameArguments{Crt::StringArgument{.text = heroName}};
     auto honor =
         FormattedTextInBuffer(box.context, Wsprintf, RankingHonorText, nameArguments, CastleTextBuffer, "0x40be5c");
@@ -247,7 +248,8 @@ Result FillTheDevilSquareRanking(BoxText& box, const EventMapObject& event)
             return Core::Unexpected(std::move(rankText).Error());
         box.context.hud.textColors.text = WhiteText;
         AddLine(box, RankingColumns[0], y, rankText.Value());
-        AddLine(box, RankingColumns[1], y, ResultName(event, record));
+        AddLine(box, RankingColumns[1], y,
+                Kernel::ShownName(ResultName(event, record), box.context.world.Encodings().server));
         if (auto cells = AddTheRankingCells(box, event, record, y); !cells.HasValue())
             return cells;
         y += RankingRowStep;

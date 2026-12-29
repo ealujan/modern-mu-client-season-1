@@ -1,3 +1,4 @@
+#include "Kernel/ShownName.h"
 #include "PetTrainer/PetTrainerDrawing.h"
 
 #include "Actors/ActorName.h"
@@ -139,8 +140,9 @@ Core::Expected<std::string, std::string> TheNameLine(const Ui::GameHudContext& c
     auto format = TextOf(context, NameText, where);
     if (!format.HasValue())
         return Core::Unexpected(format.Error());
-    const std::string_view name = Actors::HeroNameOf(context.world.Hero());
-    return Fits(Crt::Sprintf(format.Value(), name), LineRoom, where);
+    const std::string name =
+        Kernel::ShownName(Actors::HeroNameOf(context.world.Hero()), context.world.Encodings().server);
+    return Fits(Crt::Sprintf(format.Value(), std::string_view(name)), LineRoom, where);
 }
 
 // 0x44b610

@@ -360,13 +360,14 @@ Result FillTheSerialEntry(Ui::GameHudContext& context, const EventsState& events
 void FillTheTitle(Ui::GameHudContext& context, const Tables::TablesState& tables, EventChipView& view)
 {
     context.hud.textColors = TitleColors;
-    const std::optional<std::string> title = Monsters::NpcNameOf(tables.npcNames, TitleNpc);
+    const std::optional<std::string> title =
+        Monsters::ShownNpcNameOf(tables.npcNames, TitleNpc, context.world.Encodings().data);
     if (!title)
     {
         Drawing::KeepTheMeasure(context, {}, 0);
         return;
     }
-    view.title = Core::ReadMixed(*title);
+    view.title = *title;
     Drawing::KeepTheTitleMeasure(context, *title);
 }
 

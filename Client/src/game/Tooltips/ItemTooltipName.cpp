@@ -1,3 +1,4 @@
+#include "Kernel/WorldState.h"
 #include "Core/Expected.h"
 #include "Core/Letters.h"
 #include "Core/Windows1252.h"
@@ -303,8 +304,8 @@ Core::Expected<void, std::string> WriteTheTransformationRingName(Frame& frame)
         return {};
     if (frame.context.tables == nullptr)
         return Core::Unexpected(std::string("0x5b41dc: el anillo de transformación sin los monstruos (0x7681eb8)"));
-    const std::optional<std::string> name =
-        Monsters::NpcNameOf(frame.context.tables->npcNames, static_cast<std::int32_t>(*monster));
+    const std::optional<std::string> name = Monsters::ShownNpcNameOf(
+        frame.context.tables->npcNames, static_cast<std::int32_t>(*monster), frame.context.world.Encodings().data);
     if (!name)
         return {};
     TooltipWriter& lines = frame.lines;

@@ -1,4 +1,8 @@
+#include "Actors/ActorName.h"
 #include "Core/PixelSize.h"
+#include "Core/TextCodec.h"
+#include "Kernel/ActorState.h"
+#include "Kernel/ShownName.h"
 #include "Core/Windows1252.h"
 #include "Hud/CommandsView.h"
 #include "Kernel/WindowLayouts.h"
@@ -20,6 +24,8 @@
 
 #include <gtest/gtest.h>
 
+#include <algorithm>
+#include <array>
 #include <cstddef>
 #include <cstdint>
 #include <filesystem>
@@ -158,7 +164,7 @@ protected:
 
     std::string TextBmd(std::size_t index) const
     {
-        return Client::Core::DecodeWindows1252(Client::Ui::TextAt(&*m_data.text, index).value_or(""));
+        return std::string(Client::Ui::TextAt(&*m_data.text, index).value_or(""));
     }
 };
 
@@ -390,6 +396,44 @@ TEST_F(PartyPortsTest, TextsComeComposedInUtf8)
     DrawWithPorts(commands, StateNamed("no-choice"), commandPorts);
     ASSERT_EQ(seenCommands.commands.size(), 1u);
     EXPECT_EQ(seenCommands.commands[0].title, "Coman\xC3\xA9os");
+}
+
+// A name is read with the server's code page, and the party keeps the bytes it came with.
+TEST_F(PartyPortsTest, NamesAreShownInTheServersEncoding)
+{
+    PartyScene scene(m_data);
+    scene.world.Encodings().server = Client::Core::TextEncoding::Windows1251;
+    scene.sprites.Begin(FullScreen);
+    StateNamed("leading").setUp(scene);
+    Client::Tests::PutName(scene.world.Party().slots[0].name, "Ni\xF1o");
+    Seen seen;
+    TestPorts ports = PortsThatKeep(seen);
+    DrawWithPorts(scene, StateNamed("leading"), ports);
+    ASSERT_EQ(seen.party.size(), 1u);
+    EXPECT_EQ(seen.party[0].second.members.at(0).name, "Ni\xD1\x81o");
+    const auto& kept = scene.world.Party().slots[0].name;
+    EXPECT_EQ(std::string(reinterpret_cast<const char*>(kept.data()), 4), "Ni\xF1o");
+}
+
+TEST(ShownNames, AnActorsNameIsReadInTheServersEncoding)
+{
+    Client::Kernel::ActorState actor;
+    Client::Tests::PutName(actor.name, "Ni\xF1o");
+    EXPECT_EQ(Client::Actors::ShownNameOf(actor, Client::Core::TextEncoding::Windows1252), "Ni\xC3\xB1o");
+    EXPECT_EQ(Client::Actors::ShownNameOf(actor, Client::Core::TextEncoding::Windows1251), "Ni\xD1\x81o");
+}
+
+TEST(ShownNames, ANameOfTenBytesEndsWithItsArray)
+{
+    std::array<std::byte, 10> name{};
+    name.fill(std::byte{0xD1});
+    std::string expected;
+    for (int letter = 0; letter < 10; ++letter)
+        expected += "\xC3\x91";
+    EXPECT_EQ(Client::Kernel::ShownName(name, Client::Core::TextEncoding::Windows1252), expected);
+    Client::Kernel::ActorState actor;
+    std::ranges::copy(name, actor.name.begin());
+    EXPECT_EQ(Client::Actors::ShownNameOf(actor, Client::Core::TextEncoding::Windows1252), expected);
 }
 
 // The layouts' defaults are the steps' constants, as numbers.

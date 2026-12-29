@@ -117,7 +117,8 @@ void DrawTheMessages(const Kernel::WorldState& world, const ChatRuntime& chat, K
                                       .textColors = hud.textColors,
                                       .textWidth = hud.arrowsTextWidth,
                                       .textHeight = hud.arrowsTextHeight,
-                                      .time = &world.Time()};
+                                      .time = &world.Time(),
+                                      .server = world.Encodings().server};
     };
     Ui::MessagesView filled;
     // Set before the first show: both shows hand the same view.

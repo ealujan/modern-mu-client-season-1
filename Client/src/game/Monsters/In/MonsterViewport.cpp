@@ -1,3 +1,4 @@
+#include "Core/TextCodec.h"
 #include "Monsters/In/MonsterViewport.h"
 
 #include "Actors/In/ActionReply.h"
@@ -272,7 +273,12 @@ Core::Expected<void, std::string> NameAfterTheOwner(Kernel::ActorState& actor,
         bytes.push_back(std::byte{0});
         return PutActorText(actor, bytes, address, before.Value().size());
     };
-    if (auto added = concatenate(*text, 0x4ca58b); !added.HasValue())
+    auto after = Core::Encode(resources.world.Encodings().server, *text, text->size());
+    if (!after.HasValue())
+        return Core::Unexpected(std::move(after).Error());
+    const std::vector<std::byte>& said = after.Value().bytes;
+    if (auto added = concatenate({reinterpret_cast<const char*>(said.data()), said.size()}, 0x4ca58b);
+        !added.HasValue())
         return added;
     return concatenate(monster.Value(), 0x4ca5b8);
 }

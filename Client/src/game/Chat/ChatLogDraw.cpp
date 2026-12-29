@@ -1,3 +1,4 @@
+#include "Kernel/ShownName.h"
 #include "Chat/ChatLogDraw.h"
 
 #include "Chat/ChatViews.h"
@@ -245,7 +246,7 @@ std::int32_t FillTheRow(ChatLogView& out, const Ui::ChatLogState& log, Ui::ChatL
         ColorTheName(context.textColors, entry.type, modes, drawn.blinking);
         drawn.nameKind = KindOfType(entry.type, true);
         const std::string name = Ui::NameOf(entry) + ": ";
-        drawn.name = Core::DecodeWindows1252(name);
+        drawn.name = Kernel::ShownName(name, context.server);
         drawn.nameWidth =
             Render::Text::DesignX(context.measure.Measure(context.dcFont, drawn.name).width, context.screen);
     }

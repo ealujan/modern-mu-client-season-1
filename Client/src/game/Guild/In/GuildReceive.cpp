@@ -1,3 +1,4 @@
+#include "Kernel/ShownName.h"
 #include "Guild/In/GuildReceive.h"
 
 #include "Guild/GuildWar.h"
@@ -298,8 +299,9 @@ Core::Expected<void, std::string> ApplyJoinRequest(const JoinRequest& request, c
     if (index >= ActorCount)
         return {};
     guild.requester = request.key;
-    auto first = Formatted(context, JoinRequestText, Actors::HeroNameOf(context.world.Actors()[index]), JoinLineBytes,
-                           "0x4d7514");
+    auto first = Formatted(context, JoinRequestText,
+                           Kernel::ShownName(context.world.Actors()[index].name, context.world.Encodings().server),
+                           JoinLineBytes, "0x4d7514");
     if (!first.HasValue())
         return Core::Unexpected(first.Error());
     auto second = Formatted(context, JoinQuestionText, {}, JoinLineBytes, "0x4d7524");
@@ -730,8 +732,9 @@ Core::Expected<void, std::string> ApplyRelationshipRequest(const RelationshipReq
         detail = request.request == 1 ? UnionJoinText : UnionOtherText;
     else
         detail = request.request == 1 ? RivalJoinText : RivalOtherText;
-    auto first =
-        Formatted(context, asked, Actors::HeroNameOf(context.world.Actors()[index]), RelationLineBytes, "0x656cd2");
+    auto first = Formatted(context, asked,
+                           Kernel::ShownName(context.world.Actors()[index].name, context.world.Encodings().server),
+                           RelationLineBytes, "0x656cd2");
     if (!first.HasValue())
         return Core::Unexpected(first.Error());
     // 0x656d91: the second without an argument; a %s of the text stays written (Q-C1368).

@@ -1,3 +1,4 @@
+#include "Kernel/ShownName.h"
 #include "Guild/GuildWindow.h"
 
 #include "Actors/ActorName.h"
@@ -303,7 +304,8 @@ Core::Expected<void, std::string> AskAboutTheMember(const GuildWindowStepContext
     auto second = TextOf(context.texts, text, "0x65059f");
     if (!second.HasValue())
         return Core::Unexpected(std::move(second).Error());
-    const std::array<std::string_view, 1> arguments{name};
+    const std::string shown = Kernel::ShownName(name, context.world.Encodings().server);
+    const std::array<std::string_view, 1> arguments{shown};
     const std::array<std::string, 2> lines{Ui::PlaceArguments(format.Value(), arguments), std::string(second.Value())};
     return OpenTheGuildDialog(context, lines, Ui::PanelDialogConfirm, owner, "0x650648");
 }
@@ -526,7 +528,8 @@ Core::Expected<void, std::string> StepTheUnionTab(const GuildWindowStepContext& 
     auto second = TextOf(context.texts, KickText, "0x651372");
     if (!second.HasValue())
         return Core::Unexpected(std::move(second).Error());
-    const std::array<std::string_view, 1> arguments{name};
+    const std::string shown = Kernel::ShownName(name, context.world.Encodings().server);
+    const std::array<std::string_view, 1> arguments{shown};
     const std::array<std::string, 2> lines{Ui::PlaceArguments(format.Value(), arguments), std::string(second.Value())};
     ChooseTheMember(guild, name);
     return OpenTheGuildDialog(context, lines, Ui::PanelDialogConfirm, Ui::PanelDialogOwner::UnionKick, "0x6513d8");
@@ -791,9 +794,10 @@ Core::Expected<void, std::string> FillTheFrame(Ui::GameHudContext& context, cons
         if (!name)
             return Core::Unexpected(std::format("0x651da0: el gremio {} del héroe cae fuera de la tabla", index));
         context.hud.textColors.text = ScoreColor;
-        const std::string line = std::format("{} ( Score:{} )", *name, guild.score);
+        const std::string line =
+            std::format("{} ( Score:{} )", Kernel::ShownName(*name, context.world.Encodings().server), guild.score);
         Ui::WindowDrawing::KeepTheTitleMeasure(context, line);
-        view.guildLine = Core::ReadMixed(line);
+        view.guildLine = line;
     }
     else
     {

@@ -1,3 +1,4 @@
+#include "Kernel/ShownName.h"
 #include "Network/WireText.h"
 #include "Chat/ChatBubbleDraw.h"
 #include "Chat/BubblesView.h"
@@ -160,13 +161,6 @@ std::string Utf8(std::string_view bytes)
     return Core::ReadMixed(bytes);
 }
 
-// A name is always its bytes, never read as UTF-8: two of the potion girl's (0x6c893c, in Korean) are also a letter of
-// UTF-8.
-std::string ShownName(const ChatBubble& bubble)
-{
-    return Core::DecodeWindows1252(bubble.name);
-}
-
 // 0x5563a4..0x5565ef: with the owner's sign (0x451810, not +0x54), the text 1104 and the short title in bold, two lines
 // higher, and the others, one (Q-C978).
 Core::Expected<void, std::string> FillTheShopHeader(ChatBubbleDrawContext& context, const ChatBubble& bubble,
@@ -250,7 +244,7 @@ void FillTheBubbleRows(ChatBubbleDrawContext& context, const ChatBubble& bubble,
         box.y = Add(box.y, box.rows);
     }
     // 0x55699a..0x5569e9
-    line(ShownName(bubble), name, relation, 0, view.hovered);
+    line(Kernel::ShownName(CString(bubble.name), context.world.Encodings().server), name, relation, 0, view.hovered);
     box.y = Add(box.y, box.rows);
     const char* said =
         bubble.guildByte == 0 ? NoGuildKind : (bubble.guildByte == GuildByteOne ? GuildKind : OtherGuildKind);
@@ -344,7 +338,8 @@ Core::Expected<void, std::string> PlaceTheBubbles(ChatBubbleDrawContext& context
         const auto projected = Kernel::ProjectGamePoint(*context.projection, above);
         if (!projected.HasValue())
             return Core::Unexpected(projected.Error());
-        if (auto measured = MeasureTheChatBubble(bubble, context.measure, fontStep, context.texts);
+        if (auto measured = MeasureTheChatBubble(bubble, context.measure, fontStep, context.texts,
+                                                 context.world.Encodings().server);
             !measured.HasValue())
             return measured;
         // 0x5a90d2..0x5a90f8: half the width in 640 × 480, with IDIV and the half truncated toward 0.
@@ -413,10 +408,11 @@ Render::PackedColor BubbleBackgroundColor(std::string_view kind)
 }
 
 Core::Expected<void, std::string> MeasureTheChatBubble(ChatBubble& bubble, const Render::Text::ITextMeasure& measure,
-                                                       int fontStep, const Tables::TextTable* texts)
+                                                       int fontStep, const Tables::TextTable* texts,
+                                                       Core::TextEncoding server)
 {
     const auto width = [&](const std::string& text) { return measure.Measure(FontKind::Normal, text).width; };
-    const std::int32_t name = Add(width(ShownName(bubble)), NameMargin);
+    const std::int32_t name = Add(width(Kernel::ShownName(CString(bubble.name), server)), NameMargin);
     const std::int32_t line1 = width(bubble.line1);
     const std::int32_t line2 = width(bubble.line2);
     const std::int32_t guild = width(bubble.guild);

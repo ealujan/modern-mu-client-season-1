@@ -1,3 +1,4 @@
+#include "Kernel/ShownName.h"
 #include "Hud/GamePersonalShopWindow.h"
 
 #include "Core/Expected.h"
@@ -124,11 +125,12 @@ Core::Expected<void, std::string> FillTheName(Ui::GameHudContext& context, const
     auto placeholder = TextOf(context, ShopNoTitleText, "0x5f329f");
     if (!placeholder.HasValue())
         return Core::Unexpected(placeholder.Error());
-    std::string_view name = placeholder.Value();
+    // The title is the server's bytes; without one, the table's text.
+    std::string name(placeholder.Value());
     if (!shops.ownTitle.empty() || shops.mode == Kernel::OtherShopView)
-        name = shops.ownTitle;
+        name = Kernel::ShownName(shops.ownTitle, context.world.Encodings().server);
     Ui::WindowDrawing::KeepTheMeasure(context, name, Ui::WindowDrawing::BoxWidth(context, StatusBox));
-    view.name = Core::DecodeWindows1252(name);
+    view.name = std::move(name);
     return {};
 }
 

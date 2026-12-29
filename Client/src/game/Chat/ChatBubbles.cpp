@@ -1,3 +1,4 @@
+#include "Kernel/ShownName.h"
 #include "Chat/ChatBubbles.h"
 
 #include "Actors/ActorName.h"
@@ -156,7 +157,8 @@ std::optional<std::size_t> PostTextOf(std::uint8_t status)
 // empty and +0x65 at 0.
 Core::Expected<void, std::string> FillTheGuild(ChatBubble& bubble, const Kernel::ActorState& owner,
                                                const Kernel::GuildDirectory& guild, const Tables::TextTable* texts,
-                                               const Kernel::PersonalShopState& shops, std::size_t ownerIndex)
+                                               const Kernel::PersonalShopState& shops, std::size_t ownerIndex,
+                                               Core::TextEncoding server)
 {
     bubble.shopTitle = Kernel::ShortShopTitle(shops, ownerIndex);
     // The draw reads each one up to the first zero.
@@ -179,11 +181,13 @@ Core::Expected<void, std::string> FillTheGuild(ChatBubble& bubble, const Kernel:
     // 0x557010: without an alliance, +0x18 at 0.
     if (!unionName.empty())
     {
-        if (auto put = PutTheUnionLine(lines, owner, unionName, master, texts); !put.HasValue())
+        if (auto put = PutTheUnionLine(lines, owner, Kernel::ShownName(unionName, server), master, texts);
+            !put.HasValue())
             return put;
     }
     bubble.guildByte = owner.byte374;
-    auto line = GuildLine('[', ']', NameOf(entry.guildName), PostTextOf(owner.guildStatus), texts, "0x557024");
+    auto line = GuildLine('[', ']', Kernel::ShownName(NameOf(entry.guildName), server), PostTextOf(owner.guildStatus),
+                          texts, "0x557024");
     if (!line.HasValue())
         return Core::Unexpected(line.Error());
     // With 0x1e bytes or more, its zero (or its tail) lands in the shop title: with 8 letters and the 19-byte posts
@@ -273,7 +277,8 @@ Core::Expected<void, std::string> AddChatBubble(Kernel::WorldState& world, ChatR
         return {};
     bubble->name = std::string(name);
     bubble->color = shown;
-    if (auto guild = FillTheGuild(*bubble, speaker, world.GuildDirectory(), measure.texts, world.PersonalShop(), owner);
+    if (auto guild = FillTheGuild(*bubble, speaker, world.GuildDirectory(), measure.texts, world.PersonalShop(), owner,
+                                  world.Encodings().server);
         !guild.HasValue())
         return guild;
     if (text.empty())

@@ -1,3 +1,4 @@
+#include "Kernel/ShownName.h"
 #include "FrontEnd/CharacterBalloons.h"
 
 #include "Core/Expected.h"
@@ -175,6 +176,11 @@ Core::Expected<void, std::string> CharacterBalloons::Update(std::span<const Ball
     return {};
 }
 
+void CharacterBalloons::ReadNamesWith(Core::TextEncoding server)
+{
+    m_server = server;
+}
+
 bool CharacterBalloons::IsShown(std::size_t index) const
 {
     return m_built && index < BalloonCount && m_balloons[index].shown;
@@ -252,7 +258,7 @@ CharacterBalloons::Fill(std::span<const std::optional<BalloonHead>, BalloonCount
         balloon.image.y = *row;
         shown.left = *column;
         shown.top = *row;
-        shown.name = Core::DecodeWindows1252(balloon.name);
+        shown.name = Kernel::ShownName(balloon.name, m_server);
         shown.nameKind = balloon.nameKind;
         shown.guild = Core::ReadMixed(balloon.guild);
         shown.classAndLevel = Core::ReadMixed(balloon.classAndLevel);

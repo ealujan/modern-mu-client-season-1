@@ -1,5 +1,6 @@
 #pragma once
 
+#include "Core/TextCodec.h"
 #include "GameApi.h"
 #include "Tables/NpcNames.h"
 
@@ -34,6 +35,10 @@ using NpcNameTable = std::vector<NpcName>;
 // a
 // '\0' up to the end of the table (LoadNpcNames does not leave that), whatever is there up to the end.
 [[nodiscard]] GAME_API std::optional<std::string> NpcNameOf(const NpcNameTable& table, std::int32_t type);
+
+// NpcNameOf as the player reads it, in the data's code page.
+[[nodiscard]] GAME_API std::optional<std::string> ShownNpcNameOf(const NpcNameTable& table, std::int32_t type,
+                                                                 Core::TextEncoding data);
 
 // The name at +2 of record `index`, as an original "%s" reads it: up to its first '\0' and, without one in its 0x34
 // bytes, through the type and name of the following records, up to the end of the table. It is what NpcNameOf returns

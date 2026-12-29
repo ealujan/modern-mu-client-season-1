@@ -1,3 +1,4 @@
+#include "Kernel/ShownName.h"
 #include "Messenger/In/FriendReplies.h"
 #include "Render/CanvasTransform.h"
 #include "Render/ScreenLayout.h"
@@ -87,7 +88,9 @@ Core::Expected<std::string, std::string> NoticeText(const Chat::ChatReceiveConte
     auto text = MessengerText(context.texts, index);
     if (!text.HasValue())
         return text;
-    return name != nullptr ? *name + text.Value() : text.Value();
+    if (name == nullptr)
+        return std::string(text.Value());
+    return Kernel::ShownName(*name, context.world.Encodings().server) + std::string(text.Value());
 }
 } // namespace
 
