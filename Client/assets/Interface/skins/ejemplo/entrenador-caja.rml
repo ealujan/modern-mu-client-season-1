@@ -34,8 +34,6 @@
     <div id="precio">{{price}}</div>
     <div id="borde"></div>
     <div class="ayuda" id="ayuda-cerrar" data-if="closeHelpShown"><div>{{closeHelpText}}</div></div>
-    <div class="ayuda" id="ayuda-mezclar" data-if="mixHelpShown"><div>{{mixHelpText}}</div></div>
-    <img class="punta" id="punta-mezclar" data-if="mixHelpShown" src="punta.png"/>
 </div>
 </body>
 </rml>

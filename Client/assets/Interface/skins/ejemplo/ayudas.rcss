@@ -73,9 +73,10 @@ div { display: block; }
 .renglon[kind="aviso"] { color: #fff1ea; background-color: #8a231ad0; }
 .renglon[kind="nota"] { color: #eef1ff; background-color: #2b3f8fd0; }
 .renglon[kind="tu-fila"] { color: #fff6e0; background-color: #7a5614d0; }
-.renglon[kind="conjunto"] { color: #63f07c; decorator: horizontal-gradient(#3c3cc8c0 #3c3cc800); }
-/* A set's name at the top is the head of its box, up to its edge. */
-.arriba-de-todo { padding-top: 6dp; }
+.renglon[kind="conjunto"] { color: #63f07c; decorator: horizontal-gradient(#3c3cc88c #3c3cc800); }
+/* A set's name at the top is where any other is; its wash reaches the box's edge behind it. */
+.renglon.arriba-de-todo[kind="conjunto"] { padding-top: 6dp; }
+.arriba-de-todo .raya { left: 9dp; right: 9dp; }
 
 /* The letter portrait's: a small one, that stays on the picture. */
 .caja[fuente="retrato"] { max-width: 88dp; padding: 3dp 6dp 3dp 6dp; }

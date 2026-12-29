@@ -36,8 +36,6 @@
     <div id="pie-raya"></div>
     <div id="precio">{{price}}</div>
     <div id="borde"></div>
-    <div class="ayuda" id="ayuda-mezclar" data-if="mixHelpShown"><div>{{mixHelpText}}</div></div>
-    <img class="punta" id="punta-mezclar" data-if="mixHelpShown" src="punta.png"/>
 </div>
 </body>
 </rml>

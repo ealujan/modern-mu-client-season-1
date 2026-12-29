@@ -370,6 +370,27 @@ TEST_F(ExampleMixingTest, TheTrainersTextsAreWhole)
     ExpectWholeTextsOf<Tests::TrainerMenuDocument>(TrainerSmallLayout().small);
 }
 
+// The buttons say what they do: the game's help over them adds nothing, and the skin leaves it out.
+template <typename Document, typename View> void ExpectNoHelpOverTheMix(View view)
+{
+    OnScreen<Document> shown(Xga);
+    ASSERT_TRUE(shown.Opened());
+    view.mixHelp.shown = false;
+    shown.Show(view);
+    const std::size_t texts = shown.Drawn().texts.size();
+    const std::size_t art = shown.Drawn().art.size();
+    view.mixHelp = {.shown = true, .text = "Combinar"};
+    shown.Show(view);
+    EXPECT_EQ(shown.Drawn().texts.size(), texts);
+    EXPECT_EQ(shown.Drawn().art.size(), art);
+}
+
+TEST_F(ExampleMixingTest, TheMixButtonsHaveNoHelpOverThem)
+{
+    ExpectNoHelpOverTheMix<Tests::ChaosBoxDocument>(Views<Tests::ChaosBoxDocument>().front().second);
+    ExpectNoHelpOverTheMix<Tests::TrainerBoxDocument>(Views<Tests::TrainerBoxDocument>().front().second);
+}
+
 // The worst of the box: everything that it can say at once, and longer.
 TEST_F(ExampleMixingTest, TheBoxHasRoomForAllItSays)
 {
