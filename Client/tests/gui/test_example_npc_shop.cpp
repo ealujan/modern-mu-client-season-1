@@ -106,6 +106,8 @@ TEST_F(ExampleNpcShopTest, EveryTextIsWholeAndApart)
     {
         ExpectTextsApart(drawn);
         ExpectNoTextOverTheItems(drawn, layout);
+        const std::array<Box, 2> buttons{BoxOf(layout.buy), BoxOf(layout.sell)};
+        ExpectNoTextCrosses(drawn, buttons);
     };
     ExpectWholeTextsOf(views, false, BesideWindow, check);
     ExpectWholeTextsOf(longer, true, BesideWindow, check);

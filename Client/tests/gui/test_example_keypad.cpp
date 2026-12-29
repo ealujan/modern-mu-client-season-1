@@ -33,6 +33,8 @@ using ExampleKeypadTest = ExampleShopTest<Tests::KeypadDocument>;
 using Keypad = ExampleShop<Tests::KeypadDocument>;
 
 constexpr Box Window{50.0f, 96.0f, 210.0f, 340.0f};
+constexpr Box DigitBoxes{63.0f, 153.0f, 197.0f, 171.0f};
+constexpr Box TitleLine{58.0f, 125.0f, 202.0f, 126.0f};
 
 // The places the skin gives the game, on its canvas: a telephone's.
 KeypadLayout ExampleLayout()
@@ -119,7 +121,14 @@ TEST_F(ExampleKeypadTest, EveryTextIsWholeAndApart)
         longer.push_back(view);
     }
     ASSERT_FALSE(views.empty());
-    const auto check = [](const DrawnWindow& drawn, const KeypadLayout&) { ExpectTextsApart(drawn); };
+    const auto check = [](const DrawnWindow& drawn, const KeypadLayout& layout)
+    {
+        ExpectTextsApart(drawn);
+        std::vector<Box> places{TitleLine, DigitBoxes, BoxOf(layout.ok), BoxOf(layout.cancel)};
+        for (const Kernel::LayoutBox& key : layout.keys)
+            places.push_back(BoxOf(key));
+        ExpectNoTextCrosses(drawn, places);
+    };
     ExpectWholeTextsOf(views, false, Window, check, Render::Canvas::Hud);
     ExpectWholeTextsOf(longer, true, Window, check, Render::Canvas::Hud);
 }
