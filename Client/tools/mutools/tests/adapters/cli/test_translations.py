@@ -208,3 +208,10 @@ def test_the_committed_template_is_the_export_of_the_original_table(
     out = tmp_path / "game.pot"
     cli("text", "export-pot", reference_data / "Local" / "Text.bmd", "--out", out)
     assert (reference_data / "MuRet" / "Lang" / "game.pot").read_bytes() == out.read_bytes()
+
+
+@pytest.mark.parametrize("language", ["en", "es"])
+def test_the_committed_translation_passes_the_check(cli: Cli, reference_data: Path, language: str) -> None:
+    lang = reference_data / "MuRet" / "Lang"
+    run = cli("text", "check-po", lang / f"{language}.po", "--pot", lang / "game.pot")
+    assert (run.code, run.json["data"]["entries"], run.json["data"]["missing"]) == (0, 1645, 0)
