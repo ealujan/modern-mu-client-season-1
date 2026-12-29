@@ -4,14 +4,16 @@
     <link type="text/template" href="guerra-bandos.rml"/>
 </head>
 <body data-model="guild">
-<!-- The score of a war or of a match, in the look of the duel's (duelo-marcador.rml) and right under its place, since the
-     game may have both at once. It hangs from the screen's top, which only season1's elements can ask for
+<!-- The score of a war or of a match, in the look of the duel's (duelo-marcador.rml) and in its place, or right under it
+     when there is a duel too. It hangs from the screen's top, which only season1's elements can ask for
      (canvas="hud-top"). The game gives both scores the same points, so a match is shown alone; and both places are 20
      from the world's middle. -->
-<div class="marcador" data-if="warShown && !soccerShown" data-style-left="(warLeft - 0 + 20) + 'dp'">
+<div class="marcador" data-class-segunda-fila="withADuel" data-if="warShown && !soccerShown"
+     data-style-left="(warLeft - 0 + 20) + 'dp'">
     <div data-alias-sides="war"><template src="guerra-bandos"/></div>
 </div>
-<div class="marcador" data-if="soccerShown" data-style-left="(soccerLeft - 0 + 20) + 'dp'">
+<div class="marcador" data-class-segunda-fila="withADuel" data-if="soccerShown"
+     data-style-left="(soccerLeft - 0 + 20) + 'dp'">
     <div data-alias-sides="soccer"><template src="guerra-bandos"/></div>
 </div>
 </body>

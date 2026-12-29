@@ -216,6 +216,7 @@ Core::Expected<void, std::string> DrawTheWarScore(Ui::GameHudContext& context, U
     const Ui::HudCanvasScope top(context, Render::Canvas::HudTop);
     context.hud.textColors.background = ScoreBackground;
     WarScoreView view;
+    view.withADuel = context.world.Duel().active != 0;
     if (auto war = FillTheGuildWarScore(context, panels, guild, scores, view); !war.HasValue())
         return war;
     if (auto soccer = FillTheSoccerScore(context, panels, guild, scores, view); !soccer.HasValue())

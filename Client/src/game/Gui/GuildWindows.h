@@ -235,6 +235,7 @@ struct GuildFields
     float soccerLeft = 0.0f;
     int soccerTextLeft = 0;
     std::vector<GuildWarFields> soccer;
+    bool withADuel = false;
     // The panels' dialog.
     int positionsX = 0;
     int positionsY = 0;
