@@ -31,7 +31,7 @@
              data-attr-selection-start="panelsFieldSelectionStart" data-attr-selection-end="panelsFieldSelectionEnd"/>
     <div id="reloj" data-if="panelsTimerShown" data-style-top="panelsTimerTop + 'dp'">
         <div class="campo" style="left: 0dp; top: 0dp; width: 150dp; height: 12dp;"></div>
-        <div id="reloj-corte" data-style-width="(panelsTimerWidth * 144 / 158) + 'dp'"><img id="reloj-relleno" src="relleno-xp.png"/></div>
+        <img id="reloj-relleno" src="relleno-xp.png" data-style-width="(panelsTimerWidth * 144 / 150) + 'dp'"/>
     </div>
     <!-- The buttons, each with its zone: 0 the OK, the yes or the confirm, 1 the no or the cancel. -->
     <div class="sitio" indice="0" data-style-left="panelsLeft0 + 'dp'" data-style-top="panelsTop0 + 'dp'">

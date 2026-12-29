@@ -87,6 +87,7 @@ Object.assign(pieces, require('./export-mision.js')({ GOLD, GOLD_HI, glow, wide,
 Object.assign(pieces, require('./export-mascota.js')({ line }));
 Object.assign(pieces, require('./export-grupo.js')({ wide }));
 Object.assign(pieces, require('./export-mensajes.js')({ GOLD, box, abs, svg }));
+Object.assign(pieces, require('./export-menu.js')({ GOLD, GOLD_HI, GOLD_LO, box, abs }));
 
 (async () => {
   const browser = await chromium.launch();
