@@ -184,7 +184,7 @@ golpe. Sale de `python docs/superpowers/mockups/skin-ejemplo/numeros.py`.
 
 La caja del caos (`caos.rml`) y la del entrenador (`entrenador-caja.rml`) comparten `mezcla.rcss`, con las medidas del
 inventario, que está siempre al lado. Bajo la grilla van lo que saldría y su probabilidad, y abajo los avisos en rojo; el
-botón se enciende cuando hay algo para mezclar. "Combinar" es una palabra de la piel. La caja del caos no tiene cruz: la
+botón se enciende cuando hay algo para mezclar. "Combinar" y, en la entrenadora, "Resucitar" son palabras de la piel. La caja del caos no tiene cruz: la
 cierra la del inventario. El menú del entrenador (`entrenador.rml` y `entrenador.rcss`) tiene un tercer lugar que toma
 el clic y no se dibuja, como en season1: va al pie, bajo sus dos botones.
 

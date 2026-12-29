@@ -19,7 +19,7 @@
     </div>
     <!-- The skin's words: the game does not say why a row is another color. -->
     <div class="corte" id="pie-raya"></div>
-    <div class="renglones" id="pie"><p>En dorado, las que tu nivel permite.<br/>Para entrar, clic en una.</p></div>
+    <div class="renglones" id="pie"><p>Se encienden las que tu nivel permite.<br/>Para entrar, clic en una.</p></div>
     <div id="borde"></div>
 </div>
 </body>
