@@ -44,6 +44,8 @@ def test_the_words_of_tr_are_read(content: str, words: list[str]) -> None:
         ("<p>{{kind == 'luck' ? n : 0}}{{'luck' != kind}}</p>", []),
         ("<div class=\"a\" data-if=\"kind == 'luck'\" data-attr-src=\"on ? 'a.png' : 'b.png'\"/>", []),
         ('<p>Q</p><p>vs</p><mu-text text="Macro Time"/>', []),
+        ("<p>AG</p><p>FPS</p><p>30 FPS</p>", []),
+        ("<p>AG up</p><p>no FPS</p>", ["AG up", "no FPS"]),
         ("<style>p { color: red; }</style>", []),
         ("<!-- Close -->", []),
     ],

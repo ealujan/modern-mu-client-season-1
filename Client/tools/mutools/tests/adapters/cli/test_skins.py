@@ -93,6 +93,12 @@ def test_check_finds_what_a_skin_has_wrong(
     assert (run.code, [(at["code"], at["severity"], at["file"], at["line"]) for at in findings]) == (1, [finding])
 
 
+@pytest.mark.parametrize("name", ["season1", "ejemplo"])
+def test_the_shipped_skins_have_no_finding(cli: Cli, reference_data: Path, name: str) -> None:
+    run = cli("skin", "check", reference_data.parent / "Interface" / "skins" / name)
+    assert (run.code, run.json["data"]["findings"]) == (0, [])
+
+
 def test_a_word_that_season1_translates_is_not_missing(cli: Cli, skin: MakeSkin) -> None:
     document = {"a.rml": "<body><p>{{tr('Close')}}</p><p>{{tr('Open')}}</p></body>"}
     skin("season1", document, 'msgid "Close"\nmsgstr "Cerrar"\n')

@@ -63,6 +63,10 @@ msgstr "Automático"
 msgid "Back to {0} in {1} s."
 msgstr "Vuelve a {0} en {1} s."
 
+#: crywolf.rml
+msgid "Balgass"
+msgstr "Balgass"
+
 #: opciones.rml
 msgid "Bar dragons"
 msgstr "Dragones de la barra"

@@ -25,7 +25,7 @@
             <div class="cuanto" data-if="count == ''">{{monsters}}</div>
         </div>
         <div class="paso medida" id="jefe" data-if="bossShown">
-            <div class="que">{{boss != '' ? boss : 'Balgass'}}</div>
+            <div class="que">{{boss != '' ? boss : tr('Balgass')}}</div>
             <div class="canal"><img src="relleno-vida.png" data-style-width="(bossWidth * 1.463) + 'dp'"/></div>
         </div>
     </div>

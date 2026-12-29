@@ -9,8 +9,9 @@ TRANSLATE: Final = "tr"
 SHOWN_ATTRIBUTE: Final = "text"
 SHOWN_EXPRESSION: Final = "data-attr-text"
 NOT_SHOWN: Final = ("head", "style", "script")
-# The original writes these two in English in every language.
-ORIGINAL_WORDS: Final = frozenset({"Macro Time", "vs"})
+# These stay in English in every language: the original writes the first two so, AG and FPS are names.
+ORIGINAL_WORDS: Final = frozenset({"Macro Time", "vs", "AG", "FPS"})
+_FRAMES: Final = re.compile(r"\d+ FPS")
 
 _TAG: Final = re.compile(r"<([^\s=/>]+)")
 _ATTRIBUTE: Final = re.compile(r"""\s*([^\s=/>]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s/>"']+)))?""")
@@ -63,7 +64,8 @@ class _Reader:
 
     def _add_bare(self, raw: str, at: int) -> None:
         text = " ".join(html.unescape(raw).split())
-        if _LETTER.search(text) and text not in ORIGINAL_WORDS and not _KEY_NAME.fullmatch(text):
+        allowed = text in ORIGINAL_WORDS or _KEY_NAME.fullmatch(text) or _FRAMES.fullmatch(text)
+        if _LETTER.search(text) and not allowed:
             self.bare.append(Word(text, self._line(at + len(raw) - len(raw.lstrip()))))
 
     def _expression(self, start: int, end: int, *, shown: bool) -> None:

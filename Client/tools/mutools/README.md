@@ -297,7 +297,7 @@ that the skin or the `season1` beside it has, and exits 1 with findings, each wi
 
 | Finding | What it means |
 | --- | --- |
-| `BARE_WORD` | Letters that the document shows outside `tr`: in a text, in `text="..."`, or in a literal of a `{{...}}` or a `data-attr-text`. A literal compared with `==` or `!=` is not shown, and one capital letter alone is a key's name. `Macro Time` and `vs` are allowed: the original has them in English in every language |
+| `BARE_WORD` | Letters that the document shows outside `tr`: in a text, in `text="..."`, or in a literal of a `{{...}}` or a `data-attr-text`. A literal compared with `==` or `!=` is not shown, and one capital letter alone is a key's name. `Macro Time`, `vs`, `AG`, `FPS` and a number with `FPS` are allowed: they stay in English in every language |
 | `MISSING_TRANSLATION` | A word that neither the skin's `.po` nor `season1`'s translates; an empty `msgstr` does not count as one |
 | `UNUSED_TRANSLATION` | A warning: an entry of the skin's `.po` that no document uses |
 | `MARK_MISMATCH` | A translation without the same `{0}` to `{9}`, in any order, or the same percents as its word |
