@@ -40,6 +40,9 @@ constexpr std::size_t GridRows = 4;
 constexpr Box OtherSide{0.0f, 30.0f, 190.0f, 206.0f};
 constexpr Box OwnSide{0.0f, 206.0f, 190.0f, 363.0f};
 constexpr std::array<Box, 2> Sides{OtherSide, OwnSide};
+constexpr Box OtherBar{9.0f, 31.0f, 181.0f, 59.0f};
+constexpr Box OwnBar{9.0f, 213.0f, 181.0f, 241.0f};
+constexpr std::array<Box, 2> Bars{OtherBar, OwnBar};
 constexpr std::array<TradeOkView TradeView::*, 2> SideOks{&TradeView::otherOk, &TradeView::ownOk};
 // Not accepted, just changed and accepted.
 constexpr std::array<TradeOkView, 3> OkStates{{{}, {.waiting = true}, {.on = true}}};
@@ -56,15 +59,6 @@ TradeLayout ExampleLayout()
     return layout;
 }
 
-void ExpectNoTextOverTheItems(const DrawnWindow& drawn, const TradeLayout& layout)
-{
-    for (const DrawnPiece& text : drawn.texts)
-    {
-        EXPECT_FALSE(Overlap(text.box, BoxOf(layout.otherGrid))) << ::testing::PrintToString(text.box);
-        EXPECT_FALSE(Overlap(text.box, BoxOf(layout.ownGrid))) << ::testing::PrintToString(text.box);
-    }
-}
-
 // The colors that `side` is drawn with.
 std::vector<glm::vec4> ColorsOf(const DrawnWindow& drawn, const Box& side)
 {
@@ -78,6 +72,15 @@ std::vector<glm::vec4> ColorsOf(const DrawnWindow& drawn, const Box& side)
         }
     }
     return colors;
+}
+
+// The color of the piece of one color over `box`.
+glm::vec4 FlatColorOn(const DrawnWindow& drawn, const Box& box)
+{
+    const auto flat = std::ranges::find_if(drawn.flats, [&box](const DrawnPiece& piece)
+                                           { return AreNear(piece.box, box, 2.0f * HalfAPixel); });
+    EXPECT_NE(flat, drawn.flats.end()) << ::testing::PrintToString(box);
+    return flat == drawn.flats.end() ? glm::vec4{0.0f} : flat->color;
 }
 
 TEST_F(ExampleTradeTest, EveryStateIsDrawnWithEachControlOverItsZone)
@@ -141,7 +144,9 @@ TEST_F(ExampleTradeTest, EveryTextIsWholeAndApart)
     }
     const auto check = [](DrawnWindow drawn, const TradeLayout& layout)
     {
-        ExpectNoTextOverTheItems(drawn, layout);
+        const std::array<Box, 6> places{
+            OtherBar, OwnBar, BoxOf(layout.otherGrid), BoxOf(layout.ownGrid), BoxOf(layout.money), BoxOf(layout.ok)};
+        ExpectNoTextCrosses(drawn, places);
         // The warning and its lines are one paragraph, whose first words are in the box of the others.
         constexpr Box Warning{9.0f, 394.0f, 181.0f, 430.0f};
         std::erase_if(drawn.texts, [&Warning](const DrawnPiece& text) { return IsInside(text.box, Warning, 0.0f); });
@@ -174,6 +179,7 @@ TEST_F(ExampleTradeTest, EachSideSaysWhetherItAccepts)
     for (std::size_t side = 0; side < Sides.size(); ++side)
     {
         SCOPED_TRACE(side);
+        std::vector<glm::vec4> bars;
         std::vector<std::vector<glm::vec4>> seen;
         std::vector<std::vector<glm::vec4>> elsewhere;
         for (const TradeOkView& ok : OkStates)
@@ -181,9 +187,14 @@ TEST_F(ExampleTradeTest, EachSideSaysWhetherItAccepts)
             TradeView view = quiet;
             view.*SideOks.at(side) = ok;
             const DrawnWindow drawn = trade.Draw(view);
+            bars.push_back(FlatColorOn(drawn, Bars.at(side)));
             seen.push_back(ColorsOf(drawn, Sides.at(side)));
             elsewhere.push_back(ColorsOf(drawn, Sides.at(1 - side)));
         }
+        // The whole bar takes the color: red has more red than green, and green more green than red.
+        EXPECT_EQ(bars[0], FlatColorOn(trade.Draw(quiet), Bars.at(1 - side)));
+        EXPECT_GT(bars[1].r, 2.0f * bars[1].g);
+        EXPECT_GT(bars[2].g, 2.0f * bars[2].r);
         EXPECT_NE(seen[0], seen[1]);
         EXPECT_NE(seen[1], seen[2]);
         EXPECT_NE(seen[0], seen[2]);
@@ -230,12 +241,7 @@ TEST_F(ExampleTradeTest, ACellWithoutAnItemIsNotMarkedAsIfItHadOne)
     {
         TradeView view = ViewNamed("comercio");
         view.ownCells.at(0) = {.filled = filled, .mark = mark};
-        const DrawnWindow drawn = trade.Draw(view);
-        const Box cell{15.0f, 253.0f, 35.0f, 273.0f};
-        const auto flat = std::ranges::find_if(drawn.flats, [&cell](const DrawnPiece& piece)
-                                               { return AreNear(piece.box, cell, 2.0f * HalfAPixel); });
-        EXPECT_NE(flat, drawn.flats.end());
-        return flat == drawn.flats.end() ? glm::vec4{} : flat->color;
+        return FlatColorOn(trade.Draw(view), Box{15.0f, 253.0f, 35.0f, 273.0f});
     };
     const glm::vec4 empty = colorOf(false, Ui::ItemMark::Normal);
     EXPECT_EQ(colorOf(false, Ui::ItemMark::Grey), empty);

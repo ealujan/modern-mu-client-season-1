@@ -96,8 +96,10 @@ TEST_F(ExampleVaultTest, EveryTextIsWholeAndApart)
     const auto check = [](const DrawnWindow& drawn, const VaultLayout& layout)
     {
         ExpectTextsApart(drawn);
-        for (const DrawnPiece& text : drawn.texts)
-            EXPECT_FALSE(Overlap(text.box, BoxOf(layout.grid))) << ::testing::PrintToString(text.box);
+        std::vector<Box> places{BoxOf(layout.grid)};
+        for (const Kernel::LayoutBox& button : ButtonsOf(layout))
+            places.push_back(BoxOf(button));
+        ExpectNoTextCrosses(drawn, places);
     };
     ExpectWholeTextsOf(views, false, BesideWindow, check);
     ExpectWholeTextsOf(longer, true, BesideWindow, check);

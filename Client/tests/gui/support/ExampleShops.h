@@ -215,6 +215,17 @@ inline void ExpectTheCells(const DrawnWindow& drawn, const Kernel::LayoutBox& gr
     }
 }
 
+// No text of `drawn` crosses an edge of `places`: it is inside one of them or apart.
+inline void ExpectNoTextCrosses(const DrawnWindow& drawn, std::span<const Box> places)
+{
+    for (const DrawnPiece& text : drawn.texts)
+    {
+        for (const Box& place : places)
+            EXPECT_TRUE(IsInside(text.box, place, 0.0f) || !Overlap(text.box, place))
+                << ::testing::PrintToString(text.box) << " and " << ::testing::PrintToString(place);
+    }
+}
+
 // The button at `zone` is drawn over it, edge to edge, and its words are inside it.
 inline void ExpectTheButton(const DrawnWindow& drawn, const Kernel::LayoutBox& zone)
 {
