@@ -90,7 +90,7 @@ Algunas ventanas son **una familia**: varios `.rml` que el juego abre juntos.
 | `dialogs` | `dialogo-menu`, `dialogo-aviso`, `dialogo-caja`, `dialogo-pregunta`, `dialogo-mezcla` | el menú de Esc, los avisos, las preguntas y las mezclas |
 | `panels` | `dialogo-paneles` | el diálogo sobre los paneles del clan, el castillo y el comercio |
 | `move` | `mover` | la ventana de `/move` |
-| `itemTooltip`, `skillTooltip`, `setTooltip`, `helps` | `ayuda-objeto`, `ayuda-habilidad`, `ayuda-conjunto`, `ayudas` | los carteles de objetos, habilidades y conjuntos, y las ayudas: una familia cada uno, en ese orden. El juego todavía no los usa |
+| `itemTooltip`, `skillTooltip`, `setTooltip`, `helps` | `ayuda-objeto`, `ayuda-habilidad`, `ayuda-conjunto`, `ayudas` | los carteles de objetos, habilidades y conjuntos, y las ayudas: una familia cada uno, en ese orden |
 | `login`, `servers`, `loginBar`, `credits`, `menu`, `notice`, `loginTexts` | `entrada`, `servidores`, `barra-entrada`, `creditos`, `menu`, `aviso`, `entrada-textos` | la pantalla de entrada: una familia cada uno, en ese orden |
 | `selection`, `createBase`, `create`, `balloons` | `seleccion`, `crear-fondo`, `crear`, `globos-seleccion` | la elección de personaje: una familia cada uno, en ese orden |
 | `loading`, `worldLoading` | `cargando`, `cargando-mundo` | las pantallas de carga: una familia cada uno, en ese orden |
@@ -198,7 +198,10 @@ Estos lugares no se mueven, porque el juego dibuja ahí cosas suyas. Dejalos don
 
 - los tres casilleros de pociones (Q, W, E);
 - el botón de amigos, con el de clan al lado;
-- el botón de la habilidad y las celdas de la lista de habilidades.
+- el botón de la habilidad.
+
+Las celdas de la lista de habilidades y de las órdenes del cuervo sí se mueven, cada una con su zona: el cartel de cada
+habilidad sale sobre su celda. El ejemplo las pone al lado de la ventana del chat.
 
 La barra no recibe el mouse: cada `.rcss` de la barra necesita esto, y ningún elemento puede pedir
 `pointer-events: auto`. Si no, la barra vuelve a season1.

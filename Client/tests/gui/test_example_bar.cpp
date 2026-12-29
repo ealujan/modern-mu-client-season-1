@@ -1,6 +1,7 @@
 #include "Gui/BarWindows.h"
 #include "gui/support/ExampleArt.h"
 #include "gui/support/ExampleSkin.h"
+#include "gui/support/ExampleWindow.h"
 #include "gui/support/SkinWindows.h"
 
 #include "Core/ILogSink.h"
@@ -242,7 +243,7 @@ TEST_F(ExampleBarTest, ExampleZonesFollowAResize)
 TEST_F(ExampleBarTest, TheExampleKeepsThePortedPiecesPlaces)
 {
     const std::vector<OriginalBarZone> original = Tests::OriginalBarZones(m_view);
-    for (const std::string_view name : {"quickSlot", "skill", "friends", "guild", "skillList", "ravenOrder"})
+    for (const std::string_view name : {"quickSlot", "skill", "friends", "guild"})
     {
         const auto places = [name](const std::vector<OriginalBarZone>& zones)
         {
@@ -257,6 +258,22 @@ TEST_F(ExampleBarTest, TheExampleKeepsThePortedPiecesPlaces)
         EXPECT_FALSE(places(m_zones).empty()) << name;
         EXPECT_EQ(places(m_zones), places(original)) << name;
     }
+}
+
+// The list and the raven's orders are seen at once with the chat's window, whose last column is 350, and with the
+// inventory beside them at 1920 x 1080, which starts at 586 of the bar's units; and no cell is over another.
+TEST_F(ExampleBarTest, TheSkillListIsClearOfTheChatAndOfTheInventory)
+{
+    constexpr Box Free{350.0f, 0.0f, 586.0f, BandY};
+    std::vector<Box> cells;
+    for (const OriginalBarZone& zone : m_zones)
+    {
+        if (zone.name == "skillList" || zone.name == "ravenOrder")
+            cells.push_back({static_cast<float>(zone.left), static_cast<float>(zone.top),
+                             static_cast<float>(zone.right), static_cast<float>(zone.bottom)});
+    }
+    EXPECT_EQ(cells.size(), m_view.skillList.size() + m_view.ravenOrders.size());
+    ExpectApartInside(cells, Free);
 }
 
 // The textures of the commands in `list`, told apart: the skin's PNGs, pages RmlUi generated (its letters) and the
@@ -405,8 +422,8 @@ constexpr std::array<SkillAtlas, 3> SkillAtlases{{
 }};
 constexpr std::string_view KeyShade = "sombra-tecla.png";
 
-// `view` with one skill of `art` in each of the three places: the hero's at 304, 444, the list's one cell at 304, 370
-// and a raven's order at 320, 330.
+// `view` with one skill of `art` in each of the three places: the hero's at 304, 444, the list's one cell at 354, 370
+// and a raven's order in the row over it, at 418, 324.
 Hud::BarView WithThreeSkills(Hud::BarView view, std::string_view art, int cell, bool numbered)
 {
     Hud::BarSkill skill{.art = std::string(art), .cell = cell, .number = 7, .numbered = numbered};
@@ -423,9 +440,9 @@ Hud::BarView WithThreeSkills(Hud::BarView view, std::string_view art, int cell, 
 // The icons' places (20 x 28 inside their cell) and, below, the shade's (16 x 14 at 6, 18 of the cell): the hero's,
 // the list's and the raven's order's.
 constexpr std::array<Box, 3> IconPlaces{
-    {{310.0f, 448.0f, 330.0f, 476.0f}, {310.0f, 374.0f, 330.0f, 402.0f}, {326.0f, 334.0f, 346.0f, 362.0f}}};
+    {{310.0f, 448.0f, 330.0f, 476.0f}, {360.0f, 374.0f, 380.0f, 402.0f}, {424.0f, 328.0f, 444.0f, 356.0f}}};
 constexpr std::array<Box, 3> ShadePlaces{
-    {{310.0f, 462.0f, 326.0f, 476.0f}, {310.0f, 388.0f, 326.0f, 402.0f}, {326.0f, 348.0f, 342.0f, 362.0f}}};
+    {{310.0f, 462.0f, 326.0f, 476.0f}, {360.0f, 388.0f, 376.0f, 402.0f}, {424.0f, 342.0f, 440.0f, 356.0f}}};
 
 // Where a piece of the bar was drawn, its place in the draw order and, of an art, the UVs it takes.
 struct SkinPiece
@@ -620,7 +637,7 @@ Hud::BarView Waiting(Hud::BarView view)
 
 // The lower halves of the icons' places, which a delay of a half still covers.
 constexpr std::array<Box, 3> DelayPlaces{
-    {{310.0f, 462.0f, 330.0f, 476.0f}, {310.0f, 388.0f, 330.0f, 402.0f}, {326.0f, 348.0f, 346.0f, 362.0f}}};
+    {{310.0f, 462.0f, 330.0f, 476.0f}, {360.0f, 388.0f, 380.0f, 402.0f}, {424.0f, 342.0f, 444.0f, 356.0f}}};
 
 // The shade lies on the painting and under what says whether the skill is ready: the red veil and the delay.
 TEST_F(ExampleBarTest, TheShadeDoesNotHideTheVeilNorTheDelay)
