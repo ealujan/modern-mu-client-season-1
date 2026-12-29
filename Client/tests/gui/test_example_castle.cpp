@@ -50,7 +50,6 @@ using Tests::ShownCastle;
 constexpr Box Window{450.0f, 0.0f, 640.0f, 433.0f};
 constexpr Box Beside{260.0f, 0.0f, 450.0f, 433.0f};
 constexpr std::array<std::string_view, 3> Documents{"asedio-registro", "asedio-caza", "asedio-senior"};
-constexpr std::string_view PlanArt = "straight:Data/Interface/senatusmap.jpg";
 constexpr Box Plan{465.0f, 79.0f, 625.0f, 244.0f};
 
 const Box& WindowOf(const ShownCastle& state)
@@ -308,7 +307,7 @@ TEST_F(ExampleCastleTest, EveryStateIsDrawnInTheSkinsOwnArt)
             const DrawnWindow drawn = castle.Draw(state);
             EXPECT_FALSE(drawn.texts.empty());
         }
-        ExpectTheExamplesOwnFiles(*castle.Documents().host, Documents, PlanArt);
+        ExpectTheExamplesOwnFiles(*castle.Documents().host, Documents);
         Tests::ExpectNoWarning(castle.Documents().sink);
     }
 }

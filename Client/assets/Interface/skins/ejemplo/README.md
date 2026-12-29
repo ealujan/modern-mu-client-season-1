@@ -254,8 +254,9 @@ del castillo (`asedio-senior.rml`), y la zona de caza (`asedio-caza.rml`). Usan 
 - cada zona tiene un lugar fijo, aunque el texto de arriba ocupe más renglones: el juego la lee antes de escribirlo.
 
 En las puertas y las estatuas, cada marca del plano lleva su vida. La defensa, la recuperación y la vida máxima se ven
-solo de la elegida, en tres pasos al lado de cada mejora. El plano es el del juego (`senatusmap.jpg`), más oscuro por el
-`mu-tint` de `#plano`. Son palabras de la piel "Destruida", la que explica para qué sirve inscribirse, la que dice que
+solo de la elegida, en tres pasos al lado de cada mejora. El plano (`asedio-plano.png`) es el
+castillo del mapa del asedio (abajo), en el recorte del dibujo del juego (`senatusmap.jpg`) para que cada marca caiga en su
+puerta, y va más oscuro por el `mu-tint` de `#plano`. Son palabras de la piel "Destruida", la que explica para qué sirve inscribirse, la que dice que
 tu gremio ya tiene el castillo y las dos que dicen que no hay lista o que está vacía. Los íconos salen de
 `export-castillo.js`.
 
@@ -341,6 +342,14 @@ enemigo, NPC, el héroe, y los miembros del gremio según su orden. La habilidad
 (`habilidades-2.png`): `iconCell` es su lugar en esa tira. "Opacidad" e "Interruptores" son palabras de la piel, y el
 botón de la catapulta dice el final de su texto ("Disparar") cuando la instalación no tiene el suyo. Las tres órdenes
 (`asedio-ordenes.png`: atacar, defender y esperar) salen de `asedio-ordenes.py`.
+
+El mapa del asedio no es un dibujo: es el Valle de Loren del juego (`Data/world31` y `Data/object31`), con su terreno, sus
+objetos y sus texturas, visto desde arriba. `asedio-mapa.png` (512 × 512) es para el minimapa entero y
+`asedio-mapa-cerca.png` (1024 × 1024), para el de cerca, que muestra la mitad. La celda (x, y) del mundo está en
+(x, 256 − y) del mapa, como en el dibujo del juego (`Map1.jpg`): si tu piel pone otro, los puntos y las órdenes caen donde
+deben solo con ese encuadre. Afuera de los muros van piedras del juego que se pierden en el fondo; los muros, las puertas y
+las luces de las entradas están marcados encima. Todo sale de
+`docs/superpowers/mockups/skin-ejemplo/mapa-asedio/mapa-asedio.py`.
 
 La defensa de Crywolf son dos documentos con la hoja `crywolf.rcss`. `crywolf.rml` tiene el estado, arriba a la
 izquierda: los cinco altares (dorado, libre, con los contratos que le quedan; verde, con contrato; oscuro, perdido), la

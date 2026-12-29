@@ -181,7 +181,7 @@
 /* The plan, the game's picture, darker so that what stands on it is read; and its gates or statues. */
 #plano-pozo { left: 12dp; top: 76dp; width: 166dp; height: 171dp; border-radius: 3dp; background-color: #060708; }
 #plano, #zona-plano { left: 15dp; top: 79dp; width: 160dp; height: 165dp; }
-#plano { mu-tint: 0.62 0.6 0.56 1; }
+#plano { mu-tint: 0.8 0.79 0.77 1; }
 .obra { width: 24dp; height: 27dp; }
 .puerta[row="0"] { left: 83dp; top: 109dp; }
 .puerta[row="1"] { left: 65dp; top: 157dp; }

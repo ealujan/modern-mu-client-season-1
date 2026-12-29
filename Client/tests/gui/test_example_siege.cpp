@@ -4,6 +4,7 @@
 #include "Data/Textures/Texture.h"
 #include "Data/Textures/TextureSet.h"
 #include "Gui/GuiHost.h"
+#include "Render/GuiDrawList.h"
 #include "Ui/Widget.h"
 #include "gui/support/ExampleArt.h"
 #include "gui/support/ExampleSkin.h"
@@ -11,11 +12,14 @@
 #include "support/BarArt.h"
 #include "support/GoldenDir.h"
 #include "support/GuiParity.h"
+#include "support/GuiPieces.h"
 #include "support/ScopedInterfaceScale.h"
 #include "support/SiegeRig.h"
 #include "support/SiegeScenes.h"
 
+#include <glm/common.hpp>
 #include <glm/ext/vector_float2.hpp>
+#include <glm/ext/vector_float4.hpp>
 
 #include <gtest/gtest.h>
 
@@ -193,8 +197,8 @@ struct Layers
     }
 };
 
-// The game's art is only its paintings of the gate and the map.
-TEST_F(ExampleSiegeTest, EachDocumentIsTheExamplesWithTheGamesGateAndMapAlone)
+// The game's art is only its paintings of the gate.
+TEST_F(ExampleSiegeTest, EachDocumentIsTheExamplesWithTheGamesGateAlone)
 {
     SiegeRig rig(Xga, nullptr, std::string(Example));
     ASSERT_NE(rig.windows, nullptr);
@@ -204,8 +208,8 @@ TEST_F(ExampleSiegeTest, EachDocumentIsTheExamplesWithTheGamesGateAndMapAlone)
     Tests::ExpectNoWarning(rig.documents.sink);
     const auto isAllowed = [](const std::string& file)
     {
-        return file.starts_with("skins/ejemplo/") || file.ends_with(":Data/World31/Map1.jpg") ||
-               file.ends_with(":Data/Interface/DoorOP.jpg") || file.ends_with(":Data/Interface/DoorCL.jpg");
+        return file.starts_with("skins/ejemplo/") || file.ends_with(":Data/Interface/DoorOP.jpg") ||
+               file.ends_with(":Data/Interface/DoorCL.jpg");
     };
     const std::vector<Gui::GuiWindowFiles> windows = rig.documents.host->OpenFiles();
     ASSERT_EQ(windows.size(), 7u);
@@ -217,6 +221,49 @@ TEST_F(ExampleSiegeTest, EachDocumentIsTheExamplesWithTheGamesGateAndMapAlone)
         for (const std::string& file : window.art)
             EXPECT_TRUE(isAllowed(file)) << file;
     }
+}
+
+// Half of the map fills the place of the whole one, so near it has a picture with twice the detail.
+TEST_F(ExampleSiegeTest, TheMapHasMoreDetailFromNear)
+{
+    constexpr std::string_view Far = "skins/ejemplo/asedio-mapa.png";
+    constexpr std::string_view Near = "skins/ejemplo/asedio-mapa-cerca.png";
+    for (const int zoom : {1, 2})
+    {
+        SCOPED_TRACE(zoom);
+        SiegeRig rig(Xga, nullptr, std::string(Example));
+        CastleSiege::SiegePanelView panel = Minimap(0);
+        panel.zoom = zoom;
+        panel.du = panel.dv = static_cast<float>(zoom) * 0.5f;
+        ASSERT_TRUE(rig.Show(SiegeLayer::Panel, {.panel = &panel}));
+        std::vector<std::string> art;
+        for (const Gui::GuiWindowFiles& window : rig.documents.host->OpenFiles())
+            art.insert(art.end(), window.art.begin(), window.art.end());
+        EXPECT_EQ(std::ranges::count(art, Near), zoom == 1 ? 1 : 0);
+        EXPECT_EQ(std::ranges::count(art, Far), zoom == 1 ? 0 : 1);
+    }
+}
+
+// The game goes from 100 to 110 before it starts again at 50 (0x40f81a), and more than all of a color is another one.
+TEST_F(ExampleSiegeTest, AtMoreThanAHundredPercentTheMinimapKeepsItsColors)
+{
+    SiegeRig rig(Xga, nullptr, std::string(Example));
+    const auto colorsAt = [&rig](int percent)
+    {
+        CastleSiege::SiegePanelView panel = Minimap(3);
+        panel.percent = percent;
+        panel.alpha = static_cast<float>(percent) / 100.0f;
+        rig.documents.list.ClearCommands();
+        EXPECT_TRUE(rig.Show(SiegeLayer::Panel, {.panel = &panel}));
+        std::vector<glm::vec4> colors;
+        for (const Tests::GuiPiece& piece : Tests::PiecesOf(rig.documents.list))
+            for (const Render::GuiVertex& vertex : piece.vertices)
+                colors.push_back(glm::min(vertex.color, glm::vec4(1.0f)));
+        return colors;
+    };
+    const std::vector<glm::vec4> whole = colorsAt(100);
+    EXPECT_FALSE(whole.empty());
+    EXPECT_EQ(colorsAt(110), whole);
 }
 
 TEST_F(ExampleSiegeTest, EveryZoneOfSeason1sIsThere)

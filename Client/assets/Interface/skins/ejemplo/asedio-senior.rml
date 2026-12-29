@@ -24,7 +24,7 @@
     <!-- The plan of the castle with its gates or its statues: each with its life, and lit the chosen one. -->
     <div data-if="page == 'puertas' || page == 'estatuas'">
         <div id="plano-pozo"></div>
-        <mu-img id="plano" src="Data/Interface/senatusmap.jpg" mode="opaque" uv="0 0 0.625 0.64453125"/>
+        <mu-img id="plano" src="asedio-plano.png"/>
         <div id="zona-plano" mu-zone="plano-clic"></div>
         <div data-for="npc : npcs">
             <div class="obra" data-class-puerta="page == 'puertas'" data-class-estatua="page == 'estatuas'" data-attr-row="it_index"
