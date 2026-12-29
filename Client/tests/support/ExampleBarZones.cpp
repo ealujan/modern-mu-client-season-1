@@ -3,6 +3,7 @@
 #include "Hud/BarView.h"
 #include "support/OriginalBarZones.h"
 
+#include <algorithm>
 #include <array>
 #include <string_view>
 #include <vector>
@@ -29,24 +30,21 @@ constexpr std::array<OriginalBarZone, 15> BarZones{{
     {.name = "guild", .left = 599, .top = 450, .right = 623, .bottom = 474},
 }};
 
-// The skills' list, in rows from the bottom up, and the raven's orders on its last. In rows of 6, 3 past the chat's
-// window, if they end before the first open window; else in rows of 5 that end 8 before the chat's, if they start on
-// the screen; else in rows of 6 over the chat's, 4 from its left edge.
-constexpr int PastTheChat = 3;
-constexpr int WideColumns = 6;
-constexpr int NarrowColumns = 5;
-constexpr int BeforeTheChat = 168;
-constexpr int InTheChat = 4;
-constexpr int ListTop = 370;
+// The skills' list, in rows of 12 from the bottom up or of what fits up to the first open window, each in the middle
+// over the hero's skill or, without the room, up to that window; and the raven's orders over the last.
+constexpr int SkillMiddle = 284;
+constexpr int MostColumns = 12;
+constexpr int ListTop = 388;
 constexpr int GameColumns = 20;
 constexpr int CellWidth = 32;
+constexpr int CellHeight = 36;
 constexpr int RowHeight = 46;
 
-OriginalBarZone CellOf(std::string_view name, int index, int listLeft, int column, int row, int height)
+OriginalBarZone CellAt(std::string_view name, int index, int left, int row)
 {
-    const int left = listLeft + column * CellWidth;
     const int top = ListTop - row * RowHeight;
-    return {.name = name, .index = index, .left = left, .top = top, .right = left + CellWidth, .bottom = top + height};
+    return {
+        .name = name, .index = index, .left = left, .top = top, .right = left + CellWidth, .bottom = top + CellHeight};
 }
 } // namespace
 
@@ -55,19 +53,21 @@ std::vector<OriginalBarZone> ExampleBarZones(const Hud::BarView& view)
     std::vector<OriginalBarZone> zones(BarZones.begin(), BarZones.end());
     if (!view.skillShown || !view.skillListOpen)
         return zones;
-    const bool past = view.chatRight + PastTheChat + WideColumns * CellWidth <= view.worldRight;
-    const bool before = !past && view.chatLeft - BeforeTheChat >= view.worldLeft;
-    const int left =
-        past ? view.chatRight + PastTheChat : (before ? view.chatLeft - BeforeTheChat : view.chatLeft + InTheChat);
-    const int columns = before ? NarrowColumns : WideColumns;
+    const auto skills = static_cast<int>(view.skillList.size());
+    const int columns = std::min(view.worldRight / CellWidth, MostColumns);
+    const int middle = std::min(view.worldRight - std::min(skills, columns) * CellWidth / 2, SkillMiddle);
     for (const Hud::BarSkill& skill : view.skillList)
     {
         const int place = skill.row * GameColumns + skill.column;
-        zones.push_back(CellOf("skillList", skill.slot, left, place % columns, place / columns, 42));
+        const int row = place / columns;
+        const int inTheRow = std::min(skills - row * columns, columns);
+        zones.push_back(
+            CellAt("skillList", skill.slot, middle + (place % columns) * CellWidth - inTheRow * CellWidth / 2, row));
     }
-    const int over = (static_cast<int>(view.skillList.size()) + columns - 1) / columns;
+    const int over = (skills + columns - 1) / columns;
+    constexpr int HalfTheOrders = 2;
     for (const Hud::BarSkill& order : view.ravenOrders)
-        zones.push_back(CellOf("ravenOrder", order.column, left, order.column, over, 36));
+        zones.push_back(CellAt("ravenOrder", order.column, middle + (order.column - HalfTheOrders) * CellWidth, over));
     return zones;
 }
 } // namespace Client::Tests

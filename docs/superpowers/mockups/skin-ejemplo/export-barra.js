@@ -40,6 +40,28 @@ const effects = {
   'linea-halo': box(24, 15.5, '', `<div style="position:absolute;left:6px;top:6px;width:12px;height:3.5px;${LINE};box-shadow:0 0 5px 1px rgb(255,70,45)"></div>`),
 };
 
+// Choosing a skill: the one frame that slides over the list, the flash of the cell that was clicked, the shadow at both
+// sides of the icon's window while it runs like a belt, the two lights that go down the plate's frame (16 pictures, 8 a
+// row) and the pulse that the frame ends with.
+const FRAME = 'position:absolute;box-sizing:border-box';
+const LIGHT = 17, HALF_FRAME = 51.4, LIGHTS = 16, LIGHTS_ROW = 8, LIGHT_CELL = { w: 34, h: 42 };
+const HALVES = [-1, 1].map((side) => `M17 4.9H${17 + side * 10.1}A2 2 0 0 ${side < 0 ? 0 : 1} ${17 + side * 12.1} 6.9V35.1A2 2 0 0 ${side < 0 ? 0 : 1} ${17 + side * 10.1} 37.1H17`);
+const lights = (i) => {
+  const t = (i + 0.5) / LIGHTS;
+  const eased = t < 0.5 ? 2 * t * t : 1 - (2 - 2 * t) ** 2 / 2;
+  const offset = LIGHT - eased * (HALF_FRAME + LIGHT);
+  const half = (d, width, color, blur) => `<path d="${d}" fill="none" stroke="${color}" stroke-width="${width}" stroke-linecap="round" stroke-dasharray="${LIGHT} 200" stroke-dashoffset="${offset}" style="filter:blur(${blur}px)"/>`;
+  const { w, h } = LIGHT_CELL;
+  return `<svg style="position:absolute;left:${(i % LIGHTS_ROW) * w}px;top:${Math.floor(i / LIGHTS_ROW) * h}px;overflow:hidden;opacity:${Math.min(1, (1 - t) * 6)}" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">${HALVES.map((d) => half(d, 3.4, '#ffd77a', 1.6) + half(d, 1.3, '#fffaf0', 0)).join('')}</svg>`;
+};
+const choosing = {
+  'lista-marco': box(40, 46, '', `<div style="${FRAME};left:6.9px;top:5.9px;width:26.2px;height:34.2px;border-radius:2.4px;border:1.1px solid ${GOLD_HI};box-shadow:0 0 5px .8px rgba(240,211,138,.55)"></div>`),
+  'lista-destello': box(48, 56, '', `<div style="${FRAME};left:11.4px;top:11.4px;width:25.2px;height:33.2px;border-radius:2px;box-shadow:0 0 8px 2px rgba(255,226,150,.8)"></div>`),
+  'cinta-sombra': box(20, 28, 'box-shadow:inset 5px 0 5px -2px rgba(0,0,0,.85),inset -5px 0 5px -2px rgba(0,0,0,.85)'),
+  'cinta-luces': box(LIGHT_CELL.w * LIGHTS_ROW, LIGHT_CELL.h * LIGHTS / LIGHTS_ROW, '', Array.from({ length: LIGHTS }, (_, i) => lights(i)).join('')),
+  'cinta-pulso': box(48, 56, '', `<div style="${FRAME};left:11.4px;top:11.4px;width:25.2px;height:33.2px;border-radius:2px;box-shadow:0 0 7px 1.5px rgba(255,215,122,.6),inset 0 0 5px rgba(255,226,150,.45)"></div>`),
+};
+
 // The experience's ring: ten parts of 30 degrees, 3 of air at each side, on a square of 42 with its centre at 21.
 const CENTRE = 21, RADIUS = 17.5, PART = 36, AIR = 3;
 const at = (degrees) => [CENTRE + RADIUS * Math.cos(degrees * Math.PI / 180), CENTRE + RADIUS * Math.sin(degrees * Math.PI / 180)];
@@ -78,6 +100,7 @@ const pieces = {
   'linea-canal': box(12, 3.5, 'border-radius:1.75px;background:#26272c;box-shadow:inset 0 .6px .8px rgba(0,0,0,.8)'),
   ...Object.fromEntries(Object.entries(FILLS).map(([name, rows]) => [`linea-${name}`, fill(rows)])),
   ...effects,
+  ...choosing,
   'circulo-fondo': svg(42, 42, `<circle cx="21" cy="21" r="20.1" fill="#0b0c0e"/>${parts('#303138')}`),
   'circulo-oro': svg(42, 42, parts('#e3bd6e')),
   // A new level's: one part lit, the ring joined, the light that goes round, the ring that opens, the glow of the middle
@@ -104,6 +127,7 @@ const pieces = {
   const browser = await chromium.launch();
   const page = await browser.newPage({ viewport: { width: 640 * SCALE, height: 48 * SCALE } });
   for (const [name, [w, h, html]] of Object.entries(pieces)) {
+    await page.setViewportSize({ width: 640 * SCALE, height: Math.max(48, h) * SCALE });
     await page.setContent(`<!doctype html><body style="margin:0"><div style="zoom:${SCALE}">${html}</div></body>`);
     await page.screenshot({ path: `${out}/${name}.png`, omitBackground: true, clip: { x: 0, y: 0, width: w * SCALE, height: h * SCALE } });
   }
