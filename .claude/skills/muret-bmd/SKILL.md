@@ -211,6 +211,8 @@ reports none of those, and `TEXTURE_ELSEWHERE` is only for a name you write.
 | Text.bmd as a gettext template | `text export-pot FILE --out OUT.pot` | `entries`, `warnings` |
 | A language's `.po` from `{"<number>": "text"}` | `text make-po OUT.pot T.json --language es --out es.po` | `translated`, `missing`; refusals name each text |
 | Check a `.po` edited by hand | `text check-po es.po --pot OUT.pot` | `findings` (exit 1), `missing` |
+| A skin's words (`tr('...')` in its `.rml`) as a template | `skin export-pot SKIN_FOLDER --out OUT.pot` | `words` |
+| Check a skin's words and its `lang/*.po` | `skin check SKIN_FOLDER` | `findings` (exit 1), `languages` |
 | Make an added action an emote | `emote add DATA N --trigger WORD` (repeat `--trigger`) | `changed`, `emotes`, and `warnings`: `TRIGGER_TAKEN` |
 | The emotes MuRet added | `emote list DATA` | `exists`, `emotes: [{action, elf_action, keys_per_step, plays, triggers}]` |
 | Take an emote out | `emote remove DATA N` | `emotes`: how many are left |
@@ -379,9 +381,9 @@ mutools diff $REF/Local/Text.bmd $WORK/Local/Text.bmd   # exit 1
 ```
 
 Translate the game into another language without touching `Text.bmd`: export the template, write `{"<number>": "text"}`
-and join them with `make-po` (`Data/MuRet/Lang` of the repository holds the committed ones; write elsewhere and copy,
-because the reference is read-only). Keep each text's printf marks, spaces inside them included (`% d`), in the same
-order, and its number of literal `\n`.
+and join them with `make-po` (`Client/assets/Interface/lang` holds the committed ones). Keep each text's printf marks in
+the same order, its loose percents and its number of literal `\n`. Write `%d` where the text says `% d`, with a space of
+your own before it.
 
 <!-- recipe: export-a-template -->
 ```bash

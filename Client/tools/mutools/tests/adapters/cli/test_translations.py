@@ -141,6 +141,7 @@ def test_make_po_joins_the_translations_in_record_order_and_counts_the_missing(
         ({"2": "%d Zen"}, "INVALID_VALUE", "2"),
         ({"30": "a b"}, "INVALID_VALUE", "30"),
         ({"30": "a\nb"}, "INVALID_VALUE", "30"),
+        ({"2": "100% Zen"}, "INVALID_VALUE", "2"),
         ({"4": "Zen"}, "POINTER_NOT_FOUND", "4"),
     ],
 )
@@ -151,6 +152,20 @@ def test_make_po_refuses_a_translation_and_names_its_record(
     assert (run.error["code"], run.error["pointer"]) == (code, f"/{record}")
     assert f"text {record}:" in run.error["message"]
     assert not (tmp_path / "en.po").exists()
+
+
+def test_a_translation_may_leave_out_a_space_flag_and_a_width(cli: Cli, table: MakeTable, tmp_path: Path) -> None:
+    pot, source, out = tmp_path / "game.pot", tmp_path / "translations.json", tmp_path / "en.po"
+    cli("text", "export-pot", table({1: "en% d segundos", 2: "% s:%02d"}), "--out", pot)
+    source.write_text(json.dumps({"1": "in %d seconds", "2": "%s: %d"}), "utf-8")
+    run = cli("text", "make-po", pot, source, "--language", "en", "--out", out)
+    assert (run.code, cli("text", "check-po", out, "--pot", pot).code) == (0, 0)
+
+
+def test_a_loose_percent_flags_no_printf_marks(cli: Cli, table: MakeTable, tmp_path: Path) -> None:
+    out = tmp_path / "game.pot"
+    cli("text", "export-pot", table({4: "150% attack"}), "--out", out)
+    assert read_po(out.read_bytes()).entries[0].flags == ()
 
 
 @pytest.mark.parametrize(
@@ -202,16 +217,20 @@ def test_check_po_finds_a_record_twice(cli: Cli, tmp_path: Path) -> None:
     assert [finding["code"] for finding in run.json["data"]["findings"]] == ["PO_DUPLICATE"]
 
 
+@pytest.fixture
+def lang(reference_data: Path) -> Path:
+    return reference_data.parent / "Interface" / "lang"
+
+
 def test_the_committed_template_is_the_export_of_the_original_table(
-    cli: Cli, reference_data: Path, tmp_path: Path
+    cli: Cli, reference_data: Path, lang: Path, tmp_path: Path
 ) -> None:
     out = tmp_path / "game.pot"
     cli("text", "export-pot", reference_data / "Local" / "Text.bmd", "--out", out)
-    assert (reference_data / "MuRet" / "Lang" / "game.pot").read_bytes() == out.read_bytes()
+    assert (lang / "game.pot").read_bytes() == out.read_bytes()
 
 
 @pytest.mark.parametrize("language", ["en", "es"])
-def test_the_committed_translation_passes_the_check(cli: Cli, reference_data: Path, language: str) -> None:
-    lang = reference_data / "MuRet" / "Lang"
+def test_the_committed_translation_passes_the_check(cli: Cli, lang: Path, language: str) -> None:
     run = cli("text", "check-po", lang / f"{language}.po", "--pot", lang / "game.pot")
     assert (run.code, run.json["data"]["entries"], run.json["data"]["missing"]) == (0, 1645, 0)

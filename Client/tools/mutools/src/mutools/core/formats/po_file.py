@@ -18,6 +18,7 @@ class PoEntry:
     msgstr: str
     references: tuple[str, ...] = ()
     flags: tuple[str, ...] = ()
+    line: int = 0
 
 
 @dataclass(frozen=True, slots=True)
@@ -74,6 +75,7 @@ class _Reader:
         self.references: list[str] = []
         self.flags: list[str] = []
         self.keyword: str | None = None
+        self.line = 0
 
     def finish(self, number: int) -> None:
         if not self.fields:
@@ -85,7 +87,7 @@ class _Reader:
         if context is None and not msgid:
             self.header = msgstr
         else:
-            self.entries.append(PoEntry(context, msgid, msgstr, tuple(self.references), tuple(self.flags)))
+            self.entries.append(PoEntry(context, msgid, msgstr, tuple(self.references), tuple(self.flags), self.line))
         self._start()
 
     def comment(self, line: str, number: int) -> None:
@@ -110,6 +112,8 @@ class _Reader:
         if keyword in self.fields:
             raise _corrupt(number, f"a second {keyword} in one entry")
         self.keyword = keyword
+        if keyword == "msgid":
+            self.line = number
         self.fields[keyword] = _string(rest.strip(), number)
 
 

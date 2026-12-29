@@ -43,7 +43,7 @@ def context_of(number: int) -> str:
     return f"text:{number}"
 
 
-def _check_name(path: Path, suffix: str) -> None:
+def check_name(path: Path, suffix: str) -> None:
     if path.suffix.casefold() != suffix:
         raise MutoolsError(ErrorCode.USAGE, f"--out is a {suffix} file, not {path.name}")
 
@@ -64,7 +64,7 @@ def _entry(source: Path, number: int, text: str) -> PoEntry:
 
 
 def export_pot(store: FileStore, source: Path, out: Path, *, encoding: str | None, dry_run: bool) -> Exported:
-    _check_name(out, ".pot")
+    check_name(out, ".pot")
     document = decode_document(store, source, encoding=encoding).document
     if not isinstance(document, TextTable):
         raise MutoolsError(ErrorCode.USAGE, f"{source} is not a text table such as Text.bmd")
@@ -166,7 +166,7 @@ def _translated(template: dict[int, PoEntry], given: dict[str, str]) -> dict[int
 
 
 def make_po(store: FileStore, pot: Path, translations: Path, out: Path, *, language: str, dry_run: bool) -> PoMade:
-    _check_name(out, ".po")
+    check_name(out, ".po")
     if language not in PLURAL_FORMS:
         raise MutoolsError(ErrorCode.USAGE, f"--language is {' or '.join(PLURAL_FORMS)}, not {language!r}")
     template = _template(store, pot)

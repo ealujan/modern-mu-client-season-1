@@ -128,11 +128,14 @@ is `PARENT_AFTER_CHILD`. The skill has the rules in full.
 | `mutools text export-pot <Text.bmd> --out <file.pot>` | The texts as a gettext template ([translations](#translations)) |
 | `mutools text make-po <file.pot> <json> --language <es\|en> --out <file.po>` | A language's `.po` from `{"<number>": "text"}` |
 | `mutools text check-po <file.po> [--pot <file.pot>]` | The rules of `make-po` over a finished `.po` |
+| `mutools skin export-pot <skin> --out <file.pot>` | The words of a skin's documents as a gettext template ([a skin's words](#a-skins-words)) |
+| `mutools skin check <skin>` | A skin's words against its translations |
 | `mutools roundtrip <folder>` | Decode and encode every file and report any that changes |
 | `mutools tui [<folder or file>]` | The console UI |
 | `mutools web [<folder or model>] [--port N] [--no-browser] [--edit]` | The studio of models, in the browser; `--edit` lets it change a working copy's actions |
 
-`set`, `apply`, `build`, `dump`, the `action` and `gltf` commands, `emote add` and `remove`, `text export-pot` and `make-po` and `workspace init` take `--dry-run`. `--human` anywhere prints tables instead of JSON.
+`set`, `apply`, `build`, `dump`, the `action` and `gltf` commands, `emote add` and `remove`, `text export-pot` and
+`make-po`, `skin export-pot` and `workspace init` take `--dry-run`. `--human` anywhere prints tables instead of JSON.
 Every list pages the same way: 50 items by default, with `total` and `next_offset` (`null` on the last page).
 
 Output is one JSON object on stdout, `{"ok": true, "schema": 1, "command", "data", "warnings"}`. An error is one JSON
@@ -254,24 +257,48 @@ A model's view follows the file. This is its shape, with each list cut to one it
 
 ## Translations
 
-`Data/MuRet/Lang/game.pot` is `Local/Text.bmd` as a gettext template, one entry per non-empty text: `msgctxt
-"text:<number>"`, `msgid` the text in UTF-8, `c-format` where it has printf marks, no date, so the same table gives the
-same bytes. A text's two characters `\n` and a real line end stay different (`\\n` and `\n` in the file). Nothing is
-written inside the reference folder, so the committed file is made elsewhere and copied over, and a test compares
-the two:
+`Client/assets/Interface/lang/game.pot` is `Local/Text.bmd` as a gettext template, one entry per non-empty text:
+`msgctxt "text:<number>"`, `msgid` the text in UTF-8, `c-format` where it has printf marks, no date, so the same table
+gives the same bytes. A text's two characters `\n` and a real line end stay different (`\\n` and `\n` in the file). A
+write leaves a lock file in its folder, so make the files elsewhere and copy them; a test compares the committed
+template with a fresh export:
 
 ```bash
 mutools text export-pot Client/assets/Data/Local/Text.bmd --out /tmp/game.pot
-cp /tmp/game.pot Client/assets/Data/MuRet/Lang/game.pot
 mutools text make-po /tmp/game.pot en.json --language en --out /tmp/en.po
-mutools text check-po Client/assets/Data/MuRet/Lang/en.po --pot Client/assets/Data/MuRet/Lang/game.pot
+cp /tmp/game.pot /tmp/en.po Client/assets/Interface/lang/
+mutools text check-po Client/assets/Interface/lang/en.po --pot Client/assets/Interface/lang/game.pot
 ```
 
-A translation keeps its text's printf marks, the same ones in the same order, and its number of `\n`. A mark is what
-`sprintf` would read, so the space in `después de% d` is part of it: the translation says `% d` too. `make-po` refuses
-the whole file (`INVALID_VALUE`, or `POINTER_NOT_FOUND` for a number with no entry) and names each text. `check-po`
-reports `PO_PRINTF_MISMATCH`, `PO_NEWLINE_MISMATCH`, `PO_BAD_CONTEXT`, `PO_DUPLICATE` and, with `--pot`,
-`PO_NOT_IN_TEMPLATE`, and exits 1. An empty translation is not an error: both commands count it in `missing`.
+A translation keeps its text's printf marks, the same ones in the same order, and its number of `\n`. Two marks are the
+same when `sprintf` takes the same argument for both: flags, widths and precisions may change (`%02d` and `%d`), and
+`% d` and `% s`, which many of the original's texts have by mistake, are `%d` and `%s`. `% ` before any other letter is
+a loose percent (`150% attack`), which findings show as `%?`: the translation has it in the same place among the marks.
+The client's `I18n::Catalog` drops a translation by the same rule. `make-po` refuses the whole file (`INVALID_VALUE`, or
+`POINTER_NOT_FOUND` for a number with no entry) and names each text. `check-po` reports `PO_PRINTF_MISMATCH`,
+`PO_NEWLINE_MISMATCH`, `PO_BAD_CONTEXT`, `PO_DUPLICATE` and, with `--pot`, `PO_NOT_IN_TEMPLATE`, and exits 1. An empty
+translation is not an error: both commands count it in `missing`.
+
+## A skin's words
+
+An interface skin writes its own words in English in its `.rml`, inside `tr('...')`, and their translations in
+`lang/<language>.po` ([the skins' guide](../../assets/Interface/README.md)):
+
+```bash
+mutools skin export-pot Client/assets/Interface/skins/ejemplo --out /tmp/ejemplo.pot
+mutools skin check Client/assets/Interface/skins/ejemplo
+```
+
+`export-pot` writes each word once, in alphabetical order, with the `<file>:<line>` of every place, no `msgctxt` and no
+date. Only a literal in `tr`'s first argument is a word: `tr(item.name)` exports nothing. `check` reads every language
+that the skin or the `season1` beside it has, and exits 1 with findings, each with its file and line:
+
+| Finding | What it means |
+| --- | --- |
+| `BARE_WORD` | Letters that the document shows outside `tr`: in a text, in `text="..."`, or in a literal of a `{{...}}` or a `data-attr-text`. A literal compared with `==` or `!=` is not shown, and one capital letter alone is a key's name. `Macro Time` and `vs` are allowed: the original has them in English in every language |
+| `MISSING_TRANSLATION` | A word that neither the skin's `.po` nor `season1`'s translates; an empty `msgstr` does not count as one |
+| `UNUSED_TRANSLATION` | A warning: an entry of the skin's `.po` that no document uses |
+| `MARK_MISMATCH` | A translation without the same `{0}` to `{9}`, in any order, or the same percents as its word |
 
 ## The console UI
 

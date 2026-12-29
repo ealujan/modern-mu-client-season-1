@@ -9,9 +9,8 @@ Nada de adentro se toca. El `.gitattributes` de la raíz la marca `-text`, para 
 cambie un fin de línea a `Macro.txt` ni a un `.bmd` sin un byte 0. `Data.sha256` tiene el hash
 de cada archivo.
 
-`Data/MuRet/` es la excepción: es de MuRet, no del original, y no está en `Data.sha256`. En `MuRet/Lang/` van las
-traducciones de `Local/Text.bmd` (`game.pot` y los `.po`), que arma `mutools text` (su
-[README](../tools/mutools/README.md#translations)). El paquete de Windows la lleva porque copia `Data` entera.
+Las traducciones de `Local/Text.bmd` no van ahí sino en `Interface/lang/`: `game.pot` y un `.po` por idioma, que arma
+`mutools text` (su [README](../tools/mutools/README.md#translations)).
 
 ## Verificarla
 
@@ -20,7 +19,7 @@ cd Client/assets/Data && sha256sum -c --quiet ../Data.sha256
 ```
 
 Sin salida es que están todos y son iguales. Un archivo que falta o que cambió sale con `FAILED`.
-Los que sobran no se ven: los del original son 5726 (`find . -type f -not -path './MuRet/*' | wc -l`). Sirve también para una `Data\` de
+Los que sobran no se ven: son 5726 (`find . -type f | wc -l`). Sirve también para una `Data\` de
 otra instalación, con los nombres con las mismas mayúsculas.
 
 ## Usarla
@@ -40,7 +39,7 @@ ejecutable, no desde la actual (el [README del cliente](../README.md)): mejor la
 Solo si cambia la `Data\` que usa el proyecto, y en el mismo PR que lo explique:
 
 ```bash
-cd Client/assets/Data && LC_ALL=C find . -type f -not -path './MuRet/*' -print0 | LC_ALL=C sort -z | xargs -0 sha256sum > ../Data.sha256
+cd Client/assets/Data && LC_ALL=C find . -type f -print0 | LC_ALL=C sort -z | xargs -0 sha256sum > ../Data.sha256
 ```
 
 ## ServerData

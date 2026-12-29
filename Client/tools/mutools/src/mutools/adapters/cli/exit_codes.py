@@ -11,7 +11,7 @@ EXIT_INTERNAL: Final = 70
 
 EXIT_CODE_MEANINGS: Final = {
     EXIT_OK: "done",
-    EXIT_FINDINGS: "done, with findings (validate) or differences (diff, roundtrip)",
+    EXIT_FINDINGS: "done, with findings (validate, text check-po, skin check) or differences (diff, roundtrip)",
     EXIT_USAGE: "bad usage, or a value that does not fit its field",
     EXIT_NOT_FOUND: "a file, format or pointer that does not exist",
     EXIT_PRECONDITION: "a precondition failed: read-only reference, corrupt file, file changed since it was read, "
