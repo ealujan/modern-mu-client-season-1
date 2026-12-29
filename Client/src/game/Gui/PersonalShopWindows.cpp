@@ -5,6 +5,7 @@
 #include "Gui/GridCellFields.h"
 #include "Gui/GuiHost.h"
 #include "Gui/GuiModel.h"
+#include "Gui/InventoryWindows.h"
 #include "Gui/NpcWindowFields.h"
 #include "Gui/ViewFields.h"
 #include "Hud/PersonalShopView.h"
@@ -39,6 +40,9 @@ void EachTopField(PersonalShopFields& shown, const PersonalShopFields& view, con
     visit("status", shown.status, view.status);
     visit("statusHeight", shown.statusHeight, view.statusHeight);
     visit("name", shown.name, view.name);
+    visit("priceShown", shown.priceShown, view.priceShown);
+    visit("price", shown.price, view.price);
+    visit("priceKind", shown.priceKind, view.priceKind);
     visit("openLabel", shown.openLabel, view.openLabel);
     visit("closeLabel", shown.closeLabel, view.closeLabel);
 }
@@ -68,6 +72,9 @@ PersonalShopFields FieldsOf(const Hud::PersonalShopView& view)
     fields.status = view.status;
     fields.statusHeight = view.statusHeight;
     fields.name = view.name;
+    fields.priceShown = view.price.shown;
+    fields.price = view.price.zen;
+    fields.priceKind = std::string(KindOf(view.price.kind));
     fields.openLabel = view.openLabel;
     fields.closeLabel = view.closeLabel;
     fields.pulse = std::format("{:02x}", view.pulseAlpha);

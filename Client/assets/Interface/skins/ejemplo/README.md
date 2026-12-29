@@ -5,7 +5,9 @@ Piel de muestra: rediseña la barra de abajo (`barra.rcss`), las ventanas de ami
 (`misiones.rcss`) y de mascota (`mascota.rcss`), la del grupo (`grupo.rcss`), la de comandos (`comandos.rcss`)
 y las del gremio (`gremio.rcss`), los mensajes del juego (`mensajes.rcss` y `chat.rcss`), los textos sobre el mundo:
 los nombres, los globos y los carteles de tienda (`mundo.rcss`), los objetos del piso y las barras de vida
-(`etiquetas.rcss`), y el cursor del mouse (`cursor.rcss`). Los números de daño y las demás ventanas salen de season1.
+(`etiquetas.rcss`), el cursor del mouse (`cursor.rcss`) y las ventanas con objetos que se abren al lado del inventario:
+la tienda, el baúl con su teclado, el comercio y las tiendas personales (`objetos.rcss`). Los números de daño y las demás
+ventanas salen de season1.
 Las del personaje, de misiones y de mascota van juntas: en tu copia, dejalas o borralas las tres.
 Para hacer la tuya, copiá esta carpeta con otro nombre (`mia`) y probala con `--skin mia`
 (o armá el juego con `-DMU_SKIN=mia`). La guía está en `Client/assets/Interface/README.md`.
@@ -109,6 +111,27 @@ Puede haber cincuenta nombres y todos se mueven con la cámara, así que estas h
 liso, sin PNG, sin sombra en la letra y sin esquinas redondas, y `mu-merge="true"` en el `<body>`, que junta lo que
 dibuja el archivo. Una sombra (`font-effect`) o una placa con PNG en cada nombre se notan en los cuadros por segundo. La
 marca del gremio no está sobre la cabeza porque el juego no se la da a estos archivos.
+
+Las ventanas que se abren al lado del inventario comparten `objetos.rcss`: el marco, el título, las celdas, los botones,
+la fila del zen y las ayudas, con las medidas del inventario. Cada una tiene además su hoja, con sus lugares:
+
+- `tienda.rml`, la de un NPC. "Comprar" se prende porque es lo que hace un clic. Si repara, tiene otros dos botones y
+  cuánto sale arreglar todo; si no, dice cómo comprar y cómo vender. "Vender" muestra su ayuda y nada más, como en
+  season1: se vende soltando un objeto sobre la ventana;
+- `baul.rml`, el baúl. El candado está al lado del nombre, porque es de todo el baúl: el botón dice lo que hace el clic
+  y el nombre va en oro cuando está cerrado;
+- `teclado.rml`, la clave del baúl, con los números como en un teléfono (el orden lo mezcla el juego) y un casillero por
+  dígito: cuatro, o siete para el número personal. "Aceptar" está apagado hasta que estén todos;
+- `comercio.rml`, el comercio: arriba lo que recibís y abajo lo que entregás. La barra de cada lado y el borde de sus
+  objetos dicen si aceptó: gris, todavía no; verde, sí; rojo, algo cambió recién y el juego no deja aceptar por un
+  momento. La flecha que en season1 sube y baja no está;
+- `tienda-personal.rml`, la propia (`own`) y la de otro. Abajo de las celdas está el precio del objeto que tiene el mouse
+  encima, que el juego dice también en la ayuda del objeto.
+
+Los nombres de los botones, los estados del comercio y las indicaciones del pie son palabras de la piel; las del juego
+salen en las ayudas y en todo lo demás. Las celdas miden 20 `dp`, porque ahí el juego pone los objetos en 3D, y sus
+filas siguen a las del inventario. `grillas-numeros.rml` son los números sobre los objetos de todas las grillas menos la
+del inventario: también los de la mezcla y los de la entrenadora. Los íconos salen de `export-tiendas.js`.
 
 El cursor (`cursor.rml` y `cursor.rcss`) es de acero negro con el filo de oro, una pieza por tipo:
 

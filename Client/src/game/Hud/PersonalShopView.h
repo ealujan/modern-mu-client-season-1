@@ -5,6 +5,7 @@
 #include "Render/Text/TextStyle.h"
 #include "Ui/GridCells.h"
 #include "Ui/KitColors.h"
+#include "Ui/ZenText.h"
 
 #include <array>
 #include <cstdint>
@@ -33,6 +34,16 @@ inline constexpr Render::Text::TextColors ShopLineColors{.text = Render::PackedC
     return {.text = open ? Render::PackedColor{0xbe000000u} : Ui::KitColors::White};
 }
 
+// The price of the shop's item under the mouse, which the original gives in the item's help only.
+struct ShopPriceView
+{
+    bool shown = false; // an item with a price, or one of the own shop without it
+    std::string zen;    // empty without a price
+    Ui::ZenKind kind{};
+
+    friend bool operator==(const ShopPriceView&, const ShopPriceView&) = default;
+};
+
 struct PersonalShopView
 {
     std::string title;
@@ -42,6 +53,7 @@ struct PersonalShopView
     std::int32_t statusHeight = 0; // the font's step in reference units, plus 2
     std::string name;
     std::vector<Ui::GridCell> cells; // 8 × 4
+    ShopPriceView price;
     std::string openLabel;
     std::string closeLabel;
     std::uint8_t pulseAlpha = 255;
