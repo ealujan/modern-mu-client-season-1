@@ -78,6 +78,24 @@ Core::Expected<std::string_view, std::string> TextOrError(const Tables::TextTabl
     return *text;
 }
 
+std::optional<std::string_view> RecordAt(const Tables::TextTable* texts, std::size_t index)
+{
+    if (texts == nullptr)
+    {
+        return std::nullopt;
+    }
+    return texts->Record(index);
+}
+
+Core::Expected<std::string_view, std::string> RecordOrError(const Tables::TextTable* texts, std::size_t index,
+                                                            std::string_view where)
+{
+    const std::optional<std::string_view> record = RecordAt(texts, index);
+    if (!record)
+        return Core::Unexpected(std::format("{}: sin el texto {} de Text.bmd", where, index));
+    return *record;
+}
+
 std::vector<std::string> SplitIntoLines(std::string_view text, std::size_t maxLines, std::size_t lineLetters)
 {
     std::vector<std::string> lines(1);

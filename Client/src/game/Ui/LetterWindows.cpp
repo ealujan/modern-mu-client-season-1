@@ -142,6 +142,11 @@ std::string TextOf(const Ui::OldWindowStepView& view, std::size_t index)
     return view.texts != nullptr ? view.texts->At(index) : std::string();
 }
 
+std::string RecordTextOf(const Ui::OldWindowStepView& view, std::size_t index)
+{
+    return view.texts != nullptr ? view.texts->Record(index) : std::string();
+}
+
 Core::Expected<void, std::string> Send(const Ui::OldWindowStepView& view, Ui::FriendSend packet, std::string_view where)
 {
     if (!view.send)
@@ -782,9 +787,9 @@ Core::Expected<void, std::string> SendTheLetter(Ui::OldWindowManager& manager, U
     std::string body(letter.text.text.Value().substr(0, BodyLimit));
     // 0x498948 and 0x498982: 0x622b40 with 0 over the subject and the body; if it trips, text 570.
     if (view.badWord && view.badWord(subject))
-        subject = TextOf(view, FilteredText);
+        subject = RecordTextOf(view, FilteredText);
     if (view.badWord && view.badWord(body))
-        body = TextOf(view, FilteredText);
+        body = RecordTextOf(view, FilteredText);
     const auto missing = [&](std::size_t text, Ui::OldEdit& edit,
                              std::int32_t field) -> Core::Expected<void, std::string>
     {
@@ -896,7 +901,7 @@ Core::Expected<void, std::string> SayInTheChat(Ui::OldWindowManager& manager, Ui
     Ui::OldChatPart& part = chat.chat;
     std::string text(part.edit.text.Value());
     if (view.badWord && view.badWord(text))
-        text = TextOf(view, FilteredText);
+        text = RecordTextOf(view, FilteredText);
     if (text.substr(0, 0xff) != std::string_view(part.lastText).substr(0, 0xff))
     {
         part.lastText = text.substr(0, 0xff);
@@ -1188,7 +1193,7 @@ Core::Expected<void, std::string> ReplyToTheLetter(Ui::OldWindowManager& manager
         return {};
     PutTheName(manager, *write, entry.name, globals);
     const std::array<Crt::SprintfArgument, 1> subject{Crt::SprintfArgument(std::string_view(entry.subject))};
-    const std::string reply = Crt::FormatLikeSprintf(TextOf(view, ReplyText), subject);
+    const std::string reply = Crt::FormatLikeSprintf(RecordTextOf(view, ReplyText), subject);
     PutTheSubject(manager, *write, CutTheSubject(reply), globals);
     return {};
 }
@@ -1644,7 +1649,8 @@ Core::Expected<void, std::string> ReplyToTheChosenLetter(OldWindowManager& manag
         return {};
     Ui::PutTheName(manager, *write, name, globals);
     const std::array<Crt::SprintfArgument, 1> argument{Crt::SprintfArgument(std::string_view(subject))};
-    const std::string reply = Ui::CutTheSubject(Crt::FormatLikeSprintf(Ui::TextOf(view, Ui::ReplyText), argument));
+    const std::string reply =
+        Ui::CutTheSubject(Crt::FormatLikeSprintf(Ui::RecordTextOf(view, Ui::ReplyText), argument));
     Ui::PutTheSubject(manager, *write, reply, globals);
     return Ui::PlaceTheNewWindow(manager, opened.Value(), globals, view);
 }

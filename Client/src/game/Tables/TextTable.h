@@ -40,6 +40,10 @@ public:
     // temporary arrives through a `const TextTable&` the compiler no longer sees it, and the text dangles anyway.
     std::optional<std::string_view> Text(std::size_t index) const&& = delete;
 
+    // The file's bytes of text i, never translated: what the client compares with what is typed, and what it sends.
+    std::optional<std::string_view> Record(std::size_t index) const&;
+    std::optional<std::string_view> Record(std::size_t index) const&& = delete;
+
 private:
     explicit TextTable(std::vector<char> decoded);
 
@@ -61,6 +65,15 @@ GAME_API Core::Expected<TextTable, Data::DataError> LoadTextTable(std::span<cons
 
 // A text of a temporary table would dangle, as with Text().
 std::string_view TextOr(const TextTable&& texts, std::size_t index, std::string_view fallback = {}) = delete;
+
+// Record(), or `fallback`: for the texts that are rules.
+[[nodiscard]] inline std::string_view RecordOr(const TextTable& texts, std::size_t index,
+                                               std::string_view fallback = {})
+{
+    return texts.Record(index).value_or(fallback);
+}
+
+std::string_view RecordOr(const TextTable&& texts, std::size_t index, std::string_view fallback = {}) = delete;
 
 // A record's name as strcpy and sprintf("%s") read it: up to its '\0', inside the record.
 [[nodiscard]] GAME_API std::string RecordName(std::span<const std::byte> record);

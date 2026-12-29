@@ -307,7 +307,7 @@ Core::Expected<void, std::string> StepTheMoveWindow(const Ui::GameUiContext& con
             if (context.chat == nullptr)
                 return Core::Unexpected(
                     std::string("0x4487d7: el destino de la ventana /move sin la entrada del chat"));
-            auto command = TextOf(context.texts, Chat::MoveCommandText, "0x4487e7");
+            auto command = Ui::RecordOrError(context.texts, Chat::MoveCommandText, "0x4487e7");
             if (!command.HasValue())
                 return Core::Unexpected(command.Error());
             const std::string said = std::format("{} {}", command.Value(), move.name);

@@ -48,7 +48,7 @@ std::optional<SceneStartup> ReadSceneStartup(const ClientConfig& config, const S
         log.Warning("Item.bmd: el checksum no coincide; se continúa con la tabla cargada");
     }
     // The face is a game text: it does not go to the log (App/FontFiles.h).
-    const std::string_view face = loaded.text ? loaded.text->Text(0).value_or("") : "";
+    const std::string_view face = loaded.text ? loaded.text->Record(0).value_or("") : "";
     auto fonts = ChooseFontFiles(config, face, search);
     if (!fonts.HasValue())
     {

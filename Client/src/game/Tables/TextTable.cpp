@@ -20,6 +20,11 @@ TextTable::TextTable(std::vector<char> decoded) : m_records(std::move(decoded)) 
 // Checks the records it has, not TextCount: a moved-from table may have none.
 std::optional<std::string_view> TextTable::Text(std::size_t index) const&
 {
+    return Record(index);
+}
+
+std::optional<std::string_view> TextTable::Record(std::size_t index) const&
+{
     if (index >= m_records.size() / TextRecordSize)
     {
         return std::nullopt;

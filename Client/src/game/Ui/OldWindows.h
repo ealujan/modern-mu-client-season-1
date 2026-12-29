@@ -612,8 +612,11 @@ struct OldWindowTexts
     std::string no;
     // The other Text.bmd texts the friends windows use, by index. Without it, empty.
     std::function<std::string(std::size_t)> lookup{};
+    // The same by the file's bytes: the texts that go into a field or a packet (570, 1016).
+    std::function<std::string(std::size_t)> recordLookup{};
 
     [[nodiscard]] std::string At(std::size_t index) const;
+    [[nodiscard]] std::string Record(std::size_t index) const;
 };
 
 // What 0x459c70 measures when cutting a box's text: GetTextExtentPointA on the DC with its font.

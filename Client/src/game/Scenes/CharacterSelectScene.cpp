@@ -217,8 +217,8 @@ CharacterSelectScene::CharacterSelectScene(const SceneContext& context, const Ta
       m_balloons([this](Render::TextureSlot slot) { return m_textures.BufferSize(slot); }, m_texts),
       m_nameFilters{.filterName = data.filterName,
                     .filter = data.filter,
-                    .operation = Ui::TextAt(m_texts, OperationText).value_or(std::string_view{}),
-                    .server = Ui::TextAt(m_texts, ServerText).value_or(std::string_view{})},
+                    .operation = Ui::RecordAt(m_texts, OperationText).value_or(std::string_view{}),
+                    .server = Ui::RecordAt(m_texts, ServerText).value_or(std::string_view{})},
       m_create([this](Render::TextureSlot slot) { return BufferSize(slot); }, m_texts),
       m_escape([this](Render::TextureSlot slot) { return m_windowTextures.BufferSize(slot); }, m_texts),
       m_options(context.gui, context.settings, context.log), m_gameSlots(gameSlots)

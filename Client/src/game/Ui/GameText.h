@@ -29,6 +29,11 @@ namespace Client::Ui
 [[nodiscard]] GAME_API Core::Expected<std::string_view, std::string>
 TextOrError(const Tables::TextTable* texts, std::size_t index, std::string_view where);
 
+// Record() instead of Text(): the texts that are compared with what is typed or that are sent.
+[[nodiscard]] GAME_API std::optional<std::string_view> RecordAt(const Tables::TextTable* texts, std::size_t index);
+[[nodiscard]] GAME_API Core::Expected<std::string_view, std::string>
+RecordOrError(const Tables::TextTable* texts, std::size_t index, std::string_view where);
+
 // 0x632c90(text, rows, maxLines, lineLetters): `text`, up to its first '\0', in rows shorter than `lineLetters`, and
 // at most `maxLines` (1 or more). Copies character by character and, if the next one would make the row reach
 // `lineLetters`, cuts it: if there was a space in that row less than the smaller of lineLetters / 2 and 10 letters

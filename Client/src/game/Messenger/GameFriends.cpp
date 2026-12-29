@@ -80,8 +80,13 @@ Ui::OldWindowTexts OldWindowTextsOf(const Tables::TextTable* texts)
         const std::optional<std::string_view> text = Ui::TextAt(texts, index);
         return text ? CString(*text) : std::string();
     };
-    return Ui::OldWindowTexts{
-        .notice = at(NoticeTitle), .question = at(QuestionTitle), .yes = at(YesLabel), .no = at(NoLabel), .lookup = at};
+    return Ui::OldWindowTexts{.notice = at(NoticeTitle),
+                              .question = at(QuestionTitle),
+                              .yes = at(YesLabel),
+                              .no = at(NoLabel),
+                              .lookup = at,
+                              .recordLookup = [texts](std::size_t index)
+                              { return CString(Ui::RecordAt(texts, index).value_or(std::string_view{})); }};
 }
 
 Protocol::Outgoing FriendPacketOf(const Ui::FriendSend& send)

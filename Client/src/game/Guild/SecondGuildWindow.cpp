@@ -346,10 +346,10 @@ Core::Expected<void, std::string> StepTheName(const SecondGuildStepContext& cont
         std::ranges::copy(typed, name.begin());
         name[typed.size()] = '\0';
         Ui::ReadTheDialogField(input, input.messageBuffer);
-        auto operation = TextOf(context.texts, OperationText, "0x622c70");
+        auto operation = Ui::RecordOrError(context.texts, OperationText, "0x622c70");
         if (!operation.HasValue())
             return Core::Unexpected(std::move(operation).Error());
-        auto server = TextOf(context.texts, ServerText, "0x622c70");
+        auto server = Ui::RecordOrError(context.texts, ServerText, "0x622c70");
         if (!server.HasValue())
             return Core::Unexpected(std::move(server).Error());
         const Ui::NameFilters filters{.filterName = context.filterName,

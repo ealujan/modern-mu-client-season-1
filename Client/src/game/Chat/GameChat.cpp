@@ -111,6 +111,13 @@ Core::Expected<std::string_view, std::string> TextOf(const GameChatContext& cont
     return Ui::TextOrError(context.texts, index, where);
 }
 
+// A command's words or a text that goes out: the file's bytes.
+Core::Expected<std::string_view, std::string> RecordOf(const GameChatContext& context, std::size_t index,
+                                                       std::string_view where)
+{
+    return Ui::RecordOrError(context.texts, index, where);
+}
+
 // 0x555190(nombre, texto, tipo).
 Core::Expected<void, std::string> AddMessage(const GameChatContext& context, std::string_view name,
                                              std::string_view text, std::int32_t type, std::string_view where)
@@ -298,7 +305,7 @@ Core::Expected<std::string, std::string> FilteredOf(const GameChatContext& conte
 {
     if (!Ui::ContainsAFilteredWord(said, context.filter, true))
         return std::string(said);
-    auto filtered = TextOf(context, FilteredText, "0x4b566c");
+    auto filtered = RecordOf(context, FilteredText, "0x4b566c");
     if (!filtered.HasValue())
         return Core::Unexpected(filtered.Error());
     return std::string(filtered.Value());
@@ -323,7 +330,7 @@ Core::Expected<void, std::string> SayInTheChat(const GameChatContext& context, s
     {
         if (!said.empty() && said.front() == '/')
         {
-            auto off = TextOf(context, WhisperOffCommandText, "0x4b5a4f");
+            auto off = RecordOf(context, WhisperOffCommandText, "0x4b5a4f");
             if (!off.HasValue())
                 return Core::Unexpected(off.Error());
             if (StartsWithTheCommand(said, off.Value()))
@@ -331,7 +338,7 @@ Core::Expected<void, std::string> SayInTheChat(const GameChatContext& context, s
                 context.chat.whisperBlocked = true;
                 return AddNotice(context, WhisperOffNoticeText, Ui::SystemMessage, "0x4b5aa1");
             }
-            auto on = TextOf(context, WhisperOnCommandText, "0x4b5aae");
+            auto on = RecordOf(context, WhisperOnCommandText, "0x4b5aae");
             if (!on.HasValue())
                 return Core::Unexpected(on.Error());
             if (StartsWithTheCommand(said, on.Value()))
@@ -343,7 +350,7 @@ Core::Expected<void, std::string> SayInTheChat(const GameChatContext& context, s
     }
     else
     {
-        auto move = TextOf(context, Chat::MoveCommandText, "0x4b59f4");
+        auto move = RecordOf(context, Chat::MoveCommandText, "0x4b59f4");
         if (!move.HasValue())
             return Core::Unexpected(move.Error());
         if (StartsWithTheCommand(said, move.Value()))

@@ -492,8 +492,8 @@ bool ServerListWindow::ShowsGroupTwentyTexts() const
     {
         return false;
     }
-    const std::optional<std::string_view> name = Ui::TextAt(m_texts, GroupNameText(group->group));
-    const std::optional<std::string_view> twenty = Ui::TextAt(m_texts, GroupNameText(GroupTwenty));
+    const std::optional<std::string_view> name = Ui::RecordAt(m_texts, GroupNameText(group->group));
+    const std::optional<std::string_view> twenty = Ui::RecordAt(m_texts, GroupNameText(GroupTwenty));
     return name && twenty && *name == *twenty;
 }
 
