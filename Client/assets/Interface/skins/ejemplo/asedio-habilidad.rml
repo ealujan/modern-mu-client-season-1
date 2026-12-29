@@ -1,0 +1,26 @@
+<rml>
+<head>
+    <link type="text/rcss" href="asedio-batalla.rcss"/>
+</head>
+<body data-model="asedio">
+<!-- The battle's skill: the bar's own painting of it (habilidades-2.png), the points that the hero has over its cost, red
+     while they are not enough, and the arrows. The wheel counts over the whole plate. -->
+<div id="ayuda-zona" mu-zone="ayuda" data-if="skillShown"></div>
+<div id="zona-barra" mu-zone="barra" data-if="skillShown"></div>
+<div id="barra" data-if="skillShown" data-class-falta="!enough">
+    <div id="barra-placa" class="placa"></div>
+    <div id="icono-marco"></div>
+    <div id="icono" mu-zone="icono">
+        <mu-img rect="0 8 80 96" src="habilidades-2.png" data-attr-cell="iconCell + ' 8 80 112'"
+                data-attr-tint="enough ? '1 1 1 1' : '1 0.45 0.4 1'"/>
+    </div>
+    <div id="puntos">{{points}}<span> / {{cost}}</span></div>
+    <div id="subir" class="flecha" mu-zone="subir" data-if="up != ''">
+        <div class="boton" data-class-apretado="up == 'apretada'"><img src="flecha-arriba.png"/></div>
+    </div>
+    <div id="bajar" class="flecha" mu-zone="bajar" data-if="down != ''">
+        <div class="boton" data-class-apretado="down == 'apretada'"><img src="flecha-abajo.png"/></div>
+    </div>
+</div>
+</body>
+</rml>

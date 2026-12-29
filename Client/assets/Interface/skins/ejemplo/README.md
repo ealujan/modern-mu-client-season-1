@@ -2,12 +2,13 @@
 
 Piel de muestra: rediseña la barra de abajo (`barra.rcss`), las ventanas de amigos, el chat y las cartas
 (`amigos.rcss`), el inventario (`inventario.rcss`), las ventanas del personaje (`personaje.rcss`), de misiones
-(`misiones.rcss`) y de mascota (`mascota.rcss`), la del grupo (`grupo.rcss`), la de comandos (`comandos.rcss`)
-y las del gremio (`gremio.rcss`), los mensajes del juego (`mensajes.rcss` y `chat.rcss`), los textos sobre el mundo:
-los nombres, los globos y los carteles de tienda (`mundo.rcss`), los objetos del piso y las barras de vida
-(`etiquetas.rcss`), los carteles de ayuda (`ayudas.rcss`), la caja del caos y el entrenador de mascotas
-(`mezcla.rcss`), los avisos del héroe (`avisos-heroe.rcss`), el nombre del mapa al entrar (`cartel-del-mapa.rml`), los
-números de daño (`danio.rml`) y el cursor del mouse (`cursor.rcss`). Las demás ventanas salen de season1.
+(`misiones.rcss`) y de mascota (`mascota.rcss`), la del grupo (`grupo.rcss`), la de comandos (`comandos.rcss`) y las del
+gremio (`gremio.rcss`), los mensajes del juego (`mensajes.rcss` y `chat.rcss`), los textos sobre el mundo: los nombres,
+los globos y los carteles de tienda (`mundo.rcss`), los objetos del piso y las barras de vida (`etiquetas.rcss`), los
+carteles de ayuda (`ayudas.rcss`), la caja del caos y el entrenador de mascotas (`mezcla.rcss`), el asedio del castillo
+(`asedio-batalla.rcss`), los avisos del héroe (`avisos-heroe.rcss`), el nombre del mapa al entrar
+(`cartel-del-mapa.rml`), los números de daño (`danio.rml`) y el cursor del mouse (`cursor.rcss`). Las demás ventanas
+salen de season1.
 Las del personaje, de misiones y de mascota van juntas: en tu copia, dejalas o borralas las tres.
 Para hacer la tuya, copiá esta carpeta con otro nombre (`mia`) y probala con `--skin mia`
 (o armá el juego con `-DMU_SKIN=mia`). La guía está en `Client/assets/Interface/README.md`.
@@ -112,10 +113,11 @@ liso, sin PNG, sin sombra en la letra y sin esquinas redondas, y `mu-merge="true
 dibuja el archivo. Una sombra (`font-effect`) o una placa con PNG en cada nombre se notan en los cuadros por segundo. La
 marca del gremio no está sobre la cabeza porque el juego no se la da a estos archivos.
 
-Los avisos del héroe son tres archivos con la misma hoja (`avisos-heroe.rcss`): los íconos de estado (`estados.rml`:
-la pintura de la habilidad que lo da o, si no viene de una, el dibujo del juego sin su marco viejo), las flechas, la mascota y las piezas gastadas (`avisos-heroe.rml`) y la barra del
-macro (`macro.rml`). Los renglones son los de los mensajes, dados vuelta: terminan todos en el borde derecho del mundo,
-con el color de cada `[kind="…"]`. El alto de un renglón (12 `dp`) y su lugar los pone el juego.
+Los avisos del héroe son tres archivos con la misma hoja (`avisos-heroe.rcss`): los íconos de estado (`estados.rml`: la
+pintura de la habilidad que lo da o, si no viene de una, el dibujo del juego sin su marco viejo), las flechas, la
+mascota y las piezas gastadas (`avisos-heroe.rml`) y la barra del macro (`macro.rml`). Los renglones son los de los
+mensajes, dados vuelta: terminan todos en el borde derecho del mundo, con el color de cada `[kind="…"]`. El alto de un
+renglón (12 `dp`) y su lugar los pone el juego.
 
 El nombre del mapa al que entraste (`cartel-del-mapa.rml`) va escrito con la letra de la piel donde el juego pone su
 cartel, y se va con él. Los números de daño (`danio.rml`) son `numeros.png`: cada dígito y la palabra del golpe fallido
@@ -207,3 +209,14 @@ Los retratos de la mascota tampoco son dibujos: son el Caballo Oscuro y el Cuerv
 color; `mascota-sin-caballo.png` y `mascota-sin-cuervo.png` son su silueta, como las de las cajas vacías, para cuando falta la
 mascota. Los cuatro salen de
 `docs/superpowers/mockups/skin-ejemplo/retratos-mascota.js`, que dice al principio cómo volver a hacerlos.
+
+El asedio del castillo son siete documentos con una sola hoja, `asedio-batalla.rcss`. Dos son ventanas, con el panel y
+los botones del inventario: la catapulta (`asedio-arma.rml`), con los nombres de los lugares en los renglones que
+necesiten dentro de su botón, y la palanca de la puerta (`asedio-puerta.rml`). El resto va sobre el mundo, chico y
+oscuro: el minimapa (`asedio-minimapa.rml`), la habilidad de la batalla (`asedio-habilidad.rml`) y su ayuda, el reloj
+(`asedio-reloj.rml`), que se apoya en el borde de la barra, y quién tiene los interruptores
+(`asedio-interruptores.rml`). El color de un punto del minimapa es el lugar de su clase en `colors`: neutral, aliado,
+enemigo, NPC, el héroe, y los miembros del gremio según su orden. La habilidad usa la misma pintura que la barra
+(`habilidades-2.png`): `iconCell` es su lugar en esa tira. "Opacidad" e "Interruptores" son palabras de la piel, y el
+botón de la catapulta dice el final de su texto ("Disparar") cuando la instalación no tiene el suyo. Las tres órdenes
+(`asedio-ordenes.png`: atacar, defender y esperar) salen de `asedio-ordenes.py`.

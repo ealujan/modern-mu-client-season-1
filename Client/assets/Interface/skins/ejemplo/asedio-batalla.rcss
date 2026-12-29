@@ -1,0 +1,206 @@
+/*
+ * The example skin's castle battle: asedio-arma.rml and asedio-puerta.rml, the windows of the catapult and of the gate's
+ * lever; asedio-minimapa.rml; asedio-habilidad.rml, asedio-habilidad-ayuda.rml, asedio-reloj.rml and
+ * asedio-interruptores.rml. One dp is a reference unit. The windows are the inventory's panel, title and buttons
+ * (inventario.rcss), only as tall as what they hold; the rest is over the world, small and dark. The documents take no
+ * input: the game reads the places it lights and clicks from the zones (mu-zone), whose `left` and `top` are whole dp.
+ * The PNGs hold 4 pixels a dp.
+ */
+@font-face {
+    font-family: "BarraEjemplo";
+    src: "letra.ttf";
+    font-weight: normal;
+}
+@font-face {
+    font-family: "BarraEjemplo";
+    src: "letra-negrita.ttf";
+    font-weight: bold;
+}
+
+@spritesheet ventana { src: ventana.png; resolution: 4x; ventana: 0px 0px 192px 320px; ventana-medio: 56px 56px 80px 208px; }
+@spritesheet ventana-borde { src: ventana-borde.png; resolution: 4x; borde: 0px 0px 112px 240px; borde-medio: 16px 16px 80px 208px; }
+@spritesheet pozo { src: inventario-pozo.png; resolution: 4x; pozo: 0px 0px 80px 80px; pozo-medio: 20px 20px 40px 40px; }
+@spritesheet boton { src: boton.png; resolution: 4x; boton: 0px 0px 208px 72px; boton-medio: 16px 16px 176px 40px; }
+@spritesheet boton-encima { src: boton-encima.png; resolution: 4x; encima: 0px 0px 208px 72px; encima-medio: 16px 16px 176px 40px; }
+@spritesheet boton-apagado { src: boton-apagado.png; resolution: 4x; apagado: 0px 0px 208px 72px; apagado-medio: 16px 16px 176px 40px; }
+@spritesheet boton-apretado { src: boton-apretado.png; resolution: 4x; apretado: 0px 0px 208px 72px; apretado-medio: 16px 16px 176px 40px; }
+@spritesheet boton-abierto { src: boton-abierto.png; resolution: 4x; abierto: 0px 0px 248px 112px; abierto-medio: 36px 36px 176px 40px; }
+@spritesheet boton-avisa { src: boton-avisa.png; resolution: 4x; avisa: 0px 0px 248px 112px; avisa-medio: 36px 36px 176px 40px; }
+
+body {
+    width: 640dp;
+    height: 480dp;
+    pointer-events: none;
+    font-family: BarraEjemplo;
+    font-weight: normal;
+    font-size: 7.6dp;
+    color: #ece6d6;
+}
+
+div, img, mu-img, mu-dots {
+    position: absolute;
+    display: block;
+}
+
+/* A button: its plate, gold under the mouse, and its name in the middle, in as many rows as it needs. The chosen one is
+   filled and has a light around. */
+.boton { decorator: ninepatch(boton, boton-medio); }
+.boton.encima, .boton[kind="encima"] { decorator: ninepatch(encima, encima-medio); }
+.boton.apagado { decorator: ninepatch(apagado, apagado-medio); }
+.boton.apretado { decorator: ninepatch(apretado, apretado-medio); }
+.nombre {
+    left: 3dp;
+    top: 0dp;
+    right: 3dp;
+    bottom: 0dp;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    line-height: 8.6dp;
+    font-size: 7.4dp;
+    font-weight: bold;
+}
+.nombre div { position: static; }
+.encima .nombre, [kind="encima"] .nombre { color: #f0d38a; }
+.apagado .nombre { color: #8a8372; }
+[kind="elegida"] .nombre { color: #fffaf0; }
+.elegido { left: -5dp; top: -5dp; right: -5dp; bottom: -5dp; decorator: ninepatch(avisa, avisa-medio); }
+.luz { left: -5dp; top: -5dp; right: -5dp; bottom: -5dp; decorator: ninepatch(abierto, abierto-medio); }
+
+/* The two windows, at the inventory's corner. */
+.ventana { left: 450dp; top: 0dp; width: 190dp; }
+.arma { height: 200dp; }
+.puerta { height: 251dp; }
+.panel { left: -7dp; top: -7dp; right: -7dp; bottom: -7dp; decorator: ninepatch(ventana, ventana-medio); }
+.borde { left: 3dp; top: 3dp; right: 3dp; bottom: 3dp; decorator: ninepatch(borde, borde-medio); image-color: #d9b062; }
+/* A title too long for one line takes two, close together, over the same line. */
+.titulo { left: 13dp; top: 5dp; width: 148dp; height: 20dp; display: flex; align-items: center; }
+.titulo div { position: static; line-height: 9.5dp; font-size: 10dp; font-weight: bold; }
+.titulo-raya { left: 8dp; top: 25dp; width: 174dp; height: 1dp; image-color: #d9b062; }
+.cerrar { left: 163dp; top: 5dp; width: 19dp; height: 19dp; }
+.cerrar img { left: 5dp; top: 5dp; width: 9dp; height: 9dp; image-color: #a9a291; }
+.cerrar img.encima { image-color: #f0d38a; }
+.pozo { decorator: ninepatch(pozo, pozo-medio); }
+
+/* What a window says, in the middle of its rows. */
+.dichos { left: 13dp; top: 29dp; width: 164dp; height: 38dp; display: flex; flex-direction: column; justify-content: center; text-align: center; }
+.dichos div { position: static; line-height: 9.4dp; color: #a9a291; }
+.dichos .primero { margin-bottom: 2dp; font-weight: bold; color: #f0d38a; }
+.puerta .dichos { top: 30dp; height: 31dp; }
+.puerta .dichos div { color: #ece6d6; }
+.aviso {
+    left: 9dp;
+    top: 63dp;
+    width: 172dp;
+    height: 31dp;
+    box-sizing: border-box;
+    padding: 0dp 6dp;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    background-color: #5a1a1566;
+    border-left: 1.5dp #e2503f;
+    border-radius: 2dp;
+}
+.aviso div { position: static; line-height: 9dp; font-size: 7.4dp; color: #ff9a86; }
+
+/* The places a catapult can hit, in a well: a row of them and the widest under it. Mode 1 has three and mode 2 two. */
+.sitios { left: 9dp; top: 70dp; width: 172dp; height: 88dp; }
+.sitio { top: 77dp; width: 50dp; height: 36dp; }
+.sitio[row="0"] { left: 16dp; }
+.sitio[row="1"] { left: 70dp; }
+.sitio[row="2"] { left: 124dp; }
+.sitio[weapon="2"] { width: 77dp; }
+.sitio[weapon="2"][row="1"] { left: 97dp; }
+.sitio[big="si"], .sitio[weapon="2"][big="si"] { left: 16dp; top: 117dp; width: 158dp; height: 34dp; }
+
+/* The game's painting of the gate, open or closed, in the same well. */
+.puerta .sitios { top: 100dp; height: 109dp; }
+.hoja { left: 31dp; top: 106dp; width: 128dp; height: 97dp; }
+
+.accion { left: 9dp; width: 172dp; height: 20dp; }
+.arma .accion { top: 166dp; }
+.puerta .accion { top: 217dp; }
+
+/* A help: a box of the skin over what it names. */
+.ayuda { left: 8dp; top: 25dp; width: 174dp; text-align: right; }
+.ayuda div, #ayuda-habilidad div {
+    position: static;
+    display: inline-block;
+    padding: 3dp 6dp 3dp 6dp;
+    line-height: 9dp;
+    font-size: 7.4dp;
+    background-color: #0b0c0e;
+    border: 1dp #d9b062;
+    border-radius: 2dp;
+}
+
+/* A plate over the world: dark, see-through and with a thin edge. */
+.placa { background-color: #0c0d0fd0; border: 0.5dp #7d6636; border-radius: 3dp; }
+
+/* The battle's skill: its icon, the points the hero has over what it costs, and the arrows that change it. */
+#barra { left: 4dp; top: 4dp; width: 88dp; height: 32dp; }
+#barra-placa { box-sizing: border-box; left: 0dp; top: 0dp; width: 88dp; height: 32dp; }
+#zona-barra, #ayuda-zona { left: 4dp; top: 4dp; width: 88dp; height: 32dp; }
+#icono { left: 5dp; top: 4dp; width: 20dp; height: 24dp; }
+#icono-marco { left: 4dp; top: 3dp; width: 22dp; height: 26dp; box-sizing: border-box; background-color: #0c0d0f; border: 0.5dp #a88446; border-radius: 1.5dp; }
+#icono mu-img { left: 0dp; top: 0dp; width: 20dp; height: 24dp; }
+#puntos { left: 28dp; top: 0dp; width: 40dp; height: 32dp; line-height: 31dp; text-align: center; white-space: nowrap; font-size: 11dp; font-weight: bold; }
+#puntos span { font-size: 8dp; color: #a9a291; }
+.falta #puntos { color: #ff705c; }
+.flecha { left: 69dp; width: 15dp; height: 13dp; }
+#subir { top: 3dp; }
+#bajar { top: 16dp; }
+.flecha .boton { left: 0dp; top: 0dp; width: 15dp; height: 13dp; }
+.flecha img { left: 3dp; top: 2dp; width: 9dp; height: 9dp; image-color: #d9b062; }
+#ayuda-habilidad { left: 4dp; top: 39dp; width: 184dp; }
+
+/* The clock: a tab that stands on the bar's top edge. */
+#reloj { left: 291dp; top: 415dp; width: 58dp; height: 17dp; }
+.reloj-placa { left: 0dp; top: 0dp; width: 58dp; height: 18dp; box-sizing: border-box; background-color: #0e0f12f0; border: 0.75dp #a88446; border-bottom-width: 0dp; border-radius: 4dp 4dp 0dp 0dp; }
+.reloj-hora { top: 0dp; width: 24dp; height: 17dp; line-height: 17.5dp; font-size: 11.5dp; font-weight: bold; color: #f0d38a; }
+#horas { left: 1dp; text-align: right; }
+#minutos { left: 33dp; }
+#puntos-reloj { left: 25dp; width: 8dp; line-height: 16.5dp; text-align: center; }
+
+/* Who holds the castle's switches. */
+#interruptores { left: 4dp; top: 138dp; padding: 4dp 8dp 4dp 7dp; }
+#interruptores div { position: static; white-space: nowrap; }
+#interruptores .cabeza { line-height: 9dp; font-size: 6.4dp; color: #a9a291; }
+#interruptores .dueno { line-height: 11dp; font-size: 7.8dp; font-weight: bold; }
+
+/*
+ * The minimap, from its panel's corner. The map is 128 x 128, which is its scale, 3 from the screen's side and from the
+ * bar; over it, how much of it is seen through and its zoom; and at its left, for a commander, the orders 1 to 7.
+ */
+.zona-panel { left: 0dp; top: 25dp; width: 151dp; height: 148dp; }
+.zona-panel.solo { left: 18dp; width: 133dp; }
+.mapa { left: 20dp; top: 42dp; width: 128dp; height: 128dp; }
+.mapa-dibujo { left: 0dp; top: 0dp; width: 128dp; height: 128dp; }
+.mapa-fondo { left: 18dp; top: 25dp; width: 132dp; height: 147dp; box-sizing: border-box; background-color: #0c0d0fe0; border: 0.75dp #a88446; border-radius: 3dp; }
+#opacidad { left: 23dp; top: 27dp; width: 101dp; height: 14dp; line-height: 14dp; white-space: nowrap; font-size: 6.6dp; color: #a9a291; }
+#opacidad .nivel { position: static; display: inline-block; margin-left: 3dp; margin-right: 3dp; font-size: 7.4dp; font-weight: bold; color: #ece6d6; }
+#opacidad-clic { left: 20dp; top: 27dp; width: 104dp; height: 14dp; }
+#zoom { left: 134dp; top: 28dp; width: 14dp; height: 12dp; }
+#zoom .boton { left: 0dp; top: 0dp; width: 14dp; height: 12dp; }
+.zoom-raya { left: 4dp; top: 5.4dp; width: 6dp; height: 1.2dp; background-color: #d9b062; }
+.zoom-palo { left: 6.4dp; top: 3dp; width: 1.2dp; height: 6dp; background-color: #d9b062; }
+
+.orden-fila { left: 0dp; width: 17dp; height: 17dp; }
+.orden-fila .boton { left: 0dp; top: 0dp; width: 17dp; height: 17dp; }
+.orden-fila .nombre { font-size: 8dp; color: #f0d38a; }
+.orden-fila .elegida .nombre { color: #fffaf0; }
+.orden-fila .elegido { left: -5dp; top: -5dp; width: 27dp; height: 27dp; }
+.orden-menu { left: 20dp; }
+.orden { left: 0dp; width: 24dp; height: 18dp; }
+.orden[command="0"] { top: 0dp; }
+.orden[command="1"] { top: 18dp; }
+.orden[command="2"] { top: 36dp; }
+.orden .boton { left: 0dp; top: 0dp; width: 24dp; height: 18dp; }
+.orden mu-img { left: 6dp; top: 3dp; width: 12dp; height: 12dp; }
+
+/* An order on the map: its picture over the place and its number at the side. */
+.marca mu-img { left: -6dp; top: -6dp; width: 12dp; height: 12dp; }
+.marca-numero { left: 4dp; top: -9dp; width: 9dp; height: 9dp; line-height: 9dp; font-size: 7.4dp; font-weight: bold; color: #fffaf0; font-effect: glow(1dp 1dp 0dp 0.5dp #000000e0); }

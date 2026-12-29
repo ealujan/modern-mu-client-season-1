@@ -214,6 +214,7 @@ Core::Expected<void, std::string> FillTheSkillBar(Ui::GameHudContext& context, S
     view.enough = hero.byte372 >= cost.Value();
     view.iconU = static_cast<float>((icon % 8) * 32 + 7) / 256.0f;
     view.iconV = static_cast<float>((icon / 8) * 39 + 3) / 256.0f;
+    view.iconCell = icon;
     view.points = hero.byte372;
     view.cost = cost.Value();
     if (ui.skillPressed > 2)

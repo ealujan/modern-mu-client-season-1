@@ -45,6 +45,7 @@ struct SiegeFields
     bool skillShown = false;
     bool enough = false;
     std::string iconUv{"0 0 0 0"};
+    int iconCell = 0;
     int points = 0;
     int cost = 0;
     std::string up;
