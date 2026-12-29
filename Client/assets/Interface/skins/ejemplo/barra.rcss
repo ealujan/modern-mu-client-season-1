@@ -20,6 +20,33 @@
 @spritesheet linea-veneno { src: linea-veneno.png; resolution: 4x; veneno: 0px 0px 48px 14px; veneno-medio: 7px 6px 34px 2px; }
 @spritesheet linea-mana { src: linea-mana.png; resolution: 4x; mana: 0px 0px 48px 14px; mana-medio: 7px 6px 34px 2px; }
 @spritesheet linea-ag { src: linea-ag.png; resolution: 4x; ag: 0px 0px 48px 14px; ag-medio: 7px 6px 34px 2px; }
+@spritesheet linea-rastro-vida {
+    src: linea-rastro-vida.png;
+    resolution: 4x;
+    rastro-vida: 0px 0px 48px 14px;
+    rastro-vida-medio: 7px 6px 34px 2px;
+}
+@spritesheet linea-rastro-veneno {
+    src: linea-rastro-veneno.png;
+    resolution: 4x;
+    rastro-veneno: 0px 0px 48px 14px;
+    rastro-veneno-medio: 7px 6px 34px 2px;
+}
+@spritesheet linea-rastro-mana {
+    src: linea-rastro-mana.png;
+    resolution: 4x;
+    rastro-mana: 0px 0px 48px 14px;
+    rastro-mana-medio: 7px 6px 34px 2px;
+}
+@spritesheet linea-rastro-ag {
+    src: linea-rastro-ag.png;
+    resolution: 4x;
+    rastro-ag: 0px 0px 48px 14px;
+    rastro-ag-medio: 7px 6px 34px 2px;
+}
+@spritesheet linea-latido { src: linea-latido.png; resolution: 4x; latido: 0px 0px 48px 14px; latido-medio: 7px 6px 34px 2px; }
+/* 6 dp of light around a line. */
+@spritesheet linea-halo { src: linea-halo.png; resolution: 4x; halo: 0px 0px 96px 62px; halo-medio: 44px 30px 8px 2px; }
 
 body {
     width: 640dp;
@@ -53,15 +80,220 @@ div, img, mu-img, progress {
 #tramos { top: 446dp; height: 15dp; line-height: 15dp; font-size: 14dp; color: #f0d38a; }
 #exp { top: 459.5dp; height: 7dp; line-height: 7dp; font-size: 5.8dp; color: #a9a291; }
 
+/* A part that has just been done: experiencePartDone lasts 0.8 seconds, and its light 0.7. */
+#tramo-hecho { display: none; opacity: 0; }
+#tramo-hecho.hecho { display: block; animation: 1s sine-in-out tramo-hecho; }
+@keyframes tramo-hecho { 0% { opacity: 0; } 20% { opacity: 0.9; } 70% { opacity: 0; } 100% { opacity: 0; } }
+
+/* A new level: 3.05 seconds of the 3.2 that levelUp lasts. Each animation is 4 seconds long, so that it is levelUp that
+   ends them all, on what the ring is without them: 1% is 0.04 seconds. RmlUi starts an animation a frame after its
+   class comes: what each has out of it here is its first frame. */
+#subida { display: none; left: 0dp; top: 0dp; width: 640dp; height: 480dp; }
+#subida.subiendo { display: block; }
+#tramos.subiendo { opacity: 0; animation: 4s sine-in-out subida-tramos; }
+@keyframes subida-tramos { 0% { opacity: 0; } 68.75% { opacity: 0; } 76.25% { opacity: 1; } 100% { opacity: 1; } }
+#exp.subiendo { animation: 4s sine-in-out subida-exp; }
+@keyframes subida-exp {
+    0% { opacity: 1; }
+    11.25% { opacity: 1; }
+    17.5% { opacity: 0; }
+    68.75% { opacity: 0; }
+    76.25% { opacity: 1; }
+    100% { opacity: 1; }
+}
+.subiendo #subida-lleno { animation: 4s linear subida-lleno; }
+@keyframes subida-lleno { 0% { opacity: 1; } 17.4% { opacity: 1; } 17.5% { opacity: 0; } 100% { opacity: 0; } }
+#subida-unido, #subida-centro, #subida-luz, #subida-aro, #subida-borde, #subida-nivel, #subida-rotulo { opacity: 0; }
+.subiendo #subida-unido { animation: 4s sine-in-out subida-unido; }
+@keyframes subida-unido {
+    0% { opacity: 0; }
+    0.5% { opacity: 0; }
+    15.5% { opacity: 1; }
+    58.75% { opacity: 1; }
+    73.75% { opacity: 0; }
+    100% { opacity: 0; }
+}
+.subiendo #subida-centro { animation: 4s sine-in-out subida-centro; }
+@keyframes subida-centro {
+    0% { opacity: 0; }
+    12.5% { opacity: 0; }
+    37.5% { opacity: 0.55; }
+    62.5% { opacity: 0; }
+    100% { opacity: 0; }
+}
+/* Its point is at the top of the ring. */
+.subiendo #subida-luz { animation: 4s cubic-in-out subida-vuelta, 4s sine-in-out subida-luz; }
+@keyframes subida-vuelta {
+    0% { transform: rotate(0deg); }
+    23.75% { transform: rotate(360deg); }
+    100% { transform: rotate(360deg); }
+}
+@keyframes subida-luz {
+    0% { opacity: 0; }
+    3% { opacity: 1; }
+    21.25% { opacity: 1; }
+    27.5% { opacity: 0; }
+    100% { opacity: 0; }
+}
+.subiendo #subida-aro { animation: 4s cubic-out subida-abre, 4s linear subida-aro; }
+@keyframes subida-abre {
+    0% { transform: scale(1); }
+    20% { transform: scale(1); }
+    41.25% { transform: scale(1.27); }
+    100% { transform: scale(1.27); }
+}
+@keyframes subida-aro {
+    0% { opacity: 0; }
+    19.9% { opacity: 0; }
+    20% { opacity: 0.75; }
+    41.25% { opacity: 0; }
+    100% { opacity: 0; }
+}
+/* The picture's point of light is 73 from its left: it goes from the middle of the ring, 31, to 331. */
+#subida-borde { left: -42dp; top: 429.5dp; width: 84dp; height: 6dp; }
+.subiendo #subida-borde { animation: 4s cubic-out subida-camino, 4s sine-in-out subida-borde; }
+@keyframes subida-camino {
+    0% { transform: translateX(0dp); }
+    21.25% { transform: translateX(0dp); }
+    51.25% { transform: translateX(300dp); }
+    100% { transform: translateX(300dp); }
+}
+@keyframes subida-borde {
+    0% { opacity: 0; }
+    21.25% { opacity: 0; }
+    26.25% { opacity: 1; }
+    36.25% { opacity: 1; }
+    51.25% { opacity: 0; }
+    100% { opacity: 0; }
+}
+#subida-diez, #subida-nivel, #subida-rotulo { left: 10dp; width: 42dp; text-align: center; }
+#subida-diez { top: 446dp; height: 15dp; line-height: 15dp; font-size: 14dp; color: #f0d38a; }
+.subiendo #subida-diez { animation: 4s sine-in-out subida-diez; }
+@keyframes subida-diez { 0% { opacity: 1; } 11.25% { opacity: 1; } 17.5% { opacity: 0; } 100% { opacity: 0; } }
+#subida-nivel { top: 447.5dp; height: 13dp; line-height: 13dp; font-size: 11.5dp; color: #fff0c4; }
+#subida-rotulo { top: 459.2dp; height: 7dp; line-height: 7dp; font-size: 5.8dp; color: #f0d38a; }
+.subiendo #subida-nivel, .subiendo #subida-rotulo { animation: 4s sine-in-out subida-nivel; }
+@keyframes subida-nivel {
+    0% { opacity: 0; }
+    17.5% { opacity: 0; }
+    25% { opacity: 1; }
+    62.5% { opacity: 1; }
+    68.75% { opacity: 0; }
+    100% { opacity: 0; }
+}
+
 /* Life, mana and AG: a line of 184 and, over it, its name at the left and its values at the right. */
-.linea { left: 60dp; width: 184dp; height: 3.5dp; decorator: ninepatch(canal, canal-medio); }
+.linea { left: 60dp; width: 184dp; height: 3.5dp; }
 .linea.vida { top: 444dp; }
 .linea.mana { top: 458.5dp; }
 .linea.ag { top: 473dp; }
-.vida.llena { decorator: ninepatch(vida, vida-medio); }
-.vida.veneno { decorator: ninepatch(veneno, veneno-medio); }
-.mana.llena { decorator: ninepatch(mana, mana-medio); }
-.ag.llena { decorator: ninepatch(ag, ag-medio); }
+.lleno, .capa, .ventana { left: 0dp; top: 0dp; width: 100%; height: 3.5dp; }
+.canal { decorator: ninepatch(canal, canal-medio); }
+.vida .color { decorator: ninepatch(vida, vida-medio); }
+.mana .color { decorator: ninepatch(mana, mana-medio); }
+.ag .color { decorator: ninepatch(ag, ag-medio); }
+/* What was just lost. */
+.rastro { opacity: 0.8; }
+.vida .rastro { decorator: ninepatch(rastro-vida, rastro-vida-medio); }
+.vida.envenenada .rastro { decorator: ninepatch(rastro-veneno, rastro-veneno-medio); }
+.mana .rastro { decorator: ninepatch(rastro-mana, rastro-mana-medio); }
+.ag .rastro { decorator: ninepatch(rastro-ag, rastro-ag-medio); }
+
+/* Much of it came back: a light goes along the line in 0.75 seconds and the end shines, until 1.3. The game's word lasts
+   1.35 and each animation 2, so that it is the word that ends them: 1% is 0.02 seconds. A light, 46 long
+   (the poison's 38), goes from the whole of it before the line to the whole of it past its end, and the window cuts it:
+   its rail goes along the line, however long it is by then, and the light along the rail. RmlUi takes a transform's
+   percentages once, when the animation starts, so the line's part is left's. */
+.ventana { overflow: hidden; clip: always; }
+.brillo, .reflejo, .destello { display: none; }
+.brillo, .reflejo, .franja { left: 0dp; top: 0dp; height: 3.5dp; }
+.brillo { opacity: 0.95; }
+.brillo .franja { width: 46dp; transform: translateX(-46dp); }
+.recupera .brillo { display: block; animation: 2s quadratic-in-out linea-brillo; }
+.recupera .brillo .franja { animation: 2s quadratic-in-out linea-brillo-entra; }
+@keyframes linea-brillo {
+    0% { left: 0%; opacity: 0.95; }
+    1% { left: 0%; }
+    35% { opacity: 0.95; }
+    37.5% { left: 100%; }
+    47.5% { opacity: 0; }
+    100% { left: 100%; opacity: 0; }
+}
+@keyframes linea-brillo-entra {
+    0% { transform: translateX(-46dp); }
+    1% { transform: translateX(-46dp); }
+    37.5% { transform: translateX(0dp); }
+    100% { transform: translateX(0dp); }
+}
+.destello { right: -9dp; top: -3.25dp; width: 18dp; height: 10dp; opacity: 0; }
+.vida .destello { decorator: image(linea-punta-vida.png); }
+.vida.envenenada .destello { decorator: image(linea-punta-veneno.png); }
+.mana .destello { decorator: image(linea-punta-mana.png); }
+.ag .destello { decorator: image(linea-punta-ag.png); }
+.recupera .destello { display: block; animation: 2s sine-in-out linea-destello; }
+@keyframes linea-destello {
+    0% { opacity: 0; }
+    15% { opacity: 0; }
+    30% { opacity: 1; }
+    37.5% { opacity: 1; }
+    65% { opacity: 0; }
+    100% { opacity: 0; }
+}
+
+/* Poison: the green covers the red, and every 1.9 seconds a gleam goes along it in 1.5. */
+.verde { decorator: ninepatch(veneno, veneno-medio); opacity: 0; transition: opacity 0.35s sine-in-out; }
+.envenenada .verde { opacity: 1; }
+.reflejo { opacity: 0; }
+.reflejo .franja { width: 38dp; transform: translateX(-38dp); }
+.envenenada .reflejo { display: block; animation: 1.9s linear infinite linea-reflejo; }
+.envenenada .reflejo .franja { animation: 1.9s linear infinite linea-reflejo-entra; }
+@keyframes linea-reflejo {
+    0% { left: 0%; opacity: 0; }
+    19.75% { opacity: 0.39; }
+    39.5% { opacity: 0.55; }
+    59.25% { opacity: 0.39; }
+    79% { left: 100%; opacity: 0; }
+    100% { left: 100%; opacity: 0; }
+}
+@keyframes linea-reflejo-entra {
+    0% { transform: translateX(-38dp); }
+    79% { transform: translateX(0dp); }
+    100% { transform: translateX(0dp); }
+}
+
+/* Little life left: two beats every 1.15 seconds, the second softer, in the line, in the light around it and in the
+   number. */
+.latido, .halo { display: none; opacity: 0; }
+.latido { decorator: ninepatch(latido, latido-medio); }
+.halo { left: -6dp; top: -6dp; height: 15.5dp; decorator: ninepatch(halo, halo-medio); }
+.baja .latido { display: block; animation: 1.15s sine-in-out infinite linea-latido; }
+@keyframes linea-latido {
+    0% { opacity: 0; }
+    10% { opacity: 0.6; }
+    20.5% { opacity: 0.07; }
+    31% { opacity: 0.39; }
+    46% { opacity: 0; }
+    100% { opacity: 0; }
+}
+.baja .halo { display: block; animation: 1.15s sine-in-out infinite linea-halo; }
+@keyframes linea-halo {
+    0% { opacity: 0; }
+    10% { opacity: 0.75; }
+    20.5% { opacity: 0.08; }
+    31% { opacity: 0.49; }
+    46% { opacity: 0; }
+    100% { opacity: 0; }
+}
+.valores.baja { color: #f6ab95; animation: 1.15s sine-in-out infinite linea-numero; }
+@keyframes linea-numero {
+    0% { color: #f6ab95; }
+    10% { color: #ff7a60; }
+    20.5% { color: #f7a68f; }
+    31% { color: #fc8b73; }
+    46% { color: #f6ab95; }
+    100% { color: #f6ab95; }
+}
+
 .nombre { left: 60dp; width: 44dp; color: #f0d38a; }
 .valores { left: 104dp; width: 140dp; text-align: right; }
 .maximo { color: #a9a291; }

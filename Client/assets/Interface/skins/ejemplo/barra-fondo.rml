@@ -6,9 +6,9 @@
 <!-- The panel and what never changes, under the potions the game draws. -->
 <img id="panel" src="panel.png"/>
 <img class="circulo" src="circulo-fondo.png"/>
-<div class="linea vida"></div>
-<div class="linea mana"></div>
-<div class="linea ag"></div>
+<div class="linea vida"><div class="capa canal"></div></div>
+<div class="linea mana"><div class="capa canal"></div></div>
+<div class="linea ag"><div class="capa canal"></div></div>
 <img class="casillero" id="casillero-0" src="casillero.png"/>
 <img class="casillero" id="casillero-1" src="casillero.png"/>
 <img class="casillero" id="casillero-2" src="casillero.png"/>

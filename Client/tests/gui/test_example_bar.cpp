@@ -1,5 +1,6 @@
 #include "Gui/BarWindows.h"
 #include "gui/support/ExampleArt.h"
+#include "gui/support/ExampleBar.h"
 #include "gui/support/ExampleSkin.h"
 #include "gui/support/ExampleWindow.h"
 #include "gui/support/SkinWindows.h"
@@ -41,6 +42,7 @@
 
 #include <algorithm>
 #include <array>
+#include <chrono>
 #include <cstddef>
 #include <cstdint>
 #include <filesystem>
@@ -607,58 +609,6 @@ constexpr std::array<Box, 3> IconPlaces{
 constexpr std::array<Box, 3> ShadePlaces{
     {{274.0f, 456.5f, 290.0f, 470.5f}, {360.0f, 388.0f, 376.0f, 402.0f}, {424.0f, 342.0f, 440.0f, 356.0f}}};
 
-// Where a piece of the bar was drawn, its place in the draw order and, of an art, the UVs it takes.
-struct SkinPiece
-{
-    std::size_t order = 0;
-    Box box;
-    glm::vec2 from{0.0f};
-    glm::vec2 to{0.0f};
-    // The first vertex's tint.
-    glm::vec4 color{0.0f};
-};
-
-// The pieces of `documents`' list drawn with a texture that `matches`, in draw order.
-std::vector<SkinPiece> PiecesWith(const Tests::SkinDocuments& documents,
-                                  const std::function<bool(const Data::Textures::LoadedTexture&)>& matches,
-                                  Core::PixelSize screen = Xga)
-{
-    const Render::CanvasTransform hud = Tests::HudOf(screen);
-    const std::vector<Tests::GuiPiece> drawn = Tests::PiecesOf(documents.list);
-    std::vector<SkinPiece> found;
-    for (std::size_t order = 0; order < drawn.size(); ++order)
-    {
-        const Tests::GuiPiece& piece = drawn[order];
-        const auto texture = piece.command.texture ? documents.store.Find(*piece.command.texture) : std::nullopt;
-        if (!texture || piece.vertices.empty() || !matches(*texture))
-            continue;
-        const DrawnPiece placed = PieceOn(piece, hud, screen);
-        SkinPiece skin{.order = order,
-                       .box = placed.box,
-                       .from = glm::vec2(1.0e9f),
-                       .to = glm::vec2(-1.0e9f),
-                       .color = placed.color};
-        for (const Render::GuiVertex& vertex : piece.vertices)
-        {
-            skin.from = glm::min(skin.from, vertex.uv);
-            skin.to = glm::max(skin.to, vertex.uv);
-        }
-        found.push_back(skin);
-    }
-    return found;
-}
-
-std::vector<SkinPiece> PiecesOfTheSkins(const Tests::SkinDocuments& documents, std::string_view file,
-                                        Core::PixelSize screen = Xga)
-{
-    const auto png = ExampleArtOf(ExampleRoot() / file);
-    if (!png)
-        return {};
-    return PiecesWith(
-        documents, [&png](const Data::Textures::LoadedTexture& texture) { return IsThePicture(texture.texture, *png); },
-        screen);
-}
-
 // The game's art samples Nearest.
 std::vector<SkinPiece> PiecesOfTheGames(const Tests::SkinDocuments& documents)
 {
@@ -943,18 +893,20 @@ protected:
         m_pixel = 2.0f * HalfAPixelOn(Tests::HudOf(screen));
     }
 
-    void Draw(const Hud::BarView& view)
+    // `view` as it is once nothing of the bar moves: a second after the last one, which settles the gauges.
+    void Draw(Hud::BarView view)
     {
+        view.clock = (m_clock += 1000);
         DrawTheBar(*m_documents, *m_windows, view, m_screen);
     }
 
-    // The boxes of the pictures of `file`, those with no width left out.
+    // The boxes of the pictures of `file`, those with no width and the clear ones left out.
     [[nodiscard]] std::vector<Box> BoxesOf(std::string_view file) const
     {
         std::vector<Box> boxes;
         for (const SkinPiece& piece : PiecesOfTheSkins(*m_documents, file, m_screen))
         {
-            if (!IsEmpty(piece.box))
+            if (!IsEmpty(piece.box) && piece.color.a > 0.0f)
                 boxes.push_back(piece.box);
         }
         return boxes;
@@ -979,6 +931,7 @@ protected:
     std::unique_ptr<Tests::SkinDocuments> m_documents;
     std::unique_ptr<BarWindows> m_windows;
     float m_pixel = 0.0f;
+    std::uint32_t m_clock = 0;
 };
 
 // `line` up to `value` of `maximum`.
@@ -1030,6 +983,7 @@ TEST_F(ExampleHeroTest, WithoutAValueOrAMaximumOnlyTheChannelsAreDrawn)
 
 TEST_F(ExampleHeroTest, PoisonTurnsTheLifesLineGreenAndNoOther)
 {
+    using namespace std::chrono_literals;
     constexpr int Value = 1204;
     constexpr int Most = 3512;
     Hud::BarView view = LinesAt(m_view, Value, Most);
@@ -1037,9 +991,19 @@ TEST_F(ExampleHeroTest, PoisonTurnsTheLifesLineGreenAndNoOther)
     EXPECT_TRUE(BoxesOf(PoisonedLife).empty());
 
     view.poisoned = true;
-    Draw(view);
+    for (int frame = 0; frame < 5; ++frame)
+    {
+        Draw(view);
+        m_documents->clock.Advance(100ms);
+    }
 
-    EXPECT_TRUE(BoxesOf(Lines[0].file).empty());
+    // The green covers the red.
+    const std::vector<SkinPiece> green = PiecesOfTheSkins(*m_documents, PoisonedLife, m_screen);
+    const std::vector<SkinPiece> red = PiecesOfTheSkins(*m_documents, Lines[0].file, m_screen);
+    ASSERT_EQ(green.size(), 1u);
+    ASSERT_EQ(red.size(), 1u);
+    EXPECT_GT(green[0].order, red[0].order);
+    EXPECT_EQ(green[0].color.a, 1.0f);
     ExpectOneAt(PoisonedLife, LineUpTo(Lines[0], Value, Most));
     ExpectOneAt(Lines[1].file, LineUpTo(Lines[1], Value, Most));
     ExpectOneAt(Lines[2].file, LineUpTo(Lines[2], Value, Most));
@@ -1513,7 +1477,7 @@ TEST(ExampleBarArtTest, ThePiecesHoldFourPixelsAUnitAndTheOldOnesAreGone)
         int width = 0;
         int height = 0;
     };
-    constexpr std::array<Picture, 24> Pictures{{{"panel.png", 2560, 192},
+    constexpr std::array<Picture, 42> Pictures{{{"panel.png", 2560, 192},
                                                 {"circulo-fondo.png", 168, 168},
                                                 {"circulo-oro.png", 168, 168},
                                                 {"linea-canal.png", 48, 14},
@@ -1536,7 +1500,25 @@ TEST(ExampleBarArtTest, ThePiecesHoldFourPixelsAUnitAndTheOldOnesAreGone)
                                                 {"menu-amigos.png", 48, 48},
                                                 {"menu-amigos-dorado.png", 48, 48},
                                                 {"menu-clan.png", 48, 48},
-                                                {"menu-clan-dorado.png", 48, 48}}};
+                                                {"menu-clan-dorado.png", 48, 48},
+                                                {"circulo-tramo.png", 168, 168},
+                                                {"circulo-unido.png", 168, 168},
+                                                {"circulo-luz.png", 168, 168},
+                                                {"circulo-aro.png", 168, 168},
+                                                {"circulo-centro.png", 168, 168},
+                                                {"borde-luz.png", 336, 24},
+                                                {"linea-rastro-vida.png", 48, 14},
+                                                {"linea-rastro-veneno.png", 48, 14},
+                                                {"linea-rastro-mana.png", 48, 14},
+                                                {"linea-rastro-ag.png", 48, 14},
+                                                {"linea-punta-vida.png", 72, 40},
+                                                {"linea-punta-veneno.png", 72, 40},
+                                                {"linea-punta-mana.png", 72, 40},
+                                                {"linea-punta-ag.png", 72, 40},
+                                                {"linea-brillo.png", 184, 14},
+                                                {"linea-reflejo.png", 152, 14},
+                                                {"linea-latido.png", 48, 14},
+                                                {"linea-halo.png", 96, 62}}};
     for (const Picture& picture : Pictures)
     {
         SCOPED_TRACE(picture.file);
