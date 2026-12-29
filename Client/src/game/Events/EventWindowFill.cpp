@@ -196,11 +196,11 @@ Core::Expected<std::string, std::string> ButtonText(const Ui::GameHudContext& co
 }
 
 // A row with its text centered in its box (0x554180 with mode 2), and the measure the draw leaves.
-void AddTheRow(Ui::GameHudContext& context, EventNpcView& view, std::string_view kind, std::string_view bytes,
-               std::uint32_t design)
+void AddTheRow(Ui::GameHudContext& context, EventNpcView& view, std::string_view kind, bool open,
+               std::string_view bytes, std::uint32_t design)
 {
     const std::int32_t box = Drawing::BoxWidth(context, design);
-    view.rows.push_back({.text = Drawing::CenteredText(context, bytes, box), .kind = std::string(kind)});
+    view.rows.push_back({.text = Drawing::CenteredText(context, bytes, box), .kind = std::string(kind), .open = open});
     Drawing::KeepTheMeasure(context, bytes, box);
 }
 
@@ -571,17 +571,20 @@ Result FillTheDevilSquare(Ui::GameHudContext& context, EventsState& events, Even
         const bool hovered = RowHovered(context, EventRowBox(zones, EventWindowLayer::DevilSquare, square));
         // 0x5f5a3f..0x5f5b2a: the table's levels and, with the own record open, those of class 3 or 4.
         LevelRange levels = SquareLevels[square];
+        bool open = false;
         {
             const Models::LogicalAccess own(context.ownRecordDepth, context.random, Models::OwnRecordCloseRandoms);
             if (SecondClass(context.world.OwnCharacter().characterClass))
                 levels = SquareLevelsOfTheSecondClasses[square];
+            const std::int32_t level = context.world.OwnCharacter().level;
+            open = level >= levels[0] && level <= levels[1];
         }
         events.devilSquareLevels[square] = levels;
         auto text =
             ButtonText(context, SquareText, OpenSquareText, static_cast<std::int32_t>(square) + 1, levels, "0x5f5c8a");
         if (!text.HasValue())
             return Core::Unexpected(std::move(text).Error());
-        AddTheRow(context, view, hovered ? "encima" : "normal", text.Value(), Npc::SquareBox);
+        AddTheRow(context, view, hovered ? "encima" : "normal", open, text.Value(), Npc::SquareBox);
     }
     if (auto title = FillTheNpcTitle(context, DevilSquareTitle, "0x5f5d52", view); !title.HasValue())
         return title;
@@ -623,7 +626,7 @@ Result FillTheBloodCastle(Ui::GameHudContext& context, const EventsState& events
             ButtonText(context, BridgeText, OpenBridgeText, static_cast<std::int32_t>(bridge) + 1, levels, "0x5f63e5");
         if (!text.HasValue())
             return Core::Unexpected(std::move(text).Error());
-        AddTheRow(context, view, kind, text.Value(), Npc::TitleBox);
+        AddTheRow(context, view, kind, open, text.Value(), Npc::TitleBox);
     }
     if (auto title = FillTheNpcTitle(context, BloodCastleTitle, "0x5f649d", view); !title.HasValue())
         return title;

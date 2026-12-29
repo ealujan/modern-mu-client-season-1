@@ -2086,7 +2086,7 @@ Notes:
 | Field | Kind |
 | --- | --- |
 | `title` | string |
-| `rows` | list of records (text, columns, kind) |
+| `rows` | list of records (text, columns, kind, open) |
 | `story` | list of strings |
 | `type` | string |
 | `button` | string |
@@ -2129,6 +2129,7 @@ Zones:
 Notes:
 
 - A row's `kind` is `encima` under the mouse, `cerrada` (Blood Castle's, out of the hero's level) or `normal`.
+- A row is `open` if the hero's level is one of its levels, in both windows.
 - A row's `columns` are the game's measure of its text, as `mu-text` reads them.
 - `ventana` is the window: where the game stands its corner and what it counts as the window's. `cuadro` (0 to 5)
   and `puente` (0 to 6) are the rows the game lights and clicks, Devil Square's and Blood Castle's.

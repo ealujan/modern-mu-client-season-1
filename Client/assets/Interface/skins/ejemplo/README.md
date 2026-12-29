@@ -6,8 +6,8 @@ Piel de muestra: rediseña la barra de abajo (`barra.rcss`), las ventanas de ami
 y las del gremio (`gremio.rcss`), los mensajes del juego (`mensajes.rcss` y `chat.rcss`), los textos sobre el mundo:
 los nombres, los globos y los carteles de tienda (`mundo.rcss`), los objetos del piso y las barras de vida
 (`etiquetas.rcss`), el cursor del mouse (`cursor.rcss`) y las ventanas con objetos que se abren al lado del inventario:
-la tienda, el baúl con su teclado, el comercio y las tiendas personales (`objetos.rcss`). Los números de daño y las demás
-ventanas salen de season1.
+la tienda, el baúl con su teclado, el comercio y las tiendas personales (`objetos.rcss`), y las de los eventos
+(`eventos.rcss`). Los números de daño y las demás ventanas salen de season1.
 Las del personaje, de misiones y de mascota van juntas: en tu copia, dejalas o borralas las tres.
 Para hacer la tuya, copiá esta carpeta con otro nombre (`mia`) y probala con `--skin mia`
 (o armá el juego con `-DMU_SKIN=mia`). La guía está en `Client/assets/Interface/README.md`.
@@ -133,6 +133,17 @@ dice su nombre no lleva la ayuda del juego, que lo repetiría; la cruz del comer
 celdas miden 20 `dp`, porque ahí el juego pone los objetos en 3D, y sus filas siguen a las del inventario.
 `grillas-numeros.rml` son los números sobre los objetos de todas las grillas menos la del inventario: también los de la
 mezcla y los de la entrenadora. Los íconos salen de `export-tiendas.js`.
+
+Las ventanas de los eventos llevan `eventos.rcss` encima de `objetos.rcss`:
+
+- `plaza-del-diablo.rml` y `castillo-de-sangre.rml`: lo que dice el NPC en su hueco y una fila por lugar. En oro va la
+  que el nivel del héroe permite (`open`) y apagadas las demás. En la Plaza del Diablo pueden ser dos, porque los niveles
+  del juego se pisan (231 a 400 con 281 a 330 y con 331 a 400);
+- `fichas.rml`, la del Arquero Dorado, según su `type`: cuántas fichas tenés y cuántas registraste, con el botón que
+  registra una, o el número de la suerte. En el canje (`muto`) el juego no pone objeto ni nombre en la primera cuenta, y
+  esta piel no la dibuja. Los objetos los pone el juego en las zonas `objeto`.
+
+Las dos indicaciones de cada pie son palabras de la piel.
 
 El cursor (`cursor.rml` y `cursor.rcss`) es de acero negro con el filo de oro, una pieza por tipo:
 

@@ -32,6 +32,7 @@ inline constexpr std::array<std::string_view, 3> EventDocuments{"plaza-del-diabl
 // What the events' kinds and zones are, which no field says (contracts.md).
 inline constexpr std::string_view EventContractNotes =
     "- A row's `kind` is `encima` under the mouse, `cerrada` (Blood Castle's, out of the hero's level) or `normal`.\n"
+    "- A row is `open` if the hero's level is one of its levels, in both windows.\n"
     "- A row's `columns` are the game's measure of its text, as `mu-text` reads them.\n"
     "- `ventana` is the window: where the game stands its corner and what it counts as the window's. `cuadro` (0 to "
     "5)\n"
@@ -47,6 +48,7 @@ struct EventRowItem
     std::string text;
     std::string columns;
     std::string kind;
+    bool open = false;
 };
 
 struct EventCountItem
