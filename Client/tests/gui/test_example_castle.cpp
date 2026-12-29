@@ -393,7 +393,7 @@ void ExpectTheTextsInTheirPlaces(const DrawnWindow& drawn, Castle& castle)
 {
     std::vector<Box> places = PressedOf(ZonesOf(castle));
     if (castle.Zone("grilla").has_value())
-        places.push_back({275.0f, 113.0f, 435.0f, 193.0f});
+        places.push_back({275.0f, 73.0f, 435.0f, 153.0f});
     ExpectNoTextCrosses(drawn, places);
     ExpectTextsApart(drawn);
 }
@@ -610,6 +610,26 @@ TEST_F(ExampleCastleTest, TheGuildsRowsAreInTheirList)
         const Box list = BoxOf(castle.Zone("lista").value_or(Ui::Rect{}));
         const std::size_t columns = 1 + state.registration.rows.front().columns.size();
         EXPECT_EQ(TextsIn(drawn, list).size(), state.registration.rows.size() * columns);
+    }
+}
+
+// The game shows a guild of the list only to some: with none to show, the list says so, whole at any length.
+TEST_F(ExampleCastleTest, AListWithoutRowsSaysSo)
+{
+    ShownCastle state = StateNamed("registro-1-lista-40");
+    state.registration.rows.clear();
+    for (const bool longer : {false, true})
+    {
+        SCOPED_TRACE(longer);
+        const ExampleShopFiles files(longer);
+        Castle castle(FullHd, &files);
+        ASSERT_TRUE(castle.Opened());
+        const DrawnWindow drawn = castle.Draw(state);
+        const Box list = BoxOf(castle.Zone("lista").value_or(Ui::Rect{}));
+        const std::vector<DrawnPiece> words = TextsIn(drawn, list);
+        ASSERT_FALSE(words.empty());
+        EXPECT_TRUE(
+            std::ranges::all_of(words, [&list](const DrawnPiece& text) { return IsInside(text.box, list, 0.0f); }));
     }
 }
 } // namespace

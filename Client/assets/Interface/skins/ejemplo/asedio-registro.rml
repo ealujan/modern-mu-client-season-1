@@ -84,6 +84,8 @@
         </div>
     </div>
     <div data-alias-bar="listBar"><template src="lista-barra"/></div>
+    <!-- The game shows a guild only its own and its alliance's until the siege is near. The words are the skin's. -->
+    <div class="consejo sin-filas" data-if="rows.size == 0"><p>No hay gremios para mostrar.</p></div>
     <div data-for="row : rows">
         <div class="fila" data-attr-kind="row.kind" data-style-left="row.bandLeft + 'dp'" data-style-top="row.top + 'dp'">
             <div class="fila-banda" data-if="row.kind != ''" data-attr-kind="row.kind" data-style-width="row.bandWidth + 'dp'"></div>

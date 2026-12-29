@@ -101,15 +101,15 @@
     </div>
     <!-- The lord's shop, 8 x 4 cells of 20: the game stands the items over it. -->
     <div data-if="page == 'mezcla'">
-        <div class="flujo" id="mezcla-notas"><div data-for="line : lines"><p data-if="(line.slot == 'nota-1' || line.slot == 'nota-2' || line.slot == 'nota-3') && line.text != ''">{{line.text}}</p></div></div>
         <div class="pozo" id="bolsa"></div>
         <div id="grilla" mu-zone="grilla"></div>
         <div id="celdas">
             <div class="lugar" data-for="item : cells"><div class="celda" data-attr-kind="item.filled || item.mark != 'gris' ? item.mark : 'normal'"></div></div>
         </div>
         <div class="grilla-fin" id="grilla-fin"></div>
-        <div class="flujo" id="mezcla-avisos">
-            <div data-for="line : lines"><p class="destacado" data-if="line.slot == 'aviso-1'">{{line.text}}</p></div>
+        <div class="flujo" id="mezcla-textos">
+            <div data-for="line : lines"><p class="junto" data-if="(line.slot == 'nota-1' || line.slot == 'nota-2' || line.slot == 'nota-3') && line.text != ''">{{line.text}}</p></div>
+            <div data-for="line : lines"><p class="destacado junto" data-if="line.slot == 'aviso-1'">{{line.text}}</p></div>
             <p>{{lines.size > 8 ? lines[4].text + ' ' + lines[5].text + ' ' + lines[6].text + ' ' + lines[7].text + ' ' + lines[8].text : ''}}</p>
         </div>
     </div>
