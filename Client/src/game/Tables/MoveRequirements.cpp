@@ -1,6 +1,7 @@
 #include "Tables/MoveRequirements.h"
 
 #include "Core/Expected.h"
+#include "Core/TextCodec.h"
 #include "Crypto/Xor3.h"
 #include "Data/DataError.h"
 
@@ -32,7 +33,8 @@ std::uint32_t ReadWord(std::span<const std::byte> bytes, std::size_t offset)
 }
 } // namespace
 
-Core::Expected<std::vector<MoveRequirement>, Data::DataError> LoadMoveRequirements(std::span<const std::byte> file)
+Core::Expected<std::vector<MoveRequirement>, Data::DataError> LoadMoveRequirements(std::span<const std::byte> file,
+                                                                                   Core::TextEncoding encoding)
 {
     // 0x448467..0x448489: the int at 0 and fread(&count, 4, 1).
     const auto count = static_cast<std::int32_t>(ReadWord(file, 0));
@@ -58,8 +60,9 @@ Core::Expected<std::vector<MoveRequirement>, Data::DataError> LoadMoveRequiremen
             return Core::Unexpected(Data::DataError::InvalidData);
         MoveRequirement move;
         move.index = static_cast<std::int32_t>(ReadWord(bytes, 0));
-        std::ranges::transform(nameBytes.begin(), end, std::back_inserter(move.name),
+        std::ranges::transform(nameBytes.begin(), end, std::back_inserter(move.nameRecord),
                                [](std::byte letter) { return static_cast<char>(letter); });
+        move.name = Core::Decode(encoding, std::as_bytes(std::span(move.nameRecord)));
         std::ranges::transform(bytes.subspan(SearchNameOffset, MoveNameSize), move.searchName.begin(),
                                [](std::byte letter) { return static_cast<char>(letter); });
         move.level = static_cast<std::int32_t>(ReadWord(bytes, LevelOffset));

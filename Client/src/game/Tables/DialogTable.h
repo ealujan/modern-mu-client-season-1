@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Core/Expected.h"
+#include "Core/TextCodec.h"
 #include "Data/DataError.h"
 #include "GameApi.h"
 
@@ -8,6 +9,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <span>
+#include <string>
 #include <string_view>
 #include <vector>
 
@@ -60,9 +62,12 @@ struct DialogRecord
 using DialogTable = std::vector<DialogRecord>;
 
 // Up to its first zero, or the 0x12c bytes if it has none (the original would go on into +0x12c).
-[[nodiscard]] GAME_API std::string_view DialogTextOf(const DialogRecord& dialog);
+// As UTF-8.
+[[nodiscard]] GAME_API std::string DialogTextOf(const DialogRecord& dialog,
+                                                Core::TextEncoding encoding = Core::TextEncoding::Windows1252);
 // Up to its first zero, or the 0x40 bytes.
-[[nodiscard]] GAME_API std::string_view DialogAnswerOf(const DialogRecord& dialog, std::size_t answer);
+[[nodiscard]] GAME_API std::string DialogAnswerOf(const DialogRecord& dialog, std::size_t answer,
+                                                  Core::TextEncoding encoding = Core::TextEncoding::Windows1252);
 
 // Decrypts `file`'s first DialogTableSize bytes like 0x54b2b0, with what is missing as its fread leaves it.
 // FileTooShort below one record; InvalidData if a count exceeds 10: opening that dialog, 0x419710 and 0x632f70 would

@@ -46,7 +46,7 @@ TEST_F(GoldenTextTable, LoadsTheRealFile)
     std::size_t fullRecords = 0;
     for (std::size_t index = 0; index < TextCount; ++index)
     {
-        const std::optional<std::string_view> text = loaded.Value().Text(index);
+        const std::optional<std::string_view> text = loaded.Value().Record(index);
         ASSERT_TRUE(text.has_value()) << "el texto " << index;
         if (text->size() == TextRecordSize)
         {
@@ -54,10 +54,26 @@ TEST_F(GoldenTextTable, LoadsTheRealFile)
         }
     }
     // Q-C07: record 7 fills its 300 bytes without '\0', and it is the only one.
-    const std::optional<std::string_view> seventh = loaded.Value().Text(7);
+    const std::optional<std::string_view> seventh = loaded.Value().Record(7);
     ASSERT_TRUE(seventh.has_value());
     EXPECT_EQ(seventh->size(), TextRecordSize);
     EXPECT_EQ(fullRecords, 1u);
+}
+
+TEST_F(GoldenTextTable, TheTextsAreUtf8AndTheRecordsTheFilesBytes)
+{
+    const auto path = DataFile(TextFile);
+    ASSERT_TRUE(path.has_value());
+    const std::optional<std::vector<char>> file = ReadFileBytes(*path);
+    ASSERT_TRUE(file.has_value());
+
+    const auto loaded = LoadTextTable(std::as_bytes(std::span(*file)));
+
+    ASSERT_TRUE(loaded.HasValue());
+    EXPECT_EQ(loaded.Value().Text(457), "Operaci\xc3\xb3n ");
+    EXPECT_EQ(loaded.Value().Record(457), "Operaci\xf3n ");
+    EXPECT_EQ(loaded.Value().Text(270), "\xc2\xa1Hola ");
+    EXPECT_EQ(loaded.Value().Record(270), "\xa1Hola ");
 }
 
 // The texts in Korean of HackShield, which no code reads by their number: the only ones with a pair of bytes that is a
@@ -79,7 +95,7 @@ TEST_F(GoldenTextTable, EveryTextReadsAndCountsTheSameInBothEncodings)
     std::size_t accented = 0;
     for (std::size_t index = 0; index < TextCount; ++index)
     {
-        const std::optional<std::string_view> text = loaded.Value().Text(index);
+        const std::optional<std::string_view> text = loaded.Value().Record(index);
         ASSERT_TRUE(text.has_value()) << "el texto " << index;
         const bool korean = index >= FirstKoreanText && index <= LastKoreanText;
         if (korean || std::ranges::none_of(*text, [](char byte) { return static_cast<unsigned char>(byte) >= 0x80; }))

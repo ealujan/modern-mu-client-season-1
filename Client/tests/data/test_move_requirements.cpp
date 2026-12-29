@@ -85,10 +85,13 @@ TEST(MoveRequirementsTest, EachRecordIsDecipheredFromItsFirstByte)
 
     ASSERT_TRUE(moves.HasValue());
     ASSERT_EQ(moves.Value().size(), 3U);
-    EXPECT_EQ(
-        moves.Value()[0],
-        (MoveRequirement{
-            .index = 1, .name = "Campo", .searchName = SearchNameOf("campo"), .level = 10, .zen = 1500, .gate = 7}));
+    EXPECT_EQ(moves.Value()[0], (MoveRequirement{.index = 1,
+                                                 .name = "Campo",
+                                                 .nameRecord = "Campo",
+                                                 .searchName = SearchNameOf("campo"),
+                                                 .level = 10,
+                                                 .zen = 1500,
+                                                 .gate = 7}));
     EXPECT_EQ(moves.Value()[1].name, "Bosque");
     EXPECT_EQ(moves.Value()[1].zen, 0x80000000u);
     EXPECT_EQ(moves.Value()[2].name, "Pantano");

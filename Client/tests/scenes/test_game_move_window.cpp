@@ -69,8 +69,13 @@ constexpr PackedColor Allowed{0xffffffffu};
 
 Client::Tables::MoveRequirement Destination(std::int32_t index, std::string name, std::int32_t level, std::uint32_t zen)
 {
-    return Client::Tables::MoveRequirement{
-        .index = index, .name = std::move(name), .searchName = {}, .level = level, .zen = zen, .gate = 0};
+    return Client::Tables::MoveRequirement{.index = index,
+                                           .name = name,
+                                           .nameRecord = std::move(name),
+                                           .searchName = {},
+                                           .level = level,
+                                           .zen = zen,
+                                           .gate = 0};
 }
 
 std::map<std::size_t, std::string> MoveTexts()

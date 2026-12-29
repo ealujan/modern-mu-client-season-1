@@ -98,7 +98,7 @@ TEST(GameSceneMoveWindowTest, AClickOnADestinationSaysTheMoveTextOfTheScene)
     world->DrawingEnabled() = true;
     world->Panels().overlayMode = Client::Ui::MoveOverlayMode;
     runtime.tables.moves = {Client::Tables::MoveRequirement{
-        .index = 1, .name = "Campo", .searchName = {}, .level = 10, .zen = 100, .gate = 0}};
+        .index = 1, .name = "Campo", .nameRecord = "Campo", .searchName = {}, .level = 10, .zen = 100, .gate = 0}};
     world->OwnCharacter().level = 20;
     world->OwnCharacter().zen = 500;
     auto& hero = world->Hero();

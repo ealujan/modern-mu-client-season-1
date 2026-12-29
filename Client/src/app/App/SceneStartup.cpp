@@ -36,7 +36,7 @@ Core::Expected<std::unique_ptr<Render::Text::IGlyphRasterizer>, std::string> Wra
 
 std::optional<SceneStartup> ReadSceneStartup(const ClientConfig& config, const SystemFontSearch& search, Core::Log& log)
 {
-    auto data = Tables::LoadGameData(*config.dataPath);
+    auto data = Tables::LoadGameData(*config.dataPath, config.dataText);
     if (!data.HasValue())
     {
         log.Error("{}", data.Error());

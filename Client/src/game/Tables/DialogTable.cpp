@@ -1,6 +1,7 @@
 #include "Tables/DialogTable.h"
 
 #include "Core/Expected.h"
+#include "Core/TextCodec.h"
 #include "Crypto/Xor3.h"
 #include "Data/DataError.h"
 
@@ -9,6 +10,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <span>
+#include <string>
 #include <string_view>
 #include <vector>
 
@@ -36,16 +38,16 @@ std::string_view UpToZero(std::span<const char> text)
 }
 } // namespace
 
-std::string_view DialogTextOf(const DialogRecord& dialog)
+std::string DialogTextOf(const DialogRecord& dialog, Core::TextEncoding encoding)
 {
-    return UpToZero(dialog.text);
+    return Core::Decode(encoding, std::as_bytes(std::span(UpToZero(dialog.text))));
 }
 
-std::string_view DialogAnswerOf(const DialogRecord& dialog, std::size_t answer)
+std::string DialogAnswerOf(const DialogRecord& dialog, std::size_t answer, Core::TextEncoding encoding)
 {
     if (answer >= DialogAnswerCount)
         return {};
-    return UpToZero(dialog.answers[answer]);
+    return Core::Decode(encoding, std::as_bytes(std::span(UpToZero(dialog.answers[answer]))));
 }
 
 Core::Expected<DialogTable, Data::DataError> LoadDialogTable(std::span<const std::byte> file)

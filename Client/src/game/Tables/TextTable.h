@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Core/Expected.h"
+#include "Core/TextCodec.h"
 #include "Data/DataError.h"
 #include "GameApi.h"
 
@@ -15,8 +16,8 @@
 // bytes: 2048 records of 300, no header, count or checksum, XOR3 end to end. Text i is at byte 300 * i and ends at the
 // first '\0' or the record's end: in the real file record 7 fills its 300 bytes without '\0' (Q-C07). The original
 // reads it as a C string and goes on into record 8 (519 bytes with the real file); MuRet cuts at the record's 300.
-// Texts stay as bytes, one byte per letter: the text rasterizer (Render/Text) reads each byte as the Latin-1
-// character of its number, without UTF-8 (Q-C67). The original uses some as sprintf formats (FUN_00633300); MuRet
+// The file holds one byte per letter in the data's code page. Text() is the text as UTF-8, for the eyes; Record() is
+// the bytes, for the rules and for what is sent. The original uses some as sprintf formats (FUN_00633300); MuRet
 // never passes a data text as a format.
 namespace Client::Tables
 {
@@ -31,9 +32,9 @@ static_assert(TextTableSize == 0x96000, "el tamaño que mide el research (05, Ta
 class GAME_API TextTable
 {
 public:
-    // std::nullopt if index >= TextCount. An index from the server can overflow (FUN_004da070 adds 2020 to a packet
-    // byte), and the original would read past the table. The text points into the table: valid until it is destroyed,
-    // moved or assigned.
+    // UTF-8. std::nullopt if index >= TextCount. An index from the server can overflow (FUN_004da070 adds 2020 to a
+    // packet byte), and the original would read past the table. The text points into the table: valid until it is
+    // destroyed, moved or assigned.
     std::optional<std::string_view> Text(std::size_t index) const&;
 
     // On a temporary table it does not compile (`LoadTextTable(file).Value().Text(0)`): the text would dangle. If the
@@ -45,18 +46,21 @@ public:
     std::optional<std::string_view> Record(std::size_t index) const&& = delete;
 
 private:
-    explicit TextTable(std::vector<char> decoded);
+    TextTable(std::vector<char> decrypted, Core::TextEncoding encoding);
 
     // Only LoadTextTable builds a table. A moved-from table is valid but unspecified (empty in practice), and its
     // Text() does not read outside what it kept.
-    friend GAME_API Core::Expected<TextTable, Data::DataError> LoadTextTable(std::span<const std::byte> file);
+    friend GAME_API Core::Expected<TextTable, Data::DataError> LoadTextTable(std::span<const std::byte> file,
+                                                                             Core::TextEncoding encoding);
 
     std::vector<char> m_records;
+    std::vector<std::string> m_texts;
 };
 
 // FileTooShort if `file` is shorter: the original would read anyway and leave whatever was in memory. A longer file's
 // rest is ignored, like the original's fixed-size fread.
-GAME_API Core::Expected<TextTable, Data::DataError> LoadTextTable(std::span<const std::byte> file);
+GAME_API Core::Expected<TextTable, Data::DataError>
+LoadTextTable(std::span<const std::byte> file, Core::TextEncoding encoding = Core::TextEncoding::Windows1252);
 
 [[nodiscard]] inline std::string_view TextOr(const TextTable& texts, std::size_t index, std::string_view fallback = {})
 {
@@ -77,4 +81,6 @@ std::string_view RecordOr(const TextTable&& texts, std::size_t index, std::strin
 
 // A record's name as strcpy and sprintf("%s") read it: up to its '\0', inside the record.
 [[nodiscard]] GAME_API std::string RecordName(std::span<const std::byte> record);
+// The same name as UTF-8, to show it. The one above is what is typed and compared.
+[[nodiscard]] GAME_API std::string RecordName(std::span<const std::byte> record, Core::TextEncoding encoding);
 } // namespace Client::Tables

@@ -180,7 +180,8 @@ Core::Expected<std::vector<std::string>, std::string> LoadFilter(const std::file
 
 // 0x63ff30: without the file, the original shows a MessageBox and closes the game (WM_DESTROY); MuRet goes on with an
 // empty table, and the credits close when opened (P-C78).
-Core::Expected<std::vector<CreditEntry>, std::string> LoadCreditsFile(const std::filesystem::path& dataRoot)
+Core::Expected<std::vector<CreditEntry>, std::string> LoadCreditsFile(const std::filesystem::path& dataRoot,
+                                                                      Core::TextEncoding encoding)
 {
     std::error_code error;
     const auto path = Data::ResolveDataPath(dataRoot, CreditsFile, error);
@@ -198,7 +199,7 @@ Core::Expected<std::vector<CreditEntry>, std::string> LoadCreditsFile(const std:
     {
         return Core::Unexpected(std::format("no se pudo leer {}: {}", CreditsFile, Core::ErrorText(file.Error())));
     }
-    auto credits = LoadCredits(std::as_bytes(std::span(file.Value())));
+    auto credits = LoadCredits(std::as_bytes(std::span(file.Value())), encoding);
     if (!credits.HasValue())
     {
         return Core::Unexpected(std::format("{}: {}", CreditsFile, Data::DescribeDataError(credits.Error())));
@@ -241,7 +242,8 @@ Core::Expected<std::vector<AddedEmote>, std::string> LoadAddedEmotes(const std::
 }
 
 // 0x46b3b0 reads 0xa030 bytes without checking the size: a longer file reads the same.
-Core::Expected<std::optional<SlideTable>, std::string> LoadSlides(const std::filesystem::path& dataRoot)
+Core::Expected<std::optional<SlideTable>, std::string> LoadSlides(const std::filesystem::path& dataRoot,
+                                                                  Core::TextEncoding encoding)
 {
     std::error_code error;
     const auto path = Data::ResolveDataPath(dataRoot, SlideTableFile, error);
@@ -255,7 +257,7 @@ Core::Expected<std::optional<SlideTable>, std::string> LoadSlides(const std::fil
     const auto file = Data::ReadDataFilePrefix(*path, SlideTableSize);
     if (!file.HasValue())
         return Core::Unexpected(std::format("no se pudo leer {}: {}", SlideTableFile, Core::ErrorText(file.Error())));
-    auto table = LoadSlideTable(std::as_bytes(std::span(file.Value())));
+    auto table = LoadSlideTable(std::as_bytes(std::span(file.Value())), encoding);
     if (!table.HasValue())
         return Core::Unexpected(std::format("{}: {}", SlideTableFile, Data::DescribeDataError(table.Error())));
     return std::optional<SlideTable>(std::move(table).Value());
@@ -287,7 +289,8 @@ Core::Expected<Table, std::string> LoadFixedTable(const std::filesystem::path& d
 constexpr std::size_t MaxMoveRequirementsBytes = 1024u * 1024u;
 
 // 0x448440: without the file, the empty list and nothing else.
-Core::Expected<std::vector<MoveRequirement>, std::string> LoadMoves(const std::filesystem::path& dataRoot)
+Core::Expected<std::vector<MoveRequirement>, std::string> LoadMoves(const std::filesystem::path& dataRoot,
+                                                                    Core::TextEncoding encoding)
 {
     std::error_code error;
     const auto path = Data::ResolveDataPath(dataRoot, MoveRequirementsFile, error);
@@ -302,7 +305,7 @@ Core::Expected<std::vector<MoveRequirement>, std::string> LoadMoves(const std::f
     if (!file.HasValue())
         return Core::Unexpected(
             std::format("no se pudo leer {}: {}", MoveRequirementsFile, Core::ErrorText(file.Error())));
-    auto moves = LoadMoveRequirements(std::as_bytes(std::span(file.Value())));
+    auto moves = LoadMoveRequirements(std::as_bytes(std::span(file.Value())), encoding);
     if (!moves.HasValue())
         return Core::Unexpected(std::format("{}: {}", MoveRequirementsFile, Data::DescribeDataError(moves.Error())));
     return std::move(moves).Value();
@@ -355,7 +358,8 @@ Core::Expected<std::vector<NpcNameRecord>, std::string> LoadNpcNameFile(const st
         return Core::Unexpected(std::format("{}: {}", NpcNameFile, Data::DescribeDataError(names.Error())));
     return std::move(names).Value();
 }
-Core::Expected<void, std::string> LoadTheTexts(const std::filesystem::path& dataRoot, GameData& data)
+Core::Expected<void, std::string> LoadTheTexts(const std::filesystem::path& dataRoot, GameData& data,
+                                               Core::TextEncoding encoding)
 {
     std::error_code error;
     const auto path = Data::ResolveDataPath(dataRoot, TextTableFile, error);
@@ -373,7 +377,7 @@ Core::Expected<void, std::string> LoadTheTexts(const std::filesystem::path& data
     {
         return Core::Unexpected(std::format("no se pudo leer {}: {}", TextTableFile, Core::ErrorText(file.Error())));
     }
-    auto table = LoadTextTable(std::as_bytes(std::span(file.Value())));
+    auto table = LoadTextTable(std::as_bytes(std::span(file.Value())), encoding);
     if (!table.HasValue())
     {
         return Core::Unexpected(std::format("{}: {}", TextTableFile, Data::DescribeDataError(table.Error())));
@@ -400,7 +404,8 @@ Core::Expected<void, std::string> LoadTheTexts(const std::filesystem::path& data
     return {};
 }
 
-Core::Expected<void, std::string> LoadTheWorldTables(const std::filesystem::path& dataRoot, GameData& data)
+Core::Expected<void, std::string> LoadTheWorldTables(const std::filesystem::path& dataRoot, GameData& data,
+                                                     Core::TextEncoding encoding)
 {
     auto gates = LoadGates(dataRoot);
     if (!gates.HasValue())
@@ -427,7 +432,7 @@ Core::Expected<void, std::string> LoadTheWorldTables(const std::filesystem::path
         return Core::Unexpected(std::move(quests).Error());
     }
     data.quests = std::move(quests).Value();
-    auto moves = LoadMoves(dataRoot);
+    auto moves = LoadMoves(dataRoot, encoding);
     if (!moves.HasValue())
     {
         return Core::Unexpected(std::move(moves).Error());
@@ -442,7 +447,8 @@ Core::Expected<void, std::string> LoadTheWorldTables(const std::filesystem::path
     return {};
 }
 
-Core::Expected<void, std::string> LoadTheOtherTables(const std::filesystem::path& dataRoot, GameData& data)
+Core::Expected<void, std::string> LoadTheOtherTables(const std::filesystem::path& dataRoot, GameData& data,
+                                                     Core::TextEncoding encoding)
 {
     // 0x61ecdf: MonsterSkill.bmd, after movereq.bmd (0x61ec8f) and the set tables (0x61ecd5).
     auto monsterSkills = LoadMonsterSkills(dataRoot);
@@ -463,13 +469,13 @@ Core::Expected<void, std::string> LoadTheOtherTables(const std::filesystem::path
         return Core::Unexpected(std::move(skills).Error());
     }
     data.skills.emplace(std::move(skills).Value());
-    auto credits = LoadCreditsFile(dataRoot);
+    auto credits = LoadCreditsFile(dataRoot, encoding);
     if (!credits.HasValue())
     {
         return Core::Unexpected(std::move(credits).Error());
     }
     data.credits = std::move(credits).Value();
-    auto slides = LoadSlides(dataRoot);
+    auto slides = LoadSlides(dataRoot, encoding);
     if (!slides.HasValue())
     {
         return Core::Unexpected(std::move(slides).Error());
@@ -485,14 +491,14 @@ Core::Expected<void, std::string> LoadTheOtherTables(const std::filesystem::path
 }
 } // namespace
 
-Core::Expected<GameData, std::string> LoadGameData(const std::filesystem::path& dataRoot)
+Core::Expected<GameData, std::string> LoadGameData(const std::filesystem::path& dataRoot, Core::TextEncoding text)
 {
     GameData data;
-    if (auto texts = LoadTheTexts(dataRoot, data); !texts.HasValue())
+    if (auto texts = LoadTheTexts(dataRoot, data, text); !texts.HasValue())
         return Core::Unexpected(std::move(texts).Error());
-    if (auto world = LoadTheWorldTables(dataRoot, data); !world.HasValue())
+    if (auto world = LoadTheWorldTables(dataRoot, data, text); !world.HasValue())
         return Core::Unexpected(std::move(world).Error());
-    if (auto others = LoadTheOtherTables(dataRoot, data); !others.HasValue())
+    if (auto others = LoadTheOtherTables(dataRoot, data, text); !others.HasValue())
         return Core::Unexpected(std::move(others).Error());
     return data;
 }

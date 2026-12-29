@@ -6,6 +6,7 @@
 #include "Tables/TextTable.h"
 #include "Data/Textures/TextureSet.h"
 #include "support/JpegVectors.h"
+#include "support/RecordedBytes.h"
 #include "support/TextureFiles.h"
 
 #include <gtest/gtest.h>
@@ -73,12 +74,14 @@ inline void WriteTextureSet(const std::filesystem::path& root, std::span<const D
     }
 }
 
-// The bytes of a Text.bmd with `texts` at their indices and the rest empty, encrypted with XOR3.
+// The bytes of a Text.bmd (windows-1252, whether a text here is written as that or as UTF-8) with `texts` at their
+// indices and the rest empty, encrypted with XOR3.
 inline std::vector<std::byte> TextTableBytes(const std::map<std::size_t, std::string>& texts)
 {
     std::vector<std::byte> table(Tables::TextTableSize);
-    for (const auto& [index, text] : texts)
+    for (const auto& [index, written] : texts)
     {
+        const std::string text = RecordedBytes(written);
         for (std::size_t i = 0; i < text.size() && i + 1 < Tables::TextRecordSize; ++i)
         {
             table[index * Tables::TextRecordSize + i] = static_cast<std::byte>(text[i]);

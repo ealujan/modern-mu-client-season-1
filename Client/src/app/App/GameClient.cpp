@@ -175,6 +175,7 @@ GameClient::GameClient(const Tables::GameData& data, const GameClientDevices& de
     m_world.LendEffectSpawner(m_effectSpawner);
     m_world.LendStepTime(m_time);
     m_world.Encodings() = m_options.encodings;
+    m_world.States().dialogBox.dataEncoding = m_options.encodings.data;
     m_world.GameUi().barDragons = m_options.barDragons;
     m_world.GameUi().volume = m_options.volume;
     m_world.GameUi().glowDetail = m_options.itemGlow;

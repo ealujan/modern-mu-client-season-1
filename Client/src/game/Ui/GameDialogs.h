@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Core/Expected.h"
+#include "Core/TextCodec.h"
 #include "Core/LetterBuffer.h"
 #include "GameApi.h"
 #include "Tables/DialogTable.h"
@@ -62,6 +63,8 @@ struct DialogButton
 
 struct DialogBoxState
 {
+    // Dialog.bmd's code page.
+    Core::TextEncoding dataEncoding = Core::TextEncoding::Windows1252;
     // 0x7d36a98: 7 contiguous rows of 0x26 letters. A long strcpy of 0x633300 goes on in the next row.
     Core::LetterBuffer<DialogRowCount * DialogRowBytes> rows{};
     // 0x7d368e4: the rows 0x62db60 draws.

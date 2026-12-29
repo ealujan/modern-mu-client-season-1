@@ -51,7 +51,7 @@ TEST(DialogTable, ReadsTheTextTheAnswersTheirNextAndTheirAction)
     PutInt(record, 0x134, -1);
     PutInt(record, 0x158, 1);
     PutInt(record, 0x15c, 2);
-    PutText(record, 0x180, "Sí");
+    PutText(record, 0x180, "S\xed");
     PutText(record, 0x1c0, "No");
 
     const auto loaded = LoadDialogTable(EncryptedFile(plain));

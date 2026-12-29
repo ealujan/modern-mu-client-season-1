@@ -310,7 +310,7 @@ Core::Expected<void, std::string> StepTheMoveWindow(const Ui::GameUiContext& con
             auto command = Ui::RecordOrError(context.texts, Chat::MoveCommandText, "0x4487e7");
             if (!command.HasValue())
                 return Core::Unexpected(command.Error());
-            const std::string said = std::format("{} {}", command.Value(), move.name);
+            const std::string said = std::format("{} {}", command.Value(), move.nameRecord);
             if (auto spoken = Chat::SayInTheChat(*context.chat, said); !spoken.HasValue())
                 return spoken;
             CloseTheWindow(world);

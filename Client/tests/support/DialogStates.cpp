@@ -1138,8 +1138,13 @@ void AddThePanelFieldsAndTimers(std::vector<DialogState>& states)
 
 Tables::MoveRequirement Destination(std::int32_t index, std::string name, std::int32_t level, std::uint32_t zen)
 {
-    return Tables::MoveRequirement{
-        .index = index, .name = std::move(name), .searchName = {}, .level = level, .zen = zen, .gate = 0};
+    return Tables::MoveRequirement{.index = index,
+                                   .name = name,
+                                   .nameRecord = std::move(name),
+                                   .searchName = {},
+                                   .level = level,
+                                   .zen = zen,
+                                   .gate = 0};
 }
 
 // The overlay mode 4, six destinations (the first passes, the second wants level, the third zen) and a hero of level 40

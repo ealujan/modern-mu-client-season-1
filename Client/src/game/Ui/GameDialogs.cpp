@@ -235,15 +235,15 @@ Core::Expected<void, std::string> WriteTheDialog(DialogBoxState& box, const Tabl
         return Core::Unexpected(std::format("{}: el diálogo {} está fuera de los 200 de 0x7688ac0", where, index));
     const Tables::DialogRecord& dialog = (*table)[static_cast<std::size_t>(index)];
     box.dialogIndex = index;
-    box.lineCount = SplitIntoRows(box, 0, Tables::DialogTextOf(dialog), where).Value();
+    box.lineCount = SplitIntoRows(box, 0, Tables::DialogTextOf(dialog, box.dataEncoding), where).Value();
     box.answers.Clear();
     box.answerCount = 0;
     std::int32_t answer = 0;
     // 0x41975f..0x4197d5: the count is read again each pass (LoadDialogTable allows no more than 10).
     for (; answer < dialog.answerCount; ++answer)
     {
-        const std::string line =
-            std::format("{}) {}", answer + 1, Tables::DialogAnswerOf(dialog, static_cast<std::size_t>(answer)));
+        const std::string line = std::format(
+            "{}) {}", answer + 1, Tables::DialogAnswerOf(dialog, static_cast<std::size_t>(answer), box.dataEncoding));
         const std::vector<std::string> split = SplitIntoLines(line, 1, DialogRowBytes);
         box.answers.Put(static_cast<std::size_t>(answer) * DialogRowBytes, split.front());
         ++box.answerCount;
