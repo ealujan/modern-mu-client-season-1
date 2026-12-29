@@ -153,6 +153,8 @@ inline constexpr std::string_view Mana = "mana";
 inline constexpr std::string_view Experience = "experience";
 inline constexpr std::string_view Ag = "ag";
 inline constexpr std::string_view Skill = "skill";
+// What the tooltip of the hero's skill hangs from, for a document that puts its list over `skill`. It takes no mouse.
+inline constexpr std::string_view SkillHelp = "skillHelp";
 // Its index is the skill's slot.
 inline constexpr std::string_view SkillList = "skillList";
 // Its index is the order's column.

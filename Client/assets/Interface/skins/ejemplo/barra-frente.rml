@@ -231,6 +231,9 @@
              data-style-left="((it_index - ((it_index / (worldRight >= 384 ? 12 : ((worldRight / 32 - 0.49) | round)) - 0.49) | round) * (worldRight >= 384 ? 12 : ((worldRight / 32 - 0.49) | round))) * 32 - (skillList.size - ((it_index / (worldRight >= 384 ? 12 : ((worldRight / 32 - 0.49) | round)) - 0.49) | round) * (worldRight >= 384 ? 12 : ((worldRight / 32 - 0.49) | round)) < (worldRight >= 384 ? 12 : ((worldRight / 32 - 0.49) | round)) ? skillList.size - ((it_index / (worldRight >= 384 ? 12 : ((worldRight / 32 - 0.49) | round)) - 0.49) | round) * (worldRight >= 384 ? 12 : ((worldRight / 32 - 0.49) | round)) : (worldRight >= 384 ? 12 : ((worldRight / 32 - 0.49) | round))) * 16) + 'dp'"
              data-style-top="(0 - ((it_index / (worldRight >= 384 ? 12 : ((worldRight / 32 - 0.49) | round)) - 0.49) | round) * 46) + 'dp'"></div>
     </div>
+    <!-- The tooltip of the hero's skill hangs over the highest row, not over the bar: there it would hide the list. -->
+    <div class="zona-lista" id="zona-habilidad-ayuda" mu-zone="skillHelp"
+         data-style-top="(0 - (((skillList.size / (worldRight >= 384 ? 12 : ((worldRight / 32 - 0.49) | round)) + 0.49) | round) - (ravenOrders.size > 0 ? 0 : 1)) * 46) + 'dp'"></div>
     <div data-for="item : ravenOrders">
         <div class="zona-lista" mu-zone="ravenOrder" data-attr-mu-zone-index="item.column"
              data-style-left="(item.column * 32 - 64) + 'dp'"

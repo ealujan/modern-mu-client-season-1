@@ -174,6 +174,7 @@ Zones:
 - `experience`
 - `ag`
 - `skill`
+- `skillHelp`
 - `skillList`
 - `ravenOrder`
 - `quickSlot`
@@ -210,6 +211,8 @@ Notes:
   `skillMarkTop`, with `skillMarkShown`, are the corner of the one under the mouse, or of the hero's with
   none, and slide from one to another in 0.1 seconds.
 - `chatFieldOpen` is given with the list open: the chat's field stands over the bar's top.
+- The tooltip of the hero's skill hangs from the zone `skillHelp`, for a document whose list opens over the
+  zone `skill`; without it, from `skill`. It takes no mouse.
 
 ## inventory
 
