@@ -4,6 +4,8 @@
 #include "Data/Textures/Texture.h"
 #include "Data/Textures/TextureSet.h"
 #include "Gui/GuiHost.h"
+#include "Render/CanvasTransform.h"
+#include "Render/GuiDrawList.h"
 #include "Ui/Widget.h"
 #include "gui/support/ExampleArt.h"
 #include "gui/support/ExampleSkin.h"
@@ -11,11 +13,14 @@
 #include "support/BarArt.h"
 #include "support/GoldenDir.h"
 #include "support/GuiParity.h"
+#include "support/GuiPieces.h"
 #include "support/ScopedInterfaceScale.h"
 #include "support/SiegeRig.h"
 #include "support/SiegeScenes.h"
 
 #include <glm/ext/vector_float2.hpp>
+#include <glm/ext/vector_float3.hpp>
+#include <glm/ext/vector_float4.hpp>
 
 #include <gtest/gtest.h>
 
@@ -490,6 +495,83 @@ TEST_F(ExampleSiegeTest, TheMinimapsZonesAreOnTheirDrawings)
             const Box& row = buttons[static_cast<std::size_t>(chosen) + 2];
             EXPECT_LE(menu[0].top, row.top);
             EXPECT_GE(menu[2].bottom, row.bottom - 1.0f);
+        }
+    }
+}
+
+// The colour of the flat mesh with a corner on `place`, the last one drawn; none without one.
+std::optional<glm::vec4> ColourOn(SiegeRig& rig, SiegeLayer layer, const Box& place)
+{
+    std::optional<glm::vec4> colour;
+    const Render::CanvasTransform canvas = rig.Canvas(layer);
+    for (const Tests::GuiPiece& piece : Tests::PiecesOf(rig.documents.list))
+    {
+        if (piece.command.texture)
+            continue;
+        const float down =
+            Render::UsesSpriteSpace(piece.command.blend) ? static_cast<float>(rig.documents.screenOf.height) : 0.0f;
+        for (const Render::GuiVertex& vertex : piece.vertices)
+        {
+            const glm::vec2 at =
+                canvas.ToReference(vertex.position + piece.command.translation + glm::vec2(0.0f, down));
+            if (IsInside({at.x, at.y, at.x, at.y}, place, HalfAPixel))
+                colour = vertex.color;
+        }
+    }
+    return colour;
+}
+
+// A kind of dot of the minimap and its colour in the skin.
+struct DotKind
+{
+    std::string_view name;
+    glm::vec3 colour;
+};
+constexpr std::array<DotKind, 9> DotKinds{{{"neutral", {0.72f, 0.7f, 0.64f}},
+                                           {"amigo", {0.42f, 0.85f, 0.45f}},
+                                           {"enemigo", {0.94f, 0.3f, 0.24f}},
+                                           {"npc", {0.78f, 0.5f, 1.0f}},
+                                           {"heroe", {1.0f, 0.83f, 0.42f}},
+                                           {"miembro", {0.42f, 0.85f, 0.45f}},
+                                           {"miembro-1", {0.35f, 0.82f, 0.88f}},
+                                           {"miembro-2", {1.0f, 0.62f, 0.25f}},
+                                           {"miembro-sin-color", {1.0f, 1.0f, 1.0f}}}};
+
+// A dot of each kind, in a row at `top` of the map.
+std::vector<CastleSiege::SiegeDotView> ADotOfEachKind(int top)
+{
+    std::vector<CastleSiege::SiegeDotView> dots;
+    for (std::size_t kind = 0; kind < DotKinds.size(); ++kind)
+        dots.push_back({.left = 8 + 10 * static_cast<int>(kind), .top = top, .kind = std::string(DotKinds[kind].name)});
+    return dots;
+}
+
+// Each one on the map is a dot where the game puts it, of its kind's colour: friends green, enemies red, the hero gold.
+TEST_F(ExampleSiegeTest, TheMinimapsDotsAreOfTheirKindsColours)
+{
+    constexpr float Size = 3.0f;
+    for (const Core::PixelSize screen : Screens)
+    {
+        SiegeRig rig(screen, nullptr, std::string(Example));
+        CastleSiege::SiegePanelView view = Minimap(0);
+        view.dots = ADotOfEachKind(30);
+        view.members = ADotOfEachKind(60);
+        static_cast<void>(Draw(rig, SiegeLayer::Panel, {.panel = &view}));
+        const Box map = BoxOf(rig.windows->Zone(SiegeLayer::Panel, "mapa", -1).value_or(Ui::Rect{}));
+        for (const auto* dots : {&view.dots, &view.members})
+        {
+            for (std::size_t kind = 0; kind < DotKinds.size(); ++kind)
+            {
+                const CastleSiege::SiegeDotView& dot = (*dots)[kind];
+                SCOPED_TRACE(std::format("{} {} {}", screen.width, dot.kind, dot.top));
+                const float left = map.left + static_cast<float>(dot.left);
+                const float top = map.top + static_cast<float>(dot.top);
+                const std::optional<glm::vec4> colour =
+                    ColourOn(rig, SiegeLayer::Panel, {left, top, left + Size, top + Size});
+                ASSERT_TRUE(colour.has_value());
+                for (int channel = 0; channel < 3; ++channel)
+                    EXPECT_NEAR((*colour)[channel], DotKinds[kind].colour[channel], 0.01f);
+            }
         }
     }
 }
