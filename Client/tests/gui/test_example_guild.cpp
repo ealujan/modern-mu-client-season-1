@@ -158,6 +158,7 @@ void TheWidestWar(GuildScene& scene)
 
 // The world's middle, where the duel's score ends, and the least that a mark measures over the world.
 constexpr float Middle = 320.0f;
+constexpr float TheDuels = 4.0f;
 constexpr float UnderTheDuels = 21.0f;
 constexpr float LeastMark = 10.5f;
 
@@ -503,7 +504,6 @@ TEST_F(ExampleGuildTest, TheWarsSidesAreAtEachHandOfTheMiddle)
         // Each side has its mark, its name and its points; and the two dots are between them.
         ASSERT_EQ(score.marks.size(), 2u);
         ASSERT_EQ(score.texts.size(), 5u);
-        EXPECT_GE(score.plate.top, UnderTheDuels);
         EXPECT_NEAR(MiddleOf(score.plate).x, Middle, 1.0f);
         const auto expectInARow = [](const std::array<Box, 7>& row)
         {
@@ -533,6 +533,35 @@ TEST_F(ExampleGuildTest, TheWarsSidesAreAtEachHandOfTheMiddle)
         // The game has one score for both: with a match, its two guilds.
         expectTheSides(screen, Tests::TheWarAndTheSecondScore);
     }
+}
+
+// It takes the duel's place, at the screen's top, unless there is one: then it is right under it.
+TEST_F(ExampleGuildTest, TheWarsScoreLeavesTheTopToADuel)
+{
+    const auto topOf = [this](void (*setUp)(GuildScene&))
+    {
+        Tests::GuildDocuments windows(FullHdScreen, nullptr, std::string(Example));
+        EXPECT_TRUE(windows.Opened());
+        static_cast<void>(Draw(windows, setUp, GuildPiece::War));
+        const Render::CanvasTransform top = Tests::CanvasFor(FullHdScreen, Render::Canvas::HudTop);
+        return WarScoreOf(ReadTheList(windows.documents, top, {}, m_exampleArt, Render::FirstGuildMarkTextureSlot.value,
+                                      Render::FirstGuiImageTextureSlot.value))
+            .plate.top;
+    };
+    const auto withADuel = [](GuildScene& scene)
+    {
+        TheWidestWar(scene);
+        scene.world.Duel().active = 1;
+    };
+    const auto matchWithADuel = [](GuildScene& scene)
+    {
+        Tests::TheSecondScore(scene);
+        scene.world.Duel().active = 1;
+    };
+    EXPECT_NEAR(topOf(TheWidestWar), TheDuels, HalfAPixel);
+    EXPECT_NEAR(topOf(Tests::TheSecondScore), TheDuels, HalfAPixel);
+    EXPECT_GE(topOf(withADuel), UnderTheDuels);
+    EXPECT_GE(topOf(matchWithADuel), UnderTheDuels);
 }
 
 // The first tab says what the window's title says and the last what the game calls the alliance, each in its zone.

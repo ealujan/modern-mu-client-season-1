@@ -229,6 +229,7 @@ void EachWarScoreField(GuildFields& shown, const GuildFields& view, Lists& lists
     visit("soccerLeft", shown.soccerLeft, view.soccerLeft);
     visit("soccerTextLeft", shown.soccerTextLeft, view.soccerTextLeft);
     visit("soccer", ListOf<GuildWarFields, EachWarField>(shown.soccer, lists.soccer), view.soccer);
+    visit("withADuel", shown.withADuel, view.withADuel);
 }
 
 // 18, the guild master's window.
@@ -449,6 +450,7 @@ void FillTheWar(GuildFields& fields, const Guild::WarScoreView& view)
         fields.soccer = SidesOf(view.soccer);
     else
         fields.soccer.clear();
+    fields.withADuel = view.withADuel;
 }
 
 void FillThePositions(GuildFields& fields, const Guild::GuildPositionsView& view)

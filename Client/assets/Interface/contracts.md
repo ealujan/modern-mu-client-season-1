@@ -825,6 +825,7 @@ Zones:
 | `soccerLeft` | exact float |
 | `soccerTextLeft` | int |
 | `soccer` | list of records (slot, mark, score, name, kind) |
+| `withADuel` | bool |
 | `windowX` | int |
 | `windowY` | int |
 | `modeNoTest` | string |
