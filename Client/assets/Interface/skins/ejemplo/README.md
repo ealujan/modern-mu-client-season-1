@@ -112,8 +112,8 @@ liso, sin PNG, sin sombra en la letra y sin esquinas redondas, y `mu-merge="true
 dibuja el archivo. Una sombra (`font-effect`) o una placa con PNG en cada nombre se notan en los cuadros por segundo. La
 marca del gremio no está sobre la cabeza porque el juego no se la da a estos archivos.
 
-Los avisos del héroe son tres archivos con la misma hoja (`avisos-heroe.rcss`): los íconos de estado (`estados.rml`, los
-del juego dentro de un marco fino), las flechas, la mascota y las piezas gastadas (`avisos-heroe.rml`) y la barra del
+Los avisos del héroe son tres archivos con la misma hoja (`avisos-heroe.rcss`): los íconos de estado (`estados.rml`:
+la pintura de la habilidad que lo da o, si no viene de una, el dibujo del juego sin su marco viejo), las flechas, la mascota y las piezas gastadas (`avisos-heroe.rml`) y la barra del
 macro (`macro.rml`). Los renglones son los de los mensajes, dados vuelta: terminan todos en el borde derecho del mundo,
 con el color de cada `[kind="…"]`. El alto de un renglón (12 `dp`) y su lugar los pone el juego.
 
