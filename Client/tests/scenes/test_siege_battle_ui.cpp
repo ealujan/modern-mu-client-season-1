@@ -479,6 +479,7 @@ TEST_F(SiegeUiTest, TheSkillDrawConsumesSixtyRandomsAndResetsThePressedArrow)
     EXPECT_EQ(runtime.castleSiege.siegeBattleUi.skillPressed, 0);
     EXPECT_TRUE(shownSkill.shown);
     EXPECT_FALSE(shownSkill.enough);
+    EXPECT_EQ(shownSkill.iconCell, 0x46 - 0x39) << "the atlas starts at the skill 0x39";
 }
 
 TEST_F(SiegeUiTest, TheSkillIconUnderTheCursorDrawsTheSkillTooltipAfterTheSlotLookup)

@@ -32,8 +32,9 @@ body {
 
 div { display: block; }
 
-/* The four springs and what they hold. */
-.columna { position: absolute; left: 0dp; top: 0dp; width: 640dp; height: 480dp; display: flex; flex-direction: column; }
+/* The four springs and what they hold. The transform moves nothing: without one, RmlUi leaves out a text that is off the
+   canvas. */
+.columna { position: absolute; left: 0dp; top: 0dp; width: 640dp; height: 480dp; display: flex; flex-direction: column; transform: translateX(0dp); }
 .fila { display: flex; flex: 0 0 auto; width: 640dp; }
 .resorte { flex: 1 1 auto; }
 .ventana { flex: 0 0 auto; display: none; }

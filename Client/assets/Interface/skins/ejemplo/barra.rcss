@@ -126,6 +126,9 @@ div, img, mu-img {
    number, with a dark corner under it. The list's cells are the same. */
 .habilidad { width: 32dp; height: 36dp; }
 #habilidad { left: 304dp; top: 444dp; }
+/* The list before the chat's window starts off the bar's canvas on a wide screen, and RmlUi leaves out a text that is
+   out there, except under a transform: this one moves nothing. */
+#lista-habilidades { transform: translateX(0dp); }
 .placa { left: 3dp; top: 1dp; width: 26dp; height: 34dp; }
 .placa-elegida { left: 0dp; top: -2dp; width: 32dp; height: 40dp; }
 .dibujo { left: 6dp; top: 4dp; width: 20dp; height: 28dp; }

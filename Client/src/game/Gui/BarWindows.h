@@ -31,10 +31,13 @@ inline constexpr std::array<std::string_view, 4> BarDocuments{"barra-fondo", "ba
                                                               "barra-frente"};
 // The contract's word on the bar's fields, printed into contracts.md with its section.
 inline constexpr std::string_view BarContractNotes =
-    "- `chatLeft` and `chatRight` are where the chat's window starts and ends across, in the bar's units: 186 and 454\n"
-    "  on a 4:3 screen, less on a wider one, whose left edge that window follows. The game gives them with the "
-    "skills'\n"
-    "  list open, for a document that puts the list clear of that window.";
+    "- `chatLeft` and `chatRight` are where the chat's window starts and ends across, and `worldLeft` and "
+    "`worldRight`\n"
+    "  what the open windows leave of the world: the screen's left edge and the first window, or the screen's right\n"
+    "  edge with none. In the bar's units: they follow the screen and the interface's size, and the chat's place, at\n"
+    "  the left edge with two windows open. With the chat out of its window, the edges are where the window opens. "
+    "The\n"
+    "  game gives the four with the skills' list open, for a document that finds the list a place of its own.";
 
 // A zone's box as whole units, truncated as the original's integers are, with the corner taken off its left and top
 // (the corner 0, 0 for the zone's own place). The one rule every window that reads a zone as a layout box uses.

@@ -281,9 +281,6 @@ inline constexpr std::array<Core::PixelSize, 2> FrontEndScreens{{{1024, 768}, {1
 // `state` drawn by the ported code on `screen`: the vertices (a text named by the letters it shows).
 [[nodiscard]] RecordedCase DrawnState(const FrontEndState& state, Core::PixelSize screen, const Tables::GameData& data);
 
-// What the documents of the login's `state` drew on `screen`, kept to be drawn again through a backend: the commands
-// with their meshes and the textures the host uploaded (art as GuiTextures sampled it, and its texts). Empty for a
-// state the documents do not draw.
 struct DrawnZone
 {
     std::string name;
@@ -292,6 +289,10 @@ struct DrawnZone
     // In the pixels of the area of `canvas`.
     Ui::Rect place;
 };
+
+// What the documents of the login's `state` drew on `screen`, kept to be drawn again through a backend: the commands
+// with their meshes and the textures the host uploaded (art as GuiTextures sampled it, and its texts). Empty for a
+// state the documents do not draw.
 struct DocumentsDrawn
 {
     std::vector<GuiPiece> pieces;

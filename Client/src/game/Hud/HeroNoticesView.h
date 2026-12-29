@@ -84,7 +84,7 @@ struct DurabilityView
 {
     // Not with the trade open.
     bool shown = false;
-    // Where the rows' texts end.
+    // Where the rows' texts end. MuRet's: with the trade open too, for the other warnings.
     int left = 0;
     std::vector<DurabilityRowView> rows;
 };
