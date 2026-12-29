@@ -88,7 +88,12 @@ POParser::next_line()
 {
   line_number += 1;
   if (!std::getline(in, current_line))
+  {
     eof = true;
+    // MuRet change: getline leaves the last line in the string at the end of the stream, and the loops over comments
+    // and continuation strings would read it for ever when the file has no line end.
+    current_line.clear();
+  }
 }
 
 void
@@ -252,7 +257,7 @@ POParser::parse_header(const std::string& header)
           from_charset = line.substr(len);
 
           for(std::string::iterator ch = from_charset.begin(); ch != from_charset.end(); ++ch)
-            *ch = static_cast<char>(toupper(*ch));
+            *ch = static_cast<char>(toupper(static_cast<unsigned char>(*ch))); // MuRet change
         }
         else
         {
@@ -290,10 +295,13 @@ POParser::parse_header(const std::string& header)
     warning("charset not specified for .po, fallback to utf-8");
     from_charset = "UTF-8";
   }
+#ifndef TINYGETTEXT_UTF8_ONLY
+  // MuRet change: a UTF-8 file that says BIG5 would have its letters read in pairs, taking the closing quote.
   else if (from_charset == "BIG5")
   {
     big5 = true;
   }
+#endif
 
   conv.set_charsets(from_charset, dict.get_charset());
 }
@@ -390,7 +398,8 @@ POParser::parse()
           }
           else if (prefix("msgstr[") &&
                    current_line.size() > 8 &&
-                   isdigit(current_line[7]) && current_line[8] == ']')
+                   // MuRet change: a UTF-8 byte is negative as char.
+                   isdigit(static_cast<unsigned char>(current_line[7])) && current_line[8] == ']')
           {
             unsigned int number = static_cast<unsigned int>(current_line[7] - '0');
 	    std::string msgstr = get_string(9);
@@ -404,13 +413,11 @@ POParser::parse()
             msgstr_num[number] = conv.convert(msgstr);
             goto next;
           }
-          else
+          // MuRet change: after a form, any other line starts the next entry: gettext needs no blank line.
+          else if (msgstr_num.empty())
           {
             error("expected 'msgstr[N]'");
           }
-
-          if (!is_empty_line())
-            error("expected 'msgstr[N]' or empty line");
 
 	  if (saw_nonempty_msgstr)
 	  {
@@ -478,10 +485,9 @@ POParser::parse()
         }
       }
 
-      if (!is_empty_line())
-        error("expected empty line");
-
-      next_line();
+      // MuRet change: gettext needs no blank line between entries: the loop reads this line as the next one's.
+      if (is_empty_line())
+        next_line();
     }
     catch(POParserError&)
     {

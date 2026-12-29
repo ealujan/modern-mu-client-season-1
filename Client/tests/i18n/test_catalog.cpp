@@ -6,12 +6,16 @@
 
 #include <gtest/gtest.h>
 
+#include <chrono>
 #include <filesystem>
 #include <fstream>
+#include <future>
 #include <ios>
 #include <iterator>
+#include <memory>
 #include <string>
 #include <string_view>
+#include <thread>
 #include <utility>
 
 namespace
@@ -55,6 +59,25 @@ protected:
     RecordingSink m_sink;
     Log m_log{m_sink, LogLevel::Debug};
 };
+
+// The translation of "Options" in `contents`, or "" when the load does not end: a parser that loops on the end of a
+// file must fail its test instead of hanging the run. The thread is left behind, with everything that it uses.
+std::string OptionsWithinTwoSeconds(std::string contents)
+{
+    auto result = std::make_shared<std::promise<std::string>>();
+    std::future<std::string> translation = result->get_future();
+    std::thread(
+        [result, contents = std::move(contents)]
+        {
+            static RecordingSink sink;
+            static Log log{sink, LogLevel::Debug};
+            const auto catalog = Catalog::Read(contents, "test.po", log);
+            result->set_value(std::string(catalog.Value().Translate("", "Options")));
+        })
+        .detach();
+    return translation.wait_for(std::chrono::seconds(2)) == std::future_status::ready ? translation.get()
+                                                                                      : std::string();
+}
 
 TEST_F(CatalogTest, TranslatesAnId)
 {
@@ -223,5 +246,68 @@ TEST_F(CatalogTest, ABrokenEntryIsLoggedAndTheRestIsRead)
 
     EXPECT_EQ(catalog.Translate("", "B"), "b");
     EXPECT_TRUE(Logged("test.po:2"));
+}
+
+TEST_F(CatalogTest, AContinuationStringWithoutALineEndIsRead)
+{
+    EXPECT_EQ(OptionsWithinTwoSeconds("msgid \"Options\"\nmsgstr \"\"\n\"Opciones\""), "Opciones");
+}
+
+TEST_F(CatalogTest, AnObsoleteEntryWithoutALineEndEndsTheFile)
+{
+    EXPECT_EQ(OptionsWithinTwoSeconds("msgid \"Options\"\nmsgstr \"Opciones\"\n\n#~ msgstr \"Viejo\""), "Opciones");
+}
+
+TEST_F(CatalogTest, ACommentWithoutALineEndEndsTheFile)
+{
+    EXPECT_EQ(OptionsWithinTwoSeconds("msgid \"Options\"\nmsgstr \"Opciones\"\n\n# fin"), "Opciones");
+}
+
+TEST_F(CatalogTest, ALastTranslationWithoutALineEndIsNotLogged)
+{
+    const Catalog catalog = Read("msgid \"Options\"\nmsgstr \"Opciones\"");
+
+    EXPECT_EQ(catalog.Translate("", "Options"), "Opciones");
+    EXPECT_TRUE(m_sink.lines.empty()) << m_sink.lines.front();
+}
+
+TEST_F(CatalogTest, EntriesWithoutABlankLineBetweenThemAreRead)
+{
+    const Catalog catalog = Read("msgctxt \"text:1\"\nmsgid \"A\"\nmsgstr \"a\"\n"
+                                 "msgctxt \"text:2\"\nmsgid \"B\"\nmsgstr \"b\"\n"
+                                 "#: src/c.cpp\nmsgid \"C\"\nmsgstr \"c\"\n");
+
+    EXPECT_EQ(catalog.Translate("text:1", "A"), "a");
+    EXPECT_EQ(catalog.Translate("text:2", "B"), "b");
+    EXPECT_EQ(catalog.Translate("", "C"), "c");
+    EXPECT_TRUE(m_sink.lines.empty()) << m_sink.lines.front();
+}
+
+TEST_F(CatalogTest, APluralFollowedByAnEntryWithoutABlankLineIsRead)
+{
+    const Catalog catalog = Read("msgid \"\"\nmsgstr \"Plural-Forms: nplurals=2; plural=(n != 1);\\n\"\n\n"
+                                 "msgid \"door\"\nmsgid_plural \"doors\"\nmsgstr[0] \"puerta\"\nmsgstr[1] \"puertas\"\n"
+                                 "msgid \"B\"\nmsgstr \"b\"\n");
+
+    EXPECT_EQ(catalog.TranslatePlural("", "door", "doors", 2), "puertas");
+    EXPECT_EQ(catalog.Translate("", "B"), "b");
+}
+
+// The file is known to be UTF-8, whatever its header says: in BIG5 the bytes of "€" take the quote after them.
+TEST_F(CatalogTest, AHeaderThatSaysBig5DoesNotBreakTheLetters)
+{
+    const Catalog catalog = Read("msgid \"\"\nmsgstr \"Content-Type: text/plain; charset=BIG5\\n\"\n\n"
+                                 "msgid \"5 euros\"\nmsgstr \"5 €\"\n\nmsgid \"line\"\nmsgstr \"€\\n\"\n");
+
+    EXPECT_EQ(catalog.Translate("", "5 euros"), "5 €");
+    EXPECT_EQ(catalog.Translate("", "line"), "€\n");
+}
+
+// MSVC's Debug library aborts on a byte of UTF-8 given to isspace as a char: here it only guards the load.
+TEST_F(CatalogTest, APluralFormsLineWithANoBreakSpaceIsUnknown)
+{
+    const Catalog catalog = Read("msgid \"\"\nmsgstr \"Plural-Forms: nplurals=2;\xC2\xA0plural=(n != 1);\\n\"\n");
+
+    EXPECT_TRUE(Logged("unknown Plural-Forms"));
 }
 } // namespace

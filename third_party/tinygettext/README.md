@@ -14,6 +14,9 @@ Changes to the sources, each marked "MuRet change" or listed here:
 - `Dictionary` keeps each plural entry's `msgid_plural` (`get_plural_ids`), to check its placeholders.
 - `po_parser.cpp`: `isspace` gets an `unsigned char` (a UTF-8 byte is negative as `char`, and MSVC's Debug library
   aborts on it), and the unused include of `language.hpp` is gone.
+- `po_parser.cpp` and `plural_forms.cpp`: `isdigit`, `toupper` and the formula's `isspace` get one too.
+- `po_parser.cpp`: `next_line` clears the line at the end of the stream (a file without its last line end looped for
+  ever), entries need no blank line between them, and with `TINYGETTEXT_UTF8_ONLY` a header that says BIG5 is UTF-8.
 
 Known limit: `Plural-Forms` is looked up in a fixed table of formulas (`plural_forms.cpp`), ignoring spaces. A formula
 written otherwise is logged as unknown.
