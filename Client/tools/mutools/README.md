@@ -273,11 +273,13 @@ mutools text check-po Client/assets/Interface/lang/en.po --pot Client/assets/Int
 A translation keeps its text's printf marks, the same ones in the same order, and its number of `\n`. Two marks are the
 same when `sprintf` takes the same argument for both: flags, widths and precisions may change (`%02d` and `%d`), and
 `% d` and `% s`, which many of the original's texts have by mistake, are `%d` and `%s`. `% ` before any other letter is
-a loose percent (`150% attack`), which findings show as `%?`: the translation has it in the same place among the marks.
+a loose percent (`150% attack`), which findings show as `%?`: where the msgid has a conversion the text goes through
+`sprintf`, so the translation has it in the same place among the marks; where it has none, loose percents do not count.
 The client's `I18n::Catalog` drops a translation by the same rule. `make-po` refuses the whole file (`INVALID_VALUE`, or
 `POINTER_NOT_FOUND` for a number with no entry) and names each text. `check-po` reports `PO_PRINTF_MISMATCH`,
 `PO_NEWLINE_MISMATCH`, `PO_BAD_CONTEXT`, `PO_DUPLICATE` and, with `--pot`, `PO_NOT_IN_TEMPLATE`, and exits 1. An empty
-translation is not an error: both commands count it in `missing`.
+translation is not an error: both commands count it in `missing`, and `check-po` counts a `fuzzy` entry there too, as
+the client does not use it.
 
 ## A skin's words
 
@@ -295,7 +297,7 @@ that the skin or the `season1` beside it has, and exits 1 with findings, each wi
 
 | Finding | What it means |
 | --- | --- |
-| `BARE_WORD` | Letters that the document shows outside `tr`: in a text, in `text="..."`, or in a literal of a `{{...}}` or a `data-attr-text`. A literal compared with `==` or `!=` is not shown, and one capital letter alone is a key's name. `Macro Time` and `vs` are allowed: the original has them in English in every language |
+| `BARE_WORD` | Letters that the document shows outside `tr`: in a text, in `text="..."`, or in a literal of a `{{...}}` or a `data-attr-text`. A literal compared with `==` or `!=` is not shown, and one capital letter alone is a key's name. `Macro Time`, `vs`, `AG`, `FPS` and a number with `FPS` are allowed: they stay in English in every language |
 | `MISSING_TRANSLATION` | A word that neither the skin's `.po` nor `season1`'s translates; an empty `msgstr` does not count as one |
 | `UNUSED_TRANSLATION` | A warning: an entry of the skin's `.po` that no document uses |
 | `MARK_MISMATCH` | A translation without the same `{0}` to `{9}`, in any order, or the same percents as its word |

@@ -141,7 +141,7 @@ def test_make_po_joins_the_translations_in_record_order_and_counts_the_missing(
         ({"2": "%d Zen"}, "INVALID_VALUE", "2"),
         ({"30": "a b"}, "INVALID_VALUE", "30"),
         ({"30": "a\nb"}, "INVALID_VALUE", "30"),
-        ({"2": "100% Zen"}, "INVALID_VALUE", "2"),
+        ({"10": "%d of %s, 100%"}, "INVALID_VALUE", "10"),
         ({"4": "Zen"}, "POINTER_NOT_FOUND", "4"),
     ],
 )
@@ -208,6 +208,13 @@ def test_check_po_finds_a_hand_edit(
     po.write_text(f'msgctxt "{context}"\nmsgid "{msgid}"\nmsgstr "{msgstr}"\n', "utf-8")
     run = cli("text", "check-po", po, "--pot", pot)
     assert (run.code, [finding["code"] for finding in run.json["data"]["findings"]]) == (1, [code])
+
+
+def test_check_po_counts_a_fuzzy_entry_as_missing(cli: Cli, tmp_path: Path) -> None:
+    po = tmp_path / "es.po"
+    po.write_text('#, fuzzy\nmsgctxt "text:2"\nmsgid "a"\nmsgstr "b"\n', "utf-8")
+    data = cli("text", "check-po", po).json["data"]
+    assert (data["entries"], data["translated"], data["missing"]) == (1, 0, 1)
 
 
 def test_check_po_finds_a_record_twice(cli: Cli, tmp_path: Path) -> None:

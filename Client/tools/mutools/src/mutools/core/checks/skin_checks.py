@@ -3,7 +3,7 @@ from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 from typing import Final
 
-from mutools.core.checks.text_checks import printf_marks
+from mutools.core.checks.text_checks import printf_marks, printf_marks_match
 from mutools.core.findings import Severity
 from mutools.core.formats.po_file import PoEntry
 
@@ -26,13 +26,16 @@ class Place:
     line: int
 
 
-def _marks(text: str) -> tuple[frozenset[str], tuple[str, ...]]:
-    return frozenset(_NUMBERED.findall(text)) - {"{{"}, printf_marks(text)
+def _numbered(text: str) -> frozenset[str]:
+    return frozenset(_NUMBERED.findall(text)) - {"{{"}
 
 
 def _shown(text: str) -> str:
-    numbered, printed = _marks(text)
-    return " ".join([*sorted(numbered), *printed]) or "none"
+    return " ".join([*sorted(_numbered(text)), *printf_marks(text)]) or "none"
+
+
+def _keeps_marks(source: str, translated: str) -> bool:
+    return _numbered(source) == _numbered(translated) and printf_marks_match(source, translated)
 
 
 def bare_word(text: str, place: Place) -> SkinFinding:
@@ -60,7 +63,7 @@ def entry_findings(file: str, words: Iterable[str], entries: Iterable[PoEntry]) 
         if entry.context is not None or entry.msgid not in used:
             message = f"no document of the skin has tr({entry.msgid!r})"
             findings.append(SkinFinding("UNUSED_TRANSLATION", Severity.WARNING, file, entry.line, message))
-        elif entry.msgstr and _marks(entry.msgid) != _marks(entry.msgstr):
+        elif entry.msgstr and not _keeps_marks(entry.msgid, entry.msgstr):
             message = f"{entry.msgid!r} has the marks {_shown(entry.msgid)} and its text {_shown(entry.msgstr)}"
             findings.append(SkinFinding("MARK_MISMATCH", Severity.ERROR, file, entry.line, message))
     return tuple(findings)

@@ -24,6 +24,15 @@ def printf_marks(text: str) -> tuple[str, ...]:
     return tuple(_mark(match) for match in _PERCENT.finditer(text))
 
 
+def printf_marks_match(source: str, translated: str) -> bool:
+    """The client's rule: a text without conversions is not given to sprintf, so loose percents do not count."""
+    marks, given = printf_marks(source), printf_marks(translated)
+    if not printf_specifiers(source):
+        marks = tuple(mark for mark in marks if mark != LOOSE_PERCENT)
+        given = tuple(mark for mark in given if mark != LOOSE_PERCENT)
+    return marks == given
+
+
 def printf_specifiers(text: str) -> tuple[str, ...]:
     return tuple(mark for mark in printf_marks(text) if mark not in ("%%", LOOSE_PERCENT))
 

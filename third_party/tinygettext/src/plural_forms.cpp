@@ -100,7 +100,7 @@ PluralForms::from_string(const std::string& str)
   // Remove spaces from string before lookup
   std::string space_less_str;
   for(std::string::size_type i = 0; i < str.size(); ++i)
-    if (!isspace(str[i]))
+    if (!isspace(static_cast<unsigned char>(str[i]))) // MuRet change: a UTF-8 byte is negative as char
       space_less_str += str[i];
 
   PluralFormsMap::const_iterator it= plural_forms.find(space_less_str);

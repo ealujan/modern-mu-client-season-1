@@ -1,4 +1,4 @@
-from mutools.core.checks.text_checks import printf_marks
+from mutools.core.checks.text_checks import printf_marks, printf_marks_match
 from mutools.core.findings import Finding, Severity
 
 LITERAL_NEWLINE = "\\n"
@@ -11,7 +11,7 @@ def _listed(marks: tuple[str, ...]) -> str:
 def check_translation(pointer: str, number: int, source: str, translated: str) -> tuple[Finding, ...]:
     findings: list[Finding] = []
     marks, given = printf_marks(source), printf_marks(translated)
-    if marks != given:
+    if not printf_marks_match(source, translated):
         shown = f"are {_listed(given)} and the original's are {_listed(marks)}"
         message = f"text {number}: the printf marks {shown}, in that order"
         findings.append(Finding("PO_PRINTF_MISMATCH", Severity.ERROR, pointer, message))

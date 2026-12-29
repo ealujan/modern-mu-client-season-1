@@ -198,6 +198,7 @@ def check_po(store: FileStore, path: Path, *, pot: Path | None) -> PoChecked:
     entries = _read(store, path).entries
     seen: set[int] = set()
     findings = tuple(finding for entry in entries for finding in _entry_findings(entry, template, seen))
-    translated = sum(1 for entry in entries if entry.msgstr)
+    # The client does not use a fuzzy entry.
+    translated = sum(1 for entry in entries if entry.msgstr and "fuzzy" not in entry.flags)
     total = len(entries) if template is None else len(template)
     return PoChecked(path, len(entries), translated, max(total - translated, 0), findings)

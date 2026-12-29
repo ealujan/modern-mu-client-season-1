@@ -177,7 +177,8 @@ code (the `XorRemap` library and its tests are not built). The `.ini` has no key
 The interface's skins (`Client/assets/Interface/skins/`) are read from that folder in a development
 build, the default (`MU_SKIN_FOLDER` on). With `-DMU_SKIN_FOLDER=OFF`, which `build.ps1 -Package`
 passes, `Main` carries them inside instead: season1 and the skin the cache variable `MU_SKIN` names
-(`season1` by default), as a player gets them (`cmake/EmbedSkins.cmake`). A development build reads
+(`season1` by default), as a player gets them (`cmake/EmbedSkins.cmake`); the package has the licence
+texts of their fonts in `licenses/`. A development build reads
 the folder at the repository's path fixed when CMake configured it, so a copy of it run elsewhere,
 without that repository, finds no skin: it warns (`the skins have no folder skins/...`) and opens no
 options panel. Players get builds with `MU_SKIN_FOLDER` off ([ADR 0036](../docs/adr/0036-rmlui.md)).
@@ -478,7 +479,7 @@ CrashReports = local     ; off (sin manejador), local (los reportes quedan en Cr
 | `[Video] ItemGlow` | 4 | cuánto brillan los ítems, de 0 a 4: el brillo de las opciones, con el que arranca el juego |
 | `[Video] Renderer` | `opengl` | como `--renderer`: `opengl`, `gpu` (SDL GPU, experimental) o `auto` (SDL GPU y, si falla, OpenGL) |
 | `[Video] GpuDriver` | `auto` | el driver que usa SDL GPU: `auto` (lo elige SDL), `vulkan`, `direct3d12` o `metal`. Solo cuenta con `gpu` o `auto` |
-| `[Video] FontFile` | ninguna | la fuente TrueType (o una colección TTC: su primera cara) de todo el texto. El original pide la suya por nombre a Windows; MuRet necesita un archivo. Las cuatro fuentes del original salen de esta, cada una con su alto (`Render/Text/FontSet.h`). Sin la clave, en Windows se busca la cara del original en la lista de fuentes del sistema; en Linux, o si la cara está vacía (como en el `Text.bmd` del laboratorio), es un error Una letra que le falta sale de la DejaVu Sans que va con el cliente ([Créditos](#créditos)) |
+| `[Video] FontFile` | ninguna | la fuente TrueType (o una colección TTC: su primera cara) de todo el texto. El original pide la suya por nombre a Windows; MuRet necesita un archivo. Las cuatro fuentes del original salen de esta, cada una con su alto (`Render/Text/FontSet.h`). Sin la clave, en Windows se busca la cara del original en la lista de fuentes del sistema; en Linux, o si la cara está vacía (como en el `Text.bmd` del laboratorio), es un error. Una letra que le falta sale de la DejaVu Sans que va con el cliente ([Créditos](#créditos)) |
 | `[Video] BoldFontFile` | ninguna | la de la negrita. Sin darla, la negrita es la de `FontFile` ensanchada un píxel, como la que simula Windows |
 | `[Audio] SoundOnOff` | 1 | efectos de sonido; `0` los apaga sin cambiar el volumen configurado en las opciones |
 | `[Audio] MusicOnOff` | 1 | música de fondo; `0` la apaga. Si música y efectos están apagados, no se abre el dispositivo de audio |

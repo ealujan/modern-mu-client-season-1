@@ -1,0 +1,21 @@
+# text	translation	is it accepted? Read by tests/i18n/test_catalog.cpp and by mutools' test_text_checks.py.
+Options	Opciones	yes
+Level % d of % s	Nivel %d de %s	yes
+Level %d of %s	Nivel % d de % s	yes
+%d and %s	%s y %d	no
+%d points	puntos	no
+Points	%d puntos	no
+%5.1f seconds	%.2f segundos	yes
+%02d:%-5s	%d:%10s	yes
+%d Zen	%ld Zen	no
+%*d Zen	%d Zen	no
+100%% sure	100%% seguro	yes
+100%% sure	100% seguro	no
+Written in 100%. Cards	Escrito en tarjetas	yes
+150% attack	ataque 150%	yes
+Half price	50% menos	yes
+10% off	%d menos	no
+%d gold, 50% off	%d de oro, 50% menos	yes
+%d gold, 50% off	%d de oro a mitad	no
+%d gold	%d de oro, 50% menos	no
+50% of %d	%d al 50%	no

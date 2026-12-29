@@ -78,7 +78,11 @@ def test_a_skin_with_every_word_translated_has_no_findings(cli: Cli, skin: MakeS
             'msgid "It\'s {0}"\nmsgstr "Es"\n',
             ("MARK_MISMATCH", "error", "lang/es.po", 1),
         ),
-        ("<p>{{tr('{0} %', n)}}</p>", 'msgid "{0} %"\nmsgstr "{0}"\n', ("MARK_MISMATCH", "error", "lang/es.po", 1)),
+        (
+            "<p>{{tr('{0} %d', n)}}</p>",
+            'msgid "{0} %d"\nmsgstr "{0} %d %"\n',
+            ("MARK_MISMATCH", "error", "lang/es.po", 1),
+        ),
     ],
 )
 def test_check_finds_what_a_skin_has_wrong(
@@ -87,6 +91,12 @@ def test_check_finds_what_a_skin_has_wrong(
     run = cli("skin", "check", skin("mine", {"a.rml": f"<body>\n{content}\n</body>\n"}, es))
     findings = run.json["data"]["findings"]
     assert (run.code, [(at["code"], at["severity"], at["file"], at["line"]) for at in findings]) == (1, [finding])
+
+
+@pytest.mark.parametrize("name", ["season1", "ejemplo"])
+def test_the_shipped_skins_have_no_finding(cli: Cli, reference_data: Path, name: str) -> None:
+    run = cli("skin", "check", reference_data.parent / "Interface" / "skins" / name)
+    assert (run.code, run.json["data"]["findings"]) == (0, [])
 
 
 def test_a_word_that_season1_translates_is_not_missing(cli: Cli, skin: MakeSkin) -> None:
