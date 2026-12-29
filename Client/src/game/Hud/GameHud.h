@@ -4,6 +4,7 @@
 #include "GameApi.h"
 #include "Hud/ModuleStates.h"
 #include "Ui/BarDragons.h"
+#include "Ui/ChatLog.h"
 #include "Ui/CursorView.h"
 #include "Ui/GameHudContext.h"
 
@@ -21,6 +22,7 @@ class ScreenLayout;
 // 3D pass of 0x5ac120 (Items/UiItemDrawing.h).
 namespace Client::Hud
 {
+struct BarView;
 
 // 0x5a7320(1): the HUD's 31 children in their order (06 § HUD y ventanas, "El HUD hijo por hijo"). In the base state
 // (no windows, no party, no event) it draws the bottom bar, the experience, the AG, the orbs,
@@ -50,4 +52,7 @@ namespace Client::Hud
 // [Video] BarDragons (ADR 0031): whether the bottom bar draws its two dragons on `layout`. Auto draws them while the
 // bar fills the width: while the Hud canvas starts at the screen's left edge (4:3 or narrower).
 [[nodiscard]] GAME_API bool BarDragonsShown(const Render::ScreenLayout& layout, Ui::BarDragons dragons);
+
+// Fills chatLeft and chatRight: the edges of the chat's window, which is on the Left canvas, in the Hud's units.
+GAME_API void PlaceTheChatsEdges(BarView& bar, const Render::ScreenLayout& layout, const Ui::ChatLogFrame& chat);
 } // namespace Client::Hud

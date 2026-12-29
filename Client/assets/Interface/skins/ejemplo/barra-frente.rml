@@ -61,10 +61,11 @@
 <img class="icono icono-comandos" data-if="commandsOpen || commandsHelpShown" src="menu-comandos-dorado.png"/>
 <img id="clan-abierto" data-if="guildOpen" src="boton-abierto.png"/>
 <div class="texto nombre dorado" id="nombre-clan" data-if="guildOpen || guildHelpShown">Clan</div>
-<!-- The hero's skill and, with the list open, its cells and the raven's orders. The list is beside the chat's window,
-     which ends at 350, in rows of 7 from the bottom up (the game's are of 20: a skill's place in the list is
-     row * 20 + column), and the orders are the row over its last. Their icons are the skin's own (habilidades*.png, 8
-     cells of 80 x 112 a row): the art names the file. -->
+<!-- The hero's skill and, with the list open, its cells and the raven's orders. The list is in rows from the bottom up
+     (the game's are of 20: a skill's place in the list is row * 20 + column), and the orders are the row over its last.
+     They are of 6, between the chat's window and the inventory. Where that window ends past 354 (4:3, 16:10) there is
+     no room for them, and they are of 5, on the other side of it: at its tallest it leaves nothing over it. Their
+     icons are the skin's own (habilidades*.png, 8 cells of 80 x 112 a row): the art names the file. -->
 <div class="habilidad" id="habilidad" data-if="skillShown">
     <div class="habilidad" data-if="skillArt != ''">
     <img class="placa" data-if="!skillChosen" src="celda.png"/>
@@ -84,8 +85,8 @@
     <!-- The items read `item` one element below their data-for, as season1's: a list that shrinks drops them first. -->
     <div data-for="item : skillList">
         <div class="habilidad" data-if="item.art != ''"
-             data-style-left="(354 + ((item.row * 20 + item.column) - (((item.row * 20 + item.column) / 7 - 0.49) | round) * 7) * 32) + 'dp'"
-             data-style-top="(370 - (((item.row * 20 + item.column) / 7 - 0.49) | round) * 46) + 'dp'">
+             data-style-left="((chatRight > 354 ? chatLeft - 168 : 354) + ((item.row * 20 + item.column) - (((item.row * 20 + item.column) / (chatRight > 354 ? 5 : 6) - 0.49) | round) * (chatRight > 354 ? 5 : 6)) * 32) + 'dp'"
+             data-style-top="(370 - (((item.row * 20 + item.column) / (chatRight > 354 ? 5 : 6) - 0.49) | round) * 46) + 'dp'">
     <img class="placa" data-if="!item.chosen" src="celda.png"/>
     <img class="placa-elegida" data-if="item.chosen" src="celda-elegida.png"/>
     <mu-img class="dibujo" rect="0 0 80 112" data-if="item.art == 'skill' || item.art == 'skill2' || item.art == 'command'"
@@ -100,8 +101,8 @@
         </div>
     </div>
     <div data-for="item : ravenOrders">
-        <div class="habilidad" data-if="item.art != ''" data-style-left="(354 + item.column * 32) + 'dp'"
-             data-style-top="(370 - ((skillList.size / 7 + 0.49) | round) * 46) + 'dp'">
+        <div class="habilidad" data-if="item.art != ''" data-style-left="((chatRight > 354 ? chatLeft - 168 : 354) + item.column * 32) + 'dp'"
+             data-style-top="(370 - ((skillList.size / (chatRight > 354 ? 5 : 6) + 0.49) | round) * 46) + 'dp'">
     <img class="placa" data-if="!item.chosen" src="celda.png"/>
     <img class="placa-elegida" data-if="item.chosen" src="celda-elegida.png"/>
     <mu-img class="dibujo" rect="0 0 80 112" data-if="item.art == 'skill' || item.art == 'skill2' || item.art == 'command'"
@@ -151,13 +152,13 @@
 <div id="zona-habilidad" mu-zone="skill"></div>
 <div data-for="item : skillList">
     <div class="zona-lista" mu-zone="skillList" data-attr-mu-zone-index="item.slot"
-         data-style-left="(354 + ((item.row * 20 + item.column) - (((item.row * 20 + item.column) / 7 - 0.49) | round) * 7) * 32) + 'dp'"
-         data-style-top="(370 - (((item.row * 20 + item.column) / 7 - 0.49) | round) * 46) + 'dp'"></div>
+         data-style-left="((chatRight > 354 ? chatLeft - 168 : 354) + ((item.row * 20 + item.column) - (((item.row * 20 + item.column) / (chatRight > 354 ? 5 : 6) - 0.49) | round) * (chatRight > 354 ? 5 : 6)) * 32) + 'dp'"
+         data-style-top="(370 - (((item.row * 20 + item.column) / (chatRight > 354 ? 5 : 6) - 0.49) | round) * 46) + 'dp'"></div>
 </div>
 <div data-for="item : ravenOrders">
     <div class="zona-cuervo" mu-zone="ravenOrder" data-attr-mu-zone-index="item.column"
-         data-style-left="(354 + item.column * 32) + 'dp'"
-         data-style-top="(370 - ((skillList.size / 7 + 0.49) | round) * 46) + 'dp'"></div>
+         data-style-left="((chatRight > 354 ? chatLeft - 168 : 354) + item.column * 32) + 'dp'"
+         data-style-top="(370 - ((skillList.size / (chatRight > 354 ? 5 : 6) + 0.49) | round) * 46) + 'dp'"></div>
 </div>
 <div class="zona-casillero" id="zona-casillero-0" mu-zone="quickSlot" mu-zone-index="0"></div>
 <div class="zona-casillero" id="zona-casillero-1" mu-zone="quickSlot" mu-zone-index="1"></div>

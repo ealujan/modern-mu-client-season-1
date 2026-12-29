@@ -109,6 +109,8 @@ Actions:
 | `skillListWidth` | int |
 | `skillList` | list of records (art, cell, chosen, unusable, number, numbered, delay, slot, column, row) |
 | `ravenOrders` | list of records (art, cell, chosen, unusable, number, numbered, delay, slot, column, row) |
+| `chatLeft` | int |
+| `chatRight` | int |
 | `cellX` | int |
 | `cellY` | int |
 | `lifeNumber` | int |
@@ -134,6 +136,12 @@ Zones:
 - `skillList`
 - `ravenOrder`
 - `quickSlot`
+
+Notes:
+
+- `chatLeft` and `chatRight` are where the chat's window starts and ends across, in the bar's units: 186 and 454
+  on a 4:3 screen, less on a wider one, whose left edge that window follows. The game gives them with the skills'
+  list open, for a document that puts the list clear of that window.
 
 ## inventory
 

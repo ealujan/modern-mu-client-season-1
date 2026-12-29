@@ -29,6 +29,12 @@ inline constexpr std::string_view BarModelName = "bar";
 // The bar's windows, one for each Hud::BarLayer in its order.
 inline constexpr std::array<std::string_view, 4> BarDocuments{"barra-fondo", "barra-medidores", "barra",
                                                               "barra-frente"};
+// The contract's word on the bar's fields, printed into contracts.md with its section.
+inline constexpr std::string_view BarContractNotes =
+    "- `chatLeft` and `chatRight` are where the chat's window starts and ends across, in the bar's units: 186 and 454\n"
+    "  on a 4:3 screen, less on a wider one, whose left edge that window follows. The game gives them with the "
+    "skills'\n"
+    "  list open, for a document that puts the list clear of that window.";
 
 // A zone's box as whole units, truncated as the original's integers are, with the corner taken off its left and top
 // (the corner 0, 0 for the zone's own place). The one rule every window that reads a zone as a layout box uses.

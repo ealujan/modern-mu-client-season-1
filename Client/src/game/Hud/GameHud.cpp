@@ -1453,6 +1453,10 @@ Core::Expected<void, std::string> FillTheSkills(Frame& frame, BarView& bar)
     bar.skillListOpen = frame.context.world.GameUi().skillListOpen != 0;
     if (!bar.skillListOpen)
         return {};
+    // Out of its window the log has no edges of its own: the window's are where it opens.
+    const bool inItsWindow = frame.context.world.GameUi().chatModes.placement == 1;
+    PlaceTheChatsEdges(bar, Render::ScreenLayout::For(frame.context.canvas.screen),
+                       inItsWindow ? frame.context.world.Hud().chatFrame : Ui::ChatLogFrame{});
     return FillTheSkillList(frame, bar);
 }
 
@@ -1980,5 +1984,14 @@ bool BarDragonsShown(const Render::ScreenLayout& layout, Ui::BarDragons dragons)
         break;
     }
     return layout.Transform(Render::Canvas::Hud).offsetX == 0;
+}
+
+void PlaceTheChatsEdges(BarView& bar, const Render::ScreenLayout& layout, const Ui::ChatLogFrame& chat)
+{
+    const Render::CanvasTransform hud = layout.Transform(Render::Canvas::Hud);
+    const Render::CanvasTransform log = layout.Transform(Render::Canvas::Left);
+    const auto across = [&](std::int32_t x) { return hud.ToReference({log.X(static_cast<float>(x)), 0.0f}).x; };
+    bar.chatLeft = static_cast<int>(std::floor(across(chat.x)));
+    bar.chatRight = static_cast<int>(std::ceil(across(chat.x + chat.width)));
 }
 } // namespace Client::Hud
