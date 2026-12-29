@@ -1,0 +1,33 @@
+<rml>
+<head>
+    <link type="text/rcss" href="crywolf.rcss"/>
+</head>
+<body data-model="crywolf">
+<!-- The altar's contract: what it asks, with its yes and its no, or what it answers, with one button. The names of the
+     buttons are painted in the game's art, so they are the skin's words, and so is what it says when the installation has
+     no text for it: contractText tells which answer it is. -->
+<div id="contrato" data-if="contractShown">
+    <div class="panel"></div>
+    <div id="contrato-titulo">Contrato del altar</div>
+    <img id="contrato-raya" src="raya.png"/>
+    <div id="contrato-textos">
+        <div data-if="first != ''">{{first}}</div>
+        <div data-if="second != ''">{{second}}</div>
+        <div data-if="first == '' && second == ''">
+            <div data-if="question">¿Hacer el contrato con este altar?</div>
+            <div data-if="contractText == 1952">No hiciste el contrato.</div>
+            <div data-if="contractText == 1953">Hiciste el contrato con este altar.</div>
+            <div data-if="contractText == 1956">Para hacer el contrato, sacate la montura.</div>
+            <div data-if="contractText == 2002">Este altar ya tiene contrato.</div>
+            <div data-if="contractText == 2003">A este altar no le quedan contratos.</div>
+            <div data-if="contractText == 2004">No se pudo hacer el contrato: puede que te falte nivel.</div>
+            <div data-if="contractText == 2008">No se pudo hacer el contrato. Probá de nuevo.</div>
+        </div>
+    </div>
+    <div id="si" class="boton" mu-zone="si" data-if="question" data-attr-kind="secondButton"><div class="nombre">Sí</div></div>
+    <div id="no" class="boton" mu-zone="no" data-if="question" data-attr-kind="firstButton"><div class="nombre">No</div></div>
+    <div id="aceptar" class="boton" mu-zone="aceptar" data-if="!question" data-attr-kind="firstButton"><div class="nombre">Aceptar</div></div>
+    <div class="borde"></div>
+</div>
+</body>
+</rml>

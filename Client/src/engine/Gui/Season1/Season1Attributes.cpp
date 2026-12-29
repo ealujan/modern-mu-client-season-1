@@ -73,6 +73,7 @@ constexpr std::size_t TintWithAlpha = 4;
 constexpr float MaxByte = 255.0f;
 // The property's id, from the registration: RmlUi hands out ids again at each Initialise.
 Rml::PropertyId TintId = Rml::PropertyId::Invalid;
+Rml::PropertyId GrowthId = Rml::PropertyId::Invalid;
 Rml::PropertyId TextColorId = Rml::PropertyId::Invalid;
 Rml::PropertyId BackgroundId = Rml::PropertyId::Invalid;
 constexpr std::array<std::pair<std::string_view, Render::Canvas>, 10> CanvasNames{{
@@ -368,6 +369,11 @@ void RegisterTintProperty()
                  .GetId();
 }
 
+void RegisterGrowthProperty()
+{
+    GrowthId = Rml::StyleSheetSpecification::RegisterProperty("mu-grow", "1", false).AddParser("number").GetId();
+}
+
 void RegisterTextColorProperties()
 {
     // Unset they have no colour: their default is a keyword, which no rule's colour is.
@@ -437,6 +443,12 @@ std::optional<Render::Color> TintOf(Rml::Element& element)
         return Render::Color{.red = floats.x, .green = floats.y, .blue = floats.z, .alpha = floats.w};
     }
     return std::nullopt;
+}
+
+float GrowthOf(Rml::Element& element)
+{
+    const Rml::Property* property = element.GetProperty(GrowthId);
+    return property == nullptr ? 1.0f : property->Get<float>();
 }
 
 Render::GuiBlend BlendOf(const Rml::Element& element, Season1Services& season1)

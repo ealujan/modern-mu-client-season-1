@@ -147,7 +147,7 @@ inline DrawnPiece PieceOn(const Tests::GuiPiece& drawn, const Render::CanvasTran
 }
 
 // Each of `documents` is open from the example's file, and reads no file and draws no art but the example's and
-// `gameArt`, a file of the game's.
+// `gameArt`, a file of the game's or a folder of them.
 inline void ExpectTheExamplesOwnFiles(const Gui::GuiHost& host, std::span<const std::string_view> documents,
                                       std::string_view gameArt = {})
 {
@@ -163,8 +163,9 @@ inline void ExpectTheExamplesOwnFiles(const Gui::GuiHost& host, std::span<const 
         EXPECT_FALSE(window->fellBack);
         const auto isTheExamples = [](const std::string& file) { return file.starts_with("skins/ejemplo/"); };
         EXPECT_TRUE(std::ranges::all_of(window->skinFiles, isTheExamples));
-        EXPECT_TRUE(std::ranges::all_of(window->art, [&isTheExamples, gameArt](const std::string& file)
-                                        { return isTheExamples(file) || file == gameArt; }));
+        EXPECT_TRUE(
+            std::ranges::all_of(window->art, [&isTheExamples, gameArt](const std::string& file)
+                                { return isTheExamples(file) || (!gameArt.empty() && file.starts_with(gameArt)); }));
     }
 }
 } // namespace Client::GameGui

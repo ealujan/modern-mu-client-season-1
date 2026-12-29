@@ -1,0 +1,258 @@
+/*
+ * The example skin's castle windows, over objetos.rcss: the siege's registration (asedio-registro.rml), the lord's
+ * (asedio-senior.rml) and the hunting ground's (asedio-caza.rml). They stand where the inventory does, with its title,
+ * its margins and its buttons, and what each window does goes at the height of the inventory's two. Only the lord's shop
+ * opens beside the inventory. The zones have a fixed place, whatever the texts: what flows are the texts between them.
+ */
+@spritesheet cumplir { src: mision-cumplir.png; resolution: 4x; cumplir: 0px 0px 248px 112px; cumplir-medio: 36px 36px 176px 40px; }
+@spritesheet hueco { src: hueco.png; resolution: 4x; hueco: 0px 0px 768px 48px; hueco-medio: 16px 16px 736px 16px; }
+@spritesheet corredera { src: corredera.png; resolution: 4x; corredera: 0px 0px 12px 48px; corredera-medio: 5px 8px 2px 32px; }
+
+#ventana { left: 450dp; }
+/* The window again, for what goes over its lists. */
+.marco { left: 450dp; top: 0dp; width: 190dp; height: 433dp; }
+#titulo { width: 144dp; }
+.zona { left: 0dp; top: 0dp; width: 190dp; height: 433dp; }
+
+/* The cross, and its help under it. */
+#cerrar { left: 163dp; top: 5dp; width: 19dp; height: 19dp; }
+#cerrar img { left: 5dp; top: 5dp; width: 9dp; height: 9dp; image-color: #a9a291; }
+#cerrar img.encima { image-color: #f0d38a; }
+#ayuda-cerrar { left: 8dp; top: 25dp; width: 174dp; }
+
+/* The tabs: a name takes as many lines as it needs, up to three. */
+.pestanas { left: 13dp; width: 164dp; height: 26dp; }
+.pestana, .zona-pestana { top: 0dp; height: 26dp; }
+.pestana div { left: 0dp; top: 0dp; width: 100%; height: 24.5dp; display: flex; align-items: center; background-color: #1c1d2280; }
+.pestana p { box-sizing: border-box; display: block; width: 100%; padding: 0 1dp; word-break: break-word; text-align: center; line-height: 7.8dp; font-size: 6.6dp; font-weight: bold; color: #a9a291; }
+.pestana[open="elegida"] div { background-color: #d9b0621c; }
+.pestana[open="elegida"] p { color: #f0d38a; }
+/* A tab of another's: only the lord changes the taxes. */
+.pestana[kind="prohibida"] p { color: #66614f; }
+.pestana img { left: 0dp; top: 24.5dp; width: 100%; height: 1.5dp; }
+
+/* What flows: titles, paragraphs and cards, one under the other. */
+.flujo { left: 9dp; width: 172dp; }
+.flujo div, .flujo p, .flujo img { position: static; display: block; }
+.flujo p { padding: 0 4dp; word-break: break-word; line-height: 10dp; color: #cfc7b2; }
+.tarjeta { box-sizing: border-box; padding: 7dp 4dp 7dp 4dp; margin-bottom: 6dp; border-radius: 3dp; background-color: #1c1d22; }
+.flujo .destacado { font-size: 8.4dp; font-weight: bold; color: #f0d38a; }
+.flujo .fuerte { font-size: 8.4dp; font-weight: bold; color: #ece6d6; }
+.flujo .chico { font-size: 6.6dp; line-height: 9dp; color: #a9a291; }
+.flujo .aparte { margin-top: 5dp; }
+.flujo .junto { margin-bottom: 3dp; }
+
+/* A page with one thing to say: the castle, and what it is under it. */
+.emblema { left: 71dp; top: 130dp; width: 48dp; height: 48dp; image-color: #7d6636; }
+.consejo { left: 20dp; top: 192dp; width: 150dp; }
+.consejo div { position: static; }
+.consejo p { display: block; word-break: break-word; text-align: center; font-size: 7.6dp; line-height: 12dp; color: #cfc7b2; }
+.consejo .destacado { margin-bottom: 4dp; font-size: 8.6dp; font-weight: bold; color: #f0d38a; }
+
+/* A button (boton-ventana.rml), as wide as the window or beside another thing. */
+.accion { left: 9dp; width: 172dp; height: 20dp; }
+.accion div { width: 100%; height: 100%; }
+/* The size is this sheet's, not the one that the view gives. */
+.accion .boton, .accion .boton-nombre { min-width: 100%; max-width: 100%; min-height: 100%; max-height: 100%; }
+.accion .boton { decorator: ninepatch(boton, boton-medio); }
+.accion .boton[over="si"] { decorator: ninepatch(encima, encima-medio); }
+.accion .boton[kind="apretado"] { decorator: ninepatch(apretado, apretado-medio); }
+.accion .boton[kind="deshabilitado"] { decorator: ninepatch(apagado, apagado-medio); }
+.accion .boton-nombre { box-sizing: border-box; left: 0dp; padding: 0 1dp; display: block; text-align: center; font-weight: bold; }
+.accion .boton-nombre[over="si"] { color: #f0d38a; }
+.accion .boton-nombre[kind="apretado"] { color: #d9b062; }
+.accion .boton-nombre[kind="deshabilitado"] { color: #66614f; }
+/* What the window is for: gold while it can be done. */
+.principal .luz { left: -5dp; top: -5dp; width: 182dp; height: 30dp; decorator: ninepatch(cumplir, cumplir-medio); image-color: #ebe2cf; }
+.principal .luz[over="si"] { image-color: #ffffff; }
+.principal .luz[kind="apretado"] { image-color: #d8c9a4; }
+.principal .luz[kind="deshabilitado"] { decorator: none; }
+.principal .boton[kind="normal"], .principal .boton[kind="encima"], .principal .boton[kind="apretado"] { decorator: none; }
+.principal .boton-nombre[kind="normal"], .principal .boton-nombre[kind="encima"], .principal .boton-nombre[kind="apretado"] { color: #1a1408; }
+/* What cannot be undone. */
+.peligro .boton[kind="normal"], .peligro .boton[kind="encima"], .peligro .boton[kind="apretado"] { image-color: #e8867d; }
+.peligro .boton-nombre[kind="normal"], .peligro .boton-nombre[kind="encima"], .peligro .boton-nombre[kind="apretado"] { color: #e8867d; }
+.peligro .boton-nombre[over="si"] { color: #ffb3aa; }
+/* More and less: 20 x 20, with its sign over the button. */
+.accion.paso { width: 20dp; }
+.paso .signo, .paso .signo img { left: 0dp; top: 0dp; width: 9dp; height: 9dp; }
+.paso .signo { left: 5.5dp; top: 5.5dp; }
+.paso .signo img { image-color: #d9b062; }
+.paso .signo[over="si"] img { image-color: #f0d38a; }
+.al-pie { top: 365dp; }
+
+/*
+ * The registration: the castle's owner, the tabs and the page.
+ */
+#corona { left: 13dp; top: 40.5dp; width: 11dp; height: 11dp; image-color: #d9b062; }
+#dueno { left: 30dp; top: 28dp; width: 147dp; height: 36dp; display: flex; flex-direction: column; justify-content: center; }
+#dueno p { display: block; word-break: break-word; line-height: 9dp; }
+#dueno .rey { font-size: 7.6dp; font-weight: bold; }
+#dueno .suyo { font-size: 7dp; color: #a9a291; }
+#registro-pestanas { top: 67dp; }
+#registro-pestanas [row="0"] { left: 0dp; width: 60dp; }
+#registro-pestanas [row="1"] { left: 61dp; width: 51dp; }
+#registro-pestanas [row="2"] { left: 113dp; width: 51dp; }
+.registro-pagina { top: 101dp; }
+
+/* The guilds' list: 18 rows of 13, the game's. The header's names stand on the rows. */
+#lista { left: 13dp; top: 122dp; width: 164dp; height: 235dp; }
+.cabecera { margin-left: 1dp; width: 151dp; height: 24dp; }
+.cabecera div { top: 0dp; height: 21dp; display: flex; align-items: flex-end; }
+.cabecera p { display: block; width: 100%; word-break: break-word; font-size: 6dp; line-height: 7dp; color: #a9a291; }
+.fila { height: 13dp; }
+.fila-banda { left: 0dp; top: -3dp; height: 13dp; background-color: #d9b06230; }
+.fila-banda[kind="inscripta"] { background-color: #d9b06218; }
+.fila .letra { top: -3dp; height: 13dp; line-height: 13dp; font-size: 6.6dp; }
+.fila[kind="elegida"] .letra { color: #f0d38a; }
+.columna-nombre { left: 3dp; width: 54dp; }
+.columna-marcas { left: 57dp; width: 24dp; text-align: right; }
+.columna-estado { left: 88dp; width: 48dp; }
+.columna-orden { left: 135dp; width: 14dp; text-align: right; }
+.columna-campo { left: 57.5dp; width: 58dp; }
+.columna-sigue { left: 115dp; width: 35.5dp; text-align: right; }
+.cabecera .columna-nombre { width: 30dp; }
+.cabecera .columna-marcas { left: 44dp; width: 37dp; }
+.cabecera .columna-estado { width: 26dp; }
+.cabecera .columna-orden { left: 114dp; width: 35dp; }
+.cabecera .columna-campo { width: 46dp; }
+.cabecera .columna-sigue { left: 106dp; width: 44dp; }
+.fila .columna-estado, .fila .columna-campo, .fila .columna-sigue { font-size: 5.4dp; color: #a9a291; }
+.pozo-lista { left: 11dp; top: 119dp; width: 156dp; height: 240dp; }
+.consejo.sin-filas { left: 467dp; top: 226dp; width: 144dp; }
+.sin-filas p { color: #a9a291; }
+.lista-flecha { width: 13dp; height: 13dp; image-color: #a9a291; }
+.lista-flecha.apretada { image-color: #f0d38a; }
+.lista-carril { width: 1dp; background-color: #33343a; }
+.lista-corredera { width: 3dp; decorator: ninepatch(corredera, corredera-medio); }
+.lista-corredera.quieta { image-color: #5c5648; }
+
+/*
+ * The hunting ground. For the castle's owner: who enters, and what they pay.
+ */
+#caza-notas { top: 32dp; }
+#caza-notas p { margin-bottom: 4dp; }
+/* The switch: its whole row takes the click. */
+#permiso { left: 9dp; top: 98dp; width: 172dp; height: 28dp; border-radius: 3dp; background-color: #1c1d22; }
+#permiso-casilla, #permiso-casilla img { left: 0dp; top: 0dp; width: 11dp; height: 11dp; }
+#permiso-casilla { left: 8dp; top: 8.5dp; }
+#permiso-texto { left: 27dp; top: 0dp; width: 139dp; height: 28dp; }
+#permiso-texto p { line-height: 9dp; font-size: 7dp; }
+#permiso-texto.si p { color: #f0d38a; }
+#tasa-moneda { left: 13dp; top: 134dp; width: 11dp; height: 11dp; image-color: #d9b062; }
+#tasa { left: 28dp; top: 130dp; width: 149dp; height: 19dp; }
+#tasa p { line-height: 9dp; font-size: 7.4dp; font-weight: bold; }
+#precio-corte { top: 155dp; }
+#precio-titulo { left: 13dp; top: 160dp; width: 164dp; height: 20dp; }
+#precio-titulo p { line-height: 10dp; font-size: 8.4dp; font-weight: bold; color: #f0d38a; }
+/* The price, between less and more. */
+#menos, #mas, #precio { top: 184dp; }
+#mas { left: 161dp; }
+#precio { left: 33dp; width: 124dp; height: 20dp; decorator: ninepatch(hueco, hueco-medio); }
+#precio div { left: 0dp; top: 0dp; width: 100%; height: 20dp; line-height: 20dp; font-size: 9dp; font-weight: bold; text-align: center; }
+#fijar { top: 210dp; }
+#precio-notas { top: 236dp; }
+/* For who comes to hunt. */
+#pagar { left: 9dp; top: 192dp; width: 172dp; height: 26dp; border-radius: 3dp; background-color: #1c1d22; }
+#pagar div { left: 0dp; top: 0dp; width: 100%; height: 100%; }
+#pagar .cartel { display: flex; align-items: center; justify-content: center; }
+#pagar img { position: static; flex: 0 0 auto; width: 11dp; height: 11dp; margin: 0 6dp 0 8dp; image-color: #d9b062; }
+#pagar p { display: block; flex: 0 1 auto; margin-right: 8dp; word-break: break-word; font-size: 8dp; line-height: 10dp; font-weight: bold; }
+#pagar [kind="alcanza"] p { color: #8fd08a; }
+#pagar [kind="no-alcanza"] p { color: #f07a62; }
+#pagar [kind="no-alcanza"] img { image-color: #f07a62; }
+.consejo.con-precio { top: 228dp; }
+
+/*
+ * The lord's window. Its shop opens beside the inventory; the zone is 3 to the left of what is drawn, and the grid's 3 to
+ * the left and 2 under its cells, for the game stands the items that far from them.
+ */
+#ventana.al-lado { left: 260dp; }
+#ventana.al-lado .zona { left: -3dp; }
+#senior-pestanas { top: 29dp; }
+#senior-pestanas [row="0"] { left: 0dp; width: 40dp; }
+#senior-pestanas [row="1"] { left: 41dp; width: 40dp; }
+#senior-pestanas [row="2"] { left: 82dp; width: 40dp; }
+#senior-pestanas [row="3"] { left: 123dp; width: 41dp; }
+#senior-pestanas p { font-size: 6.2dp; }
+.subtitulo { left: 13dp; top: 57dp; width: 164dp; height: 18dp; }
+.subtitulo p { font-size: 8.4dp; line-height: 9dp; font-weight: bold; color: #f0d38a; }
+
+/* The plan, the game's picture, darker so that what stands on it is read; and its gates or statues. */
+#plano-pozo { left: 12dp; top: 76dp; width: 166dp; height: 171dp; border-radius: 3dp; background-color: #060708; }
+#plano, #zona-plano { left: 15dp; top: 79dp; width: 160dp; height: 165dp; }
+#plano { mu-tint: 0.8 0.79 0.77 1; }
+.obra { width: 24dp; height: 27dp; }
+.puerta[row="0"] { left: 83dp; top: 109dp; }
+.puerta[row="1"] { left: 65dp; top: 157dp; }
+.puerta[row="2"] { left: 101dp; top: 157dp; }
+.puerta[row="3"] { left: 47dp; top: 209dp; }
+.puerta[row="4"] { left: 83dp; top: 209dp; }
+.puerta[row="5"] { left: 119dp; top: 209dp; }
+.estatua[row="0"] { left: 83dp; top: 92dp; }
+.estatua[row="1"] { left: 83dp; top: 137dp; }
+.estatua[row="2"] { left: 65dp; top: 184dp; }
+.estatua[row="3"] { left: 101dp; top: 184dp; }
+.obra .zona-obra { left: 0dp; top: 0dp; width: 24dp; height: 27dp; }
+.obra-placa { box-sizing: border-box; left: 1dp; top: 0dp; width: 22dp; height: 22dp; border: 0.9dp #7d6636; border-radius: 3dp; background-color: #0c0d0fe8; }
+.obra-placa img { left: 4.1dp; top: 4.1dp; width: 12dp; height: 12dp; image-color: #a9a291; }
+.obra-placa[chosen="si"] { border-color: #f0d38a; background-color: #3a2f17f0; }
+.obra-placa[chosen="si"] img { image-color: #f0d38a; }
+.obra-placa.caida { background-color: #2a0f0cf0; border-color: #6b2a22; }
+.obra-placa.caida img { image-color: #b8432f; }
+.obra-placa.caida[chosen="si"] { border-color: #f07a62; }
+.obra-vida { box-sizing: border-box; left: 1dp; top: 23.5dp; width: 22dp; height: 3.5dp; border: 0.45dp #060708; background-color: #2b1513; }
+.obra-vida div { left: 0dp; top: 0dp; height: 100%; background-color: #d4463a; }
+
+/* The chosen one: how it is, what it costs to have it whole, and its improvements with the three steps of each. */
+#obra-datos { left: 13dp; top: 250dp; width: 164dp; height: 37dp; display: flex; flex-direction: column; justify-content: center; }
+#obra-datos div, #obra-datos p { position: static; display: block; }
+#obra-datos p { word-break: break-word; line-height: 12dp; font-size: 7.2dp; }
+#obra-datos .caida { font-size: 8.4dp; font-weight: bold; color: #f07a62; }
+#reparar { top: 290dp; }
+#mejora-corte { top: 316dp; }
+#mejora-titulo { left: 13dp; top: 320dp; width: 164dp; height: 16dp; }
+#mejora-titulo p { line-height: 9dp; font-size: 8.4dp; font-weight: bold; color: #f0d38a; }
+.mejora { left: 13dp; width: 96dp; height: 20dp; }
+.mejora p { line-height: 8.4dp; font-size: 7dp; }
+.niveles { left: 111dp; width: 14dp; height: 20dp; }
+.niveles div { left: 0dp; top: 0dp; }
+.niveles .nivel { top: 8.5dp; width: 3.4dp; height: 3.4dp; background-color: #33343a; }
+.niveles .nivel.lleno { background-color: #d9b062; }
+.niveles .segundo { left: 4.6dp; }
+.niveles .tercero { left: 9.2dp; }
+.accion.mejorar { left: 129dp; width: 52dp; }
+.en-vida { top: 339dp; }
+.en-defensa { top: 362dp; }
+.en-recuperacion { top: 385dp; }
+
+/* The taxes: a card for each, with less and more. */
+.tasa { left: 9dp; width: 172dp; height: 26dp; border-radius: 3dp; background-color: #1c1d22; }
+.tasa.caos { top: 78dp; }
+.tasa.tienda { top: 107dp; }
+.tasa-texto { left: 8dp; top: 0dp; width: 112dp; height: 26dp; }
+.tasa-texto p { font-size: 7.6dp; line-height: 10dp; font-weight: bold; }
+.tasa-flechas { left: 9dp; width: 172dp; height: 26dp; }
+.tasa-flechas.caos { top: 78dp; }
+.tasa-flechas.tienda { top: 107dp; }
+.flecha { top: 4dp; width: 21dp; height: 18dp; decorator: ninepatch(boton, boton-medio); }
+.flecha[kind="apretada"] { decorator: ninepatch(apretado, apretado-medio); }
+.flecha img { left: 6dp; top: 4.5dp; width: 9dp; height: 9dp; image-color: #d9b062; }
+.flecha[kind="apretada"] img { image-color: #a47f35; }
+.flecha.sube { left: 147dp; }
+.flecha.baja { left: 123dp; }
+#tasas-notas { top: 137dp; }
+#aplicar { top: 181dp; }
+#tasas-reglas { top: 207dp; }
+#dinero-corte { top: 281dp; }
+#dinero-moneda { left: 13dp; top: 291dp; width: 11dp; height: 11dp; image-color: #d9b062; }
+#dinero { left: 29dp; top: 286dp; width: 148dp; height: 21dp; }
+#dinero p { font-size: 8dp; line-height: 10dp; font-weight: bold; }
+#retirar { top: 311dp; }
+#dinero-notas { top: 337dp; }
+
+/* The lord's shop: its cells and, under them, the game's words. */
+#bolsa { left: 9dp; top: 67dp; width: 172dp; height: 92dp; }
+#celdas, #grilla-fin { left: 15dp; top: 73dp; width: 160dp; height: 80dp; }
+#grilla { left: 12dp; top: 75dp; width: 160dp; height: 80dp; }
+#mezcla-textos { top: 170dp; }

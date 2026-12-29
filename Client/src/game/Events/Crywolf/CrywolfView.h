@@ -62,6 +62,7 @@ struct CrywolfView
     std::array<std::string, 5> altars;
     // Whether BD 05 counted monsters (which icon), and the count's line.
     bool counted = false;
+    std::int32_t monsters = 0;
     std::string count;
     bool bossShown = false;
     std::string boss;
@@ -84,6 +85,8 @@ struct CrywolfContractView
     // The buttons' looks in the drawing's order: the No and the Yes, or the OK alone.
     std::array<std::string, 2> buttons;
     std::array<std::string, 2> lines;
+    // The first line's text's number in Text.bmd (1950 + the message), which tells the window's when the text is empty.
+    std::int32_t textNumber = 0;
     // The first line stands higher when there is a second.
     std::array<std::int32_t, 2> lineTops{};
     // What the piece finds and draws with: the color and the blend that an earlier piece left ("alpha", "opaque" or

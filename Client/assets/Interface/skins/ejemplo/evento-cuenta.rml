@@ -1,0 +1,9 @@
+<rml>
+<head>
+    <link type="text/rcss" href="evento-avisos.rcss"/>
+</head>
+<body data-model="avisos">
+<!-- What is left for an event to open or to shut, at the screen's left, where the messages are. -->
+<div id="cuenta"><div class="marca"></div><div class="cuenta-texto">{{countdown}}</div></div>
+</body>
+</rml>

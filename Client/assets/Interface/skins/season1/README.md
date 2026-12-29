@@ -398,7 +398,7 @@ colors="r g b a ...">`, many untextured rectangles of one size in one element: e
 element's `left` and `top` in reference units, the number of its colour among `colors` (from 0, four numbers a colour)
 and what that colour's alpha is multiplied by. A point whose colour is not there is not drawn. `mode` and `canvas` are
 those of the other elements. The game gives the points (`dotPoints`, `memberPoints`); a skin chooses the size and the
-colours.
+colours, and with `src="art.png"` each point is that art in its colour instead of a rectangle.
 
 The mouse cursor is `cursor.rml` (model `cursor`), drawn last in the game, the login and the selection, and the banner
 with the map's name is `cartel-del-mapa.rml` (model `mapBanner`). Neither takes a click. The cursor has one image for

@@ -1,0 +1,138 @@
+/*
+ * The example skin's Crywolf: crywolf.rml, the defense's state, its end's notice and the results, and
+ * crywolf-contrato.rml, the altar's contract. One dp is a reference unit of the Hud canvas. What is over the world is
+ * small and dark, at its edges; the two that ask for a click are the skin's windows, with the inventory's title and
+ * buttons. The documents take no input: the game reads the places it lights and clicks from the zones (mu-zone), whose
+ * `left` and `top` are whole dp. The PNGs hold 4 pixels a dp.
+ */
+@font-face {
+    font-family: "BarraEjemplo";
+    src: "letra.ttf";
+    font-weight: normal;
+}
+@font-face {
+    font-family: "BarraEjemplo";
+    src: "letra-negrita.ttf";
+    font-weight: bold;
+}
+
+@spritesheet ventana { src: ventana.png; resolution: 4x; ventana: 0px 0px 192px 320px; ventana-medio: 56px 56px 80px 208px; }
+@spritesheet ventana-borde { src: ventana-borde.png; resolution: 4x; borde: 0px 0px 112px 240px; borde-medio: 16px 16px 80px 208px; }
+@spritesheet boton { src: boton.png; resolution: 4x; boton: 0px 0px 208px 72px; boton-medio: 16px 16px 176px 40px; }
+@spritesheet boton-encima { src: boton-encima.png; resolution: 4x; encima: 0px 0px 208px 72px; encima-medio: 16px 16px 176px 40px; }
+@spritesheet boton-apretado { src: boton-apretado.png; resolution: 4x; apretado: 0px 0px 208px 72px; apretado-medio: 16px 16px 176px 40px; }
+@spritesheet aviso-placa { src: aviso-placa.png; resolution: 4x; aviso: 0px 0px 496px 68px; aviso-medio: 224px 24px 48px 20px; }
+
+body {
+    width: 640dp;
+    height: 480dp;
+    pointer-events: none;
+    font-family: BarraEjemplo;
+    font-weight: normal;
+    font-size: 7.6dp;
+    color: #ece6d6;
+}
+
+div, img {
+    position: absolute;
+    display: block;
+}
+
+/* The two windows and their buttons. */
+.panel { left: -10dp; top: -10dp; right: -10dp; bottom: -10dp; decorator: ninepatch(ventana, ventana-medio); }
+.borde { left: 0dp; top: 0dp; right: 0dp; bottom: 0dp; decorator: ninepatch(borde, borde-medio); image-color: #d9b062; }
+.boton { height: 20dp; decorator: ninepatch(boton, boton-medio); }
+.boton[kind="encima"] { decorator: ninepatch(encima, encima-medio); }
+.boton[kind="apretado"] { decorator: ninepatch(apretado, apretado-medio); }
+.nombre { left: 0dp; top: 0dp; right: 0dp; height: 20dp; line-height: 19.5dp; text-align: center; font-size: 7.8dp; font-weight: bold; }
+[kind="encima"] .nombre { color: #f0d38a; }
+
+/* The results: how it ended, the five that did most, and the button. */
+#resultados { left: 202dp; top: 100dp; width: 236dp; height: 196dp; }
+#titulo { left: 12dp; top: 4dp; width: 212dp; height: 18dp; line-height: 18dp; font-size: 10dp; font-weight: bold; color: #f0d38a; }
+.perdido #titulo { color: #ff8f78; }
+#titulo-raya { left: 6dp; top: 22dp; width: 224dp; height: 1dp; image-color: #d9b062; }
+.fila { left: 12dp; width: 212dp; height: 14dp; }
+.fila div { top: 0dp; height: 14dp; line-height: 14dp; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fila .puesto { left: 0dp; width: 28dp; }
+.fila .quien { left: 32dp; width: 66dp; font-weight: bold; }
+.fila .clase { left: 102dp; width: 66dp; color: #a9a291; }
+.fila .puntaje { left: 172dp; width: 40dp; text-align: right; color: #f0d38a; }
+.cabeza { top: 28dp; }
+.cabeza div, .cabeza .quien, .cabeza .clase, .cabeza .puntaje { font-size: 6.6dp; font-weight: normal; color: #8a8372; }
+#puestos { left: 0dp; top: 44dp; width: 236dp; height: 75dp; }
+.puesto-raya { left: 12dp; width: 212dp; height: 0.5dp; background-color: #2d2e33; }
+#cierre { left: 12dp; top: 121dp; width: 212dp; height: 44dp; display: flex; flex-direction: column; justify-content: center; text-align: center; }
+#cierre div { position: static; line-height: 9.4dp; color: #f0d38a; }
+.perdido #cierre div { color: #ff9a86; }
+#confirmar { left: 68dp; top: 168dp; width: 100dp; }
+#resultados.breve { height: 154dp; }
+.breve #confirmar { top: 126dp; }
+
+/* The end's notice, over the hero's head and over the map's name: how it ended and, when it arrives, the rank with the
+   experience. The plate is the centred notices' (mensajes.rcss). */
+#final { top: 26dp; width: 640dp; height: 54dp; text-align: center; }
+.final-placa { position: static; display: inline-block; height: 54dp; padding: 0dp 60dp; decorator: ninepatch(aviso, aviso-medio) padding-box; }
+.final-placa div { position: static; white-space: nowrap; }
+.final-suerte { line-height: 24dp; font-size: 19dp; font-weight: bold; color: #f0d38a; font-effect: shadow(0dp 0.6dp #000000d0); }
+.perdido .final-suerte { color: #ff7a62; }
+.final-donde { line-height: 9dp; font-size: 7.6dp; color: #c9c2b0; }
+.final-rango { height: 17dp; line-height: 17dp; font-size: 9.4dp; font-weight: bold; }
+.final-rango span { margin-left: 3dp; margin-right: 8dp; color: #f0d38a; }
+.final-rango span.ultimo { margin-right: 0dp; }
+
+/* The defense's state, at the world's left top: the five altars, the statue, the dark elves and, when he comes, Balgass.
+   It is under the status icons, which reach 27 at 4:3. */
+.placa { background-color: #0c0d0fd0; border: 0.5dp #7d6636; border-radius: 3dp; }
+#estado { left: 4dp; top: 30dp; width: 116dp; padding: 5dp 0dp 5dp 0dp; }
+#estado .paso { position: relative; width: 116dp; }
+#altares { height: 20dp; }
+.lugar { top: 0dp; width: 18dp; height: 18dp; }
+#lugar-0 { left: 6dp; }
+#lugar-1 { left: 27.5dp; }
+#lugar-2 { left: 49dp; }
+#lugar-3 { left: 70.5dp; }
+#lugar-4 { left: 92dp; }
+/* An altar: gold while it can be taken, with how many times; green while somebody holds it; dark when it is lost. */
+.altar { box-sizing: border-box; left: 0dp; top: 0dp; width: 18dp; height: 18dp; border: 1dp #3a3a40; border-radius: 9dp; background-color: #08090b; }
+.altar.libre { border-color: #d9b062; background-color: #2a2417; }
+.altar.tomado { border-color: #6fd58a; background-color: #1d5b34; }
+.altar div { left: 0dp; top: 0dp; width: 16dp; height: 16dp; line-height: 16dp; text-align: center; font-size: 8.4dp; font-weight: bold; color: #f0d38a; }
+.altar.tomado div { color: #e6ffe9; }
+.medida { height: 17dp; }
+.medida .que { left: 7dp; top: 0dp; width: 102dp; height: 10dp; line-height: 10dp; font-size: 7dp; white-space: nowrap; color: #c9c2b0; }
+.canal { box-sizing: border-box; left: 7dp; top: 11dp; width: 102dp; height: 5dp; background-color: #060708d8; border: 0.75dp #2d2e33; border-radius: 1.5dp; }
+.canal img { left: 0.5dp; top: 0.5dp; height: 2.5dp; }
+.cuenta { height: 12dp; }
+.cuenta .que { left: 7dp; top: 1dp; width: 102dp; height: 11dp; line-height: 11dp; font-size: 7dp; white-space: nowrap; color: #c9c2b0; }
+.cuenta .cuanto { left: 7dp; top: 1dp; width: 102dp; height: 11dp; line-height: 11dp; text-align: right; font-weight: bold; }
+#jefe { margin-top: 3dp; }
+#jefe .que { font-weight: bold; color: #ff9a86; }
+
+/* The time left: a tab that stands on the bar's top edge, as the siege's. */
+#reloj { left: 291dp; top: 415dp; width: 58dp; height: 17dp; }
+.reloj-placa { left: 0dp; top: 0dp; width: 58dp; height: 18dp; box-sizing: border-box; background-color: #0e0f12f0; border: 0.75dp #a88446; border-bottom-width: 0dp; border-radius: 4dp 4dp 0dp 0dp; }
+.reloj-hora { top: 0dp; width: 24dp; height: 17dp; line-height: 17.5dp; font-size: 11.5dp; font-weight: bold; color: #f0d38a; }
+#minutos { left: 1dp; text-align: right; }
+#segundos { left: 33dp; }
+#puntos-reloj { left: 25dp; width: 8dp; line-height: 16.5dp; text-align: center; }
+.alarma .reloj-placa { background-color: #3a1210f0; border-color: #e2503f; }
+.alarma .reloj-hora { color: #ff9a86; }
+
+/* The tips before it starts, each in its plate over the hero's head: the first is their title. The installation can have
+   no text for one of them. */
+#consejos { left: 0dp; top: 27dp; width: 640dp; text-align: center; }
+#consejos div { position: static; }
+#consejos .consejo { display: inline-block; max-width: 330dp; margin-bottom: 1.5dp; padding: 2dp 12dp; line-height: 10dp; font-size: 7.4dp; }
+#consejos .primero { font-weight: bold; color: #f0d38a; }
+
+/* The altar's contract. */
+#contrato { left: 205dp; top: 200dp; width: 230dp; height: 108dp; }
+#contrato-titulo { left: 12dp; top: 4dp; width: 206dp; height: 18dp; line-height: 18dp; font-size: 10dp; font-weight: bold; color: #f0d38a; }
+#contrato-raya { left: 6dp; top: 22dp; width: 218dp; height: 1dp; image-color: #d9b062; }
+#contrato-textos { left: 10dp; top: 26dp; width: 210dp; height: 50dp; display: flex; flex-direction: column; justify-content: center; text-align: center; }
+#contrato-textos div { position: static; margin: 1dp 0dp; line-height: 9.6dp; }
+#contrato .boton { top: 80dp; width: 82dp; }
+#si { left: 28dp; }
+#no { left: 120dp; }
+#aceptar { left: 74dp; }

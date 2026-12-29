@@ -37,10 +37,13 @@ struct CrywolfFields
     bool rankArrived = false;
     std::string rankArt;
     std::vector<std::string> digitArts;
+    std::string rankLetter;
+    std::string experience;
     bool defense = false;
     float decorationTop = 0.0f;
     std::array<std::string, 5> altars;
     bool counted = false;
+    int monsters = 0;
     std::string count;
     bool bossShown = false;
     std::string boss;
@@ -62,6 +65,7 @@ struct CrywolfContractFields
     std::string secondButton{"normal"};
     std::string first;
     std::string second;
+    int contractText = 0;
     int firstTop = 0;
     int secondTop = 0;
     std::string contractTint{"1 1 1 1"};

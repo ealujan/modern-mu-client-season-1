@@ -131,3 +131,8 @@ mu-edit { box-sizing: border-box; padding: 0 2dp; caret-color: #f0d38a; }
 .barra-carta { left: 33dp; top: 5dp; width: 15dp; height: 9dp; }
 .barra-nombre { left: 4dp; top: 4dp; width: 28dp; height: 10dp; line-height: 10dp; font-size: 7.6dp; font-weight: bold; color: #f0d38a; font-effect: shadow(0dp 1dp #000000); }
 .barra-nombre.espera { color: #fff6dd; }
+
+/* The letter portrait's help button (carta-retrato.rml), the bar's round one at the size of its zone. */
+.retrato-ayuda, .retrato-ayuda img, .retrato-ayuda div { width: 16dp; height: 16dp; }
+.retrato-ayuda div { line-height: 16dp; font-size: 8.5dp; font-weight: bold; text-align: center; color: #d9b062; }
+.retrato-ayuda.abierta div { color: #f0d38a; }

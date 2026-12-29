@@ -281,6 +281,15 @@ inline constexpr std::array<Core::PixelSize, 2> FrontEndScreens{{{1024, 768}, {1
 // `state` drawn by the ported code on `screen`: the vertices (a text named by the letters it shows).
 [[nodiscard]] RecordedCase DrawnState(const FrontEndState& state, Core::PixelSize screen, const Tables::GameData& data);
 
+struct DrawnZone
+{
+    std::string name;
+    // -1 for a zone without one.
+    int index = -1;
+    // In the pixels of the area of `canvas`.
+    Ui::Rect place;
+};
+
 // What the documents of the login's `state` drew on `screen`, kept to be drawn again through a backend: the commands
 // with their meshes and the textures the host uploaded (art as GuiTextures sampled it, and its texts). Empty for a
 // state the documents do not draw.
@@ -288,9 +297,19 @@ struct DocumentsDrawn
 {
     std::vector<GuiPiece> pieces;
     std::vector<Data::Textures::LoadedTexture> textures;
+    // The canvas and the zones of the last window drawn, and what the documents wrote in the log.
+    Render::CanvasTransform canvas;
+    std::vector<DrawnZone> zones;
+    RecordingSink log;
+};
+// The skin whose documents draw a state: season1's, or another, with other files than the repository's if any.
+struct SkinToDraw
+{
+    std::string name = std::string(Gui::Season1Skin);
+    const Gui::ISkinFiles* files = nullptr;
 };
 [[nodiscard]] DocumentsDrawn DrawnOnTheDocuments(const FrontEndState& state, Core::PixelSize screen,
-                                                 const Tables::GameData& data);
+                                                 const Tables::GameData& data, const SkinToDraw& skin = {});
 
 // The art a screen group's states draw with, as the texture sets name it: the login's (its set, the windows' and the
 // first pair of credits' illustrations) or the selection's (its set and the windows').

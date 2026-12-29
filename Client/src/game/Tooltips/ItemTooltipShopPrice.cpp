@@ -10,12 +10,12 @@
 #include "Ui/GameUiState.h"
 #include "Kernel/ItemState.h"
 #include "Kernel/PersonalShopState.h"
+#include "Kernel/ShopPrices.h"
 #include "Tables/TextIndex.h"
 #include "Tooltips/TooltipsTexts.h"
 
 #include <cstddef>
 #include <cstdint>
-#include <map>
 #include <optional>
 #include <string>
 #include <string_view>
@@ -26,9 +26,6 @@ namespace Client::Tooltips
 {
 namespace
 {
-// 0x5b2f9f: the cell's place in the price maps, column (D+0x42) + row (D+0x43) · 8 + 0x4c.
-constexpr std::int32_t ShopColumns = 8;
-constexpr std::int32_t FirstShopPlace = 0x4c;
 // 0x76c1bb0 (63, the price with "%s"), 0x76dc190 (423, not enough zen) and 0x770dc18 (1101, no price).
 constexpr std::size_t PriceText = Texts::SellingPriceText;
 constexpr std::size_t NotEnoughZenText = Tables::Texts::OutOfZenText;
@@ -48,21 +45,6 @@ std::int32_t PriceColor(std::int32_t price)
         return TooltipExcellent;
     return TooltipWhite;
 }
-
-// 0x5b2f99..0x5b2ff3: the place's price in the mode's map (0x6c931c): 1 the own one's (0x7245e4), 2 another's
-// (0x7245e0), with map::find via lower_bound (0x5f8260). With no map yet, with another mode or without the place,
-// nothing.
-std::optional<std::int32_t> PriceAt(const Kernel::PersonalShopState& shops, std::int32_t place)
-{
-    if (!shops.pricesBuilt || (shops.mode != Kernel::OwnShopView && shops.mode != Kernel::OtherShopView))
-        return std::nullopt;
-    const std::map<std::int32_t, std::int32_t>& prices =
-        shops.mode == Kernel::OwnShopView ? shops.ownPrices : shops.otherPrices;
-    const auto found = prices.find(place);
-    if (found == prices.end())
-        return std::nullopt;
-    return found->second;
-}
 } // namespace
 
 Core::Expected<void, std::string> WriteThePersonalShopPrice(Ui::GameHudContext& context, TooltipWriter& lines,
@@ -72,8 +54,7 @@ Core::Expected<void, std::string> WriteThePersonalShopPrice(Ui::GameHudContext& 
     if (context.world.GameUi().shopGridHovered == 0)
         return {};
     const Kernel::PersonalShopState& shops = context.world.PersonalShop();
-    const std::int32_t place = item.gridColumn + item.gridRow * ShopColumns + FirstShopPlace;
-    const std::optional<std::int32_t> found = PriceAt(shops, place);
+    const std::optional<std::int32_t> found = Kernel::ShopPriceOf(shops, item);
     if (!found)
     {
         // 0x5b3697..0x5b3714: with the own one, 1101 in red and bold, and a "\n".

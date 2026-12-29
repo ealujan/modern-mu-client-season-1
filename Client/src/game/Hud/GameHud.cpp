@@ -72,6 +72,8 @@
 #include "Guild/GuildDrawing.h"
 #include "Kernel/WorldObject.h"
 #include "Kernel/WorldState.h"
+#include "Maps/MapId.h"
+#include "Maps/MapNames.h"
 #include "Kernel/WorldMap.h"
 #include "Kernel/WorldObjectPicking.h"
 #include "Ui/ChatInput.h"
@@ -255,8 +257,15 @@ std::uint32_t LittleEndianAt(std::span<const std::byte, Tables::SkillRecordSize>
 void DrawTheMapBanner(Frame& frame)
 {
     Ui::GameHudContext& context = frame.context;
-    const MapBannerView view = FillTheMapBanner(context.hud.mapBanner, context.tickCount, context.world.Time(),
-                                                frame.panels, context.canvas.area);
+    MapBannerView view = FillTheMapBanner(context.hud.mapBanner, context.tickCount, context.world.Time(), frame.panels,
+                                          context.canvas.area);
+    // The original's banner is a picture alone: without the text there is no name, and nothing fails.
+    if (view.shown)
+    {
+        const Maps::MapId map{context.hud.mapBanner.shownMap};
+        if (const auto name = TextOf(frame, Maps::MapNameText(map), "0x65dd70"); name.HasValue())
+            view.name = Core::DecodeWindows1252(name.Value());
+    }
     const MapBannerPorts* ports = frame.states.mapBanner;
     if (ports != nullptr && ports->show)
         ports->show(view);
@@ -1453,6 +1462,11 @@ Core::Expected<void, std::string> FillTheSkills(Frame& frame, BarView& bar)
     bar.skillListOpen = frame.context.world.GameUi().skillListOpen != 0;
     if (!bar.skillListOpen)
         return {};
+    // Out of its window the log has no edges of its own: the window's are where it opens.
+    const bool inItsWindow = frame.context.world.GameUi().chatModes.placement == 1;
+    PlaceTheChatAndTheWorld(bar, Render::ScreenLayout::For(frame.context.canvas.screen),
+                            inItsWindow ? frame.context.world.Hud().chatFrame : Ui::ChatLogFrame{},
+                            Ui::WorldWidthOf(frame.context.world));
     return FillTheSkillList(frame, bar);
 }
 
@@ -1589,6 +1603,8 @@ Core::Expected<void, std::string> DrawTheStatusIndicators(Frame& frame)
 Core::Expected<void, std::string> FillTheWarnings(Frame& frame)
 {
     frame.notices.colours = ColoursSoFar(frame);
+    // MuRet's: the edge of every warning, which the original works out only with the trade closed.
+    frame.notices.durability.left = Ui::WorldWidthOf(frame.context.world) - static_cast<int>(PartyOffset(frame));
     auto arrows = FillTheArrows(frame);
     if (!arrows.HasValue())
         return Core::Unexpected(arrows.Error());
@@ -1980,5 +1996,17 @@ bool BarDragonsShown(const Render::ScreenLayout& layout, Ui::BarDragons dragons)
         break;
     }
     return layout.Transform(Render::Canvas::Hud).offsetX == 0;
+}
+
+void PlaceTheChatAndTheWorld(BarView& bar, const Render::ScreenLayout& layout, const Ui::ChatLogFrame& chat,
+                             std::int32_t worldWidth)
+{
+    const Render::CanvasTransform hud = layout.Transform(Render::Canvas::Hud);
+    const auto across = [&](Render::Canvas canvas, std::int32_t x)
+    { return hud.ToReference({layout.Transform(canvas).X(static_cast<float>(x)), 0.0f}).x; };
+    bar.chatLeft = static_cast<int>(std::floor(across(Render::Canvas::Left, chat.x)));
+    bar.chatRight = static_cast<int>(std::ceil(across(Render::Canvas::Left, chat.x + chat.width)));
+    bar.worldLeft = static_cast<int>(std::ceil(across(Render::Canvas::Left, 0)));
+    bar.worldRight = static_cast<int>(std::floor(across(Render::Canvas::Right, worldWidth)));
 }
 } // namespace Client::Hud

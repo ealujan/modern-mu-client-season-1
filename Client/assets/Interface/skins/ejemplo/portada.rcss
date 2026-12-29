@@ -1,0 +1,196 @@
+/*
+ * The example skin's front end, in the look of its other windows: servidores.rml, entrada.rml, barra-entrada.rml,
+ * creditos.rml, menu.rml, aviso.rml and entrada-textos.rml at the login; seleccion.rml, globos-seleccion.rml,
+ * crear-fondo.rml and crear.rml at the selection. One dp is a pixel of the canvas's area, some 1024 x 768, but in
+ * entrada-textos.rml, whose dp is a reference unit of 640 x 480; the PNGs, which hold 4 pixels a reference unit, are
+ * at 2.5 a dp. The documents take no input: the game reads where it clicks from the zones (mu-zone).
+ */
+@font-face {
+    font-family: "BarraEjemplo";
+    src: "letra.ttf";
+    font-weight: normal;
+}
+@font-face {
+    font-family: "BarraEjemplo";
+    src: "letra-negrita.ttf";
+    font-weight: bold;
+}
+
+@spritesheet ventana { src: ventana.png; resolution: 2.5x; ventana: 0px 0px 192px 320px; ventana-medio: 56px 56px 80px 208px; }
+@spritesheet ventana-borde { src: ventana-borde.png; resolution: 2.5x; borde: 0px 0px 112px 240px; borde-medio: 16px 16px 80px 208px; }
+@spritesheet boton { src: boton.png; resolution: 2.5x; boton: 0px 0px 208px 72px; boton-medio: 16px 16px 176px 40px; }
+@spritesheet boton-encima { src: boton-encima.png; resolution: 2.5x; encima: 0px 0px 208px 72px; encima-medio: 16px 16px 176px 40px; }
+@spritesheet boton-apretado { src: boton-apretado.png; resolution: 2.5x; apretado: 0px 0px 208px 72px; apretado-medio: 16px 16px 176px 40px; }
+@spritesheet boton-apagado { src: boton-apagado.png; resolution: 2.5x; apagado: 0px 0px 208px 72px; apagado-medio: 16px 16px 176px 40px; }
+@spritesheet cumplir { src: mision-cumplir.png; resolution: 2.5x; cumplir: 0px 0px 248px 112px; cumplir-medio: 36px 36px 176px 40px; }
+@spritesheet cumplir-apretado { src: mision-cumplir-apretado.png; resolution: 2.5x; cumplir-apretado: 0px 0px 248px 112px; cumplir-apretado-medio: 36px 36px 176px 40px; }
+@spritesheet hueco { src: hueco.png; resolution: 2.5x; hueco: 0px 0px 768px 48px; hueco-medio: 16px 16px 736px 16px; }
+
+body {
+    pointer-events: none;
+    font-family: BarraEjemplo;
+    font-weight: normal;
+    font-size: 13dp;
+    color: #ece6d6;
+}
+
+div, img, mu-img, mu-names, mu-edit {
+    position: absolute;
+    display: block;
+}
+p { display: block; word-break: break-word; }
+
+/* The panel, whose shadow is 16 wider on each side, and the gold line around it. */
+.panel { left: -16dp; top: -16dp; right: -16dp; bottom: -16dp; decorator: ninepatch(ventana, ventana-medio); }
+.borde { left: 0dp; top: 0dp; right: 0dp; bottom: 0dp; decorator: ninepatch(borde, borde-medio); image-color: #d9b062; }
+
+/* A button with its name, which goes in two rows when one is not enough. `marcado` is a chosen one's state. */
+.boton { height: 32dp; decorator: ninepatch(boton, boton-medio); }
+.boton[state="encima"], .boton[state="marcado"], .boton[state="marcado-encima"] { decorator: ninepatch(encima, encima-medio); }
+.boton[state="presionado"], .boton[state="marcado-presionado"] { decorator: ninepatch(apretado, apretado-medio); }
+.boton[state="desactivado"], .boton[state="marcado-desactivado"] { decorator: ninepatch(apagado, apagado-medio); }
+.nombre {
+    left: 6dp;
+    top: 0dp;
+    right: 6dp;
+    bottom: 0dp;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    font-size: 13dp;
+    line-height: 14dp;
+    font-weight: bold;
+}
+[state="encima"] .nombre, [state="marcado"] .nombre, [state="marcado-encima"] .nombre { color: #f0d38a; }
+[state="desactivado"] .nombre, [state="marcado-desactivado"] .nombre { color: #66614f; }
+
+/* The main action of a window, solid gold while it can be pressed: its gold has 8 of light on each side. */
+.oro { left: -8dp; top: -8dp; right: -8dp; bottom: -8dp; decorator: ninepatch(cumplir, cumplir-medio); image-color: #f0e6d2; }
+.principal[state="encima"] .oro { image-color: #ffffff; }
+.principal[state="presionado"] .oro { decorator: ninepatch(cumplir-apretado, cumplir-apretado-medio); }
+.principal[state="desactivado"] .oro { decorator: none; }
+.principal .nombre, .principal[state="encima"] .nombre { color: #1a1408; }
+.principal[state="desactivado"] .nombre { color: #66614f; }
+
+/* A field's name at its left and its well, with a gold line while it takes the keys. */
+.rotulo { display: flex; align-items: center; font-size: 13dp; line-height: 14dp; color: #a9a291; }
+.campo { decorator: ninepatch(hueco, hueco-medio); }
+.campo-activo { box-sizing: border-box; border: 1dp #d9b062; border-radius: 3dp; }
+mu-edit { box-sizing: border-box; padding: 0 2dp; color: #ece6d6; caret-color: #f0d38a; }
+
+/* entrada.rml */
+#entrada { width: 329dp; height: 245dp; }
+#entrada-caja { left: 0dp; top: 0dp; width: 329dp; height: 245dp; }
+#entrada-titulo { left: 20dp; top: 14dp; width: 289dp; height: 34dp; display: flex; align-items: center; justify-content: center; text-align: center; font-size: 17dp; line-height: 17dp; font-weight: bold; color: #f0d38a; }
+#entrada-raya { left: 24dp; top: 54dp; width: 281dp; height: 1.5dp; image-color: #d9b062; }
+.rotulo.account, .rotulo.password { left: 24dp; width: 92dp; height: 34dp; }
+.campo.account, .campo.password, .campo-activo { left: 120dp; width: 185dp; height: 34dp; }
+.account { top: 78dp; }
+.password { top: 122dp; }
+.campo-texto { left: 127dp; width: 171dp; height: 18dp; }
+.campo-texto.account { top: 87dp; }
+.campo-texto.password { top: 131dp; }
+.entrada-aceptar { left: 24dp; top: 186dp; width: 134dp; }
+.entrada-cancelar { left: 171dp; top: 186dp; width: 134dp; }
+
+/* servidores.rml: 375 is its middle, as wide as its widest list with its description. A list in one column has room
+   for wider buttons; the groups go in two past ten (`en-dos`), and so do the servers. */
+#servidores { width: 750dp; }
+#servidores-caja { top: 0dp; }
+.titulo { left: 16dp; top: 11dp; right: 16dp; height: 22dp; line-height: 22dp; font-size: 18dp; font-weight: bold; text-align: center; color: #f0d38a; }
+.titulo-raya { left: 16dp; top: 38dp; height: 1.5dp; image-color: #d9b062; }
+.columna { top: 50dp; }
+.grupo { width: 200dp; }
+.en-dos .grupo { width: 170dp; }
+.grupo .nombre { font-size: 15dp; line-height: 15.5dp; }
+.servidor { width: 250dp; }
+.en-dos .servidor { width: 205dp; }
+.servidor .nombre { top: 1dp; bottom: 7dp; font-size: 14dp; line-height: 12dp; }
+.sin-pvp { color: #8fd08a; }
+.carga { left: 12dp; top: 25dp; right: 12dp; height: 3dp; background-color: #060708; }
+.carga-llena { left: 0dp; top: 0dp; height: 3dp; }
+#descripcion { padding: 10dp 0; text-align: center; font-size: 14dp; line-height: 18dp; }
+#descripcion p { position: relative; margin: 0 16dp; }
+.aparte { color: #a9a291; }
+
+/* barra-entrada.rml and seleccion.rml: buttons at both sides and, in the selection, what the server says between them. */
+#barra, #barra-seleccion { height: 32dp; }
+.barra-boton { left: 0dp; top: 0dp; width: 134dp; }
+.barra-boton.segundo { left: 142dp; }
+/* A long one takes more rows, upwards. */
+.barra-texto { left: 0dp; bottom: 40dp; line-height: 20dp; font-size: 13dp; color: #a9a291; }
+.barra-texto.derecha { text-align: right; }
+#bloqueada { width: 400dp; padding: 12dp 0; text-align: center; line-height: 17dp; color: #f58570; }
+#bloqueada p { position: relative; margin: 0 16dp; }
+
+/* menu.rml */
+#menu { width: 213dp; }
+.menu-boton { left: 20dp; width: 173dp; }
+
+/* aviso.rml */
+#aviso { width: 352dp; height: 113dp; }
+#aviso-texto { left: 16dp; top: 8dp; width: 320dp; height: 58dp; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; line-height: 15dp; }
+#aviso-texto.sin-boton { height: 97dp; }
+.aviso-boton { top: 70dp; width: 100dp; }
+/* With the code's field at their left. */
+.aviso-boton.angosto { width: 94dp; }
+.aviso-boton .nombre { left: 3dp; right: 3dp; }
+#aviso-codigo { left: 12dp; top: 70dp; width: 130dp; height: 32dp; }
+#aviso-letras { left: 20dp; top: 70dp; width: 114dp; height: 32dp; line-height: 32dp; white-space: nowrap; }
+
+/* entrada-textos.rml: the letters are small and dim, in shares of the game's row, which `height` gives. */
+.pie { width: 1dp; height: 12dp; font-weight: normal; }
+[kind="pie"] { color: #a9a291; }
+
+/* creditos.rml: the pictures and the bands of the three lines are the game's, of a design of 800 x 600. */
+#creditos-logo { left: 241dp; top: 549dp; width: 290dp; height: 41dp; }
+.creditos-linea { left: 0dp; display: flex; align-items: center; justify-content: center; text-align: center; font-size: 17dp; line-height: 19dp; color: #a9a291; }
+.creditos-linea.que { font-size: 20dp; line-height: 21dp; font-weight: bold; color: #f0d38a; }
+.creditos-linea.quienes { color: #ece6d6; }
+.quien { position: static; flex: 1; padding: 0 8dp; }
+.creditos-cerrar { width: 134dp; }
+.estampa { top: 126dp; width: 400dp; height: 400dp; }
+.cortina { left: 0dp; width: 800dp; height: 42dp; }
+
+/* crear-fondo.rml and crear.rml: the 3D stands at the window's left, 410 x 335 in its shape. */
+.entera { width: 100%; height: 100%; }
+#fondo-crear { left: 50%; top: 50%; width: 496dp; height: 384dp; margin-left: -248dp; margin-top: -192dp; }
+#fondo-vista { left: 12dp; top: 44dp; width: 344dp; height: 281dp; background-color: #08090b; }
+#crear { width: 496dp; height: 384dp; }
+#crear-titulo { left: 16dp; top: 9dp; width: 464dp; height: 22dp; line-height: 22dp; font-size: 18dp; font-weight: bold; text-align: center; color: #f0d38a; }
+#crear-raya { left: 12dp; top: 35dp; width: 472dp; height: 1.5dp; image-color: #d9b062; }
+#crear-vista { left: 12dp; top: 44dp; width: 344dp; height: 281dp; }
+#crear-borde { box-sizing: border-box; left: 12dp; top: 44dp; width: 344dp; height: 281dp; border: 1dp #2d2e33; }
+.clase { left: 366dp; width: 118dp; }
+.clase .nombre { left: 3dp; right: 3dp; line-height: 13dp; }
+/* The class on show that the account may not create: chosen as any other, and its name a step dimmer. */
+.clase[state="marcado-desactivado"] { decorator: ninepatch(encima, encima-medio); }
+.clase[state="marcado-desactivado"] .nombre { color: #b8975a; }
+#crear-numeros { left: 366dp; top: 232dp; width: 118dp; height: 93dp; }
+.numero-fila { left: 0dp; width: 118dp; height: 18dp; line-height: 18dp; font-size: 13dp; }
+.numero-nombre { left: 2dp; top: 0dp; width: 90dp; color: #a9a291; white-space: nowrap; }
+.numero-valor { right: 2dp; top: 0dp; width: 26dp; text-align: right; font-weight: bold; }
+/* What the game says of the class, over the foot of its picture and only if it says something. */
+#crear-dice { left: 13dp; bottom: 60dp; width: 342dp; padding: 7dp 0; background-color: #0b0c0fd8; text-align: center; font-size: 12dp; line-height: 14dp; }
+#crear-dice p { margin: 0 10dp; }
+.crear-nombre { left: 14dp; top: 337dp; width: 62dp; height: 32dp; }
+.crear-campo { left: 78dp; top: 337dp; width: 150dp; height: 32dp; }
+#crear-letras { left: 86dp; top: 337dp; width: 136dp; height: 32dp; line-height: 32dp; display: flex; align-items: center; }
+.crear-letra { position: static; white-space: nowrap; }
+#crear-cursor { position: static; width: 1.2dp; height: 15dp; margin-left: 1dp; background-color: #f0d38a; }
+.crear-aceptar { left: 238dp; top: 337dp; width: 118dp; }
+.crear-cancelar { left: 366dp; top: 337dp; width: 118dp; }
+
+/* globos-seleccion.rml: a plate as wide as its texts, up to 41 more on each side than the game's 118. */
+.globo { width: 200dp; height: 70dp; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; }
+.globo-placa { position: relative; max-width: 172dp; padding: 6dp 14dp; background-color: #0b0c0fd0; border: 1dp #6b5830; border-radius: 4dp; text-align: center; font-size: 13.5dp; line-height: 18dp; }
+.nombre-personaje { font-size: 16dp; line-height: 20dp; font-weight: bold; }
+/* The account's marks, in the game's colors for them. */
+[kind="ctl01"] { color: #8fd6e8; }
+[kind="ctl12"] { color: #f0d38a; }
+[kind="ctl08-20"] { color: #f07a62; }
+.rango { color: #a9a291; }
+.clase-nivel { color: #d9b062; }
+.globo-extra { line-height: 16dp; color: #f2ab4e; }
+.globo-extra.negrita { font-weight: bold; }

@@ -1,0 +1,54 @@
+<rml>
+<head>
+    <link type="text/rcss" href="objetos.rcss"/>
+    <link type="text/rcss" href="tienda.rcss"/>
+</head>
+<body data-model="shop">
+<!-- An NPC's shop, beside the inventory: its items, the two ways to trade and, in a shop that repairs, the repairs. Each
+     thing that takes the mouse is its own zone, so the game clicks, and stands its 3D items, where the thing is. The
+     cross that closes it is the inventory's. -->
+<div id="ventana" mu-zone="window">
+    <div id="panel"></div>
+    <div class="letra" id="titulo">{{title}}</div>
+    <img id="raya" src="raya.png"/>
+    <div class="renglones" id="impuesto"><p>{{tax}}</p></div>
+    <!-- The grid, 8 x 15 cells of 20: the game stands the items over it, and sells what is dropped on its well. -->
+    <div class="pozo" id="bolsa"></div>
+    <div id="venta" mu-zone="sell-area"></div>
+    <div id="grilla" mu-zone="grid">
+        <div class="lugar" data-for="item : cells"><div class="celda" data-attr-kind="item.filled || item.mark != 'gris' ? item.mark : 'normal'"></div></div>
+    </div>
+    <div class="grilla-fin" id="grilla-fin"></div>
+    <!-- To buy, to sell and to repair: the one whose turn it is, lit. The names are the skin's words. The game gives its
+         own only with the mouse over, in a help that would say them again: it is not drawn. -->
+    <div class="boton" id="comprar" mu-zone="buy">
+        <div class="boton-fondo" data-class-encima="buyHelpShown"></div>
+        <div class="boton-luz abierto" data-if="buying"></div>
+        <div class="boton-nombre" data-class-encima="buyHelpShown" data-class-prendido="buying"><img src="tienda-comprar.png"/><div>Comprar</div></div>
+    </div>
+    <div class="boton" id="vender" mu-zone="sell">
+        <div class="boton-fondo" data-class-encima="sellHelpShown"></div>
+        <div class="boton-luz abierto" data-if="selling"></div>
+        <div class="boton-nombre" data-class-encima="sellHelpShown" data-class-prendido="selling"><img src="tienda-vender.png"/><div>Vender</div></div>
+    </div>
+    <div class="boton" id="reparar" mu-zone="repair">
+        <div class="boton-fondo" data-if="repairs" data-class-encima="repairHelpShown"></div>
+        <div class="boton-luz avisa" data-if="repairs && repairing"></div>
+        <div class="boton-nombre" data-if="repairs" data-class-encima="repairHelpShown" data-class-prendido="repairing"><img src="inventario-martillo.png"/><div>Reparar</div></div>
+        <!-- The key that the game's help says. -->
+        <div class="tecla-corta" data-if="repairs" data-class-prendido="repairing">R</div>
+    </div>
+    <div class="boton" id="reparar-todo" mu-zone="repair-all">
+        <div class="boton-fondo" data-if="repairs" data-class-encima="repairAllHelpShown" data-class-apretado="repairAllPressed"></div>
+        <div class="boton-nombre" data-if="repairs" data-class-encima="repairAllHelpShown"><img src="inventario-martillo.png"/><div>Reparar todo</div></div>
+    </div>
+    <img class="moneda" id="precio-moneda" data-if="repairs" src="inventario-moneda.png"/>
+    <div class="letra" id="precio-rotulo" data-if="repairs">{{priceLabel}}</div>
+    <div class="letra monto" id="precio" data-if="repairs" data-attr-kind="priceKind">{{price}}</div>
+    <!-- The skin's words: the two buttons only say what can be done, and the game does not say how. -->
+    <div class="corte" id="pie-raya" data-if="!repairs"></div>
+    <div class="renglones" id="pie" data-if="!repairs"><p>Clic en un objeto para comprarlo.<br/>Para vender uno tuyo, soltalo en las casillas.</p></div>
+    <div id="borde"></div>
+</div>
+</body>
+</rml>

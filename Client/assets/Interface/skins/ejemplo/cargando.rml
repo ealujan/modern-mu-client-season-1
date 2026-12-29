@@ -1,0 +1,16 @@
+<rml>
+<head>
+    <link type="text/rcss" href="cargando.rcss"/>
+</head>
+<!-- The loading, on the center canvas: the skin's ground over the whole window, the login's logo with its halo, which
+     are black where there is nothing and so are added to it, and the bar, which grows with the advance (`barWidth`, 656
+     with everything loaded). -->
+<body data-model="loading">
+<mu-img id="cargando-fondo" src="carga-fondo.png" canvas="stretch"/>
+<mu-img id="cargando-halo" src="Data/Logo/logo2.jpg" rect="0.5 0.5 255 127" mode="additive" tint="0.34 0.34 0.34 1"/>
+<mu-img id="cargando-logo" src="Data/Logo/logo.jpg" rect="0.5 0.5 255 127" mode="additive"/>
+<div id="cargando-barra"></div>
+<img id="cargando-llena" src="relleno-xp.png" data-style-width="(barWidth * 340 / 656) + 'dp'"/>
+<div id="cargando-palabra">Cargando</div>
+</body>
+</rml>

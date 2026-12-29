@@ -1,0 +1,41 @@
+<rml>
+<head>
+    <link type="text/rcss" href="mezcla.rcss"/>
+</head>
+<body data-model="chaosBox">
+<!-- The chaos box: what is put in it, what would come out and how likely, what is missing or can be lost, the button that
+     mixes and the price at the foot. The inventory beside it has the cross that closes the two. -->
+<div id="ventana" mu-zone="window">
+    <div id="panel"></div>
+    <div id="titulo"><div>{{title}}</div></div>
+    <img id="raya" src="raya.png"/>
+    <div id="impuesto" data-if="taxed">{{tax}}</div>
+    <!-- The grid, 8 x 4 cells of 20: the game stands the items over it. -->
+    <div class="pozo" id="bolsa"></div>
+    <div id="grilla" mu-zone="grid">
+        <div class="lugar" data-for="item : cells"><div class="celda" data-class-llena="item.filled" data-attr-kind="item.mark"></div></div>
+    </div>
+    <div id="grilla-fin"></div>
+    <!-- What it would make and its chance, gold with the extra; and under them what is missing and what a mix that fails
+         does, each one text that the game gives in pieces. -->
+    <div id="datos">
+        <div class="pozo" id="resultado" data-if="name != '' || rate != ''">
+            <div id="nombre" data-class-nada="nameKind != 'mezcla'">{{name}}</div>
+            <div id="chance" data-class-extra="rateKind == 'extra'">{{rate}}</div>
+            <div id="pocion">{{potionLine}}</div>
+        </div>
+        <div class="aviso" data-if="jewel != '' || jewelSecond != ''">{{jewel}} {{jewelSecond}}</div>
+        <div class="aviso" data-if="warnings.size > 0"><span data-for="item : warnings">{{item.text}}</span></div>
+    </div>
+    <!-- The button: gold and lit when there is something to mix; without a mix it is off, and the game still says why. -->
+    <div class="boton" id="mezclar" mu-zone="mix">
+        <div class="boton-luz" data-if="!requested && nameKind == 'mezcla'"></div>
+        <div class="boton-fondo" data-if="!requested" data-class-apagado="nameKind != 'mezcla'" data-class-encima="nameKind == 'mezcla' && mixHelpShown" data-class-apretado="mixPressed"></div>
+        <div class="boton-nombre" data-if="!requested" data-class-apagado="nameKind != 'mezcla'" data-class-encima="nameKind == 'mezcla' && mixHelpShown" data-class-apretado="mixPressed">Combinar</div>
+    </div>
+    <div id="pie-raya"></div>
+    <div id="precio">{{price}}</div>
+    <div id="borde"></div>
+</div>
+</body>
+</rml>

@@ -503,6 +503,7 @@ Result FillTheFrame(Ui::GameHudContext& context, const Kernel::CrywolfInterface&
     for (std::size_t index = 0; index < view.altars.size(); ++index)
         view.altars[index] = AltarKindOf(ui.altars[index]);
     view.counted = ui.dword723bd8 != 0;
+    view.monsters = ui.dword723bd8;
     Kernel::HudState& hud = context.hud;
     hud.dcFont = FontKind::Normal;
     hud.textColors = Render::Text::TextColors{.text = TitleColor};
@@ -596,6 +597,7 @@ void FillTheContract(Ui::GameHudContext& context, Kernel::CrywolfInterface& ui, 
     { return std::string_view(line.data(), std::char_traits<char>::length(line.data())); };
     const std::string_view first = lineOf(ui.contractLines[0]);
     const std::string_view second = lineOf(ui.contractLines[1]);
+    view.textNumber = ui.contractText;
     view.lineTops = {second.empty() ? ContractSingleLineY : ContractFirstLineY, ContractSecondLineY};
     if (!first.empty())
         view.lines[0] = Measured(context, first);

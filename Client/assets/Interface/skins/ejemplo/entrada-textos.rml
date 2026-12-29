@@ -1,0 +1,21 @@
+<rml>
+<head>
+    <link type="text/rcss" href="portada.rcss"/>
+</head>
+<!-- The login's bottom texts: the owner's line in the middle and the version at the screen's left, which only season1's
+     elements can ask for (canvas="left"). A <mu-names> draws each in the skin's letters. -->
+<body data-model="loginTexts">
+<mu-names class="pie" data-if="leftShown" canvas="center" align="start" letters="0.85"
+          data-attr-labels="'pie&#9;normal&#9;0&#9;0&#9;' + left" data-style-left="leftX + 'dp'" data-style-top="textsTop + 'dp'">
+    <span kind="pie"/>
+</mu-names>
+<mu-names class="pie" data-if="rightShown" canvas="center" align="start" letters="0.85"
+          data-attr-labels="'pie&#9;normal&#9;0&#9;0&#9;' + right" style="left: 335dp;" data-style-top="textsTop + 'dp'">
+    <span kind="pie"/>
+</mu-names>
+<mu-names class="pie" data-if="versionShown" canvas="left" align="start" letters="0.85"
+          data-attr-labels="'pie&#9;normal&#9;0&#9;0&#9;' + version" style="left: 6dp;" data-style-top="versionTop + 'dp'">
+    <span kind="pie"/>
+</mu-names>
+</body>
+</rml>

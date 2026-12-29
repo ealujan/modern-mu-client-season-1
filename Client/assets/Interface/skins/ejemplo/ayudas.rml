@@ -1,0 +1,40 @@
+<rml>
+<head>
+    <link type="text/rcss" href="ayudas.rcss"/>
+    <link type="text/template" href="caja-ayuda.rml"/>
+</head>
+<body data-model="helps">
+<!-- F1's helps and the letter portrait's, in the box of the others, and F1's item help: the item's name, a table and who
+     uses it. Each cell of the table comes with its column's place and its row's; the columns are twice as far apart as
+     the game's, and a title takes the column of the cell after it, its column's first, in as many rows as it needs. -->
+<template src="ejemplo-ayuda">
+<div class="caja tabla" data-if="source == 'ayuda-objeto'" data-style-left="left + 'dp'" data-style-top="top + 'dp'">
+    <div class="fondo"></div>
+    <div class="filo"></div>
+    <div data-for="line, at : lines">
+        <div class="renglon centrado" data-if="at < 2" data-attr-kind="line.kind" data-class-titulo="at == 1">{{line.text}}<div class="raya" data-if="at == 1"></div></div>
+    </div>
+    <!-- The titles stand on the first row, and each cell of the rows below hangs as far as its row: neither takes any
+         width, so the widths under them are the table's. -->
+    <div class="cabeza">
+        <div data-for="cell, at : cells">
+            <div class="titulo-columna" data-if="cell.kind == 'opcion'" data-style-left="((cells[at + 1 < cells.size ? at + 1 : at].left - left) * 2) + 'dp'">{{cell.text}}</div>
+        </div>
+    </div>
+    <div class="cuerpo">
+        <div data-for="cell : cells">
+            <div class="celda-ayuda" data-if="cell.kind != 'opcion'" data-attr-kind="cell.kind" data-style-left="((cell.left - left) * 2) + 'dp'"
+                 data-style-padding-top="(cell.top - cells[cells.size > 1 ? 1 : 0].top) + 'dp'">{{cell.text}}</div>
+        </div>
+    </div>
+    <div data-for="cell : cells">
+        <div class="ancho" data-if="cell.kind != 'opcion'" data-style-width="((cell.left - left) * 2 + 38) + 'dp'"></div>
+    </div>
+    <!-- The third line is the row of blanks that makes room for the game's table. -->
+    <div data-for="line, at : lines">
+        <div class="renglon centrado" data-if="at > 2" data-attr-kind="line.kind" data-style-margin-top="(at == 3 ? 6 : line.gap * 4) + 'dp'">{{line.text}}</div>
+    </div>
+</div>
+</template>
+</body>
+</rml>

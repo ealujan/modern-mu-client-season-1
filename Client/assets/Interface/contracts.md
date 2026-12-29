@@ -109,6 +109,10 @@ Actions:
 | `skillListWidth` | int |
 | `skillList` | list of records (art, cell, chosen, unusable, number, numbered, delay, slot, column, row) |
 | `ravenOrders` | list of records (art, cell, chosen, unusable, number, numbered, delay, slot, column, row) |
+| `chatLeft` | int |
+| `chatRight` | int |
+| `worldLeft` | int |
+| `worldRight` | int |
 | `cellX` | int |
 | `cellY` | int |
 | `lifeNumber` | int |
@@ -134,6 +138,14 @@ Zones:
 - `skillList`
 - `ravenOrder`
 - `quickSlot`
+
+Notes:
+
+- `chatLeft` and `chatRight` are where the chat's window starts and ends across, and `worldLeft` and `worldRight`
+  what the open windows leave of the world: the screen's left edge and the first window, or the screen's right
+  edge with none. In the bar's units: they follow the screen and the interface's size, and the chat's place, at
+  the left edge with two windows open. With the chat out of its window, the edges are where the window opens. The
+  game gives the four with the skills' list open, for a document that finds the list a place of its own.
 
 ## inventory
 
@@ -514,6 +526,9 @@ Notes:
 | `status` | string |
 | `statusHeight` | int |
 | `name` | string |
+| `priceShown` | bool |
+| `price` | string |
+| `priceKind` | string |
 | `openLabel` | string |
 | `closeLabel` | string |
 | `pulse` | string |
@@ -543,6 +558,9 @@ Notes:
   the field `open` whether the shop is open.
 - `own` is the own shop (the strip and the two buttons), `open` whether it is open and `linesShown` whether the
   lines are written. `statusHeight` is the strip's height, and `pulse` the warnings' alpha as two hex digits.
+- `price` is the price of the shop's item under the mouse, which its help also gives, and `priceKind` how much
+  it is, as `zenKind` of `inventory`. Without such an item `priceShown` is off; an item of the own shop without
+  a price has it on and `price` empty.
 
 ## character
 
@@ -1684,6 +1702,7 @@ Zones:
 | `lineCount` | int |
 | `line0` | string |
 | `line1` | string |
+| `textNumber` | int |
 | `code` | string |
 | `okFrame` | int |
 | `okState` | string |
@@ -1691,6 +1710,8 @@ Zones:
 | `cancelFrame` | int |
 | `cancelState` | string |
 | `cancelLabel` | string |
+
+`textNumber` is the number in `Text.bmd` of the notice's text, the first of two, for a skin's own words where the game's are empty. season1's document does not read it.
 
 Zones:
 
@@ -2039,7 +2060,7 @@ Zones:
 
 Notes:
 
-`icons` are the status icons, each at its `left` on row 1: its `atlas` is `habilidad`, `habilidad2`, `comando` or `estado` (Skill.jpg, Skill2.jpg, command.jpg and StatusIcon.jpg), its `cell` is in the atlas's 8 columns and its `slot` (0 to 7) is the index of the zone `icon`, where the hover is asked. A warning's row has a `kind`: `rota`, `casi-rota`, `muy-gastada` or `gastada`. `ink`, `summonInk` and `macroInk` are glColor4f's colours ("r g b a") left by what was drawn before: they tint the icons and texts. `textColor`, `textBackground` and the macro's two are the DC's colours, 0xAABBGGRR in hex digits. The gauges' corners come already kept on the screen.
+`icons` are the status icons, each at its `left` on row 1: its `atlas` is `habilidad`, `habilidad2`, `comando` or `estado` (Skill.jpg, Skill2.jpg, command.jpg and StatusIcon.jpg), its `cell` is in the atlas's 8 columns and its `slot` (0 to 7) is the index of the zone `icon`, where the hover is asked. A warning's row has a `kind`: `rota`, `casi-rota`, `muy-gastada` or `gastada`. `ink`, `summonInk` and `macroInk` are glColor4f's colours ("r g b a") left by what was drawn before: they tint the icons and texts. `textColor`, `textBackground` and the macro's two are the DC's colours, 0xAABBGGRR in hex digits. The gauges' corners come already kept on the screen. `durabilityLeft` is the right edge of every warning, which comes also without `durabilityShown`: where the first open window or the party's list starts.
 
 ## slides
 
@@ -2080,7 +2101,7 @@ Notes:
 | Field | Kind |
 | --- | --- |
 | `title` | string |
-| `rows` | list of records (text, columns, kind) |
+| `rows` | list of records (text, columns, kind, open) |
 | `story` | list of strings |
 | `type` | string |
 | `button` | string |
@@ -2123,6 +2144,7 @@ Zones:
 Notes:
 
 - A row's `kind` is `encima` under the mouse, `cerrada` (Blood Castle's, out of the hero's level) or `normal`.
+- A row is `open` if the hero's level is one of its levels, in both windows.
 - A row's `columns` are the game's measure of its text, as `mu-text` reads them.
 - `ventana` is the window: where the game stands its corner and what it counts as the window's. `cuadro` (0 to 5)
   and `puente` (0 to 6) are the rows the game lights and clicks, Devil Square's and Blood Castle's.
@@ -2264,6 +2286,7 @@ Notes:
 | `skillShown` | bool |
 | `enough` | bool |
 | `iconUv` | string |
+| `iconCell` | int |
 | `points` | int |
 | `cost` | int |
 | `up` | string |
@@ -2290,6 +2313,9 @@ Notes:
 | `mapUv` | string |
 | `percent` | int |
 | `dotPoints` | string |
+| `heroLeft` | int |
+| `heroTop` | int |
+| `heroTurn` | int |
 | `memberPoints` | string |
 | `hands` | list of records (left, top, number, art, width, height, uv, tint, digits) |
 | `marks` | list of records (left, top, number, art, width, height, uv, tint, digits) |
@@ -2332,7 +2358,8 @@ Notes:
   its first choice, and all of it in a mode without choices, goes out with it.
 - `opened` is the gate's door and `lit` says the mouse is on its action.
 - `enough` says the hero has the skill's points; `up` and `down` are `normal` or `apretada`, or empty for no
-  arrows. `iconUv` is the skill's art in its atlas, as `uv` of `mu-img` takes it.
+  arrows. `iconUv` is the skill's art in its atlas, as `uv` of `mu-img` takes it, and `iconCell` its cell in an
+  atlas of 8 columns that starts at the skill 57, for a skin with its own.
 - The clock's `clockX` and `clockY` are where the server's clock stands, and `dot` its blinking colon.
 - Zones: the weapon's `ventana`, `arma` (0 to 3, each choice's box, the big one last), `accion`, `accion-clic`
   (what the game clicks) and `cerrar`; the gate's `ventana`, `accion`, `accion-clic` (what lights it and the
@@ -2342,6 +2369,8 @@ Notes:
 - The minimap: `x` and `y` are its corner and `mapUv` the map's crop. `dotPoints` (the actors and the hero) and
   `memberPoints` are `mu-dots`' points, a dot's colour the number of its kind: `neutral`, `amigo`, `enemigo`,
   `npc`, `heroe`, `miembro`, `miembro-1`, `miembro-2` and `miembro-sin-color` (white at the panel's alpha).
+  The hero's is also at `heroLeft` and `heroTop`, and looks `heroTurn` degrees counterclockwise from the
+  map's top, as `mu-img`'s `rotated` turns.
   `panelTint` is white at that alpha and `rowTint` a row's that is not chosen. A mark (and
   the one in the hand, `hands`) has its `art`, empty past the order 7, its `uv`, its `tint` and the size of its
   number's `digits`; a row says whether it is `chosen`, with its highlight's size and `uv`.
@@ -2415,6 +2444,8 @@ Notes:
 | `rankArrived` | bool |
 | `rankArt` | string |
 | `digitArts` | list of strings |
+| `rankLetter` | string |
+| `experience` | string |
 | `defense` | bool |
 | `decorationTop` | exact float |
 | `altar0` | string |
@@ -2423,6 +2454,7 @@ Notes:
 | `altar3` | string |
 | `altar4` | string |
 | `counted` | bool |
+| `monsters` | int |
 | `count` | string |
 | `bossShown` | bool |
 | `boss` | string |
@@ -2440,6 +2472,7 @@ Notes:
 | `secondButton` | string |
 | `first` | string |
 | `second` | string |
+| `contractText` | int |
 | `firstTop` | int |
 | `secondTop` | int |
 | `contractTint` | string |
@@ -2455,9 +2488,14 @@ Zones:
 Notes:
 
 - The art fields (`bannerArt`, `rankArt`, `digitArts`, `altar0` to `altar4`) are paths, empty for nothing.
+- For a document that writes with its own letters: `rankLetter` and `experience` are what `rankArt` and `digitArts`
+  draw, and `monsters` the number inside `count`.
 - `result` is `ganado` or `perdido`; `resultButton`, `firstButton` and `secondButton` are `normal`, `encima` or
   `apretado`. `question` is the contract's: the No (`firstButton`) and the Yes (`secondButton`), or the OK alone
   (`firstButton`).
+- `contractText` is the number in `Text.bmd` of the contract's first line, for a skin's own words where the game's
+  are empty: 2006 asks, 1952 is its No, 1953 signed, 1956 not with a mount, 2002 an altar that has its contract,
+  2003 one with no contracts left, and 2004 and 2008 failed, under level 350 and from it. season1 does not read it.
 - `contractTint` and `contractBlend` are the color and the blend (`alpha`, `opaque` or `additive`) that the
   piece before the contract left and it draws with, and `contractFont` the font in the DC.
 - Zones: the state's `aceptar` (the results' button); the contract's `no`, `si` and `aceptar`. The game tests
@@ -2498,9 +2536,15 @@ Notes:
 | --- | --- |
 | `shown` | bool |
 | `image` | string |
+| `name` | string |
 | `opacity` | exact float |
 | `left` | exact float |
 | `top` | exact float |
+
+Notes:
+
+- `image` is the picture that has the map's name painted, 166 x 90 pixels at (`left`, `top`); `name` is the same
+  name as text, for a document that writes it with its own letters. A document draws one of the two.
 
 ## worldLabels
 

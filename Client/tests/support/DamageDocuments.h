@@ -4,6 +4,7 @@
 #include "Combat/DamageView.h"
 #include "Core/PixelSize.h"
 #include "Gui/DamageWindow.h"
+#include "Gui/SkinFiles.h"
 #include "Render/TextureSlot.h"
 #include "support/BarArt.h"
 #include "support/GoldenDir.h"
@@ -16,6 +17,7 @@
 
 #include <memory>
 #include <optional>
+#include <string>
 #include <utility>
 #include <vector>
 
@@ -24,7 +26,8 @@ namespace Client::Tests
 // The numbers' window on a host of its own, and what it draws with the art named by its file.
 struct DamageDocuments
 {
-    explicit DamageDocuments(Core::PixelSize screen) : skinned(screen)
+    explicit DamageDocuments(Core::PixelSize screen, std::string skin = std::string(Gui::Season1Skin))
+        : skinned(screen, SkinDocuments::FakeLetters, nullptr, std::move(skin))
     {
         if (skinned.host == nullptr)
             return;

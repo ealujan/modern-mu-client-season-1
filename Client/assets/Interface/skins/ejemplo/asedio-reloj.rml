@@ -1,0 +1,14 @@
+<rml>
+<head>
+    <link type="text/rcss" href="asedio-batalla.rcss"/>
+</head>
+<body data-model="asedio">
+<!-- The siege's clock, hours and minutes, on the bar's top edge. Its colon blinks as the game says. -->
+<div id="reloj" data-if="clockShown">
+    <div class="reloj-placa"></div>
+    <div class="reloj-hora" id="horas">{{hours}}</div>
+    <div class="reloj-hora" id="puntos-reloj" data-if="dot">:</div>
+    <div class="reloj-hora" id="minutos">{{minutes > 9 ? '' : '0'}}{{minutes}}</div>
+</div>
+</body>
+</rml>

@@ -51,10 +51,11 @@
     <div class="puesto" id="puesto-11" mu-zone="equipment" mu-zone-index="11">
         <div class="caja" data-attr-kind="equipment11"><div class="pozo"></div><div class="luz"></div><div class="tono"></div><img class="espera" src="inventario-anillo.png"/><div class="borde"></div></div>
     </div>
-    <!-- The grid, 8 x 8 cells of 20: the game stands the items over it. -->
+    <!-- The grid, 8 x 8 cells of 20: the game stands the items over it. It can leave the grey of an item in cells that no
+         longer have one: they ask for `filled` too. -->
     <div class="pozo" id="bolsa"></div>
     <div id="grilla" mu-zone="grid">
-        <div class="lugar" data-for="item : cells"><div class="celda" data-attr-kind="item.mark"></div></div>
+        <div class="lugar" data-for="item : cells"><div class="celda" data-attr-kind="item.filled || item.mark != 'gris' ? item.mark : 'normal'"></div></div>
     </div>
     <div id="grilla-fin"></div>
     <!-- The repair, lit while a click repairs, and the shop, with a gold edge while it is open. The game does not offer

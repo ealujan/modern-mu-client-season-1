@@ -75,6 +75,8 @@ struct SiegeSkillView
     bool enough = false;
     float iconU = 0;
     float iconV = 0;
+    // The skill counted from 57: its cell in an atlas of 8 columns.
+    std::int32_t iconCell = 0;
     std::int32_t points = 0;
     std::int32_t cost = 0;
     // "normal" or "apretada".
@@ -157,6 +159,10 @@ struct SiegePanelView
     float dv = 0;
     // The actors in their order, then the hero.
     std::vector<SiegeDotView> dots;
+    // The hero's dot, and where the hero looks: degrees counterclockwise from the map's top, from 0 to 359.
+    std::int32_t heroLeft = 0;
+    std::int32_t heroTop = 0;
+    std::int32_t heroTurn = 0;
     std::vector<SiegeDotView> members;
     std::vector<SiegeMarkView> marks;
     std::optional<SiegeMarkView> inHand;

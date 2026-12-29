@@ -1,0 +1,72 @@
+/*
+ * The example skin's event notices: evento-cuenta.rml, the countdown on the Left canvas; evento-puntos.rml, the castles'
+ * points and time, and evento-tiempo.rml, the time and a war's outcome, on the Hud canvas. One dp is a reference unit.
+ * They are the plate of the centred notices (mensajes.rcss), and the outcome is a dialog. The documents take no input.
+ * The PNGs hold 4 pixels a dp.
+ */
+@font-face {
+    font-family: "BarraEjemplo";
+    src: "letra.ttf";
+    font-weight: normal;
+}
+@font-face {
+    font-family: "BarraEjemplo";
+    src: "letra-negrita.ttf";
+    font-weight: bold;
+}
+
+@spritesheet mensaje-placa { src: mensaje-placa.png; resolution: 4x; placa: 0px 0px 160px 48px; placa-medio: 8px 8px 32px 32px; }
+@spritesheet aviso-placa { src: aviso-placa.png; resolution: 4x; aviso: 0px 0px 496px 68px; aviso-medio: 224px 24px 48px 20px; }
+
+body {
+    width: 640dp;
+    height: 480dp;
+    pointer-events: none;
+    font-family: BarraEjemplo;
+    font-weight: normal;
+    font-size: 7.8dp;
+    color: #ece6d6;
+}
+
+div, img {
+    position: absolute;
+    display: block;
+}
+p { display: block; word-break: break-word; }
+
+/* The countdown, as a row of the messages, with a gold mark. */
+#cuenta { left: 0dp; top: 371dp; height: 15dp; padding: 0dp 27dp 0dp 9dp; decorator: ninepatch(placa, placa-medio) padding-box; image-color: #0c0d0f; }
+#cuenta .marca { left: 0dp; top: 2dp; width: 2dp; height: 11dp; background-color: #d9b062; }
+.cuenta-texto { position: relative; display: inline-block; height: 15dp; line-height: 15dp; font-size: 8.4dp; font-weight: bold; white-space: pre; color: #f0d38a; font-effect: shadow(0dp 0.6dp #000000d0); }
+
+/* A notice: its rows in the middle of a plate that goes to nothing at its sides. */
+.aviso { box-sizing: border-box; padding: 3dp 20dp 3dp 20dp; text-align: center; decorator: ninepatch(aviso, aviso-medio) padding-box; }
+.aviso p { font-effect: shadow(0dp 0.6dp #000000d0); }
+.linea { font-size: 8dp; line-height: 11dp; font-weight: bold; }
+.linea.rotulo { font-size: 7dp; line-height: 10dp; font-weight: normal; color: #a9a291; }
+.tiempo { font-size: 11dp; line-height: 14dp; font-weight: bold; white-space: pre; color: #f0d38a; }
+.tiempo[kind="poco"], .tiempo[kind="ultimo"] { color: #ff8a70; }
+
+/* The castles' ends where the original's does, so that it clears the bar, and grows up. */
+#castillo { left: 486dp; bottom: 92dp; width: 154dp; }
+#reloj { top: 347dp; width: 240dp; }
+
+/* The war's outcome, where the original has it. */
+#guerra { left: 200dp; top: 120dp; width: 240dp; height: 132dp; }
+.caja-panel { left: -10dp; top: -10dp; right: -10dp; bottom: -10dp; decorator: ninepatch(ventana, ventana-medio); }
+.caja-borde { left: 0dp; top: 0dp; right: 0dp; bottom: 0dp; decorator: ninepatch(borde, borde-medio); image-color: #d9b062; }
+#guerra-titulo { left: 12dp; top: 5dp; width: 216dp; height: 22dp; }
+#guerra-titulo p { text-align: center; font-size: 9dp; line-height: 10.5dp; font-weight: bold; color: #f0d38a; }
+#guerra-raya { left: 8dp; top: 29dp; width: 224dp; height: 1dp; image-color: #d9b062; }
+.bando { top: 37dp; width: 96dp; height: 13dp; line-height: 13dp; font-size: 8.4dp; font-weight: bold; text-align: center; }
+.puntos { top: 51dp; width: 96dp; height: 18dp; line-height: 18dp; font-size: 13dp; font-weight: bold; text-align: center; }
+#guerra .primero { left: 10dp; }
+#guerra .segundo { left: 134dp; }
+#versus { left: 106dp; top: 45dp; width: 28dp; height: 13dp; line-height: 13dp; font-size: 7.4dp; text-align: center; color: #a9a291; }
+.veredicto { top: 71dp; width: 104dp; height: 24dp; }
+.veredicto p { text-align: center; font-size: 7.6dp; line-height: 9.6dp; font-weight: bold; color: #d9b062; }
+.veredicto[kind="primero"] { left: 6dp; }
+.veredicto[kind="segundo"] { left: 130dp; }
+.veredicto[kind="empate"] { left: 12dp; width: 216dp; }
+#guerra-aceptar { left: 78dp; top: 102dp; }
+#guerra-clic { left: 0dp; top: 0dp; width: 84dp; height: 20dp; }

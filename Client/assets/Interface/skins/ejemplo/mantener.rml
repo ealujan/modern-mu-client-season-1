@@ -1,0 +1,18 @@
+<rml>
+<head>
+    <link type="text/rcss" href="opciones.rcss"/>
+</head>
+<body data-model="keepScreen">
+<!-- After an Aceptar that changed the screen: keep it, or back to the one before when the seconds run out. -->
+<div id="mantener">
+    <div class="panel"></div>
+    <div class="borde"></div>
+    <div class="titulo">Pantalla</div>
+    <img class="titulo-raya" src="raya.png"/>
+    <div id="pregunta"><p>¿Mantener esta resolución?</p></div>
+    <div id="cuenta"><p>{{'Vuelve a ' + keepBefore + ' en ' + keepSecondsLeft + ' s.'}}</p></div>
+    <div class="boton" id="boton-mantener" data-event-click="keep()"><div class="nombre"><p>Mantener</p></div></div>
+    <div class="boton" id="boton-volver" data-event-click="revert()"><div class="nombre"><p>Volver</p></div></div>
+</div>
+</body>
+</rml>

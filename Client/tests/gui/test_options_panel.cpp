@@ -1057,7 +1057,7 @@ TEST_F(OptionsPanelTest, ContractsFileListsTheModels)
     ASSERT_TRUE(damage.HasValue()) << damage.Error();
     const std::array<ModelContract, 58> models{{{m_model, OptionsActions},
                                                 {keepModel, KeepScreenActions},
-                                                {bar.Model(), {}},
+                                                {bar.Model(), {}, {}, BarContractNotes},
                                                 {inventory.Model(), {}, {}, InventoryContractNotes},
                                                 {gridNumbers.Model(), {}},
                                                 {shop.Model(), {}, {}, NpcShopContractNotes},
@@ -1088,7 +1088,11 @@ TEST_F(OptionsPanelTest, ContractsFileListsTheModels)
                                                  {},
                                                  "season1's document does not read `anotherServer`: the other-server "
                                                  "button is hidden while `serverState` says it is disabled."},
-                                                {login->notice->Model(), {}},
+                                                {login->notice->Model(),
+                                                 {},
+                                                 "`textNumber` is the number in `Text.bmd` of the notice's text, the "
+                                                 "first of two, for a skin's own words where the game's are empty. "
+                                                 "season1's document does not read it."},
                                                 {login->texts->Model(), {}},
                                                 {selection->bar->Model(), {}},
                                                 {selection->createBase->Model(), {}},
@@ -1114,7 +1118,7 @@ TEST_F(OptionsPanelTest, ContractsFileListsTheModels)
                                                 {crywolf.Model(), {}, {}, CrywolfContractNotes},
                                                 {damage.Value()->Model(), {}, {}, DamageContractNotes},
                                                 {cursor.Value()->Model(), {}, {}, CursorContractNotes},
-                                                {mapBanner.Value()->Model(), {}},
+                                                {mapBanner.Value()->Model(), {}, {}, MapBannerContractNotes},
                                                 {worldLabels.Value()->Model(), {}, {}, WorldLabelContractNotes}}};
 
     EXPECT_EQ(std::string(bytes->begin(), bytes->end()), ContractsText(models));

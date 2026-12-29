@@ -1,0 +1,98 @@
+/*
+ * The example skin's help boxes, all over caja-ayuda.rml: an item's (ayuda-objeto.rml), a skill's (ayuda-habilidad.rml),
+ * a set's (ayuda-conjunto.rml), and F1's and the letter portrait's (ayudas.rml). A box is a small window: the panel and
+ * the gold edge of the others, the name over the line that fades, and its lines in groups. One dp is a reference unit of
+ * the canvas the game draws it on. The game gives what each line says, its kind and what the box hangs from; the box is
+ * as wide as its letters and as tall as its lines, always less than the game's own and 17 (`height + 17`, the measure
+ * caja-ayuda.rml places it by). They take no click. The PNGs hold 4 pixels a dp.
+ */
+@font-face {
+    font-family: "BarraEjemplo";
+    src: "letra.ttf";
+    font-weight: normal;
+}
+@font-face {
+    font-family: "BarraEjemplo";
+    src: "letra-negrita.ttf";
+    font-weight: bold;
+}
+
+@spritesheet ventana { src: ventana.png; resolution: 4x; ventana: 0px 0px 192px 320px; ventana-medio: 56px 56px 80px 208px; }
+@spritesheet ventana-borde { src: ventana-borde.png; resolution: 4x; borde: 0px 0px 112px 240px; borde-medio: 16px 16px 80px 208px; }
+
+body {
+    width: 640dp;
+    height: 480dp;
+    pointer-events: none;
+    font-family: BarraEjemplo;
+    font-weight: normal;
+    font-size: 7dp;
+    color: #ece6d6;
+}
+
+div { display: block; }
+
+/* The four springs and what they hold. The transform moves nothing: without one, RmlUi leaves out a text that is off the
+   canvas. */
+.columna { position: absolute; left: 0dp; top: 0dp; width: 640dp; height: 480dp; display: flex; flex-direction: column; transform: translateX(0dp); }
+.fila { display: flex; flex: 0 0 auto; width: 640dp; }
+.resorte { flex: 1 1 auto; }
+.ventana { flex: 0 0 auto; display: none; }
+.columna .sobre { flex-grow: 0; }
+.arriba .sobre { flex-grow: 1; }
+.arriba .bajo { flex-grow: 0; }
+.lado .sobre { flex-grow: 1; }
+.lado .derecha { display: none; }
+.lado .ventana { display: block; }
+
+.caja { flex: 0 0 auto; position: relative; padding: 6dp 9dp 6dp 9dp; }
+/* A tooltip without a line, as the castle battle's of a skill without a name, has no box. */
+.caja.vacia { visibility: hidden; }
+.fondo { position: absolute; left: -10dp; top: -10dp; right: -10dp; bottom: -10dp; decorator: ninepatch(ventana, ventana-medio); }
+.filo { position: absolute; left: 0dp; top: 0dp; right: 0dp; bottom: 0dp; decorator: ninepatch(borde, borde-medio); image-color: #d9b062; }
+
+.renglon { position: relative; height: 9dp; line-height: 9dp; white-space: pre; }
+/* The name, over the line that fades. */
+.negrita { font-weight: bold; }
+.titulo { height: 12dp; line-height: 11dp; margin-bottom: 1.5dp; font-size: 8.5dp; font-weight: bold; }
+/* A set's options start right under its name, with no half line between. */
+.caja[fuente="conjunto"] .titulo { margin-bottom: 3dp; }
+.raya { position: absolute; left: 0dp; right: 0dp; bottom: -1dp; height: 1dp; decorator: image(raya.png fill); image-color: #d9b062; }
+
+/* What each kind says. */
+.renglon[kind="opcion"] { color: #8fb8ff; }
+.renglon[kind="falta"] { color: #ff705c; }
+.renglon[kind="dorado"] { color: #f5c451; }
+.renglon[kind="excelente"] { color: #5fe59a; }
+.renglon[kind="arcangel"] { color: #f58cf5; }
+.renglon[kind="apagado"] { color: #8f8a7d; }
+
+/* Those with a ground of their own, from edge to edge. */
+.renglon[kind="aviso"], .renglon[kind="nota"], .renglon[kind="tu-fila"], .renglon[kind="conjunto"] {
+    margin-left: -9dp;
+    margin-right: -9dp;
+    padding: 0dp 9dp;
+}
+.renglon[kind="aviso"] { color: #fff1ea; background-color: #8a231ad0; }
+.renglon[kind="nota"] { color: #eef1ff; background-color: #2b3f8fd0; }
+.renglon[kind="tu-fila"] { color: #fff6e0; background-color: #7a5614d0; }
+.renglon[kind="conjunto"] { color: #63f07c; decorator: horizontal-gradient(#3c3cc88c #3c3cc800); }
+/* A set's name at the top is where any other is; its wash reaches the box's edge behind it. */
+.renglon.arriba-de-todo[kind="conjunto"] { padding-top: 6dp; }
+.arriba-de-todo .raya { left: 9dp; right: 9dp; }
+
+/* The letter portrait's: a small one, that stays on the picture. */
+.caja[fuente="retrato"] { max-width: 88dp; padding: 3dp 6dp 3dp 6dp; }
+.caja[fuente="retrato"] .renglon { height: auto; line-height: 8dp; font-size: 6dp; text-align: center; white-space: normal; }
+
+/* F1's item help. */
+.tabla { position: absolute; }
+.centrado { text-align: center; }
+.cabeza, .cuerpo { display: flex; }
+.cabeza { align-items: flex-end; margin-top: 3dp; }
+.cabeza > div, .cuerpo > div { flex: 0 0 auto; width: 0dp; }
+.titulo-columna, .celda-ayuda { position: relative; width: 38dp; text-align: center; }
+.titulo-columna { margin-bottom: 2dp; line-height: 7dp; font-size: 6dp; font-weight: bold; color: #d9b062; }
+.celda-ayuda { height: 9dp; line-height: 9dp; white-space: pre; }
+.celda-ayuda[kind="falta"] { color: #ff705c; }
+.ancho { height: 0dp; }

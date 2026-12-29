@@ -1,0 +1,69 @@
+<rml>
+<head>
+    <link type="text/rcss" href="objetos.rcss"/>
+    <link type="text/rcss" href="castillo.rcss"/>
+    <link type="text/template" href="boton-ventana.rml"/>
+</head>
+<body data-model="castillo">
+<!-- The castle's hunting ground, by its `mode`: its owner's (`administrador`), who says if others enter and for how much,
+     a visitor's, with the price in green or red, and the ones that only enter or cannot. -->
+<div id="ventana" mu-zone="ventana">
+    <div id="panel"></div>
+    <div class="letra" id="titulo">{{title}}</div>
+    <div id="cerrar" mu-zone="cerrar"><img data-class-encima="closeHelpShown" src="cerrar.png"/></div>
+    <img id="raya" src="raya.png"/>
+    <div data-if="mode == 'administrador'">
+        <div class="flujo" id="caza-notas">
+            <div data-for="line : lines"><p class="destacado" data-if="line.slot == 'cabeza'">{{line.text}}</p></div>
+            <!-- One sentence, that the game gives in three lines. -->
+            <p>{{lines.size > 3 ? lines[1].text + ' ' + lines[2].text + ' ' + lines[3].text : ''}}</p>
+        </div>
+        <!-- The switch, and what is paid today. -->
+        <div id="permiso" mu-zone="casilla-clic">
+            <div id="permiso-casilla" mu-zone="casilla"><img data-if="!allowed" src="casilla.png"/><img data-if="allowed" src="casilla-marcada.png"/></div>
+            <div class="renglones" id="permiso-texto" data-class-si="allowed"><p>{{lines.size > 4 ? lines[4].text : ''}}</p></div>
+        </div>
+        <img id="tasa-moneda" src="inventario-moneda.png"/>
+        <div class="renglones" id="tasa"><p>{{fee}}</p></div>
+        <div class="corte" id="precio-corte"></div>
+        <!-- The new price, that `commitButton` sends. -->
+        <div class="renglones" id="precio-titulo"><p>{{lines.size > 5 ? lines[5].text : ''}}</p></div>
+        <div id="precio"><div class="letra">{{edited + ' ' + unit}}</div></div>
+    </div>
+    <div class="accion paso" id="menos" mu-zone="boton" mu-zone-index="10" data-if="mode == 'administrador'">
+        <div data-alias-button="minusButton"><template src="boton-ventana"/></div>
+        <div data-for="item : minusButton"><div class="signo" data-attr-over="item.over"><img src="castillo-menos.png"/></div></div>
+    </div>
+    <div class="accion paso" id="mas" mu-zone="boton" mu-zone-index="9" data-if="mode == 'administrador'">
+        <div data-alias-button="plusButton"><template src="boton-ventana"/></div>
+        <div data-for="item : plusButton"><div class="signo" data-attr-over="item.over"><img src="castillo-mas.png"/></div></div>
+    </div>
+    <div class="accion" id="fijar" mu-zone="boton" mu-zone-index="8" data-if="mode == 'administrador'">
+        <div data-alias-button="commitButton"><template src="boton-ventana"/></div>
+    </div>
+    <div class="flujo" id="precio-notas" data-if="mode == 'administrador'">
+        <p class="chico">{{lines.size > 7 ? lines[6].text + ' ' + lines[7].text : ''}}</p>
+        <div data-for="line : lines"><p class="chico" data-if="line.slot == 'paso'">{{line.text}}</p></div>
+    </div>
+    <!-- To enter, for who is not its owner: what it costs, and the game's words. -->
+    <img class="emblema" data-if="mode != 'administrador' && mode != ''" src="castillo-emblema.png"/>
+    <div id="pagar" data-if="mode == 'visitante'">
+        <div data-for="line : lines"><div class="cartel" data-if="line.slot == 'precio'" data-attr-kind="line.kind"><img src="inventario-moneda.png"/><p>{{line.text}}</p></div></div>
+    </div>
+    <div class="consejo" data-if="mode == 'visitante' || mode == 'simple'" data-class-con-precio="mode == 'visitante'">
+        <div data-for="line : lines"><p data-if="line.slot == 'entrada-1' || line.slot == 'entrada-2'">{{line.text}}</p></div>
+    </div>
+    <div class="consejo" data-if="mode == 'cerrada'">
+        <p class="destacado">{{lines.size > 0 ? lines[0].text : ''}}</p>
+        <p>{{lines.size > 2 ? lines[1].text + ' ' + lines[2].text : ''}}</p>
+        <p>{{lines.size > 3 ? lines[3].text : ''}}</p>
+    </div>
+    <div class="accion principal al-pie" mu-zone="boton" mu-zone-index="11" data-if="mode != ''">
+        <div data-for="item : enterButton"><div class="luz" data-attr-kind="item.kind" data-attr-over="item.over"></div></div>
+        <div data-alias-button="enterButton"><template src="boton-ventana"/></div>
+    </div>
+    <div id="borde"></div>
+    <div class="ayuda al-final" id="ayuda-cerrar" data-if="closeHelpShown"><div>{{closeHelpText}}</div></div>
+</div>
+</body>
+</rml>

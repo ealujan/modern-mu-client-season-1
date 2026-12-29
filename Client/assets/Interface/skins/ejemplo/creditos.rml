@@ -1,0 +1,30 @@
+<rml>
+<head>
+    <link type="text/rcss" href="portada.rcss"/>
+</head>
+<!-- The credits, on the center canvas: the screen dark, the game's pictures, which come and go, and over them who did what. -->
+<body data-model="credits">
+<mu-img shape="ui-image screen" canvas="stretch" mode="alpha" tint="0 0 0 1" style="left: 0dp; top: 0dp; width: 1dp; height: 1dp;"/>
+<mu-img class="estampa" mode="alpha" style="left: 0dp;" data-attr-src="'Data/Interface/im' + (illustration + 1) + '_1.jpg'"
+        data-attr-shape="'ui-image scale ' + scaleX + ' ' + scaleY" data-attr-tint="'1 1 1 ' + illustrationOpacity"/>
+<mu-img class="estampa" mode="alpha" style="left: 400dp;" data-attr-src="'Data/Interface/im' + (illustration + 1) + '_2.jpg'"
+        data-attr-shape="'ui-image scale ' + scaleX + ' ' + scaleY" data-attr-tint="'1 1 1 ' + illustrationOpacity"/>
+<mu-img id="creditos-logo" src="Data/Interface/cr_mu_lo.tga" mode="alpha"
+        data-attr-shape="'ui-image scale ' + scaleX + ' ' + scaleY"/>
+<div class="creditos-linea que" data-style-top="(0 * scaleY) + 'dp'" data-style-width="(800 * scaleX) + 'dp'"
+     data-style-height="(42 * scaleY) + 'dp'"><p>{{title}}</p></div>
+<div class="creditos-linea" data-style-top="(42 * scaleY) + 'dp'" data-style-width="(800 * scaleX) + 'dp'"
+     data-style-height="(42 * scaleY) + 'dp'"><p>{{role}}</p></div>
+<div class="creditos-linea quienes" data-style-top="(84 * scaleY) + 'dp'" data-style-width="(800 * scaleX) + 'dp'"
+     data-style-height="(42 * scaleY) + 'dp'"><div class="quien" data-for="item : names"><p>{{item.text}}</p></div></div>
+<mu-img class="cortina" style="top: 0dp;" mode="alpha" data-attr-shape="'ui-image scale ' + scaleX + ' ' + scaleY"
+        data-attr-tint="'0 0 0 ' + bar0Opacity"/>
+<mu-img class="cortina" style="top: 42dp;" mode="alpha" data-attr-shape="'ui-image scale ' + scaleX + ' ' + scaleY"
+        data-attr-tint="'0 0 0 ' + bar1Opacity"/>
+<mu-img class="cortina" style="top: 84dp;" mode="alpha" data-attr-shape="'ui-image scale ' + scaleX + ' ' + scaleY"
+        data-attr-tint="'0 0 0 ' + bar2Opacity"/>
+<div class="boton creditos-cerrar" mu-zone="close" data-attr-state="closeState" data-style-left="(800 * scaleX - 134) + 'dp'" data-style-top="(569.5 * scaleY - 16) + 'dp'">
+    <div class="nombre"><p>{{closeLabel == '' ? 'Cerrar' : closeLabel}}</p></div>
+</div>
+</body>
+</rml>

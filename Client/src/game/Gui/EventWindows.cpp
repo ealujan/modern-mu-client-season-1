@@ -45,6 +45,7 @@ template <typename Item, typename Visit> void EachRowField(Item& shown, const Ev
     visit("text", shown.text, view.text);
     visit("columns", shown.columns, view.columns);
     visit("kind", shown.kind, view.kind);
+    visit("open", shown.open, view.open);
 }
 
 constexpr auto EachRow = [](auto& item, const EventRowItem& other, auto& visit) { EachRowField(item, other, visit); };
@@ -93,7 +94,8 @@ EventFields FieldsOf(const EventNpcView& view)
         fields.rows.push_back(
             EventRowItem{.text = text.text,
                          .columns = text.boxed ? std::format("{} {}", text.column, text.width) : std::string(),
-                         .kind = row.kind});
+                         .kind = row.kind,
+                         .open = row.open});
     }
     fields.story = view.story;
     return fields;

@@ -198,8 +198,12 @@ MapBannerView FillTheMapBanner(MapBanner& banner, std::uint32_t now, const Kerne
     if (banner.state == MapBannerState::Off)
         return {};
     const MapBannerQuad at = MapBannerQuadOf(panels.WorldWidth(), Render::RatioX(screen), Render::RatioY(screen));
-    return MapBannerView{
-        .shown = true, .image = DataPathOf(banner.image), .opacity = banner.alpha, .left = at.x, .top = at.y};
+    return MapBannerView{.shown = true,
+                         .image = DataPathOf(banner.image),
+                         .name = {},
+                         .opacity = banner.alpha,
+                         .left = at.x,
+                         .top = at.y};
 }
 
 MapBannerQuad MapBannerQuadOf(std::int32_t worldWidth, float rx, float ry)

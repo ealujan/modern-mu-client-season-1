@@ -1,0 +1,20 @@
+<rml>
+<head>
+    <link type="text/rcss" href="dialogo.rcss"/>
+</head>
+<body data-model="dialogs">
+<!-- The Esc menu: the game's five buttons in one window, in its order. The last one, which closes it, is apart. -->
+<div data-if="dialogOpen" id="menu">
+    <div class="panel"></div>
+    <div class="borde"></div>
+    <div id="menu-raya"></div>
+    <div class="fila" data-for="button, i : dialogButtons" data-attr-state="button.state"
+         data-style-top="(12 + 27 * i + (i == 4 ? 11 : 0)) + 'dp'">
+        <div class="boton" style="left: 0dp; top: 0dp; width: 156dp; height: 22dp;" data-attr-state="button.state"></div>
+        <div class="nombre"><p>{{dialogRows[i].text}}</p></div>
+        <div class="luz" mu-zone="fila" data-attr-mu-zone-index="i"></div>
+        <div class="clic" mu-zone="fila-clic" data-attr-mu-zone-index="i"></div>
+    </div>
+</div>
+</body>
+</rml>

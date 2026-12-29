@@ -1,0 +1,47 @@
+/*
+ * The example skin's personal shops (tienda-personal.rml), over objetos.rcss: the player's own, with its state, its name
+ * and the two buttons that open and close it, and another player's (`ajena`). The cells are at the height of rows of the
+ * inventory's, and the two buttons at the height of its two.
+ */
+@spritesheet hueco { src: hueco.png; resolution: 4x; hueco: 0px 0px 768px 48px; hueco-medio: 16px 16px 736px 16px; }
+
+/* The own shop's state: grey while it is being prepared, green while it is open. */
+#estado { left: 9dp; top: 31dp; width: 172dp; height: 17dp; border-radius: 3dp; background-color: #1c1d22; display: flex; align-items: center; justify-content: center; }
+#estado img { position: static; flex: 0 0 auto; width: 9dp; height: 9dp; margin-right: 4dp; image-color: #7f7869; }
+#estado div { position: static; line-height: 10dp; font-weight: bold; white-space: nowrap; color: #a9a291; }
+#estado.abierta { background-color: #1d4424; }
+#estado.abierta img { image-color: #7fdc7c; }
+#estado.abierta div { color: #b9f2b0; }
+
+/* The shop's name, in one line or two. The own one is a field, which a click opens; another's, a sign. */
+#nombre { left: 9dp; top: 52dp; width: 172dp; height: 29dp; }
+.ajena #nombre { top: 36dp; height: 42dp; }
+#nombre-fondo { left: 0dp; top: 0dp; width: 172dp; height: 29dp; decorator: ninepatch(hueco, hueco-medio); }
+.ajena #nombre-fondo { height: 42dp; border-radius: 3dp; background-color: #1c1d22; decorator: none; }
+#nombre-texto { left: 7dp; top: 0dp; width: 158dp; height: 100%; }
+#nombre-texto p { font-size: 8.4dp; line-height: 9.6dp; font-weight: bold; text-align: center; color: #f0d38a; }
+
+#bolsa { left: 9dp; top: 87dp; width: 172dp; height: 92dp; }
+#grilla, #grilla-fin { left: 15dp; top: 93dp; width: 160dp; height: 80dp; }
+
+/* The price of the item under the mouse, as large as the inventory's zen. */
+.moneda { top: 185dp; }
+.zen, .monto { top: 183dp; }
+.monto.falta { font-size: 7dp; color: #f07a62; }
+#precio-pista { left: 58dp; top: 183dp; width: 119dp; height: 15dp; line-height: 15dp; font-size: 6.4dp; text-align: right; color: #7f7869; }
+
+/* The game's warning: what it is about, its lines and the two that the shop's rules are. */
+#aviso { left: 9dp; top: 209dp; width: 172dp; box-sizing: border-box; padding: 7dp 8dp 8dp 8dp; border-radius: 3dp; background-color: #1c1d22; }
+#aviso .linea, #aviso p { position: static; display: block; }
+#aviso p { word-break: break-word; font-size: 7dp; line-height: 10dp; color: #cfc7b2; }
+#aviso .cuidado { font-size: 7.6dp; font-weight: bold; margin-bottom: 3dp; }
+#aviso .regla { margin-top: 3dp; }
+#aviso .regla p { color: #f0907e; }
+
+/* To open the shop, or to put its changes, and to close it. */
+#abrir, #cerrar { top: 365dp; }
+#abrir { left: 9dp; }
+#cerrar { left: 97dp; }
+#pie-raya { top: 393dp; }
+#pie { left: 13dp; top: 396dp; width: 164dp; height: 32dp; }
+#pie p { font-size: 6.6dp; line-height: 9.5dp; text-align: center; color: #a9a291; }

@@ -631,6 +631,17 @@ INSTANTIATE_TEST_SUITE_P(
         UiImageOn("UiImageAt1024x768", Xga), UiImageOn("UiImageAt1920x1080", FullHd)),
     [](const ::testing::TestParamInfo<ImageCase>& instance) { return instance.param.name; });
 
+// A skin's animation grows a rotated picture with `mu-grow`, which is no change of its box: no layout each frame.
+TEST_F(Season1ElementsTest, ARotatedImageGrowsAboutItsCenter)
+{
+    ASSERT_TRUE(
+        Draw(FullHd, std::format(R"(<mu-img src="{}" shape="rotated 30" style="{} mu-grow: 2.5;"/>)", Stone, Place)));
+
+    Render::SpriteBatch batch = BatchOn(CenterOf(FullHd));
+    batch.RotatedQuad({}, PlaceX, PlaceY, PlaceWidth * 2.5f, PlaceHeight * 2.5f, 30.0f);
+    EXPECT_EQ(Drawn(m_list), FromTheTop(batch));
+}
+
 TEST_F(Season1ElementsTest, MuImageDrawsOnTheCanvasItNames)
 {
     ASSERT_TRUE(Draw(FullHd, std::format(R"(<mu-img src="{}" canvas="left" style="{}"/>)", Stone, Place)));
@@ -748,6 +759,35 @@ TEST_F(Season1ElementsTest, TheDotsAreTheQuadsOfAsManyRects)
     EXPECT_EQ(Exactly(Drawn(m_list)), Exactly(YUpNegated(batch)));
     EXPECT_EQ(StraightColorsOf(batch), ColorsOf(m_list));
     EXPECT_EQ(m_list.Commands().size(), 1u);
+}
+
+// With `src`, each point is that art in its colour, still in one command: a skin's dots need not be squares.
+TEST_F(Season1ElementsTest, TheDotsWithArtAreAsManyImages)
+{
+    ASSERT_TRUE(Draw(FullHd, std::format(R"(<mu-dots src="{}" mode="alpha" size="5 4" colors="1 0 0 1 0 1 0 0.5" )"
+                                         R"(points="0 0 0 1 7 2 1 0.5" style="{}"/>)",
+                                         Stone, Place)));
+
+    Render::SpriteBatch batch = BatchOn(CenterOf(FullHd));
+    batch.SetBlend(Render::BlendMode::Alpha);
+    batch.SetColor({1.0f, 0.0f, 0.0f, 1.0f});
+    batch.Quad(Render::ScaledQuad({}, PlaceX, PlaceY, 5.0f, 4.0f));
+    batch.SetColor({0.0f, 1.0f, 0.0f, 0.25f});
+    batch.Quad(Render::ScaledQuad({}, PlaceX + 7.0f, PlaceY + 2.0f, 5.0f, 4.0f));
+    EXPECT_EQ(Exactly(Drawn(m_list)), Exactly(YUpNegated(batch)));
+    EXPECT_EQ(StraightColorsOf(batch), ColorsOf(m_list));
+    ASSERT_EQ(m_list.Commands().size(), 1u);
+    EXPECT_TRUE(m_list.Commands().front().texture.has_value());
+}
+
+// As a mu-img's: art that did not load is not drawn as plain rectangles.
+TEST_F(Season1ElementsTest, TheDotsOfArtThatDidNotLoadAreNotDrawn)
+{
+    ASSERT_TRUE(Draw(FullHd, std::format(R"(<mu-dots src="no-esta.png" size="5 4" colors="1 0 0 1" )"
+                                         R"(points="0 0 0 1" style="{}"/>)",
+                                         Place)));
+
+    EXPECT_TRUE(m_list.Commands().empty());
 }
 
 TEST_F(Season1ElementsTest, AnUnknownModeIsLoggedOnceAndDrawnPremultiplied)

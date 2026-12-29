@@ -1,0 +1,86 @@
+<rml>
+<head>
+    <link type="text/rcss" href="asedio-batalla.rcss"/>
+</head>
+<body data-model="asedio">
+<!-- A dot's colour is its kind's number in `colors`: neutral, amigo, enemigo, npc, heroe, miembro, miembro-1, miembro-2
+     and miembro-sin-color. The panel is as see-through as its percent says, and an order placed on the map is not. -->
+<div data-if="panelShown" data-style-left="x + 'dp'" data-style-top="y + 'dp'">
+    <div class="zona-panel" mu-zone="panel" data-class-solo="!commander"></div>
+    <div data-style-opacity="percent > 100 ? 1 : percent / 100">
+        <div class="mapa-fondo"></div>
+        <div id="opacidad" mu-zone="opacidad">Opacidad<div class="nivel">{{percent}} %</div></div>
+        <div id="zoom" mu-zone="zoom">
+            <div class="boton"></div>
+            <div class="zoom-raya"></div>
+            <div class="zoom-palo" data-if="zoom != 1"></div>
+        </div>
+    </div>
+    <div id="opacidad-clic" mu-zone="opacidad-clic"></div>
+    <div class="mapa" mu-zone="mapa">
+        <!-- The field from straight above, from the game's own ground and objects (mapa-asedio.py). From near, half of it
+             fills the place: a picture with twice the detail. -->
+        <mu-img class="mapa-dibujo" data-attr-src="zoom == 1 ? 'asedio-mapa-cerca.png' : 'asedio-mapa.png'"
+                data-attr-uv="mapUv" data-attr-tint="panelTint"/>
+        <!-- Who is on it (puntos.py): beads, the guild's inside a ring, and over them the hero's medallion, whose arrow
+             and light look where the hero does. That is why the hero's own bead has no alpha. -->
+        <div class="quienes">
+            <mu-dots class="cuentas" src="asedio-punto.png" size="5 5" data-attr-points="dotPoints"
+                     colors="0.72 0.7 0.64 1  0.42 0.85 0.45 1  0.94 0.3 0.24 1  0.78 0.5 1 1  1 0.83 0.42 0  0.42 0.85 0.45 1  0.35 0.82 0.88 1  1 0.62 0.25 1  1 1 1 1"/>
+            <mu-dots class="cuentas del-clan" src="asedio-punto-clan.png" size="7 7" data-attr-points="memberPoints"
+                     colors="0.72 0.7 0.64 1  0.42 0.85 0.45 1  0.94 0.3 0.24 1  0.78 0.5 1 1  1 0.83 0.42 1  0.42 0.85 0.45 1  0.35 0.82 0.88 1  1 0.62 0.25 1  1 1 1 1"/>
+            <div id="heroe" data-style-left="heroLeft + 'dp'" data-style-top="heroTop + 'dp'">
+                <mu-img class="onda" src="asedio-heroe-onda.png" shape="rotated 0"/>
+                <mu-img class="medalla" src="asedio-heroe.png"/>
+                <mu-img class="rumbo" src="asedio-heroe-rumbo.png" data-attr-shape="'rotated ' + heroTurn"/>
+            </div>
+        </div>
+        <!-- The order in the hand and the ones placed. Their pictures are the skin's (asedio-ordenes.png), and their
+             tint, the game's: a new one flashes red. -->
+        <div data-for="hand : hands" data-style-opacity="percent > 100 ? 1 : percent / 100">
+            <div class="marca" data-style-left="hand.left + 'dp'" data-style-top="hand.top + 'dp'">
+                <mu-img src="asedio-ordenes.png" rect="0 0 48 48" data-attr-tint="hand.tint"
+                        data-attr-cell="(hand.art == 'Data/Interface/i_attack.tga' ? 0 : (hand.art == 'Data/Interface/i_defense.tga' ? 1 : 2)) + ' 3 48 48'"/>
+                <div class="marca-numero">{{hand.number}}</div>
+            </div>
+        </div>
+        <div data-for="mark : marks">
+            <div class="marca" data-style-left="mark.left + 'dp'" data-style-top="mark.top + 'dp'">
+                <mu-img src="asedio-ordenes.png" rect="0 0 48 48" data-attr-tint="mark.tint"
+                        data-attr-cell="(mark.art == 'Data/Interface/i_attack.tga' ? 0 : (mark.art == 'Data/Interface/i_defense.tga' ? 1 : 2)) + ' 3 48 48'"/>
+                <div class="marca-numero">{{mark.number}}</div>
+            </div>
+        </div>
+    </div>
+    <!-- The commander's seven orders, and the menu beside the one that is chosen: the last two open higher. -->
+    <div data-if="commander">
+        <div data-for="row : rows">
+            <div>
+                <div class="orden-fila" mu-zone="fila" data-attr-mu-zone-index="it_index" data-style-top="(43 + it_index * 18) + 'dp'"
+                     data-style-opacity="percent > 100 ? 1 : percent / 100">
+                    <div class="boton" data-class-elegida="row.chosen">
+                        <div class="elegido" data-if="row.chosen"></div>
+                        <div class="nombre"><div>{{row.number}}</div></div>
+                    </div>
+                </div>
+                <div class="orden-menu" data-if="row.chosen &amp;&amp; menuShown" data-style-opacity="percent > 100 ? 1 : percent / 100"
+                     data-style-top="(43 + it_index * 18 - (it_index > 4 ? (it_index - 4) * 18 : 0)) + 'dp'">
+                    <div class="orden" command="0" mu-zone="orden" mu-zone-index="0">
+                        <div class="boton" data-class-encima="menuLit0"></div>
+                        <mu-img src="asedio-ordenes.png" rect="0 0 48 48" cell="0 3 48 48" data-attr-tint="panelTint"/>
+                    </div>
+                    <div class="orden" command="1" mu-zone="orden" mu-zone-index="1">
+                        <div class="boton" data-class-encima="menuLit1"></div>
+                        <mu-img src="asedio-ordenes.png" rect="0 0 48 48" cell="1 3 48 48" data-attr-tint="panelTint"/>
+                    </div>
+                    <div class="orden" command="2" mu-zone="orden" mu-zone-index="2">
+                        <div class="boton" data-class-encima="menuLit2"></div>
+                        <mu-img src="asedio-ordenes.png" rect="0 0 48 48" cell="2 3 48 48" data-attr-tint="panelTint"/>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+</body>
+</rml>

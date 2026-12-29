@@ -10,6 +10,7 @@
 #include "Kernel/ActorState.h"
 #include "Kernel/GameContext.h"
 #include "Kernel/WorldState.h"
+#include "Math/Angles.h"
 #include "Math/Ftol.h"
 #include "Math/RoundedMath.h"
 #include "Models/LogicalAccess.h"
@@ -22,6 +23,7 @@
 
 #include <algorithm>
 #include <array>
+#include <cmath>
 #include <cstddef>
 #include <cstdint>
 #include <optional>
@@ -90,6 +92,15 @@ std::int32_t TopOf(const SiegePanelState& panel, std::int32_t cellY)
     return (256 - cellY) / panel.page - panel.offsetY;
 }
 
+// The game's angles start at the map's bottom and grow to its right. One that is not a number looks to the top.
+std::int32_t TurnOnTheMap(float angle)
+{
+    if (!std::isfinite(angle))
+        return 0;
+    const double turn = std::fmod(static_cast<double>(angle) + Math::HalfTurnAsDouble, Math::FullTurnAsDouble);
+    return static_cast<std::int32_t>(std::lround(turn < 0.0 ? turn + Math::FullTurnAsDouble : turn)) % Math::FullTurn;
+}
+
 // 0x40f850: each actor's accesses happen even if its point ends outside the rectangle.
 void FillTheActorDots(Ui::GameHudContext& context, const SiegePanelState& panel, std::uint8_t kind, std::uint32_t side,
                       std::vector<SiegeDotView>& dots)
@@ -132,7 +143,10 @@ Core::Expected<void, std::string> FillTheMap(Ui::GameHudContext& context, SiegeP
     view.v = static_cast<float>(panel.offsetY) / scale;
     view.du = view.dv = static_cast<float>(panel.page) * 0.5f;
     FillTheActorDots(context, panel, kind, SideOf(hero.flags78, panel.offsetY), view.dots);
-    view.dots.push_back({.left = heroX - panel.offsetX, .top = heroY - panel.offsetY, .kind = "heroe"});
+    view.heroLeft = heroX - panel.offsetX;
+    view.heroTop = heroY - panel.offsetY;
+    view.heroTurn = TurnOnTheMap(hero.angles.z);
+    view.dots.push_back({.left = view.heroLeft, .top = view.heroTop, .kind = "heroe"});
     // 0x410261..0x410274: _ftol returns the low dword of an int64, also the 0 of NaN (Q-C186).
     constexpr double PercentScale = 100.0;
     const auto percentage = Math::OriginalFtolLow(static_cast<double>(panel.alpha) * PercentScale);

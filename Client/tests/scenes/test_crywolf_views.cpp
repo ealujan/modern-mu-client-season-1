@@ -203,6 +203,7 @@ TEST_F(CrywolfViewsTest, TheAltarsPickTheirKindByTheirByte)
     ASSERT_TRUE(shown.has_value());
     EXPECT_EQ(shown->altars, (std::array<std::string, 5>{"contratado-1", "contratado-2", "contratado", "altar-1", ""}));
     EXPECT_TRUE(shown->counted);
+    EXPECT_EQ(shown->monsters, 2);
 }
 
 // The Balgass bar with 0x723a3d at 1: the decoration drops by 1 (98 + 0x723a40) down to 21; once down, 1949 and the
@@ -514,6 +515,7 @@ TEST_F(CrywolfViewsTest, TheNoticeShowsTheOk)
     Enter(CrywolfMap, 3);
     Ui().byte723a44 = 2;
     Ui().contractLines[0][0] = 'a';
+    Ui().contractText = 2002;
     mouse = {0x121, 0x100};
     world->Hud().dcFont = FontKind::BigBold;
     paint = {.color = {0.5f, 0.25f, 0.75f, 1.0f}, .blend = BlendMode::Alpha};
@@ -522,6 +524,7 @@ TEST_F(CrywolfViewsTest, TheNoticeShowsTheOk)
     EXPECT_EQ(contract->kind, "aviso");
     EXPECT_EQ(contract->buttons[0], "normal");
     EXPECT_EQ(contract->lines[0], "a");
+    EXPECT_EQ(contract->textNumber, 2002);
     EXPECT_EQ(contract->lineTops[0], 0xef);
     EXPECT_EQ(contract->font, FontKind::BigBold);
     EXPECT_EQ(contract->tint, "0.5 0.25 0.75 1");

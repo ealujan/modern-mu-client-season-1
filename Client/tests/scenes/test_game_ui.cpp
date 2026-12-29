@@ -25,6 +25,7 @@
 #include "Player/ItemSetState.h"
 #include "Kernel/OwnInventory.h"
 #include "Session/RuntimeStates.h"
+#include "Kernel/WindowLayouts.h"
 #include "Kernel/WorldState.h"
 #include "Ui/ChatInput.h"
 #include "Ui/ChatLog.h"
@@ -58,6 +59,7 @@
 #include <memory>
 #include <span>
 #include <string>
+#include <optional>
 #include <string_view>
 #include <tuple>
 #include <utility>
@@ -869,6 +871,35 @@ TEST(GameUiTest, TheRavenOrdersAskTheBarsZonesByTheirColumn)
     EXPECT_EQ(tested->world.Actors()[0].skillIndex, 0x7a);
     EXPECT_EQ(tested->Ui().skillTooltipX, 0x140 + 0x10);
     EXPECT_EQ(tested->Ui().skillTooltipY, 0x14a);
+}
+
+// A skin that moves the list's cells moves their tooltips: each hangs from the middle of its cell's top.
+TEST(GameUiTest, TheTooltipHangsFromTheCellTheDocumentsPut)
+{
+    for (const std::string_view zone : {"skillList", "ravenOrder"})
+    {
+        SCOPED_TRACE(zone);
+        auto tested = std::make_unique<SteppingUi>();
+        const auto skills = SkillsHiding({});
+        tested->skills = &skills;
+        tested->world.Actors()[0].darkSpirit.emplace();
+        auto& own = tested->world.OwnCharacter();
+        own.byte6a = 1;
+        own.SetSkillAt(2, 5);
+        tested->Ui().skillListOpen = 1;
+        Client::Hud::BarPorts moved = OnlyZone(zone, 2);
+        moved.box = [zone](std::string_view asked, int index) -> std::optional<Client::Kernel::LayoutBox>
+        {
+            if (asked != zone || index != 2)
+                return std::nullopt;
+            return Client::Kernel::LayoutBox{.left = 418, .top = 278, .width = 32, .height = 42};
+        };
+        tested->ports = &moved;
+        ASSERT_TRUE(tested->Step(0, 0).HasValue());
+        EXPECT_EQ(tested->Ui().skillTooltip, zone == "skillList" ? 2 : 0x7a);
+        EXPECT_EQ(tested->Ui().skillTooltipX, 418 + 0x10);
+        EXPECT_EQ(tested->Ui().skillTooltipY, 278);
+    }
 }
 
 // 0x5a2b47..0x5a32dd: the quick slots ask for their zone by their index.

@@ -45,6 +45,7 @@ struct SiegeFields
     bool skillShown = false;
     bool enough = false;
     std::string iconUv{"0 0 0 0"};
+    int iconCell = 0;
     int points = 0;
     int cost = 0;
     std::string up;
@@ -99,6 +100,9 @@ struct SiegePanelFields
     std::string mapUv{"0 0 0 0"};
     int percent = 100;
     std::string dotPoints;
+    int heroLeft = 0;
+    int heroTop = 0;
+    int heroTurn = 0;
     std::string memberPoints;
     std::vector<SiegeMarkItem> hands;
     std::vector<SiegeMarkItem> marks;

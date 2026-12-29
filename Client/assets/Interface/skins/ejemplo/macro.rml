@@ -1,0 +1,12 @@
+<rml>
+<head>
+    <link type="text/rcss" href="avisos-heroe.rcss"/>
+</head>
+<!-- The macro's wait: its words and a thin gold bar that runs out, centred in the world where the game puts them. -->
+<body data-model="heroNotices">
+<div class="macro" data-if="macroShown" data-style-left="(macroGaugeLeft - 40) + 'dp'" data-style-top="(macroGaugeTop - 12) + 'dp'">
+    <div class="macro-texto">Macro Time</div>
+    <div class="macro-canal"><div class="macro-relleno" data-style-width="macroFill + 'dp'"></div></div>
+</div>
+</body>
+</rml>
