@@ -94,6 +94,7 @@ Algunas ventanas son **una familia**: varios `.rml` que el juego abre juntos.
 | `login`, `servers`, `loginBar`, `credits`, `menu`, `notice`, `loginTexts` | `entrada`, `servidores`, `barra-entrada`, `creditos`, `menu`, `aviso`, `entrada-textos` | la pantalla de entrada: una familia cada uno, en ese orden |
 | `selection`, `createBase`, `create`, `balloons` | `seleccion`, `crear-fondo`, `crear`, `globos-seleccion` | la elección de personaje: una familia cada uno, en ese orden |
 | `loading`, `worldLoading` | `cargando`, `cargando-mundo` | las pantallas de carga: una familia cada uno, en ese orden |
+| `siege` | `asedio-arma`, `asedio-puerta`, `asedio-minimapa`, `asedio-habilidad`, `asedio-habilidad-ayuda`, `asedio-reloj`, `asedio-interruptores` | el asedio del castillo: la catapulta, la palanca de la puerta, el minimapa, la habilidad de la batalla con su ayuda, el reloj y quién tiene los interruptores |
 | `cursor` | `cursor` | el cursor del mouse, en la entrada, la elección de personaje y el juego: trece tipos (atacar, recoger, hablar…). El ejemplo tiene un dibujo para cada uno en `cursor.png` |
 | `mapBanner` | `cartel-del-mapa` | el cartel con el nombre del mapa al que entraste |
 | `damage` | `danio` | los números de daño sobre el mundo |

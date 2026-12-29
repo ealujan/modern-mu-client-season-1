@@ -83,6 +83,7 @@ template <typename Visit> void EachHudField(SiegeFields& shown, const SiegeField
     visit("skillShown", shown.skillShown, view.skillShown);
     visit("enough", shown.enough, view.enough);
     visit("iconUv", shown.iconUv, view.iconUv);
+    visit("iconCell", shown.iconCell, view.iconCell);
     visit("points", shown.points, view.points);
     visit("cost", shown.cost, view.cost);
     visit("up", shown.up, view.up);
@@ -197,6 +198,7 @@ void TakeTheSkill(SiegeFields& fields, const CastleSiege::SiegeSkillView& view)
     fields.skillShown = view.shown;
     fields.enough = view.enough;
     fields.iconUv = std::format("{} {} {} {}", view.iconU, view.iconV, IconWidth, IconHeight);
+    fields.iconCell = view.iconCell;
     fields.points = view.points;
     fields.cost = view.cost;
     fields.up = view.up;

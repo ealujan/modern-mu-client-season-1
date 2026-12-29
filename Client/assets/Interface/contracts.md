@@ -2272,6 +2272,7 @@ Notes:
 | `skillShown` | bool |
 | `enough` | bool |
 | `iconUv` | string |
+| `iconCell` | int |
 | `points` | int |
 | `cost` | int |
 | `up` | string |
@@ -2340,7 +2341,8 @@ Notes:
   its first choice, and all of it in a mode without choices, goes out with it.
 - `opened` is the gate's door and `lit` says the mouse is on its action.
 - `enough` says the hero has the skill's points; `up` and `down` are `normal` or `apretada`, or empty for no
-  arrows. `iconUv` is the skill's art in its atlas, as `uv` of `mu-img` takes it.
+  arrows. `iconUv` is the skill's art in its atlas, as `uv` of `mu-img` takes it, and `iconCell` its cell in an
+  atlas of 8 columns that starts at the skill 57, for a skin with its own.
 - The clock's `clockX` and `clockY` are where the server's clock stands, and `dot` its blinking colon.
 - Zones: the weapon's `ventana`, `arma` (0 to 3, each choice's box, the big one last), `accion`, `accion-clic`
   (what the game clicks) and `cerrar`; the gate's `ventana`, `accion`, `accion-clic` (what lights it and the

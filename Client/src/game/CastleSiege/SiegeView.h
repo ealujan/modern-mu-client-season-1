@@ -75,6 +75,8 @@ struct SiegeSkillView
     bool enough = false;
     float iconU = 0;
     float iconV = 0;
+    // The skill counted from 57: its cell in an atlas of 8 columns.
+    std::int32_t iconCell = 0;
     std::int32_t points = 0;
     std::int32_t cost = 0;
     // "normal" or "apretada".
