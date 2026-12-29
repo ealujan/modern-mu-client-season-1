@@ -68,7 +68,8 @@
 #dinero { left: 9dp; }
 #aceptar { left: 97dp; }
 #aceptar .boton-luz.listo { decorator: ninepatch(cumplir, cumplir-medio); }
-#aceptar .boton-luz.listo.encima { image-color: #fff4d8; }
+#aceptar .boton-luz.listo.encima, #aceptar .boton-luz.abierto.encima { image-color: #fff4d8; }
+#aceptar .boton-nombre.prendido.encima { color: #fffaf0; }
 #aceptar .boton-nombre.listo { color: #1a1408; }
 #aceptar .boton-nombre.listo img { image-color: #1a1408; }
 

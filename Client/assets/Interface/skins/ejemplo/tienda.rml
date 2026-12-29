@@ -47,7 +47,7 @@
     <div class="letra monto" id="precio" data-if="repairs" data-attr-kind="priceKind">{{price}}</div>
     <!-- The skin's words: the two buttons only say what can be done, and the game does not say how. -->
     <div class="corte" id="pie-raya" data-if="!repairs"></div>
-    <div class="renglones" id="pie" data-if="!repairs"><p>Clic en un objeto para comprarlo.<br/>Para vender uno tuyo, soltalo acá.</p></div>
+    <div class="renglones" id="pie" data-if="!repairs"><p>Clic en un objeto para comprarlo.<br/>Para vender uno tuyo, soltalo en las casillas.</p></div>
     <div id="borde"></div>
 </div>
 </body>
