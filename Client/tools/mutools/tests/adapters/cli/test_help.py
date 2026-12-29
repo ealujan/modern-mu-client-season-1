@@ -26,6 +26,8 @@ COMMANDS = {
     "text export-pot",
     "text make-po",
     "text check-po",
+    "skin export-pot",
+    "skin check",
 }
 
 

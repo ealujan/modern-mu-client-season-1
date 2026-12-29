@@ -42,6 +42,7 @@ from mutools.app.queries import (
     info,
     list_formats,
 )
+from mutools.app.skins import SkinChecked, SkinPotExport, check_skin, export_skin_pot
 from mutools.app.translations import PoChecked, PoMade, PotExport, check_po, export_pot, make_po
 from mutools.app.workspace import WorkspaceResult, workspace_init
 from mutools.core.errors import ErrorCode, MutoolsError
@@ -155,6 +156,8 @@ OUTPUT_TYPES: Final[dict[str, Any]] = {
     "text export-pot": PotExport,
     "text make-po": PoMade,
     "text check-po": PoChecked,
+    "skin export-pot": SkinPotExport,
+    "skin check": SkinChecked,
     "roundtrip": RoundtripResult,
     "tui": TuiData,
     "web": WebData,
@@ -186,6 +189,8 @@ EXAMPLES: Final = {
     "text export-pot": "mutools text export-pot ~/mu/Data/Local/Text.bmd --out game.pot",
     "text make-po": "mutools text make-po game.pot en.json --language en --out en.po --dry-run",
     "text check-po": "mutools text check-po en.po --pot game.pot",
+    "skin export-pot": "mutools skin export-pot Client/assets/Interface/skins/ejemplo --out ejemplo.pot",
+    "skin check": "mutools skin check Client/assets/Interface/skins/ejemplo",
     "roundtrip": "mutools roundtrip ~/mu/Data",
     "tui": "mutools tui ~/mu/Data",
     "web": "mutools web ~/mu/Data",
@@ -213,6 +218,9 @@ FieldsOption = Annotated[
 NdjsonOption = Annotated[bool, typer.Option("--ndjson", help="One JSON line per finding, then the envelope")]
 OutputOption = Annotated[Path, typer.Option("--output", help="The file to write", show_default=False)]
 ModelArgument = Annotated[Path, typer.Argument(help="A model .bmd file", show_default=False)]
+SkinArgument = Annotated[
+    Path, typer.Argument(help="A skin's folder, such as Client/assets/Interface/skins/ejemplo", show_default=False)
+]
 ActionArgument = Annotated[int, typer.Argument(min=0, help="An action's number, from 0, as in /actions/N")]
 DataArgument = Annotated[Path, typer.Argument(help="The game's Data folder", show_default=False)]
 EmoteActionArgument = Annotated[
@@ -242,6 +250,8 @@ app.add_typer(
 )
 text_app = typer.Typer(context_settings={"help_option_names": []})
 app.add_typer(text_app, name="text", help="Text.bmd's texts as gettext files: the .pot template and a language's .po")
+skin_app = typer.Typer(context_settings={"help_option_names": []})
+app.add_typer(skin_app, name="skin", help="The words that an interface skin writes in its .rml documents")
 
 
 @contextmanager
@@ -787,6 +797,31 @@ def text_check_po_command(
     with about(file):
         result = check_po(STORE, expanded(file), pot=None if pot is None else expanded(pot))
     return Outcome("text check-po", result, PoChecked, exit_code=EXIT_FINDINGS if result.findings else EXIT_OK)
+
+
+@skin_app.command(
+    "export-pot",
+    help="Write the words that a skin's documents have in tr('...') to --out as a gettext template: each word once, in "
+    "alphabetical order, with the file and line of every place, and no date",
+)
+def skin_export_pot_command(
+    skin: SkinArgument,
+    out: Annotated[Path, typer.Option("--out", help="The .pot file to write", show_default=False)],
+    dry_run: DryRunOption = False,
+) -> Outcome:
+    result = export_skin_pot(STORE, expanded(skin), expanded(out), dry_run=dry_run)
+    return Outcome("skin export-pot", result, SkinPotExport)
+
+
+@skin_app.command(
+    "check",
+    help="Check a skin's words against its lang/<language>.po, and season1's beside it for what that one lacks "
+    "(findings, exit 1): BARE_WORD, a text outside tr('...'); MISSING_TRANSLATION; UNUSED_TRANSLATION; "
+    "MARK_MISMATCH, other {0}..{9} or percents than the word's",
+)
+def skin_check_command(skin: SkinArgument) -> Outcome:
+    result = check_skin(STORE, expanded(skin))
+    return Outcome("skin check", result, SkinChecked, exit_code=EXIT_FINDINGS if result.findings else EXIT_OK)
 
 
 @app.command("roundtrip", help="Decode and encode every .bmd of a folder and report any file that changes")

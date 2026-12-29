@@ -211,6 +211,8 @@ reports none of those, and `TEXTURE_ELSEWHERE` is only for a name you write.
 | Text.bmd as a gettext template | `text export-pot FILE --out OUT.pot` | `entries`, `warnings` |
 | A language's `.po` from `{"<number>": "text"}` | `text make-po OUT.pot T.json --language es --out es.po` | `translated`, `missing`; refusals name each text |
 | Check a `.po` edited by hand | `text check-po es.po --pot OUT.pot` | `findings` (exit 1), `missing` |
+| A skin's words (`tr('...')` in its `.rml`) as a template | `skin export-pot SKIN_FOLDER --out OUT.pot` | `words` |
+| Check a skin's words and its `lang/*.po` | `skin check SKIN_FOLDER` | `findings` (exit 1), `languages` |
 | Make an added action an emote | `emote add DATA N --trigger WORD` (repeat `--trigger`) | `changed`, `emotes`, and `warnings`: `TRIGGER_TAKEN` |
 | The emotes MuRet added | `emote list DATA` | `exists`, `emotes: [{action, elf_action, keys_per_step, plays, triggers}]` |
 | Take an emote out | `emote remove DATA N` | `emotes`: how many are left |
