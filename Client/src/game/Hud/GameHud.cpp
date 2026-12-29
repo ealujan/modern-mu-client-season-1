@@ -1478,6 +1478,7 @@ Core::Expected<void, std::string> FillTheSkills(Frame& frame, BarView& bar)
     bar.skillListOpen = frame.context.world.GameUi().skillListOpen != 0;
     if (!bar.skillListOpen)
         return {};
+    bar.chatFieldOpen = frame.context.world.GameUi().chatOpen;
     // Out of its window the log has no edges of its own: the window's are where it opens.
     const bool inItsWindow = frame.context.world.GameUi().chatModes.placement == 1;
     PlaceTheChatAndTheWorld(bar, Render::ScreenLayout::For(frame.context.canvas.screen),

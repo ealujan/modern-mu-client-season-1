@@ -1,5 +1,7 @@
 #include "Hud/GaugeMotion.h"
 
+#include "Hud/Easing.h"
+
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
@@ -11,25 +13,6 @@ namespace
 {
 // A rise is a recovery from a twentieth of the maximum.
 constexpr int RecoveryShare = 20;
-
-// How far `now` is from `start` to `start + lasts`, 0 to 1. Unsigned, so a clock that wraps between them is no matter.
-float ProgressAt(std::uint32_t start, std::uint32_t lasts, std::uint32_t now)
-{
-    const std::uint32_t gone = now - start;
-    return gone >= lasts ? 1.0f : static_cast<float>(gone) / static_cast<float>(lasts);
-}
-
-float SlowingDown(float progress)
-{
-    const float left = 1.0f - progress;
-    return 1.0f - left * left * left;
-}
-
-float SoftAtBothEnds(float progress)
-{
-    const float left = 1.0f - progress;
-    return progress < 0.5f ? 2.0f * progress * progress : 1.0f - 2.0f * left * left;
-}
 
 // The part of a loss at `at` that still shows, 1 to 0.
 float LeftOfALoss(std::uint32_t at, std::uint32_t now)
