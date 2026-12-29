@@ -204,7 +204,8 @@ div, img, mu-img, progress {
    (the poison's 38), goes from the whole of it before the line to the whole of it past its end, and the window cuts it:
    its rail goes along the line, however long it is by then, and the light along the rail. RmlUi takes a transform's
    percentages once, when the animation starts, so the line's part is left's. */
-.ventana { overflow: hidden; clip: always; }
+/* Within the line's round ends, which the window would show square. */
+.ventana { left: 1dp; right: 1dp; width: auto; overflow: hidden; clip: always; }
 .brillo, .reflejo, .destello { display: none; }
 .brillo, .reflejo, .franja { left: 0dp; top: 0dp; height: 3.5dp; }
 .brillo { opacity: 0.95; }
