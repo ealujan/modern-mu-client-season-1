@@ -20,8 +20,11 @@
 
 #include <algorithm>
 #include <array>
+#include <cmath>
 #include <format>
+#include <iterator>
 #include <map>
+#include <ranges>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -72,6 +75,16 @@ Places PlacesOf(const DialogDocuments& windows, const DialogState& state)
     return places;
 }
 
+// The gold line around a mix, the only art as wide as the window.
+Box MixWindowOf(const DrawnWindow& drawn)
+{
+    constexpr float MixWidth = 230.0f;
+    const auto line = std::ranges::find_if(drawn.art, [](const DrawnPiece& piece)
+                                           { return std::abs(piece.box.Width() - MixWidth) < 1.0f; });
+    EXPECT_NE(line, drawn.art.end());
+    return line == drawn.art.end() ? Box{} : line->box;
+}
+
 class ExampleDialogsTest : public Tests::GoldenDataTest
 {
 protected:
@@ -107,6 +120,15 @@ protected:
     [[nodiscard]] DrawnWindow Read(DialogDocuments& windows) const
     {
         return ReadTheList(windows.documents, Tests::HudOf(windows.screen), {}, m_exampleArt);
+    }
+
+    // The mix's state of that name.
+    [[nodiscard]] const DialogState& MixState(std::string_view name) const
+    {
+        const std::vector<const DialogState*> states = Tests::MixDocumentStates(m_data);
+        const auto found = std::ranges::find(states, name, &DialogState::name);
+        EXPECT_NE(found, states.end()) << name;
+        return found == states.end() ? *states.front() : **found;
     }
 
     Tables::GameData m_data;
@@ -172,6 +194,87 @@ TEST_F(ExampleDialogsTest, EachOfSeason1sPlacesIsOnItsButton)
                         (name.first == "respuesta" && TextsIn(drawn, place).empty()));
         }
     }
+}
+
+// The chaos box's modes and the jewel mix keep the top and the width that the game gives, and end under what they have.
+TEST_F(ExampleDialogsTest, AMixIsAsTallAsWhatItHas)
+{
+    constexpr float MostAir = 16.0f;
+    DialogDocuments windows(FullHdScreen, nullptr, std::string(Example));
+    ASSERT_TRUE(windows.Opened());
+    for (const DialogState* const state : Tests::MixDocumentStates(m_data))
+    {
+        SCOPED_TRACE(state->name);
+        Draw(windows, *state);
+        const DrawnWindow drawn = Read(windows);
+        const Box window = MixWindowOf(drawn);
+        EXPECT_TRUE(AreNear(window, {205.0f, 120.0f, 435.0f, window.bottom}, HalfAPixel))
+            << ::testing::PrintToString(window);
+        std::vector<Box> parts;
+        for (const auto& pieces : {drawn.texts, drawn.flats})
+            std::ranges::transform(pieces, std::back_inserter(parts), &DrawnPiece::box);
+        std::ranges::copy(PlacesOf(windows, *state) | std::views::values, std::back_inserter(parts));
+        std::ranges::sort(parts, {}, &Box::top);
+        float reached = window.top;
+        for (const Box& part : parts)
+        {
+            EXPECT_TRUE(IsInside(part, window, 0.0f)) << ::testing::PrintToString(part);
+            EXPECT_LT(part.top - reached, MostAir) << "over " << ::testing::PrintToString(part);
+            reached = std::max(reached, part.bottom);
+        }
+        EXPECT_LT(window.bottom - reached, MostAir);
+        EXPECT_GT(window.bottom - reached, MostAir / 2.0f);
+    }
+}
+
+// What each of the chaos box's two mixes makes is right under its button, quieter than its name, and apart from the
+// other's.
+TEST_F(ExampleDialogsTest, AChaosModeSaysUnderItsButtonWhatItMakes)
+{
+    DialogDocuments windows(FullHdScreen, nullptr, std::string(Example));
+    ASSERT_TRUE(windows.Opened());
+    const DialogState& state = MixState("chaos-mode");
+    Draw(windows, state);
+    const DrawnWindow drawn = Read(windows);
+    const Places places = PlacesOf(windows, state);
+    const Box window = MixWindowOf(drawn);
+    const Box first = places.at({"modo", 0});
+    const Box second = places.at({"modo", 1});
+    for (const auto& [button, end] : {std::pair{first, second.top}, std::pair{second, window.bottom}})
+    {
+        SCOPED_TRACE(::testing::PrintToString(button));
+        const std::vector<DrawnPiece> names = TextsIn(drawn, button);
+        const std::vector<DrawnPiece> notes = TextsIn(drawn, {window.left, button.bottom, window.right, end});
+        ASSERT_FALSE(names.empty());
+        ASSERT_FALSE(notes.empty());
+        EXPECT_LT(notes.front().box.top - button.bottom, 7.0f);
+        EXPECT_LT(notes.front().color.r, names.front().color.r);
+        EXPECT_GT(end - notes.back().box.bottom, 9.0f);
+        EXPECT_LT(end - notes.back().box.bottom, 15.0f);
+    }
+}
+
+// The jewel mix's menu is one list, and the button that closes it is apart, smaller and under a line.
+TEST_F(ExampleDialogsTest, TheJewelMenuClosesUnderALine)
+{
+    DialogDocuments windows(FullHdScreen, nullptr, std::string(Example));
+    ASSERT_TRUE(windows.Opened());
+    const DialogState& state = MixState("jewel-menu");
+    Draw(windows, state);
+    const DrawnWindow drawn = Read(windows);
+    const Places places = PlacesOf(windows, state);
+    const Box mix = places.at({"opcion", 0});
+    const Box unmix = places.at({"opcion", 1});
+    const Box close = places.at({"cancelar", -1});
+    EXPECT_GE(unmix.top - mix.bottom, 4.0f);
+    EXPECT_LE(unmix.top - mix.bottom, 6.0f);
+    EXPECT_LT(close.Width(), mix.Width());
+    EXPECT_TRUE(std::ranges::any_of(drawn.flats,
+                                    [&unmix, &close](const DrawnPiece& line)
+                                    {
+                                        return line.box.Height() < 1.5f && line.box.Width() >= unmix.Width() &&
+                                               line.box.top > unmix.bottom + 4.0f && line.box.bottom < close.top - 4.0f;
+                                    }));
 }
 
 // With the game's longest texts and with texts 40 % longer, on every screen and at every size of the interface.

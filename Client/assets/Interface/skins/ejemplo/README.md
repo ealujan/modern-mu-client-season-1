@@ -81,6 +81,10 @@ con su campo (`dialogo-aviso.rml`), los mensajes, las respuestas de un NPC y los
 los paneles (`dialogo-paneles.rml`). `marco-caja.rml` hace un solo panel con las piezas del marco del juego. Los
 renglones de cada diálogo van uno debajo del otro en el medio de su lugar, así que uno largo sigue en el renglón de
 abajo sin pisar nada. "Aceptar" y "Cancelar" son palabras de la piel, porque en season1 están dibujadas en el botón.
+Las mezclas no usan ese panel: cada una tiene en `dialogo.rcss` su alto y el lugar de sus botones, contado desde la
+esquina de la ventana (`[dialogo="joyas-menu"]`, por ejemplo). `piezas-mezcla.rml` hace un botón: su zona va adentro, así
+que se mueven juntos. En la caja del caos, lo que hace cada mezcla va abajo de su botón. Si cambiás un lugar, dejá abajo
+de cada texto el aire de un renglón más, para otro idioma.
 
 Las opciones (`opciones.rml`) y la pregunta que sale al cambiar la pantalla (`mantener.rml`) comparten `opciones.rcss`.
 Estos dos documentos toman el mouse ellos mismos, sin zonas: un control responde donde está dibujado. Las perillas y los
