@@ -348,6 +348,17 @@ TEST(ExampleTooltipsTest, EachKindHasItsColor)
     }
 }
 
+// The castle battle's skill can have no name in the installation, and then its tooltip has no line.
+TEST(ExampleTooltipsTest, ATooltipWithoutALineHasNoBox)
+{
+    TooltipHost host(Xga, nullptr, "ejemplo");
+    const Render::CanvasTransform on = Render::ScreenLayout::For(Xga).Transform(Render::Canvas::Hud);
+    Ui::TooltipView view{.source = TooltipSource::Skill, .anchor = {.x = 39, .top = 73, .bottom = 73}};
+    EXPECT_TRUE(ShowOn(host, view, on).drawn.art.empty());
+    view.lines.push_back(LineOf("Stern"));
+    EXPECT_FALSE(ShowOn(host, view, on).drawn.art.empty());
+}
+
 // The portrait's help stays on the picture, 106 units wide, over the letter's buttons, 11 under its anchor.
 TEST(ExampleTooltipsTest, ThePortraitsHelpStaysOnThePicture)
 {

@@ -11,7 +11,7 @@
     <div class="resorte sobre" data-style-height="((source == 'retrato' || (top < anchorTop && anchorTop >= height - 0 + 17)) ? 0 : ((source == 'mascota' || (anchorBottom > anchorTop && height - 0 > 150)) ? (anchorTop + anchorBottom > 480 ? anchorTop + anchorBottom - 480 : 0) : anchorBottom + 3)) + 'dp'"></div>
     <div class="fila">
         <div class="resorte izquierda" data-style-width="(anchorX > 320 ? 2 * anchorX - 640 : 0) + 'dp'"></div>
-        <div class="caja" data-attr-fuente="source">
+        <div class="caja" data-attr-fuente="source" data-class-vacia="lines.size == 0">
             <div class="fondo" data-if="framed"></div>
             <div class="filo" data-if="framed"></div>
             <!-- The items read `line` one element below their data-for: a list that shrinks drops them first. The name

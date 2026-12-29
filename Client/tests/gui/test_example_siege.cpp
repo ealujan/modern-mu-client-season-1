@@ -48,6 +48,8 @@ constexpr std::array<int, 4> Percents{75, 100, 150, 200};
 constexpr int PanelLeft = 489;
 constexpr int PanelTop = 259;
 constexpr float BarTop = 432.0f;
+// Where the game puts the foot of the skill's tooltip, by the icon (0x652c90).
+constexpr float TooltipBottom = 73.0f;
 constexpr int Orders = 7;
 
 std::string Longer(const std::string& text)
@@ -398,7 +400,7 @@ TEST_F(ExampleSiegeTest, TheSkillsNumbersAreBetweenItsIconAndItsArrows)
                     << ::testing::PrintToString(number.seen);
             const DrawnWindow help = Draw(rig, SiegeLayer::SkillHelp, {.skill = &view});
             for (const DrawnPiece& text : help.texts)
-                EXPECT_TRUE(IsInside(text.seen, {0.0f, plate.bottom, 200.0f, 72.0f}, 0.0f));
+                EXPECT_TRUE(IsInside(text.seen, {0.0f, TooltipBottom, 200.0f, 110.0f}, 0.0f));
         }
     }
 }
