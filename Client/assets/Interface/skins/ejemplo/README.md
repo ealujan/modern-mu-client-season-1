@@ -220,3 +220,12 @@ enemigo, NPC, el héroe, y los miembros del gremio según su orden. La habilidad
 (`habilidades-2.png`): `iconCell` es su lugar en esa tira. "Opacidad" e "Interruptores" son palabras de la piel, y el
 botón de la catapulta dice el final de su texto ("Disparar") cuando la instalación no tiene el suyo. Las tres órdenes
 (`asedio-ordenes.png`: atacar, defender y esperar) salen de `asedio-ordenes.py`.
+
+La defensa de Crywolf son dos documentos con la hoja `crywolf.rcss`. `crywolf.rml` tiene el estado, arriba a la
+izquierda: los cinco altares (dorado, libre, con los contratos que le quedan; verde, con contrato; oscuro, perdido), la
+vida de la estatua, los elfos oscuros que faltan y la vida de Balgass; el tiempo, que se apoya en la barra como el del
+asedio; los consejos; el aviso del final, sobre la cabeza del héroe, con el rango y la experiencia escritos con la letra
+de la piel; y los resultados. `crywolf-contrato.rml` es el contrato de un altar. `crywolf-altar.rml` es el molde de un
+altar. Casi todos los textos de Crywolf están vacíos en la instalación o pintados en un dibujo del juego, así que son
+palabras de la piel: "Estatua", "Elfos oscuros", "Victoria", "Derrota", "Rango", "Experiencia", los títulos y lo que
+dice el contrato. Si tu `Text.bmd` tiene el suyo, sale el tuyo.

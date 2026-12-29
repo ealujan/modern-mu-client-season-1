@@ -16,13 +16,16 @@
 #include "Render/CanvasTransform.h"
 #include "Render/GuiDrawList.h"
 #include "Ui/Widget.h"
+#include "Ui/ZenText.h"
 
 #include <algorithm>
+#include <array>
 #include <cstddef>
 #include <cstdint>
 #include <format>
 #include <memory>
 #include <optional>
+#include <ranges>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -64,6 +67,24 @@ std::string ArtOfAltar(std::string_view kind)
     return kind == "contratado" ? ArtOfSlot(0x6cf) : std::string();
 }
 
+// The ranks' letters as text, in their art's order.
+std::string LetterOfRank(std::int32_t rank)
+{
+    constexpr std::string_view Letters = "DCBAS";
+    if (rank < 0 || static_cast<std::size_t>(rank) >= Letters.size())
+        return {};
+    return std::string(1, Letters[static_cast<std::size_t>(rank)]);
+}
+
+// The nine digits, the lowest first, as one number.
+std::string ExperienceText(const std::array<std::int32_t, 9>& digits)
+{
+    std::uint32_t value = 0;
+    for (const std::int32_t digit : std::views::reverse(digits))
+        value = value * 10 + static_cast<std::uint32_t>(digit);
+    return Ui::FormatZen(value);
+}
+
 constexpr auto EachPlace = [](auto& item, const CrywolfPlaceItem& other, auto& visit)
 {
     visit("top", item.top, other.top);
@@ -99,6 +120,8 @@ template <typename Visit> void EachNoticeField(CrywolfFields& shown, const Crywo
     visit("rankArrived", shown.rankArrived, view.rankArrived);
     visit("rankArt", shown.rankArt, view.rankArt);
     visit("digitArts", shown.digitArts, view.digitArts);
+    visit("rankLetter", shown.rankLetter, view.rankLetter);
+    visit("experience", shown.experience, view.experience);
 }
 
 template <typename Visit> void EachDefenseField(CrywolfFields& shown, const CrywolfFields& view, Visit& visit)
@@ -111,6 +134,7 @@ template <typename Visit> void EachDefenseField(CrywolfFields& shown, const Cryw
     visit("altar3", shown.altars[3], view.altars[3]);
     visit("altar4", shown.altars[4], view.altars[4]);
     visit("counted", shown.counted, view.counted);
+    visit("monsters", shown.monsters, view.monsters);
     visit("count", shown.count, view.count);
     visit("bossShown", shown.bossShown, view.bossShown);
     visit("boss", shown.boss, view.boss);
@@ -178,6 +202,8 @@ void TakeTheNotice(CrywolfFields& fields, const Events::Crywolf::CrywolfView& vi
     fields.rankArt = ArtOfSlot(RankSlot + view.rank);
     for (const std::int32_t digit : view.digits)
         fields.digitArts.push_back(ArtOfSlot(DigitSlot + digit));
+    fields.rankLetter = LetterOfRank(view.rank);
+    fields.experience = ExperienceText(view.digits);
 }
 
 void TakeTheDefense(CrywolfFields& fields, const Events::Crywolf::CrywolfView& view)
@@ -187,6 +213,7 @@ void TakeTheDefense(CrywolfFields& fields, const Events::Crywolf::CrywolfView& v
     for (std::size_t altar = 0; altar < fields.altars.size(); ++altar)
         fields.altars[altar] = ArtOfAltar(view.altars[altar]);
     fields.counted = view.counted;
+    fields.monsters = view.monsters;
     fields.count = view.count;
     fields.bossShown = view.bossShown;
     fields.boss = view.boss;

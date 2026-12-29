@@ -1,0 +1,82 @@
+<rml>
+<head>
+    <link type="text/rcss" href="crywolf.rcss"/>
+    <link type="text/template" href="crywolf-altar.rml"/>
+</head>
+<body data-model="crywolf">
+<!-- The defense: the altars, the statue's life, how many dark elves are left and Balgass, each with the game's text if the
+     installation has it; the time over the bar; and the tips before it starts. -->
+<div data-if="defense" data-class-alarma="alarm">
+    <div id="estado" class="placa">
+        <div class="paso" id="altares">
+            <div class="lugar" id="lugar-0" data-alias-altar="altar0"><template src="ejemplo-altar"/></div>
+            <div class="lugar" id="lugar-1" data-alias-altar="altar1"><template src="ejemplo-altar"/></div>
+            <div class="lugar" id="lugar-2" data-alias-altar="altar2"><template src="ejemplo-altar"/></div>
+            <div class="lugar" id="lugar-3" data-alias-altar="altar3"><template src="ejemplo-altar"/></div>
+            <div class="lugar" id="lugar-4" data-alias-altar="altar4"><template src="ejemplo-altar"/></div>
+        </div>
+        <div class="paso medida">
+            <div class="que">Estatua</div>
+            <div class="canal"><img src="relleno-vida.png" data-style-width="(lightWidth * 1.118) + 'dp'"/></div>
+        </div>
+        <div class="paso cuenta">
+            <div class="que" data-if="count != ''">{{count}}</div>
+            <div class="que" data-if="count == ''">Elfos oscuros</div>
+            <div class="cuanto" data-if="count == ''">{{monsters}}</div>
+        </div>
+        <div class="paso medida" id="jefe" data-if="bossShown">
+            <div class="que">{{boss != '' ? boss : 'Balgass'}}</div>
+            <div class="canal"><img src="relleno-vida.png" data-style-width="(bossWidth * 1.463) + 'dp'"/></div>
+        </div>
+    </div>
+    <div id="reloj">
+        <div class="reloj-placa"></div>
+        <div class="reloj-hora" id="minutos">{{minutes}}</div>
+        <div class="reloj-hora" id="puntos-reloj">:</div>
+        <div class="reloj-hora" id="segundos">{{seconds > 9 ? '' : '0'}}{{seconds}}</div>
+    </div>
+    <div id="consejos">
+        <div data-for="tip, row : tips"><div class="consejo placa" data-if="tip != ''" data-class-primero="row == 0">{{tip}}</div></div>
+    </div>
+</div>
+<!-- How it ended: it comes in from the left and leaves by the right, as the game's banner. -->
+<div data-if="noticeShown" data-class-perdido="bannerArt == 'Data/Interface/icon_failure.tga'">
+    <div id="final" data-style-left="(bannerLeft - 150) + 'dp'">
+        <div class="final-placa">
+            <div class="final-suerte">{{bannerArt == 'Data/Interface/icon_failure.tga' ? 'Derrota' : 'Victoria'}}</div>
+            <div class="final-donde">Fortaleza de Crywolf</div>
+            <div class="final-rango"><p data-if="rankArrived">Rango<span>{{rankLetter}}</span>Experiencia<span class="ultimo">{{experience}}</span></p></div>
+        </div>
+    </div>
+</div>
+<!-- The results, over the rest: a place without points keeps its row. Without the game's closing lines, the window ends
+     under the five. The game gives `ganado` also when the fortress fell (only the notice tells them apart), so the
+     title does not say it. -->
+<div data-if="resultsShown" data-class-perdido="result == 'perdido'">
+    <div id="resultados" data-class-breve="line0 == '' && line1 == ''">
+        <div class="panel"></div>
+        <div id="titulo">{{result == 'perdido' ? 'Crywolf cayó' : 'Resultados de Crywolf'}}</div>
+        <img id="titulo-raya" src="raya.png"/>
+        <div class="fila cabeza">
+            <div class="puesto">{{header0 != '' ? header0 : 'puesto'}}</div>
+            <div class="quien">{{header1 != '' ? header1 : 'personaje'}}</div>
+            <div class="clase">{{header2 != '' ? header2 : 'clase'}}</div>
+            <div class="puntaje">{{header3 != '' ? header3 : 'puntos'}}</div>
+        </div>
+        <div id="puestos">
+            <div data-for="row : places">
+                <div class="fila" data-style-top="(row.top - 175) + 'dp'">
+                    <div class="puesto">{{row.place}}</div>
+                    <div class="quien">{{row.name}}</div>
+                    <div class="clase">{{row.className}}</div>
+                    <div class="puntaje">{{row.points}}</div>
+                </div>
+            </div>
+        </div>
+        <div id="cierre"><div>{{line0}}</div><div>{{line1}}</div></div>
+        <div id="confirmar" class="boton" mu-zone="aceptar" data-attr-kind="resultButton"><div class="nombre">Aceptar</div></div>
+        <div class="borde"></div>
+    </div>
+</div>
+</body>
+</rml>

@@ -503,6 +503,7 @@ Result FillTheFrame(Ui::GameHudContext& context, const Kernel::CrywolfInterface&
     for (std::size_t index = 0; index < view.altars.size(); ++index)
         view.altars[index] = AltarKindOf(ui.altars[index]);
     view.counted = ui.dword723bd8 != 0;
+    view.monsters = ui.dword723bd8;
     Kernel::HudState& hud = context.hud;
     hud.dcFont = FontKind::Normal;
     hud.textColors = Render::Text::TextColors{.text = TitleColor};
