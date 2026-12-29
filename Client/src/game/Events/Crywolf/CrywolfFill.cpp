@@ -597,6 +597,7 @@ void FillTheContract(Ui::GameHudContext& context, Kernel::CrywolfInterface& ui, 
     { return std::string_view(line.data(), std::char_traits<char>::length(line.data())); };
     const std::string_view first = lineOf(ui.contractLines[0]);
     const std::string_view second = lineOf(ui.contractLines[1]);
+    view.textNumber = ui.contractText;
     view.lineTops = {second.empty() ? ContractSingleLineY : ContractFirstLineY, ContractSecondLineY};
     if (!first.empty())
         view.lines[0] = Measured(context, first);

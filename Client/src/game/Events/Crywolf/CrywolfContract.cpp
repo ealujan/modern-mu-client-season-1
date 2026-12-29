@@ -144,7 +144,10 @@ Result ShowTheContractMessage(Kernel::WorldState& world, Maps::MapId map, const 
         ui.byte723a44 = QuestionWindow;
     // 0x435bb9..0x435bc8.
     if (message.line == 0)
+    {
         ui.contractLines[1][0] = '\0';
+        ui.contractText = static_cast<std::int32_t>(FirstMessageText) + message.message;
+    }
     ui.dwords723bdc[1] = message.value;
     NoteTheOpening(world.Crywolf().ui, before);
     return {};

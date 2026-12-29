@@ -3,8 +3,8 @@
     <link type="text/rcss" href="portada.rcss"/>
 </head>
 <!-- A notice of the front end: its text in one line or two, the code's field and the buttons of its kind. The two
-     kinds with a cancel are the two steps of deleting a character, whose texts the game's data may leave empty: then the
-     skin asks. The screen behind it goes dark. -->
+     kinds with a cancel are the two steps of deleting a character. The game's data may leave the text of these two empty,
+     and of four more that textNumber tells: then the words are the skin's. The screen behind it goes dark. -->
 <body data-model="notice">
 <mu-img shape="ui-image screen" canvas="stretch" mode="alpha" tint="0 0 0 0.55" style="left: 0dp; top: 0dp; width: 1dp; height: 1dp;"/>
 <div id="aviso" mu-zone="box" data-style-left="left + 'dp'" data-style-top="top + 'dp'">
@@ -15,6 +15,10 @@
         <p data-if="lineCount == 2 && line1 != ''">{{line1}}</p>
         <p data-if="line0 == '' && kind == 'aceptar-cancelar'">¿Borrar este personaje?</p>
         <p data-if="line0 == '' && kind == 'codigo'">Código personal para borrar el personaje</p>
+        <p data-if="line0 == '' && textNumber == 1711">Este personaje tiene un nivel muy alto para borrarlo en este servidor.</p>
+        <p data-if="line0 == '' && textNumber == 1714">El personaje se borró.</p>
+        <p data-if="line0 == '' && textNumber == 1715">Ese nombre no se puede usar.</p>
+        <p data-if="line0 == '' && textNumber == 1716">No se pudo crear el personaje. Probá con otro nombre.</p>
     </div>
     <div id="aviso-codigo" class="campo" data-if="kind == 'codigo'" mu-zone="code"></div>
     <div id="aviso-letras" data-if="kind == 'codigo' && code != ''">{{code}}</div>

@@ -10,8 +10,12 @@
 #include "Render/ScreenLayout.h"
 #include "Render/TextureSlot.h"
 #include "Tables/GameData.h"
+#include "Tables/TextTable.h"
 #include "Ui/Button.h"
+#include "Ui/NoticeWindow.h"
+#include "Ui/Notices.h"
 #include "Ui/Widget.h"
+#include "Ui/WindowZones.h"
 #include "gui/support/ExampleArt.h"
 #include "gui/support/ExampleSkin.h"
 #include "gui/support/ExampleWindow.h"
@@ -20,8 +24,10 @@
 #include "support/GoldenDir.h"
 #include "support/GuiParity.h"
 #include "support/GuiScenes.h"
+#include "support/SceneDataFiles.h"
 #include "support/ScopedInterfaceScale.h"
 #include "support/SkinDocuments.h"
+#include "support/UiInput.h"
 
 #include <glm/ext/vector_float2.hpp>
 
@@ -33,9 +39,11 @@
 #include <filesystem>
 #include <format>
 #include <iterator>
+#include <map>
 #include <memory>
 #include <optional>
 #include <ranges>
+#include <set>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -127,6 +135,27 @@ struct SelectionScreen
     Render::CanvasTransform canvas;
     std::vector<Data::Textures::Texture> art = ExampleArt();
 };
+
+// How many letters each text of `notice` has over its button, with the game's `texts`.
+std::vector<std::size_t> LettersOf(Ui::NoticeId notice, const std::map<std::size_t, std::string>& texts)
+{
+    SelectionScreen documents(FullHdScreen);
+    const Tables::TextTable table = Tests::MakeTextTable(texts);
+    Ui::NoticeWindow window(Tests::FakeTextureSizes({}), &table);
+    window.Open(notice);
+    const DrawnWindow drawn = documents.Draw(*documents.windows->notice, window.View(documents.canvas.area));
+    const Ui::WindowZones zones = documents.windows->notice->Zones();
+    const std::optional<Ui::Rect> box = zones("box", -1);
+    const std::optional<Ui::Rect> ok = zones("ok", -1);
+    EXPECT_TRUE(box.has_value() && ok.has_value());
+    if (!box.has_value() || !ok.has_value())
+        return {};
+    Box plate = BoxOf(*box, documents.canvas);
+    plate.bottom = BoxOf(*ok, documents.canvas).top;
+    std::vector<std::size_t> letters;
+    std::ranges::transform(TextsIn(drawn, plate), std::back_inserter(letters), &DrawnPiece::glyphs);
+    return letters;
+}
 
 // The create window in the middle of `screen`, with the five classes and the second one's numbers.
 FrontEnd::CreateView CreateViewOf(Core::PixelSize screen)
@@ -482,6 +511,32 @@ TEST_F(ExampleFrontEndTest, TheDeletionsQuestionsSayWhatTheyAsk)
         said.bottom = PlaceOf("ok", drawn).top;
         EXPECT_FALSE(TextsIn(Read(drawn, FullHdScreen), said).empty());
     }
+}
+
+// The game's data has no text for four notices of the selection, which would be a plate with only its button: the skin
+// says what happened, in other words for each, and the game's text wins where it is there.
+TEST_F(ExampleFrontEndTest, EachNoticeWithoutATextSaysWhatHappened)
+{
+    struct Untold
+    {
+        Ui::NoticeId notice;
+        std::size_t text;
+    };
+    constexpr std::array<Untold, 4> Notices{{{Ui::HighLevelNotice, 1711},
+                                             {Ui::CharacterDeletedNotice, 1714},
+                                             {Ui::ForbiddenNameNotice, 1715},
+                                             {Ui::CreateRefusedNotice, 1716}}};
+    std::set<std::vector<std::size_t>> said;
+    for (const Untold& untold : Notices)
+    {
+        SCOPED_TRACE(untold.text);
+        const std::vector<std::size_t> own = LettersOf(untold.notice, {});
+        EXPECT_FALSE(own.empty());
+        said.insert(own);
+        EXPECT_EQ(LettersOf(untold.notice, {{untold.text, "Texto"}}),
+                  (std::vector<std::size_t>{std::string_view("Texto").size()}));
+    }
+    EXPECT_EQ(said.size(), Notices.size());
 }
 
 // The game's data has no text for the numbers of a class, and season1 shows them alone: the skin names each.
