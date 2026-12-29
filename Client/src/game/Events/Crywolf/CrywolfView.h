@@ -62,6 +62,7 @@ struct CrywolfView
     std::array<std::string, 5> altars;
     // Whether BD 05 counted monsters (which icon), and the count's line.
     bool counted = false;
+    std::int32_t monsters = 0;
     std::string count;
     bool bossShown = false;
     std::string boss;

@@ -1,0 +1,14 @@
+<template name="ejemplo-altar" content="nada">
+<head>
+</head>
+<body>
+    <!-- An altar: `altar` is the game's picture of it, which says how many contracts it has left and whether somebody
+         holds it. -->
+    <div class="altar" data-class-libre="altar == 'Data/Interface/in_main_number1.tga' || altar == 'Data/Interface/in_main_number2.tga'"
+         data-class-tomado="altar == 'Data/Interface/in_main_number1_1.tga' || altar == 'Data/Interface/in_main_number2_1.tga' || altar == 'Data/Interface/in_main_number0_2.tga'">
+        <div data-if="altar == 'Data/Interface/in_main_number1.tga' || altar == 'Data/Interface/in_main_number1_1.tga'">1</div>
+        <div data-if="altar == 'Data/Interface/in_main_number2.tga' || altar == 'Data/Interface/in_main_number2_1.tga'">2</div>
+    </div>
+    <div id="nada"></div>
+</body>
+</template>

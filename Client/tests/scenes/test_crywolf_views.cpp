@@ -203,6 +203,7 @@ TEST_F(CrywolfViewsTest, TheAltarsPickTheirKindByTheirByte)
     ASSERT_TRUE(shown.has_value());
     EXPECT_EQ(shown->altars, (std::array<std::string, 5>{"contratado-1", "contratado-2", "contratado", "altar-1", ""}));
     EXPECT_TRUE(shown->counted);
+    EXPECT_EQ(shown->monsters, 2);
 }
 
 // The Balgass bar with 0x723a3d at 1: the decoration drops by 1 (98 + 0x723a40) down to 21; once down, 1949 and the

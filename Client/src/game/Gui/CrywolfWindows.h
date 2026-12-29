@@ -30,6 +30,9 @@ inline constexpr std::array<std::string_view, 2> CrywolfDocumentNames{"crywolf",
 // What Crywolf's kinds and zones are, which no field says (contracts.md).
 inline constexpr std::string_view CrywolfContractNotes =
     "- The art fields (`bannerArt`, `rankArt`, `digitArts`, `altar0` to `altar4`) are paths, empty for nothing.\n"
+    "- For a document that writes with its own letters: `rankLetter` and `experience` are what `rankArt` and "
+    "`digitArts`\n"
+    "  draw, and `monsters` the number inside `count`.\n"
     "- `result` is `ganado` or `perdido`; `resultButton`, `firstButton` and `secondButton` are `normal`, `encima` or\n"
     "  `apretado`. `question` is the contract's: the No (`firstButton`) and the Yes (`secondButton`), or the OK alone\n"
     "  (`firstButton`).\n"

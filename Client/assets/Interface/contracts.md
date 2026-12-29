@@ -2425,6 +2425,8 @@ Notes:
 | `rankArrived` | bool |
 | `rankArt` | string |
 | `digitArts` | list of strings |
+| `rankLetter` | string |
+| `experience` | string |
 | `defense` | bool |
 | `decorationTop` | exact float |
 | `altar0` | string |
@@ -2433,6 +2435,7 @@ Notes:
 | `altar3` | string |
 | `altar4` | string |
 | `counted` | bool |
+| `monsters` | int |
 | `count` | string |
 | `bossShown` | bool |
 | `boss` | string |
@@ -2465,6 +2468,8 @@ Zones:
 Notes:
 
 - The art fields (`bannerArt`, `rankArt`, `digitArts`, `altar0` to `altar4`) are paths, empty for nothing.
+- For a document that writes with its own letters: `rankLetter` and `experience` are what `rankArt` and `digitArts`
+  draw, and `monsters` the number inside `count`.
 - `result` is `ganado` or `perdido`; `resultButton`, `firstButton` and `secondButton` are `normal`, `encima` or
   `apretado`. `question` is the contract's: the No (`firstButton`) and the Yes (`secondButton`), or the OK alone
   (`firstButton`).
