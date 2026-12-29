@@ -9,8 +9,10 @@
 #include "Tables/GameData.h"
 #include "Ui/FriendWindowViews.h"
 #include "Ui/GameHudContext.h"
+#include "Ui/KitColors.h"
 #include "Ui/LetterWindowsDraw.h"
 #include "Ui/LetterWindowViews.h"
+#include "Ui/OldControlViews.h"
 #include "Ui/OldWindowDraw.h"
 #include "Ui/OldWindowViews.h"
 #include "Ui/UiCanvas.h"
@@ -27,11 +29,13 @@
 #include "support/ScopedInterfaceScale.h"
 #include "support/SkinDocuments.h"
 
+#include <glm/ext/vector_float3.hpp>
 #include <glm/ext/vector_float4.hpp>
 
 #include <gtest/gtest.h>
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
@@ -284,8 +288,18 @@ void ExpectTheControls(const Controls& controls, const std::vector<DrawnPiece>& 
         EXPECT_TRUE(Has(pieces, PieceKind::Art, isAt(picture))) << "a picture at " << ::testing::PrintToString(picture);
     for (const Box& box : controls.boxes)
         EXPECT_TRUE(Has(pieces, PieceKind::Art, isAt(box))) << "a check box at " << ::testing::PrintToString(box);
+    // The example's band starts a little before the row that takes the click.
     for (const Box& band : controls.bands)
-        EXPECT_TRUE(Has(pieces, PieceKind::Flat, isAt(band))) << "a chosen row at " << ::testing::PrintToString(band);
+    {
+        const auto isTheRows = [&band](const DrawnPiece& piece)
+        {
+            constexpr float Wider = 2.5f;
+            const Box& box = piece.box;
+            return AreNear({band.left, box.top, box.right, box.bottom}, band, Near) && box.left <= band.left + Near &&
+                   box.left >= band.left - Wider;
+        };
+        EXPECT_TRUE(Has(pieces, PieceKind::Flat, isTheRows)) << "a chosen row at " << ::testing::PrintToString(band);
+    }
     // The example's is thinner than the place that takes the click.
     for (const Box& thumb : controls.thumbs)
     {
@@ -398,6 +412,67 @@ void ExpectNoTextCutThatSeason1ShowsWhole(const DrawnWindow& season1, const Draw
     }
 }
 
+// The air, in units, that a name keeps to each side of its tab or button, and the first thing of a row to its band's
+// edge.
+constexpr float NameAir = 3.0f;
+constexpr float RowAir = 2.5f;
+
+// The friends' window as the example drew it.
+struct DrawnFriends
+{
+    Ui::FriendsWindowView view;
+    std::vector<DrawnPiece> pieces;
+    // A letter and a border fall on whole pixels.
+    float halfAPixel = 0.0f;
+};
+
+// The texts whose middle is in `area`, from left to right.
+std::vector<DrawnPiece> TextsIn(const std::vector<DrawnPiece>& pieces, const Box& area)
+{
+    std::vector<DrawnPiece> texts;
+    std::ranges::copy_if(LettersOf(pieces), std::back_inserter(texts),
+                         [&area](const DrawnPiece& text)
+                         {
+                             const float x = (text.box.left + text.box.right) / 2.0f;
+                             const float y = (text.box.top + text.box.bottom) / 2.0f;
+                             return x > area.left && x < area.right && y > area.top && y < area.bottom;
+                         });
+    std::ranges::sort(texts, {}, [](const DrawnPiece& text) { return text.box.left; });
+    return texts;
+}
+
+// The places the game takes the click on the header `at` in.
+Box TabOf(const Ui::FriendsWindowView& view, std::size_t at)
+{
+    constexpr float Step = 53.0f;
+    constexpr float Width = 51.0f;
+    constexpr float Height = 20.0f;
+    const float left = view.bandLeft + Step * static_cast<float>(at);
+    return {left, view.bandTop, left + Width, view.bandTop + Height};
+}
+
+// A row of a tab, from its text's top.
+Box RowAt(const Ui::TabChromeView& chrome, const Ui::OldText& text)
+{
+    constexpr float TextDrop = 3.0f;
+    constexpr float Height = 13.0f;
+    const float top = static_cast<float>(text.top) - TextDrop;
+    return {chrome.barLeft, top, chrome.barLeft + chrome.barWidth, top + Height};
+}
+
+// The titles of a tab's columns.
+std::vector<DrawnPiece> ColumnTitlesOf(const std::vector<DrawnPiece>& pieces, const Ui::TabChromeView& chrome)
+{
+    return TextsIn(pieces, {chrome.barLeft, chrome.barTop, chrome.barLeft + chrome.barWidth, chrome.barLineTop});
+}
+
+bool HasTheColor(const DrawnPiece& piece, glm::vec3 color)
+{
+    constexpr float Off = 0.01f;
+    return std::abs(piece.color.r - color.r) < Off && std::abs(piece.color.g - color.g) < Off &&
+           std::abs(piece.color.b - color.b) < Off;
+}
+
 class ExampleFriendsTest : public Tests::GoldenDataTest
 {
 protected:
@@ -435,6 +510,25 @@ protected:
         if (skin == Example)
             ExpectTheExamplesOwnFiles(documents.Host(), OldWindowDocumentNames);
         Tests::ExpectNoWarning(documents.Sink());
+        return drawn;
+    }
+
+    // The friends' window of the scene that `setUp` makes on `screen`, once `change` writes in its view.
+    template <typename Change>
+    DrawnFriends DrawTheFriends(Core::PixelSize screen, void (*setUp)(Tests::FriendScene&), const Change& change)
+    {
+        DrawnFriends drawn;
+        SkinOnScreen documents(screen, Example, *m_art);
+        EXPECT_TRUE(documents.Opened());
+        if (!documents.Opened())
+            return drawn;
+        Tests::FriendScene scene(m_data, screen);
+        setUp(scene);
+        Ui::OldWindowView view = ViewsOf(scene).front();
+        change(std::get<Ui::FriendsWindowView>(view.content));
+        drawn.view = std::get<Ui::FriendsWindowView>(view.content);
+        drawn.pieces = documents.Draw(view);
+        drawn.halfAPixel = HalfAPixelOn(Tests::HudOf(screen));
         return drawn;
     }
 
@@ -717,6 +811,229 @@ TEST_F(ExampleFriendsTest, ALettersDateShowsItsMiddleInItsColumn)
             EXPECT_NEAR((drawn->box.left + drawn->box.right) / 2.0f, (column.left + column.right) / 2.0f, Off);
         }
     }
+}
+
+void TheFriendsOf(Tests::FriendScene& scene)
+{
+    Tests::TheFriendsTabWith(scene, 12, false, 0);
+}
+
+constexpr std::array TabScenes{&TheFriendsOf, &Tests::TheWindowsTab, &Tests::TheLettersTab};
+
+// The window as the scene leaves it.
+constexpr auto AsItIs = [](Ui::FriendsWindowView& /*view*/) {};
+
+TEST_F(ExampleFriendsTest, ATabsNameHasAirOnBothSides)
+{
+    for (const Core::PixelSize screen : Tests::FriendScreens)
+    {
+        const DrawnFriends drawn = DrawTheFriends(screen, &TheFriendsOf, AsItIs);
+        for (std::size_t at = 0; at < drawn.view.titles.size(); ++at)
+        {
+            SCOPED_TRACE(std::format("{} {}", screen.width, drawn.view.titles[at].text));
+            const Box tab = TabOf(drawn.view, at);
+            const std::vector<DrawnPiece> names = TextsIn(drawn.pieces, tab);
+            ASSERT_EQ(names.size(), 1u);
+            EXPECT_GE(names[0].seen.left, tab.left + NameAir - drawn.halfAPixel);
+            EXPECT_LE(names[0].seen.right, tab.right - NameAir + drawn.halfAPixel);
+        }
+    }
+}
+
+TEST_F(ExampleFriendsTest, TheTabsNamesAndTheStatesAreOnOneLine)
+{
+    constexpr const char* NoTail = "Lista";
+    for (const Core::PixelSize screen : Tests::FriendScreens)
+    {
+        const DrawnFriends drawn = DrawTheFriends(screen, &TheFriendsOf,
+                                                  [](Ui::FriendsWindowView& view)
+                                                  {
+                                                      for (Ui::OldText& title : view.titles)
+                                                          title.text = NoTail;
+                                                      view.stateText.text = NoTail;
+                                                  });
+        SCOPED_TRACE(screen.width);
+        Box header = TabOf(drawn.view, 0);
+        header.right = header.left + drawn.view.bandWidth;
+        const std::vector<DrawnPiece> texts = TextsIn(drawn.pieces, header);
+        ASSERT_EQ(texts.size(), drawn.view.titles.size() + 1);
+        for (const DrawnPiece& text : texts)
+            EXPECT_NEAR(text.box.bottom, texts[0].box.bottom, drawn.halfAPixel);
+    }
+}
+
+TEST_F(ExampleFriendsTest, ALongerNameOfATabTakesTwoRows)
+{
+    for (const Core::PixelSize screen : Tests::FriendScreens)
+    {
+        const DrawnFriends drawn = DrawTheFriends(screen, &TheFriendsOf, [](Ui::FriendsWindowView& view)
+                                                  { view.titles[1].text = "Bandeja de cartas recibidas"; });
+        constexpr std::size_t Letters = 24;
+        SCOPED_TRACE(screen.width);
+        const Box tab = TabOf(drawn.view, 1);
+        const std::vector<DrawnPiece> names = TextsIn(drawn.pieces, tab);
+        ASSERT_EQ(names.size(), 1u);
+        EXPECT_TRUE(IsInside(names[0].box, tab, 0.0f)) << ::testing::PrintToString(names[0].box);
+        EXPECT_TRUE(IsInside(names[0].box, names[0].seen, 0.0f));
+        EXPECT_GE(names[0].glyphs, Letters);
+    }
+}
+
+TEST_F(ExampleFriendsTest, AColumnsTitleStartsOverWhatItsRowsShow)
+{
+    constexpr const char* Text = "Hoja";
+    for (const Core::PixelSize screen : Tests::FriendScreens)
+    {
+        SCOPED_TRACE(screen.width);
+        const DrawnFriends friends = DrawTheFriends(screen, &TheFriendsOf,
+                                                    [](Ui::FriendsWindowView& view)
+                                                    {
+                                                        auto& tab = std::get<Ui::FriendsTabView>(view.tab);
+                                                        for (Ui::OldText& title : tab.titles)
+                                                            title.text = Text;
+                                                        tab.rows.front().name.text = Text;
+                                                        tab.rows.front().place.text = Text;
+                                                    });
+        const auto& friendsTab = std::get<Ui::FriendsTabView>(friends.view.tab);
+        const std::vector<DrawnPiece> titles = ColumnTitlesOf(friends.pieces, friendsTab.chrome);
+        const std::vector<DrawnPiece> row =
+            TextsIn(friends.pieces, RowAt(friendsTab.chrome, friendsTab.rows.front().name));
+        ASSERT_EQ(titles.size(), 2u);
+        ASSERT_EQ(row.size(), 2u);
+        EXPECT_NEAR(titles[0].box.left, row[0].box.left, 2.0f * friends.halfAPixel);
+        EXPECT_NEAR(titles[1].box.left, row[1].box.left, 2.0f * friends.halfAPixel);
+
+        const DrawnFriends letters = DrawTheFriends(screen, &Tests::TheLettersTab,
+                                                    [](Ui::FriendsWindowView& view)
+                                                    {
+                                                        auto& tab = std::get<Ui::LettersTabView>(view.tab);
+                                                        for (Ui::OldText& title : tab.titles)
+                                                            title.text = Text;
+                                                        tab.titles[1].text = "";
+                                                        tab.rows.front().sender.text.text = Text;
+                                                        tab.rows.front().subject.text.text = Text;
+                                                    });
+        const auto& lettersTab = std::get<Ui::LettersTabView>(letters.view.tab);
+        const std::vector<DrawnPiece> lettersTitles = ColumnTitlesOf(letters.pieces, lettersTab.chrome);
+        const std::vector<DrawnPiece> letter =
+            TextsIn(letters.pieces, RowAt(lettersTab.chrome, lettersTab.rows.front().sender.text));
+        ASSERT_EQ(lettersTitles.size(), 2u);
+        ASSERT_EQ(letter.size(), 3u) << "the sender, the date and the subject";
+        EXPECT_NEAR(lettersTitles[0].box.left, letter[0].box.left, 2.0f * letters.halfAPixel);
+        EXPECT_NEAR(lettersTitles[1].box.left, letter[2].box.left, 2.0f * letters.halfAPixel);
+    }
+}
+
+// The game gives the title of the column that orders the list in white, and that of the one under the mouse.
+TEST_F(ExampleFriendsTest, TheColumnThatOrdersTheListHasAGoldTitle)
+{
+    const glm::vec3 gold = glm::vec3(0xd9, 0xb0, 0x62) / 255.0f;
+    const glm::vec3 grey = glm::vec3(0xa9, 0xa2, 0x91) / 255.0f;
+    const DrawnFriends friends = DrawTheFriends(Xga, &TheFriendsOf, AsItIs);
+    const auto& tab = std::get<Ui::FriendsTabView>(friends.view.tab);
+    const std::vector<DrawnPiece> titles = ColumnTitlesOf(friends.pieces, tab.chrome);
+    ASSERT_EQ(titles.size(), tab.titles.size());
+    std::size_t ordering = 0;
+    for (std::size_t at = 0; at < titles.size(); ++at)
+    {
+        const bool lit = tab.titles[at].colors.text == Ui::KitColors::White;
+        ordering += lit ? 1 : 0;
+        EXPECT_TRUE(HasTheColor(titles[at], lit ? gold : grey)) << tab.titles[at].text;
+    }
+    EXPECT_EQ(ordering, 1u);
+
+    const DrawnFriends letters = DrawTheFriends(Xga, &Tests::TheLettersTabSortedBySender, AsItIs);
+    const std::vector<DrawnPiece> bySender =
+        ColumnTitlesOf(letters.pieces, std::get<Ui::LettersTabView>(letters.view.tab).chrome);
+    ASSERT_GE(bySender.size(), 2u);
+    EXPECT_TRUE(HasTheColor(bySender.front(), gold));
+    EXPECT_TRUE(HasTheColor(bySender.back(), grey));
+}
+
+// What a row has: its band, where the gold mark is only of the rows with nothing at the band's edge, and what it shows.
+void ExpectTheRowsAir(const DrawnFriends& drawn, const Ui::OldRowBand& band, bool marked)
+{
+    constexpr float RowHeight = 13.0f;
+    constexpr float MarkWidthMost = 2.0f;
+    const Box row{band.left - RowAir, band.top, band.left + band.width, band.top + RowHeight};
+    std::optional<Box> shownBand;
+    std::optional<Box> mark;
+    float first = row.right;
+    for (const DrawnPiece& piece : drawn.pieces)
+    {
+        const float middle = (piece.box.top + piece.box.bottom) / 2.0f;
+        if (middle < row.top || middle > row.bottom || piece.box.left < row.left ||
+            piece.box.right > row.right + Near || piece.box.Height() > RowHeight + Near)
+            continue;
+        if (piece.kind != PieceKind::Flat)
+            first = std::min(first, piece.box.left);
+        else if (piece.box.Width() < MarkWidthMost)
+            mark = piece.box;
+        else
+            shownBand = piece.box;
+    }
+    ASSERT_TRUE(shownBand.has_value());
+    EXPECT_EQ(mark.has_value(), marked);
+    EXPECT_GE(first - (mark.has_value() ? mark->right : shownBand->left), RowAir - drawn.halfAPixel);
+}
+
+TEST_F(ExampleFriendsTest, ARowsFirstThingHasAirToTheBandsEdge)
+{
+    for (const Core::PixelSize screen : Tests::FriendScreens)
+    {
+        SCOPED_TRACE(screen.width);
+        const DrawnFriends friends = DrawTheFriends(screen, &TheFriendsOf, AsItIs);
+        const auto& friendsTab = std::get<Ui::FriendsTabView>(friends.view.tab);
+        const auto chosenFriend =
+            std::ranges::find_if(friendsTab.rows, [](const Ui::FriendRowView& row) { return !row.band.kind.empty(); });
+        ASSERT_NE(chosenFriend, friendsTab.rows.end());
+        ExpectTheRowsAir(friends, chosenFriend->band, true);
+
+        const DrawnFriends letters = DrawTheFriends(screen, &Tests::TheLettersTab, AsItIs);
+        const auto& lettersTab = std::get<Ui::LettersTabView>(letters.view.tab);
+        const auto chosenLetter =
+            std::ranges::find_if(lettersTab.rows, [](const Ui::LetterRowView& row) { return !row.band.kind.empty(); });
+        ASSERT_NE(chosenLetter, lettersTab.rows.end());
+        ExpectTheRowsAir(letters, chosenLetter->band, false);
+    }
+}
+
+TEST_F(ExampleFriendsTest, AButtonsNameHasAirOnBothSides)
+{
+    const auto buttonsOf = [](const Ui::FriendsWindowView& view)
+    {
+        return std::visit(
+            [](const auto& tab)
+            {
+                if constexpr (requires { tab.buttons; })
+                    return tab.buttons;
+                else
+                    return std::vector<Ui::OldButtonView>{};
+            },
+            view.tab);
+    };
+    std::size_t names = 0;
+    for (const Core::PixelSize screen : Tests::FriendScreens)
+    {
+        for (const auto setUp : TabScenes)
+        {
+            const DrawnFriends drawn = DrawTheFriends(screen, setUp, AsItIs);
+            for (const Ui::OldButtonView& button : buttonsOf(drawn.view))
+            {
+                SCOPED_TRACE(std::format("{} {}", screen.width, button.label));
+                const auto left = static_cast<float>(button.left);
+                const auto top = static_cast<float>(button.top);
+                const Box box{left, top, left + static_cast<float>(button.width),
+                              top + static_cast<float>(button.height)};
+                const std::vector<DrawnPiece> texts = TextsIn(drawn.pieces, box);
+                ASSERT_EQ(texts.size(), 1u);
+                ++names;
+                EXPECT_GE(texts[0].seen.left, box.left + NameAir);
+                EXPECT_LE(texts[0].seen.right, box.right - NameAir);
+            }
+        }
+    }
+    EXPECT_GT(names, 15u);
 }
 
 // 0x4a5120's three marks, on the bar's button "Amigos" as barra-fondo.rml has it.
