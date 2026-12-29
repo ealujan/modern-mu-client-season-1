@@ -10,6 +10,6 @@
 <mu-img id="cargando-logo" src="Data/Logo/logo.jpg" rect="0.5 0.5 255 127" mode="additive"/>
 <div class="cargando-raya izquierda"></div>
 <div class="cargando-raya derecha"></div>
-<div id="cargando-palabra">Cargando</div>
+<div id="cargando-palabra">{{tr('Loading')}}</div>
 </body>
 </rml>

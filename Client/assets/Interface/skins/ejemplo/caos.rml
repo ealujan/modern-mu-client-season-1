@@ -31,7 +31,7 @@
     <div class="boton" id="mezclar" mu-zone="mix">
         <div class="boton-luz" data-if="!requested && nameKind == 'mezcla'"></div>
         <div class="boton-fondo" data-if="!requested" data-class-apagado="nameKind != 'mezcla'" data-class-encima="nameKind == 'mezcla' && mixHelpShown" data-class-apretado="mixPressed"></div>
-        <div class="boton-nombre" data-if="!requested" data-class-apagado="nameKind != 'mezcla'" data-class-encima="nameKind == 'mezcla' && mixHelpShown" data-class-apretado="mixPressed">Combinar</div>
+        <div class="boton-nombre" data-if="!requested" data-class-apagado="nameKind != 'mezcla'" data-class-encima="nameKind == 'mezcla' && mixHelpShown" data-class-apretado="mixPressed">{{tr('Combine')}}</div>
     </div>
     <div id="pie-raya"></div>
     <div id="precio">{{price}}</div>

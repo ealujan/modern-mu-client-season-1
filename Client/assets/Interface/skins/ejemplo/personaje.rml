@@ -62,7 +62,7 @@
     </div>
     <!-- What the fruits have given and taken, and their chance to work. -->
     <div class="corte" id="corte-frutas"></div>
-    <div class="letra rotulo" id="frutas">Frutas</div>
+    <div class="letra rotulo" id="frutas">{{tr('Fruits')}}</div>
     <div class="letra fruta" id="frutas-puntos">{{pointsLine}}</div>
     <div class="letra fruta" id="frutas-suerte">{{letters}}</div>
     <!-- The foot, under this line, is for the quest's and the pet's buttons, which are of their own windows (misiones.rml

@@ -5,7 +5,7 @@
 <body data-model="asedio">
 <!-- Who holds each of the castle's switches: its number, the guild and, for the hero's side, the player. -->
 <div id="interruptores" class="placa" data-if="firstShown || secondShown">
-    <div class="cabeza">Interruptores</div>
+    <div class="cabeza">{{tr('Switches')}}</div>
     <div class="dueno" data-if="firstShown">{{first}}</div>
     <div class="dueno" data-if="secondShown">{{second}}</div>
 </div>

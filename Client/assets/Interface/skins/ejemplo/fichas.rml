@@ -36,7 +36,7 @@
     </div>
     <div data-if="type == 'rena' || type == 'piedra'">
         <div class="corte" id="pie-raya"></div>
-        <div class="renglones" id="pie"><p data-for="first : counts" data-if="it_index == 0 && first.value == 'x0'">No tenés ninguna en el inventario.</p><p data-for="first : counts" data-if="it_index == 0 && first.value != 'x0'">Cada clic registra una.</p></div>
+        <div class="renglones" id="pie"><p data-for="first : counts" data-if="it_index == 0 && first.value == 'x0'">{{tr('You have none in the inventory.')}}</p><p data-for="first : counts" data-if="it_index == 0 && first.value != 'x0'">{{tr('Each click registers one.')}}</p></div>
     </div>
     <!-- The lucky number: what to type, its field, an example and what not to mix up, and the server's answer. -->
     <div data-if="type == 'serie'">
