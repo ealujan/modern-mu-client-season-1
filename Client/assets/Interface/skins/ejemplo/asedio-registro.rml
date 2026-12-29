@@ -1,0 +1,110 @@
+<rml>
+<head>
+    <link type="text/rcss" href="objetos.rcss"/>
+    <link type="text/rcss" href="castillo.rcss"/>
+    <link type="text/template" href="boton-ventana.rml"/>
+    <link type="text/template" href="lista-barra.rml"/>
+</head>
+<body data-model="castillo">
+<!-- The siege's registration: who has the castle, and its three tabs: when it is, to enter the hero's guild (or its
+     marks) and the guilds that will fight. A line of the game's is found by its `slot`. -->
+<div id="ventana" mu-zone="ventana">
+    <div id="panel"></div>
+    <div class="letra" id="titulo">{{title}}</div>
+    <div id="cerrar" mu-zone="cerrar"><img data-class-encima="closeHelpShown" src="cerrar.png"/></div>
+    <img id="raya" src="raya.png"/>
+    <img id="corona" src="castillo-corona.png"/>
+    <div id="dueno"><p class="rey">{{master}}</p><p class="suyo">{{guild}}</p></div>
+    <div class="pestanas" id="registro-pestanas">
+        <div class="zona-pestana" row="0" mu-zone="solapa" mu-zone-index="0"></div><div class="zona-pestana" row="0" mu-zone="solapa-clic" mu-zone-index="0"></div>
+        <div class="zona-pestana" row="1" mu-zone="solapa" mu-zone-index="1"></div><div class="zona-pestana" row="1" mu-zone="solapa-clic" mu-zone-index="1"></div>
+        <div class="zona-pestana" row="2" mu-zone="solapa" mu-zone-index="2"></div><div class="zona-pestana" row="2" mu-zone="solapa-clic" mu-zone-index="2"></div>
+        <div data-for="tab : tabs"><div class="pestana" data-attr-row="it_index" data-attr-kind="tab.kind" data-attr-open="tab.kind"><div><p>{{tab.text}}</p></div><img data-if="tab.kind == 'elegida'" src="pestana-raya.png"/></div></div>
+    </div>
+    <!-- When the siege is: the period it is in, from when to when, and the next siege. -->
+    <div class="flujo registro-pagina" data-if="page == 'estado'">
+        <div class="tarjeta">
+            <div data-for="line : lines"><p class="destacado" data-if="line.slot == 'estado'">{{line.text}}</p></div>
+            <div class="aparte"></div>
+            <div data-for="line : lines"><p data-if="line.slot == 'inicio' || line.slot == 'fin'">{{line.text}}</p></div>
+        </div>
+        <div class="tarjeta" data-if="lines.size > 3">
+            <div data-for="line : lines"><p class="chico" data-if="line.slot == 'proximo'">{{line.text}}</p></div>
+            <div data-for="line : lines"><p class="fuerte" data-if="line.slot == 'proximo-fecha'">{{line.text}}</p></div>
+            <div data-for="line : lines"><p class="destacado" data-if="line.slot == 'restante' && line.text != ''">{{line.text}}</p></div>
+        </div>
+    </div>
+    <!-- To enter the guild. The button is off for the guild that has the castle: the skin says so, for the game does not. -->
+    <img class="emblema" data-if="page == 'inscripcion' || page == 'aviso' || (page == 'lista' && listBar.size == 0)" src="castillo-emblema.png"/>
+    <div class="consejo" data-if="page == 'inscripcion'">
+        <div data-for="item : pageButton">
+            <p data-if="item.kind != 'deshabilitado'">Inscribí a tu gremio para pelear por el castillo.</p>
+            <p data-if="item.kind == 'deshabilitado'">Tu gremio ya tiene el castillo: no hace falta inscribirlo.</p>
+        </div>
+    </div>
+    <!-- The marks of the lord: the hero's and the ones already given. -->
+    <div class="flujo registro-pagina" data-if="page == 'marcas'">
+        <div class="tarjeta">
+            <div data-for="line : lines"><p class="destacado" data-if="line.slot == 'marcas'">{{line.text}}</p></div>
+            <div class="aparte"></div>
+            <div data-for="line : lines"><p class="fuerte" data-if="line.slot == 'propias'">{{line.text}}</p></div>
+            <div data-for="line : lines"><p class="fuerte" data-if="line.slot == 'inscriptas'">{{line.text}}</p></div>
+        </div>
+    </div>
+    <!-- Nothing to do: the game's reason or, with no list and no reason, the skin's words. -->
+    <div class="consejo" data-if="page == 'aviso' || (page == 'lista' && listBar.size == 0)">
+        <div data-for="line : lines"><p class="destacado" data-if="line.slot == 'aviso'">{{line.text}}</p><p class="destacado" data-if="line.slot == 'aviso-2'">{{line.text}}</p></div>
+        <p data-if="page == 'lista' && lines.size == 0">En este período no hay lista de gremios.</p>
+    </div>
+    <div class="accion principal al-pie" mu-zone="boton" mu-zone-index="0" data-if="page == 'inscripcion' || page == 'marcas'">
+        <div data-for="item : pageButton"><div class="luz" data-attr-kind="item.kind" data-attr-over="item.over"></div></div>
+        <div data-alias-button="pageButton"><template src="boton-ventana"/></div>
+    </div>
+    <div class="accion peligro al-pie" mu-zone="boton" mu-zone-index="0" data-if="page == 'lista'">
+        <div data-alias-button="pageButton"><template src="boton-ventana"/></div>
+    </div>
+    <div class="pozo pozo-lista" data-if="page == 'lista' && listBar.size > 0"></div>
+    <div id="lista" mu-zone="lista" data-if="page == 'lista'"></div>
+</div>
+<!-- The list: the rows and the bar stand where the game puts them, from the zone. The columns are the skin's: two after
+     the name for the guilds that fight, three for the ones that asked to. -->
+<div data-if="page == 'lista' && listBar.size > 0">
+    <div data-for="item : listBar">
+        <div class="cabecera" data-style-left="item.boxLeft + 'dp'" data-style-top="(item.boxTop - 24) + 'dp'">
+            <div class="columna-nombre" data-if="headers.size > 0"><p>{{headers.size > 0 ? headers[0].text : ''}}</p></div>
+            <div data-if="headers.size > 3">
+                <div class="columna-marcas"><p>{{headers.size > 3 ? headers[1].text : ''}}</p></div>
+                <div class="columna-estado"><p>{{headers.size > 3 ? headers[2].text : ''}}</p></div>
+                <div class="columna-orden"><p>{{headers.size > 3 ? headers[3].text : ''}}</p></div>
+            </div>
+            <div data-if="headers.size == 3">
+                <div class="columna-campo"><p>{{headers.size == 3 ? headers[1].text : ''}}</p></div>
+                <div class="columna-sigue"><p>{{headers.size == 3 ? headers[2].text : ''}}</p></div>
+            </div>
+        </div>
+    </div>
+    <div data-alias-bar="listBar"><template src="lista-barra"/></div>
+    <!-- The game shows a guild only its own and its alliance's until the siege is near. The words are the skin's. -->
+    <div class="consejo sin-filas" data-if="rows.size == 0"><p>No hay gremios para mostrar.</p></div>
+    <div data-for="row : rows">
+        <div class="fila" data-attr-kind="row.kind" data-style-left="row.bandLeft + 'dp'" data-style-top="row.top + 'dp'">
+            <div class="fila-banda" data-if="row.kind != ''" data-attr-kind="row.kind" data-style-width="row.bandWidth + 'dp'"></div>
+            <div class="letra columna-nombre">{{row.name}}</div>
+            <div data-if="headers.size > 3">
+                <div class="letra columna-marcas">{{row.first}}</div>
+                <div class="letra columna-estado">{{row.second}}</div>
+                <div class="letra columna-orden">{{row.third}}</div>
+            </div>
+            <div data-if="headers.size == 3">
+                <div class="letra columna-campo">{{row.first}}</div>
+                <div class="letra columna-sigue">{{row.second}}</div>
+            </div>
+        </div>
+    </div>
+</div>
+<div class="marco">
+    <div id="borde"></div>
+    <div class="ayuda al-final" id="ayuda-cerrar" data-if="closeHelpShown"><div>{{closeHelpText}}</div></div>
+</div>
+</body>
+</rml>
