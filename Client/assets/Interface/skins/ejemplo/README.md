@@ -7,7 +7,8 @@ y las del gremio (`gremio.rcss`), los mensajes del juego (`mensajes.rcss` y `cha
 los nombres, los globos y los carteles de tienda (`mundo.rcss`), los objetos del piso y las barras de vida
 (`etiquetas.rcss`), el cursor del mouse (`cursor.rcss`) y las ventanas con objetos que se abren al lado del inventario:
 la tienda, el baúl con su teclado, el comercio y las tiendas personales (`objetos.rcss`), y las de los eventos
-(`eventos.rcss`). Los números de daño y las demás ventanas salen de season1.
+(`eventos.rcss`) con sus avisos (`evento-avisos.rcss`), el acuerdo (`acuerdo.rcss`) y el duelo (`duelo.rcss`). Los
+números de daño y las demás ventanas salen de season1.
 Las del personaje, de misiones y de mascota van juntas: en tu copia, dejalas o borralas las tres.
 Para hacer la tuya, copiá esta carpeta con otro nombre (`mia`) y probala con `--skin mia`
 (o armá el juego con `-DMU_SKIN=mia`). La guía está en `Client/assets/Interface/README.md`.
@@ -144,6 +145,21 @@ Las ventanas de los eventos llevan `eventos.rcss` encima de `objetos.rcss`:
   esta piel no la dibuja. Los objetos los pone el juego en las zonas `objeto`.
 
 Las dos indicaciones de cada pie son palabras de la piel.
+
+Los avisos de los eventos comparten `evento-avisos.rcss` y van juntos en tu copia: la cuenta que falta para que un
+evento abra o cierre (`evento-cuenta.rml`), a la izquierda, como un renglón de los mensajes con su marca de oro; los
+puntos y el tiempo de los castillos (`evento-puntos.rml`), sobre la barra; y el tiempo en el medio con el resultado de
+la guerra (`evento-tiempo.rml`). Con poco tiempo el reloj va en rojo. En el resultado, `aceptar` y `aceptar-clic` están
+los dos en el botón dibujado.
+
+El acuerdo (`acuerdo.rml`) junta los ocho renglones del juego en sus tres puntos. La casilla toma el clic en toda su
+fila, y "Confirmar" está apagado hasta marcarla. El título y el pie son palabras de la piel: la ventana del juego no
+tiene título.
+
+El duelo son dos archivos, que van juntos: `duelo-marcador.rml`, los dos nombres con sus puntos en lo alto de la
+pantalla, el héroe en oro y el otro en rojo, y `duelo.rml`, el pedido. El marcador cuelga del borde de arriba, como los
+puntos de la guerra: es de `mu-img` y `mu-names`, y sus lugares están en el atributo `labels`, contados desde el medio.
+"Aceptar" y "Cancelar" son palabras de la piel, porque en el juego están pintadas en el botón.
 
 El cursor (`cursor.rml` y `cursor.rcss`) es de acero negro con el filo de oro, una pieza por tipo:
 
