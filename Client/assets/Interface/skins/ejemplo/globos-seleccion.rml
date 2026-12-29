@@ -6,7 +6,7 @@
      lines of a marked account. The plate grows upwards, away from the character, with a text that needs two rows. -->
 <body data-model="balloons">
 <div data-for="item : balloons">
-    <div class="globo" data-style-left="(item.left - 20) + 'dp'" data-style-top="(item.top - 2) + 'dp'">
+    <div class="globo" data-style-left="(item.left - 41) + 'dp'" data-style-top="(item.top - 14) + 'dp'">
         <div class="globo-placa">
             <p class="globo-extra negrita" data-if="item.extraLines">{{item.extra0}}</p>
             <p class="globo-extra" data-if="item.extraLines">{{item.extra1}}</p>
