@@ -775,6 +775,29 @@ TEST(GameUiTest, TheClickOnTheListIsNotTheChatsUnderIt)
     EXPECT_EQ(tested->States().chat.log.buttonsShown, 0);
 }
 
+// The chat's window starts at x = -10 on the screen's left: the mouse that the list keeps from it is outside there too,
+// or the chat would have it and the open panels would not step.
+TEST(GameUiTest, TheChatOnTheLeftDoesNotHaveTheListsMouse)
+{
+    auto tested = std::make_unique<SteppingUi>();
+    const auto skills = SkillsHiding({});
+    tested->skills = &skills;
+    auto& own = tested->world.OwnCharacter();
+    own.byte6a = 1;
+    own.SetSkillAt(4, 0x11);
+    tested->Ui().skillListOpen = 1;
+    tested->bar.Show(TheListShown(1, {ShownAt(4, 0)}));
+    Client::Ui::ChatLogFrame& frame = tested->world.Hud().chatFrame;
+    frame.x = -10;
+    frame.y = 0x51;
+    frame.width = 0x140;
+    frame.height = 0x64;
+
+    ASSERT_TRUE(tested->Step(310, 380).HasValue());
+
+    EXPECT_EQ(tested->Ui().hovered, 0);
+}
+
 // A drag of the chat's window that passes over the open list goes on.
 TEST(GameUiTest, ADragOfTheChatGoesOnOverTheList)
 {
