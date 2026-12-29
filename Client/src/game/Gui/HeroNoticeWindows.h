@@ -36,7 +36,9 @@ inline constexpr std::string_view HeroNoticesContractNotes =
     "`slot` (0 to 7) is the index of the zone `icon`, where the hover is asked. A warning's row has a `kind`: `rota`, "
     "`casi-rota`, `muy-gastada` or `gastada`. `ink`, `summonInk` and `macroInk` are glColor4f's colours (\"r g b a\") "
     "left by what was drawn before: they tint the icons and texts. `textColor`, `textBackground` and the macro's two "
-    "are the DC's colours, 0xAABBGGRR in hex digits. The gauges' corners come already kept on the screen.";
+    "are the DC's colours, 0xAABBGGRR in hex digits. The gauges' corners come already kept on the screen. "
+    "`durabilityLeft` is the right edge of every warning, which comes also without `durabilityShown`: where the first "
+    "open window or the party's list starts.";
 inline constexpr std::string_view SlidesContractNotes =
     "`queues` are the banner's drawn queues, in order: three black strips (`above`, `below`, `band`, their colour "
     "\"0 0 0 a\") and, with `textShown`, the text at `left`, `top`, clipped at the screen's left by `clipLeft` when it "
