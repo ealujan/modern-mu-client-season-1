@@ -631,6 +631,17 @@ INSTANTIATE_TEST_SUITE_P(
         UiImageOn("UiImageAt1024x768", Xga), UiImageOn("UiImageAt1920x1080", FullHd)),
     [](const ::testing::TestParamInfo<ImageCase>& instance) { return instance.param.name; });
 
+// A skin's animation grows a rotated picture with `mu-grow`, which is no change of its box: no layout each frame.
+TEST_F(Season1ElementsTest, ARotatedImageGrowsAboutItsCenter)
+{
+    ASSERT_TRUE(
+        Draw(FullHd, std::format(R"(<mu-img src="{}" shape="rotated 30" style="{} mu-grow: 2.5;"/>)", Stone, Place)));
+
+    Render::SpriteBatch batch = BatchOn(CenterOf(FullHd));
+    batch.RotatedQuad({}, PlaceX, PlaceY, PlaceWidth * 2.5f, PlaceHeight * 2.5f, 30.0f);
+    EXPECT_EQ(Drawn(m_list), FromTheTop(batch));
+}
+
 TEST_F(Season1ElementsTest, MuImageDrawsOnTheCanvasItNames)
 {
     ASSERT_TRUE(Draw(FullHd, std::format(R"(<mu-img src="{}" canvas="left" style="{}"/>)", Stone, Place)));

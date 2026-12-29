@@ -37,7 +37,8 @@
 //   texels right and (index / columns) × cellHeight down: 0x5a6140's skill icons are rect="0 0 32 35" cell="<index> 8
 //   32 36".
 // - `shape`: none for 0x621b60's quad scaled from the reference; "pixels" for the place and size as pixels;
-//   "rotated <degrees>" turns it about its center as SpriteBatch::RotatedQuad does; "orb <missing>" is 0x5a9840's
+//   "rotated <degrees>" turns it about its center as SpriteBatch::RotatedQuad does, and the RCSS property `mu-grow`
+//   draws it that many times its size, which an animation can move without a layout; "orb <missing>" is 0x5a9840's
 //   orb, emptied by that fraction from the top: missing × height pixels, so its top comes down by them and its v by
 //   them over the texture's buffer height, and its height loses that v, not the pixels, as the original's does;
 //   "ui-image fx fy tw th resizedWidth resizedHeight frameTop frameLeft uvHeight" is the front end's Render::UiImage
