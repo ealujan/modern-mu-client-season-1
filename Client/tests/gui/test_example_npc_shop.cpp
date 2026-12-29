@@ -113,22 +113,25 @@ TEST_F(ExampleNpcShopTest, EveryTextIsWholeAndApart)
     ExpectWholeTextsOf(longer, true, BesideWindow, check);
 }
 
-TEST_F(ExampleNpcShopTest, EveryHelpIsWhole)
+// The key that repairs is said on its button, at its right end, and no other button has a second text.
+TEST_F(ExampleNpcShopTest, TheKeyThatRepairsIsAtTheEndOfItsButton)
 {
-    std::vector<ShopView> views;
-    for (const char* state :
-         {"tienda-ayuda-comprar", "tienda-ayuda-vender", "tienda-ayuda-reparar", "tienda-ayuda-reparar-todo"})
-    {
-        ShopView view = ViewNamed(state);
-        views.push_back(view);
-        for (Ui::HelpView* help : {&view.buyHelp, &view.sellHelp, &view.repairHelp, &view.repairAllHelp})
-            *help = Longer(*help);
-        views.push_back(std::move(view));
-    }
-    ExpectWholeTextsOf(views, false, BesideWindow, [](const DrawnWindow&, const ShopLayout&) {});
+    Shop shop(FullHd);
+    ASSERT_TRUE(shop.Opened());
+    const DrawnWindow drawn = shop.Draw(ViewNamed("tienda-repara"));
+    const ShopLayout layout = shop.Layout();
+    for (const Kernel::LayoutBox& button : {layout.buy, layout.sell, layout.repairAll})
+        EXPECT_EQ(TextsIn(drawn, BoxOf(button)).size(), 1u);
+    const std::vector<DrawnPiece> words = TextsIn(drawn, BoxOf(layout.repair));
+    ASSERT_EQ(words.size(), 2u);
+    constexpr float End = 12.0f;
+    EXPECT_GE(words.back().box.left, BoxOf(layout.repair).right - End);
+    EXPECT_EQ(words.back().glyphs, 1u);
+    EXPECT_FALSE(Overlap(words.front().box, words.back().box));
 }
 
-// The mouse over a button, and the one whose turn it is, change its look and no other's.
+// The mouse over a button, and the one whose turn it is, change its look and no other's. The button already says its
+// name: the game's help is not drawn.
 TEST_F(ExampleNpcShopTest, EachButtonSaysItsState)
 {
     Shop shop(FullHd);
@@ -143,10 +146,10 @@ TEST_F(ExampleNpcShopTest, EachButtonSaysItsState)
     {
         SCOPED_TRACE(button);
         ShopView view = quiet;
-        // With no words in the help, which would be drawn over the button above.
-        (view.*helps[button]).shown = true;
+        view.*helps[button] = {.shown = true, .text = "Consertar(R)"};
         const DrawnWindow now = shop.Draw(view);
-        EXPECT_NE(LookOf(now, buttons[button]), LookOf(before, buttons[button]));
+        ExpectOnlyItChanges(before, now, buttons, button);
+        ExpectTheSameTexts(before, now);
     }
     const std::array<bool ShopView::*, 4> turns{&ShopView::buying, &ShopView::selling, &ShopView::repairing,
                                                 &ShopView::repairAllPressed};

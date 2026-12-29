@@ -11,7 +11,6 @@
 #candado .boton-luz { width: 85dp; height: 25dp; }
 #candado .boton-nombre { font-size: 6.4dp; }
 #candado .boton-nombre img { width: 9dp; height: 9dp; margin-right: 3dp; }
-#ayuda-candado { left: 8dp; top: 26dp; width: 171dp; }
 
 /* The fee: its name, in one line or two, and how much. */
 #tasa { left: 13dp; top: 27dp; width: 98dp; height: 19dp; }
@@ -25,12 +24,6 @@
 #depositar, #retirar { top: 365dp; }
 #depositar { left: 9dp; }
 #retirar { left: 97dp; }
-#ayuda-depositar, #ayuda-retirar { top: 344dp; }
-#ayuda-depositar { left: 9dp; width: 168dp; }
-#ayuda-retirar { left: 13dp; width: 154dp; }
-.punta { top: 360dp; }
-#punta-depositar { left: 47dp; }
-#punta-retirar { left: 135dp; }
 #pie-raya { top: 393dp; }
 .moneda { top: 405dp; }
 .zen, .monto { top: 403dp; }

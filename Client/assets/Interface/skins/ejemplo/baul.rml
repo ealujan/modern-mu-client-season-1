@@ -6,8 +6,8 @@
 <body data-model="vault">
 <!-- The vault, beside the inventory: its lock by its name, what it charges, its items and its zen. Each thing that takes
      the mouse is its own zone, so the game clicks, and stands its 3D items, where the thing is. The cross that closes it
-     is the inventory's. The names of the three buttons are the skin's words: the game gives its own only with the mouse
-     over, in the help. -->
+     is the inventory's. The names of the three buttons are the skin's words. The game gives its own only with the mouse
+     over, in a help that would say them again: it is not drawn. -->
 <div id="ventana" mu-zone="window">
     <div id="panel"></div>
     <div class="letra" id="titulo" data-class-cerrado="locked">{{title}}</div>
@@ -43,12 +43,6 @@
     <div class="letra zen">{{zenLabel}}</div>
     <div class="letra monto" data-attr-kind="zenKind">{{zen}}</div>
     <div id="borde"></div>
-    <!-- The helps, with the game's words. -->
-    <div class="ayuda al-final" id="ayuda-candado" data-if="lockHelpShown"><div>{{lockHelpText}}</div></div>
-    <div class="ayuda" id="ayuda-depositar" data-if="depositHelpShown"><div>{{depositHelpText}}</div></div>
-    <img class="punta" id="punta-depositar" data-if="depositHelpShown" src="punta.png"/>
-    <div class="ayuda al-final" id="ayuda-retirar" data-if="withdrawHelpShown"><div>{{withdrawHelpText}}</div></div>
-    <img class="punta" id="punta-retirar" data-if="withdrawHelpShown" src="punta.png"/>
 </div>
 </body>
 </rml>

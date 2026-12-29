@@ -16,14 +16,9 @@
 #reparar, #reparar-todo { top: 388dp; }
 #comprar, #reparar { left: 9dp; }
 #vender, #reparar-todo { left: 97dp; }
-#ayuda-comprar, #ayuda-reparar { left: 9dp; width: 168dp; }
-#ayuda-vender, #ayuda-reparar-todo { left: 13dp; width: 154dp; }
-#ayuda-comprar, #ayuda-vender { top: 344dp; }
-#ayuda-reparar, #ayuda-reparar-todo { top: 367dp; }
-#punta-comprar, #punta-vender { top: 360dp; }
-#punta-reparar, #punta-reparar-todo { top: 383dp; }
-#punta-comprar, #punta-reparar { left: 47dp; }
-#punta-vender, #punta-reparar-todo { left: 135dp; }
+/* The key that repairs, at the end of its button. */
+.tecla-corta { right: 6dp; top: 0dp; width: auto; height: 100%; line-height: 20dp; font-size: 6dp; color: #7f7869; }
+.tecla-corta.prendido { color: #f0d38a; }
 
 /* The foot: what repairing everything costs, or how to buy and sell in a shop that does not repair. */
 #precio-moneda { top: 412.5dp; }

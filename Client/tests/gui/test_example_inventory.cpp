@@ -461,13 +461,34 @@ TEST_F(ExampleInventoryTest, EachCellHasItsKindsColor)
     for (const ItemMark mark : {ItemMark::Normal, ItemMark::Grey, ItemMark::Over, ItemMark::Refused, ItemMark::Jewel})
     {
         Hud::InventoryView view = ViewOf("empty", FullHdScreen);
-        view.cells[3 + 4 * Kernel::InventoryColumns].mark = mark;
+        view.cells[3 + 4 * Kernel::InventoryColumns] = {.filled = mark == ItemMark::Grey, .mark = mark};
         const Pieces pieces = example.DrawTheWindow(view);
         const auto drawn = PieceOver(pieces, PieceKind::Flat, cell);
         ASSERT_NE(drawn, pieces.end());
         EXPECT_EQ(std::ranges::find(colors, drawn->color), colors.end()) << static_cast<int>(mark);
         colors.push_back(drawn->color);
     }
+}
+
+// The game leaves the mark of an item in the cells after it is gone, as when a shop closes: a cell without one is an
+// empty cell. The marks of what is dragged are of any cell.
+TEST_F(ExampleInventoryTest, ACellWithoutAnItemIsNotMarkedAsIfItHadOne)
+{
+    ExampleOnScreen example(FullHdScreen);
+    ASSERT_TRUE(example.Opened());
+    const Box cell = CellOf(ExampleLayout().grid, 3, 4);
+    const auto colorOf = [this, &example, &cell](bool filled, ItemMark mark)
+    {
+        Hud::InventoryView view = ViewOf("empty", FullHdScreen);
+        view.cells[3 + 4 * Kernel::InventoryColumns] = {.filled = filled, .mark = mark};
+        const Pieces pieces = example.DrawTheWindow(view);
+        const auto drawn = PieceOver(pieces, PieceKind::Flat, cell);
+        return drawn == pieces.end() ? glm::vec4(0.0f) : drawn->color;
+    };
+    EXPECT_EQ(colorOf(false, ItemMark::Grey), colorOf(false, ItemMark::Normal));
+    EXPECT_NE(colorOf(true, ItemMark::Grey), colorOf(false, ItemMark::Normal));
+    for (const ItemMark mark : {ItemMark::Over, ItemMark::Refused, ItemMark::Jewel})
+        EXPECT_EQ(colorOf(false, mark), colorOf(true, mark)) << static_cast<int>(mark);
 }
 
 // The light a color gives, by WCAG but with a gamma of 2.
