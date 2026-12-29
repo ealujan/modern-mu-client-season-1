@@ -1,0 +1,144 @@
+/*
+ * What the example skin's windows with items beside the inventory share: the shop (tienda), the vault (baul), the trade
+ * (comercio) and the personal shops (tienda-personal). Each has its own sheet with its places. The frame, the title, the
+ * cells, the buttons and the colors are the inventory's (inventario.rcss), to the unit: the two are seen side by side,
+ * and the rows of cells of one go on in the other. One dp is a reference unit of the Right canvas; the window is the
+ * game's 190 x 433 at 260, 0. The PNGs hold 4 pixels a dp.
+ */
+@font-face {
+    font-family: "BarraEjemplo";
+    src: "letra.ttf";
+    font-weight: normal;
+}
+@font-face {
+    font-family: "BarraEjemplo";
+    src: "letra-negrita.ttf";
+    font-weight: bold;
+}
+
+@spritesheet ventana { src: ventana.png; resolution: 4x; ventana: 0px 0px 192px 320px; ventana-medio: 56px 56px 80px 208px; }
+@spritesheet ventana-borde { src: ventana-borde.png; resolution: 4x; borde: 0px 0px 112px 240px; borde-medio: 16px 16px 80px 208px; }
+@spritesheet pozo { src: inventario-pozo.png; resolution: 4x; pozo: 0px 0px 80px 80px; pozo-medio: 20px 20px 40px 40px; }
+@spritesheet pozo-borde { src: inventario-borde.png; resolution: 4x; pozo-borde: 0px 0px 80px 80px; pozo-borde-medio: 20px 20px 40px 40px; }
+@spritesheet boton { src: boton.png; resolution: 4x; boton: 0px 0px 208px 72px; boton-medio: 16px 16px 176px 40px; }
+@spritesheet boton-encima { src: boton-encima.png; resolution: 4x; encima: 0px 0px 208px 72px; encima-medio: 16px 16px 176px 40px; }
+@spritesheet boton-apretado { src: boton-apretado.png; resolution: 4x; apretado: 0px 0px 208px 72px; apretado-medio: 16px 16px 176px 40px; }
+@spritesheet boton-apagado { src: boton-apagado.png; resolution: 4x; apagado: 0px 0px 208px 72px; apagado-medio: 16px 16px 176px 40px; }
+@spritesheet boton-avisa { src: boton-avisa.png; resolution: 4x; avisa: 0px 0px 248px 112px; avisa-medio: 36px 36px 176px 40px; }
+@spritesheet boton-abierto { src: boton-abierto.png; resolution: 4x; abierto: 0px 0px 248px 112px; abierto-medio: 36px 36px 176px 40px; }
+
+body {
+    width: 640dp;
+    height: 480dp;
+    pointer-events: none;
+    font-family: BarraEjemplo;
+    font-weight: normal;
+    font-size: 7dp;
+    color: #ece6d6;
+}
+
+div, img, mu-img {
+    position: absolute;
+    display: block;
+}
+
+/* A line of text: it never leaves its box. */
+.letra {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+/* The window: its panel, which leaves 3 around it and whose shadow is 10 wider on each side, and the gold line. */
+#ventana { left: 260dp; top: 0dp; width: 190dp; height: 433dp; }
+#panel { left: -7dp; top: -7dp; width: 204dp; height: 447dp; decorator: ninepatch(ventana, ventana-medio); }
+#borde { left: 3dp; top: 3dp; width: 184dp; height: 427dp; decorator: ninepatch(borde, borde-medio); image-color: #d9b062; }
+#titulo { left: 13dp; top: 7dp; width: 164dp; height: 16dp; line-height: 16dp; font-size: 10dp; font-weight: bold; }
+#raya { left: 8dp; top: 25dp; width: 174dp; height: 1dp; image-color: #d9b062; }
+.corte { left: 8dp; width: 174dp; height: 0.9dp; background-color: #2d2e33; }
+
+/* A text that may take more lines than one, in the middle of its place. */
+.renglones { display: flex; align-items: center; }
+.renglones p { display: block; width: 100%; word-break: break-word; }
+
+/* A grid in its well, as the inventory's: a cell's left and top edges are the lines, and `grilla-fin` has the last ones,
+   at the right and the bottom. The game can leave the grey of an item in cells that no longer have one: the documents
+   ask for `filled` too. */
+.pozo { decorator: ninepatch(pozo, pozo-medio); }
+.pozo-borde { decorator: ninepatch(pozo-borde, pozo-borde-medio); }
+.grilla-fin { box-sizing: content-box; border-right: 0.5dp #2f3036; border-bottom: 0.5dp #2f3036; }
+.lugar { position: static; float: left; width: 20dp; height: 20dp; }
+.celda {
+    position: static;
+    box-sizing: border-box;
+    width: 20dp;
+    height: 20dp;
+    background-color: #16171a;
+    border-left: 0.5dp #2f3036;
+    border-top: 0.5dp #2f3036;
+}
+.celda[kind="gris"] { background-color: #242019; }
+.celda[kind="encima"] { background-color: #6b5a34; border-color: #6b5a34; }
+.celda[kind="rechazada"] { background-color: #6d231b; border-color: #6d231b; }
+.celda[kind="joya"] { background-color: #275c2d; border-color: #275c2d; }
+.celda[kind="gastada"] { background-color: #3d3719; }
+.celda[kind="muy-gastada"] { background-color: #4a3216; }
+.celda[kind="casi-rota"] { background-color: #552a17; }
+.celda[kind="rota"] { background-color: #6b1812; }
+
+/* A button, 84 x 20: cream letters, gold with the mouse over, and white over the light of the one that is on. */
+.boton { width: 84dp; height: 20dp; }
+.boton-fondo { left: 0dp; top: 0dp; width: 100%; height: 100%; decorator: ninepatch(boton, boton-medio); }
+.boton-fondo.encima { decorator: ninepatch(encima, encima-medio); }
+.boton-fondo.apretado { decorator: ninepatch(apretado, apretado-medio); }
+.boton-fondo.apagado { decorator: ninepatch(apagado, apagado-medio); }
+.boton-luz { left: -5dp; top: -5dp; width: 94dp; height: 30dp; }
+.boton-luz.avisa { decorator: ninepatch(avisa, avisa-medio); }
+.boton-luz.abierto { decorator: ninepatch(abierto, abierto-medio); }
+.boton-nombre { left: 0dp; top: 0dp; width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; font-weight: bold; }
+.boton-nombre img { position: static; flex: 0 0 auto; width: 11dp; height: 11dp; margin-right: 4dp; image-color: #d9b062; }
+.boton-nombre div { position: static; line-height: 11dp; white-space: nowrap; }
+.boton-nombre.encima { color: #f0d38a; }
+.boton-nombre.encima img { image-color: #f0d38a; }
+.boton-nombre.prendido { color: #fffaf0; }
+.boton-nombre.prendido img { image-color: #fffaf0; }
+.boton-nombre.apagado { color: #66614f; }
+.boton-nombre.apagado img { image-color: #4b4738; }
+
+/* An amount of zen: its row is the inventory's, and its color says how much, as the game's. */
+.moneda { left: 13dp; width: 11dp; height: 11dp; image-color: #d9b062; }
+.zen { left: 28dp; width: 47dp; height: 15dp; line-height: 15dp; color: #a9a291; }
+.monto { left: 75dp; width: 102dp; height: 15dp; line-height: 15dp; font-size: 8.5dp; font-weight: bold; text-align: right; }
+.monto[kind="cien-mil"] { color: #8fd08a; }
+.monto[kind="millon"] { color: #f2ab4e; }
+.monto[kind="diez-millones"] { color: #f07a62; }
+
+/* The helps: over their button, with a tip that points at it. */
+.ayuda { height: 17dp; }
+.ayuda div {
+    position: static;
+    display: inline-block;
+    height: auto;
+    padding: 3dp 6dp 3dp 6dp;
+    line-height: 9dp;
+    font-size: 7.4dp;
+    white-space: nowrap;
+    background-color: #0b0c0e;
+    border: 1dp #d9b062;
+    border-radius: 2dp;
+}
+.ayuda.al-final { text-align: right; }
+.punta { width: 8dp; height: 5dp; }
+
+/* grillas-numeros: with a dark edge, to read over any item. */
+.cuantos {
+    width: 18dp;
+    height: 20dp;
+    line-height: 33dp;
+    font-size: 6.6dp;
+    font-weight: bold;
+    text-align: right;
+    white-space: nowrap;
+    color: #f6e8c4;
+    font-effect: glow(1dp 1dp 0dp 0.5dp #000000e0);
+}

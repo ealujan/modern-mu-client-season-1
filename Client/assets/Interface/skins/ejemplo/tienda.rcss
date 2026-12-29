@@ -1,0 +1,34 @@
+/*
+ * The example skin's NPC shop (tienda.rml), over objetos.rcss. The last eight rows of its grid are at the height of the
+ * inventory's eight, and its two first buttons at the height of the inventory's two.
+ */
+
+/* The tax, in one line or two. */
+#impuesto { left: 13dp; top: 27dp; width: 164dp; height: 19dp; }
+#impuesto p { font-size: 6.4dp; line-height: 8dp; color: #a9a291; }
+
+/* The grid, and where a dropped item is sold: the whole well. */
+#bolsa, #venta { left: 9dp; top: 47dp; width: 172dp; height: 312dp; }
+#grilla, #grilla-fin { left: 15dp; top: 53dp; width: 160dp; height: 300dp; }
+
+/* The buttons: two, and under them the two of a shop that repairs. */
+#comprar, #vender { top: 365dp; }
+#reparar, #reparar-todo { top: 388dp; }
+#comprar, #reparar { left: 9dp; }
+#vender, #reparar-todo { left: 97dp; }
+#ayuda-comprar, #ayuda-reparar { left: 9dp; width: 168dp; }
+#ayuda-vender, #ayuda-reparar-todo { left: 13dp; width: 154dp; }
+#ayuda-comprar, #ayuda-vender { top: 344dp; }
+#ayuda-reparar, #ayuda-reparar-todo { top: 367dp; }
+#punta-comprar, #punta-vender { top: 360dp; }
+#punta-reparar, #punta-reparar-todo { top: 383dp; }
+#punta-comprar, #punta-reparar { left: 47dp; }
+#punta-vender, #punta-reparar-todo { left: 135dp; }
+
+/* The foot: what repairing everything costs, or how to buy and sell in a shop that does not repair. */
+#precio-moneda { top: 412.5dp; }
+#precio-rotulo { left: 28dp; top: 410.5dp; width: 66dp; height: 15dp; line-height: 15dp; font-size: 6.6dp; color: #a9a291; }
+#precio { left: 95dp; top: 410.5dp; width: 82dp; }
+#pie-raya { top: 393dp; }
+#pie { left: 13dp; top: 396dp; width: 164dp; height: 32dp; }
+#pie p { font-size: 6.6dp; line-height: 9.5dp; text-align: center; color: #a9a291; }
