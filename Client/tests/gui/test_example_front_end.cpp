@@ -428,6 +428,20 @@ TEST_F(ExampleFrontEndTest, NoTextLeavesItsBoxNorIsOverAnother)
     }
 }
 
+// The game's data has no text for the question on deleting a character nor for its code, and season1 shows them blank:
+// the skin asks with its own words.
+TEST_F(ExampleFrontEndTest, TheDeletionsQuestionsSayWhatTheyAsk)
+{
+    for (const std::string_view name : {"notice-confirm-deletion", "notice-deletion-code"})
+    {
+        SCOPED_TRACE(name);
+        const DocumentsDrawn drawn = Draw(StateOf(name), FullHdScreen);
+        Box said = PlaceOf("box", drawn);
+        said.bottom = PlaceOf("ok", drawn).top;
+        EXPECT_FALSE(TextsIn(Read(drawn, FullHdScreen), said).empty());
+    }
+}
+
 // The game's data has no text for the numbers of a class, and season1 shows them alone: the skin names each.
 TEST_F(ExampleFrontEndTest, EachNumberOfAClassHasItsName)
 {

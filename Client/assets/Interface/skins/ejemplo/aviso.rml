@@ -2,8 +2,9 @@
 <head>
     <link type="text/rcss" href="portada.rcss"/>
 </head>
-<!-- A notice of the front end: its text in one line or two, the code's field and the buttons of its kind. The screen
-     behind it goes dark. -->
+<!-- A notice of the front end: its text in one line or two, the code's field and the buttons of its kind. The two
+     kinds with a cancel are the two steps of deleting a character, whose texts the game's data may leave empty: then the
+     skin asks. The screen behind it goes dark. -->
 <body data-model="notice">
 <mu-img shape="ui-image screen" canvas="stretch" mode="alpha" tint="0 0 0 0.55" style="left: 0dp; top: 0dp; width: 1dp; height: 1dp;"/>
 <div id="aviso" mu-zone="box" data-style-left="left + 'dp'" data-style-top="top + 'dp'">
@@ -12,6 +13,8 @@
     <div id="aviso-texto" data-class-sin-boton="kind == 'sin-boton'">
         <p data-if="line0 != ''">{{line0}}</p>
         <p data-if="lineCount == 2 && line1 != ''">{{line1}}</p>
+        <p data-if="line0 == '' && kind == 'aceptar-cancelar'">¿Borrar este personaje?</p>
+        <p data-if="line0 == '' && kind == 'codigo'">Código personal para borrar el personaje</p>
     </div>
     <div id="aviso-codigo" class="campo" data-if="kind == 'codigo'" mu-zone="code"></div>
     <div id="aviso-letras" data-if="kind == 'codigo' && code != ''">{{code}}</div>
