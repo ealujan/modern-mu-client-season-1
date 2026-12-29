@@ -138,6 +138,9 @@ void EachPanelField(SiegePanelFields& shown, const SiegePanelFields& view, Siege
     visit("mapUv", shown.mapUv, view.mapUv);
     visit("percent", shown.percent, view.percent);
     visit("dotPoints", shown.dotPoints, view.dotPoints);
+    visit("heroLeft", shown.heroLeft, view.heroLeft);
+    visit("heroTop", shown.heroTop, view.heroTop);
+    visit("heroTurn", shown.heroTurn, view.heroTurn);
     visit("memberPoints", shown.memberPoints, view.memberPoints);
     visit("hands", Marks{shown.hands, records.hands, EachMark}, view.hands);
     visit("marks", Marks{shown.marks, records.marks, EachMark}, view.marks);
@@ -281,6 +284,9 @@ void TakeThePanel(SiegePanelFields& fields, const CastleSiege::SiegePanelView& v
     fields.mapUv = std::format("{} {} {} {}", view.u, view.v, view.du, view.dv);
     fields.percent = view.percent;
     fields.dotPoints = PointsOf(view.dots, alpha);
+    fields.heroLeft = view.heroLeft;
+    fields.heroTop = view.heroTop;
+    fields.heroTurn = view.heroTurn;
     fields.memberPoints = PointsOf(view.members, alpha);
     fields.hands.clear();
     if (view.inHand)

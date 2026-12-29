@@ -100,6 +100,9 @@ struct SiegePanelFields
     std::string mapUv{"0 0 0 0"};
     int percent = 100;
     std::string dotPoints;
+    int heroLeft = 0;
+    int heroTop = 0;
+    int heroTurn = 0;
     std::string memberPoints;
     std::vector<SiegeMarkItem> hands;
     std::vector<SiegeMarkItem> marks;
