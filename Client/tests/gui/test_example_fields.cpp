@@ -523,14 +523,14 @@ std::vector<float> StartsOnScreen(FieldsOnScreen& fields, Core::PixelSize screen
 // opened with them, the caret lit or not.
 TEST(ExampleFieldsTest, ATextThatRanFollowsTheScreensSize)
 {
-    constexpr std::array<std::pair<Core::PixelSize, int>, 6> Sizes{{{FullHdScreen, 100},
-                                                                    {{800, 600}, 100},
-                                                                    {{2560, 1440}, 100},
-                                                                    {FullHdScreen, 75},
-                                                                    {FullHdScreen, 150},
-                                                                    {FullHdScreen, 100}}};
+    constexpr std::array<std::pair<Core::PixelSize, int>, 6> ScreensAndPercents{{{FullHdScreen, 100},
+                                                                                 {{800, 600}, 100},
+                                                                                 {{2560, 1440}, 100},
+                                                                                 {FullHdScreen, 75},
+                                                                                 {FullHdScreen, 150},
+                                                                                 {FullHdScreen, 100}}};
     std::vector<std::vector<float>> asOpened;
-    for (const auto& [screen, percent] : Sizes)
+    for (const auto& [screen, percent] : ScreensAndPercents)
     {
         const Tests::ScopedInterfaceScale scale(percent);
         FieldsOnScreen fields(screen);
@@ -539,9 +539,9 @@ TEST(ExampleFieldsTest, ATextThatRanFollowsTheScreensSize)
     }
     FieldsOnScreen fields(FullHdScreen);
     ASSERT_TRUE(fields.Opened());
-    for (std::size_t at = 0; at < Sizes.size(); ++at)
+    for (std::size_t at = 0; at < ScreensAndPercents.size(); ++at)
     {
-        const auto& [screen, percent] = Sizes.at(at);
+        const auto& [screen, percent] = ScreensAndPercents.at(at);
         SCOPED_TRACE(std::format("{} at {}", screen.width, percent));
         const Tests::ScopedInterfaceScale scale(percent);
         fields.Resize(screen);

@@ -5,7 +5,6 @@
 #include "Math/X87.h"
 #include "Render/CanvasTransform.h"
 #include "Render/PackedColor.h"
-#include "Render/SpriteVertex.h"
 #include "Render/Text/FontSet.h"
 #include "Render/Text/TextLayout.h"
 #include "Render/Text/TextStyle.h"
@@ -78,7 +77,6 @@ constexpr std::int32_t BoxRowStep = 40;
 constexpr std::int32_t BoxMargin = 10;
 constexpr float BoxDv = 0.625f;
 constexpr float BoxRestScale = 0.025f;
-constexpr Render::Color White{.red = 1.0f, .green = 1.0f, .blue = 1.0f, .alpha = 1.0f};
 // 0x6608c6..0x660968: colors −1 and 0, the rows centered on 0x140 from y + 0x14, 15 (0x6b87bc) apart.
 constexpr Render::Text::TextColors DialogColors{.text = Render::PackedColor{0xffffffffu}};
 constexpr std::int32_t DialogCenterX = 0x140;
