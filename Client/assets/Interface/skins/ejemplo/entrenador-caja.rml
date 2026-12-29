@@ -22,13 +22,13 @@
             <div id="nombre" data-class-nada="nameKind != 'mezcla'">{{name}}</div>
             <div id="chance">{{rate}}</div>
         </div>
-        <div class="aviso" data-if="jewel != '' || jewelSecond != ''">{{jewel}} {{jewelSecond}}</div>
+        <div class="aviso" data-class-cumplido="nameKind == 'mezcla'" data-if="jewel != '' || jewelSecond != ''">{{jewel}} {{jewelSecond}}</div>
     </div>
     <!-- The button: gold and lit when there is something to mix; without a mix it is off, and the game still says why. -->
     <div class="boton" id="mezclar" mu-zone="mix">
         <div class="boton-luz" data-if="nameKind == 'mezcla'"></div>
         <div class="boton-fondo" data-class-apagado="nameKind != 'mezcla'" data-class-encima="nameKind == 'mezcla' && mixHelpShown" data-class-apretado="mixPressed"></div>
-        <div class="boton-nombre" data-class-apagado="nameKind != 'mezcla'" data-class-encima="nameKind == 'mezcla' && mixHelpShown" data-class-apretado="mixPressed">Combinar</div>
+        <div class="boton-nombre" data-class-apagado="nameKind != 'mezcla'" data-class-encima="nameKind == 'mezcla' && mixHelpShown" data-class-apretado="mixPressed">Resucitar</div>
     </div>
     <div id="pie-raya"></div>
     <div id="precio">{{price}}</div>
