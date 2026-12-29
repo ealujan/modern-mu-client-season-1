@@ -34,27 +34,27 @@ msgstr "[error1] No terminó la revisión de virus y de programas de hack. Para 
 #: Text.bmd:6
 msgctxt "text:6"
 msgid "[error2] The hacking tool checking program has not been successfully downloaded. Please try connecting again in a moment. \\n\\n If you continue to experience the same problem, feel free to contact our customer service center through the numbers listed on our website at http://mobius.ph/support.php"
-msgstr "[error2] No se pudo descargar el programa que busca hacks. Probá conectarte de nuevo en un rato. \\n\\n Si el problema sigue, comunicate con atención al cliente a los teléfonos que figuran en http://mobius.ph/support.php"
+msgstr "[error2] No se pudo descargar el programa que busca hacks. Probá conectarte de nuevo en un rato. \\n\\n Si el problema sigue, comunicate con atención al cliente desde http://mobius.ph/support.php"
 
 #: Text.bmd:7
 msgctxt "text:7"
 msgid "[error3] NPX.DLL registration error and required files are missing for running nProtect. Please download np_setup.exe from Muonline.\\n\\n If you continue to experience the same problem, please contact our customer service center through the numbers listed on our website at http://support.muonline.ph."
-msgstr "[error3] No se pudo registrar NPX.DLL y faltan archivos para usar nProtect. Descargá np_setup.exe de Muonline.\\n\\n Si el problema sigue, comunicate con atención al cliente a los teléfonos que figuran en http://support.muonline.ph."
+msgstr "[error3] No se pudo registrar NPX.DLL y faltan archivos que nProtect necesita. Descargá np_setup.exe de Muonline.\\n\\n Si el problema sigue, comunicate con atención al cliente desde http://support.muonline.ph."
 
 #: Text.bmd:8
 msgctxt "text:8"
 msgid "[error4] An abnormalcy has occured in the program. \\n\\n If you continue to experience the same problem, please contact our customer service center through the numbers listed on our website at http://support.muonline.ph."
-msgstr "[error4] Hubo una falla en el programa. \\n\\n Si el problema sigue, comunicate con atención al cliente a los teléfonos que figuran en http://support.muonline.ph."
+msgstr "[error4] Hubo una falla en el programa. \\n\\n Si el problema sigue, comunicate con atención al cliente desde http://support.muonline.ph."
 
 #: Text.bmd:9
 msgctxt "text:9"
 msgid "[error5] User has selected the exit button."
-msgstr "[error5] Elegiste el botón de salir."
+msgstr "[error5] Elegiste salir."
 
 #: Text.bmd:10
 msgctxt "text:10"
 msgid "[error6] No.d% error!!! Findhack.zip needs to be installed in MU folder."
-msgstr "[error6] Error n.º d% en el MU: hay que instalar Findhack.zip en su carpeta."
+msgstr "[error6] Error n.º d%. Findhack.zip tiene que estar instalado en la carpeta del MU."
 
 #: Text.bmd:11
 msgctxt "text:11"
@@ -84,7 +84,7 @@ msgstr "[error8] No se pudo conectar con el servidor de Findhack. Si el problema
 #: Text.bmd:16
 msgctxt "text:16"
 msgid "[error9] A hacking tool has been found. If you are not using a hacking tool, contact our customer service center through the numbers listed on our website at http://mobius.ph/support.php"
-msgstr "[error9] Se encontró un programa de hack. Si no usás ninguno, comunicate con atención al cliente a los teléfonos que figuran en http://mobius.ph/support.php"
+msgstr "[error9] Se encontró un programa de hack. Si no usás ninguno, comunicate con atención al cliente desde http://mobius.ph/support.php"
 
 #: Text.bmd:20
 msgctxt "text:20"
@@ -332,7 +332,7 @@ msgstr "Resistencia mágica: %d"
 #, c-format
 msgctxt "text:67"
 msgid "Tasa de defensa:% d"
-msgstr "Tasa de defensa:% d"
+msgstr "Tasa de defensa: %d"
 
 #: Text.bmd:68
 #, c-format
@@ -490,7 +490,7 @@ msgstr "Aumenta la velocidad al nadar "
 #, c-format
 msgctxt "text:94"
 msgid "Suerte (Daño Critico +5%%)"
-msgstr "Suerte (daño crítico +5%%)"
+msgstr "Suerte (tasa de daño crítico +5%%)"
 
 #: Text.bmd:96
 msgctxt "text:96"
@@ -803,7 +803,7 @@ msgstr "Cursor hacia abajo: Ajustar la ventana de chat "
 #, c-format
 msgctxt "text:157"
 msgid "Mover a área seleccionada después de% d segundos "
-msgstr "Vas a la zona elegida en% d segundos "
+msgstr "Vas a la zona elegida en %d segundos "
 
 #: Text.bmd:158
 #, c-format
@@ -1306,7 +1306,7 @@ msgstr "Cerrá el depósito para poder moverte. "
 #, c-format
 msgctxt "text:253"
 msgid "Su nivel debe ser mayor que% d para dar movimiento "
-msgstr "Necesitás más de nivel% d para moverte. "
+msgstr "Necesitás más de nivel %d para moverte. "
 
 #: Text.bmd:254
 msgctxt "text:254"
@@ -1782,7 +1782,7 @@ msgstr "Miro alrededor"
 #, c-format
 msgctxt "text:350"
 msgid "Sólo los jugadores sobre el nivel% d pueden entrar. "
-msgstr "Solo pueden entrar los jugadores de más de nivel% d. "
+msgstr "Solo pueden entrar los jugadores de más de nivel %d. "
 
 #: Text.bmd:351
 #, c-format
@@ -1919,30 +1919,30 @@ msgstr "¡Tu inventario está lleno!"
 #: Text.bmd:376
 msgctxt "text:376"
 msgid "¿Desea utilizar la fruta? "
-msgstr "¿Querés usar la fruta? "
+msgstr "¿Querés usar la Fruit? "
 
 #: Text.bmd:377
 #, c-format
 msgctxt "text:377"
 msgid "(% s)% d puntos de stats se generaron "
-msgstr "(% s)% d puntos de atributo sumados "
+msgstr "(%s) %d puntos de atributo sumados "
 
 #: Text.bmd:378
 msgctxt "text:378"
 msgid "No se ha generado ningún punto de stats "
-msgstr "La fruta no sumó ningún punto. "
+msgstr "La Fruit no sumó ningún punto. "
 
 #: Text.bmd:379
 #, c-format
 msgctxt "text:379"
 msgid "(% s)% d puntos de stats se han disminuido "
-msgstr "(% s)% d puntos de atributo cambiados "
+msgstr "(%s) %d puntos de atributo cambiados "
 
 #: Text.bmd:380
 #, c-format
 msgctxt "text:380"
 msgid "Usted sale de Mu Baires 3 en% d segundos. "
-msgstr "Salís de Mu Baires 3 en% d segundos. "
+msgstr "Salís de Mu Baires 3 en %d segundos. "
 
 #: Text.bmd:381
 msgctxt "text:381"
@@ -2279,7 +2279,7 @@ msgstr "A tu nivel ya no suben más los atributos."
 #: Text.bmd:447
 msgctxt "text:447"
 msgid "Aceita o acordo acima"
-msgstr "¿Aceptás el acuerdo?"
+msgstr "Acepto el acuerdo"
 
 #: Text.bmd:448
 msgctxt "text:448"
@@ -2424,19 +2424,19 @@ msgstr "No podés usar objetos con el depósito o el intercambio abiertos. "
 #, c-format
 msgctxt "text:475"
 msgid "Usted ha invitado% s para negociar."
-msgstr "Le pediste un intercambio a % s."
+msgstr "Le pediste un intercambio a %s."
 
 #: Text.bmd:476
 #, c-format
 msgctxt "text:476"
 msgid "Usted ha invitado% s para entrar en la party."
-msgstr "Invitaste a % s a tu grupo."
+msgstr "Invitaste a %s a tu grupo."
 
 #: Text.bmd:477
 #, c-format
 msgctxt "text:477"
 msgid "Usted invitó% s para entrar en su gremio."
-msgstr "Le pediste entrar en su gremio a % s."
+msgstr "Le pediste entrar en su gremio a %s."
 
 #: Text.bmd:478
 msgctxt "text:478"
@@ -2477,13 +2477,13 @@ msgstr " te da la bienvenida."
 #: Text.bmd:485
 msgctxt "text:485"
 msgid "De"
-msgstr ":"
+msgstr ": "
 
 #: Text.bmd:486
 #, c-format
 msgctxt "text:486"
 msgid "% d puntos de Exp ganados"
-msgstr "Ganaste% d puntos de experiencia."
+msgstr "Ganaste %d puntos de experiencia."
 
 #: Text.bmd:487
 msgctxt "text:487"
@@ -2689,7 +2689,7 @@ msgstr "Perdiste la guerra."
 #: Text.bmd:528
 msgctxt "text:528"
 msgid "Voce venceu a Guerra !!! Parabens !!!"
-msgstr "¡Ganaste la guerra!"
+msgstr "¡Ganaste la guerra! ¡Felicitaciones!"
 
 #: Text.bmd:529
 msgctxt "text:529"
@@ -2881,12 +2881,12 @@ msgstr "¡Bienvenido a Mu Baires 3!"
 #: Text.bmd:566
 msgctxt "text:566"
 msgid "Seleccione una de nuestras "
-msgstr "Elegí una de nuestras "
+msgstr "Elegí uno de nuestros "
 
 #: Text.bmd:567
 msgctxt "text:567"
 msgid "salas y diviértete. "
-msgstr "salas y divertite. "
+msgstr "servidores y divertite. "
 
 #: Text.bmd:568
 msgctxt "text:568"
@@ -2955,12 +2955,12 @@ msgstr "Aumenta tu velocidad "
 #: Text.bmd:580
 msgctxt "text:580"
 msgid "Usted no necesita de items"
-msgstr "Faltan objetos para combinar."
+msgstr "No hay objetos para combinar."
 
 #: Text.bmd:581
 msgctxt "text:581"
 msgid "Combine los elementos después de organizar su inventario "
-msgstr "Ordená tu inventario antes de combinar. "
+msgstr "Hacé lugar en tu inventario antes de combinar. "
 
 #: Text.bmd:582
 #, c-format
@@ -3059,7 +3059,7 @@ msgstr "Tu IP está bloqueada. "
 #: Text.bmd:600
 msgctxt "text:600"
 msgid "Los ítems deben ser de similares idénticos para la combinación "
-msgstr "Los objetos tienen que ser iguales para combinarlos. "
+msgstr "Los objetos tienen que ser del mismo tipo para combinarlos. "
 
 #: Text.bmd:601
 msgctxt "text:601"
@@ -3213,7 +3213,7 @@ msgstr "Aumenta el daño: +nivel/20 "
 #, c-format
 msgctxt "text:630"
 msgid "Aumenta el Daño en +% d %% "
-msgstr "Aumenta el daño:% d%% "
+msgstr "Aumenta el daño: %d%% "
 
 #: Text.bmd:631
 msgctxt "text:631"
@@ -3224,7 +3224,7 @@ msgstr "Aumenta el daño mágico: +nivel/20 "
 #, c-format
 msgctxt "text:632"
 msgid "Aumenta el Daño Magico en +% d %% "
-msgstr "Aumenta el daño mágico:% d%% "
+msgstr "Aumenta el daño mágico: %d%% "
 
 #: Text.bmd:633
 #, c-format
@@ -3266,13 +3266,13 @@ msgstr "cuánto falta para el evento. "
 #, c-format
 msgctxt "text:640"
 msgid "Usted puede entrar en el Devil Square en% d segundos "
-msgstr "Devil Square abre en% d segundos "
+msgstr "Devil Square abre en %d segundos "
 
 #: Text.bmd:641
 #, c-format
 msgctxt "text:641"
 msgid "Las puertas del Devil Square serán cerrados en% d segundos "
-msgstr "Las puertas de Devil Square cierran en% d segundos "
+msgstr "Las puertas de Devil Square cierran en %d segundos "
 
 #: Text.bmd:642
 #, c-format
@@ -3289,7 +3289,7 @@ msgstr "Devil Square está abierta. ¡Que entre quien se anime!"
 #, c-format
 msgctxt "text:644"
 msgid "Devil Square se abrirá en% d minutos. "
-msgstr "Devil Square abre en% d minutos. "
+msgstr "Devil Square abre en %d minutos. "
 
 #: Text.bmd:645
 #, c-format
@@ -3312,7 +3312,7 @@ msgstr "¡Felicitaciones!"
 #, c-format
 msgctxt "text:648"
 msgid "% s, su honestidad y coraje se probó en Devil Square. "
-msgstr "% s, demostraste tu honor y tu coraje en Devil Square. "
+msgstr "%s, demostraste tu honor y tu coraje en Devil Square. "
 
 #: Text.bmd:649
 msgctxt "text:649"
@@ -3388,13 +3388,13 @@ msgstr "Muchos aventureros buscan el Devil's Eye y la Devil's Key. Necesitás lo
 #, c-format
 msgctxt "text:663"
 msgid "Sólo Personajes por encima del nivel% d pueden combinar elementos en la Maquina Chaos. "
-msgstr "Necesitás más de nivel% d para combinar objetos en la Chaos Machine. "
+msgstr "Necesitás más de nivel %d para combinar objetos en la Chaos Machine. "
 
 #: Text.bmd:664
 #, c-format
 msgctxt "text:664"
 msgid "+% d Elemento creativo "
-msgstr "Crear objeto de nivel% d "
+msgstr "Crear objeto +%d "
 
 #: Text.bmd:669
 msgctxt "text:669"
@@ -3744,7 +3744,7 @@ msgstr "+%d de maná"
 #, c-format
 msgctxt "text:742"
 msgid "Ignora la defensa del oponente en% d %% "
-msgstr "Ignora% d%% de la defensa del rival "
+msgstr "Ignora %d%% de la defensa del rival "
 
 #: Text.bmd:743
 #, c-format
@@ -3756,7 +3756,7 @@ msgstr "+%d de AG máximo"
 #, c-format
 msgctxt "text:744"
 msgid "Absorbe% d %% de daño adicional"
-msgstr "Absorbe% d%% del daño adicional"
+msgstr "Absorbe %d%% del daño adicional"
 
 #: Text.bmd:745
 #, c-format
@@ -3808,7 +3808,7 @@ msgstr "/filter"
 #: Text.bmd:754
 msgctxt "text:754"
 msgid "Filtrar palabra"
-msgstr "Filtrar palabra"
+msgstr "Filtrar palabras"
 
 #: Text.bmd:755
 msgctxt "text:755"
@@ -3864,13 +3864,13 @@ msgstr "[error24] Hubo un error. Por favor, reinstalá el juego. "
 #, c-format
 msgctxt "text:765"
 msgid "[error25] Se ha detectado una herramienta de hacking (% s). El juego se cerrará. "
-msgstr "[error25] Se detectó un programa de hack (% s). El juego se va a cerrar. "
+msgstr "[error25] Se detectó un programa de hack (%s). El juego se va a cerrar. "
 
 #: Text.bmd:766
 #, c-format
 msgctxt "text:766"
 msgid "[error26] Se ha detectado una herramienta de hacking (% s). El juego se cerrará. "
-msgstr "[error26] Se detectó un programa de hack (% s). El juego se va a cerrar. "
+msgstr "[error26] Se detectó un programa de hack (%s). El juego se va a cerrar. "
 
 #: Text.bmd:767
 msgctxt "text:767"
@@ -4001,7 +4001,7 @@ msgstr "[error1002]: No se puede conectar con nProtect. Por favor, reiniciá el 
 #, c-format
 msgctxt "text:792"
 msgid "[error1003-% d]: si el mismo error continúa, contacte a nuestro servicio de atención al cliente desde nuestro sitio web en http://mobius.ph/support.php con el número de error y los archivos erl en la carpeta de GameGuard adjunta. "
-msgstr "[error1003-% d]: Si el error se repite, comunicate con atención al cliente desde http://mobius.ph/support.php con el número de error y los archivos erl de la carpeta GameGuard. "
+msgstr "[error1003-%d]: Si el error se repite, comunicate con atención al cliente desde http://mobius.ph/support.php con el número de error y los archivos erl de la carpeta GameGuard. "
 
 #: Text.bmd:793
 msgctxt "text:793"
@@ -4012,7 +4012,7 @@ msgstr "[error1004]: Se detectó un hack de velocidad. El juego se va a cerrar. 
 #, c-format
 msgctxt "text:794"
 msgid "[error1005]: Se detectó un hack del juego (% d). El juego se cerrará. "
-msgstr "[error1005]: Se detectó un hack del juego (% d). El juego se va a cerrar. "
+msgstr "[error1005]: Se detectó un hack del juego (%d). El juego se va a cerrar. "
 
 #: Text.bmd:795
 msgctxt "text:795"
@@ -4043,7 +4043,7 @@ msgstr "[error1010]: El juego o GameGuard fue alterado. "
 #, c-format
 msgctxt "text:800"
 msgid "[error1011-% d]: si el mismo error continúa, envíe un correo electrónico a correo-del-servidor@ejempl con el número de error y los archivos erl en la carpeta de GameGuard adjunta. "
-msgstr "[error1011-% d]: Si el error se repite, mandá un correo a correo-del-servidor@ejempl con el número de error y los archivos erl de la carpeta GameGuard. "
+msgstr "[error1011-%d]: Si el error se repite, mandá un correo a correo-del-servidor@ejempl con el número de error y los archivos erl de la carpeta GameGuard. "
 
 #: Text.bmd:801
 msgctxt "text:801"
@@ -4164,13 +4164,13 @@ msgstr "Colecciono Stones. Por favor, dame las que consigas. "
 #, c-format
 msgctxt "text:824"
 msgid "% s cerró sus puertos en (% d segundos) "
-msgstr "% s cierra sus puertas en% d segundos "
+msgstr "%s cierra sus puertas en %d segundos "
 
 #: Text.bmd:825
 #, c-format
 msgctxt "text:825"
 msgid "% s invasión (en% d segundos) "
-msgstr "% s: la invasión empieza en% d segundos "
+msgstr "%s: la invasión empieza en %d segundos "
 
 #: Text.bmd:826
 #, c-format
@@ -4182,7 +4182,7 @@ msgstr "%s termina en %d segundos"
 #, c-format
 msgctxt "text:827"
 msgid "% s se cerró en% d segundos "
-msgstr "% s se cierra en% d segundos "
+msgstr "%s se cierra en %d segundos "
 
 #: Text.bmd:828
 #, c-format
@@ -4223,12 +4223,12 @@ msgstr "Si te creés un guerrero valiente, andá a Blood Castle. Dicen que ahí 
 #: Text.bmd:836
 msgctxt "text:836"
 msgid "Equipate y utiliza las grandes magias para convertirte en un gran maestro"
-msgstr "Equipate y usá las grandes magias para llegar a ser un gran maestro."
+msgstr "Equipate y usá los grandes hechizos para llegar a ser un gran maestro."
 
 #: Text.bmd:837
 msgctxt "text:837"
 msgid "¿Has venido a arreglar algo? No sé dónde está el Blood Castle. ¿Por qué no vas a preguntar al Ángel en Davias. "
-msgstr "¿Viniste a reparar algo? No sé dónde está Blood Castle. ¿Por qué no le preguntás al ángel que está en Devias? "
+msgstr "¿Viniste a reparar algo? No sé dónde está Blood Castle. ¿Por qué no le preguntás al Arcángel, en Devias? "
 
 #: Text.bmd:838
 msgctxt "text:838"
@@ -4296,25 +4296,25 @@ msgstr " Arcángel"
 #, c-format
 msgctxt "text:850"
 msgid "Usted puede entrar en% s ahora"
-msgstr "Ya podés entrar en % s."
+msgstr "Ya podés entrar en %s."
 
 #: Text.bmd:851
 #, c-format
 msgctxt "text:851"
 msgid "Usted puede entrar en% d minutos"
-msgstr "Podés entrar en% d minutos."
+msgstr "Podés entrar en %d minutos."
 
 #: Text.bmd:852
 #, c-format
 msgctxt "text:852"
 msgid "Su tiempo para entrar en% s ya ha terminado "
-msgstr "Se terminó el tiempo para entrar en % s. "
+msgstr "Se terminó el tiempo para entrar en %s. "
 
 #: Text.bmd:853
 #, c-format
 msgctxt "text:853"
 msgid "Se ha alcanzado la capacidad de mancha. El número de máximo permitido y% d "
-msgstr "No hay más lugar. El máximo es de% d jugadores. "
+msgstr "No hay más lugar. El máximo es de %d jugadores. "
 
 #: Text.bmd:854
 msgctxt "text:854"
@@ -4390,19 +4390,19 @@ msgstr "Esqueletos: ( %d/%d )"
 #, c-format
 msgctxt "text:867"
 msgid "No se permite entrar más que% d por día."
-msgstr "No podés entrar más de% d veces por día."
+msgstr "No podés entrar más de %d veces por día."
 
 #: Text.bmd:868
 #, c-format
 msgctxt "text:868"
 msgid "Entrada y permitida para% d tiempos"
-msgstr "Podés entrar% d veces"
+msgstr "Entradas permitidas: %d"
 
 #: Text.bmd:869
 #, c-format
 msgctxt "text:869"
 msgid "%d %s %s horas"
-msgstr "Cada %d h: %s (%s)"
+msgstr "%d veces: %s (%s)"
 
 #: Text.bmd:870
 msgctxt "text:870"
@@ -4445,7 +4445,7 @@ msgstr "Baja de maná: %d"
 #, c-format
 msgctxt "text:881"
 msgid "Duración:% dsegundos"
-msgstr "Duración:% d segundos"
+msgstr "Duración: %d segundos"
 
 #: Text.bmd:882
 msgctxt "text:882"
@@ -4632,7 +4632,7 @@ msgstr "la letra O y el número 0, y la letra I y el número 1"
 #: Text.bmd:918
 msgctxt "text:918"
 msgid "Adquiriu"
-msgstr "Conseguiste"
+msgstr "obtenido"
 
 #: Text.bmd:919
 msgctxt "text:919"
@@ -5060,7 +5060,7 @@ msgstr "*Desconectado*"
 #: Text.bmd:996
 msgctxt "text:996"
 msgid "Convite fechado"
-msgstr "Ocultar invitados"
+msgstr "Cerrar invitación"
 
 #: Text.bmd:997
 msgctxt "text:997"
@@ -5192,7 +5192,7 @@ msgstr "    Nombre"
 #: Text.bmd:1022
 msgctxt "text:1022"
 msgid " Local atual"
-msgstr " Lugar actual"
+msgstr " Servidor"
 
 #: Text.bmd:1023
 msgctxt "text:1023"
@@ -5314,7 +5314,7 @@ msgstr "Se envió la carta (costo: %d Zen)."
 #: Text.bmd:1047
 msgctxt "text:1047"
 msgid "Char nao existe"
-msgstr "No existe ese nombre."
+msgstr "No existe ese personaje."
 
 #: Text.bmd:1048
 msgctxt "text:1048"
@@ -5360,7 +5360,7 @@ msgstr "No se pudo borrar la carta."
 #: Text.bmd:1056
 msgctxt "text:1056"
 msgid "Usuario esta offline."
-msgstr "No está conectado."
+msgstr "El jugador no está conectado."
 
 #: Text.bmd:1057
 msgctxt "text:1057"
@@ -5866,7 +5866,7 @@ msgstr "Jugadores que mataste: %d"
 #, c-format
 msgctxt "text:1164"
 msgid "Cuando %d"
-msgstr "(+%d h)"
+msgstr "(+%d h) "
 
 #: Text.bmd:1165
 msgctxt "text:1165"
@@ -6113,7 +6113,7 @@ msgstr "Habilidad Force (maná: %d)"
 #: Text.bmd:1211
 msgctxt "text:1211"
 msgid "Drope o Item para sair"
-msgstr "Soltá el objeto para salir"
+msgstr "Sacá el objeto para salir"
 
 #: Text.bmd:1212
 msgctxt "text:1212"
@@ -6269,7 +6269,7 @@ msgstr "La cuenta se pasó: personajes comunes %d, Magic Gladiator %d"
 #: Text.bmd:1241
 msgctxt "text:1241"
 msgid "Teleportar Char"
-msgstr "Personaje trasladado"
+msgstr "Trasladar personaje"
 
 #: Text.bmd:1242
 msgctxt "text:1242"
@@ -6452,7 +6452,7 @@ msgstr "Evita que se te caigan objetos"
 #: Text.bmd:1289
 msgctxt "text:1289"
 msgid "Crie e melhore itens para o Siege"
-msgstr "Creá y mejorá objetos para el asedio"
+msgstr "Crea y mejora objetos para el asedio"
 
 #: Text.bmd:1290
 msgctxt "text:1290"
@@ -6619,7 +6619,7 @@ msgstr "No es enemigo. "
 #: Text.bmd:1330
 msgctxt "text:1330"
 msgid "Miembro del gremio "
-msgstr "Miembro del gremio "
+msgstr "Miembros del gremio "
 
 #: Text.bmd:1331
 msgctxt "text:1331"
@@ -6767,7 +6767,7 @@ msgstr "Le pediste una alianza al gremio de %s."
 #, c-format
 msgctxt "text:1359"
 msgid "El gremio %s esta solicitando Guild Enemiga"
-msgstr "Le declaraste la enemistad a %s."
+msgstr "Le pediste la enemistad al gremio de %s."
 
 #: Text.bmd:1360
 #, c-format
@@ -6835,7 +6835,7 @@ msgstr "X Zen y N Jewel of Bless"
 #: Text.bmd:1372
 msgctxt "text:1372"
 msgid "Requerido"
-msgstr "Necesario"
+msgstr "necesarios"
 
 #: Text.bmd:1373
 msgctxt "text:1373"
@@ -6939,7 +6939,7 @@ msgstr "Empieza en %d segundos"
 #: Text.bmd:1393
 msgctxt "text:1393"
 msgid "Resultado del torneo"
-msgstr "Resultado del torneo"
+msgstr "Resultado del partido"
 
 #: Text.bmd:1394
 msgctxt "text:1394"
@@ -7091,13 +7091,13 @@ msgstr "Requisitos para inscribirse"
 #, c-format
 msgctxt "text:1432"
 msgid "Maestro del gremio por encima del nivel% d"
-msgstr "Maestro del gremio: más de nivel% d"
+msgstr "Maestro del gremio: más de nivel %d"
 
 #: Text.bmd:1434
 #, c-format
 msgctxt "text:1434"
 msgid "Miembro del gremio por encima del nivel% d"
-msgstr "Miembros del gremio: más de nivel% d"
+msgstr "Miembros del gremio: más de nivel %d"
 
 #: Text.bmd:1435
 msgctxt "text:1435"
@@ -7252,7 +7252,7 @@ msgstr "Aumenta la tasa de daño crítico"
 #: Text.bmd:1467
 msgctxt "text:1467"
 msgid "Puede utilizar la habilidad adicional"
-msgstr "Se puede usar otra habilidad"
+msgstr "Se puede usar la habilidad adicional"
 
 #: Text.bmd:1468
 msgctxt "text:1468"
@@ -7292,7 +7292,7 @@ msgstr "La habilidad solo se puede cambiar durante una guerra de gremios o un as
 #: Text.bmd:1475
 msgctxt "text:1475"
 msgid "Llave de la Puerta del Castillo "
-msgstr "Llave de la puerta del castillo "
+msgstr "Interruptor de la puerta "
 
 #: Text.bmd:1476
 msgctxt "text:1476"
@@ -7318,13 +7318,13 @@ msgstr "Abrir"
 #, c-format
 msgctxt "text:1480"
 msgid "Skill recibida de% s"
-msgstr "Habilidad recibida de % s"
+msgstr "Habilidad recibida de %s"
 
 #: Text.bmd:1481
 #, c-format
 msgctxt "text:1481"
 msgid "No se puede usar durante% d segundos"
-msgstr "No se puede usar por% d segundos"
+msgstr "No se puede usar por %d segundos"
 
 #: Text.bmd:1482
 msgctxt "text:1482"
@@ -7335,7 +7335,7 @@ msgstr "Solo para guerras de gremios y asedios"
 #, c-format
 msgctxt "text:1483"
 msgid "Puede ser usado cuando el% d KillCount y completado"
-msgstr "Se puede usar al completar% d muertes"
+msgstr "Se puede usar al completar %d muertes"
 
 #: Text.bmd:1484
 #, c-format
@@ -7370,7 +7370,7 @@ msgstr "ya está activando %s"
 #: Text.bmd:1489
 msgctxt "text:1489"
 msgid "El registro oficial está siendo iniciado"
-msgstr "Empezó el registro del sello oficial"
+msgstr "Se está registrando el sello oficial"
 
 #: Text.bmd:1490
 msgctxt "text:1490"
@@ -7467,7 +7467,7 @@ msgstr "No estás en un gremio."
 #: Text.bmd:1510
 msgctxt "text:1510"
 msgid "Todavía no estamos en el período de inscripción para el Castle Siege"
-msgstr "No es el período de inscripción para el asedio."
+msgstr "Todavía no empezó la inscripción para el asedio."
 
 #: Text.bmd:1511
 msgctxt "text:1511"
@@ -7686,7 +7686,7 @@ msgstr "Reparar la puerta elegida"
 #, c-format
 msgctxt "text:1553"
 msgid "%d Guardian of jewel e %d de zen sao nescessarios"
-msgstr "Hacen falta %d Jewel of Guardian y %d de Zen"
+msgstr "Hacen falta %d Jewel of Guardian y %d Zen"
 
 #: Text.bmd:1554
 msgctxt "text:1554"
@@ -8020,7 +8020,7 @@ msgstr "Ya existe."
 #, c-format
 msgctxt "text:1617"
 msgid "%d de Zen e nescessario"
-msgstr "Hacen falta %d de Zen"
+msgstr "Hacen falta %d Zen"
 
 #: Text.bmd:1618
 #, c-format
@@ -8256,7 +8256,7 @@ msgstr "Jewel of Soul"
 #, c-format
 msgctxt "text:1808"
 msgid "Mix %d (%d de Zen nescessario)"
-msgstr "Unir %d (cuesta %d de Zen)"
+msgstr "Unir %d (cuesta %d Zen)"
 
 #: Text.bmd:1809
 #, c-format
