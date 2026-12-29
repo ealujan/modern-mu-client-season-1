@@ -2,6 +2,7 @@
 
 #include "Core/ErrorText.h"
 #include "Core/Expected.h"
+#include "Core/TextCodec.h"
 #include "Core/PathText.h"
 #include "Data/DataFile.h"
 #include "Data/DataPath.h"
