@@ -1,6 +1,6 @@
 'use strict';
 // node export.js OUT_DIR: the example skin's PNGs, drawn with CSS and SVG at 4 px a dp. The bar's
-// (panel, casillero, circulo-*, linea-*, barra-*, menu-*, aviso) are not among them.
+// are in export-barra.js.
 // Copy OUT_DIR's PNGs to Client/assets/Interface/skins/ejemplo.
 const { chromium } = require(require.resolve('playwright', { paths: ['/opt/node-tools', process.cwd()] }));
 const out = process.argv[2];
@@ -23,7 +23,7 @@ const button = 'border-radius:3px;background:linear-gradient(180deg,#1f2024,#101
 const pieces = {
   hueco: [192, 12, trough(192)(12)],
   'hueco-ag': [120, 12, trough(120)(12)],
-  // The life of the pet's windows; the bar's own gauges are not drawn here (see the skin's README).
+  // The life of the pet's windows; the bar's are in export-barra.js.
   'mascota-vida': [4, 10, fill('#7d1511', '#d4463a', '#ff8a74', 10)],
   'relleno-xp': [4, 3, box(4, 3, `background:linear-gradient(180deg,${GOLD_HI},${GOLD} 55%,#a47f35)`)],
   celda: [26, 34, box(26, 34, 'border-radius:3px;background:rgba(12,13,15,.88);border:.75px solid #4a3f24')],

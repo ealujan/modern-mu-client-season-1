@@ -139,7 +139,7 @@ mu-edit { box-sizing: border-box; padding: 0 2dp; caret-color: #f0d38a; }
 .retrato-tapa.arriba, .retrato-tapa.abajo { width: 115dp; height: 2.5dp; decorator: none; background-color: #16171a; }
 .retrato-tapa.abajo { background-color: #0e0f11; }
 
-/* The letter portrait's help button, the bar's round one at the size of its zone. */
+/* The letter portrait's help button: a disc of the size of its zone. */
 .retrato-ayuda, .retrato-ayuda img, .retrato-ayuda div { width: 16dp; height: 16dp; }
 .retrato-ayuda div { line-height: 16dp; font-size: 8.5dp; font-weight: bold; text-align: center; color: #d9b062; }
 .retrato-ayuda.abierta div { color: #f0d38a; }

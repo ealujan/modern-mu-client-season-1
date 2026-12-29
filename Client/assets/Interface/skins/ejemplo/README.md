@@ -330,16 +330,20 @@ reloj. Cada tramo ocupa 30 grados y deja 3 de aire a cada lado; si tu aro tiene 
 
 Los seis botones (grupo, personaje, inventario, comandos, amigos y clan) son un disco (`barra-disco.png`) con un ícono de
 12 × 12 `dp` que ya viene en oro. Con el mouse encima o con su ventana abierta se dibuja arriba la versión más clara
-(`*-dorado.png`), y con la ventana abierta, también un aro de luz (`barra-disco-abierto.png`). El de amigos se marca
-aparte, en `amigos-barra.rml` y `amigos-barra.rcss`: ahí el aro titila si hay un chat que espera, y `aviso.png` dice que
-hay una carta sin leer. Ese botón no se aclara con el mouse encima ni tiene cartel, porque el juego no avisa cuándo está
-ahí.
+(`*-dorado.png`), y con la ventana abierta, también un aro de luz (`barra-disco-abierto.png`). Lo que pasa con los amigos
+va aparte, en `amigos-barra.rml` y `amigos-barra.rcss`: ahí el aro se ve con la ventana abierta y titila si hay un chat que
+espera, y `aviso.png` dice que hay una carta sin leer. El nombre de ese botón (`friendsHelpText`) no sale en season1.
+
+Las piezas de la barra (panel, líneas, aro, casillero, discos, íconos y aviso) las dibuja
+`docs/superpowers/mockups/skin-ejemplo/export-barra.js`.
 
 La poción de cada casillero es un 3D que dibuja el juego sobre la primera zona `quickSlot` de su número: por eso cada uno
 tiene dos, la que pone la poción en el medio y la del casillero entero. La tecla y la cantidad van encima.
 
-Letras: LatoLatin, SIL OFL 1.1 (ver `LICENSE.txt`). Salvo los de la barra de abajo y el cursor, los demás PNG son dibujados para esta piel con
-`docs/superpowers/mockups/skin-ejemplo/export.js`; los del inventario están en `export-inventario.js`.
+Letras: LatoLatin, SIL OFL 1.1 (ver `LICENSE.txt`). Salvo los que este archivo cuenta de otra manera, los PNG son dibujados
+para esta piel con `docs/superpowers/mockups/skin-ejemplo/export.js`; los del inventario están en `export-inventario.js`.
+Dos no salen de ningún script, porque eran de la barra anterior: `relleno-vida.png`, que usa Crywolf, y `menu-comandos.png`,
+el del botón del registro del chat.
 Lo que se ve en cada caja vacía del equipo (`inventario-espada.png`, `inventario-casco.png` y las otras nueve) no es un dibujo:
 es la silueta de un objeto del juego, sacada de cómo lo dibuja el cliente, a 4 píxeles por `dp`.
 Los retratos de la mascota tampoco son dibujos: son el Caballo Oscuro y el Cuervo Oscuro del juego
