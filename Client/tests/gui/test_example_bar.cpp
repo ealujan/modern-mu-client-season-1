@@ -34,7 +34,6 @@
 #include "support/ScopedInterfaceScale.h"
 #include "support/SkinDocuments.h"
 
-#include <glm/common.hpp>
 #include <glm/ext/vector_float2.hpp>
 #include <glm/ext/vector_float4.hpp>
 
@@ -42,7 +41,6 @@
 
 #include <algorithm>
 #include <array>
-#include <chrono>
 #include <cstddef>
 #include <cstdint>
 #include <filesystem>
