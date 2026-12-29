@@ -175,7 +175,7 @@ TEST_F(Season1CursorTest, EveryBannerSamplesAsItsUpload)
     {
         std::string path(entry.path);
         std::ranges::replace(path, '\\', '/');
-        const Hud::MapBannerView view{.shown = true, .image = "Data/" + path, .opacity = 1.0f};
+        const Hud::MapBannerView view{.shown = true, .image = "Data/" + path, .name = "", .opacity = 1.0f};
         documents.Draw(view, Xga);
         ExpectTheSampling(documents, {.filter = Data::Textures::Filter::Nearest, .wrap = Data::Textures::Wrap::Clamp},
                           path);
@@ -224,7 +224,8 @@ TEST_F(Season1CursorTest, ABannerThatIsOnWithoutAnImageDrawsNothing)
     CursorDocuments documents(Xga);
     ASSERT_NE(documents.banner, nullptr);
 
-    EXPECT_TRUE(documents.Draw(Hud::MapBannerView{.shown = true, .image = "", .opacity = 1.0f}, Xga).empty());
+    EXPECT_TRUE(
+        documents.Draw(Hud::MapBannerView{.shown = true, .image = "", .name = "", .opacity = 1.0f}, Xga).empty());
     Tests::ExpectNoWarning(documents.skinned.sink);
 }
 
