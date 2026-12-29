@@ -2,16 +2,19 @@
 <head>
     <link type="text/rcss" href="avisos-heroe.rcss"/>
 </head>
-<!-- The status icons, every 25 from 180 on the screen's first row, each in a thin frame. The icons are the game's own:
-     32 x 35 texels of its atlas of 8 columns (a row is 36 tall). The zone `icon` is where the mouse is asked. The
-     items read `icon` one element below their data-for. -->
+<!-- The status icons, every 25 from 180 on the screen's first row, each in a thin frame. One that a skill gives is the
+     skill's painting, as in the bar (habilidades*.png, 80 x 112 a cell); another is the game's drawing, 20 x 24 texels
+     of its 32 x 36 cell: what is inside its old frame. The zone `icon` is where the mouse is asked. The items read
+     `icon` one element below their data-for. -->
 <body data-model="heroNotices">
 <div data-for="icon : icons">
     <div class="estado" data-style-left="icon.left + 'dp'">
         <div class="estado-marco"></div>
-        <mu-img class="estado-dibujo" mode="opaque" rect="0 0 32 35"
-                data-attr-src="icon.atlas == 'estado' ? 'Data/Interface/StatusIcon.jpg' : (icon.atlas == 'comando' ? 'Data/Interface/command.jpg' : (icon.atlas == 'habilidad2' ? 'Data/Interface/Skill2.jpg' : 'Data/Interface/Skill.jpg'))"
-                data-attr-cell="icon.cell + ' 8 32 36'"/>
+        <mu-img class="estado-dibujo" data-if="icon.atlas != 'estado'" rect="0 8 80 96"
+                data-attr-src="icon.atlas == 'habilidad' ? 'habilidades.png' : (icon.atlas == 'habilidad2' ? 'habilidades-2.png' : 'habilidades-ordenes.png')"
+                data-attr-cell="icon.cell + ' 8 80 112'"/>
+        <mu-img class="estado-dibujo" data-if="icon.atlas == 'estado'" mode="opaque" rect="6 4 20 24" tint="1 0.9 0.72 1"
+                src="Data/Interface/StatusIcon.jpg" data-attr-cell="icon.cell + ' 8 32 36'"/>
         <div class="estado-zona" mu-zone="icon" data-attr-mu-zone-index="icon.slot"></div>
     </div>
 </div>

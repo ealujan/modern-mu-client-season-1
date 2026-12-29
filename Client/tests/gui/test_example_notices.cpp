@@ -173,6 +173,72 @@ TEST_F(ExampleNoticesTest, AStatusIconIsInTheGamesPlaceInsideItsFrame)
     }
 }
 
+// The square of its art, in its pixels, that `piece` draws.
+glm::vec4 SquareOf(const Tests::GuiPiece& piece, const Data::Textures::Texture& art)
+{
+    glm::vec2 from{1.0e9f};
+    glm::vec2 to{-1.0e9f};
+    for (const Render::GuiVertex& vertex : piece.vertices)
+    {
+        from = glm::min(from, vertex.uv);
+        to = glm::max(to, vertex.uv);
+    }
+    const glm::vec2 size(static_cast<float>(art.width), static_cast<float>(art.height));
+    return {from.x * size.x, from.y * size.y, to.x * size.x, to.y * size.y};
+}
+
+// A skill the skin has painted shows its painting, as in the bar; the other statuses, the game's drawing. That one has
+// a frame of its own, 5 texels at its sides and 3 over and under it, which stays out.
+TEST_F(ExampleNoticesTest, AStatusShowsTheSkinsPaintingOrTheGamesDrawingWithoutItsFrame)
+{
+    constexpr int Cell = 9;
+    struct Painted
+    {
+        const char* atlas;
+        const char* file;
+    };
+    constexpr std::array<Painted, 3> Paintings{{{Hud::SkillAtlas, "habilidades.png"},
+                                                {Hud::Skill2Atlas, "habilidades-2.png"},
+                                                {Hud::CommandAtlas, "habilidades-ordenes.png"}}};
+    Tests::HudNoticeDocuments notices(FullHdScreen, nullptr, std::string(Example));
+    ASSERT_TRUE(notices.Opened());
+    const auto theDrawing = [&](const char* atlas, int cell) -> std::optional<Tests::GuiPiece>
+    {
+        Hud::HeroNoticesView view;
+        view.icons.push_back({.left = 180, .atlas = atlas, .cell = cell});
+        static_cast<void>(Draw(notices, HeroNoticeLayer::Icons, view));
+        std::optional<Tests::GuiPiece> drawing;
+        for (const Tests::GuiPiece& piece : Tests::PiecesOf(notices.documents.list))
+        {
+            if (!piece.command.texture.has_value() || piece.vertices.empty())
+                continue;
+            EXPECT_FALSE(drawing.has_value()) << "one drawing";
+            drawing = piece;
+        }
+        return drawing;
+    };
+    for (const Painted& painting : Paintings)
+    {
+        SCOPED_TRACE(painting.file);
+        const std::optional<Data::Textures::Texture> art = ExampleArtOf(ExampleRoot() / painting.file);
+        ASSERT_TRUE(art.has_value());
+        const std::optional<Tests::GuiPiece> drawing = theDrawing(painting.atlas, 3);
+        ASSERT_TRUE(drawing.has_value());
+        const auto texture = notices.documents.store.Find(*drawing->command.texture);
+        ASSERT_TRUE(texture.has_value());
+        EXPECT_TRUE(IsThePicture(texture->texture, *art));
+        const glm::vec4 square = SquareOf(*drawing, *art);
+        EXPECT_TRUE(IsInside({square.x, square.y, square.z, square.w}, {240.0f, 0.0f, 320.0f, 112.0f}, 0.6f));
+    }
+    const std::optional<Tests::GuiPiece> drawing = theDrawing(Hud::StatusAtlas, Cell);
+    ASSERT_TRUE(drawing.has_value());
+    const auto texture = notices.documents.store.Find(*drawing->command.texture);
+    ASSERT_TRUE(texture.has_value());
+    const glm::vec4 square = SquareOf(*drawing, texture->texture);
+    EXPECT_TRUE(IsInside({square.x, square.y, square.z, square.w}, {37.0f, 39.0f, 59.0f, 66.0f}, 0.6f))
+        << square.x << " " << square.y << " " << square.z << " " << square.w;
+}
+
 // Whole at the game's tops, one under the other, and against the same edge, also with much longer names.
 TEST_F(ExampleNoticesTest, TheWarningsEndAtTheWorldsEdgeWithTheirWholeTexts)
 {
