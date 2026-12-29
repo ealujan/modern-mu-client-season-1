@@ -478,7 +478,7 @@ CrashReports = local     ; off (sin manejador), local (los reportes quedan en Cr
 | `[Video] ItemGlow` | 4 | cuánto brillan los ítems, de 0 a 4: el brillo de las opciones, con el que arranca el juego |
 | `[Video] Renderer` | `opengl` | como `--renderer`: `opengl`, `gpu` (SDL GPU, experimental) o `auto` (SDL GPU y, si falla, OpenGL) |
 | `[Video] GpuDriver` | `auto` | el driver que usa SDL GPU: `auto` (lo elige SDL), `vulkan`, `direct3d12` o `metal`. Solo cuenta con `gpu` o `auto` |
-| `[Video] FontFile` | ninguna | la fuente TrueType (o una colección TTC: su primera cara) de todo el texto. El original pide la suya por nombre a Windows; MuRet necesita un archivo. Las cuatro fuentes del original salen de esta, cada una con su alto (`Render/Text/FontSet.h`). Sin la clave, en Windows se busca la cara del original en la lista de fuentes del sistema; en Linux, o si la cara está vacía (como en el `Text.bmd` del laboratorio), es un error |
+| `[Video] FontFile` | ninguna | la fuente TrueType (o una colección TTC: su primera cara) de todo el texto. El original pide la suya por nombre a Windows; MuRet necesita un archivo. Las cuatro fuentes del original salen de esta, cada una con su alto (`Render/Text/FontSet.h`). Sin la clave, en Windows se busca la cara del original en la lista de fuentes del sistema; en Linux, o si la cara está vacía (como en el `Text.bmd` del laboratorio), es un error Una letra que le falta sale de la DejaVu Sans que va con el cliente ([Créditos](#créditos)) |
 | `[Video] BoldFontFile` | ninguna | la de la negrita. Sin darla, la negrita es la de `FontFile` ensanchada un píxel, como la que simula Windows |
 | `[Audio] SoundOnOff` | 1 | efectos de sonido; `0` los apaga sin cambiar el volumen configurado en las opciones |
 | `[Audio] MusicOnOff` | 1 | música de fondo; `0` la apaga. Si música y efectos están apagados, no se abre el dispositivo de audio |
@@ -785,5 +785,10 @@ y la FTL pide decirlo así en la documentación:
 
 > Portions of this software are copyright © 2026 The FreeType Project (https://freetype.org). All
 > rights reserved.
+
+Las letras que le faltan a la fuente del juego (el cirílico de un nombre, por ejemplo) salen de
+[DejaVu Sans](https://dejavu-fonts.github.io) 2.37 y su negrita, que van con el cliente en
+`assets/Interface/skins/season1/`, con su licencia al lado (`DejaVu-LICENSE.txt`: Bitstream Vera y Arev; lo que
+agregó DejaVu es de dominio público).
 
 La interfaz de las skins usa [RmlUi](https://github.com/mikke89/RmlUi) 6.3, bajo la licencia MIT (ADR 0036).

@@ -27,6 +27,9 @@ struct InterfaceHost
     std::unique_ptr<Gui::GuiDevTools> tools;
 };
 
+// The files the skins come from in this build.
+[[nodiscard]] std::unique_ptr<Gui::ISkinFiles> OpenSkinFiles();
+
 // With a data folder, after the frame target, whose GUI draw list outlives the host. Every argument outlives it. An
 // error goes to the log.
 [[nodiscard]] std::optional<InterfaceHost> OpenInterfaceHost(const App::Startup& startup,

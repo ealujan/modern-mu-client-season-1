@@ -32,8 +32,6 @@
 
 namespace Client::Main
 {
-namespace
-{
 #if MU_SKIN_FOLDER
 // The repository's skins, where the build was configured (CMake's paths are UTF-8).
 std::unique_ptr<Gui::ISkinFiles> OpenSkinFiles()
@@ -46,7 +44,6 @@ std::unique_ptr<Gui::ISkinFiles> OpenSkinFiles()
     return std::make_unique<Gui::EmbeddedSkinFiles>(EmbeddedSkins());
 }
 #endif
-} // namespace
 
 std::optional<InterfaceHost> OpenInterfaceHost(const App::Startup& startup, const App::SceneStartup& scenes,
                                                Render::ITextureStore& textures, Core::IClock& clock, Core::Log& log,

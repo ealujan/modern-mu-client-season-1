@@ -2,9 +2,13 @@
 
 #include "App/Config.h"
 #include "Core/Expected.h"
+#include "Core/Log.h"
+#include "Gui/SkinFiles.h"
+#include "Render/Text/FallbackFaces.h"
 
 #include <filesystem>
 #include <functional>
+#include <memory>
 #include <optional>
 #include <string>
 #include <string_view>
@@ -20,6 +24,8 @@ struct FontFiles
 {
     std::filesystem::path regular;
     std::optional<std::filesystem::path> bold;
+    // Where the letters that those files lack come from (ReadFallbackFaces); none without them.
+    std::shared_ptr<const Render::Text::FallbackFaces> fallbacks{};
 };
 
 // Finds the file of a face, regular or bold, among the system fonts. Empty where there is no list (Linux).
@@ -30,6 +36,11 @@ using SystemFontSearch = std::function<std::optional<std::filesystem::path>(std:
 // is no search: the message names the key.
 [[nodiscard]] Core::Expected<FontFiles, std::string> ChooseFontFiles(const ClientConfig& config, std::string_view face,
                                                                      const SystemFontSearch& search);
+
+// The faces that every build carries for the letters that the game's font lacks: DejaVu Sans and its bold, beside
+// season1's documents. One that is missing is a warning, and its letters are the font's missing glyph.
+[[nodiscard]] std::shared_ptr<const Render::Text::FallbackFaces> ReadFallbackFaces(const Gui::ISkinFiles& files,
+                                                                                   Core::Log& log);
 
 // For the log, the error of FreeTypeRasterizer::Open with ChooseFontFiles' files. With [Video] FontFile they are the
 // config's, and `error` goes out as is (it names the file the player gave). Without FontFile, the path came from the

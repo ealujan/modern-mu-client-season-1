@@ -61,14 +61,19 @@ std::optional<SceneStartup> ReadSceneStartup(const ClientConfig& config, const S
 Render::Frame::RasterizerFactory FontFactory(const ClientConfig& config, FontFiles files)
 {
     return [&config, files = std::move(files)](const Render::ScreenLayout& layout)
-               -> Core::Expected<std::unique_ptr<Render::Text::IGlyphRasterizer>, std::string>
-    { return Wrapped(config, Render::Text::FreeTypeRasterizer::Open(files.regular, files.bold, layout)); };
+               -> Core::Expected<std::unique_ptr<Render::Text::IGlyphRasterizer>, std::string> {
+        return Wrapped(config,
+                       Render::Text::FreeTypeRasterizer::Open(files.regular, files.bold, layout, files.fallbacks));
+    };
 }
 
 Render::Text::SizedRasterizerFactory SizedFontFactory(const ClientConfig& config, FontFiles files)
 {
     return [&config, files = std::move(files)](
                int pixelsPerEm) -> Core::Expected<std::unique_ptr<Render::Text::IGlyphRasterizer>, std::string>
-    { return Wrapped(config, Render::Text::FreeTypeRasterizer::OpenAtEm(files.regular, files.bold, pixelsPerEm)); };
+    {
+        return Wrapped(config, Render::Text::FreeTypeRasterizer::OpenAtEm(files.regular, files.bold, pixelsPerEm,
+                                                                          files.fallbacks));
+    };
 }
 } // namespace Client::App

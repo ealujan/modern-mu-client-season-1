@@ -8,6 +8,7 @@
 #include "Core/StderrSink.h"
 #include "FrontEnd/Credentials.h"
 #include "Main/FontSearch.h"
+#include "Main/InterfaceHost.h"
 #include "Main/HostDevices.h"
 #include "Main/RenderBackends.h"
 #include "Main/SceneRuns.h"
@@ -96,6 +97,7 @@ int main(int argc, char* argv[])
         {
             return EXIT_FAILURE;
         }
+        scenes->fonts.fallbacks = App::ReadFallbackFaces(*Client::Main::OpenSkinFiles(), log);
     }
     // Before SDL, so it closes after it: every socket must die before the NetworkInit.
     std::optional<Client::Network::SocketApi::NetworkInit> network;
