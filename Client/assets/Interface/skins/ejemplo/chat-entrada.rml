@@ -8,7 +8,6 @@
 <div id="entrada" data-if="boxShown">
     <div class="entrada-panel"></div>
     <div class="entrada-borde"></div>
-    <div class="entrada-canal"></div>
 </div>
 <div data-if="fieldsShown">
     <div class="entrada-pozo" id="pozo-mensaje"></div>

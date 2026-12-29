@@ -485,13 +485,13 @@ std::string RecordedWhatItDid(std::string_view label)
 TEST_F(ExampleBarScenesTest, TheExamplesButtonsOpenTheirWindows)
 {
     const std::array<ScenePress, 7> buttons{{
-        {Gesture::Left, Canvas::Hud, {563.0f, 458.0f}, Key{}, "commands"},
-        {Gesture::Left, Canvas::Hud, {563.0f, 458.0f}, Key{}, "commands-top"},
-        {Gesture::Left, Canvas::Hud, {608.0f, 468.0f}, Key{}, "guild"},
-        {Gesture::Left, Canvas::Hud, {608.0f, 444.0f}, Key{}, "friends"},
-        {Gesture::Left, Canvas::Hud, {485.0f, 458.0f}, Key{}, "party"},
-        {Gesture::Left, Canvas::Hud, {511.0f, 458.0f}, Key{}, "character"},
-        {Gesture::Left, Canvas::Hud, {537.0f, 458.0f}, Key{}, "inventory"},
+        {Gesture::Left, Canvas::Hud, {541.0f, 462.0f}, Key{}, "commands"},
+        {Gesture::Left, Canvas::Hud, {541.0f, 462.0f}, Key{}, "commands-top"},
+        {Gesture::Left, Canvas::Hud, {611.0f, 462.0f}, Key{}, "guild"},
+        {Gesture::Left, Canvas::Hud, {576.0f, 462.0f}, Key{}, "friends"},
+        {Gesture::Left, Canvas::Hud, {436.0f, 462.0f}, Key{}, "party"},
+        {Gesture::Left, Canvas::Hud, {471.0f, 462.0f}, Key{}, "character"},
+        {Gesture::Left, Canvas::Hud, {506.0f, 462.0f}, Key{}, "inventory"},
     }};
     ASSERT_EQ(BarDocumentsOpen(), 2U);
 
@@ -508,8 +508,8 @@ TEST_F(ExampleBarScenesTest, TheExamplesButtonsOpenTheirWindows)
     }
 }
 
-// The party button of season1 at 360, 464 is the example's AG gauge: nothing opens and the hero does not walk, as he
-// does for a press on the world above the band.
+// The commands button of season1 at 30, 444 is the example's ring of experience: nothing opens and the hero does not
+// walk, as he does for a press on the world above the band.
 TEST_F(ExampleBarScenesTest, APressWhereSeason1HadAButtonOpensNothing)
 {
     const std::vector<std::string> world = Play({Gesture::Left, Canvas::Hud, {200.0f, 300.0f}, Key{}, "world"});
@@ -520,7 +520,7 @@ TEST_F(ExampleBarScenesTest, APressWhereSeason1HadAButtonOpensNothing)
         Run("walking");
     const std::uint32_t open = OpenPanels();
 
-    for (const std::string& line : Play({Gesture::Left, Canvas::Hud, {360.0f, 464.0f}, Key{}, "season1-party"}))
+    for (const std::string& line : Play({Gesture::Left, Canvas::Hud, {30.0f, 444.0f}, Key{}, "season1-commands"}))
         EXPECT_NE(line.find("| sent -"), std::string::npos) << line;
     for (int frame = 0; frame < 3; ++frame)
         EXPECT_NE(FrameLine("after").find("| sent -"), std::string::npos);

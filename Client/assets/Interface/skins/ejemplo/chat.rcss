@@ -64,11 +64,10 @@
 }
 
 /* The input (chat-entrada.rml): the panel where season1 has its box, 186 to 454, and the wells a little larger than the
-   fields, which are the game's. The wells end at 434, over the trough where the bar's front layer, drawn after the
-   input, has the experience. */
-.entrada-panel { left: 176dp; top: 405dp; width: 288dp; height: 49dp; decorator: ninepatch(ventana, ventana-medio); }
-.entrada-borde { left: 186dp; top: 415dp; width: 268dp; height: 29dp; decorator: ninepatch(borde, borde-medio); image-color: #d9b062; }
-.entrada-canal { left: 187dp; top: 434.5dp; width: 266dp; height: 4dp; background-color: #08090b; }
+   fields, which are the game's. The bar's front layer is drawn after the input: the panel ends at 435.5, over the first
+   row of what it has. */
+.entrada-panel { left: 176dp; top: 405dp; width: 288dp; height: 40.5dp; decorator: ninepatch(ventana, ventana-medio); }
+.entrada-borde { left: 186dp; top: 415dp; width: 268dp; height: 20.5dp; decorator: ninepatch(borde, borde-medio); image-color: #d9b062; }
 .entrada-pozo { top: 420dp; height: 14dp; decorator: ninepatch(hueco, hueco-medio); }
 #pozo-mensaje { left: 190dp; width: 184dp; }
 #pozo-susurro { left: 374dp; width: 54dp; }

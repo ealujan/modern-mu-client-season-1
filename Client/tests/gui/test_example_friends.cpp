@@ -44,7 +44,6 @@
 #include <iterator>
 #include <memory>
 #include <optional>
-#include <set>
 #include <string>
 #include <string_view>
 #include <tuple>
@@ -1255,46 +1254,46 @@ TEST_F(ExampleFriendsTest, WhatALettersFieldHasIsInTheMiddleOfItsHeight)
     }
 }
 
-// 0x4a5120's three marks, on the bar's button "Amigos" as barra-fondo.rml has it.
+// 0x4a5120's three marks, on the bar's friends button as barra-fondo.rml has it: the ring of light and the lit icon of
+// an open window, the same blinking for a chat that waits, where an open window keeps its ring, and the letter's mark.
 TEST_F(ExampleFriendsTest, TheBarsButtonSaysWhatWaits)
 {
+    const Box ring{559.0f, 445.0f, 593.0f, 479.0f};
+    const Box icon{570.0f, 456.0f, 582.0f, 468.0f};
+    const Box mark{580.5f, 449.5f, 588.5f, 457.5f};
     SkinOnScreen documents(Xga, Example, *m_art);
     ASSERT_TRUE(documents.Opened());
-    std::set<std::uint16_t> openArt;
-    std::set<std::uint16_t> waitingArt;
+    std::size_t opened = 0;
+    std::size_t waiting = 0;
     std::size_t letters = 0;
+    const auto expect = [&](const Ui::FriendIconsView& icons)
+    {
+        const std::vector<DrawnPiece> pieces = documents.DrawTheIcons(icons);
+        const auto drawnAt = [&pieces](const Box& place)
+        {
+            return std::ranges::count_if(pieces, [&place](const DrawnPiece& piece)
+                                         { return piece.kind == PieceKind::Art && AreNear(piece.box, place, Near); });
+        };
+        EXPECT_EQ(drawnAt(ring), icons.friendsOpen || icons.manLit ? 1 : 0);
+        EXPECT_EQ(drawnAt(icon), icons.friendsOpen != icons.manLit ? 1 : 0);
+        EXPECT_EQ(drawnAt(mark), icons.letterShown ? 1 : 0);
+        EXPECT_EQ(static_cast<std::ptrdiff_t>(pieces.size()), drawnAt(ring) + drawnAt(icon) + drawnAt(mark));
+    };
     for (const FriendCase& state : Tests::FriendStates())
     {
         if (state.piece != Tests::FriendPiece::Icons)
             continue;
         SCOPED_TRACE(state.name);
         const Ui::FriendIconsView icons = IconsOf(state);
-        const Box button{582.0f, 435.0f, 634.0f, 453.0f};
-        const Box socket{615.0f, 440.0f, 630.0f, 449.0f};
-        const std::vector<DrawnPiece> pieces = documents.DrawTheIcons(icons);
-
-        const auto lit =
-            std::ranges::find_if(pieces, [&button](const DrawnPiece& piece)
-                                 { return piece.kind == PieceKind::Art && IsInside(button, piece.box, Near); });
-        ASSERT_EQ(lit != pieces.end(), icons.friendsOpen || icons.manLit);
-        EXPECT_EQ(Has(pieces, PieceKind::Letters,
-                      [&button](const DrawnPiece& piece) { return IsInside(piece.box, button, Near); }),
-                  icons.friendsOpen || icons.manLit);
-        if (lit != pieces.end())
-            (icons.manLit ? waitingArt : openArt).insert(lit->texture->value);
-        // The last piece drawn is the envelope: over the button's own.
-        const bool envelope = icons.letterShown;
-        letters += envelope ? 1 : 0;
-        EXPECT_EQ(pieces.empty(), !icons.friendsOpen && !icons.manLit && !envelope);
-        if (envelope)
-        {
-            EXPECT_TRUE(AreNear(pieces.back().box, socket, Near)) << ::testing::PrintToString(pieces.back().box);
-        }
+        opened += icons.friendsOpen ? 1 : 0;
+        waiting += icons.manLit ? 1 : 0;
+        letters += icons.letterShown ? 1 : 0;
+        expect(icons);
     }
-    EXPECT_EQ(openArt.size(), 1u);
-    EXPECT_EQ(waitingArt.size(), 1u);
-    EXPECT_NE(openArt, waitingArt);
+    EXPECT_GT(opened, 0u);
+    EXPECT_GT(waiting, 0u);
     EXPECT_GT(letters, 0u);
+    expect({.friendsOpen = true, .manLit = true, .letterShown = true});
     ExpectTheExamplesOwnFiles(documents.Host(), OldWindowDocumentNames);
     Tests::ExpectNoWarning(documents.Sink());
 }

@@ -4,7 +4,7 @@ Piel de muestra: rediseña todas las ventanas del juego. Cada hoja de estilos es
 
 | Hoja | Ventanas |
 | --- | --- |
-| `barra.rcss` | la barra de abajo |
+| `barra.rcss`, `amigos-barra.rcss` | la barra de abajo y lo que cambia en su botón de amigos |
 | `inventario.rcss`, `personaje.rcss`, `misiones.rcss`, `mascota.rcss` | el inventario, el personaje, las misiones y la mascota |
 | `objetos.rcss`, con `tienda.rcss`, `baul.rcss`, `teclado.rcss`, `comercio.rcss` y `tienda-personal.rcss` | las que se abren al lado del inventario |
 | `mezcla.rcss`, `entrenador.rcss` | la caja del caos y el entrenador de mascotas |
@@ -139,9 +139,9 @@ registro y la entrada, además, `chat.rcss`:
   salen el "Lorencia Bienvenido" y todo lo demás. En su ventana tiene marco, barra y tres botones (`chat.rcss`);
 - `mensajes.rml`, los mismos renglones en lo alto de la pantalla, con el registro en su ventana o antes de entrar;
 - `chat-entrada.rml`, lo que se escribe, sobre la barra: el panel, un hueco por campo, los nombres de susurro y el
-  botón del modo susurro (F3), con el sobre dorado si está encendido y apagado si no. Los huecos terminan arriba de la
-  experiencia, que la barra dibuja después y pasa por su canal. El texto, el cursor y la selección son los del
-  juego, dibujados con la letra de la piel; en el susurro, del color de los susurros;
+  botón del modo susurro (F3), con el sobre dorado si está encendido y apagado si no. El panel termina justo arriba de los
+  números de la barra, que se dibuja después. El texto, el cursor y la selección son los del juego, dibujados con la
+  letra de la piel; en el susurro, del color de los susurros;
 - `avisos-centro.rml`, los avisos del centro, juntos en una sola placa;
 - `marquesina.rml`, el texto que corre sobre la barra (`marquesina.rcss`).
 
@@ -320,22 +320,26 @@ Para cambiar un ícono en tu piel, editá su celda en el PNG y dejale el tamaño
 partir de las pinturas, que no están en el repositorio. Las pinturas las hizo un modelo de imágenes abierto (ver
 `LICENSE.txt`).
 
-Las barras de vida, maná y AG se arman de atrás para adelante con `barras-canal.png` y `ag-canal.png`, el relleno de
-cada una (`relleno-vida.png`, `relleno-veneno.png`, `relleno-mana.png`, `relleno-ag.png`), `filo.png` pegado a la
-punta del relleno y encima `barras-marco.png` y `ag-marco.png`. El aro tapa hasta 12 `dp` del relleno de vida y maná,
-y las garras 4 del de AG: por eso con un valor mayor que 0 el relleno ya cubre ese tramo y el valor reparte el resto
-(`barra-frente.rml`), así se ve aunque quede muy poco. Para cambiar una pieza, reemplazá su PNG a 4 píxeles por
-`dp` (las columnas de un relleno son todas iguales, porque se estira hasta el valor). La sombra que el riel de arriba
-echa sobre un relleno va pintada en sus filas (y en las de `filo.png`): un relleno tuyo la trae puesta. Con el mouse
-encima, una línea de `barra.rcss` rodea el relleno, y `barras-adornos.png` y `ag-adornos.png` (el aro y las garras,
-recortados del marco) la tapan donde tapan al relleno: si cambiás un marco, hacé de nuevo sus adornos con
-`python docs/superpowers/mockups/skin-ejemplo/barras.py <tu piel>` (Pillow y numpy).
+La vida, el maná y el AG son tres líneas de 184 × 3,5 `dp`: `linea-canal.png` es el fondo, y encima va `linea-vida.png`
+(`linea-veneno.png` con veneno), `linea-mana.png` o `linea-ag.png`, tan ancha como el valor (`barra-frente.rml`). Las
+puntas redondas no se estiran: con un valor mayor que 0 se ven al menos las dos, y con 0 no se ve nada.
 
-Los cuatro íconos del menú (`menu-grupo.png`, `menu-personaje.png`, `menu-inventario.png`, `menu-comandos.png`) son de
-11 × 11 `dp` y ya vienen en oro. Con el mouse encima o con su ventana abierta se dibuja arriba la versión más clara
-(`menu-*-dorado.png`), que sale del mismo `barras.py`.
+La experiencia es un aro de diez tramos, uno por cada décima del nivel. `circulo-fondo.png` es el aro apagado y
+`circulo-oro.png` el encendido: un `<progress>` muestra su dibujo hasta donde llega la experiencia, en el sentido del
+reloj. Cada tramo ocupa 30 grados y deja 3 de aire a cada lado; si tu aro tiene otro reparto, cambiá la cuenta de su
+`data-attr-value`. El número del medio dice cuántos tramos están completos.
 
-Letras: LatoLatin, SIL OFL 1.1 (ver `LICENSE.txt`). Salvo las barras, los íconos del menú y el cursor, los demás PNG son dibujados para esta piel con
+Los seis botones (grupo, personaje, inventario, comandos, amigos y clan) son un disco (`barra-disco.png`) con un ícono de
+12 × 12 `dp` que ya viene en oro. Con el mouse encima o con su ventana abierta se dibuja arriba la versión más clara
+(`*-dorado.png`), y con la ventana abierta, también un aro de luz (`barra-disco-abierto.png`). El de amigos se marca
+aparte, en `amigos-barra.rml` y `amigos-barra.rcss`: ahí el aro titila si hay un chat que espera, y `aviso.png` dice que
+hay una carta sin leer. Ese botón no se aclara con el mouse encima ni tiene cartel, porque el juego no avisa cuándo está
+ahí.
+
+La poción de cada casillero es un 3D que dibuja el juego sobre la primera zona `quickSlot` de su número: por eso cada uno
+tiene dos, la que pone la poción en el medio y la del casillero entero. La tecla y la cantidad van encima.
+
+Letras: LatoLatin, SIL OFL 1.1 (ver `LICENSE.txt`). Salvo los de la barra de abajo y el cursor, los demás PNG son dibujados para esta piel con
 `docs/superpowers/mockups/skin-ejemplo/export.js`; los del inventario están en `export-inventario.js`.
 Lo que se ve en cada caja vacía del equipo (`inventario-espada.png`, `inventario-casco.png` y las otras nueve) no es un dibujo:
 es la silueta de un objeto del juego, sacada de cómo lo dibuja el cliente, a 4 píxeles por `dp`.

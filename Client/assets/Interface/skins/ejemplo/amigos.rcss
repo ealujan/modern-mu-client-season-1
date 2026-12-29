@@ -1,6 +1,6 @@
 /*
  * The example skin's friends' windows: amigos.rml and the documents that open with it (marco, caja, agregar-amigo,
- * charla, carta-leer, carta-escribir, lista-ventanas, amigos-barra). The game places these windows (the player drags
+ * charla, carta-leer, carta-escribir, lista-ventanas). The game places these windows (the player drags
  * and resizes them) and everything inside them, and gives the places in the model: here each thing changes its look and
  * not its place. The documents take no input, so a button's look comes from its `kind`. The PNGs hold 4 pixels a dp.
  */
@@ -131,12 +131,6 @@ mu-edit { box-sizing: border-box; padding: 0 2dp; caret-color: #f0d38a; }
 .aviso-nombre.espera { color: #fff6dd; }
 .aviso-varios { width: 4dp; height: 4dp; image-color: #d9b062; }
 .aviso-varios.espera { image-color: #fff6dd; }
-
-/* The bar's button "Amigos": 5 wider on each side, for its glow, and its name and its socket where the bar has them. */
-.barra-boton { left: -5dp; top: -5dp; width: 62dp; height: 28dp; }
-.barra-carta { left: 33dp; top: 5dp; width: 15dp; height: 9dp; }
-.barra-nombre { left: 4dp; top: 4dp; width: 28dp; height: 10dp; line-height: 10dp; font-size: 7.6dp; font-weight: bold; color: #f0d38a; font-effect: shadow(0dp 1dp #000000); }
-.barra-nombre.espera { color: #fff6dd; }
 
 /* The letter portrait's frame (carta-retrato.rml): its line, as a field's, and around it the colours of the panel at that
    height, half a line under it for its round corners. The 3D starts at the whole pixel before its place, and so do they. */
