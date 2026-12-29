@@ -528,6 +528,20 @@ TEST_F(ExampleBarScenesTest, APressWhereSeason1HadAButtonOpensNothing)
     EXPECT_EQ(OpenPanels(), open);
 }
 
+// The help of the hero's skill hangs from its icon, where the skin has it.
+TEST_F(ExampleBarScenesTest, TheSkillsHelpHangsFromItsIcon)
+{
+    TheFirstSkills(1);
+    MoveTo(284.0f, 455.0f);
+    Run("shown");
+    Run("over the skill");
+
+    const Client::Ui::GameUiState& ui = m_world->GameUi();
+    EXPECT_NE(ui.mouseOnUi, 0);
+    EXPECT_EQ(ui.skillTooltipX, 284);
+    EXPECT_EQ(ui.skillTooltipY, 438);
+}
+
 // The scene entered, before its first step.
 class FirstStepTest : public BarScenesTest
 {
