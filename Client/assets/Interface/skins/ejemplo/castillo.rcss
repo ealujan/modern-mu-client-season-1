@@ -40,13 +40,14 @@
 .flujo .fuerte { font-size: 8.4dp; font-weight: bold; color: #ece6d6; }
 .flujo .chico { font-size: 6.6dp; line-height: 9dp; color: #a9a291; }
 .flujo .aparte { margin-top: 5dp; }
+.flujo .junto { margin-bottom: 3dp; }
 
 /* A page with one thing to say: the castle, and what it is under it. */
 .emblema { left: 71dp; top: 130dp; width: 48dp; height: 48dp; image-color: #7d6636; }
 .consejo { left: 20dp; top: 192dp; width: 150dp; }
 .consejo div { position: static; }
 .consejo p { display: block; word-break: break-word; text-align: center; font-size: 7.6dp; line-height: 12dp; color: #cfc7b2; }
-.consejo .destacado { font-size: 8.6dp; font-weight: bold; color: #f0d38a; }
+.consejo .destacado { margin-bottom: 4dp; font-size: 8.6dp; font-weight: bold; color: #f0d38a; }
 
 /* A button (boton-ventana.rml), as wide as the window or beside another thing. */
 .accion { left: 9dp; width: 172dp; height: 20dp; }
@@ -62,8 +63,8 @@
 .accion .boton-nombre[kind="apretado"] { color: #d9b062; }
 .accion .boton-nombre[kind="deshabilitado"] { color: #66614f; }
 /* What the window is for: gold while it can be done. */
-.principal .luz { left: -5dp; top: -5dp; width: 182dp; height: 30dp; decorator: ninepatch(cumplir, cumplir-medio); }
-.principal .luz[over="si"] { image-color: #fff4d8; }
+.principal .luz { left: -5dp; top: -5dp; width: 182dp; height: 30dp; decorator: ninepatch(cumplir, cumplir-medio); image-color: #ebe2cf; }
+.principal .luz[over="si"] { image-color: #ffffff; }
 .principal .luz[kind="apretado"] { image-color: #d8c9a4; }
 .principal .luz[kind="deshabilitado"] { decorator: none; }
 .principal .boton[kind="normal"], .principal .boton[kind="encima"], .principal .boton[kind="apretado"] { decorator: none; }
@@ -96,7 +97,7 @@
 
 /* The guilds' list: 18 rows of 13, the game's. The header's names stand on the rows. */
 #lista { left: 13dp; top: 122dp; width: 164dp; height: 235dp; }
-.cabecera { width: 151dp; height: 24dp; }
+.cabecera { margin-left: 1dp; width: 151dp; height: 24dp; }
 .cabecera div { top: 0dp; height: 21dp; display: flex; align-items: flex-end; }
 .cabecera p { display: block; width: 100%; word-break: break-word; font-size: 6dp; line-height: 7dp; color: #a9a291; }
 .fila { height: 13dp; }
@@ -105,19 +106,21 @@
 .fila .letra { top: -3dp; height: 13dp; line-height: 13dp; font-size: 6.6dp; }
 .fila[kind="elegida"] .letra { color: #f0d38a; }
 .columna-nombre { left: 3dp; width: 54dp; }
-.columna-marcas { left: 58dp; width: 25dp; text-align: right; }
-.columna-estado { left: 87dp; width: 48dp; }
+.columna-marcas { left: 57dp; width: 24dp; text-align: right; }
+.columna-estado { left: 88dp; width: 48dp; }
 .columna-orden { left: 135dp; width: 14dp; text-align: right; }
 .columna-campo { left: 57.5dp; width: 58dp; }
 .columna-sigue { left: 115dp; width: 35.5dp; text-align: right; }
 .cabecera .columna-nombre { width: 30dp; }
-.cabecera .columna-marcas { left: 36dp; width: 48dp; }
+.cabecera .columna-marcas { left: 44dp; width: 37dp; }
 .cabecera .columna-estado { width: 26dp; }
 .cabecera .columna-orden { left: 114dp; width: 35dp; }
 .cabecera .columna-campo { width: 46dp; }
 .cabecera .columna-sigue { left: 106dp; width: 44dp; }
 .fila .columna-estado, .fila .columna-campo, .fila .columna-sigue { font-size: 5.4dp; color: #a9a291; }
 .pozo-lista { left: 11dp; top: 119dp; width: 156dp; height: 240dp; }
+.consejo.sin-filas { left: 467dp; top: 226dp; width: 144dp; }
+.sin-filas p { color: #a9a291; }
 .lista-flecha { width: 13dp; height: 13dp; image-color: #a9a291; }
 .lista-flecha.apretada { image-color: #f0d38a; }
 .lista-carril { width: 1dp; background-color: #33343a; }
@@ -248,9 +251,8 @@
 #retirar { top: 311dp; }
 #dinero-notas { top: 337dp; }
 
-/* The lord's shop: its cells at the height of rows of the inventory's. */
-#mezcla-notas { top: 60dp; }
-#bolsa { left: 9dp; top: 107dp; width: 172dp; height: 92dp; }
-#celdas, #grilla-fin { left: 15dp; top: 113dp; width: 160dp; height: 80dp; }
-#grilla { left: 12dp; top: 115dp; width: 160dp; height: 80dp; }
-#mezcla-avisos { top: 209dp; }
+/* The lord's shop: its cells and, under them, the game's words. */
+#bolsa { left: 9dp; top: 67dp; width: 172dp; height: 92dp; }
+#celdas, #grilla-fin { left: 15dp; top: 73dp; width: 160dp; height: 80dp; }
+#grilla { left: 12dp; top: 75dp; width: 160dp; height: 80dp; }
+#mezcla-textos { top: 170dp; }

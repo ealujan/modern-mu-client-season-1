@@ -145,7 +145,8 @@ del castillo (`asedio-senior.rml`), y la zona de caza (`asedio-caza.rml`). Usan 
 En las puertas y las estatuas, cada marca del plano lleva su vida. La defensa, la recuperación y la vida máxima se ven
 solo de la elegida, en tres pasos al lado de cada mejora. El plano es el del juego (`senatusmap.jpg`), más oscuro por el
 `mu-tint` de `#plano`. Son palabras de la piel "Destruida", la que explica para qué sirve inscribirse, la que dice que
-tu gremio ya tiene el castillo y la que dice que no hay lista. Los íconos salen de `export-castillo.js`.
+tu gremio ya tiene el castillo y las dos que dicen que no hay lista o que está vacía. Los íconos salen de
+`export-castillo.js`.
 
 El cursor (`cursor.rml` y `cursor.rcss`) es de acero negro con el filo de oro, una pieza por tipo:
 
