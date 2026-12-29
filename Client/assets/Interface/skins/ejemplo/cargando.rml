@@ -1,0 +1,13 @@
+<rml>
+<head>
+    <link type="text/rcss" href="cargando.rcss"/>
+</head>
+<!-- The loading, on the center canvas: the skin's dark ground over the whole screen and the bar, which grows with the
+     advance (`barWidth`, 656 with everything loaded). -->
+<body data-model="loading">
+<mu-img shape="ui-image screen" canvas="stretch" mode="alpha" tint="0.024 0.027 0.035 1" style="left: 0dp; top: 0dp; width: 1dp; height: 1dp;"/>
+<div id="cargando-palabra">Cargando</div>
+<div id="cargando-barra"></div>
+<img id="cargando-llena" src="relleno-xp.png" data-style-width="(barWidth * 298 / 656) + 'dp'"/>
+</body>
+</rml>

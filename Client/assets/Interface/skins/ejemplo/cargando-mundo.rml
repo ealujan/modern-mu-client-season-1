@@ -1,0 +1,13 @@
+<rml>
+<head>
+    <link type="text/rcss" href="cargando.rcss"/>
+</head>
+<!-- The world's loading, on the center canvas: the loading's ground and its word. The game gives no advance here, so
+     there is no bar, only the gold line. -->
+<body data-model="worldLoading">
+<mu-img shape="ui-image screen" canvas="stretch" mode="alpha" tint="0.024 0.027 0.035 1" style="left: 0dp; top: 0dp; width: 1dp; height: 1dp;"/>
+<div id="cargando-palabra">Cargando</div>
+<div class="cargando-raya izquierda"></div>
+<div class="cargando-raya derecha"></div>
+</body>
+</rml>
