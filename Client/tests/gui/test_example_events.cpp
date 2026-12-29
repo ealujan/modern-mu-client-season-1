@@ -448,6 +448,24 @@ TEST_F(ExampleChipsTest, WithoutChipsAClickChangesNothing)
     }
 }
 
+// The exchange (`muto`) counts only what is registered, in the second row; the Rena has its chips too.
+TEST_F(ExampleChipsTest, TheExchangeHasOnlyTheSecondCount)
+{
+    constexpr Box First{9.0f, 265.0f, 181.0f, 305.0f};
+    constexpr Box Second{9.0f, 311.0f, 181.0f, 351.0f};
+    // The states come from a game with a host of its own: before the window's.
+    const EventChipView rena = StateOf<ChipDocument>("rena-3-fichas");
+    const EventChipView muto = StateOf<ChipDocument>("muto");
+    ChipWindow window(FullHd);
+    ASSERT_TRUE(window.Opened());
+    const DrawnWindow chips = window.Draw(rena);
+    EXPECT_EQ(TextsIn(chips, First).size(), 2u) << "its name and how many";
+    EXPECT_EQ(TextsIn(chips, Second).size(), 2u);
+    const DrawnWindow exchange = window.Draw(muto);
+    EXPECT_TRUE(TextsIn(exchange, First).empty());
+    EXPECT_EQ(TextsIn(exchange, Second).size(), 1u) << "how many, without a name";
+}
+
 // What is typed is in its field, with the twelve letters the game takes.
 TEST_F(ExampleChipsTest, WhatIsTypedIsInItsField)
 {

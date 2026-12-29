@@ -6,6 +6,7 @@
 #include "Render/CanvasTransform.h"
 #include "Render/ScreenLayout.h"
 #include "Tables/GameData.h"
+#include "Ui/ItemMarks.h"
 #include "gui/support/ExampleArt.h"
 #include "gui/support/ExampleSkin.h"
 #include "gui/support/ExampleWindow.h"
@@ -25,6 +26,7 @@
 #include <algorithm>
 #include <array>
 #include <cstddef>
+#include <cstdint>
 #include <format>
 #include <memory>
 #include <string>
@@ -356,6 +358,109 @@ TEST_F(ExampleMixingTest, TheTrainersMenusZonesAreWhereTheirDrawingsAre)
             EXPECT_FALSE(LookOf(shown.Drawn(), places.menu[2]).drawn);
             EXPECT_NE(ArtOn(shown.Drawn(), GameGui::BoxOf(places.smallClose)), nullptr);
         }
+    }
+}
+
+// The colors of what is flat over the first cell of `grid`.
+std::vector<glm::vec4> FirstCellColors(const DrawnWindow& drawn, const LayoutBox& grid)
+{
+    const Box cell = GameGui::BoxOf({grid.left, grid.top, 20, 20});
+    std::vector<glm::vec4> colors;
+    for (const DrawnPiece& piece : drawn.flats)
+    {
+        if (AreNear(piece.box, cell, HalfAPixel))
+            colors.push_back(piece.color);
+    }
+    return colors;
+}
+
+// A cell says where the held item fits, where it does not and that a jewel goes there; each apart from an item's.
+template <typename Document> void ExpectTheCellsMarks(typename Document::View view, const LayoutBox& grid)
+{
+    constexpr std::array<Ui::ItemMark, 4> Marks{Ui::ItemMark::Normal, Ui::ItemMark::Over, Ui::ItemMark::Refused,
+                                                Ui::ItemMark::Jewel};
+    OnScreen<Document> shown(Xga);
+    ASSERT_TRUE(shown.Opened());
+    ASSERT_EQ(view.cells.size(), GridCells);
+    std::vector<std::vector<glm::vec4>> looks;
+    for (const Ui::ItemMark mark : Marks)
+    {
+        view.cells.front() = {.filled = true, .mark = mark};
+        shown.Show(view);
+        looks.push_back(FirstCellColors(shown.Drawn(), grid));
+        ASSERT_FALSE(looks.back().empty());
+    }
+    view.cells.front() = {};
+    shown.Show(view);
+    looks.push_back(FirstCellColors(shown.Drawn(), grid));
+    for (std::size_t one = 0; one < looks.size(); ++one)
+    {
+        for (std::size_t other = one + 1; other < looks.size(); ++other)
+            EXPECT_NE(looks[one], looks[other]) << one << " and " << other;
+    }
+}
+
+TEST_F(ExampleMixingTest, EachMarkOfACellHasItsColor)
+{
+    ExpectTheCellsMarks<Tests::ChaosBoxDocument>(Views<Tests::ChaosBoxDocument>().front().second,
+                                                 FromTheScreen(ChaosLayout.grid, MixWindow));
+    ExpectTheCellsMarks<Tests::TrainerBoxDocument>(Views<Tests::TrainerBoxDocument>().front().second,
+                                                   TrainerBoxLayout().grid);
+}
+
+// The plate and the colors of the words of one of the trainer's two buttons.
+struct RowLook
+{
+    std::vector<std::uint16_t> art;
+    std::vector<glm::vec4> words;
+};
+
+RowLook RowLookOf(const DrawnWindow& drawn, const LayoutBox& zone)
+{
+    RowLook look;
+    const Box box = GameGui::BoxOf(zone);
+    for (const DrawnPiece& art : drawn.art)
+    {
+        if (IsCentredOn(art.box, box) && art.texture.has_value())
+            look.art.push_back(art.texture->value);
+    }
+    for (const DrawnPiece& text : TextsIn(drawn, box))
+        look.words.push_back(text.color);
+    return look;
+}
+
+// A row without its pet is off, and a price that the zen does not reach is red.
+TEST_F(ExampleMixingTest, TheTrainersRowsSayWhatIsMissing)
+{
+    OnScreen<Tests::TrainerMenuDocument> shown(Xga);
+    ASSERT_TRUE(shown.Opened());
+    PetTrainer::TrainerSmallView view;
+    view.recovery = true;
+    view.buttons.fill({.label = "Caballo", .price = "1,000 Zen"});
+    const Kernel::TrainerLayout places = TrainerSmallLayout();
+    for (std::size_t row = 0; row < view.buttons.size(); ++row)
+    {
+        SCOPED_TRACE(row);
+        const auto lookAs = [&](PetTrainer::TrainerLabel label, PetTrainer::TrainerPrice price)
+        {
+            PetTrainer::TrainerSmallView one = view;
+            one.buttons.at(row).look = label;
+            one.buttons.at(row).priceLook = price;
+            shown.Show(one);
+            return RowLookOf(shown.Drawn(), places.recovery.at(row));
+        };
+        const RowLook there = lookAs(PetTrainer::TrainerLabel::Normal, PetTrainer::TrainerPrice::Normal);
+        const RowLook noPet = lookAs(PetTrainer::TrainerLabel::NoPet, PetTrainer::TrainerPrice::Normal);
+        const RowLook tooDear = lookAs(PetTrainer::TrainerLabel::Normal, PetTrainer::TrainerPrice::Short);
+        const RowLook noPrice = lookAs(PetTrainer::TrainerLabel::Normal, PetTrainer::TrainerPrice::NoPet);
+        ASSERT_EQ(there.words.size(), 2u);
+        ASSERT_EQ(noPet.words.size(), 2u);
+        ASSERT_EQ(tooDear.words.size(), 2u);
+        ASSERT_EQ(noPrice.words.size(), 2u);
+        EXPECT_NE(noPet.art, there.art);
+        EXPECT_NE(noPet.words.front(), there.words.front());
+        EXPECT_NE(tooDear.words.back(), there.words.back());
+        EXPECT_NE(noPrice.words.back(), there.words.back());
     }
 }
 
