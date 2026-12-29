@@ -212,6 +212,31 @@ TEST_F(ExampleNoticesTest, TheArrowsCountIsAtTheEdgeWithTheTradeOpen)
     EXPECT_NEAR(text->box.right, static_cast<float>(WorldRight) - 7.0f, 1.0f);
 }
 
+// The summon's is farther in: the game gives it a place of its own.
+TEST_F(ExampleNoticesTest, TheSummonsRowIsWhereTheGamePutsIt)
+{
+    constexpr int End = 490;
+    Hud::HeroNoticesView view;
+    view.summon = {.shown = true,
+                   .end = End,
+                   .top = 4,
+                   .text = "Monstro invocado",
+                   .gaugeLeft = 440.0f,
+                   .gaugeTop = 16.0f,
+                   .fill = 25};
+    for (const Core::PixelSize screen : Screens)
+    {
+        Tests::HudNoticeDocuments notices(screen, nullptr, std::string(Example));
+        ASSERT_TRUE(notices.Opened());
+        const DrawnWindow drawn = Draw(notices, HeroNoticeLayer::Warnings, view);
+        const DrawnPiece* text = TextOfTheRowAt(drawn, 4);
+        ASSERT_NE(text, nullptr);
+        EXPECT_NEAR(text->box.right, static_cast<float>(End + BeforeTheEdge) - 7.0f, 1.0f);
+        ASSERT_EQ(drawn.art.size(), 1u) << "its life";
+        EXPECT_NEAR(drawn.art[0].box.Width(), 25.75f, 1.0f);
+    }
+}
+
 TEST_F(ExampleNoticesTest, TheKindsOfWearHaveAColourEach)
 {
     Tests::HudNoticeDocuments notices(FullHdScreen, nullptr, std::string(Example));
