@@ -19,8 +19,8 @@
         <div class="lugar" data-for="item : cells"><div class="celda" data-attr-kind="item.filled || item.mark != 'gris' ? item.mark : 'normal'"></div></div>
     </div>
     <div class="grilla-fin" id="grilla-fin"></div>
-    <!-- To buy, to sell and to repair: the one whose turn it is, lit. The names are the skin's words: the game gives its
-         own only with the mouse over, in the help. -->
+    <!-- To buy, to sell and to repair: the one whose turn it is, lit. The names are the skin's words. The game gives its
+         own only with the mouse over, in a help that would say them again: it is not drawn. -->
     <div class="boton" id="comprar" mu-zone="buy">
         <div class="boton-fondo" data-class-encima="buyHelpShown"></div>
         <div class="boton-luz abierto" data-if="buying"></div>
@@ -35,6 +35,8 @@
         <div class="boton-fondo" data-if="repairs" data-class-encima="repairHelpShown"></div>
         <div class="boton-luz avisa" data-if="repairs && repairing"></div>
         <div class="boton-nombre" data-if="repairs" data-class-encima="repairHelpShown" data-class-prendido="repairing"><img src="inventario-martillo.png"/><div>Reparar</div></div>
+        <!-- The key that the game's help says. -->
+        <div class="tecla-corta" data-if="repairs" data-class-prendido="repairing">R</div>
     </div>
     <div class="boton" id="reparar-todo" mu-zone="repair-all">
         <div class="boton-fondo" data-if="repairs" data-class-encima="repairAllHelpShown" data-class-apretado="repairAllPressed"></div>
@@ -47,15 +49,6 @@
     <div class="corte" id="pie-raya" data-if="!repairs"></div>
     <div class="renglones" id="pie" data-if="!repairs"><p>Clic en un objeto para comprarlo.<br/>Para vender uno tuyo, soltalo acá.</p></div>
     <div id="borde"></div>
-    <!-- The helps, with the game's words and keys. -->
-    <div class="ayuda" id="ayuda-comprar" data-if="buyHelpShown"><div>{{buyHelpText}}</div></div>
-    <img class="punta" id="punta-comprar" data-if="buyHelpShown" src="punta.png"/>
-    <div class="ayuda al-final" id="ayuda-vender" data-if="sellHelpShown"><div>{{sellHelpText}}</div></div>
-    <img class="punta" id="punta-vender" data-if="sellHelpShown" src="punta.png"/>
-    <div class="ayuda" id="ayuda-reparar" data-if="repairs && repairHelpShown"><div>{{repairHelpText}}</div></div>
-    <img class="punta" id="punta-reparar" data-if="repairs && repairHelpShown" src="punta.png"/>
-    <div class="ayuda al-final" id="ayuda-reparar-todo" data-if="repairs && repairAllHelpShown"><div>{{repairAllHelpText}}</div></div>
-    <img class="punta" id="punta-reparar-todo" data-if="repairs && repairAllHelpShown" src="punta.png"/>
 </div>
 </body>
 </rml>

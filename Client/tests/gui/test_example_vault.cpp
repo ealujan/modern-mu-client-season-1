@@ -105,21 +105,8 @@ TEST_F(ExampleVaultTest, EveryTextIsWholeAndApart)
     ExpectWholeTextsOf(longer, true, BesideWindow, check);
 }
 
-TEST_F(ExampleVaultTest, EveryHelpIsWhole)
-{
-    std::vector<VaultView> views;
-    for (const char* state : {"baul-ayuda-depositar", "baul-ayuda-retirar", "baul-ayuda-candado"})
-    {
-        VaultView view = ViewNamed(state);
-        views.push_back(view);
-        for (const ButtonField button : ButtonViews)
-            (view.*button).help = Longer((view.*button).help);
-        views.push_back(std::move(view));
-    }
-    ExpectWholeTextsOf(views, false, BesideWindow, [](const DrawnWindow&, const VaultLayout&) {});
-}
-
-// The mouse over a button, and its press, change its look and no other's.
+// The mouse over a button, and its press, change its look and no other's. The button already says its name: the game's
+// help is not drawn.
 TEST_F(ExampleVaultTest, EachButtonSaysItsState)
 {
     Vault vault(FullHd);
@@ -131,9 +118,10 @@ TEST_F(ExampleVaultTest, EachButtonSaysItsState)
     {
         SCOPED_TRACE(button);
         VaultView hovered = quiet;
-        // With no words in the help, which would be drawn over other places.
-        (hovered.*ButtonViews[button]).help.shown = true;
-        EXPECT_NE(LookOf(vault.Draw(hovered), buttons[button]), LookOf(before, buttons[button]));
+        (hovered.*ButtonViews[button]).help = {.shown = true, .text = "Depositar"};
+        const DrawnWindow under = vault.Draw(hovered);
+        ExpectOnlyItChanges(before, under, buttons, button);
+        ExpectTheSameTexts(before, under);
         VaultView pressed = quiet;
         (pressed.*ButtonViews[button]).pressed = true;
         ExpectOnlyItChanges(before, vault.Draw(pressed), buttons, button);

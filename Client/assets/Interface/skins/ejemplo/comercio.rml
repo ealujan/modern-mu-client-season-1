@@ -8,7 +8,7 @@
      what the player gives. `estado` says whether a side accepts: `espera` is the moment after a change, in which the game
      takes no acceptance. Each thing that takes the mouse is its own zone, so the game clicks, and stands its 3D items,
      where the thing is. The names of the sides, of their states and of the buttons are the skin's words: the game gives
-     its own only with the mouse over, in the help. -->
+     its own only with the mouse over, in helps. -->
 <div id="ventana" mu-zone="window">
     <div id="panel"></div>
     <div class="letra" id="titulo">{{title}}</div>
@@ -83,12 +83,8 @@
     <div class="corte" id="pie-raya"></div>
     <div class="renglones" id="aviso"><p><span data-style-color="'#ff7a66' + pulse">{{warning}}</span> {{firstLine}} {{secondLine}} {{thirdLine}}</p></div>
     <div id="borde"></div>
-    <!-- The helps, with the game's words. -->
+    <!-- The cross's help, with the game's words: the two buttons already say their name. -->
     <div class="ayuda al-final" id="ayuda-cerrar" data-if="closeHelpShown"><div>{{closeHelpText}}</div></div>
-    <div class="ayuda" id="ayuda-dinero" data-if="moneyHelpShown"><div>{{moneyHelpText}}</div></div>
-    <img class="punta" id="punta-dinero" data-if="moneyHelpShown" src="punta.png"/>
-    <div class="ayuda al-final" id="ayuda-aceptar" data-if="okHelpShown"><div>{{okHelpText}}</div></div>
-    <img class="punta" id="punta-aceptar" data-if="okHelpShown" src="punta.png"/>
 </div>
 </body>
 </rml>

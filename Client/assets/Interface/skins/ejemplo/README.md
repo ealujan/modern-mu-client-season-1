@@ -116,8 +116,8 @@ Las ventanas que se abren al lado del inventario comparten `objetos.rcss`: el ma
 la fila del zen y las ayudas, con las medidas del inventario. Cada una tiene además su hoja, con sus lugares:
 
 - `tienda.rml`, la de un NPC. "Comprar" se prende porque es lo que hace un clic. Si repara, tiene otros dos botones y
-  cuánto sale arreglar todo; si no, dice cómo comprar y cómo vender. "Vender" muestra su ayuda y nada más, como en
-  season1: se vende soltando un objeto sobre la ventana;
+  cuánto sale arreglar todo; si no, dice cómo comprar y cómo vender. La "R" de "Reparar" es su tecla. "Vender" no hace
+  nada con un clic, como en season1: se vende soltando un objeto sobre la ventana;
 - `baul.rml`, el baúl. El candado está al lado del nombre, porque es de todo el baúl: el botón dice lo que hace el clic
   y el nombre va en oro cuando está cerrado;
 - `teclado.rml`, la clave del baúl, con los números como en un teléfono (el orden lo mezcla el juego) y un casillero por
@@ -128,10 +128,11 @@ la fila del zen y las ayudas, con las medidas del inventario. Cada una tiene ade
 - `tienda-personal.rml`, la propia (`own`) y la de otro. Abajo de las celdas está el precio del objeto que tiene el mouse
   encima, que el juego dice también en la ayuda del objeto.
 
-Los nombres de los botones, los estados del comercio y las indicaciones del pie son palabras de la piel; las del juego
-salen en las ayudas y en todo lo demás. Las celdas miden 20 `dp`, porque ahí el juego pone los objetos en 3D, y sus
-filas siguen a las del inventario. `grillas-numeros.rml` son los números sobre los objetos de todas las grillas menos la
-del inventario: también los de la mezcla y los de la entrenadora. Los íconos salen de `export-tiendas.js`.
+Los nombres de los botones, los estados del comercio y las indicaciones del pie son palabras de la piel. Un botón que
+dice su nombre no lleva la ayuda del juego, que lo repetiría; la cruz del comercio, que es solo un dibujo, sí. Las
+celdas miden 20 `dp`, porque ahí el juego pone los objetos en 3D, y sus filas siguen a las del inventario.
+`grillas-numeros.rml` son los números sobre los objetos de todas las grillas menos la del inventario: también los de la
+mezcla y los de la entrenadora. Los íconos salen de `export-tiendas.js`.
 
 El cursor (`cursor.rml` y `cursor.rcss`) es de acero negro con el filo de oro, una pieza por tipo:
 

@@ -156,19 +156,29 @@ TEST_F(ExampleTradeTest, EveryTextIsWholeAndApart)
     ExpectWholeTextsOf(longer, true, BesideWindow, check);
 }
 
-TEST_F(ExampleTradeTest, EveryHelpIsWhole)
+// The cross has only its drawing, so it keeps the game's help. The two buttons say their name: they have none.
+TEST_F(ExampleTradeTest, OnlyTheCrossHasAHelp)
 {
-    std::vector<TradeView> views;
-    using HelpField = Ui::HelpView TradeView::*;
-    for (const HelpField help : {&TradeView::moneyHelp, &TradeView::okHelp, &TradeView::closeHelp})
-    {
-        TradeView view = ViewNamed("comercio");
-        (view.*help).shown = true;
-        views.push_back(view);
-        view.*help = Longer(view.*help);
-        views.push_back(std::move(view));
-    }
+    TradeView view = ViewNamed("comercio");
+    view.closeHelp = {.shown = true, .text = "Fechar"};
+    std::vector<TradeView> views{view};
+    view.closeHelp = Longer(view.closeHelp);
+    views.push_back(std::move(view));
     ExpectWholeTextsOf(views, false, BesideWindow, [](const DrawnWindow&, const TradeLayout&) {});
+    Trade trade(FullHd);
+    ASSERT_TRUE(trade.Opened());
+    const TradeView quiet = ViewNamed("comercio");
+    const DrawnWindow before = trade.Draw(quiet);
+    const std::array<Kernel::LayoutBox, 2> buttons{trade.Layout().money, trade.Layout().ok};
+    using HelpField = Ui::HelpView TradeView::*;
+    for (const HelpField help : {&TradeView::moneyHelp, &TradeView::okHelp})
+    {
+        TradeView hovered = quiet;
+        hovered.*help = {.shown = true, .text = "Trocar"};
+        const DrawnWindow under = trade.Draw(hovered);
+        ExpectOnlyItChanges(before, under, buttons, help == &TradeView::moneyHelp ? 0 : 1);
+        ExpectTheSameTexts(before, under);
+    }
 }
 
 // Whether a side accepts: its colors are others in each of the three states, and nothing of the other side changes.

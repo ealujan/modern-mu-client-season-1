@@ -239,10 +239,11 @@ inline void ExpectTheButton(const DrawnWindow& drawn, const Kernel::LayoutBox& z
         EXPECT_TRUE(IsInside(word.box, box, 0.0f)) << ::testing::PrintToString(word.box);
 }
 
-// What is drawn on `zone`: the texture of its art and the color of its words.
+// What is drawn on `zone`: the texture and the tint of its art, and the color of its words.
 struct ButtonLook
 {
     std::vector<std::uint16_t> art;
+    std::vector<glm::vec4> tints;
     std::vector<glm::vec4> words;
 
     friend bool operator==(const ButtonLook&, const ButtonLook&) = default;
@@ -257,8 +258,10 @@ inline ButtonLook LookOf(const DrawnWindow& drawn, const Kernel::LayoutBox& zone
     ButtonLook look;
     for (const DrawnPiece& art : drawn.art)
     {
-        if (IsInside(art.box, around, 0.0f) && art.texture.has_value())
-            look.art.push_back(art.texture->value);
+        if (!IsInside(art.box, around, 0.0f) || !art.texture.has_value())
+            continue;
+        look.art.push_back(art.texture->value);
+        look.tints.push_back(art.color);
     }
     for (const DrawnPiece& text : TextsIn(drawn, box))
         look.words.push_back(text.color);
@@ -271,6 +274,15 @@ inline void ExpectOnlyItChanges(const DrawnWindow& before, const DrawnWindow& no
 {
     for (std::size_t button = 0; button < buttons.size(); ++button)
         EXPECT_EQ(LookOf(now, buttons[button]) != LookOf(before, buttons[button]), button == changed) << button;
+}
+
+// The texts of `now` are `before`'s, each in its place: no help came with the mouse over a button that says its name.
+inline void ExpectTheSameTexts(const DrawnWindow& before, const DrawnWindow& now)
+{
+    ASSERT_EQ(now.texts.size(), before.texts.size());
+    for (std::size_t text = 0; text < now.texts.size(); ++text)
+        EXPECT_TRUE(AreNear(now.texts[text].box, before.texts[text].box, HalfAPixel))
+            << ::testing::PrintToString(now.texts[text].box);
 }
 
 // The game's data and the views of the window's recorded states.

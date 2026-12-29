@@ -128,7 +128,6 @@ div, img, mu-img {
     border-radius: 2dp;
 }
 .ayuda.al-final { text-align: right; }
-.punta { width: 8dp; height: 5dp; }
 
 /* grillas-numeros: with a dark edge, to read over any item. */
 .cuantos {

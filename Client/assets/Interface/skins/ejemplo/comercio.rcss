@@ -71,13 +71,6 @@
 #aceptar .boton-luz.listo.encima { image-color: #fff4d8; }
 #aceptar .boton-nombre.listo { color: #1a1408; }
 #aceptar .boton-nombre.listo img { image-color: #1a1408; }
-#ayuda-dinero, #ayuda-aceptar { top: 344dp; width: 168dp; }
-#ayuda-dinero { left: 9dp; }
-/* It ends before the amount over it: what is given is read until the last moment. */
-#ayuda-aceptar { left: 8dp; width: 110dp; }
-.punta { top: 360dp; }
-#punta-dinero { left: 47dp; }
-#punta-aceptar { left: 106dp; }
 
 /* The game's warning, in one paragraph. */
 #pie-raya { top: 393dp; }
