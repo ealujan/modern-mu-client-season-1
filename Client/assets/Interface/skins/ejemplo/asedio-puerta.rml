@@ -3,8 +3,8 @@
     <link type="text/rcss" href="asedio-batalla.rcss"/>
 </head>
 <body data-model="asedio">
-<!-- The gate's lever: what it does, in one sentence, its warning, the game's painting of the gate as it is now, and the
-     button. -->
+<!-- The gate's lever: what it does, in one sentence, its warning, the gate as it is now, seen from the front, and
+     the button. -->
 <div class="ventana puerta" mu-zone="ventana" data-if="gateShown">
     <div class="panel"></div>
     <div class="titulo"><div>{{gateTitle}}</div></div>
@@ -12,8 +12,7 @@
     <div class="dichos"><div>{{gateNote0}} {{gateNote1}}</div></div>
     <div class="aviso"><div>{{gateNote2}}</div></div>
     <div class="pozo sitios"></div>
-    <mu-img class="hoja" mode="alpha" rect="0 48 155 118"
-            data-attr-src="opened ? 'Data/Interface/DoorOP.jpg' : 'Data/Interface/DoorCL.jpg'"/>
+    <mu-img class="hoja" data-attr-src="opened ? 'asedio-puerta-abierta.png' : 'asedio-puerta-cerrada.png'"/>
     <div class="accion boton" mu-zone="accion" data-class-encima="lit"><div class="nombre"><div>{{gateAction}}</div></div></div>
     <div class="accion" mu-zone="accion-clic"></div>
     <div class="borde"></div>
