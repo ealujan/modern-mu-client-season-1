@@ -52,7 +52,6 @@ msgid "[error5] User has selected the exit button."
 msgstr "[error5] You chose to exit."
 
 #: Text.bmd:10
-#, c-format
 msgctxt "text:10"
 msgid "[error6] No.d% error!!! Findhack.zip needs to be installed in MU folder."
 msgstr "[error6] No.d% error. Findhack.zip must be installed in the MU folder."
@@ -4496,7 +4495,7 @@ msgstr "Unknown error"
 #: Text.bmd:891
 msgctxt "text:891"
 msgid "Entre los 12 números de la suerte"
-msgstr "Enter the 12-character lucky number"
+msgstr "Enter the 12-character number"
 
 #: Text.bmd:892
 msgctxt "text:892"
@@ -5912,7 +5911,6 @@ msgid "Criar Item Manto"
 msgstr "Create Cape item"
 
 #: Text.bmd:1173
-#, c-format
 msgctxt "text:1173"
 msgid "Aumenta 150% ataque da Aguia"
 msgstr "Raven: +150% attack"

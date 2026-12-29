@@ -40,6 +40,8 @@ CMakePresets.json text
 *.sha256 text eol=lf
 # test_options_panel compares the skins' contract file with the text it generates, byte for byte.
 Client/assets/Interface/contracts.md text eol=lf
+# mutools' tests compare the committed template with a fresh export, byte for byte.
+Client/assets/Interface/lang/* text eol=lf
 # The bar's recordings (test_bar_view, test_bar_scenes) are compared line by line with what the tests make.
 Client/tests/data/bar/*.txt text eol=lf
 

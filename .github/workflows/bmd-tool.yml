@@ -7,13 +7,13 @@ on:
     branches: [main]
     paths:
       - Client/tools/mutools/**
-      - Client/assets/Data/MuRet/**
+      - Client/assets/Interface/lang/**
       - .claude/skills/muret-bmd/**
       - .github/workflows/bmd-tool.yml
   pull_request:
     paths:
       - Client/tools/mutools/**
-      - Client/assets/Data/MuRet/**
+      - Client/assets/Interface/lang/**
       - .claude/skills/muret-bmd/**
       - .github/workflows/bmd-tool.yml
 

@@ -254,24 +254,27 @@ A model's view follows the file. This is its shape, with each list cut to one it
 
 ## Translations
 
-`Data/MuRet/Lang/game.pot` is `Local/Text.bmd` as a gettext template, one entry per non-empty text: `msgctxt
+`Client/assets/Interface/lang/game.pot` is `Local/Text.bmd` as a gettext template, one entry per non-empty text: `msgctxt
 "text:<number>"`, `msgid` the text in UTF-8, `c-format` where it has printf marks, no date, so the same table gives the
-same bytes. A text's two characters `\n` and a real line end stay different (`\\n` and `\n` in the file). Nothing is
-written inside the reference folder, so the committed file is made elsewhere and copied over, and a test compares
-the two:
+same bytes. A text's two characters `\n` and a real line end stay different (`\\n` and `\n` in the file). A write leaves
+a lock file in its folder, so make the files elsewhere and copy them; a test compares the committed template with a fresh
+export:
 
 ```bash
 mutools text export-pot Client/assets/Data/Local/Text.bmd --out /tmp/game.pot
-cp /tmp/game.pot Client/assets/Data/MuRet/Lang/game.pot
 mutools text make-po /tmp/game.pot en.json --language en --out /tmp/en.po
-mutools text check-po Client/assets/Data/MuRet/Lang/en.po --pot Client/assets/Data/MuRet/Lang/game.pot
+cp /tmp/game.pot /tmp/en.po Client/assets/Interface/lang/
+mutools text check-po Client/assets/Interface/lang/en.po --pot Client/assets/Interface/lang/game.pot
 ```
 
-A translation keeps its text's printf marks, the same ones in the same order, and its number of `\n`. A mark is what
-`sprintf` would read, so the space in `después de% d` is part of it: the translation says `% d` too. `make-po` refuses
-the whole file (`INVALID_VALUE`, or `POINTER_NOT_FOUND` for a number with no entry) and names each text. `check-po`
-reports `PO_PRINTF_MISMATCH`, `PO_NEWLINE_MISMATCH`, `PO_BAD_CONTEXT`, `PO_DUPLICATE` and, with `--pot`,
-`PO_NOT_IN_TEMPLATE`, and exits 1. An empty translation is not an error: both commands count it in `missing`.
+A translation keeps its text's printf marks, the same ones in the same order, and its number of `\n`. Two marks are the
+same when `sprintf` takes the same argument for both: flags, widths and precisions may change (`%02d` and `%d`), and
+`% d` and `% s`, which many of the original's texts have by mistake, are `%d` and `%s`. `% ` before any other letter is
+a loose percent (`150% attack`), which findings show as `%?`: the translation has it in the same place among the marks.
+The client's `I18n::Catalog` drops a translation by the same rule. `make-po` refuses the whole file (`INVALID_VALUE`, or
+`POINTER_NOT_FOUND` for a number with no entry) and names each text. `check-po` reports `PO_PRINTF_MISMATCH`,
+`PO_NEWLINE_MISMATCH`, `PO_BAD_CONTEXT`, `PO_DUPLICATE` and, with `--pot`, `PO_NOT_IN_TEMPLATE`, and exits 1. An empty
+translation is not an error: both commands count it in `missing`.
 
 ## The console UI
 
