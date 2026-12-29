@@ -358,9 +358,8 @@ TEST_F(BarScenesTest, APressOnTheStripReachesTheGame)
 }
 
 // Call 6: the steps read the zones the last draw laid out. A skill learned in a frame (its F3 11 before the step)
-// moves the list's places in that step and its zones from the next frame: at x 300 the step that learns it finds slot
-// 0 of the three's list (272 to 304), with its place in the four's (256), and the next one slot 1 of the four's (288
-// to 320).
+// moves the list's zones from the next frame: at x 300 the step that learns it finds slot 0 of the three's list (272 to
+// 304), with its tooltip at that icon, and the next one slot 1 of the four's (288 to 320).
 TEST_F(BarScenesTest, TheZonesAreLastFramesLayout)
 {
     TheFirstSkills(3);
@@ -376,7 +375,7 @@ TEST_F(BarScenesTest, TheZonesAreLastFramesLayout)
     Run("learned");
 
     EXPECT_EQ(ui.skillTooltip, 0);
-    EXPECT_EQ(ui.skillTooltipX, 256 + 16);
+    EXPECT_EQ(ui.skillTooltipX, 272 + 16);
     Run("laid out");
     EXPECT_EQ(ui.skillTooltip, 1);
     EXPECT_EQ(ui.skillTooltipX, 288 + 16);
