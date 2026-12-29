@@ -159,7 +159,8 @@ TEST_F(ExampleTradeTest, EveryTextIsWholeAndApart)
 TEST_F(ExampleTradeTest, EveryHelpIsWhole)
 {
     std::vector<TradeView> views;
-    for (Ui::HelpView TradeView::*help : {&TradeView::moneyHelp, &TradeView::okHelp, &TradeView::closeHelp})
+    using HelpField = Ui::HelpView TradeView::*;
+    for (const HelpField help : {&TradeView::moneyHelp, &TradeView::okHelp, &TradeView::closeHelp})
     {
         TradeView view = ViewNamed("comercio");
         (view.*help).shown = true;

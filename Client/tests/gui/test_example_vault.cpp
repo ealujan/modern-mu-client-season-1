@@ -30,8 +30,8 @@ using ExampleVaultTest = ExampleShopTest<Tests::VaultDocument>;
 using Vault = ExampleShop<Tests::VaultDocument>;
 
 constexpr std::size_t GridRows = 15;
-constexpr std::array<VaultButtonView VaultView::*, 3> ButtonViews{&VaultView::deposit, &VaultView::withdraw,
-                                                                  &VaultView::lock};
+using ButtonField = VaultButtonView VaultView::*;
+constexpr std::array<ButtonField, 3> ButtonViews{&VaultView::deposit, &VaultView::withdraw, &VaultView::lock};
 
 // The places the skin gives the game, from the window's corner.
 VaultLayout ExampleLayout()
@@ -112,7 +112,7 @@ TEST_F(ExampleVaultTest, EveryHelpIsWhole)
     {
         VaultView view = ViewNamed(state);
         views.push_back(view);
-        for (VaultButtonView VaultView::*button : ButtonViews)
+        for (const ButtonField button : ButtonViews)
             (view.*button).help = Longer((view.*button).help);
         views.push_back(std::move(view));
     }
