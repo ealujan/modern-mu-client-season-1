@@ -408,11 +408,12 @@ TEST_F(ExampleMixingTest, EachMarkOfACellHasItsColor)
                                                    TrainerBoxLayout().grid);
 }
 
-// The plate and the colors of the words of one of the trainer's two buttons.
+// The plate of one of these buttons, and the colors and the heights of its words.
 struct RowLook
 {
     std::vector<std::uint16_t> art;
     std::vector<glm::vec4> words;
+    std::vector<float> tops;
 };
 
 RowLook RowLookOf(const DrawnWindow& drawn, const LayoutBox& zone)
@@ -425,7 +426,10 @@ RowLook RowLookOf(const DrawnWindow& drawn, const LayoutBox& zone)
             look.art.push_back(art.texture->value);
     }
     for (const DrawnPiece& text : TextsIn(drawn, box))
+    {
         look.words.push_back(text.color);
+        look.tops.push_back(text.box.top);
+    }
     return look;
 }
 
@@ -462,6 +466,40 @@ TEST_F(ExampleMixingTest, TheTrainersRowsSayWhatIsMissing)
         EXPECT_NE(tooDear.words.back(), there.words.back());
         EXPECT_NE(noPrice.words.back(), there.words.back());
     }
+}
+
+// The mix button that is off neither lights nor sinks while the mouse button is down on it; one that is on does.
+template <typename Document> void ExpectAnOffMixNotToBePressed(typename Document::View view, const LayoutBox& zone)
+{
+    // Large, so that the half unit the word sinks is a pixel.
+    OnScreen<Document> shown(Screens.back());
+    ASSERT_TRUE(shown.Opened());
+    view.mixHelp.shown = false;
+    for (const bool named : {false, true})
+    {
+        SCOPED_TRACE(named);
+        view.named = named;
+        view.mixPressed = false;
+        shown.Show(view);
+        const RowLook still = RowLookOf(shown.Drawn(), zone);
+        view.mixPressed = true;
+        shown.Show(view);
+        const RowLook pressed = RowLookOf(shown.Drawn(), zone);
+        ASSERT_EQ(still.words.size(), 1u);
+        ASSERT_EQ(pressed.words.size(), 1u);
+        EXPECT_EQ(pressed.art != still.art, named);
+        EXPECT_EQ(pressed.words != still.words, named);
+        EXPECT_EQ(pressed.tops != still.tops, named);
+    }
+}
+
+TEST_F(ExampleMixingTest, AnOffMixButtonIsNotPressed)
+{
+    ChaosBoxView chaos = Views<Tests::ChaosBoxDocument>().front().second;
+    chaos.requested = false;
+    ExpectAnOffMixNotToBePressed<Tests::ChaosBoxDocument>(chaos, FromTheScreen(ChaosLayout.mix, MixWindow));
+    ExpectAnOffMixNotToBePressed<Tests::TrainerBoxDocument>(Views<Tests::TrainerBoxDocument>().front().second,
+                                                            TrainerBoxLayout().mix);
 }
 
 TEST_F(ExampleMixingTest, TheChaosBoxsTextsAreWhole)
