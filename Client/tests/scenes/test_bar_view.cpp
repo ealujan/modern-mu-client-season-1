@@ -672,6 +672,8 @@ void ExpectTheBusySkills(const BarView& view)
     EXPECT_EQ(view.skillListWidth, 20);
     EXPECT_EQ(view.chatLeft, 186);
     EXPECT_EQ(view.chatRight, 454);
+    EXPECT_EQ(view.worldLeft, 0);
+    EXPECT_EQ(view.worldRight, 450) << "the party's window and the guild's";
     ASSERT_EQ(view.skillList.size(), 25u);
     ExpectTheSkill(view.skillList[0], "skill", 0, 0);
     ExpectThePlace(view.skillList[0], 0, 0);
@@ -729,6 +731,52 @@ TEST_F(BarViewTest, TheViewHoldsWhatTheBarDraws)
     EXPECT_FALSE(shown[2].view.skillShown);
     ExpectTheBusyBar(shown[3].view);
     ExpectTheBusySkills(shown[3].view);
+}
+
+// What the list has at its sides: the chat, in its window where the step left it or, out of it, where it would open,
+// and the open windows, which leave the world 640, 450 or 260 wide.
+struct ListNeighbours
+{
+    std::string_view name;
+    Client::Core::PixelSize screen;
+    int placement = 0;
+    int chatX = 0;
+    bool inventory = false;
+    bool shop = false;
+    std::array<int, 4> edges{};
+};
+
+TEST_F(BarViewTest, TheListKnowsWhereTheChatAndTheWindowsAre)
+{
+    constexpr Client::Core::PixelSize FullHd{1920, 1080};
+    constexpr std::array<ListNeighbours, 7> Cases{{
+        {"the chat at the left edge, with two windows", Screen640, 1, 0, true, true, {0, 268, 0, 260}},
+        {"the chat at its place, with the inventory", Screen640, 1, 0xba, true, false, {186, 454, 0, 450}},
+        {"the chat out of its window, with two", Screen640, 0, -10, true, true, {186, 454, 0, 260}},
+        {"wide, with nothing open", FullHd, 1, 0xba, false, false, {49, 351, -160, 800}},
+        {"wide, with the inventory", FullHd, 1, 0xba, true, false, {49, 351, -160, 586}},
+        {"wide, with the shop", FullHd, 1, 0, true, true, {-160, 142, -160, 372}},
+        {"wide, the chat out of its window", FullHd, 0, -10, false, false, {49, 351, -160, 800}},
+    }};
+    for (const ListNeighbours& one : Cases)
+    {
+        SCOPED_TRACE(one.name);
+        auto scene = NewScene(one.screen);
+        TheBusySkills(*scene);
+        scene->world.GameUi().skillListOpen = 1;
+        scene->world.GameUi().chatModes.placement = one.placement;
+        scene->world.Hud().chatFrame.x = one.chatX;
+        scene->world.Panels().inventory = one.inventory ? 1 : 0;
+        scene->world.Panels().npcShop = one.shop ? 1 : 0;
+        std::vector<ShownLayer> shown;
+        const BarPorts ports = RecordingPorts(shown, scene->mouse);
+
+        const auto drawn = Hud(*scene, &ports);
+
+        ASSERT_TRUE(drawn.HasValue()) << drawn.Error();
+        const BarView& view = shown.back().view;
+        EXPECT_EQ((std::array<int, 4>{view.chatLeft, view.chatRight, view.worldLeft, view.worldRight}), one.edges);
+    }
 }
 
 // 0x5a9934: the mana's help (Text.bmd 359) with an accent, in Windows-1252 in the file, comes to the view in UTF-8

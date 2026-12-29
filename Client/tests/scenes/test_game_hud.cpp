@@ -45,6 +45,7 @@
 #include "Kernel/GameProjection.h"
 #include "Items/HudItems.h"
 #include "Items/UiItemDrawing.h"
+#include "Kernel/PartyMembers.h"
 #include "Kernel/PoseBuffer.h"
 #include "Render/ModelBatch.h"
 #include "Actors/Drawing/CharacterDrawing.h"
@@ -1102,6 +1103,43 @@ TEST_F(GameHudTest, OnAWideScreenTheArrowsCountIsPlacedAsAt1024)
 
     ASSERT_FALSE(Warnings().ammo.empty());
     EXPECT_EQ(Warnings().ammo[0].left, 640 - 0x41);
+}
+
+// The warnings' shared edge is known also with the trade open, which has no durability rows: the windows and the party
+// take off it what they take off the arrows' count.
+TEST_F(GameHudTest, TheWarningsEdgeIsKnownWithTheTradeOpen)
+{
+    struct Case
+    {
+        std::uint8_t inventory = 0;
+        std::uint8_t trade = 0;
+        std::uint8_t partyWindow = 0;
+        std::int32_t partyCount = 0;
+        int edge = 0;
+    };
+    constexpr std::array<Case, 5> Cases{{
+        {0, 0, 0, 0, 640},
+        {1, 0, 0, 0, 450},
+        {1, 1, 0, 0, 260},
+        {1, 1, 0, 2, 200},
+        {0, 0, 1, 2, 440},
+    }};
+    for (const Case& one : Cases)
+    {
+        SCOPED_TRACE(one.edge);
+        world.Panels().inventory = one.inventory;
+        world.Panels().trade = one.trade;
+        world.Panels().party = one.partyWindow;
+        world.Hud().partyCount = one.partyCount;
+        for (auto& slot : world.Party().slots)
+            slot.actorIndex = Client::Kernel::PartyMemberNotInView;
+
+        const auto drawn = Hud();
+
+        ASSERT_TRUE(drawn.HasValue()) << drawn.Error();
+        EXPECT_EQ(Warnings().durability.shown, one.trade == 0);
+        EXPECT_EQ(Warnings().durability.left, one.edge);
+    }
 }
 
 constexpr std::uint16_t DragonSlot = 0xe9;

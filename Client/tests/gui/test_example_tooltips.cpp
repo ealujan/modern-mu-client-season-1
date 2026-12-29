@@ -269,6 +269,25 @@ TEST(ExampleTooltipsTest, NoBoxCoversWhatItNames)
     }
 }
 
+// A skill of the list may be off the bar's canvas on a wide screen: its help starts at its cell, not at the canvas's
+// edge, and with its letters.
+TEST(ExampleTooltipsTest, AHelpOffTheCanvasStartsAtItsSkill)
+{
+    constexpr Core::PixelSize Wide{1920, 1080};
+    TooltipHost host(Wide, nullptr, "ejemplo");
+    ASSERT_NE(host.windows, nullptr);
+    NamedView help{.name = "a skill's", .canvas = Render::Canvas::Hud, .view = {}};
+    help.view = {.source = TooltipSource::Skill, .anchor = {.x = -103, .top = 370, .bottom = 370}};
+    help.view.lines = {LineOf("Poison", TooltipKind::Option, true), LineOf("Mana: 42")};
+    const Render::CanvasTransform on = Render::ScreenLayout::For(Wide).Transform(help.canvas);
+
+    const ShownBox shown = ShowOn(host, MeasuredOn(help, Wide, on), on);
+
+    EXPECT_NEAR(shown.edge.left, -103.0f - 16.0f, HalfAPixel);
+    EXPECT_LE(shown.edge.bottom, 370.0f);
+    EXPECT_EQ(shown.drawn.texts.size(), help.view.lines.size());
+}
+
 // The height that caja-ayuda.rml places a box by, `height + 17`, is never less than the box's.
 TEST(ExampleTooltipsTest, ABoxIsNoTallerThanTheGamesAndItsMargin)
 {

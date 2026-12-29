@@ -1028,6 +1028,12 @@ std::int32_t PanelRegistry::WorldWidth()
     return width;
 }
 
+std::int32_t WorldWidthOf(Kernel::WorldState& world)
+{
+    Crt::CrtRandom aside;
+    return PanelRegistry(world, aside).WorldWidth();
+}
+
 void PanelRegistry::PlayTheSounds() const
 {
     m_world.RequestSound(FirstPanelSound);

@@ -27,13 +27,14 @@ constexpr std::array<OriginalBarZone, 9> MovedZones{{
 
 constexpr std::array<std::string_view, 4> KeptZones{"quickSlot", "skill", "friends", "guild"};
 
-// The skills' list, in rows from the bottom up, and the raven's orders on its last: between the chat's window and the
-// inventory, or on the other side of the chat's where
-// those leave no room for it.
-constexpr int BesideTheChat = 354;
+// The skills' list, in rows from the bottom up, and the raven's orders on its last. In rows of 6, 3 past the chat's
+// window, if they end before the first open window; else in rows of 5 that end 8 before the chat's, if they start on
+// the screen; else in rows of 6 over the chat's, 4 from its left edge.
+constexpr int PastTheChat = 3;
 constexpr int WideColumns = 6;
 constexpr int NarrowColumns = 5;
 constexpr int BeforeTheChat = 168;
+constexpr int InTheChat = 4;
 constexpr int ListTop = 370;
 constexpr int GameColumns = 20;
 constexpr int CellWidth = 32;
@@ -54,9 +55,11 @@ std::vector<OriginalBarZone> ExampleBarZones(const Hud::BarView& view)
                          { return std::ranges::find(KeptZones, zone.name) != KeptZones.end(); });
     if (!view.skillShown || !view.skillListOpen)
         return zones;
-    const bool wide = view.chatRight <= BesideTheChat;
-    const int left = wide ? BesideTheChat : view.chatLeft - BeforeTheChat;
-    const int columns = wide ? WideColumns : NarrowColumns;
+    const bool past = view.chatRight + PastTheChat + WideColumns * CellWidth <= view.worldRight;
+    const bool before = !past && view.chatLeft - BeforeTheChat >= view.worldLeft;
+    const int left =
+        past ? view.chatRight + PastTheChat : (before ? view.chatLeft - BeforeTheChat : view.chatLeft + InTheChat);
+    const int columns = before ? NarrowColumns : WideColumns;
     for (const Hud::BarSkill& skill : view.skillList)
     {
         const int place = skill.row * GameColumns + skill.column;

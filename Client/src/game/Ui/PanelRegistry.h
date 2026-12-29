@@ -353,4 +353,7 @@ void ResetTheCommands(DelegatedPanels& delegated);
 inline constexpr std::int32_t FullWorldWidth = Render::ReferenceWidth;
 inline constexpr std::int32_t OnePanelWorldWidth = 0x1c2;
 inline constexpr std::int32_t TwoPanelWorldWidth = 0x104;
+// WorldWidth for what MuRet places and the original does not ask: the rand() of its queries goes to a sequence of its
+// own, and the game's stays as it was.
+[[nodiscard]] GAME_API std::int32_t WorldWidthOf(Kernel::WorldState& world);
 } // namespace Client::Ui

@@ -53,6 +53,9 @@ struct BarView;
 // bar fills the width: while the Hud canvas starts at the screen's left edge (4:3 or narrower).
 [[nodiscard]] GAME_API bool BarDragonsShown(const Render::ScreenLayout& layout, Ui::BarDragons dragons);
 
-// Fills chatLeft and chatRight: the edges of the chat's window, which is on the Left canvas, in the Hud's units.
-GAME_API void PlaceTheChatsEdges(BarView& bar, const Render::ScreenLayout& layout, const Ui::ChatLogFrame& chat);
+// Fills, in the Hud's units, chatLeft and chatRight, the edges of the chat's window, which is on the Left canvas, and
+// worldLeft and worldRight, those of what the windows leave of the world: `worldWidth` (Ui::WorldWidthOf) on the Right
+// canvas, theirs.
+GAME_API void PlaceTheChatAndTheWorld(BarView& bar, const Render::ScreenLayout& layout, const Ui::ChatLogFrame& chat,
+                                      std::int32_t worldWidth);
 } // namespace Client::Hud

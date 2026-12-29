@@ -1464,8 +1464,9 @@ Core::Expected<void, std::string> FillTheSkills(Frame& frame, BarView& bar)
         return {};
     // Out of its window the log has no edges of its own: the window's are where it opens.
     const bool inItsWindow = frame.context.world.GameUi().chatModes.placement == 1;
-    PlaceTheChatsEdges(bar, Render::ScreenLayout::For(frame.context.canvas.screen),
-                       inItsWindow ? frame.context.world.Hud().chatFrame : Ui::ChatLogFrame{});
+    PlaceTheChatAndTheWorld(bar, Render::ScreenLayout::For(frame.context.canvas.screen),
+                            inItsWindow ? frame.context.world.Hud().chatFrame : Ui::ChatLogFrame{},
+                            Ui::WorldWidthOf(frame.context.world));
     return FillTheSkillList(frame, bar);
 }
 
@@ -1602,6 +1603,8 @@ Core::Expected<void, std::string> DrawTheStatusIndicators(Frame& frame)
 Core::Expected<void, std::string> FillTheWarnings(Frame& frame)
 {
     frame.notices.colours = ColoursSoFar(frame);
+    // MuRet's: the edge of every warning, which the original works out only with the trade closed.
+    frame.notices.durability.left = Ui::WorldWidthOf(frame.context.world) - static_cast<int>(PartyOffset(frame));
     auto arrows = FillTheArrows(frame);
     if (!arrows.HasValue())
         return Core::Unexpected(arrows.Error());
@@ -1995,12 +1998,15 @@ bool BarDragonsShown(const Render::ScreenLayout& layout, Ui::BarDragons dragons)
     return layout.Transform(Render::Canvas::Hud).offsetX == 0;
 }
 
-void PlaceTheChatsEdges(BarView& bar, const Render::ScreenLayout& layout, const Ui::ChatLogFrame& chat)
+void PlaceTheChatAndTheWorld(BarView& bar, const Render::ScreenLayout& layout, const Ui::ChatLogFrame& chat,
+                             std::int32_t worldWidth)
 {
     const Render::CanvasTransform hud = layout.Transform(Render::Canvas::Hud);
-    const Render::CanvasTransform log = layout.Transform(Render::Canvas::Left);
-    const auto across = [&](std::int32_t x) { return hud.ToReference({log.X(static_cast<float>(x)), 0.0f}).x; };
-    bar.chatLeft = static_cast<int>(std::floor(across(chat.x)));
-    bar.chatRight = static_cast<int>(std::ceil(across(chat.x + chat.width)));
+    const auto across = [&](Render::Canvas canvas, std::int32_t x)
+    { return hud.ToReference({layout.Transform(canvas).X(static_cast<float>(x)), 0.0f}).x; };
+    bar.chatLeft = static_cast<int>(std::floor(across(Render::Canvas::Left, chat.x)));
+    bar.chatRight = static_cast<int>(std::ceil(across(Render::Canvas::Left, chat.x + chat.width)));
+    bar.worldLeft = static_cast<int>(std::ceil(across(Render::Canvas::Left, 0)));
+    bar.worldRight = static_cast<int>(std::floor(across(Render::Canvas::Right, worldWidth)));
 }
 } // namespace Client::Hud

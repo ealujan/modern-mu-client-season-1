@@ -6,7 +6,7 @@
      (166 x 90 screen pixels at left, top) and as long as the picture lasts: opacity is its fade. One dp is a pixel, the
      letter follows the screen's height, and the box (1400 wide) has the picture's middle in its own. -->
 <body data-model="mapBanner">
-    <div class="cartel" data-if="shown &amp;&amp; image != ''" data-style-opacity="opacity"
+    <div class="cartel" data-if="shown &amp;&amp; image != '' &amp;&amp; name != ''" data-style-opacity="opacity"
          data-style-left="(left - 617) + 'dp'" data-style-top="top + 'dp'">
         <div class="nombre">{{name}}</div>
         <div class="raya izquierda"></div>
