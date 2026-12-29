@@ -1789,16 +1789,30 @@ Core::Expected<void, std::string> StepThePanels(const Ui::GameUiContext& context
     return StepThePetButton(context, states, panels);
 }
 
+// Where a pointed skill's tooltip hangs from: its icon's middle and top.
+struct SkillAnchor
+{
+    std::int32_t x = 0;
+    std::int32_t y = 0;
+};
+
+// The icon that the documents put in `zone` (the item `index`), and where they do not say it, the game's `place`.
+SkillAnchor AnchorOf(const BarPorts* bar, std::string_view zone, int index, SkillAnchor place)
+{
+    const std::optional<Kernel::LayoutBox> box = BarZoneBox(bar, zone, index);
+    return box ? SkillAnchor{.x = box->left + box->width / 2, .y = box->top} : place;
+}
+
 // The skill `index` of the list's tooltip and click (0x5a08a1..0x5a08f3) and of the raven order buttons
 // (0x420ee4..0x420f4a): the tooltip, the mouse on the UI and, with the click, the hero's skill, the list closed, sound
 // 0x19 and the mouse clock.
-void PointAtTheSkill(const Ui::GameUiContext& context, std::uint8_t index, std::int32_t tooltipX, std::int32_t tooltipY)
+void PointAtTheSkill(const Ui::GameUiContext& context, std::uint8_t index, SkillAnchor anchor)
 {
     Ui::GameUiState& ui = context.world.GameUi();
-    ui.skillTooltipX = tooltipX;
+    ui.skillTooltipX = anchor.x;
     ui.tooltipCanvas = context.canvas.canvas;
     ui.skillTooltip = index;
-    ui.skillTooltipY = tooltipY;
+    ui.skillTooltipY = anchor.y;
     ui.mouseOnUi = 1;
     if (!context.world.Mouse().pendingClick)
         return;
@@ -1824,7 +1838,8 @@ void StepThePetOrderButtons(const Ui::GameUiContext& context, const ModuleStates
     {
         const std::int32_t x = 0x100 + Width * order;
         if (InBarZone(states.bar, BarZone::RavenOrder, order))
-            PointAtTheSkill(context, static_cast<std::uint8_t>(FirstOrder + order), x + 0x10, 0x14a);
+            PointAtTheSkill(context, static_cast<std::uint8_t>(FirstOrder + order),
+                            AnchorOf(states.bar, BarZone::RavenOrder, order, {.x = x + 0x10, .y = 0x14a}));
     }
 }
 
@@ -1901,7 +1916,7 @@ Core::Expected<void, std::string> StepTheSkillList(const Ui::GameUiContext& cont
         ++column;
         if (!InBarZone(states.bar, BarZone::SkillList, index))
             continue;
-        PointAtTheSkill(context, index, x + 0x10, y);
+        PointAtTheSkill(context, index, AnchorOf(states.bar, BarZone::SkillList, index, {.x = x + 0x10, .y = y}));
         StepTheSkillKeys(context, index);
     }
     StepThePetOrderButtons(context, states);

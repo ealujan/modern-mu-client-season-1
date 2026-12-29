@@ -123,7 +123,7 @@ div, img, mu-img {
 .nombre.dorado { color: #f0d38a; }
 
 /* The skill: 32 × 36, its icon of 20 × 28 (the skin's atlases) inside its plate, its delay from the bottom and its
-   number, with a dark corner under it. The list's cells are the same, at season1's places. */
+   number, with a dark corner under it. The list's cells are the same. */
 .habilidad { width: 32dp; height: 36dp; }
 #habilidad { left: 304dp; top: 444dp; }
 .placa { left: 3dp; top: 1dp; width: 26dp; height: 34dp; }
@@ -134,7 +134,6 @@ div, img, mu-img {
 .roja { left: 6dp; top: 4dp; width: 20dp; height: 28dp; background-color: #f0502060; }
 .sombra { left: 6dp; top: 18dp; width: 16dp; height: 14dp; }
 .tecla-habilidad { left: 7dp; top: 26dp; width: 20dp; height: 6dp; line-height: 6dp; font-size: 6dp; }
-.cuervo { top: 330dp; }
 
 /* The helps, over their pieces with their bottom at 430. */
 .ayuda { width: 160dp; top: 415dp; height: 13dp; text-align: center; }
@@ -188,4 +187,4 @@ div, img, mu-img {
 #zona-amigos { top: 435dp; }
 #zona-clan { top: 459dp; }
 .zona-lista { width: 32dp; height: 42dp; }
-.zona-cuervo { top: 330dp; width: 32dp; height: 36dp; }
+.zona-cuervo { width: 32dp; height: 36dp; }

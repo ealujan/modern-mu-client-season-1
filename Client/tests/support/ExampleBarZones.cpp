@@ -25,8 +25,22 @@ constexpr std::array<OriginalBarZone, 9> MovedZones{{
     {.name = "commandsHelp", .left = 552, .top = 447, .right = 574, .bottom = 469},
 }};
 
-constexpr std::array<std::string_view, 6> KeptZones{"quickSlot", "skill",     "friends",
-                                                    "guild",     "skillList", "ravenOrder"};
+constexpr std::array<std::string_view, 4> KeptZones{"quickSlot", "skill", "friends", "guild"};
+
+// The skills' list is beside the chat's window, in rows of 7 from the bottom up, and the raven's orders on its last.
+constexpr int ListLeft = 354;
+constexpr int ListTop = 370;
+constexpr int ListColumns = 7;
+constexpr int GameColumns = 20;
+constexpr int CellWidth = 32;
+constexpr int RowHeight = 46;
+
+OriginalBarZone CellOf(std::string_view name, int index, int column, int row, int height)
+{
+    const int left = ListLeft + column * CellWidth;
+    const int top = ListTop - row * RowHeight;
+    return {.name = name, .index = index, .left = left, .top = top, .right = left + CellWidth, .bottom = top + height};
+}
 } // namespace
 
 std::vector<OriginalBarZone> ExampleBarZones(const Hud::BarView& view)
@@ -34,6 +48,16 @@ std::vector<OriginalBarZone> ExampleBarZones(const Hud::BarView& view)
     std::vector<OriginalBarZone> zones(MovedZones.begin(), MovedZones.end());
     std::ranges::copy_if(OriginalBarZones(view), std::back_inserter(zones), [](const OriginalBarZone& zone)
                          { return std::ranges::find(KeptZones, zone.name) != KeptZones.end(); });
+    if (!view.skillShown || !view.skillListOpen)
+        return zones;
+    for (const Hud::BarSkill& skill : view.skillList)
+    {
+        const int place = skill.row * GameColumns + skill.column;
+        zones.push_back(CellOf("skillList", skill.slot, place % ListColumns, place / ListColumns, 42));
+    }
+    const int over = (static_cast<int>(view.skillList.size()) + ListColumns - 1) / ListColumns;
+    for (const Hud::BarSkill& order : view.ravenOrders)
+        zones.push_back(CellOf("ravenOrder", order.column, order.column, over, 36));
     return zones;
 }
 } // namespace Client::Tests

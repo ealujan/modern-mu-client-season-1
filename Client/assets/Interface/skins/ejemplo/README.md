@@ -147,6 +147,10 @@ fondo blanco, `cursor.py --cut <dibujo> <pieza>` se lo saca. En el globo y en el
 medio, el radio y las cuentas del globo (`MIDDLE`, `PLATE`, `FACE`, `BEADS`) y la cara y el mango del martillo
 (`STRIKES`, `GRIP`) son lugares medidos en ese dibujo, y van con él en `cursor.py`.
 
+La lista de habilidades se abre al lado de la ventana del chat, en filas de 7 de abajo hacia arriba, y las órdenes del
+cuervo van en la fila de más arriba. Cada celda se mueve con su zona, en `barra-frente.rml`, y el cartel de la habilidad
+sale sobre su celda.
+
 Los íconos de las habilidades de la barra también son de la piel, pintados en oro, en tres atlas de 8 celdas por
 fila y 80 × 112 cada una (4 píxeles por `dp`): `habilidades.png` (habilidades 1 a 56, celda = número − 1),
 `habilidades-2.png` (57 a 80, celda = número − 57) y `habilidades-ordenes.png` (las celdas 0 a 3 son las órdenes 120 a
