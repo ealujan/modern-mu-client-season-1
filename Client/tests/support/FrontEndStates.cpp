@@ -13,6 +13,7 @@
 #include "FrontEnd/SelectionBar.h"
 #include "FrontEnd/ServerListModel.h"
 #include "FrontEnd/ServerListWindow.h"
+#include "Gui/FrontEndFields.h"
 #include "Gui/LoginWindows.h"
 #include "Gui/SelectionWindows.h"
 #include "Input/InputState.h"
@@ -35,6 +36,7 @@
 #include "Ui/Notices.h"
 #include "Ui/OldWindowDraw.h"
 #include "Ui/Widget.h"
+#include "Ui/WindowZones.h"
 #include "support/BarArt.h"
 #include "support/CodedLetters.h"
 #include "support/FakeTextureStore.h"
@@ -174,14 +176,16 @@ struct FrontEndDocuments
         return entries;
     }
 
-    FrontEndDocuments(FrontEndScreen group, Core::PixelSize size, int letters)
+    FrontEndDocuments(FrontEndScreen group, Core::PixelSize size, int letters, const SkinToDraw& skin)
         : letterWidth(letters),
-          documents(size,
-                    [letters](const Render::ScreenLayout&)
-                    {
-                        return Core::Expected<std::unique_ptr<Render::Text::IGlyphRasterizer>, std::string>(
-                            std::unique_ptr<Render::Text::IGlyphRasterizer>(std::make_unique<CodedLetters>(letters)));
-                    }),
+          documents(
+              size,
+              [letters](const Render::ScreenLayout&)
+              {
+                  return Core::Expected<std::unique_ptr<Render::Text::IGlyphRasterizer>, std::string>(
+                      std::unique_ptr<Render::Text::IGlyphRasterizer>(std::make_unique<CodedLetters>(letters)));
+              },
+              skin.files, skin.name),
           art(RepoDataDir(), EntriesOf(group))
     {
         if (group == FrontEndScreen::Login)
@@ -225,12 +229,13 @@ struct FrontEndDocuments
 // the bytes its texture codes), the group's art and Text.bmd.
 struct FrontEndStage
 {
-    FrontEndStage(const FrontEndState& state, Core::PixelSize size, const Tables::GameData& tables)
+    FrontEndStage(const FrontEndState& state, Core::PixelSize size, const Tables::GameData& tables,
+                  const SkinToDraw& skin = {})
         : art(ArtOf(state.group)), data(tables), screen(size), letters(state.letterWidth), cache(letters, textStore),
           cacheDrawer(cache, sprites, log), text(cacheDrawer, sprites)
     {
         if (state.group == FrontEndScreen::Login || state.group == FrontEndScreen::Selection)
-            docs = std::make_unique<FrontEndDocuments>(state.group, size, state.letterWidth);
+            docs = std::make_unique<FrontEndDocuments>(state.group, size, state.letterWidth, skin);
         sprites.Begin(size);
         // What the windows' stage finds: the sands' additive blend and a color the texts left.
         sprites.SetBlend(Render::BlendMode::Additive);
@@ -301,6 +306,9 @@ struct FrontEndStage
     Render::Text::TextColors textColors{};
     // The documents of the login's and the selection's states.
     std::unique_ptr<FrontEndDocuments> docs;
+    // The last window's canvas and its document's zones.
+    Render::CanvasTransform shown;
+    std::vector<DrawnZone> zones;
 };
 
 namespace
@@ -328,6 +336,31 @@ Render::SpriteBatch& Batch(FrontEndStage& stage)
     return stage.sprites;
 }
 
+// The last window's canvas and zones, for the tests of the places.
+template <typename Window, typename View>
+void KeepTheZones(FrontEndStage& stage, const Window& window, const View&, const Render::CanvasTransform& canvas)
+{
+    // The most buttons of a list are the servers'.
+    constexpr int MostIndexes = 24;
+    stage.shown = canvas;
+    stage.zones.clear();
+    const Ui::WindowZones zones = window.Zones();
+    for (const std::string_view zone : GameGui::FrontEndFields<View>::Zones())
+    {
+        const std::size_t before = stage.zones.size();
+        const auto keep = [&stage, &zones, zone](int index)
+        {
+            if (const std::optional<Ui::Rect> place = zones(zone, index))
+                stage.zones.push_back(DrawnZone{.name = std::string(zone), .index = index, .place = *place});
+        };
+        for (int index = 0; index < MostIndexes; ++index)
+            keep(index);
+        // -1 answers with the first of a list too.
+        if (stage.zones.size() == before)
+            keep(-1);
+    }
+}
+
 // The view shown by `window`'s document on `canvas` and drawn: the list the documents drew holds only this window.
 template <typename Window, typename View>
 void ShowAndDraw(FrontEndStage& stage, Window& window, const View& view, const Render::CanvasTransform& canvas)
@@ -335,6 +368,7 @@ void ShowAndDraw(FrontEndStage& stage, Window& window, const View& view, const R
     window.Show(view, canvas);
     stage.docs->documents.list.ClearCommands();
     window.Draw(canvas, stage.docs->documents.list);
+    KeepTheZones(stage, window, view, canvas);
 }
 
 // The same, drawn after what the list holds already (a window over another).
@@ -343,6 +377,7 @@ void ShowAndAppend(FrontEndStage& stage, Window& window, const View& view, const
 {
     window.Show(view, canvas);
     window.Draw(canvas, stage.docs->documents.list);
+    KeepTheZones(stage, window, view, canvas);
 }
 
 // The server list's servers: a group of 1 (0 to 0), of 3, of 12, and group 20's, with loads that give each text.
@@ -887,15 +922,19 @@ RecordedCase DrawnState(const FrontEndState& state, Core::PixelSize screen, cons
 
 namespace Client::Tests
 {
-DocumentsDrawn DrawnOnTheDocuments(const FrontEndState& state, Core::PixelSize screen, const Tables::GameData& data)
+DocumentsDrawn DrawnOnTheDocuments(const FrontEndState& state, Core::PixelSize screen, const Tables::GameData& data,
+                                   const SkinToDraw& skin)
 {
-    FrontEndStage stage(state, screen, data);
+    FrontEndStage stage(state, screen, data, skin);
     state.draw(stage);
     DocumentsDrawn drawn;
     if (stage.docs)
     {
         drawn.pieces = PiecesOf(stage.docs->documents.list);
         drawn.textures = UploadedTo(stage.docs->documents.store);
+        drawn.canvas = stage.shown;
+        drawn.zones = stage.zones;
+        drawn.log = stage.docs->documents.sink;
     }
     return drawn;
 }

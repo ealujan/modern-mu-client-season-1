@@ -1,0 +1,36 @@
+<rml>
+<head>
+    <link type="text/rcss" href="portada.rcss"/>
+</head>
+<!-- The login window, from the corner that its model gives: the server's name, the account, the password, which comes as
+     its asterisks, and the two buttons. The field that takes the keys has a gold line. -->
+<body data-model="login">
+<div id="entrada" mu-zone="window" data-style-left="left + 'dp'" data-style-top="top + 'dp'">
+    <div id="entrada-caja"><div class="panel"></div><div class="borde"></div></div>
+    <div id="entrada-titulo"><p>{{title}}</p></div>
+    <img id="entrada-raya" src="raya.png"/>
+    <div class="rotulo account"><p>{{accountLabel}}</p></div>
+    <div class="rotulo password"><p>{{passwordLabel}}</p></div>
+    <div class="campo account" mu-zone="account"></div>
+    <div class="campo password" mu-zone="password"></div>
+    <div class="campo-activo account" data-if="focus == 'cuenta'"></div>
+    <div class="campo-activo password" data-if="focus == 'clave'"></div>
+    <mu-edit class="campo-texto account" letters="0.9" data-attr-text="accountText" data-attr-masked="accountMasked"
+             data-attr-multiline="accountMultiline" data-attr-first-column="accountFirstColumn"
+             data-attr-caret-row="accountCaretRow" data-attr-caret-place="accountCaretPlace"
+             data-attr-caret-column="accountCaretColumn" data-attr-selection-start="accountSelectionStart"
+             data-attr-selection-end="accountSelectionEnd"/>
+    <mu-edit class="campo-texto password" letters="0.9" data-attr-text="passwordText" data-attr-masked="passwordMasked"
+             data-attr-multiline="passwordMultiline" data-attr-first-column="passwordFirstColumn"
+             data-attr-caret-row="passwordCaretRow" data-attr-caret-place="passwordCaretPlace"
+             data-attr-caret-column="passwordCaretColumn" data-attr-selection-start="passwordSelectionStart"
+             data-attr-selection-end="passwordSelectionEnd"/>
+    <div class="boton entrada-aceptar" mu-zone="ok" data-attr-state="okState">
+        <div class="nombre"><p>{{okLabel == '' ? 'Aceptar' : okLabel}}</p></div>
+    </div>
+    <div class="boton entrada-cancelar" mu-zone="cancel" data-attr-state="cancelState">
+        <div class="nombre"><p>{{cancelLabel == '' ? 'Cancelar' : cancelLabel}}</p></div>
+    </div>
+</div>
+</body>
+</rml>

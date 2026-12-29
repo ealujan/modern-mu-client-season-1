@@ -1,0 +1,15 @@
+<rml>
+<head>
+    <link type="text/rcss" href="portada.rcss"/>
+</head>
+<!-- What is under the create window's 3D: the screen dark and the window's panel, in the middle, where crear.rml puts the
+     rest. -->
+<body class="entera" data-model="createBase">
+<mu-img shape="ui-image screen" canvas="stretch" mode="alpha" tint="0 0 0 0.55" style="left: 0dp; top: 0dp; width: 1dp; height: 1dp;"/>
+<div id="fondo-crear">
+    <div class="panel"></div>
+    <div class="borde"></div>
+    <div id="fondo-vista"></div>
+</div>
+</body>
+</rml>
