@@ -123,7 +123,7 @@ div, img, mu-img, progress {
 .tecla-habilidad { left: 7dp; top: 26dp; width: 20dp; height: 6dp; line-height: 6dp; font-size: 6dp; }
 
 /* The helps, over the bar with their bottom at 430 and their point over the middle of their piece. The ones at the
-   canvas's ends start or end 4 from it. */
+   canvas's ends start or end 4 from it, and the friends' grows to the left, so that a long one is whole. */
 .ayuda { width: 160dp; top: 415dp; height: 13dp; text-align: center; }
 .caja {
     position: static;
@@ -153,6 +153,8 @@ div, img, mu-img, progress {
 #punta-inventario { left: 502dp; }
 #ayuda-comandos { left: 461dp; }
 #punta-comandos { left: 537dp; }
+#ayuda-amigos { left: 441dp; text-align: right; }
+#punta-amigos { left: 572dp; }
 #ayuda-clan { left: 476dp; text-align: right; }
 #punta-clan { left: 607dp; }
 

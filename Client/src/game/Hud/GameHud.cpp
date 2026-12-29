@@ -155,6 +155,7 @@ constexpr std::size_t CharacterHelpText = 362;
 constexpr std::size_t InventoryHelpText = 363;
 constexpr std::size_t GuildHelpText = 364;
 constexpr std::size_t CommandsHelpText = 939;
+constexpr std::size_t FriendsHelpText = 1043;
 constexpr std::size_t DarkHorseText = Tables::Texts::DarkHorseText;
 constexpr std::size_t FenrirText = 1916;
 
@@ -1424,11 +1425,24 @@ Core::Expected<void, std::string> FillTheBarButtons(Frame& frame, BarView& bar)
     return {};
 }
 
+// 0x5a9c98..0x5a9dd3: over the friends' button the original draws a help of three lines (texts 1043 to 1045), which is
+// not ported (P-C63). The view has the first, the button's name, and the colors are left as they were.
+void FillTheFriendsHelp(Frame& frame, BarView& bar)
+{
+    if (!InBarZone(frame.states.bar, BarZone::Friends))
+        return;
+    if (const std::optional<std::string_view> name = Ui::TextAt(frame.context.texts, FriendsHelpText))
+        bar.friendsHelp = {.shown = true, .text = Core::DecodeWindows1252(*name)};
+}
+
 Core::Expected<void, std::string> FillTheBarUnderTheIcons(Frame& frame, BarView& bar)
 {
     if (auto orbs = FillTheOrbs(frame, bar); !orbs.HasValue())
         return orbs;
-    return FillTheBarButtons(frame, bar);
+    if (auto buttons = FillTheBarButtons(frame, bar); !buttons.HasValue())
+        return buttons;
+    FillTheFriendsHelp(frame, bar);
+    return {};
 }
 
 // 0x5a9de6: 0x40a5b0, the commands button; and the guild's.
@@ -1536,10 +1550,9 @@ Core::Expected<void, std::string> DrawTheMainBar(Frame& frame, BarView& bar)
     if (auto under = FillTheBarUnderTheIcons(frame, bar); !under.HasValue())
         return under;
     ShowTheLayer(frame, BarLayer::Barra, bar);
-    // 0x5a9c98..0x5a9dd3: with the mouse over the friends button, the three-line help (texts 1043 to 1045) that
-    // 0x78793c8 builds and 0x5af090 draws, the tooltip one of milestone 4; it only draws, but the icons that follow
-    // come out with the blend and color it leaves (P-C63), which ShowTheLayer left. 0x5a9ddb: 0x4a5120, the friends and
-    // letters icons of the old UI (CL9 milestone 10), with the world's window list.
+    // The icons that follow come out with the blend and color that the friends' help leaves (P-C63), which ShowTheLayer
+    // left. 0x5a9ddb: 0x4a5120, the friends and letters icons of the old UI (CL9 milestone 10), with the world's window
+    // list.
     const Ui::FriendIconsView icons = Ui::FillTheFriendIcons(context.world.OldWindows());
     const FriendIconsPorts* iconsPorts = frame.states.friendIcons;
     if (iconsPorts != nullptr && iconsPorts->show)

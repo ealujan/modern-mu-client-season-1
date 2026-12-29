@@ -799,6 +799,33 @@ TEST_F(BarViewTest, HelpsComeComposedInUtf8)
     EXPECT_TRUE(scene->text.texts.empty());
 }
 
+// The friends' button (0x5a9c98): its name comes to the view for the skins that show it, and season1 draws no help
+// (P-C63).
+TEST_F(BarViewTest, TheFriendsButtonsNameComesToTheViewAndSeason1DrawsNone)
+{
+    const Client::Tables::TextTable texts = Client::Tests::MakeTextTable({{1043, "Am\xedgos(F)"}});
+    const auto hoverTheFriends = [this, &texts]
+    {
+        auto scene = NewScene(Screen640);
+        scene->texts = &texts;
+        scene->mouse = {592, 440};
+        return scene;
+    };
+    auto recorded = hoverTheFriends();
+    std::vector<ShownLayer> shown;
+    const BarPorts ports = RecordingPorts(shown, recorded->mouse);
+    const auto told = Hud(*recorded, &ports);
+    ASSERT_TRUE(told.HasValue()) << told.Error();
+    EXPECT_TRUE(shown.back().view.friendsHelp.shown);
+    EXPECT_EQ(shown.back().view.friendsHelp.text, "Am\u00edgos(F)");
+
+    auto seen = hoverTheFriends();
+    Client::Tests::DocumentBar documents(m_dataRoot, seen->sprites, seen->mouse);
+    const auto drawn = Hud(*seen, documents.Ports());
+    ASSERT_TRUE(drawn.HasValue()) << drawn.Error();
+    EXPECT_TRUE(documents.Texts().empty());
+}
+
 long ByteOf(float channel)
 {
     return std::lround(channel * 255.0f);

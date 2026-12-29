@@ -88,6 +88,8 @@ struct BarView
     bool guildOpen = false;
     BarHelp commandsHelp;
     BarHelp guildHelp;
+    // The first of the three lines of the original's help, the button's name; season1 does not draw it (P-C63).
+    BarHelp friendsHelp;
     bool skillShown = false;
     BarSkill skill;
     bool skillListOpen = false;
