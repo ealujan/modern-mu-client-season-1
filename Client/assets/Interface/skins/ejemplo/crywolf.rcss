@@ -81,9 +81,10 @@ div, img {
 .final-rango span { margin-left: 3dp; margin-right: 8dp; color: #f0d38a; }
 .final-rango span.ultimo { margin-right: 0dp; }
 
-/* The defense's state, at the world's left top: the five altars, the statue, the dark elves and, when he comes, Balgass. */
+/* The defense's state, at the world's left top: the five altars, the statue, the dark elves and, when he comes, Balgass.
+   It is under the status icons, which reach 27 at 4:3. */
 .placa { background-color: #0c0d0fd0; border: 0.5dp #7d6636; border-radius: 3dp; }
-#estado { left: 4dp; top: 4dp; width: 116dp; padding: 5dp 0dp 5dp 0dp; }
+#estado { left: 4dp; top: 30dp; width: 116dp; padding: 5dp 0dp 5dp 0dp; }
 #estado .paso { position: relative; width: 116dp; }
 #altares { height: 20dp; }
 .lugar { top: 0dp; width: 18dp; height: 18dp; }

@@ -140,10 +140,11 @@ div, img, mu-img, mu-dots {
 /* A plate over the world: dark, see-through and with a thin edge. */
 .placa { background-color: #0c0d0fd0; border: 0.5dp #7d6636; border-radius: 3dp; }
 
-/* The battle's skill: its icon, the points the hero has over what it costs, and the arrows that change it. */
-#barra { left: 4dp; top: 4dp; width: 88dp; height: 32dp; }
+/* The battle's skill: its icon, the points the hero has over what it costs, and the arrows that change it. It is
+   under the status icons, which reach 27 at 4:3. */
+#barra { left: 4dp; top: 30dp; width: 88dp; height: 32dp; }
 #barra-placa { box-sizing: border-box; left: 0dp; top: 0dp; width: 88dp; height: 32dp; }
-#zona-barra, #ayuda-zona { left: 4dp; top: 4dp; width: 88dp; height: 32dp; }
+#zona-barra, #ayuda-zona { left: 4dp; top: 30dp; width: 88dp; height: 32dp; }
 #icono { left: 5dp; top: 4dp; width: 20dp; height: 24dp; }
 #icono-marco { left: 4dp; top: 3dp; width: 22dp; height: 26dp; box-sizing: border-box; background-color: #0c0d0f; border: 0.5dp #a88446; border-radius: 1.5dp; }
 #icono mu-img { left: 0dp; top: 0dp; width: 20dp; height: 24dp; }
@@ -155,8 +156,8 @@ div, img, mu-img, mu-dots {
 #bajar { top: 16dp; }
 .flecha .boton { left: 0dp; top: 0dp; width: 15dp; height: 13dp; }
 .flecha img { left: 3dp; top: 2dp; width: 9dp; height: 9dp; image-color: #d9b062; }
-/* Under the skill's tooltip, which the game hangs over the plate: its box ends at 73. */
-#ayuda-habilidad { left: 4dp; top: 77dp; width: 184dp; }
+/* Under the skill's tooltip, which the game hangs over the plate: its box ends at 99. */
+#ayuda-habilidad { left: 4dp; top: 103dp; width: 184dp; }
 
 /* The clock: a tab that stands on the bar's top edge. */
 #reloj { left: 291dp; top: 415dp; width: 58dp; height: 17dp; }
