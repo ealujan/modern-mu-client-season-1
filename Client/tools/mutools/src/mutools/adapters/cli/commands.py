@@ -42,6 +42,7 @@ from mutools.app.queries import (
     info,
     list_formats,
 )
+from mutools.app.translations import PotExport, export_pot
 from mutools.app.workspace import WorkspaceResult, workspace_init
 from mutools.core.errors import ErrorCode, MutoolsError
 from mutools.core.findings import Finding, Severity
@@ -151,6 +152,7 @@ OUTPUT_TYPES: Final[dict[str, Any]] = {
     "emote list": EmoteTable,
     "emote add": EmoteEdit,
     "emote remove": EmoteEdit,
+    "text export-pot": PotExport,
     "roundtrip": RoundtripResult,
     "tui": TuiData,
     "web": WebData,
@@ -179,6 +181,7 @@ EXAMPLES: Final = {
     "emote list": "mutools emote list ~/mu/Data",
     "emote add": "mutools emote add ~/mu/Data 205 --trigger wave --trigger /wave --dry-run",
     "emote remove": "mutools emote remove ~/mu/Data 205",
+    "text export-pot": "mutools text export-pot ~/mu/Data/Local/Text.bmd --out game.pot",
     "roundtrip": "mutools roundtrip ~/mu/Data",
     "tui": "mutools tui ~/mu/Data",
     "web": "mutools web ~/mu/Data",
@@ -233,6 +236,8 @@ app.add_typer(
     help="MuRet's own emotes, which the original does not have: the rows of Data/MuRet/Emotes.txt, each an action "
     "added to player/Player.bmd after its 205 that MuRet's client plays when the chat has one of its triggers",
 )
+text_app = typer.Typer(context_settings={"help_option_names": []})
+app.add_typer(text_app, name="text", help="Text.bmd's texts as gettext files: the .pot template and a language's .po")
 
 
 @contextmanager
@@ -726,6 +731,22 @@ def emote_remove_command(
     with about(data):
         result = remove_emote(STORE, expanded(data), action, encoding=encoding, dry_run=dry_run)
     return Outcome("emote remove", result, EmoteEdit)
+
+
+@text_app.command(
+    "export-pot",
+    help="Write a text table's non-empty texts to --out as a gettext template: msgctxt text:<number>, msgid the "
+    "text in UTF-8, c-format where it has printf marks, and no date, so the same table gives the same file",
+)
+def text_export_pot_command(
+    file: Annotated[Path, typer.Argument(help="A text table, such as Local/Text.bmd", show_default=False)],
+    out: Annotated[Path, typer.Option("--out", help="The .pot file to write", show_default=False)],
+    encoding: EncodingOption = None,
+    dry_run: DryRunOption = False,
+) -> Outcome:
+    with about(file):
+        exported = export_pot(STORE, expanded(file), expanded(out), encoding=encoding, dry_run=dry_run)
+    return Outcome("text export-pot", exported.result, PotExport, warnings=exported.warnings)
 
 
 @app.command("roundtrip", help="Decode and encode every .bmd of a folder and report any file that changes")

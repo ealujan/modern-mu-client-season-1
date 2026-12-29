@@ -23,6 +23,7 @@ COMMANDS = {
     "emote add",
     "emote remove",
     "roundtrip",
+    "text export-pot",
 }
 
 
