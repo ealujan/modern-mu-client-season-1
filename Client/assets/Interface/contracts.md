@@ -110,12 +110,11 @@ Actions:
 | `skillRow` | int |
 | `skillListOpen` | bool |
 | `skillListWidth` | int |
-| `skillList` | list of records (art, cell, chosen, unusable, number, numbered, delay, slot, column, row) |
-| `ravenOrders` | list of records (art, cell, chosen, unusable, number, numbered, delay, slot, column, row) |
 | `chatLeft` | int |
 | `chatRight` | int |
 | `worldLeft` | int |
 | `worldRight` | int |
+| `chatFieldOpen` | bool |
 | `cellX` | int |
 | `cellY` | int |
 | `lifeNumber` | int |
@@ -137,6 +136,29 @@ Actions:
 | `agTrail` | exact float |
 | `agShown` | int |
 | `agRecovered` | bool |
+| `skillBeforeArt` | string |
+| `skillBeforeCell` | int |
+| `skillBeforeChosen` | bool |
+| `skillBeforeUnusable` | bool |
+| `skillBeforeNumber` | int |
+| `skillBeforeNumbered` | bool |
+| `skillBeforeDelay` | exact float |
+| `skillBeforeSlot` | int |
+| `skillBeforeColumn` | int |
+| `skillBeforeRow` | int |
+| `skillBelt` | exact float |
+| `skillSide` | int |
+| `skillChangeSeconds` | exact float |
+| `skillListShown` | bool |
+| `skillList` | list of records (art, cell, chosen, unusable, number, numbered, delay, slot, column, row, left, top) |
+| `ravenOrders` | list of records (art, cell, chosen, unusable, number, numbered, delay, slot, column, row, left, top) |
+| `skillListRise` | exact float |
+| `skillListSpread` | exact float |
+| `skillListChosen` | bool |
+| `skillPointed` | int |
+| `skillMarkShown` | bool |
+| `skillMarkLeft` | exact float |
+| `skillMarkTop` | exact float |
 
 Zones:
 
@@ -172,6 +194,22 @@ Notes:
   with it. `lifeTrail` is `lifeFill` plus what was just lost, which stays 0.4 seconds and falls in 0.55.
   `lifeRecovered` is true for 1.35 seconds from one of those big rises. On entering the world, after a map
   loads and with another maximum the four are settled on the value. The mana's and the AG's do the same.
+- `skillBeforeArt` and the rest of `skillBefore...` are the skill that leaves the bar while the hero's new
+  one comes in; `skillBeforeArt` is empty at rest. `skillBelt` is how far that has gone, from 0 to 1 in 0.42
+  seconds, and goes up to 1.06 on the way; `skillSide` is 1 when the new one comes from the right, because it
+  is later in the list, and -1 from the left. `skillChangeSeconds` counts 1.25 seconds from its start, and is
+  -1 at rest. A skill chosen in the list starts 0.08 seconds later. To enter the world is no change.
+- `skillListOpen` is false from the moment the list closes, and nothing of it takes the mouse any more;
+  `skillListShown` stays true, with `skillList` and `ravenOrders`, until it has closed, 0.31 seconds at most.
+  `skillListRise` goes from 0 to 1 as it opens, in 0.16 seconds, and `skillListSpread` after it, from 0.07 to
+  0.36, past 1 on the way; both go back as it closes. `skillListChosen` is true when it closes because a
+  skill was chosen in it.
+- `item.left` and `item.top` are the corner of the document's own zone of that skill (`skillList` or
+  `ravenOrder`), in the bar's units: a document lays out the zones, where the cells end, and moves its cells
+  to them. `skillPointed` is the `item.slot` of the one under the mouse, or -1. `skillMarkLeft` and
+  `skillMarkTop`, with `skillMarkShown`, are the corner of the one under the mouse, or of the hero's with
+  none, and slide from one to another in 0.1 seconds.
+- `chatFieldOpen` is given with the list open: the chat's field stands over the bar's top.
 
 ## inventory
 

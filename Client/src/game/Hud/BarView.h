@@ -107,6 +107,8 @@ struct BarView
     int chatRight = 454;
     int worldLeft = 0;
     int worldRight = 640;
+    // The chat's field, which stands over the bar's top.
+    bool chatFieldOpen = false;
     int cellX = 0;
     int cellY = 0;
     int lifeNumber = 0;

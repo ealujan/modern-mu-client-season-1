@@ -10,6 +10,7 @@
 #include "Hud/BarView.h"
 #include "Hud/ExperienceNews.h"
 #include "Hud/GaugeMotion.h"
+#include "Hud/SkillMotion.h"
 #include "Kernel/WindowLayouts.h"
 #include "Render/CanvasTransform.h"
 #include "Render/GuiDrawList.h"
@@ -25,6 +26,7 @@
 #include <tuple>
 #include <type_traits>
 #include <utility>
+#include <vector>
 
 namespace Client::GameGui
 {
@@ -37,6 +39,9 @@ using Hud::BarSkill;
 using Hud::BarView;
 using Hud::ExperienceNews;
 using Hud::GaugeMotion;
+using Hud::SkillCard;
+using Hud::SkillMotion;
+using Hud::SkillPlace;
 
 // The places the game asks about (bar Task 5's table): the HUD buttons' clicks, the helps' rectangles that differ
 // from them, the skill bar's button and its list, the raven's orders and the quick slots.
@@ -91,6 +96,9 @@ constexpr OrbNames LifeNames{"lifeValue", "lifeMaximum", "lifeMissing", {"lifeHe
 constexpr OrbNames ManaNames{"manaValue", "manaMaximum", "manaMissing", {"manaHelpShown", "manaHelpText"}};
 constexpr SkillNames BarSkillNames{"skillArt",      "skillCell",  "skillChosen", "skillUnusable", "skillNumber",
                                    "skillNumbered", "skillDelay", "skillSlot",   "skillColumn",   "skillRow"};
+constexpr SkillNames BeforeNames{"skillBeforeArt",    "skillBeforeCell",     "skillBeforeChosen", "skillBeforeUnusable",
+                                 "skillBeforeNumber", "skillBeforeNumbered", "skillBeforeDelay",  "skillBeforeSlot",
+                                 "skillBeforeColumn", "skillBeforeRow"};
 // A skill of the list or a raven's order, as `item.<name>` in data-for.
 constexpr SkillNames ItemNames{"art",      "cell",  "chosen", "unusable", "number",
                                "numbered", "delay", "slot",   "column",   "row"};
@@ -128,14 +136,16 @@ void EachSkillField(const SkillNames& names, Skill& shown, const BarSkill& view,
 // Visits a skill's fields under the names a document reads in data-for (`item.<name>`).
 struct EachItemSkillField
 {
-    template <typename Skill, typename Visit> void operator()(Skill& shown, const BarSkill& view, Visit& visit) const
+    template <typename Card, typename Visit> void operator()(Card& shown, const SkillCard& view, Visit& visit) const
     {
-        EachSkillField(ItemNames, shown, view, visit);
+        EachSkillField(ItemNames, shown.skill, view.skill, visit);
+        visit("left", shown.left, view.left);
+        visit("top", shown.top, view.top);
     }
 };
 
 // A list of skills: what the documents show and the records they read.
-using SkillRecords = FieldList<BarSkill, EachItemSkillField>;
+using SkillRecords = FieldList<SkillCard, EachItemSkillField>;
 
 // 20.
 template <typename Visit> void EachFondoField(BarView& shown, const BarView& view, Visit& visit)
@@ -173,6 +183,27 @@ void EachMotionField(const MotionNames& names, GaugeMotion& shown, const GaugeMo
     visit(names.recovered, shown.recovered, motion.recovered);
 }
 
+// What the bar sees move of the skills that 29 shows.
+template <typename Visit>
+void EachSkillMotionField(SkillMotion& shown, const SkillMotion& motion, const SkillRecords& list,
+                          const SkillRecords& ravens, Visit& visit)
+{
+    EachSkillField(BeforeNames, shown.before, motion.before, visit);
+    visit("skillBelt", shown.belt, motion.belt);
+    visit("skillSide", shown.side, motion.side);
+    visit("skillChangeSeconds", shown.changeSeconds, motion.changeSeconds);
+    visit("skillListShown", shown.listShown, motion.listShown);
+    visit("skillList", list, motion.list);
+    visit("ravenOrders", ravens, motion.orders);
+    visit("skillListRise", shown.rise, motion.rise);
+    visit("skillListSpread", shown.spread, motion.spread);
+    visit("skillListChosen", shown.chosen, motion.chosen);
+    visit("skillPointed", shown.pointed, motion.pointed);
+    visit("skillMarkShown", shown.markShown, motion.markShown);
+    visit("skillMarkLeft", shown.markLeft, motion.markLeft);
+    visit("skillMarkTop", shown.markTop, motion.markTop);
+}
+
 // 29 up to the friends' icons.
 template <typename Visit> void EachBarraField(BarView& shown, const BarView& view, Visit& visit)
 {
@@ -188,9 +219,7 @@ template <typename Visit> void EachBarraField(BarView& shown, const BarView& vie
 }
 
 // 29 after them.
-template <typename Visit>
-void EachFrenteField(BarView& shown, const BarView& view, const SkillRecords& list, const SkillRecords& ravens,
-                     Visit& visit)
+template <typename Visit> void EachFrenteField(BarView& shown, const BarView& view, Visit& visit)
 {
     visit("commandsOpen", shown.commandsOpen, view.commandsOpen);
     visit("guildOpen", shown.guildOpen, view.guildOpen);
@@ -201,12 +230,11 @@ void EachFrenteField(BarView& shown, const BarView& view, const SkillRecords& li
     EachSkillField(BarSkillNames, shown.skill, view.skill, visit);
     visit("skillListOpen", shown.skillListOpen, view.skillListOpen);
     visit("skillListWidth", shown.skillListWidth, view.skillListWidth);
-    visit("skillList", list, view.skillList);
-    visit("ravenOrders", ravens, view.ravenOrders);
     visit("chatLeft", shown.chatLeft, view.chatLeft);
     visit("chatRight", shown.chatRight, view.chatRight);
     visit("worldLeft", shown.worldLeft, view.worldLeft);
     visit("worldRight", shown.worldRight, view.worldRight);
+    visit("chatFieldOpen", shown.chatFieldOpen, view.chatFieldOpen);
     visit("cellX", shown.cellX, view.cellX);
     visit("cellY", shown.cellY, view.cellY);
     visit("lifeNumber", shown.lifeNumber, view.lifeNumber);
@@ -215,9 +243,7 @@ void EachFrenteField(BarView& shown, const BarView& view, const SkillRecords& li
     EachArrayField(quickSlotNames, shown.quickSlotCounts, view.quickSlotCounts, visit);
 }
 
-template <typename Visit>
-void EachField(BarLayer layer, BarView& shown, const BarView& view, const SkillRecords& list,
-               const SkillRecords& ravens, Visit& visit)
+template <typename Visit> void EachField(BarLayer layer, BarView& shown, const BarView& view, Visit& visit)
 {
     switch (layer)
     {
@@ -231,7 +257,7 @@ void EachField(BarLayer layer, BarView& shown, const BarView& view, const SkillR
         EachBarraField(shown, view, visit);
         return;
     case BarLayer::Frente:
-        EachFrenteField(shown, view, list, ravens, visit);
+        EachFrenteField(shown, view, visit);
         return;
     }
 }
@@ -247,14 +273,15 @@ std::size_t IndexOf(BarLayer layer)
 BarModel::BarModel()
 {
     FieldBinder bind(m_model);
-    const SkillRecords list{.shown = m_shown.skillList, .records = m_skillList, .each = {}};
-    const SkillRecords ravens{.shown = m_shown.ravenOrders, .records = m_ravenOrders, .each = {}};
     for (const BarLayer layer : Layers)
-        EachField(layer, m_shown, m_shown, list, ravens, bind);
+        EachField(layer, m_shown, m_shown, bind);
     EachNewsField(m_shownNews, m_shownNews, bind);
     EachMotionField(LifeMotionNames, m_shownLife, m_shownLife, bind);
     EachMotionField(ManaMotionNames, m_shownMana, m_shownMana, bind);
     EachMotionField(AgMotionNames, m_shownAg, m_shownAg, bind);
+    const SkillRecords list{.shown = m_shownSkills.list, .records = m_skillList, .each = {}};
+    const SkillRecords ravens{.shown = m_shownSkills.orders, .records = m_ravenOrders, .each = {}};
+    EachSkillMotionField(m_shownSkills, m_shownSkills, list, ravens, bind);
     for (const std::string_view zone : BarZones)
         m_model.Zone(std::string(zone));
 }
@@ -264,12 +291,10 @@ Gui::GuiModel& BarModel::Model()
     return m_model;
 }
 
-void BarModel::Fill(BarLayer layer, const BarView& view)
+void BarModel::Fill(BarLayer layer, const BarView& view, std::span<const SkillPlace> places)
 {
     FieldFiller fill(m_model);
-    const SkillRecords list{.shown = m_shown.skillList, .records = m_skillList, .each = {}};
-    const SkillRecords ravens{.shown = m_shown.ravenOrders, .records = m_ravenOrders, .each = {}};
-    EachField(layer, m_shown, view, list, ravens, fill);
+    EachField(layer, m_shown, view, fill);
     if (layer == BarLayer::Medidores)
     {
         EachNewsField(m_shownNews, m_experience.Look(view.level, view.experiencePhase, view.clock), fill);
@@ -281,6 +306,12 @@ void BarModel::Fill(BarLayer layer, const BarView& view)
                         fill);
         EachMotionField(ManaMotionNames, m_shownMana, m_mana.Look(view.mana.value, view.mana.maximum, view.clock),
                         fill);
+    }
+    if (layer == BarLayer::Frente)
+    {
+        const SkillRecords list{.shown = m_shownSkills.list, .records = m_skillList, .each = {}};
+        const SkillRecords ravens{.shown = m_shownSkills.orders, .records = m_ravenOrders, .each = {}};
+        EachSkillMotionField(m_shownSkills, m_skills.Look(view, places), list, ravens, fill);
     }
 }
 
@@ -300,10 +331,36 @@ BarWindows::~BarWindows() = default;
 
 void BarWindows::Show(BarLayer layer, const BarView& view, const Render::CanvasTransform& canvas)
 {
-    m_model.Fill(layer, view);
+    const std::vector<SkillPlace> places =
+        layer == BarLayer::Frente ? PlacesOfTheSkills(view) : std::vector<SkillPlace>{};
+    m_model.Fill(layer, view, places);
     // The helps ask for zones of layers not shown yet in the frame.
     m_layers->Place(canvas);
     m_layers->Show(IndexOf(layer), canvas);
+    if (layer != BarLayer::Frente)
+        return;
+    if (const std::vector<SkillPlace> moved = PlacesOfTheSkills(view); moved != places)
+    {
+        m_model.Fill(layer, view, moved);
+        m_layers->Show(IndexOf(layer), canvas);
+    }
+}
+
+std::vector<SkillPlace> BarWindows::PlacesOfTheSkills(const BarView& view) const
+{
+    std::vector<SkillPlace> places;
+    if (!view.skillListOpen)
+        return places;
+    const auto put = [&](std::string_view zone, int index, int slot)
+    {
+        if (const std::optional<Gui::GuiBox> box = ZoneBox(zone, index))
+            places.push_back({.slot = slot, .left = box->left, .top = box->top, .pointed = InZone(zone, index)});
+    };
+    for (const BarSkill& skill : view.skillList)
+        put(Hud::BarZone::SkillList, skill.slot, skill.slot);
+    for (const BarSkill& order : view.ravenOrders)
+        put(Hud::BarZone::RavenOrder, order.column, order.slot);
+    return places;
 }
 
 void BarWindows::Place(const Render::CanvasTransform& canvas)

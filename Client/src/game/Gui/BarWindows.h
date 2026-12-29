@@ -9,6 +9,7 @@
 #include "Hud/BarView.h"
 #include "Hud/ExperienceNews.h"
 #include "Hud/GaugeMotion.h"
+#include "Hud/SkillMotion.h"
 #include "Kernel/WindowLayouts.h"
 #include "Render/CanvasTransform.h"
 #include "Render/GuiDrawList.h"
@@ -17,6 +18,7 @@
 #include <cstdint>
 #include <memory>
 #include <optional>
+#include <span>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -48,7 +50,23 @@ inline constexpr std::string_view BarContractNotes =
     "  0.35, and in 0.6 when the rise is a twentieth of the maximum or more. `lifeShown` is the number that goes\n"
     "  with it. `lifeTrail` is `lifeFill` plus what was just lost, which stays 0.4 seconds and falls in 0.55.\n"
     "  `lifeRecovered` is true for 1.35 seconds from one of those big rises. On entering the world, after a map\n"
-    "  loads and with another maximum the four are settled on the value. The mana's and the AG's do the same.";
+    "  loads and with another maximum the four are settled on the value. The mana's and the AG's do the same.\n"
+    "- `skillBeforeArt` and the rest of `skillBefore...` are the skill that leaves the bar while the hero's new\n"
+    "  one comes in; `skillBeforeArt` is empty at rest. `skillBelt` is how far that has gone, from 0 to 1 in 0.42\n"
+    "  seconds, and goes up to 1.06 on the way; `skillSide` is 1 when the new one comes from the right, because it\n"
+    "  is later in the list, and -1 from the left. `skillChangeSeconds` counts 1.25 seconds from its start, and is\n"
+    "  -1 at rest. A skill chosen in the list starts 0.08 seconds later. To enter the world is no change.\n"
+    "- `skillListOpen` is false from the moment the list closes, and nothing of it takes the mouse any more;\n"
+    "  `skillListShown` stays true, with `skillList` and `ravenOrders`, until it has closed, 0.31 seconds at most.\n"
+    "  `skillListRise` goes from 0 to 1 as it opens, in 0.16 seconds, and `skillListSpread` after it, from 0.07 to\n"
+    "  0.36, past 1 on the way; both go back as it closes. `skillListChosen` is true when it closes because a\n"
+    "  skill was chosen in it.\n"
+    "- `item.left` and `item.top` are the corner of the document's own zone of that skill (`skillList` or\n"
+    "  `ravenOrder`), in the bar's units: a document lays out the zones, where the cells end, and moves its cells\n"
+    "  to them. `skillPointed` is the `item.slot` of the one under the mouse, or -1. `skillMarkLeft` and\n"
+    "  `skillMarkTop`, with `skillMarkShown`, are the corner of the one under the mouse, or of the hero's with\n"
+    "  none, and slide from one to another in 0.1 seconds.\n"
+    "- `chatFieldOpen` is given with the list open: the chat's field stands over the bar's top.";
 
 // A zone's box as whole units, truncated as the original's integers are, with the corner taken off its left and top
 // (the corner 0, 0 for the zone's own place). The one rule every window that reads a zone as a layout box uses.
@@ -58,9 +76,10 @@ inline constexpr std::string_view BarContractNotes =
 // The model "bar": each field of a Hud::BarView under its name, a member's member joined in camel case
 // (life.help.shown is lifeHelpShown, skill.art is skillArt) and quickSlotCounts[i] as quickSlotCount<i>. Its floats
 // reach quads and are exact (GuiModel::BindExact). skillList and ravenOrders are lists of records whose items carry a
-// BarSkill's fields under their own names (item.art, item.cell...). levelUp, experiencePartDone and the
-// gauges' fill, trail, shown and recovered (lifeFill, manaFill, agFill...) are the model's own: what it sees happen
-// from a view to the next (Hud/ExperienceNews.h, Hud/GaugeMotion.h). Its zones are the bar's places the game asks about
+// BarSkill's fields under their own names (item.art, item.cell...). levelUp, experiencePartDone, the gauges' fill,
+// trail, shown and recovered (lifeFill, manaFill, agFill...) and what moves of the skills (skillBelt, skillListRise...)
+// are the model's own: what it sees happen from a view to the next (Hud/ExperienceNews.h, Hud/GaugeMotion.h,
+// Hud/SkillMotion.h). Its zones are the bar's places the game asks about
 // (contracts.md).
 class GAME_API BarModel
 {
@@ -74,8 +93,9 @@ public:
     ~BarModel() = default;
 
     [[nodiscard]] Gui::GuiModel& Model();
-    // The layer's fields from `view`, each that differs from what the documents show marked Changed.
-    void Fill(Hud::BarLayer layer, const Hud::BarView& view);
+    // The layer's fields from `view`, each that differs from what the documents show marked Changed. `places` are where
+    // the documents have the skills of its open list (Frente).
+    void Fill(Hud::BarLayer layer, const Hud::BarView& view, std::span<const Hud::SkillPlace> places = {});
 
 private:
     Gui::GuiModel m_model{std::string(BarModelName)};
@@ -86,10 +106,12 @@ private:
     Hud::GaugeWatch m_life;
     Hud::GaugeWatch m_mana;
     Hud::GaugeWatch m_ag;
+    Hud::SkillWatch m_skills;
     Hud::ExperienceNews m_shownNews;
     Hud::GaugeMotion m_shownLife;
     Hud::GaugeMotion m_shownMana;
     Hud::GaugeMotion m_shownAg;
+    Hud::SkillMotion m_shownSkills;
     std::vector<Gui::GuiRecord> m_skillList;
     std::vector<Gui::GuiRecord> m_ravenOrders;
 };
@@ -107,7 +129,8 @@ public:
     BarWindows& operator=(BarWindows&&) = delete;
 
     // The layer's fields from `view` (Changed for what differs), the four windows laid out on `canvas` (Place) and the
-    // layer's updated (GuiHost::Update(window)): its zones answer from now on.
+    // layer's updated (GuiHost::Update(window)): its zones answer from now on. Where that moves the zones of the open
+    // list of skills, once more, with its cells there.
     void Show(Hud::BarLayer layer, const Hud::BarView& view, const Render::CanvasTransform& canvas);
     // Each of the four not on `canvas` laid out there (GuiHost::Place), with what it last showed: their zones answer
     // there from now on.
@@ -123,6 +146,8 @@ public:
 
 private:
     BarWindows();
+    // Where the documents have the skills of `view`'s open list, and which of them has the mouse.
+    [[nodiscard]] std::vector<Hud::SkillPlace> PlacesOfTheSkills(const Hud::BarView& view) const;
 
     // Before the layers, which read it.
     BarModel m_model;
