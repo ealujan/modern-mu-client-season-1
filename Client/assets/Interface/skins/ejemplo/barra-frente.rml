@@ -8,24 +8,69 @@
      The number is that of the whole parts, and with nothing after them the game says a fraction of 1. -->
 <progress id="circulo" class="circulo" data-if="experienceShown" direction="clockwise" start-edge="top" max="360"
           data-attr-value="experienceFraction >= 1 ? experiencePhase * 36 : experiencePhase * 36 + 3 + experienceFraction * 30"></progress>
-<div class="texto" id="tramos" data-if="experienceShown">{{experiencePhase}}</div>
-<div class="texto" id="exp">Exp.</div>
-<!-- Life (green with poison), mana and AG, up to their value. The least of them is the line's two round ends; a value
-     or a maximum of 0 draws nothing. -->
-<div class="linea vida llena" data-if="!poisoned && lifeValue > 0 && lifeMaximum > 0"
-     data-style-width="(lifeMaximum > 0 && lifeValue * 184 / lifeMaximum > 3.5 ? lifeValue * 184 / lifeMaximum : 3.5) + 'dp'"></div>
-<div class="linea vida veneno" data-if="poisoned && lifeValue > 0 && lifeMaximum > 0"
-     data-style-width="(lifeMaximum > 0 && lifeValue * 184 / lifeMaximum > 3.5 ? lifeValue * 184 / lifeMaximum : 3.5) + 'dp'"></div>
-<div class="linea mana llena" data-if="manaValue > 0 && manaMaximum > 0"
-     data-style-width="(manaMaximum > 0 && manaValue * 184 / manaMaximum > 3.5 ? manaValue * 184 / manaMaximum : 3.5) + 'dp'"></div>
-<div class="linea ag llena" data-if="ag > 0 && agMaximum > 0"
-     data-style-width="(agMaximum > 0 && ag * 184 / agMaximum > 3.5 ? ag * 184 / agMaximum : 3.5) + 'dp'"></div>
+<div class="texto" id="tramos" data-class-subiendo="levelUp" data-if="experienceShown">{{experiencePhase}}</div>
+<div class="texto" id="exp" data-class-subiendo="levelUp">Exp.</div>
+<!-- A part that has just been done lights up: the picture is the first of the ten, turned to its place. -->
+<img class="circulo" id="tramo-hecho" data-class-hecho="experiencePartDone >= 0" src="circulo-tramo.png"
+     data-style-transform="'rotate(' + (experiencePartDone * 36) + 'deg)'"/>
+<!-- A new level: the ring whole, though its gold already starts again under it, its ten parts joined by a light that
+     goes round, a ring that opens, the level in the middle and the light, which leaves along the panel's edge. -->
+<div id="subida" data-class-subiendo="levelUp">
+    <img class="circulo" id="subida-lleno" src="circulo-oro.png"/>
+    <img class="circulo" id="subida-unido" src="circulo-unido.png"/>
+    <img class="circulo" id="subida-centro" src="circulo-centro.png"/>
+    <img class="circulo" id="subida-luz" src="circulo-luz.png"/>
+    <img class="circulo" id="subida-aro" src="circulo-aro.png"/>
+    <img id="subida-borde" src="borde-luz.png"/>
+    <div class="texto" id="subida-diez">10</div>
+    <div class="texto" id="subida-nivel">{{level}}</div>
+    <div class="texto" id="subida-rotulo">Nivel</div>
+</div>
+<!-- Life, mana and AG: a line up to what the game says is full now, which slides, over the pale one of what was just
+     lost. The least of it is the line's two round ends, and with nothing it draws nothing. A light goes along it and
+     shines at its end when much of it comes back; poison turns the life's green, with a gleam that goes along it now
+     and then; and under a quarter of the life its line and its number beat. -->
+<div class="linea vida" data-class-envenenada="poisoned" data-class-baja="lifeFill > 0 && lifeFill < 0.25"
+     data-class-recupera="lifeRecovered">
+    <div class="halo" data-style-width="((lifeFill * 184 > 3.5 ? lifeFill * 184 : 3.5) + 12) + 'dp'"></div>
+    <div class="capa rastro" data-if="lifeTrail > lifeFill" data-style-width="(lifeTrail * 184) + 'dp'"></div>
+    <div class="lleno" data-if="lifeFill > 0" data-style-width="(lifeFill * 184 > 3.5 ? lifeFill * 184 : 3.5) + 'dp'">
+        <div class="capa color"></div>
+        <div class="capa verde"></div>
+        <div class="capa latido"></div>
+        <div class="ventana">
+            <div class="brillo"><img class="franja" src="linea-brillo.png"/></div>
+            <div class="reflejo"><img class="franja" src="linea-reflejo.png"/></div>
+        </div>
+        <div class="destello"></div>
+    </div>
+</div>
+<div class="linea mana" data-class-recupera="manaRecovered">
+    <div class="capa rastro" data-if="manaTrail > manaFill" data-style-width="(manaTrail * 184) + 'dp'"></div>
+    <div class="lleno" data-if="manaFill > 0" data-style-width="(manaFill * 184 > 3.5 ? manaFill * 184 : 3.5) + 'dp'">
+        <div class="capa color"></div>
+        <div class="ventana">
+            <div class="brillo"><img class="franja" src="linea-brillo.png"/></div>
+        </div>
+        <div class="destello"></div>
+    </div>
+</div>
+<div class="linea ag" data-class-recupera="agRecovered">
+    <div class="capa rastro" data-if="agTrail > agFill" data-style-width="(agTrail * 184) + 'dp'"></div>
+    <div class="lleno" data-if="agFill > 0" data-style-width="(agFill * 184 > 3.5 ? agFill * 184 : 3.5) + 'dp'">
+        <div class="capa color"></div>
+        <div class="ventana">
+            <div class="brillo"><img class="franja" src="linea-brillo.png"/></div>
+        </div>
+        <div class="destello"></div>
+    </div>
+</div>
 <div class="texto nombre fila-vida">Vida</div>
-<div class="texto valores fila-vida">{{lifeValue}}<span class="maximo"> / {{lifeMaximum}}</span></div>
+<div class="texto valores fila-vida" data-class-baja="lifeFill > 0 && lifeFill < 0.25">{{lifeShown}}<span class="maximo"> / {{lifeMaximum}}</span></div>
 <div class="texto nombre fila-mana">Maná</div>
-<div class="texto valores fila-mana">{{manaValue}}<span class="maximo"> / {{manaMaximum}}</span></div>
+<div class="texto valores fila-mana">{{manaShown}}<span class="maximo"> / {{manaMaximum}}</span></div>
 <div class="texto nombre fila-ag">AG</div>
-<div class="texto valores fila-ag">{{ag}}<span class="maximo"> / {{agMaximum}}</span></div>
+<div class="texto valores fila-ag">{{agShown}}<span class="maximo"> / {{agMaximum}}</span></div>
 <img id="posicion" src="posicion.png"/>
 <div class="texto" id="coordenadas">{{cellX}}, {{cellY}}</div>
 <!-- The quick slots' keys and their counts above 0, over the potions. -->

@@ -24,15 +24,34 @@ const fill = (rows) => {
   return box(12, 3.5, `border-radius:1.75px;background:linear-gradient(180deg,${stops})`);
 };
 
+// The lines' effects: what was just lost, the shine of a recovery with the light of its tip, the slow gleam of poison and
+// the heartbeat of a low life (the line lit and, around it, a halo with 6 dp of margin).
+const LINE = 'border-radius:1.75px';
+const LOST = { vida: '#ffcfc2', veneno: '#d4f5cc', mana: '#cfe1ff', ag: '#e6d4ff' };
+const TIP = { vida: '255,150,120', veneno: '150,240,130', mana: '140,190,255', ag: '205,160,255' };
+const shine = (w, color) => box(w, 3.5, `background:linear-gradient(90deg,rgba(${color},0),rgb(${color}) 78%,rgba(${color},0))`);
+const effects = {
+  ...Object.fromEntries(Object.entries(LOST).map(([name, color]) => [`linea-rastro-${name}`, box(12, 3.5, `${LINE};background:${color}`)])),
+  ...Object.fromEntries(Object.entries(TIP).map(([name, color]) => [`linea-punta-${name}`,
+    box(18, 10, `background:radial-gradient(ellipse 50% 50% at 50% 50%,rgba(255,250,235,.95),rgba(${color},.55) 35%,rgba(${color},0))`)])),
+  'linea-brillo': shine(46, '255,250,235'),
+  'linea-reflejo': shine(38, '214,255,196'),
+  'linea-latido': box(12, 3.5, `${LINE};background:#ff9a80`),
+  'linea-halo': box(24, 15.5, '', `<div style="position:absolute;left:6px;top:6px;width:12px;height:3.5px;${LINE};box-shadow:0 0 5px 1px rgb(255,70,45)"></div>`),
+};
+
 // The experience's ring: ten parts of 30 degrees, 3 of air at each side, on a square of 42 with its centre at 21.
 const CENTRE = 21, RADIUS = 17.5, PART = 36, AIR = 3;
 const at = (degrees) => [CENTRE + RADIUS * Math.cos(degrees * Math.PI / 180), CENTRE + RADIUS * Math.sin(degrees * Math.PI / 180)];
-const arc = (from, to, stroke, width) => {
+const arc = (from, to, stroke, width, more = '') => {
   const [a, b] = [at(from), at(to)];
-  return `<path d="M${a[0]} ${a[1]}A${RADIUS} ${RADIUS} 0 0 1 ${b[0]} ${b[1]}" fill="none" stroke="${stroke}" stroke-width="${width}"/>`;
+  return `<path d="M${a[0]} ${a[1]}A${RADIUS} ${RADIUS} 0 0 1 ${b[0]} ${b[1]}" fill="none" stroke="${stroke}" stroke-width="${width}" ${more}/>`;
 };
 const part = (i, stroke, width) => arc(-90 + AIR + i * PART, -90 - AIR + (i + 1) * PART, stroke, width);
 const parts = (stroke) => Array.from({ length: 10 }, (_, i) => part(i, stroke, 2.6)).join('');
+const TAIL = 44, STEP = 2.7;
+const tail = Array.from({ length: TAIL }, (_, i) => arc(-90 - i * STEP - 3.1, -90 - i * STEP, '#fff3cf', 3.2 - i * 0.018, `opacity="${0.95 * (1 - i / TAIL) ** 1.7}"`)).join('');
+const glow = '<defs><radialGradient id="glow"><stop offset="0" stop-color="#ffe9ae" stop-opacity=".85"/><stop offset="1" stop-color="#ffd77a" stop-opacity="0"/></radialGradient></defs>';
 
 // The menu's icons: filled shapes of 24 x 24 in one gold, whose cuts are holes.
 const GOLD_FADE = `<linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe9b0"/><stop offset=".5" stop-color="#e2b862"/><stop offset="1" stop-color="#a9782f"/></linearGradient>`;
@@ -58,8 +77,17 @@ const pieces = {
   panel: box(640, 48, 'background:linear-gradient(180deg,#a5833f 0,#a5833f 1px,#17181c 1px,#121316 38%,#0a0b0c 100%)', separator(257) + separator(410)),
   'linea-canal': box(12, 3.5, 'border-radius:1.75px;background:#26272c;box-shadow:inset 0 .6px .8px rgba(0,0,0,.8)'),
   ...Object.fromEntries(Object.entries(FILLS).map(([name, rows]) => [`linea-${name}`, fill(rows)])),
+  ...effects,
   'circulo-fondo': svg(42, 42, `<circle cx="21" cy="21" r="20.1" fill="#0b0c0e"/>${parts('#303138')}`),
   'circulo-oro': svg(42, 42, parts('#e3bd6e')),
+  // A new level's: one part lit, the ring joined, the light that goes round, the ring that opens, the glow of the middle
+  // and the light that leaves along the panel's edge.
+  'circulo-tramo': svg(42, 42, part(0, '#fff3cf', 3)),
+  'circulo-unido': svg(42, 42, `<circle cx="21" cy="21" r="${RADIUS}" fill="none" stroke="#f0cf86" stroke-width="2.6"/>`),
+  'circulo-luz': svg(42, 42, `${glow}${tail}<circle cx="21" cy="3.5" r="5" fill="url(#glow)"/><circle cx="21" cy="3.5" r="1.7" fill="#fffaf0"/>`),
+  'circulo-aro': svg(42, 42, '<circle cx="21" cy="21" r="18.8" fill="none" stroke="#f6dc98" stroke-width=".9"/>'),
+  'circulo-centro': svg(42, 42, '<defs><radialGradient id="centre"><stop offset="0" stop-color="#f0cf86" stop-opacity=".75"/><stop offset="1" stop-color="#f0cf86" stop-opacity="0"/></radialGradient></defs><circle cx="21" cy="21" r="15.5" fill="url(#centre)"/>'),
+  'borde-luz': svg(84, 6, `${glow}<defs><linearGradient id="tail"><stop offset="0" stop-color="#ffe9ae" stop-opacity="0"/><stop offset="1" stop-color="#fff3cf"/></linearGradient></defs><rect x="3" y="2.3" width="70" height="1.4" fill="url(#tail)"/><ellipse cx="73" cy="3" rx="10" ry="3" fill="url(#glow)"/><ellipse cx="73" cy="3" rx="2.6" ry=".9" fill="#fffaf0"/>`),
   casillero: box(25, 25, `border-radius:3px;background:radial-gradient(circle at 50% 35%,#1d1e22,#0a0b0d);border:1px solid ${GOLD_LO};box-shadow:inset 0 0 4px rgba(0,0,0,.9)`),
   'barra-disco': box(24, 24, 'border-radius:50%;background:radial-gradient(circle at 50% 30%,#25262b,#0d0e10 75%);border:1px solid #6d5930'),
   'barra-disco-abierto': box(34, 34, '', `<div style="box-sizing:border-box;position:absolute;left:5px;top:5px;width:24px;height:24px;border-radius:50%;border:1.5px solid ${GOLD_HI};box-shadow:0 0 5px rgba(240,211,138,.55),inset 0 0 4px rgba(217,176,98,.3)"></div>`),
