@@ -93,7 +93,7 @@ p { display: block; word-break: break-word; }
 mu-edit { box-sizing: border-box; padding: 0 2dp; caret-color: #f0d38a; }
 
 /* dialogo-menu.rml: the five buttons, the last, which closes the menu, apart. */
-#menu { left: 230dp; top: 96dp; width: 180dp; height: 173dp; }
+#menu { left: 230dp; top: 96dp; width: 180dp; height: 165dp; }
 .fila { left: 12dp; width: 156dp; height: 22dp; }
 /* The light's zone starts a unit before the button: the game leaves both its sides out. */
 .fila .luz { left: -1dp; top: 0dp; width: 157dp; height: 22dp; }
