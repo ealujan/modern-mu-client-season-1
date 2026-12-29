@@ -85,6 +85,11 @@ void WarnAboutAttribute(const Rml::Element& element, std::string_view name, std:
 // floats tint cannot be animated or transitioned; a skin changes it by the kind's rule, not over time.
 void RegisterTintProperty();
 
+// The RCSS property `mu-grow: <times>` (not inherited, 1 by default): how many times its size a rotated mu-img is
+// drawn, about its center. The element's box stays, so an animation of it costs no layout, as one of width and height
+// would in every frame. Registers it with RmlUi, which gives it its id again after each Initialise.
+void RegisterGrowthProperty();
+
 // The RCSS properties `mu-text-color: <colour>` and `mu-background: <colour>` (not inherited), which a skin gives a
 // kind of text (`[kind=sumado] { mu-text-color: #ff9664ff; }`). The colour is bytes (#rrggbbaa), packed as the game
 // packs them (Render::PackedColor, 0xAABBGGRR). When set, they win over a mu-text's `text-color` and `background`
@@ -104,6 +109,9 @@ void RegisterTextColorProperties();
 
 // The element's mu-tint as glColor4f's floats (each byte over 255); none when no rule sets it.
 [[nodiscard]] std::optional<Render::Color> TintOf(Rml::Element& element);
+
+// The element's mu-grow.
+[[nodiscard]] float GrowthOf(Rml::Element& element);
 
 // The element's `mode="premultiplied|alpha|alpha-notest|opaque|additive"`: the blend it draws with. Without one,
 // Premultiplied, RmlUi's. Another value is a warning, once for each tag and mode, and is Premultiplied.

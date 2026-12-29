@@ -276,6 +276,7 @@ void MuImage::Build(const Render::CanvasTransform& canvas, glm::vec2 place, glm:
                                           .dv = uvs.dv});
         break;
     case Shape::Rotated:
+        extent *= GrowthOf(*this);
         m_batch.RotatedQuad({}, place.x, place.y, extent.x, extent.y, m_degrees);
         break;
     case Shape::Orb:

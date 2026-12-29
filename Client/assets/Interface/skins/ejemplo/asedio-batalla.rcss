@@ -188,11 +188,12 @@ div, img, mu-img, mu-dots {
 .medalla { left: -4.5dp; top: -4.5dp; width: 12dp; height: 12dp; }
 /* A rotated mu-img's left and top are its centre. */
 .rumbo { left: 1.5dp; top: 1.5dp; width: 32dp; height: 32dp; }
-.onda { left: 1.5dp; top: 1.5dp; width: 10dp; height: 10dp; animation: 2.6s quadratic-out infinite onda; }
+/* It grows by mu-grow: a width that moved would be a layout of the whole panel in every frame. */
+.onda { left: 1.5dp; top: 1.5dp; width: 1dp; height: 1dp; mu-grow: 10; animation: 2.6s quadratic-out infinite onda; }
 @keyframes onda {
-    from { width: 9dp; height: 9dp; opacity: 1; }
+    from { mu-grow: 9; opacity: 1; }
     60% { opacity: 0.85; }
-    to { width: 25dp; height: 25dp; opacity: 0; }
+    to { mu-grow: 25; opacity: 0; }
 }
 .mapa-fondo { left: 18dp; top: 25dp; width: 132dp; height: 147dp; box-sizing: border-box; background-color: #0c0d0fe0; border: 0.75dp #a88446; border-radius: 3dp; }
 #opacidad { left: 23dp; top: 27dp; width: 101dp; height: 14dp; line-height: 14dp; white-space: nowrap; font-size: 6.6dp; color: #a9a291; }

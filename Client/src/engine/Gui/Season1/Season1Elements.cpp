@@ -47,6 +47,7 @@ void RegisterSeason1Elements()
     Rml::Factory::RegisterElementInstancer("mu-dots", &dots);
     RegisterLetterSizeProperty();
     RegisterTintProperty();
+    RegisterGrowthProperty();
     RegisterTextColorProperties();
 }
 } // namespace Client::Gui
