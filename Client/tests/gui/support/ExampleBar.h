@@ -8,11 +8,14 @@
 #include "gui/support/ExampleSkin.h"
 #include "gui/support/ExampleWindow.h"
 #include "support/GuiPieces.h"
+#include "support/RecordingSink.h"
 #include "support/SkinDocuments.h"
 
 #include <glm/common.hpp>
 #include <glm/ext/vector_float2.hpp>
 #include <glm/ext/vector_float4.hpp>
+
+#include <gtest/gtest.h>
 
 #include <cstddef>
 #include <functional>
@@ -76,5 +79,12 @@ inline std::vector<SkinPiece> PiecesOfTheSkins(const Tests::SkinDocuments& docum
     return PiecesWith(
         documents, [&png](const Data::Textures::LoadedTexture& texture) { return IsThePicture(texture.texture, *png); },
         screen);
+}
+
+// RmlUi and the interface have warned of nothing.
+inline void ExpectNoProblem(const Tests::RecordingSink& sink)
+{
+    for (std::size_t line = 0; line < sink.lines.size(); ++line)
+        EXPECT_FALSE(IsProblem(sink.levels[line])) << sink.lines[line];
 }
 } // namespace Client::GameGui

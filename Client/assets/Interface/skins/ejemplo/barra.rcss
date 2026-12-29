@@ -83,7 +83,9 @@ div, img, mu-img, progress {
 /* A part that has just been done: experiencePartDone lasts 0.8 seconds, and its light 0.7. */
 #tramo-hecho { display: none; opacity: 0; }
 #tramo-hecho.hecho { display: block; animation: 1s sine-in-out tramo-hecho; }
+#tramo-hecho.hecho.impar { animation: 1s sine-in-out tramo-impar; }
 @keyframes tramo-hecho { 0% { opacity: 0; } 20% { opacity: 0.9; } 70% { opacity: 0; } 100% { opacity: 0; } }
+@keyframes tramo-impar { 0% { opacity: 0; } 20% { opacity: 0.9; } 70% { opacity: 0; } 100% { opacity: 0; } }
 
 /* A new level: 3.05 seconds of the 3.2 that levelUp lasts. Each animation is 4 seconds long, so that it is levelUp that
    ends them all, on what the ring is without them: 1% is 0.04 seconds. RmlUi starts an animation a frame after its

@@ -35,14 +35,15 @@ constexpr std::array<OriginalBarZone, 15> BarZones{{
 constexpr int SkillMiddle = 284;
 constexpr int MostColumns = 12;
 constexpr int ListTop = 388;
+// With the chat's field open, which covers the lowest row's place.
+constexpr int ListTopOverTheField = 366;
 constexpr int GameColumns = 20;
 constexpr int CellWidth = 32;
 constexpr int CellHeight = 36;
 constexpr int RowHeight = 46;
 
-OriginalBarZone CellAt(std::string_view name, int index, int left, int row)
+OriginalBarZone CellAt(std::string_view name, int index, int left, int top)
 {
-    const int top = ListTop - row * RowHeight;
     return {
         .name = name, .index = index, .left = left, .top = top, .right = left + CellWidth, .bottom = top + CellHeight};
 }
@@ -55,19 +56,23 @@ std::vector<OriginalBarZone> ExampleBarZones(const Hud::BarView& view)
         return zones;
     const auto skills = static_cast<int>(view.skillList.size());
     const int columns = std::min(view.worldRight / CellWidth, MostColumns);
-    const int middle = std::min(view.worldRight - std::min(skills, columns) * CellWidth / 2, SkillMiddle);
+    constexpr int Orders = 4;
+    const int widest = std::max(std::min(skills, columns), view.ravenOrders.empty() ? 0 : Orders);
+    const int middle = std::min(view.worldRight - widest * CellWidth / 2, SkillMiddle);
+    const int lowest = view.chatFieldOpen ? ListTopOverTheField : ListTop;
     for (const Hud::BarSkill& skill : view.skillList)
     {
         const int place = skill.row * GameColumns + skill.column;
         const int row = place / columns;
         const int inTheRow = std::min(skills - row * columns, columns);
-        zones.push_back(
-            CellAt("skillList", skill.slot, middle + (place % columns) * CellWidth - inTheRow * CellWidth / 2, row));
+        zones.push_back(CellAt("skillList", skill.slot,
+                               middle + (place % columns) * CellWidth - inTheRow * CellWidth / 2,
+                               lowest - row * RowHeight));
     }
     const int over = (skills + columns - 1) / columns;
-    constexpr int HalfTheOrders = 2;
     for (const Hud::BarSkill& order : view.ravenOrders)
-        zones.push_back(CellAt("ravenOrder", order.column, middle + (order.column - HalfTheOrders) * CellWidth, over));
+        zones.push_back(CellAt("ravenOrder", order.column, middle + (order.column - Orders / 2) * CellWidth,
+                               lowest - over * RowHeight));
     return zones;
 }
 } // namespace Client::Tests

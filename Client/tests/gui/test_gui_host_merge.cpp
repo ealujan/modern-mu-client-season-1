@@ -21,6 +21,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <filesystem>
+#include <format>
 #include <memory>
 #include <optional>
 #include <string>
@@ -265,6 +266,29 @@ TEST(GuiHostMergeTest, AJoinedWindowDrawsTheSameTrianglesInTheirOrder)
                 << under << " is drawn over " << over;
         }
     }
+}
+
+// RCSS's transform on a draw in the ported 2D's blend: it goes with a move, and with a turn or a scale it stays.
+TEST(GuiHostMergeTest, APortedDrawFollowsOnlyAMove)
+{
+    const auto cornerWith = [](std::string_view transform)
+    {
+        const std::string rules = std::format("mu-rect {{ transform: {}; }}", transform);
+        const WithOneMore files(DocumentOf("", rules,
+                                           "<mu-rect style=\"left: 20dp; top: 14dp; width: 100dp; height: 8dp\" "
+                                           "mode=\"alpha\" color=\"1 0 0 0.5\"/>"));
+        OneWindow window(files, Render::ReferenceScreen);
+        window.Draw();
+        const auto commands = window.documents.list.Commands();
+        EXPECT_EQ(commands.size(), 1u);
+        return commands.empty()
+                   ? glm::vec2(0.0f)
+                   : window.documents.list.Vertices(commands[0].mesh)[0].position + commands[0].translation;
+    };
+    const glm::vec2 still = cornerWith("none");
+    EXPECT_EQ(cornerWith("translateX(10dp)"), still + glm::vec2(10.0f, 0.0f));
+    EXPECT_EQ(cornerWith("translateX(10dp) rotate(90deg)"), still);
+    EXPECT_EQ(cornerWith("scale(2)"), still);
 }
 
 TEST(GuiHostMergeTest, OnlyTheValueTrueJoins)

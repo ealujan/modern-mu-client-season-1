@@ -18,7 +18,7 @@ struct GaugeMotion
     float trail = 0.0f;
     // The number that goes with `fill`.
     int shown = 0;
-    // For RecoveredMs from a rise of a twentieth of the maximum or more. Another one meanwhile does not start it again.
+    // For RecoveredMs from a rise of a sixteenth of the maximum or more. Another one meanwhile does not start it again.
     bool recovered = false;
 
     friend bool operator==(const GaugeMotion&, const GaugeMotion&) = default;
@@ -50,6 +50,8 @@ private:
 
     void Settle(int value, int maximum);
     void Move(int value, std::uint32_t now);
+    // Loses what goes from `value` up to where the gauge `showed`: a value that it had not reached yet was never seen.
+    void Lose(int value, float showed, std::uint32_t now);
     // Takes `amount` off what was lost and still shows at `now`.
     void MakeUpFor(float amount, std::uint32_t now);
     [[nodiscard]] float ShownAt(std::uint32_t now) const;

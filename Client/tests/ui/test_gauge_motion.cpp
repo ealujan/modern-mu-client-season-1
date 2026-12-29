@@ -99,21 +99,21 @@ TEST_F(GaugeMotionTest, ASmallRiseSlidesWithoutNews)
 {
     static_cast<void>(Look(500));
     After(Frame);
-    static_cast<void>(Look(549));
+    static_cast<void>(Look(562));
     const GaugeMotion half = After(GaugeWatch::RiseMs / 2);
-    EXPECT_NEAR(half.fill, 0.5f + 0.049f * 0.875f, 0.001f);
+    EXPECT_NEAR(half.fill, 0.5f + 0.062f * 0.875f, 0.001f);
     EXPECT_EQ(half.trail, half.fill);
     EXPECT_FALSE(half.recovered);
-    ExpectSettled(After(GaugeWatch::RiseMs / 2), 549);
+    ExpectSettled(After(GaugeWatch::RiseMs / 2), 562);
 }
 
-TEST_F(GaugeMotionTest, ARiseOfATwentiethIsARecovery)
+TEST_F(GaugeMotionTest, ARiseOfASixteenthIsARecovery)
 {
     static_cast<void>(Look(500));
     After(Frame);
-    EXPECT_TRUE(Look(550).recovered);
-    EXPECT_LT(After(GaugeWatch::RiseMs).shown, 550) << "it takes longer than a small one";
-    ExpectSettled(After(GaugeWatch::RecoverMs - GaugeWatch::RiseMs), 550);
+    EXPECT_TRUE(Look(563).recovered);
+    EXPECT_LT(After(GaugeWatch::RiseMs).shown, 563) << "it takes longer than a small one";
+    ExpectSettled(After(GaugeWatch::RecoverMs - GaugeWatch::RiseMs), 563);
     EXPECT_TRUE(After(GaugeWatch::RecoveredMs - GaugeWatch::RecoverMs - 1).recovered);
     EXPECT_FALSE(After(1).recovered);
 }
@@ -142,6 +142,36 @@ TEST_F(GaugeMotionTest, AChangeMeanwhileStartsWhereTheGaugeIs)
         EXPECT_GE(gauge.fill, 0.4f);
         EXPECT_LE(gauge.fill, rising.fill);
     }
+}
+
+// A hit just after a potion: what the gauge had not shown yet was never seen, so it is not lost, and the gauge goes on
+// up.
+TEST_F(GaugeMotionTest, AHitWhileItRisesLosesOnlyWhatWasSeen)
+{
+    static_cast<void>(Look(200));
+    After(Frame);
+    static_cast<void>(Look(700));
+    const GaugeMotion rising = After(64);
+    const GaugeMotion hit = Look(680);
+    EXPECT_EQ(hit.fill, rising.fill);
+    EXPECT_EQ(hit.trail, hit.fill);
+    const GaugeMotion after = After(GaugeWatch::FallMs);
+    EXPECT_EQ(after.trail, after.fill);
+    EXPECT_LT(after.fill, 0.68f) << "it goes up as a rise does";
+    ExpectSettled(After(GaugeWatch::RiseMs), 680);
+}
+
+TEST_F(GaugeMotionTest, AHitUnderWhereItWasLosesDownToTheValue)
+{
+    static_cast<void>(Look(200));
+    After(Frame);
+    static_cast<void>(Look(1000));
+    const GaugeMotion rising = After(100);
+    ASSERT_GT(rising.fill, 0.5f);
+    static_cast<void>(Look(400));
+    const GaugeMotion fallen = After(GaugeWatch::FallMs);
+    EXPECT_FLOAT_EQ(fallen.fill, 0.4f);
+    EXPECT_FLOAT_EQ(fallen.trail, rising.fill);
 }
 
 // The recovery fills what was lost: it does not push it past what the hero had.

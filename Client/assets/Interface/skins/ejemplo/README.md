@@ -300,10 +300,11 @@ fondo blanco, `cursor.py --cut <dibujo> <pieza>` se lo saca. En el globo y en el
 medio, el radio y las cuentas del globo (`MIDDLE`, `PLATE`, `FACE`, `BEADS`) y la cara y el mango del martillo
 (`STRIKES`, `GRIP`) son lugares medidos en ese dibujo, y van con él en `cursor.py`.
 
-La lista de habilidades se abre de abajo hacia arriba, y las órdenes del cuervo van en la fila de más arriba. En una
-pantalla ancha (16:9) son filas de 6, entre la ventana del chat y el inventario; en una de 4:3 o 16:10, donde ese lugar
-no alcanza, son filas de 5 a la izquierda del chat. Cada celda se mueve con su zona, en `barra-frente.rml`, y el cartel
-de la habilidad sale sobre su celda.
+La lista de habilidades se abre de abajo hacia arriba, centrada sobre la habilidad de la barra: filas de 12, o de las que
+entran hasta la primera ventana abierta, y las órdenes del cuervo en la fila de más arriba. Sale de atrás del panel como
+un mazo y cada celda va a su zona (`#zonas-lista`, en `barra-frente.rml`): para cambiarla de lugar, mové las zonas. El
+marco (`lista-marco.png`) es uno solo y se desliza a la habilidad que está bajo el mouse; el cartel sale sobre su celda.
+Al elegir otra, el ícono de la barra corre como una cinta (`cinta-*.png`).
 
 Los íconos de las habilidades de la barra también son de la piel, pintados en oro, en tres atlas de 8 celdas por
 fila y 80 × 112 cada una (4 píxeles por `dp`): `habilidades.png` (habilidades 1 a 56, celda = número − 1),
@@ -334,7 +335,7 @@ Los seis botones (grupo, personaje, inventario, comandos, amigos y clan) son un 
 va aparte, en `amigos-barra.rml` y `amigos-barra.rcss`: ahí el aro se ve con la ventana abierta y titila si hay un chat que
 espera, y `aviso.png` dice que hay una carta sin leer. El nombre de ese botón (`friendsHelpText`) no sale en season1.
 
-Las piezas de la barra (panel, líneas, aro, casillero, discos, íconos y aviso) las dibuja
+Las piezas de la barra (panel, líneas, aro, casillero, discos, íconos y aviso, y las luces de sus animaciones) las dibuja
 `docs/superpowers/mockups/skin-ejemplo/export-barra.js`.
 
 La poción de cada casillero es un 3D que dibuja el juego sobre la primera zona `quickSlot` de su número: por eso cada uno

@@ -89,8 +89,9 @@ SkillMotion SkillWatch::Look(const BarView& view, std::span<const SkillPlace> pl
     if (!view.skillShown)
         return {};
 
-    const bool chosen = m_skill.has_value() && m_skill->slot != view.skill.slot;
     const bool closes = m_state == ListState::Open && !view.skillListOpen;
+    // Under the mouse, the hero's own one can be chosen too.
+    const bool chosen = m_pointed >= 0 || (m_skill.has_value() && m_skill->slot != view.skill.slot);
     if (m_skill && !m_skill->art.empty() && !view.skill.art.empty() && !HasTheIconOf(*m_skill, view.skill))
         Change(view.skill, now, closes ? BeltWaitMs : 0);
     else if (m_skill && m_skill->art.empty() != view.skill.art.empty())
