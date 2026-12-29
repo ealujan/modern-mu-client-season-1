@@ -16,12 +16,12 @@
             <div class="lugar" id="lugar-4" data-alias-altar="altar4"><template src="ejemplo-altar"/></div>
         </div>
         <div class="paso medida">
-            <div class="que">Estatua</div>
+            <div class="que">{{tr('Statue')}}</div>
             <div class="canal"><img src="relleno-vida.png" data-style-width="(lightWidth * 1.118) + 'dp'"/></div>
         </div>
         <div class="paso cuenta">
             <div class="que" data-if="count != ''">{{count}}</div>
-            <div class="que" data-if="count == ''">Elfos oscuros</div>
+            <div class="que" data-if="count == ''">{{tr('Dark elves')}}</div>
             <div class="cuanto" data-if="count == ''">{{monsters}}</div>
         </div>
         <div class="paso medida" id="jefe" data-if="bossShown">
@@ -43,9 +43,9 @@
 <div data-if="noticeShown" data-class-perdido="bannerArt == 'Data/Interface/icon_failure.tga'">
     <div id="final" data-style-left="(bannerLeft - 150) + 'dp'">
         <div class="final-placa">
-            <div class="final-suerte">{{bannerArt == 'Data/Interface/icon_failure.tga' ? 'Derrota' : 'Victoria'}}</div>
-            <div class="final-donde">Fortaleza de Crywolf</div>
-            <div class="final-rango"><p data-if="rankArrived">Rango<span>{{rankLetter}}</span>Experiencia<span class="ultimo">{{experience}}</span></p></div>
+            <div class="final-suerte">{{bannerArt == 'Data/Interface/icon_failure.tga' ? tr('Defeat') : tr('Victory')}}</div>
+            <div class="final-donde">{{tr('Crywolf Fortress')}}</div>
+            <div class="final-rango"><p data-if="rankArrived">{{tr('Rank')}}<span>{{rankLetter}}</span>{{tr('Experience')}}<span class="ultimo">{{experience}}</span></p></div>
         </div>
     </div>
 </div>
@@ -55,13 +55,13 @@
 <div data-if="resultsShown" data-class-perdido="result == 'perdido'">
     <div id="resultados" data-class-breve="line0 == '' && line1 == ''">
         <div class="panel"></div>
-        <div id="titulo">{{result == 'perdido' ? 'Crywolf cayó' : 'Resultados de Crywolf'}}</div>
+        <div id="titulo">{{result == 'perdido' ? tr('Crywolf fell') : tr('Crywolf results')}}</div>
         <img id="titulo-raya" src="raya.png"/>
         <div class="fila cabeza">
-            <div class="puesto">{{header0 != '' ? header0 : 'puesto'}}</div>
-            <div class="quien">{{header1 != '' ? header1 : 'personaje'}}</div>
-            <div class="clase">{{header2 != '' ? header2 : 'clase'}}</div>
-            <div class="puntaje">{{header3 != '' ? header3 : 'puntos'}}</div>
+            <div class="puesto">{{header0 != '' ? header0 : tr('rank')}}</div>
+            <div class="quien">{{header1 != '' ? header1 : tr('character')}}</div>
+            <div class="clase">{{header2 != '' ? header2 : tr('class')}}</div>
+            <div class="puntaje">{{header3 != '' ? header3 : tr('points')}}</div>
         </div>
         <div id="puestos">
             <div data-for="row : places">
@@ -74,7 +74,7 @@
             </div>
         </div>
         <div id="cierre"><div>{{line0}}</div><div>{{line1}}</div></div>
-        <div id="confirmar" class="boton" mu-zone="aceptar" data-attr-kind="resultButton"><div class="nombre">Aceptar</div></div>
+        <div id="confirmar" class="boton" mu-zone="aceptar" data-attr-kind="resultButton"><div class="nombre">{{tr('OK')}}</div></div>
         <div class="borde"></div>
     </div>
 </div>

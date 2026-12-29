@@ -46,6 +46,7 @@ Actions:
 | Field | Kind |
 | --- | --- |
 | `keepBefore` | string |
+| `keepBeforeMode` | int |
 | `keepSecondsLeft` | int |
 
 Actions:

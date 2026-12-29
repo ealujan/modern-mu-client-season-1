@@ -24,6 +24,9 @@ dejalas o borralas las tres.
 Para hacer la tuya, copiá esta carpeta con otro nombre (`mia`) y probala con `--skin mia`
 (o armá el juego con `-DMU_SKIN=mia`). La guía está en `Client/assets/Interface/README.md`.
 
+Las palabras de la piel están en inglés en los `.rml` (`tr('...')`) y en castellano en `lang/es.po`. Acá se nombran por
+su castellano.
+
 Las ventanas de amigos comparten tres moldes: `marco-ventana.rml` (el marco con su título), `boton-ventana.rml` y
 `lista-barra.rml` (la barra de una lista). El lugar de cada cosa lo da el juego; la piel cambia cómo se ve.
 En la de amigos, la banda de la fila elegida empieza 2 `dp` antes de donde la fila toma el clic, para que nada quede
@@ -329,7 +332,7 @@ La experiencia es un aro de diez tramos, uno por cada décima del nivel. `circul
 reloj. Cada tramo ocupa 30 grados y deja 3 de aire a cada lado; si tu aro tiene otro reparto, cambiá la cuenta de su
 `data-attr-value`. El número del medio dice cuántos tramos están completos.
 
-Los seis botones (grupo, personaje, inventario, comandos, amigos y clan) son un disco (`barra-disco.png`) con un ícono de
+Los seis botones (grupo, personaje, inventario, comandos, amigos y gremio) son un disco (`barra-disco.png`) con un ícono de
 12 × 12 `dp` que ya viene en oro. Con el mouse encima o con su ventana abierta se dibuja arriba la versión más clara
 (`*-dorado.png`), y con la ventana abierta, también un aro de luz (`barra-disco-abierto.png`). Lo que pasa con los amigos
 va aparte, en `amigos-barra.rml` y `amigos-barra.rcss`: ahí el aro se ve con la ventana abierta y titila si hay un chat que

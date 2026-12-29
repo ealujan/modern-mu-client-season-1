@@ -75,6 +75,9 @@ namespace Client::GameGui
 {
 namespace
 {
+// The mockups' words are Spanish.
+constexpr std::string_view MockupLanguage = "es";
+
 // RGBA.
 constexpr std::size_t Channels = 4;
 
@@ -215,6 +218,7 @@ protected:
                                          FullHd);
         ASSERT_TRUE(host.HasValue()) << host.Error();
         m_host = std::move(host).Value();
+        m_host->SetLanguage(MockupLanguage);
         m_panel.emplace(m_model, view, view, sizes, FullHd, m_target, m_log);
         const auto window = m_host->Open(OptionsWindow, m_model);
         ASSERT_TRUE(window.HasValue()) << window.Error();
@@ -837,6 +841,7 @@ protected:
                                          FullHd);
         ASSERT_TRUE(host.HasValue()) << host.Error();
         m_host = std::move(host).Value();
+        m_host->SetLanguage(MockupLanguage);
         const auto window = m_host->Open(KeepWindow, m_model);
         ASSERT_TRUE(window.HasValue()) << window.Error();
         m_window = window.Value();
@@ -1031,15 +1036,34 @@ INSTANTIATE_TEST_SUITE_P(
                       MockupLetters{.percent = 150, .title = 22, .normal = 21, .small = 20, .glow = 16}),
     [](const ::testing::TestParamInfo<MockupLetters>& letters) { return std::format("At{}", letters.param.percent); });
 
-// The question names a display mode as the panel does: its copy of the names must follow the document's.
-TEST(Season1OptionsSkins, TheQuestionNamesTheDisplayModesAsThePanelDoes)
+class Season1KeepScreenModes : public Season1KeepScreen, public ::testing::WithParamInterface<int>
 {
-    const std::string document = FileText(InterfaceRoot() / "skins" / "season1" / "opciones.rml");
-    const std::string shown = std::format("displayMode == 0 ? '{}' : (displayMode == 1 ? '{}' : '{}')",
-                                          DisplayModeName(0), DisplayModeName(1), DisplayModeName(2));
+};
 
-    EXPECT_NE(document.find(shown), std::string::npos);
+// The question names the display mode it goes back to as the panel does, when only the mode changed.
+TEST_P(Season1KeepScreenModes, TheQuestionNamesTheModeBefore)
+{
+    constexpr std::array<std::string_view, 3> Modes{"Ventana", "Sin bordes", "Pantalla completa"};
+    Gui::GuiModel model{std::string(KeepScreenModelName)};
+    const KeepScreen keep{model,
+                          {.before = {1920, 1080},
+                           .after = {1920, 1080},
+                           .beforeMode = GetParam(),
+                           .afterMode = (GetParam() + 1) % 3,
+                           .saved = {}},
+                          m_target,
+                          m_log};
+    const auto window = m_host->Open(KeepWindow, model);
+    ASSERT_TRUE(window.HasValue()) << window.Error();
+    const Gui::WindowId first = std::exchange(m_window, window.Value());
+
+    Draw();
+
+    EXPECT_TRUE(Drew(std::format("Vuelve a {} en 15 s.", Modes[static_cast<std::size_t>(GetParam())])));
+    m_host->Close(std::exchange(m_window, first));
 }
+
+INSTANTIATE_TEST_SUITE_P(Season1Options, Season1KeepScreenModes, ::testing::Values(0, 1, 2));
 
 // WritesThePictures leaves its PNG files in the folder this names, made when missing; without it the test is skipped.
 // The others are optional: a folder with the game's captures to draw the windows over (juego-75.png, juego-100.png,
@@ -1213,6 +1237,7 @@ protected:
                                          FullHd);
         ASSERT_TRUE(host.HasValue()) << host.Error();
         m_host = std::move(host).Value();
+        m_host->SetLanguage(MockupLanguage);
         m_panel.emplace(*m_model, view, view, m_sizes, FullHd, m_target, m_log);
         const auto window = m_host->Open(OptionsWindow, *m_model);
         ASSERT_TRUE(window.HasValue()) << window.Error();
@@ -1632,6 +1657,7 @@ std::vector<Render::Gl::Rgba8> DrawWindow(const Platform::Sdl::GlFunctions& gl, 
     EXPECT_TRUE(host.HasValue()) << (host.HasValue() ? "" : host.Error());
     if (!host.HasValue())
         return {};
+    host.Value()->SetLanguage(MockupLanguage);
     const auto window = host.Value()->Open(picture.window, model->model);
     EXPECT_TRUE(window.HasValue()) << (window.HasValue() ? "" : window.Error());
     if (!window.HasValue())

@@ -9,7 +9,7 @@
     <div class="zona-panel" mu-zone="panel" data-class-solo="!commander"></div>
     <div data-style-opacity="percent > 100 ? 1 : percent / 100">
         <div class="mapa-fondo"></div>
-        <div id="opacidad" mu-zone="opacidad">Opacidad<div class="nivel">{{percent}} %</div></div>
+        <div id="opacidad" mu-zone="opacidad">{{tr('Opacity')}}<div class="nivel">{{percent}} %</div></div>
         <div id="zoom" mu-zone="zoom">
             <div class="boton"></div>
             <div class="zoom-raya"></div>

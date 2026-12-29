@@ -25,10 +25,10 @@
         <div class="lugar" id="lugar-2"></div>
         <div class="lugar" id="lugar-3"></div>
         <div class="lugar" id="lugar-4"></div>
-        <div class="letra libre" id="libre-1" data-if="members.size < 2">Lugar libre</div>
-        <div class="letra libre" id="libre-2" data-if="members.size < 3">Lugar libre</div>
-        <div class="letra libre" id="libre-3" data-if="members.size < 4">Lugar libre</div>
-        <div class="letra libre" id="libre-4" data-if="members.size < 5">Lugar libre</div>
+        <div class="letra libre" id="libre-1" data-if="members.size < 2">{{tr('Free place')}}</div>
+        <div class="letra libre" id="libre-2" data-if="members.size < 3">{{tr('Free place')}}</div>
+        <div class="letra libre" id="libre-3" data-if="members.size < 4">{{tr('Free place')}}</div>
+        <div class="letra libre" id="libre-4" data-if="members.size < 5">{{tr('Free place')}}</div>
     </div>
     <!-- Each member: the name, the map with the cell and the life. The leader's place has a gold border. The items read
          `member` one element below their data-for. -->
@@ -36,7 +36,7 @@
         <div class="miembro" data-attr-kind="member.kind" data-style-top="(member.slot * 78 + 31) + 'dp'">
             <div class="lugar-borde" data-if="member.kind == 'lider'"></div>
             <div class="letra nombre">{{member.name}}</div>
-            <div class="letra rango" data-if="member.kind == 'lider'" data-class-solo="!member.kickShown">Líder</div>
+            <div class="letra rango" data-if="member.kind == 'lider'" data-class-solo="!member.kickShown">{{tr('Leader')}}</div>
             <div class="letra mapa">{{member.map}}</div>
             <div class="letra celda">{{member.cell}}</div>
             <div class="vida"></div>

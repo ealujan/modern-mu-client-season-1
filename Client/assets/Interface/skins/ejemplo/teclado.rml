@@ -33,11 +33,11 @@
     <!-- Off until every digit is typed: with fewer, the game does nothing. -->
     <div class="boton" id="aceptar" mu-zone="ok" data-class-falta="barWidth > 52 ? stars != '*******' : stars != '****'">
         <div class="boton-fondo" data-class-encima="okHovered"></div>
-        <div class="boton-nombre" data-class-encima="okHovered"><div>Aceptar</div></div>
+        <div class="boton-nombre" data-class-encima="okHovered"><div>{{tr('OK')}}</div></div>
     </div>
     <div class="boton" id="cancelar" mu-zone="cancel">
         <div class="boton-fondo" data-class-encima="cancelHovered"></div>
-        <div class="boton-nombre" data-class-encima="cancelHovered"><div>Cancelar</div></div>
+        <div class="boton-nombre" data-class-encima="cancelHovered"><div>{{tr('Cancel')}}</div></div>
     </div>
     <div id="borde"></div>
 </div>

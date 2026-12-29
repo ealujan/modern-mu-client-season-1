@@ -3,13 +3,13 @@
 #include "Core/ILogSink.h"
 #include "Core/Log.h"
 #include "support/RecordingSink.h"
-#include "support/TemporaryFolder.h"
 
 #include <gtest/gtest.h>
 
 #include <filesystem>
 #include <fstream>
 #include <ios>
+#include <iterator>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -20,29 +20,24 @@ using Client::Core::Log;
 using Client::Core::LogLevel;
 using Client::I18n::Catalog;
 using Client::Tests::RecordingSink;
-using Client::Tests::TemporaryFolder;
 
 class CatalogTest : public ::testing::Test
 {
 protected:
-    [[nodiscard]] Catalog Load(const std::filesystem::path& file)
+    [[nodiscard]] Catalog Read(std::string_view contents)
     {
-        auto loaded = Catalog::Load(file, m_log);
-        EXPECT_TRUE(loaded.HasValue()) << (loaded.HasValue() ? std::string() : loaded.Error());
-        return std::move(loaded).Value();
+        auto catalog = Catalog::Read(contents, "test.po", m_log);
+        EXPECT_TRUE(catalog.HasValue()) << (catalog.HasValue() ? std::string() : catalog.Error());
+        return std::move(catalog).Value();
     }
 
     [[nodiscard]] Catalog Vectors(std::string_view language)
     {
-        return Load(std::filesystem::path(MU_CLIENT_CHECKOUT_DIR) / "Client/tests/vectors/i18n" /
-                    (std::string(language) + ".po"));
-    }
-
-    [[nodiscard]] std::filesystem::path Written(std::string_view bytes) const
-    {
-        const std::filesystem::path file = m_folder.Path() / "test.po";
-        std::ofstream(file, std::ios::binary) << bytes;
-        return file;
+        const std::filesystem::path path = std::filesystem::path(MU_CLIENT_CHECKOUT_DIR) / "Client/tests/vectors/i18n" /
+                                           (std::string(language) + ".po");
+        std::ifstream file(path, std::ios::binary);
+        EXPECT_TRUE(file.is_open()) << path;
+        return Read(std::string(std::istreambuf_iterator<char>(file), std::istreambuf_iterator<char>()));
     }
 
     [[nodiscard]] bool Logged(std::string_view text) const
@@ -59,7 +54,6 @@ protected:
 
     RecordingSink m_sink;
     Log m_log{m_sink, LogLevel::Debug};
-    TemporaryFolder m_folder{"catalog"};
 };
 
 TEST_F(CatalogTest, TranslatesAnId)
@@ -135,6 +129,22 @@ TEST_F(CatalogTest, PrintfPlaceholdersInTheSameOrderAreKept)
     EXPECT_EQ(catalog.Translate("", "Kills: %d by %s"), "Muertes: %d por %s");
 }
 
+// The original's texts have many "% d" and "% s", by mistake: printf reads the space as a flag.
+TEST_F(CatalogTest, ASpaceBeforeAPrintfLetterIsTheSamePlaceholder)
+{
+    const Catalog catalog = Read("msgid \"Level % d of % s\"\nmsgstr \"Nivel %d de %s\"\n");
+
+    EXPECT_EQ(catalog.Translate("", "Level % d of % s"), "Nivel %d de %s");
+}
+
+TEST_F(CatalogTest, APercentAndASpaceBeforeAnotherLetterIsALonePercent)
+{
+    const Catalog catalog = Read("msgid \"10% off\"\nmsgstr \"10% menos\"\n\nmsgid \"5% up\"\nmsgstr \"%d menos\"\n");
+
+    EXPECT_EQ(catalog.Translate("", "10% off"), "10% menos");
+    EXPECT_EQ(catalog.Translate("", "5% up"), "5% up");
+}
+
 TEST_F(CatalogTest, ALonePercentForAnEscapedOneIsDropped)
 {
     const Catalog catalog = Vectors("es");
@@ -190,34 +200,26 @@ TEST_F(CatalogTest, AMissingPluralFollowsEnglish)
     EXPECT_EQ(catalog.TranslatePlural("", "door", "doors", 2), "doors");
 }
 
-TEST_F(CatalogTest, AFileWithABomAndCrlfLoads)
+TEST_F(CatalogTest, AFileWithABomAndCrlfIsRead)
 {
-    const Catalog catalog = Load(Written("\xEF\xBB\xBFmsgid \"\"\r\nmsgstr \"\"\r\n"
-                                         "\"Content-Type: text/plain; charset=UTF-8\\n\"\r\n\r\n"
-                                         "msgid \"Options\"\r\nmsgstr \"Opciones\"\r\n"));
+    const Catalog catalog = Read("\xEF\xBB\xBFmsgid \"\"\r\nmsgstr \"\"\r\n"
+                                 "\"Content-Type: text/plain; charset=UTF-8\\n\"\r\n\r\n"
+                                 "msgid \"Options\"\r\nmsgstr \"Opciones\"\r\n");
 
     EXPECT_EQ(catalog.Translate("", "Options"), "Opciones");
 }
 
 TEST_F(CatalogTest, AFileThatIsNotUtf8IsAnError)
 {
-    const auto loaded = Catalog::Load(Written("msgid \"Year\"\nmsgstr \"A\xF1o\"\n"), m_log);
+    const auto catalog = Catalog::Read("msgid \"Year\"\nmsgstr \"A\xF1o\"\n", "test.po", m_log);
 
-    ASSERT_FALSE(loaded.HasValue());
-    EXPECT_NE(loaded.Error().find("test.po"), std::string::npos) << loaded.Error();
+    ASSERT_FALSE(catalog.HasValue());
+    EXPECT_NE(catalog.Error().find("test.po"), std::string::npos) << catalog.Error();
 }
 
-TEST_F(CatalogTest, AMissingFileIsAnError)
+TEST_F(CatalogTest, ABrokenEntryIsLoggedAndTheRestIsRead)
 {
-    const auto loaded = Catalog::Load(m_folder.Path() / "none.po", m_log);
-
-    ASSERT_FALSE(loaded.HasValue());
-    EXPECT_NE(loaded.Error().find("none.po"), std::string::npos) << loaded.Error();
-}
-
-TEST_F(CatalogTest, ABrokenEntryIsLoggedAndTheRestLoads)
-{
-    const Catalog catalog = Load(Written("msgid \"A\"\nmsgstr oops\n\nmsgid \"B\"\nmsgstr \"b\"\n"));
+    const Catalog catalog = Read("msgid \"A\"\nmsgstr oops\n\nmsgid \"B\"\nmsgstr \"b\"\n");
 
     EXPECT_EQ(catalog.Translate("", "B"), "b");
     EXPECT_TRUE(Logged("test.po:2"));

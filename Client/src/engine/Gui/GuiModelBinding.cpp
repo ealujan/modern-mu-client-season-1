@@ -1,6 +1,7 @@
 #include "Gui/GuiModelBinding.h"
 
 #include "Gui/GuiModel.h"
+#include "Gui/GuiWords.h"
 
 #include <RmlUi/Config/Config.h>
 #include <RmlUi/Core/Context.h>
@@ -12,6 +13,7 @@
 #include <RmlUi/Core/Variant.h>
 
 #include <algorithm>
+#include <cstddef>
 #include <format>
 #include <limits>
 #include <memory>
@@ -154,13 +156,28 @@ private:
     std::string m_joinedNames;
     Rml::VariableDefinition& m_value;
 };
+// `tr('Back to {0}', name)`: the word, then what goes in its marks, as a sum of texts would write it.
+Rml::Variant Translated(const GuiWords& words, const Rml::VariantList& arguments)
+{
+    if (arguments.empty())
+    {
+        Rml::Log::Message(Rml::Log::LT_WARNING, "tr() has no word.");
+        return {};
+    }
+    std::vector<std::string> texts;
+    for (std::size_t at = 1; at < arguments.size(); ++at)
+    {
+        texts.push_back(arguments[at].Get<Rml::String>());
+    }
+    return Rml::Variant(words.Translate(arguments[0].Get<Rml::String>(), texts));
+}
 } // namespace
 
 GuiModelBinding::GuiModelBinding() : m_value(std::make_unique<ValueDefinition>()) {}
 
 GuiModelBinding::~GuiModelBinding() = default;
 
-Rml::DataModelHandle GuiModelBinding::Bind(Rml::Context& context, GuiModel& model)
+Rml::DataModelHandle GuiModelBinding::Bind(Rml::Context& context, GuiModel& model, const GuiWords& words)
 {
     Rml::DataModelConstructor constructor = context.CreateDataModel(model.Name());
     if (!constructor)
@@ -168,6 +185,8 @@ Rml::DataModelHandle GuiModelBinding::Bind(Rml::Context& context, GuiModel& mode
         return {};
     }
     constructor.RegisterArray<std::vector<std::string>>();
+    constructor.RegisterTransformFunc("tr", [&words](const Rml::VariantList& arguments)
+                                      { return Translated(words, arguments); });
     for (const GuiBinding& binding : model.Bindings())
     {
         BindField(constructor, binding);

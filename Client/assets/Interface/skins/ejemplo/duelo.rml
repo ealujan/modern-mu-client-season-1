@@ -14,11 +14,11 @@
     <div class="renglones" id="pregunta"><div><p>{{requestLine0}}</p><p class="segunda">{{requestLine1}}</p></div></div>
     <div class="boton si">
         <div class="boton-fondo" data-class-encima="yesHovered"></div>
-        <div class="boton-nombre" data-class-encima="yesHovered"><div>Aceptar</div></div>
+        <div class="boton-nombre" data-class-encima="yesHovered"><div>{{tr('Accept')}}</div></div>
     </div>
     <div class="boton no">
         <div class="boton-fondo" data-class-encima="noHovered"></div>
-        <div class="boton-nombre" data-class-encima="noHovered"><div>Cancelar</div></div>
+        <div class="boton-nombre" data-class-encima="noHovered"><div>{{tr('Cancel')}}</div></div>
     </div>
 </div>
 <!-- Where the game clicks, always: the box and the two buttons. -->

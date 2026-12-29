@@ -39,7 +39,7 @@
             <div class="dentro">
                 <div class="boton" data-class-sin-objeto="button.noItem" data-attr-state="button.state"
                      data-style-width="button.width + 'dp'" data-style-height="button.height + 'dp'">
-                    <div class="nombre" data-class-sin-objeto-nombre="button.noItem"><p>{{button.art == 'suerte' ? button.label : (button.art == 'aceptar' ? 'Aceptar' : 'Cancelar')}}</p></div>
+                    <div class="nombre" data-class-sin-objeto-nombre="button.noItem"><p>{{button.art == 'suerte' ? button.label : (button.art == 'aceptar' ? tr('OK') : tr('Cancel'))}}</p></div>
                 </div>
                 <div class="zona" data-if="dialogKind != 'tienda'" mu-zone="boton" data-attr-mu-zone-index="button.zone"
                      data-style-width="button.width + 'dp'" data-style-height="button.height + 'dp'"></div>

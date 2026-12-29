@@ -18,7 +18,7 @@
         <div class="boton-luz abierto" data-if="keypadOpen"></div>
         <div class="boton-nombre" data-class-encima="lockHelpShown" data-class-prendido="keypadOpen">
             <img data-if="locked" src="baul-cerrado.png"/><img data-if="!locked" src="baul-abierto.png"/>
-            <div data-if="locked">Desbloquear</div><div data-if="!locked">Bloquear</div>
+            <div data-if="locked">{{tr('Unlock')}}</div><div data-if="!locked">{{tr('Lock')}}</div>
         </div>
     </div>
     <div class="renglones" id="tasa"><p>{{feeLabel}}</p></div>
@@ -32,11 +32,11 @@
     <!-- The zen: into the vault, out of it, and how much there is. -->
     <div class="boton" id="depositar" mu-zone="deposit">
         <div class="boton-fondo" data-class-encima="depositHelpShown" data-class-apretado="depositPressed"></div>
-        <div class="boton-nombre" data-class-encima="depositHelpShown"><img src="baul-depositar.png"/><div>Depositar zen</div></div>
+        <div class="boton-nombre" data-class-encima="depositHelpShown"><img src="baul-depositar.png"/><div>{{tr('Deposit Zen')}}</div></div>
     </div>
     <div class="boton" id="retirar" mu-zone="withdraw">
         <div class="boton-fondo" data-class-encima="withdrawHelpShown" data-class-apretado="withdrawPressed"></div>
-        <div class="boton-nombre" data-class-encima="withdrawHelpShown"><img src="baul-retirar.png"/><div>Retirar zen</div></div>
+        <div class="boton-nombre" data-class-encima="withdrawHelpShown"><img src="baul-retirar.png"/><div>{{tr('Withdraw Zen')}}</div></div>
     </div>
     <div class="corte" id="pie-raya"></div>
     <img class="moneda" src="inventario-moneda.png"/>

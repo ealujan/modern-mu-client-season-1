@@ -25,10 +25,10 @@
     <!-- The price of the item under the mouse. What is said in its place, and in the foot, are the skin's words: the game
          does not say how a price is seen, put or paid. -->
     <img class="moneda" src="inventario-moneda.png"/>
-    <div class="letra zen">Precio</div>
+    <div class="letra zen">{{tr('Price')}}</div>
     <div class="letra monto" data-if="priceShown && price != ''" data-attr-kind="priceKind">{{price}}</div>
-    <div class="letra monto falta" data-if="priceShown && price == ''">Sin precio</div>
-    <div class="letra" id="precio-pista" data-if="!priceShown">Pasá el mouse por un objeto</div>
+    <div class="letra monto falta" data-if="priceShown && price == ''">{{tr('No price')}}</div>
+    <div class="letra" id="precio-pista" data-if="!priceShown">{{tr('Hover over an item')}}</div>
     <!-- The game's warning and the lines of this shop. -->
     <div id="aviso">
         <p class="cuidado"><span data-style-color="'#ff7a66' + pulse">{{warning}}</span></p>
@@ -45,7 +45,7 @@
         <div class="boton-nombre" data-if="own" data-class-apagado="!open"><img src="cerrar.png"/><div>{{closeLabel}}</div></div>
     </div>
     <div class="corte" id="pie-raya"></div>
-    <div class="renglones" id="pie"><p data-if="own">Clic derecho en un objeto para ponerle precio.</p><p data-if="!own">Clic en un objeto para comprarlo.</p></div>
+    <div class="renglones" id="pie"><p data-if="own">{{tr('Right-click an item to price it.')}}</p><p data-if="!own">{{tr('Click an item to buy it.')}}</p></div>
     <div id="borde"></div>
 </div>
 </body>

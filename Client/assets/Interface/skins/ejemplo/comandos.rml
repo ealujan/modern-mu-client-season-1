@@ -28,8 +28,8 @@
     <div class="letra" id="elegido" data-if="cardShown" data-attr-kind="cardKind">{{chosenName}}</div>
     <div id="aviso" data-if="noticeShown"><p>{{notice}}</p></div>
     <!-- The skin's words: the game does not say how a command is used. -->
-    <div id="pedir" data-if="cardShown && cardKind == 'listo' && !noticeShown"><p>Clic derecho para mandarle el comando.</p></div>
-    <div id="indicacion" data-if="!cardShown && !noticeShown"><p>Elegí un comando y hacé clic derecho en el jugador.</p></div>
+    <div id="pedir" data-if="cardShown && cardKind == 'listo' && !noticeShown"><p>{{tr('Right-click to send the command.')}}</p></div>
+    <div id="indicacion" data-if="!cardShown && !noticeShown"><p>{{tr('Choose a command and right-click the player.')}}</p></div>
     <div id="borde"></div>
     <div id="ayuda-cerrar" data-if="closeHelpShown"><div class="ayuda">{{closeHelpText}}</div></div>
     <!-- Where the game takes the clicks. -->

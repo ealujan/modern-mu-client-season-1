@@ -174,6 +174,11 @@ public:
     // lacks or does not show, and for an unknown window.
     [[nodiscard]] std::optional<GuiBox> ZoneBox(WindowId window, std::string_view zone, int index = -1) const;
 
+    // The language of the documents' words (`tr`): a gettext catalog, "skins/<skin>/lang/<language>.po", and season1's
+    // for what that one lacks. "en", or a language that neither has: each word as it is written, as before the first
+    // call. Every open window is opened again (Reopen); one that does not load stays as it was, with a warning.
+    void SetLanguage(std::string_view language);
+
     // For the skin tools. Each open window's files, the last drawn first.
     [[nodiscard]] std::vector<GuiWindowFiles> OpenFiles() const;
     // The window's style sheets read again; its elements and their state (checked, scrolled, focused) stay. If RmlUi
