@@ -5,9 +5,9 @@ Piel de muestra: rediseña la barra de abajo (`barra.rcss`), las ventanas de ami
 (`misiones.rcss`) y de mascota (`mascota.rcss`), la del grupo (`grupo.rcss`), la de comandos (`comandos.rcss`) y las del
 gremio (`gremio.rcss`), los mensajes del juego (`mensajes.rcss` y `chat.rcss`), los textos sobre el mundo: los nombres,
 los globos y los carteles de tienda (`mundo.rcss`), los objetos del piso y las barras de vida (`etiquetas.rcss`), los
-diálogos (`dialogo.rcss`), las opciones (`opciones.rcss`) y el cursor del mouse (`cursor.rcss`). Los números de daño y
-las demás ventanas salen de season1. Las del personaje, de misiones y de mascota van juntas: en tu copia, dejalas o
-borralas las tres.
+diálogos (`dialogo.rcss`), las opciones (`opciones.rcss`), la lista de mapas (`mover.rcss`) y el cursor del mouse
+(`cursor.rcss`). Los números de daño y las demás ventanas salen de season1. Las del personaje, de misiones y de mascota
+van juntas: en tu copia, dejalas o borralas las tres.
 Para hacer la tuya, copiá esta carpeta con otro nombre (`mia`) y probala con `--skin mia`
 (o armá el juego con `-DMU_SKIN=mia`). La guía está en `Client/assets/Interface/README.md`.
 
@@ -69,6 +69,10 @@ abajo sin pisar nada. "Aceptar" y "Cancelar" son palabras de la piel, porque en 
 Las opciones (`opciones.rml`) y la pregunta que sale al cambiar la pantalla (`mantener.rml`) comparten `opciones.rcss`.
 Estos dos documentos toman el mouse ellos mismos, sin zonas: un control responde donde está dibujado. Las perillas y los
 interruptores salen de `export-menu.js`.
+
+La lista de mapas (`mover.rml`) tiene un renglón por mapa. El ancho y el alto de la ventana y el alto de un renglón los
+da el juego y cambian con la pantalla, así que las columnas y el botón se miden con ellos. Un mapa al que el héroe no
+puede ir sale apagado, con lo que le falta en rojo.
 
 Los mensajes del juego y la entrada del chat son cinco archivos. Los cuatro primeros comparten `mensajes.rcss`, y el
 registro y la entrada, además, `chat.rcss`:

@@ -10,12 +10,12 @@ dice cómo se ve y dónde va (parecido a CSS). Los lee RmlUi, la librería de in
 ## Tu piel
 
 Copiá `skins/ejemplo` a `skins/<nombre>`, con un nombre en minúsculas y sin espacios. Acá usamos `mia`. El ejemplo
-rediseña veintiuna familias: la barra de abajo, las ventanas de amigos, la del personaje, la de misiones, la de mascota,
+rediseña veintidós familias: la barra de abajo, las ventanas de amigos, la del personaje, la de misiones, la de mascota,
 el inventario, la del grupo, la de comandos, las del gremio, los mensajes con los avisos del centro, el texto que corre
 sobre la barra, el registro del chat, los nombres y los globos sobre las cabezas, los carteles de tienda, los textos
 sobre el mundo, los diálogos, el que se abre sobre los paneles, las opciones, la pregunta que sale al cambiar la
-pantalla y el cursor del mouse. La que no quieras cambiar, borrala entera de tu copia (la tabla de [más
-abajo](#qué-archivo-es-cada-ventana) dice qué archivos son) y sale de season1. Las del personaje, de misiones y de
+pantalla, la lista de mapas y el cursor del mouse. La que no quieras cambiar, borrala entera de tu copia (la tabla de
+[más abajo](#qué-archivo-es-cada-ventana) dice qué archivos son) y sale de season1. Las del personaje, de misiones y de
 mascota van juntas: dejalas o borralas las tres, porque los botones de las dos últimas están donde la del ejemplo les
 deja lugar. Los mensajes con los avisos del centro, el registro del chat y el renglón donde se escribe comparten
 `mensajes.rcss`; el registro y el renglón, además, `chat.rcss`, y los globos y los carteles, `mundo.rcss`: dejá cada
