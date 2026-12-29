@@ -1,34 +1,18 @@
 <template name="piezas-mezcla" content="contenido">
 <head></head>
 <body>
-    <!-- The mixes' pieces: the document gives the list to show with `data-alias-pieces`. A button is a place whose
-         `dentro` holds its art, its zones and its name, lower than the game's; without art, a piece is a text at its own
-         place, but for the chaos box's notes, which are the document's. -->
+    <!-- The mixes' buttons: the document gives the list to show with `data-alias-pieces`. A button's `dentro` holds its
+         art, its name and its zones, in the place that dialogo.rcss gives to its zone (`zona`) and index (`indice`). -->
     <div data-for="piece : pieces">
-        <div class="sitio" data-attr-zona="piece.zone" data-attr-indice="piece.zoneIndex"
-             data-style-left="piece.x + 'dp'" data-style-top="piece.y + 'dp'">
-            <div class="dentro" data-class-alto="piece.art != '' && piece.height > 30">
-                <div data-if="piece.art != ''">
-                    <div class="pieza-luz" data-if="piece.state == 'elegido'" data-style-width="(piece.width - 0 + 10) + 'dp'"
-                         data-style-height="((piece.height > 30 ? 26 : piece.height - 0) + 10) + 'dp'"></div>
-                    <div class="boton" data-attr-state="piece.state" data-style-width="piece.width + 'dp'"
-                         data-style-height="(piece.height > 30 ? 26 : piece.height - 0) + 'dp'">
-                        <div class="nombre"><p>{{piece.text}}</p></div>
-                    </div>
-                </div>
-                <div class="zona" data-if="piece.zone != ''" data-attr-mu-zone="piece.zone"
-                     data-attr-mu-zone-index="piece.zoneIndex" data-style-left="piece.zoneX + 'dp'"
-                     data-style-width="piece.zoneWidth + 'dp'" data-style-height="(piece.height > 30 ? 26 : piece.height - 0) + 'dp'"></div>
-                <div class="zona" data-if="piece.press != ''" data-attr-mu-zone="piece.press"
-                     data-attr-mu-zone-index="piece.zoneIndex" data-style-width="piece.width + 'dp'"
-                     data-style-height="(piece.height > 30 ? 26 : piece.height - 0) + 'dp'"></div>
-                <div data-if="piece.art == '' && piece.text != '' && (piece.centered || dialogKind != 'modo-mezcla')" data-style-left="piece.textX + 'dp'"
-                     data-style-top="piece.textY + 'dp'">
-                    <div class="pieza-texto" data-class-al-medio="piece.centered"
-                         data-class-a-la-izquierda="!piece.centered" data-attr-ink="piece.ink"
-                         data-attr-font="piece.font">{{piece.text}}</div>
-                </div>
+        <div class="dentro" data-if="piece.art != ''" data-attr-zona="piece.zone" data-attr-indice="piece.zoneIndex">
+            <div class="pieza-luz" data-if="piece.state == 'elegido'"></div>
+            <div class="boton" data-attr-state="piece.state">
+                <div class="nombre"><p>{{piece.text}}</p></div>
             </div>
+            <div class="zona" data-if="piece.zone != ''" data-attr-mu-zone="piece.zone"
+                 data-attr-mu-zone-index="piece.zoneIndex"></div>
+            <div class="zona" data-if="piece.press != ''" data-attr-mu-zone="piece.press"
+                 data-attr-mu-zone-index="piece.zoneIndex"></div>
         </div>
     </div>
     <div id="contenido"></div>
