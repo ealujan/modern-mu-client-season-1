@@ -108,18 +108,30 @@ private:
                                    [](char letter) { return std::isalpha(static_cast<unsigned char>(letter)) != 0; });
     }
 
+    // How long the tag or the comment that `document` starts with is. A tag's attributes may have a `>`.
+    [[nodiscard]] static std::size_t LengthOfTheTag(std::string_view document)
+    {
+        if (document.starts_with("<!--"))
+            return document.find('>', document.find("-->")) + 1;
+        bool isQuoted = false;
+        for (std::size_t at = 0; at < document.size(); ++at)
+        {
+            isQuoted = isQuoted != (document[at] == '"');
+            if (document[at] == '>' && !isQuoted)
+                return at + 1;
+        }
+        return document.size();
+    }
+
     [[nodiscard]] static std::string WithLongerWords(std::string_view document)
     {
         std::string longer;
         while (!document.empty())
         {
-            const std::string_view closing = document.starts_with("<!--") ? "-->" : ">";
-            const std::size_t end = document.starts_with('<') ? document.find(closing) : std::string_view::npos;
-            const std::size_t length =
-                end != std::string_view::npos ? end + closing.size() : std::min(document.find('<'), document.size());
-            const std::string_view piece = document.substr(0, length);
-            longer += !document.starts_with('<') && IsWords(piece) ? Longer(std::string(piece)) : std::string(piece);
-            document.remove_prefix(length);
+            const bool isATag = document.starts_with('<');
+            const std::string_view piece = document.substr(0, isATag ? LengthOfTheTag(document) : document.find('<'));
+            longer += !isATag && IsWords(piece) ? Longer(std::string(piece)) : std::string(piece);
+            document.remove_prefix(piece.size());
         }
         return longer;
     }
