@@ -125,8 +125,8 @@ is `PARENT_AFTER_CHILD`. The skill has the rules in full.
 | `mutools emote add <data> <N> --trigger <word>... [--elf-action N] [--keys-per-step K] [--once] [--replace]` | A new emote in `Data/MuRet/Emotes.txt`: action N of `player/Player.bmd`, played when the chat has a trigger |
 | `mutools emote list <data>` | The new emotes, with a warning for each trigger one of the original's takes |
 | `mutools emote remove <data> <N>` | Take action N's emote out; the action stays in `Player.bmd` |
-| `mutools text export-pot <Text.bmd> --out <file.pot>` | The texts as a gettext template ([translations](#translations)) |
-| `mutools text make-po <file.pot> <json> --language <es\|en> --out <file.po>` | A language's `.po` from `{"<number>": "text"}` |
+| `mutools text export-pot <Text.bmd> [<Dialog.bmd>] [<slide.bmd>] --out <file.pot>` | Their texts as one gettext template ([translations](#translations)) |
+| `mutools text make-po <file.pot> <json> --language <es\|en> --out <file.po>` | A language's `.po` from `{"<msgctxt>": "text"}` |
 | `mutools text check-po <file.po> [--pot <file.pot>]` | The rules of `make-po` over a finished `.po` |
 | `mutools skin export-pot <skin> --out <file.pot>` | The words of a skin's documents as a gettext template ([a skin's words](#a-skins-words)) |
 | `mutools skin check <skin>` | A skin's words against its translations |
@@ -257,14 +257,28 @@ A model's view follows the file. This is its shape, with each list cut to one it
 
 ## Translations
 
-`Client/assets/Interface/lang/game.pot` is `Local/Text.bmd` as a gettext template, one entry per non-empty text:
-`msgctxt "text:<number>"`, `msgid` the text in UTF-8, `c-format` where it has printf marks, no date, so the same table
-gives the same bytes. A text's two characters `\n` and a real line end stay different (`\\n` and `\n` in the file). A
-write leaves a lock file in its folder, so make the files elsewhere and copy them; a test compares the committed
-template with a fresh export:
+`Client/assets/Interface/lang/game.pot` holds the texts of `Local/Text.bmd`, `Local/Dialog.bmd` and `Local/slide.bmd`
+as one gettext template. The `msgctxt` is the place where the client looks a text up, with every number from 0:
+
+| `msgctxt` | It is | In the table |
+| --- | --- | --- |
+| `text:<n>` | a text | `Text.bmd`, `/texts/<n>` |
+| `dialog:<n>` | what an NPC says | `Dialog.bmd`, `/records/<n>/text` |
+| `dialog:<n>:answer:<k>` | one of the player's answers | `Dialog.bmd`, `/records/<n>/answers/<k>` |
+| `slide:<group>:<k>` | a banner that crosses the screen, by group of levels | `slide.bmd`, `/records/0/groups/<group>/texts/<k>` |
+
+Only what the client shows has an entry: no empty text, and no answer or banner from the record's `answer_count` or the
+group's `count` on. The `msgid` is the whole text in UTF-8, up to its first 0, with `c-format` where it has printf
+marks. The file has no date, so the same tables give the same bytes. A dialog's box has 7 rows of 37 letters, and an
+answer one row with its number: 34 letters at most.
+
+A text's two characters `\n` and a real line end stay different (`\\n` and `\n` in the file). A write leaves a lock
+file in its folder, so make the files elsewhere and copy them; a test compares the committed template with a fresh
+export:
 
 ```bash
-mutools text export-pot Client/assets/Data/Local/Text.bmd --out /tmp/game.pot
+LOCAL=Client/assets/Data/Local
+mutools text export-pot $LOCAL/Text.bmd $LOCAL/Dialog.bmd $LOCAL/slide.bmd --out /tmp/game.pot
 mutools text make-po /tmp/game.pot en.json --language en --out /tmp/en.po
 cp /tmp/game.pot /tmp/en.po Client/assets/Interface/lang/
 mutools text check-po Client/assets/Interface/lang/en.po --pot Client/assets/Interface/lang/game.pot
@@ -276,7 +290,7 @@ same when `sprintf` takes the same argument for both: flags, widths and precisio
 a loose percent (`150% attack`), which findings show as `%?`: where the msgid has a conversion the text goes through
 `sprintf`, so the translation has it in the same place among the marks; where it has none, loose percents do not count.
 The client's `I18n::Catalog` drops a translation by the same rule. `make-po` refuses the whole file (`INVALID_VALUE`, or
-`POINTER_NOT_FOUND` for a number with no entry) and names each text. `check-po` reports `PO_PRINTF_MISMATCH`,
+`POINTER_NOT_FOUND` for a `msgctxt` with no entry) and names each text. `check-po` reports `PO_PRINTF_MISMATCH`,
 `PO_NEWLINE_MISMATCH`, `PO_BAD_CONTEXT`, `PO_DUPLICATE` and, with `--pot`, `PO_NOT_IN_TEMPLATE`, and exits 1. An empty
 translation is not an error: both commands count it in `missing`, and `check-po` counts a `fuzzy` entry there too, as
 the client does not use it.

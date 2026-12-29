@@ -208,8 +208,8 @@ reports none of those, and `TEXTURE_ELSEWHERE` is only for a name you write.
 | Take out the last action | `action remove FILE N --limit 1` | `actions`: how many are left |
 | Take a model to Blender | `gltf export FILE --output M.glb` | `joints`, `meshes`, `animations`, `untextured`, `size` |
 | Bring an animation back from Blender | `gltf import FILE M.glb --animation NAME --limit 1` | `animation`, `keys`, `action`, `changed` |
-| Text.bmd as a gettext template | `text export-pot FILE --out OUT.pot` | `entries`, `warnings` |
-| A language's `.po` from `{"<number>": "text"}` | `text make-po OUT.pot T.json --language es --out es.po` | `translated`, `missing`; refusals name each text |
+| Text.bmd, Dialog.bmd and slide.bmd as one gettext template | `text export-pot FILE... --out OUT.pot` | `entries`, `warnings` |
+| A language's `.po` from `{"<msgctxt>": "text"}` | `text make-po OUT.pot T.json --language es --out es.po` | `translated`, `missing`; refusals name each text |
 | Check a `.po` edited by hand | `text check-po es.po --pot OUT.pot` | `findings` (exit 1), `missing` |
 | A skin's words (`tr('...')` in its `.rml`) as a template | `skin export-pot SKIN_FOLDER --out OUT.pot` | `words` |
 | Check a skin's words and its `lang/*.po` | `skin check SKIN_FOLDER` | `findings` (exit 1), `languages` |
@@ -380,14 +380,16 @@ mutools set $WORK/Local/Text.bmd /texts/100 Zen!
 mutools diff $REF/Local/Text.bmd $WORK/Local/Text.bmd   # exit 1
 ```
 
-Translate the game into another language without touching `Text.bmd`: export the template, write `{"<number>": "text"}`
-and join them with `make-po` (`Client/assets/Interface/lang` holds the committed ones). Keep each text's printf marks in
-the same order, its loose percents and its number of literal `\n`. Write `%d` where the text says `% d`, with a space of
-your own before it.
+Translate the game into another language without touching its tables: export the template of the three that hold what the
+player reads, write `{"<msgctxt>": "text"}` and join them with `make-po` (`Client/assets/Interface/lang` holds the
+committed ones). The `msgctxt` is `text:<n>`, `dialog:<n>`, `dialog:<n>:answer:<k>` or `slide:<group>:<k>`, the numbers
+of the pointers `/texts/<n>`, `/records/<n>/text`, `/records/<n>/answers/<k>` and `/records/0/groups/<group>/texts/<k>`.
+Keep each text's printf marks in the same order, its loose percents and its number of literal `\n`. Write `%d` where the
+text says `% d`, with a space of your own before it. A dialog has room for 7 rows of 37 letters, and an answer for 34.
 
 <!-- recipe: export-a-template -->
 ```bash
-mutools text export-pot $REF/Local/Text.bmd --out $TMP/game.pot
+mutools text export-pot $REF/Local/Text.bmd $REF/Local/Dialog.bmd $REF/Local/slide.bmd --out $TMP/game.pot
 mutools text check-po $TMP/game.pot --pot $TMP/game.pot
 ```
 
