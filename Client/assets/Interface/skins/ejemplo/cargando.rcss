@@ -1,6 +1,6 @@
 /*
  * The example skin's loading screens: cargando.rml and cargando-mundo.rml. One dp is a reference unit of the center
- * canvas, 640 x 480. The documents take no input.
+ * canvas, 640 x 480: at 1920 x 1080, 2.25 pixels. The documents take no input.
  */
 @font-face {
     font-family: "BarraEjemplo";
@@ -14,7 +14,7 @@ body {
     pointer-events: none;
     font-family: BarraEjemplo;
     font-weight: bold;
-    color: #f0d38a;
+    color: #d9b062;
 }
 
 div, img, mu-img {
@@ -22,11 +22,16 @@ div, img, mu-img {
     display: block;
 }
 
-#cargando-palabra { left: 120dp; top: 216dp; width: 400dp; height: 20dp; line-height: 20dp; font-size: 13dp; text-align: center; }
-/* The bar's well, a border around where it grows. */
-#cargando-barra { box-sizing: border-box; left: 170dp; top: 244dp; width: 300dp; height: 6dp; background-color: #0b0c0f; border: 1dp #2d2e33; border-radius: 2dp; }
-#cargando-llena { left: 171dp; top: 245dp; height: 4dp; }
+/* The ground, on the stretched canvas: 640 x 480 is the whole window there. */
+#cargando-fondo { left: 0dp; top: 0dp; width: 640dp; height: 480dp; }
+/* The login's logo, twice as wide as high, and its halo, whose letters are smaller in their picture. */
+#cargando-logo { left: 224dp; top: 158dp; width: 192dp; height: 96dp; }
+#cargando-halo { left: 214dp; top: 148dp; width: 215dp; height: 116dp; }
+/* The bar's well, a border around where it grows: two fifths of a 16:9 screen, and six pixels at 1080. */
+#cargando-barra { box-sizing: border-box; left: 149dp; top: 272dp; width: 342dp; height: 4.67dp; background-color: #060708; border: 1dp #4a3f24; border-radius: 1.5dp; }
+#cargando-llena { left: 150dp; top: 273dp; height: 2.67dp; }
 /* The gold line, which goes to nothing at both ends. */
-.cargando-raya { top: 246dp; width: 100dp; height: 1.5dp; }
-.cargando-raya.izquierda { left: 220dp; decorator: horizontal-gradient(#d9b06200 #d9b062ff); }
+.cargando-raya { top: 273.5dp; width: 171dp; height: 1.34dp; }
+.cargando-raya.izquierda { left: 149dp; decorator: horizontal-gradient(#d9b06200 #d9b062ff); }
 .cargando-raya.derecha { left: 320dp; decorator: horizontal-gradient(#d9b062ff #d9b06200); }
+#cargando-palabra { left: 120dp; top: 286dp; width: 400dp; height: 14dp; line-height: 14dp; font-size: 9dp; text-align: center; }

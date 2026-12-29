@@ -93,8 +93,11 @@ personaje (`globos-seleccion.rml`) y la creación (`crear.rml`, sobre el 3D de l
 - El logo de la escena y las ilustraciones de los créditos son los del juego.
 
 Las pantallas de carga (`cargando.rml`, al abrir el juego, y `cargando-mundo.rml`, al entrar al mundo) comparten
-`cargando.rcss`: un fondo oscuro que tapa la pantalla entera, y en la primera la barra, porque de la segunda el juego no
-dice cuánto falta.
+`cargando.rcss`: un fondo oscuro con una luz en el medio (`carga-fondo.png`), que tapa la pantalla entera, el logo del
+juego y, en la primera, la barra, porque de la segunda el juego no dice cuánto falta. El logo no es un PNG de la piel: son
+los dos dibujos con que el juego arma el del login (`Data/Logo/logo.jpg` y su halo, `logo2.jpg`). Van sobre negro, así que
+se suman al fondo (`mode="additive"`), y el halo tiñe de oro la letra: con otro `tint` cambia cuánto. El fondo sale de
+`python docs/superpowers/mockups/skin-ejemplo/carga.py <tu piel>` (Pillow y numpy).
 
 Los mensajes del juego y la entrada del chat son cinco archivos. Los cuatro primeros comparten `mensajes.rcss`, y el
 registro y la entrada, además, `chat.rcss`:

@@ -514,6 +514,13 @@ inline constexpr std::array<Data::Textures::TextureSetEntry, 2> SandTextureSet{{
     {"Object9\\sand02.jpg", 0x5c3, TextureSetsDetail::LinearRepeat},
 }};
 
+// The login's logo and its halo, which its model loads (FrontEnd/LoginModels.h, 0x60d5f0) and no set: what a document
+// that draws them in 2D needs to know of them.
+inline constexpr std::array<Data::Textures::TextureSetEntry, 2> LoginLogoTextureSet{{
+    {"Logo\\logo.jpg", 0x455, TextureSetsDetail::LinearRepeat},
+    {"Logo\\logo2.jpg", 0x457, TextureSetsDetail::LinearRepeat},
+}};
+
 // The six of 0x622e40, the loading scene: with filter, and only the bar (0x723) repeated. It releases them with
 // 0x63c150 before moving to the login.
 inline constexpr std::array<Data::Textures::TextureSetEntry, 6> LoadingTextureSet{{
