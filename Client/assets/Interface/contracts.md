@@ -61,6 +61,7 @@ Actions:
 | `experienceShown` | bool |
 | `experienceFraction` | exact float |
 | `experiencePhase` | int |
+| `level` | int |
 | `experienceHelpShown` | bool |
 | `experienceHelpText` | string |
 | `agHeight` | int |
@@ -122,6 +123,20 @@ Actions:
 | `quickSlotCount0` | int |
 | `quickSlotCount1` | int |
 | `quickSlotCount2` | int |
+| `levelUp` | bool |
+| `experiencePartDone` | int |
+| `lifeFill` | exact float |
+| `lifeTrail` | exact float |
+| `lifeShown` | int |
+| `lifeRecovered` | bool |
+| `manaFill` | exact float |
+| `manaTrail` | exact float |
+| `manaShown` | int |
+| `manaRecovered` | bool |
+| `agFill` | exact float |
+| `agTrail` | exact float |
+| `agShown` | int |
+| `agRecovered` | bool |
 
 Zones:
 
@@ -148,6 +163,15 @@ Notes:
   edge with none. In the bar's units: they follow the screen and the interface's size, and the chat's place, at
   the left edge with two windows open. With the chat out of its window, the edges are where the window opens. The
   game gives the four with the skills' list open, for a document that finds the list a place of its own.
+- `levelUp` is true for 3.2 seconds from the moment the hero goes up a level, and `experiencePartDone` is,
+  for 0.8 seconds, the part of the level that has just been completed, of 0 to 9; else -1. To enter the
+  world is neither, and a level more while `levelUp` is true does not start it again. They are there to
+  start an animation.
+- `lifeValue` jumps from a value to the next; `lifeFill`, of 0 to 1, slides: down in 0.16 seconds, up in
+  0.35, and in 0.6 when the rise is a twentieth of the maximum or more. `lifeShown` is the number that goes
+  with it. `lifeTrail` is `lifeFill` plus what was just lost, which stays 0.4 seconds and falls in 0.55.
+  `lifeRecovered` is true for 1.35 seconds from one of those big rises. On entering the world, after a map
+  loads and with another maximum the four are settled on the value. The mana's and the AG's do the same.
 
 ## inventory
 

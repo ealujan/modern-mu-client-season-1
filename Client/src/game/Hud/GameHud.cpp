@@ -923,6 +923,8 @@ Core::Expected<void, std::string> FillTheExperience(Frame& frame, BarView& bar)
     const auto own = OwnAccess(frame);
     const Kernel::OwnCharacterRecord& record = frame.own;
     bar.experienceShown = record.level != 0;
+    bar.level = record.level;
+    bar.clock = frame.context.tickCount;
     if (bar.experienceShown)
     {
         const float fill = TheExperienceFill(record);

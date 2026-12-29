@@ -8,6 +8,8 @@
 #include "Gui/ViewFields.h"
 #include "Gui/ZoneBoxes.h"
 #include "Hud/BarView.h"
+#include "Hud/ExperienceNews.h"
+#include "Hud/GaugeMotion.h"
 #include "Kernel/WindowLayouts.h"
 #include "Render/CanvasTransform.h"
 #include "Render/GuiDrawList.h"
@@ -33,6 +35,8 @@ using Hud::BarLayer;
 using Hud::BarOrb;
 using Hud::BarSkill;
 using Hud::BarView;
+using Hud::ExperienceNews;
+using Hud::GaugeMotion;
 
 // The places the game asks about (bar Task 5's table): the HUD buttons' clicks, the helps' rectangles that differ
 // from them, the skill bar's button and its list, the raven's orders and the quick slots.
@@ -69,6 +73,18 @@ struct SkillNames
     std::string_view column;
     std::string_view row;
 };
+
+struct MotionNames
+{
+    std::string_view fill;
+    std::string_view trail;
+    std::string_view shown;
+    std::string_view recovered;
+};
+
+constexpr MotionNames LifeMotionNames{"lifeFill", "lifeTrail", "lifeShown", "lifeRecovered"};
+constexpr MotionNames ManaMotionNames{"manaFill", "manaTrail", "manaShown", "manaRecovered"};
+constexpr MotionNames AgMotionNames{"agFill", "agTrail", "agShown", "agRecovered"};
 
 constexpr std::size_t QuickSlots = std::tuple_size_v<decltype(BarView::quickSlotCounts)>;
 constexpr OrbNames LifeNames{"lifeValue", "lifeMaximum", "lifeMissing", {"lifeHelpShown", "lifeHelpText"}};
@@ -133,11 +149,28 @@ template <typename Visit> void EachMedidoresField(BarView& shown, const BarView&
     visit("experienceShown", shown.experienceShown, view.experienceShown);
     visit("experienceFraction", shown.experienceFraction, view.experienceFraction);
     visit("experiencePhase", shown.experiencePhase, view.experiencePhase);
+    visit("level", shown.level, view.level);
     EachHelpField({"experienceHelpShown", "experienceHelpText"}, shown.experienceHelp, view.experienceHelp, visit);
     visit("agHeight", shown.agHeight, view.agHeight);
     visit("ag", shown.ag, view.ag);
     visit("agMaximum", shown.agMaximum, view.agMaximum);
     EachHelpField({"agHelpShown", "agHelpText"}, shown.agHelp, view.agHelp, visit);
+}
+
+// What the bar has just seen happen to what 23 shows.
+template <typename Visit> void EachNewsField(ExperienceNews& shown, const ExperienceNews& news, Visit& visit)
+{
+    visit("levelUp", shown.levelUp, news.levelUp);
+    visit("experiencePartDone", shown.partDone, news.partDone);
+}
+
+template <typename Visit>
+void EachMotionField(const MotionNames& names, GaugeMotion& shown, const GaugeMotion& motion, Visit& visit)
+{
+    visit(names.fill, shown.fill, motion.fill);
+    visit(names.trail, shown.trail, motion.trail);
+    visit(names.shown, shown.shown, motion.shown);
+    visit(names.recovered, shown.recovered, motion.recovered);
 }
 
 // 29 up to the friends' icons.
@@ -218,6 +251,10 @@ BarModel::BarModel()
     const SkillRecords ravens{.shown = m_shown.ravenOrders, .records = m_ravenOrders, .each = {}};
     for (const BarLayer layer : Layers)
         EachField(layer, m_shown, m_shown, list, ravens, bind);
+    EachNewsField(m_shownNews, m_shownNews, bind);
+    EachMotionField(LifeMotionNames, m_shownLife, m_shownLife, bind);
+    EachMotionField(ManaMotionNames, m_shownMana, m_shownMana, bind);
+    EachMotionField(AgMotionNames, m_shownAg, m_shownAg, bind);
     for (const std::string_view zone : BarZones)
         m_model.Zone(std::string(zone));
 }
@@ -233,6 +270,18 @@ void BarModel::Fill(BarLayer layer, const BarView& view)
     const SkillRecords list{.shown = m_shown.skillList, .records = m_skillList, .each = {}};
     const SkillRecords ravens{.shown = m_shown.ravenOrders, .records = m_ravenOrders, .each = {}};
     EachField(layer, m_shown, view, list, ravens, fill);
+    if (layer == BarLayer::Medidores)
+    {
+        EachNewsField(m_shownNews, m_experience.Look(view.level, view.experiencePhase, view.clock), fill);
+        EachMotionField(AgMotionNames, m_shownAg, m_ag.Look(view.ag, view.agMaximum, view.clock), fill);
+    }
+    if (layer == BarLayer::Barra)
+    {
+        EachMotionField(LifeMotionNames, m_shownLife, m_life.Look(view.life.value, view.life.maximum, view.clock),
+                        fill);
+        EachMotionField(ManaMotionNames, m_shownMana, m_mana.Look(view.mana.value, view.mana.maximum, view.clock),
+                        fill);
+    }
 }
 
 Core::Expected<std::unique_ptr<BarWindows>, std::string> BarWindows::Open(Gui::GuiHost& host)
