@@ -1997,10 +1997,11 @@ Core::Expected<void, std::string> StepTheSkillBar(const Ui::GameUiContext& conte
     // 0x5a066c..0x5a06f9: the bar's button.
     if (InBarZone(states.bar, BarZone::Skill))
     {
-        ui.skillTooltipX = 0x140;
+        const SkillAnchor anchor = AnchorOf(states.bar, BarZone::Skill, -1, {.x = 0x140, .y = 0x1bc});
+        ui.skillTooltipX = anchor.x;
         ui.tooltipCanvas = context.canvas.canvas;
         ui.skillTooltip = context.world.Hero().skillIndex;
-        ui.skillTooltipY = 0x1bc;
+        ui.skillTooltipY = anchor.y;
         ui.mouseOnUi = 1;
         context.world.Mouse().updateTime = 0;
         if (context.world.Mouse().pendingClick)
