@@ -1,0 +1,84 @@
+/*
+ * The example skin's event windows, over objetos.rcss: Devil Square's (plaza-del-diablo.rml) and Blood Castle's
+ * (castillo-de-sangre.rml), beside the inventory, and the Golden Archer's (fichas.rml), at its place. The well of the
+ * story is at the height of the inventory's equipment, and the rows go from the top of its bag to the foot of its two
+ * buttons.
+ */
+@spritesheet avisa-fila { src: mision-cumplir.png; resolution: 4x; oro: 0px 0px 248px 112px; oro-medio: 36px 36px 176px 40px; }
+@spritesheet hueco { src: hueco.png; resolution: 4x; hueco: 0px 0px 768px 48px; hueco-medio: 16px 16px 736px 16px; }
+
+/* What the NPC says, in the middle of its well. */
+.historia { left: 9dp; top: 31dp; width: 172dp; height: 148dp; box-sizing: border-box; padding: 0dp 12dp; display: flex; align-items: center; justify-content: center; }
+.historia .pozo { left: 0dp; top: 0dp; width: 172dp; height: 148dp; }
+/* Over its well, which is placed. */
+.historia p, .lineas { position: relative; }
+.historia p { display: block; width: 100%; word-break: break-word; font-size: 7.8dp; line-height: 12dp; text-align: center; color: #cfc7b2; }
+
+/* A row, as wide as the well: gold for the hero's level, and quiet for any other. */
+.fila { left: 9dp; width: 172dp; height: 26dp; }
+.plaza .fila { height: 28dp; }
+.fila-fondo { left: 0dp; top: 0dp; width: 100%; height: 100%; decorator: ninepatch(apagado, apagado-medio); }
+.fila-fondo.abierta { left: -5dp; top: -5dp; width: 182dp; height: 36dp; decorator: ninepatch(oro, oro-medio); }
+.plaza .fila-fondo.abierta { height: 38dp; }
+.fila-fondo.abierta.encima { image-color: #fff4d8; }
+.fila-nombre { left: 0dp; top: 0dp; width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; font-size: 7.6dp; font-weight: bold; color: #7f7869; }
+.fila-nombre div { position: static; width: 160dp; line-height: 9.6dp; text-align: center; word-break: break-word; }
+.fila-nombre.encima { color: #cfc7b2; }
+.fila-nombre.abierta { color: #1a1408; }
+.plaza .fila[row="0"] { top: 187dp; }
+.plaza .fila[row="1"] { top: 221dp; }
+.plaza .fila[row="2"] { top: 255dp; }
+.plaza .fila[row="3"] { top: 289dp; }
+.plaza .fila[row="4"] { top: 323dp; }
+.plaza .fila[row="5"] { top: 357dp; }
+.castillo .fila[row="0"] { top: 185dp; }
+.castillo .fila[row="1"] { top: 214dp; }
+.castillo .fila[row="2"] { top: 243dp; }
+.castillo .fila[row="3"] { top: 272dp; }
+.castillo .fila[row="4"] { top: 301dp; }
+.castillo .fila[row="5"] { top: 330dp; }
+.castillo .fila[row="6"] { top: 359dp; }
+
+/* The foot. */
+#pie-raya { top: 393dp; }
+#pie { left: 13dp; top: 396dp; width: 164dp; height: 32dp; }
+#pie p { font-size: 6.6dp; line-height: 9.5dp; text-align: center; color: #a9a291; }
+
+/* The Golden Archer's window. */
+.fichas #ventana { left: 450dp; }
+.fichas #titulo { width: 144dp; }
+#cerrar { left: 163dp; top: 5dp; width: 19dp; height: 19dp; }
+#cerrar img { left: 5dp; top: 5dp; width: 9dp; height: 9dp; image-color: #a9a291; }
+#cerrar img.encima { image-color: #f0d38a; }
+#ayuda-cerrar { left: 8dp; top: 25dp; width: 174dp; }
+.fichas .historia, .fichas .historia .pozo { height: 224dp; }
+.lineas { width: 148dp; }
+.lineas p { margin: 3dp 0dp; }
+
+/* A count: its name, its item, which the game stands there, and how many. */
+.cuenta { left: 9dp; width: 172dp; height: 40dp; }
+.cuenta[row="0"] { top: 265dp; }
+.cuenta[row="1"] { top: 311dp; }
+.cuenta-fondo { left: 0dp; top: 0dp; width: 172dp; height: 40dp; border-radius: 3dp; background-color: #1c1d22; }
+.cuenta-nombre { left: 9dp; top: 0dp; width: 92dp; height: 40dp; }
+.cuenta-nombre p { font-size: 7dp; line-height: 9dp; color: #a9a291; }
+.cuenta-valor { left: 126dp; top: 0dp; width: 38dp; height: 40dp; line-height: 40dp; font-size: 10dp; font-weight: bold; text-align: right; color: #f0d38a; }
+.objeto { left: 112dp; width: 20dp; height: 20dp; }
+#objeto-0 { top: 275dp; }
+#objeto-1 { top: 321dp; }
+
+.boton.ancho { left: 9dp; width: 172dp; }
+#registrar, #confirmar { top: 365dp; }
+
+/* The lucky number. */
+.fichas[tipo="serie"] .historia, .fichas[tipo="serie"] .historia .pozo { height: 118dp; }
+#numero-que { left: 13dp; top: 155dp; width: 164dp; height: 24dp; }
+#numero-que p { text-align: center; font-size: 7.6dp; line-height: 10dp; font-weight: bold; }
+#numero { left: 9dp; top: 182dp; width: 172dp; height: 20dp; decorator: ninepatch(hueco, hueco-medio); }
+#numero-campo { position: absolute; display: block; left: 15dp; top: 187dp; width: 160dp; height: 12dp; box-sizing: border-box; padding: 0 2dp; color: #ece6d6; caret-color: #f0d38a; }
+#numero-notas { left: 13dp; top: 207dp; width: 164dp; }
+#numero-notas p { display: block; margin: 2dp 0dp; word-break: break-word; font-size: 6.6dp; line-height: 9dp; text-align: center; color: #a9a291; }
+#numero-notas .ejemplo { color: #d9b062; }
+#respuesta { left: 9dp; top: 318dp; width: 172dp; height: 34dp; box-sizing: border-box; padding: 0dp 8dp; border-radius: 3dp; background-color: #1c1d22; }
+#respuesta p { font-size: 8.4dp; line-height: 11dp; font-weight: bold; text-align: center; color: #f0d38a; }
+#respuesta[kind="apagado"] p { color: #d9b062; }

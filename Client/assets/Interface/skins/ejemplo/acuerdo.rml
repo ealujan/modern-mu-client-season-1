@@ -1,0 +1,40 @@
+<rml>
+<head>
+    <link type="text/rcss" href="objetos.rcss"/>
+    <link type="text/rcss" href="acuerdo.rcss"/>
+</head>
+<body data-model="agreement">
+<!-- Window 0x2000, at the inventory's place: what moving the account to the divided server means, to be accepted before
+     it is confirmed. The game's eight lines are three points: one that is long goes on in the next row. The box takes the
+     click on its words too. The title and the foot are the skin's words: the game's window has no title, and does not
+     say what is missing. -->
+<div id="ventana" mu-zone="window">
+    <div id="panel"></div>
+    <div class="letra" id="titulo">Acuerdo</div>
+    <div id="cerrar" mu-zone="close"><img src="cerrar.png"/></div>
+    <img id="raya" src="raya.png"/>
+    <div class="renglones" id="puntos">
+        <div class="pozo"></div>
+        <div id="puntos-lista"><p>{{line0}} {{line1}}</p><p>{{line2}} {{line3}} {{line4}} {{line5}}</p><p>{{line6}} {{line7}}</p></div>
+    </div>
+    <div id="acepto" mu-zone="checkbox">
+        <div id="acepto-fondo" data-class-marcada="accepted"></div>
+        <img data-if="!accepted" src="casilla.png"/>
+        <img data-if="accepted" src="casilla-marcada.png"/>
+        <div class="renglones" id="acepto-que" data-class-marcada="accepted"><p>{{acceptance}}</p></div>
+    </div>
+    <div class="boton" id="confirmar" mu-zone="accept">
+        <div class="boton-fondo" data-class-apagado="!accepted"></div>
+        <div class="boton-luz listo" data-if="accepted"></div>
+        <div class="boton-nombre" data-class-apagado="!accepted" data-class-listo="accepted"><div>{{acceptLabel}}</div></div>
+    </div>
+    <div class="boton" id="volver" mu-zone="back">
+        <div class="boton-fondo"></div>
+        <div class="boton-nombre"><div>{{backLabel}}</div></div>
+    </div>
+    <div class="corte" id="pie-raya"></div>
+    <div class="renglones" id="pie"><p data-if="!accepted">Para confirmar, marcá la casilla.</p><p data-if="accepted">Este paso no tiene vuelta atrás.</p></div>
+    <div id="borde"></div>
+</div>
+</body>
+</rml>

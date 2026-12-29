@@ -1,0 +1,14 @@
+<rml>
+<head>
+    <link type="text/rcss" href="evento-avisos.rcss"/>
+</head>
+<body data-model="avisos">
+<!-- Blood and Chaos Castle: what is left to kill, if there is a target, and the time, over the bar at the right. The game
+     says where each row goes; here they are one under another, up from the same foot. -->
+<div class="aviso" id="castillo">
+    <p class="linea" data-if="points != ''">{{points}}</p>
+    <p class="linea rotulo">{{title}}</p>
+    <p class="tiempo" data-attr-kind="timeKind">{{time}}</p>
+</div>
+</body>
+</rml>

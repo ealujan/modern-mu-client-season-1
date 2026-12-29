@@ -1,0 +1,29 @@
+<rml>
+<head>
+    <link type="text/rcss" href="objetos.rcss"/>
+    <link type="text/rcss" href="duelo.rcss"/>
+</head>
+<body data-model="duel">
+<!-- Another player asks for a duel: who, the game's two lines, which go on in the next row if they are long, and the two
+     answers. The names of the two buttons are the skin's words: in the original they are painted on its art. -->
+<div id="pedido" data-if="requestShown">
+    <div class="caja-panel"></div>
+    <div class="caja-borde"></div>
+    <div class="letra" id="quien">{{requestName}}</div>
+    <img id="pedido-raya" src="raya.png"/>
+    <div class="renglones" id="pregunta"><div><p>{{requestLine0}}</p><p class="segunda">{{requestLine1}}</p></div></div>
+    <div class="boton si">
+        <div class="boton-fondo" data-class-encima="yesHovered"></div>
+        <div class="boton-nombre" data-class-encima="yesHovered"><div>Aceptar</div></div>
+    </div>
+    <div class="boton no">
+        <div class="boton-fondo" data-class-encima="noHovered"></div>
+        <div class="boton-nombre" data-class-encima="noHovered"><div>Cancelar</div></div>
+    </div>
+</div>
+<!-- Where the game clicks, always: the box and the two buttons. -->
+<div id="pedido-zona" mu-zone="duelo"></div>
+<div class="zona-boton si" mu-zone="si"></div>
+<div class="zona-boton no" mu-zone="no"></div>
+</body>
+</rml>

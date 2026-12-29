@@ -5,6 +5,7 @@
 #include "Hud/PersonalShopView.h"
 #include "Hud/WarningPulse.h"
 #include "Kernel/PersonalShopState.h"
+#include "Kernel/ShopPrices.h"
 #include "Kernel/WindowLayouts.h"
 #include "Kernel/WorldState.h"
 #include "Render/ReferenceScreen.h"
@@ -14,10 +15,12 @@
 #include "Tables/TextIndex.h"
 #include "Ui/GameHudContext.h"
 #include "Ui/GameText.h"
+#include "Ui/GameUiState.h"
 #include "Ui/GameWindowDrawing.h"
 #include "Ui/GridCells.h"
 #include "Ui/ItemMarks.h"
 #include "Ui/PanelRegistry.h"
+#include "Ui/ZenText.h"
 
 #include <array>
 #include <cstddef>
@@ -128,6 +131,22 @@ Core::Expected<void, std::string> FillTheName(Ui::GameHudContext& context, const
     return {};
 }
 
+// The price that the item's help gives (0x5b2f7f..0x5b30bd), of the shop's item under the mouse. Without the own zen,
+// whose read would run the game's rand().
+ShopPriceView PriceUnderTheMouse(const Ui::GameHudContext& context, const Kernel::PersonalShopState& shops)
+{
+    const Ui::HoveredItem& hovered = context.world.GameUi().hoveredItem;
+    const auto& cells = context.world.Inventory().secondCells;
+    if (context.world.GameUi().shopGridHovered == 0 || hovered.place != Ui::HoveredItem::Place::ShopCell ||
+        hovered.index >= cells.size())
+        return {};
+    const std::optional<std::int32_t> price = Kernel::ShopPriceOf(shops, cells.at(hovered.index));
+    if (!price.has_value())
+        return {.shown = shops.mode == Kernel::OwnShopView, .zen = {}, .kind = {}};
+    const auto zen = static_cast<std::uint32_t>(*price);
+    return {.shown = true, .zen = Ui::FormatZen(zen), .kind = Ui::ZenKindOf(zen)};
+}
+
 // 0x5f33ac..0x5f34f6, with the own shop: open (1107) or apply with the shop open (1106), and close (1108), grey with
 // the shop closed. Without a mouse they do not light up.
 Core::Expected<void, std::string> FillTheButtons(Ui::GameHudContext& context, PersonalShopView& view)
@@ -189,6 +208,7 @@ Core::Expected<void, std::string> FillTheShop(Ui::GameHudContext& context, Perso
         return name;
     Ui::ItemMark inEffect = Ui::ItemMark::Normal;
     view.cells = Ui::GridCellsOf(context.world.Inventory().secondCells, inEffect);
+    view.price = PriceUnderTheMouse(context, shops);
     if (view.own)
     {
         if (auto buttons = FillTheButtons(context, view); !buttons.HasValue())

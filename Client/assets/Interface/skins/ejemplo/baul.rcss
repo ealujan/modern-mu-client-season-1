@@ -1,0 +1,29 @@
+/*
+ * The example skin's vault (baul.rml), over objetos.rcss. Its grid is the shop's, its two buttons of zen are at the
+ * height of the inventory's two, and its zen at the height of the inventory's: what is kept beside what is carried. The
+ * lock is about the whole vault, so it is by its name.
+ */
+
+/* The name, gold while the vault is locked, and the lock. */
+#titulo { width: 90dp; }
+#titulo.cerrado { color: #f0d38a; }
+#candado { left: 106dp; top: 7dp; width: 75dp; height: 15dp; }
+#candado .boton-luz { width: 85dp; height: 25dp; }
+#candado .boton-nombre { font-size: 6.4dp; }
+#candado .boton-nombre img { width: 9dp; height: 9dp; margin-right: 3dp; }
+
+/* The fee: its name, in one line or two, and how much. */
+#tasa { left: 13dp; top: 27dp; width: 98dp; height: 19dp; }
+#tasa p { font-size: 6.4dp; line-height: 8dp; color: #a9a291; }
+#tasa-monto { left: 113dp; top: 29dp; width: 64dp; height: 15dp; line-height: 15dp; font-size: 7.4dp; font-weight: bold; text-align: right; }
+
+#bolsa { left: 9dp; top: 47dp; width: 172dp; height: 312dp; }
+#grilla, #grilla-fin { left: 15dp; top: 53dp; width: 160dp; height: 300dp; }
+
+/* The zen: the two that move it, and how much there is. */
+#depositar, #retirar { top: 365dp; }
+#depositar { left: 9dp; }
+#retirar { left: 97dp; }
+#pie-raya { top: 393dp; }
+.moneda { top: 405dp; }
+.zen, .monto { top: 403dp; }

@@ -1,0 +1,79 @@
+/*
+ * The example skin's trade (comercio.rml), over objetos.rcss: above, what the other gives; below, what the player gives.
+ * Each side has a bar with whose it is and whether they accept, and the bar and the edge of its items take the color of
+ * that: grey while they do not, red just after a change, green once they do. The cells of both sides are at the height
+ * of rows of the inventory's, and the two buttons at the height of its two.
+ */
+@spritesheet cumplir { src: mision-cumplir.png; resolution: 4x; cumplir: 0px 0px 248px 112px; cumplir-medio: 36px 36px 176px 40px; }
+
+#titulo { width: 144dp; }
+#cerrar { left: 163dp; top: 5dp; width: 19dp; height: 19dp; }
+#cerrar img { left: 5dp; top: 5dp; width: 9dp; height: 9dp; image-color: #a9a291; }
+#cerrar img.encima { image-color: #f0d38a; }
+#ayuda-cerrar { left: 8dp; top: 25dp; width: 174dp; }
+
+/* A side's bar: into the player's hands or out of them, whose it is, and its state. */
+.lado { left: 9dp; width: 172dp; height: 28dp; border-radius: 3dp; background-color: #1c1d22; }
+#lado-otro { top: 31dp; }
+#lado-propio { top: 213dp; }
+.lado .sentido { left: 7dp; top: 3dp; width: 9dp; height: 9dp; image-color: #a9a291; }
+.lado .que { left: 19dp; top: 3dp; width: 80dp; height: 9dp; line-height: 9dp; font-size: 6.2dp; color: #a9a291; }
+.lado .quien { left: 7dp; top: 12dp; width: 94dp; height: 13dp; line-height: 13dp; font-size: 8.8dp; font-weight: bold; }
+/* Its words take one line or two. */
+.estado { left: 102dp; top: 0dp; width: 65dp; height: 28dp; display: flex; align-items: center; justify-content: flex-end; }
+.estado img { position: static; flex: 0 0 auto; width: 11dp; height: 11dp; margin-left: 4dp; }
+.estado div { position: static; flex: 0 1 auto; line-height: 9dp; font-size: 7dp; font-weight: bold; text-align: right; }
+[estado="no"] .estado { color: #a9a291; }
+[estado="no"] .estado img { image-color: #7f7869; }
+.lado[estado="espera"] { background-color: #4a1a15; }
+[estado="espera"] .estado { color: #ffb3a4; }
+[estado="espera"] .estado img { image-color: #ff7a66; }
+.lado[estado="si"] { background-color: #1d4424; }
+[estado="si"] .estado { color: #b9f2b0; }
+[estado="si"] .estado img { image-color: #7fdc7c; }
+[estado="espera"] .sentido, [estado="si"] .sentido { image-color: #ece6d6; }
+[estado="espera"] .que, [estado="si"] .que { color: #ece6d6; }
+
+/* The other's level, by its floor, and their guild. */
+#nivel { left: 13dp; top: 65dp; width: 88dp; height: 16dp; line-height: 16dp; font-size: 7.4dp; font-weight: bold; }
+#nivel[kind="nivel-10"] { color: #ff7a66; }
+#nivel[kind="nivel-50"] { color: #f2ab4e; }
+#nivel[kind="nivel-100"] { color: #8fd08a; }
+#nivel[kind="nivel-200"] { color: #cfe3ff; }
+#nivel[kind="nivel-300"] { color: #e6a6ff; }
+.gremio { left: 104dp; top: 65dp; width: 73dp; height: 16dp; display: flex; align-items: center; justify-content: flex-end; }
+.gremio mu-img { position: static; flex: 0 0 auto; width: 14dp; height: 14dp; }
+.gremio div { position: static; line-height: 16dp; margin-left: 4dp; white-space: nowrap; color: #ece6d6; }
+
+/* The items of each side, in a well whose edge has the state's color. */
+.bolsa { left: 9dp; width: 172dp; height: 92dp; }
+.bolsa .pozo, .bolsa .pozo-borde { left: 0dp; top: 0dp; width: 172dp; height: 92dp; }
+.bolsa .pozo-borde { image-color: #2d2e33; }
+[estado="espera"] .pozo-borde { image-color: #b8432f; }
+[estado="si"] .pozo-borde { image-color: #4fae55; }
+#bolsa-otra { top: 87dp; }
+#bolsa-propia { top: 247dp; }
+.grilla, .grilla-fin { left: 15dp; width: 160dp; height: 80dp; }
+.grilla.otra, .grilla-fin.otra { top: 93dp; }
+.grilla.propia, .grilla-fin.propia { top: 253dp; }
+
+/* The zen of each side. */
+#zen-otro .moneda { top: 185dp; }
+#zen-otro .zen, #zen-otro .monto { top: 183dp; }
+#zen-propio .moneda { top: 345dp; }
+#zen-propio .zen, #zen-propio .monto { top: 343dp; }
+
+/* To put zen and to accept: gold while it can be done, off just after a change, and lit once done. */
+#dinero, #aceptar { top: 365dp; }
+#dinero { left: 9dp; }
+#aceptar { left: 97dp; }
+#aceptar .boton-luz.listo { decorator: ninepatch(cumplir, cumplir-medio); }
+#aceptar .boton-luz.listo.encima { image-color: #fff4d8; }
+#aceptar .boton-nombre.listo { color: #1a1408; }
+#aceptar .boton-nombre.listo img { image-color: #1a1408; }
+
+/* The game's warning, in one paragraph. */
+#pie-raya { top: 393dp; }
+#aviso { left: 13dp; top: 396dp; width: 164dp; height: 32dp; }
+#aviso p { font-size: 6.6dp; line-height: 9.5dp; color: #cfc7b2; }
+#aviso span { font-weight: bold; }

@@ -1,0 +1,52 @@
+<rml>
+<head>
+    <link type="text/rcss" href="objetos.rcss"/>
+    <link type="text/rcss" href="tienda-personal.rcss"/>
+</head>
+<body data-model="personalShop" data-class-ajena="!own">
+<!-- A personal shop, beside the inventory: the player's own (`own`), to prepare, open and close, or another player's.
+     Each thing that takes the mouse is its own zone, so the game clicks, and stands its 3D items, where the thing is.
+     The cross that closes it is the inventory's. -->
+<div id="ventana" mu-zone="window">
+    <div id="panel"></div>
+    <div class="letra" id="titulo">{{title}}</div>
+    <img id="raya" src="raya.png"/>
+    <div id="estado" data-if="own" data-class-abierta="open"><img data-if="open" src="comercio-si.png"/><img data-if="!open" src="comercio-no.png"/><div>{{status}}</div></div>
+    <div id="nombre" mu-zone="title">
+        <div id="nombre-fondo"></div>
+        <div class="renglones" id="nombre-texto"><p>{{name}}</p></div>
+    </div>
+    <!-- The grid, 8 x 4 cells of 20: the game stands the items over it. -->
+    <div class="pozo" id="bolsa"></div>
+    <div id="grilla" mu-zone="grid">
+        <div class="lugar" data-for="item : cells"><div class="celda" data-attr-kind="item.filled || item.mark != 'gris' ? item.mark : 'normal'"></div></div>
+    </div>
+    <div class="grilla-fin" id="grilla-fin"></div>
+    <!-- The price of the item under the mouse. What is said in its place, and in the foot, are the skin's words: the game
+         does not say how a price is seen, put or paid. -->
+    <img class="moneda" src="inventario-moneda.png"/>
+    <div class="letra zen">Precio</div>
+    <div class="letra monto" data-if="priceShown && price != ''" data-attr-kind="priceKind">{{price}}</div>
+    <div class="letra monto falta" data-if="priceShown && price == ''">Sin precio</div>
+    <div class="letra" id="precio-pista" data-if="!priceShown">Pasá el mouse por un objeto</div>
+    <!-- The game's warning and the lines of this shop. -->
+    <div id="aviso">
+        <p class="cuidado"><span data-style-color="'#ff7a66' + pulse">{{warning}}</span></p>
+        <div class="linea" data-if="linesShown"><p>{{firstLine}}</p><p>{{secondLine}}</p><p>{{thirdLine}}</p><p>{{fourthLine}}</p><p>{{fifthLine}}</p></div>
+        <!-- The game pulses these two; here they stay lit, to be read at any moment. -->
+        <div class="linea regla" data-if="linesShown"><p>{{firstPulsing}}</p><p>{{secondPulsing}}</p></div>
+    </div>
+    <div class="boton" id="abrir" mu-zone="open">
+        <div class="boton-fondo" data-if="own"></div>
+        <div class="boton-nombre" data-if="own"><img src="inventario-tienda.png"/><div>{{openLabel}}</div></div>
+    </div>
+    <div class="boton" id="cerrar" mu-zone="close">
+        <div class="boton-fondo" data-if="own" data-class-apagado="!open"></div>
+        <div class="boton-nombre" data-if="own" data-class-apagado="!open"><img src="cerrar.png"/><div>{{closeLabel}}</div></div>
+    </div>
+    <div class="corte" id="pie-raya"></div>
+    <div class="renglones" id="pie"><p data-if="own">Clic derecho en un objeto para ponerle precio.</p><p data-if="!own">Clic en un objeto para comprarlo.</p></div>
+    <div id="borde"></div>
+</div>
+</body>
+</rml>

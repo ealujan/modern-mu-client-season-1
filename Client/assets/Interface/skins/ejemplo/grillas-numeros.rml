@@ -1,0 +1,13 @@
+<rml>
+<head>
+    <link type="text/rcss" href="objetos.rcss"/>
+</head>
+<body data-model="gridNumbers">
+<!-- Over the 3D items of every grid but the inventory's (the shop's, the trade's two, the vault's, the chaos box's, the
+     personal shops' and the trainer's): how many potions, or jewels in a bundle, at the foot of their cell, as in the
+     inventory. The game gives a place 13 to the right of the cell's corner, or 14 for a bundle. -->
+<div data-for="item : numbers">
+    <div class="cuantos" data-style-left="(item.left - (item.bundle ? 14 : 13)) + 'dp'" data-style-top="item.top + 'dp'">{{item.value}}</div>
+</div>
+</body>
+</rml>

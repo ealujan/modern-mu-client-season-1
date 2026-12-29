@@ -1,0 +1,45 @@
+<rml>
+<head>
+    <link type="text/rcss" href="objetos.rcss"/>
+    <link type="text/rcss" href="teclado.rcss"/>
+</head>
+<body data-model="keypad">
+<!-- The vault's password: what the game asks for, a box for each digit, the keys, and to accept and to cancel. A key is
+     one element with its zone, so the game clicks where the key is. The game says how many digits it wants with the
+     width of its own bar, 52 for four and more for the seven of the personal number, and gives an asterisk for each one
+     typed. "Aceptar" and "Cancelar" are the skin's words: in the original they are painted on its art. -->
+<div id="ventana">
+    <div id="panel"></div>
+    <div class="renglones" id="que"><p>{{title}}</p></div>
+    <img id="raya" src="raya.png"/>
+    <div class="renglones" id="como"><p>{{prompt}}</p></div>
+    <div class="digitos">
+        <div class="digito" data-class-lleno="stars != ''"><div class="pozo"></div><div class="pozo-borde"></div><img src="punto.png"/></div>
+        <div class="digito" data-class-lleno="stars != '' && stars != '*'"><div class="pozo"></div><div class="pozo-borde"></div><img src="punto.png"/></div>
+        <div class="digito" data-class-lleno="stars != '' && stars != '*' && stars != '**'"><div class="pozo"></div><div class="pozo-borde"></div><img src="punto.png"/></div>
+        <div class="digito" data-class-lleno="stars != '' && stars != '*' && stars != '**' && stars != '***'"><div class="pozo"></div><div class="pozo-borde"></div><img src="punto.png"/></div>
+        <div class="digito" data-if="barWidth > 52" data-class-lleno="stars == '*****' || stars == '******' || stars == '*******'"><div class="pozo"></div><div class="pozo-borde"></div><img src="punto.png"/></div>
+        <div class="digito" data-if="barWidth > 52" data-class-lleno="stars == '******' || stars == '*******'"><div class="pozo"></div><div class="pozo-borde"></div><img src="punto.png"/></div>
+        <div class="digito" data-if="barWidth > 52" data-class-lleno="stars == '*******'"><div class="pozo"></div><div class="pozo-borde"></div><img src="punto.png"/></div>
+    </div>
+    <div id="teclas">
+        <div class="tecla" data-for="key : keys" mu-zone="key" data-attr-mu-zone-index="it_index">
+            <div class="tecla-fondo" data-attr-kind="key.look"></div>
+            <div class="tecla-digito" data-if="key.digit != ''" data-attr-kind="key.look">{{key.digit}}</div>
+            <img data-if="key.digit == ''" data-attr-kind="key.look" src="teclado-borrar.png"/>
+        </div>
+    </div>
+    <div class="corte"></div>
+    <!-- Off until every digit is typed: with fewer, the game does nothing. -->
+    <div class="boton" id="aceptar" mu-zone="ok" data-class-falta="barWidth > 52 ? stars != '*******' : stars != '****'">
+        <div class="boton-fondo" data-class-encima="okHovered"></div>
+        <div class="boton-nombre" data-class-encima="okHovered"><div>Aceptar</div></div>
+    </div>
+    <div class="boton" id="cancelar" mu-zone="cancel">
+        <div class="boton-fondo" data-class-encima="cancelHovered"></div>
+        <div class="boton-nombre" data-class-encima="cancelHovered"><div>Cancelar</div></div>
+    </div>
+    <div id="borde"></div>
+</div>
+</body>
+</rml>
