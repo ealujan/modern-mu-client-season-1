@@ -3,7 +3,9 @@
 #include "Core/PixelSize.h"
 #include "Gui/GuiHost.h"
 #include "Gui/SkinFiles.h"
+#include "Render/CanvasTransform.h"
 #include "Render/GuiDrawList.h"
+#include "Render/ReferenceScreen.h"
 #include "Render/ScreenLayout.h"
 #include "support/FakeClock.h"
 #include "support/FakeTextureStore.h"
@@ -15,7 +17,7 @@
 
 #include <gtest/gtest.h>
 
-#include <chrono>
+#include <cstddef>
 #include <cstdint>
 #include <filesystem>
 #include <format>
@@ -24,6 +26,7 @@
 #include <optional>
 #include <string>
 #include <string_view>
+#include <utility>
 #include <vector>
 
 // RCSS's transform in the plane: what an element draws, moved, turned and scaled about its origin.

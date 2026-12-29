@@ -1,12 +1,12 @@
 #pragma once
 
 #include "Core/PixelSize.h"
-#include "Data/Textures/Texture.h"
+#include "Data/Textures/TextureSet.h"
 #include "Render/CanvasTransform.h"
 #include "Render/GuiDrawList.h"
 #include "gui/support/ExampleArt.h"
 #include "gui/support/ExampleSkin.h"
-#include "gui/support/ExampleWindow.h"
+#include "gui/support/SkinWindows.h"
 #include "support/GuiPieces.h"
 #include "support/RecordingSink.h"
 #include "support/SkinDocuments.h"
