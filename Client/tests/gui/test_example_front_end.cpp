@@ -2,6 +2,7 @@
 #include "Data/Textures/Texture.h"
 #include "Data/Textures/TextureSet.h"
 #include "FrontEnd/CreateCharacterWindow.h"
+#include "FrontEnd/SelectionBar.h"
 #include "FrontEnd/SelectionViews.h"
 #include "Gui/SelectionWindows.h"
 #include "Gui/SkinFiles.h"
@@ -378,6 +379,47 @@ TEST_F(ExampleFrontEndTest, AClasssDescriptionIsOverItsPicture)
         for (const DrawnPiece& row : said)
             EXPECT_TRUE(IsInside(row.box, place, 0.0f)) << ::testing::PrintToString(row.box);
         ExpectTextsApart(drawn);
+    }
+}
+
+// What the server says at the selection is as long as the server wants: it is whole in the bar's left half, over the
+// buttons, and does not run over the line at the right.
+TEST_F(ExampleFrontEndTest, ALongServersNoticeStaysInItsHalf)
+{
+    for (const Core::PixelSize screen : Screens)
+    {
+        SCOPED_TRACE(screen.width);
+        SelectionScreen documents(screen);
+        ASSERT_NE(documents.windows, nullptr);
+        const FrontEnd::SelectionBarLayout layout = FrontEnd::LayoutSelectionBar(documents.canvas.area);
+        FrontEnd::SelectionBarView view;
+        view.left = layout.bar.x;
+        view.top = layout.bar.y;
+        view.width = layout.bar.width;
+        const auto textsOver = [&documents](const FrontEnd::SelectionBarView& shown)
+        {
+            const DrawnWindow drawn = documents.Draw(*documents.windows->bar, shown);
+            const Box bar = BoxOf(*documents.windows->bar->Zones()("bar", -1), documents.canvas);
+            return std::pair(TextsIn(drawn, {bar.left, 0.0f, bar.right, bar.top}), bar);
+        };
+        view.serverNotice = "Aviso";
+        const auto [alone, bar] = textsOver(view);
+        ASSERT_EQ(alone.size(), 1u);
+        view.rightText = "Un texto a la derecha";
+        for (int more = 0; more < 24; ++more)
+            view.serverNotice += " del servidor";
+        const std::vector<DrawnPiece> both = textsOver(view).first;
+        ASSERT_EQ(both.size(), 2u);
+        const float middle = MiddleOf(bar).x;
+        const std::array<Box, 2> halves{{{bar.left, 0.0f, middle, bar.top}, {middle, 0.0f, bar.right, bar.top}}};
+        for (std::size_t half = 0; half < halves.size(); ++half)
+        {
+            EXPECT_TRUE(IsInside(both[half].box, halves[half], 0.0f)) << ::testing::PrintToString(both[half].box);
+            EXPECT_TRUE(AreNear(both[half].box, both[half].seen, 0.0f)) << "cut";
+        }
+        EXPECT_GT(both[0].box.Height(), 2.0f * alone[0].box.Height()) << "in rows";
+        // The last row is where a single one is, but for its letters' feet.
+        EXPECT_NEAR(both[0].box.bottom, alone[0].box.bottom, 3.0f);
     }
 }
 

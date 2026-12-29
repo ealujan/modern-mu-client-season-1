@@ -118,7 +118,8 @@ mu-edit { box-sizing: border-box; padding: 0 2dp; color: #ece6d6; caret-color: #
 #barra, #barra-seleccion { height: 32dp; }
 .barra-boton { left: 0dp; top: 0dp; width: 134dp; }
 .barra-boton.segundo { left: 142dp; }
-.barra-texto { left: 0dp; top: -28dp; height: 20dp; line-height: 20dp; font-size: 13dp; white-space: nowrap; color: #a9a291; }
+/* A long one takes more rows, upwards. */
+.barra-texto { left: 0dp; bottom: 40dp; line-height: 20dp; font-size: 13dp; color: #a9a291; }
 .barra-texto.derecha { text-align: right; }
 #bloqueada { width: 400dp; padding: 12dp 0; text-align: center; line-height: 17dp; color: #f58570; }
 #bloqueada p { position: relative; margin: 0 16dp; }
