@@ -5,8 +5,10 @@
 <!-- Where the box goes, for any letters: it hangs over what it names (`arriba`); with no room there, under it, and an
      item's tall box beside its window (`lado`). The letter portrait's lies on the foot of the picture. Four springs do
      it: the two along each side of the box share what is left, and one that has no more to give stops the box at the
-     screen's edge. `height` is an exact float, which a sum takes as a text: `height - 0` is its number. -->
-<div class="columna" data-if="source != 'ayuda-objeto'" data-class-arriba="source == 'retrato' || (top < anchorTop && anchorTop >= height - 0 + 17)"
+     screen's edge. `height` is an exact float, which a sum takes as a text: `height - 0` is its number. What it names
+     may be off the canvas's left edge, on a wide screen: a skill of the list before the chat's window. Then the box
+     starts at that skill's cell, half of which is 16. -->
+<div class="columna" data-if="source != 'ayuda-objeto'" data-style-left="(anchorX < 0 ? anchorX - 16 : 0) + 'dp'" data-class-arriba="source == 'retrato' || (top < anchorTop && anchorTop >= height - 0 + 17)"
      data-class-lado="!(source == 'retrato' || (top < anchorTop && anchorTop >= height - 0 + 17)) && (source == 'mascota' || (anchorBottom > anchorTop && height - 0 > 150))">
     <div class="resorte sobre" data-style-height="((source == 'retrato' || (top < anchorTop && anchorTop >= height - 0 + 17)) ? 0 : ((source == 'mascota' || (anchorBottom > anchorTop && height - 0 > 150)) ? (anchorTop + anchorBottom > 480 ? anchorTop + anchorBottom - 480 : 0) : anchorBottom + 3)) + 'dp'"></div>
     <div class="fila">
