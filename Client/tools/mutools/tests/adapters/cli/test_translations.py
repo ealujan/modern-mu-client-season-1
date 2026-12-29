@@ -1,15 +1,26 @@
 import json
+import struct
 from collections.abc import Callable
 from pathlib import Path
 
 import pytest
 
+from mutools.core.documents.record_table import RecordTable
 from mutools.core.documents.text_table import TEXT_RECORD_COUNT, TEXT_RECORD_SIZE, TextTable
+from mutools.core.formats.dialog_format import DIALOG_FORMAT
 from mutools.core.formats.po_file import read_po
+from mutools.core.formats.slide_format import SLIDE_FORMAT
 from mutools.core.formats.text_format import TextFormat
 from tests.adapters.cli.conftest import Cli, Run
 
 type MakeTable = Callable[..., Path]
+
+GAME_ENTRIES = 1645 + 153 + 67  # Text.bmd, Dialog.bmd and slide.bmd
+
+
+@pytest.fixture
+def game_tables(reference_data: Path) -> list[Path]:
+    return [reference_data / "Local" / name for name in ("Text.bmd", "Dialog.bmd", "slide.bmd")]
 
 
 @pytest.fixture
@@ -71,14 +82,89 @@ def test_an_entry_names_its_record_and_flags_printf_marks(cli: Cli, table: MakeT
     )
 
 
-def test_the_original_table_gives_one_entry_per_text_and_the_same_file_twice(
-    cli: Cli, reference_data: Path, tmp_path: Path
+def dialog_file(folder: Path, number: int, text: bytes, answers: list[bytes], count: int) -> Path:
+    records = [bytes(0x400)] * 200
+    numbers = struct.pack("<21i", count, *[0] * 20)
+    padded = [answer.ljust(0x40, b"\0") for answer in answers]
+    records[number] = (text.ljust(0x12C, b"\0") + numbers + b"".join(padded)).ljust(0x400, b"\0")
+    path = folder / "Dialog.bmd"
+    path.write_bytes(DIALOG_FORMAT.encode(RecordTable(tuple(records), "windows-1252-xp", None, b"")))
+    return path
+
+
+def slide_file(folder: Path, groups: dict[int, tuple[int, list[bytes]]]) -> Path:
+    record = struct.pack("<if", 60, 2.5)
+    for number in range(5):
+        count, texts = groups.get(number, (-1, []))
+        body = b"".join(text.ljust(0x100, b"\0") for text in texts)
+        record += struct.pack("<2i", 0, count) + body.ljust(0x2000, b"\0")
+    path = folder / "slide.bmd"
+    path.write_bytes(SLIDE_FORMAT.encode(RecordTable((record,), "windows-1252-xp", None, b"")))
+    return path
+
+
+def exported(cli: Cli, out: Path, *files: Path) -> list[tuple[str | None, str, tuple[str, ...]]]:
+    run = cli("text", "export-pot", *files, "--out", out)
+    assert run.code == 0, run.err
+    return [(entry.context, entry.msgid, entry.references) for entry in read_po(out.read_bytes()).entries]
+
+
+def test_a_dialog_gives_its_text_and_the_answers_that_the_client_shows(cli: Cli, tmp_path: Path) -> None:
+    source = dialog_file(tmp_path, 53, b"Va\xe1 al norte.", [b"Yes", b"", b"No", b"Old"], 3)
+    assert exported(cli, tmp_path / "game.pot", source) == [
+        ("dialog:53", "Va\u00e1 al norte.", ("Dialog.bmd:53",)),
+        ("dialog:53:answer:0", "Yes", ("Dialog.bmd:53",)),
+        ("dialog:53:answer:2", "No", ("Dialog.bmd:53",)),
+    ]
+
+
+def test_a_banner_is_named_by_its_group_and_its_place(cli: Cli, tmp_path: Path) -> None:
+    source = slide_file(tmp_path, {0: (2, [b"One", b"Two", b"Not counted"]), 2: (1, [b"Three\0left"])})
+    assert exported(cli, tmp_path / "game.pot", source) == [
+        ("slide:0:0", "One", ("slide.bmd:0:0",)),
+        ("slide:0:1", "Two", ("slide.bmd:0:1",)),
+        ("slide:2:0", "Three", ("slide.bmd:2:0",)),
+    ]
+
+
+def test_one_template_takes_several_tables_in_the_order_given(cli: Cli, table: MakeTable, tmp_path: Path) -> None:
+    dialogs = dialog_file(tmp_path, 1, b"Hello", [], 0)
+    slides = slide_file(tmp_path, {0: (1, [b"News"])})
+    contexts = [context for context, _, _ in exported(cli, tmp_path / "a.pot", table({4: "Zen"}), dialogs, slides)]
+    assert contexts == ["text:4", "dialog:1", "slide:0:0"]
+
+
+def test_a_table_without_texts_for_a_catalog_is_refused(cli: Cli, reference_data: Path, tmp_path: Path) -> None:
+    out = tmp_path / "game.pot"
+    run = cli("text", "export-pot", reference_data / "Gate.bmd", "--out", out)
+    assert (run.code, run.error["code"], out.exists()) == (2, "USAGE", False)
+
+
+def test_two_tables_of_one_kind_are_refused(cli: Cli, table: MakeTable, tmp_path: Path) -> None:
+    source, out = table({4: "Zen"}), tmp_path / "game.pot"
+    run = cli("text", "export-pot", source, source, "--out", out)
+    assert (run.code, run.error["code"], out.exists()) == (2, "USAGE", False)
+    assert "text:4" in run.error["message"]
+
+
+def test_a_text_that_is_not_in_the_encoding_has_a_warning_and_no_entry(cli: Cli, tmp_path: Path) -> None:
+    source = dialog_file(tmp_path, 53, b"\xff\xff", [b"Yes"], 1)
+    run = cli("text", "export-pot", source, "--out", tmp_path / "game.pot", "--encoding", "cp949")
+    (warning,) = run.json["warnings"]
+    assert (run.json["data"]["entries"], warning["code"], warning["pointer"]) == (
+        1,
+        "TEXT_NOT_DECODABLE",
+        "/records/53/text",
+    )
+
+
+def test_the_original_tables_give_one_entry_per_text_and_the_same_file_twice(
+    cli: Cli, game_tables: list[Path], tmp_path: Path
 ) -> None:
-    source = reference_data / "Local" / "Text.bmd"
     first, second = tmp_path / "a.pot", tmp_path / "b.pot"
-    run = cli("text", "export-pot", source, "--out", first)
-    cli("text", "export-pot", source, "--out", second)
-    assert (run.json["data"]["entries"], len(read_po(first.read_bytes()).entries)) == (1645, 1645)
+    run = cli("text", "export-pot", *game_tables, "--out", first)
+    cli("text", "export-pot", *game_tables, "--out", second)
+    assert (run.json["data"]["entries"], len(read_po(first.read_bytes()).entries)) == (GAME_ENTRIES, GAME_ENTRIES)
     assert first.read_bytes() == second.read_bytes()
 
 
@@ -115,7 +201,7 @@ def make_po(cli: Cli, pot: Path, tmp_path: Path) -> Callable[..., Run]:
 def test_make_po_joins_the_translations_in_record_order_and_counts_the_missing(
     make_po: Callable[..., Run], tmp_path: Path
 ) -> None:
-    run = make_po({"30": "c\\nd", "2": "Zen"}, language="es")
+    run = make_po({"text:30": "c\\nd", "text:2": "Zen"}, language="es")
     po = read_po((tmp_path / "en.po").read_bytes())
     assert [(entry.context, entry.msgstr) for entry in po.entries] == [
         ("text:2", "Zen"),
@@ -134,30 +220,31 @@ def test_make_po_joins_the_translations_in_record_order_and_counts_the_missing(
 
 
 @pytest.mark.parametrize(
-    ("translations", "code", "record"),
+    ("translations", "code", "context"),
     [
-        ({"10": "%s of %d"}, "INVALID_VALUE", "10"),
-        ({"10": "%d of"}, "INVALID_VALUE", "10"),
-        ({"2": "%d Zen"}, "INVALID_VALUE", "2"),
-        ({"30": "a b"}, "INVALID_VALUE", "30"),
-        ({"30": "a\nb"}, "INVALID_VALUE", "30"),
-        ({"10": "%d of %s, 100%"}, "INVALID_VALUE", "10"),
-        ({"4": "Zen"}, "POINTER_NOT_FOUND", "4"),
+        ({"text:10": "%s of %d"}, "INVALID_VALUE", "text:10"),
+        ({"text:10": "%d of"}, "INVALID_VALUE", "text:10"),
+        ({"text:2": "%d Zen"}, "INVALID_VALUE", "text:2"),
+        ({"text:30": "a b"}, "INVALID_VALUE", "text:30"),
+        ({"text:30": "a\nb"}, "INVALID_VALUE", "text:30"),
+        ({"text:10": "%d of %s, 100%"}, "INVALID_VALUE", "text:10"),
+        ({"text:4": "Zen"}, "POINTER_NOT_FOUND", "text:4"),
+        ({"2": "Zen"}, "POINTER_NOT_FOUND", "2"),
     ],
 )
-def test_make_po_refuses_a_translation_and_names_its_record(
-    make_po: Callable[..., Run], tmp_path: Path, translations: dict[str, str], code: str, record: str
+def test_make_po_refuses_a_translation_and_names_its_context(
+    make_po: Callable[..., Run], tmp_path: Path, translations: dict[str, str], code: str, context: str
 ) -> None:
     run = make_po(translations)
-    assert (run.error["code"], run.error["pointer"]) == (code, f"/{record}")
-    assert f"text {record}:" in run.error["message"]
+    assert (run.error["code"], run.error["pointer"]) == (code, f"/{context}")
+    assert f"{context}: " in run.error["message"]
     assert not (tmp_path / "en.po").exists()
 
 
 def test_a_translation_may_leave_out_a_space_flag_and_a_width(cli: Cli, table: MakeTable, tmp_path: Path) -> None:
     pot, source, out = tmp_path / "game.pot", tmp_path / "translations.json", tmp_path / "en.po"
     cli("text", "export-pot", table({1: "en% d segundos", 2: "% s:%02d"}), "--out", pot)
-    source.write_text(json.dumps({"1": "in %d seconds", "2": "%s: %d"}), "utf-8")
+    source.write_text(json.dumps({"text:1": "in %d seconds", "text:2": "%s: %d"}), "utf-8")
     run = cli("text", "make-po", pot, source, "--language", "en", "--out", out)
     assert (run.code, cli("text", "check-po", out, "--pot", pot).code) == (0, 0)
 
@@ -170,7 +257,12 @@ def test_a_loose_percent_flags_no_printf_marks(cli: Cli, table: MakeTable, tmp_p
 
 @pytest.mark.parametrize(
     ("content", "language"),
-    [('{"2": "a", "2": "b"}', "en"), ('["Zen"]', "en"), ('{"2": 3}', "en"), ('{"2": "a"}', "fr")],
+    [
+        ('{"text:2": "a", "text:2": "b"}', "en"),
+        ('["Zen"]', "en"),
+        ('{"text:2": 3}', "en"),
+        ('{"text:2": "a"}', "fr"),
+    ],
 )
 def test_make_po_refuses_bad_input(cli: Cli, pot: Path, tmp_path: Path, content: str, language: str) -> None:
     source = tmp_path / "translations.json"
@@ -180,12 +272,12 @@ def test_make_po_refuses_bad_input(cli: Cli, pot: Path, tmp_path: Path, content:
 
 
 def test_a_dry_run_writes_no_po(make_po: Callable[..., Run], tmp_path: Path) -> None:
-    run = make_po({"2": "Zen"}, "--dry-run")
+    run = make_po({"text:2": "Zen"}, "--dry-run")
     assert (run.json["data"]["changed"], (tmp_path / "en.po").exists()) == (True, False)
 
 
 def test_check_po_accepts_what_make_po_wrote(cli: Cli, make_po: Callable[..., Run], pot: Path, tmp_path: Path) -> None:
-    make_po({"2": "Zen", "10": "%d of %s"})
+    make_po({"text:2": "Zen", "text:10": "%d of %s"})
     run = cli("text", "check-po", tmp_path / "en.po", "--pot", pot)
     data = run.json["data"]
     assert (run.code, data["findings"], data["translated"], data["missing"]) == (0, [], 2, 1)
@@ -199,6 +291,7 @@ def test_check_po_accepts_what_make_po_wrote(cli: Cli, make_po: Callable[..., Ru
         ("text:4", "Zen", "Zen", "PO_NOT_IN_TEMPLATE"),
         ("text:2", "Old", "Zen", "PO_NOT_IN_TEMPLATE"),
         ("other", "Zen", "Zen", "PO_BAD_CONTEXT"),
+        ("dialog:01", "Zen", "Zen", "PO_BAD_CONTEXT"),
     ],
 )
 def test_check_po_finds_a_hand_edit(
@@ -208,6 +301,22 @@ def test_check_po_finds_a_hand_edit(
     po.write_text(f'msgctxt "{context}"\nmsgid "{msgid}"\nmsgstr "{msgstr}"\n', "utf-8")
     run = cli("text", "check-po", po, "--pot", pot)
     assert (run.code, [finding["code"] for finding in run.json["data"]["findings"]]) == (1, [code])
+
+
+@pytest.mark.parametrize(
+    ("context", "pointer"),
+    [
+        ("text:10", "/texts/10"),
+        ("dialog:53", "/records/53/text"),
+        ("dialog:53:answer:2", "/records/53/answers/2"),
+        ("slide:1:4", "/records/0/groups/1/texts/4"),
+    ],
+)
+def test_a_finding_points_at_the_text_in_its_table(cli: Cli, tmp_path: Path, context: str, pointer: str) -> None:
+    po = tmp_path / "es.po"
+    po.write_text(f'msgctxt "{context}"\nmsgid "%d"\nmsgstr "%s"\n', "utf-8")
+    (finding,) = cli("text", "check-po", po).json["data"]["findings"]
+    assert (finding["pointer"], finding["message"].split(": ")[0]) == (pointer, context)
 
 
 def test_check_po_counts_a_fuzzy_entry_as_missing(cli: Cli, tmp_path: Path) -> None:
@@ -230,10 +339,10 @@ def lang(reference_data: Path) -> Path:
 
 
 def test_the_committed_template_is_the_export_of_the_original_table(
-    cli: Cli, reference_data: Path, lang: Path, tmp_path: Path
+    cli: Cli, game_tables: list[Path], lang: Path, tmp_path: Path
 ) -> None:
     out = tmp_path / "game.pot"
-    cli("text", "export-pot", reference_data / "Local" / "Text.bmd", "--out", out)
+    cli("text", "export-pot", game_tables[0], "--out", out)
     assert (lang / "game.pot").read_bytes() == out.read_bytes()
 
 
