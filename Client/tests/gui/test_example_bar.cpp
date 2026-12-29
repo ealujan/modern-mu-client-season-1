@@ -419,7 +419,8 @@ TEST_F(ExampleBarTest, TheSkillListIsNeverOverAWindow)
 }
 
 // In rows of 12 from the bottom up, each in the middle over the hero's skill, and the raven's orders over the last; and
-// higher while the chat's field is open, which covers the lowest one's place.
+// higher while the chat's field is open, which covers the lowest one's place. The hero's skill's tooltip hangs from the
+// highest row.
 TEST_F(ExampleBarTest, TheSkillListIsInRowsOverTheHerosSkill)
 {
     Tests::SkinDocuments documents = ExampleDocuments(Xga);
@@ -444,7 +445,14 @@ TEST_F(ExampleBarTest, TheSkillListIsInRowsOverTheHerosSkill)
         EXPECT_EQ(cornerOf(Hud::BarZone::SkillList, view.skillList[11].slot), glm::vec2(444.0f, low));
         EXPECT_EQ(cornerOf(Hud::BarZone::SkillList, view.skillList[12].slot), glm::vec2(268.0f, low - 46.0f));
         EXPECT_EQ(cornerOf(Hud::BarZone::RavenOrder, 0), glm::vec2(220.0f, low - 92.0f));
+        EXPECT_EQ(cornerOf(Hud::BarZone::SkillHelp, -1), glm::vec2(268.0f, low - 92.0f));
     }
+    view.ravenOrders.clear();
+    DrawTheBar(documents, *windows, view, Xga);
+    EXPECT_EQ(cornerOf(Hud::BarZone::SkillHelp, -1), glm::vec2(268.0f, 366.0f - 46.0f));
+    view.skillListOpen = false;
+    DrawTheBar(documents, *windows, view, Xga);
+    EXPECT_FALSE(windows->ZoneBox(Hud::BarZone::SkillHelp, -1).has_value());
     ExpectNoProblem(documents.sink);
 }
 

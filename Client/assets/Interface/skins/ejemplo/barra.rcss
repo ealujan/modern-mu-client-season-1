@@ -431,3 +431,4 @@ div, img, mu-img, progress {
 #zonas-lista { top: 388dp; }
 #zonas-lista.sobre-el-campo { top: 366dp; }
 .zona-lista { width: 32dp; height: 36dp; }
+#zona-habilidad-ayuda { left: -16dp; }

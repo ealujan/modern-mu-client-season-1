@@ -201,7 +201,8 @@ Todo lo de la barra se puede mover, y lo que dibuja el juego sigue a su zona:
   las dos;
 - el cartel de una habilidad sale sobre su celda: la de la barra (`skill`), las de la lista (`skillList`) y las órdenes
   del cuervo (`ravenOrder`). El ejemplo abre la lista en filas, centrada sobre la habilidad: tapa un pedazo del chat, y
-  ahí el clic es de la lista.
+  ahí el clic es de la lista. Si tu lista queda sobre la habilidad, poné una zona `skillHelp` más arriba: el cartel de
+  la barra cuelga de ella y no tapa la lista. Esa zona no recibe clics.
 
 Lo que cambia en el botón de amigos (su ventana abierta, un chat que espera, una carta sin leer) lo dibuja
 `amigos-barra.rml`, de otra familia: si movés ese botón, movelo también ahí. Lo único que se queda en su lugar es la lista

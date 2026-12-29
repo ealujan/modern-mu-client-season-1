@@ -869,6 +869,24 @@ TEST(GameUiTest, TheSkillButtonAsksTheBarsZone)
     EXPECT_EQ(tested.world.Mouse().updateTime, 0);
 }
 
+// A list over the button would have the button's tooltip over it: a document says where the tooltip hangs from.
+TEST(GameUiTest, TheSkillButtonsTooltipHangsFromTheDocumentsPlace)
+{
+    SteppingUi tested;
+    tested.world.OwnCharacter().byte6a = 1;
+    Client::Hud::BarPorts moved = OnlyZone("skill");
+    moved.box = [](std::string_view zone, int) -> std::optional<Client::Kernel::LayoutBox>
+    {
+        if (zone == Client::Hud::BarZone::SkillHelp)
+            return Client::Kernel::LayoutBox{.left = 268, .top = 342, .width = 32, .height = 36};
+        return Client::Kernel::LayoutBox{.left = 260, .top = 437, .width = 20, .height = 28};
+    };
+    tested.ports = &moved;
+    ASSERT_TRUE(tested.Step(0, 0).HasValue());
+    EXPECT_EQ(tested.Ui().skillTooltipX, 284);
+    EXPECT_EQ(tested.Ui().skillTooltipY, 342);
+}
+
 // 0x5a070e..0x5a1098: the list asks for each skill's zone by its slot; the tooltip keeps the place the step computes.
 TEST(GameUiTest, TheListAsksTheBarsZonesByTheSkillsSlot)
 {
