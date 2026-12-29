@@ -4,19 +4,29 @@
     <style>mu-img, mu-rect { position: absolute; display: block; }</style>
 </head>
 <body data-model="oldWindows">
-<!-- The letters' portrait's 2D pieces, drawn after the 3D portrait: the empty frame of the "webzen" letter (black with
-     the logo), or the round button of its help at the bottom left, lit while the help is on view. The click on it
-     follows the zone `help`. -->
+<!-- The letters' portrait's 2D pieces, drawn after the 3D portrait: the frame around it, and in it the picture of the
+     "webzen" letter (black with the logo) or the round button of its help at the bottom left, lit while the help is on
+     view. The click on it follows the zone `help`. The 3D is cut at its rectangle's edges, where a character with wings
+     leaves the frame: what is outside the frame goes under the panel's colours. -->
 <div id="retrato">
-    <mu-rect data-if="portraitBlank" mode="alpha-notest" data-style-left="portraitLeft + 'dp'"
-             data-style-top="portraitTop + 'dp'" style="width: 119dp; height: 141dp; mu-tint: #000000ff;"/>
+    <mu-rect data-if="portraitBlank" mode="alpha-notest" data-style-left="(portraitLeft + 3) + 'dp'"
+             data-style-top="(portraitTop + 3) + 'dp'" style="width: 113dp; height: 135dp; mu-tint: #000000ff;"/>
     <mu-img data-if="portraitBlank" src="Data/Local/Webzenlogo.jpg" mode="alpha-notest" uv="0 0 1 0.76171875"
             data-style-left="(portraitLeft + 20) + 'dp'" data-style-top="(portraitTop + 38) + 'dp'"
             style="width: 80dp; height: 62dp;"/>
-    <div data-if="portraitHelp" mu-zone="help" data-style-left="(portraitLeft + 1) + 'dp'"
-         data-style-top="(portraitTop + portraitHeight - 17) + 'dp'" style="width: 16dp; height: 16dp;"></div>
-    <div data-if="portraitHelp" class="retrato-ayuda" data-class-abierta="portraitHelpPressed" data-style-left="(portraitLeft + 1) + 'dp'"
-         data-style-top="(portraitTop + portraitHeight - 17) + 'dp'"><img data-attr-src="portraitHelpPressed ? 'disco-abierto.png' : 'disco.png'"/><div>?</div></div>
+    <div class="retrato-tapa" data-style-left="(portraitLeft - 0.5) + 'dp'" data-style-top="portraitTop + 'dp'"
+         style="width: 3dp;" data-style-height="portraitHeight + 'dp'"></div>
+    <div class="retrato-tapa" data-style-left="(portraitLeft + 116.5) + 'dp'" data-style-top="portraitTop + 'dp'"
+         style="width: 3dp;" data-style-height="portraitHeight + 'dp'"></div>
+    <div class="retrato-tapa arriba" data-style-left="(portraitLeft + 2) + 'dp'" data-style-top="portraitTop + 'dp'"></div>
+    <div class="retrato-tapa abajo" data-style-left="(portraitLeft + 2) + 'dp'"
+         data-style-top="(portraitTop + portraitHeight - 2.5) + 'dp'"></div>
+    <div class="retrato-marco" data-style-left="(portraitLeft + 2) + 'dp'" data-style-top="(portraitTop + 2) + 'dp'"
+         data-style-height="(portraitHeight - 4) + 'dp'"></div>
+    <div data-if="portraitHelp" mu-zone="help" data-style-left="(portraitLeft + 5) + 'dp'"
+         data-style-top="(portraitTop + portraitHeight - 21) + 'dp'" style="width: 16dp; height: 16dp;"></div>
+    <div data-if="portraitHelp" class="retrato-ayuda" data-class-abierta="portraitHelpPressed" data-style-left="(portraitLeft + 5) + 'dp'"
+         data-style-top="(portraitTop + portraitHeight - 21) + 'dp'"><img data-attr-src="portraitHelpPressed ? 'disco-abierto.png' : 'disco.png'"/><div>?</div></div>
 </div>
 </body>
 </rml>

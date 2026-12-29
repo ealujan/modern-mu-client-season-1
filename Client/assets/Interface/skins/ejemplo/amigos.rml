@@ -23,11 +23,11 @@
                     <!-- A friend in a server has its number first (" 3 Servidor"), which reads as 0 in the other places. -->
                     <img data-if="row.placeText > 0" class="punto" src="punto.png" data-style-left="(row.nameLeft - 1) + 'dp'"
                          data-style-top="(row.nameTop + 2) + 'dp'"/>
-                    <div class="letra" data-style-left="(row.nameLeft - 0 + 4.5) + 'dp'" data-style-top="(row.nameTop - 3) + 'dp'"
-                         data-style-width="(tabTitle1Left - row.nameLeft - 5) + 'dp'">{{row.nameText}}</div>
-                    <div class="letra" data-class-apagada="!(row.placeText > 0)" data-style-left="tabTitle1Left + 'dp'"
+                    <div class="letra" data-style-left="(row.nameLeft - 0 + 4) + 'dp'" data-style-top="(row.nameTop - 3) + 'dp'"
+                         data-style-width="(tabTitle1Left - row.nameLeft - 1.5) + 'dp'">{{row.nameText}}</div>
+                    <div class="letra" data-class-apagada="!(row.placeText > 0)" data-style-left="(tabTitle1Left - 0 + 3) + 'dp'"
                          data-style-top="(row.nameTop - 3) + 'dp'"
-                         data-style-width="(barWidth - (tabTitle1Left - barLeft) - 15) + 'dp'">{{row.placeText}}</div>
+                         data-style-width="(barWidth - (tabTitle1Left - barLeft) - 18) + 'dp'">{{row.placeText}}</div>
                 </div>
             </div>
         </div>
@@ -88,12 +88,12 @@
         <div data-if="tab != 2">
             <div data-for="mark : marks"><div class="columna-marca" data-style-left="mark.left + 'dp'" data-style-top="marksTickTop + 'dp'"></div></div>
         </div>
-        <div class="letra columna" data-class-ordena="tabTitle0Color == 'ffffffff'" data-style-left="(tabTitle0Left - 0 + (tab == 1 ? 3.5 : 0)) + 'dp'"
+        <div class="letra columna" data-class-ordena="tabTitle0Color == 'ffffffff'" data-style-left="(tabTitle0Left - 0 + (tab == 1 ? 3 : 0)) + 'dp'"
              data-style-top="barTop + 'dp'"
-             data-style-width="(tab == 2 ? barWidth - 12 : tabTitle1Left - tabTitle0Left - (tab == 1 ? 5 : 1)) + 'dp'">{{tabTitle0Text}}</div>
-        <div data-if="tab != 2" class="letra columna" data-class-ordena="tabTitle1Color == 'ffffffff'" data-style-left="tabTitle1Left + 'dp'"
+             data-style-width="(tab == 2 ? barWidth - 12 : tabTitle1Left - tabTitle0Left - (tab == 1 ? 4 : 1)) + 'dp'">{{tabTitle0Text}}</div>
+        <div data-if="tab != 2" class="letra columna" data-class-ordena="tabTitle1Color == 'ffffffff'" data-style-left="(tabTitle1Left - 0 + (tab == 1 ? 3 : 0)) + 'dp'"
              data-style-top="barTop + 'dp'"
-             data-style-width="(tab == 1 ? barWidth - (tabTitle1Left - barLeft) - 2 : tabTitle2Left - tabTitle1Left - 5) + 'dp'">{{tabTitle1Text}}</div>
+             data-style-width="(tab == 1 ? barWidth - (tabTitle1Left - barLeft) - 5 : tabTitle2Left - tabTitle1Left - 5) + 'dp'">{{tabTitle1Text}}</div>
         <div data-if="tab == 3" class="letra columna" data-class-ordena="tabTitle2Color == 'ffffffff'" data-style-left="tabTitle2Left + 'dp'"
              data-style-top="barTop + 'dp'" data-style-width="(barWidth - (tabTitle2Left - barLeft) - 2) + 'dp'">{{tabTitle2Text}}</div>
         <!-- The tabs: the one on view has a gold line under its name. A longer name takes two rows. -->
