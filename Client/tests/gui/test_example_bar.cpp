@@ -609,9 +609,10 @@ struct SkinPiece
 
 // The pieces of `documents`' list drawn with a texture that `matches`, in draw order.
 std::vector<SkinPiece> PiecesWith(const Tests::SkinDocuments& documents,
-                                  const std::function<bool(const Data::Textures::LoadedTexture&)>& matches)
+                                  const std::function<bool(const Data::Textures::LoadedTexture&)>& matches,
+                                  Core::PixelSize screen = Xga)
 {
-    const Render::CanvasTransform hud = Tests::HudOf(Xga);
+    const Render::CanvasTransform hud = Tests::HudOf(screen);
     const std::vector<Tests::GuiPiece> drawn = Tests::PiecesOf(documents.list);
     std::vector<SkinPiece> found;
     for (std::size_t order = 0; order < drawn.size(); ++order)
@@ -620,7 +621,7 @@ std::vector<SkinPiece> PiecesWith(const Tests::SkinDocuments& documents,
         const auto texture = piece.command.texture ? documents.store.Find(*piece.command.texture) : std::nullopt;
         if (!texture || piece.vertices.empty() || !matches(*texture))
             continue;
-        const DrawnPiece placed = PieceOn(piece, hud, Xga);
+        const DrawnPiece placed = PieceOn(piece, hud, screen);
         SkinPiece skin{.order = order,
                        .box = placed.box,
                        .from = glm::vec2(1.0e9f),
@@ -636,13 +637,15 @@ std::vector<SkinPiece> PiecesWith(const Tests::SkinDocuments& documents,
     return found;
 }
 
-std::vector<SkinPiece> PiecesOfTheSkins(const Tests::SkinDocuments& documents, std::string_view file)
+std::vector<SkinPiece> PiecesOfTheSkins(const Tests::SkinDocuments& documents, std::string_view file,
+                                        Core::PixelSize screen = Xga)
 {
     const auto png = ExampleArtOf(ExampleRoot() / file);
     if (!png)
         return {};
-    return PiecesWith(documents, [&png](const Data::Textures::LoadedTexture& texture)
-                      { return IsThePicture(texture.texture, *png); });
+    return PiecesWith(
+        documents, [&png](const Data::Textures::LoadedTexture& texture) { return IsThePicture(texture.texture, *png); },
+        screen);
 }
 
 // The game's art samples Nearest.
@@ -773,6 +776,34 @@ TEST_F(ExampleBarTest, ANumberedSkillHasAShadeUnderItsNumber)
         EXPECT_TRUE(std::ranges::any_of(letters, [&shade](const SkinPiece& text)
                                         { return text.order > shade.order && Overlap(text.box, shade.box); }));
     }
+    ExpectNoProblem(documents.sink);
+}
+
+// A wide screen's list before the chat's window starts off the bar's canvas, where RmlUi leaves out the texts.
+TEST_F(ExampleBarTest, ANumberOffTheBarsCanvasIsDrawn)
+{
+    const std::vector<Data::Textures::Texture> own = ExampleArt();
+    Tests::SkinDocuments documents = ExampleDocuments(FullHd);
+    const auto windows = documents.OpenWindows<BarWindows>();
+    ASSERT_NE(windows, nullptr);
+    const ListPlace place{.layout = Render::ScreenLayout::For(FullHd), .windows = 2, .chatInItsWindow = false};
+    Hud::BarView view = WithThreeSkills(m_view, Hud::SkillArt, 0, true);
+    Hud::PlaceTheChatAndTheWorld(view, place.layout, place.Chat(), Ui::TwoPanelWorldWidth);
+
+    DrawTheBar(documents, *windows, view, FullHd);
+    const std::vector<SkinPiece> shades = PiecesOfTheSkins(documents, KeyShade, FullHd);
+    const std::vector<SkinPiece> letters = PiecesWith(
+        documents, [&own](const Data::Textures::LoadedTexture& texture)
+        { return texture.sampling.filter != Data::Textures::Filter::Nearest && !IsOneOf(own, texture.texture); },
+        FullHd);
+
+    ASSERT_EQ(shades.size(), ShadePlaces.size());
+    EXPECT_LT(shades[1].box.right, 0.0f);
+    EXPECT_LT(shades[2].box.right, 0.0f);
+    for (const SkinPiece& shade : shades)
+        EXPECT_TRUE(
+            std::ranges::any_of(letters, [&shade](const SkinPiece& text) { return Overlap(text.box, shade.box); }))
+            << testing::PrintToString(shade.box);
     ExpectNoProblem(documents.sink);
 }
 
