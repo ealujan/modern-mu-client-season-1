@@ -744,6 +744,37 @@ TEST(GameUiTest, TheClickOnTheListChoosesTheSkillAndClosesIt)
     EXPECT_EQ(tested->world.Mouse().updateTimeMax, 6);
 }
 
+// The skills' list lies over the chat's window: where one of its buttons is under a skill, the skill has the click.
+TEST(GameUiTest, TheClickOnTheListIsNotTheChatsUnderIt)
+{
+    auto tested = std::make_unique<SteppingUi>();
+    const auto skills = SkillsHiding({});
+    tested->skills = &skills;
+    auto& own = tested->world.OwnCharacter();
+    own.byte6a = 1;
+    own.SetSkillAt(4, 0x11);
+    constexpr std::int32_t X = 310;
+    constexpr std::int32_t Y = 380;
+    tested->world.Hud().chatLogLayout.buttons[0] = {.left = X - 5, .top = Y - 5, .width = 16, .height = 16};
+    tested->States().chat.log.buttonsShown = 1;
+    const bool showsTheChat = tested->Ui().chatModes.showChat;
+    tested->bar.Show(TheListShown(1, {ShownAt(4, 0)}));
+
+    tested->Click();
+    ASSERT_TRUE(tested->Step(X, Y).HasValue());
+    EXPECT_NE(tested->Ui().chatModes.showChat, showsTheChat);
+    EXPECT_NE(tested->world.Actors()[0].skillIndex, 4);
+
+    tested->Ui().chatModes.showChat = showsTheChat;
+    tested->Ui().skillListOpen = 1;
+    tested->States().chat.log.buttonsShown = 1;
+    tested->Click();
+    ASSERT_TRUE(tested->Step(X, Y).HasValue());
+    EXPECT_EQ(tested->Ui().chatModes.showChat, showsTheChat);
+    EXPECT_EQ(tested->world.Actors()[0].skillIndex, 4);
+    EXPECT_EQ(tested->States().chat.log.buttonsShown, 0);
+}
+
 // 0x5a08fd..0x5a106e: Ctrl and a digit over a skill of the list give it that key, which leaves the one that had it.
 // With the record already opened by the bar, its access does not close; the digit also chooses the skill (0x59f810).
 TEST(GameUiTest, CtrlAndADigitOverTheListGiveTheSkillThatKey)

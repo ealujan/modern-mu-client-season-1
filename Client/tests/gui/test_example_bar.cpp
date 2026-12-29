@@ -293,28 +293,11 @@ Box OnTheScreen(const Render::CanvasTransform& canvas, const Box& box)
 constexpr std::array<Core::PixelSize, 6> ListScreens{
     {Xga, {1280, 720}, {1280, 1024}, {1680, 1050}, FullHd, {2560, 1440}}};
 constexpr std::array<int, 5> ListPercents{75, 100, 125, 150, 200};
-// Up to the last of the first row, the first of the second and the busy state's.
-constexpr std::array<std::size_t, 4> ListSizes{1, 6, 7, 25};
+// Few, a row of them, the first of the second and three rows.
+constexpr std::array<std::size_t, 5> ListSizes{1, 6, 12, 13, 25};
 // The world's width with none, one and two windows open, and how far down they reach.
 constexpr std::array<int, 3> WorldWidths{Ui::FullWorldWidth, Ui::OnePanelWorldWidth, Ui::TwoPanelWorldWidth};
 constexpr float WindowsBottom = 433.0f;
-
-// What the list has around it: the screen, the open windows and the chat, in its window or out of it.
-struct ListPlace
-{
-    Render::ScreenLayout layout;
-    int windows = 0;
-    bool chatInItsWindow = true;
-
-    // The chat's window goes to the left edge with two windows open.
-    [[nodiscard]] Ui::ChatLogFrame Chat() const
-    {
-        Ui::ChatLogFrame chat;
-        if (chatInItsWindow && windows == 2)
-            chat.x = 0;
-        return chat;
-    }
-};
 
 // The boxes, in the screen's pixels, that the list and the raven's orders of `view` ask the mouse for.
 std::vector<Box> ListZones(const BarWindows& windows, const Hud::BarView& view, const Render::CanvasTransform& hud)
@@ -333,29 +316,29 @@ std::vector<Box> ListZones(const BarWindows& windows, const Hud::BarView& view, 
     return cells;
 }
 
-// Over no window ever, with the chat at its tallest (30 lines, F4); over the chat's only where neither of its sides has
-// the room; apart and whole on the screen.
-void ExpectTheListIsClear(const ListPlace& place, const Hud::BarView& view, const std::vector<Box>& cells)
+// Over no open window, apart and whole between the screen's edge and the bar.
+void ExpectTheListIsClear(const Render::ScreenLayout& layout, int windows, const std::vector<Box>& cells)
 {
-    constexpr int WideList = 6 * 32;
-    constexpr int NarrowList = 5 * 32;
-    const Render::CanvasTransform left = place.layout.Transform(Render::Canvas::Left);
-    const Render::CanvasTransform right = place.layout.Transform(Render::Canvas::Right);
-    const Ui::ChatLogFrame chat = place.Chat();
-    const Box chatBox = OnTheScreen(
-        left, {static_cast<float>(chat.x), 10.0f, static_cast<float>(chat.x + chat.width), static_cast<float>(chat.y)});
+    const Render::CanvasTransform right = layout.Transform(Render::Canvas::Right);
     const Box windowsBox = OnTheScreen(
-        right, {static_cast<float>(WorldWidths[static_cast<std::size_t>(place.windows)]), 0.0f, 640.0f, WindowsBottom});
-    const bool noRoomBesideTheChat =
-        view.chatRight + WideList >= view.worldRight && view.chatLeft - NarrowList < view.worldLeft;
+        right, {static_cast<float>(WorldWidths[static_cast<std::size_t>(windows)]), 0.0f, 640.0f, WindowsBottom});
     for (const Box& cell : cells)
-    {
-        EXPECT_FALSE(place.windows > 0 && Overlap(cell, windowsBox)) << testing::PrintToString(cell);
-        EXPECT_FALSE(place.chatInItsWindow && !noRoomBesideTheChat && Overlap(cell, chatBox))
-            << testing::PrintToString(cell);
-    }
-    const Render::CanvasTransform hud = place.layout.Transform(Render::Canvas::Hud);
+        EXPECT_FALSE(windows > 0 && Overlap(cell, windowsBox)) << testing::PrintToString(cell);
+    const Render::CanvasTransform hud = layout.Transform(Render::Canvas::Hud);
     ExpectApartInside(cells, {0.0f, 0.0f, right.X(640.0f), hud.Y(BandY)});
+}
+
+// `view` with a list of that many skills open beside that many windows.
+Hud::BarView WithAListOf(Hud::BarView view, std::size_t skills, const Render::ScreenLayout& layout, int windows)
+{
+    view.skillShown = true;
+    view.skillListOpen = true;
+    view.skillList.resize(skills);
+    view.ravenOrders.clear();
+    for (std::size_t slot = 0; slot < skills; ++slot)
+        view.skillList[slot] = {.art = std::string(Hud::SkillArt), .cell = 1, .slot = static_cast<int>(slot)};
+    Hud::PlaceTheChatAndTheWorld(view, layout, Ui::ChatLogFrame{}, WorldWidths[static_cast<std::size_t>(windows)]);
+    return view;
 }
 
 // Where the skins' skill icons of `documents` were drawn, in the screen's pixels.
@@ -391,7 +374,7 @@ std::vector<Data::Textures::Texture> SkillIconArt()
 }
 
 // A skill of the list is chosen where it is drawn, and never where a window takes the click: with none, one and two
-// windows open, the chat in its window or out of it, on every screen and at every size of the interface.
+// windows open, on every screen and at every size of the interface.
 TEST_F(ExampleBarTest, TheSkillListIsNeverOverAWindow)
 {
     const std::vector<Data::Textures::Texture> atlases = SkillIconArt();
@@ -401,40 +384,68 @@ TEST_F(ExampleBarTest, TheSkillListIsNeverOverAWindow)
         for (const int percent : ListPercents)
         {
             const Tests::ScopedInterfaceScale scaled(percent);
-            ListPlace place{.layout = Render::ScreenLayout::For(screen)};
-            const Render::CanvasTransform hud = place.layout.Transform(Render::Canvas::Hud);
+            const Render::ScreenLayout layout = Render::ScreenLayout::For(screen);
+            const Render::CanvasTransform hud = layout.Transform(Render::Canvas::Hud);
             Tests::SkinDocuments documents = ExampleDocuments(screen);
-            const auto windows = documents.OpenWindows<BarWindows>();
-            ASSERT_NE(windows, nullptr);
-            for (int state = 0; state < 6; ++state)
+            const auto bar = documents.OpenWindows<BarWindows>();
+            ASSERT_NE(bar, nullptr);
+            for (int windows = 0; windows < 3; ++windows)
             {
-                place.windows = state % 3;
-                place.chatInItsWindow = state < 3;
                 for (const std::size_t skills : ListSizes)
                 {
-                    SCOPED_TRACE(std::format("{} x {} at {} %, {} windows, chat {}, {} skills", screen.width,
-                                             screen.height, percent, place.windows, place.chatInItsWindow, skills));
-                    Hud::BarView view = m_view;
-                    view.skillList.resize(skills);
-                    Hud::PlaceTheChatAndTheWorld(view, place.layout, place.Chat(),
-                                                 WorldWidths[static_cast<std::size_t>(place.windows)]);
+                    SCOPED_TRACE(std::format("{} x {} at {} %, {} windows, {} skills", screen.width, screen.height,
+                                             percent, windows, skills));
+                    const Hud::BarView view = WithAListOf(m_view, skills, layout, windows);
                     documents.list.ClearCommands();
-                    windows->Show(Hud::BarLayer::Frente, view, hud);
-                    windows->Draw(Hud::BarLayer::Frente, hud, documents.list);
+                    bar->Show(Hud::BarLayer::Frente, view, hud);
+                    bar->Draw(Hud::BarLayer::Frente, hud, documents.list);
 
-                    const std::vector<Box> cells = ListZones(*windows, view, hud);
-                    ExpectTheListIsClear(place, view, cells);
-                    // The hero's skill, which is drawn first, and one icon inside each zone, in their order.
+                    const std::vector<Box> cells = ListZones(*bar, view, hud);
+                    ExpectTheListIsClear(layout, windows, cells);
+                    // The hero's skill, which is drawn first, and one icon inside each zone.
                     const std::vector<Box> icons = DrawnSkillIcons(documents, hud, screen, atlases);
                     ASSERT_EQ(icons.size(), cells.size() + 1);
                     for (std::size_t cell = 0; cell < cells.size(); ++cell)
-                        EXPECT_TRUE(IsInside(icons[cell + 1], cells[cell], 0.0f)) << cell;
+                        EXPECT_EQ(std::ranges::count_if(icons.begin() + 1, icons.end(), [&](const Box& icon)
+                                                        { return IsInside(icon, cells[cell], 0.0f); }),
+                                  1)
+                            << cell;
                     if (HasFailure())
                         return;
                 }
             }
         }
     }
+}
+
+// In rows of 12 from the bottom up, each in the middle over the hero's skill, and the raven's orders over the last; and
+// higher while the chat's field is open, which covers the lowest one's place.
+TEST_F(ExampleBarTest, TheSkillListIsInRowsOverTheHerosSkill)
+{
+    Tests::SkinDocuments documents = ExampleDocuments(Xga);
+    const auto windows = documents.OpenWindows<BarWindows>();
+    ASSERT_NE(windows, nullptr);
+    Hud::BarView view = WithAListOf(m_view, 13, Render::ScreenLayout::For(Xga), 0);
+    view.ravenOrders.resize(1);
+    view.ravenOrders.front() = {.art = std::string(Hud::CommandArt), .slot = 0x78, .column = 0};
+    const auto cornerOf = [&](std::string_view zone, int index)
+    {
+        const std::optional<Gui::GuiBox> box = windows->ZoneBox(zone, index);
+        return box ? glm::vec2(box->left, box->top) : glm::vec2(-1.0f);
+    };
+
+    for (const bool chatFieldOpen : {false, true})
+    {
+        SCOPED_TRACE(chatFieldOpen);
+        const float low = chatFieldOpen ? 366.0f : 388.0f;
+        view.chatFieldOpen = chatFieldOpen;
+        DrawTheBar(documents, *windows, view, Xga);
+        EXPECT_EQ(cornerOf(Hud::BarZone::SkillList, view.skillList[0].slot), glm::vec2(92.0f, low));
+        EXPECT_EQ(cornerOf(Hud::BarZone::SkillList, view.skillList[11].slot), glm::vec2(444.0f, low));
+        EXPECT_EQ(cornerOf(Hud::BarZone::SkillList, view.skillList[12].slot), glm::vec2(268.0f, low - 46.0f));
+        EXPECT_EQ(cornerOf(Hud::BarZone::RavenOrder, 0), glm::vec2(220.0f, low - 92.0f));
+    }
+    ExpectNoProblem(documents.sink);
 }
 
 // The textures of the commands in `list`, told apart: the skin's PNGs, pages RmlUi generated (its letters) and the
@@ -585,8 +596,8 @@ constexpr std::array<SkillAtlas, 3> SkillAtlases{{
 }};
 constexpr std::string_view KeyShade = "sombra-tecla.png";
 
-// `view` with one skill of `art` in each of the three places: the hero's at 268, 438.5, the list's one cell at 354, 370
-// and a raven's order in the row over it, at 418, 324.
+// `view` with one skill of `art` in each of the three places: the hero's at 268, 438.5, the list's one cell at 268, 388
+// and a raven's order in the row over it, at 284, 342.
 Hud::BarView WithThreeSkills(Hud::BarView view, std::string_view art, int cell, bool numbered)
 {
     Hud::BarSkill skill{.art = std::string(art), .cell = cell, .number = 7, .numbered = numbered};
@@ -594,9 +605,9 @@ Hud::BarView WithThreeSkills(Hud::BarView view, std::string_view art, int cell, 
     view.skill = skill;
     view.skillListOpen = true;
     view.skillListWidth = 1;
-    view.chatRight = 351;
     view.worldRight = 640;
     view.skillList = {skill};
+    skill.slot = 0x7a;
     skill.column = 2;
     view.ravenOrders = {skill};
     return view;
@@ -605,9 +616,9 @@ Hud::BarView WithThreeSkills(Hud::BarView view, std::string_view art, int cell, 
 // The icons' places (20 x 28 inside their cell) and, below, the shade's (16 x 14 at 6, 18 of the cell): the hero's,
 // the list's and the raven's order's.
 constexpr std::array<Box, 3> IconPlaces{
-    {{274.0f, 442.5f, 294.0f, 470.5f}, {360.0f, 374.0f, 380.0f, 402.0f}, {424.0f, 328.0f, 444.0f, 356.0f}}};
+    {{274.0f, 442.5f, 294.0f, 470.5f}, {274.0f, 392.0f, 294.0f, 420.0f}, {290.0f, 346.0f, 310.0f, 374.0f}}};
 constexpr std::array<Box, 3> ShadePlaces{
-    {{274.0f, 456.5f, 290.0f, 470.5f}, {360.0f, 388.0f, 376.0f, 402.0f}, {424.0f, 342.0f, 440.0f, 356.0f}}};
+    {{274.0f, 456.5f, 290.0f, 470.5f}, {274.0f, 406.0f, 290.0f, 420.0f}, {290.0f, 360.0f, 306.0f, 374.0f}}};
 
 // The game's art samples Nearest.
 std::vector<SkinPiece> PiecesOfTheGames(const Tests::SkinDocuments& documents)
@@ -628,6 +639,15 @@ std::optional<std::size_t> PlainQuadAt(const Tests::SkinDocuments& documents, co
             return order;
     }
     return std::nullopt;
+}
+
+// The three places' pieces of that picture, in the places' order: the list's own is that of its cells, the ones nearer
+// its middle on top.
+std::vector<SkinPiece> FromTheBottomUp(const Tests::SkinDocuments& documents, std::string_view file)
+{
+    std::vector<SkinPiece> pieces = PiecesOfTheSkins(documents, file);
+    std::ranges::sort(pieces, [](const SkinPiece& a, const SkinPiece& b) { return a.box.top > b.box.top; });
+    return pieces;
 }
 
 // The atlas's cell in the icons' three places.
@@ -658,8 +678,10 @@ TEST_F(ExampleBarTest, TheSkillsAreDrawnFromTheSkinsAtlases)
     for (const SkillAtlas& atlas : SkillAtlases)
     {
         SCOPED_TRACE(atlas.art);
+        // Late enough for the change to be no news.
+        m_view.clock += 1000;
         DrawTheBar(documents, *windows, WithThreeSkills(m_view, atlas.art, atlas.cell, true), Xga);
-        ExpectTheCells(PiecesOfTheSkins(documents, atlas.file), atlas);
+        ExpectTheCells(FromTheBottomUp(documents, atlas.file), atlas);
         EXPECT_TRUE(PiecesOfTheGames(documents).empty());
     }
     ExpectNoProblem(documents.sink);
@@ -690,8 +712,8 @@ TEST_F(ExampleBarTest, ANumberedSkillHasAShadeUnderItsNumber)
     const float pixel = 2.0f * HalfAPixelOn(Tests::HudOf(Xga));
 
     DrawTheBar(documents, *windows, WithThreeSkills(m_view, Hud::SkillArt, 0, true), Xga);
-    const std::vector<SkinPiece> shades = PiecesOfTheSkins(documents, KeyShade);
-    const std::vector<SkinPiece> icons = PiecesOfTheSkins(documents, SkillAtlases.front().file);
+    const std::vector<SkinPiece> shades = FromTheBottomUp(documents, KeyShade);
+    const std::vector<SkinPiece> icons = FromTheBottomUp(documents, SkillAtlases.front().file);
     const std::vector<SkinPiece> letters = PiecesWith(
         documents, [&own](const Data::Textures::LoadedTexture& texture)
         { return texture.sampling.filter != Data::Textures::Filter::Nearest && !IsOneOf(own, texture.texture); });
@@ -710,34 +732,6 @@ TEST_F(ExampleBarTest, ANumberedSkillHasAShadeUnderItsNumber)
     ExpectNoProblem(documents.sink);
 }
 
-// A wide screen's list before the chat's window starts off the bar's canvas, where RmlUi leaves out the texts.
-TEST_F(ExampleBarTest, ANumberOffTheBarsCanvasIsDrawn)
-{
-    const std::vector<Data::Textures::Texture> own = ExampleArt();
-    Tests::SkinDocuments documents = ExampleDocuments(FullHd);
-    const auto windows = documents.OpenWindows<BarWindows>();
-    ASSERT_NE(windows, nullptr);
-    const ListPlace place{.layout = Render::ScreenLayout::For(FullHd), .windows = 2, .chatInItsWindow = false};
-    Hud::BarView view = WithThreeSkills(m_view, Hud::SkillArt, 0, true);
-    Hud::PlaceTheChatAndTheWorld(view, place.layout, place.Chat(), Ui::TwoPanelWorldWidth);
-
-    DrawTheBar(documents, *windows, view, FullHd);
-    const std::vector<SkinPiece> shades = PiecesOfTheSkins(documents, KeyShade, FullHd);
-    const std::vector<SkinPiece> letters = PiecesWith(
-        documents, [&own](const Data::Textures::LoadedTexture& texture)
-        { return texture.sampling.filter != Data::Textures::Filter::Nearest && !IsOneOf(own, texture.texture); },
-        FullHd);
-
-    ASSERT_EQ(shades.size(), ShadePlaces.size());
-    EXPECT_LT(shades[1].box.right, 0.0f);
-    EXPECT_LT(shades[2].box.right, 0.0f);
-    for (const SkinPiece& shade : shades)
-        EXPECT_TRUE(
-            std::ranges::any_of(letters, [&shade](const SkinPiece& text) { return Overlap(text.box, shade.box); }))
-            << testing::PrintToString(shade.box);
-    ExpectNoProblem(documents.sink);
-}
-
 // `view` with its three skills unusable and halfway through their delay.
 Hud::BarView Waiting(Hud::BarView view)
 {
@@ -751,7 +745,7 @@ Hud::BarView Waiting(Hud::BarView view)
 
 // The lower halves of the icons' places, which a delay of a half still covers.
 constexpr std::array<Box, 3> DelayPlaces{
-    {{274.0f, 456.5f, 294.0f, 470.5f}, {360.0f, 388.0f, 380.0f, 402.0f}, {424.0f, 342.0f, 444.0f, 356.0f}}};
+    {{274.0f, 456.5f, 294.0f, 470.5f}, {274.0f, 406.0f, 294.0f, 420.0f}, {290.0f, 360.0f, 310.0f, 374.0f}}};
 
 // The shade lies on the painting and under what says whether the skill is ready: the red veil and the delay.
 TEST_F(ExampleBarTest, TheShadeDoesNotHideTheVeilNorTheDelay)
@@ -762,8 +756,8 @@ TEST_F(ExampleBarTest, TheShadeDoesNotHideTheVeilNorTheDelay)
     const float pixel = 2.0f * HalfAPixelOn(Tests::HudOf(Xga));
 
     DrawTheBar(documents, *windows, Waiting(WithThreeSkills(m_view, Hud::SkillArt, 0, true)), Xga);
-    const std::vector<SkinPiece> shades = PiecesOfTheSkins(documents, KeyShade);
-    const std::vector<SkinPiece> icons = PiecesOfTheSkins(documents, SkillAtlases.front().file);
+    const std::vector<SkinPiece> shades = FromTheBottomUp(documents, KeyShade);
+    const std::vector<SkinPiece> icons = FromTheBottomUp(documents, SkillAtlases.front().file);
 
     ASSERT_EQ(shades.size(), ShadePlaces.size());
     ASSERT_EQ(icons.size(), ShadePlaces.size());
@@ -1477,7 +1471,7 @@ TEST(ExampleBarArtTest, ThePiecesHoldFourPixelsAUnitAndTheOldOnesAreGone)
         int width = 0;
         int height = 0;
     };
-    constexpr std::array<Picture, 42> Pictures{{{"panel.png", 2560, 192},
+    constexpr std::array<Picture, 47> Pictures{{{"panel.png", 2560, 192},
                                                 {"circulo-fondo.png", 168, 168},
                                                 {"circulo-oro.png", 168, 168},
                                                 {"linea-canal.png", 48, 14},
@@ -1518,7 +1512,12 @@ TEST(ExampleBarArtTest, ThePiecesHoldFourPixelsAUnitAndTheOldOnesAreGone)
                                                 {"linea-brillo.png", 184, 14},
                                                 {"linea-reflejo.png", 152, 14},
                                                 {"linea-latido.png", 48, 14},
-                                                {"linea-halo.png", 96, 62}}};
+                                                {"linea-halo.png", 96, 62},
+                                                {"lista-marco.png", 160, 184},
+                                                {"lista-destello.png", 192, 224},
+                                                {"cinta-sombra.png", 80, 112},
+                                                {"cinta-luces.png", 1088, 336},
+                                                {"cinta-pulso.png", 192, 224}}};
     for (const Picture& picture : Pictures)
     {
         SCOPED_TRACE(picture.file);

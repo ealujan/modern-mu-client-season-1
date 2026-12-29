@@ -339,21 +339,48 @@ div, img, mu-img, progress {
 #abierto-comandos { left: 524dp; }
 #abierto-clan { left: 594dp; }
 
-/* The skill: 32 × 36, its icon of 20 × 28 (the skin's atlases) inside its plate, its delay from the bottom and its
-   number, with a dark corner under it. The list's cells are the same. */
+/* A skill: 32 × 36, its icon of 20 × 28 (the skin's atlases) in a window inside its plate, its delay from the bottom and
+   its number, with a dark corner under it. The hero's and the list's cells are the same. */
 .habilidad { width: 32dp; height: 36dp; }
 #habilidad { left: 268dp; top: 438.5dp; }
-/* The list before the chat's window starts off the bar's canvas on a wide screen, and RmlUi leaves out a text that is
-   out there, except under a transform: this one moves nothing. */
-#lista-habilidades { transform: translateX(0dp); }
 .placa { left: 3dp; top: 1dp; width: 26dp; height: 34dp; }
 .placa-elegida { left: 0dp; top: -2dp; width: 32dp; height: 40dp; }
-.dibujo { left: 6dp; top: 4dp; width: 20dp; height: 28dp; }
-.demora { left: 6dp; width: 20dp; background-color: #d6463a73; }
+.ventana-habilidad { left: 6dp; top: 4dp; width: 20dp; height: 28dp; overflow: hidden; clip: always; }
+.cinta, .cinta-sombra, .cinta-velo, .cinta-bordes, .dibujo { left: 0dp; top: 0dp; width: 20dp; height: 28dp; }
+.demora { left: 0dp; width: 20dp; background-color: #d6463a73; }
 /* A skill that can't be used: its icon, tinted red, lit up by an orange red over it. */
-.roja { left: 6dp; top: 4dp; width: 20dp; height: 28dp; background-color: #f0502060; }
-.sombra { left: 6dp; top: 18dp; width: 16dp; height: 14dp; }
-.tecla-habilidad { left: 7dp; top: 26dp; width: 20dp; height: 6dp; line-height: 6dp; font-size: 6dp; }
+.roja { left: 0dp; top: 0dp; width: 20dp; height: 28dp; background-color: #f0502060; }
+.sombra { left: 0dp; top: 14dp; width: 16dp; height: 14dp; }
+.tecla-habilidad { left: 1dp; top: 22dp; width: 20dp; height: 6dp; line-height: 6dp; font-size: 6dp; }
+
+/* The hero's skill as it changes. */
+.cinta-velo { background-color: #00000038; }
+.cinta-luces { left: -1dp; top: -3dp; width: 34dp; height: 42dp; }
+.cinta-pulso { left: -8dp; top: -10dp; width: 48dp; height: 56dp; opacity: 0; }
+.cinta-pulso.late { animation: 0.61s linear-in-out cinta-pulso; }
+@keyframes cinta-pulso {
+    0% { opacity: 0; }
+    10% { opacity: 0.71; }
+    20% { opacity: 0.93; }
+    31% { opacity: 1; }
+    50% { opacity: 0.88; }
+    70% { opacity: 0.57; }
+    85% { opacity: 0.29; }
+    100% { opacity: 0; }
+}
+
+/* The list. Its z-index keeps its cells' own under the helps. */
+#lista-habilidades { left: 0dp; top: 0dp; width: 640dp; height: 432dp; overflow: hidden; clip: always; z-index: 0; }
+#lista-marco { width: 40dp; height: 46dp; z-index: 1000; }
+#lista-destello { width: 48dp; height: 56dp; opacity: 0; z-index: 1001; }
+#lista-destello.elegida { animation: 0.16s linear-in-out lista-destello; }
+@keyframes lista-destello {
+    0% { opacity: 0; }
+    25% { opacity: 0.71; }
+    50% { opacity: 1; }
+    75% { opacity: 0.71; }
+    100% { opacity: 0; }
+}
 
 /* The helps, over the bar with their bottom at 430 and their point over the middle of their piece. The ones at the
    canvas's ends start or end 4 from it, and the friends' grows to the left, so that a long one is whole. */
@@ -400,5 +427,7 @@ div, img, mu-img, progress {
 #zona-habilidad { left: 268dp; top: 438dp; width: 32dp; height: 37dp; }
 .zona-pocion { left: 3dp; top: 1dp; width: 20dp; height: 20dp; }
 .zona-casillero { left: 0dp; top: 0dp; width: 25dp; height: 25dp; }
-.zona-lista { width: 32dp; height: 42dp; }
-.zona-cuervo { width: 32dp; height: 36dp; }
+/* The list's: its lowest row ends 8 over the panel. */
+#zonas-lista { top: 388dp; }
+#zonas-lista.sobre-el-campo { top: 366dp; }
+.zona-lista { width: 32dp; height: 36dp; }

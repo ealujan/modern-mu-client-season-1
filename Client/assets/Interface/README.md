@@ -200,7 +200,8 @@ Todo lo de la barra se puede mover, y lo que dibuja el juego sigue a su zona:
   `quickSlot`. Si tu casillero es más grande, poné dos zonas con el mismo número: la poción usa la primera, y el clic,
   las dos;
 - el cartel de una habilidad sale sobre su celda: la de la barra (`skill`), las de la lista (`skillList`) y las órdenes
-  del cuervo (`ravenOrder`). El ejemplo pone la lista al lado de la ventana del chat.
+  del cuervo (`ravenOrder`). El ejemplo abre la lista en filas, centrada sobre la habilidad: tapa un pedazo del chat, y
+  ahí el clic es de la lista.
 
 Lo que cambia en el botón de amigos (su ventana abierta, un chat que espera, una carta sin leer) lo dibuja
 `amigos-barra.rml`, de otra familia: si movés ese botón, movelo también ahí. Lo único que se queda en su lugar es la lista
