@@ -94,18 +94,21 @@ div, img {
     border-radius: 2dp;
 }
 .aviso span { display: inline; margin-right: 1.8dp; }
+/* A requirement that is met. */
+.aviso.cumplido { color: #cfc7b2; background-color: #1e1f24; border-left-color: #4b4738; }
 
 /* The button, as wide as the inventory's two and at their height. */
 #mezclar { left: 9dp; top: 365dp; width: 172dp; height: 20dp; }
 .boton-fondo, .boton-nombre { left: 0dp; top: 0dp; width: 172dp; height: 20dp; }
 .boton-luz { left: -5dp; top: -5dp; width: 182dp; height: 30dp; decorator: ninepatch(abierto, abierto-medio); }
-.boton-fondo.apagado { decorator: ninepatch(apagado, apagado-medio); }
 .boton-fondo { decorator: ninepatch(boton, boton-medio); }
 .boton-fondo.encima, .boton-fondo.apretado { decorator: ninepatch(encima, encima-medio); }
+/* After the pressed one: a button that is off does not light. */
+.boton-fondo.apagado { decorator: ninepatch(apagado, apagado-medio); }
 .boton-nombre { line-height: 20dp; font-size: 8dp; font-weight: bold; text-align: center; color: #f0d38a; }
 .boton-nombre.encima { color: #fffaf0; }
-.boton-nombre.apagado { color: #66614f; }
 .boton-nombre.apretado { top: 0.5dp; color: #fffaf0; }
+.boton-nombre.apagado { top: 0dp; color: #66614f; }
 
 /* The price, at the foot, beside the inventory's zen. */
 #pie-raya { left: 8dp; top: 393dp; width: 174dp; height: 0.9dp; background-color: #2d2e33; }
