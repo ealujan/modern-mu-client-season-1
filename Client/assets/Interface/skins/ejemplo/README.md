@@ -6,8 +6,8 @@ Piel de muestra: rediseña la barra de abajo (`barra.rcss`), las ventanas de ami
 y las del gremio (`gremio.rcss`), los mensajes del juego (`mensajes.rcss` y `chat.rcss`), los textos sobre el mundo:
 los nombres, los globos y los carteles de tienda (`mundo.rcss`), los objetos del piso y las barras de vida
 (`etiquetas.rcss`), el cursor del mouse (`cursor.rcss`) y las ventanas con objetos que se abren al lado del inventario:
-la tienda, el baúl con su teclado, el comercio y las tiendas personales (`objetos.rcss`). Los números de daño y las demás
-ventanas salen de season1.
+la tienda, el baúl con su teclado, el comercio y las tiendas personales (`objetos.rcss`), y las del castillo
+(`castillo.rcss`). Los números de daño y las demás ventanas salen de season1.
 Las del personaje, de misiones y de mascota van juntas: en tu copia, dejalas o borralas las tres.
 Para hacer la tuya, copiá esta carpeta con otro nombre (`mia`) y probala con `--skin mia`
 (o armá el juego con `-DMU_SKIN=mia`). La guía está en `Client/assets/Interface/README.md`.
@@ -132,6 +132,20 @@ Los nombres de los botones, los estados del comercio y las indicaciones del pie 
 salen en las ayudas y en todo lo demás. Las celdas miden 20 `dp`, porque ahí el juego pone los objetos en 3D, y sus
 filas siguen a las del inventario. `grillas-numeros.rml` son los números sobre los objetos de todas las grillas menos la
 del inventario: también los de la mezcla y los de la entrenadora. Los íconos salen de `export-tiendas.js`.
+
+Las ventanas del castillo son tres: la inscripción al asedio (`asedio-registro.rml`), la del Senior, que es la del señor
+del castillo (`asedio-senior.rml`), y la zona de caza (`asedio-caza.rml`). Usan `objetos.rcss` y, encima,
+`castillo.rcss`. Van juntas: en tu copia, dejalas o borralas las tres. Tres medidas son del juego:
+
+- la lista de gremios tiene 18 renglones de 13 `dp`, y los ubica desde la zona `lista`;
+- la tienda del señor se abre al lado del inventario. El juego dibuja los objetos 3 `dp` a la derecha y 2 arriba de la
+  zona `grilla`, así que la zona está corrida al revés de las celdas; la zona `ventana` también va 3 a la izquierda;
+- cada zona tiene un lugar fijo, aunque el texto de arriba ocupe más renglones: el juego la lee antes de escribirlo.
+
+En las puertas y las estatuas, cada marca del plano lleva su vida. La defensa, la recuperación y la vida máxima se ven
+solo de la elegida, en tres pasos al lado de cada mejora. El plano es el del juego (`senatusmap.jpg`), más oscuro por el
+`mu-tint` de `#plano`. Son palabras de la piel "Destruida", la que explica para qué sirve inscribirse, la que dice que
+tu gremio ya tiene el castillo y la que dice que no hay lista. Los íconos salen de `export-castillo.js`.
 
 El cursor (`cursor.rml` y `cursor.rcss`) es de acero negro con el filo de oro, una pieza por tipo:
 
