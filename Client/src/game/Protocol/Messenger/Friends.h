@@ -9,8 +9,6 @@
 
 #include <cstddef>
 #include <cstdint>
-#include <string>
-#include <string_view>
 #include <vector>
 
 // The friends (04, "Los amigos"): what arrives (C0 in a C2, C1..C4 in a C1; 0x4dc010..0x4dc720) and what the friends

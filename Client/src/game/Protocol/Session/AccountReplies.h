@@ -8,7 +8,6 @@
 
 #include <cstdint>
 #include <optional>
-#include <string>
 
 // The F1 03, 04, 05 and 12 the dispatcher (0x4e2b10) still reads: each one only writes the session's state
 // [0x57678c0] with a value nothing else gives it, and two of them keep a text. The 1.02 client has no page that asks

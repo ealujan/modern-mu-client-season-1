@@ -10,7 +10,6 @@
 #include <cstddef>
 #include <cstdint>
 #include <string>
-#include <string_view>
 #include <vector>
 
 // The chat with a friend (04, "Las cartas y el chat con un amigo"). With the GameServer: the request for a room (CA)

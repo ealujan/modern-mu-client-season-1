@@ -9,7 +9,6 @@
 
 #include <cstddef>
 #include <span>
-#include <string>
 
 // Fields are read in order with a Core::ByteReader, with no reinterpret_cast or #pragma pack: the research fixes the
 // original's layout, not a C++ struct.

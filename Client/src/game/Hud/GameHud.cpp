@@ -14,7 +14,6 @@
 #include "Core/Expected.h"
 #include "Core/PixelSize.h"
 #include "Core/MixedText.h"
-#include "Core/Windows1252.h"
 #include "Hud/BarView.h"
 #include "Hud/FriendIconsPorts.h"
 #include "Hud/HeroNoticesPaint.h"

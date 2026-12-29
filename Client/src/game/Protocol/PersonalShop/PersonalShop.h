@@ -12,7 +12,6 @@
 #include <array>
 #include <cstddef>
 #include <cstdint>
-#include <string>
 #include <vector>
 
 // The personal shops (04, "Las tiendas personales"): the 3F that arrives. The GameServer 0.97 does not have it: the

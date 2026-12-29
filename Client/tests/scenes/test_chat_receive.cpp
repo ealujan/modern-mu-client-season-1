@@ -7,6 +7,7 @@
 #include "Items/InventoryMoves.h"
 #include "Npc/NpcWindows.h"
 #include "Core/PixelSize.h"
+#include "Core/TextCodec.h"
 #include "Crt/CrtRandom.h"
 #include "Tables/TextTable.h"
 #include "Network/WireText.h"

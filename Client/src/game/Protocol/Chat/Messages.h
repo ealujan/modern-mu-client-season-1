@@ -9,7 +9,6 @@
 #include <array>
 #include <cstddef>
 #include <cstdint>
-#include <string>
 
 // The chat that arrives, as 0x4e2b10 hands it out (04, "El chat que llega"). The original reads its fields at fixed
 // offsets without checking the packet's size; the texts keep the raw bytes it copies, but only those that arrived

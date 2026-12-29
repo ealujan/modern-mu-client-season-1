@@ -4,6 +4,7 @@
 #include "Core/Expected.h"
 #include "Network/Packet.h"
 #include "Network/ProtocolError.h"
+#include "Network/WireText.h"
 
 #include <cstddef>
 #include <cstdint>
