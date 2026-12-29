@@ -52,6 +52,8 @@ div { display: block; }
 /* The name, over the line that fades. */
 .negrita { font-weight: bold; }
 .titulo { height: 12dp; line-height: 11dp; margin-bottom: 1.5dp; font-size: 8.5dp; font-weight: bold; }
+/* A set's options start right under its name, with no half line between. */
+.caja[fuente="conjunto"] .titulo { margin-bottom: 3dp; }
 .raya { position: absolute; left: 0dp; right: 0dp; bottom: -1dp; height: 1dp; decorator: image(raya.png fill); image-color: #d9b062; }
 
 /* What each kind says. */
