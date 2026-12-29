@@ -95,6 +95,9 @@ personaje (`globos-seleccion.rml`) y la creación (`crear.rml`, sobre el 3D de l
 - Los cuatro números de una clase son su fuerza, agilidad, vitalidad y energía (y el comando del Dark Lord). El juego
   los nombra con textos de `Text.bmd` que pueden estar vacíos: en ese caso el nombre lo pone la piel. Son también
   palabras de la piel "Servidores", "Crear personaje", "Nombre" y las de los botones que en season1 están dibujadas.
+- La pregunta al borrar un personaje y la del código también las hace la piel si `Text.bmd` las trae vacías (1712 y
+  1713). Los avisos de un solo botón no dicen cuál son, así que uno sin texto en `Text.bmd` sale en blanco: el nombre
+  prohibido (1715), el personaje que no se pudo crear (1716), el que se borró (1714) y el de nivel alto (1711).
 - El logo de la escena y las ilustraciones de los créditos son los del juego.
 
 Las pantallas de carga (`cargando.rml`, al abrir el juego, y `cargando-mundo.rml`, al entrar al mundo) comparten
