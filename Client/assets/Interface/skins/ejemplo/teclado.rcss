@@ -1,0 +1,54 @@
+/*
+ * The example skin's keypad (teclado.rml), over objetos.rcss: the vault's password, on the Hud canvas. It is
+ * in the middle of what the vault and the inventory leave free, at 130 of the canvas, so it covers neither. Ten digits,
+ * which the game shuffles, in the places of a telephone's.
+ */
+#ventana { left: 50dp; top: 96dp; width: 160dp; height: 244dp; }
+#panel { left: -7dp; top: -7dp; width: 174dp; height: 258dp; }
+#borde { left: 3dp; top: 3dp; width: 154dp; height: 238dp; }
+#raya { left: 8dp; top: 29dp; width: 144dp; }
+
+/* What is asked, and how: each in one line or two. */
+#que { left: 13dp; top: 6dp; width: 134dp; height: 22dp; }
+#que p { font-size: 8.4dp; line-height: 10dp; font-weight: bold; }
+#como { left: 13dp; top: 33dp; width: 134dp; height: 20dp; }
+#como p { font-size: 6.6dp; line-height: 9dp; text-align: center; color: #a9a291; }
+
+/* A box for each digit that the password has, four or seven, with a dot once it is typed. */
+.digitos { left: 13dp; top: 57dp; width: 134dp; height: 18dp; display: flex; justify-content: center; }
+.digito { position: relative; flex: 0 0 auto; width: 16dp; height: 18dp; margin: 0dp 1.5dp; }
+.digito .pozo, .digito .pozo-borde { left: 0dp; top: 0dp; width: 16dp; height: 18dp; }
+.digito .pozo-borde { image-color: #4a3f24; }
+.digito.lleno .pozo-borde { image-color: #7d6636; }
+.digito img { left: 5dp; top: 6dp; width: 6dp; height: 6dp; image-color: #f0d38a; visibility: hidden; }
+.digito.lleno img { visibility: visible; }
+
+/* The keys, 40 x 24 every 44 x 27: three in a row, the tenth digit under them in the middle and the one that erases at
+   its right. */
+.tecla { width: 40dp; height: 24dp; }
+.tecla:nth-child(3n+1) { left: 16dp; }
+.tecla:nth-child(3n+2) { left: 60dp; }
+.tecla:nth-child(3n+3) { left: 104dp; }
+.tecla:nth-child(-n+3) { top: 83dp; }
+.tecla:nth-child(n+4):nth-child(-n+6) { top: 110dp; }
+.tecla:nth-child(n+7):nth-child(-n+9) { top: 137dp; }
+.tecla:nth-child(n+10) { top: 164dp; }
+.tecla:nth-child(10) { left: 60dp; }
+.tecla:nth-child(11) { left: 104dp; }
+.tecla div { left: 0dp; top: 0dp; width: 40dp; height: 24dp; }
+.tecla-fondo { decorator: ninepatch(boton, boton-medio); }
+.tecla-fondo[kind="encima"] { decorator: ninepatch(encima, encima-medio); }
+.tecla-fondo[kind="apretada"] { decorator: ninepatch(apretado, apretado-medio); }
+.tecla .tecla-digito { line-height: 23.5dp; font-size: 11dp; font-weight: bold; text-align: center; }
+.tecla-digito[kind="encima"] { color: #f0d38a; }
+.tecla-digito[kind="apretada"] { color: #d9b062; }
+.tecla img { left: 13.5dp; top: 5.5dp; width: 13dp; height: 13dp; image-color: #a9a291; }
+.tecla img[kind="encima"], .tecla img[kind="apretada"] { image-color: #f0d38a; }
+
+/* To accept and to cancel. */
+.corte { top: 196dp; width: 144dp; }
+#aceptar, #cancelar { top: 207dp; width: 62dp; }
+#aceptar { left: 16dp; }
+#cancelar { left: 82dp; }
+#aceptar.falta .boton-fondo { decorator: ninepatch(apagado, apagado-medio); }
+#aceptar.falta .boton-nombre { color: #66614f; }
