@@ -210,6 +210,13 @@ def test_check_po_finds_a_hand_edit(
     assert (run.code, [finding["code"] for finding in run.json["data"]["findings"]]) == (1, [code])
 
 
+def test_check_po_counts_a_fuzzy_entry_as_missing(cli: Cli, tmp_path: Path) -> None:
+    po = tmp_path / "es.po"
+    po.write_text('#, fuzzy\nmsgctxt "text:2"\nmsgid "a"\nmsgstr "b"\n', "utf-8")
+    data = cli("text", "check-po", po).json["data"]
+    assert (data["entries"], data["translated"], data["missing"]) == (1, 0, 1)
+
+
 def test_check_po_finds_a_record_twice(cli: Cli, tmp_path: Path) -> None:
     po = tmp_path / "es.po"
     po.write_text('msgctxt "text:2"\nmsgid "a"\nmsgstr "b"\n\n' * 2, "utf-8")

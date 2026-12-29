@@ -232,7 +232,7 @@ Core::Expected<Catalog, std::string> Catalog::Read(std::string_view contents, st
 {
     if (const std::optional<std::size_t> bad = FirstBadByte(contents))
     {
-        return Core::Unexpected(std::format("{}: no está en UTF-8 (byte {})", name, *bad));
+        return Core::Unexpected(std::format("{}: not UTF-8 (byte {})", name, *bad));
     }
     tinygettext::Dictionary dictionary;
     {
@@ -253,7 +253,7 @@ Core::Expected<Catalog, std::string> Catalog::Read(std::string_view contents, st
         const auto plural = plurals.find({context, id});
         if (!KeepsPlaceholders(id, plural == plurals.end() ? nullptr : &plural->second, forms))
         {
-            log.Warning("{}: la traducción de \"{}\" no tiene sus mismos marcadores y no se usa", name, id);
+            log.Warning("{}: the translation of \"{}\" does not keep its marks and is not used", name, id);
             return;
         }
         catalog.m_entries[context].emplace(id, forms);

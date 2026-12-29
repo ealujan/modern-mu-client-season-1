@@ -239,7 +239,7 @@ TEST_F(CatalogTest, AFileThatIsNotUtf8IsAnError)
     const auto catalog = Catalog::Read("msgid \"Year\"\nmsgstr \"A\xF1o\"\n", "test.po", m_log);
 
     ASSERT_FALSE(catalog.HasValue());
-    EXPECT_NE(catalog.Error().find("test.po"), std::string::npos) << catalog.Error();
+    EXPECT_EQ(catalog.Error(), "test.po: not UTF-8 (byte 22)");
 }
 
 TEST_F(CatalogTest, ABrokenEntryIsLoggedAndTheRestIsRead)
@@ -356,5 +356,12 @@ TEST_F(CatalogTest, TheGamesCatalogsAreReadWhole)
         EXPECT_EQ(catalog.Size(), 1645U) << language;
         EXPECT_TRUE(m_sink.lines.empty()) << language << ": " << m_sink.lines.front();
     }
+}
+
+TEST_F(CatalogTest, ADroppedTranslationIsLoggedInEnglish)
+{
+    const Catalog catalog = Read("msgid \"%d\"\nmsgstr \"%s\"\n");
+
+    EXPECT_TRUE(Logged("test.po: the translation of \"%d\" does not keep its marks and is not used"));
 }
 } // namespace
