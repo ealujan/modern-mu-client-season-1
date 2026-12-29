@@ -1,0 +1,32 @@
+<rml>
+<head>
+    <link type="text/rcss" href="portada.rcss"/>
+</head>
+<!-- The selection's bar: its four buttons, the server's notice and the line at its right, and, with the account blocked,
+     what the game says of it in the middle of the screen. -->
+<body data-model="selection">
+<div id="barra-seleccion" mu-zone="bar" data-style-left="left + 'dp'" data-style-top="top + 'dp'" data-style-width="width + 'dp'">
+    <div class="boton barra-boton" mu-zone="create" data-attr-state="createState">
+        <div class="nombre"><p>{{createLabel == '' ? 'Crear' : createLabel}}</p></div>
+    </div>
+    <div class="boton barra-boton segundo" mu-zone="menu" data-attr-state="menuState">
+        <div class="nombre"><p>{{menuLabel == '' ? 'Menú' : menuLabel}}</p></div>
+    </div>
+    <div class="boton barra-boton principal" mu-zone="connect" data-attr-state="connectState" data-style-left="(width - 200) + 'dp'">
+        <div class="nombre"><p>{{connectLabel == '' ? 'Conectar' : connectLabel}}</p></div>
+    </div>
+    <div class="boton barra-boton" mu-zone="delete" data-attr-state="deleteState" data-style-left="(width - 96) + 'dp'">
+        <div class="nombre"><p>{{deleteLabel == '' ? 'Borrar' : deleteLabel}}</p></div>
+    </div>
+    <div class="barra-texto" data-style-width="(width / 2 - 8) + 'dp'"><p>{{serverNotice}}</p></div>
+    <div class="barra-texto derecha" data-style-left="(width / 2 - 0 + 8) + 'dp'" data-style-width="(width / 2 - 8) + 'dp'"><p>{{rightText}}</p></div>
+</div>
+<div id="bloqueada" data-if="blocked0 != '' || blocked1 != ''" data-style-left="(left - 0 + width / 2 - 200) + 'dp'"
+     data-style-top="(top - 210) + 'dp'">
+    <div class="panel"></div>
+    <div class="borde"></div>
+    <p data-if="blocked0 != ''">{{blocked0}}</p>
+    <p data-if="blocked1 != ''">{{blocked1}}</p>
+</div>
+</body>
+</rml>

@@ -1,0 +1,16 @@
+<rml>
+<head>
+    <link type="text/rcss" href="portada.rcss"/>
+</head>
+<!-- The login's bar: the menu's button at its left and the credits' at its right. -->
+<body data-model="loginBar">
+<div id="barra" mu-zone="bar" data-style-left="left + 'dp'" data-style-top="top + 'dp'" data-style-width="width + 'dp'">
+    <div class="boton barra-boton" mu-zone="menu" data-attr-state="menuState">
+        <div class="nombre"><p>{{menuLabel == '' ? 'Menú' : menuLabel}}</p></div>
+    </div>
+    <div class="boton barra-boton" mu-zone="credit" data-attr-state="creditState" data-style-left="(width - 96) + 'dp'">
+        <div class="nombre"><p>{{creditLabel == '' ? 'Créditos' : creditLabel}}</p></div>
+    </div>
+</div>
+</body>
+</rml>

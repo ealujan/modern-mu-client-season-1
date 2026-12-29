@@ -1,0 +1,27 @@
+<rml>
+<head>
+    <link type="text/rcss" href="portada.rcss"/>
+</head>
+<!-- A notice of the front end: its text in one line or two, the code's field and the buttons of its kind. The screen
+     behind it goes dark. -->
+<body data-model="notice">
+<mu-img shape="ui-image screen" canvas="stretch" mode="alpha" tint="0 0 0 0.55" style="left: 0dp; top: 0dp; width: 1dp; height: 1dp;"/>
+<div id="aviso" mu-zone="box" data-style-left="left + 'dp'" data-style-top="top + 'dp'">
+    <div class="panel"></div>
+    <div class="borde"></div>
+    <div id="aviso-texto" data-class-sin-boton="kind == 'sin-boton'">
+        <p data-if="line0 != ''">{{line0}}</p>
+        <p data-if="lineCount == 2 && line1 != ''">{{line1}}</p>
+    </div>
+    <div id="aviso-codigo" class="campo" data-if="kind == 'codigo'" mu-zone="code"></div>
+    <div id="aviso-letras" data-if="kind == 'codigo' && code != ''">{{code}}</div>
+    <div class="boton aviso-boton" mu-zone="ok" data-attr-state="okState" data-if="kind != 'sin-boton'" data-class-angosto="kind == 'codigo'" data-style-left="(kind == 'aceptar' ? 126 : (kind == 'aceptar-cancelar' ? 70 : 148)) + 'dp'">
+        <div class="nombre"><p>{{okLabel == '' ? 'Aceptar' : okLabel}}</p></div>
+    </div>
+    <div class="boton aviso-boton" mu-zone="cancel" data-attr-state="cancelState" data-if="kind == 'aceptar-cancelar' || kind == 'codigo'"
+         data-class-angosto="kind == 'codigo'" data-style-left="(kind == 'aceptar-cancelar' ? 182 : 246) + 'dp'">
+        <div class="nombre"><p>{{cancelLabel == '' ? 'Cancelar' : cancelLabel}}</p></div>
+    </div>
+</div>
+</body>
+</rml>
