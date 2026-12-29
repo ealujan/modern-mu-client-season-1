@@ -37,7 +37,7 @@ namespace Client::Protocol::FrontEnd
 {
 inline void PrintTo(const CharacterEntry& entry, std::ostream* out)
 {
-    *out << "CharacterEntry{lugar " << int{entry.slot} << ", nombre de " << Network::TextField(entry.name).size()
-         << " bytes}";
+    *out << "CharacterEntry{lugar " << int{entry.slot} << ", nombre de "
+         << Network::TextField(entry.name).Bytes().size() << " bytes}";
 }
 } // namespace Client::Protocol::FrontEnd

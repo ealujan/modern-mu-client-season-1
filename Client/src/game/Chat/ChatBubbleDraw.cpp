@@ -1,3 +1,4 @@
+#include "Network/WireText.h"
 #include "Chat/ChatBubbleDraw.h"
 #include "Chat/BubblesView.h"
 
@@ -180,15 +181,16 @@ Core::Expected<void, std::string> FillTheShopHeader(ChatBubbleDrawContext& conte
     context.dcFont = FontKind::Bold;
     box.y = Subtract(box.y, Wrapped(Bits(box.rows) * 2u));
     // 0x556417..0x556544: the text 1104 as 0x553e50's prefix, of its width, and the title to its right.
-    view.shop = BubbleShopView{.top = box.y,
-                               .header = Utf8(header.Value()),
-                               .headerWidth = context.measure.Measure(FontKind::Bold, header.Value()).width,
-                               .title = Utf8(CString(bubble.shopTitle)),
-                               .rows = box.rows,
-                               .headerKind = Kernel::ShopSignKindOf(pk, Kernel::SignHeaderKind),
-                               .nameKind = Kernel::ShopSignKindOf(pk, Kernel::SignNameKind),
-                               .chosen = Kernel::ShopSignHovered(context.world.PersonalShop(), ownerSlot),
-                               .clampY = box.clampY};
+    view.shop = BubbleShopView{
+        .top = box.y,
+        .header = Utf8(header.Value()),
+        .headerWidth = context.measure.Measure(FontKind::Bold, header.Value()).width,
+        .title = Network::WireText(std::string(CString(bubble.shopTitle))).Shown(context.world.Encodings().server),
+        .rows = box.rows,
+        .headerKind = Kernel::ShopSignKindOf(pk, Kernel::SignHeaderKind),
+        .nameKind = Kernel::ShopSignKindOf(pk, Kernel::SignNameKind),
+        .chosen = Kernel::ShopSignHovered(context.world.PersonalShop(), ownerSlot),
+        .clampY = box.clampY};
     // 0x556549..0x556567.
     context.dcFont = FontKind::Normal;
     box.y = Add(box.y, box.rows);

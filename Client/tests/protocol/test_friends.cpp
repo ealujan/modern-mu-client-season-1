@@ -1,5 +1,6 @@
 #include "Protocol/Messenger/Friends.h"
 
+#include "Network/WireText.h"
 #include "Network/Delivery.h"
 #include "Protocol/Outgoing.h"
 #include "Network/ProtocolError.h"
@@ -85,7 +86,7 @@ TEST(FriendsTest, TheListRequestGoesInTheClear)
 // 0x49d0b0 with 11: the box's name.
 TEST(FriendsTest, TheAddCarriesTheNameWithTheXor32)
 {
-    const auto sent = WriteFriendAdd("Gorrion");
+    const auto sent = WriteFriendAdd(Client::Network::WireText("Gorrion"));
     EXPECT_EQ(sent.delivery, Delivery::Clear);
     const auto plain = Joined(Bytes({0xc1, 0x0d, 0xc1}), NameOf("Gorrion"));
     EXPECT_TRUE(SameBytes(SentBytes(sent), Xor32Of(plain)));
@@ -97,7 +98,7 @@ TEST(FriendsTest, TheAnswerCarriesTheYesOrNoAndTheName)
     for (const std::uint8_t answer : {std::uint8_t{1}, std::uint8_t{0}})
     {
         SCOPED_TRACE(answer);
-        const auto sent = WriteFriendAnswer(answer, "Calandria");
+        const auto sent = WriteFriendAnswer(answer, Client::Network::WireText("Calandria"));
         EXPECT_EQ(sent.delivery, Delivery::Clear);
         const auto plain = Joined(Bytes({0xc1, 0x0e, 0xc2, answer}), NameOf("Calandria"));
         EXPECT_TRUE(SameBytes(SentBytes(sent), Xor32Of(plain)));
@@ -107,7 +108,7 @@ TEST(FriendsTest, TheAnswerCarriesTheYesOrNoAndTheName)
 // 0x49d0b0 with 12 and 1.
 TEST(FriendsTest, TheDeleteCarriesTheName)
 {
-    const auto sent = WriteFriendDelete("Tordo");
+    const auto sent = WriteFriendDelete(Client::Network::WireText("Tordo"));
     EXPECT_EQ(sent.delivery, Delivery::Clear);
     const auto plain = Joined(Bytes({0xc1, 0x0d, 0xc3}), NameOf("Tordo"));
     EXPECT_TRUE(SameBytes(SentBytes(sent), Xor32Of(plain)));
@@ -128,9 +129,9 @@ TEST(FriendsTest, TheStateCarriesOneByte)
 // A 10-byte name goes without '\0'; a longer one is cut at 10 (strncpy).
 TEST(FriendsTest, TheNameFillsTenBytesAtMost)
 {
-    const auto full = WriteFriendAdd("Golondrina");
+    const auto full = WriteFriendAdd(Client::Network::WireText("Golondrina"));
     EXPECT_TRUE(SameBytes(SentBytes(full), Xor32Of(Joined(Bytes({0xc1, 0x0d, 0xc1}), NameOf("Golondrina")))));
-    const auto longer = WriteFriendDelete("Golondrinas");
+    const auto longer = WriteFriendDelete(Client::Network::WireText("Golondrinas"));
     EXPECT_TRUE(SameBytes(SentBytes(longer), Xor32Of(Joined(Bytes({0xc1, 0x0d, 0xc3}), NameOf("Golondrina")))));
 }
 
@@ -146,7 +147,8 @@ TEST(FriendsTest, TheListReadsTheLettersAndTheFriends)
     ASSERT_TRUE(list.HasValue());
     EXPECT_EQ(list.Value().letters, 3);
     EXPECT_EQ(list.Value().maxLetters, 0x32);
-    EXPECT_EQ(list.Value().friends, (std::vector<FriendRow>{{"Zorzal", 2}, {"Golondrina", 0xff}}));
+    EXPECT_EQ(list.Value().friends, (std::vector<FriendRow>{{Client::Network::WireText("Zorzal"), 2},
+                                                            {Client::Network::WireText("Golondrina"), 0xff}}));
 }
 
 TEST(FriendsTest, AnEmptyListHasNoFriends)
@@ -174,7 +176,7 @@ TEST(FriendsTest, TheAddResultReadsTheResultTheNameAndTheState)
     const auto result = ReadFriendAddResult(PacketOf(bytes));
     ASSERT_TRUE(result.HasValue());
     EXPECT_EQ(result.Value().result, 1);
-    EXPECT_EQ(result.Value().name, "Hornero");
+    EXPECT_EQ(result.Value().name.Bytes(), "Hornero");
     EXPECT_EQ(result.Value().state, 5);
     EXPECT_EQ(ErrorOf(ReadFriendAddResult(PacketOf(Joined(Bytes({0xc1, 0x0e, 0xc1, 0x01}), NameOf("Hornero"))))),
               ProtocolError::TooShort);
@@ -185,7 +187,7 @@ TEST(FriendsTest, TheRequestReadsTheName)
 {
     const auto request = ReadFriendRequest(PacketOf(Joined(Bytes({0xc1, 0x0d, 0xc2}), NameOf("Benteveo"))));
     ASSERT_TRUE(request.HasValue());
-    EXPECT_EQ(request.Value().name, "Benteveo");
+    EXPECT_EQ(request.Value().name.Bytes(), "Benteveo");
 }
 
 // 0x4dc690: pkt[3] y pkt[4..13].
@@ -194,7 +196,7 @@ TEST(FriendsTest, TheDeleteResultReadsTheResultAndTheName)
     const auto result = ReadFriendDeleteResult(PacketOf(Joined(Bytes({0xc1, 0x0e, 0xc3, 0x00}), NameOf("Tordo"))));
     ASSERT_TRUE(result.HasValue());
     EXPECT_EQ(result.Value().result, 0);
-    EXPECT_EQ(result.Value().name, "Tordo");
+    EXPECT_EQ(result.Value().name.Bytes(), "Tordo");
 }
 
 // 0x4dc720: pkt[3..12] and pkt[0xd]. A 10-byte name carries no '\0'.
@@ -204,7 +206,7 @@ TEST(FriendsTest, TheStateReadsTheNameAndTheState)
     bytes.push_back(std::byte{0xfc});
     const auto state = ReadFriendState(PacketOf(bytes));
     ASSERT_TRUE(state.HasValue());
-    EXPECT_EQ(state.Value().name, "Golondrina");
+    EXPECT_EQ(state.Value().name.Bytes(), "Golondrina");
     EXPECT_EQ(state.Value().state, 0xfc);
 }
 

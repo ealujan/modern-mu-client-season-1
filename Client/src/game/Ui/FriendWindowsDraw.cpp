@@ -1,3 +1,4 @@
+#include "Network/WireText.h"
 #include "Ui/FriendWindowsDraw.h"
 
 #include "Core/Expected.h"
@@ -202,8 +203,9 @@ LetterRowView FillTheLetterRow(const Ui::OldWindowDrawContext& context, const Ui
     shown.mailTop = shown.read ? y - OpenedMailRise : y - 1;
     const double rx = RatioX(context.screen);
     const std::int32_t mark = list.headers;
-    shown.sender = FillTheBoxedText(context, x + mark + LetterTextGap, y, entry.name,
-                                    Truncate(static_cast<double>(list.nameWidth) * rx - LetterBoxCut));
+    shown.sender =
+        FillTheBoxedText(context, x + mark + LetterTextGap, y, Network::WireText(entry.name).Shown(context.server),
+                         Truncate(static_cast<double>(list.nameWidth) * rx - LetterBoxCut));
     // strncpy from +0x115: the date (+0x113) without its first two characters (*inferred* for a shorter one).
     const std::string date = entry.date.size() > DateSkip ? entry.date.substr(DateSkip) : std::string();
     shown.date = FillTheCenteredText(context, x + mark + list.nameWidth, y, date,
@@ -211,7 +213,8 @@ LetterRowView FillTheLetterRow(const Ui::OldWindowDrawContext& context, const Ui
     const std::int32_t columns = mark + list.nameWidth + list.placeWidth;
     const std::int32_t rest = Truncate(static_cast<double>(list.base.width) - static_cast<double>(list.thumbWidth) -
                                        static_cast<double>(columns) - LetterBoxCut);
-    shown.subject = FillTheBoxedText(context, x + columns + LetterTextGap, y, entry.subject,
+    shown.subject = FillTheBoxedText(context, x + columns + LetterTextGap, y,
+                                     Network::WireText(entry.subject).Shown(context.server),
                                      Truncate(static_cast<double>(rest) * rx));
     return shown;
 }
@@ -421,7 +424,7 @@ FriendRowView FillTheFriendRow(const Ui::OldWindowDrawContext& context, const Ui
     const std::int32_t x = list.base.x + FriendNameX;
     const std::int32_t y = Ui::ListRowY(list, size, row);
     // 0x465950 directly, without 0x5542f0's cut for the empty text: empty, it also draws nothing.
-    shown.name = TextOfTheDc(context, x, y, entry.name);
+    shown.name = TextOfTheDc(context, x, y, Network::WireText(entry.name).Shown(context.server));
     if (list.headers == 1)
         shown.place = TextOfTheDc(context, list.nameWidth + x + PlaceGap, y, PlaceOf(view, entry.state));
     return shown;

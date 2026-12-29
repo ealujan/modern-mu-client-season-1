@@ -1,3 +1,4 @@
+#include "Core/Letters.h"
 #include "Ui/FriendWindows.h"
 
 #include "Core/Expected.h"
@@ -33,6 +34,8 @@ namespace Client::Ui
 {
 namespace
 {
+// 0x4624b0: the list keeps the title at 0x40.
+constexpr std::size_t WindowTitleLetters = 0x40;
 constexpr std::int32_t TopLeftRect = 1;
 // 0x41ed10(0x19, 0, 0) and 0x41ed10(0x1c, 0, 0): dispatched in that order, and the last one stays in the diagnostics.
 constexpr Audio::SoundId ButtonSound = Sound::ButtonClickSound;
@@ -1027,9 +1030,10 @@ void AddTheWindowRow(OldWindowManager& manager, std::int32_t id, std::string_vie
     OldWindow& tab = friends->tabs[Ui::WindowsTabNumber];
     OldList& list = tab.tab.list;
     std::deque<WindowRow>& rows = tab.tab.windows;
-    const std::size_t end = title.find('\0');
+    // The title is UTF-8: cut at a letter.
+    const std::string_view whole = title.substr(0, title.find('\0'));
     rows.push_front(WindowRow{
-        .selected = 0, .id = id, .title = std::string(title.substr(0, std::min(end, std::size_t{0x40}))), .aux = 0});
+        .selected = 0, .id = id, .title = std::string(Core::FirstLetters(whole, WindowTitleLetters)), .aux = 0});
     SelectInTheList(list, rows.size(), 0);
     if (list.scroll != 0)
         ++list.scroll;

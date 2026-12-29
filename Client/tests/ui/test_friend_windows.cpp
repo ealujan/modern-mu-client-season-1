@@ -946,4 +946,19 @@ TEST_F(FriendWindowsTest, TheResetDropsEverything)
     EXPECT_EQ(m_manager.titleText, 990);
     EXPECT_EQ(m_manager.offlineSent, 0);
 }
+
+// The list keeps 0x40 letters of a window's title, which is UTF-8: never half a letter.
+TEST_F(FriendWindowsTest, AWindowsTitleIsCutAtALetter)
+{
+    ASSERT_TRUE(OpenFriends().HasValue());
+    std::string letters;
+    for (int i = 0; i < 0x3f; ++i)
+        letters += "a";
+    Client::Ui::Steps::AddTheWindowRow(m_manager, 7,
+                                       letters + "\xc3\xb1"
+                                                 "resto");
+    const auto& rows = Friends().tabs[Client::Ui::WindowsTabNumber].tab.windows;
+    ASSERT_FALSE(rows.empty());
+    EXPECT_EQ(rows.front().title, letters + "\xc3\xb1");
+}
 } // namespace

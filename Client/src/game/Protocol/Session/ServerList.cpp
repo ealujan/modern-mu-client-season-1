@@ -60,7 +60,7 @@ std::vector<ServerEntry> ReadEntries(Network::LayoutReader& reader)
 ServerAddress ReadAddress(Network::LayoutReader& reader)
 {
     const std::array<std::byte, HostFieldSize> host = reader.Read<AddressHost>();
-    return {Network::TextField(std::span(host).first(HostReadSize)), reader.Read<AddressPort>()};
+    return {Network::TextField(std::span(host).first(HostReadSize)).Bytes(), reader.Read<AddressPort>()};
 }
 } // namespace
 

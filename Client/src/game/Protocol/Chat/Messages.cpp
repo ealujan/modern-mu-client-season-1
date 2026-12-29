@@ -1,6 +1,7 @@
 #include "Protocol/Chat/Messages.h"
 
 #include "Core/Expected.h"
+#include "Network/WireText.h"
 #include "Network/Field.h"
 #include "Network/LayoutReader.h"
 #include "Network/Packet.h"
@@ -15,6 +16,7 @@
 #include <optional>
 #include <span>
 #include <string>
+#include <utility>
 
 namespace Client::Protocol::Chat
 {
@@ -45,7 +47,7 @@ constexpr Network::PacketLayout NoticeLayout{
     {Network::PacketType::C1, NoticeOpcode, std::nullopt}, Speed::End, 0x4c65b0};
 
 // The raw bytes from `at`, up to `limit` or to the packet's end, with their '\0'. `at` is within the layout's minimum.
-std::string RawText(Network::LayoutReader& reader, std::size_t at, std::size_t limit)
+Network::WireText RawText(Network::LayoutReader& reader, std::size_t at, std::size_t limit)
 {
     const std::span<const std::byte> bytes = reader.Bytes(at, std::min(limit, reader.Size() - at));
     std::string text;
@@ -54,7 +56,7 @@ std::string RawText(Network::LayoutReader& reader, std::size_t at, std::size_t l
     {
         text.push_back(std::to_integer<char>(value));
     }
-    return text;
+    return Network::WireText(std::move(text));
 }
 
 // 0x4c6098: in scene 2, 0x4c6070 asks for the list without reading the packet, and a short 00 arrives too. The name

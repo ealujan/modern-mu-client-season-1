@@ -612,4 +612,22 @@ TEST(ChatLogLettersTest, AMessageIsShortByItsLetters)
     ASSERT_EQ(log.entries.size(), 1u);
     EXPECT_EQ(log.entries[0].text, message);
 }
+
+// The log's texts are UTF-8 and what is asked about, or filtered, may be typed bytes: the verdicts of windows-1252.
+TEST_F(ChatLogTest, BytesAndUtf8AreTheSameLetters)
+{
+    const std::string shown = "\xc3\xb1"
+                              "andu corre por el campo";
+    Client::Ui::ChatLogState log;
+    log.entries.push_front(
+        Client::Ui::ChatEntry{.blink = 0, .name = "Tero", .text = shown, .type = 3, .param = 0, .age = 0});
+    EXPECT_TRUE(Client::Ui::SaidRecently(log,
+                                         "\xf1"
+                                         "andu corre por el monte",
+                                         1));
+    log.filter[0] = "\xf1"
+                    "andu";
+    EXPECT_TRUE(Client::Ui::PassesTheChatFilter(log, shown));
+    EXPECT_FALSE(Client::Ui::PassesTheChatFilter(log, "nandu"));
+}
 } // namespace

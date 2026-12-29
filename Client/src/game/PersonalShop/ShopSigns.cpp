@@ -1,3 +1,4 @@
+#include "Network/WireText.h"
 #include "PersonalShop/ShopSigns.h"
 #include "PersonalShop/ShopSignsView.h"
 
@@ -93,6 +94,8 @@ struct Row
     std::string_view text;
     FontKind font = FontKind::Normal;
     const char* kind = Kernel::SignLineKind;
+    // Without it, the text is Text.bmd's; with it, the server's bytes.
+    bool fromWire = true;
 };
 
 // 0x452d50 and 0x452e50 for one row: the box with the text at (0, 0), without leading columns, in the quad shifted by
@@ -102,13 +105,15 @@ struct Row
 void FillTheRow(ShopSignDrawContext& context, const Row& row, int rows, Core::PixelSize screen, ShopSignView& view)
 {
     const Ui::Point at = ShopSignRowAt(row.at, row.width, rows, screen);
-    view.rows.push_back(ShopSignRowView{.left = at.x,
-                                        .top = at.y,
-                                        .width = row.width,
-                                        .rows = rows,
-                                        .text = Core::DecodeWindows1252(row.text),
-                                        .bold = row.font == FontKind::Bold,
-                                        .kind = row.kind});
+    view.rows.push_back(ShopSignRowView{
+        .left = at.x,
+        .top = at.y,
+        .width = row.width,
+        .rows = rows,
+        .text = row.fromWire ? Network::WireText(std::string(row.text)).Shown(context.world.Encodings().server)
+                             : Core::DecodeWindows1252(row.text),
+        .bold = row.font == FontKind::Bold,
+        .kind = row.kind});
     context.dcFont = row.font;
 }
 
@@ -124,7 +129,8 @@ ShopSignView FillTheSign(ShopSignDrawContext& context, const Kernel::ShopTitle& 
                    .width = layout.header,
                    .text = header,
                    .font = FontKind::Bold,
-                   .kind = Kernel::ShopSignKindOf(pk, Kernel::SignHeaderKind)},
+                   .kind = Kernel::ShopSignKindOf(pk, Kernel::SignHeaderKind),
+                   .fromWire = false},
                rows, screen, view);
     // 0x452bbc..0x452bfc: the name in bold, to its right, with what is left of the box.
     FillTheRow(context,

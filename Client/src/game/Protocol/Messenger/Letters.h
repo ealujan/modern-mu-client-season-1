@@ -2,6 +2,7 @@
 
 #include "Core/Expected.h"
 #include "GameApi.h"
+#include "Network/WireText.h"
 #include "Network/Packet.h"
 #include "Network/ProtocolError.h"
 #include "Protocol/Outgoing.h"
@@ -44,10 +45,10 @@ struct LetterSendResult
 struct LetterRow
 {
     std::uint16_t index = 0;
-    std::string name;
+    Network::WireText name;
     std::string date;
     std::string time;
-    std::string subject;
+    Network::WireText subject;
     std::uint8_t type = 0;
     friend bool operator==(const LetterRow&, const LetterRow&) = default;
 };
@@ -65,7 +66,7 @@ struct LetterRead
     std::uint8_t direction = 0;
     std::uint8_t action = 0;
     // strncpy of 1000 from pkt[0x1c] with the 0 at the length: up to the first '\0'.
-    std::string body;
+    Network::WireText body;
     // What 0x4a03c0 keeps: the packet's first 0x404 bytes (fewer, if it is shorter), with the length's 0.
     std::vector<std::byte> copy;
 };
@@ -82,11 +83,11 @@ struct LetterDeleteResult
 struct LetterToSend
 {
     std::uint32_t window = 0;
-    std::string name;
-    std::string subject;
+    Network::WireText name;
+    Network::WireText subject;
     std::uint8_t direction = 0;
     std::uint8_t action = 0;
-    std::string body;
+    Network::WireText body;
     friend bool operator==(const LetterToSend&, const LetterToSend&) = default;
 };
 

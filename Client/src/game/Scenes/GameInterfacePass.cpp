@@ -390,7 +390,8 @@ StageResult DrawTheOldWindows(GameInterface& ui)
                                                  .measure = canvas.measure,
                                                  .dcFont = ui.hud.hud.dcFont,
                                                  .textColors = ui.hud.hud.textColors,
-                                                 .arrowHeld = ui.hud.arrowHeld};
+                                                 .arrowHeld = ui.hud.arrowHeld,
+                                                 .server = frame.context.world->Encodings().server};
     // 0x659290(1) takes no rand(): it can be checked before the window that asks for it.
     Ui::PanelRegistry panels(*frame.context.world, FrameCloth(frame).random);
     // The friends window's texts, the list with the keyboard arrows (0x5762ec0), the EDIT with the Windows focus

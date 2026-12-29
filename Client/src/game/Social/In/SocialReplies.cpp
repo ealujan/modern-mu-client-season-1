@@ -719,7 +719,7 @@ void ApplyShopTitles(const Protocol::PersonalShop::ShopTitles& titles, Kernel::W
         const std::size_t index = Kernel::ActorWithKey(world, entry.key);
         if (index >= ShopKeysSearched)
             continue;
-        Social::AddShopTitle(world, entry.key, index, entry.title);
+        Social::AddShopTitle(world, entry.key, index, entry.title.Bytes());
     }
 }
 
@@ -783,7 +783,7 @@ void ApplyOtherShopTitle(const Protocol::PersonalShop::ShopTitle& title, Kernel:
         if (actor.name[at] == std::byte{0})
             break;
     }
-    Social::AddShopTitle(world, title.key, index, title.title);
+    Social::AddShopTitle(world, title.key, index, title.title.Bytes());
 }
 
 Core::Expected<void, std::string> ApplyShopOwnerLeft(const Protocol::PersonalShop::ShopOwnerLeft&,

@@ -1,6 +1,7 @@
 #include "Protocol/Messenger/Letters.h"
 
 #include "Core/Expected.h"
+#include "Network/WireText.h"
 #include "Network/Delivery.h"
 #include "Network/Field.h"
 #include "Network/LayoutReader.h"
@@ -62,7 +63,7 @@ std::uint8_t U8At(std::span<const std::byte> bytes, std::size_t at)
 }
 
 // strncpy of `size` to a zeroed buffer: up to the first '\0'.
-std::string TextAt(std::span<const std::byte> bytes, std::size_t at, std::size_t size)
+Network::WireText TextAt(std::span<const std::byte> bytes, std::size_t at, std::size_t size)
 {
     return Network::TextField(bytes.subspan(at, size));
 }
@@ -98,8 +99,8 @@ Core::Expected<LetterRow, Network::ProtocolError> ReadLetterRow(const Network::P
                                    return LetterRow{
                                        .index = reader.Read<RowIndex>(),
                                        .name = Network::TextField(reader.Bytes(RowNameAt, LetterNameSize)),
-                                       .date = Network::TextField(reader.Bytes(RowDateAt, LetterDateSize)),
-                                       .time = Network::TextField(reader.Bytes(RowTimeAt, LetterTimeSize)),
+                                       .date = Network::TextField(reader.Bytes(RowDateAt, LetterDateSize)).Bytes(),
+                                       .time = Network::TextField(reader.Bytes(RowTimeAt, LetterTimeSize)).Bytes(),
                                        .subject = Network::TextField(reader.Bytes(RowSubjectAt, LetterSubjectSize)),
                                        .type = reader.Read<RowType>()};
                                });
@@ -149,14 +150,14 @@ Core::Expected<LetterDeleteResult, Network::ProtocolError> ReadLetterDeleteResul
 
 Outgoing WriteLetterSend(const LetterToSend& letter)
 {
-    const std::size_t size = std::min(letter.body.size(), LetterBodyLimit);
+    const std::size_t size = std::min(letter.body.Bytes().size(), LetterBodyLimit);
     std::vector<std::byte> body(size);
     for (std::size_t at = 0; at < size; ++at)
-        body[at] = static_cast<std::byte>(letter.body[at]);
+        body[at] = static_cast<std::byte>(letter.body.Bytes()[at]);
     return EncryptedC2(Network::PacketWriter::C2(LetterSendOpcode)
                            .PutU32Le(letter.window)
-                           .PutBytes(FixedText(letter.name, LetterNameSize))
-                           .PutBytes(FixedText(letter.subject, LetterSubjectSize))
+                           .PutBytes(FixedText(letter.name.Bytes(), LetterNameSize))
+                           .PutBytes(FixedText(letter.subject.Bytes(), LetterSubjectSize))
                            .PutU8(letter.direction)
                            .PutU8(letter.action)
                            .PutU16Le(static_cast<std::uint16_t>(size))

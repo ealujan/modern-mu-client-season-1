@@ -1,3 +1,4 @@
+#include "Network/WireText.h"
 #include "Ui/LetterWindowsDraw.h"
 
 #include "Core/Expected.h"
@@ -182,7 +183,7 @@ ChatLineView FillTheChatLine(const Ui::OldWindowDrawContext& context, const Ui::
     if (!line.name.empty())
     {
         ChatNameColors(line.kind, context.textColors);
-        const std::string name = line.name + std::string(NameEnd);
+        const std::string name = Network::WireText(line.name).Shown(context.server) + std::string(NameEnd);
         shown.name = TextOfTheDc(context, list.base.x + ChatNameX, y, name);
         nameWidth =
             Truncate(static_cast<double>(context.measure.Measure(context.dcFont, name).width) / RatioX(context.screen));
@@ -449,7 +450,9 @@ Core::Expected<LetterReadView, std::string> FillTheReadWindow(Ui::OldWindowManag
     // sprintf(1014, +0x780, +0x88b, +0x89b) with whatever colors there are: those of the body's last line.
     const LetterEntry& entry = letter.entry;
     shown.header = TextOfTheDc(context, Ui::Steps::ClientX(read, ReadHeaderX), Ui::Steps::ClientY(read, ReadHeaderY),
-                               Crt::Sprintf(TextAt(view, ReadHeaderText), entry.name, entry.date, entry.time));
+                               Crt::Sprintf(TextAt(view, ReadHeaderText),
+                                            std::string_view(Network::WireText(entry.name).Shown(context.server)),
+                                            entry.date, entry.time));
     for (const Ui::OldButton& button : letter.buttons)
         shown.buttons.push_back(FillTheButton(button, context, view));
     shown.portrait = BoxOfThePortrait(shown.portraitSide, letter.portrait);

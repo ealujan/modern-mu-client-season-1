@@ -123,7 +123,7 @@ void ShowTheWindow(OldWindowManager& manager, std::int32_t id, bool show);
 [[nodiscard]] OldWindow MakeTheAddFriendBox(OldWindowManager& manager, const OldWindowRequest& request,
                                             const OldWindowTexts& texts);
 // 0x49e6e0(id, title) and 0x49e710(id) on the friends window's windows tab, if present.
-void AddTheWindowRow(OldWindowManager& manager, std::int32_t id, std::string_view title);
+GAME_API void AddTheWindowRow(OldWindowManager& manager, std::int32_t id, std::string_view title);
 void ForgetTheWindowRow(OldWindowManager& manager, std::int32_t id);
 // 0x4914f0: with the friends window, its windows tab with those of the first map that are not it and not minimized
 // (5), in id order.

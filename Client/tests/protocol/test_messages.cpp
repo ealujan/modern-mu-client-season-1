@@ -1,3 +1,4 @@
+#include "Network/WireText.h"
 #include "Network/Xor32Packet.h"
 #include "Protocol/Chat/Messages.h"
 #include "Network/Delivery.h"
@@ -62,7 +63,7 @@ TEST(MessagesProtocolTest, ReadsTheNameAndTheRawTextOfAChat)
     const auto chat = ReadChat(PacketOf(Spoken(0x00, "Zorzal", "buen dia")));
     ASSERT_TRUE(chat.HasValue());
     EXPECT_EQ(NameOf(chat.Value()), std::string("Zorzal\0\0\0\0", 10));
-    EXPECT_EQ(chat.Value().text, "buen dia");
+    EXPECT_EQ(chat.Value().text.Bytes(), "buen dia");
 }
 
 // 0x4c6070 copies at most 60 bytes from pkt[0xd]: the reader keeps those, with their '\0'.
@@ -72,8 +73,8 @@ TEST(MessagesProtocolTest, KeepsAtMostSixtyBytesOfTextWithTheirZeros)
     text[3] = '\0';
     const auto whisper = ReadWhisper(PacketOf(Spoken(0x02, "Benteveo", text)));
     ASSERT_TRUE(whisper.HasValue());
-    EXPECT_EQ(whisper.Value().text.size(), 60u);
-    EXPECT_EQ(whisper.Value().text[3], '\0');
+    EXPECT_EQ(whisper.Value().text.Bytes().size(), 60u);
+    EXPECT_EQ(whisper.Value().text.Bytes()[3], '\0');
 }
 
 // Q-C510: what did not arrive is not read; a packet that ends at the name brings an empty text, and one that ends
@@ -82,12 +83,12 @@ TEST(MessagesProtocolTest, AChatThatEndsAfterTheNameHasNoText)
 {
     const auto chat = ReadChat(PacketOf(Spoken(0x00, "Hornero", "")));
     ASSERT_TRUE(chat.HasValue());
-    EXPECT_TRUE(chat.Value().text.empty());
+    EXPECT_TRUE(chat.Value().text.Bytes().empty());
 
     const auto cut = ReadChat(PacketOf(Bytes({0xc1, 0x05, 0x00, 'Z', 'o'})));
     ASSERT_TRUE(cut.HasValue());
     EXPECT_EQ(NameOf(cut.Value()), std::string("Zo\0\0\0\0\0\0\0\0", 10));
-    EXPECT_TRUE(cut.Value().text.empty());
+    EXPECT_TRUE(cut.Value().text.Bytes().empty());
     EXPECT_TRUE(ReadWhisper(PacketOf(Bytes({0xc1, 0x03, 0x02}))).HasValue());
 }
 
@@ -103,7 +104,7 @@ TEST(MessagesProtocolTest, ReadsTheKeyBigEndianAndTheTextToTheEnd)
     const auto chat = ReadKeyChat(PacketOf(Bytes({0xc1, 0x0a, 0x01, 0x12, 0x34, 'h', 'o', 'l', 'a', 0})));
     ASSERT_TRUE(chat.HasValue());
     EXPECT_EQ(chat.Value().key, 0x1234);
-    EXPECT_EQ(chat.Value().text, std::string("hola\0", 5));
+    EXPECT_EQ(chat.Value().text.Bytes(), std::string("hola\0", 5));
     EXPECT_EQ(ErrorOf(ReadKeyChat(PacketOf(Bytes({0xc1, 0x04, 0x01, 0x12})))), ProtocolError::TooShort);
 }
 
@@ -126,7 +127,7 @@ TEST(MessagesProtocolTest, ReadsTheNoticeFields)
     EXPECT_EQ(notice.Value().word6, 0x1234);
     EXPECT_EQ(notice.Value().color, 0xffc8dce6u);
     EXPECT_EQ(notice.Value().speed, 0x19);
-    EXPECT_EQ(notice.Value().text, std::string("hola\0", 5));
+    EXPECT_EQ(notice.Value().text.Bytes(), std::string("hola\0", 5));
     EXPECT_EQ(ErrorOf(ReadNotice(PacketOf(Bytes({0xc1, 0x05, 0x0d, 0x00, 0x00})))), ProtocolError::TooShort);
 }
 
