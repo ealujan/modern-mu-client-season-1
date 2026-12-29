@@ -1,6 +1,7 @@
 #include "Items/ItemNames.h"
 
 #include "Core/Expected.h"
+#include "Core/Windows1252.h"
 #include "Tables/ItemCode.h"
 #include "Tables/ItemRecord.h"
 #include "Tables/ItemTable.h"
@@ -234,7 +235,7 @@ Core::Expected<std::string, std::string> EventTicketName(const Tables::ItemTable
     if (!record.HasValue())
         return Core::Unexpected(record.Error());
     // 0x5b1d54: the ticket keeps its prize where the other items keep their durability.
-    return Crt::Sprintf("%s", EventTicketPrizeOf(record.Value().Durability()));
+    return Core::DecodeWindows1252(EventTicketPrizeOf(record.Value().Durability()));
 }
 
 Core::Expected<std::string, std::string> Type180bName(const Tables::TextTable* texts)

@@ -2,7 +2,7 @@
 
 #include "Core/Expected.h"
 #include "Core/PixelSize.h"
-#include "Core/Windows1252.h"
+#include "Core/MixedText.h"
 #include "Math/X87.h"
 #include "Render/PackedColor.h"
 #include "Render/ReferenceScreen.h"
@@ -213,7 +213,7 @@ void FillTheLines(Ui::GameHudContext& context, const BoxPlace& box, std::int32_t
             context.hud.textColors = LineColors(color);
             const Render::Text::TextExtent extent = context.measure.Measure(context.hud.dcFont, text);
             const Columns columns = ColumnsOf(mode, extent.width, box.boxPixels);
-            out.push_back({.text = Core::DecodeWindows1252(text),
+            out.push_back({.text = Core::ReadMixed(text),
                            .kind = kind,
                            .bold = lines.bold[line] != 0,
                            .left = Truncate(static_cast<double>(textX)),

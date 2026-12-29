@@ -1,6 +1,7 @@
 #include "Items/ItemNames.h"
 
 #include "Core/Expected.h"
+#include "Core/Windows1252.h"
 #include "Tables/ItemCode.h"
 #include "Tables/ItemTable.h"
 #include "Tables/TextTable.h"
@@ -94,14 +95,14 @@ TEST_F(ItemNamesTest, TheTransformationRingPastTheSixRingsHasNoName)
 }
 
 // 0x5b1d52..0x5b1d6e: the level 2 0x1c0c (the ticket), sprintf(buffer, "%s" (0x6c98f0), 0x6c9350 + Item.bmd+0x2d ·
-// 100): the prize among the ten 100-byte ones of the .data, in Korean (EUC-KR), with its bytes as is. 4 is "256M 램".
+// 100): the prize among the ten 100-byte ones of the .data, in Korean (EUC-KR), a letter for each byte. 4 is "256M 램".
 TEST(ItemNamesTicketTest, TheTicketOfLevelTwoNamesThePrizeOfItsRecord)
 {
     const Client::Tables::ItemTable items = Client::Tests::ItemTableOf(
         {}, {{.type = Client::Tables::Word(EventTicket), .offset = PrizeOffset, .value = 4}});
     const auto name = Client::Items::ItemNameOf(&items, nullptr, nullptr, EventTicket, 2);
     ASSERT_TRUE(name.HasValue()) << name.Error();
-    EXPECT_EQ(name.Value(), "256M \xb7\xa5");
+    EXPECT_EQ(name.Value(), Client::Core::DecodeWindows1252("256M \xb7\xa5"));
 }
 
 // 0x6c9350..0x6c9737: the ten prizes with the lengths of c32bbd5f's .data (up to its '\0'), and 0 whole.

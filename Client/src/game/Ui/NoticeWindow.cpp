@@ -1,7 +1,7 @@
 #include "Ui/NoticeWindow.h"
 
 #include "Core/PixelSize.h"
-#include "Core/Windows1252.h"
+#include "Core/MixedText.h"
 #include "Ui/WindowZones.h"
 #include "Tables/TextTable.h"
 #include "Input/InputEvent.h"
@@ -212,8 +212,8 @@ std::vector<std::string> RowsOf(const Tables::TextTable* texts, NoticeId notice,
     if (noticeTexts->second)
     {
         const std::optional<std::string_view> second = TextAt(texts, *noticeTexts->second);
-        rows.push_back(Core::DecodeWindows1252(first.value_or(std::string_view{})));
-        rows.push_back(Core::DecodeWindows1252(second.value_or(std::string_view{})));
+        rows.push_back(Core::ReadMixed(first.value_or(std::string_view{})));
+        rows.push_back(Core::ReadMixed(second.value_or(std::string_view{})));
     }
     else if (first && !first->empty())
     {
@@ -223,7 +223,7 @@ std::vector<std::string> RowsOf(const Tables::TextTable* texts, NoticeId notice,
             notice == ConfirmDeletionNotice ? PlaceArguments(*first, std::span(&name, 1)) : std::string(*first);
         for (const std::string& line : SplitIntoLines(placed, MaxLines, LineBytes))
         {
-            rows.push_back(Core::DecodeWindows1252(line));
+            rows.push_back(Core::ReadMixed(line));
         }
     }
     return rows;

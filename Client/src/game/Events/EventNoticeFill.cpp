@@ -1,7 +1,8 @@
 #include "Events/EventNoticeFill.h"
 
 #include "Core/Expected.h"
-#include "Core/Windows1252.h"
+#include "Core/Letters.h"
+#include "Core/MixedText.h"
 #include "Crt/OriginalFormat.h"
 #include "Crt/SprintfFormat.h"
 #include "Events/EventDrawing.h"
@@ -122,7 +123,7 @@ constexpr Ui::Rect OutcomeOkBox{285, 280, 70, 20};
 std::string Measured(Ui::GameHudContext& context, std::string_view bytes)
 {
     KeepTheMeasure(context, bytes, 0);
-    return Core::DecodeWindows1252(bytes);
+    return Core::ReadMixed(bytes);
 }
 
 // 0x40baf2..0x40bbd8: 0x620980 and 0x620a00(0), the text in 0xffff8080 on 0x80000000 and 0x554180(10, 0x174).
@@ -131,7 +132,7 @@ void ShowTheCountdown(Ui::GameHudContext& context, const EventsState& events, st
     context.paint.blend = Render::BlendMode::Alpha;
     context.hud.textColors =
         Render::Text::TextColors{.text = CountdownTextColor, .background = Ui::KitColors::HalfBlack};
-    const CountdownView view{.text = Core::DecodeWindows1252(text)};
+    const CountdownView view{.text = Core::ReadMixed(text)};
     if (events.noticePorts != nullptr && events.noticePorts->show)
         events.noticePorts->show(NoticeLayer::Countdown, {.countdown = &view});
 }
@@ -175,8 +176,9 @@ Result FillTheTimeLeft(Ui::GameHudContext& context, std::int32_t seconds, Castle
             return Core::Unexpected(std::move(part).Error());
         line += part.Value();
     }
-    if (line.size() >= CastleTextBuffer)
-        return Core::Unexpected(std::format("0x40bcde: el tiempo ocupa {} bytes con su '\\0'", line.size() + 1));
+    if (Core::LettersIn(line) >= CastleTextBuffer)
+        return Core::Unexpected(
+            std::format("0x40bcde: el tiempo ocupa {} bytes con su '\\0'", Core::LettersIn(line) + 1));
     context.hud.dcFont = FontKind::BigBold;
     view.time = Measured(context, line);
     return {};

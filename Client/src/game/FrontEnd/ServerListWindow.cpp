@@ -1,7 +1,7 @@
 #include "FrontEnd/ServerListWindow.h"
 #include "FrontEnd/LoginViews.h"
 
-#include "Core/Windows1252.h"
+#include "Core/MixedText.h"
 #include "Ui/WindowZones.h"
 
 #include "Core/PixelSize.h"
@@ -338,7 +338,7 @@ ServerListView ServerListWindow::View(Core::PixelSize screen) const
     view.descriptionShown = m_selected.has_value();
     for (const std::string& line : m_description)
     {
-        view.description.push_back(Core::DecodeWindows1252(line));
+        view.description.push_back(Core::ReadMixed(line));
     }
     for (const Ui::Button& button : m_groupButtons)
     {
@@ -396,7 +396,7 @@ std::vector<std::string> ServerListWindow::GroupTwentyTexts() const
     }
     for (std::size_t k = 0; k < GroupTwentyTextCount; ++k)
     {
-        texts.push_back(Core::DecodeWindows1252(Ui::TextAt(m_texts, FirstGroupTwentyText + k).value_or("")));
+        texts.push_back(Core::ReadMixed(Ui::TextAt(m_texts, FirstGroupTwentyText + k).value_or("")));
     }
     return texts;
 }

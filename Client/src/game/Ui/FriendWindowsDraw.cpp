@@ -8,7 +8,7 @@
 #include "Render/Text/IGlyphRasterizer.h"
 #include "Render/Text/TextLayout.h"
 #include "Render/Text/TextStyle.h"
-#include "Core/Windows1252.h"
+#include "Core/MixedText.h"
 #include "Ui/FriendModel.h"
 #include "Ui/FriendWindowViews.h"
 #include "Ui/FriendWindows.h"
@@ -406,11 +406,8 @@ void FillTheStateButton(const Ui::OldWindowManager& manager, const Ui::OldWindow
 
 OldText TextOfTheDc(const Ui::OldWindowDrawContext& context, std::int32_t x, std::int32_t y, std::string_view bytes)
 {
-    return OldText{.text = Core::DecodeWindows1252(bytes),
-                   .left = x,
-                   .top = y,
-                   .font = context.dcFont,
-                   .colors = context.textColors};
+    return OldText{
+        .text = Core::ReadMixed(bytes), .left = x, .top = y, .font = context.dcFont, .colors = context.textColors};
 }
 
 FriendRowView FillTheFriendRow(const Ui::OldWindowDrawContext& context, const Ui::OldList& list,

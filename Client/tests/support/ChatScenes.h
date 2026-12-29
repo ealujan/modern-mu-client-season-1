@@ -2,6 +2,7 @@
 
 #include "Audio/SoundId.h"
 #include "Core/ILogSink.h"
+#include "Core/Letters.h"
 #include "Core/Log.h"
 #include "Core/PixelSize.h"
 #include "Crt/CrtRandom.h"
@@ -233,7 +234,7 @@ public:
     [[nodiscard]] Render::Text::TextExtent Measure(Render::Text::FontKind /*font*/,
                                                    std::string_view text) const override
     {
-        return {static_cast<int>(text.size()) * 6, 13};
+        return {static_cast<int>(Core::LettersIn(text)) * 6, 13};
     }
 };
 

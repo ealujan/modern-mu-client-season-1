@@ -2,10 +2,11 @@
 
 #include "ChaosMix/ChaosBoxView.h"
 #include "Kernel/WindowLayouts.h"
-#include "Core/Windows1252.h"
+#include "Core/MixedText.h"
 #include "Ui/GridCells.h"
 #include "Ui/ItemMarks.h"
 #include "Core/Expected.h"
+#include "Core/Letters.h"
 #include "Render/Text/TextStyle.h"
 #include "ChaosMix/ChaosMix.h"
 #include "Ui/GameHudContext.h"
@@ -79,23 +80,23 @@ Core::Expected<std::string_view, std::string> TextOf(const Ui::GameHudContext& c
 // What sprintf leaves in [EBP − 0xac], if it fits in `room` bytes with its zero.
 Core::Expected<std::string, std::string> Fits(std::string text, std::size_t room, std::string_view where)
 {
-    if (text.size() >= room)
+    if (Core::LettersIn(text) >= room)
         return Core::Unexpected(std::format("{}: el sprintf escribe {} bytes en [EBP − 0xac] y pisa la pila ({} de "
                                             "lugar)",
-                                            where, text.size() + 1, room));
+                                            where, Core::LettersIn(text) + 1, room));
     return text;
 }
 
 // Where the window keeps each text: in UTF-8 in the view, and its measure in the globals, as drawing it did.
 void Keep(Ui::GameHudContext& context, std::string_view bytes, std::string& into)
 {
-    into = Core::DecodeWindows1252(bytes);
+    into = Core::ReadMixed(bytes);
     KeepTheMeasure(context, bytes, 0);
 }
 
 void KeepATitle(Ui::GameHudContext& context, std::string_view bytes, std::string& into)
 {
-    into = Core::DecodeWindows1252(bytes);
+    into = Core::ReadMixed(bytes);
     KeepTheTitleMeasure(context, bytes);
 }
 
@@ -346,7 +347,7 @@ Core::Expected<void, std::string> FillTheMixButton(Ui::GameHudContext& context, 
     auto help = TextOf(context, MixingText, "0x5ff811");
     if (!help.HasValue())
         return Core::Unexpected(help.Error());
-    view.mixHelp = Ui::HelpView{.shown = true, .text = Core::DecodeWindows1252(help.Value())};
+    view.mixHelp = Ui::HelpView{.shown = true, .text = Core::ReadMixed(help.Value())};
     // 0x554340 selects the normal font, which stays in the DC, and leaves the text white on a transparent background.
     SelectFont(context, ChaosHelpFont);
     context.hud.textColors = AfterTheChaosHelpColors;

@@ -100,7 +100,7 @@
 #include "Effects/WizardEffects.h"
 #include "Terrain/DynamicWorldLight.h"
 #include "Kernel/WorldMap.h"
-#include "Core/Windows1252.h"
+#include "Core/MixedText.h"
 #include "FrontEnd/CreditsWindow.h"
 #include "FrontEnd/EscapeWindow.h"
 #include "Ui/GameCursor.h"
@@ -2438,20 +2438,20 @@ FrontEnd::LoginTextsView LoginScene::TextsView(const Render::Text::ITextMeasure&
     if (m_left)
     {
         const Render::Text::TextExtent extent = measure.Measure(Render::Text::FontKind::Normal, *m_left);
-        view.left = Core::DecodeWindows1252(*m_left);
+        view.left = Core::ReadMixed(*m_left);
         view.leftX = Render::Text::RightAlignedAt(TextSplit, extent, center);
         view.textsTop = Render::Text::BottomAlignedAt(TextBottom, extent, center) + down;
     }
     if (m_right)
     {
         const Render::Text::TextExtent extent = measure.Measure(Render::Text::FontKind::Normal, *m_right);
-        view.right = Core::DecodeWindows1252(*m_right);
+        view.right = Core::ReadMixed(*m_right);
         view.textsTop = Render::Text::BottomAlignedAt(TextBottom, extent, center) + down;
     }
     if (m_version)
     {
         const Render::Text::TextExtent extent = measure.Measure(Render::Text::FontKind::Normal, *m_version);
-        view.version = Core::DecodeWindows1252(*m_version);
+        view.version = Core::ReadMixed(*m_version);
         view.versionTop =
             Render::Text::BottomAlignedAt(TextBottom, extent, layout.Transform(Render::Canvas::Left).area);
     }

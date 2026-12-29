@@ -182,10 +182,11 @@ TEST_F(OldControlViewsTest, AButtonsLabelIsCentredAsToday)
         std::int32_t left1920;
         std::int32_t top1920;
     };
-    // The test letters are 6 wide and 13 high: "OK" 12, "Cancel" 36 and "Posici\xf3n" (one byte for the accent) 48.
+    // The test letters are 6 wide and 13 high: "OK" 12, "Cancel" 36 and "Posici\xf3n", in either encoding, 48.
     const Case cases[]{{"OK", "OK", 119, 203, 123, 207},
                        {"Cancel", "Cancel", 107, 203, 119, 207},
-                       {"Posici\xf3n", "Posici\xc3\xb3n", 101, 203, 117, 207}};
+                       {"Posici\xf3n", "Posici\xc3\xb3n", 101, 203, 117, 207},
+                       {"Posici\xc3\xb3n", "Posici\xc3\xb3n", 101, 203, 117, 207}};
     for (const Case& item : cases)
     {
         const OldButton button = Button(item.label);

@@ -3,6 +3,8 @@
 #include "Hud/Dialogs/GameDialogFillParts.h"
 #include "Actors/ActorName.h"
 #include "Core/Expected.h"
+#include "Core/Letters.h"
+#include "Core/Windows1252.h"
 #include "Crt/SprintfFormat.h"
 #include "Guild/GuildState.h"
 #include "Hud/GameInventoryHud.h"
@@ -258,7 +260,7 @@ Core::Expected<void, std::string> FillTheGenericOk(Fill& fill, const GenericText
     AddButton(fill, "aceptar", MouseIn(fill, "aceptar", OkLeft, OkTop, OkRight, OkBottom), OkX, OkY, OkWidth, OkHeight);
     if (!generic.fixed.empty())
     {
-        AddRow(fill, GenericTextY, generic.fixed);
+        AddRow(fill, GenericTextY, Core::DecodeWindows1252(generic.fixed));
         return {};
     }
     if (!generic.second)
@@ -455,9 +457,9 @@ void FillTheField(Fill& fill, Ui::OldEdit& edit, bool focused)
 
 Core::Expected<std::string, std::string> Fits(std::string text, std::size_t room, std::string_view where)
 {
-    if (text.size() >= room)
+    if (Core::LettersIn(text) >= room)
         return Core::Unexpected(std::format("{}: el sprintf escribe {} bytes en un buffer de {} y pisa la pila", where,
-                                            text.size() + 1, room));
+                                            Core::LettersIn(text) + 1, room));
     return text;
 }
 

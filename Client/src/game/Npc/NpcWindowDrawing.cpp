@@ -1,7 +1,7 @@
 #include "Npc/NpcWindowDrawing.h"
 
 #include "Core/Expected.h"
-#include "Core/Windows1252.h"
+#include "Core/MixedText.h"
 #include "Crt/SprintfFormat.h"
 #include "Kernel/CastleTaxes.h"
 #include "Kernel/NpcGrids.h"
@@ -126,7 +126,7 @@ Core::Expected<Ui::HelpView, std::string> HelpOf(Ui::GameHudContext& context, co
     if (!text.HasValue())
         return Core::Unexpected(text.Error());
     context.hud.textColors = AfterTheHelpColors;
-    return Ui::HelpView{.shown = true, .text = Core::DecodeWindows1252(text.Value())};
+    return Ui::HelpView{.shown = true, .text = Core::ReadMixed(text.Value())};
 }
 
 std::vector<Ui::GridCell> TheNpcCells(const Ui::GameHudContext& context)
@@ -144,13 +144,13 @@ Core::Expected<void, std::string> FillTheShopTitle(Ui::GameHudContext& context, 
     auto title = TextOf(context, ShopTitleText, "0x5f4807");
     if (!title.HasValue())
         return Core::Unexpected(title.Error());
-    view.title = Core::DecodeWindows1252(title.Value());
+    view.title = Core::ReadMixed(title.Value());
     KeepTheTitleMeasure(context, title.Value());
     auto taxFormat = TextOf(context, ShopTaxText, "0x5f4823");
     if (!taxFormat.HasValue())
         return Core::Unexpected(taxFormat.Error());
     const std::string tax = Crt::Sprintf(taxFormat.Value(), taxes.shop);
-    view.tax = Core::DecodeWindows1252(tax);
+    view.tax = Core::ReadMixed(tax);
     KeepTheTitleMeasure(context, tax);
     return {};
 }
@@ -185,7 +185,7 @@ Core::Expected<void, std::string> FillTheRepairAllPrice(Ui::GameHudContext& cont
     auto label = TextOf(context, RepairAllPriceText, "0x5f4dae");
     if (!label.HasValue())
         return Core::Unexpected(label.Error());
-    view.priceLabel = Core::DecodeWindows1252(label.Value());
+    view.priceLabel = Core::ReadMixed(label.Value());
     KeepTheMeasure(context, label.Value(), 0);
     context.hud.textColors.text = Ui::ZenColor(price);
     KeepTheMeasure(context, view.price, 0);
@@ -245,7 +245,7 @@ Core::Expected<void, std::string> FillTheWarehouseTitle(Ui::GameHudContext& cont
     if (!state.HasValue())
         return Core::Unexpected(state.Error());
     const std::string title = std::format("{} ({})", name.Value(), state.Value());
-    view.title = Core::DecodeWindows1252(title);
+    view.title = Core::ReadMixed(title);
     KeepTheTitleMeasure(context, title);
     return {};
 }
@@ -265,7 +265,7 @@ Core::Expected<void, std::string> FillTheStoredZen(Ui::GameHudContext& context, 
     auto label = TextOf(context, ZenText, "0x5f52bf");
     if (!label.HasValue())
         return Core::Unexpected(label.Error());
-    view.zenLabel = Core::DecodeWindows1252(label.Value());
+    view.zenLabel = Core::ReadMixed(label.Value());
     KeepTheMeasure(context, label.Value(), 0);
     context.hud.textColors.text = Ui::ZenColor(zen);
     KeepTheMeasure(context, view.zen, 0);
@@ -280,7 +280,7 @@ Core::Expected<void, std::string> FillTheWarehouseFee(Ui::GameHudContext& contex
     auto label = TextOf(context, FeeText, "0x5f538a");
     if (!label.HasValue())
         return Core::Unexpected(label.Error());
-    view.feeLabel = Core::DecodeWindows1252(label.Value());
+    view.feeLabel = Core::ReadMixed(label.Value());
     KeepTheMeasure(context, label.Value(), 0);
     context.hud.textColors.text = WindowPriceColors.text;
     std::int32_t fee = 0;
@@ -339,7 +339,7 @@ Core::Expected<void, std::string> FillTheText(Ui::GameHudContext& context, std::
     auto text = TextOf(context, index, where);
     if (!text.HasValue())
         return Core::Unexpected(text.Error());
-    shown = Core::DecodeWindows1252(text.Value());
+    shown = Core::ReadMixed(text.Value());
     KeepTheMeasure(context, text.Value(), 0);
     return {};
 }

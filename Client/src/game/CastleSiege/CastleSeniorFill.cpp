@@ -5,7 +5,7 @@
 #include "CastleSiege/CastleWindowSupport.h"
 #include "CastleSiege/CastleWindowView.h"
 #include "Core/Expected.h"
-#include "Core/Windows1252.h"
+#include "Core/MixedText.h"
 #include "Crt/SprintfFormat.h"
 #include "Kernel/NpcGrids.h"
 #include "Kernel/WorldState.h"
@@ -118,7 +118,7 @@ float TierWidth(std::int32_t tier)
 void AddPlain(Ui::GameHudContext& context, CastleSeniorView& view, std::string_view slot, std::int32_t left,
               std::int32_t top, std::string_view bytes)
 {
-    view.lines.push_back({.text = {.text = Core::DecodeWindows1252(bytes)},
+    view.lines.push_back({.text = {.text = Core::ReadMixed(bytes)},
                           .kind = std::string(KindOfTheDc(context)),
                           .slot = std::string(slot),
                           .left = left,

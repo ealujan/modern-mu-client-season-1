@@ -242,4 +242,30 @@ TEST(GameDialogsTest, TheArrowsTurnThePagesWithinTheirBounds)
     ASSERT_TRUE(Client::Ui::StepTheDialogPages(box, &texts, Point{0x179, 0xdf}, true).HasValue());
     EXPECT_EQ(box.page, 0);
 }
+
+// The rows' room is of letters: a text in UTF-8 goes on in the next row where the original's bytes do, and it does not
+// pass the box's seven rows for its accents.
+TEST(GameDialogsTest, ATextInUtf8TakesTheRowsOfItsLetters)
+{
+    // The most letters that fit, in the most bytes a record of Text.bmd has.
+    std::string whole(7 * 0x26 - 1 - 34, 'a');
+    for (int accent = 0; accent < 34; ++accent)
+        whole += "é";
+    const auto texts =
+        MakeTextTable({{70, whole}, {71, "%s é"}, {609, "Cerrar camión, avión, canción, señal, además"}});
+    DialogBoxState box;
+    DialogState dialogs;
+
+    const auto opened =
+        Client::Ui::OpenTextDialog(box, dialogs, &texts, 1, 70, Client::Ui::NoticeQuestionDialog, nullptr, nullptr);
+
+    ASSERT_TRUE(opened.HasValue()) << opened.Error();
+    EXPECT_EQ(DialogRow(box, 0), whole);
+    EXPECT_EQ(DialogRow(box, 6).size(), 0x26u - 1 + 34);
+
+    Client::Ui::OpenMessageBox(box, dialogs, "Añadís una canción y también una señal");
+    EXPECT_EQ(box.lineCount, 2);
+    EXPECT_EQ(DialogRow(box, 0), "Añadís una canción y también una ");
+    EXPECT_EQ(DialogRow(box, 1), "señal");
+}
 } // namespace

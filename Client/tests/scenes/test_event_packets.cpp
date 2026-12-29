@@ -345,7 +345,7 @@ protected:
         Client::Ui::OpenMessageBox(expected, dialogs, text);
         EXPECT_EQ(world.Dialogs().current, Client::Ui::MessageBoxDialog);
         EXPECT_EQ(world.DialogBox().lineCount, expected.lineCount);
-        EXPECT_EQ(std::string(world.DialogBox().rows.data()), std::string(expected.rows.data())) << text;
+        EXPECT_EQ(Client::Ui::DialogRow(world.DialogBox(), 0), Client::Ui::DialogRow(expected, 0)) << text;
     }
 
     void ResetTheBox()
@@ -1574,9 +1574,8 @@ TEST_F(EventPacketsTest, TheFailedCrywolfContractStandsTheHeroUp)
             const auto& ui = world.Crywolf().ui;
             const bool shown = map == 34;
             EXPECT_EQ(ui.byte723a44, shown ? 2 : 0);
-            EXPECT_EQ(std::string(ui.contractLines[0].data()),
-                      !shown ? "" : (level < 350 ? "contrato fallido" : "nivel alto"));
-            EXPECT_EQ(std::string(ui.contractLines[1].data()), shown && level < 350 ? "otra vez" : "");
+            EXPECT_EQ(ui.contractLines[0], !shown ? "" : (level < 350 ? "contrato fallido" : "nivel alto"));
+            EXPECT_EQ(ui.contractLines[1], shown && level < 350 ? "otra vez" : "");
             EXPECT_EQ(ui.altars, (std::array<std::uint8_t, 5>{2, 2, 2, 2, 2}));
             EXPECT_TRUE(worldPackets.empty());
         }
@@ -1612,8 +1611,8 @@ TEST_F(EventPacketsTest, TheSignedCrywolfContractSitsTheHero)
         const auto& ui = world.Crywolf().ui;
         const bool shown = map == 34;
         EXPECT_EQ(ui.byte723a44, shown ? 2 : 0);
-        EXPECT_EQ(std::string(ui.contractLines[0].data()), shown ? "contrato firmado" : "");
-        EXPECT_EQ(std::string(ui.contractLines[1].data()), shown ? "altar tomado" : "");
+        EXPECT_EQ(ui.contractLines[0], shown ? "contrato firmado" : "");
+        EXPECT_EQ(ui.contractLines[1], shown ? "altar tomado" : "");
         EXPECT_EQ(ui.altars[4], shown ? 0x13 : 0x02);
         EXPECT_EQ(Hero().flags7c, 0x200001u);
         EXPECT_EQ(Hero().animation.action, 0xca);
@@ -1633,8 +1632,8 @@ TEST_F(EventPacketsTest, TheSignedCrywolfContractSitsTheHero)
         const std::string discarded = Discarded(Events::CrywolfContract{.result = 1, .value = 0x13, .key = key});
         EXPECT_NE(discarded.find("0x435aeb"), std::string::npos) << discarded;
         const auto& ui = world.Crywolf().ui;
-        EXPECT_EQ(std::string(ui.contractLines[0].data()), "contrato firmado");
-        EXPECT_EQ(std::string(ui.contractLines[1].data()), "altar tomado");
+        EXPECT_EQ(ui.contractLines[0], "contrato firmado");
+        EXPECT_EQ(ui.contractLines[1], "altar tomado");
         EXPECT_EQ(ui.altars, (std::array<std::uint8_t, 5>{2, 2, 2, 2, 2}));
         EXPECT_EQ(Hero().flags7c, 1u);
         EXPECT_EQ(Hero().animation.action, 0);

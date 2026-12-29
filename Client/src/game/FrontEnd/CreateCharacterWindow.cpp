@@ -2,6 +2,7 @@
 
 #include "Assets/TextureSlots.h"
 #include "Core/PixelSize.h"
+#include "Core/MixedText.h"
 #include "Core/Windows1252.h"
 #include "Ui/WindowZones.h"
 #include "Tables/TextTable.h"
@@ -329,7 +330,7 @@ std::vector<CreateAttribute> CreateCharacterWindow::AttributesOfTheClass() const
         // An absent or empty label is not drawn.
         attributes.push_back(
             CreateAttribute{.value = std::string(value),
-                            .label = Core::DecodeWindows1252(Ui::TextAt(m_texts, label).value_or(std::string_view{}))});
+                            .label = Core::ReadMixed(Ui::TextAt(m_texts, label).value_or(std::string_view{}))});
     };
     for (std::size_t i = 0; i < Attributes[m_class].size(); ++i)
     {
@@ -352,7 +353,7 @@ std::vector<std::string> CreateCharacterWindow::DescriptionOfTheClass() const
     std::vector<std::string> lines = Ui::SplitIntoLines(*description, DescriptionLines, DescriptionBytes);
     for (std::string& line : lines)
     {
-        line = Core::DecodeWindows1252(line);
+        line = Core::ReadMixed(line);
     }
     return lines;
 }

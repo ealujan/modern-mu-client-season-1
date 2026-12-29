@@ -1,7 +1,8 @@
 #include "Ui/MessageArea.h"
 
+#include "Core/Letters.h"
 #include "Core/PixelSize.h"
-#include "Core/Windows1252.h"
+#include "Core/MixedText.h"
 #include "Protocol/Events/Events.h"
 #include "Render/PackedColor.h"
 #include "Render/ReferenceScreen.h"
@@ -52,9 +53,9 @@ std::string_view CString(std::string_view text)
     return end == std::string_view::npos ? text : text.substr(0, end);
 }
 
-std::string Bounded(std::string_view text, std::size_t bytes)
+std::string Bounded(std::string_view text, std::size_t letters)
 {
-    return std::string(CString(text).substr(0, bytes));
+    return std::string(Core::FirstLetters(CString(text), letters));
 }
 
 // 0x555190: shifts rows 1..119 to 0..118 (name, text and type). Row 119 stays as it was.
@@ -74,7 +75,7 @@ void ShiftTheNotices(MessageAreaState& area)
 void SetRow(MessageAreaState& area, std::int32_t index, std::string_view name, std::string_view text, std::int32_t type)
 {
     MessageAreaRow& row = area.rows[static_cast<std::size_t>(index)];
-    row.name = Bounded(name, MessageNameBytes);
+    row.name = std::string(CString(name).substr(0, MessageNameBytes));
     row.text = Bounded(text, MessageAreaTextBytes);
     row.type = type;
 }
@@ -137,7 +138,7 @@ bool ReachesTheSplitWidth(const Render::Text::ITextMeasure& measure, Render::Tex
 // the only one is at an end, where the cut would leave a half empty.
 std::optional<std::size_t> SpaceToCutAt(std::string_view text)
 {
-    const std::size_t half = text.size() / 2;
+    const std::size_t half = Core::FirstLetters(text, Core::LettersIn(text) / 2).size();
     const std::size_t before = text.rfind(' ', half);
     if (before != std::string_view::npos && before > 0)
         return before;
@@ -148,20 +149,21 @@ std::optional<std::size_t> SpaceToCutAt(std::string_view text)
 }
 
 // 0x5549a0(text, tail, head, length): the cut at the first space from half minus 2 or at half plus 2, whichever comes
-// first; if the text ends before, everything goes to the tail. The tail starts with the space. Advances one byte at a
-// time (the original's _mbclen on a single-byte code page).
+// first; if the text ends before, everything goes to the tail. The tail starts with the space. Advances one letter
+// at a time (the original's _mbclen on a single-byte code page).
 HalvedText OriginalHalves(std::string_view source)
 {
-    const int length = static_cast<int>(source.size());
-    int split = 0;
-    for (int at = 0; at < length; ++at)
+    const int half = static_cast<int>(Core::LettersIn(source)) / 2;
+    std::size_t cut = 0;
+    int letter = 0;
+    for (std::size_t at = 0; at < source.size(); at = Core::LetterEnd(source, at), ++letter)
     {
-        split = at;
-        if ((at >= length / 2 - 2 && source[static_cast<std::size_t>(at)] == ' ') || at >= length / 2 + 2)
+        if ((letter >= half - 2 && source[at] == ' ') || letter >= half + 2)
+        {
+            cut = at;
             break;
-        split = 0;
+        }
     }
-    const auto cut = static_cast<std::size_t>(split);
     return HalvedText{.head = std::string(source.substr(0, cut)), .tail = std::string(source.substr(cut))};
 }
 
@@ -203,7 +205,7 @@ MessageLine FillTheRow(const MessageAreaRow& row, std::int32_t& width, int y, co
     const std::string line = LineOf(row);
     const Render::Text::TextExtent extent = context.measure.Measure(context.dcFont, line);
     width = extent.width;
-    MessageLine filled{.top = y, .text = Core::DecodeWindows1252(line), .kind = KindOf(row.type)};
+    MessageLine filled{.top = y, .text = Core::ReadMixed(line), .kind = KindOf(row.type)};
     if (filled.kind == InheritedMessageKind)
     {
         filled.inheritedText = Render::BitsOf(context.textColors.text);
@@ -350,7 +352,7 @@ void FillTheNotices(const MessageAreaState& area, MessageFrameState& frame, cons
             context.textColors.text = Render::PackedColor{frame.noticeBlink % 10 > 4 ? 0xff50c8ffu : 0x8050c8ffu};
         if (!notice.text.empty())
             notices.push_back(NoticeLine{.top = chatPlacement == 1 ? y - NoticeRise : y,
-                                         .text = Core::DecodeWindows1252(notice.text),
+                                         .text = Core::ReadMixed(notice.text),
                                          .kind = KindOfNotice(notice, frame.noticeBlink)});
         KeepTheSize(context, context.measure.Measure(context.dcFont, notice.text));
         y += RowHeight;

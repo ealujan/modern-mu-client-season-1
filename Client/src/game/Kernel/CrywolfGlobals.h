@@ -2,6 +2,7 @@
 
 #include <array>
 #include <cstdint>
+#include <string>
 
 namespace Client::Kernel
 {
@@ -22,9 +23,9 @@ struct CrywolfInterface
     // boxes are of the window as it is (Events/Crywolf/CrywolfFill).
     std::uint32_t contractOpenings = 0;
     std::uint32_t resultsOpenings = 0;
-    // 0x723a48 and 0x723b10: that window's two 200-byte lines, which 0x435b00 fills (strcpy from Text.bmd or
-    // wsprintfA) and 0x436240 draws. 0x42fdc0 does not touch them.
-    std::array<std::array<char, 200>, 2> contractLines{};
+    // 0x723a48 and 0x723b10: that window's two lines of up to 199 letters, which 0x435b00 fills (strcpy from Text.bmd
+    // or wsprintfA) and 0x436240 draws. 0x42fdc0 does not touch them.
+    std::array<std::string, 2> contractLines{};
     // Not the original's: the number of the first line's text in Text.bmd, which tells what the window says when the
     // text is empty.
     std::int32_t contractText = 0;

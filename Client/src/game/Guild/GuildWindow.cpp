@@ -2,6 +2,8 @@
 
 #include "Actors/ActorName.h"
 #include "Core/Expected.h"
+#include "Core/LetterBuffer.h"
+#include "Core/Letters.h"
 #include "Core/PixelSize.h"
 #include "Protocol/FrontEnd/CharacterName.h"
 #include "Tables/TextTable.h"
@@ -20,7 +22,7 @@
 #include "Guild/GuildView.h"
 #include "Guild/GuildViewFill.h"
 #include "Guild/GuildWindowTabs.h"
-#include "Core/Windows1252.h"
+#include "Core/MixedText.h"
 #include "Kernel/WorldState.h"
 #include "Ui/ChatInput.h"
 #include "Ui/ChatLog.h"
@@ -417,25 +419,24 @@ void OpenTheNumberDialog(Kernel::WorldState& world)
 // other locals: it stops.
 Core::Expected<std::array<std::string, DisbandTexts.size()>, std::string> DisbandLines(const Tables::TextTable* texts)
 {
-    std::array<char, DisbandSlot * DisbandTexts.size()> stack{};
+    constexpr std::size_t Room = DisbandSlot * DisbandTexts.size();
+    Core::LetterBuffer<Room> stack;
     for (std::size_t line = 0; line < DisbandTexts.size(); ++line)
     {
         auto text = TextOf(texts, DisbandTexts[line], "0x64fce7");
         if (!text.HasValue())
             return Core::Unexpected(std::move(text).Error());
         const std::size_t start = line * DisbandSlot;
-        if (start + text.Value().size() >= stack.size())
+        if (start + Core::LettersIn(text.Value()) >= Room)
             return Core::Unexpected(std::format("0x64fd8f: el texto {} pasa de los cuatro renglones de la pila (0x32 "
                                                 "bytes cada uno, Q-C1366)",
                                                 DisbandTexts[line]));
-        std::ranges::copy(text.Value(), stack.begin() + static_cast<std::ptrdiff_t>(start));
-        stack[start + text.Value().size()] = '\0';
+        stack.Put(start, text.Value());
     }
     std::array<std::string, DisbandTexts.size()> lines{};
     for (std::size_t line = 0; line < lines.size(); ++line)
     {
-        const auto first = stack.begin() + static_cast<std::ptrdiff_t>(line * DisbandSlot);
-        lines[line] = std::string(first, std::find(first, stack.end(), '\0'));
+        lines[line] = stack.TextFrom(line * DisbandSlot);
     }
     return lines;
 }
@@ -781,7 +782,7 @@ Core::Expected<void, std::string> FillTheFrame(Ui::GameHudContext& context, cons
     context.hud.textColors = TitleColors;
     SelectFont(context, FontKind::Bold);
     Ui::WindowDrawing::KeepTheTitleMeasure(context, title.Value());
-    view.title = Core::DecodeWindows1252(title.Value());
+    view.title = Core::ReadMixed(title.Value());
     const Kernel::ActorState& hero = context.world.Hero();
     if (view.inGuild)
     {
@@ -792,7 +793,7 @@ Core::Expected<void, std::string> FillTheFrame(Ui::GameHudContext& context, cons
         context.hud.textColors.text = ScoreColor;
         const std::string line = std::format("{} ( Score:{} )", *name, guild.score);
         Ui::WindowDrawing::KeepTheTitleMeasure(context, line);
-        view.guildLine = Core::DecodeWindows1252(line);
+        view.guildLine = Core::ReadMixed(line);
     }
     else
     {
@@ -804,7 +805,7 @@ Core::Expected<void, std::string> FillTheFrame(Ui::GameHudContext& context, cons
             if (!text.HasValue())
                 return Core::Unexpected(std::move(text).Error());
             Ui::WindowDrawing::KeepTheMeasure(context, text.Value(), 0);
-            view.noGuildLines[line] = Core::DecodeWindows1252(text.Value());
+            view.noGuildLines[line] = Core::ReadMixed(text.Value());
         }
     }
     const Kernel::LayoutBox& close = guild.window.layout.close;
@@ -814,7 +815,7 @@ Core::Expected<void, std::string> FillTheFrame(Ui::GameHudContext& context, cons
     if (!help.HasValue())
         return Core::Unexpected(std::move(help).Error());
     view.closeHelpShown = true;
-    view.closeHelp = Core::DecodeWindows1252(help.Value());
+    view.closeHelp = Core::ReadMixed(help.Value());
     Ui::WindowDrawing::LeaveTheCloseHelp(context);
     return {};
 }

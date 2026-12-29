@@ -4,6 +4,7 @@
 #include "Tables/TablesState.h"
 
 #include "Core/Expected.h"
+#include "Core/Letters.h"
 #include "Core/PixelSize.h"
 #include "Kernel/ModelEffectArguments.h"
 #include "Tables/ItemCode.h"
@@ -338,10 +339,10 @@ private:
         auto formatted = Crt::FormatOriginal(function, format, arguments, where);
         if (!formatted.HasValue())
             return Core::Unexpected(std::move(formatted).Error());
-        if (formatted.Value().size() >= bufferBytes)
+        if (Core::LettersIn(formatted.Value()) >= bufferBytes)
             return Core::Unexpected(
                 std::format("{}: \"{}\" formateado ocupa {} bytes con su '\\0' y el buffer tiene {}", where, format,
-                            formatted.Value().size() + 1, bufferBytes));
+                            Core::LettersIn(formatted.Value()) + 1, bufferBytes));
         return formatted;
     }
 
@@ -611,10 +612,10 @@ private:
                               Tables::ItemCode{static_cast<std::uint16_t>(packet.item & ItemTypeMask)}, packet.level);
         if (!name.HasValue())
             return Core::Unexpected(std::format("0x4d6a54: {}", name.Error()));
-        if (name.Value().size() >= ItemNoticeBuffer)
+        if (Core::LettersIn(name.Value()) >= ItemNoticeBuffer)
             return Core::Unexpected(std::format("0x4d6a54: el nombre del ítem ocupa {} bytes con su '\\0' y el "
                                                 "buffer tiene {}",
-                                                name.Value().size() + 1, ItemNoticeBuffer));
+                                                Core::LettersIn(name.Value()) + 1, ItemNoticeBuffer));
         // 0x4d6a59..0x4d6b1f: the strcat calls on the first buffer.
         line += name.Value();
         for (const ItemSuffix& suffix : ItemSuffixes)
@@ -626,9 +627,9 @@ private:
                 return Core::Unexpected(std::move(text).Error());
             line += text.Value();
         }
-        if (line.size() >= ItemNoticeBuffer)
+        if (Core::LettersIn(line) >= ItemNoticeBuffer)
             return Core::Unexpected(std::format("0x4d6b1f: el strcat ocupa {} bytes con su '\\0' y el buffer tiene {}",
-                                                line.size() + 1, ItemNoticeBuffer));
+                                                Core::LettersIn(line) + 1, ItemNoticeBuffer));
         // 0x4d6b21..0x4d6b4d: sprintf(second buffer, "%s %s", the first, 918) and 0x555190(the owner's +0x1d9, text,
         // 1).
         auto acquired = TextArgument(ItemAcquiredText, "0x4d6b36");
@@ -725,10 +726,10 @@ private:
         // overwrites record 1155 and opens 0x9a anyway: inside the handler the rest of the packet is dropped, without
         // 0x9a, and the session goes on with the notice (Q-C1109; the texts do not go to the log, only their length).
         std::string joined = std::move(first).Value() + second.Value();
-        if (joined.size() >= Crt::TextRecordBytes)
+        if (Core::LettersIn(joined) >= Crt::TextRecordBytes)
             return Discard(std::format("0x4daa73: el strcat ocupa {} bytes con su '\\0' y pisa el registro 1155 de "
                                        "Text.bmd (Q-C1109)",
-                                       joined.size() + 1));
+                                       Core::LettersIn(joined) + 1));
         const std::array<std::string_view, 1> texts{joined};
         return Ui::OpenTheChaosCastleDialog(m_world.DialogBox(), m_world.Dialogs(), texts);
     }
@@ -1328,9 +1329,9 @@ EventCountdownText(EventMapObject& event, std::uint32_t tickCount, const Tables:
     auto text = Crt::FormatOriginal(Crt::FormatFunction::Wsprintf, formatText.Value(), arguments, "0x40bb56");
     if (!text.HasValue())
         return Core::Unexpected(std::move(text).Error());
-    if (text.Value().size() >= PageStackBuffer)
+    if (Core::LettersIn(text.Value()) >= PageStackBuffer)
         return Core::Unexpected(std::format("0x40bb56: la cuenta ocupa {} bytes con su '\\0' y el buffer tiene {}",
-                                            text.Value().size() + 1, PageStackBuffer));
+                                            Core::LettersIn(text.Value()) + 1, PageStackBuffer));
     return std::optional<std::string>{std::move(text).Value()};
 }
 } // namespace Client::Events::In

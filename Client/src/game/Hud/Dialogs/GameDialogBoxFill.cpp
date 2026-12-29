@@ -118,12 +118,11 @@ Core::Expected<void, std::string> FillTheAnswers(Fill& fill, std::int32_t y)
     }
     for (std::int32_t answer = 0; answer < box.answerCount; ++answer)
     {
-        const std::size_t first = static_cast<std::size_t>(answer) * Ui::DialogRowBytes;
-        if (box.answers[first] == '\0')
+        const std::string text = Ui::DialogAnswer(box, static_cast<std::size_t>(answer));
+        if (text.empty())
             continue;
         Ui::AddDialogRow(fill.context, fill.view.rows,
-                         {.x = CenterX, .y = y, .kind = answer == hovered ? "respuesta-encima" : "amarillo"},
-                         Ui::DialogAnswer(box, static_cast<std::size_t>(answer)));
+                         {.x = CenterX, .y = y, .kind = answer == hovered ? "respuesta-encima" : "amarillo"}, text);
         y += Ui::DialogLineStep;
     }
     return {};

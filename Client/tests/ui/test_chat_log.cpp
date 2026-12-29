@@ -2,7 +2,10 @@
 #include "Ui/MessageArea.h"
 #include "Ui/MessageLog.h"
 
+#include "Core/Letters.h"
 #include "Core/PixelSize.h"
+#include "Core/Windows1252.h"
+#include "Core/Windows1252BestFit.h"
 #include "Render/Text/FontSet.h"
 #include "Render/Text/IGlyphRasterizer.h"
 
@@ -38,7 +41,7 @@ public:
 
     [[nodiscard]] TextExtent Measure(FontKind /*font*/, std::string_view text) const override
     {
-        return {static_cast<int>(text.size()) * m_letter, 13};
+        return {static_cast<int>(Client::Core::LettersIn(text)) * m_letter, 13};
     }
 
 private:
@@ -551,5 +554,62 @@ TEST(WrapAtWordsTest, TheErrorIsWrapByWidths)
 
     ASSERT_FALSE(wrapped.HasValue());
     EXPECT_EQ(wrapped.Error(), today.Error());
+}
+
+// Six columns a letter in either encoding, as the game's fonts measure (Render/Text/Windows1252Measure.h).
+TEST(WrapAtWordsTest, BothEncodingsOfATextHaveTheSameLines)
+{
+    const SettableLetterMeasure letters;
+    const std::string utf8 = "¿Qué señal tenés mañana? Después de la canción, camión y avión se van también";
+    const std::optional<std::string> bytes = Client::Core::EncodeWindows1252Xp(utf8);
+    ASSERT_TRUE(bytes.has_value());
+
+    const std::vector<std::string> lines = WordLinesWith(letters, utf8);
+    std::vector<std::string> decoded = WordLinesWith(letters, *bytes);
+    for (std::string& line : decoded)
+        line = Client::Core::DecodeWindows1252(line);
+
+    EXPECT_EQ(lines.size(), 3u);
+    EXPECT_EQ(lines, decoded);
+}
+
+TEST(WrapByWidthTest, BothEncodingsOfATextHaveTheSameLines)
+{
+    const SettableLetterMeasure letters;
+    std::string utf8;
+    for (int letter = 0; letter < 70; ++letter)
+        utf8 += letter % 3 == 0 ? "ñ" : "a";
+    const std::optional<std::string> bytes = Client::Core::EncodeWindows1252Xp(utf8);
+    ASSERT_TRUE(bytes.has_value());
+
+    const auto lines =
+        Client::Ui::WrapByWidth(utf8, letters, FontKind::Normal, Screen640, Client::Ui::ChatWrapWidth, 4, 0);
+    const auto ofTheBytes =
+        Client::Ui::WrapByWidth(*bytes, letters, FontKind::Normal, Screen640, Client::Ui::ChatWrapWidth, 4, 0);
+
+    ASSERT_TRUE(lines.HasValue());
+    ASSERT_TRUE(ofTheBytes.HasValue());
+    EXPECT_EQ(lines.Value().result, ofTheBytes.Value().result);
+    for (std::size_t line = 0; line < 4; ++line)
+        EXPECT_EQ(lines.Value().lines[line], Client::Core::DecodeWindows1252(ofTheBytes.Value().lines[line])) << line;
+}
+
+// 0x45bb20: with under 20 letters between the name and the text, the message goes whole with no cut.
+TEST(ChatLogLettersTest, AMessageIsShortByItsLetters)
+{
+    ChatLogState log;
+    // Eighteen of these letters are wider than a line, and a short message goes in one all the same.
+    const SettableLetterMeasure letters(12);
+    std::string message;
+    for (int letter = 0; letter < 16; ++letter)
+        message += "é";
+    message += " é";
+
+    ASSERT_TRUE(Client::Ui::AddToTheLog(log, {}, ChatMeasure{.measure = letters, .screen = Screen640}, "", message,
+                                        Client::Ui::SystemMessage, 0, false)
+                    .HasValue());
+
+    ASSERT_EQ(log.entries.size(), 1u);
+    EXPECT_EQ(log.entries[0].text, message);
 }
 } // namespace

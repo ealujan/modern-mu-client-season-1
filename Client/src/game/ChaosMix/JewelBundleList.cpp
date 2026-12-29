@@ -1,7 +1,8 @@
 #include "ChaosMix/JewelBundleList.h"
 
 #include "Core/Expected.h"
-#include "Core/Windows1252.h"
+#include "Core/Letters.h"
+#include "Core/MixedText.h"
 #include "Ui/DialogView.h"
 #include "Ui/DialogZones.h"
 #include "Ui/Dialogs.h"
@@ -304,10 +305,10 @@ Core::Expected<void, std::string> AddTheRow(Ui::GameHudContext& context, const U
         return Core::Unexpected(std::format("0x46f152: sin el texto {} de Text.bmd", index));
     const std::string text =
         std::format("{},  {}", *name, (static_cast<std::int8_t>(entry.level) + 1) * JewelsPerLevel);
-    if (text.size() >= RowRoom)
+    if (Core::LettersIn(text) >= RowRoom)
         return Core::Unexpected(std::format("0x46f152: el sprintf escribe {} bytes en un buffer de {} y pisa la pila",
-                                            text.size() + 1, RowRoom));
-    view.listRows.push_back({.text = Core::DecodeWindows1252(text),
+                                            Core::LettersIn(text) + 1, RowRoom));
+    view.listRows.push_back({.text = Core::ReadMixed(text),
                              .x = list.x + RowTextX,
                              .y = RowY(list, row),
                              .font = "normal",

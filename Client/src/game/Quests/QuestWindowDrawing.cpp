@@ -2,7 +2,7 @@
 #include "Tables/TablesState.h"
 
 #include "Core/Expected.h"
-#include "Core/Windows1252.h"
+#include "Core/MixedText.h"
 #include "Tables/QuestTable.h"
 #include "Math/X87.h"
 #include "Render/PackedColor.h"
@@ -194,7 +194,7 @@ Core::Expected<bool, std::string> FillTheAskedNames(Turn& turn)
         // 0x6c64c0, "%s x %d".
         const std::string line = std::format("{} x {}", name.Value(), count);
         KeepTheMeasure(context, line, 0);
-        turn.view.askedItems.push_back(AskedItem{.text = Core::DecodeWindows1252(line), .missing = missing});
+        turn.view.askedItems.push_back(AskedItem{.text = Core::ReadMixed(line), .missing = missing});
         return {};
     };
     if (auto walked = ForEachAskedItem(turn.quest, add); !walked.HasValue())
@@ -254,7 +254,7 @@ Core::Expected<void, std::string> FillTheFinish(Turn& turn)
     if (!finish.HasValue())
         return Core::Unexpected(std::move(finish).Error());
     KeepCentered(context, finish.Value());
-    turn.view.finishLabel = Core::DecodeWindows1252(finish.Value());
+    turn.view.finishLabel = Core::ReadMixed(finish.Value());
     return {};
 }
 
@@ -269,11 +269,11 @@ Core::Expected<void, std::string> FillTheRequiredZen(Turn& turn)
     turn.view.zenShown = true;
     turn.view.zenFont = context.hud.dcFont;
     KeepTheMeasure(context, label.Value(), 0);
-    turn.view.zenLabel = Core::DecodeWindows1252(label.Value());
+    turn.view.zenLabel = Core::ReadMixed(label.Value());
     context.hud.textColors.text = Ui::ZenColor(turn.quest.zen);
     const std::string amount = Ui::FormatZen(turn.quest.zen);
     KeepTheMeasure(context, amount, 0);
-    turn.view.zenAmount = Core::DecodeWindows1252(amount);
+    turn.view.zenAmount = Core::ReadMixed(amount);
     turn.view.zenKind = Ui::ZenKindOf(turn.quest.zen);
     return {};
 }
@@ -296,7 +296,7 @@ Core::Expected<void, std::string> FillTheCloseHelp(Turn& turn, std::size_t index
         const std::array<std::string_view, 1> key{QuestKey};
         help = Ui::PlaceArguments(format.Value(), key);
     }
-    turn.view.closeHelp = Ui::HelpView{.shown = true, .text = Core::DecodeWindows1252(help)};
+    turn.view.closeHelp = Ui::HelpView{.shown = true, .text = Core::ReadMixed(help)};
     Ui::WindowDrawing::LeaveTheCloseHelp(context);
     return {};
 }
@@ -320,7 +320,7 @@ Core::Expected<void, std::string> FillTheDialogNames(Turn& turn)
     {
         Ui::WindowDrawing::KeepTheTitleMeasure(context, *npc);
         turn.view.titleShown = true;
-        turn.view.title = Core::DecodeWindows1252(*npc);
+        turn.view.title = Core::ReadMixed(*npc);
     }
     else
         KeepTheMeasure(context, {}, 0);
@@ -333,7 +333,7 @@ Core::Expected<void, std::string> FillTheDialogNames(Turn& turn)
         return Core::Unexpected(current.Error());
     const std::string_view name = Tables::NameOf(*current.Value());
     KeepBoxed(context, name, QuestNameBox);
-    turn.view.questName = Core::DecodeWindows1252(name);
+    turn.view.questName = Core::ReadMixed(name);
     return {};
 }
 
@@ -352,11 +352,11 @@ void FillTheAnswers(Turn& turn, std::int32_t top)
     {
         const bool red = hovered == answer && overTheAnswers;
         context.hud.textColors.text = red ? QuestColors::HoveredAnswer : QuestColors::Answer;
-        const std::string_view text = Ui::DialogAnswer(box, static_cast<std::size_t>(answer));
+        const std::string text = Ui::DialogAnswer(box, static_cast<std::size_t>(answer));
         if (text.empty())
             continue;
         KeepCentered(context, text);
-        turn.view.answers.push_back(QuestRow{.text = Core::DecodeWindows1252(text), .top = top, .hovered = red});
+        turn.view.answers.push_back(QuestRow{.text = Core::ReadMixed(text), .top = top, .hovered = red});
         top += Ui::DialogLineStep;
     }
 }
@@ -374,9 +374,9 @@ void FillTheQuestText(Turn& turn, bool withAnswers)
     turn.view.linesBold = context.hud.dcFont == FontKind::Bold;
     for (std::int32_t row = 0; row < box.lineCount; ++row)
     {
-        const std::string_view line = Ui::DialogRow(box, static_cast<std::size_t>(row));
+        const std::string line = Ui::DialogRow(box, static_cast<std::size_t>(row));
         KeepCentered(context, line);
-        turn.view.lines.push_back(Core::DecodeWindows1252(line));
+        turn.view.lines.push_back(Core::ReadMixed(line));
         top += Ui::DialogLineStep;
     }
     if (!withAnswers)
@@ -415,7 +415,7 @@ void FillTheTitle(Turn& turn, std::string_view title)
     SelectFont(turn.context, FontKind::Bold);
     Ui::WindowDrawing::KeepTheTitleMeasure(turn.context, title);
     turn.view.titleShown = true;
-    turn.view.title = Core::DecodeWindows1252(title);
+    turn.view.title = Core::ReadMixed(title);
 }
 
 // 0x41c2a0, tab 0.
@@ -431,7 +431,7 @@ Core::Expected<void, std::string> FillTheFirstTab(Turn& turn)
     const std::string_view name = Tables::NameOf(*reached.Value());
     KeepBoxed(context, name, QuestNameBox);
     turn.view.questNameShown = true;
-    turn.view.questName = Core::DecodeWindows1252(name);
+    turn.view.questName = Core::ReadMixed(name);
     FillTheQuestText(turn, false);
     SelectFont(context, FontKind::BigBold);
     SetColors(context, QuestColors::Answer);
@@ -456,7 +456,7 @@ Core::Expected<void, std::string> FillTheFirstTab(Turn& turn)
     if (!text.HasValue())
         return Core::Unexpected(std::move(text).Error());
     KeepCentered(context, text.Value());
-    turn.view.state = Core::DecodeWindows1252(text.Value());
+    turn.view.state = Core::ReadMixed(text.Value());
     return {};
 }
 
@@ -506,9 +506,8 @@ Core::Expected<void, std::string> FillTheThirdTab(Turn& turn)
     const std::array<std::string_view, 1> arguments{count};
     const std::string counted = Ui::PlaceArguments(format.Value(), arguments);
     KeepCentered(context, counted);
-    turn.view.thirdTabLines = {Core::DecodeWindows1252(placed), Core::DecodeWindows1252(texts[3]),
-                               Core::DecodeWindows1252(texts[4])};
-    turn.view.thirdTabCount = Core::DecodeWindows1252(counted);
+    turn.view.thirdTabLines = {Core::ReadMixed(placed), Core::ReadMixed(texts[3]), Core::ReadMixed(texts[4])};
+    turn.view.thirdTabCount = Core::ReadMixed(counted);
     return {};
 }
 
@@ -526,7 +525,7 @@ Core::Expected<void, std::string> FillTheTabs(Turn& turn)
         if (!text.HasValue())
             return Core::Unexpected(std::move(text).Error());
         KeepCentered(context, text.Value());
-        turn.view.tabNames[tab] = Core::DecodeWindows1252(text.Value());
+        turn.view.tabNames[tab] = Core::ReadMixed(text.Value());
     }
     return {};
 }
@@ -574,7 +573,7 @@ Core::Expected<void, std::string> FillTheButton(Turn& turn)
         return Core::Unexpected(std::move(name).Error());
     // 0x6c64ec, "%s(%s)".
     turn.view.buttonHelp =
-        Ui::HelpView{.shown = true, .text = Core::DecodeWindows1252(std::format("{}({})", name.Value(), QuestKey))};
+        Ui::HelpView{.shown = true, .text = Core::ReadMixed(std::format("{}({})", name.Value(), QuestKey))};
     Ui::WindowDrawing::LeaveTheCloseHelp(context);
     return {};
 }

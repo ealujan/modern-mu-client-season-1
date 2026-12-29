@@ -310,7 +310,7 @@ TEST_F(ChatViewsTest, TheInputViewHoldsTheFields)
     EXPECT_FALSE(ShownBy("input-whisper-mode-off").input->input.whisperMode);
 }
 
-// Whatever Windows-1252 the packets and the buffers bring reaches the view as UTF-8 (Core::DecodeWindows1252) and goes
+// Whatever Windows-1252 the packets and the buffers bring reaches the view as UTF-8 (Core::ReadMixed) and goes
 // back to the drawing as the bytes the game had.
 TEST_F(ChatViewsTest, TextsComeComposedInUtf8)
 {

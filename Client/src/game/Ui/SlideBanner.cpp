@@ -2,8 +2,9 @@
 #include "Ui/SlidesView.h"
 
 #include "Core/Expected.h"
+#include "Core/Letters.h"
 #include "Core/PixelSize.h"
-#include "Core/Windows1252.h"
+#include "Core/MixedText.h"
 #include "Crt/CrtRandom.h"
 #include "Kernel/StepTime.h"
 #include "Tables/SlideTable.h"
@@ -47,7 +48,7 @@ constexpr std::uint32_t ExpirySeconds = 0x3c;
 // 0x46ada0: one timeGetTime second.
 constexpr std::uint32_t Second = 1000;
 // 0x46a9c0: the buffer cap, 1024 (0x6b89b8); the reference width is 0x6b8cb0.
-constexpr double BufferBytes = 1024.0;
+constexpr double BufferLetters = 1024.0;
 // 0x46ab30 with 4: the front chunk.
 constexpr std::size_t ChunkLetters = 4;
 // 0x46abc0: the speed of an entry without one (0x40200000).
@@ -120,13 +121,13 @@ std::int32_t MeasureTheChunk(SlideQueue& queue, const Render::Text::ITextMeasure
 {
     if (queue.text.empty())
         return 0;
-    const std::size_t bytes = std::min(ChunkLetters, queue.text.size());
-    queue.chunkBytes = static_cast<std::uint32_t>(bytes);
-    return measure.Measure(queue.font, std::string_view(queue.text).substr(0, bytes)).width;
+    const std::string_view chunk = Core::FirstLetters(queue.text, ChunkLetters);
+    queue.chunkBytes = static_cast<std::uint32_t>(chunk.size());
+    return measure.Measure(queue.font, chunk).width;
 }
 
 // 0x46a9c0(text, color): a screen width of spaces and the text, behind what is scrolling. Without room in the 0x400
-// bytes, false.
+// letters, false.
 Core::Expected<bool, std::string> Append(SlideQueue& queue, const SlideEntry& entry, const SlideStepContext& context)
 {
     if (entry.text.empty())
@@ -138,12 +139,13 @@ Core::Expected<bool, std::string> Append(SlideQueue& queue, const SlideEntry& en
     // 0x46aa2e..0x46aa52: 640 / cx · rx on the x87, up to 1024. A space of width 0 gives infinity, which also stops at
     // 1024.
     const std::int32_t space = context.measure->Measure(queue.font, " ").width;
-    double spaces = BufferBytes;
+    double spaces = BufferLetters;
     if (space != 0)
         spaces = static_cast<double>(Render::ReferenceWidth) / static_cast<double>(space) *
                  static_cast<double>(Render::RatioX(context.screen));
-    spaces = std::min(spaces, BufferBytes);
-    if (static_cast<double>(queue.text.size()) + static_cast<double>(entry.text.size()) + spaces > BufferBytes)
+    spaces = std::min(spaces, BufferLetters);
+    const std::size_t letters = Core::LettersIn(queue.text) + Core::LettersIn(entry.text);
+    if (static_cast<double>(letters) + spaces > BufferLetters)
         return false;
     queue.text.append(static_cast<std::size_t>(spaces), ' ');
     queue.text += entry.text;
@@ -379,11 +381,11 @@ Core::Expected<void, std::string> FillTheQueue(SlideBanner& banner, SlideQueue& 
     context.textColors = TheTextColors(banner, queue);
     // 0x46a816..0x46a82b: 0x5542f0(_ftol(x + scroll), y, text, 0, 6, 0).
     shown.textShown = true;
-    shown.text = Core::DecodeWindows1252(queue.text);
+    shown.text = Core::ReadMixed(queue.text);
     shown.clipLeft = static_cast<std::int32_t>(static_cast<double>(queue.x) + static_cast<double>(queue.scroll));
     shown.top = queue.y;
     shown.textColor = Render::BitsOf(context.textColors.text);
-    shown.notice = Core::DecodeWindows1252(queue.notice);
+    shown.notice = Core::ReadMixed(queue.notice);
     shown.run = RunOf(queue);
     Scroll(queue, context, time);
     ++banner.drawn;

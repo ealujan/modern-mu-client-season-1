@@ -1,7 +1,7 @@
 #include "Hud/GameInventoryHud.h"
 #include "Hud/GridNumbersView.h"
 #include "Hud/InventoryView.h"
-#include "Core/Windows1252.h"
+#include "Core/MixedText.h"
 #include "Kernel/WindowLayouts.h"
 #include "Tables/ItemCode.h"
 #include "Items/ItemsState.h"
@@ -155,7 +155,7 @@ Core::Expected<void, std::string> FillTheTitleAndTheZen(Ui::GameHudContext& cont
     auto title = TextOf(context, InventoryTitleText, "0x5f241c");
     if (!title.HasValue())
         return Core::Unexpected(title.Error());
-    view.title = Core::DecodeWindows1252(title.Value());
+    view.title = Core::ReadMixed(title.Value());
     std::uint32_t zen = 0;
     {
         // 0x5f249d..0x5f26a2: the zen of +0xecc, read with the record open.
@@ -169,7 +169,7 @@ Core::Expected<void, std::string> FillTheTitleAndTheZen(Ui::GameHudContext& cont
     auto label = TextOf(context, ZenText, "0x5f2795");
     if (!label.HasValue())
         return Core::Unexpected(label.Error());
-    view.zenLabel = Core::DecodeWindows1252(label.Value());
+    view.zenLabel = Core::ReadMixed(label.Value());
     return {};
 }
 
@@ -247,7 +247,7 @@ Core::Expected<void, std::string> ShowTheHelp(Ui::GameHudContext& context, Inven
     if (!text.HasValue())
         return Core::Unexpected(text.Error());
     help.shown = true;
-    help.text = Core::DecodeWindows1252(text.Value());
+    help.text = Core::ReadMixed(text.Value());
     context.hud.textColors = Render::Text::TextColors{.text = Render::PackedColor{0xffffffffu}};
     return {};
 }
@@ -281,7 +281,7 @@ Core::Expected<void, std::string> FillTheHelpsAndTheSet(Ui::GameHudContext& cont
     auto set = TextOf(context, SetText, "0x40e786");
     if (!set.HasValue())
         return Core::Unexpected(set.Error());
-    view.setLabel = Core::DecodeWindows1252(std::format("[{}]", set.Value()));
+    view.setLabel = Core::ReadMixed(std::format("[{}]", set.Value()));
     const Player::ItemSetOptionList& list = context.world.ItemSets().list;
     view.setLit = list.count9348 != 0 || list.count9349 != 0;
     context.hud.textColors.text = Render::PackedColor{0xffffffffu};

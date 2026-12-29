@@ -1,6 +1,6 @@
 #include "Ui/OldEditInput.h"
 
-#include "Core/Windows1252.h"
+#include "Core/MixedText.h"
 #include "Input/InputState.h"
 #include "Input/Key.h"
 #include "Platform/IClipboard.h"
@@ -127,7 +127,7 @@ void CopyFromTheEdit(OldEdit& edit, OldEditKey key, bool ctrl, Platform::IClipbo
     // With ES_PASSWORD the Windows EDIT takes neither WM_COPY nor WM_CUT.
     if (!ctrl || clipboard == nullptr || !edit.text.HasSelection() || edit.text.Masked())
         return;
-    if (const std::string copied = Core::DecodeWindows1252(edit.text.Selected());
+    if (const std::string copied = Core::ReadMixed(edit.text.Selected());
         clipboard->WriteText(copied) && key == OldEditKey::Cut)
     {
         edit.draws = 0;

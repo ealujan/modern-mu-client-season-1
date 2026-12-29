@@ -377,7 +377,7 @@ TEST_F(EventChipWindowTest, TheSerialButtonWarnsWithAFullInventory)
     ASSERT_TRUE(Step(500, 300).HasValue());
     EXPECT_TRUE(sent.empty());
     EXPECT_EQ(world->Dialogs().current, Client::Ui::MessageBoxDialog);
-    EXPECT_EQ(std::string_view(world->DialogBox().rows.data()), "sin lugar");
+    EXPECT_EQ(Client::Ui::DialogRow(world->DialogBox(), 0), "sin lugar");
     EXPECT_FALSE(world->Mouse().leftHeld);
 
     Reset(0);

@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Core/Expected.h"
+#include "support/RecordedBytes.h"
 #include "Input/Key.h"
 #include "Kernel/WindowLayouts.h"
 #include "Kernel/WorldState.h"
@@ -122,7 +123,7 @@ struct Spot
 // Whether a frame drew `text`.
 [[nodiscard]] inline bool Showed(const Lines& lines, const std::string& text)
 {
-    const std::string escaped = std::format("{}|", Escaped(text));
+    const std::string escaped = std::format("{}|", Escaped(RecordedBytes(text)));
     return std::ranges::any_of(lines,
                                [&escaped](const std::string& line)
                                {

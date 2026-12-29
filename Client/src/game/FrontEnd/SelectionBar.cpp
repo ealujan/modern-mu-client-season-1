@@ -2,7 +2,7 @@
 
 #include "Assets/TextureSlots.h"
 #include "Core/PixelSize.h"
-#include "Core/Windows1252.h"
+#include "Core/MixedText.h"
 #include "Tables/TextTable.h"
 #include "Input/InputState.h"
 #include "Render/TextureSlot.h"
@@ -171,15 +171,14 @@ SelectionBarView SelectionBar::View(std::string_view serverNotice, Core::PixelSi
     view.menu = m_menu.View();
     view.connect = m_connect.View();
     view.remove = m_delete.View();
-    view.serverNotice = Core::DecodeWindows1252(serverNotice);
-    view.rightText = Core::DecodeWindows1252(Ui::TextAt(m_texts, SelectionRightText).value_or(std::string_view{}));
+    view.serverNotice = Core::ReadMixed(serverNotice);
+    view.rightText = Core::ReadMixed(Ui::TextAt(m_texts, SelectionRightText).value_or(std::string_view{}));
     view.blocked = m_blockedAccount;
     if (m_blockedAccount)
     {
-        view.blockedLines[0] =
-            Core::DecodeWindows1252(Ui::TextAt(m_texts, SelectionBlockedText).value_or(std::string_view{}));
+        view.blockedLines[0] = Core::ReadMixed(Ui::TextAt(m_texts, SelectionBlockedText).value_or(std::string_view{}));
         view.blockedLines[1] =
-            Core::DecodeWindows1252(Ui::TextAt(m_texts, SelectionBlockedSiteText).value_or(std::string_view{}));
+            Core::ReadMixed(Ui::TextAt(m_texts, SelectionBlockedSiteText).value_or(std::string_view{}));
     }
     m_zones.Drawn();
     return view;

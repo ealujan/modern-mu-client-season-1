@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Core/Expected.h"
+#include "Core/LetterBuffer.h"
 #include "GameApi.h"
 #include "Tables/DialogTable.h"
 #include "Tables/TextTable.h"
@@ -61,8 +62,8 @@ struct DialogButton
 
 struct DialogBoxState
 {
-    // 0x7d36a98: 7 contiguous rows of 0x26 bytes. A long strcpy of 0x633300 goes on in the next row.
-    std::array<char, DialogRowCount * DialogRowBytes> rows{};
+    // 0x7d36a98: 7 contiguous rows of 0x26 letters. A long strcpy of 0x633300 goes on in the next row.
+    Core::LetterBuffer<DialogRowCount * DialogRowBytes> rows{};
     // 0x7d368e4: the rows 0x62db60 draws.
     std::int32_t lineCount = 0;
     std::array<DialogButton, DialogButtonCount> buttons{};
@@ -79,16 +80,16 @@ struct DialogBoxState
     // (0x6283af) and its draw (0x630ff8). Outside the two's array: between them and it lie 0x7d368e4 and the answers.
     DialogButton thirdButton{};
     // 0x7d3691c: the answers, "%d) %s" one row each. The no-answers one goes with strcpy and can go on in the next.
-    std::array<char, DialogAnswerRows * DialogRowBytes> answers{};
+    Core::LetterBuffer<DialogAnswerRows * DialogRowBytes> answers{};
     // 0x7d3a0fc: for the 0x8d's list and the quest window's.
     std::int32_t answerCount = 0;
     // 0x6d5e28 (.data, −1): the Dialog.bmd record they show.
     std::int32_t dialogIndex = -1;
 };
 
-// Answer `row` as the draw reads it: from its first byte to the first '\0', which can be in the next one. MuRet
+// Answer `row` as the draw reads it: from its first letter to the first '\0', which can be in the next one. MuRet
 // stops at the end of the 10.
-[[nodiscard]] GAME_API std::string_view DialogAnswer(const DialogBoxState& box, std::size_t row);
+[[nodiscard]] GAME_API std::string DialogAnswer(const DialogBoxState& box, std::size_t row);
 
 // What 0x633300's formatted 0xa3 text (0x63340d) reads, from other windows' globals.
 struct DialogTextArguments
@@ -102,9 +103,9 @@ struct DialogTextArguments
     std::int32_t jewelPrice = 0;
 };
 
-// Row `row` as the draw reads it: from its first byte to the first '\0', which can be in the next row. With no '\0'
+// Row `row` as the draw reads it: from its first letter to the first '\0', which can be in the next row. With no '\0'
 // up to the end of the 7, the original would read on into the .bss: MuRet stops there.
-[[nodiscard]] GAME_API std::string_view DialogRow(const DialogBoxState& box, std::size_t row);
+[[nodiscard]] GAME_API std::string DialogRow(const DialogBoxState& box, std::size_t row);
 
 // 0x632e30(text): `text` split with 0x632c90 into the rows, buttons zeroed and the first at (1, 0x47, 0x8c, 0x46,
 // 0x15), and the 0x8a open, or waiting if another is (without 0x6236f0's cases).

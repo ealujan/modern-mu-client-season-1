@@ -121,4 +121,13 @@ TEST(SplitIntoLinesTest, StopsAtTheFirstNul)
     constexpr std::string_view WithNul{"ab\0cd", 5};
     EXPECT_EQ(SplitIntoLines(WithNul, 2, 83), (Lines{"ab"}));
 }
+
+// 0x632c90 counts the letters: a row of UTF-8 has as many as the one of the original's bytes.
+TEST(SplitIntoLinesTest, BothEncodingsOfATextHaveTheSameLines)
+{
+    EXPECT_EQ(SplitIntoLines("\xf1\xf1\xf1\xf1\xf1 \xf1\xf1\xf1", 2, 8),
+              (Lines{"\xf1\xf1\xf1\xf1\xf1 ", "\xf1\xf1\xf1"}));
+    EXPECT_EQ(SplitIntoLines("ñññññ ñññ", 2, 8), (Lines{"ñññññ ", "ñññ"}));
+    EXPECT_EQ(SplitIntoLines("ñññññññññ", 2, 5), (Lines{"ññññ", "ññññ"}));
+}
 } // namespace

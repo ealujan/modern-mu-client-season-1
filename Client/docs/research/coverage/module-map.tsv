@@ -175,6 +175,7 @@ engine/Core/ILogSink.h	40	engine/Core	engine/Core	high	engine or protocol layer,
 engine/Core/Id.h	29	engine/Core	engine/Core	high	the typed id of an open space: a tag over its stored integer (AR1.1)
 engine/Core/IntervalTimer.cpp	40	engine/Core	engine/Core	high	engine or protocol layer, no game state
 engine/Core/IntervalTimer.h	38	engine/Core	engine/Core	high	engine or protocol layer, no game state
+engine/Core/LetterBuffer.h	60	engine/Core	engine/Core	high	engine or protocol layer, no game state
 engine/Core/Letters.cpp	0	engine/Core	engine/Core	high	engine or protocol layer, no game state
 engine/Core/Letters.h	0	engine/Core	engine/Core	high	engine or protocol layer, no game state
 engine/Core/LocalTime.h	18	engine/Core	engine/Core	high	engine or protocol layer, no game state

@@ -1,6 +1,7 @@
 #include "Chat/ChatLogDraw.h"
 
 #include "Chat/ChatViews.h"
+#include "Core/MixedText.h"
 #include "Core/Windows1252.h"
 #include "Kernel/StepTime.h"
 #include "Kernel/WindowLayouts.h"
@@ -120,7 +121,7 @@ void FillTheFilterTitle(ChatLogView& out, const Ui::ChatLogState& log, Ui::ChatM
         return;
     // sprintf("%s: %s", Text.bmd 754, the words).
     out.filterTitle =
-        Core::DecodeWindows1252(std::string(Ui::TextAt(view.texts, Ui::FilterTitleText).value_or("")) + ": " + joined);
+        Core::ReadMixed(std::string(Ui::TextAt(view.texts, Ui::FilterTitleText).value_or("")) + ": " + joined);
     context.textColors =
         Render::Text::TextColors{.text = Render::PackedColor{0xffc8dce6u},
                                  .background = Render::PackedColor{modes.placement != 1 ? 0x96000000u : 0u}};
@@ -245,7 +246,8 @@ std::int32_t FillTheRow(ChatLogView& out, const Ui::ChatLogState& log, Ui::ChatL
         drawn.nameKind = KindOfType(entry.type, true);
         const std::string name = Ui::NameOf(entry) + ": ";
         drawn.name = Core::DecodeWindows1252(name);
-        drawn.nameWidth = Render::Text::DesignX(context.measure.Measure(context.dcFont, name).width, context.screen);
+        drawn.nameWidth =
+            Render::Text::DesignX(context.measure.Measure(context.dcFont, drawn.name).width, context.screen);
     }
     if (const std::optional<Render::Text::TextColors> painted = ChatTypeColors(entry.type, false))
         context.textColors = *painted;
@@ -256,7 +258,7 @@ std::int32_t FillTheRow(ChatLogView& out, const Ui::ChatLogState& log, Ui::ChatL
         drawn.inheritedText = Render::BitsOf(context.textColors.text);
         drawn.inheritedBackground = Render::BitsOf(context.textColors.background);
     }
-    drawn.text = Core::DecodeWindows1252(entry.text);
+    drawn.text = Core::ReadMixed(entry.text);
     out.rows.push_back(std::move(drawn));
     return 1;
 }
@@ -298,7 +300,7 @@ void FillTheButtons(ChatLogView& out, const Ui::ChatLogState& log, Ui::ChatLogFr
     {
         const auto index = static_cast<std::size_t>(hover - 1);
         out.help = index;
-        out.helpText = Core::DecodeWindows1252(Ui::TextAt(view.texts, Ui::ChatButtonHelpTexts[index]).value_or(""));
+        out.helpText = Core::ReadMixed(Ui::TextAt(view.texts, Ui::ChatButtonHelpTexts[index]).value_or(""));
         // 0x554340 leaves the text white on a transparent background.
         context.textColors = Render::Text::TextColors{.text = Render::PackedColor{0xffffffffu}};
     }

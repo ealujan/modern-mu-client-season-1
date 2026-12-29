@@ -1,6 +1,7 @@
 #include "Party/GamePartyWindow.h"
 
 #include "Core/Expected.h"
+#include "Core/MixedText.h"
 #include "Core/Windows1252.h"
 #include "Maps/MapId.h"
 #include "Math/X87.h"
@@ -184,7 +185,7 @@ Core::Expected<void, std::string> FillTheMember(Ui::GameHudContext& context, std
     if (!map.HasValue())
         return Core::Unexpected(std::move(map).Error());
     Ui::WindowDrawing::KeepTheMeasure(context, map.Value(), 0);
-    member.map = Core::DecodeWindows1252(map.Value());
+    member.map = Core::ReadMixed(map.Value());
     member.cell = std::format("{},{}", slot.x, slot.y);
     Ui::WindowDrawing::KeepTheMeasure(context, member.cell, 0);
     // 0x5f0f71..0x5f0fbb: the lesser, signed, FIDIV by the maximum (with 0, whatever the x87 gives) and · 90
@@ -231,7 +232,7 @@ Core::Expected<void, std::string> FillTheOpenParty(Ui::GameHudContext& context, 
     hud.textColors = PartyText::Title;
     Ui::WindowDrawing::SelectFont(context, FontKind::Bold);
     Ui::WindowDrawing::KeepTheTitleMeasure(context, title.Value());
-    view.title = Core::DecodeWindows1252(title.Value());
+    view.title = Core::ReadMixed(title.Value());
     Ui::WindowDrawing::SelectFont(context, FontKind::Normal);
     hud.textColors = PartyText::Line;
     if (hud.partyCount == 0)
@@ -243,7 +244,7 @@ Core::Expected<void, std::string> FillTheOpenParty(Ui::GameHudContext& context, 
             if (!text.HasValue())
                 return Core::Unexpected(std::move(text).Error());
             Ui::WindowDrawing::KeepTheMeasure(context, text.Value(), 0);
-            view.emptyLines[line] = Core::DecodeWindows1252(text.Value());
+            view.emptyLines[line] = Core::ReadMixed(text.Value());
         }
     }
     // 0x5f0dde..0x5f0dea: with members, their names, their life and their kick button; with a negative count, nothing.
@@ -287,7 +288,7 @@ Core::Expected<void, std::string> FillTheKickHelps(Ui::GameHudContext& context, 
         auto help = TextOf(context, KickHelpText, "0x5f118f");
         if (!help.HasValue())
             return Core::Unexpected(std::move(help).Error());
-        member.kickHelp = PartyHelp{.shown = true, .text = Core::DecodeWindows1252(help.Value())};
+        member.kickHelp = PartyHelp{.shown = true, .text = Core::ReadMixed(help.Value())};
         if (at + 1 == view.members.size())
         {
             context.hud.textColors = PartyText::KickHelp;
@@ -309,7 +310,7 @@ Core::Expected<void, std::string> FillTheCloseHelp(Ui::GameHudContext& context, 
     auto help = TextOf(context, CloseHelpText, "0x5f12aa");
     if (!help.HasValue())
         return Core::Unexpected(std::move(help).Error());
-    view.closeHelp = PartyHelp{.shown = true, .text = Core::DecodeWindows1252(help.Value())};
+    view.closeHelp = PartyHelp{.shown = true, .text = Core::ReadMixed(help.Value())};
     Ui::WindowDrawing::LeaveTheCloseHelp(context);
     return {};
 }

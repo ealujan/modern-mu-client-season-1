@@ -1,4 +1,5 @@
 #include "Audio/SoundId.h"
+#include "support/RecordedBytes.h"
 #include "support/ChatScript.h"
 
 #include "Chat/ChatRuntime.h"
@@ -356,11 +357,11 @@ Probe ChatScriptScene::ChatProbe()
         const Ui::ChatModes modes = m_world->GameUi().chatModes;
         const Ui::ChatInputState& input = m_world->ChatInput();
         const auto bits = [](float value) { return std::bit_cast<std::uint32_t>(value); };
-        const std::string front =
-            log.entries.empty()
-                ? std::string("-")
-                : std::format("{}:{}/{}/{}", Escaped(Ui::NameOf(log.entries.front())),
-                              Escaped(log.entries.front().text), log.entries.front().type, log.entries.front().age);
+        const std::string front = log.entries.empty()
+                                      ? std::string("-")
+                                      : std::format("{}:{}/{}/{}", Escaped(Ui::NameOf(log.entries.front())),
+                                                    Escaped(RecordedBytes(log.entries.front().text)),
+                                                    log.entries.front().type, log.entries.front().age);
         std::string names;
         for (const Ui::ChatBuffer& name : input.whisperNames)
             names += Escaped(std::string(Ui::CStringOf(name))) + ",";
@@ -383,12 +384,12 @@ Probe ChatScriptScene::ChatProbe()
             "mframe[{},{} {}] onUi={} safe={}{}",
             log.entries.size(), front, log.selection, log.scroll, log.rows, log.state, bits(log.alpha),
             log.buttonsShown, bits(log.dragOffset), log.arrowRepeat, log.trackRepeat,
-            Escaped(Ui::JoinedChatFilter(log)), frame.x, frame.y, frame.width, frame.height, frame.blink,
+            Escaped(RecordedBytes(Ui::JoinedChatFilter(log))), frame.x, frame.y, frame.width, frame.height, frame.blink,
             bits(frame.buttonsAlpha), bits(frame.barTop), bits(frame.barBottom), bits(frame.thumbY),
             bits(frame.thumbHeight), modes.placement, static_cast<int>(modes.showChat),
             static_cast<int>(m_world->GameUi().chatOpen), static_cast<int>(input.shown), static_cast<int>(input.focus),
-            input.field, input.messageLength, input.whisperLength, Escaped(std::string(input.message.text.Value())),
-            Escaped(std::string(input.whisper.text.Value())), names, input.whisperNameAt,
+            input.field, input.messageLength, input.whisperLength, Escaped(RecordedBytes(input.message.text.Value())),
+            Escaped(RecordedBytes(input.whisper.text.Value())), names, input.whisperNameAt,
             static_cast<int>(input.whisperMode), input.brake, edit(input.message), edit(input.whisper), chat.area.count,
             chat.area.noticeCount, chat.area.clock, chat.area.noticeClock, m_world->Hud().messageFrame.areaBlink,
             m_world->Hud().messageFrame.noticeBlink, widths, m_world->GameUi().mouseOnUi, m_world->Hero().safeZone,

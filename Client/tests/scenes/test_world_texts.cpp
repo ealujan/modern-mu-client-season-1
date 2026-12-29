@@ -15,7 +15,6 @@
 
 #include <gtest/gtest.h>
 
-#include <algorithm>
 #include <string>
 #include <string_view>
 
@@ -55,7 +54,7 @@ GameProjection FlatProjection(PixelSize screen)
 WorldText Entry(std::string_view text, glm::vec3 position)
 {
     WorldText entry;
-    std::copy_n(text.begin(), std::min(text.size(), entry.text.size()), entry.text.begin());
+    entry.text = std::string(text);
     entry.position = position;
     return entry;
 }

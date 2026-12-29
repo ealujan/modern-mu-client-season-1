@@ -2,6 +2,7 @@
 
 #include "Actors/ActorName.h"
 #include "Core/Expected.h"
+#include "Core/Letters.h"
 #include "Render/PackedColor.h"
 #include "Render/Text/FontSet.h"
 #include "Render/Text/TextStyle.h"
@@ -38,9 +39,9 @@ Core::Expected<std::string, std::string> FormattedInBuffer(Crt::FormatFunction f
     auto text = Crt::FormatOriginal(function, format, arguments, where);
     if (!text.HasValue())
         return Core::Unexpected(std::move(text).Error());
-    if (text.Value().size() >= buffer)
+    if (Core::LettersIn(text.Value()) >= buffer)
         return Core::Unexpected(std::format("{}: \"{}\" ocupa {} bytes con su '\\0' y el buffer de la pila tiene {}",
-                                            where, text.Value(), text.Value().size() + 1, buffer));
+                                            where, text.Value(), Core::LettersIn(text.Value()) + 1, buffer));
     return text;
 }
 

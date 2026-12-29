@@ -80,10 +80,10 @@ template <std::size_t Size> void NameOf(std::array<std::byte, Size>& name, std::
 // The box's lines, one per 0x26 bytes of 0x7d36a98, and their count.
 void SetRows(Ui::DialogBoxState& box, std::initializer_list<std::string_view> rows)
 {
-    box.rows.fill('\0');
+    box.rows.Clear();
     std::size_t row = 0;
     for (const std::string_view text : rows)
-        std::ranges::copy(text, box.rows.begin() + static_cast<std::ptrdiff_t>(row++ * Ui::DialogRowBytes));
+        box.rows.Put(row++ * Ui::DialogRowBytes, text);
     box.lineCount = static_cast<std::int32_t>(rows.size());
 }
 
@@ -340,9 +340,9 @@ void TheSpillingMessageBox(DialogSetup& setup)
 {
     Ui::OpenMessageBox(setup.world.DialogBox(), setup.world.Dialogs(), "x");
     Ui::DialogBoxState& box = setup.world.DialogBox();
-    box.rows.fill('\0');
+    box.rows.Clear();
     constexpr std::string_view Long = "Una linea tan larga que se sale de su renglon";
-    std::ranges::copy(Long, box.rows.begin());
+    box.rows.Put(0, Long);
     box.lineCount = 2;
 }
 
@@ -441,7 +441,7 @@ void TheAnswersBox(DialogSetup& setup, int lines, int answers, int hovered, bool
     Opened(Ui::OpenTheAnswersDialog(world.DialogBox(), world.Dialogs(), &table, &*setup.data.text, 0));
     Ui::DialogBoxState& box = world.DialogBox();
     if (empty && answers > 0)
-        box.answers[0] = '\0';
+        box.answers.Put(0, "");
     if (hovered >= 0)
     {
         // 0x632472..0x6324a6: ((7 - answers - rows) * 0x12) / 2 + 0x4c, no less than 0x46 in the 0x8d.

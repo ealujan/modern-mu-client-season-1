@@ -2,8 +2,10 @@
 
 #include "Actors/ActorName.h"
 #include "Core/Expected.h"
+#include "Core/Letters.h"
 #include "Hud/CommandsView.h"
 #include "Hud/ModuleStates.h"
+#include "Core/MixedText.h"
 #include "Core/Windows1252.h"
 #include "Math/X87.h"
 #include "Render/PackedColor.h"
@@ -548,7 +550,7 @@ Core::Expected<std::string_view, std::string> CloseHelpOf(const Ui::GameHudConte
     if (text.find('%') != std::string_view::npos)
         return Core::Unexpected(std::format("0x40a875: el texto {} es el formato de sprintf con \"{}\" y tiene un '%'",
                                             CloseHelpText, CloseKey));
-    if (text.size() >= HelpBufferSize)
+    if (Core::LettersIn(text) >= HelpBufferSize)
         return Core::Unexpected(std::format("0x40a875: el texto {} no entra en los {} bytes de la pila de sprintf",
                                             CloseHelpText, HelpBufferSize));
     return text;
@@ -656,7 +658,7 @@ Core::Expected<void, std::string> FillTheName(Ui::GameHudContext& context, const
     if (!text.HasValue())
         return Core::Unexpected(std::move(text).Error());
     Ui::WindowDrawing::KeepTheMeasure(context, text.Value(), 0);
-    name.text = Core::DecodeWindows1252(text.Value());
+    name.text = Core::ReadMixed(text.Value());
     name.checked = chosen;
     return {};
 }
@@ -733,7 +735,7 @@ Core::Expected<void, std::string> FillTheCommandNotice(Ui::GameHudContext& conte
     context.hud.textColors.background = Render::PackedColor{};
     Ui::WindowDrawing::KeepTheMeasure(context, text.Value(), 0);
     view.noticeShown = true;
-    view.notice = Core::DecodeWindows1252(text.Value());
+    view.notice = Core::ReadMixed(text.Value());
     return {};
 }
 
@@ -747,7 +749,7 @@ Core::Expected<void, std::string> FillTheTitleAndButtons(Ui::GameHudContext& con
     Ui::WindowDrawing::SelectFont(context, FontKind::Bold);
     context.hud.textColors = CommandsText::Title;
     Ui::WindowDrawing::KeepTheTitleMeasure(context, title.Value());
-    view.title = Core::DecodeWindows1252(title.Value());
+    view.title = Core::ReadMixed(title.Value());
     for (std::size_t command = 1; command < Ui::CommandCount; ++command)
         view.buttons[command].chosen = window.chosen == static_cast<std::int32_t>(command);
     return {};
@@ -781,7 +783,7 @@ Core::Expected<void, std::string> FillTheCloseHelp(Ui::GameHudContext& context, 
     auto help = CloseHelpOf(context);
     if (!help.HasValue())
         return Core::Unexpected(std::move(help).Error());
-    view.closeHelp = CommandsHelp{.shown = true, .text = Core::DecodeWindows1252(help.Value())};
+    view.closeHelp = CommandsHelp{.shown = true, .text = Core::ReadMixed(help.Value())};
     Ui::WindowDrawing::LeaveTheCloseHelp(context);
     return {};
 }

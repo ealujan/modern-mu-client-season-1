@@ -1834,10 +1834,10 @@ TEST(GameDialogViewTest, TheShopDialogLightsTheButtonUnderTheMouse)
 // The box's lines, one per 0x26 bytes of 0x7d36a98, and their count.
 void SetRows(Client::Ui::DialogBoxState& box, std::initializer_list<std::string_view> rows)
 {
-    box.rows.fill('\0');
+    box.rows.Clear();
     std::size_t row = 0;
     for (const std::string_view text : rows)
-        std::ranges::copy(text, box.rows.begin() + static_cast<std::ptrdiff_t>(row++ * Client::Ui::DialogRowBytes));
+        box.rows.Put(row++ * Client::Ui::DialogRowBytes, text);
     box.lineCount = static_cast<std::int32_t>(rows.size());
 }
 
@@ -1878,7 +1878,7 @@ TEST(GameDialogViewTest, TheAnswersDialogHasItsTextAndItsAnswers)
 
     // Outside x, none in red; the empty first one does not lower the y of the second.
     tested->mouse = {0x13f + 0x6b, 150};
-    tested->world.DialogBox().answers[0] = '\0';
+    tested->world.DialogBox().answers.Put(0, "");
     ASSERT_TRUE(tested->Draw().HasValue());
     ASSERT_EQ(tested->Texts(), (Words{"hola viajero", "2) chau"}));
     EXPECT_EQ(tested->Shown()[1].y, 130);
@@ -1893,7 +1893,7 @@ TEST(GameDialogViewTest, TheAnswersDialogGrowsWithItsRows)
     tested->world.Dialogs().current = Client::Ui::AnswersDialog;
     tested->world.DialogBox().lineCount = 7;
     tested->world.DialogBox().answerCount = 3;
-    std::ranges::copy(std::string_view("arriba"), tested->world.DialogBox().rows.begin());
+    tested->world.DialogBox().rows.Put(0, "arriba");
     ASSERT_TRUE(tested->Draw().HasValue());
     EXPECT_EQ(tested->FrameShown(), (Frame{60, 5, 0}));
     ASSERT_EQ(tested->Texts(), (Words{"arriba"}));
@@ -2634,8 +2634,7 @@ TEST(GameDialogViewTest, TheJewelResultCutsALongText)
 // A line of 0x7d36a98, as 0x633300 copies it (strcpy).
 void PutRow(Client::Ui::DialogBoxState& box, std::size_t row, std::string_view text)
 {
-    std::ranges::copy(text, box.rows.begin() + static_cast<std::ptrdiff_t>(row * Client::Ui::DialogRowBytes));
-    box.rows[row * Client::Ui::DialogRowBytes + text.size()] = '\0';
+    box.rows.Put(row * Client::Ui::DialogRowBytes, text);
 }
 
 // 0x94 with notice 3 (0x630cbd and 0x632637): the frame from y = 100 with 3 rows, the buttons of 0x7d368b8 at

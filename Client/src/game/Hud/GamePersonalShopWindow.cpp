@@ -1,6 +1,7 @@
 #include "Hud/GamePersonalShopWindow.h"
 
 #include "Core/Expected.h"
+#include "Core/MixedText.h"
 #include "Core/Windows1252.h"
 #include "Hud/PersonalShopView.h"
 #include "Hud/WarningPulse.h"
@@ -83,7 +84,7 @@ Core::Expected<void, std::string> FillText(Ui::GameHudContext& context, std::siz
         return Core::Unexpected(text.Error());
     const std::int32_t box = width == 0 ? 0 : Ui::WindowDrawing::BoxWidth(context, width);
     Ui::WindowDrawing::KeepTheMeasure(context, text.Value(), box);
-    into = Core::DecodeWindows1252(text.Value());
+    into = Core::ReadMixed(text.Value());
     return {};
 }
 
@@ -96,7 +97,7 @@ Core::Expected<void, std::string> FillTheTitle(Ui::GameHudContext& context, Pers
     if (!title.HasValue())
         return Core::Unexpected(title.Error());
     Ui::WindowDrawing::KeepTheTitleMeasure(context, title.Value());
-    view.title = Core::DecodeWindows1252(title.Value());
+    view.title = Core::ReadMixed(title.Value());
     return {};
 }
 

@@ -1,7 +1,7 @@
 #include "Ui/EditView.h"
 
 #include "Core/PixelSize.h"
-#include "Core/Windows1252.h"
+#include "Core/MixedText.h"
 #include "Render/EditRows.h"
 #include "Render/Text/FontSet.h"
 #include "Render/Text/IGlyphRasterizer.h"
@@ -105,7 +105,7 @@ void ViewOfTheRows(EditView& view, const OldEdit& edit, const std::vector<std::s
                    std::int32_t caretLine, std::int32_t height, bool caretOn)
 {
     const std::vector<std::string_view> rows = RowsInView(edit, lines, height);
-    view.text = Core::DecodeWindows1252(JoinedRows(rows));
+    view.text = Core::ReadMixed(JoinedRows(rows));
     view.caretRow = caretLine - edit.firstLine;
     const bool caretInView = view.caretRow >= 0 && static_cast<std::size_t>(view.caretRow) < rows.size();
     if (caretInView)
@@ -123,7 +123,7 @@ void ViewOfTheRows(EditView& view, const OldEdit& edit, const std::vector<std::s
 
 void ViewOfTheSingleLine(EditView& view, const OldEdit& edit, const std::string& shown, bool caretOn)
 {
-    view.text = Core::DecodeWindows1252(shown);
+    view.text = Core::ReadMixed(shown);
     view.firstColumn = static_cast<int>(edit.text.FirstShown());
     view.caretPlace = static_cast<int>(edit.text.Cursor());
     if (caretOn)

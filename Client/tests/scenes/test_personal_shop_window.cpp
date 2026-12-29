@@ -734,7 +734,7 @@ TEST_P(PersonalShopWindowTest, TheOtherShopAsksBeforeBuying)
     ASSERT_TRUE(stepped.HasValue()) << stepped.Error();
     EXPECT_EQ(DrawnByTheStep(), QuietStepRandoms);
     EXPECT_EQ(shop->world.Dialogs().current, 0x94);
-    EXPECT_EQ(std::string_view(shop->world.DialogBox().rows.data()), "aviso compra");
+    EXPECT_EQ(Client::Ui::DialogRow(shop->world.DialogBox(), 0), "aviso compra");
     EXPECT_EQ(States().items.dialogItem.id, PotionType);
     EXPECT_EQ(shop->world.Cursor().slot78a6758, 0x4c + static_cast<std::int32_t>(PotionCell) + 2);
     EXPECT_EQ(shop->world.Trade().warningKind, 5);

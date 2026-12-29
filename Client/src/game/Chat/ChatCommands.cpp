@@ -1,6 +1,7 @@
 #include "Chat/ChatCommands.h"
 
 #include "Core/Expected.h"
+#include "Core/Letters.h"
 #include "Tables/ItemSetTables.h"
 #include "Tables/ItemRecord.h"
 #include "Tables/ItemTable.h"
@@ -92,7 +93,7 @@ Core::Expected<ChatCommandOutcome, std::string> PersonalShopCommand(const ChatCo
         return ChatCommandOutcome{.handled = true, .notices = {}};
     }
     std::string text = Crt::Sprintf(TextOr(context.texts, ShopLevelText), static_cast<std::int32_t>(ShopLevel));
-    if (text.size() >= LevelTextBufferSize)
+    if (Core::LettersIn(text) >= LevelTextBufferSize)
         return Core::Unexpected(std::format("0x576866: el texto {} con el nivel pasa los {} bytes de la pila",
                                             ShopLevelText, LevelTextBufferSize));
     return ChatCommandOutcome{

@@ -2,7 +2,7 @@
 
 #include "Core/Expected.h"
 #include "Core/PixelSize.h"
-#include "Core/Windows1252.h"
+#include "Core/MixedText.h"
 #include "Kernel/HudState.h"
 #include "Tables/ItemRecord.h"
 #include "Render/PackedColor.h"
@@ -466,7 +466,7 @@ FloorItemNameOf(Ui::GameHudContext& context, const Kernel::FloorItemState& item,
     const std::int32_t y = atTheItem ? item.screenY : context.mouse.y;
     const std::uint32_t half = Render::ReferenceFromPixelsX(static_cast<std::uint32_t>(extent.width / 2), screen);
     Ui::NoteHudLine(context.measure, screen, hud, name.Value());
-    FloorNameView view{.text = Core::DecodeWindows1252(name.Value()),
+    FloorNameView view{.text = Core::ReadMixed(name.Value()),
                        .kind = kind,
                        .bold = hud.dcFont == FontKind::Bold,
                        .left = static_cast<std::int32_t>(static_cast<std::uint32_t>(x) - half),

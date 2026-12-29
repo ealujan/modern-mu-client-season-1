@@ -1,7 +1,7 @@
 #include "FrontEnd/CreditsWindow.h"
 
 #include "Core/PixelSize.h"
-#include "Core/Windows1252.h"
+#include "Core/MixedText.h"
 #include "FrontEnd/LoginViews.h"
 #include "Ui/WindowZones.h"
 #include "Tables/Credits.h"
@@ -169,7 +169,7 @@ void CreditsWindow::SetZones(Ui::WindowZones zones)
 
 std::string CreditsWindow::TextOf(std::size_t index) const
 {
-    return index < m_credits.size() ? Core::DecodeWindows1252(m_credits[index].text) : std::string{};
+    return index < m_credits.size() ? Core::ReadMixed(m_credits[index].text) : std::string{};
 }
 
 CreditsView CreditsWindow::View(Core::PixelSize screen)

@@ -53,6 +53,16 @@ TEST(Windows1252MeasureTest, MeasuresTheGamesBytesAsUtf8)
     EXPECT_EQ(fonts.lastText, "Lorencia");
 }
 
+TEST(Windows1252MeasureTest, MeasuresAUtf8TextAsItIs)
+{
+    const NotingMeasure fonts;
+    const Windows1252Measure game(fonts);
+
+    EXPECT_EQ(game.Measure(FontKind::Normal, "Mañana €"), AnyExtent);
+
+    EXPECT_EQ(fonts.lastText, "Mañana €");
+}
+
 // The windows divide their measures by it (IGlyphRasterizer.h).
 TEST(Windows1252MeasureTest, TheLettersGrowAsTheFontsDo)
 {

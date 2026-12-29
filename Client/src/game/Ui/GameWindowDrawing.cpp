@@ -1,4 +1,4 @@
-#include "Core/Windows1252.h"
+#include "Core/MixedText.h"
 #include "Ui/GameWindowDrawing.h"
 
 #include "Core/PixelSize.h"
@@ -55,7 +55,7 @@ std::int32_t BoxWidth(const Ui::GameHudContext& context, std::uint32_t designWid
 
 Ui::BoxedText CenteredText(Ui::GameHudContext& context, std::string_view bytes, std::int32_t box)
 {
-    Ui::BoxedText text{.text = Core::DecodeWindows1252(bytes)};
+    Ui::BoxedText text{.text = Core::ReadMixed(bytes)};
     if (bytes.empty() && box == 0)
         return text;
     const Render::Text::CenteredInBox placed =

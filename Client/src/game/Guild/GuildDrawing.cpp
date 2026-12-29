@@ -14,6 +14,7 @@
 #include "Guild/GuildState.h"
 #include "Guild/GuildView.h"
 #include "Guild/GuildViewFill.h"
+#include "Core/MixedText.h"
 #include "Core/Windows1252.h"
 #include "Ui/DialogRows.h"
 #include "Ui/DialogView.h"
@@ -361,7 +362,7 @@ void FillTheLines(Ui::GameHudContext& context, const Ui::PanelDialogState& dialo
             Render::Text::DesignX(context.measure.Measure(context.hud.dcFont, text).width, context.canvas.area);
         // 0x5542f0 neither draws an empty one nor measures it (0x77f31b8 is 0x554180's).
         if (!text.empty())
-            view.rows.push_back({.text = Core::DecodeWindows1252(text),
+            view.rows.push_back({.text = Core::ReadMixed(text),
                                  .x = DialogCenterX - width / 2,
                                  .y = static_cast<std::int32_t>(y),
                                  .font = std::string(Ui::FontNameOf(context.hud.dcFont)),

@@ -5,6 +5,7 @@
 
 #include "Core/Expected.h"
 #include "Core/PixelSize.h"
+#include "Core/Windows1252.h"
 #include "Crt/CrtRandom.h"
 #include "Maps/MapId.h"
 #include "Tables/ItemSetTables.h"
@@ -747,7 +748,7 @@ TEST_F(ItemTooltipsTest, TheChaosCastleArmorOpensTheOwnRecordForTheLevel)
 }
 
 // 0x5b3824..0x5b3852: the level 2 ticket (0x1c0c), sprintf(line, "%s" (0x6c99e4), 0x6c9350 + D+0x1a · 100): the prize
-// by the item's durability, not by Item.bmd+0x2d like 0x5b1c70. 7 is "뮤 머그컵", with its EUC-KR bytes.
+// by the item's durability, not by Item.bmd+0x2d like 0x5b1c70. 7 is "뮤 머그컵" in EUC-KR, a letter for each byte.
 TEST_F(ItemTooltipsTest, TheTicketOfLevelTwoNamesThePrizeOfItsDurability)
 {
     ItemState ticket;
@@ -758,7 +759,7 @@ TEST_F(ItemTooltipsTest, TheTicketOfLevelTwoNamesThePrizeOfItsDurability)
     const auto drawn = Draw(ticket);
 
     ASSERT_TRUE(drawn.HasValue()) << drawn.Error();
-    EXPECT_EQ(Lines().text[1], "\xb9\xc2 \xb8\xd3\xb1\xd7\xc4\xc5");
+    EXPECT_EQ(Lines().text[1], Client::Core::DecodeWindows1252("\xb9\xc2 \xb8\xd3\xb1\xd7\xc4\xc5"));
 }
 
 // From 10 the durability reads past the ten prizes, into the variables the compiler put after them. MuRet prints the

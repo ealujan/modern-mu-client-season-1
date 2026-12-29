@@ -4,7 +4,7 @@
 #include "CastleSiege/CastleSiegeState.h"
 #include "CastleSiege/SiegeView.h"
 #include "Core/Expected.h"
-#include "Core/Windows1252.h"
+#include "Core/MixedText.h"
 #include "Crt/SprintfFormat.h"
 #include "Kernel/ActorState.h"
 #include "Kernel/WorldState.h"
@@ -111,7 +111,7 @@ Core::Expected<void, std::string> FillTheHolders(Ui::GameHudContext& context, Ca
         const auto line = HolderLine(context, *storage, half);
         if (!line.HasValue())
             return Core::Unexpected(line.Error());
-        view.lines[half] = {.shown = true, .text = Core::DecodeWindows1252(line.Value())};
+        view.lines[half] = {.shown = true, .text = Core::ReadMixed(line.Value())};
         // What each line's help (0x554340) leaves in the DC's colors.
         context.hud.textColors = Render::Text::TextColors{.text = Render::PackedColor{0xffffffffu}};
     }

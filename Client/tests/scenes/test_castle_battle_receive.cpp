@@ -2,8 +2,10 @@
 #include "CastleSiege/CastleBattleActors.h"
 
 #include "Core/ILogSink.h"
+#include "Core/Letters.h"
 #include "Core/PixelSize.h"
 #include "Core/Log.h"
+#include "Core/Windows1252.h"
 #include "Crt/CrtRandom.h"
 #include "Tables/TextTable.h"
 #include "Data/Textures/Texture.h"
@@ -68,7 +70,7 @@ class BattleMeasure final : public Client::Render::Text::ITextMeasure
 public:
     Client::Render::Text::TextExtent Measure(Client::Render::Text::FontKind, std::string_view text) const override
     {
-        return {static_cast<int>(text.size()) * 6, 13};
+        return {static_cast<int>(Client::Core::LettersIn(text)) * 6, 13};
     }
 };
 std::map<std::size_t, std::string> BattleTexts()
@@ -394,6 +396,23 @@ TEST_P(CastleBattleReceiveTest, TheBattleClockStoresRawHoursAndMinutesAndTheRece
     EXPECT_EQ(clock.blink, 1);
     EXPECT_FLOAT_EQ(clock.blinkTime, 123.0f);
     ExpectNoRandom();
+}
+
+// 0x6c8618 and 0x6c862c, "공성 무기 선택 실패" and "공성무기 발사 실패했습니다.": a letter for each EUC-KR byte.
+TEST_P(CastleBattleReceiveTest, AWeaponThatFailsIsSaidWithTheBinarysBytes)
+{
+    const auto& entries = m_world->States().chat.log.entries;
+    const std::string open = "\xb0\xf8\xbc\xba \xb9\xab\xb1\xe2 \xbc\xb1\xc5\xc3 \xbd\xc7\xc6\xd0";
+    const std::string fire = "\xb0\xf8\xbc\xba\xb9\xab\xb1\xe2 \xb9\xdf\xbb\xe7 "
+                             "\xbd\xc7\xc6\xd0\xc7\xdf\xbd\xc0\xb4\xcf\xb4\xd9.";
+
+    Apply(Battle::WeaponOpen{.result = 0});
+    ASSERT_EQ(entries.size(), 1U);
+    EXPECT_EQ(entries.front().text, Client::Core::DecodeWindows1252(open));
+    Apply(Battle::WeaponFire{.mode = 0});
+    // Its 27 letters are one line of the log.
+    ASSERT_EQ(entries.size(), 2U);
+    EXPECT_EQ(entries.front().text, Client::Core::DecodeWindows1252(fire));
 }
 
 } // namespace

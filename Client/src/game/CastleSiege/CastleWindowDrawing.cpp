@@ -6,7 +6,7 @@
 #include "CastleSiege/CastleWindowDrawing.h"
 #include "CastleSiege/CastleWindowView.h"
 #include "Core/Expected.h"
-#include "Core/Windows1252.h"
+#include "Core/MixedText.h"
 #include "Kernel/WindowLayouts.h"
 #include "Kernel/WorldState.h"
 #include "Math/Ftol.h"
@@ -136,7 +136,7 @@ Core::Expected<void, std::string> FillClose(Ui::GameHudContext& context, Ui::Rec
         auto text = CastleUi::Text(context.texts, 0x7706814);
         if (!text.HasValue())
             return Core::Unexpected(std::move(text).Error());
-        help = {.shown = true, .text = Core::DecodeWindows1252(text.Value())};
+        help = {.shown = true, .text = Core::ReadMixed(text.Value())};
         Ui::WindowDrawing::LeaveTheCloseHelp(context);
     }
     Ui::WindowDrawing::SelectFont(context, Render::Text::FontKind::Normal);

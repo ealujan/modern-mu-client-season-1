@@ -5,6 +5,7 @@
 
 #include "Tables/ItemCode.h"
 #include "Core/Expected.h"
+#include "Core/Letters.h"
 #include "Kernel/CrywolfGlobals.h"
 #include "Kernel/WorldState.h"
 #include "Maps/MapId.h"
@@ -63,6 +64,9 @@ constexpr std::array<Tables::ModelSlot, 3> RefusedPets{ItemModels::HornOfUnilia,
 constexpr std::uint16_t FirstAltarType = Actors::FirstCrywolfAltarType;
 constexpr std::uint16_t LastAltarType = Actors::LastCrywolfAltarType;
 
+// 0x723a48 and 0x723b10: the letters of a line and its '\0'.
+constexpr std::size_t ContractLineRoom = 200;
+
 // The button's box as its window stands now.
 Ui::Rect BoxOf(const ContractWindowContext& context, std::string_view zone, Ui::Rect original)
 {
@@ -75,13 +79,6 @@ void NoteTheOpening(Kernel::CrywolfInterface& ui, std::uint8_t before)
 {
     if (ui.byte723a44 != before)
         ++ui.contractOpenings;
-}
-
-// strcpy and wsprintfA: the text and its '\0'; what was there stays behind.
-void CopyTheLine(std::array<char, 200>& line, std::string_view text)
-{
-    std::copy(text.begin(), text.end(), line.begin());
-    line[text.size()] = '\0';
 }
 
 // 0x4365a0: the altar's high nibble at 1.
@@ -105,7 +102,6 @@ Result ShowTheContractMessage(Kernel::WorldState& world, Maps::MapId map, const 
     const std::uint8_t before = ui.byte723a44;
     if (message.line < 0 || static_cast<std::size_t>(message.line) >= ui.contractLines.size())
         return Core::Unexpected(std::format("0x435b00: el renglón {} escribe fuera de 0x723a48", message.line));
-    std::array<char, 200>& line = ui.contractLines[static_cast<std::size_t>(message.line)];
     std::string text;
     if (message.message == AltarOfferMessage)
     {
@@ -135,17 +131,17 @@ Result ShowTheContractMessage(Kernel::WorldState& world, Maps::MapId map, const 
         text = std::string(*found);
         ui.byte723a44 = NoticeWindow;
     }
-    if (text.size() >= line.size())
+    if (Core::LettersIn(text) >= ContractLineRoom)
         return Core::Unexpected(std::format("0x435b00: \"{}\" ocupa {} bytes con su '\\0' y el renglón {} de 0x723a48 "
                                             "tiene {}",
-                                            text, text.size() + 1, message.line, line.size()));
-    CopyTheLine(line, text);
+                                            text, Core::LettersIn(text) + 1, message.line, ContractLineRoom));
+    ui.contractLines[static_cast<std::size_t>(message.line)] = std::move(text);
     if (message.message == AltarOfferMessage || message.message == AltarQuestionMessage)
         ui.byte723a44 = QuestionWindow;
     // 0x435bb9..0x435bc8.
     if (message.line == 0)
     {
-        ui.contractLines[1][0] = '\0';
+        ui.contractLines[1].clear();
         ui.contractText = static_cast<std::int32_t>(FirstMessageText) + message.message;
     }
     ui.dwords723bdc[1] = message.value;

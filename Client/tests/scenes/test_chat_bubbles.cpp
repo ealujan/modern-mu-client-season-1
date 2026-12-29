@@ -394,4 +394,21 @@ TEST_F(ChatBubblesTest, AFullTableTakesNoNewSpeaker)
     for (const auto& bubble : Bubbles())
         EXPECT_FALSE(bubble.owner.has_value());
 }
+
+// 0x55729f and 0x5572ee: a line lives two steps a letter and is cut from 20 letters, in either encoding.
+TEST_F(ChatBubblesTest, ALineLivesAndIsCutByItsLetters)
+{
+    Speaker(4, "Tordo");
+    const auto said = [this](std::string_view text)
+    {
+        EXPECT_TRUE(Client::Chat::AddChatBubble(*m_world, m_world->States().chat, Measure(), "Tordo", text, 4,
+                                                ChatBubbleMode::Chat)
+                        .HasValue());
+        return Bubbles()[0];
+    };
+
+    EXPECT_EQ(said("\xf1\xf1").time1, 2 * 2 + 0xa0);
+    EXPECT_EQ(said("ññ").time1, 2 * 2 + 0xa0);
+    EXPECT_EQ(said("ñññññ ñññññññ").line1, "ñññññ ñññññññ");
+}
 } // namespace

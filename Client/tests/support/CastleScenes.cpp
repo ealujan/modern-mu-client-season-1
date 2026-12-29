@@ -18,6 +18,7 @@
 #include "Core/ILogSink.h"
 #include "Core/Log.h"
 #include "Core/PixelSize.h"
+#include "support/RecordedBytes.h"
 #include "Crt/CrtRandom.h"
 #include "Input/Key.h"
 #include "Kernel/ActorState.h"
@@ -135,7 +136,7 @@ std::string DialogText(const Ui::PanelDialogState& dialog)
 {
     std::string lines;
     for (std::int32_t line = 0; line < dialog.lineCount; ++line)
-        lines += Hex(dialog.lines[static_cast<std::size_t>(line)]) + "/";
+        lines += Hex(RecordedBytes(dialog.lines[static_cast<std::size_t>(line)])) + "/";
     return std::format("{} owner={} flags={:x} lines={}", dialog.opened, static_cast<int>(dialog.owner), dialog.flags,
                        lines.empty() ? "-" : lines);
 }
@@ -197,7 +198,7 @@ std::string StateText(const Kernel::WorldState& world)
         DialogText(world.Panels().delegated.panelDialog), mouse.pendingClick ? 1 : 0, mouse.releasedClick ? 1 : 0,
         ui.mouseOnUi, ui.capture, ui.focusedList, ui.npcWindowX, ui.npcWindowY, static_cast<int>(hud.dcFont),
         Render::BitsOf(hud.textColors.text), Render::BitsOf(hud.textColors.background),
-        Hex(world.ChatInput().dialogEdit.text.Value()));
+        Hex(RecordedBytes(world.ChatInput().dialogEdit.text.Value())));
 }
 
 // The text drawer the windows draw through, with what they ask it to measure.

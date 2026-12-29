@@ -1,6 +1,7 @@
 #include "Ui/LetterWindows.h"
 
 #include "Core/Expected.h"
+#include "Core/Letters.h"
 #include "Kernel/WindowLayouts.h"
 #include "Render/PackedColor.h"
 #include "Render/ReferenceScreen.h"
@@ -125,6 +126,7 @@ constexpr std::int32_t ChatWrapLines = 10;
 constexpr std::int32_t LetterWrapLines = 0x50;
 // 0x464ae0: strncpy 0x3e9 of each line of a letter.
 constexpr std::size_t LetterLineBytes = 0x3e9;
+constexpr std::size_t TitleLetters = 0x80;
 // 0x461600: up to 3 names and then "...".
 constexpr std::int32_t TitleNames = 3;
 constexpr std::string_view TitleSeparator = ", ";
@@ -358,10 +360,10 @@ void PostToTheList(Ui::OldWindowManager& manager, Ui::OldList& list, std::size_t
     DrainTheList(manager, list, size);
 }
 
-// strncpy(dest, text, n) over a zeroed buffer: up to the first '\0' and at most n bytes.
-std::string Bounded(std::string_view text, std::size_t bytes)
+// strncpy(dest, text, n) over a zeroed buffer: up to the first '\0' and at most n letters.
+std::string Bounded(std::string_view text, std::size_t letters)
 {
-    return std::string(text.substr(0, std::min(text.find('\0'), bytes)));
+    return std::string(Core::FirstLetters(text.substr(0, text.find('\0')), letters));
 }
 
 // 0x460130, the vtable + 0x98 of the chat's lines (0x45fea0 passes it with the name at +4 and the text at +0xf of each
@@ -375,7 +377,7 @@ Core::Expected<void, std::string> WrapAChatLine(Ui::OldChatPart& chat, const Ui:
                                                 const Ui::OldWindowMeasure* measure)
 {
     std::deque<Ui::ChatLine>& rows = chat.wrappedRows;
-    if (line.name.size() + line.text.size() < ShortLine)
+    if (Core::LettersIn(line.name) + Core::LettersIn(line.text) < ShortLine)
     {
         rows.push_front(line);
         return {};
@@ -417,7 +419,7 @@ Core::Expected<void, std::string> WrapALetterLine(Ui::OldLetterPart& letter, con
                                                   const Ui::OldWindowMeasure* measure)
 {
     std::deque<std::string>& rows = letter.wrappedRows;
-    if (line.size() < ShortLine)
+    if (Core::LettersIn(line) < ShortLine)
     {
         rows.push_front(Bounded(line, Ui::ChatTextBytes));
         return {};
@@ -2049,12 +2051,13 @@ void CloseTheChat(Ui::OldWindow& chat, std::int32_t closed, const Ui::OldWindowT
     {
         chat.chat.edit.closed = 0;
         if (title.starts_with(prefix))
-            chat.frame.title = title.substr(prefix.size(), 0x80);
+            chat.frame.title =
+                std::string(Core::FirstLetters(std::string_view(title).substr(prefix.size()), TitleLetters));
         return;
     }
     chat.chat.edit.closed = 1;
     std::string shown = title.starts_with(prefix) ? std::string() : prefix;
-    shown += title.substr(0, 0x80);
+    shown += Core::FirstLetters(title, TitleLetters);
     chat.frame.title = shown;
 }
 

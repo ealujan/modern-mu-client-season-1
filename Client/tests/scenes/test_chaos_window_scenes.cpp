@@ -3,6 +3,7 @@
 #include "Ui/ChatLog.h"
 #include "Chat/ChatRuntime.h"
 #include "Core/PixelSize.h"
+#include "support/RecordedBytes.h"
 #include "Hud/GridNumbersView.h"
 #include "Hud/InventoryView.h"
 #include "Input/Key.h"
@@ -459,7 +460,7 @@ constexpr std::size_t LevelTooLowText = 1171;
 // Whether a frame drew `text` alone: the button's help is a word that other lines end with.
 [[nodiscard]] bool ShowedAlone(const Lines& lines, const std::string& text)
 {
-    const std::string whole = std::format("|{}|", Client::Tests::Escaped(text));
+    const std::string whole = std::format("|{}|", Client::Tests::Escaped(Client::Tests::RecordedBytes(text)));
     return std::ranges::any_of(lines,
                                [&whole](const std::string& line) { return line.find(whole) != std::string::npos; });
 }

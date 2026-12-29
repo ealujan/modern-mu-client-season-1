@@ -2,9 +2,10 @@
 #include "Chat/BubblesView.h"
 
 #include "Actors/ActorName.h"
-#include "Core/Windows1252.h"
+#include "Core/MixedText.h"
 #include "Core/Expected.h"
 #include "Core/PixelSize.h"
+#include "Core/Windows1252.h"
 #include "Render/ScreenLayout.h"
 #include "Render/PackedColor.h"
 #include "Render/ReferenceScreen.h"
@@ -155,7 +156,14 @@ struct BubbleBox
 
 std::string Utf8(std::string_view bytes)
 {
-    return Core::DecodeWindows1252(bytes);
+    return Core::ReadMixed(bytes);
+}
+
+// A name is always its bytes, never read as UTF-8: two of the potion girl's (0x6c893c, in Korean) are also a letter of
+// UTF-8.
+std::string ShownName(const ChatBubble& bubble)
+{
+    return Core::DecodeWindows1252(bubble.name);
 }
 
 // 0x5563a4..0x5565ef: with the owner's sign (0x451810, not +0x54), the text 1104 and the short title in bold, two lines
@@ -240,7 +248,7 @@ void FillTheBubbleRows(ChatBubbleDrawContext& context, const ChatBubble& bubble,
         box.y = Add(box.y, box.rows);
     }
     // 0x55699a..0x5569e9
-    line(bubble.name, name, relation, 0, view.hovered);
+    line(ShownName(bubble), name, relation, 0, view.hovered);
     box.y = Add(box.y, box.rows);
     const char* said =
         bubble.guildByte == 0 ? NoGuildKind : (bubble.guildByte == GuildByteOne ? GuildKind : OtherGuildKind);
@@ -406,7 +414,7 @@ Core::Expected<void, std::string> MeasureTheChatBubble(ChatBubble& bubble, const
                                                        int fontStep, const Tables::TextTable* texts)
 {
     const auto width = [&](const std::string& text) { return measure.Measure(FontKind::Normal, text).width; };
-    const std::int32_t name = Add(width(bubble.name), NameMargin);
+    const std::int32_t name = Add(width(ShownName(bubble)), NameMargin);
     const std::int32_t line1 = width(bubble.line1);
     const std::int32_t line2 = width(bubble.line2);
     const std::int32_t guild = width(bubble.guild);

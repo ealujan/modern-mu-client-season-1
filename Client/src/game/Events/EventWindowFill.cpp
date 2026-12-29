@@ -1,7 +1,7 @@
 #include "Events/EventWindowFill.h"
 #include "Events/EventWindowPlaces.h"
 
-#include "Core/Windows1252.h"
+#include "Core/MixedText.h"
 #include "Crt/OriginalFormat.h"
 #include "Events/EventChipWindow.h"
 #include "Events/EventNpcWindows.h"
@@ -33,6 +33,7 @@
 #include "Ui/Widget.h"
 #include "Kernel/WindowLayouts.h"
 #include "Core/Expected.h"
+#include "Core/Letters.h"
 #include "Events/EventWindowView.h"
 
 #include <array>
@@ -155,7 +156,7 @@ Core::Expected<std::string_view, std::string> DecodeInto(const Ui::GameHudContex
 {
     auto text = TextOf(context, index, where);
     if (text.HasValue())
-        view = Core::DecodeWindows1252(text.Value());
+        view = Core::ReadMixed(text.Value());
     return text;
 }
 
@@ -175,9 +176,9 @@ Core::Expected<std::string, std::string> RowText(const Ui::GameHudContext& conte
     auto text = Crt::FormatOriginal(Crt::FormatFunction::Sprintf, format.Value(), arguments, where);
     if (!text.HasValue())
         return Core::Unexpected(std::move(text).Error());
-    if (text.Value().size() >= RowBuffer)
+    if (Core::LettersIn(text.Value()) >= RowBuffer)
         return Core::Unexpected(std::format("{}: \"{}\" ocupa {} bytes con su '\\0' y el buffer de la pila tiene {}",
-                                            where, text.Value(), text.Value().size() + 1, RowBuffer));
+                                            where, text.Value(), Core::LettersIn(text.Value()) + 1, RowBuffer));
     return text;
 }
 
@@ -220,7 +221,7 @@ Result FillTheNpcTitle(Ui::GameHudContext& context, std::size_t index, std::stri
 
 void AddTheStory(Ui::GameHudContext& context, EventNpcView& view, std::string_view bytes)
 {
-    view.story.push_back(Core::DecodeWindows1252(bytes));
+    view.story.push_back(Core::ReadMixed(bytes));
     Drawing::KeepTheMeasure(context, bytes, Drawing::BoxWidth(context, Npc::StoryBox));
 }
 
@@ -365,7 +366,7 @@ void FillTheTitle(Ui::GameHudContext& context, const Tables::TablesState& tables
         Drawing::KeepTheMeasure(context, {}, 0);
         return;
     }
-    view.title = Core::DecodeWindows1252(*title);
+    view.title = Core::ReadMixed(*title);
     Drawing::KeepTheTitleMeasure(context, *title);
 }
 
@@ -397,7 +398,7 @@ void FillTheSerialResult(Ui::GameHudContext& context, const EventsState& events,
     }
     if (text.empty())
         return;
-    view.result = Core::DecodeWindows1252(text);
+    view.result = Core::ReadMixed(text);
     Drawing::SelectFont(context, FontKind::Bold);
     MeasureCentered(context, text);
     const double wave = Math::RoundedSin(static_cast<double>(context.worldClock) * static_cast<double>(BlinkRate));

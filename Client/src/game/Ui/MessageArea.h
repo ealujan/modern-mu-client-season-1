@@ -43,8 +43,9 @@ inline constexpr std::int32_t GuildNoticeMessage = 6;
 // 0x77d9868: 120 rows of 0x118 bytes, with the name at +0 (11 bytes), the text at +0xb (0x101), the type at +0x10c and
 // the width the draw writes at +0x114.
 inline constexpr std::size_t MessageAreaRows = 120;
-// What fits without overwriting the next field, without the '\0'. The original copies with strcpy, unbounded: a name
-// over 10 bytes runs into the text and a text over 0x100 into the type, which are written after. MuRet cuts (Q-C462).
+// What fits without overwriting the next field, without the '\0': bytes of the name, letters (Core/Letters.h) of the
+// texts. The original copies with strcpy, unbounded: a name over 10 bytes runs into the text and a text over 0x100
+// into the type, which are written after. MuRet cuts (Q-C462).
 inline constexpr std::size_t MessageNameBytes = 10;
 inline constexpr std::size_t MessageAreaTextBytes = 0x100;
 // 0x77985c0: 6 notices of 0x108 bytes, the text at +0 (0x104) and the color in byte +0x104.

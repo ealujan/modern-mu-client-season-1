@@ -5,6 +5,7 @@
 #include "Kernel/ActorSearch.h"
 
 #include "Core/Expected.h"
+#include "Core/Letters.h"
 #include "Protocol/Guild/Guild.h"
 #include "Protocol/Movement/Movement.h"
 #include "Protocol/Outgoing.h"
@@ -187,7 +188,7 @@ Core::Expected<std::string, std::string> Formatted(const GuildReceiveContext& co
         return Core::Unexpected(format.Error());
     const std::array<std::string_view, 1> arguments{argument};
     std::string line = Ui::PlaceArguments(format.Value(), std::span(arguments).first(argument.data() ? 1 : 0));
-    if (line.size() >= bytes)
+    if (Core::LettersIn(line) >= bytes)
         return Core::Unexpected(std::string(where) + ": el renglón no entra en su buffer de la pila (Q-C1282)");
     return line;
 }

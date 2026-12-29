@@ -1,4 +1,5 @@
 #include "Input/Key.h"
+#include "support/RecordedBytes.h"
 #include "Kernel/WorldState.h"
 #include "Messenger/GameFriends.h"
 #include "Render/CanvasTransform.h"
@@ -247,21 +248,23 @@ protected:
                         order += std::format(" l{},{}", tab.tab.list.selection, tab.tab.list.scroll);
                 }
                 if (window->kind == Client::Ui::OldWindowKind::ChatWindow)
-                    order += std::format(" chat mode={} lines={},{} users={} invite={} edit='{}',{}", window->chat.mode,
-                                         window->chat.lines.selection, window->chat.lines.scroll,
-                                         window->chat.users.selection, window->chat.invite.selection,
-                                         Client::Tests::Escaped(std::string(window->chat.edit.text.Value())),
-                                         window->chat.edit.text.Cursor());
+                    order += std::format(
+                        " chat mode={} lines={},{} users={} invite={} edit='{}',{}", window->chat.mode,
+                        window->chat.lines.selection, window->chat.lines.scroll, window->chat.users.selection,
+                        window->chat.invite.selection,
+                        Client::Tests::Escaped(Client::Tests::RecordedBytes(window->chat.edit.text.Value())),
+                        window->chat.edit.text.Cursor());
                 if (window->kind == Client::Ui::OldWindowKind::AddFriendBox)
-                    order += std::format(" add edit='{}',{}",
-                                         Client::Tests::Escaped(std::string(window->add.edit.text.Value())),
-                                         window->add.edit.text.Cursor());
+                    order +=
+                        std::format(" add edit='{}',{}",
+                                    Client::Tests::Escaped(Client::Tests::RecordedBytes(window->add.edit.text.Value())),
+                                    window->add.edit.text.Cursor());
                 if (window->kind == Client::Ui::OldWindowKind::LetterWriteWindow)
-                    order += std::format(" write to='{}' subject='{}' body={}b prepared={} sending={}",
-                                         Client::Tests::Escaped(std::string(window->letter.to.text.Value())),
-                                         Client::Tests::Escaped(std::string(window->letter.subject.text.Value())),
-                                         window->letter.text.text.Value().size(), window->letter.prepared,
-                                         window->letter.sending);
+                    order += std::format(
+                        " write to='{}' subject='{}' body={}b prepared={} sending={}",
+                        Client::Tests::Escaped(Client::Tests::RecordedBytes(window->letter.to.text.Value())),
+                        Client::Tests::Escaped(Client::Tests::RecordedBytes(window->letter.subject.text.Value())),
+                        window->letter.text.text.Value().size(), window->letter.prepared, window->letter.sending);
             }
             const Client::Ui::OldWindowListPart& list = manager.windowList.list;
             return std::format("order[{} ]{} focusedEdit={} list[{}/{} cursor={} blink={:08x} barBlink={} "

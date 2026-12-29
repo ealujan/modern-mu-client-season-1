@@ -1,7 +1,7 @@
 #include "Hud/GameMoveWindow.h"
 
 #include "Core/Expected.h"
-#include "Core/Windows1252.h"
+#include "Core/MixedText.h"
 #include "Hud/MoveWindowView.h"
 #include "Core/PixelSize.h"
 #include "Crt/CrtRandom.h"
@@ -218,7 +218,7 @@ std::string FillTheText(Ui::GameHudContext& context, std::string_view kind, std:
 {
     context.hud.textColors.text = MoveColorOf(kind);
     MeasureTheText(context, bytes);
-    return Core::DecodeWindows1252(bytes);
+    return Core::ReadMixed(bytes);
 }
 
 // The boxes of a row's and of the close row's mouse tests, from 3 to 2 short of the window's width, `top` down one row.

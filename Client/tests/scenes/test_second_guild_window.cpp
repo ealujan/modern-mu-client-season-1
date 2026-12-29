@@ -3,6 +3,7 @@
 
 #include "Core/Expected.h"
 #include "Core/PixelSize.h"
+#include "Core/Windows1252.h"
 #include "Crt/CrtRandom.h"
 #include "Tables/TextTable.h"
 #include "Protocol/Guild/Guild.h"
@@ -395,7 +396,7 @@ TEST_P(SecondGuildWindowTest, ASecondClickOnTheMarkGetsTheBusyNotice)
     for (const std::uint8_t byte : Binary)
         notice.push_back(static_cast<char>(byte));
     ASSERT_EQ(States().chat.log.entries.size(), 1U);
-    EXPECT_EQ(States().chat.log.entries.front().text, notice);
+    EXPECT_EQ(States().chat.log.entries.front().text, Client::Core::DecodeWindows1252(notice));
     EXPECT_EQ(States().chat.log.entries.front().type, Client::Ui::SystemMessage);
     EXPECT_EQ(Guild().secondWindow.dialog2a0, 0U);
     EXPECT_EQ(dialog.opened, Now);

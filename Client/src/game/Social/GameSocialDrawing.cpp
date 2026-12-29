@@ -2,6 +2,7 @@
 
 #include "Ui/UiCanvas.h"
 #include "Core/Expected.h"
+#include "Core/MixedText.h"
 #include "Core/Windows1252.h"
 #include "Render/CanvasTransform.h"
 #include "Render/PackedColor.h"
@@ -147,7 +148,7 @@ Core::Expected<void, std::string> DrawTheDuelRequest(Ui::GameHudContext& context
         // 0x5f3a3d..0x5f3ab0: sprintf("[%s]") with the rival's name (0x78abae0).
         const std::string name = std::format("[{}]", NameView(context.world.Duel().rivalName));
         request.name = Core::DecodeWindows1252(name);
-        request.lines = {Core::DecodeWindows1252(first.Value()), Core::DecodeWindows1252(second.Value())};
+        request.lines = {Core::ReadMixed(first.Value()), Core::ReadMixed(second.Value())};
         SelectFont(context, FontKind::BigBold);
         context.hud.textColors.background = Render::PackedColor{};
         SetTextColor(context, DuelText::Shadow);

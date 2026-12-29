@@ -3,8 +3,11 @@
 #include "Audio/SoundId.h"
 #include "Core/Expected.h"
 #include "Core/ILogSink.h"
+#include "Core/Letters.h"
 #include "Core/Log.h"
 #include "Core/PixelSize.h"
+#include "Core/Windows1252.h"
+#include "support/RecordedBytes.h"
 #include "Crt/CrtRandom.h"
 #include "Kernel/WorldState.h"
 #include "Messenger/GameFriends.h"
@@ -316,8 +319,10 @@ inline void SetTheMouseOver(FriendScene& scene, const Ui::OldWindowBase& base)
 
 inline void TheMessageBox(FriendScene& scene, std::int32_t kind, bool hover, bool press)
 {
+    // The recordings have this literal's UTF-8 read as windows-1252, a letter for each byte.
     const std::int32_t id =
-        OpenAnOldWindow(scene, kind, 120, 100, "Quieres borrar a Ñandú de tu lista de amigos y perder sus cartas?");
+        OpenAnOldWindow(scene, kind, 120, 100,
+                        Core::DecodeWindows1252("Quieres borrar a Ñandú de tu lista de amigos y perder sus cartas?"));
     Ui::OldWindow& box = TheOldWindow(scene, id);
     if (hover)
         SetTheMouseOver(scene, box.box.buttons[0].base);
@@ -766,13 +771,16 @@ inline std::string ControlsOfTheWindows(Ui::OldWindowManager& manager)
                            bits(item.barTop), bits(item.barBottom), bits(item.thumbY), bits(item.thumbHeight));
     };
     const auto button = [&](const Ui::OldButton& item)
-    { return std::format("{} p{} '{}'", base(item.base), item.pressed, EscapedField(item.label.value_or("-"))); };
+    {
+        return std::format("{} p{} '{}'", base(item.base), item.pressed,
+                           EscapedField(RecordedBytes(item.label.value_or("-"))));
+    };
     const auto edit = [&](const Ui::OldEdit& item)
     {
         return std::format("{} draws={} caret={:08x} line={} bar {:08x},{:08x},{:08x},{:08x} text='{}'",
                            base(item.base), item.draws, bits(item.caretHeight), item.firstLine, bits(item.barTop),
                            bits(item.barBottom), bits(item.thumbY), bits(item.thumbHeight),
-                           EscapedField(item.text.Value()));
+                           EscapedField(RecordedBytes(item.text.Value())));
     };
     std::string text;
     for (const std::int32_t id : manager.order)
@@ -844,7 +852,7 @@ public:
     [[nodiscard]] Render::Text::TextExtent Measure(Render::Text::FontKind /*font*/,
                                                    std::string_view text) const override
     {
-        return {static_cast<int>(text.size()) * 6, 13};
+        return {static_cast<int>(Core::LettersIn(text)) * 6, 13};
     }
 };
 

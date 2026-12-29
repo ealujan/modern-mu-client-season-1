@@ -1,6 +1,8 @@
 #include "Ui/PanelDialog.h"
 
 #include "Core/Expected.h"
+#include "Core/Letters.h"
+#include "Core/Windows1252.h"
 #include "Kernel/IOnScreenMessages.h"
 #include "Render/Text/FontSet.h"
 #include "Render/Text/IGlyphRasterizer.h"
@@ -68,11 +70,11 @@ std::string_view LineOf(std::string_view text)
     return end == std::string_view::npos ? text : text.substr(0, end);
 }
 
-// 0x660163..0x66017b: strcpy into a 0x100-byte slot; with 0x100 or more (and its '\0') it runs into the next one
-// (Q-C1305).
+// 0x660163..0x66017b: strcpy into a 0x100-byte slot; with 0x100 letters or more (and its '\0') it runs into the next
+// one (Q-C1305).
 bool FitsInItsLine(std::string_view text)
 {
-    return LineOf(text).size() < PanelDialogLineBytes;
+    return Core::LettersIn(LineOf(text)) < PanelDialogLineBytes;
 }
 
 // Shared by 0x6603c0, 0x660410 and 0x6605b0 with a reason: without a function, it closes; with one, it closes if it
@@ -269,7 +271,7 @@ Core::Expected<std::uint32_t, std::string> PopUpThePanelDialog(PanelDialogState&
     case PanelDialogOpening::Busy:
     {
         // 0x660109..0x660115: 0x555190(0x6e57a4, 0x6d69a8, 1); OutputDebugStringA (0x660103) leaves nothing.
-        auto added = messages.Add({}, PanelDialogBusyNotice, PanelDialogBusyNoticeType);
+        auto added = messages.Add({}, Core::DecodeWindows1252(PanelDialogBusyNotice), PanelDialogBusyNoticeType);
         if (!added.HasValue())
             return Core::Unexpected(std::move(added).Error());
         return 0U;

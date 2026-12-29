@@ -3,6 +3,7 @@
 
 #include "CastleSiege/CastleWindowView.h"
 #include "Core/Expected.h"
+#include "Core/MixedText.h"
 #include "Core/Windows1252.h"
 #include "Render/PackedColor.h"
 #include "Render/Text/TextLayout.h"
@@ -52,7 +53,7 @@ Core::Expected<void, std::string> Head(Ui::GameHudContext& context, Ui::OldList&
         auto label = CastleUi::Text(context.texts, registered ? RegisteredHeaders[i] : SiegeHeaders[i]);
         if (!label.HasValue())
             return Core::Unexpected(std::move(label).Error());
-        view.lines.push_back({.text = {.text = Core::DecodeWindows1252(label.Value())},
+        view.lines.push_back({.text = {.text = Core::ReadMixed(label.Value())},
                               .kind = "titulo",
                               .slot = "cabecera",
                               .left = base.x + (registered ? RegisteredLeft[i] : SiegeLeft[i]),
@@ -71,7 +72,7 @@ Core::Expected<void, std::string> Columns(Ui::GameHudContext& context, const Ui:
     {
         const auto left = Render::Text::EndingAt(list.base.x + x, context.measure.Measure(context.hud.dcFont, text),
                                                  context.canvas.area);
-        row.columns.push_back({.text = Core::DecodeWindows1252(text), .left = left});
+        row.columns.push_back({.text = Core::ReadMixed(text), .left = left});
         MeasureTheDrawn(context, text);
     };
     auto first = CastleUi::Text(context.texts, registered ? (item.first == 1 ? 0x7732be4 : 0x7732ab8)

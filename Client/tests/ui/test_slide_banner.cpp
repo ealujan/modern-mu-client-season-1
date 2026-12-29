@@ -637,4 +637,23 @@ TEST_F(SlideBannerTest, DroppingMoreThanIsLeftIsCut)
 
     EXPECT_FALSE(Draw());
 }
+
+// 0x46ab30 and 0x46a9c0: the chunk in front is of four letters and the room of 1024, whatever a letter's bytes.
+TEST_F(SlideBannerTest, TheChunkAndTheRoomAreOfLetters)
+{
+    std::string accents;
+    // The spaces are 106.67.
+    for (std::size_t letter = 0; letter < 1024 - SpacesAt640 - 1; ++letter)
+        accents += "é";
+    Client::Ui::QueueTheSlide(m_banner, 1, 0, accents, 2, 2.0f, PackedColor{0xffffffffu});
+
+    ASSERT_TRUE(Step(0));
+
+    ASSERT_FALSE(m_banner.normal.text.empty());
+    m_banner.normal.text = "ñandú";
+    m_banner.normal.chunkWidth = 0;
+    ASSERT_TRUE(Draw());
+    EXPECT_EQ(m_banner.normal.chunkBytes, 5U);
+    EXPECT_EQ(m_banner.normal.chunkWidth, 4 * RecordingTextDrawer::LetterWidth);
+}
 } // namespace

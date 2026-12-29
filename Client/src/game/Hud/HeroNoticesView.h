@@ -10,7 +10,7 @@
 
 // The HUD's notices as plain data (interface step 6, family 5): what the HUD's stages 6 to 10 (the status icons, the
 // hero's warnings and the macro time) read of the game, in their order and with their rand() and writes, for their
-// documents to show. Texts in UTF-8, as the game composes them (Core::DecodeWindows1252 of the bytes); what picks a
+// documents to show. Texts in UTF-8, as the game composes them (Core::ReadMixed of the bytes); what picks a
 // colour or a texture is a kind, not a value.
 namespace Client::Hud
 {

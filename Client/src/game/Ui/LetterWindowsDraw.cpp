@@ -1,6 +1,7 @@
 #include "Ui/LetterWindowsDraw.h"
 
 #include "Core/Expected.h"
+#include "Core/Letters.h"
 #include "Math/X87.h"
 #include "Render/PackedColor.h"
 #include "Render/Text/IGlyphRasterizer.h"
@@ -245,10 +246,11 @@ Core::Expected<std::string, std::string> TextOfTheChatRow(const Ui::OldWindow* c
                                                           const Ui::OldWindowDrawContext& context,
                                                           const Ui::OldWindowDrawView& view)
 {
-    std::string title = chat != nullptr ? chat->frame.title.value_or(std::string()) : std::string();
-    title = title.substr(0, std::min(title.find('\0'), ChatTitleCopy));
+    const std::string whole = chat != nullptr ? chat->frame.title.value_or(std::string()) : std::string();
+    const std::string_view title =
+        Core::FirstLetters(std::string_view(whole).substr(0, whole.find('\0')), ChatTitleCopy);
     const std::size_t from = std::min(title.find_first_not_of(TitleDelimiter), title.size());
-    const std::string_view token = std::string_view(title).substr(from, title.find(TitleDelimiter, from) - from);
+    const std::string_view token = title.substr(from, title.find(TitleDelimiter, from) - from);
     const std::string chatting = TextAt(view, ChatTitleText);
     const std::string closed = TextAt(view, ChatClosedText);
     if (token.size() <= chatting.size())

@@ -1,4 +1,6 @@
 #include "Core/Expected.h"
+#include "Core/Letters.h"
+#include "Core/Windows1252.h"
 #include "Tables/TablesState.h"
 #include "Ui/GameHudContext.h"
 #include "Items/HudItems.h"
@@ -181,7 +183,8 @@ Core::Expected<bool, std::string> WriteALeveledName(Frame& frame, Tables::ItemCo
     // not by Item.bmd+0x2d like 0x5b1c70. It continues at 0x5b4598, like the others.
     if (type == EventTicket && level == EventTicketTableLevel)
     {
-        lines.Print("%s", Items::EventTicketPrizeOf(frame.item.durability));
+        const std::string prize = Core::DecodeWindows1252(Items::EventTicketPrizeOf(frame.item.durability));
+        lines.Print("%s", std::string_view(prize));
         return true;
     }
     for (const LeveledName& leveled : LeveledNames)
@@ -273,7 +276,7 @@ Core::Expected<void, std::string> WriteTheGenericName(Frame& frame, std::string_
     if (!set.HasValue())
         return Core::Unexpected(set.Error());
     const std::string name = set.Value().value_or(std::string{}) + std::string(record);
-    if (name.size() + 1 > NameBufferBytes)
+    if (Core::LettersIn(name) + 1 > NameBufferBytes)
         return Core::Unexpected(std::format("0x5b4499: el nombre \"{}\" pasa de los 64 bytes de [EBP-0x6c] y pisa la "
                                             "pila",
                                             name));

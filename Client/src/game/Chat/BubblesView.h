@@ -7,7 +7,7 @@
 
 // The chat bubbles as plain data (interface step 6, family 5): what the HUD's stage 12 (0x5a9050) leaves of each bubble
 // it draws, after the measurement, the projection, the overlap and the edges. Texts in UTF-8
-// (Core::DecodeWindows1252 of the bytes); a colour is a kind, not a value. Places are area pixels.
+// (Core::ReadMixed of the bytes); a colour is a kind, not a value. Places are area pixels.
 namespace Client::Chat
 {
 // The name, guild and post lines' text, by the speaker's +0x64 (0x556600..0x556650).

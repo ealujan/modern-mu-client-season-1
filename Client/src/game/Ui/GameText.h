@@ -29,13 +29,13 @@ namespace Client::Ui
 [[nodiscard]] GAME_API Core::Expected<std::string_view, std::string>
 TextOrError(const Tables::TextTable* texts, std::size_t index, std::string_view where);
 
-// 0x632c90(text, rows, maxLines, lineBytes): `text`, up to its first '\0', in rows shorter than `lineBytes` bytes, and
+// 0x632c90(text, rows, maxLines, lineLetters): `text`, up to its first '\0', in rows shorter than `lineLetters`, and
 // at most `maxLines` (1 or more). Copies character by character and, if the next one would make the row reach
-// `lineBytes`, cuts it: if there was a space in that row less than the smaller of lineBytes / 2 and 10 bytes before
-// the one that did not fit, after the space, which stays at the end, and goes on from there; otherwise, right before
-// the one that did not fit. What does not fit in the last one is dropped. Always gives at least one row. One byte per
-// character, like the original's _mbclen on a single-byte code page (06 § La lista de servidores, *inferred* for the
-// lab); with a double-byte one, the original does not split a two-byte character.
+// `lineLetters`, cuts it: if there was a space in that row less than the smaller of lineLetters / 2 and 10 letters
+// before the one that did not fit, after the space, which stays at the end, and goes on from there; otherwise, right
+// before the one that did not fit. What does not fit in the last one is dropped. Always gives at least one row. One
+// letter (Core/Letters.h) per character, like the original's _mbclen on a single-byte code page (06 § La lista de
+// servidores, *inferred* for the lab); with a double-byte one, the original does not split a two-byte character.
 [[nodiscard]] GAME_API std::vector<std::string> SplitIntoLines(std::string_view text, std::size_t maxLines,
-                                                               std::size_t lineBytes);
+                                                               std::size_t lineLetters);
 } // namespace Client::Ui

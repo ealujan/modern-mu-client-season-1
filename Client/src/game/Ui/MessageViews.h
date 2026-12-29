@@ -9,7 +9,7 @@
 
 // The message area and the centred notices as plain data (interface step 6, family 5): what 0x5554e0 and 0x554810 read
 // of the game, in their order and with their writes, for the messages' documents to show. Texts in UTF-8, as the game
-// composes them (Core::DecodeWindows1252 of the bytes); a colour is a kind, not a value.
+// composes them (Core::ReadMixed of the bytes); a colour is a kind, not a value.
 namespace Client::Ui
 {
 // The kinds of the area's rows, by their type (0x5554e0): 0 to 5.

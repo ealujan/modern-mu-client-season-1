@@ -1,7 +1,9 @@
 #include "FrontEnd/CharacterBalloons.h"
 
 #include "Core/Expected.h"
+#include "Core/Letters.h"
 #include "Core/PixelSize.h"
+#include "Core/MixedText.h"
 #include "Core/Windows1252.h"
 #include "Tables/TextTable.h"
 #include "Render/ReferenceScreen.h"
@@ -147,25 +149,27 @@ Core::Expected<void, std::string> CharacterBalloons::Update(std::span<const Ball
         // 0x63cd70: sprintf("(%s)") at +0xc0, without a limit. What passes 16 bytes falls into +0xd0, which the next
         // sprintf overwrites; what passes +0xf0 falls into the next balloon (or after the array, in the last one).
         const std::string guild = "(" + TextOf(m_texts, GuildTextOf(record.guildStatus)) + ")";
-        if (guild.size() + 1 > GuildBytes + ClassBytes)
+        const std::size_t guildLetters = Core::LettersIn(guild);
+        if (guildLetters + 1 > GuildBytes + ClassBytes)
         {
             return Core::Unexpected(std::format("0x63cd70: el rango del gremio del lugar {} ocupa {} bytes con su 0 y "
                                                 "pasa de los {} que quedan hasta el final del globo",
-                                                index, guild.size() + 1, GuildBytes + ClassBytes));
+                                                index, guildLetters + 1, GuildBytes + ClassBytes));
         }
         // 0x63cdba: sprintf("%s %d") at +0xd0 with the class and the level (the word, with movzx: unsigned).
         const std::uint8_t characterClass = record.characterClass;
         const std::size_t classText = FirstClassText + static_cast<std::size_t>(characterClass >> 3u) * 5u +
                                       static_cast<std::size_t>(characterClass & 7u);
         std::string classAndLevel = TextOf(m_texts, classText) + " " + std::to_string(record.level);
-        if (classAndLevel.size() + 1 > ClassBytes)
+        if (Core::LettersIn(classAndLevel) + 1 > ClassBytes)
         {
             return Core::Unexpected(std::format("0x63cdba: la clase y el nivel del lugar {} ocupan {} bytes con su 0 y "
                                                 "pasan de los {} de +0xd0",
-                                                index, classAndLevel.size() + 1, ClassBytes));
+                                                index, Core::LettersIn(classAndLevel) + 1, ClassBytes));
         }
         // Q-C1503: without its 0 in the 16 bytes, 0x5542f0 reads +0xc0 up to the 0 of the one at +0xd0.
-        balloon.guild = guild.size() < GuildBytes ? guild : guild.substr(0, GuildBytes) + classAndLevel;
+        balloon.guild =
+            guildLetters < GuildBytes ? guild : std::string(Core::FirstLetters(guild, GuildBytes)) + classAndLevel;
         balloon.classAndLevel = std::move(classAndLevel);
     }
     return {};
@@ -250,15 +254,15 @@ CharacterBalloons::Fill(std::span<const std::optional<BalloonHead>, BalloonCount
         shown.top = *row;
         shown.name = Core::DecodeWindows1252(balloon.name);
         shown.nameKind = balloon.nameKind;
-        shown.guild = Core::DecodeWindows1252(balloon.guild);
-        shown.classAndLevel = Core::DecodeWindows1252(balloon.classAndLevel);
+        shown.guild = Core::ReadMixed(balloon.guild);
+        shown.classAndLevel = Core::ReadMixed(balloon.classAndLevel);
         // The CtlCode is read on each draw.
         shown.extraLines = (head->controlCode & ExtraLinesFlag) != 0;
         if (shown.extraLines)
         {
             for (std::size_t line = 0; line < shown.extra.size(); ++line)
             {
-                shown.extra[line] = Core::DecodeWindows1252(TextOf(m_texts, FirstExtraText + line));
+                shown.extra[line] = Core::ReadMixed(TextOf(m_texts, FirstExtraText + line));
             }
         }
     }

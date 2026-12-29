@@ -181,7 +181,7 @@ struct ChatMeasure
 //   - both empty: with the log outside its window and not scrolled, all the entries raise their age;
 //   - the normal chat without F2 does not go in; with F2, if the filter (0x45ddc0) lets neither the name nor the text
 //     through, neither, and with the filter set and the notices' sound (0x77f3b78) it asks for the 0x26;
-//   - with fewer than 20 bytes between the two, one entry; if not, as many lines of 180 as the text needs, cut at the
+//   - with fewer than 20 letters between the two, one entry; if not, as many lines of 180 as the text needs, cut at the
 //     spaces (WrapAtWords; the original cuts two at any byte, Q-C1846), with the name in the first;
 //   - then TrimTheLog, the selection at 0, the scroll one more (if it was scrolled and the type is shown), bounded.
 // It returns the sound it asks for.

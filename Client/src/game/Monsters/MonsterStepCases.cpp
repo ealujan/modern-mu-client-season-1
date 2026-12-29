@@ -1,6 +1,7 @@
 #include "Monsters/MonsterStepCases.h"
 
 #include "Core/Expected.h"
+#include "Core/Letters.h"
 #include "Tables/PlayerModels.h"
 #include "Tables/TextTable.h"
 #include "Maps/MapId.h"
@@ -109,10 +110,10 @@ Core::Expected<void, std::string> QueueTheGateName(const Kernel::ActorState& act
     text += Crt::Sprintf(*format, static_cast<std::uint32_t>(actor.level));
     // 0x4fd5f3: the two stack buffers are 100 bytes (0xf8 − 0x94).
     constexpr std::size_t Buffer = 100;
-    if (text.size() >= Buffer)
+    if (Core::LettersIn(text) >= Buffer)
         return Core::Unexpected(std::format("0x4fd67c: el nombre del 0xc5 con su nivel ocupa {} bytes y se pasa del "
                                             "buffer de 100",
-                                            text.size() + 1));
+                                            Core::LettersIn(text) + 1));
     Kernel::QueueWorldText(queue, text, actor.position);
     return {};
 }

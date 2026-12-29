@@ -3,6 +3,7 @@
 #include "Kernel/ActorSearch.h"
 
 #include "Core/Expected.h"
+#include "Core/Windows1252.h"
 #include "Maps/MapId.h"
 #include "Protocol/CastleSiege/CastleBattle.h"
 #include "Actors/ActorEffectFlags.h"
@@ -197,7 +198,7 @@ Core::Expected<void, std::string> WeaponFailure(const CastleReceiveContext& cont
     if (context.measure == nullptr)
         return Core::Unexpected(std::string("0x555190: falta el medidor del error del arma del castillo"));
     return Chat::AddGameMessage(context.world, context.chat, *context.measure, context.screen, {},
-                                firing ? FireFailed : OpenFailed, Ui::SystemMessage);
+                                Core::DecodeWindows1252(firing ? FireFailed : OpenFailed), Ui::SystemMessage);
 }
 
 void SiegeSide(const Battle::SiegeSide& side, Kernel::ActorState& hero, Maps::MapId map)

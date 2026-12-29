@@ -2,7 +2,7 @@
 #include "FrontEnd/LoginViews.h"
 
 #include "FrontEnd/Credentials.h"
-#include "Core/Windows1252.h"
+#include "Core/MixedText.h"
 #include "Core/PixelSize.h"
 #include "Tables/TextTable.h"
 #include "Input/InputState.h"
@@ -263,9 +263,9 @@ LoginView LoginWindow::View(const Ui::OldWindowDrawContext& context, Core::Pixel
     view.ok = m_ok.View();
     view.cancel = m_cancel.View();
     // An empty label leaves nothing on screen, as in the other windows.
-    view.accountLabel = Core::DecodeWindows1252(Ui::TextAt(m_texts, AccountLabelText).value_or(std::string_view{}));
-    view.passwordLabel = Core::DecodeWindows1252(Ui::TextAt(m_texts, PasswordLabelText).value_or(std::string_view{}));
-    view.title = Core::DecodeWindows1252(m_title);
+    view.accountLabel = Core::ReadMixed(Ui::TextAt(m_texts, AccountLabelText).value_or(std::string_view{}));
+    view.passwordLabel = Core::ReadMixed(Ui::TextAt(m_texts, PasswordLabelText).value_or(std::string_view{}));
+    view.title = Core::ReadMixed(m_title);
     m_zones.Drawn();
     return view;
 }

@@ -143,6 +143,17 @@ TEST_F(PanelDialogTest, ALineOfTheWholeSlotOrMoreIsNotOpened)
     EXPECT_EQ(m_dialog.flags, Client::Ui::PanelDialogOk);
 }
 
+// 0xff letters, in 0x1fe bytes.
+TEST_F(PanelDialogTest, TheSlotsRoomIsOfLetters)
+{
+    std::string accents;
+    for (int letter = 0; letter < 0xff; ++letter)
+        accents += "é";
+
+    EXPECT_EQ(Open(Client::Ui::PanelDialogOk, {accents}), PanelDialogOpening::Opened);
+    EXPECT_EQ(m_dialog.lines[0], accents);
+}
+
 // 0x6d69a8: the busy dialog notice, the bytes of main.exe up to its '\0'.
 TEST(PanelDialogBusyNoticeTest, IsTheEucKrTextOfTheBinary)
 {

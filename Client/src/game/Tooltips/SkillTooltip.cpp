@@ -1,6 +1,7 @@
 #include "Tooltips/SkillTooltip.h"
 
 #include "Core/Expected.h"
+#include "Core/Letters.h"
 #include "Kernel/CharacterClass.h"
 #include "Tables/SkillTable.h"
 #include "Tables/SkillId.h"
@@ -225,7 +226,7 @@ Core::Expected<void, std::string> DrawTheBoxAbove(Ui::GameHudContext& context, s
                                                   std::string_view where)
 {
     const TooltipLines& lines = context.hud.tooltip;
-    const std::string_view first = std::string_view(lines.text[0]).substr(0, 1);
+    const std::string_view first = Core::FirstLetters(lines.text[0], 1);
     const std::int32_t cy = context.measure.Measure(context.hud.dcFont, first).height;
     const std::int32_t sum = (count - halves) * cy + halves * cy / 2;
     const double ry = Render::RatioY(context.canvas.area);
@@ -293,10 +294,10 @@ Core::Expected<void, std::string> WriteTheName(SkillFrame& frame)
             name = lines.Text(ForceWaveText);
             if (auto checked = Checked(lines); !checked.HasValue())
                 return checked;
-            if (name.size() >= NameBufferBytes)
+            if (Core::LettersIn(name) >= NameBufferBytes)
                 return Core::Unexpected(std::format("0x5b934f: el texto {} ({} bytes) no entra en los 256 del buffer "
                                                     "del nombre (wsprintfA sigue por la pila)",
-                                                    ForceWaveText, name.size()));
+                                                    ForceWaveText, Core::LettersIn(name)));
             break;
         }
     }

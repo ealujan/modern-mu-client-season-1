@@ -4,6 +4,7 @@
 
 #include "Core/Expected.h"
 #include "Core/PixelSize.h"
+#include "Core/Windows1252.h"
 #include "Crt/CrtRandom.h"
 #include "Tables/TextTable.h"
 #include "Input/InputState.h"
@@ -700,7 +701,8 @@ TEST_P(GuildWindowTest, TheAssignButtonOpensThePositionsWindow)
     EXPECT_EQ(Draws(m_random), 0);
 }
 
-// 0x6600f9, the busy dialog's notice (0x6d69a8 in EUC-KR, main.exe's bytes).
+// 0x6600f9, the busy dialog's notice (0x6d69a8 in EUC-KR, main.exe's bytes), a letter for each byte: two of them are
+// also a letter of UTF-8.
 std::string BusyNotice()
 {
     constexpr std::array<std::uint8_t, 26> Binary{0xc0, 0xcc, 0xb9, 0xcc, 0x20, 0xc6, 0xcb, 0xbe, 0xf7,
@@ -709,7 +711,7 @@ std::string BusyNotice()
     std::string text;
     for (const std::uint8_t byte : Binary)
         text.push_back(static_cast<char>(byte));
-    return text;
+    return Client::Core::DecodeWindows1252(text);
 }
 
 // 0x657930 gives the dialog's step and then the window's: with the remove-position one open, the click on kick

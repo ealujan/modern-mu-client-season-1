@@ -1,7 +1,8 @@
 #include "Events/Crywolf/CrywolfFill.h"
 
 #include "Core/Expected.h"
-#include "Core/Windows1252.h"
+#include "Core/Letters.h"
+#include "Core/MixedText.h"
 #include "Crt/OriginalFormat.h"
 #include "Events/Crywolf/CrywolfContract.h"
 #include "Events/Crywolf/CrywolfView.h"
@@ -165,9 +166,9 @@ Formatted(std::string_view format, std::span<const Crt::FormatArgument> argument
     auto text = Crt::FormatOriginal(Wsprintf, format, arguments, where);
     if (!text.HasValue())
         return Core::Unexpected(std::move(text).Error());
-    if (text.Value().size() >= TextBuffer)
+    if (Core::LettersIn(text.Value()) >= TextBuffer)
         return Core::Unexpected(std::format("{}: \"{}\" ocupa {} bytes con su '\\0' y el buffer de la pila tiene {}",
-                                            where, text.Value(), text.Value().size() + 1, TextBuffer));
+                                            where, text.Value(), Core::LettersIn(text.Value()) + 1, TextBuffer));
     return text;
 }
 
@@ -190,7 +191,7 @@ std::string Measured(Ui::GameHudContext& context, std::string_view bytes)
     const Render::Text::TextExtent extent = context.measure.Measure(hud.dcFont, bytes);
     hud.arrowsTextWidth = Render::Text::DesignX(extent.width, context.canvas.area);
     hud.arrowsTextHeight = Render::Text::DesignY(extent.height, context.canvas.area);
-    return Core::DecodeWindows1252(bytes);
+    return Core::ReadMixed(bytes);
 }
 
 std::string NameOf(const std::array<char, 11>& name)
@@ -593,10 +594,8 @@ void FillTheContract(Ui::GameHudContext& context, Kernel::CrywolfInterface& ui, 
             ui.dwords723bdc[0] = 0;
         }
     }
-    const auto lineOf = [](const std::array<char, 200>& line)
-    { return std::string_view(line.data(), std::char_traits<char>::length(line.data())); };
-    const std::string_view first = lineOf(ui.contractLines[0]);
-    const std::string_view second = lineOf(ui.contractLines[1]);
+    const std::string& first = ui.contractLines[0];
+    const std::string& second = ui.contractLines[1];
     view.textNumber = ui.contractText;
     view.lineTops = {second.empty() ? ContractSingleLineY : ContractFirstLineY, ContractSecondLineY};
     if (!first.empty())

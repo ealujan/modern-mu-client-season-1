@@ -46,6 +46,7 @@
 #include "Chat/BubblesView.h"
 #include "Core/IClock.h"
 #include "Core/PixelSize.h"
+#include "support/RecordedBytes.h"
 #include "Events/EventMapObject.h"
 #include "Kernel/GuildBattle.h"
 #include "Kernel/WindowLayouts.h"
@@ -323,6 +324,13 @@ template <std::size_t Size> std::string LineOf(const std::array<char, Size>& tex
 {
     const auto end = std::ranges::find(text, '\0');
     return HexOf(text.data(), static_cast<std::size_t>(end - text.begin()));
+}
+
+// A drawn line's, as the recordings have it.
+std::string LineOf(const std::string& text)
+{
+    const std::string recorded = Tests::RecordedBytes(text);
+    return HexOf(recorded.data(), recorded.size());
 }
 
 std::string CrywolfText(const Kernel::CrywolfGlobals& crywolf)

@@ -5,6 +5,7 @@
 #include "Kernel/ActorSearch.h"
 
 #include "Core/Expected.h"
+#include "Core/Letters.h"
 #include "Core/Log.h"
 #include "Crt/CrtRandom.h"
 #include "Protocol/Social/Duel.h"
@@ -762,7 +763,7 @@ Core::Expected<void, std::string> ApplyShopNotice(const Protocol::PersonalShop::
         name.push_back(static_cast<char>(std::to_integer<std::uint8_t>(letter)));
     }
     const std::string text = Crt::Sprintf(format.Value(), std::string_view(name));
-    if (text.size() >= ShopNoticeBufferSize)
+    if (Core::LettersIn(text) >= ShopNoticeBufferSize)
         return Core::Unexpected(std::format("0x4e4f93: el texto {} con el nombre no entra en los {} bytes de la pila",
                                             ShopNoticeText, ShopNoticeBufferSize));
     return GameMessageText(resources, text, Ui::SystemMessage, "0x4e4fa3");

@@ -17,6 +17,7 @@
 #include "Kernel/OwnCharacterRecord.h"
 #include "Kernel/PersonalShopState.h"
 #include "Core/Windows1252BestFit.h"
+#include "support/RecordedBytes.h"
 #include "Render/Frame/TextCacheDrawer.h"
 #include "Party/PartyView.h"
 #include "PersonalShop/ShopSigns.h"
@@ -401,7 +402,7 @@ std::string TooltipOf(const Tooltips::TooltipLines& lines)
 {
     std::string text;
     for (std::size_t at = 0; at < 7; ++at)
-        text += std::format("{}/{}/{}:{} ", at, lines.colors[at], lines.bold[at], HexOf(lines.text[at]));
+        text += std::format("{}/{}/{}:{} ", at, lines.colors[at], lines.bold[at], HexOf(RecordedBytes(lines.text[at])));
     return text;
 }
 
