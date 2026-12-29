@@ -1,40 +1,18 @@
 <rml>
 <head>
     <link type="text/rcss" href="gremio.rcss"/>
+    <link type="text/template" href="guerra-bandos.rml"/>
 </head>
 <body data-model="guild">
-<!-- The score of a war or of a match, over the world. It hangs from the screen's top, which only season1's elements can
-     ask for (canvas="hud-top"): a <mu-names> draws a side's score, 13 units from the mark, and its name, 30, in the
-     skin's letters. The items read `side` one element below their data-for. -->
-<div data-if="warShown">
-    <div data-for="side : war">
-        <div class="bando" data-style-top="(side.slot * 15 + 4) + 'dp'">
-            <div data-style-left="warLeft + 'dp'">
-                <mu-img class="bando-marca" canvas="hud-top" mode="alpha" uv="0 0 1 1" data-attr-src="side.mark"/>
-            </div>
-            <div data-style-left="warTextLeft + 'dp'">
-                <mu-names class="bando-textos" canvas="hud-top" align="start" letters="0.8" fade="0.3"
-                          data-attr-labels="side.kind + '&#9;bold&#9;13&#9;0&#9;' + side.score + '&#10;' + side.kind + '&#9;bold&#9;30&#9;0&#9;' + side.name">
-                    <span kind="equipo"/>
-                </mu-names>
-            </div>
-        </div>
-    </div>
+<!-- The score of a war or of a match, in the look of the duel's (duelo-marcador.rml) and right under its place, since the
+     game may have both at once. It hangs from the screen's top, which only season1's elements can ask for
+     (canvas="hud-top"). The game gives both scores the same points, so a match is shown alone; and both places are 20
+     from the world's middle. -->
+<div class="marcador" data-if="warShown && !soccerShown" data-style-left="(warLeft - 0 + 20) + 'dp'">
+    <div data-alias-sides="war"><template src="guerra-bandos"/></div>
 </div>
-<div data-if="soccerShown">
-    <div data-for="side : soccer">
-        <div class="bando" data-style-top="(side.slot * 15 + 4) + 'dp'">
-            <div data-style-left="soccerLeft + 'dp'">
-                <mu-img class="bando-marca" canvas="hud-top" mode="alpha" uv="0 0 1 1" data-attr-src="side.mark"/>
-            </div>
-            <div data-style-left="soccerTextLeft + 'dp'">
-                <mu-names class="bando-textos" canvas="hud-top" align="start" letters="0.8" fade="0.3"
-                          data-attr-labels="side.kind + '&#9;bold&#9;13&#9;0&#9;' + side.score + '&#10;' + side.kind + '&#9;bold&#9;30&#9;0&#9;' + side.name">
-                    <span kind="equipo"/>
-                </mu-names>
-            </div>
-        </div>
-    </div>
+<div class="marcador" data-if="soccerShown" data-style-left="(soccerLeft - 0 + 20) + 'dp'">
+    <div data-alias-sides="soccer"><template src="guerra-bandos"/></div>
 </div>
 </body>
 </rml>

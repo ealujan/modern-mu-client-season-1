@@ -76,7 +76,9 @@ es más angosto que los demás y va en rojo: para un gremio que no es el princip
 línea "Fecha de creación del gremio" no está, porque el juego la escribe sin ninguna fecha. El escudo
 (`gremio-emblema.png`) sale de `export-grupo.js`. Los puntos de la guerra cuelgan del borde de arriba de la pantalla, y
 eso lo hacen solo los elementos de season1 (`canvas="hud-top"`): el escudo es un `mu-img`, y los puntos y el nombre un
-`mu-names`, con la letra de la piel.
+`mu-names`, con la letra de la piel. `guerra-bandos.rml` dibuja la placa y los dos lados, los de una guerra o los de un
+partido. Va justo abajo del lugar del duelo, porque el juego puede mostrar los dos a la vez y este archivo no sabe si hay
+un duelo.
 
 Los diálogos son seis documentos con una sola hoja, `dialogo.rcss`: el menú de Esc (`dialogo-menu.rml`), los avisos
 con su campo (`dialogo-aviso.rml`), los mensajes, las respuestas de un NPC y los resultados de los eventos

@@ -39,7 +39,7 @@ body {
     color: #ece6d6;
 }
 
-div, img, mu-img, mu-names, mu-edit {
+div, img, mu-img, mu-names, mu-rect, mu-edit {
     position: absolute;
     display: block;
 }
@@ -226,11 +226,22 @@ mu-edit { box-sizing: border-box; padding: 0 2dp; caret-color: #f0d38a; }
 #zona-aceptar, #aceptar { left: 12dp; }
 #zona-cancelar, #cancelar { left: 109dp; }
 
-/* guerra.rml: a side, from its row's top: its mark, and its score and its name on dark plates. */
-.bando { left: 0dp; width: 1dp; height: 8dp; }
-.bando-marca { left: 0dp; top: 0dp; width: 8dp; height: 8dp; }
-.bando-textos { color: #f07a62; background-color: #0c0d0fd8; }
-.bando-textos [kind="equipo"] { color: #8db3ff; background-color: #0c0d0fd8; }
+/* guerra.rml, from the world's middle: the plate of the duel's score (duelo.rcss), wider for the marks and under its
+   place, and at each hand a side's mark, on a dark square that sticks out of it, its name and its points. */
+.marcador { top: 22dp; }
+.placa { top: 0dp; height: 17dp; }
+.placa.izquierda { left: -128dp; width: 56dp; }
+.placa.medio { left: -72dp; width: 144dp; }
+.placa.derecha { left: 72dp; width: 56dp; }
+.division { left: 0dp; top: 3.5dp; color: #7f7869; }
+.bando-filo { left: -102.8dp; top: 2.2dp; width: 12.6dp; height: 12.6dp; mu-tint: 0.03 0.03 0.04 1; }
+.bando-marca { left: -102dp; top: 3dp; width: 11dp; height: 11dp; }
+.bando-nombre { left: -58dp; top: 5dp; color: #f07a62; }
+.bando-puntos { top: 4dp; color: #f07a62; }
+.bando-nombre [kind="equipo"], .bando-puntos [kind="equipo"] { color: #8db3ff; }
+.segundo .bando-filo { left: 90.2dp; }
+.segundo .bando-marca { left: 91dp; }
+.segundo .bando-nombre { left: 58dp; }
 
 /* The help under the cross. */
 .ayuda-cerrar { left: 8dp; top: 25dp; width: 174dp; height: 17dp; text-align: right; }
