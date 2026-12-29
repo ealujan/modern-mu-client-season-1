@@ -126,6 +126,3 @@ div, img {
     border: 1dp #d9b062;
     border-radius: 2dp;
 }
-#ayuda-mezclar { left: 9dp; top: 344dp; }
-.punta { width: 8dp; height: 5dp; }
-#punta-mezclar { left: 91dp; top: 360dp; }
