@@ -159,6 +159,10 @@ struct SiegePanelView
     float dv = 0;
     // The actors in their order, then the hero.
     std::vector<SiegeDotView> dots;
+    // The hero's dot, and where the hero looks: degrees counterclockwise from the map's top, from 0 to 359.
+    std::int32_t heroLeft = 0;
+    std::int32_t heroTop = 0;
+    std::int32_t heroTurn = 0;
     std::vector<SiegeDotView> members;
     std::vector<SiegeMarkView> marks;
     std::optional<SiegeMarkView> inHand;

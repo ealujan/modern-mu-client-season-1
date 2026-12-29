@@ -347,6 +347,36 @@ TEST_F(SiegeViewsTest, TheCropFollowsTheHeroAtBothZooms)
     EXPECT_EQ(panel->dots.back().top, 103);
 }
 
+// The game's angles start at the map's bottom and grow to its right; the view's, at its top and to its left.
+TEST_F(SiegeViewsTest, TheHeroIsOnTheMapWithWhereItLooks)
+{
+    static_cast<void>(MapOf(0));
+    Stand(175, 50);
+    struct Look
+    {
+        float angle;
+        int turn;
+    };
+    constexpr float NoNumber = std::numeric_limits<float>::quiet_NaN();
+    for (const auto& [angle, turn] : std::to_array<Look>({{0.0f, 180},
+                                                          {90.0f, 270},
+                                                          {180.0f, 0},
+                                                          {270.0f, 90},
+                                                          {-45.0f, 135},
+                                                          {585.0f, 45},
+                                                          {179.75f, 0},
+                                                          {NoNumber, 0}}))
+    {
+        SCOPED_TRACE(angle);
+        MutableWorld().Hero().angles.z = angle;
+        static_cast<void>(Draw(SiegePiece::Minimap));
+        ASSERT_TRUE(panel.has_value());
+        EXPECT_EQ(panel->heroLeft, panel->dots.back().left);
+        EXPECT_EQ(panel->heroTop, panel->dots.back().top);
+        EXPECT_EQ(panel->heroTurn, turn);
+    }
+}
+
 TEST_F(SiegeViewsTest, TheOffsetIsTheSideWithoutBits)
 {
     static_cast<void>(MapOf(2));

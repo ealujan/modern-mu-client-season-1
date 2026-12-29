@@ -24,11 +24,13 @@
 #include <glm/ext/vector_float2.hpp>
 #include <glm/ext/vector_float3.hpp>
 #include <glm/ext/vector_float4.hpp>
+#include <glm/geometric.hpp>
 
 #include <gtest/gtest.h>
 
 #include <algorithm>
 #include <array>
+#include <chrono>
 #include <cstddef>
 #include <cstdint>
 #include <format>
@@ -138,6 +140,7 @@ CastleSiege::SiegePanelView Minimap(int chosen, bool commander = true)
     view.dots = {{.left = 60, .top = 60, .kind = "amigo"},
                  {.left = 80, .top = 60, .kind = "enemigo"},
                  {.left = 64, .top = 64, .kind = "heroe"}};
+    view.heroLeft = view.heroTop = 64;
     view.members = {{.left = 20, .top = 20, .kind = "miembro-1"}};
     view.marks = {{.left = 40, .top = 90, .number = 3, .order = 1, .width = 11.0f, .height = 11.0f}};
     view.commander = commander;
@@ -609,26 +612,80 @@ TEST_F(ExampleSiegeTest, TheMinimapsZonesAreOnTheirDrawings)
     }
 }
 
-// The colour of the flat mesh with a corner on `place`, the last one drawn; none without one.
-std::optional<glm::vec4> ColourOn(SiegeRig& rig, SiegeLayer layer, const Box& place)
+// The pictures of who is on the map (puntos.py).
+constexpr std::string_view Bead = "asedio-punto.png";
+constexpr std::string_view GuildBead = "asedio-punto-clan.png";
+constexpr std::string_view Medallion = "asedio-heroe.png";
+constexpr std::string_view Look = "asedio-heroe-rumbo.png";
+constexpr std::string_view Ring = "asedio-heroe-onda.png";
+
+// The meshes that drew one of the example's pictures.
+std::vector<Tests::GuiPiece> PiecesWith(const SiegeRig& rig, std::string_view picture)
 {
-    std::optional<glm::vec4> colour;
-    const Render::CanvasTransform canvas = rig.Canvas(layer);
-    for (const Tests::GuiPiece& piece : Tests::PiecesOf(rig.documents.list))
+    const std::optional<Data::Textures::Texture> art = ExampleArtOf(ExampleRoot() / picture);
+    std::vector<Tests::GuiPiece> pieces = Tests::PiecesOf(rig.documents.list);
+    std::erase_if(pieces,
+                  [&](const Tests::GuiPiece& piece)
+                  {
+                      const auto drawn =
+                          piece.command.texture ? rig.documents.store.Find(*piece.command.texture) : std::nullopt;
+                      return !art || !drawn || !IsThePicture(drawn->texture, *art);
+                  });
+    return pieces;
+}
+
+// One time that a document drew a picture: its four corners in the canvas's units, in the order of the art's own top
+// left, bottom left, bottom right and top right.
+struct Stamp
+{
+    std::array<glm::vec2, 4> corners{};
+    glm::vec4 colour{};
+
+    [[nodiscard]] glm::vec2 Centre() const
     {
-        if (piece.command.texture)
-            continue;
+        return (corners[0] + corners[2]) * 0.5f;
+    }
+    // Where the art's top looks: (0, -1) is up.
+    [[nodiscard]] glm::vec2 Up() const
+    {
+        return glm::normalize((corners[0] + corners[3]) * 0.5f - Centre());
+    }
+};
+
+// Each time that the panel drew `picture`.
+std::vector<Stamp> StampsOf(const SiegeRig& rig, std::string_view picture)
+{
+    // A quad is two triangles, of its corners 0, 1, 2 and 0, 2, 3.
+    constexpr std::size_t QuadVertices = 6;
+    constexpr std::array<std::size_t, 4> Corners{0, 1, 2, 5};
+    std::vector<Stamp> stamps;
+    const Render::CanvasTransform canvas = rig.Canvas(SiegeLayer::Panel);
+    for (const Tests::GuiPiece& piece : PiecesWith(rig, picture))
+    {
         const float down =
             Render::UsesSpriteSpace(piece.command.blend) ? static_cast<float>(rig.documents.screenOf.height) : 0.0f;
-        for (const Render::GuiVertex& vertex : piece.vertices)
+        for (std::size_t first = 0; first + QuadVertices <= piece.vertices.size(); first += QuadVertices)
         {
-            const glm::vec2 at =
-                canvas.ToReference(vertex.position + piece.command.translation + glm::vec2(0.0f, down));
-            if (IsInside({at.x, at.y, at.x, at.y}, place, HalfAPixel))
-                colour = vertex.color;
+            Stamp& stamp = stamps.emplace_back();
+            stamp.colour = piece.vertices[first].color;
+            for (std::size_t corner = 0; corner < Corners.size(); ++corner)
+                stamp.corners[corner] = canvas.ToReference(piece.vertices[first + Corners[corner]].position +
+                                                           piece.command.translation + glm::vec2(0.0f, down));
         }
     }
-    return colour;
+    return stamps;
+}
+
+// The middle of the game's dot of 3 x 3 with its corner at (left, top) of the map.
+glm::vec2 MiddleOf(const Box& map, int left, int top)
+{
+    constexpr float Half = 1.5f;
+    return {map.left + static_cast<float>(left) + Half, map.top + static_cast<float>(top) + Half};
+}
+
+Box MapOf(const SiegeRig& rig)
+{
+    return BoxOf(rig.windows->Zone(SiegeLayer::Panel, "mapa", -1).value_or(Ui::Rect{}));
 }
 
 // A kind of dot of the minimap and its colour in the skin.
@@ -656,33 +713,112 @@ std::vector<CastleSiege::SiegeDotView> ADotOfEachKind(int top)
     return dots;
 }
 
-// Each one on the map is a dot where the game puts it, of its kind's colour: friends green, enemies red, the hero gold.
-TEST_F(ExampleSiegeTest, TheMinimapsDotsAreOfTheirKindsColours)
+// Each one on the map is a bead around the game's dot, of its kind's colour: friends green, enemies red. The guild's
+// are another picture, and the hero's own bead is not seen under the medallion.
+TEST_F(ExampleSiegeTest, TheMinimapsBeadsAreOfTheirKindsColours)
 {
-    constexpr float Size = 3.0f;
+    constexpr std::size_t Hero = 4;
     for (const Core::PixelSize screen : Screens)
     {
         SiegeRig rig(screen, nullptr, std::string(Example));
         CastleSiege::SiegePanelView view = Minimap(0);
         view.dots = ADotOfEachKind(30);
         view.members = ADotOfEachKind(60);
-        static_cast<void>(Draw(rig, SiegeLayer::Panel, {.panel = &view}));
-        const Box map = BoxOf(rig.windows->Zone(SiegeLayer::Panel, "mapa", -1).value_or(Ui::Rect{}));
-        for (const auto* dots : {&view.dots, &view.members})
+        ASSERT_TRUE(rig.Show(SiegeLayer::Panel, {.panel = &view}));
+        const Box map = MapOf(rig);
+        for (const auto& [dots, picture] : {std::pair(&view.dots, Bead), std::pair(&view.members, GuildBead)})
         {
+            const std::vector<Stamp> beads = StampsOf(rig, picture);
+            ASSERT_EQ(beads.size(), DotKinds.size());
             for (std::size_t kind = 0; kind < DotKinds.size(); ++kind)
             {
                 const CastleSiege::SiegeDotView& dot = (*dots)[kind];
                 SCOPED_TRACE(std::format("{} {} {}", screen.width, dot.kind, dot.top));
-                const float left = map.left + static_cast<float>(dot.left);
-                const float top = map.top + static_cast<float>(dot.top);
-                const std::optional<glm::vec4> colour =
-                    ColourOn(rig, SiegeLayer::Panel, {left, top, left + Size, top + Size});
-                ASSERT_TRUE(colour.has_value());
+                EXPECT_LT(glm::distance(beads[kind].Centre(), MiddleOf(map, dot.left, dot.top)), HalfAPixel);
+                const bool unseen = kind == Hero && picture == Bead;
+                EXPECT_EQ(beads[kind].colour.a, unseen ? 0.0f : 1.0f);
                 for (int channel = 0; channel < 3; ++channel)
-                    EXPECT_NEAR((*colour)[channel], DotKinds[kind].colour[channel], 0.01f);
+                    EXPECT_NEAR(beads[kind].colour[channel], unseen ? 0.0f : DotKinds[kind].colour[channel], 0.01f);
             }
         }
+    }
+}
+
+// The hero is one medallion over everybody's bead, and its arrow turns with the hero.
+TEST_F(ExampleSiegeTest, TheHerosMedallionLooksWhereTheHeroDoes)
+{
+    struct Turned
+    {
+        int turn = 0;
+        glm::vec2 up{};
+    };
+    constexpr std::array<Turned, 4> Turns{
+        {{0, {0.0f, -1.0f}}, {90, {-1.0f, 0.0f}}, {180, {0.0f, 1.0f}}, {270, {1.0f, 0.0f}}}};
+    SiegeRig rig(FullHd, nullptr, std::string(Example));
+    CastleSiege::SiegePanelView view = Minimap(0);
+    view.heroLeft = 64;
+    view.heroTop = 78;
+    for (const auto& [turn, up] : Turns)
+    {
+        SCOPED_TRACE(turn);
+        view.heroTurn = turn;
+        rig.documents.list.ClearCommands();
+        ASSERT_TRUE(rig.Show(SiegeLayer::Panel, {.panel = &view}));
+        const glm::vec2 middle = MiddleOf(MapOf(rig), view.heroLeft, view.heroTop);
+        for (const std::string_view picture : {Medallion, Look, Ring})
+        {
+            const std::vector<Stamp> stamps = StampsOf(rig, picture);
+            ASSERT_EQ(stamps.size(), 1u) << picture;
+            EXPECT_LT(glm::distance(stamps[0].Centre(), middle), HalfAPixel) << picture;
+        }
+        EXPECT_LT(glm::distance(StampsOf(rig, Look)[0].Up(), up), 0.01f);
+    }
+}
+
+// The ring around the hero opens and goes out, and starts again.
+TEST_F(ExampleSiegeTest, TheHerosRingOpensAndGoesOut)
+{
+    SiegeRig rig(FullHd, nullptr, std::string(Example));
+    const CastleSiege::SiegePanelView view = Minimap(0);
+    // RmlUi moves an animation a tenth of a second in a frame at most.
+    const auto ringAfter = [&](int tenths)
+    {
+        for (int frame = 0; frame < tenths; ++frame)
+        {
+            rig.documents.clock.Advance(std::chrono::milliseconds(100));
+            rig.documents.list.ClearCommands();
+            EXPECT_TRUE(rig.Show(SiegeLayer::Panel, {.panel = &view}));
+        }
+        const std::vector<Stamp> stamps = StampsOf(rig, Ring);
+        return stamps.empty() ? Stamp{} : stamps[0];
+    };
+    const auto widthOf = [](const Stamp& stamp) { return glm::distance(stamp.corners[0], stamp.corners[3]); };
+    const Stamp early = ringAfter(3);
+    const Stamp late = ringAfter(15);
+    const Stamp again = ringAfter(12);
+    EXPECT_GT(widthOf(late), widthOf(early));
+    EXPECT_LT(late.colour.a, early.colour.a);
+    EXPECT_LT(widthOf(again), widthOf(late));
+    EXPECT_GT(again.colour.a, late.colour.a);
+}
+
+// The game also gives who is off the crop: nobody is drawn over the panel's border.
+TEST_F(ExampleSiegeTest, NobodyIsDrawnOffTheMap)
+{
+    SiegeRig rig(FullHd, nullptr, std::string(Example));
+    CastleSiege::SiegePanelView view = Minimap(0);
+    view.dots = {{.left = -20, .top = 60, .kind = "enemigo"}, {.left = 127, .top = 140, .kind = "amigo"}};
+    view.members = {{.left = 127, .top = 0, .kind = "miembro"}};
+    view.heroLeft = 126;
+    view.heroTop = 126;
+    ASSERT_TRUE(rig.Show(SiegeLayer::Panel, {.panel = &view}));
+    const Box map = MapOf(rig);
+    for (const std::string_view picture : {Bead, GuildBead, Medallion, Look, Ring})
+    {
+        const std::vector<Tests::GuiPiece> pieces = PiecesWith(rig, picture);
+        ASSERT_EQ(pieces.size(), 1u) << picture;
+        EXPECT_TRUE(IsInside(PieceOn(pieces[0], rig.Canvas(SiegeLayer::Panel), FullHd).seen, map, HalfAPixel))
+            << picture;
     }
 }
 

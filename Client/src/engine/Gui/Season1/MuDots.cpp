@@ -5,15 +5,19 @@
 #include "Gui/Season1/Season1Attributes.h"
 #include "Render/CanvasTransform.h"
 #include "Render/GuiDrawList.h"
+#include "Render/OriginalQuad.h"
 #include "Render/SpriteBatch.h"
 #include "Render/SpriteVertex.h"
 
 #include <RmlUi/Config/Config.h>
 #include <RmlUi/Core/Element.h>
 #include <RmlUi/Core/ID.h>
+#include <RmlUi/Core/RenderManager.h>
+#include <RmlUi/Core/Texture.h>
 #include <RmlUi/Core/Types.h>
 
 #include <cstddef>
+#include <optional>
 #include <vector>
 
 namespace Client::Gui
@@ -29,6 +33,10 @@ MuDots::MuDots(const Rml::String& tagName) : Rml::Element(tagName) {}
 void MuDots::OnAttributeChange(const Rml::ElementAttributes& changed)
 {
     Rml::Element::OnAttributeChange(changed);
+    if (Changed(changed, "src") || Changed(changed, "mode"))
+    {
+        m_textureDirty = true;
+    }
     if (Changed(changed, "points"))
     {
         m_points = NumbersOf(GetAttribute<Rml::String>("points", ""));
@@ -50,6 +58,18 @@ void MuDots::OnAttributeChange(const Rml::ElementAttributes& changed)
     }
 }
 
+bool MuDots::LoadTheArt(Render::GuiBlend blend)
+{
+    if (Rml::RenderManager* render = GetRenderManager(); m_textureDirty && render != nullptr)
+    {
+        const std::optional<Rml::Texture> art = ArtOf(*this, *render, blend);
+        m_artRefused = !art.has_value();
+        m_texture = art.value_or(Rml::Texture{});
+        m_textureDirty = false;
+    }
+    return !m_artRefused && (!m_texture || HasSize(m_texture));
+}
+
 void MuDots::OnRender()
 {
     const GuiContext* context = GuiContextOf(*this);
@@ -58,6 +78,10 @@ void MuDots::OnRender()
         return;
     }
     const Render::GuiBlend blend = BlendOf(*this, context->Season1());
+    if (!LoadTheArt(blend))
+    {
+        return;
+    }
     const Render::CanvasTransform canvas = CanvasOf(*this, *context);
     m_batch.Begin(canvas.screen);
     m_batch.SetCanvas(canvas);
@@ -74,8 +98,17 @@ void MuDots::OnRender()
         Render::Color color = m_colors[static_cast<std::size_t>(index)];
         color.alpha *= m_points[at + 3];
         m_batch.SetColor(color);
-        m_batch.ColorQuad(left + m_points[at], top + m_points[at + 1], m_width, m_height);
+        const float x = left + m_points[at];
+        const float y = top + m_points[at + 1];
+        if (m_texture)
+        {
+            m_batch.Quad(Render::ScaledQuad({}, x, y, m_width, m_height));
+        }
+        else
+        {
+            m_batch.ColorQuad(x, y, m_width, m_height);
+        }
     }
-    m_geometry.Render(*this, m_batch.Vertices(), m_batch.Commands(), context->Canvas(), blend);
+    m_geometry.Render(*this, m_batch.Vertices(), m_batch.Commands(), context->Canvas(), blend, m_texture);
 }
 } // namespace Client::Gui

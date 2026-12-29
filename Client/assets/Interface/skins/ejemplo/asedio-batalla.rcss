@@ -181,6 +181,19 @@ div, img, mu-img, mu-dots {
 .zona-panel.solo { left: 18dp; width: 133dp; }
 .mapa { left: 20dp; top: 42dp; width: 128dp; height: 128dp; }
 .mapa-dibujo { left: 0dp; top: 0dp; width: 128dp; height: 128dp; }
+/* The game's dot is 3 x 3 from its left and top: a bigger bead, and the medallion, keep its centre. */
+.quienes { left: 0dp; top: 0dp; width: 128dp; height: 128dp; overflow: hidden; clip: always; }
+.cuentas { left: -1dp; top: -1dp; width: 128dp; height: 128dp; }
+.cuentas.del-clan { left: -2dp; top: -2dp; }
+.medalla { left: -4.5dp; top: -4.5dp; width: 12dp; height: 12dp; }
+/* A rotated mu-img's left and top are its centre. */
+.rumbo { left: 1.5dp; top: 1.5dp; width: 32dp; height: 32dp; }
+.onda { left: 1.5dp; top: 1.5dp; width: 10dp; height: 10dp; animation: 2.6s quadratic-out infinite onda; }
+@keyframes onda {
+    from { width: 9dp; height: 9dp; opacity: 1; }
+    60% { opacity: 0.85; }
+    to { width: 25dp; height: 25dp; opacity: 0; }
+}
 .mapa-fondo { left: 18dp; top: 25dp; width: 132dp; height: 147dp; box-sizing: border-box; background-color: #0c0d0fe0; border: 0.75dp #a88446; border-radius: 3dp; }
 #opacidad { left: 23dp; top: 27dp; width: 101dp; height: 14dp; line-height: 14dp; white-space: nowrap; font-size: 6.6dp; color: #a9a291; }
 #opacidad .nivel { position: static; display: inline-block; margin-left: 3dp; margin-right: 3dp; font-size: 7.4dp; font-weight: bold; color: #ece6d6; }

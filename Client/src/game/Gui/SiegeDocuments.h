@@ -52,6 +52,8 @@ inline constexpr std::string_view SiegeContractNotes =
     "- The minimap: `x` and `y` are its corner and `mapUv` the map's crop. `dotPoints` (the actors and the hero) and\n"
     "  `memberPoints` are `mu-dots`' points, a dot's colour the number of its kind: `neutral`, `amigo`, `enemigo`,\n"
     "  `npc`, `heroe`, `miembro`, `miembro-1`, `miembro-2` and `miembro-sin-color` (white at the panel's alpha).\n"
+    "  The hero's is also at `heroLeft` and `heroTop`, and looks `heroTurn` degrees counterclockwise from the\n"
+    "  map's top, as `mu-img`'s `rotated` turns.\n"
     "  `panelTint` is white at that alpha and `rowTint` a row's that is not chosen. A mark (and\n"
     "  the one in the hand, `hands`) has its `art`, empty past the order 7, its `uv`, its `tint` and the size of its\n"
     "  number's `digits`; a row says whether it is `chosen`, with its highlight's size and `uv`.\n"

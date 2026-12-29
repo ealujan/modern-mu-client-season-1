@@ -22,10 +22,19 @@
              fills the place: a picture with twice the detail. -->
         <mu-img class="mapa-dibujo" data-attr-src="zoom == 1 ? 'asedio-mapa-cerca.png' : 'asedio-mapa.png'"
                 data-attr-uv="mapUv" data-attr-tint="panelTint"/>
-        <mu-dots class="mapa-dibujo" mode="alpha" size="3 3" data-attr-points="dotPoints"
-                 colors="0.72 0.7 0.64 1  0.42 0.85 0.45 1  0.94 0.3 0.24 1  0.78 0.5 1 1  1 0.83 0.42 1  0.42 0.85 0.45 1  0.35 0.82 0.88 1  1 0.62 0.25 1  1 1 1 1"/>
-        <mu-dots class="mapa-dibujo" mode="alpha" size="3 3" data-attr-points="memberPoints"
-                 colors="0.72 0.7 0.64 1  0.42 0.85 0.45 1  0.94 0.3 0.24 1  0.78 0.5 1 1  1 0.83 0.42 1  0.42 0.85 0.45 1  0.35 0.82 0.88 1  1 0.62 0.25 1  1 1 1 1"/>
+        <!-- Who is on it (puntos.py): beads, the guild's inside a ring, and over them the hero's medallion, whose arrow
+             and light look where the hero does. That is why the hero's own bead has no alpha. -->
+        <div class="quienes">
+            <mu-dots class="cuentas" src="asedio-punto.png" size="5 5" data-attr-points="dotPoints"
+                     colors="0.72 0.7 0.64 1  0.42 0.85 0.45 1  0.94 0.3 0.24 1  0.78 0.5 1 1  1 0.83 0.42 0  0.42 0.85 0.45 1  0.35 0.82 0.88 1  1 0.62 0.25 1  1 1 1 1"/>
+            <mu-dots class="cuentas del-clan" src="asedio-punto-clan.png" size="7 7" data-attr-points="memberPoints"
+                     colors="0.72 0.7 0.64 1  0.42 0.85 0.45 1  0.94 0.3 0.24 1  0.78 0.5 1 1  1 0.83 0.42 1  0.42 0.85 0.45 1  0.35 0.82 0.88 1  1 0.62 0.25 1  1 1 1 1"/>
+            <div id="heroe" data-style-left="heroLeft + 'dp'" data-style-top="heroTop + 'dp'">
+                <mu-img class="onda" src="asedio-heroe-onda.png" shape="rotated 0"/>
+                <mu-img class="medalla" src="asedio-heroe.png"/>
+                <mu-img class="rumbo" src="asedio-heroe-rumbo.png" data-attr-shape="'rotated ' + heroTurn"/>
+            </div>
+        </div>
         <!-- The order in the hand and the ones placed. Their pictures are the skin's (asedio-ordenes.png), and their
              tint, the game's: a new one flashes red. -->
         <div data-for="hand : hands" data-style-opacity="percent > 100 ? 1 : percent / 100">

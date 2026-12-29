@@ -337,7 +337,7 @@ los botones del inventario: la catapulta (`asedio-arma.rml`), con los nombres de
 necesiten dentro de su botón, y la palanca de la puerta (`asedio-puerta.rml`). El resto va sobre el mundo, chico y
 oscuro: el minimapa (`asedio-minimapa.rml`), la habilidad de la batalla (`asedio-habilidad.rml`) y su ayuda, el reloj
 (`asedio-reloj.rml`), que se apoya en el borde de la barra, y quién tiene los interruptores
-(`asedio-interruptores.rml`). El color de un punto del minimapa es el lugar de su clase en `colors`: neutral, aliado,
+(`asedio-interruptores.rml`). El color de cada uno en el minimapa es el lugar de su clase en `colors`: neutral, aliado,
 enemigo, NPC, el héroe, y los miembros del gremio según su orden. La habilidad usa la misma pintura que la barra
 (`habilidades-2.png`): `iconCell` es su lugar en esa tira. "Opacidad" e "Interruptores" son palabras de la piel, y el
 botón de la catapulta dice el final de su texto ("Disparar") cuando la instalación no tiene el suyo. Las tres órdenes
@@ -350,6 +350,12 @@ objetos y sus texturas, visto desde arriba. `asedio-mapa.png` (512 × 512) es pa
 deben solo con ese encuadre. Afuera de los muros van piedras del juego que se pierden en el fondo; los muros, las puertas y
 las luces de las entradas están marcados encima. Todo sale de
 `docs/superpowers/mockups/skin-ejemplo/mapa-asedio/mapa-asedio.py`.
+
+Quién está en el mapa sale de `puntos.py`, al lado del anterior. Los demás son cuentas (`asedio-punto.png`), y los del
+gremio, cuentas con un aro (`asedio-punto-clan.png`): son blancas y toman el color de su clase. El héroe es un medallón
+(`asedio-heroe.png`) con una flecha y una luz (`asedio-heroe-rumbo.png`) que giran hacia donde mira (`heroTurn`), y un
+aro que se abre a su alrededor (`asedio-heroe-onda.png`, la animación `onda` de la hoja). Lo que cae fuera del mapa se
+corta en su borde.
 
 La defensa de Crywolf son dos documentos con la hoja `crywolf.rcss`. `crywolf.rml` tiene el estado, arriba a la
 izquierda: los cinco altares (dorado, libre, con los contratos que le quedan; verde, con contrato; oscuro, perdido), la
