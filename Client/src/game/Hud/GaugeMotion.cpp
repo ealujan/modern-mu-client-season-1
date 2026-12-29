@@ -11,8 +11,9 @@ namespace Client::Hud
 {
 namespace
 {
-// A rise is a recovery from a twentieth of the maximum.
-constexpr int RecoveryShare = 20;
+// A rise is a recovery from a sixteenth of the maximum: what comes back by itself, a twentieth at a time at the most,
+// is none.
+constexpr int RecoveryShare = 16;
 
 // The part of a loss at `at` that still shows, 1 to 0.
 float LeftOfALoss(std::uint32_t at, std::uint32_t now)
@@ -58,21 +59,32 @@ void GaugeWatch::Move(int value, std::uint32_t now)
 {
     const int change = value - m_value;
     const bool recovery = change * RecoveryShare >= m_maximum;
-    m_from = ShownAt(now);
-    m_start = now;
+    const float shown = ShownAt(now);
     if (change < 0)
-    {
-        m_lasts = FallMs;
-        m_losses.push_back({.at = now, .amount = static_cast<float>(-change)});
-    }
+        Lose(value, TrailAt(shown, now), now);
     else
     {
-        m_lasts = recovery ? RecoverMs : RiseMs;
         MakeUpFor(static_cast<float>(change), now);
         if (recovery && !m_recoveredAt)
             m_recoveredAt = now;
     }
+    m_from = shown;
+    m_start = now;
+    // A gauge that was still going up when it lost something goes on up to the new value, and the other way round.
+    if (static_cast<float>(value) < shown)
+        m_lasts = FallMs;
+    else
+        m_lasts = recovery ? RecoverMs : RiseMs;
     m_value = value;
+}
+
+void GaugeWatch::Lose(int value, float showed, std::uint32_t now)
+{
+    float left = static_cast<float>(value);
+    for (const Loss& loss : m_losses)
+        left += loss.amount * LeftOfALoss(loss.at, now);
+    if (showed > left)
+        m_losses.push_back({.at = now, .amount = showed - left});
 }
 
 void GaugeWatch::MakeUpFor(float amount, std::uint32_t now)

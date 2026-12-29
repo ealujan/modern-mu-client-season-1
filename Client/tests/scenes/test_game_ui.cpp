@@ -775,6 +775,27 @@ TEST(GameUiTest, TheClickOnTheListIsNotTheChatsUnderIt)
     EXPECT_EQ(tested->States().chat.log.buttonsShown, 0);
 }
 
+// A drag of the chat's window that passes over the open list goes on.
+TEST(GameUiTest, ADragOfTheChatGoesOnOverTheList)
+{
+    auto tested = std::make_unique<SteppingUi>();
+    const auto skills = SkillsHiding({});
+    tested->skills = &skills;
+    auto& own = tested->world.OwnCharacter();
+    own.byte6a = 1;
+    own.SetSkillAt(4, 0x11);
+    tested->Ui().skillListOpen = 1;
+    tested->bar.Show(TheListShown(1, {ShownAt(4, 0)}));
+    constexpr std::int32_t X = 310;
+    constexpr std::int32_t Y = 380;
+    tested->world.Hud().chatLogLayout.buttons[0] = {.left = X - 5, .top = Y - 5, .width = 16, .height = 16};
+
+    tested->States().chat.log.buttonsShown = 1;
+    tested->Ui().capture = Client::Ui::ChatLogId;
+    ASSERT_TRUE(tested->Step(X, Y).HasValue());
+    EXPECT_EQ(tested->States().chat.log.buttonsShown, 1) << "the chat's window has the mouse";
+}
+
 // 0x5a08fd..0x5a106e: Ctrl and a digit over a skill of the list give it that key, which leaves the one that had it.
 // With the record already opened by the bar, its access does not close; the digit also chooses the skill (0x59f810).
 TEST(GameUiTest, CtrlAndADigitOverTheListGiveTheSkillThatKey)

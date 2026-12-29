@@ -37,12 +37,12 @@ constexpr float LineLeft = 60.0f;
 constexpr float LineLength = 184.0f;
 constexpr float Near = 0.7f;
 // All that is drawn only while something moves.
-constexpr std::array<std::string_view, 17> MovingArt{
-    "circulo-tramo.png",     "circulo-unido.png",   "circulo-luz.png",       "circulo-aro.png",
-    "circulo-centro.png",    "borde-luz.png",       "linea-rastro-vida.png", "linea-rastro-veneno.png",
-    "linea-rastro-mana.png", "linea-rastro-ag.png", "linea-punta-vida.png",  "linea-punta-mana.png",
-    "linea-punta-ag.png",    "linea-brillo.png",    "linea-reflejo.png",     "linea-latido.png",
-    "linea-halo.png"};
+constexpr std::array<std::string_view, 18> MovingArt{
+    "circulo-tramo.png",     "circulo-unido.png",      "circulo-luz.png",       "circulo-aro.png",
+    "circulo-centro.png",    "borde-luz.png",          "linea-rastro-vida.png", "linea-rastro-veneno.png",
+    "linea-rastro-mana.png", "linea-rastro-ag.png",    "linea-punta-vida.png",  "linea-punta-mana.png",
+    "linea-punta-ag.png",    "linea-punta-veneno.png", "linea-brillo.png",      "linea-reflejo.png",
+    "linea-latido.png",      "linea-halo.png"};
 
 // Where a line ends at `value`.
 float EndAt(int value)
@@ -66,6 +66,12 @@ protected:
         m_view.clock = 9000;
         Lines(Most);
         Draw();
+    }
+
+    void TearDown() override
+    {
+        if (m_documents != nullptr)
+            ExpectNoProblem(m_documents->sink);
     }
 
     void Lines(int value)
@@ -181,6 +187,19 @@ TEST_F(ExampleBarMotionTest, APartJustDoneLightsUpInItsPlace)
     ExpectNothingMoves();
 }
 
+// A low level's monsters: the next part is done before the light of the last one has gone.
+TEST_F(ExampleBarMotionTest, EachPartDoneHasItsOwnLight)
+{
+    for (int part = 4; part < 8; ++part)
+    {
+        SCOPED_TRACE(part);
+        m_view.experiencePhase = part;
+        Pass(200);
+        EXPECT_GT(AlphaOf("circulo-tramo.png"), 0.8f);
+        Pass(300);
+    }
+}
+
 TEST_F(ExampleBarMotionTest, WhatIsLostStaysPaleAndGoes)
 {
     Lines(400);
@@ -274,6 +293,20 @@ TEST_F(ExampleBarMotionTest, PoisonComesSoftlyAndGleams)
 }
 
 // Two beats in the line, in the light around it and in the number, and none of the mana's or the AG's.
+TEST_F(ExampleBarMotionTest, APoisonedLineMovesInGreen)
+{
+    m_view.poisoned = true;
+    Lines(300);
+    Pass(200);
+    EXPECT_EQ(Seen("linea-rastro-veneno.png").size(), 1u);
+    EXPECT_TRUE(Seen("linea-rastro-vida.png").empty());
+    Pass(800);
+    Lines(800);
+    Pass(700);
+    EXPECT_EQ(Seen("linea-punta-veneno.png").size(), 1u);
+    EXPECT_TRUE(Seen("linea-punta-vida.png").empty());
+}
+
 TEST_F(ExampleBarMotionTest, AQuarterOfTheLifeBeats)
 {
     Lines(250);

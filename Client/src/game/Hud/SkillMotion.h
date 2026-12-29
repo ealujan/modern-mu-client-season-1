@@ -52,7 +52,7 @@ struct SkillMotion
     float rise = 0.0f;
     // 0 with its cells one over the other, 1 with each in its place; a little past 1 on the way.
     float spread = 0.0f;
-    // The slot of the one under the mouse, and as the list closes of the one that was; -1 without one.
+    // The slot of the one under the mouse, and of the chosen one as the list closes; -1 without one.
     int pointed = -1;
     // The list closes because a skill was chosen.
     bool chosen = false;

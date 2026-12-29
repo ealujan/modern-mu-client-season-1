@@ -302,6 +302,19 @@ TEST_F(SkillMotionTest, ASkillChosenInTheListWaitsForItToClose)
     ExpectNoList(After(Frame));
 }
 
+TEST_F(SkillMotionTest, TheHerosOwnSkillCanBeChosenToo)
+{
+    Open();
+    m_pointed = 1;
+    static_cast<void>(Look());
+    Choose(1);
+    const SkillMotion start = After(Frame);
+    EXPECT_TRUE(start.chosen);
+    EXPECT_EQ(start.pointed, 1);
+    EXPECT_FLOAT_EQ(start.changeSeconds, -1.0f) << "it is the same one";
+    EXPECT_FLOAT_EQ(After(60).spread, 1.0f);
+}
+
 TEST_F(SkillMotionTest, AKeyWithTheListOpenChangesTheSkillAtOnce)
 {
     Open();

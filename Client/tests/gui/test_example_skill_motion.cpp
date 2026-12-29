@@ -59,16 +59,22 @@ protected:
         Draw();
     }
 
+    void TearDown() override
+    {
+        if (m_documents != nullptr)
+            ExpectNoProblem(m_documents->sink);
+    }
+
     // Each skill's cell of the atlas is its slot.
     [[nodiscard]] static Hud::BarSkill SkillOf(int slot)
     {
         return {.art = std::string(Hud::SkillArt), .cell = slot, .slot = slot};
     }
 
-    void Open()
+    void Open(int skills = Skills)
     {
         m_view.skillListOpen = true;
-        for (int slot = 0; slot < Skills; ++slot)
+        for (int slot = 0; slot < skills; ++slot)
             m_view.skillList.push_back(SkillOf(slot));
     }
 
@@ -181,6 +187,36 @@ TEST_F(ExampleSkillMotionTest, TheListComesOutFromBehindThePanelAsADeck)
         const std::optional<SkinPiece> icon = IconOf(slot, true);
         ASSERT_TRUE(icon.has_value()) << slot;
         EXPECT_TRUE(AreNear(icon->box, IconInTheList(slot), Near)) << testing::PrintToString(icon->box);
+    }
+}
+
+// Every row, and the raven's orders over them: none is seen before it comes out, nor once it is gone.
+TEST_F(ExampleSkillMotionTest, EveryRowComesOutFromBehindThePanel)
+{
+    constexpr int TwoRows = 13;
+    for (const bool chatFieldOpen : {false, true})
+    {
+        SCOPED_TRACE(chatFieldOpen);
+        Open(TwoRows);
+        m_view.chatFieldOpen = chatFieldOpen;
+        m_view.ravenOrders.push_back({.art = std::string(Hud::CommandArt), .cell = 0, .slot = 0x78, .column = 0});
+        Pass(10);
+        EXPECT_EQ(Seen("celda.png").size(), 0u);
+        // The frame is a little taller than a cell.
+        for (const SkinPiece& frame : Seen("lista-marco.png"))
+            EXPECT_GT(frame.seen.top, PanelTop - 1.5f);
+        Pass(400);
+        EXPECT_EQ(Seen("celda.png").size(), 14u);
+
+        m_view.skillListOpen = false;
+        m_view.skillList.clear();
+        m_view.ravenOrders.clear();
+        Pass(230);
+        EXPECT_GT(Seen("celda.png").size(), 0u);
+        for (const SkinPiece& cell : Seen("celda.png"))
+            EXPECT_GT(cell.seen.top, PanelTop - 36.0f) << "it goes down behind the panel";
+        Pass(100);
+        EXPECT_TRUE(Seen("celda.png").empty());
     }
 }
 

@@ -270,7 +270,9 @@ dentro del PNG. Los dos simples, `horizontal-gradient` y `vertical-gradient` (de
 
 **`transform`** mueve, gira y agranda lo que dibuja un elemento, sin volver a acomodar el documento: es lo indicado para
 animar. Vale en el plano (`translate`, `rotate`, `scale`); la perspectiva y los giros en `x` o `y` no se dibujan. La zona
-del juego (`mu-zone`) no se mueve con él, y un `mu-img` con `mode` solo se mueve. En una animación RmlUi calcula los
+del juego (`mu-zone`) no se mueve con él, y un `mu-img` con `mode` sigue un
+`translate` solo: con un giro o una escala se queda en su lugar. Un elemento que recorta (`overflow`, `clip`) deja de
+hacerlo si él o uno de los que lo contienen tiene un `transform`: ponelo en lo de adentro. En una animación RmlUi calcula los
 porcentajes de `translate` una sola vez, al empezar: si el tamaño del elemento cambia, animá `left` en porcentaje.
 
 **Un texto que corre** (la marquesina) avanza con la letra del juego, que mide distinto que la tuya. Por eso el modelo

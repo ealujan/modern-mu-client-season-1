@@ -102,12 +102,6 @@ std::set<std::string> ArtOf(const Gui::GuiHost& host)
     return art;
 }
 
-void ExpectNoProblem(const Tests::RecordingSink& sink)
-{
-    for (std::size_t line = 0; line < sink.lines.size(); ++line)
-        EXPECT_FALSE(IsProblem(sink.levels[line])) << sink.lines[line];
-}
-
 class ExampleBarTest : public Tests::BarSceneTest
 {
 protected:
@@ -293,8 +287,13 @@ Box OnTheScreen(const Render::CanvasTransform& canvas, const Box& box)
 constexpr std::array<Core::PixelSize, 6> ListScreens{
     {Xga, {1280, 720}, {1280, 1024}, {1680, 1050}, FullHd, {2560, 1440}}};
 constexpr std::array<int, 5> ListPercents{75, 100, 125, 150, 200};
-// Few, a row of them, the first of the second and three rows.
-constexpr std::array<std::size_t, 5> ListSizes{1, 6, 12, 13, 25};
+struct ListShape
+{
+    std::size_t skills;
+    bool ravens;
+};
+// Fewer than the raven's orders, half a row, a row, the first of the second one and three rows.
+constexpr std::array<ListShape, 5> ListShapes{{{1, true}, {6, false}, {12, false}, {13, true}, {25, false}}};
 // The world's width with none, one and two windows open, and how far down they reach.
 constexpr std::array<int, 3> WorldWidths{Ui::FullWorldWidth, Ui::OnePanelWorldWidth, Ui::TwoPanelWorldWidth};
 constexpr float WindowsBottom = 433.0f;
@@ -361,6 +360,14 @@ std::vector<Box> DrawnSkillIcons(const Tests::SkinDocuments& documents, const Re
     return icons;
 }
 
+// The four orders of the raven, over the list.
+void GiveTheRavensOrders(Hud::BarView& view)
+{
+    for (int column = 0; column < 4; ++column)
+        view.ravenOrders.push_back(
+            {.art = std::string(Hud::CommandArt), .cell = column, .slot = 0x78 + column, .column = column});
+}
+
 // The skins' three atlases of skill icons.
 std::vector<Data::Textures::Texture> SkillIconArt()
 {
@@ -391,11 +398,13 @@ TEST_F(ExampleBarTest, TheSkillListIsNeverOverAWindow)
             ASSERT_NE(bar, nullptr);
             for (int windows = 0; windows < 3; ++windows)
             {
-                for (const std::size_t skills : ListSizes)
+                for (const auto [skills, ravens] : ListShapes)
                 {
                     SCOPED_TRACE(std::format("{} x {} at {} %, {} windows, {} skills", screen.width, screen.height,
                                              percent, windows, skills));
-                    const Hud::BarView view = WithAListOf(m_view, skills, layout, windows);
+                    Hud::BarView view = WithAListOf(m_view, skills, layout, windows);
+                    if (ravens)
+                        GiveTheRavensOrders(view);
                     documents.list.ClearCommands();
                     bar->Show(Hud::BarLayer::Frente, view, hud);
                     bar->Draw(Hud::BarLayer::Frente, hud, documents.list);

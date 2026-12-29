@@ -191,7 +191,7 @@ Notes:
   world is neither, and a level more while `levelUp` is true does not start it again. They are there to
   start an animation.
 - `lifeValue` jumps from a value to the next; `lifeFill`, of 0 to 1, slides: down in 0.16 seconds, up in
-  0.35, and in 0.6 when the rise is a twentieth of the maximum or more. `lifeShown` is the number that goes
+  0.35, and in 0.6 when the rise is a sixteenth of the maximum or more. `lifeShown` is the number that goes
   with it. `lifeTrail` is `lifeFill` plus what was just lost, which stays 0.4 seconds and falls in 0.55.
   `lifeRecovered` is true for 1.35 seconds from one of those big rises. On entering the world, after a map
   loads and with another maximum the four are settled on the value. The mana's and the AG's do the same.
@@ -207,7 +207,8 @@ Notes:
   skill was chosen in it.
 - `item.left` and `item.top` are the corner of the document's own zone of that skill (`skillList` or
   `ravenOrder`), in the bar's units: a document lays out the zones, where the cells end, and moves its cells
-  to them. `skillPointed` is the `item.slot` of the one under the mouse, or -1. `skillMarkLeft` and
+  to them. `skillPointed` is the `item.slot` of the one under the mouse and, as the list closes, of the
+  chosen one; else -1. `skillMarkLeft` and
   `skillMarkTop`, with `skillMarkShown`, are the corner of the one under the mouse, or of the hero's with
   none, and slide from one to another in 0.1 seconds.
 - `chatFieldOpen` is given with the list open: the chat's field stands over the bar's top.

@@ -2004,3 +2004,10 @@ game/Scenes/GameSceneBubbles.cpp	80	game/Scenes	game/Scenes	high	the heads' docu
 game/Scenes/GameSceneWorldLabels.cpp	82	game/Scenes	game/Scenes	high	scene 5: the documents of the labels over the world opened at Enter, closed at Leave, with their ports for the HUD (over the world Task 4)
 game/Scenes/SceneBubbles.h	43	game/Scenes	game/Scenes	high	the heads' documents in a scene's draw (chat Task 11)
 game/Scenes/GameSceneTooltips.cpp	58	game/Scenes	game/Scenes	high	scene 5: the tooltips' documents opened at Enter, closed at Leave, with their port for the HUD
+game/Hud/Easing.h	35	game/Hud	game/Hud	high	the curves and the clock's progress of the bar's animations
+game/Hud/ExperienceNews.cpp	45	game/Hud	game/Hud	high	what has just happened to the hero's level, out of the bar's successive views
+game/Hud/ExperienceNews.h	45	game/Hud	game/Hud	high	what has just happened to the hero's level, out of the bar's successive views
+game/Hud/GaugeMotion.cpp	118	game/Hud	game/Hud	high	how a gauge of the bar slides and what it lost, out of the bar's successive views
+game/Hud/GaugeMotion.h	70	game/Hud	game/Hud	high	how a gauge of the bar slides and what it lost, out of the bar's successive views
+game/Hud/SkillMotion.cpp	246	game/Hud	game/Hud	high	how the bar's skill and its list move, out of the bar's successive views
+game/Hud/SkillMotion.h	141	game/Hud	game/Hud	high	how the bar's skill and its list move, out of the bar's successive views
