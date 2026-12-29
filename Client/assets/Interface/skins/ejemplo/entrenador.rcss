@@ -1,0 +1,34 @@
+/*
+ * The example skin's pet trainer, its menu and its recovery (entrenador.rml), over the boxes' style (mezcla.rcss): the
+ * game's window, 213 wide at 213, 90, as tall as what it holds.
+ */
+#ventana { left: 213dp; top: 90dp; width: 213dp; height: 132dp; }
+#panel { width: 227dp; height: 146dp; }
+#borde { width: 207dp; height: 126dp; }
+#titulo { width: 168dp; }
+#raya { width: 197dp; }
+.cerrar { left: 186dp; top: 5dp; width: 19dp; height: 19dp; }
+#cruz { left: 191dp; top: 10dp; width: 9dp; height: 9dp; image-color: #a9a291; }
+#cruz.encima { image-color: #f0d38a; }
+#ayuda-cerrar { width: 197dp; }
+
+/* What it says. */
+#dichos { left: 13dp; top: 27dp; width: 187dp; height: 32dp; display: flex; flex-direction: column; justify-content: center; text-align: center; }
+#dichos div { position: static; line-height: 10dp; font-size: 7.6dp; }
+
+/* The buttons: the menu's name in the middle; in the recovery, the pet's name and, under it, what its recovery costs. */
+.fila { left: 13dp; width: 187dp; height: 26dp; }
+.fila-0 { top: 60dp; }
+.fila-1 { top: 90dp; }
+.fila-2 { top: 118dp; height: 10dp; }
+.boton-fondo { width: 187dp; height: 26dp; }
+.encima .boton-fondo { decorator: ninepatch(encima, encima-medio); }
+.apagada .boton-fondo { decorator: ninepatch(apagado, apagado-medio); }
+.textos { left: 5dp; top: 0dp; width: 177dp; height: 26dp; display: flex; flex-direction: column; justify-content: center; text-align: center; }
+.textos div { position: static; }
+.nombre { line-height: 9dp; font-size: 7.8dp; font-weight: bold; }
+.precio { line-height: 7dp; font-size: 6.2dp; color: #f0d38a; }
+.encima .nombre { color: #f0d38a; }
+/* A pet that is not there, and the zen that falls short. */
+.apagada .nombre { color: #a9a291; }
+.precio.falta, .precio.sin { color: #ff705c; }
