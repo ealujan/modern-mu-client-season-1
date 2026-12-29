@@ -1,0 +1,8 @@
+# The game's texts in Spanish, as assets/Interface/lang has them: test_skin_files embeds this folder.
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgctxt "text:385"
+msgid "Options"
+msgstr "Opciones"

@@ -6,9 +6,9 @@
 
 #include <cstddef>
 #include <cstdint>
-#include <filesystem>
 #include <functional>
 #include <memory>
+#include <optional>
 #include <span>
 #include <string>
 #include <string_view>
@@ -26,9 +26,14 @@ namespace Client::I18n
 class ENGINE_API Catalog
 {
 public:
-    // The file is UTF-8, with or without a BOM, with LF or CRLF. The error names it. An entry that the parser cannot
-    // read, or whose translation does not keep its msgid's placeholders, is left out and logged.
-    [[nodiscard]] static Core::Expected<Catalog, std::string> Load(const std::filesystem::path& poFile, Core::Log& log);
+    // `contents` are a file's: UTF-8, with or without a BOM, with LF or CRLF. `name` is the file's in the error and in
+    // the log. An entry that the parser cannot read, or whose translation does not keep its msgid's placeholders, is
+    // left out and logged.
+    [[nodiscard]] static Core::Expected<Catalog, std::string> Read(std::string_view contents, std::string_view name,
+                                                                   Core::Log& log);
+
+    // None when there is no translation, or it is empty.
+    [[nodiscard]] std::optional<std::string_view> TranslationOf(std::string_view context, std::string_view id) const;
 
     // `id` when there is no translation. The view is into the catalog or into `id`: it lives as long as both.
     [[nodiscard]] std::string_view Translate(std::string_view context, std::string_view id) const;

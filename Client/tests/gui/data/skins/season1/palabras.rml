@@ -1,0 +1,23 @@
+<rml>
+<head>
+    <style>
+        body {
+            width: 640dp;
+            height: 480dp;
+        }
+        mu-text {
+            display: block;
+        }
+    </style>
+</head>
+<!-- The words of the documents (test_gui_words): one of the skin's, a sentence with arguments, one no catalog has, one
+     with an apostrophe, one of season1's alone, and a text of the game's that reads as a word. -->
+<body data-model="palabras">
+    <mu-text data-attr-text="tr('Options')"/>
+    <mu-text data-attr-text="tr('Back to {0} in {1} s.', modo, segundos)"/>
+    <mu-text data-attr-text="tr('Nowhere')"/>
+    <mu-text data-attr-text="tr('Don\'t show')"/>
+    <mu-text data-attr-text="tr('Close')"/>
+    <mu-text data-attr-text="dicho"/>
+</body>
+</rml>

@@ -1,12 +1,9 @@
 #include "I18n/Catalog.h"
 
-#include "Core/ErrorText.h"
 #include "Core/Expected.h"
 #include "Core/ILogSink.h"
 #include "Core/Log.h"
-#include "Core/PathText.h"
 #include "Core/Utf8.h"
-#include "Data/DataFile.h"
 #include "tinygettext/dictionary.hpp"
 #include "tinygettext/log.hpp"
 #include "tinygettext/plural_forms.hpp"
@@ -14,7 +11,7 @@
 
 #include <cstddef>
 #include <cstdint>
-#include <filesystem>
+#include <format>
 #include <map>
 #include <memory>
 #include <optional>
@@ -29,8 +26,6 @@ namespace Client::I18n
 {
 namespace
 {
-constexpr std::uintmax_t MaxFileBytes = 8 * 1024 * 1024;
-
 // tinygettext reports through process-wide function pointers that take no context: this hands its messages to the
 // Log of the load that is running on this thread.
 thread_local Core::Log* t_parserLog = nullptr;
@@ -98,8 +93,9 @@ std::size_t SkipAny(std::string_view text, std::size_t at, std::string_view any)
 }
 
 // What printf takes from its arguments for the conversion that starts `text` with '%': the '*'s, the length and the
-// letter, without flags, widths and precisions, which a translation may change. The space flag is not read as one:
-// "10% off" is not a conversion. "%%" is itself, and any other '%' is "%?". `length` gets the characters read.
+// letter, without flags, widths and precisions, which a translation may change. The space flag is read before `d` and
+// `s` alone, as the original's texts have it: "10% off" is not a conversion. "%%" is itself, and any other '%' is "%?".
+// `length` gets the characters read.
 std::string Conversion(std::string_view text, std::size_t& length)
 {
     constexpr std::string_view Digits = "0123456789";
@@ -108,6 +104,11 @@ std::string Conversion(std::string_view text, std::size_t& length)
     {
         length = 2;
         return "%%";
+    }
+    if (text.starts_with("% d") || text.starts_with("% s"))
+    {
+        length = 3;
+        return {'%', text[2]};
     }
 
     std::string taken = "%";
@@ -194,38 +195,32 @@ bool KeepsPlaceholders(std::string_view id, const std::string* plural, const std
     return true;
 }
 
-Core::Expected<std::string, std::string> ReadUtf8File(const std::filesystem::path& file)
+// The first byte that is not UTF-8.
+std::optional<std::size_t> FirstBadByte(std::string_view text)
 {
-    const auto bytes = Data::ReadDataFile(file, MaxFileBytes);
-    if (!bytes.HasValue())
-    {
-        return Core::Unexpected(Core::PathText(file) + ": no se puede leer: " + Core::ErrorText(bytes.Error()));
-    }
-    std::string text(bytes.Value().begin(), bytes.Value().end());
     std::size_t offset = 0;
     while (offset < text.size())
     {
         if (!Core::ReadUtf8CodePoint(text, offset).has_value())
         {
-            return Core::Unexpected(Core::PathText(file) + ": no está en UTF-8 (byte " + std::to_string(offset) + ")");
+            return offset;
         }
     }
-    return text;
+    return std::nullopt;
 }
 } // namespace
 
-Core::Expected<Catalog, std::string> Catalog::Load(const std::filesystem::path& poFile, Core::Log& log)
+Core::Expected<Catalog, std::string> Catalog::Read(std::string_view contents, std::string_view name, Core::Log& log)
 {
-    Core::Expected<std::string, std::string> text = ReadUtf8File(poFile);
-    if (!text.HasValue())
+    if (const std::optional<std::size_t> bad = FirstBadByte(contents))
     {
-        return Core::Unexpected(std::string(text.Error()));
+        return Core::Unexpected(std::format("{}: no está en UTF-8 (byte {})", name, *bad));
     }
     tinygettext::Dictionary dictionary;
     {
         const ParserMessages messages(log);
-        std::istringstream stream(std::move(text).Value());
-        tinygettext::POParser::parse(Core::PathText(poFile), stream, dictionary, false);
+        std::istringstream stream{std::string(contents)};
+        tinygettext::POParser::parse(std::string(name), stream, dictionary, false);
     }
 
     std::map<std::pair<std::string, std::string>, std::string> plurals;
@@ -240,8 +235,7 @@ Core::Expected<Catalog, std::string> Catalog::Load(const std::filesystem::path& 
         const auto plural = plurals.find({context, id});
         if (!KeepsPlaceholders(id, plural == plurals.end() ? nullptr : &plural->second, forms))
         {
-            log.Warning("{}: la traducción de \"{}\" no tiene sus mismos marcadores y no se usa",
-                        Core::PathText(poFile), id);
+            log.Warning("{}: la traducción de \"{}\" no tiene sus mismos marcadores y no se usa", name, id);
             return;
         }
         catalog.m_entries[context].emplace(id, forms);
@@ -266,14 +260,19 @@ const std::vector<std::string>* Catalog::Find(std::string_view context, std::str
     return entry == entries->second.end() ? nullptr : &entry->second;
 }
 
-std::string_view Catalog::Translate(std::string_view context, std::string_view id) const
+std::optional<std::string_view> Catalog::TranslationOf(std::string_view context, std::string_view id) const
 {
     const std::vector<std::string>* forms = Find(context, id);
     if (forms == nullptr || forms->empty() || forms->front().empty())
     {
-        return id;
+        return std::nullopt;
     }
     return forms->front();
+}
+
+std::string_view Catalog::Translate(std::string_view context, std::string_view id) const
+{
+    return TranslationOf(context, id).value_or(id);
 }
 
 std::string_view Catalog::TranslatePlural(std::string_view context, std::string_view singular, std::string_view plural,
