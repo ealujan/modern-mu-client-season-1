@@ -169,6 +169,8 @@ void EachFrenteField(BarView& shown, const BarView& view, const SkillRecords& li
     visit("skillListWidth", shown.skillListWidth, view.skillListWidth);
     visit("skillList", list, view.skillList);
     visit("ravenOrders", ravens, view.ravenOrders);
+    visit("chatLeft", shown.chatLeft, view.chatLeft);
+    visit("chatRight", shown.chatRight, view.chatRight);
     visit("cellX", shown.cellX, view.cellX);
     visit("cellY", shown.cellY, view.cellY);
     visit("lifeNumber", shown.lifeNumber, view.lifeNumber);

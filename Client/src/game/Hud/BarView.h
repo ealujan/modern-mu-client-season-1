@@ -94,6 +94,10 @@ struct BarView
     int skillListWidth = 0;
     std::vector<BarSkill> skillList;
     std::vector<BarSkill> ravenOrders;
+    // Where the chat's window starts and ends across, in the bar's units: on a 4:3 screen its own, further left the
+    // wider the screen.
+    int chatLeft = 186;
+    int chatRight = 454;
     int cellX = 0;
     int cellY = 0;
     int lifeNumber = 0;

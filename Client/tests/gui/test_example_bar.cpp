@@ -9,11 +9,14 @@
 #include "Core/PixelSize.h"
 #include "Data/Textures/Sampling.h"
 #include "Data/Textures/Texture.h"
+#include "Gui/GuiBox.h"
 #include "Gui/GuiHost.h"
 #include "Gui/SkinFiles.h"
 #include "Hud/BarView.h"
+#include "Hud/GameHud.h"
 #include "Render/CanvasTransform.h"
 #include "Render/GuiDrawList.h"
+#include "Render/ScreenLayout.h"
 #include "support/BarScenes.h"
 #include "support/BarZoneWalk.h"
 #include "support/ExampleBarZones.h"
@@ -173,7 +176,8 @@ TEST_F(ExampleBarTest, TheBarIsInTwoDocuments)
     ExpectNoProblem(documents.sink);
 }
 
-TEST_F(ExampleBarTest, TheOtherWindowsAreSeason1s)
+// Each window is of one skin whole: the example's where it has its document, season1's where not.
+TEST_F(ExampleBarTest, AWindowIsTheExamplesOrSeason1s)
 {
     Tests::RecordingSink sink;
     Core::Log log{sink, Core::LogLevel::Debug};
@@ -202,8 +206,14 @@ TEST_F(ExampleBarTest, TheOtherWindowsAreSeason1s)
     for (const Gui::GuiWindowFiles& window : host.Value()->OpenFiles())
     {
         EXPECT_FALSE(window.fellBack);
+        ASSERT_FALSE(window.skinFiles.empty());
+        const std::filesystem::path document = window.skinFiles.front();
+        const bool isTheExamples = std::filesystem::exists(ExampleRoot() / document.filename());
+        const std::string folder = std::format("skins/{}/", isTheExamples ? Example : Gui::Season1Skin);
+        EXPECT_TRUE(document.generic_string().starts_with(folder)) << document;
         EXPECT_TRUE(std::ranges::all_of(window.skinFiles,
-                                        [](const std::string& file) { return file.starts_with("skins/season1/"); }));
+                                        [&folder](const std::string& file) { return file.starts_with(folder); }))
+            << document;
     }
     ExpectNoProblem(sink);
 }
@@ -260,20 +270,52 @@ TEST_F(ExampleBarTest, TheExampleKeepsThePortedPiecesPlaces)
     }
 }
 
-// The list and the raven's orders are seen at once with the chat's window, whose last column is 350, and with the
-// inventory beside them at 1920 x 1080, which starts at 586 of the bar's units; and no cell is over another.
+// A box of `canvas` in the screen's pixels.
+Box OnTheScreen(const Render::CanvasTransform& canvas, const Box& box)
+{
+    return {canvas.X(box.left), canvas.Y(box.top), canvas.X(box.right), canvas.Y(box.bottom)};
+}
+
+// The list and the raven's orders are seen at once with the chat's window and with the inventory, each on its own
+// canvas: no cell is over either, with the chat at its tallest (30 lines, F4), nor over another, nor out of the screen.
 TEST_F(ExampleBarTest, TheSkillListIsClearOfTheChatAndOfTheInventory)
 {
-    constexpr Box Free{350.0f, 0.0f, 586.0f, BandY};
-    std::vector<Box> cells;
-    for (const OriginalBarZone& zone : m_zones)
+    constexpr Box TallestChat{186.0f, 10.0f, 454.0f, 420.0f};
+    constexpr Box Inventory{450.0f, 0.0f, 640.0f, 433.0f};
+    constexpr std::array<Core::PixelSize, 6> Screens{
+        {Xga, {1280, 720}, {1280, 1024}, {1680, 1050}, FullHd, {2560, 1440}}};
+    for (const Core::PixelSize screen : Screens)
     {
-        if (zone.name == "skillList" || zone.name == "ravenOrder")
-            cells.push_back({static_cast<float>(zone.left), static_cast<float>(zone.top),
-                             static_cast<float>(zone.right), static_cast<float>(zone.bottom)});
+        for (const int percent : {75, 100, 125, 150, 200})
+        {
+            SCOPED_TRACE(std::format("{} x {} at {} %", screen.width, screen.height, percent));
+            const Tests::ScopedInterfaceScale scaled(percent);
+            const Render::ScreenLayout layout = Render::ScreenLayout::For(screen);
+            const Render::CanvasTransform hud = layout.Transform(Render::Canvas::Hud);
+            const Box chat = OnTheScreen(layout.Transform(Render::Canvas::Left), TallestChat);
+            const Box inventory = OnTheScreen(layout.Transform(Render::Canvas::Right), Inventory);
+            Hud::BarView view = m_view;
+            Hud::PlaceTheChatsEdges(view, layout, {});
+            Tests::SkinDocuments documents = ExampleDocuments(screen);
+            const auto windows = documents.OpenWindows<BarWindows>();
+            ASSERT_NE(windows, nullptr);
+            windows->Show(Hud::BarLayer::Frente, view, hud);
+            std::vector<Box> cells;
+            const auto take = [&](std::string_view zone, int index)
+            {
+                const std::optional<Gui::GuiBox> box = windows->ZoneBox(zone, index);
+                ASSERT_TRUE(box.has_value()) << zone << index;
+                cells.push_back(OnTheScreen(hud, {box->left, box->top, box->right, box->bottom}));
+                EXPECT_FALSE(Overlap(cells.back(), chat)) << zone << index;
+                EXPECT_FALSE(Overlap(cells.back(), inventory)) << zone << index;
+            };
+            for (const Hud::BarSkill& skill : view.skillList)
+                take(Hud::BarZone::SkillList, skill.slot);
+            for (const Hud::BarSkill& order : view.ravenOrders)
+                take(Hud::BarZone::RavenOrder, order.column);
+            ExpectApartInside(cells, {0.0f, 0.0f, static_cast<float>(screen.width), hud.Y(BandY)});
+        }
     }
-    EXPECT_EQ(cells.size(), m_view.skillList.size() + m_view.ravenOrders.size());
-    ExpectApartInside(cells, Free);
 }
 
 // The textures of the commands in `list`, told apart: the skin's PNGs, pages RmlUi generated (its letters) and the
@@ -431,6 +473,7 @@ Hud::BarView WithThreeSkills(Hud::BarView view, std::string_view art, int cell, 
     view.skill = skill;
     view.skillListOpen = true;
     view.skillListWidth = 1;
+    view.chatRight = 350;
     view.skillList = {skill};
     skill.column = 2;
     view.ravenOrders = {skill};

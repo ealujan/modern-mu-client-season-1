@@ -670,6 +670,8 @@ void ExpectTheBusySkills(const BarView& view)
     EXPECT_EQ(view.skill.number, 4);
     EXPECT_TRUE(view.skillListOpen);
     EXPECT_EQ(view.skillListWidth, 20);
+    EXPECT_EQ(view.chatLeft, 186);
+    EXPECT_EQ(view.chatRight, 454);
     ASSERT_EQ(view.skillList.size(), 25u);
     ExpectTheSkill(view.skillList[0], "skill", 0, 0);
     ExpectThePlace(view.skillList[0], 0, 0);

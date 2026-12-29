@@ -1057,7 +1057,7 @@ TEST_F(OptionsPanelTest, ContractsFileListsTheModels)
     ASSERT_TRUE(damage.HasValue()) << damage.Error();
     const std::array<ModelContract, 58> models{{{m_model, OptionsActions},
                                                 {keepModel, KeepScreenActions},
-                                                {bar.Model(), {}},
+                                                {bar.Model(), {}, {}, BarContractNotes},
                                                 {inventory.Model(), {}, {}, InventoryContractNotes},
                                                 {gridNumbers.Model(), {}},
                                                 {shop.Model(), {}, {}, NpcShopContractNotes},
