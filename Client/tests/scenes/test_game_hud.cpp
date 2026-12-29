@@ -1131,7 +1131,7 @@ TEST_F(GameHudTest, TheWarningsEdgeIsKnownWithTheTradeOpen)
         world.Panels().trade = one.trade;
         world.Panels().party = one.partyWindow;
         world.Hud().partyCount = one.partyCount;
-        for (Client::Kernel::PartySlot& slot : world.Party().slots)
+        for (auto& slot : world.Party().slots)
             slot.actorIndex = Client::Kernel::PartyMemberNotInView;
 
         const auto drawn = Hud();
