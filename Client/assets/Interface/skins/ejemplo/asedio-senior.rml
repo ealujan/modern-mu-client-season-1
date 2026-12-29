@@ -1,0 +1,127 @@
+<rml>
+<head>
+    <link type="text/rcss" href="objetos.rcss"/>
+    <link type="text/rcss" href="castillo.rcss"/>
+    <link type="text/template" href="boton-ventana.rml"/>
+</head>
+<body data-model="castillo">
+<!-- The castle lord's window, by its `page`: the gates, the guardian statues, the taxes and the lord's shop, which opens
+     beside the inventory. A line of the game's is found by its `slot`. -->
+<div id="ventana" data-class-al-lado="page == 'mezcla'">
+    <div class="zona" mu-zone="ventana"></div>
+    <div id="panel"></div>
+    <div class="letra" id="titulo">{{title}}</div>
+    <div id="cerrar" mu-zone="cerrar"><img data-class-encima="closeHelpShown" src="cerrar.png"/></div>
+    <img id="raya" src="raya.png"/>
+    <div class="pestanas" id="senior-pestanas">
+        <div class="zona-pestana" row="0" mu-zone="solapa" mu-zone-index="0"></div><div class="zona-pestana" row="0" mu-zone="solapa-clic" mu-zone-index="0"></div>
+        <div class="zona-pestana" row="1" mu-zone="solapa" mu-zone-index="1"></div><div class="zona-pestana" row="1" mu-zone="solapa-clic" mu-zone-index="1"></div>
+        <div class="zona-pestana" row="2" mu-zone="solapa" mu-zone-index="2"></div><div class="zona-pestana" row="2" mu-zone="solapa-clic" mu-zone-index="2"></div>
+        <div class="zona-pestana" row="3" mu-zone="solapa" mu-zone-index="3"></div><div class="zona-pestana" row="3" mu-zone="solapa-clic" mu-zone-index="3"></div>
+        <div data-for="tab : tabs"><div class="pestana" data-attr-row="it_index" data-attr-kind="tab.kind" data-attr-open="tab.open"><div><p>{{tab.text}}</p></div><img data-if="tab.open == 'elegida'" src="pestana-raya.png"/></div></div>
+    </div>
+    <div class="renglones subtitulo" data-if="page == 'puertas' || page == 'estatuas' || page == 'impuestos'"><p>{{lines.size > 0 ? lines[0].text : ''}}</p></div>
+    <!-- The plan of the castle with its gates or its statues: each with its life, and lit the chosen one. -->
+    <div data-if="page == 'puertas' || page == 'estatuas'">
+        <div id="plano-pozo"></div>
+        <mu-img id="plano" src="Data/Interface/senatusmap.jpg" mode="opaque" uv="0 0 0.625 0.64453125"/>
+        <div id="zona-plano" mu-zone="plano-clic"></div>
+        <div data-for="npc : npcs">
+            <div class="obra" data-class-puerta="page == 'puertas'" data-class-estatua="page == 'estatuas'" data-attr-row="it_index"
+                 data-attr-mu-zone="page == 'puertas' ? 'puerta' : 'estatua'" data-attr-mu-zone-index="it_index">
+                <div class="obra-placa" data-if="npc.shown" data-attr-chosen="npc.chosen" data-class-caida="!npc.alive"><img data-if="npc.statue != 'si'" src="castillo-puerta.png"/><img data-if="npc.statue == 'si'" src="castillo-estatua.png"/></div>
+                <div class="obra-vida" data-if="npc.shown && npc.alive"><div data-style-width="(npc.full > 0 ? npc.life / npc.full * 100 : 0) + '%'"></div></div>
+                <div class="zona-obra" data-attr-mu-zone="page == 'puertas' ? 'puerta-clic' : 'estatua-clic'" data-attr-mu-zone-index="it_index"></div>
+            </div>
+        </div>
+        <!-- The chosen one. The game does not say that it is down, but offers it: the word is the skin's. -->
+        <div id="obra-datos">
+            <div data-for="line : lines"><p data-if="line.slot == 'vida' || line.slot == 'defensa' || line.slot == 'recuperacion'">{{line.text}}</p></div>
+            <p class="caida" data-if="dead">Destruida</p>
+        </div>
+    </div>
+    <!-- Its improvements: what each adds, the steps it has of the three, and the button. -->
+    <div data-if="(page == 'puertas' || page == 'estatuas') && !dead">
+        <div class="corte" id="mejora-corte"></div>
+        <div data-for="line : lines">
+            <div class="renglones" id="mejora-titulo" data-if="line.slot == 'mejora'"><p>{{line.text}}</p></div>
+            <div class="renglones mejora en-vida" data-if="line.slot == 'mejora-vida'"><p>{{line.text}}</p></div>
+            <div class="renglones mejora en-defensa" data-if="line.slot == 'mejora-defensa'"><p>{{line.text}}</p></div>
+            <div class="renglones mejora en-recuperacion" data-if="line.slot == 'mejora-recuperacion'"><p>{{line.text}}</p></div>
+        </div>
+        <div data-for="npc : npcs">
+            <div data-if="npc.chosen == 'si'">
+                <div class="niveles en-vida"><div class="nivel" data-class-lleno="npc.full > 6"></div><div class="nivel segundo" data-class-lleno="npc.full > 12"></div><div class="nivel tercero" data-class-lleno="npc.full > 18"></div></div>
+                <div class="niveles en-defensa"><div class="nivel" data-class-lleno="npc.defense > 6"></div><div class="nivel segundo" data-class-lleno="npc.defense > 12"></div><div class="nivel tercero" data-class-lleno="npc.defense > 18"></div></div>
+                <div class="niveles en-recuperacion" data-if="page == 'estatuas'"><div class="nivel" data-class-lleno="npc.recovery > 6"></div><div class="nivel segundo" data-class-lleno="npc.recovery > 12"></div><div class="nivel tercero" data-class-lleno="npc.recovery > 18"></div></div>
+            </div>
+        </div>
+    </div>
+    <div class="accion" id="reparar" mu-zone="boton" mu-zone-index="1" data-if="page == 'puertas' || page == 'estatuas'">
+        <div data-alias-button="actButton"><template src="boton-ventana"/></div>
+    </div>
+    <div class="accion mejorar en-vida" mu-zone="boton" mu-zone-index="2" data-if="page == 'puertas' || page == 'estatuas'">
+        <div data-alias-button="lifeButton"><template src="boton-ventana"/></div>
+    </div>
+    <div class="accion mejorar en-defensa" mu-zone="boton" mu-zone-index="3" data-if="page == 'puertas' || page == 'estatuas'">
+        <div data-alias-button="defenseButton"><template src="boton-ventana"/></div>
+    </div>
+    <div class="accion mejorar en-recuperacion" mu-zone="boton" mu-zone-index="4" data-if="page == 'puertas' || page == 'estatuas'">
+        <div data-alias-button="recoveryButton"><template src="boton-ventana"/></div>
+    </div>
+    <!-- The taxes: what is charged today and, between brackets, what would be; who charges it, the rules and the money. -->
+    <div data-if="page == 'impuestos'">
+        <div class="tasa caos"><div class="renglones tasa-texto"><p>{{lines.size > 1 ? lines[1].text : ''}}</p></div></div>
+        <div class="tasa tienda"><div class="renglones tasa-texto"><p>{{lines.size > 2 ? lines[2].text : ''}}</p></div></div>
+        <div class="tasa-flechas caos">
+            <div class="flecha sube" mu-zone="flecha" mu-zone-index="0" data-attr-kind="arrow0"><img src="castillo-mas.png"/></div>
+            <div class="flecha baja" mu-zone="flecha" mu-zone-index="1" data-attr-kind="arrow1"><img src="castillo-menos.png"/></div>
+        </div>
+        <div class="tasa-flechas tienda">
+            <div class="flecha sube" mu-zone="flecha" mu-zone-index="2" data-attr-kind="arrow2"><img src="castillo-mas.png"/></div>
+            <div class="flecha baja" mu-zone="flecha" mu-zone-index="3" data-attr-kind="arrow3"><img src="castillo-menos.png"/></div>
+        </div>
+        <div class="flujo" id="tasas-notas"><p class="chico">{{lines.size > 5 ? lines[3].text + ' ' + lines[4].text + ' ' + lines[5].text : ''}}</p></div>
+        <!-- The game gives the rules in six lines and the use of the money in three: what is read in one go is one
+             paragraph. -->
+        <div class="flujo" id="tasas-reglas">
+            <p class="chico regla">{{lines.size > 6 ? lines[6].text : ''}}</p>
+            <p class="chico">{{lines.size > 11 ? lines[7].text + ' ' + lines[8].text + ' ' + lines[9].text + ' ' + lines[10].text + ' ' + lines[11].text : ''}}</p>
+        </div>
+        <div class="corte" id="dinero-corte"></div>
+        <img id="dinero-moneda" src="inventario-moneda.png"/>
+        <div class="renglones" id="dinero"><p>{{lines.size > 12 ? lines[12].text : ''}}</p></div>
+        <div class="flujo" id="dinero-notas"><p class="chico">{{lines.size > 15 ? lines[13].text + ' ' + lines[14].text + ' ' + lines[15].text : ''}}</p></div>
+    </div>
+    <div class="accion" id="aplicar" mu-zone="boton" mu-zone-index="5" data-if="page == 'impuestos'">
+        <div data-alias-button="applyButton"><template src="boton-ventana"/></div>
+    </div>
+    <div class="accion" id="retirar" mu-zone="boton" mu-zone-index="6" data-if="page == 'impuestos'">
+        <div data-alias-button="moneyButton"><template src="boton-ventana"/></div>
+    </div>
+    <!-- The lord's shop, 8 x 4 cells of 20: the game stands the items over it. -->
+    <div data-if="page == 'mezcla'">
+        <div class="flujo" id="mezcla-notas"><div data-for="line : lines"><p data-if="(line.slot == 'nota-1' || line.slot == 'nota-2' || line.slot == 'nota-3') && line.text != ''">{{line.text}}</p></div></div>
+        <div class="pozo" id="bolsa"></div>
+        <div id="grilla" mu-zone="grilla"></div>
+        <div id="celdas">
+            <div class="lugar" data-for="item : cells"><div class="celda" data-attr-kind="item.filled || item.mark != 'gris' ? item.mark : 'normal'"></div></div>
+        </div>
+        <div class="grilla-fin" id="grilla-fin"></div>
+        <div class="flujo" id="mezcla-avisos">
+            <div data-for="line : lines"><p class="destacado" data-if="line.slot == 'aviso-1'">{{line.text}}</p></div>
+            <p>{{lines.size > 8 ? lines[4].text + ' ' + lines[5].text + ' ' + lines[6].text + ' ' + lines[7].text + ' ' + lines[8].text : ''}}</p>
+        </div>
+    </div>
+    <div class="accion principal al-pie" mu-zone="boton" mu-zone-index="7" data-if="page == 'mezcla'">
+        <div data-for="item : craftButton"><div class="luz" data-attr-kind="item.kind" data-attr-over="item.over"></div></div>
+        <div data-alias-button="craftButton"><template src="boton-ventana"/></div>
+    </div>
+    <!-- The shop is only for the lord. -->
+    <img class="emblema" data-if="page == 'sin-permiso'" src="castillo-emblema.png"/>
+    <div class="consejo" data-if="page == 'sin-permiso'"><p class="destacado">{{lines.size > 0 ? lines[0].text : ''}}</p></div>
+    <div id="borde"></div>
+    <div class="ayuda al-final" id="ayuda-cerrar" data-if="closeHelpShown"><div>{{closeHelpText}}</div></div>
+</div>
+</body>
+</rml>
