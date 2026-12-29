@@ -46,8 +46,8 @@ div, img, mu-img, mu-dots {
    filled and has a light around. */
 .boton { decorator: ninepatch(boton, boton-medio); }
 .boton.encima, .boton[kind="encima"] { decorator: ninepatch(encima, encima-medio); }
-.boton.apagado { decorator: ninepatch(apagado, apagado-medio); }
 .boton.apretado { decorator: ninepatch(apretado, apretado-medio); }
+.boton.apagado { decorator: ninepatch(apagado, apagado-medio); }
 .nombre {
     left: 3dp;
     top: 0dp;
