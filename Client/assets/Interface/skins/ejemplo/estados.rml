@@ -2,9 +2,9 @@
 <head>
     <link type="text/rcss" href="avisos-heroe.rcss"/>
 </head>
-<!-- The status icons, every 25 from 180 on the screen's first row, each in a thin frame. The icons are the game's own: 32
-     x 35 texels of its atlas of 8 columns (a row is 36 tall). The zone `icon` is where the mouse is asked. The items
-     read `icon` one element below their data-for. -->
+<!-- The status icons, every 25 from 180 on the screen's first row, each in a thin frame. The icons are the game's own:
+     32 x 35 texels of its atlas of 8 columns (a row is 36 tall). The zone `icon` is where the mouse is asked. The
+     items read `icon` one element below their data-for. -->
 <body data-model="heroNotices">
 <div data-for="icon : icons">
     <div class="estado" data-style-left="icon.left + 'dp'">
