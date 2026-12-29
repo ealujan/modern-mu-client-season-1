@@ -4,6 +4,7 @@
 #include "Data/Textures/Texture.h"
 #include "Kernel/WindowLayouts.h"
 #include "Render/CanvasTransform.h"
+#include "Render/TextureSlot.h"
 #include "gui/support/ExampleArt.h"
 #include "gui/support/ExampleSkin.h"
 #include "support/GuiPieces.h"
@@ -21,6 +22,7 @@
 #include <iterator>
 #include <optional>
 #include <span>
+#include <string_view>
 #include <utility>
 #include <vector>
 
@@ -62,31 +64,44 @@ struct DrawnWindow
     std::vector<DrawnPiece> flats;
 };
 
-// What `documents`' list has. A piece with a texture is `art`'s, one of `gameSlots` (the game's own paintings) or a
-// text.
-inline DrawnWindow ReadTheList(Tests::SkinDocuments& documents, const Render::CanvasTransform& canvas, glm::vec2 corner,
-                               std::span<const Data::Textures::Texture> art, std::uint16_t firstGameSlot = 0,
-                               std::uint16_t endOfGameSlots = 0)
+// What `pieces` have, drawn on a screen of `screen` with the textures that `textureOf` gives. A piece with a texture is
+// `art`'s, one of the slots from `firstGameSlot` (the game's own paintings) or a text.
+template <typename TextureOf>
+DrawnWindow ReadThePieces(std::span<const Tests::GuiPiece> pieces, const TextureOf& textureOf,
+                          const Render::CanvasTransform& canvas, Core::PixelSize screen, glm::vec2 corner,
+                          std::span<const Data::Textures::Texture> art, std::uint16_t firstGameSlot = 0,
+                          std::uint16_t endOfGameSlots = 0)
 {
     DrawnWindow window;
-    for (const Tests::GuiPiece& drawn : Tests::PiecesOf(documents.list))
+    for (const Tests::GuiPiece& drawn : pieces)
     {
         if (drawn.vertices.empty())
             continue;
-        DrawnPiece piece = PieceOn(drawn, canvas, documents.screenOf, corner);
+        DrawnPiece piece = PieceOn(drawn, canvas, screen, corner);
         if (!drawn.command.texture.has_value())
         {
             window.flats.push_back(std::move(piece));
             continue;
         }
         const std::uint16_t slot = drawn.command.texture->value;
-        const auto texture = documents.store.Find(*drawn.command.texture);
+        const auto texture = textureOf(*drawn.command.texture);
         const bool isArt =
             (slot >= firstGameSlot && slot < endOfGameSlots) || !texture.has_value() || IsOneOf(art, texture->texture);
         piece.kind = isArt ? PieceKind::Art : PieceKind::Letters;
         (isArt ? window.art : window.texts).push_back(std::move(piece));
     }
     return window;
+}
+
+// What `documents`' list has.
+inline DrawnWindow ReadTheList(Tests::SkinDocuments& documents, const Render::CanvasTransform& canvas, glm::vec2 corner,
+                               std::span<const Data::Textures::Texture> art, std::uint16_t firstGameSlot = 0,
+                               std::uint16_t endOfGameSlots = 0)
+{
+    const std::vector<Tests::GuiPiece> pieces = Tests::PiecesOf(documents.list);
+    return ReadThePieces(
+        pieces, [&documents](Render::TextureSlot slot) { return documents.store.Find(slot); }, canvas,
+        documents.screenOf, corner, art, firstGameSlot, endOfGameSlots);
 }
 
 // The art drawn with its middle on `zone`'s, the last, which covers the others.
@@ -151,4 +166,36 @@ inline void ExpectWholeTexts(const DrawnWindow& drawn, const DrawnWindow& whole,
         EXPECT_NEAR(drawn.texts[text].seen.left, whole.texts[text].box.left, HalfAPixel);
     }
 }
+
+// The smallest art of `drawn` that has the middle of `text`: the button, the field or the panel it is written on.
+inline const DrawnPiece* ArtUnder(const DrawnWindow& drawn, const DrawnPiece& text)
+{
+    const glm::vec2 middle = MiddleOf(text.box);
+    const DrawnPiece* under = nullptr;
+    for (const DrawnPiece& art : drawn.art)
+    {
+        const bool holds = middle.x >= art.box.left && middle.x <= art.box.right && middle.y >= art.box.top &&
+                           middle.y <= art.box.bottom;
+        const float size = art.box.Width() * art.box.Height();
+        if (holds && (under == nullptr || size < under->box.Width() * under->box.Height()))
+            under = &art;
+    }
+    return under;
+}
+
+// No text of `drawn` is cut, nor leaves the button, the field or the panel that it is written on.
+inline void ExpectTextsInTheirBoxes(const DrawnWindow& drawn)
+{
+    for (const DrawnPiece& text : drawn.texts)
+    {
+        SCOPED_TRACE(::testing::PrintToString(text.box));
+        EXPECT_TRUE(AreNear(text.seen, text.box, HalfAPixel)) << "seen " << ::testing::PrintToString(text.seen);
+        const DrawnPiece* const under = ArtUnder(drawn, text);
+        ASSERT_NE(under, nullptr);
+        EXPECT_TRUE(IsInside(text.box, under->box, HalfAPixel)) << "in " << ::testing::PrintToString(under->box);
+    }
+}
+
+// A rule for a skin's sheet that makes its texts 40 % longer: a letter is about half as wide as it is high.
+inline constexpr std::string_view LongerTexts = "body { letter-spacing: 0.2em; }";
 } // namespace Client::GameGui

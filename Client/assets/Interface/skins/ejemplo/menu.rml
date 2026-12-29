@@ -1,0 +1,27 @@
+<rml>
+<head>
+    <link type="text/rcss" href="portada.rcss"/>
+</head>
+<!-- The Esc window over the login and the selection: its buttons one under another, as many as the game has now, in the
+     middle of the box that its model gives. The screen behind it goes dark. -->
+<body data-model="menu">
+<mu-img shape="ui-image screen" canvas="stretch" mode="alpha" tint="0 0 0 0.55" style="left: 0dp; top: 0dp; width: 1dp; height: 1dp;"/>
+<div id="menu" mu-zone="frame" data-style-left="left + 'dp'" data-style-top="(top - 0 + (height - (anotherServer ? 178 : 142)) / 2) + 'dp'"
+     data-style-height="(anotherServer ? 178 : 142) + 'dp'">
+    <div class="panel"></div>
+    <div class="borde"></div>
+    <div class="boton menu-boton" mu-zone="button" mu-zone-index="0" data-attr-state="quitState" style="top: 20dp;">
+        <div class="nombre"><p>{{quitLabel}}</p></div>
+    </div>
+    <div class="boton menu-boton" mu-zone="button" mu-zone-index="1" data-attr-state="serverState" data-if="serverState != 'desactivado' && serverState != 'marcado-desactivado'" style="top: 56dp;">
+        <div class="nombre"><p>{{serverLabel}}</p></div>
+    </div>
+    <div class="boton menu-boton" mu-zone="button" mu-zone-index="2" data-attr-state="optionsState" data-style-top="(anotherServer ? 92 : 56) + 'dp'">
+        <div class="nombre"><p>{{optionsLabel}}</p></div>
+    </div>
+    <div class="boton menu-boton" mu-zone="button" mu-zone-index="3" data-attr-state="closeState" data-style-top="(anotherServer ? 128 : 92) + 'dp'">
+        <div class="nombre"><p>{{closeLabel}}</p></div>
+    </div>
+</div>
+</body>
+</rml>

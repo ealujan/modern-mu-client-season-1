@@ -1,0 +1,208 @@
+/*
+ * The example skin's dialogs, in the look of the inventory: dialogo-menu.rml, the Esc menu; dialogo-aviso.rml, the
+ * notices with their OK, their yes and no or their field; dialogo-caja.rml, the message boxes, an NPC's answers and the
+ * events' results; dialogo-pregunta.rml, the questions; dialogo-mezcla.rml, the chaos box's two modes and the jewel mix;
+ * and dialogo-paneles.rml, the dialog over the panels. One dp is a reference unit of the Hud canvas, 640 x 480. The
+ * documents take no input: the game takes each press in a zone (mu-zone), so a button's art, its name and its zones are
+ * in one element, which moves with its `left` and `top`. The PNGs hold 4 pixels a dp.
+ */
+@font-face {
+    font-family: "BarraEjemplo";
+    src: "letra.ttf";
+    font-weight: normal;
+}
+@font-face {
+    font-family: "BarraEjemplo";
+    src: "letra-negrita.ttf";
+    font-weight: bold;
+}
+
+@spritesheet ventana { src: ventana.png; resolution: 4x; ventana: 0px 0px 192px 320px; ventana-medio: 56px 56px 80px 208px; }
+@spritesheet ventana-borde { src: ventana-borde.png; resolution: 4x; borde: 0px 0px 112px 240px; borde-medio: 16px 16px 80px 208px; }
+@spritesheet boton { src: boton.png; resolution: 4x; boton: 0px 0px 208px 72px; boton-medio: 16px 16px 176px 40px; }
+@spritesheet boton-encima { src: boton-encima.png; resolution: 4x; encima: 0px 0px 208px 72px; encima-medio: 16px 16px 176px 40px; }
+@spritesheet boton-apretado { src: boton-apretado.png; resolution: 4x; apretado: 0px 0px 208px 72px; apretado-medio: 16px 16px 176px 40px; }
+@spritesheet boton-apagado { src: boton-apagado.png; resolution: 4x; apagado: 0px 0px 208px 72px; apagado-medio: 16px 16px 176px 40px; }
+@spritesheet boton-abierto { src: boton-abierto.png; resolution: 4x; abierto: 0px 0px 248px 112px; abierto-medio: 36px 36px 176px 40px; }
+@spritesheet hueco { src: hueco.png; resolution: 4x; hueco: 0px 0px 768px 48px; hueco-medio: 16px 16px 736px 16px; }
+@spritesheet pozo { src: inventario-pozo.png; resolution: 4x; pozo: 0px 0px 80px 80px; pozo-medio: 20px 20px 40px 40px; }
+@spritesheet pozo-borde { src: inventario-borde.png; resolution: 4x; pozo-borde: 0px 0px 80px 80px; pozo-borde-medio: 20px 20px 40px 40px; }
+@spritesheet corredera { src: corredera.png; resolution: 4x; corredera: 0px 0px 12px 48px; corredera-medio: 5px 8px 2px 32px; }
+
+body {
+    width: 640dp;
+    height: 480dp;
+    pointer-events: none;
+    font-family: BarraEjemplo;
+    font-weight: normal;
+    font-size: 7.6dp;
+    color: #ece6d6;
+}
+
+div, img, mu-edit {
+    position: absolute;
+    display: block;
+}
+p { display: block; word-break: break-word; }
+
+/* The panel, whose shadow is 10 wider on each side, and the gold line around it. Its place is its `.ventana`'s. */
+.panel { left: -10dp; top: -10dp; right: -10dp; bottom: -10dp; decorator: ninepatch(ventana, ventana-medio); }
+.borde { left: 0dp; top: 0dp; right: 0dp; bottom: 0dp; decorator: ninepatch(borde, borde-medio); image-color: #d9b062; }
+
+/*
+ * A button: its art, with the gold one under the mouse, and its name, which goes in two rows when one is not enough.
+ * `.luz` is the zone that lights it, whose edges count, and `.clic` the one that takes the press.
+ */
+.boton { decorator: ninepatch(boton, boton-medio); }
+.boton[state="encima"] { decorator: ninepatch(encima, encima-medio); }
+.nombre {
+    left: 3dp;
+    top: 0dp;
+    right: 3dp;
+    bottom: 0dp;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    font-size: 7.4dp;
+    line-height: 8.4dp;
+    font-weight: bold;
+}
+[state="encima"] .nombre { color: #f0d38a; }
+
+/* The texts of a dialog, one under another in the middle of their block: a long one goes on in the next row. */
+.textos { display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.paso { position: static; width: 100%; }
+.renglon { text-align: center; font-size: 7.4dp; line-height: 8.8dp; margin: 1dp 0; }
+.renglon.lado { margin-left: 82dp; font-size: 7dp; line-height: 8.2dp; }
+
+/* What a text says is in its `kind`. */
+[font="bold"], [font="bigbold"] { font-weight: bold; }
+[font="bigbold"] { color: #f0d38a; }
+[kind="rojo"] { color: #f58570; }
+[kind="amarillo"], [ink="titulo-mezcla"] { color: #f0d38a; }
+[kind="naranja"] { color: #f2ab4e; }
+[kind="alerta"] { color: #ff6a52; }
+[kind="celeste"] { color: #b9cdea; }
+[kind="titulo"] { color: #8fd08a; }
+[kind="cabecera"] { color: #a9a291; }
+[kind="propio"] { color: #f0d38a; }
+
+/* What the player types: the field's well and the letters in it. */
+.campo { decorator: ninepatch(hueco, hueco-medio); }
+mu-edit { box-sizing: border-box; padding: 0 2dp; caret-color: #f0d38a; }
+
+/* dialogo-menu.rml: the five buttons, the last, which closes the menu, apart. */
+#menu { left: 230dp; top: 96dp; width: 180dp; height: 165dp; }
+.fila { left: 12dp; width: 156dp; height: 22dp; }
+/* The light's zone starts a unit before the button: the game leaves both its sides out. */
+.fila .luz { left: -1dp; top: 0dp; width: 157dp; height: 22dp; }
+.fila .clic { left: 0dp; top: 0dp; width: 156dp; height: 22dp; }
+#menu-raya { left: 12dp; top: 126.5dp; width: 156dp; height: 0.9dp; background-color: #2d2e33; }
+
+/*
+ * dialogo-aviso.rml: a notice is under the screen's top, where the game has it, with its texts over its buttons. The
+ * number box and the money's have a field between them.
+ */
+#aviso { left: 202dp; top: 56dp; width: 236dp; height: 84dp; }
+#aviso.numero { height: 106dp; }
+#aviso .textos { left: 14dp; top: 8dp; width: 208dp; height: 44dp; }
+#aviso .boton { top: 54dp; width: 82dp; height: 20dp; }
+#aviso .aceptar { left: 77dp; }
+#aviso.si-no .aceptar, #aviso.numero .aceptar { left: 32dp; }
+#aviso .cancelar { left: 122dp; }
+#aviso.numero .boton { top: 76dp; }
+#aviso .campo { left: 63dp; top: 54dp; width: 110dp; height: 16dp; }
+#aviso mu-edit { left: 67dp; top: 57.5dp; width: 102dp; height: 12dp; }
+#aviso .luz { left: 0dp; top: 0dp; width: 81dp; height: 19dp; }
+#aviso .clic { left: 0dp; top: 0dp; width: 82dp; height: 20dp; }
+
+/*
+ * dialogo-caja.rml and dialogo-pregunta.rml: a window of the height that the game gives (`dialogFrame`), 8 wider at each
+ * side than the game's, with the game's buttons in their places. `.sitio` is where the game has a button and `.dentro`
+ * what this skin moves.
+ */
+.caja { left: 205dp; width: 230dp; }
+.caja .textos { left: 9dp; top: 8dp; width: 212dp; }
+.dentro { left: 0dp; top: 0dp; }
+.dentro .boton { left: 0dp; top: 0dp; }
+.zona { left: 0dp; top: 0dp; }
+/* The yes of a question whose item is missing. */
+.sin-objeto { image-color: #ff8f80; }
+.sin-objeto-nombre { color: #f58570; }
+
+/* The events' results: the columns stand where the game has them. */
+.celda { white-space: nowrap; font-size: 7.4dp; line-height: 7.8dp; }
+.celda.al-medio { width: 214dp; text-align: center; white-space: normal; }
+.celda[kind="titulo"] { width: 200dp; white-space: normal; }
+.celda.al-medio[kind="titulo"] { width: 214dp; }
+/* A column's name goes in two rows, under the next one's left. */
+.celda[kind="cabecera"] { margin-top: -4dp; width: 37dp; font-size: 6dp; line-height: 6.2dp; white-space: normal; word-break: break-word; }
+
+/* The pages' arrows: the light leaves the button's edges out and the press takes them. */
+.flecha-sitio { top: 201dp; width: 34dp; height: 20dp; }
+.flecha-sitio.izquierda { left: 217dp; }
+.flecha-sitio.derecha { left: 389dp; }
+.flecha { left: 0dp; top: 0dp; width: 34dp; height: 20dp; decorator: ninepatch(boton, boton-medio); }
+.flecha[state="encima"] { decorator: ninepatch(encima, encima-medio); }
+.flecha[state="apretada"] { decorator: ninepatch(apretado, apretado-medio); }
+.flecha[state="tope"] { decorator: ninepatch(apagado, apagado-medio); }
+.flecha-punta { left: 0dp; top: 0dp; width: 34dp; height: 20dp; line-height: 18dp; font-size: 13dp; font-weight: bold; text-align: center; color: #d9b062; }
+[state="encima"] .flecha-punta { color: #f0d38a; }
+[state="tope"] .flecha-punta { color: #4b4738; }
+.flecha-sitio .luz { left: -1dp; top: -1dp; width: 35dp; height: 21dp; }
+.flecha-sitio .clic { left: 0dp; top: 0dp; width: 33dp; height: 19dp; }
+
+/* An NPC's answers, below its lines: a band under the mouse, and up to two rows in the 18 that each one has. */
+.respuesta-sitio .dentro { left: 213dp; width: 212dp; height: 18dp; }
+.respuesta { left: 0dp; top: 0dp; width: 212dp; height: 18dp; }
+.respuesta-banda { left: 0dp; top: 1dp; width: 212dp; height: 16dp; border-radius: 2dp; background-color: #d9b06214; }
+[kind="respuesta-encima"] .respuesta-banda { background-color: #d9b06240; }
+.respuesta-nombre { left: 6dp; top: 0dp; width: 200dp; height: 18dp; display: flex; align-items: center; justify-content: center; text-align: center; line-height: 8.2dp; font-size: 7.4dp; color: #f0d38a; }
+[kind="respuesta-encima"] .respuesta-nombre { color: #fffaf0; }
+
+/* `objeto` is where the game stands the question's item, in a well at the texts' left. */
+#objeto { left: 245dp; top: 115dp; width: 40dp; height: 60dp; }
+#objeto-pozo { left: 237dp; top: 109dp; width: 56dp; height: 70dp; decorator: ninepatch(pozo, pozo-medio); }
+#objeto-borde { left: 237dp; top: 109dp; width: 56dp; height: 70dp; decorator: ninepatch(pozo-borde, pozo-borde-medio); image-color: #7d6636; }
+
+/*
+ * dialogo-mezcla.rml: the two modes of the chaos box and the jewel mix, which come in pieces: a text, or a button with
+ * its text. The chosen jewel keeps the light of an open button, and what cannot be chosen goes quiet.
+ */
+.dentro.alto { top: 4dp; }
+.pieza-luz { left: -5dp; top: -5dp; decorator: ninepatch(abierto, abierto-medio); }
+.boton[state="gris"] { decorator: ninepatch(apagado, apagado-medio); }
+.boton[state="gris"] .nombre { color: #66614f; }
+.boton[state="elegido"] .nombre { color: #fffaf0; }
+.pieza-texto { line-height: 9dp; }
+.pieza-texto.al-medio { left: -103dp; width: 206dp; text-align: center; }
+.pieza-texto.a-la-izquierda { left: 0dp; width: 190dp; }
+[ink="titulo-mezcla"] { font-size: 9dp; font-weight: bold; }
+
+/* The chaos box's mode: what each of the two mixes makes, over its button. */
+.notas { left: 214dp; width: 212dp; height: 41dp; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.notas.primeras { top: 147dp; }
+.notas.segundas { top: 232dp; }
+.nota { text-align: center; font-size: 7.4dp; line-height: 8.2dp; }
+
+/* The bundles: the list in its well, with the band of the chosen one, and its bar (lista-barra.rml). */
+.lista, .lista .dentro { left: 0dp; top: 0dp; }
+.lista-pozo { background-color: #00000059; }
+.velo { height: 13dp; background-color: #d9b06240; }
+.lista-letra { height: 13dp; line-height: 11dp; white-space: nowrap; }
+.lista-flecha { width: 13dp; height: 13dp; image-color: #a9a291; }
+.lista-flecha.apretada { image-color: #f0d38a; }
+.lista-carril { width: 1dp; background-color: #33343a; }
+.lista-corredera { width: 3dp; decorator: ninepatch(corredera, corredera-medio); }
+.lista-corredera.quieta { image-color: #5c5648; }
+
+/* dialogo-paneles.rml: its buttons say `kind` and, with the mouse over them, `over`. */
+.boton[over="si"] { decorator: ninepatch(encima, encima-medio); }
+.boton[kind="apretado"] { decorator: ninepatch(apretado, apretado-medio); }
+.boton[kind="deshabilitado"] { decorator: ninepatch(apagado, apagado-medio); }
+.boton[over="si"] .nombre { color: #f0d38a; }
+.boton[kind="deshabilitado"] .nombre { color: #66614f; }
+.paneles-zona { left: 0dp; top: 0dp; width: 50dp; height: 18dp; }
+#reloj { left: 245dp; width: 150dp; height: 12dp; }
+#reloj-relleno { left: 3dp; top: 3dp; height: 6dp; }

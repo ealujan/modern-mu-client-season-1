@@ -1,0 +1,86 @@
+/*
+ * The example skin's /move window (mover.rml), in the look of the inventory. One dp is a reference unit of the Left
+ * canvas. The window's width and height, the height of a row and each row's top are the game's, and change with the
+ * screen; the columns are a part of the width. The document takes no input. The PNGs hold 4 pixels a dp.
+ */
+@font-face {
+    font-family: "BarraEjemplo";
+    src: "letra.ttf";
+    font-weight: normal;
+}
+@font-face {
+    font-family: "BarraEjemplo";
+    src: "letra-negrita.ttf";
+    font-weight: bold;
+}
+
+@spritesheet ventana { src: ventana.png; resolution: 4x; ventana: 0px 0px 192px 320px; ventana-medio: 56px 56px 80px 208px; }
+@spritesheet ventana-borde { src: ventana-borde.png; resolution: 4x; borde: 0px 0px 112px 240px; borde-medio: 16px 16px 80px 208px; }
+@spritesheet boton { src: boton.png; resolution: 4x; boton: 0px 0px 208px 72px; boton-medio: 16px 16px 176px 40px; }
+
+body {
+    width: 640dp;
+    height: 480dp;
+    pointer-events: none;
+    font-family: BarraEjemplo;
+    font-weight: normal;
+    font-size: 7.2dp;
+    color: #ece6d6;
+}
+
+div, img {
+    position: absolute;
+    display: block;
+}
+p { display: block; word-break: break-word; }
+
+/* The window leaves 3 around it, as the others; its shadow is 10 wider. */
+#panel { left: 3dp; top: 3dp; }
+.panel { left: -10dp; top: -10dp; right: -10dp; bottom: -10dp; decorator: ninepatch(ventana, ventana-medio); }
+.borde { left: 0dp; top: 0dp; right: 0dp; bottom: 0dp; decorator: ninepatch(borde, borde-medio); image-color: #d9b062; }
+.titulo { left: 13dp; top: 5dp; height: 14dp; line-height: 14dp; font-size: 9dp; font-weight: bold; white-space: nowrap; }
+.titulo-raya { left: 8dp; top: 20dp; height: 1dp; image-color: #d9b062; }
+
+/* The columns' names, in one row or two, over their numbers, which end in line. */
+.columna {
+    left: 13dp;
+    top: 22dp;
+    height: 14dp;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    font-size: 6dp;
+    line-height: 6.6dp;
+    text-align: right;
+    color: #a9a291;
+}
+.columna.mapa { text-align: left; }
+
+.fila, .cierre { left: 0dp; top: 0dp; }
+.dentro { left: 0dp; top: 0dp; }
+.zona, .banda { left: 8dp; top: 0dp; }
+.banda { border-radius: 2dp; background-color: #d9b06238; }
+.letra { top: 0dp; white-space: nowrap; }
+.letra.mapa { left: 13dp; }
+.letra.numero { text-align: right; }
+/* A map that the hero can go to, one that they cannot, and what they lack for it. */
+[kind="permitido"] { color: #ece6d6; }
+[kind="denegado"] { color: #6f6a5c; }
+[kind="falta"] { color: #e0705c; }
+.letra.encima { color: #f0d38a; }
+
+.boton { left: 0dp; top: 0dp; width: 88dp; decorator: ninepatch(boton, boton-medio); }
+.zona-cerrar { left: 0dp; top: 0dp; width: 88dp; }
+.nombre {
+    left: 3dp;
+    top: 0dp;
+    right: 3dp;
+    bottom: 0dp;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    font-size: 7.4dp;
+    line-height: 8dp;
+    font-weight: bold;
+}

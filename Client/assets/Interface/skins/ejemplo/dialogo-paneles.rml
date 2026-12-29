@@ -1,0 +1,57 @@
+<rml>
+<head>
+    <link type="text/rcss" href="dialogo.rcss"/>
+</head>
+<body data-model="panels">
+<!-- The dialog over the panels: its lines, its field or its timer and its button or two. -->
+<div data-if="panelsOpen">
+    <div data-for="piece, k : panelsFrame">
+        <div class="caja" data-if="k == panelsFrame.size - 1" data-style-top="panelsFrame[0].top + 'dp'"
+             data-style-height="((piece.top - 0) + (piece.height - panelsFrame[0].top)) + 'dp'">
+            <div class="panel"></div>
+            <div class="borde"></div>
+        </div>
+    </div>
+    <!-- The lines, in the room over the field, the timer or the buttons. -->
+    <div data-for="piece, k : panelsFrame">
+        <div class="caja" data-if="k == 0" data-style-top="piece.top + 'dp'">
+            <div class="textos" data-style-height="((panelsFieldShown ? panelsFieldBackTop : (panelsTimerShown ? panelsTimerTop : panelsTop0)) - piece.top - 12) + 'dp'">
+                <div class="paso" data-for="row : panelsRows"><p class="renglon" data-attr-font="row.font">{{row.text}}</p></div>
+            </div>
+        </div>
+    </div>
+    <div data-if="panelsFieldShown" data-style-left="panelsFieldBackLeft + 'dp'" data-style-top="panelsFieldBackTop + 'dp'">
+        <div class="campo" style="left: 0dp; top: 0dp; height: 18dp;" data-style-width="panelsFieldWidth + 'dp'"></div>
+    </div>
+    <mu-edit data-if="panelsFieldShown" letters="0.9" data-style-left="panelsFieldX + 'dp'"
+             data-style-top="panelsFieldY + 'dp'" data-style-width="panelsFieldWidth + 'dp'"
+             data-style-height="panelsFieldHeight + 'dp'" data-attr-text="panelsFieldText"
+             data-attr-masked="panelsFieldMasked" data-attr-first-column="panelsFieldFirstColumn"
+             data-attr-caret-place="panelsFieldCaretPlace" data-attr-caret-column="panelsFieldCaretColumn"
+             data-attr-selection-start="panelsFieldSelectionStart" data-attr-selection-end="panelsFieldSelectionEnd"/>
+    <div id="reloj" data-if="panelsTimerShown" data-style-top="panelsTimerTop + 'dp'">
+        <div class="campo" style="left: 0dp; top: 0dp; width: 150dp; height: 12dp;"></div>
+        <img id="reloj-relleno" src="relleno-xp.png" data-style-width="(panelsTimerWidth * 144 / 150) + 'dp'"/>
+    </div>
+    <!-- The buttons, each with its zone: 0 the OK, the yes or the confirm, 1 the no or the cancel. -->
+    <div class="sitio" indice="0" data-style-left="panelsLeft0 + 'dp'" data-style-top="panelsTop0 + 'dp'">
+        <div class="dentro">
+            <div data-for="button : panelsButton0">
+                <div class="boton" data-attr-kind="button.kind" data-attr-over="button.over"
+                     data-style-width="button.width + 'dp'" data-style-height="button.height + 'dp'"><div class="nombre"><p>{{button.label}}</p></div></div>
+                <div class="paneles-zona" mu-zone="boton" mu-zone-index="0"></div>
+            </div>
+        </div>
+    </div>
+    <div class="sitio" indice="1" data-style-left="panelsLeft1 + 'dp'" data-style-top="panelsTop1 + 'dp'">
+        <div class="dentro">
+            <div data-for="button : panelsButton1">
+                <div class="boton" data-attr-kind="button.kind" data-attr-over="button.over"
+                     data-style-width="button.width + 'dp'" data-style-height="button.height + 'dp'"><div class="nombre"><p>{{button.label}}</p></div></div>
+                <div class="paneles-zona" mu-zone="boton" mu-zone-index="1"></div>
+            </div>
+        </div>
+    </div>
+</div>
+</body>
+</rml>

@@ -1,0 +1,21 @@
+<rml>
+<head>
+    <link type="text/rcss" href="portada.rcss"/>
+</head>
+<!-- The plate over each character: its name, its rank in the guild and its class with its level, and over it the three
+     lines of a marked account. The plate grows upwards, away from the character, with a text that needs two rows. -->
+<body data-model="balloons">
+<div data-for="item : balloons">
+    <div class="globo" data-style-left="(item.left - 41) + 'dp'" data-style-top="(item.top - 14) + 'dp'">
+        <div class="globo-placa">
+            <p class="globo-extra negrita" data-if="item.extraLines">{{item.extra0}}</p>
+            <p class="globo-extra" data-if="item.extraLines">{{item.extra1}}</p>
+            <p class="globo-extra" data-if="item.extraLines">{{item.extra2}}</p>
+            <p class="nombre-personaje" data-attr-kind="item.nameKind">{{item.name}}</p>
+            <p class="rango">{{item.guild}}</p>
+            <p class="clase-nivel">{{item.classAndLevel}}</p>
+        </div>
+    </div>
+</div>
+</body>
+</rml>

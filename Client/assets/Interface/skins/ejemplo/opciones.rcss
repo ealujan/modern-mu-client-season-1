@@ -1,0 +1,167 @@
+/*
+ * The example skin's options panel (opciones.rml) and the question after a new screen (mantener.rml), in the look of the
+ * inventory. One dp is a reference unit of the Hud canvas, 640 x 480. These two documents take the mouse themselves, so
+ * a control is where it is drawn and lights with :hover. The PNGs hold 4 pixels a dp.
+ */
+@font-face {
+    font-family: "BarraEjemplo";
+    src: "letra.ttf";
+    font-weight: normal;
+}
+@font-face {
+    font-family: "BarraEjemplo";
+    src: "letra-negrita.ttf";
+    font-weight: bold;
+}
+
+@spritesheet ventana { src: ventana.png; resolution: 4x; ventana: 0px 0px 192px 320px; ventana-medio: 56px 56px 80px 208px; }
+@spritesheet ventana-borde { src: ventana-borde.png; resolution: 4x; borde: 0px 0px 112px 240px; borde-medio: 16px 16px 80px 208px; }
+@spritesheet boton { src: boton.png; resolution: 4x; boton: 0px 0px 208px 72px; boton-medio: 16px 16px 176px 40px; }
+@spritesheet boton-encima { src: boton-encima.png; resolution: 4x; encima: 0px 0px 208px 72px; encima-medio: 16px 16px 176px 40px; }
+@spritesheet boton-apretado { src: boton-apretado.png; resolution: 4x; apretado: 0px 0px 208px 72px; apretado-medio: 16px 16px 176px 40px; }
+@spritesheet hueco { src: hueco.png; resolution: 4x; hueco: 0px 0px 768px 48px; hueco-medio: 16px 16px 736px 16px; }
+@spritesheet corredera { src: corredera.png; resolution: 4x; corredera: 0px 0px 12px 48px; corredera-medio: 5px 8px 2px 32px; }
+@spritesheet interruptor { src: interruptor.png; resolution: 4x; interruptor: 0px 0px 88px 48px; }
+@spritesheet interruptor-encendido { src: interruptor-encendido.png; resolution: 4x; interruptor-encendido: 0px 0px 88px 48px; }
+
+body {
+    width: 640dp;
+    height: 480dp;
+    font-family: BarraEjemplo;
+    font-weight: normal;
+    font-size: 7.6dp;
+    color: #ece6d6;
+}
+
+div, img, input {
+    position: absolute;
+    display: block;
+}
+p { display: block; word-break: break-word; }
+
+/* The two windows: the panel's shadow is 10 wider on each side, and it takes no click. */
+#opciones { left: 170dp; top: 84dp; width: 300dp; height: 246dp; }
+#mantener { left: 212dp; top: 178dp; width: 216dp; height: 116dp; }
+#fondo { left: 0dp; top: 0dp; width: 300dp; height: 246dp; }
+.panel { left: -10dp; top: -10dp; right: -10dp; bottom: -10dp; decorator: ninepatch(ventana, ventana-medio); pointer-events: none; }
+.borde { left: 0dp; top: 0dp; right: 0dp; bottom: 0dp; decorator: ninepatch(borde, borde-medio); image-color: #d9b062; pointer-events: none; }
+.titulo { left: 13dp; top: 6dp; width: 180dp; height: 16dp; line-height: 16dp; font-size: 10dp; font-weight: bold; pointer-events: none; }
+.titulo-raya { left: 8dp; top: 24dp; right: 8dp; width: auto; height: 1dp; image-color: #d9b062; pointer-events: none; }
+.cerrar { right: 8dp; top: 4dp; width: 19dp; height: 19dp; }
+.cerrar img { left: 5dp; top: 5dp; width: 9dp; height: 9dp; image-color: #a9a291; }
+.cerrar:hover img { image-color: #f0d38a; }
+.corte { left: 8dp; right: 8dp; height: 0.9dp; background-color: #2d2e33; pointer-events: none; }
+
+/* The four tabs: the open one is gold, with its line. */
+.pestana { top: 30dp; width: 66dp; height: 18dp; }
+.pestana-nombre { left: 0dp; top: 0dp; width: 66dp; height: 17dp; line-height: 17dp; font-size: 7.6dp; font-weight: bold; text-align: center; color: #a9a291; }
+.pestana:hover .pestana-nombre { color: #ece6d6; }
+.pestana.elegida .pestana-nombre { color: #f0d38a; background-color: #d9b06214; }
+.pestana-raya { left: 0dp; top: 16.5dp; width: 66dp; height: 1.5dp; }
+#pestana-pantalla { left: 13dp; }
+#pestana-graficos { left: 82.7dp; }
+#pestana-sonido { left: 152.3dp; }
+#pestana-juego { left: 222dp; }
+#corte-pestanas { top: 47.7dp; }
+
+/* An option: its name at the left, in one row or two, and its control, which ends at the window's margin. */
+.opcion { left: 13dp; width: 274dp; height: 20dp; }
+.o0 { top: 57dp; }
+.o1 { top: 81dp; }
+.o2 { top: 105dp; }
+.o3 { top: 129dp; }
+.o4 { top: 153dp; }
+.rotulo { left: 2dp; top: 0dp; width: 142dp; height: 20dp; display: flex; flex-direction: column; justify-content: center; line-height: 9dp; }
+
+/* A field that opens its list. */
+.campo { left: 148dp; top: 2dp; width: 126dp; height: 16dp; decorator: ninepatch(hueco, hueco-medio); }
+.campo:hover, .campo.abierto { image-color: #ffe9b8; }
+.campo-valor { left: 7dp; top: 0dp; width: 104dp; height: 16dp; line-height: 15.5dp; white-space: nowrap; }
+.campo-flecha { left: 111dp; top: 2dp; width: 12dp; height: 12dp; image-color: #a9a291; }
+.campo:hover .campo-flecha, .campo.abierto .campo-flecha { image-color: #f0d38a; }
+
+/*
+ * A slider: the well, what is filled, the knob and, over them, RmlUi's own slider, which takes the mouse and draws
+ * nothing. The knob's middle runs for 78, and RmlUi's bar, as wide as the knob, with it. RmlUi's is never given the
+ * field's value: it sends `change` whenever one is set, rounded to the step, so showing a value that the config holds
+ * between two steps would change it. Its bar is then not where the knob is, so it takes no press: each goes to the track.
+ */
+.medidor { left: 153dp; top: 0dp; width: 78dp; height: 20dp; }
+.medidor-canal { left: -5dp; top: 7dp; width: 88dp; height: 6dp; decorator: ninepatch(hueco, hueco-medio); }
+.medidor-relleno { left: 0dp; top: 9dp; height: 2dp; }
+.perilla { top: 5dp; width: 10dp; height: 10dp; }
+.medidor:hover .perilla { image-color: #fffaf0; }
+.perilla-tope { top: 15dp; width: 6dp; height: 4dp; }
+.medidor input { left: -5dp; top: 4dp; width: 88dp; height: 12dp; }
+.medidor input sliderbar { width: 10dp; pointer-events: none; }
+.valor { left: 238dp; top: 0dp; width: 36dp; height: 20dp; line-height: 20dp; text-align: right; font-weight: bold; white-space: nowrap; }
+
+/* A switch, and a choice of a few numbers in one well. */
+.interruptor { left: 252dp; top: 4dp; width: 22dp; height: 12dp; decorator: image(interruptor); }
+.interruptor.encendido { decorator: image(interruptor-encendido); }
+.interruptor:hover { image-color: #ffe9b8; }
+.tramos { left: 148dp; top: 2dp; width: 126dp; height: 16dp; decorator: ninepatch(hueco, hueco-medio); }
+.tramo { top: 1.5dp; width: 24dp; height: 13dp; line-height: 13dp; border-radius: 2dp; text-align: center; color: #a9a291; }
+.tramo:hover { color: #ece6d6; background-color: #d9b0621c; }
+.tramo.elegido { color: #f0d38a; background-color: #d9b06240; font-weight: bold; }
+.t0 { left: 2dp; }
+.t1 { left: 26.5dp; }
+.t2 { left: 51dp; }
+.t3 { left: 75.5dp; }
+.t4 { left: 100dp; }
+
+/* What the window says of an option, over its foot. */
+.pista { left: 13dp; top: 190dp; width: 274dp; height: 11dp; line-height: 11dp; font-size: 7dp; text-align: center; color: #d9b062; white-space: nowrap; pointer-events: none; }
+.pista.arriba { top: 179dp; }
+#corte-pie { top: 206dp; }
+
+.boton { height: 20dp; decorator: ninepatch(boton, boton-medio); }
+.boton:hover { decorator: ninepatch(encima, encima-medio); }
+.boton:active { decorator: ninepatch(apretado, apretado-medio); }
+.nombre {
+    left: 3dp;
+    top: 0dp;
+    right: 3dp;
+    bottom: 0dp;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    font-size: 7.4dp;
+    line-height: 8.4dp;
+    font-weight: bold;
+}
+.boton:hover .nombre { color: #f0d38a; }
+#aceptar, #cancelar { top: 215dp; width: 84dp; }
+#aceptar { left: 61dp; }
+#cancelar { left: 155dp; }
+
+/*
+ * The open list, under its field; the last fields' open upwards. A row is 14 high, and the resolutions show at most
+ * resolutionsShown (the 9 that the field gives the panel), with the wheel for the rest.
+ */
+.lista { left: 161dp; width: 126dp; background-color: #0e0f12; border: 0.75dp #6b5a34; border-radius: 2dp; box-sizing: border-box; }
+#lista-resolucion { top: 77dp; }
+#lista-modo { top: 101dp; height: 46dp; }
+#lista-sincronia { top: 149dp; height: 32dp; }
+#lista-fps { top: 67dp; height: 88dp; }
+#lista-dragones { top: 125dp; height: 46dp; }
+.eleccion { left: 1.5dp; width: 121.5dp; height: 14dp; padding-left: 5dp; box-sizing: border-box; line-height: 13.5dp; white-space: nowrap; color: #cfc8b6; }
+.eleccion:hover { background-color: #d9b0621c; color: #fffaf0; }
+.eleccion.elegida { background-color: #d9b06240; color: #f0d38a; font-weight: bold; }
+.e0 { top: 2dp; }
+.e1 { top: 16dp; }
+.e2 { top: 30dp; }
+.e3 { top: 44dp; }
+.e4 { top: 58dp; }
+.e5 { top: 72dp; }
+#lista-resolucion .eleccion { width: 114dp; }
+.lista-carril { left: 119.5dp; top: 2dp; width: 1dp; background-color: #33343a; }
+.lista-corredera { left: 118.5dp; width: 3dp; decorator: ninepatch(corredera, corredera-medio); }
+
+/* mantener.rml */
+#pregunta { left: 12dp; top: 31dp; width: 192dp; height: 24dp; display: flex; align-items: center; justify-content: center; text-align: center; font-size: 8.4dp; line-height: 10dp; font-weight: bold; }
+#cuenta { left: 12dp; top: 55dp; width: 192dp; height: 22dp; display: flex; align-items: center; justify-content: center; text-align: center; line-height: 9dp; color: #d9b062; }
+#boton-mantener, #boton-volver { top: 84dp; width: 78dp; }
+#boton-mantener { left: 25dp; }
+#boton-volver { left: 113dp; }

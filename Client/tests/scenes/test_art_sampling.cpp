@@ -51,6 +51,18 @@ TEST(ArtSamplingTest, ASlashOrACaseDoesNotChangeTheFile)
     EXPECT_EQ(sampling->filter, Filter::Linear);
 }
 
+// Its model loads them, and not a set: 0x60d5f0 gives them GL_LINEAR and GL_REPEAT.
+TEST(ArtSamplingTest, TheLoginsLogoIsLinearAndRepeats)
+{
+    for (const char* file : {"Logo/logo.jpg", "Logo/logo2.jpg"})
+    {
+        const std::optional<Sampling> sampling = SamplingOfArt(file);
+        ASSERT_TRUE(sampling.has_value()) << file;
+        EXPECT_EQ(sampling->filter, Filter::Linear) << file;
+        EXPECT_EQ(sampling->wrap, Wrap::Repeat) << file;
+    }
+}
+
 TEST(ArtSamplingTest, ArtNoSetNamesHasNoSampling)
 {
     EXPECT_FALSE(SamplingOfArt("Interface/not_in_any_set.tga").has_value());
