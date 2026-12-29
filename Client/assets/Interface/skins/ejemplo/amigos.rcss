@@ -94,13 +94,17 @@ div, img, mu-edit {
 mu-edit { box-sizing: border-box; padding: 0 2dp; caret-color: #f0d38a; }
 
 /* The friends' window. */
-.pestana[kind="actual"] { background-color: #d9b06214; }
-.pestana-nombre { width: 51dp; height: 18dp; line-height: 18dp; font-size: 6.6dp; font-weight: bold; text-align: center; color: #a9a291; }
+.pestana[kind="actual"] { background-color: #d9b06224; }
+/* The names of the tabs and of the state are on one line, and a longer one takes two rows. */
+.pestana-nombre, .estado { display: flex; align-items: center; height: 18dp; line-height: 7dp; font-size: 6dp; color: #a9a291; }
+.pestana-nombre { box-sizing: border-box; justify-content: center; width: 51dp; padding: 0 1dp; font-weight: bold; text-align: center; }
+.estado { color: #ece6d6; }
+.estado.apagada { color: #a9a291; }
 .pestana-nombre.encima { color: #ece6d6; }
 .pestana-nombre.elegida { color: #f0d38a; }
 .pestana-raya { height: 1.5dp; }
 .columna { height: 16dp; line-height: 16dp; font-size: 6.4dp; color: #a9a291; }
-.columna.encima { color: #ece6d6; }
+.columna.ordena { color: #d9b062; }
 .columna-marca { width: 1dp; height: 10dp; background-color: #4a3f24; }
 .punto { width: 3.125dp; height: 3.125dp; image-color: #63b86c; }
 .sobre { width: 13dp; }
@@ -110,7 +114,8 @@ mu-edit { box-sizing: border-box; padding: 0 2dp; caret-color: #f0d38a; }
 /* The content that overflows on the left is no scrollable overflow, so only `always` cuts it. */
 .fecha-columna { height: 13dp; overflow: hidden; clip: always; }
 .fecha { top: 0dp; width: 100dp; font-size: 6.6dp; text-align: center; }
-.estado { font-size: 6.6dp; }
+/* The five buttons under the list, whose names are the longest of these windows. */
+.botones .boton-nombre { font-size: 5.8dp; }
 
 /* The message box, the chat and the letters. */
 .mensaje { display: flex; align-items: center; justify-content: center; line-height: 10dp; text-align: center; overflow: hidden; }

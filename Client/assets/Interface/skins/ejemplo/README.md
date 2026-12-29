@@ -26,6 +26,9 @@ Para hacer la tuya, copiá esta carpeta con otro nombre (`mia`) y probala con `-
 
 Las ventanas de amigos comparten tres moldes: `marco-ventana.rml` (el marco con su título), `boton-ventana.rml` y
 `lista-barra.rml` (la barra de una lista). El lugar de cada cosa lo da el juego; la piel cambia cómo se ve.
+En la de amigos, la banda de la fila elegida empieza 2 `dp` antes de donde la fila toma el clic, para que nada quede
+pegado al borde; cada título empieza donde empieza lo que muestra su columna, y el de la que ordena la lista es dorado.
+El nombre de una pestaña que no entra en un renglón toma dos.
 Lo que el jugador escribe, en todos los campos de esta piel, sale con su letra: el `letters` de cada `<mu-edit>` da el
 tamaño, y `color` y `caret-color` los colores. En el texto de una carta los renglones los corta el juego, así que uno
 muy ancho sale un poco más chico para no pisar la barra.
