@@ -32,6 +32,9 @@ El nombre de una pestaña que no entra en un renglón toma dos.
 Lo que el jugador escribe, en todos los campos de esta piel, sale con su letra: el `letters` de cada `<mu-edit>` da el
 tamaño, y `color` y `caret-color` los colores. En el texto de una carta los renglones los corta el juego, así que uno
 muy ancho sale un poco más chico para no pisar la barra.
+El retrato de una carta es un 3D que el juego dibuja encima de la ventana, y las alas se salen de su lugar.
+`carta-retrato.rml` va después: tapa lo que sobra con los colores del panel (`.retrato-tapa`) y dibuja el marco
+(`.retrato-marco`). Si cambiás el fondo de tu ventana, cambiá también esos colores.
 
 La ventana del personaje (`personaje.rml` y `personaje.rcss`) también es de esta piel. Sus `+` y su cruz están en
 otros lugares que en season1: el clic va con la zona, así que cada dibujo se mueve junto con la suya.
@@ -91,8 +94,9 @@ Estos dos documentos toman el mouse ellos mismos, sin zonas: un control responde
 interruptores salen de `export-menu.js`.
 
 La lista de mapas (`mover.rml`) tiene un renglón por mapa. El ancho y el alto de la ventana y el alto de un renglón los
-da el juego y cambian con la pantalla, así que las columnas y el botón se miden con ellos. Un mapa al que el héroe no
-puede ir sale apagado, con lo que le falta en rojo.
+da el juego y cambian con la pantalla, así que las columnas y el botón se miden con ellos. Entre todos, los renglones
+ocupan 8,7 `dp` menos que los del juego: de ahí sale el aire, con su línea, entre el último mapa y el botón. Un mapa al
+que el héroe no puede ir sale apagado, con lo que le falta en rojo.
 
 La entrada al juego son once documentos con una sola hoja, `portada.rcss`. En el login: los servidores
 (`servidores.rml`), la cuenta y la clave (`entrada.rml`), los botones de abajo (`barra-entrada.rml`), los textos del pie

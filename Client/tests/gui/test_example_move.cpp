@@ -51,6 +51,8 @@ constexpr std::array<std::string_view, 1> MoveFiles{"mover"};
 // A hero who can go to some of the game's maps and not to others.
 constexpr std::uint16_t HeroLevel = 80;
 constexpr std::uint32_t HeroZen = 5000;
+// Between the last map and the button.
+constexpr float LeastAir = 8.0f;
 constexpr Ui::Rect NoPlace{.x = 0, .y = 0, .width = -1, .height = -1};
 
 Box BoxAt(const Ui::Rect& place)
@@ -163,7 +165,41 @@ TEST_F(ExampleMoveTest, OnlyAMapToGoToLightsUnderTheMouse)
         SCOPED_TRACE(m_data.moves[row].name);
         EXPECT_EQ(lightOn(row), isOpen(m_data.moves[row]));
     }
-    EXPECT_TRUE(quiet.flats.empty());
+    for (const Box& place : places)
+        EXPECT_TRUE(std::ranges::none_of(quiet.flats, [&place](const DrawnPiece& piece)
+                                         { return AreNear(piece.box, place, 1.0f); }));
+}
+
+// The last map is not stuck to the button: there is air, with a thin line in its middle; and the maps' places, one
+// under another, leave no gap where a click is nobody's.
+TEST_F(ExampleMoveTest, TheButtonIsApartFromTheMapsUnderALine)
+{
+    const auto expectApart = [this](Core::PixelSize screen)
+    {
+        SCOPED_TRACE(std::format("{} x {}", screen.width, screen.height));
+        DialogDocuments windows(screen, nullptr, std::string(Example));
+        ASSERT_TRUE(windows.Opened());
+        const DrawnWindow drawn = Draw(windows, {});
+        const std::vector<Box> places = Places(windows);
+        const Box& button = places.back();
+        for (std::size_t row = 0; row + 2 < places.size(); ++row)
+            EXPECT_EQ(places[row].bottom, places[row + 1].top) << row;
+        const Box& last = places[places.size() - 2];
+        const std::vector<DrawnPiece> letters = TextsIn(drawn, last);
+        ASSERT_FALSE(letters.empty());
+        EXPECT_GE(button.top - last.bottom, LeastAir);
+        const auto line =
+            std::ranges::find_if(drawn.flats, [&button](const DrawnPiece& piece)
+                                 { return piece.box.Height() < 1.5f && piece.box.Width() > button.Width(); });
+        ASSERT_NE(line, drawn.flats.end());
+        for (const DrawnPiece& text : letters)
+            EXPECT_GT(line->box.top - text.box.bottom, LeastAir / 2.0f - 0.5f);
+        EXPECT_GT(button.top - line->box.bottom, LeastAir / 2.0f - 0.5f);
+        EXPECT_TRUE(IsInside(line->box, WindowOf(drawn), 0.0f));
+    };
+    for (const Core::PixelSize screen : Screens)
+        expectApart(screen);
+    expectApart({1280, 720});
 }
 
 TEST_F(ExampleMoveTest, NoTextLeavesItsBoxNorIsOverAnother)
