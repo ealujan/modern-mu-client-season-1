@@ -16,6 +16,7 @@
 #include <RmlUi/Core/Types.h>
 #include <RmlUi/Core/Vertex.h>
 
+#include <glm/ext/matrix_float2x2.hpp>
 #include <glm/ext/vector_float2.hpp>
 #include <glm/ext/vector_int2.hpp>
 
@@ -30,9 +31,10 @@
 // RmlUi's drawing as a Render::GuiDrawList (RmlUi 6: premultiplied vertex colors and textures, indexed triangles).
 // Geometry becomes a mesh of the list it is first drawn into, kept until RmlUi releases it; each draw is a command in
 // screen pixels: the window's canvas offset is added to its translation and its scissor, and the blend set last is its
-// blend. Textures are GuiTextures' slots, the slot number being the handle. A list is drawn after the windows have
-// written into it, and RmlUi releases a font's page as soon as it has made it again: a released slot is given back once
-// no command still in a list draws with it.
+// blend. RCSS's transform is taken in the plane: a move goes in the translation, and a turn or a scale in a mesh of its
+// own, made again when it changes. Textures are GuiTextures' slots, the slot number being the handle. A list is drawn
+// after the windows have written into it, and RmlUi releases a font's page as soon as it has made it again: a released
+// slot is given back once no command still in a list draws with it.
 namespace Client::Gui
 {
 class GuiRenderInterface final : public Rml::RenderInterface
@@ -82,8 +84,18 @@ public:
     void ReleaseTexture(Rml::TextureHandle texture) override;
     void EnableScissorRegion(bool enable) override;
     void SetScissorRegion(Rml::Rectanglei region) override;
+    // Of what is rendered until the next call. What is not in the plane (perspective, a turn about x or y) is dropped,
+    // and the ported 2D's blends, which count y from the screen's bottom, take a move alone.
+    void SetTransform(const Rml::Matrix4f* transform) override;
 
 private:
+    // A geometry's mesh as `turn` leaves it.
+    struct TurnedMesh
+    {
+        Render::GuiMeshId mesh{};
+        glm::mat2 turn{1.0f};
+    };
+
     // RmlUi keeps the vertices and indices alive until it releases the geometry.
     struct Geometry
     {
@@ -93,6 +105,8 @@ private:
         std::vector<Render::Color> colors;
         Render::GuiDrawList* list = nullptr;
         Render::GuiMeshId mesh{};
+        // In `list` too: the one of the last turn it was drawn with.
+        std::optional<TurnedMesh> turned{};
         // For a window that joins its draws: the vertices and indices as a list's, and their box.
         std::vector<Render::GuiVertex> joinedVertices{};
         std::vector<std::uint32_t> joinedIndices{};
@@ -107,6 +121,9 @@ private:
     // Whether a list of the live geometry uses `slot` (GuiDrawList::Uses).
     [[nodiscard]] bool StillToDraw(Render::TextureSlot slot) const;
     void MoveTo(Render::GuiDrawList& list, Geometry& geometry);
+    static void ReleaseMeshes(Geometry& geometry);
+    // The mesh of `geometry`, which is in a list, as m_turn leaves it.
+    [[nodiscard]] Render::GuiMeshId Turned(Geometry& geometry) const;
     // `geometry` at `at`, to be joined with the others of its window.
     void AddToTheMerge(std::uint64_t handle, Geometry& geometry, glm::vec2 at,
                        std::optional<Render::TextureSlot> texture);
@@ -126,6 +143,9 @@ private:
     // The joined draws of each window that asks for them, and the one being drawn.
     std::map<WindowId, GuiMerge> m_merges;
     GuiMerge* m_merge = nullptr;
+    // RCSS's transform in the plane: a point p goes to m_turn * p + m_shift.
+    glm::mat2 m_turn{1.0f};
+    glm::vec2 m_shift{};
     bool m_scissorEnabled = false;
     Rml::Rectanglei m_scissor;
     // Which window loaded each file texture, by RmlUi's source.

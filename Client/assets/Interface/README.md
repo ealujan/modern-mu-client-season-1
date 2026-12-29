@@ -262,9 +262,14 @@ body { font-family: MiLetra; font-size: 8dp; }
 [RML](https://mikke89.github.io/RmlUiDoc/pages/rml.html),
 [RCSS](https://mikke89.github.io/RmlUiDoc/pages/rcss.html) y
 [los `data-*`](https://mikke89.github.io/RmlUiDoc/pages/data_bindings.html). El cliente no dibuja `box-shadow`,
-degradados (`linear-gradient` y parecidos), `filter` ni `transform`: las sombras y los degradados van pintados
+degradados (`linear-gradient` y parecidos) ni `filter`: las sombras y los degradados van pintados
 dentro del PNG. Los dos simples, `horizontal-gradient` y `vertical-gradient` (de un color a otro), sí se dibujan. El test de pieles falla con un degradado o un `filter`, porque RmlUi avisa al dibujarlos.
-`box-shadow` y `transform` se ignoran sin aviso.
+`box-shadow` se ignora sin aviso.
+
+**`transform`** mueve, gira y agranda lo que dibuja un elemento, sin volver a acomodar el documento: es lo indicado para
+animar. Vale en el plano (`translate`, `rotate`, `scale`); la perspectiva y los giros en `x` o `y` no se dibujan. La zona
+del juego (`mu-zone`) no se mueve con él, y un `mu-img` con `mode` solo se mueve. En una animación RmlUi calcula los
+porcentajes de `translate` una sola vez, al empezar: si el tamaño del elemento cambia, animá `left` en porcentaje.
 
 **Un texto que corre** (la marquesina) avanza con la letra del juego, que mide distinto que la tuya. Por eso el modelo
 `slides` te da `run`: cuánto del camino hizo el aviso, de 0 (está por entrar por la derecha) a 100 (ya salió por la
