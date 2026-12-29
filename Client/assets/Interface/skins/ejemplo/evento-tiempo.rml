@@ -1,0 +1,30 @@
+<rml>
+<head>
+    <link type="text/rcss" href="objetos.rcss"/>
+    <link type="text/rcss" href="evento-avisos.rcss"/>
+</head>
+<body data-model="avisos">
+<!-- What is left of an event, in the middle of the world. The game's blend and tint are what its bar left behind: this
+     skin draws it in its own colors. -->
+<div class="aviso" id="reloj" data-if="eventTime != ''" data-style-left="(center - 120) + 'dp'"><p class="tiempo" data-attr-kind="eventKind">{{eventTime}}</p></div>
+<!-- The war's outcome (F3 24): each guild with its points and what became of it. The place that lights the button and the
+     one that takes the click are the button's. -->
+<div id="guerra" data-if="outcomeShown">
+    <div class="caja-panel"></div>
+    <div class="caja-borde"></div>
+    <div class="renglones" id="guerra-titulo"><p>{{outcomeTitle}}</p></div>
+    <img id="guerra-raya" src="raya.png"/>
+    <div class="letra" id="versus">{{versus}}</div>
+    <div class="letra bando primero">{{name0}}</div>
+    <div class="letra bando segundo">{{name1}}</div>
+    <div class="letra puntos primero">{{score0}}</div>
+    <div class="letra puntos segundo">{{score1}}</div>
+    <div data-for="line : verdict"><div class="renglones veredicto" data-attr-kind="line.kind"><p>{{line.text}}</p></div></div>
+    <div class="boton" id="guerra-aceptar" mu-zone="aceptar">
+        <div class="boton-fondo" data-class-encima="okLit"></div>
+        <div class="boton-nombre" data-class-encima="okLit"><div>Aceptar</div></div>
+        <div id="guerra-clic" mu-zone="aceptar-clic"></div>
+    </div>
+</div>
+</body>
+</rml>
