@@ -1,6 +1,9 @@
+from pathlib import Path
+
 import pytest
 
 from mutools.core.checks.text_checks import check_text_record, check_text_table, printf_marks, printf_specifiers
+from mutools.core.checks.translation_checks import check_translation
 from mutools.core.documents.text_table import TEXT_RECORD_COUNT, TEXT_RECORD_SIZE, TextTable
 
 
@@ -22,6 +25,19 @@ def test_specifiers_skip_the_percent_sign() -> None:
 )
 def test_a_mark_is_what_printf_takes_from_its_arguments(text: str, marks: tuple[str, ...]) -> None:
     assert printf_marks(text) == marks
+
+
+# The pairs that the client's I18n::Catalog must judge the same way.
+MARKS = Path(__file__).resolve().parents[4] / "tests" / "data" / "i18n" / "marks.tsv"
+
+
+@pytest.mark.parametrize(
+    ("text", "translation", "accepted"),
+    [line.split("\t") for line in MARKS.read_text(encoding="utf-8").splitlines() if not line.startswith("#")],
+)
+def test_check_po_judges_the_marks_as_the_client_does(text: str, translation: str, accepted: str) -> None:
+    findings = check_translation("/texts/1", 1, text, translation)
+    assert [finding.code for finding in findings] == ([] if accepted == "yes" else ["PO_PRINTF_MISMATCH"])
 
 
 def test_a_loose_percent_is_not_a_specifier() -> None:

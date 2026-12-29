@@ -78,7 +78,11 @@ def test_a_skin_with_every_word_translated_has_no_findings(cli: Cli, skin: MakeS
             'msgid "It\'s {0}"\nmsgstr "Es"\n',
             ("MARK_MISMATCH", "error", "lang/es.po", 1),
         ),
-        ("<p>{{tr('{0} %', n)}}</p>", 'msgid "{0} %"\nmsgstr "{0}"\n', ("MARK_MISMATCH", "error", "lang/es.po", 1)),
+        (
+            "<p>{{tr('{0} %d', n)}}</p>",
+            'msgid "{0} %d"\nmsgstr "{0} %d %"\n',
+            ("MARK_MISMATCH", "error", "lang/es.po", 1),
+        ),
     ],
 )
 def test_check_finds_what_a_skin_has_wrong(

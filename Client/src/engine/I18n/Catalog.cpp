@@ -9,6 +9,7 @@
 #include "tinygettext/plural_forms.hpp"
 #include "tinygettext/po_parser.hpp"
 
+#include <algorithm>
 #include <cstddef>
 #include <cstdint>
 #include <format>
@@ -67,6 +68,8 @@ private:
     tinygettext::Log::log_callback_t m_warning = tinygettext::Log::log_warning_callback;
     tinygettext::Log::log_callback_t m_error = tinygettext::Log::log_error_callback;
 };
+
+constexpr std::string_view LoosePercent = "%?";
 
 bool IsDigit(char c)
 {
@@ -136,7 +139,7 @@ std::string Conversion(std::string_view text, std::size_t& length)
     }
     if (at >= text.size() || std::string_view("diouxXeEfFgGaAcspn").find(text[at]) == std::string_view::npos)
     {
-        return "%?";
+        return std::string(LoosePercent);
     }
     taken += text.substr(lengthStart, at + 1 - lengthStart);
     length = at + 1;
@@ -146,8 +149,8 @@ std::string Conversion(std::string_view text, std::size_t& length)
 // What a text asks of who formats it.
 struct Placeholders
 {
-    unsigned numbered = 0; // bit n: {n}
-    std::string printed;   // the printf conversions, in order
+    unsigned numbered = 0;            // bit n: {n}
+    std::vector<std::string> printed; // the printf conversions, "%%" and loose percents, in order
 
     bool operator==(const Placeholders&) const = default;
 };
@@ -161,7 +164,7 @@ Placeholders PlaceholdersOf(std::string_view text)
         std::size_t length = 1;
         if (text[at] == '%')
         {
-            found.printed += Conversion(text.substr(at), length);
+            found.printed.push_back(Conversion(text.substr(at), length));
         }
         else if (text[at] == '{' && at + 1 < text.size() && text[at + 1] == '{')
         {
@@ -177,6 +180,22 @@ Placeholders PlaceholdersOf(std::string_view text)
     return found;
 }
 
+// mutools' check-po has the same rule (tests/data/i18n/marks.tsv). A text without conversions is not given to sprintf,
+// so its loose percents, and its translation's, take no argument and may move or go.
+bool Keeps(std::string_view source, std::string_view translation)
+{
+    Placeholders asked = PlaceholdersOf(source);
+    Placeholders found = PlaceholdersOf(translation);
+    const bool converts = std::ranges::any_of(asked.printed, [](const std::string& mark)
+                                              { return mark != LoosePercent && mark != "%%"; });
+    if (!converts)
+    {
+        std::erase(asked.printed, LoosePercent);
+        std::erase(found.printed, LoosePercent);
+    }
+    return asked == found;
+}
+
 // Each form keeps the placeholders of the singular or of the plural (some languages use the first form for 21).
 bool KeepsPlaceholders(std::string_view id, const std::string* plural, const std::vector<std::string>& forms)
 {
@@ -186,8 +205,7 @@ bool KeepsPlaceholders(std::string_view id, const std::string* plural, const std
         {
             continue;
         }
-        const Placeholders found = PlaceholdersOf(form);
-        if (found != PlaceholdersOf(id) && (plural == nullptr || found != PlaceholdersOf(*plural)))
+        if (!Keeps(id, form) && (plural == nullptr || !Keeps(*plural, form)))
         {
             return false;
         }
@@ -258,6 +276,16 @@ const std::vector<std::string>* Catalog::Find(std::string_view context, std::str
     }
     const auto entry = entries->second.find(id);
     return entry == entries->second.end() ? nullptr : &entry->second;
+}
+
+std::size_t Catalog::Size() const
+{
+    std::size_t entries = 0;
+    for (const auto& context : m_entries)
+    {
+        entries += context.second.size();
+    }
+    return entries;
 }
 
 std::optional<std::string_view> Catalog::TranslationOf(std::string_view context, std::string_view id) const

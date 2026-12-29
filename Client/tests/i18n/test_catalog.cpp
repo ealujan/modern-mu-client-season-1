@@ -7,12 +7,14 @@
 #include <gtest/gtest.h>
 
 #include <chrono>
+#include <cstddef>
 #include <filesystem>
 #include <fstream>
 #include <future>
 #include <ios>
 #include <iterator>
 #include <memory>
+#include <sstream>
 #include <string>
 #include <string_view>
 #include <thread>
@@ -309,5 +311,50 @@ TEST_F(CatalogTest, APluralFormsLineWithANoBreakSpaceIsUnknown)
     const Catalog catalog = Read("msgid \"\"\nmsgstr \"Plural-Forms: nplurals=2;\xC2\xA0plural=(n != 1);\\n\"\n");
 
     EXPECT_TRUE(Logged("unknown Plural-Forms"));
+}
+
+// The pairs that mutools' check-po must judge the same way.
+TEST_F(CatalogTest, KeepsTheMarksAsMutoolsDoes)
+{
+    std::ifstream file(std::filesystem::path(MU_CLIENT_CHECKOUT_DIR) / "Client/tests/data/i18n/marks.tsv");
+    ASSERT_TRUE(file.is_open());
+    std::size_t pairs = 0;
+    for (std::string line; std::getline(file, line);)
+    {
+        if (line.empty() || line.front() == '#' || line.front() == '\r')
+        {
+            continue;
+        }
+        std::istringstream fields(line);
+        std::string text;
+        std::string translation;
+        std::string accepted;
+        std::getline(fields, text, '\t');
+        std::getline(fields, translation, '\t');
+        fields >> accepted;
+        const Catalog catalog = Read("msgid \"" + text + "\"\nmsgstr \"" + translation + "\"\n");
+
+        EXPECT_EQ(catalog.TranslationOf("", text).has_value(), accepted == "yes") << text << " | " << translation;
+        ++pairs;
+    }
+    EXPECT_GT(pairs, 0U);
+}
+
+TEST_F(CatalogTest, TheGamesCatalogsAreReadWhole)
+{
+    for (const std::string_view language : {"en", "es"})
+    {
+        const std::filesystem::path path = std::filesystem::path(MU_CLIENT_CHECKOUT_DIR) /
+                                           "Client/assets/Interface/lang" / (std::string(language) + ".po");
+        std::ifstream file(path, std::ios::binary);
+        ASSERT_TRUE(file.is_open()) << path;
+        m_sink.lines.clear();
+
+        const Catalog catalog =
+            Read(std::string(std::istreambuf_iterator<char>(file), std::istreambuf_iterator<char>()));
+
+        EXPECT_EQ(catalog.Size(), 1645U) << language;
+        EXPECT_TRUE(m_sink.lines.empty()) << language << ": " << m_sink.lines.front();
+    }
 }
 } // namespace

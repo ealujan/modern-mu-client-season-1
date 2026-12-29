@@ -32,6 +32,9 @@ public:
     [[nodiscard]] static Core::Expected<Catalog, std::string> Read(std::string_view contents, std::string_view name,
                                                                    Core::Log& log);
 
+    // How many entries have a translation.
+    [[nodiscard]] std::size_t Size() const;
+
     // None when there is no translation, or it is empty.
     [[nodiscard]] std::optional<std::string_view> TranslationOf(std::string_view context, std::string_view id) const;
 

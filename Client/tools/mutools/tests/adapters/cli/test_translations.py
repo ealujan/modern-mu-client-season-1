@@ -141,7 +141,7 @@ def test_make_po_joins_the_translations_in_record_order_and_counts_the_missing(
         ({"2": "%d Zen"}, "INVALID_VALUE", "2"),
         ({"30": "a b"}, "INVALID_VALUE", "30"),
         ({"30": "a\nb"}, "INVALID_VALUE", "30"),
-        ({"2": "100% Zen"}, "INVALID_VALUE", "2"),
+        ({"10": "%d of %s, 100%"}, "INVALID_VALUE", "10"),
         ({"4": "Zen"}, "POINTER_NOT_FOUND", "4"),
     ],
 )
