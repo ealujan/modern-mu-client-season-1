@@ -111,6 +111,8 @@ Actions:
 | `ravenOrders` | list of records (art, cell, chosen, unusable, number, numbered, delay, slot, column, row) |
 | `chatLeft` | int |
 | `chatRight` | int |
+| `worldLeft` | int |
+| `worldRight` | int |
 | `cellX` | int |
 | `cellY` | int |
 | `lifeNumber` | int |
@@ -139,9 +141,11 @@ Zones:
 
 Notes:
 
-- `chatLeft` and `chatRight` are where the chat's window starts and ends across, in the bar's units: 186 and 454
-  on a 4:3 screen, less on a wider one, whose left edge that window follows. The game gives them with the skills'
-  list open, for a document that puts the list clear of that window.
+- `chatLeft` and `chatRight` are where the chat's window starts and ends across, and `worldLeft` and `worldRight`
+  what the open windows leave of the world: the screen's left edge and the first window, or the screen's right
+  edge with none. In the bar's units: they follow the screen and the interface's size, and the chat's place, at
+  the left edge with two windows open. With the chat out of its window, the edges are where the window opens. The
+  game gives the four with the skills' list open, for a document that finds the list a place of its own.
 
 ## inventory
 
@@ -2053,7 +2057,7 @@ Zones:
 
 Notes:
 
-`icons` are the status icons, each at its `left` on row 1: its `atlas` is `habilidad`, `habilidad2`, `comando` or `estado` (Skill.jpg, Skill2.jpg, command.jpg and StatusIcon.jpg), its `cell` is in the atlas's 8 columns and its `slot` (0 to 7) is the index of the zone `icon`, where the hover is asked. A warning's row has a `kind`: `rota`, `casi-rota`, `muy-gastada` or `gastada`. `ink`, `summonInk` and `macroInk` are glColor4f's colours ("r g b a") left by what was drawn before: they tint the icons and texts. `textColor`, `textBackground` and the macro's two are the DC's colours, 0xAABBGGRR in hex digits. The gauges' corners come already kept on the screen.
+`icons` are the status icons, each at its `left` on row 1: its `atlas` is `habilidad`, `habilidad2`, `comando` or `estado` (Skill.jpg, Skill2.jpg, command.jpg and StatusIcon.jpg), its `cell` is in the atlas's 8 columns and its `slot` (0 to 7) is the index of the zone `icon`, where the hover is asked. A warning's row has a `kind`: `rota`, `casi-rota`, `muy-gastada` or `gastada`. `ink`, `summonInk` and `macroInk` are glColor4f's colours ("r g b a") left by what was drawn before: they tint the icons and texts. `textColor`, `textBackground` and the macro's two are the DC's colours, 0xAABBGGRR in hex digits. The gauges' corners come already kept on the screen. `durabilityLeft` is the right edge of every warning, which comes also without `durabilityShown`: where the first open window or the party's list starts.
 
 ## slides
 

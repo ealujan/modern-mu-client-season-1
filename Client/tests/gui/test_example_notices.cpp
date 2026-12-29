@@ -265,17 +265,38 @@ TEST_F(ExampleNoticesTest, TheWarningsEndAtTheWorldsEdgeWithTheirWholeTexts)
     }
 }
 
-// With the trade open there is no durability, and the arrows' count is still at the edge.
-TEST_F(ExampleNoticesTest, TheArrowsCountIsAtTheEdgeWithTheTradeOpen)
+// Every row ends at the edge that the game gives (durabilityLeft), wherever its own place would be: with the trade
+// open, which has no durability rows, left of its two windows; in a party, left of its list, which takes 60 off the
+// edge and 50 off the helper's place.
+TEST_F(ExampleNoticesTest, TheRowsShareTheirEdgeWithTheTradeOpenAndInAParty)
 {
-    Hud::HeroNoticesView view = EveryWarning();
-    view.durability = {};
-    Tests::HudNoticeDocuments notices(FullHdScreen, nullptr, std::string(Example));
-    ASSERT_TRUE(notices.Opened());
-    const DrawnWindow drawn = Draw(notices, HeroNoticeLayer::Warnings, view);
-    const DrawnPiece* text = TextOfTheRowAt(drawn, 4);
-    ASSERT_NE(text, nullptr);
-    EXPECT_NEAR(text->box.right, static_cast<float>(WorldRight) - 7.0f, 1.0f);
+    constexpr int WithTheTrade = 260;
+    constexpr int InAParty = WorldRight - 60;
+    Hud::HeroNoticesView trade = EveryWarning();
+    trade.ammo[0].left = WithTheTrade - 65;
+    trade.helper.end = WithTheTrade - BeforeTheEdge;
+    trade.durability = {.shown = false, .left = WithTheTrade, .rows = {}};
+    Hud::HeroNoticesView party = EveryWarning();
+    party.ammo[0].left = InAParty - 65;
+    party.helper.end = WorldRight - 50 - BeforeTheEdge;
+    party.durability.left = InAParty;
+    const auto expectTheEdge = [](const DrawnWindow& drawn, int edge, std::vector<int> tops)
+    {
+        for (const int top : tops)
+        {
+            SCOPED_TRACE(std::format("edge {} row {}", edge, top));
+            const DrawnPiece* text = TextOfTheRowAt(drawn, top);
+            ASSERT_NE(text, nullptr);
+            EXPECT_NEAR(text->box.right, static_cast<float>(edge) - 7.0f, 1.0f);
+        }
+    };
+    for (const Core::PixelSize screen : Screens)
+    {
+        Tests::HudNoticeDocuments notices(screen, nullptr, std::string(Example));
+        ASSERT_TRUE(notices.Opened());
+        expectTheEdge(Draw(notices, HeroNoticeLayer::Warnings, trade), WithTheTrade, {4, 24});
+        expectTheEdge(Draw(notices, HeroNoticeLayer::Warnings, party), InAParty, {4, 24, 47, 59, 71, 83});
+    }
 }
 
 // The summon's is farther in: the game gives it a place of its own.
@@ -379,7 +400,10 @@ TEST_F(ExampleNoticesTest, TheMapsNameIsWhereItsPictureWasAndFadesWithIt)
         ASSERT_EQ(half.texts.size(), drawn.texts.size());
         EXPECT_NEAR(half.texts.back().color.a, name.color.a / 2.0f, 0.01f);
 
-        // The game shows nothing for a map whose picture is not there.
+        // Without its name in the texts, not even the line; without its picture, the game shows nothing.
+        Hud::MapBannerView nameless = view;
+        nameless.name.clear();
+        EXPECT_TRUE(documents.Draw(nameless, screen).empty());
         fading.image.clear();
         EXPECT_TRUE(documents.Draw(fading, screen).empty());
         Tests::ExpectNoWarning(documents.skinned.sink);

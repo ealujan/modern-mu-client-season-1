@@ -17,6 +17,8 @@
 #include "Render/CanvasTransform.h"
 #include "Render/GuiDrawList.h"
 #include "Render/ScreenLayout.h"
+#include "Ui/ChatLog.h"
+#include "Ui/PanelRegistry.h"
 #include "support/BarScenes.h"
 #include "support/BarZoneWalk.h"
 #include "support/ExampleBarZones.h"
@@ -276,44 +278,150 @@ Box OnTheScreen(const Render::CanvasTransform& canvas, const Box& box)
     return {canvas.X(box.left), canvas.Y(box.top), canvas.X(box.right), canvas.Y(box.bottom)};
 }
 
-// The list and the raven's orders are seen at once with the chat's window and with the inventory, each on its own
-// canvas: no cell is over either, with the chat at its tallest (30 lines, F4), nor over another, nor out of the screen.
-TEST_F(ExampleBarTest, TheSkillListIsClearOfTheChatAndOfTheInventory)
+// The six screens and the five sizes of the interface where the skills' list is measured.
+constexpr std::array<Core::PixelSize, 6> ListScreens{
+    {Xga, {1280, 720}, {1280, 1024}, {1680, 1050}, FullHd, {2560, 1440}}};
+constexpr std::array<int, 5> ListPercents{75, 100, 125, 150, 200};
+// Up to the last of the first row, the first of the second and the busy state's.
+constexpr std::array<std::size_t, 4> ListSizes{1, 6, 7, 25};
+// The world's width with none, one and two windows open, and how far down they reach.
+constexpr std::array<int, 3> WorldWidths{Ui::FullWorldWidth, Ui::OnePanelWorldWidth, Ui::TwoPanelWorldWidth};
+constexpr float WindowsBottom = 433.0f;
+
+// What the list has around it: the screen, the open windows and the chat, in its window or out of it.
+struct ListPlace
 {
-    constexpr Box TallestChat{186.0f, 10.0f, 454.0f, 420.0f};
-    constexpr Box Inventory{450.0f, 0.0f, 640.0f, 433.0f};
-    constexpr std::array<Core::PixelSize, 6> Screens{
-        {Xga, {1280, 720}, {1280, 1024}, {1680, 1050}, FullHd, {2560, 1440}}};
-    for (const Core::PixelSize screen : Screens)
+    Render::ScreenLayout layout;
+    int windows = 0;
+    bool chatInItsWindow = true;
+
+    // The chat's window goes to the left edge with two windows open.
+    [[nodiscard]] Ui::ChatLogFrame Chat() const
     {
-        for (const int percent : {75, 100, 125, 150, 200})
+        Ui::ChatLogFrame chat;
+        if (chatInItsWindow && windows == 2)
+            chat.x = 0;
+        return chat;
+    }
+};
+
+// The boxes, in the screen's pixels, that the list and the raven's orders of `view` ask the mouse for.
+std::vector<Box> ListZones(const BarWindows& windows, const Hud::BarView& view, const Render::CanvasTransform& hud)
+{
+    std::vector<Box> cells;
+    const auto take = [&](std::string_view zone, int index)
+    {
+        const std::optional<Gui::GuiBox> box = windows.ZoneBox(zone, index);
+        ASSERT_TRUE(box.has_value()) << zone << index;
+        cells.push_back(OnTheScreen(hud, {box->left, box->top, box->right, box->bottom}));
+    };
+    for (const Hud::BarSkill& skill : view.skillList)
+        take(Hud::BarZone::SkillList, skill.slot);
+    for (const Hud::BarSkill& order : view.ravenOrders)
+        take(Hud::BarZone::RavenOrder, order.column);
+    return cells;
+}
+
+// Over no window ever, with the chat at its tallest (30 lines, F4); over the chat's only where neither of its sides has
+// the room; apart and whole on the screen.
+void ExpectTheListIsClear(const ListPlace& place, const Hud::BarView& view, const std::vector<Box>& cells)
+{
+    constexpr int WideList = 6 * 32;
+    constexpr int NarrowList = 5 * 32;
+    const Render::CanvasTransform left = place.layout.Transform(Render::Canvas::Left);
+    const Render::CanvasTransform right = place.layout.Transform(Render::Canvas::Right);
+    const Ui::ChatLogFrame chat = place.Chat();
+    const Box chatBox = OnTheScreen(
+        left, {static_cast<float>(chat.x), 10.0f, static_cast<float>(chat.x + chat.width), static_cast<float>(chat.y)});
+    const Box windowsBox = OnTheScreen(
+        right, {static_cast<float>(WorldWidths[static_cast<std::size_t>(place.windows)]), 0.0f, 640.0f, WindowsBottom});
+    const bool noRoomBesideTheChat =
+        view.chatRight + WideList >= view.worldRight && view.chatLeft - NarrowList < view.worldLeft;
+    for (const Box& cell : cells)
+    {
+        EXPECT_FALSE(place.windows > 0 && Overlap(cell, windowsBox)) << testing::PrintToString(cell);
+        EXPECT_FALSE(place.chatInItsWindow && !noRoomBesideTheChat && Overlap(cell, chatBox))
+            << testing::PrintToString(cell);
+    }
+    const Render::CanvasTransform hud = place.layout.Transform(Render::Canvas::Hud);
+    ExpectApartInside(cells, {0.0f, 0.0f, right.X(640.0f), hud.Y(BandY)});
+}
+
+// Where the skins' skill icons of `documents` were drawn, in the screen's pixels.
+std::vector<Box> DrawnSkillIcons(const Tests::SkinDocuments& documents, const Render::CanvasTransform& hud,
+                                 Core::PixelSize screen, std::span<const Data::Textures::Texture> atlases)
+{
+    std::map<std::uint32_t, bool> isAnAtlas;
+    std::vector<Box> icons;
+    for (const Tests::GuiPiece& piece : Tests::PiecesOf(documents.list))
+    {
+        const auto texture = piece.command.texture ? documents.store.Find(*piece.command.texture) : std::nullopt;
+        if (!texture || piece.vertices.empty())
+            continue;
+        const auto [known, first] = isAnAtlas.try_emplace(piece.command.texture->value, false);
+        if (first)
+            known->second = IsOneOf(atlases, texture->texture);
+        if (known->second)
+            icons.push_back(OnTheScreen(hud, PieceOn(piece, hud, screen).box));
+    }
+    return icons;
+}
+
+// The skins' three atlases of skill icons.
+std::vector<Data::Textures::Texture> SkillIconArt()
+{
+    std::vector<Data::Textures::Texture> art;
+    for (const std::string_view file : {"habilidades.png", "habilidades-2.png", "habilidades-ordenes.png"})
+    {
+        if (auto png = ExampleArtOf(ExampleRoot() / file))
+            art.push_back(std::move(*png));
+    }
+    return art;
+}
+
+// A skill of the list is chosen where it is drawn, and never where a window takes the click: with none, one and two
+// windows open, the chat in its window or out of it, on every screen and at every size of the interface.
+TEST_F(ExampleBarTest, TheSkillListIsNeverOverAWindow)
+{
+    const std::vector<Data::Textures::Texture> atlases = SkillIconArt();
+    ASSERT_EQ(atlases.size(), 3u);
+    for (const Core::PixelSize screen : ListScreens)
+    {
+        for (const int percent : ListPercents)
         {
-            SCOPED_TRACE(std::format("{} x {} at {} %", screen.width, screen.height, percent));
             const Tests::ScopedInterfaceScale scaled(percent);
-            const Render::ScreenLayout layout = Render::ScreenLayout::For(screen);
-            const Render::CanvasTransform hud = layout.Transform(Render::Canvas::Hud);
-            const Box chat = OnTheScreen(layout.Transform(Render::Canvas::Left), TallestChat);
-            const Box inventory = OnTheScreen(layout.Transform(Render::Canvas::Right), Inventory);
-            Hud::BarView view = m_view;
-            Hud::PlaceTheChatsEdges(view, layout, {});
+            ListPlace place{.layout = Render::ScreenLayout::For(screen)};
+            const Render::CanvasTransform hud = place.layout.Transform(Render::Canvas::Hud);
             Tests::SkinDocuments documents = ExampleDocuments(screen);
             const auto windows = documents.OpenWindows<BarWindows>();
             ASSERT_NE(windows, nullptr);
-            windows->Show(Hud::BarLayer::Frente, view, hud);
-            std::vector<Box> cells;
-            const auto take = [&](std::string_view zone, int index)
+            for (int state = 0; state < 6; ++state)
             {
-                const std::optional<Gui::GuiBox> box = windows->ZoneBox(zone, index);
-                ASSERT_TRUE(box.has_value()) << zone << index;
-                cells.push_back(OnTheScreen(hud, {box->left, box->top, box->right, box->bottom}));
-                EXPECT_FALSE(Overlap(cells.back(), chat)) << zone << index;
-                EXPECT_FALSE(Overlap(cells.back(), inventory)) << zone << index;
-            };
-            for (const Hud::BarSkill& skill : view.skillList)
-                take(Hud::BarZone::SkillList, skill.slot);
-            for (const Hud::BarSkill& order : view.ravenOrders)
-                take(Hud::BarZone::RavenOrder, order.column);
-            ExpectApartInside(cells, {0.0f, 0.0f, static_cast<float>(screen.width), hud.Y(BandY)});
+                place.windows = state % 3;
+                place.chatInItsWindow = state < 3;
+                for (const std::size_t skills : ListSizes)
+                {
+                    SCOPED_TRACE(std::format("{} x {} at {} %, {} windows, chat {}, {} skills", screen.width,
+                                             screen.height, percent, place.windows, place.chatInItsWindow, skills));
+                    Hud::BarView view = m_view;
+                    view.skillList.resize(skills);
+                    Hud::PlaceTheChatAndTheWorld(view, place.layout, place.Chat(),
+                                                 WorldWidths[static_cast<std::size_t>(place.windows)]);
+                    documents.list.ClearCommands();
+                    windows->Show(Hud::BarLayer::Frente, view, hud);
+                    windows->Draw(Hud::BarLayer::Frente, hud, documents.list);
+
+                    const std::vector<Box> cells = ListZones(*windows, view, hud);
+                    ExpectTheListIsClear(place, view, cells);
+                    // The hero's skill, which is drawn first, and one icon inside each zone, in their order.
+                    const std::vector<Box> icons = DrawnSkillIcons(documents, hud, screen, atlases);
+                    ASSERT_EQ(icons.size(), cells.size() + 1);
+                    for (std::size_t cell = 0; cell < cells.size(); ++cell)
+                        EXPECT_TRUE(IsInside(icons[cell + 1], cells[cell], 0.0f)) << cell;
+                    if (HasFailure())
+                        return;
+                }
+            }
         }
     }
 }
@@ -473,7 +581,8 @@ Hud::BarView WithThreeSkills(Hud::BarView view, std::string_view art, int cell, 
     view.skill = skill;
     view.skillListOpen = true;
     view.skillListWidth = 1;
-    view.chatRight = 350;
+    view.chatRight = 351;
+    view.worldRight = 640;
     view.skillList = {skill};
     skill.column = 2;
     view.ravenOrders = {skill};
