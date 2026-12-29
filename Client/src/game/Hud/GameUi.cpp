@@ -225,8 +225,8 @@ Core::Expected<void, std::string> StepTheChat(const Ui::GameUiContext& context, 
                                      .focusedList = ui.focusedList,
                                      .mouseOnUi = ui.mouseOnUi,
                                      .modes = ui.chatModes};
-    // Outside the canvas, so that nothing of the chat's window is under the mouse.
-    constexpr std::int32_t Nowhere = -1;
+    // Far from the canvas, so that nothing of the chat's window is under the mouse: on the left it starts at x = -10.
+    constexpr std::int32_t Nowhere = -0x8000;
     const bool listsMouse = TheSkillListHasTheMouse(ui, states.bar);
     // The focus on one of the chat EDITs: while the field is open it has it (0x636e80).
     const Ui::ChatLogStepView view{.mouseX = listsMouse ? Nowhere : context.mouseX,
