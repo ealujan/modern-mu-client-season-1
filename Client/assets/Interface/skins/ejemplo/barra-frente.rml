@@ -45,6 +45,8 @@
 <img class="icono icono-inventario" data-if="inventoryOpen || inventoryHelpShown" src="menu-inventario-dorado.png"/>
 <img class="abierto" id="abierto-comandos" data-if="commandsOpen" src="barra-disco-abierto.png"/>
 <img class="icono icono-comandos" data-if="commandsOpen || commandsHelpShown" src="barra-comandos-dorado.png"/>
+<!-- The rest of what the friends' button shows is in amigos-barra.rml. -->
+<img class="icono icono-amigos" data-if="friendsHelpShown" src="menu-amigos-dorado.png"/>
 <img class="abierto" id="abierto-clan" data-if="guildOpen" src="barra-disco-abierto.png"/>
 <img class="icono icono-clan" data-if="guildOpen || guildHelpShown" src="menu-clan-dorado.png"/>
 <!-- The hero's skill and, with the list open, its cells and the raven's orders. The list is in rows from the bottom up
@@ -123,6 +125,8 @@
 <img class="punta" id="punta-inventario" data-if="inventoryHelpShown" src="punta.png"/>
 <div class="ayuda" id="ayuda-comandos" data-if="commandsHelpShown"><div class="texto caja">{{commandsHelpText}}</div></div>
 <img class="punta" id="punta-comandos" data-if="commandsHelpShown" src="punta.png"/>
+<div class="ayuda" id="ayuda-amigos" data-if="friendsHelpShown"><div class="texto caja">{{friendsHelpText}}</div></div>
+<img class="punta" id="punta-amigos" data-if="friendsHelpShown" src="punta.png"/>
 <div class="ayuda" id="ayuda-clan" data-if="guildHelpShown"><div class="texto caja">{{guildHelpText}}</div></div>
 <img class="punta" id="punta-clan" data-if="guildHelpShown" src="punta.png"/>
 <!-- Where the game asks about the mouse: the helps, the clicks, the skill's, the list's by its slot, the raven's

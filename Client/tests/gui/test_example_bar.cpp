@@ -521,9 +521,9 @@ TEST_F(ExampleBarTest, TheExampleTakesEdgeValuesWithoutWarnings)
     // Each type has a name: MSVC does not read them written in the for.
     using Help = Hud::BarHelp Hud::BarView::*;
     using Orb = Hud::BarOrb Hud::BarView::*;
-    for (const Help help :
-         {&Hud::BarView::experienceHelp, &Hud::BarView::agHelp, &Hud::BarView::partyHelp, &Hud::BarView::characterHelp,
-          &Hud::BarView::inventoryHelp, &Hud::BarView::commandsHelp, &Hud::BarView::guildHelp})
+    for (const Help help : {&Hud::BarView::experienceHelp, &Hud::BarView::agHelp, &Hud::BarView::partyHelp,
+                            &Hud::BarView::characterHelp, &Hud::BarView::inventoryHelp, &Hud::BarView::commandsHelp,
+                            &Hud::BarView::guildHelp, &Hud::BarView::friendsHelp})
     {
         Hud::BarView view = AtTheEdges(m_view);
         view.*help = {.shown = true, .text = "Exp : 4294967295/4294967295"};
@@ -1241,15 +1241,16 @@ struct Help
 TEST_F(ExampleHeroTest, AHelpPointsAtItsPieceAndIsWhole)
 {
     constexpr float PointHalf = 4.0f;
-    const std::array<Help, 9> helps{{{"experience", &Hud::BarView::experienceHelp, nullptr},
-                                     {"life", nullptr, &Hud::BarView::life},
-                                     {"mana", nullptr, &Hud::BarView::mana},
-                                     {"ag", &Hud::BarView::agHelp, nullptr},
-                                     {"party", &Hud::BarView::partyHelp, nullptr},
-                                     {"character", &Hud::BarView::characterHelp, nullptr},
-                                     {"inventory", &Hud::BarView::inventoryHelp, nullptr},
-                                     {"commands", &Hud::BarView::commandsHelp, nullptr},
-                                     {"guild", &Hud::BarView::guildHelp, nullptr}}};
+    const std::array<Help, 10> helps{{{"experience", &Hud::BarView::experienceHelp, nullptr},
+                                      {"life", nullptr, &Hud::BarView::life},
+                                      {"mana", nullptr, &Hud::BarView::mana},
+                                      {"ag", &Hud::BarView::agHelp, nullptr},
+                                      {"party", &Hud::BarView::partyHelp, nullptr},
+                                      {"character", &Hud::BarView::characterHelp, nullptr},
+                                      {"inventory", &Hud::BarView::inventoryHelp, nullptr},
+                                      {"commands", &Hud::BarView::commandsHelp, nullptr},
+                                      {"friends", &Hud::BarView::friendsHelp, nullptr},
+                                      {"guild", &Hud::BarView::guildHelp, nullptr}}};
     const Box overTheBar{0.0f, 400.0f, 640.0f, BandY};
     for (const Help& help : helps)
     {
@@ -1323,33 +1324,36 @@ constexpr std::string_view OpenRing = "barra-disco-abierto.png";
 constexpr float RingOver = 5.0f;
 constexpr float IconUnder = 6.0f;
 
-const std::array<MenuIcon, 6> MenuIcons{
-    {{"menu-grupo.png",
-      "menu-grupo-dorado.png",
-      {424.0f, 450.0f, 448.0f, 474.0f},
-      &Hud::BarView::partyOpen,
-      &Hud::BarView::partyHelp},
-     {"menu-personaje.png",
-      "menu-personaje-dorado.png",
-      {459.0f, 450.0f, 483.0f, 474.0f},
-      &Hud::BarView::characterOpen,
-      &Hud::BarView::characterHelp},
-     {"menu-inventario.png",
-      "menu-inventario-dorado.png",
-      {494.0f, 450.0f, 518.0f, 474.0f},
-      &Hud::BarView::inventoryOpen,
-      &Hud::BarView::inventoryHelp},
-     {"barra-comandos.png",
-      "barra-comandos-dorado.png",
-      {529.0f, 450.0f, 553.0f, 474.0f},
-      &Hud::BarView::commandsOpen,
-      &Hud::BarView::commandsHelp},
-     {"menu-amigos.png", "menu-amigos-dorado.png", {564.0f, 450.0f, 588.0f, 474.0f}},
-     {"menu-clan.png",
-      "menu-clan-dorado.png",
-      {599.0f, 450.0f, 623.0f, 474.0f},
-      &Hud::BarView::guildOpen,
-      &Hud::BarView::guildHelp}}};
+const std::array<MenuIcon, 6> MenuIcons{{{"menu-grupo.png",
+                                          "menu-grupo-dorado.png",
+                                          {424.0f, 450.0f, 448.0f, 474.0f},
+                                          &Hud::BarView::partyOpen,
+                                          &Hud::BarView::partyHelp},
+                                         {"menu-personaje.png",
+                                          "menu-personaje-dorado.png",
+                                          {459.0f, 450.0f, 483.0f, 474.0f},
+                                          &Hud::BarView::characterOpen,
+                                          &Hud::BarView::characterHelp},
+                                         {"menu-inventario.png",
+                                          "menu-inventario-dorado.png",
+                                          {494.0f, 450.0f, 518.0f, 474.0f},
+                                          &Hud::BarView::inventoryOpen,
+                                          &Hud::BarView::inventoryHelp},
+                                         {"barra-comandos.png",
+                                          "barra-comandos-dorado.png",
+                                          {529.0f, 450.0f, 553.0f, 474.0f},
+                                          &Hud::BarView::commandsOpen,
+                                          &Hud::BarView::commandsHelp},
+                                         {"menu-amigos.png",
+                                          "menu-amigos-dorado.png",
+                                          {564.0f, 450.0f, 588.0f, 474.0f},
+                                          nullptr,
+                                          &Hud::BarView::friendsHelp},
+                                         {"menu-clan.png",
+                                          "menu-clan-dorado.png",
+                                          {599.0f, 450.0f, 623.0f, 474.0f},
+                                          &Hud::BarView::guildOpen,
+                                          &Hud::BarView::guildHelp}}};
 
 Box Grown(const Box& box, float by)
 {

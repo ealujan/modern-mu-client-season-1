@@ -163,6 +163,7 @@ void EachFrenteField(BarView& shown, const BarView& view, const SkillRecords& li
     visit("guildOpen", shown.guildOpen, view.guildOpen);
     EachHelpField({"commandsHelpShown", "commandsHelpText"}, shown.commandsHelp, view.commandsHelp, visit);
     EachHelpField({"guildHelpShown", "guildHelpText"}, shown.guildHelp, view.guildHelp, visit);
+    EachHelpField({"friendsHelpShown", "friendsHelpText"}, shown.friendsHelp, view.friendsHelp, visit);
     visit("skillShown", shown.skillShown, view.skillShown);
     EachSkillField(BarSkillNames, shown.skill, view.skill, visit);
     visit("skillListOpen", shown.skillListOpen, view.skillListOpen);
