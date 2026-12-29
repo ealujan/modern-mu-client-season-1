@@ -338,15 +338,15 @@ def lang(reference_data: Path) -> Path:
     return reference_data.parent / "Interface" / "lang"
 
 
-def test_the_committed_template_is_the_export_of_the_original_table(
+def test_the_committed_template_is_the_export_of_the_original_tables(
     cli: Cli, game_tables: list[Path], lang: Path, tmp_path: Path
 ) -> None:
     out = tmp_path / "game.pot"
-    cli("text", "export-pot", game_tables[0], "--out", out)
+    cli("text", "export-pot", *game_tables, "--out", out)
     assert (lang / "game.pot").read_bytes() == out.read_bytes()
 
 
 @pytest.mark.parametrize("language", ["en", "es"])
 def test_the_committed_translation_passes_the_check(cli: Cli, lang: Path, language: str) -> None:
     run = cli("text", "check-po", lang / f"{language}.po", "--pot", lang / "game.pot")
-    assert (run.code, run.json["data"]["entries"], run.json["data"]["missing"]) == (0, 1645, 0)
+    assert (run.code, run.json["data"]["entries"], run.json["data"]["missing"]) == (0, GAME_ENTRIES, 0)
