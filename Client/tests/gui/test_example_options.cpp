@@ -58,6 +58,12 @@ constexpr glm::vec2 Cross{452.5f, 97.5f};
 constexpr glm::vec2 Mantener{276.0f, 272.0f};
 constexpr glm::vec2 Volver{364.0f, 272.0f};
 
+// From the display mode of the longest name to a window of the same size: the question names the mode before.
+ScreenChange OutOfFullscreen()
+{
+    return {.before = {1920, 1080}, .after = {1920, 1080}, .beforeMode = 2, .afterMode = 0, .saved = {}};
+}
+
 // One of the two windows with the example's documents, over a model of its own.
 struct ExampleOptions
 {
@@ -82,9 +88,9 @@ struct ExampleOptions
                       documents.log);
         Open(OptionsWindow, model);
     }
-    void OpenTheQuestion()
+    void OpenTheQuestion(const ScreenChange& change = ToSixteenByNine())
     {
-        keep.emplace(keepModel, ToSixteenByNine(), target, documents.log);
+        keep.emplace(keepModel, change, target, documents.log);
         Open(KeepWindow, keepModel);
     }
 
@@ -276,9 +282,13 @@ TEST(ExampleOptions, NoTextLeavesItsBoxNorIsOverAnother)
                 ASSERT_NO_FATAL_FAILURE(window.OpenThePanel(view, before));
                 expectWhole(window);
             }
-            ExampleOptions question(screen, files);
-            ASSERT_NO_FATAL_FAILURE(question.OpenTheQuestion());
-            expectWhole(question);
+            for (const ScreenChange& change : {ToSixteenByNine(), OutOfFullscreen()})
+            {
+                ExampleOptions question(screen, files);
+                ASSERT_NO_FATAL_FAILURE(question.OpenTheQuestion(change));
+                expectWhole(question);
+                Tests::ExpectNoWarning(question.documents.sink);
+            }
         }
     };
     for (const Core::PixelSize screen : Screens)
