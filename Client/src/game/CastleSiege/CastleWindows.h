@@ -80,6 +80,8 @@ private:
 [[nodiscard]] GAME_API Core::Expected<void, std::string> StepTheCastleWindow(const Ui::GameUiContext& context,
                                                                              const CastleStates& states, Ui::PanelId id,
                                                                              PanelDialogAnswerer answer);
+// Whether the registration window, open, shows one of its two lists, which PgUp and PgDn move (0x64d090).
+[[nodiscard]] bool TheRegistrationShowsAList(const CastleSiegeState& castle);
 [[nodiscard]] GAME_API Core::Expected<void, std::string> DrawTheCastleWindows(Ui::GameHudContext& context,
                                                                               CastleSiegeState& castle);
 [[nodiscard]] Core::Expected<bool, std::string> AnswerTheCastleWindowDialog(Kernel::WorldState& world, CastleData& data,

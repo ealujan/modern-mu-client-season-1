@@ -1,8 +1,11 @@
 # ejemplo
 
 Piel de muestra: rediseña la barra de abajo (`barra.rcss`), las ventanas de amigos, el chat y las cartas
-(`amigos.rcss`), el inventario (`inventario.rcss`) y las ventanas del personaje (`personaje.rcss`), de misiones
-(`misiones.rcss`) y de mascota (`mascota.rcss`). Las demás ventanas salen de season1.
+(`amigos.rcss`), el inventario (`inventario.rcss`), las ventanas del personaje (`personaje.rcss`), de misiones
+(`misiones.rcss`) y de mascota (`mascota.rcss`), la del grupo (`grupo.rcss`), la de comandos (`comandos.rcss`)
+y las del gremio (`gremio.rcss`), los mensajes del juego (`mensajes.rcss` y `chat.rcss`) y los textos sobre el mundo:
+los nombres, los globos y los carteles de tienda (`mundo.rcss`), y los objetos del piso y las barras de vida
+(`etiquetas.rcss`). Los números de daño y las demás ventanas salen de season1.
 Las del personaje, de misiones y de mascota van juntas: en tu copia, dejalas o borralas las tres.
 Para hacer la tuya, copiá esta carpeta con otro nombre (`mia`) y probala con `--skin mia`
 (o armá el juego con `-DMU_SKIN=mia`). La guía está en `Client/assets/Interface/README.md`.
@@ -18,6 +21,91 @@ Las ventanas de misiones (`misiones.rml` y `misiones.rcss`) y de mascota (`masco
 `mascota.rcss`) dibujan también sus dos botones, al pie de la del personaje: la zona `boton` de cada una dice dónde. En
 el diálogo de una misión la cruz está abajo, porque ahí el juego toma para las respuestas cualquier clic que caiga más
 arriba de la última. Sus PNG salen de `export-mision.js` y `export-mascota.js`.
+
+La ventana del grupo (`grupo.rml`) tiene un lugar para cada uno de los cinco miembros. La cruz de cada uno toma el clic
+en su zona `kick`. Los números de la vida los escribe el juego; el ancho de la barra sale de `life`, que va de 0 a 90.
+"Líder" y "Lugar libre" son palabras de la piel. Con ella van la lista de la derecha (`grupo-lista.rml`), que el juego
+dibuja con la ventana cerrada, y la vida sobre la cabeza de cada miembro (`grupo-vida.rml`). En la lista, un nombre de
+diez letras muy anchas se corta con puntos: ese renglón mide 50 `dp` y su lugar lo pone el juego. El dibujo de la
+ventana sin grupo (`grupo-emblema.png`) sale de `export-grupo.js`.
+
+La ventana de comandos (`comandos.rml`) tiene los once comandos en el orden del juego, separados en cuatro grupos. El
+lugar de cada uno está en `comandos.rcss`, por su número: la misma regla ubica el dibujo y la zona, así que se mueven
+juntos. Al pie salen el jugador que está bajo el mouse y, si el comando no va para él, el motivo. Las dos indicaciones
+del pie (cómo elegir un comando y cómo mandarlo) son palabras de la piel.
+
+Las ventanas del gremio son cuatro: la del gremio con sus tres pestañas (`gremio.rml`), la que lo crea o le cambia la
+marca (`gremio-crear.rml`), la que da un cargo (`gremio-cargos.rml`) y los puntos de una guerra (`guerra.rml`).
+Hay medidas que son del juego y no se cambian en la hoja:
+
+- un renglón de una lista mide 13 `dp` de alto: 18 renglones de miembros y 6 del anuncio y de la alianza;
+- las zonas de los miembros y del anuncio cuelgan de su borde de abajo: su `top` es ese borde y no el de arriba. La de
+  la alianza va por el de arriba;
+- la zona del anuncio mide 100 `dp` de alto, porque el juego ubica con ese alto la lista de la alianza;
+- las celdas de la marca miden 15 `dp` y las de los colores 20.
+
+La primera pestaña y la última dicen lo que dice tu `Text.bmd`: el título de la ventana y el nombre de la alianza. Son
+palabras de la piel la del medio ("Miembros", porque "Miembro del gremio" no entra en un tercio de la ventana), los
+cargos de la lista (Maestro, Asistente, Batalla), "Sin alianza", "Gremio elegido" y "Quitar de la alianza": ese botón no
+tiene nombre en `Text.bmd`, y la pregunta que abre no dice a qué gremio, así que la línea de arriba lo dice. Esa línea
+sale de las filas a la vista: si la fila elegida se desplaza fuera de la lista, el nombre desaparece, pero el botón
+sigue quitando a ese gremio. Para otro idioma, cambialas en `gremio.rml`. El botón para salir de la alianza o deshacerla
+es más angosto que los demás y va en rojo: para un gremio que no es el principal, sale al hacer clic, sin preguntar. La
+línea "Fecha de creación del gremio" no está, porque el juego la escribe sin ninguna fecha. El escudo
+(`gremio-emblema.png`) sale de `export-grupo.js`. Los puntos de la guerra van con la letra del juego: cuelgan del borde
+de arriba de la pantalla, y eso lo hacen solo los elementos `mu-img` y `mu-text`.
+
+Los mensajes del juego y la entrada del chat son cinco archivos. Los cuatro primeros comparten `mensajes.rcss`, y el
+registro y la entrada, además, `chat.rcss`:
+
+- `chat.rml`, el registro del chat. Jugando está fuera de su ventana y se ven solo sus renglones, a la izquierda: ahí
+  salen el "Lorencia Bienvenido" y todo lo demás. En su ventana tiene marco, barra y tres botones (`chat.rcss`);
+- `mensajes.rml`, los mismos renglones en lo alto de la pantalla, con el registro en su ventana o antes de entrar;
+- `chat-entrada.rml`, lo que se escribe, sobre la barra: el panel, un hueco por campo, los nombres de susurro y el
+  botón del modo susurro (F3), con el sobre dorado si está encendido y apagado si no. Los huecos terminan arriba de la
+  experiencia, que la barra dibuja después y pasa por su canal. El texto, el cursor y la selección son del juego, así
+  que van con su letra;
+- `avisos-centro.rml`, los avisos del centro, juntos en una sola placa;
+- `marquesina.rml`, el texto que corre sobre la barra (`marquesina.rcss`).
+
+Cada renglón lleva a la izquierda una marca con el color de su tipo: sistema, susurro, error, grupo, gremio, aviso del
+gremio y charla. Para cambiar un color, buscá su `[kind="…"]` en `mensajes.rcss`: son tres, el de la marca, el de la luz
+que la rodea y el del texto. El alto de un renglón (13 `dp`) y su lugar los pone el juego, y el clic derecho sobre un
+renglón vale en el ancho que midió desde el borde de la pantalla: por eso el texto empieza a solo 7 `dp` de ahí. El
+renglón que está bajo el mouse se prende enseguida y se apaga despacio, y un aviso que titila pasa de un oro al otro sin
+corte: son las líneas `transition` de la hoja. Los colores que dicen el tipo no llevan ninguna, porque un renglón que
+sube toma el elemento del que estaba ahí. Las placas y los dos íconos nuevos de los botones salen de
+`export-mensajes.js`. Las placas son blancas y toman el color de la hoja (`image-color`), menos `aviso-placa.png`, que
+ya viene con el suyo.
+
+El texto que corre va con la letra de la piel, como los avisos del centro. El juego dice cuánto del camino hizo
+(`run`, de 0 a 100) y el texto entra por una piedra y sale por la otra junto con el suyo, aunque las dos letras midan
+distinto; la guía cuenta cómo (`Client/assets/Interface/README.md`, "Un texto que corre"). La tira ocupa los 14 `dp` de
+arriba de la barra, igual que la del juego, y se abre y se cierra con su `opacity`: la línea de oro y las piedras salen
+del medio. Hay dos colas: la común va callada, y la de los eventos (`[cola="bold"]`) lleva negrita y una luz del color
+del aviso. Las piezas son `tira-*.png` y también salen de `export-mensajes.js`: la placa, la línea, la piedra
+(`tira-marca.png`), la luz, que es blanca y toma el color, y la cortina, que es el mismo oscuro de la placa puesto sobre
+el texto para que las letras aparezcan y se vayan de a poco. Si cambiás el color de la placa, cambiá también el de la
+cortina.
+
+Los textos sobre el mundo son cinco archivos, en dos hojas:
+
+- `globos.rml` y `carteles.rml` (`mundo.rcss`): el nombre sobre una cabeza, lo que dice y su tienda. Un nombre solo va
+  en una placa oscura y suave; con algo dicho o con una tienda, la placa tiene la línea de oro de la piel;
+- `nombres.rml`, `textos-del-mundo.rml` y `barras-de-vida.rml` (`etiquetas.rcss`): los objetos del piso, el monstruo
+  bajo el mouse, los portales de Kalima y la vida de las piedras del asedio.
+
+El juego mide cada texto con su letra, separa las cajas que se pisan y toma el clic en ellas. Por eso cada placa va
+centrada en su caja y tiene el alto de sus renglones; el tamaño de la letra sale de ese alto y crece con la pantalla.
+Cerca de un borde el globo se frena entero adentro y arriba de la barra, y pierde la punta porque ya no está sobre su
+dueño.
+Para cambiar un color, buscá su `[kind="…"]`: en `mundo.rcss` están el NPC, el héroe, el jugador, los tres asesinos y los
+gremios (`relacion`); en `etiquetas.rcss`, los objetos. El renglón bajo el mouse se prende enseguida y se apaga despacio.
+
+Puede haber cincuenta nombres y todos se mueven con la cámara, así que estas hojas cuidan el costo: placas de color
+liso, sin PNG, sin sombra en la letra y sin esquinas redondas, y `mu-merge="true"` en el `<body>`, que junta lo que
+dibuja el archivo. Una sombra (`font-effect`) o una placa con PNG en cada nombre se notan en los cuadros por segundo. La
+marca del gremio no está sobre la cabeza porque el juego no se la da a estos archivos.
 
 Los íconos de las habilidades de la barra también son de la piel, pintados en oro, en tres atlas de 8 celdas por
 fila y 80 × 112 cada una (4 píxeles por `dp`): `habilidades.png` (habilidades 1 a 56, celda = número − 1),

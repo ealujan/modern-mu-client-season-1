@@ -1336,6 +1336,55 @@ TEST(GameUiTest, PageUpAndPageDownScrollTheChatLog)
     EXPECT_EQ(log.scroll, 0);
 }
 
+// A window whose step does nothing.
+class QuietPanel final : public Client::Ui::IPanel
+{
+public:
+    [[nodiscard]] Client::Core::Expected<void, std::string> Step(Client::Ui::PanelId /*id*/,
+                                                                 const GameUiContext& /*frame*/) override
+    {
+        return {};
+    }
+};
+
+// The castle registration's list, open, has PgUp and PgDn: the chat log stays where it was (Q-C1847).
+TEST(GameUiTest, AnOpenListKeepsPageUpFromTheChatLog)
+{
+    SteppingUi tested;
+    QuietPanel window;
+    tested.world.PanelTable().Register(Client::Ui::CastleSiegePanel, window);
+    auto& log = tested.world.States().chat.log;
+    tested.Ui().chatModes.placement = 1;
+    for (int i = 0; i < 20; ++i)
+        log.entries.push_back(Client::Ui::ChatEntry{.name = "", .text = "x", .type = 0});
+    tested.Panels().delegated.castleSiege = 1;
+    auto& registration = tested.world.States().castleSiege.registration;
+    registration.tab = 2;
+    registration.state = 5;
+    Press(tested.input, Key::PageUp);
+    const auto withTheList = tested.Step(320, 100);
+    ASSERT_TRUE(withTheList.HasValue()) << withTheList.Error();
+    EXPECT_EQ(log.scroll, 0);
+
+    // Its first tab has no list, and the chat has the keys again.
+    Release(tested.input, Key::PageUp);
+    ASSERT_TRUE(tested.Step(320, 100).HasValue());
+    registration.tab = 0;
+    Press(tested.input, Key::PageUp);
+    ASSERT_TRUE(tested.Step(320, 100).HasValue());
+    EXPECT_EQ(log.scroll, log.rows);
+
+    // With the player writing in the chat, the chat keeps them though the list is open.
+    Release(tested.input, Key::PageUp);
+    ASSERT_TRUE(tested.Step(320, 100).HasValue());
+    registration.tab = 2;
+    Client::Ui::ShowTheChatFields(tested.world.ChatInput(), 0);
+    log.scroll = 0;
+    Press(tested.input, Key::PageUp);
+    ASSERT_TRUE(tested.Step(320, 100).HasValue());
+    EXPECT_EQ(log.scroll, log.rows);
+}
+
 // 0x5a0124..0x5a03c3: with the focus on the message EDIT, up brings the last thing said; with the focus on the game,
 // it moves the whisper name.
 TEST(GameUiTest, TheArrowsWalkTheHistoryOrTheWhisperNames)

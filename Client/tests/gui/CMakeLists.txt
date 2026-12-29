@@ -58,6 +58,8 @@ target_compile_definitions(test_season1_hud_notices PRIVATE SDL_OPENGL_1_FUNCTIO
 target_compile_definitions(test_season1_dialogs PRIVATE MU_CLIENT_TEST_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/../data")
 # test_season1_castle does the same with the castle windows' (data/castle, events Task 9).
 target_compile_definitions(test_season1_castle PRIVATE MU_CLIENT_TEST_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/../data")
+# test_season1_siege: the battle's ported quads (data/siege/quads.txt, events Task 11).
+target_compile_definitions(test_season1_siege PRIVATE MU_CLIENT_TEST_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/../data")
 # test_season1_events does the same with the event NPC windows' (data/events, events Task 4).
 target_compile_definitions(test_season1_events PRIVATE MU_CLIENT_TEST_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/../data")
 # test_season1_grid_numbers: the ported numbers of the shop family's grids (data/shop/grids/quads.txt, shop Task 1).
@@ -71,3 +73,5 @@ target_compile_definitions(test_season1_npc_shop PRIVATE MU_CLIENT_TEST_DATA_DIR
 foreach(npc_window_test test_season1_vault test_season1_agreement test_season1_trade test_season1_personal_shop)
     target_compile_definitions(${npc_window_test} PRIVATE MU_CLIENT_TEST_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/../data")
 endforeach()
+# test_season1_notices: the event notices' ported quads (data/notices/quads.txt, events Task 16).
+target_compile_definitions(test_season1_notices PRIVATE MU_CLIENT_TEST_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/../data")

@@ -253,6 +253,10 @@ public:
             m_world->States().tradePorts.show = {};
         if (grid == ShopGrid::OwnShop || grid == ShopGrid::OtherShop)
             m_world->States().personalShopPorts.show = {};
+        if (grid == ShopGrid::ChaosBox)
+            m_world->States().chaosMix.ports.show = {};
+        if (grid == ShopGrid::TrainerBox)
+            m_world->States().npcWindows.trainerPorts = {};
     }
     void OpenThePiece(ShopPiece piece)
     {
@@ -262,6 +266,8 @@ public:
             m_world->States().npcWindows.ports.showAgreement = {};
         if (piece == ShopPiece::Trade)
             m_world->States().tradePorts.show = {};
+        if (piece == ShopPiece::Trainer)
+            m_world->States().npcWindows.trainerPorts = {};
     }
     void Settle()
     {
@@ -687,6 +693,7 @@ std::function<void(ShopMovedScene&)> Keypad(std::string_view typed)
         std::ranges::copy(typed, number.begin());
         scene.Mutable().GameUi().field78abb20 = 3;
         scene.Run("keypad");
+        scene.Mutable().States().keypadPorts.show = {};
     };
 }
 

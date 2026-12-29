@@ -137,6 +137,14 @@ The plan's Steps 2 and 3 built on it: the base that draws and the options panel.
   `alpha`); a text's colour is data, the one the original's DC held for that row (not a closed set), and a skin recolours
   a kind of text with `mu-tint`. There are two scroll-bar templates, `s1-barra-lista` (the guild's, with its box) and
   `s1-barra-vieja` (the old windows', with the blend of each piece as the game worked it out); the README says why.
+- **Step 6, the portrait's 2D pieces (2026-12-27).** The empty frame and the help icon of the letters' portrait are
+  `carta-retrato.rml`, a tenth layer of `oldWindows`, shown after the 3D portrait and before the help's box. The click on
+  the icon follows the document's zone `help`, read as an offset from the portrait's corner. `test_friend_pixels`
+  (`LetterPortraitPixelsTest`, data/letter-portrait/) proves 0 px on both backends at 1024x768 and 1920x1080, with
+  season1's document and the example skin's.
+  The ported icon drew with whatever blend the letter's window had left (opaque on a dim letter, alpha without the test
+  on the top one); `carta-retrato.rml` always says `alpha-notest`, and only that state was recorded. Both quads are
+  opaque (black at alpha 1 and a jpg), so the picture should be the same: reasoned, not measured.
 - **Step 6, the dialogs' menu and notices (dialogs Task 4).** The Esc menu and the notices (the OKs, the yes/no
   questions, the number and money boxes) are season1 documents (`dialogo-menu.rml`, `dialogo-aviso.rml`) over one model
   `dialogs`, drawn where the ported drawing was. `test_dialog_pixels` proves it for every recorded state of the two
@@ -223,7 +231,7 @@ The plan's Steps 2 and 3 built on it: the base that draws and the options panel.
   `Client/assets/Interface/README.md` is the guide to changing a window. Its character window has the stats' "+" and
   the close button in places of its own: their zones take the clicks there. Its quest and pet windows draw their two
   buttons in that window's foot, and the quest's dialog has its close button under the answers, because the game spends
-  for them any click over the last one.
+  for them any click over the last one. Its party, commands and guild windows have every button in a place of its own.
 - **season1 does not change: what was compared.** The real client's captures, against a `Main` of the base, cover the
   bar's band at rest, the skill, the letter and the friends button with its window open: 100 % at 1024 x 768, and 75,
   100 and 150 % at 1920 x 1080 (54 states, 52 at 0 pixels; the other 2 are the hover on a potion, where two runs of the
@@ -362,6 +370,33 @@ local one is the shared build of 6.3; CI's static Linux triplet adds roughly the
   60 names, +3.0 ms with 300): the whole frame's mean is at most +0.67 ms with 60 names and +1.47 ms with 300, measured
   on an idle machine in blocks of 24 frames of each drawing, since turning them frame by frame locked each onto one of
   lavapipe's two frame sizes (`Client/tests/data/world-labels/crowd.txt`).
+- **The example skin's texts over the world (2026-12-28).** `globos.rml`, `carteles.rml` and the three `worldLabels`
+  documents of `ejemplo` are native RmlUi, in the skin's letters. Two pieces of the engine make them affordable. A
+  document with `<body mu-merge="true">` has its premultiplied draws joined (`GuiMerge`): a draw goes with the last one
+  of its texture and scissor unless something drawn since lies over its place, so no pixel changes; without the
+  attribute (season1's documents) nothing does. `<mu-names>` draws a `<mu-labels>` list in the skin's letters, each name
+  on its plate, and centres it on the box that the game measured. What costs on the software OpenGL is the pixels: a
+  PNG plate and a text shadow took the crowd (40 heads talking, 8 signs, 1920 × 1080) 8 ms over season1's; flat plates
+  without round corners keep it under the +1.0 ms of the test (`test_crowd_frame_time`, by blocks that take turns).
+  The game does not hold a bubble inside the screen, its draw holds each box (0x554000), so a document with one plate for
+  the whole bubble would cut it at the right and at the bottom. `places` also gives the place with the whole bubble held
+  by that rule (`heldLeft`, `heldTop`), with 24 pixels of room at each side for a plate wider than the box. The rule
+  leaves the bar 47/640 of the screen's height, and the bar has 48/480 of the Hud, so season1 hides part of the last row
+  under it: `heldTop` stops over the Hud's bar too. `left` and `top`, which season1 reads, stay. The model does that
+  arithmetic, not the document: RmlUi finds each field by its name for every head in every frame, and a dozen of them a
+  head cost 0.5 to 0.7 ms more than three (40 heads, the main thread's time).
+- **The running text in a skin's letters (2026-12-28).** The banner's queue drops its front letters, four at a time, once
+  they left the screen, and moves the text by their width in the game's letters (0x46a850): letters of another width
+  would jump at each drop. So the queue also keeps the whole notice, how far it ran and the whole way it has to go, all
+  in the game's own letters, and the model `slides` gives them as `notice` and `run` (0 to 100), with the queue's
+  `opacity` and the notice's `noticeColor` without it. A drop changes none of the four, and nothing the game does reads
+  them. A document places its text with two percents of `run`, one of the strip and one of the text's own width
+  (`marquesina.rml` of `ejemplo`): the notice comes in and goes out with the game's whatever its letters measure, and no
+  C++ knows how wide they are. An element of the engine would have had to measure and draw what RmlUi already does. In
+  RmlUi `left` changes neither the layout nor the letters' meshes, so a notice that moves only moves
+  (`ANoticeThatOnlyMovesRebuildsNothing`): 0.03 to 0.04 ms a frame in Release, against 0.01 still and 0.10 to 0.14 with
+  letters that change. A bound `width` would be laid out in every frame, and `overflow: hidden` clips only what stuck
+  out in the last layout, so the path has `clip: always`. season1 keeps its three strips and its text, pixel by pixel.
 - **Step 6, the damage numbers (over the world Task 9, 2026-12-27).** `danio.rml` (model `damage`) is a season1 document
   drawn inside the world pass, at the tail's last stage, from `Combat::DamageView`; `Combat::DrawDamage` is deleted. One
   `<mu-glyphs>` draws every digit and word of a miss from one string. The pixel claim: every recorded state, over black
@@ -387,3 +422,53 @@ local one is the shared build of 6.3; CI's static Linux triplet adds roughly the
   at 75 % interface size and at 75 % render scale on SDL GPU; and the same packets and screens after the clicks on an
   item's name, a monster and an NPC. The clock and the numbers' moment are held still by a capture patch. A gate's text
   and the life stone's bars are not reached with the fake server: `test_world_label_pixels` holds them offscreen.
+- **Step 6, the chaos box and the keypad (shop Task 15, 2026-12-27).** `caos.rml` (model `chaosBox`, drawn on the right
+  canvas) and `teclado.rml` (model `keypad`, drawn on the HUD's canvas) are season1 documents; their ported drawing is
+  deleted. The pixel claim: the art pixel for pixel offscreen, 0 px on OpenGL and SDL GPU (lavapipe), at 1024 × 768 and
+  1920 × 1080, for every recorded state; the texts vertex by vertex. The keypad's recording was drawn with no canvas
+  scope, on the stretched canvas, where its pixels are compared. On the HUD's canvas at 1920 × 1080 its art is compared
+  with the recorded 1024 × 768 vertices put on that canvas; its texts there are for the real client's captures (shop
+  Task 17). The typed number is never handed over; the key under the mouse is, as it is seen. The gate is 1.0 ms a frame
+  over the deleted drawing: timed is the window's turn (fill, document and flush) in a frame with its present and no
+  read back, at 1920 × 1080 on lavapipe, one backend a run, 50 alternating blocks of 24 frames, three runs, means.
+  The document costs 0.26 to 0.37 ms more for each window on either backend. The real client has not compared them yet.
+- **Step 6, the pet trainer (shop Task 16, 2026-12-27).** `entrenador.rml` (model `trainer`: the menu and the recovery)
+  and `entrenador-caja.rml` (model `trainerBox`) are season1 documents on the right canvas; the trainer's ported drawing
+  is deleted, and with it `Ui::DrawTheCellsOfAView`, so no grid is drawn by ported code but the castle's craft list,
+  which is its family's. The pixel claim: the art pixel for pixel offscreen, 0 px on OpenGL and SDL GPU (lavapipe), at
+  1024 x 768 and 1920 x 1080, for every recorded state; the texts vertex by vertex. A skin that moves a button moves its
+  click; one that does not name the menu's third button has none, and the cross keeps its click one unit to the left
+  of its art (07 Q-C958). The frame's gate is 1.0 ms, timed as the chaos box's (the window's turn in a frame with its
+  present, 1920 x 1080, lavapipe, one backend a run, 50 alternating blocks of 24 frames, three runs, means, load 2.5 to
+  3.4): the box costs 0.23 to 0.29 ms more than the deleted drawing, the recovery 0.09 to 0.12 ms. The real client has
+  not compared them yet.
+- **The siege's minimap with a moving field (events Task 15).** 400 dots that all move in every frame, against the
+  deleted ported drawing, 50 alternating blocks of 24 frames at 1920 x 1080 on a quiet machine (2026-12-27): OpenGL
+  6.942 to 7.941 ms (+1.00), SDL GPU (lavapipe) 4.139 to 4.693 ms (+0.55). Accepted.
+
+- **Step 6, the closing (2026-12-28).** Every family is drawn by season1's documents. Step 6 is **not** done: of the six
+  points of its plan (`docs/superpowers/plans/2026-12-23-family-over-the-world.md`, "The end of step 6"), 1, 4 and 6
+  hold, 2 holds in part, and 3 and 5 are open.
+  1. *After the scene only documents and 3D items draw, but for the sands and the smoke.* Holds for the scripted
+     frames: every frame of a game scene's script (`GuiScene`, `support/GuiAudit.h`) and of the front end's
+     (`FrontEndScene`) is audited, `GuiAuditTest` holds the audit, and `DocumentCoverageTest` makes every document of
+     season1 draw in an audited frame. Two are drawn only by other suites: `mantener.rml`
+     (`test_options_panel_scenes`) and `carta-escribir.rml` (`test_season1_friends`).
+  2. *In the real client, the ported 2D switched off after the scene (`--audit-gui`) changes no pixel.* In part: 0 px on
+     OpenGL at 1024 x 768 at the login, the selection and in the game with the bar, the inventory, the chat, a tooltip
+     and Alt. The plan asked for both backends at 1920 x 1080, with the shop, a dialog, the guild and the options too.
+     A letter was not opened, and three frames without an end of the scene were not audited. Apart from the audit, the
+     captures of the last windows did not reach Crywolf's contract question, Chaos Castle or Devil Square.
+  3. *`Ui::GameHudContext` has no batch and no text drawer.* **Open:** it still holds them. That is Task 12 (branch
+     `claude/step6-context`), with no visible effect.
+  4. *CI fails if a file of `game/` outside a list names `Render::SpriteBatch` or `ITextDrawer`.* Holds:
+     `check_ported_drawing.py` with `ported-drawing.tsv`, held by `test_check_ported_drawing.py`.
+  5. *The list has only the exceptions.* **Open.** Its exceptions, which stay, are `Hud/GameHud.cpp` (the HUD's sands
+     and smoke), `Scenes/LoginScene.cpp` (the login's backgrounds and sands) and `Scenes/CharacterSelectScene.cpp` (the
+     selection's backgrounds): the world, not the interface. Its other rows are plumbing and dead drawing that leave
+     with point 3.
+  6. *season1's README names every document with its piece and `contracts.md` every model.* Holds: the README's table,
+     `OptionsPanelTest.ContractsFileListsTheModels` holds `contracts.md` to the models' bindings, and it has a section
+     for each model the documents name (compared by hand on 2026-12-28).
+
+  The frame time of the pieces drawn over the world is in their entries above (the labels, the damage numbers).

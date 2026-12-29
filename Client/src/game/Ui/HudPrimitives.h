@@ -3,14 +3,10 @@
 #include "GameApi.h"
 #include "Render/SpriteBatch.h"
 #include "Render/TextureSlot.h"
-#include "Render/Frame/ITextDrawer.h"
 #include "Render/SpriteVertex.h"
 
-#include <string_view>
-
-// The game HUD's shared primitives (06 § HUD y ventanas, CL8 milestone 2): the FontTest digits (0x6218f0), the small
-// gauges (0x5a6af0) and the framed help that shows on hover (0x554340). All in 640 × 480 and with the GL state they
-// leave, as in the original.
+// The game HUD's shared primitives (06 § HUD y ventanas, CL8 milestone 2): the FontTest digits (0x6218f0) and the
+// small gauges (0x5a6af0). All in 640 × 480 and with the GL state they leave, as in the original.
 namespace Client::Ui
 {
 // Interface\FontTest.tga, the digits' atlas (Assets::DamageTextureSet): 16 columns of 16 pixels in a 32-pixel row of
@@ -34,9 +30,4 @@ struct GaugeCorner
 // glColor3f of a gauge's fill, the colour 0x5a6af0 leaves in the batch.
 [[nodiscard]] GAME_API Render::Color GaugeFillColor(bool red);
 
-// 0x554340(x, y, text): `help` with the normal font, white on a transparent background (0x6c8e5c at −1 and 0x6c8e64
-// at 0, left that way), inside Render::DrawHelpBox's frame and background for its size: cx and cy in pixels over the
-// screen's rx and ry. Saves the previous blend (0x7d366dc) and restores it at the end; the color stays white.
-GAME_API void DrawHelp(Render::SpriteBatch& sprites, Render::Frame::ITextDrawer& text, int x, int y,
-                       std::string_view help);
 } // namespace Client::Ui

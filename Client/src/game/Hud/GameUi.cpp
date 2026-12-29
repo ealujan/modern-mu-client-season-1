@@ -34,6 +34,7 @@
 #include "Actors/CharacterPicking.h"
 #include "Events/Crywolf/CameraTour.h"
 #include "Events/Crywolf/CrywolfContract.h"
+#include "Events/Crywolf/CrywolfFill.h"
 #include "Events/EventChipWindow.h"
 #include "Events/EventNpcWindows.h"
 #include "Items/FloorItemActions.h"
@@ -260,13 +261,9 @@ void StepTheUnownedClick(Kernel::WorldState& world)
 // (Q-C1342); anywhere it turns off the button and the edge (0x435c4e): with the results in view, the UI takes all the
 // clicks. Then the contract window (0x723a44 at 1 or 2, 0x435c5c: Events/Crywolf/CrywolfContract), with the hero's pet
 // (+0x318) and the step's send() for the Yes.
-Core::Expected<void, std::string> StepTheCrywolfInterface(const Ui::GameUiContext& context)
+Core::Expected<void, std::string> StepTheCrywolfInterface(const Ui::GameUiContext& context, const ModuleStates& states)
 {
     using Maps::CrywolfMap;
-    constexpr std::int32_t ButtonLeft = 0x12c;
-    constexpr std::int32_t ButtonRight = 0x162;
-    constexpr std::int32_t ButtonTop = 0x12c;
-    constexpr std::int32_t ButtonBottom = 0x14a;
     constexpr std::int32_t ButtonPushed = 5;
     if (context.world.CurrentMap() != CrywolfMap)
         return {};
@@ -276,7 +273,7 @@ Core::Expected<void, std::string> StepTheCrywolfInterface(const Ui::GameUiContex
     Kernel::MouseState& mouse = context.world.Mouse();
     if (crywolf.byte723bf9 == 1 && mouse.leftHeld)
     {
-        if (mouseX > ButtonLeft && mouseX < ButtonRight && mouseY > ButtonTop && mouseY < ButtonBottom)
+        if (Events::Crywolf::OverTheResultsButton(crywolf, states.events, mouseX, mouseY))
             crywolf.dwords723bdc[0] = ButtonPushed;
         mouse.leftHeld = false;
         mouse.pendingClick = false;
@@ -285,6 +282,7 @@ Core::Expected<void, std::string> StepTheCrywolfInterface(const Ui::GameUiContex
         .world = context.world,
         .map = context.world.CurrentMap(),
         .texts = context.texts,
+        .events = &states.events,
         .heroPet = context.world.Hero().pet.model,
         .mouseX = mouseX,
         .mouseY = mouseY,
@@ -2365,22 +2363,40 @@ Core::Expected<void, std::string> StepThePanelLetters(const Ui::GameUiContext& c
     return {};
 }
 
+// The open windows whose list PgUp and PgDn move. Their step comes after this one, and the original reads the keys here
+// first, for the chat log, on the latch they share: its lists never see them (Q-C1847). The chat keeps them with the
+// player writing in it, and with the Esc menu open, which stops the windows' step.
+bool AWindowTakesThePageKeys(Kernel::WorldState& world, const ModuleStates& states, Ui::PanelRegistry& panels)
+{
+    const Ui::ChatFocus focus = world.ChatInput().focus;
+    if (world.GameUi().chatOpen || focus == Ui::ChatFocus::Message || focus == Ui::ChatFocus::Whisper ||
+        world.Dialogs().current == Ui::EscapeMenuDialog)
+        return false;
+    return (panels.IsOpen(Ui::CastleSiegePanel) && CastleSiege::TheRegistrationShowsAList(states.castle)) ||
+           (panels.IsOpen(Ui::GuildPanel) && Guild::TheGuildWindowShowsTheMembers(world, states.guild));
+}
+
+// 0x5a00a1..0x5a0124: PgUp and PgDn scroll the chat log as many rows as it shows (the vtable + 0x38 gives them and
+// + 0x34 scrolls).
+void StepThePageKeys(const Ui::GameUiContext& context, Chat::ChatRuntime& chat)
+{
+    Ui::GameUiState& ui = context.world.GameUi();
+    if (KeyEdge(ui, context.input, PageUpKey))
+        Ui::ScrollTheLog(chat.log, ui.chatModes, -chat.log.rows);
+    if (KeyEdge(ui, context.input, PageDownKey))
+        Ui::ScrollTheLog(chat.log, ui.chatModes, chat.log.rows);
+}
+
 // 0x59ff10
 Core::Expected<void, std::string> StepTheKeysAndButtons(const Ui::GameUiContext& context, const ModuleStates& states,
                                                         Ui::PanelRegistry& panels)
 {
-    Ui::GameUiState& ui = context.world.GameUi();
-    const Input::InputState& input = context.input;
     // 0x59ff32..0x59ff3f: with the camera tour (0x4033d0), nothing.
     if (Events::Crywolf::CameraTourRunning(context.world.CameraTour()))
         return {};
     StepTheOldAreaRows(context, states);
-    // 0x5a00a1..0x5a0124: PgUp and PgDn scroll the chat log as many rows as it shows (the vtable + 0x38 gives them and
-    // + 0x34 scrolls).
-    if (KeyEdge(ui, input, PageUpKey))
-        Ui::ScrollTheLog(states.chat.log, ui.chatModes, -states.chat.log.rows);
-    if (KeyEdge(ui, input, PageDownKey))
-        Ui::ScrollTheLog(states.chat.log, ui.chatModes, states.chat.log.rows);
+    if (!AWindowTakesThePageKeys(context.world, states, panels))
+        StepThePageKeys(context, states.chat);
     StepTheArrowKey(context, UpKey, -1);
     StepTheArrowKey(context, DownKey, 1);
     if (auto buttons = StepTheHudButtons(context, states, panels); !buttons.HasValue())
@@ -2544,7 +2560,7 @@ Core::Expected<void, std::string> StepTheGameUi(const Ui::GameUiContext& context
     if (auto duel = Social::StepTheDuelRequest(center, &states.social.duelPorts); !duel.HasValue())
         return duel;
     // 0x636edb.
-    if (auto crywolf = StepTheCrywolfInterface(center); !crywolf.HasValue())
+    if (auto crywolf = StepTheCrywolfInterface(center, states); !crywolf.HasValue())
         return crywolf;
     if (auto stepped = StepThePanels(right, states, panels); !stepped.HasValue())
         return stepped;

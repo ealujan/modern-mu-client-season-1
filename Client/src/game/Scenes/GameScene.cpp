@@ -71,12 +71,18 @@ namespace Client::Scenes
 {
 namespace
 {
-// The documents of the event NPC windows and of the castle's.
+// The documents of the event NPC windows, the castle's and the event notices.
 Core::Expected<void, std::string> OpenTheEventAndCastleWindows(GameFrame& frame)
 {
     if (auto opened = OpenTheEventWindows(frame); !opened.HasValue())
         return opened;
-    return OpenTheCastleWindows(frame);
+    if (auto opened = OpenTheCastleWindows(frame); !opened.HasValue())
+        return opened;
+    if (auto opened = OpenTheSiegeDocuments(frame); !opened.HasValue())
+        return opened;
+    if (auto opened = OpenTheCrywolfWindows(frame); !opened.HasValue())
+        return opened;
+    return OpenTheEventNotices(frame);
 }
 
 // 0x636838: the game camera's yaw on the first step, 0xc2340000.
@@ -147,13 +153,14 @@ Core::Expected<void, std::string> LoadTheSceneTextures(GameFrame& frame)
 }
 
 // The scene's documents and their ports, opened in this order; the first that fails stops the rest.
-constexpr std::array<Core::Expected<void, std::string> (*)(GameFrame&), 21> DocumentOpeners{
+constexpr std::array<Core::Expected<void, std::string> (*)(GameFrame&), 22> DocumentOpeners{
     OpenTheBar,
     OpenTheInventory,
     OpenTheGridNumbers,
     OpenTheNpcWindows,
     OpenTheTrade,
     OpenThePersonalShop,
+    OpenTheChaosAndTheTrainer,
     OpenTheCharacter,
     OpenThePet,
     OpenTheQuests,
@@ -213,15 +220,16 @@ GameScene::GameScene(const SceneContext& context, Session::ServerSession* sessio
 
 GameScene::~GameScene()
 {
-    // The inventory's, the grid numbers', the NPC windows', the trade's, the personal shop's, the character's, the
-    // pet's, the quest's, the party's, the commands', the duel's, the chat's and the event windows' ports live in the
-    // world, which outlives the scene.
+    // The inventory's, the grid numbers', the NPC windows', the trade's, the personal shop's, the chaos box's, the
+    // keypad's, the trainer's, the character's, the pet's, the quest's, the party's, the commands', the duel's, the
+    // chat's and the event windows' ports live in the world, which outlives the scene.
     CloseTheInventory(*m_frame);
     CloseTheGridNumbers(*m_frame);
     CloseTheDamage(*m_frame);
     CloseTheNpcWindows(*m_frame);
     CloseTheTrade(*m_frame);
     CloseThePersonalShop(*m_frame);
+    CloseTheChaosAndTheTrainer(*m_frame);
     CloseTheCharacter(*m_frame);
     CloseThePet(*m_frame);
     CloseTheQuests(*m_frame);
@@ -230,6 +238,9 @@ GameScene::~GameScene()
     CloseTheGuild(*m_frame);
     CloseTheEventWindows(*m_frame);
     CloseTheCastleWindows(*m_frame);
+    CloseTheSiegeDocuments(*m_frame);
+    CloseTheCrywolfWindows(*m_frame);
+    CloseTheEventNotices(*m_frame);
     CloseTheOldWindows(*m_frame);
     CloseTheTooltips(*m_frame);
     CloseTheCursor(*m_frame);
@@ -499,6 +510,7 @@ void GameScene::Leave()
     CloseTheNpcWindows(*m_frame);
     CloseTheTrade(*m_frame);
     CloseThePersonalShop(*m_frame);
+    CloseTheChaosAndTheTrainer(*m_frame);
     CloseTheCharacter(*m_frame);
     CloseThePet(*m_frame);
     CloseTheQuests(*m_frame);
@@ -511,6 +523,9 @@ void GameScene::Leave()
     CloseTheGuild(*m_frame);
     CloseTheEventWindows(*m_frame);
     CloseTheCastleWindows(*m_frame);
+    CloseTheSiegeDocuments(*m_frame);
+    CloseTheCrywolfWindows(*m_frame);
+    CloseTheEventNotices(*m_frame);
     CloseTheOldWindows(*m_frame);
     CloseTheTooltips(*m_frame);
     CloseTheCursor(*m_frame);

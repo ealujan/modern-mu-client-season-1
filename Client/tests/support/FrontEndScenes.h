@@ -47,6 +47,11 @@
 // each ported drawing makes and the batch it leaves (data/front-end/quads.txt and handoff.txt), the presses and the
 // replies that make the scenes step (login-presses.txt and selection-presses.txt) and the create preview's viewport
 // (preview.txt), so the check outlives the ported drawing.
+namespace Client::Kernel
+{
+class WorldState;
+} // namespace Client::Kernel
+
 namespace Client::Tests
 {
 // The slots whose buffers the layouts read: the list's description line and the Esc window's line (op1_back3).
@@ -106,6 +111,8 @@ public:
     {
         m_lendsTheWorld = true;
     }
+    // The world the scene is lent, for a test to put in it what a server would.
+    [[nodiscard]] Kernel::WorldState& World();
     // Before Start: the scene draws no cursor, so that the batch the frame ends with is the one its windows leave.
     void WithoutTheCursor()
     {
@@ -145,9 +152,6 @@ public:
     // The texts the documents drew in the last frame, quad by quad, named by their letters (the login's windows draw
     // theirs through the GUI, not into the batch Layer reads).
     [[nodiscard]] RecordedCase GuiTexts(std::string_view name);
-    // What the sprites' batch held at each flush of the models in the last frame, in order: the last one, with the
-    // create window open, is the preview's 3D pass's.
-    [[nodiscard]] const std::vector<BatchHandOff>& HandOffsAtTheModelFlushes() const;
     // What the batch held when the last frame's first GUI list began to be drawn: with the selection's documents, the
     // balloons' (none if the frame drew no document).
     [[nodiscard]] std::optional<BatchHandOff> HandOffAtTheFirstGuiFlush() const;

@@ -19,6 +19,7 @@
 #include <array>
 #include <cstddef>
 #include <cstdint>
+#include <filesystem>
 #include <functional>
 #include <optional>
 #include <span>
@@ -80,6 +81,16 @@ inline constexpr int GridCellsAcross = 8;
 // A line of after.txt without the drawn texts, which are the documents'; a line without them as it is.
 [[nodiscard]] std::string WithoutTheTexts(const std::string& line);
 
+// What the recording `after` (lines of "name WxH what-is-left") holds for the state at `screen`; empty with none.
+[[nodiscard]] std::string RecordedAfterOf(const std::filesystem::path& after, std::string_view state,
+                                          Core::PixelSize screen);
+
+// The texts= field of such a line, without the "|" that closes its list.
+[[nodiscard]] std::string DrawnTextsOf(const std::string& after);
+
+// The color, as 8 hex digits, that styles= gives the last of texts= with these bytes in hex; empty if it was not drawn.
+[[nodiscard]] std::string RecordedColorOf(const std::string& after, std::string_view textHex);
+
 inline constexpr std::array<GridPlace, 9> ShopGrids{{
     {ShopGrid::Shop, "tienda", 275, 50, 15},
     {ShopGrid::Vault, "baul", 275, 50, 15},
@@ -132,6 +143,10 @@ struct ShopScene : InventoryScene
     Guild::GuildMarkTextures marks{store};
 };
 
+// A cell of every mark from the grid's first one, an item in each and the same marks two rows below on empty cells;
+// the last one is a mark no kind knows, after a coloured one.
+void MarkTheGrid(ShopScene& scene, ShopGrid grid);
+
 struct PieceState
 {
     std::string name;
@@ -172,6 +187,9 @@ struct PieceDrawing
 
 // Where stage 27 puts the grids' 3D items over the state: the origins' bits, and the rand() and angles after them.
 [[nodiscard]] std::vector<std::string> ItemsOfTheGrids(ShopScene& scene, const PieceState& state);
+
+// The 3D items' places among `lines` (ItemsOfTheGrids'), without the frame's other lines.
+[[nodiscard]] std::vector<std::string> OriginsOf(std::vector<std::string> lines);
 
 // The states of the grids, each drawn at stages 27 and 28.
 [[nodiscard]] std::vector<PieceState> GridStates();

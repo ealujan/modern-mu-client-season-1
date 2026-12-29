@@ -51,6 +51,7 @@
 #include "support/GuiParity.h"
 #include "support/GuiScenes.h"
 #include "support/InventoryScenes.h"
+#include "support/PortedOldEdit.h"
 #include "support/RecordingSink.h"
 
 #include <cstdint>
@@ -158,7 +159,7 @@ void KeepTheEdit(std::vector<std::string>& texts, Kernel::WorldState& world, con
     Render::Text::TextColors colors{};
     const Ui::OldWindowDrawContext drawing{
         .sprites = canvas.sprites, .text = canvas.text, .dcFont = font, .textColors = colors, .arrowHeld = false};
-    Ui::OldDraw::DrawTheShownEdit(drawing, world.ChatInput().dialogEdit, shown, true);
+    DrawTheShownEdit(drawing, world.ChatInput().dialogEdit, shown, true);
     texts.insert(texts.end(), canvas.text.drawn.begin(), canvas.text.drawn.end());
 }
 

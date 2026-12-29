@@ -1,5 +1,9 @@
 #include "Gui/CastleDocuments.h"
+#include "Gui/CrywolfModel.h"
+#include "Gui/CrywolfWindows.h"
 #include "Gui/DamageWindow.h"
+#include "Gui/SiegeDocuments.h"
+#include "Gui/EventNotices.h"
 #include "Gui/ChatWindows.h"
 #include "Gui/DialogPanelFields.h"
 #include "Gui/DialogWindows.h"
@@ -12,6 +16,7 @@
 #include "Core/PixelSize.h"
 #include "Gui/BarWindows.h"
 #include "Gui/CharacterWindows.h"
+#include "Gui/ChaosBoxWindows.h"
 #include "Gui/CommandsWindows.h"
 #include "Gui/Contracts.h"
 #include "Gui/CursorWindow.h"
@@ -22,6 +27,7 @@
 #include "Gui/BubbleWindows.h"
 #include "Gui/HeroNoticeWindows.h"
 #include "Gui/LoadingWindows.h"
+#include "Gui/KeypadWindows.h"
 #include "Gui/LoginWindows.h"
 #include "Gui/MessageWindows.h"
 #include "Gui/OldWindowDocuments.h"
@@ -35,6 +41,7 @@
 #include "Gui/AgreementWindows.h"
 #include "Gui/NpcShopWindows.h"
 #include "Gui/VaultWindows.h"
+#include "Gui/TrainerWindows.h"
 #include "Gui/KeepScreen.h"
 #include "Gui/OptionsSettings.h"
 #include "Gui/OptionsTarget.h"
@@ -42,6 +49,7 @@
 #include "Gui/PetWindows.h"
 #include "Gui/QuestWindows.h"
 #include "Gui/CastleModel.h"
+#include "Gui/SiegeModel.h"
 #include "Kernel/LoopTiming.h"
 #include "Platform/Resolution.h"
 #include "Ui/BarDragons.h"
@@ -976,9 +984,9 @@ TEST_F(OptionsPanelTest, APanelBuiltAgainKeepsItsChangesWaitingForAccept)
 // the pet's, the quest's, the party's, the commands', the duel's, the guild's and the old windows' (social), the
 // login's seven (front end Task 4), the selection's four (front end Task 6; its menu and notice are the login's
 // models), the two loading screens' (front end Task 8), the chat's two (chat Task 5), the messages' (chat Task 7), the
-// notices' (chat Task 9), the heads' (chat Task 11), the tooltips' four, the events', the castle's, the cursor's, the
-// map banner's (over the world Task 7), the labels' (over the world Task 4) and the damage numbers' (over the world
-// Task 9).
+// notices' (chat Task 9), the heads' (chat Task 11), the tooltips' four, the events', the castle's, Crywolf's, the
+// cursor's, the map banner's (over the world Task 7), the labels' (over the world Task 4) and the damage numbers' (over
+// the world Task 9), and the siege's (events Task 15).
 TEST_F(OptionsPanelTest, ContractsFileListsTheModels)
 {
     const std::filesystem::path file = Tests::RepoDataDir().parent_path() / "Interface" / "contracts.md";
@@ -994,6 +1002,10 @@ TEST_F(OptionsPanelTest, ContractsFileListsTheModels)
     GridNumbersModel gridNumbers;
     NpcShopModel shop;
     VaultModel vault;
+    ChaosBoxModel chaosBox;
+    KeypadModel keypad;
+    TrainerModel trainer;
+    TrainerBoxModel trainerBox;
     AgreementModel agreement;
     TradeModel trade;
     PersonalShopModel personalShop;
@@ -1021,6 +1033,9 @@ TEST_F(OptionsPanelTest, ContractsFileListsTheModels)
     MoveModel move;
     EventModel events;
     CastleModel castle;
+    SiegeModel siege;
+    CrywolfModel crywolf;
+    EventNoticeModel notices;
     Tests::SkinDocuments documents({1024, 768});
     const std::unique_ptr<LoginWindows> login = documents.OpenWindows<LoginWindows>();
     ASSERT_NE(login, nullptr);
@@ -1040,13 +1055,17 @@ TEST_F(OptionsPanelTest, ContractsFileListsTheModels)
     const std::string helpsNotes = TooltipContractNotesOf(TooltipDocument::Helps);
     const auto damage = OpenTheDamageWindow(*documents.host);
     ASSERT_TRUE(damage.HasValue()) << damage.Error();
-    const std::array<ModelContract, 51> models{{{m_model, OptionsActions},
+    const std::array<ModelContract, 58> models{{{m_model, OptionsActions},
                                                 {keepModel, KeepScreenActions},
                                                 {bar.Model(), {}},
                                                 {inventory.Model(), {}, {}, InventoryContractNotes},
                                                 {gridNumbers.Model(), {}},
                                                 {shop.Model(), {}, {}, NpcShopContractNotes},
                                                 {vault.Model(), {}, {}, VaultContractNotes},
+                                                {chaosBox.Model(), {}, {}, ChaosBoxContractNotes},
+                                                {keypad.Model(), {}, {}, KeypadContractNotes},
+                                                {trainer.Model(), {}, {}, TrainerContractNotes},
+                                                {trainerBox.Model(), {}, {}, TrainerBoxContractNotes},
                                                 {agreement.Model(), {}, {}, AgreementContractNotes},
                                                 {trade.Model(), {}, {}, TradeContractNotes},
                                                 {personalShop.Model(), {}, {}, PersonalShopContractNotes},
@@ -1090,6 +1109,9 @@ TEST_F(OptionsPanelTest, ContractsFileListsTheModels)
                                                 {shopSigns.Model(), {}, {}, ShopSignsContractNotes},
                                                 {events.Model(), {}, {}, EventContractNotes},
                                                 {castle.Model(), {}, {}, CastleContractNotes},
+                                                {siege.Model(), {}, {}, SiegeContractNotes},
+                                                {notices.Model(), {}, {}, EventNoticeContractNotes},
+                                                {crywolf.Model(), {}, {}, CrywolfContractNotes},
                                                 {damage.Value()->Model(), {}, {}, DamageContractNotes},
                                                 {cursor.Value()->Model(), {}, {}, CursorContractNotes},
                                                 {mapBanner.Value()->Model(), {}},

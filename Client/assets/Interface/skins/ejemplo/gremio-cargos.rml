@@ -1,0 +1,35 @@
+<rml>
+<head>
+    <link type="text/rcss" href="gremio.rcss"/>
+    <link type="text/template" href="boton-ventana.rml"/>
+</head>
+<body data-model="guild">
+<!-- The dialog that gives a member a rank, on the Hud: the places the game clicks and, from the corner it keeps, which is
+     the zone's, the question, the two ranks and the buttons. -->
+<div id="cargos" mu-zone="positions">
+    <div class="cargo" id="zona-asistente" mu-zone="assistant"></div>
+    <div class="cargo" id="zona-batalla" mu-zone="battleMaster"></div>
+    <div class="cargo-boton" id="zona-aceptar" mu-zone="ok"></div>
+    <div class="cargo-boton" id="zona-cancelar" mu-zone="cancel"></div>
+</div>
+<div data-style-left="positionsX + 'dp'" data-style-top="positionsY + 'dp'">
+    <div id="cargos-panel"></div>
+    <div id="cargos-borde"></div>
+    <div id="cargos-pregunta">
+        <p class="fuerte">{{positionsText2}}</p>
+        <p>{{positionsText3}}</p>
+    </div>
+    <div class="cargo cargo-fondo" id="asistente" data-class-elegido="assistantChosen"></div>
+    <div class="cargo cargo-fondo" id="batalla" data-class-elegido="battleMasterChosen"></div>
+    <div class="cargo-aro" id="aro-asistente"></div>
+    <div class="cargo-aro" id="aro-batalla"></div>
+    <img class="cargo-punto" id="punto-asistente" data-if="assistantChosen" src="punto.png"/>
+    <img class="cargo-punto" id="punto-batalla" data-if="battleMasterChosen" src="punto.png"/>
+    <div class="letra cargo-nombre" id="nombre-asistente" data-class-elegido="assistantChosen">{{positionsText0}}</div>
+    <div class="letra cargo-nombre" id="nombre-batalla" data-class-elegido="battleMasterChosen">{{positionsText1}}</div>
+    <div class="corte" id="cargos-corte"></div>
+    <div class="cargo-boton" id="aceptar" data-alias-button="positionsOk"><template src="boton-ventana"/></div>
+    <div class="cargo-boton" id="cancelar" data-alias-button="positionsCancel"><template src="boton-ventana"/></div>
+</div>
+</body>
+</rml>

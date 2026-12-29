@@ -12,6 +12,7 @@
 #include "Gui/SkinFiles.h"
 #include "Input/InputState.h"
 #include "Math/X87.h"
+#include "Render/CanvasScope.h"
 #include "Render/CanvasTransform.h"
 #include "Render/DigitQuads.h"
 #include "Render/Frame/SceneText.h"
@@ -34,6 +35,7 @@
 #include "Render/TextureSlot.h"
 #include "Render/TooltipFrame.h"
 #include "Render/UiImage.h"
+#include "support/PortedButtonLabel.h"
 #include "support/CodedLetters.h"
 #include "support/FakeClock.h"
 #include "support/FakeTextureStore.h"
@@ -493,8 +495,8 @@ protected:
         // Binary: in text mode Windows writes a carriage return before the line ends of a labels attribute.
         std::ofstream file(m_folder.Path() / DocumentName, std::ios::binary);
         file << "<rml><head><style>body { width: 640dp; height: 480dp; } "
-                "mu-img, mu-text, mu-rect, mu-number, mu-help, mu-frame, mu-glyphs { position: absolute; display: "
-                "block; }"
+                "mu-img, mu-text, mu-rect, mu-number, mu-help, mu-frame, mu-glyphs, mu-dots { position: absolute; "
+                "display: block; }"
                 "</style></head><body>"
              << body << "</body></rml>";
     }
@@ -727,6 +729,25 @@ TEST_F(Season1ElementsTest, MuRectIsTheUntexturedQuad)
     // 127.5 and 63.75 of 255, rounded.
     EXPECT_EQ(Tests::PackedBytesOf(m_list.Vertices(m_list.Commands().front().mesh).front().color),
               PackedRgba(128, 64, 0, 128));
+}
+
+// One element with every point draws what as many <mu-rect> would, in one command; a point of a colour that is not
+// there is left out.
+TEST_F(Season1ElementsTest, TheDotsAreTheQuadsOfAsManyRects)
+{
+    ASSERT_TRUE(Draw(FullHd, std::format(R"(<mu-dots mode="alpha" size="3 3" colors="1 0 0 1 0 1 0 0.5" )"
+                                         R"(points="0 0 0 1 7 2 1 0.5 1 1 2 1" style="{}"/>)",
+                                         Place)));
+
+    Render::SpriteBatch batch = BatchOn(CenterOf(FullHd));
+    batch.SetBlend(Render::BlendMode::Alpha);
+    batch.SetColor({1.0f, 0.0f, 0.0f, 1.0f});
+    batch.ColorQuad(PlaceX, PlaceY, 3.0f, 3.0f);
+    batch.SetColor({0.0f, 1.0f, 0.0f, 0.25f});
+    batch.ColorQuad(PlaceX + 7.0f, PlaceY + 2.0f, 3.0f, 3.0f);
+    EXPECT_EQ(Exactly(Drawn(m_list)), Exactly(YUpNegated(batch)));
+    EXPECT_EQ(StraightColorsOf(batch), ColorsOf(m_list));
+    EXPECT_EQ(m_list.Commands().size(), 1u);
 }
 
 TEST_F(Season1ElementsTest, AnUnknownModeIsLoggedOnceAndDrawnPremultiplied)
@@ -1351,7 +1372,13 @@ TEST_P(Season1PixelsTest, TheScreenShapeDarkensTheWholeScreen)
                                            tint="0 0 0 0.5" style="left: 10dp; top: 10dp; width: 5dp; height: 5dp;"/>)"));
 
     Render::SpriteBatch batch = NewUiBatch(Scene());
-    Ui::DarkenTheWholeScreen(batch, 0.5f);
+    // The darkening of the original's full-screen windows: an image without art over the whole screen.
+    const Render::CanvasScope whole(batch, Render::Canvas::Stretch);
+    batch.Image(Render::UiImage{.x = 0,
+                                .y = 0,
+                                .width = GetParam().width,
+                                .height = GetParam().height,
+                                .color = {.red = 0.0f, .green = 0.0f, .blue = 0.0f, .alpha = 0.5f}});
     ExpectDrawnAs(batch);
     ASSERT_EQ(m_list.Commands().size(), 1u);
     EXPECT_FALSE(m_list.Commands().front().texture.has_value());
@@ -1543,7 +1570,7 @@ TEST_P(Season1ButtonTest, AButtonDrawsAsUiButton)
         const Ui::TextureSizes sizes = [](Render::TextureSlot)
         { return Assets::TextureBufferSize{.width = 64, .height = 128}; };
         ported.batch.Image(button.Image(sizes));
-        static_cast<void>(button.DrawLabel(ported.drawer, ported.batch.Screen()));
+        Client::Tests::DrawPortedButtonLabel(ported.drawer, ported.batch.Screen(), button, each.label);
         ExpectDrawnAs(ported.batch);
         // The label's colour is in its box's pixels.
         EXPECT_EQ(TextBoxesOf(m_store), TextBoxesOf(ported.store));
@@ -1864,6 +1891,22 @@ TEST_F(Season1ElementsTest, LabelsWarnAboutAnAttributeOnce)
     EXPECT_EQ(LinesWith("mu-labels text-color="), 1u);
     EXPECT_EQ(LinesWith("mu-labels background="), 1u);
     EXPECT_EQ(LinesWith("mu-labels cache="), 1u);
+}
+
+// <mu-names> has the skin's letters: without a font of the skin's it draws nothing and says so once, and so does an
+// attribute it cannot read.
+TEST_F(Season1ElementsTest, NamesWithoutAFontOfTheSkinDrawNothing)
+{
+    ASSERT_TRUE(Draw(Xga, "<mu-names align=\"right\" letters=\"big\" fade=\"soft\" "
+                          "labels=\"oro\tnormal\t10\t20\tZen 10\"/>"));
+    DrawAgain(Xga);
+    DrawAgain(Xga);
+
+    EXPECT_TRUE(m_list.Commands().empty());
+    EXPECT_EQ(LinesWith("mu-names: a kind has no font"), 1u);
+    EXPECT_EQ(LinesWith("mu-names align="), 1u);
+    EXPECT_EQ(LinesWith("mu-names letters="), 1u);
+    EXPECT_EQ(LinesWith("mu-names fade="), 1u);
 }
 
 // Each drawn vertex's color, in the order it is drawn.

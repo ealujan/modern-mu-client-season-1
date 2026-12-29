@@ -7,19 +7,13 @@
 #include "Input/Key.h"
 #include "Render/ButtonQuads.h"
 #include "Render/PackedColor.h"
-#include "Render/Text/FontSet.h"
-#include "Render/Text/IGlyphRasterizer.h"
-#include "Render/Text/TextLayout.h"
-#include "Render/Text/TextStyle.h"
 #include "Render/TextureSlot.h"
 #include "Render/UiImage.h"
-#include "Render/Frame/ITextDrawer.h"
 #include "Ui/Widget.h"
 
 #include <functional>
 #include <optional>
 #include <string>
-#include <string_view>
 #include <utility>
 
 namespace Client::Ui
@@ -203,34 +197,6 @@ void Button::SetLabel(std::string label, ButtonColors colors)
 {
     m_label = std::move(label);
     m_colors = colors;
-}
-
-std::optional<Render::PackedColor> DrawTheButtonLabel(Render::Frame::ITextDrawer& text, Core::PixelSize screen,
-                                                      const Rect& area, std::string_view label, bool pressed,
-                                                      Render::PackedColor color)
-{
-    // Without a screen there is no ratio to divide the y by.
-    if (label.empty() || screen.width <= 0 || screen.height <= 0)
-    {
-        return std::nullopt;
-    }
-    constexpr Render::Text::FontKind Font = Render::Text::FontKind::OtherFace12;
-    const Render::Text::TextExtent extent = text.Measure(Font, label);
-    // 0x63c7bf..0x63c7c9: the box, _ftol(right − left) wide, in 0x467060's mode 2: the text at column (width − cx) / 2,
-    // with C division.
-    const Render::Text::CenteredInBox placed = Render::Text::CenterInBox(area.width, extent.width);
-    // 0x63c7e1..0x63c80d.
-    const int y = Render::ButtonLabelTop(area.y, area.height, extent.height, pressed, screen);
-    // 0x63c812..0x63c82c: the button's x goes to 640 × 480 (_ftol, fdiv by rx and _ftol), and the box starts there.
-    text.DrawColumns(Render::Text::DesignX(area.x, screen), y, label,
-                     Render::Text::TextStyle{Font, Render::Text::TextColors{.text = color}}, -placed.textColumn,
-                     placed.width);
-    return color;
-}
-
-std::optional<Render::PackedColor> Button::DrawLabel(Render::Frame::ITextDrawer& text, Core::PixelSize screen) const
-{
-    return DrawTheButtonLabel(text, screen, m_area, m_label, Pressed(), LabelColor());
 }
 
 std::optional<Render::PackedColor> Button::LabelColorLeft(Core::PixelSize screen) const

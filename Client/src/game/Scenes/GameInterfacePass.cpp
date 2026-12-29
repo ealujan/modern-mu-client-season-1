@@ -1,3 +1,4 @@
+#include "Events/EventNoticeFill.h"
 #include "Kernel/GameContext.h"
 
 #include "Actors/ActorPickingBox.h"
@@ -11,7 +12,6 @@
 #include "Chat/GameMessages.h"
 #include "Core/Expected.h"
 #include "Gui/OldWindowDocuments.h"
-#include "Guild/GuildDrawing.h"
 #include "Hud/Dialogs/GameDialogDrawing.h"
 #include "Hud/GameHover.h"
 #include "Hud/FriendIconsPorts.h"
@@ -27,6 +27,7 @@
 #include "Kernel/TickCount.h"
 #include "Kernel/GameProjection.h"
 #include "Kernel/MouseState.h"
+#include "Kernel/WindowLayouts.h"
 #include "Render/CanvasTransform.h"
 #include "Render/Frame/SceneCanvas.h"
 #include "Render/ScreenLayout.h"
@@ -154,6 +155,19 @@ Ui::GameHudContext HudContextOf(GameFrame& frame, const Kernel::GameProjection* 
     return hud;
 }
 
+// The portrait's 2D pieces on the old windows' canvas, where the scene has their documents.
+std::function<std::optional<Kernel::LayoutBox>(const Ui::LetterPortraitView&)> PortraitPiecesOf(GameFrame& frame)
+{
+    return [&frame](const Ui::LetterPortraitView& view) -> std::optional<Kernel::LayoutBox>
+    {
+        if (frame.oldWindows == nullptr)
+            return std::nullopt;
+        Render::Frame::SceneCanvas& canvas = *frame.canvas;
+        const Render::CanvasTransform hud = Render::ScreenLayout::For(canvas.screen).Transform(Render::Canvas::Hud);
+        return frame.oldWindows->PresentThePortrait(view, hud, canvas.gui, canvas.flushSprites, canvas.flushGui);
+    };
+}
+
 // 0x49a1d0 and 0x498800 → 0x497c10: the letters' portrait, with SceneContext::worldEntry's set, the models (the
 // character's and, for the helper, the world's) and the frame's things.
 // Without the set or the models, none: the portrait in view stops. A pose that cannot be published goes to
@@ -170,6 +184,7 @@ std::optional<Messenger::LetterPortraitDraw> LetterPortraitDrawOf(GameInterface&
         .batch = canvas.models,
         .flushSprites = canvas.flushSprites,
         .flushModels = canvas.flushModels,
+        .showPieces = PortraitPiecesOf(frame),
         .characters =
             Actors::Drawing::GameCharacterPass{
                 .dynamicLighting = &FrameLighting(frame),
@@ -330,7 +345,7 @@ StageResult DrawTheHud(GameInterface& ui)
 StageResult DrawTheEventTime(GameInterface& ui)
 {
     // 0x637668: 0x5a7eb0, the time and the F3 24 outcome, even with the HUD hidden.
-    return Then(Guild::DrawTheEventTimeAndOutcome(ui.hud));
+    return Then(Events::DrawTheEventTimeAndOutcome(ui.hud, ui.hud.world.States().events));
 }
 
 using PortraitDrawer = std::function<Core::Expected<void, std::string>(Ui::OldPortraitPart&)>;

@@ -20,7 +20,7 @@ namespace Client::Tests
 inline constexpr Core::PixelSize Wide{1920, 1080};
 
 [[nodiscard]] Ui::Point Middle(const Ui::Rect& rect);
-[[nodiscard]] FrontEndPress PressOf(Gesture gesture, Ui::Point at, std::string note);
+[[nodiscard]] FrontEndPress FrontEndPressOf(Gesture gesture, Ui::Point at, std::string note);
 [[nodiscard]] FrontEndPress Click(Ui::Point at, std::string note);
 [[nodiscard]] FrontEndPress Hover(Ui::Point at, std::string note);
 [[nodiscard]] FrontEndPress Tap(Input::Key key, std::string note);
@@ -93,7 +93,7 @@ struct EdgeControl
 };
 
 // One press at an edge: where, whether it is inside the rectangle, and its last frame's line (the release's).
-struct EdgePress
+struct FrontEndEdgePress
 {
     std::string where;
     bool inside = false;
@@ -102,7 +102,7 @@ struct EdgePress
 
 // The eight presses around the control: one area pixel outside each side and one on each inside edge, each at the
 // side's middle.
-[[nodiscard]] std::vector<EdgePress> EdgePressesOf(const EdgeControl& control);
+[[nodiscard]] std::vector<FrontEndEdgePress> EdgePressesOf(const EdgeControl& control);
 
 [[nodiscard]] std::vector<EdgeControl> LoginEdgeControls();
 [[nodiscard]] std::vector<EdgeControl> SelectionEdgeControls();

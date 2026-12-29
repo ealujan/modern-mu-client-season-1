@@ -65,7 +65,6 @@
 #include <glm/trigonometric.hpp>
 
 #include <array>
-#include <bit>
 #include <chrono>
 #include <cstddef>
 #include <cstdint>
@@ -829,22 +828,17 @@ Core::Expected<void, std::string> DrawThePortraitModel(LetterPortrait& portrait,
 
 namespace
 {
-// 0x497c22..0x497ca2: the black square and the logo.
-void DrawTheBlankPortrait(Render::SpriteBatch& sprites, const Ui::OldWindowBase& base)
+// 0x497c22..0x497ca2: shows the frame or the icon, and keeps where the icon's zone is for the step.
+void ShowThePieces(Ui::OldPortraitPart& part, const LetterPortraitDraw& draw)
 {
-    constexpr float BlankWidth = 119.0f;  // 0x42ee0000
-    constexpr float BlankHeight = 141.0f; // 0x430d0000
-    constexpr std::uint16_t LogoSlot = 0x653;
-    constexpr std::int32_t LogoX = 0x14;
-    constexpr std::int32_t LogoY = 0x26;
-    constexpr float LogoWidth = 80.0f;    // 0x42a00000
-    constexpr float LogoHeight = 62.0f;   // 0x42780000
-    constexpr float LogoDv = 0.76171875f; // 0x3f430000
-    sprites.SetColor(Render::Color{.red = 0.0f, .green = 0.0f, .blue = 0.0f, .alpha = 1.0f});
-    sprites.ColorQuad(static_cast<float>(base.x), static_cast<float>(base.y), BlankWidth, BlankHeight);
-    Ui::OldDraw::WhiteWithTexture(sprites);
-    Ui::OldDraw::Quad(sprites, LogoSlot, static_cast<float>(base.x + LogoX), static_cast<float>(base.y + LogoY),
-                      LogoWidth, LogoHeight, 0.0f, 0.0f, 1.0f, LogoDv);
+    if (!draw.showPieces)
+        return;
+    part.helpZone = draw.showPieces({.left = part.base.x,
+                                     .top = part.base.y,
+                                     .height = part.base.height,
+                                     .blank = part.blank == 1,
+                                     .help = part.blank != 1,
+                                     .helpPressed = part.help != 0});
 }
 
 // The box of the help's lines, over the bottom of the portrait and against its middle.
@@ -868,36 +862,18 @@ Core::Expected<void, std::string> PutThePortraitHelpBox(const Ui::OldWindowBase&
 }
 
 // 0x497d56..0x497f44: with +0x4c & 1, the help icon and, with the help on view, its three lines.
-Core::Expected<void, std::string> DrawThePortraitHelp(const Ui::OldPortraitPart& part, Ui::GameHudContext& hud)
+Core::Expected<void, std::string> DrawThePortraitHelp(Ui::OldPortraitPart& part, const LetterPortraitDraw& draw)
 {
     const Ui::OldWindowBase& base = part.base;
     if ((base.flags & 1) == 0)
         return {};
-    constexpr std::uint16_t HelpSlot = 0x651;
-    Render::SpriteBatch& sprites = hud.sprites;
-    sprites.SetColor(Render::Color{});
-    // 0x620980.
-    sprites.SetBlend(Render::BlendMode::Opaque);
+    ShowThePieces(part, draw);
+    Ui::GameHudContext& hud = draw.hud;
+    // The batch as the icon's quad left it: white, and 0x620980.
+    hud.sprites.SetColor(Render::Color{});
+    hud.sprites.SetBlend(Render::BlendMode::Opaque);
     if (part.help == 0)
-    {
-        // 0x497d89..0x497dcb.
-        constexpr float IconSize = 16.0f; // 0x41800000
-        constexpr std::int32_t IconRise = 0x11;
-        Ui::OldDraw::Quad(sprites, HelpSlot, static_cast<float>(base.x + 1),
-                          static_cast<float>(base.y + base.height - IconRise), IconSize, IconSize, 0.0f, 0.0f, 1.0f,
-                          1.0f);
         return {};
-    }
-    // 0x497dda..0x497e50: gray (0x3f19999a) and back to white.
-    constexpr float PressedGray = std::bit_cast<float>(0x3f19999au);
-    constexpr float PressedSize = 15.0f; // 0x41700000
-    constexpr float PressedUv = 0.9375f; // 0x3f700000
-    constexpr std::int32_t PressedRise = 0x10;
-    Ui::OldDraw::Gray(sprites, PressedGray);
-    Ui::OldDraw::Quad(sprites, HelpSlot, static_cast<float>(base.x + 2),
-                      static_cast<float>(base.y + base.height - PressedRise), PressedSize, PressedSize, 0.0f, 0.0f,
-                      PressedUv, PressedUv);
-    sprites.SetColor(Render::Color{});
     // 0x497e52..0x497eec: texts 997, 998 and 999 (0x7706238, 0x7706364 and 0x7706490) with color 0 and not bold.
     if (hud.texts == nullptr)
         return Core::Unexpected(std::string("0x497e62: la ayuda del retrato sin Text.bmd"));
@@ -925,7 +901,9 @@ Core::Expected<void, std::string> DrawTheLetterPortrait(Ui::OldPortraitPart& par
     // 0x497c1b.
     if (part.blank == 1)
     {
-        DrawTheBlankPortrait(draw.hud.sprites, part.base);
+        ShowThePieces(part, draw);
+        // The batch as the frame's two quads left it.
+        Ui::OldDraw::WhiteWithTexture(draw.hud.sprites);
         return {};
     }
     if (!part.actor)
@@ -936,7 +914,7 @@ Core::Expected<void, std::string> DrawTheLetterPortrait(Ui::OldPortraitPart& par
         return Core::Unexpected(prepared.Error());
     if (auto drawn = DrawThePortraitModel(portrait, prepared.Value(), draw, resources); !drawn.HasValue())
         return drawn;
-    return DrawThePortraitHelp(part, draw.hud);
+    return DrawThePortraitHelp(part, draw);
 }
 
 Ui::OldPortraitHook LetterPortraitHook(const Kernel::WorldEntryResources& resources)

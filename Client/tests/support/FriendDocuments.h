@@ -27,6 +27,7 @@
 #include <cstdint>
 #include <iterator>
 #include <memory>
+#include <string_view>
 #include <optional>
 #include <vector>
 
@@ -35,14 +36,15 @@
 namespace Client::Tests
 {
 // The slots the old windows' documents draw: the frame's art, the button, the scroll bar and the mail.
-inline constexpr std::array<std::uint16_t, 11> FriendArtSlots{0x645, 0x646, 0x647, 0x648, 0x649, 0x64a,
-                                                              0x64b, 0x64c, 0x64d, 0x64e, 0x64f};
+inline constexpr std::array<std::uint16_t, 13> FriendArtSlots{0x645, 0x646, 0x647, 0x648, 0x649, 0x64a, 0x64b,
+                                                              0x64c, 0x64d, 0x64e, 0x64f, 0x651, 0x653};
 
 struct FriendDocuments
 {
     // `files`: other skin files than the repository's (a frame template of a test's own).
-    explicit FriendDocuments(Core::PixelSize size, const Gui::ISkinFiles* files = nullptr)
-        : screen(size), documents(size, SkinDocuments::FakeLetters, files)
+    explicit FriendDocuments(Core::PixelSize size, const Gui::ISkinFiles* files = nullptr,
+                             std::string_view skin = Gui::Season1Skin)
+        : screen(size), documents(size, SkinDocuments::FakeLetters, files, std::string(skin))
     {
         windows = documents.OpenWindows<GameGui::OldWindowDocuments>();
     }

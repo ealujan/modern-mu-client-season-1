@@ -1,0 +1,86 @@
+<rml>
+<head>
+    <link type="text/rcss" href="mensajes.rcss"/>
+    <link type="text/rcss" href="chat.rcss"/>
+</head>
+<body data-model="chatLog">
+<!-- The log in its window: its panel, from the corner the game gives. -->
+<div mu-zone="chatLog" style="width: 1dp; height: 1dp;" data-style-left="x + 'dp'" data-style-top="(frameY - height) + 'dp'"
+     data-style-width="(width > 0 ? width : 1) + 'dp'" data-style-height="(height > 0 ? height : 1) + 'dp'">
+    <div data-if="framed">
+        <div class="registro-panel" data-style-opacity="backgroundAlpha" data-style-width="(width + 20) + 'dp'"
+             data-style-height="(height + 18) + 'dp'"></div>
+        <div class="registro-borde" data-style-width="width + 'dp'" data-style-height="(height - 2) + 'dp'"></div>
+    </div>
+</div>
+<!-- The bar: its arrows, its track and its thumb, which is quiet with everything in sight. The track's column stands at
+     the screen's top, so that the game's places of the thumb are its own. -->
+<div mu-zone="upArrow" data-style-left="(x + width - 21) + 'dp'" data-style-top="(frameY - height + 8) + 'dp'"
+     style="width: 13dp; height: 13dp;">
+    <img class="registro-flecha" data-if="framed" data-attr-kind="upArrow" src="flecha-arriba.png"/>
+</div>
+<div mu-zone="downArrow" data-style-left="(x + width - 21) + 'dp'" data-style-top="(frameY - 21) + 'dp'"
+     style="width: 13dp; height: 13dp;">
+    <img class="registro-flecha" data-if="framed" data-attr-kind="downArrow" src="flecha-abajo.png"/>
+</div>
+<div mu-zone="track" data-style-left="(x + width - 19) + 'dp'" style="top: 0dp; width: 13dp; height: 480dp;">
+    <div data-if="framed">
+        <div class="registro-carril" data-style-top="barTop + 'dp'" data-style-height="trackHeight + 'dp'"></div>
+        <div class="registro-corredera" data-attr-kind="thumb" data-class-quieta="allFit"
+             data-style-top="(allFit ? barTop : thumbY) + 'dp'"
+             data-style-height="(allFit ? trackHeight : thumbHeight) + 'dp'"></div>
+    </div>
+</div>
+<!-- The top edge, which drags the log's size, with its grip in the middle. -->
+<div mu-zone="topEdge" data-style-left="x + 'dp'" data-style-top="(frameY - height) + 'dp'"
+     data-style-width="(width > 0 ? width : 1) + 'dp'" style="width: 1dp; height: 8dp;">
+    <div class="registro-asa" data-if="framed" data-class-apretada="gripPressed" data-style-left="(width / 2 - 11) + 'dp'"></div>
+</div>
+<!-- The other rectangle that counts as over the log; nothing is drawn there. -->
+<div mu-zone="resize" data-style-left="(x + width - 30) + 'dp'" data-style-top="(frameY - 6) + 'dp'"
+     data-style-height="(height > 2 ? height - 2 : 1) + 'dp'" style="width: 33dp; height: 1dp;"></div>
+<!-- The rows, each at its top, and the filter's title under them. The items read `row` one element below their
+     data-for. -->
+<div class="renglones" data-class-en-ventana="framed" data-class-sin-placa="framed && backgroundAlpha > 0.5"
+     data-style-left="(x + 10) + 'dp'">
+    <div class="renglones" data-for="row : rows">
+        <div class="mensaje" data-attr-kind="row.name != '' ? row.nameKind : row.textKind" data-class-elegida="row.blinking"
+             data-style-top="row.top + 'dp'">
+            <img class="mensaje-luz" src="mensaje-luz.png"/>
+            <div class="mensaje-elegido"></div>
+            <div class="mensaje-marca"></div>
+            <div class="mensaje-texto"><span class="mensaje-quien">{{row.name}}</span>{{row.text}}</div>
+        </div>
+    </div>
+</div>
+<div class="renglones" data-if="filterTitle != ''" data-style-left="(x + 10) + 'dp'">
+    <div class="mensaje" kind="filtro" data-style-top="frameY + 'dp'">
+        <div class="mensaje-marca"></div>
+        <div class="mensaje-texto mensaje-quien">{{filterTitle}}</div>
+    </div>
+</div>
+<!-- The buttons: the chat's F2, the log's size and its transparency, and the help of the one under the mouse. -->
+<div id="zona-botones" mu-zone="buttonsArea"></div>
+<div class="registro-boton" id="boton-0" mu-zone="button" mu-zone-index="0" data-attr-kind="button0">
+    <div data-if="buttonsShown" data-style-opacity="buttonsAlpha">
+        <div class="registro-boton-fondo"></div>
+        <img class="registro-icono" src="menu-comandos.png"/>
+    </div>
+</div>
+<div class="registro-boton" id="boton-1" mu-zone="button" mu-zone-index="1" data-attr-kind="button1">
+    <div data-if="buttonsShown" data-style-opacity="buttonsAlpha">
+        <div class="registro-boton-fondo"></div>
+        <img class="registro-icono" src="chat-tamano.png"/>
+    </div>
+</div>
+<div class="registro-boton" id="boton-2" mu-zone="button" mu-zone-index="2" data-attr-kind="button2">
+    <div data-if="buttonsShown" data-style-opacity="buttonsAlpha">
+        <div class="registro-boton-fondo"></div>
+        <img class="registro-icono" src="chat-fondo.png"/>
+    </div>
+</div>
+<div class="ayuda" data-if="helpShown" data-style-left="(223 + 18 * help) + 'dp'">
+    <div class="caja">{{helpText}}</div>
+</div>
+</body>
+</rml>

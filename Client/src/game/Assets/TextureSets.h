@@ -217,7 +217,7 @@ inline constexpr std::array<Data::Textures::TextureSetEntry, 129> HudTextureSet{
 }};
 
 // The Crywolf interface textures that 0x61ccb0 uploads (0x61de5f..0x61e373), 0x6b6 to 0x6e2 in order, with GL_LINEAR
-// and GL_CLAMP: 0x63bd00 the .tga files and 0x63b870 in_bar2.jpg. 0x4365c0 draws them (Scenes/CrywolfInterfaceDrawing):
+// and GL_CLAMP: 0x63bd00 the .tga files and 0x63b870 in_bar2.jpg. 0x4365c0 draws them (Events/Crywolf/CrywolfFill):
 // the state, the banner, the rank and the results. GameModels uploads them with the HUD's, and they stay.
 inline constexpr std::array<Data::Textures::TextureSetEntry, 45> CrywolfTextureSet{{
     {"Interface\\in_bar.tga", 0x6b6, TextureSetsDetail::LinearClamp},

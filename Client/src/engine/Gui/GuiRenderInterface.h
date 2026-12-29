@@ -4,6 +4,7 @@
 #include "Data/Textures/Sampling.h"
 #include "Gui/ExactColors.h"
 #include "Gui/GuiHost.h"
+#include "Gui/GuiMerge.h"
 #include "Gui/GuiTextures.h"
 #include "Render/GuiDrawList.h"
 #include "Render/SpriteVertex.h"
@@ -15,8 +16,10 @@
 #include <RmlUi/Core/Types.h>
 #include <RmlUi/Core/Vertex.h>
 
+#include <glm/ext/vector_float2.hpp>
 #include <glm/ext/vector_int2.hpp>
 
+#include <cstdint>
 #include <map>
 #include <optional>
 #include <set>
@@ -40,7 +43,12 @@ public:
     // The window the next calls into RmlUi are for: the textures it loads are its own (TakeSources). With a list, its
     // geometry is drawn there, `offset` pixels from the screen's top left.
     void Enter(WindowId window, Render::GuiDrawList* list = nullptr, glm::ivec2 offset = {});
+    // Until Leave, what is drawn into the list is joined in as few commands as its order allows (GuiMerge), for a
+    // window whose document asks for it.
+    void MergeTheDraws();
     void Leave();
+    // `window` is closed or does not join its draws: what was kept of them is released.
+    void ForgetTheMerge(WindowId window);
     // The list the geometry is being drawn into, between Enter and Leave: none outside, or for an Enter without one.
     [[nodiscard]] const Render::GuiDrawList* Filling() const;
     // How the textures RmlUi generates from now on are sampled: Linear unless a caller asks for Nearest around its own
@@ -85,6 +93,11 @@ private:
         std::vector<Render::Color> colors;
         Render::GuiDrawList* list = nullptr;
         Render::GuiMeshId mesh{};
+        // For a window that joins its draws: the vertices and indices as a list's, and their box.
+        std::vector<Render::GuiVertex> joinedVertices{};
+        std::vector<std::uint32_t> joinedIndices{};
+        glm::vec2 least{};
+        glm::vec2 most{};
     };
 
     // The texel that stands for `source`, which did not load, after telling RmlUi's log what RmlUi would have.
@@ -94,6 +107,9 @@ private:
     // Whether a list of the live geometry uses `slot` (GuiDrawList::Uses).
     [[nodiscard]] bool StillToDraw(Render::TextureSlot slot) const;
     void MoveTo(Render::GuiDrawList& list, Geometry& geometry);
+    // `geometry` at `at`, to be joined with the others of its window.
+    void AddToTheMerge(std::uint64_t handle, Geometry& geometry, glm::vec2 at,
+                       std::optional<Render::TextureSlot> texture);
     [[nodiscard]] std::optional<Render::GuiScissor> Scissor() const;
 
     GuiTextures& m_textures;
@@ -107,6 +123,9 @@ private:
     std::optional<WindowId> m_window;
     Render::GuiDrawList* m_list = nullptr;
     glm::ivec2 m_offset{};
+    // The joined draws of each window that asks for them, and the one being drawn.
+    std::map<WindowId, GuiMerge> m_merges;
+    GuiMerge* m_merge = nullptr;
     bool m_scissorEnabled = false;
     Rml::Rectanglei m_scissor;
     // Which window loaded each file texture, by RmlUi's source.

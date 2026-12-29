@@ -1,0 +1,33 @@
+/*
+ * season1's event notices (evento-cuenta.rml on the Left canvas, evento-puntos.rml and evento-tiempo.rml on the Hud
+ * one): one dp is a reference unit, and every place is the ported drawing's own number. The documents take no input:
+ * the game keeps every press, and reads the places it lights and clicks from the zones (mu-zone).
+ */
+
+body {
+    width: 640dp;
+    height: 480dp;
+    pointer-events: none;
+}
+
+mu-img, mu-text, div {
+    position: absolute;
+    display: block;
+}
+
+/* The countdown, and the castle's points and time centred on their column. */
+#countdown { left: 10dp; top: 372dp; }
+.column { left: 570dp; }
+#points { top: 345dp; }
+
+/* The war's outcome: its frame, its texts and its button. */
+.frame-edge { left: 170dp; width: 300dp; height: 5dp; }
+.frame-row { left: 170dp; width: 300dp; height: 40dp; }
+#outcome-title { left: 270dp; top: 140dp; }
+#versus { left: 307dp; top: 170dp; }
+.name { top: 170dp; }
+.score { top: 195dp; }
+.verdict { top: 235dp; }
+#ok { left: 285dp; top: 280dp; width: 70dp; height: 20dp; }
+#ok-click { left: 285dp; top: 262dp; width: 70dp; height: 20dp; }
+#ok-art { left: 0dp; top: 0dp; width: 70dp; height: 20dp; }

@@ -4,6 +4,7 @@
 #include "Data/Textures/Texture.h"
 #include "Data/Textures/TextureSet.h"
 #include "Render/TextureSlot.h"
+#include "Terrain/WorldTerrain.h"
 #include "support/FakeTextureStore.h"
 #include "support/Fnv1a.h"
 
@@ -45,6 +46,7 @@ BarArt::BarArt(const std::filesystem::path& dataRoot, std::span<const std::uint1
     std::vector<Data::Textures::TextureSetEntry> entries;
     for (const auto& sets : {std::span<const Data::Textures::TextureSetEntry>(Assets::DamageTextureSet),
                              std::span<const Data::Textures::TextureSetEntry>(Assets::HudTextureSet),
+                             std::span<const Data::Textures::TextureSetEntry>(Terrain::SiegeMapTextureSet),
                              std::span<const Data::Textures::TextureSetEntry>(TerrainArt)})
     {
         for (const Data::Textures::TextureSetEntry& entry : sets)

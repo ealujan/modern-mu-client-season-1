@@ -1,0 +1,246 @@
+/*
+ * The example skin's guild: its window (gremio.rml), the guild master's with the mark's editor (gremio-crear.rml), the
+ * dialog that gives a rank (gremio-cargos.rml) and the score of a war (guerra.rml), in the look of the character window.
+ * One dp is a reference unit. The windows' boxes are the game's (190 x 433 at 450, 0) and what is in them has the skin's
+ * own place. The game keeps each window's corner from its zone and gives it back to the document, so a zone and its art
+ * share a class with their place. Two sizes are the game's: a row of a list, 13 high (18 for the members, 6 for the
+ * notice and the alliance), and the cells of the mark, 15, and of the colors, 20. The documents take no input. The PNGs
+ * hold 4 pixels a dp.
+ */
+@font-face {
+    font-family: "BarraEjemplo";
+    src: "letra.ttf";
+    font-weight: normal;
+}
+@font-face {
+    font-family: "BarraEjemplo";
+    src: "letra-negrita.ttf";
+    font-weight: bold;
+}
+
+@spritesheet ventana { src: ventana.png; resolution: 4x; ventana: 0px 0px 192px 320px; ventana-medio: 56px 56px 80px 208px; }
+@spritesheet ventana-borde { src: ventana-borde.png; resolution: 4x; borde: 0px 0px 112px 240px; borde-medio: 16px 16px 80px 208px; }
+@spritesheet pozo { src: inventario-pozo.png; resolution: 4x; pozo: 0px 0px 80px 80px; pozo-medio: 20px 20px 40px 40px; }
+@spritesheet pozo-borde { src: inventario-borde.png; resolution: 4x; pozo-borde: 0px 0px 80px 80px; pozo-borde-medio: 20px 20px 40px 40px; }
+@spritesheet boton { src: boton.png; resolution: 4x; boton: 0px 0px 208px 72px; boton-medio: 16px 16px 176px 40px; }
+@spritesheet boton-encima { src: boton-encima.png; resolution: 4x; encima: 0px 0px 208px 72px; encima-medio: 16px 16px 176px 40px; }
+@spritesheet boton-apretado { src: boton-apretado.png; resolution: 4x; apretado: 0px 0px 208px 72px; apretado-medio: 16px 16px 176px 40px; }
+@spritesheet boton-apagado { src: boton-apagado.png; resolution: 4x; apagado: 0px 0px 208px 72px; apagado-medio: 16px 16px 176px 40px; }
+@spritesheet hueco { src: hueco.png; resolution: 4x; hueco: 0px 0px 768px 48px; hueco-medio: 16px 16px 736px 16px; }
+@spritesheet corredera { src: corredera.png; resolution: 4x; corredera: 0px 0px 12px 48px; corredera-medio: 5px 8px 2px 32px; }
+
+body {
+    width: 640dp;
+    height: 480dp;
+    pointer-events: none;
+    font-family: BarraEjemplo;
+    font-weight: normal;
+    font-size: 7.4dp;
+    color: #ece6d6;
+}
+
+div, img, mu-img, mu-text, mu-edit {
+    position: absolute;
+    display: block;
+}
+p { display: block; word-break: break-word; }
+
+/* A line of text: it never leaves its box. */
+.letra {
+    height: 12dp;
+    line-height: 12dp;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+/* A window. The panel leaves 3 around it; its shadow is 10 wider on each side. */
+.ventana { left: 450dp; top: 0dp; width: 190dp; height: 433dp; }
+.marco { width: 190dp; height: 433dp; }
+.panel { left: -7dp; top: -7dp; width: 204dp; height: 447dp; decorator: ninepatch(ventana, ventana-medio); }
+.borde { left: 3dp; top: 3dp; width: 184dp; height: 427dp; decorator: ninepatch(borde, borde-medio); image-color: #d9b062; }
+.corte { left: 8dp; width: 174dp; height: 0.9dp; background-color: #2d2e33; }
+
+/* The title's row, as the character window's. */
+.titulo { left: 13dp; top: 7dp; width: 144dp; height: 16dp; line-height: 16dp; font-size: 10dp; font-weight: bold; }
+.cerrar { left: 168dp; top: 10dp; width: 9dp; height: 9dp; image-color: #a9a291; }
+.cerrar.encima { image-color: #f0d38a; }
+.titulo-raya { left: 8dp; top: 25dp; width: 174dp; height: 1dp; image-color: #d9b062; }
+.zona-cerrar { left: 163dp; top: 5dp; width: 19dp; height: 19dp; }
+
+/* With no guild. */
+.emblema { left: 71dp; top: 118dp; width: 48dp; height: 48dp; image-color: #7d6636; }
+.consejo { left: 20dp; top: 182dp; width: 150dp; }
+.consejo p { line-height: 12dp; font-size: 7.6dp; text-align: center; }
+.fuerte { font-weight: bold; }
+.consejo .fuerte { font-size: 8.6dp; color: #f0d38a; }
+
+/* The foot's buttons: one, two or three. */
+#corte-pie { top: 381dp; }
+.al-pie { left: 13dp; top: 393dp; width: 164dp; height: 22dp; }
+.al-pie.de-dos { width: 79dp; }
+.al-pie.de-tres { width: 52dp; }
+/* The button that loses the alliance. */
+.al-pie.peligro { left: 40dp; width: 110dp; }
+.peligro .boton { image-color: #e8867d; }
+.peligro .boton-nombre { color: #e8867d; }
+.peligro .boton-nombre[over="si"] { color: #ffb3aa; }
+
+/* The guild and the tabs. */
+#gremio { left: 13dp; top: 29dp; width: 164dp; height: 16dp; line-height: 16dp; font-size: 9dp; font-weight: bold; color: #f0d38a; }
+.pestana { top: 48dp; height: 17dp; line-height: 17dp; font-size: 7.2dp; font-weight: bold; text-align: center; color: #a9a291; }
+.pestana.elegida { color: #f0d38a; background-color: #d9b06214; }
+.pestana-raya { top: 64dp; height: 1.5dp; }
+.zona-pestana { top: 48dp; height: 18dp; }
+.pestana, .pestana-raya, .zona-pestana { width: 54dp; }
+#pestana-0, #raya-0, #zona-0 { left: 13dp; }
+#pestana-1, #raya-1, #zona-1 { left: 68dp; }
+#pestana-2, #raya-2, #zona-2 { left: 123dp; }
+
+/* The guild's page: the mark, as big as it fits its 8 x 8, and its lines. */
+.marca-lugar, .marca-borde { left: 49dp; top: 78dp; width: 92dp; height: 92dp; }
+.marca-lugar { decorator: ninepatch(pozo, pozo-medio); }
+.marca-borde { decorator: ninepatch(pozo-borde, pozo-borde-medio); image-color: #7d6636; }
+.marca { left: 59dp; top: 88dp; width: 72dp; height: 72dp; }
+.info { left: 13dp; width: 164dp; text-align: center; color: #b9b2a0; }
+.info.fuerte { font-size: 8.6dp; color: #f0d38a; }
+#info-1 { top: 177dp; }
+#info-2 { top: 190dp; }
+#info-3 { top: 203dp; }
+#corte-anuncio { top: 224dp; }
+#anuncio-titulo { left: 13dp; top: 231dp; width: 164dp; font-weight: bold; color: #d9b062; }
+#zona-anuncio { left: 13dp; top: 352dp; width: 164dp; height: 100dp; }
+#zona-salir { left: 13dp; }
+
+/* The members' page. */
+#zona-miembros { left: 13dp; top: 343dp; width: 164dp; height: 250dp; }
+#zona-miembro-0, #asignar { left: 13dp; }
+#zona-miembro-1, #quitar { left: 69dp; }
+#zona-miembro-2, #echar { left: 125dp; }
+
+/* The alliance's page. The game hangs its list from the notice's height, 100: so it is where its zone is. */
+#zona-alianza { left: 13dp; top: 85dp; width: 164dp; height: 100dp; }
+#zona-quitar, #quitar-gremio { left: 13dp; top: 192dp; width: 164dp; height: 20dp; }
+#quitar-nombre { width: 162dp; height: 20dp; line-height: 20dp; }
+.elegido-gremio { left: 13dp; top: 176dp; width: 164dp; text-align: center; color: #a9a291; }
+.elegido-gremio span { font-weight: bold; color: #f0d38a; }
+#alianza-emblema { top: 90dp; }
+#alianza-rotulo { left: 13dp; top: 148dp; width: 164dp; height: 14dp; line-height: 14dp; text-align: center; font-size: 8.6dp; font-weight: bold; color: #f0d38a; }
+#alianza-consejo { left: 20dp; top: 170dp; width: 150dp; }
+#alianza-consejo p { line-height: 12dp; font-size: 7.6dp; text-align: center; }
+#alianza-consejo .segundo { margin-top: 9dp; color: #d9b062; }
+
+/* A list, from where the game puts it: a row is 13 high, 3 over its text. */
+.pozo { decorator: ninepatch(pozo, pozo-medio); }
+.cabecera { width: 164dp; height: 12dp; font-size: 6.4dp; color: #a9a291; }
+.cabecera .letra { height: 11dp; line-height: 11dp; }
+#cabecera-nombre, #cabecera-gremio { left: 5dp; width: 78dp; }
+#cabecera-rango { left: 84dp; width: 28dp; }
+#cabecera-lugar, #cabecera-cuantos { left: 112dp; width: 36dp; text-align: right; }
+#cabecera-cuantos { left: 80dp; width: 68dp; }
+.fila { height: 13dp; }
+.fila-banda { left: 0dp; top: -3dp; height: 13dp; background-color: #d9b06230; }
+.fila .letra { top: -3dp; height: 13dp; line-height: 13dp; }
+.fila[kind="elegida"] .letra, .fila[kind="elegida-con-teclas"] .letra { color: #f0d38a; }
+.fila-texto { left: 5dp; }
+.miembro-nombre { left: 5dp; width: 78dp; }
+.miembro-rango { left: 84dp; width: 34dp; font-size: 6.6dp; }
+.miembro-rango[rank="maestro"] { color: #f0d38a; }
+.miembro-rango[rank="asistente"] { color: #d9b062; }
+.miembro-rango[rank="maestro-de-batalla"] { color: #f07a62; }
+.miembro-lugar { left: 116dp; width: 30dp; text-align: right; color: #a9a291; }
+.alianza-marca { left: 5dp; top: -0.5dp; width: 8dp; height: 8dp; }
+.alianza-nombre { left: 18dp; width: 88dp; }
+.alianza-cuantos { left: 108dp; width: 38dp; text-align: right; color: #a9a291; }
+
+/* A button (boton-ventana.rml). */
+.boton { decorator: ninepatch(boton, boton-medio); }
+.boton[over="si"] { decorator: ninepatch(encima, encima-medio); }
+.boton[kind="apretado"] { decorator: ninepatch(apretado, apretado-medio); }
+.boton[kind="deshabilitado"] { decorator: ninepatch(apagado, apagado-medio); }
+.boton-nombre { left: 1dp; top: 0dp; font-size: 7.4dp; font-weight: bold; text-align: center; }
+.boton-nombre[over="si"] { color: #f0d38a; }
+.boton-nombre[kind="apretado"] { color: #d9b062; }
+.boton-nombre[kind="deshabilitado"] { color: #66614f; }
+
+/* A list's bar (lista-barra.rml). */
+.lista-flecha { width: 13dp; height: 13dp; image-color: #a9a291; }
+.lista-flecha.apretada { image-color: #f0d38a; }
+.lista-carril { width: 1dp; background-color: #33343a; }
+.lista-corredera { width: 3dp; decorator: ninepatch(corredera, corredera-medio); }
+.lista-corredera.quieta { image-color: #5c5648; }
+
+/* gremio-crear.rml: what can be done, the name and the mark's editor. */
+.ancho { left: 13dp; width: 164dp; height: 24dp; }
+#zona-crear, #crear { top: 214dp; }
+#zona-cambiar, #cambiar { top: 243dp; }
+#zona-volver, #volver { left: 13dp; }
+#zona-seguir, #seguir { left: 98dp; }
+.rotulo { font-size: 6.6dp; color: #a9a291; }
+#nombre-rotulo { left: 13dp; top: 31dp; width: 164dp; }
+#nombre-gremio { left: 13dp; top: 44dp; width: 164dp; height: 17dp; line-height: 17dp; font-size: 9dp; font-weight: bold; color: #f0d38a; }
+#campo { left: 13dp; top: 44dp; width: 164dp; height: 17dp; decorator: ninepatch(hueco, hueco-medio); }
+.campo-nombre { left: 19dp; top: 49dp; width: 150dp; height: 14dp; }
+#grilla-pozo { left: 28dp; top: 83dp; width: 134dp; height: 134dp; decorator: ninepatch(pozo, pozo-medio); }
+.grilla { left: 35dp; top: 90dp; width: 120dp; height: 120dp; }
+.paleta { left: 15dp; top: 272dp; width: 160dp; height: 40dp; }
+.cuadro { box-sizing: border-box; width: 20dp; height: 20dp; background-color: #060708; border: 1dp #2d2e33; }
+/* A mu-img counts from its box's corner and not from inside the border, as an img does: the border goes in its left and top. */
+.cuadro mu-img { left: 1dp; top: 1dp; width: 18dp; height: 18dp; }
+.cuadro.chico { width: 15dp; height: 15dp; border: 0.5dp #2d2e33; }
+.cuadro.chico mu-img { left: 0.5dp; top: 0.5dp; width: 14dp; height: 14dp; }
+.cuadro .sin-color { left: 5dp; top: 5dp; width: 8dp; height: 8dp; image-color: #66614f; }
+#nueva { left: 0dp; top: 40dp; }
+#elegido { box-sizing: border-box; left: 15dp; top: 234dp; width: 24dp; height: 24dp; background-color: #060708; border: 1dp #d9b062; border-radius: 2dp; }
+#elegido mu-img { left: 2dp; top: 2dp; width: 20dp; height: 20dp; }
+#elegido .sin-color { left: 7dp; top: 7dp; width: 8dp; height: 8dp; image-color: #a9a291; }
+#instruccion { left: 47dp; top: 234dp; width: 104dp; height: 24dp; display: flex; align-items: center; }
+#instruccion p { line-height: 10dp; font-size: 7dp; color: #b9b2a0; }
+
+/* gremio-cargos.rml: the dialog, 213 x 156 on the Hud. */
+#cargos { left: 214dp; top: 90dp; width: 213dp; height: 156dp; }
+#cargos-panel { left: -10dp; top: -10dp; width: 233dp; height: 176dp; decorator: ninepatch(ventana, ventana-medio); }
+#cargos-borde { left: 0dp; top: 0dp; width: 213dp; height: 156dp; decorator: ninepatch(borde, borde-medio); image-color: #d9b062; }
+#cargos-pregunta { left: 12dp; top: 10dp; width: 189dp; }
+#cargos-pregunta p { line-height: 11dp; text-align: center; color: #b9b2a0; }
+#cargos-pregunta .fuerte { font-size: 8dp; color: #ece6d6; }
+.cargo { left: 12dp; width: 189dp; height: 21dp; }
+#zona-asistente, #asistente { top: 50dp; }
+#zona-batalla, #batalla { top: 74dp; }
+.cargo-fondo { decorator: ninepatch(boton, boton-medio); }
+.cargo-fondo.elegido { decorator: ninepatch(encima, encima-medio); }
+.cargo-aro { box-sizing: border-box; left: 19dp; width: 8dp; height: 8dp; border: 0.8dp #7d6636; border-radius: 4dp; }
+.cargo-punto { left: 21dp; width: 4dp; height: 4dp; image-color: #f0d38a; }
+#aro-asistente { top: 56.5dp; }
+#aro-batalla { top: 80.5dp; }
+#punto-asistente { top: 58.5dp; }
+#punto-batalla { top: 82.5dp; }
+#cargos-corte { width: 197dp; top: 108dp; }
+.cargo-nombre { left: 32dp; width: 165dp; height: 21dp; line-height: 21dp; font-weight: bold; }
+.cargo-nombre.elegido { color: #f0d38a; }
+#nombre-asistente { top: 50dp; }
+#nombre-batalla { top: 74dp; }
+.cargo-boton { top: 121dp; width: 92dp; height: 22dp; }
+#zona-aceptar, #aceptar { left: 12dp; }
+#zona-cancelar, #cancelar { left: 109dp; }
+
+/* guerra.rml: a side, from its row's top: the mark, the score 13 units on and the name 30. */
+.bando { left: 0dp; width: 1dp; height: 8dp; }
+.bando-marca { left: 0dp; top: 0dp; width: 8dp; height: 8dp; }
+.bando-puntos { left: 13dp; top: 0dp; }
+.bando-nombre { left: 30dp; top: 0dp; }
+
+/* The help under the cross. */
+.ayuda-cerrar { left: 8dp; top: 25dp; width: 174dp; height: 17dp; text-align: right; }
+.ayuda {
+    position: static;
+    display: inline-block;
+    padding: 2dp 5dp 2dp 5dp;
+    line-height: 9dp;
+    font-size: 7dp;
+    font-weight: bold;
+    white-space: nowrap;
+    background-color: #0b0c0ef5;
+    border: 1dp #d9b062;
+    border-radius: 2dp;
+}

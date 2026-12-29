@@ -1,0 +1,102 @@
+/*
+ * The example skin's chat: its log (chat.rml) and, at the end, the input over the bar (chat-entrada.rml).
+ * The log uses mensajes.rcss too, which has the looks of its rows. Out of its window the log is only those rows, at the
+ * screen's left; in its window it has a panel, a bar, a grip on its top edge and, near the foot of the screen, three
+ * buttons. The game gives the places (the player changes the window's size) and asks the zones
+ * where the mouse is, so the art moves with its zone. The document takes no input.
+ */
+@spritesheet ventana { src: ventana.png; resolution: 4x; ventana: 0px 0px 192px 320px; ventana-medio: 56px 56px 80px 208px; }
+@spritesheet ventana-borde { src: ventana-borde.png; resolution: 4x; borde: 0px 0px 112px 240px; borde-medio: 16px 16px 80px 208px; }
+@spritesheet boton { src: boton.png; resolution: 4x; boton: 0px 0px 208px 72px; boton-medio: 16px 16px 176px 40px; }
+@spritesheet boton-encima { src: boton-encima.png; resolution: 4x; encima: 0px 0px 208px 72px; encima-medio: 16px 16px 176px 40px; }
+@spritesheet boton-apretado { src: boton-apretado.png; resolution: 4x; apretado: 0px 0px 208px 72px; apretado-medio: 16px 16px 176px 40px; }
+@spritesheet hueco { src: hueco.png; resolution: 4x; hueco: 0px 0px 768px 48px; hueco-medio: 16px 16px 736px 16px; }
+@spritesheet corredera { src: corredera.png; resolution: 4x; corredera: 0px 0px 12px 48px; corredera-medio: 5px 8px 2px 32px; }
+
+/* The panel, whose shadow is 10 wider on each side; the player's transparency is the panel's alone. It ends 2 above the
+   game's, over the text that runs over the bar. */
+.registro-panel { left: -10dp; top: -10dp; decorator: ninepatch(ventana, ventana-medio); }
+.registro-borde { left: 0dp; top: 0dp; decorator: ninepatch(borde, borde-medio); image-color: #d9b062; }
+.registro-asa { top: 2.5dp; width: 22dp; height: 2dp; border-radius: 1dp; background-color: #7d6636; }
+.registro-asa.apretada { background-color: #f0d38a; }
+
+/* The bar. */
+.registro-flecha { left: 0dp; top: 0dp; width: 13dp; height: 13dp; image-color: #a9a291; }
+.registro-flecha[kind="encima"] { image-color: #f0d38a; }
+.registro-flecha[kind="apretado"] { image-color: #d9b062; }
+.registro-carril { left: 4dp; width: 1dp; background-color: #33343a; }
+.registro-corredera { left: 3dp; width: 3dp; decorator: ninepatch(corredera, corredera-medio); image-color: #d9d9d9; }
+.registro-corredera[kind="encima"], .registro-corredera[kind="arrastrado"] { image-color: #ffffff; }
+.registro-corredera.quieta { image-color: #5c5648; }
+
+/* In its window the rows are 2 higher, clear of the panel's lower line, and 2 nearer its left edge, short of the bar.
+   On a dark panel they need no plate of their own; on a light one, which lets the snow through, they keep it. */
+.en-ventana .mensaje { margin-top: -2dp; padding-left: 5dp; padding-right: 12dp; }
+.sin-placa .mensaje { decorator: none; }
+.en-ventana .mensaje-marca { top: 2.5dp; height: 8dp; }
+
+/* The buttons that come near the foot of the screen, and the area that counts as over them. */
+#zona-botones { left: 160dp; top: 436dp; width: 320dp; height: 50dp; }
+.registro-boton { width: 16dp; height: 16dp; }
+#boton-0 { left: 295dp; top: 417dp; }
+#boton-1 { left: 313dp; top: 417dp; }
+#boton-2 { left: 331dp; top: 417dp; }
+.registro-boton-fondo { left: 0dp; top: 0dp; width: 16dp; height: 16dp; decorator: ninepatch(boton, boton-medio); }
+[kind="encima"] .registro-boton-fondo { decorator: ninepatch(encima, encima-medio); }
+[kind="apretado"] .registro-boton-fondo { decorator: ninepatch(apretado, apretado-medio); }
+.registro-icono { left: 3.5dp; top: 3.5dp; width: 9dp; height: 9dp; image-color: #d9b062; }
+[kind="encima"] .registro-icono { image-color: #f0d38a; }
+[kind="apagado"] .registro-icono { image-color: #5c5648; }
+
+/* The help of the button under the mouse, centred on it. */
+.ayuda { top: 401dp; width: 160dp; height: 13dp; text-align: center; }
+.caja {
+    position: static;
+    display: inline-block;
+    padding: 2dp 6dp 2dp 6dp;
+    line-height: 9dp;
+    font-size: 7.6dp;
+    font-weight: bold;
+    white-space: nowrap;
+    background-color: #0b0c0ef5;
+    border: 1dp #d9b062;
+    border-radius: 2dp;
+}
+
+/* The input (chat-entrada.rml): the panel where season1 has its box, 186 to 454, and the wells a little larger than the
+   fields, which are the game's. The wells end at 434, over the trough where the bar's front layer, drawn after the
+   input, has the experience. */
+.entrada-panel { left: 176dp; top: 405dp; width: 288dp; height: 49dp; decorator: ninepatch(ventana, ventana-medio); }
+.entrada-borde { left: 186dp; top: 415dp; width: 268dp; height: 29dp; decorator: ninepatch(borde, borde-medio); image-color: #d9b062; }
+.entrada-canal { left: 187dp; top: 434.5dp; width: 266dp; height: 4dp; background-color: #08090b; }
+.entrada-pozo { top: 420dp; height: 14dp; decorator: ninepatch(hueco, hueco-medio); }
+#pozo-mensaje { left: 190dp; width: 184dp; }
+#pozo-susurro { left: 374dp; width: 54dp; }
+mu-edit { position: absolute; display: block; }
+#message-field { left: 193dp; top: 422dp; width: 180dp; height: 14dp; }
+#message-edit { left: 0dp; top: 0dp; width: 180dp; height: 14dp; }
+#whisper-field { left: 376dp; top: 422dp; width: 50dp; height: 14dp; }
+#whisper-edit { left: 0dp; top: 0dp; width: 50dp; height: 14dp; }
+/* The names' rows are as wide as the screen, for each plate to take its name's width. */
+.entrada-fila { left: 0dp; top: 0dp; width: 640dp; }
+/* A plate as wide as its name, never narrower than the whisper field, in the help's frame. */
+.entrada-nombre {
+    box-sizing: border-box;
+    left: 376dp;
+    min-width: 50dp;
+    height: 13dp;
+    line-height: 11dp;
+    padding: 0dp 3dp 0dp 3dp;
+    font-size: 7.6dp;
+    white-space: nowrap;
+    background-color: #0b0c0ef5;
+    border: 1dp #d9b062;
+    border-radius: 2dp;
+}
+/* The small screens' letters, as mensajes.rcss grows them. */
+@media (max-resolution: 1.3x) { .entrada-nombre { font-size: 8dp; } }
+@media (max-resolution: 1.1x) { .entrada-nombre { font-size: 9dp; } }
+/* F3, lit with the whisper mode on. */
+#modo-susurro { left: 432dp; top: 418dp; width: 16dp; height: 16dp; decorator: ninepatch(boton, boton-medio); }
+#modo-susurro img { left: 2.5dp; top: 4dp; width: 11dp; height: 7.6dp; image-color: #5c5648; }
+#modo-susurro.encendido img { image-color: #f0d38a; }

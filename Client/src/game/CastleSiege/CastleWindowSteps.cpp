@@ -47,6 +47,7 @@ namespace Castle = Protocol::CastleSiege;
 using CastleUi::ConsumeClick;
 using CastleUi::Send;
 constexpr Audio::SoundId ClickSound = Sound::ButtonClickSound;
+constexpr std::int32_t ListTab = 2;
 
 bool Hit(const Ui::GameUiContext& context, std::int32_t x, std::int32_t y, std::int32_t w, std::int32_t h)
 {
@@ -165,19 +166,30 @@ void StepList(const Ui::GameUiContext& context, Ui::OldList& list, std::deque<Ca
                 return 1;
             }));
     ui.capture = 0;
-    if (Ui::OldWindowKeyEdge(ui, context.input, 0x21))
+    if (Ui::KeyEdge(ui, context.input, Ui::PageUpKey))
         Ui::ScrollTheList(list, rows.size(), -list.rows);
-    if (Ui::OldWindowKeyEdge(ui, context.input, 0x22))
+    if (Ui::KeyEdge(ui, context.input, Ui::PageDownKey))
         Ui::ScrollTheList(list, rows.size(), list.rows);
+}
+
+// 0x64d090: the list tab's list by the siege's state; in the other states the tab has none.
+bool ShowsTheSiegeGuilds(const SiegeRegistrationWindow& window)
+{
+    return window.state == 1 || window.state == 3;
+}
+
+bool ShowsTheRegisteredGuilds(const SiegeRegistrationWindow& window)
+{
+    return window.state == 5 || window.state == 6;
 }
 
 // 0x64d090.
 Core::Expected<void, std::string> RegistrationList(const Ui::GameUiContext& context, const CastleStates& states)
 {
     auto& window = states.castle.registration;
-    if (window.state == 1 || window.state == 3)
+    if (ShowsTheSiegeGuilds(window))
         StepList(context, window.siegeGuildList, window.siegeGuilds);
-    else if (window.state == 5 || window.state == 6)
+    else if (ShowsTheRegisteredGuilds(window))
         StepList(context, window.registeredGuildList, window.registeredGuilds);
     if (!Click(context, window.button))
         return {};
@@ -201,7 +213,7 @@ Core::Expected<void, std::string> StepRegistration(const Ui::GameUiContext& cont
                 !Hit(context, Zone(states, CastleLayer::Registration, "solapa-clic", tab,
                                    {.x = window.x + 15 + 54 * tab, .y = window.y + 91, .width = 54, .height = 16})))
                 continue;
-            if (tab == 2)
+            if (tab == ListTab)
             {
                 Core::Expected<void, std::string> sent;
                 if (window.state == 1 || window.state == 3)
@@ -220,7 +232,7 @@ Core::Expected<void, std::string> StepRegistration(const Ui::GameUiContext& cont
         if (auto action = RegistrationAction(context, states); !action.HasValue())
             return action;
     }
-    else if (window.tab == 2)
+    else if (window.tab == ListTab)
     {
         if (auto list = RegistrationList(context, states); !list.HasValue())
             return list;
@@ -579,6 +591,12 @@ Core::Expected<void, std::string> StepSenior(const Ui::GameUiContext& context, c
                  Zone(states, CastleLayer::Senior, "cerrar", -1, CloseAt(window.x + 25)));
 }
 } // namespace
+
+bool TheRegistrationShowsAList(const CastleSiegeState& castle)
+{
+    const SiegeRegistrationWindow& window = castle.registration;
+    return window.tab == ListTab && (ShowsTheSiegeGuilds(window) || ShowsTheRegisteredGuilds(window));
+}
 
 Core::Expected<void, std::string> StepTheCastleWindow(const Ui::GameUiContext& context, const CastleStates& states,
                                                       Ui::PanelId id, PanelDialogAnswerer answer)

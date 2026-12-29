@@ -317,6 +317,25 @@ TEST(SpriteBatchTest, QuadsOfTheSameTextureAreOneCommand)
 
 // Another blend splits the span even if the texture is the same, and the additive one goes without alpha test; going
 // back to the normal one turns it on. Requesting the same blend again does not split.
+// A range taken out leaves its vertices, so the next quad does not extend the range before them.
+TEST(SpriteBatchTest, AQuadAfterADroppedRangeStartsACommand)
+{
+    SpriteBatch batch;
+    batch.Begin(Screen640);
+    batch.Quad(PixelQuad(SlotA));
+    batch.Quad(PixelQuad(SlotB));
+    const std::array<Client::Render::TextureSlot, 1> kept{SlotA};
+    batch.DropFrom(0, kept);
+
+    batch.Quad(PixelQuad(SlotA));
+
+    const std::span<const DrawCommand> commands = batch.Commands();
+    ASSERT_EQ(commands.size(), 2u);
+    EXPECT_EQ(commands[0].vertexCount, 6u);
+    EXPECT_EQ(commands[1].firstVertex, 12u);
+    EXPECT_EQ(commands[1].vertexCount, 6u);
+}
+
 TEST(SpriteBatchTest, ADifferentBlendStartsACommand)
 {
     SpriteBatch batch;

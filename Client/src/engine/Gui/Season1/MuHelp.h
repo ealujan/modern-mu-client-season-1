@@ -13,13 +13,13 @@
 #include <string>
 
 // season1's <mu-help text="..." mode="premultiplied|alpha|alpha-notest|opaque|additive" canvas="...">: the help that
-// shows on hover as Ui::DrawHelp draws it (0x554340), at the element's left and top in reference units, rounded to
+// shows on hover as 0x554340 draws it, at the element's left and top in reference units, rounded to
 // whole units as <mu-text>'s: Render::DrawHelpBox's frame and background for the text's size in the normal font,
 // measured through the season1 text drawer, then the text in white on a transparent background. `text` is UTF-8 and
 // is drawn in Windows-1252, as <mu-text>'s; `canvas` is <mu-img>'s.
 //
 // The box sets its own blend, so `mode` only says how the pieces are drawn. Without it, or premultiplied, as RmlUi
-// draws. With another, each with the blend Ui::DrawHelp leaves in the batch, BlendMode::Alpha without the alpha test
+// draws. With another, each with the blend 0x554340 leaves in the batch, BlendMode::Alpha without the alpha test
 // (0x621aa0 turns it off), and the text from the straight cache.
 namespace Client::Gui
 {

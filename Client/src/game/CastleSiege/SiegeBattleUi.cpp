@@ -3,6 +3,7 @@
 #include "CastleSiege/CastleWindows.h"
 
 #include "Core/Expected.h"
+#include "Core/Log.h"
 #include "Crt/CrtRandom.h"
 #include "Input/InputState.h"
 #include "Input/Key.h"
@@ -20,9 +21,13 @@
 #include "Ui/GameUiState.h"
 #include "Ui/PanelRegistry.h"
 #include "CastleSiege/SiegeBattleUiState.h"
+#include "CastleSiege/SiegeBoxes.h"
+#include "CastleSiege/SiegeView.h"
 #include "CastleSiege/SiegePanelState.h"
 #include "Tables/SkillId.h"
 #include "CastleSiege/CastleSiegeState.h"
+#include "Ui/Widget.h"
+#include "Ui/WindowZones.h"
 
 #include <array>
 #include <bit>
@@ -122,6 +127,23 @@ Core::Expected<void, std::string> CloseWeapon(const Ui::GameUiContext& context, 
     return Send(context, Protocol::Session::WriteWindowClose());
 }
 
+// The layer's zone as its document last laid it out, or the original's box.
+Ui::Rect Zone(const CastleSiegeState& castle, SiegeLayer layer, std::string_view zone, Ui::Rect original,
+              int index = -1)
+{
+    return Ui::ZoneOr(castle.siegeZones.at(static_cast<std::size_t>(layer)), zone, index, original);
+}
+
+bool IsInside(std::int32_t x, std::int32_t y, const Ui::Rect& box)
+{
+    return box.x <= x && x < box.x + box.width && box.y <= y && y < box.y + box.height;
+}
+
+bool IsInsideWithEdges(std::int32_t x, std::int32_t y, const Ui::Rect& box)
+{
+    return InsideInclusive(x, y, box.x, box.y, box.x + box.width, box.y + box.height);
+}
+
 Core::Expected<void, std::string> StepWeapon(const Ui::GameUiContext& context, CastleSiegeState& castle)
 {
     const std::uint8_t mode = context.world.Panels().delegated.siegeWeapon;
@@ -129,28 +151,26 @@ Core::Expected<void, std::string> StepWeapon(const Ui::GameUiContext& context, C
         return {};
     const std::int32_t x = context.mouseX;
     const std::int32_t y = context.mouseY;
-    if (450 <= x && x < 640 && 0 <= y && y < 400)
+    if (IsInside(x, y, Zone(castle, SiegeLayer::Weapon, "ventana", SiegeWindowBox)))
         context.world.GameUi().mouseOnUi = 1;
     const std::int32_t count = mode == 1 ? 3 : mode == 2 ? 2 : 0;
-    const std::int32_t stride = mode == 1 ? 58 : 95;
-    const std::int32_t width = mode == 1 ? 32 : 54;
-    const std::int32_t bottom = mode == 1 ? 172 : 182;
+    const auto choice = [&castle, mode](std::int32_t index)
+    { return Zone(castle, SiegeLayer::Weapon, "arma", SiegeChoiceBox(mode, index), index); };
     for (std::int32_t index = 0; index < count; ++index)
     {
-        if (context.world.Mouse().pendingClick &&
-            InsideInclusive(x, y, 470 + index * stride, 140, 470 + index * stride + width, bottom))
+        if (context.world.Mouse().pendingClick && IsInsideWithEdges(x, y, choice(index)))
         {
             castle.siegeBattleUi.weaponChoice = static_cast<std::uint8_t>(index + 1);
             ConsumeLeft(context.world);
         }
     }
-    if (count != 0 && context.world.Mouse().pendingClick && InsideInclusive(x, y, 500, 200, 590, 264))
+    if (count != 0 && context.world.Mouse().pendingClick && IsInsideWithEdges(x, y, choice(count)))
     {
         castle.siegeBattleUi.weaponChoice = static_cast<std::uint8_t>(count + 1);
         ConsumeLeft(context.world);
     }
     if (context.world.Mouse().pendingClick && castle.siegeBattleUi.weaponChoice != 0 &&
-        InsideInclusive(x, y, 470, 330, 620, 378))
+        IsInsideWithEdges(x, y, Zone(castle, SiegeLayer::Weapon, "accion-clic", SiegeWeaponActionBox)))
     {
         auto sent = Send(context, Protocol::CastleSiege::WriteWeapon(castle.siegeBattleUi.weaponKey,
                                                                      castle.siegeBattleUi.weaponChoice));
@@ -159,7 +179,7 @@ Core::Expected<void, std::string> StepWeapon(const Ui::GameUiContext& context, C
         if (auto closed = CloseWeapon(context, castle); !closed.HasValue())
             return closed;
     }
-    if (context.world.Mouse().pendingClick && 470 <= x && x < 494 && 395 <= y && y < 419)
+    if (context.world.Mouse().pendingClick && IsInside(x, y, Zone(castle, SiegeLayer::Weapon, "cerrar", SiegeCloseBox)))
     {
         ConsumeLeft(context.world);
         return CloseWeapon(context, castle);
@@ -173,9 +193,10 @@ Core::Expected<void, std::string> StepGate(const Ui::GameUiContext& context, Cas
         return {};
     const std::int32_t x = context.mouseX;
     const std::int32_t y = context.mouseY;
-    if (450 <= x && x < 640 && 0 <= y && y < 400)
+    if (IsInside(x, y, Zone(castle, SiegeLayer::Gate, "ventana", SiegeWindowBox)))
         context.world.GameUi().mouseOnUi = 1;
-    if (context.world.Mouse().pendingClick && 470 <= x && x < 683 && 325 <= y && y < 389)
+    if (context.world.Mouse().pendingClick &&
+        IsInside(x, y, Zone(castle, SiegeLayer::Gate, "accion-clic", SiegeGateActionBox)))
     {
         ConsumeLeft(context.world);
         auto sent =
@@ -185,7 +206,7 @@ Core::Expected<void, std::string> StepGate(const Ui::GameUiContext& context, Cas
             return sent;
         return CloseGate(context, castle);
     }
-    if (context.world.Mouse().pendingClick && 470 <= x && x < 494 && 395 <= y && y < 419)
+    if (context.world.Mouse().pendingClick && IsInside(x, y, Zone(castle, SiegeLayer::Gate, "cerrar", SiegeCloseBox)))
     {
         ConsumeLeft(context.world);
         return CloseGate(context, castle);
@@ -226,21 +247,23 @@ Core::Expected<void, std::string> RefreshTheSiegePanel(CastleSiegeState& castle,
     return {};
 }
 
-Core::Expected<void, std::string> ReceiveSiegePanelStatus(CastleSiegeState& castle,
-                                                          const std::array<std::uint8_t, 4>& status)
+void ReceiveSiegePanelStatus(CastleSiegeState& castle, const std::array<std::uint8_t, 4>& status, Core::Log& log)
 {
     if (!castle.siegePanelKind || *castle.siegePanelKind == 0)
-        return {};
+        return;
     if (status[0] >= CastleSiege::SiegeStatusSlots)
-        return Core::Unexpected(
-            std::format("0x4102b0/0x410580: el índice {} pisa fuera de las siete marcas", status[0]));
+    {
+        if (!castle.strayMarkLogged)
+            log.Warning("0x4102b0/0x410580: la marca {} cae fuera de las siete de la tabla y se ignora", status[0]);
+        castle.strayMarkLogged = true;
+        return;
+    }
     auto& slot = castle.siegePanel.status[status[0]];
     slot[3] = status[3];
     slot[0] = status[0];
     slot[1] = status[1];
     slot[2] = status[2];
     slot[4] = 100;
-    return {};
 }
 
 void AppendSiegePanelMember(CastleSiegeState& castle, std::uint8_t index, std::uint8_t x, std::uint8_t y)
@@ -268,6 +291,7 @@ void SetSiegeClock(CastleSiegeState& castle, std::uint8_t hours, std::uint8_t mi
 }
 void OpenTheSiegeGate(Kernel::WorldState& world, CastleSiegeState& castle, std::uint16_t key)
 {
+    castle.siegeZones.at(static_cast<std::size_t>(SiegeLayer::Gate)).Opened();
     castle.siegeBattleUi.gateKey = key;
     castle.siegeBattleUi.gateState = world.Actors()[Kernel::ActorWithKey(world, key)].flags78;
     world.Panels().delegated.siegeGate = 1;
@@ -284,6 +308,7 @@ Core::Expected<void, std::string> ApplySiegeWeaponOpen(const CastleReceiveContex
     if (auto closed = panels.CloseAll(); !closed.HasValue())
         return closed;
     context.world.Panels().delegated.siegeWeapon = mode;
+    castle.siegeZones.at(static_cast<std::size_t>(SiegeLayer::Weapon)).Opened();
     castle.siegeBattleUi.weaponChoice = 0;
     return {};
 }
@@ -343,15 +368,17 @@ Core::Expected<void, std::string> StepTheBattleSkillChoice(const Ui::GameUiConte
         return {};
     const std::int32_t x = context.mouseX;
     const std::int32_t y = context.mouseY;
-    if ((x < 0 || x >= 128 || y < 0 || y >= 32) && context.world.GameUi().wheel == 0)
+    if (!IsInside(x, y, Zone(castle, SiegeLayer::Skill, "barra", SiegeBarBox)) && context.world.GameUi().wheel == 0)
         return {};
     std::uint8_t& pressed = castle.siegeBattleUi.skillPressed;
-    if (context.world.GameUi().wheel > 0 || (43 <= x && x < 56 && 4 <= y && y < 15 && context.world.Mouse().leftHeld))
+    if (context.world.GameUi().wheel > 0 ||
+        (IsInside(x, y, Zone(castle, SiegeLayer::Skill, "subir", SiegeUpBox)) && context.world.Mouse().leftHeld))
     {
         ConsumeLeft(context.world);
         pressed = 1;
     }
-    if (context.world.GameUi().wheel < 0 || (43 <= x && x < 56 && 17 <= y && y < 29 && context.world.Mouse().leftHeld))
+    if (context.world.GameUi().wheel < 0 ||
+        (IsInside(x, y, Zone(castle, SiegeLayer::Skill, "bajar", SiegeDownBox)) && context.world.Mouse().leftHeld))
     {
         ConsumeLeft(context.world);
         pressed = 2;

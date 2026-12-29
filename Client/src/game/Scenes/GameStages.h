@@ -228,6 +228,11 @@ void DrawTheDamage(GameFrame& frame, std::span<const Kernel::DamageNumberState> 
 [[nodiscard]] Core::Expected<void, std::string> OpenTheNpcWindows(GameFrame& frame);
 void CloseTheNpcWindows(GameFrame& frame);
 
+// The documents of the chaos box, of the warehouse's keypad and of the pet trainer and their ports
+// (GameSceneChaosAndTrainer.cpp).
+[[nodiscard]] Core::Expected<void, std::string> OpenTheChaosAndTheTrainer(GameFrame& frame);
+void CloseTheChaosAndTheTrainer(GameFrame& frame);
+
 // The trade's document and its port (GameSceneTrade.cpp). Closing a window of these also gives its places back to the
 // original's.
 [[nodiscard]] Core::Expected<void, std::string> OpenTheTrade(GameFrame& frame);
@@ -254,6 +259,14 @@ void CloseTheEventWindows(GameFrame& frame);
 // The castle windows' documents, as the event windows' (GameSceneCastle.cpp).
 [[nodiscard]] Core::Expected<void, std::string> OpenTheCastleWindows(GameFrame& frame);
 void CloseTheCastleWindows(GameFrame& frame);
+// The castle battle's documents, as the castle windows' (GameSceneSiege.cpp).
+[[nodiscard]] Core::Expected<void, std::string> OpenTheSiegeDocuments(GameFrame& frame);
+void CloseTheSiegeDocuments(GameFrame& frame);
+// Crywolf's documents (GameSceneCrywolf.cpp).
+[[nodiscard]] Core::Expected<void, std::string> OpenTheCrywolfWindows(GameFrame& frame);
+void CloseTheCrywolfWindows(GameFrame& frame);
+[[nodiscard]] Core::Expected<void, std::string> OpenTheEventNotices(GameFrame& frame);
+void CloseTheEventNotices(GameFrame& frame);
 // The party's, the commands' and the duel's documents and their ports in RuntimeStates, opened at Enter and closed at
 // Leave (GameSceneParty.cpp); none without a GUI host.
 [[nodiscard]] Core::Expected<void, std::string> OpenTheParty(GameFrame& frame);

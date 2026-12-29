@@ -10,9 +10,13 @@
 #include "Combat/DamageView.h"
 #include "Gui/CastleDocuments.h"
 #include "Gui/DamageWindow.h" // IWYU pragma: keep (FrontEndFields<Combat::DamageView>)
+#include "Gui/SiegeDocuments.h"
+#include "Gui/CrywolfWindows.h"
+#include "Gui/EventNotices.h"
 #include "Gui/BarWindows.h"
 #include "Gui/BubbleWindows.h"
 #include "Gui/CharacterWindows.h"
+#include "Gui/ChaosBoxWindows.h"
 #include "Gui/ChatWindows.h"
 #include "Gui/CommandsWindows.h"
 #include "Gui/CursorWindow.h" // IWYU pragma: keep (its view's field list)
@@ -29,6 +33,7 @@
 #include "Gui/HeroNoticeWindows.h"
 #include "Gui/InventoryWindows.h"
 #include "Gui/KeepScreen.h"
+#include "Gui/KeypadWindows.h"
 #include "Gui/MapBannerWindow.h" // IWYU pragma: keep (its view's field list)
 #include "Gui/MessageWindows.h"
 #include "Gui/MoveFields.h"
@@ -47,8 +52,11 @@
 #include "Gui/QuestWindows.h"
 #include "Gui/SelectionFields.h" // IWYU pragma: keep (the selection views' field lists)
 #include "Gui/TooltipWindows.h"
+#include "Gui/TrainerWindows.h"
 #include "Gui/ViewFields.h"
 #include "Gui/CastleModel.h"
+#include "Gui/SiegeModel.h"
+#include "Gui/CrywolfModel.h"
 #include "Hud/MapBannerView.h"
 #include "Platform/Resolution.h"
 #include "Render/Frame/SceneText.h"
@@ -309,6 +317,14 @@ struct WindowModel
             return personalShop->Model();
         if (worldLabels.has_value())
             return worldLabels->Model();
+        if (chaosBox.has_value())
+            return chaosBox->Model();
+        if (keypad.has_value())
+            return keypad->Model();
+        if (trainer.has_value())
+            return trainer->Model();
+        if (trainerBox.has_value())
+            return trainerBox->Model();
         if (party.has_value())
             return party->Model();
         if (commands.has_value())
@@ -325,6 +341,12 @@ struct WindowModel
             return quest->Model();
         if (castle.has_value())
             return castle->Model();
+        if (siege.has_value())
+            return siege->Model();
+        if (notices.has_value())
+            return notices->Model();
+        if (crywolf.has_value())
+            return crywolf->Model();
         if (events.has_value())
             return events->Model();
         if (oldWindows.has_value())
@@ -368,6 +390,10 @@ struct WindowModel
     std::optional<AgreementModel> agreement;
     std::optional<TradeModel> trade;
     std::optional<PersonalShopModel> personalShop;
+    std::optional<ChaosBoxModel> chaosBox;
+    std::optional<KeypadModel> keypad;
+    std::optional<TrainerModel> trainer;
+    std::optional<TrainerBoxModel> trainerBox;
     std::optional<CharacterModel> character;
     std::optional<PetModel> pet;
     std::optional<QuestModel> quest;
@@ -378,6 +404,9 @@ struct WindowModel
     std::optional<GuildModel> guild;
     std::optional<EventModel> events;
     std::optional<CastleModel> castle;
+    std::optional<SiegeModel> siege;
+    std::optional<EventNoticeModel> notices;
+    std::optional<CrywolfModel> crywolf;
     std::optional<OldWindowsModel> oldWindows;
     std::optional<ChatLogModel> chatLog;
     std::optional<ChatInputModel> chatInput;
@@ -523,6 +552,30 @@ inline std::unique_ptr<WindowModel> ModelFor(std::string_view window, OptionsTar
         opened->personalShop.emplace();
         return opened;
     }
+    if (std::ranges::find(ChaosBoxDocuments, window) != ChaosBoxDocuments.end())
+    {
+        auto opened = std::make_unique<WindowModel>(std::string(ChaosBoxModelName));
+        opened->chaosBox.emplace();
+        return opened;
+    }
+    if (std::ranges::find(KeypadDocuments, window) != KeypadDocuments.end())
+    {
+        auto opened = std::make_unique<WindowModel>(std::string(KeypadModelName));
+        opened->keypad.emplace();
+        return opened;
+    }
+    if (std::ranges::find(TrainerDocuments, window) != TrainerDocuments.end())
+    {
+        auto opened = std::make_unique<WindowModel>(std::string(TrainerModelName));
+        opened->trainer.emplace();
+        return opened;
+    }
+    if (std::ranges::find(TrainerBoxDocuments, window) != TrainerBoxDocuments.end())
+    {
+        auto opened = std::make_unique<WindowModel>(std::string(TrainerBoxModelName));
+        opened->trainerBox.emplace();
+        return opened;
+    }
     if (std::ranges::find(CharacterDocuments, window) != CharacterDocuments.end())
     {
         auto opened = std::make_unique<WindowModel>(std::string(CharacterModelName));
@@ -625,6 +678,27 @@ inline std::unique_ptr<WindowModel> ModelFor(std::string_view window, OptionsTar
         opened->castle.emplace();
         return opened;
     }
+    if (std::ranges::find(SiegeRightDocuments, window) != SiegeRightDocuments.end() ||
+        std::ranges::find(SiegeHudDocuments, window) != SiegeHudDocuments.end() ||
+        std::ranges::find(SiegeLeftDocuments, window) != SiegeLeftDocuments.end())
+    {
+        auto opened = std::make_unique<WindowModel>(std::string(SiegeModelName));
+        opened->siege.emplace();
+        return opened;
+    }
+    if (std::ranges::find(EventNoticeLeftDocuments, window) != EventNoticeLeftDocuments.end() ||
+        std::ranges::find(EventNoticeHudDocuments, window) != EventNoticeHudDocuments.end())
+    {
+        auto opened = std::make_unique<WindowModel>(std::string(EventNoticeModelName));
+        opened->notices.emplace();
+        return opened;
+    }
+    if (std::ranges::find(CrywolfDocumentNames, window) != CrywolfDocumentNames.end())
+    {
+        auto opened = std::make_unique<WindowModel>(std::string(CrywolfModelName));
+        opened->crywolf.emplace();
+        return opened;
+    }
     if (std::ranges::find(OldWindowDocumentNames, window) != OldWindowDocumentNames.end())
     {
         auto opened = std::make_unique<WindowModel>(std::string(OldWindowsModelName));
@@ -683,6 +757,10 @@ inline std::vector<WindowSet> WindowSets()
     family(AgreementDocuments);
     family(TradeDocuments);
     family(PersonalShopDocuments);
+    family(ChaosBoxDocuments);
+    family(KeypadDocuments);
+    family(TrainerDocuments);
+    family(TrainerBoxDocuments);
     family(CharacterDocuments);
     family(PetDocuments);
     family(QuestDocuments);
@@ -693,6 +771,12 @@ inline std::vector<WindowSet> WindowSets()
     family(GuildDocuments);
     family(EventDocuments);
     family(CastleDocumentNames);
+    family(SiegeRightDocuments);
+    family(SiegeHudDocuments);
+    family(SiegeLeftDocuments);
+    family(EventNoticeLeftDocuments);
+    family(EventNoticeHudDocuments);
+    family(CrywolfDocumentNames);
     family(OldWindowDocumentNames);
     family(ChatLogDocuments);
     family(ChatInputDocuments);

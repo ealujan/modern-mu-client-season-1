@@ -1,0 +1,48 @@
+<rml>
+<head>
+    <link type="text/rcss" href="mensajes.rcss"/>
+    <link type="text/rcss" href="chat.rcss"/>
+</head>
+<body data-model="chatInput">
+<!-- The box over the bar: the skin's panel, with a well under each field. -->
+<div id="entrada" data-if="boxShown">
+    <div class="entrada-panel"></div>
+    <div class="entrada-borde"></div>
+    <div class="entrada-canal"></div>
+</div>
+<div data-if="fieldsShown">
+    <div class="entrada-pozo" id="pozo-mensaje"></div>
+    <div class="entrada-pozo" id="pozo-susurro"></div>
+</div>
+<!-- The two fields, whose rectangles are the zones. The caret, the selection and the text are the game's, so their
+     letters are the game's too. -->
+<div id="message-field" mu-zone="messageField">
+    <mu-edit id="message-edit" data-if="fieldsShown" mode="alpha" text-color="ffd6e6ec" background="00000000"
+             data-attr-text="messageText" data-attr-masked="messageMasked"
+             data-attr-multiline="messageMultiline" data-attr-first-column="messageFirstColumn"
+             data-attr-caret-row="messageCaretRow" data-attr-caret-column="messageCaretColumn"
+             data-attr-selection-start="messageSelectionStart" data-attr-selection-end="messageSelectionEnd"
+             data-attr-row-height="messageRowHeight" data-attr-visible-lines="messageVisibleLines"
+             data-attr-line-count="messageLineCount" data-attr-measure-font="messageMeasureFont"/>
+</div>
+<div id="whisper-field" mu-zone="whisperField">
+    <mu-edit id="whisper-edit" data-if="fieldsShown" mode="alpha" text-color="ff95dcf8" background="00000000"
+             data-attr-text="whisperText" data-attr-masked="whisperMasked"
+             data-attr-multiline="whisperMultiline" data-attr-first-column="whisperFirstColumn"
+             data-attr-caret-row="whisperCaretRow" data-attr-caret-column="whisperCaretColumn"
+             data-attr-selection-start="whisperSelectionStart" data-attr-selection-end="whisperSelectionEnd"
+             data-attr-row-height="whisperRowHeight" data-attr-visible-lines="whisperVisibleLines"
+             data-attr-line-count="whisperLineCount" data-attr-measure-font="whisperMeasureFont"/>
+</div>
+<!-- The other places' names, with the whisper field chosen, each at its top. -->
+<div data-for="name : names">
+    <div class="entrada-fila">
+        <div class="entrada-nombre" data-style-top="name.top + 'dp'">{{name.name}}</div>
+    </div>
+</div>
+<!-- F3, the whisper mode: the game takes its click with the mode off too. -->
+<div id="modo-susurro" data-if="boxShown" data-class-encendido="whisperMode">
+    <img src="sobre.png"/>
+</div>
+</body>
+</rml>

@@ -1,12 +1,12 @@
 file	lines	current_folder	target	confidence	why
 app/App/AutoLogin.cpp	89	app/App	app/App	high	engine or protocol layer, no game state
 app/App/AutoLogin.h	54	app/App	app/App	high	engine or protocol layer, no game state
-app/App/CommandLine.cpp	255	app/App	app/App	high	engine or protocol layer, no game state
-app/App/CommandLine.h	60	app/App	app/App	high	engine or protocol layer, no game state
+app/App/CommandLine.cpp	296	app/App	app/App	high	engine or protocol layer, no game state
+app/App/CommandLine.h	88	app/App	app/App	high	engine or protocol layer, no game state
 app/App/CommandLinePosix.cpp	37	app/App	app/App	high	engine or protocol layer, no game state
 app/App/CommandLineSystem.h	49	app/App	app/App	high	engine or protocol layer, no game state
-app/App/CommandLineValues.cpp	221	app/App	app/App	high	engine or protocol layer, no game state
-app/App/CommandLineValues.h	48	app/App	app/App	high	engine or protocol layer, no game state
+app/App/CommandLineValues.cpp	376	app/App	app/App	high	engine or protocol layer, no game state
+app/App/CommandLineValues.h	66	app/App	app/App	high	engine or protocol layer, no game state
 app/App/CommandLineWindows.cpp	103	app/App	app/App	high	engine or protocol layer, no game state
 app/App/Config.cpp	628	app/App	app/App	high	engine or protocol layer, no game state
 app/App/Config.h	125	app/App	app/App	high	engine or protocol layer, no game state
@@ -19,17 +19,22 @@ app/App/SceneStartup.cpp	57	app/App	app/App	high	composition root: what WinMain 
 app/App/SceneStartup.h	29	app/App	app/App	high	composition root: what WinMain reads before scene 1, the tables and the fonts (AR5.5)
 app/App/Startup.cpp	117	app/App	app/App	high	composition root: the command line, the config, the keys and the account before the window (AR5.5)
 app/App/Startup.h	77	app/App	app/App	high	composition root: the command line, the config, the keys and the account before the window (AR5.5)
+game/ChaosMix/ChaosBoxView.h	76	game/ChaosMix	game/ChaosMix	high	the Chaos Goblin machine and jewel mixes (2026-11-21 review)
 game/FrontEnd/LoadingViews.h	21	game/FrontEnd	game/FrontEnd	high	the loading screens' plain views, bound by their documents (front end Tasks 7 and 8)
 game/FrontEnd/LoginViews.h	98	game/FrontEnd	game/FrontEnd	high	the login's windows' plain views and their ported drawing (front end Task 3)
 game/FrontEnd/SelectionViews.h	85	game/FrontEnd	game/FrontEnd	high	the selection's windows' plain views (front end Tasks 5 and 6)
 game/Gui/AgreementWindows.cpp	86	game/Gui	game/Gui	high	the skin document of window 0x2000 over one model "agreement" (an Npc::AgreementView) (shop Task 7)
 game/Gui/AgreementWindows.h	78	game/Gui	game/Gui	high	the skin document of window 0x2000 over one model "agreement" (an Npc::AgreementView) (shop Task 7)
+game/Gui/ChaosBoxWindows.cpp	140	game/Gui	game/Gui	high	the skin document of the chaos box over one model "chaosBox" (a ChaosMix::ChaosBoxView) (shop Task 15)
+game/Gui/ChaosBoxWindows.h	119	game/Gui	game/Gui	high	the chaos box's model and window (shop Task 15)
 game/Gui/DialogPanelFields.cpp	177	game/Gui	game/Gui	high	the panels' dialog as dialogo-paneles reads it
 game/Gui/DialogPanelFields.h	106	game/Gui	game/Gui	high	the panels' dialog as dialogo-paneles reads it
 game/Gui/DialogWindows.cpp	482	game/Gui	game/Gui	high	the dialogs family: season1 documents dialogo-menu, dialogo-aviso, dialogo-caja, dialogo-pregunta, dialogo-mezcla and dialogo-paneles (model "panels"), and mover (model "move") (a Ui::DialogView)
 game/Gui/DialogMixFields.cpp	116	game/Gui	game/Gui	high	the chaos box and the jewel mix as dialogo-mezcla reads them
 game/Gui/DialogMixFields.h	75	game/Gui	game/Gui	high	the chaos box and the jewel mix as dialogo-mezcla reads them
 game/Gui/DialogWindows.h	259	game/Gui	game/Gui	high	the dialogs family: season1 documents dialogo-menu, dialogo-aviso, dialogo-caja, dialogo-pregunta, dialogo-mezcla and dialogo-paneles (model "panels"), and mover (model "move") (a Ui::DialogView)
+game/Gui/KeypadWindows.cpp	144	game/Gui	game/Gui	high	the skin document of the warehouse's keypad over one model "keypad" (a Warehouse::KeypadView) (shop Task 15)
+game/Gui/KeypadWindows.h	108	game/Gui	game/Gui	high	the keypad's model and window (shop Task 15)
 game/Hud/Dialogs/GameDialogBoxFill.cpp	187	game/Hud/Dialogs	game/Hud/Dialogs	high	the dialogs family: the message boxes' fill
 game/Hud/Dialogs/GameDialogFill.cpp	497	game/Hud/Dialogs	game/Hud/Dialogs	high	the dialogs family: 0x62db60 as a fill of the dialog view
 game/Hud/Dialogs/GameDialogFill.h	29	game/Hud/Dialogs	game/Hud/Dialogs	high	the dialogs family: 0x62db60 as a fill of the dialog view
@@ -47,8 +52,18 @@ game/Hud/GridNumbersView.h	37	game/Hud	game/Hud	high	the numbers of every grid b
 game/Hud/CommandsView.h	82	game/Hud	game/Hud	high	the commands window as plain data that the HUD fills, and the port to its document (social Task 2)
 game/Hud/FriendIconsPorts.h	16	game/Hud	game/Hud	high	the port to the bar's friends icons' document (interface step 6, social Task 7)
 game/Party/PartyView.h	129	game/Party	game/Party	high	the party's window, list and life bars as plain data that the HUD fills, and the ports to their documents (social Task 2)
+game/Scenes/GameSceneChaosAndTrainer.cpp	66	game/Scenes	game/Scenes	high	scene 5: the chaos box's, the keypad's and the pet trainer's documents opened at Enter, closed at Leave, with their ports (shop Tasks 15 and 16)
 game/Scenes/GameSceneDialogs.cpp	83	game/Scenes	game/Scenes	high	scene 5: the dialogs' documents opened at Enter, closed at Leave, with their port for the HUD (dialogs Task 4)
 game/Scenes/GameSceneCastle.cpp	102	game/Scenes	game/Scenes	high	the scene's ports and zones for the castle windows' documents (events Task 9)
+game/Scenes/GameSceneSiege.cpp	105	game/Scenes	game/Scenes	high	the scene's ports and zones for the castle battle's documents (events Task 14)
+game/Scenes/GameSceneNotices.cpp	89	game/Scenes	game/Scenes	high	the scene's port and zones for the event notices' documents (events Task 19)
+game/Events/Crywolf/CrywolfFill.cpp	669	game/Events/Crywolf	game/Events/Crywolf	high	what Crywolf's HUD pieces read and write, into their views (events Task 17)
+game/Events/Crywolf/CrywolfFill.h	81	game/Events/Crywolf	game/Events/Crywolf	high	what Crywolf's HUD pieces read and write, into their views (events Task 17)
+game/Events/Crywolf/CrywolfView.h	108	game/Events/Crywolf	game/Events/Crywolf	high	Crywolf's two HUD pieces as plain data and their port (events Task 17)
+game/Gui/CrywolfModel.h	95	game/Gui	game/Gui	high	the model of Crywolf's documents (events Task 18)
+game/Gui/CrywolfWindows.cpp	293	game/Gui	game/Gui	high	Crywolf's skin documents (events Task 18)
+game/Gui/CrywolfWindows.h	72	game/Gui	game/Gui	high	Crywolf's skin documents (events Task 18)
+game/Scenes/GameSceneCrywolf.cpp	93	game/Scenes	game/Scenes	high	the scene's port and zones for Crywolf's documents (events Task 18)
 game/Scenes/GameSceneEvents.cpp	92	game/Scenes	game/Scenes	high	the scene's port and zones for the event windows' documents (events Task 4)
 game/Scenes/GameSceneChat.cpp	75	game/Scenes	game/Scenes	high	scene 5: the chat's documents opened at Enter, closed at Leave, with their ports for the HUD (chat Task 5)
 game/Scenes/GameSceneMessages.cpp	57	game/Scenes	game/Scenes	high	the messages' documents in a scene's draw and the game scene's opening of them (chat Task 7)
@@ -81,13 +96,13 @@ game/Scenes/FrameScript.h	55	game/Scenes	game/Scenes	high	scenes: the frame scri
 game/Scenes/GameDrawStages.cpp	266	game/Scenes	game/Scenes	high	scene 5: the step and draw stages over the scene frame (AR5)
 game/Scenes/GameDrawStages.h	20	game/Scenes	game/Scenes	high	scene 5: the step and draw stages over the scene frame (AR5)
 game/Scenes/GameFrame.cpp	81	game/Scenes	game/Scenes	high	scene 5: the step and draw stages over the scene frame (AR5)
-game/Scenes/GameFrame.h	212	game/Scenes	game/Scenes	high	scene 5: the step and draw stages over the scene frame (AR5)
+game/Scenes/GameFrame.h	241	game/Scenes	game/Scenes	high	scene 5: the step and draw stages over the scene frame (AR5)
 game/Scenes/LoginSceneGui.cpp	166	game/Scenes	game/Scenes	high	the login scene opens, shows and closes its documents (front end Task 4)
 game/Scenes/StageProfile.cpp	30	game/Scenes	game/Scenes	high	scenes: the time of each stage of the frame script, for --stats
 game/Scenes/StageProfile.h	25	game/Scenes	game/Scenes	high	scenes: the time of each stage of the frame script, for --stats
-game/Scenes/GameInterfacePass.cpp	569	game/Scenes	game/Scenes	high	scene 5: the step and draw stages over the scene frame (AR5)
+game/Scenes/GameInterfacePass.cpp	582	game/Scenes	game/Scenes	high	scene 5: the step and draw stages over the scene frame (AR5)
 game/Scenes/GameObjectStep.cpp	349	game/Scenes	game/Scenes	high	scene 5: the step and draw stages over the scene frame (AR5)
-game/Scenes/GameStages.h	299	game/Scenes	game/Scenes	high	scene 5: the step and draw stages over the scene frame (AR5)
+game/Scenes/GameStages.h	312	game/Scenes	game/Scenes	high	scene 5: the step and draw stages over the scene frame (AR5)
 game/Scenes/GameStepStages.cpp	286	game/Scenes	game/Scenes	high	scene 5: the step and draw stages over the scene frame (AR5)
 game/Scenes/GameStepStages.h	19	game/Scenes	game/Scenes	high	scene 5: the step and draw stages over the scene frame (AR5)
 game/Scenes/GameWorldPass.cpp	461	game/Scenes	game/Scenes	high	scene 5: the step and draw stages over the scene frame (AR5)
@@ -584,8 +599,8 @@ engine/Render/Pass3D.h	67	engine/Render	engine/Render	high	engine or protocol la
 engine/Render/QuadCorner.h	22	engine/Render	engine/Render	high	engine or protocol layer, no game state
 engine/Render/ReferenceScreen.cpp	37	engine/Render	engine/Render	high	engine or protocol layer, no game state
 engine/Render/ReferenceScreen.h	23	engine/Render	engine/Render	high	engine or protocol layer, no game state
-engine/Render/SpriteBatch.cpp	237	engine/Render	engine/Render	high	engine or protocol layer, no game state
-engine/Render/SpriteBatch.h	132	engine/Render	engine/Render	high	engine or protocol layer, no game state
+engine/Render/SpriteBatch.cpp	266	engine/Render	engine/Render	high	engine or protocol layer, no game state
+engine/Render/SpriteBatch.h	136	engine/Render	engine/Render	high	engine or protocol layer, no game state
 engine/Render/SpriteVertex.h	31	engine/Render	engine/Render	high	engine or protocol layer, no game state
 engine/Render/Text/FontSet.cpp	56	engine/Render/Text	engine/Render/Text	high	engine or protocol layer, no game state
 engine/Render/Text/FontSet.h	43	engine/Render/Text	engine/Render/Text	high	engine or protocol layer, no game state
@@ -596,13 +611,13 @@ engine/Render/Text/InlineColors.cpp	65	engine/Render/Text	engine/Render/Text	hig
 engine/Render/Text/InlineColors.h	63	engine/Render/Text	engine/Render/Text	high	engine or protocol layer, no game state
 engine/Render/Text/TextBox.cpp	79	engine/Render/Text	engine/Render/Text	high	engine or protocol layer, no game state
 engine/Render/Text/TextBox.h	66	engine/Render/Text	engine/Render/Text	high	engine or protocol layer, no game state
-engine/Render/Text/TextCache.cpp	338	engine/Render/Text	engine/Render/Text	high	engine or protocol layer, no game state
-engine/Render/Text/TextCache.h	152	engine/Render/Text	engine/Render/Text	high	engine or protocol layer, no game state
+engine/Render/Text/TextCache.cpp	363	engine/Render/Text	engine/Render/Text	high	engine or protocol layer, no game state
+engine/Render/Text/TextCache.h	155	engine/Render/Text	engine/Render/Text	high	engine or protocol layer, no game state
 engine/Render/Text/TextLayout.cpp	207	engine/Render/Text	engine/Render/Text	high	engine or protocol layer, no game state
 engine/Render/Text/TextLayout.h	100	engine/Render/Text	engine/Render/Text	high	engine or protocol layer, no game state
 engine/Render/Text/TextStyle.h	31	engine/Render/Text	engine/Render/Text	high	engine or protocol layer, no game state
 engine/Render/TextureEnvMode.h	17	engine/Render	engine/Render	high	engine or protocol layer, no game state
-engine/Render/TextureSlot.h	59	engine/Render	engine/Render	high	engine or protocol layer, no game state
+engine/Render/TextureSlot.h	81	engine/Render	engine/Render	high	engine or protocol layer, no game state
 engine/Render/UiImage.cpp	120	engine/Render	engine/Render	high	engine or protocol layer, no game state
 engine/Render/UiImage.h	78	engine/Render	engine/Render	high	engine or protocol layer, no game state
 game/Actors/In/ActionReply.cpp	161	game/Actors/In	game/Actors/In	high	actor record/pool, creation, equipment, flags, per-actor step, viewport packets 0x12/0x14/...
@@ -669,7 +684,7 @@ game/Events/Crywolf/CameraTour.cpp	829	game/Events/Crywolf	game/Events/Crywolf	m
 game/Events/Crywolf/CameraTour.h	68	game/Events/Crywolf	game/Events/Crywolf	medium	the Crywolf camera tour (2026-11-21 review)
 game/CastleSiege/CastleBattleActors.cpp	146	game/CastleSiege	game/CastleSiege	medium	Castle Siege windows, receive B2..BB, battle UI, weapons, map server move; include graph pulls to Monsters (2 vs 1 own)
 game/CastleSiege/CastleBattleActors.h	45	game/CastleSiege	game/CastleSiege	medium	Castle Siege windows, receive B2..BB, battle UI, weapons, map server move; include graph pulls to Monsters (2 vs 1 own)
-game/CastleSiege/CastleBattleCommands.cpp	323	game/CastleSiege	game/CastleSiege	high	Castle Siege windows, receive B2..BB, battle UI, weapons, map server move
+game/CastleSiege/CastleBattleCommands.cpp	338	game/CastleSiege	game/CastleSiege	high	Castle Siege windows, receive B2..BB, battle UI, weapons, map server move
 game/CastleSiege/CastleBattleCommands.h	14	game/CastleSiege	game/CastleSiege	high	Castle Siege windows, receive B2..BB, battle UI, weapons, map server move
 game/CastleSiege/CastleWindowView.h	182	game/CastleSiege	game/CastleSiege	high	the castle's registration, Senior and hunting ground windows as plain data (events Tasks 7 and 8)
 game/CastleSiege/In/CastleBattleReceive.cpp	141	game/CastleSiege/In	game/CastleSiege/In	high	Castle Siege windows, receive B2..BB, battle UI, weapons, map server move
@@ -701,16 +716,16 @@ game/CastleSiege/CastleWeaponEffects.h	31	game/CastleSiege	game/CastleSiege	medi
 game/CastleSiege/CastleWindowAnswers.cpp	83	game/CastleSiege	game/CastleSiege	high	Castle Siege windows, receive B2..BB, battle UI, weapons, map server move
 game/CastleSiege/CastleWindowDrawing.cpp	269	game/CastleSiege	game/CastleSiege	high	Castle Siege windows, receive B2..BB, battle UI, weapons, map server move
 game/CastleSiege/CastleWindowDrawing.h	99	game/CastleSiege	game/CastleSiege	high	Castle Siege windows, receive B2..BB, battle UI, weapons, map server move
-game/CastleSiege/CastleWindowLifecycle.cpp	287	game/CastleSiege	game/CastleSiege	high	Castle Siege windows, receive B2..BB, battle UI, weapons, map server move
-game/CastleSiege/CastleWindowSteps.cpp	592	game/CastleSiege	game/CastleSiege	high	Castle Siege windows, receive B2..BB, battle UI, weapons, map server move
+game/CastleSiege/CastleWindowLifecycle.cpp	289	game/CastleSiege	game/CastleSiege	high	Castle Siege windows, receive B2..BB, battle UI, weapons, map server move
+game/CastleSiege/CastleWindowSteps.cpp	610	game/CastleSiege	game/CastleSiege	high	Castle Siege windows, receive B2..BB, battle UI, weapons, map server move
 game/CastleSiege/CastleWindowSupport.cpp	182	game/CastleSiege	game/CastleSiege	high	Castle Siege windows, receive B2..BB, battle UI, weapons, map server move
 game/CastleSiege/CastleWindowSupport.h	76	game/CastleSiege	game/CastleSiege	high	Castle Siege windows, receive B2..BB, battle UI, weapons, map server move
-game/CastleSiege/CastleWindows.h	93	game/CastleSiege	game/CastleSiege	high	Castle Siege windows, receive B2..BB, battle UI, weapons, map server move
-game/ChaosMix/ChaosBoxDrawing.cpp	456	game/ChaosMix	game/ChaosMix	high	the Chaos Goblin machine and jewel mixes (2026-11-21 review)
-game/ChaosMix/ChaosBoxDrawing.h	26	game/ChaosMix	game/ChaosMix	high	the Chaos Goblin machine and jewel mixes (2026-11-21 review)
+game/CastleSiege/CastleWindows.h	99	game/CastleSiege	game/CastleSiege	high	Castle Siege windows, receive B2..BB, battle UI, weapons, map server move
+game/ChaosMix/ChaosBoxDrawing.cpp	430	game/ChaosMix	game/ChaosMix	high	the Chaos Goblin machine and jewel mixes (2026-11-21 review)
+game/ChaosMix/ChaosBoxDrawing.h	41	game/ChaosMix	game/ChaosMix	high	the Chaos Goblin machine and jewel mixes (2026-11-21 review)
 game/ChaosMix/ChaosMix.cpp	864	game/ChaosMix	game/ChaosMix	high	the Chaos Goblin machine and jewel mixes (2026-11-21 review)
 game/ChaosMix/ChaosMix.h	105	game/ChaosMix	game/ChaosMix	high	the Chaos Goblin machine and jewel mixes (2026-11-21 review)
-game/ChaosMix/ChaosMixState.h	140	game/ChaosMix	game/ChaosMix	high	the chaos box's mix and the jewel mix, split from the NPC windows' state (AR4.6)
+game/ChaosMix/ChaosMixState.h	144	game/ChaosMix	game/ChaosMix	high	the chaos box's mix and the jewel mix, split from the NPC windows' state (AR4.6)
 game/Actors/CharacterAnimation.cpp	78	game/Actors	game/Actors	medium	actor record/pool, creation, equipment, flags, per-actor step, viewport packets 0x12/0x14/...; include graph pulls to Fr
 game/Actors/CharacterAnimation.h	39	game/Actors	game/Actors	medium	actor record/pool, creation, equipment, flags, per-actor step, viewport packets 0x12/0x14/...; include graph pulls to Fr
 game/Actors/Drawing/CharacterCloth.cpp	482	game/Actors/Drawing	game/Actors/Drawing	high	(addr.) player draw: body, cloth, hanging items, item glows, weapon trails
@@ -721,7 +736,7 @@ game/Kernel/CharacterHead.cpp	47	game/Kernel	game/Kernel	high	shared core every 
 game/Kernel/CharacterHead.h	33	game/Kernel	game/Kernel	high	shared core every module reads: actor, player, inventory, item (AR3.1)
 game/Actors/CharacterPicking.cpp	155	game/Actors	game/Actors	high	actor record/pool, creation, equipment, flags, per-actor step, viewport packets 0x12/0x14/...
 game/Actors/CharacterPicking.h	39	game/Actors	game/Actors	high	actor record/pool, creation, equipment, flags, per-actor step, viewport packets 0x12/0x14/...
-game/Scenes/CharacterSelectScene.cpp	2203	game/Scenes	game/Scenes	high	scenes 1-4 (loading, login, character select, create) and their 3D sets
+game/Scenes/CharacterSelectScene.cpp	2201	game/Scenes	game/Scenes	high	scenes 1-4 (loading, login, character select, create) and their 3D sets
 game/Scenes/CharacterSelectScene.h	415	game/Scenes	game/Scenes	high	scenes 1-4 (loading, login, character select, create) and their 3D sets
 game/FrontEnd/CharacterSlots.h	26	game/FrontEnd	game/FrontEnd	medium	login and selection logic; the scene script stays in Scenes (2026-11-21 review)
 game/Actors/CharacterStep.cpp	1301	game/Actors	game/Actors	high	actor record/pool, creation, equipment, flags, per-actor step, viewport packets 0x12/0x14/...; NOTE per-actor step dispa
@@ -747,7 +762,7 @@ game/Combat/DamageView.h	27	game/Combat	game/Combat	high	the damage numbers as t
 game/Gui/DamageWindow.cpp	59	game/Gui	game/Gui	high	the damage numbers' skin document over the model "damage" (a Combat::DamageView) (over the world Task 9)
 game/Gui/DamageWindow.h	65	game/Gui	game/Gui	high	the damage numbers' skin document over the model "damage" (a Combat::DamageView) (over the world Task 9)
 game/Scenes/GameSceneDamage.cpp	51	game/Scenes	game/Scenes	high	scene 5: the numbers' document opened at Enter, closed at Leave, filled and drawn at the tail's last stage (over the world Task 9)
-game/Assets/ArtSampling.cpp	69	game/Assets	game/Assets	high	how the original samples each file of its texture sets, which the GUI loads straight art with (front end Task 4 fix round 1)
+game/Assets/ArtSampling.cpp	82	game/Assets	game/Assets	high	how the original samples each file of its texture sets, which the GUI loads straight art with (front end Task 4 fix round 1)
 game/Assets/ArtSampling.h	26	game/Assets	game/Assets	high	how the original samples each file of its texture sets, which the GUI loads straight art with (front end Task 4 fix round 1)
 game/Assets/ConstructedBmdPrefix.cpp	33	game/Assets	game/Assets	medium	models and textures, out of Kernel (2026-11-21 review)
 game/Assets/ConstructedBmdPrefix.h	26	game/Assets	game/Assets	medium	models and textures, out of Kernel (2026-11-21 review)
@@ -755,17 +770,15 @@ game/FrontEnd/CreatePreview.cpp	305	game/FrontEnd	game/FrontEnd	medium	login and
 game/FrontEnd/CreatePreview.h	132	game/FrontEnd	game/FrontEnd	medium	login and selection logic; the scene script stays in Scenes (2026-11-21 review)
 game/MapScripts/Crywolf/CrywolfAltarDrawing.h	37	game/MapScripts/Crywolf	game/MapScripts/Crywolf	medium	what that map does, like TrinityCore's per-zone scripts (2026-11-21 review)
 game/MapScripts/Crywolf/CrywolfAltarDrawing.cpp	52	game/MapScripts/Crywolf	game/MapScripts/Crywolf	high	the altar's two mesh passes, which the Crywolf object services ask for (AR4.3)
-game/Events/Crywolf/CrywolfContract.cpp	260	game/Events/Crywolf	game/Events/Crywolf	medium	one submodule per event (2026-11-21 review)
-game/Events/Crywolf/CrywolfContract.h	113	game/Events/Crywolf	game/Events/Crywolf	medium	one submodule per event (2026-11-21 review)
+game/Events/Crywolf/CrywolfContract.cpp	265	game/Events/Crywolf	game/Events/Crywolf	medium	one submodule per event (2026-11-21 review)
+game/Events/Crywolf/CrywolfContract.h	125	game/Events/Crywolf	game/Events/Crywolf	medium	one submodule per event (2026-11-21 review)
 game/Effects/CrywolfDeathSpiritEffects.cpp	138	game/Effects	game/Effects	high	a case of the effect switch (addr.), named after its first user
 game/Effects/CrywolfDeathSpiritEffects.h	34	game/Effects	game/Effects	high	a case of the effect switch (addr.), named after its first user
-game/Events/Crywolf/CrywolfInterfaceDrawing.cpp	708	game/Events/Crywolf	game/Events/Crywolf	high	one submodule per event (2026-11-21 review)
-game/Events/Crywolf/CrywolfInterfaceDrawing.h	33	game/Events/Crywolf	game/Events/Crywolf	high	one submodule per event (2026-11-21 review)
 game/Effects/CrywolfMissileDrawing.cpp	78	game/Effects	game/Effects	high	a case of the effect switch (addr.), named after its first user
 game/Effects/CrywolfMissileDrawing.h	28	game/Effects	game/Effects	high	a case of the effect switch (addr.), named after its first user
 game/Events/Crywolf/CrywolfMusic.cpp	80	game/Events/Crywolf	game/Events/Crywolf	high	the event's music (addr.): the track of the stage and, at the end stage, the result's sound (Crywolf homes plan, 2026-11-24)
 game/Events/Crywolf/CrywolfMusic.h	11	game/Events/Crywolf	game/Events/Crywolf	high	the event's music (addr.): the track of the stage and, at the end stage, the result's sound (Crywolf homes plan, 2026-11-24)
-game/Events/Crywolf/In/CrywolfPackets.cpp	377	game/Events/Crywolf/In	game/Events/Crywolf/In	high	Crywolf's BD handlers, split from the events' packets
+game/Events/Crywolf/In/CrywolfPackets.cpp	381	game/Events/Crywolf/In	game/Events/Crywolf/In	high	Crywolf's BD handlers, split from the events' packets
 game/Events/Crywolf/In/CrywolfPackets.h	31	game/Events/Crywolf/In	game/Events/Crywolf/In	high	Crywolf's BD handlers, split from the events' packets
 game/MapScripts/Crywolf/CrywolfObjectServices.cpp	276	game/MapScripts/Crywolf	game/MapScripts/Crywolf	high	what that map does, like TrinityCore's per-zone scripts (2026-11-21 review)
 game/MapScripts/Crywolf/CrywolfObjectServices.h	84	game/MapScripts/Crywolf	game/MapScripts/Crywolf	high	what that map does, like TrinityCore's per-zone scripts (2026-11-21 review)
@@ -786,9 +799,9 @@ game/Actors/Emote.cpp	62	game/Actors	game/Actors	high	actor record/pool, creatio
 game/Actors/Emote.h	55	game/Actors	game/Actors	high	actor record/pool, creation, equipment, flags, per-actor step, viewport packets 0x12/0x14/...
 game/Events/EventChipWindow.cpp	272	game/Events	game/Events	high	Devil Square/Blood Castle/Chaos Castle/Crywolf/Kalima event packets, windows, map objects
 game/Events/EventChipWindow.h	85	game/Events	game/Events	high	Devil Square/Blood Castle/Chaos Castle/Crywolf/Kalima event packets, windows, map objects
-game/Events/EventDrawing.cpp	606	game/Events	game/Events	high	Devil Square/Blood Castle/Chaos Castle/Crywolf/Kalima event packets, windows, map objects
-game/Events/EventDrawing.h	40	game/Events	game/Events	high	Devil Square/Blood Castle/Chaos Castle/Crywolf/Kalima event packets, windows, map objects
-game/Events/EventsState.h	44	game/Events	game/Events	high	Devil Square/Blood Castle/Chaos Castle event state held by the session
+game/Events/EventDrawing.cpp	364	game/Events	game/Events	high	Devil Square/Blood Castle/Chaos Castle/Crywolf/Kalima event packets, windows, map objects
+game/Events/EventDrawing.h	41	game/Events	game/Events	high	Devil Square/Blood Castle/Chaos Castle/Crywolf/Kalima event packets, windows, map objects
+game/Events/EventsState.h	59	game/Events	game/Events	high	Devil Square/Blood Castle/Chaos Castle event state held by the session
 game/Events/EventMapObject.h	36	game/Events	game/Events	high	Devil Square/Blood Castle/Chaos Castle/Crywolf/Kalima event packets, windows, map objects
 game/Ui/CursorView.h	58	game/Ui	game/Ui	high	the game cursor as plain data and the port to its document (over the world Task 6)
 game/Ui/DialogRows.cpp	52	game/Ui	game/Ui	high	the dialogs family: a text of 0x62db60 as a row of the view
@@ -805,12 +818,16 @@ game/Ui/SlidesView.h	54	game/Ui	game/Ui	high	the Slide.bmd banner as plain data 
 game/Ui/TooltipView.h	88	game/Ui	game/Ui	high	a tooltip's box as a view that Tooltips fills and a season1 document shows (tooltips Task 1)
 game/Ui/WindowZones.cpp	53	game/Ui	game/Ui	high	the windows' zones, and the notice and the bar's ported drawings (front end Task 3)
 game/Ui/WindowZones.h	41	game/Ui	game/Ui	high	the windows' zones, and the notice and the bar's ported drawings (front end Task 3)
+game/Warehouse/KeypadView.h	66	game/Warehouse	game/Warehouse	high	the warehouse (2026-11-21 review)
 game/WorldObjects/EventMapObjectFrame.cpp	385	game/WorldObjects	game/WorldObjects	medium	(addr.) per-map object frame (DS/BC/CC), same family as Icarus/Tarkan frames
 game/WorldObjects/EventMapObjectFrame.h	54	game/WorldObjects	game/WorldObjects	medium	(addr.) per-map object frame (DS/BC/CC), same family as Icarus/Tarkan frames
 game/Events/EventNpcWindows.cpp	304	game/Events	game/Events	high	Devil Square/Blood Castle/Chaos Castle/Crywolf/Kalima event packets, windows, map objects
 game/Events/EventNpcWindows.h	86	game/Events	game/Events	high	Devil Square/Blood Castle/Chaos Castle/Crywolf/Kalima event packets, windows, map objects
 game/Events/EventWindowFill.cpp	668	game/Events	game/Events	high	what the event NPC windows and the chips' window read and write of the game, into their views (events Task 3)
 game/Events/EventWindowFill.h	55	game/Events	game/Events	high	the event windows' fills (events Task 3)
+game/Events/EventNoticeFill.cpp	462	game/Events	game/Events	high	what the countdown, the castle points, the event time and the war outcome read and write of the game, into their views (events Task 17)
+game/Events/EventNoticeFill.h	30	game/Events	game/Events	high	the event notices' fills (events Task 17)
+game/Events/EventNoticeView.h	86	game/Events	game/Events	high	the event notices' views and port (events Task 17)
 game/Events/EventWindowPlaces.h	87	game/Events	game/Events	high	the numbers of the event NPC windows and the chips' window (events Task 4)
 game/Events/EventWindowView.h	93	game/Events	game/Events	high	the event NPC windows and the chips' window as plain data (events Task 3)
 game/Events/In/EventPackets.cpp	1336	game/Events/In	game/Events/In	high	the event packets but Crywolf's (Devil Square, Blood Castle, Chaos Castle, chips, soccer), with their map objects
@@ -839,8 +856,8 @@ game/Joints/FlareJoints.cpp	122	game/Joints	game/Joints	high	joints (ribbons and
 game/Items/FloorItemActions.cpp	197	game/Items	game/Items	high	inventory grids, cursor item, floor items, item names/prices, UI item 3D
 game/Items/FloorItemActions.h	50	game/Items	game/Items	high	inventory grids, cursor item, floor items, item names/prices, UI item 3D
 game/Items/FloorItemDrawContext.h	56	game/Items	game/Items	high	what the floor items are drawn with, split from the scene's draw tail (AR4.6)
-game/Tooltips/FloorItemNames.cpp	459	game/Tooltips	game/Tooltips	high	a floor item's name, set and skill lines, drawn like a tooltip with the tooltips' parts
-game/Tooltips/FloorItemNames.h	33	game/Tooltips	game/Tooltips	high	a floor item's name, set and skill lines, drawn like a tooltip with the tooltips' parts
+game/Tooltips/FloorItemNames.cpp	508	game/Tooltips	game/Tooltips	high	a floor item's name, set and skill lines, drawn like a tooltip with the tooltips' parts
+game/Tooltips/FloorItemNames.h	68	game/Tooltips	game/Tooltips	high	a floor item's name, set and skill lines, drawn like a tooltip with the tooltips' parts
 game/Items/In/FloorItemPackets.cpp	532	game/Items/In	game/Items/In	high	inventory grids, cursor item, floor items, item names/prices, UI item 3D
 game/Items/In/FloorItemPackets.h	105	game/Items/In	game/Items/In	high	inventory grids, cursor item, floor items, item names/prices, UI item 3D
 game/Actors/FullSetScan.cpp	154	game/Actors	game/Actors	medium	actor record/pool, creation, equipment, flags, per-actor step, viewport packets 0x12/0x14/...; include graph pulls to Fr
@@ -859,7 +876,7 @@ game/Tables/GameData.cpp	472	game/Tables	game/Tables	medium	the tables read once
 game/Tables/GameData.h	133	game/Tables	game/Tables	medium	the tables read once before the first scene (texts, filters, gates, items); the macro file it also loads is Chat's (AR0.1 review)
 game/Hud/Dialogs/GameDialogDrawing.cpp	83	game/Hud/Dialogs	game/Hud/Dialogs	medium	game dialogs (addr.)/(addr.) (by dialog id); include graph pulls to SocialChat (2 vs 1 own)
 game/Hud/Dialogs/GameDialogDrawing.h	61	game/Hud/Dialogs	game/Hud/Dialogs	medium	game dialogs (addr.)/(addr.) (by dialog id); include graph pulls to SocialChat (2 vs 1 own)
-game/Hud/Dialogs/GameDialogSteps.cpp	1085	game/Hud/Dialogs	game/Hud/Dialogs	medium	game dialogs (addr.)/(addr.) (by dialog id); include graph pulls to SocialChat (4 vs 1 own)
+game/Hud/Dialogs/GameDialogSteps.cpp	1088	game/Hud/Dialogs	game/Hud/Dialogs	medium	game dialogs (addr.)/(addr.) (by dialog id); include graph pulls to SocialChat (4 vs 1 own)
 game/Hud/Dialogs/GameDialogSteps.h	88	game/Hud/Dialogs	game/Hud/Dialogs	medium	game dialogs (addr.)/(addr.) (by dialog id); include graph pulls to SocialChat (4 vs 1 own)
 game/Scenes/GameDrawTail.cpp	862	game/Scenes	game/Scenes	medium	scene 5: logic/draw cycle, projection, the (addr.)..(addr.) draw tail; include graph pulls to Effects.Joints (23 vs 5 
 game/Scenes/GameDrawTail.h	142	game/Scenes	game/Scenes	medium	scene 5: logic/draw cycle, projection, the (addr.)..(addr.) draw tail; include graph pulls to Effects.Joints (23 vs 5 
@@ -879,9 +896,9 @@ game/Tooltips/GameHelps.cpp	82	game/Tooltips	game/Tooltips	high	item, skill and 
 game/Tooltips/GameHelps.h	31	game/Tooltips	game/Tooltips	high	item, skill and pet tooltips, above Items, Skills and Pets (2026-11-21 review)
 game/Movement/GameHeroFacing.cpp	53	game/Movement	game/Movement	high	the still branch of MoveHero (addr.): it steps the movement's state and only Movement calls it (AR4.2)
 game/Movement/GameHeroFacing.h	33	game/Movement	game/Movement	high	the still branch of MoveHero (addr.): it steps the movement's state and only Movement calls it (AR4.2)
-game/Hud/GameHover.cpp	148	game/Hud	game/Hud	medium	game UI step/frame order, HUD (addr.), character/inventory windows, panels, misc windows; include graph pulls to Social
-game/Hud/GameHover.h	76	game/Hud	game/Hud	medium	game UI step/frame order, HUD (addr.), character/inventory windows, panels, misc windows; include graph pulls to Social
-game/Hud/GameHud.cpp	2218	game/Hud	game/Hud	medium	game UI step/frame order, HUD (addr.), character/inventory windows, panels, misc windows; include graph pulls to Toolti
+game/Hud/GameHover.cpp	180	game/Hud	game/Hud	medium	game UI step/frame order, HUD (addr.), character/inventory windows, panels, misc windows; include graph pulls to Social
+game/Hud/GameHover.h	94	game/Hud	game/Hud	medium	game UI step/frame order, HUD (addr.), character/inventory windows, panels, misc windows; include graph pulls to Social
+game/Hud/GameHud.cpp	2081	game/Hud	game/Hud	medium	game UI step/frame order, HUD (addr.), character/inventory windows, panels, misc windows; include graph pulls to Toolti
 game/Hud/GameHud.h	48	game/Hud	game/Hud	medium	game UI step/frame order, HUD (addr.), character/inventory windows, panels, misc windows; include graph pulls to Toolti
 game/Hud/GameInventoryHud.cpp	779	game/Hud	game/Hud	medium	game UI step/frame order, HUD (addr.), character/inventory windows, panels, misc windows; include graph pulls to NpcInt
 game/Hud/GameInventoryHud.h	88	game/Hud	game/Hud	medium	game UI step/frame order, HUD (addr.), character/inventory windows, panels, misc windows; include graph pulls to NpcInt
@@ -921,7 +938,7 @@ game/Assets/ModelTable.h	68	game/Assets	game/Assets	high	one record per model sl
 game/Hud/GameMoveWindow.cpp	363	game/Hud	game/Hud	high	game UI step/frame order, HUD (addr.), character/inventory windows, panels, misc windows
 game/Hud/GameMoveWindow.h	53	game/Hud	game/Hud	high	game UI step/frame order, HUD (addr.), character/inventory windows, panels, misc windows
 game/Hud/MapBannerView.h	29	game/Hud	game/Hud	high	the map name banner as plain data and the port to its document (over the world Task 6)
-game/Hud/WorldLabelsView.h	91	game/Hud	game/Hud	high	the labels over the world as plain data and the ports to their documents (over the world Task 3)
+game/Hud/WorldLabelsView.h	89	game/Hud	game/Hud	high	the labels over the world as plain data and the ports to their documents (over the world Task 3)
 game/Hud/MoveWindowView.h	52	game/Hud	game/Hud	high	the dialogs family: the /move window as a view
 game/Movement/GameMovement.cpp	907	game/Movement	game/Movement	medium	movement and gates, out of Hero (2026-11-21 review)
 game/Movement/GameMovement.h	114	game/Movement	game/Movement	medium	movement and gates, out of Hero (2026-11-21 review)
@@ -938,11 +955,11 @@ game/Kernel/GameProjection.cpp	109	game/Kernel	game/Kernel	high	the screen proje
 game/Kernel/GameProjection.h	48	game/Kernel	game/Kernel	high	the screen projection (addr.) that the names, the bubbles, the bars and the picking use, below their users
 game/Actors/Drawing/GameRibbonCreation.cpp	91	game/Actors/Drawing	game/Actors/Drawing	medium	(addr.) player draw: body, cloth, hanging items, item glows, weapon trails; include graph pulls to MonsterRender (2 vs 
 game/Actors/Drawing/GameRibbonCreation.h	31	game/Actors/Drawing	game/Actors/Drawing	medium	(addr.) player draw: body, cloth, hanging items, item glows, weapon trails; include graph pulls to MonsterRender (2 vs 
-game/Scenes/GameScene.cpp	584	game/Scenes	game/Scenes	medium	scene 5: logic/draw cycle, projection, the (addr.)..(addr.) draw tail; include graph pulls to Assets (8 vs 7 own)
+game/Scenes/GameScene.cpp	599	game/Scenes	game/Scenes	medium	scene 5: logic/draw cycle, projection, the (addr.)..(addr.) draw tail; include graph pulls to Assets (8 vs 7 own)
 game/Scenes/GameScene.h	120	game/Scenes	game/Scenes	medium	scene 5: logic/draw cycle, projection, the (addr.)..(addr.) draw tail; include graph pulls to Assets (8 vs 7 own)
 game/Scenes/GameSceneLogic.cpp	484	game/Scenes	game/Scenes	medium	scene 5: logic/draw cycle, projection, the (addr.)..(addr.) draw tail; include graph pulls to Effects.Models (5 vs 1 o
 game/Scenes/GameSceneMovement.cpp	270	game/Scenes	game/Scenes	medium	scene 5: logic/draw cycle, projection, the (addr.)..(addr.) draw tail; include graph pulls to WorldObjects (3 vs 1 own
-game/Scenes/GameSceneTail.cpp	290	game/Scenes	game/Scenes	high	scene 5: logic/draw cycle, projection, the (addr.)..(addr.) draw tail
+game/Scenes/GameSceneTail.cpp	329	game/Scenes	game/Scenes	high	scene 5: logic/draw cycle, projection, the (addr.)..(addr.) draw tail
 game/Scenes/GameSceneUi.cpp	710	game/Scenes	game/Scenes	medium	scene 5: logic/draw cycle, projection, the (addr.)..(addr.) draw tail; include graph pulls to SocialChat (5 vs 3 own)
 game/Social/GameSocialDrawing.cpp	175	game/Social	game/Social	high	trade, party, duel, friends, letters, personal shops (CL9 hito 7, 9, 10)
 game/Social/GameSocialDrawing.h	45	game/Social	game/Social	high	trade, party, duel, friends, letters, personal shops (CL9 hito 7, 9, 10)
@@ -953,16 +970,16 @@ game/Scenes/GameTailPasses.cpp	117	game/Scenes	game/Scenes	high	scene 5: logic/d
 game/Scenes/GameTailPasses.h	44	game/Scenes	game/Scenes	high	scene 5: logic/draw cycle, projection, the (addr.)..(addr.) draw tail
 game/Tooltips/GameTooltips.cpp	458	game/Tooltips	game/Tooltips	high	item, skill and pet tooltips, above Items, Skills and Pets (2026-11-21 review)
 game/Tooltips/GameTooltips.h	38	game/Tooltips	game/Tooltips	high	item, skill and pet tooltips, above Items, Skills and Pets (2026-11-21 review)
-game/Hud/GameUi.cpp	2818	game/Hud	game/Hud	medium	game UI step/frame order, HUD (addr.), character/inventory windows, panels, misc windows; include graph pulls to Social
+game/Hud/GameUi.cpp	2834	game/Hud	game/Hud	medium	game UI step/frame order, HUD (addr.), character/inventory windows, panels, misc windows; include graph pulls to Social
 game/Hud/GameUi.h	108	game/Hud	game/Hud	medium	game UI step/frame order, HUD (addr.), character/inventory windows, panels, misc windows; include graph pulls to Social
-game/Ui/GameWindowDrawing.cpp	295	game/Ui	game/Ui	high	the framed windows' drawing kit every module's window uses (AR4.4 design: hosts and windows share it from below)
-game/Ui/GameWindowDrawing.h	113	game/Ui	game/Ui	high	the framed windows' drawing kit every module's window uses (AR4.4 design: hosts and windows share it from below)
+game/Ui/GameWindowDrawing.cpp	289	game/Ui	game/Ui	high	the framed windows' drawing kit every module's window uses (AR4.4 design: hosts and windows share it from below)
+game/Ui/GameWindowDrawing.h	107	game/Ui	game/Ui	high	the framed windows' drawing kit every module's window uses (AR4.4 design: hosts and windows share it from below)
 game/Ui/GridCells.cpp	23	game/Ui	game/Ui	high	a grid's cells as data (shop Task 2)
 game/Ui/GridCells.h	26	game/Ui	game/Ui	high	a grid's cells as data (shop Task 2)
 game/Items/GridItemUse.cpp	300	game/Items	game/Items	high	inventory grids, cursor item, floor items, item names/prices, UI item 3D
 game/Items/GridItemUse.h	65	game/Items	game/Items	high	inventory grids, cursor item, floor items, item names/prices, UI item 3D
-game/Guild/GuildDrawing.cpp	658	game/Guild	game/Guild	high	guild/alliance/war state, packets, windows, marks (CL9 hito 8)
-game/Guild/GuildDrawing.h	82	game/Guild	game/Guild	high	guild/alliance/war state, packets, windows, marks (CL9 hito 8)
+game/Guild/GuildDrawing.cpp	551	game/Guild	game/Guild	high	guild/alliance/war state, packets, windows, marks (CL9 hito 8)
+game/Guild/GuildDrawing.h	76	game/Guild	game/Guild	high	guild/alliance/war state, packets, windows, marks (CL9 hito 8)
 game/Effects/GuildMarkEffects.cpp	240	game/Effects	game/Effects	high	a model effect (the mark over a character) created and stepped by the effect table, drawn as a high effect (AR0.1 review)
 game/Effects/GuildMarkEffects.h	72	game/Effects	game/Effects	high	a model effect (the mark over a character) created and stepped by the effect table, drawn as a high effect (AR0.1 review)
 game/Guild/GuildMarks.cpp	163	game/Guild	game/Guild	high	guild/alliance/war state, packets, windows, marks (CL9 hito 8)
@@ -974,8 +991,8 @@ game/Guild/GuildWar.h	28	game/Guild	game/Guild	high	the guilds' marks and the wa
 game/Guild/GuildWar.cpp	64	game/Guild	game/Guild	high	the guilds' marks and the war's clear, out of the guild's packets (AR4.6)
 game/Guild/In/GuildReceive.h	91	game/Guild/In	game/Guild/In	high	guild/alliance/war state, packets, windows, marks (CL9 hito 8)
 game/Guild/GuildState.h	389	game/Guild	game/Guild	high	guild/alliance/war state, packets, windows, marks (CL9 hito 8)
-game/Guild/GuildWindow.cpp	863	game/Guild	game/Guild	high	guild/alliance/war state, packets, windows, marks (CL9 hito 8)
-game/Guild/GuildWindow.h	143	game/Guild	game/Guild	high	guild/alliance/war state, packets, windows, marks (CL9 hito 8)
+game/Guild/GuildWindow.cpp	868	game/Guild	game/Guild	high	guild/alliance/war state, packets, windows, marks (CL9 hito 8)
+game/Guild/GuildWindow.h	154	game/Guild	game/Guild	high	guild/alliance/war state, packets, windows, marks (CL9 hito 8)
 game/Guild/GuildWindowTabs.cpp	526	game/Guild	game/Guild	high	guild/alliance/war state, packets, windows, marks (CL9 hito 8)
 game/Guild/GuildWindowTabs.h	37	game/Guild	game/Guild	high	guild/alliance/war state, packets, windows, marks (CL9 hito 8)
 game/Guild/GuildView.h	250	game/Guild	game/Guild	high	guild/alliance/war state, packets, windows, marks (CL9 hito 8)
@@ -984,8 +1001,8 @@ game/Guild/GuildViewFill.h	47	game/Guild	game/Guild	high	guild/alliance/war stat
 game/Joints/HandBoltJoints.cpp	144	game/Joints	game/Joints	high	joints (ribbons and beams), a module of their own; Effects reach them through a Kernel port (AR4.3)
 game/Effects/HandShine.cpp	81	game/Effects	game/Effects	medium	the hand glow of a multi-hit skill, emitted over particles (AR0.1 review)
 game/Effects/HandShine.h	49	game/Effects	game/Effects	medium	the hand glow of a multi-hit skill, emitted over particles (AR0.1 review)
-game/Hud/HealthBars.cpp	78	game/Hud	game/Hud	medium	queued by actor step, drawn by HUD ((addr.))
-game/Hud/HealthBars.h	32	game/Hud	game/Hud	medium	queued by actor step, drawn by HUD ((addr.))
+game/Hud/HealthBars.cpp	100	game/Hud	game/Hud	medium	queued by actor step, drawn by HUD ((addr.))
+game/Hud/HealthBars.h	41	game/Hud	game/Hud	medium	queued by actor step, drawn by HUD ((addr.))
 game/Joints/HelixJoints.cpp	152	game/Joints	game/Joints	high	joints (ribbons and beams), a module of their own; Effects reach them through a Kernel port (AR4.3)
 game/Pets/HelperStepParts.cpp	187	game/Pets	game/Pets	high	Dark Lord raven/horse, helper table (addr.), A7/A8/A9, pet window
 game/Pets/HelperStepParts.h	71	game/Pets	game/Pets	high	Dark Lord raven/horse, helper table (addr.), A7/A8/A9, pet window
@@ -1015,8 +1032,8 @@ game/Effects/HighModelEffects.cpp	1547	game/Effects	game/Effects	high	model effe
 game/Effects/HighModelEffects.h	132	game/Effects	game/Effects	high	model effects; uses Joints and Particles (2026-11-21 review)
 game/Items/HudItems.cpp	226	game/Items	game/Items	high	item queries (quick slots, arrow count, max durability) used by the HUD, tooltips and windows (AR0.1 review)
 game/Items/HudItems.h	73	game/Items	game/Items	high	item queries (quick slots, arrow count, max durability) used by the HUD, tooltips and windows (AR0.1 review)
-game/Ui/HudText.cpp	30	game/Ui	game/Ui	high	the HUD's loose texts every module's window draws (AR4.4 design: shared from below)
-game/Ui/HudText.h	30	game/Ui	game/Ui	high	the HUD's loose texts every module's window draws (AR4.4 design: shared from below)
+game/Ui/HudText.cpp	36	game/Ui	game/Ui	high	the HUD's loose texts every module's window draws (AR4.4 design: shared from below)
+game/Ui/HudText.h	35	game/Ui	game/Ui	high	the HUD's loose texts every module's window draws (AR4.4 design: shared from below)
 game/Ui/UiCanvas.cpp	48	game/Ui	game/Ui	high	the canvas each piece of the 2D is drawn on and reads the mouse on, shared by every module's window from below (ADR 0031)
 game/Ui/UiCanvas.h	36	game/Ui	game/Ui	high	the canvas each piece of the 2D is drawn on and reads the mouse on, shared by every module's window from below (ADR 0031)
 game/Ui/BarDragons.h	31	game/Ui	game/Ui	high	the [Video] BarDragons value the config, the UI state and the Options' row share (ADR 0031)
@@ -1178,7 +1195,7 @@ game/Npc/NpcTalk.h	29	game/Npc	game/Npc	medium	NPC talk, shop/warehouse/chaos bo
 game/Npc/NpcWindowDrawing.cpp	454	game/Npc	game/Npc	medium	NPC talk, shop/warehouse/chaos box/jewel mix/pet trainer windows (CL9 hito 6); include graph pulls to Hud (2 vs 1 own)
 game/Npc/NpcWindowDrawing.h	57	game/Npc	game/Npc	medium	NPC talk, shop/warehouse/chaos box/jewel mix/pet trainer windows (CL9 hito 6); include graph pulls to Hud (2 vs 1 own)
 game/Npc/NpcWindowViews.h	107	game/Npc	game/Npc	high	the shop, the warehouse and window 0x2000 as views and their ports (shop Task 7)
-game/Npc/NpcWindowState.h	36	game/Npc	game/Npc	high	the NPC windows' own state: the shop's lock, the repair price and the warehouse's passwords (AR4.6)
+game/Npc/NpcWindowState.h	39	game/Npc	game/Npc	high	the NPC windows' own state: the shop's lock, the repair price and the warehouse's passwords (AR4.6)
 game/Npc/NpcWindowSteps.cpp	694	game/Npc	game/Npc	high	NPC talk, shop/warehouse/chaos box/jewel mix/pet trainer windows (CL9 hito 6)
 game/Npc/NpcWindowSteps.h	81	game/Npc	game/Npc	high	NPC talk, shop/warehouse/chaos box/jewel mix/pet trainer windows (CL9 hito 6)
 game/Npc/NpcWindows.cpp	240	game/Npc	game/Npc	high	NPC talk, shop/warehouse/chaos box/jewel mix/pet trainer windows (CL9 hito 6)
@@ -1237,9 +1254,10 @@ game/Pets/TransitionRaven.h	44	game/Pets	game/Pets	high	the raven a transition o
 game/Tooltips/PetTooltip.cpp	361	game/Tooltips	game/Tooltips	high	item, skill and pet tooltips, above Items, Skills and Pets (2026-11-21 review)
 game/Tooltips/PetTooltip.h	28	game/Tooltips	game/Tooltips	high	item, skill and pet tooltips, above Items, Skills and Pets (2026-11-21 review)
 game/PetTrainer/PetTrainer.cpp	404	game/PetTrainer	game/PetTrainer	high	the pet trainer (2026-11-21 review)
-game/PetTrainer/PetTrainer.h	121	game/PetTrainer	game/PetTrainer	high	the pet trainer (2026-11-21 review)
-game/PetTrainer/PetTrainerDrawing.cpp	551	game/PetTrainer	game/PetTrainer	high	the pet trainer (2026-11-21 review)
-game/PetTrainer/PetTrainerDrawing.h	28	game/PetTrainer	game/PetTrainer	high	the pet trainer (2026-11-21 review)
+game/PetTrainer/PetTrainer.h	140	game/PetTrainer	game/PetTrainer	high	the pet trainer (2026-11-21 review)
+game/PetTrainer/PetTrainerDrawing.cpp	462	game/PetTrainer	game/PetTrainer	high	the pet trainer (2026-11-21 review)
+game/PetTrainer/PetTrainerDrawing.h	49	game/PetTrainer	game/PetTrainer	high	the pet trainer (2026-11-21 review)
+game/PetTrainer/TrainerViews.h	111	game/PetTrainer	game/PetTrainer	high	the pet trainer (2026-11-21 review)
 game/Actors/In/PkLevelReply.cpp	118	game/Actors/In	game/Actors/In	medium	the F3 08 handler: the PK state of an actor and its chat notice (AR0.1 review)
 game/Actors/In/PkLevelReply.h	21	game/Actors/In	game/Actors/In	medium	the F3 08 handler: the PK state of an actor and its chat notice (AR0.1 review)
 game/Joints/PlasmaJoints.cpp	171	game/Joints	game/Joints	high	joints (ribbons and beams), a module of their own; Effects reach them through a Kernel port (AR4.3)
@@ -1285,15 +1303,19 @@ game/FrontEnd/SelectionInventory.cpp	44	game/FrontEnd	game/FrontEnd	medium	login
 game/FrontEnd/SelectionInventory.h	15	game/FrontEnd	game/FrontEnd	medium	login and selection logic; the scene script stays in Scenes (2026-11-21 review)
 game/FrontEnd/SelectionState.cpp	273	game/FrontEnd	game/FrontEnd	medium	login and selection logic; the scene script stays in Scenes (2026-11-21 review)
 game/FrontEnd/SelectionState.h	95	game/FrontEnd	game/FrontEnd	medium	login and selection logic; the scene script stays in Scenes (2026-11-21 review)
-game/FrontEnd/SelectionWorld.cpp	543	game/FrontEnd	game/FrontEnd	medium	login and selection logic; the scene script stays in Scenes (2026-11-21 review)
-game/FrontEnd/SelectionWorld.h	192	game/FrontEnd	game/FrontEnd	medium	login and selection logic; the scene script stays in Scenes (2026-11-21 review)
+game/FrontEnd/SelectionWorld.cpp	564	game/FrontEnd	game/FrontEnd	medium	login and selection logic; the scene script stays in Scenes (2026-11-21 review)
+game/FrontEnd/SelectionWorld.h	214	game/FrontEnd	game/FrontEnd	medium	login and selection logic; the scene script stays in Scenes (2026-11-21 review)
 game/PersonalShop/ShopSigns.cpp	355	game/PersonalShop	game/PersonalShop	high	the personal shop (2026-11-21 review)
 game/PersonalShop/ShopSigns.h	118	game/PersonalShop	game/PersonalShop	high	the personal shop (2026-11-21 review)
-game/CastleSiege/SiegeBattleUi.cpp	405	game/CastleSiege	game/CastleSiege	high	Castle Siege windows, receive B2..BB, battle UI, weapons, map server move
-game/CastleSiege/SiegeBattleUi.h	48	game/CastleSiege	game/CastleSiege	high	Castle Siege windows, receive B2..BB, battle UI, weapons, map server move
-game/CastleSiege/SiegeControlsDrawing.cpp	334	game/CastleSiege	game/CastleSiege	high	Castle Siege windows, receive B2..BB, battle UI, weapons, map server move
-game/CastleSiege/SiegePanelDrawing.cpp	321	game/CastleSiege	game/CastleSiege	high	Castle Siege windows, receive B2..BB, battle UI, weapons, map server move
-game/CastleSiege/SiegePanelSteps.cpp	176	game/CastleSiege	game/CastleSiege	high	Castle Siege windows, receive B2..BB, battle UI, weapons, map server move
+game/CastleSiege/SiegeBattleUi.cpp	419	game/CastleSiege	game/CastleSiege	high	Castle Siege windows, receive B2..BB, battle UI, weapons, map server move
+game/CastleSiege/SiegeBattleUi.h	76	game/CastleSiege	game/CastleSiege	high	Castle Siege windows, receive B2..BB, battle UI, weapons, map server move
+game/CastleSiege/SiegeControlsDrawing.cpp	395	game/CastleSiege	game/CastleSiege	high	Castle Siege windows, receive B2..BB, battle UI, weapons, map server move
+game/CastleSiege/SiegeView.h	190	game/CastleSiege	game/CastleSiege	high	Castle Siege windows, receive B2..BB, battle UI, weapons, map server move
+game/CastleSiege/SiegeBoxes.h	66	game/CastleSiege	game/CastleSiege	high	the original's boxes of the siege's controls (events Task 14)
+game/CastleSiege/SwitchHolders.cpp	140	game/CastleSiege	game/CastleSiege	high	Castle Siege windows, receive B2..BB, battle UI, weapons, map server move
+game/CastleSiege/SwitchHolders.h	21	game/CastleSiege	game/CastleSiege	high	Castle Siege windows, receive B2..BB, battle UI, weapons, map server move
+game/CastleSiege/SiegePanelDrawing.cpp	356	game/CastleSiege	game/CastleSiege	high	Castle Siege windows, receive B2..BB, battle UI, weapons, map server move
+game/CastleSiege/SiegePanelSteps.cpp	183	game/CastleSiege	game/CastleSiege	high	Castle Siege windows, receive B2..BB, battle UI, weapons, map server move
 game/Skills/Skill4e9920.cpp	33	game/Skills	game/Skills	high	skills, a module of their own like Spells/ in TrinityCore (2026-11-21 review)
 game/Skills/Skill4e9920.h	16	game/Skills	game/Skills	high	skills, a module of their own like Spells/ in TrinityCore (2026-11-21 review)
 game/Skills/Skill4e9c50.cpp	30	game/Skills	game/Skills	high	skills, a module of their own like Spells/ in TrinityCore (2026-11-21 review)
@@ -1351,12 +1373,12 @@ game/Assets/TerrainTiles.cpp	191	game/Assets	game/Assets	medium	models and textu
 game/Assets/TerrainTiles.h	81	game/Assets	game/Assets	medium	models and textures, out of Kernel (2026-11-21 review)
 game/Scenes/TestScene.cpp	55	game/Scenes	game/Scenes	high	scene machine: IScene/SceneManager/transitions/loop timing (CL5.4)
 game/Scenes/TestScene.h	48	game/Scenes	game/Scenes	high	scene machine: IScene/SceneManager/transitions/loop timing (CL5.4)
-engine/Render/Frame/TextCacheDrawer.cpp	62	engine/Render/Frame	engine/Render/Frame	high	the scene to GL frame contract, below the scenes (AR1.1)
-engine/Render/Frame/TextCacheDrawer.h	48	engine/Render/Frame	engine/Render/Frame	high	the scene to GL frame contract, below the scenes (AR1.1)
+engine/Render/Frame/TextCacheDrawer.cpp	128	engine/Render/Frame	engine/Render/Frame	high	the scene to GL frame contract, below the scenes (AR1.1)
+engine/Render/Frame/TextCacheDrawer.h	58	engine/Render/Frame	engine/Render/Frame	high	the scene to GL frame contract, below the scenes (AR1.1)
 engine/Render/TooltipFrame.cpp	24	engine/Render	engine/Render	high	engine or protocol layer, no game state
 engine/Render/TooltipFrame.h	15	engine/Render	engine/Render	high	engine or protocol layer, no game state
 engine/Models/TextureMetadata.h	24	engine/Models	engine/Models	high	the CPU size and components of a decoded texture, which IModelLibrary returns (AR1.1)
-game/Assets/TextureSets.h	540	game/Assets	game/Assets	medium	models and textures, out of Kernel (2026-11-21 review)
+game/Assets/TextureSets.h	552	game/Assets	game/Assets	medium	models and textures, out of Kernel (2026-11-21 review)
 game/Tooltips/TooltipLines.h	64	game/Tooltips	game/Tooltips	high	item, skill and pet tooltips, above Items, Skills and Pets (2026-11-21 review)
 game/Tooltips/TooltipWriter.cpp	146	game/Tooltips	game/Tooltips	high	item, skill and pet tooltips, above Items, Skills and Pets (2026-11-21 review)
 game/Tooltips/TooltipWriter.h	92	game/Tooltips	game/Tooltips	high	item, skill and pet tooltips, above Items, Skills and Pets (2026-11-21 review)
@@ -1382,8 +1404,8 @@ game/Actors/In/EquipmentShown.cpp	194	game/Actors/In	game/Actors/In	high	the han
 game/Actors/In/ViewportPosition.h	33	game/Actors/In	game/Actors/In	high	the handler of the 0xDF, a character of the viewport changing its cell (AR4.1)
 game/Actors/In/ViewportPosition.cpp	51	game/Actors/In	game/Actors/In	high	the handler of the 0xDF, a character of the viewport changing its cell (AR4.1)
 game/Joints/WanderingJoints.cpp	297	game/Joints	game/Joints	high	joints (ribbons and beams), a module of their own; Effects reach them through a Kernel port (AR4.3)
-game/Warehouse/WarehouseKeypad.cpp	479	game/Warehouse	game/Warehouse	high	the warehouse (2026-11-21 review)
-game/Warehouse/WarehouseKeypad.h	73	game/Warehouse	game/Warehouse	high	the warehouse (2026-11-21 review)
+game/Warehouse/WarehouseKeypad.cpp	391	game/Warehouse	game/Warehouse	high	the warehouse (2026-11-21 review)
+game/Warehouse/WarehouseKeypad.h	76	game/Warehouse	game/Warehouse	high	the warehouse (2026-11-21 review)
 game/Effects/WaveEffects.cpp	111	game/Effects	game/Effects	high	model effects; uses Joints and Particles (2026-11-21 review)
 game/Effects/WaveEffects.h	39	game/Effects	game/Effects	high	model effects; uses Joints and Particles (2026-11-21 review)
 game/Actors/Drawing/WeaponTrail.cpp	259	game/Actors/Drawing	game/Actors/Drawing	medium	(addr.) player draw: body, cloth, hanging items, item glows, weapon trails; include graph pulls to Actors (3 vs 1 own)
@@ -1410,8 +1432,8 @@ game/Kernel/HelperTable.cpp	17	game/Kernel	game/Kernel	high	the helpers' table t
 game/Kernel/HelperTable.h	66	game/Kernel	game/Kernel	high	the helpers' table the world holds, shared by the actors and the pets (AR4.1)
 game/Kernel/WorldState.cpp	232	game/Kernel	game/Kernel	medium	durable globals, map load, world entry F3 03, map transitions, terrain state; include graph pulls to CastleSiege (20 vs 
 game/Kernel/WorldState.h	192	game/Kernel	game/Kernel	medium	durable globals, map load, world entry F3 03, map transitions, terrain state; include graph pulls to CastleSiege (20 vs 
-game/Hud/WorldTexts.cpp	92	game/Hud	game/Hud	medium	game UI step/frame order, HUD (addr.), character/inventory windows, panels, misc windows; include graph pulls to Monste
-game/Hud/WorldTexts.h	60	game/Hud	game/Hud	medium	game UI step/frame order, HUD (addr.), character/inventory windows, panels, misc windows; include graph pulls to Monste
+game/Hud/WorldTexts.cpp	88	game/Hud	game/Hud	medium	game UI step/frame order, HUD (addr.), character/inventory windows, panels, misc windows; include graph pulls to Monste
+game/Hud/WorldTexts.h	50	game/Hud	game/Hud	medium	game UI step/frame order, HUD (addr.), character/inventory windows, panels, misc windows; include graph pulls to Monste
 game/Session/WorldTransitionSupport.cpp	223	game/Session	game/Session	medium	top-level packet/transition application that reaches every feature: durable globals, map load, world entry F3 03, map tr
 game/Session/WorldTransitionSupport.h	51	game/Session	game/Session	medium	top-level packet/transition application that reaches every feature: durable globals, map load, world entry F3 03, map tr
 game/Session/WorldTransitions.cpp	281	game/Session	game/Session	high	top-level packet/transition application that reaches every feature: durable globals, map load, world entry F3 03, map tr
@@ -1426,7 +1448,7 @@ game/CastleSiege/CastleBattleState.h	35	game/CastleSiege	game/CastleSiege	medium
 game/CastleSiege/CastleSeniorWindow.cpp	22	game/CastleSiege	game/CastleSiege	medium	rule ^(Castle|Siege)
 game/CastleSiege/CastleSeniorWindow.h	24	game/CastleSiege	game/CastleSiege	medium	rule ^(Castle|Siege)
 game/CastleSiege/CastleSiegeState.cpp	147	game/CastleSiege	game/CastleSiege	medium	rule ^(Castle|Siege)
-game/CastleSiege/CastleSiegeState.h	222	game/CastleSiege	game/CastleSiege	medium	rule ^(Castle|Siege)
+game/CastleSiege/CastleSiegeState.h	228	game/CastleSiege	game/CastleSiege	medium	rule ^(Castle|Siege)
 game/FrontEnd/CharacterBalloons.cpp	294	game/FrontEnd	game/FrontEnd	medium	login, server list and character selection, out of Scenes (2026-11-21 review)
 game/FrontEnd/CharacterBalloons.h	122	game/FrontEnd	game/FrontEnd	medium	login, server list and character selection, out of Scenes (2026-11-21 review)
 game/Chat/ChatCommands.cpp	355	game/Chat	game/Chat	medium	rule ^(Chat|WhisperSenders|MacroFile|Emotes)
@@ -1473,8 +1495,8 @@ game/Ui/GameHudContext.h	126	game/Ui	game/Ui	high	what the HUD hands the windows
 game/Ui/GameKeys.cpp	32	game/Ui	game/Ui	high	the keys the UI latches and the old windows' keys, which every module with a window reads (AR4.5 design: out of the HUD)
 game/Ui/GameKeys.h	56	game/Ui	game/Ui	high	the keys the UI latches and the old windows' keys, which every module with a window reads (AR4.5 design: out of the HUD)
 game/Ui/GameUiContext.h	141	game/Ui	game/Ui	high	what the UI step hands the windows it steps, shared by every module with a window (AR4.4 design)
-game/Ui/HudPrimitives.cpp	148	game/Ui	game/Ui	medium	rule ^(Button|Slider|TextField|Widget|OldCont
-game/Ui/HudPrimitives.h	38	game/Ui	game/Ui	medium	rule ^(Button|Slider|TextField|Widget|OldCont
+game/Ui/HudPrimitives.cpp	74	game/Ui	game/Ui	medium	rule ^(Button|Slider|TextField|Widget|OldCont
+game/Ui/HudPrimitives.h	42	game/Ui	game/Ui	medium	rule ^(Button|Slider|TextField|Widget|OldCont
 engine/Platform/IClipboard.h	21	engine/Platform	engine/Platform	medium	rule ^(IClipboard)
 game/Ui/LetterModel.cpp	190	game/Ui	game/Ui	high	the friends' and letters' old windows and their lists, which the old windows' kit steps and draws; Messenger binds them to the game (AR4.5 design: inside the kit)
 game/Ui/LetterModel.h	146	game/Ui	game/Ui	high	the friends' and letters' old windows and their lists, which the old windows' kit steps and draws; Messenger binds them to the game (AR4.5 design: inside the kit)
@@ -1540,7 +1562,7 @@ game/FrontEnd/ServerListModel.h	89	game/FrontEnd	game/FrontEnd	medium	login, ser
 game/FrontEnd/ServerListWindow.cpp	520	game/FrontEnd	game/FrontEnd	medium	login, server list and character selection, out of Scenes (2026-11-21 review)
 game/FrontEnd/ServerListWindow.h	192	game/FrontEnd	game/FrontEnd	medium	login, server list and character selection, out of Scenes (2026-11-21 review)
 game/CastleSiege/SiegeBattleUiState.h	26	game/CastleSiege	game/CastleSiege	medium	rule ^(Castle|Siege)
-game/CastleSiege/SiegePanelState.h	33	game/CastleSiege	game/CastleSiege	medium	rule ^(Castle|Siege)
+game/CastleSiege/SiegePanelState.h	35	game/CastleSiege	game/CastleSiege	medium	rule ^(Castle|Siege)
 game/Ui/SlideBanner.cpp	432	game/Ui	game/Ui	medium	rule ^(Button|Slider|TextField|Widget|OldCont
 game/Ui/SlideBanner.h	197	game/Ui	game/Ui	medium	rule ^(Button|Slider|TextField|Widget|OldCont
 engine/Crt/SprintfFormat.cpp	337	engine/Crt	engine/Crt	high	mimics the MSVC 6 runtime sprintf; uses only Core (2026-11-21 review)
@@ -1549,8 +1571,8 @@ game/Ui/TextField.cpp	306	game/Ui	game/Ui	medium	rule ^(Button|Slider|TextField|
 game/Ui/TextField.h	90	game/Ui	game/Ui	medium	rule ^(Button|Slider|TextField|Widget|OldCont
 game/Chat/WhisperSenders.cpp	45	game/Chat	game/Chat	medium	rule ^(Chat|WhisperSenders|MacroFile|Emotes)
 game/Chat/WhisperSenders.h	39	game/Chat	game/Chat	medium	rule ^(Chat|WhisperSenders|MacroFile|Emotes)
-game/Ui/Widget.cpp	81	game/Ui	game/Ui	medium	rule ^(Button|Slider|TextField|Widget|OldCont
-game/Ui/Widget.h	60	game/Ui	game/Ui	medium	rule ^(Button|Slider|TextField|Widget|OldCont
+game/Ui/Widget.cpp	65	game/Ui	game/Ui	medium	rule ^(Button|Slider|TextField|Widget|OldCont
+game/Ui/Widget.h	55	game/Ui	game/Ui	medium	rule ^(Button|Slider|TextField|Widget|OldCont
 game/MapScripts/Atlans/AtlansObjectStep.cpp	111	game/MapScripts/Atlans	game/MapScripts/Atlans	medium	what that map does, like TrinityCore's per-zone scripts (2026-11-21 review)
 game/MapScripts/Atlans/AtlansObjectStep.h	35	game/MapScripts/Atlans	game/MapScripts/Atlans	medium	what that map does, like TrinityCore's per-zone scripts (2026-11-21 review)
 game/Fauna/Birds.cpp	451	game/Fauna	game/Fauna	medium	ambient fauna (birds, fish), out of WorldObjects (2026-11-21 review)
@@ -1723,15 +1745,15 @@ game/WorldObjects/WorldObjectStepServices.h	48	game/WorldObjects	game/WorldObjec
 game/WorldObjects/WorldObjects.cpp	969	game/WorldObjects	game/WorldObjects	medium	rule ^(Birds|Fish|IBird|IFish|Leaf|Leaves|ILe
 game/WorldObjects/WorldObjects.h	178	game/WorldObjects	game/WorldObjects	medium	rule ^(Birds|Fish|IBird|IFish|Leaf|Leaves|ILe
 game/WorldObjects/WorldObjectsState.h	18	game/WorldObjects	game/WorldObjects	high	the objects' model state, draw counter and Land of Trials' ambience time, held by the session (AR4.6)
-game/Terrain/WorldTerrain.cpp	422	game/Terrain	game/Terrain	medium	the terrain, out of Kernel (2026-11-21 review)
-game/Terrain/WorldTerrain.h	143	game/Terrain	game/Terrain	medium	the terrain, out of Kernel (2026-11-21 review)
+game/Terrain/WorldTerrain.cpp	424	game/Terrain	game/Terrain	medium	the terrain, out of Kernel (2026-11-21 review)
+game/Terrain/WorldTerrain.h	150	game/Terrain	game/Terrain	medium	the terrain, out of Kernel (2026-11-21 review)
 app/Main/AudioDevice.cpp	29	app/Main	app/Main	high	the executable: what needs SDL, OpenGL or the system, built into Main only (AR5.5)
 app/Main/AudioDevice.h	14	app/Main	app/Main	high	the executable: what needs SDL, OpenGL or the system, built into Main only (AR5.5)
 app/Main/FontSearch.cpp	13	app/Main	app/Main	high	the executable: what needs SDL, OpenGL or the system, built into Main only (AR5.5)
 app/Main/FontSearch.h	10	app/Main	app/Main	high	the executable: what needs SDL, OpenGL or the system, built into Main only (AR5.5)
 app/Main/HostDevices.cpp	43	app/Main	app/Main	high	the executable: what needs SDL, OpenGL or the system, built into Main only (AR5.5)
 app/Main/HostDevices.h	32	app/Main	app/Main	high	the executable: what needs SDL, OpenGL or the system, built into Main only (AR5.5)
-app/Main/SceneRuns.cpp	147	app/Main	app/Main	high	the executable: what needs SDL, OpenGL or the system, built into Main only (AR5.5)
+app/Main/SceneRuns.cpp	304	app/Main	app/Main	high	the executable: what needs SDL, OpenGL or the system, built into Main only (AR5.5)
 app/Main/SceneRuns.h	23	app/Main	app/Main	high	the executable: what needs SDL, OpenGL or the system, built into Main only (AR5.5)
 app/Main/TextInputFollower.cpp	28	app/Main	app/Main	high	the executable: what needs SDL, OpenGL or the system, built into Main only (AR5.5)
 app/Main/TextInputFollower.h	26	app/Main	app/Main	high	the executable: what needs SDL, OpenGL or the system, built into Main only (AR5.5)
@@ -1750,7 +1772,7 @@ game/Kernel/GameContext.cpp	83	game/Kernel	game/Kernel	high	the GameContext: the
 game/Session/Route.h	351	game/Session	game/Session	high	routes a row's packet to its handler with the parts of the world the handler names (AR2.2)
 game/Session/Route.cpp	58	game/Session	game/Session	high	routes a row's packet to its handler with the parts of the world the handler names (AR2.2)
 game/Session/SessionContexts.h	77	game/Session	game/Session	high	the world's parts bound to the session: its senders, the chat's, the guild's, the castle's and the events' contexts and the publisher of the world entry (AR2.3)
-game/Session/SessionContexts.cpp	202	game/Session	game/Session	high	the world's parts bound to the session: its senders, the chat's, the guild's, the castle's and the events' contexts and the publisher of the world entry (AR2.3)
+game/Session/SessionContexts.cpp	203	game/Session	game/Session	high	the world's parts bound to the session: its senders, the chat's, the guild's, the castle's and the events' contexts and the publisher of the world entry (AR2.3)
 game/Session/GamePanelSet.h	69	game/Session	game/Session	high	each module's panel registered once per session in the world's panel table, with the session's wires (AR4.6)
 game/Session/GamePanelSet.cpp	87	game/Session	game/Session	high	each module's panel registered once per session in the world's panel table, with the session's wires (AR4.6)
 game/Session/In/SessionHandlers.h	103	game/Session/In	game/Session/In	high	the routed handlers that need the session itself: the warp, the regen, the trade request, the shop list, the events, the bound NPC windows and the short floor-item replies (AR2.3)
@@ -1850,8 +1872,8 @@ engine/Crt/Atoi.cpp	25	engine/Crt	engine/Crt	high	the MSVC 6 atoi (0x6a0c01) tha
 game/Ui/WindowSends.h	30	game/Ui	game/Ui	high	what the windows send through the senders the session fills (AR6.1)
 game/Ui/WindowSends.cpp	41	game/Ui	game/Ui	high	what the windows send through the senders the session fills (AR6.1)
 game/Ui/UiTexts.h	14	game/Ui	game/Ui	high	the Text.bmd lines several files of Ui print
-game/Hud/ModuleStates.h	143	game/Hud	game/Hud	high	the other modules' states that the HUD steps and draws (AR6.4j)
-game/Session/RuntimeStates.h	162	game/Session	game/Session	high	the modules' states the world holds, which the composition root hands out (AR6.4k)
+game/Hud/ModuleStates.h	155	game/Hud	game/Hud	high	the other modules' states that the HUD steps and draws (AR6.4j)
+game/Session/RuntimeStates.h	164	game/Session	game/Session	high	the modules' states the world holds, which the composition root hands out (AR6.4k)
 engine/Diagnostics/CrashReporter.cpp	44	engine/Diagnostics	engine/Diagnostics	high	the crash reports: the port and the BugSplat URL (ADR 0033)
 engine/Diagnostics/CrashReporter.h	59	engine/Diagnostics	engine/Diagnostics	high	the crash reports: the port and the BugSplat URL (ADR 0033)
 app/CrashReports/CrashpadReporter.cpp	346	app/CrashReports	app	high	the Crashpad adapter of the crash reports, its own library (ADR 0033)
@@ -1877,6 +1899,8 @@ game/Gui/VaultWindows.cpp	117	game/Gui	game/Gui	high	the skin document of the wa
 game/Gui/VaultWindows.h	106	game/Gui	game/Gui	high	the skin document of the warehouse over one model "vault" (an Npc::VaultView) (shop Task 7)
 game/Gui/TradeWindows.cpp	187	game/Gui	game/Gui	high	the skin document of the trade over one model "trade" (a Hud::TradeView) (shop Task 10)
 game/Gui/TradeWindows.h	134	game/Gui	game/Gui	high	the skin document of the trade over one model "trade" (a Hud::TradeView) (shop Task 10)
+game/Gui/TrainerWindows.cpp	272	game/Gui	game/Gui	high	the pet trainer's two skin documents over the models "trainer" and "trainerBox" (shop Task 16)
+game/Gui/TrainerWindows.h	160	game/Gui	game/Gui	high	the pet trainer's models and windows (shop Task 16)
 game/Gui/PersonalShopWindows.cpp	138	game/Gui	game/Gui	high	the skin document of the personal shops over one model "personalShop" (a Hud::PersonalShopView) (shop Task 11)
 game/Gui/PersonalShopWindows.h	110	game/Gui	game/Gui	high	the skin document of the personal shops over one model "personalShop" (a Hud::PersonalShopView) (shop Task 11)
 game/Gui/ViewFields.h	163	game/Gui	game/Gui	high	the visitors that bind a family's view to its model and mark what changed (FieldBinder, FieldFiller, FieldList)
@@ -1909,13 +1933,18 @@ game/Gui/CursorWindow.cpp	80	game/Gui	game/Gui	high	the cursor's skin document a
 game/Gui/CursorWindow.h	73	game/Gui	game/Gui	high	the cursor's skin document and the words it knows the kinds by (over the world Task 7)
 game/Gui/MapBannerWindow.cpp	44	game/Gui	game/Gui	high	the map banner's document: the fields of its view and the window (over the world Task 7)
 game/Gui/MapBannerWindow.h	63	game/Gui	game/Gui	high	the map banner's document: the fields of its view and the window (over the world Task 7)
-game/Gui/WorldLabelWindows.cpp	192	game/Gui	game/Gui	high	the documents of the labels over the world: the model of their views and the windows (over the world Task 4)
-game/Gui/WorldLabelWindows.h	144	game/Gui	game/Gui	high	the documents of the labels over the world: the model of their views and the windows (over the world Task 4)
+game/Gui/WorldLabelWindows.cpp	177	game/Gui	game/Gui	high	the documents of the labels over the world: the model of their views and the windows (over the world Task 4)
+game/Gui/WorldLabelWindows.h	138	game/Gui	game/Gui	high	the documents of the labels over the world: the model of their views and the windows (over the world Task 4)
 game/Gui/QuestWindows.cpp	308	game/Gui	game/Gui	high	binds the quest window's view to its skin document and reads its zones back as the window's layout
 game/Gui/QuestWindows.h	167	game/Gui	game/Gui	high	the quest window's skin document over its model "quest" (a Quests::QuestView) and the window's zones
 game/Gui/CastleDocuments.cpp	472	game/Gui	game/Gui	high	the castle's registration, Senior and hunting ground documents over one model "castillo" and their zones (events Tasks 9 and 10)
 game/Gui/CastleModel.h	143	game/Gui	game/Gui	high	the castle's registration, Senior and hunting ground documents over one model "castillo" and their zones (events Tasks 9 and 10)
 game/Gui/CastleDocuments.h	120	game/Gui	game/Gui	high	the castle's registration, Senior and hunting ground documents over one model "castillo" and their zones (events Tasks 9 and 10)
+game/Gui/SiegeDocuments.cpp	455	game/Gui	game/Gui	high	the castle battle's controls, skill bar, clock and holders documents over one model "asedio" and their zones (events Task 14)
+game/Gui/SiegeDocuments.h	94	game/Gui	game/Gui	high	the castle battle's controls, skill bar, clock and holders documents over one model "asedio" and their zones (events Task 14)
+game/Gui/EventNotices.cpp	175	game/Gui	game/Gui	high	the countdown, castle points and event time documents over one model "avisos" and the outcome's zones (events Task 19)
+game/Gui/EventNotices.h	124	game/Gui	game/Gui	high	the countdown, castle points and event time documents over one model "avisos" and the outcome's zones (events Task 19)
+game/Gui/SiegeModel.h	146	game/Gui	game/Gui	high	the castle battle's controls, skill bar, clock and holders documents over one model "asedio" and their zones (events Task 14)
 game/Gui/EventWindows.cpp	215	game/Gui	game/Gui	high	the event NPC windows' two skin documents over one model "eventos" and their zones (events Task 4)
 game/Gui/EventWindows.h	141	game/Gui	game/Gui	high	the event NPC windows' two skin documents over one model "eventos" and their zones (events Task 4)
 game/Gui/PetWindows.cpp	255	game/Gui	game/Gui	high	the pet window's and the raven label's skin documents over their model "pet" (a Pets::PetView) and the window's zones
@@ -1945,7 +1974,7 @@ game/Scenes/GameSceneInventory.cpp	73	game/Scenes	game/Scenes	high	scene 5: the 
 game/Scenes/GameSceneGridNumbers.cpp	58	game/Scenes	game/Scenes	high	scene 5: the other grids' numbers' document opened at Enter, closed at Leave, with its port for the HUD (shop Task 3)
 game/Scenes/GameSceneNpcWindows.cpp	60	game/Scenes	game/Scenes	high	scene 5: the NPC windows' documents opened at Enter, closed at Leave, with their ports (shop Task 6)
 game/Scenes/GameSceneTrade.cpp	62	game/Scenes	game/Scenes	high	scene 5: the trade's and the personal shops' documents opened at Enter, closed at Leave, with their ports (shop Tasks 10 and 11)
-game/Scenes/ShownWindow.h	30	game/Scenes	game/Scenes	high	a window shown on the Right canvas and drawn at its turn, for the scene's ports (shop Task 10)
+game/Scenes/ShownWindow.h	37	game/Scenes	game/Scenes	high	a window shown on the Right canvas and drawn at its turn, for the scene's ports (shop Task 10)
 game/Scenes/GameSceneCharacter.cpp	65	game/Scenes	game/Scenes	high	scene 5: the character window's document opened at Enter, closed at Leave, with its port for the HUD (character Task 7)
 game/Scenes/GameScenePet.cpp	69	game/Scenes	game/Scenes	high	scene 5: the pet window's and the raven label's documents opened at Enter, closed at Leave, with their port for the HUD (character Task 8)
 game/Scenes/GameSceneQuest.cpp	68	game/Scenes	game/Scenes	high	opens the quest window's document at Enter with its port for the HUD
@@ -1960,7 +1989,7 @@ game/Gui/SelectionWindows.h	35	game/Gui	game/Gui	high	the selection's six skin d
 game/Gui/SelectionWindows.cpp	47	game/Gui	game/Gui	high	the selection's six skin documents, opened all or none (front end Task 6)
 game/Gui/TooltipWindows.cpp	210	game/Gui	game/Gui	high	the tooltips' and helps' four season1 documents, each on its own model (a Ui::TooltipView), and their words
 game/Gui/TooltipWindows.h	128	game/Gui	game/Gui	high	the tooltips' and helps' four season1 documents, each on its own model (a Ui::TooltipView), and their words
-game/Scenes/CharacterSelectSceneGui.cpp	200	game/Scenes	game/Scenes	high	the selection scene opens, shows and closes its documents (front end Task 6)
+game/Scenes/CharacterSelectSceneGui.cpp	216	game/Scenes	game/Scenes	high	the selection scene opens, shows and closes its documents (front end Task 6)
 game/Scenes/GameSceneHudNotices.cpp	70	game/Scenes	game/Scenes	high	the notices' documents in the game scene's draw and their opening (chat Task 9)
 game/Scenes/SceneHudNotices.h	29	game/Scenes	game/Scenes	high	the notices' documents in a scene's draw (chat Task 9)
 game/Scenes/SceneMessages.h	36	game/Scenes	game/Scenes	high	the messages' documents in a scene's draw (chat Task 7)

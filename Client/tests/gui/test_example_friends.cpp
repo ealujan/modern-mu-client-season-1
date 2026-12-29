@@ -654,6 +654,58 @@ TEST_F(ExampleFriendsTest, AFriendInAServerHasADot)
     EXPECT_EQ(static_cast<std::size_t>(std::ranges::count_if(pieces, isADot)), inAServer);
 }
 
+// The game gives the letters' date a column as narrow as two digits and cuts the date on both sides: season1 shows the
+// month of "26/12/13". So does the example, centred on the column, and a date of two digits is whole.
+TEST_F(ExampleFriendsTest, ALettersDateShowsItsMiddleInItsColumn)
+{
+    constexpr std::int32_t GapBeforeTheSubject = 4;
+    constexpr float Off = 0.75f;
+    for (const Core::PixelSize screen : {Xga, FullHdScreen})
+    {
+        SkinOnScreen documents(screen, Example, *m_art);
+        ASSERT_TRUE(documents.Opened());
+        Tests::FriendScene scene(m_data, screen);
+        Tests::TheLettersTab(scene);
+        Ui::OldWindowView view = ViewsOf(scene).front();
+        auto& tab = std::get<Ui::LettersTabView>(std::get<Ui::FriendsWindowView>(view.content).tab);
+        ASSERT_FALSE(tab.rows.empty());
+        const Ui::LetterRowView row = tab.rows.front();
+        const auto left = static_cast<float>(row.date.text.left);
+        const auto right = static_cast<float>(row.subject.text.left - GapBeforeTheSubject);
+        const auto top = static_cast<float>(row.date.text.top);
+        const Box column{left, top - 3.0f, right, top + 10.0f};
+        const float halfAPixel = HalfAPixelOn(Tests::HudOf(screen));
+        // Two digits, as much as is left of a date of four; then the longest dates of the packet's ten bytes.
+        float twoDigits = 0.0f;
+        for (const std::string_view date : {"12", "26/12/13", "88/88/88"})
+        {
+            SCOPED_TRACE(std::format("{} {}", screen.width, date));
+            for (Ui::LetterRowView& each : tab.rows)
+                each.date.text.text = date;
+            const std::vector<DrawnPiece> pieces = documents.Draw(view);
+            const auto drawn = std::ranges::find_if(pieces,
+                                                    [&](const DrawnPiece& piece)
+                                                    {
+                                                        const float x = (piece.box.left + piece.box.right) / 2.0f;
+                                                        const float y = (piece.box.top + piece.box.bottom) / 2.0f;
+                                                        return piece.kind == PieceKind::Letters && x > column.left &&
+                                                               x < column.right && y > column.top && y < column.bottom;
+                                                    });
+            ASSERT_NE(drawn, pieces.end());
+            EXPECT_GE(drawn->seen.left, column.left - halfAPixel);
+            EXPECT_LE(drawn->seen.right, column.right + halfAPixel);
+            if (twoDigits == 0.0f)
+            {
+                twoDigits = drawn->box.Width();
+                EXPECT_NEAR(drawn->seen.Width(), twoDigits, halfAPixel) << ::testing::PrintToString(drawn->box);
+            }
+            EXPECT_GE(drawn->seen.Width(), twoDigits - halfAPixel);
+            EXPECT_NEAR((drawn->seen.left + drawn->seen.right) / 2.0f, (column.left + column.right) / 2.0f, Off);
+            EXPECT_NEAR((drawn->box.left + drawn->box.right) / 2.0f, (column.left + column.right) / 2.0f, Off);
+        }
+    }
+}
+
 // 0x4a5120's three marks, on the bar's button "Amigos" as barra-fondo.rml has it.
 TEST_F(ExampleFriendsTest, TheBarsButtonSaysWhatWaits)
 {

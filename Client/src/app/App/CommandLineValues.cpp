@@ -302,6 +302,12 @@ namespace Client::App
 std::optional<std::string> ReadOptions(const OptionTexts& texts, CommandLine& commandLine)
 {
     commandLine.stats = texts.stats;
+    if (texts.auditGui && !Client::App::SkinFolderBuild)
+    {
+        return std::format("{} is a development build's tool, and this build has MU_SKIN_FOLDER off",
+                           OptionNames::AuditGui);
+    }
+    commandLine.auditGui = texts.auditGui;
     commandLine.autoLogin = texts.autoLogin;
     commandLine.autoEnter = texts.autoEnter;
     if (auto error = ReadTiming(texts, commandLine))

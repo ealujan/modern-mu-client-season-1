@@ -930,14 +930,6 @@ TEST_P(NpcPressTest, ThePressesDoWhatTheyDid)
 
 INSTANTIATE_TEST_SUITE_P(Windows, NpcPressTest, ::testing::ValuesIn(Windows));
 
-// The 3D items' places, without the frame's other lines.
-std::vector<std::string> OriginsOf(std::vector<std::string> lines)
-{
-    std::erase_if(lines, [](const std::string& line) { return !line.starts_with("origin"); });
-    EXPECT_FALSE(lines.empty());
-    return lines;
-}
-
 // ------------------------------------------------------------------------------------------------------------------
 // The shop's document in the frame (shop Task 6)
 
@@ -1039,8 +1031,9 @@ TEST_F(MovedShopTest, AMovedShopMovesItsClicksItsItemsAndItsNumbers)
     // season1's.
     Client::Kernel::ShopLayout corner;
     corner.window = {240, 10, corner.window.width, corner.window.height};
-    EXPECT_EQ(OriginsOf(ItemsAt(m_world->GameUi().npcLayouts.shop)), OriginsOf(ItemsAt(corner)));
-    EXPECT_NE(OriginsOf(ItemsAt(corner)), OriginsOf(ItemsAt({})));
+    EXPECT_EQ(Client::Tests::OriginsOf(ItemsAt(m_world->GameUi().npcLayouts.shop)),
+              Client::Tests::OriginsOf(ItemsAt(corner)));
+    EXPECT_NE(Client::Tests::OriginsOf(ItemsAt(corner)), Client::Tests::OriginsOf(ItemsAt({})));
     const std::vector<Client::Hud::GridNumber> skins = NumbersNow();
     m_world->States().npcWindows.ports = {};
     m_world->GameUi().npcLayouts.shop = {};
@@ -1225,8 +1218,8 @@ TEST_F(MovedVaultTest, AMovedVaultMovesItsClicksItsItemsAndItsNumbers)
     const std::vector<Client::Hud::GridNumber> skins = NumbersNow();
     Client::Kernel::VaultLayout corner;
     corner.window.top = 10;
-    EXPECT_EQ(OriginsOf(VaultItemsAt(moved)), OriginsOf(VaultItemsAt(corner)));
-    EXPECT_NE(OriginsOf(VaultItemsAt(corner)), OriginsOf(VaultItemsAt({})));
+    EXPECT_EQ(Client::Tests::OriginsOf(VaultItemsAt(moved)), Client::Tests::OriginsOf(VaultItemsAt(corner)));
+    EXPECT_NE(Client::Tests::OriginsOf(VaultItemsAt(corner)), Client::Tests::OriginsOf(VaultItemsAt({})));
     EXPECT_TRUE(Has(ClickAt(WindowCornerX + 56 + 22, 402), " dialog=115 "));
 
     m_world->Dialogs() = Client::Ui::DialogState{};

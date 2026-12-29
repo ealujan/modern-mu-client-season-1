@@ -1,0 +1,9 @@
+<rml>
+<head>
+    <link type="text/rcss" href="asedio-batalla.rcss"/>
+</head>
+<body data-model="asedio">
+<!-- The bar's help, drawn after the skill's tooltip. -->
+<mu-help id="help" data-if="helpShown" mode="alpha" data-attr-text="helpText"/>
+</body>
+</rml>

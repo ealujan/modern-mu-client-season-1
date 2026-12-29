@@ -10,11 +10,15 @@ dice cómo se ve y dónde va (parecido a CSS). Los lee RmlUi, la librería de in
 ## Tu piel
 
 Copiá `skins/ejemplo` a `skins/<nombre>`, con un nombre en minúsculas y sin espacios. Acá usamos `mia`. El ejemplo
-rediseña seis familias: la barra de abajo, las ventanas de amigos, la del personaje, la de misiones, la de mascota y el
-inventario. La que no quieras cambiar, borrala entera de tu copia (la tabla de
-[más abajo](#qué-archivo-es-cada-ventana) dice qué archivos son) y sale de season1. Las del personaje, de misiones y de
+rediseña dieciséis familias: la barra de abajo, las ventanas de amigos, la del personaje, la de misiones, la de
+mascota, el inventario, la del grupo, la de comandos, las del gremio, los mensajes con los avisos del centro, el texto
+que corre sobre la barra, el registro del chat, los nombres y los globos sobre las cabezas, los carteles de tienda y
+los textos sobre el mundo. La que no quieras cambiar, borrala entera de tu copia (la tabla de [más
+abajo](#qué-archivo-es-cada-ventana) dice qué archivos son) y sale de season1. Las del personaje, de misiones y de
 mascota van juntas: dejalas o borralas las tres, porque los botones de las dos últimas están donde la del ejemplo les
-deja lugar.
+deja lugar. Los mensajes con los avisos del centro, el registro del chat y el renglón donde se escribe comparten
+`mensajes.rcss`; el registro y el renglón, además, `chat.rcss`, y los globos y los carteles, `mundo.rcss`: dejá cada
+hoja mientras quede una de las suyas.
 
 ```bat
 xcopy /E /I Client\assets\Interface\skins\ejemplo Client\assets\Interface\skins\mia
@@ -77,7 +81,7 @@ Algunas ventanas son **una familia**: varios `.rml` que el juego abre juntos.
 | `commands` | `comandos` | los comandos |
 | `duel` | `duelo-marcador`, `duelo` | el duelo |
 | `guild` | `guerra`, `gremio`, `gremio-crear`, `gremio-cargos` | el clan (guild) |
-| `oldWindows` | `marco`, `amigos`, `charla`, `carta-leer`, `carta-escribir`, `agregar-amigo`, `caja`, `lista-ventanas`, `amigos-barra` | los amigos, el chat y las cartas |
+| `oldWindows` | `marco`, `amigos`, `charla`, `carta-leer`, `carta-escribir`, `carta-retrato`, `agregar-amigo`, `caja`, `lista-ventanas`, `amigos-barra` | los amigos, el chat y las cartas |
 | `chatLog`, `chatInput` | `chat`, `chat-entrada` | el chat: los mensajes y el renglón donde se escribe, una familia cada uno |
 | `messages` | `avisos-centro`, `mensajes` | los avisos del centro y los mensajes de arriba |
 | `heroNotices` | `estados`, `avisos-heroe`, `macro` | los íconos de estado, los avisos del héroe y el tiempo del macro |
@@ -253,8 +257,42 @@ body { font-family: MiLetra; font-size: 8dp; }
 [RCSS](https://mikke89.github.io/RmlUiDoc/pages/rcss.html) y
 [los `data-*`](https://mikke89.github.io/RmlUiDoc/pages/data_bindings.html). El cliente no dibuja `box-shadow`,
 degradados (`linear-gradient` y parecidos), `filter` ni `transform`: las sombras y los degradados van pintados
-dentro del PNG. El test de pieles falla con un degradado o un `filter`, porque RmlUi avisa al dibujarlos.
+dentro del PNG. Los dos simples, `horizontal-gradient` y `vertical-gradient` (de un color a otro), sí se dibujan. El test de pieles falla con un degradado o un `filter`, porque RmlUi avisa al dibujarlos.
 `box-shadow` y `transform` se ignoran sin aviso.
+
+**Un texto que corre** (la marquesina) avanza con la letra del juego, que mide distinto que la tuya. Por eso el modelo
+`slides` te da `run`: cuánto del camino hizo el aviso, de 0 (está por entrar por la derecha) a 100 (ya salió por la
+izquierda). Con dos porcentajes, tu texto entra y sale junto con el del juego, mida lo que mida:
+
+```xml
+<div class="camino"> <!-- clip: always -->
+    <div class="corre" data-style-left="(100 - queue.run) + '%'"> <!-- absolute, width: 6000dp -->
+        <div class="ancho"> <!-- absolute, sin width -->
+            <div class="texto" data-style-left="(0 - queue.run) + '%'">{{queue.notice}}</div> <!-- relative -->
+        </div>
+    </div>
+</div>
+```
+
+Mové siempre con `left` o `top`: RmlUi no vuelve a acomodar ni a dibujar las letras. Por eso mismo el camino corta con
+`clip: always`: `overflow: hidden` corta solo lo que sobraba la última vez que acomodó. El ejemplo completo está en
+`marquesina.rml` y `marquesina.rcss` de `ejemplo`.
+
+**Muchas cosas chicas que se mueven** (los nombres sobre las cabezas): `<body mu-merge="true">` junta lo que dibuja el
+archivo en pocas órdenes. Se ve igual y cuesta menos. En una ventana quieta no hace falta. Con otro valor, o sin él, no
+junta nada.
+
+**Una `transition` en una lista** (`data-for`): cuando un renglón se va, RmlUi no mueve los elementos, les cambia el
+dato, y cada uno queda con el renglón de al lado. Si el color dice qué es el renglón, no le pongas `transition`:
+empezaría por el color del otro. Animá otra cosa, como la `opacity` de una luz.
+
+**Lo que se dice sobre una cabeza** puede quedar más allá del borde de la pantalla: el juego frena cada caja recién al
+dibujarla. Para que tu globo quede entero adentro y arriba de la barra, leé `heldLeft` y `heldTop` en lugar de `left` y
+`top`: ya dejan lugar para una placa hasta 24 píxeles más ancha que la caja del juego de cada lado. `held` dice que el
+globo no está sobre su dueño, por si tiene punta.
+
+**Cada campo que leés de algo que se mueve cuesta en cada cuadro**, una vez por cabeza. Dejá las cuentas en el juego y
+leé el resultado: con cuarenta personajes hablando, una docena de campos por globo es medio milisegundo más que tres.
 
 **Los elementos de season1** repiten las cuentas del original. En una piel nueva usalos solo para sacar una celda de un
 atlas (una imagen con muchos íconos en grilla), del juego o tuyo: el ejemplo dibuja así sus íconos de habilidades.
@@ -266,6 +304,7 @@ atlas (una imagen con muchos íconos en grilla), del juego o tuyo: el ejemplo di
 | `mu-text` | un texto con la letra del juego | `text`, `font`, `text-color`, `background`, `align`, `box`, `tint`, `mode`, `canvas` |
 | `mu-number` | un número con los dígitos del juego | `value`, `size`, `src`, `tint`, `mode`, `canvas` |
 | `mu-labels` | muchos textos con un solo elemento (los nombres del piso); un hijo con `kind` da los colores de ese tipo | `labels`, `mode`, `cache`, `text-color`, `background`, `canvas` |
+| `mu-names` | los textos de un `mu-labels` con la letra de tu piel, cada uno en su placa; un hijo con `kind` da el `color`, el `background-color` y la letra de ese tipo | `labels`, `letters` (la letra, en partes del renglón), `fade` (cuánto se desvanece la placa a los lados), `align`, `canvas` |
 | `mu-glyphs` | muchos pedazos de un mismo atlas de una vez: los números de daño | `glyphs` (te lo da el modelo), `rect`, `miss-rect`, `src`, `mode` |
 | `mu-help` | el cartel de ayuda del original | `text`, `mode`, `canvas` |
 | `mu-edit` | un renglón donde el jugador escribe, con el cursor y la selección, con la letra del juego | los que te da el modelo (los `…Text`, `…CaretRow` y demás de `contracts.md`), `text-color`, `background` |

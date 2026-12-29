@@ -1,0 +1,124 @@
+/*
+ * The example skin's messages: mensajes.rml, the rows at the screen's left top, and avisos-centro.rml, the centred
+ * notices. One dp is a reference unit. The game gives each row and each notice its top, 13 apart, and keeps the right
+ * click on a row over the width it measured from the left edge: a row's text starts 7 from that edge. The documents take
+ * no input. The PNGs hold 4 pixels a dp, and a white one takes its color from here (image-color).
+ */
+@font-face {
+    font-family: "BarraEjemplo";
+    src: "letra.ttf";
+    font-weight: normal;
+}
+@font-face {
+    font-family: "BarraEjemplo";
+    src: "letra-negrita.ttf";
+    font-weight: bold;
+}
+
+/* What fades keeps its size: only the middle grows with the text. */
+@spritesheet mensaje-placa { src: mensaje-placa.png; resolution: 4x; placa: 0px 0px 160px 48px; placa-medio: 8px 8px 32px 32px; }
+@spritesheet aviso-placa { src: aviso-placa.png; resolution: 4x; aviso: 0px 0px 496px 68px; aviso-medio: 224px 24px 48px 20px; }
+
+body {
+    width: 640dp;
+    height: 480dp;
+    pointer-events: none;
+    font-family: BarraEjemplo;
+    font-weight: normal;
+    font-size: 7.8dp;
+    color: #ece6d6;
+}
+
+/* On the small screens the letters would be of 7 and 9 pixels: they are made larger, as much as the longest line of the
+   log in its window bears. */
+@media (max-resolution: 1.3x) { body { font-size: 8dp; } }
+@media (max-resolution: 1.1x) { body { font-size: 9dp; } }
+
+div, img {
+    position: absolute;
+    display: block;
+}
+
+/* As wide as the widest screen, so that a long row is one line and none is cut. */
+.renglones { left: 0dp; top: 0dp; width: 1200dp; }
+
+/* A row: its plate, the light and the mark of its kind, and its text. */
+.mensaje {
+    left: 0dp;
+    height: 13dp;
+    padding: 0dp 27dp 0dp 7dp;
+    decorator: ninepatch(placa, placa-medio) padding-box;
+    image-color: #0c0d0f;
+}
+.mensaje-texto {
+    position: relative;
+    display: inline-block;
+    height: 13dp;
+    line-height: 13dp;
+    white-space: pre;
+    font-effect: shadow(0dp 0.6dp #000000d0);
+}
+.mensaje-luz { left: 0dp; top: 0dp; width: 48dp; height: 13dp; opacity: 0.34; }
+.mensaje-marca { left: 0dp; top: 1.5dp; width: 2dp; height: 10dp; }
+
+[kind="sistema"] .mensaje-marca { background-color: #7c94dc; }
+[kind="sistema"] .mensaje-luz { image-color: #7c94dc; }
+[kind="error"] .mensaje-marca { background-color: #f0624f; }
+[kind="error"] .mensaje-luz { image-color: #f0624f; }
+[kind="error"] .mensaje-texto { color: #ffb3a6; }
+[kind="susurro"] .mensaje-marca { background-color: #f2bc4b; }
+[kind="susurro"] .mensaje-luz { image-color: #f2bc4b; }
+[kind="susurro"] .mensaje-texto { color: #f8dc95; }
+[kind="grupo"] .mensaje-marca { background-color: #3fc3cd; }
+[kind="grupo"] .mensaje-luz { image-color: #3fc3cd; }
+[kind="grupo"] .mensaje-texto { color: #a9e6ea; }
+[kind="gremio"] .mensaje-marca { background-color: #63b86c; }
+[kind="gremio"] .mensaje-luz { image-color: #63b86c; }
+[kind="gremio"] .mensaje-texto { color: #b4e3b0; }
+[kind="heredado"] .mensaje-marca, [kind="aviso-gremio"] .mensaje-marca { background-color: #c3e86a; }
+[kind="heredado"] .mensaje-luz, [kind="aviso-gremio"] .mensaje-luz { image-color: #c3e86a; }
+[kind="charla"] .mensaje-marca { background-color: #a9a291; }
+[kind="charla"] .mensaje-luz { opacity: 0; }
+[kind="filtro"] .mensaje-marca { background-color: #d9b062; }
+.mensaje-quien { font-weight: bold; }
+
+/* The row under the mouse. The game swaps it in three draws of six: it lights at once and goes out slowly. */
+.mensaje-elegido {
+    left: 0dp;
+    top: 0dp;
+    width: 100%;
+    height: 13dp;
+    opacity: 0;
+    decorator: ninepatch(placa, placa-medio);
+    image-color: #7d6330;
+    transition: opacity 0.4s;
+}
+.elegida .mensaje-elegido { opacity: 1; transition: opacity 0.06s; }
+.elegida .mensaje-texto { color: #fff6dd; }
+
+/* The centred notices share one plate, as wide as the widest. The highlighted ones are steady and the others breathe
+   between two strengths of the gold: it is the strength that changes slowly, since a notice that moves up a row takes
+   the element of the one that was there and would start in its color. */
+.avisos { left: 0dp; width: 640dp; text-align: center; }
+.avisos-placa {
+    position: static;
+    display: inline-block;
+    margin-top: -2dp;
+    padding: 2dp 60dp 2dp 60dp;
+    decorator: ninepatch(aviso, aviso-medio) padding-box;
+}
+.avisos-lista { position: static; }
+.aviso {
+    position: relative;
+    display: block;
+    height: 13dp;
+    line-height: 13dp;
+    font-size: 8.4dp;
+    font-weight: bold;
+    white-space: pre;
+    text-align: center;
+    font-effect: shadow(0dp 0.6dp #000000d0);
+}
+.aviso[kind="resaltado"] { color: #fff6dd; }
+.aviso[kind="encendido"], .aviso[kind="apagado"] { color: #f0d38a; transition: opacity 0.18s; }
+.aviso[kind="apagado"] { opacity: 0.66; }

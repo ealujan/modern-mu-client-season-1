@@ -8,7 +8,7 @@
 #include "Chat/ChatRuntime.h"
 #include "Chat/GameMessages.h"
 #include "Core/PixelSize.h"
-#include "Events/Crywolf/CrywolfInterfaceDrawing.h"
+#include "Events/Crywolf/CrywolfFill.h"
 #include "Hud/BarView.h"
 #include "Hud/GameHud.h"
 #include "Hud/ModuleStates.h"
@@ -1107,7 +1107,7 @@ BatchHandOff TheCrywolfLeaves(const ChatState& state, Core::PixelSize screen, co
     state.setUp(scene.world);
     scene.sprites = before;
     Ui::GameHudContext context = scene.Context();
-    const auto drawn = Events::Crywolf::DrawTheCrywolfInterface(context);
+    const auto drawn = Events::Crywolf::DrawTheCrywolfInterface(context, scene.world.States().events);
     EXPECT_TRUE(drawn.HasValue()) << (drawn.HasValue() ? "" : drawn.Error());
     return HandOffOf(scene.sprites);
 }

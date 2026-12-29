@@ -1,0 +1,54 @@
+<rml>
+<head>
+    <link type="text/rcss" href="entrenador.rcss"/>
+    <link type="text/rcss" href="celdas.rcss"/>
+</head>
+<body data-model="trainerBox">
+<!-- 18. 0x44d680, the box, from the window's corner. -->
+<div id="box-window" mu-zone="window">
+    <mu-img id="back-top" src="Data/Interface/Item_Back01.jpg" mode="alpha" uv="0 0 0.7421875 1"/>
+    <mu-img id="back-bottom" src="Data/Interface/Item_Back02.jpg" mode="alpha" uv="0 0 0.7421875 0.69140625"/>
+    <!-- 0x5e3660: the 8 x 4 boxes, each in its kind. -->
+    <div id="grid">
+        <div data-for="item : cells" class="cell">
+            <mu-img data-if="item.filled" src="Data/Interface/InventoryBox2.jpg" mode="alpha" uv="0 0 0.625 0.6666667"
+                    data-attr-mark="item.mark"/>
+            <mu-img data-if="!item.filled" src="Data/Interface/Item_box.jpg" mode="alpha" uv="0 0 1 1"
+                    data-attr-mark="item.mark"/>
+        </div>
+    </div>
+    <mu-img id="bar-top" class="bar" src="Data/Interface/Trading_line.jpg" mode="alpha" uv="0 0 0.7421875 0.625"/>
+    <mu-img id="bar-bottom" class="bar" src="Data/Interface/Trading_line.jpg" mode="alpha" uv="0 0 0.7421875 0.625"/>
+    <!-- 0x44d76d..0x44d834: the mix button, pressed with the left button down over it, and its help. -->
+    <div id="mix">
+        <mu-img class="art" src="Data/Interface/mix_button1.jpg" mode="alpha" uv="0 0 0.6875 1"/>
+        <mu-img class="art" data-if="mixPressed" src="Data/Interface/mix_button2.jpg" mode="alpha" uv="0 0 0.6875 1"/>
+        <mu-help class="help" data-if="mixHelpShown" mode="alpha" data-attr-text="mixHelpText"/>
+        <div id="mix-zone" mu-zone="mix"></div>
+    </div>
+    <!-- 0x44d899..0x44daf4: the title and the tax, both centered in 120, the mix's name, chance, price and warnings. -->
+    <mu-text id="box-title" font="bold" text-color="ffdcdcdc" background="00000000" box="120" mode="alpha"
+             data-attr-text="title"/>
+    <mu-text id="tax" font="bold" text-color="ffdcdcdc" background="00000000" box="120" mode="alpha"
+             data-attr-text="tax"/>
+    <mu-text id="mix-name" font="bold" background="00000000" align="center" mode="alpha" data-attr-text="name"
+             data-attr-text-color="nameKind == 'mezcla' ? 'ff19ccff' : 'ff3030ff'"/>
+    <mu-text id="rate" class="line" font="bold" text-color="ffdcdcdc" background="00000000" align="center" mode="alpha"
+             data-attr-text="rate"/>
+    <mu-text id="price" class="line" font="bold" text-color="ffdcdcdc" background="00000000" align="center" mode="alpha"
+             data-attr-text="price"/>
+    <mu-text id="jewel" class="line" font="bold" text-color="ffdcdcdc" background="00000000" align="center" mode="alpha"
+             data-attr-text="jewel"/>
+    <mu-text id="jewel-second" class="line" font="bold" text-color="ffdcdcdc" background="00000000" align="center"
+             mode="alpha" data-attr-text="jewelSecond"/>
+    <!-- 0x44db2b..0x44dba1: the cross and its help. -->
+    <div id="box-close">
+        <mu-img class="art" src="Data/Interface/exit_01.jpg" mode="alpha" uv="0 0 0.75 0.75"/>
+        <mu-help class="help" data-if="closeHelpShown" mode="alpha" data-attr-text="closeHelpText"/>
+        <div id="box-close-zone" mu-zone="close"></div>
+    </div>
+    <!-- Where the game picks and drops; each button holds its own zone. -->
+    <div id="grid-zone" mu-zone="grid"></div>
+</div>
+</body>
+</rml>

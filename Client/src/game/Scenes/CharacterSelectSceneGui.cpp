@@ -1,3 +1,4 @@
+#include "Ui/Widget.h"
 #include "Scenes/CharacterSelectScene.h"
 
 #include "Core/PixelSize.h"
@@ -18,7 +19,6 @@
 #include "Render/ScreenLayout.h"
 #include "Render/SpriteBatch.h"
 #include "Render/SpriteVertex.h"
-#include "Ui/Widget.h"
 #include "Ui/WindowZones.h"
 #include "Gui/MessageWindows.h"
 
@@ -51,24 +51,12 @@ void DrawDocument(Render::Frame::SceneCanvas& canvas, Window& window, const View
     canvas.flushGui();
 }
 
-// The base of 0x669c70(W, H, -1, 0).
-constexpr float BaseAlpha = 128.0f / 255.0f;
-
 // What the ported windows left in the batch for the next ported piece (handoff.txt): the blend with its alpha test and
 // the white.
 void LeaveTheBatchAs(Render::SpriteBatch& sprites, Render::BlendMode blend)
 {
     sprites.SetBlend(blend);
     sprites.SetColor(Render::Color{});
-}
-
-// The base's: the normal blend and the black of alpha 0x80 with the texture off, as the ported base left them (Q-C75).
-// The image goes into the batch and out again: the document drew it.
-void LeaveTheBatchAsTheBaseDid(Render::SpriteBatch& sprites)
-{
-    sprites.SetBlend(Render::BlendMode::Alpha);
-    Ui::DarkenTheWholeScreen(sprites, BaseAlpha);
-    sprites.Restart();
 }
 } // namespace
 
@@ -209,7 +197,6 @@ void CharacterSelectScene::DrawTheCreateWindow(Render::Frame::SceneCanvas& canva
         return;
     }
     DrawDocument(canvas, *m_documents->createBase, FrontEnd::CreateBaseView{}, windows);
-    LeaveTheBatchAsTheBaseDid(canvas.sprites);
     // The window is filled and shown before the preview, which reads this frame's `vista`; it is drawn after it, so
     // that the order stays base, 3D, window. The name is measured on the windows' canvas, as the ported window did.
     FrontEnd::CreateView view;

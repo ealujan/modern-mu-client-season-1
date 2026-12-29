@@ -1,0 +1,22 @@
+<rml>
+<head>
+    <link type="text/rcss" href="etiquetas.rcss"/>
+</head>
+<!-- One <mu-names> draws all the floor's names, and its children say each kind's colors. The monster's is a list of one,
+     10 units under the screen's top edge. -->
+<body data-model="worldLabels" mu-merge="true">
+<mu-names class="monstruo" data-if="monsterShown" canvas="hud-top" align="center" letters="0.76" fade="1.6"
+          data-attr-labels="'monstruo&#9;' + monsterFont + '&#9;' + monsterCenter + '&#9;10&#9;' + monsterText"/>
+<mu-names class="piso" letters="0.76" fade="0.8" data-attr-labels="floorNames">
+    <span kind="blanco"/>
+    <span kind="dorado"/>
+    <span kind="arcangel"/>
+    <span kind="excelente"/>
+    <span kind="nivel-0"/>
+    <span kind="nivel-bajo"/>
+    <span kind="nivel-medio"/>
+    <span kind="nivel-alto"/>
+    <span kind="conjunto"/>
+</mu-names>
+</body>
+</rml>
