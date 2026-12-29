@@ -1,0 +1,58 @@
+/*
+ * The example skin's duel: duelo-marcador.rml, the score, whose elements hang from the screen's top, and duelo.rml, the
+ * request, over objetos.rcss, on the Hud canvas. One dp is a reference unit. The documents take no input.
+ */
+@font-face {
+    font-family: "BarraEjemplo";
+    src: "letra.ttf";
+    font-weight: normal;
+}
+@font-face {
+    font-family: "BarraEjemplo";
+    src: "letra-negrita.ttf";
+    font-weight: bold;
+}
+
+body {
+    width: 640dp;
+    height: 480dp;
+    pointer-events: none;
+    font-family: BarraEjemplo;
+    font-weight: normal;
+    color: #ece6d6;
+}
+
+div, img, mu-img, mu-names {
+    position: absolute;
+    display: block;
+}
+p { display: block; word-break: break-word; }
+
+/* The score, from its middle, on the plate of the centred notices, whose sides go to nothing: 224 wide for two names of
+   ten wide letters. */
+#marcador { top: 0dp; }
+.placa { top: 4dp; height: 17dp; }
+.placa.izquierda { left: -112dp; width: 56dp; }
+.placa.medio { left: -56dp; width: 112dp; }
+.placa.derecha { left: 56dp; width: 56dp; }
+.nombres, .puntos { left: 0dp; top: 0dp; }
+[kind="heroe"] { color: #f0d38a; }
+[kind="rival"] { color: #f07a62; }
+[kind="division"] { color: #7f7869; }
+
+/* The request, where the original's is. */
+#pedido, #pedido-zona { left: 205dp; top: 110dp; width: 230dp; height: 122dp; }
+.caja-panel { left: -10dp; top: -10dp; right: -10dp; bottom: -10dp; decorator: ninepatch(ventana, ventana-medio); }
+.caja-borde { left: 0dp; top: 0dp; right: 0dp; bottom: 0dp; decorator: ninepatch(borde, borde-medio); image-color: #d9b062; }
+#quien { left: 12dp; top: 7dp; width: 206dp; height: 16dp; line-height: 16dp; font-size: 10dp; font-weight: bold; text-align: center; color: #f0d38a; }
+#pedido-raya { left: 8dp; top: 26dp; width: 214dp; height: 1dp; image-color: #d9b062; }
+#pregunta { left: 14dp; top: 30dp; width: 202dp; height: 56dp; }
+#pregunta div { position: static; width: 100%; }
+#pregunta p { text-align: center; font-size: 7.6dp; line-height: 10.4dp; }
+#pregunta .segunda { margin-top: 3dp; color: #cfc7b2; }
+#pedido .boton { top: 91dp; }
+#pedido .boton.si { left: 27dp; }
+#pedido .boton.no { left: 119dp; }
+.zona-boton { top: 201dp; width: 84dp; height: 20dp; }
+.zona-boton.si { left: 232dp; }
+.zona-boton.no { left: 324dp; }

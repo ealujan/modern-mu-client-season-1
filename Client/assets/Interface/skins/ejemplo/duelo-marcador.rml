@@ -1,0 +1,23 @@
+<rml>
+<head>
+    <link type="text/rcss" href="duelo.rcss"/>
+</head>
+<body data-model="duel">
+<!-- A duel's score, in the middle of the screen's top: each name beside its points, the hero's side in gold. It hangs
+     from the top, which only season1's elements can ask for (canvas="hud-top"): a <mu-names> draws the names and the
+     points in the skin's letters, each centred on its place. -->
+<div id="marcador" data-if="scoreShown" data-style-left="scoreCenter + 'dp'">
+    <mu-img class="placa izquierda" canvas="hud-top" src="aviso-placa.png" uv="0 0 0.4516129 1"/>
+    <mu-img class="placa medio" canvas="hud-top" src="aviso-placa.png" uv="0.4516129 0 0.0967742 1"/>
+    <mu-img class="placa derecha" canvas="hud-top" src="aviso-placa.png" uv="0.5483871 0 0.4516129 1"/>
+    <mu-names class="nombres" canvas="hud-top" align="center" letters="0.82"
+              data-attr-labels="'heroe&#9;bold&#9;-58&#9;9&#9;' + heroName + '&#10;rival&#9;bold&#9;58&#9;9&#9;' + rivalName">
+        <span kind="heroe"/><span kind="rival"/>
+    </mu-names>
+    <mu-names class="puntos" canvas="hud-top" align="center" letters="1"
+              data-attr-labels="'heroe&#9;bigbold&#9;-10&#9;8&#9;' + heroPoints + '&#10;rival&#9;bigbold&#9;10&#9;8&#9;' + rivalPoints + '&#10;division&#9;bold&#9;0&#9;7.5&#9;:'">
+        <span kind="heroe"/><span kind="rival"/><span kind="division"/>
+    </mu-names>
+</div>
+</body>
+</rml>
