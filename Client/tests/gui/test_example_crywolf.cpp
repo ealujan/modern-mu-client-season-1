@@ -2,10 +2,12 @@
 #include "Data/Textures/Texture.h"
 #include "Events/Crywolf/CrywolfFill.h"
 #include "Events/Crywolf/CrywolfView.h"
+#include "Gui/SkinFiles.h"
 #include "Ui/Widget.h"
 #include "gui/support/ExampleArt.h"
 #include "gui/support/ExampleSkin.h"
 #include "gui/support/ExampleWindow.h"
+#include "gui/support/SkinWindows.h"
 #include "support/CrywolfRig.h"
 #include "support/GuiParity.h"
 #include "support/ScopedInterfaceScale.h"
@@ -17,6 +19,7 @@
 #include <algorithm>
 #include <array>
 #include <cstddef>
+#include <cstdint>
 #include <format>
 #include <optional>
 #include <string>
@@ -222,6 +225,49 @@ TEST_F(ExampleCrywolfTest, TheTextsAreWhole)
             }
             Tests::ExpectNoWarning(rig.documents.sink);
         }
+    }
+}
+
+// The example's files with a crywolf.rml that only has a mark, as far to the right as the rank's letter says.
+class RankLetterFiles final : public Gui::ISkinFiles
+{
+public:
+    [[nodiscard]] std::optional<std::string> Read(std::string_view path) const override
+    {
+        constexpr std::string_view Mark = R"(<rml><head><style>
+body { width: 640dp; height: 480dp; pointer-events: none; }
+div { position: absolute; top: 0dp; width: 8dp; height: 8dp; background-color: #ff0000; }
+</style></head><body data-model="crywolf"><div data-style-left="(rankLetter == 'D' ? 10 : (rankLetter == 'C' ? 20 :
+(rankLetter == 'B' ? 30 : (rankLetter == 'A' ? 40 : (rankLetter == 'S' ? 50 : 0))))) + 'dp'"></div></body></rml>)";
+        return path.ends_with("/crywolf.rml") ? std::string(Mark) : m_files.Read(path);
+    }
+    [[nodiscard]] std::optional<std::int64_t> Stamp(std::string_view path) const override
+    {
+        return m_files.Stamp(path);
+    }
+    [[nodiscard]] bool HasFolder(std::string_view path) const override
+    {
+        return m_files.HasFolder(path);
+    }
+
+private:
+    Gui::FolderSkinFiles m_files{InterfaceRoot()};
+};
+
+// The pictures of the ranks (0x6d2 to 0x6d6) are D, C, B, A and S, the best.
+TEST_F(ExampleCrywolfTest, TheRanksLetterIsItsPictures)
+{
+    const RankLetterFiles files;
+    CrywolfRig rig(FullHd, &files, std::string(Example));
+    constexpr std::array<int, 7> Lefts{0, 10, 20, 30, 40, 50, 0};
+    for (std::size_t at = 0; at < Lefts.size(); ++at)
+    {
+        CrywolfView view = TheNotice(true);
+        view.rank = static_cast<int>(at) - 1;
+        SCOPED_TRACE(view.rank);
+        const DrawnWindow drawn = Draw(rig, view);
+        ASSERT_EQ(drawn.flats.size(), 1u);
+        EXPECT_NEAR(drawn.flats[0].box.left, static_cast<float>(Lefts[at]), 1.0f);
     }
 }
 
