@@ -85,8 +85,7 @@ public:
     ~GameScene() override;
 
     // Without `context.world` or `context.cloth`, the error: the wait lives in the first and its closes spend the
-    // second's rand(). It uploads the cursors and the windows (WindowTextureSet) and the HUD sands (SandTextureSet); a
-    // missing one, the error.
+    // second's rand(). It uploads the cursors and the windows (WindowTextureSet); a missing one, the error.
     Core::Expected<void, std::string> Enter() override;
     // 0x636290 and the cloth. After the wait it runs the characters (0x508f00) and stops with an error at the first
     // stage MuRet does not have; there the scene stays in Failure. After a cut, nothing.

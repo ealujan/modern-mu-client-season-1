@@ -8,7 +8,6 @@
 #include "Math/X87.h"
 #include "Models/LogicalAccess.h"
 #include "Render/PackedColor.h"
-#include "Render/SpriteBatch.h"
 #include "Render/Text/TextStyle.h"
 #include "Render/TextureSlot.h"
 #include "Kernel/ActorState.h"
@@ -16,7 +15,7 @@
 #include "Ui/GameWindowDrawing.h"
 #include "Kernel/IGuildMarks.h"
 #include "Guild/GuildState.h"
-#include "Render/Frame/ITextDrawer.h"
+#include "Render/Text/IGlyphRasterizer.h"
 #include "Kernel/OwnCharacterRecord.h"
 #include "Kernel/WorldState.h"
 #include "Ui/GameText.h"
@@ -257,9 +256,9 @@ Core::Expected<GuildUnionRowView, std::string> FillTheUnionRow(Ui::GameHudContex
     shown.name = Core::DecodeWindows1252(Kernel::GuildTextOf(element.name));
     // 0x46e1bd: 0x465950 in mode 4 (0x467146): x = _ftol(x − cx / rx), and the text from there.
     const std::string number = Crt::Sprintf("%d", static_cast<std::int32_t>(element.byte0));
-    const auto measured = static_cast<double>(context.text.Measure(context.hud.dcFont, number).width);
-    shown.numberLeft = Truncate(static_cast<double>(left + UnionNumberRight) -
-                                measured / Ui::OldDraw::RatioX(context.sprites.Screen()));
+    const auto measured = static_cast<double>(context.measure.Measure(context.hud.dcFont, number).width);
+    shown.numberLeft =
+        Truncate(static_cast<double>(left + UnionNumberRight) - measured / Ui::OldDraw::RatioX(context.canvas.area));
     shown.number = number;
     return shown;
 }

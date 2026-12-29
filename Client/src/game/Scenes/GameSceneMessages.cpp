@@ -5,7 +5,6 @@
 #include "Gui/MessageWindows.h"
 #include "Render/CanvasTransform.h"
 #include "Render/Frame/SceneCanvas.h"
-#include "Render/SpriteBatch.h"
 #include "Scenes/GameFrame.h"
 #include "Scenes/GameStages.h"
 #include "Ui/MessageViews.h"
@@ -22,10 +21,9 @@ ScopedMessagePorts::ScopedMessagePorts(Chat::ChatRuntime& chat, GameGui::Message
 {
     if (windows == nullptr)
         return;
-    m_chat.messagePorts.show = [windows, &canvas](Ui::MessageLayer layer, const Ui::MessagesView& view)
+    m_chat.messagePorts.show =
+        [windows, &canvas](Ui::MessageLayer layer, const Ui::MessagesView& view, const Render::CanvasTransform& on)
     {
-        // The canvas the draw set for the layer (ADR 0031).
-        const Render::CanvasTransform on = canvas.sprites.ActiveCanvas();
         windows->Show(layer, view, on);
         canvas.flushSprites();
         windows->Draw(layer, on, canvas.gui);

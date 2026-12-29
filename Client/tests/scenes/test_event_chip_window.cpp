@@ -164,10 +164,9 @@ protected:
                                .cellXDepth = hero.cellXAccesses,
                                .cellYDepth = hero.cellYAccesses,
                                .hud = runtime.hud,
-                               .crywolfSandOverlay = runtime.crywolf.sandOverlay,
                                .sound = sound,
-                               .sprites = sprites,
-                               .text = text,
+                               .canvas = sprites.ActiveCanvas(),
+                               .measure = text,
                                .texts = &texts,
                                .worldClock = worldClock,
                                .mouse = mouse};

@@ -8,8 +8,6 @@
 #include "Render/ScreenLayout.h"
 #include "Render/PackedColor.h"
 #include "Render/ReferenceScreen.h"
-#include "Render/SpriteBatch.h"
-#include "Render/SpriteVertex.h"
 #include "Render/Text/FontSet.h"
 #include "Render/Text/IGlyphRasterizer.h"
 #include "Render/Text/TextStyle.h"
@@ -17,7 +15,6 @@
 #include "Kernel/GuildDirectory.h"
 #include "Chat/ChatBubbles.h"
 #include "Kernel/GameProjection.h"
-#include "Render/Frame/ITextDrawer.h"
 #include "Kernel/ShopTitles.h"
 #include "Kernel/GameContext.h"
 #include "Kernel/WorldState.h"
@@ -177,7 +174,7 @@ Core::Expected<void, std::string> FillTheShopHeader(ChatBubbleDrawContext& conte
     // 0x556417..0x556544: the text 1104 as 0x553e50's prefix, of its width, and the title to its right.
     view.shop = BubbleShopView{.top = box.y,
                                .header = Utf8(header.Value()),
-                               .headerWidth = context.text.Measure(FontKind::Bold, header.Value()).width,
+                               .headerWidth = context.measure.Measure(FontKind::Bold, header.Value()).width,
                                .title = Utf8(CString(bubble.shopTitle)),
                                .rows = box.rows,
                                .headerKind = Kernel::ShopSignKindOf(pk, Kernel::SignHeaderKind),
@@ -239,7 +236,7 @@ void FillTheBubbleRows(ChatBubbleDrawContext& context, const ChatBubble& bubble,
     {
         if (labeled->empty())
             continue;
-        line(*labeled, name, relation, context.text.Measure(FontKind::Normal, *labeled).width, view.hovered);
+        line(*labeled, name, relation, context.measure.Measure(FontKind::Normal, *labeled).width, view.hovered);
         box.y = Add(box.y, box.rows);
     }
     // 0x55699a..0x5569e9
@@ -289,7 +286,7 @@ Core::Expected<void, std::string> FillTheBubble(ChatBubbleDrawContext& context, 
     context.boxWidth = bubble.width;
     context.boxHeight = bubble.height;
     context.clampBoxes = 1;
-    const Core::PixelSize screen = context.sprites.Screen();
+    const Core::PixelSize screen = context.canvas.area;
     // 0x5562dc..0x55631f: to pixels, with IMUL and the signed division by 640 and by 480.
     box.x = Render::SignedPixelsFromReferenceX(bubble.x, screen);
     box.y = Render::SignedPixelsFromReferenceY(bubble.y, screen);
@@ -337,7 +334,8 @@ Core::Expected<void, std::string> PlaceTheBubbles(ChatBubbleDrawContext& context
         const auto projected = Kernel::ProjectGamePoint(*context.projection, above);
         if (!projected.HasValue())
             return Core::Unexpected(projected.Error());
-        if (auto measured = MeasureTheChatBubble(bubble, context.text, fontStep, context.texts); !measured.HasValue())
+        if (auto measured = MeasureTheChatBubble(bubble, context.measure, fontStep, context.texts);
+            !measured.HasValue())
             return measured;
         // 0x5a90d2..0x5a90f8: half the width in 640 × 480, with IDIV and the half truncated toward 0.
         bubble.x = Subtract(projected.Value().x, Render::SignedReferenceFromPixelsX(bubble.width, screen) / 2);
@@ -439,8 +437,8 @@ Core::Expected<void, std::string> MeasureTheChatBubble(ChatBubble& bubble, const
 
 Core::Expected<void, std::string> FillTheChatBubbles(ChatBubbleDrawContext& context, BubblesView& view)
 {
-    const Core::PixelSize screen = context.sprites.Screen();
-    const int fontStep = Render::Text::FontStepFor(Render::ScreenLayout::For(context.sprites.PixelScreen()));
+    const Core::PixelSize screen = context.canvas.area;
+    const int fontStep = Render::Text::FontStepFor(Render::ScreenLayout::For(context.canvas.screen));
     ChatBubbleTable& bubbles = context.chat.bubbles;
 
     // 0x5a9056..0x5a9065: SelectObject with the normal font.
@@ -466,14 +464,5 @@ Core::Expected<void, std::string> FillTheChatBubbles(ChatBubbleDrawContext& cont
             return filled;
     }
     return {};
-}
-
-void LeaveTheBubblesBatch(const BubblesView& view, Render::SpriteBatch& sprites)
-{
-    if (view.bubbles.empty())
-        return;
-    // 0x55627a..0x556291: 0x620a00(1) and glColor3f(1, 1, 1) before each bubble, whose boxes change neither.
-    sprites.SetBlend(Render::BlendMode::Alpha);
-    sprites.SetColor(Render::Color{});
 }
 } // namespace Client::Chat

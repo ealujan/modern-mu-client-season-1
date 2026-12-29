@@ -202,10 +202,9 @@ protected:
                                .cellXDepth = hero.cellXAccesses,
                                .cellYDepth = hero.cellYAccesses,
                                .hud = runtime.hud,
-                               .crywolfSandOverlay = runtime.crywolf.sandOverlay,
                                .sound = m_sound,
-                               .sprites = m_sprites,
-                               .text = m_text,
+                               .canvas = m_sprites.ActiveCanvas(),
+                               .measure = m_text,
                                .texts = &m_texts,
                                .mouse = {m_mouseX, m_mouseY},
                                .guildMarks = withMarks ? &m_marks : nullptr};
@@ -581,10 +580,9 @@ TEST_P(SecondGuildWindowTest, WithoutTheMarksOrTheTextsTheDrawIsCut)
                            .cellXDepth = Hero().cellXAccesses,
                            .cellYDepth = Hero().cellYAccesses,
                            .hud = m_world->Hud(),
-                           .crywolfSandOverlay = m_world->Crywolf().sandOverlay,
                            .sound = m_sound,
-                           .sprites = m_sprites,
-                           .text = m_text};
+                           .canvas = m_sprites.ActiveCanvas(),
+                           .measure = m_text};
     EXPECT_FALSE(Client::Guild::DrawTheSecondGuildWindow(context, m_world->States().guild).HasValue());
 }
 

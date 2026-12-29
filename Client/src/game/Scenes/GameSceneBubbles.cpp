@@ -1,5 +1,6 @@
 #include "Scenes/SceneBubbles.h"
 
+#include "Ui/GameHudContext.h"
 #include "Chat/BubblesView.h"
 #include "Chat/ChatRuntime.h"
 #include "Core/Expected.h"
@@ -7,7 +8,6 @@
 #include "PersonalShop/ShopSignsView.h"
 #include "Render/CanvasTransform.h"
 #include "Render/Frame/SceneCanvas.h"
-#include "Render/SpriteBatch.h"
 #include "Scenes/GameFrame.h"
 #include "Scenes/GameStages.h"
 
@@ -30,22 +30,22 @@ void FlushWhatItDrew(Render::Frame::SceneCanvas& canvas)
 } // namespace
 
 ScopedHeadPorts::ScopedHeadPorts(Chat::ChatRuntime& chat, GameGui::BubbleWindows* windows,
-                                 Render::Frame::SceneCanvas& canvas)
+                                 Render::Frame::SceneCanvas& canvas, const Ui::GameHudContext& hud)
     : m_chat(chat)
 {
     if (windows == nullptr)
         return;
-    m_chat.bubblePorts.show = [windows, &canvas](const Chat::BubblesView& view)
+    m_chat.bubblePorts.show = [windows, &canvas, &hud](const Chat::BubblesView& view)
     {
-        const Render::CanvasTransform on = canvas.sprites.ActiveCanvas();
+        const Render::CanvasTransform on = hud.canvas;
         windows->ShowTheBubbles(view, on);
         windows->DrawTheBubbles(on, canvas.gui);
         FlushWhatItDrew(canvas);
     };
-    m_signs.show = [windows, &canvas](const PersonalShop::ShopSignsView& view)
+    m_signs.show = [windows, &canvas, &hud](const PersonalShop::ShopSignsView& view)
     {
-        const Render::CanvasTransform on = canvas.sprites.ActiveCanvas();
-        windows->ShowTheSigns(view, canvas.sprites.CurrentColor(), canvas.sprites.Blend(), on);
+        const Render::CanvasTransform on = hud.canvas;
+        windows->ShowTheSigns(view, on);
         windows->DrawTheSigns(on, canvas.gui);
         FlushWhatItDrew(canvas);
     };

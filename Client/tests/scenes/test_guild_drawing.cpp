@@ -19,6 +19,7 @@
 #include "Kernel/BattleScores.h"
 #include "Kernel/WorldState.h"
 #include "Ui/DialogView.h"
+#include "Ui/FramePaint.h"
 #include "Ui/PanelDialog.h"
 #include "Ui/PanelRegistry.h"
 #include "Audio/SoundId.h"
@@ -147,14 +148,16 @@ protected:
                                .cellXDepth = hero.cellXAccesses,
                                .cellYDepth = hero.cellYAccesses,
                                .hud = runtime.hud,
-                               .crywolfSandOverlay = runtime.crywolf.sandOverlay,
                                .sound = m_sound,
-                               .sprites = m_sprites,
-                               .text = m_text,
+                               .canvas = m_sprites.ActiveCanvas(),
+                               .paint = m_paint,
+                               .measure = m_text,
                                .guildMarks = withMarks ? &m_marks : nullptr};
         Client::Ui::PanelRegistry panels(*m_world, m_random);
-        return Client::Guild::DrawTheWarScore(context, panels, m_world->States().guild,
-                                              m_world->States().events.battleScores);
+        auto scored = Client::Guild::DrawTheWarScore(context, panels, m_world->States().guild,
+                                                     m_world->States().events.battleScores);
+        m_paint = context.paint;
+        return scored;
     }
 
     // Score() with a port that keeps the war score's view (what the score writes its document, without drawing it).
@@ -201,10 +204,9 @@ protected:
                                .cellXDepth = hero.cellXAccesses,
                                .cellYDepth = hero.cellYAccesses,
                                .hud = runtime.hud,
-                               .crywolfSandOverlay = runtime.crywolf.sandOverlay,
                                .sound = m_sound,
-                               .sprites = m_sprites,
-                               .text = m_text,
+                               .canvas = m_sprites.ActiveCanvas(),
+                               .measure = m_text,
                                .texts = withTexts ? &m_texts : nullptr,
                                .tickCount = tick};
         // The port that keeps what the panels' dialog's document shows.
@@ -221,6 +223,7 @@ protected:
     std::optional<Client::Ui::DialogView> m_panel;
     std::optional<Client::Audio::SoundId> m_sound{};
     SpriteBatch m_sprites;
+    Client::Ui::FramePaint m_paint{};
     Client::Tests::RecordingTextDrawer m_text;
     Client::Tests::FakeTextureStore m_store;
     GuildMarkTextures m_marks{m_store};
@@ -229,13 +232,13 @@ protected:
 // 0x5a7649..0x5a7672: without the war, or with the hero without a guild, only blending off and the text background.
 TEST_P(GuildDrawingTest, WithoutAWarOnlyTheStateChanges)
 {
-    m_sprites.SetBlend(BlendMode::Additive);
+    m_paint.blend = BlendMode::Additive;
     Hero().word1f2 = HeroGuild;
     ASSERT_TRUE(Score().HasValue());
     States().guild.warOn = 1;
     Hero().word1f2 = 0xffff;
     ASSERT_TRUE(Score().HasValue());
-    EXPECT_EQ(m_sprites.Blend(), BlendMode::Opaque);
+    EXPECT_EQ(m_paint.blend, BlendMode::Opaque);
     EXPECT_EQ(m_world->Hud().textColors.background, PackedColor{0x80000000u});
     EXPECT_EQ(m_store.loadCalls, 0);
     EXPECT_EQ(Draws(m_random), 0);
@@ -341,7 +344,6 @@ TEST_P(GuildDrawingTest, ThePanelDialogShowsItsBoxLinesAndButtons)
     EXPECT_EQ(PanelDialog().buttons[Client::Ui::PanelOkButton].label, "Dale");
     EXPECT_EQ(PanelDialog().buttons[Client::Ui::PanelConfirmButton].base.y, 143);
     EXPECT_TRUE(m_sprites.Vertices().empty());
-    EXPECT_EQ(m_sprites.Blend(), BlendMode::Opaque);
     EXPECT_EQ(Draws(m_random), 0);
 }
 

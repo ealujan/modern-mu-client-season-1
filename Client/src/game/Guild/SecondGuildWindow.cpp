@@ -9,7 +9,6 @@
 #include "Protocol/Guild/Guild.h"
 #include "Protocol/Outgoing.h"
 #include "Render/PackedColor.h"
-#include "Render/SpriteBatch.h"
 #include "Render/Text/FontSet.h"
 #include "Render/Text/TextStyle.h"
 #include "Render/TextureSlot.h"
@@ -39,6 +38,7 @@
 #include "Audio/SoundId.h"
 #include "Kernel/GuildDirectory.h"
 #include "Guild/GuildTexts.h"
+#include "Render/BlendMode.h"
 #include "Tables/TextIndex.h"
 
 #include <algorithm>
@@ -57,7 +57,6 @@ namespace
 {
 using Render::BlendMode;
 using Render::Text::FontKind;
-using Ui::WindowDrawing::DrawText;
 using Ui::WindowDrawing::SelectFont;
 
 // 0x656df0: the UI's mouse rectangle, 0xbe (+0x58) × 0x1b1, with mode 1.
@@ -763,10 +762,7 @@ Core::Expected<void, std::string> DrawTheSecondGuildWindow(Ui::GameHudContext& c
         return page;
     const GuildViews views{.create = &view};
     if (guild.ports != nullptr && guild.ports->show)
-    {
         guild.ports->show(GuildLayer::Create, views);
-        LeaveTheSecondGuildWindowBatch(context.sprites, view);
-    }
     return {};
 }
 } // namespace Client::Guild

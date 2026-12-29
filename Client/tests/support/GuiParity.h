@@ -18,8 +18,7 @@
 #include <vector>
 
 // What every family's parity test shares (interface step 6, S3): the vertices a ported drawing and a season1 document
-// give, compared bit for bit, the batch's hand-off to the next ported piece, and the recording of both as test data,
-// so the check outlives the ported drawing.
+// give, compared bit for bit, and their recording as test data, so the check outlives the ported drawing.
 namespace Client::Tests
 {
 // A drawn vertex: where it lands (x, then y up as the batch keeps it, as GL's pixels) and its UV as bits, its straight
@@ -69,46 +68,34 @@ void ExpectTheSameVerticesAsTheRecordedTexts(std::vector<DrawnVertex> drawn, con
 // Fails for each warning the sink took, with the first.
 void ExpectNoWarning(const RecordingSink& sink);
 
-// What the batch gives the next quad after a ported piece: its color, its blend, its alpha test and whether its texture
-// is on.
-struct BatchHandOff
+// The color and the blend that a recorded frame had set when a piece started: the few pieces that set neither
+// (Ui::FramePaint) must be given these.
+struct RecordedPaint
 {
     Render::Color color{};
     Render::BlendMode blend = Render::BlendMode::Alpha;
-    bool alphaTest = true;
-    bool texture = true;
-
-    friend bool operator==(const BatchHandOff&, const BatchHandOff&) = default;
 };
 
-void PrintTo(const BatchHandOff& handOff, std::ostream* out);
-
-// What the batch gives a quad drawn now, read from a probe quad on a copy of it.
-[[nodiscard]] BatchHandOff HandOffOf(const Render::SpriteBatch& batch);
-
-// A hand-off as a line of handoff.txt holds it: the color's four channels (the bits), the blend, the alpha test and
-// the texture switch.
-[[nodiscard]] std::string HandOffText(const BatchHandOff& handOff);
-
-// A ported piece recorded: its name (a state and a layer), the screen it was drawn on, its vertices as the documents
-// must give them and the hand-off it left.
+// A ported piece recorded: its name (a state and a layer), the screen it was drawn on, and its vertices as the
+// documents must give them or, in a handoff.txt, the paint it started with.
 struct RecordedCase
 {
     std::string name;
     Core::PixelSize screen{};
     std::vector<DrawnVertex> vertices{};
-    BatchHandOff handOff{};
+    std::optional<RecordedPaint> paint{};
 };
 
 // The recording, one record per line, every float as the eight hex digits of its bits: "layer" (the screen as
 // <width>x<height> and the name), "quad" (its GUI blend, its color's four channels, its four corners' x, y up, u and v
-// and its texture, "-" for none) and "leaves" (the hand-off: the color's four channels, the blend, the alpha test and
-// the texture switch). A line end of \r\n reads as \n, and a line that starts with # or is empty is skipped. Cases come
-// back in the order they were written; a quad is six vertices in the batch's fan order. A record the format does not
-// know, a quad before any layer, a token that is not eight hex digits and a short record each fail the test.
+// and its texture, "-" for none) and "leaves" (the paint: the color's four channels, the blend, and the alpha test and
+// the texture switch that nothing takes). A line end of \r\n reads as \n, and a line that starts with # or is empty is
+// skipped. Cases come back in the order they were written; a quad is six vertices in the batch's fan order. A record
+// the format does not know, a quad before any layer, a token that is not eight hex digits and a short record each fail
+// the test.
 [[nodiscard]] std::vector<RecordedCase> ReadRecordedCases(const std::filesystem::path& path);
-// A quad that the format would write lossily (six vertices that are not one quad's fan, or that differ in color,
-// texture or blend) fails the test.
+// The names, the screens and the vertices: a paint is only read. A quad that the format would write lossily (six
+// vertices that are not one quad's fan, or that differ in color, texture or blend) fails the test.
 void WriteRecordedCases(const std::filesystem::path& path, const std::vector<RecordedCase>& cases,
                         std::string_view header = {});
 

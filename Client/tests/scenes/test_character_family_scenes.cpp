@@ -14,7 +14,6 @@
 #include "Quests/QuestView.h"
 #include "Render/CanvasTransform.h"
 #include "Render/ScreenLayout.h"
-#include "Render/SpriteBatch.h"
 #include "Session/RuntimeStates.h"
 #include "Tables/GameData.h"
 #include "Tables/TextTable.h"
@@ -47,8 +46,8 @@
 #include <vector>
 
 // The character window, the pet window with the raven's label and the quest window, recorded before they move to
-// season1 documents (character family Task 2): their quads and what they leave in the batch and the DC, the asked
-// items' 3D origins, and the presses on them with the packets they send.
+// season1 documents (character family Task 2): their quads and what they leave in the DC, the asked items' 3D origins,
+// and the presses on them with the packets they send.
 namespace
 {
 using Client::Tests::CharacterScene;
@@ -61,16 +60,6 @@ std::filesystem::path DataOf(FamilyWindow window, std::string_view name)
     return std::filesystem::path(MU_CLIENT_TEST_DATA_DIR) / Client::Tests::WindowName(window) / name;
 }
 
-constexpr std::string_view HandOffHeader =
-    "character Task 2, lesson 17: the batch's hand-offs of the windows, of two kinds.\n"
-    "A case named like a state of quads.txt is the batch's state after that state, as the ported drawing left it.\n"
-    "\"in <window> <start>\" is the batch when that window starts drawing in a real GuiScene frame, and \"out "
-    "<window>\n"
-    "<start>\" the batch when the next ported piece of the frame starts (the inventory after the character, the pet\n"
-    "after the quest and panel 0x2000 after the pet). <start> is which windows the frame has open. Every in and out\n"
-    "is read by a spy at the seam of PanelRegistry::DrawTheWindows, so none is derived from the stage before. The\n"
-    "documents tasks' TheNextPortedPieceGetsTheSameState checks against these lines.";
-
 constexpr std::string_view AfterHeader =
     "character Task 2, Step 1: per state and size, what the ported drawing of ca8a9f39 left besides its quads: the\n"
     "rand() state after it (the own record's accesses, the skill's 60 and the horse's damage), the DC's text colors\n"
@@ -81,35 +70,6 @@ constexpr std::string_view ItemsHeader =
     "character Task 2, Step 1: the 3D items the quest dialog asks for, at 1024 x 768 and 1920 x 1080 (the Right\n"
     "canvas's pass): the origins of the triangles in the order they are drawn, as bits, and the rand() and the angles\n"
     "after them, as the ported code of ca8a9f39 drew them.";
-
-bool IsASeam(const RecordedCase& recorded)
-{
-    return recorded.name.starts_with("in ") || recorded.name.starts_with("out ");
-}
-
-// What handoff.txt of `window` holds now, split in the states' leaves and the seams' in and out (nothing before the
-// file is recorded).
-std::vector<RecordedCase> HandOffFileOf(FamilyWindow window, bool seams)
-{
-    const std::filesystem::path path = DataOf(window, "handoff.txt");
-    std::vector<RecordedCase> kept;
-    if (!std::filesystem::exists(path))
-        return kept;
-    for (RecordedCase& recorded : Client::Tests::ReadRecordedCases(path))
-    {
-        if (IsASeam(recorded) == seams)
-            kept.push_back(std::move(recorded));
-    }
-    return kept;
-}
-
-void WriteHandOffFile(FamilyWindow window, const std::vector<RecordedCase>& leaves,
-                      const std::vector<RecordedCase>& seams)
-{
-    std::vector<RecordedCase> all = leaves;
-    all.insert(all.end(), seams.begin(), seams.end());
-    Client::Tests::WriteRecordedCases(DataOf(window, "handoff.txt"), all, HandOffHeader);
-}
 
 class CharacterFamilyTest : public Client::Tests::GoldenDataTest
 {
@@ -1177,119 +1137,6 @@ TEST_F(CharacterScenesTest, TheAnswersKeepTheirQuirks)
     EXPECT_TRUE(sends("answer-1-beside"));
     EXPECT_TRUE(sends("answer-17-above-the-first"));
     EXPECT_FALSE(sends("answer-18-above-the-first"));
-}
-
-// A window's panel that notes what the batch holds as its turn begins, and then draws as it does.
-class HandOffSpy final : public Client::Ui::IPanel
-{
-public:
-    explicit HandOffSpy(Client::Ui::IPanel& inner) : m_inner(inner) {}
-
-    [[nodiscard]] Client::Core::Expected<void, std::string>
-    Draw(Client::Ui::PanelId window, Client::Ui::GameHudContext& context, Client::Ui::PanelRegistry& panels) override
-    {
-        entering = Client::Tests::HandOffOf(context.sprites);
-        return m_inner.Draw(window, context, panels);
-    }
-
-    Client::Tests::BatchHandOff entering;
-
-private:
-    Client::Ui::IPanel& m_inner;
-};
-
-// Lessons 3 and 17: in a real frame, each window enters with the batch's state that EnterAsInTheFrame gives the
-// recording's scenes, and the batch's state when it starts ("in") and when the next ported piece starts ("out") are the
-// ones of handoff.txt. The pieces of the frame in draw order: the character, the inventory, the quest, the pet and
-// panel 0x2000; the next piece of each window is the one after it.
-TEST_F(CharacterScenesTest, TheRecordedStatesStartFromARealFrame)
-{
-    Stretch open{.name = "frame", .horse = true, .raven = true};
-    StartAfresh(open);
-    Client::Ui::PanelTable& table = m_world->PanelTable();
-    constexpr std::array<Client::Ui::PanelId, 5> pieces{Client::Ui::CharacterPanel, Client::Ui::InventoryPanel,
-                                                        Client::Ui::QuestPanel, Client::Ui::PetPanel,
-                                                        Client::Ui::Panel2000};
-    // The windows of the family, as FamilyWindow numbers them, and their place among the pieces.
-    constexpr std::array<std::size_t, 3> placeOf{0, 3, 2};
-    std::array<Client::Ui::IPanel*, pieces.size()> originals{};
-    std::vector<std::unique_ptr<HandOffSpy>> spies;
-    for (std::size_t index = 0; index < pieces.size(); ++index)
-    {
-        originals[index] = table.WindowOf(pieces[index]);
-        ASSERT_NE(originals[index], nullptr);
-        spies.push_back(std::make_unique<HandOffSpy>(*originals[index]));
-        table.RegisterTheWindows(pieces[index], *spies.back());
-    }
-    // Each opening starts with every panel closed, and its name says all that the frame then has open. The last one
-    // takes the raven away: its "out pet" has no label's opaque state before it.
-    struct Opening
-    {
-        Start start;
-        std::string_view name;
-        bool raven;
-        // The panels the frame has open: the character window, the quest's and the pet's.
-        std::array<int, 3> open;
-    };
-    const std::array<Opening, 6> openings{
-        Opening{Start::Closed, "closed", true, {0, 0, 0}},
-        Opening{Start::Character, "character", true, {1, 0, 0}},
-        Opening{Start::QuestList, "quest-alone", true, {0, Client::Quests::QuestListWindow, 0}},
-        Opening{
-            Start::QuestListBesideTheCharacter, "quest-and-character", true, {1, Client::Quests::QuestListWindow, 0}},
-        Opening{Start::CharacterAndPet, "character-and-pet", true, {1, 0, 2}},
-        Opening{Start::CharacterAndPet, "character-and-pet-without-raven", false, {1, 0, 2}}};
-    std::array<std::vector<RecordedCase>, 3> seams;
-    for (const Opening& opening : openings)
-    {
-        CloseThePanels();
-        if (!opening.raven)
-            m_world->Hero().darkSpirit.reset();
-        OpenAsTheStretchStarts(opening.start);
-        m_world->Hud().characterX = 0x1c2;
-        Run("real-frame");
-        EXPECT_EQ(PanelsOpen(), opening.open) << opening.name;
-        EXPECT_EQ(m_world->Hero().darkSpirit.has_value(), opening.raven) << opening.name;
-        for (std::size_t window = 0; window < placeOf.size(); ++window)
-        {
-            SCOPED_TRACE(std::format("opening {} window {}", opening.name, window));
-            const auto family = static_cast<Client::Tests::FamilyWindow>(window);
-            // What the scene of the recording enters the window with.
-            Client::Render::SpriteBatch scene;
-            scene.Begin(Screen());
-            Client::Tests::EnterAsInTheFrame(scene, m_world->Panels(), family);
-            const Client::Tests::BatchHandOff& in = spies[placeOf[window]]->entering;
-            EXPECT_EQ(in, Client::Tests::HandOffOf(scene));
-            const Client::Tests::BatchHandOff& out = spies[placeOf[window] + 1]->entering;
-            for (const auto& [kind, handOff] : {std::pair{"in", in}, std::pair{"out", out}})
-            {
-                seams[window].push_back(
-                    RecordedCase{.name = std::format("{} {} {}", kind, Client::Tests::WindowName(family), opening.name),
-                                 .screen = Screen(),
-                                 .handOff = handOff});
-            }
-        }
-    }
-    for (std::size_t index = 0; index < pieces.size(); ++index)
-        table.RegisterTheWindows(pieces[index], *originals[index]);
-    for (std::size_t window = 0; window < seams.size(); ++window)
-    {
-        const auto family = static_cast<Client::Tests::FamilyWindow>(window);
-        SCOPED_TRACE(Client::Tests::WindowName(family));
-        if (Client::Tests::RecordingGuiData())
-        {
-            WriteHandOffFile(family, HandOffFileOf(family, false), seams[window]);
-            Client::Tests::FailBecauseRecorded(DataOf(family, "handoff.txt"));
-            continue;
-        }
-        const std::vector<RecordedCase> recorded = HandOffFileOf(family, true);
-        ASSERT_EQ(recorded.size(), seams[window].size());
-        for (std::size_t line = 0; line < recorded.size(); ++line)
-        {
-            EXPECT_EQ(recorded[line].name, seams[window][line].name);
-            EXPECT_EQ(recorded[line].handOff, seams[window][line].handOff) << recorded[line].name;
-        }
-    }
 }
 
 TEST_F(CharacterScenesTest, TheAnswerPressesReplay)

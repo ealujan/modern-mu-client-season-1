@@ -44,7 +44,6 @@
 #include "support/DialogScenes.h"
 #include "support/EventMaps.h"
 #include "support/FontRecord.h"
-#include "support/StageSeam.h"
 #include "Chat/ChatViews.h"
 #include "FrontEnd/SelectionInventory.h"
 #include "Hud/HeroNoticesView.h"
@@ -187,7 +186,7 @@ std::string FontsOf(const FontRecord& fonts, const std::vector<std::string>& tex
     return named.empty() ? std::string("-") : named;
 }
 
-// The skill bar asks for the tooltip through a plain function: what it was asked, with the batch it would draw on.
+// The skill bar asks for the tooltip through a plain function: what it was asked.
 std::string& TooltipAsked()
 {
     static std::string asked;
@@ -197,11 +196,8 @@ std::string& TooltipAsked()
 Core::Expected<void, std::string> KeepTheTooltip(Ui::GameHudContext& context, std::int32_t x, std::int32_t y,
                                                  std::int32_t slot, std::int32_t skill)
 {
-    // The quads drawn by then: the tooltip goes between the bar and its help.
-    const std::size_t quads =
-        VerticesOf(context.sprites, [](std::optional<Render::TextureSlot>) { return std::string(); }).size() / 6;
-    TooltipAsked() = std::format(" tooltip={},{},{},{} quads={} {}", x, y, slot, skill, quads,
-                                 HandOffText(HandOffOf(context.sprites)));
+    static_cast<void>(context);
+    TooltipAsked() = std::format(" tooltip={},{},{},{}", x, y, slot, skill);
     return {};
 }
 } // namespace
@@ -522,6 +518,7 @@ SiegeDrawn SiegeScene::DrawThePiece(SiegePiece piece, Core::PixelSize screen)
         // The weapon's window sets no blend before its background: the state says with which one the batch enters
         // stage 18.
         canvas.sprites.SetBlend(inputs.entered);
+        context.paint.blend = inputs.entered;
         context.hud.textColors.text = Render::PackedColor{0xffff8080u};
         const Ui::HudCanvasScope right(context, Render::Canvas::Right);
         // The turn of the panels' table that draws both.
@@ -588,7 +585,6 @@ SiegeDrawn SiegeScene::DrawThePiece(SiegePiece piece, Core::PixelSize screen)
     }
     }
     std::erase_if(drawn.shown.layers, [piece](CastleSiege::SiegeLayer layer) { return !IsOfThePiece(piece, layer); });
-    drawn.out = piece == SiegePiece::Holders ? SeamsOfTheHud(piece, screen).out : HandOffOf(canvas.sprites);
     // The documents' pieces draw no text on this batch: theirs are the views'.
     DocumentTexts documentTexts(canvas.text.drawn);
     for (const CastleSiege::SiegeLayer layer : drawn.shown.layers)
@@ -607,45 +603,7 @@ SiegeDrawn SiegeScene::DrawThePiece(SiegePiece piece, Core::PixelSize screen)
     return drawn;
 }
 
-namespace
-{
-// Stands before the windows of the siege weapon's and the gate's turn: tells when it starts and returns.
-class ControlsSeam final : public Ui::IPanel
-{
-public:
-    ControlsSeam(Kernel::WorldState& world, std::function<void()> entered, std::function<void()> left)
-        : m_world(world), m_inner(world.PanelTable().WindowOf(Ui::SiegeWeaponPanel)), m_entered(std::move(entered)),
-          m_left(std::move(left))
-    {
-        m_world.PanelTable().RegisterTheWindows(Ui::SiegeWeaponPanel, *this);
-    }
-    ~ControlsSeam() override
-    {
-        m_world.PanelTable().RegisterTheWindows(Ui::SiegeWeaponPanel, *m_inner);
-    }
-    ControlsSeam(const ControlsSeam&) = delete;
-    ControlsSeam& operator=(const ControlsSeam&) = delete;
-    ControlsSeam(ControlsSeam&&) = delete;
-    ControlsSeam& operator=(ControlsSeam&&) = delete;
-
-    [[nodiscard]] Core::Expected<void, std::string> Draw(Ui::PanelId window, Ui::GameHudContext& context,
-                                                         Ui::PanelRegistry& panels) override
-    {
-        m_entered();
-        auto drawn = m_inner->Draw(window, context, panels);
-        m_left();
-        return drawn;
-    }
-
-private:
-    Kernel::WorldState& m_world;
-    Ui::IPanel* m_inner;
-    std::function<void()> m_entered;
-    std::function<void()> m_left;
-};
-} // namespace
-
-SiegeSeams SiegeScene::SeamsOfTheHud(SiegePiece piece, Core::PixelSize screen)
+HeldSiegeViews SiegeScene::ShownInTheHud(Core::PixelSize screen)
 {
     Kernel::WorldState& world = *m_world;
     Canvas2d canvas;
@@ -662,11 +620,8 @@ SiegeSeams SiegeScene::SeamsOfTheHud(SiegePiece piece, Core::PixelSize screen)
     const CastleSiege::SiegeBattleUiState savedUi = world.States().castleSiege.siegeBattleUi;
     const CastleSiege::SiegePanelState savedPanel = world.States().castleSiege.siegePanel;
     const auto savedHolders = world.States().castleSiege.castleSiegeInfo;
-    SiegeSeams seams;
-    const HoldingPorts holding(world.States().castleSiege, seams.shown);
-    std::optional<BatchHandOff> in;
-    std::optional<BatchHandOff> out;
-    const auto read = [&canvas](std::optional<BatchHandOff>& into) { into = HandOffOf(canvas.sprites); };
+    HeldSiegeViews shown;
+    const HoldingPorts holding(world.States().castleSiege, shown);
 
     Party::PartyPorts& party = world.States().partyWindow.ports;
     Chat::ChatPorts& chat = world.States().chat.ports;
@@ -679,83 +634,18 @@ SiegeSeams SiegeScene::SeamsOfTheHud(SiegePiece piece, Core::PixelSize screen)
     chat = {};
     bar.inZone = [](std::string_view, int) { return false; };
     bar.box = [](std::string_view, int) { return std::optional<Kernel::LayoutBox>(); };
-    switch (piece)
-    {
-    case SiegePiece::Holders:
-        // Stage 3 ends at the party's port and stage 6 starts at the icons': the health bars between them are empty.
-        party.show = [&](Party::PartyLayer layer, const Party::PartyView&)
-        {
-            if (layer == Party::PartyLayer::Life)
-                read(in);
-        };
-        notices.show = [&](Hud::HeroNoticeLayer layer, const Hud::HeroNoticesView&)
-        {
-            if (layer == Hud::HeroNoticeLayer::Icons)
-                read(out);
-        };
-        break;
-    case SiegePiece::Clock:
-        // Stage 15's banner leaves the batch as it was when it has nothing to show, and the log is the next piece.
-        slides.show = [&](const Ui::SlidesView&) { read(in); };
-        chat.place = [&](const Chat::ChatViews&, Chat::ChatLayer) -> std::optional<Chat::ChatPlace>
-        {
-            read(out);
-            return std::nullopt;
-        };
-        break;
-    case SiegePiece::Controls:
-        break;
-    case SiegePiece::Skill:
-        // The meters are the last piece before stage 25. The main bar's first fill is the next to ask anything, before
-        // it touches the batch.
-        bar.show = [&](Hud::BarLayer layer, const Hud::BarView&)
-        {
-            if (layer == Hud::BarLayer::Medidores)
-                read(in);
-        };
-        bar.inZone = [&](std::string_view, int)
-        {
-            if (in && !out)
-                read(out);
-            return false;
-        };
-        break;
-    case SiegePiece::Minimap:
-        // The bar's front is the last piece before stage 31, which ends the HUD.
-        bar.show = [&](Hud::BarLayer layer, const Hud::BarView&)
-        {
-            if (layer == Hud::BarLayer::Frente)
-                read(in);
-        };
-        break;
-    }
     Hud::ModuleStates states = Session::HudModuleStatesOf(world);
     states.heroNotices = &notices;
     states.slides = &slides;
     states.bar = &bar;
-    {
-        std::optional<ControlsSeam> controls;
-        std::optional<StageSeam> stage;
-        if (piece == SiegePiece::Controls)
-        {
-            controls.emplace(world, [&] { read(in); }, [&] { read(out); });
-            stage.emplace(world, [&] { seams.next = HandOffOf(canvas.sprites); });
-        }
-        const auto done = Hud::DrawTheHud(context, states);
-        EXPECT_TRUE(done.HasValue()) << done.Error();
-    }
-    if (piece == SiegePiece::Minimap)
-        read(out);
+    const auto done = Hud::DrawTheHud(context, states);
+    EXPECT_TRUE(done.HasValue()) << done.Error();
     party = savedParty;
     chat = savedChat;
     world.States().castleSiege.siegeBattleUi = savedUi;
     world.States().castleSiege.siegePanel = savedPanel;
     world.States().castleSiege.castleSiegeInfo = savedHolders;
-    EXPECT_TRUE(in.has_value()) << "the HUD never got to the stage's entry";
-    EXPECT_TRUE(out.has_value()) << "the HUD never got to the stage's exit";
-    seams.in = in.value_or(BatchHandOff{});
-    seams.out = out.value_or(BatchHandOff{});
-    return seams;
+    return shown;
 }
 
 void SiegeScene::DrawTheMinimapInto(Render::SpriteBatch& sprites, Render::Frame::ITextDrawer& text,

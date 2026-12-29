@@ -19,7 +19,6 @@
 #include "Ui/GameHudContext.h"
 #include "Ui/GameUiState.h"
 #include "Ui/PanelRegistry.h"
-#include "Ui/Widget.h"
 #include "support/GoldenDir.h"
 #include "support/GuiParity.h"
 #include "support/GuiScenes.h"
@@ -55,7 +54,6 @@ using Client::Render::Canvas;
 using Client::Tests::AgreementBoxes;
 using Client::Tests::AnySent;
 using Client::Tests::Away;
-using Client::Tests::BatchHandOff;
 using Client::Tests::ClickOn;
 using Client::Tests::EdgesOf;
 using Client::Tests::Gesture;
@@ -109,49 +107,6 @@ std::vector<std::string> RecordedAfter(const Window& window)
     return Client::Tests::ReadLines(DataOf(window, "after.txt"));
 }
 
-constexpr std::string_view HandOffHeader =
-    "shop Task 4: the batch at the window's draw. \"in <state>\" and \"out <state>\" are its entry and exit in the\n"
-    "recording's scene; \"in frame <name>\" and \"out frame <name>\" the ones of a real GuiScene frame.";
-bool IsAFrameSeam(const RecordedCase& recorded)
-{
-    return recorded.name.starts_with("in frame ") || recorded.name.starts_with("out frame ");
-}
-
-// The cases of handoff.txt of one kind (the states' or the real frames'), so that each test writes its own.
-std::vector<RecordedCase> HandOffsOfKind(const Window& window, bool frames)
-{
-    const std::filesystem::path path = DataOf(window, "handoff.txt");
-    std::vector<RecordedCase> kept;
-    if (!std::filesystem::exists(path))
-        return kept;
-    for (RecordedCase& recorded : Client::Tests::ReadRecordedCases(path))
-    {
-        if (IsAFrameSeam(recorded) == frames)
-            kept.push_back(std::move(recorded));
-    }
-    return kept;
-}
-
-void CheckTheHandOffs(const Window& window, const std::vector<RecordedCase>& played, bool frames)
-{
-    if (Client::Tests::RecordingGuiData())
-    {
-        std::vector<RecordedCase> all = frames ? HandOffsOfKind(window, false) : played;
-        const std::vector<RecordedCase> others = frames ? played : HandOffsOfKind(window, true);
-        all.insert(all.end(), others.begin(), others.end());
-        Client::Tests::WriteRecordedCases(DataOf(window, "handoff.txt"), all, HandOffHeader);
-        Client::Tests::FailBecauseRecorded(DataOf(window, "handoff.txt"));
-        return;
-    }
-    const std::vector<RecordedCase> recorded = HandOffsOfKind(window, frames);
-    ASSERT_EQ(recorded.size(), played.size()) << window.folder;
-    for (std::size_t line = 0; line < recorded.size(); ++line)
-    {
-        EXPECT_EQ(recorded[line].name, played[line].name);
-        EXPECT_EQ(recorded[line].handOff, played[line].handOff) << recorded[line].name;
-    }
-}
-
 class NpcWindowRecordingTest : public Client::Tests::GoldenDataTest
 {
 protected:
@@ -177,19 +132,15 @@ TEST_F(NpcWindowRecordingTest, TheWindowsLeaveWhatWasRecorded)
 {
     for (const Window& window : Windows)
     {
-        std::vector<RecordedCase> handOffs;
         std::vector<std::string> after;
         for (const PieceState& state : Client::Tests::NpcWindowStates(window.piece))
         {
             for (const Client::Core::PixelSize screen : Screens)
             {
                 const PieceDrawing drawing = Drawn(state, screen);
-                handOffs.push_back({.name = "in " + state.name, .screen = screen, .handOff = drawing.in});
-                handOffs.push_back({.name = "out " + state.name, .screen = screen, .handOff = drawing.out});
                 after.push_back(std::format("{} {}x{} {}", state.name, screen.width, screen.height, drawing.after));
             }
         }
-        CheckTheHandOffs(window, handOffs, false);
         std::vector<std::string> recorded = RecordedAfter(window);
         std::ranges::transform(recorded, recorded.begin(), WithoutTheTexts);
         std::ranges::transform(after, after.begin(), WithoutTheTexts);
@@ -232,8 +183,7 @@ TEST_F(NpcWindowRecordingTest, EveryStateDiffersFromItsTwin)
             {
                 const Recorded first = at(one, size);
                 const Recorded second = at(other, size);
-                if (first.drawing.vertices != second.drawing.vertices ||
-                    first.drawing.handOff != second.drawing.handOff || first.texts != second.texts)
+                if (first.drawing.vertices != second.drawing.vertices || first.texts != second.texts)
                     return false;
             }
             return true;
@@ -246,74 +196,6 @@ TEST_F(NpcWindowRecordingTest, EveryStateDiffersFromItsTwin)
                 EXPECT_NE(states[one].name, states[other].name);
                 EXPECT_EQ(looksLike(one, other), rootOf(states[one]) == rootOf(states[other]))
                     << states[one].name << " and " << states[other].name;
-            }
-        }
-    }
-}
-
-class ShopNpcFrameTest : public Client::Tests::ShopGuiScene
-{
-protected:
-    // One real frame with the window open, `spot` under the mouse if it is not (0, 0).
-    void TheSeamsOf(const Window& window, const std::string& name, Client::Core::PixelSize screen,
-                    Client::Ui::Point spot, std::vector<RecordedCase>& seams)
-    {
-        OpenByPacket(window.piece);
-        if (spot != Client::Ui::Point{})
-            MoveTo(static_cast<float>(spot.x), static_cast<float>(spot.y), Canvas::Right);
-        Run("opened");
-        {
-            WindowSeam seam(*m_world, window.panel, [this] { return Client::Tests::HandOffOf(m_target.Sprites()); });
-            const std::string line = FrameLine("real-frame");
-            // The frame with a help draws it: the shop's text 231, the vault's 235.
-            if (spot != Client::Ui::Point{})
-            {
-                const std::size_t help = window.piece == ShopPiece::Shop ? 231 : 235;
-                EXPECT_TRUE(Showed({line}, std::string(Client::Tables::TextOr(*m_data->text, help)))) << name;
-            }
-            ASSERT_EQ(seam.draws, 1) << name;
-            seams.push_back({.name = "in frame " + name, .screen = screen, .handOff = seam.in});
-            seams.push_back({.name = "out frame " + name, .screen = screen, .handOff = seam.out});
-        }
-        Client::Ui::PanelRegistry panels(*m_world, m_cloth->random);
-        const auto closed = panels.CloseAll();
-        ASSERT_TRUE(closed.HasValue()) << closed.Error();
-        static_cast<void>(Sent());
-        Run("closed");
-    }
-};
-
-// Lessons 3 and 17: each recorded state enters the draw as a real frame does, and the real frames hand over what
-// handoff.txt says.
-TEST_F(ShopNpcFrameTest, TheHandOffsAreARealFrames)
-{
-    for (const Window& window : Windows)
-    {
-        std::vector<RecordedCase> seams;
-        const std::string name(window.folder);
-        for (const Client::Core::PixelSize screen : Screens)
-        {
-            m_target.SetScreen(screen);
-            m_gui->Resize(screen);
-            ASSERT_NO_FATAL_FAILURE(TheSeamsOf(window, name, screen, {}, seams));
-        }
-        // With a help drawn (the mouse on the first button), which only the shop and the vault have.
-        if (window.piece != ShopPiece::Agreement)
-        {
-            const Client::Ui::Point button = window.piece == ShopPiece::Shop
-                                                 ? Client::Ui::Point{WindowCornerX + 37, 377}
-                                                 : Client::Ui::Point{WindowCornerX + 38, 402};
-            ASSERT_NO_FATAL_FAILURE(TheSeamsOf(window, name + "-ayuda", Screens[1], button, seams));
-        }
-        CheckTheHandOffs(window, seams, true);
-        ShopScene scene(*m_data, Screens[1]);
-        Client::Tests::EnterAsAFrameDoes(scene, window.piece);
-        const BatchHandOff entry = Client::Tests::HandOffOf(scene.sprites);
-        for (const RecordedCase& seam : seams)
-        {
-            if (seam.name.starts_with("in "))
-            {
-                EXPECT_EQ(seam.handOff, entry) << seam.name << ": the states do not start as a frame does";
             }
         }
     }
@@ -1069,11 +951,7 @@ TEST_F(ShopDocumentTest, TheShopIsDrawnAtItsTurn)
         return show(view);
     };
     WindowSeam next(*m_world, Client::Ui::ChaosBoxPanel,
-                    [this, &shown]
-                    {
-                        shown.emplace_back("next", m_guiPoints.size());
-                        return BatchHandOff{};
-                    });
+                    [this, &shown] { shown.emplace_back("next", m_guiPoints.size()); });
 
     Run("turn");
 
@@ -1101,18 +979,8 @@ protected:
         std::vector<std::size_t> shown;
         std::vector<std::size_t> after;
         watch(m_world->States().npcWindows.ports, [this, &shown] { shown.push_back(m_guiPoints.size()); });
-        WindowSeam first(*m_world, previous,
-                         [this, &before]
-                         {
-                             before.push_back(m_guiPoints.size());
-                             return BatchHandOff{};
-                         });
-        WindowSeam last(*m_world, next,
-                        [this, &after]
-                        {
-                            after.push_back(m_guiPoints.size());
-                            return BatchHandOff{};
-                        });
+        WindowSeam first(*m_world, previous, [this, &before] { before.push_back(m_guiPoints.size()); });
+        WindowSeam last(*m_world, next, [this, &after] { after.push_back(m_guiPoints.size()); });
 
         Run("turn");
 

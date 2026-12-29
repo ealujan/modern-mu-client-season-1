@@ -34,8 +34,8 @@
 #include <functional>
 
 // season1's message documents against the ported drawing (chat Task 7): each state of the message area and the centred
-// notices, in the game, the login and the selection, gives the quads, the hand-off and the writes that chat Task 1
-// recorded before the drawing was deleted (data/messages/quads.txt, handoff.txt and after.txt).
+// notices, in the game, the login and the selection, gives the quads and the writes that chat Task 1 recorded before
+// the drawing was deleted (data/messages/quads.txt and after.txt).
 namespace Client::GameGui
 {
 namespace
@@ -89,7 +89,6 @@ protected:
             m_quads.emplace(std::move(key), std::move(recorded));
         }
         ASSERT_FALSE(m_quads.empty());
-        m_handOffs = LinesByCase("handoff.txt");
         m_afters = LinesByCase("after.txt");
     }
 
@@ -108,15 +107,13 @@ protected:
             SCOPED_TRACE(key);
             const DrawnChat one =
                 Tests::DrawnChatState(state, screen, m_data, [this, &messages](Tests::ChatScene& scene)
-                                      { scene.world.States().chat.messagePorts = messages.Ports(scene, *m_art); });
+                                      { scene.world.States().chat.messagePorts = messages.Ports(*m_art); });
             const auto quads = m_quads.find(key);
             ASSERT_NE(quads, m_quads.end());
             // The documents drew, not the batch.
             EXPECT_TRUE(one.drawn.vertices.empty());
             Tests::ExpectTheSameVerticesAsTheRecordedTexts(messages.drawn, quads->second.vertices);
             drawn += quads->second.vertices.empty() ? 0U : 1U;
-            EXPECT_EQ(one.drawn.handOff, quads->second.handOff);
-            EXPECT_EQ(std::format("{} in - | out {}", key, Tests::HandOffText(one.drawn.handOff)), m_handOffs[key]);
             EXPECT_EQ(std::format("{} {}", key, one.after), m_afters[key]);
         }
         Tests::ExpectNoWarning(messages.documents.sink);
@@ -125,7 +122,6 @@ protected:
     Tables::GameData m_data;
     std::optional<Tests::BarArt> m_art;
     std::map<std::string, RecordedCase, std::less<>> m_quads;
-    std::map<std::string, std::string> m_handOffs;
     std::map<std::string, std::string> m_afters;
 };
 
@@ -169,7 +165,7 @@ TEST_F(Season1MessagesTest, EveryKindOfRowHasItsColorsSwappedOrNot)
                                                   .swapped = swapped,
                                                   .inheritedText = InheritedText,
                                                   .inheritedBackground = InheritedBackground}}};
-            messages.Ports(scene, *m_art).show(Ui::MessageLayer::Area, view);
+            messages.Ports(*m_art).show(Ui::MessageLayer::Area, view, scene.sprites.ActiveCanvas());
             const Render::PackedColor text{swapped ? colors.background : colors.text};
             const Render::PackedColor background{swapped ? colors.text : colors.background};
             scene.drawer.Draw(0, 13, "Zorzal: hola",
@@ -210,7 +206,7 @@ TEST_F(Season1MessagesTest, AnInheritedRowDrawsHoveredAndAfterASwappedOne)
                                           .swapped = false,
                                           .inheritedText = ChatBackground,
                                           .inheritedBackground = ChatText}}};
-    messages.Ports(scene, *m_art).show(Ui::MessageLayer::Area, view);
+    messages.Ports(*m_art).show(Ui::MessageLayer::Area, view, scene.sprites.ActiveCanvas());
     // Both rows come out with the chat's colours swapped.
     const Render::Text::TextStyle style{
         .font = Render::Text::FontKind::Normal,
@@ -278,7 +274,7 @@ TEST_F(Season1MessagesTest, EachDocumentStaysOnItsOwnCanvas)
 }
 
 // Every state of the area and the notices at both sizes and in the three scenes: the same vertices, colors and blends
-// as the ported drawing, and the batch and the frame left as it left them for the next piece.
+// as the ported drawing, and the frame left as it left it for the next piece.
 TEST_F(Season1MessagesTest, EachLayerDrawsAsThePortedMessages)
 {
     std::size_t drawn = 0;

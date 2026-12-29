@@ -10,8 +10,6 @@
 #include "Render/GuiDrawList.h"
 #include "Render/ReferenceScreen.h"
 #include "Render/ScreenLayout.h"
-#include "Render/SpriteBatch.h"
-#include "Render/SpriteVertex.h"
 #include "Render/Text/FontSet.h"
 #include "Tooltips/FloorItemNames.h"
 #include "gui/support/ExampleArt.h"
@@ -230,7 +228,7 @@ protected:
 
     [[nodiscard]] DrawnWindow Draw(WorldDocuments& world, const PersonalShop::ShopSignsView& view) const
     {
-        world.heads->ShowTheSigns(view, Render::Color{1.0f, 1.0f, 1.0f, 1.0f}, Render::BlendMode::Alpha, world.on);
+        world.heads->ShowTheSigns(view, world.on);
         world.documents.list.ClearCommands();
         world.heads->DrawTheSigns(world.on, world.documents.list);
         return Read(world);

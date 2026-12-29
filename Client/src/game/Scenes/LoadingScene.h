@@ -35,8 +35,7 @@ public:
     Core::Expected<void, std::string> Enter() override;
     // One advance, up to LoadingAdvances; the next step ends the loading.
     void Step(const Input::InputState& input) override;
-    // Its document (cargando) shows the five images in 0x65f200's order and the bar with the advance, between two
-    // flushes, and leaves the normal blend (0x620a00(1), which 0x622e40 leaves before 0x61ccb0) in the batch.
+    // Its document (cargando) shows the five images in 0x65f200's order and the bar with the advance.
     void Render(Render::Frame::SceneCanvas& canvas) override;
     // Releases its six slots, like 0x63c150 at the end of 0x622e40.
     void Leave() override;

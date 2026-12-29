@@ -1,5 +1,6 @@
 #pragma once
 
+#include "Core/PixelSize.h"
 #include "GameApi.h"
 #include "Render/Text/FontSet.h"
 #include "Render/Text/IGlyphRasterizer.h"
@@ -13,20 +14,15 @@
 #include <string_view>
 #include <vector>
 
-namespace Client::Render
-{
-class SpriteBatch;
-}
-
 namespace Client::Kernel
 {
 class StepTime;
 } // namespace Client::Kernel
 
-namespace Client::Render::Frame
+namespace Client::Render::Text
 {
-class ITextDrawer;
-}
+class ITextMeasure;
+} // namespace Client::Render::Text
 
 // The old message area and the centered notices (CL8 milestone 3; 06 § El chat). Both tables are in the .bss and all
 // three scenes draw them (login, selection and game, 0x6350b0, 0x634680 and 0x6371a0); their clocks run each step,
@@ -128,10 +124,10 @@ struct MessageAreaView
 // SelectObject calls choose it and the GetTextExtentPointA calls that choose no other use it, like 0x555190.
 struct MessageFillContext
 {
-    // The fills set the color and the blend each draw set.
-    Render::SpriteBatch& sprites;
+    // The screen the measures take: the area of the canvas the lines lie on.
+    Core::PixelSize screen;
     // Only to measure: the documents draw the texts.
-    const Render::Frame::ITextDrawer& text;
+    const Render::Text::ITextMeasure& measure;
     Render::Text::FontKind& dcFont;
     // 0x6c8e5c and 0x6c8e64.
     Render::Text::TextColors& textColors;

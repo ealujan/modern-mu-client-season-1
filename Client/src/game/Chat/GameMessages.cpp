@@ -3,10 +3,8 @@
 #include "Actors/ActorName.h"
 #include "Core/Expected.h"
 #include "Core/PixelSize.h"
-#include "Render/SpriteBatch.h"
 #include "Render/Text/IGlyphRasterizer.h"
 #include "Kernel/ActorState.h"
-#include "Render/Frame/ITextDrawer.h"
 #include "Kernel/StepTime.h"
 #include "Kernel/WorldState.h"
 #include "Ui/ChatLog.h"
@@ -20,7 +18,6 @@
 #include "Ui/GameUiState.h"
 #include "Render/ReferenceScreen.h"
 #include "Render/ScreenLayout.h"
-#include "Render/CanvasScope.h"
 #include "Render/CanvasTransform.h"
 
 #include <cstddef>
@@ -109,30 +106,34 @@ Core::Expected<void, std::string> StepTheMessageClocks(Kernel::WorldState& world
 }
 
 void DrawTheMessages(const Kernel::WorldState& world, const ChatRuntime& chat, Kernel::HudState& hud,
-                     Render::SpriteBatch& sprites, Render::Frame::ITextDrawer& text, Ui::Point mouse, bool inTheGame)
+                     const Render::CanvasTransform& canvas, const Render::Text::ITextMeasure& measure, Ui::Point mouse,
+                     bool inTheGame)
 {
-    const Ui::MessageFillContext context{.sprites = sprites,
-                                         .text = text,
-                                         .dcFont = hud.dcFont,
-                                         .textColors = hud.textColors,
-                                         .textWidth = hud.arrowsTextWidth,
-                                         .textHeight = hud.arrowsTextHeight,
-                                         .time = &world.Time()};
+    const auto on = [&world, &hud, &measure](Core::PixelSize screen)
+    {
+        return Ui::MessageFillContext{.screen = screen,
+                                      .measure = measure,
+                                      .dcFont = hud.dcFont,
+                                      .textColors = hud.textColors,
+                                      .textWidth = hud.arrowsTextWidth,
+                                      .textHeight = hud.arrowsTextHeight,
+                                      .time = &world.Time()};
+    };
     Ui::MessagesView filled;
     // Set before the first show: both shows hand the same view.
     filled.areaShown = !inTheGame || world.GameUi().chatModes.placement == 1;
-    const auto show = [&chat, &filled](Ui::MessageLayer layer)
+    const auto show = [&chat, &filled](Ui::MessageLayer layer, const Render::CanvasTransform& where)
     {
         if (chat.messagePorts.show)
-            chat.messagePorts.show(layer, filled);
+            chat.messagePorts.show(layer, filled, where);
     };
-    {
-        // The notices are centered on the center canvas (ADR 0031), the game's Hud in the game; the area stays on the
-        // canvas it came with.
-        const Render::CanvasScope center(sprites, inTheGame ? Render::Canvas::Hud : Render::Canvas::Center);
-        Ui::FillTheNotices(chat.area, hud.messageFrame, context, world.GameUi().chatModes.placement, filled.notices);
-        show(Ui::MessageLayer::Notices);
-    }
+    // The notices are centered on the center canvas (ADR 0031), the game's Hud in the game; the area stays on the
+    // canvas it came with.
+    const Render::CanvasTransform center =
+        Render::ScreenLayout::For(canvas.screen).Transform(inTheGame ? Render::Canvas::Hud : Render::Canvas::Center);
+    Ui::FillTheNotices(chat.area, hud.messageFrame, on(center.area), world.GameUi().chatModes.placement,
+                       filled.notices);
+    show(Ui::MessageLayer::Notices, center);
     if (!filled.areaShown)
         return;
     const Kernel::ActorState& hero = world.Hero();
@@ -143,7 +144,7 @@ void DrawTheMessages(const Kernel::WorldState& world, const ChatRuntime& chat, K
                                    .heroName = Actors::HeroNameOf(hero),
                                    .showChat = world.GameUi().chatModes.showChat,
                                    .crywolfStage = world.Crywolf().stage};
-    Ui::FillTheMessageArea(chat.area, hud.messageFrame, context, view, filled.area);
-    show(Ui::MessageLayer::Area);
+    Ui::FillTheMessageArea(chat.area, hud.messageFrame, on(canvas.area), view, filled.area);
+    show(Ui::MessageLayer::Area, canvas);
 }
 } // namespace Client::Chat

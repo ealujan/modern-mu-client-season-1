@@ -12,7 +12,6 @@
 #include "Math/Ftol.h"
 #include "Render/PackedColor.h"
 #include "Render/ReferenceScreen.h"
-#include "Render/SpriteBatch.h"
 #include "Render/Text/FontSet.h"
 #include "Ui/BoxedText.h"
 #include "Ui/GameHudContext.h"
@@ -21,8 +20,6 @@
 #include "Ui/HelpView.h"
 #include "Ui/OldControlViews.h"
 #include "Ui/OldWindowBase.h"
-#include "Ui/OldWindowDraw.h"
-#include "Ui/OldWindowDrawParts.h"
 #include "Ui/Widget.h"
 
 #include <array>
@@ -39,7 +36,7 @@ namespace CastleDraw
 {
 Ui::BoxedText Boxed(Ui::GameHudContext& context, std::string_view bytes, std::int32_t width)
 {
-    const auto box = Math::OriginalFtolLow(static_cast<double>(Render::RatioX(context.sprites.Screen())) *
+    const auto box = Math::OriginalFtolLow(static_cast<double>(Render::RatioX(context.canvas.area)) *
                                            static_cast<double>(static_cast<float>(width)))
                          .value_or(0);
     return Ui::WindowDrawing::CenteredText(context, bytes, box);
@@ -93,8 +90,8 @@ Core::Expected<void, std::string> FillButton(Ui::GameHudContext& context, Ui::Ol
     view.id = id;
     view.font = context.hud.dcFont;
     view.look = Ui::FillTheButton(button,
-                                  {.sprites = context.sprites,
-                                   .text = context.text,
+                                  {.screen = context.canvas.area,
+                                   .measure = context.measure,
                                    .dcFont = context.hud.dcFont,
                                    .textColors = context.hud.textColors},
                                   {.mouseX = context.mouse.x, .mouseY = context.mouse.y});
@@ -149,23 +146,6 @@ Core::Expected<void, std::string> FillClose(Ui::GameHudContext& context, Ui::Rec
 
 namespace
 {
-// What the ported drawing of a window with `button` left in the batch, for what
-// draws after it: white and textured; in the opaque blend after a shown button,
-// in alpha after a disabled one, and without the alpha test without one. The
-// close button's help gives the blend back, which in alpha brings the test with
-// it.
-void LeaveTheBatch(Render::SpriteBatch& sprites, const CastleButtonView& button, bool help)
-{
-    Ui::OldDraw::WhiteWithTexture(sprites);
-    const bool disabled = button.look.kind == "deshabilitado";
-    if (!button.shown)
-        sprites.SetBlendWithoutAlphaTest();
-    else
-        sprites.SetBlend(disabled ? Render::BlendMode::Alpha : Render::BlendMode::Opaque);
-    if (help && (!button.shown || disabled))
-        sprites.SetBlend(Render::BlendMode::Alpha);
-}
-
 // The layer's document shows the view, and from then the steps read its zones.
 bool ShownByADocument(CastleSiegeState& castle, CastleLayer layer, const CastleViews& views)
 {
@@ -181,20 +161,8 @@ Core::Expected<void, std::string> DrawTheRegistrationWindow(Ui::GameHudContext& 
     if (auto filled = CastleDraw::FillTheRegistration(context, castle.registration, view, castle.windowPorts);
         !filled.HasValue())
         return filled;
-    if (ShownByADocument(castle, CastleLayer::Registration, {.registration = &view}))
-        LeaveTheBatch(context.sprites, view.button, view.closeHelp.shown);
+    static_cast<void>(ShownByADocument(castle, CastleLayer::Registration, {.registration = &view}));
     return {};
-}
-
-// What Senior's window left in the batch: white and textured, in its close
-// button's blend. The close help gives back alpha with its test.
-void LeaveTheBatch(Render::SpriteBatch& sprites, const CastleSeniorView& view)
-{
-    Ui::OldDraw::WhiteWithTexture(sprites);
-    if (view.closeMode == "alpha-notest" && !view.closeHelp.shown)
-        sprites.SetBlendWithoutAlphaTest();
-    else
-        sprites.SetBlend(view.closeMode == "opaque" ? Render::BlendMode::Opaque : Render::BlendMode::Alpha);
 }
 
 // The craft's places as the page's document gives them: the window 3 units to
@@ -228,7 +196,6 @@ Core::Expected<void, std::string> DrawTheSeniorWindow(Ui::GameHudContext& contex
         return filled;
     if (!ShownByADocument(castle, CastleLayer::Senior, {.senior = &view}))
         return {};
-    LeaveTheBatch(context.sprites, view);
     if (view.page == "mezcla" && castle.windowPorts->zone)
         TakeTheCraftsLayout(context.world.GameUi(), *castle.windowPorts);
     return {};
@@ -241,8 +208,7 @@ Core::Expected<void, std::string> DrawTheHuntWindow(Ui::GameHudContext& context,
         return filled;
     if (view.mode.empty())
         return {};
-    if (ShownByADocument(castle, CastleLayer::Hunt, {.hunt = &view}))
-        LeaveTheBatch(context.sprites, view.buttons[3], view.closeHelp.shown);
+    static_cast<void>(ShownByADocument(castle, CastleLayer::Hunt, {.hunt = &view}));
     return {};
 }
 } // namespace

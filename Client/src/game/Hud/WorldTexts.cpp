@@ -4,8 +4,6 @@
 #include "Core/Windows1252.h"
 #include "Hud/WorldLabelsView.h"
 #include "Kernel/HudState.h"
-#include "Render/SpriteBatch.h"
-#include "Render/SpriteVertex.h"
 #include "Render/Text/FontSet.h"
 #include "Kernel/GameProjection.h"
 #include "Ui/HudText.h"
@@ -23,7 +21,6 @@ namespace
 {
 // 0x438434: the entry's z plus 370 (0x6b8b88).
 constexpr double AboveThePosition = 370.0;
-constexpr Render::Color White{1.0f, 1.0f, 1.0f, 1.0f};
 
 // strlen over the entry's 64 bytes: 0x4381f0 copies the 64 it is passed, with its '\0' inside.
 std::string_view TextOf(const Kernel::WorldText& entry)
@@ -54,15 +51,13 @@ Core::Expected<void, std::string> FillOne(WorldTextContext& context, const Kerne
     context.hud.dcFont = Render::Text::FontKind::Bold;
     context.hud.textColors = WorldTextColors;
     const std::string_view text = TextOf(entry);
-    Ui::NoteHudLine(context.text, context.sprites.Screen(), context.hud, text);
+    Ui::NoteHudLine(context.measure, context.screen, context.hud, text);
     view.texts.push_back({.text = Core::DecodeWindows1252(text), .x = projected.Value().x, .y = projected.Value().y});
     return {};
 }
 
 Core::Expected<void, std::string> FillTheWorldTexts(WorldTextContext& context, WorldTextsView& view)
 {
-    // 0x4383f6..0x438405.
-    context.sprites.SetColor(White);
     // 0x43840b..0x438584: the front one and pop_front, until it is empty (0x69eff0 frees each block on passing it).
     while (!context.queue.empty())
     {

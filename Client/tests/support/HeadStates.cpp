@@ -533,7 +533,6 @@ std::vector<HudState> MacroHeadStates()
                                       StandAndSay(world, "Zorzal", Hello, PixelOf(world, 0.5, 0.5));
                                       braking(world);
                                   });
-    bubble.idle = braking;
     // The bubble sets its own blend, so only what the frame leaves tells it from bubble-one.
     bubble.sameQuadsAs = "bubble-one";
     HudState sign = SignState(
@@ -544,7 +543,6 @@ std::vector<HudState> MacroHeadStates()
             braking(world);
         },
         "sign-one");
-    sign.idle = braking;
     std::vector<HudState> states;
     states.push_back(std::move(bubble));
     states.push_back(std::move(sign));

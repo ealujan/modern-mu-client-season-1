@@ -8,10 +8,8 @@
 #include "Gui/GuiHost.h"
 #include "Gui/GuiModel.h"
 #include "PersonalShop/ShopSignsView.h"
-#include "Render/SpriteBatch.h"
 #include "Render/CanvasTransform.h"
 #include "Render/GuiDrawList.h"
-#include "Render/SpriteVertex.h"
 
 #include <array>
 #include <memory>
@@ -175,8 +173,7 @@ public:
     ~ShopSignsModel() = default;
 
     [[nodiscard]] Gui::GuiModel& Model();
-    // With the colour and the blend the batch holds where the signs draw.
-    void Fill(const PersonalShop::ShopSignsView& view, const Render::Color& ink, Render::BlendMode blend);
+    void Fill(const PersonalShop::ShopSignsView& view);
 
 private:
     Gui::GuiModel m_model{std::string(ShopSignsModelName)};
@@ -199,8 +196,7 @@ public:
 
     void ShowTheBubbles(const Chat::BubblesView& view, const Render::CanvasTransform& canvas);
     void DrawTheBubbles(const Render::CanvasTransform& canvas, Render::GuiDrawList& list);
-    void ShowTheSigns(const PersonalShop::ShopSignsView& view, const Render::Color& ink, Render::BlendMode blend,
-                      const Render::CanvasTransform& canvas);
+    void ShowTheSigns(const PersonalShop::ShopSignsView& view, const Render::CanvasTransform& canvas);
     void DrawTheSigns(const Render::CanvasTransform& canvas, Render::GuiDrawList& list);
 
 private:

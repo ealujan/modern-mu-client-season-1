@@ -20,7 +20,6 @@
 #include "Render/CanvasTransform.h"
 #include "Render/GuiDrawList.h"
 #include "Render/SpriteBatch.h"
-#include "Render/SpriteVertex.h"
 #include "Render/TextureSlot.h"
 #include "Scenes/GameScene.h"
 #include "Session/SessionContexts.h"
@@ -161,16 +160,7 @@ std::vector<DrawnVertex> VerticesOfTheCommand(const RecordedGuiCommand& command,
     return vertices;
 }
 
-// A seam of the frame (a point where the batch can be read): how many of the piece's quads had been drawn, and the
-// batch there.
-struct Seam
-{
-    std::size_t events = 0;
-    BatchHandOff handOff{};
-    std::size_t quads = 0;
-};
-
-// The game scene with the pieces' seams read at every flush and GUI point of its frames.
+// The game scene of the pieces.
 class CursorScene final : public GuiScene
 {
 public:
@@ -187,10 +177,7 @@ public:
     bool Start()
     {
         SetUp();
-        if (::testing::Test::HasFatalFailure())
-            return false;
-        WatchTheSeams();
-        return true;
+        return !::testing::Test::HasFatalFailure();
     }
     void Stop()
     {
@@ -315,10 +302,9 @@ public:
         for (int frame = 0; frame < count; ++frame)
             static_cast<void>(Frame("frame"));
     }
-    // A frame's line, with its seams; the probe is read after the frame.
+    // A frame's line; the probe is read after the frame.
     std::string Frame(std::string_view label, const Probe& probe = {})
     {
-        m_seams.clear();
         return FrameLine(label, probe);
     }
     // The steps at 60 a second (ADR 0030): a drawn frame's amounts are 16/45 of the original's.
@@ -367,16 +353,11 @@ public:
         m_clock.Advance(time);
     }
 
-    // The view and, over a batch left additive and grey, what ShowTheGameCursor leaves: the HUD's context as the
-    // frame just drawn built it.
+    // The view ShowTheGameCursor shows, with the HUD's context as the frame just drawn built it.
     void ShowTheCursorOfTheLastFrame(DrawnFrame& drawn)
     {
         Render::SpriteBatch sprites;
         sprites.Begin(Screen());
-        sprites.SetBlend(Render::BlendMode::Additive);
-        sprites.SetColor(Render::Color{0.5f, 0.5f, 0.5f, 0.5f});
-        sprites.ColorQuad(0.0f, 0.0f, 1.0f, 1.0f);
-        sprites.Restart();
         Crt::CrtRandom random;
         std::optional<Audio::SoundId> sound;
         RecordingTextDrawer text(sprites);
@@ -392,7 +373,6 @@ public:
         const auto shown = Hud::ShowTheGameCursor(context, states);
         EXPECT_TRUE(shown.HasValue()) << shown.Error();
         EXPECT_TRUE(sprites.Vertices().empty()) << "with a port, nothing is drawn";
-        drawn.shown = HandOffOf(sprites);
     }
 
     // A draw with no step's checks: a frame whose scene fails.
@@ -412,55 +392,13 @@ public:
         return m_world->Hud().mapBanner;
     }
 
-    // The watched quads of the last frame, each a piece with the seams around it.
-    [[nodiscard]] std::vector<DrawnPiece> Pieces(std::string_view name) const
+    // The watched quads of the last frame, each a piece.
+    [[nodiscard]] std::vector<RecordedCase> Pieces(std::string_view name) const
     {
-        const std::vector<DrawnQuad> quads = WatchedQuads();
-        const std::vector<Seam> seams = PortedSeams(quads);
-        std::vector<DrawnPiece> pieces;
-        for (const DrawnQuad& quad : quads)
-        {
-            DrawnPiece piece;
-            piece.drawn.name = std::string(name);
-            piece.drawn.screen = Screen();
-            piece.drawn.vertices = quad.vertices;
-            Fill(piece, pieces.size(), seams);
-            pieces.push_back(std::move(piece));
-        }
-        // Without a seam after it, a piece's batch is read at the frame's end: the last one's there is seen; an earlier
-        // one's is only what the end holds (the next piece sets the whole batch again), and stays unseen.
-        for (std::size_t index = 0; index < pieces.size(); ++index)
-        {
-            DrawnPiece& piece = pieces[index];
-            if (piece.outSeen)
-                continue;
-            piece.drawn.handOff = HandOffOf(m_target.Sprites());
-            piece.outSeen = index + 1 == pieces.size();
-        }
+        std::vector<RecordedCase> pieces;
+        for (DrawnQuad& quad : WatchedQuads())
+            pieces.push_back({.name = std::string(name), .screen = Screen(), .vertices = std::move(quad.vertices)});
         return pieces;
-    }
-    // The seams before the last frame's first watched quad.
-    [[nodiscard]] std::size_t SeamsBeforeTheQuad() const
-    {
-        const std::vector<Seam> seams = PortedSeams(WatchedQuads());
-        return static_cast<std::size_t>(std::ranges::count_if(seams, [](const Seam& seam) { return seam.quads == 0; }));
-    }
-    // A piece that drew nothing: the batch at the two seams where it stands, after `before` seams of the frame.
-    [[nodiscard]] DrawnPiece Silent(std::string_view name, std::size_t before) const
-    {
-        DrawnPiece piece;
-        piece.drawn.name = std::string(name);
-        piece.drawn.screen = Screen();
-        const std::vector<Seam> seams = PortedSeams(WatchedQuads());
-        if (before == 0 || before >= seams.size())
-        {
-            ADD_FAILURE() << name << ": " << seams.size() << " seams, " << before << " before the piece";
-            return piece;
-        }
-        piece.in = seams[before - 1].handOff;
-        piece.drawn.handOff = seams[before].handOff;
-        piece.inSeen = piece.outSeen = true;
-        return piece;
     }
 
 protected:
@@ -494,67 +432,11 @@ private:
         return quads;
     }
 
-    // The seams the recording's frames had: without the two each document's turn adds (its flush of the 2D and its
-    // GUI point), each with how many of the watched quads were drawn before it.
-    [[nodiscard]] std::vector<Seam> PortedSeams(const std::vector<DrawnQuad>& quads) const
-    {
-        std::vector<Seam> seams = m_seams;
-        const auto& events = m_target.frames.back().events;
-        for (std::size_t index = events.size(); index-- > 0;)
-        {
-            if (events[index].kind != FrameEvent::Kind::GuiFlush || !IsTheCursorsOrTheBanners(events[index]))
-                continue;
-            const auto after = std::ranges::find_if(seams, [index](const Seam& seam) { return seam.events > index; });
-            if (after - seams.begin() >= 2)
-                seams.erase(after - 2, after);
-        }
-        for (Seam& seam : seams)
-        {
-            seam.quads = static_cast<std::size_t>(
-                std::ranges::count_if(quads, [&seam](const DrawnQuad& quad) { return quad.event < seam.events; }));
-        }
-        return seams;
-    }
-
     [[nodiscard]] bool IsTheCursorsOrTheBanners(const FrameEvent& event) const
     {
         return std::ranges::any_of(
             event.guiCommands, [this](const RecordedGuiCommand& command)
             { return command.command.texture && m_art.SlotOf(m_guiTextures, *command.command.texture).has_value(); });
-    }
-
-    static void Fill(DrawnPiece& piece, std::size_t index, const std::vector<Seam>& seams)
-    {
-        for (const Seam& seam : seams)
-        {
-            if (seam.quads == index)
-            {
-                piece.in = seam.handOff;
-                piece.inSeen = true;
-            }
-            if (seam.quads == index + 1 && !piece.outSeen)
-            {
-                piece.drawn.handOff = seam.handOff;
-                piece.outSeen = true;
-            }
-        }
-    }
-
-    void NoteASeam()
-    {
-        m_seams.push_back({m_target.frames.back().events.size(), HandOffOf(m_target.Sprites())});
-    }
-
-    void WatchTheSeams()
-    {
-        m_target.onFlush = [this](const Render::SpriteBatch&) { NoteASeam(); };
-        m_target.onFlushModels = [this](const Render::SpriteBatch&) { NoteASeam(); };
-        auto recorded = m_target.onGui;
-        m_target.onGui = [this, recorded](const Render::GuiDrawList& list)
-        {
-            NoteASeam();
-            recorded(list);
-        };
     }
 
     void Put(const Network::Packet& packet)
@@ -565,7 +447,6 @@ private:
 
     BarArt m_art = CursorDocumentsArt();
     bool m_watchBanner = false;
-    std::vector<Seam> m_seams;
 };
 
 // --------------------------------------------------------------------------------------------------------------------
@@ -854,42 +735,37 @@ void ReachTheFrontEnd(FrontEndScene& scene, bool login)
         AtTheSelection(scene);
 }
 
-std::string CursorQuadsText(const std::vector<DrawnPiece>& pieces)
+std::string CursorQuadsText(const std::vector<RecordedCase>& pieces)
 {
     std::string text;
-    for (const DrawnPiece& piece : pieces)
+    for (const RecordedCase& piece : pieces)
     {
-        const DrawnVertex& first = piece.drawn.vertices.front();
+        const DrawnVertex& first = piece.vertices.front();
         text += std::format(" {}@{},{}", first.texture, std::bit_cast<float>(first.bits[0]),
                             std::bit_cast<float>(first.bits[1]));
     }
     return pieces.empty() ? " -" : text;
 }
 
-// The last quad the frame's documents drew: the cursor's. `in`: the batch it got, where asked for.
-DrawnPiece FrontEndCursorOf(FrontEndScene& scene, std::string_view name, std::optional<BatchHandOff> in = {})
+// The last quad the frame's documents drew: the cursor's.
+RecordedCase FrontEndCursorOf(FrontEndScene& scene, std::string_view name)
 {
     const RecordedCase layer = scene.GuiQuads(name);
-    DrawnPiece piece;
-    piece.drawn = {
-        .name = std::string(name), .screen = layer.screen, .vertices = {}, .handOff = scene.Layer(name).handOff};
+    RecordedCase piece{.name = std::string(name), .screen = layer.screen};
     constexpr std::size_t QuadVertices = 6;
     if (layer.vertices.size() < QuadVertices || !layer.vertices.back().texture.starts_with("slot "))
     {
         ADD_FAILURE() << name << ": the frame ends with no quad";
         return piece;
     }
-    piece.drawn.vertices.assign(layer.vertices.end() - QuadVertices, layer.vertices.end());
+    piece.vertices.assign(layer.vertices.end() - QuadVertices, layer.vertices.end());
     // GuiQuads names the art by the GUI's slot: the recordings, by the game's.
     const std::uint32_t guiSlot =
         static_cast<std::uint32_t>(std::stoul(layer.vertices.back().texture.substr(std::string_view("slot ").size())));
     const std::string art = CursorArtName(CursorDocumentsArt(), scene.GuiTextures(),
                                           Render::TextureSlot{static_cast<std::uint16_t>(guiSlot)});
-    for (DrawnVertex& vertex : piece.drawn.vertices)
+    for (DrawnVertex& vertex : piece.vertices)
         vertex.texture = art;
-    piece.in = in.value_or(BatchHandOff{});
-    piece.inSeen = in.has_value();
-    piece.outSeen = true;
     return piece;
 }
 
@@ -907,18 +783,10 @@ std::string FrameTheFrontEnd(FrontEndScene& scene, const CursorState& state)
 DrawnFrame DrawnFrontEndState(const CursorState& state, Core::PixelSize screen)
 {
     const FrontEndScreen front = state.name.starts_with("entrada-") ? FrontEndScreen::Login : FrontEndScreen::Selection;
-    // The cursor's "in" is what the same frame ends with on a scene that draws no cursor.
-    BatchHandOff in{};
-    {
-        FrontEndScene without(front, screen);
-        without.WithoutTheCursor();
-        static_cast<void>(FrameTheFrontEnd(without, state));
-        in = without.Layer(state.name).handOff;
-    }
     FrontEndScene scene(front, screen);
     DrawnFrame drawn;
     drawn.after = FrameTheFrontEnd(scene, state);
-    drawn.pieces.push_back(FrontEndCursorOf(scene, std::format("{}/cursor-1", state.name), in));
+    drawn.pieces.push_back(FrontEndCursorOf(scene, std::format("{}/cursor-1", state.name)));
     drawn.view = Ui::FrontEndCursorOf(scene.TheInput(), screen);
     return drawn;
 }
@@ -1010,9 +878,8 @@ std::string BannerText(CursorScene& scene)
                        Math::Bits(banner.alpha), banner.shownMap, banner.elapsed);
 }
 
-// The frame the state records, its line, and the banner's quad, or the batch where it stands when it draws none
-// (`before`: the seams that came before it in the frames that drew it).
-DrawnFrame RecordTheBanner(CursorScene& scene, std::string_view name, std::size_t before)
+// The frame the state records, its line, and the banner's quad, or a piece with none when it draws none.
+DrawnFrame RecordTheBanner(CursorScene& scene, std::string_view name)
 {
     DrawnFrame drawn;
     Hud::MapBannerPorts& port = scene.MutableWorld().States().mapBannerPorts;
@@ -1029,13 +896,12 @@ DrawnFrame RecordTheBanner(CursorScene& scene, std::string_view name, std::size_
     const std::string piece = std::format("{}/cartel", name);
     drawn.pieces = scene.Pieces(piece);
     if (drawn.pieces.empty())
-        drawn.pieces.push_back(scene.Silent(piece, before));
+        drawn.pieces.push_back({.name = piece, .screen = scene.Screen()});
     return drawn;
 }
 
 DrawnFrame TheBannerState(CursorScene& scene, std::string_view name)
 {
-    std::size_t before = 0;
     if (name == "cartel-apareciendo")
     {
         Show(scene, 0);
@@ -1054,7 +920,6 @@ DrawnFrame TheBannerState(CursorScene& scene, std::string_view name)
     else if (name == "cartel-apagado")
     {
         HoldTheBanner(scene);
-        before = scene.SeamsBeforeTheQuad();
         scene.Advance(HoldPassed);
         scene.Frames(GoneFrames);
     }
@@ -1075,7 +940,7 @@ DrawnFrame TheBannerState(CursorScene& scene, std::string_view name)
     }
     else
         Show(scene, 0);
-    return RecordTheBanner(scene, name, before);
+    return RecordTheBanner(scene, name);
 }
 
 } // namespace
@@ -1119,7 +984,7 @@ DrawnFrame DrawnCursorState(const CursorState& state, Core::PixelSize screen)
     drawn.modelsBetween = scene.ModelsBetweenTheCursors();
     drawn.cursorLast = scene.TheCursorIsTheLastThingDrawn();
     for (std::size_t index = 0; index < drawn.pieces.size(); ++index)
-        drawn.pieces[index].drawn.name = std::format("{}/cursor-{}", state.name, index + 1);
+        drawn.pieces[index].name = std::format("{}/cursor-{}", state.name, index + 1);
     scene.ShowTheCursorOfTheLastFrame(drawn);
     scene.Stop();
     return drawn;

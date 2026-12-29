@@ -5,7 +5,6 @@
 #include "Input/Key.h"
 #include "Input/InputEvent.h"
 #include "Kernel/WorldState.h"
-#include "Render/SpriteBatch.h"
 #include "Ui/Widget.h"
 #include "support/GuiParity.h"
 #include "support/GuiScenes.h"
@@ -32,12 +31,10 @@ struct EventInputs
     float worldClock = 0.0f;
 };
 
-// One state's turn: the batch's quads and the batch after it, what it leaves (with each text's bytes) and the chips' 3D
-// items.
+// One state's turn: the batch's quads, what it leaves (with each text's bytes) and the chips' 3D items.
 struct EventDrawn
 {
     std::vector<DrawnVertex> vertices;
-    BatchHandOff out{};
     std::string after;
     // The origins of the items' triangles, as bits, and the rand() and angles after them; empty without items.
     std::vector<std::string> items;
@@ -47,14 +44,6 @@ struct EventDrawn
 class EventScene : public GuiScene
 {
 public:
-    // The batch a real frame holds when the windows' turn of stage 18 starts (EventRecordingTest pins it): the
-    // inventory beside an NPC window leaves it in alpha. The chips' window has no inventory beside it, finds it opaque
-    // and sets its own blend.
-    static constexpr BatchHandOff FrameIn{
-        .color = {1.0f, 1.0f, 1.0f, 1.0f}, .blend = Render::BlendMode::Alpha, .alphaTest = true, .texture = true};
-    static constexpr BatchHandOff ChipsFrameIn{
-        .color = {1.0f, 1.0f, 1.0f, 1.0f}, .blend = Render::BlendMode::Opaque, .alphaTest = false, .texture = true};
-
     [[nodiscard]] Kernel::WorldState& MutableWorld()
     {
         return *m_world;
@@ -73,13 +62,8 @@ public:
     void Clear();
     // The hero's class (0x1d4 and the own record's) and the own record's level: no packet sets them alone.
     void TheHero(std::uint8_t characterClass, std::uint16_t level);
-    // The hand-off the open window finds in a real frame.
-    [[nodiscard]] BatchHandOff EntryOfTheOpenWindow() const
-    {
-        return m_world->Panels().field78abb00 != 0 ? ChipsFrameIn : FrameIn;
-    }
-    // The open window's turn on a batch of its own that starts as a frame's, with `ports`' documents. Without ports the
-    // window's texts are kept from its view, as a drawing keeps them.
+    // The open window's turn on a batch of its own, with `ports`' documents. Without ports the window's texts are kept
+    // from its view, as a drawing keeps them.
     [[nodiscard]] EventDrawn DrawThePiece(Core::PixelSize screen, const Events::EventWindowPorts* ports = nullptr);
 
     EventInputs inputs{};

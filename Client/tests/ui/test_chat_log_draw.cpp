@@ -59,7 +59,7 @@ protected:
     ChatLogView Fill()
     {
         const ChatLogDrawContext context{
-            .sprites = m_sprites, .text = m_text, .dcFont = m_dcFont, .textColors = m_colors};
+            .screen = m_sprites.Screen(), .measure = m_text, .dcFont = m_dcFont, .textColors = m_colors};
         return Client::Chat::FillTheChatLog(m_log, m_frame, m_modes, context, m_view);
     }
 

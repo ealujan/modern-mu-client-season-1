@@ -188,7 +188,8 @@ TEST_F(WeatherTextureUploadTest, ABrokenOptionalJpegKeepsTheEarlierTga)
 TEST_F(WeatherTextureUploadTest, CrywolfDoesNotSubstituteNormalRainWhenItsOptionalRain011IsMissing)
 {
     WriteFiles(true);
-    const std::array<Client::Data::Textures::TextureSetEntry, 1> required{{{"World35\\TileGrass01.jpg", 0x23}}};
+    const std::array<Client::Data::Textures::TextureSetEntry, 3> required{
+        {{"World35\\TileGrass01.jpg", 0x23}, {"Effect\\Map_Smoke1.jpg", 0x5c2}, {"Effect\\Map_Smoke2.tga", 0x5c3}}};
     Client::Tests::WriteTextureSet(m_folder.Path(), required);
     std::vector<std::string> skipped;
     ASSERT_TRUE(m_tiles.Load(m_folder.Path(), 34, skipped).HasValue());

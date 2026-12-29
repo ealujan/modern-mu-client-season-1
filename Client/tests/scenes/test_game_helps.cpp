@@ -37,7 +37,6 @@ namespace
 {
 using Client::Crt::CrtRandom;
 using Client::Kernel::WorldState;
-using Client::Render::BlendMode;
 using Client::Render::SpriteBatch;
 using Client::Tests::RecordingTextDrawer;
 using Client::Ui::GameHudContext;
@@ -155,7 +154,6 @@ TEST_F(GameHelpsTest, TheFirstHelpDrawsItsBox)
     EXPECT_EQ(texts[1].kind, Client::Ui::TooltipKind::Normal);
     EXPECT_EQ(texts[19].text, "linea 139");
     EXPECT_EQ(texts[19].y, 287);
-    EXPECT_EQ(m_sprites.Blend(), BlendMode::Opaque);
     EXPECT_EQ(Hud().dcFont, Client::Render::Text::FontKind::Normal);
 }
 
@@ -194,7 +192,6 @@ TEST_F(GameHelpsTest, TheItemHelpClosesForArrowsAndUnknownItems)
         ASSERT_TRUE(Overlays().HasValue()) << item;
         EXPECT_EQ(Mode(), 0) << item;
     }
-    EXPECT_EQ(m_sprites.Blend(), BlendMode::Opaque);
     EXPECT_TRUE(m_kept.views.empty());
 }
 

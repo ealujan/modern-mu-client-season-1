@@ -1,7 +1,7 @@
 #pragma once
 
+#include "Render/BlendMode.h"
 #include "Render/PackedColor.h"
-#include "Render/SpriteBatch.h"
 #include "Render/Text/FontSet.h"
 #include "Ui/HelpView.h"
 
@@ -52,8 +52,8 @@ struct SiegeWeaponView
     Render::Text::FontKind font = Render::Text::FontKind::Normal;
     Render::PackedColor textColor{};
     Render::PackedColor background{};
-    // The blend the window finds in the batch and draws with until its first choice: "opaque", "alpha" after a
-    // party's list, or "additive".
+    // The blend the window finds and draws with until its first choice: "opaque" as the windows start, "alpha" after a
+    // party's list.
     std::string blend{"opaque"};
 };
 
@@ -146,7 +146,8 @@ struct SiegePanelView
     std::int32_t y = 0;
     std::int32_t zoom = 1;
     float alpha = 1;
-    // The blend the panel finds in the batch and draws the map with: "opaque", "alpha" or "additive".
+    // The blend the map is drawn with: the main bar's numbers' (0x620a00 in 0x5a9630), which the keypad between them
+    // does not change.
     std::string blend{"alpha"};
     std::int32_t percent = 100;
     // The map's crop.

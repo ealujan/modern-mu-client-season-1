@@ -88,7 +88,10 @@ div, img, mu-edit {
 .banda[kind="elegida-con-teclas"] { background-color: #d9b06259; }
 .banda-marca { width: 1.5dp; height: 13dp; background-color: #d9b062; }
 .casilla { width: 9dp; height: 9dp; }
+/* A field's well, and what the player types in it. The caret's color is the selection's too. */
 .campo { decorator: ninepatch(hueco, hueco-medio); }
+/* What is typed: a margin between the field's edges and the text. */
+mu-edit { box-sizing: border-box; padding: 0 2dp; caret-color: #f0d38a; }
 
 /* The friends' window. */
 .pestana[kind="actual"] { background-color: #d9b06214; }

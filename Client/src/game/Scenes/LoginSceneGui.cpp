@@ -4,10 +4,8 @@
 #include "Gui/LoginWindows.h"
 #include "Input/InputState.h"
 #include "Render/CanvasTransform.h"
-#include "Render/SpriteVertex.h"
 #include "Render/Frame/SceneCanvas.h"
 #include "Render/ScreenLayout.h"
-#include "Render/SpriteBatch.h"
 #include "Gui/CursorWindow.h"
 #include "Ui/CursorView.h"
 #include "Ui/NewUi.h"
@@ -24,22 +22,6 @@
 // flushed around it, and gives back the zones the window reads its boxes from.
 namespace Client::Scenes
 {
-namespace
-{
-// glColor3f(0.8, 0.7, 0.6), the texts' (0x6353d0).
-constexpr Render::Color TextColor{0.8f, 0.7f, 0.6f, 1.0f};
-
-// What the ported windows left in the batch for the next ported piece: the blend with its alpha test and the white
-// (handoff.txt). The account window's EDITs leave the test off.
-void LeaveTheBatchAsThePortedWindowDid(Render::SpriteBatch& sprites, bool testOff)
-{
-    sprites.SetBlend(Render::BlendMode::Alpha);
-    if (testOff)
-        sprites.SetBlendWithoutAlphaTest();
-    sprites.SetColor(Render::Color{});
-}
-} // namespace
-
 void LoginScene::OpenTheDocuments()
 {
     CloseTheDocuments();
@@ -79,19 +61,16 @@ void LoginScene::CloseTheDocuments()
     m_messages.reset();
 }
 
-// 9: the cursor, the last thing drawn: 0x620a00(1), white and its document.
+// 9: the cursor, the last thing drawn.
 void LoginScene::DrawTheCursorOn(Render::Frame::SceneCanvas& canvas, const Input::InputState& input)
 {
-    canvas.sprites.SetBlend(Render::BlendMode::Alpha);
-    canvas.sprites.SetColor(Render::Color{});
     if (m_documents != nullptr)
         GameGui::DrawTheCursorWindow(*m_documents->cursor, Ui::FrontEndCursorOf(input, canvas.screen), canvas);
 }
 
-// 6: the texts, with the additive blend that remained (0x554000 does not change it).
+// 6: the texts.
 void LoginScene::DrawTheTextsOn(Render::Frame::SceneCanvas& canvas)
 {
-    canvas.sprites.SetColor(TextColor);
     if (m_documents == nullptr)
         return;
     const Render::CanvasTransform center = Render::ScreenLayout::For(canvas.screen).Transform(Render::Canvas::Center);
@@ -107,8 +86,8 @@ namespace
 Ui::OldWindowDrawContext LoginContext(Render::Frame::SceneCanvas& canvas, Kernel::HudState& hud,
                                       const Input::InputState* input)
 {
-    return Ui::OldWindowDrawContext{.sprites = canvas.sprites,
-                                    .text = canvas.text,
+    return Ui::OldWindowDrawContext{.screen = canvas.screen,
+                                    .measure = canvas.text,
                                     .dcFont = hud.dcFont,
                                     .textColors = hud.textColors,
                                     .arrowHeld = input != nullptr && Ui::AnArrowIsDown(*input)};
@@ -119,7 +98,6 @@ Ui::OldWindowDrawContext LoginContext(Render::Frame::SceneCanvas& canvas, Kernel
 // pressed on top (Q-C84).
 void LoginScene::DrawTheWindowsOn(Render::Frame::SceneCanvas& canvas, Kernel::HudState& hud)
 {
-    Render::SpriteBatch& sprites = canvas.sprites;
     if (m_documents != nullptr)
     {
         const Render::CanvasTransform windowCanvas = WindowCanvas();
@@ -135,7 +113,6 @@ void LoginScene::DrawTheWindowsOn(Render::Frame::SceneCanvas& canvas, Kernel::Hu
         {
             if (!window->IsOpen())
                 continue;
-            bool testOff = false;
             if (window == &m_serverList)
             {
                 drawn(*m_documents->servers, m_serverList.View(screen), windowCanvas);
@@ -148,7 +125,6 @@ void LoginScene::DrawTheWindowsOn(Render::Frame::SceneCanvas& canvas, Kernel::Hu
             {
                 const Ui::OldWindowDrawContext context = LoginContext(canvas, hud, m_context.input);
                 drawn(*m_documents->login, m_login.View(context, screen), windowCanvas);
-                testOff = true;
             }
             else if (window == &m_notice)
             {
@@ -163,7 +139,6 @@ void LoginScene::DrawTheWindowsOn(Render::Frame::SceneCanvas& canvas, Kernel::Hu
                 const Render::CanvasTransform creditsCanvas = CreditsCanvas();
                 drawn(*m_documents->credits, m_credits.View(creditsCanvas.area), creditsCanvas);
             }
-            LeaveTheBatchAsThePortedWindowDid(sprites, testOff);
         }
     }
     // The options panel over them, under the cursor.

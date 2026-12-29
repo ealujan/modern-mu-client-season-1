@@ -4,9 +4,7 @@
 #include "Core/Windows1252.h"
 #include "Math/FloatConstants.h"
 #include "Math/X87.h"
-#include "Render/Frame/ITextDrawer.h"
 #include "Render/PackedColor.h"
-#include "Render/SpriteBatch.h"
 #include "Render/Text/IGlyphRasterizer.h"
 #include "Render/Text/TextStyle.h"
 #include "Ui/KitColors.h"
@@ -118,8 +116,8 @@ OldButtonView ViewOfTheButton(const OldButton& button, const OldWindowDrawContex
     shown.label = Core::DecodeWindows1252(*button.label);
     // The label's top and left: the side less the text (in 640 x 480), plus a half, halved, from the button's corner
     // one down (two with the click) and one right with it.
-    const Render::Text::TextExtent extent = context.text.Measure(context.dcFont, *button.label);
-    const Core::PixelSize screen = context.sprites.Screen();
+    const Render::Text::TextExtent extent = context.measure.Measure(context.dcFont, *button.label);
+    const Core::PixelSize screen = context.screen;
     const std::int32_t top = base.y + (pressed ? 2 : 1);
     const std::int32_t left = base.x + (pressed ? 1 : 0);
     shown.labelTop = OldDraw::Truncate(

@@ -20,7 +20,7 @@
 
 // The event notices' documents (interface step 6, family 8): opened at Enter, closed at Leave, with their port for the
 // HUD and the event time and the outcome's zones for its step. A notice is shown and drawn at its point of the frame,
-// after the batch with the ported 2D before it and before what follows.
+// over what came before it and under what follows.
 namespace Client::Scenes
 {
 namespace

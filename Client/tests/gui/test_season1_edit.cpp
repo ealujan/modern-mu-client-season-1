@@ -26,7 +26,6 @@
 #include "Ui/OldControls.h"
 #include "Ui/OldEditLines.h"
 #include "Ui/OldWindowDraw.h"
-#include "Ui/OldWindowDrawParts.h"
 #include "Ui/TextField.h"
 #include "support/PortedOldEdit.h"
 #include "support/CodedLetters.h"
@@ -252,7 +251,8 @@ struct PortedSide
 
     Ui::OldWindowDrawContext Context()
     {
-        return Ui::OldWindowDrawContext{.sprites = batch, .text = drawer, .dcFont = dcFont, .textColors = colors};
+        return Ui::OldWindowDrawContext{
+            .screen = batch.Screen(), .measure = drawer, .dcFont = dcFont, .textColors = colors};
     }
 
     Tests::RecordingSink sink;
@@ -338,7 +338,7 @@ protected:
 
         PortedSide ported(canvas, letterHeight);
         ported.dcFont = m_dcFont;
-        Client::Tests::DrawTheOldEdit(ported.Context(), portedEdit, field.focused);
+        Client::Tests::DrawTheOldEdit(ported.batch, ported.Context(), ported.drawer, portedEdit, field.focused);
 
         const auto drawn = Tests::VerticesOf(m_list, NamerOf(m_store));
         auto expected = Tests::VerticesOf(ported.batch, NamerOf(ported.store));
@@ -500,7 +500,8 @@ TEST_P(Season1EditResizeTest, AFieldDrawnBeforeAResizeKeepsItsRowHeight)
     PortedSide before(Tests::HudOf(Xga), LetterHeightAt(Xga));
     static_cast<void>(Ui::ViewOfTheEdit(shownEdit, field.focused, before.Context()));
     PortedSide beforePorted(Tests::HudOf(Xga), LetterHeightAt(Xga));
-    Client::Tests::DrawTheOldEdit(beforePorted.Context(), portedEdit, field.focused);
+    Client::Tests::DrawTheOldEdit(beforePorted.batch, beforePorted.Context(), beforePorted.drawer, portedEdit,
+                                  field.focused);
     ASSERT_GT(shownEdit.caretHeight, 0.0f);
 
     m_host->Resize(GetParam().later);

@@ -12,20 +12,16 @@
 #include "Network/Packet.h"
 #include "Render/GuiDrawList.h"
 #include "Render/TextureSlot.h"
-#include "Party/PartyView.h"
-#include "Render/SpriteBatch.h"
 #include "Session/RuntimeStates.h"
 #include "Render/Text/FontSet.h"
 #include "Ui/GameUiState.h"
 #include "support/Bytes.h"
 #include "support/FontRecord.h"
-#include "support/GuiParity.h"
 #include "support/GuiScenes.h"
 #include "support/RecordingFrameTarget.h"
 #include "support/ViewportPackets.h"
 
 #include <glm/ext/vector_float2.hpp>
-#include <glm/ext/vector_float4.hpp>
 
 #include <gtest/gtest.h>
 
@@ -189,57 +185,6 @@ public:
         Kernel::QueueWorldText(m_world->WorldTexts(), text, m_world->Hero().position);
     }
 
-    // A frame read at the GUI flush of the labels' first document: the batch then, and the look of its first quad.
-    struct LabelsDrawn
-    {
-        BatchHandOff batch{};
-        BatchHandOff quad{};
-    };
-    [[nodiscard]] LabelsDrawn AtTheLabels()
-    {
-        std::optional<LabelsDrawn> at;
-        m_target.onGui = [this, &at](const Render::GuiDrawList& list)
-        {
-            for (const Render::GuiDrawCommand& command : list.Commands())
-            {
-                if (at.has_value() || !command.texture.has_value() || !IsALabelsText(*command.texture))
-                    continue;
-                const glm::vec4 color = list.Vertices(command.mesh).front().color;
-                at = LabelsDrawn{.batch = HandOffOf(m_target.Sprites()),
-                                 .quad = {.color = {color.r, color.g, color.b, color.a},
-                                          .blend = command.blend == Render::GuiBlend::Opaque ? Render::BlendMode::Opaque
-                                                                                             : Render::BlendMode::Alpha,
-                                          .alphaTest = command.blend == Render::GuiBlend::Alpha,
-                                          .texture = true}};
-            }
-        };
-        Run("measured");
-        m_target.onGui = {};
-        EXPECT_TRUE(at.has_value()) << "no label was drawn";
-        return at.value_or(LabelsDrawn{});
-    }
-    // A frame whose batch is read at the party's bars, after their own show.
-    [[nodiscard]] BatchHandOff AtTheParty()
-    {
-        const Render::SpriteBatch* batch = nullptr;
-        m_target.onFlush = [&batch](const Render::SpriteBatch& flushed) { batch = &flushed; };
-        Run("learn-the-batch");
-        auto& ports = m_world->States().partyWindow.ports;
-        const auto party = ports.show;
-        std::optional<BatchHandOff> at;
-        ports.show = [&](Party::PartyLayer layer, const Party::PartyView& view)
-        {
-            if (party)
-                party(layer, view);
-            if (layer == Party::PartyLayer::Life && batch != nullptr)
-                at = HandOffOf(*batch);
-        };
-        Run("measured");
-        ports.show = party;
-        m_target.onFlush = {};
-        EXPECT_TRUE(at.has_value()) << "the party's bars were never shown";
-        return at.value_or(BatchHandOff{});
-    }
     [[nodiscard]] std::vector<std::size_t> FlushesOfAFrame()
     {
         Run("measured");
@@ -389,10 +334,6 @@ public:
             for (const RecordedGuiCommand& one : commands)
                 drawn.nameBoxes.push_back(BoxOf({one}));
         }
-    }
-    [[nodiscard]] BatchHandOff BatchNow() const
-    {
-        return HandOffOf(m_target.Sprites());
     }
 
 protected:
@@ -769,22 +710,10 @@ RealFrameSeams ReadTheRealFrames(Core::PixelSize screen)
         return real;
     scene.Point(Away);
     scene.Frames(4);
-    real.afterTheLastCursor = scene.BatchNow();
     real.globals = GlobalsOf(scene.World());
-    scene.QueueAText("Kalima");
-    real.atStageOne = scene.AtTheLabels().batch;
-    scene.Frames(2);
-    real.atThePartyWithNoNames = scene.AtTheParty();
-    scene.ZenPile(ItemCell);
-    scene.Key(Input::Key::AltLeft, true);
-    scene.Frames(1);
-    real.theZenName = scene.AtTheLabels().quad;
-    real.atThePartyAfterAZenName = scene.AtTheParty();
     scene.PutTheLogInItsWindow();
     scene.Frames(2);
     real.globalsWithTheLogInItsWindow = GlobalsOf(scene.World());
-    scene.QueueAText("Kalima");
-    real.atStageOneWithTheLogInItsWindow = scene.AtTheLabels().batch;
     scene.Stop();
     return real;
 }

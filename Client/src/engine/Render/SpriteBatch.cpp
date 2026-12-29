@@ -118,19 +118,9 @@ void SpriteBatch::SetBlendWithoutAlphaTest()
     m_alphaTest = false;
 }
 
-BlendMode SpriteBatch::Blend() const
-{
-    return m_blend;
-}
-
 void SpriteBatch::EnableTexture()
 {
     m_textureOn = true;
-}
-
-Color SpriteBatch::CurrentColor() const
-{
-    return m_color;
 }
 
 void SpriteBatch::SetColor(Color color)

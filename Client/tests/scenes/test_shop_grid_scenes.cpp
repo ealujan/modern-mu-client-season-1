@@ -48,7 +48,6 @@ namespace
 {
 using Client::Input::Key;
 using Client::Render::Canvas;
-using Client::Tests::BatchHandOff;
 using Client::Tests::CellUnits;
 using Client::Tests::Gesture;
 using Client::Tests::GridCellsAcross;
@@ -70,64 +69,12 @@ std::filesystem::path DataOf(std::string_view name)
     return std::filesystem::path(MU_CLIENT_TEST_DATA_DIR) / "shop" / "grids" / name;
 }
 
-constexpr std::string_view HandOffHeader =
-    "shop Task 1: the batch at stage 28. \"in <state>\" and \"out <state>\" are the drawing's entry and exit in the\n"
-    "recording's scene; \"in frame <window>\" and \"out frame <window>\" the ones of a real GuiScene frame: the batch\n"
-    "when the inventory's numbers document draws at stage 28 (the inventory holds a sword, which has no number, so\n"
-    "nothing has changed the color yet) and the batch when the grids' numbers document draws, at the frame's next GUI\n"
-    "point.";
 constexpr std::string_view AfterHeader =
     "shop Task 1: per grid state and size, what stage 28 leaves: rand(), the DC's colors, font and last measure, the\n"
     "corners, the mouse, mixPrice, the texts in hex and what the inventory's numbers view holds.";
 constexpr std::string_view ItemsHeader =
     "shop Task 1: per grid state and size, the origins of the 3D triangles of stage 27, as bits, and the rand() and\n"
     "the item angles after them.";
-
-bool IsAFrameSeam(const RecordedCase& recorded)
-{
-    return recorded.name.starts_with("in frame ") || recorded.name.starts_with("out frame ");
-}
-
-// The cases of handoff.txt of one kind (the states' or the real frames'), so that each test writes its own.
-std::vector<RecordedCase> HandOffsOfKind(bool frames)
-{
-    const std::filesystem::path path = DataOf("handoff.txt");
-    std::vector<RecordedCase> kept;
-    if (!std::filesystem::exists(path))
-        return kept;
-    for (RecordedCase& recorded : Client::Tests::ReadRecordedCases(path))
-    {
-        if (IsAFrameSeam(recorded) == frames)
-            kept.push_back(std::move(recorded));
-    }
-    return kept;
-}
-
-void CheckTheHandOffs(const std::vector<RecordedCase>& played, bool frames)
-{
-    if (Client::Tests::RecordingGuiData())
-    {
-        std::vector<RecordedCase> all = frames ? HandOffsOfKind(false) : played;
-        const std::vector<RecordedCase> others = frames ? played : HandOffsOfKind(true);
-        all.insert(all.end(), others.begin(), others.end());
-        Client::Tests::WriteRecordedCases(DataOf("handoff.txt"), all, HandOffHeader);
-        Client::Tests::FailBecauseRecorded(DataOf("handoff.txt"));
-        return;
-    }
-    const std::vector<RecordedCase> recorded = HandOffsOfKind(frames);
-    ASSERT_EQ(recorded.size(), played.size());
-    for (std::size_t line = 0; line < recorded.size(); ++line)
-    {
-        EXPECT_EQ(recorded[line].name, played[line].name);
-        EXPECT_EQ(recorded[line].handOff, played[line].handOff) << recorded[line].name;
-    }
-}
-
-struct Played
-{
-    std::vector<RecordedCase> handOffs;
-    std::vector<std::string> after;
-};
 
 class ShopGridRecordingTest : public Client::Tests::GoldenDataTest
 {
@@ -141,24 +88,21 @@ protected:
         m_data = std::move(loaded).Value();
     }
 
-    Played PlayTheStates()
+    std::vector<std::string> PlayTheStates()
     {
-        Played played;
+        std::vector<std::string> after;
         for (const PieceState& state : Client::Tests::GridStates())
         {
             for (const Client::Core::PixelSize screen : Screens)
             {
                 ShopScene scene(m_data, screen);
-                PieceDrawing drawing = Client::Tests::DrawThePiece(scene, state);
+                const PieceDrawing drawing = Client::Tests::DrawThePiece(scene, state);
                 // The document draws them (test_season1_grid_numbers against quads.txt).
                 EXPECT_TRUE(drawing.vertices.empty()) << state.name;
-                played.handOffs.push_back({.name = "in " + state.name, .screen = screen, .handOff = drawing.in});
-                played.handOffs.push_back({.name = "out " + state.name, .screen = screen, .handOff = drawing.out});
-                played.after.push_back(
-                    std::format("{} {}x{} {}", state.name, screen.width, screen.height, drawing.after));
+                after.push_back(std::format("{} {}x{} {}", state.name, screen.width, screen.height, drawing.after));
             }
         }
-        return played;
+        return after;
     }
 
     static PieceState StateNamed(const std::string& name)
@@ -181,13 +125,11 @@ protected:
     Client::Tables::GameData m_data;
 };
 
-// Stage 28 draws nothing itself, and leaves the batch, the rand() and the DC as recorded.
+// Stage 28 draws nothing itself, and leaves the rand() and the DC as recorded.
 TEST_F(ShopGridRecordingTest, TheGridsNumbersLeaveWhatWasRecorded)
 {
-    const Played played = PlayTheStates();
-    for (const std::string& differ : Client::Tests::CompareOrRecord(DataOf("after.txt"), played.after, AfterHeader))
+    for (const std::string& differ : Client::Tests::CompareOrRecord(DataOf("after.txt"), PlayTheStates(), AfterHeader))
         ADD_FAILURE() << differ;
-    CheckTheHandOffs(played.handOffs, false);
 }
 
 // Stage 27 puts every state's 3D items where they stood.
@@ -273,11 +215,10 @@ TEST_F(ShopGridRecordingTest, EveryStateDiffersFromItsTwin)
     }
 }
 
-// What stage 28 shows each document, in the order it shows them, and the batch at each show.
+// What stage 28 shows each document, in the order it shows them.
 struct Shown
 {
     std::vector<std::string> order;
-    std::vector<BatchHandOff> handOffs;
     Client::Hud::GridNumbersView others;
 };
 
@@ -288,17 +229,12 @@ protected:
     {
         Shown shown;
         const Client::Hud::InventoryPorts inventory{
-            .place = {},
-            .show = [&shown, &scene](Client::Hud::InventoryLayer, const Client::Hud::InventoryView&)
-            {
+            .place = {}, .show = [&shown](Client::Hud::InventoryLayer, const Client::Hud::InventoryView&) {
                 shown.order.emplace_back("inventory");
-                shown.handOffs.push_back(Client::Tests::HandOffOf(scene.sprites));
             }};
-        const Client::Hud::GridNumbersPorts others{.show = [&shown, &scene](const Client::Hud::GridNumbersView& view)
+        const Client::Hud::GridNumbersPorts others{.show = [&shown](const Client::Hud::GridNumbersView& view)
                                                    {
                                                        shown.order.emplace_back("others");
-                                                       shown.handOffs.push_back(
-                                                           Client::Tests::HandOffOf(scene.sprites));
                                                        shown.others = view;
                                                    }};
         Client::Ui::PanelRegistry panels(scene.world, scene.random);
@@ -326,27 +262,18 @@ TEST_F(ShopGridNumbersPortTest, NoGridOpenShowsNothing)
     ShopScene scene(m_data, Screens.front());
     StateNamed("tienda-llena").setUp(scene);
     scene.world.Panels() = Client::Ui::PanelState{};
-    const BatchHandOff entry = Client::Tests::HandOffOf(scene.sprites);
 
     const Shown shown = StageOf(scene);
 
     EXPECT_TRUE(shown.order.empty());
-    EXPECT_EQ(Client::Tests::HandOffOf(scene.sprites), entry);
 }
 
-// The batch is left before the document is shown: the frame's GUI point is the stage's return.
-TEST_F(ShopGridNumbersPortTest, TheNextPortedPieceGetsTheSameState)
+TEST_F(ShopGridNumbersPortTest, TheNumbersAreShownLastInEveryState)
 {
-    std::vector<RecordedCase> recorded = HandOffsOfKind(false);
-    ASSERT_FALSE(recorded.empty());
     for (const PieceState& state : Client::Tests::GridStates())
     {
         for (const Client::Core::PixelSize screen : Screens)
         {
-            const auto out =
-                std::ranges::find_if(recorded, [&state, screen](const RecordedCase& line)
-                                     { return line.name == "out " + state.name && line.screen == screen; });
-            ASSERT_NE(out, recorded.end()) << state.name;
             ShopScene scene(m_data, screen);
             state.setUp(scene);
 
@@ -354,8 +281,6 @@ TEST_F(ShopGridNumbersPortTest, TheNextPortedPieceGetsTheSameState)
 
             ASSERT_FALSE(shown.order.empty()) << state.name;
             EXPECT_EQ(shown.order.back(), "others") << state.name;
-            EXPECT_EQ(shown.handOffs.back(), out->handOff) << state.name;
-            EXPECT_EQ(Client::Tests::HandOffOf(scene.sprites), out->handOff) << state.name;
         }
     }
 }
@@ -363,10 +288,9 @@ TEST_F(ShopGridNumbersPortTest, TheNextPortedPieceGetsTheSameState)
 class ShopFrameTest : public Client::Tests::ShopGuiScene
 {
 protected:
-    // The batch at stage 28's entry and return, in a frame with `grid`'s window, a potion in each of the family's
-    // grids and, in the inventory, a sword: an item with no number, so that the frame has its 3D pass and the
-    // inventory's numbers leave the color as it was.
-    void TheSeamsOf(ShopGrid grid, std::string_view name, std::vector<RecordedCase>& seams)
+    // A frame with `grid`'s window, a potion in each of the family's grids and a sword in the inventory: the other
+    // grids' document draws right after the inventory's numbers.
+    void ExpectTheNumbersDrawn(ShopGrid grid, std::string_view name)
     {
         Client::Tests::EmptyTheShopGrids(*m_world);
         OpenTheGrid(grid);
@@ -381,11 +305,6 @@ protected:
         // The other grids' document draws at the next point of the same stage.
         ASSERT_LT(numbers + 1, m_guiPoints.size()) << name;
         EXPECT_GT(m_guiPoints[numbers + 1].vertices, 0u) << name;
-        seams.push_back(
-            {.name = std::format("in frame {}", name), .screen = Screen(), .handOff = m_guiPoints[numbers].handOff});
-        seams.push_back({.name = std::format("out frame {}", name),
-                         .screen = Screen(),
-                         .handOff = m_guiPoints[numbers + 1].handOff});
         // A chaos box or a trainer's box with items does not close.
         Client::Tests::EmptyTheShopGrids(*m_world);
         CloseTheGrid(grid);
@@ -411,27 +330,14 @@ protected:
     }
 };
 
-// Lessons 3 and 17: each recorded state enters stage 28 as a real frame does, and the real frames hand over what
-// handoff.txt says.
-TEST_F(ShopFrameTest, TheHandOffsAreARealFrames)
+TEST_F(ShopFrameTest, TheRealFramesDrawTheNumbersAfterTheInventorys)
 {
-    std::vector<RecordedCase> seams;
     for (const GridPlace& place : Client::Tests::ShopGrids)
     {
         // The trade's two grids are one window.
         if (place.grid != ShopGrid::TradeOther)
         {
-            ASSERT_NO_FATAL_FAILURE(TheSeamsOf(place.grid, place.name, seams));
-        }
-    }
-    CheckTheHandOffs(seams, true);
-    ShopScene scene(*m_data, Screen());
-    const BatchHandOff entry = Client::Tests::HandOffOf(scene.sprites);
-    for (const RecordedCase& seam : seams)
-    {
-        if (seam.name.starts_with("in "))
-        {
-            EXPECT_EQ(seam.handOff, entry) << seam.name << ": the states do not start as a frame does";
+            ASSERT_NO_FATAL_FAILURE(ExpectTheNumbersDrawn(place.grid, place.name));
         }
     }
 }

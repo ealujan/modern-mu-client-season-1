@@ -11,13 +11,10 @@
 #include "Render/PackedColor.h"
 #include "Render/CanvasTransform.h"
 #include "Render/ReferenceScreen.h"
-#include "Render/SpriteBatch.h"
 #include "Render/Text/FontSet.h"
 #include "Render/Text/IGlyphRasterizer.h"
 #include "Render/Text/TextLayout.h"
 #include "Render/Text/TextStyle.h"
-#include "Render/Frame/ITextDrawer.h"
-#include "Render/SpriteVertex.h"
 #include "Ui/ChatLogWindow.h"
 
 #include <algorithm>
@@ -98,6 +95,7 @@ void ResetTheQueue(SlideQueue& queue, FontKind font, std::uint32_t now)
     queue.notice.clear();
     queue.ran = 0.0f;
     queue.journey = 0.0f;
+    queue.measuredOn = {};
 }
 
 // 0x46abf0(repeats, gap, text, kind, speed, color), with the scene and the text already checked.
@@ -214,21 +212,20 @@ Core::Expected<void, std::string> DropTheChunk(SlideQueue& queue, const Render::
 
 // 0x46a5c3..0x46a6b4: the band W units wide, the screen's width in pixels as if it were 640 × 480. On a canvas narrower
 // than the screen (ADR 0031), the canvas's 640 units: the band ends at the bar's edges.
-float BandWidth(const Render::SpriteBatch& sprites)
+float BandWidth(const Render::CanvasTransform& canvas)
 {
-    const Render::CanvasTransform& canvas = sprites.ActiveCanvas();
     if (canvas.area != canvas.screen)
         return static_cast<float>(Render::ReferenceWidth);
-    return static_cast<float>(sprites.Screen().width);
+    return static_cast<float>(canvas.area.width);
 }
 
 // 0x46a910: with the mouse over the strip it slows by 1 per draw, otherwise it speeds up to the maximum. The
 // comparisons use the sum on the x87; the speed is stored as float.
 void Scroll(SlideQueue& queue, const SlideDrawContext& context, const Kernel::StepTime& time)
 {
-    const bool hovered = Ui::MouseInRect(context.mouseX, context.mouseY, 0, queue.y - HoverAbove,
-                                         static_cast<std::int32_t>(BandWidth(context.sprites)),
-                                         queue.lineHeight + HoverExtra, HoverMode);
+    const bool hovered =
+        Ui::MouseInRect(context.mouseX, context.mouseY, 0, queue.y - HoverAbove,
+                        static_cast<std::int32_t>(BandWidth(context.canvas)), queue.lineHeight + HoverExtra, HoverMode);
     queue.push = hovered ? -1.0f : 1.0f;
     const double sum =
         static_cast<double>(queue.velocity) + static_cast<double>(time.FrameRate(queue.push)); // 0x46a957
@@ -276,9 +273,9 @@ bool FadeTheQueue(SlideQueue& queue, bool forced, const Kernel::StepTime& time)
 }
 
 // 0x46a5c3..0x46a6b4: the two 1-pixel lines and the band, BandWidth wide.
-SlideQueueView StripsOf(const SlideQueue& queue, const Render::SpriteBatch& sprites)
+SlideQueueView StripsOf(const SlideQueue& queue, const Render::CanvasTransform& canvas)
 {
-    const float width = BandWidth(sprites);
+    const float width = BandWidth(canvas);
     const std::int32_t line = Faded(Opacity(queue));
     SlideQueueView shown;
     shown.opacity = Opacity(queue);
@@ -323,6 +320,29 @@ Render::PackedColor TheNoticeColor(const SlideBanner& banner, const SlideQueue& 
     return WithAlpha(queue.color, BlinksDim(banner, queue) ? alpha >> 1U : alpha);
 }
 
+// MuRet's: the notice's way on `screen`. When the screen changes in the middle, the letters do too: what is left is
+// measured again, with the front chunk at the width it will be dropped by, and what the notice ran keeps its share, so
+// it goes on from where it was and is out with the game's text.
+void MeasureTheJourney(SlideQueue& queue, const Render::Text::ITextMeasure& measure, Core::PixelSize screen)
+{
+    if (queue.journey > 0.0f && queue.measuredOn == screen)
+        return;
+    queue.measuredOn = screen;
+    if (queue.journey <= 0.0f)
+    {
+        queue.journey = static_cast<float>(measure.Measure(queue.font, queue.text).width);
+        return;
+    }
+    const std::string_view behind =
+        std::string_view(queue.text).substr(std::min<std::size_t>(queue.chunkBytes, queue.text.size()));
+    const float left = static_cast<float>(queue.chunkWidth + measure.Measure(queue.font, behind).width) + queue.scroll;
+    const float share = queue.ran / queue.journey;
+    if (left <= 0.0f || share >= 1.0f)
+        return;
+    queue.journey = left / (1.0f - share);
+    queue.ran = share * queue.journey;
+}
+
 // MuRet's: the share of its way that the notice ran, in hundredths.
 float RunOf(const SlideQueue& queue)
 {
@@ -341,20 +361,19 @@ Core::Expected<void, std::string> FillTheQueue(SlideBanner& banner, SlideQueue& 
     const bool goingOut = FadeTheQueue(queue, forced, time);
     if (queue.alpha <= 0.0f)
         return {};
-    const Core::PixelSize screen = context.sprites.Screen();
-    SlideQueueView& shown = view.queues.emplace_back(StripsOf(queue, context.sprites));
+    const Core::PixelSize screen = context.canvas.area;
+    SlideQueueView& shown = view.queues.emplace_back(StripsOf(queue, context.canvas));
     shown.noticeColor = Render::BitsOf(TheNoticeColor(banner, queue));
     if (goingOut && !forced)
         return {};
     context.dcFont = queue.font;
-    if (queue.journey <= 0.0f)
-        queue.journey = static_cast<float>(context.text.Measure(queue.font, queue.text).width);
-    if (auto dropped = DropTheChunk(queue, context.text); !dropped.HasValue())
+    MeasureTheJourney(queue, context.measure, screen);
+    if (auto dropped = DropTheChunk(queue, context.measure); !dropped.HasValue())
         return dropped;
     if (queue.lineHeight == 0)
     {
         // 0x46a74d: the height of "Z" over ry, truncated, and the y rises by that (0x45a9d0).
-        queue.lineHeight = Render::Text::DesignY(context.text.Measure(queue.font, "Z").height, screen);
+        queue.lineHeight = Render::Text::DesignY(context.measure.Measure(queue.font, "Z").height, screen);
         queue.y -= queue.lineHeight;
     }
     context.textColors = TheTextColors(banner, queue);
@@ -456,14 +475,5 @@ Core::Expected<void, std::string> FillTheSlides(SlideBanner& banner, const Slide
     if (banner.normal.alpha > 0.0f)
         return {};
     return FillTheQueue(banner, banner.bold, false, context, view);
-}
-
-void LeaveTheSlidesBatch(const SlidesView& view, Render::SpriteBatch& sprites)
-{
-    if (view.queues.empty())
-        return;
-    // 0x459ec0 after the strips and 0x620980 after the text.
-    sprites.SetColor(Render::Color{});
-    sprites.SetBlend(Render::BlendMode::Opaque);
 }
 } // namespace Client::Ui

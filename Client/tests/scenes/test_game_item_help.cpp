@@ -52,7 +52,6 @@ namespace
 {
 using Client::Crt::CrtRandom;
 using Client::Kernel::WorldState;
-using Client::Render::BlendMode;
 using Client::Render::SpriteBatch;
 using Client::Render::Text::FontKind;
 using Client::Tests::RecordingTextDrawer;
@@ -400,7 +399,6 @@ TEST_P(GameItemHelpTest, TheBoxHasTheTitleTheNameAndTheBlankRows)
     EXPECT_EQ(m_drawn[3].y, 272);
     EXPECT_EQ(title.kind, Kind::Option);
     EXPECT_EQ(name.kind, Kind::Normal);
-    EXPECT_EQ(m_sprites.Blend(), BlendMode::Opaque);
 }
 
 // 0x5b0dfb..0x5b10b6 at 640 × 480: from x 24 (0x870 / 90), the level, the damage (the minimum, the title, "~" and the
@@ -440,7 +438,6 @@ TEST_P(GameItemHelpTest, TheColumnsGoLeftToRight)
     for (std::size_t row = 0; row < 14; ++row)
         EXPECT_EQ(kinds[5 + row], row <= 3 ? Kind::Normal : Kind::Missing) << row;
     EXPECT_EQ(m_drawn[5].font, FontKind::Normal);
-    EXPECT_EQ(m_sprites.Blend(), BlendMode::Opaque);
     EXPECT_EQ(Hud().dcFont, FontKind::Normal);
 }
 

@@ -1,9 +1,10 @@
 #pragma once
 
+#include "Ui/FramePaint.h"
 #include "Audio/SoundId.h"
 #include "Protocol/Outgoing.h"
-#include "Render/Frame/ITextDrawer.h"
-#include "Render/SpriteBatch.h"
+#include "Render/CanvasTransform.h"
+#include "Render/Text/IGlyphRasterizer.h"
 #include "Tables/ItemSetTables.h"
 #include "Tables/ItemTable.h"
 #include "Tables/SkillTable.h"
@@ -57,10 +58,8 @@ struct GameHudContext
     std::uint8_t& ownRecordDepth;
     std::uint8_t& cellXDepth;
     std::uint8_t& cellYDepth;
-    // What the HUD writes that lasts from one frame to the next: HudState's globals and 0x576353c (Crywolf's smoke,
-    // which 0x5a7520 turns off after drawing it once).
+    // What the HUD writes that lasts from one frame to the next: HudState's globals.
     Kernel::HudState& hud;
-    std::uint8_t& crywolfSandOverlay;
     // 0x41ed10(id, 0, 0): the sound the main bar asks for (0x22, low life), the CL10 hook.
     std::optional<Audio::SoundId>& sound;
     std::function<void(Audio::SoundId)> soundRequest{};
@@ -75,8 +74,12 @@ struct GameHudContext
     // 0x6203c0 of this frame's world pass, which the bubbles read (0x5a9050 → 0x6205b0). Without it, a live bubble
     // stops.
     const Kernel::GameProjection* projection = nullptr;
-    Render::SpriteBatch& sprites;
-    Render::Frame::ITextDrawer& text;
+    // The canvas the piece lays out on and its document is drawn on (Ui::HudCanvasScope, ADR 0031): its `area` is the
+    // screen the original's measures take, its `screen` the window's pixels.
+    Render::CanvasTransform canvas{};
+    // What the last piece left, for the few that draw with it.
+    FramePaint paint{};
+    const Render::Text::ITextMeasure& measure;
     // Text.bmd, Item.bmd and Skill.bmd; without one, whatever reads it stops with an error.
     const Tables::TextTable* texts = nullptr;
     const Tables::ItemTable* items = nullptr;

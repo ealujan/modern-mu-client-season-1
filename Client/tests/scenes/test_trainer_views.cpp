@@ -12,8 +12,6 @@
 #include "PetTrainer/TrainerViews.h"
 #include "Render/CanvasTransform.h"
 #include "Render/PackedColor.h"
-#include "Render/SpriteBatch.h"
-#include "Render/SpriteVertex.h"
 #include "Render/Text/FontSet.h"
 #include "Render/Text/TextStyle.h"
 #include "Session/RuntimeStates.h"
@@ -26,13 +24,11 @@
 #include "Ui/UiCanvas.h"
 #include "support/FrontEndScenes.h"
 #include "support/GoldenDir.h"
-#include "support/GuiParity.h"
 #include "support/ShopScenes.h"
 #include "support/TrainerScenes.h"
 
 #include <gtest/gtest.h>
 
-#include <algorithm>
 #include <array>
 #include <cstddef>
 #include <cstdint>
@@ -241,7 +237,6 @@ void ExpectTheCellsOfTheBox(const ShopScene& scene, const TrainerBoxView& view, 
 
 TEST_F(TrainerViewTest, EachStateFillsItsView)
 {
-    const auto handOffs = Client::Tests::ReadRecordedCases(DataOf("handoff.txt"));
     for (const PieceState& state : Client::Tests::TrainerStates())
     {
         SCOPED_TRACE(state.name);
@@ -250,10 +245,6 @@ TEST_F(TrainerViewTest, EachStateFillsItsView)
         port.Wire(scene);
         const PieceDrawing with = Client::Tests::DrawThePiece(scene, state);
         EXPECT_TRUE(with.vertices.empty()) << "with a port the trainer draws nothing";
-        const auto out = std::ranges::find_if(handOffs, [&state](const Client::Tests::RecordedCase& seam)
-                                              { return seam.screen == Screen && seam.name == "out " + state.name; });
-        ASSERT_NE(out, handOffs.end());
-        EXPECT_EQ(with.out, out->handOff);
         const std::int32_t mode = scene.world.Panels().delegated.trainer;
         ASSERT_EQ(port.small.size(), mode == 1 || mode == 2 ? 1U : 0U);
         ASSERT_EQ(port.box.size(), mode == 3 ? 1U : 0U);
@@ -479,39 +470,6 @@ TEST_F(TrainerViewTest, TheFillsMouseTestsReadTheLayoutsBoxes)
         EXPECT_FALSE(litAt(pointed.box(TrainerLayout{})));
         EXPECT_TRUE(litAt(pointed.box(moved))) << "a port that answers nothing keeps the last boxes";
         EXPECT_EQ(scene.world.GameUi().npcLayouts.trainer, moved);
-    }
-}
-
-// With a port the trainer draws nothing, so only its last lines set the batch the next piece gets: white with the Alpha
-// blend after the menu and the recovery; white after the box and, with a help, the blend it found set again.
-TEST_F(TrainerViewTest, TheWindowsLeaveWhiteAndTheirBlendWithAPort)
-{
-    using Client::Render::BlendMode;
-    using Client::Tests::BatchHandOff;
-    constexpr Client::Render::Color White{1.0f, 1.0f, 1.0f, 1.0f};
-    const BatchHandOff small{.color = White, .blend = BlendMode::Alpha, .alphaTest = true, .texture = true};
-    const BatchHandOff box{.color = White, .blend = BlendMode::Opaque, .alphaTest = false, .texture = false};
-    const BatchHandOff helped{.color = White, .blend = BlendMode::Opaque, .alphaTest = false, .texture = true};
-    const std::array<std::pair<std::string_view, BatchHandOff>, 5> cases{{{"entrenador-menu", small},
-                                                                          {"entrenador-las-dos", small},
-                                                                          {"entrenador-caja-caballo", box},
-                                                                          {"entrenador-caja-boton-encima", helped},
-                                                                          {"entrenador-caja-ayuda-cerrar", helped}}};
-    for (const auto& [name, left] : cases)
-    {
-        SCOPED_TRACE(name);
-        ShopScene scene(m_data, Screen);
-        Port port;
-        port.Wire(scene);
-        StateNamed(name).setUp(scene);
-        scene.sprites.SetColor({0.5f, 0.25f, 0.125f, 1.0f});
-        scene.sprites.SetBlend(BlendMode::Opaque);
-        scene.sprites.ColorQuad(0.0f, 0.0f, 1.0f, 1.0f);
-        scene.sprites.Restart();
-
-        DrawTheTrainerOnce(scene);
-
-        EXPECT_EQ(Client::Tests::HandOffOf(scene.sprites), left);
     }
 }
 

@@ -321,8 +321,8 @@ TEST_F(ExampleStripTest, TheGamesQueueRunsItWithoutAJump)
         {
             Ui::SlidesView view;
             EXPECT_TRUE(Ui::FillTheSlides(banner,
-                                          Ui::SlideDrawContext{.sprites = sprites,
-                                                               .text = text,
+                                          Ui::SlideDrawContext{.canvas = sprites.ActiveCanvas(),
+                                                               .measure = text,
                                                                .dcFont = font,
                                                                .textColors = colors,
                                                                .mouseX = -1,

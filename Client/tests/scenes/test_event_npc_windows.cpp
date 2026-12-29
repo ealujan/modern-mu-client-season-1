@@ -29,15 +29,12 @@
 #include "Audio/SoundId.h"
 
 #include "Maps/MapId.h"
-#include "Render/SpriteVertex.h"
 #include "support/RecordingTextDrawer.h"
 #include "support/RegisteredPanel.h"
 #include "support/SameBytes.h"
 #include "support/SceneDataFiles.h"
 #include "Events/EventsState.h"
 #include "Ui/GameUiState.h"
-
-#include "support/GuiParity.h"
 
 #include <gtest/gtest.h>
 
@@ -115,10 +112,9 @@ protected:
                                .cellXDepth = hero.cellXAccesses,
                                .cellYDepth = hero.cellYAccesses,
                                .hud = runtime.hud,
-                               .crywolfSandOverlay = runtime.crywolf.sandOverlay,
                                .sound = sound,
-                               .sprites = sprites,
-                               .text = text,
+                               .canvas = sprites.ActiveCanvas(),
+                               .measure = text,
                                .texts = &texts,
                                .mouse = mouse};
         Client::Ui::PanelRegistry panels(*world, random);
@@ -246,12 +242,9 @@ TEST_F(EventNpcWindowTest, TheDevilSquareWindowShowsItsSquares)
         ASSERT_EQ(view.story.size(), 6u);
         for (std::size_t line = 0; line < 6; ++line)
             EXPECT_EQ(view.story[line], "historia " + std::to_string(line));
-        // The draw itself writes no 2D, and leaves the batch white and opaque.
+        // The draw itself writes no 2D.
         EXPECT_TRUE(sprites.Vertices().empty());
         EXPECT_TRUE(text.texts.empty());
-        const Client::Tests::BatchHandOff left = Client::Tests::HandOffOf(sprites);
-        EXPECT_EQ(left.color, (Client::Render::Color{.red = 1.0f, .green = 1.0f, .blue = 1.0f, .alpha = 1.0f}));
-        EXPECT_EQ(left.blend, Client::Render::BlendMode::Opaque);
         EXPECT_EQ(random.State(), expected.State());
         EXPECT_EQ(world->GameUi().npcWindowX, 0x104);
         EXPECT_EQ(States().events.devilSquareLevels[3][0], probe.characterClass == 3 ? 211 : 231);

@@ -1,11 +1,11 @@
 #include "Scenes/SceneHudNotices.h"
 
+#include "Ui/GameHudContext.h"
 #include "Core/Expected.h"
 #include "Gui/HeroNoticeWindows.h"
 #include "Hud/HeroNoticesView.h"
 #include "Render/CanvasTransform.h"
 #include "Render/Frame/SceneCanvas.h"
-#include "Render/SpriteBatch.h"
 #include "Scenes/GameFrame.h"
 #include "Scenes/GameStages.h"
 #include "Ui/SlidesView.h"
@@ -28,22 +28,23 @@ void FlushWhatItDrew(Render::Frame::SceneCanvas& canvas)
 }
 } // namespace
 
-HudNoticePorts HudNoticePortsOf(GameGui::HeroNoticeWindows* windows, Render::Frame::SceneCanvas& canvas)
+HudNoticePorts HudNoticePortsOf(GameGui::HeroNoticeWindows* windows, Render::Frame::SceneCanvas& canvas,
+                                const Ui::GameHudContext& hud)
 {
     HudNoticePorts ports;
     if (windows == nullptr)
         return ports;
-    ports.notices.show = [windows, &canvas](Hud::HeroNoticeLayer layer, const Hud::HeroNoticesView& view)
+    ports.notices.show = [windows, &canvas, &hud](Hud::HeroNoticeLayer layer, const Hud::HeroNoticesView& view)
     {
-        const Render::CanvasTransform on = canvas.sprites.ActiveCanvas();
-        windows->Show(layer, view, canvas.sprites.CurrentColor(), on);
+        const Render::CanvasTransform on = hud.canvas;
+        windows->Show(layer, view, on);
         windows->Draw(layer, on, canvas.gui);
         FlushWhatItDrew(canvas);
     };
     ports.notices.iconBox = [windows](int slot) { return windows->IconBox(slot); };
-    ports.slides.show = [windows, &canvas](const Ui::SlidesView& view)
+    ports.slides.show = [windows, &canvas, &hud](const Ui::SlidesView& view)
     {
-        const Render::CanvasTransform on = canvas.sprites.ActiveCanvas();
+        const Render::CanvasTransform on = hud.canvas;
         windows->ShowTheSlides(view, on);
         windows->DrawTheSlides(on, canvas.gui);
         FlushWhatItDrew(canvas);

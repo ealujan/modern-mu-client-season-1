@@ -3,6 +3,7 @@
 #include "Events/EventNoticeView.h"
 #include "Hud/TradeView.h"
 #include "Hud/GameHud.h"
+#include "Hud/WorldSands.h"
 #include "Hud/HeroNoticesView.h"
 #include "Hud/PersonalShopView.h"
 #include <functional>
@@ -26,6 +27,7 @@
 #include "Tables/SkillTable.h"
 #include "Protocol/Items/Inventory.h"
 #include "Models/LogicalAccess.h"
+#include "Render/BlendMode.h"
 #include "Render/CanvasScope.h"
 #include "Render/CanvasTransform.h"
 #include "Render/ScreenLayout.h"
@@ -75,6 +77,7 @@
 #include "support/GameHudContexts.h"
 #include "support/GoldenDir.h"
 #include "support/KeptViews.h"
+#include "support/OddBatch.h"
 #include "support/DocumentBar.h"
 #include "support/FakeModelLibraries.h"
 #include "support/RecordingTextDrawer.h"
@@ -611,6 +614,9 @@ protected:
         return HudWith(context);
     }
 
+    // The context of the last frame drawn, for a port that asks where its piece lies while it is drawn.
+    const GameHudContext* drawing = nullptr;
+
     // Hud() with the test's own `notices.show`.
     Client::Core::Expected<void, std::string> HudKeepingTheNoticesPort()
     {
@@ -643,6 +649,8 @@ protected:
         { shownBubbles = view; };
         shopSigns.show = [this](const Client::PersonalShop::ShopSignsView& view) { shownSigns = view; };
         states.shopSigns = &shopSigns;
+        drawing = &context;
+        Client::Hud::DrawTheSands(sprites, context, context.world.Crywolf().sandOverlay);
         return Client::Hud::DrawTheHud(context, states);
     }
 
@@ -955,6 +963,43 @@ TEST_F(GameHudTest, CrywolfDrawsItsSmokeOnce)
     quads = FrameQuads();
     ASSERT_FALSE(quads.empty());
     EXPECT_NE(quads[0].slot, 0x5c3);
+}
+
+// The sands and the smoke (0x42b100 in the siege) set each quad's blend and color, whatever the world left in the
+// batch.
+TEST_F(GameHudTest, TheSandsAndTheSmokeAreTheSameWhateverTheBatchHolds)
+{
+    struct Sands
+    {
+        Client::Maps::MapId map;
+        BlendMode first;
+        Color color;
+    };
+    const std::array<Sands, 3> maps{{{Client::Maps::TarkanMap, BlendMode::Additive, {0.3f, 0.3f, 0.25f, 1.0f}},
+                                     {Client::Maps::CrywolfMap, BlendMode::Alpha, {0.4f, 0.4f, 0.45f, 1.0f}},
+                                     {Client::Maps::CastleSiegeMap, BlendMode::Alpha, {0.3f, 0.3f, 0.25f, 1.0f}}}};
+    world.CastleFlags().siegeActive = true;
+    for (const Sands& expected : maps)
+    {
+        for (const BlendMode left : Client::Tests::OddBlends)
+        {
+            SCOPED_TRACE(std::to_string(static_cast<int>(expected.map)) + " after " +
+                         std::to_string(static_cast<int>(left)));
+            world.CurrentMap() = expected.map;
+            world.Crywolf().sandOverlay = 1;
+            sprites.Begin(Screen640);
+            Client::Tests::LeaveTheBatchOdd(sprites, left);
+
+            ASSERT_TRUE(Hud().HasValue());
+
+            const std::vector<DrawnQuad> quads = QuadsOf(sprites);
+            ASSERT_GE(quads.size(), 2u);
+            EXPECT_EQ(quads[0].blend, expected.first);
+            EXPECT_EQ(quads[1].blend, BlendMode::Additive);
+            EXPECT_EQ(quads[0].color, expected.color);
+            EXPECT_EQ(quads[1].color, expected.color);
+        }
+    }
 }
 
 // 0x5aac20: an equipped item with low durability shows its warning with the Item.bmd name and the count, in color, and
@@ -2591,7 +2636,7 @@ TEST_F(GameHudTest, At75PercentTheStatusIconsStayOnTheScreensTop)
     {
         if (layer != Client::Hud::HeroNoticeLayer::Icons)
             return;
-        on = sprites.ActiveCanvas();
+        on = drawing->canvas;
         shownNotices.insert_or_assign(layer, view);
     };
     {
@@ -2618,7 +2663,7 @@ TEST_F(GameHudTest, At75PercentTheArrowsCountStaysOnTheScreensTop)
     {
         if (layer != Client::Hud::HeroNoticeLayer::Warnings)
             return;
-        on = sprites.ActiveCanvas();
+        on = drawing->canvas;
         shownNotices.insert_or_assign(layer, view);
     };
     {

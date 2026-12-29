@@ -7,6 +7,7 @@
 #include "Ui/MessageArea.h"
 #include "Ui/MessageViews.h"
 #include "support/ChatScenes.h"
+#include "Render/CanvasTransform.h"
 #include "support/GoldenDir.h"
 
 #include <gtest/gtest.h>
@@ -61,7 +62,8 @@ protected:
                                              [&shown](Client::Tests::ChatScene& scene)
                                              {
                                                  scene.world.States().chat.messagePorts.show =
-                                                     [&scene, &shown](MessageLayer layer, const MessagesView& view)
+                                                     [&scene, &shown](MessageLayer layer, const MessagesView& view,
+                                                                      const Client::Render::CanvasTransform&)
                                                  {
                                                      shown.layers.push_back(layer);
                                                      (layer == MessageLayer::Notices ? shown.notices : shown.area) =

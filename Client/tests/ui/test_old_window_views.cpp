@@ -31,7 +31,7 @@
 
 // The old windows' views (social Task 7): the windows and the bar's icons fill views, leaving the rand(), the DC and
 // the controls as the ported drawing did (data/friends/after.txt). Their quads, recorded before the split
-// (data/friends/quads.txt and handoff.txt), are test_season1_friends's and test_friend_pixels's.
+// (data/friends/quads.txt), are test_season1_friends's and test_friend_pixels's.
 namespace
 {
 using Client::Tests::DrawnVertex;
@@ -79,7 +79,7 @@ protected:
     {
         std::vector<Client::Ui::OldWindowView> shown;
         Client::Tests::WithTheFriendDraw(
-            scene,
+            scene, scene.sprites.Screen(),
             [&](const Client::Ui::OldWindowDrawContext& context, const Client::Ui::OldWindowDrawView& view)
             {
                 const auto walked = Client::Ui::WalkTheOldWindows(scene.Manager(), context, view,
@@ -375,7 +375,7 @@ TEST_F(OldWindowViewsTest, APortraitComesRightAfterItsWindow)
     Client::Tests::TheLetterReadWithAChatAbove(scene);
     std::vector<std::string> events;
     Client::Tests::WithTheFriendDraw(
-        scene,
+        scene, scene.sprites.Screen(),
         [&](const Client::Ui::OldWindowDrawContext& context, const Client::Ui::OldWindowDrawView& given)
         {
             Client::Ui::OldWindowDrawView view = given;
@@ -421,7 +421,7 @@ TEST_F(OldWindowViewsTest, TheFillsWriteWhatTheDrawsWrote)
     Client::Ui::OldWindowListPart& part = list.Manager().windowList.list;
     ASSERT_EQ(part.rowHeight, 0.0f);
     Client::Tests::WithTheFriendDraw(
-        list,
+        list, list.sprites.Screen(),
         [&](const Client::Ui::OldWindowDrawContext& context, const Client::Ui::OldWindowDrawView& view)
         {
             const auto shown = [](const Client::Ui::OldWindowView&) {};
@@ -444,7 +444,7 @@ TEST_F(OldWindowViewsTest, TheWindowListFillsItsChatsAndTheirStripes)
     Client::Tests::TheWindowListWithChats(scene);
     std::vector<Client::Ui::WindowListView> lists;
     Client::Tests::WithTheFriendDraw(
-        scene,
+        scene, scene.sprites.Screen(),
         [&](const Client::Ui::OldWindowDrawContext& context, const Client::Ui::OldWindowDrawView& view)
         {
             ASSERT_TRUE(Client::Ui::WalkTheWindowList(scene.Manager(), context, view,
@@ -474,7 +474,7 @@ TEST_F(OldWindowViewsTest, TheWindowListFillsItsChatsAndTheirStripes)
     FriendScene hidden(m_data, {1920, 1080});
     Client::Tests::TheWindowListHidden(hidden);
     Client::Tests::WithTheFriendDraw(
-        hidden,
+        hidden, hidden.sprites.Screen(),
         [&](const Client::Ui::OldWindowDrawContext& context, const Client::Ui::OldWindowDrawView& view)
         {
             lists.clear();

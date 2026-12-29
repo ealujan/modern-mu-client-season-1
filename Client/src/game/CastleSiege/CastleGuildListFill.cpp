@@ -31,7 +31,7 @@ namespace
 void MeasureTheDrawn(Ui::GameHudContext& context, std::string_view bytes)
 {
     if (!bytes.empty())
-        static_cast<void>(context.text.Measure(context.hud.dcFont, bytes));
+        static_cast<void>(context.measure.Measure(context.hud.dcFont, bytes));
 }
 
 // 0x46fe00 (the siege guilds) and 0x470d50 (the registered ones).
@@ -69,8 +69,8 @@ Core::Expected<void, std::string> Columns(Ui::GameHudContext& context, const Ui:
 {
     const auto add = [&](std::int32_t x, std::string_view text)
     {
-        const auto left = Render::Text::EndingAt(list.base.x + x, context.text.Measure(context.hud.dcFont, text),
-                                                 context.sprites.Screen());
+        const auto left = Render::Text::EndingAt(list.base.x + x, context.measure.Measure(context.hud.dcFont, text),
+                                                 context.canvas.area);
         row.columns.push_back({.text = Core::DecodeWindows1252(text), .left = left});
         MeasureTheDrawn(context, text);
     };

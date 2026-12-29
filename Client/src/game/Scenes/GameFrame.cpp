@@ -46,8 +46,7 @@ GameFrame::GameFrame(const SceneContext& sceneContext, Session::ServerSession* s
                      const Tables::SkillTable* skillTable, const Tables::TextTable* textTable, GameChatTables chat)
     : context(sceneContext), session(serverSession), models(modelLibrary), items(itemTable), gameSlots(slotTable),
       gates(gateTable), skills(skillTable), texts(textTable), chatTables(chat),
-      windowTextures(sceneContext.textures, Assets::WindowTextureSet),
-      sandTextures(sceneContext.textures, Assets::SandTextureSet), guildMarks(sceneContext.textures),
+      windowTextures(sceneContext.textures, Assets::WindowTextureSet), guildMarks(sceneContext.textures),
       characterDrawHooks(sceneContext.states != nullptr ? &sceneContext.states->monsters : nullptr),
       tiles(sceneContext.textures), options(sceneContext.gui, sceneContext.settings, sceneContext.log)
 {

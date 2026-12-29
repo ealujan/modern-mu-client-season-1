@@ -2053,14 +2053,13 @@ void CharacterSelectScene::DrawTheMessages(Render::Frame::SceneCanvas& canvas)
     if (m_context.world == nullptr)
         return;
     Kernel::HudState& hud = m_context.world->Hud();
-    const Render::CanvasScope left(canvas.sprites, Render::Canvas::Left);
+    const Render::ScreenLayout layout = Render::ScreenLayout::For(canvas.screen);
     const Ui::Point mouse = m_context.input != nullptr
-                                ? Ui::MouseInReferenceUnits(*m_context.input, Render::ScreenLayout::For(canvas.screen),
-                                                            Render::Canvas::Left)
+                                ? Ui::MouseInReferenceUnits(*m_context.input, layout, Render::Canvas::Left)
                                 : Ui::Point{};
     const ScopedMessagePorts documents(m_context.world->States().chat, m_messages.get(), canvas);
-    Chat::DrawTheMessages(*m_context.world, m_context.world->States().chat, hud, canvas.sprites, canvas.text, mouse,
-                          false);
+    Chat::DrawTheMessages(*m_context.world, m_context.world->States().chat, hud, layout.Transform(Render::Canvas::Left),
+                          canvas.text, mouse, false);
 }
 
 void CharacterSelectScene::DrawTheCursor(Render::Frame::SceneCanvas& canvas) const

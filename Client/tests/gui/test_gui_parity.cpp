@@ -4,6 +4,7 @@
 #include "Render/GuiDrawList.h"
 #include "Render/SpriteBatch.h"
 #include "Render/TextureSlot.h"
+#include "Render/SpriteVertex.h"
 #include "support/TemporaryFolder.h"
 
 #include <gtest/gtest-spi.h>
@@ -30,8 +31,8 @@
 #include <cstdlib>
 #endif
 
-// The parity harness (interface step 6, S3): the recording of ported vertices and the batch's hand-off, which every
-// family's parity test reads, and the switch that records them.
+// The parity harness (interface step 6, S3): the recording of ported vertices, which every family's parity test reads,
+// and the switch that records them.
 namespace Client::Tests
 {
 namespace
@@ -100,8 +101,6 @@ RecordedCase ACase()
     const std::vector<DrawnVertex> text =
         AQuad(1.5f, 2.5f, 0.0f, 1.0f, ColorBits(1.0f, 1.0f, 1.0f, 1.0f), "", Render::GuiBlend::Alpha);
     recorded.vertices.insert(recorded.vertices.end(), text.begin(), text.end());
-    recorded.handOff = {
-        .color = {0.25f, 0.5f, 0.75f, 1.0f}, .blend = Render::BlendMode::Additive, .alphaTest = false, .texture = true};
     return recorded;
 }
 
@@ -110,7 +109,6 @@ void ExpectTheSameCase(const RecordedCase& read, const RecordedCase& written)
     EXPECT_EQ(read.name, written.name);
     EXPECT_EQ(read.screen, written.screen);
     ExpectTheSameVertices(read.vertices, written.vertices);
-    EXPECT_EQ(read.handOff, written.handOff);
 }
 
 class GuiParityTest : public ::testing::Test
@@ -171,35 +169,21 @@ TEST_F(GuiParityTest, ARecordedFrameReadsBackAlsoFromACrlfFile)
     EXPECT_EQ(ReadLines(crlf), frames);
 }
 
-TEST(GuiParityHandOffTest, TheHandOffIsTheBatchsState)
+TEST_F(GuiParityTest, ARecordedPaintIsReadFromItsCase)
 {
-    Render::SpriteBatch batch;
-    batch.Begin({640, 480});
-    batch.SetBlend(Render::BlendMode::Additive);
-    batch.SetColor({0.25f, 0.5f, 0.75f, 0.5f});
+    {
+        std::ofstream out(m_file, std::ios::binary);
+        out << "layer 1024x768 in a-state\nleaves 3e800000 3f000000 3f400000 3f800000 additive 0 1\n"
+            << "layer 1024x768 another\n";
+    }
 
-    const BatchHandOff handOff = HandOffOf(batch);
+    const std::vector<RecordedCase> read = ReadRecordedCases(m_file);
 
-    EXPECT_EQ(handOff, (BatchHandOff{.color = {0.25f, 0.5f, 0.75f, 0.5f},
-                                     .blend = Render::BlendMode::Additive,
-                                     .alphaTest = false,
-                                     .texture = true}));
-    // An untextured quad turns the texture and the alpha test off, and they stay off.
-    batch.SetBlend(Render::BlendMode::Alpha);
-    batch.ColorQuad(0.0f, 0.0f, 1.0f, 1.0f);
-    const BatchHandOff after = HandOffOf(batch);
-    EXPECT_FALSE(after.texture);
-    EXPECT_FALSE(after.alphaTest);
-}
-
-TEST(GuiParityHandOffTest, TheHandOffDoesNotTouchTheBatch)
-{
-    Render::SpriteBatch batch;
-    batch.Begin({640, 480});
-
-    static_cast<void>(HandOffOf(batch));
-
-    EXPECT_TRUE(batch.Commands().empty());
+    ASSERT_EQ(read.size(), 2u);
+    ASSERT_TRUE(read[0].paint.has_value());
+    EXPECT_EQ(read[0].paint->color, (Render::Color{0.25f, 0.5f, 0.75f, 1.0f}));
+    EXPECT_EQ(read[0].paint->blend, Render::BlendMode::Additive);
+    EXPECT_FALSE(read[1].paint.has_value());
 }
 
 // A -0 and a +0 draw the same pixel, and the GUI's mesh gives a -0 where the batch has a 0 (a ported blend's y negated

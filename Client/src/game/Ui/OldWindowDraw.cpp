@@ -2,7 +2,6 @@
 
 #include "Core/PixelSize.h"
 #include "Render/ReferenceScreen.h"
-#include "Render/SpriteBatch.h"
 #include "Render/SpriteVertex.h"
 #include "Ui/ChatInput.h"
 #include "Ui/ChatLogWindow.h"
@@ -87,13 +86,6 @@ double RatioY(Core::PixelSize screen)
 float ToFloat(std::int32_t value)
 {
     return static_cast<float>(value);
-}
-
-// 0x459ec0: glColor4f(1, 1, 1, 1) and glEnable(GL_TEXTURE_2D), after the untextured quads.
-void WhiteWithTexture(Render::SpriteBatch& sprites)
-{
-    sprites.SetColor(Render::Color{});
-    sprites.EnableTexture();
 }
 
 bool MouseIn(const OldWindowDrawView& view, std::int32_t x, std::int32_t y, std::int32_t width, std::int32_t height)

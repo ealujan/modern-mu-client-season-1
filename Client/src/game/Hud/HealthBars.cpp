@@ -1,11 +1,12 @@
 #include "Hud/HealthBars.h"
 
+#include "Ui/FramePaint.h"
 #include "Core/Expected.h"
 #include "Hud/WorldLabelsView.h"
 #include "Kernel/QueuedHealthBar.h"
-#include "Render/SpriteBatch.h"
 #include "Kernel/ActorState.h"
 #include "Kernel/GameProjection.h"
+#include "Render/BlendMode.h"
 #include "Ui/HudPrimitives.h"
 
 #include <glm/ext/vector_float3.hpp>
@@ -80,17 +81,14 @@ Core::Expected<void, std::string> FillTheHealthBars(std::deque<Kernel::QueuedHea
 } // namespace
 
 Core::Expected<void, std::string> ShowTheHealthBars(std::deque<Kernel::QueuedHealthBar>& queue,
-                                                    const Kernel::GameProjection* projection,
-                                                    Render::SpriteBatch& sprites, const WorldLabelPorts* ports)
+                                                    const Kernel::GameProjection* projection, Ui::FramePaint& paint,
+                                                    const WorldLabelPorts* ports)
 {
     LifeBarsView view;
     auto filled = FillTheHealthBars(queue, projection, view);
     // What each gauge's drawing leaves (0x5a6af0): its fill's color and no blend.
     if (!view.bars.empty())
-    {
-        sprites.SetColor(Ui::GaugeFillColor(false));
-        sprites.SetBlend(Render::BlendMode::Opaque);
-    }
+        paint = {.color = Ui::GaugeFillColor(false), .blend = Render::BlendMode::Opaque};
     if (!filled.HasValue())
         view = {};
     if (ports != nullptr && ports->showTheLifeBars)

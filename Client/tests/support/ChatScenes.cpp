@@ -4,7 +4,6 @@
 #include "Chat/ChatViews.h"
 #include "Core/Windows1252BestFit.h"
 
-#include "Chat/ChatLogDraw.h"
 #include "Chat/ChatRuntime.h"
 #include "Chat/GameMessages.h"
 #include "Core/PixelSize.h"
@@ -16,7 +15,7 @@
 #include "Kernel/CrywolfGlobals.h"
 #include "Kernel/HudState.h"
 #include "Kernel/OwnCharacterRecord.h"
-#include "Render/CanvasScope.h"
+#include "Render/ScreenLayout.h"
 #include "Render/CanvasTransform.h"
 #include "Render/PackedColor.h"
 #include "Render/SpriteBatch.h"
@@ -848,7 +847,7 @@ std::span<const ChatState> MessageStates()
 
 namespace
 {
-// A recorded case's quads and hand-off, as text.
+// A recorded case's quads, as text.
 std::string DrawingText(const RecordedCase& recorded)
 {
     std::string text;
@@ -860,7 +859,7 @@ std::string DrawingText(const RecordedCase& recorded)
             text += std::format("{:08x}", channel);
         text += std::format("{}{};", vertex.texture, static_cast<int>(vertex.blend));
     }
-    return text + HandOffText(recorded.handOff);
+    return text;
 }
 
 // "<name> <width>x<height>", which starts each recorded case's line.
@@ -961,14 +960,10 @@ std::string AfterOf(ChatScene& scene, std::size_t from, std::size_t to)
 HudSeams TheHudFrame(ChatScene& scene)
 {
     HudSeams seams;
-    const auto note = [&scene](HudSeam& seam, bool keep = false)
+    const auto note = [&scene](HudSeam& seam)
     {
-        if (seam.seen)
-            return;
-        seam = HudSeam{
-            .seen = true, .batch = std::nullopt, .handOff = HandOffOf(scene.sprites), .after = AfterOf(scene, 0, 0)};
-        if (keep)
-            seam.batch = scene.sprites;
+        if (!seam.seen)
+            seam = HudSeam{.seen = true, .after = AfterOf(scene, 0, 0)};
     };
     const DuelSeam duel(scene.world, [&] { note(seams.logIn); });
     OriginalBarPorts original(scene.mouse);
@@ -984,7 +979,7 @@ HudSeams TheHudFrame(ChatScene& scene)
     ports.show = [&](Hud::BarLayer layer, const Hud::BarView& view)
     {
         if (layer == Hud::BarLayer::Fondo)
-            note(seams.barBackground, true);
+            note(seams.barBackground);
         if (shown)
             shown(layer, view);
     };
@@ -1004,11 +999,12 @@ void DrawTheMessagesOf(ChatScene& scene, ChatWhere where)
     {
         Ui::GameHudContext context = scene.Context();
         const Ui::HudCanvasScope canvas(context, Render::Canvas::LeftTop);
-        Chat::DrawTheMessages(scene.world, chat, hud, scene.sprites, scene.text, context.mouse, true);
+        Chat::DrawTheMessages(scene.world, chat, hud, context.canvas, scene.text, context.mouse, true);
         return;
     }
-    const Render::CanvasScope left(scene.sprites, Render::Canvas::Left);
-    Chat::DrawTheMessages(scene.world, chat, hud, scene.sprites, scene.text, scene.mouse, false);
+    const Render::CanvasTransform left =
+        Render::ScreenLayout::For(scene.sprites.PixelScreen()).Transform(Render::Canvas::Left);
+    Chat::DrawTheMessages(scene.world, chat, hud, left, scene.text, scene.mouse, false);
 }
 
 // The bytes (hex) of the texts a chat view shows, in the order the ported drawing drew them.
@@ -1048,7 +1044,6 @@ std::string WithTheTexts(std::string after, const std::vector<std::string>& text
 // and the input's view.
 struct ShownChat
 {
-    BatchHandOff logOut{};
     std::string logAfter;
     bool input = false;
     bool log = false;
@@ -1064,7 +1059,6 @@ void WatchTheShows(ChatScene& scene, ShownChat& shown)
         if (layer == Chat::ChatLayer::Log)
         {
             shown.log = true;
-            shown.logOut = HandOffOf(scene.sprites);
             shown.logAfter = WithTheTexts(AfterOf(scene, 0, 0), TextsOf(views.log));
         }
         else
@@ -1081,7 +1075,8 @@ void WatchTheMessages(ChatScene& scene, std::vector<std::string>& texts)
     if (!ports.show)
         return;
     auto inner = std::move(ports.show);
-    ports.show = [&texts, inner = std::move(inner)](Ui::MessageLayer layer, const Ui::MessagesView& view)
+    ports.show = [&texts, inner = std::move(inner)](Ui::MessageLayer layer, const Ui::MessagesView& view,
+                                                    const Render::CanvasTransform& canvas)
     {
         if (layer == Ui::MessageLayer::Notices)
         {
@@ -1093,31 +1088,10 @@ void WatchTheMessages(ChatScene& scene, std::vector<std::string>& texts)
             for (const Ui::MessageLine& line : view.area)
                 AddTheText(texts, line.text);
         }
-        inner(layer, view);
+        inner(layer, view, canvas);
     };
 }
-
-// What stage 21 leaves of `before`.
-BatchHandOff TheCrywolfLeaves(const ChatState& state, Core::PixelSize screen, const Tables::GameData& data,
-                              const Render::SpriteBatch& before)
-{
-    ChatScene scene(data, screen);
-    PrepareTheWorld(scene);
-    AsTheGameEnters(scene.world);
-    state.setUp(scene.world);
-    scene.sprites = before;
-    Ui::GameHudContext context = scene.Context();
-    const auto drawn = Events::Crywolf::DrawTheCrywolfInterface(context, scene.world.States().events);
-    EXPECT_TRUE(drawn.HasValue()) << (drawn.HasValue() ? "" : drawn.Error());
-    return HandOffOf(scene.sprites);
-}
 } // namespace
-
-BatchHandOff TheCrywolfInterfaceLeaves(const ChatState& state, Core::PixelSize screen, const Tables::GameData& data,
-                                       const Render::SpriteBatch& before)
-{
-    return TheCrywolfLeaves(state, screen, data, before);
-}
 
 DuelSeam::DuelSeam(Kernel::WorldState& world, std::function<void()> seen)
     : m_world(world), m_inner(world.States().social.duelPorts.show)
@@ -1156,9 +1130,7 @@ DrawnChat DrawnChatState(const ChatState& state, Core::PixelSize screen, const T
         WatchTheMessages(scene, texts);
         DrawTheMessagesOf(scene, state.where);
         drawn.vertices = VerticesOf(scene.sprites, name);
-        drawn.handOff = HandOffOf(scene.sprites);
-        return DrawnChat{
-            .drawn = std::move(drawn), .in = std::nullopt, .after = WithTheTexts(AfterOf(scene, 0, 0), texts)};
+        return DrawnChat{.drawn = std::move(drawn), .after = WithTheTexts(AfterOf(scene, 0, 0), texts)};
     }
     ShownChat shown;
     WatchTheShows(scene, shown);
@@ -1166,21 +1138,14 @@ DrawnChat DrawnChatState(const ChatState& state, Core::PixelSize screen, const T
     if (!seams.logIn.seen || !seams.barBackground.seen || !seams.inputOut.seen || !shown.log || !shown.input)
     {
         ADD_FAILURE() << state.name << ": the HUD frame did not reach every seam";
-        return DrawnChat{.drawn = std::move(drawn), .in = std::nullopt, .after = {}};
+        return DrawnChat{.drawn = std::move(drawn), .after = {}};
     }
     if (state.piece == ChatPiece::Log)
-    {
-        drawn.handOff = shown.logOut;
-        return DrawnChat{.drawn = std::move(drawn), .in = seams.logIn.handOff, .after = std::move(shown.logAfter)};
-    }
-    // The input starts where stage 21 ends: no seam sits between them, so stage 21 runs on the bar background's batch.
-    const BatchHandOff in = TheCrywolfLeaves(state, screen, data, seams.barBackground.batch.value());
-    drawn.handOff = seams.inputOut.handOff;
-    return DrawnChat{.drawn = std::move(drawn), .in = in, .after = WithTheTexts(seams.inputOut.after, {})};
+        return DrawnChat{.drawn = std::move(drawn), .after = std::move(shown.logAfter)};
+    return DrawnChat{.drawn = std::move(drawn), .after = WithTheTexts(seams.inputOut.after, {})};
 }
 
 std::vector<std::string> MessagesScript(ChatWhere where, Core::PixelSize screen, const Tables::GameData& data,
-                                        std::vector<std::string>& handOffs,
                                         const std::function<void(ChatScene&)>& prepare,
                                         const std::function<std::vector<DrawnVertex>()>& drawnBy)
 {
@@ -1229,8 +1194,6 @@ std::vector<std::string> MessagesScript(ChatWhere where, Core::PixelSize screen,
                                     drawn.size(), Fnv1a64(std::as_bytes(std::span(written))), chat.area.count,
                                     chat.area.noticeCount, chat.area.clock, chat.area.noticeClock,
                                     WithTheTexts(AfterOf(scene, 0, 0), texts)));
-        const BatchHandOff handOff = HandOffOf(scene.sprites);
-        handOffs.push_back(std::format("{} {}", note, HandOffText(handOff)));
     };
     const auto step = [&](int times)
     {

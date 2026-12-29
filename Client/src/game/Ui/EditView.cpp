@@ -3,10 +3,8 @@
 #include "Core/PixelSize.h"
 #include "Core/Windows1252.h"
 #include "Render/EditRows.h"
-#include "Render/SpriteBatch.h"
 #include "Render/Text/FontSet.h"
 #include "Render/Text/IGlyphRasterizer.h"
-#include "Render/Frame/ITextDrawer.h"
 #include "Ui/OldControls.h"
 #include "Ui/OldEditLines.h"
 #include "Ui/OldWindowBase.h"
@@ -45,8 +43,8 @@ constexpr std::int32_t EditBlackFlag = 0x8;
 std::int32_t MeasureTheEditText(const OldWindowDrawContext& context, const OldEdit& edit, const std::string& text)
 {
     if (!edit.text.Masked())
-        return context.text.Measure(context.dcFont, text).width;
-    const std::int32_t width = context.text.Measure(Render::Text::FontKind::Bold, text).width;
+        return context.measure.Measure(context.dcFont, text).width;
+    const std::int32_t width = context.measure.Measure(Render::Text::FontKind::Bold, text).width;
     context.dcFont = Render::Text::FontKind::Normal;
     return width;
 }
@@ -110,12 +108,14 @@ void ViewOfTheRows(EditView& view, const OldEdit& edit, const std::vector<std::s
     view.text = Core::DecodeWindows1252(JoinedRows(rows));
     view.caretRow = caretLine - edit.firstLine;
     const bool caretInView = view.caretRow >= 0 && static_cast<std::size_t>(view.caretRow) < rows.size();
-    if (caretOn && caretInView)
+    if (caretInView)
     {
         const std::string_view row = rows[static_cast<std::size_t>(view.caretRow)];
         const std::size_t start = StartOf(edit, row);
         const std::size_t cursor = edit.text.Cursor();
-        view.caretColumn = static_cast<int>(std::min(cursor > start ? cursor - start : std::size_t{0}, row.size()));
+        view.caretPlace = static_cast<int>(std::min(cursor > start ? cursor - start : std::size_t{0}, row.size()));
+        if (caretOn)
+            view.caretColumn = view.caretPlace;
     }
     view.selectionStart = JoinedOffsetOf(edit, rows, edit.text.SelectionBegin());
     view.selectionEnd = JoinedOffsetOf(edit, rows, edit.text.SelectionEnd());
@@ -125,8 +125,9 @@ void ViewOfTheSingleLine(EditView& view, const OldEdit& edit, const std::string&
 {
     view.text = Core::DecodeWindows1252(shown);
     view.firstColumn = static_cast<int>(edit.text.FirstShown());
+    view.caretPlace = static_cast<int>(edit.text.Cursor());
     if (caretOn)
-        view.caretColumn = static_cast<int>(edit.text.Cursor());
+        view.caretColumn = view.caretPlace;
     view.selectionStart = static_cast<int>(edit.text.SelectionBegin());
     view.selectionEnd = static_cast<int>(edit.text.SelectionEnd());
 }
@@ -149,12 +150,12 @@ Render::EditBitmapSize EditBitmapOf(const OldEdit& edit, std::int32_t textWidth,
 
 EditView ViewOfTheEdit(OldEdit& edit, bool focused, const OldWindowDrawContext& context)
 {
-    const Core::PixelSize screen = context.sprites.Screen();
+    const Core::PixelSize screen = context.screen;
     const double rx = RatioX(screen);
     const double ry = RatioY(screen);
     // 0x468444: GetTextExtentPointA of "Q" in the DC, in pixels, the first time.
     if (edit.caretHeight == 0.0f)
-        edit.caretHeight = ToFloat(context.text.Measure(context.dcFont, CaretSample).height);
+        edit.caretHeight = ToFloat(context.measure.Measure(context.dcFont, CaretSample).height);
     // 0x4684bc..0x4684e4: GetFocus() is the EDIT and +0x80 % 0x18 < 0xc.
     const bool caretOn = focused && edit.draws % BlinkPeriod < BlinkOn;
     // 0x46854d: GetWindowTextA (vtable + 0x50, 0x467ec0) sends WM_GETTEXT to the EDIT, which goes through its subclass
@@ -165,7 +166,7 @@ EditView ViewOfTheEdit(OldEdit& edit, bool focused, const OldWindowDrawContext& 
     const std::string text = edit.text.Shown();
     const std::int32_t textWidth = MeasureTheEditText(context, edit, text);
     // The rows (one without +0xc4), the first in view and the caret's (CL9 milestone 10).
-    const std::vector<std::string_view> lines = EditLines(edit, context.text);
+    const std::vector<std::string_view> lines = EditLines(edit, context.measure);
     const auto lineCount = static_cast<std::int32_t>(lines.size());
     const std::int32_t caretLine = EditCaretLine(edit, lines);
     FollowTheEditCaret(edit, lineCount, caretLine);
@@ -180,7 +181,7 @@ EditView ViewOfTheEdit(OldEdit& edit, bool focused, const OldWindowDrawContext& 
     {
         // ES_AUTOHSCROLL: what the Windows EDIT paints starts at its first byte in view and ends at its right margin
         // (*inferred*, P-C181).
-        FollowTheCaretAcross(edit, context.text, Truncate(static_cast<double>(edit.base.width) * rx));
+        FollowTheCaretAcross(edit, context.measure, Truncate(static_cast<double>(edit.base.width) * rx));
         ViewOfTheSingleLine(view, edit, text, caretOn);
     }
     else

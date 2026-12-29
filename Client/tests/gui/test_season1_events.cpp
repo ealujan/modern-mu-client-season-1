@@ -24,7 +24,6 @@
 #include "Ui/EditView.h"
 #include "Ui/OldControls.h"
 #include "Ui/OldWindowDraw.h"
-#include "Ui/OldWindowDrawParts.h"
 #include "Ui/OldWindowBase.h"
 #include "support/FakeGlyphRasterizer.h"
 #include "support/FakeTextureStore.h"
@@ -170,14 +169,17 @@ void ExpectTheFieldAsTheEdit(const EditCase& one, Events::EventChipView view, Co
     sprites.SetBlend(Render::BlendMode::Alpha);
     Render::Text::FontKind font = Render::Text::FontKind::Normal;
     Render::Text::TextColors colors{};
-    const Ui::OldWindowDrawContext drawing{
-        .sprites = sprites, .text = drawer, .dcFont = font, .textColors = colors, .arrowHeld = one.arrowHeld};
+    const Ui::OldWindowDrawContext drawing{.screen = sprites.Screen(),
+                                           .measure = drawer,
+                                           .dcFont = font,
+                                           .textColors = colors,
+                                           .arrowHeld = one.arrowHeld};
     // An arrow held leaves the count at 0 for the next draw, which is the one with the caret.
     static_cast<void>(Ui::ViewOfTheEdit(edit, true, drawing));
     view.field = Ui::ViewOfTheEdit(edit, true, drawing);
     ASSERT_EQ(view.field->caretColumn >= 0, one.caretOn) << view.field->caretColumn;
     ASSERT_EQ(view.field->firstColumn > 0, one.scrolled) << view.field->firstColumn;
-    Client::Tests::DrawTheShownEdit(drawing, edit, *view.field, true);
+    Client::Tests::DrawTheShownEdit(sprites, drawing, drawer, edit, *view.field, true);
     const std::vector<Tests::DrawnVertex> ported = Tests::VerticesOf(
         sprites, [&art, &store](std::optional<Render::TextureSlot> slot) { return art.NameOf(store, slot); });
 

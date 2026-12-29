@@ -34,7 +34,6 @@
 #include "Ui/Widget.h"
 #include "support/Bytes.h"
 #include "support/CastleStates.h"
-#include "support/GuiParity.h"
 #include "support/LetterMeasure.h"
 #include "support/SameBytes.h"
 #include "support/SceneDataFiles.h"
@@ -136,10 +135,9 @@ protected:
                                            .cellXDepth = hero.cellXAccesses,
                                            .cellYDepth = hero.cellYAccesses,
                                            .hud = m_world->Hud(),
-                                           .crywolfSandOverlay = m_world->Crywolf().sandOverlay,
                                            .sound = m_world->LastSoundId(),
-                                           .sprites = m_sprites,
-                                           .text = m_text,
+                                           .canvas = m_sprites.ActiveCanvas(),
+                                           .measure = m_text,
                                            .texts = &m_texts};
         return Client::CastleSiege::DrawTheCastleWindows(context, m_world->States().castleSiege);
     }
@@ -449,10 +447,9 @@ TEST_F(CastleWindowsTest, SeniorTaxArrowsModifyOnlyOnTheReleasedSignalDuringDraw
                                        .cellXDepth = hero.cellXAccesses,
                                        .cellYDepth = hero.cellYAccesses,
                                        .hud = m_world->Hud(),
-                                       .crywolfSandOverlay = m_world->Crywolf().sandOverlay,
                                        .sound = m_world->LastSoundId(),
-                                       .sprites = m_sprites,
-                                       .text = m_text,
+                                       .canvas = m_sprites.ActiveCanvas(),
+                                       .measure = m_text,
                                        .texts = &m_texts,
                                        .mouse = {608, 88}};
     auto drawn = Client::CastleSiege::DrawTheCastleWindows(context, m_world->States().castleSiege);
@@ -488,10 +485,9 @@ TEST_F(CastleWindowsTest, SeniorMoneyRunsFromItsButtonThroughTheSharedEditAndEnt
                                    .cellXDepth = hero.cellXAccesses,
                                    .cellYDepth = hero.cellYAccesses,
                                    .hud = m_world->Hud(),
-                                   .crywolfSandOverlay = m_world->Crywolf().sandOverlay,
                                    .sound = m_world->LastSoundId(),
-                                   .sprites = m_sprites,
-                                   .text = m_text,
+                                   .canvas = m_sprites.ActiveCanvas(),
+                                   .measure = m_text,
                                    .texts = &m_texts};
     const auto drawn = Client::Guild::DrawThePanelDialog(hud, dialog, m_world->States().guild);
     ASSERT_TRUE(drawn.HasValue()) << drawn.Error();
@@ -663,29 +659,6 @@ TEST_F(CastleWindowsTest, RegisteredGuildColumnsEndAtTheirOwnNativeAnchors)
         EXPECT_EQ(row.columns[1].left, width == 640 ? 551 : 563);
     }
     ExpectRandoms(0);
-}
-
-// What draws after a window with a document finds the batch as the ported drawing left it: without the alpha test
-// after the tabs' underlines with no button, and opaque after the hunting ground's enabled one.
-TEST_F(CastleWindowsTest, RegistrationWithoutAButtonLeavesTheAlphaTestOff)
-{
-    m_world->Panels().delegated.castleSiege = 1;
-    m_world->States().castleSiege.registration.state = 1;
-    static_cast<void>(DrawTheViews());
-    const Client::Tests::BatchHandOff left = Client::Tests::HandOffOf(m_sprites);
-    EXPECT_EQ(left.blend, Client::Render::BlendMode::Alpha);
-    EXPECT_FALSE(left.alphaTest);
-    EXPECT_TRUE(left.texture);
-}
-
-TEST_F(CastleWindowsTest, HuntAdminLeavesTheOpaqueBlendOfItsLastButton)
-{
-    m_world->Panels().delegated.secondCastleSiege = 1;
-    m_world->States().castleSiege.huntZone.mode = 3;
-    static_cast<void>(DrawTheViews());
-    const Client::Tests::BatchHandOff left = Client::Tests::HandOffOf(m_sprites);
-    EXPECT_EQ(left.blend, Client::Render::BlendMode::Opaque);
-    EXPECT_TRUE(left.texture);
 }
 
 // The blends of what follows the taxes' buttons are the documents' (test_season1_castle).

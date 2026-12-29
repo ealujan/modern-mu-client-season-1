@@ -12,7 +12,6 @@
 #include "Protocol/Session/BuildConstants.h"
 #include "Render/CanvasTransform.h"
 #include "Render/ScreenLayout.h"
-#include "Render/SpriteBatch.h"
 #include "Render/TextureSlot.h"
 #include "Tables/GameData.h"
 #include "Tables/TextTable.h"
@@ -73,17 +72,13 @@ std::filesystem::path FrontEndData(std::string_view name)
 
 constexpr std::string_view QuadsHeader =
     "The front end's quads before its 2D moved to season1 documents (front end Task 2): each state at both sizes,\n"
-    "the vertices of the ported drawing and the batch it leaves. A text names itself by the string the drawer was\n"
-    "given. The scene stages (<name>-stage-*) are frames drawn without a cursor, so that the batch they end with is "
-    "the\n"
-    "one the windows stage leaves, and their pieces (<name>/<n>) the batches each flush took.\n"
+    "the vertices of the ported drawing. A text names itself by the string the drawer was given. The scene stages\n"
+    "(<name>-stage-*) are frames drawn without a cursor, and their pieces (<name>/<n>) the batches each flush took.\n"
     "Task 6 removed the selection stages' pieces (selection-stage-create*/<n>): the documents flush around each "
     "window.\n"
     "Task 6 fix round 1 set the balloons-* states to the alpha blend: a real frame reaches the balloons with it (the\n"
     "messages before them), the recorded additive was the windows' stage's.\n"
     "Recorded with MU_RECORD_GUI_DATA=1 on the code of 4ee2eec7.";
-constexpr std::string_view HandOffHeader =
-    "The batch each state of quads.txt leaves (the hand-off alone), recorded with it.";
 constexpr std::string_view RandHeader =
     "The cloth's rand() each layer's last frame took in its step and in its draw (the windows' draws take none: they\n"
     "have no random source), at both sizes.";
@@ -639,17 +634,11 @@ TEST(FrontEndScenesTest, TheRecordedQuadsAreTodays)
     if (Client::Tests::RecordingGuiData())
     {
         Client::Tests::WriteRecordedCases(FrontEndData("quads.txt"), drawn, QuadsHeader);
-        std::vector<RecordedCase> leaves = drawn;
-        for (RecordedCase& recorded : leaves)
-            recorded.vertices.clear();
-        Client::Tests::WriteRecordedCases(FrontEndData("handoff.txt"), leaves, HandOffHeader);
         Client::Tests::FailBecauseRecorded(FrontEndData("quads.txt"));
         return;
     }
     const std::vector<RecordedCase> quads = Client::Tests::ReadRecordedCases(FrontEndData("quads.txt"));
-    const std::vector<RecordedCase> handOffs = Client::Tests::ReadRecordedCases(FrontEndData("handoff.txt"));
     ASSERT_EQ(quads.size(), drawn.size());
-    ASSERT_EQ(handOffs.size(), drawn.size());
     for (std::size_t index = 0; index < drawn.size(); ++index)
     {
         SCOPED_TRACE(
@@ -659,24 +648,20 @@ TEST(FrontEndScenesTest, TheRecordedQuadsAreTodays)
         if (IsADocumentsScene(name))
         {
             // The login's and the selection's texts and windows are the documents' now: the scene's batch holds none of
-            // what the recording has, which the documents' tests compare (test_season1_login). What the batch hands to
-            // the next ported piece is still the recorded one.
-            EXPECT_EQ(drawn[index].handOff, handOffs[index].handOff);
+            // what the recording has, which the documents' tests compare (test_season1_login).
             continue;
         }
         if (IsAStateOf(Client::Tests::FrontEndScreen::Login, name) ||
             IsAStateOf(Client::Tests::FrontEndScreen::Selection, name))
         {
             // A state drawn by the documents leaves their list, not a batch: its vertices are compared with the texts'
-            // letters as their boxes hold them, and the hand-off is the scene's.
-            // The balloons' centered lines are cut at both sides of their box: their letters are a piece of the text.
+            // letters as their boxes hold them. The balloons' centered lines are cut at both sides of their box: their
+            // letters are a piece of the text.
             Client::Tests::ExpectTheSameVerticesAsTheRecordedTexts(drawn[index].vertices, quads[index].vertices,
                                                                    Client::Tests::ShownLettersOf(name));
             continue;
         }
         Client::Tests::ExpectTheSameVertices(drawn[index].vertices, quads[index].vertices);
-        EXPECT_EQ(drawn[index].handOff, quads[index].handOff);
-        EXPECT_EQ(drawn[index].handOff, handOffs[index].handOff);
     }
 }
 
@@ -906,40 +891,6 @@ TEST(FrontEndScenesTest, ThePickStopsAtTheBarsZone)
 
     EXPECT_TRUE(chosenAfterPressingAt(0));
     EXPECT_FALSE(chosenAfterPressingAt(-1));
-}
-
-// The balloons' document draws in alpha whatever it comes into (the blend is not in the document's contract, front end
-// Task 6 fix 1): that is the batch a real frame reaches them with, the messages before them leave. At every selection
-// state, the frame's first document (the balloons'), a frame with no messages among them, begins on an Alpha batch.
-TEST(FrontEndScenesTest, TheBalloonsComeIntoTheSelectionsFramesWithTheAlphaBlend)
-{
-    using SetUpFunction = void (*)(FrontEndScene&);
-    struct State
-    {
-        const char* name;
-        SetUpFunction setup;
-    };
-    const std::array<State, 5> states{{{"the list", Client::Tests::AtTheSelection},
-                                       {"a chosen character", Client::Tests::AtAChosenCharacter},
-                                       {"the create window", Client::Tests::AtTheCreateWindow},
-                                       {"the deletion's notice", Client::Tests::AtTheDeletionNotice},
-                                       {"the Esc window", Client::Tests::AtTheSelectionEscapeWindow}}};
-    for (const PixelSize screen : Client::Tests::FrontEndScreens)
-    {
-        for (const State& state : states)
-        {
-            SCOPED_TRACE(std::format("{} on {} x {}", state.name, screen.width, screen.height));
-            FrontEndScene scene(FrontEndScreen::Selection, screen);
-            state.setup(scene);
-            for (const char* frame : {"a frame", "another frame"})
-            {
-                scene.Run(frame);
-                const std::optional<Client::Tests::BatchHandOff> intoTheBalloons = scene.HandOffAtTheFirstGuiFlush();
-                ASSERT_TRUE(intoTheBalloons.has_value()) << frame;
-                EXPECT_EQ(intoTheBalloons->blend, Client::Render::BlendMode::Alpha) << frame;
-            }
-        }
-    }
 }
 
 // The notice before the list (the session fails before F3 00) is drawn alone, as the ported scene drew it: the letters

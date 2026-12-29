@@ -1909,6 +1909,46 @@ TEST_F(Season1ElementsTest, NamesWithoutAFontOfTheSkinDrawNothing)
     EXPECT_EQ(LinesWith("mu-names fade="), 1u);
 }
 
+// Neither does a field in a skin's letters fall back on the game's: a skin that forgets its font has to know it.
+TEST_F(Season1ElementsTest, AFieldInLettersWithoutAFontDrawsNothing)
+{
+    const auto field = [](std::string_view letters)
+    {
+        return std::format(R"(<mu-edit {} text="hola" caret-column="2" )"
+                           R"(style="left: 10dp; top: 10dp; width: 90dp; height: 14dp;"/>)",
+                           letters);
+    };
+    ASSERT_TRUE(Draw(Xga, field("")));
+    EXPECT_FALSE(m_list.Commands().empty());
+
+    ASSERT_TRUE(Draw(Xga, field(R"(letters="0.9")")));
+    DrawAgain(Xga);
+    DrawAgain(Xga);
+
+    EXPECT_TRUE(m_list.Commands().empty());
+    EXPECT_EQ(LinesWith("mu-edit: letters without a font"), 1u);
+}
+
+// A size that does not read, or that no letter can have, is said once, and the element goes on as without it.
+TEST_F(Season1ElementsTest, LettersThatAreNoSizeAreSaid)
+{
+    for (const std::string_view letters : {"0,9", "", "0", "-1", "nan", "inf", "90%", "0.9 1", "abc"})
+    {
+        SCOPED_TRACE(letters);
+        m_sink.lines.clear();
+        ASSERT_TRUE(Draw(Xga, std::format(R"(<mu-edit letters="{}" text="hola" caret-column="2" )"
+                                          R"(style="left: 10dp; top: 10dp; width: 90dp; height: 14dp;"/>)",
+                                          letters)));
+        DrawAgain(Xga);
+        DrawAgain(Xga);
+        EXPECT_FALSE(m_list.Commands().empty());
+        EXPECT_EQ(LinesWith(std::format(R"(mu-edit letters="{}": a number above 0)", letters)), 1u);
+        ASSERT_TRUE(Draw(Xga, std::format(R"(<mu-names letters="{}"/>)", letters)));
+        DrawAgain(Xga);
+        EXPECT_EQ(LinesWith(std::format(R"(mu-names letters="{}": a number above 0)", letters)), 1u);
+    }
+}
+
 // Each drawn vertex's color, in the order it is drawn.
 std::vector<glm::vec4> ColorsOfVertices(const Render::GuiDrawList& list)
 {

@@ -1,9 +1,7 @@
 #include "Ui/HudPrimitives.h"
 
 #include "Math/X87.h"
-#include "Render/DigitQuads.h"
 #include "Render/ReferenceScreen.h"
-#include "Render/SpriteBatch.h"
 #include "Render/SpriteVertex.h"
 
 namespace Client::Ui
@@ -21,11 +19,6 @@ constexpr float GaugeBottom = 433.0f;
 constexpr float FrameGrowth = 4.0f;
 constexpr float FrameBack = 5.0f;
 } // namespace
-
-float DrawNumber(Render::SpriteBatch& sprites, float x, float y, int number, float width, float height)
-{
-    return Render::DrawDigits(sprites, DigitsSlot, x, y, number, width, height);
-}
 
 GaugeCorner KeptOnScreen(float x, float y, float width, float height)
 {

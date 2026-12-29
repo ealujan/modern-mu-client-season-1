@@ -1,7 +1,6 @@
 #pragma once
 
 #include "Ui/BoxedText.h"
-#include "Render/SpriteBatch.h"
 #include "Render/Text/FontSet.h"
 #include "Ui/Widget.h"
 
@@ -18,17 +17,8 @@ struct GameHudContext;
 
 namespace Client::Ui::WindowDrawing
 {
-// 0x621b60(slot, x, y, w, h, 0, 0, du, dv, 1, 1, 0): scaled in size and position, no alpha, with whatever color and
-// blend are set.
-void Quad(Render::SpriteBatch& sprites, std::uint16_t slot, float x, float y, float width, float height, float du,
-          float dv);
-
 // SelectObject on the text DC (0x57634f4): the font the following texts measure and draw with.
 void SelectFont(Ui::GameHudContext& context, Render::Text::FontKind font);
-
-// 0x554180(x, y, text, 0, 0, 0): mode 1 from x, with the DC's font and the colors of 0x6c8e5c and 0x6c8e64. An empty
-// text is not drawn but is measured all the same: its size in 640 × 480 stays in 0x77f31b8 and 0x77f31bc.
-void DrawText(Ui::GameHudContext& context, std::int32_t x, std::int32_t y, std::string_view text);
 
 // What 0x554180 and 0x5542f0 leave in 0x77f31b8 and 0x77f31bc after drawing `text` (limit 0: no box): the measure
 // in the DC's font, the width clipped to `limit` if positive and smaller, scaled to 640 × 480. The fills keep it
@@ -44,9 +34,6 @@ void KeepTheTitleMeasure(Ui::GameHudContext& context, std::string_view text);
 // 0x5542f0(x, y, text, box, 2, 0) as a view (0x467060 in mode 2): the columns the text goes out in, centered in a box
 // of `box` pixels, by the DC's font; nothing is drawn. Empty and without a box, the text as it is.
 [[nodiscard]] Ui::BoxedText CenteredText(Ui::GameHudContext& context, std::string_view bytes, std::int32_t box);
-
-// 0x623690(x, y, text): x − (cx · 640 / W) / 2 and 0x554180(…, 0, 0, 0).
-void DrawCenteredText(Ui::GameHudContext& context, std::int32_t x, std::int32_t y, std::string_view text);
 
 // What the close button's help (0x554340) leaves in the DC: the normal font and the text white on a transparent
 // background.

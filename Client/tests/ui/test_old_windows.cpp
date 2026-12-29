@@ -142,7 +142,7 @@ protected:
     void Draw(bool friendsOpen = false, std::int32_t x = 639, std::int32_t y = 0)
     {
         const OldWindowDrawContext context{
-            .sprites = m_sprites, .text = m_text, .dcFont = m_dcFont, .textColors = m_colors};
+            .screen = m_sprites.Screen(), .measure = m_text, .dcFont = m_dcFont, .textColors = m_colors};
         const OldWindowDrawView view{.mouseX = x, .mouseY = y, .leftClick = m_leftClick, .friendsOpen = friendsOpen};
         m_walked = {};
         const auto walked = Client::Tests::WalkTheViews(m_manager, context, view, m_walked);

@@ -2,7 +2,6 @@
 
 #include "Core/Expected.h"
 #include "GameApi.h"
-#include "Render/SpriteVertex.h"
 
 #include <cstdint>
 #include <string>
@@ -22,23 +21,20 @@ struct GameHudContext;
 namespace Client::Tooltips
 {
 
-// What colors a floor item's name: a skin's kind. A set item's is a white tint, with green letters on its own blue
-// background.
+// What colors a floor item's name (0x5ba790's glColor3f): a skin's kind. A set item's is a white tint, with green
+// letters on its own blue background.
 enum class FloorNameKind : std::uint8_t
 {
     White,
-    Gold,
-    Archangel,
-    Excellent,
+    Gold,      // almost every case
+    Archangel, // 0x5bb51f, the archangel's weapons
+    Excellent, // 0x5bb489
     LevelZero,
-    LowLevel,
-    MiddleLevel,
-    HighLevel,
-    SetItem
+    LowLevel,    // 1 and 2
+    MiddleLevel, // 3 and 4
+    HighLevel,   // 0x5bb50e: 5 and 6, or with options
+    SetItem      // 0x5bb55e
 };
-
-// The glColor3f of a kind.
-[[nodiscard]] GAME_API Render::Color FloorNameTint(FloorNameKind kind);
 
 struct FloorNameView
 {
@@ -59,8 +55,8 @@ struct FloorNameView
 // and +0x5e). It ends with the colors at (0xffc8e6ff, 0xff000000). Two cases stop: 0x1a0a, which reads the monsters
 // (0x7681eb8, CL9 milestone 2), and the models and levels with which the original does not write the text and draws
 // what was left on its stack (07 Q-C1242).
-// Without the drawing: it writes the DC, the measures and the batch's color as 0x5ba790 does. `inForce` is the kind
-// that the last name to set a colour left, which a name without one takes: its own, or White after a set item's.
+// Without the drawing: it writes the DC and the measures as 0x5ba790 does. `inForce` is the kind that the last name to
+// set a colour left, which a name without one takes: its own, or White after a set item's.
 [[nodiscard]] GAME_API Core::Expected<FloorNameView, std::string> FloorItemNameOf(Ui::GameHudContext& context,
                                                                                   const Kernel::FloorItemState& item,
                                                                                   bool atTheItem,

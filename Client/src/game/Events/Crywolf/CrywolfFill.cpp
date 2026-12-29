@@ -11,9 +11,7 @@
 #include "Math/Ftol.h"
 #include "Math/X87.h"
 #include "Protocol/Events/Events.h"
-#include "Render/Frame/ITextDrawer.h"
 #include "Render/PackedColor.h"
-#include "Render/SpriteBatch.h"
 #include "Render/SpriteVertex.h"
 #include "Render/Text/IGlyphRasterizer.h"
 #include "Render/Text/FontSet.h"
@@ -23,6 +21,7 @@
 #include "Ui/GameText.h"
 #include "Ui/KitColors.h"
 #include "Ui/Widget.h"
+#include "Render/BlendMode.h"
 #include "Ui/WindowZones.h"
 
 #include <array>
@@ -124,8 +123,7 @@ constexpr std::uint8_t AltarContracted = 0x10;
 constexpr std::uint8_t AltarLowBits = 0x0f;
 // 0x4370a8..0x43710b: the decoration at 98 + 0x723a40 (0x6b8b14).
 constexpr double DecorationTop = 98.0;
-// 0x43726f..0x4372c7: glColor3f(1, 0.6, 0.3) and "1948" with 0x723bd8, centered, in font 0x5763554.
-constexpr Render::Color StateColor{1.0f, 0.6f, 0.3f, 1.0f};
+// 0x43726f..0x4372c7: "1948" with 0x723bd8, centered, in font 0x5763554.
 constexpr std::size_t CountText = 1948;
 // 0x4372dc..0x4373f0: the Balgass bar drops to 21 (0x6b8b10) by 1 (0x6b87d4) with 0x723a3d at 1; once down, its art,
 // 1949 (with wsprintfA and no arguments) and the bar of 0x6c73d4 · 0.68f wide and 0x6c73d4 · 0.67f / 128 of UV.
@@ -142,9 +140,6 @@ constexpr unsigned MinuteShift = 46;
 constexpr double SecondPerMs = static_cast<double>(1.6666667e-5f); // 0x6b8b00
 constexpr double SecondsPerMinute = 60.0;                          // 0x6b86cc
 constexpr std::int32_t ClockSeconds = 0x3c;
-// 0x437496..0x43750b: in white, or (1, 0.3, 0.3) with 0x723a3d.
-constexpr Render::Color White{1.0f, 1.0f, 1.0f, 1.0f};
-constexpr Render::Color AlarmColor{1.0f, 0.3f, 0.3f, 1.0f};
 // 0x437512..0x437557: the light, 0x723c08 · 0.89f wide and 0x723c08 · 0.88f / 128 of UV.
 constexpr double LightWidth = static_cast<double>(0.89f); // 0x6b8af8
 constexpr double LightUv = static_cast<double>(0.88f);    // 0x6b8afc
@@ -192,9 +187,9 @@ Core::Expected<std::string, std::string> TextInBuffer(const Ui::GameHudContext& 
 std::string Measured(Ui::GameHudContext& context, std::string_view bytes)
 {
     Kernel::HudState& hud = context.hud;
-    const Render::Text::TextExtent extent = context.text.Measure(hud.dcFont, bytes);
-    hud.arrowsTextWidth = Render::Text::DesignX(extent.width, context.sprites.Screen());
-    hud.arrowsTextHeight = Render::Text::DesignY(extent.height, context.sprites.Screen());
+    const Render::Text::TextExtent extent = context.measure.Measure(hud.dcFont, bytes);
+    hud.arrowsTextWidth = Render::Text::DesignX(extent.width, context.canvas.area);
+    hud.arrowsTextHeight = Render::Text::DesignY(extent.height, context.canvas.area);
     return Core::DecodeWindows1252(bytes);
 }
 
@@ -356,7 +351,7 @@ bool CountTheNotice(Kernel::CrywolfInterface& ui)
 }
 
 // 0x436b97..0x43708c: the notice banner and the rank.
-void FillTheNotice(Render::SpriteBatch& sprites, Kernel::CrywolfInterface& ui, CrywolfView& view)
+void FillTheNotice(Kernel::CrywolfInterface& ui, CrywolfView& view)
 {
     if (!CountTheNotice(ui))
         return;
@@ -371,8 +366,6 @@ void FillTheNotice(Render::SpriteBatch& sprites, Kernel::CrywolfInterface& ui, C
         ui.dword6c73f8 -= RankStep;
     view.noticeShown = true;
     view.banner = ui.dword6c73dc;
-    // 0x621c3f: a quad with an alpha leaves the color in white for what follows.
-    sprites.SetColor(White);
     if (count * BannerStep > BannerEnd)
         view.bannerLeft = BannerRestX;
     else if (ui.message == 0)
@@ -419,7 +412,6 @@ Result FillTheTips(Ui::GameHudContext& context, Kernel::CrywolfInterface& ui, st
         return {};
     Kernel::HudState& hud = context.hud;
     hud.dcFont = FontKind::Bold;
-    context.sprites.SetColor(White);
     hud.textColors.background = TipBackground;
     std::int32_t& tip = ui.dwords6c73e0[0];
     if (TipTimerFires(ui, context.tickCount))
@@ -511,7 +503,6 @@ Result FillTheFrame(Ui::GameHudContext& context, const Kernel::CrywolfInterface&
     for (std::size_t index = 0; index < view.altars.size(); ++index)
         view.altars[index] = AltarKindOf(ui.altars[index]);
     view.counted = ui.dword723bd8 != 0;
-    context.sprites.SetColor(StateColor);
     Kernel::HudState& hud = context.hud;
     hud.dcFont = FontKind::Normal;
     hud.textColors = Render::Text::TextColors{.text = TitleColor};
@@ -547,7 +538,6 @@ Result FillTheState(Ui::GameHudContext& context, Kernel::CrywolfInterface& ui, s
     if (!clock.HasValue())
         return Core::Unexpected(clock.Error());
     view.alarm = ui.byte723a3d != 0;
-    context.sprites.SetColor(view.alarm ? AlarmColor : White);
     view.minutes = clock.Value();
     view.seconds = ui.dword723bfc != 0 ? ClockSeconds - ui.dword723bfc : 0;
     const auto light = static_cast<double>(ui.light);
@@ -555,7 +545,6 @@ Result FillTheState(Ui::GameHudContext& context, Kernel::CrywolfInterface& ui, s
     view.lightDu = F32(light * LightUv * UvPerPixel);
     if (auto tips = FillTheTips(context, ui, stage, view); !tips.HasValue())
         return tips;
-    context.sprites.SetBlend(Render::BlendMode::Opaque);
     return {};
 }
 
@@ -583,9 +572,9 @@ void FillTheContract(Ui::GameHudContext& context, Kernel::CrywolfInterface& ui, 
 {
     const bool question = ui.byte723a44 == QuestionWindow;
     view.kind = question ? "pregunta" : "aviso";
-    const Render::Color color = context.sprites.CurrentColor();
+    const Render::Color& color = context.paint.color;
     view.tint = std::format("{} {} {} {}", color.red, color.green, color.blue, color.alpha);
-    view.blend = BlendNameOf(context.sprites.Blend());
+    view.blend = BlendNameOf(context.paint.blend);
     view.font = context.hud.dcFont;
     const std::span<const ContractButton> buttons =
         question ? std::span<const ContractButton>(QuestionButtons) : std::span<const ContractButton>(NoticeButtons);
@@ -634,14 +623,13 @@ bool OverTheResultsButton(const Kernel::CrywolfInterface& ui, const EventsState&
 Result DrawTheCrywolfInterface(Ui::GameHudContext& context, EventsState& events)
 {
     Kernel::CrywolfInterface& ui = context.world.Crywolf().ui;
-    context.sprites.SetBlend(Render::BlendMode::Alpha);
     CrywolfView view;
     if (ui.byte723bf9 == 1)
     {
         if (auto results = FillTheResults(context, ui, events, view); !results.HasValue())
             return results;
     }
-    FillTheNotice(context.sprites, ui, view);
+    FillTheNotice(ui, view);
     if (InTheCrywolfDefense(context.world.Crywolf(), context.world.CurrentMap()))
     {
         if (auto state = FillTheState(context, ui, context.world.Crywolf().stage, view); !state.HasValue())

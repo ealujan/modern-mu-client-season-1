@@ -5,10 +5,9 @@
 #include "Protocol/Pets/PetInfo.h"
 #include "Models/LogicalAccess.h"
 #include "Render/ReferenceScreen.h"
-#include "Render/SpriteBatch.h"
 #include "Ui/GameHudContext.h"
 #include "Tooltips/TooltipBox.h"
-#include "Render/Frame/ITextDrawer.h"
+#include "Render/Text/IGlyphRasterizer.h"
 #include "Tooltips/ItemTooltipParts.h"
 #include "Items/ItemPrice.h"
 #include "Ui/ZenText.h"
@@ -200,9 +199,9 @@ Core::Expected<void, std::string> DrawThePetBox(const ItemTooltipContext& contex
     Ui::GameHudContext& hud = context.hud;
     const TooltipLines& lines = hud.hud.tooltip;
     const std::string_view first = std::string_view(lines.text[0]).substr(0, 1);
-    const std::int32_t cy = hud.text.Measure(hud.hud.dcFont, first).height;
+    const std::int32_t cy = hud.measure.Measure(hud.hud.dcFont, first).height;
     const std::int32_t sum = (count - halves) * cy + halves * cy / 2;
-    const double ry = Render::RatioY(hud.sprites.Screen());
+    const double ry = Render::RatioY(hud.canvas.area);
     const std::optional<std::int32_t> height = Math::OriginalFtolLow(static_cast<double>(sum) / ry);
     if (!height)
         return Core::Unexpected(

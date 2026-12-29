@@ -119,10 +119,11 @@ ButtonNames::ButtonNames(std::string_view prefix)
 EditNames::EditNames(std::string_view prefix)
     : text(Joined(prefix, "text")), masked(Joined(prefix, "masked")), multiline(Joined(prefix, "multiline")),
       firstColumn(Joined(prefix, "firstColumn")), caretRow(Joined(prefix, "caretRow")),
-      caretColumn(Joined(prefix, "caretColumn")), selectionStart(Joined(prefix, "selectionStart")),
-      selectionEnd(Joined(prefix, "selectionEnd")), blackUnder(Joined(prefix, "blackUnder")),
-      rowHeight(Joined(prefix, "rowHeight")), visibleLines(Joined(prefix, "visibleLines")),
-      measureFont(Joined(prefix, "measureFont")), lineCount(Joined(prefix, "lineCount"))
+      caretColumn(Joined(prefix, "caretColumn")), caretPlace(Joined(prefix, "caretPlace")),
+      selectionStart(Joined(prefix, "selectionStart")), selectionEnd(Joined(prefix, "selectionEnd")),
+      blackUnder(Joined(prefix, "blackUnder")), rowHeight(Joined(prefix, "rowHeight")),
+      visibleLines(Joined(prefix, "visibleLines")), measureFont(Joined(prefix, "measureFont")),
+      lineCount(Joined(prefix, "lineCount"))
 {
 }
 
@@ -139,6 +140,7 @@ EditFields FieldsOf(const Ui::EditView& edit)
                       .firstColumn = edit.firstColumn,
                       .caretRow = edit.caretRow,
                       .caretColumn = edit.caretColumn,
+                      .caretPlace = edit.caretPlace,
                       .selectionStart = edit.selectionStart,
                       .selectionEnd = edit.selectionEnd,
                       .blackUnder = edit.blackUnder,

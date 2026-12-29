@@ -1,3 +1,6 @@
+#include "Render/BlendMode.h"
+#include "PersonalShop/ShopSignsView.h"
+#include "Chat/BubblesView.h"
 #include "Chat/ChatBubbles.h"
 #include "Chat/ChatRuntime.h"
 #include "Core/PixelSize.h"
@@ -34,8 +37,8 @@
 #include <cstring>
 
 // The bubbles and the signs drawn by season1's documents (chat Task 11): the presses on the bubbles (chat Task 2) leave
-// what they left when the HUD drew them itself (data/heads/presses.txt), and each state hands the next piece the batch
-// recorded with the ported drawing (data/heads/handoff.txt).
+// what they left when the HUD drew them itself (data/heads/presses.txt), and the signs draw in the paint recorded with
+// the ported drawing (data/heads/handoff.txt).
 namespace
 {
 // The game's own scene, with the macro brake on and the hero saying something.
@@ -93,30 +96,43 @@ TEST_F(HeadScenesTest, ThePressesDoWhatTheyDid)
     EXPECT_FALSE(heads.pieces.empty()) << "the documents drew";
 }
 
-// The duel's score, the next ported piece after the signs, gets the batch the ported drawing left it.
-TEST_F(HeadScenesTest, TheNextPortedPieceGetsTheSameState)
+// The signs set neither colour nor blend: they take the ones that the recorded frames had when the group started, but
+// after the bubbles, which draw in alpha.
+TEST_F(HeadScenesTest, TheSignsDrawInTheRecordedPaint)
 {
-    const std::vector<Client::Tests::RecordedCase> handOffs =
+    const std::vector<Client::Tests::RecordedCase> recorded =
         Client::Tests::ReadRecordedCases(std::filesystem::path(MU_CLIENT_TEST_DATA_DIR) / "heads" / "handoff.txt");
-    const Client::Tests::BarArt art(m_dataRoot, Client::Tests::HeadArtSlots);
-    std::size_t compared = 0;
+    std::size_t opaque = 0;
+    std::size_t alpha = 0;
     for (const Client::Core::PixelSize screen : Client::Tests::HudScreens)
     {
-        Client::Tests::HeadDocuments heads(screen);
-        ASSERT_TRUE(heads.Opened());
         for (const Client::Tests::HudState& state : Client::Tests::HeadStates())
         {
             SCOPED_TRACE(std::format("{} on {} x {}", state.name, screen.width, screen.height));
-            const Client::Tests::DrawnHud drawn = Client::Tests::DrawnHudState(
-                state, screen, m_data, [&heads, &art](Client::Tests::HudScene& scene) { heads.Install(scene, art); });
-            const auto out = std::ranges::find_if(handOffs, [&](const Client::Tests::RecordedCase& one)
-                                                  { return one.name == state.name + " out" && one.screen == screen; });
-            ASSERT_NE(out, handOffs.end());
-            EXPECT_EQ(drawn.drawn.handOff, out->handOff);
-            ++compared;
+            bool bubbles = false;
+            std::optional<Client::PersonalShop::ShopSignsView> signs;
+            static_cast<void>(Client::Tests::DrawnHudState(
+                state, screen, m_data,
+                [&bubbles, &signs](Client::Tests::HudScene& scene)
+                {
+                    scene.world.States().chat.bubblePorts.show = [&bubbles](const Client::Chat::BubblesView& view)
+                    { bubbles = !view.bubbles.empty(); };
+                    scene.shopSigns.show = [&signs](const Client::PersonalShop::ShopSignsView& view) { signs = view; };
+                }));
+            ASSERT_TRUE(signs.has_value());
+            if (signs->signs.empty())
+                continue;
+            const auto in = std::ranges::find_if(recorded, [&](const Client::Tests::RecordedCase& one)
+                                                 { return one.name == state.name + " in" && one.screen == screen; });
+            ASSERT_NE(in, recorded.end());
+            ASSERT_TRUE(in->paint.has_value());
+            EXPECT_EQ(signs->ink, in->paint->color);
+            EXPECT_EQ(signs->blend, bubbles ? Client::Render::BlendMode::Alpha : in->paint->blend);
+            ++(signs->blend == Client::Render::BlendMode::Opaque ? opaque : alpha);
         }
     }
-    EXPECT_GT(compared, 0u);
+    EXPECT_GT(opaque, 0u);
+    EXPECT_GT(alpha, 0u);
 }
 
 // The game scene opens the two documents itself, and the heads are drawn at their own point of the frame: after the
@@ -173,9 +189,9 @@ TEST_F(HeadGameTest, TheHeadsAreDrawnAtTheirPoints)
     EXPECT_LT(*countdown, *bubble);
 }
 
-// The scene's own port gives the signs' document the batch's colour and blend: with the macro time on and no bubble,
-// the batch reaches the signs opaque (stage 10), and white.
-TEST_F(HeadSignGameTest, TheSignsDrawInTheBlendAndColourOfTheBatch)
+// The scene's own port gives the signs' document the colour and the blend of the HUD's paint: with the macro time on
+// and no bubble, the paint reaches the signs opaque (stage 10), and white.
+TEST_F(HeadSignGameTest, TheSignsDrawInTheBlendAndColourOfThePaint)
 {
     const std::size_t points = m_guiPoints.size();
 

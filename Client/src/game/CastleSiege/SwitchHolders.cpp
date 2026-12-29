@@ -10,10 +10,8 @@
 #include "Kernel/WorldState.h"
 #include "Models/LogicalAccess.h"
 #include "Render/PackedColor.h"
-#include "Render/SpriteBatch.h"
 #include "Ui/GameHudContext.h"
 #include "Ui/GameText.h"
-#include "Ui/OldWindowDrawParts.h"
 
 #include <array>
 #include <cstddef>
@@ -126,15 +124,8 @@ Core::Expected<void, std::string> DrawTheSwitchHolders(Ui::GameHudContext& conte
     SwitchHoldersView view;
     if (auto filled = FillTheHolders(context, castle, view); !filled.HasValue())
         return filled;
-    if (castle.siegePorts == nullptr || !castle.siegePorts->show ||
-        !castle.siegePorts->show(SiegeLayer::SwitchHolders, {.holders = &view}))
-        return {};
-    // What the help boxes left in the batch: white, textured and the blend they found.
-    if (view.lines[0].shown || view.lines[1].shown)
-    {
-        Ui::OldDraw::WhiteWithTexture(context.sprites);
-        context.sprites.SetBlend(context.sprites.Blend());
-    }
+    if (castle.siegePorts != nullptr && castle.siegePorts->show)
+        static_cast<void>(castle.siegePorts->show(SiegeLayer::SwitchHolders, {.holders = &view}));
     return {};
 }
 } // namespace Client::CastleSiege

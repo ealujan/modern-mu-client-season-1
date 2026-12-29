@@ -207,6 +207,7 @@ struct GuildFields
     int createFieldFirstColumn = 0;
     int createFieldCaretRow = 0;
     int createFieldCaretColumn = -1;
+    int createFieldCaretPlace = 0;
     int createFieldSelectionStart = 0;
     int createFieldSelectionEnd = 0;
     bool createFieldBlackUnder = false;

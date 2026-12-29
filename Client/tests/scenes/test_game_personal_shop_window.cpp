@@ -193,12 +193,10 @@ TEST_P(GamePersonalShopWindowTest, ClosedItShowsNothing)
 
 // The own one closed and without a title: the corner, the strip with 560 (the letter step, 12 in 640, plus 2 high),
 // 1105 as the title, the 32 empty cells, the two buttons, the pulsing warning, the own one's five lines and the two
-// that pulse. No rand(); the blend ends off.
+// that pulse. No rand().
 TEST_P(GamePersonalShopWindowTest, TheClosedOwnShopShowsItsStatusAndItsButtons)
 {
     OpenTheShop(Client::Kernel::OwnShopView);
-    // 0x5f7440 leaves blending off before the windows.
-    sprites.SetBlend(Client::Render::BlendMode::Opaque);
     ASSERT_TRUE(Window().HasValue());
 
     EXPECT_EQ(Shops().windowX, Left);
@@ -218,7 +216,6 @@ TEST_P(GamePersonalShopWindowTest, TheClosedOwnShopShowsItsStatusAndItsButtons)
     EXPECT_TRUE(view->linesShown);
     EXPECT_EQ(view->lines, OwnLines);
     EXPECT_EQ(view->pulsingLines, Pulsing);
-    EXPECT_EQ(sprites.Blend(), Client::Render::BlendMode::Opaque);
     EXPECT_EQ(random.State(), CrtRandom(Seed).State());
 }
 

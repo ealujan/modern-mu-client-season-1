@@ -3,6 +3,8 @@
 #include "Core/Windows1252BestFit.h"
 #include "Kernel/HudState.h"
 #include "Kernel/WorldState.h"
+#include "Render/CanvasScope.h"
+#include "Render/CanvasTransform.h"
 #include "Render/PackedColor.h"
 #include "Render/SpriteBatch.h"
 #include "Render/SpriteVertex.h"
@@ -73,6 +75,7 @@ HudState LongBanner(const char* name, int type)
 
 void DrawThePortedSlides(const Ui::SlidesView& view, HudScene& scene)
 {
+    const Render::CanvasScope canvas(scene.sprites, Render::Canvas::Hud);
     for (const Ui::SlideQueueView& queue : view.queues)
     {
         DrawTheStrips(queue, scene.sprites);

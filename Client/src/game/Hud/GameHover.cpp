@@ -1,13 +1,12 @@
 #include "Hud/GameHover.h"
 
+#include "Core/PixelSize.h"
+#include "Render/ScreenLayout.h"
 #include "Core/Expected.h"
 #include "Core/Windows1252.h"
 #include "Hud/WorldLabelsView.h"
 #include "Maps/MapId.h"
-#include "Render/CanvasScope.h"
 #include "Render/CanvasTransform.h"
-#include "Render/SpriteBatch.h"
-#include "Render/SpriteVertex.h"
 #include "Render/Text/FontSet.h"
 #include "Actors/ActorName.h"
 #include "Kernel/ActorState.h"
@@ -16,7 +15,6 @@
 #include "Kernel/DrawTailState.h"
 #include "Social/PersonalShopTitles.h"
 #include "Ui/HudText.h"
-#include "Render/Frame/ITextDrawer.h" // IWYU pragma: keep (ITextDrawer as ITextMeasure)
 #include "Kernel/WorldState.h"
 #include "Ui/GameUiState.h"
 #include "Ui/PanelRegistry.h"
@@ -39,7 +37,6 @@ using Maps::IsChaosCastle;
 constexpr std::string_view WebzenWord = "webzen";
 // A monster's +0x88.
 using Kernel::MonsterKind;
-constexpr Render::Color White{1.0f, 1.0f, 1.0f, 1.0f};
 constexpr std::int32_t NoTarget = -1;
 
 // What a frame's fill writes: the view, and the kind that the next name without a colour takes.
@@ -57,7 +54,7 @@ Core::Expected<void, std::string> NameBubble(GameHoverContext& context, std::int
     const Kernel::ActorState& actor = context.world.Actors()[static_cast<std::size_t>(index)];
     return Chat::AddChatBubble(
         context.world, context.chat,
-        Chat::ChatBubbleMeasure{.measure = context.text, .screen = context.sprites.Screen(), .texts = context.texts},
+        Chat::ChatBubbleMeasure{.measure = context.measure, .screen = context.canvas.area, .texts = context.texts},
         Actors::ChatNameOf(actor), "", static_cast<std::size_t>(index), Chat::ChatBubbleMode::Chat);
 }
 
@@ -79,9 +76,9 @@ Core::Expected<void, std::string> CharacterName(HoverFill& fill, std::int32_t in
     const std::int32_t worldWidth = Ui::PanelRegistry(context.world, context.random).WorldWidth();
     // Centered on the world, on the screen's top edge: the Hud's top variant (ADR 0031 decision 10), whose size the
     // measures take.
-    const Render::CanvasScope top(context.sprites, Render::Canvas::HudTop);
+    const Core::PixelSize top = Render::ScreenLayout::For(context.canvas.screen).Transform(Render::Canvas::HudTop).area;
     const std::string name = Actors::ChatNameOf(actor);
-    Ui::NoteHudLine(context.text, context.sprites.Screen(), context.hud, name);
+    Ui::NoteHudLine(context.measure, top, context.hud, name);
     fill.view.monster = {.shown = true,
                          .text = Core::DecodeWindows1252(name),
                          .center = worldWidth / 2,
@@ -144,8 +141,6 @@ Core::Expected<void, std::string> FillTheHover(HoverFill& fill)
         return {};
     // 0x5bbc10..0x5bbc2c.
     context.hud.durabilityWarning = 1;
-    context.sprites.SetColor(White);
-    context.sprites.SetBlend(Render::BlendMode::Opaque);
     if (npc != NoTarget)
     {
         if (auto named = NameBubble(context, npc); !named.HasValue())

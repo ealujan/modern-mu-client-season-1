@@ -11,7 +11,7 @@
 #include <utility>
 
 // The tooltips' documents (interface step 6, family 6): opened at Enter, closed at Leave, with their port for the HUD.
-// A box is shown and drawn at once, after the batch with the ported 2D before it and before what follows.
+// A box is shown and drawn at once, over what came before it and under what follows.
 namespace Client::Scenes
 {
 namespace

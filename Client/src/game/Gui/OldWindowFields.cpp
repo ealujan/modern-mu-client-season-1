@@ -47,6 +47,7 @@ OldEditFields EditFieldsOf(const Ui::EditFieldView& field)
     fields.firstColumn = edit.firstColumn;
     fields.caretRow = edit.caretRow;
     fields.caretColumn = edit.caretColumn;
+    fields.caretPlace = edit.caretPlace;
     fields.selectionStart = edit.selectionStart;
     fields.selectionEnd = edit.selectionEnd;
     fields.blackUnder = edit.blackUnder;

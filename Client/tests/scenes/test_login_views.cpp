@@ -100,7 +100,7 @@ struct Drawing
     Client::Ui::OldWindowDrawContext Context()
     {
         return Client::Ui::OldWindowDrawContext{
-            .sprites = batch, .text = text, .dcFont = dcFont, .textColors = colors, .arrowHeld = false};
+            .screen = batch.Screen(), .measure = text, .dcFont = dcFont, .textColors = colors, .arrowHeld = false};
     }
 };
 
@@ -348,13 +348,11 @@ TEST(LoginViewsTest, TheBarViewHoldsItsBox)
 }
 
 // The scene's own draw path (LoginScene::DrawTheWindows and DrawTheTexts, which fill the views and draw them with no
-// Place of their own) against Task 2's recording: the login's layers' hand-offs and the rand() of each frame's draw.
-// (The windows' vertices are the documents': test_season1_login compares them with quads.txt.)
+// Place of their own) against Task 2's recording: the login's layers, the documents' texts and the rand() of each
+// frame's draw. (The windows' vertices are the documents': test_season1_login compares them with quads.txt.)
 TEST(LoginViewsTest, TheScenesDrawPathLeavesTheRecordedLoginLayers)
 {
     const std::vector<Client::Tests::RecordedCase> quads = Client::Tests::ReadRecordedCases(RecordedFile("quads.txt"));
-    const std::vector<Client::Tests::RecordedCase> handOffs =
-        Client::Tests::ReadRecordedCases(RecordedFile("handoff.txt"));
     const std::map<std::string, int> rands = RecordedDrawRands();
     std::size_t compared = 0;
     std::size_t textsCompared = 0;
@@ -369,11 +367,7 @@ TEST(LoginViewsTest, TheScenesDrawPathLeavesTheRecordedLoginLayers)
             const auto same = [&](const Client::Tests::RecordedCase& one)
             { return one.name == layer.name && one.screen == screen; };
             const auto quad = std::ranges::find_if(quads, same);
-            const auto leaves = std::ranges::find_if(handOffs, same);
             ASSERT_NE(quad, quads.end());
-            ASSERT_NE(leaves, handOffs.end());
-            EXPECT_EQ(layer.handOff, quad->handOff);
-            EXPECT_EQ(layer.handOff, leaves->handOff);
             ++compared;
         }
         // The bottom texts and the windows' texts, which the documents draw: each text quad of the recording, in order,

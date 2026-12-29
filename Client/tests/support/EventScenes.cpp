@@ -39,7 +39,6 @@
 #include "Ui/EditView.h"
 #include "Ui/OldControls.h"
 #include "Ui/OldWindowDraw.h"
-#include "Ui/OldWindowDrawParts.h"
 #include "Ui/PanelRegistry.h"
 #include "Ui/UiCanvas.h"
 #include "support/DialogScenes.h"
@@ -157,9 +156,12 @@ void KeepTheEdit(std::vector<std::string>& texts, Kernel::WorldState& world, con
     canvas.sprites.Begin(screen);
     Render::Text::FontKind font = shown.dcFont;
     Render::Text::TextColors colors{};
-    const Ui::OldWindowDrawContext drawing{
-        .sprites = canvas.sprites, .text = canvas.text, .dcFont = font, .textColors = colors, .arrowHeld = false};
-    DrawTheShownEdit(drawing, world.ChatInput().dialogEdit, shown, true);
+    const Ui::OldWindowDrawContext drawing{.screen = canvas.sprites.Screen(),
+                                           .measure = canvas.text,
+                                           .dcFont = font,
+                                           .textColors = colors,
+                                           .arrowHeld = false};
+    DrawTheShownEdit(canvas.sprites, drawing, canvas.text, world.ChatInput().dialogEdit, shown, true);
     texts.insert(texts.end(), canvas.text.drawn.begin(), canvas.text.drawn.end());
 }
 
@@ -306,9 +308,6 @@ EventDrawn EventScene::DrawThePiece(Core::PixelSize screen, const Events::EventW
     Kernel::WorldState& world = *m_world;
     Canvas2D canvas;
     canvas.sprites.Begin(screen);
-    const BatchHandOff entry = EntryOfTheOpenWindow();
-    canvas.sprites.SetBlend(entry.blend);
-    canvas.sprites.SetColor(entry.color);
     Ui::GameHudContext context = HudContextOf(world, canvas.random, canvas.sound, canvas.sprites, canvas.text);
     context.texts = &*m_data->text;
     context.items = &m_data->items->table;
@@ -333,7 +332,6 @@ EventDrawn EventScene::DrawThePiece(Core::PixelSize screen, const Events::EventW
     const auto nameOf = [&canvas](std::optional<Render::TextureSlot> slot)
     { return InventoryTextureName(canvas.store, slot); };
     drawn.vertices = VerticesOf(canvas.sprites, nameOf);
-    drawn.out = HandOffOf(canvas.sprites);
     std::string kept;
     for (const std::string& text : canvas.text.drawn)
         kept += text + ",";

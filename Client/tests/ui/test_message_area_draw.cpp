@@ -48,8 +48,8 @@ protected:
     {
         m_lines.clear();
         m_view.crywolfStage = crywolfStage;
-        const MessageFillContext context{.sprites = m_sprites,
-                                         .text = m_text,
+        const MessageFillContext context{.screen = m_sprites.Screen(),
+                                         .measure = m_text,
                                          .dcFont = m_dcFont,
                                          .textColors = m_colors,
                                          .textWidth = m_textWidth,

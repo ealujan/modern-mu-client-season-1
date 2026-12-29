@@ -316,9 +316,9 @@ TEST_F(Season1LoginTest, ASkinWithoutAZoneKeepsTheOriginalBox)
         Tests::RecordingTextDrawer text{batch};
         Render::Text::TextColors colors{};
         Render::Text::FontKind font = Render::Text::FontKind::Bold;
-        static_cast<void>(
-            moved.View(Ui::OldWindowDrawContext{.sprites = batch, .text = text, .dcFont = font, .textColors = colors},
-                       windows.area));
+        static_cast<void>(moved.View(
+            Ui::OldWindowDrawContext{.screen = batch.Screen(), .measure = text, .dcFont = font, .textColors = colors},
+            windows.area));
     }
     EXPECT_EQ(moved.Bounds(windows.area).x, 100);
 
@@ -380,7 +380,8 @@ TEST_F(Season1LoginTest, AWindowOpenedWithoutADrawUsesItsOriginalBox)
     Tests::RecordingTextDrawer text(sprites);
     Render::Text::FontKind font = Render::Text::FontKind::Normal;
     Render::Text::TextColors colors{};
-    const Ui::OldWindowDrawContext context{.sprites = sprites, .text = text, .dcFont = font, .textColors = colors};
+    const Ui::OldWindowDrawContext context{
+        .screen = sprites.Screen(), .measure = text, .dcFont = font, .textColors = colors};
     m_windows->login->Show(login.View(context, area), windows);
     login.Close();
     login.Open();
@@ -468,9 +469,9 @@ protected:
         Tests::RecordingTextDrawer text(sprites);
         Render::Text::FontKind font = Render::Text::FontKind::Normal;
         Render::Text::TextColors colors{};
-        const FrontEnd::LoginView view =
-            login.View(Ui::OldWindowDrawContext{.sprites = sprites, .text = text, .dcFont = font, .textColors = colors},
-                       windows.area);
+        const FrontEnd::LoginView view = login.View(
+            Ui::OldWindowDrawContext{.screen = sprites.Screen(), .measure = text, .dcFont = font, .textColors = colors},
+            windows.area);
         m_windows->login->Show(view, windows);
         m_documents->list.ClearCommands();
         m_windows->login->Draw(windows, m_documents->list);

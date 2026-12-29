@@ -2,6 +2,7 @@
 
 #include "Core/PixelSize.h"
 #include "EngineApi.h"
+#include "Render/BlendMode.h" // IWYU pragma: export
 #include "Render/CanvasTransform.h"
 #include "Render/OriginalQuad.h"
 #include "Render/OriginalSkewedQuad.h"
@@ -12,7 +13,6 @@
 
 #include <array>
 #include <cstddef>
-#include <cstdint>
 #include <optional>
 #include <span>
 #include <vector>
@@ -23,17 +23,6 @@
 // and Begin does not reset it: as in the original, the state carries over from one frame to the next.
 namespace Client::Render
 {
-enum class BlendMode : std::uint8_t
-{
-    // 0x620a00: (GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA), and turns the alpha test on.
-    Alpha,
-    // 0x620a90: (GL_ONE, GL_ONE), and turns the alpha test off.
-    Additive,
-    // 0x620980: no blend (glDisable(GL_BLEND)), no alpha test, texture on: what is drawn covers what is below with its
-    // color, ignoring alpha. The game's bottom bar (0x5a9290).
-    Opaque,
-};
-
 struct DrawCommand
 {
     // None for 0x621aa0's untextured quad, an image without a slot, or a quad that came with the texture off (Q-C75).
@@ -72,19 +61,12 @@ public:
     void SetBlend(BlendMode blend);
 
     // 0x620c10: 0x620a00's blend (GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA) with texture on but the alpha test off, so low
-    // alpha also blends. The panels' dialog box (0x6576a0). Blend() returns Alpha.
+    // alpha also blends. The panels' dialog box (0x6576a0).
     void SetBlendWithoutAlphaTest();
-
-    // The blend the last SetBlend left: the one 0x7d366dc stores and the HUD help (0x554340) sets back.
-    [[nodiscard]] BlendMode Blend() const;
 
     // A bare glEnable(GL_TEXTURE_2D), not touching the blend or the alpha test: the HUD help (0x5544ed) before its
     // text, after its untextured quads.
     void EnableTexture();
-
-    // The color of the following vertices, as the last SetColor, gauge or image left it: what a document that draws in
-    // the batch's place tints with.
-    [[nodiscard]] Color CurrentColor() const;
 
     // glColor4f: the color of the following vertices, clamped to [0, 1] as the fixed function uses it (06 § Primitivas
     // 2D).

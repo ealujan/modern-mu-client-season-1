@@ -457,8 +457,8 @@ void DrawTheLogin(FrontEndStage& stage, FrontEnd::LoginWindow& login, int draws 
     LoginView view;
     for (int draw = 0; draw < draws; ++draw)
     {
-        view = login.View(Ui::OldWindowDrawContext{.sprites = stage.sprites,
-                                                   .text = stage.text,
+        view = login.View(Ui::OldWindowDrawContext{.screen = stage.sprites.Screen(),
+                                                   .measure = stage.text,
                                                    .dcFont = stage.dcFont,
                                                    .textColors = stage.textColors,
                                                    .arrowHeld = false},
@@ -871,19 +871,17 @@ RecordedCase DrawnState(const FrontEndState& state, Core::PixelSize screen, cons
     state.draw(stage);
     if (stage.docs)
     {
-        // The documents' own list, and the batch the stage was given: what the scene leaves is the scenes' test.
+        // The documents' own list.
         return RecordedCase{.name = std::string(state.name),
                             .screen = screen,
                             .vertices =
                                 VerticesOf(stage.docs->documents.list, [&stage](std::optional<Render::TextureSlot> slot)
-                                           { return stage.docs->NameOf(slot); }),
-                            .handOff = HandOffOf(stage.sprites)};
+                                           { return stage.docs->NameOf(slot); })};
     }
     return RecordedCase{.name = std::string(state.name),
                         .screen = screen,
                         .vertices = VerticesOf(stage.sprites, [&stage](std::optional<Render::TextureSlot> slot)
-                                               { return stage.NameOf(slot); }),
-                        .handOff = HandOffOf(stage.sprites)};
+                                               { return stage.NameOf(slot); })};
 }
 } // namespace Client::Tests
 

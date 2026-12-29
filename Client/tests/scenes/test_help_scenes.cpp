@@ -49,8 +49,8 @@
 #include <utility>
 #include <vector>
 
-// The help overlays, recorded before they move (tooltips Task 7): each state's drawing, what each frame of the presses
-// did, and what the stages around the helps get from the frame.
+// The help overlays, recorded before they move (tooltips Task 7): each state's drawing, and what each frame of the
+// presses did.
 namespace
 {
 namespace Ui = Client::Ui;
@@ -60,7 +60,6 @@ namespace Kernel = Client::Kernel;
 namespace Tooltips = Client::Tooltips;
 using Client::Core::PixelSize;
 using Client::Render::Canvas;
-using Client::Tests::BatchHandOff;
 using Client::Tests::Gesture;
 using Client::Tests::RecordedCase;
 using Client::Tests::ScenePress;
@@ -77,19 +76,6 @@ constexpr std::string_view PressesHeader =
     "1920 x 1080, recorded before any help moved: the state after the step, the rand() after the draw with the texts\n"
     "it drew, the packets the GameServer got, and HelpProbe. The letters' lines were recorded again when the chat log\n"
     "began to cut its lines at spaces (chat Task 12): only the log's texts changed.";
-
-constexpr std::string_view HandOffHeader =
-    "tooltips Task 7, Step 2: the batch's hand-off around the helps at 1920 x 1080.\n"
-    "Overlays: \"overlays-in\" is read from a real frame with a server notice when the notices' document draws, the\n"
-    "last thing the stage \"messages\" (right before) does.\n"
-    "No later stage has a seam that shows what the helps leave (the set label draws nothing and the cursor sets its\n"
-    "own blend and colour before it draws), so \"overlays-out-N\" (the set label's \"in\") is derived by drawing mode\n"
-    "N's help from \"overlays-in\" on a new TooltipScene, and \"cursor-in-N\" by running DrawTheSetLabel after it.\n"
-    "Portrait: with two letters and both helps on, \"portrait-in\" is read from a real frame when the first letter's\n"
-    "window draws its document, right before its portrait, and \"portrait-out\" when the second letter's does (what\n"
-    "the first portrait's help left). \"help-in\" (after the icon) is derived: DrawTheLetterPortrait with the help "
-    "off, run\n"
-    "from \"portrait-in\" on a new TooltipScene, leaves what the icon leaves.";
 
 // The states on the two screens, then the item help's layout states on the others.
 struct HelpCase
@@ -365,8 +351,6 @@ DocumentDrawn DrawnByTheDocument(Client::Tests::TooltipHost& host, const HelpCas
                                      takeTheSprites();
                                      host.drawn.clear();
                                      host.ports.show(view, on);
-                                     // Only what 0x5af090 leaves the batch with hands white on.
-                                     Client::Tests::Tint(*under);
                                      result.vertices.insert(result.vertices.end(), host.drawn.begin(),
                                                             host.drawn.end());
                                      ++result.shows;
@@ -447,16 +431,15 @@ TEST(HelpDocumentTest, TheDocumentDrawsTheRecordedHelps)
         });
 }
 
-// What the set label and the next old window get: the batch, the DC, the flags, the table and the rand().
+// What the set label and the next old window get: the DC, the flags, the table and the rand().
 TEST(HelpDocumentTest, TheNextPortedPieceGetsTheSameState)
 {
     std::vector<std::string> after = Client::Tests::ReadLines(DataOf("helps-after.txt"));
     std::erase_if(after, [](const std::string& line) { return line.empty() || line.starts_with("#"); });
     ForEachCaseOnTheDocument(
-        [&](Client::Tests::TooltipHost& host, const HelpCase& one, const RecordedCase& recorded, std::size_t index)
+        [&](Client::Tests::TooltipHost& host, const HelpCase& one, const RecordedCase&, std::size_t index)
         {
             const DocumentDrawn drawn = DrawnByTheDocument(host, one);
-            EXPECT_EQ(drawn.drawn.quads.handOff, recorded.handOff);
             ASSERT_LT(index, after.size());
             EXPECT_EQ(WithoutTexts(drawn.drawn.after), WithoutTexts(after[index]));
         });
@@ -685,7 +668,6 @@ protected:
     void TheTypedHelps();
     void TheLetters();
     void ExpectHelpButtonToggles(std::int32_t window, std::int32_t shows, const std::string& note);
-    void ThePortraitsHandOffs(std::vector<RecordedCase>& handOffs);
     [[nodiscard]] std::int32_t NewestLetterWindow() const;
 
     Client::Session::CharacterStepHooks m_stepHooks;
@@ -852,102 +834,5 @@ TEST_F(HelpScenesTest, AnItemAndTheHelpShareARealFrame)
     Run("drawn");
     EXPECT_EQ(shownOnce(name), 1);
     EXPECT_EQ(shownOnce(GameTexts({997}).front()), 1);
-}
-
-// The GUI's point of the frame whose document shows `text`.
-const BatchHandOff* HandOffWhereShown(const auto& points, std::string_view text)
-{
-    for (const auto& point : points)
-    {
-        if (std::ranges::find(point.texts, text) != point.texts.end())
-            return &point.handOff;
-    }
-    return nullptr;
-}
-
-void SetTheHandOff(Client::Tests::TooltipScene& scene, const BatchHandOff& handOff)
-{
-    scene.sprites.SetColor(handOff.color);
-    scene.sprites.SetBlend(handOff.blend);
-    if (!handOff.alphaTest)
-        scene.sprites.SetBlendWithoutAlphaTest();
-}
-
-RecordedCase HandOffCase(std::string name, PixelSize screen, const BatchHandOff& handOff)
-{
-    return {.name = std::move(name), .screen = screen, .handOff = handOff};
-}
-
-void HelpScenesTest::ThePortraitsHandOffs(std::vector<RecordedCase>& handOffs)
-{
-    m_world->Panels().overlayMode = 0;
-    TheLetters();
-    m_guiPoints.clear();
-    Run("drawn");
-    // The first letter's window is drawn first, then its portrait, then the second letter's window.
-    const BatchHandOff* in = HandOffWhereShown(m_guiPoints, "Hola che");
-    const BatchHandOff* out = HandOffWhereShown(m_guiPoints, "Chau");
-    ASSERT_NE(in, nullptr);
-    ASSERT_NE(out, nullptr);
-    const auto drawnFrom = [this, in](std::int32_t help)
-    {
-        Client::Tests::TooltipScene scene(Screen());
-        Client::Tests::TheHelpHero(scene);
-        SetTheHandOff(scene, *in);
-        Client::Tests::PortraitStage stage(scene);
-        stage.Add(262, 170, help);
-        const Ui::HudCanvasScope hud(scene.context, Canvas::Hud);
-        stage.Draw();
-        return Client::Tests::HandOffOf(scene.sprites);
-    };
-    handOffs.push_back(HandOffCase("portrait-in", Screen(), *in));
-    handOffs.push_back(HandOffCase("help-in", Screen(), drawnFrom(0)));
-    handOffs.push_back(HandOffCase("portrait-out", Screen(), *out));
-    // The state's own drawing leaves what the real frame's does.
-    EXPECT_EQ(drawnFrom(1), *out);
-}
-
-// C1 0D with the type 0: a notice in the middle of the screen, its text from the 14th byte on.
-std::vector<std::byte> NoticePacket(std::string_view text)
-{
-    constexpr std::size_t TextAt = 13;
-    std::vector<std::byte> packet(TextAt + text.size() + 1);
-    packet[0] = B(0xc1);
-    packet[1] = B(static_cast<std::uint32_t>(packet.size()));
-    packet[2] = B(0x0d);
-    PutText(packet, TextAt, text);
-    return packet;
-}
-
-TEST_F(HelpScenesTest, TheHelpsStartAndEndAsInARealFrame)
-{
-    constexpr std::string_view Notice = "Aviso del servidor";
-    Server(NoticePacket(Notice));
-    m_world->Panels().overlayMode = Ui::FirstHelpMode;
-    m_guiPoints.clear();
-    Run("drawn");
-    const BatchHandOff* shown = HandOffWhereShown(m_guiPoints, Notice);
-    ASSERT_NE(shown, nullptr);
-    const BatchHandOff in = *shown;
-    std::vector<RecordedCase> handOffs{HandOffCase("overlays-in", Screen(), in)};
-    for (const std::int32_t mode : {Ui::FirstHelpMode, Ui::SecondHelpMode, Ui::ItemHelpMode})
-    {
-        Client::Tests::TooltipScene scene(Screen());
-        Client::Tests::TheHelpHero(scene);
-        SetTheHandOff(scene, in);
-        const std::string number = std::to_string(mode);
-        const Ui::HudCanvasScope hud(scene.context, Canvas::Hud);
-        scene.world.Panels().overlayMode = mode;
-        scene.world.Panels().helpItem = Client::Tests::ShortSword;
-        Client::Tests::DrawTheHelps(scene);
-        handOffs.push_back(HandOffCase("overlays-out-" + number, Screen(), Client::Tests::HandOffOf(scene.sprites)));
-        const auto label = Tooltips::DrawTheSetLabel(scene.context);
-        ASSERT_TRUE(label.HasValue()) << label.Error();
-        handOffs.push_back(HandOffCase("cursor-in-" + number, Screen(), Client::Tests::HandOffOf(scene.sprites)));
-    }
-    ThePortraitsHandOffs(handOffs);
-    for (const std::string& differ :
-         Client::Tests::CompareOrRecord(DataOf("helps-handoff.txt"), handOffs, HandOffHeader))
-        ADD_FAILURE() << differ;
 }
 } // namespace

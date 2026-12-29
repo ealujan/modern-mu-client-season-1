@@ -49,7 +49,6 @@ namespace
 {
 using Client::Crt::CrtRandom;
 using Client::Kernel::WorldState;
-using Client::Render::BlendMode;
 using Client::Render::SpriteBatch;
 using Client::Render::Text::FontKind;
 using Client::Ui::GameHudContext;
@@ -130,10 +129,9 @@ protected:
                                .cellXDepth = hero.cellXAccesses,
                                .cellYDepth = hero.cellYAccesses,
                                .hud = runtime.hud,
-                               .crywolfSandOverlay = runtime.crywolf.sandOverlay,
                                .sound = m_sound,
-                               .sprites = m_sprites,
-                               .text = m_text,
+                               .canvas = m_sprites.ActiveCanvas(),
+                               .measure = m_text,
                                .texts = &m_texts,
                                .mouse = {.x = x, .y = y}};
         m_view.reset();
@@ -145,7 +143,6 @@ protected:
     {
         m_text.texts.clear();
         m_sprites.Begin(Screen640);
-        m_sprites.SetBlend(BlendMode::Opaque);
         return Draw(x, y);
     }
 
@@ -362,7 +359,6 @@ TEST_P(GameCommandsWindowTest, TheWindowDrawsItsButtonsAndNames)
     EXPECT_TRUE(m_text.texts.empty());
 
     EXPECT_EQ(m_world->Hud().dcFont, FontKind::BigBold);
-    EXPECT_EQ(m_sprites.Blend(), BlendMode::Opaque);
     EXPECT_EQ(m_random.State(), Seed);
 }
 

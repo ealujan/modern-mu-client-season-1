@@ -1,4 +1,3 @@
-#include "Core/Expected.h"
 #include "support/CastleScenes.h"
 #include "support/EventMaps.h"
 
@@ -18,7 +17,6 @@
 #include "support/GuildScenes.h"
 #include "support/InventoryScenes.h"
 #include "support/RecordingFrameTarget.h"
-#include "support/StageSeam.h"
 
 #include <glm/ext/vector_float2.hpp>
 #include <gtest/gtest.h>
@@ -39,12 +37,11 @@
 #include <vector>
 
 // The castle's windows (registration, Senior and the hunting ground), recorded before anything moves (events Task 6):
-// their quads, hand-offs and what they leave, and the presses on them with what they send.
+// their quads and what they leave, and the presses on them with what they send.
 namespace
 {
 using Client::Input::Key;
 using Client::Render::Canvas;
-using Client::Tests::BatchHandOff;
 using Client::Tests::CastleDrawn;
 using Client::Tests::CastleProbe;
 using Client::Tests::CastleScene;
@@ -63,14 +60,6 @@ std::filesystem::path DataOf(std::string_view name)
     return std::filesystem::path(MU_CLIENT_TEST_DATA_DIR) / "castle" / name;
 }
 
-constexpr std::string_view QuadsHeader =
-    "events Task 6: per state of the castle's windows and size, the quads their ported drawing of stage 18 draws (the\n"
-    "texts are quads of the fake letters, named by their pixels) and the batch they leave.";
-constexpr std::string_view HandOffHeader =
-    "events Task 6: the batch at stage 18. \"in <state>\" and \"out <state>\" are the drawing's entry and exit in the\n"
-    "recording's harness. \"in frame <state>\" and \"out frame <state>\" are a real GuiScene frame's, read when the\n"
-    "castle windows' turn of the panels' table starts and when it returns, and \"stage frame <state>\" when stage 18\n"
-    "returns.";
 constexpr std::string_view AfterHeader =
     "events Task 6: per state and size, what the drawing leaves: rand(), the three windows (boxes, buttons, taxes,\n"
     "lists, fee), the panels' dialog, the clicks, the NPC corner, the DC, and each measured and drawn text in hex.";
@@ -80,44 +69,7 @@ constexpr std::string_view PressesHeader =
 
 struct Recording
 {
-    std::vector<RecordedCase> quads;
-    std::vector<RecordedCase> handOffs;
     std::vector<std::string> after;
-};
-
-// Stands in the castle windows' turn of stage 18 in the world's panel table and tells the batch before and after.
-class CastleSeam final : public Client::Ui::IPanel
-{
-public:
-    CastleSeam(Client::Kernel::WorldState& world, std::function<void()> entered, std::function<void()> left)
-        : m_world(world), m_inner(world.PanelTable().WindowOf(Client::Ui::CastleSiegePanel)),
-          m_entered(std::move(entered)), m_left(std::move(left))
-    {
-        m_world.PanelTable().RegisterTheWindows(Client::Ui::CastleSiegePanel, *this);
-    }
-    ~CastleSeam() override
-    {
-        m_world.PanelTable().RegisterTheWindows(Client::Ui::CastleSiegePanel, *m_inner);
-    }
-    CastleSeam(const CastleSeam&) = delete;
-    CastleSeam& operator=(const CastleSeam&) = delete;
-    CastleSeam(CastleSeam&&) = delete;
-    CastleSeam& operator=(CastleSeam&&) = delete;
-
-    [[nodiscard]] Client::Core::Expected<void, std::string>
-    Draw(Client::Ui::PanelId window, Client::Ui::GameHudContext& context, Client::Ui::PanelRegistry& panels) override
-    {
-        m_entered();
-        auto drawn = m_inner->Draw(window, context, panels);
-        m_left();
-        return drawn;
-    }
-
-private:
-    Client::Kernel::WorldState& m_world;
-    Client::Ui::IPanel* m_inner;
-    std::function<void()> m_entered;
-    std::function<void()> m_left;
 };
 
 const CastleState& StateNamed(std::string_view name)
@@ -131,16 +83,6 @@ const CastleState& StateNamed(std::string_view name)
     return Client::Tests::CastleStates().front();
 }
 
-// A real frame's states: each window, and each with the panels' dialog open.
-constexpr std::array<std::string_view, 11> FrameStates{
-    "registro-1-registrar", "registro-5-lista-40",
-    "senior-puerta-1",      "senior-impuestos-1",
-    "senior-mezcla",        "caza-3",
-    "caza-1-con-zen",       "registro-dialogo-de-rendirse",
-    "senior-dialogo",       "caza-dialogo",
-    "registro-5-estado",
-};
-
 class CastleRecordingTest : public CastleScene
 {
 protected:
@@ -152,78 +94,22 @@ protected:
             {
                 state.open(*this);
                 ASSERT_FALSE(HasFailure()) << state.name;
-                const BatchHandOff entry = Entry();
                 const CastleDrawn drawn = DrawThePiece(screen);
-                recording.handOffs.push_back({.name = "in " + state.name, .screen = screen, .handOff = entry});
-                recording.quads.push_back(
-                    {.name = state.name, .screen = screen, .vertices = drawn.vertices, .handOff = drawn.out});
-                recording.handOffs.push_back({.name = "out " + state.name, .screen = screen, .handOff = drawn.out});
+                // The windows' quads are their documents' (test_season1_castle).
+                EXPECT_TRUE(drawn.vertices.empty()) << state.name;
                 recording.after.push_back(
                     std::format("{} {}x{} {}", state.name, screen.width, screen.height, drawn.after));
             }
         }
     }
-
-    // One real frame with `name`'s window: the batch when the windows' turn starts and returns, and when stage 18
-    // does.
-    void PlayTheFrame(std::string_view name, Client::Core::PixelSize screen, Recording& recording)
-    {
-        m_target.SetScreen(screen);
-        m_gui->Resize(screen);
-        StateNamed(name).open(*this);
-        MutableWorld().Mouse().pendingClick = false;
-        const auto canvas = Client::Render::ScreenLayout::For(screen).Transform(Canvas::Right);
-        MoveToPixel(canvas.X(100.0f), canvas.Y(100.0f));
-        Run("opened");
-        const BatchHandOff entry = Entry();
-        BatchHandOff in{};
-        BatchHandOff out{};
-        BatchHandOff stage{};
-        int seen = 0;
-        const auto read = [this, &seen](BatchHandOff& handOff)
-        {
-            handOff = Client::Tests::HandOffOf(m_target.Sprites());
-            ++seen;
-        };
-        {
-            const CastleSeam seam(MutableWorld(), [&] { read(in); }, [&] { read(out); });
-            const Client::Tests::StageSeam end(MutableWorld(), [&] { read(stage); });
-            Run("real-frame");
-        }
-        ASSERT_EQ(seen, 3) << name;
-        // Lessons 3 and 17: the recorded states enter as a real frame does.
-        EXPECT_EQ(in, entry) << name;
-        const std::string label(name);
-        recording.handOffs.push_back({.name = "in frame " + label, .screen = screen, .handOff = in});
-        recording.handOffs.push_back({.name = "out frame " + label, .screen = screen, .handOff = out});
-        recording.handOffs.push_back({.name = "stage frame " + label, .screen = screen, .handOff = stage});
-    }
 };
 
-// Every state's quads, hand-offs and leftovers are the recorded, and so are a real frame's at the windows' turn.
+// Every state's leftovers are the recorded, and every state has its recorded quads.
 TEST_F(CastleRecordingTest, TheRecordedCastleWindowsAreTodays)
 {
     Recording recording;
     ASSERT_NO_FATAL_FAILURE(PlayTheStates(recording));
-    for (const std::string_view name : FrameStates)
-    {
-        for (const Client::Core::PixelSize screen : Screens)
-            ASSERT_NO_FATAL_FAILURE(PlayTheFrame(name, screen, recording));
-    }
-    // The windows' quads are their documents' (test_season1_castle): here they draw none.
-    const std::vector<RecordedCase> recorded = Client::Tests::ReadRecordedCases(DataOf("quads.txt"));
-    ASSERT_EQ(recording.quads.size(), recorded.size());
-    for (std::size_t at = 0; at < recorded.size(); ++at)
-    {
-        RecordedCase& played = recording.quads[at];
-        EXPECT_TRUE(played.vertices.empty()) << played.name;
-        played.vertices = recorded[at].vertices;
-    }
-    for (const std::string& differ : Client::Tests::CompareOrRecord(DataOf("quads.txt"), recording.quads, QuadsHeader))
-        ADD_FAILURE() << differ;
-    for (const std::string& differ :
-         Client::Tests::CompareOrRecord(DataOf("handoff.txt"), recording.handOffs, HandOffHeader))
-        ADD_FAILURE() << differ;
+    EXPECT_EQ(Client::Tests::ReadRecordedCases(DataOf("quads.txt")).size(), recording.after.size());
     for (const std::string& differ : Client::Tests::CompareOrRecord(DataOf("after.txt"), recording.after, AfterHeader))
         ADD_FAILURE() << differ;
 }

@@ -235,9 +235,9 @@ NoticeGaugeFields GaugeOf(const Hud::PetGaugeView& pet)
             .fill = pet.fill};
 }
 
-void TakeTheWarnings(const Hud::HeroNoticesView& view, const Render::Color& ink, HeroNoticesFields& fields)
+void TakeTheWarnings(const Hud::HeroNoticesView& view, HeroNoticesFields& fields)
 {
-    fields.ink = ColorText(ink);
+    fields.ink = ColorText(view.ink);
     fields.textColor = DwordText(view.colours.text);
     fields.textBackground = DwordText(view.colours.background);
     fields.ammo.clear();
@@ -268,13 +268,12 @@ void TakeTheMacro(const Hud::MacroView& macro, const Render::Color& ink, HeroNot
 }
 
 // `shown` with the layer's fields taken from `view`.
-HeroNoticesFields FieldsOfTheLayer(HeroNoticeLayer layer, const Hud::HeroNoticesView& view, const Render::Color& ink,
-                                   HeroNoticesFields shown)
+HeroNoticesFields FieldsOfTheLayer(HeroNoticeLayer layer, const Hud::HeroNoticesView& view, HeroNoticesFields shown)
 {
     switch (layer)
     {
     case HeroNoticeLayer::Icons:
-        shown.ink = ColorText(ink);
+        shown.ink = ColorText(view.ink);
         shown.icons.clear();
         for (const Hud::StatusIconView& icon : view.icons)
         {
@@ -285,10 +284,10 @@ HeroNoticesFields FieldsOfTheLayer(HeroNoticeLayer layer, const Hud::HeroNotices
         }
         break;
     case HeroNoticeLayer::Warnings:
-        TakeTheWarnings(view, ink, shown);
+        TakeTheWarnings(view, shown);
         break;
     case HeroNoticeLayer::Macro:
-        TakeTheMacro(view.macro, ink, shown);
+        TakeTheMacro(view.macro, view.ink, shown);
         break;
     }
     return shown;
@@ -346,14 +345,14 @@ Gui::GuiModel& HeroNoticesModel::Model()
     return m_model;
 }
 
-void HeroNoticesModel::Fill(HeroNoticeLayer layer, const Hud::HeroNoticesView& view, const Render::Color& ink)
+void HeroNoticesModel::Fill(HeroNoticeLayer layer, const Hud::HeroNoticesView& view)
 {
     FieldFiller fill(m_model);
     const IconRecords icons{.shown = m_shown.icons, .records = m_icons, .each = {}};
     const AmmoRecords ammo{.shown = m_shown.ammo, .records = m_ammo, .each = {}};
     const RowRecords durability{.shown = m_shown.durability, .records = m_durability, .each = {}};
     const Records records{.icons = icons, .ammo = ammo, .durability = durability};
-    EachField(layer, m_shown, FieldsOfTheLayer(layer, view, ink, m_shown), records, fill);
+    EachField(layer, m_shown, FieldsOfTheLayer(layer, view, m_shown), records, fill);
 }
 
 SlidesModel::SlidesModel()
@@ -393,10 +392,10 @@ HeroNoticeWindows::HeroNoticeWindows() = default;
 
 HeroNoticeWindows::~HeroNoticeWindows() = default;
 
-void HeroNoticeWindows::Show(HeroNoticeLayer layer, const Hud::HeroNoticesView& view, const Render::Color& ink,
+void HeroNoticeWindows::Show(HeroNoticeLayer layer, const Hud::HeroNoticesView& view,
                              const Render::CanvasTransform& canvas)
 {
-    m_notices.Fill(layer, view, ink);
+    m_notices.Fill(layer, view);
     m_layers->Show(static_cast<std::size_t>(layer), canvas);
 }
 

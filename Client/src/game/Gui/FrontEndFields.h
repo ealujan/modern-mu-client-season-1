@@ -52,6 +52,7 @@ struct EditFields
     int firstColumn = 0;
     int caretRow = 0;
     int caretColumn = -1;
+    int caretPlace = 0;
     int selectionStart = 0;
     int selectionEnd = 0;
     bool blackUnder = false;
@@ -74,8 +75,8 @@ struct GAME_API ButtonNames
 struct GAME_API EditNames
 {
     explicit EditNames(std::string_view prefix);
-    std::string text, masked, multiline, firstColumn, caretRow, caretColumn, selectionStart, selectionEnd, blackUnder,
-        rowHeight, visibleLines, measureFont, lineCount;
+    std::string text, masked, multiline, firstColumn, caretRow, caretColumn, caretPlace, selectionStart, selectionEnd,
+        blackUnder, rowHeight, visibleLines, measureFont, lineCount;
 };
 
 template <typename Visit>
@@ -95,6 +96,7 @@ void EachEditField(const EditNames& names, EditFields& shown, const EditFields& 
     visit(names.firstColumn, shown.firstColumn, view.firstColumn);
     visit(names.caretRow, shown.caretRow, view.caretRow);
     visit(names.caretColumn, shown.caretColumn, view.caretColumn);
+    visit(names.caretPlace, shown.caretPlace, view.caretPlace);
     visit(names.selectionStart, shown.selectionStart, view.selectionStart);
     visit(names.selectionEnd, shown.selectionEnd, view.selectionEnd);
     visit(names.blackUnder, shown.blackUnder, view.blackUnder);

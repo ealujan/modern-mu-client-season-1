@@ -23,6 +23,7 @@
 #include "Input/InputEvent.h"
 #include "Input/Key.h"
 #include "Quests/QuestState.h"
+#include "Render/BlendMode.h"
 #include "Render/CanvasTransform.h"
 #include "Render/GuiDrawList.h"
 #include "Tables/GameData.h"
@@ -37,12 +38,14 @@
 #include "support/EventScenes.h"
 #include "support/FriendScenes.h"
 #include "support/FrontEndScenes.h"
+#include "support/FrameDigest.h"
 #include "support/FrontEndScripts.h"
 #include "support/GoldenDir.h"
 #include "support/GuildScenes.h"
 #include "support/GuiScenes.h"
 #include "support/InventoryScenes.h"
 #include "support/NoticeScenes.h"
+#include "support/OddBatch.h"
 #include "support/ShopScenes.h"
 #include "support/SiegeScenes.h"
 #include "support/RecordingFrameTarget.h"
@@ -562,18 +565,39 @@ public:
     [[nodiscard]] std::size_t SandsOfTheLastFrame() const
     {
         const RecordedFrame& frame = m_target.frames.back();
-        std::size_t sands = 0;
-        for (std::size_t index = frame.sceneEnd.value_or(0); index < frame.events.size(); ++index)
-        {
-            const FrameEvent& event = frame.events[index];
-            sands += event.kind == FrameEvent::Kind::Quad && event.texture && IsASand(*event.texture) ? std::size_t{1}
-                                                                                                      : std::size_t{0};
-        }
-        return sands;
+        return SandsIn(frame, frame.events.size());
     }
+    // The ones drawn before any document of the frame's interface: the HUD's are over them.
+    [[nodiscard]] std::size_t SandsUnderTheInterface() const
+    {
+        const RecordedFrame& frame = m_target.frames.back();
+        const auto after = static_cast<std::ptrdiff_t>(frame.sceneEnd.value_or(0));
+        const auto firstDocument =
+            std::find_if(frame.events.begin() + after, frame.events.end(),
+                         [](const FrameEvent& event) { return event.kind == FrameEvent::Kind::GuiFlush; });
+        return SandsIn(frame, static_cast<std::size_t>(firstDocument - frame.events.begin()));
+    }
+    // With a potion in it, whose model is drawn over its document.
     void OpenTheInventory()
     {
+        PutInventoryItem(*m_world, 0, 0x1c00, 1, 1, 3);
         m_world->Panels().inventory = 1;
+    }
+    void LeaveTheBatchOdd(Render::BlendMode blend)
+    {
+        Tests::LeaveTheBatchOdd(m_target, blend);
+    }
+    [[nodiscard]] FrameDigest DigestOfTheLastFrame() const
+    {
+        return DigestOf(m_target.frames.back(), {}, m_cloth->random.State(), *m_world);
+    }
+    // Whether the last frame drew models after its scene: the inventory's items.
+    [[nodiscard]] bool DrewItemsOverTheScene() const
+    {
+        const RecordedFrame& frame = m_target.frames.back();
+        const auto after = static_cast<std::ptrdiff_t>(frame.sceneEnd.value_or(0));
+        return std::any_of(frame.events.begin() + after, frame.events.end(), [](const FrameEvent& event)
+                           { return event.kind == FrameEvent::Kind::Models && !event.modelVertices.empty(); });
     }
 
 protected:
@@ -584,6 +608,18 @@ protected:
     }
 
 private:
+    // The quads of the sands from the end of the scene to the event `end`.
+    [[nodiscard]] static std::size_t SandsIn(const RecordedFrame& frame, std::size_t end)
+    {
+        std::size_t sands = 0;
+        for (std::size_t index = frame.sceneEnd.value_or(0); index < end; ++index)
+        {
+            const FrameEvent& event = frame.events[index];
+            sands += event.kind == FrameEvent::Kind::Quad && event.texture && IsASand(*event.texture) ? std::size_t{1}
+                                                                                                      : std::size_t{0};
+        }
+        return sands;
+    }
     [[nodiscard]] static bool IsASand(Render::TextureSlot slot)
     {
         return std::ranges::any_of(Assets::SandTextureSet,
@@ -603,8 +639,33 @@ TEST(DocumentCoverageTest, TarkansSandsGoWithTheInventoryOpen)
     scene.Run("inventory");
 
     EXPECT_EQ(scene.SandsOfTheLastFrame(), Assets::SandTextureSet.size());
+    EXPECT_EQ(scene.SandsUnderTheInterface(), Assets::SandTextureSet.size());
     EXPECT_TRUE(ledger.Drawn().contains("inventario"));
     scene.End();
+}
+
+// The world, the sands, the documents and the items' models each set their state: a frame is the same whatever the last
+// one left in the batch.
+TEST(DocumentCoverageTest, TheGamesFrameIsTheSameWhateverTheLastOneLeft)
+{
+    const auto frameAfter = [](std::optional<Render::BlendMode> left)
+    {
+        InABody<TarkanScene> scene;
+        scene.Begin();
+        scene.OpenTheInventory();
+        scene.Run("inventory");
+        if (left)
+            scene.LeaveTheBatchOdd(*left);
+        scene.Run("inventory");
+        EXPECT_TRUE(scene.DrewItemsOverTheScene());
+        const FrameDigest digest = scene.DigestOfTheLastFrame();
+        scene.End();
+        return digest;
+    };
+    const FrameDigest untouched = frameAfter(std::nullopt);
+
+    for (const Render::BlendMode left : OddBlends)
+        EXPECT_EQ(frameAfter(left), untouched) << static_cast<int>(left);
 }
 
 TEST(DocumentCoverageTest, TheLoginsCreditsAreDocumentsAlone)

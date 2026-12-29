@@ -1,5 +1,7 @@
 #pragma once
 
+#include "Render/SpriteVertex.h"
+
 #include <cstdint>
 #include <functional>
 #include <optional>
@@ -99,6 +101,8 @@ struct MacroView
 
 struct HeroNoticesView
 {
+    // The color that the layer's texts are drawn in: the one the piece before it left.
+    Render::Color ink{};
     std::vector<StatusIconView> icons;
     std::optional<StatusHelpView> help;
     std::vector<AmmoView> ammo;

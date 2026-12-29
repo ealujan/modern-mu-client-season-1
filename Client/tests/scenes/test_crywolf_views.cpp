@@ -11,9 +11,9 @@
 #include "Maps/MapId.h"
 #include "Render/PackedColor.h"
 #include "Render/SpriteBatch.h"
-#include "Render/SpriteVertex.h"
 #include "Render/Text/FontSet.h"
 #include "Tables/TextTable.h"
+#include "Ui/FramePaint.h"
 #include "Ui/GameHudContext.h"
 #include "Ui/Widget.h"
 #include "Ui/WindowZones.h"
@@ -93,6 +93,7 @@ protected:
         context.texts = &texts;
         context.tickCount = tickCount;
         context.mouse = mouse;
+        context.paint = paint;
         return context;
     }
 
@@ -116,13 +117,6 @@ protected:
         ASSERT_TRUE(drawn.HasValue()) << drawn.Error();
     }
 
-    // The blend left over: that of an untextured rectangle drawn now.
-    BlendMode BlendNow()
-    {
-        sprites.ColorQuad(0.0f, 0.0f, 1.0f, 1.0f);
-        return sprites.Commands().back().blend;
-    }
-
     CrywolfInterface& Ui()
     {
         return world->Crywolf().ui;
@@ -144,6 +138,8 @@ protected:
     Client::Tables::TextTable texts = Client::Tests::MakeTextTable(CrywolfTexts());
     std::uint32_t tickCount = 50000;
     Client::Ui::Point mouse{};
+    // What the piece before left.
+    Client::Ui::FramePaint paint{};
     Client::Events::Crywolf::CrywolfPorts ports;
     std::optional<CrywolfView> shown;
     std::optional<CrywolfContractView> contract;
@@ -151,7 +147,7 @@ protected:
 
 // Without results, without a notice and outside the defense in 34: only 0x620a00(1), which stays (it does not reach
 // 0x620980), and nothing to show. Stage 3 or 4 in Lorencia or Devias does not show the state either (0x4303c0).
-TEST_F(CrywolfViewsTest, OutsideItsStatesItOnlyLeavesTheNormalBlend)
+TEST_F(CrywolfViewsTest, OutsideItsStatesItShowsNothing)
 {
     for (const std::int32_t map : {0, 2, CrywolfMap})
     {
@@ -162,10 +158,8 @@ TEST_F(CrywolfViewsTest, OutsideItsStatesItOnlyLeavesTheNormalBlend)
             SCOPED_TRACE(map);
             SCOPED_TRACE(static_cast<int>(stage));
             Enter(map, stage);
-            sprites.SetBlend(BlendMode::Opaque);
             Frame();
             EXPECT_FALSE(shown.has_value());
-            EXPECT_EQ(BlendNow(), BlendMode::Alpha);
             EXPECT_EQ(Ui().byte723bf8, 0);
         }
     }
@@ -195,7 +189,6 @@ TEST_F(CrywolfViewsTest, TheWarningStageShowsTheStateInCrywolf)
     EXPECT_TRUE(shown->tips.empty());
     EXPECT_EQ(world->Hud().dcFont, FontKind::Normal);
     EXPECT_EQ(world->Hud().textColors.text, PackedColor{0xff1594ffu});
-    EXPECT_EQ(BlendNow(), BlendMode::Opaque);
     EXPECT_EQ(Ui().byte723bf8, 1);
 }
 
@@ -233,7 +226,6 @@ TEST_F(CrywolfViewsTest, TheBossBarSlidesDownAndBack)
     EXPECT_FLOAT_EQ(shown->bossWidth, static_cast<float>(80.0 * static_cast<double>(0.68f)));
     EXPECT_FLOAT_EQ(shown->bossDu, static_cast<float>(80.0 * static_cast<double>(0.67f) * 0.0078125));
     EXPECT_TRUE(shown->alarm);
-    EXPECT_FLOAT_EQ(sprites.CurrentColor().green, 0.3f);
     Ui().byte723a3d = 0;
     Frame();
     EXPECT_FLOAT_EQ(Ui().float723a40, 20.0f);
@@ -524,6 +516,7 @@ TEST_F(CrywolfViewsTest, TheNoticeShowsTheOk)
     Ui().contractLines[0][0] = 'a';
     mouse = {0x121, 0x100};
     world->Hud().dcFont = FontKind::BigBold;
+    paint = {.color = {0.5f, 0.25f, 0.75f, 1.0f}, .blend = BlendMode::Alpha};
     ContractFrame();
     ASSERT_TRUE(contract.has_value());
     EXPECT_EQ(contract->kind, "aviso");
@@ -531,7 +524,7 @@ TEST_F(CrywolfViewsTest, TheNoticeShowsTheOk)
     EXPECT_EQ(contract->lines[0], "a");
     EXPECT_EQ(contract->lineTops[0], 0xef);
     EXPECT_EQ(contract->font, FontKind::BigBold);
-    EXPECT_EQ(contract->tint, "1 1 1 1");
+    EXPECT_EQ(contract->tint, "0.5 0.25 0.75 1");
     EXPECT_EQ(contract->blend, "alpha");
 
     mouse = {0x123, 0x100};

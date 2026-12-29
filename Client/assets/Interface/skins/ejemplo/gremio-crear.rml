@@ -34,13 +34,11 @@
         <div class="letra rotulo" id="nombre-rotulo">{{createNameLabel}}</div>
         <div class="letra" id="nombre-gremio" data-if="createPage == 2">{{createGuildLine}}</div>
         <div id="campo" data-if="createPage == 1"></div>
-        <mu-edit class="campo-nombre" data-if="createPage == 1 && createFieldShown" mode="alpha" text-color="ffd6e6ec"
-                 background="00000000" data-attr-text="createFieldText" data-attr-masked="createFieldMasked"
-                 data-attr-multiline="createFieldMultiline" data-attr-first-column="createFieldFirstColumn"
-                 data-attr-caret-row="createFieldCaretRow" data-attr-caret-column="createFieldCaretColumn"
+        <mu-edit class="campo-nombre" data-if="createPage == 1 && createFieldShown" letters="0.9"
+                 data-attr-text="createFieldText" data-attr-first-column="createFieldFirstColumn"
+                 data-attr-caret-place="createFieldCaretPlace" data-attr-caret-column="createFieldCaretColumn"
                  data-attr-selection-start="createFieldSelectionStart"
-                 data-attr-selection-end="createFieldSelectionEnd" data-attr-row-height="createFieldRowHeight"
-                 data-attr-visible-lines="createFieldVisibleLines" data-attr-line-count="createFieldLineCount"/>
+                 data-attr-selection-end="createFieldSelectionEnd"/>
         <!-- The mark's editor: the cells, the colors and the chosen one. The first color is none: a cell without it is
              dark, and in the palette it is a cross. -->
         <div id="grilla-pozo"></div>

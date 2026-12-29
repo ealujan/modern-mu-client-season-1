@@ -1,5 +1,6 @@
 #pragma once
 
+#include "Render/CanvasTransform.h"
 #include "Chat/BubblesView.h"
 #include "Core/Expected.h"
 #include "GameApi.h"
@@ -18,19 +19,14 @@ namespace Client::Tables
 class TextTable;
 }
 
-namespace Client::Render
-{
-class SpriteBatch;
-}
-
 // The bubbles' drawing (CL8 milestone 3; 06 § El chat, "Los globos"): the HUD's 12, 0x5a9050, with the measurement
 // (0x555840), the projection (0x6205b0) and each one's draw (0x555b00 with TextOut other than 1, 0x553e50 and
 // 0x554000). None of this calls rand(). It writes in each entry where it ended up and how big it is (+0x278..+0x284),
 // which the step's right click reads (0x557650).
-namespace Client::Render::Frame
+namespace Client::Render::Text
 {
-class ITextDrawer;
-} // namespace Client::Render::Frame
+class ITextMeasure;
+} // namespace Client::Render::Text
 namespace Client::Kernel
 {
 class WorldState;
@@ -58,8 +54,9 @@ struct ChatBubbleDrawContext
     ChatRuntime& chat;
     // 0x6203c0 of this frame's world pass, the one 0x6205b0 reads. Without it, a live bubble stops.
     const Kernel::GameProjection* projection = nullptr;
-    Render::SpriteBatch& sprites;
-    Render::Frame::ITextDrawer& text;
+    // The canvas they are laid out on (ADR 0031).
+    Render::CanvasTransform canvas;
+    const Render::Text::ITextMeasure& measure;
     // The SelectObject of 0x5a9050 (the normal font) and those of 0x555b00's shop (the bold and the normal).
     Render::Text::FontKind& dcFont;
     // 0x6c8e5c and 0x6c8e64: the last line's colors stay.
@@ -83,7 +80,4 @@ struct ChatBubbleDrawContext
 // 0x5a9050 up to its drawing: what the bubbles read and write, leaving in `view` what it draws.
 [[nodiscard]] GAME_API Core::Expected<void, std::string> FillTheChatBubbles(ChatBubbleDrawContext& context,
                                                                             BubblesView& view);
-
-// What the ported drawing left in the batch after the bubbles: with one drawn, the alpha blend and white.
-GAME_API void LeaveTheBubblesBatch(const BubblesView& view, Render::SpriteBatch& sprites);
 } // namespace Client::Chat

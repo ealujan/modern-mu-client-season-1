@@ -14,13 +14,13 @@
 #include "Kernel/WindowLayouts.h"
 #include "Render/CanvasTransform.h"
 #include "Render/GuiDrawList.h"
-#include "Render/SpriteBatch.h"
 #include "Render/SpriteVertex.h"
 #include "Ui/FriendWindowViews.h"
 #include "Ui/LetterWindowViews.h"
 #include "Ui/OldControlViews.h"
 #include "Ui/OldWindowViews.h"
 #include "Ui/OldWindowDraw.h"
+#include "Render/BlendMode.h"
 #include "Ui/OldWindows.h"
 
 #include <array>
@@ -569,19 +569,16 @@ void OldWindowDocuments::Draw(Ui::OldWindowKind kind, const Render::CanvasTransf
 }
 
 void OldWindowDocuments::Present(const Ui::OldWindowView& view, const Render::CanvasTransform& canvas,
-                                 Render::GuiDrawList& list, Render::SpriteBatch& sprites,
-                                 const std::function<void()>& flushSprites, const std::function<void()>& flushGui)
+                                 Render::GuiDrawList& list, const std::function<void()>& flushSprites,
+                                 const std::function<void()>& flushGui)
 {
     Show(view, canvas);
     Draw(view.kind, canvas, list);
-    // c9fa427c: nothing is flushed for a document that drew nothing (the flush changes the draw sequence); the hand-off
-    // is the window's whether it drew or not.
-    if (!list.Commands().empty())
-    {
-        flushSprites();
-        flushGui();
-    }
-    Ui::LeaveTheBatchAfterTheWindow(sprites, view);
+    // c9fa427c: nothing is flushed for a document that drew nothing (the flush changes the draw sequence).
+    if (list.Commands().empty())
+        return;
+    flushSprites();
+    flushGui();
 }
 
 void OldWindowDocuments::ShowTheIcons(const Ui::FriendIconsView& view, const Render::CanvasTransform& canvas)

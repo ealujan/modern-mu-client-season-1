@@ -275,11 +275,10 @@ TEST_F(Season1HeadsTest, MovingTheHeadsMarksOnlyTheirPlaces)
     PersonalShop::ShopSignsView signs;
     signs.signs = {SignAt(10, 20)};
     ShopSignsModel signModel;
-    const Render::Color ink{};
-    signModel.Fill(signs, ink, Render::BlendMode::Alpha);
+    signModel.Fill(signs);
     static_cast<void>(signModel.Model().TakeChanged());
     signs.signs = {SignAt(13, 22)};
-    signModel.Fill(signs, ink, Render::BlendMode::Alpha);
+    signModel.Fill(signs);
     EXPECT_EQ(signModel.Model().TakeChanged(), std::vector<std::string>{"places"});
 }
 
@@ -295,7 +294,7 @@ TEST_F(Season1HeadsTest, ThereIsOnePlaceForEachHead)
     PersonalShop::ShopSignsView signs;
     signs.signs = {SignAt(10, 20), SignAt(200, 20), SignAt(400, 20)};
     ShopSignsModel signModel;
-    signModel.Fill(signs, Render::Color{}, Render::BlendMode::Alpha);
+    signModel.Fill(signs);
     EXPECT_EQ(RecordsOf(signModel.Model(), "places"), 3u);
 }
 
@@ -307,8 +306,7 @@ TEST_F(Season1HeadsTest, ASkinMovesAWholeHead)
     const auto drawnBy = [&](Tests::HeadDocuments& heads, int left, int top, int signLeft, int signTop)
     {
         heads.windows->ShowTheBubbles({.bubbles = {ShopBubbleAt(left, top)}}, on);
-        heads.windows->ShowTheSigns({.signs = {SignAt(signLeft, signTop)}}, Render::Color{}, Render::BlendMode::Alpha,
-                                    on);
+        heads.windows->ShowTheSigns({.signs = {SignAt(signLeft, signTop)}}, on);
         heads.documents.list.ClearCommands();
         heads.windows->DrawTheBubbles(on, heads.documents.list);
         heads.windows->DrawTheSigns(on, heads.documents.list);
@@ -422,12 +420,14 @@ TEST_F(Season1HeadsTest, TheSignsTakeTheBatchsBlendAndColour)
         {.rows = {{.left = 10, .top = 20, .width = 60, .rows = 14, .text = "Arcos", .bold = false, .kind = "linea"}},
          .chosen = false});
     const Render::Color ink{.red = 0.0f, .green = 0.5f, .blue = 0.25f, .alpha = 1.0f};
+    view.ink = ink;
     const Render::CanvasTransform on = Render::ScreenLayout::For(Screen).Transform(Render::Canvas::Projected);
     const std::vector<std::pair<Render::BlendMode, Render::GuiBlend>> blends{
         {Render::BlendMode::Opaque, Render::GuiBlend::Opaque}, {Render::BlendMode::Alpha, Render::GuiBlend::Alpha}};
     for (const auto& [blend, drawnAs] : blends)
     {
-        heads.windows->ShowTheSigns(view, ink, blend, on);
+        view.blend = blend;
+        heads.windows->ShowTheSigns(view, on);
         heads.documents.list.ClearCommands();
         heads.windows->DrawTheSigns(on, heads.documents.list);
         const auto drawn = Tests::GuiVertices(heads.documents.list, heads.documents.store, *m_art);
@@ -460,7 +460,7 @@ TEST_F(Season1HeadsTest, EachBoxIsWrittenInItsFont)
         {.rows = {{.left = 10, .top = 20, .width = 60, .rows = 14, .text = "Tienda", .bold = true, .kind = "cabecera"},
                   {.left = 10, .top = 34, .width = 60, .rows = 14, .text = "Arcos", .bold = false, .kind = "linea"}},
          .chosen = false});
-    heads.windows->ShowTheSigns(signs, Render::Color{}, Render::BlendMode::Alpha, on);
+    heads.windows->ShowTheSigns(signs, on);
     heads.documents.list.ClearCommands();
     heads.windows->DrawTheSigns(on, heads.documents.list);
     EXPECT_EQ(BoldnessOfTheBoxes(heads), (std::vector<bool>{true, false}));
@@ -686,7 +686,7 @@ TEST_F(Season1HeadColoursTest, ASignsColoursAreThePortedOnes)
             view.signs.push_back(
                 {.rows = {{.left = 10, .top = 20, .width = 60, .rows = 14, .text = "Zorzal", .kind = kind.kind}},
                  .chosen = chosen});
-            m_heads->windows->ShowTheSigns(view, Render::Color{}, Render::BlendMode::Alpha, m_on);
+            m_heads->windows->ShowTheSigns(view, m_on);
             m_heads->documents.list.ClearCommands();
             m_heads->windows->DrawTheSigns(m_on, m_heads->documents.list);
             const std::uint32_t text = chosen ? kind.chosenText : kind.text;

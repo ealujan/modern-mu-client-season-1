@@ -216,8 +216,6 @@ protected:
         // How many vertices it drew, and where (in screen pixels) the first is.
         std::size_t vertices = 0;
         float firstX = 0.0f;
-        // What the frame's batch hands to a quad when the GUI draws.
-        BatchHandOff handOff{};
         float firstY = 0.0f;
         // The colour of each vertex it drew with a texture (its texts, where it draws no art).
         std::vector<std::array<std::uint32_t, 4>> textColors{};

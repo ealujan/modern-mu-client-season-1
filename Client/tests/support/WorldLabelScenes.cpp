@@ -35,7 +35,6 @@
 #include "Render/ModelBatch.h"
 #include "Render/PackedColor.h"
 #include "Render/SpriteBatch.h"
-#include "Render/SpriteVertex.h"
 #include "Session/ModuleStates.h"
 #include "Session/RuntimeStates.h"
 #include "Session/SessionContexts.h"
@@ -646,9 +645,6 @@ void Begin(HudScene& scene, const LabelGlobals& globals)
     Session::RuntimeStates& runtime = scene.world.States();
     runtime.tables.npcNames = scene.data.npcNames;
     scene.sprites.Begin(scene.screen);
-    const BatchHandOff batch = BatchAtTheStartOfTheTwoD();
-    scene.sprites.SetBlend(batch.blend);
-    scene.sprites.SetColor(batch.color);
     Kernel::HudState& hud = scene.world.Hud();
     hud.dcFont = globals.font;
     hud.textColors = globals.colors;
@@ -700,8 +696,8 @@ std::string DrawStageOne(HudScene& scene, const LabelInputs& inputs, const Hud::
     const Ui::HudCanvasScope scope(context, Render::Canvas::Projected);
     Hud::WorldTextContext texts{.queue = scene.world.WorldTexts(),
                                 .projection = &scene.projection,
-                                .sprites = scene.sprites,
-                                .text = scene.tap,
+                                .screen = scene.sprites.Screen(),
+                                .measure = scene.tap,
                                 .hud = scene.world.Hud()};
     const auto drawn = Hud::ShowTheWorldTexts(texts, ports);
     return drawn.HasValue() ? "" : drawn.Error();
@@ -722,19 +718,18 @@ std::string DrawStageTwo(HudScene& scene, const LabelInputs& inputs, const Hud::
                                 .altLatch = world.GameUi().keyLatches[Ui::AltVirtualKey],
                                 .altNames = world.GameUi().altNames,
                                 .altDown = inputs.altDown,
-                                .sprites = scene.sprites,
-                                .text = scene.tap,
+                                .canvas = scene.sprites.ActiveCanvas(),
+                                .measure = scene.tap,
                                 .texts = &*scene.data.text,
                                 .names = &context};
     const auto drawn = Hud::ShowTheHover(hover, ports);
     return drawn.HasValue() ? "" : drawn.Error();
 }
 
-// The vertices and the batch at a cut of the HUD's frame.
+// The vertices and the DC at a cut of the HUD's frame.
 struct Cut
 {
     std::optional<std::size_t> vertices;
-    BatchHandOff handOff{};
     LabelGlobals globals{};
     std::uint32_t random = 0;
     // The texts drawn since the cut before.
@@ -746,7 +741,6 @@ void Note(Cut& cut, HudScene& scene)
     if (cut.vertices)
         return;
     cut.vertices = scene.sprites.Vertices().size();
-    cut.handOff = HandOffOf(scene.sprites);
     cut.globals = GlobalsOf(scene.world);
     cut.random = scene.random.State();
     cut.texts = scene.tap.Take();
@@ -787,17 +781,16 @@ Queues QueuesOf(Kernel::WorldState& world)
     return {world.WorldTexts().size(), world.HealthBars().size()};
 }
 
-// What the recorded piece drew and left: its rand(), the batch after it and its texts.
+// What the recorded piece drew and left: its rand() and its texts.
 struct Piece
 {
     std::uint64_t randoms = 0;
-    BatchHandOff handOff{};
     std::string texts;
 };
 
 Piece PieceSince(HudScene& scene, std::uint32_t before)
 {
-    return {RandomsBetween(before, scene.random.State()), HandOffOf(scene.sprites), scene.tap.Take()};
+    return {RandomsBetween(before, scene.random.State()), scene.tap.Take()};
 }
 
 std::string AfterOf(HudScene& scene, Queues queued, const Piece& piece, std::string_view error)
@@ -808,12 +801,11 @@ std::string AfterOf(HudScene& scene, Queues queued, const Piece& piece, std::str
     Crt::CrtRandom scratch;
     const auto errors = std::ranges::count(scene.sink.levels, Core::LogLevel::Error);
     return std::format("rand=+{} queued={}/{} left={}/{} alt={}/{} targets={},{},{},{},{} width={} stopped=[{}] "
-                       "errors={} color={} texts[{}]",
+                       "errors={} texts[{}]",
                        piece.randoms, queued.texts, queued.bars, left.texts, left.bars,
                        world.GameUi().keyLatches[Ui::AltVirtualKey], static_cast<int>(world.GameUi().altNames),
                        targets[0], targets[1], targets[2], targets[3], targets[4],
-                       Ui::PanelRegistry(world, scratch).WorldWidth(), error, errors, HandOffText(piece.handOff),
-                       WithFontNames(piece.texts));
+                       Ui::PanelRegistry(world, scratch).WorldWidth(), error, errors, WithFontNames(piece.texts));
 }
 
 std::vector<DrawnVertex> Slice(const HudScene& scene, std::size_t from, std::size_t to)
@@ -839,13 +831,10 @@ void DrawTheBars(HudScene& scene, const LabelState& state, const LabelInputs& in
     Cut to;
     error += DrawTheHudCuts(scene, inputs, ports, from, to);
     ASSERT_TRUE(from.vertices && to.vertices) << state.name << ": the HUD never reached a cut";
-    result.in = from.handOff;
     result.inGlobals = from.globals;
-    result.drawn.handOff = to.handOff;
     result.outGlobals = to.globals;
     result.drawn.vertices = Slice(scene, *from.vertices, *to.vertices);
-    result.after =
-        AfterOf(scene, queued, {RandomsBetween(from.random, to.random), to.handOff, std::move(to.texts)}, error);
+    result.after = AfterOf(scene, queued, {RandomsBetween(from.random, to.random), std::move(to.texts)}, error);
 }
 
 // The layer's piece of the frame: stages 1 and 2 in their order, then the HUD for the bars.
@@ -854,37 +843,27 @@ void DrawTheLayer(HudScene& scene, const LabelState& state, const LabelInputs& i
 {
     const Queues queued = QueuesOf(scene.world);
     std::uint32_t before = scene.random.State();
-    const auto readIn = [&]()
-    {
-        result.in = HandOffOf(scene.sprites);
-        result.inGlobals = GlobalsOf(scene.world);
-    };
-    const auto readOut = [&]()
-    {
-        result.drawn.handOff = HandOffOf(scene.sprites);
-        result.outGlobals = GlobalsOf(scene.world);
-    };
     if (state.layer == LabelLayer::Texts)
-        readIn();
+        result.inGlobals = GlobalsOf(scene.world);
     std::string error = DrawStageOne(scene, inputs, ports);
     const std::size_t afterOne = scene.sprites.Vertices().size();
     if (state.layer == LabelLayer::Texts)
     {
-        readOut();
+        result.outGlobals = GlobalsOf(scene.world);
         result.drawn.vertices = Slice(scene, 0, afterOne);
         result.after = AfterOf(scene, queued, PieceSince(scene, before), error);
         return;
     }
     if (state.layer == LabelLayer::Names)
     {
-        readIn();
+        result.inGlobals = GlobalsOf(scene.world);
         static_cast<void>(scene.tap.Take());
         before = scene.random.State();
     }
     error += DrawStageTwo(scene, inputs, ports);
     if (state.layer == LabelLayer::Names)
     {
-        readOut();
+        result.outGlobals = GlobalsOf(scene.world);
         result.drawn.vertices = Slice(scene, afterOne, scene.sprites.Vertices().size());
         result.after = AfterOf(scene, queued, PieceSince(scene, before), error);
         return;
@@ -920,11 +899,6 @@ std::string GlobalsText(const LabelGlobals& globals)
     return std::format("font={} text={:08x} background={:08x} measure={}x{} durability={}", FontName(globals.font),
                        Render::BitsOf(globals.colors.text), Render::BitsOf(globals.colors.background),
                        globals.measureWidth, globals.measureHeight, static_cast<int>(globals.durabilityWarning));
-}
-
-BatchHandOff BatchAtTheStartOfTheTwoD()
-{
-    return {.color = {1.0f, 1.0f, 1.0f, 1.0f}, .blend = Render::BlendMode::Alpha, .alphaTest = true, .texture = true};
 }
 
 LabelGlobals GlobalsAtTheStartOfTheTwoD(Core::PixelSize screen)

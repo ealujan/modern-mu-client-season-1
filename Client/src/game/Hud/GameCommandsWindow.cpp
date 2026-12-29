@@ -7,7 +7,6 @@
 #include "Core/Windows1252.h"
 #include "Math/X87.h"
 #include "Render/PackedColor.h"
-#include "Render/SpriteBatch.h"
 #include "Render/SpriteVertex.h"
 #include "Render/Text/FontSet.h"
 #include "Render/Text/TextStyle.h"
@@ -49,6 +48,7 @@
 #include "Kernel/GuildDirectory.h"
 #include "Kernel/ShopTitles.h"
 #include "Tables/TextIndex.h"
+#include "Render/BlendMode.h"
 #include "Tables/PlayerActions.h"
 
 #include <array>
@@ -809,9 +809,6 @@ Core::Expected<void, std::string> DrawTheCommandsWindow(Ui::GameHudContext& cont
         return chosen;
     if (auto notice = FillTheCommandNotice(context, window, view); !notice.HasValue())
         return notice;
-    // 0x40ac95: the window leaves the batch without blend and white.
-    context.sprites.SetColor(Render::Color{1.0f, 1.0f, 1.0f, 1.0f});
-    context.sprites.SetBlend(Render::BlendMode::Opaque);
     if (ports != nullptr && ports->show)
         ports->show(view);
     return {};

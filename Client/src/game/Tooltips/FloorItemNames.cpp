@@ -7,8 +7,6 @@
 #include "Tables/ItemRecord.h"
 #include "Render/PackedColor.h"
 #include "Render/ReferenceScreen.h"
-#include "Render/SpriteBatch.h"
-#include "Render/SpriteVertex.h"
 #include "Render/Text/FontSet.h"
 #include "Render/Text/IGlyphRasterizer.h"
 #include "Render/Text/TextStyle.h"
@@ -19,7 +17,6 @@
 #include "Ui/GameHudContext.h"
 #include "Items/HudItems.h"
 #include "Ui/HudText.h"
-#include "Render/Frame/ITextDrawer.h" // IWYU pragma: keep (ITextDrawer as ITextMeasure)
 #include "Items/ItemNames.h"
 #include "Tooltips/ItemTooltipParts.h"
 #include "Monsters/NpcNames.h"
@@ -49,7 +46,6 @@ using Tables::ItemCodeOf;
 using Tables::ItemGroup;
 using Tables::ModelOf;
 
-using Render::Color;
 using Render::Text::FontKind;
 using Render::Text::TextColors;
 
@@ -165,7 +161,6 @@ void Bold(const NameFrame& frame)
 
 void Paint(const NameFrame& frame, FloorNameKind kind)
 {
-    frame.context.sprites.SetColor(FloorNameTint(kind));
     frame.painted = kind;
 }
 
@@ -447,32 +442,6 @@ Name ComposeTheName(const NameFrame& frame)
 }
 } // namespace
 
-// 0x5ba790's glColor3f of each kind.
-Render::Color FloorNameTint(FloorNameKind kind)
-{
-    switch (kind)
-    {
-    case FloorNameKind::Gold: // Almost every case.
-        return {1.0f, 0.8f, 0.1f, 1.0f};
-    case FloorNameKind::Archangel: // 0x5bb51f, the archangel's weapons.
-        return {1.0f, 0.1f, 1.0f, 1.0f};
-    case FloorNameKind::Excellent: // 0x5bb489.
-        return {0.1f, 1.0f, 0.5f, 1.0f};
-    case FloorNameKind::LevelZero:
-        return {0.7f, 0.7f, 0.7f, 1.0f};
-    case FloorNameKind::LowLevel: // 1 and 2.
-        return {0.9f, 0.9f, 0.9f, 1.0f};
-    case FloorNameKind::MiddleLevel: // 3 and 4.
-        return {1.0f, 0.5f, 0.2f, 1.0f};
-    case FloorNameKind::HighLevel: // 0x5bb50e: 5 and 6, or with options.
-        return {0.4f, 0.7f, 1.0f, 1.0f};
-    case FloorNameKind::White:
-    case FloorNameKind::SetItem: // 0x5bb55e: its letters and background are SetColors.
-        break;
-    }
-    return {1.0f, 1.0f, 1.0f, 1.0f};
-}
-
 Core::Expected<FloorNameView, std::string>
 FloorItemNameOf(Ui::GameHudContext& context, const Kernel::FloorItemState& item, bool atTheItem, FloorNameKind& inForce)
 {
@@ -491,12 +460,12 @@ FloorItemNameOf(Ui::GameHudContext& context, const Kernel::FloorItemState& item,
         inForce = kind == FloorNameKind::SetItem ? FloorNameKind::White : kind;
     // 0x5bb811..0x5bb894: GetTextExtentPointA with the DC's font; half of cx, signed (CDQ, SUB and SAR), times 640 and
     // by W unsigned; 0x554180(x − that, y − 15, text, 0, 0, 3).
-    const Core::PixelSize screen = context.sprites.Screen();
-    const Render::Text::TextExtent extent = context.text.Measure(hud.dcFont, name.Value());
+    const Core::PixelSize screen = context.canvas.area;
+    const Render::Text::TextExtent extent = context.measure.Measure(hud.dcFont, name.Value());
     const std::int32_t x = atTheItem ? item.screenX : context.mouse.x;
     const std::int32_t y = atTheItem ? item.screenY : context.mouse.y;
     const std::uint32_t half = Render::ReferenceFromPixelsX(static_cast<std::uint32_t>(extent.width / 2), screen);
-    Ui::NoteHudLine(context.text, screen, hud, name.Value());
+    Ui::NoteHudLine(context.measure, screen, hud, name.Value());
     FloorNameView view{.text = Core::DecodeWindows1252(name.Value()),
                        .kind = kind,
                        .bold = hud.dcFont == FontKind::Bold,

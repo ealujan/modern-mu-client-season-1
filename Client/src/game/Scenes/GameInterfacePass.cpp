@@ -1,4 +1,5 @@
 #include "Events/EventNoticeFill.h"
+#include "Hud/WorldSands.h"
 #include "Kernel/GameContext.h"
 
 #include "Actors/ActorPickingBox.h"
@@ -123,12 +124,11 @@ Ui::GameHudContext HudContextOf(GameFrame& frame, const Kernel::GameProjection* 
         .cellXDepth = hero.cellXAccesses,
         .cellYDepth = hero.cellYAccesses,
         .hud = frame.context.world->Hud(),
-        .crywolfSandOverlay = frame.context.world->Crywolf().sandOverlay,
         .sound = frame.context.world->LastSoundId(),
         .soundRequest = [&world = *frame.context.world](Audio::SoundId sound) { world.RequestSound(sound); },
         .projection = projection,
-        .sprites = canvas.sprites,
-        .text = canvas.text,
+        .canvas = Render::ScreenLayout::For(canvas.screen).Transform(Render::Canvas::Stretch),
+        .measure = canvas.text,
         .texts = frame.texts,
         .items = frame.items,
         .skills = frame.skills,
@@ -309,8 +309,8 @@ StageResult DrawTheWorldTexts(GameInterface& ui)
     // 0x63764b: 0x4383f0, the 3D texts.
     Hud::WorldTextContext worldTexts{.queue = ui.frame.context.world->WorldTexts(),
                                      .projection = ui.projection,
-                                     .sprites = canvas.sprites,
-                                     .text = canvas.text,
+                                     .screen = ui.hud.canvas.area,
+                                     .measure = canvas.text,
                                      .hud = ui.hud.hud};
     return Then(Hud::ShowTheWorldTexts(worldTexts, ui.states.worldLabels));
 }
@@ -329,8 +329,8 @@ StageResult DrawTheHover(GameInterface& ui)
                                 .altLatch = frame.context.world->GameUi().keyLatches[Ui::AltVirtualKey],
                                 .altNames = frame.context.world->GameUi().altNames,
                                 .altDown = DrawInputOf(frame).IsDown(Input::Key::Alt),
-                                .sprites = canvas.sprites,
-                                .text = canvas.text,
+                                .canvas = ui.hud.canvas,
+                                .measure = canvas.text,
                                 .texts = frame.texts,
                                 .names = &ui.hud};
     return Then(Hud::ShowTheHover(hover, ui.states.worldLabels));
@@ -338,7 +338,8 @@ StageResult DrawTheHover(GameInterface& ui)
 
 StageResult DrawTheHud(GameInterface& ui)
 {
-    // 0x637660: 0x5a7320(1), the HUD, with 0x7d36899 at 0.
+    // 0x637660: 0x5a7320(1), the HUD, with 0x7d36899 at 0. Its sands (0x5a7520) go in the frame's batch.
+    Hud::DrawTheSands(ui.frame.canvas->sprites, ui.hud, ui.hud.world.Crywolf().sandOverlay);
     return Then(Hud::DrawTheHud(ui.hud, ui.states));
 }
 
@@ -365,8 +366,8 @@ PortraitDrawer PortraitDrawerOf(const GameFrame& frame,
     };
 }
 
-// Each old window at its turn: its document where it has one, between the batch's flushes (the ported 2D before it,
-// and what follows after it). Without documents (a scene without a skin) nothing is shown.
+// Each old window at its turn: its document where it has one, over what came before it and under what follows. Without
+// documents (a scene without a skin) nothing is shown.
 std::function<void(const Ui::OldWindowView&)> ShowTheOldWindow(GameFrame& frame)
 {
     return [&frame](const Ui::OldWindowView& view)
@@ -375,7 +376,7 @@ std::function<void(const Ui::OldWindowView&)> ShowTheOldWindow(GameFrame& frame)
             return;
         Render::Frame::SceneCanvas& canvas = *frame.canvas;
         const Render::CanvasTransform hud = Render::ScreenLayout::For(canvas.screen).Transform(Render::Canvas::Hud);
-        frame.oldWindows->Present(view, hud, canvas.gui, canvas.sprites, canvas.flushSprites, canvas.flushGui);
+        frame.oldWindows->Present(view, hud, canvas.gui, canvas.flushSprites, canvas.flushGui);
     };
 }
 
@@ -385,8 +386,8 @@ StageResult DrawTheOldWindows(GameInterface& ui)
     Render::Frame::SceneCanvas& canvas = *frame.canvas;
     // 0x637673: 0x490390, the old windows, and 0x637680: the window list, always.
     Ui::OldWindowManager& oldWindows = frame.context.world->OldWindows();
-    const Ui::OldWindowDrawContext windowContext{.sprites = canvas.sprites,
-                                                 .text = canvas.text,
+    const Ui::OldWindowDrawContext windowContext{.screen = ui.hud.canvas.area,
+                                                 .measure = canvas.text,
                                                  .dcFont = ui.hud.hud.dcFont,
                                                  .textColors = ui.hud.hud.textColors,
                                                  .arrowHeld = ui.hud.arrowHeld};
@@ -463,8 +464,8 @@ StageResult DrawTheMessages(GameInterface& ui)
     // 0x6376a0..0x6376b6: the notices and, with the chat record in its window, the old area.
     Render::Frame::SceneCanvas& canvas = *ui.frame.canvas;
     const ScopedMessagePorts documents(ui.states.chat, ui.frame.messages.get(), canvas);
-    Chat::DrawTheMessages(*ui.frame.context.world, ui.states.chat, ui.hud.hud, canvas.sprites, canvas.text,
-                          ui.hud.mouse, true);
+    Chat::DrawTheMessages(*ui.frame.context.world, ui.states.chat, ui.hud.hud, ui.hud.canvas, canvas.text, ui.hud.mouse,
+                          true);
     return FrameFlow::Next;
 }
 
@@ -493,7 +494,7 @@ StageResult DrawTheDialogItem(GameInterface& ui)
     return Then(Hud::DrawTheDialogItem(ui.hud, ui.states.items, ui.frame.drawnCamera.farPlane, ui.states.dialogs));
 }
 
-// ADR 0031: the stage drawn on `Where`, its quads, text and mouse. Pieces on another canvas open their own scope.
+// ADR 0031: the stage drawn on `Where`, its documents and mouse. Pieces on another canvas open their own scope.
 template <Render::Canvas Where, StageResult (*Draw)(GameInterface&)> StageResult DrawnOn(GameInterface& ui)
 {
     const Ui::HudCanvasScope scope(ui.hud, Where);
@@ -521,8 +522,8 @@ constexpr std::array<FrameStage<GameInterface>, 15> InterfaceStages{{
     {"dialog item", 0x6376dc, &DrawnOn<Canvas::Hud, &DrawTheDialogItem>},
     {"cursor again", 0x6376e1, &DrawnOn<Canvas::Projected, &DrawTheCursor>},
 }};
-// 0x5a9ddb: the bar's friends icons, between barra.rml and barra-frente.rml, shown by their document on the Hud canvas
-// (the batch is the bar's, in alpha); without documents nothing is shown. `frame` and `canvas` outlive the ports.
+// 0x5a9ddb: the bar's friends icons, between barra.rml and barra-frente.rml, shown by their document on the Hud canvas;
+// without documents nothing is shown. `frame` and `canvas` outlive the ports.
 Hud::FriendIconsPorts FriendIconsPortsOf(GameFrame& frame, Render::Frame::SceneCanvas& canvas)
 {
     return Hud::FriendIconsPorts{.show = [&frame, &canvas](const Ui::FriendIconsView& icons)
@@ -584,10 +585,10 @@ StageResult DrawThe2D(GameFrame& frame)
     states.bar = BarPortsOf(frame);
     const Hud::FriendIconsPorts friendIcons = FriendIconsPortsOf(frame, canvas);
     states.friendIcons = &friendIcons;
-    const HudNoticePorts notices = HudNoticePortsOf(frame.hudNotices.get(), canvas);
+    const HudNoticePorts notices = HudNoticePortsOf(frame.hudNotices.get(), canvas, hud);
     states.heroNotices = &notices.notices;
     states.slides = &notices.slides;
-    const ScopedHeadPorts heads(frame.context.world->States().chat, frame.heads.get(), canvas);
+    const ScopedHeadPorts heads(frame.context.world->States().chat, frame.heads.get(), canvas, hud);
     states.shopSigns = &heads.Signs();
     const Hud::WorldLabelPorts labels = WorldLabelPortsOf(frame.worldLabels.get(), canvas);
     states.worldLabels = &labels;

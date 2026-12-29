@@ -1,16 +1,12 @@
 #pragma once
 
+#include "Render/CanvasTransform.h"
 #include "Core/Expected.h"
 #include "GameApi.h"
 
 #include <array>
 #include <cstdint>
 #include <string>
-
-namespace Client::Render
-{
-class SpriteBatch;
-}
 
 namespace Client::Tables
 {
@@ -32,10 +28,10 @@ class CrtRandom;
 // the mouse (an NPC or a player in a bubble with 0x557170, a monster at the top center with 0x623690) and, with Alt,
 // the floor items' names (0x5ba790, CL9 milestone 5: Items/FloorItemNames.h). It reads what the frame's picking leaves
 // (0x59ec80): the characters since CL9 (milestone 1) and the floor item since milestone 5; the objects stay at −1.
-namespace Client::Render::Frame
+namespace Client::Render::Text
 {
-class ITextDrawer;
-} // namespace Client::Render::Frame
+class ITextMeasure;
+} // namespace Client::Render::Text
 namespace Client::Kernel
 {
 class WorldState;
@@ -71,12 +67,13 @@ struct GameHoverContext
     std::uint8_t& altNames;
     // GetAsyncKeyState(0x12) at drawing time.
     bool altDown = false;
-    Render::SpriteBatch& sprites;
-    Render::Frame::ITextDrawer& text;
+    // The canvas the names are laid out on (ADR 0031).
+    Render::CanvasTransform canvas;
+    const Render::Text::ITextMeasure& measure;
     // Text.bmd: the bubble's guild positions (0x556dd0).
     const Tables::TextTable* texts = nullptr;
     // What a floor item's name reads (0x5ba790): Item.bmd, Text.bmd, Skill.bmd and the sets, the mouse and the same
-    // `hud`, `sprites` and `text`. Without it, a name stops.
+    // `hud`, canvas and measure. Without it, a name stops.
     Ui::GameHudContext* names = nullptr;
 };
 

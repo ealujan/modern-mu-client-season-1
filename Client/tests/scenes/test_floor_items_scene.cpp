@@ -809,10 +809,9 @@ protected:
                                           .cellXDepth = m_cellX,
                                           .cellYDepth = m_cellY,
                                           .hud = m_hud,
-                                          .crywolfSandOverlay = m_sand,
                                           .sound = m_sound,
-                                          .sprites = stage.sprites,
-                                          .text = stage.text,
+                                          .canvas = stage.sprites.ActiveCanvas(),
+                                          .measure = stage.text,
                                           .texts = &stage.texts,
                                           .items = &stage.items,
                                           .setOptions = &stage.sets.options,
@@ -828,7 +827,7 @@ protected:
         const auto named = Client::Tooltips::FloorItemNameOf(context, item, atTheItem, m_inForce);
         if (!named.HasValue())
             return Client::Core::Unexpected(named.Error());
-        Client::Tests::DrawnFromTheViews(context.sprites, context.text)
+        Client::Tests::DrawnFromTheViews(m_stage->sprites, m_stage->text)
             .showTheNames(Client::Hud::WorldNamesView{.monster = {}, .floor = {named.Value()}});
         return {};
     }
@@ -1014,8 +1013,8 @@ TEST_F(FloorItemNameTest, TheHoverNamesThePickedItemAndAltTheOthers)
                                         .altLatch = latch,
                                         .altNames = names,
                                         .altDown = true,
-                                        .sprites = m_stage->sprites,
-                                        .text = m_stage->text,
+                                        .canvas = m_stage->sprites.ActiveCanvas(),
+                                        .measure = m_stage->text,
                                         .names = &context};
     const auto before = m_stage->cloth.random.State();
     const Client::Hud::WorldLabelPorts labels = Client::Tests::DrawnFromTheViews(m_stage->sprites, m_stage->text);

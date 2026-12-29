@@ -10,8 +10,8 @@
 
 namespace Client::Scenes
 {
-// A window at its point of the frame: the view shown on `space` and, in a draw, its document drawn there,
-// after the batch with the ported 2D before it and before what follows. Its places come back to the fill.
+// A window at its point of the frame: the view shown on `space` and, in a draw, its document drawn there, over what
+// came before it and under what follows. Its places come back to the fill.
 template <typename Windows, typename View>
 auto ShowTheWindowOn(const GameFrame& frame, Windows& windows, const View& view, Render::Canvas space)
 {

@@ -20,14 +20,13 @@
 #include <vector>
 
 // The labels over the world recorded before they move to documents (over the world Task 1): each state's quads at both
-// sizes (quads.txt), the batch and the DC its piece gets and leaves (handoff.txt), what else it left (after.txt) and
-// the press scripts (presses.txt, presses-castle.txt, presses-quiet.txt).
+// sizes (quads.txt), the DC its piece gets and leaves (handoff.txt), what else it left (after.txt) and the press
+// scripts (presses.txt, presses-castle.txt, presses-quiet.txt).
 namespace
 {
 using Client::Core::PixelSize;
 using Client::Tests::CompareOrRecord;
 using Client::Tests::DrawnLabels;
-using Client::Tests::HandOffText;
 using Client::Tests::LabelLayer;
 using Client::Tests::LabelScreens;
 using Client::Tests::LabelState;
@@ -36,16 +35,14 @@ constexpr std::string_view QuadsHeader =
     "The quads of each state (support/WorldLabelScenes.h) as the ported code drew them (over the world Task 1), at\n"
     "1024 x 768 and 1920 x 1080: stage 1 of the 2D pass (texto-*), stage 2 (monstruo*, piso-*) or stage 5 of the HUD\n"
     "(barra*; barras-tres-segundo draws the HUD again after barras-tres, without stages 1 and 2, so its DC and\n"
-    "durability flag are not a frame's). A text is a quad named by its pixels. The line after each case's quads is "
-    "the\n"
-    "batch it leaves.";
+    "durability flag are not a frame's). A text is a quad named by its pixels.";
 constexpr std::string_view HandOffHeader =
-    "The batch and the DC each state's piece gets (\"in\") and leaves (\"out\"). The \"in\" of a stage 1 or 2 state\n"
+    "The DC each state's piece gets (\"in\") and leaves (\"out\"). The \"in\" of a stage 1 or 2 state\n"
     "starts from what a real frame of its size hands its 2D pass (the test reads it there; monstruo-normal's with the\n"
     "chat log in its window). A bar's \"in\" is the HUD's frame at the party's bars and its \"out\" at the status "
     "icons.";
 constexpr std::string_view AfterHeader =
-    "What each state's piece left: its rand() and the batch after it (color, blend, alphaTest, texture), the queues\n"
+    "What each state's piece left: its rand(), the queues\n"
     "(texts/bars) before its frame and after, Alt's latch and switch, the targets, the world's width, what stopped "
     "it,\n"
     "the log's errors and the texts it asked for, drawn or not (font:bytes in hex; piso-300-nombres asks for 300 and\n"
@@ -151,9 +148,8 @@ TEST_F(WorldLabelScenesTest, TheRecordedLabelsAreThePortedOnes)
     for (const Drawn& one : drawn)
     {
         quads.push_back(one.labels.drawn);
-        handOffs.push_back(std::format("{} in {} {} | out {} {}", NameOf(one), HandOffText(one.labels.in),
+        handOffs.push_back(std::format("{} in {} | out {}", NameOf(one),
                                        Client::Tests::GlobalsText(one.labels.inGlobals),
-                                       HandOffText(one.labels.drawn.handOff),
                                        Client::Tests::GlobalsText(one.labels.outGlobals)));
         after.push_back(std::format("{}: {}", NameOf(one), one.labels.after));
     }
@@ -437,19 +433,16 @@ TEST_F(WorldLabelEdgesTest, TheNamesAndTheTextsLeaveTheScreenAboveAndBelow)
     }
 }
 
-TEST_F(WorldLabelEdgesTest, TheHandOffsAreARealFrames)
+TEST_F(WorldLabelEdgesTest, TheGlobalsAreARealFrames)
 {
     for (const PixelSize screen : LabelScreens)
     {
         SCOPED_TRACE(screen.width);
         const Client::Tests::RealFrameSeams real = Client::Tests::ReadTheRealFrames(screen);
         const DrawnLabels text = Draw("texto-uno", screen).labels;
-        EXPECT_EQ(real.afterTheLastCursor, text.in);
-        EXPECT_EQ(real.atStageOne, text.in);
         EXPECT_EQ(real.globals, text.inGlobals)
             << Client::Tests::GlobalsText(real.globals) << " / " << Client::Tests::GlobalsText(text.inGlobals);
         const DrawnLabels monster = Draw("monstruo-normal", screen).labels;
-        EXPECT_EQ(real.atStageOneWithTheLogInItsWindow, monster.in);
         // The DC's color there is the notices' blink, of either frame; no label draws with it.
         Client::Tests::LabelGlobals window = real.globalsWithTheLogInItsWindow;
         const std::uint32_t blink = Client::Render::BitsOf(window.colors.text);
@@ -458,10 +451,6 @@ TEST_F(WorldLabelEdgesTest, TheHandOffsAreARealFrames)
         EXPECT_EQ(window, monster.inGlobals) << Client::Tests::GlobalsText(real.globalsWithTheLogInItsWindow) << " / "
                                              << Client::Tests::GlobalsText(monster.inGlobals);
         EXPECT_NE(real.globals.font, real.globalsWithTheLogInItsWindow.font);
-        EXPECT_EQ(real.atThePartyWithNoNames, Draw("barra-3", screen).labels.in);
-        // The HUD's first stages set the white again, so a name's colour ends at its own quad.
-        EXPECT_EQ(real.theZenName, Draw("piso-zen", screen).labels.drawn.handOff);
-        EXPECT_EQ(real.atThePartyAfterAZenName, Draw("barra-3", screen).labels.in);
     }
 }
 

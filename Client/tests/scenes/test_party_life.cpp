@@ -19,6 +19,7 @@
 #include "Render/ScreenLayout.h"
 #include "Render/SpriteBatch.h"
 #include "Kernel/ActorState.h"
+#include "Ui/FramePaint.h"
 #include "Ui/GameHudContext.h"
 #include "Ui/UiCanvas.h"
 #include "Kernel/GameProjection.h"
@@ -240,20 +241,24 @@ protected:
                                            .cellXDepth = hero.cellXAccesses,
                                            .cellYDepth = hero.cellYAccesses,
                                            .hud = game->world.Hud(),
-                                           .crywolfSandOverlay = game->world.Crywolf().sandOverlay,
                                            .sound = m_sound,
                                            .projection = m_projection ? &*m_projection : nullptr,
-                                           .sprites = m_sprites,
-                                           .text = m_text,
+                                           .canvas = m_sprites.ActiveCanvas(),
+                                           .paint = {.color = {}, .blend = BlendMode::Additive},
+                                           .measure = m_text,
                                            .mouse = m_mouse};
         m_view.reset();
         const Client::Ui::HudCanvasScope scope(context, canvas);
-        return Client::Party::DrawThePartyLife(context, &m_ports);
+        auto drawn = Client::Party::DrawThePartyLife(context, &m_ports);
+        m_paint = context.paint;
+        return drawn;
     }
 
     // The bars hand their view to the documents' port, which here keeps it (the documents' drawing is season1's, tested
     // in test_season1_party against the recorded quads).
     std::optional<Client::Party::PartyView> m_view;
+    // What the life left for the next piece.
+    Client::Ui::FramePaint m_paint{};
     Client::Party::PartyPorts m_ports{.place = {},
                                       .show = [this](Client::Party::PartyLayer, const Client::Party::PartyView& view)
                                       { m_view = view; }};
@@ -296,7 +301,7 @@ TEST_P(PartyLifeTest, TheMembersInTheViewportShowTheirLifeOverTheirHeads)
     EXPECT_FALSE(m_view->life[0].hovered);
     EXPECT_TRUE(m_view->life[0].text.empty());
     EXPECT_EQ(m_view->life[1].tenths, 10);
-    EXPECT_EQ(m_sprites.Blend(), BlendMode::Opaque);
+    EXPECT_EQ(m_paint.blend, BlendMode::Opaque);
     EXPECT_TRUE(m_sprites.Vertices().empty());
     EXPECT_TRUE(m_text.texts.empty());
 }

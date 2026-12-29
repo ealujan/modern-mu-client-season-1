@@ -12,8 +12,6 @@
 #include "Math/FloatConstants.h"
 #include "Models/LogicalAccess.h"
 #include "Render/PackedColor.h"
-#include "Render/SpriteBatch.h"
-#include "Render/SpriteVertex.h"
 #include "Render/Text/FontSet.h"
 #include "Render/Text/TextStyle.h"
 #include "Ui/DialogView.h"
@@ -60,12 +58,6 @@ using Tables::ItemGroup;
 
 using Items::DrawUiItem;
 using Items::ItemSizeOf;
-using Render::BlendMode;
-using Render::Color;
-
-constexpr Color White{1.0f, 1.0f, 1.0f, 1.0f};
-// glColor3f(1, 0.9, 0.7) of 0x5e3760's numbers.
-constexpr Color NumberColor{1.0f, 0.9f, 0.7f, 1.0f};
 
 // The Text.bmd texts (the address − 0x76bd1dc, over 300).
 constexpr std::size_t InventoryTitleText = 223;
@@ -296,14 +288,6 @@ Core::Expected<void, std::string> FillTheHelpsAndTheSet(Ui::GameHudContext& cont
     return {};
 }
 
-// What the ported window left in the batch for the next piece (the trade window's, the shop's): the normal blend and
-// the color white. The documents draw it; the ported pieces after it start from this.
-void LeaveTheBatchAsTheWindowLeftIt(Render::SpriteBatch& sprites)
-{
-    sprites.SetBlend(BlendMode::Alpha);
-    sprites.SetColor(White);
-}
-
 // Where the window stands: the documents' place, or today's corner and the default layout.
 InventoryPlace PlaceOf(const InventoryView& view, const InventoryPorts* ports)
 {
@@ -330,7 +314,6 @@ Core::Expected<void, std::string> DrawTheInventory(Ui::GameHudContext& context, 
     context.hud.inventoryLayout = place.layout;
     if (auto helped = FillTheHelpsAndTheSet(context, panels, view); !helped.HasValue())
         return helped;
-    LeaveTheBatchAsTheWindowLeftIt(context.sprites);
     if (ports != nullptr && ports->show)
         ports->show(InventoryLayer::Window, view);
     return {};
@@ -578,15 +561,6 @@ Core::Expected<void, std::string> DrawTheGridItems(Ui::GameHudContext& context, 
 
 namespace
 {
-// What the ported numbers left in the batch (DrawTheGridNumbers sets the normal blend before them): their color after
-// the first, which the next grid's numbers set again.
-void LeaveTheBatchAsTheNumbersLeftIt(const InventoryView& view, Render::SpriteBatch& sprites)
-{
-    sprites.SetBlend(BlendMode::Alpha);
-    if (!view.counts.empty())
-        sprites.SetColor(NumberColor);
-}
-
 // 0x5f7840's inventory grid: the corner the frame holds (another window may have overwritten it) plus the grid's place,
 // and the numbers over the items, which the documents show.
 void ShowTheInventoryNumbers(Ui::GameHudContext& context, const InventoryPorts* ports)
@@ -596,7 +570,6 @@ void ShowTheInventoryNumbers(Ui::GameHudContext& context, const InventoryPorts* 
     view.gridLeft = F32(static_cast<double>(context.hud.inventoryX) + static_cast<double>(grid.left));
     view.gridTop = F32(static_cast<double>(context.hud.inventoryY) + static_cast<double>(grid.top));
     view.counts = CountsOfTheGrid(context.world.Inventory().cells, Kernel::InventoryColumns, Kernel::InventoryColumns);
-    LeaveTheBatchAsTheNumbersLeftIt(view, context.sprites);
     if (ports != nullptr && ports->show)
         ports->show(InventoryLayer::Numbers, view);
 }
@@ -661,13 +634,9 @@ GridNumbersView TheOtherGridNumbers(Ui::GameHudContext& context, Ui::PanelRegist
     return view;
 }
 
-// The ported digits left their color in the batch, which the next ported piece may take: the batch is left so before
-// the document is shown.
 void ShowTheOtherGridNumbers(Ui::GameHudContext& context, Ui::PanelRegistry& panels, const GridNumbersPorts* ports)
 {
     const GridNumbersView view = TheOtherGridNumbers(context, panels);
-    if (!view.numbers.empty())
-        context.sprites.SetColor(NumberColor);
     if (ports != nullptr && ports->show)
         ports->show(view);
 }
@@ -687,7 +656,6 @@ Core::Expected<void, std::string> DrawTheGridNumbers(Ui::GameHudContext& context
         any = panels.IsOpen(Ui::TrainerPanel);
     if (!any)
         return {};
-    context.sprites.SetBlend(BlendMode::Alpha);
     if (panels.IsOpen(Ui::InventoryPanel))
         ShowTheInventoryNumbers(context, inventory);
     ShowTheOtherGridNumbers(context, panels, others);
@@ -762,7 +730,7 @@ Core::Expected<void, std::string> DrawTheDialogItem(Ui::GameHudContext& context,
     // 0x633163..0x6331f7: its own pass; 0x633288..0x633293, the two glPopMatrix. 0x5ac120's pass is put back for the
     // next frame.
     Items::UiItemResources& resources = *context.uiItems;
-    auto pass = Items::UiItemPassFor(resources, context.sprites.ActiveCanvas(), farPlane);
+    auto pass = Items::UiItemPassFor(resources, context.canvas, farPlane);
     if (!pass.HasValue())
         return Core::Unexpected(pass.Error());
     const Items::UiItemPass itemsPass = resources.pass;

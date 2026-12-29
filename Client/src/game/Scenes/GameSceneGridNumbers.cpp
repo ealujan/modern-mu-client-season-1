@@ -18,8 +18,8 @@ namespace Client::Scenes
 {
 namespace
 {
-// The numbers at their point of the frame: in a draw, the view shown and drawn on the Right canvas, after the batch
-// with the ported 2D before it. The document has no zone, so a step has nothing to ask it.
+// The numbers at their point of the frame: in a draw, the view shown and drawn on the Right canvas, over what came
+// before it and under what follows. The document has no zone, so a step has nothing to ask it.
 void ShowTheGridNumbers(const GameFrame& frame, GameGui::GridNumbersWindows& windows, const Hud::GridNumbersView& view)
 {
     if (frame.canvas == nullptr || view.numbers.empty())

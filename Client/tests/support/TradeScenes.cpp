@@ -13,7 +13,6 @@
 #include "Kernel/TradeState.h"
 #include "Kernel/WorldState.h"
 #include "Render/CanvasTransform.h"
-#include "Render/SpriteBatch.h"
 #include "Render/TextureSlot.h"
 #include "Session/RuntimeStates.h"
 #include "Ui/GameHudContext.h"
@@ -30,7 +29,6 @@
 #include "Core/PixelSize.h"
 #include "Kernel/WindowLayouts.h"
 #include "Kernel/GuildDirectory.h"
-#include "Render/SpriteVertex.h"
 
 #include <gtest/gtest.h>
 
@@ -448,14 +446,11 @@ PieceDrawing DrawTheTradePiece(ShopScene& scene, const PieceState& state)
 {
     PieceDrawing drawing;
     const ScopedInterfaceScale scale(state.interfacePercent);
-    scene.sprites.SetBlend(Render::BlendMode::Alpha);
-    scene.sprites.SetColor(Render::Color{1.0f, 1.0f, 1.0f, 1.0f});
     if (state.piece == ShopPiece::Trade)
         LeaveTheTextAsTheInventory(scene.world.Hud());
     state.setUp(scene);
     Ui::PanelRegistry panels(scene.world, scene.random);
     Ui::GameHudContext context = ShopContextOf(scene);
-    drawing.in = HandOffOf(scene.sprites);
     {
         const Ui::HudCanvasScope right(context, Render::Canvas::Right);
         const Core::Expected<void, std::string> drawn =
@@ -464,7 +459,6 @@ PieceDrawing DrawTheTradePiece(ShopScene& scene, const PieceState& state)
                 : Hud::DrawThePersonalShopWindow(context, panels, &scene.world.States().personalShopPorts);
         EXPECT_TRUE(drawn.HasValue()) << state.name << ": " << drawn.Error();
     }
-    drawing.out = HandOffOf(scene.sprites);
     drawing.vertices =
         VerticesOf(scene.sprites, [&scene](std::optional<Render::TextureSlot> slot) { return NameOf(scene, slot); });
     drawing.after = AfterOf(scene, "-");

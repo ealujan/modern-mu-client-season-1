@@ -2,6 +2,8 @@
 
 #include "Gui/Season1/BatchGeometry.h"
 #include "Gui/Season1/ElementTextDrawer.h"
+#include "Gui/Season1/Season1Services.h"
+#include "Gui/Season1/SkinEdit.h"
 #include "Render/Frame/TextCacheDrawer.h"
 #include "Render/PackedColor.h"
 #include "Render/SpriteBatch.h"
@@ -42,6 +44,17 @@
 //   letter are `background`, the letters `text-color`. The document fixes them (each owner fixes its own).
 // The pixel arithmetic is the original's, on the canvas's area as mu-text's, and it measures with the services' fonts.
 // The multiline field's bar is not part of it.
+//
+// In a skin's letters, `letters="<share>"` as <mu-names> has it: RmlUi's font engine measures and draws the text, the
+// selection and the caret in the element's `font-family`, `font-style` and `font-weight`, with an em of that share of
+// a row of the game's letters (a multiline field's `row-height`), so that they grow with the game's. The colors are the
+// RCSS's `color` and `caret-color`, the letters' without one; the selection is a band of the caret's, a third as
+// opaque. The box is the element's own, as any other's. SkinEdit.h says what a text or a row wider than the box does.
+// It reads `text`, `multiline`, `first-column`, `caret-row`, `caret-column`, `caret-place`, `selection-start`,
+// `selection-end` and `row-height`; `text` is '*'s already in a masked field. `caret-place`, only of this mode, is the
+// caret's column of a single-line field also while `caret-column` is -1 (Ui::EditView::caretPlace): the text runs so
+// that this place is in the box. Without it the text starts at `first-column`, and the caret may be out. A family
+// without a font draws nothing and warns once.
 namespace Client::Gui
 {
 class MuEdit final : public Rml::Element
@@ -60,6 +73,8 @@ private:
     void ReadColors();
     void ReadMeasureFont();
     void Paint(Render::Frame::TextCacheDrawer& drawer, bool inAreaPixels);
+    // In the skin's letters; `game` measures the game's.
+    void DrawInLetters(Season1Services& season1, Render::Frame::TextCacheDrawer& game, float magnification);
 
     // In Windows-1252; none if the attribute is not UTF-8.
     std::optional<std::string> m_text{std::string()};
@@ -69,6 +84,7 @@ private:
     int m_firstColumn = 0;
     int m_caretRow = 0;
     int m_caretColumn = -1;
+    int m_caretPlace = -1;
     int m_selectionStart = 0;
     int m_selectionEnd = 0;
     int m_rowHeight = 0;
@@ -77,6 +93,9 @@ private:
     Render::PackedColor m_textColor{0xffffffffu};
     Render::PackedColor m_backgroundColor{0xff000000u};
     Render::Text::FontKind m_measureFont = Render::Text::FontKind::Normal;
+    // The em in shares of a row of the game's letters; 0 for the game's letters.
+    float m_letters = 0.0f;
+    SkinEdit m_field;
     Render::SpriteBatch m_batch;
     ElementTextDrawer m_drawer;
     BatchGeometry m_geometry;

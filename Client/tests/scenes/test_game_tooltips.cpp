@@ -6,6 +6,7 @@
 #include "Tables/ItemSetTables.h"
 #include "Tables/TextTable.h"
 #include "Render/SpriteBatch.h"
+#include "Ui/FramePaint.h"
 #include "Ui/GameHudContext.h"
 #include "Player/ItemSetState.h"
 #include "Tooltips/TooltipBox.h"
@@ -19,6 +20,7 @@
 #include "support/ItemSetFiles.h"
 #include "support/RecordingTextDrawer.h"
 #include "support/SceneDataFiles.h"
+#include "Render/SpriteVertex.h"
 #include "Ui/PanelRegistry.h"
 
 #include <gtest/gtest.h>
@@ -163,6 +165,7 @@ TEST(GameTooltipsTest, TheBoxMeasuresFramesAndCentersEachLine)
     lines.text[2] = "Dos";
     lines.colors[2] = Client::Tooltips::TooltipOption;
     GameHudContext context = tested.Context();
+    context.paint = {.color = {0.5f, 0.25f, 0.125f, 1.0f}, .blend = BlendMode::Additive};
     const auto drawn = Client::Tests::PutBox(context, 320, 100, 3, 0, 2, true);
     ASSERT_TRUE(drawn.HasValue()) << drawn.Error();
 
@@ -179,7 +182,8 @@ TEST(GameTooltipsTest, TheBoxMeasuresFramesAndCentersEachLine)
     ExpectLine(view.lines[0], "Uno", 310, 107, -1, 20, Gold, true);
     ExpectLine(view.lines[1], "Dos", 310, 121, -1, 20, Option);
     EXPECT_EQ(view.lines[0].gap, 1);
-    EXPECT_EQ(tested.sprites.Blend(), BlendMode::Opaque);
+    EXPECT_EQ(context.paint.blend, BlendMode::Opaque);
+    EXPECT_EQ(context.paint.color, Client::Render::Color{});
     EXPECT_TRUE(tested.sprites.Vertices().empty());
 }
 
@@ -224,7 +228,6 @@ TEST(GameTooltipsTest, TheModeThreePutsEachLineAgainstTheRightEdge)
     ASSERT_EQ(view.lines.size(), 2u);
     ExpectLine(view.lines[0], "1", 90, 50, 6 - 20, 20, Missing);
     ExpectLine(view.lines[1], "100", 90, 64, 18 - 20, 20, Note);
-    EXPECT_EQ(tested.sprites.Blend(), BlendMode::Opaque);
 }
 
 // 0x5af090 with mode 1, the one of the cards' portrait help (0x497f3f): each text against the box's left edge
@@ -248,7 +251,6 @@ TEST(GameTooltipsTest, TheModeOnePutsEachLineAgainstTheLeftEdge)
     ASSERT_EQ(view.lines.size(), 2u);
     ExpectLine(view.lines[0], "1", 90, 50, 0, 20, Normal);
     ExpectLine(view.lines[1], "100", 90, 64, 0, 20, Note);
-    EXPECT_EQ(tested.sprites.Blend(), BlendMode::Opaque);
     // Another mode cuts before showing.
     EXPECT_FALSE(Client::Tests::PutBox(context, 100, 50, 2, 0, 4, true).HasValue());
     EXPECT_EQ(tested.kept.views.size(), 1u);

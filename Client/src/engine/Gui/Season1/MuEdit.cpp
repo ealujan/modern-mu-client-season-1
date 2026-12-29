@@ -7,6 +7,8 @@
 #include "Gui/Season1/ElementTextDrawer.h"
 #include "Gui/Season1/Season1Attributes.h"
 #include "Gui/Season1/Season1Services.h"
+#include "Gui/Season1/SkinEdit.h"
+#include "Gui/Season1/SkinLetters.h"
 #include "Render/CanvasTransform.h"
 #include "Render/EditRows.h"
 #include "Render/Frame/TextCacheDrawer.h"
@@ -20,9 +22,14 @@
 #include "Render/Text/TextLayout.h"
 
 #include <RmlUi/Config/Config.h>
+#include <RmlUi/Core/Box.h>
+#include <RmlUi/Core/ComputedValues.h>
 #include <RmlUi/Core/Element.h>
 #include <RmlUi/Core/ID.h>
+#include <RmlUi/Core/Property.h>
+#include <RmlUi/Core/RenderManager.h>
 #include <RmlUi/Core/Types.h>
+#include <RmlUi/Core/Unit.h>
 
 #include <algorithm>
 #include <charconv>
@@ -120,23 +127,6 @@ struct Shown
     FontKind measureFont = FontKind::Normal;
 };
 
-std::vector<std::string_view> RowsOf(std::string_view text)
-{
-    std::vector<std::string_view> rows;
-    std::size_t from = 0;
-    while (true)
-    {
-        const std::size_t end = text.find('\n', from);
-        if (end == std::string_view::npos)
-        {
-            rows.push_back(text.substr(from));
-            return rows;
-        }
-        rows.push_back(text.substr(from, end - from));
-        from = end + 1;
-    }
-}
-
 std::optional<int> NumberIn(std::string_view text)
 {
     int number = 0;
@@ -219,7 +209,7 @@ private:
     // fit (+0xd0), the bitmap is as tall as they are.
     void Rows() const
     {
-        const std::vector<std::string_view> rows = RowsOf(m_shown.text);
+        const std::vector<std::string_view> rows = Render::EditRowsOf(m_shown.text);
         const Render::EditBitmapSize bitmap =
             Render::BitmapOfTheEdit(BitmapField(), 0, m_field.lineCount, m_field.ratioX, m_field.ratioY);
         Box(bitmap);
@@ -310,6 +300,8 @@ void MuEdit::ReadAttributes(const Rml::ElementAttributes& changed)
         m_caretRow = NumberAttribute("caret-row", 0);
     if (Changed(changed, "caret-column"))
         m_caretColumn = NumberAttribute("caret-column", -1);
+    if (Changed(changed, "caret-place"))
+        m_caretPlace = NumberAttribute("caret-place", -1);
     if (Changed(changed, "selection-start"))
         m_selectionStart = NumberAttribute("selection-start", 0);
     if (Changed(changed, "selection-end"))
@@ -324,6 +316,8 @@ void MuEdit::ReadAttributes(const Rml::ElementAttributes& changed)
         ReadColors();
     if (Changed(changed, "measure-font"))
         ReadMeasureFont();
+    if (Changed(changed, "letters"))
+        m_letters = ShareOf(*this, "letters", 0.0f);
 }
 
 void MuEdit::ReadMeasureFont()
@@ -357,9 +351,49 @@ void MuEdit::OnRender()
     const Render::CanvasTransform canvas = CanvasOf(*this, *context);
     m_batch.Begin(canvas.screen);
     m_batch.SetCanvas(canvas);
+    if (m_letters > 0.0f)
+    {
+        DrawInLetters(season1, m_drawer.On(*cache, m_batch, season1), canvas.magnification);
+        return;
+    }
     SetBatchBlend(m_batch, blend);
     Paint(m_drawer.On(*cache, m_batch, season1), context->Units() == GuiUnits::AreaPixels);
     m_geometry.Render(*this, m_batch.Vertices(), m_batch.Commands(), context->Canvas(), blend);
+}
+
+void MuEdit::DrawInLetters(Season1Services& season1, Render::Frame::TextCacheDrawer& game, float magnification)
+{
+    Rml::RenderManager* render = GetRenderManager();
+    if (render == nullptr)
+        return;
+    const bool keepsItsRows = m_multiline && m_rowHeight > 0;
+    const int rows = keepsItsRows ? m_rowHeight : game.Measure(FontKind::Normal, "0").height;
+    const float rowHeight = std::round(static_cast<float>(rows) * magnification);
+    const Rml::ComputedValues& style = GetComputedValues();
+    const Rml::Property* caret = GetProperty(Rml::PropertyId::CaretColor);
+    const bool caretHasItsColor = caret != nullptr && caret->unit == Rml::Unit::COLOUR;
+    const Rml::Vector2f corner = GetAbsoluteOffset(Rml::BoxArea::Content);
+    const bool drawn =
+        m_field.Render(*render, {std::round(corner.x), std::round(corner.y)},
+                       SkinEdit::Shown{.text = GetAttribute<Rml::String>("text", ""),
+                                       .multiline = m_multiline,
+                                       .firstColumn = m_firstColumn,
+                                       .caretPlace = m_caretPlace,
+                                       .caretRow = m_caretRow,
+                                       .caretColumn = m_caretColumn,
+                                       .selectionStart = m_selectionStart,
+                                       .selectionEnd = m_selectionEnd,
+                                       .width = static_cast<int>(std::lround(GetBox().GetSize().x)),
+                                       .rowHeight = rowHeight,
+                                       .family = SkinFamilyOf(*this),
+                                       .style = style.font_style(),
+                                       .weight = style.font_weight(),
+                                       .em = std::max(1, static_cast<int>(std::lround(rowHeight * m_letters))),
+                                       .color = style.color(),
+                                       .caretColor = caretHasItsColor ? caret->Get<Rml::Colourb>() : style.color(),
+                                       .opacity = style.opacity()});
+    if (!drawn)
+        season1.WarnOnce("mu-edit: letters without a font (font-family), the field is not drawn");
 }
 
 void MuEdit::Paint(Render::Frame::TextCacheDrawer& drawer, bool inAreaPixels)

@@ -9,12 +9,13 @@
 #include "CastleSiege/SiegeBattleUi.h"
 #include "CastleSiege/SwitchHolders.h"
 
+#include "Ui/FramePaint.h"
 #include "Core/Expected.h"
 #include "Core/PixelSize.h"
 #include "Core/Windows1252.h"
 #include "Hud/BarView.h"
 #include "Hud/FriendIconsPorts.h"
-#include "Hud/HeroNoticesBatch.h"
+#include "Hud/HeroNoticesPaint.h"
 #include "Hud/HeroNoticesView.h"
 #include "Hud/ModuleStates.h"
 #include "Tables/ItemRecord.h"
@@ -22,14 +23,11 @@
 #include "Tables/SkillTable.h"
 #include "Tables/TextTable.h"
 #include "Models/LogicalAccess.h"
-#include "Render/OriginalSkewedQuad.h"
-#include "Render/SpriteBatch.h"
 #include "Render/SpriteVertex.h"
 #include "Render/Text/FontSet.h"
 #include "Render/Text/IGlyphRasterizer.h"
 #include "Render/Text/TextLayout.h"
 #include "Render/Text/TextStyle.h"
-#include "Render/TextureSlot.h"
 #include "Kernel/ActorState.h"
 #include "Chat/BubblesView.h"
 #include "Chat/ChatBubbleDraw.h"
@@ -83,7 +81,6 @@
 #include "Ui/Dialogs.h"
 #include "Ui/OldControls.h"
 #include "Ui/OldWindowDraw.h"
-#include "Ui/OldWindowDrawParts.h"
 #include "Ui/ChatLog.h"
 #include "Chat/ChatLogDraw.h"
 #include "Chat/ChatViews.h"
@@ -108,6 +105,7 @@
 #include "Kernel/TradeState.h"
 #include "Kernel/PersonalShopState.h"
 #include "Tables/TextIndex.h"
+#include "Render/BlendMode.h"
 #include "Tables/ItemCode.h"
 
 #include <algorithm>
@@ -253,17 +251,15 @@ std::uint32_t LittleEndianAt(std::span<const std::byte, Tables::SkillRecordSize>
     return value;
 }
 
-// 0x65dd70: the view to the banner's document, and the batch it leaves.
+// 0x65dd70: the view to the banner's document.
 void DrawTheMapBanner(Frame& frame)
 {
     Ui::GameHudContext& context = frame.context;
-    Render::SpriteBatch& sprites = context.sprites;
     const MapBannerView view = FillTheMapBanner(context.hud.mapBanner, context.tickCount, context.world.Time(),
-                                                frame.panels, sprites.Screen());
+                                                frame.panels, context.canvas.area);
     const MapBannerPorts* ports = frame.states.mapBanner;
     if (ports != nullptr && ports->show)
         ports->show(view);
-    LeaveTheMapBannersBatch(view, sprites);
 }
 
 // 0x5ab810's x offset of the ammo count by 0x5763338, the registry's resolution (0 to 4: 640, 800, 1024, 1280 and 1600
@@ -277,73 +273,6 @@ int AmmoCountOffset(Core::PixelSize screen)
     const auto index =
         static_cast<std::size_t>(std::ranges::find(Render::DesignWidths, design) - Render::DesignWidths.begin());
     return Render::AtPixelSizeOf(Offsets[index], design, screen);
-}
-
-// ---------------------------------------------------------------------------------------------------------------
-// 1. The sands (0x5a7520).
-
-// 0x622000(slot, 0, 0, 640, 435, ((int) T % 100000) · speed, 0, du, dv): fild of the remainder times the speed in
-// float, stored in float.
-void DrawSand(Frame& frame, std::uint16_t slot, float speed, float du, float dv)
-{
-    const std::int32_t remainder = Truncate(frame.context.worldClock) % 100000;
-    frame.context.sprites.SkewedQuad(
-        Render::OriginalSkewedQuad{.slot = Render::TextureSlot{slot},
-                                   .x = 0.0f,
-                                   .y = 0.0f,
-                                   .width = 640.0f,
-                                   .height = 435.0f,
-                                   .u = F32(static_cast<double>(remainder) * static_cast<double>(speed)),
-                                   .v = 0.0f,
-                                   .du = du,
-                                   .dv = dv});
-}
-
-constexpr std::uint16_t SlowSand = 0x5c2;
-constexpr std::uint16_t FastSand = 0x5c3;
-
-// 0x435930 and 0x42b100: the Crywolf and siege smoke, with its color: first the fast one with the normal blend and
-// then the slow one, additive.
-void DrawSmoke(Frame& frame, Color color)
-{
-    Render::SpriteBatch& sprites = frame.context.sprites;
-    sprites.SetBlend(BlendMode::Alpha);
-    sprites.SetColor(color);
-    DrawSand(frame, FastSand, 0.0005f, 3.0f, 2.0f);
-    sprites.SetBlend(BlendMode::Additive);
-    DrawSand(frame, SlowSand, 0.0002f, 0.3f, 0.3f);
-}
-
-void DrawTheSands(Frame& frame)
-{
-    Render::SpriteBatch& sprites = frame.context.sprites;
-    const Maps::MapId map = frame.context.world.CurrentMap();
-    if (map == TarkanMap)
-    {
-        // 0x5a7539..0x5a7604: the white with alpha 0.5 of the normal blend draws nothing; the additive blend draws
-        // both.
-        sprites.SetBlend(BlendMode::Alpha);
-        sprites.SetColor(Color{1.0f, 1.0f, 1.0f, 0.5f});
-        sprites.SetBlend(BlendMode::Additive);
-        sprites.SetColor(Color{0.3f, 0.3f, 0.25f, 1.0f});
-        DrawSand(frame, SlowSand, 0.0002f, 0.3f, 0.3f);
-        DrawSand(frame, FastSand, 0.001f, 3.0f, 2.0f);
-    }
-    else if (map == CrywolfMap)
-    {
-        // 0x5a760e: only once per 0x576353c, which turns it off.
-        if (frame.context.crywolfSandOverlay == 1)
-        {
-            DrawSmoke(frame, Color{0.4f, 0.4f, 0.45f, 1.0f});
-            frame.context.crywolfSandOverlay = 0;
-        }
-    }
-    else if (map == CastleSiegeMap && frame.context.world.CastleFlags().siegeActive)
-    {
-        // 0x42b100, with 0x4294b0.
-        DrawSmoke(frame, Color{0.3f, 0.3f, 0.25f, 1.0f});
-    }
-    sprites.SetColor(White);
 }
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -503,13 +432,14 @@ Core::Expected<void, std::string> DrawTheStatusHelp(Frame& frame)
                                                    .anchor = {.x = help->x, .top = help->y, .bottom = help->y}});
 }
 
-// The stage's point: the layer's document, if the scene has them, and the batch as the original left it here.
+// The stage's point: the layer's document, if the scene has them, and what the original left here for the next piece.
 void ShowTheNotices(Frame& frame, HeroNoticeLayer layer)
 {
+    frame.notices.ink = frame.context.paint.color;
     const HeroNoticesPorts* ports = frame.states.heroNotices;
     if (ports != nullptr && ports->show)
         ports->show(layer, frame.notices);
-    LeaveTheNoticesBatch(layer, frame.notices, frame.context.sprites);
+    LeaveThePaint(layer, frame.notices, frame.context.paint);
 }
 
 // 6. The icons with their view, and then the hovered one's help, over the icons' document, which it does not overlap.
@@ -538,9 +468,9 @@ void MeasureTheHudText(Frame& frame, std::string_view text)
 {
     if (text.empty())
         return;
-    const Render::Text::TextExtent extent = frame.context.text.Measure(Render::Text::FontKind::Normal, text);
-    frame.context.hud.arrowsTextWidth = Render::Text::DesignX(extent.width, frame.context.sprites.Screen());
-    frame.context.hud.arrowsTextHeight = Render::Text::DesignY(extent.height, frame.context.sprites.Screen());
+    const Render::Text::TextExtent extent = frame.context.measure.Measure(Render::Text::FontKind::Normal, text);
+    frame.context.hud.arrowsTextWidth = Render::Text::DesignX(extent.width, frame.context.canvas.area);
+    frame.context.hud.arrowsTextHeight = Render::Text::DesignY(extent.height, frame.context.canvas.area);
 }
 
 InheritedColours ColoursSoFar(const Frame& frame)
@@ -573,8 +503,8 @@ void FillTheChatEdit(Frame& frame, Ui::OldEdit& edit, bool focused, Ui::EditView
         return;
     Ui::GameHudContext& context = frame.context;
     view = Ui::ViewOfTheEdit(edit, focused,
-                             Ui::OldWindowDrawContext{.sprites = context.sprites,
-                                                      .text = context.text,
+                             Ui::OldWindowDrawContext{.screen = context.canvas.area,
+                                                      .measure = context.measure,
                                                       .dcFont = context.hud.dcFont,
                                                       .textColors = context.hud.textColors,
                                                       .arrowHeld = context.arrowHeld});
@@ -600,9 +530,9 @@ void FillTheWhisperNames(Frame& frame, Chat::ChatInputView& view)
         const std::string_view name = Ui::CStringOf(input.whisperNames[static_cast<std::size_t>(slot)]);
         view.whisperNames.emplace_back((slot - input.whisperNameAt) * WhisperNamesStep + WhisperNamesTop,
                                        Core::DecodeWindows1252(name));
-        const Render::Text::TextExtent extent = context.text.Measure(Render::Text::FontKind::Normal, name);
-        hud.arrowsTextWidth = Render::Text::DesignX(extent.width, context.sprites.Screen());
-        hud.arrowsTextHeight = Render::Text::DesignY(extent.height, context.sprites.Screen());
+        const Render::Text::TextExtent extent = context.measure.Measure(Render::Text::FontKind::Normal, name);
+        hud.arrowsTextWidth = Render::Text::DesignX(extent.width, context.canvas.area);
+        hud.arrowsTextHeight = Render::Text::DesignY(extent.height, context.canvas.area);
     }
 }
 
@@ -615,7 +545,6 @@ Chat::ChatInputView FillTheChatInput(Frame& frame)
     Ui::GameHudContext& context = frame.context;
     Chat::ChatInputView view;
     Ui::ChatInputState& input = context.world.ChatInput();
-    context.sprites.SetColor(Render::Color{1.0f, 1.0f, 1.0f, 1.0f});
     context.hud.dcFont = Render::Text::FontKind::Normal;
     view.boxShown = context.world.GameUi().chatOpen || input.otherInput;
     if (!view.boxShown)
@@ -643,7 +572,6 @@ void ShowTheChatInput(Frame& frame, const Chat::ChatViews& views)
         if (place)
             Ui::PlaceTheChatFields(context.world.ChatInput(), place->message, place->whisper);
     }
-    Chat::LeaveTheInputBatch(views.input, context.sprites);
     if (chat.ports.show)
         chat.ports.show(Chat::ChatLayer::Input, views);
 }
@@ -658,8 +586,8 @@ void DrawTheChatInput(Frame& frame)
 Core::Expected<bool, std::string> FillTheArrows(Frame& frame)
 {
     const float partyOffset = PartyOffset(frame);
-    const int countOffset = AmmoCountOffset(
-        Render::ScreenLayout::For(frame.context.sprites.PixelScreen()).SwitchScreen(Render::Canvas::Right));
+    const int countOffset =
+        AmmoCountOffset(Render::ScreenLayout::For(frame.context.canvas.screen).SwitchScreen(Render::Canvas::Right));
     bool shown = false;
     const auto own = OwnAccess(frame);
     const std::span<const Kernel::ItemState, Kernel::InventoryCellCount> cells(frame.context.world.Inventory().cells);
@@ -898,9 +826,7 @@ Core::Expected<void, std::string> FillTheDurability(Frame& frame, std::int32_t t
 
 Core::Expected<void, std::string> DrawTheWindows(Frame& frame)
 {
-    Render::SpriteBatch& sprites = frame.context.sprites;
-    sprites.SetColor(White);
-    sprites.SetBlend(BlendMode::Opaque);
+    frame.context.paint = {.color = White, .blend = BlendMode::Opaque};
     frame.context.hud.textColors.text = Render::PackedColor{0xffff8080u};
     return frame.panels.DrawTheWindows(frame.context);
 }
@@ -915,7 +841,7 @@ void FillTheBottomBar(Frame& frame, BarView& bar)
     frame.context.hud.durabilityWarning = 0;
     frame.context.hud.textColors = Render::Text::TextColors{.text = Render::PackedColor{0xffffffffu},
                                                             .background = Render::PackedColor{0xff000000u}};
-    bar.dragons = BarDragonsShown(Render::ScreenLayout::For(frame.context.sprites.PixelScreen()),
+    bar.dragons = BarDragonsShown(Render::ScreenLayout::For(frame.context.canvas.screen),
                                   frame.context.world.GameUi().barDragons);
     {
         // 0x5a93b5..0x5a9455: opens and closes the own record without reading anything that changes the drawing.
@@ -1568,38 +1494,22 @@ Core::Expected<void, std::string> FillTheBarOverTheIcons(Frame& frame, BarView& 
     return FillTheBarNumbers(frame, bar);
 }
 
-// The batch as the layer's ported drawing left it (bar Task 4's BarDrawing, which bar Task 7 deleted), for the next
-// ported piece: the back with the opaque blend; the meters with the normal one and the AG number's color, or white
-// after the AG's help (0x554340 leaves white); the bar under the icons white and the bar over them the numbers' color,
-// both with the normal blend. SetBlend turns the texture on, and the alpha test only with the normal blend.
-void LeaveTheBatchAsTheBarLeftIt(BarLayer layer, const BarView& bar, Render::SpriteBatch& sprites)
+// What the layer leaves for the few that draw with what they find: after the meters, the normal blend and the AG
+// number's color, or white after the AG's help (0x554340 leaves white); after the bar over the icons, the numbers'
+// color and the normal blend. Nothing that reads it follows the other two.
+void LeaveTheBarsPaint(BarLayer layer, const BarView& bar, Ui::FramePaint& paint)
 {
     constexpr Color NumberColor{1.0f, 0.95f, 0.75f, 1.0f};
-    switch (layer)
-    {
-    case BarLayer::Fondo:
-        sprites.SetBlend(BlendMode::Opaque);
-        return;
-    case BarLayer::Medidores:
-        sprites.SetBlend(BlendMode::Alpha);
-        sprites.SetColor(bar.agHelp.shown ? White : NumberColor);
-        return;
-    case BarLayer::Barra:
-        sprites.SetBlend(BlendMode::Alpha);
-        sprites.SetColor(White);
-        return;
-    case BarLayer::Frente:
-        sprites.SetBlend(BlendMode::Alpha);
-        sprites.SetColor(NumberColor);
-        return;
-    }
+    if (layer == BarLayer::Medidores)
+        paint = {.color = bar.agHelp.shown ? White : NumberColor, .blend = BlendMode::Alpha};
+    if (layer == BarLayer::Frente)
+        paint = {.color = NumberColor, .blend = BlendMode::Alpha};
 }
 
-// The layer at its point of the frame: the batch as its ported drawing left it, and the layer to the bar's documents
-// if the scene has them, which draw it there.
+// The layer at its point of the frame, to the bar's documents if the scene has them, which draw it there.
 void ShowTheLayer(const Frame& frame, BarLayer layer, const BarView& bar)
 {
-    LeaveTheBatchAsTheBarLeftIt(layer, bar, frame.context.sprites);
+    LeaveTheBarsPaint(layer, bar, frame.context.paint);
     const BarPorts* ports = frame.states.bar;
     if (ports != nullptr && ports->show)
         ports->show(layer, bar);
@@ -1645,11 +1555,8 @@ Core::Expected<void, std::string> DrawTheStatusIndicators(Frame& frame)
     Ui::GameHudContext& context = frame.context;
     const ModuleStates& states = frame.states;
     Kernel::WorldState& world = context.world;
-    // 1. 0x5a7520, over the whole screen.
-    {
-        const Ui::HudCanvasScope stretch(context, Canvas::Stretch);
-        DrawTheSands(frame);
-    }
+    // 1. 0x5a7520 (Hud/WorldSands), which the stage draws before: it leaves white.
+    context.paint = {};
     // 2. 0x5a7640..0x5a7cbd: the war and Battle Soccer scoreboards, centered on the world.
     if (auto war = Guild::DrawTheWarScore(context, frame.panels, states.guild, states.events.battleScores);
         !war.HasValue())
@@ -1669,7 +1576,7 @@ Core::Expected<void, std::string> DrawTheStatusIndicators(Frame& frame)
     // 5. 0x42a4d0: the health bars of the 0x7239a8 queue (Hud/HealthBars).
     {
         const Ui::HudCanvasScope projected(context, Canvas::Projected);
-        if (auto bars = ShowTheHealthBars(world.HealthBars(), context.projection, context.sprites, states.worldLabels);
+        if (auto bars = ShowTheHealthBars(world.HealthBars(), context.projection, context.paint, states.worldLabels);
             !bars.HasValue())
             return bars;
     }
@@ -1705,7 +1612,6 @@ Core::Expected<void, std::string> DrawTheHeroWarnings(Frame& frame)
     FillTheMacroTime(frame);
     ShowTheNotices(frame, HeroNoticeLayer::Macro);
     // 11.
-    context.sprites.SetColor(White);
     return Events::DrawTheEventObject(frame.context, frame.states.events);
 }
 
@@ -1719,8 +1625,8 @@ Core::Expected<void, std::string> DrawTheBubbles(Frame& frame)
     Chat::ChatBubbleDrawContext bubbles{.world = context.world,
                                         .chat = frame.states.chat,
                                         .projection = context.projection,
-                                        .sprites = context.sprites,
-                                        .text = context.text,
+                                        .canvas = context.canvas,
+                                        .measure = context.measure,
                                         .dcFont = hud.dcFont,
                                         .textColors = hud.textColors,
                                         .clampBoxes = hud.durabilityWarning,
@@ -1735,7 +1641,9 @@ Core::Expected<void, std::string> DrawTheBubbles(Frame& frame)
     // On an error nothing is shown: the frame fails.
     if (filled.HasValue() && ports.show)
         ports.show(view);
-    Chat::LeaveTheBubblesBatch(view, context.sprites);
+    // 0x55627a: 0x620a00(1) before each bubble.
+    if (!view.bubbles.empty())
+        context.paint.blend = BlendMode::Alpha;
     return filled;
 }
 
@@ -1748,11 +1656,11 @@ Core::Expected<void, std::string> DrawTheSigns(Frame& frame)
     PersonalShop::ShopSignDrawContext signs{.world = context.world,
                                             .panels = frame.panels,
                                             .projection = context.projection,
-                                            .sprites = context.sprites,
-                                            .text = context.text,
+                                            .canvas = context.canvas,
+                                            .measure = context.measure,
                                             .dcFont = context.hud.dcFont,
                                             .texts = context.texts};
-    PersonalShop::ShopSignsView view;
+    PersonalShop::ShopSignsView view{.signs = {}, .ink = {}, .blend = context.paint.blend};
     auto filled = PersonalShop::FillTheShopSigns(signs, view);
     const PersonalShop::ShopSignsPorts* ports = frame.states.shopSigns;
     if (filled.HasValue() && ports != nullptr && ports->show)
@@ -1778,12 +1686,11 @@ void ShowTheChatLog(Frame& frame, const Chat::ChatViews& views)
     if (ports.place)
         place = ports.place(views, Chat::ChatLayer::Log);
     context.hud.chatLogLayout = place ? place->log : Kernel::ChatLogLayout{};
-    Chat::LeaveTheLogBatch(views.log, context.sprites);
     if (ports.show)
         ports.show(Chat::ChatLayer::Log, views);
 }
 
-// The banner's view and then its document, if the scene has one, and the batch as the original left it.
+// The banner's view and then its document, if the scene has one.
 Core::Expected<void, std::string> DrawTheSlideBanner(Frame& frame)
 {
     Ui::GameHudContext& context = frame.context;
@@ -1791,8 +1698,8 @@ Core::Expected<void, std::string> DrawTheSlideBanner(Frame& frame)
     Kernel::HudState& hud = context.hud;
     Ui::SlidesView view;
     auto filled = Ui::FillTheSlides(hud.slides,
-                                    Ui::SlideDrawContext{.sprites = context.sprites,
-                                                         .text = context.text,
+                                    Ui::SlideDrawContext{.canvas = context.canvas,
+                                                         .measure = context.measure,
                                                          .dcFont = hud.dcFont,
                                                          .textColors = hud.textColors,
                                                          .mouseX = context.mouse.x,
@@ -1804,7 +1711,6 @@ Core::Expected<void, std::string> DrawTheSlideBanner(Frame& frame)
     // On the Q-C518 error nothing is shown: the frame fails.
     if (filled.HasValue() && ports != nullptr && ports->show)
         ports->show(view);
-    Ui::LeaveTheSlidesBatch(view, context.sprites);
     return filled;
 }
 
@@ -1829,8 +1735,8 @@ Core::Expected<void, std::string> DrawTheDuelSlidesClockAndLog(Frame& frame)
     canvas.emplace(context, world.GameUi().chatModes.placement == 1 ? Canvas::Left : Canvas::LeftTop);
     Chat::ChatViews chatViews;
     chatViews.log = Chat::FillTheChatLog(states.chat.log, hud.chatFrame, world.GameUi().chatModes,
-                                         Chat::ChatLogDrawContext{.sprites = context.sprites,
-                                                                  .text = context.text,
+                                         Chat::ChatLogDrawContext{.screen = context.canvas.area,
+                                                                  .measure = context.measure,
                                                                   .dcFont = hud.dcFont,
                                                                   .textColors = hud.textColors,
                                                                   .time = &world.Time()},
@@ -1961,7 +1867,7 @@ namespace
 // MuRet: the width and the x around the mouse times Ui::CursorWidthScale, so the cursors stay square on a wide screen.
 Ui::CursorView TheCursorAt(const Ui::GameHudContext& context, Ui::CursorKind kind)
 {
-    return Ui::CursorViewAt(kind, context.mouse, Ui::CursorWidthScale(context.sprites.Screen()));
+    return Ui::CursorViewAt(kind, context.mouse, Ui::CursorWidthScale(context.canvas.area));
 }
 
 Core::Expected<Ui::CursorKind, std::string> TheObjectCursor(Kernel::WorldState& world, std::int32_t target)
@@ -1993,7 +1899,7 @@ Core::Expected<Ui::CursorKind, std::string> TheChosenCursor(Ui::GameHudContext& 
 Ui::CursorView TheTurningRepairCursor(const Ui::GameHudContext& context)
 {
     const double turn = Math::RoundedSin(static_cast<double>(context.worldClock) * static_cast<double>(0.02f));
-    const double wide = static_cast<double>(Ui::CursorWidthScale(context.sprites.Screen()));
+    const double wide = static_cast<double>(Ui::CursorWidthScale(context.canvas.area));
     const bool turned = turn <= 0.0;
     return Ui::CursorView{.kind = turned ? Ui::CursorKind::RepairTurned : Ui::CursorKind::RepairUpright,
                           .left = F32(static_cast<double>(context.mouse.x) + (turned ? 5.0 : 10.0) * wide),
@@ -2054,8 +1960,6 @@ Core::Expected<Ui::CursorView, std::string> FillTheGameCursor(Ui::GameHudContext
 
 Core::Expected<void, std::string> ShowTheGameCursor(Ui::GameHudContext& context, const ModuleStates& states)
 {
-    context.sprites.SetBlend(BlendMode::Alpha);
-    context.sprites.SetColor(White);
     auto view = FillTheGameCursor(context, states);
     if (!view.HasValue())
         return Core::Unexpected(std::move(view).Error());

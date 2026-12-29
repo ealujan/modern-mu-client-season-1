@@ -10,10 +10,10 @@ dice cómo se ve y dónde va (parecido a CSS). Los lee RmlUi, la librería de in
 ## Tu piel
 
 Copiá `skins/ejemplo` a `skins/<nombre>`, con un nombre en minúsculas y sin espacios. Acá usamos `mia`. El ejemplo
-rediseña dieciséis familias: la barra de abajo, las ventanas de amigos, la del personaje, la de misiones, la de
+rediseña diecisiete familias: la barra de abajo, las ventanas de amigos, la del personaje, la de misiones, la de
 mascota, el inventario, la del grupo, la de comandos, las del gremio, los mensajes con los avisos del centro, el texto
-que corre sobre la barra, el registro del chat, los nombres y los globos sobre las cabezas, los carteles de tienda y
-los textos sobre el mundo. La que no quieras cambiar, borrala entera de tu copia (la tabla de [más
+que corre sobre la barra, el registro del chat, los nombres y los globos sobre las cabezas, los carteles de tienda,
+los textos sobre el mundo y el cursor del mouse. La que no quieras cambiar, borrala entera de tu copia (la tabla de [más
 abajo](#qué-archivo-es-cada-ventana) dice qué archivos son) y sale de season1. Las del personaje, de misiones y de
 mascota van juntas: dejalas o borralas las tres, porque los botones de las dos últimas están donde la del ejemplo les
 deja lugar. Los mensajes con los avisos del centro, el registro del chat y el renglón donde se escribe comparten
@@ -94,7 +94,7 @@ Algunas ventanas son **una familia**: varios `.rml` que el juego abre juntos.
 | `login`, `servers`, `loginBar`, `credits`, `menu`, `notice`, `loginTexts` | `entrada`, `servidores`, `barra-entrada`, `creditos`, `menu`, `aviso`, `entrada-textos` | la pantalla de entrada: una familia cada uno, en ese orden |
 | `selection`, `createBase`, `create`, `balloons` | `seleccion`, `crear-fondo`, `crear`, `globos-seleccion` | la elección de personaje: una familia cada uno, en ese orden |
 | `loading`, `worldLoading` | `cargando`, `cargando-mundo` | las pantallas de carga: una familia cada uno, en ese orden |
-| `cursor` | `cursor` | el cursor del mouse, en la entrada, la elección de personaje y el juego |
+| `cursor` | `cursor` | el cursor del mouse, en la entrada, la elección de personaje y el juego: trece tipos (atacar, recoger, hablar…). El ejemplo tiene un dibujo para cada uno en `cursor.png` |
 | `mapBanner` | `cartel-del-mapa` | el cartel con el nombre del mapa al que entraste |
 | `damage` | `danio` | los números de daño sobre el mundo |
 | `worldLabels` | `textos-del-mundo`, `nombres`, `barras-de-vida` | los textos sobre el mundo, el nombre del monstruo o NPC bajo el mouse y los de los objetos del piso, y las barras de vida de las piedras del asedio |
@@ -304,13 +304,46 @@ atlas (una imagen con muchos íconos en grilla), del juego o tuyo: el ejemplo di
 | `mu-text` | un texto con la letra del juego | `text`, `font`, `text-color`, `background`, `align`, `box`, `tint`, `mode`, `canvas` |
 | `mu-number` | un número con los dígitos del juego | `value`, `size`, `src`, `tint`, `mode`, `canvas` |
 | `mu-labels` | muchos textos con un solo elemento (los nombres del piso); un hijo con `kind` da los colores de ese tipo | `labels`, `mode`, `cache`, `text-color`, `background`, `canvas` |
-| `mu-names` | los textos de un `mu-labels` con la letra de tu piel, cada uno en su placa; un hijo con `kind` da el `color`, el `background-color` y la letra de ese tipo | `labels`, `letters` (la letra, en partes del renglón), `fade` (cuánto se desvanece la placa a los lados), `align`, `canvas` |
+| `mu-names` | los textos de un `mu-labels` con la letra de tu piel, cada uno en su placa; un hijo con `kind` da el `color`, el `background-color` y la letra de ese tipo | `labels`, `letters` (la letra, en partes del renglón), `fade` (cuánto se desvanece la placa a los lados), `align` (qué es el `left` de cada texto: `left`, el de la caja que midió el juego; `center`, su medio; `start`, donde empieza tu letra), `canvas` |
 | `mu-glyphs` | muchos pedazos de un mismo atlas de una vez: los números de daño | `glyphs` (te lo da el modelo), `rect`, `miss-rect`, `src`, `mode` |
 | `mu-help` | el cartel de ayuda del original | `text`, `mode`, `canvas` |
-| `mu-edit` | un renglón donde el jugador escribe, con el cursor y la selección, con la letra del juego | los que te da el modelo (los `…Text`, `…CaretRow` y demás de `contracts.md`), `text-color`, `background` |
+| `mu-edit` | un campo donde el jugador escribe, con el cursor y la selección: con la letra del juego o, con `letters`, con la de tu piel | los que te da el modelo (los `…Text`, `…CaretRow` y demás de `contracts.md`), `letters`; sin `letters`, también `text-color` y `background` |
 
 La propiedad `mu-letter-size` del `.rcss` cambia el tamaño de la letra de un `mu-text`. Qué valores toma cada
 atributo está en los `.h` de [`engine/Gui/Season1/`](../../src/engine/Gui/Season1/).
+
+**Para que lo que el jugador escribe salga con la letra de tu piel**, poné `letters` en el `mu-edit`:
+
+```html
+<mu-edit id="message-edit" letters="0.9" data-attr-text="messageText" data-attr-first-column="messageFirstColumn"
+         data-attr-caret-place="messageCaretPlace" data-attr-caret-column="messageCaretColumn"
+         data-attr-selection-start="messageSelectionStart" data-attr-selection-end="messageSelectionEnd"/>
+```
+
+```css
+#message-edit {
+    box-sizing: border-box; width: 178dp; height: 14dp; padding: 0 2dp;
+    color: #ece6d6; caret-color: #f0d38a;
+}
+```
+
+`letters` es el tamaño de la letra, en partes de un renglón del juego: crece con la pantalla igual que él. Va con punto
+(`0.9`, no `0,9`): si no es un número mayor que 0, el registro lo dice y el campo queda con la letra del juego. La letra
+es la `font-family` del elemento, y el cursor y la selección se miden con ella. `color` es el color del texto y
+`caret-color` el del cursor; la selección es una banda de ese mismo color, tres veces más transparente. Sin
+`caret-color`, los dos van con el color del texto.
+
+El ancho que cuenta es el del elemento, sin su `padding`, que separa el texto del borde.
+
+En un campo de un renglón, un texto más largo corre para que el cursor quede siempre a la vista. Para eso poné la
+columna donde lo empieza el juego (`…FirstColumn`) y el lugar del cursor (`…CaretPlace`, que vale también mientras el
+parpadeo lo apaga y `…CaretColumn` es -1): el texto se corre lo justo para que ese lugar entre con tu letra. Sin ellos,
+el cursor puede quedar afuera.
+
+En uno de varios (`data-attr-multiline` y `data-attr-row-height`, como el texto de una carta), los renglones los corta el
+juego con su letra: el que en la tuya no entra se escribe un poco más chico. Dejale lugar a la barra, si tiene.
+
+Lo que se puede escribir y lo que se manda no cambia.
 
 ## Ver los cambios
 

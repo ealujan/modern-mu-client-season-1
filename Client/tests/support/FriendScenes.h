@@ -36,7 +36,6 @@
 #include "support/FakeGlyphRasterizer.h"
 #include "support/FakeTextureStore.h"
 #include "support/GameHudContexts.h"
-#include "support/GuiParity.h"
 #include "support/InventoryScenes.h"
 #include "support/RecordingSink.h"
 
@@ -66,12 +65,11 @@ inline constexpr std::string_view Nandu = "\xD1"
                                           "and\xFA";
 inline constexpr std::string_view Mana = "Man\xE1";
 
-// What a portrait of a letter window leaves in the batch: nothing here (the 3D one is the scene's), so the recording
-// splits at the call and takes the batch's hand-off there.
+// What a portrait of a letter window draws: nothing here (the 3D one is the scene's), so the recording
+// splits at the call.
 struct PortraitCut
 {
     std::size_t vertices = 0;
-    BatchHandOff handOff{};
 };
 
 class FriendScene
@@ -280,7 +278,7 @@ inline std::int32_t OpenAChatWith(FriendScene& scene, std::int32_t x, std::int32
 
 inline void ThePortraitCut(FriendScene& scene, std::size_t vertices)
 {
-    scene.cuts.push_back(PortraitCut{.vertices = vertices, .handOff = HandOffOf(scene.sprites)});
+    scene.cuts.push_back(PortraitCut{.vertices = vertices});
 }
 
 // What a state draws: the windows in the manager's order and the window list (stage "old windows"), or the bar's
@@ -675,13 +673,13 @@ inline std::vector<FriendCase> FriendStates()
 
 inline constexpr std::array<Core::PixelSize, 2> FriendScreens{{{1024, 768}, {1920, 1080}}};
 
-// The context and the view the "old windows" stage gives its draw, on the scene's batch, text and DC, with a portrait
-// that only marks its place; `body` gets them.
-template <typename Body> inline void WithTheFriendDraw(FriendScene& scene, const Body& body)
+// The context and the view the "old windows" stage gives its draw, on the scene's text and DC, measured on `screen`
+// (the canvas's area), with a portrait that only marks its place; `body` gets them.
+template <typename Body> inline void WithTheFriendDraw(FriendScene& scene, Core::PixelSize screen, const Body& body)
 {
     Ui::OldWindowManager& manager = scene.Manager();
-    const Ui::OldWindowDrawContext windowContext{.sprites = scene.sprites,
-                                                 .text = scene.text,
+    const Ui::OldWindowDrawContext windowContext{.screen = screen,
+                                                 .measure = scene.text,
                                                  .dcFont = scene.dcFont,
                                                  .textColors = scene.colors,
                                                  .arrowHeld = scene.arrowHeld};
@@ -720,7 +718,7 @@ inline void DrawTheFriendPiece(FriendScene& scene, const FriendCase& state)
             static_cast<void>(Ui::FillTheFriendIcons(manager));
         return;
     }
-    WithTheFriendDraw(scene,
+    WithTheFriendDraw(scene, context.canvas.area,
                       [&](const Ui::OldWindowDrawContext& windowContext, const Ui::OldWindowDrawView& view)
                       {
                           const auto shown = [](const Ui::OldWindowView& /*window*/) {};

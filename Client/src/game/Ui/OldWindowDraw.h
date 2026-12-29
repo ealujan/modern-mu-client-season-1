@@ -1,5 +1,6 @@
 #pragma once
 
+#include "Core/PixelSize.h"
 #include "Core/Expected.h"
 #include "GameApi.h"
 #include "Render/SpriteVertex.h"
@@ -12,15 +13,10 @@
 #include <optional>
 #include <string>
 
-namespace Client::Render
+namespace Client::Render::Text
 {
-class SpriteBatch;
-}
-
-namespace Client::Render::Frame
-{
-class ITextDrawer;
-}
+class ITextMeasure;
+} // namespace Client::Render::Text
 
 // The old windows' draw (CL8 milestone 7; 06 § HUD y ventanas): 0x490390 (0x637673) draws the manager's from bottom
 // to top, and 0x637680 the window list, always, with its vtable + 0x14 (0x492500, the frame). All in 640 × 480.
@@ -33,11 +29,12 @@ inline constexpr std::uint16_t WindowButtonSlot = 0x646;
 inline constexpr std::uint16_t WindowTitleButtonsSlot = 0x647;
 inline constexpr std::uint16_t WindowResizeSlot = 0x648;
 
-// What the draw uses and leaves: the batch, the texts, the DC's font (0x57634f4) and 0x465950's colors.
+// What the fill uses and leaves: the screen its measures take, the measure, the DC's font (0x57634f4) and 0x465950's
+// colors.
 struct OldWindowDrawContext
 {
-    Render::SpriteBatch& sprites;
-    Render::Frame::ITextDrawer& text;
+    Core::PixelSize screen;
+    const Render::Text::ITextMeasure& measure;
     Render::Text::FontKind& dcFont;
     // 0x6c8e5c and 0x6c8e64.
     Render::Text::TextColors& textColors;

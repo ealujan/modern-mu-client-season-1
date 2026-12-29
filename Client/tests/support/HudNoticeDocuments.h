@@ -50,8 +50,8 @@ struct HudNoticeDocuments
             NoteTheNoticeTexts(scene.tap, layer, view);
             if (layer == Hud::HeroNoticeLayer::Icons)
                 Forget();
-            const Render::CanvasTransform on = scene.sprites.ActiveCanvas();
-            windows->Show(layer, view, scene.sprites.CurrentColor(), on);
+            const Render::CanvasTransform on = scene.drawing->canvas;
+            windows->Show(layer, view, on);
             documents.list.ClearCommands();
             windows->Draw(layer, on, documents.list);
             Keep(art);
@@ -60,7 +60,7 @@ struct HudNoticeDocuments
         scene.slides.show = [this, &scene, &art](const Ui::SlidesView& view)
         {
             NoteTheSlideTexts(scene.tap, view);
-            const Render::CanvasTransform on = scene.sprites.ActiveCanvas();
+            const Render::CanvasTransform on = scene.drawing->canvas;
             windows->ShowTheSlides(view, on);
             documents.list.ClearCommands();
             windows->DrawTheSlides(on, documents.list);

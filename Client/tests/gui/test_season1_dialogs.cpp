@@ -36,8 +36,8 @@
 
 // season1's dialogs (the Esc menu and notices, the boxes and questions, the chaos box and the jewel mix) against the
 // ported drawing (dialogs Task 4): each state, drawn by the HUD's function with the documents' port, gives the quads
-// the ported drawing gave, with the colors, the art, the texts and the blends, and leaves the batch as it did
-// (data/dialogs/quads.txt, recorded before the documents).
+// the ported drawing gave, with the colors, the art, the texts and the blends (data/dialogs/quads.txt, recorded before
+// the documents).
 namespace Client::GameGui
 {
 namespace
@@ -153,7 +153,6 @@ protected:
             ASSERT_NE(recorded, nullptr);
             const std::vector<Tests::DrawnVertex>& vertices = kept[state->name] = VerticesOf(windows);
             Tests::ExpectTheSameVertices(vertices, recorded->vertices);
-            EXPECT_EQ(Tests::HandOffOf(scene.sprites), recorded->handOff);
             EXPECT_TRUE(scene.sprites.Vertices().empty());
             drawn += recorded->vertices.empty() ? 0U : 1U;
         }
@@ -167,7 +166,7 @@ protected:
     std::vector<RecordedCase> m_quads;
 };
 
-// Every state at both sizes: the same vertices, colors, art, texts and blends, and the batch left the same.
+// Every state at both sizes: the same vertices, colors, art, texts and blends.
 TEST_F(Season1DialogsTest, TheNoticeDocumentsDrawTheRecordedTexts)
 {
     Pairs pairs;
@@ -234,7 +233,6 @@ TEST_F(Season1DialogsTest, ThePanelsAndMoveDrawTheRecordedTexts)
             ASSERT_NE(recorded, nullptr);
             const std::vector<Tests::DrawnVertex>& vertices = kept[state->name] = VerticesOf(windows);
             Tests::ExpectTheSameVertices(vertices, recorded->vertices);
-            EXPECT_EQ(Tests::HandOffOf(scene.sprites), recorded->handOff);
             EXPECT_TRUE(scene.sprites.Vertices().empty());
             drawn += recorded->vertices.empty() ? 0U : 1U;
         }

@@ -263,6 +263,7 @@ template <typename Visit> void EachCreateField(GuildFields& shown, const GuildFi
     visit("createFieldFirstColumn", shown.createFieldFirstColumn, view.createFieldFirstColumn);
     visit("createFieldCaretRow", shown.createFieldCaretRow, view.createFieldCaretRow);
     visit("createFieldCaretColumn", shown.createFieldCaretColumn, view.createFieldCaretColumn);
+    visit("createFieldCaretPlace", shown.createFieldCaretPlace, view.createFieldCaretPlace);
     visit("createFieldSelectionStart", shown.createFieldSelectionStart, view.createFieldSelectionStart);
     visit("createFieldSelectionEnd", shown.createFieldSelectionEnd, view.createFieldSelectionEnd);
     visit("createFieldBlackUnder", shown.createFieldBlackUnder, view.createFieldBlackUnder);
@@ -633,6 +634,7 @@ void FillTheCreateField(GuildFields& fields, const Guild::SecondGuildView& view)
     fields.createFieldFirstColumn = edit.firstColumn;
     fields.createFieldCaretRow = edit.caretRow;
     fields.createFieldCaretColumn = edit.caretColumn;
+    fields.createFieldCaretPlace = edit.caretPlace;
     fields.createFieldSelectionStart = edit.selectionStart;
     fields.createFieldSelectionEnd = edit.selectionEnd;
     fields.createFieldBlackUnder = edit.blackUnder;

@@ -5,11 +5,9 @@
 #include "Math/FloatConstants.h"
 #include "Math/X87.h"
 #include "Render/PackedColor.h"
-#include "Render/SpriteBatch.h"
 #include "Render/Text/IGlyphRasterizer.h"
 #include "Render/Text/TextLayout.h"
 #include "Render/Text/TextStyle.h"
-#include "Render/Frame/ITextDrawer.h"
 #include "Core/Windows1252.h"
 #include "Ui/FriendModel.h"
 #include "Ui/FriendWindowViews.h"
@@ -161,7 +159,7 @@ OldBoxedText FillTheBoxedText(const Ui::OldWindowDrawContext& context, std::int3
     shown.text = TextHere(context, x, y, text);
     if (text.empty() && box == 0)
         return shown;
-    const std::int32_t width = context.text.Measure(context.dcFont, text.empty() ? EmptyTextMeasure : text).width;
+    const std::int32_t width = context.measure.Measure(context.dcFont, text.empty() ? EmptyTextMeasure : text).width;
     shown.drawn = true;
     shown.width = box > 0 ? box : width;
     return shown;
@@ -175,7 +173,7 @@ OldBoxedText FillTheCenteredText(const Ui::OldWindowDrawContext& context, std::i
     shown.text = TextHere(context, x, y, text);
     if (text.empty() && box == 0)
         return shown;
-    const Render::Text::CenteredInBox placed = Render::Text::CenterInBox(context.text, context.dcFont, text, box);
+    const Render::Text::CenteredInBox placed = Render::Text::CenterInBox(context.measure, context.dcFont, text, box);
     shown.drawn = true;
     shown.firstColumn = -placed.textColumn;
     shown.width = placed.width;
@@ -202,7 +200,7 @@ LetterRowView FillTheLetterRow(const Ui::OldWindowDrawContext& context, const Ui
     shown.read = entry.type == OpenedLetter;
     shown.mailLeft = x + MailX;
     shown.mailTop = shown.read ? y - OpenedMailRise : y - 1;
-    const double rx = RatioX(context.sprites.Screen());
+    const double rx = RatioX(context.screen);
     const std::int32_t mark = list.headers;
     shown.sender = FillTheBoxedText(context, x + mark + LetterTextGap, y, entry.name,
                                     Truncate(static_cast<double>(list.nameWidth) * rx - LetterBoxCut));
@@ -366,7 +364,7 @@ std::array<OldText, FriendsTabCount> FillTheHeaderTitles(const Ui::OldWindow& wi
                                                          const Ui::OldWindowDrawContext& context)
 {
     std::array<OldText, FriendsTabCount> titles;
-    const Core::PixelSize screen = context.sprites.Screen();
+    const Core::PixelSize screen = context.screen;
     for (std::size_t at = 0; at < FriendsTabCount; ++at)
     {
         const std::optional<std::string>& title = window.tabs[at].frame.title;
@@ -375,7 +373,7 @@ std::array<OldText, FriendsTabCount> FillTheHeaderTitles(const Ui::OldWindow& wi
         const auto number = static_cast<std::int32_t>(at);
         const bool lit = window.friends.currentTab == number || window.friends.hoverTab == number;
         context.textColors.text = lit ? LitColor : DimColor;
-        const Render::Text::TextExtent extent = context.text.Measure(context.dcFont, *title);
+        const Render::Text::TextExtent extent = context.measure.Measure(context.dcFont, *title);
         const std::int32_t y = Truncate(HeaderTextTop(window, extent, screen));
         const std::int32_t x =
             Truncate(static_cast<double>(Ui::Steps::ClientX(window, HeaderTextX[at])) +
@@ -390,10 +388,10 @@ void FillTheStateButton(const Ui::OldWindowManager& manager, const Ui::OldWindow
                         const Ui::OldWindowDrawContext& context, const Ui::OldWindowDrawView& view,
                         FriendsWindowView& shown)
 {
-    const Core::PixelSize screen = context.sprites.Screen();
+    const Core::PixelSize screen = context.screen;
     const std::string label = TextAt(view, StateButtonText);
     context.textColors.text = DimColor;
-    const Render::Text::TextExtent extent = context.text.Measure(context.dcFont, label);
+    const Render::Text::TextExtent extent = context.measure.Measure(context.dcFont, label);
     const double right = static_cast<double>(Ui::Steps::ClientX(window, 0) + Ui::Steps::ClientWidth(window));
     const double textLeft = right - static_cast<double>(extent.width) / RatioX(screen) - StateTextInset;
     const double top = HeaderTextTop(window, extent, screen);

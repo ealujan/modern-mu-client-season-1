@@ -166,7 +166,7 @@ protected:
             m_ported.find(std::format("{}x{} {}", messages.screen.width, messages.screen.height, state.name));
         ASSERT_NE(ported, m_ported.end());
         static_cast<void>(DrawnChatState(state, messages.screen, m_data, [this, &messages](ChatScene& scene)
-                                         { scene.world.States().chat.messagePorts = messages.Ports(scene, *m_art); }));
+                                         { scene.world.States().chat.messagePorts = messages.Ports(*m_art); }));
         const std::vector<GuiPiece>& pieces = messages.pieces;
         std::map<std::string, Render::TextureSlot> texts;
         std::vector<Data::Textures::LoadedTexture> textures;

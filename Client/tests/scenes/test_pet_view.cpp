@@ -247,14 +247,17 @@ TEST_F(PetViewTest, TheLabelStaysOnTheScreensTopAt75Percent)
     CharacterScene scene(m_data);
     scene.sprites.Begin({1920, 1080});
     state.setUp(scene);
+    Client::Ui::PanelRegistry panels(scene.world, scene.random);
+    Client::Ui::GameHudContext context = Client::Tests::CharacterContextOf(scene);
+    const Client::Ui::HudCanvasScope right(context, Client::Render::Canvas::Right);
     std::vector<Client::Render::CanvasTransform> canvases;
     scene.world.States().petWindow.ports = PetPorts{.show = [&](PetLayer, const PetView&) -> std::optional<PetLayout>
                                                     {
-                                                        canvases.push_back(scene.sprites.ActiveCanvas());
+                                                        canvases.push_back(context.canvas);
                                                         return std::nullopt;
                                                     }};
 
-    ASSERT_TRUE(DrawTheTurn(scene).HasValue());
+    ASSERT_TRUE(Client::Pets::DrawThePetWindow(context, panels, scene.world.States().petWindow).HasValue());
 
     ASSERT_EQ(canvases.size(), 2u);
     EXPECT_EQ(canvases[0].canvas, Client::Render::Canvas::Right);

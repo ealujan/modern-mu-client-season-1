@@ -11,6 +11,7 @@
 #include <algorithm>
 #include <cstddef>
 #include <string_view>
+#include <vector>
 
 namespace Client::Render
 {
@@ -180,5 +181,22 @@ void DrawEditRow(Frame::ITextDrawer& drawer, std::string_view row, const EditRow
     const EditMarks marks = ClampedTo(place.marks, row.size());
     PlaceCaret(layout, drawer, row, marks, place.ink, place.area.width);
     RowPainter(drawer, place.ink, row, layout).Paint(marks);
+}
+
+std::vector<std::string_view> EditRowsOf(std::string_view text)
+{
+    std::vector<std::string_view> rows;
+    std::size_t from = 0;
+    while (true)
+    {
+        const std::size_t end = text.find('\n', from);
+        if (end == std::string_view::npos)
+        {
+            rows.push_back(text.substr(from));
+            return rows;
+        }
+        rows.push_back(text.substr(from, end - from));
+        from = end + 1;
+    }
 }
 } // namespace Client::Render

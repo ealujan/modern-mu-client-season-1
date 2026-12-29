@@ -405,10 +405,9 @@ public:
                                            .cellXDepth = cellDepth,
                                            .cellYDepth = cellDepth,
                                            .hud = world->Hud(),
-                                           .crywolfSandOverlay = world->Crywolf().sandOverlay,
                                            .sound = sound,
-                                           .sprites = sprites,
-                                           .text = text,
+                                           .canvas = sprites.ActiveCanvas(),
+                                           .measure = text,
                                            .texts = withTexts ? &texts : nullptr,
                                            .mouse = mouse};
         return Client::ChaosMix::FillTheBundleList(context, world->States().chaosMix.jewels, ListX, ListY, nullptr,

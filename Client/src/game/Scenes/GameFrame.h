@@ -111,9 +111,8 @@ struct GameFrame
     const Tables::SkillTable* skills;
     const Tables::TextTable* texts;
     GameChatTables chatTables;
-    // The scene's textures: cursors 2 and 3 with the windows, and the HUD sands.
+    // The scene's textures: cursors 2 and 3 with the windows.
     Assets::SceneTextures windowTextures;
-    Assets::SceneTextures sandTextures;
     // The guild marks (0x5f16a0), each in its slot of the scene's table.
     Guild::GuildMarkTextures guildMarks;
     bool sent = false;

@@ -579,15 +579,6 @@ void CastleScene::TheZen(std::uint32_t zen)
     m_world->OwnCharacter().zen = zen;
 }
 
-BatchHandOff CastleScene::Entry() const
-{
-    const bool beside = (OpenPanels() & Ui::InventoryPanel) != 0;
-    return {.color = {1.0f, 1.0f, 1.0f, 1.0f},
-            .blend = beside ? Render::BlendMode::Alpha : Render::BlendMode::Opaque,
-            .alphaTest = beside,
-            .texture = true};
-}
-
 CastleDrawn CastleScene::DrawThePiece(Core::PixelSize screen, const CastleSiege::CastlePorts* ports)
 {
     Kernel::WorldState& world = *m_world;
@@ -603,9 +594,6 @@ CastleDrawn CastleScene::DrawThePiece(Core::PixelSize screen, const CastleSiege:
     DialogTextTap drawn{drawer};
     CastleTextTap text{drawn};
     sprites.Begin(screen);
-    const BatchHandOff entry = Entry();
-    sprites.SetBlend(entry.blend);
-    sprites.SetColor(entry.color);
     Ui::GameHudContext context = HudContextOf(world, random, sound, sprites, text);
     context.texts = &*m_data->text;
     context.items = &m_data->items->table;
@@ -640,7 +628,6 @@ CastleDrawn CastleScene::DrawThePiece(Core::PixelSize screen, const CastleSiege:
     castle.windowPorts = games;
     const auto nameOf = [&store](std::optional<Render::TextureSlot> slot) { return InventoryTextureName(store, slot); };
     piece.vertices = VerticesOf(sprites, nameOf);
-    piece.out = HandOffOf(sprites);
     piece.after = std::format("rand={:08x} {} measured={} texts={}", random.State(), StateText(world),
                               Joined(text.measured), Joined(drawn.drawn));
     return piece;

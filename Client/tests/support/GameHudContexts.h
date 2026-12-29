@@ -28,10 +28,9 @@ inline Ui::GameHudContext HudContextOf(Kernel::WorldState& world, Crt::CrtRandom
                               .cellXDepth = hero.cellXAccesses,
                               .cellYDepth = hero.cellYAccesses,
                               .hud = world.Hud(),
-                              .crywolfSandOverlay = world.Crywolf().sandOverlay,
                               .sound = sound,
-                              .sprites = sprites,
-                              .text = text,
+                              .canvas = sprites.ActiveCanvas(),
+                              .measure = text,
                               .tables = &runtime.tables,
                               .taxes = &runtime.castleSiege.taxes,
                               .itemsState = &runtime.items};
