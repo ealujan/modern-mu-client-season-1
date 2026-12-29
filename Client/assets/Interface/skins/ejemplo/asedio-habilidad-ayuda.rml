@@ -3,7 +3,7 @@
     <link type="text/rcss" href="asedio-batalla.rcss"/>
 </head>
 <body data-model="asedio">
-<!-- When the battle's skill can be changed, under its plate. -->
+<!-- When the battle's skill can be changed, under its tooltip. -->
 <div id="ayuda-habilidad" data-if="helpShown"><div>{{helpText}}</div></div>
 </body>
 </rml>

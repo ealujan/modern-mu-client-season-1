@@ -155,7 +155,8 @@ div, img, mu-img, mu-dots {
 #bajar { top: 16dp; }
 .flecha .boton { left: 0dp; top: 0dp; width: 15dp; height: 13dp; }
 .flecha img { left: 3dp; top: 2dp; width: 9dp; height: 9dp; image-color: #d9b062; }
-#ayuda-habilidad { left: 4dp; top: 39dp; width: 184dp; }
+/* Under the skill's tooltip, which the game hangs over the plate: its box ends at 73. */
+#ayuda-habilidad { left: 4dp; top: 77dp; width: 184dp; }
 
 /* The clock: a tab that stands on the bar's top edge. */
 #reloj { left: 291dp; top: 415dp; width: 58dp; height: 17dp; }

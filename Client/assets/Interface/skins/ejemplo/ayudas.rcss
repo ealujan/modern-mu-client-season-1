@@ -45,6 +45,8 @@ div { display: block; }
 .lado .ventana { display: block; }
 
 .caja { flex: 0 0 auto; position: relative; padding: 6dp 9dp 6dp 9dp; }
+/* A tooltip without a line, as the castle battle's of a skill without a name, has no box. */
+.caja.vacia { visibility: hidden; }
 .fondo { position: absolute; left: -10dp; top: -10dp; right: -10dp; bottom: -10dp; decorator: ninepatch(ventana, ventana-medio); }
 .filo { position: absolute; left: 0dp; top: 0dp; right: 0dp; bottom: 0dp; decorator: ninepatch(borde, borde-medio); image-color: #d9b062; }
 
