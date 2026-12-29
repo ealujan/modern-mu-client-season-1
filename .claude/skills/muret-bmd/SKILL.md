@@ -1,6 +1,6 @@
 ---
 name: muret-bmd
-description: Use when opening, inspecting, searching, translating or editing a MU `.bmd` file - a table (Text.bmd, item.bmd, skill.bmd, Gate.bmd, Dialog.bmd, quest.bmd, movereq.bmd and the other tables under `Data` and `Data/Local`) or a 3D model (its meshes, texture names, bones and actions, in `Data/Item`, `Data/player`, `Data/skill`, `Data/NPC` and the `Object` folders) - when a task names `mutools`, a game text, item, skill, gate, dialog or quest by its number or name, or a model's texture, bone, action (an animation, to copy, add or remove, or to take to Blender and back as a .glb) or version (K16), or a new emote that plays an added action of Player.bmd (`mutools emote`, Data/MuRet/Emotes.txt), or when `mutools` answers with an error code such as REFERENCE_READ_ONLY, TEST_FAILED, INVALID_VALUE or STALE_FILE or a finding such as TEXTURE_NOT_FOUND, OUT_OF_RANGE or TRIGGER_TAKEN.
+description: Use when opening, inspecting, searching, translating or editing a MU `.bmd` file - a table (Text.bmd, item.bmd, skill.bmd, Gate.bmd, Dialog.bmd, quest.bmd, movereq.bmd and the other tables under `Data` and `Data/Local`) or a 3D model (its meshes, texture names, bones and actions, in `Data/Item`, `Data/player`, `Data/skill`, `Data/NPC` and the `Object` folders), or the game texts' gettext files (game.pot, en.po, es.po) - when a task names `mutools`, a game text, item, skill, gate, dialog or quest by its number or name, or a model's texture, bone, action (an animation, to copy, add or remove, or to take to Blender and back as a .glb) or version (K16), or a new emote that plays an added action of Player.bmd (`mutools emote`, Data/MuRet/Emotes.txt), or when `mutools` answers with an error code such as REFERENCE_READ_ONLY, TEST_FAILED, INVALID_VALUE or STALE_FILE or a finding such as TEXTURE_NOT_FOUND, OUT_OF_RANGE or TRIGGER_TAKEN.
 ---
 
 # Editing .bmd files with mutools
@@ -208,6 +208,9 @@ reports none of those, and `TEXTURE_ELSEWHERE` is only for a name you write.
 | Take out the last action | `action remove FILE N --limit 1` | `actions`: how many are left |
 | Take a model to Blender | `gltf export FILE --output M.glb` | `joints`, `meshes`, `animations`, `untextured`, `size` |
 | Bring an animation back from Blender | `gltf import FILE M.glb --animation NAME --limit 1` | `animation`, `keys`, `action`, `changed` |
+| Text.bmd as a gettext template | `text export-pot FILE --out OUT.pot` | `entries`, `warnings` |
+| A language's `.po` from `{"<number>": "text"}` | `text make-po OUT.pot T.json --language es --out es.po` | `translated`, `missing`; refusals name each text |
+| Check a `.po` edited by hand | `text check-po es.po --pot OUT.pot` | `findings` (exit 1), `missing` |
 | Make an added action an emote | `emote add DATA N --trigger WORD` (repeat `--trigger`) | `changed`, `emotes`, and `warnings`: `TRIGGER_TAKEN` |
 | The emotes MuRet added | `emote list DATA` | `exists`, `emotes: [{action, elf_action, keys_per_step, plays, triggers}]` |
 | Take an emote out | `emote remove DATA N` | `emotes`: how many are left |
@@ -373,6 +376,17 @@ See what a working copy changed. Exit 1 means the files differ.
 mutools diff $REF/Local/Text.bmd $WORK/Local/Text.bmd
 mutools set $WORK/Local/Text.bmd /texts/100 Zen!
 mutools diff $REF/Local/Text.bmd $WORK/Local/Text.bmd   # exit 1
+```
+
+Translate the game into another language without touching `Text.bmd`: export the template, write `{"<number>": "text"}`
+and join them with `make-po` (`Data/MuRet/Lang` of the repository holds the committed ones; write elsewhere and copy,
+because the reference is read-only). Keep each text's printf marks, spaces inside them included (`% d`), in the same
+order, and its number of literal `\n`.
+
+<!-- recipe: export-a-template -->
+```bash
+mutools text export-pot $REF/Local/Text.bmd --out $TMP/game.pot
+mutools text check-po $TMP/game.pot --pot $TMP/game.pot
 ```
 
 Edit a whole table as JSON, for a change too large for a patch. `dump` writes the view (66 KB for a text table: edit

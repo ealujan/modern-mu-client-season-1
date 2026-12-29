@@ -1,0 +1,8525 @@
+msgid ""
+msgstr ""
+"Language: en\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+#: Text.bmd:1
+msgctxt "text:1"
+msgid "Atencao !!! Hack detectado, a utilizacao de programas hack causa banimento permanente!!"
+msgstr "Warning! A hack was detected. Using hacks gets you permanently banned."
+
+#: Text.bmd:2
+msgctxt "text:2"
+msgid "AntiHack corrompido. Por favor reinstale o MU."
+msgstr "AntiHack is damaged. Please reinstall MU."
+
+#: Text.bmd:3
+msgctxt "text:3"
+msgid "Usted a sido desconectado del servidor."
+msgstr "You were disconnected from the server."
+
+#: Text.bmd:4
+msgctxt "text:4"
+msgid "Atualize o driver de sua placa de vídeo"
+msgstr "Please update your graphics card driver"
+
+#: Text.bmd:5
+msgctxt "text:5"
+msgid "[error1] Hacking or computer virus test has not been completely finished. V3 or Birobot by Hawoori Corp. is needed to finish the test."
+msgstr "[error1] The hack and virus check did not finish. You need V3 or Birobot by Hawoori Corp. to complete it."
+
+#: Text.bmd:6
+msgctxt "text:6"
+msgid "[error2] The hacking tool checking program has not been successfully downloaded. Please try connecting again in a moment. \\n\\n If you continue to experience the same problem, feel free to contact our customer service center through the numbers listed on our website at http://mobius.ph/support.php"
+msgstr "[error2] The hack detection program could not be downloaded. Please try connecting again in a moment. \\n\\n If the problem continues, contact our customer service through our website at http://mobius.ph/support.php"
+
+#: Text.bmd:7
+msgctxt "text:7"
+msgid "[error3] NPX.DLL registration error and required files are missing for running nProtect. Please download np_setup.exe from Muonline.\\n\\n If you continue to experience the same problem, please contact our customer service center through the numbers listed on our website at http://support.muonline.ph."
+msgstr "[error3] NPX.DLL could not be registered, or files that nProtect needs are missing. Please download np_setup.exe from Muonline.\\n\\n If the problem continues, please contact our customer service through our website at http://support.muonline.ph."
+
+#: Text.bmd:8
+msgctxt "text:8"
+msgid "[error4] An abnormalcy has occured in the program. \\n\\n If you continue to experience the same problem, please contact our customer service center through the numbers listed on our website at http://support.muonline.ph."
+msgstr "[error4] The program had an unexpected error. \\n\\n If the problem continues, please contact our customer service through our website at http://support.muonline.ph."
+
+#: Text.bmd:9
+msgctxt "text:9"
+msgid "[error5] User has selected the exit button."
+msgstr "[error5] You chose to exit."
+
+#: Text.bmd:10
+#, c-format
+msgctxt "text:10"
+msgid "[error6] No.d% error!!! Findhack.zip needs to be installed in MU folder."
+msgstr "[error6] No.d% error. Findhack.zip must be installed in the MU folder."
+
+#: Text.bmd:11
+msgctxt "text:11"
+msgid "Data error"
+msgstr "Data error"
+
+#: Text.bmd:12
+msgctxt "text:12"
+msgid "[error7] Certain files connected to findhack is missing. Install findhack.exe from Muonline."
+msgstr "[error7] Some Findhack files are missing. Install findhack.exe from Muonline."
+
+#: Text.bmd:13
+msgctxt "text:13"
+msgid "Upgrading has failed. Please restart the game."
+msgstr "The update failed. Please restart the game."
+
+#: Text.bmd:14
+msgctxt "text:14"
+msgid "Game will restart in order to upgrade."
+msgstr "The game will restart to update."
+
+#: Text.bmd:15
+msgctxt "text:15"
+msgid "[error8] Failed connecting to Findhack updating server. If the problem continues to occur, install findhack.exe from Muonline.com's utility download board."
+msgstr "[error8] Could not connect to the Findhack update server. If the problem continues, install findhack.exe from the downloads page of Muonline.com."
+
+#: Text.bmd:16
+msgctxt "text:16"
+msgid "[error9] A hacking tool has been found. If you are not using a hacking tool, contact our customer service center through the numbers listed on our website at http://mobius.ph/support.php"
+msgstr "[error9] A hacking tool was found. If you are not using one, contact our customer service through our website at http://mobius.ph/support.php"
+
+#: Text.bmd:20
+msgctxt "text:20"
+msgid "Dark Wizard"
+msgstr "Dark Wizard"
+
+#: Text.bmd:21
+msgctxt "text:21"
+msgid "Dark Knight"
+msgstr "Dark Knight"
+
+#: Text.bmd:22
+msgctxt "text:22"
+msgid "Elf"
+msgstr "Elf"
+
+#: Text.bmd:23
+msgctxt "text:23"
+msgid "Magic Gladiator"
+msgstr "Magic Gladiator"
+
+#: Text.bmd:24
+msgctxt "text:24"
+msgid "Dark Lord"
+msgstr "Dark Lord"
+
+#: Text.bmd:25
+msgctxt "text:25"
+msgid "Soul Master"
+msgstr "Soul Master"
+
+#: Text.bmd:26
+msgctxt "text:26"
+msgid "Blade Knight"
+msgstr "Blade Knight"
+
+#: Text.bmd:27
+msgctxt "text:27"
+msgid "Muse Elf"
+msgstr "Muse Elf"
+
+#: Text.bmd:28
+msgctxt "text:28"
+msgid "Reserve : Job"
+msgstr "Reserved: Class"
+
+#: Text.bmd:29
+msgctxt "text:29"
+msgid "Reserve : Job"
+msgstr "Reserved: Class"
+
+#: Text.bmd:30
+msgctxt "text:30"
+msgid "Lorencia"
+msgstr "Lorencia"
+
+#: Text.bmd:31
+msgctxt "text:31"
+msgid "Dungeon"
+msgstr "Dungeon"
+
+#: Text.bmd:32
+msgctxt "text:32"
+msgid "Davias"
+msgstr "Devias"
+
+#: Text.bmd:33
+msgctxt "text:33"
+msgid "Noria"
+msgstr "Noria"
+
+#: Text.bmd:34
+msgctxt "text:34"
+msgid "Lost Tower"
+msgstr "Lost Tower"
+
+#: Text.bmd:35
+msgctxt "text:35"
+msgid "Exile"
+msgstr "Exile"
+
+#: Text.bmd:36
+msgctxt "text:36"
+msgid "Stadium"
+msgstr "Stadium"
+
+#: Text.bmd:37
+msgctxt "text:37"
+msgid "Atlans"
+msgstr "Atlans"
+
+#: Text.bmd:38
+msgctxt "text:38"
+msgid "Tarkan"
+msgstr "Tarkan"
+
+#: Text.bmd:39
+msgctxt "text:39"
+msgid "Devil Square"
+msgstr "Devil Square"
+
+#: Text.bmd:40
+msgctxt "text:40"
+msgid "Arma de una mano"
+msgstr "One-handed weapon"
+
+#: Text.bmd:41
+msgctxt "text:41"
+msgid "Arma de dos mano"
+msgstr "Two-handed weapon"
+
+#: Text.bmd:42
+msgctxt "text:42"
+msgid "Daño Magico"
+msgstr "Magic damage"
+
+#: Text.bmd:43
+msgctxt "text:43"
+msgid "Muito lento"
+msgstr "Very slow"
+
+#: Text.bmd:44
+msgctxt "text:44"
+msgid "Lento"
+msgstr "Slow"
+
+#: Text.bmd:45
+msgctxt "text:45"
+msgid "Normal"
+msgstr "Normal"
+
+#: Text.bmd:46
+msgctxt "text:46"
+msgid "Rapido"
+msgstr "Fast"
+
+#: Text.bmd:47
+msgctxt "text:47"
+msgid "Muito rapido"
+msgstr "Very fast"
+
+#: Text.bmd:48
+msgctxt "text:48"
+msgid "Ice"
+msgstr "Ice"
+
+#: Text.bmd:49
+msgctxt "text:49"
+msgid "Poison"
+msgstr "Poison"
+
+#: Text.bmd:50
+msgctxt "text:50"
+msgid "Lightning"
+msgstr "Lightning"
+
+#: Text.bmd:51
+msgctxt "text:51"
+msgid "Fire"
+msgstr "Fire"
+
+#: Text.bmd:52
+msgctxt "text:52"
+msgid "Earth"
+msgstr "Earth"
+
+#: Text.bmd:53
+msgctxt "text:53"
+msgid "Wind"
+msgstr "Wind"
+
+#: Text.bmd:54
+msgctxt "text:54"
+msgid "Water"
+msgstr "Water"
+
+#: Text.bmd:55
+msgctxt "text:55"
+msgid "Icarus"
+msgstr "Icarus"
+
+#: Text.bmd:56
+msgctxt "text:56"
+msgid "Blood Castle"
+msgstr "Blood Castle"
+
+#: Text.bmd:57
+msgctxt "text:57"
+msgid "Chaos Castle"
+msgstr "Chaos Castle"
+
+#: Text.bmd:58
+msgctxt "text:58"
+msgid "Kalima"
+msgstr "Kalima"
+
+#: Text.bmd:59
+msgctxt "text:59"
+msgid "Land of Trial"
+msgstr "Land of Trials"
+
+#: Text.bmd:60
+#, c-format
+msgctxt "text:60"
+msgid "No puede ser usado por %s"
+msgstr "Cannot be used by %s"
+
+#: Text.bmd:61
+#, c-format
+msgctxt "text:61"
+msgid "Puede ser usado por %s"
+msgstr "Can be used by %s"
+
+#: Text.bmd:62
+#, c-format
+msgctxt "text:62"
+msgid "Precio de compra: %s"
+msgstr "Buying price: %s"
+
+#: Text.bmd:63
+#, c-format
+msgctxt "text:63"
+msgid "Precio de venta: %s"
+msgstr "Selling price: %s"
+
+#: Text.bmd:64
+#, c-format
+msgctxt "text:64"
+msgid "Velocidad de ataque: %d"
+msgstr "Attack speed: %d"
+
+#: Text.bmd:65
+#, c-format
+msgctxt "text:65"
+msgid "Defesa: %d"
+msgstr "Defense: %d"
+
+#: Text.bmd:66
+#, c-format
+msgctxt "text:66"
+msgid "Spell resistance: %d"
+msgstr "Spell resistance: %d"
+
+#: Text.bmd:67
+#, c-format
+msgctxt "text:67"
+msgid "Tasa de defensa:% d"
+msgstr "Defense rate:% d"
+
+#: Text.bmd:68
+#, c-format
+msgctxt "text:68"
+msgid "Velocidade de movimento: %d"
+msgstr "Movement speed: %d"
+
+#: Text.bmd:69
+#, c-format
+msgctxt "text:69"
+msgid "Numero de itens: %d"
+msgstr "Quantity: %d"
+
+#: Text.bmd:70
+#, c-format
+msgctxt "text:70"
+msgid "Vida: %d"
+msgstr "Life: %d"
+
+#: Text.bmd:71
+#, c-format
+msgctxt "text:71"
+msgid "Durabilidad: %d"
+msgstr "Durability: %d"
+
+#: Text.bmd:72
+#, c-format
+msgctxt "text:72"
+msgid "%s Resistencia: %d"
+msgstr "%s resistance: %d"
+
+#: Text.bmd:73
+#, c-format
+msgctxt "text:73"
+msgid "Fuerza requerida : %d"
+msgstr "Required strength: %d"
+
+#: Text.bmd:74
+#, c-format
+msgctxt "text:74"
+msgid "(faltando %d)"
+msgstr "(%d short)"
+
+#: Text.bmd:75
+#, c-format
+msgctxt "text:75"
+msgid "Agilidad requerida : %d"
+msgstr "Required agility: %d"
+
+#: Text.bmd:76
+#, c-format
+msgctxt "text:76"
+msgid "Level requerido : %d"
+msgstr "Required level: %d"
+
+#: Text.bmd:77
+#, c-format
+msgctxt "text:77"
+msgid "Energia disponible: %d"
+msgstr "Required energy: %d"
+
+#: Text.bmd:78
+msgctxt "text:78"
+msgid "Aumenta velocidade de ataque"
+msgstr "Increases movement speed"
+
+#: Text.bmd:79
+#, c-format
+msgctxt "text:79"
+msgid "Aumenta daño magico en %d%%"
+msgstr "Magic damage +%d%%"
+
+#: Text.bmd:80
+#, c-format
+msgctxt "text:80"
+msgid "Skill de defesa(Mana:%d)"
+msgstr "Defense skill (Mana:%d)"
+
+#: Text.bmd:81
+#, c-format
+msgctxt "text:81"
+msgid "Falling Slash skill (Mana:%d)"
+msgstr "Falling Slash skill (Mana:%d)"
+
+#: Text.bmd:82
+#, c-format
+msgctxt "text:82"
+msgid "Lunge skill (Mana:%d)"
+msgstr "Lunge skill (Mana:%d)"
+
+#: Text.bmd:83
+#, c-format
+msgctxt "text:83"
+msgid "Uppercut skill (Mana:%d)"
+msgstr "Uppercut skill (Mana:%d)"
+
+#: Text.bmd:84
+#, c-format
+msgctxt "text:84"
+msgid "Cyclone Cutting skill (Mana:%d)"
+msgstr "Cyclone skill (Mana:%d)"
+
+#: Text.bmd:85
+#, c-format
+msgctxt "text:85"
+msgid "Slashing skill (Mana:%d)"
+msgstr "Slash skill (Mana:%d)"
+
+#: Text.bmd:86
+#, c-format
+msgctxt "text:86"
+msgid "Triple Shot skill (Mana:%d)"
+msgstr "Triple Shot skill (Mana:%d)"
+
+#: Text.bmd:87
+msgctxt "text:87"
+msgid "Suerte (Oportunidad de éxito con Soul: + 25%)"
+msgstr "Luck (success rate of Jewel of Soul +25%)"
+
+#: Text.bmd:88
+msgctxt "text:88"
+msgid "Daño adicional"
+msgstr "Additional damage"
+
+#: Text.bmd:89
+#, c-format
+msgctxt "text:89"
+msgid "Daño Magico adicional +%d"
+msgstr "Additional magic damage +%d"
+
+#: Text.bmd:90
+#, c-format
+msgctxt "text:90"
+msgid "Taxa de defesa adicional +%d"
+msgstr "Additional defense rate +%d"
+
+#: Text.bmd:91
+#, c-format
+msgctxt "text:91"
+msgid "Defesa adicional +%d%%"
+msgstr "Additional defense +%d%%"
+
+#: Text.bmd:92
+#, c-format
+msgctxt "text:92"
+msgid "Recupe Vida automatico em %d%%"
+msgstr "Automatic life recovery %d%%"
+
+#: Text.bmd:93
+msgctxt "text:93"
+msgid "Aumento de la velocidad de natacion "
+msgstr "Increases swimming speed "
+
+#: Text.bmd:94
+#, c-format
+msgctxt "text:94"
+msgid "Suerte (Daño Critico +5%%)"
+msgstr "Luck (critical damage rate +5%%)"
+
+#: Text.bmd:96
+msgctxt "text:96"
+msgid "No puede ser usado con unidad movil"
+msgstr "Cannot be used while mounted"
+
+#: Text.bmd:97
+#, c-format
+msgctxt "text:97"
+msgid "Skill Power: %d ~ %d"
+msgstr "Skill power: %d ~ %d"
+
+#: Text.bmd:98
+#, c-format
+msgctxt "text:98"
+msgid "PowerSlash Skill (Mana:%d)"
+msgstr "Power Slash skill (Mana:%d)"
+
+#: Text.bmd:99
+msgctxt "text:99"
+msgid "Combo"
+msgstr "Combo"
+
+#: Text.bmd:100
+msgctxt "text:100"
+msgid "Zen"
+msgstr "Zen"
+
+#: Text.bmd:101
+msgctxt "text:101"
+msgid "Heart"
+msgstr "Heart"
+
+#: Text.bmd:102
+msgctxt "text:102"
+msgid "Jewel"
+msgstr "Jewel"
+
+#: Text.bmd:103
+msgctxt "text:103"
+msgid "Anillo de transformacion"
+msgstr "Transformation Ring"
+
+#: Text.bmd:104
+msgctxt "text:104"
+msgid "Cupon para el Evento Chaos"
+msgstr "Chaos Event Ticket"
+
+#: Text.bmd:105
+msgctxt "text:105"
+msgid "Estrella de suerte"
+msgstr "Star of Luck"
+
+#: Text.bmd:106
+msgctxt "text:106"
+msgid "Firecracker"
+msgstr "Firecracker"
+
+#: Text.bmd:107
+msgctxt "text:107"
+msgid "Corazón de Armor "
+msgstr "Heart of Love "
+
+#: Text.bmd:108
+msgctxt "text:108"
+msgid "Azeituna de Amor"
+msgstr "Olive of Love"
+
+#: Text.bmd:109
+msgctxt "text:109"
+msgid "Medalla Plateada"
+msgstr "Silver Medal"
+
+#: Text.bmd:110
+msgctxt "text:110"
+msgid "Medalla Dorada"
+msgstr "Gold Medal"
+
+#: Text.bmd:111
+msgctxt "text:111"
+msgid "Caja del Ceu "
+msgstr "Box of Heaven "
+
+#: Text.bmd:112
+msgctxt "text:112"
+msgid "Tirarla al piso para recibir un item aletorio"
+msgstr "Drop it on the ground to get a random item"
+
+#: Text.bmd:113
+msgctxt "text:113"
+msgid "[Rena/Zen/Jewel/Item]"
+msgstr "[Rena/Zen/Jewel/Item]"
+
+#: Text.bmd:114
+msgctxt "text:114"
+msgid "you will get one of the above items."
+msgstr "You will get one of the items above."
+
+#: Text.bmd:115
+msgctxt "text:115"
+msgid "Box of Kundun"
+msgstr "Box of Kundun"
+
+#: Text.bmd:116
+msgctxt "text:116"
+msgid "Caixa de Aniversario"
+msgstr "Birthday Box"
+
+#: Text.bmd:117
+msgctxt "text:117"
+msgid "Coracao do Dark Lord"
+msgstr "Heart of Dark Lord"
+
+#: Text.bmd:118
+msgctxt "text:118"
+msgid "Biscoito da Lua"
+msgstr "Moon Cookie"
+
+#: Text.bmd:119
+msgctxt "text:119"
+msgid "Usted puede registrarse entregando esto al NPC "
+msgstr "Give this to the NPC to register "
+
+#: Text.bmd:120
+msgctxt "text:120"
+msgid "Funciones fundamentales"
+msgstr "Basic controls"
+
+#: Text.bmd:121
+msgctxt "text:121"
+msgid "F1 : Ayuda On/Off"
+msgstr "F1: Help on/off"
+
+#: Text.bmd:122
+msgctxt "text:122"
+msgid "F2: Ventana de chat on/off "
+msgstr "F2: Chat window on/off "
+
+#: Text.bmd:123
+msgctxt "text:123"
+msgid "F3 : Mensaje Privado on/off"
+msgstr "F3: Whispers on/off"
+
+#: Text.bmd:124
+msgctxt "text:124"
+msgid "F4: Tamaño de la ventana de chat "
+msgstr "F4: Chat window size "
+
+#: Text.bmd:125
+msgctxt "text:125"
+msgid "Enter: Habla con otros jugadores "
+msgstr "Enter: Talk to other players "
+
+#: Text.bmd:126
+msgctxt "text:126"
+msgid "C: Informacion de su Personaje"
+msgstr "C: Character information"
+
+#: Text.bmd:127
+msgctxt "text:127"
+msgid "I,V : Inventario"
+msgstr "I, V: Inventory"
+
+#: Text.bmd:128
+msgctxt "text:128"
+msgid "P : Ventana de Party "
+msgstr "P: Party window "
+
+#: Text.bmd:129
+msgctxt "text:129"
+msgid "G : Ventana de gremio "
+msgstr "G: Guild window "
+
+#: Text.bmd:130
+msgctxt "text:130"
+msgid "Q : Toma tiempo de vida "
+msgstr "Q: Use a healing potion "
+
+#: Text.bmd:131
+msgctxt "text:131"
+msgid "W: Toma la opción de Mana "
+msgstr "W: Use a mana potion "
+
+#: Text.bmd:132
+msgctxt "text:132"
+msgid "E: Toma antidoto y otros "
+msgstr "E: Use an antidote and others "
+
+#: Text.bmd:133
+msgctxt "text:133"
+msgid "Shift: Character lockup key "
+msgstr "Shift: Hold your position "
+
+#: Text.bmd:134
+msgctxt "text:134"
+msgid "Ctrl + Num: Asocia un numero las habilidades "
+msgstr "Ctrl + number: Assign a skill to a number "
+
+#: Text.bmd:135
+msgctxt "text:135"
+msgid "Num: Selecciona una habilidad asociada "
+msgstr "Number: Select the assigned skill "
+
+#: Text.bmd:136
+msgctxt "text:136"
+msgid "Alt: Muestra el nombre de los elementos en el suelo "
+msgstr "Alt: Show the names of the items on the ground "
+
+#: Text.bmd:137
+msgctxt "text:137"
+msgid "Alt + elementos: Recoge elementos en segundo plano "
+msgstr "Alt + item: Pick up items in the background "
+
+#: Text.bmd:138
+msgctxt "text:138"
+msgid "Ctrl+Click: Ataca a otro jugador"
+msgstr "Ctrl + click: Attack another player"
+
+#: Text.bmd:139
+msgctxt "text:139"
+msgid "PrintScreen: Tira una foto de la pantalla actual "
+msgstr "PrintScreen: Take a screenshot "
+
+#: Text.bmd:140
+msgctxt "text:140"
+msgid "c"
+msgstr "c"
+
+#: Text.bmd:141
+msgctxt "text:141"
+msgid "Tab: Cambia a la ventana de identificación "
+msgstr "Tab: Switch to the name field "
+
+#: Text.bmd:142
+msgctxt "text:142"
+msgid "Boton derecho en el msg: Pega ID del jugador "
+msgstr "Right-click a message: Copy its sender's name "
+
+#: Text.bmd:143
+msgctxt "text:143"
+msgid "Up / Down: Sube y baja el historico "
+msgstr "Up / Down: Browse the chat history "
+
+#: Text.bmd:144
+msgctxt "text:144"
+msgid "PageUP, PageDN: Mover mensajes "
+msgstr "PageUp, PageDown: Scroll messages "
+
+#: Text.bmd:145
+msgctxt "text:145"
+msgid "~ <msg>: Mensaje para los miembros de Party "
+msgstr "~ <msg>: Message to your party members "
+
+#: Text.bmd:146
+msgctxt "text:146"
+msgid "@ <msg>: Mensaje para los miembros del gremio "
+msgstr "@ <msg>: Message to your guild members "
+
+#: Text.bmd:147
+msgctxt "text:147"
+msgid ":>> <msg>: Mensaje fijo del GM del gremio "
+msgstr ":>> <msg>: Fixed guild master notice "
+
+#: Text.bmd:148
+msgctxt "text:148"
+msgid "# <msg>: Escribe mensajes largos "
+msgstr "# <msg>: Write a longer message "
+
+#: Text.bmd:149
+msgctxt "text:149"
+msgid "/ trade (ratón en el jugador): Negociar "
+msgstr "/trade (mouse on a player): Trade "
+
+#: Text.bmd:150
+msgctxt "text:150"
+msgid "/ party (ratón en el jugador): Llamar a Party "
+msgstr "/party (mouse on a player): Invite to party "
+
+#: Text.bmd:151
+msgctxt "text:151"
+msgid "/ guild (ratón en el jugador): Pedir el gremio "
+msgstr "/guild (mouse on a player): Ask to join the guild "
+
+#: Text.bmd:152
+msgctxt "text:152"
+msgid "/ war <nombre del gremio>: Declara Guerra "
+msgstr "/war <guild name>: Declare guild war "
+
+#: Text.bmd:153
+msgctxt "text:153"
+msgid "/ <nombre del elemento>: Muestra información sobre el elemento "
+msgstr "/<item name>: Show information about the item "
+
+#: Text.bmd:154
+msgctxt "text:154"
+msgid "/move <mapa>: Move para mapa selecionado"
+msgstr "/move <map>: Move to the chosen map"
+
+#: Text.bmd:155
+msgctxt "text:155"
+msgid "/filter word1 word2: View Chats with word"
+msgstr "/filter word1 word2: Show only chat with those words"
+
+#: Text.bmd:156
+msgctxt "text:156"
+msgid "Mover cursor hacia abajo-> Ajusta la ventana de chat "
+msgstr "Move the cursor down -> Adjust the chat window "
+
+#: Text.bmd:157
+#, c-format
+msgctxt "text:157"
+msgid "Mover a área seleccionada después de% d segundos "
+msgstr "You will move to the selected area in% d seconds "
+
+#: Text.bmd:158
+#, c-format
+msgctxt "text:158"
+msgid "%s Scroll Teleporte"
+msgstr "%s Town Portal Scroll"
+
+#: Text.bmd:160
+msgctxt "text:160"
+msgid "Informaciones sobre el artículo "
+msgstr "Item information "
+
+#: Text.bmd:161
+msgctxt "text:161"
+msgid "Name, Min Dmg, Max Dmg, Strength, Agility"
+msgstr "Name, Min Dmg, Max Dmg, Strength, Agility"
+
+#: Text.bmd:162
+msgctxt "text:162"
+msgid "Name, Min Dmg, Max Dmg, Wizardry dmg, Strength, Agility"
+msgstr "Name, Min Dmg, Max Dmg, Magic Dmg, Strength, Agility"
+
+#: Text.bmd:163
+msgctxt "text:163"
+msgid "Name, Defense, Defense rate, Strength, Agility"
+msgstr "Name, Defense, Defense rate, Strength, Agility"
+
+#: Text.bmd:164
+msgctxt "text:164"
+msgid "Name, Defense, Strength, Agility"
+msgstr "Name, Defense, Strength, Agility"
+
+#: Text.bmd:165
+msgctxt "text:165"
+msgid "Nombre, Energy "
+msgstr "Name, Energy "
+
+#: Text.bmd:166
+msgctxt "text:166"
+msgid "Fuerza"
+msgstr "Strength"
+
+#: Text.bmd:167
+msgctxt "text:167"
+msgid "Agilidad"
+msgstr "Agility"
+
+#: Text.bmd:168
+msgctxt "text:168"
+msgid "Energia"
+msgstr "Energy"
+
+#: Text.bmd:169
+msgctxt "text:169"
+msgid "Vitalidad"
+msgstr "Vitality"
+
+#: Text.bmd:170
+#, c-format
+msgctxt "text:170"
+msgid "Daño Magico:%d~%d"
+msgstr "Magic damage: %d~%d"
+
+#: Text.bmd:171
+#, c-format
+msgctxt "text:171"
+msgid "Vida: %d"
+msgstr "Life: %d"
+
+#: Text.bmd:172
+#, c-format
+msgctxt "text:172"
+msgid "Aumento da habilidade de defesa: %d"
+msgstr "Defense increase: %d"
+
+#: Text.bmd:173
+#, c-format
+msgctxt "text:173"
+msgid "Aumento da habilidade de ataque: %d"
+msgstr "Attack increase: %d"
+
+#: Text.bmd:174
+#, c-format
+msgctxt "text:174"
+msgid "Range: %d"
+msgstr "Range: %d"
+
+#: Text.bmd:175
+#, c-format
+msgctxt "text:175"
+msgid "Mana: %d"
+msgstr "Mana: %d"
+
+#: Text.bmd:176
+msgctxt "text:176"
+msgid "+Skill"
+msgstr "+Skill"
+
+#: Text.bmd:177
+msgctxt "text:177"
+msgid "+Option"
+msgstr "+Option"
+
+#: Text.bmd:178
+msgctxt "text:178"
+msgid "+Luck"
+msgstr "+Luck"
+
+#: Text.bmd:179
+msgctxt "text:179"
+msgid "Skill especifica para Guerrero"
+msgstr "Knight-only skill"
+
+#: Text.bmd:180
+msgctxt "text:180"
+msgid "Guild"
+msgstr "Guild"
+
+#: Text.bmd:181
+msgctxt "text:181"
+msgid "¿Quieres ser un Guild Master? "
+msgstr "Do you want to be a guild master? "
+
+#: Text.bmd:182
+msgctxt "text:182"
+msgid "nombre "
+msgstr "Name "
+
+#: Text.bmd:183
+msgctxt "text:183"
+msgid "Después de seleccionar un color "
+msgstr "After choosing a color, "
+
+#: Text.bmd:184
+msgctxt "text:184"
+msgid "pinta con el ratón "
+msgstr "paint with the mouse "
+
+#: Text.bmd:185
+msgctxt "text:185"
+msgid "Escriba / guild con el ratón sobre el botón "
+msgstr "Type /guild with the mouse on "
+
+#: Text.bmd:186
+msgctxt "text:186"
+msgid "Guild Master del gremio seleccionado "
+msgstr "the master of the guild "
+
+#: Text.bmd:187
+msgctxt "text:187"
+msgid "para entrar en el gremio. "
+msgstr "you want to join. "
+
+#: Text.bmd:188
+msgctxt "text:188"
+msgid "Remover"
+msgstr "Remove"
+
+#: Text.bmd:189
+msgctxt "text:189"
+msgid "Retirar"
+msgstr "Leave"
+
+#: Text.bmd:190
+msgctxt "text:190"
+msgid "Party"
+msgstr "Party"
+
+#: Text.bmd:191
+msgctxt "text:191"
+msgid "Escriba / party con el ratón sobre el botón "
+msgstr "Type /party with the mouse on "
+
+#: Text.bmd:192
+msgctxt "text:192"
+msgid "el jugador deseado para "
+msgstr "the player you want "
+
+#: Text.bmd:193
+msgctxt "text:193"
+msgid "crear una party con él. "
+msgstr "to form a party with. "
+
+#: Text.bmd:194
+msgctxt "text:194"
+msgid "Usted puede crear y entrar "
+msgstr "You can create or join a "
+
+#: Text.bmd:195
+msgctxt "text:195"
+msgid "en party con cualquier jugador. "
+msgstr "party with any player. "
+
+#: Text.bmd:196
+msgctxt "text:196"
+msgid "Usted puede ganar más EXP con "
+msgstr "You can gain more EXP with "
+
+#: Text.bmd:197
+msgctxt "text:197"
+msgid "los miembros de la party basados ??en los level."
+msgstr "your party, depending on the members' levels."
+
+#: Text.bmd:198
+msgctxt "text:198"
+msgid "Valor"
+msgstr "Cost"
+
+#: Text.bmd:199
+#, c-format
+msgctxt "text:199"
+msgid "Pontos Extras: %d / %d"
+msgstr "Extra points: %d / %d"
+
+#: Text.bmd:200
+#, c-format
+msgctxt "text:200"
+msgid "Level: %d"
+msgstr "Level: %d"
+
+#: Text.bmd:201
+#, c-format
+msgctxt "text:201"
+msgid "Exp : %u/%u"
+msgstr "Exp: %u/%u"
+
+#: Text.bmd:202
+#, c-format
+msgctxt "text:202"
+msgid "Fuerza: %d"
+msgstr "Strength: %d"
+
+#: Text.bmd:203
+#, c-format
+msgctxt "text:203"
+msgid "Daño(Tasa): %d~%d (%d)"
+msgstr "Damage (Rate): %d~%d (%d)"
+
+#: Text.bmd:204
+#, c-format
+msgctxt "text:204"
+msgid "Daño: %d~%d"
+msgstr "Damage: %d~%d"
+
+#: Text.bmd:205
+#, c-format
+msgctxt "text:205"
+msgid "Agilidad: %d"
+msgstr "Agility: %d"
+
+#: Text.bmd:206
+#, c-format
+msgctxt "text:206"
+msgid "Defensa (Tasa):%d (%d +%d)"
+msgstr "Defense (Rate): %d (%d +%d)"
+
+#: Text.bmd:207
+#, c-format
+msgctxt "text:207"
+msgid "Defensa : %d (+%d)"
+msgstr "Defense: %d (+%d)"
+
+#: Text.bmd:208
+#, c-format
+msgctxt "text:208"
+msgid "Defensa (Tasa):%d (%d)"
+msgstr "Defense (Rate): %d (%d)"
+
+#: Text.bmd:209
+#, c-format
+msgctxt "text:209"
+msgid "Defensa : %d"
+msgstr "Defense: %d"
+
+#: Text.bmd:210
+#, c-format
+msgctxt "text:210"
+msgid "Vitalidad: %d"
+msgstr "Vitality: %d"
+
+#: Text.bmd:211
+#, c-format
+msgctxt "text:211"
+msgid "Vida: %d / %d"
+msgstr "Life: %d / %d"
+
+#: Text.bmd:212
+#, c-format
+msgctxt "text:212"
+msgid "Energia: %d"
+msgstr "Energy: %d"
+
+#: Text.bmd:213
+#, c-format
+msgctxt "text:213"
+msgid "Energia: %d / %d"
+msgstr "Mana: %d / %d"
+
+#: Text.bmd:214
+#, c-format
+msgctxt "text:214"
+msgid "Stamina: %d / %d"
+msgstr "AG: %d / %d"
+
+#: Text.bmd:215
+#, c-format
+msgctxt "text:215"
+msgid "Daño Magico: %d~%d (+%d)"
+msgstr "Magic damage: %d~%d (+%d)"
+
+#: Text.bmd:216
+#, c-format
+msgctxt "text:216"
+msgid "Daño Magico: %d~%d"
+msgstr "Magic damage: %d~%d"
+
+#: Text.bmd:217
+#, c-format
+msgctxt "text:217"
+msgid "Pontos: %d"
+msgstr "Points: %d"
+
+#: Text.bmd:218
+msgctxt "text:218"
+msgid "explicación "
+msgstr "Explanation "
+
+#: Text.bmd:219
+msgctxt "text:219"
+msgid "[Zen disponible para cambio por Rena] "
+msgstr "[Zen you can get for your Rena] "
+
+#: Text.bmd:220
+msgctxt "text:220"
+msgid "Cerrar Ventana del gremio (G) "
+msgstr "Close guild window (G) "
+
+#: Text.bmd:221
+msgctxt "text:221"
+msgid "Cerrar Ventana de Party (P) "
+msgstr "Close party window (P) "
+
+#: Text.bmd:222
+msgctxt "text:222"
+msgid "Cerrar Ventana de Información (C)"
+msgstr "Close character window (C)"
+
+#: Text.bmd:223
+msgctxt "text:223"
+msgid "Inventario"
+msgstr "Inventory"
+
+#: Text.bmd:224
+msgctxt "text:224"
+msgid "Zen"
+msgstr "Zen"
+
+#: Text.bmd:225
+msgctxt "text:225"
+msgid "Cerca (I,V)"
+msgstr "Close (I,V)"
+
+#: Text.bmd:226
+msgctxt "text:226"
+msgid "Negociar"
+msgstr "Trade"
+
+#: Text.bmd:227
+msgctxt "text:227"
+msgid "Zen a Negociar"
+msgstr "Zen to trade"
+
+#: Text.bmd:228
+msgctxt "text:228"
+msgid "Confirmar"
+msgstr "OK"
+
+#: Text.bmd:229
+msgctxt "text:229"
+msgid "Cancelar"
+msgstr "Cancel"
+
+#: Text.bmd:230
+msgctxt "text:230"
+msgid "Comerciante"
+msgstr "Merchant"
+
+#: Text.bmd:231
+msgctxt "text:231"
+msgid "Comprar(B)"
+msgstr "Buy (B)"
+
+#: Text.bmd:232
+msgctxt "text:232"
+msgid "Vender(S)"
+msgstr "Sell (S)"
+
+#: Text.bmd:233
+msgctxt "text:233"
+msgid "Consertar(R)"
+msgstr "Repair (R)"
+
+#: Text.bmd:234
+msgctxt "text:234"
+msgid "Baul"
+msgstr "Vault"
+
+#: Text.bmd:235
+msgctxt "text:235"
+msgid "Depositar"
+msgstr "Deposit"
+
+#: Text.bmd:236
+msgctxt "text:236"
+msgid "Retirar"
+msgstr "Withdraw"
+
+#: Text.bmd:237
+msgctxt "text:237"
+msgid "Reparar tudo(A)"
+msgstr "Repair all (A)"
+
+#: Text.bmd:238
+#, c-format
+msgctxt "text:238"
+msgid "Valor do reparo: %s"
+msgstr "Repair cost: %s"
+
+#: Text.bmd:239
+msgctxt "text:239"
+msgid "Reparar todo"
+msgstr "Repair all"
+
+#: Text.bmd:240
+msgctxt "text:240"
+msgid "Abrir"
+msgstr "Open"
+
+#: Text.bmd:241
+msgctxt "text:241"
+msgid "Cerrar"
+msgstr "Closed"
+
+#: Text.bmd:242
+msgctxt "text:242"
+msgid "Bloquear / Abrir Baul"
+msgstr "Lock / unlock vault"
+
+#: Text.bmd:243
+msgctxt "text:243"
+msgid "Registrar Rena"
+msgstr "Register Rena"
+
+#: Text.bmd:244
+msgctxt "text:244"
+msgid "Seleccione un número de la suerte "
+msgstr "Choose a lucky number "
+
+#: Text.bmd:245
+msgctxt "text:245"
+msgid "Numero de Rena que has seleccionado "
+msgstr "Rena you have "
+
+#: Text.bmd:246
+msgctxt "text:246"
+msgid "Numero de Registro da Rena"
+msgstr "Rena registered"
+
+#: Text.bmd:247
+msgctxt "text:247"
+msgid "Numero de Suerte"
+msgstr "Lucky number"
+
+#: Text.bmd:248
+msgctxt "text:248"
+msgid "/Battle"
+msgstr "/Battle"
+
+#: Text.bmd:249
+msgctxt "text:249"
+msgid "/Battle Soccer"
+msgstr "/Battle Soccer"
+
+#: Text.bmd:250
+msgctxt "text:250"
+msgid "Recargar Flechas "
+msgstr "Reload arrows "
+
+#: Text.bmd:251
+msgctxt "text:251"
+msgid "Acabaron las Flechas "
+msgstr "You are out of arrows "
+
+#: Text.bmd:252
+msgctxt "text:252"
+msgid "Almacenamiento se debe cerrar para mover "
+msgstr "Close the vault before moving "
+
+#: Text.bmd:253
+#, c-format
+msgctxt "text:253"
+msgid "Su nivel debe ser mayor que% d para dar movimiento "
+msgstr "You must be above level% d to use move "
+
+#: Text.bmd:254
+msgctxt "text:254"
+msgid "/guild"
+msgstr "/guild"
+
+#: Text.bmd:255
+msgctxt "text:255"
+msgid "Usted ya esta en una guild"
+msgstr "You are already in a guild"
+
+#: Text.bmd:256
+msgctxt "text:256"
+msgid "/party"
+msgstr "/party"
+
+#: Text.bmd:257
+msgctxt "text:257"
+msgid "Usted ya esta en una Party"
+msgstr "You are already in a party"
+
+#: Text.bmd:258
+msgctxt "text:258"
+msgid "/exchange"
+msgstr "/exchange"
+
+#: Text.bmd:259
+msgctxt "text:259"
+msgid "/trade"
+msgstr "/trade"
+
+#: Text.bmd:260
+msgctxt "text:260"
+msgid "/move"
+msgstr "/move"
+
+#: Text.bmd:261
+msgctxt "text:261"
+msgid "Usted no puede ir a Atlans montado en un Unicorn"
+msgstr "You cannot go to Atlans on a Unilia"
+
+#: Text.bmd:262
+msgctxt "text:262"
+msgid "Usted puede entrar en Atlans en Party "
+msgstr "You can enter Atlans in a party "
+
+#: Text.bmd:264
+msgctxt "text:264"
+msgid "/whisper off"
+msgstr "/whisper off"
+
+#: Text.bmd:265
+msgctxt "text:265"
+msgid "/whisper on"
+msgstr "/whisper on"
+
+#: Text.bmd:266
+msgctxt "text:266"
+msgid "Tasa de almacenamiento"
+msgstr "Vault fee"
+
+#: Text.bmd:267
+msgctxt "text:267"
+msgid "Funcion mudo esta off "
+msgstr "Whispers are off "
+
+#: Text.bmd:268
+msgctxt "text:268"
+msgid "Funcion mudo esta on"
+msgstr "Whispers are on"
+
+#: Text.bmd:269
+msgctxt "text:269"
+msgid "Usted no puede jugar joyas, alas, elementos por encima de +5 y artículos valiosos en el chao "
+msgstr "You cannot drop jewels, wings, items above +5 or other valuables "
+
+#: Text.bmd:270
+msgctxt "text:270"
+msgid "¡Hola "
+msgstr "Hello "
+
+#: Text.bmd:271
+msgctxt "text:271"
+msgid "¡Hola "
+msgstr "hello "
+
+#: Text.bmd:272
+msgctxt "text:272"
+msgid "Bienvenido"
+msgstr "Welcome"
+
+#: Text.bmd:273
+msgctxt "text:273"
+msgid "Bienvenido"
+msgstr "welcome"
+
+#: Text.bmd:274
+msgctxt "text:274"
+msgid "Gracias"
+msgstr "Thank"
+
+#: Text.bmd:275
+msgctxt "text:275"
+msgid "Gracias"
+msgstr "thank"
+
+#: Text.bmd:276
+msgctxt "text:276"
+msgid "Gracias"
+msgstr "Thx"
+
+#: Text.bmd:277
+msgctxt "text:277"
+msgid "Gracias"
+msgstr "thx"
+
+#: Text.bmd:278
+msgctxt "text:278"
+msgid "disfrutar del juego "
+msgstr "Enjoy the game "
+
+#: Text.bmd:279
+msgctxt "text:279"
+msgid "T"
+msgstr "See you"
+
+#: Text.bmd:280
+msgctxt "text:280"
+msgid "Adios"
+msgstr "Bye"
+
+#: Text.bmd:281
+msgctxt "text:281"
+msgid "bueno "
+msgstr "Good "
+
+#: Text.bmd:282
+msgctxt "text:282"
+msgid "bueno "
+msgstr "good "
+
+#: Text.bmd:283
+msgctxt "text:283"
+msgid "Wow"
+msgstr "Wow"
+
+#: Text.bmd:284
+msgctxt "text:284"
+msgid "Wow"
+msgstr "Wow"
+
+#: Text.bmd:285
+msgctxt "text:285"
+msgid "Nice"
+msgstr "Nice"
+
+#: Text.bmd:286
+msgctxt "text:286"
+msgid "Nice"
+msgstr "Nice"
+
+#: Text.bmd:287
+msgctxt "text:287"
+msgid "Here"
+msgstr "Here"
+
+#: Text.bmd:288
+msgctxt "text:288"
+msgid "Here"
+msgstr "Here"
+
+#: Text.bmd:289
+msgctxt "text:289"
+msgid "Come"
+msgstr "Come"
+
+#: Text.bmd:290
+msgctxt "text:290"
+msgid "Come"
+msgstr "Come"
+
+#: Text.bmd:291
+msgctxt "text:291"
+msgid "come on"
+msgstr "come on"
+
+#: Text.bmd:292
+msgctxt "text:292"
+msgid "There"
+msgstr "There"
+
+#: Text.bmd:293
+msgctxt "text:293"
+msgid "There"
+msgstr "There"
+
+#: Text.bmd:294
+msgctxt "text:294"
+msgid "That"
+msgstr "That"
+
+#: Text.bmd:295
+msgctxt "text:295"
+msgid "That"
+msgstr "That"
+
+#: Text.bmd:296
+msgctxt "text:296"
+msgid "Not"
+msgstr "Not"
+
+#: Text.bmd:297
+msgctxt "text:297"
+msgid "Not"
+msgstr "Not"
+
+#: Text.bmd:298
+msgctxt "text:298"
+msgid "Never"
+msgstr "Never"
+
+#: Text.bmd:299
+msgctxt "text:299"
+msgid "Never"
+msgstr "Never"
+
+#: Text.bmd:300
+msgctxt "text:300"
+msgid "Don't"
+msgstr "Don't"
+
+#: Text.bmd:301
+msgctxt "text:301"
+msgid "Don't"
+msgstr "Don't"
+
+#: Text.bmd:302
+msgctxt "text:302"
+msgid "don't"
+msgstr "don't"
+
+#: Text.bmd:303
+msgctxt "text:303"
+msgid "Sorry"
+msgstr "Sorry"
+
+#: Text.bmd:304
+msgctxt "text:304"
+msgid "Sorry"
+msgstr "Sorry"
+
+#: Text.bmd:305
+msgctxt "text:305"
+msgid "Sorry"
+msgstr "Sorry"
+
+#: Text.bmd:306
+msgctxt "text:306"
+msgid "Sad"
+msgstr "Sad"
+
+#: Text.bmd:307
+msgctxt "text:307"
+msgid "Sad"
+msgstr "Sad"
+
+#: Text.bmd:308
+msgctxt "text:308"
+msgid "Cry"
+msgstr "Cry"
+
+#: Text.bmd:309
+msgctxt "text:309"
+msgid "Cry"
+msgstr "Cry"
+
+#: Text.bmd:310
+msgctxt "text:310"
+msgid "Huh"
+msgstr "Huh"
+
+#: Text.bmd:311
+msgctxt "text:311"
+msgid "Pooh"
+msgstr "Pooh"
+
+#: Text.bmd:312
+msgctxt "text:312"
+msgid "Haha"
+msgstr "Haha"
+
+#: Text.bmd:313
+msgctxt "text:313"
+msgid "Hehe"
+msgstr "Hehe"
+
+#: Text.bmd:314
+msgctxt "text:314"
+msgid "Hoho"
+msgstr "Hoho"
+
+#: Text.bmd:315
+msgctxt "text:315"
+msgid "Hoho"
+msgstr "Hoho"
+
+#: Text.bmd:316
+msgctxt "text:316"
+msgid "Hihi"
+msgstr "Hihi"
+
+#: Text.bmd:317
+msgctxt "text:317"
+msgid "Great"
+msgstr "Great"
+
+#: Text.bmd:318
+msgctxt "text:318"
+msgid "Great"
+msgstr "Great"
+
+#: Text.bmd:319
+msgctxt "text:319"
+msgid "Oh Yeah"
+msgstr "Oh Yeah"
+
+#: Text.bmd:320
+msgctxt "text:320"
+msgid "Oh yeah"
+msgstr "Oh yeah"
+
+#: Text.bmd:321
+msgctxt "text:321"
+msgid "beat it"
+msgstr "beat it"
+
+#: Text.bmd:322
+msgctxt "text:322"
+msgid "Win"
+msgstr "Win"
+
+#: Text.bmd:323
+msgctxt "text:323"
+msgid "Win"
+msgstr "Win"
+
+#: Text.bmd:324
+msgctxt "text:324"
+msgid "Victory"
+msgstr "Victory"
+
+#: Text.bmd:325
+msgctxt "text:325"
+msgid "Victory"
+msgstr "Victory"
+
+#: Text.bmd:326
+msgctxt "text:326"
+msgid "Sleep"
+msgstr "Sleep"
+
+#: Text.bmd:327
+msgctxt "text:327"
+msgid "Sleep"
+msgstr "Sleep"
+
+#: Text.bmd:328
+msgctxt "text:328"
+msgid "Tired"
+msgstr "Tired"
+
+#: Text.bmd:329
+msgctxt "text:329"
+msgid "Tired"
+msgstr "Tired"
+
+#: Text.bmd:330
+msgctxt "text:330"
+msgid "Cold"
+msgstr "Cold"
+
+#: Text.bmd:331
+msgctxt "text:331"
+msgid "Cold"
+msgstr "Cold"
+
+#: Text.bmd:332
+msgctxt "text:332"
+msgid "hurt"
+msgstr "hurt"
+
+#: Text.bmd:333
+msgctxt "text:333"
+msgid "hurt"
+msgstr "hurt"
+
+#: Text.bmd:334
+msgctxt "text:334"
+msgid "hurt"
+msgstr "hurt"
+
+#: Text.bmd:335
+msgctxt "text:335"
+msgid "Again"
+msgstr "Again"
+
+#: Text.bmd:336
+msgctxt "text:336"
+msgid "Again"
+msgstr "Again"
+
+#: Text.bmd:337
+msgctxt "text:337"
+msgid "OK"
+msgstr "OK"
+
+#: Text.bmd:338
+msgctxt "text:338"
+msgid "Great"
+msgstr "Great"
+
+#: Text.bmd:339
+msgctxt "text:339"
+msgid "Respect"
+msgstr "Respect"
+
+#: Text.bmd:340
+msgctxt "text:340"
+msgid "Respect"
+msgstr "Respect"
+
+#: Text.bmd:341
+msgctxt "text:341"
+msgid "Defeated"
+msgstr "Defeated"
+
+#: Text.bmd:342
+msgctxt "text:342"
+msgid "Sir"
+msgstr "Sir"
+
+#: Text.bmd:343
+msgctxt "text:343"
+msgid "Sir"
+msgstr "Sir"
+
+#: Text.bmd:344
+msgctxt "text:344"
+msgid "Rush"
+msgstr "Rush"
+
+#: Text.bmd:345
+msgctxt "text:345"
+msgid "Rush"
+msgstr "Rush"
+
+#: Text.bmd:346
+msgctxt "text:346"
+msgid "Go go"
+msgstr "Go go"
+
+#: Text.bmd:347
+msgctxt "text:347"
+msgid "Go go"
+msgstr "Go go"
+
+#: Text.bmd:348
+msgctxt "text:348"
+msgid "Looking around"
+msgstr "Looking around"
+
+#: Text.bmd:350
+#, c-format
+msgctxt "text:350"
+msgid "Sólo los jugadores sobre el nivel% d pueden entrar. "
+msgstr "Only players above level% d can enter. "
+
+#: Text.bmd:351
+#, c-format
+msgctxt "text:351"
+msgid "Flechas: %d (%d)"
+msgstr "Arrows: %d (%d)"
+
+#: Text.bmd:352
+#, c-format
+msgctxt "text:352"
+msgid "Bolts: %d (%d)"
+msgstr "Bolts: %d (%d)"
+
+#: Text.bmd:353
+msgctxt "text:353"
+msgid "Ángel Guardián "
+msgstr "Guardian Angel "
+
+#: Text.bmd:354
+msgctxt "text:354"
+msgid "Diadinho"
+msgstr "Dinorant"
+
+#: Text.bmd:355
+msgctxt "text:355"
+msgid "Unicorn"
+msgstr "Unilia"
+
+#: Text.bmd:356
+msgctxt "text:356"
+msgid "Vida del Mostro Invocado "
+msgstr "Summoned monster's life "
+
+#: Text.bmd:357
+#, c-format
+msgctxt "text:357"
+msgid "Exp : %d/%d"
+msgstr "Exp: %d/%d"
+
+#: Text.bmd:358
+#, c-format
+msgctxt "text:358"
+msgid "Vida: %d/%d"
+msgstr "Life: %d/%d"
+
+#: Text.bmd:359
+#, c-format
+msgctxt "text:359"
+msgid "Energia: %d/%d"
+msgstr "Mana: %d/%d"
+
+#: Text.bmd:360
+#, c-format
+msgctxt "text:360"
+msgid "Stamina usada: %d"
+msgstr "AG used: %d"
+
+#: Text.bmd:361
+msgctxt "text:361"
+msgid "Party(P)"
+msgstr "Party (P)"
+
+#: Text.bmd:362
+msgctxt "text:362"
+msgid "Character(C)"
+msgstr "Character (C)"
+
+#: Text.bmd:363
+msgctxt "text:363"
+msgid "Inventario(I,V)"
+msgstr "Inventory (I,V)"
+
+#: Text.bmd:364
+msgctxt "text:364"
+msgid "Guild(G)"
+msgstr "Guild (G)"
+
+#: Text.bmd:365
+msgctxt "text:365"
+msgid "Noticia! Por favor comprobar "
+msgstr "Attention! Please check "
+
+#: Text.bmd:366
+msgctxt "text:366"
+msgid "el nivel de los ítems y del "
+msgstr "the level of the items and "
+
+#: Text.bmd:367
+msgctxt "text:367"
+msgid "jugador antes de negociar. "
+msgstr "of the player before trading. "
+
+#: Text.bmd:368
+msgctxt "text:368"
+msgid "Level"
+msgstr "Level"
+
+#: Text.bmd:369
+#, c-format
+msgctxt "text:369"
+msgid "Sobre %d"
+msgstr "About %d"
+
+#: Text.bmd:370
+msgctxt "text:370"
+msgid "Cuidado!"
+msgstr "Careful!"
+
+#: Text.bmd:371
+msgctxt "text:371"
+msgid "Los niveles y las opciones de "
+msgstr "The level or options of some "
+
+#: Text.bmd:372
+msgctxt "text:372"
+msgid "los elementos se han cambiado en el comercio. "
+msgstr "items changed during this trade. "
+
+#: Text.bmd:373
+msgctxt "text:373"
+msgid "Por favor, compruebe si el elemento "
+msgstr "Please make sure that the item "
+
+#: Text.bmd:374
+msgctxt "text:374"
+msgid "y realmente lo que quieres comprar. "
+msgstr "is really the one you want. "
+
+#: Text.bmd:375
+msgctxt "text:375"
+msgid "Su inventario está lleno !"
+msgstr "Your inventory is full!"
+
+#: Text.bmd:376
+msgctxt "text:376"
+msgid "¿Desea utilizar la fruta? "
+msgstr "Do you want to use the fruit? "
+
+#: Text.bmd:377
+#, c-format
+msgctxt "text:377"
+msgid "(% s)% d puntos de stats se generaron "
+msgstr "(% s)% d stat points were created "
+
+#: Text.bmd:378
+msgctxt "text:378"
+msgid "No se ha generado ningún punto de stats "
+msgstr "No stat points were created "
+
+#: Text.bmd:379
+#, c-format
+msgctxt "text:379"
+msgid "(% s)% d puntos de stats se han disminuido "
+msgstr "(% s)% d stat points were removed "
+
+#: Text.bmd:380
+#, c-format
+msgctxt "text:380"
+msgid "Usted sale de Mu Baires 3 en% d segundos. "
+msgstr "You will leave Mu Baires 3 in% d seconds. "
+
+#: Text.bmd:381
+msgctxt "text:381"
+msgid "Mu Baires 3 server"
+msgstr "Mu Baires 3 server"
+
+#: Text.bmd:382
+msgctxt "text:382"
+msgid "Selecionar Servidor"
+msgstr "Select server"
+
+#: Text.bmd:383
+msgctxt "text:383"
+msgid "Selecionar otro personaje"
+msgstr "Switch character"
+
+#: Text.bmd:384
+msgctxt "text:384"
+msgid "Cancelar"
+msgstr "Cancel"
+
+#: Text.bmd:385
+msgctxt "text:385"
+msgid "Opciones"
+msgstr "Options"
+
+#: Text.bmd:386
+msgctxt "text:386"
+msgid "Ataque automatico"
+msgstr "Auto attack"
+
+#: Text.bmd:387
+msgctxt "text:387"
+msgid "Alerta de Mensage Privado"
+msgstr "Whisper alert"
+
+#: Text.bmd:388
+msgctxt "text:388"
+msgid "Salir"
+msgstr "Exit"
+
+#: Text.bmd:389
+msgctxt "text:389"
+msgid "Volumen"
+msgstr "Volume"
+
+#: Text.bmd:390
+msgctxt "text:390"
+msgid "Digite mas de 4 caracteres"
+msgstr "Enter at least 4 characters"
+
+#: Text.bmd:391
+msgctxt "text:391"
+msgid "No use simbolos"
+msgstr "Do not use symbols"
+
+#: Text.bmd:392
+msgctxt "text:392"
+msgid "Se incluyeron palabras "
+msgstr "It has forbidden "
+
+#: Text.bmd:393
+msgctxt "text:393"
+msgid "Restringido intente de nuevo ."
+msgstr "words. Please try again."
+
+#: Text.bmd:394
+msgctxt "text:394"
+msgid "Nombre de Personaje Invalido o "
+msgstr "The character name is not valid "
+
+#: Text.bmd:395
+msgctxt "text:395"
+msgid "en uso, vuelva a intentarlo. "
+msgstr "or is in use. Please try again. "
+
+#: Text.bmd:396
+msgctxt "text:396"
+msgid "No puedo crear otro Char límite de 5 "
+msgstr "You cannot create more than 5 characters "
+
+#: Text.bmd:397
+msgctxt "text:397"
+msgid "Para quitar el personaje deje el campo ID "
+msgstr "To delete the character, leave the ID "
+
+#: Text.bmd:398
+msgctxt "text:398"
+msgid "en blanco y haga clic en Aceptar "
+msgstr "field blank and click OK "
+
+#: Text.bmd:399
+msgctxt "text:399"
+msgid "Usted puede quitar Personaje con "
+msgstr "You can delete characters "
+
+#: Text.bmd:400
+msgctxt "text:400"
+msgid "por encima de 40 "
+msgstr "above level 40 "
+
+#: Text.bmd:401
+msgctxt "text:401"
+msgid "ID Invalido, deixei em braco e clique em OK"
+msgstr "Wrong ID. Leave it blank and click OK"
+
+#: Text.bmd:402
+msgctxt "text:402"
+msgid "Voce foi desconectado do Servidor"
+msgstr "You were disconnected from the server"
+
+#: Text.bmd:403
+msgctxt "text:403"
+msgid "Entre com sua Conta"
+msgstr "Enter your account"
+
+#: Text.bmd:404
+msgctxt "text:404"
+msgid "Entre com sua Senha"
+msgstr "Enter your password"
+
+#: Text.bmd:405
+msgctxt "text:405"
+msgid "Versao incompativel por favor"
+msgstr "Your version is out of date. Please"
+
+#: Text.bmd:406
+msgctxt "text:406"
+msgid "acesse: www.mulords.com.br"
+msgstr "visit www.mulords.com.br"
+
+#: Text.bmd:407
+msgctxt "text:407"
+msgid "Senha invalida tente novamente"
+msgstr "Wrong password. Please try again"
+
+#: Text.bmd:408
+msgctxt "text:408"
+msgid "Erro de conexao"
+msgstr "Connection error"
+
+#: Text.bmd:409
+msgctxt "text:409"
+msgid "Conexao fechada apos 3 tentativas falhas."
+msgstr "Connection closed after 3 failed attempts."
+
+#: Text.bmd:410
+msgctxt "text:410"
+msgid "Sua assinatura acabou"
+msgstr "Your subscription has ended"
+
+#: Text.bmd:411
+msgctxt "text:411"
+msgid "Sua assinatura acabou"
+msgstr "Your subscription has ended"
+
+#: Text.bmd:412
+msgctxt "text:412"
+msgid "A assinatura deste IP acabou"
+msgstr "This IP's subscription has ended"
+
+#: Text.bmd:413
+msgctxt "text:413"
+msgid "A assinatura deste IP acabou"
+msgstr "This IP's subscription has ended"
+
+#: Text.bmd:414
+msgctxt "text:414"
+msgid "Sua conta e invalida"
+msgstr "Your account is not valid"
+
+#: Text.bmd:415
+msgctxt "text:415"
+msgid "Sua conta ja esta conectada"
+msgstr "Your account is already connected"
+
+#: Text.bmd:416
+msgctxt "text:416"
+msgid "Servidor esta cheio - MuLords Power ^^"
+msgstr "The server is full - MuLords Power"
+
+#: Text.bmd:417
+msgctxt "text:417"
+msgid "Essa conta foi bloqueada pelo ADM"
+msgstr "This account was blocked by the admin"
+
+#: Text.bmd:418
+#, c-format
+msgctxt "text:418"
+msgid "%s"
+msgstr "%s"
+
+#: Text.bmd:419
+msgctxt "text:419"
+msgid "quer negociar com voce"
+msgstr "wants to trade with you"
+
+#: Text.bmd:420
+msgctxt "text:420"
+msgid "Digite o valor em Zen que voce quer negociar"
+msgstr "Enter the amount of Zen to deposit"
+
+#: Text.bmd:421
+msgctxt "text:421"
+msgid "Digite o valor em Zen que voce quer retirar"
+msgstr "Enter the amount of Zen to withdraw"
+
+#: Text.bmd:422
+msgctxt "text:422"
+msgid "Digite o valor em Zen que voce quer negociar"
+msgstr "Enter the amount of Zen you want to trade"
+
+#: Text.bmd:423
+msgctxt "text:423"
+msgid "Voce esta sem Zen seu pobre"
+msgstr "You do not have enough Zen"
+
+#: Text.bmd:424
+msgctxt "text:424"
+msgid "Voce so pode negociar 50 milhoes de Zen por Trade"
+msgstr "You can trade up to 50 million Zen at a time"
+
+#: Text.bmd:425
+msgctxt "text:425"
+msgid "Alguem esta te convidando para uma Party"
+msgstr "is inviting you to a party"
+
+#: Text.bmd:426
+msgctxt "text:426"
+msgid "Por favor desenhe o emblema de sua Guild"
+msgstr "Please draw your guild's emblem"
+
+#: Text.bmd:427
+msgctxt "text:427"
+msgid "Se voce quer sair da Guild deixe"
+msgstr "If you want to leave the guild,"
+
+#: Text.bmd:428
+msgctxt "text:428"
+msgid "o campo ID em braco em clique em OK"
+msgstr "leave the ID blank and click OK"
+
+#: Text.bmd:429
+msgctxt "text:429"
+msgid "Voce foi convidado a entrar na guild"
+msgstr "wants to join your guild"
+
+#: Text.bmd:430
+#, c-format
+msgctxt "text:430"
+msgid "%s esta o desafiando para"
+msgstr "%s is challenging you"
+
+#: Text.bmd:431
+msgctxt "text:431"
+msgid "uma Guerra de Guilds."
+msgstr "to a guild war."
+
+#: Text.bmd:432
+msgctxt "text:432"
+msgid "Voce foi desafiado para uma partida de Futebol"
+msgstr "You were challenged to a soccer match"
+
+#: Text.bmd:433
+msgctxt "text:433"
+msgid "Nenhuma alteracao"
+msgstr "No changes"
+
+#: Text.bmd:434
+msgctxt "text:434"
+msgid "Este char esta bloqueado pelo ADM"
+msgstr "This character is blocked by the admin"
+
+#: Text.bmd:435
+msgctxt "text:435"
+msgid "Somente jogadores acima de 15 anos podem jogar neste servidor"
+msgstr "Only players over 15 can play on this server"
+
+#: Text.bmd:436
+msgctxt "text:436"
+msgid "Esta conta foi bloqueada pelo ADM"
+msgstr "This account was blocked by the admin"
+
+#: Text.bmd:437
+msgctxt "text:437"
+msgid "Visite o site: www.mulords.com.br"
+msgstr "Visit www.mulords.com.br"
+
+#: Text.bmd:438
+msgctxt "text:438"
+msgid "Voce so pode remover seu char apos sair de sua Guild"
+msgstr "You must leave your guild before deleting your character"
+
+#: Text.bmd:439
+msgctxt "text:439"
+msgid "Este Char foi bloqueado pelo ADM"
+msgstr "This character was blocked by the admin"
+
+#: Text.bmd:440
+msgctxt "text:440"
+msgid "Senha incorreta tente novamente."
+msgstr "Wrong password. Please try again."
+
+#: Text.bmd:441
+msgctxt "text:441"
+msgid "Seu inventario ja estava trancado antes"
+msgstr "Your vault was already locked"
+
+#: Text.bmd:442
+msgctxt "text:442"
+msgid "nao e permitido usar os mesmo 4"
+msgstr "You cannot use the same 4 digits"
+
+#: Text.bmd:443
+msgctxt "text:443"
+msgid "numeros da tranca anterior."
+msgstr "To manage the vault lock,"
+
+#: Text.bmd:444
+msgctxt "text:444"
+msgid "Entre com sua ID pessoal."
+msgstr "enter your personal ID."
+
+#: Text.bmd:445
+msgctxt "text:445"
+msgid "Senha incorreta."
+msgstr "Wrong password."
+
+#: Text.bmd:446
+msgctxt "text:446"
+msgid "Mais nenhum stats sera aumentado em seu level"
+msgstr "You get no more stat points at your level"
+
+#: Text.bmd:447
+msgctxt "text:447"
+msgid "Aceita o acordo acima"
+msgstr "I accept the terms above"
+
+#: Text.bmd:448
+msgctxt "text:448"
+msgid "Voce quer passar sua conta para o servidor dividido?"
+msgstr "Do you want to move your account to the divided server?"
+
+#: Text.bmd:449
+msgctxt "text:449"
+msgid "Destrua ou deixe sua Guild"
+msgstr "Disband or leave your guild"
+
+#: Text.bmd:450
+msgctxt "text:450"
+msgid "Conta:"
+msgstr "Account:"
+
+#: Text.bmd:451
+msgctxt "text:451"
+msgid "Senha:"
+msgstr "Password:"
+
+#: Text.bmd:452
+msgctxt "text:452"
+msgid "Entrar"
+msgstr "Log in"
+
+#: Text.bmd:453
+msgctxt "text:453"
+msgid "Sair"
+msgstr "Exit"
+
+#: Text.bmd:454
+msgctxt "text:454"
+msgid "Mu Baires 3 Copyright 2006 "
+msgstr "Mu Baires 3 Copyright 2006 "
+
+#: Text.bmd:455
+msgctxt "text:455"
+msgid "Todos los derechos reservados"
+msgstr "All rights reserved"
+
+#: Text.bmd:456
+#, c-format
+msgctxt "text:456"
+msgid "Version %s"
+msgstr "Version %s"
+
+#: Text.bmd:457
+msgctxt "text:457"
+msgid "Operación "
+msgstr "Operation "
+
+#: Text.bmd:458
+msgctxt "text:458"
+msgid "Mu Baires 3"
+msgstr "Mu Baires 3"
+
+#: Text.bmd:459
+#, c-format
+msgctxt "text:459"
+msgid "%s: Foto Tirada"
+msgstr "%s: Screenshot saved"
+
+#: Text.bmd:460
+#, c-format
+msgctxt "text:460"
+msgid "[%s-%d(Non-PvP) Server]"
+msgstr "[%s-%d (Non-PvP) Server]"
+
+#: Text.bmd:461
+#, c-format
+msgctxt "text:461"
+msgid "[%s-%d Server]"
+msgstr "[%s-%d Server]"
+
+#: Text.bmd:462
+msgctxt "text:462"
+msgid "1) Después de pasar su cuenta al servidor dividido,"
+msgstr "1) Once you move your account to the divided"
+
+#: Text.bmd:463
+msgctxt "text:463"
+msgid "no puede volver a su cuenta al servidor antiguo."
+msgstr "server, you cannot take it back to the old one."
+
+#: Text.bmd:464
+msgctxt "text:464"
+msgid "2) Después de pasar su cuenta al servidor dividido, "
+msgstr "2) Once you move your account, "
+
+#: Text.bmd:465
+msgctxt "text:465"
+msgid "todos los personajes y elementos de su cuenta"
+msgstr "all its characters and items"
+
+#: Text.bmd:466
+msgctxt "text:466"
+msgid "se pasan al servidor dividido "
+msgstr "are moved to the divided server "
+
+#: Text.bmd:467
+msgctxt "text:467"
+msgid "cuando inicie sesión en el servidor dividido."
+msgstr "when you log in there."
+
+#: Text.bmd:468
+msgctxt "text:468"
+msgid "3) Después de pasar su cuenta al servidor dividido,"
+msgstr "3) Once you move your account to the divided"
+
+#: Text.bmd:469
+msgctxt "text:469"
+msgid "el juego se cerrar automáticamente."
+msgstr "server, the game closes automatically."
+
+#: Text.bmd:470
+msgctxt "text:470"
+msgid "Conectando al servidor"
+msgstr "Connecting to the server"
+
+#: Text.bmd:471
+msgctxt "text:471"
+msgid "Aguarde por favor..."
+msgstr "Please wait..."
+
+#: Text.bmd:472
+msgctxt "text:472"
+msgid "Verificando su cuenta"
+msgstr "Checking your account"
+
+#: Text.bmd:473
+msgctxt "text:473"
+msgid "Por favor aguarde ..."
+msgstr "Please wait..."
+
+#: Text.bmd:474
+msgctxt "text:474"
+msgid "Usted no puede usar sus artículos mientras usa el Baul o el Trade "
+msgstr "You cannot use items while the vault or a trade is open "
+
+#: Text.bmd:475
+#, c-format
+msgctxt "text:475"
+msgid "Usted ha invitado% s para negociar."
+msgstr "You asked % s to trade."
+
+#: Text.bmd:476
+#, c-format
+msgctxt "text:476"
+msgid "Usted ha invitado% s para entrar en la party."
+msgstr "You invited % s to join your party."
+
+#: Text.bmd:477
+#, c-format
+msgctxt "text:477"
+msgid "Usted invitó% s para entrar en su gremio."
+msgstr "You asked to join % s's guild."
+
+#: Text.bmd:478
+msgctxt "text:478"
+msgid "Usted debe estar por encima del nivel 6 para negociar"
+msgstr "You must be above level 6 to trade"
+
+#: Text.bmd:479
+msgctxt "text:479"
+msgid "No puedes mandar nuevos msj en este momento. "
+msgstr "You cannot send whispers right now. "
+
+#: Text.bmd:480
+msgctxt "text:480"
+msgid "Atada !!! "
+msgstr "It is a draw! "
+
+#: Text.bmd:481
+msgctxt "text:481"
+msgid "Usted esta conectado a Mu Baires 3"
+msgstr "You are connected to Mu Baires 3"
+
+#: Text.bmd:482
+msgctxt "text:482"
+msgid "No hay nuevos mensajes "
+msgstr "No new messages "
+
+#: Text.bmd:483
+#, c-format
+msgctxt "text:483"
+msgid "[Noticia para los miembros del gremio]  %s"
+msgstr "[Guild notice]  %s"
+
+#: Text.bmd:484
+msgctxt "text:484"
+msgid " Bienvenido"
+msgstr " Welcome"
+
+#: Text.bmd:485
+msgctxt "text:485"
+msgid "De"
+msgstr "'s"
+
+#: Text.bmd:486
+#, c-format
+msgctxt "text:486"
+msgid "% d puntos de Exp ganados"
+msgstr "% d Exp gained"
+
+#: Text.bmd:487
+msgctxt "text:487"
+msgid "Héroe "
+msgstr "Hero "
+
+#: Text.bmd:488
+msgctxt "text:488"
+msgid "Ciudadano "
+msgstr "Commoner "
+
+#: Text.bmd:489
+msgctxt "text:489"
+msgid "Asesino Cuidado"
+msgstr "Murderer Warning"
+
+#: Text.bmd:491
+msgctxt "text:491"
+msgid "Asesino"
+msgstr "Murderer"
+
+#: Text.bmd:492
+msgctxt "text:492"
+msgid "Su negociación fue cancelada"
+msgstr "Your trade was canceled"
+
+#: Text.bmd:493
+msgctxt "text:493"
+msgid "Usted no puede negociar ahora"
+msgstr "You cannot trade right now"
+
+#: Text.bmd:494
+msgctxt "text:494"
+msgid "Su negociación fue cancelada"
+msgstr "Your trade was canceled"
+
+#: Text.bmd:495
+msgctxt "text:495"
+msgid "Su negociación fue cancelada, su inventario esta lleno"
+msgstr "Trade canceled: your inventory is full"
+
+#: Text.bmd:496
+msgctxt "text:496"
+msgid "Su pedido de negociación fue cancelado"
+msgstr "Your trade request was canceled"
+
+#: Text.bmd:497
+msgctxt "text:497"
+msgid "Error al crear la party"
+msgstr "The party could not be created"
+
+#: Text.bmd:498
+msgctxt "text:498"
+msgid "Su solicitud se negó"
+msgstr "Your request was refused"
+
+#: Text.bmd:499
+msgctxt "text:499"
+msgid "La Party esta llena Max 5 jugadores"
+msgstr "The party is full (5 players at most)"
+
+#: Text.bmd:500
+msgctxt "text:500"
+msgid "El usuario salió del juego"
+msgstr "The player left the game"
+
+#: Text.bmd:501
+msgctxt "text:501"
+msgid "El usuario ya está en otra party"
+msgstr "The player is already in another party"
+
+#: Text.bmd:502
+msgctxt "text:502"
+msgid "Usted salió de la party"
+msgstr "You left the party"
+
+#: Text.bmd:503
+msgctxt "text:503"
+msgid "El maestro del gremio rechazó su solicitud de ingreso en el gremio"
+msgstr "The guild master refused your request to join the guild"
+
+#: Text.bmd:504
+msgctxt "text:504"
+msgid "Usted está en un gremio"
+msgstr "You joined the guild"
+
+#: Text.bmd:505
+msgctxt "text:505"
+msgid "El gremio esta lleno."
+msgstr "The guild is full."
+
+#: Text.bmd:506
+msgctxt "text:506"
+msgid "El usuario salió del juego"
+msgstr "The player left the game"
+
+#: Text.bmd:507
+msgctxt "text:507"
+msgid "Esse usuario nao e o Mestre da Guild."
+msgstr "That player is not a guild master."
+
+#: Text.bmd:508
+msgctxt "text:508"
+msgid "Voce nao pode ser membro de mais de uma Guild ao mesmo tempo."
+msgstr "You cannot be in more than one guild at a time."
+
+#: Text.bmd:509
+msgctxt "text:509"
+msgid "O Mestre da Guild esta muito ocupado para responder seu pedido."
+msgstr "The guild master is too busy to answer your request."
+
+#: Text.bmd:510
+msgctxt "text:510"
+msgid "Somente Chars acima do level 6 podem entrar em Guilds"
+msgstr "Only characters above level 6 can join guilds"
+
+#: Text.bmd:511
+msgctxt "text:511"
+msgid "Seu ID pessoal esta incorreto"
+msgstr "Your personal ID is wrong"
+
+#: Text.bmd:512
+msgctxt "text:512"
+msgid "Voce saiu da Guild."
+msgstr "You left the guild."
+
+#: Text.bmd:513
+msgctxt "text:513"
+msgid "Somente o Mestre da Guild pode licenciar a Guild"
+msgstr "Only the guild master can disband the guild"
+
+#: Text.bmd:514
+msgctxt "text:514"
+msgid "Voce falhou com sua Guild"
+msgstr "The guild action failed"
+
+#: Text.bmd:515
+msgctxt "text:515"
+msgid "A Guild foi destruida."
+msgstr "The guild was disbanded."
+
+#: Text.bmd:516
+msgctxt "text:516"
+msgid "O Nome da Guild ja existe"
+msgstr "That guild name already exists"
+
+#: Text.bmd:517
+msgctxt "text:517"
+msgid "O Nome da Guild deve ter pelo menos 4 caracteres"
+msgstr "The guild name must have at least 4 characters"
+
+#: Text.bmd:518
+msgctxt "text:518"
+msgid "Voce ja esta em uma Guild"
+msgstr "You are already in a guild"
+
+#: Text.bmd:519
+msgctxt "text:519"
+msgid "Esta Guild nao existe"
+msgstr "That guild does not exist"
+
+#: Text.bmd:520
+msgctxt "text:520"
+msgid "Voce declarou guerra a uma Guild"
+msgstr "You declared war on a guild"
+
+#: Text.bmd:521
+msgctxt "text:521"
+msgid "O Mestre da Guild adversaria nao esta Online"
+msgstr "The other guild's master is not online"
+
+#: Text.bmd:522
+msgctxt "text:522"
+msgid "Essa Guild nao existe"
+msgstr "That guild does not exist"
+
+#: Text.bmd:523
+msgctxt "text:523"
+msgid "Voce nao pode declarar guerra de Guilds agora."
+msgstr "You cannot declare guild war right now."
+
+#: Text.bmd:524
+msgctxt "text:524"
+msgid "Somente Mestres de Guilds podem declarar Guerra."
+msgstr "Only guild masters can declare war."
+
+#: Text.bmd:525
+msgctxt "text:525"
+msgid "Seu pedido para Guerra de Guilds foi recusado o outro GM esta com medo ^^"
+msgstr "Your request for a guild war was refused"
+
+#: Text.bmd:526
+#, c-format
+msgctxt "text:526"
+msgid "Voce iniciou uma Gerra contra a Guild %s"
+msgstr "Your guild war against %s has begun"
+
+#: Text.bmd:527
+msgctxt "text:527"
+msgid "Voce perdeu a Guerra seu NooB"
+msgstr "You lost the war."
+
+#: Text.bmd:528
+msgctxt "text:528"
+msgid "Voce venceu a Guerra !!! Parabens !!!"
+msgstr "You won the war! Congratulations!"
+
+#: Text.bmd:529
+msgctxt "text:529"
+msgid "Voce venceu a Guerra!!!(Seu adversario correu com medo ^^)"
+msgstr "You won the war! (The enemy guild master left)"
+
+#: Text.bmd:530
+msgctxt "text:530"
+msgid "Voce perdeu a Guerra !!!(Seu Mestre fico com medo o.O)"
+msgstr "You lost the war. (Your guild master left)"
+
+#: Text.bmd:531
+msgctxt "text:531"
+msgid "Voce venceu a Guerra!!!( A Guild adversaria se entregou o.O)"
+msgstr "You won the war! (The enemy guild gave up)"
+
+#: Text.bmd:532
+msgctxt "text:532"
+msgid "Voce perdeu a Guerra!!!(Sua Guild desistiu sao NooBs ^^)"
+msgstr "You lost the war. (Your guild gave up)"
+
+#: Text.bmd:533
+#, c-format
+msgctxt "text:533"
+msgid "Foi iniciada a partida de Futebol contra a Guild  %s ."
+msgstr "Your soccer match against the guild %s has begun."
+
+#: Text.bmd:534
+#, c-format
+msgctxt "text:534"
+msgid "%s ganhou um ponto"
+msgstr "%s scored a point"
+
+#: Text.bmd:535
+msgctxt "text:535"
+msgid "A Diferenca pode ser no maximo de 130 level"
+msgstr "The level difference cannot be over 130"
+
+#: Text.bmd:536
+msgctxt "text:536"
+msgid "Item muito caro!"
+msgstr "Very expensive item!"
+
+#: Text.bmd:537
+msgctxt "text:537"
+msgid "Por favor confira o item!"
+msgstr "Please check the item!"
+
+#: Text.bmd:538
+msgctxt "text:538"
+msgid "Tem certeza que deseja vender este item?"
+msgstr "Are you sure you want to sell this item?"
+
+#: Text.bmd:539
+msgctxt "text:539"
+msgid "Deseja combinar os itens?"
+msgstr "Do you want to combine the items?"
+
+#: Text.bmd:540
+msgctxt "text:540"
+msgid "Alianca"
+msgstr "Alliance"
+
+#: Text.bmd:541
+msgctxt "text:541"
+msgid "Mu Baires 3"
+msgstr "Mu Baires 3"
+
+#: Text.bmd:542
+msgctxt "text:542"
+msgid "Mu Baires 3"
+msgstr "Mu Baires 3"
+
+#: Text.bmd:543
+msgctxt "text:543"
+msgid "Mu Baires 3"
+msgstr "Mu Baires 3"
+
+#: Text.bmd:544
+msgctxt "text:544"
+msgid "Mu Baires 3"
+msgstr "Mu Baires 3"
+
+#: Text.bmd:545
+msgctxt "text:545"
+msgid "Mu Baires 3"
+msgstr "Mu Baires 3"
+
+#: Text.bmd:546
+msgctxt "text:546"
+msgid "Mu Baires 3"
+msgstr "Mu Baires 3"
+
+#: Text.bmd:547
+msgctxt "text:547"
+msgid "Mu Baires 3"
+msgstr "Mu Baires 3"
+
+#: Text.bmd:548
+msgctxt "text:548"
+msgid "Mu Baires 3"
+msgstr "Mu Baires 3"
+
+#: Text.bmd:549
+msgctxt "text:549"
+msgid "Mu Baires 3"
+msgstr "Mu Baires 3"
+
+#: Text.bmd:550
+msgctxt "text:550"
+msgid "Mu Baires 3"
+msgstr "Mu Baires 3"
+
+#: Text.bmd:551
+msgctxt "text:551"
+msgid "Mu Baires 3"
+msgstr "Mu Baires 3"
+
+#: Text.bmd:552
+msgctxt "text:552"
+msgid "Mu Baires 3"
+msgstr "Mu Baires 3"
+
+#: Text.bmd:553
+msgctxt "text:553"
+msgid "Mu Baires 3"
+msgstr "Mu Baires 3"
+
+#: Text.bmd:554
+msgctxt "text:554"
+msgid "Mu Baires 3"
+msgstr "Mu Baires 3"
+
+#: Text.bmd:555
+msgctxt "text:555"
+msgid "Mu Baires 3"
+msgstr "Mu Baires 3"
+
+#: Text.bmd:556
+msgctxt "text:556"
+msgid "Mu Baires 3"
+msgstr "Mu Baires 3"
+
+#: Text.bmd:557
+msgctxt "text:557"
+msgid "Mu Baires 3"
+msgstr "Mu Baires 3"
+
+#: Text.bmd:558
+msgctxt "text:558"
+msgid "Mu Baires 3"
+msgstr "Mu Baires 3"
+
+#: Text.bmd:559
+msgctxt "text:559"
+msgid "Mu Baires 3"
+msgstr "Mu Baires 3"
+
+#: Text.bmd:560
+msgctxt "text:560"
+msgid "Preparando"
+msgstr "Preparing"
+
+#: Text.bmd:561
+msgctxt "text:561"
+msgid "Firewall"
+msgstr "Firewall"
+
+#: Text.bmd:562
+msgctxt "text:562"
+msgid "Conecte"
+msgstr "Connect"
+
+#: Text.bmd:563
+msgctxt "text:563"
+msgid "Mu Baires 3"
+msgstr "Mu Baires 3"
+
+#: Text.bmd:564
+msgctxt "text:564"
+msgid "puede producirse la pérdida de datos. "
+msgstr "data may be lost. "
+
+#: Text.bmd:565
+msgctxt "text:565"
+msgid "Bienvenido a Mu Baires 3 !!!"
+msgstr "Welcome to Mu Baires 3!"
+
+#: Text.bmd:566
+msgctxt "text:566"
+msgid "Seleccione una de nuestras "
+msgstr "Choose one of our "
+
+#: Text.bmd:567
+msgctxt "text:567"
+msgid "salas y diviértete. "
+msgstr "servers and have fun. "
+
+#: Text.bmd:568
+msgctxt "text:568"
+msgid "El miembro del gremio ha sido destruido "
+msgstr "The guild member was removed "
+
+#: Text.bmd:569
+msgctxt "text:569"
+msgid "Usted no puede dar movimiento mientras está montando un Unicorn "
+msgstr "You cannot use move while riding a Unilia "
+
+#: Text.bmd:570
+msgctxt "text:570"
+msgid "..."
+msgstr "..."
+
+#: Text.bmd:571
+msgctxt "text:571"
+msgid "Juega esto en el chaos para recibir Zen o items"
+msgstr "Use this in the Chaos Machine to get Zen or items"
+
+#: Text.bmd:572
+msgctxt "text:572"
+msgid "Y se utiliza para aumentar el nivel de su items hasta +6 "
+msgstr "Raises the level of your items up to +6 "
+
+#: Text.bmd:573
+msgctxt "text:573"
+msgid "Y se utiliza para aumentar el nivel de sus items a + 7, + 8 y +9 "
+msgstr "Raises the level of your items to +7, +8 and +9 "
+
+#: Text.bmd:574
+msgctxt "text:574"
+msgid "Y se utiliza para combinar items en la maquina Chaos "
+msgstr "Used to combine items in the Chaos Machine "
+
+#: Text.bmd:575
+#, c-format
+msgctxt "text:575"
+msgid "Absorve 30%% de Daño"
+msgstr "Absorbs 30%% of damage"
+
+#: Text.bmd:576
+#, c-format
+msgctxt "text:576"
+msgid "Aumenta 30%% Ataque & Daño Magico"
+msgstr "Attack and magic damage +30%%"
+
+#: Text.bmd:577
+#, c-format
+msgctxt "text:577"
+msgid "Aumenta %d%% de Daño"
+msgstr "Damage +%d%%"
+
+#: Text.bmd:578
+#, c-format
+msgctxt "text:578"
+msgid "Absorve %d%% de Daño"
+msgstr "Absorbs %d%% of damage"
+
+#: Text.bmd:579
+msgctxt "text:579"
+msgid "Aumenta su velocidad "
+msgstr "Increases your speed "
+
+#: Text.bmd:580
+msgctxt "text:580"
+msgid "Usted no necesita de items"
+msgstr "There are no items to combine"
+
+#: Text.bmd:581
+msgctxt "text:581"
+msgid "Combine los elementos después de organizar su inventario "
+msgstr "Make room in your inventory before combining "
+
+#: Text.bmd:582
+#, c-format
+msgctxt "text:582"
+msgid "Dano da Skill: %d%%"
+msgstr "Skill damage: %d%%"
+
+#: Text.bmd:583
+msgctxt "text:583"
+msgid "Chaos"
+msgstr "Chaos"
+
+#: Text.bmd:584
+#, c-format
+msgctxt "text:584"
+msgid "%s chance de sucesso : %d%%"
+msgstr "%s success rate: %d%%"
+
+#: Text.bmd:585
+#, c-format
+msgctxt "text:585"
+msgid "%s Zen necesario: %s"
+msgstr "%s Zen required: %s"
+
+#: Text.bmd:586
+#, c-format
+msgctxt "text:586"
+msgid "Usted tiene que tener la Jewel of Chaos en el %s"
+msgstr "You need a Jewel of Chaos for the %s"
+
+#: Text.bmd:587
+msgctxt "text:587"
+msgid "para combinar los elementos. "
+msgstr "to combine the items. "
+
+#: Text.bmd:588
+msgctxt "text:588"
+msgid "ATENCIÓN: En caso "
+msgstr "WARNING: if the "
+
+#: Text.bmd:589
+msgctxt "text:589"
+msgid "de errores los items pueden "
+msgstr "combination fails, the items may "
+
+#: Text.bmd:590
+msgctxt "text:590"
+msgid "o desaparecer o bajar el nivel. "
+msgstr "disappear or lose levels. "
+
+#: Text.bmd:591
+msgctxt "text:591"
+msgid "Combinando"
+msgstr "Combination"
+
+#: Text.bmd:592
+msgctxt "text:592"
+msgid "Salir del Juego para cerrar la Maquina Chaos "
+msgstr "Close the Chaos Machine before leaving the game "
+
+#: Text.bmd:593
+msgctxt "text:593"
+msgid "Cierre el inventario después de mover los elementos del invetario "
+msgstr "Move the items back to your inventory before closing "
+
+#: Text.bmd:594
+msgctxt "text:594"
+msgid "La combinación falló, vuelve a intentarloi"
+msgstr "The combination failed. Please try again"
+
+#: Text.bmd:595
+msgctxt "text:595"
+msgid "Combinación realizada con éxito. ¡FELICIDADES !! "
+msgstr "The combination succeeded. Congratulations! "
+
+#: Text.bmd:596
+msgctxt "text:596"
+msgid "Zen insuficiente para Combinar"
+msgstr "Not enough Zen to combine"
+
+#: Text.bmd:597
+msgctxt "text:597"
+msgid "Punto - no hay más fechas "
+msgstr "Points - no days left "
+
+#: Text.bmd:598
+msgctxt "text:598"
+msgid "Ponto - no more points left"
+msgstr "Points - no points left"
+
+#: Text.bmd:599
+msgctxt "text:599"
+msgid "Su IP se ha prohibido "
+msgstr "Your IP is banned "
+
+#: Text.bmd:600
+msgctxt "text:600"
+msgid "Los ítems deben ser de similares idénticos para la combinación "
+msgstr "The items must be of the same kind to combine them "
+
+#: Text.bmd:601
+msgctxt "text:601"
+msgid "Items validos para combinar"
+msgstr "Items that can be combined"
+
+#: Text.bmd:602
+msgctxt "text:602"
+msgid "Combinación Chaos "
+msgstr "Chaos Combination "
+
+#: Text.bmd:603
+msgctxt "text:603"
+msgid "Crear Ingreso para el Devil Square "
+msgstr "Create Devil Square ticket "
+
+#: Text.bmd:604
+msgctxt "text:604"
+msgid "Crear items +10"
+msgstr "Create +10 item"
+
+#: Text.bmd:605
+msgctxt "text:605"
+msgid "Crear items +11"
+msgstr "Create +11 item"
+
+#: Text.bmd:606
+msgctxt "text:606"
+msgid "Durante la creación de items +10 y +11 "
+msgstr "When you create +10 and +11 items, "
+
+#: Text.bmd:607
+msgctxt "text:607"
+msgid "Tenga en cuenta que existe la posibilidad "
+msgstr "keep in mind that there is a chance "
+
+#: Text.bmd:608
+msgctxt "text:608"
+msgid "de perder sus items"
+msgstr "of losing your items"
+
+#: Text.bmd:609
+msgctxt "text:609"
+msgid "La conversación terminó"
+msgstr "End of conversation"
+
+#: Text.bmd:610
+msgctxt "text:610"
+msgid "NOTA: Si la combinación falla usted "
+msgstr "NOTE: if the combination fails, "
+
+#: Text.bmd:611
+msgctxt "text:611"
+msgid "puede perder sus items. "
+msgstr "you may lose your items. "
+
+#: Text.bmd:612
+msgctxt "text:612"
+msgid "Crear Unicorn"
+msgstr "Create Dinorant"
+
+#: Text.bmd:613
+msgctxt "text:613"
+msgid "Crear Fruta"
+msgstr "Create Fruit"
+
+#: Text.bmd:614
+msgctxt "text:614"
+msgid "Crear Alas"
+msgstr "Create Wings"
+
+#: Text.bmd:615
+msgctxt "text:615"
+msgid "Crear una Mente Invisible "
+msgstr "Create Invisibility Cloak "
+
+#: Text.bmd:616
+msgctxt "text:616"
+msgid "Reserve: Chaos expansion combination"
+msgstr "Reserved: Chaos expansion combination"
+
+#: Text.bmd:617
+msgctxt "text:617"
+msgid "Reserve: Chaos expansion combination"
+msgstr "Reserved: Chaos expansion combination"
+
+#: Text.bmd:618
+msgctxt "text:618"
+msgid "Cear items"
+msgstr "Create items"
+
+#: Text.bmd:619
+msgctxt "text:619"
+msgid "Crear fruta que aumente stat"
+msgstr "Creates fruits that raise stats"
+
+#: Text.bmd:620
+msgctxt "text:620"
+msgid "Excelente"
+msgstr "Excellent"
+
+#: Text.bmd:621
+msgctxt "text:621"
+msgid "Aumenta la opcion de tu item en 1 level "
+msgstr "Raises your item's option by 1 level "
+
+#: Text.bmd:622
+#, c-format
+msgctxt "text:622"
+msgid "Aumenta la Vida en +4%%"
+msgstr "Max life +4%%"
+
+#: Text.bmd:623
+#, c-format
+msgctxt "text:623"
+msgid "Aumenta la Energia en +4%%"
+msgstr "Max mana +4%%"
+
+#: Text.bmd:624
+#, c-format
+msgctxt "text:624"
+msgid "Disminuye el Daño en + 4 %% "
+msgstr "Damage taken -4 %% "
+
+#: Text.bmd:625
+msgctxt "text:625"
+msgid "Refleja el Daño en + 5% "
+msgstr "Reflected damage +5% "
+
+#: Text.bmd:626
+msgctxt "text:626"
+msgid "Aumenta la posibilidad de defensa en + 10% "
+msgstr "Defense rate +10% "
+
+#: Text.bmd:627
+msgctxt "text:627"
+msgid "Aumenta el Zen que cae del monstruo muerto en + 40% "
+msgstr "Zen dropped by monsters +40% "
+
+#: Text.bmd:628
+msgctxt "text:628"
+msgid "Aumenta la probabilidad de daño óptimo en + 10% "
+msgstr "Excellent damage rate +10% "
+
+#: Text.bmd:629
+msgctxt "text:629"
+msgid "Aumenta el Daño en + level /20 "
+msgstr "Damage + level /20 "
+
+#: Text.bmd:630
+#, c-format
+msgctxt "text:630"
+msgid "Aumenta el Daño en +% d %% "
+msgstr "Damage +% d %% "
+
+#: Text.bmd:631
+msgctxt "text:631"
+msgid "Aumenta el Daño Magico en + level /20 "
+msgstr "Magic damage + level /20 "
+
+#: Text.bmd:632
+#, c-format
+msgctxt "text:632"
+msgid "Aumenta el Daño Magico en +% d %% "
+msgstr "Magic damage +% d %% "
+
+#: Text.bmd:633
+#, c-format
+msgctxt "text:633"
+msgid "Aumenta Velocidade de Ataque Magico en +%d"
+msgstr "Magic attack speed +%d"
+
+#: Text.bmd:634
+msgctxt "text:634"
+msgid "Aumenta la Tasa de compra de Vida después de matar al monstruo en + life /8 "
+msgstr "Life gained for each monster killed + life /8 "
+
+#: Text.bmd:635
+msgctxt "text:635"
+msgid "Aumenta la Tasa de compra de Mana después de matar al monstruo en + Mana /8 "
+msgstr "Mana gained for each monster killed + mana /8 "
+
+#: Text.bmd:636
+msgctxt "text:636"
+msgid "Amenta de 1 a 3 puntos de Stats "
+msgstr "Adds 1 to 3 stat points "
+
+#: Text.bmd:637
+msgctxt "text:637"
+msgid "Y se utiliza para crear invitaciones a Devil Square "
+msgstr "Used to create a Devil's Invitation "
+
+#: Text.bmd:638
+msgctxt "text:638"
+msgid "Haga clic con el botón derecho para ver "
+msgstr "Right-click to see "
+
+#: Text.bmd:639
+msgctxt "text:639"
+msgid "cuánto tiempo falta para el evento. "
+msgstr "how long until the event. "
+
+#: Text.bmd:640
+#, c-format
+msgctxt "text:640"
+msgid "Usted puede entrar en el Devil Square en% d segundos "
+msgstr "You can enter Devil Square in% d seconds "
+
+#: Text.bmd:641
+#, c-format
+msgctxt "text:641"
+msgid "Las puertas del Devil Square serán cerrados en% d segundos "
+msgstr "The gates of Devil Square will close in% d seconds "
+
+#: Text.bmd:642
+#, c-format
+msgctxt "text:642"
+msgid "Os portoes de Devil Square serao fechados em %d segundos"
+msgstr "The gates of Devil Square will close in %d seconds"
+
+#: Text.bmd:643
+msgctxt "text:643"
+msgid "Devil Square esta abierta, Entre quien tiene coraje"
+msgstr "Devil Square is open. Enter if you dare"
+
+#: Text.bmd:644
+#, c-format
+msgctxt "text:644"
+msgid "Devil Square se abrirá en% d minutos. "
+msgstr "Devil Square will open in% d minutes. "
+
+#: Text.bmd:645
+#, c-format
+msgctxt "text:645"
+msgid "O %d Square (%d-%d level)"
+msgstr "Square %d (level %d-%d)"
+
+#: Text.bmd:646
+#, c-format
+msgctxt "text:646"
+msgid "O %d Square (Acima %d level)"
+msgstr "Square %d (above level %d)"
+
+#: Text.bmd:647
+msgctxt "text:647"
+msgid "FELICIDADES!!!"
+msgstr "Congratulations!"
+
+#: Text.bmd:648
+#, c-format
+msgctxt "text:648"
+msgid "% s, su honestidad y coraje se probó en Devil Square. "
+msgstr "% s, you have proven your honor and courage in Devil Square. "
+
+#: Text.bmd:649
+msgctxt "text:649"
+msgid "Necesita estar por encima del nivel 10 para crear la invitación de Devil Square "
+msgstr "You must be above level 10 to create a Devil's Invitation "
+
+#: Text.bmd:650
+msgctxt "text:650"
+msgid "Los rumores dicen que los monstruos horribles están vagando por noria, monstruos que pensé que existiera en leyendas. ¿Estoy con mucho miedo usted puede ayudarme? "
+msgstr "They say that horrible monsters are roaming around Noria, monsters I thought existed only in legends. I am very scared. Can you help me? "
+
+#: Text.bmd:651
+msgctxt "text:651"
+msgid "Si desea más información sobre Devil Square busque Charon en Noria "
+msgstr "If you want to know more about Devil Square, look for Charon in Noria "
+
+#: Text.bmd:652
+msgctxt "text:652"
+msgid "El Devil Square y un lugar peligroso donde los Grandes Gerreros pueden vencer, para entrar, busca al Duende del Caos en Noria y entregado a él el Ojo del Diablo, la Llave del Mal, la Joia Chaos y un poco zen y él le de la invitación "
+msgstr "Devil Square is a dangerous place where only great warriors prevail. To enter, look for the Chaos Goblin in Noria and give him a Devil's Eye, a Devil's Key, a Jewel of Chaos and some Zen. He will give you the invitation "
+
+#: Text.bmd:653
+msgctxt "text:653"
+msgid "¿Esta con prisa para morir? Espera tu turno en la cola"
+msgstr "In a hurry to die? Wait for your turn in line"
+
+#: Text.bmd:654
+msgctxt "text:654"
+msgid "Algunos dicen que el Ojo del Diablo puede ser encontrado por el continente Mu, va en busca de uno de ellos y después de encontrar, va corriendo hasta Charon en Noria "
+msgstr "Some say that the Devil's Eye can be found across the continent of Mu. Go and look for one, and once you have it, run to Charon in Noria "
+
+#: Text.bmd:655
+msgctxt "text:655"
+msgid "Muchos guerreros están en Devil Square en este momento esperando para enfrentar el mal, usted desea unirse a ellos? "
+msgstr "Many warriors are in Devil Square right now, waiting to face evil. Do you want to join them? "
+
+#: Text.bmd:656
+msgctxt "text:656"
+msgid "El encuentro del Ojo del Diablo y la Llave del Mal va a Charon en Noria y él lo dira lo que haga "
+msgstr "If you find the Devil's Eye and the Devil's Key, go to Charon in Noria and he will tell you what to do "
+
+#: Text.bmd:657
+msgctxt "text:657"
+msgid "A miles de años el Ojo del Diablo y la Llave del Mal fueron baneados del continente Mu, pero hoy ellos están por todas partes, encuentre y va a Charon en Noria "
+msgstr "Thousands of years ago the Devil's Eye and the Devil's Key were banished from the continent of Mu, but today they are everywhere. Find them and go to Charon in Noria "
+
+#: Text.bmd:658
+msgctxt "text:658"
+msgid "¿Tú también estás buscando el Ojo del Diablo? Él puede ser encontrado en todo el continente Mu, si los Dioses están contigo, ellos lo ayudaron ... "
+msgstr "Are you looking for the Devil's Eye too? It can be found all over the continent of Mu. If the gods are with you, they will help you... "
+
+#: Text.bmd:659
+msgctxt "text:659"
+msgid "Traiga el ojo del diablo, la llave de mal, y Joia de Chaos para mí. La invitación del diablo se le concederá después de que usted traiga esos tres artículos para mí. "
+msgstr "Bring me the Devil's Eye, the Devil's Key and a Jewel of Chaos. Once you bring me those three items, the Devil's Invitation will be yours. "
+
+#: Text.bmd:660
+msgctxt "text:660"
+msgid "¡Usted trajo el tesoro del diablo! Pues la Diosa de fortuna esta con usted así usted puede encontrar tesoros que saciarán sus necesidades. "
+msgstr "You brought the devil's treasure! The goddess of fortune is with you, so you may yet find treasures that meet your needs. "
+
+#: Text.bmd:661
+msgctxt "text:661"
+msgid "Finalmente, el portón de Devil Square abrió de nuevo. Charon el guardián de la puerta le permitiría entrar en Devil Square solamente si usted tiene la invitación "
+msgstr "At last, the gate of Devil Square has opened again. Charon, the gatekeeper, will let you into Devil Square only if you have the invitation "
+
+#: Text.bmd:662
+msgctxt "text:662"
+msgid "Muchos aventureros están buscando el ojo del diablo y la llave del mal. Usted necesita ambos para recibir un ingreso que le permitiría entrar en Devil Square. "
+msgstr "Many adventurers are looking for the Devil's Eye and the Devil's Key. You need both to get the invitation that lets you into Devil Square. "
+
+#: Text.bmd:663
+#, c-format
+msgctxt "text:663"
+msgid "Sólo Personajes por encima del nivel% d pueden combinar elementos en la Maquina Chaos. "
+msgstr "Only characters above level% d can combine items in the Chaos Machine. "
+
+#: Text.bmd:664
+#, c-format
+msgctxt "text:664"
+msgid "+% d Elemento creativo "
+msgstr "Create item +% d "
+
+#: Text.bmd:669
+msgctxt "text:669"
+msgid "Castle Siege"
+msgstr "Castle Siege"
+
+#: Text.bmd:670
+msgctxt "text:670"
+msgid "Ahora y su oportunidad para probar "
+msgstr "Now is your chance to prove "
+
+#: Text.bmd:671
+msgctxt "text:671"
+msgid "su coraje. Nadie ha sido nunca "
+msgstr "your courage. No one has ever been "
+
+#: Text.bmd:672
+msgctxt "text:672"
+msgid "en el centro de la ciudad. "
+msgstr "to the center of the city. "
+
+#: Text.bmd:673
+msgctxt "text:673"
+msgid "No creo en nada que usted ve "
+msgstr "Do not believe anything you see "
+
+#: Text.bmd:674
+msgctxt "text:674"
+msgid "por la. En su coraje y "
+msgstr "in there. Trust your courage "
+
+#: Text.bmd:675
+msgctxt "text:675"
+msgid "para el manta vivo. "
+msgstr "to stay alive. "
+
+#: Text.bmd:677
+msgctxt "text:677"
+msgid "Trae la invitación del diablo para entrar. "
+msgstr "Bring the Devil's Invitation to enter. "
+
+#: Text.bmd:678
+msgctxt "text:678"
+msgid "Usted ha llegado muy tarde para morir"
+msgstr "You are too late to die"
+
+#: Text.bmd:679
+msgctxt "text:679"
+msgid "Devil Square esta lleno "
+msgstr "Devil Square is full "
+
+#: Text.bmd:680
+msgctxt "text:680"
+msgid "rango "
+msgstr "Rank "
+
+#: Text.bmd:681
+msgctxt "text:681"
+msgid "carácter "
+msgstr "Character "
+
+#: Text.bmd:682
+msgctxt "text:682"
+msgid "Puntos Acumulados "
+msgstr "Points "
+
+#: Text.bmd:683
+msgctxt "text:683"
+msgid "Experiencia"
+msgstr "Experience"
+
+#: Text.bmd:684
+msgctxt "text:684"
+msgid "Recompensa"
+msgstr "Reward"
+
+#: Text.bmd:685
+msgctxt "text:685"
+msgid "Mi información "
+msgstr "My information "
+
+#: Text.bmd:686
+msgctxt "text:686"
+msgid "Usted se está subestimando. Elige otra sala para morir "
+msgstr "You underestimate yourself. Choose another square to die in "
+
+#: Text.bmd:687
+msgctxt "text:687"
+msgid "Si quieres morir lentamente, elige otra sala. "
+msgstr "If you want to die slowly, choose another square. "
+
+#: Text.bmd:689
+msgctxt "text:689"
+msgid "Usted debe estar por encima del nivel 15 para crear la Capa Invisible "
+msgstr "You must be above level 15 to create an Invisibility Cloak "
+
+#: Text.bmd:690
+msgctxt "text:690"
+msgid "Verificación de Contraseña "
+msgstr "Password check "
+
+#: Text.bmd:691
+msgctxt "text:691"
+msgid "Verificación de ID Personal "
+msgstr "Personal ID check "
+
+#: Text.bmd:692
+msgctxt "text:692"
+msgid "Desbloquear Baul"
+msgstr "Unlock vault"
+
+#: Text.bmd:693
+msgctxt "text:693"
+msgid "Seleccione una nueva contraseña "
+msgstr "Choose a new password "
+
+#: Text.bmd:694
+msgctxt "text:694"
+msgid "Compruebe la nueva contraseña "
+msgstr "Confirm the new password "
+
+#: Text.bmd:695
+msgctxt "text:695"
+msgid "Seleccione 4 dígitos para la contraseña "
+msgstr "Choose 4 digits for the password "
+
+#: Text.bmd:696
+msgctxt "text:696"
+msgid "Introduzca la contraseña de nuevo "
+msgstr "Enter the password again "
+
+#: Text.bmd:697
+msgctxt "text:697"
+msgid "Introduzca su ID personal "
+msgstr "Enter your personal ID "
+
+#: Text.bmd:698
+#, c-format
+msgctxt "text:698"
+msgid "Comando Valido: %d"
+msgstr "Required command: %d"
+
+#: Text.bmd:699
+msgctxt "text:699"
+msgid "Continúe su búsqueda "
+msgstr "Continue your quest "
+
+#: Text.bmd:700
+msgctxt "text:700"
+msgid "Noviembre 23 ~ Diciembre 13, 2004"
+msgstr "November 23 ~ December 13, 2004"
+
+#: Text.bmd:701
+msgctxt "text:701"
+msgid "Registre su sign en juego "
+msgstr "Register your sign in the game "
+
+#: Text.bmd:702
+msgctxt "text:702"
+msgid "Visite nuestra página "
+msgstr "Visit our website "
+
+#: Text.bmd:703
+msgctxt "text:703"
+msgid "Puede unir "
+msgstr "You can join "
+
+#: Text.bmd:704
+msgctxt "text:704"
+msgid "El Evento "
+msgstr "The event "
+
+#: Text.bmd:705
+msgctxt "text:705"
+msgid "Registre Rena en el Arquero Dorado "
+msgstr "Rena registered with the Golden Archer "
+
+#: Text.bmd:706
+msgctxt "text:706"
+msgid "puede ser cambiado por Zen "
+msgstr "can be exchanged for Zen "
+
+#: Text.bmd:707
+msgctxt "text:707"
+msgid "Junio 17th ~ Julio 8th"
+msgstr "June 17th ~ July 8th"
+
+#: Text.bmd:708
+msgctxt "text:708"
+msgid "1 Rena = 3,000 Zen"
+msgstr "1 Rena = 3,000 Zen"
+
+#: Text.bmd:709
+msgctxt "text:709"
+msgid "Intercambio de Rena "
+msgstr "Rena exchange "
+
+#: Text.bmd:710
+msgctxt "text:710"
+msgid "Llegó la estación de benca y junto con ella vino el Arquero Dorado que colecciona  Renas en el continente de Mu. Si usted lleva 10 Renas al Arquero Dorado que se encuentra frente a Lorencia, le contara una historia sobre él. "
+msgstr "The season of blessings has arrived, and with it came the Golden Archer, who collects Rena across the continent of Mu. If you take 10 Rena to the Golden Archer, who stands in front of Lorencia, he will tell you a story about them. "
+
+#: Text.bmd:711
+msgctxt "text:711"
+msgid "\"Rena\" y un tipo de moneda de oro que era usada en el mundo de Ceu que había existido antes del continente de Mu. Si usted trae Rena al Arquero Dorado frente a Lorencia, le dara informacion, del Dios del mundo de Ceu. "
+msgstr "\"Rena\" is a kind of gold coin used in the world of Heaven, which existed before the continent of Mu. If you bring Rena to the Golden Archer in front of Lorencia, he will tell you about the god of the world of Heaven. "
+
+#: Text.bmd:712
+msgctxt "text:712"
+msgid "Después de la resurrección del Kundun, algunos monstruos tomaron posesión de lo que se llamó la Caja de Ceu. Si usted encuentra a Rena en la caja, traiga al Arquero Dorado frente a Lorencia. Y dicho que cuenta una historia a los que traen 10 Renas. "
+msgstr "After Kundun's resurrection, some monsters took hold of what is called the Box of Heaven. If you find Rena in the box, take it to the Golden Archer in front of Lorencia. They say he tells a story to those who bring him 10 Rena. "
+
+#: Text.bmd:713
+msgctxt "text:713"
+msgid "Usted ha traído 10 Renas. Como un simbolo de mi gratitud, le hablaré un poco sobre la Rena. La Rena es hecha de un tipo de metal dorado que no existe en el Mu. Los estudiantes descubrieron por sus estudios que Rena viene del mundo de Ceu. "
+msgstr "You have brought 10 Rena. As a token of my gratitude, I will tell you a little about Rena. It is made of a kind of golden metal that does not exist in Mu. In their studies, scholars found that Rena comes from the world of Heaven. "
+
+#: Text.bmd:714
+msgctxt "text:714"
+msgid "Rena es creada por una fuente de poder muy fuerte y se dice que los hechiceros antiguos creaban feiticos poderosos con las Renas. Mientras estudiaba el mundo de Ceu, 'Etramu', el mayor hechicero de los tiempos antiguos, creó con Rena por accidente un metal mágico indestructible y lo llamó 'Secro "
+msgstr "Rena is created by a very strong source of power, and they say that ancient wizards cast mighty spells with it. While studying the world of Heaven, 'Etramu', the greatest wizard of ancient times, accidentally created an indestructible magic metal with Rena and named it 'Secro'. "
+
+#: Text.bmd:715
+msgctxt "text:715"
+msgid "Un tiempo después, los estudiantes de Mu que estudia Etramu descubrieron que el mundo del Ceu había existido de hecho y para intentar resolver el secreto del mundo del cielo era necesario usar Renas. "
+msgstr "Some time later, the scholars of Mu who study Etramu found that the world of Heaven had really existed, and that Rena was needed to try to solve its secret. "
+
+#: Text.bmd:716
+msgctxt "text:716"
+msgid "Pero por constantes guerras, todas las Renas desaparecieron y los estudios no pudieron ser concluidos. Durante toda mi vida venimos tratando de encontrar las Renas para que pueda resolver el secreto del mundo de Ceu. "
+msgstr "But because of constant wars all the Rena vanished, and the studies could not be finished. All my life I have been trying to find the Rena, to solve the secret of the world of Heaven. "
+
+#: Text.bmd:717
+msgctxt "text:717"
+msgid "Después de la resurrección del Kundun, descubrí que algunos monstruos en el continente sorprendentemente pasaron a poseer la caja de cielo. No sé lo que el Kundun tiene exactamente en mente pero una cosa estoy seguro y que ese Kundun está tratando de usar el poder de Rena para el mal. "
+msgstr "After Kundun's resurrection, I found that some monsters of the continent, surprisingly, now carry the Box of Heaven. I do not know exactly what Kundun has in mind, but I am sure of one thing: Kundun is trying to use the power of Rena for evil. "
+
+#: Text.bmd:718
+msgctxt "text:718"
+msgid "Antes de que el Kundun encuentre las Renas escondidas en el Mu, tenemos que encontrar y entender el secreto y el origen de su poder. "
+msgstr "Before Kundun finds the Rena hidden in Mu, we must find it and understand the secret and the origin of its power. "
+
+#: Text.bmd:719
+msgctxt "text:719"
+msgid "De 7 a 8 de junho. Evento 'MU Level UP 2006' evento realizado por ADM_SpawN."
+msgstr "June 7 to 8. 'MU Level UP 2006' event, hosted by ADM_SpawN."
+
+#: Text.bmd:720
+msgctxt "text:720"
+msgid "Um evento que resolvera o segredo de ceu sera realizado de 7 a 8 de junho"
+msgstr "An event to solve the secret of Heaven will be held from June 7 to 8"
+
+#: Text.bmd:721
+msgctxt "text:721"
+msgid "Traga a Rena que cai da Caixa do Ceu."
+msgstr "Bring the Rena that drop from the Box of Heaven."
+
+#: Text.bmd:722
+msgctxt "text:722"
+msgid "Quando voce me trouxer 10 Renas, darei a voce um numero abencoado por Lugard."
+msgstr "When you bring me 10 Rena, I will give you a number blessed by Lugard."
+
+#: Text.bmd:723
+msgctxt "text:723"
+msgid "Voce pode trocar a Rena registrando ela e recebendo Zen"
+msgstr "You can exchange Rena: register it and get Zen"
+
+#: Text.bmd:724
+msgctxt "text:724"
+msgid "O Arqueiro Dourado fica em Lorencia, ele troca Rena por Zen"
+msgstr "The Golden Archer is in Lorencia. He exchanges Rena for Zen"
+
+#: Text.bmd:725
+msgctxt "text:725"
+msgid "Voce esta jogando Rena no chao? A Rena pode ser de pequeno uso neste mundo, mas pode ser trocada por Zen pelo Arqueiro Dourado em Lorencia."
+msgstr "Are you throwing Rena away? Rena may be of little use in this world, but the Golden Archer in Lorencia will exchange it for Zen."
+
+#: Text.bmd:726
+msgctxt "text:726"
+msgid "Ryan, a atendente do bar de Lorencia, diz que Rena pode ser trocado em Zen. Va ver o Arqueiro Dourado se voce tiver qualquer Rena."
+msgstr "Ryan, who works at the bar in Lorencia, says that Rena can be exchanged for Zen. Go see the Golden Archer if you have any Rena."
+
+#: Text.bmd:727
+msgctxt "text:727"
+msgid "'Rena' eh um tipo de moeda que era usada no mundo do Ceu a tempos atras. Nao pode ser usada neste mundo, mas se voce for ao 'Arqueiro Dourado' em Lorencia, ele vai trocar ela por Zen."
+msgstr "'Rena' is a kind of coin used long ago in the world of Heaven. It cannot be used in this world, but if you go to the 'Golden Archer' in Lorencia, he will exchange it for Zen."
+
+#: Text.bmd:730
+msgctxt "text:730"
+msgid "Item de Quest"
+msgstr "Quest item"
+
+#: Text.bmd:731
+msgctxt "text:731"
+msgid "No se puede colocar en el Baul. "
+msgstr "Cannot be stored in the vault. "
+
+#: Text.bmd:732
+msgctxt "text:732"
+msgid "No puede ser colocado en el Trade."
+msgstr "Cannot be traded."
+
+#: Text.bmd:733
+msgctxt "text:733"
+msgid "No puede ser tirado al suelo. "
+msgstr "Cannot be dropped. "
+
+#: Text.bmd:734
+msgctxt "text:734"
+msgid "Seleccione metodo de combinacion"
+msgstr "Choose a combination method"
+
+#: Text.bmd:735
+msgctxt "text:735"
+msgid "Combinacion Regular"
+msgstr "Regular combination"
+
+#: Text.bmd:736
+msgctxt "text:736"
+msgid "Combinacion de Arma Chaos"
+msgstr "Chaos Weapon combination"
+
+#: Text.bmd:738
+msgctxt "text:738"
+msgid "Invocar"
+msgstr "Summoning"
+
+#: Text.bmd:739
+#, c-format
+msgctxt "text:739"
+msgid "Vida maxima de +%d adicionada"
+msgstr "Max life +%d"
+
+#: Text.bmd:740
+#, c-format
+msgctxt "text:740"
+msgid "Vida en +%d adicionada"
+msgstr "Max life +%d"
+
+#: Text.bmd:741
+#, c-format
+msgctxt "text:741"
+msgid "Energia en +%d adicionada"
+msgstr "Max mana +%d"
+
+#: Text.bmd:742
+#, c-format
+msgctxt "text:742"
+msgid "Ignora la defensa del oponente en% d %% "
+msgstr "Ignores% d %% of the opponent's defense "
+
+#: Text.bmd:743
+#, c-format
+msgctxt "text:743"
+msgid "Stamina maxima em +%d adicionada"
+msgstr "Max AG +%d"
+
+#: Text.bmd:744
+#, c-format
+msgctxt "text:744"
+msgid "Absorbe% d %% de daño adicional"
+msgstr "Absorbs% d %% of additional damage"
+
+#: Text.bmd:745
+#, c-format
+msgctxt "text:745"
+msgid "Raid Skill (Mana:%d)"
+msgstr "Raid skill (Mana:%d)"
+
+#: Text.bmd:746
+#, c-format
+msgctxt "text:746"
+msgid "Parrying 10 %% aumentado "
+msgstr "Parrying +10 %% "
+
+#: Text.bmd:747
+msgctxt "text:747"
+msgid "Usted cambió el Dark Wolf "
+msgstr "You changed the Dark Wolf "
+
+#: Text.bmd:748
+msgctxt "text:748"
+msgid "Actualice el ala "
+msgstr "Used to upgrade wings "
+
+#: Text.bmd:749
+msgctxt "text:749"
+msgid "Deve estar arriba de level 10 para usar frutas"
+msgstr "You must be above level 10 to use fruits"
+
+#: Text.bmd:750
+msgctxt "text:750"
+msgid "Pantalla de personaje On / Off (F2) "
+msgstr "Chat window on/off (F2) "
+
+#: Text.bmd:751
+msgctxt "text:751"
+msgid "Tamaño de Chat (F4)"
+msgstr "Chat size (F4)"
+
+#: Text.bmd:752
+msgctxt "text:752"
+msgid "Transparencia de Chat"
+msgstr "Chat transparency"
+
+#: Text.bmd:753
+msgctxt "text:753"
+msgid "/filter"
+msgstr "/filter"
+
+#: Text.bmd:754
+msgctxt "text:754"
+msgid "Filtrar palabra"
+msgstr "Filter words"
+
+#: Text.bmd:755
+msgctxt "text:755"
+msgid "El filtro se ha activado "
+msgstr "The filter is on "
+
+#: Text.bmd:756
+msgctxt "text:756"
+msgid "Se ha cancelado el filtro "
+msgstr "The filter is off "
+
+#: Text.bmd:757
+msgctxt "text:757"
+msgid "Reserva: Chat Window "
+msgstr "Reserved: Chat Window "
+
+#: Text.bmd:758
+msgctxt "text:758"
+msgid "Reserva: Chat Window "
+msgstr "Reserved: Chat Window "
+
+#: Text.bmd:759
+msgctxt "text:759"
+msgid "Reserva: Chat Window "
+msgstr "Reserved: Chat Window "
+
+#: Text.bmd:760
+msgctxt "text:760"
+msgid "Server Migration Error : Please contact a customer service \r representative."
+msgstr "Server migration error: Please contact a customer service \r representative."
+
+#: Text.bmd:761
+msgctxt "text:761"
+msgid "[error21] Intenta correr el juego otra vez. Si vuelve a ocurrir el mismo error, reinstale el juego. "
+msgstr "[error21] Try running the game again. If the same error comes back, reinstall the game. "
+
+#: Text.bmd:762
+msgctxt "text:762"
+msgid "[error22] Intenta correr el juego otra vez. "
+msgstr "[error22] Try running the game again. "
+
+#: Text.bmd:763
+msgctxt "text:763"
+msgid "[error23] Intenta correr el juego otra vez. Si vuelve a ocurrir el mismo error, reinstale el juego. "
+msgstr "[error23] Try running the game again. If the same error comes back, reinstall the game. "
+
+#: Text.bmd:764
+msgctxt "text:764"
+msgid "[error24] Ha ocurrido un error. Por favor reinstala el juego. "
+msgstr "[error24] An error occurred. Please reinstall the game. "
+
+#: Text.bmd:765
+#, c-format
+msgctxt "text:765"
+msgid "[error25] Se ha detectado una herramienta de hacking (% s). El juego se cerrará. "
+msgstr "[error25] A hacking tool was detected (% s). The game will close. "
+
+#: Text.bmd:766
+#, c-format
+msgctxt "text:766"
+msgid "[error26] Se ha detectado una herramienta de hacking (% s). El juego se cerrará. "
+msgstr "[error26] A hacking tool was detected (% s). The game will close. "
+
+#: Text.bmd:767
+msgctxt "text:767"
+msgid "[error27] Falta un archivo. Por favor reinstala el juego. "
+msgstr "[error27] A file is missing. Please reinstall the game. "
+
+#: Text.bmd:768
+msgctxt "text:768"
+msgid "[error28] Un archivo importante ha sido dañado. Por favor reinstala el juego. "
+msgstr "[error28] An important file is damaged. Please reinstall the game. "
+
+#: Text.bmd:769
+msgctxt "text:769"
+msgid "[error29] Un archivo importante ha sido dañado. Por favor reinstala el juego. "
+msgstr "[error29] An important file is damaged. Please reinstall the game. "
+
+#: Text.bmd:770
+msgctxt "text:770"
+msgid "[error30] Falta un archivo. Por favor reinstala el juego. "
+msgstr "[error30] A file is missing. Please reinstall the game. "
+
+#: Text.bmd:771
+msgctxt "text:771"
+msgid "[error31] Ha ocurrido un error. Por favor reinicia el juego. "
+msgstr "[error31] An error occurred. Please restart the game. "
+
+#: Text.bmd:772
+msgctxt "text:772"
+msgid "[error32] Un archivo del juego ha sido dañado. "
+msgstr "[error32] A game file is damaged. "
+
+#: Text.bmd:773
+msgctxt "text:773"
+msgid "Reserve : MFGS"
+msgstr "Reserved: MFGS"
+
+#: Text.bmd:774
+msgctxt "text:774"
+msgid "Reserve : MFGS"
+msgstr "Reserved: MFGS"
+
+#: Text.bmd:775
+msgctxt "text:775"
+msgid "Reserve : MFGS"
+msgstr "Reserved: MFGS"
+
+#: Text.bmd:776
+msgctxt "text:776"
+msgid "Reserve : MFGS"
+msgstr "Reserved: MFGS"
+
+#: Text.bmd:777
+msgctxt "text:777"
+msgid "Reserve : MFGS"
+msgstr "Reserved: MFGS"
+
+#: Text.bmd:778
+msgctxt "text:778"
+msgid "Reserve : MFGS"
+msgstr "Reserved: MFGS"
+
+#: Text.bmd:779
+msgctxt "text:779"
+msgid "Reserve : MFGS"
+msgstr "Reserved: MFGS"
+
+#: Text.bmd:780
+msgctxt "text:780"
+msgid "/Scissor"
+msgstr "/Scissor"
+
+#: Text.bmd:781
+msgctxt "text:781"
+msgid "/Rock"
+msgstr "/Rock"
+
+#: Text.bmd:782
+msgctxt "text:782"
+msgid "/Paper"
+msgstr "/Paper"
+
+#: Text.bmd:783
+msgctxt "text:783"
+msgid "Hustle"
+msgstr "Hustle"
+
+#: Text.bmd:784
+msgctxt "text:784"
+msgid "Reserver : Emoticon"
+msgstr "Reserved: Emoticon"
+
+#: Text.bmd:785
+msgctxt "text:785"
+msgid "Reserver : Emoticon"
+msgstr "Reserved: Emoticon"
+
+#: Text.bmd:786
+msgctxt "text:786"
+msgid "Reserver : Emoticon"
+msgstr "Reserved: Emoticon"
+
+#: Text.bmd:787
+msgctxt "text:787"
+msgid "Reserver : Emoticon"
+msgstr "Reserved: Emoticon"
+
+#: Text.bmd:788
+msgctxt "text:788"
+msgid "Reserver : Emoticon"
+msgstr "Reserved: Emoticon"
+
+#: Text.bmd:789
+msgctxt "text:789"
+msgid "Reserver : Emoticon"
+msgstr "Reserved: Emoticon"
+
+#: Text.bmd:790
+msgctxt "text:790"
+msgid "[error1001]: Intenta reiniciar el juego. "
+msgstr "[error1001]: Try restarting the game. "
+
+#: Text.bmd:791
+msgctxt "text:791"
+msgid "[error1002]: No se puede conectar a nProtect. Por favor reinicia el juego. "
+msgstr "[error1002]: Could not connect to nProtect. Please restart the game. "
+
+#: Text.bmd:792
+#, c-format
+msgctxt "text:792"
+msgid "[error1003-% d]: si el mismo error continúa, contacte a nuestro servicio de atención al cliente desde nuestro sitio web en http://mobius.ph/support.php con el número de error y los archivos erl en la carpeta de GameGuard adjunta. "
+msgstr "[error1003-% d]: If the same error continues, contact our customer service through our website at http://mobius.ph/support.php with the error number and the erl files from the GameGuard folder. "
+
+#: Text.bmd:793
+msgctxt "text:793"
+msgid "[error1004]: Se ha detectado un hackeo de velocidad. El juego se cerrará. "
+msgstr "[error1004]: A speed hack was detected. The game will close. "
+
+#: Text.bmd:794
+#, c-format
+msgctxt "text:794"
+msgid "[error1005]: Se detectó un hack del juego (% d). El juego se cerrará. "
+msgstr "[error1005]: A game hack was detected (% d). The game will close. "
+
+#: Text.bmd:795
+msgctxt "text:795"
+msgid "[error1006]: O has ejecutado el juego varias veces o GameGuard ya se está ejecutando. Por favor cierra el juego e intenta reiniciarlo. "
+msgstr "[error1006]: Either the game was started more than once or GameGuard is already running. Please close the game and start it again. "
+
+#: Text.bmd:796
+msgctxt "text:796"
+msgid "[error1007]: Se ha detectado un programa ilegal. Por favor, apaga los programas innecesarios y reinicia el juego. "
+msgstr "[error1007]: An illegal program was detected. Please close any programs you do not need and restart the game. "
+
+#: Text.bmd:797
+msgctxt "text:797"
+msgid "[error1008]: Los archivos del sistema de Windows se han corrompido parcialmente. Intente volver a instalar Internet Explorer (IE). "
+msgstr "[error1008]: Some Windows system files are damaged. Try reinstalling Internet Explorer (IE). "
+
+#: Text.bmd:798
+msgctxt "text:798"
+msgid "[error1009]: GameGuard no se ha ejecutado. Intente volver a instalar el archivo de configuración de GameGuard. "
+msgstr "[error1009]: GameGuard could not run. Try reinstalling the GameGuard setup file. "
+
+#: Text.bmd:799
+msgctxt "text:799"
+msgid "[error1010]: El juego o GameGuard ha sido alterado. "
+msgstr "[error1010]: The game or GameGuard was modified. "
+
+#: Text.bmd:800
+#, c-format
+msgctxt "text:800"
+msgid "[error1011-% d]: si el mismo error continúa, envíe un correo electrónico a correo-del-servidor@ejempl con el número de error y los archivos erl en la carpeta de GameGuard adjunta. "
+msgstr "[error1011-% d]: If the same error continues, send an email to correo-del-servidor@ejempl with the error number and the erl files from the GameGuard folder. "
+
+#: Text.bmd:801
+msgctxt "text:801"
+msgid "Reserve : GameGuard"
+msgstr "Reserved: GameGuard"
+
+#: Text.bmd:802
+msgctxt "text:802"
+msgid "Reserve : GameGuard"
+msgstr "Reserved: GameGuard"
+
+#: Text.bmd:803
+msgctxt "text:803"
+msgid "Reserve : GameGuard"
+msgstr "Reserved: GameGuard"
+
+#: Text.bmd:804
+msgctxt "text:804"
+msgid "Reserve : GameGuard"
+msgstr "Reserved: GameGuard"
+
+#: Text.bmd:805
+msgctxt "text:805"
+msgid "Reserve : GameGuard"
+msgstr "Reserved: GameGuard"
+
+#: Text.bmd:806
+msgctxt "text:806"
+msgid "Reserve : GameGuard"
+msgstr "Reserved: GameGuard"
+
+#: Text.bmd:807
+msgctxt "text:807"
+msgid "Reserve : GameGuard"
+msgstr "Reserved: GameGuard"
+
+#: Text.bmd:808
+msgctxt "text:808"
+msgid "Reserve : GameGuard"
+msgstr "Reserved: GameGuard"
+
+#: Text.bmd:809
+msgctxt "text:809"
+msgid "Arma del Ángel "
+msgstr "Weapon of Archangel "
+
+#: Text.bmd:810
+msgctxt "text:810"
+msgid "piedra "
+msgstr "Stone "
+
+#: Text.bmd:811
+msgctxt "text:811"
+msgid "Bastón absoluto de Arcángel "
+msgstr "Absolute Staff of Archangel "
+
+#: Text.bmd:812
+msgctxt "text:812"
+msgid "Espada Absoluta del Arcángel "
+msgstr "Absolute Sword of Archangel "
+
+#: Text.bmd:813
+msgctxt "text:813"
+msgid "Usado solamente en Evento "
+msgstr "Used only in the event "
+
+#: Text.bmd:814
+msgctxt "text:814"
+msgid "Usado para entrar en Blood Castle"
+msgstr "Used to enter Blood Castle"
+
+#: Text.bmd:815
+msgctxt "text:815"
+msgid "Recibe recompensa por entregar el artículo al Ángel "
+msgstr "Return it to the Archangel to get a reward "
+
+#: Text.bmd:816
+msgctxt "text:816"
+msgid "Usado para crear la Capa Invisible "
+msgstr "Used to create an Invisibility Cloak "
+
+#: Text.bmd:817
+msgctxt "text:817"
+msgid "Absoluta ballesta de arcángel "
+msgstr "Absolute Crossbow of Archangel "
+
+#: Text.bmd:818
+msgctxt "text:818"
+msgid "Bota de registro de piedras "
+msgstr "Register stones "
+
+#: Text.bmd:819
+msgctxt "text:819"
+msgid "Piedras adictas "
+msgstr "Stones you have "
+
+#: Text.bmd:820
+msgctxt "text:820"
+msgid "Pedras registradas (acumuladas)"
+msgstr "Stones registered (total)"
+
+#: Text.bmd:821
+msgctxt "text:821"
+msgid "Pueden utilizarse piedras acumuladas "
+msgstr "Your registered stones can be used "
+
+#: Text.bmd:822
+msgctxt "text:822"
+msgid "A través de la página web del 14 de octubre. "
+msgstr "on the website from October 14. "
+
+#: Text.bmd:823
+msgctxt "text:823"
+msgid "Soy coleccionista de piedras. Por favor, me da las piedras que usted adquiere. "
+msgstr "I collect stones. Please give me the stones that you find. "
+
+#: Text.bmd:824
+#, c-format
+msgctxt "text:824"
+msgid "% s cerró sus puertos en (% d segundos) "
+msgstr "% s gates will close (in% d seconds) "
+
+#: Text.bmd:825
+#, c-format
+msgctxt "text:825"
+msgid "% s invasión (en% d segundos) "
+msgstr "% s invasion (in% d seconds) "
+
+#: Text.bmd:826
+#, c-format
+msgctxt "text:826"
+msgid "%s terminara en %d segundos"
+msgstr "%s will end in %d seconds"
+
+#: Text.bmd:827
+#, c-format
+msgctxt "text:827"
+msgid "% s se cerró en% d segundos "
+msgstr "% s will close in% d seconds "
+
+#: Text.bmd:828
+#, c-format
+msgctxt "text:828"
+msgid "%s abrira (en %d segundos)"
+msgstr "%s will open (in %d seconds)"
+
+#: Text.bmd:830
+msgctxt "text:830"
+msgid "Estoy viendo que tienes la Capa Invisible. Pero tienes que esperar hasta que la puerta se abra para entrar en Blood Castle. "
+msgstr "I see that you have the Invisibility Cloak. But you must wait until the gate opens to enter Blood Castle. "
+
+#: Text.bmd:831
+msgctxt "text:831"
+msgid "Su coraje es admirable pero usted necesita una Capa Invisible para entrar al Blood Castle. Usted necesita más que coraje, buena suerte. "
+msgstr "Your courage is admirable, but you need an Invisibility Cloak to enter Blood Castle. Courage alone is not enough. Good luck. "
+
+#: Text.bmd:832
+msgctxt "text:832"
+msgid "Su coraje para ayudar al Ángel es apreciada. Pero tenga cuidado, el Blood Castle para un guerrero joven es un lugar peligroso. Pero los Dioses están contigo. "
+msgstr "Your courage to help the Archangel is appreciated. But be careful, for Blood Castle is a dangerous place for a young warrior. May the gods be with you. "
+
+#: Text.bmd:833
+msgctxt "text:833"
+msgid "Ah! Gran guerrero. Gracias a su ayuda, nos pudimos proteger de las tierras de los soldados del Kundun. Como un simbolo de mi gratitud, compartiré mi experiencia contigo. "
+msgstr "Ah, great warrior! Thanks to your help, we could protect our lands from Kundun's soldiers. As a token of my gratitude, I will share my experience with you. "
+
+#: Text.bmd:834
+msgctxt "text:834"
+msgid "Usted es un guerrero en entrenamiento, lo veo. Yo confiaré en su coraje. Continúa y derriba a estas criaturas para traer mi arma. "
+msgstr "I see that you are a warrior in training. I will trust your courage. Go on, defeat those creatures and bring back my weapon. "
+
+#: Text.bmd:835
+msgctxt "text:835"
+msgid "Si usted piensa que es un guerrero valiente, va hasta el Blood Castle. Ellos dicen que usted puede recibir la bendicion del Ángel."
+msgstr "If you think you are a brave warrior, go to Blood Castle. They say that you can receive the Archangel's blessing there."
+
+#: Text.bmd:836
+msgctxt "text:836"
+msgid "Equipate y utiliza las grandes magias para convertirte en un gran maestro"
+msgstr "Equip yourself and use the great spells to become a great master"
+
+#: Text.bmd:837
+msgctxt "text:837"
+msgid "¿Has venido a arreglar algo? No sé dónde está el Blood Castle. ¿Por qué no vas a preguntar al Ángel en Davias. "
+msgstr "Did you come to have something repaired? I do not know where Blood Castle is. Why not ask the Archangel in Devias? "
+
+#: Text.bmd:838
+msgctxt "text:838"
+msgid "Blood Castle es un lugar extremadamente peligroso. Mejor ve con otros guerreros tan valientes como tú si quieres ayudar al Arcángel. "
+msgstr "Blood Castle is an extremely dangerous place. If you want to help the Archangel, you had better go with other warriors as brave as you. "
+
+#: Text.bmd:839
+msgctxt "text:839"
+msgid "¿Vas al Castillo de Sangre? Por favor ayude al ángel! "
+msgstr "Are you going to Blood Castle? Please help the Archangel! "
+
+#: Text.bmd:840
+msgctxt "text:840"
+msgid "Compre los elementos necesarios para esta nueva aventura."
+msgstr "Buy the items that you need for this new adventure."
+
+#: Text.bmd:841
+msgctxt "text:841"
+msgid "El Ángel ha protegido estas tierras de las manos del Kundun desde el principio. Estoy seguro de que él se alegraría si le ayudaras."
+msgstr "The Archangel has protected these lands from Kundun since the beginning. I am sure he would be glad of your help."
+
+#: Text.bmd:842
+msgctxt "text:842"
+msgid "Parece que lo único que puede ayudar al Ángel eres tú. Lucha con bravura. "
+msgstr "It seems that only you can help the Archangel. Fight bravely. "
+
+#: Text.bmd:843
+msgctxt "text:843"
+msgid "El licor que veo aquí fortalece a los guerreros. Ayuda a los guerreros a derrotar a las criaturas pero en el Blood Castle. "
+msgstr "The liquor you see here gives warriors strength. It helps them defeat the creatures in Blood Castle. "
+
+#: Text.bmd:844
+msgctxt "text:844"
+msgid "He oído gritos venidos del Blood Castle, varios guerreros nunca regresaron de alla, y tú?  tendrás el valor para entrar? "
+msgstr "I have heard screams from Blood Castle. Many warriors never came back from there. What about you? Will you dare to enter? "
+
+#: Text.bmd:845
+msgctxt "text:845"
+msgid "¡El ángel esta luchando contra las criaturas del Kundun solo en el Blood Castle! Si usted realmente es tan valiente como dice, ve a ayudar al Ángel!"
+msgstr "The Archangel is fighting Kundun's creatures alone in Blood Castle! If you really are as brave as you say, go and help the Archangel!"
+
+#: Text.bmd:846
+msgctxt "text:846"
+msgid "El Espiritu del Ángel "
+msgstr "Spirit of the Archangel "
+
+#: Text.bmd:847
+#, c-format
+msgctxt "text:847"
+msgid "Castillo %d (level %d-%d)"
+msgstr "Castle %d (level %d-%d)"
+
+#: Text.bmd:848
+#, c-format
+msgctxt "text:848"
+msgid "Castillo %d (level acima de %d)"
+msgstr "Castle %d (above level %d)"
+
+#: Text.bmd:849
+msgctxt "text:849"
+msgid " arcángel"
+msgstr " Archangel"
+
+#: Text.bmd:850
+#, c-format
+msgctxt "text:850"
+msgid "Usted puede entrar en% s ahora"
+msgstr "You can enter % s now"
+
+#: Text.bmd:851
+#, c-format
+msgctxt "text:851"
+msgid "Usted puede entrar en% d minutos"
+msgstr "You can enter in% d minutes"
+
+#: Text.bmd:852
+#, c-format
+msgctxt "text:852"
+msgid "Su tiempo para entrar en% s ya ha terminado "
+msgstr "Your time to enter % s is over "
+
+#: Text.bmd:853
+#, c-format
+msgctxt "text:853"
+msgid "Se ha alcanzado la capacidad de mancha. El número de máximo permitido y% d "
+msgstr "The place is full. The maximum number of players is% d "
+
+#: Text.bmd:854
+msgctxt "text:854"
+msgid "Usted tiene una Capa Invisible diferente de su nivel. "
+msgstr "Your Invisibility Cloak is for a different level. "
+
+#: Text.bmd:855
+msgctxt "text:855"
+msgid "Si usted muere o usa el comando de mover o el Scroll Teleport durante la búsqueda, usted no podrá recibir ninguna recompensa por completar la búsqueda. "
+msgstr "If you die, or use the move command or a Town Portal Scroll during the quest, you will get no reward for completing it. "
+
+#: Text.bmd:856
+msgctxt "text:856"
+msgid "El arma fue encontrada. Gracias. Ahora vamos a salir de aquí. "
+msgstr "The weapon was found. Thank you. Now let us get out of here. "
+
+#: Text.bmd:857
+msgctxt "text:857"
+msgid "Felicidades! ¡Completo con éxito la Quest !!! "
+msgstr "Congratulations! The Blood Castle quest was "
+
+#: Text.bmd:858
+msgctxt "text:858"
+msgid "completo Blood Castle Quest!"
+msgstr "completed successfully!"
+
+#: Text.bmd:859
+msgctxt "text:859"
+msgid "Desafortunadamente usted falló "
+msgstr "Sadly, the Blood Castle quest was "
+
+#: Text.bmd:860
+msgctxt "text:860"
+msgid "completar la quest del Blood Castle. "
+msgstr "not completed. "
+
+#: Text.bmd:861
+#, c-format
+msgctxt "text:861"
+msgid "Exp recompensada: %d"
+msgstr "Exp reward: %d"
+
+#: Text.bmd:862
+#, c-format
+msgctxt "text:862"
+msgid "Zen recompensado: %d"
+msgstr "Zen reward: %d"
+
+#: Text.bmd:863
+#, c-format
+msgctxt "text:863"
+msgid "Blood Castle Puntos: %d"
+msgstr "Blood Castle points: %d"
+
+#: Text.bmd:864
+#, c-format
+msgctxt "text:864"
+msgid "Monstruos: ( %d/%d )"
+msgstr "Monsters: ( %d/%d )"
+
+#: Text.bmd:865
+msgctxt "text:865"
+msgid "Tiempo restante"
+msgstr "Time left"
+
+#: Text.bmd:866
+#, c-format
+msgctxt "text:866"
+msgid "Espíritu futbol: ( %d/%d )"
+msgstr "Magic Skeleton: ( %d/%d )"
+
+#: Text.bmd:867
+#, c-format
+msgctxt "text:867"
+msgid "No se permite entrar más que% d por día."
+msgstr "You cannot enter more than% d times a day."
+
+#: Text.bmd:868
+#, c-format
+msgctxt "text:868"
+msgid "Entrada y permitida para% d tiempos"
+msgstr "Entries allowed:% d"
+
+#: Text.bmd:869
+#, c-format
+msgctxt "text:869"
+msgid "%d %s %s horas"
+msgstr "%d times: %s %s"
+
+#: Text.bmd:870
+msgctxt "text:870"
+msgid "Chaos Dragon Axe, Chaos Lightning Staff"
+msgstr "Chaos Dragon Axe, Chaos Lightning Staff"
+
+#: Text.bmd:871
+msgctxt "text:871"
+msgid "Chaos Nature Bow"
+msgstr "Chaos Nature Bow"
+
+#: Text.bmd:872
+msgctxt "text:872"
+msgid " Alas (7 tipos), Fruta, Entrada al Devil Square"
+msgstr " Wings (7 kinds), Fruit, Devil Square ticket"
+
+#: Text.bmd:873
+msgctxt "text:873"
+msgid "Dinorant, Items +10,+11,+12,+13, Entrada al Blood Castle"
+msgstr "Dinorant, +10, +11, +12 and +13 items, Blood Castle ticket"
+
+#: Text.bmd:874
+msgctxt "text:874"
+msgid "Capa do Dark Lord"
+msgstr "Cape of Lord"
+
+#: Text.bmd:879
+#, c-format
+msgctxt "text:879"
+msgid "Daño de la habilidad: %d~%d"
+msgstr "Skill damage: %d~%d"
+
+#: Text.bmd:880
+#, c-format
+msgctxt "text:880"
+msgid "Disminución de la energía: %d"
+msgstr "Mana decrease: %d"
+
+#: Text.bmd:881
+#, c-format
+msgctxt "text:881"
+msgid "Duración:% dsegundos"
+msgstr "Duration:% d seconds"
+
+#: Text.bmd:882
+msgctxt "text:882"
+msgid "Usar pedras acumuladas"
+msgstr "Use your registered stones"
+
+#: Text.bmd:883
+msgctxt "text:883"
+msgid "Mu Baires 3 es pura diversion"
+msgstr "Mu Baires 3 is pure fun"
+
+#: Text.bmd:884
+msgctxt "text:884"
+msgid "Mu Baires 3 es pura diversion"
+msgstr "Mu Baires 3 is pure fun"
+
+#: Text.bmd:885
+msgctxt "text:885"
+msgid "Administrador Firewall"
+msgstr "Firewall administrator"
+
+#: Text.bmd:886
+msgctxt "text:886"
+msgid "Registro realizado con exito"
+msgstr "Registration successful"
+
+#: Text.bmd:887
+msgctxt "text:887"
+msgid "Este numero de serie ya ha sido registrado"
+msgstr "This serial number is already registered"
+
+#: Text.bmd:888
+msgctxt "text:888"
+msgid "Numero maximo de inscripción realizado"
+msgstr "You have reached the registration limit"
+
+#: Text.bmd:889
+msgctxt "text:889"
+msgid "Numero de serie errado"
+msgstr "Wrong serial number"
+
+#: Text.bmd:890
+msgctxt "text:890"
+msgid "Error desconocido"
+msgstr "Unknown error"
+
+#: Text.bmd:891
+msgctxt "text:891"
+msgid "Entre los 12 números de la suerte"
+msgstr "Enter the 12-character lucky number"
+
+#: Text.bmd:892
+msgctxt "text:892"
+msgid "escrito en el 100%. Tarjetas de felicitación premiadas."
+msgstr "printed on your winning card (100%)."
+
+#: Text.bmd:893
+msgctxt "text:893"
+msgid "Entre el número de suerte"
+msgstr "Enter the lucky number"
+
+#: Text.bmd:894
+msgctxt "text:894"
+msgid "Ejemplo AUS919DKL2J9"
+msgstr "Example AUS919DKL2J9"
+
+#: Text.bmd:895
+msgctxt "text:895"
+msgid "Numero de suerte Registrado"
+msgstr "Registered lucky number"
+
+#: Text.bmd:896
+msgctxt "text:896"
+msgid "Deja un espacio vacío al menos en tu inventario."
+msgstr "Leave at least one free space in your inventory."
+
+#: Text.bmd:897
+msgctxt "text:897"
+msgid "Periodo de inscripción del número de la suerte "
+msgstr "Lucky number registration period "
+
+#: Text.bmd:898
+msgctxt "text:898"
+msgid "Oct. 28, 2003 ~ Nov. 30"
+msgstr "Oct. 28, 2003 ~ Nov. 30"
+
+#: Text.bmd:899
+msgctxt "text:899"
+msgid "Usted ya se ha registrado "
+msgstr "You are already registered "
+
+#: Text.bmd:900
+msgctxt "text:900"
+msgid "Piedras registradas en el Arquero Dorado "
+msgstr "Stones registered with the Golden Archer "
+
+#: Text.bmd:901
+msgctxt "text:901"
+msgid "Oct. 28 ~ Nov. 4"
+msgstr "Oct. 28 ~ Nov. 4"
+
+#: Text.bmd:902
+msgctxt "text:902"
+msgid "1 Pedra = 3,000 Zen"
+msgstr "1 Stone = 3,000 Zen"
+
+#: Text.bmd:903
+msgctxt "text:903"
+msgid "Pedra Trocada"
+msgstr "Exchange stones"
+
+#: Text.bmd:904
+msgctxt "text:904"
+msgid "Register the lucky number on the 100% winning card."
+msgstr "Register the lucky number on your 100% winning card."
+
+#: Text.bmd:905
+msgctxt "text:905"
+msgid "Please check out the announcement on the official website on how to receive a 100% winning card."
+msgstr "See the official website to find out how to get a 100% winning card."
+
+#: Text.bmd:906
+msgctxt "text:906"
+msgid "Anel de Honra"
+msgstr "Ring of Honor"
+
+#: Text.bmd:907
+msgctxt "text:907"
+msgid "Pedra Escura"
+msgstr "Dark Stone"
+
+#: Text.bmd:908
+msgctxt "text:908"
+msgid "/Duelchallenge"
+msgstr "/Duelchallenge"
+
+#: Text.bmd:909
+msgctxt "text:909"
+msgid "/DuelCancel"
+msgstr "/DuelCancel"
+
+#: Text.bmd:910
+msgctxt "text:910"
+msgid "Voce foi desafiado para um Duelo"
+msgstr "You were challenged to a duel"
+
+#: Text.bmd:911
+msgctxt "text:911"
+msgid "Voce gostaria de aceitar o Duelo ou esta com medo?"
+msgstr "Do you want to accept the duel?"
+
+#: Text.bmd:912
+#, c-format
+msgctxt "text:912"
+msgid "%s aceitou seu desafio"
+msgstr "%s accepted your challenge"
+
+#: Text.bmd:913
+#, c-format
+msgctxt "text:913"
+msgid "%s nao aceitou o desafio fico com medo"
+msgstr "%s refused your challenge"
+
+#: Text.bmd:914
+msgctxt "text:914"
+msgid "O Duelo foi cancelado"
+msgstr "The duel was canceled"
+
+#: Text.bmd:915
+msgctxt "text:915"
+msgid "Voce nao pode desafiar quem ja esta em Duelo"
+msgstr "You cannot challenge a player who is already in a duel"
+
+#: Text.bmd:916
+msgctxt "text:916"
+msgid "Please make sure to differenciate"
+msgstr "Please make sure you do not confuse"
+
+#: Text.bmd:917
+msgctxt "text:917"
+msgid "Alfabeto O e numerico 0, e alfabeto I e numero 1"
+msgstr "letter O with number 0, and letter I with number 1"
+
+#: Text.bmd:918
+msgctxt "text:918"
+msgid "Adquiriu"
+msgstr "acquired"
+
+#: Text.bmd:919
+msgctxt "text:919"
+msgid "Barra de Ajuda"
+msgstr "Help banner"
+
+#: Text.bmd:920
+#, c-format
+msgctxt "text:920"
+msgid "4 Tiro de Skill (Energia: %d)"
+msgstr "4-shot skill (Mana:%d)"
+
+#: Text.bmd:921
+#, c-format
+msgctxt "text:921"
+msgid "5 Tiro de SKill (Energia: %d)"
+msgstr "5-shot skill (Mana:%d)"
+
+#: Text.bmd:922
+msgctxt "text:922"
+msgid "Anel de Guerreiro"
+msgstr "Warrior's Ring"
+
+#: Text.bmd:923
+#, c-format
+msgctxt "text:923"
+msgid "Voce so pode usar anel apos o level: %d."
+msgstr "You can only use the ring from level %d."
+
+#: Text.bmd:924
+#, c-format
+msgctxt "text:924"
+msgid "Pode ser dropado depois do level %d"
+msgstr "Can be dropped from level %d"
+
+#: Text.bmd:925
+msgctxt "text:925"
+msgid "Anel de Feiticeiro"
+msgstr "Wizard's Ring"
+
+#: Text.bmd:926
+msgctxt "text:926"
+msgid "Nao pode reparar"
+msgstr "Cannot be repaired"
+
+#: Text.bmd:927
+msgctxt "text:927"
+msgid "Fechar (D)"
+msgstr "Close (D)"
+
+#: Text.bmd:928
+msgctxt "text:928"
+msgid "Anel de Guerreiro"
+msgstr "Warrior's Ring"
+
+#: Text.bmd:930
+msgctxt "text:930"
+msgid "Quest: Incacabada"
+msgstr "Quest: Not started"
+
+#: Text.bmd:931
+msgctxt "text:931"
+msgid "Quest: Em progresso"
+msgstr "Quest: In progress"
+
+#: Text.bmd:932
+msgctxt "text:932"
+msgid "Quest: Completada"
+msgstr "Quest: Completed"
+
+#: Text.bmd:933
+msgctxt "text:933"
+msgid "Janela de Moves"
+msgstr "Move window"
+
+#: Text.bmd:934
+msgctxt "text:934"
+msgid "Mapa"
+msgstr "Map"
+
+#: Text.bmd:935
+msgctxt "text:935"
+msgid "Level Minimo"
+msgstr "Min. level"
+
+#: Text.bmd:936
+msgctxt "text:936"
+msgid "Valor"
+msgstr "Cost"
+
+#: Text.bmd:937
+msgctxt "text:937"
+msgid "Voce precisa estar em Party"
+msgstr "You must be in a party"
+
+#: Text.bmd:938
+msgctxt "text:938"
+msgid "Janela de Comando"
+msgstr "Command window"
+
+#: Text.bmd:939
+msgctxt "text:939"
+msgid "Comando (D)"
+msgstr "Commands (D)"
+
+#: Text.bmd:940
+msgctxt "text:940"
+msgid "Nao use espacos no nome da Guild"
+msgstr "Do not use spaces in the guild name"
+
+#: Text.bmd:941
+msgctxt "text:941"
+msgid "Nao use simbolos no nome da Guild"
+msgstr "Do not use symbols in the guild name"
+
+#: Text.bmd:942
+msgctxt "text:942"
+msgid "Nome Reservado"
+msgstr "Reserved name"
+
+#: Text.bmd:943
+msgctxt "text:943"
+msgid "Negociar"
+msgstr "Trade"
+
+#: Text.bmd:944
+msgctxt "text:944"
+msgid "Pedir Party"
+msgstr "Party"
+
+#: Text.bmd:945
+msgctxt "text:945"
+msgid "Mensaje Privado"
+msgstr "Whisper"
+
+#: Text.bmd:946
+msgctxt "text:946"
+msgid "Pedir Guild"
+msgstr "Guild"
+
+#: Text.bmd:947
+msgctxt "text:947"
+msgid "Agregar Amigo"
+msgstr "Add friend"
+
+#: Text.bmd:948
+msgctxt "text:948"
+msgid "Seguir"
+msgstr "Follow"
+
+#: Text.bmd:949
+msgctxt "text:949"
+msgid "Duelo"
+msgstr "Duel"
+
+#: Text.bmd:950
+#, c-format
+msgctxt "text:950"
+msgid "Aumenta fuerza en +%d"
+msgstr "Strength +%d"
+
+#: Text.bmd:951
+#, c-format
+msgctxt "text:951"
+msgid "Aumenta agilidad en +%d"
+msgstr "Agility +%d"
+
+#: Text.bmd:952
+#, c-format
+msgctxt "text:952"
+msgid "Aumenta energia en +%d"
+msgstr "Energy +%d"
+
+#: Text.bmd:953
+#, c-format
+msgctxt "text:953"
+msgid "Aumenta stamina en +%d"
+msgstr "Vitality +%d"
+
+#: Text.bmd:954
+#, c-format
+msgctxt "text:954"
+msgid "Aumenta comando em +%d"
+msgstr "Command +%d"
+
+#: Text.bmd:955
+#, c-format
+msgctxt "text:955"
+msgid "Aumenta daño minimo en +%d"
+msgstr "Min. damage +%d"
+
+#: Text.bmd:956
+#, c-format
+msgctxt "text:956"
+msgid "Aumenta daño maximo en +%d"
+msgstr "Max. damage +%d"
+
+#: Text.bmd:957
+#, c-format
+msgctxt "text:957"
+msgid "Aumenta daño en +%d"
+msgstr "Damage +%d"
+
+#: Text.bmd:958
+#, c-format
+msgctxt "text:958"
+msgid "Aumenta exito del Daño en +%d"
+msgstr "Attack success rate +%d"
+
+#: Text.bmd:959
+#, c-format
+msgctxt "text:959"
+msgid "Aumenta defesa contra Skill en +%d"
+msgstr "Defense skill +%d"
+
+#: Text.bmd:960
+#, c-format
+msgctxt "text:960"
+msgid "Aumenta vida Maxima en +%d"
+msgstr "Max life +%d"
+
+#: Text.bmd:961
+#, c-format
+msgctxt "text:961"
+msgid "Aumenta energia maxima en +%d"
+msgstr "Max mana +%d"
+
+#: Text.bmd:962
+#, c-format
+msgctxt "text:962"
+msgid "Increase max. AG +%d"
+msgstr "Max AG +%d"
+
+#: Text.bmd:963
+#, c-format
+msgctxt "text:963"
+msgid "Increase AG increase rate +%d"
+msgstr "AG increase rate +%d"
+
+#: Text.bmd:964
+#, c-format
+msgctxt "text:964"
+msgid "Aumenta a Chance de Dano Critico em %d%%"
+msgstr "Critical damage rate +%d%%"
+
+#: Text.bmd:965
+#, c-format
+msgctxt "text:965"
+msgid "Aumenta o Dano Critico em +%d"
+msgstr "Critical damage +%d"
+
+#: Text.bmd:966
+#, c-format
+msgctxt "text:966"
+msgid "Aumenta o Sucesso de Dano Excelente em %d%%"
+msgstr "Excellent damage rate +%d%%"
+
+#: Text.bmd:967
+#, c-format
+msgctxt "text:967"
+msgid "Aumenta o Dano Excelente em +%d"
+msgstr "Excellent damage +%d"
+
+#: Text.bmd:968
+#, c-format
+msgctxt "text:968"
+msgid "Aumenta la posibilidad de daño de las skill +%d"
+msgstr "Skill damage +%d"
+
+#: Text.bmd:969
+#, c-format
+msgctxt "text:969"
+msgid "Tasa de Daño Doble %d%%"
+msgstr "Double damage rate %d%%"
+
+#: Text.bmd:970
+#, c-format
+msgctxt "text:970"
+msgid "Ignora Skill de defensa del enemigo en %d%%"
+msgstr "Ignores %d%% of the enemy's defense"
+
+#: Text.bmd:971
+#, c-format
+msgctxt "text:971"
+msgid "%s  aumenta el daño de la horca en/%d"
+msgstr "%s adds to damage from strength/%d"
+
+#: Text.bmd:972
+#, c-format
+msgctxt "text:972"
+msgid "%s aumenta dano de agilidade em/%d"
+msgstr "%s adds to damage from agility/%d"
+
+#: Text.bmd:973
+#, c-format
+msgctxt "text:973"
+msgid "%s aumenta agilidade de skill de defesa em/%d"
+msgstr "%s adds to defense skill from agility/%d"
+
+#: Text.bmd:974
+#, c-format
+msgctxt "text:974"
+msgid "%s aumenta a stamina de skill de defesa em/%d"
+msgstr "%s adds to defense skill from vitality/%d"
+
+#: Text.bmd:975
+#, c-format
+msgctxt "text:975"
+msgid "%s aumenta energia de magias em/%d"
+msgstr "%s adds to magic damage from energy/%d"
+
+#: Text.bmd:976
+#, c-format
+msgctxt "text:976"
+msgid "Dano das magias de Gelo aumentada em +%d"
+msgstr "Ice skill damage +%d"
+
+#: Text.bmd:977
+#, c-format
+msgctxt "text:977"
+msgid "Dano das magias de Veneno aumentado em +%d"
+msgstr "Poison skill damage +%d"
+
+#: Text.bmd:978
+#, c-format
+msgctxt "text:978"
+msgid "Dano das magias de Energia aumentada em +%d"
+msgstr "Lightning skill damage +%d"
+
+#: Text.bmd:979
+#, c-format
+msgctxt "text:979"
+msgid "Dano das magias de Fogo aumentado em +%d"
+msgstr "Fire skill damage +%d"
+
+#: Text.bmd:980
+#, c-format
+msgctxt "text:980"
+msgid "Dano das magias de Terra aumentado em +%d"
+msgstr "Earth skill damage +%d"
+
+#: Text.bmd:981
+#, c-format
+msgctxt "text:981"
+msgid "Dano das magias de Vento aumentada em +%d"
+msgstr "Wind skill damage +%d"
+
+#: Text.bmd:982
+#, c-format
+msgctxt "text:982"
+msgid "Dano das magias de Agua aumentado em +%d"
+msgstr "Water skill damage +%d"
+
+#: Text.bmd:983
+#, c-format
+msgctxt "text:983"
+msgid "Aumenta o dano de armas de duas maos em +%d%%"
+msgstr "Two-handed weapon damage +%d%%"
+
+#: Text.bmd:984
+#, c-format
+msgctxt "text:984"
+msgid "Increase defensive skill when when using shield weapons %d%%"
+msgstr "Defense with a shield equipped +%d%%"
+
+#: Text.bmd:985
+#, c-format
+msgctxt "text:985"
+msgid "Aumenta Forca em +%d"
+msgstr "Strength +%d"
+
+#: Text.bmd:986
+#, c-format
+msgctxt "text:986"
+msgid "Aumenta Agilidade em +%d"
+msgstr "Agility +%d"
+
+#: Text.bmd:987
+#, c-format
+msgctxt "text:987"
+msgid "Aumenta Stamina em +%d"
+msgstr "Vitality +%d"
+
+#: Text.bmd:988
+#, c-format
+msgctxt "text:988"
+msgid "Aumenta Energia em +%d"
+msgstr "Energy +%d"
+
+#: Text.bmd:989
+msgctxt "text:989"
+msgid "Opcoes do Set"
+msgstr "Set options"
+
+#: Text.bmd:990
+msgctxt "text:990"
+msgid "Meus Amigos"
+msgstr "My Friends"
+
+#: Text.bmd:991
+msgctxt "text:991"
+msgid "Pergunta"
+msgstr "Question"
+
+#: Text.bmd:992
+msgctxt "text:992"
+msgid "Voce nao pode usar a janela 'Meu Amigo' . Por favor selecione a janela atualizada no meu de opcoes."
+msgstr "You cannot use the 'My Friends' window. Please turn on the updated windows in the options menu."
+
+#: Text.bmd:993
+msgctxt "text:993"
+msgid "Convide"
+msgstr "Invite"
+
+#: Text.bmd:994
+msgctxt "text:994"
+msgid "Falando::"
+msgstr "Chat:"
+
+#: Text.bmd:995
+msgctxt "text:995"
+msgid "*Offline*"
+msgstr "*Offline*"
+
+#: Text.bmd:996
+msgctxt "text:996"
+msgid "Convite fechado"
+msgstr "Hide invites"
+
+#: Text.bmd:997
+msgctxt "text:997"
+msgid "Giro de Camera: Zoom In/Out"
+msgstr "Turn camera: Zoom In/Out"
+
+#: Text.bmd:998
+msgctxt "text:998"
+msgid "Clique esquerdo: Rotacao"
+msgstr "Left click: Rotate"
+
+#: Text.bmd:999
+msgctxt "text:999"
+msgid "Clique direito: Basico"
+msgstr "Right click: Default"
+
+#: Text.bmd:1000
+msgctxt "text:1000"
+msgid "Receptor:"
+msgstr "To:"
+
+#: Text.bmd:1001
+msgctxt "text:1001"
+msgid "Enviar"
+msgstr "Send"
+
+#: Text.bmd:1002
+msgctxt "text:1002"
+msgid "Fechar"
+msgstr "Close"
+
+#: Text.bmd:1003
+msgctxt "text:1003"
+msgid "Anterior"
+msgstr "Previous"
+
+#: Text.bmd:1004
+msgctxt "text:1004"
+msgid "Proxima"
+msgstr "Next"
+
+#: Text.bmd:1005
+msgctxt "text:1005"
+msgid "Titulo:"
+msgstr "Title:"
+
+#: Text.bmd:1006
+msgctxt "text:1006"
+msgid "Digite o nome do receptor:"
+msgstr "Enter the recipient's name:"
+
+#: Text.bmd:1007
+msgctxt "text:1007"
+msgid "Digite o titulo."
+msgstr "Enter the title."
+
+#: Text.bmd:1008
+msgctxt "text:1008"
+msgid "Digite sua mensagem."
+msgstr "Enter your message."
+
+#: Text.bmd:1009
+msgctxt "text:1009"
+msgid "Voce deseja parar de escrever estar carta?"
+msgstr "Do you want to stop writing this letter?"
+
+#: Text.bmd:1010
+msgctxt "text:1010"
+msgid "Responder"
+msgstr "Reply"
+
+#: Text.bmd:1011
+msgctxt "text:1011"
+msgid "Deletar"
+msgstr "Delete"
+
+#: Text.bmd:1012
+msgctxt "text:1012"
+msgid "Anterior"
+msgstr "Previous"
+
+#: Text.bmd:1013
+msgctxt "text:1013"
+msgid "Proxima"
+msgstr "Next"
+
+#: Text.bmd:1014
+#, c-format
+msgctxt "text:1014"
+msgid "Enviado : %s (%s %s)"
+msgstr "From: %s (%s %s)"
+
+#: Text.bmd:1015
+msgctxt "text:1015"
+msgid "Escrever"
+msgstr "Write"
+
+#: Text.bmd:1016
+#, c-format
+msgctxt "text:1016"
+msgid "Re: %s"
+msgstr "Re: %s"
+
+#: Text.bmd:1017
+msgctxt "text:1017"
+msgid "Tem certeza que deseja apagar a carta?"
+msgstr "Are you sure you want to delete the letter?"
+
+#: Text.bmd:1018
+msgctxt "text:1018"
+msgid "Adicionar Amigo"
+msgstr "Add friend"
+
+#: Text.bmd:1019
+msgctxt "text:1019"
+msgid "Deletar Amigo"
+msgstr "Delete friend"
+
+#: Text.bmd:1020
+msgctxt "text:1020"
+msgid "Chat"
+msgstr "Chat"
+
+#: Text.bmd:1021
+msgctxt "text:1021"
+msgid "    Nome dos Amigos"
+msgstr "    Friend's name"
+
+#: Text.bmd:1022
+msgctxt "text:1022"
+msgid " Local atual"
+msgstr " Server"
+
+#: Text.bmd:1023
+msgctxt "text:1023"
+msgid "Digite o nome do amigo que deseja adicionar"
+msgstr "Enter the name of the friend you want to add"
+
+#: Text.bmd:1024
+msgctxt "text:1024"
+msgid "Voce realmente deseja apagar?"
+msgstr "Do you really want to delete it?"
+
+#: Text.bmd:1025
+msgctxt "text:1025"
+msgid "Esconder todos"
+msgstr "Hide all"
+
+#: Text.bmd:1026
+msgctxt "text:1026"
+msgid "Titulo da Janela"
+msgstr "Window title"
+
+#: Text.bmd:1027
+msgctxt "text:1027"
+msgid " Remetente"
+msgstr " Sender"
+
+#: Text.bmd:1028
+msgctxt "text:1028"
+msgid " Data Recebimento"
+msgstr " Date received"
+
+#: Text.bmd:1030
+msgctxt "text:1030"
+msgid " Titulo"
+msgstr " Title"
+
+#: Text.bmd:1031
+msgctxt "text:1031"
+msgid "Selecione a carta que voce gostaria de apagar"
+msgstr "Select the letter you want to delete"
+
+#: Text.bmd:1032
+msgctxt "text:1032"
+msgid "Lista de Amigos"
+msgstr "Friend list"
+
+#: Text.bmd:1033
+msgctxt "text:1033"
+msgid "Lista"
+msgstr "List"
+
+#: Text.bmd:1034
+msgctxt "text:1034"
+msgid "Caixa de Entrada"
+msgstr "Inbox"
+
+#: Text.bmd:1035
+msgctxt "text:1035"
+msgid "Conversa recudada"
+msgstr "Chat refused"
+
+#: Text.bmd:1036
+msgctxt "text:1036"
+msgid "Se voce recusar conversa, todas as janelas de conversa fecharao!"
+msgstr "If you refuse chats, all chat windows will close!"
+
+#: Text.bmd:1037
+msgctxt "text:1037"
+msgid "Sim"
+msgstr "Yes"
+
+#: Text.bmd:1038
+msgctxt "text:1038"
+msgid "Nao"
+msgstr "No"
+
+#: Text.bmd:1039
+msgctxt "text:1039"
+msgid "Offline"
+msgstr "Offline"
+
+#: Text.bmd:1040
+msgctxt "text:1040"
+msgid "Esperando"
+msgstr "Waiting"
+
+#: Text.bmd:1041
+msgctxt "text:1041"
+msgid "Nao pode usar"
+msgstr "Unavailable"
+
+#: Text.bmd:1042
+#, c-format
+msgctxt "text:1042"
+msgid " %2d Servidor"
+msgstr " %2d Server"
+
+#: Text.bmd:1043
+msgctxt "text:1043"
+msgid "Amigos(F)"
+msgstr "Friends (F)"
+
+#: Text.bmd:1044
+msgctxt "text:1044"
+msgid "F5(Clique direito): Janela de Chat"
+msgstr "F5 (right click): Chat window"
+
+#: Text.bmd:1045
+msgctxt "text:1045"
+msgid "F6: Fechar Janela"
+msgstr "F6: Close window"
+
+#: Text.bmd:1046
+#, c-format
+msgctxt "text:1046"
+msgid "Carta foi enviada (custo: %d zen)"
+msgstr "The letter was sent (cost: %d Zen)"
+
+#: Text.bmd:1047
+msgctxt "text:1047"
+msgid "Char nao existe"
+msgstr "No such character"
+
+#: Text.bmd:1048
+msgctxt "text:1048"
+msgid "Voce nao pode adicionar mais. Por favor delete um para poder adicionar outro"
+msgstr "You cannot add any more friends. Please delete one before adding another"
+
+#: Text.bmd:1049
+msgctxt "text:1049"
+msgid "ja eh registrado"
+msgstr "is already added"
+
+#: Text.bmd:1050
+msgctxt "text:1050"
+msgid "Voce nao pode registrar seu proprio Char"
+msgstr "You cannot add your own character"
+
+#: Text.bmd:1051
+msgctxt "text:1051"
+msgid "pediu para listar voce como um amigo."
+msgstr "wants to add you as a friend."
+
+#: Text.bmd:1052
+msgctxt "text:1052"
+msgid "Nao pode apagar."
+msgstr "It cannot be deleted."
+
+#: Text.bmd:1053
+msgctxt "text:1053"
+msgid "A carta nao pode ser enviada. Por favor tente novamente."
+msgstr "The letter could not be sent. Please try again."
+
+#: Text.bmd:1054
+#, c-format
+msgctxt "text:1054"
+msgid "Cartas lidas: %s"
+msgstr "Letters read: %s"
+
+#: Text.bmd:1055
+msgctxt "text:1055"
+msgid "Nao pode deletar a carta"
+msgstr "The letter cannot be deleted"
+
+#: Text.bmd:1056
+msgctxt "text:1056"
+msgid "Usuario esta offline."
+msgstr "The player is offline."
+
+#: Text.bmd:1057
+msgctxt "text:1057"
+msgid "foi convidado."
+msgstr "was invited."
+
+#: Text.bmd:1058
+msgctxt "text:1058"
+msgid "Sala de Chat esta cheia."
+msgstr "The chat room is full."
+
+#: Text.bmd:1059
+msgctxt "text:1059"
+msgid "entrou."
+msgstr "joined."
+
+#: Text.bmd:1060
+msgctxt "text:1060"
+msgid "saiu."
+msgstr "left."
+
+#: Text.bmd:1061
+msgctxt "text:1061"
+msgid "A carta nao pode ser enviada porque a caixa de correio do receptor esta cheia."
+msgstr "The letter cannot be sent because the recipient's mailbox is full."
+
+#: Text.bmd:1062
+msgctxt "text:1062"
+msgid "Chegou uma nova carta."
+msgstr "You have a new letter."
+
+#: Text.bmd:1063
+msgctxt "text:1063"
+msgid "Chegou uma nova mensagem."
+msgstr "You have a new message."
+
+#: Text.bmd:1064
+msgctxt "text:1064"
+msgid "Ou o receptor nao existe ou nao ha nenhuma caixa de correio."
+msgstr "The recipient does not exist or has no mailbox."
+
+#: Text.bmd:1065
+msgctxt "text:1065"
+msgid "Voce nao pode enviar uma carta a voce mesmo."
+msgstr "You cannot send a letter to yourself."
+
+#: Text.bmd:1066
+msgctxt "text:1066"
+msgid "Erro de conexao: Reabra a Janela de Amigo para reconectar."
+msgstr "Connection error: Reopen the friends window to reconnect."
+
+#: Text.bmd:1067
+msgctxt "text:1067"
+msgid "Voce deve estar pelo menos no level 6 para usar a funcao 'Meu Amigo'."
+msgstr "You must be at least level 6 to use 'My Friends'."
+
+#: Text.bmd:1068
+msgctxt "text:1068"
+msgid "O outro Char deve estar acima do level 6."
+msgstr "The other character must be above level 6."
+
+#: Text.bmd:1069
+msgctxt "text:1069"
+msgid "A conversacao nao pode ser continuada."
+msgstr "The chat cannot continue."
+
+#: Text.bmd:1070
+msgctxt "text:1070"
+msgid "O servidor do Chat esta fechado."
+msgstr "The chat server is closed."
+
+#: Text.bmd:1071
+#, c-format
+msgctxt "text:1071"
+msgid "Escrever carta (Custo: %d zen)"
+msgstr "Write letter (Cost: %d Zen)"
+
+#: Text.bmd:1072
+#, c-format
+msgctxt "text:1072"
+msgid "%d cartas foram gravadas na sua caixa de e-mail (Max: %d)"
+msgstr "You have %d letters in your mailbox (Max: %d)"
+
+#: Text.bmd:1073
+msgctxt "text:1073"
+msgid "Sua caixa de e-mail esta cheia. Voce precisar deletar mensagens antigas para receber novas."
+msgstr "Your mailbox is full. You must delete old letters to receive new ones."
+
+#: Text.bmd:1074
+msgctxt "text:1074"
+msgid "Voce chegou ao limite maximo de amigos na sua lista."
+msgstr "Your friend list is full."
+
+#: Text.bmd:1075
+msgctxt "text:1075"
+msgid "Os estados dos amigos serao exibidos como [Offline] ate que ambas as partes estejam  registradas como amigos"
+msgstr "Friends are shown as [Offline] until both of you have added each other"
+
+#: Text.bmd:1079
+msgctxt "text:1079"
+msgid "Reserve: My Friend"
+msgstr "Reserved: My Friends"
+
+#: Text.bmd:1080
+msgctxt "text:1080"
+msgid "Atributo de Gelo"
+msgstr "Ice attribute"
+
+#: Text.bmd:1081
+msgctxt "text:1081"
+msgid "Atributo de Veneno"
+msgstr "Poison attribute"
+
+#: Text.bmd:1082
+msgctxt "text:1082"
+msgid "Atributo de Energia"
+msgstr "Lightning attribute"
+
+#: Text.bmd:1083
+msgctxt "text:1083"
+msgid "Atributo de Fogo"
+msgstr "Fire attribute"
+
+#: Text.bmd:1084
+msgctxt "text:1084"
+msgid "Atributo de Terra"
+msgstr "Earth attribute"
+
+#: Text.bmd:1085
+msgctxt "text:1085"
+msgid "Atributo de Vento"
+msgstr "Wind attribute"
+
+#: Text.bmd:1086
+msgctxt "text:1086"
+msgid "Atributo de Agua"
+msgstr "Water attribute"
+
+#: Text.bmd:1087
+#, c-format
+msgctxt "text:1087"
+msgid "Maximo de Energia aumentada em %d"
+msgstr "Max mana +%d"
+
+#: Text.bmd:1088
+#, c-format
+msgctxt "text:1088"
+msgid "Maximo de AG aumentado em %d"
+msgstr "Max AG +%d"
+
+#: Text.bmd:1089
+msgctxt "text:1089"
+msgid "Roupa"
+msgstr "Set"
+
+#: Text.bmd:1090
+msgctxt "text:1090"
+msgid "Metal Antigo"
+msgstr "Ancient Metal"
+
+#: Text.bmd:1091
+msgctxt "text:1091"
+msgid "Registre a pedra da Amizade"
+msgstr "Register the Friendship Stone"
+
+#: Text.bmd:1092
+msgctxt "text:1092"
+msgid "Adiquira a pedra da Amizade"
+msgstr "Get the Friendship Stone"
+
+#: Text.bmd:1093
+msgctxt "text:1093"
+msgid "Pedra da Amizade registrada"
+msgstr "Friendship Stones registered"
+
+#: Text.bmd:1094
+msgctxt "text:1094"
+msgid "Registre suas Pedras de Amizade"
+msgstr "Register your Friendship Stones"
+
+#: Text.bmd:1095
+msgctxt "text:1095"
+msgid "Voce pode os registrar de"
+msgstr "You can register them from"
+
+#: Text.bmd:1096
+msgctxt "text:1096"
+msgid "para"
+msgstr "to"
+
+#: Text.bmd:1098
+msgctxt "text:1098"
+msgid "Pedra de Amizade"
+msgstr "Friendship Stone"
+
+#: Text.bmd:1099
+msgctxt "text:1099"
+msgid "Usado dentro o Meu evento de Amigo."
+msgstr "Used in the My Friends event."
+
+#: Text.bmd:1100
+msgctxt "text:1100"
+msgid "Voce quer comprar um item?"
+msgstr "Do you want to buy this item?"
+
+#: Text.bmd:1101
+msgctxt "text:1101"
+msgid "Clique com botao direito para configurar o preco"
+msgstr "Right-click to set the price"
+
+#: Text.bmd:1102
+msgctxt "text:1102"
+msgid "Loja pessoal"
+msgstr "Personal shop"
+
+#: Text.bmd:1103
+msgctxt "text:1103"
+msgid "Ainda abrindo"
+msgstr "Shop is open"
+
+#: Text.bmd:1104
+msgctxt "text:1104"
+msgid "[LOJA]"
+msgstr "[SHOP]"
+
+#: Text.bmd:1105
+msgctxt "text:1105"
+msgid "Escolhe um nome para sua Loja"
+msgstr "Choose a name for your shop"
+
+#: Text.bmd:1106
+msgctxt "text:1106"
+msgid "Aplicar"
+msgstr "Apply"
+
+#: Text.bmd:1107
+msgctxt "text:1107"
+msgid "Abrir"
+msgstr "Open"
+
+#: Text.bmd:1108
+msgctxt "text:1108"
+msgid "Cerca"
+msgstr "Close"
+
+#: Text.bmd:1109
+msgctxt "text:1109"
+msgid "Precio de venta al abrir la tienda"
+msgstr "Selling price when opening the shop"
+
+#: Text.bmd:1110
+msgctxt "text:1110"
+msgid "Precio de compra"
+msgstr "Buying price"
+
+#: Text.bmd:1111
+msgctxt "text:1111"
+msgid "Por favor verifique."
+msgstr "Please check it."
+
+#: Text.bmd:1112
+msgctxt "text:1112"
+msgid "En la tienda personal"
+msgstr "In a personal shop,"
+
+#: Text.bmd:1113
+msgctxt "text:1113"
+msgid "Cancelar item vendido"
+msgstr "items already sold"
+
+#: Text.bmd:1114
+msgctxt "text:1114"
+msgid "Cancelar item comprado"
+msgstr "items already bought"
+
+#: Text.bmd:1115
+msgctxt "text:1115"
+msgid "Nao pode ser devolvido"
+msgstr "cannot be returned"
+
+#: Text.bmd:1116
+msgctxt "text:1116"
+msgid "Nao pode ser devolvido"
+msgstr "cannot be returned"
+
+#: Text.bmd:1117
+msgctxt "text:1117"
+msgid "/Personal store"
+msgstr "/Personal store"
+
+#: Text.bmd:1118
+msgctxt "text:1118"
+msgid "/Buy"
+msgstr "/Buy"
+
+#: Text.bmd:1119
+msgctxt "text:1119"
+msgid "Defina um nome para a loja e o preco dos itens"
+msgstr "Set the shop's name and the items' prices"
+
+#: Text.bmd:1120
+msgctxt "text:1120"
+msgid "A Loja nao esta aberta no momento"
+msgstr "The shop is not open right now"
+
+#: Text.bmd:1121
+msgctxt "text:1121"
+msgid "A Loja nao pode ser aberta"
+msgstr "The shop cannot be opened"
+
+#: Text.bmd:1122
+#, c-format
+msgctxt "text:1122"
+msgid "O Item foi vendido %s."
+msgstr "Item sold to %s."
+
+#: Text.bmd:1123
+#, c-format
+msgctxt "text:1123"
+msgid "So pode ser usado apartir do level %d."
+msgstr "Can only be used from level %d."
+
+#: Text.bmd:1124
+msgctxt "text:1124"
+msgid "Comprar"
+msgstr "Buy"
+
+#: Text.bmd:1125
+msgctxt "text:1125"
+msgid "Abrir Loja Pessoal(S)"
+msgstr "Open personal shop (S)"
+
+#: Text.bmd:1126
+msgctxt "text:1126"
+msgid "O Outro char fechou a loja"
+msgstr "The other player closed the shop"
+
+#: Text.bmd:1127
+msgctxt "text:1127"
+msgid "Fechar Loja Pessoal(S)"
+msgstr "Close personal shop (S)"
+
+#: Text.bmd:1128
+msgctxt "text:1128"
+msgid "Digite o nome da Loja"
+msgstr "Enter the shop's name"
+
+#: Text.bmd:1129
+msgctxt "text:1129"
+msgid "Digite o preco de venda"
+msgstr "Enter the selling price"
+
+#: Text.bmd:1130
+msgctxt "text:1130"
+msgid "Nome de loja errado."
+msgstr "Wrong shop name."
+
+#: Text.bmd:1131
+msgctxt "text:1131"
+msgid "Voce quer abrir uma loja?"
+msgstr "Do you want to open a shop?"
+
+#: Text.bmd:1132
+#, c-format
+msgctxt "text:1132"
+msgid "Preco de Venda : %s zen"
+msgstr "Selling price: %s Zen"
+
+#: Text.bmd:1133
+msgctxt "text:1133"
+msgid "Voce quer vender o item a este preco?"
+msgstr "Do you want to sell the item at this price?"
+
+#: Text.bmd:1134
+msgctxt "text:1134"
+msgid "Todos os itens foram vendidos"
+msgstr "All the items were sold"
+
+#: Text.bmd:1135
+msgctxt "text:1135"
+msgid "so pode comprar usando zen"
+msgstr "You can only pay with Zen"
+
+#: Text.bmd:1136
+msgctxt "text:1136"
+msgid "/View store on"
+msgstr "/View store on"
+
+#: Text.bmd:1137
+msgctxt "text:1137"
+msgid "/View store off"
+msgstr "/View store off"
+
+#: Text.bmd:1138
+msgctxt "text:1138"
+msgid "Pode ver a Loja Pessoal"
+msgstr "Personal shops are visible"
+
+#: Text.bmd:1139
+msgctxt "text:1139"
+msgid "Nao pode ver a Loja Pessoal"
+msgstr "Personal shops are hidden"
+
+#: Text.bmd:1140
+msgctxt "text:1140"
+msgid "Quest"
+msgstr "Quest"
+
+#: Text.bmd:1141
+msgctxt "text:1141"
+msgid "Arena"
+msgstr "Arena"
+
+#: Text.bmd:1142
+msgctxt "text:1142"
+msgid "Castle"
+msgstr "Castle"
+
+#: Text.bmd:1143
+msgctxt "text:1143"
+msgid "Castle2"
+msgstr "Castle2"
+
+#: Text.bmd:1145
+msgctxt "text:1145"
+msgid "Devil Square"
+msgstr "Devil Square"
+
+#: Text.bmd:1146
+msgctxt "text:1146"
+msgid "Blood Castle"
+msgstr "Blood Castle"
+
+#: Text.bmd:1147
+msgctxt "text:1147"
+msgid "Chaos Castle"
+msgstr "Chaos Castle"
+
+#: Text.bmd:1150
+msgctxt "text:1150"
+msgid "Nao pode dentro de Chaos Castle"
+msgstr "Not allowed in Chaos Castle"
+
+#: Text.bmd:1151
+msgctxt "text:1151"
+msgid "O espirito do guarda foi purificado"
+msgstr "The guards' spirits were purified"
+
+#: Text.bmd:1152
+msgctxt "text:1152"
+msgid "A Quest"
+msgstr "The quest was"
+
+#: Text.bmd:1153
+msgctxt "text:1153"
+msgid "Tente novamente da proxima vez"
+msgstr "Please try again next time"
+
+#: Text.bmd:1156
+msgctxt "text:1156"
+msgid "Chaos Castle esta aberto"
+msgstr "Chaos Castle is open"
+
+#: Text.bmd:1157
+msgctxt "text:1157"
+msgid "Haga clic con el botón derecho para entrar"
+msgstr "Right-click to enter"
+
+#: Text.bmd:1158
+msgctxt "text:1158"
+msgid "Se disipa con la Armadura de Guardia y se infiltre en el Chaos Castle!"
+msgstr "Disguise yourself with the Armor of Guardman and slip into Chaos Castle!"
+
+#: Text.bmd:1159
+msgctxt "text:1159"
+msgid "Por favor salve las almas explotadas por el demonio, Kundun."
+msgstr "Please save the souls exploited by the demon Kundun."
+
+#: Text.bmd:1160
+msgctxt "text:1160"
+msgid "Obtenga Armadura de Guardián con Hechicero, Comerciante y Artesano NPC."
+msgstr "Get the Armor of Guardman from the Wizard, Merchant and Craftsman NPCs."
+
+#: Text.bmd:1161
+#, c-format
+msgctxt "text:1161"
+msgid "Caracter: ( %d/%d )"
+msgstr "Characters: ( %d/%d )"
+
+#: Text.bmd:1162
+#, c-format
+msgctxt "text:1162"
+msgid "Monstros que usted mato %d"
+msgstr "Monsters you killed: %d"
+
+#: Text.bmd:1163
+#, c-format
+msgctxt "text:1163"
+msgid "Jogadores que usted mato %d"
+msgstr "Players you killed: %d"
+
+#: Text.bmd:1164
+#, c-format
+msgctxt "text:1164"
+msgid "Cuando %d"
+msgstr "(+%d h)"
+
+#: Text.bmd:1165
+msgctxt "text:1165"
+msgid "Aumentar el atributo del Daño"
+msgstr "Increases its damage attribute"
+
+#: Text.bmd:1166
+msgctxt "text:1166"
+msgid "Falla al comprar. Por favor, inténtelo de nuevo. "
+msgstr "The purchase failed. Please try again. "
+
+#: Text.bmd:1167
+msgctxt "text:1167"
+msgid "¡Sea el primer Rey del castillo !!"
+msgstr "Be the first king of the castle!"
+
+#: Text.bmd:1168
+msgctxt "text:1168"
+msgid "¡Entre en party en el castillo y adquiere muchos premios !!"
+msgstr "Join a party at the castle and win many prizes!"
+
+#: Text.bmd:1169
+msgctxt "text:1169"
+msgid "Ningún animal"
+msgstr "No pet"
+
+#: Text.bmd:1170
+#, c-format
+msgctxt "text:1170"
+msgid "Comando: %d"
+msgstr "Command: %d"
+
+#: Text.bmd:1171
+#, c-format
+msgctxt "text:1171"
+msgid "So Chars com level acima de %d porem faze Manto Misturado"
+msgstr "Only characters above level %d can create a Cape"
+
+#: Text.bmd:1172
+msgctxt "text:1172"
+msgid "Criar Item Manto"
+msgstr "Create Cape item"
+
+#: Text.bmd:1173
+#, c-format
+msgctxt "text:1173"
+msgid "Aumenta 150% ataque da Aguia"
+msgstr "Raven: +150% attack"
+
+#: Text.bmd:1174
+msgctxt "text:1174"
+msgid "Aumenta mais 2 a area de ataque da Aguia"
+msgstr "Raven: attack range +2"
+
+#: Text.bmd:1175
+msgctxt "text:1175"
+msgid "Atualizar Item Manto"
+msgstr "Upgrade Cape item"
+
+#: Text.bmd:1176
+#, c-format
+msgctxt "text:1176"
+msgid "%d para Kalima"
+msgstr "%d to Kalima"
+
+#: Text.bmd:1177
+msgctxt "text:1177"
+msgid "Voce deseja abrir o modo a Kalima?"
+msgstr "Do you want to open the way to Kalima?"
+
+#: Text.bmd:1178
+msgctxt "text:1178"
+msgid "Nao e o level correto para a Pedra Magica"
+msgstr "Wrong level for the Magic Stone"
+
+#: Text.bmd:1179
+msgctxt "text:1179"
+msgid "So o dono da Pedra Magica e membro da Party podem entrar"
+msgstr "Only the Magic Stone's owner and party members can enter"
+
+#: Text.bmd:1180
+#, c-format
+msgctxt "text:1180"
+msgid "Kundun marca +%d level"
+msgstr "Symbol of Kundun +%d"
+
+#: Text.bmd:1181
+#, c-format
+msgctxt "text:1181"
+msgid "%d / %d"
+msgstr "%d / %d"
+
+#: Text.bmd:1182
+msgctxt "text:1182"
+msgid "Pode criar mapa perdido."
+msgstr "You can create a Lost Map."
+
+#: Text.bmd:1183
+#, c-format
+msgctxt "text:1183"
+msgid "%d esta faltando para criar mapa perdido."
+msgstr "You need %d more to create a Lost Map."
+
+#: Text.bmd:1184
+msgctxt "text:1184"
+msgid "A Pedra Magica aparecera quando voca lancar isto na tela"
+msgstr "The Magic Stone will appear when you drop this on the ground"
+
+#: Text.bmd:1185
+msgctxt "text:1185"
+msgid "So pode ser usado durante uma Party"
+msgstr "Can only be used in a party"
+
+#: Text.bmd:1186
+msgctxt "text:1186"
+msgid "Skill Onda de Forca"
+msgstr "Force Wave skill"
+
+#: Text.bmd:1187
+msgctxt "text:1187"
+msgid "Cavalo Negro"
+msgstr "Dark Horse"
+
+#: Text.bmd:1188
+#, c-format
+msgctxt "text:1188"
+msgid "Aumenta %d a o ataque a distancia"
+msgstr "Attack range +%d"
+
+#: Text.bmd:1189
+#, c-format
+msgctxt "text:1189"
+msgid "Skill de Terremoto (mana:%d)"
+msgstr "Earthshake skill (Mana:%d)"
+
+#: Text.bmd:1190
+msgctxt "text:1190"
+msgid "Ver informacao detalhada"
+msgstr "See details"
+
+#: Text.bmd:1191
+msgctxt "text:1191"
+msgid "Clique com botao direito"
+msgstr "Right-click"
+
+#: Text.bmd:1192
+#, c-format
+msgctxt "text:1192"
+msgid "%d mes%d dia %d ano"
+msgstr "%d month%d day %d year"
+
+#: Text.bmd:1193
+#, c-format
+msgctxt "text:1193"
+msgid "Data de Expiracao: %d dias para acabar"
+msgstr "Expires in: %d days"
+
+#: Text.bmd:1194
+msgctxt "text:1194"
+msgid "Pode usar na loja"
+msgstr "Can be used in the shop"
+
+#: Text.bmd:1195
+msgctxt "text:1195"
+msgid "Foi usado na loja"
+msgstr "Already used in shop"
+
+#: Text.bmd:1196
+msgctxt "text:1196"
+msgid "Teleport Scroll e usado para se mover ate lorencia"
+msgstr "The Town Portal Scroll takes you to Lorencia"
+
+#: Text.bmd:1197
+msgctxt "text:1197"
+msgid "para"
+msgstr "to"
+
+#: Text.bmd:1198
+msgctxt "text:1198"
+msgid "Automatico PK adicionado."
+msgstr "Auto PK is on."
+
+#: Text.bmd:1199
+msgctxt "text:1199"
+msgid "Automatico PK removido."
+msgstr "Auto PK is off."
+
+#: Text.bmd:1200
+msgctxt "text:1200"
+msgid "Onda de Forca"
+msgstr "Force Wave"
+
+#: Text.bmd:1201
+msgctxt "text:1201"
+msgid "Skill Exclusiva para Dark Lord"
+msgstr "Dark Lord-only skill"
+
+#: Text.bmd:1202
+msgctxt "text:1202"
+msgid "Oi"
+msgstr "Hello"
+
+#: Text.bmd:1203
+#, c-format
+msgctxt "text:1203"
+msgid "%s qual suas ordens?"
+msgstr "What are your orders, %s?"
+
+#: Text.bmd:1204
+msgctxt "text:1204"
+msgid "Restaura VIda(duracao)"
+msgstr "Restore life (durability)"
+
+#: Text.bmd:1205
+msgctxt "text:1205"
+msgid "Ressuscita Espirito"
+msgstr "Resurrect Spirit"
+
+#: Text.bmd:1206
+msgctxt "text:1206"
+msgid "Atualiza"
+msgstr "Upgrade"
+
+#: Text.bmd:1207
+msgctxt "text:1207"
+msgid "Por favor saia depois de fechar a janela de combinacao"
+msgstr "Please close the combination window before leaving"
+
+#: Text.bmd:1208
+msgctxt "text:1208"
+msgid "Ressurreicao falhou."
+msgstr "The resurrection failed."
+
+#: Text.bmd:1209
+msgctxt "text:1209"
+msgid "Ressurreicao com Sucesso"
+msgstr "The resurrection succeeded"
+
+#: Text.bmd:1210
+#, c-format
+msgctxt "text:1210"
+msgid "Skill de Lanca Longa (energia:%d)"
+msgstr "Long Spear skill (Mana:%d)"
+
+#: Text.bmd:1211
+msgctxt "text:1211"
+msgid "Drope o Item para sair"
+msgstr "Remove the item to leave"
+
+#: Text.bmd:1212
+msgctxt "text:1212"
+msgid "Ressurreicao"
+msgstr "Resurrection"
+
+#: Text.bmd:1213
+#, c-format
+msgctxt "text:1213"
+msgid "Item inapropriado para %s"
+msgstr "Wrong item for %s"
+
+#: Text.bmd:1214
+msgctxt "text:1214"
+msgid "Corvo Negro"
+msgstr "Dark Raven"
+
+#: Text.bmd:1215
+msgctxt "text:1215"
+msgid "Usado na ressurreicao do Cavalo Negro"
+msgstr "Used to resurrect the Dark Horse"
+
+#: Text.bmd:1216
+msgctxt "text:1216"
+msgid "Usado na ressurreicao do Corvo Negro"
+msgstr "Used to resurrect the Dark Raven"
+
+#: Text.bmd:1217
+msgctxt "text:1217"
+msgid "Animal"
+msgstr "Pet"
+
+#: Text.bmd:1218
+msgctxt "text:1218"
+msgid "Descricao do Comando"
+msgstr "Command description"
+
+#: Text.bmd:1219
+msgctxt "text:1219"
+msgid "Acao Basica"
+msgstr "Basic action"
+
+#: Text.bmd:1220
+msgctxt "text:1220"
+msgid "Ataque Randomico automatico"
+msgstr "Automatic random attack"
+
+#: Text.bmd:1221
+msgctxt "text:1221"
+msgid "Ataque junto com o Dono"
+msgstr "Attack with owner"
+
+#: Text.bmd:1222
+msgctxt "text:1222"
+msgid "Atacar Alvo"
+msgstr "Attack target"
+
+#: Text.bmd:1223
+msgctxt "text:1223"
+msgid "Seguir ao redor do Char"
+msgstr "Follows its owner"
+
+#: Text.bmd:1224
+msgctxt "text:1224"
+msgid "Ataca qualquer monstro proximo ao Char"
+msgstr "Attacks any monster near its owner"
+
+#: Text.bmd:1225
+msgctxt "text:1225"
+msgid "Ataca o monstro junto com o Char"
+msgstr "Attacks the same monster as its owner"
+
+#: Text.bmd:1226
+msgctxt "text:1226"
+msgid "Ataca o monstro selecionado pelo Char"
+msgstr "Attacks the monster its owner selects"
+
+#: Text.bmd:1227
+msgctxt "text:1227"
+msgid "Treinados"
+msgstr "Pet Trainer"
+
+#: Text.bmd:1228
+msgctxt "text:1228"
+msgid "Selecione o animal para recuperar vida"
+msgstr "Select the pet whose life to restore"
+
+#: Text.bmd:1229
+msgctxt "text:1229"
+msgid "animal nao equipado"
+msgstr "The pet is not equipped"
+
+#: Text.bmd:1230
+msgctxt "text:1230"
+msgid "Vida foi recuperada"
+msgstr "Life was restored"
+
+#: Text.bmd:1231
+#, c-format
+msgctxt "text:1231"
+msgid "%s zen esta faltando para recuperar a vida."
+msgstr "You need %s more Zen to restore its life."
+
+#: Text.bmd:1232
+#, c-format
+msgctxt "text:1232"
+msgid "%s zen e nescessario para recuperar a vida."
+msgstr "You need %s Zen to restore its life."
+
+#: Text.bmd:1233
+#, c-format
+msgctxt "text:1233"
+msgid "Nao %s."
+msgstr "No %s."
+
+#: Text.bmd:1234
+#, c-format
+msgctxt "text:1234"
+msgid "Aumenta ataque do animal em %d%%"
+msgstr "Pet attack +%d%%"
+
+#: Text.bmd:1235
+msgctxt "text:1235"
+msgid "Crest of monarch"
+msgstr "Crest of Monarch"
+
+#: Text.bmd:1236
+msgctxt "text:1236"
+msgid "Usado na mistura do Manto de Monarca"
+msgstr "Used to create the Cape of Lord"
+
+#: Text.bmd:1237
+msgctxt "text:1237"
+msgid "Confira os detalhes em janela de informacao do animal"
+msgstr "See the pet information window for details"
+
+#: Text.bmd:1238
+msgctxt "text:1238"
+msgid "Nao pode ser usado na zona segura"
+msgstr "Cannot be used in the safe zone"
+
+#: Text.bmd:1239
+msgctxt "text:1239"
+msgid "Ataque do Animal"
+msgstr "Pet attack"
+
+#: Text.bmd:1240
+#, c-format
+msgctxt "text:1240"
+msgid "A Conta foi enviada para o Char geral %d, Magic Gladiator %d"
+msgstr "Account moved. Characters: %d, Magic Gladiators: %d"
+
+#: Text.bmd:1241
+msgctxt "text:1241"
+msgid "Teleportar Char"
+msgstr "Move character"
+
+#: Text.bmd:1242
+msgctxt "text:1242"
+msgid "Magic Gladiator, Dark lord"
+msgstr "Magic Gladiator, Dark Lord"
+
+#: Text.bmd:1243
+msgctxt "text:1243"
+msgid "O Char nao pode ser Criado"
+msgstr "The character cannot be created"
+
+#: Text.bmd:1244
+msgctxt "text:1244"
+msgid "Se voce precisar de ajuda no jogo envie um e-mail pra admspawn@mulords.com.br"
+msgstr "If you need help in the game, send an email to admspawn@mulords.com.br"
+
+#: Text.bmd:1245
+msgctxt "text:1245"
+msgid "Nao e permitida a entrada de Assassinos"
+msgstr "Murderers are not allowed to enter"
+
+#: Text.bmd:1250
+msgctxt "text:1250"
+msgid "Alianca de Guild"
+msgstr "Guild alliance"
+
+#: Text.bmd:1251
+msgctxt "text:1251"
+msgid "Guild Inimiga"
+msgstr "Enemy guild"
+
+#: Text.bmd:1252
+msgctxt "text:1252"
+msgid "Alianca com a Guild ja existe"
+msgstr "The guild alliance already exists"
+
+#: Text.bmd:1253
+msgctxt "text:1253"
+msgid "Guild inimiga ja existe"
+msgstr "The enemy guild already exists"
+
+#: Text.bmd:1254
+msgctxt "text:1254"
+msgid "Alianca com a Guild nao existe"
+msgstr "The guild alliance does not exist"
+
+#: Text.bmd:1255
+msgctxt "text:1255"
+msgid "Guild inimiga nao existe"
+msgstr "The enemy guild does not exist"
+
+#: Text.bmd:1256
+#, c-format
+msgctxt "text:1256"
+msgid "Guild pontos : %d"
+msgstr "Guild score: %d"
+
+#: Text.bmd:1257
+msgctxt "text:1257"
+msgid "Guild desejada para Guild Alianca"
+msgstr "To ally with another guild,"
+
+#: Text.bmd:1258
+msgctxt "text:1258"
+msgid "Em frente ao Mestre da Guild"
+msgstr "stand in front of its guild master,"
+
+#: Text.bmd:1259
+msgctxt "text:1259"
+msgid "Digite  /alliance"
+msgstr "type  /alliance"
+
+#: Text.bmd:1260
+msgctxt "text:1260"
+msgid "ou clique no botao Guild Alianca na janela"
+msgstr "or click Alliance in the command"
+
+#: Text.bmd:1261
+msgctxt "text:1261"
+msgid "de comando para criar a alianca"
+msgstr "window to create the alliance."
+
+#: Text.bmd:1262
+msgctxt "text:1262"
+msgid "O oposto nao quer Guild Alianca"
+msgstr "If the other guild has no alliance,"
+
+#: Text.bmd:1263
+msgctxt "text:1263"
+msgid "Alianca oposta como o principal"
+msgstr "it becomes the main guild"
+
+#: Text.bmd:1264
+msgctxt "text:1264"
+msgid "Criar Guild Alianca"
+msgstr "of a new guild alliance."
+
+#: Text.bmd:1265
+msgctxt "text:1265"
+msgid "Se o oposto Guild Alianca"
+msgstr "If the other guild has one,"
+
+#: Text.bmd:1266
+msgctxt "text:1266"
+msgid "Registrar Alianca oposta"
+msgstr "you ask to join its"
+
+#: Text.bmd:1267
+msgctxt "text:1267"
+msgid "Pedido"
+msgstr "alliance."
+
+#: Text.bmd:1268
+msgctxt "text:1268"
+msgid "Pedido foi cancelado"
+msgstr "The request was canceled"
+
+#: Text.bmd:1269
+msgctxt "text:1269"
+msgid "Esta funcao nao esta ativada"
+msgstr "This feature is not available"
+
+#: Text.bmd:1270
+msgctxt "text:1270"
+msgid "Mestre da Alianca nao pode disbanir a Guild"
+msgstr "The alliance master cannot disband the guild"
+
+#: Text.bmd:1271
+msgctxt "text:1271"
+msgid "Mestre da Alianca nao pode retirar a Guild."
+msgstr "The alliance master cannot leave the alliance."
+
+#: Text.bmd:1280
+msgctxt "text:1280"
+msgid "Para uma Alianca de Guild"
+msgstr "For a guild alliance,"
+
+#: Text.bmd:1281
+#, c-format
+msgctxt "text:1281"
+msgid "Recebido um pedido de inscricao de.%s"
+msgstr "you received a request to join from %s"
+
+#: Text.bmd:1282
+#, c-format
+msgctxt "text:1282"
+msgid "Recebido um pedido de retirada de %s."
+msgstr "you received a request to leave from %s."
+
+#: Text.bmd:1283
+msgctxt "text:1283"
+msgid "Aprova?"
+msgstr "Accept?"
+
+#: Text.bmd:1284
+msgctxt "text:1284"
+msgid "Para uma Guild inimiga"
+msgstr "For an enemy guild,"
+
+#: Text.bmd:1285
+msgctxt "text:1285"
+msgid "Pedido de cancelamento recebido"
+msgstr "you received a request to cancel it"
+
+#: Text.bmd:1286
+msgctxt "text:1286"
+msgid "Pedido de aprovacao recebido"
+msgstr "you received a request to approve it"
+
+#: Text.bmd:1287
+msgctxt "text:1287"
+msgid "Numero maximo de Guild Alianca eh 7."
+msgstr "An alliance can have up to 7 guilds."
+
+#: Text.bmd:1288
+msgctxt "text:1288"
+msgid "Previne que seus itens dropem"
+msgstr "Keeps your items from dropping"
+
+#: Text.bmd:1289
+msgctxt "text:1289"
+msgid "Crie e melhore itens para o Siege"
+msgstr "Creates and upgrades siege items"
+
+#: Text.bmd:1290
+msgctxt "text:1290"
+msgid "Sign of lord"
+msgstr "Sign of Lord"
+
+#: Text.bmd:1291
+msgctxt "text:1291"
+msgid "Usado para registrar no Siege"
+msgstr "Used to register for the siege"
+
+#: Text.bmd:1300
+msgctxt "text:1300"
+msgid "Maestro del gremio "
+msgstr "Guild Master "
+
+#: Text.bmd:1301
+msgctxt "text:1301"
+msgid "Asistente del maestro del gremio"
+msgstr "Guild Assistant"
+
+#: Text.bmd:1302
+msgctxt "text:1302"
+msgid "Maestro de batalla "
+msgstr "Battle Master "
+
+#: Text.bmd:1303
+msgctxt "text:1303"
+msgid "Crear Gremio "
+msgstr "Create guild "
+
+#: Text.bmd:1304
+msgctxt "text:1304"
+msgid "Cambia la marca del gremio "
+msgstr "Change guild emblem "
+
+#: Text.bmd:1305
+msgctxt "text:1305"
+msgid "Proximo"
+msgstr "Next"
+
+#: Text.bmd:1306
+msgctxt "text:1306"
+msgid "Regreso "
+msgstr "Back "
+
+#: Text.bmd:1307
+msgctxt "text:1307"
+msgid "Posición "
+msgstr "Position "
+
+#: Text.bmd:1308
+msgctxt "text:1308"
+msgid "Destruir"
+msgstr "Disband"
+
+#: Text.bmd:1309
+msgctxt "text:1309"
+msgid " Liberación "
+msgstr " Dismiss "
+
+#: Text.bmd:1310
+#, c-format
+msgctxt "text:1310"
+msgid "Miembro del gremio: %d"
+msgstr "Guild members: %d"
+
+#: Text.bmd:1311
+msgctxt "text:1311"
+msgid "Nombre del asistente del maestro del gremio "
+msgstr "Appoint as Guild Assistant "
+
+#: Text.bmd:1312
+msgctxt "text:1312"
+msgid "Designado como Maestro de Batalla "
+msgstr "Appoint as Battle Master "
+
+#: Text.bmd:1313
+msgctxt "text:1313"
+msgid "Ya pertenece a guild alianza"
+msgstr "Already in a guild alliance"
+
+#: Text.bmd:1314
+#, c-format
+msgctxt "text:1314"
+msgid "'%s' como una  %s"
+msgstr "'%s' as %s"
+
+#: Text.bmd:1315
+msgctxt "text:1315"
+msgid "¿Quieres designar? "
+msgstr "Do you want to appoint? "
+
+#: Text.bmd:1316
+msgctxt "text:1316"
+msgid "Baul del gremio "
+msgstr "Guild vault "
+
+#: Text.bmd:1317
+msgctxt "text:1317"
+msgid "Registro utilizado"
+msgstr "Usage log"
+
+#: Text.bmd:1318
+msgctxt "text:1318"
+msgid "Manipular Baul"
+msgstr "Manage vault"
+
+#: Text.bmd:1319
+msgctxt "text:1319"
+msgid "Pagina"
+msgstr "Page"
+
+#: Text.bmd:1320
+msgctxt "text:1320"
+msgid "No es miembro del gremio "
+msgstr "Not a guild member "
+
+#: Text.bmd:1321
+msgctxt "text:1321"
+msgid "Gremio enemigo "
+msgstr "Enemy guild "
+
+#: Text.bmd:1322
+msgctxt "text:1322"
+msgid "Eliminar Guild Enemiga "
+msgstr "Remove enemy guild "
+
+#: Text.bmd:1323
+msgctxt "text:1323"
+msgid "Anuncio del Gremio "
+msgstr "Guild notice "
+
+#: Text.bmd:1324
+msgctxt "text:1324"
+msgid "Desbanecer Guild Alianza"
+msgstr "Disband guild alliance"
+
+#: Text.bmd:1325
+msgctxt "text:1325"
+msgid "Quitar Guild Alianza "
+msgstr "Leave guild alliance "
+
+#: Text.bmd:1326
+msgctxt "text:1326"
+msgid "No se puede señalar "
+msgstr "Cannot be appointed "
+
+#: Text.bmd:1327
+msgctxt "text:1327"
+msgid "Compromiso incorrecto "
+msgstr "Wrong appointment "
+
+#: Text.bmd:1328
+msgctxt "text:1328"
+msgid "Fracasado "
+msgstr "Failed "
+
+#: Text.bmd:1329
+msgctxt "text:1329"
+msgid "Ingresos "
+msgstr "Joined "
+
+#: Text.bmd:1330
+msgctxt "text:1330"
+msgid "Miembro del gremio "
+msgstr "Guild members "
+
+#: Text.bmd:1331
+msgctxt "text:1331"
+msgid "Exigencias incompletas por crear un gremio alianca "
+msgstr "You do not meet the requirements to create a guild alliance "
+
+#: Text.bmd:1332
+msgctxt "text:1332"
+msgid "Fecha de creación del gremio "
+msgstr "Guild creation date "
+
+#: Text.bmd:1333
+msgctxt "text:1333"
+msgid "No hay nuevos mensajes "
+msgstr "No new messages "
+
+#: Text.bmd:1334
+msgctxt "text:1334"
+msgid "Seleccione el Baul que desea utilizar"
+msgstr "Choose the vault you want to use"
+
+#: Text.bmd:1335
+#, c-format
+msgctxt "text:1335"
+msgid "Utilice el Baul %d"
+msgstr "Use vault %d"
+
+#: Text.bmd:1336
+msgctxt "text:1336"
+msgid "Artículo dentro "
+msgstr "Item in "
+
+#: Text.bmd:1337
+msgctxt "text:1337"
+msgid "Elemento fuera "
+msgstr "Item out "
+
+#: Text.bmd:1338
+msgctxt "text:1338"
+msgid "Depositar Zen"
+msgstr "Deposit Zen"
+
+#: Text.bmd:1339
+msgctxt "text:1339"
+msgid "Retirar zen"
+msgstr "Withdraw Zen"
+
+#: Text.bmd:1340
+msgctxt "text:1340"
+msgid "Limite de retirada"
+msgstr "Withdrawal limit"
+
+#: Text.bmd:1341
+msgctxt "text:1341"
+msgid "Suspendido"
+msgstr "Suspended"
+
+#: Text.bmd:1342
+msgctxt "text:1342"
+msgid "Exclusivo para el maestro del gremio"
+msgstr "Guild Master only"
+
+#: Text.bmd:1343
+msgctxt "text:1343"
+msgid "Encima del Maestro del gremio "
+msgstr "Guild Master and above "
+
+#: Text.bmd:1344
+msgctxt "text:1344"
+msgid "Encima del Maestro de Batalla "
+msgstr "Battle Master and above "
+
+#: Text.bmd:1345
+msgctxt "text:1345"
+msgid "Todos los miembros del gremio"
+msgstr "All guild members"
+
+#: Text.bmd:1346
+msgctxt "text:1346"
+msgid "Haga registro del baul"
+msgstr "Keep a vault log"
+
+#: Text.bmd:1347
+msgctxt "text:1347"
+msgid "Dentro de "
+msgstr "In "
+
+#: Text.bmd:1348
+msgctxt "text:1348"
+msgid "Fuera"
+msgstr "Out"
+
+#: Text.bmd:1349
+msgctxt "text:1349"
+msgid "Item"
+msgstr "Item"
+
+#: Text.bmd:1350
+msgctxt "text:1350"
+msgid "Haga clic en el nombre del elemento "
+msgstr "Click the item's name "
+
+#: Text.bmd:1351
+msgctxt "text:1351"
+msgid "para ver información detallada "
+msgstr "to see its details "
+
+#: Text.bmd:1352
+msgctxt "text:1352"
+msgid "Guild Alianza"
+msgstr "Alliance"
+
+#: Text.bmd:1353
+msgctxt "text:1353"
+msgid "No apropiado para el gremio alianza"
+msgstr "Not suitable for a guild alliance"
+
+#: Text.bmd:1354
+msgctxt "text:1354"
+msgid "/Alliance"
+msgstr "/Alliance"
+
+#: Text.bmd:1355
+msgctxt "text:1355"
+msgid "No pertenece al gremio."
+msgstr "You are not in a guild."
+
+#: Text.bmd:1356
+msgctxt "text:1356"
+msgid "/Hostilities"
+msgstr "/Hostilities"
+
+#: Text.bmd:1357
+msgctxt "text:1357"
+msgid "/Suspend hostilities"
+msgstr "/Suspend hostilities"
+
+#: Text.bmd:1358
+#, c-format
+msgctxt "text:1358"
+msgid "El gremio %s esta invitándola a unir a Guild Aliance"
+msgstr "Alliance requested with the guild %s"
+
+#: Text.bmd:1359
+#, c-format
+msgctxt "text:1359"
+msgid "El gremio %s esta solicitando Guild Enemiga"
+msgstr "Hostility requested with the guild %s"
+
+#: Text.bmd:1360
+#, c-format
+msgctxt "text:1360"
+msgid "El gremio %s canceló el Guild Enemiga"
+msgstr "Hostility with the guild %s ended"
+
+#: Text.bmd:1361
+msgctxt "text:1361"
+msgid "Cualquier"
+msgstr "None"
+
+#: Text.bmd:1362
+#, c-format
+msgctxt "text:1362"
+msgid "Miembros del gremio %d/%d"
+msgstr "Guild members: %d/%d"
+
+#: Text.bmd:1363
+msgctxt "text:1363"
+msgid "Si el gremio es destruido "
+msgstr "If the guild is disbanded, "
+
+#: Text.bmd:1364
+msgctxt "text:1364"
+msgid "Todos los elementos del Baul del gremio desaparecieron"
+msgstr "all the items in the guild vault will be lost"
+
+#: Text.bmd:1365
+msgctxt "text:1365"
+msgid "Y el Ranking del gremio también desapareció"
+msgstr "and the guild's ranking will be lost too."
+
+#: Text.bmd:1366
+msgctxt "text:1366"
+msgid "¿Te gustaría destruir el gremio?"
+msgstr "Do you want to disband the guild?"
+
+#: Text.bmd:1367
+#, c-format
+msgctxt "text:1367"
+msgid "Carácter  '%s'"
+msgstr "Character  '%s'"
+
+#: Text.bmd:1368
+msgctxt "text:1368"
+msgid "¿Quieres que tu negocio aparezca aquí?"
+msgstr "Do you want to take away the position?"
+
+#: Text.bmd:1369
+msgctxt "text:1369"
+msgid "¿Quieres liberar? "
+msgstr "Do you want to expel? "
+
+#: Text.bmd:1370
+msgctxt "text:1370"
+msgid "Cambiar el emblema del gremio"
+msgstr "Change the guild emblem"
+
+#: Text.bmd:1371
+msgctxt "text:1371"
+msgid "X zen e N Jewel of Bless e"
+msgstr "X Zen and N Jewel of Bless are"
+
+#: Text.bmd:1372
+msgctxt "text:1372"
+msgid "Requerido"
+msgstr "Required"
+
+#: Text.bmd:1373
+msgctxt "text:1373"
+msgid "¿Te gustaría cambiar? "
+msgstr "Do you want to change it? "
+
+#: Text.bmd:1374
+msgctxt "text:1374"
+msgid "Designado"
+msgstr "Appointed"
+
+#: Text.bmd:1375
+msgctxt "text:1375"
+msgid "Cambiado"
+msgstr "Changed"
+
+#: Text.bmd:1376
+msgctxt "text:1376"
+msgid "Cancelado"
+msgstr "Canceled"
+
+#: Text.bmd:1377
+msgctxt "text:1377"
+msgid "Error al agregar Guild Aliance"
+msgstr "Could not join the guild alliance"
+
+#: Text.bmd:1378
+msgctxt "text:1378"
+msgid "Falla al salir del gremio alianza"
+msgstr "Could not leave the guild alliance"
+
+#: Text.bmd:1379
+msgctxt "text:1379"
+msgid "Solicitud de Guild Enemiga no aprobada"
+msgstr "The enemy guild request was refused"
+
+#: Text.bmd:1380
+msgctxt "text:1380"
+msgid "Solicitud para quitar Guild Enemiga no aprobada"
+msgstr "The request to remove the enemy guild was refused"
+
+#: Text.bmd:1381
+msgctxt "text:1381"
+msgid "Guild Alianza registrada con éxito."
+msgstr "The guild alliance is registered."
+
+#: Text.bmd:1382
+msgctxt "text:1382"
+msgid "Remolque del gremio alianza con exito"
+msgstr "You left the guild alliance"
+
+#: Text.bmd:1383
+msgctxt "text:1383"
+msgid "Guild Enemiga esta conectada."
+msgstr "You now have an enemy guild."
+
+#: Text.bmd:1384
+msgctxt "text:1384"
+msgid "Guild Enemiga esta desconectada."
+msgstr "You no longer have an enemy guild."
+
+#: Text.bmd:1385
+msgctxt "text:1385"
+msgid "Esto no pertenece al gremio."
+msgstr "That player is not in a guild."
+
+#: Text.bmd:1386
+msgctxt "text:1386"
+msgid "No autorizado"
+msgstr "Not authorized"
+
+#: Text.bmd:1387
+#, c-format
+msgctxt "text:1387"
+msgid "El gremio %s pidió salir de Guild Aliance "
+msgstr "The guild %s asked to leave the alliance "
+
+#: Text.bmd:1389
+msgctxt "text:1389"
+msgid "Nombre"
+msgstr "Name"
+
+#: Text.bmd:1390
+#, c-format
+msgctxt "text:1390"
+msgid "Hora Restante %d:0%d"
+msgstr "Time left %d:0%d"
+
+#: Text.bmd:1391
+#, c-format
+msgctxt "text:1391"
+msgid "Segundo Restante %d:%d"
+msgstr "Time left %d:%d"
+
+#: Text.bmd:1392
+#, c-format
+msgctxt "text:1392"
+msgid "Comenzó en %d segundos"
+msgstr "Starts in %d seconds"
+
+#: Text.bmd:1393
+msgctxt "text:1393"
+msgid "Resultado del torneo"
+msgstr "Match result"
+
+#: Text.bmd:1394
+msgctxt "text:1394"
+msgid "VS"
+msgstr "VS"
+
+#: Text.bmd:1395
+msgctxt "text:1395"
+msgid "Corbata!"
+msgstr "Draw!"
+
+#: Text.bmd:1396
+msgctxt "text:1396"
+msgid "Ganar "
+msgstr "Win "
+
+#: Text.bmd:1397
+msgctxt "text:1397"
+msgid "Perder"
+msgstr "Lose"
+
+#: Text.bmd:1400
+msgctxt "text:1400"
+msgid "Catapulta del equipo de ataque"
+msgstr "Attacking team's catapult"
+
+#: Text.bmd:1401
+msgctxt "text:1401"
+msgid "Catapulta del equipo de defensa"
+msgstr "Defending team's catapult"
+
+#: Text.bmd:1402
+msgctxt "text:1402"
+msgid "Puerta del castillo 1"
+msgstr "Castle gate 1"
+
+#: Text.bmd:1403
+msgctxt "text:1403"
+msgid "Puerta del castillo 2 "
+msgstr "Castle gate 2 "
+
+#: Text.bmd:1404
+msgctxt "text:1404"
+msgid "Puerta del castillo 3 "
+msgstr "Castle gate 3 "
+
+#: Text.bmd:1405
+msgctxt "text:1405"
+msgid "Patio delantero"
+msgstr "Front yard"
+
+#: Text.bmd:1406
+msgctxt "text:1406"
+msgid "Patio delantero 1"
+msgstr "Front yard 1"
+
+#: Text.bmd:1407
+msgctxt "text:1407"
+msgid "Patio delantero 2 "
+msgstr "Front yard 2 "
+
+#: Text.bmd:1408
+msgctxt "text:1408"
+msgid "Puente"
+msgstr "Bridge"
+
+#: Text.bmd:1409
+msgctxt "text:1409"
+msgid "Lugar para el ataque"
+msgstr "Place to attack"
+
+#: Text.bmd:1410
+msgctxt "text:1410"
+msgid "Seleccione el botón y pulse"
+msgstr "Choose a button and press"
+
+#: Text.bmd:1411
+msgctxt "text:1411"
+msgid "Disparar"
+msgstr "Fire"
+
+#: Text.bmd:1412
+msgctxt "text:1412"
+msgid "Crear"
+msgstr "Create"
+
+#: Text.bmd:1413
+msgctxt "text:1413"
+msgid "Poción de bendición"
+msgstr "Potion of Bless"
+
+#: Text.bmd:1414
+msgctxt "text:1414"
+msgid "Poción de alma"
+msgstr "Potion of Soul"
+
+#: Text.bmd:1415
+msgctxt "text:1415"
+msgid "Piedra de la vida"
+msgstr "Life Stone"
+
+#: Text.bmd:1416
+msgctxt "text:1416"
+msgid "Desplazamiento de guardián"
+msgstr "Guardian Order"
+
+#: Text.bmd:1417
+#, c-format
+msgctxt "text:1417"
+msgid " Daño +20%% efecto de aumento"
+msgstr " Damage +20%%"
+
+#: Text.bmd:1418
+msgctxt "text:1418"
+msgid "Duracion: 60 Segundos"
+msgstr "Duration: 60 seconds"
+
+#: Text.bmd:1419
+msgctxt "text:1419"
+msgid "Es aplicable puerta del castillo y estatua"
+msgstr "Works on castle gates and statues"
+
+#: Text.bmd:1420
+msgctxt "text:1420"
+msgid "No. de signos"
+msgstr "No. of signs"
+
+#: Text.bmd:1428
+msgctxt "text:1428"
+msgid "Participan en el Castillo Siege"
+msgstr "Taking part in the Castle Siege"
+
+#: Text.bmd:1429
+msgctxt "text:1429"
+msgid "No tienes ninguna habilidad"
+msgstr "You are not qualified"
+
+#: Text.bmd:1430
+msgctxt "text:1430"
+msgid "Va a atacar el castillo "
+msgstr "to attack the castle "
+
+#: Text.bmd:1431
+msgctxt "text:1431"
+msgid "Anunciando los Clasificados"
+msgstr "Announcing the qualified guilds"
+
+#: Text.bmd:1432
+#, c-format
+msgctxt "text:1432"
+msgid "Maestro del gremio por encima del nivel% d"
+msgstr "Guild master above level% d"
+
+#: Text.bmd:1434
+#, c-format
+msgctxt "text:1434"
+msgid "Miembro del gremio por encima del nivel% d"
+msgstr "Guild members above level% d"
+
+#: Text.bmd:1435
+msgctxt "text:1435"
+msgid "Anuncio"
+msgstr "Announce"
+
+#: Text.bmd:1436
+msgctxt "text:1436"
+msgid "Registro simbolo del arquero."
+msgstr "Register the Sign of Lord."
+
+#: Text.bmd:1437
+#, c-format
+msgctxt "text:1437"
+msgid "Adquirido : %u"
+msgstr "Acquired: %u"
+
+#: Text.bmd:1438
+#, c-format
+msgctxt "text:1438"
+msgid "Nº de registro : %u"
+msgstr "Registered: %u"
+
+#: Text.bmd:1439
+msgctxt "text:1439"
+msgid "Registrar"
+msgstr "Register"
+
+#: Text.bmd:1440
+msgctxt "text:1440"
+msgid "Anunciando el período de inscripción"
+msgstr "The announced registration period"
+
+#: Text.bmd:1441
+msgctxt "text:1441"
+msgid "terminamos"
+msgstr "has ended"
+
+#: Text.bmd:1442
+msgctxt "text:1442"
+msgid "periodo de tregua"
+msgstr "Truce period"
+
+#: Text.bmd:1443
+msgctxt "text:1443"
+msgid "Castle Siege iniciara en"
+msgstr "The Castle Siege starts in"
+
+#: Text.bmd:1444
+#, c-format
+msgctxt "text:1444"
+msgid "%d %d, %d PM."
+msgstr "%d %d, %d PM."
+
+#: Text.bmd:1445
+msgctxt "text:1445"
+msgid "Guarda NPC"
+msgstr "Guard NPC"
+
+#: Text.bmd:1446
+#, c-format
+msgctxt "text:1446"
+msgid "Sello oficial del Rey: %s"
+msgstr "King's official seal: %s"
+
+#: Text.bmd:1447
+#, c-format
+msgctxt "text:1447"
+msgid "Guild Afiliada : %s"
+msgstr "Affiliated guild: %s"
+
+#: Text.bmd:1448
+msgctxt "text:1448"
+msgid "Informaciones del Siege "
+msgstr "Siege information "
+
+#: Text.bmd:1449
+msgctxt "text:1449"
+msgid "Información "
+msgstr "Information "
+
+#: Text.bmd:1450
+msgctxt "text:1450"
+msgid "[HACKSHIELD] ÇØÅ·ÅøÀÌ ¹ß°ßµÇ¾î ÇÁ·Î±×·¥À» Á¾·á½ÃÄ×½À´Ï´Ù. (AHNHS_ENGINE_DETECT_GAME_HACK)"
+msgstr "[HACKSHIELD] A hacking tool was found and the program was closed. (AHNHS_ENGINE_DETECT_GAME_HACK)"
+
+#: Text.bmd:1451
+msgctxt "text:1451"
+msgid "[HACKSHIELD] PC¿¡¼­ ½ºÇÇµåÇÙÀ¸·Î ÀÇ½ÉµÇ´Â Áõ»óÀÌ ¹ß°ßµÇ¾ú½À´Ï´Ù. (AHNHS_ACTAPC_DETECT_SPEEDHACK)"
+msgstr "[HACKSHIELD] Signs of a speed hack were found on your PC. (AHNHS_ACTAPC_DETECT_SPEEDHACK)"
+
+#: Text.bmd:1452
+msgctxt "text:1452"
+msgid "[HACKSHIELD] µð¹ö±ë½Ãµµ°¡ ÀÖ¾ú½À´Ï´Ù. (AHNHS_ACTAPC_DETECT_KDTRACE)"
+msgstr "[HACKSHIELD] A debugging attempt was detected. (AHNHS_ACTAPC_DETECT_KDTRACE)"
+
+#: Text.bmd:1453
+msgctxt "text:1453"
+msgid "[HACKSHIELD] PC¿¡¼­ ¿ÀÅä¸¶¿ì½º·Î ÀÇ½ÉµÇ´Â Áõ»óÀÌ ¹ß°ßµÇ¾ú½À´Ï´Ù. (AHNHS_ACTAPC_DETECT_AUTOMOUSE)"
+msgstr "[HACKSHIELD] Signs of an auto mouse were found on your PC. (AHNHS_ACTAPC_DETECT_AUTOMOUSE)"
+
+#: Text.bmd:1454
+msgctxt "text:1454"
+msgid "[HACKSHIELD] ÇØÅ·¹æÁö ±â´ÉÀÌ»ó. (AHNHS_ACTAPC_DETECT_DRIVERFAILED)"
+msgstr "[HACKSHIELD] The hack protection failed. (AHNHS_ACTAPC_DETECT_DRIVERFAILED)"
+
+#: Text.bmd:1455
+msgctxt "text:1455"
+msgid "[HACKSHIELD] ÇØÅ·¹æÁö ±â´ÉÀÌ»ó. (AHNHS_ACTAPC_DETECT_HOOKFUNCTION)"
+msgstr "[HACKSHIELD] The hack protection failed. (AHNHS_ACTAPC_DETECT_HOOKFUNCTION)"
+
+#: Text.bmd:1456
+msgctxt "text:1456"
+msgid "[HACKSHIELD] ÇØÅ·¹æÁö ±â´ÉÀÌ»ó. (AHNHS_ACTAPC_DETECT_MESSAGEHOOK)"
+msgstr "[HACKSHIELD] The hack protection failed. (AHNHS_ACTAPC_DETECT_MESSAGEHOOK)"
+
+#: Text.bmd:1460
+msgctxt "text:1460"
+msgid "Arquero"
+msgstr "Archer"
+
+#: Text.bmd:1461
+msgctxt "text:1461"
+msgid "Lancero"
+msgstr "Spearman"
+
+#: Text.bmd:1462
+msgctxt "text:1462"
+msgid "Lugar de piedra de la vida"
+msgstr "Life Stone Order"
+
+#: Text.bmd:1463
+msgctxt "text:1463"
+msgid "Aumenta efectivamente +25 de velocidad de ataque"
+msgstr "Attack speed effectively +25"
+
+#: Text.bmd:1464
+msgctxt "text:1464"
+msgid "Duracion: 30 segundos "
+msgstr "Duration: 30 seconds "
+
+#: Text.bmd:1465
+msgctxt "text:1465"
+msgid "Aplicado solamente a la puerta del castillo y estatua"
+msgstr "Works only on castle gates and statues"
+
+#: Text.bmd:1466
+msgctxt "text:1466"
+msgid "Aumento de la tasa de daño crítico"
+msgstr "Critical damage rate increased"
+
+#: Text.bmd:1467
+msgctxt "text:1467"
+msgid "Puede utilizar la habilidad adicional"
+msgstr "The additional skill can be used"
+
+#: Text.bmd:1468
+msgctxt "text:1468"
+msgid "No se puede mover"
+msgstr "Cannot move"
+
+#: Text.bmd:1469
+msgctxt "text:1469"
+msgid "El maná máximo aumentará."
+msgstr "Max mana increased."
+
+#: Text.bmd:1470
+msgctxt "text:1470"
+msgid "Aparece en modo transparente"
+msgstr "Shown as transparent"
+
+#: Text.bmd:1471
+msgctxt "text:1471"
+msgid "Skill de ataque aumentada en +20%"
+msgstr "Attack skill +20%"
+
+#: Text.bmd:1472
+msgctxt "text:1472"
+msgid "Velocidad de ataque aumentada en +20 "
+msgstr "Attack speed +20 "
+
+#: Text.bmd:1473
+msgctxt "text:1473"
+msgid "Puede utilizar la habilidad"
+msgstr "The skill can be used"
+
+#: Text.bmd:1474
+msgctxt "text:1474"
+msgid "La habilidad sólo puede ser cambiada durante la guerra de gremios o Castle Siege"
+msgstr "The skill can only be changed during a guild war or a Castle Siege"
+
+#: Text.bmd:1475
+msgctxt "text:1475"
+msgid "Llave de la Puerta del Castillo "
+msgstr "Castle gate switch "
+
+#: Text.bmd:1476
+msgctxt "text:1476"
+msgid "Sirve para abrir y cerrar "
+msgstr "It opens and closes "
+
+#: Text.bmd:1477
+msgctxt "text:1477"
+msgid "el portón delantero del castillo"
+msgstr "the front gate of the castle."
+
+#: Text.bmd:1478
+msgctxt "text:1478"
+msgid "CUIDADO, puede beneficiar a su enemigo"
+msgstr "CAREFUL: it may help your enemy"
+
+#: Text.bmd:1479
+msgctxt "text:1479"
+msgid "Abierto"
+msgstr "Open"
+
+#: Text.bmd:1480
+#, c-format
+msgctxt "text:1480"
+msgid "Skill recibida de% s"
+msgstr "Skill received from % s"
+
+#: Text.bmd:1481
+#, c-format
+msgctxt "text:1481"
+msgid "No se puede usar durante% d segundos"
+msgstr "Cannot be used for% d seconds"
+
+#: Text.bmd:1482
+msgctxt "text:1482"
+msgid "Skill sólo para Guerra de Guild y Castle Siege"
+msgstr "Skill only for guild war and Castle Siege"
+
+#: Text.bmd:1483
+#, c-format
+msgctxt "text:1483"
+msgid "Puede ser usado cuando el% d KillCount y completado"
+msgstr "Can be used after a KillCount of% d"
+
+#: Text.bmd:1484
+#, c-format
+msgctxt "text:1484"
+msgid "%s fracasado"
+msgstr "%s failed"
+
+#: Text.bmd:1485
+#, c-format
+msgctxt "text:1485"
+msgid "prensado %s"
+msgstr "%s pressed"
+
+#: Text.bmd:1486
+#, c-format
+msgctxt "text:1486"
+msgid "Caracter %s e"
+msgstr "Character %s and"
+
+#: Text.bmd:1487
+#, c-format
+msgctxt "text:1487"
+msgid "carácter %s e"
+msgstr "character %s and"
+
+#: Text.bmd:1488
+#, c-format
+msgctxt "text:1488"
+msgid "prensado %s ja"
+msgstr "%s already pressed"
+
+#: Text.bmd:1489
+msgctxt "text:1489"
+msgid "El registro oficial está siendo iniciado"
+msgstr "The official registration is starting"
+
+#: Text.bmd:1490
+msgctxt "text:1490"
+msgid "Registro Oficial realizada com Exito"
+msgstr "Official registration completed"
+
+#: Text.bmd:1491
+msgctxt "text:1491"
+msgid "El registro oficial falló"
+msgstr "The official registration failed"
+
+#: Text.bmd:1492
+msgctxt "text:1492"
+msgid "Otro personaje se registra"
+msgstr "Another character is registering"
+
+#: Text.bmd:1493
+msgctxt "text:1493"
+msgid "Se ha eliminado la protección de la corona"
+msgstr "The crown's protection was removed"
+
+#: Text.bmd:1494
+msgctxt "text:1494"
+msgid "Se ha activado la protección de la corona"
+msgstr "The crown's protection was activated"
+
+#: Text.bmd:1495
+msgctxt "text:1495"
+msgid "Registro oficial realizada con Exito"
+msgstr "Official registration completed"
+
+#: Text.bmd:1496
+#, c-format
+msgctxt "text:1496"
+msgid "%s alianca esta intentando para registrar ahora "
+msgstr "The alliance %s is trying to register now "
+
+#: Text.bmd:1497
+#, c-format
+msgctxt "text:1497"
+msgid "%s alianca se registró con éxito "
+msgstr "The alliance %s has registered successfully "
+
+#: Text.bmd:1500
+msgctxt "text:1500"
+msgid "Error al procesar información de Castle Siege "
+msgstr "Castle Siege information could not be processed "
+
+#: Text.bmd:1501
+msgctxt "text:1501"
+msgid "Información del Castillo Inusual "
+msgstr "Unusual castle information "
+
+#: Text.bmd:1502
+msgctxt "text:1502"
+msgid "El gremio del castillo desapareció "
+msgstr "The castle's guild no longer exists "
+
+#: Text.bmd:1503
+msgctxt "text:1503"
+msgid "Falla al registrarse en Castle Siege "
+msgstr "Castle Siege registration failed "
+
+#: Text.bmd:1504
+msgctxt "text:1504"
+msgid "Registro para el Castle Siege realizado con éxito "
+msgstr "You registered for the Castle Siege "
+
+#: Text.bmd:1505
+msgctxt "text:1505"
+msgid "Usted ya está registrado en Castle Siege "
+msgstr "You are already registered for the Castle Siege "
+
+#: Text.bmd:1506
+msgctxt "text:1506"
+msgid "Usted pertenece al teme de defensa"
+msgstr "You belong to the defending team"
+
+#: Text.bmd:1507
+msgctxt "text:1507"
+msgid "Guild incorrecta"
+msgstr "Wrong guild"
+
+#: Text.bmd:1508
+msgctxt "text:1508"
+msgid "El maestro del gremio no tiene nivel suficiente"
+msgstr "The guild master's level is too low"
+
+#: Text.bmd:1509
+msgctxt "text:1509"
+msgid "En el afiliado gremio."
+msgstr "Not affiliated with a guild."
+
+#: Text.bmd:1510
+msgctxt "text:1510"
+msgid "Todavía no estamos en el período de inscripción para el Castle Siege"
+msgstr "The Castle Siege registration period has not started yet"
+
+#: Text.bmd:1511
+msgctxt "text:1511"
+msgid "Ningún miembro del gremio falta"
+msgstr "There are not enough guild members"
+
+#: Text.bmd:1512
+msgctxt "text:1512"
+msgid "Rendimiento del castillo Siege falló"
+msgstr "Could not withdraw from the Castle Siege"
+
+#: Text.bmd:1513
+msgctxt "text:1513"
+msgid "Rendimiento del castillo Siege ha tenido éxito"
+msgstr "You withdrew from the Castle Siege"
+
+#: Text.bmd:1514
+msgctxt "text:1514"
+msgid "Este gremio no está registrado para el castillo Siege"
+msgstr "This guild is not registered for the Castle Siege"
+
+#: Text.bmd:1515
+msgctxt "text:1515"
+msgid "No está en el período de rendimiento del Castle Siege"
+msgstr "You cannot withdraw from the Castle Siege in this period"
+
+#: Text.bmd:1516
+msgctxt "text:1516"
+msgid "La secuencia de simbolo falló"
+msgstr "The sign registration failed"
+
+#: Text.bmd:1517
+msgctxt "text:1517"
+msgid "Este gremio no participó en el castillo Siege"
+msgstr "This guild did not take part in the Castle Siege"
+
+#: Text.bmd:1518
+msgctxt "text:1518"
+msgid "Item incorreto para registrar"
+msgstr "Wrong item to register"
+
+#: Text.bmd:1519
+msgctxt "text:1519"
+msgid "No se puede comprar."
+msgstr "It cannot be bought."
+
+#: Text.bmd:1520
+msgctxt "text:1520"
+msgid "Zen insuficiente para comprar"
+msgstr "Not enough Zen to buy"
+
+#: Text.bmd:1521
+msgctxt "text:1521"
+msgid "Esta faltando Joya"
+msgstr "Not enough jewels"
+
+#: Text.bmd:1522
+msgctxt "text:1522"
+msgid "Tipo incorrecto."
+msgstr "Wrong type."
+
+#: Text.bmd:1523
+msgctxt "text:1523"
+msgid "Valor pedido incorrecto."
+msgstr "Wrong requested value."
+
+#: Text.bmd:1524
+msgctxt "text:1524"
+msgid "NPC no existe."
+msgstr "No such NPC."
+
+#: Text.bmd:1525
+msgctxt "text:1525"
+msgid "Falla al adivinar información de la tasa de impuesto"
+msgstr "Could not get the tax rate information"
+
+#: Text.bmd:1526
+msgctxt "text:1526"
+msgid "Alteracao da taxa de imposto falhou"
+msgstr "Could not change the tax rate"
+
+#: Text.bmd:1527
+msgctxt "text:1527"
+msgid "Retirada falhou"
+msgstr "Withdrawal failed"
+
+#: Text.bmd:1528
+msgctxt "text:1528"
+msgid "Nao registrado"
+msgstr "Signs"
+
+#: Text.bmd:1529
+msgctxt "text:1529"
+msgid "Estado"
+msgstr "Status"
+
+#: Text.bmd:1530
+msgctxt "text:1530"
+msgid "Ordem de inscricao"
+msgstr "Order"
+
+#: Text.bmd:1531
+msgctxt "text:1531"
+msgid "Falha"
+msgstr "Failed"
+
+#: Text.bmd:1532
+msgctxt "text:1532"
+msgid "Processando"
+msgstr "In progress"
+
+#: Text.bmd:1533
+#, c-format
+msgctxt "text:1533"
+msgid "Iniciando em %u-%u-%u %u : %u"
+msgstr "Starts %u-%u-%u %u : %u"
+
+#: Text.bmd:1534
+#, c-format
+msgctxt "text:1534"
+msgid "untill %u-%u-%u %u : %u"
+msgstr "until %u-%u-%u %u : %u"
+
+#: Text.bmd:1535
+msgctxt "text:1535"
+msgid "Castle Siege acabou"
+msgstr "The Castle Siege is over"
+
+#: Text.bmd:1536
+msgctxt "text:1536"
+msgid "Periodo de Registracao do Castle Siege"
+msgstr "Castle Siege registration period"
+
+#: Text.bmd:1537
+msgctxt "text:1537"
+msgid "Periodo Auxilia de inscricao do Simbolo"
+msgstr "Interim period for sign registration"
+
+#: Text.bmd:1538
+msgctxt "text:1538"
+msgid "Periodo para registrar o simbolo"
+msgstr "Sign registration period"
+
+#: Text.bmd:1539
+msgctxt "text:1539"
+msgid "Periodo auxiliar para anuncio."
+msgstr "Interim period for announcement."
+
+#: Text.bmd:1540
+msgctxt "text:1540"
+msgid "Periodo de anuncio"
+msgstr "Announcement period"
+
+#: Text.bmd:1541
+msgctxt "text:1541"
+msgid "Periodo de Preparacao para o Castle Siege"
+msgstr "Castle Siege preparation period"
+
+#: Text.bmd:1542
+msgctxt "text:1542"
+msgid "Periodo do Castle Siege"
+msgstr "Castle Siege period"
+
+#: Text.bmd:1543
+msgctxt "text:1543"
+msgid "Periodo de Tregua"
+msgstr "Truce period"
+
+#: Text.bmd:1544
+msgctxt "text:1544"
+msgid "Castle Siege Encerrado"
+msgstr "Castle Siege ended"
+
+#: Text.bmd:1545
+msgctxt "text:1545"
+msgid "Periodo do Castle Siege"
+msgstr "Castle Siege period"
+
+#: Text.bmd:1546
+#, c-format
+msgctxt "text:1546"
+msgid "%u-%u-%u %u : %u."
+msgstr "%u-%u-%u %u : %u."
+
+#: Text.bmd:1547
+msgctxt "text:1547"
+msgid "Anunciado"
+msgstr "Announced"
+
+#: Text.bmd:1548
+msgctxt "text:1548"
+msgid "Periodo auxiliar para registrar o Simbolo."
+msgstr "Interim period for sign registration."
+
+#: Text.bmd:1549
+msgctxt "text:1549"
+msgid "Abandonar Castle Siege"
+msgstr "Withdraw from siege"
+
+#: Text.bmd:1550
+msgctxt "text:1550"
+msgid "Melhore"
+msgstr "Upgrade"
+
+#: Text.bmd:1551
+msgctxt "text:1551"
+msgid "Comprar portao de castelo selecionado"
+msgstr "Buy the selected castle gate"
+
+#: Text.bmd:1552
+msgctxt "text:1552"
+msgid "Consertar portao de castelo selecionado"
+msgstr "Repair the selected castle gate"
+
+#: Text.bmd:1553
+#, c-format
+msgctxt "text:1553"
+msgid "%d Guardian of jewel e %d de zen sao nescessarios"
+msgstr "%d Jewel of Guardian and %d Zen are required"
+
+#: Text.bmd:1554
+msgctxt "text:1554"
+msgid "Voce gostaria de consertar?"
+msgstr "Do you want to go ahead?"
+
+#: Text.bmd:1555
+msgctxt "text:1555"
+msgid "Atualizando a durabilidade do portao selecionado"
+msgstr "Upgrade the durability of the selected gate"
+
+#: Text.bmd:1556
+msgctxt "text:1556"
+msgid "Atualizando o poder defensivo de portão selecionado"
+msgstr "Upgrade the defense power of the selected gate"
+
+#: Text.bmd:1557
+msgctxt "text:1557"
+msgid "Comprar e Consertar"
+msgstr "Buy and repair"
+
+#: Text.bmd:1558
+msgctxt "text:1558"
+msgid "Comprar"
+msgstr "Buy"
+
+#: Text.bmd:1559
+msgctxt "text:1559"
+msgid "Reparar"
+msgstr "Repair"
+
+#: Text.bmd:1560
+#, c-format
+msgctxt "text:1560"
+msgid "Durabilidade : %d/%d"
+msgstr "Durability: %d/%d"
+
+#: Text.bmd:1561
+#, c-format
+msgctxt "text:1561"
+msgid "Poder de Defesa : %d"
+msgstr "Defense power: %d"
+
+#: Text.bmd:1562
+#, c-format
+msgctxt "text:1562"
+msgid "Poder de Recuperacao : %d%%"
+msgstr "Recovery power: %d%%"
+
+#: Text.bmd:1563
+#, c-format
+msgctxt "text:1563"
+msgid "Durabilidade +%d"
+msgstr "Durability +%d"
+
+#: Text.bmd:1564
+#, c-format
+msgctxt "text:1564"
+msgid "Poder de Defesa +%d"
+msgstr "Defense power +%d"
+
+#: Text.bmd:1565
+#, c-format
+msgctxt "text:1565"
+msgid "Poder de Recuperacao +%d%%"
+msgstr "Recovery power +%d%%"
+
+#: Text.bmd:1566
+#, c-format
+msgctxt "text:1566"
+msgid "Taxa de imposto do Chaos Glogin %d%%"
+msgstr "Chaos Goblin tax rate %d%%"
+
+#: Text.bmd:1567
+#, c-format
+msgctxt "text:1567"
+msgid "Taxa dos demais NPCs %d%%"
+msgstr "Other NPCs' tax rate %d%%"
+
+#: Text.bmd:1568
+msgctxt "text:1568"
+msgid "Aplicar?"
+msgstr "Apply?"
+
+#: Text.bmd:1569
+msgctxt "text:1569"
+msgid "Entre com o Valor do Deposito"
+msgstr "Enter the amount to deposit"
+
+#: Text.bmd:1570
+msgctxt "text:1570"
+msgid "(Maximo 15,000,000 Zen)"
+msgstr "(Max 15,000,000 Zen)"
+
+#: Text.bmd:1571
+msgctxt "text:1571"
+msgid "Digite a quantida que deseja retirar"
+msgstr "Enter the amount to withdraw"
+
+#: Text.bmd:1572
+msgctxt "text:1572"
+msgid "Ajuste a taxa"
+msgstr "Adjust tax rates"
+
+#: Text.bmd:1573
+#, c-format
+msgctxt "text:1573"
+msgid "Chaos Machine : %d(%d)%%"
+msgstr "Chaos Machine: %d(%d)%%"
+
+#: Text.bmd:1574
+#, c-format
+msgctxt "text:1574"
+msgid "NPC : %d(%d)%%"
+msgstr "NPC: %d(%d)%%"
+
+#: Text.bmd:1575
+msgctxt "text:1575"
+msgid "NPC: Comerciante vagante, menina de pocao,"
+msgstr "NPC: Wandering Merchant, Potion Girl,"
+
+#: Text.bmd:1576
+msgctxt "text:1576"
+msgid "Madam, wizard, blacksmith, Alex,"
+msgstr "Madam, Wizard, Blacksmith, Alex,"
+
+#: Text.bmd:1577
+msgctxt "text:1577"
+msgid "Elf Lala, Craftman, Thomson, weapon merchant"
+msgstr "Elf Lala, Craftsman, Thompson, Weapon Merchant"
+
+#: Text.bmd:1578
+msgctxt "text:1578"
+msgid "Chaos Machine Maximo de 3%, NPC Maximo de 3%"
+msgstr "Chaos Machine max 3%, NPC max 3%"
+
+#: Text.bmd:1579
+msgctxt "text:1579"
+msgid "Corrija ate o proximo Castle Siege"
+msgstr "It can be adjusted until the"
+
+#: Text.bmd:1580
+msgctxt "text:1580"
+msgid "pode ser ajustado."
+msgstr "next Castle Siege."
+
+#: Text.bmd:1581
+msgctxt "text:1581"
+msgid "Nenhuma restricao para ajuste e"
+msgstr "There is no limit on changes, and"
+
+#: Text.bmd:1582
+msgctxt "text:1582"
+msgid "so o Mestre da Guild que adquiriu o castelo"
+msgstr "only the master of the castle's guild"
+
+#: Text.bmd:1583
+msgctxt "text:1583"
+msgid "pode fazer o ajuste"
+msgstr "can make them"
+
+#: Text.bmd:1584
+#, c-format
+msgctxt "text:1584"
+msgid "Zen redendo do Castelo: %I64d"
+msgstr "Zen left in the castle: %I64d"
+
+#: Text.bmd:1585
+msgctxt "text:1585"
+msgid "Imposto pode ser pago do zen de restante do castelo e"
+msgstr "Taxes can be paid with the castle's Zen, and"
+
+#: Text.bmd:1586
+msgctxt "text:1586"
+msgid "Zen exigido para a operacao de castelo"
+msgstr "the Zen needed to run the castle"
+
+#: Text.bmd:1587
+msgctxt "text:1587"
+msgid "sera deduzido daqui."
+msgstr "is deducted from here."
+
+#: Text.bmd:1588
+msgctxt "text:1588"
+msgid "Senior NPC"
+msgstr "Senior NPC"
+
+#: Text.bmd:1589
+msgctxt "text:1589"
+msgid "Castle gate"
+msgstr "Castle gate"
+
+#: Text.bmd:1590
+msgctxt "text:1590"
+msgid "Guardian statue"
+msgstr "Guardian Statue"
+
+#: Text.bmd:1591
+msgctxt "text:1591"
+msgid "Ajustar Taxa"
+msgstr "Adjust tax"
+
+#: Text.bmd:1592
+msgctxt "text:1592"
+msgid "Entre com a configuracao da Taxa"
+msgstr "Enter the tax setting"
+
+#: Text.bmd:1593
+msgctxt "text:1593"
+msgid "Entre"
+msgstr "Enter"
+
+#: Text.bmd:1594
+msgctxt "text:1594"
+msgid "Entre com a configuracao da Taxa"
+msgstr "Enter the fee setting"
+
+#: Text.bmd:1595
+msgctxt "text:1595"
+msgid "(Maximo 100,000 Zen)"
+msgstr "(Max 100,000 Zen)"
+
+#: Text.bmd:1596
+msgctxt "text:1596"
+msgid "Guard NPC"
+msgstr "Guard NPC"
+
+#: Text.bmd:1597
+msgctxt "text:1597"
+msgid "Entre com a restricao"
+msgstr "Set who can enter"
+
+#: Text.bmd:1598
+msgctxt "text:1598"
+msgid "General characters are allowed to enter"
+msgstr "Other characters are allowed to enter"
+
+#: Text.bmd:1599
+msgctxt "text:1599"
+msgid "Entre com a configuracao da Taxa"
+msgstr "Set the entry fee"
+
+#: Text.bmd:1600
+#, c-format
+msgctxt "text:1600"
+msgid "Taxa de entrada e permitida de 0 ~ %s zen"
+msgstr "An entry fee of 0 ~ %s Zen"
+
+#: Text.bmd:1601
+msgctxt "text:1601"
+msgid "para fixar"
+msgstr "can be set"
+
+#: Text.bmd:1602
+#, c-format
+msgctxt "text:1602"
+msgid "Taxa de entrada : %s Zen"
+msgstr "Entry fee: %s Zen"
+
+#: Text.bmd:1603
+msgctxt "text:1603"
+msgid "Acampamento"
+msgstr "Team"
+
+#: Text.bmd:1604
+msgctxt "text:1604"
+msgid "Mantenha"
+msgstr "Role"
+
+#: Text.bmd:1605
+msgctxt "text:1605"
+msgid "Time invadindo"
+msgstr "Attackers"
+
+#: Text.bmd:1606
+msgctxt "text:1606"
+msgid "Time defendendo"
+msgstr "Defenders"
+
+#: Text.bmd:1607
+msgctxt "text:1607"
+msgid "Mantenha"
+msgstr "Main"
+
+#: Text.bmd:1608
+msgctxt "text:1608"
+msgid "Ajude"
+msgstr "Support"
+
+#: Text.bmd:1609
+msgctxt "text:1609"
+msgid "Nao foi confirmado contudo."
+msgstr "Not confirmed yet."
+
+#: Text.bmd:1610
+msgctxt "text:1610"
+msgid "Comprar estatua selecionada"
+msgstr "Buy the selected statue"
+
+#: Text.bmd:1611
+msgctxt "text:1611"
+msgid "Consertar estatua selecionada"
+msgstr "Repair the selected statue"
+
+#: Text.bmd:1612
+msgctxt "text:1612"
+msgid "Voce gostaria de comprar?"
+msgstr "Do you want to buy it?"
+
+#: Text.bmd:1613
+msgctxt "text:1613"
+msgid "Durabilidade atualizada do portao selecionado"
+msgstr "Upgrade the durability of the selected statue"
+
+#: Text.bmd:1614
+msgctxt "text:1614"
+msgid "Poder defensivo atualizado da estatua selecionada"
+msgstr "Upgrade the defense power of the selected statue"
+
+#: Text.bmd:1615
+msgctxt "text:1615"
+msgid "Poder de recuperacao atualizado da estatua selecionada"
+msgstr "Upgrade the recovery power of the selected statue"
+
+#: Text.bmd:1616
+msgctxt "text:1616"
+msgid "Ja existe."
+msgstr "Already exists."
+
+#: Text.bmd:1617
+#, c-format
+msgctxt "text:1617"
+msgid "%d de Zen e nescessario"
+msgstr "%d Zen is required"
+
+#: Text.bmd:1618
+#, c-format
+msgctxt "text:1618"
+msgid "(Increase unit:%s zen)"
+msgstr "(In steps of %s Zen)"
+
+#: Text.bmd:1619
+msgctxt "text:1619"
+msgid "Configuracao Completa"
+msgstr "Save settings"
+
+#: Text.bmd:1620
+#, c-format
+msgctxt "text:1620"
+msgid "Preco de Comprar: %s(%s)"
+msgstr "Buying price: %s(%s)"
+
+#: Text.bmd:1621
+#, c-format
+msgctxt "text:1621"
+msgid "Item Mix (Valor da Taxa : %d%%)"
+msgstr "Item combination (Tax rate: %d%%)"
+
+#: Text.bmd:1622
+msgctxt "text:1622"
+msgid "Zen nescessario"
+msgstr "Required Zen"
+
+#: Text.bmd:1623
+#, c-format
+msgctxt "text:1623"
+msgid "Valor da taxa: %d%% (atualizado em tempo real)"
+msgstr "Tax rate: %d%% (updated in real time)"
+
+#: Text.bmd:1624
+msgctxt "text:1624"
+msgid "Area Restrota somente aos membros"
+msgstr "Restricted area: only members"
+
+#: Text.bmd:1625
+msgctxt "text:1625"
+msgid "da guild dona do Castle Siege somemte"
+msgstr "of the guild that owns the castle"
+
+#: Text.bmd:1626
+msgctxt "text:1626"
+msgid "membros podem entrar"
+msgstr "can enter"
+
+#: Text.bmd:1627
+msgctxt "text:1627"
+msgid "Entrada nao e permitida"
+msgstr "Entry is not allowed"
+
+#: Text.bmd:1628
+msgctxt "text:1628"
+msgid "Zen insuficiente para entrar"
+msgstr "Not enough Zen to enter"
+
+#: Text.bmd:1629
+msgctxt "text:1629"
+msgid "Aprovacao do senhor do castelo e requerida"
+msgstr "The castle lord's approval is required"
+
+#: Text.bmd:1630
+msgctxt "text:1630"
+msgid "para entrar"
+msgstr "to enter"
+
+#: Text.bmd:1631
+msgctxt "text:1631"
+msgid "Por favor volte"
+msgstr "Please go back"
+
+#: Text.bmd:1632
+#, c-format
+msgctxt "text:1632"
+msgid "Taxa de entrada %s zen"
+msgstr "Entry fee %s Zen"
+
+#: Text.bmd:1633
+msgctxt "text:1633"
+msgid "Pague taxa de entrada para entrar"
+msgstr "Pay the entry fee to enter"
+
+#: Text.bmd:1634
+msgctxt "text:1634"
+msgid "Voce gostaria de entrar?"
+msgstr "Do you want to enter?"
+
+#: Text.bmd:1635
+msgctxt "text:1635"
+msgid "Sair da Guild Alianca nao e permitido durante o periodo do Castle Siege"
+msgstr "You cannot leave the guild alliance during the Castle Siege"
+
+#: Text.bmd:1636
+msgctxt "text:1636"
+msgid "Zen exigido para pocao"
+msgstr "Required Zen for the potion"
+
+#: Text.bmd:1637
+msgctxt "text:1637"
+msgid "Funcao de alianaa será restringida devido ao Castle Siege"
+msgstr "Alliance functions are restricted because of the Castle Siege"
+
+#: Text.bmd:1638
+msgctxt "text:1638"
+msgid "Increae +8 AG recovery speed"
+msgstr "AG recovery speed +8"
+
+#: Text.bmd:1639
+msgctxt "text:1639"
+msgid "Aumente resistencia de Energia e Gelo"
+msgstr "Lightning and ice resistance up"
+
+#: Text.bmd:1640
+msgctxt "text:1640"
+msgid "A loja do Rei"
+msgstr "King's shop"
+
+#: Text.bmd:1641
+msgctxt "text:1641"
+msgid "Por favor remova artigos da loja do Rei"
+msgstr "Please take your items out of the King's shop"
+
+#: Text.bmd:1642
+msgctxt "text:1642"
+msgid "Exclusivo para o Rei"
+msgstr "Only for the King"
+
+#: Text.bmd:1643
+msgctxt "text:1643"
+msgid "Requer 4x5 abertura vazia."
+msgstr "Needs an empty 4x5 space."
+
+#: Text.bmd:1644
+msgctxt "text:1644"
+msgid "O senhor do castelo!"
+msgstr "Lord of the castle!"
+
+#: Text.bmd:1645
+msgctxt "text:1645"
+msgid "Se seu testamento forte pudesse controlar"
+msgstr "If your strong will can control"
+
+#: Text.bmd:1646
+msgctxt "text:1646"
+msgid "a maldicao ilegal e espirito ruim"
+msgstr "the unlawful curse and evil spirits"
+
+#: Text.bmd:1647
+msgctxt "text:1647"
+msgid "ao redor da torre de Dragao"
+msgstr "around the Tower of Dragon,"
+
+#: Text.bmd:1648
+msgctxt "text:1648"
+msgid "voce adquirira um poder novo"
+msgstr "you will gain a new power"
+
+#: Text.bmd:1649
+msgctxt "text:1649"
+msgid "pelas forcas de guardiao, abencoe e alma."
+msgstr "from the forces of Guardian, Bless and Soul."
+
+#: Text.bmd:1650
+msgctxt "text:1650"
+msgid "Bolsa afortunada azul"
+msgstr "Blue Lucky Bag"
+
+#: Text.bmd:1651
+msgctxt "text:1651"
+msgid "Bolsa afortunada vermelha"
+msgstr "Red Lucky Bag"
+
+#: Text.bmd:1652
+msgctxt "text:1652"
+msgid "Entrada gratis para Kalima"
+msgstr "Free entry to Kalima"
+
+#: Text.bmd:1653
+msgctxt "text:1653"
+msgid "Aumenta stamina"
+msgstr "Increases stamina"
+
+#: Text.bmd:1654
+msgctxt "text:1654"
+msgid "Voce nao pode apagar o personagem que pertence a Guild"
+msgstr "You cannot delete a character that belongs to a guild"
+
+#: Text.bmd:1800
+msgctxt "text:1800"
+msgid "Dissolve joia"
+msgstr "Dissolve jewels"
+
+#: Text.bmd:1801
+msgctxt "text:1801"
+msgid "Mistura de joia"
+msgstr "Combine jewels"
+
+#: Text.bmd:1802
+msgctxt "text:1802"
+msgid "Jewel of Bless e Jewel of Soul"
+msgstr "Jewel of Bless and Jewel of Soul"
+
+#: Text.bmd:1803
+msgctxt "text:1803"
+msgid "Possa misturar ou possa dissolver o"
+msgstr "can be combined or dissolved"
+
+#: Text.bmd:1804
+msgctxt "text:1804"
+msgid "Selecione a joia para misturar"
+msgstr "Select the jewel to combine"
+
+#: Text.bmd:1805
+msgctxt "text:1805"
+msgid "e aperta o botao para misturar as joias"
+msgstr "and press the button to combine them"
+
+#: Text.bmd:1806
+msgctxt "text:1806"
+msgid "Jewel of Bless"
+msgstr "Jewel of Bless"
+
+#: Text.bmd:1807
+msgctxt "text:1807"
+msgid "Jewel of Soul"
+msgstr "Jewel of Soul"
+
+#: Text.bmd:1808
+#, c-format
+msgctxt "text:1808"
+msgid "Mix %d (%d de Zen nescessario)"
+msgstr "Combine %d (%d Zen required)"
+
+#: Text.bmd:1809
+#, c-format
+msgctxt "text:1809"
+msgid "Deseja misturar %s e %d?"
+msgstr "Do you want to combine %s x %d?"
+
+#: Text.bmd:1810
+#, c-format
+msgctxt "text:1810"
+msgid "Valor da Mistura: %d zen"
+msgstr "Combination cost: %d Zen"
+
+#: Text.bmd:1811
+msgctxt "text:1811"
+msgid "Zen insuficiente"
+msgstr "Not enough Zen"
+
+#: Text.bmd:1812
+msgctxt "text:1812"
+msgid "Artigo correspondente e improprio."
+msgstr "That is not the right item."
+
+#: Text.bmd:1813
+#, c-format
+msgctxt "text:1813"
+msgid "Are you sure to dismand %s %d?"
+msgstr "Are you sure you want to dissolve %s %d?"
+
+#: Text.bmd:1814
+#, c-format
+msgctxt "text:1814"
+msgid "Valor para Disolver: %d zen"
+msgstr "Dissolution cost: %d Zen"
+
+#: Text.bmd:1815
+msgctxt "text:1815"
+msgid "Espaco insuficiente no invataio"
+msgstr "Not enough space in the inventory"
+
+#: Text.bmd:1816
+msgctxt "text:1816"
+msgid "Para"
+msgstr ":"
+
+#: Text.bmd:1817
+msgctxt "text:1817"
+msgid "Itens faltando para minsturar"
+msgstr "Some items to combine are missing"
+
+#: Text.bmd:1818
+msgctxt "text:1818"
+msgid "Nao pode ser dissolvido."
+msgstr "It cannot be dissolved."
+
+#: Text.bmd:1819
+#, c-format
+msgctxt "text:1819"
+msgid "%d %s e combinado"
+msgstr "%d %s combined"
+
+#: Text.bmd:1820
+msgctxt "text:1820"
+msgid "Pode ser usado depois de desmantelar"
+msgstr "Can be used once dissolved"
+
+#: Text.bmd:1821
+#, c-format
+msgctxt "text:1821"
+msgid "Atual item nao possível desmantelar: %d"
+msgstr "Free inventory spaces to dissolve: %d"
+
+#: Text.bmd:1822
+msgctxt "text:1822"
+msgid "Depois que selecionar apertem o botao 'Dissolver'"
+msgstr "After selecting it, press the 'Dissolve' button"
+
+#: Text.bmd:1823
+msgctxt "text:1823"
+msgid "Obrigado! Finalmente voce voltou isto."
+msgstr "Thank you! You finally brought this back."
+
+#: Text.bmd:1824
+msgctxt "text:1824"
+msgid "Voce e atras seguramente."
+msgstr "You came back safely."
+
+#: Text.bmd:1825
+msgctxt "text:1825"
+msgid "Obrigado por sua ajuda."
+msgstr "Thank you for your help."
+
+#: Text.bmd:1826
+msgctxt "text:1826"
+msgid "Voce pode se levantar so agora sem meu apoio."
+msgstr "You can now stand on your own, without my support."
+
+#: Text.bmd:1827
+msgctxt "text:1827"
+msgid "Eu serei sua forca pela viagem se tornar um guerreiro."
+msgstr "I will be your strength on your journey to become a warrior."
+
+#: Text.bmd:1828
+msgctxt "text:1828"
+msgid "Dano e aumento de defesa com uma bencao."
+msgstr "Damage and defense increased by a blessing."
+
+#: Text.bmd:1829
+msgctxt "text:1829"
+msgid "Mu Baires 3"
+msgstr "Mu Baires 3"
+
+#: Text.bmd:1830
+msgctxt "text:1830"
+msgid "Voce ja e santificado."
+msgstr "You are already blessed."
+
+#: Text.bmd:1831
+msgctxt "text:1831"
+msgid "Red Crystal"
+msgstr "Red Crystal"
+
+#: Text.bmd:1832
+msgctxt "text:1832"
+msgid "Blue Crystal"
+msgstr "Blue Crystal"
+
+#: Text.bmd:1833
+msgctxt "text:1833"
+msgid "Black Crystal"
+msgstr "Black Crystal"
+
+#: Text.bmd:1834
+msgctxt "text:1834"
+msgid "Caixa do tesouro"
+msgstr "Treasure Box"
+
+#: Text.bmd:1835
+msgctxt "text:1835"
+msgid "[Blue Crystal/Red Crystal/Black Crystal]"
+msgstr "[Blue Crystal/Red Crystal/Black Crystal]"
+
+#: Text.bmd:1836
+msgctxt "text:1836"
+msgid "Se e usado em associacao de evento ou lançado ao chao"
+msgstr "If used in an event or dropped on the ground,"
+
+#: Text.bmd:1837
+msgctxt "text:1837"
+msgid "sera disparado com efeito de bolacha de fogo"
+msgstr "it goes off with a firecracker effect"
+
+#: Text.bmd:1838
+msgctxt "text:1838"
+msgid "Presente de surpresa"
+msgstr "Surprise gift"
+
+#: Text.bmd:1839
+msgctxt "text:1839"
+msgid "Se e lancado ao chao, dinheiro ou presente sera dropado"
+msgstr "If dropped on the ground, it gives money or a gift"
+
+#: Text.bmd:1840
+msgctxt "text:1840"
+msgid "+Cor"
+msgstr "+Color"
+
+#: Text.bmd:1845
+msgctxt "text:1845"
+msgid "Metal Bowl"
+msgstr "Metal Bowl"
+
+#: Text.bmd:1850
+msgctxt "text:1850"
+msgid "Aida"
+msgstr "Aida"
+
+#: Text.bmd:1851
+msgctxt "text:1851"
+msgid "Crywolf Fortress"
+msgstr "Crywolf Fortress"
+
+#: Text.bmd:1852
+msgctxt "text:1852"
+msgid "Lost Kalima"
+msgstr "Lost Kalima"
+
+#: Text.bmd:1900
+msgctxt "text:1900"
+msgid "Command"
+msgstr "Command"
+
+#: Text.bmd:1901
+msgctxt "text:1901"
+msgid "Fruit"
+msgstr "Fruit"
+
+#: Text.bmd:1902
+msgctxt "text:1902"
+msgid "Choose."
+msgstr "Choose."
+
+#: Text.bmd:1903
+msgctxt "text:1903"
+msgid "Decrease"
+msgstr "Decrease"
+
+#: Text.bmd:1904
+#, c-format
+msgctxt "text:1904"
+msgid "This stat cannot be %s no more."
+msgstr "This stat is at its limit: %s."
+
+#: Text.bmd:1905
+msgctxt "text:1905"
+msgid "So Darklord pode usar isto."
+msgstr "Only a Dark Lord can use this."
+
+#: Text.bmd:1906
+msgctxt "text:1906"
+msgid "Diminuicao de fruta e falhada."
+msgstr "The fruit decrease failed."
+
+#: Text.bmd:1907
+#, c-format
+msgctxt "text:1907"
+msgid "Aumenta:%d%%|Diminui:%d%%"
+msgstr "Increase:%d%%|Decrease:%d%%"
+
+#: Text.bmd:1908
+msgctxt "text:1908"
+msgid "Pode ser usado com artigo removido."
+msgstr "Can be used once the item is removed."
+
+#: Text.bmd:1909
+msgctxt "text:1909"
+msgid "Diminuir a fruta, armas, armaduras e outros devem ser removidos."
+msgstr "To decrease a stat with a fruit, take off your weapons, armor and other items."
+
+#: Text.bmd:1910
+msgctxt "text:1910"
+msgid "Possivel diminuir stat 1~5 ponto"
+msgstr "Can decrease a stat by 1~5 points"
+
+#: Text.bmd:1911
+msgctxt "text:1911"
+msgid "Impossivel desde que os pontos de fruta utilizaveis estao a maximo."
+msgstr "Not possible: you have already used the maximum number of fruit points."
+
+#: Text.bmd:1912
+msgctxt "text:1912"
+msgid "Nao pode ser diminuido debaixo do valor de stat de falta."
+msgstr "The stat cannot go below its default value."
+
+#: Text.bmd:1930
+#, c-format
+msgctxt "text:1930"
+msgid "HP nescessario: %d"
+msgstr "Required vitality: %d"
+
+#: Text.bmd:1931
+msgctxt "text:1931"
+msgid "Level nescessario"
+msgstr "Required level"
