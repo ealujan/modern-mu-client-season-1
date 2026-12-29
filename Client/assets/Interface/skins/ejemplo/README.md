@@ -138,6 +138,54 @@ El juego dice de qué cuelga la caja y la caja se ubica sola, con cualquier letr
 abajo; y una muy alta, al lado de la ventana. Nunca sale de la pantalla. La tabla de F1 de un objeto
 (`/nombre del objeto` en el chat) acomoda sus títulos en los renglones que hagan falta.
 
+Las ventanas que se abren al lado del inventario comparten `objetos.rcss`: el marco, el título, las celdas, los botones,
+la fila del zen y las ayudas, con las medidas del inventario. Cada una tiene además su hoja, con sus lugares:
+
+- `tienda.rml`, la de un NPC. "Comprar" se prende porque es lo que hace un clic. Si repara, tiene otros dos botones y
+  cuánto sale arreglar todo; si no, dice cómo comprar y cómo vender. La "R" de "Reparar" es su tecla. "Vender" no hace
+  nada con un clic, como en season1: se vende soltando un objeto sobre la ventana;
+- `baul.rml`, el baúl. El candado está al lado del nombre, porque es de todo el baúl: el botón dice lo que hace el clic
+  y el nombre va en oro cuando está cerrado;
+- `teclado.rml`, la clave del baúl, con los números como en un teléfono (el orden lo mezcla el juego) y un casillero por
+  dígito: cuatro, o siete para el número personal. "Aceptar" está apagado hasta que estén todos;
+- `comercio.rml`, el comercio: arriba lo que recibís y abajo lo que entregás. La barra de cada lado y el borde de sus
+  objetos dicen si aceptó: gris, todavía no; verde, sí; rojo, algo cambió recién y el juego no deja aceptar por un
+  momento. La flecha que en season1 sube y baja no está;
+- `tienda-personal.rml`, la propia (`own`) y la de otro. Abajo de las celdas está el precio del objeto que tiene el mouse
+  encima, que el juego dice también en la ayuda del objeto.
+
+Los nombres de los botones, los estados del comercio y las indicaciones del pie son palabras de la piel. Un botón que
+dice su nombre no lleva la ayuda del juego, que lo repetiría; la cruz del comercio, que es solo un dibujo, sí. Las
+celdas miden 20 `dp`, porque ahí el juego pone los objetos en 3D, y sus filas siguen a las del inventario.
+`grillas-numeros.rml` son los números sobre los objetos de todas las grillas menos la del inventario: también los de la
+mezcla y los de la entrenadora. Los íconos salen de `export-tiendas.js`.
+
+Las ventanas de los eventos llevan `eventos.rcss` encima de `objetos.rcss`:
+
+- `plaza-del-diablo.rml` y `castillo-de-sangre.rml`: lo que dice el NPC en su hueco y una fila por lugar. En oro va la
+  que el nivel del héroe permite (`open`) y apagadas las demás. En la Plaza del Diablo pueden ser dos, porque los niveles
+  del juego se pisan (231 a 400 con 281 a 330 y con 331 a 400);
+- `fichas.rml`, la del Arquero Dorado, según su `type`: cuántas fichas tenés y cuántas registraste, con el botón que
+  registra una, o el número de la suerte. En el canje (`muto`) el juego no pone objeto ni nombre en la primera cuenta, y
+  esta piel no la dibuja. Los objetos los pone el juego en las zonas `objeto`.
+
+Las dos indicaciones de cada pie son palabras de la piel.
+
+Los avisos de los eventos comparten `evento-avisos.rcss` y van juntos en tu copia: la cuenta que falta para que un
+evento abra o cierre (`evento-cuenta.rml`), a la izquierda, como un renglón de los mensajes con su marca de oro; los
+puntos y el tiempo de los castillos (`evento-puntos.rml`), sobre la barra; y el tiempo en el medio con el resultado de
+la guerra (`evento-tiempo.rml`). Con poco tiempo el reloj va en rojo. En el resultado, `aceptar` y `aceptar-clic` están
+los dos en el botón dibujado.
+
+El acuerdo (`acuerdo.rml`) junta los ocho renglones del juego en sus tres puntos. La casilla toma el clic en toda su
+fila, y "Confirmar" está apagado hasta marcarla. El título y el pie son palabras de la piel: la ventana del juego no
+tiene título.
+
+El duelo son dos archivos, que van juntos: `duelo-marcador.rml`, los dos nombres con sus puntos en lo alto de la
+pantalla, el héroe en oro y el otro en rojo, y `duelo.rml`, el pedido. El marcador cuelga del borde de arriba, como los
+puntos de la guerra: es de `mu-img` y `mu-names`, y sus lugares están en el atributo `labels`, contados desde el medio.
+"Aceptar" y "Cancelar" son palabras de la piel, porque en el juego están pintadas en el botón.
+
 El cursor (`cursor.rml` y `cursor.rcss`) es de acero negro con el filo de oro, una pieza por tipo:
 
 | Tipo | Dibujo |

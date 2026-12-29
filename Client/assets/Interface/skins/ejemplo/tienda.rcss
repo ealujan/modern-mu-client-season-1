@@ -1,0 +1,29 @@
+/*
+ * The example skin's NPC shop (tienda.rml), over objetos.rcss. The last eight rows of its grid are at the height of the
+ * inventory's eight, and its two first buttons at the height of the inventory's two.
+ */
+
+/* The tax, in one line or two. */
+#impuesto { left: 13dp; top: 27dp; width: 164dp; height: 19dp; }
+#impuesto p { font-size: 6.4dp; line-height: 8dp; color: #a9a291; }
+
+/* The grid, and where a dropped item is sold: the whole well. */
+#bolsa, #venta { left: 9dp; top: 47dp; width: 172dp; height: 312dp; }
+#grilla, #grilla-fin { left: 15dp; top: 53dp; width: 160dp; height: 300dp; }
+
+/* The buttons: two, and under them the two of a shop that repairs. */
+#comprar, #vender { top: 365dp; }
+#reparar, #reparar-todo { top: 388dp; }
+#comprar, #reparar { left: 9dp; }
+#vender, #reparar-todo { left: 97dp; }
+/* The key that repairs, at the end of its button. */
+.tecla-corta { right: 6dp; top: 0dp; width: auto; height: 100%; line-height: 20dp; font-size: 6dp; color: #7f7869; }
+.tecla-corta.prendido { color: #f0d38a; }
+
+/* The foot: what repairing everything costs, or how to buy and sell in a shop that does not repair. */
+#precio-moneda { top: 412.5dp; }
+#precio-rotulo { left: 28dp; top: 410.5dp; width: 66dp; height: 15dp; line-height: 15dp; font-size: 6.6dp; color: #a9a291; }
+#precio { left: 95dp; top: 410.5dp; width: 82dp; }
+#pie-raya { top: 393dp; }
+#pie { left: 13dp; top: 396dp; width: 164dp; height: 32dp; }
+#pie p { font-size: 6.6dp; line-height: 9.5dp; text-align: center; color: #a9a291; }

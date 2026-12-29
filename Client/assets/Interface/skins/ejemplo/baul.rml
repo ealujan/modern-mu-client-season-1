@@ -1,0 +1,48 @@
+<rml>
+<head>
+    <link type="text/rcss" href="objetos.rcss"/>
+    <link type="text/rcss" href="baul.rcss"/>
+</head>
+<body data-model="vault">
+<!-- The vault, beside the inventory: its lock by its name, what it charges, its items and its zen. Each thing that takes
+     the mouse is its own zone, so the game clicks, and stands its 3D items, where the thing is. The cross that closes it
+     is the inventory's. The names of the three buttons are the skin's words. The game gives its own only with the mouse
+     over, in a help that would say them again: it is not drawn. -->
+<div id="ventana" mu-zone="window">
+    <div id="panel"></div>
+    <div class="letra" id="titulo" data-class-cerrado="locked">{{title}}</div>
+    <img id="raya" src="raya.png"/>
+    <!-- To lock and to unlock: lit while the keypad asks for the password. -->
+    <div class="boton" id="candado" mu-zone="lock">
+        <div class="boton-fondo" data-class-encima="lockHelpShown" data-class-apretado="lockPressed"></div>
+        <div class="boton-luz abierto" data-if="keypadOpen"></div>
+        <div class="boton-nombre" data-class-encima="lockHelpShown" data-class-prendido="keypadOpen">
+            <img data-if="locked" src="baul-cerrado.png"/><img data-if="!locked" src="baul-abierto.png"/>
+            <div data-if="locked">Desbloquear</div><div data-if="!locked">Bloquear</div>
+        </div>
+    </div>
+    <div class="renglones" id="tasa"><p>{{feeLabel}}</p></div>
+    <div class="letra" id="tasa-monto">{{fee}}</div>
+    <!-- The grid, 8 x 15 cells of 20: the game stands the items over it. -->
+    <div class="pozo" id="bolsa"></div>
+    <div id="grilla" mu-zone="grid">
+        <div class="lugar" data-for="item : cells"><div class="celda" data-attr-kind="item.filled || item.mark != 'gris' ? item.mark : 'normal'"></div></div>
+    </div>
+    <div class="grilla-fin" id="grilla-fin"></div>
+    <!-- The zen: into the vault, out of it, and how much there is. -->
+    <div class="boton" id="depositar" mu-zone="deposit">
+        <div class="boton-fondo" data-class-encima="depositHelpShown" data-class-apretado="depositPressed"></div>
+        <div class="boton-nombre" data-class-encima="depositHelpShown"><img src="baul-depositar.png"/><div>Depositar zen</div></div>
+    </div>
+    <div class="boton" id="retirar" mu-zone="withdraw">
+        <div class="boton-fondo" data-class-encima="withdrawHelpShown" data-class-apretado="withdrawPressed"></div>
+        <div class="boton-nombre" data-class-encima="withdrawHelpShown"><img src="baul-retirar.png"/><div>Retirar zen</div></div>
+    </div>
+    <div class="corte" id="pie-raya"></div>
+    <img class="moneda" src="inventario-moneda.png"/>
+    <div class="letra zen">{{zenLabel}}</div>
+    <div class="letra monto" data-attr-kind="zenKind">{{zen}}</div>
+    <div id="borde"></div>
+</div>
+</body>
+</rml>

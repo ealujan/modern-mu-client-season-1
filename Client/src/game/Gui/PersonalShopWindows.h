@@ -31,7 +31,10 @@ inline constexpr std::string_view PersonalShopContractNotes =
     "- The zone `title` is where `name` is shown and clicked, not the field `title`. The zone `open` is the button,\n"
     "  the field `open` whether the shop is open.\n"
     "- `own` is the own shop (the strip and the two buttons), `open` whether it is open and `linesShown` whether the\n"
-    "  lines are written. `statusHeight` is the strip's height, and `pulse` the warnings' alpha as two hex digits.";
+    "  lines are written. `statusHeight` is the strip's height, and `pulse` the warnings' alpha as two hex digits.\n"
+    "- `price` is the price of the shop's item under the mouse, which its help also gives, and `priceKind` how much\n"
+    "  it is, as `zenKind` of `inventory`. Without such an item `priceShown` is off; an item of the own shop without\n"
+    "  a price has it on and `price` empty.";
 
 // What the document shows: a Hud::PersonalShopView with its cells' kinds as words.
 struct PersonalShopFields
@@ -43,6 +46,9 @@ struct PersonalShopFields
     std::string status;
     int statusHeight = 0;
     std::string name;
+    bool priceShown = false;
+    std::string price;
+    std::string priceKind;
     std::string openLabel;
     std::string closeLabel;
     std::string pulse;

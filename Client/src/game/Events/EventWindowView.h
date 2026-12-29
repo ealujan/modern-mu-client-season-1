@@ -27,6 +27,8 @@ struct EventRowView
     Ui::BoxedText text;
     // "normal", "encima" or "cerrada".
     std::string kind;
+    // Whether the hero's level is one of its levels. The original draws Devil Square's rows all alike.
+    bool open = false;
 };
 
 struct EventNpcView
