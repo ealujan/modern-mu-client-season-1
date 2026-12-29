@@ -2,8 +2,9 @@
 <head>
     <link type="text/rcss" href="portada.rcss"/>
 </head>
-<!-- The selection's bar: its four buttons, of which connecting is the main one, the server's notice and the line at its right, and, with the account blocked,
-     what the game says of it in the middle of the screen. -->
+<!-- The selection's bar: its four buttons, of which connecting is the main one, the server's notice, in the left half
+     however long it is, and the line at its right, and, with the account blocked, what the game says of it in the middle
+     of the screen. -->
 <body data-model="selection">
 <div id="barra-seleccion" mu-zone="bar" data-style-left="left + 'dp'" data-style-top="top + 'dp'" data-style-width="width + 'dp'">
     <div class="boton barra-boton" mu-zone="create" data-attr-state="createState">
