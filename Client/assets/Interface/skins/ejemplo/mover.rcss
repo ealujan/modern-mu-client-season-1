@@ -69,6 +69,7 @@ p { display: block; word-break: break-word; }
 [kind="falta"] { color: #e0705c; }
 .letra.encima { color: #f0d38a; }
 
+.corte { left: 8dp; height: 0.9dp; background-color: #2d2e33; }
 .boton { left: 0dp; top: 0dp; width: 88dp; decorator: ninepatch(boton, boton-medio); }
 .zona-cerrar { left: 0dp; top: 0dp; width: 88dp; }
 .nombre {
