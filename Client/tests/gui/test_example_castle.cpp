@@ -418,12 +418,22 @@ void ExpectWholeTextsAt(Core::PixelSize screen, bool longer)
             ExpectTheTextsInTheirPlaces(drawn.back(), castle);
         }
     }
-    Castle castle(screen, &unlimited);
-    ASSERT_TRUE(castle.Opened());
-    for (std::size_t state = 0; state < states.size(); ++state)
     {
-        SCOPED_TRACE(states[state].name);
-        ExpectWholeTexts(drawn[state], castle.Draw(states[state]), WindowOf(states[state]));
+        Castle castle(screen, &unlimited);
+        ASSERT_TRUE(castle.Opened());
+        for (std::size_t state = 0; state < states.size(); ++state)
+        {
+            SCOPED_TRACE(states[state].name);
+            ExpectWholeTexts(drawn[state], castle.Draw(states[state]), WindowOf(states[state]));
+        }
+    }
+    const ExampleShopFiles cut(longer, std::string(CutAtFixedBoxes));
+    Castle castle(screen, &cut);
+    ASSERT_TRUE(castle.Opened());
+    for (const ShownCastle& state : states)
+    {
+        SCOPED_TRACE(state.name);
+        ExpectNoLineCut(castle.Draw(state));
     }
 }
 
@@ -510,6 +520,63 @@ float LifeOf(const DrawnWindow& drawn, const Box& mark)
             widest = std::max(widest, flat.box.Width());
     }
     return widest;
+}
+
+// The view's buttons of the page that the state shows.
+std::vector<CastleButtonView*> ButtonsOf(ShownCastle& state)
+{
+    std::vector<CastleButtonView*> buttons;
+    if (state.layer == CastleLayer::Registration)
+        buttons = {&state.registration.button};
+    for (CastleButtonView& button : state.senior.buttons)
+    {
+        if (state.layer == CastleLayer::Senior)
+            buttons.push_back(&button);
+    }
+    for (CastleButtonView& button : state.hunt.buttons)
+    {
+        if (state.layer == CastleLayer::Hunt)
+            buttons.push_back(&button);
+    }
+    std::erase_if(buttons, [](const CastleButtonView* button) { return !button->shown; });
+    return buttons;
+}
+
+// `button` of the state, drawn with `kind`.
+ButtonLook LookAs(Castle& castle, const ShownCastle& state, CastleButtonView& button, std::string_view kind)
+{
+    button.look.kind = kind;
+    button.look.mouseOver = false;
+    const DrawnWindow drawn = castle.Draw(state);
+    const auto zone = castle.Zone("boton", static_cast<int>(button.id));
+    EXPECT_TRUE(zone.has_value());
+    return LookOf(drawn, LayoutOf(zone.value_or(Ui::Rect{})));
+}
+
+// A button that is off has neither the plate (or the light) nor the ink of one that can be pressed.
+TEST_F(ExampleCastleTest, AButtonThatIsOffDoesNotLookAsOneThatIsOn)
+{
+    Castle castle(FullHd);
+    ASSERT_TRUE(castle.Opened());
+    for (const std::string_view page : Pages)
+    {
+        SCOPED_TRACE(page);
+        ShownCastle state = StateNamed(page);
+        for (CastleButtonView* const button : ButtonsOf(state))
+        {
+            SCOPED_TRACE(static_cast<int>(button->id));
+            const ButtonLook on = LookAs(castle, state, *button, "normal");
+            const ButtonLook off = LookAs(castle, state, *button, "deshabilitado");
+            ASSERT_FALSE(on.art.empty());
+            ASSERT_FALSE(off.art.empty());
+            // The first is the plate or, under it, the light; a step's sign is on both.
+            EXPECT_EQ(std::ranges::count(off.art, on.art.front()), 0);
+            if (!button->look.label.empty())
+            {
+                EXPECT_NE(off.words, on.words);
+            }
+        }
+    }
 }
 
 // The bar under a gate says how much life it has, of its own most: half of it is half the bar, whatever its level.

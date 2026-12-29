@@ -4,12 +4,14 @@
 #include "Data/Textures/Texture.h"
 #include "Data/Textures/TextureSet.h"
 #include "Gui/GuiHost.h"
+#include "Gui/SkinFiles.h"
 #include "Render/CanvasTransform.h"
 #include "Render/GuiDrawList.h"
 #include "Ui/Widget.h"
 #include "gui/support/ExampleArt.h"
 #include "gui/support/ExampleSkin.h"
 #include "gui/support/ExampleWindow.h"
+#include "gui/support/SkinWindows.h"
 #include "support/BarArt.h"
 #include "support/GoldenDir.h"
 #include "support/GuiParity.h"
@@ -28,6 +30,7 @@
 #include <algorithm>
 #include <array>
 #include <cstddef>
+#include <cstdint>
 #include <format>
 #include <optional>
 #include <string>
@@ -353,6 +356,69 @@ TEST_F(ExampleSiegeTest, ThePlacesOfTheCatapultHaveTheirNamesInside)
             }
         }
     }
+}
+
+// The skins, with the catapult's shot drawn as while the mouse button is down on it: the document never asks for that,
+// but the windows' sheet says how an off button looks then.
+class WithThePressedShot final : public Gui::ISkinFiles
+{
+public:
+    [[nodiscard]] std::optional<std::string> Read(std::string_view path) const override
+    {
+        std::optional<std::string> text = m_files.Read(path);
+        constexpr std::string_view Shot = R"(class="accion boton")";
+        if (text.has_value() && path.ends_with("asedio-arma.rml"))
+        {
+            const std::size_t at = text->find(Shot);
+            EXPECT_NE(at, std::string::npos);
+            if (at != std::string::npos)
+                text->replace(at, Shot.size(), R"(class="accion boton apretado")");
+        }
+        return text;
+    }
+    [[nodiscard]] std::optional<std::int64_t> Stamp(std::string_view path) const override
+    {
+        return m_files.Stamp(path);
+    }
+    [[nodiscard]] bool HasFolder(std::string_view path) const override
+    {
+        return m_files.HasFolder(path);
+    }
+
+private:
+    Gui::FolderSkinFiles m_files{InterfaceRoot()};
+};
+
+TEST_F(ExampleSiegeTest, AnOffShotIsNotPressed)
+{
+    const WithThePressedShot pressedFiles;
+    const auto platesOf = [this](const Gui::ISkinFiles* files, bool on)
+    {
+        SiegeRig rig(FullHd, files, std::string(Example));
+        CastleSiege::SiegeWeaponView view = Catapult(1, 1);
+        view.actionOn = on;
+        const DrawnWindow drawn = Draw(rig, SiegeLayer::Weapon, {.weapon = &view});
+        // Which of the art each one is: a slot's number says nothing between two hosts.
+        std::vector<std::ptrdiff_t> plates;
+        const Box shot = BoxOf(rig.windows->Zone(SiegeLayer::Weapon, "accion", -1).value_or(Ui::Rect{}));
+        for (const DrawnPiece& art : drawn.art)
+        {
+            if (!art.texture.has_value() || !AreNear(art.box, shot, HalfAPixel))
+                continue;
+            const auto drawnOne = rig.documents.store.Find(*art.texture);
+            if (!drawnOne.has_value())
+                continue;
+            const auto picture = std::ranges::find_if(m_art, [&drawnOne](const Data::Textures::Texture& one)
+                                                      { return IsThePicture(drawnOne->texture, one); });
+            EXPECT_NE(picture, m_art.end());
+            plates.push_back(picture - m_art.begin());
+        }
+        EXPECT_FALSE(plates.empty());
+        return plates;
+    };
+    EXPECT_EQ(platesOf(&pressedFiles, false), platesOf(nullptr, false));
+    // The same button, on, does show that it is pressed.
+    EXPECT_NE(platesOf(&pressedFiles, true), platesOf(nullptr, true));
 }
 
 // The windows are the inventory's: the same corner and width, a button as tall, and the cross in its place.
