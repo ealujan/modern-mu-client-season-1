@@ -10,16 +10,12 @@ dice cómo se ve y dónde va (parecido a CSS). Los lee RmlUi, la librería de in
 ## Tu piel
 
 Copiá `skins/ejemplo` a `skins/<nombre>`, con un nombre en minúsculas y sin espacios. Acá usamos `mia`. El ejemplo
-rediseña veintitrés familias: la barra de abajo, las ventanas de amigos, la del personaje, la de misiones, la de
-mascota, el inventario, la del grupo, la de comandos, las del gremio, los mensajes con los avisos del centro, el texto
-que corre sobre la barra, el registro del chat, los nombres y los globos sobre las cabezas, los carteles de tienda,
-los textos sobre el mundo, el cursor del mouse, la tienda, el baúl, su teclado, el comercio, las tiendas personales y los
-números de sus celdas. La que no quieras cambiar, borrala entera de tu copia (la tabla de [más
-abajo](#qué-archivo-es-cada-ventana) dice qué archivos son) y sale de season1. Las del personaje, de misiones y de
+rediseña todas las ventanas. La que no quieras cambiar, borrala entera de tu copia (la tabla de
+[más abajo](#qué-archivo-es-cada-ventana) dice qué archivos son) y sale de season1. Las del personaje, de misiones y de
 mascota van juntas: dejalas o borralas las tres, porque los botones de las dos últimas están donde la del ejemplo les
 deja lugar. Los mensajes con los avisos del centro, el registro del chat y el renglón donde se escribe comparten
-`mensajes.rcss`; el registro y el renglón, además, `chat.rcss`, los globos y los carteles, `mundo.rcss`, y la tienda, el
-baúl, su teclado, el comercio, las tiendas personales y los números de las celdas, `objetos.rcss`: dejá cada hoja
+`mensajes.rcss`; el registro y el renglón, además, `chat.rcss`; los globos y los carteles, `mundo.rcss`; y las ventanas que
+se abren al lado del inventario, `objetos.rcss`. Las primeras líneas de cada `.rml` dicen qué hojas usa: dejá cada hoja
 mientras quede una de las suyas.
 
 ```bat

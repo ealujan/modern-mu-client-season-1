@@ -1,0 +1,45 @@
+<rml>
+<head>
+    <link type="text/rcss" href="dialogo.rcss"/>
+    <link type="text/template" href="marco-caja.rml"/>
+    <link type="text/template" href="lista-barra.rml"/>
+    <link type="text/template" href="piezas-mezcla.rml"/>
+</head>
+<body data-model="dialogs">
+<!-- The chaos box's mode and the jewel mix: the pieces before the list of bundles, the list and the pieces after it. -->
+<template src="marco-caja">
+<div data-if="dialogOpen">
+    <div data-alias-pieces="dialogMixBefore"><template src="piezas-mezcla"/></div>
+    <div data-if="dialogKind == 'modo-mezcla'">
+        <div class="notas primeras">
+            <div class="paso" data-for="piece : dialogMixBefore"><p class="nota" data-if="piece.art == '' && !piece.centered && (piece.y - 0) + (piece.textY - 0) < 200">{{piece.text}}</p></div>
+        </div>
+        <div class="notas segundas">
+            <div class="paso" data-for="piece : dialogMixBefore"><p class="nota" data-if="piece.art == '' && !piece.centered && (piece.y - 0) + (piece.textY - 0) > 200">{{piece.text}}</p></div>
+        </div>
+    </div>
+    <div class="lista">
+        <div class="dentro">
+            <div data-for="box : dialogListBar">
+                <div class="lista-pozo" data-style-left="box.boxLeft + 'dp'" data-style-top="box.boxTop + 'dp'"
+                     data-style-width="box.boxWidth + 'dp'" data-style-height="box.boxHeight + 'dp'"></div>
+            </div>
+            <div data-for="row : dialogListRows">
+                <div class="velo" data-if="row.chosen" data-style-left="row.veilX + 'dp'"
+                     data-style-top="row.veilY + 'dp'" data-style-width="row.veilWidth + 'dp'"></div>
+                <div class="lista-letra" data-if="row.text != ''" data-style-left="row.x + 'dp'"
+                     data-style-top="row.y + 'dp'">{{row.text}}</div>
+            </div>
+            <div data-alias-bar="dialogListBar"><template src="lista-barra"/></div>
+            <div data-for="box : dialogListBar">
+                <div class="zona" mu-zone="lista" data-style-left="(box.boxLeft - 0 + 1) + 'dp'"
+                     data-style-top="(box.boxTop - 0 + 1) + 'dp'" data-style-width="(box.boxWidth - 1) + 'dp'"
+                     data-style-height="(box.boxHeight - 2) + 'dp'"></div>
+            </div>
+        </div>
+    </div>
+    <div data-alias-pieces="dialogMixAfter"><template src="piezas-mezcla"/></div>
+</div>
+</template>
+</body>
+</rml>

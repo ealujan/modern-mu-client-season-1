@@ -1,15 +1,26 @@
 # ejemplo
 
-Piel de muestra: rediseña la barra de abajo (`barra.rcss`), las ventanas de amigos, el chat y las cartas
-(`amigos.rcss`), el inventario (`inventario.rcss`), las ventanas del personaje (`personaje.rcss`), de misiones
-(`misiones.rcss`) y de mascota (`mascota.rcss`), la del grupo (`grupo.rcss`), la de comandos (`comandos.rcss`) y las del
-gremio (`gremio.rcss`), los mensajes del juego (`mensajes.rcss` y `chat.rcss`), los textos sobre el mundo: los nombres,
-los globos y los carteles de tienda (`mundo.rcss`), los objetos del piso y las barras de vida (`etiquetas.rcss`), los
-carteles de ayuda (`ayudas.rcss`), la caja del caos y el entrenador de mascotas (`mezcla.rcss`), el asedio del castillo
-(`asedio-batalla.rcss`), los avisos del héroe (`avisos-heroe.rcss`), el nombre del mapa al entrar
-(`cartel-del-mapa.rml`), los números de daño (`danio.rml`) y el cursor del mouse (`cursor.rcss`). Las demás ventanas
-salen de season1.
-Las del personaje, de misiones y de mascota van juntas: en tu copia, dejalas o borralas las tres.
+Piel de muestra: rediseña todas las ventanas del juego. Cada hoja de estilos es de estas:
+
+| Hoja | Ventanas |
+| --- | --- |
+| `barra.rcss` | la barra de abajo |
+| `inventario.rcss`, `personaje.rcss`, `misiones.rcss`, `mascota.rcss` | el inventario, el personaje, las misiones y la mascota |
+| `objetos.rcss`, con `tienda.rcss`, `baul.rcss`, `teclado.rcss`, `comercio.rcss` y `tienda-personal.rcss` | las que se abren al lado del inventario |
+| `mezcla.rcss`, `entrenador.rcss` | la caja del caos y el entrenador de mascotas |
+| `grupo.rcss`, `comandos.rcss`, `gremio.rcss`, `amigos.rcss` | el grupo, los comandos, el gremio, los amigos y las cartas |
+| `mensajes.rcss`, `chat.rcss`, `marquesina.rcss` | los mensajes, el chat y el texto que corre sobre la barra |
+| `mundo.rcss`, `etiquetas.rcss` | los nombres, los globos, los carteles de tienda, los objetos del piso y las barras de vida |
+| `ayudas.rcss`, `avisos-heroe.rcss`, `cartel-del-mapa.rcss` | los carteles de ayuda, los avisos del héroe y el nombre del mapa al entrar |
+| `eventos.rcss`, `evento-avisos.rcss`, `acuerdo.rcss`, `duelo.rcss` | los eventos con sus avisos, el acuerdo y el duelo |
+| `castillo.rcss`, `asedio-batalla.rcss`, `crywolf.rcss` | las ventanas del castillo, el asedio y Crywolf |
+| `dialogo.rcss`, `opciones.rcss`, `mover.rcss` | los diálogos, las opciones y la lista de mapas |
+| `portada.rcss`, `cargando.rcss` | la entrada al juego y las pantallas de carga |
+| `cursor.rcss` | el cursor del mouse |
+
+Los números de daño (`danio.rml`) no tienen hoja. Las del personaje, de misiones y de mascota van juntas: en tu copia,
+dejalas o borralas las tres.
+
 Para hacer la tuya, copiá esta carpeta con otro nombre (`mia`) y probala con `--skin mia`
 (o armá el juego con `-DMU_SKIN=mia`). La guía está en `Client/assets/Interface/README.md`.
 
@@ -60,6 +71,53 @@ línea "Fecha de creación del gremio" no está, porque el juego la escribe sin 
 (`gremio-emblema.png`) sale de `export-grupo.js`. Los puntos de la guerra cuelgan del borde de arriba de la pantalla, y
 eso lo hacen solo los elementos de season1 (`canvas="hud-top"`): el escudo es un `mu-img`, y los puntos y el nombre un
 `mu-names`, con la letra de la piel.
+
+Los diálogos son seis documentos con una sola hoja, `dialogo.rcss`: el menú de Esc (`dialogo-menu.rml`), los avisos
+con su campo (`dialogo-aviso.rml`), los mensajes, las respuestas de un NPC y los resultados de los eventos
+(`dialogo-caja.rml`), las preguntas (`dialogo-pregunta.rml`), las mezclas (`dialogo-mezcla.rml`) y el que se abre sobre
+los paneles (`dialogo-paneles.rml`). `marco-caja.rml` hace un solo panel con las piezas del marco del juego. Los
+renglones de cada diálogo van uno debajo del otro en el medio de su lugar, así que uno largo sigue en el renglón de
+abajo sin pisar nada. "Aceptar" y "Cancelar" son palabras de la piel, porque en season1 están dibujadas en el botón.
+
+Las opciones (`opciones.rml`) y la pregunta que sale al cambiar la pantalla (`mantener.rml`) comparten `opciones.rcss`.
+Estos dos documentos toman el mouse ellos mismos, sin zonas: un control responde donde está dibujado. Las perillas y los
+interruptores salen de `export-menu.js`.
+
+La lista de mapas (`mover.rml`) tiene un renglón por mapa. El ancho y el alto de la ventana y el alto de un renglón los
+da el juego y cambian con la pantalla, así que las columnas y el botón se miden con ellos. Un mapa al que el héroe no
+puede ir sale apagado, con lo que le falta en rojo.
+
+La entrada al juego son once documentos con una sola hoja, `portada.rcss`. En el login: los servidores
+(`servidores.rml`), la cuenta y la clave (`entrada.rml`), los botones de abajo (`barra-entrada.rml`), los textos del pie
+(`entrada-textos.rml`), los créditos (`creditos.rml`), el menú de Esc (`menu.rml`) y los avisos (`aviso.rml`). En la
+elección de personaje, donde salen también los dos últimos: los botones de abajo (`seleccion.rml`), la placa sobre cada
+personaje (`globos-seleccion.rml`) y la creación (`crear.rml`, sobre el 3D de la clase, y `crear-fondo.rml`, abajo).
+
+- Acá un `dp` es un píxel de una pantalla de unos 1024 x 768 y no una unidad de 640 x 480: por eso los PNG van a `2.5x`
+  y no a `4x`. En `entrada-textos.rml` sí es una unidad de 640 x 480.
+- Un botón mide 32 `dp` de alto, como los del inventario en la pantalla. El principal de cada pantalla ("Conectar", el
+  "Aceptar" de la cuenta y el de la creación) lleva la clase `principal` y un `<div class="oro">` adentro: es de oro
+  macizo mientras se puede apretar y se apaga como cualquiera cuando no.
+- La ventana de los servidores crece con lo que tiene: una columna o dos de grupos y una o dos de servidores, más
+  angostas si son dos (`en-dos`). La línea de oro abajo de cada servidor es su carga, y un servidor sin PVP va en verde.
+- El 3D de la clase va donde diga la zona `vista` de `crear.rml`: `#fondo-vista` es su hueco en `crear-fondo.rml` y
+  tiene que medir lo mismo. Lo que el juego dice de la clase sale sobre el pie del 3D, solo si `Text.bmd` lo trae.
+- La clase elegida lleva el filo de oro, también la que la cuenta todavía no puede crear, con el nombre más apagado.
+- La placa de cada personaje es tan ancha como su texto y crece hacia arriba.
+- Los cuatro números de una clase son su fuerza, agilidad, vitalidad y energía (y el comando del Dark Lord). El juego
+  los nombra con textos de `Text.bmd` que pueden estar vacíos: en ese caso el nombre lo pone la piel. Son también
+  palabras de la piel "Servidores", "Crear personaje", "Nombre" y las de los botones que en season1 están dibujadas.
+- La pregunta al borrar un personaje y la del código también las hace la piel si `Text.bmd` las trae vacías (1712 y
+  1713). Los avisos de un solo botón no dicen cuál son, así que uno sin texto en `Text.bmd` sale en blanco: el nombre
+  prohibido (1715), el personaje que no se pudo crear (1716), el que se borró (1714) y el de nivel alto (1711).
+- El logo de la escena y las ilustraciones de los créditos son los del juego.
+
+Las pantallas de carga (`cargando.rml`, al abrir el juego, y `cargando-mundo.rml`, al entrar al mundo) comparten
+`cargando.rcss`: un fondo oscuro con una luz en el medio (`carga-fondo.png`), que tapa la pantalla entera, el logo del
+juego y, en la primera, la barra, porque de la segunda el juego no dice cuánto falta. El logo no es un PNG de la piel: son
+los dos dibujos con que el juego arma el del login (`Data/Logo/logo.jpg` y su halo, `logo2.jpg`). Van sobre negro, así que
+se suman al fondo (`mode="additive"`), y el halo tiñe de oro la letra: con otro `tint` cambia cuánto. El fondo sale de
+`python docs/superpowers/mockups/skin-ejemplo/carga.py <tu piel>` (Pillow y numpy).
 
 Los mensajes del juego y la entrada del chat son cinco archivos. Los cuatro primeros comparten `mensajes.rcss`, y el
 registro y la entrada, además, `chat.rcss`:

@@ -1,0 +1,61 @@
+<rml>
+<head>
+    <link type="text/rcss" href="dialogo.rcss"/>
+    <link type="text/template" href="marco-caja.rml"/>
+</head>
+<body data-model="dialogs">
+<!-- The message boxes, the paged help, an NPC's lines and answers and the events' results. -->
+<template src="marco-caja">
+<div data-if="dialogOpen">
+    <!-- The lines, one under another in the room that the kind leaves over the button, the arrows or the answers. -->
+    <div data-if="dialogKind != 'evento'" class="caja" style="top: 60dp;">
+        <div class="textos" data-style-height="(dialogKind == 'mensaje' ? 124 : (dialogAnswers.size > 0 ? dialogAnswers[0].top - 71 : 130)) + 'dp'">
+            <div class="paso" data-for="row : dialogRows"><p class="renglon" data-attr-kind="row.kind" data-attr-font="row.font">{{row.text}}</p></div>
+        </div>
+    </div>
+    <!-- An event's result: the titles in the middle and the ranking's columns, each where the game has it. -->
+    <div data-if="dialogKind == 'evento'">
+        <div data-for="row : dialogRows">
+            <div class="celda" data-class-al-medio="row.centered" data-attr-kind="row.kind" data-attr-font="row.font"
+                 data-style-left="(row.centered ? row.x - 107 : row.x - 0) + 'dp'" data-style-top="row.y + 'dp'">{{row.text}}</div>
+        </div>
+    </div>
+    <!-- The buttons, at the game's places. -->
+    <div data-for="button : dialogButtons">
+        <div class="sitio" data-if="button.art == 'aceptar' || button.art == 'cancelar'" data-attr-state="button.state"
+             data-style-left="button.x + 'dp'" data-style-top="button.y + 'dp'">
+            <div class="dentro">
+                <div class="boton" data-attr-state="button.state" data-style-width="button.width + 'dp'"
+                     data-style-height="(button.height - 0 + 1) + 'dp'"><div class="nombre"><p>{{button.art == 'aceptar' ? 'Aceptar' : 'Cancelar'}}</p></div></div>
+                <div class="zona" mu-zone="boton" data-attr-mu-zone-index="button.zone"
+                     data-style-width="button.width + 'dp'" data-style-height="(button.height - 0 + 1) + 'dp'"></div>
+            </div>
+        </div>
+    </div>
+    <!-- The help's pages. -->
+    <div class="flecha-sitio izquierda" data-if="dialogLeftArrow != ''" data-attr-state="dialogLeftArrow">
+        <div class="flecha" data-attr-state="dialogLeftArrow"></div>
+        <div class="flecha-punta">‹</div>
+        <div class="luz" mu-zone="flecha" mu-zone-index="0"></div>
+        <div class="clic" mu-zone="flecha-clic" mu-zone-index="0"></div>
+    </div>
+    <div class="flecha-sitio derecha" data-if="dialogRightArrow != ''" data-attr-state="dialogRightArrow">
+        <div class="flecha" data-attr-state="dialogRightArrow"></div>
+        <div class="flecha-punta">›</div>
+        <div class="luz" mu-zone="flecha" mu-zone-index="1"></div>
+        <div class="clic" mu-zone="flecha-clic" mu-zone-index="1"></div>
+    </div>
+    <!-- An NPC's answers, each at its own top. -->
+    <div data-for="answer, k : dialogAnswers">
+        <div class="sitio respuesta-sitio" data-style-top="answer.top + 'dp'" data-attr-kind="answer.kind">
+            <div class="dentro">
+                <div class="respuesta" mu-zone="respuesta" data-attr-mu-zone-index="k"></div>
+                <div class="respuesta-banda" data-if="answer.text != ''"></div>
+                <div class="respuesta-nombre" data-if="answer.text != ''"><p>{{answer.text}}</p></div>
+            </div>
+        </div>
+    </div>
+</div>
+</template>
+</body>
+</rml>

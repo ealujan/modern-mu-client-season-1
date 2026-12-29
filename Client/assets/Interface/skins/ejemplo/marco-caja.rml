@@ -1,0 +1,17 @@
+<template name="marco-caja" content="contenido">
+<head></head>
+<body>
+    <!-- The window of a dialog: one panel as tall as the game's pieces of the frame together. An event's result, whose
+         frame has the ranking's height even without one, ends under its button. -->
+    <div data-if="dialogOpen">
+        <div data-for="piece, k : dialogFrame">
+            <div class="caja" data-if="k == dialogFrame.size - 1" data-style-top="dialogFrame[0].top + 'dp'"
+                 data-style-height="(dialogKind == 'evento' && dialogButtons.size > 0 ? (dialogButtons[0].y - dialogFrame[0].top) - 0 + 34 : (piece.top - 0) + (piece.height - dialogFrame[0].top)) + 'dp'">
+                <div class="panel"></div>
+                <div class="borde"></div>
+            </div>
+        </div>
+    </div>
+    <div id="contenido"></div>
+</body>
+</template>

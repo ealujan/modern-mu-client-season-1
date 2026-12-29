@@ -1,0 +1,46 @@
+<rml>
+<head>
+    <link type="text/rcss" href="mover.rcss"/>
+</head>
+<body data-model="move">
+<!-- The /move window: a row for each map, with the level and the price it asks, and the button that closes it. The
+     game keeps every press, on the zones `fila` and `cerrar`, and says the window's size, its rows' and what the hero
+     lacks. A row and the button are places at the game's top, whose `dentro` the skin puts: the button takes the room that
+     the rows leave at the foot. -->
+<div data-if="moveOpen">
+    <div id="panel" data-style-width="(moveWidth - 3) + 'dp'" data-style-height="(moveHeight - 3) + 'dp'">
+        <div class="panel"></div>
+        <div class="borde"></div>
+    </div>
+    <div class="titulo" data-if="moveTitle != ''" data-style-width="(moveWidth - 24) + 'dp'">{{moveTitle}}</div>
+    <img class="titulo-raya" src="raya.png" data-style-width="(moveWidth - 13) + 'dp'"/>
+    <div class="columna mapa" data-if="moveNameColumn != ''" data-style-width="(moveWidth * 0.42) + 'dp'"><p>{{moveNameColumn}}</p></div>
+    <div class="columna" data-if="moveLevelColumn != ''" data-style-left="(moveWidth * 0.45) + 'dp'"
+         data-style-width="(moveWidth * 0.27) + 'dp'"><p>{{moveLevelColumn}}</p></div>
+    <div class="columna" data-if="moveZenColumn != ''" data-style-left="(moveWidth * 0.74) + 'dp'"
+         data-style-width="(moveWidth * 0.26 - 12) + 'dp'"><p>{{moveZenColumn}}</p></div>
+    <div data-for="row, i : moveRows">
+        <div class="fila" data-style-top="row.highlightY + 'dp'">
+            <div class="dentro">
+                <div class="banda" data-if="row.highlighted" data-style-width="(moveWidth - 13) + 'dp'"
+                     data-style-height="moveRowHeight + 'dp'"></div>
+                <div class="letra mapa" data-attr-kind="row.nameKind" data-class-encima="row.highlighted"
+                     data-style-width="(moveWidth * 0.72 - 30) + 'dp'" data-style-line-height="moveRowHeight + 'dp'">{{row.name}}</div>
+                <div class="letra numero" data-attr-kind="row.levelKind" data-style-left="(moveWidth * 0.45) + 'dp'"
+                     data-style-width="(moveWidth * 0.27) + 'dp'" data-style-line-height="moveRowHeight + 'dp'">{{row.level}}</div>
+                <div class="letra numero" data-attr-kind="row.zenKind" data-style-left="(moveWidth * 0.74) + 'dp'"
+                     data-style-width="(moveWidth * 0.26 - 12) + 'dp'" data-style-line-height="moveRowHeight + 'dp'">{{row.zen}}</div>
+                <div class="zona" mu-zone="fila" data-attr-mu-zone-index="i" data-style-width="(moveWidth - 13) + 'dp'"
+                     data-style-height="moveRowHeight + 'dp'"></div>
+            </div>
+        </div>
+    </div>
+    <div class="cierre" data-style-top="moveCloseBarTop + 'dp'">
+        <div class="dentro" data-style-left="(moveMiddle - 44) + 'dp'" data-style-top="(moveRowHeight * 2 - 27) + 'dp'">
+            <div class="boton" data-style-height="(28 - moveRowHeight) + 'dp'"><div class="nombre"><p>{{moveClose}}</p></div></div>
+            <div class="zona-cerrar" mu-zone="cerrar" data-style-height="(28 - moveRowHeight) + 'dp'"></div>
+        </div>
+    </div>
+</div>
+</body>
+</rml>

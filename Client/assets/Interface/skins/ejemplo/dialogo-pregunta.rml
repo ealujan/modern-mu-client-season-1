@@ -1,0 +1,56 @@
+<rml>
+<head>
+    <link type="text/rcss" href="dialogo.rcss"/>
+    <link type="text/template" href="marco-caja.rml"/>
+</head>
+<body data-model="dialogs">
+<!-- The yes and no questions, the personal shop's name or price and the plain confirmation. -->
+<template src="marco-caja">
+<div data-if="dialogOpen">
+    <!-- With its texts at the right, a question has an item: the game stands it over the well. -->
+    <div data-for="row, r : dialogRows">
+        <div data-if="r == 0 && row.x > 330">
+            <div id="objeto-pozo"></div>
+            <div id="objeto-borde"></div>
+        </div>
+    </div>
+    <div id="objeto" mu-zone="objeto"></div>
+    <!-- The lines, in the room over the buttons or the field. -->
+    <div data-for="piece, k : dialogFrame">
+        <div class="caja" data-if="k == 0" data-style-top="piece.top + 'dp'">
+            <div class="textos" data-style-height="((dialogFieldShown ? dialogFieldY : (dialogButtons.size > 0 ? dialogButtons[0].y : 200)) - piece.top - 12) + 'dp'">
+                <div class="paso" data-for="row : dialogRows"><p class="renglon" data-class-lado="row.x > 330" data-attr-kind="row.kind" data-attr-font="row.font">{{row.text}}</p></div>
+            </div>
+        </div>
+    </div>
+    <div data-if="dialogFieldShown" data-style-left="dialogFieldX + 'dp'" data-style-top="dialogFieldY + 'dp'">
+        <div class="campo" style="left: -4dp; top: -2dp;" data-style-width="(dialogFieldWidth - 0 + 8) + 'dp'"
+             data-style-height="(dialogFieldHeight - 0 + 4) + 'dp'"></div>
+        <mu-edit letters="0.9" style="left: 0dp; top: 2dp;" data-style-width="dialogFieldWidth + 'dp'"
+                 data-style-height="(dialogFieldHeight - 1) + 'dp'" data-attr-text="dialogFieldText"
+                 data-attr-first-column="dialogFieldFirstColumn" data-attr-caret-place="dialogFieldCaretPlace"
+                 data-attr-caret-column="dialogFieldCaretColumn"
+                 data-attr-selection-start="dialogFieldSelectionStart"
+                 data-attr-selection-end="dialogFieldSelectionEnd"/>
+    </div>
+    <!-- The buttons, at the game's places; those of the luck have the game's own names. -->
+    <div data-for="button : dialogButtons">
+        <div class="sitio" data-attr-state="button.state" data-style-left="button.x + 'dp'" data-style-top="button.y + 'dp'">
+            <div class="dentro">
+                <div class="boton" data-class-sin-objeto="button.noItem" data-attr-state="button.state"
+                     data-style-width="button.width + 'dp'" data-style-height="button.height + 'dp'">
+                    <div class="nombre" data-class-sin-objeto-nombre="button.noItem"><p>{{button.art == 'suerte' ? button.label : (button.art == 'aceptar' ? 'Aceptar' : 'Cancelar')}}</p></div>
+                </div>
+                <div class="zona" data-if="dialogKind != 'tienda'" mu-zone="boton" data-attr-mu-zone-index="button.zone"
+                     data-style-width="button.width + 'dp'" data-style-height="button.height + 'dp'"></div>
+                <div class="zona" data-if="dialogKind == 'tienda' && button.art == 'aceptar'" mu-zone="aceptar"
+                     data-style-width="button.width + 'dp'" data-style-height="button.height + 'dp'"></div>
+                <div class="zona" data-if="dialogKind == 'tienda' && button.art == 'cancelar'" mu-zone="cancelar"
+                     data-style-width="button.width + 'dp'" data-style-height="button.height + 'dp'"></div>
+            </div>
+        </div>
+    </div>
+</div>
+</template>
+</body>
+</rml>
