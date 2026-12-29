@@ -1,4 +1,5 @@
 #include "App/Config.h"
+#include "App/FontFiles.h"
 #include "App/LogOutputs.h"
 #include "App/SceneStartup.h"
 #include "App/Startup.h"

@@ -8,7 +8,6 @@
 #include "Render/SpriteVertex.h"
 #include "Render/Text/FontSet.h"
 
-#include <RmlUi/Config/Config.h>
 #include <RmlUi/Core/Element.h>
 #include <RmlUi/Core/ID.h>
 #include <RmlUi/Core/RenderManager.h>
@@ -16,7 +15,6 @@
 #include <RmlUi/Core/Types.h>
 
 #include <optional>
-#include <string>
 #include <string_view>
 #include <vector>
 

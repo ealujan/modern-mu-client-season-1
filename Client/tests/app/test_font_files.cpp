@@ -1,6 +1,7 @@
 #include "App/FontFiles.h"
 
 #include "App/Config.h"
+#include "Core/ILogSink.h"
 #include "Core/Log.h"
 #include "Gui/SkinFiles.h"
 #include "Render/Text/FallbackFaces.h"
