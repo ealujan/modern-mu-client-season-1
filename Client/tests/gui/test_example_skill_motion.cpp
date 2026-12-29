@@ -2,20 +2,16 @@
 #include "gui/support/ExampleArt.h"
 #include "gui/support/ExampleBar.h"
 #include "gui/support/ExampleSkin.h"
-#include "gui/support/ExampleWindow.h"
 
 #include "Core/PixelSize.h"
 #include "Hud/BarView.h"
 #include "Render/CanvasTransform.h"
-#include "support/GuiPieces.h"
 #include "support/SkinDocuments.h"
 
 #include <gtest/gtest.h>
 
-#include <algorithm>
 #include <array>
 #include <chrono>
-#include <cstddef>
 #include <cstdint>
 #include <memory>
 #include <optional>

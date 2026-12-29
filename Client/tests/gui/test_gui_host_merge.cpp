@@ -6,6 +6,7 @@
 #include "Render/CanvasTransform.h"
 #include "Render/Frame/SceneText.h"
 #include "Render/GuiDrawList.h"
+#include "Render/ReferenceScreen.h"
 #include "Render/ScreenLayout.h"
 #include "Render/TextureSlot.h"
 #include "support/SkinDocuments.h"
