@@ -368,6 +368,11 @@ deben solo con ese encuadre. Afuera de los muros van piedras del juego que se pi
 las luces de las entradas están marcados encima. Todo sale de
 `docs/superpowers/mockups/skin-ejemplo/mapa-asedio/mapa-asedio.py`.
 
+La puerta de la palanca tampoco es un dibujo: es la del medio de la primera muralla de ese mismo mundo, con sus modelos y sus
+texturas, vista de frente. Cerrada es `asedio-puerta-cerrada.png` y abierta, con el patio detrás, `asedio-puerta-abierta.png`
+(688 × 436, cuatro píxeles por `dp`). Llenan su pozo, y las esquinas redondas y la sombra del borde ya están en ellas. Salen de
+`docs/superpowers/mockups/skin-ejemplo/puerta-asedio/puerta.py`.
+
 Quién está en el mapa sale de `puntos.py`, al lado del anterior. Los demás son cuentas (`asedio-punto.png`), y los del
 gremio, cuentas con un aro (`asedio-punto-clan.png`): son blancas y toman el color de su clase. El héroe es un medallón
 (`asedio-heroe.png`) con una flecha y una luz (`asedio-heroe-rumbo.png`) que giran hacia donde mira (`heroTurn`), y un

@@ -116,9 +116,9 @@ div, img, mu-img, mu-dots {
 .sitio[weapon="2"][row="1"] { left: 97dp; }
 .sitio[big="si"], .sitio[weapon="2"][big="si"] { left: 16dp; top: 117dp; width: 158dp; height: 34dp; }
 
-/* The game's painting of the gate, open or closed, in the same well. */
+/* The gate fills its well: its two pictures have the well's round corners and its shade. */
 .puerta .sitios { top: 100dp; height: 109dp; }
-.hoja { left: 31dp; top: 106dp; width: 128dp; height: 97dp; }
+.hoja { left: 9dp; top: 100dp; width: 172dp; height: 109dp; }
 
 .accion { left: 9dp; width: 172dp; height: 20dp; }
 .arma .accion { top: 166dp; }
