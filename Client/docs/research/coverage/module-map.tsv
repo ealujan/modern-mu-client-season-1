@@ -1819,6 +1819,7 @@ game/Kernel/GuildDirectory.h	163	game/Kernel	game/Kernel	high	the guild table, t
 game/Kernel/IGuildMarks.h	30	game/Kernel	game/Kernel	high	the port the characters' drawing and the HUD upload a guild's mark through, which Guild implements (AR4.6)
 game/Kernel/PartySlot.h	35	game/Kernel	game/Kernel	high	a place of the party, which the characters' beams read below Social and Party (AR4.6)
 game/Kernel/DuelState.h	29	game/Kernel	game/Kernel	high	the duel, which the characters' cloth and the attack cursor read below Social (AR4.6)
+game/Kernel/TextEncodings.h	17	game/Kernel	game/Kernel	high	the code pages of the server's texts and of the data files, which every module that shows a name reads
 game/Kernel/TradeState.h	70	game/Kernel	game/Kernel	high	the trade, whose grid the inventory's moves write below Social (AR4.6)
 game/Kernel/PersonalShopState.h	91	game/Kernel	game/Kernel	high	the personal shops and their titles' map, which the inventory's moves and the chat bubbles read below Social (AR4.6)
 game/Kernel/ShopTitles.h	80	game/Kernel	game/Kernel	high	a shop title's texts, colors and the map queries the chat bubbles and the signs share, below PersonalShop and Social (AR4.6)

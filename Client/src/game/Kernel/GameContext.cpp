@@ -1,5 +1,6 @@
 #include "Kernel/GameContext.h"
 
+#include "Kernel/TextEncodings.h"
 #include "Kernel/ActorState.h"
 #include "Kernel/CursorItem.h"
 #include "Kernel/OwnCharacterRecord.h"
@@ -132,6 +133,16 @@ Kernel::WorldMap& GameContext::Map()
 const Kernel::WorldMap& GameContext::Map() const
 {
     return m_map;
+}
+
+Kernel::TextEncodings& GameContext::Encodings()
+{
+    return m_encodings;
+}
+
+const Kernel::TextEncodings& GameContext::Encodings() const
+{
+    return m_encodings;
 }
 
 Session::RuntimeStates& GameContext::States()

@@ -67,6 +67,7 @@ App::GameClientOptions OptionsOf(const App::ClientConfig& config, bool autoEnter
                                   .volume = config.volume,
                                   .itemGlow = static_cast<std::uint8_t>(config.itemGlow),
                                   .music = config.musicOnOff,
+                                  .encodings = {.server = config.serverText, .data = config.dataText},
                                   .crtSeed = static_cast<std::uint32_t>(std::time(nullptr)),
                                   .loginSeed = [] { return static_cast<std::uint32_t>(std::random_device{}()); },
                                   .screenshotFolder = {},

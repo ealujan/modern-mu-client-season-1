@@ -1,5 +1,6 @@
 #include "Kernel/GameContext.h"
 
+#include "Core/TextCodec.h"
 #include "Kernel/CursorItem.h"
 #include "Kernel/WorldState.h"
 #include "Maps/MapId.h"
@@ -45,6 +46,14 @@ TEST(GameContextTest, TheWorldStateForwardsTheSharedCoreToItsContext)
     EXPECT_EQ(&world.States(), &context.States());
     EXPECT_EQ(&world.CurrentMap(), &context.CurrentMap());
     EXPECT_EQ(&world.Cursor(), &context.Cursor());
+    EXPECT_EQ(&world.Encodings(), &context.Encodings());
+}
+
+TEST(GameContextTest, TheTextsAreWindows1252UntilTheClientSaysOtherwise)
+{
+    const GameContext context;
+    EXPECT_EQ(context.Encodings().server, Client::Core::TextEncoding::Windows1252);
+    EXPECT_EQ(context.Encodings().data, Client::Core::TextEncoding::Windows1252);
 }
 
 TEST(GameContextTest, TheMapAndTheCursorStartAsTheOriginalLeavesThem)

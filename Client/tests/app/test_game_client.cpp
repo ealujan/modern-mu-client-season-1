@@ -7,6 +7,7 @@
 #include "Core/LocalTime.h"
 #include "Core/Log.h"
 #include "Core/PixelSize.h"
+#include "Core/TextCodec.h"
 #include "Diagnostics/CrashReporter.h"
 #include "Gui/GuiDevTools.h"
 #include "Gui/GuiHost.h"
@@ -345,6 +346,20 @@ TEST_F(GameClientTest, TheGameStartsWithTheConfigsItemGlow)
                       std::nullopt);
 
     EXPECT_EQ(client.World().GameUi().glowDetail, 1);
+}
+
+TEST_F(GameClientTest, TheWorldHasTheConfigsTextEncodings)
+{
+    const GameClient client(*m_data, m_devices,
+                            GameClientOptions{.dataRoot = m_dataRoot,
+                                              .version = "0.0.0",
+                                              .encodings = {.server = Core::TextEncoding::Windows1251,
+                                                            .data = Core::TextEncoding::Windows1250},
+                                              .crtSeed = 1,
+                                              .loginSeed = [] { return std::uint32_t{1}; }},
+                            std::nullopt);
+    EXPECT_EQ(client.World().Encodings().server, Core::TextEncoding::Windows1251);
+    EXPECT_EQ(client.World().Encodings().data, Core::TextEncoding::Windows1250);
 }
 
 TEST_F(GameClientTest, ADataErrorBlocksTheMusic)

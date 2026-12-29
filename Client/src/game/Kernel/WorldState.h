@@ -23,6 +23,7 @@
 #include "Kernel/PetStats.h"
 #include "Kernel/QueuedHealthBar.h"
 #include "Kernel/SceneId.h"
+#include "Kernel/TextEncodings.h"
 #include "Kernel/TradeState.h"
 #include "Kernel/WarehouseLock.h"
 #include "Kernel/WorldTextQueue.h"
@@ -176,6 +177,8 @@ public:
     // What the F3 10 fills outside the equipment (06, "El F3 10, el inventario").
     [[nodiscard]] OwnInventory& Inventory();
     [[nodiscard]] const OwnInventory& Inventory() const;
+    [[nodiscard]] Kernel::TextEncodings& Encodings();
+    [[nodiscard]] const Kernel::TextEncodings& Encodings() const;
     // The modules' states the world holds, whole (Session/RuntimeStates.h): the composition root hands each module its
     // own.
     [[nodiscard]] Session::RuntimeStates& States();
