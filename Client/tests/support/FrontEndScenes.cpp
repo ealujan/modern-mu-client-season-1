@@ -74,6 +74,7 @@
 #include "support/FakeModelLibraries.h"
 #include "support/GoldenDir.h"
 #include "support/LetterMeasure.h"
+#include "support/RecordedLanguage.h"
 #include "support/SceneDataFiles.h"
 #include "support/SlotNamedText.h"
 #include "support/TestGameServer.h"
@@ -566,7 +567,10 @@ FrontEndScene::FrontEndScene(FrontEndScreen screen, Core::PixelSize size, std::s
                                         size);
     EXPECT_TRUE(created.HasValue()) << (created.HasValue() ? "" : created.Error());
     if (created.HasValue())
+    {
         m_gui = std::move(created).Value();
+        m_gui->SetLanguage(RecordedLanguage);
+    }
     m_servers.socket.onStartConnect = [this] { m_owned->connectStarts.push_back(m_servers.socket.sent.size()); };
     // The documents' texts, in the order they are drawn, as the ported drawer's were: what each letter box of the
     // season1 texts holds (the straight text slots; the options panel's own are not).
