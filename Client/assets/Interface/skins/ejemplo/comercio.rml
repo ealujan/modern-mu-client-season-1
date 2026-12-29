@@ -74,7 +74,7 @@
     <div class="boton" id="aceptar" mu-zone="ok">
         <div class="boton-fondo" data-class-apagado="ownOkKind == 'esperando'"></div>
         <div class="boton-luz" data-if="ownOkKind != 'esperando'" data-class-listo="!ownOkOn" data-class-abierto="ownOkOn" data-class-encima="okHelpShown"></div>
-        <div class="boton-nombre" data-class-apagado="ownOkKind == 'esperando'" data-class-listo="ownOkKind != 'esperando' && !ownOkOn" data-class-prendido="ownOkKind != 'esperando' && ownOkOn">
+        <div class="boton-nombre" data-class-apagado="ownOkKind == 'esperando'" data-class-listo="ownOkKind != 'esperando' && !ownOkOn" data-class-prendido="ownOkKind != 'esperando' && ownOkOn" data-class-encima="ownOkKind != 'esperando' && ownOkOn && okHelpShown">
             <div data-if="ownOkKind == 'esperando'">Esperá...</div>
             <div data-if="ownOkKind != 'esperando' && !ownOkOn">Aceptar</div>
             <div data-if="ownOkKind != 'esperando' && ownOkOn">Dejar de aceptar</div>
