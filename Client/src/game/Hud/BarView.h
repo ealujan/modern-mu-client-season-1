@@ -67,6 +67,10 @@ struct BarView
     bool experienceShown = false;
     float experienceFraction = 0.0f;
     int experiencePhase = 0;
+    // The hero's, 0 before there is one.
+    int level = 0;
+    // The frame's GetTickCount, in ms: what the bar's documents move the gauges and tell the news by.
+    std::uint32_t clock = 0;
     BarHelp experienceHelp;
     // 24
     int agHeight = 0;
