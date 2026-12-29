@@ -1,0 +1,32 @@
+<template name="ejemplo-ayuda" content="content">
+<head>
+</head>
+<body>
+<!-- Where the box goes, for any letters: it hangs over what it names (`arriba`); with no room there, under it, and an
+     item's tall box beside its window (`lado`). The letter portrait's lies on the foot of the picture. Four springs do
+     it: the two along each side of the box share what is left, and one that has no more to give stops the box at the
+     screen's edge. `height` is an exact float, which a sum takes as a text: `height - 0` is its number. -->
+<div class="columna" data-if="source != 'ayuda-objeto'" data-class-arriba="source == 'retrato' || (top < anchorTop && anchorTop >= height - 0 + 17)"
+     data-class-lado="!(source == 'retrato' || (top < anchorTop && anchorTop >= height - 0 + 17)) && (source == 'mascota' || (anchorBottom > anchorTop && height - 0 > 150))">
+    <div class="resorte sobre" data-style-height="((source == 'retrato' || (top < anchorTop && anchorTop >= height - 0 + 17)) ? 0 : ((source == 'mascota' || (anchorBottom > anchorTop && height - 0 > 150)) ? (anchorTop + anchorBottom > 480 ? anchorTop + anchorBottom - 480 : 0) : anchorBottom + 3)) + 'dp'"></div>
+    <div class="fila">
+        <div class="resorte izquierda" data-style-width="(anchorX > 320 ? 2 * anchorX - 640 : 0) + 'dp'"></div>
+        <div class="caja" data-attr-fuente="source">
+            <div class="fondo" data-if="framed"></div>
+            <div class="filo" data-if="framed"></div>
+            <!-- The items read `line` one element below their data-for: a list that shrinks drops them first. The name
+                 is the last of the bold lines at the top (a price can be over it), over the line that fades. -->
+            <div data-for="line, at : lines">
+                <div class="renglon" data-attr-kind="line.kind" data-class-negrita="line.bold" data-class-arriba-de-todo="at == 0 && line.bold && line.kind == 'conjunto'"
+                     data-class-titulo="at < 3 && line.bold && !lines[at + 1 < lines.size ? at + 1 : at].bold"
+                     data-style-margin-top="(at == 0 ? (line.kind == 'conjunto' && line.bold ? -6 : 0) : line.gap > 1 ? 6 : line.gap * 4) + 'dp'">{{line.text}}<div class="raya" data-if="at < 3 && line.bold && !lines[at + 1 < lines.size ? at + 1 : at].bold"></div></div>
+            </div>
+        </div>
+        <div class="resorte derecha" data-style-width="(anchorX < 320 ? 640 - 2 * anchorX : 0) + 'dp'"></div>
+        <div class="ventana" data-style-width="(anchorX >= 450 ? 194 : (anchorX >= 260 ? 384 : 0)) + 'dp'"></div>
+    </div>
+    <div class="resorte bajo" data-style-height="((source == 'retrato' || (top < anchorTop && anchorTop >= height - 0 + 17)) ? (source == 'retrato' ? 469 - anchorTop : anchorTop > 432 ? 50 : 483 - anchorTop) : ((source == 'mascota' || (anchorBottom > anchorTop && height - 0 > 150)) && anchorTop + anchorBottom < 480 ? 480 - anchorTop - anchorBottom : 0)) + 'dp'"></div>
+</div>
+<div id="content"></div>
+</body>
+</template>

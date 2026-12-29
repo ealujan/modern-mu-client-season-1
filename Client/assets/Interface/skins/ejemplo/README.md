@@ -5,7 +5,8 @@ Piel de muestra: rediseña la barra de abajo (`barra.rcss`), las ventanas de ami
 (`misiones.rcss`) y de mascota (`mascota.rcss`), la del grupo (`grupo.rcss`), la de comandos (`comandos.rcss`)
 y las del gremio (`gremio.rcss`), los mensajes del juego (`mensajes.rcss` y `chat.rcss`), los textos sobre el mundo:
 los nombres, los globos y los carteles de tienda (`mundo.rcss`), los objetos del piso y las barras de vida
-(`etiquetas.rcss`), y el cursor del mouse (`cursor.rcss`). Los números de daño y las demás ventanas salen de season1.
+(`etiquetas.rcss`), los carteles de ayuda (`ayudas.rcss`) y el cursor del mouse (`cursor.rcss`). Los números de daño y
+las demás ventanas salen de season1.
 Las del personaje, de misiones y de mascota van juntas: en tu copia, dejalas o borralas las tres.
 Para hacer la tuya, copiá esta carpeta con otro nombre (`mia`) y probala con `--skin mia`
 (o armá el juego con `-DMU_SKIN=mia`). La guía está en `Client/assets/Interface/README.md`.
@@ -109,6 +110,14 @@ Puede haber cincuenta nombres y todos se mueven con la cámara, así que estas h
 liso, sin PNG, sin sombra en la letra y sin esquinas redondas, y `mu-merge="true"` en el `<body>`, que junta lo que
 dibuja el archivo. Una sombra (`font-effect`) o una placa con PNG en cada nombre se notan en los cuadros por segundo. La
 marca del gremio no está sobre la cabeza porque el juego no se la da a estos archivos.
+
+Los carteles de ayuda son una sola caja, `caja-ayuda.rml`, que usan los cuatro archivos: el de un objeto
+(`ayuda-objeto.rml`), el de una habilidad (`ayuda-habilidad.rml`), el de un conjunto (`ayuda-conjunto.rml`) y las ayudas
+de F1 y del retrato de una carta (`ayudas.rml`). El nombre va arriba, en el color de su tipo y sobre la línea que se
+apaga; los renglones van en los grupos que hace el juego. Para cambiar un color, buscá su `[kind="…"]` en `ayudas.rcss`.
+El juego dice de qué cuelga la caja y la caja se ubica sola, con cualquier letra: arriba del objeto; si no entra,
+abajo; y una muy alta, al lado de la ventana. Nunca sale de la pantalla. La tabla de F1 de un objeto
+(`/nombre del objeto` en el chat) acomoda sus títulos en los renglones que hagan falta.
 
 El cursor (`cursor.rml` y `cursor.rcss`) es de acero negro con el filo de oro, una pieza por tipo:
 
