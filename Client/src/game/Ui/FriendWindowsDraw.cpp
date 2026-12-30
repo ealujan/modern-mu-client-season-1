@@ -10,7 +10,6 @@
 #include "Render/Text/IGlyphRasterizer.h"
 #include "Render/Text/TextLayout.h"
 #include "Render/Text/TextStyle.h"
-#include "Core/MixedText.h"
 #include "Ui/FriendModel.h"
 #include "Ui/FriendWindowViews.h"
 #include "Ui/FriendWindows.h"
@@ -134,9 +133,9 @@ std::string PlaceOf(const Ui::OldWindowDrawView& view, std::uint8_t state)
     return Crt::Sprintf(TextAt(view, ServerPlaceText), static_cast<std::int32_t>(state) + 1);
 }
 
-OldText TextHere(const Ui::OldWindowDrawContext& context, std::int32_t x, std::int32_t y, std::string_view bytes)
+OldText TextHere(const Ui::OldWindowDrawContext& context, std::int32_t x, std::int32_t y, std::string_view text)
 {
-    return TextOfTheDc(context, x, y, bytes);
+    return TextOfTheDc(context, x, y, text);
 }
 
 // 0x462a60, the window list's vtable + 0x80: the row and the title (sprintf "%s").
@@ -413,10 +412,10 @@ void FillTheStateButton(const Ui::OldWindowManager& manager, const Ui::OldWindow
 }
 } // namespace
 
-OldText TextOfTheDc(const Ui::OldWindowDrawContext& context, std::int32_t x, std::int32_t y, std::string_view bytes)
+OldText TextOfTheDc(const Ui::OldWindowDrawContext& context, std::int32_t x, std::int32_t y, std::string_view text)
 {
     return OldText{
-        .text = Core::ReadMixed(bytes), .left = x, .top = y, .font = context.dcFont, .colors = context.textColors};
+        .text = std::string(text), .left = x, .top = y, .font = context.dcFont, .colors = context.textColors};
 }
 
 FriendRowView FillTheFriendRow(const Ui::OldWindowDrawContext& context, const Ui::OldList& list,

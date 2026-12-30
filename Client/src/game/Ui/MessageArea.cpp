@@ -4,7 +4,6 @@
 
 #include "Core/Letters.h"
 #include "Core/PixelSize.h"
-#include "Core/MixedText.h"
 #include "Protocol/Events/Events.h"
 #include "Render/PackedColor.h"
 #include "Render/ReferenceScreen.h"
@@ -209,7 +208,7 @@ MessageLine FillTheRow(const MessageAreaRow& row, std::int32_t& width, int y, co
     const std::string line = LineOf(row, context.server);
     const Render::Text::TextExtent extent = context.measure.Measure(context.dcFont, line);
     width = extent.width;
-    MessageLine filled{.top = y, .text = Core::ReadMixed(line), .kind = KindOf(row.type)};
+    MessageLine filled{.top = y, .text = line, .kind = KindOf(row.type)};
     if (filled.kind == InheritedMessageKind)
     {
         filled.inheritedText = Render::BitsOf(context.textColors.text);
@@ -356,7 +355,7 @@ void FillTheNotices(const MessageAreaState& area, MessageFrameState& frame, cons
             context.textColors.text = Render::PackedColor{frame.noticeBlink % 10 > 4 ? 0xff50c8ffu : 0x8050c8ffu};
         if (!notice.text.empty())
             notices.push_back(NoticeLine{.top = chatPlacement == 1 ? y - NoticeRise : y,
-                                         .text = Core::ReadMixed(notice.text),
+                                         .text = notice.text,
                                          .kind = KindOfNotice(notice, frame.noticeBlink)});
         KeepTheSize(context, context.measure.Measure(context.dcFont, notice.text));
         y += RowHeight;

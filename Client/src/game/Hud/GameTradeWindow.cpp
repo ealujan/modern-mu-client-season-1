@@ -3,7 +3,6 @@
 
 #include "Actors/ActorName.h"
 #include "Core/Expected.h"
-#include "Core/MixedText.h"
 #include "Crt/SprintfFormat.h"
 #include "Guild/GuildState.h"
 #include "Hud/TradeView.h"
@@ -82,7 +81,7 @@ Core::Expected<void, std::string> FillText(const Ui::GameHudContext& context, st
     auto text = TextOf(context, index, where);
     if (!text.HasValue())
         return Core::Unexpected(text.Error());
-    into = Core::ReadMixed(text.Value());
+    into = text.Value();
     return {};
 }
 
@@ -140,7 +139,7 @@ Core::Expected<void, std::string> FillTheBack(Ui::GameHudContext& context, const
     if (!title.HasValue())
         return Core::Unexpected(title.Error());
     Ui::WindowDrawing::KeepTheTitleMeasure(context, title.Value());
-    view.title = Core::ReadMixed(title.Value());
+    view.title = title.Value();
     return {};
 }
 
@@ -223,7 +222,7 @@ Core::Expected<void, std::string> FillTheOthersLevel(Ui::GameHudContext& context
     auto format = TextOf(context, TradeLevelFormatText, "0x5f4577");
     if (!format.HasValue())
         return Core::Unexpected(format.Error());
-    view.level = Core::ReadMixed(Crt::Sprintf(format.Value(), view.levelBracket));
+    view.level = Crt::Sprintf(format.Value(), view.levelBracket);
     SelectFont(context, FontKind::Bold);
     return FillText(context, TradeLevelText, "0x5f45a8", view.levelLabel);
 }

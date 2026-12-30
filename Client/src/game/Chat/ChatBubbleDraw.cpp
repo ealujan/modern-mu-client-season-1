@@ -4,7 +4,6 @@
 #include "Chat/BubblesView.h"
 
 #include "Actors/ActorName.h"
-#include "Core/MixedText.h"
 #include "Core/Expected.h"
 #include "Core/PixelSize.h"
 #include "Render/ScreenLayout.h"
@@ -155,11 +154,6 @@ struct BubbleBox
     bool clampY = false;
 };
 
-std::string Utf8(std::string_view bytes)
-{
-    return Core::ReadMixed(bytes);
-}
-
 // 0x5563a4..0x5565ef: with the owner's sign (0x451810, not +0x54), the text 1104 and the short title in bold, two lines
 // higher, and the others, one (Q-C978).
 Core::Expected<void, std::string> FillTheShopHeader(ChatBubbleDrawContext& context, const ChatBubble& bubble,
@@ -175,7 +169,7 @@ Core::Expected<void, std::string> FillTheShopHeader(ChatBubbleDrawContext& conte
     box.y = Subtract(box.y, Wrapped(Bits(box.rows) * 2u));
     // 0x556417..0x556544: the text 1104 as 0x553e50's prefix, of its width, and the title to its right.
     view.shop = BubbleShopView{.top = box.y,
-                               .header = Utf8(header.Value()),
+                               .header = std::string(header.Value()),
                                .headerWidth = context.measure.Measure(FontKind::Bold, header.Value()).width,
                                .title = std::string(CString(bubble.shopTitle)),
                                .rows = box.rows,
@@ -224,7 +218,7 @@ void FillTheBubbleRows(ChatBubbleDrawContext& context, const ChatBubble& bubble,
         [&](std::string_view drawn, const char* textKind, const char* backgroundKind, int prefixColumns, bool swapped)
     {
         view.lines.push_back(BubbleLineView{.top = box.y,
-                                            .text = Utf8(drawn),
+                                            .text = std::string(drawn),
                                             .rows = box.rows,
                                             .textKind = textKind,
                                             .backgroundKind = backgroundKind,

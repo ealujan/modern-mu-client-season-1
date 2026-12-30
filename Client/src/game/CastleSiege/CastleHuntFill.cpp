@@ -2,7 +2,6 @@
 
 #include "CastleSiege/CastleWindowView.h"
 #include "Core/Expected.h"
-#include "Core/MixedText.h"
 #include "Models/LogicalAccess.h"
 #include "Render/PackedColor.h"
 #include "Render/Text/FontSet.h"
@@ -55,17 +54,14 @@ Core::Expected<void, std::string> AdminTop(Ui::GameHudContext& context, const Ca
     auto label = CastleUi::Text(context.texts, 0x7732284);
     if (!label.HasValue())
         return Core::Unexpected(std::move(label).Error());
-    view.lines.push_back({.text = {.text = Core::ReadMixed(label.Value())},
-                          .kind = "normal",
-                          .slot = "casilla",
-                          .left = 505,
-                          .top = 115});
+    view.lines.push_back(
+        {.text = {.text = std::string(label.Value())}, .kind = "normal", .slot = "casilla", .left = 505, .top = 115});
     Ui::WindowDrawing::KeepTheMeasure(context, label.Value(), 0);
     auto fee = CastleUi::Text(context.texts, 0x7732734);
     if (!fee.HasValue())
         return Core::Unexpected(std::move(fee).Error());
     const std::string price = Crt::Sprintf(fee.Value(), std::string_view(Ui::FormatZen(window.fee)));
-    view.fee = Core::ReadMixed(price);
+    view.fee = price;
     Ui::WindowDrawing::KeepTheMeasure(context, price, 0);
     return {};
 }
@@ -76,13 +72,13 @@ Core::Expected<void, std::string> EditedPrice(Ui::GameHudContext& context, const
                                               CastleHuntView& view)
 {
     const auto edited = Ui::FormatZen(static_cast<std::uint32_t>(window.editedFee));
-    view.edited = Core::ReadMixed(edited);
+    view.edited = edited;
     view.editedLeft =
         Render::Text::EndingAt(540, context.measure.Measure(context.hud.dcFont, edited), context.canvas.area);
     auto zen = CastleUi::Text(context.texts, 0x76cd85c);
     if (!zen.HasValue())
         return Core::Unexpected(std::move(zen).Error());
-    view.unit = Core::ReadMixed(zen.Value());
+    view.unit = zen.Value();
     view.unitLeft =
         Render::Text::EndingAt(550, context.measure.Measure(context.hud.dcFont, zen.Value()), context.canvas.area);
     return {};

@@ -1,6 +1,5 @@
 #include "Guild/GuildViewFill.h"
 
-#include "Core/MixedText.h"
 #include "Kernel/HudState.h"
 #include "Kernel/WorldState.h"
 #include "Ui/GameUiState.h"
@@ -34,14 +33,13 @@ Ui::OldWindowDrawView OldViewOf(const Ui::GameHudContext& context)
                                  .focusedList = context.world.GameUi().focusedList};
 }
 
-GuildText ColumnRun(Ui::GameHudContext& context, std::string_view bytes, std::int32_t box)
+GuildText ColumnRun(Ui::GameHudContext& context, std::string_view text, std::int32_t box)
 {
     if (box <= 0)
-        return GuildText{.text = Core::ReadMixed(bytes)};
-    const int measured =
-        context.measure.Measure(context.hud.dcFont, bytes.empty() ? std::string_view("0") : bytes).width;
+        return GuildText{.text = std::string(text)};
+    const int measured = context.measure.Measure(context.hud.dcFont, text.empty() ? std::string_view("0") : text).width;
     return GuildText{
-        .text = Core::ReadMixed(bytes), .boxed = true, .column = box < measured ? measured - box : 0, .width = box};
+        .text = std::string(text), .boxed = true, .column = box < measured ? measured - box : 0, .width = box};
 }
 
 std::int32_t BoxOfWidth(const Ui::GameHudContext& context, double design)

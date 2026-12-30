@@ -74,7 +74,7 @@ struct OldButtonView
     std::int32_t top = 0;
     std::int32_t width = 0;
     std::int32_t height = 0;
-    // UTF-8, whoever fills the view: the fill decodes the game's Windows-1252 bytes.
+    // UTF-8.
     std::string label;
     std::int32_t labelLeft = 0;
     std::int32_t labelTop = 0;

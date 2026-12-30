@@ -1,7 +1,6 @@
 #include "Kernel/ShownName.h"
 #include "Guild/GuildWindowTabs.h"
 
-#include "Core/MixedText.h"
 #include "Guild/GuildView.h"
 #include "Guild/GuildViewFill.h"
 
@@ -159,7 +158,7 @@ Core::Expected<void, std::string> FillTheListHead(Ui::GameHudContext& context, U
         auto text = TextOf(context, headers[header], "0x46cb20");
         if (!text.HasValue())
             return Core::Unexpected(std::move(text).Error());
-        view.headers.push_back(GuildListHeader{.text = Core::ReadMixed(text.Value()),
+        view.headers.push_back(GuildListHeader{.text = std::string(text.Value()),
                                                .left = base.x + lefts[header],
                                                .top = base.y - base.height - HeaderAbove});
     }
@@ -184,7 +183,7 @@ GuildNoticeRowView FillTheNoticeRow(Ui::GameHudContext& context, const GuildWind
     GuildNoticeRowView shown;
     shown.top = Ui::ListRowY(list, window.notice.size(), row);
     shown.kind = FillTheRowBand(context, list, row);
-    shown.text = Core::ReadMixed(window.notice[at].text);
+    shown.text = window.notice[at].text;
     return shown;
 }
 
@@ -440,8 +439,8 @@ Core::Expected<void, std::string> FillTheNoUnion(Ui::GameHudContext& context, Gu
         if (!text.HasValue())
             return Core::Unexpected(std::move(text).Error());
         Ui::WindowDrawing::KeepTheMeasure(context, text.Value(), 0);
-        view.noUnionLines[line] = GuildNoUnionLine{.text = Core::ReadMixed(text.Value()),
-                                                   .kind = line >= FirstColoredText ? "resaltada" : ""};
+        view.noUnionLines[line] =
+            GuildNoUnionLine{.text = std::string(text.Value()), .kind = line >= FirstColoredText ? "resaltada" : ""};
     }
     // 0x651540: the text in white again (the background stays at 0xff0000cc).
     context.hud.textColors.text = NoUnionColor;

@@ -1,7 +1,6 @@
 #include "Pets/GamePetWindow.h"
 
 #include "Core/Expected.h"
-#include "Core/MixedText.h"
 #include "Kernel/PetStats.h"
 #include "Kernel/WindowLayouts.h"
 #include "Math/X87.h"
@@ -177,7 +176,7 @@ void FillTheMissingPet(Turn& turn, PetContent content, std::string_view text)
     context.hud.textColors.text = PetColors::Missing;
     KeepCentered(context, text);
     turn.view.content = content;
-    turn.view.missing = Core::ReadMixed(text);
+    turn.view.missing = text;
 }
 
 // 0x424cc8..0x424d8a: the close button's help, with the mouse over its art.
@@ -192,7 +191,7 @@ Core::Expected<void, std::string> FillTheCloseHelp(Turn& turn)
     auto help = TextOf(context, CloseHelpText, "0x424d66");
     if (!help.HasValue())
         return Core::Unexpected(std::move(help).Error());
-    turn.view.closeHelp = Ui::HelpView{.shown = true, .text = Core::ReadMixed(help.Value())};
+    turn.view.closeHelp = Ui::HelpView{.shown = true, .text = std::string(help.Value())};
     Ui::WindowDrawing::LeaveTheCloseHelp(context);
     return {};
 }
@@ -216,8 +215,8 @@ Core::Expected<void, std::string> FillTheFrame(Turn& turn, const PetWindowState&
     KeepBoxed(context, title.Value(), PetBoxes::Title);
     KeepCentered(context, horse.Value());
     KeepCentered(context, title.Value());
-    turn.view.title = Core::ReadMixed(title.Value());
-    turn.view.horseName = Core::ReadMixed(horse.Value());
+    turn.view.title = title.Value();
+    turn.view.horseName = horse.Value();
     return {};
 }
 
@@ -239,7 +238,7 @@ Core::Expected<std::uint8_t, std::string> FillTheButtonAndFrame(Turn& turn, cons
         auto help = TextOf(context, PetText, "0x424a3f");
         if (!help.HasValue())
             return Core::Unexpected(std::move(help).Error());
-        turn.view.buttonHelp = Ui::HelpView{.shown = true, .text = Core::ReadMixed(help.Value())};
+        turn.view.buttonHelp = Ui::HelpView{.shown = true, .text = std::string(help.Value())};
         Ui::WindowDrawing::LeaveTheCloseHelp(context);
     }
     if (context.world.Panels().delegated.pet != PetWindowOpen)
@@ -258,7 +257,7 @@ struct StatColumn
     void AddLine(std::string_view text, bool lacking = false)
     {
         KeepBoxed(turn.context, text, PetBoxes::Line);
-        turn.view.lines.push_back(PetLine{.text = Core::ReadMixed(text), .top = Truncate(top), .lacking = lacking});
+        turn.view.lines.push_back(PetLine{.text = std::string(text), .top = Truncate(top), .lacking = lacking});
         top = F32(static_cast<double>(top) + StatsStep);
     }
 };
@@ -273,7 +272,7 @@ Core::Expected<void, std::string> FillTheLevelAndLife(StatColumn& column, const 
     context.hud.textColors.text = PetColors::Level;
     const std::string levelText = Crt::Sprintf(level.Value(), static_cast<std::uint32_t>(stats.level));
     KeepBoxed(context, levelText, PetBoxes::Level);
-    view.level = Core::ReadMixed(levelText);
+    view.level = levelText;
     column.top = F32(static_cast<double>(column.top) + FirstStep);
 
     auto life = TextOf(context, LifeText, "0x414a55");
@@ -392,7 +391,7 @@ Core::Expected<void, std::string> FillTheCommandHelp(Turn& turn)
         if (!help.HasValue())
             return Core::Unexpected(std::move(help).Error());
         turn.view.commandHelp = static_cast<std::int32_t>(command);
-        turn.view.commandHelpText = Core::ReadMixed(help.Value());
+        turn.view.commandHelpText = help.Value();
         Ui::WindowDrawing::LeaveTheCloseHelp(context);
         return {};
     }
@@ -409,7 +408,7 @@ Core::Expected<void, std::string> FillTheCommands(Turn& turn)
     SetColors(context, PetColors::CommandsTitle, PetColors::CommandsTitleBackground);
     KeepBoxed(context, commandsTitle.Value(), PetBoxes::Level);
     turn.view.commandsShown = true;
-    turn.view.commandsTitle = Core::ReadMixed(commandsTitle.Value());
+    turn.view.commandsTitle = commandsTitle.Value();
     SetColors(context, PetColors::Line, PetColors::LineBackground);
     for (std::size_t command = 0; command < turn.view.commands.size(); ++command)
     {
@@ -417,7 +416,7 @@ Core::Expected<void, std::string> FillTheCommands(Turn& turn)
         if (!text.HasValue())
             return Core::Unexpected(std::move(text).Error());
         KeepTheMeasure(context, text.Value(), 0);
-        turn.view.commands[command] = Core::ReadMixed(text.Value());
+        turn.view.commands[command] = text.Value();
     }
     return FillTheCommandHelp(turn);
 }
@@ -474,7 +473,7 @@ Core::Expected<void, std::string> FillTheHorseTab(Turn& turn, const PetWindowSta
     SetColors(context, PetColors::Name);
     KeepCentered(context, horse.Value());
     turn.view.content = PetContent::Horse;
-    turn.view.name = Core::ReadMixed(horse.Value());
+    turn.view.name = horse.Value();
     return FillTheStats(turn, 1, context.world.PetStats()[Kernel::DarkHorsePetStats], false);
 }
 
@@ -489,7 +488,7 @@ Core::Expected<void, std::string> FillTheRavenTab(Turn& turn, const DarkSpirit& 
     SetColors(context, PetColors::Name);
     KeepBoxed(context, name.Value(), PetBoxes::Title);
     turn.view.content = PetContent::Raven;
-    turn.view.name = Core::ReadMixed(name.Value());
+    turn.view.name = name.Value();
     // 0x41677d..0x41679b: the 0x14 bytes at +0x448 and the type at +0x444 (0, Q-C1041).
     const Kernel::PetStats stats{.experience = raven.experience,
                                  .nextExperience = raven.nextExperience,
@@ -550,7 +549,7 @@ Core::Expected<void, std::string> FillTheOrderHelp(Turn& turn, std::uint8_t orde
     auto help = TextOf(context, FirstCommandText + order, "0x4188f5");
     if (!help.HasValue())
         return Core::Unexpected(std::move(help).Error());
-    turn.view.orderHelp = Ui::HelpView{.shown = true, .text = Core::ReadMixed(help.Value())};
+    turn.view.orderHelp = Ui::HelpView{.shown = true, .text = std::string(help.Value())};
     Ui::WindowDrawing::LeaveTheCloseHelp(context);
     return {};
 }
@@ -572,7 +571,7 @@ Core::Expected<void, std::string> FillTheRavenHud(Turn& turn, const Kernel::Acto
     if (!name.HasValue())
         return Core::Unexpected(std::move(name).Error());
     view.ravenShown = true;
-    view.ravenName = Core::ReadMixed(name.Value());
+    view.ravenName = name.Value();
     view.ravenLeft = places.left;
     view.ravenNameEnd = Truncate(static_cast<double>(places.left)) + RavenNameRight;
     const std::int32_t iconWidth = turn.panels.WorldWidth();

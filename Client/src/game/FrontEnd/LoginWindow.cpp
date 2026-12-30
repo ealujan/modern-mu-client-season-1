@@ -2,7 +2,6 @@
 #include "FrontEnd/LoginViews.h"
 
 #include "FrontEnd/Credentials.h"
-#include "Core/MixedText.h"
 #include "Core/PixelSize.h"
 #include "Tables/TextTable.h"
 #include "Core/TextCodec.h"
@@ -270,9 +269,9 @@ LoginView LoginWindow::View(const Ui::OldWindowDrawContext& context, Core::Pixel
     view.ok = m_ok.View();
     view.cancel = m_cancel.View();
     // An empty label leaves nothing on screen, as in the other windows.
-    view.accountLabel = Core::ReadMixed(Ui::TextAt(m_texts, AccountLabelText).value_or(std::string_view{}));
-    view.passwordLabel = Core::ReadMixed(Ui::TextAt(m_texts, PasswordLabelText).value_or(std::string_view{}));
-    view.title = Core::ReadMixed(m_title);
+    view.accountLabel = Ui::TextAt(m_texts, AccountLabelText).value_or(std::string_view{});
+    view.passwordLabel = Ui::TextAt(m_texts, PasswordLabelText).value_or(std::string_view{});
+    view.title = m_title;
     m_zones.Drawn();
     return view;
 }

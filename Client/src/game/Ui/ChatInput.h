@@ -161,7 +161,7 @@ struct ChatInputState
     // is used by the dialog 0x73 (milestone 6), the serial number input (0x5f6550, CL9 milestone 11), the personal
     // shop's title and price (0x91, milestone 7) and the guild's window 2 for the name (0x655130 shows it, places it
     // and draws it with 0x468320; 0x654f80 reads it and hides it; CL9 milestone 8). Its text is read by Enter with the
-    // chat field closed (0x4b540a). Windows-1252 like the chat's; what is typed goes in with the focus on
+    // chat field closed (0x4b540a). What is typed goes in with the focus on
     // ChatFocus::Dialog. What is seen of it (+0x4c, the colors, the place, the draws and the state of +0x48, in view
     // with other than 3) is the old windows' one (OldEdit).
     Ui::OldEdit dialogEdit = DialogFieldEdit();

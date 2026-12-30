@@ -2,7 +2,6 @@
 #include "Chat/ChatLogDraw.h"
 
 #include "Chat/ChatViews.h"
-#include "Core/MixedText.h"
 #include "Kernel/StepTime.h"
 #include "Kernel/WindowLayouts.h"
 #include "Protocol/Events/Events.h"
@@ -257,7 +256,7 @@ std::int32_t FillTheRow(ChatLogView& out, const Ui::ChatLogState& log, Ui::ChatL
         drawn.inheritedText = Render::BitsOf(context.textColors.text);
         drawn.inheritedBackground = Render::BitsOf(context.textColors.background);
     }
-    drawn.text = Core::ReadMixed(entry.text);
+    drawn.text = entry.text;
     out.rows.push_back(std::move(drawn));
     return 1;
 }
@@ -299,7 +298,7 @@ void FillTheButtons(ChatLogView& out, const Ui::ChatLogState& log, Ui::ChatLogFr
     {
         const auto index = static_cast<std::size_t>(hover - 1);
         out.help = index;
-        out.helpText = Core::ReadMixed(Ui::TextAt(view.texts, Ui::ChatButtonHelpTexts[index]).value_or(""));
+        out.helpText = Ui::TextAt(view.texts, Ui::ChatButtonHelpTexts[index]).value_or("");
         // 0x554340 leaves the text white on a transparent background.
         context.textColors = Render::Text::TextColors{.text = Render::PackedColor{0xffffffffu}};
     }

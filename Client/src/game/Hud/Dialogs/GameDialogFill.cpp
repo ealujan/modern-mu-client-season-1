@@ -203,10 +203,10 @@ bool MouseIn(const Fill& fill, std::string_view zone, int left, int top, int rig
 }
 
 // A line that 0x554180 centers: white, or red where the colors of 0x6c8e5c say so.
-void AddRow(Fill& fill, int y, std::string_view bytes)
+void AddRow(Fill& fill, int y, std::string_view text)
 {
     const std::string_view kind = fill.context.hud.textColors.text == NumberTextColor ? "rojo" : "normal";
-    Ui::AddDialogRow(fill.context, fill.view.rows, {.x = CenterX, .y = y, .kind = kind}, bytes);
+    Ui::AddDialogRow(fill.context, fill.view.rows, {.x = CenterX, .y = y, .kind = kind}, text);
 }
 
 Core::Expected<void, std::string> AddTextRow(Fill& fill, int y, std::size_t index)

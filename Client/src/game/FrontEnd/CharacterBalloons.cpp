@@ -5,7 +5,6 @@
 #include "Core/Expected.h"
 #include "Core/Letters.h"
 #include "Core/PixelSize.h"
-#include "Core/MixedText.h"
 #include "Tables/TextTable.h"
 #include "Render/ReferenceScreen.h"
 #include "Render/Text/FontSet.h"
@@ -260,15 +259,15 @@ CharacterBalloons::Fill(std::span<const std::optional<BalloonHead>, BalloonCount
         shown.top = *row;
         shown.name = Kernel::ShownName(balloon.name, m_server);
         shown.nameKind = balloon.nameKind;
-        shown.guild = Core::ReadMixed(balloon.guild);
-        shown.classAndLevel = Core::ReadMixed(balloon.classAndLevel);
+        shown.guild = balloon.guild;
+        shown.classAndLevel = balloon.classAndLevel;
         // The CtlCode is read on each draw.
         shown.extraLines = (head->controlCode & ExtraLinesFlag) != 0;
         if (shown.extraLines)
         {
             for (std::size_t line = 0; line < shown.extra.size(); ++line)
             {
-                shown.extra[line] = Core::ReadMixed(TextOf(m_texts, FirstExtraText + line));
+                shown.extra[line] = TextOf(m_texts, FirstExtraText + line);
             }
         }
     }

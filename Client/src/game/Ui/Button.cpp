@@ -2,7 +2,6 @@
 
 #include "Assets/SceneTextures.h"
 #include "Core/PixelSize.h"
-#include "Core/MixedText.h"
 #include "Input/InputState.h"
 #include "Input/Key.h"
 #include "Render/ButtonQuads.h"
@@ -149,7 +148,7 @@ ButtonState Button::State() const
 
 ButtonView Button::View() const
 {
-    return ButtonView{.frame = Frame(), .state = State(), .label = Core::ReadMixed(m_label)};
+    return ButtonView{.frame = Frame(), .state = State(), .label = m_label};
 }
 
 Render::PackedColor ButtonColors::Of(ButtonState state) const

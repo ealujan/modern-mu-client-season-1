@@ -1,7 +1,6 @@
 #include "Ui/DialogRows.h"
 
 #include "Core/PixelSize.h"
-#include "Core/MixedText.h"
 #include "Kernel/HudState.h"
 #include "Render/Text/FontSet.h"
 #include "Render/Text/IGlyphRasterizer.h"
@@ -31,14 +30,14 @@ Render::Text::FontKind FontKindOf(std::string_view name)
 }
 
 void AddDialogRow(GameHudContext& context, std::vector<DialogRowView>& rows, const DialogRowPlace& place,
-                  std::string_view bytes)
+                  std::string_view text)
 {
     Kernel::HudState& hud = context.hud;
-    const Render::Text::TextExtent extent = context.measure.Measure(hud.dcFont, bytes);
+    const Render::Text::TextExtent extent = context.measure.Measure(hud.dcFont, text);
     const Core::PixelSize screen = context.canvas.area;
     hud.arrowsTextWidth = Render::Text::DesignX(extent.width, screen);
     hud.arrowsTextHeight = Render::Text::DesignY(extent.height, screen);
-    rows.push_back({.text = Core::ReadMixed(bytes),
+    rows.push_back({.text = std::string(text),
                     .x = place.x,
                     .y = place.y,
                     .centered = place.centered,

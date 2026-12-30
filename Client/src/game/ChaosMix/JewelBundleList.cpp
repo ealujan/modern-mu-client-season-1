@@ -2,7 +2,6 @@
 
 #include "Core/Expected.h"
 #include "Core/Letters.h"
-#include "Core/MixedText.h"
 #include "Ui/DialogView.h"
 #include "Ui/DialogZones.h"
 #include "Ui/Dialogs.h"
@@ -308,7 +307,7 @@ Core::Expected<void, std::string> AddTheRow(Ui::GameHudContext& context, const U
     if (Ui::PassesTheBuffer(context.texts, Core::LettersIn(text), RowRoom))
         return Core::Unexpected(std::format("0x46f152: el sprintf escribe {} bytes en un buffer de {} y pisa la pila",
                                             Core::LettersIn(text) + 1, RowRoom));
-    view.listRows.push_back({.text = Core::ReadMixed(text),
+    view.listRows.push_back({.text = text,
                              .x = list.x + RowTextX,
                              .y = RowY(list, row),
                              .font = "normal",

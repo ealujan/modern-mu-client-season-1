@@ -9,7 +9,7 @@ namespace Client::Ui
 struct HelpView
 {
     bool shown = false;
-    // UTF-8, read from the game's bytes (Core::ReadMixed).
+    // UTF-8.
     std::string text;
 
     friend bool operator==(const HelpView&, const HelpView&) = default;

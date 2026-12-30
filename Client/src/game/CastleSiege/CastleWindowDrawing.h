@@ -37,7 +37,7 @@ namespace Client::CastleSiege::CastleDraw
 [[nodiscard]] Ui::Point PlaceTheButton(const CastlePorts* ports, CastleLayer layer, const CastleViews& views,
                                        Ui::OldButton& button, CastleButtonId id, const Ui::Rect& original);
 // Center without the drawing: the columns the text goes out in, by the same measure.
-[[nodiscard]] Ui::BoxedText Boxed(Ui::GameHudContext& context, std::string_view bytes, std::int32_t width = 190);
+[[nodiscard]] Ui::BoxedText Boxed(Ui::GameHudContext& context, std::string_view text, std::int32_t width = 190);
 // Where a page's text goes: the registration's and the hunting ground's are all at x 450 in 190 units, so a bare top
 // converts to it.
 struct LinePlace
@@ -56,7 +56,7 @@ struct LinePlace
 [[nodiscard]] std::string_view KindOfTheDc(const Ui::GameHudContext& context);
 // A boxed text of the page at its place, its kind by KindOfTheDc.
 void AddLine(Ui::GameHudContext& context, std::vector<CastleTextView>& lines, std::string_view slot, LinePlace at,
-             std::string_view bytes);
+             std::string_view text);
 [[nodiscard]] Core::Expected<void, std::string> AddText(Ui::GameHudContext& context, std::vector<CastleTextView>& lines,
                                                         std::string_view slot, LinePlace at, std::uint32_t address);
 template <typename... Args>

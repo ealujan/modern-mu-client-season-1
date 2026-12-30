@@ -23,7 +23,6 @@
 #include "Guild/GuildView.h"
 #include "Guild/GuildViewFill.h"
 #include "Guild/GuildWindowTabs.h"
-#include "Core/MixedText.h"
 #include "Kernel/WorldState.h"
 #include "Ui/ChatInput.h"
 #include "Ui/ChatLog.h"
@@ -785,7 +784,7 @@ Core::Expected<void, std::string> FillTheFrame(Ui::GameHudContext& context, cons
     context.hud.textColors = TitleColors;
     SelectFont(context, FontKind::Bold);
     Ui::WindowDrawing::KeepTheTitleMeasure(context, title.Value());
-    view.title = Core::ReadMixed(title.Value());
+    view.title = title.Value();
     const Kernel::ActorState& hero = context.world.Hero();
     if (view.inGuild)
     {
@@ -809,7 +808,7 @@ Core::Expected<void, std::string> FillTheFrame(Ui::GameHudContext& context, cons
             if (!text.HasValue())
                 return Core::Unexpected(std::move(text).Error());
             Ui::WindowDrawing::KeepTheMeasure(context, text.Value(), 0);
-            view.noGuildLines[line] = Core::ReadMixed(text.Value());
+            view.noGuildLines[line] = text.Value();
         }
     }
     const Kernel::LayoutBox& close = guild.window.layout.close;
@@ -819,7 +818,7 @@ Core::Expected<void, std::string> FillTheFrame(Ui::GameHudContext& context, cons
     if (!help.HasValue())
         return Core::Unexpected(std::move(help).Error());
     view.closeHelpShown = true;
-    view.closeHelp = Core::ReadMixed(help.Value());
+    view.closeHelp = help.Value();
     Ui::WindowDrawing::LeaveTheCloseHelp(context);
     return {};
 }

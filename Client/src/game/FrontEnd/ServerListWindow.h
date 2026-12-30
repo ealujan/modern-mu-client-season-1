@@ -177,7 +177,7 @@ private:
     [[nodiscard]] const ServerGroup* SelectedGroup() const;
     // Whether the chosen group's name is group 20's text (0x6463b0's strcmp).
     [[nodiscard]] bool ShowsGroupTwentyTexts() const;
-    // The chosen group's Windows-1252 text of group 20, or none: the three texts, the empty ones kept.
+    // The chosen group's texts of group 20, or none: the three texts, the empty ones kept.
     [[nodiscard]] std::vector<std::string> GroupTwentyTexts() const;
     // The color the last label drawn left as the text color (Q-C83), or `textColor` with none.
     [[nodiscard]] Render::PackedColor LastLabelColor(Core::PixelSize screen, Render::PackedColor textColor) const;

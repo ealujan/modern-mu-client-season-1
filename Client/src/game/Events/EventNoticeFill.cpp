@@ -4,7 +4,6 @@
 
 #include "Core/Expected.h"
 #include "Core/Letters.h"
-#include "Core/MixedText.h"
 #include "Crt/OriginalFormat.h"
 #include "Crt/SprintfFormat.h"
 #include "Events/EventDrawing.h"
@@ -122,10 +121,10 @@ constexpr Render::PackedColor OutcomeSecondColor{0xff0a0affu};
 constexpr Ui::Rect OutcomeOkBox{285, 280, 70, 20};
 
 // A centred or loose text of the pass: it keeps the measure as drawing it would, and gives it in UTF-8.
-std::string Measured(Ui::GameHudContext& context, std::string_view bytes)
+std::string Measured(Ui::GameHudContext& context, std::string_view text)
 {
-    KeepTheMeasure(context, bytes, 0);
-    return Core::ReadMixed(bytes);
+    KeepTheMeasure(context, text, 0);
+    return std::string(text);
 }
 
 // 0x40baf2..0x40bbd8: 0x620980 and 0x620a00(0), the text in 0xffff8080 on 0x80000000 and 0x554180(10, 0x174).
@@ -134,7 +133,7 @@ void ShowTheCountdown(Ui::GameHudContext& context, const EventsState& events, st
     context.paint.blend = Render::BlendMode::Alpha;
     context.hud.textColors =
         Render::Text::TextColors{.text = CountdownTextColor, .background = Ui::KitColors::HalfBlack};
-    const CountdownView view{.text = Core::ReadMixed(text)};
+    const CountdownView view{.text = std::string(text)};
     if (events.noticePorts != nullptr && events.noticePorts->show)
         events.noticePorts->show(NoticeLayer::Countdown, {.countdown = &view});
 }

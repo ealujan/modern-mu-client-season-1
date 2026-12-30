@@ -1,4 +1,3 @@
-#include "Core/MixedText.h"
 #include "Ui/GameWindowDrawing.h"
 
 #include "Core/PixelSize.h"
@@ -53,13 +52,13 @@ std::int32_t BoxWidth(const Ui::GameHudContext& context, std::uint32_t designWid
     return static_cast<std::int32_t>(Render::PixelsFromReferenceX(designWidth, context.canvas.area));
 }
 
-Ui::BoxedText CenteredText(Ui::GameHudContext& context, std::string_view bytes, std::int32_t box)
+Ui::BoxedText CenteredText(Ui::GameHudContext& context, std::string_view drawn, std::int32_t box)
 {
-    Ui::BoxedText text{.text = Core::ReadMixed(bytes)};
-    if (bytes.empty() && box == 0)
+    Ui::BoxedText text{.text = std::string(drawn)};
+    if (drawn.empty() && box == 0)
         return text;
     const Render::Text::CenteredInBox placed =
-        Render::Text::CenterInBox(context.measure, context.hud.dcFont, bytes, box);
+        Render::Text::CenterInBox(context.measure, context.hud.dcFont, drawn, box);
     text.boxed = true;
     text.column = -placed.textColumn;
     text.width = placed.width;

@@ -141,9 +141,9 @@ int YesNoTopOf(std::int32_t id)
     return id == Ui::ServerTimeDialog ? ServerTimeBoxTop : YesNoBoxTop;
 }
 
-void AddCenteredRow(Fill& fill, int x, int y, std::string_view bytes, std::string_view kind)
+void AddCenteredRow(Fill& fill, int x, int y, std::string_view text, std::string_view kind)
 {
-    Ui::AddDialogRow(fill.context, fill.view.rows, {.x = x, .y = y, .kind = kind}, bytes);
+    Ui::AddDialogRow(fill.context, fill.view.rows, {.x = x, .y = y, .kind = kind}, text);
 }
 
 // 0x630e1f..0x630f50 and 0x630fdb..0x6310d0: a 0xa8 button and its text; the text color comes back.

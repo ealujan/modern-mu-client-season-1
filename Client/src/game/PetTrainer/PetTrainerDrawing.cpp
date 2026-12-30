@@ -5,7 +5,6 @@
 #include "ChaosMix/ChaosMix.h"
 #include "Core/Expected.h"
 #include "Core/Letters.h"
-#include "Core/MixedText.h"
 #include "Crt/SprintfFormat.h"
 #include "Kernel/CastleTaxes.h"
 #include "Kernel/NpcGrids.h"
@@ -99,10 +98,10 @@ bool MouseIn(const Ui::GameHudContext& context, const Kernel::LayoutBox& box)
 }
 
 // A text as the view holds it, and its measure in the globals, as drawing it did (limit 0: no box).
-void Keep(Ui::GameHudContext& context, std::string_view bytes, std::string& into, std::int32_t limit = 0)
+void Keep(Ui::GameHudContext& context, std::string_view text, std::string& into, std::int32_t limit = 0)
 {
-    into = Core::ReadMixed(bytes);
-    KeepTheMeasure(context, bytes, limit);
+    into = text;
+    KeepTheMeasure(context, text, limit);
 }
 
 // The help of a button with the mouse over its box: 0x554340 selects the normal font, which stays in the DC, and leaves
@@ -115,7 +114,7 @@ Core::Expected<void, std::string> FillTheHelp(Ui::GameHudContext& context, const
     auto text = TextOf(context, index, where);
     if (!text.HasValue())
         return Core::Unexpected(text.Error());
-    help = Ui::HelpView{.shown = true, .text = Core::ReadMixed(text.Value())};
+    help = Ui::HelpView{.shown = true, .text = std::string(text.Value())};
     SelectFont(context, TrainerHelpFont);
     context.hud.textColors = AfterTheTrainerHelpColors;
     return {};
@@ -370,12 +369,12 @@ Core::Expected<void, std::string> FillTheBoxLines(Ui::GameHudContext& context, s
         return Core::Unexpected(taxFormat.Error());
     if (!mix.HasValue())
         return Core::Unexpected(mix.Error());
-    view.title = Core::ReadMixed(title.Value());
+    view.title = title.Value();
     KeepTheTitleMeasure(context, title.Value());
     auto tax = Fits(context.texts, Crt::Sprintf(taxFormat.Value(), taxes.chaosBox), TaxRoom, "0x44d8b4");
     if (!tax.HasValue())
         return Core::Unexpected(tax.Error());
-    view.tax = Core::ReadMixed(tax.Value());
+    view.tax = tax.Value();
     KeepTheTitleMeasure(context, tax.Value());
     if (auto name = FillTheMixName(context, kind, mix.Value(), view); !name.HasValue())
         return name;

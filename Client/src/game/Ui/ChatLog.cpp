@@ -2,7 +2,6 @@
 
 #include "Core/Expected.h"
 #include "Core/Letters.h"
-#include "Core/MixedText.h"
 #include "Core/PixelSize.h"
 #include "Core/TextCodec.h"
 #include "Kernel/ShownName.h"
@@ -35,6 +34,8 @@ constexpr std::int32_t AgedScroll = -6;
 constexpr std::int32_t AgedRows = 6;
 // 0x459c70: a line fits if it measures between the width − 4 and the width + 4.
 constexpr double WrapSlack = 4.0;
+// 0x45dc40: the buffer of what is typed, in the server's bytes.
+constexpr std::size_t ChatCommandBytes = 0x100;
 // 0x45db70: strncmp of 0x10.
 constexpr std::size_t RecentBytes = 0x10;
 // 0x45d8c0
@@ -457,7 +458,7 @@ void ClearTheChatFilter(ChatLogState& log)
 std::optional<std::size_t> SetTheChatFilter(ChatLogState& log, std::string_view command, Core::TextEncoding server)
 {
     command = CString(command);
-    if (command.size() >= ChatTextBytes)
+    if (command.size() >= ChatCommandBytes)
         return std::nullopt;
     const bool hadOne = !log.filter[0].empty();
     log.filterEncoding = server;
@@ -496,13 +497,11 @@ bool SaidRecently(const ChatLogState& log, std::string_view text, std::int32_t c
     if (log.entries.empty())
         return false;
     count = std::min(count, static_cast<std::int32_t>(log.entries.size()));
-    // Both are UTF-8: the log's texts and the table text that is asked about.
-    const std::string asked = Core::ReadMixed(CString(text));
-    const std::string_view wanted = Core::FirstLetters(asked, RecentBytes);
+    const std::string_view wanted = Core::FirstLetters(CString(text), RecentBytes);
     for (std::int32_t at = 0; at < count; ++at)
     {
         const ChatEntry& entry = log.entries[static_cast<std::size_t>(at)];
-        if (Core::FirstLetters(Core::ReadMixed(entry.text), RecentBytes) == wanted || entry.age != 0)
+        if (Core::FirstLetters(entry.text, RecentBytes) == wanted || entry.age != 0)
             return true;
     }
     return false;

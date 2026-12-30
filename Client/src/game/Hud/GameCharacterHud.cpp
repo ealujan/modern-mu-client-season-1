@@ -1,7 +1,6 @@
 #include "Kernel/ShownName.h"
 #include "Hud/GameCharacterHud.h"
 
-#include "Core/MixedText.h"
 #include "Hud/CharacterView.h"
 #include "Kernel/WindowLayouts.h"
 #include "Tables/ItemCode.h"
@@ -117,7 +116,7 @@ void SetColors(Ui::GameHudContext& context, Render::PackedColor text, Render::Pa
 
 CharacterStat StatOf(std::string_view text, std::uint16_t added)
 {
-    return CharacterStat{.text = Core::ReadMixed(text), .kind = added != 0 ? StatKind::Added : StatKind::Base};
+    return CharacterStat{.text = std::string(text), .kind = added != 0 ? StatKind::Added : StatKind::Base};
 }
 
 Render::PackedColor StatColor(std::uint16_t added)
@@ -222,8 +221,8 @@ Core::Expected<void, std::string> FillTheHeader(Window& window)
     window.view.pkLevel = std::min(window.hero.pk, OtherPkLevel);
     window.view.darkLord = window.heroClass == CharacterClass::DarkLord;
     window.view.name = Kernel::ShownName(name, context.world.Encodings().server);
-    window.view.className = Core::ReadMixed(className);
-    window.view.server = Core::ReadMixed(server.Value());
+    window.view.className = className;
+    window.view.server = server.Value();
     window.view.classAlpha = F32(2.0 - static_cast<double>(alpha));
     window.view.serverAlpha = alpha;
     return {};
@@ -254,7 +253,7 @@ Core::Expected<void, std::string> FillTheLevel(Window& window)
         text = Sprintf(levelFormat.Value(), static_cast<std::uint32_t>(own.level));
     }
     SetColors(context, CharacterColors::Level, Render::PackedColor{});
-    window.view.level = Core::ReadMixed(text);
+    window.view.level = text;
     SelectFont(context, FontKind::Normal);
     {
         // Access 3.
@@ -262,7 +261,7 @@ Core::Expected<void, std::string> FillTheLevel(Window& window)
         text = Sprintf(experienceFormat.Value(), own.experience, own.nextExperience);
     }
     SetColors(context, CharacterColors::Line, CharacterColors::LineBackground);
-    window.view.experience = Core::ReadMixed(text);
+    window.view.experience = text;
     {
         // Access 4: wsprintfA ([0x6b851c]) with '%s %d/%d | %s %d/%d' from .rdata, which is not the CRT's sprintf.
         // Before level 10, at 0; otherwise, +0x44 and +0x46 signed and −+0x48 and −+0x4a unsigned.
@@ -283,7 +282,7 @@ Core::Expected<void, std::string> FillTheLevel(Window& window)
     }
     SelectFont(context, FontKind::Bold);
     SetColors(context, CharacterColors::PointsLine, CharacterColors::LineBackground);
-    window.view.pointsLine = Core::ReadMixed(text);
+    window.view.pointsLine = text;
     SelectFont(context, FontKind::Bold);
     return {};
 }
@@ -392,7 +391,7 @@ Core::Expected<bool, std::string> FillTheStrength(Window& window)
     text = TheDamageLine(window, attack, rateFormat.Value(), damageFormat.Value());
     SetColors(context, attack.highlighted ? CharacterColors::AddedStat : CharacterColors::Line,
               CharacterColors::LineBackground);
-    window.view.damage = Core::ReadMixed(text);
+    window.view.damage = text;
     window.view.damageHighlighted = attack.highlighted;
     return AllTheArmorIsWorn(window) && TheArmorIsOneSet(window);
 }
@@ -437,12 +436,12 @@ Core::Expected<void, std::string> FillTheAgility(Window& window, bool fullSet)
     else
         text = rate != 0 ? Sprintf(defenseFormat.Value(), defense, rate) : Sprintf(defenseFormat.Value(), defense);
     SetColors(context, CharacterColors::Line, CharacterColors::LineBackground);
-    window.view.defense = Core::ReadMixed(text);
+    window.view.defense = text;
     // 0x5f006f..0x5f007f: the record's class (+0xb), not the hero's; class 0 reads the magic one.
     const std::uint32_t speed =
         BaseClassOf(own.characterClass) == CharacterClass::DarkWizard ? own.magicSpeed : own.attackSpeed;
     text = Sprintf(speedFormat.Value(), speed);
-    window.view.speed = Core::ReadMixed(text);
+    window.view.speed = text;
     return {};
 }
 
@@ -517,7 +516,7 @@ Core::Expected<void, std::string> FillTheMagic(Window& window)
             return Core::Unexpected(format.Error());
         text = Sprintf(format.Value(), min, max);
     }
-    window.view.magic = Core::ReadMixed(text);
+    window.view.magic = text;
     return {};
 }
 
@@ -564,7 +563,7 @@ Core::Expected<void, std::string> FillTheSkillDamage(Window& window, std::uint32
         percent = energy / 20u + 200u;
     else
         window.view.skillDamageLower = true;
-    window.view.skillDamage = Core::ReadMixed(Sprintf(format.Value(), percent));
+    window.view.skillDamage = Sprintf(format.Value(), percent);
     return {};
 }
 
@@ -579,7 +578,7 @@ Core::Expected<void, std::string> FillThePointsToDistribute(Window& window)
     const std::string text = Sprintf(format.Value(), static_cast<std::uint32_t>(window.own.levelUpPoints));
     SetColors(context, CharacterColors::LevelUp, CharacterColors::LevelUpBackground);
     window.view.pointsShown = true;
-    window.view.points = Core::ReadMixed(text);
+    window.view.points = text;
     const std::size_t buttons = window.heroClass == CharacterClass::DarkLord ? 5 : 4;
     for (std::size_t i = 0; i < buttons; ++i)
     {
@@ -634,7 +633,7 @@ Core::Expected<void, std::string> FillTheVitality(Window& window)
     SelectFont(context, FontKind::Normal);
     text = Sprintf(format.life, static_cast<std::uint32_t>(own.life), static_cast<std::uint32_t>(own.maxLife));
     SetColors(context, CharacterColors::Line, CharacterColors::LineBackground);
-    window.view.life = Core::ReadMixed(text);
+    window.view.life = text;
     SelectFont(context, FontKind::Bold);
     const std::uint32_t energy = StatPlus(own.energy, own.word30);
     context.hud.textColors.text = StatColor(own.word30);
@@ -644,7 +643,7 @@ Core::Expected<void, std::string> FillTheVitality(Window& window)
     SelectFont(context, FontKind::Normal);
     text = Sprintf(format.mana, static_cast<std::uint32_t>(own.mana), static_cast<std::uint32_t>(own.maxMana));
     SetColors(context, CharacterColors::Line, CharacterColors::LineBackground);
-    window.view.mana = Core::ReadMixed(text);
+    window.view.mana = text;
     if (window.heroClass == CharacterClass::DarkWizard || window.heroClass == CharacterClass::MagicGladiator)
     {
         if (auto magic = FillTheMagic(window); !magic.HasValue())
@@ -667,7 +666,7 @@ Core::Expected<void, std::string> FillTheVitality(Window& window)
     SelectFont(context, FontKind::Normal);
     text = Sprintf(format.letters, letters.Value().first, letters.Value().second);
     SetColors(context, CharacterColors::PointsLine, CharacterColors::LineBackground);
-    window.view.letters = Core::ReadMixed(text);
+    window.view.letters = text;
     return {};
 }
 
@@ -705,7 +704,7 @@ Core::Expected<void, std::string> FillTheCloseHelp(Window& window)
     auto help = TextOf(context, CloseHelpText, "0x5f757b");
     if (!help.HasValue())
         return Core::Unexpected(help.Error());
-    window.view.closeHelp = Ui::HelpView{.shown = true, .text = Core::ReadMixed(help.Value())};
+    window.view.closeHelp = Ui::HelpView{.shown = true, .text = std::string(help.Value())};
     // 0x554340 leaves the text white over a transparent background.
     SetColors(context, Render::PackedColor{0xffffffffu}, Render::PackedColor{});
     return {};

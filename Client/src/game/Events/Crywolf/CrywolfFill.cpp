@@ -3,7 +3,6 @@
 
 #include "Core/Expected.h"
 #include "Core/Letters.h"
-#include "Core/MixedText.h"
 #include "Crt/OriginalFormat.h"
 #include "Events/Crywolf/CrywolfContract.h"
 #include "Events/Crywolf/CrywolfView.h"
@@ -187,13 +186,13 @@ Core::Expected<std::string, std::string> TextInBuffer(const Ui::GameHudContext& 
 
 // 0x554180's size of a text, even an empty one, scaled to 640 x 480, which the fill keeps as the drawing did; the
 // centered ones (0x623690) measure the same. The text as the documents read it.
-std::string Measured(Ui::GameHudContext& context, std::string_view bytes)
+std::string Measured(Ui::GameHudContext& context, std::string_view text)
 {
     Kernel::HudState& hud = context.hud;
-    const Render::Text::TextExtent extent = context.measure.Measure(hud.dcFont, bytes);
+    const Render::Text::TextExtent extent = context.measure.Measure(hud.dcFont, text);
     hud.arrowsTextWidth = Render::Text::DesignX(extent.width, context.canvas.area);
     hud.arrowsTextHeight = Render::Text::DesignY(extent.height, context.canvas.area);
-    return Core::ReadMixed(bytes);
+    return std::string(text);
 }
 
 // 0x43688b..0x4369c1: the class text, or nothing (the buffer keeps the name).
