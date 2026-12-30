@@ -450,7 +450,7 @@ msgstr "Habilidad Triple Shot (maná: %d)"
 #: Text.bmd:87
 msgctxt "text:87"
 msgid "Suerte (Oportunidad de éxito con Soul: + 25%)"
-msgstr "Suerte (éxito con Jewel of Soul: +25%)"
+msgstr "Suerte (éxito con Jewel of Soul: +25%%)"
 
 #: Text.bmd:88
 msgctxt "text:88"
@@ -2493,7 +2493,7 @@ msgstr "Héroe "
 #: Text.bmd:488
 msgctxt "text:488"
 msgid "Ciudadano "
-msgstr "Ciudadano "
+msgstr "Ciudadano"
 
 #: Text.bmd:489
 msgctxt "text:489"
@@ -3187,22 +3187,22 @@ msgstr "Reduce 4%% el daño recibido "
 #: Text.bmd:625
 msgctxt "text:625"
 msgid "Refleja el Daño en + 5% "
-msgstr "Refleja el daño: 5% "
+msgstr "Refleja el daño: 5%% "
 
 #: Text.bmd:626
 msgctxt "text:626"
 msgid "Aumenta la posibilidad de defensa en + 10% "
-msgstr "Aumenta la tasa de defensa: 10% "
+msgstr "Aumenta la tasa de defensa: 10%% "
 
 #: Text.bmd:627
 msgctxt "text:627"
 msgid "Aumenta el Zen que cae del monstruo muerto en + 40% "
-msgstr "Aumenta el Zen que dejan los monstruos: 40% "
+msgstr "Aumenta el Zen que dejan los monstruos: 40%% "
 
 #: Text.bmd:628
 msgctxt "text:628"
 msgid "Aumenta la probabilidad de daño óptimo en + 10% "
-msgstr "Aumenta la tasa de daño excelente: 10% "
+msgstr "Aumenta la tasa de daño excelente: 10%% "
 
 #: Text.bmd:629
 msgctxt "text:629"
@@ -8054,7 +8054,7 @@ msgstr "Zen necesario"
 #, c-format
 msgctxt "text:1623"
 msgid "Valor da taxa: %d%% (atualizado em tempo real)"
-msgstr "Impuesto: %d%% (actualizado al momento)"
+msgstr "Impuesto: %d%% (al momento)"
 
 #: Text.bmd:1624
 msgctxt "text:1624"

@@ -3,6 +3,7 @@
 #include "Core/ILogSink.h"
 #include "Core/Log.h"
 #include "Core/PathText.h"
+#include "Crt/SprintfFormat.h"
 #include "Gui/GuiHost.h"
 #include "Gui/Languages.h"
 #include "Gui/SkinFiles.h"
@@ -18,10 +19,13 @@
 
 #include <gtest/gtest.h>
 
+#include <cstddef>
 #include <filesystem>
+#include <map>
 #include <memory>
 #include <span>
 #include <string>
+#include <string_view>
 #include <utility>
 #include <vector>
 
@@ -99,6 +103,33 @@ TEST(LanguagesTest, EveryLanguageHasItsShippedCatalog)
     }
 }
 
+// The help box writes these with sprintf, which leaves out a % that is not "%%": the texts of Text.bmd lose it.
+TEST(LanguagesTest, TheItemOptionsKeepTheirPercentSign)
+{
+    const FolderSkinFiles files(Client::Core::PathFromUtf8(MU_INTERFACE_ROOT).value_or(std::filesystem::path()));
+    RecordingSink sink;
+    Log log(sink, LogLevel::Debug);
+    const std::map<std::size_t, std::string> records{{87, "Suerte (Oportunidad de éxito con Soul: + 25%)"},
+                                                     {625, "Refleja el Daño en + 5% "},
+                                                     {626, "Aumenta la posibilidad de defensa en + 10% "},
+                                                     {627, "Aumenta el Zen que cae del monstruo muerto en + 40% "},
+                                                     {628, "Aumenta la probabilidad de daño óptimo en + 10% "}};
+
+    for (const Client::GameGui::Language& language : Client::GameGui::Languages)
+    {
+        GameData data;
+        data.text = MakeTextTable(records);
+        TranslateTheGame(data, files, language.code, log);
+        for (const auto& [index, record] : records)
+        {
+            const std::string_view text = Client::Tables::TextOr(*data.text, index);
+            const std::string shown = Client::Crt::Sprintf(text);
+            EXPECT_NE(text, record) << language.code << " " << index;
+            EXPECT_NE(shown.find('%'), std::string::npos) << language.code << " " << index << ": " << shown;
+        }
+    }
+}
+
 // A language chosen while the game runs, with a table of one text and the host that has the documents' words.
 class LanguageChangeTest : public ::testing::Test
 {
@@ -155,6 +186,19 @@ TEST_F(LanguageChangeTest, ApplyingItTranslatesTheTextsAndTheDocuments)
     EXPECT_EQ(m_data.text->Text(456), "Versión %s");
     EXPECT_EQ(m_host->WordFiles(), (std::vector<std::string>{"skins/season1/lang/es.po"}));
     EXPECT_FALSE(change.Apply()) << "once";
+}
+
+// Never the last language's texts under the new one's windows.
+TEST_F(LanguageChangeTest, ALanguageWithoutItsFileGoesBackToTheRecords)
+{
+    LanguageChange change(m_data, m_files, *m_host, m_log);
+    change.Ask("es");
+    ASSERT_TRUE(change.Apply());
+    change.Ask("en");
+
+    EXPECT_TRUE(change.Apply());
+
+    EXPECT_EQ(m_data.text->Text(456), "Version %s");
 }
 
 TEST_F(LanguageChangeTest, TheLastOneAskedForIsTheOneApplied)

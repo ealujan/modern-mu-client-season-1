@@ -450,7 +450,7 @@ msgstr "Triple Shot skill (Mana:%d)"
 #: Text.bmd:87
 msgctxt "text:87"
 msgid "Suerte (Oportunidad de éxito con Soul: + 25%)"
-msgstr "Luck (success rate of Jewel of Soul +25%)"
+msgstr "Luck (success rate of Jewel of Soul +25%%)"
 
 #: Text.bmd:88
 msgctxt "text:88"
@@ -2493,7 +2493,7 @@ msgstr "Hero "
 #: Text.bmd:488
 msgctxt "text:488"
 msgid "Ciudadano "
-msgstr "Commoner "
+msgstr "Commoner"
 
 #: Text.bmd:489
 msgctxt "text:489"
@@ -3187,22 +3187,22 @@ msgstr "Damage taken -4 %% "
 #: Text.bmd:625
 msgctxt "text:625"
 msgid "Refleja el Daño en + 5% "
-msgstr "Reflected damage +5% "
+msgstr "Reflected damage +5%% "
 
 #: Text.bmd:626
 msgctxt "text:626"
 msgid "Aumenta la posibilidad de defensa en + 10% "
-msgstr "Defense rate +10% "
+msgstr "Defense rate +10%% "
 
 #: Text.bmd:627
 msgctxt "text:627"
 msgid "Aumenta el Zen que cae del monstruo muerto en + 40% "
-msgstr "Zen dropped by monsters +40% "
+msgstr "Zen dropped by monsters +40%% "
 
 #: Text.bmd:628
 msgctxt "text:628"
 msgid "Aumenta la probabilidad de daño óptimo en + 10% "
-msgstr "Excellent damage rate +10% "
+msgstr "Excellent damage rate +10%% "
 
 #: Text.bmd:629
 msgctxt "text:629"
@@ -8054,7 +8054,7 @@ msgstr "Required Zen"
 #, c-format
 msgctxt "text:1623"
 msgid "Valor da taxa: %d%% (atualizado em tempo real)"
-msgstr "Tax rate: %d%% (updated in real time)"
+msgstr "Tax rate: %d%% (live)"
 
 #: Text.bmd:1624
 msgctxt "text:1624"
