@@ -27,6 +27,15 @@ namespace Client::Chat
 {
 namespace
 {
+// The name is the server's bytes. One of ChatNameBytes has no zero and runs into the text, which is UTF-8 already.
+std::string ShownEntryName(const Ui::ChatEntry& entry, Core::TextEncoding server)
+{
+    std::string name = Kernel::ShownName(entry.name, server);
+    if (entry.name.size() >= Ui::ChatNameBytes)
+        name += entry.text;
+    return name;
+}
+
 constexpr std::int32_t TopLeftRect = 1;
 constexpr std::int32_t RowHeight = 0xd;
 // 0x45cbb0: the line above the bottom edge, or 0x65 below it in Crywolf, and in Crywolf the list at x = 0xba goes up
@@ -243,8 +252,7 @@ std::int32_t FillTheRow(ChatLogView& out, const Ui::ChatLogState& log, Ui::ChatL
         drawn.blinking = log.selection == log.scroll + 1 + row && frame.blink % 6 < 3;
         ColorTheName(context.textColors, entry.type, modes, drawn.blinking);
         drawn.nameKind = KindOfType(entry.type, true);
-        const std::string name = Ui::NameOf(entry) + ": ";
-        drawn.name = Kernel::ShownName(name, context.server);
+        drawn.name = ShownEntryName(entry, context.server) + ": ";
         drawn.nameWidth =
             Render::Text::DesignX(context.measure.Measure(context.dcFont, drawn.name).width, context.screen);
     }

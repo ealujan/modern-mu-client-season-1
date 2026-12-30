@@ -55,11 +55,15 @@ protected:
     ChatLogFrame m_frame;
     ChatModes m_modes;
     ChatLogDrawView m_view;
+    Client::Core::TextEncoding m_server = Client::Core::TextEncoding::Windows1252;
 
     ChatLogView Fill()
     {
-        const ChatLogDrawContext context{
-            .screen = m_sprites.Screen(), .measure = m_text, .dcFont = m_dcFont, .textColors = m_colors};
+        const ChatLogDrawContext context{.screen = m_sprites.Screen(),
+                                         .measure = m_text,
+                                         .dcFont = m_dcFont,
+                                         .textColors = m_colors,
+                                         .server = m_server};
         return Client::Chat::FillTheChatLog(m_log, m_frame, m_modes, context, m_view);
     }
 
@@ -100,6 +104,21 @@ TEST_F(ChatLogFillTest, RowsGoUpFromTheBottomWithTheNameBeforeTheText)
     EXPECT_EQ(m_colors, (TextColors{.text = PackedColor{0xffff9664u}, .background = PackedColor{0x96000000u}}));
     EXPECT_EQ(m_dcFont, FontKind::Normal);
     EXPECT_EQ(m_frame.blink, 1);
+}
+
+// The name is the server's bytes. One of 11 bytes has no zero and runs into the text, which is UTF-8 already.
+TEST_F(ChatLogFillTest, TheNameIsReadWithTheServersEncodingAndTheTextStaysAsItIs)
+{
+    AtTheTopLeft();
+    m_server = Client::Core::TextEncoding::Windows1251;
+    Push("\xeb\xf3\xea", "hola", 0);
+    Push("abcdefgh\xeb\xf3\xea", "ñandú", 0);
+
+    const ChatLogView view = Fill();
+
+    ASSERT_EQ(view.rows.size(), 2u);
+    EXPECT_EQ(view.rows[0].name, "лук: ");
+    EXPECT_EQ(view.rows[1].name, "abcdefghлукñandú: ");
 }
 
 // Normal chat is its own kind for the name and the text: the document colours the name lighter.
