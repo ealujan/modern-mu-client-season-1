@@ -117,13 +117,15 @@ int Draws(const CrtRandom& random)
     return -1;
 }
 
-// The window's texts, invented.
-Client::Tables::TextTable WindowTexts()
+// The window's texts, invented; `changed` replaces some.
+Client::Tables::TextTable WindowTexts(const std::map<std::size_t, std::string>& changed = {})
 {
-    const std::map<std::size_t, std::string> texts{
+    std::map<std::size_t, std::string> texts{
         {180, "Gremio"},        {181, "Armas uno?"},  {182, "nombre"},   {183, "Elegi un color"}, {184, "y pinta"},
         {228, "Listo"},         {457, "Operador"},    {458, "Servidor"}, {1002, "Cerrar"},        {1269, "Todavia no"},
         {1303, "Armar gremio"}, {1304, "Otra marca"}, {1305, "Sigue"},   {1306, "Vuelve"}};
+    for (const auto& [index, text] : changed)
+        texts[index] = text;
     auto table = Client::Tables::LoadTextTable(Client::Tests::TextTableBytes(texts));
     EXPECT_TRUE(table.HasValue());
     return std::move(table).Value();
@@ -521,6 +523,25 @@ TEST_P(SecondGuildWindowTest, TheNameChecksOpenTheirNotices)
         EXPECT_EQ(m_world->Dialogs().current, notice);
         EXPECT_EQ(Guild().createStep, 1);
         EXPECT_TRUE(Input().dialogEdit.text.Value().empty());
+    }
+}
+
+// 0x622c70 with texts 457 and 458: the name is in the server's bytes, as their records.
+TEST_P(SecondGuildWindowTest, TheNameIsFilteredByTheRecordsOfTheTexts)
+{
+    m_texts = WindowTexts({{457, "Op\xe9"}, {458, "S\xed"}});
+    OpenIt();
+    Guild().createKind = 1;
+    Guild().createStep = 1;
+    for (const std::string_view name : {"LaOpé", "LaSí"})
+    {
+        SCOPED_TRACE(name);
+        ASSERT_TRUE(Draw().HasValue());
+        Input().dialogEdit.text.SetText({});
+        Client::Ui::TypeInTheChat(Input(), name);
+        m_world->Dialogs().current = 0;
+        Click(Client::Guild::SecondGuildNextButton);
+        EXPECT_EQ(m_world->Dialogs().current, 0x72);
     }
 }
 

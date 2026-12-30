@@ -1,4 +1,3 @@
-#include "Core/TextCodec.h"
 #include "Monsters/In/MonsterViewport.h"
 
 #include "Actors/In/ActionReply.h"
@@ -259,7 +258,8 @@ Core::Expected<void, std::string> NameAfterTheOwner(Kernel::ActorState& actor,
     actor.name = record.owner;
     if (resources.texts == nullptr)
         return Core::Unexpected(std::string("0x4ca570: falta Text.bmd para el nombre del invocado (el 485)"));
-    const auto text = resources.texts->Text(OwnerText);
+    // The record and not its translation: what passes the name's 25 bytes is the actor's guild and its key.
+    const auto text = resources.texts->Record(OwnerText);
     if (!text)
         return Core::Unexpected(std::string("0x4ca570: Text.bmd no tiene el 485"));
     // The two strcat, each with its 0: Text 485 (0x4ca57a..0x4ca592) and the previous name (0x4ca5a7..0x4ca5bf).
@@ -274,12 +274,7 @@ Core::Expected<void, std::string> NameAfterTheOwner(Kernel::ActorState& actor,
         bytes.push_back(std::byte{0});
         return PutActorText(actor, bytes, address, before.Value().size());
     };
-    auto after = Core::Encode(resources.world.Encodings().server, *text, text->size());
-    if (!after.HasValue())
-        return Core::Unexpected(std::move(after).Error());
-    const std::vector<std::byte>& said = after.Value().bytes;
-    if (auto added = concatenate({reinterpret_cast<const char*>(said.data()), said.size()}, 0x4ca58b);
-        !added.HasValue())
+    if (auto added = concatenate(*text, 0x4ca58b); !added.HasValue())
         return added;
     return concatenate(monster.Value(), 0x4ca5b8);
 }

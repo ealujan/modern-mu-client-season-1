@@ -358,6 +358,18 @@ TEST_F(CatalogTest, TheGamesCatalogsAreReadWhole)
     }
 }
 
+TEST_F(CatalogTest, ATextTakesArgumentsForItsConversionsAlone)
+{
+    using Client::I18n::TakesArguments;
+    EXPECT_TRUE(TakesArguments("Nivel %d"));
+    EXPECT_TRUE(TakesArguments("+% d creativo"));
+    EXPECT_TRUE(TakesArguments("%5.2f"));
+    EXPECT_FALSE(TakesArguments("Daño adicional"));
+    EXPECT_FALSE(TakesArguments("100%%"));
+    EXPECT_FALSE(TakesArguments("(25%)"));
+    EXPECT_FALSE(TakesArguments(""));
+}
+
 TEST_F(CatalogTest, ADroppedTranslationIsLoggedInEnglish)
 {
     const Catalog catalog = Read("msgid \"%d\"\nmsgstr \"%s\"\n");

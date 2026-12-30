@@ -1,6 +1,7 @@
 #include "Chat/ChatBubbles.h"
 
 #include "Core/PixelSize.h"
+#include "Core/TextCodec.h"
 #include "Maps/MapId.h"
 #include "Tables/TextTable.h"
 #include "Render/Text/FontSet.h"
@@ -312,6 +313,31 @@ TEST_F(ChatBubblesTest, ALongGuildLineSpillsIntoTheShopTitle)
         const Client::Chat::ChatBubble assistant = said(0x40);
         EXPECT_EQ(assistant.guildPost, "[Horneros] Asistente del maestro del gremio");
         EXPECT_EQ(assistant.shopTitle, "ro del gremio");
+    }
+}
+
+// The title is the server's bytes and the guild line's tail Text.bmd's: in the bubble both are letters.
+TEST_F(ChatBubblesTest, TheShopTitleIsLettersWhereverItComesFrom)
+{
+    const auto texts = Client::Tables::LoadTextTable(
+        Client::Tests::TextTableBytes({{1301, "Asistente del maestro del pe\xf1on"}, {1330, "socio"}}));
+    ASSERT_TRUE(texts.HasValue());
+    m_world->Encodings().server = Client::Core::TextEncoding::Windows1251;
+    NameTheGuild(*m_world, 3, "", "Horneros");
+    m_world->PersonalShop().titles[4] =
+        Client::Kernel::ShopTitle{.key = 0x0444, .name = "Tordo", .title = "\xeb\xf3\xea"};
+    ActorState& speaker = Speaker(4, "Tordo");
+    speaker.word1f2 = 3;
+    ChatBubbleMeasure measure = Measure();
+    measure.texts = &texts.Value();
+    for (const auto& [status, title] : {std::pair<std::uint8_t, std::string_view>{std::uint8_t{0}, "лук"},
+                                        std::pair<std::uint8_t, std::string_view>{std::uint8_t{0x40}, "ro del peñon"}})
+    {
+        speaker.guildStatus = status;
+        ASSERT_TRUE(Client::Chat::AddChatBubble(*m_world, m_world->States().chat, measure, "Tordo", "hola", 4,
+                                                ChatBubbleMode::Chat)
+                        .HasValue());
+        EXPECT_EQ(Bubbles()[0].shopTitle, title);
     }
 }
 

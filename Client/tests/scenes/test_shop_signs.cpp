@@ -5,11 +5,13 @@
 
 #include "Core/Expected.h"
 #include "Core/PixelSize.h"
+#include "Core/TextCodec.h"
 #include "Crt/CrtRandom.h"
 #include "Maps/MapId.h"
 #include "Tables/TextTable.h"
 #include "Render/SpriteBatch.h"
 #include "Render/Text/FontSet.h"
+#include "Render/Text/IGlyphRasterizer.h"
 #include "Kernel/ActorState.h"
 #include "Ui/PanelRegistry.h"
 #include "Kernel/GameProjection.h"
@@ -67,6 +69,7 @@ constexpr std::size_t Buyer = 9;
 // Text 1104: 8 letters, 48 columns.
 constexpr std::string_view Header = "[Puesto]";
 constexpr int HeaderWidth = 48;
+constexpr Client::Core::TextEncoding Latin = Client::Core::TextEncoding::Windows1252;
 
 GameProjection FlatProjection(PixelSize screen)
 {
@@ -80,6 +83,25 @@ GameProjection FlatProjection(PixelSize screen)
     projection.screenHeight = screen.height;
     return projection;
 }
+
+// 5 columns for a letter of the Latin alphabet and 9 for another.
+class LettersMeasure final : public Client::Render::Text::ITextMeasure
+{
+public:
+    [[nodiscard]] Client::Render::Text::TextExtent Measure(FontKind /*font*/, std::string_view text) const override
+    {
+        int width = 0;
+        for (const char letter : text)
+        {
+            const auto byte = static_cast<unsigned char>(letter);
+            if (byte < 0x80)
+                width += 5;
+            else if (byte >= 0xc0)
+                width += byte >= 0xd0 ? 9 : 5;
+        }
+        return {width, 13};
+    }
+};
 
 int Draws(const CrtRandom& random)
 {
@@ -182,6 +204,7 @@ protected:
         {
             for (const Client::PersonalShop::ShopSignRowView& row : sign.rows)
             {
+                m_shown.push_back(row.text);
                 m_rows.push_back({.text = Client::Core::EncodeWindows1252Xp(row.text).value_or(std::string{}),
                                   .x = row.left,
                                   .y = row.top,
@@ -207,6 +230,8 @@ protected:
     SpriteBatch m_sprites;
     RecordingTextDrawer m_text;
     std::vector<SignRow> m_rows;
+    // The same rows' texts as the view has them.
+    std::vector<std::string> m_shown;
     GameProjection m_projection{};
     FontKind m_dcFont = FontKind::BigBold;
     Client::Tables::TextTable m_texts = Client::Tests::MakeTextTable({{1104, std::string(Header)}});
@@ -217,14 +242,14 @@ protected:
 TEST_P(ShopSignsTest, TheTitleSplitsFromTheMiddle)
 {
     using Client::Kernel::SplitTheShopTitle;
-    EXPECT_EQ(SplitTheShopTitle("Arcos"), (ShopTitleLines{.first = "Arcos", .second = ""}));
-    EXPECT_EQ(SplitTheShopTitle("abcdefghijklmnopqrst"),
+    EXPECT_EQ(SplitTheShopTitle("Arcos", Latin), (ShopTitleLines{.first = "Arcos", .second = ""}));
+    EXPECT_EQ(SplitTheShopTitle("abcdefghijklmnopqrst", Latin),
               (ShopTitleLines{.first = "abcdefghijklmnopqrst", .second = ""}));
-    EXPECT_EQ(SplitTheShopTitle("abcdefghijklmnopqrstu"),
+    EXPECT_EQ(SplitTheShopTitle("abcdefghijklmnopqrstu", Latin),
               (ShopTitleLines{.first = "abcdefghij", .second = "klmnopqrstu"}));
     // 23 bytes, the middle at 11: the two-byte letter at 10 and 11 goes whole in the first.
     const std::string wide = std::string(10, 'a') + "\xb0\xa1" + std::string(11, 'b');
-    EXPECT_EQ(SplitTheShopTitle(wide),
+    EXPECT_EQ(SplitTheShopTitle(wide, Latin),
               (ShopTitleLines{.first = std::string(10, 'a') + "\xb0\xa1", .second = std::string(11, 'b')}));
 }
 
@@ -233,13 +258,22 @@ TEST_P(ShopSignsTest, TheTitleSplitsFromTheMiddle)
 TEST_P(ShopSignsTest, TheShortTitleKeepsTwelveBytesAndTwoDots)
 {
     using Client::Kernel::ShortShopTitle;
-    EXPECT_EQ(ShortShopTitle("Arcos y flecha"), "Arcos y flecha");
-    EXPECT_EQ(ShortShopTitle("Arcos y flechas"), "Arcos y flec..");
+    EXPECT_EQ(ShortShopTitle("Arcos y flecha", Latin), "Arcos y flecha");
+    EXPECT_EQ(ShortShopTitle("Arcos y flechas", Latin), "Arcos y flec..");
     const std::string wide = std::string(11, 'a') + "\xb0\xa1" + std::string(5, 'b');
-    EXPECT_EQ(ShortShopTitle(wide), std::string(11, 'a') + "\xb0\xa1..");
+    EXPECT_EQ(ShortShopTitle(wide, Latin), std::string(11, 'a') + "\xb0\xa1..");
     Sign(Seller, "Brezal", "Arcos y flechas");
-    EXPECT_EQ(ShortShopTitle(Shops(), Seller), "Arcos y flec..");
-    EXPECT_EQ(ShortShopTitle(Shops(), Buyer), "");
+    EXPECT_EQ(ShortShopTitle(Shops(), Seller, Latin), "Arcos y flec..");
+    EXPECT_EQ(ShortShopTitle(Shops(), Buyer, Latin), "");
+}
+
+// With a utf-8 server a letter may have three bytes, and neither cut leaves half of one.
+TEST_P(ShopSignsTest, AUtf8TitleIsCutBetweenLetters)
+{
+    using Client::Core::TextEncoding;
+    EXPECT_EQ(Client::Kernel::ShortShopTitle("ab€€€€€", TextEncoding::Utf8), "ab€€€€..");
+    EXPECT_EQ(Client::Kernel::SplitTheShopTitle("a€€€€€€€", TextEncoding::Utf8),
+              (ShopTitleLines{.first = "a€€€€", .second = "€€€"}));
 }
 
 // 0x452540 and 0x4531b0: text 1104 and the name in bold, the lines in the normal font; the width is the largest and
@@ -248,7 +282,10 @@ TEST_P(ShopSignsTest, TheMeasureCountsTheRows)
 {
     using Client::PersonalShop::MeasureTheShopSign;
     const auto measure = [&](std::string name, std::string title, int step)
-    { return MeasureTheShopSign(ShopTitle{.name = std::move(name), .title = std::move(title)}, Header, m_text, step); };
+    {
+        return MeasureTheShopSign(ShopTitle{.name = std::move(name), .title = std::move(title)}, Header, Latin, m_text,
+                                  step);
+    };
 
     auto layout = measure("Brezal", "", Step640);
     EXPECT_EQ(layout.header, HeaderWidth);
@@ -261,6 +298,23 @@ TEST_P(ShopSignsTest, TheMeasureCountsTheRows)
     EXPECT_EQ(layout.lines, (ShopTitleLines{.first = "Arcos para l", .second = "a caza mayor"}));
     EXPECT_EQ(layout.width, 72);
     EXPECT_EQ(layout.height, 3 * Step1024);
+}
+
+// The name and the title are the server's bytes: they are measured as the letters that are read.
+TEST_P(ShopSignsTest, TheMeasureReadsTheServersLetters)
+{
+    const ShopTitle sign{.name = "\xc8\xe2\xe0\xed", .title = "\xeb\xf3\xea"};
+    const LettersMeasure letters;
+
+    const auto cyrillic = Client::PersonalShop::MeasureTheShopSign(
+        sign, Header, Client::Core::TextEncoding::Windows1251, letters, Step640);
+    EXPECT_EQ(cyrillic.name, "Иван");
+    EXPECT_EQ(cyrillic.lines, (ShopTitleLines{.first = "лук", .second = ""}));
+    // Eight letters of the header and four of the name, of 5 and of 9 columns.
+    EXPECT_EQ(cyrillic.width, 8 * 5 + 4 * 9);
+    const auto latin = Client::PersonalShop::MeasureTheShopSign(sign, Header, Latin, letters, Step640);
+    EXPECT_EQ(latin.name, "Èâàí");
+    EXPECT_EQ(latin.width, (8 + 4) * 5);
 }
 
 // 0x451c27: with the map empty there is nothing, neither 0x5bb8d0's rand() nor the +0x10 count; not even the
@@ -301,6 +355,21 @@ TEST_P(ShopSignsTest, ASignGoesAboveItsOwnerWithItsRows)
     ASSERT_TRUE(Draw().HasValue());
     ASSERT_EQ(Texts().size(), 2u);
     EXPECT_EQ(m_dcFont, FontKind::Bold);
+}
+
+// The header is Text.bmd's, and the name and the title the server's: the three are read as letters.
+TEST_P(ShopSignsTest, ASignShowsItsLettersInUtf8)
+{
+    m_texts = Client::Tests::MakeTextTable({{1104, "[a\xf1o]"}});
+    m_world->Encodings().server = Client::Core::TextEncoding::Windows1251;
+    Sign(Seller, "\xc8\xe2\xe0\xed", "\xeb\xf3\xea");
+
+    ASSERT_TRUE(Draw().HasValue());
+
+    ASSERT_EQ(m_shown.size(), 3u);
+    EXPECT_EQ(m_shown[0], "[año]");
+    EXPECT_EQ(m_shown[1], "Иван");
+    EXPECT_EQ(m_shown[2], "лук");
 }
 
 // At 1024 × 768, the 640 × 480 x and y become pixels with IMUL and the signed division, with step 14 and the two

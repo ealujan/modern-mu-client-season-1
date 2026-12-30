@@ -12,6 +12,7 @@
 #include "Assets/SceneTextures.h"
 #include "FrontEnd/ServerListModel.h"
 #include "Ui/Widget.h"
+#include "support/LongTexts.h"
 #include "support/SceneDataFiles.h"
 #include "support/UiInput.h"
 #include "FrontEnd/LoginViews.h"
@@ -404,6 +405,25 @@ TEST(ServerListWindowTest, TheDescriptionIsTheOneOfTheSlot)
     EXPECT_EQ(window.Description(), (std::vector<std::string>{"Slot ten"}));
     ClickOn(window, MiddleX(layout.groupButtons[0]), MiddleY(layout.groupButtons[0]));
     EXPECT_EQ(window.Description(), (std::vector<std::string>{"Slot four"}));
+}
+
+// Group 20's three texts go with its name in the file: a language that gives another group the same name does not show
+// them there, nor does one that renames the 20 hide them.
+TEST(ServerListWindowTest, GroupTwentyIsTheOneOfTheFilesName)
+{
+    auto texts = Client::Tests::MakeTextTable(
+        {{1829, "Twenty"}, {552, "Nineteen"}, {562, "Free"}, {565, "one"}, {566, "two"}, {567, "three"}});
+    const auto catalog = Client::Tests::CatalogOf(Client::Tests::PoEntry(1829, "Twenty", "Ultimo") +
+                                                  Client::Tests::PoEntry(552, "Nineteen", "Ultimo"));
+    texts.Translate(&catalog);
+    ServerListWindow window(LabSizes(), &texts);
+    const ServerListLayout layout = LayoutServerList(Screen640, Description, 1);
+    window.Open(GroupServers(std::vector<ServerEntry>{{400, 10}, {380, 0}}));
+
+    ClickOn(window, MiddleX(layout.groupButtons[1]), MiddleY(layout.groupButtons[1]));
+    EXPECT_TRUE(window.View(Screen640).groupTwenty.empty());
+    ClickOn(window, MiddleX(layout.groupButtons[0]), MiddleY(layout.groupButtons[0]));
+    EXPECT_EQ(window.View(Screen640).groupTwenty, (std::vector<std::string>{"one", "two", "three"}));
 }
 
 TEST(ServerListWindowTest, AClosedWindowDoesNothing)

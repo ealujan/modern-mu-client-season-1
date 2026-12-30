@@ -180,13 +180,17 @@ Placeholders PlaceholdersOf(std::string_view text, bool spaced = true)
     return found;
 }
 
-// mutools' check-po has the same rule (tests/data/i18n/marks.tsv). A text without conversions is not given to sprintf,
-// so its loose percents, and its translation's ("% de" among them), take no argument and may move or go.
+bool AnyTakesArguments(const std::vector<std::string>& printed)
+{
+    return std::ranges::any_of(printed, [](const std::string& mark) { return mark != LoosePercent && mark != "%%"; });
+}
+
+// mutools' check-po has the same rule (tests/data/i18n/marks.tsv). A text without conversions is given no arguments
+// (TakesArguments), so its loose percents, and its translation's ("% de" among them), may move or go.
 bool Keeps(std::string_view source, std::string_view translation)
 {
     Placeholders asked = PlaceholdersOf(source);
-    const bool converts = std::ranges::any_of(asked.printed, [](const std::string& mark)
-                                              { return mark != LoosePercent && mark != "%%"; });
+    const bool converts = AnyTakesArguments(asked.printed);
     Placeholders found = PlaceholdersOf(translation, converts);
     if (!converts)
     {
@@ -319,6 +323,11 @@ std::string_view Catalog::TranslatePlural(std::string_view context, std::string_
         }
     }
     return n == 1 ? singular : plural;
+}
+
+bool TakesArguments(std::string_view text)
+{
+    return AnyTakesArguments(PlaceholdersOf(text).printed);
 }
 
 std::string Format(std::string_view pattern, std::span<const std::string> arguments)

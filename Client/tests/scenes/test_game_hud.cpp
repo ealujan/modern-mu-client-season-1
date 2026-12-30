@@ -17,6 +17,7 @@
 #include "Chat/BubblesView.h"
 #include "Core/Expected.h"
 #include "Core/PixelSize.h"
+#include "Core/TextCodec.h"
 #include "Crt/CrtRandom.h"
 #include "Kernel/QueuedHealthBar.h"
 #include "Maps/MapId.h"
@@ -1259,6 +1260,29 @@ TEST_F(GameHudTest, TheMacroTimeAndTheChatBoxAreShown)
     ASSERT_TRUE(chatInput.has_value());
     EXPECT_TRUE(chatInput->boxShown);
     EXPECT_TRUE(chatInput->whisperMode);
+}
+
+// 0x5aaa77: with the whisper field chosen, the other places' names, which are the server's bytes.
+TEST_F(GameHudTest, TheWhisperNamesAreReadInTheServersEncoding)
+{
+    std::optional<Client::Chat::ChatInputView> chatInput;
+    world.States().chat.ports.show = [&chatInput](Client::Chat::ChatLayer layer, const Client::Chat::ChatViews& views)
+    {
+        if (layer == Client::Chat::ChatLayer::Input)
+            chatInput = views.input;
+    };
+    world.GameUi().chatOpen = true;
+    world.Encodings().server = Client::Core::TextEncoding::Windows1251;
+    Client::Ui::ChatInputState& input = world.ChatInput();
+    input.field = Client::Ui::WhisperField;
+    input.whisperNameAt = 0;
+    Client::Ui::CopyIntoTheBuffer(input.whisperNames[1], "\xc8\xe2\xe0\xed");
+
+    ASSERT_TRUE(Hud().HasValue());
+
+    ASSERT_TRUE(chatInput.has_value());
+    ASSERT_FALSE(chatInput->whisperNames.empty());
+    EXPECT_EQ(chatInput->whisperNames[0].second, "Иван");
 }
 
 // 0x5a5860 with a command skill (0x78 to 0x7c): the command atlas (300) and its number from 1, without the wait.

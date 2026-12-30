@@ -93,10 +93,8 @@ constexpr std::int32_t ShopButtonBottom = 0xb0;
 constexpr std::size_t BadTitleText = Tables::Texts::WrongShopNameText;
 // 0x471701 and 0x6260d1
 constexpr std::int32_t ConfirmDialog = 0x9c;
-// 0x4717a8: a piece is cut when it passes 24 bytes.
-constexpr std::size_t ConfirmLineBytes = 0x18;
-// 0x47179d: a byte of 0x80 or more counts as two.
-constexpr unsigned char DoubleByteMark = 0x80;
+// 0x4717a8: a row holds 25 letters.
+constexpr std::size_t ConfirmLineLetters = 0x19;
 // 0x471969..0x471972: a row's height is the letter step + 2.
 constexpr std::int32_t ConfirmLineGap = 2;
 // 0x6b86c8 (120.0f), 0x6b86d0 (20.0f) and 0x6b885c (36.0f): the buttons go from h + 140 to h + 156.
@@ -522,19 +520,9 @@ bool OpenTheConfirmBox(Social::ConfirmBoxState& box, Ui::DialogState& dialogs, s
     box.id = id;
     box.type = type;
     box.lines.clear();
-    // 0x471777..0x4718fc: `start` and `length` are esi and edi.
-    std::size_t start = 0;
-    std::size_t length = 0;
-    while (start + length < text.size())
-    {
-        const auto byte = static_cast<unsigned char>(text[start + length]);
-        length += (byte & DoubleByteMark) != 0 ? 2 : 1;
-        if (length <= ConfirmLineBytes && start + length != text.size())
-            continue;
-        box.lines.emplace_back(text.substr(start, std::min(length, text.size() - start)));
-        start += length;
-        length = 0;
-    }
+    // The original cuts at any byte (0x471777..0x4718fc, Q-C966), which its 25 letter text never shows.
+    if (!text.empty())
+        box.lines = Ui::SplitIntoLines(text, text.size(), ConfirmLineLetters + 1);
     return true;
 }
 

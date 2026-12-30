@@ -18,6 +18,7 @@
 #include "support/ChaosScenes.h"
 #include "support/FrontEndScenes.h"
 #include "support/GoldenDir.h"
+#include "support/LongTexts.h"
 #include "support/ShopScenes.h"
 #include "Core/Windows1252BestFit.h"
 #include "Render/PackedColor.h"
@@ -563,6 +564,26 @@ TEST_F(ChaosBoxFillTest, TheUpgradeShowsItsNameRateAndTaxedPrice)
         EXPECT_FALSE(view.mixPressed);
         EXPECT_FALSE(view.mixHelp.shown);
     }
+}
+
+// The real 1622 has no conversion and 0x5ff423 gives it the two prices all the same: a translation's "50% de" takes
+// none of them.
+TEST_F(ChaosBoxFillTest, ATranslatedPriceTextWithoutConversionsTakesNoPrice)
+{
+    auto texts = ChaosTexts();
+    texts[1622] = "Zen necesario";
+    texts[1636] = "Zen para la pocion";
+    m_texts = Client::Tests::MakeTextTable(texts);
+    const auto spanish = Client::Tests::CatalogOf(Client::Tests::PoEntry(1622, "Zen necesario", "50% de zen") +
+                                                  Client::Tests::PoEntry(1636, "Zen para la pocion", "20% scontato"));
+    m_texts.Translate(&spanish);
+
+    Mix().mixKind = 3;
+    ASSERT_TRUE(Draw().HasValue());
+    EXPECT_EQ(View().price, "50% de zen");
+    Mix().mixKind = 0xf;
+    ASSERT_TRUE(Draw().HasValue());
+    EXPECT_EQ(View().price, "20% scontato");
 }
 
 // 0x5ff6f0..0x5ff816: with the mouse over the button (x87: [x, x + 44) × [y, y + 32)), pressed if the left is down,

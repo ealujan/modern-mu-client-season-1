@@ -153,7 +153,7 @@ std::map<std::size_t, std::string> ShopTexts()
 {
     return {{BuyText, "aviso compra"},
             {MissingPriceText, "aviso sin precio"},
-            {OpenShopText, "abrir la tienda con estos precios y este titulo"},
+            {OpenShopText, "abrir la tienda con estos precios y titulo"},
             {LowPriceText, "precio %s zen"},
             {LowPriceQuestionText, "vender a ese precio"},
             {BadTitleText, "aviso titulo malo"}};
@@ -444,7 +444,7 @@ TEST_P(PersonalShopWindowTest, TheOpenButtonAsksAndOpensTheShop)
     const Client::Social::ConfirmBoxState& box = States().social.confirmBox;
     EXPECT_EQ(box.id, Client::PersonalShop::OpenShopConfirm);
     EXPECT_EQ(box.type, 2);
-    EXPECT_EQ(box.lines, (std::vector<std::string>{"abrir la tienda con estos", " precios y este titulo"}));
+    EXPECT_EQ(box.lines, (std::vector<std::string>{"abrir la tienda con ", "estos precios y titulo"}));
     EXPECT_TRUE(sent.empty());
 
     // Outside the buttons, without the click, nothing.
@@ -1111,9 +1111,8 @@ TEST_P(PersonalShopWindowTest, TheWarningsAnswerBeforeTheCursorItem)
 
 INSTANTIATE_TEST_SUITE_P(LorenciaAndDevias, PersonalShopWindowTest, ::testing::Values(0, 2));
 
-// 0x4716e0: the rows are cut when they pass 24 bytes (a byte of 0x80 or more counts two, without looking at the next
-// one) or at the exact end; the piece that ends with a byte of 0x80 or more past the end is lost (07 Q-C966). With the
-// 0x9c open, false; with a type outside 1..2, false with the dialog requested.
+// 0x4716e0: the rows hold 25 letters and are cut at the words (the original, at any byte: 07 Q-C966). With the 0x9c
+// open, false; with a type outside 1..2, false with the dialog requested.
 TEST(ConfirmBoxTest, TheTextIsCutIntoRows)
 {
     Client::Social::ConfirmBoxState box;
@@ -1126,16 +1125,18 @@ TEST(ConfirmBoxTest, TheTextIsCutIntoRows)
     EXPECT_FALSE(Client::PersonalShop::OpenTheConfirmBox(box, dialogs, 8, "otro", 2));
     EXPECT_EQ(box.id, 7);
 
-    // A high byte at the 25th: the piece reaches 26, with the byte that follows it.
-    dialogs = {};
-    const std::string wide = std::string(24, 'b') + "\xb0\xa1" + "cc";
-    ASSERT_TRUE(Client::PersonalShop::OpenTheConfirmBox(box, dialogs, 1, wide, 2));
-    EXPECT_EQ(box.lines, (std::vector<std::string>{std::string(24, 'b') + "\xb0\xa1", "cc"}));
-
-    // A high one in the last byte: the piece is lost.
-    dialogs = {};
-    ASSERT_TRUE(Client::PersonalShop::OpenTheConfirmBox(box, dialogs, 1, std::string("dd") + "\xb0", 2));
-    EXPECT_TRUE(box.lines.empty());
+    // The file's text 1131 fills its row; a longer translation goes on in the next one.
+    const auto rowsOf = [&](std::string_view text)
+    {
+        dialogs = {};
+        EXPECT_TRUE(Client::PersonalShop::OpenTheConfirmBox(box, dialogs, 1, text, 2));
+        return box.lines;
+    };
+    EXPECT_EQ(rowsOf("Voce quer abrir uma loja?"), (std::vector<std::string>{"Voce quer abrir uma loja?"}));
+    EXPECT_EQ(rowsOf("Do you want to open a shop?"), (std::vector<std::string>{"Do you want to open a ", "shop?"}));
+    EXPECT_EQ(rowsOf("¿Querés abrir la tiendita?"), (std::vector<std::string>{"¿Querés abrir la ", "tiendita?"}));
+    EXPECT_EQ(rowsOf("€€€€€€€€€€€€€€€€€€€€€€€€€€"), (std::vector<std::string>{"€€€€€€€€€€€€€€€€€€€€€€€€€", "€"}));
+    EXPECT_TRUE(rowsOf("").empty());
 
     // Type 3: the dialog requested and nothing else.
     dialogs = {};

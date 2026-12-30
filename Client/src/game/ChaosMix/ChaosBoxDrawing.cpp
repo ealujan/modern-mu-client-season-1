@@ -7,6 +7,7 @@
 #include "Ui/ItemMarks.h"
 #include "Core/Expected.h"
 #include "Core/Letters.h"
+#include "I18n/Catalog.h"
 #include "Render/Text/TextStyle.h"
 #include "ChaosMix/ChaosMix.h"
 #include "Ui/GameHudContext.h"
@@ -20,6 +21,7 @@
 #include "Crt/SprintfFormat.h"
 #include "Ui/GameUiState.h"
 #include "Tables/TextIndex.h"
+#include "Tables/TextTable.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -249,11 +251,15 @@ Core::Expected<void, std::string> FillThePrice(Ui::GameHudContext& context, cons
 {
     const std::string taxed = TaxedPriceText(mix.mixPrice, taxes.chaosBox);
     const bool potion = mix.mixKind == 0xf || mix.mixKind == 0x10;
-    auto format = TextOf(context, potion ? PotionPriceText : PriceText, potion ? "0x5ff444" : "0x5ff423");
+    const std::size_t text = potion ? PotionPriceText : PriceText;
+    auto format = TextOf(context, text, potion ? "0x5ff444" : "0x5ff423");
     if (!format.HasValue())
         return Core::Unexpected(format.Error());
-    auto line = Fits(context.texts, Crt::Sprintf(format.Value(), std::string_view(taxed), priceText),
-                     RoomBeforeThePrice, "0x5ff423");
+    // The real file's two have no conversion, and in a translation "50% de" would take the price.
+    std::string written = I18n::TakesArguments(Tables::RecordOr(*context.texts, text))
+                              ? Crt::Sprintf(format.Value(), std::string_view(taxed), priceText)
+                              : Crt::Sprintf(format.Value());
+    auto line = Fits(context.texts, std::move(written), RoomBeforeThePrice, "0x5ff423");
     if (!line.HasValue())
         return Core::Unexpected(line.Error());
     if (potion)

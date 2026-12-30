@@ -163,7 +163,7 @@ Core::Expected<void, std::string> FillTheGuild(ChatBubble& bubble, const Kernel:
                                                const Kernel::PersonalShopState& shops, std::size_t ownerIndex,
                                                Core::TextEncoding server)
 {
-    bubble.shopTitle = Kernel::ShortShopTitle(shops, ownerIndex);
+    bubble.shopTitle = Kernel::ShownName(Kernel::ShortShopTitle(shops, ownerIndex, server), server);
     // The draw reads each one up to the first zero.
     GuildLines lines;
     if (auto title = PutAt(lines, ShopTitleAt, bubble.shopTitle, texts, "0x556e60"); !title.HasValue())

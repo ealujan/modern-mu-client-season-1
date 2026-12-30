@@ -68,6 +68,10 @@ private:
     std::shared_ptr<const tinygettext::PluralForms> m_plurals;
 };
 
+// Whether printf takes an argument for this text. Read() holds a translation to the conversions of its msgid only when
+// there are some: a translation of a text without them may have a "% d" of its own ("50% de"), and gets no arguments.
+[[nodiscard]] ENGINE_API bool TakesArguments(std::string_view text);
+
 // `{0}` to `{9}` replaced by the argument of that number, `{{` and `}}` by one brace. Anything else stays.
 [[nodiscard]] ENGINE_API std::string Format(std::string_view pattern, std::span<const std::string> arguments);
 } // namespace Client::I18n

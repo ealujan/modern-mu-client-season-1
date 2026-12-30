@@ -178,7 +178,8 @@ protected:
     }
 
     LetterMeasure m_letters;
-    const OldWindowTexts m_texts{.notice = "Aviso", .question = "Pregunta", .yes = "Si", .no = "No", .lookup = TextOf};
+    const OldWindowTexts m_texts{
+        .notice = "Aviso", .question = "Pregunta", .yes = "Si", .no = "No", .lookup = TextOf, .recordLookup = TextOf};
     const OldWindowMeasure m_measure{.measure = m_letters, .dcFont = FontKind::Normal, .screen = PixelSize{640, 480}};
     OldWindowManager m_manager;
     bool m_leftHeld = false;

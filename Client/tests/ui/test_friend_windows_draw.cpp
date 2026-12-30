@@ -5,6 +5,7 @@
 #include "Core/ILogSink.h"
 #include "Core/Expected.h"
 #include "Core/PixelSize.h"
+#include "Core/TextCodec.h"
 #include "Render/SpriteBatch.h"
 #include "Render/SpriteVertex.h"
 #include "Render/Text/FontSet.h"
@@ -255,8 +256,11 @@ protected:
 
     OldWindowDrawContext Context()
     {
-        return OldWindowDrawContext{
-            .screen = m_sprites.Screen(), .measure = m_text, .dcFont = m_dcFont, .textColors = m_colors};
+        return OldWindowDrawContext{.screen = m_sprites.Screen(),
+                                    .measure = m_text,
+                                    .dcFont = m_dcFont,
+                                    .textColors = m_colors,
+                                    .server = m_server};
     }
 
     // 0x490390 with the friends window open.
@@ -319,7 +323,8 @@ protected:
     std::int32_t m_enterLatch = 0;
     std::vector<FriendSend> m_sent;
     DrawerMeasure m_letters;
-    const OldWindowTexts m_texts{.notice = "Aviso", .question = "Pregunta", .yes = "Si", .no = "No", .lookup = TextOf};
+    const OldWindowTexts m_texts{
+        .notice = "Aviso", .question = "Pregunta", .yes = "Si", .no = "No", .lookup = TextOf, .recordLookup = TextOf};
     const OldWindowMeasure m_measure{.measure = m_letters, .dcFont = FontKind::Normal, .screen = Screen640};
     OldWindowManager m_manager;
     SpriteBatch m_sprites;
@@ -342,6 +347,7 @@ protected:
     std::int32_t m_focusedEdit = 0;
     FontKind m_dcFont = FontKind::Bold;
     TextColors m_colors{};
+    Client::Core::TextEncoding m_server = Client::Core::TextEncoding::Windows1252;
 };
 
 // The friends tab with two friends and the second chosen, as 0x4a2620 fills it before the frame: the black below, the
@@ -729,6 +735,26 @@ TEST_F(FriendWindowsDrawTest, TheLettersTabIsFilledLikeTheOriginal)
             EXPECT_EQ(shown[at]->width, std::get<1>(boxes[at]));
         }
     }
+}
+
+// The friends, the senders and the subjects are the server's bytes, read with its encoding.
+TEST_F(FriendWindowsDrawTest, TheRowsReadTheServersEncoding)
+{
+    m_server = Client::Core::TextEncoding::Windows1251;
+    OpenFriends({{"\xc8\xe2\xe0\xed", 2}});
+    ASSERT_TRUE(Draw().HasValue());
+    const auto& friends = TabOf<Client::Ui::FriendsTabView>();
+    ASSERT_EQ(friends.rows.size(), 1u);
+    EXPECT_EQ(friends.rows[0].name.text, "Иван");
+
+    Client::Ui::AddALetter(m_manager.letterModel, 1, "\xc8\xe2\xe0\xed", "\xeb\xf3\xea", "2026/11/13", "21:30", 0);
+    Client::Ui::RefreshTheLettersTab(m_manager);
+    Friends().friends.currentTab = Client::Ui::LettersTabNumber;
+    ASSERT_TRUE(Draw().HasValue());
+    const auto& letters = TabOf<Client::Ui::LettersTabView>();
+    ASSERT_EQ(letters.rows.size(), 1u);
+    EXPECT_EQ(letters.rows[0].sender.text.text, "Иван");
+    EXPECT_EQ(letters.rows[0].subject.text.text, "лук");
 }
 
 // At 800 × 600 the one-row text boxes go in pixels: ftol(38 · 1.25 − 4), ftol(38 · 1.25) and ftol(122 · 1.25). The

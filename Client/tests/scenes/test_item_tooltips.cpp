@@ -37,6 +37,7 @@
 #include "support/GameHudContexts.h"
 #include "support/KeptViews.h"
 #include "support/ItemSetFiles.h"
+#include "support/LongTexts.h"
 #include "support/RecordingTextDrawer.h"
 #include "support/SceneDataFiles.h"
 #include "support/TableFiles.h"
@@ -97,7 +98,7 @@ constexpr std::uint8_t Knight = 1;
 constexpr std::uint8_t SecondElf = 2 | (1 << 3);
 constexpr std::uint8_t Gladiator = 3;
 
-Client::Tables::TextTable Texts()
+Client::Tables::TextTable Texts(const std::string& option = "Opcion +%d")
 {
     return Client::Tests::MakeTextTable({{20, "Clase A"},
                                          {21, "Clase B"},
@@ -117,7 +118,7 @@ Client::Tables::TextTable Texts()
                                          {75, "Agilidad pedida %d"},
                                          {76, "Nivel pedido %d"},
                                          {87, "Vida extra"},
-                                         {88, "Opcion +%d"},
+                                         {88, option},
                                          {94, "Vida %d"},
                                          {103, "Anillo"},
                                          {159, "fin"},
@@ -415,6 +416,22 @@ TEST_F(ItemTooltipsTest, AnExcellentWeaponListsItsLinesForAKnightOfItsClass)
               (std::vector<std::string>{"Brillante Hoja Gris +9", "Golpe: 20 ~ 28", "Ritmo 20", "Vida util 25/51",
                                         "Fuerza pedida 60", "Agilidad pedida 50", "Faltan 15", "Si: Clase B",
                                         "Si: Clase D", "Opcion +4", "Opcion fija"}));
+}
+
+// The real 88 has no conversion and is given the option's value all the same: a translation's "50% de" does not take
+// it.
+TEST_F(ItemTooltipsTest, ATranslatedOptionWithoutConversionsDoesNotPrintItsValue)
+{
+    texts = Texts("Dano adicional");
+    const auto catalog = Client::Tests::CatalogOf(Client::Tests::PoEntry(88, "Dano adicional", "50% de dano") +
+                                                  Client::Tests::PoEntry(64, "Ritmo %d", "Speed %d"));
+    texts.Translate(&catalog);
+
+    ASSERT_TRUE(Draw(ExcellentWeapon()).HasValue());
+
+    const std::vector<std::string> drawn = DrawnTexts();
+    EXPECT_NE(std::ranges::find(drawn, "50% de dano"), drawn.end());
+    EXPECT_NE(std::ranges::find(drawn, "Speed 20"), drawn.end());
 }
 
 TEST_F(ItemTooltipsTest, TheSameWeaponMarksTheClassesAndTheStrengthOfAWizard)
