@@ -22,7 +22,6 @@
 #include "Core/Expected.h"
 #include "Core/PathText.h"
 #include "Core/TextCodec.h"
-#include "Core/Windows1252BestFit.h"
 
 #include <algorithm>
 #include <array>
@@ -526,21 +525,17 @@ Core::Expected<std::filesystem::path, std::string> ParsePath(std::string_view va
     return std::move(*path);
 }
 
-// The account that the login's field starts with. The field's limit counts a byte per letter of the code page.
+// The account that the login's field starts with. Whether it fits waits for the server's encoding
+// (WhyTheAccountIsLong).
 Core::Expected<std::string, std::string> ParseSavedAccount(std::string_view value)
 {
     if (std::ranges::any_of(value, IsControl))
     {
         return Unexpected(std::string("the account cannot have control characters"));
     }
-    const auto account = Core::EncodeWindows1252Xp(value);
-    if (!account)
+    if (!Core::Encode(Core::TextEncoding::Utf8, value, value.size()).HasValue())
     {
         return Unexpected(std::string("it is not UTF-8: save the file as UTF-8"));
-    }
-    if (account->size() > FrontEnd::MaxCredentialBytes)
-    {
-        return Unexpected(std::format("the account has more than {} bytes", FrontEnd::MaxCredentialBytes));
     }
     return std::string(value);
 }
@@ -730,6 +725,17 @@ std::optional<std::string> Store(ClientConfig& config, Key key, std::string_view
                            [&](std::string account) { config.savedAccount = std::move(account); });
     }
     return std::nullopt;
+}
+
+// The login sends the account in the server's bytes, whose encoding may come after it in the file.
+std::optional<std::string> WhyTheAccountIsLong(const ClientConfig& config)
+{
+    const auto account = Core::Encode(config.serverText, config.savedAccount, FrontEnd::MaxCredentialBytes);
+    if (account.HasValue() && !account.Value().cut)
+    {
+        return std::nullopt;
+    }
+    return std::format("[Login] ID: the account has more than {} bytes", FrontEnd::MaxCredentialBytes);
 }
 
 ConfigError ErrorAt(std::size_t line, std::string message)
@@ -981,6 +987,7 @@ Core::Expected<ClientConfig, ConfigError> ParseConfig(std::string_view text)
     }
     ConfigReading reading;
     std::size_t lineNumber = 0;
+    std::size_t accountLine = 0;
     while (!text.empty())
     {
         const std::size_t newline = text.find('\n');
@@ -1017,6 +1024,14 @@ Core::Expected<ClientConfig, ConfigError> ParseConfig(std::string_view text)
         {
             return Unexpected(ErrorAt(lineNumber, std::move(*error)));
         }
+        if (accountLine == 0 && !reading.config.savedAccount.empty())
+        {
+            accountLine = lineNumber;
+        }
+    }
+    if (auto error = WhyTheAccountIsLong(reading.config))
+    {
+        return Unexpected(ErrorAt(accountLine, std::move(*error)));
     }
     return std::move(reading.config);
 }

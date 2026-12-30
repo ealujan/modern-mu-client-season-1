@@ -159,8 +159,8 @@ struct ClientConfig
     // [Audio] MasterVolume, MusicVolume, AmbienceVolume and InterfaceVolume, 0 to 100 (ADR 0037). The game's 0 to 9
     // effects level goes on under them.
     Audio::Volumes volumes;
-    // [Login] ID, in the bytes of the code page (Core::EncodeWindows1252Xp): the 10 that fit, with their 0, in the 11
-    // of 0x57630a0 (RegQueryValueExA with 0xb at 0x4b92cd). Nothing in main.exe writes the registry's value: the
+    // [Login] ID, in UTF-8, of up to 10 of the server's bytes ([Server] TextEncoding): they fit, with their 0, in the
+    // 11 of 0x57630a0 (RegQueryValueExA with 0xb at 0x4b92cd). Nothing in main.exe writes the registry's value: the
     // launcher does (02). Empty: not given.
     std::string savedAccount;
     // [Log] Path. Empty: muret-client.log next to the executable.

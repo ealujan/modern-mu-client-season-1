@@ -193,7 +193,7 @@ TEST(ConfigTest, ReadsTheSavedAccount)
 }
 
 // The 11 bytes of 0x57630a0 hold an account of 10 and its 0 (RegQueryValueExA with 0xb, 0x4b92cd): the limit counts
-// the bytes of the code page, not the UTF-8 of the file.
+// the bytes of the server's encoding, windows-1252 by default, and not the UTF-8 of the file.
 TEST(ConfigTest, RejectsASavedAccountThatDoesNotFit)
 {
     const auto tenLetters = ParseConfig("[Login]\nID = \xc3\xb1\xc3\xb1\xc3\xb1\xc3\xb1\xc3\xb1"
@@ -208,6 +208,20 @@ TEST(ConfigTest, RejectsASavedAccountThatDoesNotFit)
     const ConfigError notUtf8 = ErrorOf("[Login]\nID = user\xff\n");
     EXPECT_EQ(notUtf8.line, 2u);
     EXPECT_EQ(notUtf8.message, "[Login] ID: it is not UTF-8: save the file as UTF-8");
+}
+
+// The account goes out in the server's encoding, wherever the file gives it: ten accented letters are twenty bytes of
+// UTF-8, and five are ten.
+TEST(ConfigTest, TheSavedAccountsLimitCountsTheServersBytes)
+{
+    const ConfigError tooLong = ErrorOf("[Login]\nID = ññññññ\n[Server]\nTextEncoding = utf-8\n");
+    EXPECT_EQ(tooLong.line, 2u);
+    EXPECT_EQ(tooLong.message, "[Login] ID: the account has more than 10 bytes");
+    EXPECT_EQ(ErrorOf("[Server]\nTextEncoding = utf-8\n[Login]\nID = ññññññ\n").line, 4u);
+
+    const auto five = ParseConfig("[Login]\nID = ñññññ\n[Server]\nTextEncoding = utf-8\n");
+    ASSERT_TRUE(five.HasValue());
+    EXPECT_EQ(five.Value().savedAccount, "ñññññ");
 }
 
 TEST(ConfigTest, ReportsTheLineOfAnError)
