@@ -384,8 +384,9 @@ Translate the game into another language without touching its tables: export the
 player reads, write `{"<msgctxt>": "text"}` and join them with `make-po` (`Client/assets/Interface/lang` holds the
 committed ones). The `msgctxt` is `text:<n>`, `dialog:<n>`, `dialog:<n>:answer:<k>` or `slide:<group>:<k>`, the numbers
 of the pointers `/texts/<n>`, `/records/<n>/text`, `/records/<n>/answers/<k>` and `/records/0/groups/<group>/texts/<k>`.
-Keep each text's printf marks in the same order, its loose percents and its number of literal `\n`. Write `%d` where the
-text says `% d`, with a space of your own before it. A dialog has room for 7 rows of 37 letters, and an answer for 34.
+Keep each text's printf marks in the same order, its loose percents (`%%` may stand for one in a text without other
+marks, and has to where the client gives it to `sprintf`) and its number of literal `\n`. Write `%d` where the text says
+`% d`, with a space of your own before it. A dialog has room for 7 rows of 37 letters, and an answer for 34.
 
 <!-- recipe: export-a-template -->
 ```bash
