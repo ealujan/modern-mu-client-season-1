@@ -29,6 +29,7 @@
 #include "Input/InputState.h"
 #include "Input/InputEvent.h"
 #include "Input/Key.h"
+#include "Network/Packet.h"
 #include "Network/PacketSerials.h"
 #include "Render/ModelBatch.h"
 #include "Models/Animation.h"

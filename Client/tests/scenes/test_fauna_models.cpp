@@ -33,6 +33,7 @@
 #include "Assets/WorldModels.h"
 #include "Maps/MapId.h"
 #include "support/GoldenDir.h"
+#include <cstddef>
 #include <cstdint>
 
 namespace

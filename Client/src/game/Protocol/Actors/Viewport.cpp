@@ -8,6 +8,7 @@
 #include "Network/PacketLayout.h"
 #include "Network/ProtocolError.h"
 #include "Network/ReadList.h"
+#include "Protocol/FrontEnd/CharacterList.h"
 #include "Protocol/Opcodes.h"
 
 #include <algorithm>
