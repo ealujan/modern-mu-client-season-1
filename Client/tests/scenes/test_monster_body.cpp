@@ -1,5 +1,6 @@
 #include "Models/IModelLibrary.h"
 #include "Monsters/Drawing/MonsterBody.h"
+#include "Monsters/MonsterKinds.h"
 
 #include "Core/Expected.h"
 #include "Core/IClock.h"
@@ -44,6 +45,7 @@
 #include <memory>
 #include <limits>
 #include <optional>
+#include <set>
 #include <span>
 #include <string>
 #include <utility>
@@ -343,6 +345,53 @@ TEST_F(MonsterBodyTest, ALorenciaSpiderDrawsTheCommonBodyWithTheModelColor)
     EXPECT_EQ(TextureAt(0), 0x300);
     EXPECT_EQ(TextureAt(18), 0x306);
     EXPECT_EQ(m_cloth.random.State(), AfterRandoms(0));
+}
+
+// 0x601d6b → 0x602170: the archer with the even random (0x51446e), as the soldier 0x198 and its companion 0x19a.
+TEST_F(MonsterBodyTest, TheChaosCastleSoldiersDrawTheCommonBody)
+{
+    for (const std::uint16_t type : {std::uint16_t{0x198}, std::uint16_t{0x199}, std::uint16_t{0x19a}})
+    {
+        SCOPED_TRACE(type);
+        m_batch.Begin(Client::Render::Pass3D{});
+        const auto result = Draw(type, 18);
+        ASSERT_TRUE(result.HasValue()) << result.Error();
+        EXPECT_EQ(m_batch.Vertices().size(), WholeBody);
+        ExpectColor(0, 0.2f, 0.4f, 0.6f);
+    }
+}
+
+// The models of the case that stops the game are only those no spawn of 0x5141e0 creates, on every map.
+TEST_F(MonsterBodyTest, NoModelAMonsterSpawnCreatesIsLeftWithoutItsCase)
+{
+    constexpr std::int32_t LastMonsterType = 511;
+    constexpr std::int32_t LastMap = 34;
+    // The seeds 1 and 3 give both parities of the first rand().
+    constexpr std::array<std::uint32_t, 2> Seeds{1, 3};
+    std::set<std::pair<std::uint32_t, std::int32_t>> drawn;
+    for (std::int32_t type = 0; type <= LastMonsterType; ++type)
+        for (std::int32_t map = 0; map <= LastMap; ++map)
+            for (const std::uint32_t seed : Seeds)
+            {
+                const Client::Maps::MapId world{map};
+                Client::Crt::CrtRandom random{seed};
+                const auto steps = Client::Monsters::ResolveMonsterSteps(
+                    Client::Monsters::MonsterCreationOf(type, world),
+                    Client::Monsters::MonsterCreationContext{world, 0, false}, random);
+                ASSERT_TRUE(steps.HasValue()) << steps.Error();
+                for (const auto& step : steps.Value())
+                {
+                    if (step.kind != Client::Monsters::MonsterStepKind::Create ||
+                        !drawn.emplace(step.value, map).second)
+                        continue;
+                    m_batch.Begin(Client::Render::Pass3D{});
+                    const auto result = Draw(static_cast<std::uint16_t>(step.value), map);
+                    const std::string error = result.HasValue() ? std::string{} : result.Error();
+                    EXPECT_EQ(error.find("no da ninguna alta"), std::string::npos)
+                        << "monster " << type << " on map " << map << ": " << error;
+                }
+            }
+    EXPECT_GT(drawn.size(), 100u);
 }
 
 TEST_F(MonsterBodyTest, ADeviasMonsterWithTheSecondFlagDrawsItsBodyTwiceInItsColor)

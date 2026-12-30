@@ -122,8 +122,8 @@ std::optional<std::string_view> UnreachableCaseOf(const Kernel::ActorState& acto
     if (map == Maps::CrywolfMap && OneOf(type, Map34))
         return "0x4306a0";
     // No spawn gives type 0x18a, but +0x376 at 0x4d draws it with the type + 1 (0x50c244): it has its case.
-    constexpr std::array<std::uint16_t, 14> Late{0x10a, 0x10b, 0x12b, 0x12c, 0x12d, 0x12e, 0x12f,
-                                                 0x130, 0x199, 0xf9,  0x11b, 0x114, 0x140, 0x12a};
+    constexpr std::array<std::uint16_t, 13> Late{0x10a, 0x10b, 0x12b, 0x12c, 0x12d, 0x12e, 0x12f,
+                                                 0x130, 0xf9,  0x11b, 0x114, 0x140, 0x12a};
     if (OneOf(type, Late) || (type == 0x112 && subtype == 1) || (type == 0xcc && (subtype == 3 || subtype == 4)) ||
         (type == 0xcb && (subtype == 2 || subtype == 3)) || (type == 0x138 && subtype == 0) || type == 0x139 ||
         (type == 0x109 && subtype == 1))
@@ -433,7 +433,7 @@ LateResult DrawTheLateCase(MonsterBodyFrame& frame)
             return EmitTheDeathMesh(frame, true, GateStoneEffects);
         return LateNext::Common;
     default:
-        // Type 0x198 (0x601d61 → 0x602170) and the others: the common one.
+        // Types 0x198 and 0x199 (0x601d61 and 0x601d6b → 0x602170) and the others: the common one.
         return LateNext::Common;
     }
 }
