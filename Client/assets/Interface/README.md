@@ -292,6 +292,9 @@ El ejemplo los hace con 4 píxeles por dp, para que no se vean borrosos al agran
 body { font-family: MiLetra; font-size: 8dp; }
 ```
 
+Una piel con letras (`.ttf` u `.otf`) lleva al lado el texto de su licencia: un archivo con `LICENSE` en el nombre, o el
+`OFL.txt` que traen las de Google Fonts. El paquete de Windows lo copia a `licenses/<piel>/`; sin él, no se arma.
+
 **Lo demás** son los elementos comunes de RmlUi: imágenes, cajas, texto y transiciones. La referencia está en inglés:
 [RML](https://mikke89.github.io/RmlUiDoc/pages/rml.html),
 [RCSS](https://mikke89.github.io/RmlUiDoc/pages/rcss.html) y

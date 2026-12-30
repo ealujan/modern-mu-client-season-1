@@ -350,8 +350,10 @@ function Copy-Licenses([string]$Dir) {
     $skins = @('season1', $line.Matches[0].Groups[1].Value.Trim()) | Where-Object { $_ } | Select-Object -Unique
     foreach ($skin in $skins) {
         $folder = Join-Path $Repo "Client\assets\Interface\skins\$skin"
-        $texts = @(Get-ChildItem $folder -File -Filter '*LICENSE*')
-        if ((Get-ChildItem $folder -File -Filter '*.ttf') -and -not $texts) {
+        # Google Fonts gives its licence as OFL.txt.
+        $texts = @(Get-ChildItem $folder -File | Where-Object { $_.Name -match 'LICENSE|^OFL' })
+        $fonts = @(Get-ChildItem $folder -File | Where-Object { $_.Extension -in '.ttf', '.otf' })
+        if ($fonts -and -not $texts) {
             throw "The skin $skin has fonts and no licence text in $folder"
         }
         if ($texts) {
