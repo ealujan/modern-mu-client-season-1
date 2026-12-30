@@ -271,8 +271,9 @@ A model's view follows the file. This is its shape, with each list cut to one it
 
 Only what the client shows has an entry: no empty text, and no answer or banner from the record's `answer_count` or the
 group's `count` on. The `msgid` is the whole text in UTF-8, up to its first 0, with `c-format` where it has printf
-marks. The file has no date, so the same tables give the same bytes. A dialog's box has 7 rows of 37 letters, and an
-answer one row with its number: 34 letters at most.
+marks. Text 800, an error of GameGuard with a person's e-mail address, has none. The file has no date, so the same
+tables give the same bytes. A dialog's box has 7 rows of 37 letters, and an answer one row with its number: 34 letters
+at most.
 
 A text's two characters `\n` and a real line end stay different (`\\n` and `\n` in the file). A write leaves a lock
 file in its folder, so make the files elsewhere and copy them; a test compares the committed template with a fresh

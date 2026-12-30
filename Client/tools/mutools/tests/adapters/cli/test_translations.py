@@ -18,8 +18,8 @@ from tests.adapters.cli.conftest import Cli, Run
 
 type MakeTable = Callable[..., Path]
 
-# Text.bmd, Dialog.bmd, slide.bmd, quest.bmd and the client's own literals.
-GAME_ENTRIES = 1645 + 153 + 67 + 4 + 14
+# Text.bmd without its text 800, Dialog.bmd, slide.bmd, quest.bmd and the client's own literals.
+GAME_ENTRIES = 1644 + 153 + 67 + 4 + 14
 
 
 @pytest.fixture
@@ -201,6 +201,13 @@ def test_the_original_tables_give_one_entry_per_text_and_the_same_file_twice(
     cli("text", "export-pot", *game_tables, "--literals", "--out", second)
     assert (run.json["data"]["entries"], len(read_po(first.read_bytes()).entries)) == (GAME_ENTRIES, GAME_ENTRIES)
     assert first.read_bytes() == second.read_bytes()
+
+
+def test_the_text_with_a_persons_address_has_no_entry(cli: Cli, table: MakeTable, tmp_path: Path) -> None:
+    out = tmp_path / "game.pot"
+    run = cli("text", "export-pot", table({799: "one", 800: "write to someone", 801: "two"}), "--out", out)
+    assert run.code == 0, run.err
+    assert [entry.context for entry in read_po(out.read_bytes()).entries] == ["text:799", "text:801"]
 
 
 def test_a_dry_run_writes_no_template(cli: Cli, table: MakeTable, tmp_path: Path) -> None:

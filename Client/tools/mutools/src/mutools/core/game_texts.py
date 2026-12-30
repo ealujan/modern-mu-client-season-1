@@ -10,6 +10,9 @@ from mutools.core.json_types import JsonObject, JsonValue
 from mutools.core.leaves import is_blank, leaf_text
 
 CATALOG_FILES: Final = "Text.bmd, Dialog.bmd, slide.bmd or quest.bmd"
+# 800 is an error of GameGuard, which the client does not have, and it holds the e-mail address of a person.
+UNTRANSLATED_TEXTS: Final = frozenset({800})
+
 # The Korean texts in the client's code and not in a table, as Client/src/game/Tables/Literals.h holds them.
 LITERALS_FILE: Final = "Literals.h"
 LITERALS: Final = (
@@ -64,7 +67,7 @@ def pointer_of(context: str) -> str | None:
 
 def _table_texts(table: TextTable) -> Iterator[GameText]:
     for number, record in enumerate(table.records):
-        if shown := record.split(b"\0", 1)[0]:
+        if (shown := record.split(b"\0", 1)[0]) and number not in UNTRANSLATED_TEXTS:
             yield GameText(f"text:{number}", f"{number}", decode_text(shown, table.encoding))
 
 

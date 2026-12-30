@@ -353,7 +353,7 @@ TEST_F(CatalogTest, TheGamesCatalogsAreReadWhole)
         const Catalog catalog =
             Read(std::string(std::istreambuf_iterator<char>(file), std::istreambuf_iterator<char>()));
 
-        EXPECT_EQ(catalog.Size(), 1883U) << language;
+        EXPECT_EQ(catalog.Size(), 1882U) << language;
         EXPECT_TRUE(m_sink.lines.empty()) << language << ": " << m_sink.lines.front();
     }
 }

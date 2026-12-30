@@ -4039,12 +4039,6 @@ msgctxt "text:799"
 msgid "[error1010]: El juego o GameGuard ha sido alterado. "
 msgstr "[error1010]: El juego o GameGuard fue alterado. "
 
-#: Text.bmd:800
-#, c-format
-msgctxt "text:800"
-msgid "[error1011-% d]: si el mismo error continúa, envíe un correo electrónico a correo-del-servidor@ejempl con el número de error y los archivos erl en la carpeta de GameGuard adjunta. "
-msgstr "[error1011-%d]: Si el error se repite, mandá un correo a correo-del-servidor@ejempl con el número de error y los archivos erl de la carpeta GameGuard. "
-
 #: Text.bmd:801
 msgctxt "text:801"
 msgid "Reserve : GameGuard"
