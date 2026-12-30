@@ -45,7 +45,7 @@ inline constexpr int DescriptionWidth = 512;
 // button k is slot 4 + k; in MuRet, which shows every slot (Q-C62), it is that of the group's slot: 1717 + slot − 4.
 inline constexpr std::size_t FirstDescriptionText = 1717;
 inline constexpr std::size_t DescriptionLines = 2;
-inline constexpr std::size_t DescriptionLineBytes = 83;
+inline constexpr std::size_t DescriptionLineLetters = 83;
 // With group 20 chosen, texts 565, 566 and 567 (0x6463b0).
 inline constexpr std::size_t FirstGroupTwentyText = 565;
 inline constexpr std::size_t GroupTwentyTextCount = 3;

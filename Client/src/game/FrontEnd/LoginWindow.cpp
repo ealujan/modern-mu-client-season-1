@@ -73,7 +73,7 @@ constexpr Render::Text::TextStyle LabelStyle{Render::Text::FontKind::OtherFace12
 Ui::OldEdit CredentialEdit(bool password)
 {
     Ui::OldEdit edit;
-    edit.text = Ui::TextField(FrontEnd::MaxCredentialBytes, password, Ui::TextField::Charset::Windows1252Xp);
+    edit.text = Ui::TextField(FrontEnd::MaxCredentialBytes, password, Ui::TextField::Charset::Server);
     edit.base.width = EditWidth;
     edit.base.height = EditHeight;
     edit.textColor = EditTextColor;

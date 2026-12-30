@@ -75,7 +75,7 @@ inline constexpr std::int32_t NewestInTheHistory = 10000;
     Ui::OldEdit edit;
     edit.base.id = DialogFieldId;
     edit.base.state = Ui::HiddenWindow;
-    edit.text = Ui::TextField{DialogFieldLimit, false, Ui::TextField::Charset::Windows1252Xp};
+    edit.text = Ui::TextField{DialogFieldLimit, false, Ui::TextField::Charset::Server};
     return edit;
 }
 
@@ -86,7 +86,7 @@ inline constexpr std::int32_t NewestInTheHistory = 10000;
     Ui::OldEdit edit;
     edit.base.id = NumberFieldId;
     edit.base.state = Ui::HiddenWindow;
-    edit.text = Ui::TextField{NumberFieldLimit, true, Ui::TextField::Charset::Windows1252Xp};
+    edit.text = Ui::TextField{NumberFieldLimit, true, Ui::TextField::Charset::Server};
     return edit;
 }
 
@@ -125,8 +125,7 @@ inline constexpr Ui::Rect ChatWhisperBox{376, 422, 50, 14};
 {
     Ui::OldEdit edit;
     edit.base.id = whisper ? ChatWhisperEditId : ChatMessageEditId;
-    edit.text =
-        Ui::TextField{whisper ? ChatWhisperLimit : ChatMessageLimit, false, Ui::TextField::Charset::Windows1252Xp};
+    edit.text = Ui::TextField{whisper ? ChatWhisperLimit : ChatMessageLimit, false, Ui::TextField::Charset::Server};
     const Ui::Rect box = whisper ? ChatWhisperBox : ChatMessageBox;
     edit.base.x = box.x;
     edit.base.y = box.y;

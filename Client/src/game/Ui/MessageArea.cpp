@@ -77,7 +77,7 @@ void SetRow(MessageAreaState& area, std::int32_t index, std::string_view name, s
 {
     MessageAreaRow& row = area.rows[static_cast<std::size_t>(index)];
     row.name = std::string(CString(name).substr(0, MessageNameBytes));
-    row.text = Bounded(text, MessageAreaTextBytes);
+    row.text = Bounded(text, MessageAreaTextLetters);
     row.type = type;
 }
 
@@ -295,7 +295,7 @@ void AddNotice(MessageAreaState& area, const Render::Text::ITextMeasure& measure
     if (ReachesTheSplitWidth(measure, dcFont, extent))
     {
         HalvedText halves = SplitInHalf(text);
-        area.notices[static_cast<std::size_t>(area.noticeCount)].text = Bounded(halves.head, NoticeTextBytes);
+        area.notices[static_cast<std::size_t>(area.noticeCount)].text = Bounded(halves.head, NoticeTextLetters);
         index = area.noticeCount + 1;
         if (index > LastNotice)
         {
@@ -307,7 +307,7 @@ void AddNotice(MessageAreaState& area, const Render::Text::ITextMeasure& measure
     }
     area.noticeCount = index + 1;
     area.noticeClock = NoticeClockSteps;
-    area.notices[static_cast<std::size_t>(index)].text = Bounded(last, NoticeTextBytes);
+    area.notices[static_cast<std::size_t>(index)].text = Bounded(last, NoticeTextLetters);
 }
 
 void StepTheNoticeClock(MessageAreaState& area, const Render::Text::ITextMeasure& measure,

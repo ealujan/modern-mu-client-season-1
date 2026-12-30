@@ -119,7 +119,7 @@ public:
         constexpr std::int32_t MostLetters = 100;
         edit.base.width = FieldWidth;
         edit.base.height = FieldHeight;
-        edit.text = Ui::TextField(MostLetters, false, Ui::TextField::Charset::Windows1252Xp);
+        edit.text = Ui::TextField(MostLetters, false, Ui::TextField::Charset::Server);
         edit.text.SetEncoded(bytes);
     }
 
@@ -615,7 +615,7 @@ Ui::OldEdit BodyWith(std::string_view bytes, Core::PixelSize screen, const Rende
     edit.base.y = 113;
     edit.base.width = 0xee;
     edit.base.height = 0x87;
-    edit.text = Ui::TextField(MostLetters, false, Ui::TextField::Charset::Windows1252Xp);
+    edit.text = Ui::TextField(MostLetters, false, Ui::TextField::Charset::Server);
     edit.text.SetEncoded(bytes);
     // On the area of the Hud's canvas, as the game makes it.
     Ui::MakeTheEditMultiline(edit, letters, Render::Text::FontKind::Normal, Tests::HudOf(screen).area);

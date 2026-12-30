@@ -99,7 +99,7 @@ constexpr std::uint8_t ComboQuestDone = 1;
 constexpr std::uint16_t NoModel = 0xffff;
 constexpr std::uint8_t ForceWaveOption = 0x42;
 // [EBP−0x148]
-constexpr std::size_t NameBufferBytes = 0x100;
+constexpr std::size_t NameBufferLetters = 0x100;
 
 // The texts, (address − 0x76bd1dc) / 300.
 constexpr std::size_t MagicDamageText = 170;                    // 0x76c9914
@@ -295,7 +295,7 @@ Core::Expected<void, std::string> WriteTheName(SkillFrame& frame)
             name = lines.Text(ForceWaveText);
             if (auto checked = Checked(lines); !checked.HasValue())
                 return checked;
-            if (Ui::PassesTheBuffer(frame.context.texts, Core::LettersIn(name), NameBufferBytes))
+            if (Ui::PassesTheBuffer(frame.context.texts, Core::LettersIn(name), NameBufferLetters))
                 return Core::Unexpected(std::format("0x5b934f: el texto {} ({} bytes) no entra en los 256 del buffer "
                                                     "del nombre (wsprintfA sigue por la pila)",
                                                     ForceWaveText, Core::LettersIn(name)));

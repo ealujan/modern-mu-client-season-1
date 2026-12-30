@@ -50,7 +50,7 @@ protected:
         edit.base.y = FieldY;
         edit.base.width = FieldWidth;
         edit.base.height = FieldHeight;
-        edit.text = TextField(40, masked, TextField::Charset::Windows1252Xp);
+        edit.text = TextField(40, masked, TextField::Charset::Server);
         edit.text.SetEncoded(bytes);
         return edit;
     }

@@ -434,7 +434,7 @@ TEST_F(DialogViewsTest, ARowThatSpillsReadsOnAsToday)
     scene.Open(*state);
     const Client::Ui::DialogView view = ViewOf(scene);
     ASSERT_FALSE(view.rows.empty());
-    EXPECT_GT(view.rows[0].text.size(), Client::Ui::DialogRowBytes);
+    EXPECT_GT(view.rows[0].text.size(), Client::Ui::DialogRowLetters);
     EXPECT_EQ(view.rows[0].text, Client::Tests::OfRecordedBytes(Client::Ui::DialogRow(scene.world.DialogBox(), 0)));
 }
 
@@ -1822,7 +1822,7 @@ void SetRows(Client::Ui::DialogBoxState& box, std::initializer_list<std::string_
     box.rows.Clear();
     std::size_t row = 0;
     for (const std::string_view text : rows)
-        box.rows.Put(row++ * Client::Ui::DialogRowBytes, text);
+        box.rows.Put(row++ * Client::Ui::DialogRowLetters, text);
     box.lineCount = static_cast<std::int32_t>(rows.size());
 }
 
@@ -2619,7 +2619,7 @@ TEST(GameDialogViewTest, TheJewelResultCutsALongText)
 // A line of 0x7d36a98, as 0x633300 copies it (strcpy).
 void PutRow(Client::Ui::DialogBoxState& box, std::size_t row, std::string_view text)
 {
-    box.rows.Put(row * Client::Ui::DialogRowBytes, text);
+    box.rows.Put(row * Client::Ui::DialogRowLetters, text);
 }
 
 // 0x94 with notice 3 (0x630cbd and 0x632637): the frame from y = 100 with 3 rows, the buttons of 0x7d368b8 at

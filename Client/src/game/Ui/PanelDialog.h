@@ -59,7 +59,7 @@ inline constexpr std::uint32_t PanelAnswerEscapeConfirm = 0x50;
 
 // 0x6600d0
 inline constexpr std::size_t PanelDialogMaxLines = 10;
-inline constexpr std::size_t PanelDialogLineBytes = 0x100;
+inline constexpr std::size_t PanelDialogLineLetters = 0x100;
 // +0xe40, +0xec8, +0xf50 and +0xfd8: OK or Yes (228), No (229), Confirm (1037) and Cancel (1038).
 inline constexpr std::size_t PanelDialogButtonCount = 4;
 inline constexpr std::size_t PanelOkButton = 0;

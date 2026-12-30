@@ -127,7 +127,7 @@ constexpr std::int32_t NameGap = 5;
 constexpr std::int32_t ChatWrapLines = 10;
 constexpr std::int32_t LetterWrapLines = 0x50;
 // 0x464ae0: strncpy 0x3e9 of each line of a letter.
-constexpr std::size_t LetterLineBytes = 0x3e9;
+constexpr std::size_t LetterLineLetters = 0x3e9;
 // 0x461600: up to 3 names and then "...".
 constexpr std::int32_t TitleNames = 3;
 constexpr std::string_view TitleSeparator = ", ";
@@ -402,7 +402,7 @@ Core::Expected<void, std::string> WrapAChatLine(Ui::OldChatPart& chat, const Ui:
     Ui::ChatLine piece = line;
     if (!pieces.lines[0].empty())
     {
-        piece.text = Bounded(pieces.lines[0], Ui::ChatTextBytes);
+        piece.text = Bounded(pieces.lines[0], Ui::ChatTextLetters);
         rows.push_front(piece);
     }
     piece.name.clear();
@@ -411,7 +411,7 @@ Core::Expected<void, std::string> WrapAChatLine(Ui::OldChatPart& chat, const Ui:
         const std::string& text = pieces.lines[static_cast<std::size_t>(at)];
         if (text.empty())
             continue;
-        piece.text = Bounded(text, Ui::ChatTextBytes);
+        piece.text = Bounded(text, Ui::ChatTextLetters);
         rows.push_front(piece);
     }
     return {};
@@ -427,7 +427,7 @@ Core::Expected<void, std::string> WrapALetterLine(Ui::OldLetterPart& letter, con
     std::deque<std::string>& rows = letter.wrappedRows;
     if (Core::LettersIn(line) < ShortLine)
     {
-        rows.push_front(Bounded(line, Ui::ChatTextBytes));
+        rows.push_front(Bounded(line, Ui::ChatTextLetters));
         return {};
     }
     if (measure == nullptr)
@@ -442,7 +442,7 @@ Core::Expected<void, std::string> WrapALetterLine(Ui::OldLetterPart& letter, con
     {
         const std::string& text = pieces.lines[static_cast<std::size_t>(at)];
         if (!text.empty())
-            rows.push_front(Bounded(text, Ui::ChatTextBytes));
+            rows.push_front(Bounded(text, Ui::ChatTextLetters));
     }
     return {};
 }
@@ -591,7 +591,7 @@ Ui::OldEdit MakeTheEdit(Ui::OldWindowManager& manager, std::size_t limit)
 {
     Ui::OldEdit edit;
     edit.base = Ui::Steps::MakeTheBase(manager);
-    edit.text = Ui::TextField(limit, false, Ui::TextField::Charset::Windows1252Xp);
+    edit.text = Ui::TextField(limit, false, Ui::TextField::Charset::Server);
     edit.text.SetEncoding(manager.fieldEncoding);
     edit.backgroundColor = Render::PackedColor{};
     return edit;
@@ -1937,7 +1937,8 @@ Core::Expected<void, std::string> AddAChatLine(Ui::OldWindowManager& manager, Ui
     }
     // 0x45f6f0: the name (strncpy 0xb) and the text (strncpy 0x100) to the first deque if either is not empty, and the
     // vtable + 0x90.
-    Ui::ChatLine line{.name = std::move(name), .text = Bounded(text, Ui::ChatTextBytes), .kind = kind, .extra = extra};
+    Ui::ChatLine line{
+        .name = std::move(name), .text = Bounded(text, Ui::ChatTextLetters), .kind = kind, .extra = extra};
     if (line.name.empty() && line.text.empty())
         return {};
     chat.chat.lineRows.push_back(std::move(line));
@@ -2103,7 +2104,7 @@ Core::Expected<void, std::string> SetTheLetter(Ui::OldWindowManager& manager, Ui
         const std::size_t end = std::min(body.find('\n', from), body.size());
         if (end > from)
         {
-            letter.lineRows.push_back(Bounded(body.substr(from, end - from), LetterLineBytes));
+            letter.lineRows.push_back(Bounded(body.substr(from, end - from), LetterLineLetters));
             Ui::SelectInTheList(letter.lines, letter.lineRows.size(), 0);
             if (auto rewrapped = RewrapTheLines(manager, letter, measure); !rewrapped.HasValue())
                 return rewrapped;

@@ -136,7 +136,7 @@ constexpr std::size_t BlessText = Tables::Texts::JewelOfBlessText;
 constexpr std::size_t SoulText = Tables::Texts::JewelOfSoulText;
 // The generic one: 620 in front with some excellent option; [EBP−0x6c] is 64 bytes.
 constexpr std::size_t ExcellentText = Tables::Texts::ExcellentText;
-constexpr std::size_t NameBufferBytes = 0x40;
+constexpr std::size_t NameBufferLetters = 0x40;
 using Kernel::ExcellentBits;
 
 void WriteTheCase(TooltipWriter& lines, const NameCase& name, std::string_view record)
@@ -276,7 +276,7 @@ Core::Expected<void, std::string> WriteTheGenericName(Frame& frame, std::string_
     if (!set.HasValue())
         return Core::Unexpected(set.Error());
     const std::string name = set.Value().value_or(std::string{}) + std::string(record);
-    if (Core::LettersIn(name) + 1 > NameBufferBytes)
+    if (Core::LettersIn(name) + 1 > NameBufferLetters)
         return Core::Unexpected(std::format("0x5b4499: el nombre \"{}\" pasa de los 64 bytes de [EBP-0x6c] y pisa la "
                                             "pila",
                                             name));

@@ -80,7 +80,7 @@ constexpr std::size_t BloodCastleStory = 832;
 constexpr std::size_t RowBuffer = 0x40;
 // 0x5f64d2: 832 in at most 7 lines of under 26 bytes.
 constexpr std::size_t StoryLines = 7;
-constexpr std::size_t StoryLineBytes = 0x1a;
+constexpr std::size_t StoryLineLetters = 0x1a;
 
 constexpr Render::Text::TextColors DevilSquareColors{.text = Render::PackedColor{0xc41432ffu},
                                                      .background = Render::PackedColor{0x101000u}};
@@ -628,7 +628,7 @@ Result FillTheBloodCastle(Ui::GameHudContext& context, const EventsState& events
     auto story = TextOf(context, BloodCastleStory, "0x5f64e2");
     if (!story.HasValue())
         return Core::Unexpected(std::move(story).Error());
-    for (const std::string& line : Ui::SplitIntoLines(story.Value(), StoryLines, StoryLineBytes))
+    for (const std::string& line : Ui::SplitIntoLines(story.Value(), StoryLines, StoryLineLetters))
         AddTheStory(context, view, line);
     return {};
 }

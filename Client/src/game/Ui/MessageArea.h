@@ -48,10 +48,10 @@ inline constexpr std::size_t MessageAreaRows = 120;
 // texts. The original copies with strcpy, unbounded: a name over 10 bytes runs into the text and a text over 0x100
 // into the type, which are written after. MuRet cuts (Q-C462).
 inline constexpr std::size_t MessageNameBytes = 10;
-inline constexpr std::size_t MessageAreaTextBytes = 0x100;
+inline constexpr std::size_t MessageAreaTextLetters = 0x100;
 // 0x77985c0: 6 notices of 0x108 bytes, the text at +0 (0x104) and the color in byte +0x104.
 inline constexpr std::size_t NoticeRows = 6;
-inline constexpr std::size_t NoticeTextBytes = 0x103;
+inline constexpr std::size_t NoticeTextLetters = 0x103;
 // 0x4b8841 (after sending) is the only one that writes it, with the same 0x72 as the .data.
 inline constexpr std::int32_t FirstShownRow = 0x72;
 // 0x555190 leaves 150 in 0x6c8eb8 and 0x554610 leaves 300 in 0x6c8eb0; the .data holds 200 and 300.

@@ -96,7 +96,7 @@ OldEdit FieldOf(std::string_view bytes, bool masked = false)
     edit.base.height = FieldHeight;
     edit.textColor = TextColor;
     edit.backgroundColor = BackgroundColor;
-    edit.text = TextField(60, masked, TextField::Charset::Windows1252Xp);
+    edit.text = TextField(60, masked, TextField::Charset::Server);
     edit.text.SetEncoded(bytes);
     return edit;
 }

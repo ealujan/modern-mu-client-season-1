@@ -80,7 +80,7 @@ OldEdit TheBody(PixelSize screen, std::size_t limit = 1000)
     edit.base.y = 100;
     edit.base.width = 0xee;
     edit.base.height = 0x87;
-    edit.text = Client::Ui::TextField(limit, false, Client::Ui::TextField::Charset::Windows1252Xp);
+    edit.text = Client::Ui::TextField(limit, false, Client::Ui::TextField::Charset::Server);
     const DrawerMeasure measure;
     Client::Ui::MakeTheEditMultiline(edit, measure, FontKind::Normal, screen);
     return edit;
@@ -195,7 +195,7 @@ TEST(OldEditLinesTest, TheScrollStaysBetweenTheFirstAndTheLastPage)
 OldEdit TheOneLineEdit(std::string_view text)
 {
     OldEdit edit;
-    edit.text = Client::Ui::TextField(0x32, false, Client::Ui::TextField::Charset::Windows1252Xp);
+    edit.text = Client::Ui::TextField(0x32, false, Client::Ui::TextField::Charset::Server);
     edit.text.SetText(text);
     return edit;
 }

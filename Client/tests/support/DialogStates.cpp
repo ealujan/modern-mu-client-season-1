@@ -83,7 +83,7 @@ void SetRows(Ui::DialogBoxState& box, std::initializer_list<std::string_view> ro
     box.rows.Clear();
     std::size_t row = 0;
     for (const std::string_view text : rows)
-        box.rows.Put(row++ * Ui::DialogRowBytes, text);
+        box.rows.Put(row++ * Ui::DialogRowLetters, text);
     box.lineCount = static_cast<std::int32_t>(rows.size());
 }
 

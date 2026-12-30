@@ -155,13 +155,13 @@ TEST(MessageAreaSplitTest, ARowHoldsItsLettersInEitherEncoding)
     MessageAreaState area;
     FontKind dcFont = FontKind::Normal;
     std::string accents;
-    for (std::size_t letter = 0; letter < Client::Ui::NoticeTextBytes; ++letter)
+    for (std::size_t letter = 0; letter < Client::Ui::NoticeTextLetters; ++letter)
         accents += "é";
 
     Client::Ui::AddToTheMessageArea(area, measure, FontKind::Normal, "", accents, Client::Ui::SystemMessage);
     Client::Ui::AddNotice(area, measure, dcFont, accents, 0);
 
-    EXPECT_EQ(area.rows[0].text.size(), 2 * Client::Ui::MessageAreaTextBytes);
+    EXPECT_EQ(area.rows[0].text.size(), 2 * Client::Ui::MessageAreaTextLetters);
     EXPECT_EQ(area.notices[0].text, accents);
 }
 } // namespace

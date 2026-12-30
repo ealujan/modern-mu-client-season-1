@@ -458,7 +458,7 @@ void ServerListWindow::ReadTheChosenGroup()
     m_description.clear();
     if (const auto description = Ui::TextAt(m_texts, DescriptionText(group.slot)))
     {
-        m_description = Ui::SplitIntoLines(*description, DescriptionLines, DescriptionLineBytes);
+        m_description = Ui::SplitIntoLines(*description, DescriptionLines, DescriptionLineLetters);
     }
     const std::optional<std::string_view> name = Ui::TextAt(m_texts, GroupNameText(group.group));
     if (!name)

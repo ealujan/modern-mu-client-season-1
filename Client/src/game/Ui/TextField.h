@@ -26,7 +26,7 @@ public:
     {
         Ascii,
         Latin1,
-        Windows1252Xp,
+        Server,
     };
 
     TextField(std::size_t maxBytes, bool masked, Charset charset = Charset::Ascii);

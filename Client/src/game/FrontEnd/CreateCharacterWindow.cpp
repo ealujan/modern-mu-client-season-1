@@ -100,7 +100,7 @@ constexpr std::array<std::array<std::string_view, 4>, CreatableClassCount> Attri
 // (x + 10, y + 355 + 12 + 19 j), in white.
 constexpr std::size_t FirstDescriptionText = 1705;
 constexpr std::size_t DescriptionLines = 2;
-constexpr std::size_t DescriptionBytes = 75;
+constexpr std::size_t DescriptionLetters = 75;
 Ui::Rect Area(int x, int y, int width, int height)
 {
     return Ui::Rect{.x = x, .y = y, .width = width, .height = height};
@@ -145,7 +145,7 @@ CreateCharacterWindow::CreateCharacterWindow(Ui::TextureSizes sizes, const Table
                 Ui::Button(CreateClassSlot, ClassWidth, ClassHeight, CheckedFrame, DisabledFrame),
                 Ui::Button(CreateClassSlot, ClassWidth, ClassHeight, CheckedFrame, DisabledFrame)},
       m_ok(CreateOkSlot, ButtonWidth, ButtonHeight), m_cancel(CreateCancelSlot, ButtonWidth, ButtonHeight),
-      m_name(NameBytes, false, Ui::TextField::Charset::Windows1252Xp)
+      m_name(NameBytes, false, Ui::TextField::Charset::Server)
 {
     for (std::size_t i = 0; i < CreatableClassCount; ++i)
     {
@@ -367,7 +367,7 @@ std::vector<std::string> CreateCharacterWindow::DescriptionOfTheClass() const
     {
         return {};
     }
-    return Ui::SplitIntoLines(*description, DescriptionLines, DescriptionBytes);
+    return Ui::SplitIntoLines(*description, DescriptionLines, DescriptionLetters);
 }
 
 CreateView CreateCharacterWindow::View(const Render::Text::ITextMeasure& measure, Core::PixelSize screen) const
