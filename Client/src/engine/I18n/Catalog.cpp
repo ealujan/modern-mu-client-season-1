@@ -98,8 +98,8 @@ std::size_t SkipAny(std::string_view text, std::size_t at, std::string_view any)
 // What printf takes from its arguments for the conversion that starts `text` with '%': the '*'s, the length and the
 // letter, without flags, widths and precisions, which a translation may change. The space flag is read before `d` and
 // `s` alone, as the original's texts have it: "10% off" is not a conversion. "%%" is itself, and any other '%' is "%?".
-// `length` gets the characters read.
-std::string Conversion(std::string_view text, std::size_t& length)
+// Without `spaced`, the two with a space are loose too. `length` gets the characters read.
+std::string Conversion(std::string_view text, bool spaced, std::size_t& length)
 {
     constexpr std::string_view Digits = "0123456789";
     length = 1;
@@ -108,7 +108,7 @@ std::string Conversion(std::string_view text, std::size_t& length)
         length = 2;
         return "%%";
     }
-    if (text.starts_with("% d") || text.starts_with("% s"))
+    if (spaced && (text.starts_with("% d") || text.starts_with("% s")))
     {
         length = 3;
         return {'%', text[2]};
@@ -155,7 +155,7 @@ struct Placeholders
     bool operator==(const Placeholders&) const = default;
 };
 
-Placeholders PlaceholdersOf(std::string_view text)
+Placeholders PlaceholdersOf(std::string_view text, bool spaced = true)
 {
     Placeholders found;
     std::size_t at = 0;
@@ -164,7 +164,7 @@ Placeholders PlaceholdersOf(std::string_view text)
         std::size_t length = 1;
         if (text[at] == '%')
         {
-            found.printed.push_back(Conversion(text.substr(at), length));
+            found.printed.push_back(Conversion(text.substr(at), spaced, length));
         }
         else if (text[at] == '{' && at + 1 < text.size() && text[at + 1] == '{')
         {
@@ -181,13 +181,13 @@ Placeholders PlaceholdersOf(std::string_view text)
 }
 
 // mutools' check-po has the same rule (tests/data/i18n/marks.tsv). A text without conversions is not given to sprintf,
-// so its loose percents, and its translation's, take no argument and may move or go.
+// so its loose percents, and its translation's ("% de" among them), take no argument and may move or go.
 bool Keeps(std::string_view source, std::string_view translation)
 {
     Placeholders asked = PlaceholdersOf(source);
-    Placeholders found = PlaceholdersOf(translation);
     const bool converts = std::ranges::any_of(asked.printed, [](const std::string& mark)
                                               { return mark != LoosePercent && mark != "%%"; });
+    Placeholders found = PlaceholdersOf(translation, converts);
     if (!converts)
     {
         std::erase(asked.printed, LoosePercent);

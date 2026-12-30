@@ -12,22 +12,24 @@ _PERCENT = re.compile(rf"{PRINTF_PATTERN.pattern}|%")
 LOOSE_PERCENT = "%?"
 
 
-def _mark(match: re.Match[str]) -> str:
-    if match[0] == "%":
+def _mark(match: re.Match[str], spaced: bool) -> str:
+    if match[0] == "%" or (not spaced and match[0] in ("% d", "% s")):
         return LOOSE_PERCENT
     if match[3] is None:
         return match[0].replace(" ", "")
     return "%" + "*" * [match[1], match[2]].count("*") + match[3]
 
 
-def printf_marks(text: str) -> tuple[str, ...]:
-    return tuple(_mark(match) for match in _PERCENT.finditer(text))
+def printf_marks(text: str, spaced: bool = True) -> tuple[str, ...]:
+    """Without `spaced`, "% d" and "% s" are loose percents."""
+    return tuple(_mark(match, spaced) for match in _PERCENT.finditer(text))
 
 
 def printf_marks_match(source: str, translated: str) -> bool:
     """The client's rule: a text without conversions is not given to sprintf, so loose percents do not count."""
-    marks, given = printf_marks(source), printf_marks(translated)
-    if not printf_specifiers(source):
+    converts = bool(printf_specifiers(source))
+    marks, given = printf_marks(source), printf_marks(translated, spaced=converts)
+    if not converts:
         marks = tuple(mark for mark in marks if mark != LOOSE_PERCENT)
         given = tuple(mark for mark in given if mark != LOOSE_PERCENT)
     return marks == given
