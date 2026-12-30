@@ -569,10 +569,11 @@ TEST(UiItemDrawingTest, TheUiItemGoesWithoutItsSkinAndHairMeshes)
     }
 }
 
-// Without the model that draws or without the skeleton of the one that poses, it cuts (the original would draw
-// nothing).
-TEST(UiItemDrawingTest, AMissingModelStopsWithItsAddress)
+// Item.bmd has rows without a model in the game's files, such as 12/26: a server that gives that item leaves an empty
+// cell with its help, as in the original, and the rand() of 0x607b60 is drawn anyway.
+TEST(UiItemDrawingTest, AnItemWithoutItsModelDrawsNothing)
 {
+    UiDrawing whole;
     UiDrawing drawing;
     drawing.models.missing.insert(0x20a);
     Client::Items::UiItemResources resources = drawing.Resources({640, 480});
@@ -582,7 +583,10 @@ TEST(UiItemDrawingTest, AMissingModelStopsWithItsAddress)
 
     const auto drawn = Client::Items::DrawUiItemModel(resources, drawing.random, placed.Value(), 0, 0);
 
-    ASSERT_FALSE(drawn.HasValue());
-    EXPECT_NE(drawn.Error().find("0x5e13d9"), std::string::npos) << drawn.Error();
+    ASSERT_TRUE(drawn.HasValue()) << drawn.Error();
     EXPECT_TRUE(drawing.events.empty());
+    EXPECT_FALSE(resources.open);
+    Client::Items::UiItemResources complete = whole.Resources({640, 480});
+    ASSERT_TRUE(Client::Items::DrawUiItemModel(complete, whole.random, placed.Value(), 0, 0).HasValue());
+    EXPECT_EQ(drawing.random.State(), whole.random.State());
 }
