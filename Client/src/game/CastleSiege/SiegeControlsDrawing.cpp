@@ -1,7 +1,6 @@
 #include "CastleSiege/SiegeBattleUi.h"
 #include "CastleSiege/SiegeBoxes.h"
 #include "CastleSiege/SiegeView.h"
-#include "Core/Windows1252.h"
 
 #include "Ui/FramePaint.h"
 #include "Core/Expected.h"
@@ -54,7 +53,7 @@ Core::Expected<void, std::string> Centered(Ui::GameHudContext& context, std::siz
     if (!text.HasValue())
         return Core::Unexpected(std::move(text).Error());
     Ui::WindowDrawing::KeepTheMeasure(context, text.Value(), 0);
-    view = Core::DecodeWindows1252(text.Value());
+    view = text.Value();
     return {};
 }
 Core::Expected<void, std::string> Title(Ui::GameHudContext& context, std::size_t index, std::string& view)
@@ -66,7 +65,7 @@ Core::Expected<void, std::string> Title(Ui::GameHudContext& context, std::size_t
     context.hud.textColors.text = LightGray;
     context.hud.textColors.background = Render::PackedColor{};
     Ui::WindowDrawing::KeepTheTitleMeasure(context, text.Value());
-    view = Core::DecodeWindows1252(text.Value());
+    view = text.Value();
     return {};
 }
 bool Inside(const Ui::GameHudContext& context, const Ui::Rect& box, bool inclusive)
@@ -90,7 +89,7 @@ Core::Expected<void, std::string> CloseHelp(Ui::GameHudContext& context, const U
     auto text = Text(context, 1002);
     if (!text.HasValue())
         return Core::Unexpected(std::move(text).Error());
-    help = {.shown = true, .text = Core::DecodeWindows1252(text.Value())};
+    help = {.shown = true, .text = std::string(text.Value())};
     Ui::WindowDrawing::SelectFont(context, Render::Text::FontKind::Normal);
     context.hud.textColors.text = Render::PackedColor{0xffffffffu};
     context.hud.textColors.background = Render::PackedColor{};
@@ -254,7 +253,7 @@ Core::Expected<void, std::string> FillTheSkillHelp(Ui::GameHudContext& context, 
     auto text = Text(context, 1474);
     if (!text.HasValue())
         return Core::Unexpected(std::move(text).Error());
-    help = {.shown = true, .text = Core::DecodeWindows1252(text.Value())};
+    help = {.shown = true, .text = std::string(text.Value())};
     context.hud.textColors.text = Render::PackedColor{0xffffffffu};
     context.hud.textColors.background = Render::PackedColor{};
     context.hud.dcFont = Render::Text::FontKind::Normal;

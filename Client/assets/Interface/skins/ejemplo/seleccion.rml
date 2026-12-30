@@ -8,17 +8,17 @@
 <body data-model="selection">
 <div id="barra-seleccion" mu-zone="bar" data-style-left="left + 'dp'" data-style-top="top + 'dp'" data-style-width="width + 'dp'">
     <div class="boton barra-boton" mu-zone="create" data-attr-state="createState">
-        <div class="nombre"><p>{{createLabel == '' ? 'Crear' : createLabel}}</p></div>
+        <div class="nombre"><p>{{createLabel == '' ? tr('Create') : createLabel}}</p></div>
     </div>
     <div class="boton barra-boton segundo" mu-zone="menu" data-attr-state="menuState">
-        <div class="nombre"><p>{{menuLabel == '' ? 'Menú' : menuLabel}}</p></div>
+        <div class="nombre"><p>{{menuLabel == '' ? tr('Menu') : menuLabel}}</p></div>
     </div>
     <div class="boton barra-boton principal" mu-zone="connect" data-attr-state="connectState" data-style-left="(width - 276) + 'dp'">
         <div class="oro"></div>
-        <div class="nombre"><p>{{connectLabel == '' ? 'Conectar' : connectLabel}}</p></div>
+        <div class="nombre"><p>{{connectLabel == '' ? tr('Connect') : connectLabel}}</p></div>
     </div>
     <div class="boton barra-boton" mu-zone="delete" data-attr-state="deleteState" data-style-left="(width - 134) + 'dp'">
-        <div class="nombre"><p>{{deleteLabel == '' ? 'Borrar' : deleteLabel}}</p></div>
+        <div class="nombre"><p>{{deleteLabel == '' ? tr('Delete') : deleteLabel}}</p></div>
     </div>
     <div class="barra-texto" data-style-width="(width / 2 - 8) + 'dp'"><p>{{serverNotice}}</p></div>
     <div class="barra-texto derecha" data-style-left="(width / 2 - 0 + 8) + 'dp'" data-style-width="(width / 2 - 8) + 'dp'"><p>{{rightText}}</p></div>

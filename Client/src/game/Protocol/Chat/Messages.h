@@ -2,13 +2,13 @@
 
 #include "Core/Expected.h"
 #include "GameApi.h"
+#include "Network/WireText.h"
 #include "Network/Packet.h"
 #include "Network/ProtocolError.h"
 
 #include <array>
 #include <cstddef>
 #include <cstdint>
-#include <string>
 
 // The chat that arrives, as 0x4e2b10 hands it out (04, "El chat que llega"). The original reads its fields at fixed
 // offsets without checking the packet's size; the texts keep the raw bytes it copies, but only those that arrived
@@ -26,7 +26,7 @@ inline constexpr std::size_t SpokenTextOffset = 0xd;
 struct SpokenText
 {
     std::array<std::byte, SpeakerNameSize> name{};
-    std::string text;
+    Network::WireText text;
 };
 
 struct Chat : SpokenText
@@ -42,7 +42,7 @@ struct Whisper : SpokenText
 struct KeyChat
 {
     std::uint16_t key = 0;
-    std::string text;
+    Network::WireText text;
 };
 
 // 0C (0x4e366f): pkt[3]. Only 0 does something.
@@ -60,7 +60,7 @@ struct Notice
     std::uint16_t word6 = 0;
     std::uint32_t color = 0;
     std::uint8_t speed = 0;
-    std::string text;
+    Network::WireText text;
 };
 
 [[nodiscard]] GAME_API Core::Expected<Chat, Network::ProtocolError> ReadChat(const Network::Packet& packet);

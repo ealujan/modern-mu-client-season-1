@@ -1,5 +1,6 @@
 #include "Protocol/Chat/ChatSend.h"
 
+#include "Network/WireText.h"
 #include "Network/Packet.h"
 #include "Network/PacketWriter.h"
 #include "Protocol/Outgoing.h"
@@ -31,13 +32,13 @@ std::size_t ChatTextBytes(std::string_view text)
     return std::min(length + 1, ChatTextLimit);
 }
 
-Outgoing WriteChat(std::span<const std::byte, ChatNameSize> name, std::string_view text)
+Outgoing WriteChat(std::span<const std::byte, ChatNameSize> name, const Network::WireText& text)
 {
-    return WriteSaid(ChatOpcode, name, text);
+    return WriteSaid(ChatOpcode, name, text.Bytes());
 }
 
-Outgoing WriteWhisper(std::span<const std::byte, ChatNameSize> target, std::string_view text)
+Outgoing WriteWhisper(std::span<const std::byte, ChatNameSize> target, const Network::WireText& text)
 {
-    return WriteSaid(WhisperOpcode, target, text);
+    return WriteSaid(WhisperOpcode, target, text.Bytes());
 }
 } // namespace Client::Protocol::Chat

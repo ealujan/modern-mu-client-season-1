@@ -2,6 +2,7 @@
 
 #include "Ui/OldWindowBase.h"
 #include "Ui/OldEditInput.h"
+#include "Core/TextCodec.h"
 #include "Platform/IClipboard.h"
 #include "Render/PackedColor.h"
 
@@ -159,14 +160,33 @@ TEST(ChatInputTest, MessageAndWhisperStoreXpWindows1252Bytes)
     TypeInTheChat(input, "€漢😊é");
     const std::string expected("\x80???e\xb4", 6);
 
-    EXPECT_EQ(input.message.text.Value().size(), expected.size());
-    EXPECT_TRUE(input.message.text.Value() == expected);
+    EXPECT_EQ(input.message.text.Size(), expected.size());
+    EXPECT_TRUE(input.message.text.Encoded() == expected);
 
     input.focus = ChatFocus::Whisper;
     TypeInTheChat(input, "€漢😊é");
 
-    EXPECT_EQ(input.whisper.text.Value().size(), expected.size());
-    EXPECT_TRUE(input.whisper.text.Value() == expected);
+    EXPECT_EQ(input.whisper.text.Size(), expected.size());
+    EXPECT_TRUE(input.whisper.text.Encoded() == expected);
+}
+
+// The buffers, which the packets and the commands read, take the bytes; what comes back from them is the same text.
+TEST(ChatInputTest, TheBuffersAndTheHistoryKeepTheServersBytes)
+{
+    ChatInputState input = OpenInput();
+    Client::Ui::SetTheFieldsEncoding(input, Client::Core::TextEncoding::Windows1251);
+    TypeInTheChat(input, "Жук");
+
+    Client::Ui::ReadTheChatFields(input);
+    EXPECT_EQ(Client::Ui::CStringOf(input.messageBuffer), "\xc6\xf3\xea");
+
+    Client::Ui::RememberTheMessage(input, Client::Ui::CStringOf(input.messageBuffer));
+    Client::Ui::ClearTheChatFields(input);
+    TypeInTheChat(input, "я");
+    static_cast<void>(Client::Ui::RecallFromTheHistory(input, -1));
+    EXPECT_EQ(input.message.text.Value(), "Жук");
+    static_cast<void>(Client::Ui::RecallFromTheHistory(input, 1));
+    EXPECT_EQ(input.message.text.Value(), "я");
 }
 
 TEST(ChatInputTest, MessageAndWhisperLimitsCountEncodedBytesAndReplaceSelection)
@@ -174,26 +194,26 @@ TEST(ChatInputTest, MessageAndWhisperLimitsCountEncodedBytesAndReplaceSelection)
     ChatInputState input = OpenInput();
     input.message.text.SetText(std::string(ChatMessageLimit - 1, 'm'));
     TypeInTheChat(input, "€x");
-    ASSERT_EQ(input.message.text.Value().size(), ChatMessageLimit);
-    EXPECT_EQ(static_cast<unsigned char>(input.message.text.Value().back()), 0x80U);
+    ASSERT_EQ(input.message.text.Size(), ChatMessageLimit);
+    EXPECT_EQ(static_cast<unsigned char>(input.message.text.Encoded().back()), 0x80U);
 
     input.whisper.text.SetText(std::string(ChatWhisperLimit - 1, 'w'));
     input.focus = ChatFocus::Whisper;
     TypeInTheChat(input, "€x");
-    ASSERT_EQ(input.whisper.text.Value().size(), ChatWhisperLimit);
-    EXPECT_EQ(static_cast<unsigned char>(input.whisper.text.Value().back()), 0x80U);
+    ASSERT_EQ(input.whisper.text.Size(), ChatWhisperLimit);
+    EXPECT_EQ(static_cast<unsigned char>(input.whisper.text.Encoded().back()), 0x80U);
 
     input.message.text.SetText("antiguo");
     input.message.text.SelectAll();
     input.focus = ChatFocus::Message;
     TypeInTheChat(input, "€");
-    EXPECT_TRUE(input.message.text.Value() == std::string("\x80", 1));
+    EXPECT_TRUE(input.message.text.Encoded() == std::string("\x80", 1));
 
     input.whisper.text.SetText("anterior");
     input.whisper.text.SelectAll();
     input.focus = ChatFocus::Whisper;
     TypeInTheChat(input, "€");
-    EXPECT_TRUE(input.whisper.text.Value() == std::string("\x80", 1));
+    EXPECT_TRUE(input.whisper.text.Encoded() == std::string("\x80", 1));
 }
 
 // 0x4693e0 and 0x4694c0: the EDITs to the buffers, and a text of 0x100 bytes or more is not set.
@@ -449,7 +469,7 @@ TEST(ChatInputTest, ChatSelectionAndClipboardUseTheSharedWesternEditBehavior)
     EXPECT_EQ(edit.text.Value(), "uno ");
     clipboard.content = "€";
     ApplyKeyToTheEdit(edit, OldEditKey::Paste, false, true, &clipboard);
-    EXPECT_EQ(edit.text.Value(), std::string("uno \x80", 5));
+    EXPECT_EQ(edit.text.Encoded(), std::string("uno \x80", 5));
     ApplyKeyToTheEdit(edit, OldEditKey::Left, false, false);
     ApplyKeyToTheEdit(edit, OldEditKey::Delete, false, false);
     EXPECT_EQ(edit.text.Value(), "uno ");
@@ -462,9 +482,9 @@ TEST(ChatInputTest, TheWhisperPasteRespectsItsByteLimitAndSingleLineProfile)
     Clipboard clipboard;
     clipboard.content = "é123456789XYZ\rsegunda";
     ApplyKeyToTheEdit(*ChatEditWithFocus(input), OldEditKey::Paste, false, true, &clipboard);
-    EXPECT_EQ(input.whisper.text.Value(), std::string("\xe9"
-                                                      "123456789",
-                                                      10));
+    EXPECT_EQ(input.whisper.text.Encoded(), std::string("\xe9"
+                                                        "123456789",
+                                                        10));
     EXPECT_EQ(input.message.text.Size(), 0u);
 }
 
@@ -506,7 +526,7 @@ TEST(ChatInputTest, PreeditAndCommittedChatTextRemainSeparate)
     EXPECT_EQ(edit.text.Value(), "ab");
     EXPECT_EQ(edit.text.Cursor(), 2u);
     TypeInTheChat(input, "é");
-    EXPECT_EQ(edit.text.Value(), std::string("ab\xe9", 3));
+    EXPECT_EQ(edit.text.Encoded(), std::string("ab\xe9", 3));
     EXPECT_TRUE(edit.compositionText.empty());
     EXPECT_EQ(edit.compositionStart, 0);
     EXPECT_EQ(edit.compositionLength, 0);

@@ -2,8 +2,8 @@
 #include "PersonalShop/ShopSignsView.h"
 
 #include "Core/Expected.h"
-#include "Core/Windows1252.h"
 #include "Core/PixelSize.h"
+#include "Core/TextCodec.h"
 #include "Render/ScreenLayout.h"
 #include "Render/ReferenceScreen.h"
 #include "Render/Text/FontSet.h"
@@ -11,6 +11,7 @@
 #include "Kernel/ActorState.h"
 #include "Kernel/GameProjection.h"
 #include "Kernel/ShopTitles.h"
+#include "Kernel/ShownName.h"
 #include "Kernel/GameContext.h"
 #include "Kernel/WorldState.h"
 #include "Ui/PanelRegistry.h"
@@ -106,7 +107,7 @@ void FillTheRow(ShopSignDrawContext& context, const Row& row, int rows, Core::Pi
                                         .top = at.y,
                                         .width = row.width,
                                         .rows = rows,
-                                        .text = Core::DecodeWindows1252(row.text),
+                                        .text = std::string(row.text),
                                         .bold = row.font == FontKind::Bold,
                                         .kind = row.kind});
     context.dcFont = row.font;
@@ -130,7 +131,7 @@ ShopSignView FillTheSign(ShopSignDrawContext& context, const Kernel::ShopTitle& 
     FillTheRow(context,
                Row{.at = {.x = Add(at.x, layout.header), .y = at.y},
                    .width = Subtract(box, layout.header),
-                   .text = sign.name,
+                   .text = layout.name,
                    .font = FontKind::Bold,
                    .kind = Kernel::ShopSignKindOf(pk, Kernel::SignNameKind)},
                rows, screen, view);
@@ -151,16 +152,18 @@ ShopSignView FillTheSign(ShopSignDrawContext& context, const Kernel::ShopTitle& 
 }
 } // namespace
 
-ShopSignLayout MeasureTheShopSign(const Kernel::ShopTitle& sign, std::string_view header,
+ShopSignLayout MeasureTheShopSign(const Kernel::ShopTitle& sign, std::string_view header, Core::TextEncoding server,
                                   const Render::Text::ITextMeasure& measure, int fontStep)
 {
     ShopSignLayout layout;
     // 0x452760..0x452793: text 1104 in bold.
     layout.header = Width(measure, FontKind::Bold, header);
     // 0x4527a7: the two lines.
-    layout.lines = Kernel::SplitTheShopTitle(sign.title);
+    const Kernel::ShopTitleLines lines = Kernel::SplitTheShopTitle(sign.title, server);
+    layout.lines = {.first = Kernel::ShownName(lines.first, server), .second = Kernel::ShownName(lines.second, server)};
+    layout.name = Kernel::ShownName(sign.name, server);
     // 0x4531b6..0x453245: the name in bold and the two lines in the normal font.
-    const std::int32_t name = Add(layout.header, Width(measure, FontKind::Bold, sign.name));
+    const std::int32_t name = Add(layout.header, Width(measure, FontKind::Bold, layout.name));
     const std::int32_t first = Width(measure, FontKind::Normal, layout.lines.first);
     const std::int32_t second = Width(measure, FontKind::Normal, layout.lines.second);
     if (!layout.lines.second.empty())
@@ -280,7 +283,8 @@ Core::Expected<PlacedSigns, std::string> PlaceTheShopSigns(const ShopSignDrawCon
             return Core::Unexpected(std::string("0x452146: el cartel no tiene la proyección del pase del mundo"));
         if (screen.width <= 0 || screen.height <= 0)
             return Core::Unexpected(std::string("0x452146: la pantalla no tiene tamaño"));
-        ShopSignLayout layout = MeasureTheShopSign(sign, header, context.measure, rows);
+        ShopSignLayout layout =
+            MeasureTheShopSign(sign, header, context.world.Encodings().server, context.measure, rows);
         const auto box = PlaceTheShopSign(*context.projection, actors[index], layout.width, screen);
         if (!box.HasValue())
             return Core::Unexpected(box.Error());

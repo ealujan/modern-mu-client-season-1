@@ -6,6 +6,11 @@ histórica. Actualiza la parte de
 decodificación para dibujo de D-C12 y fija el encoder del perfil CP1252 observado en XP.
 No define una conversión universal para cualquier Windows o IME.
 
+**Cambiado por el [ADR 0040](0040-utf8-inside.md) (2026-12-30):** el texto que el cliente guarda es UTF-8 y el
+rasterizador dibuja por punto de código, así que ya no decodifica windows-1252, y los campos guardan UTF-8. Sigue en pie
+el perfil CP1252 de XP (la tabla de `80..9f` y los 441 best fit): es la codificación por defecto de los textos del
+servidor y de los archivos de datos (`Core/TextCodec.h`).
+
 ## Contexto
 
 MuRet pedía a FreeType el punto de código con el mismo número que cada byte, como Latin-1.

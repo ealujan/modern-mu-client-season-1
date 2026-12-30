@@ -2,6 +2,7 @@
 
 #include "Core/Expected.h"
 #include "EngineApi.h"
+#include "Render/Text/FallbackFaces.h"
 #include "Render/Text/FontSet.h"
 #include "Render/Text/IGlyphRasterizer.h"
 #include "Render/Text/TextBox.h"
@@ -19,8 +20,9 @@
 //
 // - Bold comes from `bold` if given; otherwise from the regular one widened one pixel (FT_Outline_EmboldenXY) with one
 //   more advance pixel per letter, like the bold GDI simulates when there is no bold face (*inferred*).
-// - Each byte is decoded as Windows-1252 before loading the glyph: Text.bmd is one byte per letter (Q-C67;
-//   12-codificacion.md). No kerning, like GetTextExtentPointA.
+// - A text is UTF-8 and each code point is a glyph, without kerning, like GetTextExtentPointA. One that the font lacks
+//   comes from the first of the fallback faces that has it, at the font's pixels per em and on its baseline: the cell
+//   and the other metrics stay the font's. One that no face has is the font's .notdef.
 // - Outlines only: the font's own bitmaps are not used (FT_LOAD_NO_BITMAP).
 //
 // FreeType is under the FTL (credited in the client README). Its headers do not leave here.
@@ -35,15 +37,17 @@ class ENGINE_API FreeTypeRasterizer final : public IGlyphRasterizer
 {
 public:
     // Error with the path if a file cannot be read or FreeType does not open it, or if a font gives no one-bit letters.
+    // A fallback that FreeType does not open is as one that lacks the letter.
     [[nodiscard]] static Core::Expected<std::unique_ptr<FreeTypeRasterizer>, std::string>
     Open(const std::filesystem::path& regular, const std::optional<std::filesystem::path>& bold,
-         const ScreenLayout& layout);
+         const ScreenLayout& layout, std::shared_ptr<const FallbackFaces> fallbacks = nullptr);
 
     // Every font at `pixelsPerEm` pixels per em, as a skin asks for its letters (Gui::MuText): the em, as CSS and the
     // mockups size letters, rather than CreateFontA's cell, which is then the font's ascent and descent at that scale.
     // The bold and the errors are Open's.
     [[nodiscard]] static Core::Expected<std::unique_ptr<FreeTypeRasterizer>, std::string>
-    OpenAtEm(const std::filesystem::path& regular, const std::optional<std::filesystem::path>& bold, int pixelsPerEm);
+    OpenAtEm(const std::filesystem::path& regular, const std::optional<std::filesystem::path>& bold, int pixelsPerEm,
+             std::shared_ptr<const FallbackFaces> fallbacks = nullptr);
 
     ~FreeTypeRasterizer() override;
     FreeTypeRasterizer(const FreeTypeRasterizer&) = delete;
@@ -69,7 +73,7 @@ private:
 
     [[nodiscard]] static Core::Expected<std::unique_ptr<FreeTypeRasterizer>, std::string>
     OpenSized(const std::filesystem::path& regular, const std::optional<std::filesystem::path>& bold,
-              const FontSizes& sizes);
+              const FontSizes& sizes, std::shared_ptr<const FallbackFaces> fallbacks);
 
     std::unique_ptr<State> m_state;
 };

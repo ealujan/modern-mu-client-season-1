@@ -3,6 +3,7 @@
 #include "Render/ScreenLayout.h"
 
 #include "Core/PathText.h"
+#include "Render/Text/FallbackFaces.h"
 #include "Render/Text/FontSet.h"
 #include "Render/Text/IGlyphRasterizer.h"
 #include "Render/Text/TextBox.h"
@@ -39,6 +40,8 @@ using Client::Render::PackedColor;
 namespace
 {
 using Client::Render::ScreenLayout;
+using Client::Render::Text::FallbackFace;
+using Client::Render::Text::FallbackFaces;
 using Client::Render::Text::FontHeightFor;
 using Client::Render::Text::FontKind;
 using Client::Render::Text::FreeTypeRasterizer;
@@ -280,19 +283,19 @@ TEST_F(FreeTypeRasterizerTest, WithABoldFileThereIsNoSyntheticBold)
     EXPECT_EQ(InkOf(*rasterizer, FontKind::Bold, "abc"), InkOf(*rasterizer, FontKind::Normal, "abc"));
 }
 
-// Byte E9 belongs to Latin-1 and CP1252; both represent it as e with an acute accent.
-TEST_F(FreeTypeRasterizerTest, ReadsWesternAccentedByte)
+TEST_F(FreeTypeRasterizerTest, AnAccentedLetterIsOneLetter)
 {
     const auto rasterizer = OpenFont(1024);
     ASSERT_NE(rasterizer, nullptr);
 
-    EXPECT_EQ(rasterizer->Measure(FontKind::Normal, "\xE9"), rasterizer->Measure(FontKind::Normal, "e"));
-    EXPECT_NE(InkOf(*rasterizer, FontKind::Normal, "\xE9"), InkOf(*rasterizer, FontKind::Normal, "e"));
-    EXPECT_GT(InkCount(InkOf(*rasterizer, FontKind::Normal, "\xE9")),
-              InkCount(InkOf(*rasterizer, FontKind::Normal, "e")));
+    EXPECT_EQ(rasterizer->Measure(FontKind::Normal, "é"), rasterizer->Measure(FontKind::Normal, "e"));
+    EXPECT_NE(InkOf(*rasterizer, FontKind::Normal, "é"), InkOf(*rasterizer, FontKind::Normal, "e"));
+    EXPECT_GT(InkCount(InkOf(*rasterizer, FontKind::Normal, "é")), InkCount(InkOf(*rasterizer, FontKind::Normal, "e")));
 }
 
 constexpr std::uint16_t EuroSign = 0x20ac;
+constexpr std::uint16_t ReplacementSign = 0xfffd;
+constexpr std::uint16_t CyrillicZhe = 0x416;
 
 // The minimal font of support/ written in `folder`, with `flatLetter` as its code point of a glyph without area.
 std::filesystem::path WriteTinyFont(const Client::Tests::TemporaryFolder& folder,
@@ -305,7 +308,7 @@ std::filesystem::path WriteTinyFont(const Client::Tests::TemporaryFolder& folder
     return font;
 }
 
-TEST(FreeTypeRasterizerOpenTest, DecodesEuroByteBeforeLoadingTheGlyph)
+TEST(FreeTypeRasterizerOpenTest, TheEuroSignIsReadAsUtf8)
 {
     const Client::Tests::TemporaryFolder folder("freetype");
     const auto opened =
@@ -313,14 +316,105 @@ TEST(FreeTypeRasterizerOpenTest, DecodesEuroByteBeforeLoadingTheGlyph)
 
     ASSERT_TRUE(opened.HasValue()) << opened.Error();
     const FreeTypeRasterizer& rasterizer = *opened.Value();
-    const std::string euroByte(1, static_cast<char>(0x80));
-    const std::string undefinedByte(1, static_cast<char>(0x81));
-    const std::vector<std::uint8_t> euroInk = InkOf(rasterizer, FontKind::Normal, euroByte);
-    const std::vector<std::uint8_t> underscoreInk = InkOf(rasterizer, FontKind::Normal, "_");
-    const std::vector<std::uint8_t> undefinedInk = InkOf(rasterizer, FontKind::Normal, undefinedByte);
     // Compares against glyphs of the same cmap: mono hinting can add pixels to thin outlines.
-    EXPECT_EQ(euroInk, underscoreInk);
-    EXPECT_NE(euroInk, undefinedInk);
+    EXPECT_EQ(InkOf(rasterizer, FontKind::Normal, "€"), InkOf(rasterizer, FontKind::Normal, "_"));
+    EXPECT_NE(InkOf(rasterizer, FontKind::Normal, "€"), InkOf(rasterizer, FontKind::Normal, "a"));
+}
+
+// The minimal font's letters are 600 wide of an em of 1,000, and its cell is the em: 11 pixels at 640.
+TEST(FreeTypeRasterizerOpenTest, ATextIsAsWideAsItsLettersNotItsBytes)
+{
+    const Client::Tests::TemporaryFolder folder("freetype");
+    const auto opened = FreeTypeRasterizer::Open(WriteTinyFont(folder), std::nullopt, ScreenLayout::For({640, 480}));
+
+    ASSERT_TRUE(opened.HasValue()) << opened.Error();
+    constexpr int Letter = 7;
+    EXPECT_EQ(opened.Value()->Measure(FontKind::Normal, "abcd").width, 4 * Letter);
+    EXPECT_EQ(opened.Value()->Measure(FontKind::Normal, "ñ").width, Letter);
+    EXPECT_EQ(opened.Value()->Measure(FontKind::Normal, "ж€😀").width, 3 * Letter);
+}
+
+// The first two bytes of a three-byte letter, cut by the text's end or by another letter, and a byte no letter starts
+// with: each is one U+FFFD.
+TEST(FreeTypeRasterizerOpenTest, ABrokenSequenceIsOneReplacementLetter)
+{
+    const Client::Tests::TemporaryFolder folder("freetype");
+    const auto opened =
+        FreeTypeRasterizer::Open(WriteTinyFont(folder, ReplacementSign), std::nullopt, ScreenLayout::For({640, 480}));
+
+    ASSERT_TRUE(opened.HasValue()) << opened.Error();
+    const FreeTypeRasterizer& rasterizer = *opened.Value();
+    for (const std::string_view broken : {"a\xe2\x82",
+                                          "a\xe2\x82"
+                                          "a",
+                                          "a\xff",
+                                          "a\xff"
+                                          "a"})
+    {
+        const std::string whole = broken.ends_with('a') ? "a_a" : "a_";
+        EXPECT_EQ(rasterizer.Measure(FontKind::Normal, broken), rasterizer.Measure(FontKind::Normal, whole));
+        EXPECT_EQ(InkOf(rasterizer, FontKind::Normal, broken), InkOf(rasterizer, FontKind::Normal, whole));
+    }
+}
+
+// The minimal font with `flatLetter` as its glyph without area; every other letter is one that it lacks.
+FallbackFace FallbackWith(std::uint16_t flatLetter, bool bold = false)
+{
+    const std::vector<std::uint8_t> bytes = Client::Tests::TinyTrueTypeFont(flatLetter);
+    return FallbackFace{.file = std::string(bytes.begin(), bytes.end()), .bold = bold};
+}
+
+std::unique_ptr<FreeTypeRasterizer> OpenTinyWith(const Client::Tests::TemporaryFolder& folder, FallbackFaces fallbacks)
+{
+    auto opened = FreeTypeRasterizer::Open(WriteTinyFont(folder), std::nullopt, ScreenLayout::For({640, 480}),
+                                           std::make_shared<const FallbackFaces>(std::move(fallbacks)));
+    if (!opened.HasValue())
+    {
+        ADD_FAILURE() << opened.Error();
+        return nullptr;
+    }
+    return std::move(opened).Value();
+}
+
+TEST(FreeTypeRasterizerFallbackTest, ALetterTheFontLacksComesFromTheFirstFallbackThatHasIt)
+{
+    const Client::Tests::TemporaryFolder folder("freetype");
+    const auto rasterizer = OpenTinyWith(folder, {FallbackWith(EuroSign), FallbackWith(CyrillicZhe)});
+    ASSERT_NE(rasterizer, nullptr);
+
+    // Both fonts draw their named letter as the same line, and .notdef as a square.
+    EXPECT_EQ(InkOf(*rasterizer, FontKind::Normal, "Ж"), InkOf(*rasterizer, FontKind::Normal, "_"));
+    EXPECT_EQ(rasterizer->Measure(FontKind::Normal, "Ж"), rasterizer->Measure(FontKind::Normal, "_"));
+    EXPECT_NE(InkOf(*rasterizer, FontKind::Normal, "Ж"), InkOf(*rasterizer, FontKind::Normal, "Щ"));
+}
+
+TEST(FreeTypeRasterizerFallbackTest, ALetterNoFaceHasIsTheFontsOwnMissingGlyph)
+{
+    const Client::Tests::TemporaryFolder folder("freetype");
+    const auto alone = OpenTinyWith(folder, {});
+    const auto rasterizer = OpenTinyWith(folder, {FallbackWith(EuroSign), FallbackFace{.file = "not a font"}});
+    ASSERT_NE(alone, nullptr);
+    ASSERT_NE(rasterizer, nullptr);
+
+    EXPECT_EQ(InkOf(*rasterizer, FontKind::Normal, "Щ"), InkOf(*alone, FontKind::Normal, "Щ"));
+    EXPECT_GT(InkCount(InkOf(*rasterizer, FontKind::Normal, "Щ")), 0u);
+}
+
+// The bold face is as wide as the regular one; the regular one, widened for a bold font, has one more pixel.
+TEST(FreeTypeRasterizerFallbackTest, ABoldFontAsksTheBoldFacesFirst)
+{
+    const Client::Tests::TemporaryFolder folder("freetype");
+    const auto both = OpenTinyWith(folder, {FallbackWith(CyrillicZhe), FallbackWith(CyrillicZhe, true)});
+    const auto regular = OpenTinyWith(folder, {FallbackWith(CyrillicZhe)});
+    const auto bold = OpenTinyWith(folder, {FallbackWith(CyrillicZhe, true)});
+    ASSERT_NE(both, nullptr);
+    ASSERT_NE(regular, nullptr);
+    ASSERT_NE(bold, nullptr);
+
+    const int width = both->Measure(FontKind::Normal, "Ж").width;
+    EXPECT_EQ(both->Measure(FontKind::Bold, "Ж").width, width);
+    EXPECT_EQ(regular->Measure(FontKind::Bold, "Ж").width, width + 1);
+    EXPECT_EQ(InkOf(*bold, FontKind::Normal, "Ж"), InkOf(*bold, FontKind::Normal, "Щ"));
 }
 
 // The v35 interpreter, the one of Windows 98, and not the v40 FreeType uses by default.

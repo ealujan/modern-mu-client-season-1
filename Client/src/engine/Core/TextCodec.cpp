@@ -4,8 +4,7 @@
 #include "Core/CodePageTables.h"
 #include "Core/Expected.h"
 #include "Core/Utf8.h"
-#include "Core/Windows1252.h"
-#include "Core/Windows1252BestFit.h"
+#include "Core/Windows1252Page.h"
 
 #include <algorithm>
 #include <array>
@@ -37,8 +36,6 @@ constexpr std::array<EncodingName, 7> Names = {{
     {TextEncoding::Utf8, "utf-8"},
 }};
 
-constexpr std::string_view ReplacementCharacter = "\xef\xbf\xbd";
-
 std::string_view AsText(std::span<const std::byte> bytes)
 {
     return {reinterpret_cast<const char*>(bytes.data()), bytes.size()};
@@ -47,45 +44,6 @@ std::string_view AsText(std::span<const std::byte> bytes)
 std::byte ToByte(std::uint8_t value)
 {
     return static_cast<std::byte>(value);
-}
-
-// The bytes of an ill-formed sequence that one U+FFFD stands for (Unicode's "maximal subpart", as WHATWG decodes).
-std::size_t MaximalSubpartLength(std::string_view text, std::size_t offset)
-{
-    const auto lead = static_cast<unsigned char>(text[offset]);
-    std::size_t needed = 0;
-    unsigned char lower = 0x80;
-    unsigned char upper = 0xbf;
-    if (lead >= 0xc2 && lead <= 0xdf)
-    {
-        needed = 1;
-    }
-    else if (lead >= 0xe0 && lead <= 0xef)
-    {
-        needed = 2;
-        lower = lead == 0xe0 ? 0xa0 : 0x80;
-        upper = lead == 0xed ? 0x9f : 0xbf;
-    }
-    else if (lead >= 0xf0 && lead <= 0xf4)
-    {
-        needed = 3;
-        lower = lead == 0xf0 ? 0x90 : 0x80;
-        upper = lead == 0xf4 ? 0x8f : 0xbf;
-    }
-
-    std::size_t length = 1;
-    while (length <= needed && offset + length < text.size())
-    {
-        const auto next = static_cast<unsigned char>(text[offset + length]);
-        if (next < lower || next > upper)
-        {
-            break;
-        }
-        lower = 0x80;
-        upper = 0xbf;
-        ++length;
-    }
-    return length;
 }
 
 void AppendCodePoint(std::string& text, char32_t codePoint)
@@ -171,7 +129,7 @@ std::string DecodeWindows1252Bytes(std::span<const std::byte> bytes)
     std::string utf8;
     for (const std::byte byte : bytes)
     {
-        AppendCodePoint(utf8, Windows1252CodePoint(std::to_integer<std::uint8_t>(byte)));
+        AppendCodePoint(utf8, CodePages::Windows1252CodePoint(std::to_integer<std::uint8_t>(byte)));
     }
     return utf8;
 }
@@ -182,19 +140,12 @@ std::string DecodeUtf8(std::string_view text)
     std::size_t offset = 0;
     while (offset < text.size())
     {
-        const std::size_t start = offset;
-        if (ReadUtf8CodePoint(text, offset).has_value())
-        {
-            decoded.append(text.substr(start, offset - start));
-            continue;
-        }
-        decoded.append(ReplacementCharacter);
-        offset = start + MaximalSubpartLength(text, start);
+        AppendCodePoint(decoded, NextUtf8CodePoint(text, offset));
     }
     return decoded;
 }
 
-// What EncodeWindows1252Xp always did: a BMP letter goes through the XP table, one outside the BMP goes as its
+// As XP does it: a BMP letter goes through the XP table, one outside the BMP goes as its
 // surrogate pair, two code units that have no byte.
 std::vector<std::uint8_t> Windows1252Bytes(char32_t codePoint, std::size_t& replaced)
 {
@@ -213,7 +164,7 @@ std::vector<std::uint8_t> Windows1252Bytes(char32_t codePoint, std::size_t& repl
     std::vector<std::uint8_t> bytes;
     for (const char16_t unit : units)
     {
-        const std::uint8_t byte = Windows1252XpCodeUnit(unit);
+        const std::uint8_t byte = CodePages::Windows1252XpByte(unit);
         replaced += (byte == static_cast<std::uint8_t>('?') && unit != u'?') ? 1 : 0;
         bytes.push_back(byte);
     }

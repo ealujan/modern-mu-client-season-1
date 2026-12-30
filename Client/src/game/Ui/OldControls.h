@@ -199,7 +199,7 @@ struct OldEdit
     // +0x4c: 1 digits only, 2 letters and digits in uppercase (0x467b10). The add-a-friend box, 8, which does not
     // filter and gives the draw the black background (0x468477).
     std::int32_t filter = 0;
-    TextField text{10, false, TextField::Charset::Windows1252Xp};
+    TextField text{10, false, TextField::Charset::Server};
     // +0x80: the draws (0x468320 adds one at the end of each); the caret shows with the remainder mod 24 below 12.
     std::int32_t draws = 0;
     // The SDL_TEXTEDITING preedit does not change `text` until SDL_TEXTINPUT confirms its bytes.

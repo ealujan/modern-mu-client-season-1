@@ -8,24 +8,24 @@
     <div class="panel"></div>
     <div id="fondo" data-event-click="dropdown('')"></div>
     <div class="borde"></div>
-    <div class="titulo">Opciones</div>
+    <div class="titulo">{{tr('Options')}}</div>
     <img class="titulo-raya" src="raya.png"/>
     <div class="cerrar" data-event-click="cancel()"><img src="cerrar.png"/></div>
 
     <div class="pestana" id="pestana-pantalla" data-class-elegida="tab == 0" data-event-click="tab(0)">
-        <div class="pestana-nombre">Pantalla</div>
+        <div class="pestana-nombre">{{tr('Display')}}</div>
         <img class="pestana-raya" data-if="tab == 0" src="pestana-raya.png"/>
     </div>
     <div class="pestana" id="pestana-graficos" data-class-elegida="tab == 1" data-event-click="tab(1)">
-        <div class="pestana-nombre">Gráficos</div>
+        <div class="pestana-nombre">{{tr('Graphics')}}</div>
         <img class="pestana-raya" data-if="tab == 1" src="pestana-raya.png"/>
     </div>
     <div class="pestana" id="pestana-sonido" data-class-elegida="tab == 2" data-event-click="tab(2)">
-        <div class="pestana-nombre">Sonido</div>
+        <div class="pestana-nombre">{{tr('Sound')}}</div>
         <img class="pestana-raya" data-if="tab == 2" src="pestana-raya.png"/>
     </div>
     <div class="pestana" id="pestana-juego" data-class-elegida="tab == 3" data-event-click="tab(3)">
-        <div class="pestana-nombre">Juego</div>
+        <div class="pestana-nombre">{{tr('Game')}}</div>
         <img class="pestana-raya" data-if="tab == 3" src="pestana-raya.png"/>
     </div>
     <div class="corte" id="corte-pestanas"></div>
@@ -34,21 +34,21 @@
         <!-- 9 rows of the resolutions fit between the field and the window's foot: the panel gives them back to the list as
              resolutionsShown. -->
         <div class="opcion o0">
-            <div class="rotulo"><p>Resolución</p></div>
+            <div class="rotulo"><p>{{tr('Resolution')}}</p></div>
             <div class="campo" data-class-abierto="dropdown == 'resolution'" data-event-click="dropdown(dropdown == 'resolution' ? '' : 'resolution', 9)">
                 <div data-for="name, i : resolutions"><div class="campo-valor" data-if="i == resolution">{{name}}</div></div>
                 <img class="campo-flecha" src="flecha-abajo.png"/>
             </div>
         </div>
         <div class="opcion o1">
-            <div class="rotulo"><p>Modo de pantalla</p></div>
+            <div class="rotulo"><p>{{tr('Display mode')}}</p></div>
             <div class="campo" data-class-abierto="dropdown == 'displayMode'" data-event-click="dropdown(dropdown == 'displayMode' ? '' : 'displayMode')">
-                <div class="campo-valor">{{displayMode == 0 ? 'Ventana' : (displayMode == 1 ? 'Sin bordes' : 'Pantalla completa')}}</div>
+                <div class="campo-valor">{{displayMode == 0 ? tr('Windowed') : (displayMode == 1 ? tr('Borderless') : tr('Fullscreen'))}}</div>
                 <img class="campo-flecha" src="flecha-abajo.png"/>
             </div>
         </div>
         <div class="opcion o2">
-            <div class="rotulo"><p>Tamaño de la interfaz</p></div>
+            <div class="rotulo"><p>{{tr('Interface size')}}</p></div>
             <div class="medidor">
                 <div class="medidor-canal"></div>
                 <img class="medidor-relleno" src="relleno-xp.png" data-style-width="((interfaceSize - 75) / 75 * 78) + 'dp'"/>
@@ -59,25 +59,25 @@
             <div class="valor">{{interfaceSize + ' %'}}</div>
         </div>
         <div class="opcion o3">
-            <div class="rotulo"><p>Sincronía vertical</p></div>
+            <div class="rotulo"><p>{{tr('Vertical sync')}}</p></div>
             <div class="campo" data-class-abierto="dropdown == 'vsync'" data-event-click="dropdown(dropdown == 'vsync' ? '' : 'vsync')">
-                <div class="campo-valor">{{vsync ? 'Activada' : 'Desactivada'}}</div>
+                <div class="campo-valor">{{vsync ? tr('On') : tr('Off')}}</div>
                 <img class="campo-flecha" src="flecha-abajo.png"/>
             </div>
         </div>
         <div class="opcion o4">
-            <div class="rotulo"><p>Límite de FPS</p></div>
+            <div class="rotulo"><p>{{tr('FPS limit')}}</p></div>
             <div class="campo" data-class-abierto="dropdown == 'fpsLimit'" data-event-click="dropdown(dropdown == 'fpsLimit' ? '' : 'fpsLimit')">
-                <div class="campo-valor">{{fpsLimit == 0 ? 'Sin límite' : fpsLimit + ' FPS'}}</div>
+                <div class="campo-valor">{{fpsLimit == 0 ? tr('No limit') : tr('{0} FPS', fpsLimit)}}</div>
                 <img class="campo-flecha" src="flecha-abajo.png"/>
             </div>
         </div>
-        <div class="pista" data-if="interfaceSize > interfaceSizeTop" data-class-arriba="restartNeeded">{{'En ' + screen + ' la interfaz no crece más allá de ' + interfaceSizeTop + ' %.'}}</div>
+        <div class="pista" data-if="interfaceSize > interfaceSizeTop" data-class-arriba="restartNeeded">{{tr('At {0} the interface stops growing at {1} %.', screen, interfaceSizeTop)}}</div>
     </div>
 
     <div id="graficos" data-if="tab == 1">
         <div class="opcion o0">
-            <div class="rotulo"><p>Escala del 3D</p></div>
+            <div class="rotulo"><p>{{tr('3D scale')}}</p></div>
             <div class="medidor">
                 <div class="medidor-canal"></div>
                 <img class="medidor-relleno" src="relleno-xp.png" data-style-width="((renderScale - 50) / 50 * 78) + 'dp'"/>
@@ -87,7 +87,7 @@
             <div class="valor">{{renderScale + ' %'}}</div>
         </div>
         <div class="opcion o1">
-            <div class="rotulo"><p>Nitidez</p></div>
+            <div class="rotulo"><p>{{tr('Sharpness')}}</p></div>
             <div class="medidor">
                 <div class="medidor-canal"></div>
                 <img class="medidor-relleno" src="relleno-xp.png" data-style-width="(sharpness / 100 * 78) + 'dp'"/>
@@ -97,7 +97,7 @@
             <div class="valor">{{sharpness}}</div>
         </div>
         <div class="opcion o2">
-            <div class="rotulo"><p>Brillo de ítems (+Cor)</p></div>
+            <div class="rotulo"><p>{{tr('Item glow (+Cor)')}}</p></div>
             <div class="tramos">
                 <div class="tramo t0" data-class-elegido="itemGlow == 0" data-event-click="set('itemGlow', 0)">5</div>
                 <div class="tramo t1" data-class-elegido="itemGlow == 1" data-event-click="set('itemGlow', 1)">7</div>
@@ -110,7 +110,7 @@
 
     <div id="sonido" data-if="tab == 2">
         <div class="opcion o0">
-            <div class="rotulo"><p>Volumen</p></div>
+            <div class="rotulo"><p>{{tr('Volume')}}</p></div>
             <div class="medidor">
                 <div class="medidor-canal"></div>
                 <img class="medidor-relleno" src="relleno-xp.png" data-style-width="(volume / 9 * 78) + 'dp'"/>
@@ -120,43 +120,51 @@
             <div class="valor">{{volume}}</div>
         </div>
         <div class="opcion o1">
-            <div class="rotulo"><p>Efectos de sonido</p></div>
+            <div class="rotulo"><p>{{tr('Sound effects')}}</p></div>
             <div class="interruptor" data-class-encendido="sounds" data-event-click="set('sounds', !sounds)"></div>
         </div>
         <div class="opcion o2">
-            <div class="rotulo"><p>Música</p></div>
+            <div class="rotulo"><p>{{tr('Music')}}</p></div>
             <div class="interruptor" data-class-encendido="music" data-event-click="set('music', !music)"></div>
         </div>
         <div class="opcion o3">
-            <div class="rotulo"><p>Aviso de mensaje privado</p></div>
+            <div class="rotulo"><p>{{tr('Whisper alert')}}</p></div>
             <div class="interruptor" data-class-encendido="noticeSound" data-event-click="set('noticeSound', !noticeSound)"></div>
         </div>
     </div>
 
     <div id="juego" data-if="tab == 3">
         <div class="opcion o0">
-            <div class="rotulo"><p>Ataque automático</p></div>
+            <div class="rotulo"><p>{{tr('Auto attack')}}</p></div>
             <div class="interruptor" data-class-encendido="autoAttack" data-event-click="set('autoAttack', !autoAttack)"></div>
         </div>
         <div class="opcion o1">
-            <div class="rotulo"><p>Barra de ayuda</p></div>
+            <div class="rotulo"><p>{{tr('Help bar')}}</p></div>
             <div class="interruptor" data-class-encendido="helpBar" data-event-click="set('helpBar', !helpBar)"></div>
         </div>
         <div class="opcion o2">
-            <div class="rotulo"><p>Dragones de la barra</p></div>
+            <div class="rotulo"><p>{{tr('Bar dragons')}}</p></div>
             <div class="campo" data-class-abierto="dropdown == 'barDragons'" data-event-click="dropdown(dropdown == 'barDragons' ? '' : 'barDragons')">
-                <div class="campo-valor">{{barDragons == 0 ? 'Automático' : (barDragons == 1 ? 'Visibles' : 'Ocultos')}}</div>
+                <div class="campo-valor">{{barDragons == 0 ? tr('Automatic') : (barDragons == 1 ? tr('Shown') : tr('Hidden'))}}</div>
+                <img class="campo-flecha" src="flecha-abajo.png"/>
+            </div>
+        </div>
+        <div class="opcion o3">
+            <div class="rotulo"><p>{{tr('Language')}}</p></div>
+            <!-- Each language in its own words: they are not translated. -->
+            <div class="campo" data-class-abierto="dropdown == 'language'" data-event-click="dropdown(dropdown == 'language' ? '' : 'language')">
+                <div data-for="name, i : languages"><div class="campo-valor" data-if="i == language">{{name}}</div></div>
                 <img class="campo-flecha" src="flecha-abajo.png"/>
             </div>
         </div>
     </div>
 
     <!-- Sounds or music turned on that wait for the next start: shown before Aceptar, which closes the panel. -->
-    <div class="pista" id="reinicio" data-if="restartNeeded">Se aplica al reiniciar el juego.</div>
+    <div class="pista" id="reinicio" data-if="restartNeeded">{{tr('Applies when the game restarts.')}}</div>
 
     <div class="corte" id="corte-pie"></div>
-    <div class="boton" id="aceptar" data-event-click="accept()"><div class="nombre"><p>Aceptar</p></div></div>
-    <div class="boton" id="cancelar" data-event-click="cancel()"><div class="nombre"><p>Cancelar</p></div></div>
+    <div class="boton" id="aceptar" data-event-click="accept()"><div class="nombre"><p>{{tr('OK')}}</p></div></div>
+    <div class="boton" id="cancelar" data-event-click="cancel()"><div class="nombre"><p>{{tr('Cancel')}}</p></div></div>
 
     <!-- The open list, over the rest. Choosing one sets its field and closes it (the panel's set). -->
     <div class="lista" id="lista-resolucion" data-if="dropdown == 'resolution'"
@@ -173,26 +181,31 @@
         </div>
     </div>
     <div class="lista" id="lista-modo" data-if="dropdown == 'displayMode'">
-        <div class="eleccion e0" data-class-elegida="displayMode == 0" data-event-click="set('displayMode', 0)">Ventana</div>
-        <div class="eleccion e1" data-class-elegida="displayMode == 1" data-event-click="set('displayMode', 1)">Sin bordes</div>
-        <div class="eleccion e2" data-class-elegida="displayMode == 2" data-event-click="set('displayMode', 2)">Pantalla completa</div>
+        <div class="eleccion e0" data-class-elegida="displayMode == 0" data-event-click="set('displayMode', 0)">{{tr('Windowed')}}</div>
+        <div class="eleccion e1" data-class-elegida="displayMode == 1" data-event-click="set('displayMode', 1)">{{tr('Borderless')}}</div>
+        <div class="eleccion e2" data-class-elegida="displayMode == 2" data-event-click="set('displayMode', 2)">{{tr('Fullscreen')}}</div>
     </div>
     <div class="lista" id="lista-sincronia" data-if="dropdown == 'vsync'">
-        <div class="eleccion e0" data-class-elegida="vsync" data-event-click="set('vsync', true)">Activada</div>
-        <div class="eleccion e1" data-class-elegida="!vsync" data-event-click="set('vsync', false)">Desactivada</div>
+        <div class="eleccion e0" data-class-elegida="vsync" data-event-click="set('vsync', true)">{{tr('On')}}</div>
+        <div class="eleccion e1" data-class-elegida="!vsync" data-event-click="set('vsync', false)">{{tr('Off')}}</div>
     </div>
     <div class="lista" id="lista-fps" data-if="dropdown == 'fpsLimit'">
-        <div class="eleccion e0" data-class-elegida="fpsLimit == 0" data-event-click="set('fpsLimit', 0)">Sin límite</div>
-        <div class="eleccion e1" data-class-elegida="fpsLimit == 30" data-event-click="set('fpsLimit', 30)">30 FPS</div>
-        <div class="eleccion e2" data-class-elegida="fpsLimit == 60" data-event-click="set('fpsLimit', 60)">60 FPS</div>
-        <div class="eleccion e3" data-class-elegida="fpsLimit == 120" data-event-click="set('fpsLimit', 120)">120 FPS</div>
-        <div class="eleccion e4" data-class-elegida="fpsLimit == 144" data-event-click="set('fpsLimit', 144)">144 FPS</div>
-        <div class="eleccion e5" data-class-elegida="fpsLimit == 240" data-event-click="set('fpsLimit', 240)">240 FPS</div>
+        <div class="eleccion e0" data-class-elegida="fpsLimit == 0" data-event-click="set('fpsLimit', 0)">{{tr('No limit')}}</div>
+        <div class="eleccion e1" data-class-elegida="fpsLimit == 30" data-event-click="set('fpsLimit', 30)">{{tr('{0} FPS', 30)}}</div>
+        <div class="eleccion e2" data-class-elegida="fpsLimit == 60" data-event-click="set('fpsLimit', 60)">{{tr('{0} FPS', 60)}}</div>
+        <div class="eleccion e3" data-class-elegida="fpsLimit == 120" data-event-click="set('fpsLimit', 120)">{{tr('{0} FPS', 120)}}</div>
+        <div class="eleccion e4" data-class-elegida="fpsLimit == 144" data-event-click="set('fpsLimit', 144)">{{tr('{0} FPS', 144)}}</div>
+        <div class="eleccion e5" data-class-elegida="fpsLimit == 240" data-event-click="set('fpsLimit', 240)">{{tr('{0} FPS', 240)}}</div>
     </div>
     <div class="lista" id="lista-dragones" data-if="dropdown == 'barDragons'">
-        <div class="eleccion e0" data-class-elegida="barDragons == 0" data-event-click="set('barDragons', 0)">Automático</div>
-        <div class="eleccion e1" data-class-elegida="barDragons == 1" data-event-click="set('barDragons', 1)">Visibles</div>
-        <div class="eleccion e2" data-class-elegida="barDragons == 2" data-event-click="set('barDragons', 2)">Ocultos</div>
+        <div class="eleccion e0" data-class-elegida="barDragons == 0" data-event-click="set('barDragons', 0)">{{tr('Automatic')}}</div>
+        <div class="eleccion e1" data-class-elegida="barDragons == 1" data-event-click="set('barDragons', 1)">{{tr('Shown')}}</div>
+        <div class="eleccion e2" data-class-elegida="barDragons == 2" data-event-click="set('barDragons', 2)">{{tr('Hidden')}}</div>
+    </div>
+    <div class="lista" id="lista-idioma" data-if="dropdown == 'language'"
+         data-style-height="(languages.size * 14 + 4) + 'dp'">
+        <div class="eleccion" data-for="name, i : languages" data-class-elegida="i == language"
+             data-style-top="(i * 14 + 2) + 'dp'" data-event-click="set('language', i)">{{name}}</div>
     </div>
 </div>
 </body>

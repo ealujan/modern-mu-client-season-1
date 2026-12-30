@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Core/Expected.h"
+#include "Core/TextCodec.h"
 #include "Data/DataError.h"
 #include "GameApi.h"
 
@@ -27,9 +28,11 @@ struct MoveRequirement
 {
     // +0: the destination's number.
     std::int32_t index = 0;
-    // +4: the name the window draws (0x623690) and says with text 260 (0x4487d7). Up to its first '\0', which may be in
-    // +0x24's: the block goes on.
+    // +4: the name the window draws (0x623690), as UTF-8. Up to its first '\0', which may be in +0x24's: the block
+    // goes on.
     std::string name;
+    // The same as the file's bytes: what the window says with text 260 (0x4487d7), which is sent.
+    std::string nameRecord{};
     // +0x24, raw: the one 0x4497c0 compares (with strcmp, to return the zen), which nobody calls.
     std::array<char, MoveNameSize> searchName{};
     // +0x44: the minimum level (signed: 0x448580 and 0x448fa0 compare it with JL and JG).
@@ -47,5 +50,5 @@ struct MoveRequirement
 // with what the new block had); InvalidData if a name does not end before its record's end (strlen would go past the
 // block). The excess is ignored.
 [[nodiscard]] GAME_API Core::Expected<std::vector<MoveRequirement>, Data::DataError>
-LoadMoveRequirements(std::span<const std::byte> file);
+LoadMoveRequirements(std::span<const std::byte> file, Core::TextEncoding encoding = Core::TextEncoding::Windows1252);
 } // namespace Client::Tables

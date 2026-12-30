@@ -28,6 +28,8 @@ inline constexpr std::int32_t FriendTabNumber = 0;
 inline constexpr std::int32_t LettersTabNumber = 1;
 inline constexpr std::int32_t WindowsTabNumber = 2;
 inline constexpr std::size_t FriendsTabCount = 3;
+// What a row of the windows tab keeps of its window's title (0x4624b0).
+inline constexpr std::size_t WindowTitleLetters = 0x40;
 // 0x491080: the level needed (+0xe of the own record) and the text without it.
 inline constexpr std::uint16_t FriendsLevel = 6;
 inline constexpr std::size_t FriendsLevelText = 1067;

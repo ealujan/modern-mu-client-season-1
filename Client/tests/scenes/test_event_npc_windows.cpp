@@ -345,7 +345,7 @@ TEST_F(EventNpcWindowTest, TheDevilSquareStepWarns)
         EXPECT_EQ(world->Panels().eventNpc, 0);
         EXPECT_EQ(world->Panels().inventory, 0);
         EXPECT_EQ(world->Dialogs().current, Client::Ui::MessageBoxDialog);
-        EXPECT_EQ(std::string_view(world->DialogBox().rows.data()), warning);
+        EXPECT_EQ(Client::Ui::DialogRow(world->DialogBox(), 0), warning);
     }
     sent.clear();
     world = std::make_unique<WorldState>();
@@ -357,7 +357,7 @@ TEST_F(EventNpcWindowTest, TheDevilSquareStepWarns)
     ASSERT_TRUE(stepped.HasValue()) << stepped.Error();
     EXPECT_TRUE(sent.empty());
     EXPECT_EQ(world->Dialogs().current, Client::Ui::MessageBoxDialog);
-    EXPECT_EQ(std::string_view(world->DialogBox().rows.data()), "sin invitacion");
+    EXPECT_EQ(Client::Ui::DialogRow(world->DialogBox(), 0), "sin invitacion");
 
     world = std::make_unique<WorldState>();
     Open(0);
@@ -406,6 +406,6 @@ TEST_F(EventNpcWindowTest, TheBloodCastleStepSendsTheEntry)
     world->Mouse().pendingClick = true;
     ASSERT_TRUE(Step(300, 170 + 6 * 35 + 1).HasValue());
     EXPECT_TRUE(sent.empty());
-    EXPECT_EQ(std::string_view(world->DialogBox().rows.data()), "sin capa");
+    EXPECT_EQ(Client::Ui::DialogRow(world->DialogBox(), 0), "sin capa");
 }
 } // namespace

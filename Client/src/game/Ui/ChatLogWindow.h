@@ -1,6 +1,7 @@
 #pragma once
 
 #include "GameApi.h"
+#include "Core/TextCodec.h"
 #include "Render/Text/FontSet.h"
 #include "Render/Text/IGlyphRasterizer.h"
 #include "Ui/ChatLog.h"
@@ -56,6 +57,8 @@ struct ChatLogStepView
     // GetTextExtentPointA on the texts' DC (0x57634f4), with whatever font it has.
     const Render::Text::ITextMeasure* measure = nullptr;
     Render::Text::FontKind dcFont = Render::Text::FontKind::Normal;
+    // What the entries' names are written in.
+    Core::TextEncoding server = Core::TextEncoding::Windows1252;
     // The boxes the step tests, each from the edge it hangs from: HudState::chatLogLayout, the original's by default.
     Kernel::ChatLogLayout layout{};
 };

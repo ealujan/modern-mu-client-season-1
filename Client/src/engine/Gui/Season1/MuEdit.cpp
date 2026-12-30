@@ -1,6 +1,7 @@
 #include "Gui/Season1/MuEdit.h"
 
 #include "Core/PixelSize.h"
+#include "Core/Utf8.h"
 #include "Gui/GuiContext.h"
 #include "Gui/GuiUnits.h"
 #include "Gui/Season1/BatchGeometry.h"
@@ -37,7 +38,6 @@
 #include <cstddef>
 #include <cstdint>
 #include <optional>
-#include <string>
 #include <string_view>
 #include <system_error>
 #include <vector>
@@ -109,7 +109,13 @@ struct Field
     }
 };
 
-// What the document shows of the field this draw.
+// The bytes before the character `position` of the text, which is how the document counts and not how EditRows.h does.
+std::size_t BytesOf(std::string_view text, int position)
+{
+    return Core::Utf8OffsetOf(text, static_cast<std::size_t>(std::max(position, 0)));
+}
+
+// What the document shows of the field this draw: the columns in characters, and the selection in bytes of `text`.
 struct Shown
 {
     std::string_view text;
@@ -181,7 +187,7 @@ private:
     }
 
     // ES_AUTOHSCROLL: the text whole, from `firstColumn` on. With ES_PASSWORD, the text is measured in bold and the
-    // caret in the normal font. The positions are characters of the whole text.
+    // caret in the normal font.
     void SingleLine() const
     {
         const FontKind measured = m_shown.masked ? FontKind::Bold : m_shown.measureFont;
@@ -189,12 +195,11 @@ private:
         const Render::EditBitmapSize bitmap =
             Render::BitmapOfTheEdit(BitmapField(), textWidth, 0, m_field.ratioX, m_field.ratioY);
         Box(bitmap);
-        const auto first = static_cast<std::size_t>(std::max(m_shown.firstColumn, 0));
-        const Render::EditMarks marks{
-            .caretOn = m_shown.caretColumn >= 0,
-            .caret = Render::EditRelative(static_cast<std::size_t>(std::max(m_shown.caretColumn, 0)), first),
-            .selectionBegin = Render::EditRelative(m_shown.selectionStart, first),
-            .selectionEnd = Render::EditRelative(m_shown.selectionEnd, first)};
+        const std::size_t first = BytesOf(m_shown.text, m_shown.firstColumn);
+        const Render::EditMarks marks{.caretOn = m_shown.caretColumn >= 0,
+                                      .caret = Render::EditRelative(BytesOf(m_shown.text, m_shown.caretColumn), first),
+                                      .selectionBegin = Render::EditRelative(m_shown.selectionStart, first),
+                                      .selectionEnd = Render::EditRelative(m_shown.selectionEnd, first)};
         Render::DrawEditSingleLine(m_drawer, m_shown.text,
                                    Render::EditSingleLine{.area = {m_field.Left(), m_field.Top(), bitmap.width},
                                                           .window = m_field.Window(),
@@ -225,7 +230,7 @@ private:
     {
         const bool caretRow = static_cast<int>(at) == m_shown.caretRow && m_shown.caretColumn >= 0;
         const Render::EditMarks marks{.caretOn = caretRow,
-                                      .caret = static_cast<std::size_t>(std::max(m_shown.caretColumn, 0)),
+                                      .caret = BytesOf(row, m_shown.caretColumn),
                                       .selectionBegin = Render::EditRelative(m_shown.selectionStart, rowStart),
                                       .selectionEnd = Render::EditRelative(m_shown.selectionEnd, rowStart)};
         Render::DrawEditRow(m_drawer, row,
@@ -287,7 +292,7 @@ void MuEdit::ReadColors()
 void MuEdit::ReadAttributes(const Rml::ElementAttributes& changed)
 {
     if (Changed(changed, "text"))
-        m_text = Windows1252Of(*this, GetAttribute<Rml::String>("text", ""));
+        m_text = GetAttribute<Rml::String>("text", "");
     if (Changed(changed, "masked"))
         m_masked = FlagAttribute("masked");
     if (Changed(changed, "multiline"))
@@ -338,7 +343,7 @@ void MuEdit::OnAttributeChange(const Rml::ElementAttributes& changed)
 void MuEdit::OnRender()
 {
     const GuiContext* context = GuiContextOf(*this);
-    if (context == nullptr || !m_text.has_value())
+    if (context == nullptr)
         return;
     Season1Services& season1 = context->Season1();
     const Render::GuiBlend blend = BlendOf(*this, season1);
@@ -375,7 +380,7 @@ void MuEdit::DrawInLetters(Season1Services& season1, Render::Frame::TextCacheDra
     const Rml::Vector2f corner = GetAbsoluteOffset(Rml::BoxArea::Content);
     const bool drawn =
         m_field.Render(*render, {std::round(corner.x), std::round(corner.y)},
-                       SkinEdit::Shown{.text = GetAttribute<Rml::String>("text", ""),
+                       SkinEdit::Shown{.text = m_text,
                                        .multiline = m_multiline,
                                        .firstColumn = m_firstColumn,
                                        .caretPlace = m_caretPlace,
@@ -418,15 +423,15 @@ void MuEdit::Paint(Render::Frame::TextCacheDrawer& drawer, bool inAreaPixels)
                       .rowHeight = m_rowHeight,
                       .visibleLines = m_visibleLines,
                       .lineCount = m_lineCount};
-    const Shown shown{.text = *m_text,
+    const Shown shown{.text = m_text,
                       .masked = m_masked,
                       .multiline = m_multiline,
                       .blackUnder = m_blackUnder,
                       .firstColumn = m_firstColumn,
                       .caretRow = m_caretRow,
                       .caretColumn = m_caretColumn,
-                      .selectionStart = static_cast<std::size_t>(std::max(m_selectionStart, 0)),
-                      .selectionEnd = static_cast<std::size_t>(std::max(m_selectionEnd, 0)),
+                      .selectionStart = BytesOf(m_text, m_selectionStart),
+                      .selectionEnd = BytesOf(m_text, m_selectionEnd),
                       .textColor = m_textColor,
                       .backgroundColor = m_backgroundColor,
                       .measureFont = m_measureFont};

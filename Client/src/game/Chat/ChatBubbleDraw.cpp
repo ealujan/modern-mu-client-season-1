@@ -1,8 +1,10 @@
 #include "Chat/ChatBubbleDraw.h"
+
 #include "Chat/BubblesView.h"
+#include "Core/TextCodec.h"
+#include "Kernel/ShownName.h"
 
 #include "Actors/ActorName.h"
-#include "Core/Windows1252.h"
 #include "Core/Expected.h"
 #include "Core/PixelSize.h"
 #include "Render/ScreenLayout.h"
@@ -153,11 +155,6 @@ struct BubbleBox
     bool clampY = false;
 };
 
-std::string Utf8(std::string_view bytes)
-{
-    return Core::DecodeWindows1252(bytes);
-}
-
 // 0x5563a4..0x5565ef: with the owner's sign (0x451810, not +0x54), the text 1104 and the short title in bold, two lines
 // higher, and the others, one (Q-C978).
 Core::Expected<void, std::string> FillTheShopHeader(ChatBubbleDrawContext& context, const ChatBubble& bubble,
@@ -173,9 +170,9 @@ Core::Expected<void, std::string> FillTheShopHeader(ChatBubbleDrawContext& conte
     box.y = Subtract(box.y, Wrapped(Bits(box.rows) * 2u));
     // 0x556417..0x556544: the text 1104 as 0x553e50's prefix, of its width, and the title to its right.
     view.shop = BubbleShopView{.top = box.y,
-                               .header = Utf8(header.Value()),
+                               .header = std::string(header.Value()),
                                .headerWidth = context.measure.Measure(FontKind::Bold, header.Value()).width,
-                               .title = Utf8(CString(bubble.shopTitle)),
+                               .title = std::string(CString(bubble.shopTitle)),
                                .rows = box.rows,
                                .headerKind = Kernel::ShopSignKindOf(pk, Kernel::SignHeaderKind),
                                .nameKind = Kernel::ShopSignKindOf(pk, Kernel::SignNameKind),
@@ -222,7 +219,7 @@ void FillTheBubbleRows(ChatBubbleDrawContext& context, const ChatBubble& bubble,
         [&](std::string_view drawn, const char* textKind, const char* backgroundKind, int prefixColumns, bool swapped)
     {
         view.lines.push_back(BubbleLineView{.top = box.y,
-                                            .text = Utf8(drawn),
+                                            .text = std::string(drawn),
                                             .rows = box.rows,
                                             .textKind = textKind,
                                             .backgroundKind = backgroundKind,
@@ -240,7 +237,7 @@ void FillTheBubbleRows(ChatBubbleDrawContext& context, const ChatBubble& bubble,
         box.y = Add(box.y, box.rows);
     }
     // 0x55699a..0x5569e9
-    line(bubble.name, name, relation, 0, view.hovered);
+    line(Kernel::ShownName(CString(bubble.name), context.world.Encodings().server), name, relation, 0, view.hovered);
     box.y = Add(box.y, box.rows);
     const char* said =
         bubble.guildByte == 0 ? NoGuildKind : (bubble.guildByte == GuildByteOne ? GuildKind : OtherGuildKind);
@@ -334,7 +331,8 @@ Core::Expected<void, std::string> PlaceTheBubbles(ChatBubbleDrawContext& context
         const auto projected = Kernel::ProjectGamePoint(*context.projection, above);
         if (!projected.HasValue())
             return Core::Unexpected(projected.Error());
-        if (auto measured = MeasureTheChatBubble(bubble, context.measure, fontStep, context.texts);
+        if (auto measured = MeasureTheChatBubble(bubble, context.measure, fontStep, context.texts,
+                                                 context.world.Encodings().server);
             !measured.HasValue())
             return measured;
         // 0x5a90d2..0x5a90f8: half the width in 640 × 480, with IDIV and the half truncated toward 0.
@@ -403,10 +401,11 @@ Render::PackedColor BubbleBackgroundColor(std::string_view kind)
 }
 
 Core::Expected<void, std::string> MeasureTheChatBubble(ChatBubble& bubble, const Render::Text::ITextMeasure& measure,
-                                                       int fontStep, const Tables::TextTable* texts)
+                                                       int fontStep, const Tables::TextTable* texts,
+                                                       Core::TextEncoding server)
 {
     const auto width = [&](const std::string& text) { return measure.Measure(FontKind::Normal, text).width; };
-    const std::int32_t name = Add(width(bubble.name), NameMargin);
+    const std::int32_t name = Add(width(Kernel::ShownName(CString(bubble.name), server)), NameMargin);
     const std::int32_t line1 = width(bubble.line1);
     const std::int32_t line2 = width(bubble.line2);
     const std::int32_t guild = width(bubble.guild);

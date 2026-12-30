@@ -1,11 +1,13 @@
 #include "Tooltips/GameHelps.h"
 
 #include "Core/Expected.h"
+#include "Core/Letters.h"
 #include "Kernel/HudState.h"
 #include "Tables/TextTable.h"
 #include "Ui/GameHudContext.h"
 #include "Tooltips/TooltipBox.h"
 #include "Tooltips/TooltipLines.h"
+#include "Ui/GameText.h"
 #include "Ui/PanelRegistry.h"
 #include "Ui/TooltipView.h"
 
@@ -54,10 +56,10 @@ Core::Expected<void, std::string> DrawTheFunctionHelp(Ui::GameHudContext& contex
         const std::optional<std::string_view> text = context.texts->Text(index);
         if (!text)
             return Core::Unexpected(std::format("0x5b0590: la ayuda {} de F1 sin el texto {}", mode, index));
-        if (text->size() >= TooltipLineBytes)
+        if (Ui::PassesTheBuffer(context.texts, Core::LettersIn(*text), TooltipLineBytes))
             return Core::Unexpected(
                 std::format("0x5b05bb: el texto {} ({} bytes) no entra en un renglón de la caja de ayuda (Q-C613)",
-                            index, text->size()));
+                            index, Core::LettersIn(*text)));
         const std::size_t line = next();
         lines.text[line] = std::string(*text);
         lines.colors[line] = color;

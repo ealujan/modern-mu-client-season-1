@@ -134,15 +134,28 @@ void EscapeWindow::Arm(Ui::NewUiMode mode)
     for (std::size_t i = 0; i < m_buttons.size(); ++i)
     {
         m_buttons[i] = MakeButton();
-        m_buttons[i].SetLabel(std::string(Ui::TextAt(m_texts, LabelTexts[i]).value_or(std::string_view{})),
-                              EscapeLabelColors);
     }
+    LabelTheButtons();
     const bool selection = mode == Ui::NewUiMode::Selection;
     m_buttons[ServerButton].SetEnabled(selection);
     m_lines = selection ? SelectionLines : LoginLines;
     m_countdown = std::nullopt;
     m_elapsed = 0.0;
     m_open = false;
+}
+
+void EscapeWindow::LabelTheButtons()
+{
+    for (std::size_t i = 0; i < m_buttons.size(); ++i)
+    {
+        m_buttons[i].SetLabel(std::string(Ui::TextAt(m_texts, LabelTexts[i]).value_or(std::string_view{})),
+                              EscapeLabelColors);
+    }
+}
+
+void EscapeWindow::TextsChanged()
+{
+    LabelTheButtons();
 }
 
 void EscapeWindow::Open()

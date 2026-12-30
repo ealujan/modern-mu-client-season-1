@@ -1,6 +1,7 @@
 #include "Tooltips/SkillTooltip.h"
 
 #include "Core/Expected.h"
+#include "Core/Letters.h"
 #include "Kernel/CharacterClass.h"
 #include "Tables/SkillTable.h"
 #include "Tables/SkillId.h"
@@ -9,6 +10,7 @@
 #include "Render/ReferenceScreen.h"
 #include "Kernel/ActorState.h"
 #include "Ui/GameHudContext.h"
+#include "Ui/GameText.h"
 #include "Ui/TooltipView.h"
 #include "Tooltips/TooltipBox.h"
 #include "Render/Text/IGlyphRasterizer.h"
@@ -97,7 +99,7 @@ constexpr std::uint8_t ComboQuestDone = 1;
 constexpr std::uint16_t NoModel = 0xffff;
 constexpr std::uint8_t ForceWaveOption = 0x42;
 // [EBP−0x148]
-constexpr std::size_t NameBufferBytes = 0x100;
+constexpr std::size_t NameBufferLetters = 0x100;
 
 // The texts, (address − 0x76bd1dc) / 300.
 constexpr std::size_t MagicDamageText = 170;                    // 0x76c9914
@@ -225,7 +227,7 @@ Core::Expected<void, std::string> DrawTheBoxAbove(Ui::GameHudContext& context, s
                                                   std::string_view where)
 {
     const TooltipLines& lines = context.hud.tooltip;
-    const std::string_view first = std::string_view(lines.text[0]).substr(0, 1);
+    const std::string_view first = Core::FirstLetters(lines.text[0], 1);
     const std::int32_t cy = context.measure.Measure(context.hud.dcFont, first).height;
     const std::int32_t sum = (count - halves) * cy + halves * cy / 2;
     const double ry = Render::RatioY(context.canvas.area);
@@ -293,10 +295,10 @@ Core::Expected<void, std::string> WriteTheName(SkillFrame& frame)
             name = lines.Text(ForceWaveText);
             if (auto checked = Checked(lines); !checked.HasValue())
                 return checked;
-            if (name.size() >= NameBufferBytes)
+            if (Ui::PassesTheBuffer(frame.context.texts, Core::LettersIn(name), NameBufferLetters))
                 return Core::Unexpected(std::format("0x5b934f: el texto {} ({} bytes) no entra en los 256 del buffer "
                                                     "del nombre (wsprintfA sigue por la pila)",
-                                                    ForceWaveText, name.size()));
+                                                    ForceWaveText, Core::LettersIn(name)));
             break;
         }
     }

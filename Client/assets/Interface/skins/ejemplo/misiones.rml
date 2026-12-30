@@ -49,7 +49,7 @@
         <!-- With the quest in progress, what it asks for. -->
         <div data-if="finishShown">
             <div class="corte" id="corte-pedido"></div>
-            <div class="letra rotulo" id="pedido">Lo que pide</div>
+            <div class="letra rotulo" id="pedido">{{tr('Required')}}</div>
         </div>
         <!-- With it at hand, the zen it costs. -->
         <div data-if="zenShown">
@@ -106,7 +106,7 @@
     <div data-if="buttonShown">
         <div class="boton-fondo" data-class-encima="buttonHelpShown"></div>
         <div class="boton-luz" data-if="buttonOpen"></div>
-        <div class="boton-nombre" data-class-encima="buttonOpen || buttonHelpShown"><img src="mision-boton.png"/><div>Misiones</div></div>
+        <div class="boton-nombre" data-class-encima="buttonOpen || buttonHelpShown"><img src="mision-boton.png"/><div>{{tr('Quests')}}</div></div>
         <div id="ayuda-boton" data-if="buttonHelpShown"><div class="ayuda">{{buttonHelpText}}</div></div>
         <img id="punta-boton" data-if="buttonHelpShown" src="punta.png"/>
     </div>

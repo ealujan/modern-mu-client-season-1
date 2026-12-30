@@ -21,14 +21,14 @@
     <!-- A button is a place: its art, its name, the zone that lights it and the one that takes the press. -->
     <div data-for="button : dialogButtons">
         <div class="boton aceptar" data-if="button.art == 'aceptar'" data-attr-state="button.state">
-            <div class="nombre"><p>Aceptar</p></div>
+            <div class="nombre"><p>{{tr('OK')}}</p></div>
             <div class="luz" data-if="dialogKind == 'aceptar'" mu-zone="aceptar"></div>
             <div class="clic" data-if="dialogKind == 'aceptar'" mu-zone="aceptar-clic"></div>
             <div class="luz" data-if="dialogKind != 'aceptar'" mu-zone="si"></div>
             <div class="clic" data-if="dialogKind != 'aceptar'" mu-zone="si-clic"></div>
         </div>
         <div class="boton cancelar" data-if="button.art == 'cancelar'" data-attr-state="button.state">
-            <div class="nombre"><p>Cancelar</p></div>
+            <div class="nombre"><p>{{tr('Cancel')}}</p></div>
             <div class="luz" mu-zone="no"></div>
             <div class="clic" mu-zone="no-clic"></div>
         </div>

@@ -2,9 +2,9 @@
 
 #include "Assets/TextureSlots.h"
 #include "Core/PixelSize.h"
-#include "Core/Windows1252.h"
 #include "Ui/WindowZones.h"
 #include "Tables/TextTable.h"
+#include "Core/TextCodec.h"
 #include "Input/InputEvent.h"
 #include "Input/InputState.h"
 #include "Input/Key.h"
@@ -100,7 +100,7 @@ constexpr std::array<std::array<std::string_view, 4>, CreatableClassCount> Attri
 // (x + 10, y + 355 + 12 + 19 j), in white.
 constexpr std::size_t FirstDescriptionText = 1705;
 constexpr std::size_t DescriptionLines = 2;
-constexpr std::size_t DescriptionBytes = 75;
+constexpr std::size_t DescriptionLetters = 75;
 Ui::Rect Area(int x, int y, int width, int height)
 {
     return Ui::Rect{.x = x, .y = y, .width = width, .height = height};
@@ -145,14 +145,27 @@ CreateCharacterWindow::CreateCharacterWindow(Ui::TextureSizes sizes, const Table
                 Ui::Button(CreateClassSlot, ClassWidth, ClassHeight, CheckedFrame, DisabledFrame),
                 Ui::Button(CreateClassSlot, ClassWidth, ClassHeight, CheckedFrame, DisabledFrame)},
       m_ok(CreateOkSlot, ButtonWidth, ButtonHeight), m_cancel(CreateCancelSlot, ButtonWidth, ButtonHeight),
-      m_name(NameBytes, false, Ui::TextField::Charset::Windows1252Xp)
+      m_name(NameBytes, false, Ui::TextField::Charset::Server)
+{
+    for (std::size_t i = 0; i < CreatableClassCount; ++i)
+    {
+        m_classes[i].SetChecked(i == m_class);
+    }
+    LabelTheClasses();
+}
+
+void CreateCharacterWindow::LabelTheClasses()
 {
     for (std::size_t i = 0; i < CreatableClassCount; ++i)
     {
         const std::optional<std::string_view> label = Ui::TextAt(m_texts, FirstClassText + i);
         m_classes[i].SetLabel(std::string(label.value_or(std::string_view{})), CreateClassColors);
-        m_classes[i].SetChecked(i == m_class);
     }
+}
+
+void CreateCharacterWindow::TextsChanged()
+{
+    LabelTheClasses();
 }
 
 void CreateCharacterWindow::EnableClasses(std::uint8_t creatable)
@@ -188,9 +201,14 @@ std::uint8_t CreateCharacterWindow::ChosenClass() const
     return m_class;
 }
 
-std::string_view CreateCharacterWindow::Name() const
+std::string CreateCharacterWindow::Name() const
 {
-    return m_name.Value();
+    return m_name.Encoded();
+}
+
+void CreateCharacterWindow::SetEncoding(Core::TextEncoding server)
+{
+    m_name.SetEncoding(server);
 }
 
 std::string_view CreateCharacterWindow::Buffer() const
@@ -200,7 +218,7 @@ std::string_view CreateCharacterWindow::Buffer() const
 
 void CreateCharacterWindow::CopyTheName()
 {
-    const std::string_view name = m_name.Value();
+    const std::string name = m_name.Encoded();
     const std::size_t copied = std::min(name.size(), m_buffer.size() - 1);
     std::copy_n(name.begin(), copied, m_buffer.begin());
     m_buffer[copied] = '\0';
@@ -219,7 +237,7 @@ void CreateCharacterWindow::TypeInto(const Input::InputState& input)
         {
             continue;
         }
-        // What lies between two control keys reaches the XP page encoder whole.
+        // What lies between two control keys reaches the field whole.
         m_name.Type(typed.substr(start, index - start));
         if (index < typed.size() && typed[index] == Input::BackspaceChar)
         {
@@ -329,7 +347,7 @@ std::vector<CreateAttribute> CreateCharacterWindow::AttributesOfTheClass() const
         // An absent or empty label is not drawn.
         attributes.push_back(
             CreateAttribute{.value = std::string(value),
-                            .label = Core::DecodeWindows1252(Ui::TextAt(m_texts, label).value_or(std::string_view{}))});
+                            .label = std::string(Ui::TextAt(m_texts, label).value_or(std::string_view{}))});
     };
     for (std::size_t i = 0; i < Attributes[m_class].size(); ++i)
     {
@@ -349,12 +367,7 @@ std::vector<std::string> CreateCharacterWindow::DescriptionOfTheClass() const
     {
         return {};
     }
-    std::vector<std::string> lines = Ui::SplitIntoLines(*description, DescriptionLines, DescriptionBytes);
-    for (std::string& line : lines)
-    {
-        line = Core::DecodeWindows1252(line);
-    }
-    return lines;
+    return Ui::SplitIntoLines(*description, DescriptionLines, DescriptionLetters);
 }
 
 CreateView CreateCharacterWindow::View(const Render::Text::ITextMeasure& measure, Core::PixelSize screen) const
@@ -373,7 +386,7 @@ CreateView CreateCharacterWindow::View(const Render::Text::ITextMeasure& measure
     view.attributes = AttributesOfTheClass();
     view.description = DescriptionOfTheClass();
     const std::string_view name = m_name.Value();
-    view.name = Core::DecodeWindows1252(name);
+    view.name = name;
     view.nameLeft = layout.nameField.x;
     view.nameTop = layout.nameField.y;
     // The caret goes after the name's width, which the drawer measures: 0 for an empty name.

@@ -40,7 +40,8 @@ Ui::MessageSink MessageSinkOf(Kernel::WorldState& world, ChatRuntime& chat, cons
         .modes = world.GameUi().chatModes,
         .measure = Ui::ChatMeasure{.measure = measure,
                                    .dcFont = world.Hud().dcFont,
-                                   .screen = Render::ScreenLayout::For(screen).CanvasArea(Render::Canvas::Left)},
+                                   .screen = Render::ScreenLayout::For(screen).CanvasArea(Render::Canvas::Left),
+                                   .server = world.Encodings().server},
         .noticeSound = chat.noticeSound};
 }
 
@@ -117,7 +118,8 @@ void DrawTheMessages(const Kernel::WorldState& world, const ChatRuntime& chat, K
                                       .textColors = hud.textColors,
                                       .textWidth = hud.arrowsTextWidth,
                                       .textHeight = hud.arrowsTextHeight,
-                                      .time = &world.Time()};
+                                      .time = &world.Time(),
+                                      .server = world.Encodings().server};
     };
     Ui::MessagesView filled;
     // Set before the first show: both shows hand the same view.

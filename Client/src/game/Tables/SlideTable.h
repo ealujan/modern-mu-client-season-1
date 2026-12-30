@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Core/Expected.h"
+#include "Core/TextCodec.h"
 #include "Data/DataError.h"
 #include "GameApi.h"
 
@@ -48,5 +49,6 @@ struct SlideTable
 // each up to its first zero (strlen and strncpy). The original checks neither how much fread read nor where a text
 // ends: a short file leaves what was on the stack (FileTooShort, Q-C516), and a count over 32 or a text without a
 // zero goes on into the next bracket or out of the buffer (InvalidData if past the end). The excess is ignored.
-[[nodiscard]] GAME_API Core::Expected<SlideTable, Data::DataError> LoadSlideTable(std::span<const std::byte> file);
+[[nodiscard]] GAME_API Core::Expected<SlideTable, Data::DataError>
+LoadSlideTable(std::span<const std::byte> file, Core::TextEncoding encoding = Core::TextEncoding::Windows1252);
 } // namespace Client::Tables

@@ -3,6 +3,7 @@
 #include "Hud/Dialogs/GameDialogFillParts.h"
 #include "Actors/ActorName.h"
 #include "Core/Expected.h"
+#include "Core/Letters.h"
 #include "Crt/SprintfFormat.h"
 #include "Guild/GuildState.h"
 #include "Hud/GameInventoryHud.h"
@@ -10,11 +11,13 @@
 #include "Kernel/ActorSearch.h"
 #include "Kernel/ActorState.h"
 #include "Kernel/PartyMembers.h"
+#include "Kernel/ShownName.h"
 #include "Kernel/TradeState.h"
 #include "Kernel/WorldState.h"
 #include "Render/PackedColor.h"
 #include "Render/Text/FontSet.h"
 #include "Render/Text/TextStyle.h"
+#include "Tables/Literals.h"
 #include "Tables/TextIndex.h"
 #include "Ui/ChatInput.h"
 #include "Ui/Dialogs.h"
@@ -93,13 +96,9 @@ struct GenericText
     std::int32_t id = 0;
     std::size_t first = 0;
     std::optional<std::size_t> second{};
-    // Without Text.bmd: the line's bytes, from the .data of main.exe c32bbd5f.
-    std::string_view fixed{};
+    // Without Text.bmd: a line from the .data of main.exe c32bbd5f.
+    std::optional<Tables::Literal> fixed{};
 };
-// 0x6d6320: "서버 이전시 오류 발생 : 문의 바람" (a server migration error), in Korean (EUC-KR), as its bytes.
-constexpr std::string_view ServerMoveErrorText =
-    "\xbc\xad\xb9\xf6 \xc0\xcc\xc0\xfc\xbd\xc3 \xbf\xc0\xb7\xf9 \xb9\xdf\xbb\xfd : "
-    "\xb9\xae\xc0\xc7 \xb9\xd9\xb6\xf7";
 constexpr auto GenericTexts = std::to_array<GenericText>({
     {Ui::DisconnectDialog, 402, std::nullopt},
     {0x6f, 405, 406},
@@ -117,7 +116,7 @@ constexpr auto GenericTexts = std::to_array<GenericText>({
     {0x85, 440, std::nullopt},
     {0x86, 441, std::nullopt},
     {0x89, 401, std::nullopt},
-    {0x90, 0, std::nullopt, ServerMoveErrorText},
+    {0x90, 0, std::nullopt, Tables::Literal::ServerMoveError},
 });
 
 // 0x6309d4..0x630aeb: the yes and the no of 0x7f, 0x76, 0x77 and 0x78, 70 × 21 at y 98: the yes, hovered with the
@@ -204,10 +203,10 @@ bool MouseIn(const Fill& fill, std::string_view zone, int left, int top, int rig
 }
 
 // A line that 0x554180 centers: white, or red where the colors of 0x6c8e5c say so.
-void AddRow(Fill& fill, int y, std::string_view bytes)
+void AddRow(Fill& fill, int y, std::string_view text)
 {
     const std::string_view kind = fill.context.hud.textColors.text == NumberTextColor ? "rojo" : "normal";
-    Ui::AddDialogRow(fill.context, fill.view.rows, {.x = CenterX, .y = y, .kind = kind}, bytes);
+    Ui::AddDialogRow(fill.context, fill.view.rows, {.x = CenterX, .y = y, .kind = kind}, text);
 }
 
 Core::Expected<void, std::string> AddTextRow(Fill& fill, int y, std::size_t index)
@@ -256,9 +255,9 @@ Core::Expected<void, std::string> FillTheEscapeMenu(Fill& fill)
 Core::Expected<void, std::string> FillTheGenericOk(Fill& fill, const GenericText& generic)
 {
     AddButton(fill, "aceptar", MouseIn(fill, "aceptar", OkLeft, OkTop, OkRight, OkBottom), OkX, OkY, OkWidth, OkHeight);
-    if (!generic.fixed.empty())
+    if (generic.fixed)
     {
-        AddRow(fill, GenericTextY, generic.fixed);
+        AddRow(fill, GenericTextY, Tables::Shown(fill.context.texts, *generic.fixed));
         return {};
     }
     if (!generic.second)
@@ -296,7 +295,8 @@ Core::Expected<void, std::string> FillTheInvitation(Fill& fill, std::int32_t id)
         const Kernel::WorldState& world = fill.context.world;
         const Kernel::ActorState& inviter =
             world.Actors()[Kernel::ActorWithKey(world, fill.context.world.Party().requestKey)];
-        AddRow(fill, InvitationRowY - PartyRowStep, Crt::Sprintf(format.Value(), Actors::ChatNameOf(inviter)));
+        AddRow(fill, InvitationRowY - PartyRowStep,
+               Crt::Sprintf(format.Value(), std::string_view(Actors::ShownNameOf(inviter, world.Encodings().server))));
         auto question = TextOf(fill, PartyQuestionText);
         if (!question.HasValue())
             return Core::Unexpected(std::move(question).Error());
@@ -304,7 +304,9 @@ Core::Expected<void, std::string> FillTheInvitation(Fill& fill, std::int32_t id)
         return {};
     }
     fill.context.hud.dcFont = Render::Text::FontKind::BigBold;
-    AddRow(fill, InvitationRowY - TradeRowStep, Crt::Sprintf(format.Value(), TradeNameOf(fill.context.world.Trade())));
+    AddRow(fill, InvitationRowY - TradeRowStep,
+           Crt::Sprintf(format.Value(), std::string_view(Kernel::ShownName(TradeNameOf(fill.context.world.Trade()),
+                                                                           fill.context.world.Encodings().server))));
     fill.context.hud.dcFont = Render::Text::FontKind::Normal;
     auto question = TextOf(fill, TradeQuestionText);
     if (!question.HasValue())
@@ -453,11 +455,12 @@ void FillTheField(Fill& fill, Ui::OldEdit& edit, bool focused)
     fill.view.fieldBackground = edit.backgroundColor;
 }
 
-Core::Expected<std::string, std::string> Fits(std::string text, std::size_t room, std::string_view where)
+Core::Expected<std::string, std::string> Fits(const Tables::TextTable* texts, std::string text, std::size_t room,
+                                              std::string_view where)
 {
-    if (text.size() >= room)
+    if (Ui::PassesTheBuffer(texts, Core::LettersIn(text), room))
         return Core::Unexpected(std::format("{}: el sprintf escribe {} bytes en un buffer de {} y pisa la pila", where,
-                                            text.size() + 1, room));
+                                            Core::LettersIn(text) + 1, room));
     return text;
 }
 

@@ -1,5 +1,6 @@
 #include "Kernel/WindowLayouts.h"
 #include "Models/IModelLibrary.h"
+#include "Network/WireText.h"
 #include "Protocol/FrontEnd/CharacterList.h"
 #include "Messenger/LetterPortrait.h"
 #include "Ui/LetterWindowViews.h"
@@ -1067,7 +1068,7 @@ TEST_F(LetterPortraitWindowsTest, ReceivingALetterDressesThePortrait)
                                                            .equipment = equipment,
                                                            .direction = 0x4f,
                                                            .action = 2,
-                                                           .body = "Hola che",
+                                                           .body = Client::Network::WireText("Hola che"),
                                                            .copy = {}};
         const Client::Chat::ChatReceiveContext context{.world = game->world,
                                                        .chat = game->world.States().chat,

@@ -3,11 +3,12 @@
 #include "Actors/ActorName.h"
 #include "ChaosMix/ChaosMix.h"
 #include "Core/Expected.h"
-#include "Core/Windows1252.h"
+#include "Core/Letters.h"
 #include "Crt/SprintfFormat.h"
 #include "Kernel/CastleTaxes.h"
 #include "Kernel/NpcGrids.h"
 #include "Kernel/OwnCharacterRecord.h"
+#include "Kernel/ShownName.h"
 #include "Kernel/WindowLayouts.h"
 #include "Kernel/WorldState.h"
 #include "Models/LogicalAccess.h"
@@ -16,6 +17,7 @@
 #include "Render/PackedColor.h"
 #include "Render/Text/TextStyle.h"
 #include "Tables/TextIndex.h"
+#include "Tables/TextTable.h"
 #include "Ui/GameHudContext.h"
 #include "Ui/GameText.h"
 #include "Ui/GameUiState.h"
@@ -81,11 +83,12 @@ Core::Expected<std::string_view, std::string> TextOf(const Ui::GameHudContext& c
 }
 
 // What sprintf leaves in a stack buffer of `room` bytes, if it fits with its zero.
-Core::Expected<std::string, std::string> Fits(std::string text, std::size_t room, std::string_view where)
+Core::Expected<std::string, std::string> Fits(const Tables::TextTable* texts, std::string text, std::size_t room,
+                                              std::string_view where)
 {
-    if (text.size() >= room)
+    if (Ui::PassesTheBuffer(texts, Core::LettersIn(text), room))
         return Core::Unexpected(std::format("{}: el sprintf escribe {} bytes en un buffer de {:#x} y pisa la pila",
-                                            where, text.size() + 1, room));
+                                            where, Core::LettersIn(text) + 1, room));
     return text;
 }
 
@@ -96,10 +99,10 @@ bool MouseIn(const Ui::GameHudContext& context, const Kernel::LayoutBox& box)
 }
 
 // A text as the view holds it, and its measure in the globals, as drawing it did (limit 0: no box).
-void Keep(Ui::GameHudContext& context, std::string_view bytes, std::string& into, std::int32_t limit = 0)
+void Keep(Ui::GameHudContext& context, std::string_view text, std::string& into, std::int32_t limit = 0)
 {
-    into = Core::DecodeWindows1252(bytes);
-    KeepTheMeasure(context, bytes, limit);
+    into = text;
+    KeepTheMeasure(context, text, limit);
 }
 
 // The help of a button with the mouse over its box: 0x554340 selects the normal font, which stays in the DC, and leaves
@@ -112,7 +115,7 @@ Core::Expected<void, std::string> FillTheHelp(Ui::GameHudContext& context, const
     auto text = TextOf(context, index, where);
     if (!text.HasValue())
         return Core::Unexpected(text.Error());
-    help = Ui::HelpView{.shown = true, .text = Core::DecodeWindows1252(text.Value())};
+    help = Ui::HelpView{.shown = true, .text = std::string(text.Value())};
     SelectFont(context, TrainerHelpFont);
     context.hud.textColors = AfterTheTrainerHelpColors;
     return {};
@@ -138,8 +141,9 @@ Core::Expected<std::string, std::string> TheNameLine(const Ui::GameHudContext& c
     auto format = TextOf(context, NameText, where);
     if (!format.HasValue())
         return Core::Unexpected(format.Error());
-    const std::string_view name = Actors::HeroNameOf(context.world.Hero());
-    return Fits(Crt::Sprintf(format.Value(), name), LineRoom, where);
+    const std::string name =
+        Kernel::ShownName(Actors::HeroNameOf(context.world.Hero()), context.world.Encodings().server);
+    return Fits(context.texts, Crt::Sprintf(format.Value(), std::string_view(name)), LineRoom, where);
 }
 
 // 0x44b610
@@ -183,7 +187,7 @@ Core::Expected<std::string, std::string> ThePriceLine(const Ui::GameHudContext& 
         auto format = TextOf(context, quote.line == PetQuoteLine::NoPet ? NoPetText : FullText, "0x44b24e");
         if (!format.HasValue())
             return Core::Unexpected(format.Error());
-        return Fits(Crt::Sprintf(format.Value()), LineRoom, "0x44b24e");
+        return Fits(context.texts, Crt::Sprintf(format.Value()), LineRoom, "0x44b24e");
     }
     case PetQuoteLine::Short:
     case PetQuoteLine::Cost:
@@ -192,7 +196,7 @@ Core::Expected<std::string, std::string> ThePriceLine(const Ui::GameHudContext& 
         auto format = TextOf(context, quote.line == PetQuoteLine::Short ? ShortText : CostText, "0x44b46e");
         if (!format.HasValue())
             return Core::Unexpected(format.Error());
-        return Fits(Crt::Sprintf(format.Value(), std::string_view(quote.number)), LineRoom, "0x44b46e");
+        return Fits(context.texts, Crt::Sprintf(format.Value(), std::string_view(quote.number)), LineRoom, "0x44b46e");
     }
     }
     return Core::Unexpected(std::string("0x44b190: un renglón sin caso"));
@@ -281,7 +285,7 @@ Core::Expected<void, std::string> FillTheMixName(Ui::GameHudContext& context, st
         if (!format.HasValue())
             return Core::Unexpected(format.Error());
         context.hud.textColors.text = TrainerNoMixColors.text;
-        auto line = Fits(Crt::Sprintf(format.Value(), mix), LineRoom, "0x44d9e5");
+        auto line = Fits(context.texts, Crt::Sprintf(format.Value(), mix), LineRoom, "0x44d9e5");
         if (!line.HasValue())
             return Core::Unexpected(line.Error());
         Keep(context, line.Value(), view.name);
@@ -292,7 +296,7 @@ Core::Expected<void, std::string> FillTheMixName(Ui::GameHudContext& context, st
     auto pet = TextOf(context, kind == 1 ? HorseText : RavenText, "0x44d92d");
     if (!pet.HasValue())
         return Core::Unexpected(pet.Error());
-    auto line = Fits(Crt::Sprintf("%s %s", pet.Value(), mix), LineRoom, "0x44d92d");
+    auto line = Fits(context.texts, Crt::Sprintf("%s %s", pet.Value(), mix), LineRoom, "0x44d92d");
     if (!line.HasValue())
         return Core::Unexpected(line.Error());
     Keep(context, line.Value(), view.name);
@@ -307,7 +311,8 @@ Core::Expected<void, std::string> FillTheRateLine(Ui::GameHudContext& context, s
     auto rateFormat = TextOf(context, RateText, "0x44da19");
     if (!rateFormat.HasValue())
         return Core::Unexpected(rateFormat.Error());
-    auto rate = Fits(Crt::Sprintf(rateFormat.Value(), mix, kind != 0 ? MixRate : 0), LineRoom, "0x44da19");
+    auto rate =
+        Fits(context.texts, Crt::Sprintf(rateFormat.Value(), mix, kind != 0 ? MixRate : 0), LineRoom, "0x44da19");
     if (!rate.HasValue())
         return Core::Unexpected(rate.Error());
     Keep(context, rate.Value(), view.rate);
@@ -324,8 +329,8 @@ Core::Expected<void, std::string> FillThePriceLine(Ui::GameHudContext& context, 
         return Core::Unexpected(priceFormat.Error());
     const std::string taxed = ChaosMix::TaxedPriceText(price, taxes.chaosBox);
     const std::string plain = ChaosMix::ThousandsText(price);
-    auto line =
-        Fits(Crt::Sprintf(priceFormat.Value(), std::string_view(taxed), std::string_view(plain)), LineRoom, "0x44da80");
+    auto line = Fits(context.texts, Crt::Sprintf(priceFormat.Value(), std::string_view(taxed), std::string_view(plain)),
+                     LineRoom, "0x44da80");
     if (!line.HasValue())
         return Core::Unexpected(line.Error());
     Keep(context, line.Value(), view.price);
@@ -342,7 +347,7 @@ Core::Expected<void, std::string> FillTheJewelWarnings(Ui::GameHudContext& conte
         return Core::Unexpected(jewelFormat.Error());
     if (!second.HasValue())
         return Core::Unexpected(second.Error());
-    auto jewel = Fits(Crt::Sprintf(jewelFormat.Value(), mix), LineRoom, "0x44dabf");
+    auto jewel = Fits(context.texts, Crt::Sprintf(jewelFormat.Value(), mix), LineRoom, "0x44dabf");
     if (!jewel.HasValue())
         return Core::Unexpected(jewel.Error());
     Keep(context, jewel.Value(), view.jewel);
@@ -365,12 +370,12 @@ Core::Expected<void, std::string> FillTheBoxLines(Ui::GameHudContext& context, s
         return Core::Unexpected(taxFormat.Error());
     if (!mix.HasValue())
         return Core::Unexpected(mix.Error());
-    view.title = Core::DecodeWindows1252(title.Value());
+    view.title = title.Value();
     KeepTheTitleMeasure(context, title.Value());
-    auto tax = Fits(Crt::Sprintf(taxFormat.Value(), taxes.chaosBox), TaxRoom, "0x44d8b4");
+    auto tax = Fits(context.texts, Crt::Sprintf(taxFormat.Value(), taxes.chaosBox), TaxRoom, "0x44d8b4");
     if (!tax.HasValue())
         return Core::Unexpected(tax.Error());
-    view.tax = Core::DecodeWindows1252(tax.Value());
+    view.tax = tax.Value();
     KeepTheTitleMeasure(context, tax.Value());
     if (auto name = FillTheMixName(context, kind, mix.Value(), view); !name.HasValue())
         return name;

@@ -1,10 +1,26 @@
 #include "App/FontFiles.h"
 
 #include "App/Config.h"
+#include "Core/ILogSink.h"
+#include "Core/Log.h"
+#include "Gui/SkinFiles.h"
+#include "Render/Text/FallbackFaces.h"
+#include "Render/Text/FontSet.h"
+#include "Render/Text/FreeTypeRasterizer.h"
+#include "Render/Text/TextBox.h"
+
+#include "support/GoldenDir.h"
+#include "support/RecordingSink.h"
+#include "support/TemporaryFolder.h"
+#include "support/TinyTrueTypeFont.h"
 
 #include <gtest/gtest.h>
 
+#include <algorithm>
+#include <cstdint>
 #include <filesystem>
+#include <fstream>
+#include <ios>
 #include <optional>
 #include <string>
 #include <string_view>
@@ -20,7 +36,14 @@ namespace
 using Client::App::ChooseFontFiles;
 using Client::App::ClientConfig;
 using Client::App::FontFiles;
+using Client::App::ReadFallbackFaces;
 using Client::App::SystemFontSearch;
+using Client::Core::LogLevel;
+using Client::Gui::FolderSkinFiles;
+using Client::Render::Text::FallbackFace;
+using Client::Render::Text::FontKind;
+using Client::Render::Text::FreeTypeRasterizer;
+using Client::Render::Text::TextBoxPixelCount;
 
 constexpr std::string_view Face = "Cara de prueba";
 
@@ -52,6 +75,26 @@ ClientConfig WithFonts(std::optional<std::filesystem::path> regular, std::option
     config.fontFile = std::move(regular);
     config.boldFontFile = std::move(bold);
     return config;
+}
+
+constexpr int LetterEm = 20;
+// The one letter that TinyTrueTypeFont has.
+constexpr std::string_view OwnLetter(&Client::Tests::FlatGlyphLetter, 1);
+
+std::filesystem::path WriteTinyFont(const std::filesystem::path& folder)
+{
+    const std::filesystem::path font = folder / "minima.ttf";
+    const std::vector<std::uint8_t> bytes = Client::Tests::TinyTrueTypeFont();
+    std::ofstream file(font, std::ios::binary);
+    file.write(reinterpret_cast<const char*>(bytes.data()), static_cast<std::streamsize>(bytes.size()));
+    return font;
+}
+
+std::vector<std::uint8_t> InkOf(const FreeTypeRasterizer& rasterizer, FontKind font, std::string_view text)
+{
+    std::vector<std::uint8_t> ink(TextBoxPixelCount, 0);
+    rasterizer.DrawInk(font, text, 0, ink);
+    return ink;
 }
 
 // With [Video] FontFile, the search does not run: the config's two files are used.
@@ -177,5 +220,47 @@ TEST(FontFilesTest, AnOpenErrorWithTheSearchNamesTheKey)
     EXPECT_NE(error.find("[Video] FontFile"), std::string::npos) << error;
     EXPECT_EQ(error.find("sistema/"), std::string::npos) << error;
     EXPECT_EQ(error.find("normal.ttf"), std::string::npos) << error;
+}
+
+// The shipped faces with the minimal font, which has no "Ж": it is drawn, inside the minimal font's cell.
+TEST(FallbackFacesTest, TheClientShipsAFaceWithCyrillicLetters)
+{
+    Client::Tests::RecordingSink sink;
+    Client::Core::Log log(sink, LogLevel::Info);
+    const auto fallbacks =
+        ReadFallbackFaces(FolderSkinFiles(Client::Tests::RepoDataDir().parent_path() / "Interface"), log);
+
+    EXPECT_TRUE(sink.lines.empty());
+    ASSERT_NE(fallbacks, nullptr);
+    EXPECT_EQ(std::ranges::count(*fallbacks, false, &FallbackFace::bold), 1);
+    EXPECT_EQ(std::ranges::count(*fallbacks, true, &FallbackFace::bold), 1);
+    const Client::Tests::TemporaryFolder folder("fuentes");
+    const auto alone = FreeTypeRasterizer::OpenAtEm(WriteTinyFont(folder.Path()), std::nullopt, LetterEm);
+    const auto opened = FreeTypeRasterizer::OpenAtEm(WriteTinyFont(folder.Path()), std::nullopt, LetterEm, fallbacks);
+    ASSERT_TRUE(alone.HasValue() && opened.HasValue());
+    for (const FontKind font : {FontKind::Normal, FontKind::Bold})
+    {
+        EXPECT_NE(InkOf(*opened.Value(), font, "Ж"), InkOf(*alone.Value(), font, "Ж"));
+        EXPECT_EQ(opened.Value()->Measure(font, "Ж").height, alone.Value()->Measure(font, "Ж").height);
+        EXPECT_EQ(opened.Value()->Measure(font, OwnLetter), alone.Value()->Measure(font, OwnLetter));
+    }
+}
+
+TEST(FallbackFacesTest, AMissingFaceIsAWarningAndNotAnError)
+{
+    Client::Tests::RecordingSink sink;
+    Client::Core::Log log(sink, LogLevel::Info);
+    const Client::Tests::TemporaryFolder folder("fuentes");
+    std::filesystem::create_directories(folder.Path() / "skins" / "season1");
+    std::ofstream(folder.Path() / "skins" / "season1" / "DejaVuSans.ttf", std::ios::binary) << "letras";
+
+    const auto fallbacks = ReadFallbackFaces(FolderSkinFiles(folder.Path()), log);
+
+    ASSERT_NE(fallbacks, nullptr);
+    ASSERT_EQ(fallbacks->size(), 1u);
+    EXPECT_EQ(fallbacks->front().file, "letras");
+    EXPECT_FALSE(fallbacks->front().bold);
+    ASSERT_EQ(sink.lines.size(), 1u);
+    EXPECT_NE(sink.lines.front().find("skins/season1/DejaVuSans-Bold.ttf"), std::string::npos);
 }
 } // namespace

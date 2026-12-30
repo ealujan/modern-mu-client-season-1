@@ -23,6 +23,11 @@ COMMANDS = {
     "emote add",
     "emote remove",
     "roundtrip",
+    "text export-pot",
+    "text make-po",
+    "text check-po",
+    "skin export-pot",
+    "skin check",
 }
 
 

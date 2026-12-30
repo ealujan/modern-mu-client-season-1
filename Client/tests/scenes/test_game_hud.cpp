@@ -1,5 +1,4 @@
 #include "CastleSiege/SiegeView.h"
-#include "Core/Windows1252.h"
 #include "Events/EventNoticeView.h"
 #include "Hud/TradeView.h"
 #include "Hud/GameHud.h"
@@ -17,6 +16,7 @@
 #include "Chat/BubblesView.h"
 #include "Core/Expected.h"
 #include "Core/PixelSize.h"
+#include "Core/TextCodec.h"
 #include "Crt/CrtRandom.h"
 #include "Kernel/QueuedHealthBar.h"
 #include "Maps/MapId.h"
@@ -82,6 +82,7 @@
 #include "support/OddBatch.h"
 #include "support/DocumentBar.h"
 #include "support/FakeModelLibraries.h"
+#include "support/RecordedBytes.h"
 #include "support/RecordingTextDrawer.h"
 #include "support/ResetStates.h"
 #include "support/ScopedInterfaceScale.h"
@@ -539,12 +540,6 @@ DrawnQuad DrawnByTheDocuments(const Client::Tests::DocumentQuad& quad)
                      .fromDocuments = true};
 }
 
-// The view's texts are the game's Windows-1252 bytes in UTF-8.
-std::string Utf8(std::string_view bytes)
-{
-    return Client::Core::DecodeWindows1252(bytes);
-}
-
 class GameHudTest : public Client::Tests::GoldenDataTest
 {
 protected:
@@ -847,7 +842,7 @@ TEST_F(GameHudTest, TheLorenciaFrameDrawsTheQuadsOfTheTrace)
         data.items->table, static_cast<std::size_t>(Client::Tables::FirstCodeOf(Client::Tables::ItemGroup::Helpers)));
     ASSERT_TRUE(record.has_value());
     ASSERT_TRUE(Warnings().helper.shown);
-    EXPECT_EQ(Warnings().helper.text, Utf8(Client::Items::ItemRecordName(*record)));
+    EXPECT_EQ(Warnings().helper.text, Client::Items::ItemRecordName(*record));
     EXPECT_EQ(Warnings().helper.end, 575 + 50);
     EXPECT_EQ(Warnings().helper.top, 4);
     EXPECT_FALSE(Warnings().durability.shown && !Warnings().durability.rows.empty());
@@ -1019,7 +1014,7 @@ TEST_F(GameHudTest, AWornItemShowsItsWarningAndMarksIt)
     ASSERT_TRUE(Hud().HasValue());
     ASSERT_EQ(Warnings().durability.rows.size(), 1u);
     EXPECT_EQ(Warnings().durability.rows[0].text,
-              Utf8(Client::Items::ItemRecordName(*record) + " (1/" + std::to_string(maximum) + ")"));
+              Client::Items::ItemRecordName(*record) + " (1/" + std::to_string(maximum) + ")");
     EXPECT_EQ(Warnings().durability.rows[0].kind, Client::Hud::NearlyBrokenWarning);
     EXPECT_EQ(Warnings().durability.rows[0].top, 15);
     // Mode 4: it ends at the world's width.
@@ -1060,7 +1055,7 @@ TEST_F(GameHudTest, TheArrowsShowTheirCountAndPushTheHelperDown)
     ASSERT_TRUE(format.has_value());
     const std::array<std::string_view, 2> arguments{"100", "0"};
     const std::string composed = Client::Ui::PlaceArguments(*format, arguments);
-    EXPECT_EQ(Warnings().ammo[0].text, Utf8(composed));
+    EXPECT_EQ(Warnings().ammo[0].text, composed);
     EXPECT_EQ(Warnings().ammo[0].left, 640 - 0x5a);
     EXPECT_EQ(Warnings().ammo[0].top, 4);
     EXPECT_EQ(world.Hud().arrowsTextWidth,
@@ -1265,6 +1260,29 @@ TEST_F(GameHudTest, TheMacroTimeAndTheChatBoxAreShown)
     ASSERT_TRUE(chatInput.has_value());
     EXPECT_TRUE(chatInput->boxShown);
     EXPECT_TRUE(chatInput->whisperMode);
+}
+
+// 0x5aaa77: with the whisper field chosen, the other places' names, which are the server's bytes.
+TEST_F(GameHudTest, TheWhisperNamesAreReadInTheServersEncoding)
+{
+    std::optional<Client::Chat::ChatInputView> chatInput;
+    world.States().chat.ports.show = [&chatInput](Client::Chat::ChatLayer layer, const Client::Chat::ChatViews& views)
+    {
+        if (layer == Client::Chat::ChatLayer::Input)
+            chatInput = views.input;
+    };
+    world.GameUi().chatOpen = true;
+    world.Encodings().server = Client::Core::TextEncoding::Windows1251;
+    Client::Ui::ChatInputState& input = world.ChatInput();
+    input.field = Client::Ui::WhisperField;
+    input.whisperNameAt = 0;
+    Client::Ui::CopyIntoTheBuffer(input.whisperNames[1], "\xc8\xe2\xe0\xed");
+
+    ASSERT_TRUE(Hud().HasValue());
+
+    ASSERT_TRUE(chatInput.has_value());
+    ASSERT_FALSE(chatInput->whisperNames.empty());
+    EXPECT_EQ(chatInput->whisperNames[0].second, "Иван");
 }
 
 // 0x5a5860 with a command skill (0x78 to 0x7c): the command atlas (300) and its number from 1, without the wait.
@@ -1611,7 +1629,7 @@ TEST_F(GameHudTest, TheThirteenthChildDrawsTheShopSigns)
         ASSERT_EQ(rows.size(), 3u);
         // The width is that of text 1104 plus the name; 36 rows above the projected point.
         const int x = 320 - (headerWidth + 36) / 2;
-        EXPECT_EQ(rows[0].text, Client::Core::DecodeWindows1252(*header));
+        EXPECT_EQ(rows[0].text, *header);
         EXPECT_EQ(rows[0].left, x);
         EXPECT_EQ(rows[0].top, 240 - 36);
         EXPECT_EQ(rows[1].text, "Brezal");
@@ -1705,7 +1723,7 @@ TEST_F(GameHudTest, TheCastleObjectsDrawTheirPointsAndTime)
             continue;
         }
         ASSERT_TRUE(shownPoints.has_value());
-        EXPECT_EQ(shownPoints->points, Client::Core::DecodeWindows1252(points.Value()));
+        EXPECT_EQ(shownPoints->points, points.Value());
         EXPECT_EQ(shownPoints->titleTop, 357);
         EXPECT_EQ(shownPoints->time, " 16 : 40");
         EXPECT_EQ(shownPoints->timeTop, 367);
@@ -1738,7 +1756,7 @@ TEST_F(GameHudTest, TheEventCountdownDrawsTheSecondsLeftAndExpires)
         shownCountdown.reset();
         ASSERT_TRUE(Hud().HasValue());
         ASSERT_TRUE(shownCountdown.has_value());
-        EXPECT_EQ(shownCountdown->text, Client::Core::DecodeWindows1252(expected.Value()));
+        EXPECT_EQ(shownCountdown->text, expected.Value());
         EXPECT_EQ(countdownColors.text, PackedColor{0xffff8080u});
         EXPECT_EQ(countdownColors.background, PackedColor{0x80000000u});
 
@@ -2037,10 +2055,10 @@ TEST_F(GameHudTest, TheMouseOverAStatusIconShowsItsHelp)
     EXPECT_EQ(kept.views[0].source, Client::Ui::TooltipSource::Status);
     const std::vector<Client::Tests::ViewText> shown = Client::Tests::TextsOf(kept);
     ASSERT_EQ(shown.size(), 4u);
-    EXPECT_EQ(shown[0].text, Client::Core::DecodeWindows1252(name));
+    EXPECT_EQ(shown[0].text, Client::Tests::OfRecordedBytes(name));
     EXPECT_EQ(shown[0].kind, Client::Ui::TooltipKind::Option);
     for (std::size_t i = 0; i < texts.size(); ++i)
-        EXPECT_EQ(shown[1 + i].text, Client::Core::DecodeWindows1252(lines.text[3 + i])) << i;
+        EXPECT_EQ(shown[1 + i].text, lines.text[3 + i]) << i;
     EXPECT_EQ(shown[1].kind, Client::Ui::TooltipKind::Note);
 }
 
@@ -2334,8 +2352,8 @@ TEST_F(GameHudTest, TheSwitchHoldersDrawOneLinePerShownHalfInsideTheZone)
         const auto& lines = siegeShown.holders.lines;
         ASSERT_TRUE(lines[0].shown);
         ASSERT_TRUE(lines[1].shown);
-        EXPECT_EQ(lines[0].text, Client::Core::DecodeWindows1252(std::string(*title) + "1 / Robles / Garza"));
-        EXPECT_EQ(lines[1].text, Client::Core::DecodeWindows1252(std::string(*title) + "2 / Pinos"));
+        EXPECT_EQ(lines[0].text, std::string(*title) + "1 / Robles / Garza");
+        EXPECT_EQ(lines[1].text, std::string(*title) + "2 / Pinos");
         EXPECT_TRUE(world.States().castleSiege.castleSiegeInfo.has_value());
     }
 }
@@ -2352,8 +2370,7 @@ TEST_F(GameHudTest, TheSwitchHoldersMatchEachSideWithItsFlag)
     const auto title = data.text->Text(1981);
     ASSERT_TRUE(title.has_value());
     KeepTheSiegeViews();
-    const auto utf8 = [&title](std::string_view line)
-    { return Client::Core::DecodeWindows1252(std::string(*title) + std::string(line)); };
+    const auto utf8 = [&title](std::string_view line) { return std::string(*title) + std::string(line); };
     const auto& lines = siegeShown.holders.lines;
     ASSERT_TRUE(Hud().HasValue());
     EXPECT_FALSE(lines[0].shown);

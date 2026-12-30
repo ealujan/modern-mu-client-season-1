@@ -14,8 +14,8 @@
 #include "support/FrontEndScenes.h"
 #include "support/GoldenDir.h"
 #include "support/KeypadScenes.h"
+#include "support/RecordedBytes.h"
 #include "support/ShopScenes.h"
-#include "Core/Windows1252BestFit.h"
 
 #include <gtest/gtest.h>
 
@@ -68,7 +68,7 @@ struct Filled
 [[nodiscard]] std::string HexOf(const std::string& utf8)
 {
     std::string hex;
-    for (const char byte : Client::Core::EncodeWindows1252Xp(utf8).value_or(std::string()))
+    for (const char byte : Client::Tests::RecordedBytes(utf8))
         hex += std::format("{:02x}", static_cast<unsigned char>(byte));
     return hex;
 }
@@ -226,7 +226,7 @@ TEST_F(KeypadViewTest, ThePortsLayoutIsKept)
 TEST_F(KeypadViewTest, TheFillConvertsItsTextsToUtf8)
 {
     ShopScene scene(m_data, Screen);
-    Opened(scene).ownTexts = Client::Tests::TextsWith(scene.data, {{690, "t\xEDtulo"}, {695, "cl\xE1ve"}});
+    Opened(scene).ownTexts = Client::Tests::TextsWith(scene.data, {{690, "título"}, {695, "cláve"}});
     const Filled filled = FillOver(scene);
     ASSERT_EQ(filled.views.size(), 1U);
     EXPECT_EQ(filled.views.front().title, "título");

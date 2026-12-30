@@ -1,0 +1,13 @@
+# The words of test_gui_words.
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "Options"
+msgstr "Opciones"
+
+msgid "Back to {0} in {1} s."
+msgstr "Vuelve a {0} en {1} s."
+
+msgid "Don't show"
+msgstr "No mostrar"

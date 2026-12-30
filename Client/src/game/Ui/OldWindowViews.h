@@ -83,7 +83,8 @@ struct OldWindowView
 [[nodiscard]] GAME_API OldFrameView ShapeOfTheFrame(const OldWindowManager& manager, const OldWindow& window,
                                                     const OldWindowDrawView& view);
 [[nodiscard]] GAME_API Core::Expected<void, std::string> FinishTheFrame(OldFrameView& frame, const OldWindow& window,
-                                                                        const OldWindowDrawContext& context);
+                                                                        const OldWindowDrawContext& context,
+                                                                        const OldWindowDrawView& view);
 
 // 0x4a3a90's reads and writes (the buttons placed again after a drag, the text colors, the measure of the first row).
 [[nodiscard]] GAME_API MessageBoxView FillTheMessageBox(OldWindowManager& manager, OldWindow& window,

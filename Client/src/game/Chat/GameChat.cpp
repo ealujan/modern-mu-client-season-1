@@ -4,6 +4,7 @@
 #include "Actors/ActorName.h"
 #include "Input/Key.h"
 #include "Input/TextInputEvent.h"
+#include "Network/WireText.h"
 
 #include "Core/Expected.h"
 #include "Crt/CrtRandom.h"
@@ -109,6 +110,13 @@ Core::Expected<std::string_view, std::string> TextOf(const GameChatContext& cont
                                                      std::string_view where)
 {
     return Ui::TextOrError(context.texts, index, where);
+}
+
+// A command's words or a text that goes out: the file's bytes.
+Core::Expected<std::string_view, std::string> RecordOf(const GameChatContext& context, std::size_t index,
+                                                       std::string_view where)
+{
+    return Ui::RecordOrError(context.texts, index, where);
 }
 
 // 0x555190(nombre, texto, tipo).
@@ -253,6 +261,7 @@ Core::Expected<Chat::ChatCommandOutcome, std::string> RunTheCommand(const GameCh
         .logoutRequested = context.world.GameUi().logoutRequested,
         .warehouseOpen = panels.IsOpen(Ui::WarehousePanel),
         .log = context.chat.log,
+        .server = context.world.Encodings().server,
         .macros = context.world.ChatInput().macros,
         .overlayMode = context.world.Panels().overlayMode,
         .moveOpenings = &context.world.Panels().moveOpenings,
@@ -298,7 +307,7 @@ Core::Expected<std::string, std::string> FilteredOf(const GameChatContext& conte
 {
     if (!Ui::ContainsAFilteredWord(said, context.filter, true))
         return std::string(said);
-    auto filtered = TextOf(context, FilteredText, "0x4b566c");
+    auto filtered = RecordOf(context, FilteredText, "0x4b566c");
     if (!filtered.HasValue())
         return Core::Unexpected(filtered.Error());
     return std::string(filtered.Value());
@@ -323,7 +332,7 @@ Core::Expected<void, std::string> SayInTheChat(const GameChatContext& context, s
     {
         if (!said.empty() && said.front() == '/')
         {
-            auto off = TextOf(context, WhisperOffCommandText, "0x4b5a4f");
+            auto off = RecordOf(context, WhisperOffCommandText, "0x4b5a4f");
             if (!off.HasValue())
                 return Core::Unexpected(off.Error());
             if (StartsWithTheCommand(said, off.Value()))
@@ -331,7 +340,7 @@ Core::Expected<void, std::string> SayInTheChat(const GameChatContext& context, s
                 context.chat.whisperBlocked = true;
                 return AddNotice(context, WhisperOffNoticeText, Ui::SystemMessage, "0x4b5aa1");
             }
-            auto on = TextOf(context, WhisperOnCommandText, "0x4b5aae");
+            auto on = RecordOf(context, WhisperOnCommandText, "0x4b5aae");
             if (!on.HasValue())
                 return Core::Unexpected(on.Error());
             if (StartsWithTheCommand(said, on.Value()))
@@ -343,14 +352,14 @@ Core::Expected<void, std::string> SayInTheChat(const GameChatContext& context, s
     }
     else
     {
-        auto move = TextOf(context, Chat::MoveCommandText, "0x4b59f4");
+        auto move = RecordOf(context, Chat::MoveCommandText, "0x4b59f4");
         if (!move.HasValue())
             return Core::Unexpected(move.Error());
         if (StartsWithTheCommand(said, move.Value()))
             return {};
     }
     if (context.send)
-        context.send(Protocol::Chat::WriteChat(hero.name, said));
+        context.send(Protocol::Chat::WriteChat(hero.name, Network::WireText(std::string(said))));
     return {};
 }
 
@@ -389,18 +398,20 @@ Core::Expected<void, std::string> WhisperIt(const GameChatContext& context, std:
         return {};
     Ui::ChatInputState& input = context.world.ChatInput();
     const Kernel::ActorState& hero = context.world.Hero();
+    const Network::WireText text{std::string(said)};
     if (!Ui::ContainsLikeTheOriginal(Actors::HeroNameOf(hero), WebzenWord))
     {
         std::array<std::byte, Protocol::Chat::ChatNameSize> target{};
         std::transform(input.whisperBuffer.begin(), input.whisperBuffer.begin() + Protocol::Chat::ChatNameSize,
                        target.begin(), [](char letter) { return static_cast<std::byte>(letter); });
         if (context.send)
-            context.send(Protocol::Chat::WriteWhisper(target, said));
+            context.send(Protocol::Chat::WriteWhisper(target, text));
         // 0x4b87e9: the ten bytes and the '\0' of 0x57678ce, as the 0C reads them.
         const std::string_view sent(input.whisperBuffer.data(), Protocol::Chat::ChatNameSize);
         context.chat.lastWhisperTarget = std::string(sent.substr(0, sent.find('\0')));
     }
-    return AddMessage(context, Actors::HeroNameOf(hero), said, Ui::WhisperMessage, "0x4b8839");
+    return AddMessage(context, Actors::HeroNameOf(hero), text.Shown(context.world.Encodings().server),
+                      Ui::WhisperMessage, "0x4b8839");
 }
 
 // 0x4b5624..0x4b883e: what was typed, with the field already read. It returns whether it goes on at 0x4b8841
@@ -489,7 +500,7 @@ Core::Expected<void, std::string> PressInTheChat(const GameChatContext& context,
 void ReadWhatWasTyped(Ui::ChatInputState& input, bool chatOpen)
 {
     if (!chatOpen)
-        Ui::CopyIntoTheBuffer(input.messageBuffer, input.dialogEdit.text.Value());
+        Ui::CopyIntoTheBuffer(input.messageBuffer, input.dialogEdit.text.Encoded());
     else
     {
         Ui::ReadTheChatFields(input);

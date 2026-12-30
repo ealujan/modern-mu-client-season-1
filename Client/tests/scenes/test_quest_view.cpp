@@ -1,5 +1,4 @@
 #include "Core/Expected.h"
-#include "Core/Windows1252.h"
 #include "Crt/SprintfFormat.h"
 #include "Input/InputState.h"
 #include "Kernel/MouseState.h"
@@ -108,7 +107,7 @@ protected:
 
     std::string Text(std::size_t index) const
     {
-        return Client::Core::DecodeWindows1252(std::string(Client::Ui::TextAt(&*m_data.text, index).value_or("?")));
+        return std::string(Client::Ui::TextAt(&*m_data.text, index).value_or("?"));
     }
 
     Client::Tables::GameData m_data;
@@ -176,8 +175,7 @@ TEST_F(QuestViewTest, TheViewHoldsWhatTheWindowDraws)
     EXPECT_EQ(third.title, Text(1146));
     EXPECT_FALSE(third.questNameShown);
     ASSERT_EQ(third.thirdTabLines.size(), 3u);
-    EXPECT_EQ(third.thirdTabCount, Client::Core::DecodeWindows1252(
-                                       Sprintf(std::string(Client::Ui::TextAt(&*m_data.text, 868).value_or("?")), 3)));
+    EXPECT_EQ(third.thirdTabCount, Sprintf(std::string(Client::Ui::TextAt(&*m_data.text, 868).value_or("?")), 3));
 
     const QuestView button = SeenIn("boton-cerrado-ayuda");
     EXPECT_EQ(button.window, 0);

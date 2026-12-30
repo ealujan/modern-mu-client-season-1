@@ -176,16 +176,13 @@ TEST_F(OldControlViewsTest, AButtonsLabelIsCentredAsToday)
     struct Case
     {
         const char* label;
-        const char* utf8;
         std::int32_t left640;
         std::int32_t top640;
         std::int32_t left1920;
         std::int32_t top1920;
     };
-    // The test letters are 6 wide and 13 high: "OK" 12, "Cancel" 36 and "Posici\xf3n" (one byte for the accent) 48.
-    const Case cases[]{{"OK", "OK", 119, 203, 123, 207},
-                       {"Cancel", "Cancel", 107, 203, 119, 207},
-                       {"Posici\xf3n", "Posici\xc3\xb3n", 101, 203, 117, 207}};
+    // The test letters are 6 wide and 13 high: "OK" 12, "Cancel" 36 and "Posición" 48.
+    const Case cases[]{{"OK", 119, 203, 123, 207}, {"Cancel", 107, 203, 119, 207}, {"Posición", 101, 203, 117, 207}};
     for (const Case& item : cases)
     {
         const OldButton button = Button(item.label);
@@ -195,21 +192,12 @@ TEST_F(OldControlViewsTest, AButtonsLabelIsCentredAsToday)
         m_sprites.Begin(Screen1920);
         const OldButtonView large = ViewOfTheButton(button, Context(), {});
 
-        // The label of a view is UTF-8 whoever fills it.
-        EXPECT_EQ(small.label, item.utf8);
+        EXPECT_EQ(small.label, item.label);
         EXPECT_EQ(small.labelLeft, item.left640) << item.label;
         EXPECT_EQ(small.labelTop, item.top640) << item.label;
         EXPECT_EQ(large.labelLeft, item.left1920) << item.label;
         EXPECT_EQ(large.labelTop, item.top1920) << item.label;
     }
-}
-
-// The view holds UTF-8.
-TEST_F(OldControlViewsTest, TheShownButtonsViewHoldsItsLabelInUtf8)
-{
-    m_sprites.Begin(Screen640);
-    const OldButtonView view = ViewOfTheButton(Button("Posici\xf3n"), Context(), {});
-    EXPECT_EQ(view.label, "Posici\xc3\xb3n");
 }
 
 TEST_F(OldControlViewsTest, APressedButtonsLabelGoesOneDownAndOneRight)

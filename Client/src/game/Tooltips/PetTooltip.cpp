@@ -1,6 +1,7 @@
 #include "Tooltips/PetTooltip.h"
 
 #include "Core/Expected.h"
+#include "Core/Letters.h"
 #include "Kernel/PetStats.h"
 #include "Protocol/Pets/PetInfo.h"
 #include "Models/LogicalAccess.h"
@@ -198,7 +199,7 @@ Core::Expected<void, std::string> DrawThePetBox(const ItemTooltipContext& contex
 {
     Ui::GameHudContext& hud = context.hud;
     const TooltipLines& lines = hud.hud.tooltip;
-    const std::string_view first = std::string_view(lines.text[0]).substr(0, 1);
+    const std::string_view first = Core::FirstLetters(lines.text[0], 1);
     const std::int32_t cy = hud.measure.Measure(hud.hud.dcFont, first).height;
     const std::int32_t sum = (count - halves) * cy + halves * cy / 2;
     const double ry = Render::RatioY(hud.canvas.area);

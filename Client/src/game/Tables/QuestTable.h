@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Core/Expected.h"
+#include "Core/TextCodec.h"
 #include "Data/DataError.h"
 #include "GameApi.h"
 
@@ -8,6 +9,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <span>
+#include <string>
 #include <string_view>
 #include <vector>
 
@@ -102,6 +104,8 @@ using QuestTable = std::vector<QuestRecord>;
 
 // Up to its first zero, or the 32 bytes if it has none (the original would go on into +0x25 and the entries).
 [[nodiscard]] GAME_API std::string_view NameOf(const QuestRecord& quest);
+// The same name as UTF-8, to show it.
+[[nodiscard]] GAME_API std::string NameOf(const QuestRecord& quest, Core::TextEncoding encoding);
 
 // Decrypts `file`'s first QuestTableSize bytes like 0x418d10, with what is missing as its fread leaves it.
 // FileTooShort below one record. The excess is ignored.

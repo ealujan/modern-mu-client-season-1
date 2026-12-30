@@ -18,6 +18,7 @@
 #include "Kernel/StepTime.h"
 #include "Kernel/JointRequest.h"
 #include "Core/Expected.h"
+#include "Kernel/TextEncodings.h"
 #include "Kernel/OwnCharacterRecord.h"
 #include "Kernel/OwnInventory.h"
 #include "Kernel/WorldMap.h"
@@ -132,6 +133,16 @@ std::array<std::uint8_t, 256>& WorldState::SkillDepths()
 const std::array<std::uint8_t, 256>& WorldState::SkillDepths() const
 {
     return m_context.SkillDepths();
+}
+
+Kernel::TextEncodings& WorldState::Encodings()
+{
+    return m_context.Encodings();
+}
+
+const Kernel::TextEncodings& WorldState::Encodings() const
+{
+    return m_context.Encodings();
 }
 
 CursorItem& WorldState::Cursor()

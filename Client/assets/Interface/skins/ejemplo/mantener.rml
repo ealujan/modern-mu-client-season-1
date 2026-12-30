@@ -7,12 +7,16 @@
 <div id="mantener">
     <div class="panel"></div>
     <div class="borde"></div>
-    <div class="titulo">Pantalla</div>
+    <div class="titulo">{{tr('Display')}}</div>
     <img class="titulo-raya" src="raya.png"/>
-    <div id="pregunta"><p>¿Mantener esta resolución?</p></div>
-    <div id="cuenta"><p>{{'Vuelve a ' + keepBefore + ' en ' + keepSecondsLeft + ' s.'}}</p></div>
-    <div class="boton" id="boton-mantener" data-event-click="keep()"><div class="nombre"><p>Mantener</p></div></div>
-    <div class="boton" id="boton-volver" data-event-click="revert()"><div class="nombre"><p>Volver</p></div></div>
+    <div id="pregunta"><p>{{tr('Keep this resolution?')}}</p></div>
+    <div id="cuenta"><p>{{tr('Back to {0} in {1} s.',
+                             keepBeforeMode < 0 ? keepBefore
+                             : (keepBeforeMode == 0 ? tr('Windowed')
+                             : (keepBeforeMode == 1 ? tr('Borderless') : tr('Fullscreen'))),
+                             keepSecondsLeft)}}</p></div>
+    <div class="boton" id="boton-mantener" data-event-click="keep()"><div class="nombre"><p>{{tr('Keep')}}</p></div></div>
+    <div class="boton" id="boton-volver" data-event-click="revert()"><div class="nombre"><p>{{tr('Go back')}}</p></div></div>
 </div>
 </body>
 </rml>

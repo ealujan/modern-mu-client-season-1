@@ -4,12 +4,14 @@
 #include "Core/Expected.h"
 #include "Network/Packet.h"
 #include "Network/ProtocolError.h"
+#include "Network/WireText.h"
 
 #include <cstddef>
 #include <cstdint>
 #include <optional>
 #include <span>
 #include <string>
+#include <utility>
 
 namespace Client::Network
 {
@@ -34,7 +36,7 @@ Core::Expected<Core::ByteReader, ProtocolError> FieldsAfterSubcode(const Network
     return fields;
 }
 
-std::string TextField(std::span<const std::byte> field)
+WireText TextField(std::span<const std::byte> field)
 {
     std::string text;
     for (const std::byte value : field)
@@ -45,6 +47,6 @@ std::string TextField(std::span<const std::byte> field)
         }
         text.push_back(std::to_integer<char>(value));
     }
-    return text;
+    return WireText(std::move(text));
 }
 } // namespace Client::Network

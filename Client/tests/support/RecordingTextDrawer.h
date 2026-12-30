@@ -1,5 +1,6 @@
 #pragma once
 
+#include "Core/Letters.h"
 #include "Render/OriginalQuad.h"
 #include "Render/SpriteBatch.h"
 #include "Render/Text/FontSet.h"
@@ -56,7 +57,7 @@ public:
     [[nodiscard]] Render::Text::TextExtent Measure(Render::Text::FontKind /*font*/,
                                                    std::string_view text) const override
     {
-        return {static_cast<int>(text.size()) * LetterWidth, Height};
+        return {static_cast<int>(Core::LettersIn(text)) * LetterWidth, Height};
     }
 
     void Draw(int x, int y, std::string_view text, const Render::Text::TextStyle& style) override

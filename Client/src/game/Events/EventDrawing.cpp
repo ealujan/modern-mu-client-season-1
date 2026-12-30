@@ -2,12 +2,15 @@
 
 #include "Actors/ActorName.h"
 #include "Core/Expected.h"
+#include "Core/Letters.h"
+#include "Kernel/ShownName.h"
 #include "Render/PackedColor.h"
 #include "Render/Text/FontSet.h"
 #include "Render/Text/TextStyle.h"
 #include "Kernel/ActorState.h"
 #include "Chat/ChatBubbles.h"
 #include "Events/EventMapObject.h"
+#include "Tables/TextIndex.h"
 #include "Ui/GameHudContext.h"
 #include "Ui/PanelRegistry.h"
 #include "Ui/DialogRows.h"
@@ -31,16 +34,17 @@
 
 namespace Client::Events
 {
-Core::Expected<std::string, std::string> FormattedInBuffer(Crt::FormatFunction function, std::string_view format,
+Core::Expected<std::string, std::string> FormattedInBuffer(const Tables::TextTable* texts, Crt::FormatFunction function,
+                                                           std::string_view format,
                                                            std::span<const Crt::FormatArgument> arguments,
                                                            std::size_t buffer, std::string_view where)
 {
     auto text = Crt::FormatOriginal(function, format, arguments, where);
     if (!text.HasValue())
         return Core::Unexpected(std::move(text).Error());
-    if (text.Value().size() >= buffer)
+    if (Ui::PassesTheBuffer(texts, Core::LettersIn(text.Value()), buffer))
         return Core::Unexpected(std::format("{}: \"{}\" ocupa {} bytes con su '\\0' y el buffer de la pila tiene {}",
-                                            where, text.Value(), text.Value().size() + 1, buffer));
+                                            where, text.Value(), Core::LettersIn(text.Value()) + 1, buffer));
     return text;
 }
 
@@ -52,7 +56,7 @@ Core::Expected<std::string, std::string> FormattedTextInBuffer(const Ui::GameHud
     const std::optional<std::string_view> format = Ui::TextAt(context.texts, index);
     if (!format)
         return Core::Unexpected(std::format("{}: sin el texto {} de Text.bmd", where, index));
-    return FormattedInBuffer(function, *format, arguments, buffer, where);
+    return FormattedInBuffer(context.texts, function, *format, arguments, buffer, where);
 }
 
 namespace
@@ -72,7 +76,7 @@ constexpr Render::PackedColor PointsColor{0xffffd2d2u};
 // 0x40c46c..0x40c495: 857 and 858 with +0x24, 859 and 860 without it; 861, 862 (only with +0x24) and 863 with dwords
 // +0x3c, +0x40 and +0x38.
 constexpr std::size_t BloodCastleWonText = 857;
-constexpr std::size_t BloodCastleQuestText = 858;
+constexpr std::size_t BloodCastleQuestText = Tables::Texts::CompletedSuccessfullyText;
 constexpr std::size_t BloodCastleLostText = 859;
 constexpr std::size_t BloodCastleFailedText = 860;
 constexpr std::size_t ExperienceText = 861;
@@ -188,8 +192,8 @@ Result AddTheRankingCells(BoxText& box, const EventMapObject& event, std::size_t
         box.context.hud.textColors.text = cells[cell].color;
         const std::array<Crt::FormatArgument, 1> value{
             ResultDword(event, record * ResultRecordBytes + cells[cell].offset)};
-        auto text = FormattedInBuffer(Crt::FormatFunction::Wsprintf, cells[cell].format, value, CastleTextBuffer,
-                                      cells[cell].where);
+        auto text = FormattedInBuffer(box.context.texts, Crt::FormatFunction::Wsprintf, cells[cell].format, value,
+                                      CastleTextBuffer, cells[cell].where);
         if (!text.HasValue())
             return Core::Unexpected(std::move(text).Error());
         AddLine(box, RankingColumns[cell + 2], y, text.Value());
@@ -208,7 +212,7 @@ Result FillTheDevilSquareRanking(BoxText& box, const EventMapObject& event)
     AddLine(box, RankingTitleLeft, 0x46, title.Value());
     // 0x40be3a..0x40be6e: wsprintfA with the hero's name (+0x1d9 of [0x743a170]).
     const Kernel::ActorState& hero = box.context.world.Hero();
-    const std::string heroName = Actors::ChatNameOf(hero);
+    const std::string heroName = Actors::ShownNameOf(hero, box.context.world.Encodings().server);
     const std::array<Crt::FormatArgument, 1> nameArguments{Crt::StringArgument{.text = heroName}};
     auto honor =
         FormattedTextInBuffer(box.context, Wsprintf, RankingHonorText, nameArguments, CastleTextBuffer, "0x40be5c");
@@ -241,12 +245,14 @@ Result FillTheDevilSquareRanking(BoxText& box, const EventMapObject& event)
             rank = event.field28;
         }
         const std::array<Crt::FormatArgument, 1> rankArguments{rank};
-        auto rankText = FormattedInBuffer(Wsprintf, RankFormat, rankArguments, CastleTextBuffer, "0x40bf7e");
+        auto rankText =
+            FormattedInBuffer(box.context.texts, Wsprintf, RankFormat, rankArguments, CastleTextBuffer, "0x40bf7e");
         if (!rankText.HasValue())
             return Core::Unexpected(std::move(rankText).Error());
         box.context.hud.textColors.text = WhiteText;
         AddLine(box, RankingColumns[0], y, rankText.Value());
-        AddLine(box, RankingColumns[1], y, ResultName(event, record));
+        AddLine(box, RankingColumns[1], y,
+                Kernel::ShownName(ResultName(event, record), box.context.world.Encodings().server));
         if (auto cells = AddTheRankingCells(box, event, record, y); !cells.HasValue())
             return cells;
         y += RankingRowStep;
@@ -274,8 +280,8 @@ Result AddTheChaosCastleTitles(BoxText& box, bool won)
     const std::array<Crt::FormatArgument, 2> arguments{
         Crt::TextArgument{.index = ChaosCastleQuestText, .text = quest.Value()},
         Crt::TextArgument{.index = won ? BloodCastleQuestText : BloodCastleFailedText, .text = second.Value()}};
-    auto joined = FormattedInBuffer(Crt::FormatFunction::Wsprintf, TwoTextsFormat, arguments, CastleTextBuffer,
-                                    won ? "0x40527c" : "0x4052b2");
+    auto joined = FormattedInBuffer(box.context.texts, Crt::FormatFunction::Wsprintf, TwoTextsFormat, arguments,
+                                    CastleTextBuffer, won ? "0x40527c" : "0x4052b2");
     if (!joined.HasValue())
         return Core::Unexpected(std::move(joined).Error());
     if (!won)

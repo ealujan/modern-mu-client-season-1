@@ -1,5 +1,6 @@
 #pragma once
 
+#include "Network/WireText.h"
 #include "GameApi.h"
 #include "Protocol/Outgoing.h"
 
@@ -22,7 +23,8 @@ inline constexpr std::size_t ChatTextLimit = 0x3c;
 [[nodiscard]] GAME_API std::size_t ChatTextBytes(std::string_view text);
 
 // C1 (0xd + n) 00, the name and the text.
-[[nodiscard]] GAME_API Outgoing WriteChat(std::span<const std::byte, ChatNameSize> name, std::string_view text);
+[[nodiscard]] GAME_API Outgoing WriteChat(std::span<const std::byte, ChatNameSize> name, const Network::WireText& text);
 // C1 (0xd + n) 02, the recipient and the text.
-[[nodiscard]] GAME_API Outgoing WriteWhisper(std::span<const std::byte, ChatNameSize> target, std::string_view text);
+[[nodiscard]] GAME_API Outgoing WriteWhisper(std::span<const std::byte, ChatNameSize> target,
+                                             const Network::WireText& text);
 } // namespace Client::Protocol::Chat

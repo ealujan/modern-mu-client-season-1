@@ -15,15 +15,19 @@
     <mu-img class="bottom-left" src="Data/Interface/op1_back2.tga" rect="0 0 70 43"/>
     <mu-img class="bottom-middle" src="Data/Interface/op1_back2.tga" rect="70 0 73 43"/>
     <mu-img class="bottom-right" src="Data/Interface/op1_back2.tga" rect="143 0 70 43"/>
-    <mu-text id="titulo-mantener" text="Pantalla" align="center"/>
-    <mu-text id="pregunta" text="¿Mantener esta resolución?" align="center"/>
+    <mu-text id="titulo-mantener" data-attr-text="tr('Display')" align="center"/>
+    <mu-text id="pregunta" data-attr-text="tr('Keep this resolution?')" align="center"/>
     <mu-text id="cuenta" align="center" text-color="ff96c4d6"
-             data-attr-text="'Vuelve a ' + keepBefore + ' en ' + keepSecondsLeft + ' s.'"/>
+             data-attr-text="tr('Back to {0} in {1} s.',
+                                keepBeforeMode < 0 ? keepBefore
+                                : (keepBeforeMode == 0 ? tr('Windowed')
+                                : (keepBeforeMode == 1 ? tr('Borderless') : tr('Fullscreen'))),
+                                keepSecondsLeft)"/>
     <div id="boton-mantener" class="button" data-event-click="keep()">
-        <mu-text text="Mantener" align="center" text-color="ffe2e2e2"/>
+        <mu-text data-attr-text="tr('Keep')" align="center" text-color="ffe2e2e2"/>
     </div>
     <div id="boton-volver" class="button" data-event-click="revert()">
-        <mu-text text="Volver" align="center" text-color="ffe2e2e2"/>
+        <mu-text data-attr-text="tr('Go back')" align="center" text-color="ffe2e2e2"/>
     </div>
 </div>
 </body>

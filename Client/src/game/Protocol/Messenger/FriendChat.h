@@ -2,6 +2,7 @@
 
 #include "Core/Expected.h"
 #include "GameApi.h"
+#include "Network/WireText.h"
 #include "Network/Packet.h"
 #include "Network/ProtocolError.h"
 #include "Protocol/Outgoing.h"
@@ -9,7 +10,6 @@
 #include <cstddef>
 #include <cstdint>
 #include <string>
-#include <string_view>
 #include <vector>
 
 // The chat with a friend (04, "Las cartas y el chat con un amigo"). With the GameServer: the request for a room (CA)
@@ -49,7 +49,7 @@ struct RoomAnswer
     std::uint16_t room = 0;
     std::uint32_t ticket = 0;
     std::uint8_t type = 0;
-    std::string name;
+    Network::WireText name;
     std::uint8_t result = 0;
 };
 
@@ -72,14 +72,14 @@ struct Member
 {
     std::uint8_t kind = 0;
     std::uint8_t index = 0;
-    std::string name;
+    Network::WireText name;
 };
 
 // 02 (0x4dd350): pkt[6] how many and from pkt[8] the members of 11 bytes (the number and the name, with strncpy of 10).
 struct MemberRow
 {
     std::uint8_t index = 0;
-    std::string name;
+    Network::WireText name;
     friend bool operator==(const MemberRow&, const MemberRow&) = default;
 };
 struct Members
@@ -93,13 +93,13 @@ struct Message
 {
     std::uint8_t index = 0;
     std::uint8_t length = 0;
-    std::string text;
+    Network::WireText text;
 };
 
 // 0D (0x4dd540): the text from pkt[5] up to the first '\0', cut at pkt[0x68].
 struct Notice
 {
-    std::string text;
+    Network::WireText text;
 };
 
 [[nodiscard]] GAME_API Core::Expected<RoomAnswer, Network::ProtocolError> ReadRoomAnswer(const Network::Packet& packet);
@@ -120,14 +120,14 @@ ReadInviteResult(const Network::Packet& packet);
 void FlipChatText(std::vector<std::byte>& bytes);
 
 // 0x49d0b0 with 3 (the chat with the chosen friend): C1 0D CA and the name, with the XOR32.
-[[nodiscard]] GAME_API Outgoing WriteRoomRequest(std::string_view name);
+[[nodiscard]] GAME_API Outgoing WriteRoomRequest(const Network::WireText& name);
 // 0x4944c0 with 10 and 2: C1 14 CB, the invitee's name, a 0, the room (u16) and the window (u32), with the XOR32.
-[[nodiscard]] GAME_API Outgoing WriteInvite(std::string_view name, std::uint16_t room, std::uint32_t window);
+[[nodiscard]] GAME_API Outgoing WriteInvite(const Network::WireText& name, std::uint16_t room, std::uint32_t window);
 // 0x493530, through the room's connection: C1 10 00, a 0, the room (u16) and the ticket (_itoa in base 10 to 10 zeroed
 // bytes, with the 3-byte XOR), with the XOR32.
 [[nodiscard]] GAME_API Outgoing WriteJoin(std::uint16_t room, std::uint32_t ticket);
 // 0x4944c0 with 7: C1 04, a 0, the length and the text with the 3-byte XOR, with the XOR32.
-[[nodiscard]] GAME_API Outgoing WriteMessage(std::string_view text);
+[[nodiscard]] GAME_API Outgoing WriteMessage(const Network::WireText& text);
 // 0x493a70, on letting the window go: C1 03 01, which goes out as is (it has no bytes after the opcode).
 [[nodiscard]] GAME_API Outgoing WriteLeave();
 // 0x4a6550, every 15 s (the timer 1002 of 0x48e470): C1 03 05, which goes out as is.

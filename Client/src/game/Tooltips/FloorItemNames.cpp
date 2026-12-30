@@ -2,8 +2,8 @@
 
 #include "Core/Expected.h"
 #include "Core/PixelSize.h"
-#include "Core/Windows1252.h"
 #include "Kernel/HudState.h"
+#include "Kernel/WorldState.h"
 #include "Tables/ItemRecord.h"
 #include "Render/PackedColor.h"
 #include "Render/ReferenceScreen.h"
@@ -267,8 +267,8 @@ Name TransformationRingName(const NameFrame& frame)
         return Unwritten(frame, 0x5bb30f);
     if (frame.context.tables == nullptr)
         return Core::Unexpected(std::string("0x5bb2ed: el anillo de transformación sin los monstruos (0x7681eb8)"));
-    const std::optional<std::string> name =
-        Monsters::NpcNameOf(frame.context.tables->npcNames, static_cast<std::int32_t>(*monster));
+    const std::optional<std::string> name = Monsters::ShownNpcNameOf(
+        frame.context.tables->npcNames, static_cast<std::int32_t>(*monster), frame.context.world.Encodings().data);
     if (!name)
         return Unwritten(frame, 0x5bb30f);
     constexpr std::size_t TransformationRingText = Tables::Texts::TransformationRingText;
@@ -466,7 +466,7 @@ FloorItemNameOf(Ui::GameHudContext& context, const Kernel::FloorItemState& item,
     const std::int32_t y = atTheItem ? item.screenY : context.mouse.y;
     const std::uint32_t half = Render::ReferenceFromPixelsX(static_cast<std::uint32_t>(extent.width / 2), screen);
     Ui::NoteHudLine(context.measure, screen, hud, name.Value());
-    FloorNameView view{.text = Core::DecodeWindows1252(name.Value()),
+    FloorNameView view{.text = name.Value(),
                        .kind = kind,
                        .bold = hud.dcFont == FontKind::Bold,
                        .left = static_cast<std::int32_t>(static_cast<std::uint32_t>(x) - half),

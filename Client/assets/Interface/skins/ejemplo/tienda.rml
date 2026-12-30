@@ -24,30 +24,30 @@
     <div class="boton" id="comprar" mu-zone="buy">
         <div class="boton-fondo" data-class-encima="buyHelpShown"></div>
         <div class="boton-luz abierto" data-if="buying"></div>
-        <div class="boton-nombre" data-class-encima="buyHelpShown" data-class-prendido="buying"><img src="tienda-comprar.png"/><div>Comprar</div></div>
+        <div class="boton-nombre" data-class-encima="buyHelpShown" data-class-prendido="buying"><img src="tienda-comprar.png"/><div>{{tr('Buy')}}</div></div>
     </div>
     <div class="boton" id="vender" mu-zone="sell">
         <div class="boton-fondo" data-class-encima="sellHelpShown"></div>
         <div class="boton-luz abierto" data-if="selling"></div>
-        <div class="boton-nombre" data-class-encima="sellHelpShown" data-class-prendido="selling"><img src="tienda-vender.png"/><div>Vender</div></div>
+        <div class="boton-nombre" data-class-encima="sellHelpShown" data-class-prendido="selling"><img src="tienda-vender.png"/><div>{{tr('Sell')}}</div></div>
     </div>
     <div class="boton" id="reparar" mu-zone="repair">
         <div class="boton-fondo" data-if="repairs" data-class-encima="repairHelpShown"></div>
         <div class="boton-luz avisa" data-if="repairs && repairing"></div>
-        <div class="boton-nombre" data-if="repairs" data-class-encima="repairHelpShown" data-class-prendido="repairing"><img src="inventario-martillo.png"/><div>Reparar</div></div>
+        <div class="boton-nombre" data-if="repairs" data-class-encima="repairHelpShown" data-class-prendido="repairing"><img src="inventario-martillo.png"/><div>{{tr('Repair')}}</div></div>
         <!-- The key that the game's help says. -->
         <div class="tecla-corta" data-if="repairs" data-class-prendido="repairing">R</div>
     </div>
     <div class="boton" id="reparar-todo" mu-zone="repair-all">
         <div class="boton-fondo" data-if="repairs" data-class-encima="repairAllHelpShown" data-class-apretado="repairAllPressed"></div>
-        <div class="boton-nombre" data-if="repairs" data-class-encima="repairAllHelpShown"><img src="inventario-martillo.png"/><div>Reparar todo</div></div>
+        <div class="boton-nombre" data-if="repairs" data-class-encima="repairAllHelpShown"><img src="inventario-martillo.png"/><div>{{tr('Repair all')}}</div></div>
     </div>
     <img class="moneda" id="precio-moneda" data-if="repairs" src="inventario-moneda.png"/>
     <div class="letra" id="precio-rotulo" data-if="repairs">{{priceLabel}}</div>
     <div class="letra monto" id="precio" data-if="repairs" data-attr-kind="priceKind">{{price}}</div>
     <!-- The skin's words: the two buttons only say what can be done, and the game does not say how. -->
     <div class="corte" id="pie-raya" data-if="!repairs"></div>
-    <div class="renglones" id="pie" data-if="!repairs"><p>Clic en un objeto para comprarlo.<br/>Para vender uno tuyo, soltalo en las casillas.</p></div>
+    <div class="renglones" id="pie" data-if="!repairs"><p>{{tr('Click an item to buy it.')}}<br/>{{tr('To sell yours, drop it on the slots.')}}</p></div>
     <div id="borde"></div>
 </div>
 </body>

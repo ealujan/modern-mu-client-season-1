@@ -1,3 +1,4 @@
+#include "Core/TextCodec.h"
 #include "Tables/QuestTable.h"
 
 #include "Crypto/Xor3.h"
@@ -41,7 +42,8 @@ TEST(QuestTable, ReadsEachFieldOfARecordAtItsOffset)
     Put(record, 0, 2, 2);
     Put(record, 2, 0xffff, 2);
     Put(record, 4, 0xe1, 1);
-    const char name[] = "Una prueba";
+    // 0xc6 is Æ in windows-1252 and Ж in windows-1251.
+    const char name[] = "Una \xc6";
     for (std::size_t i = 0; i + 1 < sizeof(name); ++i)
         record[5 + i] = static_cast<std::byte>(name[i]);
     // The second request (+0x26 + 0x14): items 3/4, level 5, 6 of them, condition 9, class 2 and the dialogs.
@@ -73,7 +75,8 @@ TEST(QuestTable, ReadsEachFieldOfARecordAtItsOffset)
     EXPECT_EQ(quest.entryCount, 2);
     EXPECT_EQ(quest.conditionCount, -1);
     EXPECT_EQ(quest.npcType, 0xe1);
-    EXPECT_EQ(NameOf(quest), "Una prueba");
+    EXPECT_EQ(NameOf(quest), "Una \xc6");
+    EXPECT_EQ(NameOf(quest, Client::Core::TextEncoding::Windows1251), "Una Ж");
     const auto& second = quest.entries[1];
     EXPECT_EQ(second.kind, 1);
     EXPECT_EQ(second.itemGroup, 3);

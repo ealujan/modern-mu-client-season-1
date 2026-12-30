@@ -77,7 +77,7 @@ struct Replies
         record.entries[0].dialogs = {40, 41, 42, 43};
         world.States().quest.characterClass = 0;
         world.States().tables.dialogs.assign(Client::Tables::DialogCount, {});
-        std::ranges::copy(std::string_view("Una misión inventada"), world.States().tables.dialogs[41].text.begin());
+        std::ranges::copy(std::string_view("Una misi\xF3n inventada"), world.States().tables.dialogs[41].text.begin());
     }
     Client::Kernel::ActorState& Hero()
     {

@@ -15,7 +15,7 @@
 
 // The chat log and the chat input as plain data (interface step 6, family 5): what the HUD's stages 17 and 22 read of
 // the game, in their order and with their writes, for the chat's documents to show. Texts in UTF-8, as the game
-// composes them (Core::DecodeWindows1252 of the bytes of the packets); a colour is a kind, not a value.
+// composes them; a colour is a kind, not a value.
 namespace Client::Chat
 {
 // The kinds of the log's texts, by the type of the line (0x45cbb0): 0 to 6.

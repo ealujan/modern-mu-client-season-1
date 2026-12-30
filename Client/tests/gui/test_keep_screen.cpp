@@ -66,6 +66,7 @@ public:
         return screenLive ? ScreenAnswer::Changed : ScreenAnswer::Refused;
     }
     void SetInterfaceSize(int /*percent*/) override {}
+    void SetLanguage(int /*language*/) override {}
 
     std::vector<std::string> calls;
     // What SetScreen answers.
@@ -265,12 +266,13 @@ TEST_F(KeepScreenTest, AScreenTheWindowCannotGoBackToIsLogged)
     EXPECT_EQ(m_sink.lines, std::vector<std::string>{"[warning] la pantalla no pudo volver a 1920 x 1080"});
 }
 
-TEST_F(KeepScreenTest, ANewSizeNamesTheSizeBefore)
+TEST_F(KeepScreenTest, ANewSizeGivesTheSizeBefore)
 {
     EXPECT_EQ(FieldOf<std::string>(m_model, "keepBefore"), "1920 x 1080");
+    EXPECT_EQ(FieldOf<int>(m_model, "keepBeforeMode"), -1);
 }
 
-TEST_F(KeepScreenTest, OnlyANewModeNamesTheModeBefore)
+TEST_F(KeepScreenTest, OnlyANewModeGivesTheModeBefore)
 {
     Gui::GuiModel model{std::string(KeepScreenModelName)};
     const KeepScreen keep{model,
@@ -278,7 +280,21 @@ TEST_F(KeepScreenTest, OnlyANewModeNamesTheModeBefore)
                           m_target,
                           m_log};
 
-    EXPECT_EQ(FieldOf<std::string>(model, "keepBefore"), "Sin bordes");
+    EXPECT_EQ(FieldOf<int>(model, "keepBeforeMode"), 1);
+}
+
+TEST_F(KeepScreenTest, AModeTheWindowCannotGoBackToIsLogged)
+{
+    m_target.screenLive = false;
+    Gui::GuiModel model{std::string(KeepScreenModelName)};
+    KeepScreen keep{model,
+                    {.before = {1920, 1080}, .after = {1920, 1080}, .beforeMode = 1, .afterMode = 2, .saved = {}},
+                    m_target,
+                    m_log};
+
+    keep.Revert();
+
+    EXPECT_EQ(m_sink.lines, std::vector<std::string>{"[warning] la pantalla no pudo volver a borderless"});
 }
 
 TEST_F(KeepScreenTest, AnActionItDoesNotHaveIsLogged)

@@ -2,6 +2,7 @@
 
 #include "Core/Expected.h"
 #include "GameApi.h"
+#include "Tables/Literals.h"
 #include "Render/Text/FontSet.h"
 #include "Ui/OldWindowBase.h"
 #include "Ui/OldWindows.h"
@@ -58,7 +59,7 @@ inline constexpr std::uint32_t PanelAnswerEscapeConfirm = 0x50;
 
 // 0x6600d0
 inline constexpr std::size_t PanelDialogMaxLines = 10;
-inline constexpr std::size_t PanelDialogLineBytes = 0x100;
+inline constexpr std::size_t PanelDialogLineLetters = 0x100;
 // +0xe40, +0xec8, +0xf50 and +0xfd8: OK or Yes (228), No (229), Confirm (1037) and Cancel (1038).
 inline constexpr std::size_t PanelDialogButtonCount = 4;
 inline constexpr std::size_t PanelOkButton = 0;
@@ -159,10 +160,9 @@ enum class PanelDialogOpening : std::uint8_t
     LineTooLong,
 };
 
-// 0x6d69a8: 0x6600f9's notice with another dialog open, in EUC-KR ("이미 팝업창이 떠 있습니다."), without its '\0'.
-// 0x555190 sends it with the empty name (0x6e57a4) and type 1.
-inline constexpr std::string_view PanelDialogBusyNotice =
-    "\xc0\xcc\xb9\xcc \xc6\xcb\xbe\xf7\xc3\xa2\xc0\xcc \xb6\xb0 \xc0\xd6\xbd\xc0\xb4\xcf\xb4\xd9.";
+// 0x6d69a8: 0x6600f9's notice with another dialog open, in EUC-KR (Tables::Literal::PanelDialogBusy), without its
+// '\0'. 0x555190 sends it with the empty name (0x6e57a4) and type 1.
+inline constexpr std::string_view PanelDialogBusyNotice = Tables::LiteralOf(Tables::Literal::PanelDialogBusy).bytes;
 inline constexpr std::int32_t PanelDialogBusyNoticeType = 1;
 
 struct PanelDialogRequest
@@ -171,6 +171,8 @@ struct PanelDialogRequest
     std::uint32_t flags = 0;
     PanelDialogOwner owner = PanelDialogOwner::None;
     std::int32_t placed = 0;
+    // Where the busy notice's translation is asked for.
+    const Tables::TextTable* texts = nullptr;
 };
 
 // 0x6600d0(lines, count, step, flags, function, top): copies the lines with strcpy (up to their '\0') into the

@@ -97,6 +97,7 @@ public:
         return GameGui::ScreenAnswer::Changed;
     }
     void SetInterfaceSize(int /*percent*/) override {}
+    void SetLanguage(int /*language*/) override {}
 };
 
 // A set(field, value), accepted, from a view where the field holds something else (StartView, changed by `from` where
@@ -165,6 +166,9 @@ std::vector<SavedSetting> SavedSettings()
          [](const ClientConfig& c) { return c.barDragons == Ui::BarDragons::Hidden; }},
         {"dragonsAuto", "barDragons", 0, [](const ClientConfig& c) { return c.barDragons == Ui::BarDragons::Auto; },
          [](GameGui::OptionsView& view) { view.barDragons = 1; }},
+        {"spanish", "language", 1, [](const ClientConfig& c) { return c.language == "es"; }},
+        {"english", "language", 0, [](const ClientConfig& c) { return c.language == "en"; },
+         [](GameGui::OptionsView& view) { view.language = 1; }},
     };
 }
 
@@ -279,6 +283,7 @@ ClientConfig StartConfig()
     config.sharpness = 40;
     config.soundOnOff = false;
     config.musicOnOff = false;
+    config.language = "es";
     return config;
 }
 
@@ -299,6 +304,7 @@ TEST_F(ClientSettingsTest, FillsThePanelFromTheConfig)
     EXPECT_EQ(view.sharpness, 40);
     EXPECT_FALSE(view.sounds);
     EXPECT_FALSE(view.music);
+    EXPECT_EQ(view.language, 1);
 }
 
 // A config size the monitor does not list (a window above the maximum, a size from another monitor) is still offered.
@@ -394,6 +400,32 @@ TEST_F(ClientSettingsTest, AfterTheLoopNothingIsDriven)
     EXPECT_TRUE(calls.vsync.empty());
     EXPECT_TRUE(calls.maxFps.empty());
     EXPECT_TRUE(calls.sceneScale.empty());
+}
+
+TEST_F(ClientSettingsTest, TheLanguageReachesTheGameByItsCode)
+{
+    ClientSettings settings = Make(StartConfig());
+    std::vector<std::string> asked;
+    settings.DriveLanguage([&asked](std::string_view language) { asked.emplace_back(language); });
+
+    settings.SetLanguage(0);
+    settings.SetLanguage(1);
+
+    EXPECT_EQ(asked, (std::vector<std::string>{"en", "es"}));
+}
+
+// Nothing listens after the loop; the panel opened again shows the language chosen.
+TEST_F(ClientSettingsTest, TheNextFillHasTheLanguageSet)
+{
+    ClientSettings settings = Make(StartConfig());
+    settings.DriveLanguage({});
+    settings.SetLanguage(0);
+    GameGui::OptionsView view;
+    view.language = 1;
+
+    settings.Fill(view);
+
+    EXPECT_EQ(view.language, 0);
 }
 
 TEST_F(ClientSettingsTest, TheSceneScaleReachesTheBackendWhileDriven)

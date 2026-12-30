@@ -1,7 +1,6 @@
 #include "Ui/OldWindowViews.h"
 
 #include "Core/Expected.h"
-#include "Core/Windows1252.h"
 #include "Render/Text/IGlyphRasterizer.h"
 #include "Render/PackedColor.h"
 #include "Render/Text/FontSet.h"
@@ -13,6 +12,7 @@
 #include "Ui/FriendWindowsDraw.h"
 #include "Ui/KitColors.h"
 #include "Ui/LetterWindowViews.h"
+#include "Ui/LetterWindows.h"
 #include "Ui/LetterWindowsDraw.h"
 #include "Ui/OldControlViews.h"
 #include "Ui/OldControls.h"
@@ -127,7 +127,7 @@ Core::Expected<void, std::string> WalkOne(OldWindowManager& manager, OldWindow& 
     if (!content.HasValue())
         return Core::Unexpected(std::move(content).Error());
     shown.content = std::move(content).Value();
-    if (auto finished = FinishTheFrame(frame, window, context); !finished.HasValue())
+    if (auto finished = FinishTheFrame(frame, window, context, view); !finished.HasValue())
         return finished;
     shown.frame = std::move(frame);
     show(shown);
@@ -178,19 +178,22 @@ OldFrameView ShapeOfTheFrame(const OldWindowManager& manager, const OldWindow& w
 }
 
 Core::Expected<void, std::string> FinishTheFrame(OldFrameView& frame, const OldWindow& window,
-                                                 const OldWindowDrawContext& context)
+                                                 const OldWindowDrawContext& context, const OldWindowDrawView& view)
 {
     if (!frame.titled)
         return {};
     context.dcFont = Render::Text::FontKind::Bold;
     context.textColors = Render::Text::TextColors{.text = frame.dim ? DimTitleColor : TitleColor};
     // 0x459c70(title, row, w - 0x32, 1, 0x100, 0, 0), with the DC's font.
-    auto wrapped = Ui::WrapByWidth(window.frame.title.value_or(std::string()), context.measure, context.dcFont,
-                                   context.screen, window.base.width - TitleWrapCut, 1, 0);
+    const std::string whole = window.kind == OldWindowKind::ChatWindow && view.texts != nullptr
+                                  ? Ui::TitleOfTheChat(window.chat.title, *view.texts, context.server)
+                                  : window.frame.title.value_or(std::string());
+    auto wrapped =
+        Ui::WrapByWidth(whole, context.measure, context.dcFont, context.screen, window.base.width - TitleWrapCut, 1, 0);
     if (!wrapped.HasValue())
         return Core::Unexpected(std::move(wrapped).Error());
     const std::string title = wrapped.Value().lines.empty() ? std::string() : wrapped.Value().lines[0];
-    frame.title = OldText{.text = Core::DecodeWindows1252(title),
+    frame.title = OldText{.text = title,
                           .left = window.base.x + TitleTextX,
                           .top = window.base.y + TitleTextY,
                           .font = context.dcFont,
@@ -209,7 +212,7 @@ MessageBoxView FillTheMessageBox(OldWindowManager& manager, OldWindow& window, c
     MessageBoxView box;
     const std::int32_t x = base.x + BoxTextX + ClientLeft;
     const std::string& first = window.box.lines[0];
-    box.lines[0] = OldText{.text = Core::DecodeWindows1252(first),
+    box.lines[0] = OldText{.text = first,
                            .left = x,
                            .top = base.y + BoxTextY + ClientTop,
                            .font = context.dcFont,
@@ -218,7 +221,7 @@ MessageBoxView FillTheMessageBox(OldWindowManager& manager, OldWindow& window, c
     if (!second.empty())
     {
         const double height = HeightOf(context, first);
-        box.lines[1] = OldText{.text = Core::DecodeWindows1252(second),
+        box.lines[1] = OldText{.text = second,
                                .left = x,
                                .top = base.y + OldDraw::Truncate(height + BoxLineGap) + ClientTop,
                                .font = context.dcFont,

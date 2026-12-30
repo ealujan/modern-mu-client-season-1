@@ -100,7 +100,6 @@
 #include "Effects/WizardEffects.h"
 #include "Terrain/DynamicWorldLight.h"
 #include "Kernel/WorldMap.h"
-#include "Core/Windows1252.h"
 #include "FrontEnd/CreditsWindow.h"
 #include "FrontEnd/EscapeWindow.h"
 #include "Ui/GameCursor.h"
@@ -420,7 +419,7 @@ LoginScene::LoginScene(const SceneContext& context, const Tables::GameData& data
       m_localCloth{.random = Crt::CrtRandom(static_cast<std::uint32_t>(seed))}, m_models(models), m_session(session),
       m_texts(data.text ? &*data.text : nullptr), m_textures(context.textures, Assets::LoginTextureSet),
       m_windowTextures(context.textures, Assets::WindowTextureSet), m_world(FrontEnd::WorldOf(Kernel::SceneId::Login)),
-      m_terrain(context.textures), m_gameSlots(gameSlots),
+      m_terrain(context.textures), m_gameSlots(gameSlots), m_gameVersion(version),
       m_serverList([this](Render::TextureSlot slot) { return BufferSize(slot); }, m_texts),
       m_menuBar([this](Render::TextureSlot slot) { return BufferSize(slot); }),
       m_login([this](Render::TextureSlot slot) { return BufferSize(slot); }, m_texts),
@@ -432,15 +431,24 @@ LoginScene::LoginScene(const SceneContext& context, const Tables::GameData& data
 {
     if (m_localWorld != nullptr)
         m_localWorld->LendEffectSpawner(m_effectSpawner);
-    if (data.text)
-    {
-        m_left = data.text->Text(LoginLeftText);
-        m_right = data.text->Text(LoginRightText);
-        if (const auto format = data.text->Text(LoginVersionText))
-        {
-            m_version = PlaceVersion(*format, version);
-        }
-    }
+    ReadTheTexts();
+}
+
+void LoginScene::ReadTheTexts()
+{
+    m_left = Ui::TextAt(m_texts, LoginLeftText);
+    m_right = Ui::TextAt(m_texts, LoginRightText);
+    if (const auto format = Ui::TextAt(m_texts, LoginVersionText))
+        m_version = PlaceVersion(*format, m_gameVersion);
+}
+
+void LoginScene::TextsChanged()
+{
+    ReadTheTexts();
+    m_serverList.TextsChanged();
+    m_escape.TextsChanged();
+    if (m_login.IsOpen())
+        m_login.SetTitle(LoginTitle());
 }
 
 LoginScene::~LoginScene()
@@ -562,6 +570,7 @@ StageResult LoginScene::ArmTheWindows(EnterFrame& /*entry*/)
 {
     m_serverList.Arm();
     m_menuBar.Close();
+    m_login.SetEncoding(CharacterWorld().Encodings().server);
     m_login.Arm(m_context.savedAccount);
     m_notice.Close();
     m_escape.Arm(Ui::NewUiMode::Login);
@@ -2438,20 +2447,20 @@ FrontEnd::LoginTextsView LoginScene::TextsView(const Render::Text::ITextMeasure&
     if (m_left)
     {
         const Render::Text::TextExtent extent = measure.Measure(Render::Text::FontKind::Normal, *m_left);
-        view.left = Core::DecodeWindows1252(*m_left);
+        view.left = *m_left;
         view.leftX = Render::Text::RightAlignedAt(TextSplit, extent, center);
         view.textsTop = Render::Text::BottomAlignedAt(TextBottom, extent, center) + down;
     }
     if (m_right)
     {
         const Render::Text::TextExtent extent = measure.Measure(Render::Text::FontKind::Normal, *m_right);
-        view.right = Core::DecodeWindows1252(*m_right);
+        view.right = *m_right;
         view.textsTop = Render::Text::BottomAlignedAt(TextBottom, extent, center) + down;
     }
     if (m_version)
     {
         const Render::Text::TextExtent extent = measure.Measure(Render::Text::FontKind::Normal, *m_version);
-        view.version = Core::DecodeWindows1252(*m_version);
+        view.version = *m_version;
         view.versionTop =
             Render::Text::BottomAlignedAt(TextBottom, extent, layout.Transform(Render::Canvas::Left).area);
     }

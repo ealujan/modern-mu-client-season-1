@@ -177,7 +177,8 @@ code (the `XorRemap` library and its tests are not built). The `.ini` has no key
 The interface's skins (`Client/assets/Interface/skins/`) are read from that folder in a development
 build, the default (`MU_SKIN_FOLDER` on). With `-DMU_SKIN_FOLDER=OFF`, which `build.ps1 -Package`
 passes, `Main` carries them inside instead: season1 and the skin the cache variable `MU_SKIN` names
-(`season1` by default), as a player gets them (`cmake/EmbedSkins.cmake`). A development build reads
+(`season1` by default), as a player gets them (`cmake/EmbedSkins.cmake`); the package has the licence
+texts of their fonts in `licenses/`. A development build reads
 the folder at the repository's path fixed when CMake configured it, so a copy of it run elsewhere,
 without that repository, finds no skin: it warns (`the skins have no folder skins/...`) and opens no
 options panel. Players get builds with `MU_SKIN_FOLDER` off ([ADR 0036](../docs/adr/0036-rmlui.md)).
@@ -448,6 +449,9 @@ MusicVolume = 100        ; la música, de 0 a 100 (%)
 AmbienceVolume = 100     ; el ambiente (viento, pájaros, lluvia), de 0 a 100 (%)
 InterfaceVolume = 100    ; los sonidos de ventanas y botones, de 0 a 100 (%)
 
+[Interface]
+Language = en            ; el idioma de los textos del juego: en o es; sin la clave, el del sistema si es uno de ellos
+
 [Login]
 ID = micuenta            ; la cuenta guardada con la que arranca el login
 
@@ -465,9 +469,9 @@ CrashReports = local     ; off (sin manejador), local (los reportes quedan en Cr
 | `[Server] Port` | 44405 | el puerto del ConnectServer, el compilado en el original (`0x6d5dc4`) |
 | `[Server] Version` | `10209` | la versión del cliente: la que tiene que traer el saludo del GameServer y la que manda el login. Tiene que ser la `ClientExeVersion` del servidor: 5 caracteres ASCII, y se puede copiar con los puntos (`1.02.09`). Con otra, el cliente no manda el login y el log nombra las dos ([ADR 0039](../docs/adr/0039-configurable-client-build.md)) |
 | `[Server] Serial` | `MULORDSVERSAO102` | el serial que manda el login. Tiene que ser el `ClientExeSerial` del servidor: de 1 a 16 caracteres ASCII, sin espacios. Con otro, el GameServer rechaza el login con el resultado 6 |
-| `[Server] TextEncoding` | `windows-1252` | la codificación de los textos del servidor (nombres, chat). El servidor 1.02 usa `windows-1252`; uno en UTF-8 como OpenMU, `utf-8`. Valen `windows-1252`, `windows-1250`, `windows-1251`, `windows-1253`, `windows-1254`, `windows-1257` y `utf-8` (sin mirar mayúsculas); otro nombre es un error que dice cuáles valen. Todavía nada la lee |
+| `[Server] TextEncoding` | `windows-1252` | la codificación de los textos del servidor (nombres, chat). El servidor 1.02 usa `windows-1252`; uno en UTF-8 como OpenMU, `utf-8`. Valen `windows-1252`, `windows-1250`, `windows-1251`, `windows-1253`, `windows-1254`, `windows-1257` y `utf-8` (sin mirar mayúsculas); otro nombre es un error que dice cuáles valen. Una letra que la página no tiene se manda como `?` ([ADR 0040](../docs/adr/0040-utf8-inside.md)) |
 | `[Data] Path` | ninguna | la carpeta `Data\` de una instalación del cliente original |
-| `[Data] TextEncoding` | `windows-1252` | la codificación de los textos de los archivos de datos del original (`Text.bmd` y los demás). Los mismos siete nombres que `[Server] TextEncoding`. Todavía nada la lee |
+| `[Data] TextEncoding` | `windows-1252` | la codificación de los textos de los archivos de datos del original (`Text.bmd` y los demás). Los mismos siete nombres que `[Server] TextEncoding`. Si las dos son distintas, los emotes que se piden con acento (textos 270 y 271) y la palabra prohibida en los nombres (457) ya no coinciden con lo que se escribe |
 | `[Video] Width`, `Height` | 640, 480 | el tamaño de la ventana, que el jugador no arrastra; las opciones lo cambian con el juego andando. Tiene que ser una resolución común (las cinco del original y las usuales de 16:9, 16:10 y 21:9, `Platform::CommonResolutions`) o un modo del monitor, el del escritorio o uno de pantalla completa, de 640 × 480 a 1920 × 1080; si no, `Main` no abre la ventana y el log dice cuáles valen. **Por ahora el tope es 1920 × 1080** (`Platform::MaxResolution`, 2026-12-10; las más grandes quedan para más adelante): un tamaño más grande no es un error, `Main` abre la ventana en la resolución válida más grande de la forma más parecida (2560 × 1440 y 3840 × 2160 quedan en 1920 × 1080, 2560 × 1600 en 1680 × 1050) y lo avisa en el log. En todos los tamaños el 2D se ancla a los bordes con una sola escala y el mundo llega a toda la pantalla ([ADR 0031](../docs/adr/0031-screen-layouts.md)): las ventanas del juego a la derecha, la barra entera y centrada (con los dragones solo si llena el ancho, `[Video] BarDragons`), el chat a la izquierda, y el login, la selección, las pantallas de carga y los créditos en el centro, con la escena 3D del login y la selección a todo el ancho. El log dice el modo, el tamaño que quedó y la escala (`window: modo ancho × alto, s = escala`) |
 | `[Video] DisplayMode` | `windowed` | como `--display-mode` |
 | `[Video] VSync` | `on` | como `--vsync` |
@@ -478,7 +482,7 @@ CrashReports = local     ; off (sin manejador), local (los reportes quedan en Cr
 | `[Video] ItemGlow` | 4 | cuánto brillan los ítems, de 0 a 4: el brillo de las opciones, con el que arranca el juego |
 | `[Video] Renderer` | `opengl` | como `--renderer`: `opengl`, `gpu` (SDL GPU, experimental) o `auto` (SDL GPU y, si falla, OpenGL) |
 | `[Video] GpuDriver` | `auto` | el driver que usa SDL GPU: `auto` (lo elige SDL), `vulkan`, `direct3d12` o `metal`. Solo cuenta con `gpu` o `auto` |
-| `[Video] FontFile` | ninguna | la fuente TrueType (o una colección TTC: su primera cara) de todo el texto. El original pide la suya por nombre a Windows; MuRet necesita un archivo. Las cuatro fuentes del original salen de esta, cada una con su alto (`Render/Text/FontSet.h`). Sin la clave, en Windows se busca la cara del original en la lista de fuentes del sistema; en Linux, o si la cara está vacía (como en el `Text.bmd` del laboratorio), es un error |
+| `[Video] FontFile` | ninguna | la fuente TrueType (o una colección TTC: su primera cara) de todo el texto. El original pide la suya por nombre a Windows; MuRet necesita un archivo. Las cuatro fuentes del original salen de esta, cada una con su alto (`Render/Text/FontSet.h`). Sin la clave, en Windows se busca la cara del original en la lista de fuentes del sistema; en Linux, o si la cara está vacía (como en el `Text.bmd` del laboratorio), es un error. Una letra que le falta sale de la DejaVu Sans que va con el cliente ([Créditos](#créditos)) |
 | `[Video] BoldFontFile` | ninguna | la de la negrita. Sin darla, la negrita es la de `FontFile` ensanchada un píxel, como la que simula Windows |
 | `[Audio] SoundOnOff` | 1 | efectos de sonido; `0` los apaga sin cambiar el volumen configurado en las opciones |
 | `[Audio] MusicOnOff` | 1 | música de fondo; `0` la apaga. Si música y efectos están apagados, no se abre el dispositivo de audio |
@@ -487,7 +491,8 @@ CrashReports = local     ; off (sin manejador), local (los reportes quedan en Cr
 | `[Audio] MusicVolume` | 100 | el de la música, de 0 a 100 |
 | `[Audio] AmbienceVolume` | 100 | el del ambiente, de 0 a 100: los archivos con prefijo `a` (`aWind`, `aBird1`), `desert.wav` y los que dicen `ambi` sin prefijo (`RanAmbi1`, `aida_ambi`) |
 | `[Audio] InterfaceVolume` | 100 | el de la interfaz, de 0 a 100: los archivos con prefijo `i` (`iButtonClick`, `iDuelWindow`). El nivel de efectos del juego (0 a 9, en las opciones) sigue por debajo de estos |
-| `[Login] ID` | ninguna | la cuenta guardada, el valor `ID` del registro del original: el login arranca con ella en la cuenta y el foco en la clave. Hasta 10 bytes en la página de códigos (CP1252); la clave no se guarda nunca |
+| `[Interface] Language` | el del sistema | el idioma de los textos del juego y de las ventanas: `en` (inglés) o `es` (español), sin mirar mayúsculas. Sin la clave, el primero de los idiomas preferidos del sistema que el cliente tenga y, si no hay ninguno, inglés. Con la clave manda la clave; con otro valor el log avisa y el juego queda en inglés. Las opciones lo cambian con el juego andando (pestaña Juego), y lo guardan acá al aceptar (antes de eso el cliente no escribe la clave). Lo que ya se dijo en el chat queda en el idioma en que se dijo |
+| `[Login] ID` | ninguna | la cuenta guardada, el valor `ID` del registro del original: el login arranca con ella en la cuenta y el foco en la clave. Hasta 10 bytes en la codificación del servidor (`[Server] TextEncoding`); la clave no se guarda nunca |
 | `[Log] Path` | `muret-client.log` junto al ejecutable | el archivo del log |
 | `[Diagnostics] CrashReports` | `local` | los reportes de caída ([ADR 0033](../docs/adr/0033-crash-reports.md)): `off` no arranca el manejador, `local` deja cada minidump en `Crashes\<n>\` junto al log y `send` además lo sube; no distingue mayúsculas |
 | `[Diagnostics] CrashUploadUrl` | ninguna | adónde sube `send`: tiene que empezar con `https://` (una URL de BugSplat, `https://<base>.bugsplat.com/post/bp/crash/crashpad.php`, da también la base). Sin ella, `send` se comporta como `local` y lo avisa una vez |
@@ -680,7 +685,8 @@ the modules its `may_use` names. [`modules.tsv`](modules.tsv) is the table below
 
 CI checks the boundaries with the tools in [`tools/architecture/`](tools/architecture):
 
-- `check_layers.py`: an include that breaks the layers, or a file without a module, fails.
+- `check_layers.py`: an include that breaks the layers, a file without a module, or a file of the game that names a
+  text conversion from before [ADR 0040](../docs/adr/0040-utf8-inside.md) fails.
 - `check_named_values.py`: a value of a home-only space (opcodes, subcodes, shared numbers) defined outside its home
   fails; in the other spaces, a literal outside the home that defines the value, or one value written as a literal in
   two files, fails. There is no baseline.
@@ -785,5 +791,10 @@ y la FTL pide decirlo así en la documentación:
 
 > Portions of this software are copyright © 2026 The FreeType Project (https://freetype.org). All
 > rights reserved.
+
+Las letras que le faltan a la fuente del juego (el cirílico de un nombre, por ejemplo) salen de
+[DejaVu Sans](https://dejavu-fonts.github.io) 2.37 y su negrita, que van con el cliente en
+`assets/Interface/skins/season1/`, con su licencia al lado (`DejaVu-LICENSE.txt`: Bitstream Vera y Arev; lo que
+agregó DejaVu es de dominio público).
 
 La interfaz de las skins usa [RmlUi](https://github.com/mikke89/RmlUi) 6.3, bajo la licencia MIT (ADR 0036).

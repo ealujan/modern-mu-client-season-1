@@ -1,7 +1,6 @@
 #include "Hud/WorldTexts.h"
 
 #include "Core/Expected.h"
-#include "Core/Windows1252.h"
 #include "Hud/WorldLabelsView.h"
 #include "Kernel/HudState.h"
 #include "Render/Text/FontSet.h"
@@ -11,9 +10,7 @@
 
 #include <glm/ext/vector_float3.hpp>
 
-#include <cstring>
 #include <string>
-#include <string_view>
 
 namespace Client::Hud
 {
@@ -21,16 +18,6 @@ namespace
 {
 // 0x438434: the entry's z plus 370 (0x6b8b88).
 constexpr double AboveThePosition = 370.0;
-
-// strlen over the entry's 64 bytes: 0x4381f0 copies the 64 it is passed, with its '\0' inside.
-std::string_view TextOf(const Kernel::WorldText& entry)
-{
-    const void* end = std::memchr(entry.text.data(), 0, entry.text.size());
-    const std::size_t length = end != nullptr
-                                   ? static_cast<std::size_t>(static_cast<const char*>(end) - entry.text.data())
-                                   : entry.text.size();
-    return {entry.text.data(), length};
-}
 
 // The front entry's record, if it is on the screen.
 Core::Expected<void, std::string> FillOne(WorldTextContext& context, const Kernel::WorldText& entry,
@@ -50,9 +37,8 @@ Core::Expected<void, std::string> FillOne(WorldTextContext& context, const Kerne
     // 0x43846b..0x438494: SelectObject with the bold font; the GetTextExtentPointA here is not used.
     context.hud.dcFont = Render::Text::FontKind::Bold;
     context.hud.textColors = WorldTextColors;
-    const std::string_view text = TextOf(entry);
-    Ui::NoteHudLine(context.measure, context.screen, context.hud, text);
-    view.texts.push_back({.text = Core::DecodeWindows1252(text), .x = projected.Value().x, .y = projected.Value().y});
+    Ui::NoteHudLine(context.measure, context.screen, context.hud, entry.text);
+    view.texts.push_back({.text = entry.text, .x = projected.Value().x, .y = projected.Value().y});
     return {};
 }
 

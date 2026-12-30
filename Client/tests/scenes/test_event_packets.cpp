@@ -55,6 +55,7 @@
 #include "support/Bytes.h"
 #include "support/CastleStates.h"
 #include "support/FileBytes.h"
+#include "support/LongTexts.h"
 #include "support/RegisteredPanel.h"
 #include "support/SameBytes.h"
 #include "support/TableFiles.h"
@@ -345,7 +346,7 @@ protected:
         Client::Ui::OpenMessageBox(expected, dialogs, text);
         EXPECT_EQ(world.Dialogs().current, Client::Ui::MessageBoxDialog);
         EXPECT_EQ(world.DialogBox().lineCount, expected.lineCount);
-        EXPECT_EQ(std::string(world.DialogBox().rows.data()), std::string(expected.rows.data())) << text;
+        EXPECT_EQ(Client::Ui::DialogRow(world.DialogBox(), 0), Client::Ui::DialogRow(expected, 0)) << text;
     }
 
     void ResetTheBox()
@@ -605,6 +606,18 @@ TEST_F(EventPacketsTest, TheItemAcquiredNoticeCutsWithoutTheItemsOrOutsideItsBuf
     // With "+Habil", 98 fit in the first and 105 do not fit in the second.
     const std::string sprintf = Cut(Events::ItemAcquired{.key = 0x0456, .item = 0xa001, .level = 0});
     EXPECT_NE(sprintf.find("0x4d6b36"), std::string::npos) << sprintf;
+}
+
+// Translated texts are longer than the notice's stack buffers and it is held whole.
+TEST_F(EventPacketsTest, ATranslatedItemAcquiredNoticeDoesNotStop)
+{
+    const auto longer = Client::Tests::LongerCatalogOf(texts, 200);
+    texts.Translate(&longer);
+    letters.letterWidth = 1;
+
+    Applied(Events::ItemAcquired{.key = 0x0456, .item = 0xe001, .level = 0});
+
+    EXPECT_FALSE(States().chat.log.entries.empty());
 }
 
 // ----- 90 (0x4e4870).
@@ -1313,6 +1326,21 @@ TEST_F(EventPacketsTest, TheEventSoundPlaysItsSound)
 
 // ----- BC 00 and BC 01.
 
+// 868 is the quest window's "Entries allowed: %d": with a language the jewel mix ends with 858, "completed".
+TEST_F(EventPacketsTest, ATranslatedJewelMixEndsSayingThatItWasDone)
+{
+    std::map<std::size_t, std::string> table = EventTexts();
+    table[858] = "hecho";
+    texts = Client::Tests::MakeTextTable(table);
+    const auto english = Client::Tests::CatalogOf(Client::Tests::PoEntry(858, "hecho", "done"));
+    texts.Translate(&english);
+
+    Applied(Events::JewelMixResult{.subcode = Client::Protocol::JewelMix::MixSubcode, .result = 0});
+
+    ASSERT_FALSE(States().chat.log.entries.empty());
+    EXPECT_EQ(States().chat.log.entries.front().text, "mezclapara done");
+}
+
 // The message "%s%s %s" (mix or unmix, 1816 and 868 as they are) or the notice, and then the mix window (0x402e50,
 // ChaosMix/JewelMix.h, milestone 6) goes back to the choice: with mode 0, the 0xa2, and with 1, the 0xa4. 1 opens
 // dialogs 0 and 0xa6. The whole tables, in test_jewel_mix_answers.
@@ -1574,9 +1602,8 @@ TEST_F(EventPacketsTest, TheFailedCrywolfContractStandsTheHeroUp)
             const auto& ui = world.Crywolf().ui;
             const bool shown = map == 34;
             EXPECT_EQ(ui.byte723a44, shown ? 2 : 0);
-            EXPECT_EQ(std::string(ui.contractLines[0].data()),
-                      !shown ? "" : (level < 350 ? "contrato fallido" : "nivel alto"));
-            EXPECT_EQ(std::string(ui.contractLines[1].data()), shown && level < 350 ? "otra vez" : "");
+            EXPECT_EQ(ui.contractLines[0], !shown ? "" : (level < 350 ? "contrato fallido" : "nivel alto"));
+            EXPECT_EQ(ui.contractLines[1], shown && level < 350 ? "otra vez" : "");
             EXPECT_EQ(ui.altars, (std::array<std::uint8_t, 5>{2, 2, 2, 2, 2}));
             EXPECT_TRUE(worldPackets.empty());
         }
@@ -1612,8 +1639,8 @@ TEST_F(EventPacketsTest, TheSignedCrywolfContractSitsTheHero)
         const auto& ui = world.Crywolf().ui;
         const bool shown = map == 34;
         EXPECT_EQ(ui.byte723a44, shown ? 2 : 0);
-        EXPECT_EQ(std::string(ui.contractLines[0].data()), shown ? "contrato firmado" : "");
-        EXPECT_EQ(std::string(ui.contractLines[1].data()), shown ? "altar tomado" : "");
+        EXPECT_EQ(ui.contractLines[0], shown ? "contrato firmado" : "");
+        EXPECT_EQ(ui.contractLines[1], shown ? "altar tomado" : "");
         EXPECT_EQ(ui.altars[4], shown ? 0x13 : 0x02);
         EXPECT_EQ(Hero().flags7c, 0x200001u);
         EXPECT_EQ(Hero().animation.action, 0xca);
@@ -1633,8 +1660,8 @@ TEST_F(EventPacketsTest, TheSignedCrywolfContractSitsTheHero)
         const std::string discarded = Discarded(Events::CrywolfContract{.result = 1, .value = 0x13, .key = key});
         EXPECT_NE(discarded.find("0x435aeb"), std::string::npos) << discarded;
         const auto& ui = world.Crywolf().ui;
-        EXPECT_EQ(std::string(ui.contractLines[0].data()), "contrato firmado");
-        EXPECT_EQ(std::string(ui.contractLines[1].data()), "altar tomado");
+        EXPECT_EQ(ui.contractLines[0], "contrato firmado");
+        EXPECT_EQ(ui.contractLines[1], "altar tomado");
         EXPECT_EQ(ui.altars, (std::array<std::uint8_t, 5>{2, 2, 2, 2, 2}));
         EXPECT_EQ(Hero().flags7c, 1u);
         EXPECT_EQ(Hero().animation.action, 0);

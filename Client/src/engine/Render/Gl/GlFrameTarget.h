@@ -71,8 +71,8 @@ public:
     void Present() override;
     void Discard() override;
 
-    // The text DC's GetTextExtentPointA outside drawing (the step and the network): SceneText's, with the last frame's
-    // fonts. Lives as long as the frame target.
+    // The text DC's GetTextExtentPointA outside drawing (the step and the network): SceneText's for the game's texts,
+    // with the last frame's fonts. Lives as long as the frame target.
     [[nodiscard]] const Render::Text::ITextMeasure& TextMeasure() const;
 
     // The counts so far; the next ones start from zero.

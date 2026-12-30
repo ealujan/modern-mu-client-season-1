@@ -33,7 +33,9 @@
 #include "CastleSiege/CastleSiegeState.h"
 #include "Events/EventsState.h"
 #include "Maps/MapId.h"
+#include "support/LongTexts.h"
 #include "support/FakeTextureStore.h"
+#include "support/RecordedBytes.h"
 #include "support/RecordingTextDrawer.h"
 #include "support/RegisteredPanel.h"
 #include "support/SceneDataFiles.h"
@@ -116,14 +118,16 @@ int Draws(const CrtRandom& random)
     return -1;
 }
 
-// The window's texts, invented.
-Client::Tables::TextTable WindowTexts()
+// The window's texts, invented; `changed` replaces some.
+Client::Tables::TextTable WindowTexts(const std::map<std::size_t, std::string>& changed = {})
 {
-    const std::map<std::size_t, std::string> texts{
+    std::map<std::size_t, std::string> texts{
         {180, "Gremio"},        {181, "Armas uno?"},  {182, "nombre"},   {183, "Elegi un color"}, {184, "y pinta"},
         {228, "Listo"},         {457, "Operador"},    {458, "Servidor"}, {1002, "Cerrar"},        {1269, "Todavia no"},
         {1303, "Armar gremio"}, {1304, "Otra marca"}, {1305, "Sigue"},   {1306, "Vuelve"}};
-    auto table = Client::Tables::LoadTextTable(Client::Tests::TextTableBytes(texts));
+    for (const auto& [index, text] : changed)
+        texts[index] = text;
+    auto table = Client::Tests::LoadProbedTextTable(Client::Tests::TextTableBytes(texts));
     EXPECT_TRUE(table.HasValue());
     return std::move(table).Value();
 }
@@ -328,6 +332,21 @@ TEST_P(SecondGuildWindowTest, TheQuestionPagePlacesTheButtons)
     EXPECT_EQ(Draws(m_random), 0);
 }
 
+// The language changed with the window already drawn once: its buttons read their texts again.
+TEST_P(SecondGuildWindowTest, TheButtonsFollowTheLanguage)
+{
+    ASSERT_TRUE(Draw().HasValue());
+    const auto before = Guild().secondWindow.buttons;
+    const auto longer = Client::Tests::LongerCatalogOf(m_texts, 3);
+    m_texts.Translate(&longer);
+    ASSERT_TRUE(Draw().HasValue());
+    for (std::size_t button = 0; button < before.size(); ++button)
+    {
+        ASSERT_TRUE(before[button].label.has_value());
+        EXPECT_EQ(Guild().secondWindow.buttons[button].label, *before[button].label + " ww");
+    }
+}
+
 // With a guild (+0x368 other than 0xff), its name and the score centered in the 140 box (0x5542f0 with 2), Create off
 // and the mark shown; with the mouse over the close button, its help.
 TEST_P(SecondGuildWindowTest, WithAGuildTheQuestionPageTurnsCreateOffAndTheMarkOn)
@@ -395,7 +414,7 @@ TEST_P(SecondGuildWindowTest, ASecondClickOnTheMarkGetsTheBusyNotice)
     for (const std::uint8_t byte : Binary)
         notice.push_back(static_cast<char>(byte));
     ASSERT_EQ(States().chat.log.entries.size(), 1U);
-    EXPECT_EQ(States().chat.log.entries.front().text, notice);
+    EXPECT_EQ(States().chat.log.entries.front().text, Client::Tests::OfRecordedBytes(notice));
     EXPECT_EQ(States().chat.log.entries.front().type, Client::Ui::SystemMessage);
     EXPECT_EQ(Guild().secondWindow.dialog2a0, 0U);
     EXPECT_EQ(dialog.opened, Now);
@@ -520,6 +539,25 @@ TEST_P(SecondGuildWindowTest, TheNameChecksOpenTheirNotices)
         EXPECT_EQ(m_world->Dialogs().current, notice);
         EXPECT_EQ(Guild().createStep, 1);
         EXPECT_TRUE(Input().dialogEdit.text.Value().empty());
+    }
+}
+
+// 0x622c70 with texts 457 and 458: the name is in the server's bytes, as their records.
+TEST_P(SecondGuildWindowTest, TheNameIsFilteredByTheRecordsOfTheTexts)
+{
+    m_texts = WindowTexts({{457, "Opé"}, {458, "Sí"}});
+    OpenIt();
+    Guild().createKind = 1;
+    Guild().createStep = 1;
+    for (const std::string_view name : {"LaOpé", "LaSí"})
+    {
+        SCOPED_TRACE(name);
+        ASSERT_TRUE(Draw().HasValue());
+        Input().dialogEdit.text.SetText({});
+        Client::Ui::TypeInTheChat(Input(), name);
+        m_world->Dialogs().current = 0;
+        Click(Client::Guild::SecondGuildNextButton);
+        EXPECT_EQ(m_world->Dialogs().current, 0x72);
     }
 }
 
@@ -659,6 +697,27 @@ TEST_P(SecondGuildWindowTest, CreatesAGuildFromTheQuestionToTheCreatePacket)
         Client::Guild::In::ApplyGuildPacket(Client::Protocol::Guild::CreateResult{.result = 1}, receive).HasValue());
     EXPECT_EQ(Input().messageBuffer[0], '\0');
     EXPECT_EQ(m_sent.size(), 4u);
+}
+
+// The name's accents go to the C1 55 as windows-1252 bytes, whatever the field holds inside.
+TEST_P(SecondGuildWindowTest, TheCreatePacketHasTheBytesOfTheTypedAccents)
+{
+    OpenIt();
+    Guild().createKind = 1;
+    Guild().createStep = 1;
+    Guild().table[Creating].mark[0] = 4;
+    ASSERT_TRUE(Draw().HasValue());
+    Client::Ui::TypeInTheChat(Input(), "NIÑºÑÉ");
+    Click(Client::Guild::SecondGuildNextButton);
+    ASSERT_EQ(m_world->Dialogs().current, 0);
+    ASSERT_EQ(Guild().createStep, 3);
+    Click(Client::Guild::SecondGuildNextButton);
+
+    ASSERT_GE(m_sent.size(), 1u);
+    const std::vector<std::byte> create = PlainOf(m_sent[0]);
+    ASSERT_GE(create.size(), 12u);
+    EXPECT_EQ(std::vector<std::byte>(create.begin(), create.begin() + 12),
+              BytesOf({0xc1, 0x2c, 0x55, 0x00, 'N', 'I', 0xd1, 0xba, 0xd1, 0xc9, 0, 0}));
 }
 
 INSTANTIATE_TEST_SUITE_P(Maps, SecondGuildWindowTest, ::testing::Values(0, 2));

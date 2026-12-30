@@ -44,6 +44,7 @@
 #include "support/GoldenDir.h"
 #include "support/GuiColors.h"
 #include "support/GuiParity.h"
+#include "support/LetterCount.h"
 #include "support/RecordingSink.h"
 #include "support/ScopedInterfaceScale.h"
 #include "support/TemporaryFolder.h"
@@ -99,11 +100,7 @@ constexpr std::string_view Stone = "Data/Interface/op1_stone.jpg";
 constexpr float StoneSide = 128.0f;
 constexpr int NormalLetter = 6;
 constexpr int BoldLetter = 7;
-// "Gráficos" as the document has it, in UTF-8, and as the game's fonts draw it, in Windows-1252.
-constexpr std::string_view GraficosUtf8 = "Gr\xc3\xa1"
-                                          "ficos";
-constexpr std::string_view GraficosWindows1252 = "Gr\xe1"
-                                                 "ficos";
+constexpr std::string_view Graficos = "Gráficos";
 // A button's label and its box in reference columns.
 constexpr std::string_view Label = "Cerrar";
 constexpr std::uint32_t LabelBox = 77;
@@ -128,7 +125,7 @@ public:
     [[nodiscard]] Render::Text::TextExtent Measure(FontKind font, std::string_view text) const override
     {
         const int letter = Render::Text::IsBold(font) ? BoldLetter : NormalLetter;
-        return {static_cast<int>(text.size()) * letter, Render::Text::FontHeightFor(font, m_layout)};
+        return {Tests::LetterCount(text) * letter, Render::Text::FontHeightFor(font, m_layout)};
     }
 
     void DrawInk(FontKind font, std::string_view text, int firstColumn, Render::Text::InkMask ink) const override
@@ -174,16 +171,17 @@ public:
 
     [[nodiscard]] Render::Text::TextExtent Measure(FontKind /*font*/, std::string_view text) const override
     {
-        return {static_cast<int>(text.size()) * LetterWidth(), m_pixelsPerEm * 5 / 4};
+        return {Tests::LetterCount(text) * LetterWidth(), m_pixelsPerEm * 5 / 4};
     }
 
     void DrawInk(FontKind /*font*/, std::string_view text, int firstColumn, Render::Text::InkMask ink) const override
     {
         ++m_rasterized;
         const std::size_t rows = ink.size() / Render::Text::TextBoxWidth;
-        for (std::size_t letter = 0; letter < text.size(); ++letter)
+        const int letters = Tests::LetterCount(text);
+        for (int letter = 0; letter < letters; ++letter)
         {
-            const int column = static_cast<int>(letter) * LetterWidth() - firstColumn;
+            const int column = letter * LetterWidth() - firstColumn;
             if (column < 0 || column >= Render::Text::TextBoxWidth)
                 continue;
             for (std::size_t row = 0; row < rows; ++row)
@@ -979,37 +977,37 @@ TEST_F(Season1ElementsTest, AMuTextWithColumnsThatAreNotWholeIsWarnedAbout)
     EXPECT_EQ(LinesWith(R"(mu-text columns="2.5 40")"), 1u);
 }
 
-TEST_F(Season1ElementsTest, MuTextIsDrawnInWindows1252)
+TEST_F(Season1ElementsTest, AnAccentedLetterOfAMuTextIsOneLetter)
 {
-    ASSERT_TRUE(Draw(FullHd, std::format(R"(<mu-text text="{}" style="left: 100dp; top: 50dp;"/>)", GraficosUtf8)));
+    ASSERT_TRUE(Draw(FullHd, std::format(R"(<mu-text text="{}" style="left: 100dp; top: 50dp;"/>)", Graficos)));
 
     Render::SpriteBatch batch = BatchOn(CenterOf(FullHd));
     const Render::Text::TextExtent extent =
-        LayoutFont(Render::ScreenLayout::For(FullHd)).Measure(FontKind::Normal, GraficosWindows1252);
+        LayoutFont(Render::ScreenLayout::For(FullHd)).Measure(FontKind::Normal, "Graficos");
     ASSERT_EQ(extent.width, 8 * NormalLetter);
     QuadOf(batch, extent, 100, 50);
     EXPECT_EQ(Drawn(m_list), FromTheTop(batch));
 }
 
-TEST_F(Season1ElementsTest, AMuTextThatIsNotUtf8IsLoggedAndNotDrawn)
+TEST_F(Season1ElementsTest, AMuTextThatIsNotUtf8DrawsOneLetterForItsBrokenByte)
 {
-    ASSERT_TRUE(
-        Draw(FullHd, std::format(R"(<mu-text text="{}" style="left: 100dp; top: 50dp;"/>)", GraficosWindows1252)));
-    DrawAgain(FullHd);
+    ASSERT_TRUE(Draw(FullHd, "<mu-text text=\"Gr\xe1"
+                             "ficos\" style=\"left: 100dp; top: 50dp;\"/>"));
 
-    EXPECT_EQ(LinesWith("mu-text text is not UTF-8"), 1u);
-    EXPECT_TRUE(m_list.Commands().empty());
+    Render::SpriteBatch batch = BatchOn(CenterOf(FullHd));
+    QuadOf(batch, LayoutFont(Render::ScreenLayout::For(FullHd)).Measure(FontKind::Normal, "Graficos"), 100, 50);
+    EXPECT_EQ(Drawn(m_list), FromTheTop(batch));
 }
 
-TEST_F(Season1ElementsTest, ALetterWindows1252DoesNotHaveIsLoggedAndDrawnAsAQuestionMark)
+// The arrow, U+2192, which Windows-1252 has no byte for, is nothing to warn about.
+TEST_F(Season1ElementsTest, ALetterOutsideWindows1252IsALetterAsAnyOther)
 {
-    // U+2192, the arrow to the right: XP's code page has neither its byte nor a best fit.
     ASSERT_TRUE(Draw(FullHd, R"(<mu-text text="a &#x2192; b" style="left: 100dp; top: 50dp;"/>)"));
 
     Render::SpriteBatch batch = BatchOn(CenterOf(FullHd));
-    QuadOf(batch, LayoutFont(Render::ScreenLayout::For(FullHd)).Measure(FontKind::Normal, "a ? b"), 100, 50);
+    QuadOf(batch, LayoutFont(Render::ScreenLayout::For(FullHd)).Measure(FontKind::Normal, "a > b"), 100, 50);
     EXPECT_EQ(Drawn(m_list), FromTheTop(batch));
-    EXPECT_EQ(LinesWith("Windows-1252"), 1u);
+    EXPECT_EQ(LinesWith("mu-text"), 0u);
 }
 
 // A screen the Hud lays out on, by its name.
@@ -2113,16 +2111,14 @@ TEST_F(Season1ElementsTest, NumberDrawsAsDrawNumber)
     }
 }
 
-// 0x554340 at the life orb's place, with a help whose Text.bmd format has an accent: the view brings it in UTF-8, and
-// the box is measured and the text drawn in the game's Windows-1252.
+// 0x554340 at the life orb's place, with a help whose Text.bmd format has an accent.
 TEST_F(Season1ElementsTest, HelpDrawsAsDrawHelp)
 {
-    constexpr std::string_view HelpUtf8 = "Man\xc3\xa1: 10 / 20";
-    constexpr std::string_view HelpWindows1252 = "Man\xe1: 10 / 20";
+    constexpr std::string_view Help = "Maná: 10 / 20";
     constexpr int X = 103;
     constexpr int Y = 419;
     ASSERT_TRUE(Draw(Xga,
-                     std::format(R"(<mu-help text="{}" mode="alpha" style="left: {}dp; top: {}dp;"/>)", HelpUtf8, X, Y),
+                     std::format(R"(<mu-help text="{}" mode="alpha" style="left: {}dp; top: {}dp;"/>)", Help, X, Y),
                      Render::Canvas::Hud));
 
     Render::SpriteBatch batch = BatchOn(HudOf(Xga));
@@ -2130,14 +2126,14 @@ TEST_F(Season1ElementsTest, HelpDrawsAsDrawHelp)
     Tests::FakeTextureStore store;
     Render::Text::TextCache cache(font, store);
     Render::Frame::TextCacheDrawer drawer(cache, batch, m_log);
-    const Render::Text::TextExtent extent = drawer.Measure(FontKind::Normal, HelpWindows1252);
+    const Render::Text::TextExtent extent = drawer.Measure(FontKind::Normal, Help);
     Render::DrawHelpBox(batch, X, Y,
                         static_cast<double>(extent.width) / static_cast<double>(Render::RatioX(batch.Screen())),
                         static_cast<double>(extent.height) / static_cast<double>(Render::RatioY(batch.Screen())));
     batch.SetColor(Render::Color{});
     batch.EnableTexture();
     // White on a transparent background.
-    drawer.Draw(X, Y, HelpWindows1252, Render::Text::TextStyle{.font = FontKind::Normal, .colors = {}});
+    drawer.Draw(X, Y, Help, Render::Text::TextStyle{.font = FontKind::Normal, .colors = {}});
     EXPECT_EQ(Exactly(Drawn(m_list)), Exactly(YUpNegated(batch)));
     EXPECT_EQ(BlendsOf(m_list), BlendsOf(batch));
     EXPECT_EQ(ColorsOf(m_list), StraightColorsOf(batch));

@@ -1,10 +1,12 @@
 #include "Social/In/SocialReplies.h"
 
+#include "Kernel/ShownName.h"
 #include "Tables/ItemCode.h"
 #include "Social/SocialEvents.h"
 #include "Kernel/ActorSearch.h"
 
 #include "Core/Expected.h"
+#include "Core/Letters.h"
 #include "Core/Log.h"
 #include "Crt/CrtRandom.h"
 #include "Protocol/Social/Duel.h"
@@ -674,7 +676,7 @@ Core::Expected<void, std::string> ApplyDuelStart(const Protocol::Social::DuelSta
     auto format = TextOf(resources, index, "0x4dac90");
     if (!format.HasValue())
         return Core::Unexpected(std::move(format).Error());
-    const std::string rival = NameText(duel.rivalName);
+    const std::string rival = Kernel::ShownName(duel.rivalName, resources.world.Encodings().server);
     if (auto shown = GameMessageText(resources, Crt::Sprintf(format.Value(), std::string_view(rival)), Ui::ErrorMessage,
                                      "0x4dac90");
         !shown.HasValue())
@@ -718,7 +720,7 @@ void ApplyShopTitles(const Protocol::PersonalShop::ShopTitles& titles, Kernel::W
         const std::size_t index = Kernel::ActorWithKey(world, entry.key);
         if (index >= ShopKeysSearched)
             continue;
-        Social::AddShopTitle(world, entry.key, index, entry.title);
+        Social::AddShopTitle(world, entry.key, index, entry.title.Bytes());
     }
 }
 
@@ -761,8 +763,9 @@ Core::Expected<void, std::string> ApplyShopNotice(const Protocol::PersonalShop::
             break;
         name.push_back(static_cast<char>(std::to_integer<std::uint8_t>(letter)));
     }
-    const std::string text = Crt::Sprintf(format.Value(), std::string_view(name));
-    if (text.size() >= ShopNoticeBufferSize)
+    const std::string shown = Kernel::ShownName(name, resources.world.Encodings().server);
+    const std::string text = Crt::Sprintf(format.Value(), std::string_view(shown));
+    if (Ui::PassesTheBuffer(resources.texts, Core::LettersIn(text), ShopNoticeBufferSize))
         return Core::Unexpected(std::format("0x4e4f93: el texto {} con el nombre no entra en los {} bytes de la pila",
                                             ShopNoticeText, ShopNoticeBufferSize));
     return GameMessageText(resources, text, Ui::SystemMessage, "0x4e4fa3");
@@ -782,7 +785,7 @@ void ApplyOtherShopTitle(const Protocol::PersonalShop::ShopTitle& title, Kernel:
         if (actor.name[at] == std::byte{0})
             break;
     }
-    Social::AddShopTitle(world, title.key, index, title.title);
+    Social::AddShopTitle(world, title.key, index, title.title.Bytes());
 }
 
 Core::Expected<void, std::string> ApplyShopOwnerLeft(const Protocol::PersonalShop::ShopOwnerLeft&,

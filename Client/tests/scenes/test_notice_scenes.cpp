@@ -4,6 +4,7 @@
 #include "support/NoticeScenes.h"
 
 #include "Core/PixelSize.h"
+#include "support/RecordedBytes.h"
 #include "Events/Crywolf/CrywolfView.h"
 #include "Events/EventsState.h"
 #include "Kernel/WorldState.h"
@@ -290,8 +291,11 @@ protected:
         std::vector<std::size_t> points;
         for (std::size_t at = 0; at < m_guiPoints.size(); ++at)
         {
-            if (std::ranges::any_of(m_guiPoints[at].texts, [&text](const std::string& drawn)
-                                    { return drawn.find(Client::Tests::Escaped(text)) != std::string::npos; }))
+            if (std::ranges::any_of(m_guiPoints[at].texts,
+                                    [&text](const std::string& drawn) {
+                                        return drawn.find(Client::Tests::Escaped(Client::Tests::RecordedBytes(text))) !=
+                                               std::string::npos;
+                                    }))
                 points.push_back(at);
         }
         return points;

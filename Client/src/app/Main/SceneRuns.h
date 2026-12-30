@@ -18,8 +18,8 @@ namespace Client::Main
 // the OK of a notice that closes the game (Q-C69) and the GameServer's order (Q-C106) close with EXIT_SUCCESS, at the
 // end of the frame they arrive in. `crashReporter`, if any, is told when a crash may be uploaded (GameClientOptions).
 // The options offer `window`'s resolutions and change its screen; what they save goes to the config the game started
-// with.
-[[nodiscard]] int RunScenes(const App::Startup& startup, const App::SceneStartup& scenes, GameWindow& window,
+// with. A language chosen there changes `scenes`' texts in place, between two frames.
+[[nodiscard]] int RunScenes(const App::Startup& startup, App::SceneStartup& scenes, GameWindow& window,
                             Render::IRenderBackend& backend, Core::IClock& clock, Core::Log& log,
                             Diagnostics::ICrashReporter* crashReporter);
 

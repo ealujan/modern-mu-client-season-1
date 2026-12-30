@@ -113,8 +113,8 @@ constexpr std::size_t CountTheTriggers()
 }
 static_assert(CountTheTriggers() == EmoteTriggerCount);
 
-// 0x76d0e44 + (text − 270) · 0x12c: the Text.bmd text, empty if it does not have it.
-using Tables::TextOr;
+// 0x76d0e44 + (text − 270) · 0x12c: the Text.bmd record, empty if it does not have it.
+using Tables::RecordOr;
 } // namespace
 
 std::optional<EmoteCase> FindTheEmote(const Tables::TextTable& texts, std::string_view said)
@@ -129,7 +129,7 @@ std::optional<EmoteCase> FindTheEmote(const Tables::TextTable& texts, std::strin
         }
         for (std::size_t index = run.first; index <= run.last; ++index)
         {
-            if (Ui::ContainsLikeTheOriginal(said, TextOr(texts, index)))
+            if (Ui::ContainsLikeTheOriginal(said, RecordOr(texts, index)))
                 return run.emote;
         }
     }

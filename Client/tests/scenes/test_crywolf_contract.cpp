@@ -19,7 +19,6 @@
 
 #include <gtest/gtest.h>
 
-#include <algorithm>
 #include <array>
 #include <cstddef>
 #include <cstdint>
@@ -54,11 +53,6 @@ std::map<std::size_t, std::string> ContractTexts()
             {1956, "sin mascota"},         {2002, "altar ocupado"},     {2003, "altar agotado"},
             {2004, "no alcanzo"},          {2005, "proba de nuevo"},    {2006, "quedan %d contratos"},
             {2007, "firmas el contrato?"}, {2008, "nivel insuficiente"}};
-}
-
-std::string LineOf(const std::array<char, 200>& line)
-{
-    return std::string(line.data());
 }
 
 class CrywolfContractTest : public ::testing::Test
@@ -143,12 +137,12 @@ TEST_F(CrywolfContractTest, TheMessageNeedsTheDefenseInCrywolf)
             SCOPED_TRACE(map);
             SCOPED_TRACE(static_cast<int>(stage));
             Enter(map, stage);
-            Ui().contractLines[1][0] = 'x';
+            Ui().contractLines[1] = "x";
             ASSERT_TRUE(Show({.message = Client::Events::Crywolf::ContractRefusedMessage, .value = 7}).HasValue());
             const bool shown = map == CrywolfMap && stage != 2;
             EXPECT_EQ(Ui().byte723a44, shown ? 2 : 0);
-            EXPECT_EQ(LineOf(Ui().contractLines[0]), shown ? "no se firmo" : "");
-            EXPECT_EQ(Ui().contractLines[1][0], shown ? '\0' : 'x');
+            EXPECT_EQ(Ui().contractLines[0], shown ? "no se firmo" : "");
+            EXPECT_EQ(Ui().contractLines[1], shown ? "" : "x");
             EXPECT_EQ(Ui().dwords723bdc[1], shown ? 7 : 0);
         }
     }
@@ -159,22 +153,20 @@ TEST_F(CrywolfContractTest, TheMessageNeedsTheDefenseInCrywolf)
 }
 
 // 0x435b33..0x435b5f: 0x38 gives wsprintfA with 2006 and the altar's low nibble, and window 1 without going through
-// 2; 0x39 copies 2007 into line 1 and leaves the window at 1. strcpy leaves behind what was there.
+// 2; 0x39 copies 2007 into line 1 and leaves the window at 1.
 TEST_F(CrywolfContractTest, TheOfferFormatsTheContractsLeft)
 {
     Enter(CrywolfMap, 4);
     Ui().altars[3] = 0x05;
-    std::string old(30, 'z');
-    std::copy(old.begin(), old.end(), Ui().contractLines[0].begin());
+    Ui().contractLines[0] = std::string(30, 'z');
     ASSERT_TRUE(Show({.message = Client::Events::Crywolf::AltarOfferMessage, .line = 0, .value = 0x13f, .altar = 3})
                     .HasValue());
     EXPECT_EQ(Ui().byte723a44, 1);
-    EXPECT_EQ(LineOf(Ui().contractLines[0]), "quedan 5 contratos");
-    EXPECT_EQ(Ui().contractLines[0][19], 'z');
+    EXPECT_EQ(Ui().contractLines[0], "quedan 5 contratos");
     ASSERT_TRUE(Show({.message = Client::Events::Crywolf::AltarQuestionMessage, .line = 1, .value = 0x13f}).HasValue());
     EXPECT_EQ(Ui().byte723a44, 1);
-    EXPECT_EQ(LineOf(Ui().contractLines[0]), "quedan 5 contratos");
-    EXPECT_EQ(LineOf(Ui().contractLines[1]), "firmas el contrato?");
+    EXPECT_EQ(Ui().contractLines[0], "quedan 5 contratos");
+    EXPECT_EQ(Ui().contractLines[1], "firmas el contrato?");
     EXPECT_EQ(Ui().dwords723bdc[1], 0x13f);
 }
 
@@ -211,7 +203,7 @@ TEST_F(CrywolfContractTest, WhatDoesNotFitIsCut)
     Enter(CrywolfMap, 3);
     texts = Client::Tests::MakeTextTable({{1952, std::string(199, 'a')}, {1953, std::string(200, 'b')}});
     ASSERT_TRUE(Show({.message = Client::Events::Crywolf::ContractRefusedMessage}).HasValue());
-    EXPECT_EQ(LineOf(Ui().contractLines[0]).size(), 199u);
+    EXPECT_EQ(Ui().contractLines[0].size(), 199u);
     const auto longer = Show({.message = Client::Events::Crywolf::ContractSignedMessage});
     ASSERT_FALSE(longer.HasValue());
     EXPECT_NE(longer.Error().find("0x435b00"), std::string::npos) << longer.Error();
@@ -266,7 +258,7 @@ TEST_F(CrywolfContractTest, TheQuestionTakesEveryClick)
         ASSERT_TRUE(Step(x, y).HasValue());
         EXPECT_EQ(Ui().dwords723bdc[0], refused ? 1 : 0);
         EXPECT_EQ(Ui().byte723a44, refused ? 2 : 1);
-        EXPECT_EQ(LineOf(Ui().contractLines[0]), refused ? "no se firmo" : "");
+        EXPECT_EQ(Ui().contractLines[0], refused ? "no se firmo" : "");
         EXPECT_FALSE(world->Mouse().leftHeld);
         EXPECT_FALSE(world->Mouse().pendingClick);
         EXPECT_TRUE(sent.empty());
@@ -306,7 +298,7 @@ TEST_F(CrywolfContractTest, TheAcceptSendsTheAltarKey)
         EXPECT_TRUE(sent.empty());
         EXPECT_EQ(Ui().dwords723bdc[0], 0);
         EXPECT_EQ(Ui().byte723a44, 2);
-        EXPECT_EQ(LineOf(Ui().contractLines[0]), "sin mascota");
+        EXPECT_EQ(Ui().contractLines[0], "sin mascota");
         EXPECT_FALSE(world->Mouse().pendingClick);
     }
     sent.clear();
@@ -373,14 +365,14 @@ TEST_F(CrywolfContractTest, TheAltarClickShowsTheOfferToAnElf)
     Ui().altars[2] = 0x13;
     EXPECT_EQ(Client::Events::Crywolf::ClickTheCrywolfAltar(*world, world->CurrentMap(), &texts, hero, altar).Value(),
               AltarClick::Contract);
-    EXPECT_EQ(LineOf(Ui().contractLines[0]), "altar ocupado");
+    EXPECT_EQ(Ui().contractLines[0], "altar ocupado");
     EXPECT_EQ(Ui().byte723a44, 2);
 
     Enter(CrywolfMap, 4);
     Ui().altars[2] = 0x20;
     EXPECT_EQ(Client::Events::Crywolf::ClickTheCrywolfAltar(*world, world->CurrentMap(), &texts, hero, altar).Value(),
               AltarClick::Contract);
-    EXPECT_EQ(LineOf(Ui().contractLines[0]), "altar agotado");
+    EXPECT_EQ(Ui().contractLines[0], "altar agotado");
     EXPECT_EQ(Ui().byte723a44, 2);
 
     Enter(CrywolfMap, 4);
@@ -388,8 +380,8 @@ TEST_F(CrywolfContractTest, TheAltarClickShowsTheOfferToAnElf)
     altar.key = 0x8140;
     EXPECT_EQ(Client::Events::Crywolf::ClickTheCrywolfAltar(*world, world->CurrentMap(), &texts, hero, altar).Value(),
               AltarClick::Contract);
-    EXPECT_EQ(LineOf(Ui().contractLines[0]), "quedan 2 contratos");
-    EXPECT_EQ(LineOf(Ui().contractLines[1]), "firmas el contrato?");
+    EXPECT_EQ(Ui().contractLines[0], "quedan 2 contratos");
+    EXPECT_EQ(Ui().contractLines[1], "firmas el contrato?");
     EXPECT_EQ(Ui().byte723a44, 1);
     EXPECT_EQ(Ui().dwords723bdc[1], -0x7ec0);
 

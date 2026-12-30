@@ -1,11 +1,11 @@
 #include "Hud/GamePersonalShopWindow.h"
 
 #include "Core/Expected.h"
-#include "Core/Windows1252.h"
 #include "Hud/PersonalShopView.h"
 #include "Hud/WarningPulse.h"
 #include "Kernel/PersonalShopState.h"
 #include "Kernel/ShopPrices.h"
+#include "Kernel/ShownName.h"
 #include "Kernel/WindowLayouts.h"
 #include "Kernel/WorldState.h"
 #include "Render/ReferenceScreen.h"
@@ -28,6 +28,7 @@
 #include <optional>
 #include <string>
 #include <string_view>
+#include <utility>
 
 namespace Client::Hud
 {
@@ -83,7 +84,7 @@ Core::Expected<void, std::string> FillText(Ui::GameHudContext& context, std::siz
         return Core::Unexpected(text.Error());
     const std::int32_t box = width == 0 ? 0 : Ui::WindowDrawing::BoxWidth(context, width);
     Ui::WindowDrawing::KeepTheMeasure(context, text.Value(), box);
-    into = Core::DecodeWindows1252(text.Value());
+    into = text.Value();
     return {};
 }
 
@@ -96,7 +97,7 @@ Core::Expected<void, std::string> FillTheTitle(Ui::GameHudContext& context, Pers
     if (!title.HasValue())
         return Core::Unexpected(title.Error());
     Ui::WindowDrawing::KeepTheTitleMeasure(context, title.Value());
-    view.title = Core::DecodeWindows1252(title.Value());
+    view.title = title.Value();
     return {};
 }
 
@@ -123,11 +124,12 @@ Core::Expected<void, std::string> FillTheName(Ui::GameHudContext& context, const
     auto placeholder = TextOf(context, ShopNoTitleText, "0x5f329f");
     if (!placeholder.HasValue())
         return Core::Unexpected(placeholder.Error());
-    std::string_view name = placeholder.Value();
+    // The title is the server's bytes; without one, the table's text.
+    std::string name(placeholder.Value());
     if (!shops.ownTitle.empty() || shops.mode == Kernel::OtherShopView)
-        name = shops.ownTitle;
+        name = Kernel::ShownName(shops.ownTitle, context.world.Encodings().server);
     Ui::WindowDrawing::KeepTheMeasure(context, name, Ui::WindowDrawing::BoxWidth(context, StatusBox));
-    view.name = Core::DecodeWindows1252(name);
+    view.name = std::move(name);
     return {};
 }
 

@@ -2,6 +2,7 @@
 
 #include "Audio/SoundId.h"
 #include "Core/ILogSink.h"
+#include "Core/Letters.h"
 #include "Core/Log.h"
 #include "Core/PixelSize.h"
 #include "Crt/CrtRandom.h"
@@ -57,13 +58,11 @@
 // messages are filled by Chat::DrawTheMessages in the game, the login and the selection.
 namespace Client::Tests
 {
-// Windows-1252 bytes of the accented names and texts, as the packets bring them.
+// The state's: the names in the server's bytes (windows-1252), the text in UTF-8.
 inline constexpr std::string_view ChatNandu = "\xD1"
                                               "and\xFA";
 inline constexpr std::string_view ChatMana = "Man\xE1";
-inline constexpr std::string_view ChatQuestion = "\xBF"
-                                                 "Vamos a Devias ma\xF1"
-                                                 "ana?";
+inline constexpr std::string_view ChatQuestion = "¿Vamos a Devias mañana?";
 
 inline constexpr std::array<Core::PixelSize, 2> ChatScreens{{{1024, 768}, {1920, 1080}}};
 
@@ -233,7 +232,7 @@ public:
     [[nodiscard]] Render::Text::TextExtent Measure(Render::Text::FontKind /*font*/,
                                                    std::string_view text) const override
     {
-        return {static_cast<int>(text.size()) * 6, 13};
+        return {static_cast<int>(Core::LettersIn(text)) * 6, 13};
     }
 };
 

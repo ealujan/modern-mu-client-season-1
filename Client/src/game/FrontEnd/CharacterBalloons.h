@@ -1,5 +1,6 @@
 #pragma once
 
+#include "Core/TextCodec.h"
 #include "Core/Expected.h"
 #include "Core/PixelSize.h"
 #include "FrontEnd/SelectionViews.h"
@@ -87,6 +88,9 @@ public:
 
     [[nodiscard]] bool IsShown(std::size_t index) const;
 
+    // The code page the names are read with when they are shown: the server's.
+    void ReadNamesWith(Core::TextEncoding server);
+
     // 0x63cf80 → 0x63ca20 on the five, with whatever blend is set: the box where it was and, then, the new place and
     // the texts. Each shown balloon carries its BalloonHead; it stops without it (0x63ca76).
     // 0x63ca20's reads and writes, without drawing: each shown balloon's box where the last draw left it and its new
@@ -108,6 +112,7 @@ private:
     Ui::TextureSizes m_sizes;
     const Tables::TextTable* m_texts = nullptr;
     bool m_built = false;
+    Core::TextEncoding m_server = Core::TextEncoding::Windows1252;
     std::array<CharacterBalloon, BalloonCount> m_balloons{};
 };
 } // namespace Client::FrontEnd

@@ -226,7 +226,7 @@ void GpuFrameTarget::Discard()
 
 const Render::Text::ITextMeasure& GpuFrameTarget::TextMeasure() const
 {
-    return m_text->Drawer();
+    return m_text->Measure();
 }
 
 Frame::FrameCounts GpuFrameTarget::TakeCounts()

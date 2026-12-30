@@ -42,6 +42,8 @@ from mutools.app.queries import (
     info,
     list_formats,
 )
+from mutools.app.skins import SkinChecked, SkinPotExport, check_skin, export_skin_pot
+from mutools.app.translations import PoChecked, PoMade, PotExport, check_po, export_pot, make_po
 from mutools.app.workspace import WorkspaceResult, workspace_init
 from mutools.core.errors import ErrorCode, MutoolsError
 from mutools.core.findings import Finding, Severity
@@ -151,6 +153,11 @@ OUTPUT_TYPES: Final[dict[str, Any]] = {
     "emote list": EmoteTable,
     "emote add": EmoteEdit,
     "emote remove": EmoteEdit,
+    "text export-pot": PotExport,
+    "text make-po": PoMade,
+    "text check-po": PoChecked,
+    "skin export-pot": SkinPotExport,
+    "skin check": SkinChecked,
     "roundtrip": RoundtripResult,
     "tui": TuiData,
     "web": WebData,
@@ -179,6 +186,11 @@ EXAMPLES: Final = {
     "emote list": "mutools emote list ~/mu/Data",
     "emote add": "mutools emote add ~/mu/Data 205 --trigger wave --trigger /wave --dry-run",
     "emote remove": "mutools emote remove ~/mu/Data 205",
+    "text export-pot": "mutools text export-pot ~/mu/Data/Local/Text.bmd ~/mu/Data/Local/Dialog.bmd --out game.pot",
+    "text make-po": "mutools text make-po game.pot en.json --language en --out en.po --dry-run",
+    "text check-po": "mutools text check-po en.po --pot game.pot",
+    "skin export-pot": "mutools skin export-pot Client/assets/Interface/skins/ejemplo --out ejemplo.pot",
+    "skin check": "mutools skin check Client/assets/Interface/skins/ejemplo",
     "roundtrip": "mutools roundtrip ~/mu/Data",
     "tui": "mutools tui ~/mu/Data",
     "web": "mutools web ~/mu/Data",
@@ -206,6 +218,9 @@ FieldsOption = Annotated[
 NdjsonOption = Annotated[bool, typer.Option("--ndjson", help="One JSON line per finding, then the envelope")]
 OutputOption = Annotated[Path, typer.Option("--output", help="The file to write", show_default=False)]
 ModelArgument = Annotated[Path, typer.Argument(help="A model .bmd file", show_default=False)]
+SkinArgument = Annotated[
+    Path, typer.Argument(help="A skin's folder, such as Client/assets/Interface/skins/ejemplo", show_default=False)
+]
 ActionArgument = Annotated[int, typer.Argument(min=0, help="An action's number, from 0, as in /actions/N")]
 DataArgument = Annotated[Path, typer.Argument(help="The game's Data folder", show_default=False)]
 EmoteActionArgument = Annotated[
@@ -233,6 +248,10 @@ app.add_typer(
     help="MuRet's own emotes, which the original does not have: the rows of Data/MuRet/Emotes.txt, each an action "
     "added to player/Player.bmd after its 205 that MuRet's client plays when the chat has one of its triggers",
 )
+text_app = typer.Typer(context_settings={"help_option_names": []})
+app.add_typer(text_app, name="text", help="The game's texts as gettext files: the .pot template and a language's .po")
+skin_app = typer.Typer(context_settings={"help_option_names": []})
+app.add_typer(skin_app, name="skin", help="The words that an interface skin writes in its .rml documents")
 
 
 @contextmanager
@@ -726,6 +745,94 @@ def emote_remove_command(
     with about(data):
         result = remove_emote(STORE, expanded(data), action, encoding=encoding, dry_run=dry_run)
     return Outcome("emote remove", result, EmoteEdit)
+
+
+@text_app.command(
+    "export-pot",
+    help="Write the texts of Text.bmd, Dialog.bmd, slide.bmd and quest.bmd, one or more of them in the order given, to "
+    "--out as a gettext template: msgctxt text:<number>, dialog:<number>, dialog:<number>:answer:<place>, "
+    "slide:<group>:<place> or quest:<number>, all from 0, and with --literals literal:<name> for the client's own "
+    "Korean texts; msgid the text in UTF-8; c-format where it has printf marks; and no date, so the same tables give "
+    "the same file",
+)
+def text_export_pot_command(
+    files: Annotated[
+        list[Path],
+        typer.Argument(help="Local/Text.bmd, Local/Dialog.bmd, Local/slide.bmd, Local/quest.bmd", show_default=False),
+    ],
+    out: Annotated[Path, typer.Option("--out", help="The .pot file to write", show_default=False)],
+    literals: Annotated[bool, typer.Option("--literals", help="Add the client's own Korean texts")] = False,
+    encoding: EncodingOption = None,
+    dry_run: DryRunOption = False,
+) -> Outcome:
+    with about(files[0]):
+        exported = export_pot(
+            STORE, map(expanded, files), expanded(out), literals=literals, encoding=encoding, dry_run=dry_run
+        )
+    return Outcome("text export-pot", exported.result, PotExport, warnings=exported.warnings)
+
+
+@text_app.command(
+    "make-po",
+    help="Join a .pot of export-pot with a JSON object {msgctxt: translation} into --out, a language's .po in the "
+    "template's order. Refuses, naming the text, other printf marks or another order, another number of literal \\n "
+    "and a msgctxt the .pot does not have; missing counts the entries with no translation",
+)
+def text_make_po_command(
+    pot: Annotated[Path, typer.Argument(help="A .pot written by mutools text export-pot", show_default=False)],
+    translations: Annotated[
+        Path, typer.Argument(help='A JSON object {"<msgctxt>": "translation"}', show_default=False)
+    ],
+    language: Annotated[str, typer.Option("--language", help="es or en", show_default=False)],
+    out: Annotated[Path, typer.Option("--out", help="The .po file to write", show_default=False)],
+    dry_run: DryRunOption = False,
+) -> Outcome:
+    with about(translations):
+        result = make_po(
+            STORE, expanded(pot), expanded(translations), expanded(out), language=language, dry_run=dry_run
+        )
+    return Outcome("text make-po", result, PoMade)
+
+
+@text_app.command(
+    "check-po",
+    help="Check a finished .po with make-po's rules (findings, exit 1): printf marks, literal \\n, msgctxt, one entry "
+    "per text, and with --pot that every entry is still the template's",
+)
+def text_check_po_command(
+    file: Annotated[Path, typer.Argument(help="A .po file", show_default=False)],
+    pot: Annotated[
+        Path | None, typer.Option("--pot", help="The template its entries must come from", show_default=False)
+    ] = None,
+) -> Outcome:
+    with about(file):
+        result = check_po(STORE, expanded(file), pot=None if pot is None else expanded(pot))
+    return Outcome("text check-po", result, PoChecked, exit_code=EXIT_FINDINGS if result.findings else EXIT_OK)
+
+
+@skin_app.command(
+    "export-pot",
+    help="Write the words that a skin's documents have in tr('...') to --out as a gettext template: each word once, in "
+    "alphabetical order, with the file and line of every place, and no date",
+)
+def skin_export_pot_command(
+    skin: SkinArgument,
+    out: Annotated[Path, typer.Option("--out", help="The .pot file to write", show_default=False)],
+    dry_run: DryRunOption = False,
+) -> Outcome:
+    result = export_skin_pot(STORE, expanded(skin), expanded(out), dry_run=dry_run)
+    return Outcome("skin export-pot", result, SkinPotExport)
+
+
+@skin_app.command(
+    "check",
+    help="Check a skin's words against its lang/<language>.po, and season1's beside it for what that one lacks "
+    "(findings, exit 1): BARE_WORD, a text outside tr('...'); MISSING_TRANSLATION; UNUSED_TRANSLATION; "
+    "MARK_MISMATCH, other {0}..{9} or percents than the word's",
+)
+def skin_check_command(skin: SkinArgument) -> Outcome:
+    result = check_skin(STORE, expanded(skin))
+    return Outcome("skin check", result, SkinChecked, exit_code=EXIT_FINDINGS if result.findings else EXIT_OK)
 
 
 @app.command("roundtrip", help="Decode and encode every .bmd of a folder and report any file that changes")

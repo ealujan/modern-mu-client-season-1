@@ -153,20 +153,16 @@ TEST_F(OldWindowViewsTest, TheMessageBoxFillsItsRowsAndItsButtons)
     EXPECT_EQ(one->buttonCount, 1);
 }
 
-// The texts come composed in UTF-8: the friend called "\xD1" "and\xFA" is "Ñandú", not the game's bytes.
+// A question comes composed in UTF-8 and reaches its rows as it is.
 TEST_F(OldWindowViewsTest, TextsComeComposedInUtf8)
 {
     FriendScene scene(m_data, {1920, 1080});
-    static_cast<void>(Client::Tests::OpenAnOldWindow(
-        scene, 5, 120, 100, std::string("Borrar a ") + std::string(Client::Tests::Nandu) + " de tu lista?"));
+    static_cast<void>(Client::Tests::OpenAnOldWindow(scene, 5, 120, 100, "Borrar a Ñandú de tu lista?"));
     const std::vector<Client::Ui::OldWindowView> shown = Walked(scene);
     const auto* box = std::get_if<Client::Ui::MessageBoxView>(&shown.front().content);
     ASSERT_NE(box, nullptr);
     const std::string both = box->lines[0].text + "|" + box->lines[1].text;
-    EXPECT_NE(both.find("\xC3\x91"
-                        "and\xC3\xBA"),
-              std::string::npos)
-        << both;
+    EXPECT_NE(both.find("Ñandú"), std::string::npos) << both;
 }
 
 // The add-a-friend box shows its two buttons and its field, with "Ñandú" in UTF-8 and the caret after it, and counts

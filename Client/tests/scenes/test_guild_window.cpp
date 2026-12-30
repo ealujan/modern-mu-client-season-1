@@ -34,7 +34,9 @@
 
 #include "CastleSiege/CastleSiegeState.h"
 #include "Maps/MapId.h"
+#include "support/LongTexts.h"
 #include "support/FakeTextureStore.h"
+#include "support/RecordedBytes.h"
 #include "support/RecordingTextDrawer.h"
 #include "support/SceneDataFiles.h"
 #include "Chat/ChatRuntime.h"
@@ -172,7 +174,7 @@ Client::Tables::TextTable WindowTexts(const std::map<std::size_t, std::string>& 
         texts.emplace(1257 + line, std::format("Sin alianza {}", line));
     for (const auto& [index, text] : replaced)
         texts[index] = text;
-    auto table = Client::Tables::LoadTextTable(Client::Tests::TextTableBytes(texts));
+    auto table = Client::Tests::LoadProbedTextTable(Client::Tests::TextTableBytes(texts));
     EXPECT_TRUE(table.HasValue());
     return std::move(table).Value();
 }
@@ -700,7 +702,8 @@ TEST_P(GuildWindowTest, TheAssignButtonOpensThePositionsWindow)
     EXPECT_EQ(Draws(m_random), 0);
 }
 
-// 0x6600f9, the busy dialog's notice (0x6d69a8 in EUC-KR, main.exe's bytes).
+// 0x6600f9, the busy dialog's notice (0x6d69a8 in EUC-KR, main.exe's bytes), a letter for each byte: two of them are
+// also a letter of UTF-8.
 std::string BusyNotice()
 {
     constexpr std::array<std::uint8_t, 26> Binary{0xc0, 0xcc, 0xb9, 0xcc, 0x20, 0xc6, 0xcb, 0xbe, 0xf7,
@@ -709,7 +712,7 @@ std::string BusyNotice()
     std::string text;
     for (const std::uint8_t byte : Binary)
         text.push_back(static_cast<char>(byte));
-    return text;
+    return Client::Tests::OfRecordedBytes(text);
 }
 
 // 0x657930 gives the dialog's step and then the window's: with the remove-position one open, the click on kick
@@ -939,6 +942,23 @@ TEST_P(GuildWindowTest, ALongDisbandLineRunsIntoTheNextOne)
     EXPECT_NE(cut.Error().find("0x64fd8f"), std::string::npos);
 }
 
+// A translated line is not the original's strcpy: each row keeps its own text whole, however long.
+TEST_P(GuildWindowTest, TheDisbandDialogKeepsTranslatedLinesWhole)
+{
+    const auto longer = Client::Tests::LongerCatalogOf(m_texts, 200);
+    m_texts.Translate(&longer);
+    JoinTheGuild("");
+    Hero().guildStatus = MasterStatus;
+    Guild().window.tab = 0;
+
+    ASSERT_TRUE(ClickTheTabButton(Client::Guild::GuildLeaveButton).HasValue());
+
+    const Client::Ui::PanelDialogState& dialog = m_world->Panels().delegated.panelDialog;
+    ASSERT_EQ(dialog.lineCount, 4);
+    for (std::size_t line = 0; line < 4; ++line)
+        EXPECT_EQ(dialog.lines[line], Client::Tables::TextOr(m_texts, 1363 + line));
+}
+
 // 0x64fd9c: one who is not master leaves: its slot in 0x787a5e8 (0x64faa0 with its name) in 0x6d5e2c and dialog 0x7d.
 TEST_P(GuildWindowTest, AMemberLeavesTheGuildThroughTheNumberDialog)
 {
@@ -1046,6 +1066,50 @@ TEST_P(GuildWindowTest, OnlyAMasterWithAnAllianceHasTheUnionButtons)
     ASSERT_TRUE(ClickTheTabButton(Client::Guild::GuildUnionKickButton).HasValue());
     EXPECT_EQ(m_world->Panels().delegated.panelDialog.opened, 0U);
     EXPECT_TRUE(m_sent.empty());
+}
+
+// The language changed with the tabs already drawn once: the master's buttons and the kick read their texts again.
+TEST_P(GuildWindowTest, TheTabsButtonsFollowTheLanguage)
+{
+    JoinTheGuild("Talas");
+    Hero().guildStatus = MasterStatus;
+    Hero().word1f2 = InTheGuild;
+    Guild().window.tab = 1;
+    ASSERT_TRUE(Draw().HasValue());
+    Guild().window.tab = 2;
+    ASSERT_TRUE(Draw().HasValue());
+    const auto members = Guild().window.memberButtons;
+    const auto kick = Guild().window.tabButtons[Client::Guild::GuildUnionKickButton].label;
+    ASSERT_TRUE(kick.has_value());
+
+    const auto longer = Client::Tests::LongerCatalogOf(m_texts, 3);
+    m_texts.Translate(&longer);
+    ASSERT_TRUE(Draw().HasValue());
+    Guild().window.tab = 1;
+    ASSERT_TRUE(Draw().HasValue());
+
+    EXPECT_EQ(Guild().window.tabButtons[Client::Guild::GuildUnionKickButton].label, *kick + " ww");
+    for (std::size_t button = 0; button < members.size(); ++button)
+    {
+        ASSERT_TRUE(members[button].label.has_value());
+        EXPECT_EQ(Guild().window.memberButtons[button].label, *members[button].label + " ww");
+    }
+}
+
+// The same for the positions window's Ok and Cancel.
+TEST_P(GuildWindowTest, ThePositionsButtonsFollowTheLanguage)
+{
+    OpenThePositionsFor("Sauce", BattleMasterStatus);
+    ASSERT_TRUE(DrawTheDialog().HasValue());
+    const auto before = Guild().positions.buttons;
+    const auto longer = Client::Tests::LongerCatalogOf(m_texts, 3);
+    m_texts.Translate(&longer);
+    ASSERT_TRUE(DrawTheDialog().HasValue());
+    for (std::size_t button = 0; button < before.size(); ++button)
+    {
+        ASSERT_TRUE(before[button].label.has_value());
+        EXPECT_EQ(Guild().positions.buttons[button].label, *before[button].label + " ww");
+    }
 }
 
 // 0x651680: the notice cut into rows of 0x6e (0x459c70), each at the front (0x46bca0), which scrolls it to the end

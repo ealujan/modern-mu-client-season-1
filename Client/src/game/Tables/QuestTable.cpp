@@ -1,6 +1,7 @@
 #include "Tables/QuestTable.h"
 
 #include "Core/Expected.h"
+#include "Core/TextCodec.h"
 #include "Crypto/Xor3.h"
 #include "Data/DataError.h"
 
@@ -9,6 +10,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <span>
+#include <string>
 #include <string_view>
 #include <vector>
 
@@ -77,6 +79,11 @@ std::string_view NameOf(const QuestRecord& quest)
 {
     const std::string_view name(quest.name.data(), quest.name.size());
     return name.substr(0, name.find('\0'));
+}
+
+std::string NameOf(const QuestRecord& quest, Core::TextEncoding encoding)
+{
+    return Core::Decode(encoding, std::as_bytes(std::span(NameOf(quest))));
 }
 
 Core::Expected<QuestTable, Data::DataError> LoadQuestTable(std::span<const std::byte> file)

@@ -10,6 +10,7 @@
 #include "Data/Textures/Sampling.h"
 #include "Data/Textures/TextureSet.h"
 #include "FrontEnd/LoginViews.h"
+#include "Gui/GuiHost.h"
 #include "Gui/LoginWindows.h"
 #include "Render/CanvasTransform.h"
 #include "Render/GuiDrawList.h"
@@ -24,11 +25,13 @@
 
 #include <gtest/gtest.h>
 
+#include <algorithm>
 #include <cstdint>
 #include <filesystem>
 #include <fstream>
 #include <ios>
 #include <optional>
+#include <string>
 #include <vector>
 
 // The game's one interface host (Main/InterfaceHost.cpp, compiled into this test as test_make_obfuscation compiles
@@ -53,6 +56,13 @@ std::optional<Data::Textures::LoadedTexture> TheLargestLoaded(const Tests::FakeT
     }
     return largest;
 }
+
+void WriteTheFont(const std::filesystem::path& font)
+{
+    const std::vector<std::uint8_t> bytes = Tests::TinyTrueTypeFont();
+    std::ofstream file(font, std::ios::binary);
+    file.write(reinterpret_cast<const char*>(bytes.data()), static_cast<std::streamsize>(bytes.size()));
+}
 } // namespace
 
 // "straight:" art samples as the game's texture sets do (ADR 0036): a host that forgets GuiServices::artSampling draws
@@ -61,11 +71,7 @@ TEST(InterfaceHostTest, ItsServicesSampleTheCreditsIllustrationLinear)
 {
     const Tests::TemporaryFolder folder("interface-host");
     const std::filesystem::path font = folder.Path() / "minima.ttf";
-    {
-        const std::vector<std::uint8_t> bytes = Tests::TinyTrueTypeFont();
-        std::ofstream file(font, std::ios::binary);
-        file.write(reinterpret_cast<const char*>(bytes.data()), static_cast<std::streamsize>(bytes.size()));
-    }
+    WriteTheFont(font);
     App::Startup startup;
     startup.config.dataPath = Tests::RepoDataDir();
     const App::SceneStartup scenes{.data = {}, .fonts = App::FontFiles{.regular = font, .bold = std::nullopt}};
@@ -91,5 +97,28 @@ TEST(InterfaceHostTest, ItsServicesSampleTheCreditsIllustrationLinear)
     ASSERT_TRUE(illustration.has_value());
     EXPECT_EQ(illustration->sampling.filter, Filter::Linear);
     EXPECT_EQ(illustration->sampling.wrap, Wrap::Clamp);
+}
+
+// The ini's language is the documents' before any window opens.
+TEST(InterfaceHostTest, ItStartsInTheConfigsLanguage)
+{
+    const Tests::TemporaryFolder folder("interface-host-language");
+    const std::filesystem::path font = folder.Path() / "minima.ttf";
+    WriteTheFont(font);
+    App::Startup startup;
+    startup.config.dataPath = Tests::RepoDataDir();
+    startup.config.language = "es";
+    const App::SceneStartup scenes{.data = {}, .fonts = App::FontFiles{.regular = font, .bold = std::nullopt}};
+    Tests::FakeTextureStore store;
+    Tests::FakeClock clock;
+    Tests::RecordingSink sink;
+    Core::Log log(sink, Core::LogLevel::Debug);
+
+    const std::optional<InterfaceHost> gui =
+        OpenInterfaceHost(startup, scenes, store, clock, log, Core::PixelSize{1024, 768});
+
+    ASSERT_TRUE(gui.has_value());
+    const std::vector<std::string> words = gui->host->WordFiles();
+    EXPECT_NE(std::ranges::find(words, "skins/season1/lang/es.po"), words.end());
 }
 } // namespace Client::Main

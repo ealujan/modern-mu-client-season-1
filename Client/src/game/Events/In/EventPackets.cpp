@@ -4,6 +4,7 @@
 #include "Tables/TablesState.h"
 
 #include "Core/Expected.h"
+#include "Core/Letters.h"
 #include "Core/PixelSize.h"
 #include "Kernel/ModelEffectArguments.h"
 #include "Tables/ItemCode.h"
@@ -231,10 +232,12 @@ constexpr std::size_t ItemAcquiredText = Tables::Texts::AcquiredText;
 constexpr std::string_view ItemNoticeFormat = "%s %s";
 
 // 0x4e4547 and 0x4da540: the results of BC 00 and BC 01.
-constexpr std::size_t JewelMixText = Tables::Texts::MixJewelText;              // 0x7741068
-constexpr std::size_t JewelUnmixText = Tables::Texts::UnmixJewelText;          // 0x7740f3c
-constexpr std::size_t JewelToText = Tables::Texts::ToText;                     // 0x77421fc
-constexpr std::size_t JewelTimesText = Tables::Texts::EntriesAllowedText;      // 0x76fcb0c
+constexpr std::size_t JewelMixText = Tables::Texts::MixJewelText;         // 0x7741068
+constexpr std::size_t JewelUnmixText = Tables::Texts::UnmixJewelText;     // 0x7740f3c
+constexpr std::size_t JewelToText = Tables::Texts::ToText;                // 0x77421fc
+constexpr std::size_t JewelTimesText = Tables::Texts::EntriesAllowedText; // 0x76fcb0c
+// "completed successfully!", which 1816's translations lead into.
+constexpr std::size_t JewelDoneText = Tables::Texts::CompletedSuccessfullyText;
 constexpr std::size_t JewelMissingText = Tables::Texts::ItemsMissingToMixText; // 0x7742328
 constexpr std::size_t JewelNoZenText = 1811;                                   // 0x7741c20
 constexpr std::size_t JewelWrongItemText = 1812;                               // 0x7741d4c
@@ -338,10 +341,10 @@ private:
         auto formatted = Crt::FormatOriginal(function, format, arguments, where);
         if (!formatted.HasValue())
             return Core::Unexpected(std::move(formatted).Error());
-        if (formatted.Value().size() >= bufferBytes)
+        if (Ui::PassesTheBuffer(m_context.texts, Core::LettersIn(formatted.Value()), bufferBytes))
             return Core::Unexpected(
                 std::format("{}: \"{}\" formateado ocupa {} bytes con su '\\0' y el buffer tiene {}", where, format,
-                            formatted.Value().size() + 1, bufferBytes));
+                            Core::LettersIn(formatted.Value()) + 1, bufferBytes));
         return formatted;
     }
 
@@ -606,15 +609,15 @@ private:
             return Core::Unexpected(std::move(prefixed).Error());
         std::string line = std::move(prefixed).Value();
         // 0x4d6a54: 0x5b1c70(type, pkt[0xc]) into the second buffer, zeroed; where it writes nothing it stays empty.
-        auto name =
-            Items::ItemNameOf(m_context.items, m_context.texts, &m_context.tables.npcNames,
-                              Tables::ItemCode{static_cast<std::uint16_t>(packet.item & ItemTypeMask)}, packet.level);
+        auto name = Items::ItemNameOf(m_context.items, m_context.texts, &m_context.tables.npcNames,
+                                      Tables::ItemCode{static_cast<std::uint16_t>(packet.item & ItemTypeMask)},
+                                      packet.level, m_world.Encodings().data);
         if (!name.HasValue())
             return Core::Unexpected(std::format("0x4d6a54: {}", name.Error()));
-        if (name.Value().size() >= ItemNoticeBuffer)
+        if (Ui::PassesTheBuffer(m_context.texts, Core::LettersIn(name.Value()), ItemNoticeBuffer))
             return Core::Unexpected(std::format("0x4d6a54: el nombre del ítem ocupa {} bytes con su '\\0' y el "
                                                 "buffer tiene {}",
-                                                name.Value().size() + 1, ItemNoticeBuffer));
+                                                Core::LettersIn(name.Value()) + 1, ItemNoticeBuffer));
         // 0x4d6a59..0x4d6b1f: the strcat calls on the first buffer.
         line += name.Value();
         for (const ItemSuffix& suffix : ItemSuffixes)
@@ -626,9 +629,9 @@ private:
                 return Core::Unexpected(std::move(text).Error());
             line += text.Value();
         }
-        if (line.size() >= ItemNoticeBuffer)
+        if (Ui::PassesTheBuffer(m_context.texts, Core::LettersIn(line), ItemNoticeBuffer))
             return Core::Unexpected(std::format("0x4d6b1f: el strcat ocupa {} bytes con su '\\0' y el buffer tiene {}",
-                                                line.size() + 1, ItemNoticeBuffer));
+                                                Core::LettersIn(line) + 1, ItemNoticeBuffer));
         // 0x4d6b21..0x4d6b4d: sprintf(second buffer, "%s %s", the first, 918) and 0x555190(the owner's +0x1d9, text,
         // 1).
         auto acquired = TextArgument(ItemAcquiredText, "0x4d6b36");
@@ -709,7 +712,7 @@ private:
             if (!second.HasValue())
                 return Core::Unexpected(std::move(second).Error());
             const std::array<std::string_view, 2> texts{first.Value(), second.Value()};
-            return Ui::OpenTheChaosCastleDialog(m_world.DialogBox(), m_world.Dialogs(), texts);
+            return Ui::OpenTheChaosCastleDialog(m_world.DialogBox(), m_world.Dialogs(), texts, m_context.texts);
         }
         const std::int32_t hours = remaining / MinutesPerHour;
         const std::int32_t minutes = remaining - hours * MinutesPerHour;
@@ -725,12 +728,12 @@ private:
         // overwrites record 1155 and opens 0x9a anyway: inside the handler the rest of the packet is dropped, without
         // 0x9a, and the session goes on with the notice (Q-C1109; the texts do not go to the log, only their length).
         std::string joined = std::move(first).Value() + second.Value();
-        if (joined.size() >= Crt::TextRecordBytes)
+        if (Ui::PassesTheBuffer(m_context.texts, Core::LettersIn(joined), Crt::TextRecordBytes))
             return Discard(std::format("0x4daa73: el strcat ocupa {} bytes con su '\\0' y pisa el registro 1155 de "
                                        "Text.bmd (Q-C1109)",
-                                       joined.size() + 1));
+                                       Core::LettersIn(joined) + 1));
         const std::array<std::string_view, 1> texts{joined};
-        return Ui::OpenTheChaosCastleDialog(m_world.DialogBox(), m_world.Dialogs(), texts);
+        return Ui::OpenTheChaosCastleDialog(m_world.DialogBox(), m_world.Dialogs(), texts, m_context.texts);
     }
 
     // ----- 92 (0x4e4930): with the object, 0x40ba60(pkt[3] + 1): +8 and GetTickCount in +0xc.
@@ -1119,7 +1122,9 @@ private:
     Applied JewelMessage(std::size_t title, std::string_view where)
     {
         std::array<Crt::FormatArgument, 3> arguments{};
-        const std::array<std::size_t, 3> texts{title, JewelToText, JewelTimesText};
+        // The original ends with 868, the quest window's count of entries, whose %d nobody fills here.
+        const bool translated = m_context.texts != nullptr && m_context.texts->Translated();
+        const std::array<std::size_t, 3> texts{title, JewelToText, translated ? JewelDoneText : JewelTimesText};
         for (std::size_t index = 0; index < texts.size(); ++index)
         {
             auto argument = TextArgument(texts[index], where);
@@ -1328,9 +1333,9 @@ EventCountdownText(EventMapObject& event, std::uint32_t tickCount, const Tables:
     auto text = Crt::FormatOriginal(Crt::FormatFunction::Wsprintf, formatText.Value(), arguments, "0x40bb56");
     if (!text.HasValue())
         return Core::Unexpected(std::move(text).Error());
-    if (text.Value().size() >= PageStackBuffer)
+    if (Ui::PassesTheBuffer(texts, Core::LettersIn(text.Value()), PageStackBuffer))
         return Core::Unexpected(std::format("0x40bb56: la cuenta ocupa {} bytes con su '\\0' y el buffer tiene {}",
-                                            text.Value().size() + 1, PageStackBuffer));
+                                            Core::LettersIn(text.Value()) + 1, PageStackBuffer));
     return std::optional<std::string>{std::move(text).Value()};
 }
 } // namespace Client::Events::In

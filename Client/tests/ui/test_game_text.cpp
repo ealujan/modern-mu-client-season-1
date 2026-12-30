@@ -1,5 +1,10 @@
 #include "Ui/GameText.h"
 
+#include "Tables/TextTable.h"
+
+#include "support/LongTexts.h"
+#include "support/SceneDataFiles.h"
+
 #include <gtest/gtest.h>
 
 #include <array>
@@ -15,6 +20,19 @@ namespace
 using Client::Ui::PlaceArguments;
 using Client::Ui::SplitIntoLines;
 using Lines = std::vector<std::string>;
+
+// A translated text may be longer than the original's stack buffers: it is held whole.
+TEST(GameTextTest, OnlyTheOriginalsTextsStopAtTheBuffer)
+{
+    Client::Tables::TextTable texts = Client::Tests::MakeTextTable({{456, "Version %s"}});
+    const auto catalog = Client::Tests::CatalogOf(Client::Tests::PoEntry(456, "Version %s", "Versión %s"));
+
+    EXPECT_FALSE(Client::Ui::PassesTheBuffer(&texts, 9, 10));
+    EXPECT_TRUE(Client::Ui::PassesTheBuffer(&texts, 10, 10));
+    EXPECT_TRUE(Client::Ui::PassesTheBuffer(nullptr, 10, 10));
+    texts.Translate(&catalog);
+    EXPECT_FALSE(Client::Ui::PassesTheBuffer(&texts, 10, 10));
+}
 
 TEST(GameTextTest, PlacesEachMarkInOrder)
 {
@@ -120,5 +138,14 @@ TEST(SplitIntoLinesTest, StopsAtTheFirstNul)
 {
     constexpr std::string_view WithNul{"ab\0cd", 5};
     EXPECT_EQ(SplitIntoLines(WithNul, 2, 83), (Lines{"ab"}));
+}
+
+// 0x632c90 counts the letters: a row of UTF-8 has as many as the one of the original's bytes.
+TEST(SplitIntoLinesTest, BothEncodingsOfATextHaveTheSameLines)
+{
+    EXPECT_EQ(SplitIntoLines("\xf1\xf1\xf1\xf1\xf1 \xf1\xf1\xf1", 2, 8),
+              (Lines{"\xf1\xf1\xf1\xf1\xf1 ", "\xf1\xf1\xf1"}));
+    EXPECT_EQ(SplitIntoLines("ñññññ ñññ", 2, 8), (Lines{"ñññññ ", "ñññ"}));
+    EXPECT_EQ(SplitIntoLines("ñññññññññ", 2, 5), (Lines{"ññññ", "ññññ"}));
 }
 } // namespace

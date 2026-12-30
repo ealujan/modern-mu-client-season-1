@@ -208,6 +208,11 @@ public:
         ++m_stage.prepared[m_id];
     }
 
+    void TextsChanged() override
+    {
+        Note("texts");
+    }
+
     [[nodiscard]] bool HoldsTheLastFrame() const override
     {
         return m_stage.holding.contains(m_id);
@@ -1054,6 +1059,20 @@ TEST(SceneManagerTest, SaysWhenTheSceneHoldsTheLastFrame)
     tested.stage.holding.insert(SceneId::Loading);
 
     EXPECT_TRUE(tested.manager.HoldsTheLastFrame());
+}
+
+// The language changed: the scene that is on writes its texts again, and before the first one there is nothing to
+// write.
+TEST(SceneManagerTest, TheTextsChangedReachTheScene)
+{
+    Harness tested;
+    tested.manager.TextsChanged();
+    ASSERT_TRUE(tested.manager.Start(FirstScene).HasValue());
+    tested.stage.journal.clear();
+
+    tested.manager.TextsChanged();
+
+    EXPECT_EQ(tested.stage.journal, (std::vector<std::string>{"texts Loading"}));
 }
 
 // 0x6371a0 reads what it decides at the start of each frame: PrepareFrame runs once per frame, the first time it is

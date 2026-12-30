@@ -8,6 +8,7 @@
 #include "Audio/IAudioSwitches.h"
 #include "Core/Log.h"
 #include "Core/PixelSize.h"
+#include "Gui/Languages.h"
 #include "Gui/OptionsPanel.h"
 #include "Gui/OptionsTarget.h"
 #include "Platform/DisplayMode.h"
@@ -17,7 +18,9 @@
 #include "Render/InterfaceScale.h"
 
 #include <algorithm>
+#include <cstddef>
 #include <filesystem>
+#include <functional>
 #include <iterator>
 #include <span>
 #include <string_view>
@@ -46,6 +49,7 @@ GameGui::OptionsView ClientViewOf(const ClientConfig& config, std::span<const Pl
     view.sharpness = config.sharpness;
     view.sounds = config.soundOnOff;
     view.music = config.musicOnOff;
+    view.language = GameGui::LanguageIndex(config.language);
     return view;
 }
 
@@ -119,6 +123,7 @@ void ClientSettings::Fill(GameGui::OptionsView& view) const
     view.sharpness = m_saved.sharpness;
     view.sounds = m_saved.sounds;
     view.music = m_saved.music;
+    view.language = m_saved.language;
 }
 
 void ClientSettings::SetVSync(bool on)
@@ -234,6 +239,18 @@ void ClientSettings::SetInterfaceSize(int percent)
 {
     m_saved.interfaceSize = percent;
     Render::SetInterfaceScalePercent(percent);
+}
+
+void ClientSettings::DriveLanguage(std::function<void(std::string_view)> change)
+{
+    m_changeLanguage = std::move(change);
+}
+
+void ClientSettings::SetLanguage(int language)
+{
+    m_saved.language = language;
+    if (m_changeLanguage)
+        m_changeLanguage(GameGui::Languages[static_cast<std::size_t>(language)].code);
 }
 
 // The screen is what SetScreen showed: a view saved while the player has not kept a new one yet holds the screen

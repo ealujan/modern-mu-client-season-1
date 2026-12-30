@@ -35,3 +35,6 @@ if(MU_SKIN_FOLDER)
 else()
     mu_embed_skins(test_interface_host "${CMAKE_CURRENT_SOURCE_DIR}/../../assets/Interface/skins" season1)
 endif()
+
+# The shipped catalogs, beside the skins (App/Languages.h).
+target_compile_definitions(test_languages PRIVATE MU_INTERFACE_ROOT="${CMAKE_CURRENT_SOURCE_DIR}/../../assets/Interface")

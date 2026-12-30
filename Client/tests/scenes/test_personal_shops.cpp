@@ -7,6 +7,7 @@
 #include "Tables/ItemTable.h"
 #include "Tables/TextTable.h"
 #include "Network/Packet.h"
+#include "Network/WireText.h"
 #include "Protocol/PersonalShop/PersonalShop.h"
 #include "Protocol/Actors/Viewport.h"
 #include "Models/Cloth.h"
@@ -166,9 +167,9 @@ TEST_P(PersonalShopsTest, TheTitlesListReadsItsEntries)
     ASSERT_TRUE(read.HasValue());
     ASSERT_EQ(read.Value().entries.size(), 2u);
     EXPECT_EQ(read.Value().entries[0].key, SellerKey);
-    EXPECT_EQ(read.Value().entries[0].title, "Espadas baratas");
+    EXPECT_EQ(read.Value().entries[0].title.Bytes(), "Espadas baratas");
     EXPECT_EQ(read.Value().entries[1].key, BuyerKey);
-    EXPECT_EQ(read.Value().entries[1].title, std::string(Shop::TitleSize, 'x'));
+    EXPECT_EQ(read.Value().entries[1].title.Bytes(), std::string(Shop::TitleSize, 'x'));
 
     bytes.resize(bytes.size() - 1);
     EXPECT_FALSE(Shop::ReadShopTitles(PacketOf(bytes)).HasValue());
@@ -234,10 +235,11 @@ TEST_P(PersonalShopsTest, TheItemListsReadTheirEntries)
 TEST_P(PersonalShopsTest, TheTitlesGoToThePlayersOfTheirKeys)
 {
     m_world->Hud().dcFont = Client::Render::Text::FontKind::BigBold;
-    Client::Social::In::ApplyShopTitles(
-        Shop::ShopTitles{
-            {{SellerKey, "Espadas baratas"}, {MonsterKey, "Pieles"}, {0x0777, "Nadie"}, {BuyerKey, "Compro joyas"}}},
-        *m_world);
+    Client::Social::In::ApplyShopTitles(Shop::ShopTitles{{{SellerKey, Client::Network::WireText("Espadas baratas")},
+                                                          {MonsterKey, Client::Network::WireText("Pieles")},
+                                                          {0x0777, Client::Network::WireText("Nadie")},
+                                                          {BuyerKey, Client::Network::WireText("Compro joyas")}}},
+                                        *m_world);
     ASSERT_EQ(Shops().titles.size(), 2u);
     EXPECT_EQ(Shops().titles.at(Seller).key, SellerKey);
     EXPECT_EQ(Shops().titles.at(Seller).name, "Brezal");
@@ -249,7 +251,8 @@ TEST_P(PersonalShopsTest, TheTitlesGoToThePlayersOfTheirKeys)
     EXPECT_TRUE(Client::Social::ShopTitleShown(Shops(), Seller));
 
     // Another 3F 00 with the same key changes the title; 0x451430 removes it.
-    Client::Social::In::ApplyShopTitles(Shop::ShopTitles{{{SellerKey, "Escudos"}}}, *m_world);
+    Client::Social::In::ApplyShopTitles(Shop::ShopTitles{{{SellerKey, Client::Network::WireText("Escudos")}}},
+                                        *m_world);
     EXPECT_EQ(Shops().titles.at(Seller).title, "Escudos");
     Client::Social::RemoveShopTitle(Shops(), Seller);
     EXPECT_FALSE(Client::Kernel::HasShopTitle(Shops(), Seller));
@@ -270,7 +273,7 @@ TEST_P(PersonalShopsTest, TheOwnShopOpensAndAnotherShopShowsItsTitle)
     EXPECT_EQ(Shops().titles.at(Hero).title, "Pociones");
     EXPECT_EQ(Shops().titles.at(Hero).key, HeroKey);
 
-    Shop::ShopTitle other{.key = SellerKey, .title = "Arcos", .name = {}};
+    Shop::ShopTitle other{.key = SellerKey, .title = Client::Network::WireText("Arcos"), .name = {}};
     const std::string_view wrong = "Brezil";
     for (std::size_t at = 0; at < wrong.size(); ++at)
         other.name[at] = static_cast<std::byte>(wrong[at]);
@@ -294,7 +297,9 @@ TEST_P(PersonalShopsTest, TheOwnShopOpensAndAnotherShopShowsItsTitle)
 // sign goes. 0x4ca7f0: the one leaving the viewport takes its own with it.
 TEST_P(PersonalShopsTest, StaleTitlesLeave)
 {
-    Client::Social::In::ApplyShopTitles(Shop::ShopTitles{{{SellerKey, "Arcos"}, {BuyerKey, "Joyas"}}}, *m_world);
+    Client::Social::In::ApplyShopTitles(Shop::ShopTitles{{{SellerKey, Client::Network::WireText("Arcos")},
+                                                          {BuyerKey, Client::Network::WireText("Joyas")}}},
+                                        *m_world);
     Client::Social::AddShopTitle(*m_world, 0x0999, Seller, "Otra");
     EXPECT_EQ(Shops().titles.at(Seller).title, "Arcos");
 
@@ -306,7 +311,7 @@ TEST_P(PersonalShopsTest, StaleTitlesLeave)
     EXPECT_TRUE(Shops().titles.empty());
 
     m_world->Actors()[Buyer].kind = 1;
-    Client::Social::In::ApplyShopTitles(Shop::ShopTitles{{{BuyerKey, "Joyas"}}}, *m_world);
+    Client::Social::In::ApplyShopTitles(Shop::ShopTitles{{{BuyerKey, Client::Network::WireText("Joyas")}}}, *m_world);
     ASSERT_TRUE(Client::Kernel::HasShopTitle(Shops(), Buyer));
     Client::Tests::ApplyViewportLeave(Client::Protocol::Actors::Leave{{BuyerKey}}, *m_world);
     EXPECT_FALSE(Client::Kernel::HasShopTitle(Shops(), Buyer));
@@ -348,7 +353,9 @@ TEST_P(PersonalShopsTest, ALoadKeepsOnlyTheHeroTitle)
 {
     Shops().ownTitle = "Pociones";
     Client::Social::In::ApplyShopCreated(Shop::ShopCreated{1}, *m_world);
-    Client::Social::In::ApplyShopTitles(Shop::ShopTitles{{{SellerKey, "Arcos"}, {BuyerKey, "Joyas"}}}, *m_world);
+    Client::Social::In::ApplyShopTitles(Shop::ShopTitles{{{SellerKey, Client::Network::WireText("Arcos")},
+                                                          {BuyerKey, Client::Network::WireText("Joyas")}}},
+                                        *m_world);
     ASSERT_EQ(Shops().titles.size(), 3u);
     Client::Social::KeepTheHeroShopTitle(*m_world);
     ASSERT_EQ(Shops().titles.size(), 1u);
@@ -359,7 +366,7 @@ TEST_P(PersonalShopsTest, ALoadKeepsOnlyTheHeroTitle)
 // the mouse (0x451770); without the bubble, it comes back (0x4516d0).
 TEST_P(PersonalShopsTest, ABubbleHidesTheTitle)
 {
-    Client::Social::In::ApplyShopTitles(Shop::ShopTitles{{{SellerKey, "Arcos"}}}, *m_world);
+    Client::Social::In::ApplyShopTitles(Shop::ShopTitles{{{SellerKey, Client::Network::WireText("Arcos")}}}, *m_world);
     Client::Chat::ChatBubble& bubble = m_world->States().chat.bubbles[0];
     bubble.owner = Seller;
     bubble.time1 = 5;
@@ -376,7 +383,8 @@ TEST_P(PersonalShopsTest, ABubbleHidesTheTitle)
 // bytes, the first 12 and ".."; without a sign, the bubble's title stays empty.
 TEST_P(PersonalShopsTest, TheBubbleOfAShopOwnerTakesTheShortTitle)
 {
-    Client::Social::In::ApplyShopTitles(Shop::ShopTitles{{{SellerKey, "Arcos y flechas finas"}}}, *m_world);
+    Client::Social::In::ApplyShopTitles(
+        Shop::ShopTitles{{{SellerKey, Client::Network::WireText("Arcos y flechas finas")}}}, *m_world);
     const Client::Chat::ChatBubbleMeasure measure{.measure = m_letters, .screen = Client::Core::PixelSize{640, 480}};
     const auto added = Client::Chat::AddChatBubble(*m_world, m_world->States().chat, measure, "Brezal", "hola", Seller,
                                                    Client::Chat::ChatBubbleMode::Chat);

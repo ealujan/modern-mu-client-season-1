@@ -22,7 +22,7 @@
     <div data-for="line : verdict"><div class="renglones veredicto" data-attr-kind="line.kind"><p>{{line.text}}</p></div></div>
     <div class="boton" id="guerra-aceptar" mu-zone="aceptar">
         <div class="boton-fondo" data-class-encima="okLit"></div>
-        <div class="boton-nombre" data-class-encima="okLit"><div>Aceptar</div></div>
+        <div class="boton-nombre" data-class-encima="okLit"><div>{{tr('OK')}}</div></div>
         <div id="guerra-clic" mu-zone="aceptar-clic"></div>
     </div>
 </div>

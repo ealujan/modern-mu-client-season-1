@@ -34,6 +34,7 @@
 #include "support/GuiAudit.h"
 #include "support/GuiParity.h"
 #include "support/LinesInPieces.h"
+#include "support/RecordedLanguage.h"
 #include "support/RecordingFrameTarget.h"
 
 #include <glm/ext/vector_float2.hpp>
@@ -172,6 +173,7 @@ void GuiScene::EnterTheGame()
                                         m_screen);
     ASSERT_TRUE(created.HasValue()) << created.Error();
     m_gui = std::move(created).Value();
+    m_gui->SetLanguage(RecordedLanguage);
     m_target.onGui = [this](const Render::GuiDrawList& list) { RecordTheGui(list); };
     m_panels.emplace(*m_resources, Session::WiresOf(m_online->session));
     m_target.SetScreen(m_screen);

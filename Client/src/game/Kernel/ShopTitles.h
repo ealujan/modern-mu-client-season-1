@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Core/Expected.h"
+#include "Core/TextCodec.h"
 #include "GameApi.h"
 
 #include <cstddef>
@@ -44,14 +45,16 @@ struct ShopTitleLines
 
 // 0x452f80(title, +0x20, +0x30): with 20 bytes or fewer, the whole title in the first and the second empty; with more,
 // the first up to the first cut from the middle (length >> 1) that does not split a two-byte letter (a byte of 0x80 or
-// more counts 2, with the one after it) and the second with the rest.
-[[nodiscard]] GAME_API ShopTitleLines SplitTheShopTitle(std::string_view title);
+// more counts 2, with the one after it) and the second with the rest. With a utf-8 server a letter counts its own
+// bytes, so neither of these cuts one.
+[[nodiscard]] GAME_API ShopTitleLines SplitTheShopTitle(std::string_view title, Core::TextEncoding server);
 
 // 0x4518b0(character, output): without a sign, nothing (the output stays as it was: 0x556dd0's empty text). With one,
 // the whole title if it has 14 bytes or fewer; otherwise, the first 12, or 13 if the 12th is the second half of a
 // two-byte letter, and ".." (0x6c7970).
-[[nodiscard]] GAME_API std::string ShortShopTitle(const PersonalShopState& shops, std::size_t index);
-[[nodiscard]] GAME_API std::string ShortShopTitle(std::string_view title);
+[[nodiscard]] GAME_API std::string ShortShopTitle(const PersonalShopState& shops, std::size_t index,
+                                                  Core::TextEncoding server);
+[[nodiscard]] GAME_API std::string ShortShopTitle(std::string_view title, Core::TextEncoding server);
 
 // The kinds of a sign's rows (chat Task 10), named for what decides their colours: with PK 4, 5 or 6, the PK's for text
 // 1104 and the name; with another, the row's own. The title's lines are always `linea`.

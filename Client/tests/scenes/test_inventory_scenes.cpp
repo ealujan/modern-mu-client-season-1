@@ -1,4 +1,5 @@
 #include "Core/PixelSize.h"
+#include "support/RecordedBytes.h"
 #include "Gui/BarWindows.h"
 #include "Gui/CharacterWindows.h"
 #include "Gui/InventoryWindows.h"
@@ -889,7 +890,8 @@ TEST_F(InventoryScenesTest, TheWindowMovesTheFrameItsNeighborOpens)
     EXPECT_EQ(m_world->Hud().inventoryX, 0x104);
     const auto closeHelp = Client::Ui::TextOrError(&*m_data->text, 225, "the close help");
     ASSERT_TRUE(closeHelp.HasValue());
-    EXPECT_NE(frame.find(Client::Tests::Escaped(closeHelp.Value())), std::string::npos) << frame;
+    EXPECT_NE(frame.find(Client::Tests::Escaped(Client::Tests::RecordedBytes(closeHelp.Value()))), std::string::npos)
+        << frame;
     const Client::Render::CanvasTransform right = Client::Render::ScreenLayout::For(Screen()).Transform(Canvas::Right);
     std::size_t windows = 0;
     for (std::size_t point = before; point < m_guiPoints.size(); ++point)

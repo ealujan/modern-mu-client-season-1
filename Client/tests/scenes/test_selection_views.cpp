@@ -290,7 +290,7 @@ TEST(SelectionViewsTest, TheBalloonsViewHoldsTheTextsAndTheKinds)
 // A pair of Windows-1252 letters: the views hold them as UTF-8 (the documents' texts give the game's bytes back).
 TEST(SelectionViewsTest, TextsComeComposedInUtf8)
 {
-    const auto texts = MakeTextTable({{20, "Mag\xF3"}, {1300, "Jef\xE9"}, {1705, "Una descripci\xF3n"}});
+    const auto texts = MakeTextTable({{20, "Magó"}, {1300, "Jefé"}, {1705, "Una descripción"}});
     CharacterBalloons balloons(LabSizes(), &texts);
     balloons.Build();
     std::array<BalloonRecord, BalloonCount> records{};

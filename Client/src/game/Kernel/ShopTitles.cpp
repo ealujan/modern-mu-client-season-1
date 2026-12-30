@@ -1,6 +1,8 @@
 #include "Kernel/ShopTitles.h"
 
 #include "Core/Expected.h"
+#include "Core/Letters.h"
+#include "Core/TextCodec.h"
 #include "Kernel/ActorState.h"
 #include "Kernel/PersonalShopState.h"
 #include "Tables/TextTable.h"
@@ -42,11 +44,16 @@ bool HighByte(char letter)
 
 // The first cut from `from` that does not split a two-byte letter. Past the end, operator[] gives the "" of 0x6b85ec
 // (0x45195b), which counts 1.
-std::size_t CutAfter(std::string_view text, std::size_t from)
+std::size_t CutAfter(std::string_view text, std::size_t from, Core::TextEncoding server)
 {
     std::size_t at = 0;
     while (at < from)
-        at += at < text.size() && HighByte(text[at]) ? std::size_t{2} : std::size_t{1};
+    {
+        if (server == Core::TextEncoding::Utf8 && at < text.size())
+            at = Core::LetterEnd(text, at);
+        else
+            at += at < text.size() && HighByte(text[at]) ? std::size_t{2} : std::size_t{1};
+    }
     return at;
 }
 } // namespace
@@ -61,35 +68,35 @@ Core::Expected<std::string_view, std::string> ShopSignHeader(const Tables::TextT
     return *header;
 }
 
-ShopTitleLines SplitTheShopTitle(std::string_view title)
+ShopTitleLines SplitTheShopTitle(std::string_view title, Core::TextEncoding server)
 {
     // 0x453142..0x45319b: the whole title and the second line at "" (0x6e57a4).
     if (title.size() <= OneLineBytes)
         return ShopTitleLines{.first = std::string(title), .second = {}};
     // 0x452f98..0x452fc3: from the middle; 0x452fc6..0x45307a, the first up to the cut; 0x45307e.., the rest.
-    const std::size_t cut = std::min(CutAfter(title, title.size() >> 1), title.size());
+    const std::size_t cut = std::min(CutAfter(title, title.size() >> 1, server), title.size());
     return ShopTitleLines{.first = std::string(title.substr(0, cut)), .second = std::string(title.substr(cut))};
 }
 
-std::string ShortShopTitle(std::string_view title)
+std::string ShortShopTitle(std::string_view title, Core::TextEncoding server)
 {
     // 0x451a8c..0x451a9c: with 14 bytes or fewer, whole (0x4532f0).
     if (title.size() <= ShortTitleBytes)
         return std::string(title);
     // 0x451924..0x45196e: up to 12 or more, one letter at a time; 0x451970..0x451a85, that piece and "..".
-    const std::size_t cut = std::min(CutAfter(title, ShortTitleCut), title.size());
+    const std::size_t cut = std::min(CutAfter(title, ShortTitleCut, server), title.size());
     std::string shortTitle(title.substr(0, cut));
     shortTitle += ShortTitleTail;
     return shortTitle;
 }
 
-std::string ShortShopTitle(const PersonalShopState& shops, std::size_t index)
+std::string ShortShopTitle(const PersonalShopState& shops, std::size_t index, Core::TextEncoding server)
 {
     // 0x4518d8..0x4518e5: 0x453b60 looks for the character; without it, the output does not change.
     const auto found = shops.titles.find(index);
     if (found == shops.titles.end())
         return {};
-    return ShortShopTitle(found->second.title);
+    return ShortShopTitle(found->second.title, server);
 }
 
 std::uint8_t ShopBubblePkOf(const ActorState& owner)

@@ -32,8 +32,6 @@
 
 namespace Client::Main
 {
-namespace
-{
 #if MU_SKIN_FOLDER
 // The repository's skins, where the build was configured (CMake's paths are UTF-8).
 std::unique_ptr<Gui::ISkinFiles> OpenSkinFiles()
@@ -46,7 +44,6 @@ std::unique_ptr<Gui::ISkinFiles> OpenSkinFiles()
     return std::make_unique<Gui::EmbeddedSkinFiles>(EmbeddedSkins());
 }
 #endif
-} // namespace
 
 std::optional<InterfaceHost> OpenInterfaceHost(const App::Startup& startup, const App::SceneStartup& scenes,
                                                Render::ITextureStore& textures, Core::IClock& clock, Core::Log& log,
@@ -75,6 +72,8 @@ std::optional<InterfaceHost> OpenInterfaceHost(const App::Startup& startup, cons
         return std::nullopt;
     }
     gui.host = std::move(host).Value();
+    // Before the first window opens, so that none opens twice.
+    gui.host->SetLanguage(startup.config.language);
     // constexpr: a player's build does not even name the tools' constructor.
     if constexpr (App::SkinFolderBuild)
     {

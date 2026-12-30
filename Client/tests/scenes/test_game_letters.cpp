@@ -4,10 +4,12 @@
 #include "Chat/IChatRoomLinks.h"
 #include "Core/Expected.h"
 #include "Core/PixelSize.h"
+#include "Core/TextCodec.h"
 #include "Crt/CrtRandom.h"
 #include "Tables/TextTable.h"
 #include "Network/Delivery.h"
 #include "Network/Packet.h"
+#include "Network/WireText.h"
 #include "Protocol/Messenger/FriendChat.h"
 #include "Protocol/Messenger/Friends.h"
 #include "Protocol/Messenger/Letters.h"
@@ -37,6 +39,7 @@
 #include "Ui/OldControls.h"
 #include "Ui/OldWindowBase.h"
 #include "Ui/OldWindowDraw.h"
+#include "Ui/OldEditLines.h"
 #include "Ui/OldWindows.h"
 #include "Audio/SoundId.h"
 
@@ -51,6 +54,7 @@
 
 #include <algorithm>
 #include <array>
+#include <functional>
 #include <cstddef>
 #include <cstdint>
 #include <deque>
@@ -133,6 +137,22 @@ std::vector<std::byte> Joined(std::vector<std::byte> head, const std::vector<std
 {
     head.insert(head.end(), tail.begin(), tail.end());
     return head;
+}
+
+// The C5 (0x498820) with the fixture's portrait: the window's number, the three texts, the direction and the action.
+std::vector<std::byte> LetterPacket(std::int32_t window, std::string_view to, std::string_view subject,
+                                    std::string_view body)
+{
+    auto plain = Bytes({0xc2, 0x00, static_cast<int>(54 + body.size()), 0xc5});
+    const auto number = static_cast<std::uint32_t>(window);
+    for (std::uint32_t shift = 0; shift < 32; shift += 8)
+        plain.push_back(static_cast<std::byte>((number >> shift) & 0xffU));
+    Append(plain, to, 10);
+    Append(plain, subject, 0x20);
+    for (const int value : {0x0f, 0x02, static_cast<int>(body.size()), 0x00})
+        plain.push_back(static_cast<std::byte>(value));
+    Append(plain, body, body.size());
+    return Xor32Of(plain, 4);
 }
 
 class FakeRooms final : public Client::Chat::IChatRoomLinks
@@ -282,6 +302,7 @@ protected:
             return {};
         };
         view.heroName = std::string(Hero);
+        view.badWord = m_badWord;
         return view;
     }
 
@@ -328,17 +349,27 @@ protected:
         if (!Step().HasValue())
             return 0;
         const auto joined = Client::Messenger::In::ApplyRoomAnswer(
-            Client::Protocol::Messenger::RoomAnswer{
-                .address = "10.0.0.9", .room = 0x0304, .ticket = 77, .type = 0, .name = "Tordo", .result = 1},
+            Client::Protocol::Messenger::RoomAnswer{.address = "10.0.0.9",
+                                                    .room = 0x0304,
+                                                    .ticket = 77,
+                                                    .type = 0,
+                                                    .name = Client::Network::WireText("Tordo"),
+                                                    .result = 1},
             Context());
         OldWindow* chat = FirstOfKind(OldWindowKind::ChatWindow);
         if (!joined.HasValue() || chat == nullptr)
             return 0;
-        if (!Client::Ui::AddAChatMember(Manager(), *chat, Hero, 0, 0, m_oldTexts, Hero, &m_oldMeasure).HasValue() ||
-            !Client::Ui::AddAChatMember(Manager(), *chat, "Tordo", 1, 0, m_oldTexts, Hero, &m_oldMeasure).HasValue())
+        if (!Client::Ui::AddAChatMember(Manager(), *chat, Hero, 0, 0, Hero, &m_oldMeasure).HasValue() ||
+            !Client::Ui::AddAChatMember(Manager(), *chat, "Tordo", 1, 0, Hero, &m_oldMeasure).HasValue())
             return 0;
         m_rooms.calls.clear();
         return chat->base.id;
+    }
+
+    // The chat's title as its frame shows it.
+    [[nodiscard]] std::string TitleOf(const OldWindow& chat) const
+    {
+        return Client::Ui::TitleOfTheChat(chat.chat.title, m_oldTexts, Client::Core::TextEncoding::Windows1252);
     }
 
     [[nodiscard]] OldWindow& Friends()
@@ -390,6 +421,7 @@ protected:
     Client::Ui::OldWindowTexts m_oldTexts = Client::Messenger::OldWindowTextsOf(&m_texts);
     Client::Ui::OldWindowMeasure m_oldMeasure{
         .measure = m_letters, .dcFont = FontKind::Normal, .screen = Client::Core::PixelSize{640, 480}};
+    std::function<bool(std::string_view)> m_badWord;
     std::vector<FriendSend> m_sent;
     std::vector<PortraitCallKind> m_portraitCalls;
     std::vector<std::vector<std::byte>> m_replayed;
@@ -419,8 +451,12 @@ TEST_F(GameLettersTest, AChatWithAFriendInvitesAnother)
     EXPECT_TRUE(Client::Ui::IsAPendingChat(Manager(), "Tordo"));
 
     const auto joined = Client::Messenger::In::ApplyRoomAnswer(
-        Client::Protocol::Messenger::RoomAnswer{
-            .address = "10.0.0.9", .room = 0x0304, .ticket = 77, .type = 0, .name = "Tordo", .result = 1},
+        Client::Protocol::Messenger::RoomAnswer{.address = "10.0.0.9",
+                                                .room = 0x0304,
+                                                .ticket = 77,
+                                                .type = 0,
+                                                .name = Client::Network::WireText("Tordo"),
+                                                .result = 1},
         Context());
     ASSERT_TRUE(joined.HasValue()) << joined.Error();
     EXPECT_FALSE(Client::Ui::IsAPendingChat(Manager(), "Tordo"));
@@ -444,11 +480,11 @@ TEST_F(GameLettersTest, AChatWithAFriendInvitesAnother)
     EXPECT_EQ(m_rooms.calls[1].bytes,
               Xor32Of(Joined(Bytes({0xc1, 0x10, 0x00, 0x00, 0x04, 0x03}), ChatTextOf("77", 10))));
 
-    ASSERT_TRUE(Client::Ui::AddAChatMember(Manager(), *chat, Hero, 0, 0, m_oldTexts, Hero, &m_oldMeasure).HasValue());
-    const auto members = Client::Ui::AddAChatMember(Manager(), *chat, "Tordo", 1, 0, m_oldTexts, Hero, &m_oldMeasure);
+    ASSERT_TRUE(Client::Ui::AddAChatMember(Manager(), *chat, Hero, 0, 0, Hero, &m_oldMeasure).HasValue());
+    const auto members = Client::Ui::AddAChatMember(Manager(), *chat, "Tordo", 1, 0, Hero, &m_oldMeasure);
     ASSERT_TRUE(members.HasValue()) << members.Error();
     EXPECT_EQ(members.Value(), 2);
-    EXPECT_EQ(chat->frame.title, std::optional<std::string>("Chat: Tordo"));
+    EXPECT_EQ(TitleOf(*chat), "Chat: Tordo");
     EXPECT_EQ(Client::Ui::FindTheChatWith(Manager(), "Tordo", Hero), chatId);
 
     Client::Ui::PostToTheWindow(Manager(), chatId, Client::Ui::CommandMessage, 1, 0);
@@ -605,8 +641,12 @@ TEST_F(GameLettersTest, ACallToTheSameRoomLeavesItBeforeJoiningAgain)
     const std::int32_t chatId = JoinARoomWithTordo();
     ASSERT_NE(chatId, 0);
     const auto called = Client::Messenger::In::ApplyRoomAnswer(
-        Client::Protocol::Messenger::RoomAnswer{
-            .address = "10.0.0.9", .room = 0x0304, .ticket = 88, .type = 1, .name = "Tordo", .result = 1},
+        Client::Protocol::Messenger::RoomAnswer{.address = "10.0.0.9",
+                                                .room = 0x0304,
+                                                .ticket = 88,
+                                                .type = 1,
+                                                .name = Client::Network::WireText("Tordo"),
+                                                .result = 1},
         Context());
     ASSERT_TRUE(called.HasValue()) << called.Error();
     ASSERT_EQ(m_rooms.calls.size(), 4u);
@@ -644,7 +684,7 @@ TEST_F(GameLettersTest, AClosedChatNeitherSaysNorInvites)
     Client::Ui::PostToTheWindow(Manager(), chatId, Client::Ui::RaisedMessage, 0, 0);
     ASSERT_TRUE(Step().HasValue());
     ASSERT_EQ(Manager().focusedEdit, chat->chat.edit.base.id);
-    Client::Ui::CloseTheChat(*chat, 1, m_oldTexts);
+    Client::Ui::CloseTheChat(*chat, 1);
     EXPECT_EQ(chat->chat.edit.base.state, 0);
 
     chat->chat.edit.text.SetText("hola");
@@ -658,7 +698,7 @@ TEST_F(GameLettersTest, AClosedChatNeitherSaysNorInvites)
     ASSERT_TRUE(Step().HasValue());
     EXPECT_TRUE(m_sent.empty());
 
-    Client::Ui::CloseTheChat(*chat, 0, m_oldTexts);
+    Client::Ui::CloseTheChat(*chat, 0);
     Client::Ui::PressEnterInTheOldEdit(Manager());
     stepped = Step();
     ASSERT_TRUE(stepped.HasValue()) << stepped.Error();
@@ -717,29 +757,31 @@ TEST_F(GameLettersTest, TheFriendStateClosesAndOpensItsChat)
         m_oldTexts, m_oldMeasure, &globals, &view);
     ASSERT_TRUE(created.HasValue()) << created.Error();
     OldWindow* chat = &Manager().windows.at(created.Value());
-    ASSERT_TRUE(Client::Ui::AddAChatMember(Manager(), *chat, Hero, 0, 0, m_oldTexts, Hero, &m_oldMeasure).HasValue());
-    ASSERT_TRUE(
-        Client::Ui::AddAChatMember(Manager(), *chat, "Tordo", 1, 0, m_oldTexts, Hero, &m_oldMeasure).HasValue());
+    ASSERT_TRUE(Client::Ui::AddAChatMember(Manager(), *chat, Hero, 0, 0, Hero, &m_oldMeasure).HasValue());
+    ASSERT_TRUE(Client::Ui::AddAChatMember(Manager(), *chat, "Tordo", 1, 0, Hero, &m_oldMeasure).HasValue());
     ASSERT_EQ(Manager().windowList.list.chats.size(), 1u);
 
     ASSERT_TRUE(Client::Messenger::In::ApplyFriendState(
-                    Client::Protocol::Messenger::FriendState{.name = "Tordo", .state = 0xfd}, Context())
+                    Client::Protocol::Messenger::FriendState{.name = Client::Network::WireText("Tordo"), .state = 0xfd},
+                    Context())
                     .HasValue());
-    EXPECT_EQ(chat->frame.title, std::optional<std::string>("[cerrado] Chat: Tordo"));
+    EXPECT_EQ(TitleOf(*chat), "[cerrado] Chat: Tordo");
     EXPECT_EQ(chat->chat.edit.closed, 1);
     EXPECT_EQ(chat->chat.edit.base.state, 0);
-    ASSERT_TRUE(Client::Messenger::In::ApplyFriendState(
-                    Client::Protocol::Messenger::FriendState{.name = "Tordo", .state = 3}, Context())
-                    .HasValue());
-    EXPECT_EQ(chat->frame.title, std::optional<std::string>("Chat: Tordo"));
+    ASSERT_TRUE(
+        Client::Messenger::In::ApplyFriendState(
+            Client::Protocol::Messenger::FriendState{.name = Client::Network::WireText("Tordo"), .state = 3}, Context())
+            .HasValue());
+    EXPECT_EQ(TitleOf(*chat), "Chat: Tordo");
     EXPECT_EQ(chat->chat.edit.closed, 0);
     EXPECT_EQ(chat->chat.edit.base.state, 0);
-    ASSERT_TRUE(Client::Messenger::In::ApplyFriendState(
-                    Client::Protocol::Messenger::FriendState{.name = "", .state = 0xfc}, Context())
-                    .HasValue());
+    ASSERT_TRUE(
+        Client::Messenger::In::ApplyFriendState(
+            Client::Protocol::Messenger::FriendState{.name = Client::Network::WireText(""), .state = 0xfc}, Context())
+            .HasValue());
     ASSERT_FALSE(chat->chat.lineRows.empty());
     EXPECT_EQ(chat->chat.lineRows.back().text, "se fue todo el mundo");
-    EXPECT_EQ(chat->frame.title, std::optional<std::string>("[cerrado] Chat: Tordo"));
+    EXPECT_EQ(TitleOf(*chat), "[cerrado] Chat: Tordo");
 }
 
 // Button 4 builds the write window (0x48ee60(7) at (100, 100), the portrait built, copied from the hero and with action
@@ -778,19 +820,9 @@ TEST_F(GameLettersTest, WritingALetterSendsItByteByByte)
     EXPECT_EQ(m_sent[0].kind, FriendSendKind::LetterSend);
     EXPECT_EQ(Manager().windows.at(writeId).letter.sending, 1);
 
-    const std::string_view body = "Linea uno\nLinea dos";
-    auto plain = Bytes({0xc2, 0x00, static_cast<int>(54 + body.size()), 0xc5});
-    const auto window = static_cast<std::uint32_t>(writeId);
-    for (std::uint32_t shift = 0; shift < 32; shift += 8)
-        plain.push_back(static_cast<std::byte>((window >> shift) & 0xffU));
-    Append(plain, "Tordo", 10);
-    Append(plain, "Saludos", 0x20);
-    for (const int value : {0x0f, 0x02, static_cast<int>(body.size()), 0x00})
-        plain.push_back(static_cast<std::byte>(value));
-    Append(plain, body, body.size());
     const Outgoing letter = Client::Messenger::FriendPacketOf(m_sent[0]);
     EXPECT_EQ(letter.delivery, Client::Network::Delivery::Encrypted);
-    EXPECT_EQ(BytesOf(letter), Xor32Of(plain, 4));
+    EXPECT_EQ(BytesOf(letter), LetterPacket(writeId, "Tordo", "Saludos", "Linea uno\nLinea dos"));
 
     FakeRequests requests;
     Client::Messenger::SendAFriendPacket(requests, m_random, m_sent[0]);
@@ -811,6 +843,159 @@ TEST_F(GameLettersTest, WritingALetterSendsItByteByByte)
     EXPECT_TRUE(ClosePosted(writeId));
     ASSERT_FALSE(States().chat.log.entries.empty());
     EXPECT_EQ(States().chat.log.entries.back().text, "Carta mandada, costo 1000");
+}
+
+// The three fields' accents go out as windows-1252 bytes, whatever the fields hold inside.
+TEST_F(GameLettersTest, ALettersTypedAccentsGoOutAsTheirBytes)
+{
+    OpenTheFriendsWithThree();
+    const std::int32_t friendTab = Friends().tabs[Client::Ui::FriendTabNumber].base.id;
+    Client::Ui::PostToTheWindow(Manager(), friendTab, Client::Ui::CommandMessage, 4, 0);
+    ASSERT_TRUE(Step().HasValue());
+    OldWindow* write = FirstOfKind(OldWindowKind::LetterWriteWindow);
+    ASSERT_NE(write, nullptr);
+    write->letter.to.text.Clear();
+    Client::Ui::TypeInTheEdit(write->letter.to, "NIÑº");
+    Client::Ui::TypeInTheEdit(write->letter.subject, "SÍ¡");
+    Client::Ui::TypeInTheEdit(write->letter.text, "CAFÉ»");
+    Client::Ui::BreakTheEditLine(write->letter.text);
+    Client::Ui::TypeInTheEdit(write->letter.text, "ñandú");
+    const std::int32_t writeId = write->base.id;
+
+    Client::Ui::PostToTheWindow(Manager(), writeId, Client::Ui::CommandMessage, 1, 0);
+    ASSERT_TRUE(Step().HasValue());
+
+    const std::string_view body = "CAF\xc9\xbb\n\xf1"
+                                  "and\xfa";
+    ASSERT_EQ(m_sent.size(), 1u);
+    EXPECT_EQ(BytesOf(Client::Messenger::FriendPacketOf(m_sent[0])),
+              LetterPacket(writeId, "NI\xd1\xba", "S\xcd\xa1", body));
+}
+
+// 0x498948 and 0x498982: a subject or a body with a word of the filter goes out as the bytes of text 570's record.
+TEST_F(GameLettersTest, AFilteredLetterSendsTheRecordsBytes)
+{
+    auto texts = LetterTexts();
+    texts[570] = "(ñ)";
+    m_texts = Client::Tests::MakeTextTable(texts);
+    m_badWord = [](std::string_view said) { return said.find("feo") != std::string_view::npos; };
+    OpenTheFriendsWithThree();
+    for (const auto& [subject, body, sentSubject, sentBody] :
+         {std::array<std::string_view, 4>{"feo", "Hola", "(\xf1)", "Hola"},
+          std::array<std::string_view, 4>{"Hola", "que feo", "Hola", "(\xf1)"}})
+    {
+        SCOPED_TRACE(subject);
+        m_sent.clear();
+        ChooseTheFriend("Tordo");
+        Client::Ui::PostToTheWindow(Manager(), Friends().tabs[Client::Ui::FriendTabNumber].base.id,
+                                    Client::Ui::CommandMessage, 4, 0);
+        ASSERT_TRUE(Step().HasValue());
+        OldWindow* write = FirstOfKind(OldWindowKind::LetterWriteWindow);
+        ASSERT_NE(write, nullptr);
+        const std::int32_t writeId = write->base.id;
+        write->letter.subject.text.SetText(std::string(subject));
+        write->letter.text.text.SetText(std::string(body));
+        Client::Ui::PostToTheWindow(Manager(), writeId, Client::Ui::CommandMessage, 1, 0);
+        ASSERT_TRUE(Step().HasValue());
+
+        ASSERT_EQ(m_sent.size(), 1u);
+        EXPECT_EQ(BytesOf(Client::Messenger::FriendPacketOf(m_sent[0])),
+                  LetterPacket(writeId, "Tordo", sentSubject, sentBody));
+        ASSERT_TRUE(Client::Ui::DestroyTheOldWindow(Manager(), writeId, m_pressedButton).HasValue());
+    }
+}
+
+// 0x4944c0: the same for a line of the chat with a friend.
+TEST_F(GameLettersTest, AFilteredChatLineSendsTheRecordsBytes)
+{
+    auto texts = LetterTexts();
+    texts[570] = "(ñ)";
+    m_texts = Client::Tests::MakeTextTable(texts);
+    m_badWord = [](std::string_view said) { return said.find("feo") != std::string_view::npos; };
+    const std::int32_t chatId = JoinARoomWithTordo();
+    ASSERT_NE(chatId, 0);
+    Client::Ui::PostToTheWindow(Manager(), chatId, Client::Ui::RaisedMessage, 0, 0);
+    ASSERT_TRUE(Step().HasValue());
+
+    Manager().windows.at(chatId).chat.edit.text.SetText("que feo");
+    Client::Ui::PressEnterInTheOldEdit(Manager());
+    ASSERT_TRUE(Step().HasValue());
+
+    ASSERT_EQ(Manager().chatRooms.orders.size(), 1u);
+    EXPECT_EQ(Manager().chatRooms.orders[0].text, "(\xf1)");
+}
+
+// 0x49a625 and 0x4a11b0 with the 3: text 1016 goes into the subject, which is sent: its record's bytes.
+TEST_F(GameLettersTest, TheReplySubjectIsTheRecordsBytesInBothWindows)
+{
+    auto texts = LetterTexts();
+    texts[1016] = "Ré: %s";
+    m_texts = Client::Tests::MakeTextTable(texts);
+    OpenTheFriendsWithThree();
+    Client::Ui::AddALetter(Manager().letterModel, 7, "Tordo", "Asado", "2026/11/13", "10:20", 1);
+    Client::Ui::RefreshTheLettersTab(Manager());
+    Friends().friends.currentTab = Client::Ui::LettersTabNumber;
+    OldWindow& tab = Friends().tabs[Client::Ui::LettersTabNumber];
+    Client::Ui::SelectInTheList(tab.tab.list, 1, 1);
+    const std::int32_t tabId = tab.base.id;
+    auto view = View();
+    auto globals = Globals();
+    const auto read = Client::Ui::CreateTheOldWindow(
+        Manager(),
+        Client::Ui::OldWindowRequest{
+            .kind = Client::Ui::LetterReadCase, .x = 120, .y = 110, .data = "Leer", .aux = 0, .flags = 0},
+        m_oldTexts, m_oldMeasure, &globals, &view);
+    ASSERT_TRUE(read.HasValue()) << read.Error();
+    ASSERT_TRUE(Client::Ui::SetTheLetter(Manager(), Manager().windows.at(read.Value()),
+                                         Manager().letterModel.letters[0], "Hola", &m_oldMeasure)
+                    .HasValue());
+    for (const auto& [window, command] : {std::pair{read.Value(), 1}, std::pair{tabId, 3}})
+    {
+        SCOPED_TRACE(command);
+        m_sent.clear();
+        Client::Ui::PostToTheWindow(Manager(), window, Client::Ui::CommandMessage, command, 0);
+        ASSERT_TRUE(Step().HasValue());
+        OldWindow* write = FirstOfKind(OldWindowKind::LetterWriteWindow);
+        ASSERT_NE(write, nullptr);
+        const std::int32_t writeId = write->base.id;
+        Client::Ui::TypeInTheEdit(write->letter.text, "a");
+        Client::Ui::PostToTheWindow(Manager(), writeId, Client::Ui::CommandMessage, 1, 0);
+        ASSERT_TRUE(Step().HasValue());
+
+        ASSERT_EQ(m_sent.size(), 1u);
+        EXPECT_EQ(BytesOf(Client::Messenger::FriendPacketOf(m_sent[0])),
+                  LetterPacket(writeId, "Tordo", "R\xe9: Asado", "a"));
+        ASSERT_TRUE(Client::Ui::DestroyTheOldWindow(Manager(), writeId, m_pressedButton).HasValue());
+    }
+}
+
+// Replying copies the sender and the subject to fields, and sends their same bytes.
+TEST_F(GameLettersTest, AReplySendsTheAccentsOfTheLetterItAnswers)
+{
+    OpenTheFriendsWithThree();
+    Client::Ui::AddALetter(Manager().letterModel, 7, "NI\xd1\xba", "S\xcd\xa1", "2026/11/13", "10:20", 1);
+    auto view = View();
+    auto globals = Globals();
+    const auto read = Client::Ui::CreateTheOldWindow(
+        Manager(),
+        Client::Ui::OldWindowRequest{
+            .kind = Client::Ui::LetterReadCase, .x = 120, .y = 110, .data = "Leer", .aux = 0, .flags = 0},
+        m_oldTexts, m_oldMeasure, &globals, &view);
+    ASSERT_TRUE(read.HasValue()) << read.Error();
+    ASSERT_TRUE(Client::Ui::SetTheLetter(Manager(), Manager().windows.at(read.Value()),
+                                         Manager().letterModel.letters[0], "Hola", &m_oldMeasure)
+                    .HasValue());
+    Client::Ui::PostToTheWindow(Manager(), read.Value(), Client::Ui::CommandMessage, 1, 0);
+    ASSERT_TRUE(Step().HasValue());
+    OldWindow* write = FirstOfKind(OldWindowKind::LetterWriteWindow);
+    ASSERT_NE(write, nullptr);
+    Client::Ui::TypeInTheEdit(write->letter.text, "a");
+    Client::Ui::PostToTheWindow(Manager(), write->base.id, Client::Ui::CommandMessage, 1, 0);
+    ASSERT_TRUE(Step().HasValue());
+
+    ASSERT_EQ(m_sent.size(), 1u);
+    EXPECT_EQ(BytesOf(Client::Messenger::FriendPacketOf(m_sent[0])),
+              LetterPacket(write->base.id, "NI\xd1\xba", "Re: S\xcd\xa1", "a"));
 }
 
 // 0x49817a..0x498192: Tab moves the focus from To to Subject, to Body and back to To (0x467d07 and 0x4682a0(1): the
@@ -919,12 +1104,15 @@ TEST_F(GameLettersTest, AFailedSendOpensItsBox)
 TEST_F(GameLettersTest, AnArrivingLetterIsReadAndDeleted)
 {
     OpenTheFriendsWithThree();
-    ASSERT_TRUE(
-        Client::Messenger::In::ApplyLetterRow(
-            Client::Protocol::Messenger::LetterRow{
-                .index = 7, .name = "Tordo", .date = "2026/11/13", .time = "10:20", .subject = "Saludos", .type = 2},
-            Context())
-            .HasValue());
+    ASSERT_TRUE(Client::Messenger::In::ApplyLetterRow(
+                    Client::Protocol::Messenger::LetterRow{.index = 7,
+                                                           .name = Client::Network::WireText("Tordo"),
+                                                           .date = "2026/11/13",
+                                                           .time = "10:20",
+                                                           .subject = Client::Network::WireText("Saludos"),
+                                                           .type = 2},
+                    Context())
+                    .HasValue());
     EXPECT_EQ(m_world->LastSoundId(), Client::Audio::SoundId{0x29});
     EXPECT_EQ(Manager().windowList.list.newLetter, 1);
     EXPECT_EQ(States().chat.log.entries.back().text, "carta nueva");
@@ -952,7 +1140,7 @@ TEST_F(GameLettersTest, AnArrivingLetterIsReadAndDeleted)
                                                  .equipment = {},
                                                  .direction = 0x0f,
                                                  .action = 2,
-                                                 .body = "Hola che",
+                                                 .body = Client::Network::WireText("Hola che"),
                                                  .copy = Bytes({0xc2, 0x00, 0x24, 0xc7})};
     const auto shown = Client::Messenger::In::ApplyLetterRead(read, Context());
     ASSERT_FALSE(shown.HasValue());
@@ -1061,10 +1249,11 @@ TEST_P(GameLettersMapsTest, TheChatAndItsRowInTheWindowListAreDrawnInEveryMap)
     m_world->CurrentMap() = Client::Maps::MapId{GetParam()};
     const std::int32_t chatId = JoinARoomWithTordo();
     ASSERT_NE(chatId, 0);
-    ASSERT_TRUE(Client::Messenger::In::ApplyFriendState(
-                    Client::Protocol::Messenger::FriendState{.name = "", .state = 0xfc}, Context())
-                    .HasValue());
-    ASSERT_EQ(Manager().windows.at(chatId).frame.title, std::optional<std::string>("[cerrado] Chat: Tordo"));
+    ASSERT_TRUE(
+        Client::Messenger::In::ApplyFriendState(
+            Client::Protocol::Messenger::FriendState{.name = Client::Network::WireText(""), .state = 0xfc}, Context())
+            .HasValue());
+    ASSERT_EQ(TitleOf(Manager().windows.at(chatId)), "[cerrado] Chat: Tordo");
     Client::Ui::ShowTheWindowList(Manager(), 1);
 
     Client::Render::SpriteBatch sprites;

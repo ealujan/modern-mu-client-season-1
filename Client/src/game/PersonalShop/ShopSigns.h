@@ -3,6 +3,7 @@
 #include "Render/CanvasTransform.h"
 #include "Core/Expected.h"
 #include "Core/PixelSize.h"
+#include "Core/TextCodec.h"
 #include "GameApi.h"
 #include "Kernel/ShopTitles.h"
 #include "PersonalShop/ShopSignsView.h"
@@ -51,6 +52,8 @@ struct ShopSignLayout
 {
     // +0x58: the width of text 1104 in bold.
     std::int32_t header = 0;
+    // The name and the title's lines as they are read, in UTF-8.
+    std::string name;
     Kernel::ShopTitleLines lines;
     // +0x50 and +0x54 (0x4531b0).
     std::int32_t width = 0;
@@ -62,6 +65,7 @@ struct ShopSignLayout
 // name and one or two lines). The original measures it when placing the sign (0x4511f0); MuRet, on each draw: the fonts
 // do not change in the game (*inferred*), so it is the same.
 [[nodiscard]] GAME_API ShopSignLayout MeasureTheShopSign(const Kernel::ShopTitle& sign, std::string_view header,
+                                                         Core::TextEncoding server,
                                                          const Render::Text::ITextMeasure& measure, int fontStep);
 
 // +0x48..+0x54 of a sign, in pixels: the place (0x452810), the size (0x4527f0) and the rectangle (0x452830).

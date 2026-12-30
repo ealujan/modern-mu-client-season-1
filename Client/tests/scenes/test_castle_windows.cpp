@@ -1,7 +1,6 @@
 #include "Network/Xor32Packet.h"
 #include "CastleSiege/CastleWindows.h"
 
-#include "Core/Windows1252.h"
 #include "Core/Expected.h"
 #include "Core/ILogSink.h"
 #include "Core/Log.h"
@@ -759,7 +758,7 @@ TEST_F(CastleWindowsTest, TheStatueRecoveryGainKeepsTheTypeOfTheGateRecordReceiv
     m_world->Panels().delegated.castleSiegeList = 1;
     m_world->Panels().delegated.castleSiegeListMode = 1;
     const Views views = DrawTheViews();
-    const std::string recovery = Client::Core::DecodeWindows1252("recuperación 0");
+    const std::string recovery = "recuperación 0";
     EXPECT_TRUE(
         std::ranges::any_of(views.senior.lines, [&recovery](const auto& line) { return line.text.text == recovery; }));
     ExpectRandoms(0);

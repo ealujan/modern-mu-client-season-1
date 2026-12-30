@@ -5981,7 +5981,7 @@ CL4.R). Si no, el aviso `0x70`. Con la versión distinta, cierra la ventana de l
   prendido, sin leer. Los filtros de solo dígitos o de letras y dígitos en mayúscula (`+0x4c`)
   quedan en 0 en estos campos (los pone en 0 la base, `0x45a210`), así que el resto pasa: cualquier
   letra de la página de códigos, un byte cada una, que el emisor copia al `F1 01` tal cual
-  (`0x641bf0` con `0x4c1690`). MuRet: los dos campos son `TextField::Charset::Windows1252Xp`, como los
+  (`0x641bf0` con `0x4c1690`). MuRet: los dos campos son `TextField::Charset::Server`, como los
   demás `EDIT` (`LoginWindowTest.TheFieldsTakeTheLettersOfTheCodePage` y
   `LoginSceneSessionTest.AnAccountWithAccentsTravelsInTheBytesOfTheCodePage`; P-C549 cerrado). El
   carácter de la clave no se cambia (`EM_SETPASSWORDCHAR` no aparece): el de Windows (*inferido*:

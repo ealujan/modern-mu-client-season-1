@@ -88,7 +88,9 @@
 #include "Assets/TextureSets.h"
 #include "Session/RuntimeStates.h"
 #include "Joints/JointPace.h"
+#include "Kernel/ShownName.h"
 #include "Kernel/StepTime.h"
+#include "Kernel/TextEncodings.h"
 #include "Kernel/WorldState.h"
 #include "Terrain/DynamicWorldLight.h"
 #include "Data/Terrain/TerrainLight.h"
@@ -217,8 +219,8 @@ CharacterSelectScene::CharacterSelectScene(const SceneContext& context, const Ta
       m_balloons([this](Render::TextureSlot slot) { return m_textures.BufferSize(slot); }, m_texts),
       m_nameFilters{.filterName = data.filterName,
                     .filter = data.filter,
-                    .operation = Ui::TextAt(m_texts, OperationText).value_or(std::string_view{}),
-                    .server = Ui::TextAt(m_texts, ServerText).value_or(std::string_view{})},
+                    .operation = Ui::RecordAt(m_texts, OperationText).value_or(std::string_view{}),
+                    .server = Ui::RecordAt(m_texts, ServerText).value_or(std::string_view{})},
       m_create([this](Render::TextureSlot slot) { return BufferSize(slot); }, m_texts),
       m_escape([this](Render::TextureSlot slot) { return m_windowTextures.BufferSize(slot); }, m_texts),
       m_options(context.gui, context.settings, context.log), m_gameSlots(gameSlots)
@@ -291,6 +293,8 @@ void CharacterSelectScene::BuildTheUi()
     // globals (0x6446e0).
     m_notice.Close();
     m_create.Close();
+    if (m_context.world != nullptr)
+        m_create.SetEncoding(m_context.world->Encodings().server);
     m_bar.Close();
     // The login's UI releases the balloons (0x65f300 → 0x63ce50) and they are built with the list (0x65f4b0).
     m_balloons.Release();
@@ -837,7 +841,9 @@ void CharacterSelectScene::AskToDelete()
     m_context.log.Info("borrar el personaje del lugar {} abre el aviso {:#04x}", chosen->slot,
                        static_cast<int>(notice));
     // The name goes in the %s of text 1712 of 0x5e (0x6431b0); it does not go to the log.
-    OpenNotice(notice, Protocol::FrontEnd::NameAsText(chosen->name));
+    const Kernel::TextEncodings encodings =
+        m_context.world != nullptr ? m_context.world->Encodings() : Kernel::TextEncodings{};
+    OpenNotice(notice, Kernel::ShownName(chosen->name, encodings.server));
 }
 
 void CharacterSelectScene::SendTheDeletion()
@@ -1959,6 +1965,14 @@ std::array<FrontEnd::BalloonRecord, FrontEnd::BalloonCount> CharacterSelectScene
                                                 .guildStatus = actor.guildStatus};
     }
     return records;
+}
+
+void CharacterSelectScene::TextsChanged()
+{
+    m_escape.TextsChanged();
+    m_create.TextsChanged();
+    if (m_balloons.IsBuilt())
+        UpdateTheBalloons();
 }
 
 void CharacterSelectScene::UpdateTheBalloons()

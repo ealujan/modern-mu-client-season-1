@@ -10,6 +10,11 @@
 #include <string_view>
 #include <vector>
 
+namespace Client::Tables
+{
+class TextTable;
+}
+
 namespace Client::Ui
 {
 struct DialogRowView;
@@ -23,10 +28,9 @@ namespace Client::Events
 struct EventMapObject;
 
 // The original's formats into a stack buffer of `buffer` bytes: a text that does not fit stops.
-[[nodiscard]] Core::Expected<std::string, std::string> FormattedInBuffer(Crt::FormatFunction function,
-                                                                         std::string_view format,
-                                                                         std::span<const Crt::FormatArgument> arguments,
-                                                                         std::size_t buffer, std::string_view where);
+[[nodiscard]] Core::Expected<std::string, std::string>
+FormattedInBuffer(const Tables::TextTable* texts, Crt::FormatFunction function, std::string_view format,
+                  std::span<const Crt::FormatArgument> arguments, std::size_t buffer, std::string_view where);
 // The same with Text.bmd's `index` as the format.
 [[nodiscard]] Core::Expected<std::string, std::string>
 FormattedTextInBuffer(const Ui::GameHudContext& context, Crt::FormatFunction function, std::size_t index,

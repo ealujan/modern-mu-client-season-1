@@ -1,11 +1,13 @@
 #include "Items/ItemNames.h"
 
 #include "Core/Expected.h"
+#include "Core/TextCodec.h"
 #include "Tables/ItemCode.h"
 #include "Tables/ItemTable.h"
 #include "Tables/TextTable.h"
 #include "Monsters/NpcNames.h"
 #include "support/ItemFiles.h"
+#include "support/RecordedBytes.h"
 #include "support/SceneDataFiles.h"
 
 #include <gtest/gtest.h>
@@ -93,15 +95,29 @@ TEST_F(ItemNamesTest, TheTransformationRingPastTheSixRingsHasNoName)
     }
 }
 
+// The record's name is in the data's code page: it is read as UTF-8, with the table's encoding.
+TEST(ItemNamesRecordTest, TheNameIsReadInTheTablesEncoding)
+{
+    std::array<std::byte, Client::Tables::ItemRecordSize> record{};
+    record[0] = std::byte{0xe9};
+    Client::Tables::ItemTable items = Client::Tests::ItemTableWithRecord(1, record);
+    items.SetNameEncoding(Client::Core::TextEncoding::Windows1251);
+
+    const auto name = Client::Items::ItemNameOf(&items, nullptr, nullptr, Client::Tables::ItemCode{1}, 0);
+
+    ASSERT_TRUE(name.HasValue()) << name.Error();
+    EXPECT_EQ(name.Value(), "й");
+}
+
 // 0x5b1d52..0x5b1d6e: the level 2 0x1c0c (the ticket), sprintf(buffer, "%s" (0x6c98f0), 0x6c9350 + Item.bmd+0x2d ·
-// 100): the prize among the ten 100-byte ones of the .data, in Korean (EUC-KR), with its bytes as is. 4 is "256M 램".
+// 100): the prize among the ten 100-byte ones of the .data, in Korean (EUC-KR), a letter for each byte. 4 is "256M 램".
 TEST(ItemNamesTicketTest, TheTicketOfLevelTwoNamesThePrizeOfItsRecord)
 {
     const Client::Tables::ItemTable items = Client::Tests::ItemTableOf(
         {}, {{.type = Client::Tables::Word(EventTicket), .offset = PrizeOffset, .value = 4}});
     const auto name = Client::Items::ItemNameOf(&items, nullptr, nullptr, EventTicket, 2);
     ASSERT_TRUE(name.HasValue()) << name.Error();
-    EXPECT_EQ(name.Value(), "256M \xb7\xa5");
+    EXPECT_EQ(name.Value(), Client::Tests::OfRecordedBytes("256M \xb7\xa5"));
 }
 
 // 0x6c9350..0x6c9737: the ten prizes with the lengths of c32bbd5f's .data (up to its '\0'), and 0 whole.

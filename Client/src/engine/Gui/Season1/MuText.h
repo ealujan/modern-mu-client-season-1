@@ -19,7 +19,6 @@
 
 #include <cstdint>
 #include <optional>
-#include <string>
 
 // season1's <mu-text text="..." font="normal|bold|bigbold|other12|credits" text-color="ffffffff"
 // background="00000000" mode="premultiplied|alpha|alpha-notest|opaque|additive" tint="r g b a" canvas="..."
@@ -31,9 +30,7 @@
 // `canvas` as <mu-img>'s. `cache="labels"`, with a mode other than premultiplied, keeps its letters in a cache apart
 // from the other documents' (Render::FirstGuiLabelTextTextureSlot), 256 different texts of its own.
 //
-// - `text` is UTF-8, as RmlUi reads documents, and the fonts draw the game's Windows-1252 bytes, encoded as XP does
-//   (Core::EncodeWindows1252Xp): a letter the code page does not have is a '?' and a warning; a text that is not UTF-8
-//   is a warning and draws nothing.
+// - `text` is UTF-8, as RmlUi reads documents and as the fonts draw it (IGlyphRasterizer.h).
 // - `align="center"`: 0x623690's text centered at its left (Render::Text::CenteredAt on the canvas's area).
 // - `box="<columns>"`: 0x467060's mode 2, centered in a box of that many reference columns from its left, which
 //   Render::PixelsFromReferenceX brings to the area's pixels as 0x554180's callers do; Render::Text::CenterInBox places
@@ -144,8 +141,7 @@ private:
     [[nodiscard]] LetteredColumns ColumnsAt(const Render::Text::IGlyphRasterizer& letters, double x, int boxPixels,
                                             int leftBoxPixels) const;
 
-    // In Windows-1252; none if the attribute is not UTF-8.
-    std::optional<std::string> m_text{std::string()};
+    Rml::String m_text;
     Render::Text::TextStyle m_style;
     // cache="labels": the letters are kept in the labels' own cache.
     bool m_ownCache = false;

@@ -5,6 +5,7 @@
 #include "Kernel/CursorItem.h"
 #include "Kernel/OwnCharacterRecord.h"
 #include "Kernel/OwnInventory.h"
+#include "Kernel/TextEncodings.h"
 #include "Kernel/WorldMap.h"
 #include "Maps/MapId.h"
 
@@ -77,6 +78,9 @@ public:
     // 0x511290 does not add the pet's shift (06, CL7.3 B).
     [[nodiscard]] Maps::MapId& CurrentMap();
     [[nodiscard]] const Maps::MapId& CurrentMap() const;
+    // The composition root writes them at the start (App::GameClientOptions::encodings).
+    [[nodiscard]] Kernel::TextEncodings& Encodings();
+    [[nodiscard]] const Kernel::TextEncodings& Encodings() const;
     [[nodiscard]] Session::RuntimeStates& States();
     [[nodiscard]] const Session::RuntimeStates& States() const;
 
@@ -94,6 +98,7 @@ private:
     Kernel::CursorItem m_cursor;
     Kernel::OwnInventory m_inventory;
     Maps::MapId m_currentMap = Maps::NoMap;
+    Kernel::TextEncodings m_encodings;
     std::unique_ptr<Session::RuntimeStates> m_states;
     Kernel::WorldMap m_map;
 };

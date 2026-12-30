@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Assets/ArtSampling.h"
+#include "Core/Environment.h"
 #include "Core/Expected.h"
 #include "Core/ILogSink.h"
 #include "Core/Log.h"
@@ -21,6 +22,7 @@
 #include <gtest/gtest.h>
 
 #include <memory>
+#include <optional>
 #include <string>
 #include <utility>
 
@@ -29,6 +31,10 @@
 // (interface step 6, S3).
 namespace Client::Tests
 {
+// The language of the documents' words, if set ("es"): the example skin's tests of whole texts run in each one
+// (tests/gui/CMakeLists.txt).
+inline constexpr const char* SkinLanguageVariable = "MU_CLIENT_SKIN_LANGUAGE";
+
 inline Render::CanvasTransform HudOf(Core::PixelSize screen)
 {
     return Render::ScreenLayout::For(screen).Transform(Render::Canvas::Hud);
@@ -57,6 +63,8 @@ struct SkinDocuments
             return;
         }
         host = std::move(created).Value();
+        if (const std::optional<std::string> language = Core::ReadEnvironmentVariable(SkinLanguageVariable))
+            host->SetLanguage(*language);
     }
 
     // A family's windows (`Windows::Open(host)`, as GameGui::BarWindows has) opened on the host: none, with a failure,

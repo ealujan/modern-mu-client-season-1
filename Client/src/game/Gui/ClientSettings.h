@@ -8,8 +8,8 @@
 #include <vector>
 
 // The client's own settings, which the original kept in the registry and MuRet keeps in the config file the game
-// started with: the window, the interface size, the frame rate, the 3D's scale and the sound devices. The options panel
-// shows them and saves them here; app/ implements it, and the scenes get it in their context.
+// started with: the window, the interface size, the language, the frame rate, the 3D's scale and the sound devices. The
+// options panel shows them and saves them here; app/ implements it, and the scenes get it in their context.
 namespace Client::GameGui
 {
 class IClientSettings
@@ -40,6 +40,8 @@ public:
     [[nodiscard]] virtual ScreenAnswer SetScreen(Platform::Resolution size, int displayMode) = 0;
     // The interface size in percent, while the game runs.
     virtual void SetInterfaceSize(int percent) = 0;
+    // The language of the interface and of the game's texts, an index of GameGui::Languages, while the game runs.
+    virtual void SetLanguage(int language) = 0;
     // Writes `changes` to the config file and keeps `view`'s client settings for the next Fill, but for the screen: the
     // next Fill shows the one the window has from SetScreen, at the size chosen, or in fullscreen at the size of the
     // mode the window got. A file that cannot be written is logged and the game goes on.

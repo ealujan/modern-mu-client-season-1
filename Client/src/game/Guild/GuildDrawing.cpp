@@ -1,5 +1,6 @@
 #include "Guild/GuildDrawing.h"
 
+#include "Kernel/ShownName.h"
 #include "Ui/UiCanvas.h"
 #include "Core/Expected.h"
 #include "Math/X87.h"
@@ -14,7 +15,6 @@
 #include "Guild/GuildState.h"
 #include "Guild/GuildView.h"
 #include "Guild/GuildViewFill.h"
-#include "Core/Windows1252.h"
 #include "Ui/DialogRows.h"
 #include "Ui/DialogView.h"
 #include "Ui/EditView.h"
@@ -141,15 +141,16 @@ Core::Expected<void, std::string> FillTheSide(Ui::GameHudContext& context, const
                                               GuildWarSide& side)
 {
     context.hud.textColors.text = blue ? BlueText : RedText;
+    const std::string shown = Kernel::ShownName(name, context.world.Encodings().server);
     auto slot = context.guildMarks->Upload(guild, mark, true);
     if (!slot.HasValue())
         return Core::Unexpected(std::move(slot).Error());
     side.markSource = slot.Value();
     Ui::WindowDrawing::KeepTheMeasure(context, score, 0);
     // 0x5a79b0: 0x5542f0(…, 0, 1, 0) is 0x554180's mode 1 and measures the same as the 0x5a79ba measure that follows.
-    Ui::WindowDrawing::KeepTheMeasure(context, name, 0);
+    Ui::WindowDrawing::KeepTheMeasure(context, shown, 0);
     side.score = std::string(score);
-    side.name = Core::DecodeWindows1252(name);
+    side.name = shown;
     side.kind = blue ? "equipo" : "otro";
     return {};
 }
@@ -275,7 +276,11 @@ Core::Expected<void, std::string> FillThePositionsTexts(Ui::GameHudContext& cont
     if (!position.HasValue())
         return Core::Unexpected(std::move(position).Error());
     view.texts[2] = Ui::WindowDrawing::CenteredText(
-        context, Crt::Sprintf(question.Value(), NameOf(guild.chosenName), position.Value()), box);
+        context,
+        Crt::Sprintf(question.Value(),
+                     std::string_view(Kernel::ShownName(guild.chosenName, context.world.Encodings().server)),
+                     position.Value()),
+        box);
     auto hint = PositionsTextOf(context, PositionsHintText, "0x64f36d");
     if (!hint.HasValue())
         return Core::Unexpected(std::move(hint).Error());
@@ -298,13 +303,11 @@ Core::Expected<void, std::string> DrawTheGuildPositions(Ui::GameHudContext& cont
     for (std::size_t index = 0; index < positions.buttons.size(); ++index)
     {
         Ui::OldButton& button = positions.buttons[index];
-        if (!button.label)
-        {
-            auto label = PositionsTextOf(context, PositionsButtonTexts[index], "0x64f5f7");
-            if (!label.HasValue())
-                return Core::Unexpected(std::move(label).Error());
-            button.label = std::string(label.Value());
-        }
+        // Read on each draw, because the language may have changed.
+        auto label = PositionsTextOf(context, PositionsButtonTexts[index], "0x64f5f7");
+        if (!label.HasValue())
+            return Core::Unexpected(std::move(label).Error());
+        button.label = std::string(label.Value());
         const Kernel::LayoutBox& place =
             index == GuildPositionsOkButton ? positions.layout.ok : positions.layout.cancel;
         button.base.x = view.x + place.left;
@@ -325,9 +328,8 @@ Core::Expected<void, std::string> LabelTheButtons(const Ui::GameHudContext& cont
 {
     for (std::size_t button = 0; button < dialog.buttons.size(); ++button)
     {
-        // 0x65feb0 copies them when it is built, after Text.bmd (0x4b9b9f); MuRet, the first time it draws.
-        if (dialog.buttons[button].label)
-            continue;
+        // 0x65feb0 copies them when it is built, after Text.bmd (0x4b9b9f); MuRet, on each draw, because the language
+        // may have changed.
         const std::optional<std::string_view> label = Ui::TextAt(context.texts, ButtonTexts[button]);
         if (!label)
             return Core::Unexpected(
@@ -361,7 +363,7 @@ void FillTheLines(Ui::GameHudContext& context, const Ui::PanelDialogState& dialo
             Render::Text::DesignX(context.measure.Measure(context.hud.dcFont, text).width, context.canvas.area);
         // 0x5542f0 neither draws an empty one nor measures it (0x77f31b8 is 0x554180's).
         if (!text.empty())
-            view.rows.push_back({.text = Core::DecodeWindows1252(text),
+            view.rows.push_back({.text = text,
                                  .x = DialogCenterX - width / 2,
                                  .y = static_cast<std::int32_t>(y),
                                  .font = std::string(Ui::FontNameOf(context.hud.dcFont)),

@@ -45,8 +45,7 @@ std::string WhisperOf(HudScene& scene)
 {
     const Ui::ChatInputState& input = scene.world.ChatInput();
     const auto sound = scene.world.LastSoundId();
-    return std::format("whisper='{}' right={} sound={} safe={} open={}",
-                       Escaped(std::string(input.whisper.text.Value())),
+    return std::format("whisper='{}' right={} sound={} safe={} open={}", Escaped(input.whisper.text.Encoded()),
                        static_cast<int>(scene.world.GameUi().rightClick), sound ? sound->Value() : -1,
                        static_cast<int>(scene.world.Hero().safeZone), static_cast<int>(scene.world.GameUi().chatOpen));
 }

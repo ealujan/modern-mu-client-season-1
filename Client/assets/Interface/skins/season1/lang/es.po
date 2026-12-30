@@ -1,0 +1,164 @@
+# The words of the skin season1 in Spanish: the documents have them in English, in tr('...').
+msgid ""
+msgstr ""
+"Language: es\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+#: opciones.rml
+msgid "3D scale"
+msgstr "Escala del 3D"
+
+#: opciones.rml
+msgid "Applies when the game restarts."
+msgstr "Se aplica al reiniciar el juego."
+
+#: opciones.rml
+msgid "At {0} the interface stops growing at {1} %."
+msgstr "En {0} la interfaz no crece más allá de {1} %."
+
+#: opciones.rml
+msgid "Auto attack"
+msgstr "Ataque automático"
+
+#: opciones.rml
+msgid "Automatic"
+msgstr "Automático"
+
+#: mantener.rml
+msgid "Back to {0} in {1} s."
+msgstr "Vuelve a {0} en {1} s."
+
+#: opciones.rml
+msgid "Bar dragons"
+msgstr "Dragones de la barra"
+
+#: mantener.rml opciones.rml
+msgid "Borderless"
+msgstr "Sin bordes"
+
+#: opciones.rml
+msgid "Cancel"
+msgstr "Cancelar"
+
+#: mantener.rml opciones.rml
+msgid "Display"
+msgstr "Pantalla"
+
+#: opciones.rml
+msgid "Display mode"
+msgstr "Modo de pantalla"
+
+#: opciones.rml
+msgid "FPS limit"
+msgstr "Límite de FPS"
+
+#: mantener.rml opciones.rml
+msgid "Fullscreen"
+msgstr "Pantalla completa"
+
+#: opciones.rml
+msgid "Game"
+msgstr "Juego"
+
+#: mantener.rml
+msgid "Go back"
+msgstr "Volver"
+
+#: opciones.rml
+msgid "Graphics"
+msgstr "Gráficos"
+
+#: opciones.rml
+msgid "Help bar"
+msgstr "Barra de ayuda"
+
+#: opciones.rml
+msgid "Hidden"
+msgstr "Ocultos"
+
+#: opciones.rml
+msgid "Interface size"
+msgstr "Tamaño de la interfaz"
+
+#: opciones.rml
+msgid "Item glow (+Cor)"
+msgstr "Brillo de ítems (+Cor)"
+
+#: mantener.rml
+msgid "Keep"
+msgstr "Mantener"
+
+#: mantener.rml
+msgid "Keep this resolution?"
+msgstr "¿Mantener esta resolución?"
+
+#: opciones.rml
+msgid "Language"
+msgstr "Idioma"
+
+#: opciones.rml
+msgid "Music"
+msgstr "Música"
+
+#: opciones.rml
+msgid "No limit"
+msgstr "Sin límite"
+
+#: opciones.rml
+msgid "OK"
+msgstr "Aceptar"
+
+#: opciones.rml
+msgid "Off"
+msgstr "Desactivada"
+
+#: opciones.rml
+msgid "On"
+msgstr "Activada"
+
+#: opciones.rml
+msgid "Options"
+msgstr "Opciones"
+
+#: opciones.rml
+msgid "Resolution"
+msgstr "Resolución"
+
+#: opciones.rml
+msgid "Sharpness"
+msgstr "Nitidez"
+
+#: opciones.rml
+msgid "Shown"
+msgstr "Visibles"
+
+#: opciones.rml
+msgid "Sound"
+msgstr "Sonido"
+
+#: opciones.rml
+msgid "Sound effects"
+msgstr "Efectos de sonido"
+
+#: opciones.rml
+msgid "Vertical sync"
+msgstr "Sincronía vertical"
+
+#: opciones.rml
+msgid "Volume"
+msgstr "Volumen"
+
+#: opciones.rml
+msgid "Whisper alert"
+msgstr "Aviso de mensaje privado"
+
+#: mantener.rml opciones.rml
+msgid "Windowed"
+msgstr "Ventana"
+
+#: opciones.rml
+msgid "{0} FPS"
+msgstr "{0} FPS"

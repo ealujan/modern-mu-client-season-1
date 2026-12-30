@@ -13,6 +13,7 @@
 #include "Gui/GuiSystemInterface.h"
 #include "Gui/GuiTextures.h"
 #include "Gui/GuiUnits.h"
+#include "Gui/GuiWords.h"
 #include "Gui/GuiZones.h"
 #include "Gui/Season1/Season1Elements.h"
 #include "Gui/Season1/Season1Services.h"
@@ -49,6 +50,7 @@
 #include <map>
 #include <memory>
 #include <optional>
+#include <set>
 #include <span>
 #include <string>
 #include <string_view>
@@ -243,7 +245,7 @@ struct GuiHost::State
 {
     State(GuiServices services, Core::PixelSize screenSize)
         : log(services.log), skins(services.skins), skin(std::move(services.skin)),
-          system(services.clock, services.log), files(services.skins),
+          words(services.skins, skin, services.log), system(services.clock, services.log), files(services.skins),
           textures(services.textures, std::move(services.dataRoot), services.skins, services.log,
                    std::move(services.artSampling)),
           render(textures, services.log),
@@ -316,6 +318,8 @@ struct GuiHost::State
     Core::Log& log;
     const ISkinFiles& skins;
     std::string skin;
+    // Before the contexts, whose documents read them.
+    GuiWords words;
     GuiSystemInterface system;
     GuiFileInterface files;
     GuiTextures textures;
@@ -465,7 +469,7 @@ Core::Expected<Window, std::string> GuiHost::State::Load(WindowId id, std::strin
     context->SetUnits(units);
     context->SetDensityIndependentPixelRatio(UnitOf(canvas, units));
     auto binding = std::make_unique<GuiModelBinding>();
-    const Rml::DataModelHandle handle = model == nullptr ? Rml::DataModelHandle() : binding->Bind(*context, *model);
+    const auto handle = model == nullptr ? Rml::DataModelHandle() : binding->Bind(*context, *model, words);
     ForgetWhatWasRead();
     system.KeepProblems();
     render.Enter(id);
@@ -1075,6 +1079,34 @@ Core::Expected<void, std::string> GuiHost::Reopen(WindowId window)
     loaded.Value().files = std::move(opened);
     m_state->Replace(*open, std::move(loaded).Value());
     return {};
+}
+
+void GuiHost::SetLanguage(std::string_view language)
+{
+    m_state->words.Read(language);
+    // A text with no variable is evaluated once, when its document loads.
+    std::set<std::uint32_t> reopened;
+    for (const Window& window : m_state->windows)
+    {
+        if (window.set != 0 && !reopened.insert(window.set).second)
+        {
+            continue;
+        }
+        if (const Core::Expected<void, std::string> opened = Reopen(window.id); !opened.HasValue())
+        {
+            m_state->log.Warning("the window stays as it was: {}", opened.Error());
+        }
+    }
+}
+
+std::vector<std::string> GuiHost::WordFiles() const
+{
+    return m_state->words.Files();
+}
+
+void GuiHost::ReloadWords()
+{
+    m_state->words.ReadAgain();
 }
 
 std::optional<std::int64_t> GuiHost::ArtStamp(std::string_view source) const

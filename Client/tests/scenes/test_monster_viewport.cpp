@@ -1,9 +1,11 @@
+#include "Core/TextCodec.h"
 #include "Monsters/In/MonsterViewport.h"
 #include "Tables/TablesState.h"
 
 #include "Core/Expected.h"
 #include "Core/ILogSink.h"
 #include "Core/Log.h"
+#include "I18n/Catalog.h"
 #include "Crt/CrtRandom.h"
 #include "Kernel/JointRequest.h"
 #include "Tables/PlayerModels.h"
@@ -59,6 +61,7 @@
 #include "support/FileBytes.h"
 #include "support/GoldenDir.h"
 #include "support/ItemSetFiles.h"
+#include "support/LongTexts.h"
 #include "support/Packets.h"
 #include "support/PlayerActors.h"
 #include "support/RecordingSink.h"
@@ -483,6 +486,69 @@ TEST_F(MonsterViewportTest, TheTailCopiesTheNameOfTheTable)
         EXPECT_EQ(Actor(5).word376, 0xffff);
         names[5].type = 0;
     }
+}
+
+// NpcName is read with the data's code page and the actor's name, like any other, with the server's: the tail writes
+// it from one to the other, and with both equal the file's bytes.
+TEST_F(MonsterViewportTest, TheNameOfTheTableGoesFromTheDataEncodingToTheServers)
+{
+    Load(0);
+    auto& names = game->world.States().tables.npcNames;
+    names[4].type = 3;
+    names[4].name = {'\xE9'};
+    const Cell cell = FreeRow();
+    std::array<MonsterRecordBytes, 1> records{
+        {{.key = 0x0123, .typeLow = 3, .x = cell.x, .y = cell.y, .targetX = cell.x, .targetY = cell.y}}};
+    game->world.Encodings().data = Client::Core::TextEncoding::Windows1251;
+    auto applied = Monsters(records);
+    ASSERT_TRUE(applied.HasValue()) << applied.Error();
+    EXPECT_EQ(Client::Monsters::ActorText(Actor(1)), "?");
+
+    game->world.Encodings().server = Client::Core::TextEncoding::Windows1251;
+    records[0].key = 0x0124;
+    applied = Monsters(records);
+    ASSERT_TRUE(applied.HasValue()) << applied.Error();
+    EXPECT_EQ(Client::Monsters::ActorText(Actor(2)), "\xE9");
+    EXPECT_EQ(Client::Monsters::ShownNpcNameOf(names, 3, Client::Core::TextEncoding::Windows1251), "\xD0\xB9");
+}
+
+// Text 485's record goes into the name byte by byte: with a longer translation, what passes the 25 bytes would be the
+// actor's guild and its key.
+TEST_F(MonsterViewportTest, TheSummonsNameTakesTheRecordAndNotItsTranslation)
+{
+    Load(0);
+    const Cell cell = FreeRow();
+    Client::Tables::TextTable texts = Client::Tests::MakeTextTable({{485, " de ñ "}});
+    game->texts = &texts;
+    std::array<SummonRecordBytes, 1> records{{{.key = 0x0c00,
+                                               .type = 3,
+                                               .x = cell.x,
+                                               .y = cell.y,
+                                               .targetX = cell.x,
+                                               .targetY = cell.y,
+                                               .directionAndPk = 0x10,
+                                               .owner = "Carpincho"}}};
+    auto applied = Summons(records);
+    ASSERT_TRUE(applied.HasValue()) << applied.Error();
+    const auto original1f2 = Actor(1).word1f2;
+    EXPECT_EQ(Client::Monsters::ActorText(Actor(1)), "Carpincho de \xF1 \xb0\xc5\xb9\xcc");
+
+    const Client::I18n::Catalog longer = Client::Tests::LongerCatalogOf(texts, 200);
+    texts.Translate(&longer);
+    records[0].key = 0x0c01;
+    applied = Summons(records);
+    ASSERT_TRUE(applied.HasValue()) << applied.Error();
+    const ActorState& translated = Actor(2);
+    EXPECT_EQ(Client::Monsters::ActorText(translated), "Carpincho de \xF1 \xb0\xc5\xb9\xcc");
+    EXPECT_EQ(translated.key, 0x0c01);
+    EXPECT_EQ(translated.word1f2, original1f2);
+
+    // Cyrillic, which a windows-1252 server could not have: nothing is encoded.
+    game->world.Encodings().server = Client::Core::TextEncoding::Windows1251;
+    records[0].key = 0x0c02;
+    applied = Summons(records);
+    ASSERT_TRUE(applied.HasValue()) << applied.Error();
+    EXPECT_EQ(Client::Monsters::ActorText(Actor(3)), "Carpincho de \xF1 \xb0\xc5\xb9\xcc");
 }
 
 // The three NpcName(Eng).txt names longer than 24 letters: the 0x51416b strcpy goes on through +0x1f2 (76 and 246, with

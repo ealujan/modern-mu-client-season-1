@@ -12,6 +12,7 @@
 #include "Protocol/Session/BuildConstants.h"
 #include "Render/CanvasTransform.h"
 #include "Render/ScreenLayout.h"
+#include "Render/Text/FontSet.h"
 #include "Render/TextureSlot.h"
 #include "Tables/GameData.h"
 #include "Tables/TextTable.h"

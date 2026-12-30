@@ -1,5 +1,6 @@
 #include "Tables/TextTable.h"
 
+#include "Core/TextCodec.h"
 #include "Crypto/Xor3.h"
 #include "Data/DataError.h"
 
@@ -63,7 +64,7 @@ TEST(TextTableTest, ReadsTheFirstAndTheLastText)
 {
     std::vector<std::byte> table = PlainTable();
     PutText(table, 0, "el primero");
-    PutText(table, TextCount - 1, "el último");
+    PutText(table, TextCount - 1, "el \xfaltimo");
 
     const auto loaded = LoadTextTable(Encrypt(table));
 
@@ -146,7 +147,7 @@ TEST(TextTableTest, ShortFileIsAnError)
 TEST(TextTableTest, ExtraBytesAreIgnored)
 {
     std::vector<std::byte> table = PlainTable(TextTableSize + TextRecordSize);
-    PutText(table, TextCount - 1, "el último");
+    PutText(table, TextCount - 1, "el \xfaltimo");
     PutText(table, TextCount, "de más");
 
     const auto loaded = LoadTextTable(Encrypt(table));
@@ -175,5 +176,18 @@ TEST(TextOrTest, ReturnsTheFallbackForAnIndexPastTheTable)
     ASSERT_TRUE(loaded.HasValue());
     EXPECT_EQ(TextOr(loaded.Value(), TextCount, "?"), "?");
     EXPECT_EQ(TextOr(loaded.Value(), TextCount), "");
+}
+TEST(TextTableTest, TheTextIsUtf8AndTheRecordTheFilesBytes)
+{
+    std::vector<std::byte> table = PlainTable();
+    PutText(table, 3, "\xe9");
+
+    const auto loaded = LoadTextTable(Encrypt(table), Client::Core::TextEncoding::Windows1251);
+
+    ASSERT_TRUE(loaded.HasValue());
+    EXPECT_EQ(loaded.Value().Text(3), "\xd0\xb9"); // U+0439
+    EXPECT_EQ(loaded.Value().Record(3), "\xe9");
+    EXPECT_EQ(loaded.Value().Text(2048), std::nullopt);
+    EXPECT_EQ(loaded.Value().Record(2048), std::nullopt);
 }
 } // namespace

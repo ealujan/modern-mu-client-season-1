@@ -1,8 +1,11 @@
 #include "Ui/MessageArea.h"
 
+#include "Core/Letters.h"
+#include "Core/TextCodec.h"
 #include "Render/Text/FontSet.h"
 #include "Render/Text/IGlyphRasterizer.h"
 
+#include <cstddef>
 #include <gtest/gtest.h>
 
 #include <string>
@@ -20,6 +23,7 @@ using Client::Ui::MessageAreaState;
 using Client::Ui::SplitInHalf;
 
 // 31 letters: 0x5549a0 cuts it after "mensajer", from half minus 2 to half plus 2 without a space.
+constexpr auto Latin = Client::Core::TextEncoding::Windows1252;
 constexpr std::string_view Messenger = "Llego un mensajero con noticias";
 // 9 pixels a letter: 279 for the text alone and 297 with the ": " of 0x555190, both past 256.
 constexpr int WideLetter = 9;
@@ -32,7 +36,7 @@ public:
 
     [[nodiscard]] TextExtent Measure(FontKind /*font*/, std::string_view text) const override
     {
-        return {static_cast<int>(text.size()) * WideLetter, 13};
+        return {static_cast<int>(Client::Core::LettersIn(text)) * WideLetter, 13};
     }
 
     [[nodiscard]] float LetterGrowth(FontKind /*font*/) const override
@@ -89,7 +93,7 @@ TEST(MessageAreaSplitTest, AMessageUnder256At1024sLettersStaysOnOneRow)
     const GrownLetterMeasure measure(GrownLetters);
     MessageAreaState area;
 
-    Client::Ui::AddToTheMessageArea(area, measure, FontKind::Normal, "", Messenger, Client::Ui::SystemMessage);
+    Client::Ui::AddToTheMessageArea(area, measure, FontKind::Normal, "", Messenger, Client::Ui::SystemMessage, Latin);
 
     EXPECT_EQ(area.count, 1);
     EXPECT_EQ(area.rows[0].text, Messenger);
@@ -100,13 +104,29 @@ TEST(MessageAreaSplitTest, AMessageFrom256At1024sLettersSplitsAtASpace)
     const GrownLetterMeasure measure(1.0f);
     MessageAreaState area;
 
-    Client::Ui::AddToTheMessageArea(area, measure, FontKind::Normal, "", Messenger, Client::Ui::SystemMessage);
+    Client::Ui::AddToTheMessageArea(area, measure, FontKind::Normal, "", Messenger, Client::Ui::SystemMessage, Latin);
 
     ASSERT_EQ(area.count, 2);
     EXPECT_EQ(area.rows[0].name, "");
     EXPECT_EQ(area.rows[0].text, "Llego un");
     EXPECT_EQ(area.rows[1].name, ContinuedName);
     EXPECT_EQ(area.rows[1].text, "mensajero con noticias");
+}
+
+// The row is measured with the name as it is shown: "Ã©Ã©Ã©Ã©Ã©" is ten letters, not the five "é" that its bytes spell
+// in UTF-8. With them the line is 261 pixels wide.
+TEST(MessageAreaSplitTest, TheNameIsMeasuredAsItIsShown)
+{
+    const GrownLetterMeasure measure(1.0f);
+    MessageAreaState area;
+    constexpr std::string_view Name = "\xc3\xa9\xc3\xa9\xc3\xa9\xc3\xa9\xc3\xa9";
+
+    Client::Ui::AddToTheMessageArea(area, measure, FontKind::Normal, Name, "Llego un mensaje!",
+                                    Client::Ui::SystemMessage, Latin);
+
+    ASSERT_EQ(area.count, 2);
+    EXPECT_EQ(area.rows[0].name, Name);
+    EXPECT_EQ(area.rows[0].text, "Llego un");
 }
 
 TEST(NoticeSplitTest, ANoticeUnder256At1024sLettersStaysOne)
@@ -132,5 +152,34 @@ TEST(NoticeSplitTest, ANoticeFrom256At1024sLettersSplitsAtASpace)
     ASSERT_EQ(area.noticeCount, 2);
     EXPECT_EQ(area.notices[0].text, "Llego un");
     EXPECT_EQ(area.notices[1].text, "mensajero con noticias");
+}
+
+// The half is the letters' in either encoding: the same words on each side, though UTF-8 has more bytes before it.
+TEST(SplitInHalfTest, BothEncodingsAreCutAtTheSameLetter)
+{
+    const HalvedText bytes = SplitInHalf("\xf1\xf1\xf1\xf1 \xf1\xf1 abcdefg");
+    const HalvedText utf8 = SplitInHalf("ññññ ññ abcdefg");
+    EXPECT_EQ(bytes.head, "\xf1\xf1\xf1\xf1 \xf1\xf1");
+    EXPECT_EQ(utf8.head, "ññññ ññ");
+    EXPECT_EQ(utf8.tail, "abcdefg");
+
+    EXPECT_EQ(SplitInHalf("\xf1\xf1\xf1\xf1\xf1\xf1\xf1\xf1").head, "\xf1\xf1\xf1\xf1\xf1\xf1");
+    EXPECT_EQ(SplitInHalf("ññññññññ").head, "ññññññ");
+}
+
+TEST(MessageAreaSplitTest, ARowHoldsItsLettersInEitherEncoding)
+{
+    const GrownLetterMeasure measure(100.0f);
+    MessageAreaState area;
+    FontKind dcFont = FontKind::Normal;
+    std::string accents;
+    for (std::size_t letter = 0; letter < Client::Ui::NoticeTextLetters; ++letter)
+        accents += "é";
+
+    Client::Ui::AddToTheMessageArea(area, measure, FontKind::Normal, "", accents, Client::Ui::SystemMessage, Latin);
+    Client::Ui::AddNotice(area, measure, dcFont, accents, 0);
+
+    EXPECT_EQ(area.rows[0].text.size(), 2 * Client::Ui::MessageAreaTextLetters);
+    EXPECT_EQ(area.notices[0].text, accents);
 }
 } // namespace

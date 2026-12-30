@@ -5,6 +5,7 @@
 #include "Audio/Volumes.h"
 #include "Diagnostics/CrashReporter.h"
 #include "Math/X87Trigonometry.h"
+#include "Gui/Languages.h"
 #include "Gui/OptionsSettings.h"
 #include "FrontEnd/ServerAddress.h"
 #include "Platform/DisplayMode.h"
@@ -22,6 +23,7 @@
 #include <optional>
 #include <string>
 #include <string_view>
+#include <vector>
 
 // The client config, muret-client.ini (CL3.4; 02 § Qué implica para MuRet). The original reads the registry
 // (HKCU\SOFTWARE\Webzen\Mu\Config) and a config.ini; MuRet reads only this file:
@@ -60,6 +62,9 @@
 //   MusicVolume = 100           ; the music, 0 to 100 (%)
 //   AmbienceVolume = 100        ; the wind, the birds, the rain and the rest of the ambience, 0 to 100 (%)
 //   InterfaceVolume = 100       ; the windows' and buttons' sounds, 0 to 100 (%)
+//   [Interface]
+//   Language = en               ; the language of the interface and of the game's texts: en or es; without it, the
+//                               ; system's if it is one of them, and en otherwise
 //   [Login]
 //   ID = cuenta                 ; the saved account the login starts with (the registry's ID, 0x4b928c)
 //   [Log]
@@ -78,7 +83,8 @@
 // stays part of the value. Errors, naming their line: a line that is neither `[Section]` nor `Key = value`, a section
 // or key that does not exist, a repeated key or one without a value, a value that cannot be read, a \r without \n, a
 // path with control characters or that is not UTF-8, a host that is not visible ASCII (ParseHost), and a saved account
-// that is not UTF-8, has control characters or passes FrontEnd::MaxCredentialBytes in the code page. A file that starts
+// that is not UTF-8, has control characters or passes FrontEnd::MaxCredentialBytes in the code page. A language the
+// client does not have is only a warning (ClientConfig::warnings), and the game starts in English. A file that starts
 // with a UTF-16 BOM is an error on line 1, and a text that is not UTF-8 says to save the file as UTF-8 (Windows 7's
 // Notepad saves ANSI).
 //
@@ -159,8 +165,12 @@ struct ClientConfig
     // [Audio] MasterVolume, MusicVolume, AmbienceVolume and InterfaceVolume, 0 to 100 (ADR 0037). The game's 0 to 9
     // effects level goes on under them.
     Audio::Volumes volumes;
-    // [Login] ID, in the bytes of the code page (Core::EncodeWindows1252Xp): the 10 that fit, with their 0, in the 11
-    // of 0x57630a0 (RegQueryValueExA with 0xb at 0x4b92cd). Nothing in main.exe writes the registry's value: the
+    // [Interface] Language: the code of one of GameGui::Languages.
+    std::string language{GameGui::Languages.front().code};
+    // The file has that key, with a language of the client's or not: the system's does not count (ReadStartup).
+    bool languageGiven = false;
+    // [Login] ID, in UTF-8, of up to 10 of the server's bytes ([Server] TextEncoding): they fit, with their 0, in the
+    // 11 of 0x57630a0 (RegQueryValueExA with 0xb at 0x4b92cd). Nothing in main.exe writes the registry's value: the
     // launcher does (02). Empty: not given.
     std::string savedAccount;
     // [Log] Path. Empty: muret-client.log next to the executable.
@@ -172,6 +182,8 @@ struct ClientConfig
     Diagnostics::CrashReportMode crashReports = Diagnostics::CrashReportMode::Local;
     // [Diagnostics] CrashUploadUrl, which starts with https://. Empty: not given, and `send` uploads nothing.
     std::string crashUploadUrl;
+    // What the file asks for and the client does without. Main logs them once the log it names is open.
+    std::vector<std::string> warnings;
 };
 
 // Does not open the file or check that the paths exist: Resolve does. The first error stops it.

@@ -132,4 +132,16 @@ TEST(FriendModelTest, MoreThanSixteenLeaveTheEqualsWhereTheVc6SortLeavesThem)
                                                          "Jilguero", "Hornero",  "Gorrion",   "Golondrina", "Cotorra",
                                                          "Chimango", "Carancho", "Calandria", "Benteveo",   "Aguila"}));
 }
+
+// The names are the wire's bytes and sort by signed byte: a high one goes as negative.
+TEST(FriendModelTest, AnAccentedNameKeepsTheBytesOrder)
+{
+    Client::Ui::FriendModel model;
+    Client::Ui::AddAFriend(model, "\xc9lan", 0, 1);
+    Client::Ui::AddAFriend(model, "Zed", 0, 1);
+    Client::Ui::SortTheFriends(model, Client::Ui::ByNameSort);
+    ASSERT_EQ(model.entries.size(), 2u);
+    EXPECT_EQ(model.entries[0].name, "Zed");
+    EXPECT_EQ(model.entries[1].name, "\xc9lan");
+}
 } // namespace

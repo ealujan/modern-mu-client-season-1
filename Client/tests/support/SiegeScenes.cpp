@@ -11,9 +11,9 @@
 #include "Ui/Widget.h"
 #include "support/GuiParity.h"
 #include "support/GuiScenes.h"
+#include "support/RecordedBytes.h"
 #include "support/SiegeScenes.h"
 
-#include "Core/Windows1252BestFit.h"
 #include "Gui/PartyWindows.h"
 #include "Ui/HelpView.h"
 
@@ -428,7 +428,7 @@ public:
 private:
     void Put(Render::Text::FontKind font, const std::string& utf8)
     {
-        const std::string bytes = Core::EncodeWindows1252Xp(utf8).value_or(std::string());
+        const std::string bytes = RecordedBytes(utf8);
         m_drawn.push_back(Hex(bytes));
         m_fonts.emplace(std::string(GameGui::FontNameOf(font)), bytes);
     }

@@ -109,9 +109,8 @@ inline const Tables::TextTable& NotedSkillTexts()
             if (!text.empty())
                 texts.emplace(index, text.substr(0, Tables::TextRecordSize - 1));
         }
-        texts[1926] = "El da\xf1o sube con la fuerza";
-        texts[1927] = "y con la energ\xed"
-                      "a";
+        texts[1926] = "El daño sube con la fuerza";
+        texts[1927] = "y con la energía";
         return MakeTextTable(texts);
     }();
     return Table;

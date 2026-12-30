@@ -4,6 +4,7 @@
 #include "Core/Expected.h"
 #include "Core/LocalTime.h"
 #include "Core/PixelSize.h"
+#include "Kernel/ShownName.h"
 #include "Tables/TextTable.h"
 #include "Data/Textures/JpegWriter.h"
 #include "Input/InputState.h"
@@ -101,8 +102,9 @@ Core::Expected<void, std::string> Screenshots::BeforeTheDraw(const ScreenshotFra
     Session::RuntimeStates& runtime = world.States();
     const std::string_view format = Ui::TextAt(context.texts, ScreenshotText).value_or(std::string_view{});
     std::string fileName = ScreenshotFileName(time.Value(), m_state.counter);
-    std::string message = ScreenshotMessage(format, fileName, GroupNameOf(context.texts, context.chosenServer),
-                                            Actors::HeroNameOf(world.Hero()));
+    std::string message =
+        ScreenshotMessage(format, fileName, GroupNameOf(context.texts, context.chosenServer),
+                          Kernel::ShownName(Actors::HeroNameOf(world.Hero()), world.Encodings().server));
     // 0x6382f9..0x63835a: without Shift, the message goes before the draw and shows in the screenshot.
     if (!context.shiftDown)
     {

@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Core/Expected.h"
+#include "Core/TextCodec.h"
 #include "GameApi.h"
 #include "Maps/MapId.h"
 #include "Tables/ItemSetTables.h"
@@ -107,6 +108,8 @@ struct ChatCommandContext
     bool warehouseOpen = false;
     // [0x576350c]: 0x45dc40, the filter.
     Ui::ChatLogState& log;
+    // The encoding of what is typed, for the filter's words.
+    Core::TextEncoding server = Core::TextEncoding::Windows1252;
     // 0x77f1db0.
     std::array<std::string, Tables::MacroCount>& macros;
     // 0x77f3b08: /move sets it to 4, an item's help to 3 and a set's name to 0.

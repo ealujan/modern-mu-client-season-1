@@ -1,6 +1,7 @@
 #include "Protocol/Messenger/FriendChat.h"
 #include "Protocol/Messenger/Letters.h"
 
+#include "Network/WireText.h"
 #include "Network/Delivery.h"
 #include "Protocol/Outgoing.h"
 #include "Network/ProtocolError.h"
@@ -78,11 +79,11 @@ std::vector<std::byte> SentBytes(const Client::Protocol::Outgoing& sent)
 TEST(LettersTest, TheLetterGoesAsAnEncryptedC2)
 {
     const Letters::LetterToSend letter{.window = 0x01020304,
-                                       .name = "Calandria",
-                                       .subject = "Hola desde el sur",
+                                       .name = Client::Network::WireText("Calandria"),
+                                       .subject = Client::Network::WireText("Hola desde el sur"),
                                        .direction = 0x9e,
                                        .action = 0x02,
-                                       .body = "Primer renglon\nSegundo"};
+                                       .body = Client::Network::WireText("Primer renglon\nSegundo")};
     const auto sent = Letters::WriteLetterSend(letter);
     EXPECT_EQ(sent.delivery, Delivery::Encrypted);
     auto plain = Bytes({0xc2, 0x00, 0x4c, 0xc5, 0x04, 0x03, 0x02, 0x01});
@@ -97,8 +98,12 @@ TEST(LettersTest, TheLetterGoesAsAnEncryptedC2)
 // The body arrives cut at 1000 (0x498ab4).
 TEST(LettersTest, TheBodyIsCutAtAThousand)
 {
-    const Letters::LetterToSend letter{
-        .window = 7, .name = "Tero", .subject = "Largo", .direction = 0, .action = 0, .body = std::string(1200, 'a')};
+    const Letters::LetterToSend letter{.window = 7,
+                                       .name = Client::Network::WireText("Tero"),
+                                       .subject = Client::Network::WireText("Largo"),
+                                       .direction = 0,
+                                       .action = 0,
+                                       .body = Client::Network::WireText(std::string(1200, 'a'))};
     const auto sent = Letters::WriteLetterSend(letter);
     ASSERT_EQ(sent.packet.Bytes().size(), 54U + 1000U);
 }
@@ -146,10 +151,10 @@ TEST(LettersTest, TheRowReadsEachFieldAtItsPlace)
     const auto row = Letters::ReadLetterRow(PacketOf(bytes));
     ASSERT_TRUE(row.HasValue());
     EXPECT_EQ(row.Value().index, 0x010a);
-    EXPECT_EQ(row.Value().name, "Benteveo");
+    EXPECT_EQ(row.Value().name.Bytes(), "Benteveo");
     EXPECT_EQ(row.Value().date, "2026-11-13");
     EXPECT_EQ(row.Value().time, "18:30:05");
-    EXPECT_EQ(row.Value().subject, "Un asunto inventado");
+    EXPECT_EQ(row.Value().subject.Bytes(), "Un asunto inventado");
     EXPECT_EQ(row.Value().type, 2);
 }
 
@@ -171,7 +176,7 @@ TEST(LettersTest, TheLetterReadsThePortraitAndTheBody)
     EXPECT_EQ(letter.Value().equipment[16], std::byte{0x50});
     EXPECT_EQ(letter.Value().direction, 0x85);
     EXPECT_EQ(letter.Value().action, 0x02);
-    EXPECT_EQ(letter.Value().body, "Chau!");
+    EXPECT_EQ(letter.Value().body.Bytes(), "Chau!");
     ASSERT_EQ(letter.Value().copy.size(), bytes.size());
     EXPECT_EQ(letter.Value().copy[0x1c + 5], std::byte{0});
 }
@@ -185,7 +190,7 @@ TEST(LettersTest, ABodyThatFillsThePacketIsRead)
     bytes = Joined(bytes, TextOf("ok", 2));
     const auto letter = Letters::ReadLetterRead(PacketOf(bytes));
     ASSERT_TRUE(letter.HasValue());
-    EXPECT_EQ(letter.Value().body, "ok");
+    EXPECT_EQ(letter.Value().body.Bytes(), "ok");
     ASSERT_EQ(letter.Value().copy.size(), 0x1eU);
     EXPECT_EQ(letter.Value().copy[0x1d], std::byte{'k'});
 }
@@ -202,7 +207,7 @@ TEST(LettersTest, TheCopyOfAThousandLetterLetterReadsAgain)
     ASSERT_EQ(first.Value().copy.size(), Letters::LetterCopySize);
     const auto again = Letters::ReadLetterCopy(first.Value().copy);
     ASSERT_TRUE(again.HasValue());
-    EXPECT_EQ(again.Value().body, std::string(1000, 'a'));
+    EXPECT_EQ(again.Value().body.Bytes(), std::string(1000, 'a'));
 }
 
 // Q-C1000: a length past the packet is not read.
@@ -226,10 +231,10 @@ TEST(LettersTest, TheDeleteResultReadsTheResultAndTheIndex)
 // 0x49d0b0 with 3 and 0x4944c0 with 10 and 2: CA and CB through the GameServer.
 TEST(FriendChatTest, TheRoomRequestAndTheInviteCarryTheName)
 {
-    const auto request = Chat::WriteRoomRequest("Hornero");
+    const auto request = Chat::WriteRoomRequest(Client::Network::WireText("Hornero"));
     EXPECT_EQ(request.delivery, Delivery::Clear);
     EXPECT_TRUE(SameBytes(SentBytes(request), Xor32Of(Joined(Bytes({0xc1, 0x0d, 0xca}), TextOf("Hornero", 10)))));
-    const auto invite = Chat::WriteInvite("Zorzal", 0x0304, 0x0000002b);
+    const auto invite = Chat::WriteInvite(Client::Network::WireText("Zorzal"), 0x0304, 0x0000002b);
     auto plain = Joined(Bytes({0xc1, 0x14, 0xcb}), TextOf("Zorzal", 10));
     plain = Joined(plain, Bytes({0x00, 0x04, 0x03, 0x2b, 0x00, 0x00, 0x00}));
     EXPECT_TRUE(SameBytes(SentBytes(invite), Xor32Of(plain)));
@@ -247,7 +252,7 @@ TEST(FriendChatTest, TheJoinCarriesTheRoomAndTheTicket)
 // 0x4944c0 with 7, 0x493a70 and 0x4a6550.
 TEST(FriendChatTest, TheMessageTheLeaveAndThePing)
 {
-    const auto message = Chat::WriteMessage("hola che");
+    const auto message = Chat::WriteMessage(Client::Network::WireText("hola che"));
     auto plain = Bytes({0xc1, 0x0d, 0x04, 0x00, 0x08});
     plain = Joined(plain, ChatTextOf(TextOf("hola che", 8)));
     EXPECT_TRUE(SameBytes(SentBytes(message), Xor32Of(plain)));
@@ -279,7 +284,7 @@ TEST(FriendChatTest, TheRoomAnswerReadsEachField)
     EXPECT_EQ(answer.Value().room, 9);
     EXPECT_EQ(answer.Value().ticket, 0x2211U);
     EXPECT_EQ(answer.Value().type, 1);
-    EXPECT_EQ(answer.Value().name, "Calandria");
+    EXPECT_EQ(answer.Value().name.Bytes(), "Calandria");
     EXPECT_EQ(answer.Value().result, 1);
     bytes.pop_back();
     bytes[1] = std::byte{0x23};
@@ -293,7 +298,7 @@ TEST(FriendChatTest, TheRoomPacketsReadByPlace)
     ASSERT_TRUE(member.HasValue());
     EXPECT_EQ(member.Value().kind, 1);
     EXPECT_EQ(member.Value().index, 2);
-    EXPECT_EQ(member.Value().name, "Tero");
+    EXPECT_EQ(member.Value().name.Bytes(), "Tero");
 
     auto list = Bytes({0xc1, 0x1e, 0x02, 0x00, 0x00, 0x00, 0x02, 0x00, 0x00});
     list = Joined(list, TextOf("Tero", 10));
@@ -301,18 +306,19 @@ TEST(FriendChatTest, TheRoomPacketsReadByPlace)
     list = Joined(list, TextOf("Calandria", 10));
     const auto members = Chat::ReadMembers(PacketOf(list));
     ASSERT_TRUE(members.HasValue());
-    EXPECT_EQ(members.Value().members, (std::vector<Chat::MemberRow>{{0, "Tero"}, {1, "Calandria"}}));
+    EXPECT_EQ(members.Value().members, (std::vector<Chat::MemberRow>{{0, Client::Network::WireText("Tero")},
+                                                                     {1, Client::Network::WireText("Calandria")}}));
 
     auto said = Bytes({0xc1, 0x0a, 0x04, 0x03, 0x05});
     said = Joined(said, ChatTextOf(TextOf("buena", 5)));
     const auto message = Chat::ReadMessage(PacketOf(said));
     ASSERT_TRUE(message.HasValue());
     EXPECT_EQ(message.Value().index, 3);
-    EXPECT_EQ(message.Value().text, "buena");
+    EXPECT_EQ(message.Value().text.Bytes(), "buena");
     const auto tooLong = Chat::ReadMessage(PacketOf(Bytes({0xc1, 0x05, 0x04, 0x03, 0x65})));
     ASSERT_TRUE(tooLong.HasValue());
     EXPECT_EQ(tooLong.Value().length, 0x65);
-    EXPECT_TRUE(tooLong.Value().text.empty());
+    EXPECT_TRUE(tooLong.Value().text.Bytes().empty());
 
     std::vector<std::byte> notice(0x69, std::byte{'x'});
     notice[0] = std::byte{0xc1};
@@ -320,7 +326,7 @@ TEST(FriendChatTest, TheRoomPacketsReadByPlace)
     notice[2] = std::byte{0x0d};
     const auto read = Chat::ReadNotice(PacketOf(notice));
     ASSERT_TRUE(read.HasValue());
-    EXPECT_EQ(read.Value().text, std::string(0x63, 'x'));
+    EXPECT_EQ(read.Value().text.Bytes(), std::string(0x63, 'x'));
     EXPECT_TRUE(Chat::CheckRoomPacket(PacketOf(notice)).HasValue());
 }
 
@@ -333,7 +339,7 @@ TEST(FriendChatTest, TheRoomPacketsThatEndBeforeTheirReadsAreNotRead)
     member = Joined(member, TextOf("Tero", 5));
     const auto shortName = Chat::ReadMember(PacketOf(member));
     ASSERT_TRUE(shortName.HasValue());
-    EXPECT_EQ(shortName.Value().name, "Tero");
+    EXPECT_EQ(shortName.Value().name.Bytes(), "Tero");
     EXPECT_EQ(shortName.Value().index, 2);
     EXPECT_EQ(ErrorOf(Chat::ReadMember(PacketOf(Bytes({0xc1, 0x08, 0x01, 0x00, 0x02, 'T', 'e', 'r'})))),
               ProtocolError::TooShort);
@@ -349,7 +355,8 @@ TEST(FriendChatTest, TheRoomPacketsThatEndBeforeTheirReadsAreNotRead)
     list[1] = static_cast<std::byte>(list.size());
     const auto lastShort = Chat::ReadMembers(PacketOf(list));
     ASSERT_TRUE(lastShort.HasValue());
-    EXPECT_EQ(lastShort.Value().members, (std::vector<Chat::MemberRow>{{0, "Tero"}, {1, "Ca"}}));
+    EXPECT_EQ(lastShort.Value().members, (std::vector<Chat::MemberRow>{{0, Client::Network::WireText("Tero")},
+                                                                       {1, Client::Network::WireText("Ca")}}));
     list.pop_back();
     list[1] = static_cast<std::byte>(list.size());
     EXPECT_EQ(ErrorOf(Chat::ReadMembers(PacketOf(list))), ProtocolError::TooShort);
@@ -361,7 +368,7 @@ TEST(FriendChatTest, TheRoomPacketsThatEndBeforeTheirReadsAreNotRead)
 
     const auto notice = Chat::ReadNotice(PacketOf(Bytes({0xc1, 0x09, 0x0d, 0x00, 0x00, 'h', 'o', 'y', 0x00})));
     ASSERT_TRUE(notice.HasValue());
-    EXPECT_EQ(notice.Value().text, "hoy");
+    EXPECT_EQ(notice.Value().text.Bytes(), "hoy");
     EXPECT_EQ(ErrorOf(Chat::ReadNotice(PacketOf(Bytes({0xc1, 0x08, 0x0d, 0x00, 0x00, 'h', 'o', 'y'})))),
               ProtocolError::TooShort);
     EXPECT_EQ(ErrorOf(Chat::ReadNotice(PacketOf(Bytes({0xc1, 0x05, 0x0d, 0x00, 0x00})))), ProtocolError::TooShort);
@@ -371,7 +378,7 @@ TEST(FriendChatTest, TheRoomPacketsThatEndBeforeTheirReadsAreNotRead)
     exact[2] = std::byte{0x0d};
     const auto upToTheCut = Chat::ReadNotice(PacketOf(exact));
     ASSERT_TRUE(upToTheCut.HasValue());
-    EXPECT_EQ(upToTheCut.Value().text, std::string(0x63, 'y'));
+    EXPECT_EQ(upToTheCut.Value().text.Bytes(), std::string(0x63, 'y'));
 
     // Nobody reads another opcode.
     EXPECT_TRUE(Chat::CheckRoomPacket(PacketOf(Bytes({0xc1, 0x03, 0x07}))).HasValue());

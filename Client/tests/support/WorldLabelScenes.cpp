@@ -133,7 +133,8 @@ void QueueAGate(HudWorld& world, std::string_view name, int referenceX, int refe
         actor->name[at] = static_cast<std::byte>(name[at]);
     actor->level = GateLevel;
     actor->position = PointAt(world, referenceX, referenceY);
-    const auto queued = Monsters::QueueTheGateName(*actor, &*world.data.text, world.world.WorldTexts());
+    const auto queued =
+        Monsters::QueueTheGateName(*actor, &*world.data.text, world.world.Encodings().server, world.world.WorldTexts());
     EXPECT_TRUE(queued.HasValue()) << (queued.HasValue() ? "" : queued.Error());
 }
 

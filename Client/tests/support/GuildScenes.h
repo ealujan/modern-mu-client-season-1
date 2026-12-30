@@ -32,6 +32,7 @@
 #include "Ui/PanelRegistry.h"
 #include "Ui/UiCanvas.h"
 #include "Ui/Widget.h"
+#include "support/RecordedBytes.h"
 #include "support/FakeGlyphRasterizer.h"
 #include "support/FakeTextureStore.h"
 #include "support/Fnv1a.h"
@@ -159,7 +160,7 @@ inline void JoinTheGuild(SceneT& scene, std::uint8_t status, std::string_view al
 template <class SceneT> inline void TheNoticeOfFiveRows(SceneT& scene)
 {
     constexpr std::array<std::string_view, 5> Rows{"Aviso del gremio", "Reunion en Devias", "Traer pociones",
-                                                   "Gran evento m\xE9s", "Gracias a todos"};
+                                                   "Gran evento més", "Gracias a todos"};
     auto& window = scene.Guild().window;
     for (const std::string_view row : Rows)
         window.notice.push_back(Guild::GuildNoticeRow{.toggled = 0, .text = std::string(row)});
@@ -734,7 +735,7 @@ inline std::string ControlsOf(GuildScene& scene)
                            std::bit_cast<std::uint32_t>(item.thumbY), std::bit_cast<std::uint32_t>(item.thumbHeight));
     };
     const auto button = [&](const Ui::OldButton& item)
-    { return std::format("{} p{} '{}'", base(item.base), item.pressed, item.label.value_or("-")); };
+    { return std::format("{} p{} '{}'", base(item.base), item.pressed, RecordedBytes(item.label.value_or("-"))); };
     std::string text = std::format("members[{}] notice[{}] union[{}]", list(guild.window.memberList),
                                    list(guild.window.noticeList), list(guild.window.unionList));
     for (const Ui::OldButton& item : guild.window.memberButtons)

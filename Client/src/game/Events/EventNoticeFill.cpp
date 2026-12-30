@@ -1,7 +1,8 @@
 #include "Events/EventNoticeFill.h"
 
 #include "Core/Expected.h"
-#include "Core/Windows1252.h"
+#include "Core/Letters.h"
+#include "Core/TextCodec.h"
 #include "Crt/OriginalFormat.h"
 #include "Crt/SprintfFormat.h"
 #include "Events/EventDrawing.h"
@@ -10,6 +11,7 @@
 #include "Events/EventsState.h"
 #include "Events/In/EventPackets.h"
 #include "Kernel/GuildBattle.h"
+#include "Kernel/ShownName.h"
 #include "Kernel/WorldState.h"
 #include "Maps/MapId.h"
 #include "Math/Ftol.h"
@@ -119,10 +121,10 @@ constexpr Render::PackedColor OutcomeSecondColor{0xff0a0affu};
 constexpr Ui::Rect OutcomeOkBox{285, 280, 70, 20};
 
 // A centred or loose text of the pass: it keeps the measure as drawing it would, and gives it in UTF-8.
-std::string Measured(Ui::GameHudContext& context, std::string_view bytes)
+std::string Measured(Ui::GameHudContext& context, std::string_view text)
 {
-    KeepTheMeasure(context, bytes, 0);
-    return Core::DecodeWindows1252(bytes);
+    KeepTheMeasure(context, text, 0);
+    return std::string(text);
 }
 
 // 0x40baf2..0x40bbd8: 0x620980 and 0x620a00(0), the text in 0xffff8080 on 0x80000000 and 0x554180(10, 0x174).
@@ -131,7 +133,7 @@ void ShowTheCountdown(Ui::GameHudContext& context, const EventsState& events, st
     context.paint.blend = Render::BlendMode::Alpha;
     context.hud.textColors =
         Render::Text::TextColors{.text = CountdownTextColor, .background = Ui::KitColors::HalfBlack};
-    const CountdownView view{.text = Core::DecodeWindows1252(text)};
+    const CountdownView view{.text = std::string(text)};
     if (events.noticePorts != nullptr && events.noticePorts->show)
         events.noticePorts->show(NoticeLayer::Countdown, {.countdown = &view});
 }
@@ -142,7 +144,8 @@ Result FillTheTimeLeft(Ui::GameHudContext& context, std::int32_t seconds, Castle
     constexpr auto Wsprintf = Crt::FormatFunction::Wsprintf;
     const std::int32_t minutes = seconds / SecondsPerMinute;
     const std::array<Crt::FormatArgument, 1> minuteArguments{minutes};
-    auto text = FormattedInBuffer(Wsprintf, MinutesFormat, minuteArguments, CastleTextBuffer, "0x40bc27");
+    auto text =
+        FormattedInBuffer(context.texts, Wsprintf, MinutesFormat, minuteArguments, CastleTextBuffer, "0x40bc27");
     if (!text.HasValue())
         return Core::Unexpected(std::move(text).Error());
     std::string line = std::move(text).Value();
@@ -151,7 +154,8 @@ Result FillTheTimeLeft(Ui::GameHudContext& context, std::int32_t seconds, Castle
     if (rest >= 0)
     {
         const std::array<Crt::FormatArgument, 1> restArguments{rest};
-        auto part = FormattedInBuffer(Wsprintf, SecondsFormat, restArguments, TimePartBuffer, "0x40bc43");
+        auto part =
+            FormattedInBuffer(context.texts, Wsprintf, SecondsFormat, restArguments, TimePartBuffer, "0x40bc43");
         if (!part.HasValue())
             return Core::Unexpected(std::move(part).Error());
         line += part.Value();
@@ -170,13 +174,15 @@ Result FillTheTimeLeft(Ui::GameHudContext& context, std::int32_t seconds, Castle
             return Core::Unexpected(
                 std::format("0x40bc96: el reloj del mundo {} fuera del perfil de ftol", context.worldClock));
         const std::array<Crt::FormatArgument, 1> clockArguments{*clock % SecondsPerMinute};
-        auto part = FormattedInBuffer(Wsprintf, HundredthsFormat, clockArguments, TimePartBuffer, "0x40bcad");
+        auto part =
+            FormattedInBuffer(context.texts, Wsprintf, HundredthsFormat, clockArguments, TimePartBuffer, "0x40bcad");
         if (!part.HasValue())
             return Core::Unexpected(std::move(part).Error());
         line += part.Value();
     }
-    if (line.size() >= CastleTextBuffer)
-        return Core::Unexpected(std::format("0x40bcde: el tiempo ocupa {} bytes con su '\\0'", line.size() + 1));
+    if (Ui::PassesTheBuffer(context.texts, Core::LettersIn(line), CastleTextBuffer))
+        return Core::Unexpected(
+            std::format("0x40bcde: el tiempo ocupa {} bytes con su '\\0'", Core::LettersIn(line) + 1));
     context.hud.dcFont = FontKind::BigBold;
     view.time = Measured(context, line);
     return {};
@@ -333,8 +339,9 @@ void FillTheSides(Ui::GameHudContext& context, const Kernel::GuildWarOutcomeStat
     const std::string second(NameOf(secondBytes));
     view.nameLefts = {230 - static_cast<std::int32_t>(first.size()) * 5,
                       400 - static_cast<std::int32_t>(second.size()) * 5};
-    view.names[0] = Measured(context, first);
-    view.names[1] = Measured(context, second);
+    const Core::TextEncoding server = context.world.Encodings().server;
+    view.names[0] = Measured(context, Kernel::ShownName(first, server));
+    view.names[1] = Measured(context, Kernel::ShownName(second, server));
     view.scores[0] = Measured(context, std::format("({})", outcome.firstScore));
     view.scores[1] = Measured(context, std::format("({})", outcome.secondScore));
 }

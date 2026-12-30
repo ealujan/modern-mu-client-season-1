@@ -1,7 +1,8 @@
 #include "Chat/ChatLogDraw.h"
 
 #include "Chat/ChatViews.h"
-#include "Core/Windows1252.h"
+#include "Core/TextCodec.h"
+#include "Kernel/ShownName.h"
 #include "Kernel/StepTime.h"
 #include "Kernel/WindowLayouts.h"
 #include "Protocol/Events/Events.h"
@@ -26,6 +27,15 @@ namespace Client::Chat
 {
 namespace
 {
+// The name is the server's bytes. One of ChatNameBytes has no zero and runs into the text, which is UTF-8 already.
+std::string ShownEntryName(const Ui::ChatEntry& entry, Core::TextEncoding server)
+{
+    std::string name = Kernel::ShownName(entry.name, server);
+    if (entry.name.size() >= Ui::ChatNameBytes)
+        name += entry.text;
+    return name;
+}
+
 constexpr std::int32_t TopLeftRect = 1;
 constexpr std::int32_t RowHeight = 0xd;
 // 0x45cbb0: the line above the bottom edge, or 0x65 below it in Crywolf, and in Crywolf the list at x = 0xba goes up
@@ -119,8 +129,7 @@ void FillTheFilterTitle(ChatLogView& out, const Ui::ChatLogState& log, Ui::ChatM
     if (joined.empty())
         return;
     // sprintf("%s: %s", Text.bmd 754, the words).
-    out.filterTitle =
-        Core::DecodeWindows1252(std::string(Ui::TextAt(view.texts, Ui::FilterTitleText).value_or("")) + ": " + joined);
+    out.filterTitle = std::string(Ui::TextAt(view.texts, Ui::FilterTitleText).value_or("")) + ": " + joined;
     context.textColors =
         Render::Text::TextColors{.text = Render::PackedColor{0xffc8dce6u},
                                  .background = Render::PackedColor{modes.placement != 1 ? 0x96000000u : 0u}};
@@ -243,9 +252,9 @@ std::int32_t FillTheRow(ChatLogView& out, const Ui::ChatLogState& log, Ui::ChatL
         drawn.blinking = log.selection == log.scroll + 1 + row && frame.blink % 6 < 3;
         ColorTheName(context.textColors, entry.type, modes, drawn.blinking);
         drawn.nameKind = KindOfType(entry.type, true);
-        const std::string name = Ui::NameOf(entry) + ": ";
-        drawn.name = Core::DecodeWindows1252(name);
-        drawn.nameWidth = Render::Text::DesignX(context.measure.Measure(context.dcFont, name).width, context.screen);
+        drawn.name = ShownEntryName(entry, context.server) + ": ";
+        drawn.nameWidth =
+            Render::Text::DesignX(context.measure.Measure(context.dcFont, drawn.name).width, context.screen);
     }
     if (const std::optional<Render::Text::TextColors> painted = ChatTypeColors(entry.type, false))
         context.textColors = *painted;
@@ -256,7 +265,7 @@ std::int32_t FillTheRow(ChatLogView& out, const Ui::ChatLogState& log, Ui::ChatL
         drawn.inheritedText = Render::BitsOf(context.textColors.text);
         drawn.inheritedBackground = Render::BitsOf(context.textColors.background);
     }
-    drawn.text = Core::DecodeWindows1252(entry.text);
+    drawn.text = entry.text;
     out.rows.push_back(std::move(drawn));
     return 1;
 }
@@ -298,7 +307,7 @@ void FillTheButtons(ChatLogView& out, const Ui::ChatLogState& log, Ui::ChatLogFr
     {
         const auto index = static_cast<std::size_t>(hover - 1);
         out.help = index;
-        out.helpText = Core::DecodeWindows1252(Ui::TextAt(view.texts, Ui::ChatButtonHelpTexts[index]).value_or(""));
+        out.helpText = Ui::TextAt(view.texts, Ui::ChatButtonHelpTexts[index]).value_or("");
         // 0x554340 leaves the text white on a transparent background.
         context.textColors = Render::Text::TextColors{.text = Render::PackedColor{0xffffffffu}};
     }

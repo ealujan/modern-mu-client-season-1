@@ -303,7 +303,7 @@ TEST_F(InventoryPortsTest, TextsComeComposedInUtf8)
 {
     // The game's texts are Windows-1252 bytes: 0xE1 is an a with an acute accent, which the view holds as UTF-8.
     const Client::Tables::TextTable table = Client::Tests::MakeTextTable(
-        {{223, "Invent\xE1rio"}, {Client::Tables::Texts::ZenText, "Man\xE1"}, {989, "Conjunto\xE9"}});
+        {{223, "Inventário"}, {Client::Tables::Texts::ZenText, "Maná"}, {989, "Conjuntoé"}});
     Seen seen;
     InventoryScene scene(m_data);
     scene.texts = &table;

@@ -13,21 +13,21 @@
     <div id="aviso-texto" data-class-sin-boton="kind == 'sin-boton'">
         <p data-if="line0 != ''">{{line0}}</p>
         <p data-if="lineCount == 2 && line1 != ''">{{line1}}</p>
-        <p data-if="line0 == '' && kind == 'aceptar-cancelar'">¿Borrar este personaje?</p>
-        <p data-if="line0 == '' && kind == 'codigo'">Código personal para borrar el personaje</p>
-        <p data-if="line0 == '' && textNumber == 1711">Este personaje tiene un nivel muy alto para borrarlo en este servidor.</p>
-        <p data-if="line0 == '' && textNumber == 1714">El personaje se borró.</p>
-        <p data-if="line0 == '' && textNumber == 1715">Ese nombre no se puede usar.</p>
-        <p data-if="line0 == '' && textNumber == 1716">No se pudo crear el personaje. Probá con otro nombre.</p>
+        <p data-if="line0 == '' && kind == 'aceptar-cancelar'">{{tr('Delete this character?')}}</p>
+        <p data-if="line0 == '' && kind == 'codigo'">{{tr('Personal code to delete the character')}}</p>
+        <p data-if="line0 == '' && textNumber == 1711">{{tr('The level of this character is too high to delete it on this server.')}}</p>
+        <p data-if="line0 == '' && textNumber == 1714">{{tr('The character was deleted.')}}</p>
+        <p data-if="line0 == '' && textNumber == 1715">{{tr('That name cannot be used.')}}</p>
+        <p data-if="line0 == '' && textNumber == 1716">{{tr('The character could not be created. Try another name.')}}</p>
     </div>
     <div id="aviso-codigo" class="campo" data-if="kind == 'codigo'" mu-zone="code"></div>
     <div id="aviso-letras" data-if="kind == 'codigo' && code != ''">{{code}}</div>
     <div class="boton aviso-boton" mu-zone="ok" data-attr-state="okState" data-if="kind != 'sin-boton'" data-class-angosto="kind == 'codigo'" data-style-left="(kind == 'aceptar' ? 126 : (kind == 'aceptar-cancelar' ? 70 : 148)) + 'dp'">
-        <div class="nombre"><p>{{okLabel == '' ? 'Aceptar' : okLabel}}</p></div>
+        <div class="nombre"><p>{{okLabel == '' ? tr('OK') : okLabel}}</p></div>
     </div>
     <div class="boton aviso-boton" mu-zone="cancel" data-attr-state="cancelState" data-if="kind == 'aceptar-cancelar' || kind == 'codigo'"
          data-class-angosto="kind == 'codigo'" data-style-left="(kind == 'aceptar-cancelar' ? 182 : 246) + 'dp'">
-        <div class="nombre"><p>{{cancelLabel == '' ? 'Cancelar' : cancelLabel}}</p></div>
+        <div class="nombre"><p>{{cancelLabel == '' ? tr('Cancel') : cancelLabel}}</p></div>
     </div>
 </div>
 </body>

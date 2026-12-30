@@ -1,6 +1,8 @@
 #include "Ui/FriendWindows.h"
 
 #include "Core/Expected.h"
+#include "Core/Letters.h"
+#include "Kernel/ShownName.h"
 #include "Render/PackedColor.h"
 #include "Render/Text/IGlyphRasterizer.h"
 #include "Render/Text/TextLayout.h"
@@ -380,7 +382,7 @@ void StepTheList(Ui::OldWindowManager& manager, Ui::OldWindow& tab, std::int32_t
 // text (the 0x100 malloc buffer) and the 4 to the manager to close it.
 void ConfirmTheName(Ui::OldWindowManager& manager, Ui::OldWindow& box)
 {
-    std::string name(box.add.edit.text.Value());
+    std::string name = box.add.edit.text.Encoded();
     box.add.edit.text.Clear();
     if (name.empty())
         return;
@@ -440,8 +442,8 @@ Core::Expected<void, std::string> RunTheFriendTabCommand(Ui::OldWindowManager& m
         const FriendEntry* selected = SelectedFriend(tab);
         if (selected == nullptr)
             return {};
-        const std::string question =
-            selected->name + (view.texts != nullptr ? view.texts->At(ReallyDeleteText) : std::string());
+        const std::string question = Kernel::ShownName(selected->name, manager.fieldEncoding) +
+                                     (view.texts != nullptr ? view.texts->At(ReallyDeleteText) : std::string());
         auto created = Ui::Steps::CreateFromAStep(
             manager,
             Ui::OldWindowRequest{
@@ -995,6 +997,7 @@ OldWindow MakeTheAddFriendBox(OldWindowManager& manager, const OldWindowRequest&
     edit.base.height = Ui::EditHeight;
     edit.base.parent = base.id;
     edit.filter = Ui::AddNameFilter;
+    edit.text.SetEncoding(manager.fieldEncoding);
     // 0x4a3645 and 0x4a365e: the normal font (+0x34 with 0x5763554) and the background at 0 (+0x44(0, 0, 0, 0)):
     // transparent.
     edit.backgroundColor = Render::PackedColor{};
@@ -1018,18 +1021,18 @@ OldWindow MakeTheAddFriendBox(OldWindowManager& manager, const OldWindowRequest&
     return box;
 }
 
-void AddTheWindowRow(OldWindowManager& manager, std::int32_t id, std::string_view title)
+namespace
+{
+// 0x4624b0, the list's vtable + 0x94: at the front.
+void PutTheWindowRow(OldWindowManager& manager, WindowRow row)
 {
     OldWindow* friends = Ui::FriendsWindowOf(manager);
     if (friends == nullptr)
         return;
-    // 0x4624b0, the list's vtable + 0x94: at the front, with the title at 0x40.
     OldWindow& tab = friends->tabs[Ui::WindowsTabNumber];
     OldList& list = tab.tab.list;
     std::deque<WindowRow>& rows = tab.tab.windows;
-    const std::size_t end = title.find('\0');
-    rows.push_front(WindowRow{
-        .selected = 0, .id = id, .title = std::string(title.substr(0, std::min(end, std::size_t{0x40}))), .aux = 0});
+    rows.push_front(std::move(row));
     SelectInTheList(list, rows.size(), 0);
     if (list.scroll != 0)
         ++list.scroll;
@@ -1039,6 +1042,29 @@ void AddTheWindowRow(OldWindowManager& manager, std::int32_t id, std::string_vie
     // With one or more, the first chosen and the scroll at 0: the top one does not stay (Q-C887).
     SelectInTheList(list, rows.size(), 1);
     list.scroll = 0;
+}
+} // namespace
+
+void AddTheWindowRow(OldWindowManager& manager, std::int32_t id, std::string_view title)
+{
+    // The title is UTF-8: cut at a letter.
+    const std::string_view whole = title.substr(0, title.find('\0'));
+    PutTheWindowRow(manager, WindowRow{.selected = 0,
+                                       .id = id,
+                                       .title = std::string(Core::FirstLetters(whole, WindowTitleLetters)),
+                                       .chat = std::nullopt,
+                                       .aux = 0});
+}
+
+void AddTheWindowRow(OldWindowManager& manager, const OldWindow& window)
+{
+    if (window.kind != OldWindowKind::ChatWindow)
+    {
+        AddTheWindowRow(manager, window.base.id, window.frame.title.value_or(std::string()));
+        return;
+    }
+    PutTheWindowRow(manager,
+                    WindowRow{.selected = 0, .id = window.base.id, .title = {}, .chat = window.chat.title, .aux = 0});
 }
 
 void ForgetTheWindowRow(OldWindowManager& manager, std::int32_t id)
@@ -1069,7 +1095,7 @@ void FillTheWindowsTab(OldWindowManager& manager)
     {
         if (id == manager.friends || window.base.state == MinimizedWindow)
             continue;
-        AddTheWindowRow(manager, id, window.frame.title.value_or(std::string()));
+        AddTheWindowRow(manager, window);
     }
 }
 

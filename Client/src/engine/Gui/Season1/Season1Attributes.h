@@ -8,7 +8,6 @@
 #include "Render/SpriteVertex.h"
 #include "Render/Text/FontSet.h"
 
-#include <RmlUi/Config/Config.h>
 #include <RmlUi/Core/Element.h>
 #include <RmlUi/Core/ID.h>
 #include <RmlUi/Core/RenderManager.h>
@@ -16,7 +15,6 @@
 #include <RmlUi/Core/Types.h>
 
 #include <optional>
-#include <string>
 #include <string_view>
 #include <vector>
 
@@ -49,11 +47,6 @@ namespace Client::Gui
 
 // The one number after `name` and a space ("rotated 30" after "rotated"); none if `text` is not that.
 [[nodiscard]] std::optional<float> NumberAfter(std::string_view text, std::string_view name);
-
-// A text attribute's UTF-8, as RmlUi reads documents, in the game's Windows-1252, encoded as XP does
-// (Core::EncodeWindows1252Xp): a letter the code page does not have is a '?' and a warning. None, with a warning, for a
-// text that is not UTF-8.
-[[nodiscard]] std::optional<std::string> Windows1252Of(const Rml::Element& element, const Rml::String& utf8);
 
 // The element's `src` as the art `blend` draws (GuiTextures): premultiplied for Premultiplied, straight for the
 // others. An empty texture without `src`; none at all, with a warning, for a `src` with the straight: prefix, which

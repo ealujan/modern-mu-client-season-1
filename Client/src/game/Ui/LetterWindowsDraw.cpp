@@ -1,7 +1,9 @@
 #include "Ui/LetterWindowsDraw.h"
 
 #include "Core/Expected.h"
+#include "Kernel/ShownName.h"
 #include "Math/X87.h"
+#include "Network/WireText.h"
 #include "Render/PackedColor.h"
 #include "Render/Text/IGlyphRasterizer.h"
 #include "Render/Text/TextStyle.h"
@@ -116,8 +118,7 @@ constexpr double TextAlphaScale = 255.0;
 constexpr std::uint32_t ChatRowColor = 0xc8dce6u;
 constexpr std::uint32_t AlphaShift = 24;
 constexpr std::uint32_t ByteMask = 0xffu;
-// 0x4a5943..0x4a5a68: strncpy of 0x100 of the title, strtok with "," (0x6c7b88) and the rest in w − 8, one line.
-constexpr std::size_t ChatTitleCopy = 0x100;
+// 0x4a5943..0x4a5a68: strtok with "," (0x6c7b88) and the name in w − 8, one line.
 constexpr char TitleDelimiter = ',';
 constexpr std::int32_t ChatTextCut = 8;
 // 0x4a5ac2..0x4a5b5a: with more than two members, win_mark.tga of 4 × 6 (0, 0, 0.5, 0.75) at x + w − 7 (0x6b8878) and
@@ -181,7 +182,7 @@ ChatLineView FillTheChatLine(const Ui::OldWindowDrawContext& context, const Ui::
     if (!line.name.empty())
     {
         ChatNameColors(line.kind, context.textColors);
-        const std::string name = line.name + std::string(NameEnd);
+        const std::string name = Network::WireText(line.name).Shown(context.server) + std::string(NameEnd);
         shown.name = TextOfTheDc(context, list.base.x + ChatNameX, y, name);
         nameWidth =
             Truncate(static_cast<double>(context.measure.Measure(context.dcFont, name).width) / RatioX(context.screen));
@@ -236,26 +237,19 @@ bool IsMinimized(Ui::OldWindowManager& manager, std::int32_t id)
     return window != nullptr && window->base.state == Ui::MinimizedWindow;
 }
 
-// 0x4a5943..0x4a5a68: the text of a chat's row, from its window's title (+0x98, strncpy of 0x100): strtok(","), the
-// first piece without the leading commas; if it is longer than the 994, what follows the 994 (and the 995 if it starts
-// with it) cut by 0x459c70 at w − 8 and one line (of 0x40 bytes: MuRet's titles do not reach it); otherwise, the 995.
-// Without a piece (a title of commas, which the original does not see: strlen of NULL) or past the piece's end, MuRet
-// reads nothing (*inferred*).
+// 0x4a5943..0x4a5a68: the text of a chat's row, the first name of its window's title (which the original finds with
+// strtok(",") after the 994, and the 995 of a closed one) cut by 0x459c70 at w − 8 and one line. Without names, the
+// 995, or nothing in a closed chat.
 Core::Expected<std::string, std::string> TextOfTheChatRow(const Ui::OldWindow* chat, const Ui::OldWindow& window,
                                                           const Ui::OldWindowDrawContext& context,
                                                           const Ui::OldWindowDrawView& view)
 {
-    std::string title = chat != nullptr ? chat->frame.title.value_or(std::string()) : std::string();
-    title = title.substr(0, std::min(title.find('\0'), ChatTitleCopy));
-    const std::size_t from = std::min(title.find_first_not_of(TitleDelimiter), title.size());
-    const std::string_view token = std::string_view(title).substr(from, title.find(TitleDelimiter, from) - from);
-    const std::string chatting = TextAt(view, ChatTitleText);
-    const std::string closed = TextAt(view, ChatClosedText);
-    if (token.size() <= chatting.size())
-        return closed;
-    const std::size_t skip = token.starts_with(closed) ? closed.size() + chatting.size() : chatting.size();
-    auto wrapped = Ui::WrapByWidth(token.substr(std::min(skip, token.size())), context.measure, context.dcFont,
-                                   context.screen, window.base.width - ChatTextCut, 1, 0);
+    const ChatTitle title = chat != nullptr ? chat->chat.title : ChatTitle{};
+    const std::string name = Kernel::ShownName(title.names.substr(0, title.names.find(TitleDelimiter)), context.server);
+    if (name.empty())
+        return title.closed ? std::string() : TextAt(view, ChatClosedText);
+    auto wrapped =
+        Ui::WrapByWidth(name, context.measure, context.dcFont, context.screen, window.base.width - ChatTextCut, 1, 0);
     if (!wrapped.HasValue())
         return Core::Unexpected(std::move(wrapped).Error());
     return wrapped.Value().lines.empty() ? std::string() : wrapped.Value().lines.front();
@@ -447,7 +441,9 @@ Core::Expected<LetterReadView, std::string> FillTheReadWindow(Ui::OldWindowManag
     // sprintf(1014, +0x780, +0x88b, +0x89b) with whatever colors there are: those of the body's last line.
     const LetterEntry& entry = letter.entry;
     shown.header = TextOfTheDc(context, Ui::Steps::ClientX(read, ReadHeaderX), Ui::Steps::ClientY(read, ReadHeaderY),
-                               Crt::Sprintf(TextAt(view, ReadHeaderText), entry.name, entry.date, entry.time));
+                               Crt::Sprintf(TextAt(view, ReadHeaderText),
+                                            std::string_view(Network::WireText(entry.name).Shown(context.server)),
+                                            entry.date, entry.time));
     for (const Ui::OldButton& button : letter.buttons)
         shown.buttons.push_back(FillTheButton(button, context, view));
     shown.portrait = BoxOfThePortrait(shown.portraitSide, letter.portrait);

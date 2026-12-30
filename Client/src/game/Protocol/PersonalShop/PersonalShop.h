@@ -2,6 +2,7 @@
 
 #include "Core/Expected.h"
 #include "GameApi.h"
+#include "Network/WireText.h"
 #include "Network/Packet.h"
 #include "Network/ProtocolError.h"
 #include "Protocol/FrontEnd/CharacterName.h"
@@ -11,7 +12,6 @@
 #include <array>
 #include <cstddef>
 #include <cstdint>
-#include <string>
 #include <vector>
 
 // The personal shops (04, "Las tiendas personales"): the 3F that arrives. The GameServer 0.97 does not have it: the
@@ -31,7 +31,7 @@ inline constexpr std::size_t TitleSize = 36;
 struct ShopTitleEntry
 {
     std::uint16_t key = 0;
-    std::string title;
+    Network::WireText title;
 };
 
 // The 3F 00 (0x4dae80): the count at pkt[5] and the entries from pkt[6]. With the subcode at pkt[4], it is a C2.
@@ -73,7 +73,7 @@ struct ShopNotice
 struct ShopTitle
 {
     std::uint16_t key = 0;
-    std::string title;
+    Network::WireText title;
     FrontEnd::NameBytes name{};
 };
 
@@ -156,14 +156,14 @@ ReadShopPurchase(const Network::Packet& packet);
 
 // The 3F 02 (0x5ea407.. and 0x62378b..): C1 28 3F 02 and the title's 36 bytes (0x78aba64, MOVSD × 9: whatever is past
 // the terminator goes too), with the XOR32 and as a C3.
-[[nodiscard]] Outgoing WriteOpenShop(const std::array<std::byte, TitleSize>& title);
+[[nodiscard]] GAME_API Outgoing WriteOpenShop(const std::array<std::byte, TitleSize>& title);
 
 // The 3F 03 (0x5eaab1.., 0x5cc2f7.., 0x5d50b3.. and 0x5da5d2..): C1 04 3F 03, with the XOR32 and as a C3.
 [[nodiscard]] Outgoing WriteCloseShop();
 
 // The 3F 06 (0x5d9c9e..): C1 11 3F 06, the owner's key (0x78a6514) big-endian, their name (0x78a64f9, 10 bytes) and
 // the place ([0x78a6758], the low byte), with the XOR32 and as a C3.
-[[nodiscard]] Outgoing WriteBuyItem(std::uint16_t key, const FrontEnd::NameBytes& name, std::uint8_t slot);
+[[nodiscard]] GAME_API Outgoing WriteBuyItem(std::uint16_t key, const FrontEnd::NameBytes& name, std::uint8_t slot);
 
 // 0x5eb020's 3F 07, on closing another's shop with their key (0x78a6514) other than 0: C1 10 3F 07, the key
 // big-endian and the name (0x78a64f9, 10 bytes), with the XOR32 and as a C3.

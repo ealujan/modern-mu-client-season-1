@@ -12,7 +12,7 @@
          data-style-width="(((groups.size > 10 ? 350 : 200) + (servers.size == 0 ? 0 : (servers.size > 10 ? 430 : 260))) + 32) + 'dp'" data-style-height="(((groups.size > 10 ? 10 : groups.size) > (servers.size > 10 ? 10 : servers.size) ? (groups.size > 10 ? 10 : groups.size) : (servers.size > 10 ? 10 : servers.size)) * 36 + (groups.size > 20 ? 36 : 0) + 58) + 'dp'">
         <div class="panel"></div>
         <div class="borde"></div>
-        <div class="titulo">Servidores</div>
+        <div class="titulo">{{tr('Servers')}}</div>
         <img class="titulo-raya" src="raya.png" data-style-width="((groups.size > 10 ? 350 : 200) + (servers.size == 0 ? 0 : (servers.size > 10 ? 430 : 260))) + 'dp'"/>
     </div>
     <div class="columna" data-class-en-dos="groups.size > 10" data-style-left="(375 - ((groups.size > 10 ? 350 : 200) + (servers.size == 0 ? 0 : (servers.size > 10 ? 430 : 260))) / 2) + 'dp'">

@@ -50,8 +50,8 @@ protected:
         edit.base.y = FieldY;
         edit.base.width = FieldWidth;
         edit.base.height = FieldHeight;
-        edit.text = TextField(40, masked, TextField::Charset::Windows1252Xp);
-        edit.text.SetText(bytes);
+        edit.text = TextField(40, masked, TextField::Charset::Server);
+        edit.text.SetEncoded(bytes);
         return edit;
     }
 
@@ -62,7 +62,7 @@ protected:
         edit.base.width = 0xee;
         edit.base.height = BodyHeight;
         edit.text = TextField(1000, false, TextField::Charset::Latin1);
-        edit.text.SetText(bytes);
+        edit.text.SetEncoded(bytes);
         MakeTheEditMultiline(edit, m_text, Render::Text::FontKind::Normal, Screen640);
         return edit;
     }
@@ -100,6 +100,18 @@ TEST_F(EditViewTest, TheViewCountsTheDrawsAsTheDrawDid)
     }
 
     EXPECT_EQ(edit.draws, BlinkPeriod);
+}
+
+// Its last two letters' bytes, C9 BB, are also one UTF-8 letter: the text and the caret count the same five.
+TEST_F(EditViewTest, TheCaretCountsTheLettersThatTheTextShows)
+{
+    OldEdit edit = Field({});
+    edit.text.Type("CAFÉ»");
+
+    const EditView view = View(edit, true);
+
+    EXPECT_EQ(view.text, "CAFÉ»");
+    EXPECT_EQ(view.caretColumn, 5);
 }
 
 // A document that places the text by its caret needs the place in the off half and without the focus.

@@ -101,25 +101,25 @@ TEST(PacketFieldsTest, APacketThatEndsBeforeTheSubcodeIsTooShort)
 // A text runs up to its first \0, and what follows is not read.
 TEST(PacketFieldsTest, ATextEndsAtItsFirstNul)
 {
-    EXPECT_EQ(TextField(Bytes({0x31, 0x30, 0x00, 0x39, 0x39})), "10");
-    EXPECT_EQ(TextField(Bytes({0x00, 0x31})), "");
+    EXPECT_EQ(TextField(Bytes({0x31, 0x30, 0x00, 0x39, 0x39})).Bytes(), "10");
+    EXPECT_EQ(TextField(Bytes({0x00, 0x31})).Bytes(), "");
 }
 
 // Q-C07: a full field has no \0, and the text is all its bytes, without running on into the neighbors.
 TEST(PacketFieldsTest, AFullTextHasNoNul)
 {
-    EXPECT_EQ(TextField(Bytes({0x31, 0x30, 0x32, 0x30, 0x39})), "10209");
-    EXPECT_EQ(TextField({}), "");
+    EXPECT_EQ(TextField(Bytes({0x31, 0x30, 0x32, 0x30, 0x39})).Bytes(), "10209");
+    EXPECT_EQ(TextField({}).Bytes(), "");
 }
 
 // Bytes from 0x80 up pass as they are, 0xFF too: the text is not interpreted, and only \0 ends it.
 TEST(PacketFieldsTest, ATextKeepsItsHighBytes)
 {
-    const std::string text = TextField(Bytes({0xE1, 0x7F, 0x80}));
+    const std::string text = TextField(Bytes({0xE1, 0x7F, 0x80})).Bytes();
 
     ASSERT_EQ(text.size(), 3u);
     EXPECT_EQ(static_cast<unsigned char>(text[0]), 0xE1);
     EXPECT_EQ(static_cast<unsigned char>(text[2]), 0x80);
-    EXPECT_EQ(TextField(Bytes({0xFF, 0x31, 0xFF})).size(), 3u);
+    EXPECT_EQ(TextField(Bytes({0xFF, 0x31, 0xFF})).Bytes().size(), 3u);
 }
 } // namespace

@@ -456,6 +456,17 @@ TEST_F(GlFrameTargetTest, DrawsTheTextFromTheTable)
     EXPECT_TRUE(m_sink.lines.empty());
 }
 
+TEST_F(GlFrameTargetTest, TheStepsMeasureAsTheFrame)
+{
+    constexpr const char* Text = "ññ";
+    const int width = 2 * (FramebufferSide / 8);
+    const SceneCanvas& canvas = m_target->BeginFrame(std::chrono::milliseconds{40});
+
+    EXPECT_EQ(canvas.text.Measure(FontKind::Normal, Text).width, width);
+    EXPECT_EQ(m_target->TextMeasure().Measure(FontKind::Normal, Text).width, width);
+    m_target->Present();
+}
+
 TEST_F(GlFrameTargetTest, TheFontsFollowTheScreenWidth)
 {
     const SceneCanvas& first = m_target->BeginFrame(std::chrono::milliseconds{40});

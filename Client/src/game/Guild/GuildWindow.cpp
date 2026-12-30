@@ -2,7 +2,10 @@
 
 #include "Actors/ActorName.h"
 #include "Core/Expected.h"
+#include "Core/LetterBuffer.h"
+#include "Core/Letters.h"
 #include "Core/PixelSize.h"
+#include "Kernel/ShownName.h"
 #include "Protocol/FrontEnd/CharacterName.h"
 #include "Tables/TextTable.h"
 #include "Math/X87.h"
@@ -20,7 +23,6 @@
 #include "Guild/GuildView.h"
 #include "Guild/GuildViewFill.h"
 #include "Guild/GuildWindowTabs.h"
-#include "Core/Windows1252.h"
 #include "Kernel/WorldState.h"
 #include "Ui/ChatInput.h"
 #include "Ui/ChatLog.h"
@@ -268,10 +270,10 @@ Core::Expected<void, std::string> OpenTheGuildDialog(const GuildWindowStepContex
         return Core::Unexpected(std::format("{}: el diálogo de los paneles (0x6600d0) sin medidor", where));
     Chat::ChatMessages messages(context.world, context.chat, *context.measure,
                                 [screen = context.screen] { return screen; });
-    auto opened =
-        Ui::PopUpThePanelDialog(context.world.Panels().delegated.panelDialog,
-                                Ui::PanelDialogRequest{.lines = lines, .flags = flags, .owner = owner, .placed = 0},
-                                *context.measure, context.world.Hud().dcFont, messages, context.now);
+    auto opened = Ui::PopUpThePanelDialog(
+        context.world.Panels().delegated.panelDialog,
+        Ui::PanelDialogRequest{.lines = lines, .flags = flags, .owner = owner, .placed = 0, .texts = context.texts},
+        *context.measure, context.world.Hud().dcFont, messages, context.now);
     if (!opened.HasValue())
         return Core::Unexpected(std::move(opened).Error());
     context.guild.window.dialog = opened.Value();
@@ -301,7 +303,8 @@ Core::Expected<void, std::string> AskAboutTheMember(const GuildWindowStepContext
     auto second = TextOf(context.texts, text, "0x65059f");
     if (!second.HasValue())
         return Core::Unexpected(std::move(second).Error());
-    const std::array<std::string_view, 1> arguments{name};
+    const std::string shown = Kernel::ShownName(name, context.world.Encodings().server);
+    const std::array<std::string_view, 1> arguments{shown};
     const std::array<std::string, 2> lines{Ui::PlaceArguments(format.Value(), arguments), std::string(second.Value())};
     return OpenTheGuildDialog(context, lines, Ui::PanelDialogConfirm, owner, "0x650648");
 }
@@ -414,28 +417,31 @@ void OpenTheNumberDialog(Kernel::WorldState& world)
 // 0x64fce7..0x64fd8f: strcpy of 1363 to 1366 into their 0x32-byte slots, one after the other. A text of 0x32 bytes or
 // more runs into the slot below and the next strcpy overwrites its tail with its 0: the row is left without its 0 and
 // 0x6600d0 copies it up to the 0 of the one below (1364 in Spanish: Q-C1366). Past the fourth slot it would overwrite
-// other locals: it stops.
+// other locals: it stops. A translated table's rows are not copied into the stack: each keeps its text whole.
 Core::Expected<std::array<std::string, DisbandTexts.size()>, std::string> DisbandLines(const Tables::TextTable* texts)
 {
-    std::array<char, DisbandSlot * DisbandTexts.size()> stack{};
+    constexpr std::size_t Room = DisbandSlot * DisbandTexts.size();
+    Core::LetterBuffer<Room> stack;
+    std::array<std::string, DisbandTexts.size()> lines{};
+    const bool translated = texts != nullptr && texts->Translated();
     for (std::size_t line = 0; line < DisbandTexts.size(); ++line)
     {
         auto text = TextOf(texts, DisbandTexts[line], "0x64fce7");
         if (!text.HasValue())
             return Core::Unexpected(std::move(text).Error());
         const std::size_t start = line * DisbandSlot;
-        if (start + text.Value().size() >= stack.size())
+        if (Ui::PassesTheBuffer(texts, start + Core::LettersIn(text.Value()), Room))
             return Core::Unexpected(std::format("0x64fd8f: el texto {} pasa de los cuatro renglones de la pila (0x32 "
                                                 "bytes cada uno, Q-C1366)",
                                                 DisbandTexts[line]));
-        std::ranges::copy(text.Value(), stack.begin() + static_cast<std::ptrdiff_t>(start));
-        stack[start + text.Value().size()] = '\0';
+        if (translated)
+            lines[line] = text.Value();
+        else
+            stack.Put(start, text.Value());
     }
-    std::array<std::string, DisbandTexts.size()> lines{};
-    for (std::size_t line = 0; line < lines.size(); ++line)
+    for (std::size_t line = 0; !translated && line < lines.size(); ++line)
     {
-        const auto first = stack.begin() + static_cast<std::ptrdiff_t>(line * DisbandSlot);
-        lines[line] = std::string(first, std::find(first, stack.end(), '\0'));
+        lines[line] = stack.TextFrom(line * DisbandSlot);
     }
     return lines;
 }
@@ -525,7 +531,8 @@ Core::Expected<void, std::string> StepTheUnionTab(const GuildWindowStepContext& 
     auto second = TextOf(context.texts, KickText, "0x651372");
     if (!second.HasValue())
         return Core::Unexpected(std::move(second).Error());
-    const std::array<std::string_view, 1> arguments{name};
+    const std::string shown = Kernel::ShownName(name, context.world.Encodings().server);
+    const std::array<std::string_view, 1> arguments{shown};
     const std::array<std::string, 2> lines{Ui::PlaceArguments(format.Value(), arguments), std::string(second.Value())};
     ChooseTheMember(guild, name);
     return OpenTheGuildDialog(context, lines, Ui::PanelDialogConfirm, Ui::PanelDialogOwner::UnionKick, "0x6513d8");
@@ -781,7 +788,7 @@ Core::Expected<void, std::string> FillTheFrame(Ui::GameHudContext& context, cons
     context.hud.textColors = TitleColors;
     SelectFont(context, FontKind::Bold);
     Ui::WindowDrawing::KeepTheTitleMeasure(context, title.Value());
-    view.title = Core::DecodeWindows1252(title.Value());
+    view.title = title.Value();
     const Kernel::ActorState& hero = context.world.Hero();
     if (view.inGuild)
     {
@@ -790,9 +797,10 @@ Core::Expected<void, std::string> FillTheFrame(Ui::GameHudContext& context, cons
         if (!name)
             return Core::Unexpected(std::format("0x651da0: el gremio {} del héroe cae fuera de la tabla", index));
         context.hud.textColors.text = ScoreColor;
-        const std::string line = std::format("{} ( Score:{} )", *name, guild.score);
+        const std::string line =
+            std::format("{} ( Score:{} )", Kernel::ShownName(*name, context.world.Encodings().server), guild.score);
         Ui::WindowDrawing::KeepTheTitleMeasure(context, line);
-        view.guildLine = Core::DecodeWindows1252(line);
+        view.guildLine = line;
     }
     else
     {
@@ -804,7 +812,7 @@ Core::Expected<void, std::string> FillTheFrame(Ui::GameHudContext& context, cons
             if (!text.HasValue())
                 return Core::Unexpected(std::move(text).Error());
             Ui::WindowDrawing::KeepTheMeasure(context, text.Value(), 0);
-            view.noGuildLines[line] = Core::DecodeWindows1252(text.Value());
+            view.noGuildLines[line] = text.Value();
         }
     }
     const Kernel::LayoutBox& close = guild.window.layout.close;
@@ -814,7 +822,7 @@ Core::Expected<void, std::string> FillTheFrame(Ui::GameHudContext& context, cons
     if (!help.HasValue())
         return Core::Unexpected(std::move(help).Error());
     view.closeHelpShown = true;
-    view.closeHelp = Core::DecodeWindows1252(help.Value());
+    view.closeHelp = help.Value();
     Ui::WindowDrawing::LeaveTheCloseHelp(context);
     return {};
 }

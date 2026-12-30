@@ -1,6 +1,5 @@
 #include "Gui/Season1/MuNames.h"
 
-#include "Core/Windows1252BestFit.h"
 #include "Gui/GuiContext.h"
 #include "Gui/Season1/LabelList.h"
 #include "Gui/Season1/Season1Attributes.h"
@@ -30,7 +29,6 @@
 #include <cmath>
 #include <cstddef>
 #include <map>
-#include <optional>
 #include <set>
 #include <string>
 #include <utility>
@@ -235,9 +233,7 @@ MuNames::Drawn& MuNames::DrawnOf(const ListedLabel& label, const Look& look, Ren
         return drawn;
     }
     drawn.look = look;
-    // Only to measure it: the skin's letters may have some that the game's do not.
-    const std::optional<std::string> gameText = Core::EncodeWindows1252Xp(label.text);
-    const Render::Text::TextExtent box = game.Measure(label.font, gameText.value_or(std::string()));
+    const Render::Text::TextExtent box = game.Measure(label.font, label.text);
     drawn.boxWidth = static_cast<float>(box.width) * look.canvas.magnification;
     Rml::FontEngineInterface& fonts = *Rml::GetFontEngineInterface();
     const Rml::FontFaceHandle face = look.faces[WeightOf(label)];
