@@ -183,6 +183,22 @@ TEST_F(ChatLogWindowTest, TheMouseOverAnotherNameSelectsItsRow)
     EXPECT_EQ(m_log.selection, 0);
 }
 
+// The name is in the server's bytes and is measured as it is shown: "Ã©Ã©Ã©" is six letters, not the three "é" that its
+// bytes spell in UTF-8.
+TEST_F(ChatLogWindowTest, TheNameUnderTheMouseIsAsWideAsItIsShown)
+{
+    m_frame.x = -10;
+    m_frame.y = 0x65;
+    m_log.entries.push_back(ChatEntry{.name = "\xc3\xa9\xc3\xa9\xc3\xa9", .text = "hola", .type = 0});
+    ChatLogStepView view;
+    view.heroSafeZone = true;
+    view.chatEditFocused = true;
+
+    static_cast<void>(Step(30, 88, view));
+
+    EXPECT_EQ(m_log.selection, 1);
+}
+
 // The top edge (x, y − h, w, 8) is grabbed with the click; the height follows the mouse in steps of 40 (3 rows) and
 // releasing the click leaves it.
 TEST_F(ChatLogWindowTest, TheTopEdgeResizesTheListInStepsOfThreeRows)

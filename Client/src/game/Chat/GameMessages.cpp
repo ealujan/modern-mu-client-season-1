@@ -40,7 +40,8 @@ Ui::MessageSink MessageSinkOf(Kernel::WorldState& world, ChatRuntime& chat, cons
         .modes = world.GameUi().chatModes,
         .measure = Ui::ChatMeasure{.measure = measure,
                                    .dcFont = world.Hud().dcFont,
-                                   .screen = Render::ScreenLayout::For(screen).CanvasArea(Render::Canvas::Left)},
+                                   .screen = Render::ScreenLayout::For(screen).CanvasArea(Render::Canvas::Left),
+                                   .server = world.Encodings().server},
         .noticeSound = chat.noticeSound};
 }
 

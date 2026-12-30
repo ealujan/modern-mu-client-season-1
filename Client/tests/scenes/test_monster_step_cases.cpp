@@ -1,6 +1,7 @@
 #include "Monsters/MonsterStepCases.h"
 
 #include "Core/Expected.h"
+#include "Core/TextCodec.h"
 #include "Kernel/CastleSiegeFlags.h"
 #include "Maps/MapId.h"
 #include "Tables/PlayerModels.h"
@@ -45,6 +46,7 @@ using Client::Kernel::ActorState;
 using Client::Monsters::CastleObjectStep;
 
 constexpr std::size_t LevelText = 1176;
+constexpr auto Latin = Client::Core::TextEncoding::Windows1252;
 
 ActorState NamedGate(std::string_view name, std::uint16_t level)
 {
@@ -74,12 +76,26 @@ TEST(MonsterStepCasesTest, TheKalimaGateQueuesItsNameAndLevel)
     const ActorState gate = NamedGate("Portal", 3);
     Client::Kernel::WorldTextQueue queue;
 
-    const auto queued = Client::Monsters::QueueTheGateName(gate, &texts, queue);
+    const auto queued = Client::Monsters::QueueTheGateName(gate, &texts, Latin, queue);
 
     ASSERT_TRUE(queued.HasValue()) << queued.Error();
     ASSERT_EQ(queue.size(), 1u);
     EXPECT_EQ(QueuedText(queue.front()), "Portal .Nivel 3");
     EXPECT_EQ(queue.front().position, gate.position);
+}
+
+// The name is in the server's bytes and the level's text in UTF-8: the queued text is UTF-8 whole.
+TEST(MonsterStepCasesTest, TheGateNameIsReadInTheServersEncoding)
+{
+    const auto texts = Client::Tests::MakeTextTable({{LevelText, "Nível %d"}});
+    Client::Kernel::WorldTextQueue queue;
+
+    const auto queued = Client::Monsters::QueueTheGateName(NamedGate("\xc8\xe2\xe0\xed", 3), &texts,
+                                                           Client::Core::TextEncoding::Windows1251, queue);
+
+    ASSERT_TRUE(queued.HasValue()) << queued.Error();
+    ASSERT_EQ(queue.size(), 1u);
+    EXPECT_EQ(QueuedText(queue.front()), "Иван .Nível 3");
 }
 
 // 0x4fd625: a stone's name with a long owner (24 letters, "Magic stone of " plus nine) reaches +0x1f1; one of 29 with
@@ -89,12 +105,13 @@ TEST(MonsterStepCasesTest, TheGateNameReadsUpToItsZero)
     const auto texts = Client::Tests::MakeTextTable({{LevelText, "Nivel %d"}});
     Client::Kernel::WorldTextQueue queue;
 
-    ASSERT_TRUE(Client::Monsters::QueueTheGateName(NamedGate("Magic stone of Carpincho", 3), &texts, queue).HasValue());
+    ASSERT_TRUE(
+        Client::Monsters::QueueTheGateName(NamedGate("Magic stone of Carpincho", 3), &texts, Latin, queue).HasValue());
     ASSERT_EQ(queue.size(), 1u);
     EXPECT_EQ(QueuedText(queue.front()), "Magic stone of Carpincho .Nivel 3");
 
     const auto unended =
-        Client::Monsters::QueueTheGateName(NamedGate("Piedra de mago de Yacare Overo", 3), &texts, queue);
+        Client::Monsters::QueueTheGateName(NamedGate("Piedra de mago de Yacare Overo", 3), &texts, Latin, queue);
     ASSERT_FALSE(unended.HasValue());
     EXPECT_NE(unended.Error().find("0x4fd625"), std::string::npos) << unended.Error();
     EXPECT_EQ(queue.size(), 1u);
@@ -107,23 +124,23 @@ TEST(MonsterStepCasesTest, TheGateNameCutsWithoutTextsOrPastItsBuffer)
     const auto texts = Client::Tests::MakeTextTable({{LevelText, std::string(90, 'x') + "%d"}});
     Client::Kernel::WorldTextQueue queue;
 
-    ASSERT_TRUE(Client::Monsters::QueueTheGateName(NamedGate("Portal", 3), &texts, queue).HasValue());
+    ASSERT_TRUE(Client::Monsters::QueueTheGateName(NamedGate("Portal", 3), &texts, Latin, queue).HasValue());
     ASSERT_EQ(queue.size(), 1u);
     // 0x438209: 0x4381f0 copies 64 bytes (the 0x10 dwords).
     EXPECT_EQ(QueuedText(queue.front()), "Portal ." + std::string(56, 'x'));
 
-    const auto overflow = Client::Monsters::QueueTheGateName(NamedGate("Portal", 10), &texts, queue);
+    const auto overflow = Client::Monsters::QueueTheGateName(NamedGate("Portal", 10), &texts, Latin, queue);
     ASSERT_FALSE(overflow.HasValue());
     EXPECT_NE(overflow.Error().find("0x4fd67c"), std::string::npos) << overflow.Error();
     EXPECT_NE(overflow.Error().find("101"), std::string::npos) << overflow.Error();
 
-    const auto missing = Client::Monsters::QueueTheGateName(NamedGate("Portal", 3), nullptr, queue);
+    const auto missing = Client::Monsters::QueueTheGateName(NamedGate("Portal", 3), nullptr, Latin, queue);
     ASSERT_FALSE(missing.HasValue());
     EXPECT_NE(missing.Error().find("0x4fd63b"), std::string::npos) << missing.Error();
     EXPECT_EQ(queue.size(), 1u);
     // A Text.bmd with an empty 1176 leaves the name alone.
     const auto empty = Client::Tests::MakeTextTable({{1, "otro"}});
-    ASSERT_TRUE(Client::Monsters::QueueTheGateName(NamedGate("Portal", 3), &empty, queue).HasValue());
+    ASSERT_TRUE(Client::Monsters::QueueTheGateName(NamedGate("Portal", 3), &empty, Latin, queue).HasValue());
     ASSERT_EQ(queue.size(), 2u);
     EXPECT_EQ(QueuedText(queue.back()), "Portal .");
 }

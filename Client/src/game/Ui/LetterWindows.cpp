@@ -380,17 +380,18 @@ std::string Bounded(std::string_view text, std::size_t letters)
 // (0x459c70 returns 11), 0x460308 reads line 11 outside its ten buffers, from EBP − 0x14 (the this): MuRet discards it
 // (Q-C1012).
 Core::Expected<void, std::string> WrapAChatLine(Ui::OldChatPart& chat, const Ui::ChatLine& line,
-                                                const Ui::OldWindowMeasure* measure)
+                                                const Ui::OldWindowMeasure* measure, Core::TextEncoding server)
 {
     std::deque<Ui::ChatLine>& rows = chat.wrappedRows;
-    if (Core::LettersIn(line.name) + Core::LettersIn(line.text) < ShortLine)
+    const std::string shownName = Kernel::ShownName(line.name, server);
+    if (Core::LettersIn(shownName) + Core::LettersIn(line.text) < ShortLine)
     {
         rows.push_front(line);
         return {};
     }
     if (measure == nullptr)
         return Cut("0x4601a8: partir un renglón del chat sin la medida");
-    const Render::Text::TextExtent name = measure->measure.Measure(measure->dcFont, line.name);
+    const Render::Text::TextExtent name = measure->measure.Measure(measure->dcFont, shownName);
     // FILD of cx + 5, FDIV of the float and _ftol.
     const std::int32_t indent = Truncate(static_cast<double>(name.width + NameGap) / RatioX(measure->screen));
     auto wrapped = Ui::WrapByWidth(line.text, measure->measure, measure->dcFont, measure->screen,
@@ -459,7 +460,7 @@ Core::Expected<void, std::string> RewrapTheLines(Ui::OldWindowManager& manager, 
     Core::Expected<void, std::string> done;
     for (const Ui::ChatLine& line : chat.lineRows)
     {
-        done = WrapAChatLine(chat, line, measure);
+        done = WrapAChatLine(chat, line, measure, manager.fieldEncoding);
         if (!done.HasValue())
             break;
     }

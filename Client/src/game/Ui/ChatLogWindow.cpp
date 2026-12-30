@@ -1,5 +1,6 @@
 #include "Ui/ChatLogWindow.h"
 
+#include "Kernel/ShownName.h"
 #include "Kernel/WindowLayouts.h"
 #include "Ui/ChatLog.h"
 #include "Audio/SoundId.h"
@@ -239,7 +240,7 @@ std::int32_t HoverTheRow(ChatLogState& log, const ChatLogFrame& frame, const Cha
         return 1;
     const std::string name = NameOf(entry);
     // GetTextExtentPointA in screen pixels, without going to 640 × 480.
-    const std::int32_t nameWidth = view.measure->Measure(view.dcFont, name).width;
+    const std::int32_t nameWidth = view.measure->Measure(view.dcFont, Kernel::ShownName(name, view.server)).width;
     if (InRect(view, frame.x + NameX, frame.y - row * RowHeight - RowsBottom, nameWidth, RowHeight, TopLeftRect) &&
         name != view.heroName)
     {

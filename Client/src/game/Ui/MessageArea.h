@@ -159,7 +159,7 @@ struct HalvedText
 // one row before each. Leaves the clock at 150.
 GAME_API void AddToTheMessageArea(MessageAreaState& area, const Render::Text::ITextMeasure& measure,
                                   Render::Text::FontKind dcFont, std::string_view name, std::string_view text,
-                                  std::int32_t type);
+                                  std::int32_t type, Core::TextEncoding server);
 
 // 0x554610(text, color): selects the bold font in the DC, measures the text and, from 256 pixels at 1,024's letters,
 // cuts it into two notices (SplitInHalf). With 6 notices it shifts one before each. Leaves the clock at 300.

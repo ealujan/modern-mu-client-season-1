@@ -402,7 +402,7 @@ AddToTheLog(ChatLogState& log, ChatModes modes, const ChatMeasure& measure, std:
             sound = ChatFilterSound;
     }
     ChatEntry entry = MakeEntry(name, text, type, param);
-    if (Core::LettersIn(name) + Core::LettersIn(text) < ShortMessage)
+    if (Core::LettersIn(Kernel::ShownName(name, measure.server)) + Core::LettersIn(text) < ShortMessage)
         log.entries.push_front(entry);
     else
     {

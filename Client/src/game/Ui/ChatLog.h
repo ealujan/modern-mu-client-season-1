@@ -178,6 +178,8 @@ struct ChatMeasure
     const Render::Text::ITextMeasure& measure;
     Render::Text::FontKind dcFont = Render::Text::FontKind::Normal;
     Core::PixelSize screen{};
+    // What the names are written in.
+    Core::TextEncoding server = Core::TextEncoding::Windows1252;
 };
 
 // 0x45bb20(name, text, type, param), the vtable + 0x94:

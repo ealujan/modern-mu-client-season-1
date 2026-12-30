@@ -243,7 +243,8 @@ HalvedText SplitInHalf(std::string_view text)
 }
 
 void AddToTheMessageArea(MessageAreaState& area, const Render::Text::ITextMeasure& measure,
-                         Render::Text::FontKind dcFont, std::string_view name, std::string_view text, std::int32_t type)
+                         Render::Text::FontKind dcFont, std::string_view name, std::string_view text, std::int32_t type,
+                         Core::TextEncoding server)
 {
     name = CString(name);
     text = CString(text);
@@ -251,7 +252,7 @@ void AddToTheMessageArea(MessageAreaState& area, const Render::Text::ITextMeasur
     if (OnlyInTheList(name, type))
         return;
     // sprintf("%s: %s") and GetTextExtentPointA on the DC, without selecting the font.
-    const std::string line = std::string(name) + ": " + std::string(text);
+    const std::string line = Kernel::ShownName(name, server) + ": " + std::string(text);
     const Render::Text::TextExtent extent = measure.Measure(dcFont, line);
     std::int32_t index = area.count;
     if (area.count > LastAreaRow)

@@ -75,7 +75,7 @@ protected:
 
     [[nodiscard]] ChatMeasure Measure() const
     {
-        return ChatMeasure{.measure = m_letters, .dcFont = FontKind::Normal, .screen = Screen640};
+        return ChatMeasure{.measure = m_letters, .dcFont = FontKind::Normal, .screen = Screen640, .server = Latin};
     }
 
     void Add(std::string_view name, std::string_view text, std::int32_t type, bool noticeSound = false)
@@ -216,6 +216,19 @@ TEST_F(ChatLogTest, NineteenBytesBetweenNameAndTextAreNeverCut)
     ASSERT_TRUE(added.HasValue()) << added.Error();
     ASSERT_EQ(m_log.entries.size(), 1u);
     EXPECT_EQ(m_log.entries[0].text, std::string(16, 'b'));
+}
+
+// "Ã©Ã©Ã©Ã©Ã©" is ten letters, not the five "é" that its bytes spell in UTF-8: with the text's twelve the message goes
+// in lines (6 letters of 30 fill 180).
+TEST_F(ChatLogTest, TheNamesLettersAreTheOnesItIsShownWith)
+{
+    m_letters = SettableLetterMeasure(30);
+    const std::string name = "\xc3\xa9\xc3\xa9\xc3\xa9\xc3\xa9\xc3\xa9";
+
+    Add(name, "aaaa bbbb cc", 0);
+
+    ASSERT_EQ(m_log.entries.size(), 3u);
+    EXPECT_EQ(m_log.entries[2], Entry(name, "aaaa", 0));
 }
 
 // 0x459d21: a long text that measures less than a point per letter divides by zero in the original.
@@ -360,7 +373,7 @@ TEST(MessageLogTest, TheOldAreaTakesOnlyNamelessOrSystemMessages)
         .log = log,
         .area = area,
         .modes = ChatModes{},
-        .measure = ChatMeasure{.measure = letters, .dcFont = FontKind::Normal, .screen = Screen640}};
+        .measure = ChatMeasure{.measure = letters, .dcFont = FontKind::Normal, .screen = Screen640, .server = Latin}};
 
     ASSERT_TRUE(Client::Ui::AddMessage(sink, "Ana", "hola", 0).HasValue());
     EXPECT_EQ(area.count, 0);
@@ -385,7 +398,7 @@ TEST(MessageLogTest, TheClockAddsAnEmptyMessageEvery151Steps)
         .log = log,
         .area = area,
         .modes = ChatModes{},
-        .measure = ChatMeasure{.measure = letters, .dcFont = FontKind::Normal, .screen = Screen640}};
+        .measure = ChatMeasure{.measure = letters, .dcFont = FontKind::Normal, .screen = Screen640, .server = Latin}};
 
     for (int step = 0; step < 150; ++step)
         ASSERT_TRUE(Client::Ui::StepTheMessageClock(sink).HasValue());
@@ -530,18 +543,13 @@ TEST(WrapAtWordsTest, ALetterWiderThanTheLineTakesOneByteEach)
     EXPECT_EQ(WordLinesWith(wide, "ab"), (std::vector<std::string>{"a", "b"}));
 }
 
-// "mañana" in Windows-1252 is six bytes: with the 30 bytes up to its end the line keeps it, and a count in UTF-8 (seven
-// bytes) would have pushed it to the next line.
-TEST(WrapAtWordsTest, AnAccentedLetterIsOneByteOfTheCut)
+// "mañana" is six letters and seven bytes: with the 30 letters up to its end the line keeps it, and a count of bytes
+// would have pushed it to the next line.
+TEST(WrapAtWordsTest, AnAccentedLetterIsOneLetterOfTheCut)
 {
-    const std::string text = std::string(23, 'a') + " ma\xF1"
-                                                    "ana x";
+    const std::vector<std::string> lines = WordLines(std::string(23, 'a') + " mañana x");
 
-    const std::vector<std::string> lines = WordLines(text);
-
-    EXPECT_EQ(lines, (std::vector<std::string>{std::string(23, 'a') + " ma\xF1"
-                                                                      "ana",
-                                               "x"}));
+    EXPECT_EQ(lines, (std::vector<std::string>{std::string(23, 'a') + " mañana", "x"}));
 }
 
 TEST(WrapAtWordsTest, TheErrorIsWrapByWidths)
