@@ -1,7 +1,5 @@
 #include "Chat/GameChat.h"
 #include "Core/Expected.h"
-#include "Core/Windows1252.h"
-#include "Core/Windows1252BestFit.h"
 #include "Crt/CrtRandom.h"
 #include "Crt/SprintfFormat.h"
 #include "Hud/GameUi.h"
@@ -125,12 +123,12 @@ protected:
     template <typename... Values> std::string Composed(std::size_t index, Values... values) const
     {
         const std::string format(Client::Ui::TextAt(&*m_data.text, index).value_or("?"));
-        return Client::Core::DecodeWindows1252(Sprintf(format, values...));
+        return Sprintf(format, values...);
     }
 
     std::string Text(std::size_t index) const
     {
-        return Client::Core::DecodeWindows1252(std::string(Client::Ui::TextAt(&*m_data.text, index).value_or("?")));
+        return std::string(Client::Ui::TextAt(&*m_data.text, index).value_or("?"));
     }
 
     Client::Tables::GameData m_data;
@@ -177,8 +175,7 @@ TEST_F(PetViewTest, TheViewHoldsWhatTheWindowDraws)
 
     EXPECT_TRUE(SeenIn("caballo-liderazgo-falta").window.lines.back().lacking);
     EXPECT_EQ(SeenIn("caballo-ausente").window.content, PetContent::NoHorse);
-    EXPECT_EQ(SeenIn("caballo-ausente").window.missing,
-              Composed(1233, Client::Core::EncodeWindows1252Xp(Text(Texts::DarkHorseText)).value_or("").c_str()));
+    EXPECT_EQ(SeenIn("caballo-ausente").window.missing, Composed(1233, Text(Texts::DarkHorseText).c_str()));
     EXPECT_EQ(SeenIn("cuervo-sin-cuervo").window.content, PetContent::NoRaven);
     EXPECT_EQ(SeenIn("cuervo-sin-cuervo").window.missing, Text(1169));
 }

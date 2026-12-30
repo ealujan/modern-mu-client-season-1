@@ -2,7 +2,6 @@
 #include "Ui/TooltipView.h"
 #include "Ui/GameHudContext.h"
 #include "Render/ReferenceScreen.h"
-#include "Core/Windows1252.h"
 #include "Input/Key.h"
 #include "Kernel/OwnCharacterRecord.h"
 #include "Kernel/WindowLayouts.h"
@@ -510,7 +509,7 @@ std::vector<std::pair<std::string, std::int32_t>> DrawnLinesOf(const Client::Too
     for (std::size_t i = 0; i < Client::Tooltips::TooltipLineCount && !lines.text[i].empty(); ++i)
     {
         if (lines.text[i] != "\n" && lines.text[i] != " ")
-            drawn.emplace_back(Client::Core::DecodeWindows1252(lines.text[i]), lines.colors[i]);
+            drawn.emplace_back(lines.text[i], lines.colors[i]);
     }
     return drawn;
 }

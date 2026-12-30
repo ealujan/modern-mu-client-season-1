@@ -1,6 +1,5 @@
 #include "Chat/GameChat.h"
 #include "Core/Expected.h"
-#include "Core/Windows1252.h"
 #include "Crt/CrtRandom.h"
 #include "Crt/SprintfFormat.h"
 #include "Hud/CharacterView.h"
@@ -98,7 +97,7 @@ protected:
     template <typename... Values> std::string Composed(std::size_t index, Values... values) const
     {
         const std::string format(Client::Ui::TextAt(&*m_data.text, index).value_or("?"));
-        return Client::Core::DecodeWindows1252(Sprintf(format, values...));
+        return Sprintf(format, values...);
     }
 
     std::string Text(std::size_t index) const
@@ -114,11 +113,11 @@ TEST_F(CharacterViewTest, TheViewHoldsWhatTheWindowDraws)
     const CharacterView knight = ViewOf("clase-caballero");
     EXPECT_EQ(knight.pkLevel, 3);
     EXPECT_EQ(knight.name, "Probador");
-    EXPECT_EQ(knight.className, "(" + Client::Core::DecodeWindows1252(Text(21)) + ")");
+    EXPECT_EQ(knight.className, "(" + Text(21) + ")");
     EXPECT_EQ(knight.server, Composed(461, std::string_view(Text(540)), 2));
     EXPECT_EQ(knight.level, Composed(200, 50u));
     EXPECT_EQ(knight.experience, Composed(201, 1234u, 5678u));
-    EXPECT_EQ(knight.pointsLine, Client::Core::DecodeWindows1252(Text(1412) + " 0/0 | " + Text(1903) + " 0/0"));
+    EXPECT_EQ(knight.pointsLine, Text(1412) + " 0/0 | " + Text(1903) + " 0/0");
     EXPECT_EQ(knight.stats[0].text, Composed(202, 28u));
     EXPECT_EQ(knight.stats[1].text, Composed(205, 20u));
     EXPECT_EQ(knight.stats[2].text, Composed(210, 25u));
@@ -171,7 +170,7 @@ TEST_F(CharacterViewTest, TheViewTellsTheClassesApart)
     EXPECT_FALSE(ViewOf("boton-0-sin-apretar").pressed[0]);
     const CharacterView help = ViewOf("cierre-ayuda");
     EXPECT_TRUE(help.closeHelp.shown);
-    EXPECT_EQ(help.closeHelp.text, Client::Core::DecodeWindows1252(Text(222)));
+    EXPECT_EQ(help.closeHelp.text, Text(222));
 }
 
 TEST_F(CharacterViewTest, TextsComeComposedInUtf8)

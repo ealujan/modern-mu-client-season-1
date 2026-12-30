@@ -1,6 +1,5 @@
 #include "Core/Expected.h"
 #include "Core/PixelSize.h"
-#include "Core/Windows1252.h"
 #include "Hud/GamePersonalShopWindow.h"
 #include "Hud/PersonalShopView.h"
 #include "Input/Key.h"
@@ -142,7 +141,7 @@ protected:
 
     [[nodiscard]] std::string Text(std::size_t index) const
     {
-        return Client::Core::DecodeWindows1252(Client::Tables::TextOr(*m_data.text, index));
+        return std::string(Client::Tables::TextOr(*m_data.text, index));
     }
 
     // The state "tp-propia": the own shop, closed and without a title, the clock at 0.

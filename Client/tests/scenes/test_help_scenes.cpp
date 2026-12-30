@@ -1,5 +1,4 @@
 #include "Core/PixelSize.h"
-#include "Core/Windows1252.h"
 #include "Ui/TooltipView.h"
 #include "Input/Key.h"
 #include "Items/HudItems.h"
@@ -202,7 +201,7 @@ std::vector<std::string> GameTexts(std::initializer_list<std::size_t> indices)
     for (const std::size_t index : indices)
     {
         const auto text = scene.context.texts->Text(index);
-        texts.push_back(text ? Client::Core::DecodeWindows1252(*text) : std::string("?"));
+        texts.emplace_back(text.value_or("?"));
     }
     return texts;
 }
@@ -781,7 +780,7 @@ TEST_F(HelpScenesTest, TheSceneDrawsTheHelpsWithItsDocument)
         m_guiPoints.clear();
         Run("drawn");
         for (std::size_t i = before; i < m_target.Texts().size(); ++i)
-            EXPECT_NE(Client::Core::DecodeWindows1252(m_target.Texts()[i].text), title);
+            EXPECT_NE(m_target.Texts()[i].text, title);
         EXPECT_TRUE(std::ranges::any_of(m_guiPoints, [&title](const auto& point)
                                         { return std::ranges::count(point.texts, title) == 1; }))
             << title;

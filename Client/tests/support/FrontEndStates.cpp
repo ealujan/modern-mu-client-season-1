@@ -887,7 +887,7 @@ Tables::TextTable TextsWith(const Tables::GameData& data, const std::map<std::si
     {
         const auto found = changed.find(index);
         const std::string_view text =
-            found != changed.end() ? std::string_view(found->second) : data.text->Text(index).value_or("");
+            found != changed.end() ? std::string_view(found->second) : data.text->Record(index).value_or("");
         for (std::size_t letter = 0; letter < text.size() && letter < Tables::TextRecordSize; ++letter)
             file[index * Tables::TextRecordSize + letter] = static_cast<std::byte>(text[letter]);
     }

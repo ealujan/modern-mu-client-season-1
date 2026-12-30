@@ -1,4 +1,3 @@
-#include "Core/Windows1252.h"
 #include "Hud/CharacterView.h"
 #include "Hud/GameCharacterHud.h"
 
@@ -170,7 +169,7 @@ protected:
     // A composed text as the view holds it, in UTF-8.
     template <typename... Values> std::string Composed(std::size_t index, Values... values) const
     {
-        return Client::Core::DecodeWindows1252(Sprintf(TextAt(index), values...));
+        return Sprintf(TextAt(index), values...);
     }
 
     WorldState world;
@@ -213,11 +212,11 @@ TEST_F(GameCharacterHudTest, TheKnightWindowFillsItsTextsAndRandomsInLorenciaAnd
         EXPECT_EQ(world.Hud().characterY, 0);
         EXPECT_EQ(view.pkLevel, 3);
         EXPECT_EQ(view.name, Name);
-        EXPECT_EQ(view.className, "(" + Client::Core::DecodeWindows1252(TextAt(21)) + ")");
+        EXPECT_EQ(view.className, "(" + TextAt(21) + ")");
         EXPECT_EQ(view.server, Composed(461, std::string_view(TextAt(540)), 2));
         EXPECT_EQ(view.level, Composed(200, 50));
         EXPECT_EQ(view.experience, Composed(201, 1234, 5678));
-        EXPECT_EQ(view.pointsLine, Client::Core::DecodeWindows1252(TextAt(1412) + " 0/0 | " + TextAt(1903) + " 0/0"));
+        EXPECT_EQ(view.pointsLine, TextAt(1412) + " 0/0 | " + TextAt(1903) + " 0/0");
         EXPECT_EQ(view.stats[0].text, Composed(202, 28));
         EXPECT_EQ(view.damage, Composed(204, 0, 0));
         EXPECT_EQ(view.stats[1].text, Composed(205, 20));
@@ -266,7 +265,7 @@ TEST_F(GameCharacterHudTest, TheDarkLordAddsTheCommandAndItsButtonsInLorenciaAnd
         EXPECT_EQ(random.State(), expected.State());
         EXPECT_EQ(world.OwnRecordDepth(), 0);
         EXPECT_TRUE(view.darkLord);
-        EXPECT_EQ(view.className, "(" + Client::Core::DecodeWindows1252(TextAt(24)) + ")");
+        EXPECT_EQ(view.className, "(" + TextAt(24) + ")");
         EXPECT_EQ(view.skillDamage, Composed(582, 85 / 20 + 200));
         EXPECT_FALSE(view.skillDamageLower);
         EXPECT_TRUE(view.pointsShown);
@@ -438,7 +437,7 @@ TEST_F(GameCharacterHudTest, ThePointsLineAndTheLettersFollowTheAddedPoints)
     own.addedPoints = 30;
     own.maxAddedPoints = 100;
     ASSERT_TRUE(Window().HasValue());
-    EXPECT_EQ(view.pointsLine, Client::Core::DecodeWindows1252(TextAt(1412) + " 0/0 | " + TextAt(1903) + " 0/0"));
+    EXPECT_EQ(view.pointsLine, TextAt(1412) + " 0/0 | " + TextAt(1903) + " 0/0");
     EXPECT_EQ(view.letters, Composed(1907, 60, 100));
 
     struct Case
@@ -464,10 +463,9 @@ TEST_F(GameCharacterHudTest, ThePointsLineAndTheLettersFollowTheAddedPoints)
         own.maxAddedPoints = probe.maxAdded;
         own.word48 = probe.word48;
         ASSERT_TRUE(Window().HasValue());
-        EXPECT_EQ(view.pointsLine, Client::Core::DecodeWindows1252(
-                                       TextAt(1412) + " " + std::to_string(static_cast<std::int16_t>(probe.added)) +
-                                       "/" + std::to_string(probe.maxAdded) + " | " + TextAt(1903) + " " +
-                                       std::to_string(-static_cast<int>(probe.word48)) + "/0"));
+        EXPECT_EQ(view.pointsLine, TextAt(1412) + " " + std::to_string(static_cast<std::int16_t>(probe.added)) + "/" +
+                                       std::to_string(probe.maxAdded) + " | " + TextAt(1903) + " " +
+                                       std::to_string(-static_cast<int>(probe.word48)) + "/0");
         EXPECT_EQ(view.letters, Composed(1907, probe.first, probe.second));
     }
 }
@@ -480,7 +478,7 @@ TEST_F(GameCharacterHudTest, TheCloseButtonShowsItsHelp)
     ASSERT_TRUE(Window().HasValue());
 
     EXPECT_TRUE(view.closeHelp.shown);
-    EXPECT_EQ(view.closeHelp.text, Client::Core::DecodeWindows1252(TextAt(222)));
+    EXPECT_EQ(view.closeHelp.text, TextAt(222));
 }
 
 // The class and the server go in the same place with alphas that add up to 2: 2 minus (float)(sin(T · 0.001f) + 1),

@@ -9,7 +9,6 @@
 #include "CastleSiege/CastleWindowSupport.h"
 #include "Core/Expected.h"
 #include "Core/ILogSink.h"
-#include "Core/Windows1252.h"
 #include "Core/Log.h"
 #include "Crt/CrtRandom.h"
 #include "Kernel/WindowLayouts.h"
@@ -854,7 +853,7 @@ TEST_F(CastleViewsTest, EachSeniorButtonHasItsFontAndLook)
             EXPECT_EQ(button.look.top, expected.top);
             const auto label = m_data->text->Text(Client::CastleSiege::CastleUi::TextId(expected.label));
             ASSERT_TRUE(label.has_value());
-            EXPECT_EQ(button.look.label, Client::Core::DecodeWindows1252(*label));
+            EXPECT_EQ(button.look.label, *label);
         }
     }
 }

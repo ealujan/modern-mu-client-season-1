@@ -1,6 +1,5 @@
 #include "Core/Expected.h"
 #include "Core/PixelSize.h"
-#include "Core/Windows1252.h"
 #include "Crt/CrtRandom.h"
 #include "Crt/SprintfFormat.h"
 #include "Input/Key.h"
@@ -154,14 +153,9 @@ protected:
         m_data = std::move(loaded).Value();
     }
 
-    [[nodiscard]] std::string Bytes(std::size_t index) const
-    {
-        return std::string(Client::Tables::TextOr(*m_data.text, index));
-    }
-
     [[nodiscard]] std::string Text(std::size_t index) const
     {
-        return Client::Core::DecodeWindows1252(Bytes(index));
+        return std::string(Client::Tables::TextOr(*m_data.text, index));
     }
 
     [[nodiscard]] HelpView Help(std::size_t index) const
@@ -188,7 +182,7 @@ protected:
         ShopView view;
         view.cells.resize(CellCount);
         view.title = Text(230);
-        view.tax = Client::Core::DecodeWindows1252(Client::Crt::Sprintf(Bytes(Client::Tables::Texts::TaxRateText), 0));
+        view.tax = Client::Crt::Sprintf(Text(Client::Tables::Texts::TaxRateText), 0);
         view.buying = true;
         view.repairs = repairs;
         if (repairs)
@@ -336,8 +330,7 @@ TEST_F(NpcWindowViewTest, EachStateFillsItsViewOfTheShop)
     expected["tienda-precio-millon"].priceKind = ZenKind::Million;
     repairing("tienda-precio-diez-millones").price = "10,000,000";
     expected["tienda-precio-diez-millones"].priceKind = ZenKind::TenMillion;
-    repairing("tienda-impuesto-3").tax =
-        Client::Core::DecodeWindows1252(Client::Crt::Sprintf(Bytes(Client::Tables::Texts::TaxRateText), 3));
+    repairing("tienda-impuesto-3").tax = Client::Crt::Sprintf(Text(Client::Tables::Texts::TaxRateText), 3);
     repairing("tienda-celdas").cells = MarkedCells();
     ShopView& unknown = repairing("tienda-celda-desconocida-primero");
     unknown.cells[0].filled = true;
@@ -807,7 +800,7 @@ TEST_F(NpcWindowViewTest, TheShopFillsItsCellsTitleTaxAndModes)
     EXPECT_EQ(scene.world.Hud().dcFont, Client::Render::Text::FontKind::Bold);
     ASSERT_EQ(shown.shop.size(), 1u);
     ShopView view = TheShop(false);
-    view.tax = Client::Core::DecodeWindows1252(Client::Crt::Sprintf(Bytes(Client::Tables::Texts::TaxRateText), 3));
+    view.tax = Client::Crt::Sprintf(Text(Client::Tables::Texts::TaxRateText), 3);
     view.cells[8 + 3].filled = true;
     ExpectTheSameView(shown.shop[0], view);
 }
