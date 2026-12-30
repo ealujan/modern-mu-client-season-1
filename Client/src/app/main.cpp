@@ -18,6 +18,7 @@
 #include "Main/Window.h"
 #include "Network/SocketApi.h"
 #include "Platform/Sdl/BasePath.h"
+#include "Platform/Sdl/Locales.h"
 #include "Platform/Sdl/SdlClock.h"
 #include "Platform/Sdl/Window.h"
 #include "Render/Frame/SceneText.h"
@@ -86,9 +87,9 @@ int main(int argc, char* argv[])
     {
         return App::PrintTheEarlyExit(commandLine.Error(), stdout, stderr);
     }
-    const std::optional<App::Startup> startup =
-        App::ReadStartup(std::move(commandLine).Value(), Platform::Sdl::ExecutableFolder(),
-                         App::RawCommandLineOf(arguments), Client::FrontEnd::SystemEnvironment, startupLog);
+    const std::optional<App::Startup> startup = App::ReadStartup(
+        std::move(commandLine).Value(), Platform::Sdl::ExecutableFolder(), App::RawCommandLineOf(arguments),
+        Client::FrontEnd::SystemEnvironment, Platform::Sdl::PreferredLanguages(), startupLog);
     if (!startup)
     {
         return EXIT_FAILURE;

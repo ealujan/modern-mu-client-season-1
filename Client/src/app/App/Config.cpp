@@ -669,6 +669,7 @@ std::optional<std::string> StoreAudio(ClientConfig& config, Key key, std::string
 // the ones there are.
 void StoreLanguage(ClientConfig& config, std::string_view value)
 {
+    config.languageGiven = true;
     const auto known = std::ranges::find_if(GameGui::Languages, [value](const GameGui::Language& language)
                                             { return EqualsIgnoringAsciiCase(language.code, value); });
     if (known != GameGui::Languages.end())
