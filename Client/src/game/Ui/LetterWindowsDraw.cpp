@@ -1,9 +1,9 @@
-#include "Network/WireText.h"
 #include "Ui/LetterWindowsDraw.h"
 
 #include "Core/Expected.h"
 #include "Kernel/ShownName.h"
 #include "Math/X87.h"
+#include "Network/WireText.h"
 #include "Render/PackedColor.h"
 #include "Render/Text/IGlyphRasterizer.h"
 #include "Render/Text/TextStyle.h"

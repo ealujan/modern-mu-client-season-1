@@ -35,6 +35,7 @@
 
 #include "CastleSiege/CastleSiegeState.h"
 #include "Maps/MapId.h"
+#include "support/LongTexts.h"
 #include "support/FakeTextureStore.h"
 #include "support/RecordingTextDrawer.h"
 #include "support/SceneDataFiles.h"
@@ -173,7 +174,7 @@ Client::Tables::TextTable WindowTexts(const std::map<std::size_t, std::string>& 
         texts.emplace(1257 + line, std::format("Sin alianza {}", line));
     for (const auto& [index, text] : replaced)
         texts[index] = text;
-    auto table = Client::Tables::LoadTextTable(Client::Tests::TextTableBytes(texts));
+    auto table = Client::Tests::LoadProbedTextTable(Client::Tests::TextTableBytes(texts));
     EXPECT_TRUE(table.HasValue());
     return std::move(table).Value();
 }
@@ -939,6 +940,23 @@ TEST_P(GuildWindowTest, ALongDisbandLineRunsIntoTheNextOne)
     const auto cut = ClickTheTabButton(Client::Guild::GuildLeaveButton);
     ASSERT_FALSE(cut.HasValue());
     EXPECT_NE(cut.Error().find("0x64fd8f"), std::string::npos);
+}
+
+// A translated line is not the original's strcpy: each row keeps its own text whole, however long.
+TEST_P(GuildWindowTest, TheDisbandDialogKeepsTranslatedLinesWhole)
+{
+    const auto longer = Client::Tests::LongerCatalogOf(m_texts, 200);
+    m_texts.Translate(&longer);
+    JoinTheGuild("");
+    Hero().guildStatus = MasterStatus;
+    Guild().window.tab = 0;
+
+    ASSERT_TRUE(ClickTheTabButton(Client::Guild::GuildLeaveButton).HasValue());
+
+    const Client::Ui::PanelDialogState& dialog = m_world->Panels().delegated.panelDialog;
+    ASSERT_EQ(dialog.lineCount, 4);
+    for (std::size_t line = 0; line < 4; ++line)
+        EXPECT_EQ(dialog.lines[line], Client::Tables::TextOr(m_texts, 1363 + line));
 }
 
 // 0x64fd9c: one who is not master leaves: its slot in 0x787a5e8 (0x64faa0 with its name) in 0x6d5e2c and dialog 0x7d.

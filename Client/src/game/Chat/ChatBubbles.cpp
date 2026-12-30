@@ -1,5 +1,3 @@
-#include "Core/TextCodec.h"
-#include "Kernel/ShownName.h"
 #include "Chat/ChatBubbles.h"
 
 #include "Actors/ActorName.h"
@@ -7,11 +5,13 @@
 #include "Core/LetterBuffer.h"
 #include "Core/Letters.h"
 #include "Core/PixelSize.h"
+#include "Core/TextCodec.h"
 #include "Kernel/ActorState.h"
 #include "Chat/GameMessages.h"
 #include "Kernel/GuildDirectory.h"
 #include "Kernel/ShopTitles.h"
 #include "Kernel/GameContext.h"
+#include "Kernel/ShownName.h"
 #include "Kernel/StepTime.h"
 #include "Kernel/WorldState.h"
 #include "Ui/ChatInput.h"
@@ -73,7 +73,37 @@ constexpr std::size_t UnionLineAt = 0;
 constexpr std::size_t GuildPostAt = 0x1e;
 constexpr std::size_t ShopTitleAt = 0x3c;
 constexpr std::size_t GuildLinesRoom = 0x4c;
-using GuildLines = Core::LetterBuffer<GuildLinesRoom>;
+
+// Those three strings in the entry's buffer. A translated table's lines are longer than their parts of it, so then each
+// is kept apart and whole, and none reaches the next.
+class GuildLines
+{
+public:
+    explicit GuildLines(bool apart) : m_apart(apart) {}
+
+    void Put(std::size_t at, std::string_view text)
+    {
+        if (m_apart)
+            m_whole[PartOf(at)] = text;
+        else
+            m_buffer.Put(at, text);
+    }
+
+    [[nodiscard]] std::string TextFrom(std::size_t at) const
+    {
+        return m_apart ? m_whole[PartOf(at)] : m_buffer.TextFrom(at);
+    }
+
+private:
+    static std::size_t PartOf(std::size_t at)
+    {
+        return at == ShopTitleAt ? 2 : (at == GuildPostAt ? 1 : 0);
+    }
+
+    bool m_apart = false;
+    Core::LetterBuffer<GuildLinesRoom> m_buffer;
+    std::array<std::string, 3> m_whole{};
+};
 
 std::string_view NameOf(std::span<const char> name)
 {
@@ -109,9 +139,7 @@ Core::Expected<void, std::string> PutAt(GuildLines& lines, std::size_t at, std::
     if (Ui::PassesTheBuffer(texts, at + Core::LettersIn(text), GuildLinesRoom))
         return Core::Unexpected(std::string(where) +
                                 ": el renglón del gremio pisa el color (+0x64) del globo (Q-C1283)");
-    // Only a translated line gets here too long: it is cut at the buffer's end.
-    if (at < GuildLinesRoom)
-        lines.Put(at, Core::FirstLetters(text, GuildLinesRoom - 1 - at));
+    lines.Put(at, text);
     return {};
 }
 
@@ -165,7 +193,7 @@ Core::Expected<void, std::string> FillTheGuild(ChatBubble& bubble, const Kernel:
 {
     bubble.shopTitle = Kernel::ShownName(Kernel::ShortShopTitle(shops, ownerIndex, server), server);
     // The draw reads each one up to the first zero.
-    GuildLines lines;
+    GuildLines lines(texts != nullptr && texts->Translated());
     if (auto title = PutAt(lines, ShopTitleAt, bubble.shopTitle, texts, "0x556e60"); !title.HasValue())
         return title;
     const auto index = static_cast<std::int16_t>(owner.word1f2);

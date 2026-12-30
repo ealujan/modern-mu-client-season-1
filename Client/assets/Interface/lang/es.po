@@ -3535,7 +3535,7 @@ msgstr "Escribí tu ID personal "
 #, c-format
 msgctxt "text:698"
 msgid "Comando Valido: %d"
-msgstr "Comandos necesarios: %d"
+msgstr "Comando necesario: %d"
 
 #: Text.bmd:699
 msgctxt "text:699"
@@ -4816,7 +4816,7 @@ msgstr "Aumenta la vitalidad +%d"
 #, c-format
 msgctxt "text:954"
 msgid "Aumenta comando em +%d"
-msgstr "Aumenta los comandos +%d"
+msgstr "Aumenta el comando +%d"
 
 #: Text.bmd:955
 #, c-format
@@ -5897,7 +5897,7 @@ msgstr "Sin mascota"
 #, c-format
 msgctxt "text:1170"
 msgid "Comando: %d"
-msgstr "Comandos: %d"
+msgstr "Comando: %d"
 
 #: Text.bmd:1171
 #, c-format
@@ -6619,7 +6619,7 @@ msgstr "No es enemigo. "
 #: Text.bmd:1330
 msgctxt "text:1330"
 msgid "Miembro del gremio "
-msgstr "Miembros del gremio "
+msgstr "Miembro del gremio "
 
 #: Text.bmd:1331
 msgctxt "text:1331"
@@ -8447,7 +8447,7 @@ msgstr "Lost Kalima"
 #: Text.bmd:1900
 msgctxt "text:1900"
 msgid "Command"
-msgstr "Comandos"
+msgstr "Comando"
 
 #: Text.bmd:1901
 msgctxt "text:1901"
@@ -9360,7 +9360,7 @@ msgstr "Para sumar puntos de energía, escribí /addene. Sumá 100 puntos o meno
 #: slide.bmd:0:14
 msgctxt "slide:0:14"
 msgid "Para adicionar pontos em Command digite ===> /addcom               Adicione somente 100 pontos ou menos por comando exemplo: /addcom 100"
-msgstr "Para sumar puntos de comandos, escribí /addcom. Sumá 100 puntos o menos por comando. Ejemplo: /addcom 100"
+msgstr "Para sumar puntos de comando, escribí /addcom. Sumá 100 puntos o menos por comando. Ejemplo: /addcom 100"
 
 #: slide.bmd:0:15
 msgctxt "slide:0:15"

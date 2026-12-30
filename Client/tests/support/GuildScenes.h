@@ -38,7 +38,6 @@
 #include "support/Fnv1a.h"
 #include "support/GameHudContexts.h"
 #include "support/InventoryScenes.h"
-#include "support/RecordedBytes.h"
 #include "support/RecordingSink.h"
 #include "Data/Textures/TextureSet.h"
 #include "Render/TextureSlot.h"

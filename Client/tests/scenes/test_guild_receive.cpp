@@ -189,7 +189,7 @@ protected:
 
     static Client::Tables::TextTable LoadTexts()
     {
-        auto table = Client::Tables::LoadTextTable(Client::Tests::TextTableBytes(GuildTexts()));
+        auto table = Client::Tests::LoadProbedTextTable(Client::Tests::TextTableBytes(GuildTexts()));
         EXPECT_TRUE(table.HasValue());
         return std::move(table).Value();
     }

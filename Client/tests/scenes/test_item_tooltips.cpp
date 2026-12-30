@@ -434,6 +434,17 @@ TEST_F(ItemTooltipsTest, ATranslatedOptionWithoutConversionsDoesNotPrintItsValue
     EXPECT_NE(std::ranges::find(drawn, "Speed 20"), drawn.end());
 }
 
+TEST_F(ItemTooltipsTest, ATooltipWithEveryTextTwoHundredLettersLongerDoesNotStop)
+{
+    const auto longer = Client::Tests::LongerCatalogOf(texts, 200);
+    texts.Translate(&longer);
+
+    const auto drawn = Draw(ExcellentWeapon());
+
+    ASSERT_TRUE(drawn.HasValue()) << drawn.Error();
+    EXPECT_FALSE(DrawnTexts().empty());
+}
+
 TEST_F(ItemTooltipsTest, TheSameWeaponMarksTheClassesAndTheStrengthOfAWizard)
 {
     HeroIs(Wizard);

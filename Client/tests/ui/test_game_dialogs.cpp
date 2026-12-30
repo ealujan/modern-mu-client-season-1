@@ -1,5 +1,6 @@
 #include "Ui/GameDialogs.h"
 
+#include "Tables/TextTable.h"
 #include "Ui/Dialogs.h"
 #include "Ui/Widget.h"
 
@@ -39,6 +40,26 @@ TEST(GameDialogsTest, ATranslatedTextNeverStopsABox)
     const auto castle = Client::Ui::OpenTextDialog(box, dialogs, &texts, 4, 60, Client::Ui::ChaosCastleDialog);
     EXPECT_TRUE(castle.HasValue()) << castle.Error();
     EXPECT_LE(box.lineCount, 7);
+}
+
+// A translated text of a row or more does not run into the next row's text, which has its own row. The last one keeps
+// going, as in the original.
+TEST(GameDialogsTest, ATranslatedRowIsCutBeforeTheNextOne)
+{
+    auto texts = MakeTextTable({{60, "uno"}, {61, "dos"}, {70, "venta : %s zen"}, {71, "seguro?"}});
+    const auto longer = Client::Tests::LongerCatalogOf(texts, 50);
+    texts.Translate(&longer);
+    const std::string second(Client::Tables::TextOr(texts, 61));
+    DialogBoxState box;
+    DialogState dialogs;
+
+    ASSERT_TRUE(Client::Ui::OpenTextDialog(box, dialogs, &texts, 2, 60, 0x8b).HasValue());
+    EXPECT_EQ(DialogRow(box, 0), std::string(Client::Tables::TextOr(texts, 60)).substr(0, 37));
+    EXPECT_EQ(DialogRow(box, 1), second);
+
+    ASSERT_TRUE(Client::Ui::OpenTheMoneyTextDialog(box, dialogs, &texts, 2, 70, "9").HasValue());
+    EXPECT_EQ(DialogRow(box, 0).size(), 37u);
+    EXPECT_EQ(DialogRow(box, 1), Client::Tables::TextOr(texts, 71));
 }
 
 // 0x632e30: the text split into lines shorter than 0x26, one button and the 0x8a, open or waiting.

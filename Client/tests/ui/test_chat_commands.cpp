@@ -15,6 +15,7 @@
 #include "Maps/MapId.h"
 #include "support/ChatTexts.h"
 #include "support/ItemSetFiles.h"
+#include "support/LongTexts.h"
 #include "support/SceneDataFiles.h"
 
 #include <gtest/gtest.h>
@@ -206,6 +207,20 @@ TEST_F(Commands, PersonalShopNeedsTheLevel)
     EXPECT_TRUE(enough.Value().notices.empty());
     EXPECT_EQ(opened, 1);
     EXPECT_EQ(reads, 3);
+}
+
+// A translated 1123 is longer than its 0x30 stack bytes and is held whole.
+TEST_F(Commands, ATranslatedShopLevelNoticeDoesNotStop)
+{
+    const auto longer = Client::Tests::LongerCatalogOf(texts, 200);
+    texts.Translate(&longer);
+    ChatCommandContext context = Context();
+    context.ownLevel = []() { return std::uint16_t{5}; };
+
+    const auto low = Client::Chat::RunTheChatCommand(context, "/personalshop", false);
+
+    ASSERT_TRUE(low.HasValue()) << low.Error();
+    ASSERT_EQ(low.Value().notices.size(), 1u);
 }
 
 // 0x574bd6..0x57694d: /purchase (or 1118) anywhere in the text. In Chaos Castle, notice 1150 and it goes out as chat;

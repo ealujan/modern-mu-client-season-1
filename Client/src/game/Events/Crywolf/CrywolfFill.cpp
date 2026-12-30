@@ -1,4 +1,3 @@
-#include "Kernel/ShownName.h"
 #include "Events/Crywolf/CrywolfFill.h"
 
 #include "Core/Expected.h"
@@ -9,6 +8,7 @@
 #include "Events/Crywolf/CrywolfView.h"
 #include "Events/EventsState.h"
 #include "Kernel/CrywolfGlobals.h"
+#include "Kernel/ShownName.h"
 #include "Kernel/WorldState.h"
 #include "Math/Ftol.h"
 #include "Math/X87.h"

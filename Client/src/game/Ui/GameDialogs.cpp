@@ -75,6 +75,15 @@ void PutInTheRows(DialogBoxState& box, std::size_t start, std::string_view text)
         box.rows.Put(start, Core::FirstLetters(text, DialogRowsRoom - 1 - start));
 }
 
+// What goes in a row that another one follows. A translated text of a row or more would show its start and then the
+// next row's text, which has its own row: it is cut to the row. The original's runs on, and the last one too.
+std::string_view AboveTheNextRow(const Tables::TextTable* texts, std::string_view text, bool last)
+{
+    if (last || texts == nullptr || !texts->Translated())
+        return text;
+    return Core::FirstLetters(text, DialogRowBytes - 1);
+}
+
 // 0x632c90 from row `firstRow`: each row with its '\0'. Returns how many it wrote.
 Core::Expected<std::int32_t, std::string> SplitIntoRows(DialogBoxState& box, std::size_t firstRow,
                                                         std::string_view text, const Tables::TextTable* texts,
@@ -338,7 +347,7 @@ Core::Expected<void, std::string> CopyTheTexts(DialogBoxState& box, const Tables
         if (PassesTheBuffer(texts, start + Core::LettersIn(text), DialogRowsRoom))
             return Core::Unexpected(std::format("{}: el strcpy del texto {} en el renglón {} pasa los 7 de 0x7d36a98",
                                                 where, static_cast<std::int64_t>(firstText) + row, row));
-        PutInTheRows(box, start, text);
+        PutInTheRows(box, start, AboveTheNextRow(texts, text, row + 1 == lineCount));
     }
     return {};
 }
@@ -427,7 +436,7 @@ Core::Expected<void, std::string> OpenTheMoneyTextDialog(DialogBoxState& box, Di
     if (PassesTheBuffer(texts, Core::LettersIn(first), DialogRowsRoom))
         return Core::Unexpected(
             std::format("0x633367: el sprintf del texto {} pasa los 7 renglones de 0x7d36a98", firstText));
-    PutInTheRows(box, 0, first);
+    PutInTheRows(box, 0, AboveTheNextRow(texts, first, lineCount <= 1));
     // 0x63336c..0x63339e: with more than one row, the following texts from the second, each through the same sprintf
     // without arguments (0x633387), and the count.
     for (std::int32_t row = 1; row < lineCount; ++row)
@@ -441,7 +450,7 @@ Core::Expected<void, std::string> OpenTheMoneyTextDialog(DialogBoxState& box, Di
             return Core::Unexpected(std::format("0x633387: el sprintf del texto {} en el renglón {} pasa los 7 de "
                                                 "0x7d36a98",
                                                 static_cast<std::int64_t>(firstText) + row, row));
-        PutInTheRows(box, start, line);
+        PutInTheRows(box, start, AboveTheNextRow(texts, line, row + 1 == lineCount));
     }
     box.lineCount = lineCount;
     ShowTheTextDialog(box, dialogs, MoneyTextDialog);

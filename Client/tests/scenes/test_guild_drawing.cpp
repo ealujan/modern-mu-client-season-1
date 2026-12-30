@@ -25,6 +25,7 @@
 #include "Audio/SoundId.h"
 
 #include "Maps/MapId.h"
+#include "support/LongTexts.h"
 #include "support/FakeTextureStore.h"
 #include "support/RecordingTextDrawer.h"
 #include "support/SceneDataFiles.h"
@@ -103,7 +104,7 @@ Client::Tables::TextTable ButtonTexts()
     const std::map<std::size_t, std::string> texts{
         {228, "Dale"},     {229, "Nop"},     {1037, "Va"}, {1038, "Ni ahi"}, {1390, "%d:0%d"}, {1391, "%d:%d"},
         {1392, "Wait %d"}, {1393, "Result"}, {1394, "VS"}, {1395, "Tie"},    {1396, "Won"},    {1397, "Lost"}};
-    auto table = Client::Tables::LoadTextTable(Client::Tests::TextTableBytes(texts));
+    auto table = Client::Tests::LoadProbedTextTable(Client::Tests::TextTableBytes(texts));
     EXPECT_TRUE(table.HasValue());
     return std::move(table).Value();
 }

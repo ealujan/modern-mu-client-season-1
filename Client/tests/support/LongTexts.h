@@ -1,7 +1,10 @@
 #pragma once
 
 #include "Core/ILogSink.h"
+#include "Core/Expected.h"
 #include "Core/Log.h"
+#include "Data/DataError.h"
+#include "FrontEnd/Credentials.h"
 #include "I18n/Catalog.h"
 #include "Tables/TextTable.h"
 
@@ -11,9 +14,11 @@
 
 #include <cstddef>
 #include <format>
-#include <map>
+#include <optional>
+#include <span>
 #include <string>
 #include <string_view>
+#include <utility>
 
 // A catalog for a Text.bmd, to translate it in a test.
 namespace Client::Tests
@@ -64,5 +69,20 @@ inline I18n::Catalog LongerCatalogOf(const Tables::TextTable& texts, std::size_t
             entries += PoEntry(index, text, std::string(text) + suffix);
     }
     return CatalogOf(entries);
+}
+
+// LoadTextTable for the tables the tests make, so that one probe by hand reaches them all: with
+// MU_TEST_LONG_TEXTS=200, every text comes back translated and 200 letters longer, and no scene may stop for it (its
+// comparisons of words fail).
+inline Core::Expected<Tables::TextTable, Data::DataError> LoadProbedTextTable(std::span<const std::byte> file)
+{
+    auto table = Tables::LoadTextTable(file);
+    if (const std::optional<std::string> more = FrontEnd::SystemEnvironment("MU_TEST_LONG_TEXTS");
+        more && table.HasValue())
+    {
+        const I18n::Catalog longer = LongerCatalogOf(table.Value(), std::stoul(*more));
+        table.Value().Translate(&longer);
+    }
+    return table;
 }
 } // namespace Client::Tests

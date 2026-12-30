@@ -1,8 +1,8 @@
-#include "Kernel/ShownName.h"
 #include "Hud/GameCharacterHud.h"
 
 #include "Core/MixedText.h"
 #include "Hud/CharacterView.h"
+#include "Kernel/ShownName.h"
 #include "Kernel/WindowLayouts.h"
 #include "Tables/ItemCode.h"
 #include "Core/Expected.h"

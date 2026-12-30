@@ -1,6 +1,6 @@
-#include "Core/TextCodec.h"
 #include "Monsters/NpcNames.h"
 
+#include "Core/TextCodec.h"
 #include <algorithm>
 #include <cstddef>
 #include <cstdint>

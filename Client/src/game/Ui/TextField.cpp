@@ -61,10 +61,23 @@ std::optional<std::string> AsTheEncodingWritesIt(Core::TextEncoding encoding, st
     return Core::Decode(encoding, encoded.Value().bytes);
 }
 
-// The bytes of letters that `encoding` can write.
-std::vector<std::byte> BytesOf(Core::TextEncoding encoding, std::string_view letters)
+// Gives `take` the bytes of each of letters that `encoding` can write, one at a time: a whole password is never built
+// in a block of the heap that is freed without a wipe (ADR 0033).
+template <typename Take> void ForTheBytesOfEachLetter(Core::TextEncoding encoding, std::string_view letters, Take take)
 {
-    return Core::Encode(encoding, letters, NoLimit).Value().bytes;
+    for (std::size_t at = 0; at < letters.size();)
+    {
+        const std::size_t end = Core::LetterEnd(letters, at);
+        take(Core::Encode(encoding, letters.substr(at, end - at), NoLimit).Value().bytes);
+        at = end;
+    }
+}
+
+std::size_t SizeIn(Core::TextEncoding encoding, std::string_view letters)
+{
+    std::size_t size = 0;
+    ForTheBytesOfEachLetter(encoding, letters, [&size](const std::vector<std::byte>& bytes) { size += bytes.size(); });
+    return size;
 }
 
 std::size_t OffsetOf(std::string_view utf8, std::size_t letter)
@@ -105,7 +118,7 @@ void TextField::InsertWhatFits(std::string_view utf8)
 
 std::size_t TextField::RoomInBytes() const
 {
-    const std::size_t kept = Size() - BytesOf(m_encoding, Selected()).size();
+    const std::size_t kept = Size() - SizeIn(m_encoding, Selected());
     return kept < m_maxBytes ? m_maxBytes - kept : 0;
 }
 
@@ -299,10 +312,15 @@ std::string_view TextField::Value() const&
 
 std::string TextField::Encoded() const
 {
-    std::string bytes;
-    for (const std::byte value : BytesOf(m_encoding, m_value))
-        bytes.push_back(std::to_integer<char>(value));
-    return bytes;
+    std::string encoded;
+    encoded.reserve(Size());
+    ForTheBytesOfEachLetter(m_encoding, m_value,
+                            [&encoded](const std::vector<std::byte>& bytes)
+                            {
+                                for (const std::byte value : bytes)
+                                    encoded.push_back(std::to_integer<char>(value));
+                            });
+    return encoded;
 }
 
 std::string_view TextField::Selected() const&
@@ -323,7 +341,7 @@ std::string TextField::Shown() const
 
 std::size_t TextField::Size() const
 {
-    return BytesOf(m_encoding, m_value).size();
+    return SizeIn(m_encoding, m_value);
 }
 
 std::size_t TextField::Letters() const

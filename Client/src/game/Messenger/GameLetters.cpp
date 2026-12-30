@@ -1,7 +1,7 @@
-#include "Network/WireText.h"
 #include "Messenger/GameLetters.h"
 
 #include "Chat/IChatRoomLinks.h"
+#include "Network/WireText.h"
 #include "Protocol/Messenger/FriendChat.h"
 #include "Ui/LetterModel.h"
 

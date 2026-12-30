@@ -1,5 +1,6 @@
-#include "Core/TextCodec.h"
 #include "Items/ItemNames.h"
+
+#include "Core/TextCodec.h"
 #include "Tables/Literals.h"
 
 #include "Core/Expected.h"

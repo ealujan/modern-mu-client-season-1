@@ -37,6 +37,7 @@
 #include "Ui/OldWindowDraw.h"
 #include "Ui/Widget.h"
 #include "Ui/WindowZones.h"
+#include "support/LongTexts.h"
 #include "support/BarArt.h"
 #include "support/CodedLetters.h"
 #include "support/FakeTextureStore.h"
@@ -892,7 +893,7 @@ Tables::TextTable TextsWith(const Tables::GameData& data, const std::map<std::si
             file[index * Tables::TextRecordSize + letter] = static_cast<std::byte>(text[letter]);
     }
     Crypto::Xor3(file);
-    return Tables::LoadTextTable(file).Value();
+    return LoadProbedTextTable(file).Value();
 }
 
 std::span<const FrontEndState> FrontEndStates()

@@ -1,9 +1,9 @@
-#include "Kernel/ShownName.h"
 #include "Guild/GuildWindowTabs.h"
 
 #include "Core/MixedText.h"
 #include "Guild/GuildView.h"
 #include "Guild/GuildViewFill.h"
+#include "Kernel/ShownName.h"
 
 #include "Core/Expected.h"
 #include "Math/X87.h"

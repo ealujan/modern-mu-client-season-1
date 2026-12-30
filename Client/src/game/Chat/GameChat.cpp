@@ -1,10 +1,10 @@
-#include "Network/WireText.h"
 #include "Chat/GameChat.h"
 
 #include "Crt/Atoi.h"
 #include "Actors/ActorName.h"
 #include "Input/Key.h"
 #include "Input/TextInputEvent.h"
+#include "Network/WireText.h"
 
 #include "Core/Expected.h"
 #include "Crt/CrtRandom.h"

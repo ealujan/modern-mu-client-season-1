@@ -63,7 +63,8 @@
 //   AmbienceVolume = 100        ; the wind, the birds, the rain and the rest of the ambience, 0 to 100 (%)
 //   InterfaceVolume = 100       ; the windows' and buttons' sounds, 0 to 100 (%)
 //   [Interface]
-//   Language = en               ; the language of the interface and of the game's texts: en (the default) or es
+//   Language = en               ; the language of the interface and of the game's texts: en or es; without it, the
+//                               ; system's if it is one of them, and en otherwise
 //   [Login]
 //   ID = cuenta                 ; the saved account the login starts with (the registry's ID, 0x4b928c)
 //   [Log]
@@ -166,6 +167,8 @@ struct ClientConfig
     Audio::Volumes volumes;
     // [Interface] Language: the code of one of GameGui::Languages.
     std::string language{GameGui::Languages.front().code};
+    // The file has that key, with a language of the client's or not: the system's does not count (ReadStartup).
+    bool languageGiven = false;
     // [Login] ID, in UTF-8, of up to 10 of the server's bytes ([Server] TextEncoding): they fit, with their 0, in the
     // 11 of 0x57630a0 (RegQueryValueExA with 0xb at 0x4b92cd). Nothing in main.exe writes the registry's value: the
     // launcher does (02). Empty: not given.

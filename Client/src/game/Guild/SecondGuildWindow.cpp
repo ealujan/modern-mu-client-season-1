@@ -1,8 +1,9 @@
-#include "Kernel/ShownName.h"
 #include "Guild/SecondGuildWindow.h"
+
 #include "Core/MixedText.h"
 #include "Guild/GuildView.h"
 #include "Guild/GuildViewFill.h"
+#include "Kernel/ShownName.h"
 #include "Ui/EditView.h"
 
 #include "Core/Expected.h"

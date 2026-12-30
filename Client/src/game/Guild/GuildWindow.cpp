@@ -1,4 +1,3 @@
-#include "Kernel/ShownName.h"
 #include "Guild/GuildWindow.h"
 
 #include "Actors/ActorName.h"
@@ -6,6 +5,7 @@
 #include "Core/LetterBuffer.h"
 #include "Core/Letters.h"
 #include "Core/PixelSize.h"
+#include "Kernel/ShownName.h"
 #include "Protocol/FrontEnd/CharacterName.h"
 #include "Tables/TextTable.h"
 #include "Math/X87.h"
@@ -418,11 +418,13 @@ void OpenTheNumberDialog(Kernel::WorldState& world)
 // 0x64fce7..0x64fd8f: strcpy of 1363 to 1366 into their 0x32-byte slots, one after the other. A text of 0x32 bytes or
 // more runs into the slot below and the next strcpy overwrites its tail with its 0: the row is left without its 0 and
 // 0x6600d0 copies it up to the 0 of the one below (1364 in Spanish: Q-C1366). Past the fourth slot it would overwrite
-// other locals: it stops.
+// other locals: it stops. A translated table's rows are not copied into the stack: each keeps its text whole.
 Core::Expected<std::array<std::string, DisbandTexts.size()>, std::string> DisbandLines(const Tables::TextTable* texts)
 {
     constexpr std::size_t Room = DisbandSlot * DisbandTexts.size();
     Core::LetterBuffer<Room> stack;
+    std::array<std::string, DisbandTexts.size()> lines{};
+    const bool translated = texts != nullptr && texts->Translated();
     for (std::size_t line = 0; line < DisbandTexts.size(); ++line)
     {
         auto text = TextOf(texts, DisbandTexts[line], "0x64fce7");
@@ -433,10 +435,12 @@ Core::Expected<std::array<std::string, DisbandTexts.size()>, std::string> Disban
             return Core::Unexpected(std::format("0x64fd8f: el texto {} pasa de los cuatro renglones de la pila (0x32 "
                                                 "bytes cada uno, Q-C1366)",
                                                 DisbandTexts[line]));
-        stack.Put(start, text.Value());
+        if (translated)
+            lines[line] = text.Value();
+        else
+            stack.Put(start, text.Value());
     }
-    std::array<std::string, DisbandTexts.size()> lines{};
-    for (std::size_t line = 0; line < lines.size(); ++line)
+    for (std::size_t line = 0; !translated && line < lines.size(); ++line)
     {
         lines[line] = stack.TextFrom(line * DisbandSlot);
     }

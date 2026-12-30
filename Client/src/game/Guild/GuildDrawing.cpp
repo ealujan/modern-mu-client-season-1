@@ -1,6 +1,6 @@
-#include "Kernel/ShownName.h"
 #include "Guild/GuildDrawing.h"
 
+#include "Kernel/ShownName.h"
 #include "Ui/UiCanvas.h"
 #include "Core/Expected.h"
 #include "Math/X87.h"

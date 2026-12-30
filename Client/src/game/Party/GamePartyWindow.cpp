@@ -1,8 +1,8 @@
-#include "Kernel/ShownName.h"
 #include "Party/GamePartyWindow.h"
 
 #include "Core/Expected.h"
 #include "Core/MixedText.h"
+#include "Kernel/ShownName.h"
 #include "Maps/MapId.h"
 #include "Math/X87.h"
 #include "Protocol/Party/Party.h"

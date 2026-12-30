@@ -1,7 +1,8 @@
+#include "Chat/ChatBubbleDraw.h"
+
+#include "Chat/BubblesView.h"
 #include "Core/TextCodec.h"
 #include "Kernel/ShownName.h"
-#include "Chat/ChatBubbleDraw.h"
-#include "Chat/BubblesView.h"
 
 #include "Actors/ActorName.h"
 #include "Core/MixedText.h"

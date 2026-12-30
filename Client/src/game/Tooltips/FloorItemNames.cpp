@@ -1,10 +1,10 @@
-#include "Kernel/WorldState.h"
 #include "Tooltips/FloorItemNames.h"
 
 #include "Core/Expected.h"
 #include "Core/PixelSize.h"
 #include "Core/MixedText.h"
 #include "Kernel/HudState.h"
+#include "Kernel/WorldState.h"
 #include "Tables/ItemRecord.h"
 #include "Render/PackedColor.h"
 #include "Render/ReferenceScreen.h"

@@ -1,3 +1,4 @@
+#include "Gui/Languages.h"
 #include "App/Startup.h"
 
 #include "App/CommandLine.h"
@@ -25,6 +26,7 @@
 #include <cstdlib>
 #include <filesystem>
 #include <fstream>
+#include <initializer_list>
 #include <optional>
 #include <span>
 #include <string>
@@ -137,13 +139,63 @@ TEST(StartupTest, WithoutAHostItReadsOnlyTheConfig)
     Log log(sink, LogLevel::Debug);
     std::vector<std::string> asked;
 
-    const auto startup = ReadStartup(CommandLine{}, folder.Path(), "main.exe", EmptyEnvironment(asked), log);
+    const auto startup = ReadStartup(CommandLine{}, folder.Path(), "main.exe", EmptyEnvironment(asked), {}, log);
 
     ASSERT_TRUE(startup.has_value());
     EXPECT_EQ(startup->folder, folder.Path());
     EXPECT_FALSE(startup->server.has_value());
     EXPECT_TRUE(asked.empty());
     EXPECT_TRUE(sink.lines.empty());
+}
+
+// Without [Interface] Language, the first of the system's languages that the client has; English with none.
+TEST(StartupTest, TheFirstLanguageIsTheFirstOfTheSystemsThatTheClientHas)
+{
+    const auto first = [](std::initializer_list<std::string> preferred)
+    { return std::string(Client::GameGui::LanguageOfTheSystem(std::vector<std::string>(preferred))); };
+
+    EXPECT_EQ(first({}), "en");
+    EXPECT_EQ(first({"de", "fr"}), "en");
+    EXPECT_EQ(first({"de", "es", "en"}), "es");
+    EXPECT_EQ(first({"en", "es"}), "en");
+    EXPECT_EQ(first({"ES"}), "es");
+    // With its country, as some systems write it.
+    EXPECT_EQ(first({"es_AR"}), "es");
+    EXPECT_EQ(first({"es-419"}), "es");
+    EXPECT_EQ(first({"", "es"}), "es");
+}
+
+// The language ReadStartup leaves, with `ini` next to the executable ("" for none) and a system in Spanish.
+std::string StartLanguage(const std::string& ini, std::vector<std::string>& warnings)
+{
+    const TemporaryFolder folder("startup-language");
+    if (!ini.empty())
+        std::ofstream(folder.Path() / "muret-client.ini") << ini;
+    RecordingSink sink;
+    Log log(sink, LogLevel::Debug);
+    std::vector<std::string> asked;
+    const std::vector<std::string> system{"es"};
+
+    const auto startup = ReadStartup(CommandLine{}, folder.Path(), "main.exe", EmptyEnvironment(asked), system, log);
+
+    EXPECT_TRUE(startup.has_value());
+    if (!startup)
+        return {};
+    warnings = startup->config.warnings;
+    return startup->config.language;
+}
+
+TEST(StartupTest, TheInisLanguageWinsOverTheSystems)
+{
+    std::vector<std::string> warnings;
+
+    EXPECT_EQ(StartLanguage("", warnings), "es");
+    EXPECT_EQ(StartLanguage("[Audio]\nSoundOnOff = 0\n", warnings), "es");
+    EXPECT_EQ(StartLanguage("[Interface]\nLanguage = en\n", warnings), "en");
+    EXPECT_TRUE(warnings.empty());
+    // A wrong one too: English and its warning.
+    EXPECT_EQ(StartLanguage("[Interface]\nLanguage = fr\n", warnings), "en");
+    EXPECT_EQ(warnings.size(), 1u);
 }
 
 // [Video] InterfaceScale reaches the engine before the window is laid out (ADR 0031 decision 10).
@@ -157,7 +209,7 @@ TEST(StartupTest, TheInterfaceScaleIsSetForTheLayouts)
     CommandLine commandLine;
     commandLine.interfaceScale = 125;
 
-    const auto startup = ReadStartup(commandLine, folder.Path(), "main.exe", EmptyEnvironment(asked), log);
+    const auto startup = ReadStartup(commandLine, folder.Path(), "main.exe", EmptyEnvironment(asked), {}, log);
 
     ASSERT_TRUE(startup.has_value());
     EXPECT_EQ(Client::Render::InterfaceScalePercent(), 125);
@@ -174,7 +226,7 @@ TEST(StartupTest, WithoutTheExecutablesFolderItWarnsFirst)
     commandLine.configPath = folder.Path() / "no-hay.ini";
 
     const auto startup = ReadStartup(commandLine, Unexpected(std::string("SDL no sabe la carpeta")), "main.exe",
-                                     EmptyEnvironment(asked), log);
+                                     EmptyEnvironment(asked), {}, log);
 
     EXPECT_FALSE(startup.has_value());
     ASSERT_EQ(sink.lines.size(), 2u);
@@ -195,7 +247,7 @@ TEST(StartupTest, AutoLoginWithoutTheVariablesNamesBoth)
     commandLine.connect = ServerAddress{"127.0.0.1", 44405};
     commandLine.autoLogin = true;
 
-    const auto startup = ReadStartup(commandLine, folder.Path(), "main.exe", EmptyEnvironment(asked), log);
+    const auto startup = ReadStartup(commandLine, folder.Path(), "main.exe", EmptyEnvironment(asked), {}, log);
 
     EXPECT_FALSE(startup.has_value());
     EXPECT_FALSE(asked.empty());
@@ -219,7 +271,7 @@ TEST_F(StartupWithDataTest, AHostReadsTheKeysAndTheMainCheckFile)
     commandLine.dataPath = m_dataRoot;
 
     const auto startup =
-        ReadStartup(commandLine, folder.Path(), "C:\\MU\\main.exe connect", EmptyEnvironment(asked), log);
+        ReadStartup(commandLine, folder.Path(), "C:\\MU\\main.exe connect", EmptyEnvironment(asked), {}, log);
 
     ASSERT_TRUE(startup.has_value()) << (sink.lines.empty() ? "" : sink.lines.back());
     ASSERT_TRUE(startup->server.has_value());
@@ -242,7 +294,7 @@ TEST_F(StartupWithDataTest, TheServersBuildComesFromTheConfig)
     commandLine.connect = ServerAddress{"127.0.0.1", 44405};
     commandLine.dataPath = m_dataRoot;
 
-    const auto startup = ReadStartup(commandLine, folder.Path(), "main.exe", EmptyEnvironment(asked), log);
+    const auto startup = ReadStartup(commandLine, folder.Path(), "main.exe", EmptyEnvironment(asked), {}, log);
 
     ASSERT_TRUE(startup.has_value()) << (sink.lines.empty() ? "" : sink.lines.back());
     ASSERT_TRUE(startup->server.has_value());
@@ -261,7 +313,7 @@ TEST_F(StartupWithDataTest, AMainCheckFileNameWithALetterOutsideAsciiStaysUtf8)
     commandLine.dataPath = m_dataRoot;
 
     const auto startup =
-        ReadStartup(commandLine, folder.Path(), "C:\\MU\\m\xC3\xBC.exe connect", EmptyEnvironment(asked), log);
+        ReadStartup(commandLine, folder.Path(), "C:\\MU\\m\xC3\xBC.exe connect", EmptyEnvironment(asked), {}, log);
 
     ASSERT_TRUE(startup.has_value());
     ASSERT_TRUE(startup->server.has_value());
@@ -281,7 +333,7 @@ TEST_F(StartupWithDataTest, AMainCheckFileNameThatIsNotUtf8LeavesThePathEmpty)
     commandLine.dataPath = m_dataRoot;
 
     const auto startup =
-        ReadStartup(commandLine, folder.Path(), "C:\\MU\\m\xFF.exe connect", EmptyEnvironment(asked), log);
+        ReadStartup(commandLine, folder.Path(), "C:\\MU\\m\xFF.exe connect", EmptyEnvironment(asked), {}, log);
 
     ASSERT_TRUE(startup.has_value());
     ASSERT_TRUE(startup->server.has_value());
@@ -300,7 +352,7 @@ TEST_F(StartupWithDataTest, AMainCheckFileNameThatIsNotUtf8KeepsItsBytes)
     commandLine.dataPath = m_dataRoot;
 
     const auto startup =
-        ReadStartup(commandLine, folder.Path(), "C:\\MU\\m\xFF.exe connect", EmptyEnvironment(asked), log);
+        ReadStartup(commandLine, folder.Path(), "C:\\MU\\m\xFF.exe connect", EmptyEnvironment(asked), {}, log);
 
     ASSERT_TRUE(startup.has_value());
     ASSERT_TRUE(startup->server.has_value());
@@ -318,7 +370,7 @@ TEST(StartupTest, AHostWithoutTheKeysSaysWhichAreMissing)
     commandLine.connect = ServerAddress{"127.0.0.1", 44405};
     commandLine.dataPath = folder.Path();
 
-    const auto startup = ReadStartup(commandLine, folder.Path(), "main.exe", EmptyEnvironment(asked), log);
+    const auto startup = ReadStartup(commandLine, folder.Path(), "main.exe", EmptyEnvironment(asked), {}, log);
 
     EXPECT_FALSE(startup.has_value());
     ASSERT_EQ(sink.lines.size(), 1u);

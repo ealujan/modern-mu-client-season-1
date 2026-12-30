@@ -1,7 +1,7 @@
-#include "Kernel/TextEncodings.h"
-#include "Core/TextCodec.h"
 #include "Monsters/MonsterCreation.h"
 
+#include "Core/TextCodec.h"
+#include "Kernel/TextEncodings.h"
 #include "Tables/ItemCode.h"
 #include "Monsters/MonstersState.h"
 #include "Core/Expected.h"

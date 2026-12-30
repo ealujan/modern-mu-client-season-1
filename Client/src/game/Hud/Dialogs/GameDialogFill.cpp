@@ -1,4 +1,3 @@
-#include "Kernel/ShownName.h"
 #include "Hud/Dialogs/GameDialogFill.h"
 
 #include "Hud/Dialogs/GameDialogFillParts.h"
@@ -12,6 +11,7 @@
 #include "Kernel/ActorSearch.h"
 #include "Kernel/ActorState.h"
 #include "Kernel/PartyMembers.h"
+#include "Kernel/ShownName.h"
 #include "Kernel/TradeState.h"
 #include "Kernel/WorldState.h"
 #include "Render/PackedColor.h"

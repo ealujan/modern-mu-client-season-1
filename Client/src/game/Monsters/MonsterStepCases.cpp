@@ -1,4 +1,3 @@
-#include "Ui/GameText.h"
 #include "Monsters/MonsterStepCases.h"
 
 #include "Core/Expected.h"
@@ -14,6 +13,7 @@
 #include "Kernel/StepTime.h"
 #include "Kernel/WorldTextQueue.h"
 #include "Crt/SprintfFormat.h"
+#include "Ui/GameText.h"
 
 #include <glm/ext/vector_float3.hpp>
 
