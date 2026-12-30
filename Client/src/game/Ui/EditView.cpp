@@ -2,7 +2,6 @@
 
 #include "Core/Letters.h"
 #include "Core/PixelSize.h"
-#include "Core/MixedText.h"
 #include "Render/EditRows.h"
 #include "Render/Text/FontSet.h"
 #include "Render/Text/IGlyphRasterizer.h"
