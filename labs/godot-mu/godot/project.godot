@@ -1,0 +1,21 @@
+; The Godot lab of MuRet (labs/godot-mu/README.md): Lorencia and a Dark Knight, read through MuRet's readers.
+
+config_version=5
+
+[application]
+
+config/name="MuRet Godot lab"
+run/main_scene="res://lorencia.tscn"
+
+[display]
+
+window/size/viewport_width=1280
+window/size/viewport_height=720
+
+[rendering]
+
+renderer/rendering_method="forward_plus"
+anti_aliasing/quality/msaa_3d=2
+lights_and_shadows/directional_shadow/size=8192
+lights_and_shadows/directional_shadow/soft_shadow_filter_quality=3
+textures/default_filters/anisotropic_filtering_level=4

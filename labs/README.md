@@ -14,6 +14,10 @@ en [`docs/learning/`](../docs/learning/README.md).
 | [`cl5.0-pipeline/`](cl5.0-pipeline/) | el pipeline gráfico: el quad de `0x621b60` con la y dada vuelta y la escala del binario, la matriz de `gluOrtho2D` contra glm, de fan a triángulos, el jefe (el NDC del original y el viewport de `0x620db0`) y, en `gl/`, el quad dibujado en un framebuffer con Xvfb. Resuelta como ejemplo, con las respuestas en su [README](cl5.0-pipeline/README.md) | [ola-cl5.0](../docs/learning/ola-cl5.0-el-pipeline-grafico.md) |
 | [`cl6.0-huesos/`](cl6.0-huesos/) | huesos y cuaterniones: `AngleQuaternion` y `QuaternionMatrix` contra glm, el slerp de `0x5fce90` con sus dos comparaciones y la rama que no corre, la cadena de huesos con el skinning rígido, y el jefe (el slerp contra los ángulos y el lerp normalizado, y en qué key está el original). Resuelta como ejemplo, con las respuestas en su [README](cl6.0-huesos/README.md) | [ola-cl6.0](../docs/learning/ola-cl6.0-huesos-y-cuaterniones.md) |
 
+[`godot-mu/`](godot-mu/README.md) is not an N.0: it is the Godot lab of the engine upgrade (route E4 of the
+[spec](../docs/superpowers/specs/2026-12-08-engine-upgrade-design.md)), Lorencia read through MuRet's readers and
+rendered by Godot next to a video of the same walk in MuRet.
+
 Los tests de la 0.0 son ejecutables que salen con 0 o con 1, registrados con `add_test()`; desde
 la CL2.0, de GoogleTest. Se corren con CTest:
 
