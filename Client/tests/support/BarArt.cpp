@@ -46,6 +46,7 @@ BarArt::BarArt(const std::filesystem::path& dataRoot, std::span<const std::uint1
     std::vector<Data::Textures::TextureSetEntry> entries;
     for (const auto& sets : {std::span<const Data::Textures::TextureSetEntry>(Assets::DamageTextureSet),
                              std::span<const Data::Textures::TextureSetEntry>(Assets::HudTextureSet),
+                             std::span<const Data::Textures::TextureSetEntry>(Assets::EffectTextureSet),
                              std::span<const Data::Textures::TextureSetEntry>(Terrain::SiegeMapTextureSet),
                              std::span<const Data::Textures::TextureSetEntry>(TerrainArt)})
     {
