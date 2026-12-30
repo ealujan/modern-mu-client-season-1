@@ -749,21 +749,26 @@ def emote_remove_command(
 
 @text_app.command(
     "export-pot",
-    help="Write the texts of Text.bmd, Dialog.bmd and slide.bmd, one or more of them in the order given, to --out as a "
-    "gettext template: msgctxt text:<number>, dialog:<number>, dialog:<number>:answer:<place> or "
-    "slide:<group>:<place>, all from 0; msgid the text in UTF-8; c-format where it has printf marks; and no date, so "
-    "the same tables give the same file",
+    help="Write the texts of Text.bmd, Dialog.bmd, slide.bmd and quest.bmd, one or more of them in the order given, to "
+    "--out as a gettext template: msgctxt text:<number>, dialog:<number>, dialog:<number>:answer:<place>, "
+    "slide:<group>:<place> or quest:<number>, all from 0, and with --literals literal:<name> for the client's own "
+    "Korean texts; msgid the text in UTF-8; c-format where it has printf marks; and no date, so the same tables give "
+    "the same file",
 )
 def text_export_pot_command(
     files: Annotated[
-        list[Path], typer.Argument(help="Local/Text.bmd, Local/Dialog.bmd, Local/slide.bmd", show_default=False)
+        list[Path],
+        typer.Argument(help="Local/Text.bmd, Local/Dialog.bmd, Local/slide.bmd, Local/quest.bmd", show_default=False),
     ],
     out: Annotated[Path, typer.Option("--out", help="The .pot file to write", show_default=False)],
+    literals: Annotated[bool, typer.Option("--literals", help="Add the client's own Korean texts")] = False,
     encoding: EncodingOption = None,
     dry_run: DryRunOption = False,
 ) -> Outcome:
     with about(files[0]):
-        exported = export_pot(STORE, map(expanded, files), expanded(out), encoding=encoding, dry_run=dry_run)
+        exported = export_pot(
+            STORE, map(expanded, files), expanded(out), literals=literals, encoding=encoding, dry_run=dry_run
+        )
     return Outcome("text export-pot", exported.result, PotExport, warnings=exported.warnings)
 
 
