@@ -793,10 +793,13 @@ Core::Expected<void, std::string> DrawUiItemModel(UiItemResources& resources, Cr
                                                   const UiItemPlacement& placement, std::uint8_t excellent,
                                                   std::uint8_t set)
 {
+    // 0x5e13f3: 0x607b60 with the drawing model at +2, with its rand().
+    const auto state =
+        Actors::Drawing::DrawItemObject(Tables::SignedModelSlot(placement.model), resources.frameClock, random).state;
+    // Item.bmd has rows whose model is not among the game's files (12/26): the original draws nothing.
     if (resources.models.Find(Models::ModelId{placement.model}) == nullptr ||
         resources.models.SkeletonOf(Models::ModelId{placement.poseModel}) == nullptr)
-        return Core::Unexpected(std::format("0x5e13d9: falta el modelo {:#x} o el esqueleto de {:#x} del ítem de la UI",
-                                            placement.model, placement.poseModel));
+        return {};
     if (!resources.open)
         OpenTheUiItemPass(resources);
     // 0x5e13c5: 0x4eb860 with the posing model in the global buffer, the action (the model's +0xa0), the frame and the
@@ -813,11 +816,10 @@ Core::Expected<void, std::string> DrawUiItemModel(UiItemResources& resources, Cr
     if (auto posed = Actors::Drawing::PublishFloorPose(resources.poseCarry, resources.models, object);
         !posed.HasValue())
         return posed;
-    // 0x5e13f3: 0x607b60 with the drawing one at +2, with its rand(); 0x5e1404..0x5e1466: the scale, the position, the
-    // per-vertex light at 0 and +0x1d4 at 2. The alpha (+0x174) and the light, at 1.
+    // 0x5e1404..0x5e1466: the scale, the position, the per-vertex light at 0 and +0x1d4 at 2. The alpha (+0x174) and
+    // the light, at 1.
     object.model = placement.model;
-    object.state =
-        Actors::Drawing::DrawItemObject(Tables::SignedModelSlot(placement.model), resources.frameClock, random).state;
+    object.state = state;
     object.color = glm::vec3(1.0f);
     object.alpha = 1.0f;
     object.vertexLight = false;

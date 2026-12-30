@@ -311,13 +311,9 @@ Core::Expected<BodyAdvance, std::string> AdvanceTheBody(Kernel::ActorState& acto
     }
     Models::AnimationState& animation = actor.animation;
     const auto publishedAction = context.world.ModelPlacement(Tables::ModelSlot{actor.type}).action;
-    if (publishedAction >= skeleton->actions.size())
-    {
-        return Core::Unexpected(std::format("0x4f95c0: la acción {:#x} del lugar {} lee fuera de las {} del modelo "
-                                            "{:#x}",
-                                            publishedAction, slot, skeleton->actions.size(), actor.type));
-    }
-    const Models::ActionInfo& info = skeleton->actions[publishedAction];
+    // 0x4f95c0 reads past the table with an action the model lacks (Kalima's gate, once open): an empty one (Q-C1848).
+    const Models::ActionInfo info =
+        publishedAction < skeleton->actions.size() ? skeleton->actions[publishedAction] : Models::ActionInfo{};
     const float speed = TheActionSpeed(actor, context, info, publishedAction);
     // 0x4f973a: with +0x78 & 0x1000 it returns 0 without advancing.
     if (frozen)

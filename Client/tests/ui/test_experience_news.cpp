@@ -10,7 +10,11 @@ namespace Client::Hud
 namespace
 {
 constexpr ExperienceNews None{};
-constexpr ExperienceNews LevelUp{.levelUp = true};
+
+constexpr ExperienceNews LevelUpFrom(int before)
+{
+    return {.levelUp = true, .levelBefore = before};
+}
 
 TEST(ExperienceNewsTest, EnteringTheWorldIsNoNews)
 {
@@ -23,8 +27,8 @@ TEST(ExperienceNewsTest, ALevelUpLastsItsTimeAndEnds)
 {
     ExperienceWatch watch;
     static_cast<void>(watch.Look(150, 9, 1000));
-    EXPECT_EQ(watch.Look(151, 0, 1040), LevelUp);
-    EXPECT_EQ(watch.Look(151, 0, 1040 + ExperienceWatch::LevelUpMs - 1), LevelUp);
+    EXPECT_EQ(watch.Look(151, 0, 1040), LevelUpFrom(150));
+    EXPECT_EQ(watch.Look(151, 0, 1040 + ExperienceWatch::LevelUpMs - 1), LevelUpFrom(150));
     EXPECT_EQ(watch.Look(151, 0, 1040 + ExperienceWatch::LevelUpMs), None);
 }
 
@@ -32,10 +36,10 @@ TEST(ExperienceNewsTest, ALevelMoreMeanwhileDoesNotStartItAgain)
 {
     ExperienceWatch watch;
     static_cast<void>(watch.Look(1, 0, 0));
-    EXPECT_EQ(watch.Look(2, 0, 100), LevelUp);
-    EXPECT_EQ(watch.Look(5, 0, 2000), LevelUp);
+    EXPECT_EQ(watch.Look(2, 0, 100), LevelUpFrom(1));
+    EXPECT_EQ(watch.Look(5, 0, 2000), LevelUpFrom(1));
     EXPECT_EQ(watch.Look(5, 0, 100 + ExperienceWatch::LevelUpMs), None);
-    EXPECT_EQ(watch.Look(6, 0, 200 + ExperienceWatch::LevelUpMs), LevelUp);
+    EXPECT_EQ(watch.Look(6, 0, 200 + ExperienceWatch::LevelUpMs), LevelUpFrom(5));
 }
 
 TEST(ExperienceNewsTest, ALevelLessIsNoNews)
@@ -43,7 +47,7 @@ TEST(ExperienceNewsTest, ALevelLessIsNoNews)
     ExperienceWatch watch;
     static_cast<void>(watch.Look(400, 3, 0));
     EXPECT_EQ(watch.Look(1, 9, 40), None);
-    EXPECT_EQ(watch.Look(2, 0, 80), LevelUp);
+    EXPECT_EQ(watch.Look(2, 0, 80), LevelUpFrom(1));
 }
 
 TEST(ExperienceNewsTest, ADonePartIsTheLastOfThoseThatEndedAndLastsItsTime)
@@ -64,6 +68,15 @@ TEST(ExperienceNewsTest, APartPastTheTenthIsTheTenth)
     EXPECT_EQ(watch.Look(150, 12, 100), (ExperienceNews{.partDone = 9}));
 }
 
+// At the last level the experience goes on past the next one's, and the ring has no more parts to light.
+TEST(ExperienceNewsTest, WithTheTenPartsDoneThereIsNoOtherToLight)
+{
+    ExperienceWatch watch;
+    static_cast<void>(watch.Look(400, 10, 0));
+    EXPECT_EQ(watch.Look(400, 11, 100), None);
+    EXPECT_EQ(watch.Look(400, 54301, 200), None);
+}
+
 TEST(ExperienceNewsTest, ExperienceThatIsLostIsNoNews)
 {
     ExperienceWatch watch;
@@ -77,15 +90,15 @@ TEST(ExperienceNewsTest, NoPartIsNewsDuringALevelUp)
     ExperienceWatch watch;
     static_cast<void>(watch.Look(150, 8, 0));
     EXPECT_EQ(watch.Look(150, 9, 40), (ExperienceNews{.partDone = 8}));
-    EXPECT_EQ(watch.Look(151, 0, 80), LevelUp);
-    EXPECT_EQ(watch.Look(151, 2, 120), LevelUp);
+    EXPECT_EQ(watch.Look(151, 0, 80), LevelUpFrom(150));
+    EXPECT_EQ(watch.Look(151, 2, 120), LevelUpFrom(150));
 }
 
 TEST(ExperienceNewsTest, WithoutALevelItStartsAnew)
 {
     ExperienceWatch watch;
     static_cast<void>(watch.Look(150, 9, 0));
-    EXPECT_EQ(watch.Look(151, 0, 40), LevelUp);
+    EXPECT_EQ(watch.Look(151, 0, 40), LevelUpFrom(150));
     EXPECT_EQ(watch.Look(0, 0, 80), None);
     EXPECT_EQ(watch.Look(400, 5, 120), None);
 }
@@ -95,8 +108,8 @@ TEST(ExperienceNewsTest, TheClockMayWrap)
     constexpr std::uint32_t Last = std::numeric_limits<std::uint32_t>::max();
     ExperienceWatch watch;
     static_cast<void>(watch.Look(150, 9, Last - 200));
-    EXPECT_EQ(watch.Look(151, 0, Last - 99), LevelUp);
-    EXPECT_EQ(watch.Look(151, 0, 1000), LevelUp);
+    EXPECT_EQ(watch.Look(151, 0, Last - 99), LevelUpFrom(150));
+    EXPECT_EQ(watch.Look(151, 0, 1000), LevelUpFrom(150));
     EXPECT_EQ(watch.Look(151, 0, ExperienceWatch::LevelUpMs), None);
 }
 } // namespace

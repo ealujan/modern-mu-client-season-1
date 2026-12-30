@@ -130,10 +130,14 @@ struct ModelEffectStepServices
 // 0x5c5/0 and the pulse 0x103. It skips the tail's animation and 0x51fc80 (0x52cbb0). The cracks 0xfb..0x102
 // (0x52276a..0x522bd2) fade and sink; the 0xfb shakes the camera, the 0xfc and the 0xff sometimes drop pebbles
 // 0xc8/0xc9 and, with the 0x102, light the dynamic light by their owner's type. The stones 0x10a and 0x10b of the
-// Blood Castle statues (0x52531d) jump, fall onto the ground and tilt; one step in ten stops at 0x5252e6, where the
-// dust 0x5f3/0 goes into an unwritten local (Q-C1176).
+// Blood Castle statues (0x52531d) jump, fall onto the ground and tilt; one step in ten raises dust (RaiseTheStoneDust).
 [[nodiscard]] GAME_API Core::Expected<void, std::string>
 StepGameModelEffect(ModelEffect& effect, const Models::Skeleton* skeleton, Particles::Particles& particles,
                     float worldClock, Crt::CrtRandom& random, Kernel::KalimaWater* kalima = nullptr,
                     const ModelEffectStepServices& services = {});
+
+// 0x5252e6..0x525310 and 0x529516: the white dust 0x5f3/0 of the stones 0x10a to 0x10d and of the siege's statue. The
+// original takes its point from a local that no path writes; MuRet raises it at the stone (07 Q-C1176).
+[[nodiscard]] Core::Expected<void, std::string>
+RaiseTheStoneDust(const ModelEffect& effect, Particles::Particles& particles, float worldClock, Crt::CrtRandom& random);
 } // namespace Client::Effects

@@ -560,9 +560,9 @@ TEST(HighModelEffectsTest, TheSiegeFlareGrowsAndLeavesSparksThatFade)
     EXPECT_EQ(tested.Draws(), 2);
 }
 
-// 0x52cd41..0x52cd84: the 0x13b animates twice per step; when the first ends the action (0xff), the second reads the
-// BMD's action 255, outside its table, and stops.
-TEST(HighModelEffectsTest, TheSiegeFlareCutsWhenItsSecondAnimationReadsAFinishedAction)
+// 0x52cd41..0x52cd84: the 0x13b animates twice per step; when the first ends the action (0xff), the second would read
+// the BMD's action 255, outside its table, and here does nothing (P-C421).
+TEST(HighModelEffectsTest, TheSiegeFlareStandsStillWhenItsActionIsOver)
 {
     HighWorld tested;
     tested.FillTheEffects();
@@ -578,7 +578,9 @@ TEST(HighModelEffectsTest, TheSiegeFlareCutsWhenItsSecondAnimationReadsAFinished
     ASSERT_TRUE(first.HasValue()) << first.Error();
     EXPECT_EQ(flare.animation.frame, 0.5f);
     flare.animation.action = 0xff;
-    EXPECT_TRUE(HasError(StepHighModelEffect(flare, &models.skeleton, tested.StepContext()), "0x52cd84"));
+    const auto over = StepHighModelEffect(flare, &models.skeleton, tested.StepContext());
+    ASSERT_TRUE(over.HasValue()) << over.Error();
+    EXPECT_EQ(flare.animation.frame, 0.5f);
 }
 
 // 0x51c410 and 0x525f1a: the 0x141 is born 20 higher with life 20, +0xe8 at 0 and scale 0.05f; each step it grows

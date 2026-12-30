@@ -2072,7 +2072,7 @@ msgstr "Your version is out of date. Please"
 #: Text.bmd:406
 msgctxt "text:406"
 msgid "acesse: www.mulords.com.br"
-msgstr "visit www.mulords.com.br"
+msgstr "download the new one."
 
 #: Text.bmd:407
 msgctxt "text:407"
@@ -2122,7 +2122,7 @@ msgstr "Your account is already connected."
 #: Text.bmd:416
 msgctxt "text:416"
 msgid "Servidor esta cheio - MuLords Power ^^"
-msgstr "The server is full - MuLords Power"
+msgstr "The server is full."
 
 #: Text.bmd:417
 msgctxt "text:417"
@@ -2229,7 +2229,7 @@ msgstr "This account was blocked by the admin."
 #: Text.bmd:437
 msgctxt "text:437"
 msgid "Visite o site: www.mulords.com.br"
-msgstr "Visit www.mulords.com.br"
+msgstr "Please contact the staff."
 
 #: Text.bmd:438
 msgctxt "text:438"
@@ -6278,7 +6278,7 @@ msgstr "The character cannot be created."
 #: Text.bmd:1244
 msgctxt "text:1244"
 msgid "Se voce precisar de ajuda no jogo envie um e-mail pra admspawn@mulords.com.br"
-msgstr "If you need help in the game, send an email to admspawn@mulords.com.br"
+msgstr "If you need help in the game, ask your friends."
 
 #: Text.bmd:1245
 msgctxt "text:1245"
@@ -8564,7 +8564,7 @@ msgstr "Welcome to Noria. If this is your first time, walk past the vault keeper
 #: Dialog.bmd:9
 msgctxt "dialog:9"
 msgid "Se precisar de Informacoe mais detalhadas visite o Site ou o Forum"
-msgstr "If you need more details, visit the website or the forum."
+msgstr "That is all I can tell you for now. Good luck on your way!"
 
 #: Dialog.bmd:50
 msgctxt "dialog:50"
@@ -9294,22 +9294,22 @@ msgstr "The entrance to Devias is in Lorencia, at coordinates 7, 40."
 #: slide.bmd:0:2
 msgctxt "slide:0:2"
 msgid "Para adicionar pontos em Forca digite ===> /addfor               Adicione somente 100 pontos ou menos por comando exemplo: /addfor 100"
-msgstr "To add points to Strength, type /addfor. Add 100 points or less per command. Example: /addfor 100"
+msgstr " "
 
 #: slide.bmd:0:3
 msgctxt "slide:0:3"
 msgid "Para adicionar pontos em Agilidade digite ===> /addagi               Adicione somente 100 pontos ou menos por comando exemplo: /addagi 100"
-msgstr "To add points to Agility, type /addagi. Add 100 points or less per command. Example: /addagi 100"
+msgstr " "
 
 #: slide.bmd:0:4
 msgctxt "slide:0:4"
 msgid "Acesse nosso site www.mulords.com.br ou www.lordsgames.com.br"
-msgstr "Visit our website: www.mulords.com.br or www.lordsgames.com.br"
+msgstr " "
 
 #: slide.bmd:0:5
 msgctxt "slide:0:5"
 msgid "Use o forum em caso de opinioes, duvidas ou trocas de itens, reecrutamento para guild.... e mais...."
-msgstr "Use the forum for opinions, questions, item trades, guild recruiting and more."
+msgstr " "
 
 #: slide.bmd:0:6
 msgctxt "slide:0:6"
@@ -9319,7 +9319,7 @@ msgstr "Create your guild and get ready for guild war."
 #: slide.bmd:0:7
 msgctxt "slide:0:7"
 msgid "Para adicionar pontos em Vitalidade digite ===> /addvit               Adicione somente 100 pontos ou menos por comando exemplo: /addavit 100"
-msgstr "To add points to Vitality, type /addvit. Add 100 points or less per command. Example: /addvit 100"
+msgstr " "
 
 #: slide.bmd:0:8
 msgctxt "slide:0:8"
@@ -9349,17 +9349,17 @@ msgstr "Press the space bar to pick up items more easily."
 #: slide.bmd:0:13
 msgctxt "slide:0:13"
 msgid "Para adicionar pontos em Energia digite ===> /addene               Adicione somente 100 pontos ou menos por comando exemplo: /addene 100"
-msgstr "To add points to Energy, type /addene. Add 100 points or less per command. Example: /addene 100"
+msgstr " "
 
 #: slide.bmd:0:14
 msgctxt "slide:0:14"
 msgid "Para adicionar pontos em Command digite ===> /addcom               Adicione somente 100 pontos ou menos por comando exemplo: /addcom 100"
-msgstr "To add points to Command, type /addcom. Add 100 points or less per command. Example: /addcom 100"
+msgstr " "
 
 #: slide.bmd:0:15
 msgctxt "slide:0:15"
 msgid "Trabalhamos dia e noite para levar ate voce o que ah de melhor em MuOnline e muita diversao"
-msgstr "We work day and night to bring you the best of MU Online and a lot of fun."
+msgstr " "
 
 #: slide.bmd:0:16
 msgctxt "slide:0:16"
@@ -9384,7 +9384,7 @@ msgstr "To leave Chaos Castle, press ESC and choose \"Switch character\"."
 #: slide.bmd:0:20
 msgctxt "slide:0:20"
 msgid "Usuario VIPs nao precisam remover o Set do Corpo para resetar."
-msgstr "VIP players do not need to take off their armor set for a reset."
+msgstr " "
 
 #: slide.bmd:0:21
 msgctxt "slide:0:21"
@@ -9399,7 +9399,7 @@ msgstr "You must be above level 50 to use the move command."
 #: slide.bmd:0:23
 msgctxt "slide:0:23"
 msgid "Apos chegar no level 400 va no site e efetue seu Reset."
-msgstr "When you reach level 400, go to the website and do your reset."
+msgstr " "
 
 #: slide.bmd:0:24
 msgctxt "slide:0:24"
@@ -9434,7 +9434,7 @@ msgstr "The entrance to Dungeon is in Lorencia, at coordinates 122, 231."
 #: slide.bmd:1:2
 msgctxt "slide:1:2"
 msgid "Use o comando /post <msg> para enviar mensagem para todos do server."
-msgstr "Use the command /post <msg> to send a message to everyone on the server."
+msgstr " "
 
 #: slide.bmd:1:3
 msgctxt "slide:1:3"
@@ -9544,12 +9544,12 @@ msgstr "Items with Luck are easier to upgrade."
 #: slide.bmd:2:4
 msgctxt "slide:2:4"
 msgid "Seja VIP e tenha muitos previlégios!!!"
-msgstr "Become a VIP and get many privileges!"
+msgstr " "
 
 #: slide.bmd:2:5
 msgctxt "slide:2:5"
 msgid "Ajude os noobs com party ou dando itens e ganhe pontos para trocar por itens em nosso shopping."
-msgstr "Help new players with a party or with items, and earn points to exchange for items in our shop."
+msgstr " "
 
 #: slide.bmd:2:6
 msgctxt "slide:2:6"
@@ -9564,7 +9564,7 @@ msgstr "The names of excellent items are written in GREEN."
 #: slide.bmd:2:8
 msgctxt "slide:2:8"
 msgid "Voce pode ter ate 9 baus basta digitar /baus e o numero do bau desejado por exemplo: /baus 0 ou /baus 2 e etc..."
-msgstr "You can have up to 9 vaults: just type /baus and the number of the vault you want, for example /baus 0 or /baus 2."
+msgstr " "
 
 #: slide.bmd:2:9
 msgctxt "slide:2:9"
@@ -9579,7 +9579,7 @@ msgstr "Excellent damage (110%) is shown in green."
 #: slide.bmd:2:11
 msgctxt "slide:2:11"
 msgid "Ajude a fazer uma traducao melhor reporte qualquer erro no forum com um screenshot."
-msgstr "Help us make a better translation: report any mistake in the forum with a screenshot."
+msgstr " "
 
 #: slide.bmd:2:12
 msgctxt "slide:2:12"
@@ -9589,7 +9589,7 @@ msgstr "At level 250 you can become a guild master."
 #: slide.bmd:2:13
 msgctxt "slide:2:13"
 msgid "Visite nosso site e saiba como se tornar um membro VIP."
-msgstr "Visit our website and find out how to become a VIP member."
+msgstr " "
 
 #: slide.bmd:2:14
 msgctxt "slide:2:14"
@@ -9604,17 +9604,17 @@ msgstr "You cannot enter Atlans while mounted, so do not even try."
 #: slide.bmd:2:16
 msgctxt "slide:2:16"
 msgid "Visitem nosso shopping online e veja nossos produtos, um deles com certeza ira te agradar"
-msgstr "Visit our online shop and see our products: you will surely like one of them."
+msgstr " "
 
 #: slide.bmd:2:17
 msgctxt "slide:2:17"
 msgid "Quando tiver duvidas postem em nosso forum http://forum.mulords.com.br"
-msgstr "If you have questions, post them in our forum: http://forum.mulords.com.br"
+msgstr " "
 
 #: slide.bmd:2:18
 msgctxt "slide:2:18"
 msgid "Para suporte envie e-mail para admspawn@mulords.com.br"
-msgstr "For support, send an email to admspawn@mulords.com.br"
+msgstr " "
 
 #: quest.bmd:0
 msgctxt "quest:0"

@@ -773,7 +773,7 @@ TEST(AttackStepTest, TheTargetWithDamageBleedsTenTimes)
 // 0x5041bf..0x50426f: the target 0x18e (Blood Castle's statues) with damage, after the blood, throws rand() & 1 five
 // times; with 0, rand() % 30 for the z (z + 50 + the rand()) and the stone 0x10b (0x51bafb, nine rand(): subtype 0
 // becomes 1), with the striker's angles and light and ownerless. Then sound 0x88 and the rest. In Lorencia, Devias and
-// Blood Castle 1 (11). Each stone steps until it dies or until the cut of 0x5252e6.
+// Blood Castle 1 (11). Each stone steps until it dies; one step in ten raises dust (0x5252e6).
 
 TEST(AttackStepTest, TheStatueWithDamageThrowsStones)
 {
@@ -781,7 +781,7 @@ TEST(AttackStepTest, TheStatueWithDamageThrowsStones)
     constexpr int Flips = 5;
     constexpr int StoneDraws = 1 + 9;
     const glm::vec3 victimAt{12800.0f, 6400.0f, 150.0f};
-    int cuts = 0;
+    int dusts = 0;
     int steps = 0;
     for (const std::int32_t map : {0, 2, 11})
     {
@@ -835,9 +835,8 @@ TEST(AttackStepTest, TheStatueWithDamageThrowsStones)
             EXPECT_LE(stone.life, 47);
         }
         // The steps of each stone (0x5208a0 → 0x52531d), two rand() each: the local light and 0x5252e6's. With rand() %
-        // 10 at 0 it cuts there (the dust in an unwritten local, Q-C1176); otherwise the tail subtracts the life. With
-        // the same seed the three stones would take the same first step: each map advances the CRT `map` places to go
-        // through both branches.
+        // 10 at 0 its dust rises too, with its own rand() (Q-C1176). With the same seed the three stones would take the
+        // same first step: each map advances the CRT `map` places to go through both branches.
         Client::Effects::ModelEffectStepServices services;
         services.terrainHeight = [](float, float) { return 0.0; };
         tested.random.Discard(static_cast<std::uint32_t>(map));
@@ -852,20 +851,17 @@ TEST(AttackStepTest, TheStatueWithDamageThrowsStones)
                 const CrtRandom before = tested.random;
                 const auto moved = Client::Effects::StepGameModelEffect(*stone, nullptr, tested.particles, 0.0f,
                                                                         tested.random, nullptr, services);
-                EXPECT_EQ(DrawsSince(before.State(), tested.random), 2);
-                if (dusty)
-                {
-                    EXPECT_TRUE(HasError(moved, "0x5252e6")) << ErrorOf(moved);
-                    ++cuts;
-                    break;
-                }
                 ASSERT_TRUE(moved.HasValue()) << moved.Error();
                 EXPECT_LT(stone->life, life);
+                if (dusty)
+                    ++dusts;
+                else
+                    EXPECT_EQ(DrawsSince(before.State(), tested.random), 2);
                 ++steps;
             }
         }
     }
-    EXPECT_GT(cuts, 0);
+    EXPECT_GT(dusts, 0);
     EXPECT_GT(steps, 0);
 }
 

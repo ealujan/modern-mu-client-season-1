@@ -44,6 +44,7 @@
 #include "Hud/GameCommandsWindow.h"
 #include "Tooltips/GameHelps.h"
 #include "ChaosMix/ChaosBoxDrawing.h"
+#include "ChaosMix/ChaosMix.h"
 #include "Hud/GameInventoryHud.h"
 #include "Hud/GameMoveWindow.h"
 #include "Combat/Attackable.h"
@@ -892,9 +893,15 @@ Core::Expected<void, std::string> HelpWithValues(Frame& frame, BarHelp& help, st
 // ---------------------------------------------------------------------------------------------------------------
 // 23. The experience (0x5abcd0).
 
-// 0x5abe3b..0x5abebd: the done part of the level's experience over what it needs, times 10; 0 if the experience does
-// not reach the level's base.
-float TheExperienceFill(const Kernel::OwnCharacterRecord& record)
+// 0x5abe3b..0x5abebd: the done part of the level's experience and what it needs; 0 done if the experience does not
+// reach the level's base.
+struct LevelExperience
+{
+    std::uint32_t done = 0;
+    std::uint32_t needed = 0;
+};
+
+LevelExperience TheLevelsExperience(const Kernel::OwnCharacterRecord& record)
 {
     // 0x5abe3b..0x5abe74: the level's experience, in 32 bits.
     const std::uint32_t steps = static_cast<std::uint32_t>(record.level) - 1u;
@@ -908,12 +915,21 @@ float TheExperienceFill(const Kernel::OwnCharacterRecord& record)
             base += (more + 9u) * more * more * 1000u;
         }
     }
-    // 0x5abe77..0x5abebd: fild qword of the two unsigned differences.
-    const auto needed = static_cast<double>(record.nextExperience - base);
-    const double done = record.experience < base ? 0.0 : static_cast<double>(record.experience - base);
-    if (done > 0.0)
-        return F32(done / needed * 10.0);
-    return 0.0f;
+    return {.done = record.experience < base ? 0 : record.experience - base, .needed = record.nextExperience - base};
+}
+
+// Where a level asks for nothing (the last one of a server that gives it no next), any experience is the whole of it:
+// the original divides by 0 and its bar does not end (0x5abf0a).
+bool IsWhole(const LevelExperience& level)
+{
+    return level.done > 0 && level.done >= level.needed;
+}
+
+int PercentOf(const LevelExperience& level)
+{
+    if (level.done == 0)
+        return 0;
+    return IsWhole(level) ? 100 : static_cast<int>(std::uint64_t{level.done} * 100 / level.needed);
 }
 
 // What 0x5abcd0 reads: with a level, the fill's phase and the fraction of its bar; and its help.
@@ -926,24 +942,24 @@ Core::Expected<void, std::string> FillTheExperience(Frame& frame, BarView& bar)
     bar.clock = frame.context.tickCount;
     if (bar.experienceShown)
     {
-        const float fill = TheExperienceFill(record);
-        // 0x5abef0..0x5abf1d: subtracts 1 in the x87 while it is above 1. Infinity (no experience for the next level)
-        // does not end.
-        double fraction = fill;
-        if (fill > 1.0f)
-        {
-            if (std::isinf(fill))
-                return Core::Unexpected(std::string(
-                    "0x5abf0a: sin experiencia entre el nivel y el que sigue, la barra del original no termina"));
-            fraction = static_cast<double>(fill) - std::ceil(static_cast<double>(fill) - 1.0);
-        }
+        constexpr double Parts = 10.0;
+        const LevelExperience level = TheLevelsExperience(record);
+        // 0x5abe77..0x5abebd: fild qword of the two unsigned differences.
+        double fill = 0.0;
+        if (level.done > 0)
+            fill = level.needed > 0 ? F32(static_cast<double>(level.done) / level.needed * Parts) : Parts;
+        // 0x5abef0..0x5abf1d: subtracts 1 in the x87 while it is above 1.
+        const double fraction = fill > 1.0 ? fill - std::ceil(fill - 1.0) : fill;
         bar.experienceFraction = F32(fraction);
         bar.experiencePhase = Truncate(fill);
+        bar.experiencePercent = PercentOf(level);
     }
-    if (InBarZone(frame.states.bar, BarZone::Experience))
-        return HelpWithValues(frame, bar.experienceHelp, ExperienceHelpText, record.experience, record.nextExperience,
-                              "0x5ac007");
-    return {};
+    if (!InBarZone(frame.states.bar, BarZone::Experience))
+        return {};
+    bar.experienceNow = ChaosMix::ThousandsText(record.experience);
+    bar.experienceNext = ChaosMix::ThousandsText(record.nextExperience);
+    return HelpWithValues(frame, bar.experienceHelp, ExperienceHelpText, record.experience, record.nextExperience,
+                          "0x5ac007");
 }
 
 // ---------------------------------------------------------------------------------------------------------------

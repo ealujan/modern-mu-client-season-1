@@ -931,8 +931,8 @@ TEST(BlastModelEffectsTest, TheFallingIceStormOnlyBrightensInTheAir)
 }
 
 // 0x5251df..0x525318: the gate's stone advances, slows 0.9f (the 0x10c/1 speeds up again 1.1f), falls 4 and, on the
-// terrain, bounces at half, loses 5 life and tilts 128 times the scale. The dust's rand() % 10 stops only with a free
-// particle slot (0x5252e6).
+// terrain, bounces at half, loses 5 life and tilts 128 times the scale. With rand() % 10 at 0, the dust rises at the
+// stone if there is a free particle slot (0x5252e6).
 TEST(BlastModelEffectsTest, TheGateDebrisBouncesOnTheGround)
 {
     for (const int kind : {0x10c, 0x10d})
@@ -964,8 +964,11 @@ TEST(BlastModelEffectsTest, TheGateDebrisBouncesOnTheGround)
     ModelEffect& debris = Alive(*harness.effects, 0, 0x10d, 0, 30);
     debris.transform.scale = 1.0f;
     const auto stepped = harness.Step(debris, random);
-    ASSERT_FALSE(stepped.HasValue());
-    EXPECT_NE(stepped.Error().find("0x5252e6"), std::string::npos) << stepped.Error();
+    ASSERT_TRUE(stepped.HasValue()) << stepped.Error();
+    EXPECT_EQ(AliveParticles(*harness.particles, Client::Particles::DustParticle, 0), 1);
+    constexpr float Scatter = 16.0f;
+    EXPECT_NEAR(harness.particles->All()[0].position.x, debris.transform.position.x, Scatter);
+    EXPECT_NEAR(harness.particles->All()[0].position.y, debris.transform.position.y, Scatter);
 }
 
 // 0x5214ea..0x521570: circle 0xec/1 grows 0.01f with its light; the /0 takes its owner's position and grows the same.

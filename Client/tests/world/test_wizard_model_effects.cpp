@@ -712,6 +712,24 @@ TEST(WizardModelEffectsTest, TheStormsBoltsCarryItAsTheirOwner)
     EXPECT_GT(bolts, 0U);
 }
 
+// The original reads what lies before the table; for MuRet there is no wall outside the map (07 Q-C1837).
+TEST(WizardModelEffectsTest, InTheSiegeAStormThatLeavesTheMapGoesOn)
+{
+    Harness world;
+    world.attributes->cells.fill(0x100);
+    CrtRandom random(14);
+    ModelEffect& storm = world.At(Create(world, Arguments(0xcf, 0), random));
+    storm.transform.position = {1000, -2000, 0};
+    storm.speed = 7;
+    const std::int32_t life = storm.life;
+    WizardEffectServices services = world.Services();
+    services.siegeActive = true;
+    const auto stepped = Client::Effects::StepWizardModelEffect(storm, nullptr, random, services);
+    ASSERT_TRUE(stepped.HasValue()) << stepped.Error();
+    EXPECT_EQ(storm.speed, 7);
+    EXPECT_EQ(storm.life, life - 1);
+}
+
 // 0x52303b..0x5230be: the 0xcf/1 releases its 0x5f2/3 smoke and its 0x607/3 drop (with the particle table full,
 // 0x53fe70 does nothing) and adds its own light (+0xf4, 0x523049's esi) to the terrain with radius 5; the tone (−0.1L;
 // −0.3L; −L) of [ebp-0x1c] is read by nobody.

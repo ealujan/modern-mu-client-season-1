@@ -264,6 +264,33 @@ TEST(GameSpecialModelEffectsTest, SiegeBarrierReturnsTheEntirePassAfterItsFirstS
     EXPECT_FLOAT_EQ(light->cells[10 * 256 + 11][0], 0);
 }
 
+// The original reads what lies before the table; for MuRet there is no barrier outside the map (07 Q-C1837).
+TEST(GameSpecialModelEffectsTest, TheSiegeHasNoBarrierOutsideTheMap)
+{
+    NoModels models;
+    Client::Render::ModelBatch batch;
+    auto heights = std::make_unique<Client::Data::Terrain::TerrainHeights>();
+    auto light = std::make_unique<Client::Terrain::TerrainLighting>();
+    Client::Particles::FrameSprites sprites;
+    AttributeSource attributes;
+    attributes.table->cells.fill(0x100);
+    std::array<Client::Effects::ModelEffect, 2> effects{};
+    effects[0].alive = true;
+    effects[0].type = 0x5e8;
+    effects[0].transform.position = {1050, -1050, 0};
+    effects[0].velocity = {0, -100, 0};
+    effects[0].light = glm::vec3(1);
+    effects[1].alive = true;
+    effects[1].type = 0x5ea;
+    Client::Effects::ModelEffectDrawResources resources{*heights};
+    resources.sprites = &sprites;
+    resources.dynamicLighting = light.get();
+    resources.attributes = &attributes;
+    resources.siegeActive = true;
+    ASSERT_TRUE(Client::Effects::DrawGameModelEffects(batch, models, effects, {}, nullptr, {}, resources).HasValue());
+    EXPECT_TRUE(effects[1].seen);
+}
+
 TEST(GameSpecialModelEffectsTest, MissingDynamicLightPreservesTheSpriteAndStopsBeforeTheSecondEffect)
 {
     NoModels models;

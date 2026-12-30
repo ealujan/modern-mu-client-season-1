@@ -617,10 +617,9 @@ TEST(GameModelEffectsTest, TheFallingStoneFallsAndBouncesOnTheGround)
 // Stone 0x10b of the attack on Blood Castle's statues. The creation (0x51bafb): nine rand() with the 0x10b, which goes
 // to subtype 1, and eight with the 0x10a; z 50 more, no owner. The step (0x52531d): the unrotated speed is added and
 // multiplied by 0.9f (by 1.1f more with subtype 1), the fall adds and loses 3; in the air it tilts scale · 16 and on
-// the ground it rests, the fall times −0.2f, loses 5 life and tilts scale · 128; +0x174 = life · 0.1f. Then, rand() %
-// 10: with 0 it stops at 0x5252e6 (the 0x5f3/0 dust goes in an unwritten local, Q-C1176); otherwise, the common tail
-// takes the life.
-TEST(GameModelEffectsTest, TheStatueStonesJumpFallTiltAndCutAtTheDust)
+// the ground it rests, the fall times −0.2f, loses 5 life and tilts scale · 128; +0x174 = life · 0.1f. Then, with
+// rand() % 10 at 0, the white dust 0x5f3/0 rises at the stone (Q-C1176); the common tail takes the life.
+TEST(GameModelEffectsTest, TheStatueStonesJumpFallTiltAndRaiseDust)
 {
     {
         Client::Effects::ModelEffects effects;
@@ -686,21 +685,33 @@ TEST(GameModelEffectsTest, TheStatueStonesJumpFallTiltAndCutAtTheDust)
         EXPECT_EQ(landing.life, 34);
     }
     {
-        // The step where rand() % 10 gives 0: it stops at 0x5252e6 after its two rand(), without the dust or the tail.
+        // The step where rand() % 10 gives 0.
         const std::uint32_t dusty = SeedWhereDraw(1, [](int draw) { return draw % 10 == 0; });
         Client::Effects::ModelEffect raising = stone();
         services.terrainHeight = [](float, float) { return 0.0; };
         Client::Crt::CrtRandom random(dusty);
-        const auto cut =
+        const auto raised =
             Client::Effects::StepGameModelEffect(raising, nullptr, particles, 0.0f, random, nullptr, services);
-        ASSERT_FALSE(cut.HasValue());
-        EXPECT_NE(cut.Error().find("0x5252e6"), std::string::npos) << cut.Error();
-        EXPECT_NE(cut.Error().find("P-C232"), std::string::npos) << cut.Error();
-        EXPECT_EQ(random.State(), Client::Tests::AfterDraws(dusty, 2).State());
+        ASSERT_TRUE(raised.HasValue()) << raised.Error();
         EXPECT_EQ(raising.transform.angles.x, -16.0f);
         EXPECT_EQ(raising.alpha, times(40.0, std::bit_cast<float>(0x3dcccccdu)));
-        EXPECT_EQ(raising.life, 40);
-        EXPECT_FALSE(particles.Any());
+        EXPECT_EQ(raising.life, 39);
+        // The dust is born where the stone is before the step's common tail moves it.
+        constexpr glm::vec3 Birth{1000.0f, 1010.0f, 505.0f};
+        Client::Particles::Particles expected;
+        Client::Crt::CrtRandom replay = Client::Tests::AfterDraws(dusty, 2);
+        ASSERT_TRUE(expected
+                        .CreateChecked({Client::Particles::DustParticle, Birth, raising.transform.angles,
+                                        glm::vec3(1.0f), 0, 1.0f},
+                                       0.0f, replay)
+                        .HasValue());
+        const Client::Particles::Particle& dust = particles.All()[0];
+        ASSERT_TRUE(dust.alive);
+        EXPECT_EQ(dust.type, Client::Particles::DustParticle);
+        EXPECT_EQ(dust.position, expected.All()[0].position);
+        EXPECT_EQ(dust.scale, expected.All()[0].scale);
+        EXPECT_EQ(random.State(), replay.State());
+        EXPECT_FALSE(particles.All()[1].alive);
     }
     services.terrainHeight = {};
     Client::Effects::ModelEffect blind = stone();

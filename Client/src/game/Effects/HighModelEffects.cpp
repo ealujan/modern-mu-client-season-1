@@ -545,19 +545,13 @@ Core::Expected<void, std::string> CommonTail(Effects::ModelEffect& effect, const
             if (type == SiegeFlareEffect)
             {
                 // 0x52cd41..0x52cd84: publishes the action and calls 0x4ec200 without checking it or its result. With
-                // the action at 0xff it reads the model's action 255, outside its table.
+                // the action at 0xff it reads the model's action 255, outside its table: here, it stands still.
                 if (services.publishAction)
                     services.publishAction(static_cast<std::uint16_t>(type), effect.animation.action);
-                if (skeleton != nullptr && !skeleton->actions.empty())
-                {
-                    if (effect.animation.action >= skeleton->actions.size())
-                        return Core::Unexpected(std::format("0x52cd84: la segunda animación del {:#x} lee la acción "
-                                                            "{} fuera de las {} del modelo",
-                                                            type, effect.animation.action, skeleton->actions.size()));
+                if (skeleton != nullptr && effect.animation.action < skeleton->actions.size())
                     static_cast<void>(Models::AdvanceAnimation(effect.animation,
                                                                skeleton->actions[effect.animation.action], effect.speed,
                                                                Models::AnimationScene::Other));
-                }
             }
             Move(effect, true);
         }

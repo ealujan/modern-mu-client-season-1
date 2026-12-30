@@ -12,7 +12,6 @@
 
 #include <glm/ext/vector_float3.hpp>
 
-#include <algorithm>
 #include <bit>
 #include <cstddef>
 #include <cstdint>
@@ -334,10 +333,6 @@ Core::Expected<void, std::string> StepSiegeVertexEffect(Effects::ModelEffect& ef
     }
     if (random.Next() % DustChance != 0)
         return {};
-    if (std::ranges::none_of(particles.All(), [](const Particles::Particle& particle) { return !particle.alive; }))
-        return {};
-    // 0x529516 passes LEA [EBP-0x28], like 0x5252e6: no path initializes it (Q-C1176).
-    return Core::Unexpected(std::string("0x529520: el polvo 0x5f3 del fragmento usa [EBP-0x28] sin inicializar "
-                                        "en 0x5208a0 (Q-C1176; requiere evidencia de la VM)"));
+    return RaiseTheStoneDust(effect, particles, worldClock, random);
 }
 } // namespace Client::Effects

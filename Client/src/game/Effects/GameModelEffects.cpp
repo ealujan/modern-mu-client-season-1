@@ -1846,10 +1846,8 @@ Core::Expected<void, std::string> StepEarthquakeCrack(ModelEffect& effect, float
 // the velocity times 0.9f (0x6b8a1c), z plus the fall +0xe4 and, with subtype 1, the velocity times 1.1f (0x6b8830);
 // the fall minus 3. With the ground height (0x5f93c0) above z (FCOM: equal or NaN do not count), z stays on it, the
 // fall times −0.2f (0x6b8d3c), five lives less and the angles' x minus scale · 128; otherwise, minus scale · 16. +0x174
-// = life · 0.1f. At 0x5252e6, rand() % 10 and, with 0, 0x53fe70(0x5f3, [EBP − 0x28], angles, (1; 1; 1), 0, 1.0f, 0):
-// that point is a 0x5208a0 local that no path writes (Q-C1176), so it stops there, after that rand() and before the
-// dust and the tail (P-C232, for the VM).
-Core::Expected<void, std::string> StepDebris(ModelEffect& effect, Particles::Particles& particles,
+// = life · 0.1f. At 0x5252e6, rand() % 10 and, with 0, the dust.
+Core::Expected<void, std::string> StepDebris(ModelEffect& effect, Particles::Particles& particles, float worldClock,
                                              Crt::CrtRandom& random, const ModelEffectStepServices& services)
 {
     glm::vec3& position = effect.transform.position;
@@ -1891,11 +1889,7 @@ Core::Expected<void, std::string> StepDebris(ModelEffect& effect, Particles::Par
     constexpr int DustChance = 10;
     if (random.Next() % DustChance != 0)
         return {};
-    if (std::ranges::none_of(particles.All(), [](const Particles::Particle& particle) { return !particle.alive; }))
-        return {};
-    return Core::Unexpected(std::format("0x5252e6: el polvo 0x5f3/0 de la piedra {:#x} va en [EBP − 0x28] de "
-                                        "0x5208a0, un local que ningún camino escribe (Q-C1176; la VM, P-C232)",
-                                        effect.type));
+    return RaiseTheStoneDust(effect, particles, worldClock, random);
 }
 
 // 0x523c4a..0x523ccd, the 0x105/1: 0x530860(0x614, position, position, angles, 3, 0, 20.0f, 7, 0, 0, −1) and
@@ -2205,7 +2199,7 @@ GameStepped SkinShellCase(ModelEffect& effect, const GameStep& step)
 
 GameStepped DebrisCase(ModelEffect& effect, const GameStep& step)
 {
-    return Wholly(StepDebris(effect, step.particles, step.random, step.services));
+    return Wholly(StepDebris(effect, step.particles, step.worldClock, step.random, step.services));
 }
 
 GameStepped EarthquakeCrackCase(ModelEffect& effect, const GameStep& step)
@@ -2344,6 +2338,18 @@ Core::Expected<void, std::string> StepGameModelEffect(ModelEffect& effect, const
         effect.previousPosition = before;
         return again;
     }
+    return {};
+}
+
+Core::Expected<void, std::string> RaiseTheStoneDust(const ModelEffect& effect, Particles::Particles& particles,
+                                                    float worldClock, Crt::CrtRandom& random)
+{
+    const auto raised = particles.CreateChecked(
+        {Particles::DustParticle, effect.transform.position, effect.transform.angles, glm::vec3(1.0f), 0, 1.0f},
+        worldClock, random);
+    if (!raised.HasValue())
+        return Core::Unexpected(std::format("0x525306: el polvo 0x5f3/0 de la piedra {:#x} falla con error {}",
+                                            effect.type, static_cast<int>(raised.Error())));
     return {};
 }
 } // namespace Client::Effects

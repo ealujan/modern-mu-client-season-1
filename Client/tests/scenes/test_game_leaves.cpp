@@ -318,21 +318,23 @@ TEST_F(GameLeavesTest, IcarusUsesTwentyAsTheSpeedBase)
     EXPECT_NEAR(m_leaves.All()[0].velocity.y, -12, 0.00001);
 }
 
-// 0x5f82c0 multiplies by the −0.01f of 0x6ba110: (1000; −2000) gives row 20 and column −10, and 0x7d0d348 − 5110 · 2
-// lies before the table.
-TEST_F(GameLeavesTest, EventRainCannotInventAWrappedAttributeCell)
+// Near the map's edge the rain is born, or drifts, outside it. (1000; −2000) is row 20 before the attribute table,
+// whose neighbours MuRet does not copy (07 Q-C1837): the drop falls on a cell without marks.
+TEST_F(GameLeavesTest, EventRainOutsideTheMapFallsOnAnOpenCell)
 {
     m_map = Client::Maps::MapId{18};
+    Client::Particles::Particles particles;
+    m_context.particles = &particles;
+    for (auto& cell : m_attributes->cells)
+        cell = 8;
     auto& leaf = m_leaves.All()[0];
     leaf.alive = true;
     leaf.position = {1000, -2000, -1};
-    const auto result = Client::Weather::StepGameLeaves(m_context);
-    ASSERT_FALSE(result.HasValue());
-    EXPECT_NE(result.Error().find("530128"), std::string::npos);
-    EXPECT_TRUE(leaf.alive);
-    EXPECT_EQ(leaf.position.z, -1);
-    EXPECT_FALSE(m_leaves.All()[1].alive);
-    EXPECT_EQ(m_random.State(), 1u);
+    const auto stepped = Client::Weather::StepGameLeaves(m_context);
+    ASSERT_TRUE(stepped.HasValue()) << stepped.Error();
+    EXPECT_FALSE(leaf.alive);
+    EXPECT_EQ(leaf.position.z, 10);
+    EXPECT_TRUE(particles.All()[0].alive);
 }
 
 TEST_F(GameLeavesTest, CrywolfUsesTheSuppliedStateForRainCount)

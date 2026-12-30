@@ -5,18 +5,22 @@
 <body data-model="bar">
 <!-- Everything that changes, over the potions and the troughs, and every zone. -->
 <!-- The experience: a turn of the ring is the ten parts of a level, each 30 degrees of gold with 3 of air at each side.
-     The number is that of the whole parts, and with nothing after them the game says a fraction of 1. -->
+     With nothing after the whole parts the game says a fraction of 1. In the middle, the hero's level and how much of it
+     is done, which stops at 100: at the last level, and before the word of a new one, the experience goes on past it. -->
 <progress id="circulo" class="circulo" data-if="experienceShown" direction="clockwise" start-edge="top" max="360"
           data-attr-value="experienceFraction >= 1 ? experiencePhase * 36 : experiencePhase * 36 + 3 + experienceFraction * 30"></progress>
-<div class="texto" id="tramos" data-class-subiendo="levelUp" data-if="experienceShown">{{experiencePhase}}</div>
-<div class="texto" id="exp" data-class-subiendo="levelUp">{{tr('Exp.')}}</div>
+<!-- With more than the level asks for, a light goes round the whole ring. -->
+<img class="circulo" id="sobra" data-if="experienceShown && experiencePercent >= 100 && !levelUp" src="circulo-luz.png"/>
+<div class="texto nivel" id="nivel" data-class-subiendo="levelUp" data-class-largo="level > 999" data-if="experienceShown">{{level}}</div>
+<div class="texto porcentaje" id="porcentaje" data-class-subiendo="levelUp" data-if="experienceShown">{{experiencePercent}} %</div>
 <!-- A part that has just been done lights up: the picture is the first of the ten, turned to its place. The odd ones
      have a class of their own, so that the light starts again when the next one is done before this one's goes. -->
 <img class="circulo" id="tramo-hecho" src="circulo-tramo.png" data-class-hecho="experiencePartDone >= 0"
      data-class-impar="((experiencePartDone / 2) | round) * 2 > experiencePartDone"
      data-style-transform="'rotate(' + (experiencePartDone * 36) + 'deg)'"/>
 <!-- A new level: the ring whole, though its gold already starts again under it, its ten parts joined by a light that
-     goes round, a ring that opens, the level in the middle and the light, which leaves along the panel's edge. -->
+     goes round, a ring that opens, the new level in the middle in the place of the one before, and the light, which
+     leaves along the panel's edge. -->
 <div id="subida" data-class-subiendo="levelUp">
     <img class="circulo" id="subida-lleno" src="circulo-oro.png"/>
     <img class="circulo" id="subida-unido" src="circulo-unido.png"/>
@@ -24,8 +28,8 @@
     <img class="circulo" id="subida-luz" src="circulo-luz.png"/>
     <img class="circulo" id="subida-aro" src="circulo-aro.png"/>
     <img id="subida-borde" src="borde-luz.png"/>
-    <div class="texto" id="subida-diez">10</div>
-    <div class="texto" id="subida-nivel">{{level}}</div>
+    <div class="texto nivel" id="subida-antes" data-class-largo="levelBefore > 999">{{levelBefore}}</div>
+    <div class="texto porcentaje" id="subida-cien">100 %</div>
     <div class="texto" id="subida-rotulo">{{tr('Level')}}</div>
 </div>
 <!-- Life, mana and AG: a line up to what the game says is full now, which slides, over the pale one of what was just
@@ -188,7 +192,7 @@
          data-style-top="(skillMarkTop - 10 - (skillMarkTop - 436) * (1 - skillListRise)) + 'dp'"/>
 </div>
 <!-- The helps. -->
-<div class="ayuda" id="ayuda-experiencia" data-if="experienceHelpShown"><div class="texto caja">{{experienceHelpText}}</div></div>
+<div class="ayuda" id="ayuda-experiencia" data-if="experienceHelpShown"><div class="texto caja">{{tr('Exp.')}} {{experienceNow}} / {{experienceNext}}</div></div>
 <img class="punta" id="punta-experiencia" data-if="experienceHelpShown" src="punta.png"/>
 <div class="ayuda" id="ayuda-ag" data-if="agHelpShown"><div class="texto caja">{{agHelpText}}</div></div>
 <img class="punta" id="punta-ag" data-if="agHelpShown" src="punta.png"/>

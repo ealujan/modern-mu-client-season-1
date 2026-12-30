@@ -45,7 +45,6 @@
 #include <format>
 #include <optional>
 #include <string>
-#include <string_view>
 #include <utility>
 
 // 0x4f5b70 with its helpers 0x43a7a0, 0x4436f0, 0x42dcf0, 0x429110, 0x42fce0 and 0x4324c0, checked against PE c32bbd5f:
@@ -232,16 +231,6 @@ Core::Expected<void, std::string> CreateOnTheActor(std::int16_t type, std::int32
                                                    const Actors::CharacterStepContext& context)
 {
     return CreateTheBlastEffect(type, subtype, actor.position, actor.angles, actor.light, owner, context);
-}
-
-// An unported effect, joint or particle in a case of 0x4f5b70 or its helpers, keeping what it did before and its
-// rand().
-Core::Unexpected<std::string> CutAt(std::uint32_t address, std::string_view what, const Kernel::ActorState& actor,
-                                    std::size_t slot)
-{
-    return Core::Unexpected(
-        std::format("{:#x}: {} del lugar {} (tipo {:#x}, +0x376 en {:#x}, +0x381 en {}), sin portar", address, what,
-                    slot, actor.type, actor.word376, actor.byte381));
 }
 
 // The light (0.8f, 0.5, 0.1f) of fires 0xc2/6, /7 and /8 (0x439c1f, 0x43b172, 0x4f8272).
@@ -996,7 +985,7 @@ Core::Expected<Helped, std::string> LaunchTheCrywolfShot(Kernel::ActorState& act
     return Helped::Exit;
 }
 
-Core::Expected<Helped, std::string> FlameTheCrywolfHands(const Kernel::ActorState& actor, std::size_t slot,
+Core::Expected<Helped, std::string> FlameTheCrywolfHands(Kernel::ActorState& actor, std::size_t slot,
                                                          const Actors::CharacterStepContext& context)
 {
     // 0x432a12..0x432a79: six times, 0x4ec110 with the hand bone (+0x2bd, the right one for the first three) and
@@ -1007,20 +996,19 @@ Core::Expected<Helped, std::string> FlameTheCrywolfHands(const Kernel::ActorStat
     // 0x432a7b..0x432a8a
     if (actor.byte381 == FirstStep)
         RequestTheSound(context, RoarSound);
-    // 0x432acc: the point only leaves the frame if 0x53fe70 finds a slot. When full, the four yaw draws remain.
-    if (context.particles != nullptr &&
-        std::ranges::all_of(context.particles->All(),
-                            [](const Particles::Particle& particle) { return particle.alive; }))
+    // 0x432a92..0x432b21: two flames 0x5d9/0 at each hand, each after a rand() % 360 whose angle nobody reads. Without
+    // an offset (Q-C1050), they burn at the hand's bone.
+    constexpr std::size_t FlamesPerHand = 2;
+    for (std::size_t flame = 0; flame < FlamesPerHand * 2; ++flame)
     {
-        constexpr int SuppressedFlames = 4;
-        for (int flame = 0; flame < SuppressedFlames; ++flame)
-            static_cast<void>(context.random.Next());
-        return Helped::Continue;
+        const std::size_t bone = actor.hands[flame / FlamesPerHand].bone;
+        const glm::vec3 point = BonePoint(actor, bone, glm::vec3(0.0f), context);
+        static_cast<void>(context.random.Next());
+        if (auto lit = CreateTailParticle(actor, slot, context, Particles::FireParticle, point, actor.light, 0x432b15);
+            !lit.HasValue())
+            return Core::Unexpected(lit.Error());
     }
-    return CutAt(0x432acc,
-                 "0x4ec110 con el offset sin escribir de [EBP − 0x30], antes de las 0x5d9/0 (CL9 con el offset que "
-                 "mida la VM, Q-C1050)",
-                 actor, slot);
+    return Helped::Continue;
 }
 
 // 0x4324c0 in Crywolf (map 34), by type. Except for the effects of those that hit at 14 and 15, it returns 0.

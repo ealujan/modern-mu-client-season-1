@@ -3,6 +3,7 @@
 #include "Core/TextCodec.h"
 #include "Crypto/Xor3.h"
 
+#include <algorithm>
 #include <cstddef>
 #include <optional>
 #include <span>
@@ -41,6 +42,13 @@ public:
     void SetNameEncoding(Core::TextEncoding encoding)
     {
         m_nameEncoding = encoding;
+    }
+
+    // Writes `bytes` over the start of a record. Nothing changes without that record or if they do not fit in it.
+    void WriteOverTheStart(std::size_t index, std::span<const std::byte> bytes)
+    {
+        if (index < Count() && bytes.size() <= RecordSize)
+            std::ranges::copy(bytes, std::span(m_records).subspan(index * RecordSize).begin());
     }
 
     // Points into the table: valid until the table is destroyed, moved or assigned.

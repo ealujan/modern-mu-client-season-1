@@ -3,7 +3,6 @@
 #include "Core/ErrorText.h"
 #include "Core/Expected.h"
 #include "Crt/CrtRandom.h"
-#include "Data/Terrain/TerrainAttributes.h"
 #include "Kernel/StepTime.h"
 #include "Maps/MapId.h"
 #include "Math/X87.h"
@@ -11,7 +10,6 @@
 #include "Math/OriginalRotation.h"
 #include "Weather/GameLeafClouds.h"
 #include "Weather/ILeafWaveEvaluator.h"
-#include "Terrain/ITerrainAttributeQuerySource.h"
 #include "Weather/LeafWeather.h"
 #include "Weather/Leaves.h"
 #include "Particles/Particles.h"
@@ -106,23 +104,6 @@ public:
 
 private:
     Math::Detail::LeafSine m_value{};
-};
-
-class BorrowedAttributeQuery final : public Terrain::ITerrainAttributeQuerySource
-{
-public:
-    explicit BorrowedAttributeQuery(const Data::Terrain::TerrainAttributes& attributes) : m_attributes(attributes) {}
-    float ReadScale() override
-    {
-        return Terrain::TerrainAttributeQueryScale;
-    }
-    const Data::Terrain::TerrainAttributes& Attributes() override
-    {
-        return m_attributes;
-    }
-
-private:
-    const Data::Terrain::TerrainAttributes& m_attributes;
 };
 
 using Math::F32;
@@ -328,12 +309,10 @@ Core::Expected<void, std::string> StepRain(Weather::Leaf& leaf, GameLeafContext&
         return {};
     if (eventRain)
     {
-        // 0x5f82c0 keeps the ADDRESS wrap; it does not wrap each cell coordinate.
-        BorrowedAttributeQuery source(context.attributes);
-        const auto attribute = Terrain::TerrainAttributeQueryAt(source, leaf.position.x, leaf.position.y);
-        if (!attribute.HasValue())
-            return Core::Unexpected(std::string("530128: atributo de lluvia fuera de la tabla representada"));
-        if ((attribute.Value() & RainBlockedAttribute) != 0)
+        // 0x530128. Near the map's edge a drop can be outside it.
+        const std::uint32_t attribute =
+            Terrain::TerrainAttributeOrBlankAt(context.attributes, leaf.position.x, leaf.position.y);
+        if ((attribute & RainBlockedAttribute) != 0)
             return {};
     }
     leaf.alive = false;

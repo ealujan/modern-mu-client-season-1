@@ -376,11 +376,9 @@ Core::Expected<Chat::ChatCommandOutcome, std::string> RequestTheShopItems(const 
             return Core::Unexpected(sent.Error());
         return Handled();
     }
-    if (!name)
-        return Core::Unexpected(std::string("0x575519: /purchase sin elegido ni segunda palabra: strlen lee el buffer "
-                                            "EBP − 0xc0, que sscanf no llenó (la pila sin inicializar, 07 Q-C967)"));
+    // Without a second word the original compares what the stack held; here it is an empty name (07 Q-C967).
     const auto actors = context.world.Actors();
-    if (!name->empty())
+    if (name && !name->empty())
     {
         // 0x575529..0x575e77: to each of the 400 alive with that name, one by one (07 Q-C967).
         for (std::size_t index = 0; index < SearchedActors; ++index)

@@ -1273,9 +1273,8 @@ TEST_F(CursorItemTest, AnElfWithACrossbowTakesTheBoltsIntoTheLeftHand)
 
 // Without what it looks for, 251; with the cursor taken, 0x561840 closes its access and does nothing else. With the
 // record closed by everyone, the hands are what 0x561840's close left (Q-C202): with this series neither is a ranged
-// weapon and nothing moves. Without bow or crossbow, the type is the count the protection table left (Q-C772) and it
-// stops if any cell could be it.
-TEST_F(CursorItemTest, TheArrowsStopWhereTheOriginalReadsWhatMuRetDoesNotHave)
+// weapon and nothing moves. Without bow or crossbow there is nothing to look for (Q-C772), whatever the bag holds.
+TEST_F(CursorItemTest, TheArrowsWarnWithoutAnythingToEquip)
 {
     world.OwnCharacter().characterClass = Elf;
     ItemState& left = world.OwnCharacter().equipment[1];
@@ -1306,13 +1305,10 @@ TEST_F(CursorItemTest, TheArrowsStopWhereTheOriginalReadsWhatMuRetDoesNotHave)
 
     left = Invented(Shield);
     right = Invented(Sword);
-    const auto probe = Client::Items::RemoveInventoryItem(Moves(), 0);
-    ASSERT_FALSE(probe.HasValue());
-    EXPECT_TRUE(probe.Error().starts_with("0x557c62:")) << probe.Error();
-
-    world.Inventory().ClearForInventoryReply();
-    right = Invented(Sword);
-    ASSERT_TRUE(Client::Items::RemoveInventoryItem(Moves(), 0).HasValue());
+    const auto unarmed = Client::Items::RemoveInventoryItem(Moves(), 0);
+    ASSERT_TRUE(unarmed.HasValue()) << unarmed.Error();
+    EXPECT_EQ(Cell(0, 0).id, Arrows);
+    EXPECT_TRUE(outside.sent.empty());
     EXPECT_EQ(outside.messages.size(), 2u);
     EXPECT_EQ(outside.messages.back(), NoArrowsText);
 }
