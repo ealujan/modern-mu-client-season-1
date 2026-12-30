@@ -15,7 +15,6 @@
 #include <cstdint>
 #include <functional>
 #include <memory>
-#include <string>
 #include <utility>
 
 namespace
@@ -319,7 +318,7 @@ TEST(SiegeVertexEffectsTest, TheWholeStepPreservesTheSecondRotatedMovementAndThe
     EXPECT_EQ(random.State(), expected.State());
 }
 
-TEST(SiegeVertexEffectsTest, IndeterminateDustCutsAfterThePrefixUnlessTheParticlePoolIsFull)
+TEST(SiegeVertexEffectsTest, TheStatueFragmentRaisesItsDustUnlessTheParticlePoolIsFull)
 {
     Client::Effects::ModelEffect initial;
     initial.alive = true;
@@ -339,11 +338,14 @@ TEST(SiegeVertexEffectsTest, IndeterminateDustCutsAfterThePrefixUnlessTheParticl
         const auto before = random.State();
         const auto result =
             Client::Effects::StepGameModelEffect(effect, nullptr, particles, 0, random, nullptr, services);
-        if (result.HasValue())
+        ASSERT_TRUE(result.HasValue()) << result.Error();
+        if (!particles.Any())
             continue;
-        EXPECT_NE(result.Error().find("0x529520"), std::string::npos);
-        EXPECT_EQ(effect.life, 20);
-        EXPECT_EQ(effect.transform.position.x, 10);
+        EXPECT_EQ(particles.All()[0].type, Client::Particles::DustParticle);
+        constexpr float Scatter = 16.0f;
+        EXPECT_NEAR(particles.All()[0].position.x, effect.transform.position.x, Scatter);
+        EXPECT_EQ(effect.life, 19);
+        EXPECT_EQ(effect.transform.position.x, 19);
         for (auto& particle : particles.All())
             particle.alive = true;
         random = Client::Crt::CrtRandom(before);
@@ -358,7 +360,7 @@ TEST(SiegeVertexEffectsTest, IndeterminateDustCutsAfterThePrefixUnlessTheParticl
     FAIL() << "la secuencia no alcanzó el polvo";
 }
 
-TEST(SiegeVertexEffectsTest, TheGuardDebrisAlsoCompletesItsTailWhenTheDustPoolIsFull)
+TEST(SiegeVertexEffectsTest, TheGuardDebrisCompletesItsTailWithAndWithoutDust)
 {
     Client::Effects::ModelEffect initial;
     initial.alive = true;
@@ -373,9 +375,9 @@ TEST(SiegeVertexEffectsTest, TheGuardDebrisAlsoCompletesItsTailWhenTheDustPoolIs
     Client::Crt::CrtRandom random(8);
     auto effect = initial;
     const auto room = Client::Effects::StepGameModelEffect(effect, nullptr, particles, 0, random, nullptr, services);
-    ASSERT_FALSE(room.HasValue());
-    EXPECT_NE(room.Error().find("0x5252e6"), std::string::npos);
-    EXPECT_EQ(effect.life, 20);
+    ASSERT_TRUE(room.HasValue()) << room.Error();
+    EXPECT_EQ(particles.All()[0].type, Client::Particles::DustParticle);
+    EXPECT_EQ(effect.life, 19);
     for (auto& particle : particles.All())
         particle.alive = true;
     effect = initial;

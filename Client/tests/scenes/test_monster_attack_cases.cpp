@@ -1121,6 +1121,7 @@ TEST_F(MonsterAttackCasesTest, TheFortressAndCrywolfLookAtTheModel)
     EXPECT_EQ(Create(0x138).type, 0x1b2);
     EXPECT_EQ(Create(0x13c).type, 0x1ad);
     EXPECT_EQ(Create(0x15c).type, 0x1b5);
+    constexpr int FlameDraws = 3;
     const std::vector<Probe> crywolf{{.name = "0x1b2 en 14", .type = 0x138, .step = 14, .draws = OwnRecord},
                                      {.name = "0x1b2 en 13", .type = 0x138, .step = 13, .draws = Tail},
                                      {.name = "0x1ad en 14", .type = 0x13c, .step = 14, .draws = 3 + OwnRecord},
@@ -1157,16 +1158,14 @@ TEST_F(MonsterAttackCasesTest, TheFortressAndCrywolfLookAtTheModel)
                                      {.name = "0x17e en 1",
                                       .type = 3,
                                       .step = 1,
-                                      .cut = "0x432acc",
-                                      .draws = 6,
+                                      .draws = 6 + 4 * (1 + FlameDraws) + Tail,
                                       .sounds = {0x75},
                                       .kind = std::uint16_t{0x3e},
                                       .model = std::uint16_t{0x17e}},
                                      {.name = "0x17e en 2",
                                       .type = 3,
                                       .step = 2,
-                                      .cut = "0x432acc",
-                                      .draws = 6,
+                                      .draws = 6 + 4 * (1 + FlameDraws) + Tail,
                                       .kind = std::uint16_t{0x3e},
                                       .model = std::uint16_t{0x17e}}};
     for (const Probe& probe : crywolf)
@@ -1355,6 +1354,35 @@ TEST_F(MonsterAttackCasesTest, CrywolfScattersPairedStonesInSlotOrderBeforeTheCo
                 EXPECT_EQ(effect.velocity, glm::vec3(0));
             }
         }
+    }
+}
+
+// 0x432a92..0x432b21: two flames 0x5d9/0 at each hand's bone (Q-C1050).
+TEST_F(MonsterAttackCasesTest, TheCrywolfFlamesBurnAtTheHands)
+{
+    Load(34);
+    constexpr std::uint16_t NoKind = 0x2345;
+    ActorState& monster =
+        Prepare(Probe{.type = 3, .step = 2, .target = 0, .kind = NoKind, .model = std::uint16_t{0x17e}});
+    monster.hands[0].bone = 1;
+    monster.hands[1].bone = 2;
+    monster.bodyPose.assign(3, Client::Math::BoneTransform(1.0f));
+    monster.bodyPose[1][3] = glm::vec3(300.0f, 0.0f, 0.0f);
+    monster.bodyPose[2][3] = glm::vec3(-300.0f, 0.0f, 0.0f);
+    game->world.PlaceModel(Client::Tables::ModelSlot{monster.type},
+                           Client::Kernel::SharedModelPlacement{.scale = 1.0f, .origin = glm::vec3(0.0f)});
+
+    const auto stepped = Step(monster);
+
+    ASSERT_TRUE(stepped.HasValue()) << stepped.Error();
+    EXPECT_FALSE(game->particles.All()[4].alive);
+    for (std::size_t flame = 0; flame < 4; ++flame)
+    {
+        SCOPED_TRACE(flame);
+        const Client::Particles::Particle& lit = game->particles.All()[flame];
+        EXPECT_TRUE(lit.alive);
+        EXPECT_EQ(lit.type, Client::Particles::FireParticle);
+        EXPECT_EQ(lit.position.x > 0.0f, flame < 2);
     }
 }
 

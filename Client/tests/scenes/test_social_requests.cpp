@@ -490,8 +490,8 @@ TEST_P(SocialRequestsTest, PurchaseWithAnEmptyNameAsksTheOneInFront)
     EXPECT_EQ(m_random.State(), Client::Tests::AfterDraws(Seed, PurchasePanelRandoms).State());
 
     const auto unknown = Client::Social::RequestTheShopItems(Context(), std::nullopt);
-    ASSERT_FALSE(unknown.HasValue());
-    EXPECT_NE(unknown.Error().find("Q-C967"), std::string::npos) << unknown.Error();
+    ASSERT_TRUE(unknown.HasValue()) << unknown.Error();
+    EXPECT_EQ(m_sent.size(), 1U) << "with no name, like the empty one: whoever faces the hero, and nobody does";
 }
 
 using Client::Tests::LetterMeasure;

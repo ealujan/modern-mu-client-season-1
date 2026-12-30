@@ -10,7 +10,6 @@
 #include "Audio/SoundId.h"
 #include <vector>
 #include <cstddef>
-#include <string>
 #include "Crt/CrtRandom.h"
 #include "Effects/ModelEffects.h"
 #include "Effects/GameModelEffects.h"
@@ -88,7 +87,7 @@ TEST(CrywolfDeathSpiritTest, TheFirstTickOnlyIncrementsTheIterationsAndRequestsT
     EXPECT_EQ(sound, 0x1ca);
     EXPECT_EQ(random.State(), 7u);
 }
-TEST(CrywolfDeathSpiritTest, AFreeLateDecalRequiresTheNativeStackPointWhileAFullPoolDoesNot)
+TEST(CrywolfDeathSpiritTest, TheFirstLateDecalOfAStepStartsAtTheSpirit)
 {
     auto effects = std::make_unique<Client::Effects::ModelEffects>();
     Client::Kernel::ActorState owner;
@@ -102,8 +101,9 @@ TEST(CrywolfDeathSpiritTest, AFreeLateDecalRequiresTheNativeStackPointWhileAFull
     e.velocity = {0, -26, 0};
     Client::Crt::CrtRandom random(7);
     const auto result = Client::Effects::StepCrywolfDeathSpirit(e, random, {.effects = effects.get()});
-    ASSERT_FALSE(result.HasValue());
-    EXPECT_NE(result.Error().find("0x5271a8"), std::string::npos);
+    ASSERT_TRUE(result.HasValue()) << result.Error();
+    EXPECT_EQ(effects->Effects()[0].type, 0x61e);
+    EXPECT_EQ(effects->Effects()[0].transform.position, glm::vec3(0.0f));
     for (auto& slot : effects->Effects())
         slot.alive = true;
     ASSERT_TRUE(Client::Effects::StepCrywolfDeathSpirit(e, random, {.effects = effects.get()}).HasValue());

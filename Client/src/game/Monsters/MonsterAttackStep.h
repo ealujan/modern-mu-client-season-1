@@ -27,9 +27,9 @@ struct MonstersState;
 // 0x4f903c); the switch on +0x376 (0x4f5c7e) and the tail with the +0x3a4 target in [0, 400): +0x38e with 0x11 (the
 // 0x4f8147 switch) or with 3 (the 0x4f8a56 one). Writes +0x78, +0x381 and +0x17c and requests the sounds (CL10). Cuts,
 // keeping what it did before and its rand(), at unported effects (0x518cf0), joints (0x530860) and particles (CL11),
-// at the arrow's cuts (0x4f816f, FireTheArrow) and at the 0x4ec110 with the unwritten offset of 0x432acc (Q-C1050).
-// Skill 3 without a case cuts at 0x4f8fef when a joint is free. `slot` is `actor`'s place in the pool. `monsters` holds
-// the phoenix's matrices (0x4f840e and 0x4f8b92); without it, those two cases stop. `leftoverSpeed` is the speed
+// and at the arrow's cuts (0x4f816f, FireTheArrow). Skill 3 without a case cuts at 0x4f8fef when a joint is free.
+// `slot` is `actor`'s place in the pool. `monsters` holds the phoenix's matrices (0x4f840e and 0x4f8b92); without it,
+// those two cases stop. `leftoverSpeed` is the speed
 // 0x4f9580 left on the stack, which 0x4f8562 reads as the unwritten angles at [EBP−0x20] (Q-C1845).
 [[nodiscard]] GAME_API Core::Expected<void, std::string> StepTheAttackCases(Kernel::ActorState& actor, std::size_t slot,
                                                                             const Actors::CharacterStepContext& context,

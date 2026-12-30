@@ -12084,10 +12084,9 @@ local: la posición más la velocidad sin girar, la velocidad por 0,9f (y por 1,
 y la caída menos 3; con la altura del terreno (`0x5f93c0`) por encima de la z, la z queda en ella, la caída por
 −0,2f, cinco vidas menos y la x de los ángulos menos escala · 128; si no, menos escala · 16; `+0x174` = vida · 0,1f.
 Termina en `0x5252e6`: `rand() % 10` y, con 0, el polvo `0x5f3`/0 en `[EBP − 0x28]`, un local que nadie escribe
-(Q-C1176): MuRet corta ahí, después de ese `rand()` (P-C232, para la VM); en los otros nueve de cada diez pasos, la
-cola común la mueve otra vez, con la velocidad girada (Q-C1177). MuRet la crea
+(Q-C1176): MuRet lo pone donde está la piedra. Después, la cola común la mueve otra vez, con la velocidad girada (Q-C1177). MuRet la crea
 (`ModelEffects::CreateDebris`) y la mueve (`World::StepGameModelEffect`); su dibujo, con el modelo, es de la CL11
-(`AttackStepTest.TheStatueWithDamageThrowsStones`, `GameModelEffectsTest.TheStatueStonesJumpFallTiltAndCutAtTheDust`).
+(`AttackStepTest.TheStatueWithDamageThrowsStones`, `GameModelEffectsTest.TheStatueStonesJumpFallTiltAndRaiseDust`).
 
 **Las chispas del `0x815`** (`0x4fb0d1`, *estático*). En `0x4f97b0`, con `+0x381` en 1 o más, el `0x815` en la
 izquierda del registro propio y el `0x20a`, veinte `0x53fe70(0x5c6, o+0x10, o+0x1c, o+0xf4, 12, 2,0f, 0)`. La
@@ -12508,8 +12507,8 @@ y las partículas que MuRet ya crea; los efectos (`0x518cf0`), los joints (`0x53
   - el `0x17c`: en 1, `0x51fff0` (`0x43259e`); en 14 con el `+0x376` `0x3b`, lee `+0x38e` y con `'2'` dieciocho
     `0xc1a` (`0x4329db`);
   - el `0x17e`: seis veces `0x4ec110` con el hueso de una mano (`+0x2bd`) y un offset (`[EBP − 0x30]`) que nadie
-    escribe, y `rand() % 360`, sin leer el punto; en 1, el sonido `0x75`; corta en el segundo `0x4ec110`, cuyo punto
-    es el de las cuatro `0x5d9`/0 (`0x432acc`, Q-C1050).
+    escribe, y `rand() % 360`, sin leer el punto; en 1, el sonido `0x75`; después, dos
+    `0x5d9`/0 en el hueso de cada mano (`0x432acc`, Q-C1050).
 
 **El `switch` por `+0x376`** (`0x4f5c7e` y `0x4f7598`; siguen a la cola salvo que corten):
 

@@ -3,7 +3,6 @@
 #include "Core/ErrorText.h"
 #include "Core/Expected.h"
 #include "Crt/CrtRandom.h"
-#include "Data/Terrain/TerrainAttributes.h"
 #include "Kernel/StepTime.h"
 #include "Maps/MapId.h"
 #include "Math/X87.h"

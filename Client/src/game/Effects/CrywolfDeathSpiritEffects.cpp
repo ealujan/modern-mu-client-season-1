@@ -110,10 +110,9 @@ Core::Expected<void, std::string> StepCrywolfDeathSpirit(Effects::ModelEffect& e
                 return Core::Unexpected(std::string("0x5271a8: falta el pool de calcos61e/1"));
             if (HasRoom(*services.effects))
             {
-                if (!point)
-                    return Core::Unexpected(
-                        std::string("0x5271a8: el primer61e/1 lee [EBP−28] sin inicializar; falta la captura nativa"));
-                const auto child = services.effects->CreatePetSummon(*point, e.transform.angles, e.light, &e, 1);
+                // The first one of each step reads [EBP−28] before anything writes it: here, the spirit's own place.
+                const auto child = services.effects->CreatePetSummon(point.value_or(e.transform.position),
+                                                                     e.transform.angles, e.light, &e, 1);
                 if (child)
                     services.effects->Effects()[*child].owner.effect = &e;
             }

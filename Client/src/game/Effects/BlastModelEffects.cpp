@@ -1175,10 +1175,10 @@ Core::Expected<void, std::string> StepThePiercingChild(ModelEffect& effect, CrtR
     return {};
 }
 
-// 0x5251df..0x525318: the gate stones 0x10c and 0x10d. One step in ten stops at 0x5252e6, like the 0x10a/0x10b: the
-// dust 0x5f3/0 goes to [EBP − 0x28], a local that no path writes (Q-C1176, P-C232).
+// 0x5251df..0x525318: the gate stones 0x10c and 0x10d. One step in ten raises dust, like the 0x10a/0x10b.
 Core::Expected<void, std::string> StepTheGateDebris(ModelEffect& effect, Particles::Particles& particles,
-                                                    CrtRandom& random, const ModelEffectStepServices& services)
+                                                    float worldClock, CrtRandom& random,
+                                                    const ModelEffectStepServices& services)
 {
     glm::vec3& position = effect.transform.position;
     AddTo(position, effect.velocity);
@@ -1206,11 +1206,7 @@ Core::Expected<void, std::string> StepTheGateDebris(ModelEffect& effect, Particl
     effect.transform.angles.x = F32(D(effect.transform.angles.x) - tilt);
     if (random.Next() % 10 != 0)
         return {};
-    if (std::ranges::none_of(particles.All(), [](const Particles::Particle& particle) { return !particle.alive; }))
-        return {};
-    return Core::Unexpected(std::format("0x5252e6: el polvo 0x5f3/0 de la piedra {:#x} va en [EBP − 0x28] de "
-                                        "0x5208a0, un local que ningún camino escribe (Q-C1176; la VM, P-C232)",
-                                        effect.type));
+    return RaiseTheStoneDust(effect, particles, worldClock, random);
 }
 
 // 0x52552d..0x525564 and 0x5257e8..0x525825: x and y, the start plus FSIN(r % 1000 · 0.01f) · `amplitude`.
@@ -1558,7 +1554,7 @@ BlastStepped PiercingTrailCase(ModelEffect& effect, const BlastStep& step)
 
 BlastStepped GateDebrisCase(ModelEffect& effect, const BlastStep& step)
 {
-    return Rotating(StepTheGateDebris(effect, step.particles, step.random, step.services));
+    return Rotating(StepTheGateDebris(effect, step.particles, step.worldClock, step.random, step.services));
 }
 
 BlastStepped BlizzardCase(ModelEffect& effect, const BlastStep& step)
