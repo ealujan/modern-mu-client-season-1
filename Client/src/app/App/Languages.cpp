@@ -2,6 +2,7 @@
 
 #include "Core/Expected.h"
 #include "Core/Log.h"
+#include "Gui/GuiHost.h"
 #include "Gui/SkinFiles.h"
 #include "I18n/Catalog.h"
 #include "Tables/GameData.h"
@@ -10,6 +11,7 @@
 #include <optional>
 #include <string>
 #include <string_view>
+#include <utility>
 
 namespace Client::App
 {
@@ -34,5 +36,25 @@ void TranslateTheGame(Tables::GameData& data, const Gui::ISkinFiles& files, std:
         return;
     }
     data.text->Translate(&catalog.Value());
+}
+
+LanguageChange::LanguageChange(Tables::GameData& data, const Gui::ISkinFiles& files, Gui::GuiHost& gui, Core::Log& log)
+    : m_data(data), m_files(files), m_gui(gui), m_log(log)
+{
+}
+
+void LanguageChange::Ask(std::string_view language)
+{
+    m_asked = language;
+}
+
+bool LanguageChange::Apply()
+{
+    const std::optional<std::string> language = std::exchange(m_asked, std::nullopt);
+    if (!language)
+        return false;
+    TranslateTheGame(m_data, m_files, *language, m_log);
+    m_gui.SetLanguage(*language);
+    return true;
 }
 } // namespace Client::App

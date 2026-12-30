@@ -194,6 +194,8 @@ public:
     [[nodiscard]] Scenes::ILoopClient& Loop();
     [[nodiscard]] std::optional<Kernel::SceneId> CurrentScene() const;
     [[nodiscard]] bool WantsTextInput() const;
+    // After a change of language (LanguageChange::Apply), between two frames.
+    void TextsChanged();
     [[nodiscard]] std::optional<GameExit> Exit() const;
 
     [[nodiscard]] Kernel::WorldState& World();

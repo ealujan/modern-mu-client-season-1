@@ -3,10 +3,14 @@
 #include "Core/ILogSink.h"
 #include "Core/Log.h"
 #include "Core/PathText.h"
+#include "Gui/GuiHost.h"
+#include "Gui/Languages.h"
 #include "Gui/SkinFiles.h"
 #include "Tables/GameData.h"
 #include "Tables/TextTable.h"
 
+#include "support/FakeClock.h"
+#include "support/FakeTextureStore.h"
 #include "support/LongTexts.h"
 #include "support/RecordingSink.h"
 #include "support/SceneDataFiles.h"
@@ -14,18 +18,26 @@
 
 #include <gtest/gtest.h>
 
+#include <filesystem>
+#include <memory>
+#include <span>
 #include <string>
+#include <utility>
+#include <vector>
 
 // App::LoadGameCatalog and TranslateTheGame: the game's texts from lang/<language>.po beside the skins.
 namespace
 {
-using Client::App::DefaultLanguage;
+using Client::App::LanguageChange;
 using Client::App::LoadGameCatalog;
 using Client::App::TranslateTheGame;
 using Client::Core::Log;
 using Client::Core::LogLevel;
 using Client::Gui::FolderSkinFiles;
+using Client::Gui::GuiHost;
 using Client::Tables::GameData;
+using Client::Tests::FakeClock;
+using Client::Tests::FakeTextureStore;
 using Client::Tests::MakeTextTable;
 using Client::Tests::PoEntry;
 using Client::Tests::RecordingSink;
@@ -36,11 +48,6 @@ void WriteCatalog(const TemporaryFolder& folder, const std::string& entries)
 {
     const std::string po = "msgid \"\"\nmsgstr \"Content-Type: text/plain; charset=UTF-8\\n\"\n\n" + entries;
     WriteSceneFile(folder.Path(), "lang/es.po", std::as_bytes(std::span(po)));
-}
-
-TEST(LanguagesTest, TheGameStartsInEnglish)
-{
-    EXPECT_EQ(DefaultLanguage, "en");
 }
 
 TEST(LanguagesTest, TheCatalogComesFromTheFilesBesideTheSkins)
@@ -76,16 +83,88 @@ TEST(LanguagesTest, ALanguageWithoutItsFileWarnsAndKeepsTheRecords)
     EXPECT_EQ(sink.levels[0], LogLevel::Warning);
 }
 
-// The files that main reads in a development build.
-TEST(LanguagesTest, TheShippedEnglishCatalogTranslates)
+// The files that main reads in a development build: every language the player may choose has its texts.
+TEST(LanguagesTest, EveryLanguageHasItsShippedCatalog)
 {
     const FolderSkinFiles files(Client::Core::PathFromUtf8(MU_INTERFACE_ROOT).value_or(std::filesystem::path()));
     RecordingSink sink;
     Log log(sink, LogLevel::Debug);
 
-    const auto english = LoadGameCatalog(files, "en", log);
+    for (const Client::GameGui::Language& language : Client::GameGui::Languages)
+    {
+        const auto catalog = LoadGameCatalog(files, language.code, log);
 
-    ASSERT_TRUE(english.HasValue()) << english.Error();
-    EXPECT_GT(english.Value().Size(), 1000u);
+        ASSERT_TRUE(catalog.HasValue()) << catalog.Error();
+        EXPECT_GT(catalog.Value().Size(), 1000u) << language.code;
+    }
+}
+
+// A language chosen while the game runs, with a table of one text and the host that has the documents' words.
+class LanguageChangeTest : public ::testing::Test
+{
+protected:
+    void SetUp() override
+    {
+        WriteCatalog(m_folder, PoEntry(456, "Version %s", "Versión %s"));
+        m_data.text = MakeTextTable({{456, "Version %s"}});
+        auto host = GuiHost::Create(
+            {.textures = m_store, .clock = m_clock, .log = m_log, .dataRoot = m_folder.Path(), .skins = m_files},
+            {640, 480});
+        ASSERT_TRUE(host.HasValue()) << host.Error();
+        m_host = std::move(host).Value();
+        m_host->SetLanguage("en");
+    }
+
+    TemporaryFolder m_folder{"languages-change"};
+    FolderSkinFiles m_files{m_folder.Path()};
+    FakeTextureStore m_store;
+    FakeClock m_clock;
+    RecordingSink m_sink;
+    Log m_log{m_sink, LogLevel::Debug};
+    GameData m_data;
+    std::unique_ptr<GuiHost> m_host;
+};
+
+TEST_F(LanguageChangeTest, WithNoneAskedForNothingChanges)
+{
+    LanguageChange change(m_data, m_files, *m_host, m_log);
+
+    EXPECT_FALSE(change.Apply());
+
+    EXPECT_EQ(m_data.text->Text(456), "Version %s");
+}
+
+// The panel asks in the middle of a frame.
+TEST_F(LanguageChangeTest, TheOneAskedForWaitsForTheFramesEnd)
+{
+    LanguageChange change(m_data, m_files, *m_host, m_log);
+
+    change.Ask("es");
+
+    EXPECT_EQ(m_data.text->Text(456), "Version %s");
+    EXPECT_EQ(m_host->WordFiles(), (std::vector<std::string>{"skins/season1/lang/en.po"}));
+}
+
+TEST_F(LanguageChangeTest, ApplyingItTranslatesTheTextsAndTheDocuments)
+{
+    LanguageChange change(m_data, m_files, *m_host, m_log);
+    change.Ask("es");
+
+    EXPECT_TRUE(change.Apply());
+
+    EXPECT_EQ(m_data.text->Text(456), "Versión %s");
+    EXPECT_EQ(m_host->WordFiles(), (std::vector<std::string>{"skins/season1/lang/es.po"}));
+    EXPECT_FALSE(change.Apply()) << "once";
+}
+
+TEST_F(LanguageChangeTest, TheLastOneAskedForIsTheOneApplied)
+{
+    LanguageChange change(m_data, m_files, *m_host, m_log);
+    change.Ask("en");
+    change.Ask("es");
+
+    EXPECT_TRUE(change.Apply());
+
+    EXPECT_EQ(m_data.text->Text(456), "Versión %s");
 }
 } // namespace

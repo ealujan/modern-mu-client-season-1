@@ -96,6 +96,10 @@ msgid "Keep this resolution?"
 msgstr "¿Mantener esta resolución?"
 
 #: opciones.rml
+msgid "Language"
+msgstr "Idioma"
+
+#: opciones.rml
 msgid "Music"
 msgstr "Música"
 

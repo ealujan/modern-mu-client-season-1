@@ -261,6 +261,11 @@ bool GameClient::WantsTextInput() const
     return m_manager.WantsTextInput();
 }
 
+void GameClient::TextsChanged()
+{
+    m_manager.TextsChanged();
+}
+
 std::optional<GameExit> GameClient::Exit() const
 {
     const Session::ServerSession* session = Session();

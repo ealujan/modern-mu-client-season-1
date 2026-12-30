@@ -120,6 +120,12 @@ std::optional<Startup> ReadStartup(CommandLine commandLine,
                    .server = std::move(server)};
 }
 
+void LogConfigWarnings(const Startup& startup, Core::Log& log)
+{
+    for (const std::string& warning : startup.config.warnings)
+        log.Warning("{}", warning);
+}
+
 std::filesystem::path LogPathOf(const Startup& startup)
 {
     return startup.config.logPath.value_or(startup.folder / LogFileName);

@@ -13,6 +13,7 @@
 #include <filesystem>
 #include <functional>
 #include <span>
+#include <string_view>
 #include <vector>
 
 namespace Client::Audio
@@ -69,6 +70,10 @@ public:
     // fullscreen then shows the size of the mode the window got.
     void DriveScreen(IScreen* screen);
 
+    // Who changes the language while the game runs (App::LanguageChange), by its code. Until called, and after a call
+    // with none, the language chosen waits in the config for the next start.
+    void DriveLanguage(std::function<void(std::string_view)> change);
+
     [[nodiscard]] std::vector<Platform::Resolution> Sizes() const override;
     void Fill(GameGui::OptionsView& view) const override;
     void SetVSync(bool on) override;
@@ -82,6 +87,7 @@ public:
     // the config gets the screen chosen, from the panel's Save.
     [[nodiscard]] GameGui::ScreenAnswer SetScreen(Platform::Resolution size, int displayMode) override;
     void SetInterfaceSize(int percent) override;
+    void SetLanguage(int language) override;
     void Save(const GameGui::OptionsView& view, std::span<const GameGui::SettingChange> changes) override;
 
 private:
@@ -97,5 +103,6 @@ private:
     LiveVideo m_live;
     Audio::IAudioSwitches* m_audio = nullptr;
     IScreen* m_screen = nullptr;
+    std::function<void(std::string_view)> m_changeLanguage;
 };
 } // namespace Client::App

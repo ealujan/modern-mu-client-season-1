@@ -65,6 +65,8 @@ constexpr glm::vec2 Otra{110.0f, 20.0f};
 constexpr std::string_view Season1Estado = "skins/season1/estado.rml";
 constexpr std::string_view Season1Otra = "skins/season1/otra.rml";
 constexpr std::string_view Season1Style = "skins/season1/comun.rcss";
+constexpr std::string_view Season1Words = "skins/season1/lang/es.po";
+constexpr std::string_view Season1Spoken = "skins/season1/hablada.rml";
 
 // The style estado.rml and otra.rml share: a checkbox is green, and `checked` when it is checked.
 std::string Style(std::string_view checked)
@@ -123,6 +125,21 @@ body { width: 100dp; height: 100dp; }
 </style></head>
 <body><img id="cuadro" src="cuadro.png"/></body>
 </rml>)";
+
+// A square whose color is a word: cyan where no catalog translates it.
+constexpr std::string_view SpokenDocument = R"rml(<rml>
+<head><style>body { width: 100dp; height: 100dp; }
+div { display: block; width: 20dp; height: 20dp; }</style></head>
+<body data-model="estado"><div data-style-background-color="tr('#00ffff')"></div></body>
+</rml>)rml";
+
+// The catalog that translates it.
+std::string WordsWith(std::string_view color)
+{
+    return std::format(
+        "msgid \"\"\nmsgstr \"Content-Type: text/plain; charset=UTF-8\\n\"\n\nmsgid \"#00ffff\"\nmsgstr \"{}\"\n",
+        color);
+}
 
 // The picture with its width only.
 constexpr std::string_view WidthOnlyDocument = R"(<rml>
@@ -374,6 +391,78 @@ TEST_F(GuiDevToolsTest, ASavedTemplateReloadsItsWindows)
     const std::set<std::uint32_t> colors = ColorsOf(window);
     EXPECT_TRUE(colors.contains(Magenta));
     EXPECT_FALSE(colors.contains(Cyan));
+}
+
+// The skin's words in the player's language, read again as its documents are.
+class GuiDevToolsWordsTest : public GuiDevToolsTest
+{
+protected:
+    void SetUp() override
+    {
+        GuiDevToolsTest::SetUp();
+        WriteFile(m_skinsRoot.Path() / Season1Spoken, SpokenDocument);
+    }
+
+    WindowId OpenSpoken()
+    {
+        auto window = m_host->Open("hablada", m_model);
+        EXPECT_TRUE(window.HasValue()) << (window.HasValue() ? "" : window.Error());
+        return window.HasValue() ? window.Value() : WindowId{};
+    }
+};
+
+TEST_F(GuiDevToolsWordsTest, SavingTheWordsShowsThemInTheOpenWindows)
+{
+    WriteFile(m_skinsRoot.Path() / Season1Words, WordsWith("#ff00ff"));
+    ASSERT_NO_FATAL_FAILURE(Start());
+    m_host->SetLanguage("es");
+    const WindowId window = OpenSpoken();
+    ASSERT_TRUE(ColorsOf(window).contains(Magenta));
+    m_tools->Poll();
+
+    Save(Season1Words, WordsWith("#ffff00"));
+    PollASecondLater();
+
+    EXPECT_EQ(ColorsOf(window), (std::set{Added}));
+}
+
+TEST_F(GuiDevToolsWordsTest, WordsAddedLaterAreRead)
+{
+    ASSERT_NO_FATAL_FAILURE(Start());
+    m_host->SetLanguage("es");
+    const WindowId window = OpenSpoken();
+    ASSERT_TRUE(ColorsOf(window).contains(Cyan));
+    m_tools->Poll();
+
+    WriteFile(m_skinsRoot.Path() / Season1Words, WordsWith("#ff00ff"));
+    PollASecondLater();
+
+    EXPECT_EQ(ColorsOf(window), (std::set{Magenta}));
+}
+
+TEST_F(GuiDevToolsWordsTest, CtrlRReadsTheWordsAgain)
+{
+    WriteFile(m_skinsRoot.Path() / Season1Words, WordsWith("#ff00ff"));
+    ASSERT_NO_FATAL_FAILURE(Start());
+    m_host->SetLanguage("es");
+    const WindowId window = OpenSpoken();
+    ASSERT_TRUE(ColorsOf(window).contains(Magenta));
+
+    Save(Season1Words, WordsWith("#ffff00"));
+    m_tools->ReloadAll();
+
+    EXPECT_EQ(ColorsOf(window), (std::set{Added}));
+}
+
+// The skin's own first, then season1's for the words it lacks.
+TEST_F(GuiDevToolsWordsTest, TheWordFilesAreTheSkinsAndSeason1s)
+{
+    WriteFile(m_skinsRoot.Path() / "skins/propia/otra.rml", OtraDocument);
+    ASSERT_NO_FATAL_FAILURE(Start("propia"));
+
+    m_host->SetLanguage("es");
+
+    EXPECT_EQ(m_host->WordFiles(), (std::vector<std::string>{"skins/propia/lang/es.po", std::string(Season1Words)}));
 }
 
 TEST_F(GuiDevToolsTest, SavingTheArtReloadsIt)

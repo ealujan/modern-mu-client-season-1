@@ -75,6 +75,9 @@ int PrintTheEarlyExit(const CommandLineExit& exit, std::FILE* output, std::FILE*
                                                  std::string_view rawCommandLine,
                                                  const FrontEnd::EnvironmentLookup& environment, Core::Log& log);
 
+// What the config asks for and the client does without (ClientConfig::warnings), in the log that the config names.
+void LogConfigWarnings(const Startup& startup, Core::Log& log);
+
 // [Log] Path (Resolve already took it from the executable's folder), or LogFileName next to the executable.
 [[nodiscard]] std::filesystem::path LogPathOf(const Startup& startup);
 } // namespace Client::App

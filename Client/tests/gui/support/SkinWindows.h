@@ -250,6 +250,10 @@ public:
     {
         ++calls;
     }
+    void SetLanguage(int /*language*/) override
+    {
+        ++calls;
+    }
 
     int calls = 0;
     // What the sounds and the music answer: false when the audio started without them.

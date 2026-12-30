@@ -66,6 +66,7 @@ public:
         return screenLive ? ScreenAnswer::Changed : ScreenAnswer::Refused;
     }
     void SetInterfaceSize(int /*percent*/) override {}
+    void SetLanguage(int /*language*/) override {}
 
     std::vector<std::string> calls;
     // What SetScreen answers.

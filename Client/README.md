@@ -449,6 +449,9 @@ MusicVolume = 100        ; la música, de 0 a 100 (%)
 AmbienceVolume = 100     ; el ambiente (viento, pájaros, lluvia), de 0 a 100 (%)
 InterfaceVolume = 100    ; los sonidos de ventanas y botones, de 0 a 100 (%)
 
+[Interface]
+Language = en            ; el idioma de los textos del juego: en (inglés) o es (español)
+
 [Login]
 ID = micuenta            ; la cuenta guardada con la que arranca el login
 
@@ -488,6 +491,7 @@ CrashReports = local     ; off (sin manejador), local (los reportes quedan en Cr
 | `[Audio] MusicVolume` | 100 | el de la música, de 0 a 100 |
 | `[Audio] AmbienceVolume` | 100 | el del ambiente, de 0 a 100: los archivos con prefijo `a` (`aWind`, `aBird1`), `desert.wav` y los que dicen `ambi` sin prefijo (`RanAmbi1`, `aida_ambi`) |
 | `[Audio] InterfaceVolume` | 100 | el de la interfaz, de 0 a 100: los archivos con prefijo `i` (`iButtonClick`, `iDuelWindow`). El nivel de efectos del juego (0 a 9, en las opciones) sigue por debajo de estos |
+| `[Interface] Language` | `en` | el idioma de los textos del juego y de las ventanas: `en` (inglés) o `es` (español), sin mirar mayúsculas. Con otro valor el log avisa y el juego queda en inglés. Las opciones lo cambian con el juego andando (pestaña Juego), y lo guardan acá al aceptar. Lo que ya se dijo en el chat queda en el idioma en que se dijo |
 | `[Login] ID` | ninguna | la cuenta guardada, el valor `ID` del registro del original: el login arranca con ella en la cuenta y el foco en la clave. Hasta 10 bytes en la página de códigos (CP1252); la clave no se guarda nunca |
 | `[Log] Path` | `muret-client.log` junto al ejecutable | el archivo del log |
 | `[Diagnostics] CrashReports` | `local` | los reportes de caída ([ADR 0033](../docs/adr/0033-crash-reports.md)): `off` no arranca el manejador, `local` deja cada minidump en `Crashes\<n>\` junto al log y `send` además lo sube; no distingue mayúsculas |

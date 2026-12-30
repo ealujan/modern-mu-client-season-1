@@ -196,6 +196,12 @@ bool SceneManager::WantsTextInput() const
     return m_scene && m_scene->WantsTextInput();
 }
 
+void SceneManager::TextsChanged()
+{
+    if (m_scene)
+        m_scene->TextsChanged();
+}
+
 void SceneManager::RenderTheHeldFrame()
 {
     if (m_failure || !m_scene)

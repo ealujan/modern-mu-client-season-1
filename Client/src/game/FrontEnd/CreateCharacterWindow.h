@@ -69,6 +69,9 @@ public:
     // Dark Knight (+0x890 at 1) and enables all classes until the list arrives.
     CreateCharacterWindow(Ui::TextureSizes sizes, const Tables::TextTable* texts);
 
+    // The classes' labels read again from the table.
+    void TextsChanged();
+
     // 0x63d7c0: enables classes 0 to `creatable` (pkt[4] of the list); with 5 or more, the five
     // (the original writes outside the buttons: Q-C119).
     void EnableClasses(std::uint8_t creatable);
@@ -115,6 +118,7 @@ public:
     [[nodiscard]] CreateView View(const Render::Text::ITextMeasure& measure, Core::PixelSize screen) const;
 
 private:
+    void LabelTheClasses();
     void Place(Core::PixelSize screen);
     void Choose(std::uint8_t characterClass);
     void TypeInto(const Input::InputState& input);

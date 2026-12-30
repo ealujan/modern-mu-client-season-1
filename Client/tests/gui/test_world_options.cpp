@@ -92,6 +92,10 @@ public:
     {
         calls.push_back(std::format("SetInterfaceSize({})", percent));
     }
+    void SetLanguage(int language) override
+    {
+        calls.push_back(std::format("SetLanguage({})", language));
+    }
     void Save(const OptionsView& /*view*/, std::span<const SettingChange> /*changes*/) override {}
 
     std::vector<std::string> calls;
@@ -211,6 +215,22 @@ TEST_F(WorldOptionsTest, WithoutSettingsTheGamesVideoGoesNowhere)
     target.SetVSync(false);
     target.SetFpsLimit(144);
     target.SetSceneScale(60, 20);
+}
+
+TEST_F(WorldOptionsTest, TheGamesLanguageGoesToTheClientsSettings)
+{
+    WorldOptionsTarget target(*m_world, m_chat, &m_settings);
+
+    target.SetLanguage(1);
+
+    EXPECT_EQ(m_settings.calls, (std::vector<std::string>{"SetLanguage(1)"}));
+}
+
+TEST_F(WorldOptionsTest, WithoutSettingsTheGamesLanguageGoesNowhere)
+{
+    WorldOptionsTarget target(*m_world, m_chat, nullptr);
+
+    target.SetLanguage(1);
 }
 
 TEST_F(WorldOptionsTest, TheGamesSoundsAndMusicGoToTheClientsSettings)
@@ -375,6 +395,22 @@ TEST_F(LocalOptionsTest, WithoutSettingsTheVideoGoesNowhere)
     target.SetVSync(true);
     target.SetFpsLimit(60);
     target.SetSceneScale(75, 40);
+}
+
+TEST_F(LocalOptionsTest, TheLanguageGoesToTheClientsSettings)
+{
+    LocalOptionsTarget target(m_options, m_dragons, &m_settings);
+
+    target.SetLanguage(1);
+
+    EXPECT_EQ(m_settings.calls, (std::vector<std::string>{"SetLanguage(1)"}));
+}
+
+TEST_F(LocalOptionsTest, WithoutSettingsTheLanguageGoesNowhere)
+{
+    LocalOptionsTarget target(m_options, m_dragons, nullptr);
+
+    target.SetLanguage(1);
 }
 
 TEST_F(LocalOptionsTest, TheSoundsAndMusicGoToTheClientsSettings)

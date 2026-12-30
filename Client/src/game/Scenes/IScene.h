@@ -43,6 +43,9 @@ public:
     // while connecting, a blocking connect in the original (Q-C85), or the game while waiting for the world (what
     // PrepareFrame decided).
     [[nodiscard]] virtual bool HoldsTheLastFrame() const = 0;
+    // The player changed the language, between two frames: the scene reads again the texts of the tables that it keeps.
+    // What was already said (the chat, the notices, an open message box) stays in the language it was said in.
+    virtual void TextsChanged() {}
     // What the original runs in the step or the draw and the scene lacks, with the address: the game reaching a stage
     // of its draw MuRet does not port (GameScene). SceneManager checks it after each Step and each Render, stores it as
     // its Failure and main.cpp closes with the error.

@@ -216,17 +216,31 @@ void ServerListWindow::Open(ServerGroups groups)
     const std::size_t shown = std::min(m_groups.groups.size(), GroupButtonCount);
     for (std::size_t i = 0; i < shown; ++i)
     {
-        Ui::Button button(ServerGroupButtonSlot, GroupButtonWidth, ButtonHeight, CheckedFrame);
-        if (const auto name = Ui::TextAt(m_texts, GroupNameText(m_groups.groups[i].group)))
-        {
-            button.SetLabel(std::string(*name), ServerGroupColors);
-        }
-        m_groupButtons.push_back(std::move(button));
+        m_groupButtons.emplace_back(ServerGroupButtonSlot, GroupButtonWidth, ButtonHeight, CheckedFrame);
     }
+    LabelTheGroups();
     if (chosen && *chosen < m_groupButtons.size())
     {
         Select(*chosen);
     }
+}
+
+void ServerListWindow::LabelTheGroups()
+{
+    for (std::size_t i = 0; i < m_groupButtons.size(); ++i)
+    {
+        if (const auto name = Ui::TextAt(m_texts, GroupNameText(m_groups.groups[i].group)))
+        {
+            m_groupButtons[i].SetLabel(std::string(*name), ServerGroupColors);
+        }
+    }
+}
+
+void ServerListWindow::TextsChanged()
+{
+    LabelTheGroups();
+    if (m_selected)
+        ReadTheChosenGroup();
 }
 
 void ServerListWindow::Arm()
@@ -426,32 +440,42 @@ Render::PackedColor ServerListWindow::LastLabelColor(Core::PixelSize screen, Ren
 void ServerListWindow::Select(std::size_t index)
 {
     m_selected = index;
-    const ServerGroup& group = m_groups.groups[index];
+    for (std::size_t i = 0; i < m_groupButtons.size(); ++i)
+    {
+        m_groupButtons[i].SetChecked(i == index);
+    }
+    m_serverButtons.clear();
+    for (std::size_t i = 0; i < m_groups.groups[index].servers.size(); ++i)
+    {
+        m_serverButtons.emplace_back(ServerButtonSlot, ServerButtonWidth, ButtonHeight);
+    }
+    ReadTheChosenGroup();
+}
+
+void ServerListWindow::ReadTheChosenGroup()
+{
+    const ServerGroup& group = m_groups.groups[*m_selected];
     // 0x645860: the two lines, empty without the text.
     m_description.clear();
     if (const auto description = Ui::TextAt(m_texts, DescriptionText(group.slot)))
     {
         m_description = Ui::SplitIntoLines(*description, DescriptionLines, DescriptionLineBytes);
     }
-    for (std::size_t i = 0; i < m_groupButtons.size(); ++i)
-    {
-        m_groupButtons[i].SetChecked(i == index);
-    }
-    m_serverButtons.clear();
     const std::optional<std::string_view> name = Ui::TextAt(m_texts, GroupNameText(group.group));
-    const bool single = group.servers.size() <= 1;
-    for (const Protocol::Session::ServerEntry& server : group.servers)
+    if (!name)
     {
-        Ui::Button button(ServerButtonSlot, ServerButtonWidth, ButtonHeight);
+        return;
+    }
+    const bool single = group.servers.size() <= 1;
+    for (std::size_t i = 0; i < m_serverButtons.size(); ++i)
+    {
+        const Protocol::Session::ServerEntry& server = group.servers[i];
         const int number = ServerNumber(server.code);
         const bool nonPvp = IsNonPvp(group.slot, number);
-        if (name)
-        {
-            const std::string_view load = Ui::TextAt(m_texts, LoadText(server.load)).value_or(std::string_view{});
-            button.SetLabel(single ? SingleServerLabel(*name, nonPvp, load) : ServerLabel(*name, number, nonPvp, load),
-                            nonPvp ? ServerNonPvpColors : ServerColors);
-        }
-        m_serverButtons.push_back(std::move(button));
+        const std::string_view load = Ui::TextAt(m_texts, LoadText(server.load)).value_or(std::string_view{});
+        m_serverButtons[i].SetLabel(single ? SingleServerLabel(*name, nonPvp, load)
+                                           : ServerLabel(*name, number, nonPvp, load),
+                                    nonPvp ? ServerNonPvpColors : ServerColors);
     }
 }
 

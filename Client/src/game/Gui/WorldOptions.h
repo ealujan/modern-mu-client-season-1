@@ -35,9 +35,10 @@ GAME_API void ApplyOption(Kernel::WorldState& world, Chat::ChatRuntime& chat, co
 // The panel's view with the game's options; the client's own are IClientSettings's.
 [[nodiscard]] GAME_API OptionsView GameOptionsView(const OptionsSettings& settings, Ui::BarDragons dragons);
 
-// The changes over the world and its chat, the volume to the sound card too; the screen, the interface size, VSync, the
-// FPS cap, the scene's scale, the sounds and the music to the client's settings, if there are any (without them the
-// screen is refused, and the sounds and the music turned on wait for the next start). All of them outlive it.
+// The changes over the world and its chat, the volume to the sound card too; the screen, the interface size, the
+// language, VSync, the FPS cap, the scene's scale, the sounds and the music to the client's settings, if there are any
+// (without them the screen is refused, and the sounds and the music turned on wait for the next start). All of them
+// outlive it.
 class GAME_API WorldOptionsTarget final : public OptionsTarget
 {
 public:
@@ -54,6 +55,7 @@ public:
     [[nodiscard]] bool TakesMusicNow(bool on) const override;
     [[nodiscard]] ScreenAnswer SetScreen(Platform::Resolution size, int displayMode) override;
     void SetInterfaceSize(int percent) override;
+    void SetLanguage(int language) override;
 
 private:
     Kernel::WorldState& m_world;
@@ -78,6 +80,7 @@ public:
     [[nodiscard]] bool TakesMusicNow(bool on) const override;
     [[nodiscard]] ScreenAnswer SetScreen(Platform::Resolution size, int displayMode) override;
     void SetInterfaceSize(int percent) override;
+    void SetLanguage(int language) override;
 
 private:
     OptionsSettings& m_options;
