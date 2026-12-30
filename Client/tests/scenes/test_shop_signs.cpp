@@ -1,6 +1,5 @@
 #include "PersonalShop/ShopSigns.h"
 
-#include "Core/Windows1252BestFit.h"
 #include "PersonalShop/ShopSignsView.h"
 
 #include "Core/Expected.h"
@@ -18,6 +17,7 @@
 #include "Session/RuntimeStates.h"
 #include "Kernel/WorldState.h"
 #include "Ui/Widget.h"
+#include "support/RecordedBytes.h"
 #include "support/RecordingTextDrawer.h"
 #include "support/SceneDataFiles.h"
 #include "Kernel/PersonalShopState.h"
@@ -205,7 +205,7 @@ protected:
             for (const Client::PersonalShop::ShopSignRowView& row : sign.rows)
             {
                 m_shown.push_back(row.text);
-                m_rows.push_back({.text = Client::Core::EncodeWindows1252Xp(row.text).value_or(std::string{}),
+                m_rows.push_back({.text = Client::Tests::RecordedBytes(row.text),
                                   .x = row.left,
                                   .y = row.top,
                                   .font = row.bold ? FontKind::Bold : FontKind::Normal,

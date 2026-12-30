@@ -3,7 +3,6 @@
 
 #include "Core/Expected.h"
 #include "Core/PixelSize.h"
-#include "Core/Windows1252BestFit.h"
 #include "Hud/GameHover.h"
 #include "Hud/HealthBars.h"
 #include "Hud/WorldTexts.h"
@@ -24,6 +23,7 @@
 #include "support/GuiParity.h"
 #include "support/LabelViewDrawing.h"
 #include "support/HudNoticeScenes.h"
+#include "support/RecordedBytes.h"
 #include "support/WorldLabelScenes.h"
 
 #include <glm/ext/vector_float3.hpp>
@@ -111,12 +111,11 @@ std::string RecordedTexts(const std::string& after)
 // A text as the recordings have it: its font and its Windows-1252 bytes in hex; empty for an empty text, not drawn.
 std::string Recorded(Render::Text::FontKind font, std::string_view utf8)
 {
-    const std::optional<std::string> bytes = Client::Core::EncodeWindows1252Xp(utf8);
-    EXPECT_TRUE(bytes.has_value()) << utf8;
-    if (!bytes || bytes->empty())
+    const std::string bytes = Client::Tests::RecordedBytes(utf8);
+    if (bytes.empty())
         return {};
     std::string text = std::format("{}:", Client::Tests::FontName(font));
-    for (const char byte : *bytes)
+    for (const char byte : bytes)
         text += std::format("{:02x}", static_cast<unsigned>(static_cast<unsigned char>(byte)));
     return text;
 }

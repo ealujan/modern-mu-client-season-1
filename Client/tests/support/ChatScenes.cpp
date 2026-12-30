@@ -2,7 +2,6 @@
 #include "support/ChatScenes.h"
 
 #include "Chat/ChatViews.h"
-#include "Core/Windows1252BestFit.h"
 
 #include "Chat/ChatRuntime.h"
 #include "Chat/GameMessages.h"
@@ -35,6 +34,7 @@
 #include "support/GuiParity.h"
 #include "support/InventoryScenes.h"
 #include "support/OriginalBarZones.h"
+#include "support/RecordedBytes.h"
 #include "Ui/MessageViews.h"
 
 #include <gtest/gtest.h>
@@ -1012,7 +1012,7 @@ void AddTheText(std::vector<std::string>& texts, const std::string& utf8)
 {
     if (utf8.empty())
         return;
-    const std::string bytes = Core::EncodeWindows1252Xp(utf8).value_or(std::string());
+    const std::string bytes = RecordedBytes(utf8);
     texts.push_back(bytes);
 }
 

@@ -1,6 +1,5 @@
 #include "Core/Expected.h"
 #include "Core/PixelSize.h"
-#include "Core/Windows1252BestFit.h"
 #include "Crt/CrtRandom.h"
 #include "Kernel/NpcGrids.h"
 #include "Kernel/OwnCharacterRecord.h"
@@ -24,6 +23,7 @@
 #include "Ui/UiCanvas.h"
 #include "support/FrontEndScenes.h"
 #include "support/GoldenDir.h"
+#include "support/RecordedBytes.h"
 #include "support/ShopScenes.h"
 #include "support/TrainerScenes.h"
 
@@ -93,7 +93,7 @@ struct Listed
             return;
         if (!texts.empty())
             texts += '|';
-        for (const char byte : Client::Core::EncodeWindows1252Xp(utf8).value_or(std::string()))
+        for (const char byte : Client::Tests::RecordedBytes(utf8))
             texts += std::format("{:02x}", static_cast<unsigned char>(byte));
         styles += std::format("{}:{:08x}:{:08x}|", static_cast<int>(font), Client::Render::BitsOf(colors.text),
                               Client::Render::BitsOf(colors.background));

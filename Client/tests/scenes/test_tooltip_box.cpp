@@ -1,5 +1,4 @@
 #include "Core/PixelSize.h"
-#include "Core/Windows1252.h"
 #include "Gui/TooltipWindows.h"
 #include "Render/GuiDrawList.h"
 #include "Render/ScreenLayout.h"
@@ -13,6 +12,7 @@
 #include "support/GuiParity.h"
 #include "support/GuiScenes.h"
 #include "support/KeptViews.h"
+#include "support/RecordedBytes.h"
 #include "support/SkinDocuments.h"
 #include "support/TooltipScenes.h"
 
@@ -217,7 +217,7 @@ TEST(TooltipBoxTest, EveryByteComesBackInTheDrawing)
     const Ui::TooltipView view = ViewOf(scene, BoxOf(scene));
     ASSERT_EQ(view.lines.size(), lines.size());
     for (std::size_t i = 0; i < lines.size(); ++i)
-        EXPECT_EQ(view.lines[i].text, Client::Core::DecodeWindows1252(lines[i].text)) << i;
+        EXPECT_EQ(view.lines[i].text, Client::Tests::OfRecordedBytes(lines[i].text)) << i;
 
     Client::Tests::SkinDocuments documents(Screen640, Client::Tests::CodedLettersFor);
     ASSERT_NE(documents.host, nullptr);

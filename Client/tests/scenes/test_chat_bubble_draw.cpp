@@ -1,7 +1,6 @@
 #include "Chat/ChatBubbleDraw.h"
 
 #include "Chat/BubblesView.h"
-#include "Core/Windows1252BestFit.h"
 
 #include "Core/Expected.h"
 #include "Core/PixelSize.h"
@@ -18,6 +17,7 @@
 #include "Ui/ChatInput.h"
 #include "Ui/Widget.h"
 #include "Audio/SoundId.h"
+#include "support/RecordedBytes.h"
 #include "support/RecordingTextDrawer.h"
 #include "support/SceneDataFiles.h"
 #include "Chat/ChatRuntime.h"
@@ -100,7 +100,7 @@ struct BubbleRow
 
 std::string Bytes(const std::string& utf8)
 {
-    return Client::Core::EncodeWindows1252Xp(utf8).value_or(std::string{});
+    return Client::Tests::RecordedBytes(utf8);
 }
 
 std::vector<BubbleRow> RowsOf(const Client::Chat::BubblesView& view)

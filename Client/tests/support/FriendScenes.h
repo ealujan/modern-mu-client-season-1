@@ -6,7 +6,6 @@
 #include "Core/Letters.h"
 #include "Core/Log.h"
 #include "Core/PixelSize.h"
-#include "Core/Windows1252.h"
 #include "support/RecordedBytes.h"
 #include "Crt/CrtRandom.h"
 #include "Kernel/WorldState.h"
@@ -319,9 +318,8 @@ inline void SetTheMouseOver(FriendScene& scene, const Ui::OldWindowBase& base)
 inline void TheMessageBox(FriendScene& scene, std::int32_t kind, bool hover, bool press)
 {
     // The recordings have this literal's UTF-8 read as windows-1252, a letter for each byte.
-    const std::int32_t id =
-        OpenAnOldWindow(scene, kind, 120, 100,
-                        Core::DecodeWindows1252("Quieres borrar a Ñandú de tu lista de amigos y perder sus cartas?"));
+    const std::int32_t id = OpenAnOldWindow(
+        scene, kind, 120, 100, OfRecordedBytes("Quieres borrar a Ñandú de tu lista de amigos y perder sus cartas?"));
     Ui::OldWindow& box = TheOldWindow(scene, id);
     if (hover)
         SetTheMouseOver(scene, box.box.buttons[0].base);

@@ -1,12 +1,12 @@
 #pragma once
 
-#include "Core/Windows1252BestFit.h"
 #include "Render/Frame/ITextDrawer.h"
 #include "Render/PackedColor.h"
 #include "Render/Text/FontSet.h"
 #include "Render/Text/IGlyphRasterizer.h"
 #include "Render/Text/TextBox.h"
 #include "Render/Text/TextStyle.h"
+#include "support/RecordedBytes.h"
 
 #include <cstddef>
 #include <format>
@@ -73,7 +73,7 @@ public:
     // A text a document draws, noted as a draw of it: the view's UTF-8 as the game's bytes.
     void NoteTheDocumentsText(std::string_view utf8)
     {
-        Note(Core::EncodeWindows1252Xp(utf8).value_or(std::string()), Render::Text::TextStyle{});
+        Note(RecordedBytes(utf8), Render::Text::TextStyle{});
     }
 
     // The colour the last draw of `text` had; none if it was not drawn.

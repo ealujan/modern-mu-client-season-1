@@ -19,8 +19,8 @@
 #include "support/FrontEndScenes.h"
 #include "support/GoldenDir.h"
 #include "support/LongTexts.h"
+#include "support/RecordedBytes.h"
 #include "support/ShopScenes.h"
-#include "Core/Windows1252BestFit.h"
 #include "Render/PackedColor.h"
 #include "Render/Text/TextStyle.h"
 
@@ -96,7 +96,7 @@ struct Port
 [[nodiscard]] std::string HexOf(const std::string& utf8)
 {
     std::string hex;
-    for (const char byte : Client::Core::EncodeWindows1252Xp(utf8).value_or(std::string()))
+    for (const char byte : Client::Tests::RecordedBytes(utf8))
         hex += std::format("{:02x}", static_cast<unsigned char>(byte));
     return hex;
 }

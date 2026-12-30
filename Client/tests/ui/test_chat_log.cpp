@@ -5,10 +5,9 @@
 #include "Core/Letters.h"
 #include "Core/PixelSize.h"
 #include "Core/TextCodec.h"
-#include "Core/Windows1252.h"
-#include "Core/Windows1252BestFit.h"
 #include "Render/Text/FontSet.h"
 #include "Render/Text/IGlyphRasterizer.h"
+#include "support/RecordedBytes.h"
 
 #include <gtest/gtest.h>
 
@@ -559,18 +558,16 @@ TEST(WrapAtWordsTest, TheErrorIsWrapByWidths)
     EXPECT_EQ(wrapped.Error(), today.Error());
 }
 
-// Six columns a letter in either encoding, as the game's fonts measure (Render/Text/Windows1252Measure.h).
+// The lines are cut where the original's were, a byte a letter: SettableLetterMeasure counts both the same.
 TEST(WrapAtWordsTest, BothEncodingsOfATextHaveTheSameLines)
 {
     const SettableLetterMeasure letters;
     const std::string utf8 = "¿Qué señal tenés mañana? Después de la canción, camión y avión se van también";
-    const std::optional<std::string> bytes = Client::Core::EncodeWindows1252Xp(utf8);
-    ASSERT_TRUE(bytes.has_value());
 
     const std::vector<std::string> lines = WordLinesWith(letters, utf8);
-    std::vector<std::string> decoded = WordLinesWith(letters, *bytes);
+    std::vector<std::string> decoded = WordLinesWith(letters, Client::Tests::RecordedBytes(utf8));
     for (std::string& line : decoded)
-        line = Client::Core::DecodeWindows1252(line);
+        line = Client::Tests::OfRecordedBytes(line);
 
     EXPECT_EQ(lines.size(), 3u);
     EXPECT_EQ(lines, decoded);
@@ -582,19 +579,17 @@ TEST(WrapByWidthTest, BothEncodingsOfATextHaveTheSameLines)
     std::string utf8;
     for (int letter = 0; letter < 70; ++letter)
         utf8 += letter % 3 == 0 ? "ñ" : "a";
-    const std::optional<std::string> bytes = Client::Core::EncodeWindows1252Xp(utf8);
-    ASSERT_TRUE(bytes.has_value());
 
     const auto lines =
         Client::Ui::WrapByWidth(utf8, letters, FontKind::Normal, Screen640, Client::Ui::ChatWrapWidth, 4, 0);
-    const auto ofTheBytes =
-        Client::Ui::WrapByWidth(*bytes, letters, FontKind::Normal, Screen640, Client::Ui::ChatWrapWidth, 4, 0);
+    const auto ofTheBytes = Client::Ui::WrapByWidth(Client::Tests::RecordedBytes(utf8), letters, FontKind::Normal,
+                                                    Screen640, Client::Ui::ChatWrapWidth, 4, 0);
 
     ASSERT_TRUE(lines.HasValue());
     ASSERT_TRUE(ofTheBytes.HasValue());
     EXPECT_EQ(lines.Value().result, ofTheBytes.Value().result);
     for (std::size_t line = 0; line < 4; ++line)
-        EXPECT_EQ(lines.Value().lines[line], Client::Core::DecodeWindows1252(ofTheBytes.Value().lines[line])) << line;
+        EXPECT_EQ(lines.Value().lines[line], Client::Tests::OfRecordedBytes(ofTheBytes.Value().lines[line])) << line;
 }
 
 // 0x45bb20: with under 20 letters between the name and the text, the message goes whole with no cut.

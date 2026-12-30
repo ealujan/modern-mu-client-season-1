@@ -5,7 +5,6 @@
 
 #include "Core/Expected.h"
 #include "Core/PixelSize.h"
-#include "Core/Windows1252.h"
 #include "Crt/CrtRandom.h"
 #include "Maps/MapId.h"
 #include "Tables/ItemSetTables.h"
@@ -38,6 +37,7 @@
 #include "support/KeptViews.h"
 #include "support/ItemSetFiles.h"
 #include "support/LongTexts.h"
+#include "support/RecordedBytes.h"
 #include "support/RecordingTextDrawer.h"
 #include "support/SceneDataFiles.h"
 #include "support/TableFiles.h"
@@ -776,7 +776,7 @@ TEST_F(ItemTooltipsTest, TheTicketOfLevelTwoNamesThePrizeOfItsDurability)
     const auto drawn = Draw(ticket);
 
     ASSERT_TRUE(drawn.HasValue()) << drawn.Error();
-    EXPECT_EQ(Lines().text[1], Client::Core::DecodeWindows1252("\xb9\xc2 \xb8\xd3\xb1\xd7\xc4\xc5"));
+    EXPECT_EQ(Lines().text[1], Client::Tests::OfRecordedBytes("\xb9\xc2 \xb8\xd3\xb1\xd7\xc4\xc5"));
 }
 
 // From 10 the durability reads past the ten prizes, into the variables the compiler put after them. MuRet prints the

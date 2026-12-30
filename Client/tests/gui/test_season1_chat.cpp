@@ -3,7 +3,6 @@
 #include "Chat/ChatRuntime.h"
 #include "Chat/ChatViews.h"
 #include "Core/PixelSize.h"
-#include "Core/Windows1252.h"
 #include "Gui/GuiBox.h"
 #include "Kernel/WindowLayouts.h"
 #include "Kernel/WorldState.h"
@@ -16,6 +15,7 @@
 #include "support/ChatScenes.h"
 #include "support/GoldenDir.h"
 #include "support/GuiParity.h"
+#include "support/RecordedBytes.h"
 #include "support/ScopedInterfaceScale.h"
 
 #include <gtest/gtest.h>
@@ -83,7 +83,7 @@ std::vector<std::string> RecordedTexts(std::string_view line)
             bytes.push_back(static_cast<char>(byte));
         }
         if (!bytes.empty())
-            texts.push_back(Core::DecodeWindows1252(bytes));
+            texts.push_back(Client::Tests::OfRecordedBytes(bytes));
     }
     const auto repeats = std::ranges::unique(texts);
     texts.erase(repeats.begin(), repeats.end());

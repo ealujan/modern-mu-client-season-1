@@ -184,8 +184,6 @@ engine/Core/LocalTime.h	18	engine/Core	engine/Core	high	engine or protocol layer
 engine/Core/Log.cpp	64	engine/Core	engine/Core	high	engine or protocol layer, no game state
 engine/Core/Log.h	82	engine/Core	engine/Core	high	engine or protocol layer, no game state
 engine/Crt/Msvc6Sort.h	121	engine/Crt	engine/Crt	high	mimics the MSVC 6 runtime (2026-11-21 review)
-engine/Core/MixedText.cpp	0	engine/Core	engine/Core	high	engine or protocol layer, no game state
-engine/Core/MixedText.h	0	engine/Core	engine/Core	high	engine or protocol layer, no game state
 engine/Core/PathText.cpp	47	engine/Core	engine/Core	high	engine or protocol layer, no game state
 engine/Core/PathText.h	24	engine/Core	engine/Core	high	engine or protocol layer, no game state
 engine/Core/PixelPoint.h	13	engine/Core	engine/Core	high	a place in the drawing area, in pixels: where SetCursorPos sends the cursor
@@ -196,10 +194,8 @@ engine/Core/TeeSink.cpp	18	engine/Core	engine/Core	high	engine or protocol layer
 engine/Core/TeeSink.h	27	engine/Core	engine/Core	high	engine or protocol layer, no game state
 engine/Core/Utf8.cpp	62	engine/Core	engine/Core	high	engine or protocol layer, no game state
 engine/Core/Utf8.h	11	engine/Core	engine/Core	high	engine or protocol layer, no game state
-engine/Core/Windows1252.cpp	57	engine/Core	engine/Core	high	engine or protocol layer, no game state
-engine/Core/Windows1252.h	13	engine/Core	engine/Core	high	engine or protocol layer, no game state
-engine/Core/Windows1252BestFit.cpp	170	engine/Core	engine/Core	high	engine or protocol layer, no game state
-engine/Core/Windows1252BestFit.h	14	engine/Core	engine/Core	high	engine or protocol layer, no game state
+engine/Core/Windows1252Page.cpp	170	engine/Core	engine/Core	high	engine or protocol layer, no game state
+engine/Core/Windows1252Page.h	14	engine/Core	engine/Core	high	engine or protocol layer, no game state
 engine/Crypto/Xor3.cpp	22	engine/Crypto	engine/Crypto	high	MU byte ciphers, apart from sockets and formats; Xor32 leaves Network/Packet in AR1.1 (2026-11-21 review)
 engine/Crypto/Xor3.h	20	engine/Crypto	engine/Crypto	high	MU byte ciphers, apart from sockets and formats; Xor32 leaves Network/Packet in AR1.1 (2026-11-21 review)
 engine/Crt/CrtRandom.cpp	49	engine/Crt	engine/Crt	high	(addr.) the CRT rand() of the original, which cloth, effects and the HUD draw from (AR1.1)

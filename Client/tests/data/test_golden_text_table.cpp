@@ -1,10 +1,9 @@
 #include "Tables/TextTable.h"
 
-#include "Core/MixedText.h"
-#include "Core/Windows1252.h"
 #include "Ui/GameText.h"
 #include "support/FileBytes.h"
 #include "support/GoldenDir.h"
+#include "support/RecordedBytes.h"
 
 #include <gtest/gtest.h>
 
@@ -81,9 +80,8 @@ TEST_F(GoldenTextTable, TheTextsAreUtf8AndTheRecordsTheFilesBytes)
 constexpr std::size_t FirstKoreanText = 1450;
 constexpr std::size_t LastKoreanText = 1456;
 
-// The tolerant reader changes no text of the file, and a count of letters gives the same rows before and after the
-// decoding.
-TEST_F(GoldenTextTable, EveryTextReadsAndCountsTheSameInBothEncodings)
+// A count of letters gives the same rows before and after the decoding.
+TEST_F(GoldenTextTable, EveryTextCountsTheSameInBothEncodings)
 {
     const auto path = DataFile(TextFile);
     ASSERT_TRUE(path.has_value());
@@ -101,12 +99,12 @@ TEST_F(GoldenTextTable, EveryTextReadsAndCountsTheSameInBothEncodings)
         if (korean || std::ranges::none_of(*text, [](char byte) { return static_cast<unsigned char>(byte) >= 0x80; }))
             continue;
         ++accented;
-        const std::string utf8 = Client::Core::DecodeWindows1252(*text);
+        const std::string utf8 = Client::Tests::OfRecordedBytes(*text);
         // On failure it gives the index: game texts are never printed.
-        EXPECT_TRUE(Client::Core::ReadMixed(*text) == utf8) << "el texto " << index;
+        EXPECT_TRUE(loaded.Value().Text(index) == utf8) << "el texto " << index;
         std::vector<std::string> rows = Client::Ui::SplitIntoLines(*text, 4, 0x1a);
         for (std::string& row : rows)
-            row = Client::Core::DecodeWindows1252(row);
+            row = Client::Tests::OfRecordedBytes(row);
         EXPECT_TRUE(Client::Ui::SplitIntoLines(utf8, 4, 0x1a) == rows) << "el texto " << index;
     }
     EXPECT_EQ(accented, 251u);

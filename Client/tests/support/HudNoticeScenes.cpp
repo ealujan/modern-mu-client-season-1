@@ -16,7 +16,6 @@
 #include "Kernel/ItemState.h"
 #include "Kernel/OwnCharacterRecord.h"
 #include "Kernel/PersonalShopState.h"
-#include "Core/Windows1252BestFit.h"
 #include "support/RecordedBytes.h"
 #include "Render/Frame/TextCacheDrawer.h"
 #include "Party/PartyView.h"
@@ -160,7 +159,7 @@ void NoteTheNoticeTexts(TextTap& tap, Hud::HeroNoticeLayer layer, const Hud::Her
     const auto note = [&tap](const std::string& utf8)
     {
         if (!utf8.empty())
-            tap.Note('D', Render::Text::FontKind::Normal, Core::EncodeWindows1252Xp(utf8).value_or(std::string()));
+            tap.Note('D', Render::Text::FontKind::Normal, RecordedBytes(utf8));
     };
     if (layer == Hud::HeroNoticeLayer::Macro)
     {
@@ -190,7 +189,7 @@ void NoteTheSlideTexts(TextTap& tap, const Ui::SlidesView& view)
         if (queue.textShown)
         {
             tap.Note('C', queue.bold ? Render::Text::FontKind::Bold : Render::Text::FontKind::Normal,
-                     Core::EncodeWindows1252Xp(queue.text).value_or(std::string()));
+                     RecordedBytes(queue.text));
         }
     }
 }
@@ -198,7 +197,7 @@ void NoteTheSlideTexts(TextTap& tap, const Ui::SlidesView& view)
 void NoteTheBubbleTexts(TextTap& tap, const Chat::BubblesView& view)
 {
     const auto note = [&tap](Render::Text::FontKind font, const std::string& text)
-    { tap.Note('B', font, Core::EncodeWindows1252Xp(text).value_or(std::string())); };
+    { tap.Note('B', font, RecordedBytes(text)); };
     for (const Chat::BubbleView& bubble : view.bubbles)
     {
         if (bubble.shop)
@@ -218,7 +217,7 @@ void NoteTheSignTexts(TextTap& tap, const PersonalShop::ShopSignsView& view)
         for (const PersonalShop::ShopSignRowView& row : sign.rows)
         {
             tap.Note('B', row.bold ? Render::Text::FontKind::Bold : Render::Text::FontKind::Normal,
-                     Core::EncodeWindows1252Xp(row.text).value_or(std::string()));
+                     RecordedBytes(row.text));
         }
     }
 }
@@ -228,7 +227,7 @@ void NoteTheTooltipTexts(TextTap& tap, const Ui::TooltipView& view)
     for (const Ui::TooltipLineView& line : view.lines)
     {
         tap.Note('K', line.bold ? Render::Text::FontKind::Bold : Render::Text::FontKind::Normal,
-                 Core::EncodeWindows1252Xp(line.text).value_or(std::string()));
+                 RecordedBytes(line.text));
     }
 }
 

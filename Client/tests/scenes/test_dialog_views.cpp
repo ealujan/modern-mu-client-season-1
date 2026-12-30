@@ -12,8 +12,6 @@
 #include "Hud/GameHud.h"
 #include "Hud/GameMoveWindow.h"
 #include "Hud/MoveWindowView.h"
-#include "Core/Windows1252.h"
-#include "Core/Windows1252BestFit.h"
 #include "Hud/Dialogs/GameDialogDrawing.h"
 #include "Hud/Dialogs/GameDialogFill.h"
 #include "Hud/ModuleStates.h"
@@ -41,6 +39,7 @@
 #include "support/GoldenDir.h"
 #include "support/GuiScenes.h"
 #include "support/GuiParity.h"
+#include "support/RecordedBytes.h"
 #include "support/SceneDataFiles.h"
 
 #include "Items/ItemsState.h"
@@ -261,13 +260,8 @@ TEST_F(DialogViewsTest, TextsComeComposedInUtf8)
     constexpr std::string_view Korean = "\xbc\xad\xb9\xf6 \xc0\xcc\xc0\xfc\xbd\xc3 \xbf\xc0\xb7\xf9 \xb9\xdf\xbb\xfd : "
                                         "\xb9\xae\xc0\xc7 \xb9\xd9\xb6\xf7";
     ASSERT_EQ(error.rows.size(), 1u);
-    EXPECT_EQ(error.rows[0].text, Client::Core::DecodeWindows1252(Korean));
-    EXPECT_EQ(Client::Core::EncodeWindows1252Xp(error.rows[0].text), std::string(Korean));
-
-    std::string every;
-    for (int byte = 1; byte < 256; ++byte)
-        every.push_back(static_cast<char>(byte));
-    EXPECT_EQ(Client::Core::EncodeWindows1252Xp(Client::Core::DecodeWindows1252(every)), every);
+    EXPECT_EQ(error.rows[0].text, Client::Tests::OfRecordedBytes(Korean));
+    EXPECT_EQ(Client::Tests::RecordedBytes(error.rows[0].text), std::string(Korean));
 }
 
 // 0x77's sprintf has no stop in the drawing (no buffer size is known for it): a long format comes out whole, as today.
@@ -441,7 +435,7 @@ TEST_F(DialogViewsTest, ARowThatSpillsReadsOnAsToday)
     const Client::Ui::DialogView view = ViewOf(scene);
     ASSERT_FALSE(view.rows.empty());
     EXPECT_GT(view.rows[0].text.size(), Client::Ui::DialogRowBytes);
-    EXPECT_EQ(view.rows[0].text, Client::Core::DecodeWindows1252(Client::Ui::DialogRow(scene.world.DialogBox(), 0)));
+    EXPECT_EQ(view.rows[0].text, Client::Tests::OfRecordedBytes(Client::Ui::DialogRow(scene.world.DialogBox(), 0)));
 }
 
 TEST_F(DialogViewsTest, TheEventRowsAreTheEventObjects)
@@ -789,8 +783,7 @@ TEST_F(DialogViewsTest, ATimedDialogWithoutButtonsShowsNone)
     EXPECT_TRUE(scene.sprites.Vertices().empty());
 }
 
-// The panels' lines are Windows-1252: the view holds them in UTF-8, which comes back to the same bytes, and an empty
-// line gives no row and keeps its place.
+// An empty line gives no row and keeps its place.
 TEST_F(DialogViewsTest, ThePanelsLinesKeepTheirAccentsAndTheEmptyOnesTheirPlace)
 {
     const DialogState* state = StateNamed("panels-ok");
@@ -799,8 +792,7 @@ TEST_F(DialogViewsTest, ThePanelsLinesKeepTheirAccentsAndTheEmptyOnesTheirPlace)
     scene.sprites.Begin(Client::Core::PixelSize{1024, 768});
     scene.Open(*state);
     Client::Ui::PanelDialogState& dialog = scene.world.Panels().delegated.panelDialog;
-    dialog.lines[0] = "\xd1"
-                      "and\xfa";
+    dialog.lines[0] = "Ñandú";
     dialog.lines[1].clear();
     dialog.lines[2] = "tercera";
     Client::Ui::GameHudContext context = Client::Tests::DialogContextOf(scene);
@@ -810,12 +802,9 @@ TEST_F(DialogViewsTest, ThePanelsLinesKeepTheirAccentsAndTheEmptyOnesTheirPlace)
 
     ASSERT_TRUE(view.HasValue()) << view.Error();
     ASSERT_EQ(view.Value().rows.size(), 2u);
-    EXPECT_EQ(view.Value().rows[0].text, "\xc3\x91"
-                                         "and\xc3\xba");
+    EXPECT_EQ(view.Value().rows[0].text, "Ñandú");
     EXPECT_EQ(view.Value().rows[1].text, "tercera");
     EXPECT_EQ(view.Value().rows[1].y - view.Value().rows[0].y, 2 * 15);
-    EXPECT_EQ(Client::Core::EncodeWindows1252Xp(view.Value().rows[0].text), "\xd1"
-                                                                            "and\xfa");
 }
 
 TEST_F(DialogViewsTest, AMoveDestinationKeepsItsAccents)
@@ -825,18 +814,14 @@ TEST_F(DialogViewsTest, AMoveDestinationKeepsItsAccents)
     DialogScene scene(m_data);
     scene.sprites.Begin(Client::Core::PixelSize{1024, 768});
     scene.Open(*state);
-    scene.world.States().tables.moves[0].name = "\xd1"
-                                                "and\xfa";
+    scene.world.States().tables.moves[0].name = "Ñandú";
     Client::Ui::GameHudContext context = Client::Tests::DialogContextOf(scene);
     const Client::Ui::HudCanvasScope left(context, Client::Render::Canvas::Left);
 
     const auto view = Client::Hud::FillTheMoveWindow(context, scene.world.States().tables);
 
     ASSERT_TRUE(view.HasValue()) << view.Error();
-    EXPECT_EQ(view.Value().rows[0].name, "\xc3\x91"
-                                         "and\xc3\xba");
-    EXPECT_EQ(Client::Core::EncodeWindows1252Xp(view.Value().rows[0].name), "\xd1"
-                                                                            "and\xfa");
+    EXPECT_EQ(view.Value().rows[0].name, "Ñandú");
 }
 
 // Q-C183: each destination opens and closes the own record, 3848 rand() each time.
@@ -1031,7 +1016,7 @@ std::vector<ShownText> ShownTextsOf(const DialogView& view)
     std::vector<ShownText> texts;
     for (const DialogRowView* row : RowsInOrder(view))
     {
-        const std::string bytes = Client::Core::EncodeWindows1252Xp(row->text).value_or(std::string());
+        const std::string bytes = Client::Tests::RecordedBytes(row->text);
         if (bytes.empty())
             continue;
         texts.push_back({.text = bytes,
@@ -2757,7 +2742,7 @@ namespace
 std::string HexOf(const std::string& utf8)
 {
     std::string hex;
-    for (const char byte : Client::Core::EncodeWindows1252Xp(utf8).value_or(std::string()))
+    for (const char byte : Client::Tests::RecordedBytes(utf8))
         hex += std::format("{:02x}", static_cast<std::uint8_t>(byte));
     return hex;
 }

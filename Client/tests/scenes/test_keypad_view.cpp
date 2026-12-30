@@ -14,8 +14,8 @@
 #include "support/FrontEndScenes.h"
 #include "support/GoldenDir.h"
 #include "support/KeypadScenes.h"
+#include "support/RecordedBytes.h"
 #include "support/ShopScenes.h"
-#include "Core/Windows1252BestFit.h"
 
 #include <gtest/gtest.h>
 
@@ -68,7 +68,7 @@ struct Filled
 [[nodiscard]] std::string HexOf(const std::string& utf8)
 {
     std::string hex;
-    for (const char byte : Client::Core::EncodeWindows1252Xp(utf8).value_or(std::string()))
+    for (const char byte : Client::Tests::RecordedBytes(utf8))
         hex += std::format("{:02x}", static_cast<unsigned char>(byte));
     return hex;
 }

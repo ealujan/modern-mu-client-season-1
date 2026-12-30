@@ -7,7 +7,6 @@
 #include "Ui/GameText.h"
 
 #include "Chat/GameChat.h"
-#include "Core/Windows1252BestFit.h"
 #include "Events/EventChipWindow.h"
 #include "Crt/CrtRandom.h"
 #include "Events/EventNpcWindows.h"
@@ -33,6 +32,7 @@
 #include "support/FakeTextureStore.h"
 #include "support/GameHudContexts.h"
 #include "support/InventoryScenes.h"
+#include "support/RecordedBytes.h"
 #include "support/RecordingSink.h"
 #include "support/SceneDataFiles.h"
 #include "Audio/SoundId.h"
@@ -108,7 +108,7 @@ struct FillFrame
 std::string HexOf(const std::string& utf8)
 {
     std::string hex;
-    for (const char letter : Client::Core::EncodeWindows1252Xp(utf8).value_or(std::string("?")))
+    for (const char letter : Client::Tests::RecordedBytes(utf8))
         hex += std::format("{:02x}", static_cast<std::uint8_t>(letter));
     return hex;
 }

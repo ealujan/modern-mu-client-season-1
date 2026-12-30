@@ -4,8 +4,7 @@
 #include "Core/CodePageTables.h"
 #include "Core/Expected.h"
 #include "Core/Utf8.h"
-#include "Core/Windows1252.h"
-#include "Core/Windows1252BestFit.h"
+#include "Core/Windows1252Page.h"
 
 #include <algorithm>
 #include <array>
@@ -130,7 +129,7 @@ std::string DecodeWindows1252Bytes(std::span<const std::byte> bytes)
     std::string utf8;
     for (const std::byte byte : bytes)
     {
-        AppendCodePoint(utf8, Windows1252CodePoint(std::to_integer<std::uint8_t>(byte)));
+        AppendCodePoint(utf8, CodePages::Windows1252CodePoint(std::to_integer<std::uint8_t>(byte)));
     }
     return utf8;
 }
@@ -146,7 +145,7 @@ std::string DecodeUtf8(std::string_view text)
     return decoded;
 }
 
-// What EncodeWindows1252Xp always did: a BMP letter goes through the XP table, one outside the BMP goes as its
+// As XP does it: a BMP letter goes through the XP table, one outside the BMP goes as its
 // surrogate pair, two code units that have no byte.
 std::vector<std::uint8_t> Windows1252Bytes(char32_t codePoint, std::size_t& replaced)
 {
@@ -165,7 +164,7 @@ std::vector<std::uint8_t> Windows1252Bytes(char32_t codePoint, std::size_t& repl
     std::vector<std::uint8_t> bytes;
     for (const char16_t unit : units)
     {
-        const std::uint8_t byte = Windows1252XpCodeUnit(unit);
+        const std::uint8_t byte = CodePages::Windows1252XpByte(unit);
         replaced += (byte == static_cast<std::uint8_t>('?') && unit != u'?') ? 1 : 0;
         bytes.push_back(byte);
     }

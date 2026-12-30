@@ -6,7 +6,6 @@
 #include "Core/PixelSize.h"
 #include "Core/Log.h"
 #include "Core/TextCodec.h"
-#include "Core/Windows1252.h"
 #include "Crt/CrtRandom.h"
 #include "Tables/TextTable.h"
 #include "Data/Textures/Texture.h"
@@ -30,6 +29,7 @@
 #include "Maps/MapId.h"
 #include "Session/SessionContexts.h"
 #include "support/CastleStates.h"
+#include "support/RecordedBytes.h"
 #include "support/RecordingSink.h"
 #include "support/RegisteredPanel.h"
 #include "support/FakeTextureStore.h"
@@ -455,11 +455,11 @@ TEST_P(CastleBattleReceiveTest, AWeaponThatFailsIsSaidWithTheBinarysBytes)
 
     Apply(Battle::WeaponOpen{.result = 0});
     ASSERT_EQ(entries.size(), 1U);
-    EXPECT_EQ(entries.front().text, Client::Core::DecodeWindows1252(open));
+    EXPECT_EQ(entries.front().text, Client::Tests::OfRecordedBytes(open));
     Apply(Battle::WeaponFire{.mode = 0});
     // Its 27 letters are one line of the log.
     ASSERT_EQ(entries.size(), 2U);
-    EXPECT_EQ(entries.front().text, Client::Core::DecodeWindows1252(fire));
+    EXPECT_EQ(entries.front().text, Client::Tests::OfRecordedBytes(fire));
 }
 
 } // namespace
