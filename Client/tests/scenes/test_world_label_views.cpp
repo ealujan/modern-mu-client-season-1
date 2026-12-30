@@ -3,7 +3,6 @@
 
 #include "Core/Expected.h"
 #include "Core/PixelSize.h"
-#include "Core/Windows1252BestFit.h"
 #include "Hud/GameHover.h"
 #include "Hud/HealthBars.h"
 #include "Hud/WorldTexts.h"
@@ -24,6 +23,7 @@
 #include "support/GuiParity.h"
 #include "support/LabelViewDrawing.h"
 #include "support/HudNoticeScenes.h"
+#include "support/RecordedBytes.h"
 #include "support/WorldLabelScenes.h"
 
 #include <glm/ext/vector_float3.hpp>
@@ -111,12 +111,11 @@ std::string RecordedTexts(const std::string& after)
 // A text as the recordings have it: its font and its Windows-1252 bytes in hex; empty for an empty text, not drawn.
 std::string Recorded(Render::Text::FontKind font, std::string_view utf8)
 {
-    const std::optional<std::string> bytes = Client::Core::EncodeWindows1252Xp(utf8);
-    EXPECT_TRUE(bytes.has_value()) << utf8;
-    if (!bytes || bytes->empty())
+    const std::string bytes = Client::Tests::RecordedBytes(utf8);
+    if (bytes.empty())
         return {};
     std::string text = std::format("{}:", Client::Tests::FontName(font));
-    for (const char byte : *bytes)
+    for (const char byte : bytes)
         text += std::format("{:02x}", static_cast<unsigned>(static_cast<unsigned char>(byte)));
     return text;
 }
@@ -365,14 +364,14 @@ TEST_F(WorldLabelViewsTest, ANameAfterASetItemIsOfTheWhiteKind)
     EXPECT_EQ(heart.Value().kind, FloorNameKind::White);
 }
 
-// The entry's 64 bytes without a '\0', the last one an accented letter.
-TEST_F(WorldLabelViewsTest, ANameOfAFullEntryIsUtf8)
+// The entry's 64 letters without a '\0', the last one accented.
+TEST_F(WorldLabelViewsTest, ANameOfAFullEntryKeepsItsAccent)
 {
     HudScene scene(m_data, LabelScreens[0]);
     Client::Tests::StartTheHudScene(scene);
     scene.sprites.Begin(scene.screen);
-    const std::string bytes = std::string(63, 'a') + "\xF1";
-    Kernel::QueueWorldText(scene.world.WorldTexts(), bytes, glm::vec3{0.0f, 0.0f, -370.0f});
+    const std::string name = std::string(63, 'a') + "ñ";
+    Kernel::QueueWorldText(scene.world.WorldTexts(), name, glm::vec3{0.0f, 0.0f, -370.0f});
     Hud::WorldTextContext texts{.queue = scene.world.WorldTexts(),
                                 .projection = &scene.projection,
                                 .screen = scene.sprites.Screen(),
@@ -384,7 +383,7 @@ TEST_F(WorldLabelViewsTest, ANameOfAFullEntryIsUtf8)
     ASSERT_TRUE(Hud::ShowTheWorldTexts(texts, &ports).HasValue());
 
     ASSERT_EQ(shown.texts.size(), 1u);
-    EXPECT_EQ(shown.texts[0].text, std::string(63, 'a') + "\xC3\xB1");
+    EXPECT_EQ(shown.texts[0].text, name);
 }
 
 // A piece that stops shows nothing of itself; what it had already written stays written.

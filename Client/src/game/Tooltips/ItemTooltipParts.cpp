@@ -3,6 +3,7 @@
 #include "Core/Expected.h"
 #include "Tables/ItemSetTables.h"
 #include "Tables/SkillTable.h"
+#include "Tables/TextTable.h"
 #include "Models/LogicalAccess.h"
 #include "Ui/GameHudContext.h"
 #include "Tooltips/TooltipWriter.h"

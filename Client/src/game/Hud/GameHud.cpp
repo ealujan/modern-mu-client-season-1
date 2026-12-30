@@ -14,7 +14,6 @@
 #include "Ui/FramePaint.h"
 #include "Core/Expected.h"
 #include "Core/PixelSize.h"
-#include "Core/MixedText.h"
 #include "Hud/BarView.h"
 #include "Hud/FriendIconsPorts.h"
 #include "Hud/HeroNoticesPaint.h"
@@ -267,7 +266,7 @@ void DrawTheMapBanner(Frame& frame)
     {
         const Maps::MapId map{context.hud.mapBanner.shownMap};
         if (const auto name = TextOf(frame, Maps::MapNameText(map), "0x65dd70"); name.HasValue())
-            view.name = Core::ReadMixed(name.Value());
+            view.name = std::string(name.Value());
     }
     const MapBannerPorts* ports = frame.states.mapBanner;
     if (ports != nullptr && ports->show)
@@ -638,7 +637,7 @@ Core::Expected<bool, std::string> FillTheArrows(Frame& frame)
         const std::string second = std::to_string(total);
         const std::array<std::string_view, 2> arguments{first, second};
         const std::string text = Ui::PlaceArguments(format.Value(), arguments);
-        frame.notices.ammo.push_back(AmmoView{.left = Truncate(x), .top = AmmoTop, .text = Core::ReadMixed(text)});
+        frame.notices.ammo.push_back(AmmoView{.left = Truncate(x), .top = AmmoTop, .text = text});
         MeasureTheHudText(frame, text);
         shown = true;
     }
@@ -697,7 +696,7 @@ Core::Expected<std::int32_t, std::string> FillTheHelper(Frame& frame, bool arrow
         frame.notices.helper = PetGaugeView{.shown = true,
                                             .end = Truncate(x) + 50,
                                             .top = Truncate(y),
-                                            .text = Core::ReadMixed(name.Value()),
+                                            .text = name.Value(),
                                             .gaugeLeft = x,
                                             .gaugeTop = F32(static_cast<double>(y) + 12.0),
                                             .fill = static_cast<int>(fill)};
@@ -714,7 +713,7 @@ Core::Expected<std::int32_t, std::string> FillTheHelper(Frame& frame, bool arrow
         frame.notices.summon = PetGaugeView{.shown = true,
                                             .end = Truncate(x) + 50,
                                             .top = 4,
-                                            .text = Core::ReadMixed(text.Value()),
+                                            .text = std::string(text.Value()),
                                             .gaugeLeft = x,
                                             .gaugeTop = 16.0f,
                                             .fill = summonLife * 50 / 100};
@@ -816,9 +815,8 @@ Core::Expected<void, std::string> FillTheDurability(Frame& frame, std::int32_t t
                 const std::string text =
                     std::format("{} ({}/{})", Items::ItemRecordName(record.Value()), durability, maximum);
                 hud.durabilityWarning = 1;
-                view.rows.push_back(DurabilityRowView{.top = Truncate(y) + Truncate(offset),
-                                                      .text = Core::ReadMixed(text),
-                                                      .kind = KindOfTheWarning(*warning)});
+                view.rows.push_back(DurabilityRowView{
+                    .top = Truncate(y) + Truncate(offset), .text = text, .kind = KindOfTheWarning(*warning)});
                 offset = static_cast<float>(Truncate(offset) + 12);
             }
         }
@@ -865,7 +863,7 @@ void FillTheBottomBar(Frame& frame, BarView& bar)
 void ShowTheHelp(Frame& frame, BarHelp& help, std::string_view text)
 {
     help.shown = true;
-    help.text = Core::ReadMixed(text);
+    help.text = text;
     frame.context.hud.textColors = Render::Text::TextColors{.text = Render::PackedColor{0xffffffffu}};
 }
 
@@ -1435,7 +1433,7 @@ void FillTheFriendsHelp(Frame& frame, BarView& bar)
     if (!InBarZone(frame.states.bar, BarZone::Friends))
         return;
     if (const std::optional<std::string_view> name = Ui::TextAt(frame.context.texts, FriendsHelpText))
-        bar.friendsHelp = {.shown = true, .text = Core::ReadMixed(*name)};
+        bar.friendsHelp = {.shown = true, .text = std::string(*name)};
 }
 
 Core::Expected<void, std::string> FillTheBarUnderTheIcons(Frame& frame, BarView& bar)

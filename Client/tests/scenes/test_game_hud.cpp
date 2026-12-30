@@ -1,5 +1,4 @@
 #include "CastleSiege/SiegeView.h"
-#include "Core/Windows1252.h"
 #include "Events/EventNoticeView.h"
 #include "Hud/TradeView.h"
 #include "Hud/GameHud.h"
@@ -83,6 +82,7 @@
 #include "support/OddBatch.h"
 #include "support/DocumentBar.h"
 #include "support/FakeModelLibraries.h"
+#include "support/RecordedBytes.h"
 #include "support/RecordingTextDrawer.h"
 #include "support/ResetStates.h"
 #include "support/ScopedInterfaceScale.h"
@@ -2055,7 +2055,7 @@ TEST_F(GameHudTest, TheMouseOverAStatusIconShowsItsHelp)
     EXPECT_EQ(kept.views[0].source, Client::Ui::TooltipSource::Status);
     const std::vector<Client::Tests::ViewText> shown = Client::Tests::TextsOf(kept);
     ASSERT_EQ(shown.size(), 4u);
-    EXPECT_EQ(shown[0].text, Client::Core::DecodeWindows1252(name));
+    EXPECT_EQ(shown[0].text, Client::Tests::OfRecordedBytes(name));
     EXPECT_EQ(shown[0].kind, Client::Ui::TooltipKind::Option);
     for (std::size_t i = 0; i < texts.size(); ++i)
         EXPECT_EQ(shown[1 + i].text, lines.text[3 + i]) << i;

@@ -33,7 +33,7 @@ void KeepTheTitleMeasure(Ui::GameHudContext& context, std::string_view text);
 
 // 0x5542f0(x, y, text, box, 2, 0) as a view (0x467060 in mode 2): the columns the text goes out in, centered in a box
 // of `box` pixels, by the DC's font; nothing is drawn. Empty and without a box, the text as it is.
-[[nodiscard]] Ui::BoxedText CenteredText(Ui::GameHudContext& context, std::string_view bytes, std::int32_t box);
+[[nodiscard]] Ui::BoxedText CenteredText(Ui::GameHudContext& context, std::string_view text, std::int32_t box);
 
 // What the close button's help (0x554340) leaves in the DC: the normal font and the text white on a transparent
 // background.

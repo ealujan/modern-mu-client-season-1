@@ -4,7 +4,6 @@
 #include "Kernel/ShownName.h"
 #include "Ui/UiCanvas.h"
 #include "Core/Expected.h"
-#include "Core/MixedText.h"
 #include "Render/CanvasTransform.h"
 #include "Render/PackedColor.h"
 #include "Render/Text/FontSet.h"
@@ -143,7 +142,7 @@ Core::Expected<void, std::string> DrawTheDuelRequest(Ui::GameHudContext& context
         const std::string name =
             std::format("[{}]", Kernel::ShownName(context.world.Duel().rivalName, context.world.Encodings().server));
         request.name = name;
-        request.lines = {Core::ReadMixed(first.Value()), Core::ReadMixed(second.Value())};
+        request.lines = {std::string(first.Value()), std::string(second.Value())};
         SelectFont(context, FontKind::BigBold);
         context.hud.textColors.background = Render::PackedColor{};
         SetTextColor(context, DuelText::Shadow);

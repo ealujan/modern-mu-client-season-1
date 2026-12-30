@@ -225,10 +225,9 @@ TEST_F(PetViewTest, TheViewHoldsTheRavensCommandsAndLabel)
 TEST_F(PetViewTest, TextsComeComposedInUtf8)
 {
     const PetView view = SeenIn("caballo-sin-cetro",
-                                [](CharacterScene& scene)
-                                {
+                                [](CharacterScene& scene) {
                                     scene.ownTexts = Client::Tests::TextsWith(
-                                        scene.data, {{Client::Tables::Texts::DarkHorseText, "Caballo \xf1\xe9"}});
+                                        scene.data, {{Client::Tables::Texts::DarkHorseText, "Caballo ñé"}});
                                 })
                              .window;
 

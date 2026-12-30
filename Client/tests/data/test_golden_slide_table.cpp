@@ -1,6 +1,6 @@
 #include "Tables/SlideTable.h"
 
-#include "Core/MixedText.h"
+#include "Core/TextCodec.h"
 #include "Tables/DialogTable.h"
 
 #include "support/FileBytes.h"
@@ -46,7 +46,8 @@ TEST_F(GoldenSlideTable, HasThreeGroupsWithTexts)
         for (const std::string& text : read.texts)
         {
             EXPECT_FALSE(text.empty()) << group;
-            EXPECT_EQ(Client::Core::ReadMixed(text), text) << "no es UTF-8: " << group;
+            EXPECT_TRUE(Client::Core::Encode(Client::Core::TextEncoding::Utf8, text, text.size()).HasValue())
+                << "no es UTF-8: " << group;
         }
     }
 }

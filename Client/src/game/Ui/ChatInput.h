@@ -75,7 +75,7 @@ inline constexpr std::int32_t NewestInTheHistory = 10000;
     Ui::OldEdit edit;
     edit.base.id = DialogFieldId;
     edit.base.state = Ui::HiddenWindow;
-    edit.text = Ui::TextField{DialogFieldLimit, false, Ui::TextField::Charset::Windows1252Xp};
+    edit.text = Ui::TextField{DialogFieldLimit, false, Ui::TextField::Charset::Server};
     return edit;
 }
 
@@ -86,7 +86,7 @@ inline constexpr std::int32_t NewestInTheHistory = 10000;
     Ui::OldEdit edit;
     edit.base.id = NumberFieldId;
     edit.base.state = Ui::HiddenWindow;
-    edit.text = Ui::TextField{NumberFieldLimit, true, Ui::TextField::Charset::Windows1252Xp};
+    edit.text = Ui::TextField{NumberFieldLimit, true, Ui::TextField::Charset::Server};
     return edit;
 }
 
@@ -125,8 +125,7 @@ inline constexpr Ui::Rect ChatWhisperBox{376, 422, 50, 14};
 {
     Ui::OldEdit edit;
     edit.base.id = whisper ? ChatWhisperEditId : ChatMessageEditId;
-    edit.text =
-        Ui::TextField{whisper ? ChatWhisperLimit : ChatMessageLimit, false, Ui::TextField::Charset::Windows1252Xp};
+    edit.text = Ui::TextField{whisper ? ChatWhisperLimit : ChatMessageLimit, false, Ui::TextField::Charset::Server};
     const Ui::Rect box = whisper ? ChatWhisperBox : ChatMessageBox;
     edit.base.x = box.x;
     edit.base.y = box.y;
@@ -161,7 +160,7 @@ struct ChatInputState
     // is used by the dialog 0x73 (milestone 6), the serial number input (0x5f6550, CL9 milestone 11), the personal
     // shop's title and price (0x91, milestone 7) and the guild's window 2 for the name (0x655130 shows it, places it
     // and draws it with 0x468320; 0x654f80 reads it and hides it; CL9 milestone 8). Its text is read by Enter with the
-    // chat field closed (0x4b540a). Windows-1252 like the chat's; what is typed goes in with the focus on
+    // chat field closed (0x4b540a). What is typed goes in with the focus on
     // ChatFocus::Dialog. What is seen of it (+0x4c, the colors, the place, the draws and the state of +0x48, in view
     // with other than 3) is the old windows' one (OldEdit).
     Ui::OldEdit dialogEdit = DialogFieldEdit();

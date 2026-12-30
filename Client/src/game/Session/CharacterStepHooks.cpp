@@ -107,7 +107,8 @@ Core::Expected<void, std::string> CharacterStepHooks::RefreshTheSiegePanel(Kerne
 Core::Expected<void, std::string>
 CharacterStepHooks::QueueTheGateName(const Kernel::ActorState& actor, const Actors::CharacterStepContext& context) const
 {
-    return Monsters::QueueTheGateName(actor, context.texts, context.world.WorldTexts());
+    return Monsters::QueueTheGateName(actor, context.texts, context.world.Encodings().server,
+                                      context.world.WorldTexts());
 }
 
 Core::Expected<void, std::string>

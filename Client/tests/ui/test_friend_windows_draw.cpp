@@ -1199,7 +1199,7 @@ TEST_F(FriendWindowsDrawTest, TheEditDrawsTheTextFromItsFirstByteInView)
     edit.base.y = 40;
     edit.base.width = 80;
     edit.base.height = 14;
-    edit.text = Client::Ui::TextField(0x32, false, Client::Ui::TextField::Charset::Windows1252Xp);
+    edit.text = Client::Ui::TextField(0x32, false, Client::Ui::TextField::Charset::Server);
     edit.text.SetText("abcdefghijklmnopqrst");
 
     Client::Tests::DrawTheOldEdit(m_sprites, Context(), m_text, edit, true);
@@ -1226,7 +1226,7 @@ TEST_F(FriendWindowsDrawTest, TheEditTextStopsAtTheRightMargin)
     edit.base.y = 40;
     edit.base.width = 80;
     edit.base.height = 14;
-    edit.text = Client::Ui::TextField(0x32, false, Client::Ui::TextField::Charset::Windows1252Xp);
+    edit.text = Client::Ui::TextField(0x32, false, Client::Ui::TextField::Charset::Server);
     edit.text.SetText("abcdefghijklmnopqrst");
     edit.text.MoveHome();
 
@@ -1246,7 +1246,7 @@ TEST_F(FriendWindowsDrawTest, TheScrolledEditSelectsFromItsFirstByteInView)
     edit.base.y = 40;
     edit.base.width = 80;
     edit.base.height = 14;
-    edit.text = Client::Ui::TextField(0x32, false, Client::Ui::TextField::Charset::Windows1252Xp);
+    edit.text = Client::Ui::TextField(0x32, false, Client::Ui::TextField::Charset::Server);
     edit.text.SetText("abcdefghijklmnopqrst");
     edit.text.ShowFrom(8);
     edit.text.Select(10, 14);

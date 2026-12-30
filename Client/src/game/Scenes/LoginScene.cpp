@@ -100,7 +100,6 @@
 #include "Effects/WizardEffects.h"
 #include "Terrain/DynamicWorldLight.h"
 #include "Kernel/WorldMap.h"
-#include "Core/MixedText.h"
 #include "FrontEnd/CreditsWindow.h"
 #include "FrontEnd/EscapeWindow.h"
 #include "Ui/GameCursor.h"
@@ -2433,7 +2432,7 @@ void LoginScene::DrawTheMessages(Render::Frame::SceneCanvas& canvas, Kernel::Hud
                                 : Ui::Point{};
     const ScopedMessagePorts documents(m_context.world->States().chat, m_messages.get(), canvas);
     Chat::DrawTheMessages(*m_context.world, m_context.world->States().chat, hud, layout.Transform(Render::Canvas::Left),
-                          canvas.measure, mouse, false);
+                          canvas.text, mouse, false);
 }
 
 // The two texts meet at the middle, on the center canvas; the version, at the left edge, on the left one. The two rest
@@ -2448,20 +2447,20 @@ FrontEnd::LoginTextsView LoginScene::TextsView(const Render::Text::ITextMeasure&
     if (m_left)
     {
         const Render::Text::TextExtent extent = measure.Measure(Render::Text::FontKind::Normal, *m_left);
-        view.left = Core::ReadMixed(*m_left);
+        view.left = *m_left;
         view.leftX = Render::Text::RightAlignedAt(TextSplit, extent, center);
         view.textsTop = Render::Text::BottomAlignedAt(TextBottom, extent, center) + down;
     }
     if (m_right)
     {
         const Render::Text::TextExtent extent = measure.Measure(Render::Text::FontKind::Normal, *m_right);
-        view.right = Core::ReadMixed(*m_right);
+        view.right = *m_right;
         view.textsTop = Render::Text::BottomAlignedAt(TextBottom, extent, center) + down;
     }
     if (m_version)
     {
         const Render::Text::TextExtent extent = measure.Measure(Render::Text::FontKind::Normal, *m_version);
-        view.version = Core::ReadMixed(*m_version);
+        view.version = *m_version;
         view.versionTop =
             Render::Text::BottomAlignedAt(TextBottom, extent, layout.Transform(Render::Canvas::Left).area);
     }

@@ -1,6 +1,5 @@
 #include "support/PortedSlides.h"
 
-#include "Core/Windows1252BestFit.h"
 #include "Kernel/HudState.h"
 #include "Kernel/WorldState.h"
 #include "Render/CanvasScope.h"
@@ -13,6 +12,7 @@
 #include "Ui/SlideBanner.h"
 #include "Ui/SlidesView.h"
 #include "support/HudNoticeScenes.h"
+#include "support/RecordedBytes.h"
 
 #include <gtest/gtest.h>
 
@@ -84,7 +84,7 @@ void DrawThePortedSlides(const Ui::SlidesView& view, HudScene& scene)
             const auto font = queue.bold ? Render::Text::FontKind::Bold : Render::Text::FontKind::Normal;
             // The view's UTF-8 given back as the game's Windows-1252 bytes.
             scene.tap.DrawClippedAtLeft(
-                queue.clipLeft, queue.top, Core::EncodeWindows1252Xp(queue.text).value_or(std::string()),
+                queue.clipLeft, queue.top, RecordedBytes(queue.text),
                 Render::Text::TextStyle{.font = font, .colors = {.text = Render::PackedColor{queue.textColor}}});
         }
         scene.sprites.SetBlend(Render::BlendMode::Opaque);

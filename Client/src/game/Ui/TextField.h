@@ -20,18 +20,18 @@ namespace Client::Ui
 class GAME_API TextField
 {
 public:
-    // What may be typed: printable ASCII; that and Latin-1's U+00A0 to U+00FF; or every letter, as the field's encoding
-    // writes it (with windows-1252, Windows XP's profile: best fit, and '?' for a letter without a byte).
+    // What may be typed: printable ASCII; that and Latin-1's U+00A0 to U+00FF; or every letter, as the server's
+    // encoding writes it (with windows-1252, Windows XP's profile: best fit, and '?' for a letter without a byte).
     enum class Charset : std::uint8_t
     {
         Ascii,
         Latin1,
-        Windows1252Xp,
+        Server,
     };
 
     TextField(std::size_t maxBytes, bool masked, Charset charset = Charset::Ascii);
 
-    // Adds text until the field is full. In Windows1252Xp it rejects the whole sequence if it is not valid UTF-8; the
+    // Adds text until the field is full. In Server it rejects the whole sequence if it is not valid UTF-8; the
     // first letter that goes in replaces the selection.
     void Type(std::string_view utf8);
     // The text up to a CR or NUL, until the field is full. A valid text with nothing before them also replaces the

@@ -1,5 +1,4 @@
 #include "Core/PixelSize.h"
-#include "Core/Windows1252.h"
 #include "Gui/TooltipWindows.h"
 #include "Render/GuiDrawList.h"
 #include "Render/ScreenLayout.h"
@@ -13,6 +12,7 @@
 #include "support/GuiParity.h"
 #include "support/GuiScenes.h"
 #include "support/KeptViews.h"
+#include "support/RecordedBytes.h"
 #include "support/SkinDocuments.h"
 #include "support/TooltipScenes.h"
 
@@ -201,23 +201,25 @@ TEST(TooltipBoxTest, TheGapCountsTheHalfRowsAbove)
     EXPECT_EQ(view.lines[2].gap, 0);
 }
 
-// Every byte of the code page reaches the box's document: the view decodes it and the document's letters encode it
-// back.
+// Every letter of the code page reaches the box's document.
 TEST(TooltipBoxTest, EveryByteComesBackInTheDrawing)
 {
-    std::vector<Client::Tests::BoxLine> lines;
+    std::vector<std::string> bytes;
     for (int byte = 0x20; byte <= 0xff; ++byte)
     {
         if (byte % 16 == 0)
-            lines.push_back({});
-        lines.back().text.push_back(static_cast<char>(byte));
+            bytes.emplace_back();
+        bytes.back().push_back(static_cast<char>(byte));
     }
+    std::vector<Client::Tests::BoxLine> lines;
+    for (const std::string& row : bytes)
+        lines.push_back({Client::Tests::OfRecordedBytes(row)});
     TooltipScene scene(Screen640);
     Client::Tests::PutLines(scene, lines);
     const Ui::TooltipView view = ViewOf(scene, BoxOf(scene));
     ASSERT_EQ(view.lines.size(), lines.size());
     for (std::size_t i = 0; i < lines.size(); ++i)
-        EXPECT_EQ(view.lines[i].text, Client::Core::DecodeWindows1252(lines[i].text)) << i;
+        EXPECT_EQ(view.lines[i].text, lines[i].text) << i;
 
     Client::Tests::SkinDocuments documents(Screen640, Client::Tests::CodedLettersFor);
     ASSERT_NE(documents.host, nullptr);
@@ -226,9 +228,6 @@ TEST(TooltipBoxTest, EveryByteComesBackInTheDrawing)
     const auto on = Client::Render::ScreenLayout::For(Screen640).Transform(Client::Render::Canvas::Hud);
     windows.Value()->Show(view, on);
     windows.Value()->Draw(view.source, on, documents.list);
-    std::vector<std::string> bytes;
-    for (const Client::Tests::BoxLine& line : lines)
-        bytes.push_back(line.text);
     EXPECT_EQ(Client::Tests::DecodedGuiTexts(documents.list, documents.store), bytes);
 }
 

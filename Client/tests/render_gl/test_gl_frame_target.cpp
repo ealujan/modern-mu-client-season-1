@@ -456,20 +456,14 @@ TEST_F(GlFrameTargetTest, DrawsTheTextFromTheTable)
     EXPECT_TRUE(m_sink.lines.empty());
 }
 
-// "ññ" is two letters of the game in either encoding; `text` reads UTF-8 alone.
-TEST_F(GlFrameTargetTest, TheGameMeasuresItsBytesAndUtf8)
+TEST_F(GlFrameTargetTest, TheStepsMeasureAsTheFrame)
 {
-    constexpr const char* Text = "\xc3\xb1\xc3\xb1";
-    constexpr const char* Bytes = "\xf1\xf1";
-    const int letter = FramebufferSide / 8;
+    constexpr const char* Text = "ññ";
+    const int width = 2 * (FramebufferSide / 8);
     const SceneCanvas& canvas = m_target->BeginFrame(std::chrono::milliseconds{40});
 
-    EXPECT_EQ(canvas.text.Measure(FontKind::Normal, Text).width, 2 * letter);
-    for (const char* text : {Text, Bytes})
-    {
-        EXPECT_EQ(canvas.measure.Measure(FontKind::Normal, text).width, 2 * letter);
-        EXPECT_EQ(m_target->TextMeasure().Measure(FontKind::Normal, text).width, 2 * letter);
-    }
+    EXPECT_EQ(canvas.text.Measure(FontKind::Normal, Text).width, width);
+    EXPECT_EQ(m_target->TextMeasure().Measure(FontKind::Normal, Text).width, width);
     m_target->Present();
 }
 

@@ -24,7 +24,7 @@ namespace Client::Ui
 // 0x632e30 and 0x633300 split into at most 7 rows (0x632c90(text, 0x7d36a98, 7, 0x26)).
 inline constexpr std::size_t DialogRowCount = 7;
 // With its '\0'.
-inline constexpr std::size_t DialogRowBytes = 0x26;
+inline constexpr std::size_t DialogRowLetters = 0x26;
 // 0x7d368b8 and 0x7d368cc: two buttons of 5 dwords (0x62d7e1 stops at 0x7d368e4).
 inline constexpr std::size_t DialogButtonCount = 2;
 // 0x632e30: the one-button box.
@@ -66,7 +66,7 @@ struct DialogBoxState
     // Dialog.bmd's code page.
     Core::TextEncoding dataEncoding = Core::TextEncoding::Windows1252;
     // 0x7d36a98: 7 contiguous rows of 0x26 letters. A long strcpy of 0x633300 goes on in the next row.
-    Core::LetterBuffer<DialogRowCount * DialogRowBytes> rows{};
+    Core::LetterBuffer<DialogRowCount * DialogRowLetters> rows{};
     // 0x7d368e4: the rows 0x62db60 draws.
     std::int32_t lineCount = 0;
     std::array<DialogButton, DialogButtonCount> buttons{};
@@ -83,7 +83,7 @@ struct DialogBoxState
     // (0x6283af) and its draw (0x630ff8). Outside the two's array: between them and it lie 0x7d368e4 and the answers.
     DialogButton thirdButton{};
     // 0x7d3691c: the answers, "%d) %s" one row each. The no-answers one goes with strcpy and can go on in the next.
-    Core::LetterBuffer<DialogAnswerRows * DialogRowBytes> answers{};
+    Core::LetterBuffer<DialogAnswerRows * DialogRowLetters> answers{};
     // 0x7d3a0fc: for the 0x8d's list and the quest window's.
     std::int32_t answerCount = 0;
     // 0x6d5e28 (.data, −1): the Dialog.bmd record they show.

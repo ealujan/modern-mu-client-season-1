@@ -590,6 +590,25 @@ TEST_F(FriendWindowsTest, DeletingAsksAndSendsTheChosenName)
     EXPECT_EQ(m_sent[0].name, "Hornero");
 }
 
+TEST_F(FriendWindowsTest, DeletingAsksForTheNameInTheServersEncodingAndSendsItsBytes)
+{
+    m_manager.fieldEncoding = Client::Core::TextEncoding::Windows1251;
+    ASSERT_TRUE(OpenFriends().HasValue());
+    ASSERT_TRUE(Step().HasValue());
+    Client::Ui::AddAFriend(m_manager.friendModel, "\xc6\xf3\xea", 0, 3);
+    Client::Ui::RefreshTheFriendTab(m_manager);
+    Client::Ui::SelectInTheList(FriendTab().tab.list, 1, 1);
+    Client::Ui::PostToTheWindow(m_manager, FriendTab().base.id, Client::Ui::CommandMessage, 2, 0);
+    ASSERT_TRUE(Step().HasValue());
+
+    EXPECT_EQ(m_manager.windows.at(m_manager.modal).box.lines[0], "Жукt1024");
+    m_keys.insert(EnterKey);
+    ASSERT_TRUE(Step().HasValue());
+    ASSERT_TRUE(Step().HasValue());
+    ASSERT_EQ(m_sent.size(), 1u);
+    EXPECT_EQ(m_sent[0].name, "\xc6\xf3\xea");
+}
+
 // The chat with the chosen one online (0x49d0b0 with the 3) asks for the room with the C1 CA (milestone 10); with one
 // offline (more than 0xfc), nothing. The letter (the 4) builds the write window, which without the game's portrait
 // stops (P-C212).

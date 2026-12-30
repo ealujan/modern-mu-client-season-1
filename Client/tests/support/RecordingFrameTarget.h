@@ -135,7 +135,6 @@ public:
         m_synced = 0;
         m_canvas.emplace(Render::Frame::SceneCanvas{.sprites = m_sprites,
                                                     .text = m_text,
-                                                    .measure = m_text,
                                                     .world = m_world,
                                                     .models = m_models,
                                                     .gui = m_gui,

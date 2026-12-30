@@ -4,6 +4,7 @@
 #include "Chat/IChatRoomLinks.h"
 #include "Core/Expected.h"
 #include "Core/PixelSize.h"
+#include "Core/TextCodec.h"
 #include "Crt/CrtRandom.h"
 #include "Tables/TextTable.h"
 #include "Network/Delivery.h"
@@ -875,7 +876,7 @@ TEST_F(GameLettersTest, ALettersTypedAccentsGoOutAsTheirBytes)
 TEST_F(GameLettersTest, AFilteredLetterSendsTheRecordsBytes)
 {
     auto texts = LetterTexts();
-    texts[570] = "(\xf1)";
+    texts[570] = "(ñ)";
     m_texts = Client::Tests::MakeTextTable(texts);
     m_badWord = [](std::string_view said) { return said.find("feo") != std::string_view::npos; };
     OpenTheFriendsWithThree();
@@ -908,7 +909,7 @@ TEST_F(GameLettersTest, AFilteredLetterSendsTheRecordsBytes)
 TEST_F(GameLettersTest, AFilteredChatLineSendsTheRecordsBytes)
 {
     auto texts = LetterTexts();
-    texts[570] = "(\xf1)";
+    texts[570] = "(ñ)";
     m_texts = Client::Tests::MakeTextTable(texts);
     m_badWord = [](std::string_view said) { return said.find("feo") != std::string_view::npos; };
     const std::int32_t chatId = JoinARoomWithTordo();
@@ -928,7 +929,7 @@ TEST_F(GameLettersTest, AFilteredChatLineSendsTheRecordsBytes)
 TEST_F(GameLettersTest, TheReplySubjectIsTheRecordsBytesInBothWindows)
 {
     auto texts = LetterTexts();
-    texts[1016] = "R\xe9: %s";
+    texts[1016] = "Ré: %s";
     m_texts = Client::Tests::MakeTextTable(texts);
     OpenTheFriendsWithThree();
     Client::Ui::AddALetter(Manager().letterModel, 7, "Tordo", "Asado", "2026/11/13", "10:20", 1);

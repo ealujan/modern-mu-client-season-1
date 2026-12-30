@@ -2,6 +2,7 @@
 
 #include "Core/Expected.h"
 #include "Core/Letters.h"
+#include "Core/TextCodec.h"
 #include "Tables/PlayerModels.h"
 #include "Tables/TextTable.h"
 #include "Maps/MapId.h"
@@ -10,6 +11,7 @@
 #include "Kernel/ActorState.h"
 #include "Monsters/MonsterCreation.h"
 #include "Kernel/CastleSiegeFlags.h"
+#include "Kernel/ShownName.h"
 #include "Kernel/StepTime.h"
 #include "Kernel/WorldTextQueue.h"
 #include "Crt/SprintfFormat.h"
@@ -95,7 +97,7 @@ Core::Expected<void, std::string> StepTheGate(Kernel::ActorState& actor, const C
 } // namespace
 
 Core::Expected<void, std::string> QueueTheGateName(const Kernel::ActorState& actor, const Tables::TextTable* texts,
-                                                   Kernel::WorldTextQueue& queue)
+                                                   Core::TextEncoding server, Kernel::WorldTextQueue& queue)
 {
     constexpr std::size_t LevelText = 1176; // 0x77133fc
     if (texts == nullptr)
@@ -107,7 +109,7 @@ Core::Expected<void, std::string> QueueTheGateName(const Kernel::ActorState& act
     const auto name = ActorCString(actor, 0x4fd625);
     if (!name.HasValue())
         return Core::Unexpected(name.Error());
-    std::string text = Crt::Sprintf("%s .", std::string_view(name.Value()));
+    std::string text = Crt::Sprintf("%s .", Kernel::ShownName(name.Value(), server));
     text += Crt::Sprintf(*format, static_cast<std::uint32_t>(actor.level));
     // 0x4fd5f3: the two stack buffers are 100 bytes (0xf8 − 0x94).
     constexpr std::size_t Buffer = 100;

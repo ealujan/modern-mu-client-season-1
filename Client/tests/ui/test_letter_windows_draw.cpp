@@ -2,6 +2,7 @@
 #include "Ui/LetterWindowsDraw.h"
 
 #include "Core/Expected.h"
+#include "Core/Letters.h"
 #include "Core/PixelSize.h"
 #include "Core/TextCodec.h"
 #include "Render/SpriteBatch.h"
@@ -20,6 +21,7 @@
 #include "Ui/OldControls.h"
 #include "Ui/OldWindowBase.h"
 #include "Ui/OldWindowDraw.h"
+#include "Ui/OldWindowViews.h"
 #include "Ui/OldWindows.h"
 #include "Audio/SoundId.h"
 #include "support/OldWindowViews.h"
@@ -87,7 +89,8 @@ class DrawerMeasure final : public ITextMeasure
 public:
     [[nodiscard]] TextExtent Measure(FontKind /*font*/, std::string_view text) const override
     {
-        return {static_cast<int>(text.size()) * RecordingTextDrawer::LetterWidth, RecordingTextDrawer::Height};
+        return {static_cast<int>(Client::Core::LettersIn(text)) * RecordingTextDrawer::LetterWidth,
+                RecordingTextDrawer::Height};
     }
 };
 
@@ -620,6 +623,16 @@ TEST_F(LetterWindowsDrawTest, ALongChatLineIsWrappedWithTheIndentOfTheName)
                TextColors{.text = PackedColor{0xffefdccdu}, .background = PackedColor{}});
     ExpectText(lines[1].text, std::string(Said.substr(0, 29)), 155, 200,
                TextColors{.text = Dim, .background = PackedColor{}});
+}
+
+// The indent is of the name as it is shown: "Ã©Ã©Ã" takes the five letters of "Tordo", not the three that its bytes
+// spell in UTF-8.
+TEST_F(LetterWindowsDrawTest, TheIndentIsOfTheNameAsItIsShown)
+{
+    constexpr std::string_view Said = "el asado del domingo se hace en la casa de la abuela con todos";
+    const OldChatPart& part = OpenAChat({{"\xc3\xa9\xc3\xa9\xc3", 1}}, {{1, std::string(Said), 3}}).chat;
+    ASSERT_EQ(part.wrappedRows.size(), 2u);
+    EXPECT_EQ(part.wrappedRows[1].text, Said.substr(0, 29));
 }
 
 // At 800 × 600 (rx = 1.25) the indent is ftol(35 / 1.25) = 28 and 0x459c70 measures in 640: the first takes 38

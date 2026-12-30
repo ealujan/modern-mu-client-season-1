@@ -1,7 +1,6 @@
 #include "Ui/NoticeWindow.h"
 
 #include "Core/PixelSize.h"
-#include "Core/MixedText.h"
 #include "Ui/WindowZones.h"
 #include "Tables/TextTable.h"
 #include "Input/InputEvent.h"
@@ -51,7 +50,7 @@ constexpr int CodeBoxWidth = 171;
 constexpr int CodeBoxHeight = 23;
 constexpr std::size_t CodeDigits = 7;
 // 0x643100 splits a single text into two rows under 52 bytes (0x632c90).
-constexpr std::size_t LineBytes = 52;
+constexpr std::size_t LineLetters = 52;
 constexpr std::size_t MaxLines = 2;
 
 Rect ButtonAt(const Rect& box, int left)
@@ -212,8 +211,8 @@ std::vector<std::string> RowsOf(const Tables::TextTable* texts, NoticeId notice,
     if (noticeTexts->second)
     {
         const std::optional<std::string_view> second = TextAt(texts, *noticeTexts->second);
-        rows.push_back(Core::ReadMixed(first.value_or(std::string_view{})));
-        rows.push_back(Core::ReadMixed(second.value_or(std::string_view{})));
+        rows.push_back(std::string(first.value_or(std::string_view{})));
+        rows.push_back(std::string(second.value_or(std::string_view{})));
     }
     else if (first && !first->empty())
     {
@@ -221,9 +220,9 @@ std::vector<std::string> RowsOf(const Tables::TextTable* texts, NoticeId notice,
         const std::string_view name = argument;
         const std::string placed =
             notice == ConfirmDeletionNotice ? PlaceArguments(*first, std::span(&name, 1)) : std::string(*first);
-        for (const std::string& line : SplitIntoLines(placed, MaxLines, LineBytes))
+        for (const std::string& line : SplitIntoLines(placed, MaxLines, LineLetters))
         {
-            rows.push_back(Core::ReadMixed(line));
+            rows.push_back(line);
         }
     }
     return rows;

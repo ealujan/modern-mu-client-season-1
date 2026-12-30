@@ -136,3 +136,4 @@ Numbers 0023 to 0025 are taken by open branches (the refactor's module architect
 | [0037](0037-audio-miniaudio.md) | Audio with miniaudio, played through SDL's audio device | accepted, the route chosen by Emanuel (2026-12-12); replaces [0021](0021-audio-sdl3.md)'s library and amends [0028](0028-shared-library-modules.md) |
 | [0038](0038-skin-art-png.md) | A skin's art is PNG, through stb_image | accepted as step 5 of the interface-as-data spec (2026-12-14); amends [0028](0028-shared-library-modules.md) |
 | [0039](0039-configurable-client-build.md) | The version and the serial come from the config | accepted, asked by Emanuel (2026-12-28) |
+| [0040](0040-utf8-inside.md) | UTF-8 inside: bytes for the rules, letters for the eyes | accepted as parts B to D of the UTF-8 and translation spec (2026-12-30); replaces part of [0016](0016-texto-occidental-en-windows-1252.md) |

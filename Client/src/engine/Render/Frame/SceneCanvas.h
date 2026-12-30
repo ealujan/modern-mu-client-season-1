@@ -8,7 +8,6 @@
 #include "Render/SpriteBatch.h"
 #include "Render/Frame/ITextDrawer.h"
 #include "Render/Frame/IWorldView.h"
-#include "Render/Text/IGlyphRasterizer.h"
 
 #include <functional>
 
@@ -21,8 +20,6 @@ struct SceneCanvas
     Render::SpriteBatch& sprites;
     // In the same batch, with the current color and blend.
     ITextDrawer& text;
-    // The game's measure, of texts that are still Windows-1252 (Text::Windows1252Measure); `text` reads UTF-8.
-    const Render::Text::ITextMeasure& measure;
     IWorldView& world;
     Render::ModelBatch& models;
     // Empty at frame start; the GUI host writes the open windows' commands here.

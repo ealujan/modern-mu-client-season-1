@@ -58,13 +58,11 @@
 // messages are filled by Chat::DrawTheMessages in the game, the login and the selection.
 namespace Client::Tests
 {
-// Windows-1252 bytes of the accented names and texts, as the packets bring them.
+// The state's: the names in the server's bytes (windows-1252), the text in UTF-8.
 inline constexpr std::string_view ChatNandu = "\xD1"
                                               "and\xFA";
 inline constexpr std::string_view ChatMana = "Man\xE1";
-inline constexpr std::string_view ChatQuestion = "\xBF"
-                                                 "Vamos a Devias ma\xF1"
-                                                 "ana?";
+inline constexpr std::string_view ChatQuestion = "¿Vamos a Devias mañana?";
 
 inline constexpr std::array<Core::PixelSize, 2> ChatScreens{{{1024, 768}, {1920, 1080}}};
 

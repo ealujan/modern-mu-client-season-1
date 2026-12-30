@@ -321,7 +321,7 @@ TEST_F(ChatBubblesTest, ALongGuildLineSpillsIntoTheShopTitle)
 TEST_F(ChatBubblesTest, TheShopTitleIsLettersWhereverItComesFrom)
 {
     const auto texts = Client::Tests::LoadProbedTextTable(
-        Client::Tests::TextTableBytes({{1301, "Asistente del maestro del pe\xf1on"}, {1330, "socio"}}));
+        Client::Tests::TextTableBytes({{1301, "Asistente del maestro del peñon"}, {1330, "socio"}}));
     ASSERT_TRUE(texts.HasValue());
     m_world->Encodings().server = Client::Core::TextEncoding::Windows1251;
     NameTheGuild(*m_world, 3, "", "Horneros");
@@ -480,7 +480,6 @@ TEST_F(ChatBubblesTest, ALineLivesAndIsCutByItsLetters)
         return Bubbles()[0];
     };
 
-    EXPECT_EQ(said("\xf1\xf1").time1, 2 * 2 + 0xa0);
     EXPECT_EQ(said("ññ").time1, 2 * 2 + 0xa0);
     EXPECT_EQ(said("ñññññ ñññññññ").line1, "ñññññ ñññññññ");
 }

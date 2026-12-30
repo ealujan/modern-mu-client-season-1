@@ -4,7 +4,6 @@
 
 #include "CastleSiege/CastleWindowView.h"
 #include "Core/Expected.h"
-#include "Core/MixedText.h"
 #include "Render/PackedColor.h"
 #include "Render/Text/TextLayout.h"
 #include "CastleSiege/CastleWindowSupport.h"
@@ -29,10 +28,10 @@ namespace Client::CastleSiege::CastleDraw
 namespace
 {
 // What 0x5542f0 measures after it draws a text that is not empty (the text's height).
-void MeasureTheDrawn(Ui::GameHudContext& context, std::string_view bytes)
+void MeasureTheDrawn(Ui::GameHudContext& context, std::string_view text)
 {
-    if (!bytes.empty())
-        static_cast<void>(context.measure.Measure(context.hud.dcFont, bytes));
+    if (!text.empty())
+        static_cast<void>(context.measure.Measure(context.hud.dcFont, text));
 }
 
 // 0x46fe00 (the siege guilds) and 0x470d50 (the registered ones).
@@ -53,7 +52,7 @@ Core::Expected<void, std::string> Head(Ui::GameHudContext& context, Ui::OldList&
         auto label = CastleUi::Text(context.texts, registered ? RegisteredHeaders[i] : SiegeHeaders[i]);
         if (!label.HasValue())
             return Core::Unexpected(std::move(label).Error());
-        view.lines.push_back({.text = {.text = Core::ReadMixed(label.Value())},
+        view.lines.push_back({.text = {.text = std::string(label.Value())},
                               .kind = "titulo",
                               .slot = "cabecera",
                               .left = base.x + (registered ? RegisteredLeft[i] : SiegeLeft[i]),
@@ -72,7 +71,7 @@ Core::Expected<void, std::string> Columns(Ui::GameHudContext& context, const Ui:
     {
         const auto left = Render::Text::EndingAt(list.base.x + x, context.measure.Measure(context.hud.dcFont, text),
                                                  context.canvas.area);
-        row.columns.push_back({.text = Core::ReadMixed(text), .left = left});
+        row.columns.push_back({.text = std::string(text), .left = left});
         MeasureTheDrawn(context, text);
     };
     auto first = CastleUi::Text(context.texts, registered ? (item.first == 1 ? 0x7732be4 : 0x7732ab8)

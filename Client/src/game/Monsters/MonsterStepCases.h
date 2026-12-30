@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Core/Expected.h"
+#include "Core/TextCodec.h"
 #include "GameApi.h"
 #include "Kernel/WorldTextQueue.h"
 #include "Maps/MapId.h"
@@ -36,8 +37,10 @@ namespace Client::Monsters
 // 0x4fd603..0x4fd698, the 0xc5 (the Kalima gates): "%s ." (0x6c88bc) with the name (+0x1d9, as a C string),
 // Text.bmd[1176] (0x77133fc) with +0x1d6 unsigned, the strcat of both into the 100-byte buffer and 0x4381f0 with the
 // position (+0x10). No rand(). Without Text.bmd, or if the strcat would go past 100 bytes, it cuts.
-[[nodiscard]] GAME_API Core::Expected<void, std::string>
-QueueTheGateName(const Kernel::ActorState& actor, const Tables::TextTable* texts, Kernel::WorldTextQueue& queue);
+[[nodiscard]] GAME_API Core::Expected<void, std::string> QueueTheGateName(const Kernel::ActorState& actor,
+                                                                          const Tables::TextTable* texts,
+                                                                          Core::TextEncoding server,
+                                                                          Kernel::WorldTextQueue& queue);
 
 // 0x4fb910..0x4fb9c7, the 0xf1 from 0x4fb380: z rises by +0xe4 and +0xe4 drops by 6; if the terrain height (0x5f93c0)
 // plus 30 is above, z takes it and +0xe4 is multiplied by −0.4f; the angles add +0xcc, +0xd0 and +0xd4, which shrink by

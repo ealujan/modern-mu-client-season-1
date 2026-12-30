@@ -6,7 +6,6 @@
 #include "Core/Letters.h"
 #include "Core/Log.h"
 #include "Core/PixelSize.h"
-#include "Core/Windows1252.h"
 #include "support/RecordedBytes.h"
 #include "Crt/CrtRandom.h"
 #include "Kernel/WorldState.h"
@@ -19,7 +18,6 @@
 #include "Render/Text/FontSet.h"
 #include "Render/Text/IGlyphRasterizer.h"
 #include "Render/Text/TextCache.h"
-#include "Render/Text/Windows1252Measure.h"
 #include "Render/Text/TextStyle.h"
 #include "Tables/GameData.h"
 #include "Ui/FriendModel.h"
@@ -100,9 +98,7 @@ public:
     Render::Frame::TextCacheDrawer text{cache, sprites, log};
     const Tables::GameData& data;
     Ui::OldWindowTexts texts;
-    // The game's text is Windows-1252, as in the app: an accented letter of these UTF-8 names is two of its letters.
-    Render::Text::Windows1252Measure gameMeasure{text};
-    Ui::OldWindowMeasure measure{.measure = gameMeasure, .dcFont = Render::Text::FontKind::Normal, .screen = screen};
+    Ui::OldWindowMeasure measure{.measure = text, .dcFont = Render::Text::FontKind::Normal, .screen = screen};
 
     // The DC as the frame before left it, so that what a window inherits shows in the recording.
     Render::Text::FontKind dcFont = Render::Text::FontKind::Bold;
@@ -322,9 +318,8 @@ inline void SetTheMouseOver(FriendScene& scene, const Ui::OldWindowBase& base)
 inline void TheMessageBox(FriendScene& scene, std::int32_t kind, bool hover, bool press)
 {
     // The recordings have this literal's UTF-8 read as windows-1252, a letter for each byte.
-    const std::int32_t id =
-        OpenAnOldWindow(scene, kind, 120, 100,
-                        Core::DecodeWindows1252("Quieres borrar a Ñandú de tu lista de amigos y perder sus cartas?"));
+    const std::int32_t id = OpenAnOldWindow(
+        scene, kind, 120, 100, OfRecordedBytes("Quieres borrar a Ñandú de tu lista de amigos y perder sus cartas?"));
     Ui::OldWindow& box = TheOldWindow(scene, id);
     if (hover)
         SetTheMouseOver(scene, box.box.buttons[0].base);
@@ -689,7 +684,7 @@ template <typename Body> inline void WithTheFriendDraw(FriendScene& scene, Core:
 {
     Ui::OldWindowManager& manager = scene.Manager();
     const Ui::OldWindowDrawContext windowContext{.screen = screen,
-                                                 .measure = scene.gameMeasure,
+                                                 .measure = scene.text,
                                                  .dcFont = scene.dcFont,
                                                  .textColors = scene.colors,
                                                  .arrowHeld = scene.arrowHeld};

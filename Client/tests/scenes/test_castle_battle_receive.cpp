@@ -5,7 +5,7 @@
 #include "Core/Letters.h"
 #include "Core/PixelSize.h"
 #include "Core/Log.h"
-#include "Core/Windows1252.h"
+#include "Core/TextCodec.h"
 #include "Crt/CrtRandom.h"
 #include "Tables/TextTable.h"
 #include "Data/Textures/Texture.h"
@@ -14,6 +14,7 @@
 #include "Render/Text/IGlyphRasterizer.h"
 #include "Assets/ModelTextureTable.h"
 #include "Protocol/Actors/Viewport.h"
+#include "Ui/MessageArea.h"
 #include "Ui/PanelDialog.h"
 #include "Protocol/CastleSiege/CastleBattle.h"
 #include "Protocol/Outgoing.h"
@@ -29,6 +30,7 @@
 #include "Maps/MapId.h"
 #include "Session/SessionContexts.h"
 #include "support/CastleStates.h"
+#include "support/RecordedBytes.h"
 #include "support/RecordingSink.h"
 #include "support/RegisteredPanel.h"
 #include "support/FakeTextureStore.h"
@@ -401,6 +403,20 @@ TEST_P(CastleBattleReceiveTest, TheBattleClockStoresRawHoursAndMinutesAndTheRece
 }
 
 // 0x6c8618 and 0x6c862c, "공성 무기 선택 실패" and "공성무기 발사 실패했습니다.": a letter for each EUC-KR byte.
+TEST_P(CastleBattleReceiveTest, TheOwnersNoticeReadsTheGuildInTheServersEncoding)
+{
+    std::map<std::size_t, std::string> table = BattleTexts();
+    table[1497] = "el castillo es de %s";
+    m_texts = Client::Tests::MakeTextTable(table);
+    m_world->Encodings().server = Client::Core::TextEncoding::Windows1251;
+
+    Apply(Battle::CastleOwner{.result = 1, .guild = {0xc6, 0xf3, 0xea}});
+
+    const Client::Ui::MessageAreaState& area = m_world->States().chat.area;
+    ASSERT_GT(area.noticeCount, 0);
+    EXPECT_EQ(area.notices[static_cast<std::size_t>(area.noticeCount - 1)].text, "el castillo es de Жук");
+}
+
 TEST_P(CastleBattleReceiveTest, AWeaponThatFailsIsSaidInTheCatalogsLanguage)
 {
     const auto spanish = Client::Tests::CatalogOf(
@@ -440,11 +456,11 @@ TEST_P(CastleBattleReceiveTest, AWeaponThatFailsIsSaidWithTheBinarysBytes)
 
     Apply(Battle::WeaponOpen{.result = 0});
     ASSERT_EQ(entries.size(), 1U);
-    EXPECT_EQ(entries.front().text, Client::Core::DecodeWindows1252(open));
+    EXPECT_EQ(entries.front().text, Client::Tests::OfRecordedBytes(open));
     Apply(Battle::WeaponFire{.mode = 0});
     // Its 27 letters are one line of the log.
     ASSERT_EQ(entries.size(), 2U);
-    EXPECT_EQ(entries.front().text, Client::Core::DecodeWindows1252(fire));
+    EXPECT_EQ(entries.front().text, Client::Tests::OfRecordedBytes(fire));
 }
 
 } // namespace

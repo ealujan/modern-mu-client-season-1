@@ -7,6 +7,9 @@ baseline. The cycles the includes make are printed and do not fail the check. A 
 by name or by layer bound, fails the check, whether an include uses it yet or not. A named may_use entry that no
 include uses is printed and does not fail.
 
+The game holds its texts as UTF-8 and decodes at their source with Core/TextCodec.h, so a file under game/ that names
+one of the conversions that did it at each use (ADR 0040) fails the check too.
+
     python3 -I Client/tools/architecture/check_layers.py --src Client/src --modules Client/modules.tsv \\
         --map <module-map.tsv>
 """
@@ -22,6 +25,7 @@ from dataclasses import dataclass
 INCLUDE = re.compile(r'^\s*#\s*include\s*(?:"([^"]+)"|<([^>]+)>)', re.MULTILINE)
 SOURCE_SUFFIXES = ('.h', '.cpp')
 LAYER_BOUND = re.compile(r'\*layer<(\d+)')
+OLD_TEXT_CONVERSION = re.compile(r'\b(?:ReadMixed|DecodeWindows1252|EncodeWindows1252Xp)\b')
 
 
 @dataclass(frozen=True)
@@ -179,6 +183,18 @@ def unused_may_use(graph: dict[str, set[str]], module_map: ModuleMap) -> list[tu
             if not LAYER_BOUND.fullmatch(other) and other not in edges.get(name, set())]
 
 
+def old_text_conversions(src: pathlib.Path) -> list[tuple[str, int, str]]:
+    """Each line of the game that names a conversion ADR 0040 removed: its file, its number and the name."""
+    found = []
+    for file in sorted((src / 'game').rglob('*')):
+        if file.suffix not in SOURCE_SUFFIXES or not file.is_file():
+            continue
+        lines = file.read_text(encoding='utf-8', errors='replace').splitlines()
+        found += [(file.relative_to(src).as_posix(), number, name.group())
+                  for number, line in enumerate(lines, start=1) for name in OLD_TEXT_CONVERSION.finditer(line)]
+    return found
+
+
 def _print_violations(rows: list[tuple[str, str, str, str]]) -> None:
     for file, include, source, target in rows:
         print(f'  {file} -> {include} ({source} -> {target})')
@@ -203,6 +219,13 @@ def main(argv: list[str] | None = None) -> int:
         print(f'{len(missing)} files have no module (add a row to the map or a glob to folders_today):')
         for file in missing:
             print(f'  {file}')
+        return 1
+
+    conversions = old_text_conversions(args.src)
+    if conversions:
+        print(f'{len(conversions)} old text conversions in the game (decode at the source with Core/TextCodec.h):')
+        for file, number, name in conversions:
+            print(f'  {file}:{number} {name}')
         return 1
 
     declared = declared_cycles(modules)

@@ -146,5 +146,5 @@ struct FriendListView
 
 // A text the game puts out at (x, y) with the DC's font and colors of this moment, in UTF-8 from the game's bytes.
 [[nodiscard]] GAME_API OldText TextOfTheDc(const OldWindowDrawContext& context, std::int32_t x, std::int32_t y,
-                                           std::string_view bytes);
+                                           std::string_view text);
 } // namespace Client::Ui

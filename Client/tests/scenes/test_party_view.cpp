@@ -363,9 +363,9 @@ TEST_F(PartyPortsTest, TheDuelScoreTakesItsEightRands)
 // A member whose name has accents and a Text.bmd entry with one reach the views in UTF-8.
 TEST_F(PartyPortsTest, TextsComeComposedInUtf8)
 {
-    std::map<std::size_t, std::string> texts{{190, "Gru\xE9po"}, {938, "Coman\xE9os"}, {221, "Cerrar\xE1"}};
+    std::map<std::size_t, std::string> texts{{190, "Gruépo"}, {938, "Comanéos"}, {221, "Cerrará"}};
     for (const int map : {0, 2, 10})
-        texts[Client::Maps::MapNameText(Client::Maps::MapId{static_cast<std::uint8_t>(map)})] = "Map\xE1";
+        texts[Client::Maps::MapNameText(Client::Maps::MapId{static_cast<std::uint8_t>(map)})] = "Mapá";
     const Client::Tables::TextTable table = Client::Tests::MakeTextTable(texts);
     PartyScene scene(m_data);
     scene.texts = &table;

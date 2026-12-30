@@ -6,7 +6,6 @@
 #include "Core/ILogSink.h"
 #include "Core/Log.h"
 #include "Core/PixelSize.h"
-#include "Core/Windows1252BestFit.h"
 #include "Events/EventWindowView.h"
 #include "Crt/CrtRandom.h"
 #include "Events/EventChipWindow.h"
@@ -51,6 +50,7 @@
 #include "support/GuiScenes.h"
 #include "support/InventoryScenes.h"
 #include "support/PortedOldEdit.h"
+#include "support/RecordedBytes.h"
 #include "support/RecordingSink.h"
 
 #include <cstdint>
@@ -143,7 +143,7 @@ void Keep(std::vector<std::string>& texts, const std::string& utf8)
     if (utf8.empty())
         return;
     std::string hex;
-    for (const char letter : Core::EncodeWindows1252Xp(utf8).value_or(std::string("?")))
+    for (const char letter : RecordedBytes(utf8))
         hex += std::format("{:02x}", static_cast<std::uint8_t>(letter));
     texts.push_back(std::move(hex));
 }

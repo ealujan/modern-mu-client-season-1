@@ -3,7 +3,6 @@
 #include "Core/Expected.h"
 #include "Core/Letters.h"
 #include "Core/PixelSize.h"
-#include "Core/MixedText.h"
 #include "Core/TextCodec.h"
 #include "Kernel/ShownName.h"
 #include "Tables/TextTable.h"
@@ -85,8 +84,8 @@ constexpr std::size_t FirstClassText = Tables::Texts::DarkWizardText;
 
 // "(%s)" (0x6c6cbc) at +0xc0 and "%s %d" (0x6d6574) at +0xd0: 0x63c9a0 clears +0xac..+0xef, so the first has 16
 // bytes and the second 32, up to the end of the balloon (+0xf0), where the next one starts.
-constexpr std::size_t GuildBytes = 0x10;
-constexpr std::size_t ClassBytes = 0x20;
+constexpr std::size_t GuildLetters = 0x10;
+constexpr std::size_t ClassLetters = 0x20;
 
 // 0x63cbbc..0x63cc50: with +0x1d8 & 0x80, which it reads on each draw, texts 1241 to 1243 in 0xffb4c8ff, above the
 // box (y − 46 + 16 · i): the first with the bold font (DAT_05763558) and the others with the normal one
@@ -151,26 +150,26 @@ Core::Expected<void, std::string> CharacterBalloons::Update(std::span<const Ball
         // sprintf overwrites; what passes +0xf0 falls into the next balloon (or after the array, in the last one).
         const std::string guild = "(" + TextOf(m_texts, GuildTextOf(record.guildStatus)) + ")";
         const std::size_t guildLetters = Core::LettersIn(guild);
-        if (Ui::PassesTheBuffer(m_texts, guildLetters, GuildBytes + ClassBytes))
+        if (Ui::PassesTheBuffer(m_texts, guildLetters, GuildLetters + ClassLetters))
         {
             return Core::Unexpected(std::format("0x63cd70: el rango del gremio del lugar {} ocupa {} bytes con su 0 y "
                                                 "pasa de los {} que quedan hasta el final del globo",
-                                                index, guildLetters + 1, GuildBytes + ClassBytes));
+                                                index, guildLetters + 1, GuildLetters + ClassLetters));
         }
         // 0x63cdba: sprintf("%s %d") at +0xd0 with the class and the level (the word, with movzx: unsigned).
         const std::uint8_t characterClass = record.characterClass;
         const std::size_t classText = FirstClassText + static_cast<std::size_t>(characterClass >> 3u) * 5u +
                                       static_cast<std::size_t>(characterClass & 7u);
         std::string classAndLevel = TextOf(m_texts, classText) + " " + std::to_string(record.level);
-        if (Ui::PassesTheBuffer(m_texts, Core::LettersIn(classAndLevel), ClassBytes))
+        if (Ui::PassesTheBuffer(m_texts, Core::LettersIn(classAndLevel), ClassLetters))
         {
             return Core::Unexpected(std::format("0x63cdba: la clase y el nivel del lugar {} ocupan {} bytes con su 0 y "
                                                 "pasan de los {} de +0xd0",
-                                                index, Core::LettersIn(classAndLevel) + 1, ClassBytes));
+                                                index, Core::LettersIn(classAndLevel) + 1, ClassLetters));
         }
         // Q-C1503: without its 0 in the 16 bytes, 0x5542f0 reads +0xc0 up to the 0 of the one at +0xd0.
-        const bool whole = guildLetters < GuildBytes || (m_texts != nullptr && m_texts->Translated());
-        balloon.guild = whole ? guild : std::string(Core::FirstLetters(guild, GuildBytes)) + classAndLevel;
+        const bool whole = guildLetters < GuildLetters || (m_texts != nullptr && m_texts->Translated());
+        balloon.guild = whole ? guild : std::string(Core::FirstLetters(guild, GuildLetters)) + classAndLevel;
         balloon.classAndLevel = std::move(classAndLevel);
     }
     return {};
@@ -260,15 +259,15 @@ CharacterBalloons::Fill(std::span<const std::optional<BalloonHead>, BalloonCount
         shown.top = *row;
         shown.name = Kernel::ShownName(balloon.name, m_server);
         shown.nameKind = balloon.nameKind;
-        shown.guild = Core::ReadMixed(balloon.guild);
-        shown.classAndLevel = Core::ReadMixed(balloon.classAndLevel);
+        shown.guild = balloon.guild;
+        shown.classAndLevel = balloon.classAndLevel;
         // The CtlCode is read on each draw.
         shown.extraLines = (head->controlCode & ExtraLinesFlag) != 0;
         if (shown.extraLines)
         {
             for (std::size_t line = 0; line < shown.extra.size(); ++line)
             {
-                shown.extra[line] = Core::ReadMixed(TextOf(m_texts, FirstExtraText + line));
+                shown.extra[line] = TextOf(m_texts, FirstExtraText + line);
             }
         }
     }

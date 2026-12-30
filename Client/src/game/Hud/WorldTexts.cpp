@@ -1,7 +1,6 @@
 #include "Hud/WorldTexts.h"
 
 #include "Core/Expected.h"
-#include "Core/MixedText.h"
 #include "Hud/WorldLabelsView.h"
 #include "Kernel/HudState.h"
 #include "Render/Text/FontSet.h"
@@ -11,7 +10,6 @@
 
 #include <glm/ext/vector_float3.hpp>
 
-#include <cstring>
 #include <string>
 
 namespace Client::Hud
@@ -40,7 +38,7 @@ Core::Expected<void, std::string> FillOne(WorldTextContext& context, const Kerne
     context.hud.dcFont = Render::Text::FontKind::Bold;
     context.hud.textColors = WorldTextColors;
     Ui::NoteHudLine(context.measure, context.screen, context.hud, entry.text);
-    view.texts.push_back({.text = Core::ReadMixed(entry.text), .x = projected.Value().x, .y = projected.Value().y});
+    view.texts.push_back({.text = entry.text, .x = projected.Value().x, .y = projected.Value().y});
     return {};
 }
 

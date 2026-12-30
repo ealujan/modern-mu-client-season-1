@@ -2,7 +2,6 @@
 
 #include "ChaosMix/ChaosBoxView.h"
 #include "Kernel/WindowLayouts.h"
-#include "Core/MixedText.h"
 #include "Ui/GridCells.h"
 #include "Ui/ItemMarks.h"
 #include "Core/Expected.h"
@@ -91,16 +90,16 @@ Core::Expected<std::string, std::string> Fits(const Tables::TextTable* texts, st
 }
 
 // Where the window keeps each text: in UTF-8 in the view, and its measure in the globals, as drawing it did.
-void Keep(Ui::GameHudContext& context, std::string_view bytes, std::string& into)
+void Keep(Ui::GameHudContext& context, std::string_view text, std::string& into)
 {
-    into = Core::ReadMixed(bytes);
-    KeepTheMeasure(context, bytes, 0);
+    into = text;
+    KeepTheMeasure(context, text, 0);
 }
 
-void KeepATitle(Ui::GameHudContext& context, std::string_view bytes, std::string& into)
+void KeepATitle(Ui::GameHudContext& context, std::string_view text, std::string& into)
 {
-    into = Core::ReadMixed(bytes);
-    KeepTheTitleMeasure(context, bytes);
+    into = text;
+    KeepTheTitleMeasure(context, text);
 }
 
 // 0x5fec8d..0x5fed95: the mode's title (0x7d3a114) in the box of 120 · W / 640; modes 0 and 1 with the tax below
@@ -355,7 +354,7 @@ Core::Expected<void, std::string> FillTheMixButton(Ui::GameHudContext& context, 
     auto help = TextOf(context, MixingText, "0x5ff811");
     if (!help.HasValue())
         return Core::Unexpected(help.Error());
-    view.mixHelp = Ui::HelpView{.shown = true, .text = Core::ReadMixed(help.Value())};
+    view.mixHelp = Ui::HelpView{.shown = true, .text = std::string(help.Value())};
     // 0x554340 selects the normal font, which stays in the DC, and leaves the text white on a transparent background.
     SelectFont(context, ChaosHelpFont);
     context.hud.textColors = AfterTheChaosHelpColors;

@@ -8,6 +8,7 @@
 #include "Tables/MoveRequirements.h"
 #include "Tables/TextTable.h"
 #include "Input/InputState.h"
+#include "Network/WireText.h"
 #include "Protocol/Chat/ChatSend.h"
 #include "Protocol/Outgoing.h"
 #include "Render/CanvasScope.h"

@@ -2,19 +2,18 @@
 
 #include "Core/Expected.h"
 #include "Core/Utf8.h"
-#include "Core/Windows1252BestFit.h"
 #include "Data/Textures/Texture.h"
 #include "Render/ScreenLayout.h"
 #include "Render/Text/FontSet.h"
 #include "Render/Text/IGlyphRasterizer.h"
 #include "Render/Text/TextBox.h"
 #include "support/LetterCount.h"
+#include "support/RecordedBytes.h"
 
 #include <algorithm>
 #include <cstddef>
 #include <cstdint>
 #include <memory>
-#include <optional>
 #include <string>
 #include <string_view>
 
@@ -66,11 +65,8 @@ private:
     [[nodiscard]] static std::uint8_t ByteOf(std::string_view text, std::size_t& offset)
     {
         const std::size_t start = offset;
-        if (const std::optional<char32_t> codePoint = Core::ReadUtf8CodePoint(text, offset))
-        {
-            constexpr char32_t LastCodeUnit = 0xffff;
-            return *codePoint <= LastCodeUnit ? Core::Windows1252XpCodeUnit(static_cast<char16_t>(*codePoint)) : '?';
-        }
+        if (Core::ReadUtf8CodePoint(text, offset))
+            return static_cast<std::uint8_t>(RecordedBytes(text.substr(start, offset - start)).front());
         static_cast<void>(Core::NextUtf8CodePoint(text, offset));
         return static_cast<std::uint8_t>(text[start]);
     }

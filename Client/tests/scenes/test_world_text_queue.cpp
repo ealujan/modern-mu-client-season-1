@@ -24,20 +24,18 @@ TEST(WorldTextQueueTest, AShortTextIsKeptWithItsPosition)
     EXPECT_EQ(queue.front().position, glm::vec3(1.0f, 2.0f, 3.0f));
 }
 
-// 0x4381f0 copies the 0x10 dwords whatever the text's length: 64 letters, in either encoding.
+// 0x4381f0 copies the 0x10 dwords whatever the text's length: 64 letters.
 TEST(WorldTextQueueTest, ALongTextKeepsItsFirstSixtyFourLetters)
 {
     WorldTextQueue queue;
     const std::string start(WorldTextSize - 1, 'a');
 
     QueueWorldText(queue, start + "aaaaaaaa", glm::vec3(0.0f));
-    QueueWorldText(queue, start + "\xf1\xf1", glm::vec3(0.0f));
     QueueWorldText(queue, start + "ññ", glm::vec3(0.0f));
 
-    ASSERT_EQ(queue.size(), 3U);
+    ASSERT_EQ(queue.size(), 2U);
     EXPECT_EQ(queue[0].text, start + "a");
-    EXPECT_EQ(queue[1].text, start + "\xf1");
-    EXPECT_EQ(queue[2].text, start + "ñ");
+    EXPECT_EQ(queue[1].text, start + "ñ");
 }
 
 TEST(WorldTextQueueTest, ANewTextGoesToTheEndOfTheQueue)

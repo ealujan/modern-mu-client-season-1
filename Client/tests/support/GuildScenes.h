@@ -160,7 +160,7 @@ inline void JoinTheGuild(SceneT& scene, std::uint8_t status, std::string_view al
 template <class SceneT> inline void TheNoticeOfFiveRows(SceneT& scene)
 {
     constexpr std::array<std::string_view, 5> Rows{"Aviso del gremio", "Reunion en Devias", "Traer pociones",
-                                                   "Gran evento m\xE9s", "Gracias a todos"};
+                                                   "Gran evento més", "Gracias a todos"};
     auto& window = scene.Guild().window;
     for (const std::string_view row : Rows)
         window.notice.push_back(Guild::GuildNoticeRow{.toggled = 0, .text = std::string(row)});

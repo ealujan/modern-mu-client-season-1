@@ -4,7 +4,6 @@
 
 #include "Core/Expected.h"
 #include "Core/PixelSize.h"
-#include "Core/Windows1252.h"
 #include "Crt/CrtRandom.h"
 #include "Tables/TextTable.h"
 #include "Input/InputState.h"
@@ -37,6 +36,7 @@
 #include "Maps/MapId.h"
 #include "support/LongTexts.h"
 #include "support/FakeTextureStore.h"
+#include "support/RecordedBytes.h"
 #include "support/RecordingTextDrawer.h"
 #include "support/SceneDataFiles.h"
 #include "Chat/ChatRuntime.h"
@@ -712,7 +712,7 @@ std::string BusyNotice()
     std::string text;
     for (const std::uint8_t byte : Binary)
         text.push_back(static_cast<char>(byte));
-    return Client::Core::DecodeWindows1252(text);
+    return Client::Tests::OfRecordedBytes(text);
 }
 
 // 0x657930 gives the dialog's step and then the window's: with the remove-position one open, the click on kick

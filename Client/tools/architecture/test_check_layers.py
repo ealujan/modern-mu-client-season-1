@@ -104,6 +104,25 @@ class CheckLayersTest(unittest.TestCase):
         self.assertEqual(code, 0)
         self.assertIn('0 layer violations\n', output)
 
+    def test_an_old_text_conversion_in_the_game_fails(self):
+        self.modules.append(module('game/Chat', 9, 'game/Chat/**'))
+        self.source('game/Chat/ChatLog.cpp', extra='auto shown = Core::ReadMixed(text);\n')
+        self.source('game/Chat/ChatLogDraw.cpp', extra='\nauto shown = DecodeWindows1252(text);\n')
+        self.source('game/Chat/ChatInput.h', extra='auto bytes = Core::EncodeWindows1252Xp(text);\n')
+        self.source('game/Chat/Quiet.cpp', extra='auto shown = Core::Decode(encoding, bytes);\n')
+        code, output = self.run_check()
+        self.assertEqual(code, 1)
+        self.assertIn('3 old text conversions', output)
+        self.assertIn('game/Chat/ChatInput.h:1 EncodeWindows1252Xp', output)
+        self.assertIn('game/Chat/ChatLog.cpp:1 ReadMixed', output)
+        self.assertIn('game/Chat/ChatLogDraw.cpp:2 DecodeWindows1252', output)
+        self.assertNotIn('Quiet.cpp', output)
+
+    def test_an_old_text_conversion_outside_the_game_passes(self):
+        self.source('Core/Reader.cpp', extra='std::string ReadMixed(std::string_view text);\n')
+        code, output = self.run_check()
+        self.assertEqual(code, 0, output)
+
     def test_cycle_between_two_modules(self):
         self.modules += [module('game/A', 9, 'A/**'), module('game/B', 9, 'B/**')]
         self.source('A/x.h', 'B/y.h')

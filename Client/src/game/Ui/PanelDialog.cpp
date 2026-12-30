@@ -74,7 +74,7 @@ std::string_view LineOf(std::string_view text)
 // one (Q-C1305).
 bool FitsInItsLine(std::string_view text)
 {
-    return Core::LettersIn(LineOf(text)) < PanelDialogLineBytes;
+    return Core::LettersIn(LineOf(text)) < PanelDialogLineLetters;
 }
 
 // Shared by 0x6603c0, 0x660410 and 0x6605b0 with a reason: without a function, it closes; with one, it closes if it

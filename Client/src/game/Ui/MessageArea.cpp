@@ -2,7 +2,6 @@
 
 #include "Core/Letters.h"
 #include "Core/PixelSize.h"
-#include "Core/MixedText.h"
 #include "Core/TextCodec.h"
 #include "Kernel/ShownName.h"
 #include "Protocol/Events/Events.h"
@@ -78,7 +77,7 @@ void SetRow(MessageAreaState& area, std::int32_t index, std::string_view name, s
 {
     MessageAreaRow& row = area.rows[static_cast<std::size_t>(index)];
     row.name = std::string(CString(name).substr(0, MessageNameBytes));
-    row.text = Bounded(text, MessageAreaTextBytes);
+    row.text = Bounded(text, MessageAreaTextLetters);
     row.type = type;
 }
 
@@ -209,7 +208,7 @@ MessageLine FillTheRow(const MessageAreaRow& row, std::int32_t& width, int y, co
     const std::string line = LineOf(row, context.server);
     const Render::Text::TextExtent extent = context.measure.Measure(context.dcFont, line);
     width = extent.width;
-    MessageLine filled{.top = y, .text = Core::ReadMixed(line), .kind = KindOf(row.type)};
+    MessageLine filled{.top = y, .text = line, .kind = KindOf(row.type)};
     if (filled.kind == InheritedMessageKind)
     {
         filled.inheritedText = Render::BitsOf(context.textColors.text);
@@ -244,7 +243,8 @@ HalvedText SplitInHalf(std::string_view text)
 }
 
 void AddToTheMessageArea(MessageAreaState& area, const Render::Text::ITextMeasure& measure,
-                         Render::Text::FontKind dcFont, std::string_view name, std::string_view text, std::int32_t type)
+                         Render::Text::FontKind dcFont, std::string_view name, std::string_view text, std::int32_t type,
+                         Core::TextEncoding server)
 {
     name = CString(name);
     text = CString(text);
@@ -252,7 +252,7 @@ void AddToTheMessageArea(MessageAreaState& area, const Render::Text::ITextMeasur
     if (OnlyInTheList(name, type))
         return;
     // sprintf("%s: %s") and GetTextExtentPointA on the DC, without selecting the font.
-    const std::string line = std::string(name) + ": " + std::string(text);
+    const std::string line = Kernel::ShownName(name, server) + ": " + std::string(text);
     const Render::Text::TextExtent extent = measure.Measure(dcFont, line);
     std::int32_t index = area.count;
     if (area.count > LastAreaRow)
@@ -296,7 +296,7 @@ void AddNotice(MessageAreaState& area, const Render::Text::ITextMeasure& measure
     if (ReachesTheSplitWidth(measure, dcFont, extent))
     {
         HalvedText halves = SplitInHalf(text);
-        area.notices[static_cast<std::size_t>(area.noticeCount)].text = Bounded(halves.head, NoticeTextBytes);
+        area.notices[static_cast<std::size_t>(area.noticeCount)].text = Bounded(halves.head, NoticeTextLetters);
         index = area.noticeCount + 1;
         if (index > LastNotice)
         {
@@ -308,7 +308,7 @@ void AddNotice(MessageAreaState& area, const Render::Text::ITextMeasure& measure
     }
     area.noticeCount = index + 1;
     area.noticeClock = NoticeClockSteps;
-    area.notices[static_cast<std::size_t>(index)].text = Bounded(last, NoticeTextBytes);
+    area.notices[static_cast<std::size_t>(index)].text = Bounded(last, NoticeTextLetters);
 }
 
 void StepTheNoticeClock(MessageAreaState& area, const Render::Text::ITextMeasure& measure,
@@ -356,7 +356,7 @@ void FillTheNotices(const MessageAreaState& area, MessageFrameState& frame, cons
             context.textColors.text = Render::PackedColor{frame.noticeBlink % 10 > 4 ? 0xff50c8ffu : 0x8050c8ffu};
         if (!notice.text.empty())
             notices.push_back(NoticeLine{.top = chatPlacement == 1 ? y - NoticeRise : y,
-                                         .text = Core::ReadMixed(notice.text),
+                                         .text = notice.text,
                                          .kind = KindOfNotice(notice, frame.noticeBlink)});
         KeepTheSize(context, context.measure.Measure(context.dcFont, notice.text));
         y += RowHeight;

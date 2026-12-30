@@ -1,6 +1,5 @@
 #include "Guild/SecondGuildWindow.h"
 
-#include "Core/MixedText.h"
 #include "Guild/GuildView.h"
 #include "Guild/GuildViewFill.h"
 #include "Kernel/ShownName.h"
@@ -476,12 +475,12 @@ Core::Expected<void, std::string> FillTheMarkEditor(Ui::GameHudContext& context,
     if (!first.HasValue())
         return Core::Unexpected(std::move(first).Error());
     Ui::WindowDrawing::KeepTheMeasure(context, first.Value(), 0);
-    view.firstRow = Core::ReadMixed(first.Value());
+    view.firstRow = first.Value();
     auto second = TextOf(context.texts, SecondEditorText, "0x6538c3");
     if (!second.HasValue())
         return Core::Unexpected(std::move(second).Error());
     Ui::WindowDrawing::KeepTheMeasure(context, second.Value(), 0);
-    view.secondRow = Core::ReadMixed(second.Value());
+    view.secondRow = second.Value();
     return {};
 }
 
@@ -550,7 +549,7 @@ Core::Expected<void, std::string> FillTheQuestion(Ui::GameHudContext& context, G
         if (!question.HasValue())
             return Core::Unexpected(std::move(question).Error());
         Ui::WindowDrawing::KeepTheMeasure(context, question.Value(), 0);
-        view.question = Core::ReadMixed(question.Value());
+        view.question = question.Value();
         create.base.state = Ui::ShownWindow;
         mark.base.state = Ui::DisabledWindow;
     }
@@ -574,7 +573,7 @@ Core::Expected<void, std::string> FillTheQuestion(Ui::GameHudContext& context, G
     if (!help.HasValue())
         return Core::Unexpected(std::move(help).Error());
     view.closeHelpShown = true;
-    view.closeHelp = Core::ReadMixed(help.Value());
+    view.closeHelp = help.Value();
     Ui::WindowDrawing::LeaveTheCloseHelp(context);
     return {};
 }
@@ -589,7 +588,7 @@ Core::Expected<void, std::string> FillTheNameLabel(Ui::GameHudContext& context, 
     if (!name.HasValue())
         return Core::Unexpected(std::move(name).Error());
     Ui::WindowDrawing::KeepTheMeasure(context, name.Value(), 0);
-    view.nameLabel = Core::ReadMixed(name.Value());
+    view.nameLabel = name.Value();
     return {};
 }
 
@@ -766,7 +765,7 @@ Core::Expected<void, std::string> DrawTheSecondGuildWindow(Ui::GameHudContext& c
     if (!text.HasValue())
         return Core::Unexpected(std::move(text).Error());
     Ui::WindowDrawing::KeepTheTitleMeasure(context, text.Value());
-    view.title = Core::ReadMixed(text.Value());
+    view.title = text.Value();
     if (auto page = FillThePage(context, guild, view); !page.HasValue())
         return page;
     const GuildViews views{.create = &view};

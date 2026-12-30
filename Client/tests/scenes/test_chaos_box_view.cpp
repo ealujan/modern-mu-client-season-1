@@ -19,8 +19,8 @@
 #include "support/FrontEndScenes.h"
 #include "support/GoldenDir.h"
 #include "support/LongTexts.h"
+#include "support/RecordedBytes.h"
 #include "support/ShopScenes.h"
-#include "Core/Windows1252BestFit.h"
 #include "Render/PackedColor.h"
 #include "Render/Text/TextStyle.h"
 
@@ -96,7 +96,7 @@ struct Port
 [[nodiscard]] std::string HexOf(const std::string& utf8)
 {
     std::string hex;
-    for (const char byte : Client::Core::EncodeWindows1252Xp(utf8).value_or(std::string()))
+    for (const char byte : Client::Tests::RecordedBytes(utf8))
         hex += std::format("{:02x}", static_cast<unsigned char>(byte));
     return hex;
 }
@@ -355,17 +355,17 @@ TEST_F(ChaosViewTest, TheFillConvertsEveryTextToUtf8)
 {
     const auto accented = [](ShopScene& scene)
     {
-        scene.ownTexts = Client::Tests::TextsWith(scene.data, {{735, "t\xEDtulo"},
-                                                               {1623, "tas\xE1 %d"},
-                                                               {604, "n\xF3mbre"},
-                                                               {584, "r\xE1te %s %d"},
-                                                               {591, "m\xE9zcla"},
-                                                               {1622, "z\xE9n %s %s"},
-                                                               {586, "j\xF3ya %s"},
-                                                               {587, "s\xE9gunda"},
-                                                               {606, "a\xF1o uno"},
-                                                               {607, "a\xF1o dos"},
-                                                               {608, "a\xF1o tres"}});
+        scene.ownTexts = Client::Tests::TextsWith(scene.data, {{735, "título"},
+                                                               {1623, "tasá %d"},
+                                                               {604, "nómbre"},
+                                                               {584, "ráte %s %d"},
+                                                               {591, "mézcla"},
+                                                               {1622, "zén %s %s"},
+                                                               {586, "jóya %s"},
+                                                               {587, "ségunda"},
+                                                               {606, "año uno"},
+                                                               {607, "año dos"},
+                                                               {608, "año tres"}});
     };
     const auto view = ViewOf("caos-boton-encima", accented);
     ASSERT_TRUE(view.has_value());
@@ -381,7 +381,7 @@ TEST_F(ChaosViewTest, TheFillConvertsEveryTextToUtf8)
     EXPECT_EQ(view->warnings[0], (Client::ChaosMix::ChaosWarning{.row = 0, .text = "año uno"}));
     EXPECT_EQ(view->warnings[2], (Client::ChaosMix::ChaosWarning{.row = 2, .text = "año tres"}));
     const auto potion = ViewOf("caos-pocion-bendicion", [](ShopScene& scene)
-                               { scene.ownTexts = Client::Tests::TextsWith(scene.data, {{590, "l\xEDnea"}}); });
+                               { scene.ownTexts = Client::Tests::TextsWith(scene.data, {{590, "línea"}}); });
     ASSERT_TRUE(potion.has_value());
     EXPECT_EQ(potion->potionLine, "línea");
 }

@@ -1,7 +1,6 @@
 #include "FrontEnd/ServerListWindow.h"
 #include "FrontEnd/LoginViews.h"
 
-#include "Core/MixedText.h"
 #include "Ui/WindowZones.h"
 
 #include "Core/PixelSize.h"
@@ -352,7 +351,7 @@ ServerListView ServerListWindow::View(Core::PixelSize screen) const
     view.descriptionShown = m_selected.has_value();
     for (const std::string& line : m_description)
     {
-        view.description.push_back(Core::ReadMixed(line));
+        view.description.push_back(line);
     }
     for (const Ui::Button& button : m_groupButtons)
     {
@@ -410,7 +409,7 @@ std::vector<std::string> ServerListWindow::GroupTwentyTexts() const
     }
     for (std::size_t k = 0; k < GroupTwentyTextCount; ++k)
     {
-        texts.push_back(Core::ReadMixed(Ui::TextAt(m_texts, FirstGroupTwentyText + k).value_or("")));
+        texts.push_back(std::string(Ui::TextAt(m_texts, FirstGroupTwentyText + k).value_or("")));
     }
     return texts;
 }
@@ -459,7 +458,7 @@ void ServerListWindow::ReadTheChosenGroup()
     m_description.clear();
     if (const auto description = Ui::TextAt(m_texts, DescriptionText(group.slot)))
     {
-        m_description = Ui::SplitIntoLines(*description, DescriptionLines, DescriptionLineBytes);
+        m_description = Ui::SplitIntoLines(*description, DescriptionLines, DescriptionLineLetters);
     }
     const std::optional<std::string_view> name = Ui::TextAt(m_texts, GroupNameText(group.group));
     if (!name)

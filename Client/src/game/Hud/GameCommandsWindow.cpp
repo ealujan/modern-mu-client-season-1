@@ -5,7 +5,6 @@
 #include "Core/Letters.h"
 #include "Hud/CommandsView.h"
 #include "Hud/ModuleStates.h"
-#include "Core/MixedText.h"
 #include "Math/X87.h"
 #include "Render/PackedColor.h"
 #include "Render/SpriteVertex.h"
@@ -657,7 +656,7 @@ Core::Expected<void, std::string> FillTheName(Ui::GameHudContext& context, const
     if (!text.HasValue())
         return Core::Unexpected(std::move(text).Error());
     Ui::WindowDrawing::KeepTheMeasure(context, text.Value(), 0);
-    name.text = Core::ReadMixed(text.Value());
+    name.text = text.Value();
     name.checked = chosen;
     return {};
 }
@@ -735,7 +734,7 @@ Core::Expected<void, std::string> FillTheCommandNotice(Ui::GameHudContext& conte
     context.hud.textColors.background = Render::PackedColor{};
     Ui::WindowDrawing::KeepTheMeasure(context, text.Value(), 0);
     view.noticeShown = true;
-    view.notice = Core::ReadMixed(text.Value());
+    view.notice = text.Value();
     return {};
 }
 
@@ -749,7 +748,7 @@ Core::Expected<void, std::string> FillTheTitleAndButtons(Ui::GameHudContext& con
     Ui::WindowDrawing::SelectFont(context, FontKind::Bold);
     context.hud.textColors = CommandsText::Title;
     Ui::WindowDrawing::KeepTheTitleMeasure(context, title.Value());
-    view.title = Core::ReadMixed(title.Value());
+    view.title = title.Value();
     for (std::size_t command = 1; command < Ui::CommandCount; ++command)
         view.buttons[command].chosen = window.chosen == static_cast<std::int32_t>(command);
     return {};
@@ -783,7 +782,7 @@ Core::Expected<void, std::string> FillTheCloseHelp(Ui::GameHudContext& context, 
     auto help = CloseHelpOf(context);
     if (!help.HasValue())
         return Core::Unexpected(std::move(help).Error());
-    view.closeHelp = CommandsHelp{.shown = true, .text = Core::ReadMixed(help.Value())};
+    view.closeHelp = CommandsHelp{.shown = true, .text = std::string(help.Value())};
     Ui::WindowDrawing::LeaveTheCloseHelp(context);
     return {};
 }

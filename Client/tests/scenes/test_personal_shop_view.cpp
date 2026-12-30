@@ -407,15 +407,15 @@ TEST_F(PersonalShopViewTest, WithoutAScreenTheStripStops)
 TEST_F(PersonalShopViewTest, TheFillConvertsItsTextsToUtf8)
 {
     const std::map<std::size_t, std::string> accented{
-        {1102, "Tiend\xE1"},     {Client::Tables::Texts::PreparingText, "Prepar\xE1ndo"},
-        {1103, "Abi\xE9rta"},    {1105, "Sin t\xEDtulo"},
-        {1106, "Aplic\xE1r"},    {1107, "Abr\xEDr"},
-        {1108, "Cerr\xE1r"},     {370, "Atenci\xF3n"},
-        {1109, "L\xEDnea 1109"}, {1110, "L\xEDnea 1110"},
-        {1111, "L\xEDnea 1111"}, {1112, "L\xEDnea 1112"},
-        {1113, "L\xEDnea 1113"}, {1114, "L\xEDnea 1114"},
-        {1115, "L\xEDnea 1115"}, {1116, "L\xEDnea 1116"},
-        {1134, "Se vendi\xF3"},  {1135, "S\xF3lo zen"}};
+        {1102, "Tiendá"},     {Client::Tables::Texts::PreparingText, "Preparándo"},
+        {1103, "Abiérta"},    {1105, "Sin título"},
+        {1106, "Aplicár"},    {1107, "Abrír"},
+        {1108, "Cerrár"},     {370, "Atención"},
+        {1109, "Línea 1109"}, {1110, "Línea 1110"},
+        {1111, "Línea 1111"}, {1112, "Línea 1112"},
+        {1113, "Línea 1113"}, {1114, "Línea 1114"},
+        {1115, "Línea 1115"}, {1116, "Línea 1116"},
+        {1134, "Se vendió"},  {1135, "Sólo zen"}};
     const auto viewOf = [this, &accented](std::int32_t mode, std::uint8_t ownOpen)
     {
         ShopScene scene(m_data, Vga);

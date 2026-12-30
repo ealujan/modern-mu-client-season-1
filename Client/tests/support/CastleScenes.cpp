@@ -1,4 +1,3 @@
-#include "Core/Windows1252BestFit.h"
 #include "CastleSiege/CastleWindowView.h"
 #include "support/CastleScenes.h"
 
@@ -324,7 +323,7 @@ public:
 private:
     static std::string Bytes(const std::string& utf8)
     {
-        return Core::EncodeWindows1252Xp(utf8).value_or(std::string());
+        return RecordedBytes(utf8);
     }
     void Put(const std::string& utf8)
     {

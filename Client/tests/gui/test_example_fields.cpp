@@ -1,8 +1,6 @@
 #include "Chat/ChatViews.h"
 #include "Core/Expected.h"
 #include "Core/PixelSize.h"
-#include "Core/Windows1252.h"
-#include "Core/Windows1252BestFit.h"
 #include "Data/Textures/Texture.h"
 #include "Gui/ChatWindows.h"
 #include "Gui/OldWindowDocuments.h"
@@ -29,6 +27,7 @@
 #include "gui/support/SkinWindows.h"
 #include "support/BarArt.h"
 #include "support/FakeGlyphRasterizer.h"
+#include "support/RecordedBytes.h"
 #include "support/ScopedInterfaceScale.h"
 #include "support/SkinDocuments.h"
 
@@ -120,7 +119,7 @@ public:
         constexpr std::int32_t MostLetters = 100;
         edit.base.width = FieldWidth;
         edit.base.height = FieldHeight;
-        edit.text = Ui::TextField(MostLetters, false, Ui::TextField::Charset::Windows1252Xp);
+        edit.text = Ui::TextField(MostLetters, false, Ui::TextField::Charset::Server);
         edit.text.SetEncoded(bytes);
     }
 
@@ -337,7 +336,7 @@ private:
 // How many letters a text of the game's has: a byte each, the spaces too.
 std::size_t LettersOf(std::string_view text)
 {
-    return Core::EncodeWindows1252Xp(text).value_or("").size();
+    return Client::Tests::RecordedBytes(text).size();
 }
 
 TEST(ExampleFieldsTest, WhatIsTypedIsInTheSkinsLetters)
@@ -369,7 +368,7 @@ TEST(ExampleFieldsTest, TheCaretAndTheSelectionAreMeasuredInTheSkinsLetters)
         SCOPED_TRACE(screen.width);
         FieldsOnScreen fields(screen);
         ASSERT_TRUE(fields.Opened());
-        const std::string bytes = Core::EncodeWindows1252Xp(Text).value_or("");
+        const std::string bytes = Client::Tests::RecordedBytes(Text);
         ASSERT_EQ(bytes.size(), static_cast<std::size_t>(Length));
         std::vector<float> places;
         for (int caret = 0; caret <= Length; ++caret)
@@ -379,7 +378,7 @@ TEST(ExampleFieldsTest, TheCaretAndTheSelectionAreMeasuredInTheSkinsLetters)
             places.push_back(drawn.carets.front().left);
             if (caret == 0)
                 continue;
-            const std::string before = Core::DecodeWindows1252(bytes.substr(0, static_cast<std::size_t>(caret)));
+            const std::string before = Client::Tests::OfRecordedBytes(bytes.substr(0, static_cast<std::size_t>(caret)));
             const DrawnField alone = fields.Message(Typed(before));
             ASSERT_EQ(alone.letters.size(), 1u);
             EXPECT_NEAR(places.back(), alone.letters.front().box.right, fields.Pixels(2.5f)) << before;
@@ -616,7 +615,7 @@ Ui::OldEdit BodyWith(std::string_view bytes, Core::PixelSize screen, const Rende
     edit.base.y = 113;
     edit.base.width = 0xee;
     edit.base.height = 0x87;
-    edit.text = Ui::TextField(MostLetters, false, Ui::TextField::Charset::Windows1252Xp);
+    edit.text = Ui::TextField(MostLetters, false, Ui::TextField::Charset::Server);
     edit.text.SetEncoded(bytes);
     // On the area of the Hud's canvas, as the game makes it.
     Ui::MakeTheEditMultiline(edit, letters, Render::Text::FontKind::Normal, Tests::HudOf(screen).area);

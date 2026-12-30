@@ -1,21 +1,20 @@
-#include "Core/Windows1252BestFit.h"
-
-#include "Core/TextCodec.h"
-#include "Core/Windows1252.h"
+#include "Core/Windows1252Page.h"
 
 #include <algorithm>
 #include <array>
 #include <cstddef>
 #include <cstdint>
-#include <limits>
-#include <optional>
-#include <string>
-#include <string_view>
 
-namespace Client::Core
+namespace Client::Core::CodePages
 {
 namespace
 {
+constexpr std::array<char32_t, 32> Extension = {
+    0x20ac, 0x0081, 0x201a, 0x0192, 0x201e, 0x2026, 0x2020, 0x2021, 0x02c6, 0x2030, 0x0160,
+    0x2039, 0x0152, 0x008d, 0x017d, 0x008f, 0x0090, 0x2018, 0x2019, 0x201c, 0x201d, 0x2022,
+    0x2013, 0x2014, 0x02dc, 0x2122, 0x0161, 0x203a, 0x0153, 0x009d, 0x017e, 0x0178,
+};
+
 struct BestFit
 {
     char16_t codeUnit;
@@ -117,7 +116,16 @@ constexpr std::array<BestFit, 441> BestFits = {{
 }};
 } // namespace
 
-std::uint8_t Windows1252XpCodeUnit(char16_t codeUnit)
+char32_t Windows1252CodePoint(std::uint8_t byte)
+{
+    if (byte < 0x80U || byte >= 0xa0U)
+    {
+        return static_cast<char32_t>(byte);
+    }
+    return Extension[static_cast<std::size_t>(byte - 0x80U)];
+}
+
+std::uint8_t Windows1252XpByte(char16_t codeUnit)
 {
     if (codeUnit <= 0x7f || (codeUnit >= 0xa0 && codeUnit <= 0xff))
     {
@@ -142,19 +150,4 @@ std::uint8_t Windows1252XpCodeUnit(char16_t codeUnit)
     }
     return static_cast<std::uint8_t>('?');
 }
-
-std::optional<std::string> EncodeWindows1252Xp(std::string_view utf8)
-{
-    const auto encoded = Encode(TextEncoding::Windows1252, utf8, std::numeric_limits<std::size_t>::max());
-    if (!encoded.HasValue())
-    {
-        return std::nullopt;
-    }
-    std::string bytes;
-    for (const std::byte byte : encoded.Value().bytes)
-    {
-        bytes.push_back(static_cast<char>(std::to_integer<unsigned char>(byte)));
-    }
-    return bytes;
-}
-} // namespace Client::Core
+} // namespace Client::Core::CodePages

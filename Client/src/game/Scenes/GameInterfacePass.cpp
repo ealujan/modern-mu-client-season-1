@@ -128,7 +128,7 @@ Ui::GameHudContext HudContextOf(GameFrame& frame, const Kernel::GameProjection* 
         .soundRequest = [&world = *frame.context.world](Audio::SoundId sound) { world.RequestSound(sound); },
         .projection = projection,
         .canvas = Render::ScreenLayout::For(canvas.screen).Transform(Render::Canvas::Stretch),
-        .measure = canvas.measure,
+        .measure = canvas.text,
         .texts = frame.texts,
         .items = frame.items,
         .skills = frame.skills,
@@ -310,7 +310,7 @@ StageResult DrawTheWorldTexts(GameInterface& ui)
     Hud::WorldTextContext worldTexts{.queue = ui.frame.context.world->WorldTexts(),
                                      .projection = ui.projection,
                                      .screen = ui.hud.canvas.area,
-                                     .measure = canvas.measure,
+                                     .measure = canvas.text,
                                      .hud = ui.hud.hud};
     return Then(Hud::ShowTheWorldTexts(worldTexts, ui.states.worldLabels));
 }
@@ -330,7 +330,7 @@ StageResult DrawTheHover(GameInterface& ui)
                                 .altNames = frame.context.world->GameUi().altNames,
                                 .altDown = DrawInputOf(frame).IsDown(Input::Key::Alt),
                                 .canvas = ui.hud.canvas,
-                                .measure = canvas.measure,
+                                .measure = canvas.text,
                                 .texts = frame.texts,
                                 .names = &ui.hud};
     return Then(Hud::ShowTheHover(hover, ui.states.worldLabels));
@@ -387,7 +387,7 @@ StageResult DrawTheOldWindows(GameInterface& ui)
     // 0x637673: 0x490390, the old windows, and 0x637680: the window list, always.
     Ui::OldWindowManager& oldWindows = frame.context.world->OldWindows();
     const Ui::OldWindowDrawContext windowContext{.screen = ui.hud.canvas.area,
-                                                 .measure = canvas.measure,
+                                                 .measure = canvas.text,
                                                  .dcFont = ui.hud.hud.dcFont,
                                                  .textColors = ui.hud.hud.textColors,
                                                  .arrowHeld = ui.hud.arrowHeld,
@@ -407,7 +407,7 @@ StageResult DrawTheOldWindows(GameInterface& ui)
                                    .focus = frame.context.world->ChatInput().focus};
     const Ui::OldWindowGlobals drawGlobals = OldWindowGlobalsOf(frame, drawState);
     const Ui::OldWindowMeasure drawMeasure{
-        .measure = canvas.measure, .dcFont = ui.hud.hud.dcFont, .screen = canvas.screen};
+        .measure = canvas.text, .dcFont = ui.hud.hud.dcFont, .screen = canvas.screen};
     SceneUiRequests drawRequests(frame.session, frame.context.log, frame.context.dataRoot);
     const Chat::GameChatContext drawChat = ChatContext(frame);
     Ui::OldWindowStepView drawStep =
@@ -465,8 +465,8 @@ StageResult DrawTheMessages(GameInterface& ui)
     // 0x6376a0..0x6376b6: the notices and, with the chat record in its window, the old area.
     Render::Frame::SceneCanvas& canvas = *ui.frame.canvas;
     const ScopedMessagePorts documents(ui.states.chat, ui.frame.messages.get(), canvas);
-    Chat::DrawTheMessages(*ui.frame.context.world, ui.states.chat, ui.hud.hud, ui.hud.canvas, canvas.measure,
-                          ui.hud.mouse, true);
+    Chat::DrawTheMessages(*ui.frame.context.world, ui.states.chat, ui.hud.hud, ui.hud.canvas, canvas.text, ui.hud.mouse,
+                          true);
     return FrameFlow::Next;
 }
 

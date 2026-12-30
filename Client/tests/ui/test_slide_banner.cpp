@@ -513,11 +513,11 @@ TEST_F(SlideBannerTest, AChangeOfScreenKeepsTheNoticesPlaceAndItsEnd)
 
 TEST_F(SlideBannerTest, TheNextNoticeStartsFromTheRightEdgeAgain)
 {
-    Client::Ui::QueueTheSlide(m_banner, 1, 0, "\xc0 noite", 2, 2.0f, PackedColor{0xff0000ffu});
+    Client::Ui::QueueTheSlide(m_banner, 1, 0, "À noite", 2, 2.0f, PackedColor{0xff0000ffu});
     Client::Ui::QueueTheSlide(m_banner, 1, 0, "  segundo aviso", 2, 2.0f, PackedColor{0x8000ff00u});
     ASSERT_TRUE(Step(0));
     ASSERT_TRUE(Draw());
-    EXPECT_EQ(m_view.queues[0].notice, "\u00c0 noite");
+    EXPECT_EQ(m_view.queues[0].notice, "À noite");
     while (!m_banner.normal.text.empty())
         ASSERT_TRUE(Draw());
 

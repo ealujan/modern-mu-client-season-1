@@ -2,7 +2,6 @@
 
 #include "Assets/TextureSlots.h"
 #include "Core/PixelSize.h"
-#include "Core/MixedText.h"
 #include "Ui/WindowZones.h"
 #include "Tables/TextTable.h"
 #include "Core/TextCodec.h"
@@ -101,7 +100,7 @@ constexpr std::array<std::array<std::string_view, 4>, CreatableClassCount> Attri
 // (x + 10, y + 355 + 12 + 19 j), in white.
 constexpr std::size_t FirstDescriptionText = 1705;
 constexpr std::size_t DescriptionLines = 2;
-constexpr std::size_t DescriptionBytes = 75;
+constexpr std::size_t DescriptionLetters = 75;
 Ui::Rect Area(int x, int y, int width, int height)
 {
     return Ui::Rect{.x = x, .y = y, .width = width, .height = height};
@@ -146,7 +145,7 @@ CreateCharacterWindow::CreateCharacterWindow(Ui::TextureSizes sizes, const Table
                 Ui::Button(CreateClassSlot, ClassWidth, ClassHeight, CheckedFrame, DisabledFrame),
                 Ui::Button(CreateClassSlot, ClassWidth, ClassHeight, CheckedFrame, DisabledFrame)},
       m_ok(CreateOkSlot, ButtonWidth, ButtonHeight), m_cancel(CreateCancelSlot, ButtonWidth, ButtonHeight),
-      m_name(NameBytes, false, Ui::TextField::Charset::Windows1252Xp)
+      m_name(NameBytes, false, Ui::TextField::Charset::Server)
 {
     for (std::size_t i = 0; i < CreatableClassCount; ++i)
     {
@@ -348,7 +347,7 @@ std::vector<CreateAttribute> CreateCharacterWindow::AttributesOfTheClass() const
         // An absent or empty label is not drawn.
         attributes.push_back(
             CreateAttribute{.value = std::string(value),
-                            .label = Core::ReadMixed(Ui::TextAt(m_texts, label).value_or(std::string_view{}))});
+                            .label = std::string(Ui::TextAt(m_texts, label).value_or(std::string_view{}))});
     };
     for (std::size_t i = 0; i < Attributes[m_class].size(); ++i)
     {
@@ -368,12 +367,7 @@ std::vector<std::string> CreateCharacterWindow::DescriptionOfTheClass() const
     {
         return {};
     }
-    std::vector<std::string> lines = Ui::SplitIntoLines(*description, DescriptionLines, DescriptionBytes);
-    for (std::string& line : lines)
-    {
-        line = Core::ReadMixed(line);
-    }
-    return lines;
+    return Ui::SplitIntoLines(*description, DescriptionLines, DescriptionLetters);
 }
 
 CreateView CreateCharacterWindow::View(const Render::Text::ITextMeasure& measure, Core::PixelSize screen) const

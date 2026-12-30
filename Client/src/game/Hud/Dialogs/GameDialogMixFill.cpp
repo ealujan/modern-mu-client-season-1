@@ -159,17 +159,17 @@ struct Mix
 
 // A text in the DC's font and colors, at x (its centre with `centered`). `kind` is "normal", "rotulo" (the buttons'
 // 0xfffff0c8), "titulo-mezcla" or "heredado", when the game did not choose them for this text.
-Ui::DialogRowView RowOf(Mix& mix, const Ui::DialogRowPlace& place, std::string_view bytes)
+Ui::DialogRowView RowOf(Mix& mix, const Ui::DialogRowPlace& place, std::string_view text)
 {
     std::vector<Ui::DialogRowView> row;
-    Ui::AddDialogRow(mix.fill.context, row, place, bytes);
+    Ui::AddDialogRow(mix.fill.context, row, place, text);
     row.front().tint = std::string(mix.tint);
     return std::move(row.front());
 }
 
-void AddRow(Mix& mix, const Ui::DialogRowPlace& place, std::string_view bytes)
+void AddRow(Mix& mix, const Ui::DialogRowPlace& place, std::string_view text)
 {
-    mix.fill.view.rows.push_back(RowOf(mix, place, bytes));
+    mix.fill.view.rows.push_back(RowOf(mix, place, text));
 }
 
 // The Text.bmd texts in the current font, at a fixed x.
@@ -209,10 +209,10 @@ void AddButton(Mix& mix, std::string_view art, std::string_view state, float x, 
 }
 
 // The last button's text.
-void AddLabel(Mix& mix, int centerX, int y, std::string_view kind, std::string_view bytes)
+void AddLabel(Mix& mix, int centerX, int y, std::string_view kind, std::string_view text)
 {
     Ui::DialogButtonView& button = mix.fill.view.buttons.back();
-    button.labelRow = RowOf(mix, {.x = centerX, .y = y, .kind = kind}, bytes);
+    button.labelRow = RowOf(mix, {.x = centerX, .y = y, .kind = kind}, text);
     button.label = button.labelRow.text;
 }
 

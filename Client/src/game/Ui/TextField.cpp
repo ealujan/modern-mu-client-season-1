@@ -96,7 +96,7 @@ TextField::TextField(std::size_t maxBytes, bool masked, Charset charset)
 
 void TextField::Type(std::string_view utf8)
 {
-    if (m_charset == Charset::Windows1252Xp)
+    if (m_charset == Charset::Server)
     {
         if (const std::optional<std::string> written = AsTheEncodingWritesIt(m_encoding, utf8))
             InsertWhatFits(*written);

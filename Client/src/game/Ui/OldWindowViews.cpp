@@ -1,7 +1,6 @@
 #include "Ui/OldWindowViews.h"
 
 #include "Core/Expected.h"
-#include "Core/MixedText.h"
 #include "Render/Text/IGlyphRasterizer.h"
 #include "Render/PackedColor.h"
 #include "Render/Text/FontSet.h"
@@ -194,7 +193,7 @@ Core::Expected<void, std::string> FinishTheFrame(OldFrameView& frame, const OldW
     if (!wrapped.HasValue())
         return Core::Unexpected(std::move(wrapped).Error());
     const std::string title = wrapped.Value().lines.empty() ? std::string() : wrapped.Value().lines[0];
-    frame.title = OldText{.text = Core::ReadMixed(title),
+    frame.title = OldText{.text = title,
                           .left = window.base.x + TitleTextX,
                           .top = window.base.y + TitleTextY,
                           .font = context.dcFont,
@@ -213,7 +212,7 @@ MessageBoxView FillTheMessageBox(OldWindowManager& manager, OldWindow& window, c
     MessageBoxView box;
     const std::int32_t x = base.x + BoxTextX + ClientLeft;
     const std::string& first = window.box.lines[0];
-    box.lines[0] = OldText{.text = Core::ReadMixed(first),
+    box.lines[0] = OldText{.text = first,
                            .left = x,
                            .top = base.y + BoxTextY + ClientTop,
                            .font = context.dcFont,
@@ -222,7 +221,7 @@ MessageBoxView FillTheMessageBox(OldWindowManager& manager, OldWindow& window, c
     if (!second.empty())
     {
         const double height = HeightOf(context, first);
-        box.lines[1] = OldText{.text = Core::ReadMixed(second),
+        box.lines[1] = OldText{.text = second,
                                .left = x,
                                .top = base.y + OldDraw::Truncate(height + BoxLineGap) + ClientTop,
                                .font = context.dcFont,

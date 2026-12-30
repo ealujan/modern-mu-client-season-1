@@ -12,7 +12,6 @@
 #include "Events/EventNoticeFill.h"
 #include "Events/EventNoticeView.h"
 #include "Events/EventsState.h"
-#include "Core/Windows1252BestFit.h"
 #include "Guild/GuildState.h"
 #include "Hud/BarView.h"
 #include "Hud/GameHud.h"
@@ -181,9 +180,9 @@ std::map<std::size_t, std::string> CrywolfTexts()
     constexpr std::size_t Last = 2010;
     std::map<std::size_t, std::string> texts;
     for (std::size_t index = First; index <= Last; ++index)
-        texts[index] = std::format("Se\xF1or {}", index);
+        texts[index] = std::format("Señor {}", index);
     texts[1948] = "Monstruos: %d";
-    texts[2006] = "\xC1ngel, quedan %d contratos";
+    texts[2006] = "Ángel, quedan %d contratos";
     return texts;
 }
 
@@ -419,8 +418,7 @@ struct FrameOfHud
 void NoteTheTexts(TextTap& tap, const Events::NoticeViews& views)
 {
     using Render::Text::FontKind;
-    const auto note = [&tap](FontKind font, const std::string& text)
-    { tap.Note('D', font, Core::EncodeWindows1252Xp(text).value_or(std::string())); };
+    const auto note = [&tap](FontKind font, const std::string& text) { tap.Note('D', font, RecordedBytes(text)); };
     if (views.countdown != nullptr)
         note(FontKind::Normal, views.countdown->text);
     if (views.points != nullptr)

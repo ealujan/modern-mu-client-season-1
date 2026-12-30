@@ -4,7 +4,6 @@
 #include "Core/Expected.h"
 #include "Core/Letters.h"
 #include "Core/PixelSize.h"
-#include "Core/MixedText.h"
 #include "Crt/CrtRandom.h"
 #include "Kernel/StepTime.h"
 #include "Tables/SlideTable.h"
@@ -383,11 +382,11 @@ Core::Expected<void, std::string> FillTheQueue(SlideBanner& banner, SlideQueue& 
     context.textColors = TheTextColors(banner, queue);
     // 0x46a816..0x46a82b: 0x5542f0(_ftol(x + scroll), y, text, 0, 6, 0).
     shown.textShown = true;
-    shown.text = Core::ReadMixed(queue.text);
+    shown.text = queue.text;
     shown.clipLeft = static_cast<std::int32_t>(static_cast<double>(queue.x) + static_cast<double>(queue.scroll));
     shown.top = queue.y;
     shown.textColor = Render::BitsOf(context.textColors.text);
-    shown.notice = Core::ReadMixed(queue.notice);
+    shown.notice = queue.notice;
     shown.run = RunOf(queue);
     Scroll(queue, context, time);
     ++banner.drawn;

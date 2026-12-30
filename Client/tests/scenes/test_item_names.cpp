@@ -2,13 +2,12 @@
 
 #include "Core/Expected.h"
 #include "Core/TextCodec.h"
-#include "Tables/ItemRecord.h"
-#include "Core/Windows1252.h"
 #include "Tables/ItemCode.h"
 #include "Tables/ItemTable.h"
 #include "Tables/TextTable.h"
 #include "Monsters/NpcNames.h"
 #include "support/ItemFiles.h"
+#include "support/RecordedBytes.h"
 #include "support/SceneDataFiles.h"
 
 #include <gtest/gtest.h>
@@ -118,7 +117,7 @@ TEST(ItemNamesTicketTest, TheTicketOfLevelTwoNamesThePrizeOfItsRecord)
         {}, {{.type = Client::Tables::Word(EventTicket), .offset = PrizeOffset, .value = 4}});
     const auto name = Client::Items::ItemNameOf(&items, nullptr, nullptr, EventTicket, 2);
     ASSERT_TRUE(name.HasValue()) << name.Error();
-    EXPECT_EQ(name.Value(), Client::Core::DecodeWindows1252("256M \xb7\xa5"));
+    EXPECT_EQ(name.Value(), Client::Tests::OfRecordedBytes("256M \xb7\xa5"));
 }
 
 // 0x6c9350..0x6c9737: the ten prizes with the lengths of c32bbd5f's .data (up to its '\0'), and 0 whole.

@@ -6,7 +6,6 @@
 #include "CastleSiege/CastleWindowDrawing.h"
 #include "CastleSiege/CastleWindowView.h"
 #include "Core/Expected.h"
-#include "Core/MixedText.h"
 #include "Kernel/WindowLayouts.h"
 #include "Kernel/WorldState.h"
 #include "Math/Ftol.h"
@@ -34,12 +33,12 @@ namespace Client::CastleSiege
 {
 namespace CastleDraw
 {
-Ui::BoxedText Boxed(Ui::GameHudContext& context, std::string_view bytes, std::int32_t width)
+Ui::BoxedText Boxed(Ui::GameHudContext& context, std::string_view text, std::int32_t width)
 {
     const auto box = Math::OriginalFtolLow(static_cast<double>(Render::RatioX(context.canvas.area)) *
                                            static_cast<double>(static_cast<float>(width)))
                          .value_or(0);
-    return Ui::WindowDrawing::CenteredText(context, bytes, box);
+    return Ui::WindowDrawing::CenteredText(context, text, box);
 }
 
 std::string_view KindOfTheDc(const Ui::GameHudContext& context)
@@ -54,9 +53,9 @@ std::string_view KindOfTheDc(const Ui::GameHudContext& context)
 }
 
 void AddLine(Ui::GameHudContext& context, std::vector<CastleTextView>& lines, std::string_view slot, LinePlace at,
-             std::string_view bytes)
+             std::string_view text)
 {
-    lines.push_back({.text = Boxed(context, bytes, at.width),
+    lines.push_back({.text = Boxed(context, text, at.width),
                      .kind = std::string(KindOfTheDc(context)),
                      .slot = std::string(slot),
                      .left = at.left,
@@ -136,7 +135,7 @@ Core::Expected<void, std::string> FillClose(Ui::GameHudContext& context, Ui::Rec
         auto text = CastleUi::Text(context.texts, 0x7706814);
         if (!text.HasValue())
             return Core::Unexpected(std::move(text).Error());
-        help = {.shown = true, .text = Core::ReadMixed(text.Value())};
+        help = {.shown = true, .text = std::string(text.Value())};
         Ui::WindowDrawing::LeaveTheCloseHelp(context);
     }
     Ui::WindowDrawing::SelectFont(context, Render::Text::FontKind::Normal);

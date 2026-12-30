@@ -297,7 +297,7 @@ inline void WideTexts(CharacterScene& scene)
 inline void AccentedTexts(CharacterScene& scene)
 {
     // Windows-1252, as Text.bmd keeps them: an e acute, an o acute and an enye.
-    scene.ownTexts = TextsWith(scene.data, {{21, "Caballero Oscuro \xe9\xf3\xf1"}});
+    scene.ownTexts = TextsWith(scene.data, {{21, "Caballero Oscuro éóñ"}});
     PutOwnName(scene.world.OwnCharacter(), "Ra\xfa\x6c\xf1");
 }
 

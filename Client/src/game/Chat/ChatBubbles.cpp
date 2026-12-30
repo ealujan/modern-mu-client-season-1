@@ -26,7 +26,6 @@
 #include "Kernel/PersonalShopState.h"
 #include "Tables/TextIndex.h"
 
-#include <array>
 #include <cstddef>
 #include <cstdint>
 #include <optional>
@@ -236,7 +235,7 @@ Core::Expected<void, std::string> FillTheGuild(ChatBubble& bubble, const Kernel:
 // lower one.
 void PutTheLine(ChatBubble& bubble, std::string_view text, std::int32_t steps)
 {
-    if (Core::LettersIn(text) >= ChatBubbleSplitBytes)
+    if (Core::LettersIn(text) >= ChatBubbleSplitLetters)
     {
         Ui::HalvedText halves = Ui::SplitInHalf(text);
         bubble.line1 = std::move(halves.tail);

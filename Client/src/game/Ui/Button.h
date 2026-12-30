@@ -38,8 +38,8 @@ enum class ButtonState : std::uint8_t
     CheckedDisabled
 };
 
-// A button as a window's view holds it (front end Task 3): the frame it shows, its state and its label in UTF-8 (the
-// game's Windows-1252, decoded). Where it stands and which art it has are the window's.
+// A button as a window's view holds it (front end Task 3): the frame it shows, its state and its label in UTF-8.
+// Where it stands and which art it has are the window's.
 struct ButtonView
 {
     int frame = 0;
