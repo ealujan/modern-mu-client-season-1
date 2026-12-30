@@ -3,7 +3,6 @@
 #include "Data/Tables/RecordTable.h"
 #include "Tables/ItemRecord.h"
 #include "Tables/ItemTable.h"
-#include "Tables/SkillRecord.h"
 #include "Tables/SkillTable.h"
 
 #include "support/FileBytes.h"
@@ -18,6 +17,7 @@
 #include <span>
 #include <string>
 #include <string_view>
+#include <utility>
 #include <vector>
 
 // The names that the installation's Item.bmd and Skill.bmd have in Chinese or Korean, or with a stray byte behind.
