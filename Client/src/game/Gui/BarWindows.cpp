@@ -159,8 +159,11 @@ template <typename Visit> void EachMedidoresField(BarView& shown, const BarView&
     visit("experienceShown", shown.experienceShown, view.experienceShown);
     visit("experienceFraction", shown.experienceFraction, view.experienceFraction);
     visit("experiencePhase", shown.experiencePhase, view.experiencePhase);
+    visit("experiencePercent", shown.experiencePercent, view.experiencePercent);
     visit("level", shown.level, view.level);
     EachHelpField({"experienceHelpShown", "experienceHelpText"}, shown.experienceHelp, view.experienceHelp, visit);
+    visit("experienceNow", shown.experienceNow, view.experienceNow);
+    visit("experienceNext", shown.experienceNext, view.experienceNext);
     visit("agHeight", shown.agHeight, view.agHeight);
     visit("ag", shown.ag, view.ag);
     visit("agMaximum", shown.agMaximum, view.agMaximum);
@@ -171,6 +174,7 @@ template <typename Visit> void EachMedidoresField(BarView& shown, const BarView&
 template <typename Visit> void EachNewsField(ExperienceNews& shown, const ExperienceNews& news, Visit& visit)
 {
     visit("levelUp", shown.levelUp, news.levelUp);
+    visit("levelBefore", shown.levelBefore, news.levelBefore);
     visit("experiencePartDone", shown.partDone, news.partDone);
 }
 

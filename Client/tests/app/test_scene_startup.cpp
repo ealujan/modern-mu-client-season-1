@@ -13,8 +13,11 @@
 
 #include <gtest/gtest.h>
 
+#include <algorithm>
+#include <cstddef>
 #include <filesystem>
 #include <optional>
+#include <span>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -43,6 +46,13 @@ SystemFontSearch RecordingSearch(std::vector<std::string>& faces)
     };
 }
 
+// With the zero after the name, so that a longer one is not it.
+template <std::size_t RecordSize, std::size_t Size>
+bool StartsWith(const std::optional<std::span<const std::byte, RecordSize>>& record, const char (&name)[Size])
+{
+    return record && std::ranges::equal(record->first(Size), std::as_bytes(std::span(name)));
+}
+
 TEST(SceneStartupTest, AFolderWithoutTheTablesStopsWithTheError)
 {
     const TemporaryFolder folder("scene-startup-vacia");
@@ -56,6 +66,24 @@ TEST(SceneStartupTest, AFolderWithoutTheTablesStopsWithTheError)
     ASSERT_EQ(sink.lines.size(), 1u);
     EXPECT_EQ(sink.levels[0], LogLevel::Error);
     EXPECT_TRUE(faces.empty());
+}
+
+// The tables' loader gives what the files say, which the recordings are about. The client shows Broken Horn (13, 36)
+// and Cancel Invisibility (71) where the installation has them in Chinese and in Korean.
+TEST(SceneStartupTest, TheNamesInAnotherLanguageAreMended)
+{
+    ClientConfig config;
+    config.dataPath = Client::Tests::RepoDataDir();
+    config.fontFile = "any.ttf";
+    RecordingSink sink;
+    Log log(sink, LogLevel::Debug);
+
+    const auto startup = ReadSceneStartup(config, SystemFontSearch{}, log);
+
+    ASSERT_TRUE(startup.has_value());
+    ASSERT_TRUE(startup->data.items && startup->data.skills);
+    EXPECT_TRUE(StartsWith(startup->data.items->table.Record(13 * 512 + 36), "Broken Horn"));
+    EXPECT_TRUE(StartsWith(startup->data.skills->Record(71), "Cancel Invisibility"));
 }
 
 // With [Video] FontFile, the font that does not open names the file the player gave.
