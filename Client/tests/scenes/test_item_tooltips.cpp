@@ -50,6 +50,7 @@
 #include <array>
 #include <cstddef>
 #include <cstdint>
+#include <initializer_list>
 #include <optional>
 #include <span>
 #include <string>
@@ -231,8 +232,9 @@ Client::Tables::SkillTable Skills()
 }
 
 // ItemSetType.bmd with set 3 in the armor's piece 1, and ItemSetOption.bmd with set 3: two pairs (the second with a
-// single option) and one full-set option; everything else unused (0xff).
-Client::Tables::ItemSetTables Sets()
+// single option) and one full-set option; everything else unused (0xff), except the bytes of `changed` (the offset in
+// the record and the value).
+Client::Tables::ItemSetTables Sets(std::initializer_list<std::pair<std::size_t, std::uint8_t>> changed = {})
 {
     std::vector<std::byte> types(Client::Tables::ItemSetTypeTableSize);
     types[std::size_t{SetArmor} * Client::Tables::ItemSetTypeRecordSize] = std::byte{ArmorSet};
@@ -252,6 +254,8 @@ Client::Tables::ItemSetTables Sets()
     set(0x2e, 5);
     set(0x3d, 7);
     set(0x42, 20);
+    for (const auto& [offset, value] : changed)
+        set(offset, value);
     return Client::Tests::ItemSetTablesFrom(std::move(types), std::move(options));
 }
 
@@ -418,6 +422,22 @@ TEST_F(ItemTooltipsTest, AnExcellentWeaponListsItsLinesForAKnightOfItsClass)
                                         "Si: Clase D", "Opcion +4", "Opcion fija"}));
 }
 
+// 0x5b2320 with an option outside its table: it has no line, so the box goes on with the next one. The original left an
+// empty line, which cuts the box (Q-C694, fixed).
+TEST_F(ItemTooltipsTest, AnUnknownOptionHasNoLine)
+{
+    ItemState weapon = ExcellentWeapon();
+    weapon.optionBytes[0] = 0x01;
+
+    ASSERT_TRUE(Draw(weapon).HasValue());
+
+    const std::vector<std::string> drawn = DrawnTexts();
+    ASSERT_GE(drawn.size(), 2u);
+    EXPECT_EQ(drawn[drawn.size() - 2], "Si: Clase D");
+    EXPECT_EQ(drawn.back(), "Opcion fija");
+    EXPECT_EQ(Lines().next, 15);
+}
+
 // The real 88 has no conversion and is given the option's value all the same: a translation's "50% de" does not take
 // it.
 TEST_F(ItemTooltipsTest, ATranslatedOptionWithoutConversionsDoesNotPrintItsValue)
@@ -525,6 +545,35 @@ TEST_F(ItemTooltipsTest, ASetArmorListsTheStatAndTheOptionsOfItsSet)
                 4);
     EXPECT_EQ(state.byte9306, ArmorSet);
     EXPECT_EQ(random.State(), expected.State());
+}
+
+// 0x40f0c0..0x40f255: an option that 0x40d530 does not know has no line (Q-C593, fixed), but the hero's list goes past
+// it; and the second option of the sixth pair comes out once (Q-C592, fixed).
+TEST_F(ItemTooltipsTest, ASetsOptionsSkipTheUnknownOnesAndRepeatNone)
+{
+    constexpr std::size_t FirstOption = 0x20, SixthPairSecond = 0x2b, SixthPairSecondValue = 0x37;
+    sets = Sets({{FirstOption, 0x24}, {SixthPairSecond, 0}, {SixthPairSecondValue, 40}});
+    Client::Player::ItemSetState& state = world.ItemSets();
+    state.names[0] = {'C', 'o', 'n', 'j', 'u', 'n', 't', 'o', ' ', 'G', 'r', 'i', 's'};
+    state.list.count9348 = 2;
+    state.list.entries[0] = {0x24, 0, 0};
+    state.list.entries[1] = {1, 0, 0};
+    ItemState item;
+    item.id = SetArmor;
+    item.durability = 40;
+    item.flags1c = 1;
+
+    const auto drawn = Draw(item);
+
+    ASSERT_TRUE(drawn.HasValue()) << drawn.Error();
+    const std::vector<std::string> shown = DrawnTexts();
+    const auto title = std::ranges::find(shown, "Grupo fin");
+    ASSERT_NE(title, shown.end());
+    EXPECT_EQ(std::vector<std::string>(title + 1, shown.end()),
+              (std::vector<std::string>{"Stat B +15", "Stat C 5", "Stat A +40", "Stat D +20"}));
+    const auto line = std::ranges::find(Lines().text, "Stat B +15");
+    ASSERT_NE(line, Lines().text.end());
+    EXPECT_EQ(Lines().colors[static_cast<std::size_t>(line - Lines().text.begin())], Client::Tooltips::TooltipOption);
 }
 
 TEST_F(ItemTooltipsTest, AWingOfASecondClassShowsItsBonusesAndItsLevel)

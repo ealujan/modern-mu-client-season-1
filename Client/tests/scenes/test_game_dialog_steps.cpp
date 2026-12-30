@@ -981,7 +981,8 @@ protected:
 
 // 0x62a878..0x62b38d: the EDIT's GetText to 0x7798bf8 (its 7 digits and the '\0'; the chat's stays behind) and
 // SetText(0); the C1 17 53 with the name of slot 2 and the ten bytes of 0x7798bf8, in clear and without rand(); the
-// ten bytes and the length at 0, and the close (0x62c4ac) with the 0x19. The EDIT stays visible and focused (Q-C1295).
+// ten bytes and the length at 0, and the close (0x62c4ac) with the 0x19. The EDIT is hidden and the game gets the
+// keyboard back (Q-C1295, fixed).
 TEST_P(LeaveNumberTest, YesSendsTheLeaveWithTheTypedNumber)
 {
     ASSERT_TRUE(m_tested->Click(YesX, ButtonY).HasValue());
@@ -1004,8 +1005,8 @@ TEST_P(LeaveNumberTest, YesSendsTheLeaveWithTheTypedNumber)
     EXPECT_EQ(Input().messageBuffer[10], 'a');
     EXPECT_EQ(Input().messageLength, 0);
     EXPECT_EQ(Input().numberField.text.Value(), "");
-    EXPECT_EQ(Input().numberField.base.state, 0);
-    EXPECT_EQ(Input().focus, Client::Ui::ChatFocus::NumberField);
+    EXPECT_EQ(Input().numberField.base.state, Client::Ui::HiddenWindow);
+    EXPECT_EQ(Input().focus, Client::Ui::ChatFocus::Game);
 }
 
 // The master who disbands (0x64de93 leaves 0x6d5e2c at 0): the name of slot 0. Outside the 40 of the narrow yes,
@@ -1026,9 +1027,9 @@ TEST_P(LeaveNumberTest, TheDisbandSendsTheFirstSlot)
     EXPECT_EQ(m_tested->world.Dialogs().current, 0);
 }
 
-// 0x62c567: the no (the button or Esc) sends nothing; it empties the ten bytes and the length, but not the EDIT, and
-// closes (0x62da7a) with the 0x19.
-TEST_P(LeaveNumberTest, NoClearsTheBufferButNotTheEdit)
+// 0x62c567: the no (the button or Esc) sends nothing; it empties the ten bytes, the length and the EDIT, which is
+// hidden and gives the keyboard back to the game (Q-C1295, fixed), and closes (0x62da7a) with the 0x19.
+TEST_P(LeaveNumberTest, NoClearsWhatWasTypedAndHidesTheEdit)
 {
     ASSERT_TRUE(m_tested->Click(NoX, ButtonY).HasValue());
     EXPECT_TRUE(m_tested->requests.requests.empty());
@@ -1038,10 +1039,14 @@ TEST_P(LeaveNumberTest, NoClearsTheBufferButNotTheEdit)
         EXPECT_EQ(Input().messageBuffer[index], '\0') << index;
     EXPECT_EQ(Input().messageBuffer[10], 'a');
     EXPECT_EQ(Input().messageLength, 0);
-    EXPECT_EQ(Input().numberField.text.Value(), "1234567");
+    EXPECT_EQ(Input().numberField.text.Value(), "");
+    EXPECT_EQ(Input().numberField.base.state, Client::Ui::HiddenWindow);
+    EXPECT_EQ(Input().focus, Client::Ui::ChatFocus::Game);
     EXPECT_EQ(m_tested->random.State(), CrtRandom().State());
 
     m_tested->world.Dialogs().current = LeaveDialog;
+    Client::Ui::ShowTheNumberField(Input(), 0);
+    Client::Ui::FocusTheNumberField(Input());
     Client::Ui::CopyIntoTheBuffer(Input().messageBuffer, "otra");
     m_tested->input.Apply(
         Client::Input::InputEvent{.kind = Client::Input::InputEvent::Kind::KeyDown, .key = Client::Input::Key::Escape});
@@ -1049,6 +1054,8 @@ TEST_P(LeaveNumberTest, NoClearsTheBufferButNotTheEdit)
     EXPECT_TRUE(m_tested->requests.requests.empty());
     EXPECT_EQ(m_tested->world.Dialogs().current, 0);
     EXPECT_EQ(Client::Ui::CStringOf(Input().messageBuffer), "");
+    EXPECT_EQ(Input().numberField.base.state, Client::Ui::HiddenWindow);
+    EXPECT_EQ(Input().focus, Client::Ui::ChatFocus::Game);
 }
 
 // 0x62a91c: 0x6d5e2c at −1 (the .data one) reads the ten bytes before 0x787a5e8, which nothing writes (Q-C1296): the
@@ -1322,7 +1329,8 @@ TEST(GameDialogStepsTest, TheWarehouseConfirmationSendsItsPasswordRequestAndBoth
     }
 }
 
-TEST(GameDialogStepsTest, TheA7ClosesOnlyInsideItsInclusiveButtonWithoutConsumingTheClick)
+// 0x62601e: the click that closes the war's outcome is spent on it, so the hero does not walk (Q-C454, fixed).
+TEST(GameDialogStepsTest, TheA7ClosesOnlyInsideItsInclusiveButtonAndConsumesTheClick)
 {
     auto tested = std::make_unique<SteppingDialogs>(Lorencia);
     tested->world.Dialogs().current = 0xa7;
@@ -1348,7 +1356,8 @@ TEST(GameDialogStepsTest, TheA7ClosesOnlyInsideItsInclusiveButtonWithoutConsumin
     EXPECT_EQ(tested->world.GuildBattle().guildWarOutcome.secondScore, 0);
     EXPECT_EQ(tested->world.GuildBattle().timeValue, 0);
     EXPECT_EQ(tested->world.Dialogs().pending, 0);
-    EXPECT_TRUE(tested->world.Mouse().pendingClick);
+    EXPECT_FALSE(tested->world.Mouse().pendingClick);
+    EXPECT_FALSE(tested->world.Mouse().leftHeld);
     EXPECT_EQ(tested->random.State(), before.State());
     EXPECT_EQ(tested->world.LastSoundId(), Client::Audio::SoundId{55});
     EXPECT_TRUE(tested->requests.requests.empty());

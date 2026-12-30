@@ -1300,7 +1300,7 @@ StageResult LoginScene::StepTheParticles(StepFrame& /*step*/)
                 world.Particles(), m_context.cloth->random, std::cref(worldClock), &world.CurrentMap(), trigonometry,
                 TerrainHeight(), Effects::ParticleOwnersAmong(m_objects),
                 Effects::ParticleActorActionsAmong(world.Actors()), Effects::ParticleTextureHeightsOf(m_models),
-                &DynamicLight().Lighting(), Effects::ParticleActorHandsAmong(world.Actors(), world.HeroIndex()),
+                &DynamicLight().Lighting(), Effects::ParticleActorHandsAmong(world.Actors()),
                 Effects::ParticleOwnerBonesOf(world), [&world](Audio::SoundId id) { world.RequestSound(id); },
                 Effects::ParticleOwnerStatesOf(world), &m_sprites);
         });

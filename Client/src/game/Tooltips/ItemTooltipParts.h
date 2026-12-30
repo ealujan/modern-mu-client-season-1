@@ -104,8 +104,9 @@ WriteThePersonalShopPrice(Ui::GameHudContext& context, TooltipWriter& lines, con
 // 0x5b2320(type, line, option, value, mana): the text of option `tag` on the next line of `lines`, without its color
 // or its bold. The ones that read the mana open the entry of the option's skill (0x551c70, which overwrites the
 // argument's mana: 60 rand() if its count returns to 0). An option not in the table of 0x5b2a00 leaves the line as it
-// was. Called by the item's options (0x5b7c62), the blue box (0x5b7e49) and the pets' tooltip (0x423b1d).
-[[nodiscard]] Core::Expected<void, std::string> WriteAnOption(Ui::GameHudContext& context, TooltipWriter& lines,
+// was and gives false: the caller has no line for it (the original counted it, and the empty line cut the box: Q-C694,
+// fixed). Called by the item's options (0x5b7c62), the blue box (0x5b7e49) and the pets' tooltip (0x423b1d).
+[[nodiscard]] Core::Expected<bool, std::string> WriteAnOption(Ui::GameHudContext& context, TooltipWriter& lines,
                                                               Tables::ItemCode type, std::uint8_t tag,
                                                               std::uint8_t value);
 

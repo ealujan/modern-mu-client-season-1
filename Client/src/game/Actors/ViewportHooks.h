@@ -47,9 +47,7 @@ public:
                                                                                   bool open) const = 0;
 
     // The 0x25 (0x4c8380).
-    // 0x4c8438: emptying the left hand releases the published hero's raven.
-    virtual void ReleaseThePublishedHerosRaven() const = 0;
-    // 0x420d60: filling it arms it again.
+    // 0x420d60: filling the left hand arms its raven again.
     [[nodiscard]] virtual Core::Expected<void, std::string> RecreateTheRaven(Kernel::ActorState& actor) const = 0;
     // Then the pet's helper (IHelperHooks).
 };

@@ -570,20 +570,26 @@ inline std::vector<TooltipState> SetStates()
                 TheSetWindowUp(scene);
             },
             DrawTheTooltipsStage),
-        // An option of 0xa5 or more without the class mark: red. Neither ItemSetOption.bmd's options nor its marks of
-        // the golden data make one, so the list's entry and its line are written by hand.
+        // An option that Text.bmd has no format for has no line (Q-C593): the box is the two sets' without it.
+        // ItemSetOption.bmd's options of the golden data make none, so the list's entry is written by hand, before the
+        // first set's own.
         SetState(
-            "conjunto-falta",
+            "conjunto-dos-con-desconocida",
             [](TooltipScene& scene)
             {
                 Wear(scene, LeatherPieces);
-                Player::ItemSetState& sets = scene.world.ItemSets();
-                sets.list.entries[0] = {0xa6, 0, 0};
-                for (std::size_t line = 4; line < 8; ++line)
-                    scene.world.Hud().tooltip.text[line] = "sin la marca";
+                Wear(scene, BronzePieces);
+                Player::ItemSetOptionList& list = scene.world.ItemSets().list;
+                for (std::size_t entry = 2; entry > 0; --entry)
+                {
+                    list.entries[entry] = list.entries[entry - 1];
+                    list.values[entry] = list.values[entry - 1];
+                }
+                list.entries[0] = {0xa6, 0, 0};
+                ++list.count9348;
                 TheSetWindowUp(scene);
             },
-            DrawTheTooltipsStage),
+            DrawTheTooltipsStage, "conjunto-dos"),
         // One piece has no options: nothing.
         SetState(
             "conjunto-sin-opciones",
