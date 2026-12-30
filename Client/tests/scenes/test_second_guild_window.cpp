@@ -332,6 +332,21 @@ TEST_P(SecondGuildWindowTest, TheQuestionPagePlacesTheButtons)
     EXPECT_EQ(Draws(m_random), 0);
 }
 
+// The language changed with the window already drawn once: its buttons read their texts again.
+TEST_P(SecondGuildWindowTest, TheButtonsFollowTheLanguage)
+{
+    ASSERT_TRUE(Draw().HasValue());
+    const auto before = Guild().secondWindow.buttons;
+    const auto longer = Client::Tests::LongerCatalogOf(m_texts, 3);
+    m_texts.Translate(&longer);
+    ASSERT_TRUE(Draw().HasValue());
+    for (std::size_t button = 0; button < before.size(); ++button)
+    {
+        ASSERT_TRUE(before[button].label.has_value());
+        EXPECT_EQ(Guild().secondWindow.buttons[button].label, *before[button].label + " ww");
+    }
+}
+
 // With a guild (+0x368 other than 0xff), its name and the score centered in the 140 box (0x5542f0 with 2), Create off
 // and the mark shown; with the mouse over the close button, its help.
 TEST_P(SecondGuildWindowTest, WithAGuildTheQuestionPageTurnsCreateOffAndTheMarkOn)

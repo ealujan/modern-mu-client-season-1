@@ -395,5 +395,19 @@ TEST_P(GuildDrawingTest, ThePanelTimerShowsItsNativeProgressAndUpdatesElapsedSec
     EXPECT_EQ(m_random.State(), CrtRandom(Seed).State());
 }
 
+// The language changed with the dialog already drawn once: its buttons read their texts again.
+TEST_P(GuildDrawingTest, ThePanelDialogsButtonsFollowTheLanguage)
+{
+    Open({"Che"}, Client::Ui::PanelDialogConfirm, 0);
+    ASSERT_TRUE(Dialog().HasValue());
+    const auto longer = Client::Tests::LongerCatalogOf(m_texts, 3);
+    m_texts.Translate(&longer);
+    ASSERT_TRUE(Dialog().HasValue());
+    ASSERT_TRUE(m_panel.has_value());
+    ASSERT_EQ(m_panel->buttons.size(), 2u);
+    EXPECT_EQ(m_panel->buttons[0].label, "Va ww");
+    EXPECT_EQ(m_panel->buttons[1].label, "Ni ahi ww");
+}
+
 INSTANTIATE_TEST_SUITE_P(Maps, GuildDrawingTest, ::testing::Values(0, 2, 6));
 } // namespace

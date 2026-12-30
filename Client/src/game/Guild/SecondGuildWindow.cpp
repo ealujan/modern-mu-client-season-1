@@ -736,9 +736,8 @@ Core::Expected<void, std::string> DrawTheSecondGuildWindow(Ui::GameHudContext& c
     SecondGuildWindowState& window = guild.secondWindow;
     for (std::size_t button = 0; button < window.buttons.size(); ++button)
     {
-        // 0x654900 copies them when it is built (0x45b170), after Text.bmd; MuRet, the first time it draws.
-        if (window.buttons[button].label)
-            continue;
+        // 0x654900 copies them when it is built (0x45b170), after Text.bmd; MuRet, on each draw, because the language
+        // may have changed.
         auto label = TextOf(context.texts, ButtonTexts[button], "0x6549a7");
         if (!label.HasValue())
             return Core::Unexpected(std::move(label).Error());

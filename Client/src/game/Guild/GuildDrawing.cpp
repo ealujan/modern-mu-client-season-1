@@ -303,13 +303,11 @@ Core::Expected<void, std::string> DrawTheGuildPositions(Ui::GameHudContext& cont
     for (std::size_t index = 0; index < positions.buttons.size(); ++index)
     {
         Ui::OldButton& button = positions.buttons[index];
-        if (!button.label)
-        {
-            auto label = PositionsTextOf(context, PositionsButtonTexts[index], "0x64f5f7");
-            if (!label.HasValue())
-                return Core::Unexpected(std::move(label).Error());
-            button.label = std::string(label.Value());
-        }
+        // Read on each draw, because the language may have changed.
+        auto label = PositionsTextOf(context, PositionsButtonTexts[index], "0x64f5f7");
+        if (!label.HasValue())
+            return Core::Unexpected(std::move(label).Error());
+        button.label = std::string(label.Value());
         const Kernel::LayoutBox& place =
             index == GuildPositionsOkButton ? positions.layout.ok : positions.layout.cancel;
         button.base.x = view.x + place.left;
@@ -330,9 +328,8 @@ Core::Expected<void, std::string> LabelTheButtons(const Ui::GameHudContext& cont
 {
     for (std::size_t button = 0; button < dialog.buttons.size(); ++button)
     {
-        // 0x65feb0 copies them when it is built, after Text.bmd (0x4b9b9f); MuRet, the first time it draws.
-        if (dialog.buttons[button].label)
-            continue;
+        // 0x65feb0 copies them when it is built, after Text.bmd (0x4b9b9f); MuRet, on each draw, because the language
+        // may have changed.
         const std::optional<std::string_view> label = Ui::TextAt(context.texts, ButtonTexts[button]);
         if (!label)
             return Core::Unexpected(

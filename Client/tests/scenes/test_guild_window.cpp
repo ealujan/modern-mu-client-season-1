@@ -1068,6 +1068,50 @@ TEST_P(GuildWindowTest, OnlyAMasterWithAnAllianceHasTheUnionButtons)
     EXPECT_TRUE(m_sent.empty());
 }
 
+// The language changed with the tabs already drawn once: the master's buttons and the kick read their texts again.
+TEST_P(GuildWindowTest, TheTabsButtonsFollowTheLanguage)
+{
+    JoinTheGuild("Talas");
+    Hero().guildStatus = MasterStatus;
+    Hero().word1f2 = InTheGuild;
+    Guild().window.tab = 1;
+    ASSERT_TRUE(Draw().HasValue());
+    Guild().window.tab = 2;
+    ASSERT_TRUE(Draw().HasValue());
+    const auto members = Guild().window.memberButtons;
+    const auto kick = Guild().window.tabButtons[Client::Guild::GuildUnionKickButton].label;
+    ASSERT_TRUE(kick.has_value());
+
+    const auto longer = Client::Tests::LongerCatalogOf(m_texts, 3);
+    m_texts.Translate(&longer);
+    ASSERT_TRUE(Draw().HasValue());
+    Guild().window.tab = 1;
+    ASSERT_TRUE(Draw().HasValue());
+
+    EXPECT_EQ(Guild().window.tabButtons[Client::Guild::GuildUnionKickButton].label, *kick + " ww");
+    for (std::size_t button = 0; button < members.size(); ++button)
+    {
+        ASSERT_TRUE(members[button].label.has_value());
+        EXPECT_EQ(Guild().window.memberButtons[button].label, *members[button].label + " ww");
+    }
+}
+
+// The same for the positions window's Ok and Cancel.
+TEST_P(GuildWindowTest, ThePositionsButtonsFollowTheLanguage)
+{
+    OpenThePositionsFor("Sauce", BattleMasterStatus);
+    ASSERT_TRUE(DrawTheDialog().HasValue());
+    const auto before = Guild().positions.buttons;
+    const auto longer = Client::Tests::LongerCatalogOf(m_texts, 3);
+    m_texts.Translate(&longer);
+    ASSERT_TRUE(DrawTheDialog().HasValue());
+    for (std::size_t button = 0; button < before.size(); ++button)
+    {
+        ASSERT_TRUE(before[button].label.has_value());
+        EXPECT_EQ(Guild().positions.buttons[button].label, *before[button].label + " ww");
+    }
+}
+
 // 0x651680: the notice cut into rows of 0x6e (0x459c70), each at the front (0x46bca0), which scrolls it to the end
 // (the count minus the rows), and at the end scrolled as much the other way (+0x34 with the count minus the rows):
 // scroll 0, with the last one in on the bottom row. 0x651790 empties it.
