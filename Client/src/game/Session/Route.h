@@ -8,6 +8,7 @@
 #include "Kernel/PlayerKey.h"
 #include "Models/Cloth.h"
 #include "Network/Packet.h"
+#include "Network/ProtocolError.h"
 #include "Protocol/Outgoing.h"
 #include "Tables/ItemTable.h"
 #include "Actors/In/ActionReply.h"
