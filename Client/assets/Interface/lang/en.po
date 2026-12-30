@@ -3235,12 +3235,12 @@ msgstr "Magic attack speed +%d"
 #: Text.bmd:634
 msgctxt "text:634"
 msgid "Aumenta la Tasa de compra de Vida después de matar al monstruo en + life /8 "
-msgstr "Life gained for each monster killed + life /8 "
+msgstr "Life gained for each monster killed: +life/8 "
 
 #: Text.bmd:635
 msgctxt "text:635"
 msgid "Aumenta la Tasa de compra de Mana después de matar al monstruo en + Mana /8 "
-msgstr "Mana gained for each monster killed + mana /8 "
+msgstr "Mana gained for each monster killed: +mana/8 "
 
 #: Text.bmd:636
 msgctxt "text:636"
@@ -6619,7 +6619,7 @@ msgstr "They are not an enemy. "
 #: Text.bmd:1330
 msgctxt "text:1330"
 msgid "Miembro del gremio "
-msgstr "Guild members "
+msgstr "Guild member "
 
 #: Text.bmd:1331
 msgctxt "text:1331"
