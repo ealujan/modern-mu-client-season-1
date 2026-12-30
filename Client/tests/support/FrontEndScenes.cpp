@@ -223,11 +223,6 @@ public:
 
     void SetBackground(const glm::vec3& /*color*/) override {}
 
-    [[nodiscard]] const Render::Text::ITextMeasure& CanvasMeasure() const
-    {
-        return m_text;
-    }
-
     Render::Frame::SceneCanvas& BeginFrame(Core::Duration frameClock) override
     {
         m_sprites.Begin(m_screen);
@@ -935,11 +930,6 @@ RecordedCase FrontEndScene::GuiTexts(std::string_view name)
 std::vector<RecordedCase> FrontEndScene::Pieces(std::string_view name)
 {
     return m_owned->target.Pieces(name);
-}
-
-const Render::Text::ITextMeasure& FrontEndScene::CanvasMeasure() const
-{
-    return m_owned->target.CanvasMeasure();
 }
 
 std::vector<std::string> FrontEndScene::Play(const FrontEndPress& press)

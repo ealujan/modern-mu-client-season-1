@@ -186,9 +186,9 @@ inline const Tables::TextTable& AccentedHelpTexts()
     {
         std::map<std::size_t, std::string> texts;
         for (std::size_t index = 120; index <= 139; ++index)
-            texts.emplace(index, std::format("Ayuda {} de Da\xf1o m\xe1gico \x80 \x81 \xbf?", index));
+            texts.emplace(index, std::format("Ayuda {} de Daño mágico € \xc2\x81 ¿?", index));
         for (std::size_t index = 997; index <= 999; ++index)
-            texts.emplace(index, std::format("Retrato {}: \xe9l gir\xf3 \x81", index));
+            texts.emplace(index, std::format("Retrato {}: él giró \xc2\x81", index));
         return MakeTextTable(texts);
     }();
     return Texts;

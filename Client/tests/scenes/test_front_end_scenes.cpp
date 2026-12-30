@@ -936,17 +936,3 @@ TEST(FrontEndScenesTest, TheNoticeBeforeTheListDraws)
     EXPECT_TRUE(scene.DocumentOpen("aviso"));
     EXPECT_TRUE(scene.Selection().WindowsNow().notice.IsOpen());
 }
-
-namespace
-{
-// The game's text still comes in Windows-1252 bytes, and the client's frame targets read each of them as a letter:
-// these two are "é€", and a UTF-8 reader takes them for one broken letter.
-TEST(FrontEndScenesTest, TheCanvasMeasuresTheGamesBytesAsTheClientDoes)
-{
-    const Client::Tests::FrontEndScene scene(Client::Tests::FrontEndScreen::Login, {.width = 640, .height = 480});
-    const auto& measure = scene.CanvasMeasure();
-
-    EXPECT_EQ(measure.Measure(Client::Render::Text::FontKind::Normal, "\xE9\x80").width,
-              measure.Measure(Client::Render::Text::FontKind::Normal, "ab").width);
-}
-} // namespace

@@ -360,7 +360,7 @@ TEST_P(ShopSignsTest, ASignGoesAboveItsOwnerWithItsRows)
 // The header is Text.bmd's, and the name and the title the server's: the three are read as letters.
 TEST_P(ShopSignsTest, ASignShowsItsLettersInUtf8)
 {
-    m_texts = Client::Tests::MakeTextTable({{1104, "[a\xf1o]"}});
+    m_texts = Client::Tests::MakeTextTable({{1104, "[año]"}});
     m_world->Encodings().server = Client::Core::TextEncoding::Windows1251;
     Sign(Seller, "\xc8\xe2\xe0\xed", "\xeb\xf3\xea");
 

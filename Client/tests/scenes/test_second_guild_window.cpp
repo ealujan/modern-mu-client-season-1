@@ -529,7 +529,7 @@ TEST_P(SecondGuildWindowTest, TheNameChecksOpenTheirNotices)
 // 0x622c70 with texts 457 and 458: the name is in the server's bytes, as their records.
 TEST_P(SecondGuildWindowTest, TheNameIsFilteredByTheRecordsOfTheTexts)
 {
-    m_texts = WindowTexts({{457, "Op\xe9"}, {458, "S\xed"}});
+    m_texts = WindowTexts({{457, "Opé"}, {458, "Sí"}});
     OpenIt();
     Guild().createKind = 1;
     Guild().createStep = 1;

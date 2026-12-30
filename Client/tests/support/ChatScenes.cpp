@@ -442,10 +442,7 @@ void OutAccents(World& world)
 {
     OutsideTheWindow(world);
     Put(world, ChatNandu, ChatQuestion, 3);
-    Put(world, ChatMana,
-        "hola \xF1"
-        "and\xFA",
-        0);
+    Put(world, ChatMana, "hola ñandú", 0);
     Put(world, "Zorzal", "una linea comun", 3);
 }
 void InAccents(World& world)
@@ -623,10 +620,7 @@ void MessagesAccents(World& world)
     Ui::MessageAreaState& area = world.States().chat.area;
     const auto first = static_cast<std::size_t>(area.firstShown);
     area.rows[first] = Ui::MessageAreaRow{.name = std::string(ChatNandu), .text = std::string(ChatQuestion), .type = 3};
-    area.rows[first + 1] = Ui::MessageAreaRow{.name = std::string(ChatMana),
-                                              .text = "hola \xF1"
-                                                      "and\xFA",
-                                              .type = 0};
+    area.rows[first + 1] = Ui::MessageAreaRow{.name = std::string(ChatMana), .text = "hola ñandú", .type = 0};
     area.count = 120;
 }
 
@@ -672,7 +666,7 @@ void NoticesAccents(World& world)
     world.GameUi().chatModes.placement = 0;
     Ui::MessageAreaState& area = world.States().chat.area;
     area.notices[0] = Ui::NoticeRow{.text = std::string(ChatQuestion), .highlighted = 1};
-    area.notices[1] = Ui::NoticeRow{.text = std::string(ChatNandu) + " " + std::string(ChatMana), .highlighted = 0};
+    area.notices[1] = Ui::NoticeRow{.text = "Ñandú Maná", .highlighted = 0};
     area.noticeCount = 2;
 }
 

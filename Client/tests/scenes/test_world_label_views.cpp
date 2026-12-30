@@ -364,14 +364,14 @@ TEST_F(WorldLabelViewsTest, ANameAfterASetItemIsOfTheWhiteKind)
     EXPECT_EQ(heart.Value().kind, FloorNameKind::White);
 }
 
-// The entry's 64 bytes without a '\0', the last one an accented letter.
-TEST_F(WorldLabelViewsTest, ANameOfAFullEntryIsUtf8)
+// The entry's 64 letters without a '\0', the last one accented.
+TEST_F(WorldLabelViewsTest, ANameOfAFullEntryKeepsItsAccent)
 {
     HudScene scene(m_data, LabelScreens[0]);
     Client::Tests::StartTheHudScene(scene);
     scene.sprites.Begin(scene.screen);
-    const std::string bytes = std::string(63, 'a') + "\xF1";
-    Kernel::QueueWorldText(scene.world.WorldTexts(), bytes, glm::vec3{0.0f, 0.0f, -370.0f});
+    const std::string name = std::string(63, 'a') + "ñ";
+    Kernel::QueueWorldText(scene.world.WorldTexts(), name, glm::vec3{0.0f, 0.0f, -370.0f});
     Hud::WorldTextContext texts{.queue = scene.world.WorldTexts(),
                                 .projection = &scene.projection,
                                 .screen = scene.sprites.Screen(),
@@ -383,7 +383,7 @@ TEST_F(WorldLabelViewsTest, ANameOfAFullEntryIsUtf8)
     ASSERT_TRUE(Hud::ShowTheWorldTexts(texts, &ports).HasValue());
 
     ASSERT_EQ(shown.texts.size(), 1u);
-    EXPECT_EQ(shown.texts[0].text, std::string(63, 'a') + "\xC3\xB1");
+    EXPECT_EQ(shown.texts[0].text, name);
 }
 
 // A piece that stops shows nothing of itself; what it had already written stays written.

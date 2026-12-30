@@ -518,7 +518,7 @@ TEST_F(MonsterViewportTest, TheSummonsNameTakesTheRecordAndNotItsTranslation)
 {
     Load(0);
     const Cell cell = FreeRow();
-    Client::Tables::TextTable texts = Client::Tests::MakeTextTable({{485, " de \xF1 "}});
+    Client::Tables::TextTable texts = Client::Tests::MakeTextTable({{485, " de ñ "}});
     game->texts = &texts;
     std::array<SummonRecordBytes, 1> records{{{.key = 0x0c00,
                                                .type = 3,

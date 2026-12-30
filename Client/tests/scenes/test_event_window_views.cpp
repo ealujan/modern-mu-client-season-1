@@ -455,11 +455,11 @@ TEST_F(EventWindowViewTest, TheFieldIsSetUpEveryFrame)
 
 TEST_F(EventWindowViewTest, TextsComeInUtf8)
 {
-    std::map<std::size_t, std::string> bytes;
+    std::map<std::size_t, std::string> texts;
     for (std::size_t index = 0; index < 1100; ++index)
-        bytes[index] = "\xf1";
-    bytes[645] = "\xf1 %d %d %d";
-    const Client::Tables::TextTable table = Client::Tests::MakeTextTable(bytes);
+        texts[index] = "ñ";
+    texts[645] = "ñ %d %d %d";
+    const Client::Tables::TextTable table = Client::Tests::MakeTextTable(texts);
     Clear();
     TheHero(DarkKnight, 100);
     Packet(Packets::NpcTalk(TalkDevilSquare));

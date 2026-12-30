@@ -477,26 +477,26 @@ TEST_F(TrainerViewTest, TheFillsMouseTestsReadTheLayoutsBoxes)
 void AccentEveryText(ShopScene& scene)
 {
     namespace Texts = Client::Tables::Texts;
-    scene.ownTexts = Client::Tests::TextsWith(scene.data, {{1227, "t\xEDtulo"},
-                                                           {1202, "men\xFA"},
-                                                           {1203, "se\xF1or %s"},
-                                                           {1204, "vol\xF3"},
-                                                           {1205, "c\xE1ja"},
-                                                           {1228, "recuper\xF3"},
-                                                           {1229, "n\xF3 est\xE1"},
-                                                           {1230, "ent\xE9ro"},
-                                                           {1231, "falt\xE1n %s"},
-                                                           {1232, "cuest\xE1 %s"},
-                                                           {1212, "mezcl\xE1r"},
-                                                           {1213, "s\xEDn %s"},
-                                                           {Texts::DarkHorseText, "cab\xE1llo"},
-                                                           {Texts::DarkRavenText, "cu\xE9rvo"},
-                                                           {Texts::CloseText, "cerr\xE1r"},
-                                                           {Texts::SuccessRateText, "r\xE1te %s %d"},
-                                                           {Texts::ZenNeededText, "z\xE9n %s %s"},
-                                                           {Texts::ChaosJewelRequiredText, "j\xF3ya %s"},
-                                                           {Texts::ToCombineTheItemsText, "s\xE9gunda"},
-                                                           {Texts::TaxRateText, "tas\xE1 %d"}});
+    scene.ownTexts = Client::Tests::TextsWith(scene.data, {{1227, "título"},
+                                                           {1202, "menú"},
+                                                           {1203, "señor %s"},
+                                                           {1204, "voló"},
+                                                           {1205, "cája"},
+                                                           {1228, "recuperó"},
+                                                           {1229, "nó está"},
+                                                           {1230, "entéro"},
+                                                           {1231, "faltán %s"},
+                                                           {1232, "cuestá %s"},
+                                                           {1212, "mezclár"},
+                                                           {1213, "sín %s"},
+                                                           {Texts::DarkHorseText, "cabállo"},
+                                                           {Texts::DarkRavenText, "cuérvo"},
+                                                           {Texts::CloseText, "cerrár"},
+                                                           {Texts::SuccessRateText, "ráte %s %d"},
+                                                           {Texts::ZenNeededText, "zén %s %s"},
+                                                           {Texts::ChaosJewelRequiredText, "jóya %s"},
+                                                           {Texts::ToCombineTheItemsText, "ségunda"},
+                                                           {Texts::TaxRateText, "tasá %d"}});
 }
 
 TEST_F(TrainerViewTest, TheFillConvertsEveryTextOfTheSmallWindowsToUtf8)

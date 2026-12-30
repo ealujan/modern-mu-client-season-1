@@ -226,7 +226,7 @@ TEST_F(KeypadViewTest, ThePortsLayoutIsKept)
 TEST_F(KeypadViewTest, TheFillConvertsItsTextsToUtf8)
 {
     ShopScene scene(m_data, Screen);
-    Opened(scene).ownTexts = Client::Tests::TextsWith(scene.data, {{690, "t\xEDtulo"}, {695, "cl\xE1ve"}});
+    Opened(scene).ownTexts = Client::Tests::TextsWith(scene.data, {{690, "título"}, {695, "cláve"}});
     const Filled filled = FillOver(scene);
     ASSERT_EQ(filled.views.size(), 1U);
     EXPECT_EQ(filled.views.front().title, "título");

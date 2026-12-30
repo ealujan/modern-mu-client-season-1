@@ -180,9 +180,9 @@ std::map<std::size_t, std::string> CrywolfTexts()
     constexpr std::size_t Last = 2010;
     std::map<std::size_t, std::string> texts;
     for (std::size_t index = First; index <= Last; ++index)
-        texts[index] = std::format("Se\xF1or {}", index);
+        texts[index] = std::format("Señor {}", index);
     texts[1948] = "Monstruos: %d";
-    texts[2006] = "\xC1ngel, quedan %d contratos";
+    texts[2006] = "Ángel, quedan %d contratos";
     return texts;
 }
 

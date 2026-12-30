@@ -16,6 +16,7 @@
 #include "support/GoldenDir.h"
 #include "support/GuiPieces.h"
 #include "support/ParityPictures.h"
+#include "support/RecordedBytes.h"
 
 #include <gtest/gtest.h>
 
@@ -74,7 +75,7 @@ struct Message
 };
 
 // The texts of chat Task 1's mensaje-largo stretch (tests/support/ChatScript.cpp, LongMessages): a word of 60 letters
-// and the line of 50 bytes with accents, in Windows-1252 bytes as the packets bring them. Before them, a short line, a
+// and the line of 50 letters with accents, which the server sends in as many bytes. Before them, a short line, a
 // long whisper and a chat line of 141 bytes that WrapByWidth cuts inside "juntamos" (after "jun", 51 bytes) and
 // WrapAtWords cuts at the space before it (index 47).
 std::vector<Message> TheMessages()
@@ -83,21 +84,20 @@ std::vector<Message> TheMessages()
                           "and\xFA y man\xE1 a Devias hoy, \xF1"
                           "and\xFA?";
     accents.resize(50, '.');
-    return {Message{.name = "Zorzal", .text = "hola a todos", .type = ChatType},
-            Message{.name = "Hornero",
-                    .text = "\xBFVamos a Devias ma\xF1"
-                            "ana a la torre? Trae pociones y el mapa de Atlans, que es largo el camino.",
-                    .type = WhisperType},
-            Message{.name = "Gaviota",
-                    .text = "\xBF"
-                            "Alguien se anima a ir a Devias esta noche? Nos juntamos frente a la torre, traigan "
-                            "pociones de man\xE1 y de vida, y avisen si quieren que vaya.",
-                    .type = ChatType},
-            Message{.name = "Zorzal", .text = std::string(60, 'w'), .type = ChatType},
-            Message{.name = "\xD1"
-                            "and\xFA",
-                    .text = accents,
-                    .type = ChatType}};
+    return {
+        Message{.name = "Zorzal", .text = "hola a todos", .type = ChatType},
+        Message{.name = "Hornero",
+                .text = "¿Vamos a Devias mañana a la torre? Trae pociones y el mapa de Atlans, que es largo el camino.",
+                .type = WhisperType},
+        Message{.name = "Gaviota",
+                .text = "¿Alguien se anima a ir a Devias esta noche? Nos juntamos frente a la torre, traigan "
+                        "pociones de maná y de vida, y avisen si quieren que vaya.",
+                .type = ChatType},
+        Message{.name = "Zorzal", .text = std::string(60, 'w'), .type = ChatType},
+        Message{.name = "\xD1"
+                        "and\xFA",
+                .text = Tests::OfRecordedBytes(accents),
+                .type = ChatType}};
 }
 
 // What 0x45bb20 did with a long text before chat Task 12: two lines of WrapByWidth, the first with the name, the second

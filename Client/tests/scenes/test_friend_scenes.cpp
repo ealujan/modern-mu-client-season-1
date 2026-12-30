@@ -18,6 +18,7 @@
 #include "support/FrontEndScenes.h"
 #include "support/GuiParity.h"
 #include "support/GuiScenes.h"
+#include "support/RecordedBytes.h"
 
 #include <stdexcept>
 #include <gtest/gtest.h>
@@ -499,7 +500,8 @@ protected:
             Windows().listReceived = 1;
             Client::Tests::OpenTheFriendsIn(*m_world);
             TheFriendsArrive(12);
-            OpenThe(Client::Ui::QuestionCase, 100, 60, std::string(Client::Tests::Nandu) + " quiere ser tu amigo");
+            OpenThe(Client::Ui::QuestionCase, 100, 60,
+                    Client::Tests::OfRecordedBytes(Client::Tests::Nandu) + " quiere ser tu amigo");
             Client::Ui::OldWindow* box = TheBox();
             box->box.owner = -1;
             box->box.friendName = std::string(Client::Tests::Nandu);

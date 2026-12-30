@@ -9,7 +9,6 @@
 #include "Input/InputEvent.h"
 #include "Input/InputState.h"
 #include "Render/CanvasTransform.h"
-#include "Render/Text/IGlyphRasterizer.h"
 #include "Input/Key.h"
 #include "Models/Cloth.h"
 #include "Render/TextureSlot.h"
@@ -205,9 +204,6 @@ public:
     [[nodiscard]] std::filesystem::path DataOfTheGui(FrontEndScreen screen) const;
     [[nodiscard]] FrontEnd::ServerListLayout ListLayout(std::size_t serverCount) const;
     [[nodiscard]] int BufferHeight(Render::TextureSlot slot) const;
-
-    // What the scene's canvas measures a text with, as the client's: the text's bytes are Windows-1252.
-    [[nodiscard]] const Render::Text::ITextMeasure& CanvasMeasure() const;
 
     // The viewport of the last 3D pass the scene's frame began, on screen: the create preview's, once its window is
     // open.

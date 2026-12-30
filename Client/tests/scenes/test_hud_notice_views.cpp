@@ -268,7 +268,7 @@ TEST_F(HudNoticeViewsTest, TextsComeComposedInUtf8)
 {
     Client::Tables::GameData named = m_data;
     // Text 355 is the Uniria's name.
-    named.text = Client::Tests::MakeTextTable({{355, std::string(Client::Tests::HudNandu)}});
+    named.text = Client::Tests::MakeTextTable({{355, "Ñandú"}});
     const Shown shown = ShownBy("helper-uniria", named);
     ASSERT_TRUE(shown.warnings.helper.shown);
     EXPECT_EQ(shown.warnings.helper.text, "\xC3\x91"

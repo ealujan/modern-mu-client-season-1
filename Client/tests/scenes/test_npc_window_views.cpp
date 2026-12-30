@@ -598,12 +598,12 @@ TEST_F(NpcWindowViewTest, TheFillsConvertTheirTextsToUtf8)
     ShopScene scene(m_data, Vga);
     OpenTheShop(scene, true);
     scene.world.Panels().warehouse = 1;
-    scene.ownTexts = Client::Tests::TextsWith(scene.data, {{Client::Tables::Texts::TaxRateText, "Alcab\xE1la %d"},
-                                                           {239, "Reparaci\xF3n"},
-                                                           {Client::Tables::Texts::ZenText, "Z\xE9n"},
-                                                           {266, "Cu\xF3ta"},
-                                                           {231, "Adquisici\xF3n"},
-                                                           {235, "Dep\xF3sito"}});
+    scene.ownTexts = Client::Tests::TextsWith(scene.data, {{Client::Tables::Texts::TaxRateText, "Alcabála %d"},
+                                                           {239, "Reparación"},
+                                                           {Client::Tables::Texts::ZenText, "Zén"},
+                                                           {266, "Cuóta"},
+                                                           {231, "Adquisición"},
+                                                           {235, "Depósito"}});
     Shown shown;
     KeepTheViews(scene, shown);
 

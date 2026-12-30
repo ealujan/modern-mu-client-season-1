@@ -552,18 +552,17 @@ TEST_F(TradeViewTest, TheFillConvertsItsTextsToUtf8)
 {
     ShopScene scene(m_data, Vga);
     OpenTheTrade(scene);
-    scene.ownTexts = Client::Tests::TextsWith(m_data, {{226, "Trueque se\xF1"
-                                                             "al"},
-                                                       {227, "Z\xE9n"},
-                                                       {Client::Tables::Texts::ConfirmText, "S\xED"},
-                                                       {Client::Tables::Texts::CancelText, "Cancelaci\xF3n"},
-                                                       {Client::Tables::Texts::ZenText, "Or\xF3"},
-                                                       {Client::Tables::Texts::LevelText, "N\xEDv"},
-                                                       {369, "M\xE1s de %d"},
-                                                       {365, "L\xEDnea"},
-                                                       {366, "Seg\xFAn"},
-                                                       {367, "Tambi\xE9n"},
-                                                       {370, "Atenci\xF3n"}});
+    scene.ownTexts = Client::Tests::TextsWith(m_data, {{226, "Trueque señal"},
+                                                       {227, "Zén"},
+                                                       {Client::Tables::Texts::ConfirmText, "Sí"},
+                                                       {Client::Tables::Texts::CancelText, "Cancelación"},
+                                                       {Client::Tables::Texts::ZenText, "Oró"},
+                                                       {Client::Tables::Texts::LevelText, "Nív"},
+                                                       {369, "Más de %d"},
+                                                       {365, "Línea"},
+                                                       {366, "Según"},
+                                                       {367, "También"},
+                                                       {370, "Atención"}});
     scene.world.Trade().otherGuild = HeroGuildKey;
     PutTheGuild(scene, 3, HeroGuildKey, "Pe\xF1\x61");
     PutText(scene.world.Hero().name, "Do\xF1\x61");
