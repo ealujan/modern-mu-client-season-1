@@ -3,7 +3,6 @@
 
 #include "Core/Expected.h"
 #include "Core/MixedText.h"
-#include "Core/Windows1252.h"
 #include "Maps/MapId.h"
 #include "Math/X87.h"
 #include "Protocol/Party/Party.h"

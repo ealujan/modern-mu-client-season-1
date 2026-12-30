@@ -5,7 +5,6 @@
 #include "CastleSiege/CastleWindowView.h"
 #include "Core/Expected.h"
 #include "Core/MixedText.h"
-#include "Core/Windows1252.h"
 #include "Render/PackedColor.h"
 #include "Render/Text/TextLayout.h"
 #include "CastleSiege/CastleWindowSupport.h"

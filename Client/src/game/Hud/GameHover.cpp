@@ -3,7 +3,6 @@
 #include "Core/PixelSize.h"
 #include "Render/ScreenLayout.h"
 #include "Core/Expected.h"
-#include "Core/Windows1252.h"
 #include "Hud/WorldLabelsView.h"
 #include "Maps/MapId.h"
 #include "Render/CanvasTransform.h"

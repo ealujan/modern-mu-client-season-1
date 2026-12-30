@@ -3,7 +3,6 @@
 
 #include "Core/Expected.h"
 #include "Core/MixedText.h"
-#include "Core/Windows1252.h"
 #include "Hud/PersonalShopView.h"
 #include "Hud/WarningPulse.h"
 #include "Kernel/PersonalShopState.h"
@@ -30,6 +29,7 @@
 #include <optional>
 #include <string>
 #include <string_view>
+#include <utility>
 
 namespace Client::Hud
 {

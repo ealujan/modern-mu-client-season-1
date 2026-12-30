@@ -1,10 +1,10 @@
+#include "Core/TextCodec.h"
 #include "Kernel/ShownName.h"
 #include "Social/GameSocialDrawing.h"
 
 #include "Ui/UiCanvas.h"
 #include "Core/Expected.h"
 #include "Core/MixedText.h"
-#include "Core/Windows1252.h"
 #include "Render/CanvasTransform.h"
 #include "Render/PackedColor.h"
 #include "Render/Text/FontSet.h"
@@ -18,12 +18,10 @@
 #include "Ui/Widget.h"
 #include "Kernel/DuelState.h"
 
-#include <algorithm>
 #include <cstddef>
 #include <cstdint>
 #include <format>
 #include <optional>
-#include <span>
 #include <string>
 #include <string_view>
 #include <utility>

@@ -1,3 +1,4 @@
+#include "Core/TextCodec.h"
 #include "Monsters/NpcNames.h"
 
 #include <algorithm>

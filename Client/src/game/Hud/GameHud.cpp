@@ -1,5 +1,4 @@
 #include "Kernel/ShownName.h"
-#include "Network/WireText.h"
 #include "Hud/GameHud.h"
 #include "Maps/MapId.h"
 #include "Math/X87.h"

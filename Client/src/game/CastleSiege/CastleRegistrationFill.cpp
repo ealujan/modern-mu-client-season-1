@@ -1,3 +1,4 @@
+#include "Core/TextCodec.h"
 #include "Kernel/ShownName.h"
 #include "CastleSiege/CastleWindowDrawing.h"
 

@@ -1,3 +1,4 @@
+#include "Core/TextCodec.h"
 #include "Monsters/In/MonsterViewport.h"
 #include "Tables/TablesState.h"
 

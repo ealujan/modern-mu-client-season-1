@@ -1,3 +1,4 @@
+#include "Core/TextCodec.h"
 #include "Kernel/ShownName.h"
 #include "Network/WireText.h"
 #include "Chat/ChatBubbleDraw.h"
@@ -7,7 +8,6 @@
 #include "Core/MixedText.h"
 #include "Core/Expected.h"
 #include "Core/PixelSize.h"
-#include "Core/Windows1252.h"
 #include "Render/ScreenLayout.h"
 #include "Render/PackedColor.h"
 #include "Render/ReferenceScreen.h"

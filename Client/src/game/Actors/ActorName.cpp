@@ -1,3 +1,4 @@
+#include "Core/TextCodec.h"
 #include "Actors/ActorName.h"
 
 #include "Protocol/FrontEnd/CharacterName.h"

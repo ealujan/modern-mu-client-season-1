@@ -2,7 +2,6 @@
 #include "Hud/GameCharacterHud.h"
 
 #include "Core/MixedText.h"
-#include "Core/Windows1252.h"
 #include "Hud/CharacterView.h"
 #include "Kernel/WindowLayouts.h"
 #include "Tables/ItemCode.h"

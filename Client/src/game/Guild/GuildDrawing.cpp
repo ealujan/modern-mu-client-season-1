@@ -16,7 +16,6 @@
 #include "Guild/GuildView.h"
 #include "Guild/GuildViewFill.h"
 #include "Core/MixedText.h"
-#include "Core/Windows1252.h"
 #include "Ui/DialogRows.h"
 #include "Ui/DialogView.h"
 #include "Ui/EditView.h"

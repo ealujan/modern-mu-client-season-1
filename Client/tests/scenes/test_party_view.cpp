@@ -3,7 +3,6 @@
 #include "Core/TextCodec.h"
 #include "Kernel/ActorState.h"
 #include "Kernel/ShownName.h"
-#include "Core/Windows1252.h"
 #include "Hud/CommandsView.h"
 #include "Kernel/WindowLayouts.h"
 #include "Party/PartyView.h"

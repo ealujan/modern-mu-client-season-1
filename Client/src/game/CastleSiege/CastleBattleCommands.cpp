@@ -1,3 +1,4 @@
+#include "Core/TextCodec.h"
 #include "Kernel/ShownName.h"
 #include "CastleSiege/CastleBattleCommands.h"
 #include "Actors/ActorName.h"

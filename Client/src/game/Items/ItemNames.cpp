@@ -1,3 +1,4 @@
+#include "Core/TextCodec.h"
 #include "Items/ItemNames.h"
 
 #include "Core/Expected.h"
@@ -19,6 +20,7 @@
 #include <optional>
 #include <string>
 #include <string_view>
+#include <span>
 
 namespace Client::Items
 {

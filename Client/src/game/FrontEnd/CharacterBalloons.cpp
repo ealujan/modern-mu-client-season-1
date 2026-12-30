@@ -1,3 +1,4 @@
+#include "Core/TextCodec.h"
 #include "Kernel/ShownName.h"
 #include "FrontEnd/CharacterBalloons.h"
 
@@ -5,7 +6,6 @@
 #include "Core/Letters.h"
 #include "Core/PixelSize.h"
 #include "Core/MixedText.h"
-#include "Core/Windows1252.h"
 #include "Tables/TextTable.h"
 #include "Render/ReferenceScreen.h"
 #include "Render/Text/FontSet.h"

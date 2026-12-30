@@ -1,6 +1,6 @@
+#include "Core/TextCodec.h"
 #include "Core/Expected.h"
 #include "Core/PixelSize.h"
-#include "Core/Windows1252.h"
 #include "Crt/SprintfFormat.h"
 #include "Guild/GuildMarks.h"
 #include "Guild/GuildState.h"

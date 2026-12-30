@@ -6,7 +6,6 @@
 #include "Hud/CommandsView.h"
 #include "Hud/ModuleStates.h"
 #include "Core/MixedText.h"
-#include "Core/Windows1252.h"
 #include "Math/X87.h"
 #include "Render/PackedColor.h"
 #include "Render/SpriteVertex.h"
