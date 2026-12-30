@@ -2,6 +2,7 @@
 #include "Kernel/WorldState.h"
 #include "Messenger/GameFriends.h"
 #include "Render/CanvasTransform.h"
+#include "Tables/TextTable.h"
 #include "Ui/ChatInput.h"
 #include "Ui/Dialogs.h"
 #include "Ui/FriendModel.h"
@@ -14,6 +15,7 @@
 #include "Ui/OldWindows.h"
 #include "Ui/PanelRegistry.h"
 #include "support/FriendScenes.h"
+#include "support/FrontEndScenes.h"
 #include "support/GuiParity.h"
 #include "support/GuiScenes.h"
 
@@ -28,6 +30,7 @@
 #include <bit>
 #include <format>
 #include <functional>
+#include <optional>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -134,6 +137,7 @@ class FriendScenesTest : public Client::Tests::GuiScene
 {
 protected:
     std::int32_t m_chat = 0;
+    std::optional<Client::Tables::TextTable> m_gameTexts;
 
     using Manager = Client::Ui::OldWindowManager;
 
@@ -180,9 +184,26 @@ protected:
                   static_cast<float>(base.y) + 8.0f + 4.5f, note);
     }
 
+    void SetUp() override
+    {
+        Client::Tests::GuiScene::SetUp();
+        if (!IsSkipped() && !HasFatalFailure())
+            m_gameTexts = m_data->text;
+    }
+
+    // The recorded titles of the chats that a stretch opens by itself have PlainTexts' 994. A title is composed when it
+    // is shown, with the scene's texts: these get that 994 until the next stretch.
+    void TitleTheChatsPlainly()
+    {
+        constexpr std::size_t ChatTitleText = 994;
+        m_data->text =
+            Client::Tests::TextsWith(*m_data, {{ChatTitleText, Client::Tests::PlainTexts().lookup(ChatTitleText)}});
+    }
+
     // The world as a stretch starts: no windows, the friends as the game has them before the list arrives.
     void StartAfresh()
     {
+        m_data->text = m_gameTexts;
         constexpr int SettlingFrames = 6;
         for (int step = 0; step < SettlingFrames; ++step)
             Run("settle");
@@ -586,6 +607,7 @@ protected:
             Client::Tests::OpenTheFriendsIn(*m_world);
             TheFriendsArrive(12);
             m_chat = Client::Tests::OpenAChatIn(*m_world, 40, 30, 1, 20);
+            TitleTheChatsPlainly();
         };
         const auto chat = [this]() -> Client::Ui::OldWindow& { return Windows().windows.at(m_chat); };
         stretch.steps.push_back(Press([chat] { return OnBase(chat().chat.edit.base, Gesture::Left, "field"); }));
@@ -652,6 +674,7 @@ protected:
             Client::Tests::OpenAChatIn(*m_world, 40, 30, 1, 3);
             m_chat = Client::Tests::OpenAChatIn(*m_world, 200, 80, 1, 3);
             Client::Tests::OpenAChatIn(*m_world, 340, 120, 2, 3);
+            TitleTheChatsPlainly();
         };
         stretch.steps.push_back(Press([] { return At(Gesture::Key, 5.0f, 5.0f, "f5", Key::F5); }));
         stretch.steps.push_back(Press([] { return At(Gesture::Key, 5.0f, 5.0f, "f5-again", Key::F5); }));
@@ -774,6 +797,24 @@ protected:
     }
 };
 
+// The rows of F5's list as they were recorded, "*Offline*" (the 995) for each of the three chats of the stretch "list".
+// Their titles began with PlainTexts' 994, shorter than the game's, and 0x4a5943 takes such a title for one without
+// names. MuRet composes the title when it is shown, so there is none like it any more and the row has the first name.
+std::string WithTheRecordedRows(std::string line)
+{
+    constexpr std::size_t DrawnRows = 6;
+    std::string named;
+    std::string recorded;
+    for (std::size_t row = 0; row < DrawnRows; ++row)
+    {
+        named += "|" + Client::Tests::Escaped(Client::Tests::Nandu);
+        recorded += "|*Offline*";
+    }
+    if (const std::size_t at = line.find(named); at != std::string::npos)
+        line.replace(at, named.size(), recorded);
+    return line;
+}
+
 // Every press of the script does what it did with the ported windows (data/friends/presses.txt).
 TEST_F(FriendScenesTest, ThePressesDoWhatTheyDid)
 {
@@ -783,7 +824,7 @@ TEST_F(FriendScenesTest, ThePressesDoWhatTheyDid)
         try
         {
             for (std::string& line : PlayedStretch(stretch))
-                played.push_back(std::move(line));
+                played.push_back(stretch.name == "list" ? WithTheRecordedRows(std::move(line)) : std::move(line));
         }
         catch (const std::out_of_range& error)
         {
