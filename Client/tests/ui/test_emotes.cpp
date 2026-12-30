@@ -108,9 +108,13 @@ INSTANTIATE_TEST_SUITE_P(OriginalOrder, EveryTrigger, ::testing::ValuesIn(Origin
 // The trigger is compared with what is typed, so it is the record's windows-1252 bytes, not the text's UTF-8.
 TEST(EmotesTest, ATriggerWithAnAccentMatchesTheTypedBytes)
 {
-    const auto texts = Client::Tests::MakeTextTable({{270, "¡Hola "}});
+    auto written = Client::Tests::ChatTexts();
+    const std::string said = written.at(270);
+    written[270] = "¡Hola ";
+    const auto texts = Client::Tests::MakeTextTable(written);
+    ASSERT_TRUE(FindTheEmote(Texts(), said).has_value());
 
-    EXPECT_TRUE(FindTheEmote(texts, "\xa1Hola ").has_value());
+    EXPECT_EQ(FindTheEmote(texts, "\xa1Hola "), FindTheEmote(Texts(), said));
 }
 
 TEST(EmotesTest, TheTableHasTheNinetyFiveTriggers)

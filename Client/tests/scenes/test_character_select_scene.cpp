@@ -419,7 +419,7 @@ struct Harness
                                                       {1714, "borrado"},
                                                       {390, "corto"},
                                                       {391, "simbolos"},
-                                                      {457, "Operación "},
+                                                      {457, "Operación"},
                                                       {458, "Synthetic Srv"},
                                                       {396, "limite"},
                                                       {1715, "filtrado"},
@@ -2638,13 +2638,13 @@ TEST(CharacterSelectSceneTest, ARefusedNameKeepsTheWindow)
     EXPECT_EQ(tested.online.session.State(), SessionState::ChoosingCharacter);
 }
 
-// 457 forbids its record's bytes, which the typed name has, not the text's UTF-8.
+// 457 (without the real one's space, which is forbidden by itself) forbids its record's bytes, which the typed name has, not the text's UTF-8.
 TEST(CharacterSelectSceneTest, ANameWithText457IsRefused)
 {
     Harness tested;
     ASSERT_NO_FATAL_FAILURE(tested.ReachTheChoice());
     tested.ClickAt(CreateButton);
-    tested.Type("Operación ");
+    tested.Type("Operación");
     tested.Tap(Key::Enter);
 
     EXPECT_TRUE(Draws(tested.Frame(), "filtrado"));
