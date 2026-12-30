@@ -59,6 +59,7 @@ struct ServerListView
     bool chosenFlip = false;      // turns over each time a group is chosen, so that a skin starts its animation again
     std::int32_t mostServers = 0; // how many the group with the most shows: a list that keeps their room does not move
     bool descriptionShown = false;
+    bool anyDescription = false; // whether some group of the list has `description` or `groupTwenty`
     std::vector<std::string> description;
     std::vector<Ui::ButtonView> groups;
     std::vector<ServerButtonView> servers;

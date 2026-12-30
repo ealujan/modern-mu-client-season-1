@@ -8,6 +8,7 @@
 #include "Gui/SkinFiles.h"
 #include "Render/CanvasTransform.h"
 #include "Render/ScreenLayout.h"
+#include "Ui/Button.h"
 #include "Ui/Widget.h"
 #include "gui/support/ExampleArt.h"
 #include "gui/support/ExampleSkin.h"
@@ -45,7 +46,7 @@ constexpr Core::PixelSize FullHdScreen{1920, 1080};
 constexpr std::array Screens{Core::PixelSize{1024, 768}, Core::PixelSize{1280, 720}, FullHdScreen,
                              Core::PixelSize{2560, 1440}};
 constexpr std::string_view LoadPicture = "servidor-carga.png";
-constexpr std::string_view MarkPicture = "grupo-marca.png";
+constexpr std::string_view ChosenPicture = "pestana-elegida.png";
 // RmlUi moves an animation a tenth of a second in a frame at most, and a line grows in less than ten.
 constexpr int UntilTheLinesStop = 10;
 
@@ -127,6 +128,7 @@ FrontEnd::ServerListView ListOf(Core::PixelSize screen, std::size_t groups, int 
     view.chosen = chosen;
     view.mostServers = static_cast<std::int32_t>(loads.size());
     view.descriptionShown = true;
+    view.anyDescription = true;
     view.description = {"Un servidor para los que recién empiezan", "y para los que vuelven"};
     view.groups.resize(groups);
     for (auto& group : view.groups)
@@ -152,6 +154,18 @@ glm::vec4 ColorOfTheState(ServersScreen& screen, int load)
     EXPECT_FALSE(texts.empty());
     return texts.empty() ? glm::vec4{}
                          : std::ranges::max(texts, {}, [](const DrawnPiece& text) { return text.box.right; }).color;
+}
+
+// Where the groups, the chosen one's servers and its description are.
+std::vector<Box> PlacesOf(const ServersScreen& screen, std::size_t groups, std::size_t servers)
+{
+    std::vector<Box> places;
+    for (std::size_t group = 0; group < groups; ++group)
+        places.push_back(screen.PlaceOf("group", static_cast<int>(group)));
+    for (std::size_t server = 0; server < servers; ++server)
+        places.push_back(screen.PlaceOf("server", static_cast<int>(server)));
+    places.push_back(screen.PlaceOf("description", -1));
+    return places;
 }
 
 TEST(ExampleServerListTest, ALineIsLitAsFarAsItsServersLoad)
@@ -200,38 +214,47 @@ TEST(ExampleServerListTest, TheStateHasTheColorOfTheLoad)
     EXPECT_GT(red.r, red.g);
 }
 
-// The mark on the bracket is at the chosen group's height, between it and the servers, in either column.
-TEST(ExampleServerListTest, TheMarkIsBesideTheChosenGroup)
+// Only the chosen group's tab is lit, in either column and at the foot.
+TEST(ExampleServerListTest, TheChosenGroupsTabIsLit)
 {
-    constexpr std::size_t Groups = 20;
-    constexpr std::size_t FirstOfTheRight = 10;
-    std::vector<int> loads(1, 0);
-    for (const std::size_t servers : {std::size_t{1}, FrontEnd::ServersPerGroup})
+    const std::array loads{0};
+    ServersScreen screen(FullHdScreen);
+    ASSERT_NE(screen.windows, nullptr);
+    for (std::size_t chosen = 0; chosen < FrontEnd::GroupButtonCount; ++chosen)
     {
-        loads.resize(servers);
+        SCOPED_TRACE(chosen);
+        const auto index = static_cast<int>(chosen);
+        FrontEnd::ServerListView view = ListOf(FullHdScreen, FrontEnd::GroupButtonCount, index, loads);
+        view.groups[chosen].state = Ui::ButtonState::Checked;
+        const std::vector<DrawnPiece> lit = screen.Of(screen.Draw(view), ChosenPicture);
+        ASSERT_EQ(lit.size(), 1u);
+        const glm::vec2 middle = MiddleOf(lit[0].box);
+        const glm::vec2 group = MiddleOf(screen.PlaceOf("group", index));
+        EXPECT_NEAR(middle.x, group.x, HalfAPixel);
+        EXPECT_NEAR(middle.y, group.y, HalfAPixel);
+    }
+}
+
+// The window is as high as its list, with four rows at least, and holds all of it.
+TEST(ExampleServerListTest, TheWindowHoldsItsWholeList)
+{
+    struct List
+    {
+        std::size_t groups;
+        std::size_t servers;
+    };
+    float before = 0.0f;
+    for (const List list : {List{1, 1}, List{4, 4}, List{5, 3}, List{3, 7}, List{5, 12}, List{12, 2}})
+    {
+        SCOPED_TRACE(std::format("{} groups, {} servers", list.groups, list.servers));
+        const std::vector<int> loads(list.servers, 50);
         ServersScreen screen(FullHdScreen);
         ASSERT_NE(screen.windows, nullptr);
-        for (std::size_t chosen = 0; chosen < Groups; ++chosen)
-        {
-            SCOPED_TRACE(std::format("{} of {} servers", chosen, servers));
-            const auto index = static_cast<int>(chosen);
-            const DrawnWindow drawn = screen.Draw(ListOf(FullHdScreen, Groups, index, loads));
-            const std::vector<DrawnPiece> marks = screen.Of(drawn, MarkPicture);
-            ASSERT_EQ(marks.size(), 1u);
-            const glm::vec2 mark = MiddleOf(marks[0].box);
-            const Box group = screen.PlaceOf("group", index);
-            EXPECT_NEAR(mark.y, MiddleOf(group).y, HalfAPixel);
-            if (chosen < FirstOfTheRight)
-            {
-                EXPECT_GT(mark.x, group.right);
-                EXPECT_LT(mark.x, screen.PlaceOf("server", 0).left);
-            }
-            else
-            {
-                EXPECT_LT(mark.x, group.left);
-                EXPECT_GT(mark.x, screen.PlaceOf("server", static_cast<int>(servers) - 1).right);
-            }
-        }
+        ExpectTextsInTheirBoxes(screen.Draw(ListOf(FullHdScreen, list.groups, 0, loads)));
+        const Box window = screen.PlaceOf("window", -1);
+        ExpectApartInside(PlacesOf(screen, list.groups, list.servers), window);
+        EXPECT_GE(window.bottom - window.top, before - HalfAPixel);
+        before = window.bottom - window.top;
     }
 }
 
@@ -247,16 +270,12 @@ TEST(ExampleServerListTest, TheLongestListsTextsAndButtonsFit)
         ServersScreen screen(size, files);
         ASSERT_NE(screen.windows, nullptr);
         const DrawnWindow drawn = screen.Draw(ListOf(size, FrontEnd::GroupButtonCount, 0, loads));
-        std::vector<Box> places;
-        for (std::size_t group = 0; group < FrontEnd::GroupButtonCount; ++group)
-            places.push_back(screen.PlaceOf("group", static_cast<int>(group)));
-        for (std::size_t server = 0; server < loads.size(); ++server)
-            places.push_back(screen.PlaceOf("server", static_cast<int>(server)));
-        places.push_back(screen.PlaceOf("description", -1));
+        const Box window = screen.PlaceOf("window", -1);
+        ExpectApartInside(PlacesOf(screen, FrontEnd::GroupButtonCount, loads.size()), window);
         const glm::vec2 end =
             screen.canvas.ToReference({static_cast<float>(size.width), static_cast<float>(size.height)});
         const glm::vec2 start = screen.canvas.ToReference({});
-        ExpectApartInside(places, {start.x, start.y, end.x, end.y});
+        ExpectApartInside(std::array{window}, {start.x, start.y, end.x, end.y});
         ExpectTextsInTheirBoxes(drawn);
         ExpectTextsApart(drawn);
     };

@@ -24,7 +24,6 @@
 @spritesheet boton-apagado { src: boton-apagado.png; resolution: 2.5x; apagado: 0px 0px 208px 72px; apagado-medio: 16px 16px 176px 40px; }
 @spritesheet cumplir { src: mision-cumplir.png; resolution: 2.5x; cumplir: 0px 0px 248px 112px; cumplir-medio: 36px 36px 176px 40px; }
 @spritesheet cumplir-apretado { src: mision-cumplir-apretado.png; resolution: 2.5x; cumplir-apretado: 0px 0px 248px 112px; cumplir-apretado-medio: 36px 36px 176px 40px; }
-@spritesheet elegido { src: grupo-elegido.png; resolution: 2.5x; elegido: 0px 0px 130px 45px; elegido-medio: 10px 10px 110px 25px; }
 @spritesheet hueco { src: hueco.png; resolution: 2.5x; hueco: 0px 0px 768px 48px; hueco-medio: 16px 16px 736px 16px; }
 
 body {
@@ -95,23 +94,29 @@ mu-edit { box-sizing: border-box; padding: 0 2dp; color: #ece6d6; caret-color: #
 .entrada-aceptar { left: 24dp; top: 186dp; width: 134dp; }
 .entrada-cancelar { left: 171dp; top: 186dp; width: 134dp; }
 
-/* servidores.rml: 470 is its middle. The servers go in two columns, narrower, when a group has more than ten (`en-dos`). */
-#servidores { width: 940dp; }
-.bloque { top: 0dp; }
-.grupo { width: 150dp; height: 40dp; }
-.grupo .nombre { font-size: 15dp; line-height: 15.5dp; }
-.grupo[state="marcado"], .grupo[state="marcado-encima"], .grupo[state="marcado-presionado"] { decorator: ninepatch(elegido, elegido-medio); }
+/* servidores.rml. The groups are tabs over a darker side, 150 wide; the servers go in two columns, narrower, when a group
+   has more than ten (`en-dos`). */
+.lado { left: 1.5dp; top: 1.5dp; bottom: 1.5dp; width: 148.5dp; background-color: #08090b; border-radius: 4dp 0dp 0dp 4dp; border-right: 1dp #4a3f24; }
+.lado.derecho { left: auto; right: 1.5dp; border-radius: 0dp 4dp 4dp 0dp; border-right: 0dp; border-left: 1dp #4a3f24; }
+.con-pie .lado { bottom: 84dp; border-radius: 4dp 0dp 0dp 0dp; }
+.con-pie .lado.derecho { border-radius: 0dp 4dp 0dp 0dp; }
+.grupo { width: 150dp; height: 40dp; decorator: image(pestana.png); }
+.grupo[state="encima"], .grupo[state="presionado"] { decorator: image(pestana-encima.png); }
+.grupo[state="marcado"], .grupo[state="marcado-encima"], .grupo[state="marcado-presionado"] { decorator: image(pestana-elegida.png); }
+.grupo .nombre { left: 20dp; right: 8dp; justify-content: flex-start; text-align: left; font-size: 15dp; line-height: 15.5dp; color: #b9b2a0; }
+.grupo[state="encima"] .nombre, .grupo[state="presionado"] .nombre { color: #ece6d6; }
+.grupo[state="marcado"] .nombre, .grupo[state="marcado-encima"] .nombre, .grupo[state="marcado-presionado"] .nombre { color: #f0d38a; }
+.grupo-barra { left: 1.5dp; top: 0dp; width: 3dp; height: 40dp; }
+.derecho .grupo-barra { left: auto; right: 1.5dp; }
+.grupo[state="marcado"] .grupo-barra, .grupo[state="marcado-encima"] .grupo-barra, .grupo[state="marcado-presionado"] .grupo-barra { background-color: #f0d38a; }
 .servidor { width: 320dp; height: 40dp; }
-.en-dos .servidor { width: 284dp; }
-.lazo { width: 14dp; height: 1.5dp; background-color: #d9b062; }
-.lazo.alto { top: 19dp; width: 1.5dp; }
-.marca { width: 12dp; height: 12dp; }
+.en-dos .servidor { width: 254dp; }
 .servidor-nombre { left: 14dp; top: 6dp; height: 20dp; line-height: 20dp; font-size: 15dp; font-weight: bold; white-space: nowrap; }
 .servidor-estado { right: 14dp; top: 6dp; height: 20dp; line-height: 20dp; font-size: 13dp; white-space: nowrap; text-align: right; color: #7fd488; }
 .medio .servidor-estado { color: #f0c86a; }
 .mucho .servidor-estado { color: #f58a6a; }
-.en-dos .servidor-nombre { font-size: 14dp; }
-.en-dos .servidor-estado { font-size: 12dp; }
+.en-dos .servidor-nombre { left: 11dp; font-size: 13dp; }
+.en-dos .servidor-estado { right: 11dp; font-size: 11dp; }
 .servidor[state="encima"] .servidor-nombre { color: #f0d38a; }
 .lleno .servidor-nombre { color: #a9a291; }
 .sin-pvp { margin-right: 8dp; color: #a9a291; }
@@ -124,18 +129,19 @@ mu-edit { box-sizing: border-box; padding: 0 2dp; color: #ece6d6; caret-color: #
 .carga-crece.otra { animation: 3600s cubic-out infinite crece-otra; }
 .carga-llena { left: 0dp; top: 0dp; width: 292dp; height: 5dp; }
 .carga-brillo { top: 0dp; width: 46dp; height: 5dp; opacity: 0.55; animation: 5s linear infinite pasa; }
-.en-dos .carga-hueco, .en-dos .carga-apagada, .en-dos .carga-llena { width: 256dp; }
+.en-dos .carga-hueco { left: 11dp; }
+.en-dos .carga-hueco, .en-dos .carga-apagada, .en-dos .carga-llena { width: 232dp; }
 @keyframes crece { from { width: 0%; } 0.02% { width: 100%; } to { width: 100%; } }
 @keyframes crece-otra { from { width: 0%; } 0.02% { width: 100%; } to { width: 100%; } }
 @keyframes pasa { from { left: -46dp; } 45% { left: 300dp; } to { left: 300dp; } }
-.sin-grupo { left: 178dp; top: 0dp; width: 320dp; height: 40dp; line-height: 40dp; text-align: center; font-size: 14dp; color: #a9a291; background-color: #0b0c0fb0; border-radius: 3dp; }
-.en-dos .sin-grupo { width: 576dp; }
-#descripcion-zona, #descripcion { left: 190dp; width: 560dp; }
-#descripcion { padding: 9dp 0; text-align: center; font-size: 14dp; line-height: 18dp; }
-.descripcion-fondo { left: 0dp; top: 0dp; width: 560dp; height: 100%; }
-#descripcion p { position: relative; margin: 0 16dp; }
-.descripcion-raya { left: 0dp; top: 0dp; width: 560dp; height: 1.5dp; image-color: #d9b062; }
-.descripcion-raya.abajo { top: auto; bottom: 0dp; }
+.sin-grupo { left: 164dp; top: 14dp; width: 320dp; bottom: 14dp; display: flex; align-items: center; justify-content: center; font-size: 15dp; color: #a9a291; }
+.en-dos .sin-grupo { width: 516dp; }
+.con-pie .sin-grupo { bottom: 96dp; }
+/* The foot, 82 high with its line. */
+.pie-raya { left: 20dp; right: 20dp; bottom: 82dp; height: 1.5dp; decorator: image(raya-centro.png); image-color: #d9b062; }
+#descripcion-zona { height: 82dp; }
+#descripcion { left: 20dp; right: 20dp; bottom: 0dp; height: 82dp; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; font-size: 13dp; line-height: 17dp; }
+.con-veintiuno #descripcion { left: 160dp; right: 160dp; }
 .aparte { color: #a9a291; }
 
 /* barra-entrada.rml and seleccion.rml: buttons at both sides and, in the selection, what the server says between them. */

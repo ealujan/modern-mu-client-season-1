@@ -182,6 +182,7 @@ ServerListFields FrontEndFields<FrontEnd::ServerListView>::Of(const FrontEnd::Se
     fields.chosenFlip = view.chosenFlip;
     fields.mostServers = view.mostServers;
     fields.descriptionShown = view.descriptionShown;
+    fields.anyDescription = view.anyDescription;
     fields.description0 = LineAt(view.description, 0);
     fields.description1 = LineAt(view.description, 1);
     for (std::size_t index = 0; index < view.groups.size(); ++index)

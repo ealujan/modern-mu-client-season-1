@@ -116,11 +116,12 @@ personaje (`globos-seleccion.rml`) y la creación (`crear.rml`, sobre el 3D de l
   un servidor lleva su carga abajo del nombre. El principal de cada pantalla ("Conectar", el "Aceptar" de la cuenta y el
   de la creación) lleva la clase `principal` y un `<div class="oro">` adentro: es de oro macizo mientras se puede
   apretar y se apaga como cualquiera cuando no.
-- La lista de servidores (`servidores.rml`) tiene la forma de la original: los grupos en una columna a la izquierda (y en
-  otra a la derecha si son más de diez), los servidores del elegido en el medio y la descripción abajo. Un trazo de oro
-  une el grupo con sus servidores, que van en dos columnas más angostas si algún grupo tiene más de diez (`en-dos`).
-  Guarda el lugar del grupo que más servidores tiene (`mostServers`), así nada se mueve al elegir otro, y su medio es el
-  de la ventana de la cuenta (`loginMiddle`).
+- La lista de servidores (`servidores.rml`) es una sola ventana con la forma de la original: los grupos son pestañas en
+  una columna a la izquierda (y en otra a la derecha si son más de diez), los servidores del elegido van en el medio y la
+  descripción abajo. Los servidores van en dos columnas más angostas si algún grupo tiene más de diez (`en-dos`). La
+  ventana es tan alta como su lista, de cuatro filas para arriba, y guarda el lugar del grupo que más servidores tiene
+  (`mostServers`) y el de las descripciones si algún grupo las tiene (`anyDescription`): nada se mueve al elegir otro.
+  Su medio es el de la ventana de la cuenta (`loginMiddle`).
 - La línea abajo de cada servidor es su carga, con los colores de la original en un solo degradé: verde, amarillo y rojo.
   Crece cada vez que se elige un grupo (`chosenFlip` cambia y con él la animación). Lo que dice el servidor va en el color
   de su carga. Sus PNG salen de `docs/superpowers/mockups/skin-ejemplo/export-portada.js`.

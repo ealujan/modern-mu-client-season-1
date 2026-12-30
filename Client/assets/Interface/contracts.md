@@ -1687,6 +1687,7 @@ Zones:
 | `chosenFlip` | bool |
 | `mostServers` | int |
 | `descriptionShown` | bool |
+| `anyDescription` | bool |
 | `description0` | string |
 | `description1` | string |
 | `groups` | list of records (frame, state, label, index, column, row) |

@@ -22,6 +22,7 @@
 #include <array>
 #include <cstddef>
 #include <cstdint>
+#include <map>
 #include <optional>
 #include <string>
 #include <vector>
@@ -412,6 +413,7 @@ TEST(ServerListWindowTest, ItDrawsTheDescriptionOfTheChosenGroup)
     const Client::FrontEnd::ServerListView view = window.View(Screen640);
     EXPECT_EQ(view.description, (std::vector<std::string>{first, second}));
     EXPECT_TRUE(view.descriptionShown);
+    EXPECT_TRUE(view.anyDescription);
     window.Open(GroupServers(std::vector<ServerEntry>{{400, 10}}));
     EXPECT_EQ(window.Description(), (std::vector<std::string>{first, second}));
     EXPECT_EQ(window.View(Screen640).description.size(), 2u);
@@ -459,6 +461,26 @@ TEST(ServerListWindowTest, GroupTwentyIsTheOneOfTheFilesName)
     EXPECT_TRUE(window.View(Screen640).groupTwenty.empty());
     ClickOn(window, MiddleX(layout.groupButtons[0]), MiddleY(layout.groupButtons[0]));
     EXPECT_EQ(window.View(Screen640).groupTwenty, (std::vector<std::string>{"one", "two", "three"}));
+}
+
+// A document that keeps the descriptions' room asks for them all, whatever is chosen.
+TEST(ServerListWindowTest, TheListSaysWhetherAGroupHasADescription)
+{
+    const auto anyWith = [](std::map<std::size_t, std::string> texts, std::uint16_t server)
+    {
+        texts.emplace(1829, "Twenty");
+        texts.emplace(552, "Nineteen");
+        const auto table = Client::Tests::MakeTextTable(texts);
+        ServerListWindow window(LabSizes(), &table);
+        window.Open(GroupServers(std::vector<ServerEntry>{{server, 0}}));
+        return window.View(Screen640).anyDescription;
+    };
+    EXPECT_FALSE(anyWith({}, 380));
+    EXPECT_TRUE(anyWith({{1723, "Slot ten"}}, 380));
+    EXPECT_FALSE(anyWith({{1718, "Slot five"}}, 380));
+    EXPECT_FALSE(anyWith({}, 400));
+    EXPECT_TRUE(anyWith({{565, "one"}}, 400));
+    EXPECT_FALSE(anyWith({{565, "one"}}, 380));
 }
 
 TEST(ServerListWindowTest, AClosedWindowDoesNothing)

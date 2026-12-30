@@ -197,6 +197,7 @@ struct ServerListFields
     bool chosenFlip = false;
     int mostServers = 0;
     bool descriptionShown = false;
+    bool anyDescription = false;
     std::string description0, description1;
     std::vector<ServerGroupItem> groups;
     std::vector<ServerItem> servers;
@@ -277,6 +278,7 @@ template <> struct FrontEndFields<FrontEnd::ServerListView>
         visit("chosenFlip", shown.chosenFlip, view.chosenFlip);
         visit("mostServers", shown.mostServers, view.mostServers);
         visit("descriptionShown", shown.descriptionShown, view.descriptionShown);
+        visit("anyDescription", shown.anyDescription, view.anyDescription);
         visit("description0", shown.description0, view.description0);
         visit("description1", shown.description1, view.description1);
         visit("groups", groups, view.groups);

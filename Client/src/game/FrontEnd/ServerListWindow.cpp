@@ -360,6 +360,8 @@ ServerListView ServerListWindow::View(Core::PixelSize screen) const
         view.mostServers =
             std::max(view.mostServers, static_cast<std::int32_t>(std::min(group.servers.size(), ServersPerGroup)));
     }
+    view.anyDescription =
+        std::ranges::any_of(m_groups.groups, [this](const ServerGroup& group) { return HasDescription(group); });
     for (const std::string& line : m_description)
     {
         view.description.push_back(line);
@@ -529,11 +531,19 @@ bool ServerListWindow::ShowsGroupTwentyTexts() const
 {
     // With nothing chosen, the original compares the name of slot 3, which it does not have: it never matches.
     const ServerGroup* group = SelectedGroup();
-    if (group == nullptr)
-    {
-        return false;
-    }
-    const std::optional<std::string_view> name = Ui::RecordAt(m_texts, GroupNameText(group->group));
+    return group != nullptr && IsNamedAsGroupTwenty(*group);
+}
+
+bool ServerListWindow::HasDescription(const ServerGroup& group) const
+{
+    const auto says = [this](std::size_t text)
+    { return !Ui::TextAt(m_texts, text).value_or(std::string_view{}).empty(); };
+    return says(DescriptionText(group.slot)) || (IsNamedAsGroupTwenty(group) && says(FirstGroupTwentyText));
+}
+
+bool ServerListWindow::IsNamedAsGroupTwenty(const ServerGroup& group) const
+{
+    const std::optional<std::string_view> name = Ui::RecordAt(m_texts, GroupNameText(group.group));
     const std::optional<std::string_view> twenty = Ui::RecordAt(m_texts, GroupNameText(GroupTwenty));
     return name && twenty && *name == *twenty;
 }

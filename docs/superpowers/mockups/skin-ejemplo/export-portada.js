@@ -5,18 +5,18 @@ const fs = require('fs');
 const { chromium } = require(require.resolve('playwright', { paths: ['/opt/node-tools', process.cwd()] }));
 const out = process.argv[2];
 const SCALE = 2.5;
-const GOLD_HI = '#f0d38a';
 
 const box = (w, h, css) => [w, h, `<div style="box-sizing:border-box;width:${w}px;height:${h}px;${css}"></div>`];
+const tab = (colors) => box(150, 40, `background:linear-gradient(90deg,rgba(255,255,255,.09),rgba(255,255,255,.03)) 0 100%/100% .8px no-repeat,linear-gradient(90deg,${colors})`);
 
 const pieces = {
   // The load: the original's green, amber and red in one smooth line, with a light on its upper half. The document cuts it.
   'servidor-carga': box(292, 5, 'border-radius:2.5px;background:linear-gradient(180deg,rgba(255,255,255,.42),rgba(255,255,255,.05) 45%,rgba(0,0,0,.28)),linear-gradient(90deg,#2fbf71 0%,#7ccf5a 26%,#f0c23f 52%,#f0893a 74%,#e23b33 100%)'),
-  // The chosen group, for a ninepatch with corners of 4 dp, and the mark on its bracket.
-  'grupo-elegido': box(52, 18, `border-radius:3px;background:linear-gradient(180deg,#4a3b1c,#241d10);border:1px solid ${GOLD_HI}`),
-  'grupo-marca': [12, 12, `<svg width="12" height="12" viewBox="0 0 12 12" style="display:block"><path d="M6 1.6 10.4 6 6 10.4 1.6 6Z" fill="#17130a" stroke="${GOLD_HI}" stroke-width="1.1"/><path d="M6 4 8 6 6 8 4 6Z" fill="${GOLD_HI}"/></svg>`],
-  // The description's ground and its lines, which go out at both ends; the line takes its color from the sheet.
-  'descripcion-fondo': box(280, 8, 'background:linear-gradient(90deg,rgba(11,12,15,0),rgba(11,12,15,.82) 22%,rgba(11,12,15,.82) 78%,rgba(11,12,15,0))'),
+  // A group's tab: a hairline under it, a light under the mouse and gold when it is the chosen one.
+  pestana: tab('rgba(255,255,255,0),rgba(255,255,255,0)'),
+  'pestana-encima': tab('rgba(255,255,255,.09),rgba(255,255,255,.02)'),
+  'pestana-elegida': tab('rgba(217,176,98,.34),rgba(217,176,98,.08)'),
+  // The foot's line, which goes out at both ends and takes its color from the sheet.
   'raya-centro': box(160, 1.6, 'background:linear-gradient(90deg,rgba(255,255,255,0),#fff 30%,#fff 70%,rgba(255,255,255,0))'),
 };
 
