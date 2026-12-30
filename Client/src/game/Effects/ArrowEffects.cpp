@@ -838,11 +838,9 @@ Core::Expected<bool, std::string> StopsAtTheSiegeWall(Effects::ModelEffect& effe
     const auto& attributes = Terrain::TerrainOrEmpty(context.terrain).attributes;
     if (!attributes)
         return Core::Unexpected(std::string("0x52018d: faltan los atributos para el choque de la flecha"));
-    const auto query =
-        Terrain::TerrainAttributeQueryAt(*attributes, effect.transform.position.x, effect.transform.position.y);
-    if (!query.HasValue())
-        return Core::Unexpected(std::string("0x52018d: dirección del atributo fuera de la tabla del mundo"));
-    if ((query.Value() & 0x100) == 0)
+    const std::uint32_t attribute =
+        Terrain::TerrainAttributeOrBlankAt(*attributes, effect.transform.position.x, effect.transform.position.y);
+    if ((attribute & 0x100) == 0)
         return false;
     effect.speed = 0;
     effect.velocity = glm::vec3(0);

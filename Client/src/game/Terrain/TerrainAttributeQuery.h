@@ -34,9 +34,9 @@ TerrainAttributeQueryAt(ITerrainAttributeQuerySource& source, float x, float y);
 [[nodiscard]] GAME_API Core::Expected<std::uint32_t, TerrainAttributeQueryError>
 TerrainAttributeQueryAt(const Data::Terrain::TerrainAttributes& attributes, float x, float y);
 
-// The same query for the callers whose point can leave the map (the siege joints 0x613 and 0x61c/0 and the targets of
-// 0x517a20): outside the table the original reads whatever lies before or after it; MuRet gives the WORD 0, a cell
-// without marks (07 Q-C1837).
+// The same query for the callers whose point can leave the map (the siege joints 0x613 and 0x61c/0, the targets of
+// 0x517a20, the arrows, the storm and Chaos Castle's rain): outside the table the original reads whatever lies before
+// or after it; MuRet gives the WORD 0, a cell without marks (07 Q-C1837).
 [[nodiscard]] GAME_API std::uint32_t TerrainAttributeOrBlankAt(const Data::Terrain::TerrainAttributes& attributes,
                                                                float x, float y);
 } // namespace Client::Terrain

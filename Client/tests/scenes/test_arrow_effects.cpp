@@ -2285,6 +2285,25 @@ TEST(ArrowEffectsTest, Attribute100StopsTheArrowAndHalvesLifeBeforeTheCommonEpil
     EXPECT_EQ(DrawsSince(Seed, tested.random), 1);
 }
 
+// The original reads what lies before the table; for MuRet there is no wall outside the map (07 Q-C1837).
+TEST(ArrowEffectsTest, InTheSiegeAnArrowThatLeavesTheMapFliesOn)
+{
+    ArrowWorld tested(0);
+    tested.world.CastleFlags().siegeActive = true;
+    tested.terrain.attributes = std::make_unique<Client::Data::Terrain::TerrainAttributes>();
+    tested.terrain.attributes->cells.fill(0x100);
+    ModelEffect arrow;
+    arrow.alive = true;
+    arrow.type = 0xdc;
+    arrow.life = 9;
+    arrow.speed = 7;
+    arrow.transform.position = {150, -250, 50};
+    const auto stepped = StepArrow(arrow, nullptr, tested.StepContext());
+    ASSERT_TRUE(stepped.HasValue()) << ErrorOf(stepped);
+    EXPECT_EQ(arrow.speed, 7);
+    EXPECT_EQ(arrow.life, 8);
+}
+
 // 0x523f33..0x523f72: the 0xf8/1 turns its y by 60 and, at life 13, creates the 0x105/3 pulse owned by it (0x51a01b:
 // scale 10 and light (0.9; 0.4; 0.6) for its four 0x610 joints with the ninth argument at 3, sound 0x7a and scale at
 // 1); the tail (0x52ccbe) moves the start and not the position. With the table full, neither the pulse nor the sound.

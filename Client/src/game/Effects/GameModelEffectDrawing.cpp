@@ -165,10 +165,9 @@ Core::Expected<bool, std::string> DrawMovingLightEffect(Render::ModelBatch& batc
             if (resources->attributes == nullptr)
                 return Core::Unexpected(std::string("0x52da46: falta la consulta de atributos de asedio"));
             const auto attribute = Terrain::TerrainAttributeQueryAt(*resources->attributes, point.x, point.y);
-            if (!attribute.HasValue())
-                return Core::Unexpected(std::string("0x52da46: el atributo de asedio queda fuera de la tabla"));
             constexpr std::uint32_t SiegeBarrier = 0x100;
-            if ((attribute.Value() & SiegeBarrier) != 0)
+            // Outside the map there is no barrier (07 Q-C1837).
+            if (attribute.HasValue() && (attribute.Value() & SiegeBarrier) != 0)
                 return true;
         }
         if (resources->dynamicLighting == nullptr)

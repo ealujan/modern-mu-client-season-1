@@ -1506,12 +1506,10 @@ Core::Expected<bool, std::string> StopsAtTheSiegeWall(ModelEffect& effect, const
         return false;
     if (services.terrainAttributes == nullptr)
         return Core::Unexpected(std::string("0x522f6d: faltan los atributos de las celdas (0x7d0d348)"));
-    const auto attribute = Terrain::TerrainAttributeQueryAt(*services.terrainAttributes, effect.transform.position.x,
-                                                            effect.transform.position.y);
-    if (!attribute.HasValue())
-        return Core::Unexpected(std::string("0x522f6d: la celda del 0xcf/0 cae fuera de la tabla"));
+    const std::uint32_t attribute = Terrain::TerrainAttributeOrBlankAt(
+        *services.terrainAttributes, effect.transform.position.x, effect.transform.position.y);
     constexpr std::uint32_t SiegeWall = 0x100;
-    if ((attribute.Value() & SiegeWall) != SiegeWall)
+    if ((attribute & SiegeWall) != SiegeWall)
         return false;
     effect.speed = 0.0f;
     effect.velocity = {};
