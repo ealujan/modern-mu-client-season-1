@@ -408,6 +408,24 @@ rules 1, 2 and 7 in CI. Every finding fails: since debt.6 (2026-12-03) there is 
 new space starts with its home and with every copy already pointing at it. The plan is
 [`2026-11-23-named-values.md`](superpowers/plans/2026-11-23-named-values.md).
 
+### Texts in the client (2026-12-30)
+
+[ADR 0040](adr/0040-utf8-inside.md): bytes for the rules, UTF-8 for the eyes.
+
+1. **A text changes once, at its source**, with `Core::Decode` or `Core::Encode` and an encoding with a name:
+   `WorldState::Encodings()` has the server's and the data files'. No function guesses the encoding of what it gets, and
+   none converts what another one already did.
+2. **A parameter, a member or a constant that counts bytes says `Bytes`; one that counts letters says `Letters`**
+   (`ChatTextLetters`). `text.size()` is bytes: the letters are `Core::LettersIn(text)`.
+3. **A name of a player or a guild is bytes** in the state and is decoded where it is drawn, with `Kernel::ShownName`. A
+   packet's text is a `Network::WireText`, and only `Shown()` or `Bytes()` open it.
+4. **A text of a table** is `TextTable::Text()` when it is shown and `TextTable::Record()` when it is compared or sent.
+5. **A test** writes its texts as the state has them, UTF-8. A recording has the original's windows-1252:
+   `RecordedBytes` and `OfRecordedBytes` (`tests/support/RecordedBytes.h`) go from one to the other. A recording is
+   never changed for this.
+
+`check_layers.py` fails in CI on a file of `game/` that names a conversion from before the ADR.
+
 ## 8. Sin fugas ni estado colgado
 
 - Todo recurso tiene un dueño claro y un camino claro de liberación.
