@@ -573,13 +573,14 @@ MapScripts::Crywolf::CrywolfObjectScene CrywolfSceneOf(const Kernel::GameObjectP
 // 0x602ed0 after the common rand() (0x602ef4): the per-type cases of maps 0 (0x602ffb), 2 (0x6031e5), 4 (0x603799), 8
 // (0x603a3e), 9 (0x603dd7) and 11 to 17 (0x604152); the 1 goes to the chain of 0x6044ed, which has nothing for it, the
 // Chaos Castles (18 to 23) to their first link, 0x4059d0, and the 34 to its own, 0x430510. The 0x69 creates the drops
-// with the shared pool. `posed`: whether 0x602e90 called 0x6002e0, whose frame stays on the stack that the sprites of
-// the 0's 0x38 and the 4's 9 read, and whether 0x5ffdf0 left the model's +0xa8 of the 2's 0x67.
+// with the shared pool. `posed`: whether 0x602e90 posed the object, which the lamps of the 0's 0x38 and the 6's 9 and
+// the 2's 0x67 need.
 Core::Expected<void, std::string> FrameCaseOf(Kernel::WorldObject& object, const Kernel::GameObjectPass& pass,
                                               const Models::IModelLibrary& models,
                                               const Actors::Drawing::DrawnObject& drawn, int commonRandom, bool posed)
 {
     const std::uint8_t map = pass.map;
+    const Models::Skeleton* skeleton = models.SkeletonOf(Models::ModelId{static_cast<std::uint16_t>(object.type)});
     if (Maps::IsKalimaMap(Maps::MapId{map}))
         return MapScripts::Kalima::StepKalimaObjectFrame(object, pass);
     if (map == NoriaMap)
@@ -593,9 +594,9 @@ Core::Expected<void, std::string> FrameCaseOf(Kernel::WorldObject& object, const
     if (map == CrywolfMap)
         return MapScripts::Crywolf::StepCrywolfObjectFrame(object, CrywolfSceneOf(pass));
     if (map == LostTowerMap)
-        return StepLostTowerObjectFrame(object, commonRandom, pass, posed);
+        return StepLostTowerObjectFrame(object, commonRandom, pass, skeleton, posed);
     if (map == ArenaMap)
-        return StepArenaObjectFrame(object, commonRandom, pass, posed);
+        return StepArenaObjectFrame(object, commonRandom, pass, skeleton, posed);
     if (map == TarkanMap)
         return MapScripts::Tarkan::StepTarkanObjectFrame(object, pass);
     if (map == IcarusMap)
@@ -607,7 +608,7 @@ Core::Expected<void, std::string> FrameCaseOf(Kernel::WorldObject& object, const
     if (Maps::IsChaosCastle(Maps::MapId{map}))
         return StepChaosCastleObjectFrame(object, pass);
     if (map == LorenciaMap && object.type == 0x38)
-        return StepMerchantAnimalFrame(object, commonRandom, pass, posed);
+        return StepMerchantAnimalFrame(commonRandom, pass, skeleton, posed);
     if (map == LorenciaMap && object.type == WorldObjects::Waterspout)
     {
         if (pass.particles != nullptr)
@@ -619,9 +620,7 @@ Core::Expected<void, std::string> FrameCaseOf(Kernel::WorldObject& object, const
     }
     if (map == DeviasMap)
     {
-        return StepDeviasObjectFrame(object, commonRandom, pass,
-                                     models.SkeletonOf(Models::ModelId{static_cast<std::uint16_t>(object.type)}),
-                                     posed);
+        return StepDeviasObjectFrame(object, commonRandom, pass, skeleton, posed);
     }
     return {};
 }

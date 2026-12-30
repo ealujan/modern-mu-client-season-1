@@ -8,18 +8,16 @@ que nombran la VM y 105 que no. La pregunta fue qué cambia hoy si nunca se mide
 | --- | --- |
 | Solo exactitud con el original (azar, bits, restos de la pila): nadie lo nota | 114 |
 | Ya resueltas en el código; el texto quedó viejo | 119 |
-| Todavía importan | 35: 2 arregladas ese día (P-C151 y P-C421) y 33 por hacer |
+| Todavía importan | 35: 5 arregladas ese día (P-C151, P-C421, P-C299, P-C53 y P-C480) y 30 por hacer |
 
 Ninguna de las que importan necesita la VM. La clasificación salió de leer cada fila y buscar en el código, sin ejecutar
 nada: cada una se confirma al hacerla.
 
-## Lo que todavía puede cerrar el juego
+## Lo que todavía podía cerrar el juego: hecho
 
-| Fila | Qué está en duda | Cómo se resuelve |
-| --- | --- | --- |
-| P-C299 | Las chispas ya están, pero si la orden del recorrido de cámara llega fuera de Crywolf el cliente todavía puede cerrarse; mejor saltarla. | correr nuestro cliente |
-| P-C53 | El juego podría cortarse si el animal mercader o un objeto de Devias se ven casi transparentes; hay que leer qué usa el original y si eso pasa. | leer el ASM |
-| P-C480 | Cierra el juego: Dark Lord en Chaos Castle que cae al vacío mientras su cuervo termina un ataque de skill contra un blanco (cuervo ya invisible). Caso muy raro. | leer el ASM |
+P-C299 (el recorrido de cámara solo corre en Crywolf), P-C53 (el animal mercader y el objeto de Devias casi
+transparentes) y P-C480 (el final del grito del cuervo sin el cuervo dibujado). Apareció uno más, Q-C1340: el estado de
+Crywolf que llega en otro mapa buscaba archivos que no existen y cerraba el juego con el aviso fatal.
 
 ## Lo que se ve o se oye
 

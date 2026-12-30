@@ -9368,7 +9368,7 @@ lo de cada tipo del 0, en [Lo propio de Lorencia](#lo-propio-de-lorencia). Leíd
    (`0x600a4a`, [Lo propio de Lorencia](#lo-propio-de-lorencia)). Los demás, también el burro (`0x201`) y
    la bandera (`0x202`) del 2, van por el `RenderBody(2, …)` común, como en el login.
 5. `0x602ed0(objeto)` (`0x604a4d`): **un `rand()` por objeto** (`0x602ef4`), antes de mirar el tipo, y el
-   caso del mapa. En el 0 (`0x602ffb`), el `0x38` (`0x603149`: sus dos sprites salen en NaN, Q-C256) y el
+   caso del mapa. En el 0 (`0x602ffb`), el `0x38` (`0x603149`: sus dos sprites salen en NaN; en MuRet, en sus faroles, Q-C256) y el
    `0x69` (`0x603011`). En el 2
    (`0x6031e5`), el `0x64` (`0x603251`): dos sprites `0x5d5` de 2,5 en (0, 0, 150) por el hueso de
    `0x68b181c`, que giran con el reloj, ±(`ftol(T · 0,1)` % 360); y el `0x67` (`0x6031f7`): con el cuadro
@@ -9415,12 +9415,11 @@ registro propio con `LogicalAccess` en el `0x64`; en un dibujo intermedio, ningu
 `Scenes::StepGameWorldObjects` → `World::StepWorldObjectChecked`, desde `GameScene::StepTheObjects`, con
 la capa del héroe de `WorldRuntime::heroCellLayer` y el reloj del mundo. Los dos cortan con la dirección
 en lo primero que MuRet no tiene, con lo de antes ya hecho: en el dibujo, los casos de `0x602ed0` que no
-tiene, después de su `rand()` (el `0x38` del 0 deja sus dos sprites en NaN con
-`Scenes::StepMerchantAnimalFrame`, Q-C256). Los del 2 están en `Scenes::StepDeviasObjectFrame`: los dos
+tiene, después de su `rand()` (el `0x38` del 0 alumbra sus dos faroles con
+`WorldObjects::StepMerchantAnimalFrame`, Q-C256). Los del 2 están en `Scenes::StepDeviasObjectFrame`: los dos
 sprites del `0x64` con `ObjectBonePoint` sobre la pose global retenida, y el `0x67` con el `+0xa8` que
 calcula del frame y la acción del objeto, porque `0x5ffdf0` lo acaba de posar; sin posar (el alpha por
-debajo de 0,01, que el `0x67` no baja porque no es un techo), el `+0xa8` es de otro dibujo y corta en
-`0x60320a`. El `0x69` se dibuja con
+debajo de 0,01) no cambia de acción. El `0x69` se dibuja con
 `Scenes::DrawWaterspout` y crea las dos gotas con `Scenes::StepGameWaterspoutFrame` sobre
 `WorldState::Particles`; si el modelo actual no escribió un hueso, conserva el corte de la lectura de
 pose anterior (`0x6030a5/0x603121`), con los sorteos y las gotas previos ya hechos
@@ -9534,7 +9533,7 @@ En `0x602ed0`, el 1 va a la cadena de `0x6044ed`, que no tiene nada para él; el
 - `0x28`: dos `0x5d5` de 2,5 sobre el objeto, 260 más arriba (`0x6b88f0`), con (L; L; L) y el mismo giro.
 - Después cae al caso del 6 (`0x6039cb`): el 9 deja un sprite `0x5ac` de escala L · 5 y luz (L · 0,6f;
   L · 0,3f; L · 0,1f) en el hueso 1 (`0x68b184c`) con la entrada de `0x4ec110` en la pila sin escribir, como el
-  `0x38` del 0: en NaN (Q-C256).
+  `0x38` del 0: en NaN. El modelo del 9 en este mapa no tiene hueso 1, y en MuRet no hay brillo (Q-C256).
 
 **En MuRet.** El paso: `World::StepDungeonObject`, `World::StepLostTowerObject` y `World::KickObject`, desde
 `World::StepWorldObjectChecked` (`GameScene::StepTheObjects` le presta la tabla de efectos, la cuenta del
@@ -9896,7 +9895,7 @@ los demás mapas.
 | `0x26` | `+0x58` en −2 |
 
 **El frame** (`0x602ed0`, `0x6039cb`): el 9 deja un sprite `0x5ac` en el hueso 1 con la entrada de la pila sin
-escribir, en NaN; es el caso al que cae Lost Tower ([Los objetos del Dungeon y de Lost
+escribir, en NaN (en MuRet, en su lámpara); es el caso al que cae Lost Tower ([Los objetos del Dungeon y de Lost
 Tower](#los-objetos-del-dungeon-y-de-lost-tower), Q-C256). **El dibujo** (`0x6002e0`) no tiene casos del 6: todos
 van por el `RenderBody` común.
 
@@ -10320,7 +10319,7 @@ MuRet porta ese estado (Q-C340). Lo leen la carga y el dibujo:
   Con 3 o más, la luz es el buffer sin escribir (Q-C1328). MuRet: `World::ReloadWorldTerrainLight` y
   `ReloadWorldTerrainAttributes` (`World/WorldTerrain`) desde `ApplyEventPacket`, con la carpeta Data de la sesión
   (`EventPacketContext::dataRoot`). Tests: `EventPacketsTest.TheCrywolfStateReloadsTheLightAndTheAttributes` (34) y
-  `TheCrywolfStateReloadsTheCurrentMapToo` (Lorencia y Devias), `MapLoadTest.CrywolfTakesTheAttributesAndTheLightOfItsState`.
+  `TheCrywolfStateLeavesTheOtherMapsAlone` (Lorencia y Devias: MuRet solo guarda el estado, Q-C1340), `MapLoadTest.CrywolfTakesTheAttributesAndTheLightOfItsState`.
 - **El dibujo**: los sorteos del `0x38` solo con 0; el humo del `0x54` y del `0x4a`, con 1; el `0x51`, con 2.
 
 `0x723c05` y `0x723c08`, que también vuelven a 0 en `0x42fdc0`, solo los escriben paquetes: eligen la música
@@ -10629,7 +10628,8 @@ del guion, `+0x148` el comienzo del reloj, `+0x14c` la clave siguiente, `+0x150`
   `0x1ae`, 341 → `0x1b0`, 344 → `0x1ad`, 345 → `0x1af`, 348 → `0x1b5`, 349 → `0x1ab`; los demás tipos usan como
   modelo el dword de las chispas, `0x403a93`, que ningún guion alcanza). **El modelo es el del caso del 34** (el
   creador de evento `0x430c90`): fuera del 34 el alta es la del default de `0x5141e0` y el original escribe en un
-  modelo que puede no estar cargado, con el arreglo de acciones vacío; MuRet corta ahí (`0x403abe`). Con las chispas,
+  modelo que puede no estar cargado, con el arreglo de acciones vacío. En MuRet el recorrido solo corre en el 34 (desde
+  el 2026-12-30): en otro mapa la orden espera, y salir del 34 en el medio lo termina. Con las chispas,
   el sonido `0x243` y once creaciones con un `rand()` antes de cada joint `0x615`: **cortan** en `0x403b09` (P-C299).
   Con avanza, `+0x140` uno más.
 - **Los caminos** (`0x403760(clave, x, y, ángulo, velocidad)`): en la celda (`ftol(ftol(x) · 0,01f)` y lo mismo con
@@ -11152,7 +11152,7 @@ mapa, en `0x602ffb`, después del `rand()` de `0x602ef4`; *estático*):
   lugar). Los dos `0x4ec110` leen el punto de `[ebp − 0x28]`, que esta rama no escribe, y lo dejan en
   `[ebp − 0x34]`: el sprite sale de lo que quedó en la pila (Q-C256). Con el objeto posado, ahí quedó el
   marco de `0x6002e0` (el manejador `0x6b628b`, el nivel del try en −1 y su ebp guardado): la y es NaN y los
-  dos sprites salen en NaN, de escala L · 5 y luz (L · 0,6; L · 0,3; L · 0,1). Con el héroe de la traza en
+  dos sprites salen en NaN, de escala L · 5 y luz (L · 0,6; L · 0,3; L · 0,1); en MuRet salen en sus faroles. Con el héroe de la traza en
   (143, 120), MuRet no ve ningún `0x38`: los dos del `.obj` (los índices 195 y 2.236)
   están en (400; 14.700) y (18.300; 13.900), fuera del trapecio (*simulado*). Los dos `0x5ac` de la
   traza no se explican con este caso (P-C53 g).
@@ -13649,7 +13649,8 @@ y el `0x113/0` con `World::CreateBlastModelEffect`, en la tabla del mundo (`Game
 sin la pose de siete huesos corta en `0x418be4`); el final del grito (`EndTheShout`, décima vuelta de los tipos altos)
 suelta los `0x613/0xd` de los vértices de la malla 1 del cuervo recién posado hacia el personaje de `+0x3b0`
 (`0x4ee770`, *Los efectos por vértice*), en los joints y con los personajes de `GameRavenPass::world`, y deja el
-estado y el contador de lejanía en 0 (sin el cuervo posado en ese dibujo corta en `0x418a8c`, P-C480 (b)); las
+estado y el contador de lejanía en 0 (sin el cuervo posado en ese dibujo, o con el personaje fuera del pool, termina
+sin joints); las
 `0x5ac`/6 del grito (`0x418a26`) se crean (`Particles::CreateChecked`, con el pool lleno ninguna)
 (`test_raven_attack.cpp`, `test_character_step.cpp`,
 `test_game_character_effects.cpp`).
