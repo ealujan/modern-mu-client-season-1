@@ -1,3 +1,4 @@
+#include "Kernel/ShownName.h"
 #include "Hud/Dialogs/GameDialogFill.h"
 
 #include "Hud/Dialogs/GameDialogFillParts.h"
@@ -298,7 +299,8 @@ Core::Expected<void, std::string> FillTheInvitation(Fill& fill, std::int32_t id)
         const Kernel::WorldState& world = fill.context.world;
         const Kernel::ActorState& inviter =
             world.Actors()[Kernel::ActorWithKey(world, fill.context.world.Party().requestKey)];
-        AddRow(fill, InvitationRowY - PartyRowStep, Crt::Sprintf(format.Value(), Actors::ChatNameOf(inviter)));
+        AddRow(fill, InvitationRowY - PartyRowStep,
+               Crt::Sprintf(format.Value(), std::string_view(Actors::ShownNameOf(inviter, world.Encodings().server))));
         auto question = TextOf(fill, PartyQuestionText);
         if (!question.HasValue())
             return Core::Unexpected(std::move(question).Error());
@@ -306,7 +308,9 @@ Core::Expected<void, std::string> FillTheInvitation(Fill& fill, std::int32_t id)
         return {};
     }
     fill.context.hud.dcFont = Render::Text::FontKind::BigBold;
-    AddRow(fill, InvitationRowY - TradeRowStep, Crt::Sprintf(format.Value(), TradeNameOf(fill.context.world.Trade())));
+    AddRow(fill, InvitationRowY - TradeRowStep,
+           Crt::Sprintf(format.Value(), std::string_view(Kernel::ShownName(TradeNameOf(fill.context.world.Trade()),
+                                                                           fill.context.world.Encodings().server))));
     fill.context.hud.dcFont = Render::Text::FontKind::Normal;
     auto question = TextOf(fill, TradeQuestionText);
     if (!question.HasValue())

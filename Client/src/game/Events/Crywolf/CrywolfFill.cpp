@@ -1,3 +1,4 @@
+#include "Kernel/ShownName.h"
 #include "Events/Crywolf/CrywolfFill.h"
 
 #include "Core/Expected.h"
@@ -195,18 +196,6 @@ std::string Measured(Ui::GameHudContext& context, std::string_view bytes)
     return Core::ReadMixed(bytes);
 }
 
-std::string NameOf(const std::array<char, 11>& name)
-{
-    std::string text;
-    for (const char letter : name)
-    {
-        if (letter == '\0')
-            break;
-        text.push_back(letter);
-    }
-    return text;
-}
-
 // 0x43688b..0x4369c1: the class text, or nothing (the buffer keeps the name).
 std::optional<std::size_t> ClassTextOf(std::uint8_t classByte)
 {
@@ -228,7 +217,7 @@ Core::Expected<CrywolfPlaceView, std::string> FillTheRankingRow(Ui::GameHudConte
     if (!placeText.HasValue())
         return Core::Unexpected(std::move(placeText).Error());
     row.place = Measured(context, placeText.Value());
-    const std::string name = NameOf(ui.rankingNames[place]);
+    const std::string name = Kernel::ShownName(ui.rankingNames[place], context.world.Encodings().server);
     const std::array<Crt::FormatArgument, 1> nameArguments{Crt::StringArgument{.text = name}};
     auto buffer = Formatted(context.texts, TextFormat, nameArguments, "0x436863");
     if (!buffer.HasValue())

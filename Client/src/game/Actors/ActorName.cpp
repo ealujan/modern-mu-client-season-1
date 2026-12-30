@@ -1,7 +1,9 @@
+#include "Core/TextCodec.h"
 #include "Actors/ActorName.h"
 
 #include "Protocol/FrontEnd/CharacterName.h"
 #include "Kernel/ActorState.h"
+#include "Kernel/ShownName.h"
 #include "Ui/NameChecks.h"
 
 #include <algorithm>
@@ -37,5 +39,10 @@ std::string ChatNameOf(const Kernel::ActorState& actor)
     if (name.size() == actor.name.size() && actor.byte1e3 != 0)
         name.push_back(static_cast<char>(actor.byte1e3));
     return name;
+}
+
+std::string ShownNameOf(const Kernel::ActorState& actor, Core::TextEncoding server)
+{
+    return Kernel::ShownName(ChatNameOf(actor), server);
 }
 } // namespace Client::Actors

@@ -1,3 +1,4 @@
+#include "Kernel/ShownName.h"
 #include "Guild/SecondGuildWindow.h"
 #include "Core/MixedText.h"
 #include "Guild/GuildView.h"
@@ -488,7 +489,10 @@ Core::Expected<std::string, std::string> HeroGuildLine(Ui::GameHudContext& conte
     const auto index = static_cast<std::int16_t>(context.world.Hero().word1f2);
     if (index < 0 || static_cast<std::size_t>(index) >= Kernel::GuildTableSize)
         return Core::Unexpected(std::format("{}: el gremio {} del héroe cae fuera de la tabla", where, index));
-    return std::format("{} ( Score:{} )", NameOf(guild.table[static_cast<std::size_t>(index)].guildName), guild.score);
+    return std::format(
+        "{} ( Score:{} )",
+        Kernel::ShownName(guild.table[static_cast<std::size_t>(index)].guildName, context.world.Encodings().server),
+        guild.score);
 }
 
 // 0x5f16a0(1999, 1) without a quad: uploads the new mark and the editor's first square overwrites it (Q-C1290).
@@ -653,7 +657,9 @@ Core::Expected<void, std::string> FillTheConfirmation(Ui::GameHudContext& contex
     if (!name.HasValue())
         return Core::Unexpected(std::move(name).Error());
     view.name = Ui::WindowDrawing::CenteredText(
-        context, std::format("{} : {}", name.Value(), NameOf(guild.table[CreatingIndex].guildName)),
+        context,
+        std::format("{} : {}", name.Value(),
+                    Kernel::ShownName(guild.table[CreatingIndex].guildName, context.world.Encodings().server)),
         BoxOfWidth(context, TextBox));
     if (context.guildMarks == nullptr)
         return Core::Unexpected(std::string("0x655b98: la marca nueva sin la tabla de las marcas"));

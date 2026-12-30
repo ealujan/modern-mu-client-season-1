@@ -1,5 +1,8 @@
 #pragma once
 
+#include "Core/TextCodec.h"
+#include "GameApi.h"
+
 #include <string>
 #include <string_view>
 
@@ -23,4 +26,7 @@ namespace Client::Actors
 // +0x1d9 as strcmp and strcpy read it: with the ten bytes full, +0x1e3 follows. MuRet does not have what follows
 // +0x1e3 and takes it as 0.
 [[nodiscard]] std::string ChatNameOf(const Kernel::ActorState& actor);
+
+// ChatNameOf as the player reads it, in the server's code page. What is compared or sent stays ChatNameOf.
+[[nodiscard]] GAME_API std::string ShownNameOf(const Kernel::ActorState& actor, Core::TextEncoding server);
 } // namespace Client::Actors

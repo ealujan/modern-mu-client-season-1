@@ -1,4 +1,4 @@
-#include "Network/WireText.h"
+#include "Kernel/ShownName.h"
 #include "Hud/GameHud.h"
 #include "Maps/MapId.h"
 #include "Math/X87.h"
@@ -539,9 +539,9 @@ void FillTheWhisperNames(Frame& frame, Chat::ChatInputView& view)
         if (slot == input.whisperNameAt)
             continue;
         const std::string_view name = Ui::CStringOf(input.whisperNames[static_cast<std::size_t>(slot)]);
-        view.whisperNames.emplace_back((slot - input.whisperNameAt) * WhisperNamesStep + WhisperNamesTop,
-                                       Network::WireText(std::string(name)).Shown(context.world.Encodings().server));
-        const Render::Text::TextExtent extent = context.measure.Measure(Render::Text::FontKind::Normal, name);
+        const std::string shown = Kernel::ShownName(name, context.world.Encodings().server);
+        view.whisperNames.emplace_back((slot - input.whisperNameAt) * WhisperNamesStep + WhisperNamesTop, shown);
+        const Render::Text::TextExtent extent = context.measure.Measure(Render::Text::FontKind::Normal, shown);
         hud.arrowsTextWidth = Render::Text::DesignX(extent.width, context.canvas.area);
         hud.arrowsTextHeight = Render::Text::DesignY(extent.height, context.canvas.area);
     }
@@ -1771,7 +1771,8 @@ Core::Expected<void, std::string> DrawTheDuelSlidesClockAndLog(Frame& frame)
                                                                   .measure = context.measure,
                                                                   .dcFont = hud.dcFont,
                                                                   .textColors = hud.textColors,
-                                                                  .time = &world.Time()},
+                                                                  .time = &world.Time(),
+                                                                  .server = world.Encodings().server},
                                          Chat::ChatLogDrawView{.mouseX = context.mouse.x,
                                                                .mouseY = context.mouse.y,
                                                                .leftDown = context.leftDown,

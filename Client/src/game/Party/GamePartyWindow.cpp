@@ -1,8 +1,8 @@
+#include "Kernel/ShownName.h"
 #include "Party/GamePartyWindow.h"
 
 #include "Core/Expected.h"
 #include "Core/MixedText.h"
-#include "Core/Windows1252.h"
 #include "Maps/MapId.h"
 #include "Math/X87.h"
 #include "Protocol/Party/Party.h"
@@ -141,9 +141,8 @@ PartyListRow FillTheListRow(Ui::GameHudContext& context, const Kernel::PartySlot
     else if ((slot.actorFlags & ListFlag) == ListFlag)
         row.mark = "marcado";
     Ui::WindowDrawing::SelectFont(context, FontKind::Normal);
-    const std::string_view name = NameView(slot.name);
-    Ui::WindowDrawing::KeepTheMeasure(context, name, 0);
-    row.name = Core::DecodeWindows1252(name);
+    row.name = Kernel::ShownName(slot.name, context.world.Encodings().server);
+    Ui::WindowDrawing::KeepTheMeasure(context, row.name, 0);
     return row;
 }
 
@@ -177,8 +176,8 @@ Core::Expected<void, std::string> FillTheMember(Ui::GameHudContext& context, std
     member.leader = at == 0;
     hud.textColors = at == 0 ? PartyText::Leader : PartyText::Member;
     Ui::WindowDrawing::SelectFont(context, FontKind::Bold);
-    Ui::WindowDrawing::KeepTheMeasure(context, NameView(slot.name), 0);
-    member.name = Core::DecodeWindows1252(NameView(slot.name));
+    member.name = Kernel::ShownName(slot.name, context.world.Encodings().server);
+    Ui::WindowDrawing::KeepTheMeasure(context, member.name, 0);
     hud.textColors = PartyText::MemberData;
     Ui::WindowDrawing::SelectFont(context, FontKind::Normal);
     auto map = TextOf(context, Maps::MapNameText(Maps::MapId{slot.map}), "0x5f0ec8");

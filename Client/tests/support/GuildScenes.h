@@ -32,6 +32,7 @@
 #include "Ui/PanelRegistry.h"
 #include "Ui/UiCanvas.h"
 #include "Ui/Widget.h"
+#include "support/RecordedBytes.h"
 #include "support/FakeGlyphRasterizer.h"
 #include "support/FakeTextureStore.h"
 #include "support/Fnv1a.h"

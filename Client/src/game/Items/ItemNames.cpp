@@ -1,3 +1,4 @@
+#include "Core/TextCodec.h"
 #include "Items/ItemNames.h"
 
 #include "Core/Expected.h"
@@ -19,6 +20,7 @@
 #include <optional>
 #include <string>
 #include <string_view>
+#include <span>
 
 namespace Client::Items
 {
@@ -167,8 +169,9 @@ bool HasTheMonster(const Monsters::NpcNameTable& table, std::uint32_t monster)
                                { return std::uint32_t{entry.type} == monster; });
 }
 
-Core::Expected<std::string, std::string>
-TransformationRingName(const Tables::TextTable* texts, const Monsters::NpcNameTable* npcNames, std::int32_t level)
+Core::Expected<std::string, std::string> TransformationRingName(const Tables::TextTable* texts,
+                                                                const Monsters::NpcNameTable* npcNames,
+                                                                std::int32_t level, Core::TextEncoding data)
 {
     if (npcNames == nullptr)
         return Core::Unexpected(std::string("0x5b21a6: el nombre del anillo de transformación lee los monstruos de "
@@ -187,7 +190,9 @@ TransformationRingName(const Tables::TextTable* texts, const Monsters::NpcNameTa
         const auto text = TextOf(texts, TransformationRingText);
         if (!text.HasValue())
             return Core::Unexpected(text.Error());
-        name = Crt::Sprintf("%s %s", std::string_view(Monsters::NpcNameAt(*npcNames, index)), text.Value());
+        const std::string record = Monsters::NpcNameAt(*npcNames, index);
+        const std::string shown = Core::Decode(data, std::as_bytes(std::span(record)));
+        name = Crt::Sprintf("%s %s", std::string_view(shown), text.Value());
     }
     return name;
 }
@@ -283,10 +288,10 @@ Core::Expected<std::string, std::string> FixedName(const Tables::ItemTable* item
 
 Core::Expected<std::string, std::string> ItemNameOf(const Tables::ItemTable* items, const Tables::TextTable* texts,
                                                     const Monsters::NpcNameTable* npcNames, Tables::ItemCode type,
-                                                    std::int32_t level)
+                                                    std::int32_t level, Core::TextEncoding data)
 {
     if (type == TransformationRing)
-        return TransformationRingName(texts, npcNames, level);
+        return TransformationRingName(texts, npcNames, level, data);
     if (type == EventTicket && level == EventTicketTableLevel)
         return EventTicketName(items, type);
     if (type == Type180b)

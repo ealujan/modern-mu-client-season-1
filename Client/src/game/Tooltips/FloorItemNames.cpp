@@ -1,3 +1,4 @@
+#include "Kernel/WorldState.h"
 #include "Tooltips/FloorItemNames.h"
 
 #include "Core/Expected.h"
@@ -267,8 +268,8 @@ Name TransformationRingName(const NameFrame& frame)
         return Unwritten(frame, 0x5bb30f);
     if (frame.context.tables == nullptr)
         return Core::Unexpected(std::string("0x5bb2ed: el anillo de transformación sin los monstruos (0x7681eb8)"));
-    const std::optional<std::string> name =
-        Monsters::NpcNameOf(frame.context.tables->npcNames, static_cast<std::int32_t>(*monster));
+    const std::optional<std::string> name = Monsters::ShownNpcNameOf(
+        frame.context.tables->npcNames, static_cast<std::int32_t>(*monster), frame.context.world.Encodings().data);
     if (!name)
         return Unwritten(frame, 0x5bb30f);
     constexpr std::size_t TransformationRingText = Tables::Texts::TransformationRingText;

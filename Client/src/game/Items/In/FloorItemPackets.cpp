@@ -221,9 +221,9 @@ Core::Expected<void, std::string> PickUpMessage(const Protocol::Items::PickUpRes
         return SystemLine(resources, Crt::Sprintf("%d %s %s", chosen.value, zen.Value(), picked.Value()), "0x4d0faf");
     }
     // 0x4d0fdd..0x4d1049: the picked one's name by its type and level, alive or not.
-    const auto name =
-        ItemNameOf(resources.items, resources.texts, &Kernel::TablesOf(resources).npcNames,
-                   Tables::ItemCode{static_cast<std::uint16_t>(chosen.itemType)}, Kernel::LevelOf(chosen.value));
+    const auto name = ItemNameOf(resources.items, resources.texts, &Kernel::TablesOf(resources).npcNames,
+                                 Tables::ItemCode{static_cast<std::uint16_t>(chosen.itemType)},
+                                 Kernel::LevelOf(chosen.value), resources.world.Encodings().data);
     if (!name.HasValue())
         return Core::Unexpected(std::format("0x4d1019: {}", name.Error()));
     return SystemLine(resources, Crt::Sprintf("%s %s", std::string_view(name.Value()), picked.Value()), "0x4d1049");

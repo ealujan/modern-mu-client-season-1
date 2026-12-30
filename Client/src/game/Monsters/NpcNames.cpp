@@ -1,3 +1,4 @@
+#include "Core/TextCodec.h"
 #include "Monsters/NpcNames.h"
 
 #include <algorithm>
@@ -24,6 +25,14 @@ std::optional<std::string> NpcNameOf(const NpcNameTable& table, std::int32_t typ
     if (found == table.end())
         return std::nullopt;
     return NpcNameAt(table, static_cast<std::size_t>(found - table.begin()));
+}
+
+std::optional<std::string> ShownNpcNameOf(const NpcNameTable& table, std::int32_t type, Core::TextEncoding data)
+{
+    const std::optional<std::string> name = NpcNameOf(table, type);
+    if (!name)
+        return std::nullopt;
+    return Core::Decode(data, std::as_bytes(std::span(*name)));
 }
 
 std::string NpcNameAt(const NpcNameTable& table, std::size_t index)

@@ -1,3 +1,5 @@
+#include "Core/TextCodec.h"
+#include "Kernel/ShownName.h"
 #include "CastleSiege/CastleWindowDrawing.h"
 
 #include "CastleSiege/CastleWindowView.h"
@@ -234,20 +236,17 @@ Owners(Ui::GameHudContext& context, const CastleSiege::SiegeRegistrationWindow& 
             return Core::Unexpected(std::move(text).Error());
         unknown = std::move(text).Value();
     }
-    const std::string_view master = window.ownerMaster[0] == 0
-                                        ? std::string_view(unknown)
-                                        : std::string_view(reinterpret_cast<const char*>(window.ownerMaster.data()));
-    const std::string_view guild = window.ownerGuild[0] == 0
-                                       ? std::string_view(unknown)
-                                       : std::string_view(reinterpret_cast<const char*>(window.ownerGuild.data()));
+    const Core::TextEncoding server = context.world.Encodings().server;
+    const std::string master = window.ownerMaster[0] == 0 ? unknown : Kernel::ShownName(window.ownerMaster, server);
+    const std::string guild = window.ownerGuild[0] == 0 ? unknown : Kernel::ShownName(window.ownerGuild, server);
     auto masterFormat = CastleUi::Text(context.texts, 0x7727064);
     if (!masterFormat.HasValue())
         return Core::Unexpected(std::move(masterFormat).Error());
-    view.master = Boxed(context, Crt::Sprintf(masterFormat.Value(), master));
+    view.master = Boxed(context, Crt::Sprintf(masterFormat.Value(), std::string_view(master)));
     auto guildFormat = CastleUi::Text(context.texts, 0x7727190);
     if (!guildFormat.HasValue())
         return Core::Unexpected(std::move(guildFormat).Error());
-    view.guild = Boxed(context, Crt::Sprintf(guildFormat.Value(), guild));
+    view.guild = Boxed(context, Crt::Sprintf(guildFormat.Value(), std::string_view(guild)));
     return {};
 }
 } // namespace

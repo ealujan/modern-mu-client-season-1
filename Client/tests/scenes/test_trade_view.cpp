@@ -1,6 +1,6 @@
+#include "Core/TextCodec.h"
 #include "Core/Expected.h"
 #include "Core/PixelSize.h"
-#include "Core/Windows1252.h"
 #include "Crt/SprintfFormat.h"
 #include "Guild/GuildMarks.h"
 #include "Guild/GuildState.h"
@@ -198,7 +198,7 @@ protected:
 
     [[nodiscard]] std::string Text(std::size_t index) const
     {
-        return Client::Core::DecodeWindows1252(Bytes(index));
+        return Bytes(index);
     }
 
     [[nodiscard]] HelpView Help(std::size_t index) const
@@ -208,7 +208,7 @@ protected:
 
     [[nodiscard]] std::string LevelOf(int bracket) const
     {
-        return Client::Core::DecodeWindows1252(Client::Crt::Sprintf(Bytes(369), bracket));
+        return Client::Crt::Sprintf(Bytes(369), bracket);
     }
 
     // The state "comercio": an empty trade with "Otro", at level 1, the clock at 0.
@@ -594,6 +594,28 @@ TEST_F(TradeViewTest, TheFillConvertsItsTextsToUtf8)
     EXPECT_EQ(view.lines[0], "L\xC3\xADnea");
     EXPECT_EQ(view.lines[1], "Seg\xC3\xBAn");
     EXPECT_EQ(view.lines[2], "Tambi\xC3\xA9n");
+}
+
+// The guild's, the other's and the hero's names are read with the server's code page.
+TEST_F(TradeViewTest, NamesAreShownInTheServersEncoding)
+{
+    ShopScene scene(m_data, Vga);
+    OpenTheTrade(scene);
+    scene.world.Encodings().server = Client::Core::TextEncoding::Windows1251;
+    scene.world.Trade().otherGuild = HeroGuildKey;
+    PutTheGuild(scene, 3, HeroGuildKey, "Pe\xF1\x61");
+    PutText(scene.world.Hero().name, "Do\xF1\x61");
+    PutText(scene.world.Trade().otherName, "Ni\xF1o");
+    std::vector<TradeView> shown;
+    KeepTheViews(scene, shown);
+
+    DrawOnce(scene);
+
+    ASSERT_EQ(shown.size(), 1u);
+    ASSERT_EQ(shown[0].guilds.size(), 1u);
+    EXPECT_EQ(shown[0].guilds[0].name, "Pe\xD1\x81\x61");
+    EXPECT_EQ(shown[0].heroName, "Do\xD1\x81\x61");
+    EXPECT_EQ(shown[0].otherName, "Ni\xD1\x81o");
 }
 
 // 0x5e3660 keeps the color in effect for a warning outside its table, from the last cell of the other's grid to the

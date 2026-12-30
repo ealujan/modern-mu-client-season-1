@@ -607,9 +607,9 @@ private:
             return Core::Unexpected(std::move(prefixed).Error());
         std::string line = std::move(prefixed).Value();
         // 0x4d6a54: 0x5b1c70(type, pkt[0xc]) into the second buffer, zeroed; where it writes nothing it stays empty.
-        auto name =
-            Items::ItemNameOf(m_context.items, m_context.texts, &m_context.tables.npcNames,
-                              Tables::ItemCode{static_cast<std::uint16_t>(packet.item & ItemTypeMask)}, packet.level);
+        auto name = Items::ItemNameOf(m_context.items, m_context.texts, &m_context.tables.npcNames,
+                                      Tables::ItemCode{static_cast<std::uint16_t>(packet.item & ItemTypeMask)},
+                                      packet.level, m_world.Encodings().data);
         if (!name.HasValue())
             return Core::Unexpected(std::format("0x4d6a54: {}", name.Error()));
         if (Ui::PassesTheBuffer(m_context.texts, Core::LettersIn(name.Value()), ItemNoticeBuffer))

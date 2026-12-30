@@ -1,7 +1,7 @@
+#include "Kernel/ShownName.h"
 #include "Hud/GameCharacterHud.h"
 
 #include "Core/MixedText.h"
-#include "Core/Windows1252.h"
 #include "Hud/CharacterView.h"
 #include "Kernel/WindowLayouts.h"
 #include "Tables/ItemCode.h"
@@ -221,7 +221,7 @@ Core::Expected<void, std::string> FillTheHeader(Window& window)
     constexpr std::uint8_t OtherPkLevel = 6;
     window.view.pkLevel = std::min(window.hero.pk, OtherPkLevel);
     window.view.darkLord = window.heroClass == CharacterClass::DarkLord;
-    window.view.name = Core::DecodeWindows1252(name);
+    window.view.name = Kernel::ShownName(name, context.world.Encodings().server);
     window.view.className = Core::ReadMixed(className);
     window.view.server = Core::ReadMixed(server.Value());
     window.view.classAlpha = F32(2.0 - static_cast<double>(alpha));

@@ -1,3 +1,4 @@
+#include "Kernel/ShownName.h"
 #include "Messenger/In/LetterReplies.h"
 #include "Render/CanvasTransform.h"
 #include "Render/ScreenLayout.h"
@@ -327,8 +328,10 @@ Core::Expected<void, std::string> ApplyRoomMember(std::int32_t window, const Net
             auto text = TextOf(context, CameInText, "0x4dd1e0");
             if (!text.HasValue())
                 return Core::Unexpected(std::move(text).Error());
-            if (auto added =
-                    Ui::AddAChatLine(manager, *chat, NoSpeaker, name + text.Value(), SystemLine, 0, windows.Measure());
+            if (auto added = Ui::AddAChatLine(manager, *chat, NoSpeaker,
+                                              Kernel::ShownName(name, context.world.Encodings().server) +
+                                                  std::string(text.Value()),
+                                              SystemLine, 0, windows.Measure());
                 !added.HasValue())
                 return added;
         }
@@ -340,8 +343,10 @@ Core::Expected<void, std::string> ApplyRoomMember(std::int32_t window, const Net
             auto text = TextOf(context, WentOutText, "0x4dd1e0");
             if (!text.HasValue())
                 return Core::Unexpected(std::move(text).Error());
-            if (auto added =
-                    Ui::AddAChatLine(manager, *chat, NoSpeaker, name + text.Value(), SystemLine, 0, windows.Measure());
+            if (auto added = Ui::AddAChatLine(manager, *chat, NoSpeaker,
+                                              Kernel::ShownName(name, context.world.Encodings().server) +
+                                                  std::string(text.Value()),
+                                              SystemLine, 0, windows.Measure());
                 !added.HasValue())
                 return added;
         }
@@ -629,7 +634,7 @@ Core::Expected<void, std::string> ApplyInviteResult(const Protocol::Messenger::I
         const std::optional<std::size_t> at = Ui::SelectedInTheList(part.invite, part.invitable.size());
         if (!at || *at >= part.invitable.size())
             return {};
-        text = Ui::FriendName(part.invitable[*at].name);
+        text = Kernel::ShownName(Ui::FriendName(part.invitable[*at].name), context.world.Encodings().server);
         index = InvitedText;
         break;
     }

@@ -1,3 +1,5 @@
+#include "Core/TextCodec.h"
+#include "Kernel/ShownName.h"
 #include "Events/EventNoticeFill.h"
 
 #include "Core/Expected.h"
@@ -338,8 +340,9 @@ void FillTheSides(Ui::GameHudContext& context, const Kernel::GuildWarOutcomeStat
     const std::string second(NameOf(secondBytes));
     view.nameLefts = {230 - static_cast<std::int32_t>(first.size()) * 5,
                       400 - static_cast<std::int32_t>(second.size()) * 5};
-    view.names[0] = Measured(context, first);
-    view.names[1] = Measured(context, second);
+    const Core::TextEncoding server = context.world.Encodings().server;
+    view.names[0] = Measured(context, Kernel::ShownName(first, server));
+    view.names[1] = Measured(context, Kernel::ShownName(second, server));
     view.scores[0] = Measured(context, std::format("({})", outcome.firstScore));
     view.scores[1] = Measured(context, std::format("({})", outcome.secondScore));
 }

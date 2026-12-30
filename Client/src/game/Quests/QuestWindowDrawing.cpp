@@ -130,7 +130,7 @@ Core::Expected<std::string, std::string> QuestItemNameOf(const Ui::GameHudContex
                                             "lo lee de la pila sin iniciar (Q-C874)",
                                             where, level, Number(type)));
     }
-    return Items::ItemNameOf(context.items, context.texts, names, type, level);
+    return Items::ItemNameOf(context.items, context.texts, names, type, level, context.world.Encodings().data);
 }
 
 void SetColors(Ui::GameHudContext& context, Render::PackedColor text, Render::PackedColor background = {})
@@ -315,12 +315,13 @@ Core::Expected<void, std::string> FillTheDialogNames(Turn& turn)
     if (!npcRecord.HasValue())
         return Core::Unexpected(npcRecord.Error());
     // 0x41be9e: 0x554180 with the NULL of 0x54ebb0 does not draw and measures lstrlen(NULL), 0 characters.
-    const std::optional<std::string> npc = Monsters::NpcNameOf(turn.tables.npcNames, npcRecord.Value()->npcType);
+    const std::optional<std::string> npc =
+        Monsters::ShownNpcNameOf(turn.tables.npcNames, npcRecord.Value()->npcType, context.world.Encodings().data);
     if (npc)
     {
         Ui::WindowDrawing::KeepTheTitleMeasure(context, *npc);
         turn.view.titleShown = true;
-        turn.view.title = Core::ReadMixed(*npc);
+        turn.view.title = *npc;
     }
     else
         KeepTheMeasure(context, {}, 0);

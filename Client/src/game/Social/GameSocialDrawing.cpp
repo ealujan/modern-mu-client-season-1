@@ -1,9 +1,10 @@
+#include "Core/TextCodec.h"
+#include "Kernel/ShownName.h"
 #include "Social/GameSocialDrawing.h"
 
 #include "Ui/UiCanvas.h"
 #include "Core/Expected.h"
 #include "Core/MixedText.h"
-#include "Core/Windows1252.h"
 #include "Render/CanvasTransform.h"
 #include "Render/PackedColor.h"
 #include "Render/Text/FontSet.h"
@@ -17,12 +18,10 @@
 #include "Ui/Widget.h"
 #include "Kernel/DuelState.h"
 
-#include <algorithm>
 #include <cstddef>
 #include <cstdint>
 #include <format>
 #include <optional>
-#include <span>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -44,12 +43,6 @@ constexpr std::int32_t ButtonBottom = 0x10f;
 // Text.bmd 910 and 911 (0x76ffc44 and 0x76ffd70).
 constexpr std::size_t FirstRequestText = 910;
 constexpr std::size_t SecondRequestText = 911;
-
-std::string_view NameView(std::span<const std::byte> name)
-{
-    const auto end = std::ranges::find(name, std::byte{0});
-    return {reinterpret_cast<const char*>(name.data()), static_cast<std::size_t>(end - name.begin())};
-}
 
 void SetTextColor(Ui::GameHudContext& context, Render::PackedColor color)
 {
@@ -91,10 +84,11 @@ void FillTheDuelScore(Ui::GameHudContext& context, Ui::PanelRegistry& panels, Du
     score.shown = true;
     // 0x5a6cd6..0x5a6ce8: the half with CDQ and SAR, toward 0.
     score.center = static_cast<float>(panels.WorldWidth() / 2);
-    const std::string_view hero = NameView(context.world.Hero().name);
-    const std::string_view rival = NameView(duel.rivalName);
-    score.heroName = Core::DecodeWindows1252(hero);
-    score.rivalName = Core::DecodeWindows1252(rival);
+    const Core::TextEncoding server = context.world.Encodings().server;
+    const std::string hero = Kernel::ShownName(context.world.Hero().name, server);
+    const std::string rival = Kernel::ShownName(duel.rivalName, server);
+    score.heroName = hero;
+    score.rivalName = rival;
     score.heroScore = duel.ownScore;
     score.rivalScore = duel.rivalScore;
     // 0x5a6dd8..0x5a6e02: sprintf("%d") of the two scores.
@@ -146,8 +140,9 @@ Core::Expected<void, std::string> DrawTheDuelRequest(Ui::GameHudContext& context
         request.yesHovered = OverTheButton(context, ports, "si", YesLeft, YesRight);
         request.noHovered = OverTheButton(context, ports, "no", NoLeft, NoRight);
         // 0x5f3a3d..0x5f3ab0: sprintf("[%s]") with the rival's name (0x78abae0).
-        const std::string name = std::format("[{}]", NameView(context.world.Duel().rivalName));
-        request.name = Core::DecodeWindows1252(name);
+        const std::string name =
+            std::format("[{}]", Kernel::ShownName(context.world.Duel().rivalName, context.world.Encodings().server));
+        request.name = name;
         request.lines = {Core::ReadMixed(first.Value()), Core::ReadMixed(second.Value())};
         SelectFont(context, FontKind::BigBold);
         context.hud.textColors.background = Render::PackedColor{};

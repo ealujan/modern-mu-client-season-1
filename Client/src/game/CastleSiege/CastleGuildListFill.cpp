@@ -1,10 +1,10 @@
+#include "Kernel/ShownName.h"
 #include "Render/Text/FontSet.h"
 #include "CastleSiege/CastleWindowDrawing.h"
 
 #include "CastleSiege/CastleWindowView.h"
 #include "Core/Expected.h"
 #include "Core/MixedText.h"
-#include "Core/Windows1252.h"
 #include "Render/PackedColor.h"
 #include "Render/Text/TextLayout.h"
 #include "CastleSiege/CastleWindowSupport.h"
@@ -126,8 +126,8 @@ Core::Expected<std::int32_t, std::string> Row(Ui::GameHudContext& context, Castl
         context.hud.textColors.text = Render::PackedColor{0xffc8dce6u};
     context.hud.textColors.background = Render::PackedColor{};
     row.color = context.hud.textColors.text;
-    row.name = Core::DecodeWindows1252(name);
-    MeasureTheDrawn(context, name);
+    row.name = Kernel::ShownName(name, context.world.Encodings().server);
+    MeasureTheDrawn(context, row.name);
     // 0x47057f/0x4705de/0x470627 and 0x471404/0x471465: mode 4 of 0x465950, width 0.
     if (auto columns = Columns(context, list, item, registered, row); !columns.HasValue())
         return Core::Unexpected(std::move(columns).Error());

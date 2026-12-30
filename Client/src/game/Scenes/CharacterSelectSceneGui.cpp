@@ -128,6 +128,8 @@ void CharacterSelectScene::DrawTheBalloons(Render::Frame::SceneCanvas& canvas, c
                                                 .controlCode = actor.controlCode};
         }
     }
+    if (m_context.world != nullptr)
+        m_balloons.ReadNamesWith(m_context.world->Encodings().server);
     // The balloons grow with the letters too: their boxes are the original's pixels.
     const Render::CanvasTransform projected = Render::ScreenLayout::For(canvas.screen).Grown(Render::Canvas::Projected);
     // The fill moves each balloon's image and finds the cut, with or without a document to draw it.

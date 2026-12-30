@@ -1,5 +1,6 @@
 #pragma once
 
+#include "Core/TextCodec.h"
 #include "Core/PixelSize.h"
 #include "Chat/ChatViews.h"
 #include "GameApi.h"
@@ -37,6 +38,8 @@ struct ChatLogDrawContext
     Render::Text::TextColors& textColors;
     // The world's time base, for the blink's count of drawn frames (ADR 0030); without it, the original's.
     const Kernel::StepTime* time = nullptr;
+    // [Server] TextEncoding, to read the rows' names with.
+    Core::TextEncoding server = Core::TextEncoding::Windows1252;
 };
 
 struct ChatLogDrawView

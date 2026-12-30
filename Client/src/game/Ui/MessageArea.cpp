@@ -1,3 +1,5 @@
+#include "Core/TextCodec.h"
+#include "Kernel/ShownName.h"
 #include "Ui/MessageArea.h"
 
 #include "Core/Letters.h"
@@ -116,13 +118,15 @@ void ColorsOf(std::int32_t type, Render::Text::TextColors& colors)
 
 // 0x5554e0: "%s%s" (0x6c8f20) with two spaces at the start of the name, "%s" (0x6c8f30) with the name empty and
 // "%s: %s" (0x6c8f28) otherwise.
-std::string LineOf(const MessageAreaRow& row)
+std::string LineOf(const MessageAreaRow& row, Core::TextEncoding server)
 {
+    // The row's name stays in bytes: it is compared with the hero's and sent as the whisper's.
+    const std::string name = Kernel::ShownName(row.name, server);
     if (row.name.size() >= 2 && row.name[0] == ' ' && row.name[1] == ' ')
-        return row.name + row.text;
+        return name + row.text;
     if (row.name.empty())
         return row.text;
-    return row.name + ": " + row.text;
+    return name + ": " + row.text;
 }
 
 // Whether `extent` reaches SplitWidth at 1,024's letters. Past 1,024 wide the letters grow with the screen, so the
@@ -202,7 +206,7 @@ MessageLine FillTheRow(const MessageAreaRow& row, std::int32_t& width, int y, co
                        const MessageAreaView& view, std::int32_t blink)
 {
     ColorsOf(row.type, context.textColors);
-    const std::string line = LineOf(row);
+    const std::string line = LineOf(row, context.server);
     const Render::Text::TextExtent extent = context.measure.Measure(context.dcFont, line);
     width = extent.width;
     MessageLine filled{.top = y, .text = Core::ReadMixed(line), .kind = KindOf(row.type)};

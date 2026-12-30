@@ -1,3 +1,5 @@
+#include "Core/TextCodec.h"
+#include "Kernel/ShownName.h"
 #include "CastleSiege/CastleBattleCommands.h"
 #include "Actors/ActorName.h"
 #include "Kernel/ActorSearch.h"
@@ -96,14 +98,15 @@ Core::Expected<void, std::string> CrownAccess(const Battle::CrownAccess& access,
         return Popup(context, std::span(lines).first(1), 3000);
     }
     const auto second = Kernel::ActorWithKey(context.world, access.secondKey);
-    const std::array<Crt::FormatArgument, 1> secondName{
-        Crt::StringArgument{Actors::HeroNameOf(context.world.Actors()[second])}};
+    const Core::TextEncoding server = context.world.Encodings().server;
+    const std::string secondShown = Kernel::ShownName(context.world.Actors()[second].name, server);
+    const std::array<Crt::FormatArgument, 1> secondName{Crt::StringArgument{secondShown}};
     auto message = Formatted(context, 1486, secondName);
     if (!message.HasValue())
         return Core::Unexpected(std::move(message).Error());
     lines[0] = std::move(message).Value();
-    const std::array<Crt::FormatArgument, 1> firstName{
-        Crt::StringArgument{Actors::HeroNameOf(context.world.Actors()[first])}};
+    const std::string firstShown = Kernel::ShownName(context.world.Actors()[first].name, server);
+    const std::array<Crt::FormatArgument, 1> firstName{Crt::StringArgument{firstShown}};
     message = Formatted(context, 1488, firstName);
     if (!message.HasValue())
         return Core::Unexpected(std::move(message).Error());

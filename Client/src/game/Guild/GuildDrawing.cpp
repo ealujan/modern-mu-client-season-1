@@ -1,3 +1,4 @@
+#include "Kernel/ShownName.h"
 #include "Guild/GuildDrawing.h"
 
 #include "Ui/UiCanvas.h"
@@ -15,7 +16,6 @@
 #include "Guild/GuildView.h"
 #include "Guild/GuildViewFill.h"
 #include "Core/MixedText.h"
-#include "Core/Windows1252.h"
 #include "Ui/DialogRows.h"
 #include "Ui/DialogView.h"
 #include "Ui/EditView.h"
@@ -142,15 +142,16 @@ Core::Expected<void, std::string> FillTheSide(Ui::GameHudContext& context, const
                                               GuildWarSide& side)
 {
     context.hud.textColors.text = blue ? BlueText : RedText;
+    const std::string shown = Kernel::ShownName(name, context.world.Encodings().server);
     auto slot = context.guildMarks->Upload(guild, mark, true);
     if (!slot.HasValue())
         return Core::Unexpected(std::move(slot).Error());
     side.markSource = slot.Value();
     Ui::WindowDrawing::KeepTheMeasure(context, score, 0);
     // 0x5a79b0: 0x5542f0(…, 0, 1, 0) is 0x554180's mode 1 and measures the same as the 0x5a79ba measure that follows.
-    Ui::WindowDrawing::KeepTheMeasure(context, name, 0);
+    Ui::WindowDrawing::KeepTheMeasure(context, shown, 0);
     side.score = std::string(score);
-    side.name = Core::DecodeWindows1252(name);
+    side.name = shown;
     side.kind = blue ? "equipo" : "otro";
     return {};
 }
@@ -276,7 +277,11 @@ Core::Expected<void, std::string> FillThePositionsTexts(Ui::GameHudContext& cont
     if (!position.HasValue())
         return Core::Unexpected(std::move(position).Error());
     view.texts[2] = Ui::WindowDrawing::CenteredText(
-        context, Crt::Sprintf(question.Value(), NameOf(guild.chosenName), position.Value()), box);
+        context,
+        Crt::Sprintf(question.Value(),
+                     std::string_view(Kernel::ShownName(guild.chosenName, context.world.Encodings().server)),
+                     position.Value()),
+        box);
     auto hint = PositionsTextOf(context, PositionsHintText, "0x64f36d");
     if (!hint.HasValue())
         return Core::Unexpected(std::move(hint).Error());
