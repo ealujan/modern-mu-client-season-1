@@ -1,3 +1,4 @@
+#include "Core/TextCodec.h"
 #include "Network/Xor32Packet.h"
 #include "Models/IModelLibrary.h"
 #include "Scenes/CharacterSelectScene.h"
@@ -103,6 +104,7 @@
 #include "support/LiveScreenSettings.h"
 #include "support/OptionsPanelHost.h"
 #include "support/OddBatch.h"
+#include "support/RecordedBytes.h"
 #include "support/RecordingFrameTarget.h"
 #include "support/RecordingSink.h"
 #include "support/PlayerActors.h"
@@ -1528,6 +1530,23 @@ TEST(CharacterSelectSceneTest, ADeletionAsksTheCodeAndSendsIt)
     EXPECT_NEAR(parts[0].position.x, CharacterSlots[0].position.x, 1e-3f);
     tested.Tap(Key::Enter);
     EXPECT_FALSE(ShowsANotice(tested.Frame()));
+}
+
+// The name stays in the server's bytes in the list and in the F3 02; the question is read. The frame notes its texts in
+// windows-1252, which has this letter at another byte.
+TEST(CharacterSelectSceneTest, TheDeletionNamesTheCharacterInTheServersEncoding)
+{
+    SelectionWithItsWorld with;
+    with.world.Encodings().server = Client::Core::TextEncoding::Windows1257;
+    Harness tested(true, false, false, &with.selection, &with.world, &with.cloth);
+    std::vector<CharacterEntryFields> characters = Bare(TwoCharacters());
+    characters.back().name = "\xb8sten";
+    ASSERT_NO_FATAL_FAILURE(tested.ReachTheChoiceWith(characters));
+    tested.ClickAt(tested.OnScreen(3));
+
+    tested.ClickAt(DeleteButton);
+
+    EXPECT_TRUE(Draws(tested.Frame(), Client::Tests::RecordedBytes("borrar østen")));
 }
 
 // The trapezoid the selection's draw leaves: that of its fixed point on the 54, with its camera, sized by `width`.

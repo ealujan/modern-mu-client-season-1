@@ -10,6 +10,7 @@
 #include "Kernel/CharacterClass.h"
 #include "Kernel/MouseState.h"
 #include "Kernel/OwnCharacterRecord.h"
+#include "Kernel/ShownName.h"
 #include "Kernel/WorldState.h"
 #include "Math/RoundedMath.h"
 #include "Math/X87.h"
@@ -390,13 +391,7 @@ Result FillTheCloseHelp(Ui::GameHudContext& context, const EventsState& events, 
 // shadow and the text in 0xff67d2ff, in gray or white by the sign of sin(clock · 0.01f).
 void FillTheSerialResult(Ui::GameHudContext& context, const EventsState& events, EventChipView& view)
 {
-    std::string text;
-    for (const std::byte letter : events.serial)
-    {
-        if (letter == std::byte{0})
-            break;
-        text.push_back(static_cast<char>(letter));
-    }
+    const std::string text = Kernel::ShownName(events.serial, context.world.Encodings().server);
     if (text.empty())
         return;
     view.result = Core::ReadMixed(text);

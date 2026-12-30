@@ -88,7 +88,9 @@
 #include "Assets/TextureSets.h"
 #include "Session/RuntimeStates.h"
 #include "Joints/JointPace.h"
+#include "Kernel/ShownName.h"
 #include "Kernel/StepTime.h"
+#include "Kernel/TextEncodings.h"
 #include "Kernel/WorldState.h"
 #include "Terrain/DynamicWorldLight.h"
 #include "Data/Terrain/TerrainLight.h"
@@ -839,7 +841,9 @@ void CharacterSelectScene::AskToDelete()
     m_context.log.Info("borrar el personaje del lugar {} abre el aviso {:#04x}", chosen->slot,
                        static_cast<int>(notice));
     // The name goes in the %s of text 1712 of 0x5e (0x6431b0); it does not go to the log.
-    OpenNotice(notice, Protocol::FrontEnd::NameAsText(chosen->name));
+    const Kernel::TextEncodings encodings =
+        m_context.world != nullptr ? m_context.world->Encodings() : Kernel::TextEncodings{};
+    OpenNotice(notice, Kernel::ShownName(chosen->name, encodings.server));
 }
 
 void CharacterSelectScene::SendTheDeletion()

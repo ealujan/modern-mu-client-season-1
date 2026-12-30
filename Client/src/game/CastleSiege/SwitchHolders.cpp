@@ -4,9 +4,11 @@
 #include "CastleSiege/CastleSiegeState.h"
 #include "CastleSiege/SiegeView.h"
 #include "Core/Expected.h"
+#include "Core/TextCodec.h"
 #include "Core/MixedText.h"
 #include "Crt/SprintfFormat.h"
 #include "Kernel/ActorState.h"
+#include "Kernel/ShownName.h"
 #include "Kernel/WorldState.h"
 #include "Models/LogicalAccess.h"
 #include "Render/PackedColor.h"
@@ -74,10 +76,13 @@ Core::Expected<std::string, std::string> HolderLine(const Ui::GameHudContext& co
                                             "antes del final de sus 0x36 bytes y sigue leyendo el heap (Q-C1403)",
                                             half));
     const auto number = static_cast<std::int32_t>(half + 1);
+    const Core::TextEncoding server = context.world.Encodings().server;
+    const std::string shownGuild = Kernel::ShownName(*guild, server);
+    const std::string shownName = Kernel::ShownName(name.value_or(std::string()), server);
     // 0x6c9288, 0x6c9298 and 0x6c92a8 are the same text; 0x6c92b8, without the name.
-    return withName ? Crt::Sprintf("%s%d / %s / %s", title.Value(), number, std::string_view(*guild),
-                                   std::string_view(*name))
-                    : Crt::Sprintf("%s%d / %s", title.Value(), number, std::string_view(*guild));
+    return withName ? Crt::Sprintf("%s%d / %s / %s", title.Value(), number, std::string_view(shownGuild),
+                                   std::string_view(shownName))
+                    : Crt::Sprintf("%s%d / %s", title.Value(), number, std::string_view(shownGuild));
 }
 
 Core::Expected<void, std::string> FillTheHolders(Ui::GameHudContext& context, CastleSiegeState& castle,

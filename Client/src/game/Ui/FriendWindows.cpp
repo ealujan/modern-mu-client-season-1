@@ -2,6 +2,7 @@
 #include "Ui/FriendWindows.h"
 
 #include "Core/Expected.h"
+#include "Kernel/ShownName.h"
 #include "Render/PackedColor.h"
 #include "Render/Text/IGlyphRasterizer.h"
 #include "Render/Text/TextLayout.h"
@@ -441,8 +442,8 @@ Core::Expected<void, std::string> RunTheFriendTabCommand(Ui::OldWindowManager& m
         const FriendEntry* selected = SelectedFriend(tab);
         if (selected == nullptr)
             return {};
-        const std::string question =
-            selected->name + (view.texts != nullptr ? view.texts->At(ReallyDeleteText) : std::string());
+        const std::string question = Kernel::ShownName(selected->name, manager.fieldEncoding) +
+                                     (view.texts != nullptr ? view.texts->At(ReallyDeleteText) : std::string());
         auto created = Ui::Steps::CreateFromAStep(
             manager,
             Ui::OldWindowRequest{

@@ -1,3 +1,4 @@
+#include "Core/TextCodec.h"
 #include "Tooltips/GameTooltips.h"
 
 #include "Core/Expected.h"
@@ -334,6 +335,26 @@ TEST(GameTooltipsTest, TheSetWindowListsTheWornSetAndTurnsItselfOff)
     EXPECT_TRUE(view.lines[0].bold);
     EXPECT_EQ(view.lines[1].text, "Fuerza +5");
     EXPECT_EQ(view.lines[1].kind, Client::Ui::TooltipKind::Option);
+}
+
+// The names stay in the record's bytes in the state, which compares them.
+TEST(GameTooltipsTest, TheSetWindowReadsTheSetsNamesInTheFilesEncoding)
+{
+    Tooltips tested;
+    tested.world.Encodings().data = Client::Core::TextEncoding::Windows1251;
+    tested.world.Panels().inventory = 1;
+    Client::Player::ItemSetState& sets = tested.world.ItemSets();
+    sets.byte9304 = 1;
+    sets.names[0] = {'\xc6'};
+    sets.names[1] = {'\xf3'};
+    sets.list.count9348 = 1;
+    sets.list.count9349 = 1;
+    GameHudContext context = tested.Context();
+    const auto drawn = Client::Tooltips::DrawTheTooltips(context);
+    ASSERT_TRUE(drawn.HasValue()) << drawn.Error();
+
+    EXPECT_EQ(tested.Lines().text[3], "Ж Set");
+    EXPECT_TRUE(std::ranges::find(tested.Lines().text, "у Set") != tested.Lines().text.end());
 }
 
 // 0x40eca0: the name with 1089 and 159, the pairs, the extras and the full set, in that order.

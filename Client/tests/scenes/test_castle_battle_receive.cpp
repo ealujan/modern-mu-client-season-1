@@ -5,6 +5,7 @@
 #include "Core/Letters.h"
 #include "Core/PixelSize.h"
 #include "Core/Log.h"
+#include "Core/TextCodec.h"
 #include "Core/Windows1252.h"
 #include "Crt/CrtRandom.h"
 #include "Tables/TextTable.h"
@@ -401,6 +402,20 @@ TEST_P(CastleBattleReceiveTest, TheBattleClockStoresRawHoursAndMinutesAndTheRece
 }
 
 // 0x6c8618 and 0x6c862c, "공성 무기 선택 실패" and "공성무기 발사 실패했습니다.": a letter for each EUC-KR byte.
+TEST_P(CastleBattleReceiveTest, TheOwnersNoticeReadsTheGuildInTheServersEncoding)
+{
+    std::map<std::size_t, std::string> table = BattleTexts();
+    table[1497] = "el castillo es de %s";
+    m_texts = Client::Tests::MakeTextTable(table);
+    m_world->Encodings().server = Client::Core::TextEncoding::Windows1251;
+
+    Apply(Battle::CastleOwner{.result = 1, .guild = {0xc6, 0xf3, 0xea}});
+
+    const Client::Ui::MessageAreaState& area = m_world->States().chat.area;
+    ASSERT_GT(area.noticeCount, 0);
+    EXPECT_EQ(area.notices[static_cast<std::size_t>(area.noticeCount - 1)].text, "el castillo es de Жук");
+}
+
 TEST_P(CastleBattleReceiveTest, AWeaponThatFailsIsSaidInTheCatalogsLanguage)
 {
     const auto spanish = Client::Tests::CatalogOf(

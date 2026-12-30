@@ -188,7 +188,8 @@ Core::Expected<void, std::string> CastleOwner(const Battle::CastleOwner& owner, 
     if (owner.result == 1)
         if (auto applied = ApplyTheCastleOwner(guild, context.world); !applied.HasValue())
             return applied;
-    const std::array<Crt::FormatArgument, 1> args{Crt::StringArgument{guild}};
+    const std::string shown = Kernel::ShownName(guild, context.world.Encodings().server);
+    const std::array<Crt::FormatArgument, 1> args{Crt::StringArgument{shown}};
     auto message = Formatted(context, std::size_t{1496} + owner.result, args);
     if (!message.HasValue())
         return Core::Unexpected(std::move(message).Error());
