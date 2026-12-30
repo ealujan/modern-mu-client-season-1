@@ -45,7 +45,6 @@
 #include <format>
 #include <optional>
 #include <string>
-#include <string_view>
 #include <utility>
 
 // 0x4f5b70 with its helpers 0x43a7a0, 0x4436f0, 0x42dcf0, 0x429110, 0x42fce0 and 0x4324c0, checked against PE c32bbd5f:
@@ -232,16 +231,6 @@ Core::Expected<void, std::string> CreateOnTheActor(std::int16_t type, std::int32
                                                    const Actors::CharacterStepContext& context)
 {
     return CreateTheBlastEffect(type, subtype, actor.position, actor.angles, actor.light, owner, context);
-}
-
-// An unported effect, joint or particle in a case of 0x4f5b70 or its helpers, keeping what it did before and its
-// rand().
-Core::Unexpected<std::string> CutAt(std::uint32_t address, std::string_view what, const Kernel::ActorState& actor,
-                                    std::size_t slot)
-{
-    return Core::Unexpected(
-        std::format("{:#x}: {} del lugar {} (tipo {:#x}, +0x376 en {:#x}, +0x381 en {}), sin portar", address, what,
-                    slot, actor.type, actor.word376, actor.byte381));
 }
 
 // The light (0.8f, 0.5, 0.1f) of fires 0xc2/6, /7 and /8 (0x439c1f, 0x43b172, 0x4f8272).
