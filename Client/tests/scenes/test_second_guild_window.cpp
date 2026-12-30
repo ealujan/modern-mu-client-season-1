@@ -34,6 +34,7 @@
 #include "CastleSiege/CastleSiegeState.h"
 #include "Events/EventsState.h"
 #include "Maps/MapId.h"
+#include "support/LongTexts.h"
 #include "support/FakeTextureStore.h"
 #include "support/RecordingTextDrawer.h"
 #include "support/RegisteredPanel.h"
@@ -126,7 +127,7 @@ Client::Tables::TextTable WindowTexts(const std::map<std::size_t, std::string>& 
         {1303, "Armar gremio"}, {1304, "Otra marca"}, {1305, "Sigue"},   {1306, "Vuelve"}};
     for (const auto& [index, text] : changed)
         texts[index] = text;
-    auto table = Client::Tables::LoadTextTable(Client::Tests::TextTableBytes(texts));
+    auto table = Client::Tests::LoadProbedTextTable(Client::Tests::TextTableBytes(texts));
     EXPECT_TRUE(table.HasValue());
     return std::move(table).Value();
 }

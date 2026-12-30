@@ -25,6 +25,7 @@
 #include "Protocol/Pets/PetInfo.h"
 #include "Tables/DialogTable.h"
 
+#include "support/LongTexts.h"
 #include "support/AppPrinters.h"
 #include "support/BareWorld.h"
 #include "support/Bytes.h"
@@ -233,7 +234,7 @@ TEST(ServerSessionTest, TheGuildNoticeReachesTheGuildWindow)
     const auto world = std::make_unique<BareWorld>();
     Harness tested(IdentityObfuscation::Shared(), Settings(), &world->resources);
     ASSERT_NO_FATAL_FAILURE(tested.ReachLoggedIn());
-    auto texts = Client::Tables::LoadTextTable(Client::Tests::TextTableBytes({{483, "Gremio: %s"}}));
+    auto texts = Client::Tests::LoadProbedTextTable(Client::Tests::TextTableBytes({{483, "Gremio: %s"}}));
     ASSERT_TRUE(texts.HasValue());
     world->resources.texts = &texts.Value();
     tested.socket.reads = {

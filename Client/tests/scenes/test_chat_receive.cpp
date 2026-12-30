@@ -34,6 +34,7 @@
 #include "Core/ILogSink.h"
 #include "Protocol/Outgoing.h"
 #include "Ui/PanelRegistry.h"
+#include "support/LongTexts.h"
 #include "support/CastleStates.h"
 #include "support/RecordingSink.h"
 #include "support/RegisteredPanel.h"
@@ -546,7 +547,7 @@ TEST_F(ChatReceiveTest, NoticesGoToTheCenterOrToTheChat)
 // the list of the guild window's notice (0x651680: in front, line by line).
 TEST_F(ChatReceiveTest, TheGuildNoticeGoesToTheAreaAndToTheGuildWindow)
 {
-    auto table = Client::Tables::LoadTextTable(Client::Tests::TextTableBytes({{483, "Gremio: %s"}}));
+    auto table = Client::Tests::LoadProbedTextTable(Client::Tests::TextTableBytes({{483, "Gremio: %s"}}));
     ASSERT_TRUE(table.HasValue());
     ChatReceiveContext context = Context();
     context.texts = &table.Value();
