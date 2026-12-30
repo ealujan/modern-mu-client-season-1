@@ -175,6 +175,7 @@ StageResult CutTheTrapezoid(GameFrame& frame)
     frame.frustum = Terrain::SphereFrustumOf(worldPass.view, camera, widthFactor);
     frame.terrainRange = Terrain::TerrainRangeOf(worldPass.view, camera, widthFactor);
     DynamicLight(frame).PublishRange(frame.terrainRange);
+    DynamicLight(frame).LightTheEnteringCells(*MapTerrain(frame).lighting);
     auto polygon = PolygonOfTheFrame(frame, camera, target, cullingWidth);
     if (!polygon.HasValue())
         return Core::Unexpected(polygon.Error());
