@@ -83,7 +83,7 @@
     <div data-if="characterOpen">
         <div class="boton-fondo" data-class-encima="buttonHelpShown"></div>
         <div class="boton-luz" data-if="windowOpen"></div>
-        <div class="boton-nombre" data-class-encima="windowOpen || buttonHelpShown"><img src="mascota-boton.png"/><div>Mascota</div></div>
+        <div class="boton-nombre" data-class-encima="windowOpen || buttonHelpShown"><img src="mascota-boton.png"/><div>{{tr('Pet')}}</div></div>
         <div id="ayuda-boton" data-if="buttonHelpShown"><div class="ayuda">{{buttonHelpText}}</div></div>
         <img id="punta-boton" data-if="buttonHelpShown" src="punta.png"/>
     </div>

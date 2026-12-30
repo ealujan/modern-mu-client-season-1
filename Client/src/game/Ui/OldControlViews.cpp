@@ -1,7 +1,6 @@
 #include "Ui/OldControlViews.h"
 
 #include "Core/PixelSize.h"
-#include "Core/Windows1252.h"
 #include "Math/FloatConstants.h"
 #include "Math/X87.h"
 #include "Render/PackedColor.h"
@@ -113,7 +112,7 @@ OldButtonView ViewOfTheButton(const OldButton& button, const OldWindowDrawContex
         shown.kind = "normal";
     if (!button.label)
         return shown;
-    shown.label = Core::DecodeWindows1252(*button.label);
+    shown.label = *button.label;
     // The label's top and left: the side less the text (in 640 x 480), plus a half, halved, from the button's corner
     // one down (two with the click) and one right with it.
     const Render::Text::TextExtent extent = context.measure.Measure(context.dcFont, *button.label);

@@ -7,36 +7,44 @@
 # paths. A skin's notes (*.md) and hidden files (an editor's) stay out. A std::byte built one by one took the compiler
 # nearly twice the memory, and the table is a local because std::as_bytes is not constexpr.
 #
+# <root> is a folder called skins, and the game's translations beside it (<root>/../lang/*.po) go in too, as
+# "lang/<language>.po". A .pot, the list a translation starts from, stays out of both.
+#
 # The source is written at configure time, and only when its text changes. A file added or removed reconfigures through
 # the glob, and an edited one through CMAKE_CONFIGURE_DEPENDS.
 function(mu_embed_skins target root)
     set(skins season1 ${ARGN})
     list(REMOVE_DUPLICATES skins)
+    get_filename_component(interface "${root}/.." ABSOLUTE)
+    file(GLOB files CONFIGURE_DEPENDS LIST_DIRECTORIES false RELATIVE "${interface}" "${interface}/lang/*.po")
+    foreach(skin IN LISTS skins)
+        if(NOT IS_DIRECTORY "${interface}/skins/${skin}")
+            message(FATAL_ERROR "mu_embed_skins(${target}): the skin '${skin}' has no folder in ${root}")
+        endif()
+        file(GLOB_RECURSE skin_files CONFIGURE_DEPENDS LIST_DIRECTORIES false RELATIVE "${interface}"
+            "${interface}/skins/${skin}/*")
+        list(APPEND files ${skin_files})
+    endforeach()
+    list(FILTER files EXCLUDE REGEX "(^|/)\\.|\\.md$|\\.pot$")
+    list(SORT files)
+
     set(arrays "")
     set(entries "")
     set(count 0)
-    foreach(skin IN LISTS skins)
-        if(NOT IS_DIRECTORY "${root}/${skin}")
-            message(FATAL_ERROR "mu_embed_skins(${target}): the skin '${skin}' has no folder in ${root}")
+    foreach(file IN LISTS files)
+        # Ninja refuses a file listed by two directories' CMAKE_CONFIGURE_DEPENDS (Main and a test embed the same skin).
+        set(dependency "${interface}/${file}")
+        get_property(listed GLOBAL PROPERTY MU_EMBEDDED_SKIN_FILES)
+        if(NOT dependency IN_LIST listed)
+            set_property(GLOBAL APPEND PROPERTY MU_EMBEDDED_SKIN_FILES "${dependency}")
+            set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${dependency}")
         endif()
-        file(GLOB_RECURSE files CONFIGURE_DEPENDS LIST_DIRECTORIES false RELATIVE "${root}" "${root}/${skin}/*")
-        list(FILTER files EXCLUDE REGEX "(^|/)\\.|\\.md$")
-        list(SORT files)
-        foreach(file IN LISTS files)
-            # Ninja refuses a file listed by two directories' CMAKE_CONFIGURE_DEPENDS (Main and a test embed the same skin).
-            get_filename_component(dependency "${root}/${file}" ABSOLUTE)
-            get_property(listed GLOBAL PROPERTY MU_EMBEDDED_SKIN_FILES)
-            if(NOT dependency IN_LIST listed)
-                set_property(GLOBAL APPEND PROPERTY MU_EMBEDDED_SKIN_FILES "${dependency}")
-                set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${dependency}")
-            endif()
-            _mu_embedded_array("File${count}" "${root}/${file}" array)
-            string(APPEND arrays "${array}")
-            string(REPLACE "\\" "\\\\" path "skins/${file}")
-            string(REPLACE "\"" "\\\"" path "${path}")
-            string(APPEND entries "        EmbeddedFile{\"${path}\", std::as_bytes(std::span{File${count}})},\n")
-            math(EXPR count "${count} + 1")
-        endforeach()
+        _mu_embedded_array("File${count}" "${dependency}" array)
+        string(APPEND arrays "${array}")
+        string(REPLACE "\\" "\\\\" path "${file}")
+        string(REPLACE "\"" "\\\"" path "${path}")
+        string(APPEND entries "        EmbeddedFile{\"${path}\", std::as_bytes(std::span{File${count}})},\n")
+        math(EXPR count "${count} + 1")
     endforeach()
 
     if(count EQUAL 0)

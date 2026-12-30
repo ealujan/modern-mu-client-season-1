@@ -2,12 +2,16 @@
 
 #include "Actors/ActorName.h"
 #include "Core/Expected.h"
+#include "Core/LetterBuffer.h"
+#include "Core/Letters.h"
 #include "Core/PixelSize.h"
+#include "Core/TextCodec.h"
 #include "Kernel/ActorState.h"
 #include "Chat/GameMessages.h"
 #include "Kernel/GuildDirectory.h"
 #include "Kernel/ShopTitles.h"
 #include "Kernel/GameContext.h"
+#include "Kernel/ShownName.h"
 #include "Kernel/StepTime.h"
 #include "Kernel/WorldState.h"
 #include "Ui/ChatInput.h"
@@ -22,7 +26,6 @@
 #include "Kernel/PersonalShopState.h"
 #include "Tables/TextIndex.h"
 
-#include <algorithm>
 #include <array>
 #include <cstddef>
 #include <cstdint>
@@ -69,7 +72,38 @@ constexpr std::uint8_t BattleStatus = 0x20;
 constexpr std::size_t UnionLineAt = 0;
 constexpr std::size_t GuildPostAt = 0x1e;
 constexpr std::size_t ShopTitleAt = 0x3c;
-using GuildBytes = std::array<char, 0x4c>;
+constexpr std::size_t GuildLinesRoom = 0x4c;
+
+// Those three strings in the entry's buffer. A translated table's lines are longer than their parts of it, so then each
+// is kept apart and whole, and none reaches the next.
+class GuildLines
+{
+public:
+    explicit GuildLines(bool apart) : m_apart(apart) {}
+
+    void Put(std::size_t at, std::string_view text)
+    {
+        if (m_apart)
+            m_whole[PartOf(at)] = text;
+        else
+            m_buffer.Put(at, text);
+    }
+
+    [[nodiscard]] std::string TextFrom(std::size_t at) const
+    {
+        return m_apart ? m_whole[PartOf(at)] : m_buffer.TextFrom(at);
+    }
+
+private:
+    static std::size_t PartOf(std::size_t at)
+    {
+        return at == ShopTitleAt ? 2 : (at == GuildPostAt ? 1 : 0);
+    }
+
+    bool m_apart = false;
+    Core::LetterBuffer<GuildLinesRoom> m_buffer;
+    std::array<std::string, 3> m_whole{};
+};
 
 std::string_view NameOf(std::span<const char> name)
 {
@@ -99,24 +133,17 @@ Core::Expected<std::string, std::string> GuildLine(char open, char close, std::s
 
 // The strcpy or the sprintf at +0x18 + `at`, with its zero: what overflows its buffer lands in the next one
 // (Q-C1283). If it reaches the color (+0x64), it stops.
-Core::Expected<void, std::string> PutAt(GuildBytes& bytes, std::size_t at, std::string_view text,
-                                        std::string_view where)
+Core::Expected<void, std::string> PutAt(GuildLines& lines, std::size_t at, std::string_view text,
+                                        const Tables::TextTable* texts, std::string_view where)
 {
-    if (at + text.size() >= bytes.size())
+    if (Ui::PassesTheBuffer(texts, at + Core::LettersIn(text), GuildLinesRoom))
         return Core::Unexpected(std::string(where) +
                                 ": el renglón del gremio pisa el color (+0x64) del globo (Q-C1283)");
-    std::ranges::copy(text, bytes.begin() + static_cast<std::ptrdiff_t>(at));
-    bytes[at + text.size()] = '\0';
+    lines.Put(at, text);
     return {};
 }
 
-// What the draw reads from +0x18 + `at`, up to the first zero.
-std::string ReadAt(const GuildBytes& bytes, std::size_t at)
-{
-    return std::string(CString(std::string_view(bytes.data() + at, bytes.size() - at)));
-}
-
-Core::Expected<void, std::string> PutTheUnionLine(GuildBytes& bytes, const Kernel::ActorState& owner,
+Core::Expected<void, std::string> PutTheUnionLine(GuildLines& lines, const Kernel::ActorState& owner,
                                                   std::string_view unionName, bool master,
                                                   const Tables::TextTable* texts)
 {
@@ -126,7 +153,7 @@ Core::Expected<void, std::string> PutTheUnionLine(GuildBytes& bytes, const Kerne
         auto first = GuildLine('<', '>', unionName, UnionMemberTexts[0], texts, "0x556ecc");
         if (!first.HasValue())
             return Core::Unexpected(first.Error());
-        if (auto put = PutAt(bytes, UnionLineAt, first.Value(), "0x556ecc"); !put.HasValue())
+        if (auto put = PutAt(lines, UnionLineAt, first.Value(), texts, "0x556ecc"); !put.HasValue())
             return put;
     }
     std::optional<std::size_t> text;
@@ -139,7 +166,7 @@ Core::Expected<void, std::string> PutTheUnionLine(GuildBytes& bytes, const Kerne
     auto line = GuildLine('<', '>', unionName, text, texts, "0x556ed1");
     if (!line.HasValue())
         return Core::Unexpected(line.Error());
-    return PutAt(bytes, UnionLineAt, line.Value(), "0x556ed1");
+    return PutAt(lines, UnionLineAt, line.Value(), texts, "0x556ed1");
 }
 
 std::optional<std::size_t> PostTextOf(std::uint8_t status)
@@ -161,11 +188,13 @@ std::optional<std::size_t> PostTextOf(std::uint8_t status)
 // empty and +0x65 at 0.
 Core::Expected<void, std::string> FillTheGuild(ChatBubble& bubble, const Kernel::ActorState& owner,
                                                const Kernel::GuildDirectory& guild, const Tables::TextTable* texts,
-                                               const Kernel::PersonalShopState& shops, std::size_t ownerIndex)
+                                               const Kernel::PersonalShopState& shops, std::size_t ownerIndex,
+                                               Core::TextEncoding server)
 {
-    bubble.shopTitle = Kernel::ShortShopTitle(shops, ownerIndex);
-    GuildBytes bytes{};
-    if (auto title = PutAt(bytes, ShopTitleAt, bubble.shopTitle, "0x556e60"); !title.HasValue())
+    bubble.shopTitle = Kernel::ShownName(Kernel::ShortShopTitle(shops, ownerIndex, server), server);
+    // The draw reads each one up to the first zero.
+    GuildLines lines(texts != nullptr && texts->Translated());
+    if (auto title = PutAt(lines, ShopTitleAt, bubble.shopTitle, texts, "0x556e60"); !title.HasValue())
         return title;
     const auto index = static_cast<std::int16_t>(owner.word1f2);
     if (index < 0)
@@ -183,29 +212,31 @@ Core::Expected<void, std::string> FillTheGuild(ChatBubble& bubble, const Kernel:
     // 0x557010: without an alliance, +0x18 at 0.
     if (!unionName.empty())
     {
-        if (auto put = PutTheUnionLine(bytes, owner, unionName, master, texts); !put.HasValue())
+        if (auto put = PutTheUnionLine(lines, owner, Kernel::ShownName(unionName, server), master, texts);
+            !put.HasValue())
             return put;
     }
     bubble.guildByte = owner.byte374;
-    auto line = GuildLine('[', ']', NameOf(entry.guildName), PostTextOf(owner.guildStatus), texts, "0x557024");
+    auto line = GuildLine('[', ']', Kernel::ShownName(NameOf(entry.guildName), server), PostTextOf(owner.guildStatus),
+                          texts, "0x557024");
     if (!line.HasValue())
         return Core::Unexpected(line.Error());
     // With 0x1e bytes or more, its zero (or its tail) lands in the shop title: with 8 letters and the 19-byte posts
     // (1300, 1302 and 1330) the title ends up empty, and the 1301 (32) leaves its tail there.
-    if (auto put = PutAt(bytes, GuildPostAt, line.Value(), "0x557024"); !put.HasValue())
+    if (auto put = PutAt(lines, GuildPostAt, line.Value(), texts, "0x557024"); !put.HasValue())
         return put;
-    bubble.guild = ReadAt(bytes, UnionLineAt);
-    bubble.guildPost = ReadAt(bytes, GuildPostAt);
-    bubble.shopTitle = ReadAt(bytes, ShopTitleAt);
+    bubble.guild = lines.TextFrom(UnionLineAt);
+    bubble.guildPost = lines.TextFrom(GuildPostAt);
+    bubble.shopTitle = lines.TextFrom(ShopTitleAt);
     return {};
 }
 
-// 0x557256..0x557268 and 0x55735a..0x557366: the new line, split in two from 20 bytes (the head above, at +0x16c, and
+// 0x557256..0x557268 and 0x55735a..0x557366: the new line, split in two from 20 letters (the head above, at +0x16c, and
 // the tail below, at +0x6c, 0x5549a0(text, +0x6c, +0x16c, length), at a space in MuRet: SplitInHalf) or whole in the
 // lower one.
 void PutTheLine(ChatBubble& bubble, std::string_view text, std::int32_t steps)
 {
-    if (text.size() >= ChatBubbleSplitBytes)
+    if (Core::LettersIn(text) >= ChatBubbleSplitLetters)
     {
         Ui::HalvedText halves = Ui::SplitInHalf(text);
         bubble.line1 = std::move(halves.tail);
@@ -277,7 +308,8 @@ Core::Expected<void, std::string> AddChatBubble(Kernel::WorldState& world, ChatR
         return {};
     bubble->name = std::string(name);
     bubble->color = shown;
-    if (auto guild = FillTheGuild(*bubble, speaker, world.GuildDirectory(), measure.texts, world.PersonalShop(), owner);
+    if (auto guild = FillTheGuild(*bubble, speaker, world.GuildDirectory(), measure.texts, world.PersonalShop(), owner,
+                                  world.Encodings().server);
         !guild.HasValue())
         return guild;
     if (text.empty())
@@ -295,7 +327,7 @@ Core::Expected<void, std::string> AddChatBubble(Kernel::WorldState& world, ChatR
         }
         bubble->owner = owner;
     }
-    const auto length = static_cast<std::int32_t>(text.size());
+    const auto length = static_cast<std::int32_t>(Core::LettersIn(text));
     std::int32_t steps = 2 * length + ChatBubbleBaseSteps;
     if (mode == ChatBubbleMode::Log)
     {

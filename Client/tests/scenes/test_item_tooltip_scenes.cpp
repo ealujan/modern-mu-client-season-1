@@ -1,5 +1,4 @@
 #include "Core/PixelSize.h"
-#include "Core/Windows1252.h"
 #include "Input/Key.h"
 #include "Items/HudItems.h"
 #include "Kernel/OwnCharacterRecord.h"
@@ -128,8 +127,7 @@ std::vector<std::string> LinesOf(const Client::Tooltips::TooltipLines& lines)
     for (std::size_t i = 0; i < Client::Tooltips::TooltipLineCount && !lines.text[i].empty(); ++i)
     {
         if (lines.text[i] != "\n" && lines.text[i] != " ")
-            drawn.push_back(std::format("{}|{}|{}", Client::Core::DecodeWindows1252(lines.text[i]), lines.colors[i],
-                                        lines.bold[i] != 0));
+            drawn.push_back(std::format("{}|{}|{}", lines.text[i], lines.colors[i], lines.bold[i] != 0));
     }
     return drawn;
 }

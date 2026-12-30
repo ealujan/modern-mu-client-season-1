@@ -1,4 +1,3 @@
-#include "Core/Windows1252BestFit.h"
 #include "CastleSiege/CastleWindowView.h"
 #include "support/CastleScenes.h"
 
@@ -18,6 +17,7 @@
 #include "Core/ILogSink.h"
 #include "Core/Log.h"
 #include "Core/PixelSize.h"
+#include "support/RecordedBytes.h"
 #include "Crt/CrtRandom.h"
 #include "Input/Key.h"
 #include "Kernel/ActorState.h"
@@ -135,7 +135,7 @@ std::string DialogText(const Ui::PanelDialogState& dialog)
 {
     std::string lines;
     for (std::int32_t line = 0; line < dialog.lineCount; ++line)
-        lines += Hex(dialog.lines[static_cast<std::size_t>(line)]) + "/";
+        lines += Hex(RecordedBytes(dialog.lines[static_cast<std::size_t>(line)])) + "/";
     return std::format("{} owner={} flags={:x} lines={}", dialog.opened, static_cast<int>(dialog.owner), dialog.flags,
                        lines.empty() ? "-" : lines);
 }
@@ -197,7 +197,7 @@ std::string StateText(const Kernel::WorldState& world)
         DialogText(world.Panels().delegated.panelDialog), mouse.pendingClick ? 1 : 0, mouse.releasedClick ? 1 : 0,
         ui.mouseOnUi, ui.capture, ui.focusedList, ui.npcWindowX, ui.npcWindowY, static_cast<int>(hud.dcFont),
         Render::BitsOf(hud.textColors.text), Render::BitsOf(hud.textColors.background),
-        Hex(world.ChatInput().dialogEdit.text.Value()));
+        Hex(world.ChatInput().dialogEdit.text.Encoded()));
 }
 
 // The text drawer the windows draw through, with what they ask it to measure.
@@ -208,7 +208,7 @@ public:
 
     [[nodiscard]] Render::Text::TextExtent Measure(Render::Text::FontKind font, std::string_view text) const override
     {
-        measured.push_back(Hex(text));
+        measured.push_back(Hex(RecordedBytes(text)));
         return m_inner.Measure(font, text);
     }
     [[nodiscard]] float LetterGrowth(Render::Text::FontKind font) const override
@@ -323,7 +323,7 @@ public:
 private:
     static std::string Bytes(const std::string& utf8)
     {
-        return Core::EncodeWindows1252Xp(utf8).value_or(std::string());
+        return RecordedBytes(utf8);
     }
     void Put(const std::string& utf8)
     {

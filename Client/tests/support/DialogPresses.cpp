@@ -429,12 +429,12 @@ std::string DialogPressScene::StateOfTheWorld(bool optionsOpen) const
     return std::format("dialog={:#x} pending={:#x} page={}/{} answer={:#x} panel={:#x} edits={},{} focus={} overlay={} "
                        "quit={},{},{} money={}/{} mix={} jewel={}/{}/{}/{}/{} cell={} list={}/{}/{} options={}",
                        m_world->Dialogs().current, m_world->Dialogs().pending, box.page, box.lastPage,
-                       m_world->Trade().warningByte, Ui::PanelDialogHandle(panel), input.dialogEdit.text.Value().size(),
-                       input.numberField.text.Value().size(), static_cast<int>(input.focus),
-                       m_world->Panels().overlayMode, ui.destroyRequested ? 1 : 0, ui.optionsRequested ? 1 : 0,
-                       ui.logoutRequested ? 1 : 0, input.typedMoney, m_world->OwnCharacter().zen, mix.chaosMixMode,
-                       mix.jewels.mode, mix.jewels.kind, mix.jewels.count, mix.jewels.refusal, mix.jewels.counted,
-                       mix.jewels.cell, list.scroll, list.selection, list.rows.size(), optionsOpen ? 1 : 0);
+                       m_world->Trade().warningByte, Ui::PanelDialogHandle(panel), input.dialogEdit.text.Size(),
+                       input.numberField.text.Size(), static_cast<int>(input.focus), m_world->Panels().overlayMode,
+                       ui.destroyRequested ? 1 : 0, ui.optionsRequested ? 1 : 0, ui.logoutRequested ? 1 : 0,
+                       input.typedMoney, m_world->OwnCharacter().zen, mix.chaosMixMode, mix.jewels.mode,
+                       mix.jewels.kind, mix.jewels.count, mix.jewels.refusal, mix.jewels.counted, mix.jewels.cell,
+                       list.scroll, list.selection, list.rows.size(), optionsOpen ? 1 : 0);
 }
 
 std::string DialogPressScene::Frame(std::string_view label)

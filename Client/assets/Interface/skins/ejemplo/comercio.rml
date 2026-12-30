@@ -17,14 +17,14 @@
     <!-- The other's side. -->
     <div class="lado" id="lado-otro" data-attr-estado="otherOkKind == 'esperando' ? 'espera' : (otherOkOn ? 'si' : 'no')">
         <img class="sentido" src="baul-depositar.png"/>
-        <div class="letra que">Recibís de</div>
+        <div class="letra que">{{tr('You get from')}}</div>
         <div class="letra quien">{{otherName}}</div>
         <div class="estado">
-            <div data-if="otherOkKind == 'esperando'">Cambió recién</div>
+            <div data-if="otherOkKind == 'esperando'">{{tr('Just changed')}}</div>
             <img data-if="otherOkKind == 'esperando'" src="comercio-espera.png"/>
-            <div data-if="otherOkKind != 'esperando' && otherOkOn">Aceptó</div>
+            <div data-if="otherOkKind != 'esperando' && otherOkOn">{{tr('Accepted')}}</div>
             <img data-if="otherOkKind != 'esperando' && otherOkOn" src="comercio-si.png"/>
-            <div data-if="otherOkKind != 'esperando' && !otherOkOn">Sin aceptar</div>
+            <div data-if="otherOkKind != 'esperando' && !otherOkOn">{{tr('Not accepted')}}</div>
             <img data-if="otherOkKind != 'esperando' && !otherOkOn" src="comercio-no.png"/>
         </div>
     </div>
@@ -46,14 +46,14 @@
     <!-- The player's side. -->
     <div class="lado" id="lado-propio" data-attr-estado="ownOkKind == 'esperando' ? 'espera' : (ownOkOn ? 'si' : 'no')">
         <img class="sentido" src="baul-retirar.png"/>
-        <div class="letra que">Entregás</div>
+        <div class="letra que">{{tr('You give')}}</div>
         <div class="letra quien">{{heroName}}</div>
         <div class="estado">
-            <div data-if="ownOkKind == 'esperando'">Cambió recién</div>
+            <div data-if="ownOkKind == 'esperando'">{{tr('Just changed')}}</div>
             <img data-if="ownOkKind == 'esperando'" src="comercio-espera.png"/>
-            <div data-if="ownOkKind != 'esperando' && ownOkOn">Aceptaste</div>
+            <div data-if="ownOkKind != 'esperando' && ownOkOn">{{tr('You accepted')}}</div>
             <img data-if="ownOkKind != 'esperando' && ownOkOn" src="comercio-si.png"/>
-            <div data-if="ownOkKind != 'esperando' && !ownOkOn">Sin aceptar</div>
+            <div data-if="ownOkKind != 'esperando' && !ownOkOn">{{tr('Not accepted')}}</div>
             <img data-if="ownOkKind != 'esperando' && !ownOkOn" src="comercio-no.png"/>
         </div>
     </div>
@@ -69,15 +69,15 @@
     </div>
     <div class="boton" id="dinero" mu-zone="money">
         <div class="boton-fondo" data-class-encima="moneyHelpShown" data-class-apretado="moneyPressed"></div>
-        <div class="boton-nombre" data-class-encima="moneyHelpShown"><img src="inventario-moneda.png"/><div>Poner zen</div></div>
+        <div class="boton-nombre" data-class-encima="moneyHelpShown"><img src="inventario-moneda.png"/><div>{{tr('Add Zen')}}</div></div>
     </div>
     <div class="boton" id="aceptar" mu-zone="ok">
         <div class="boton-fondo" data-class-apagado="ownOkKind == 'esperando'"></div>
         <div class="boton-luz" data-if="ownOkKind != 'esperando'" data-class-listo="!ownOkOn" data-class-abierto="ownOkOn" data-class-encima="okHelpShown"></div>
         <div class="boton-nombre" data-class-apagado="ownOkKind == 'esperando'" data-class-listo="ownOkKind != 'esperando' && !ownOkOn" data-class-prendido="ownOkKind != 'esperando' && ownOkOn" data-class-encima="ownOkKind != 'esperando' && ownOkOn && okHelpShown">
-            <div data-if="ownOkKind == 'esperando'">Esperá...</div>
-            <div data-if="ownOkKind != 'esperando' && !ownOkOn">Aceptar</div>
-            <div data-if="ownOkKind != 'esperando' && ownOkOn">Dejar de aceptar</div>
+            <div data-if="ownOkKind == 'esperando'">{{tr('Wait...')}}</div>
+            <div data-if="ownOkKind != 'esperando' && !ownOkOn">{{tr('Accept')}}</div>
+            <div data-if="ownOkKind != 'esperando' && ownOkOn">{{tr('Stop accepting')}}</div>
         </div>
     </div>
     <div class="corte" id="pie-raya"></div>

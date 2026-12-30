@@ -1,11 +1,13 @@
 #include "Chat/ChatCommands.h"
 
 #include "Core/Expected.h"
+#include "Core/Letters.h"
 #include "Tables/ItemSetTables.h"
 #include "Tables/ItemRecord.h"
 #include "Tables/ItemTable.h"
 #include "Tables/TextTable.h"
 #include "Maps/MapId.h"
+#include "Ui/GameText.h"
 #include "Ui/ChatInput.h"
 #include "Tables/MacroFile.h"
 #include "Ui/ChatLog.h"
@@ -39,6 +41,7 @@ constexpr std::size_t MacroCommandPrefix = 3;
 constexpr std::size_t SetOptionUsedByte = 0x3c;
 constexpr std::byte UnusedSetOption{0xff};
 
+using Tables::RecordOr;
 using Tables::TextOr;
 
 // 0x6ada60, _stricmp with the "C" locale: only A..Z fold.
@@ -55,7 +58,7 @@ Core::Expected<ChatCommandOutcome, std::string> GuildCommand(const ChatCommandCo
 {
     if (IsChaosCastle(context.map))
         return ChatCommandOutcome{.handled = false, .notices = {{ChaosCastleCommandText, Ui::SystemMessage}}};
-    if (text == TextOr(context.texts, GuildCommandText) || EqualsIgnoringCase(text, "/guild"))
+    if (text == RecordOr(context.texts, GuildCommandText) || EqualsIgnoringCase(text, "/guild"))
     {
         if (!context.requestAGuildJoin)
             return Core::Unexpected(std::string("0x573f85: /guild sin el pedido"));
@@ -64,9 +67,9 @@ Core::Expected<ChatCommandOutcome, std::string> GuildCommand(const ChatCommandCo
     if (!context.requestAGuildRelation)
         return Core::Unexpected(std::string("0x570d7e: /union, /rival o /rivaloff sin el pedido"));
     GuildRelationCommand command = GuildRelationCommand::RivalOff;
-    if (text == TextOr(context.texts, AllianceCommandText) || EqualsIgnoringCase(text, "/union"))
+    if (text == RecordOr(context.texts, AllianceCommandText) || EqualsIgnoringCase(text, "/union"))
         command = GuildRelationCommand::Union;
-    else if (text == TextOr(context.texts, RivalCommandText) || EqualsIgnoringCase(text, "/rival"))
+    else if (text == RecordOr(context.texts, RivalCommandText) || EqualsIgnoringCase(text, "/rival"))
         command = GuildRelationCommand::Rival;
     return context.requestAGuildRelation(command);
 }
@@ -92,7 +95,7 @@ Core::Expected<ChatCommandOutcome, std::string> PersonalShopCommand(const ChatCo
         return ChatCommandOutcome{.handled = true, .notices = {}};
     }
     std::string text = Crt::Sprintf(TextOr(context.texts, ShopLevelText), static_cast<std::int32_t>(ShopLevel));
-    if (text.size() >= LevelTextBufferSize)
+    if (Ui::PassesTheBuffer(&context.texts, Core::LettersIn(text), LevelTextBufferSize))
         return Core::Unexpected(std::format("0x576866: el texto {} con el nivel pasa los {} bytes de la pila",
                                             ShopLevelText, LevelTextBufferSize));
     return ChatCommandOutcome{
@@ -240,14 +243,14 @@ Core::Expected<void, std::string> ToggleTheSigns(const ChatCommandContext& conte
                                                  ChatCommandOutcome& outcome)
 {
     const Tables::TextTable& texts = context.texts;
-    if (text == TextOr(texts, ShopViewOnCommandText))
+    if (text == RecordOr(texts, ShopViewOnCommandText))
     {
         if (context.signsShown == nullptr)
             return Core::Unexpected(std::string("0x56d722: \"/ver puestos\" sin el mapa de los carteles"));
         *context.signsShown = 1;
         outcome.notices.push_back(ChatCommandNotice{.text = ShopViewOnNoticeText, .type = Ui::SystemMessage});
     }
-    if (text == TextOr(texts, ShopViewOffCommandText))
+    if (text == RecordOr(texts, ShopViewOffCommandText))
     {
         if (context.signsShown == nullptr)
             return Core::Unexpected(std::string("0x56d776: apagar los carteles sin su mapa"));
@@ -264,7 +267,7 @@ Core::Expected<bool, std::string> RunTheDuelCommands(const ChatCommandContext& c
     const Tables::TextTable& texts = context.texts;
     // 0x56d7e0..0x56d82b: /duelstart. With the duel in progress, the notice 915; without it, the AA to the selected one
     // or to the one in front. With or without it, the chain goes on (0x56ea05 and 0x56e07c).
-    if (text == TextOr(texts, DuelStartCommandText) || EqualsIgnoringCase(text, "/duelstart"))
+    if (text == RecordOr(texts, DuelStartCommandText) || EqualsIgnoringCase(text, "/duelstart"))
     {
         if (IsChaosCastle(context.map))
         {
@@ -279,7 +282,7 @@ Core::Expected<bool, std::string> RunTheDuelCommands(const ChatCommandContext& c
             return Core::Unexpected(std::move(asked).Error());
     }
     // 0x56ea29..0x56ee40: /duelend. With the duel in progress, the C1 03 AB in C3; either way, the chain goes on.
-    if (text == TextOr(texts, DuelEndCommandText) || EqualsIgnoringCase(text, "/duelend"))
+    if (text == RecordOr(texts, DuelEndCommandText) || EqualsIgnoringCase(text, "/duelend"))
     {
         if (IsChaosCastle(context.map))
         {
@@ -317,16 +320,16 @@ Core::Expected<ChatCommandOutcome, std::string> RunTheChatCommand(const ChatComm
     if (!context.warehouseOpen)
     {
         const std::string_view word = text.substr(0, std::min({text.find(' '), text.size(), FirstWordLimit}));
-        if (word == TextOr(texts, ExchangeCommandText) || word == TextOr(texts, TradeCommandText) ||
+        if (word == RecordOr(texts, ExchangeCommandText) || word == RecordOr(texts, TradeCommandText) ||
             EqualsIgnoringCase(word, "/trade"))
             return TradeCommand(context);
     }
     // 0x56d624..0x56d66a: /move opens the window and goes on.
-    if (text == TextOr(texts, MoveCommandText) || EqualsIgnoringCase(text, "/move"))
+    if (text == RecordOr(texts, MoveCommandText) || EqualsIgnoringCase(text, "/move"))
         Ui::OpenTheMoveOverlay(context.overlayMode, context.moveOpenings);
-    if (text == TextOr(texts, ShopCommandText) || EqualsIgnoringCase(text, "/personalshop"))
+    if (text == RecordOr(texts, ShopCommandText) || EqualsIgnoringCase(text, "/personalshop"))
         return PersonalShopCommand(context);
-    if (Ui::ContainsLikeTheOriginal(text, TextOr(texts, BuyCommandText)) ||
+    if (Ui::ContainsLikeTheOriginal(text, RecordOr(texts, BuyCommandText)) ||
         Ui::ContainsLikeTheOriginal(text, "/purchase"))
         return PurchaseCommand(context, text);
     ChatCommandOutcome outcome;
@@ -337,21 +340,21 @@ Core::Expected<ChatCommandOutcome, std::string> RunTheChatCommand(const ChatComm
         return Core::Unexpected(stopped.Error());
     if (stopped.Value())
         return outcome;
-    if (text == TextOr(texts, GuildCommandText) || EqualsIgnoringCase(text, "/guild") ||
-        text == TextOr(texts, AllianceCommandText) || EqualsIgnoringCase(text, "/union") ||
-        text == TextOr(texts, RivalCommandText) || EqualsIgnoringCase(text, "/rival") ||
-        text == TextOr(texts, RivalOffCommandText) || EqualsIgnoringCase(text, "/rivaloff"))
+    if (text == RecordOr(texts, GuildCommandText) || EqualsIgnoringCase(text, "/guild") ||
+        text == RecordOr(texts, AllianceCommandText) || EqualsIgnoringCase(text, "/union") ||
+        text == RecordOr(texts, RivalCommandText) || EqualsIgnoringCase(text, "/rival") ||
+        text == RecordOr(texts, RivalOffCommandText) || EqualsIgnoringCase(text, "/rivaloff"))
         return GuildCommand(context, text);
-    if (text == TextOr(texts, PartyCommandText) || EqualsIgnoringCase(text, "/party") ||
+    if (text == RecordOr(texts, PartyCommandText) || EqualsIgnoringCase(text, "/party") ||
         EqualsIgnoringCase(text, "/pt"))
         return PartyCommand(context);
     if (const std::size_t macro = MacroOf(text); macro < Tables::MacroCount)
         return SetTheMacro(context, text, macro);
     // 0x56f02e..0x56f0ab: "/filter" (the text 753, if not empty, or the literal) and the tail.
-    const std::string_view filter = TextOr(texts, FilterCommandText);
+    const std::string_view filter = RecordOr(texts, FilterCommandText);
     if ((!filter.empty() && text.starts_with(filter)) || text.starts_with("/filter"))
     {
-        if (const auto notice = Ui::SetTheChatFilter(context.log, text))
+        if (const auto notice = Ui::SetTheChatFilter(context.log, text, context.server))
             outcome.notices.push_back(ChatCommandNotice{*notice, Ui::SystemMessage});
     }
     return TheNamesTail(context, text, std::move(outcome));
@@ -360,11 +363,11 @@ Core::Expected<ChatCommandOutcome, std::string> RunTheChatCommand(const ChatComm
 bool IsAForbiddenMacro(const Tables::TextTable& texts, std::string_view text)
 {
     const std::string_view macro = text.size() > MacroCommandPrefix ? text.substr(MacroCommandPrefix) : "";
-    return macro == TextOr(texts, ExchangeCommandText) || macro == TextOr(texts, TradeCommandText) ||
-           EqualsIgnoringCase(macro, "/trade") || macro == TextOr(texts, PartyCommandText) ||
+    return macro == RecordOr(texts, ExchangeCommandText) || macro == RecordOr(texts, TradeCommandText) ||
+           EqualsIgnoringCase(macro, "/trade") || macro == RecordOr(texts, PartyCommandText) ||
            EqualsIgnoringCase(macro, "/party") || EqualsIgnoringCase(macro, "/pt") ||
-           macro == TextOr(texts, GuildCommandText) || EqualsIgnoringCase(macro, "/guild") ||
-           macro == TextOr(texts, GuildWarCommandText) || EqualsIgnoringCase(macro, "/GuildWar") ||
-           macro == TextOr(texts, SoccerCommandText) || EqualsIgnoringCase(macro, "/BattleSoccer");
+           macro == RecordOr(texts, GuildCommandText) || EqualsIgnoringCase(macro, "/guild") ||
+           macro == RecordOr(texts, GuildWarCommandText) || EqualsIgnoringCase(macro, "/GuildWar") ||
+           macro == RecordOr(texts, SoccerCommandText) || EqualsIgnoringCase(macro, "/BattleSoccer");
 }
 } // namespace Client::Chat

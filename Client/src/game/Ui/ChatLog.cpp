@@ -1,7 +1,10 @@
 #include "Ui/ChatLog.h"
 
 #include "Core/Expected.h"
+#include "Core/Letters.h"
 #include "Core/PixelSize.h"
+#include "Core/TextCodec.h"
+#include "Kernel/ShownName.h"
 #include "Render/ReferenceScreen.h"
 #include "Render/Text/FontSet.h"
 #include "Render/Text/IGlyphRasterizer.h"
@@ -31,8 +34,10 @@ constexpr std::int32_t AgedScroll = -6;
 constexpr std::int32_t AgedRows = 6;
 // 0x459c70: a line fits if it measures between the width − 4 and the width + 4.
 constexpr double WrapSlack = 4.0;
+// 0x45dc40: the buffer of what is typed, in the server's bytes.
+constexpr std::size_t ChatCommandBytes = 0x100;
 // 0x45db70: strncmp of 0x10.
-constexpr std::size_t RecentBytes = 0x10;
+constexpr std::size_t RecentLetters = 0x10;
 // 0x45d8c0
 constexpr std::int32_t SmallRows = 3;
 constexpr std::int32_t NormalRows = 6;
@@ -44,9 +49,9 @@ std::string_view CString(std::string_view text)
     return end == std::string_view::npos ? text : text.substr(0, end);
 }
 
-std::string Bounded(std::string_view text, std::size_t bytes)
+std::string Bounded(std::string_view text)
 {
-    return std::string(CString(text).substr(0, bytes));
+    return std::string(Core::FirstLetters(CString(text), ChatTextLetters));
 }
 
 // _ftol (0x69fd3c): truncates toward 0.
@@ -84,8 +89,8 @@ std::vector<std::string_view> Words(std::string_view text)
 ChatEntry MakeEntry(std::string_view name, std::string_view text, std::int32_t type, std::int32_t param)
 {
     return ChatEntry{.blink = 0,
-                     .name = Bounded(name, ChatNameBytes),
-                     .text = Bounded(text, ChatTextBytes),
+                     .name = std::string(CString(name).substr(0, ChatNameBytes)),
+                     .text = Bounded(text),
                      .type = type,
                      .param = param,
                      .age = 0};
@@ -97,17 +102,17 @@ struct DesignMeasure
     double ratio = 1.0;
 };
 
-// The bytes of `rest` that fit in `limit`, by halving steps from `count`.
+// The letters of `rest` that fit in `limit`, by halving steps from `count`.
 int TheCountThatFits(const DesignMeasure& design, std::string_view rest, int count, int limit)
 {
-    const auto length = static_cast<int>(rest.size());
+    const auto length = static_cast<int>(Core::LettersIn(rest));
     int step = Truncate((static_cast<double>(count) + 1.0) * 0.5);
     while (step != 0)
     {
         step = Truncate((static_cast<double>(step) + 1.0) * 0.5);
-        // GetTextExtentPointA of the first `count` bytes. Past the '\0' the original measures what follows in the
+        // GetTextExtentPointA of the first `count` letters. Past the '\0' the original measures what follows in the
         // caller's buffer; MuRet measures zeros (*inferred*: the texts' buffers start at 0).
-        std::string head(rest.substr(0, static_cast<std::size_t>(std::clamp(count, 0, length))));
+        std::string head(Core::FirstLetters(rest, static_cast<std::size_t>(std::clamp(count, 0, length))));
         if (count > length)
             head.append(static_cast<std::size_t>(count - length), '\0');
         const double inDesign = static_cast<double>(design.measure.Measure(design.font, head).width) / design.ratio;
@@ -128,12 +133,12 @@ int TheCountThatFits(const DesignMeasure& design, std::string_view rest, int cou
     return count;
 }
 
-// 0x459d21: the bytes of `rest` (measured `measured` wide, more than `limit`) that fit in `limit`. The error is the
+// 0x459d21: the letters of `rest` (measured `measured` wide, more than `limit`) that fit in `limit`. The error is the
 // original's: a text that measures under one point a letter. One copy for WrapByWidth and WrapAtWords.
 Core::Expected<int, std::string> TheCountForTheLine(const DesignMeasure& design, std::string_view rest, int measured,
                                                     int limit)
 {
-    const auto length = static_cast<int>(rest.size());
+    const auto length = static_cast<int>(Core::LettersIn(rest));
     const int perLetter = measured / length;
     if (perLetter == 0)
         return Core::Unexpected(
@@ -146,7 +151,7 @@ void PushTheLines(ChatLogState& log, ChatEntry entry, const std::vector<std::str
 {
     for (const std::string& line : lines)
     {
-        entry.text = Bounded(line, ChatTextBytes);
+        entry.text = Bounded(line);
         log.entries.push_front(entry);
         entry.name.clear();
     }
@@ -323,7 +328,7 @@ Core::Expected<WrappedText, std::string> WrapByWidth(std::string_view text, cons
         std::string& out = wrapped.lines[static_cast<std::size_t>(line)];
         if (measured <= limit)
         {
-            out = std::string(rest.substr(0, ChatTextBytes));
+            out = std::string(Core::FirstLetters(rest, ChatTextLetters));
             wrapped.result = line + 1;
             return wrapped;
         }
@@ -333,9 +338,8 @@ Core::Expected<WrappedText, std::string> WrapByWidth(std::string_view text, cons
             return Core::Unexpected(found.Error());
         const int count = found.Value();
         // 0x459dbb..0x459dd7: _mbclen one byte at a time, up to `count` if positive.
-        const std::size_t bytes = count > 0 ? static_cast<std::size_t>(count) : 0;
-        out = std::string(rest.substr(0, std::min(bytes, rest.size())));
-        rest = rest.substr(std::min(bytes, rest.size()));
+        out = std::string(Core::FirstLetters(rest, count > 0 ? static_cast<std::size_t>(count) : 0));
+        rest = rest.substr(out.size());
     }
 }
 
@@ -355,7 +359,7 @@ Core::Expected<std::vector<std::string>, std::string> WrapAtWords(std::string_vi
         const int measured = Truncate(static_cast<double>(extent.width) / ratio);
         if (measured <= width)
         {
-            lines.emplace_back(rest.substr(0, ChatTextBytes));
+            lines.emplace_back(Core::FirstLetters(rest, ChatTextLetters));
             return lines;
         }
         const Core::Expected<int, std::string> found =
@@ -363,8 +367,8 @@ Core::Expected<std::vector<std::string>, std::string> WrapAtWords(std::string_vi
         if (!found.HasValue())
             return Core::Unexpected(found.Error());
         const int count = found.Value();
-        // A count of 0 or less would never advance: it takes one byte, which WrapByWidth's two lines never reach.
-        const std::size_t bytes = std::min(static_cast<std::size_t>(std::max(count, 1)), rest.size());
+        // A count of 0 or less would never advance: it takes one letter, which WrapByWidth's two lines never reach.
+        const std::size_t bytes = Core::FirstLetters(rest, static_cast<std::size_t>(std::max(count, 1))).size();
         const std::optional<std::size_t> space = LastSpaceThatFits(rest, bytes);
         const std::size_t cut = space.value_or(bytes);
         lines.emplace_back(rest.substr(0, cut));
@@ -392,13 +396,13 @@ AddToTheLog(ChatLogState& log, ChatModes modes, const ChatMeasure& measure, std:
     {
         if (!modes.showChat)
             return sound;
-        if (!PassesTheChatFilter(log, name) && !PassesTheChatFilter(log, text))
+        if (!PassesTheChatFilter(log, Kernel::ShownName(name, log.filterEncoding)) && !PassesTheChatFilter(log, text))
             return sound;
         if (!log.filter[0].empty() && noticeSound)
             sound = ChatFilterSound;
     }
     ChatEntry entry = MakeEntry(name, text, type, param);
-    if (name.size() + text.size() < ShortMessage)
+    if (Core::LettersIn(Kernel::ShownName(name, measure.server)) + Core::LettersIn(text) < ShortMessage)
         log.entries.push_front(entry);
     else
     {
@@ -451,13 +455,15 @@ void ClearTheChatFilter(ChatLogState& log)
     log.filter.fill(std::string{});
 }
 
-std::optional<std::size_t> SetTheChatFilter(ChatLogState& log, std::string_view command)
+std::optional<std::size_t> SetTheChatFilter(ChatLogState& log, std::string_view command, Core::TextEncoding server)
 {
     command = CString(command);
-    if (command.size() >= ChatTextBytes)
+    if (command.size() >= ChatCommandBytes)
         return std::nullopt;
     const bool hadOne = !log.filter[0].empty();
-    const std::vector<std::string_view> words = Words(command);
+    log.filterEncoding = server;
+    const std::string typed = Kernel::ShownName(command, server);
+    const std::vector<std::string_view> words = Words(typed);
     for (std::size_t slot = 0; slot < ChatFilterWords; ++slot)
     {
         // The first word is the command.
@@ -467,10 +473,10 @@ std::optional<std::size_t> SetTheChatFilter(ChatLogState& log, std::string_view 
             continue;
         }
         const std::string_view word = words[slot + 1];
-        std::size_t total = word.size();
+        std::size_t total = Core::LettersIn(word);
         for (const std::string& kept : log.filter)
-            total += kept.size();
-        if (total < ChatFilterTotalBytes)
+            total += Core::LettersIn(kept);
+        if (total < ChatFilterTotalLetters)
             log.filter[slot] = std::string(word);
         else
         {
@@ -491,11 +497,11 @@ bool SaidRecently(const ChatLogState& log, std::string_view text, std::int32_t c
     if (log.entries.empty())
         return false;
     count = std::min(count, static_cast<std::int32_t>(log.entries.size()));
-    const std::string wanted(CString(text).substr(0, RecentBytes));
+    const std::string_view wanted = Core::FirstLetters(CString(text), RecentLetters);
     for (std::int32_t at = 0; at < count; ++at)
     {
         const ChatEntry& entry = log.entries[static_cast<std::size_t>(at)];
-        if (entry.text.substr(0, RecentBytes) == wanted || entry.age != 0)
+        if (Core::FirstLetters(entry.text, RecentLetters) == wanted || entry.age != 0)
             return true;
     }
     return false;

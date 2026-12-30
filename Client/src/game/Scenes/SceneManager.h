@@ -78,6 +78,8 @@ public:
     [[nodiscard]] bool WantsToQuit() const;
     // IScene::WantsTextInput; without a scene, false.
     [[nodiscard]] bool WantsTextInput() const;
+    // IScene::TextsChanged, between two frames; without a scene, nothing.
+    void TextsChanged();
     // With Failure it holds; otherwise it queries IScene::HoldsTheLastFrame, after
     // IScene::PrepareFrame if this frame has not run it yet. A frame ends with Render, and Poll and Step start another:
     // asking twice in the same frame does not read twice.

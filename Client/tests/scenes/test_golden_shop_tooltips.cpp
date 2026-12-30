@@ -45,6 +45,7 @@
 #include "Camera/GameCamera.h"
 #include "Kernel/ItemState.h"
 #include "Audio/SoundId.h"
+#include "support/LongTexts.h"
 #include "support/FakeTextureStore.h"
 #include "support/FileBytes.h"
 #include "support/GameHudContexts.h"
@@ -563,7 +564,7 @@ protected:
         auto items = Client::Tables::LoadItemTable(std::as_bytes(std::span(itemFile)));
         ASSERT_TRUE(items.HasValue());
         m_items.emplace(std::move(items).Value().table);
-        auto texts = Client::Tables::LoadTextTable(std::as_bytes(std::span(textFile)));
+        auto texts = Client::Tests::LoadProbedTextTable(std::as_bytes(std::span(textFile)));
         ASSERT_TRUE(texts.HasValue());
         m_texts.emplace(std::move(texts).Value());
         auto skills = Client::Tables::LoadSkillTable(std::as_bytes(std::span(skillFile)));

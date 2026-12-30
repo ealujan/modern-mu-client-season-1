@@ -37,6 +37,7 @@
 #include "Ui/OldWindowDraw.h"
 #include "Ui/Widget.h"
 #include "Ui/WindowZones.h"
+#include "support/LongTexts.h"
 #include "support/BarArt.h"
 #include "support/CodedLetters.h"
 #include "support/FakeTextureStore.h"
@@ -48,6 +49,7 @@
 #include "support/GoldenDir.h"
 #include "support/GuiParity.h"
 #include "support/GuiPieces.h"
+#include "support/RecordedBytes.h"
 #include "support/RecordingSink.h"
 #include "support/SkinDocuments.h"
 #include "support/SlotNamedText.h"
@@ -886,13 +888,13 @@ Tables::TextTable TextsWith(const Tables::GameData& data, const std::map<std::si
     for (std::size_t index = 0; index < Tables::TextCount; ++index)
     {
         const auto found = changed.find(index);
-        const std::string_view text =
-            found != changed.end() ? std::string_view(found->second) : data.text->Text(index).value_or("");
+        const std::string text =
+            found != changed.end() ? RecordedBytes(found->second) : std::string(data.text->Record(index).value_or(""));
         for (std::size_t letter = 0; letter < text.size() && letter < Tables::TextRecordSize; ++letter)
             file[index * Tables::TextRecordSize + letter] = static_cast<std::byte>(text[letter]);
     }
     Crypto::Xor3(file);
-    return Tables::LoadTextTable(file).Value();
+    return LoadProbedTextTable(file).Value();
 }
 
 std::span<const FrontEndState> FrontEndStates()

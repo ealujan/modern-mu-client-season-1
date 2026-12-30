@@ -2,9 +2,9 @@
 #include "FrontEnd/LoginViews.h"
 
 #include "FrontEnd/Credentials.h"
-#include "Core/Windows1252.h"
 #include "Core/PixelSize.h"
 #include "Tables/TextTable.h"
+#include "Core/TextCodec.h"
 #include "Input/InputState.h"
 #include "Input/Key.h"
 #include "Input/TextInputEvent.h"
@@ -73,7 +73,7 @@ constexpr Render::Text::TextStyle LabelStyle{Render::Text::FontKind::OtherFace12
 Ui::OldEdit CredentialEdit(bool password)
 {
     Ui::OldEdit edit;
-    edit.text = Ui::TextField(FrontEnd::MaxCredentialBytes, password, Ui::TextField::Charset::Windows1252Xp);
+    edit.text = Ui::TextField(FrontEnd::MaxCredentialBytes, password, Ui::TextField::Charset::Server);
     edit.base.width = EditWidth;
     edit.base.height = EditHeight;
     edit.textColor = EditTextColor;
@@ -121,6 +121,12 @@ void LoginWindow::Arm(std::string_view savedAccount)
     {
         FocusOn(LoginFocus::Password);
     }
+}
+
+void LoginWindow::SetEncoding(Core::TextEncoding server)
+{
+    m_account.text.SetEncoding(server);
+    m_password.text.SetEncoding(server);
 }
 
 void LoginWindow::Open()
@@ -263,9 +269,9 @@ LoginView LoginWindow::View(const Ui::OldWindowDrawContext& context, Core::Pixel
     view.ok = m_ok.View();
     view.cancel = m_cancel.View();
     // An empty label leaves nothing on screen, as in the other windows.
-    view.accountLabel = Core::DecodeWindows1252(Ui::TextAt(m_texts, AccountLabelText).value_or(std::string_view{}));
-    view.passwordLabel = Core::DecodeWindows1252(Ui::TextAt(m_texts, PasswordLabelText).value_or(std::string_view{}));
-    view.title = Core::DecodeWindows1252(m_title);
+    view.accountLabel = Ui::TextAt(m_texts, AccountLabelText).value_or(std::string_view{});
+    view.passwordLabel = Ui::TextAt(m_texts, PasswordLabelText).value_or(std::string_view{});
+    view.title = m_title;
     m_zones.Drawn();
     return view;
 }
@@ -329,17 +335,16 @@ LoginRequest LoginWindow::Send()
 {
     // 0x641bf0: closes the top window and checks the fields, without touching them.
     m_open = false;
-    if (m_account.text.Size() == 0)
+    if (m_account.text.Value().empty())
     {
         return LoginRequest{.kind = LoginRequest::Kind::EmptyAccount, .credentials = {}};
     }
-    if (m_password.text.Size() == 0)
+    if (m_password.text.Value().empty())
     {
         return LoginRequest{.kind = LoginRequest::Kind::EmptyPassword, .credentials = {}};
     }
     LoginRequest request{.kind = LoginRequest::Kind::Submit,
-                         .credentials = FrontEnd::Credentials{std::string(m_account.text.Value()),
-                                                              std::string(m_password.text.Value())}};
+                         .credentials = FrontEnd::Credentials{m_account.text.Encoded(), m_password.text.Encoded()}};
     // The request holds the password now: the field does not keep a second copy for a crash report to find.
     m_password.text.Clear();
     return request;

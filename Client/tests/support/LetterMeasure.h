@@ -1,5 +1,6 @@
 #pragma once
 
+#include "Core/Letters.h"
 #include "Render/Text/FontSet.h"
 #include "Render/Text/IGlyphRasterizer.h"
 
@@ -15,7 +16,7 @@ public:
     [[nodiscard]] Render::Text::TextExtent Measure(Render::Text::FontKind /*font*/,
                                                    std::string_view text) const override
     {
-        return {static_cast<int>(text.size()) * 6, 13};
+        return {static_cast<int>(Core::LettersIn(text)) * 6, 13};
     }
 };
 } // namespace Client::Tests

@@ -9,7 +9,7 @@ namespace Client::Ui
 struct HelpView
 {
     bool shown = false;
-    // UTF-8, converted from the game's Windows-1252 (Core::DecodeWindows1252).
+    // UTF-8.
     std::string text;
 
     friend bool operator==(const HelpView&, const HelpView&) = default;

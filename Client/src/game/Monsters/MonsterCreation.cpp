@@ -1,5 +1,7 @@
 #include "Monsters/MonsterCreation.h"
 
+#include "Core/TextCodec.h"
+#include "Kernel/TextEncodings.h"
 #include "Tables/ItemCode.h"
 #include "Monsters/MonstersState.h"
 #include "Core/Expected.h"
@@ -46,6 +48,21 @@ namespace Client::Monsters
 {
 namespace
 {
+// A name of NpcName, from the data's code page to the server's, in which every actor's name is. With the same one, the
+// file's bytes.
+Core::Expected<std::vector<std::byte>, std::string> InTheServersBytes(std::string_view name,
+                                                                      const Kernel::TextEncodings& encodings)
+{
+    const auto file = std::as_bytes(std::span(name));
+    if (encodings.data == encodings.server)
+        return std::vector<std::byte>(file.begin(), file.end());
+    const std::string utf8 = Core::Decode(encodings.data, file);
+    auto encoded = Core::Encode(encodings.server, utf8, utf8.size());
+    if (!encoded.HasValue())
+        return Core::Unexpected(std::move(encoded).Error());
+    return std::move(encoded).Value().bytes;
+}
+
 namespace ItemModels = Tables::ItemModels;
 
 // Skill\Aurora (0x42d513, 0x42d5af).
@@ -560,8 +577,10 @@ private:
         // into the WORD at +0x1f2, the key, +0x1f6, the head and what follows, as in the original (Q-C847, P-C352).
         if (const std::optional<std::string> name = NpcNameOf(Kernel::TablesOf(m_resources).npcNames, m_type))
         {
-            std::vector<std::byte> bytes(std::as_bytes(std::span(*name)).begin(),
-                                         std::as_bytes(std::span(*name)).end());
+            auto transcoded = InTheServersBytes(*name, m_resources.world.Encodings());
+            if (!transcoded.HasValue())
+                return Core::Unexpected(std::move(transcoded).Error());
+            std::vector<std::byte> bytes = std::move(transcoded).Value();
             bytes.push_back(std::byte{0});
             constexpr std::uint32_t TheCopy = 0x514164;
             if (auto put = PutActorText(actor, bytes, TheCopy); !put.HasValue())

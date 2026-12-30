@@ -37,7 +37,7 @@
         <!-- The chosen one. The game does not say that it is down, but offers it: the word is the skin's. -->
         <div id="obra-datos">
             <div data-for="line : lines"><p data-if="line.slot == 'vida' || line.slot == 'defensa' || line.slot == 'recuperacion'">{{line.text}}</p></div>
-            <p class="caida" data-if="dead">Destruida</p>
+            <p class="caida" data-if="dead">{{tr('Destroyed')}}</p>
         </div>
     </div>
     <!-- Its improvements: what each adds, the steps it has of the three, and the button. -->

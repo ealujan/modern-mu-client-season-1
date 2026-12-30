@@ -44,6 +44,8 @@ public:
     void FollowScreenLayout(Core::PixelSize screen);
 
     ITextDrawer& Drawer();
+    // The drawer's measure, for the steps, outside the frame.
+    [[nodiscard]] const Render::Text::ITextMeasure& Measure() const;
 
 private:
     SceneText(Render::ITextureStore& store, Render::SpriteBatch& batch, RasterizerFactory fonts,

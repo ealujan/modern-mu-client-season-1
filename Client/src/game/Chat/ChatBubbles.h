@@ -33,7 +33,7 @@ struct ChatRuntime;
 
 inline constexpr std::size_t ChatBubbleCount = 100;
 // 0x557170: with 20 bytes or more, the text goes in two lines (0x5549a0).
-inline constexpr std::size_t ChatBubbleSplitBytes = 20;
+inline constexpr std::size_t ChatBubbleSplitLetters = 20;
 // 0x557170: how long a mode-0 line lasts (2 · length + 0xa0 steps) and a mode-1 one (1000); the name alone, with the
 // text empty, 100 steps in a new entry and 10 in the same character's.
 inline constexpr std::int32_t ChatBubbleLogSteps = 1000;

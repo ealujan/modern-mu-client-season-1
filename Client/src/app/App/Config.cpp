@@ -4,6 +4,7 @@
 #include "App/ConfigError.h"
 #include "Audio/Volumes.h"
 #include "Diagnostics/CrashReporter.h"
+#include "Gui/Languages.h"
 #include "Gui/OptionsSettings.h"
 #include "Kernel/LoopTiming.h"
 #include "Math/X87Trigonometry.h"
@@ -22,7 +23,6 @@
 #include "Core/Expected.h"
 #include "Core/PathText.h"
 #include "Core/TextCodec.h"
-#include "Core/Windows1252BestFit.h"
 
 #include <algorithm>
 #include <array>
@@ -80,6 +80,7 @@ enum class Key : std::uint8_t
     AudioMusicVolume,
     AudioAmbienceVolume,
     AudioInterfaceVolume,
+    InterfaceLanguage,
     LoginId,
     LogPath,
     MathTrigonometry,
@@ -123,6 +124,7 @@ constexpr std::array KnownKeys = {
     KnownKey{"Audio", "MusicVolume", Key::AudioMusicVolume},
     KnownKey{"Audio", "AmbienceVolume", Key::AudioAmbienceVolume},
     KnownKey{"Audio", "InterfaceVolume", Key::AudioInterfaceVolume},
+    KnownKey{"Interface", "Language", Key::InterfaceLanguage},
     KnownKey{"Login", "ID", Key::LoginId},
     KnownKey{"Log", "Path", Key::LogPath},
     KnownKey{"Math", "Trigonometry", Key::MathTrigonometry},
@@ -526,23 +528,19 @@ Core::Expected<std::filesystem::path, std::string> ParsePath(std::string_view va
     return std::move(*path);
 }
 
-// The account as the EDIT gets it from the registry's ANSI read: in the code page, a byte per letter.
+// The account that the login's field starts with. Whether it fits waits for the server's encoding
+// (WhyTheAccountIsLong).
 Core::Expected<std::string, std::string> ParseSavedAccount(std::string_view value)
 {
     if (std::ranges::any_of(value, IsControl))
     {
         return Unexpected(std::string("the account cannot have control characters"));
     }
-    auto account = Core::EncodeWindows1252Xp(value);
-    if (!account)
+    if (!Core::Encode(Core::TextEncoding::Utf8, value, value.size()).HasValue())
     {
         return Unexpected(std::string("it is not UTF-8: save the file as UTF-8"));
     }
-    if (account->size() > FrontEnd::MaxCredentialBytes)
-    {
-        return Unexpected(std::format("the account has more than {} bytes", FrontEnd::MaxCredentialBytes));
-    }
-    return std::move(*account);
+    return std::string(value);
 }
 
 std::optional<std::filesystem::path>& PathField(ClientConfig& config, Key key)
@@ -667,6 +665,29 @@ std::optional<std::string> StoreAudio(ClientConfig& config, Key key, std::string
     return StoreParsed(value, ParseVolumePercent, [&](std::uint8_t percent) { VolumeField(config, key) = percent; });
 }
 
+// A language the client does not have leaves the default, with a warning: the game still starts, and its options have
+// the ones there are.
+void StoreLanguage(ClientConfig& config, std::string_view value)
+{
+    config.languageGiven = true;
+    const auto known = std::ranges::find_if(GameGui::Languages, [value](const GameGui::Language& language)
+                                            { return EqualsIgnoringAsciiCase(language.code, value); });
+    if (known != GameGui::Languages.end())
+    {
+        config.language = known->code;
+        return;
+    }
+    std::string codes;
+    for (const GameGui::Language& language : GameGui::Languages)
+    {
+        codes += codes.empty() ? "" : ", ";
+        codes += language.code;
+    }
+    config.language = GameGui::Languages.front().code;
+    config.warnings.push_back(std::format("[Interface] Language is \"{}\", which is none of {}: the game is in {}",
+                                          value, codes, config.language));
+}
+
 // [Diagnostics]'s keys: the crash reports and where they are sent.
 std::optional<std::string> StoreDiagnostics(ClientConfig& config, Key key, std::string_view value)
 {
@@ -725,11 +746,25 @@ std::optional<std::string> Store(ClientConfig& config, Key key, std::string_view
     case Key::DiagnosticsCrashReports:
     case Key::DiagnosticsCrashUploadUrl:
         return StoreDiagnostics(config, key, value);
+    case Key::InterfaceLanguage:
+        StoreLanguage(config, value);
+        return std::nullopt;
     case Key::LoginId:
         return StoreParsed(value, ParseSavedAccount,
                            [&](std::string account) { config.savedAccount = std::move(account); });
     }
     return std::nullopt;
+}
+
+// The login sends the account in the server's bytes, whose encoding may come after it in the file.
+std::optional<std::string> WhyTheAccountIsLong(const ClientConfig& config)
+{
+    const auto account = Core::Encode(config.serverText, config.savedAccount, FrontEnd::MaxCredentialBytes);
+    if (account.HasValue() && !account.Value().cut)
+    {
+        return std::nullopt;
+    }
+    return std::format("[Login] ID: the account has more than {} bytes", FrontEnd::MaxCredentialBytes);
 }
 
 ConfigError ErrorAt(std::size_t line, std::string message)
@@ -981,6 +1016,7 @@ Core::Expected<ClientConfig, ConfigError> ParseConfig(std::string_view text)
     }
     ConfigReading reading;
     std::size_t lineNumber = 0;
+    std::size_t accountLine = 0;
     while (!text.empty())
     {
         const std::size_t newline = text.find('\n');
@@ -1017,6 +1053,14 @@ Core::Expected<ClientConfig, ConfigError> ParseConfig(std::string_view text)
         {
             return Unexpected(ErrorAt(lineNumber, std::move(*error)));
         }
+        if (accountLine == 0 && !reading.config.savedAccount.empty())
+        {
+            accountLine = lineNumber;
+        }
+    }
+    if (auto error = WhyTheAccountIsLong(reading.config))
+    {
+        return Unexpected(ErrorAt(accountLine, std::move(*error)));
     }
     return std::move(reading.config);
 }

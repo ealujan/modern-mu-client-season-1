@@ -2,15 +2,14 @@
 
 #include "Gui/Season1/BatchGeometry.h"
 #include "Gui/Season1/ElementTextDrawer.h"
+#include "Gui/Season1/LabelList.h"
 #include "Render/SpriteBatch.h"
-#include "Render/Text/FontSet.h"
 #include "Render/Text/TextStyle.h"
 
 #include <RmlUi/Config/Config.h>
 #include <RmlUi/Core/Element.h>
 #include <RmlUi/Core/Types.h>
 
-#include <string>
 #include <vector>
 
 // season1's <mu-labels labels="..." mode="..." cache="labels" text-color="..." background="..." canvas="...">: many
@@ -33,21 +32,10 @@ protected:
     void OnAttributeChange(const Rml::ElementAttributes& changed) override;
 
 private:
-    struct Label
-    {
-        std::string kind;
-        Render::Text::FontKind font = Render::Text::FontKind::Normal;
-        float left = 0.0f;
-        float top = 0.0f;
-        // In Windows-1252.
-        std::string text;
-    };
-
-    void ReadLabels();
     void ReadColors();
     void ReadCache();
 
-    std::vector<Label> m_labels;
+    std::vector<ListedLabel> m_labels;
     // The element's `text-color` and `background`, and whether it has the labels' cache: read once, and warned once.
     Render::Text::TextColors m_colors;
     bool m_ownCache = false;

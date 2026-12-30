@@ -70,10 +70,15 @@ int PrintTheEarlyExit(const CommandLineExit& exit, std::FILE* output, std::FILE*
 
 // `exeFolder` holds the config and, unless it says otherwise, the log; without it, a warning and the current folder.
 // Then the config (Resolve) and, with a host, ReadServerStartup, whose main check file comes from `rawCommandLine`.
+// Without [Interface] Language, the language is the first of `systemLanguages` that the client has.
 [[nodiscard]] std::optional<Startup> ReadStartup(CommandLine commandLine,
                                                  const Core::Expected<std::filesystem::path, std::string>& exeFolder,
                                                  std::string_view rawCommandLine,
-                                                 const FrontEnd::EnvironmentLookup& environment, Core::Log& log);
+                                                 const FrontEnd::EnvironmentLookup& environment,
+                                                 std::span<const std::string> systemLanguages, Core::Log& log);
+
+// What the config asks for and the client does without (ClientConfig::warnings), in the log that the config names.
+void LogConfigWarnings(const Startup& startup, Core::Log& log);
 
 // [Log] Path (Resolve already took it from the executable's folder), or LogFileName next to the executable.
 [[nodiscard]] std::filesystem::path LogPathOf(const Startup& startup);

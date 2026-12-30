@@ -1,4 +1,6 @@
+#include "Kernel/WorldState.h"
 #include "Core/Expected.h"
+#include "Core/Letters.h"
 #include "Tables/TablesState.h"
 #include "Ui/GameHudContext.h"
 #include "Items/HudItems.h"
@@ -134,7 +136,7 @@ constexpr std::size_t BlessText = Tables::Texts::JewelOfBlessText;
 constexpr std::size_t SoulText = Tables::Texts::JewelOfSoulText;
 // The generic one: 620 in front with some excellent option; [EBP−0x6c] is 64 bytes.
 constexpr std::size_t ExcellentText = Tables::Texts::ExcellentText;
-constexpr std::size_t NameBufferBytes = 0x40;
+constexpr std::size_t NameBufferLetters = 0x40;
 using Kernel::ExcellentBits;
 
 void WriteTheCase(TooltipWriter& lines, const NameCase& name, std::string_view record)
@@ -181,7 +183,8 @@ Core::Expected<bool, std::string> WriteALeveledName(Frame& frame, Tables::ItemCo
     // not by Item.bmd+0x2d like 0x5b1c70. It continues at 0x5b4598, like the others.
     if (type == EventTicket && level == EventTicketTableLevel)
     {
-        lines.Print("%s", Items::EventTicketPrizeOf(frame.item.durability));
+        const std::string prize = Items::ShownEventTicketPrize(frame.context.texts, frame.item.durability);
+        lines.Print("%s", std::string_view(prize));
         return true;
     }
     for (const LeveledName& leveled : LeveledNames)
@@ -273,7 +276,7 @@ Core::Expected<void, std::string> WriteTheGenericName(Frame& frame, std::string_
     if (!set.HasValue())
         return Core::Unexpected(set.Error());
     const std::string name = set.Value().value_or(std::string{}) + std::string(record);
-    if (name.size() + 1 > NameBufferBytes)
+    if (Core::LettersIn(name) + 1 > NameBufferLetters)
         return Core::Unexpected(std::format("0x5b4499: el nombre \"{}\" pasa de los 64 bytes de [EBP-0x6c] y pisa la "
                                             "pila",
                                             name));
@@ -300,8 +303,8 @@ Core::Expected<void, std::string> WriteTheTransformationRingName(Frame& frame)
         return {};
     if (frame.context.tables == nullptr)
         return Core::Unexpected(std::string("0x5b41dc: el anillo de transformación sin los monstruos (0x7681eb8)"));
-    const std::optional<std::string> name =
-        Monsters::NpcNameOf(frame.context.tables->npcNames, static_cast<std::int32_t>(*monster));
+    const std::optional<std::string> name = Monsters::ShownNpcNameOf(
+        frame.context.tables->npcNames, static_cast<std::int32_t>(*monster), frame.context.world.Encodings().data);
     if (!name)
         return {};
     TooltipWriter& lines = frame.lines;

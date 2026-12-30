@@ -2,8 +2,10 @@
 #include "CastleSiege/CastleBattleActors.h"
 
 #include "Core/ILogSink.h"
+#include "Core/Letters.h"
 #include "Core/PixelSize.h"
 #include "Core/Log.h"
+#include "Core/TextCodec.h"
 #include "Crt/CrtRandom.h"
 #include "Tables/TextTable.h"
 #include "Data/Textures/Texture.h"
@@ -12,6 +14,7 @@
 #include "Render/Text/IGlyphRasterizer.h"
 #include "Assets/ModelTextureTable.h"
 #include "Protocol/Actors/Viewport.h"
+#include "Ui/MessageArea.h"
 #include "Ui/PanelDialog.h"
 #include "Protocol/CastleSiege/CastleBattle.h"
 #include "Protocol/Outgoing.h"
@@ -27,15 +30,18 @@
 #include "Maps/MapId.h"
 #include "Session/SessionContexts.h"
 #include "support/CastleStates.h"
+#include "support/RecordedBytes.h"
 #include "support/RecordingSink.h"
 #include "support/RegisteredPanel.h"
 #include "support/FakeTextureStore.h"
+#include "support/LongTexts.h"
 #include "support/SceneDataFiles.h"
 #include "support/ViewportHandlers.h"
 #include "Assets/FaunaModels.h"
 #include "Ui/PanelRegistry.h"
 #include "CastleSiege/CastleReceiveContext.h"
 
+#include <algorithm>
 #include <gtest/gtest.h>
 
 #include <array>
@@ -68,7 +74,7 @@ class BattleMeasure final : public Client::Render::Text::ITextMeasure
 public:
     Client::Render::Text::TextExtent Measure(Client::Render::Text::FontKind, std::string_view text) const override
     {
-        return {static_cast<int>(text.size()) * 6, 13};
+        return {static_cast<int>(Client::Core::LettersIn(text)) * 6, 13};
     }
 };
 std::map<std::size_t, std::string> BattleTexts()
@@ -394,6 +400,67 @@ TEST_P(CastleBattleReceiveTest, TheBattleClockStoresRawHoursAndMinutesAndTheRece
     EXPECT_EQ(clock.blink, 1);
     EXPECT_FLOAT_EQ(clock.blinkTime, 123.0f);
     ExpectNoRandom();
+}
+
+// 0x6c8618 and 0x6c862c, "공성 무기 선택 실패" and "공성무기 발사 실패했습니다.": a letter for each EUC-KR byte.
+TEST_P(CastleBattleReceiveTest, TheOwnersNoticeReadsTheGuildInTheServersEncoding)
+{
+    std::map<std::size_t, std::string> table = BattleTexts();
+    table[1497] = "el castillo es de %s";
+    m_texts = Client::Tests::MakeTextTable(table);
+    m_world->Encodings().server = Client::Core::TextEncoding::Windows1251;
+
+    Apply(Battle::CastleOwner{.result = 1, .guild = {0xc6, 0xf3, 0xea}});
+
+    const Client::Ui::MessageAreaState& area = m_world->States().chat.area;
+    ASSERT_GT(area.noticeCount, 0);
+    EXPECT_EQ(area.notices[static_cast<std::size_t>(area.noticeCount - 1)].text, "el castillo es de Жук");
+}
+
+TEST_P(CastleBattleReceiveTest, AWeaponThatFailsIsSaidInTheCatalogsLanguage)
+{
+    const auto spanish = Client::Tests::CatalogOf(
+        "msgctxt \"literal:siege-weapon-select-failed\"\nmsgid \"공성 무기 선택 실패\"\nmsgstr \"No se pudo\"\n");
+    m_texts.Translate(&spanish);
+
+    Apply(Battle::WeaponOpen{.result = 0});
+
+    const auto& entries = m_world->States().chat.log.entries;
+    ASSERT_EQ(entries.size(), 1U);
+    EXPECT_EQ(entries.front().text, "No se pudo");
+}
+
+// 1484 and 1485 have a %s that the original gives nothing: it is the name of whoever holds the switch.
+TEST_P(CastleBattleReceiveTest, ACrownAccessNamesWhoHoldsTheSwitch)
+{
+    std::map<std::size_t, std::string> table = BattleTexts();
+    table[1485] = "%s pulsado";
+    m_texts = Client::Tests::MakeTextTable(table);
+    Client::Kernel::ActorState& actor = m_world->Actors()[5];
+    actor.alive = true;
+    actor.key = 0x0123;
+    constexpr std::string_view Name = "Benteveo";
+    std::ranges::transform(Name, actor.name.begin(), [](char letter) { return static_cast<std::byte>(letter); });
+
+    Apply(Battle::CrownAccess{.firstKey = 0x0123, .status = 1});
+
+    EXPECT_EQ(m_world->Panels().delegated.panelDialog.lines[0], "Benteveo pulsado");
+}
+
+TEST_P(CastleBattleReceiveTest, AWeaponThatFailsIsSaidWithTheBinarysBytes)
+{
+    const auto& entries = m_world->States().chat.log.entries;
+    const std::string open = "\xb0\xf8\xbc\xba \xb9\xab\xb1\xe2 \xbc\xb1\xc5\xc3 \xbd\xc7\xc6\xd0";
+    const std::string fire = "\xb0\xf8\xbc\xba\xb9\xab\xb1\xe2 \xb9\xdf\xbb\xe7 "
+                             "\xbd\xc7\xc6\xd0\xc7\xdf\xbd\xc0\xb4\xcf\xb4\xd9.";
+
+    Apply(Battle::WeaponOpen{.result = 0});
+    ASSERT_EQ(entries.size(), 1U);
+    EXPECT_EQ(entries.front().text, Client::Tests::OfRecordedBytes(open));
+    Apply(Battle::WeaponFire{.mode = 0});
+    // Its 27 letters are one line of the log.
+    ASSERT_EQ(entries.size(), 2U);
+    EXPECT_EQ(entries.front().text, Client::Tests::OfRecordedBytes(fire));
 }
 
 } // namespace

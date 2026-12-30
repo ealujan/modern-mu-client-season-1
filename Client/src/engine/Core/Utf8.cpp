@@ -6,6 +6,48 @@
 
 namespace Client::Core
 {
+namespace
+{
+// The bytes of an ill-formed sequence that one U+FFFD stands for (Unicode's "maximal subpart", as WHATWG decodes).
+std::size_t MaximalSubpartLength(std::string_view text, std::size_t offset)
+{
+    const auto lead = static_cast<unsigned char>(text[offset]);
+    std::size_t needed = 0;
+    unsigned char lower = 0x80;
+    unsigned char upper = 0xbf;
+    if (lead >= 0xc2 && lead <= 0xdf)
+    {
+        needed = 1;
+    }
+    else if (lead >= 0xe0 && lead <= 0xef)
+    {
+        needed = 2;
+        lower = lead == 0xe0 ? 0xa0 : 0x80;
+        upper = lead == 0xed ? 0x9f : 0xbf;
+    }
+    else if (lead >= 0xf0 && lead <= 0xf4)
+    {
+        needed = 3;
+        lower = lead == 0xf0 ? 0x90 : 0x80;
+        upper = lead == 0xf4 ? 0x8f : 0xbf;
+    }
+
+    std::size_t length = 1;
+    while (length <= needed && offset + length < text.size())
+    {
+        const auto next = static_cast<unsigned char>(text[offset + length]);
+        if (next < lower || next > upper)
+        {
+            break;
+        }
+        lower = 0x80;
+        upper = 0xbf;
+        ++length;
+    }
+    return length;
+}
+} // namespace
+
 std::optional<char32_t> ReadUtf8CodePoint(std::string_view text, std::size_t& offset)
 {
     if (offset >= text.size())
@@ -58,5 +100,25 @@ std::optional<char32_t> ReadUtf8CodePoint(std::string_view text, std::size_t& of
     }
     offset += length;
     return codePoint;
+}
+
+char32_t NextNonAsciiCodePoint(std::string_view text, std::size_t& offset)
+{
+    if (const std::optional<char32_t> codePoint = ReadUtf8CodePoint(text, offset); codePoint.has_value())
+    {
+        return *codePoint;
+    }
+    offset += MaximalSubpartLength(text, offset);
+    return ReplacementCodePoint;
+}
+
+std::size_t Utf8OffsetOf(std::string_view text, std::size_t characters)
+{
+    std::size_t offset = 0;
+    for (std::size_t read = 0; read < characters && offset < text.size(); ++read)
+    {
+        static_cast<void>(NextUtf8CodePoint(text, offset));
+    }
+    return offset;
 }
 } // namespace Client::Core

@@ -27,10 +27,10 @@
              data-attr-selection-end="passwordSelectionEnd"/>
     <div class="boton entrada-aceptar principal" mu-zone="ok" data-attr-state="okState">
         <div class="oro"></div>
-        <div class="nombre"><p>{{okLabel == '' ? 'Aceptar' : okLabel}}</p></div>
+        <div class="nombre"><p>{{okLabel == '' ? tr('OK') : okLabel}}</p></div>
     </div>
     <div class="boton entrada-cancelar" mu-zone="cancel" data-attr-state="cancelState">
-        <div class="nombre"><p>{{cancelLabel == '' ? 'Cancelar' : cancelLabel}}</p></div>
+        <div class="nombre"><p>{{cancelLabel == '' ? tr('Cancel') : cancelLabel}}</p></div>
     </div>
 </div>
 </body>

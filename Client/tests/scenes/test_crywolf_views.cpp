@@ -466,15 +466,9 @@ TEST_F(CrywolfViewsTest, TheContractStepOnlyLeavesTheTitleColorInTheDefense)
 // (0x723bdc at 1 or 2) the window closes and the rest is shown.
 TEST_F(CrywolfViewsTest, TheQuestionShowsBothButtonsAndCloses)
 {
-    const auto put = [](std::array<char, 200>& line, std::string_view value)
-    {
-        std::copy(value.begin(), value.end(), line.begin());
-        line[value.size()] = '\0';
-    };
     Enter(CrywolfMap, 4);
     Ui().byte723a44 = 1;
-    put(Ui().contractLines[0], "quedan 3");
-    put(Ui().contractLines[1], "firmas?");
+    Ui().contractLines = {"quedan 3", "firmas?"};
     mouse = {100, 100};
     ContractFrame();
     ASSERT_TRUE(contract.has_value());
@@ -501,7 +495,7 @@ TEST_F(CrywolfViewsTest, TheQuestionShowsBothButtonsAndCloses)
     Ui().byte723a44 = 1;
     Ui().dwords723bdc[0] = 1;
     mouse = {0x17f, 0x117};
-    Ui().contractLines[1][0] = '\0';
+    Ui().contractLines[1].clear();
     ContractFrame();
     EXPECT_EQ(contract->buttons, (std::array<std::string, 2>{"apretado", "normal"}));
     EXPECT_EQ(Ui().byte723a44, 0);
@@ -514,7 +508,7 @@ TEST_F(CrywolfViewsTest, TheNoticeShowsTheOk)
 {
     Enter(CrywolfMap, 3);
     Ui().byte723a44 = 2;
-    Ui().contractLines[0][0] = 'a';
+    Ui().contractLines[0] = "a";
     Ui().contractText = 2002;
     mouse = {0x121, 0x100};
     world->Hud().dcFont = FontKind::BigBold;

@@ -1,6 +1,9 @@
 #include "CastleSiege/CastleBattleCommands.h"
+
 #include "Actors/ActorName.h"
+#include "Core/TextCodec.h"
 #include "Kernel/ActorSearch.h"
+#include "Kernel/ShownName.h"
 
 #include "Core/Expected.h"
 #include "Maps/MapId.h"
@@ -10,6 +13,7 @@
 #include "CastleSiege/CastleBattleActors.h"
 #include "CastleSiege/CastleSiegeMap.h"
 #include "CastleSiege/CastleWeaponEffects.h"
+#include "Tables/Literals.h"
 #include "CastleSiege/CastleWindowSupport.h"
 #include "CastleSiege/CastleWindows.h"
 #include "Chat/GameMessages.h"
@@ -71,10 +75,10 @@ Core::Expected<void, std::string> Popup(const CastleReceiveContext& context, std
         return Core::Unexpected(std::string("0x6600d0: falta el medidor del diálogo de la batalla"));
     Chat::ChatMessages messages(context.world, context.chat, *context.measure,
                                 [screen = context.screen] { return screen; });
-    auto opened =
-        Ui::PopUpThePanelDialog(context.world.Panels().delegated.panelDialog,
-                                {.lines = lines, .flags = Ui::PanelDialogTimed, .owner = owner, .placed = placed},
-                                *context.measure, context.world.Hud().dcFont, messages, context.tick);
+    auto opened = Ui::PopUpThePanelDialog(
+        context.world.Panels().delegated.panelDialog,
+        {.lines = lines, .flags = Ui::PanelDialogTimed, .owner = owner, .placed = placed, .texts = context.texts},
+        *context.measure, context.world.Hud().dcFont, messages, context.tick);
     if (!opened.HasValue())
         return Core::Unexpected(std::move(opened).Error());
     return {};
@@ -88,21 +92,28 @@ Core::Expected<void, std::string> CrownAccess(const Battle::CrownAccess& access,
     std::array<std::string, 2> lines;
     if (access.status < 2)
     {
-        auto message = Formatted(context, access.status == 0 ? 1484 : 1485, {});
+        // 1484 and 1485 have a %s that the original gives nothing, reading the stack: MuRet names who holds the switch.
+        const std::string firstShown =
+            first < Kernel::SearchedActors
+                ? Kernel::ShownName(context.world.Actors()[first].name, context.world.Encodings().server)
+                : std::string{};
+        const std::array<Crt::FormatArgument, 1> firstName{Crt::StringArgument{firstShown}};
+        auto message = Formatted(context, access.status == 0 ? 1484 : 1485, firstName);
         if (!message.HasValue())
             return Core::Unexpected(std::move(message).Error());
         lines[0] = std::move(message).Value();
         return Popup(context, std::span(lines).first(1), 3000);
     }
     const auto second = Kernel::ActorWithKey(context.world, access.secondKey);
-    const std::array<Crt::FormatArgument, 1> secondName{
-        Crt::StringArgument{Actors::HeroNameOf(context.world.Actors()[second])}};
+    const Core::TextEncoding server = context.world.Encodings().server;
+    const std::string secondShown = Kernel::ShownName(context.world.Actors()[second].name, server);
+    const std::array<Crt::FormatArgument, 1> secondName{Crt::StringArgument{secondShown}};
     auto message = Formatted(context, 1486, secondName);
     if (!message.HasValue())
         return Core::Unexpected(std::move(message).Error());
     lines[0] = std::move(message).Value();
-    const std::array<Crt::FormatArgument, 1> firstName{
-        Crt::StringArgument{Actors::HeroNameOf(context.world.Actors()[first])}};
+    const std::string firstShown = Kernel::ShownName(context.world.Actors()[first].name, server);
+    const std::array<Crt::FormatArgument, 1> firstName{Crt::StringArgument{firstShown}};
     message = Formatted(context, 1488, firstName);
     if (!message.HasValue())
         return Core::Unexpected(std::move(message).Error());
@@ -178,7 +189,8 @@ Core::Expected<void, std::string> CastleOwner(const Battle::CastleOwner& owner, 
     if (owner.result == 1)
         if (auto applied = ApplyTheCastleOwner(guild, context.world); !applied.HasValue())
             return applied;
-    const std::array<Crt::FormatArgument, 1> args{Crt::StringArgument{guild}};
+    const std::string shown = Kernel::ShownName(guild, context.world.Encodings().server);
+    const std::array<Crt::FormatArgument, 1> args{Crt::StringArgument{shown}};
     auto message = Formatted(context, std::size_t{1496} + owner.result, args);
     if (!message.HasValue())
         return Core::Unexpected(std::move(message).Error());
@@ -191,13 +203,11 @@ Core::Expected<void, std::string> CastleOwner(const Battle::CastleOwner& owner, 
 Core::Expected<void, std::string> WeaponFailure(const CastleReceiveContext& context, bool firing)
 {
     // 0x6c8618 and 0x6c862c: the original's EUC-KR literals, not Text.bmd indices.
-    constexpr std::string_view OpenFailed = "\xb0\xf8\xbc\xba \xb9\xab\xb1\xe2 \xbc\xb1\xc5\xc3 \xbd\xc7\xc6\xd0";
-    constexpr std::string_view FireFailed =
-        "\xb0\xf8\xbc\xba\xb9\xab\xb1\xe2 \xb9\xdf\xbb\xe7 \xbd\xc7\xc6\xd0\xc7\xdf\xbd\xc0\xb4\xcf\xb4\xd9.";
+    const auto literal = firing ? Tables::Literal::SiegeWeaponFireFailed : Tables::Literal::SiegeWeaponSelectFailed;
     if (context.measure == nullptr)
         return Core::Unexpected(std::string("0x555190: falta el medidor del error del arma del castillo"));
     return Chat::AddGameMessage(context.world, context.chat, *context.measure, context.screen, {},
-                                firing ? FireFailed : OpenFailed, Ui::SystemMessage);
+                                Tables::Shown(context.texts, literal), Ui::SystemMessage);
 }
 
 void SiegeSide(const Battle::SiegeSide& side, Kernel::ActorState& hero, Maps::MapId map)

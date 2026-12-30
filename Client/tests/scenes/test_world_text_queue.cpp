@@ -4,7 +4,6 @@
 
 #include <gtest/gtest.h>
 
-#include <algorithm>
 #include <string>
 #include <string_view>
 
@@ -14,28 +13,29 @@ using Client::Kernel::QueueWorldText;
 using Client::Kernel::WorldTextQueue;
 using Client::Kernel::WorldTextSize;
 
-// 0x4381f0 copies the 0x10 dwords whatever the text's length: MuRet fills the rest with 0.
-TEST(WorldTextQueueTest, AShortTextIsCopiedWithZerosAfterIt)
+TEST(WorldTextQueueTest, AShortTextIsKeptWithItsPosition)
 {
     WorldTextQueue queue;
 
     QueueWorldText(queue, "Gate", glm::vec3(1.0f, 2.0f, 3.0f));
 
     ASSERT_EQ(queue.size(), 1U);
-    EXPECT_EQ(std::string_view(queue.front().text.data(), 4), "Gate");
-    EXPECT_TRUE(std::all_of(queue.front().text.begin() + 4, queue.front().text.end(), [](char c) { return c == 0; }));
+    EXPECT_EQ(queue.front().text, "Gate");
     EXPECT_EQ(queue.front().position, glm::vec3(1.0f, 2.0f, 3.0f));
 }
 
-TEST(WorldTextQueueTest, ALongTextKeepsItsFirstSixtyFourBytes)
+// 0x4381f0 copies the 0x10 dwords whatever the text's length: 64 letters.
+TEST(WorldTextQueueTest, ALongTextKeepsItsFirstSixtyFourLetters)
 {
     WorldTextQueue queue;
-    const std::string longText(WorldTextSize + 8, 'a');
+    const std::string start(WorldTextSize - 1, 'a');
 
-    QueueWorldText(queue, longText, glm::vec3(0.0f));
+    QueueWorldText(queue, start + "aaaaaaaa", glm::vec3(0.0f));
+    QueueWorldText(queue, start + "ññ", glm::vec3(0.0f));
 
-    ASSERT_EQ(queue.size(), 1U);
-    EXPECT_EQ(std::string(queue.front().text.data(), queue.front().text.size()), std::string(WorldTextSize, 'a'));
+    ASSERT_EQ(queue.size(), 2U);
+    EXPECT_EQ(queue[0].text, start + "a");
+    EXPECT_EQ(queue[1].text, start + "ñ");
 }
 
 TEST(WorldTextQueueTest, ANewTextGoesToTheEndOfTheQueue)
@@ -46,6 +46,6 @@ TEST(WorldTextQueueTest, ANewTextGoesToTheEndOfTheQueue)
     QueueWorldText(queue, "second", glm::vec3(0.0f));
 
     ASSERT_EQ(queue.size(), 2U);
-    EXPECT_EQ(std::string_view(queue.back().text.data()), "second");
+    EXPECT_EQ(queue.back().text, "second");
 }
 } // namespace

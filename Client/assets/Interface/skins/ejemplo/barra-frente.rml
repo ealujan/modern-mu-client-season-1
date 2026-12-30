@@ -9,7 +9,7 @@
 <progress id="circulo" class="circulo" data-if="experienceShown" direction="clockwise" start-edge="top" max="360"
           data-attr-value="experienceFraction >= 1 ? experiencePhase * 36 : experiencePhase * 36 + 3 + experienceFraction * 30"></progress>
 <div class="texto" id="tramos" data-class-subiendo="levelUp" data-if="experienceShown">{{experiencePhase}}</div>
-<div class="texto" id="exp" data-class-subiendo="levelUp">Exp.</div>
+<div class="texto" id="exp" data-class-subiendo="levelUp">{{tr('Exp.')}}</div>
 <!-- A part that has just been done lights up: the picture is the first of the ten, turned to its place. The odd ones
      have a class of their own, so that the light starts again when the next one is done before this one's goes. -->
 <img class="circulo" id="tramo-hecho" src="circulo-tramo.png" data-class-hecho="experiencePartDone >= 0"
@@ -26,7 +26,7 @@
     <img id="subida-borde" src="borde-luz.png"/>
     <div class="texto" id="subida-diez">10</div>
     <div class="texto" id="subida-nivel">{{level}}</div>
-    <div class="texto" id="subida-rotulo">Nivel</div>
+    <div class="texto" id="subida-rotulo">{{tr('Level')}}</div>
 </div>
 <!-- Life, mana and AG: a line up to what the game says is full now, which slides, over the pale one of what was just
      lost. The least of it is the line's two round ends, and with nothing it draws nothing. A light goes along it and
@@ -67,11 +67,11 @@
         <div class="destello"></div>
     </div>
 </div>
-<div class="texto nombre fila-vida">Vida</div>
+<div class="texto nombre fila-vida">{{tr('Life')}}</div>
 <div class="texto valores fila-vida" data-class-baja="lifeFill > 0 && lifeFill < 0.25">{{lifeShown}}<span class="maximo"> / {{lifeMaximum}}</span></div>
-<div class="texto nombre fila-mana">Maná</div>
+<div class="texto nombre fila-mana">{{tr('Mana')}}</div>
 <div class="texto valores fila-mana">{{manaShown}}<span class="maximo"> / {{manaMaximum}}</span></div>
-<div class="texto nombre fila-ag">AG</div>
+<div class="texto nombre fila-ag">{{tr('AG')}}</div>
 <div class="texto valores fila-ag">{{agShown}}<span class="maximo"> / {{agMaximum}}</span></div>
 <img id="posicion" src="posicion.png"/>
 <div class="texto" id="coordenadas">{{cellX}}, {{cellY}}</div>

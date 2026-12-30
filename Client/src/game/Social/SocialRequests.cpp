@@ -111,7 +111,8 @@ Core::Expected<Chat::ChatCommandNotice, std::string> NamedNotice(const SocialReq
     if (!format)
         return Core::Unexpected(std::format("{}: sin el texto {} de Text.bmd", where, text));
     const std::string name =
-        Actors::ChatNameOf(context.world.Actors()[Kernel::ActorWithKey(context.world, static_cast<std::int16_t>(key))]);
+        Actors::ShownNameOf(context.world.Actors()[Kernel::ActorWithKey(context.world, static_cast<std::int16_t>(key))],
+                            context.world.Encodings().server);
     return Chat::ChatCommandNotice{.text = text, .type = Ui::SystemMessage, .formatted = Crt::Sprintf(*format, name)};
 }
 

@@ -1,6 +1,7 @@
 #include "Tables/SlideTable.h"
 
 #include "Core/Expected.h"
+#include "Core/TextCodec.h"
 #include "Crypto/Xor3.h"
 #include "Data/DataError.h"
 
@@ -9,8 +10,6 @@
 #include <cstddef>
 #include <cstdint>
 #include <span>
-#include <string>
-#include <utility>
 #include <vector>
 
 namespace Client::Tables
@@ -30,7 +29,7 @@ std::uint32_t DwordAt(const std::vector<std::byte>& bytes, std::size_t at)
 }
 } // namespace
 
-Core::Expected<SlideTable, Data::DataError> LoadSlideTable(std::span<const std::byte> file)
+Core::Expected<SlideTable, Data::DataError> LoadSlideTable(std::span<const std::byte> file, Core::TextEncoding encoding)
 {
     if (file.size() < SlideTableSize)
         return Core::Unexpected(Data::DataError::FileTooShort);
@@ -54,11 +53,8 @@ Core::Expected<SlideTable, Data::DataError> LoadSlideTable(std::span<const std::
             const auto end = std::find(first, bytes.end(), std::byte{0});
             if (end == bytes.end())
                 return Core::Unexpected(Data::DataError::InvalidData);
-            std::string read;
-            read.reserve(static_cast<std::size_t>(end - first));
-            for (auto byte = first; byte != end; ++byte)
-                read.push_back(std::to_integer<char>(*byte));
-            slides.texts.push_back(std::move(read));
+            const auto length = static_cast<std::size_t>(end - first);
+            slides.texts.push_back(Core::Decode(encoding, std::span(bytes).subspan(at, length)));
         }
     }
     return table;

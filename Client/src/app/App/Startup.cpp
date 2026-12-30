@@ -6,6 +6,7 @@
 #include "Core/ConsoleText.h"
 #include "Core/Expected.h"
 #include "Core/Log.h"
+#include "Gui/Languages.h"
 #include "FrontEnd/Credentials.h"
 #include "FrontEnd/ServerAddress.h"
 #include "Math/X87Trigonometry.h"
@@ -62,7 +63,7 @@ std::optional<ServerStartup> ReadServerStartup(const ClientConfig& config, bool 
     std::optional<FrontEnd::Credentials> credentials;
     if (autoLogin)
     {
-        auto read = FrontEnd::ReadCredentials(environment);
+        auto read = FrontEnd::ReadCredentials(environment, config.serverText);
         if (!read.HasValue())
         {
             log.Error("{}", read.Error());
@@ -86,7 +87,7 @@ std::optional<ServerStartup> ReadServerStartup(const ClientConfig& config, bool 
 std::optional<Startup> ReadStartup(CommandLine commandLine,
                                    const Core::Expected<std::filesystem::path, std::string>& exeFolder,
                                    std::string_view rawCommandLine, const FrontEnd::EnvironmentLookup& environment,
-                                   Core::Log& log)
+                                   std::span<const std::string> systemLanguages, Core::Log& log)
 {
     if (!exeFolder.HasValue())
     {
@@ -99,6 +100,8 @@ std::optional<Startup> ReadStartup(CommandLine commandLine,
         log.Error("{}", config.Error());
         return std::nullopt;
     }
+    if (!config.Value().languageGiven)
+        config.Value().language = GameGui::LanguageOfTheSystem(systemLanguages);
     Math::UseTrigonometrySource(config.Value().trigonometry);
     // Before the window: its first layout and every one after read it (ADR 0031 decision 10).
     Render::SetInterfaceScalePercent(config.Value().interfaceScale);
@@ -118,6 +121,12 @@ std::optional<Startup> ReadStartup(CommandLine commandLine,
                    .commandLine = std::move(commandLine),
                    .config = std::move(config).Value(),
                    .server = std::move(server)};
+}
+
+void LogConfigWarnings(const Startup& startup, Core::Log& log)
+{
+    for (const std::string& warning : startup.config.warnings)
+        log.Warning("{}", warning);
 }
 
 std::filesystem::path LogPathOf(const Startup& startup)

@@ -1,5 +1,6 @@
 #pragma once
 
+#include "Core/TextCodec.h"
 #include "Render/CanvasTransform.h"
 #include "Chat/BubblesView.h"
 #include "Core/Expected.h"
@@ -43,10 +44,9 @@ struct ChatRuntime;
 // (+0x284), the font step (0x7758568) times the five measurements that return TRUE, which are all of them (Q-C520).
 // With a personal shop's short title (+0x54, 0x5559c2..0x555a62), the width is at least its own plus the text 1104's,
 // both in bold, and the height adds a line; without Text.bmd, it stops.
-[[nodiscard]] GAME_API Core::Expected<void, std::string> MeasureTheChatBubble(ChatBubble& bubble,
-                                                                              const Render::Text::ITextMeasure& measure,
-                                                                              int fontStep,
-                                                                              const Tables::TextTable* texts);
+[[nodiscard]] GAME_API Core::Expected<void, std::string>
+MeasureTheChatBubble(ChatBubble& bubble, const Render::Text::ITextMeasure& measure, int fontStep,
+                     const Tables::TextTable* texts, Core::TextEncoding server = Core::TextEncoding::Windows1252);
 
 struct ChatBubbleDrawContext
 {

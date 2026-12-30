@@ -3,6 +3,7 @@
 
 #include "Core/Expected.h"
 #include "Core/PixelSize.h"
+#include "Core/TextCodec.h"
 #include "Render/Text/FontSet.h"
 #include "Render/Text/IGlyphRasterizer.h"
 #include "Ui/ChatInput.h"
@@ -177,7 +178,8 @@ protected:
     }
 
     LetterMeasure m_letters;
-    const OldWindowTexts m_texts{.notice = "Aviso", .question = "Pregunta", .yes = "Si", .no = "No", .lookup = TextOf};
+    const OldWindowTexts m_texts{
+        .notice = "Aviso", .question = "Pregunta", .yes = "Si", .no = "No", .lookup = TextOf, .recordLookup = TextOf};
     const OldWindowMeasure m_measure{.measure = m_letters, .dcFont = FontKind::Normal, .screen = PixelSize{640, 480}};
     OldWindowManager m_manager;
     bool m_leftHeld = false;
@@ -330,6 +332,41 @@ TEST_F(FriendWindowsTest, TheAddBoxSendsTheTypedName)
     EXPECT_EQ(m_sent[0].kind, FriendSendKind::Add);
     EXPECT_EQ(m_sent[0].name, "Calandria");
     EXPECT_FALSE(m_manager.windows.contains(box));
+}
+
+// The name goes to the server as the bytes of its letters.
+TEST_F(FriendWindowsTest, TheAddBoxSendsTheTypedAccentsAsTheirBytes)
+{
+    ASSERT_TRUE(OpenFriends().HasValue());
+    ASSERT_TRUE(Step().HasValue());
+    Client::Ui::PostToTheWindow(m_manager, FriendTab().base.id, Client::Ui::CommandMessage, 1, 0);
+    ASSERT_TRUE(Step().HasValue());
+
+    Client::Ui::TypeInTheOldEdit(m_manager, "NIÑº");
+    Client::Ui::PressEnterInTheOldEdit(m_manager);
+    ASSERT_TRUE(Step().HasValue());
+    ASSERT_TRUE(Step().HasValue());
+
+    ASSERT_EQ(m_sent.size(), 1u);
+    EXPECT_EQ(m_sent[0].kind, FriendSendKind::Add);
+    EXPECT_EQ(m_sent[0].name, "NI\xd1\xba");
+}
+
+TEST_F(FriendWindowsTest, TheAddBoxWritesTheNameInTheServersEncoding)
+{
+    m_manager.fieldEncoding = Client::Core::TextEncoding::Windows1251;
+    ASSERT_TRUE(OpenFriends().HasValue());
+    ASSERT_TRUE(Step().HasValue());
+    Client::Ui::PostToTheWindow(m_manager, FriendTab().base.id, Client::Ui::CommandMessage, 1, 0);
+    ASSERT_TRUE(Step().HasValue());
+
+    Client::Ui::TypeInTheOldEdit(m_manager, "Жук");
+    Client::Ui::PressEnterInTheOldEdit(m_manager);
+    ASSERT_TRUE(Step().HasValue());
+    ASSERT_TRUE(Step().HasValue());
+
+    ASSERT_EQ(m_sent.size(), 1u);
+    EXPECT_EQ(m_sent[0].name, "\xc6\xf3\xea");
 }
 
 TEST_F(FriendWindowsTest, DestroyingTheFocusedAddBoxKeepsItsEditBufferWithoutItsParent)
@@ -551,6 +588,25 @@ TEST_F(FriendWindowsTest, DeletingAsksAndSendsTheChosenName)
     ASSERT_EQ(m_sent.size(), 1u);
     EXPECT_EQ(m_sent[0].kind, FriendSendKind::Delete);
     EXPECT_EQ(m_sent[0].name, "Hornero");
+}
+
+TEST_F(FriendWindowsTest, DeletingAsksForTheNameInTheServersEncodingAndSendsItsBytes)
+{
+    m_manager.fieldEncoding = Client::Core::TextEncoding::Windows1251;
+    ASSERT_TRUE(OpenFriends().HasValue());
+    ASSERT_TRUE(Step().HasValue());
+    Client::Ui::AddAFriend(m_manager.friendModel, "\xc6\xf3\xea", 0, 3);
+    Client::Ui::RefreshTheFriendTab(m_manager);
+    Client::Ui::SelectInTheList(FriendTab().tab.list, 1, 1);
+    Client::Ui::PostToTheWindow(m_manager, FriendTab().base.id, Client::Ui::CommandMessage, 2, 0);
+    ASSERT_TRUE(Step().HasValue());
+
+    EXPECT_EQ(m_manager.windows.at(m_manager.modal).box.lines[0], "Жукt1024");
+    m_keys.insert(EnterKey);
+    ASSERT_TRUE(Step().HasValue());
+    ASSERT_TRUE(Step().HasValue());
+    ASSERT_EQ(m_sent.size(), 1u);
+    EXPECT_EQ(m_sent[0].name, "\xc6\xf3\xea");
 }
 
 // The chat with the chosen one online (0x49d0b0 with the 3) asks for the room with the C1 CA (milestone 10); with one
@@ -945,5 +1001,20 @@ TEST_F(FriendWindowsTest, TheResetDropsEverything)
     EXPECT_EQ(m_manager.listReceived, 1);
     EXPECT_EQ(m_manager.titleText, 990);
     EXPECT_EQ(m_manager.offlineSent, 0);
+}
+
+// The list keeps 0x40 letters of a window's title, which is UTF-8: never half a letter.
+TEST_F(FriendWindowsTest, AWindowsTitleIsCutAtALetter)
+{
+    ASSERT_TRUE(OpenFriends().HasValue());
+    std::string letters;
+    for (int i = 0; i < 0x3f; ++i)
+        letters += "a";
+    Client::Ui::Steps::AddTheWindowRow(m_manager, 7,
+                                       letters + "\xc3\xb1"
+                                                 "resto");
+    const auto& rows = Friends().tabs[Client::Ui::WindowsTabNumber].tab.windows;
+    ASSERT_FALSE(rows.empty());
+    EXPECT_EQ(rows.front().title, letters + "\xc3\xb1");
 }
 } // namespace

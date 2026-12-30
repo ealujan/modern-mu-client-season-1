@@ -159,17 +159,17 @@ struct Mix
 
 // A text in the DC's font and colors, at x (its centre with `centered`). `kind` is "normal", "rotulo" (the buttons'
 // 0xfffff0c8), "titulo-mezcla" or "heredado", when the game did not choose them for this text.
-Ui::DialogRowView RowOf(Mix& mix, const Ui::DialogRowPlace& place, std::string_view bytes)
+Ui::DialogRowView RowOf(Mix& mix, const Ui::DialogRowPlace& place, std::string_view text)
 {
     std::vector<Ui::DialogRowView> row;
-    Ui::AddDialogRow(mix.fill.context, row, place, bytes);
+    Ui::AddDialogRow(mix.fill.context, row, place, text);
     row.front().tint = std::string(mix.tint);
     return std::move(row.front());
 }
 
-void AddRow(Mix& mix, const Ui::DialogRowPlace& place, std::string_view bytes)
+void AddRow(Mix& mix, const Ui::DialogRowPlace& place, std::string_view text)
 {
-    mix.fill.view.rows.push_back(RowOf(mix, place, bytes));
+    mix.fill.view.rows.push_back(RowOf(mix, place, text));
 }
 
 // The Text.bmd texts in the current font, at a fixed x.
@@ -209,10 +209,10 @@ void AddButton(Mix& mix, std::string_view art, std::string_view state, float x, 
 }
 
 // The last button's text.
-void AddLabel(Mix& mix, int centerX, int y, std::string_view kind, std::string_view bytes)
+void AddLabel(Mix& mix, int centerX, int y, std::string_view kind, std::string_view text)
 {
     Ui::DialogButtonView& button = mix.fill.view.buttons.back();
-    button.labelRow = RowOf(mix, {.x = centerX, .y = y, .kind = kind}, bytes);
+    button.labelRow = RowOf(mix, {.x = centerX, .y = y, .kind = kind}, text);
     button.label = button.labelRow.text;
 }
 
@@ -349,8 +349,9 @@ Core::Expected<void, std::string> FillTheJewelBundles(Mix& mix)
         }
         AddButton(mix, "caja", state, static_cast<float>(place.box.x), y, static_cast<float>(place.box.width),
                   static_cast<float>(place.box.height), place, Ui::JewelBundlePress(bundle - 1));
-        auto written = Fits(Crt::Sprintf(format.Value(), bundle * JewelsPerBundle, bundle * ZenPerBundle),
-                            JewelBundleRoom, "0x62f1dc");
+        auto written =
+            Fits(mix.fill.context.texts, Crt::Sprintf(format.Value(), bundle * JewelsPerBundle, bundle * ZenPerBundle),
+                 JewelBundleRoom, "0x62f1dc");
         if (!written.HasValue())
             return Core::Unexpected(std::move(written).Error());
         AddLabel(mix, CenterX, static_cast<int>(y + JewelMenuTextDrop), chosen == NoDialogItem ? "normal" : "rotulo",
@@ -413,7 +414,8 @@ Core::Expected<void, std::string> FillTheUnmixNotes(Mix& mix)
     auto format = TextOf(mix.fill, FreeCellsText);
     if (!format.HasValue())
         return Core::Unexpected(std::move(format).Error());
-    auto written = Fits(Crt::Sprintf(format.Value(), FreeCellsOf(mix.fill.context.world)), FreeCellsRoom, "0x62f6bd");
+    auto written = Fits(mix.fill.context.texts, Crt::Sprintf(format.Value(), FreeCellsOf(mix.fill.context.world)),
+                        FreeCellsRoom, "0x62f6bd");
     if (!written.HasValue())
         return Core::Unexpected(std::move(written).Error());
     mix.fill.context.hud.textColors.text = UnmixNotesColor;
@@ -521,8 +523,8 @@ Core::Expected<void, std::string> FillTheJewelResult(Mix& mix)
     auto tail = TextOf(mix.fill, JewelResultTail);
     if (!tail.HasValue())
         return Core::Unexpected(std::move(tail).Error());
-    auto written =
-        Fits(Crt::Sprintf("%s%s %s", title.Value(), result.Value(), tail.Value()), JewelResultRoom, "0x62fd43");
+    auto written = Fits(mix.fill.context.texts, Crt::Sprintf("%s%s %s", title.Value(), result.Value(), tail.Value()),
+                        JewelResultRoom, "0x62fd43");
     if (!written.HasValue())
         return Core::Unexpected(std::move(written).Error());
     hud.dcFont = Render::Text::FontKind::Bold;

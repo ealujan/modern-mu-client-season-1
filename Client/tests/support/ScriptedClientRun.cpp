@@ -33,6 +33,7 @@
 #include "support/AppPrinters.h"
 #include "support/CodedLetters.h"
 #include "support/GoldenDir.h"
+#include "support/RecordedLanguage.h"
 #include "support/ScenePrinters.h"
 #include "support/TestGameServer.h"
 
@@ -187,6 +188,7 @@ std::unique_ptr<Gui::GuiHost> OpenTheGui(const Gui::ISkinFiles& skins, const Scr
         ADD_FAILURE() << host.Error();
         return nullptr;
     }
+    host.Value()->SetLanguage(RecordedLanguage);
     return std::move(host).Value();
 }
 } // namespace

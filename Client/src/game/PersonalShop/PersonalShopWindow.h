@@ -80,9 +80,8 @@ StepTheShopDialog(const Ui::GameUiContext& context, Chat::ChatRuntime& chat, con
 
 // 0x4716e0(id, text, type) on 0x575d9d0: with the 0x9c open (0x7d3a10c), false. Otherwise, the 0x9c through 0x6236f0
 // (with another open, waiting) and, with the type outside 1..2, false with the dialog already requested. Otherwise,
-// the id, the type and the rows again: the text in pieces cut when they pass 24 bytes (those of 0x80 or more count 2,
-// without looking at the next one) or at the exact end; the piece that ends with a byte of 0x80 or more past the end
-// is lost (Q-C966). true.
+// the id, the type and the rows again: the text in rows of up to 25 letters, cut at the words (Ui::SplitIntoLines; the
+// original cuts at any byte, Q-C966). true.
 [[nodiscard]] GAME_API bool OpenTheConfirmBox(Social::ConfirmBoxState& box, Ui::DialogState& dialogs, std::int32_t id,
                                               std::string_view text, std::int32_t type);
 

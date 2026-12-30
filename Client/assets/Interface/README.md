@@ -78,7 +78,7 @@ Algunas ventanas son **una familia**: varios `.rml` que el juego abre juntos.
 | `party` | `grupo`, `grupo-lista`, `grupo-vida` | el grupo (party) |
 | `commands` | `comandos` | los comandos |
 | `duel` | `duelo-marcador`, `duelo` | el duelo |
-| `guild` | `guerra`, `gremio`, `gremio-crear`, `gremio-cargos` | el clan (guild) |
+| `guild` | `guerra`, `gremio`, `gremio-crear`, `gremio-cargos` | el gremio (guild) |
 | `oldWindows` | `marco`, `amigos`, `charla`, `carta-leer`, `carta-escribir`, `carta-retrato`, `agregar-amigo`, `caja`, `lista-ventanas`, `amigos-barra` | los amigos, el chat y las cartas |
 | `chatLog`, `chatInput` | `chat`, `chat-entrada` | el chat: los mensajes y el renglón donde se escribe, una familia cada uno |
 | `messages` | `avisos-centro`, `mensajes` | los avisos del centro y los mensajes de arriba |
@@ -86,7 +86,7 @@ Algunas ventanas son **una familia**: varios `.rml` que el juego abre juntos.
 | `slides` | `marquesina` | la marquesina que pasa sobre la barra |
 | `bubbles`, `shopSigns` | `globos`, `carteles` | los globos y los carteles de tienda sobre las cabezas, una familia cada uno |
 | `dialogs` | `dialogo-menu`, `dialogo-aviso`, `dialogo-caja`, `dialogo-pregunta`, `dialogo-mezcla` | el menú de Esc, los avisos, las preguntas y las mezclas |
-| `panels` | `dialogo-paneles` | el diálogo sobre los paneles del clan, el castillo y el comercio |
+| `panels` | `dialogo-paneles` | el diálogo sobre los paneles del gremio, el castillo y el comercio |
 | `move` | `mover` | la ventana de `/move` |
 | `itemTooltip`, `skillTooltip`, `setTooltip`, `helps` | `ayuda-objeto`, `ayuda-habilidad`, `ayuda-conjunto`, `ayudas` | los carteles de objetos, habilidades y conjuntos, y las ayudas: una familia cada uno, en ese orden |
 | `login`, `servers`, `loginBar`, `credits`, `menu`, `notice`, `loginTexts` | `entrada`, `servidores`, `barra-entrada`, `creditos`, `menu`, `aviso`, `entrada-textos` | la pantalla de entrada: una familia cada uno, en ese orden |
@@ -153,7 +153,7 @@ cartas no hay ni acciones ni zonas: el lugar de cada botón lo decide el juego y
 Una acción se llama al hacer clic:
 
 ```xml
-<div data-event-click="tab(1)">Gráficos</div>
+<div data-event-click="tab(1)">{{tr('Graphics')}}</div>
 ```
 
 Una zona marca dónde pregunta el juego por el mouse. En la barra, es el lugar donde se puede hacer clic o donde sale
@@ -171,6 +171,39 @@ Si pedís un campo o una zona que el contrato no tiene, la ventana vuelve a seas
 qué. Hay dos errores que no se notan al abrir. Una acción mal escrita: el botón no hace nada y el log avisa al hacer
 clic. Un `item.<campo>` mal escrito: la ventana queda abierta y el log avisa cuando la lista se llena. El test de
 pieles encuentra los dos antes.
+
+## Las palabras
+
+El juego está en inglés y en castellano, y cada piel también. Casi todos los textos llegan del juego en un campo, ya en
+el idioma del jugador. Las palabras que escribe tu piel van en inglés adentro de `tr('...')`:
+
+```xml
+<!-- En un texto. -->
+<p>{{tr('Accept')}}</p>
+<!-- En un elemento de season1. -->
+<mu-text data-attr-text="tr('Options')"/>
+<!-- Una frase con datos: {0} es el primero que sigue, {1} el segundo. -->
+<p>{{tr('At {0} the interface stops growing at {1} %.', screen, interfaceSizeTop)}}</p>
+<!-- Un apóstrofo se escribe \'. -->
+<p>{{tr('Don\'t show again')}}</p>
+```
+
+La traducción va en `lang/es.po`, en la carpeta de la piel. Es un archivo gettext en UTF-8, que podés editar con Poedit o a
+mano. Dejá una línea en blanco entre palabra y palabra:
+
+```po
+msgid "Accept"
+msgstr "Aceptar"
+```
+
+- Una palabra que tu `es.po` no tiene sale con la traducción de season1. Si season1 tampoco la tiene, sale como está
+  escrita en el `.rml`.
+- La misma palabra en inglés tiene una sola traducción por piel. Si en un lugar tiene que decir otra cosa, usá otra palabra.
+- Escribí la frase entera con sus `{0}`, no la armes sumando pedazos: en otro idioma los datos pueden ir en otro orden. La
+  traducción lleva los mismos `{0}` que la palabra. Si le falta uno, no se usa y el log avisa.
+- Un `tr` necesita que el `<body>` tenga `data-model`.
+- Una palabra en inglés y su traducción rara vez miden lo mismo: mirá la ventana en los dos idiomas. El idioma se cambia
+  con el juego abierto, en las opciones, pestaña Juego.
 
 ## La barra
 
@@ -259,6 +292,9 @@ El ejemplo los hace con 4 píxeles por dp, para que no se vean borrosos al agran
 }
 body { font-family: MiLetra; font-size: 8dp; }
 ```
+
+Una piel con letras (`.ttf` u `.otf`) lleva al lado el texto de su licencia: un archivo con `LICENSE` en el nombre, o el
+`OFL.txt` que traen las de Google Fonts. El paquete de Windows lo copia a `licenses/<piel>/`; sin él, no se arma.
 
 **Lo demás** son los elementos comunes de RmlUi: imágenes, cajas, texto y transiciones. La referencia está en inglés:
 [RML](https://mikke89.github.io/RmlUiDoc/pages/rml.html),
@@ -368,6 +404,8 @@ Con el juego abierto, **guardá el archivo**. En un segundo se ve:
 - un `.rml`: la ventana se abre de nuevo;
 - un PNG, nuevo o arreglado: se vuelve a leer. Si a la ventana le faltaba ese PNG o había vuelto a season1, se abre
   de nuevo.
+- un `.po` de tu piel o de season1, en el idioma en que está el juego, nuevo o arreglado: se vuelven a leer las palabras
+  y se abren de nuevo todas las ventanas.
 
 El juego mira solo los archivos que las ventanas abiertas leyeron o pidieron. Si agregás un archivo que ninguna pidió
 (un `.rml` nuevo, por ejemplo), apretá **Ctrl+R**: lee todo de nuevo.

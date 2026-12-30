@@ -69,4 +69,9 @@ ITextDrawer& SceneText::Drawer()
 {
     return m_drawer;
 }
+
+const Render::Text::ITextMeasure& SceneText::Measure() const
+{
+    return m_drawer;
+}
 } // namespace Client::Render::Frame

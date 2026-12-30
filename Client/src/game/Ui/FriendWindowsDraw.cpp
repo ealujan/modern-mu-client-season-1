@@ -1,18 +1,20 @@
 #include "Ui/FriendWindowsDraw.h"
 
 #include "Core/Expected.h"
+#include "Core/Letters.h"
 #include "Core/PixelSize.h"
 #include "Math/FloatConstants.h"
 #include "Math/X87.h"
+#include "Network/WireText.h"
 #include "Render/PackedColor.h"
 #include "Render/Text/IGlyphRasterizer.h"
 #include "Render/Text/TextLayout.h"
 #include "Render/Text/TextStyle.h"
-#include "Core/Windows1252.h"
 #include "Ui/FriendModel.h"
 #include "Ui/FriendWindowViews.h"
 #include "Ui/FriendWindows.h"
 #include "Ui/LetterModel.h"
+#include "Ui/LetterWindows.h"
 #include "Ui/OldControlViews.h"
 #include "Ui/OldControls.h"
 #include "Ui/OldWindowBase.h"
@@ -131,9 +133,9 @@ std::string PlaceOf(const Ui::OldWindowDrawView& view, std::uint8_t state)
     return Crt::Sprintf(TextAt(view, ServerPlaceText), static_cast<std::int32_t>(state) + 1);
 }
 
-OldText TextHere(const Ui::OldWindowDrawContext& context, std::int32_t x, std::int32_t y, std::string_view bytes)
+OldText TextHere(const Ui::OldWindowDrawContext& context, std::int32_t x, std::int32_t y, std::string_view text)
 {
-    return TextOfTheDc(context, x, y, bytes);
+    return TextOfTheDc(context, x, y, text);
 }
 
 // 0x462a60, the window list's vtable + 0x80: the row and the title (sprintf "%s").
@@ -144,8 +146,12 @@ WindowRowView FillTheWindowRow(const Ui::OldWindowDrawContext& context, const Ui
     const std::size_t size = tab.tab.windows.size();
     WindowRowView shown;
     shown.band = FillTheRowBand(context, list, size, row, view.focusedList);
-    shown.title =
-        TextHere(context, list.base.x + WindowTitleX, Ui::ListRowY(list, size, row), tab.tab.windows[at].title);
+    const Ui::WindowRow& window = tab.tab.windows[at];
+    const std::string title = window.chat && view.texts != nullptr
+                                  ? Ui::TitleOfTheChat(*window.chat, *view.texts, context.server)
+                                  : window.title;
+    shown.title = TextHere(context, list.base.x + WindowTitleX, Ui::ListRowY(list, size, row),
+                           Core::FirstLetters(title, Ui::WindowTitleLetters));
     return shown;
 }
 
@@ -202,8 +208,9 @@ LetterRowView FillTheLetterRow(const Ui::OldWindowDrawContext& context, const Ui
     shown.mailTop = shown.read ? y - OpenedMailRise : y - 1;
     const double rx = RatioX(context.screen);
     const std::int32_t mark = list.headers;
-    shown.sender = FillTheBoxedText(context, x + mark + LetterTextGap, y, entry.name,
-                                    Truncate(static_cast<double>(list.nameWidth) * rx - LetterBoxCut));
+    shown.sender =
+        FillTheBoxedText(context, x + mark + LetterTextGap, y, Network::WireText(entry.name).Shown(context.server),
+                         Truncate(static_cast<double>(list.nameWidth) * rx - LetterBoxCut));
     // strncpy from +0x115: the date (+0x113) without its first two characters (*inferred* for a shorter one).
     const std::string date = entry.date.size() > DateSkip ? entry.date.substr(DateSkip) : std::string();
     shown.date = FillTheCenteredText(context, x + mark + list.nameWidth, y, date,
@@ -211,7 +218,8 @@ LetterRowView FillTheLetterRow(const Ui::OldWindowDrawContext& context, const Ui
     const std::int32_t columns = mark + list.nameWidth + list.placeWidth;
     const std::int32_t rest = Truncate(static_cast<double>(list.base.width) - static_cast<double>(list.thumbWidth) -
                                        static_cast<double>(columns) - LetterBoxCut);
-    shown.subject = FillTheBoxedText(context, x + columns + LetterTextGap, y, entry.subject,
+    shown.subject = FillTheBoxedText(context, x + columns + LetterTextGap, y,
+                                     Network::WireText(entry.subject).Shown(context.server),
                                      Truncate(static_cast<double>(rest) * rx));
     return shown;
 }
@@ -404,13 +412,10 @@ void FillTheStateButton(const Ui::OldWindowManager& manager, const Ui::OldWindow
 }
 } // namespace
 
-OldText TextOfTheDc(const Ui::OldWindowDrawContext& context, std::int32_t x, std::int32_t y, std::string_view bytes)
+OldText TextOfTheDc(const Ui::OldWindowDrawContext& context, std::int32_t x, std::int32_t y, std::string_view text)
 {
-    return OldText{.text = Core::DecodeWindows1252(bytes),
-                   .left = x,
-                   .top = y,
-                   .font = context.dcFont,
-                   .colors = context.textColors};
+    return OldText{
+        .text = std::string(text), .left = x, .top = y, .font = context.dcFont, .colors = context.textColors};
 }
 
 FriendRowView FillTheFriendRow(const Ui::OldWindowDrawContext& context, const Ui::OldList& list,
@@ -424,7 +429,7 @@ FriendRowView FillTheFriendRow(const Ui::OldWindowDrawContext& context, const Ui
     const std::int32_t x = list.base.x + FriendNameX;
     const std::int32_t y = Ui::ListRowY(list, size, row);
     // 0x465950 directly, without 0x5542f0's cut for the empty text: empty, it also draws nothing.
-    shown.name = TextOfTheDc(context, x, y, entry.name);
+    shown.name = TextOfTheDc(context, x, y, Network::WireText(entry.name).Shown(context.server));
     if (list.headers == 1)
         shown.place = TextOfTheDc(context, list.nameWidth + x + PlaceGap, y, PlaceOf(view, entry.state));
     return shown;

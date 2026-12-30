@@ -72,7 +72,7 @@ Core::Expected<std::string_view, std::string> TextOf(const Tables::TextTable* te
 // nobody does in the game puts them there, and it stops.
 Core::Expected<Protocol::Events::SerialPieces, std::string> SerialPiecesOf(const Ui::OldEdit& edit)
 {
-    const std::string_view text = edit.text.Value();
+    const std::string text = edit.text.Encoded();
     if (text.size() > Chip::SerialLimit)
         return Core::Unexpected(
             std::format("0x5e6d68: el EDIT tiene {} bytes y GetText pisaría la pila del paso", text.size()));

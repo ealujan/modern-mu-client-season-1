@@ -1,6 +1,5 @@
 #include "Ui/OldEditInput.h"
 
-#include "Core/Windows1252.h"
 #include "Input/InputState.h"
 #include "Input/Key.h"
 #include "Platform/IClipboard.h"
@@ -127,8 +126,7 @@ void CopyFromTheEdit(OldEdit& edit, OldEditKey key, bool ctrl, Platform::IClipbo
     // With ES_PASSWORD the Windows EDIT takes neither WM_COPY nor WM_CUT.
     if (!ctrl || clipboard == nullptr || !edit.text.HasSelection() || edit.text.Masked())
         return;
-    if (const std::string copied = Core::DecodeWindows1252(edit.text.Selected());
-        clipboard->WriteText(copied) && key == OldEditKey::Cut)
+    if (clipboard->WriteText(edit.text.Selected()) && key == OldEditKey::Cut)
     {
         edit.draws = 0;
         edit.text.Backspace();
@@ -147,14 +145,14 @@ void ApplyKeyToTheEdit(OldEdit& edit, OldEditKey key, bool shift, bool ctrl, Pla
     {
     case OldEditKey::Backspace:
         if (ctrl)
-            edit.text.InsertBytes(std::string(1, '\x7f'));
+            edit.text.Insert("\x7f");
         else
             BackspaceInTheEdit(edit);
         break;
     case OldEditKey::Delete:
         // Ctrl+Delete erases to the end only without a selection; with one, EDIT erases only the selected range.
         if (ctrl && !edit.text.HasSelection())
-            edit.text.Select(edit.text.Cursor(), edit.text.Size());
+            edit.text.Select(edit.text.Cursor(), edit.text.Letters());
         DeleteInTheEdit(edit);
         break;
     case OldEditKey::PageUp:

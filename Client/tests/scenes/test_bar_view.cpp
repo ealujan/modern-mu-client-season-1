@@ -784,7 +784,7 @@ TEST_F(BarViewTest, TheListKnowsWhereTheChatAndTheWindowsAre)
 TEST_F(BarViewTest, HelpsComeComposedInUtf8)
 {
     const Client::Tables::TextTable texts =
-        Client::Tests::MakeTextTable({{Client::Tables::Texts::ManaAndMaximumText, "Man\xe1: %d/%d"}});
+        Client::Tests::MakeTextTable({{Client::Tables::Texts::ManaAndMaximumText, "Maná: %d/%d"}});
     auto scene = NewScene(Screen640);
     scene->texts = &texts;
     scene->world.OwnCharacter().mana = 50;
@@ -803,7 +803,7 @@ TEST_F(BarViewTest, HelpsComeComposedInUtf8)
 // (P-C63).
 TEST_F(BarViewTest, TheFriendsButtonsNameComesToTheViewAndSeason1DrawsNone)
 {
-    const Client::Tables::TextTable texts = Client::Tests::MakeTextTable({{1043, "Am\xedgos(F)"}});
+    const Client::Tables::TextTable texts = Client::Tests::MakeTextTable({{1043, "Amígos(F)"}});
     const auto hoverTheFriends = [this, &texts]
     {
         auto scene = NewScene(Screen640);

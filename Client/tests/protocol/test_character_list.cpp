@@ -148,7 +148,7 @@ TEST(CharacterListTest, KeepsTheNameBytes)
 
     ASSERT_EQ(list.characters.size(), 1u);
     EXPECT_EQ(list.characters[0].name, NameBytes("abcdefghij"));
-    EXPECT_EQ(TextField(list.characters[0].name), "abcdefghij");
+    EXPECT_EQ(TextField(list.characters[0].name).Bytes(), "abcdefghij");
 }
 
 // ((b & 0x10) | (b >> 4)) >> 1 (0x517270): bits 5 to 7 are the class and bit 4 the second class, which lands in bit 3.

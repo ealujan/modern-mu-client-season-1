@@ -10,7 +10,7 @@
      say what is missing. -->
 <div id="ventana" mu-zone="window">
     <div id="panel"></div>
-    <div class="letra" id="titulo">Acuerdo</div>
+    <div class="letra" id="titulo">{{tr('Agreement')}}</div>
     <div id="cerrar" mu-zone="close"><img src="cerrar.png"/></div>
     <img id="raya" src="raya.png"/>
     <div class="renglones" id="puntos">
@@ -33,7 +33,7 @@
         <div class="boton-nombre"><div>{{backLabel}}</div></div>
     </div>
     <div class="corte" id="pie-raya"></div>
-    <div class="renglones" id="pie"><p data-if="!accepted">Para confirmar, marcá la casilla.</p><p data-if="accepted">Este paso no tiene vuelta atrás.</p></div>
+    <div class="renglones" id="pie"><p data-if="!accepted">{{tr('To confirm, tick the box.')}}</p><p data-if="accepted">{{tr('This cannot be undone.')}}</p></div>
     <div id="borde"></div>
 </div>
 </body>

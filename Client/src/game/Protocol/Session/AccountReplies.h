@@ -2,12 +2,12 @@
 
 #include "Core/Expected.h"
 #include "GameApi.h"
+#include "Network/WireText.h"
 #include "Network/Packet.h"
 #include "Network/ProtocolError.h"
 
 #include <cstdint>
 #include <optional>
-#include <string>
 
 // The F1 03, 04, 05 and 12 the dispatcher (0x4e2b10) still reads: each one only writes the session's state
 // [0x57678c0] with a value nothing else gives it, and two of them keep a text. The 1.02 client has no page that asks
@@ -24,7 +24,7 @@ struct AccountReply
     // What [0x57678c0] takes. No value with a result that has no case: the dispatcher writes nothing.
     std::optional<std::uint8_t> state;
     // The decoded text of an F1 03 or an F1 04 with result 1.
-    std::optional<std::string> text;
+    std::optional<Network::WireText> text;
 
     friend bool operator==(const AccountReply&, const AccountReply&) = default;
 };

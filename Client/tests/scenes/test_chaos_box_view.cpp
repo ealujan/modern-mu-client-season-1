@@ -18,8 +18,9 @@
 #include "support/ChaosScenes.h"
 #include "support/FrontEndScenes.h"
 #include "support/GoldenDir.h"
+#include "support/LongTexts.h"
+#include "support/RecordedBytes.h"
 #include "support/ShopScenes.h"
-#include "Core/Windows1252BestFit.h"
 #include "Render/PackedColor.h"
 #include "Render/Text/TextStyle.h"
 
@@ -95,7 +96,7 @@ struct Port
 [[nodiscard]] std::string HexOf(const std::string& utf8)
 {
     std::string hex;
-    for (const char byte : Client::Core::EncodeWindows1252Xp(utf8).value_or(std::string()))
+    for (const char byte : Client::Tests::RecordedBytes(utf8))
         hex += std::format("{:02x}", static_cast<unsigned char>(byte));
     return hex;
 }
@@ -354,17 +355,17 @@ TEST_F(ChaosViewTest, TheFillConvertsEveryTextToUtf8)
 {
     const auto accented = [](ShopScene& scene)
     {
-        scene.ownTexts = Client::Tests::TextsWith(scene.data, {{735, "t\xEDtulo"},
-                                                               {1623, "tas\xE1 %d"},
-                                                               {604, "n\xF3mbre"},
-                                                               {584, "r\xE1te %s %d"},
-                                                               {591, "m\xE9zcla"},
-                                                               {1622, "z\xE9n %s %s"},
-                                                               {586, "j\xF3ya %s"},
-                                                               {587, "s\xE9gunda"},
-                                                               {606, "a\xF1o uno"},
-                                                               {607, "a\xF1o dos"},
-                                                               {608, "a\xF1o tres"}});
+        scene.ownTexts = Client::Tests::TextsWith(scene.data, {{735, "título"},
+                                                               {1623, "tasá %d"},
+                                                               {604, "nómbre"},
+                                                               {584, "ráte %s %d"},
+                                                               {591, "mézcla"},
+                                                               {1622, "zén %s %s"},
+                                                               {586, "jóya %s"},
+                                                               {587, "ségunda"},
+                                                               {606, "año uno"},
+                                                               {607, "año dos"},
+                                                               {608, "año tres"}});
     };
     const auto view = ViewOf("caos-boton-encima", accented);
     ASSERT_TRUE(view.has_value());
@@ -380,7 +381,7 @@ TEST_F(ChaosViewTest, TheFillConvertsEveryTextToUtf8)
     EXPECT_EQ(view->warnings[0], (Client::ChaosMix::ChaosWarning{.row = 0, .text = "año uno"}));
     EXPECT_EQ(view->warnings[2], (Client::ChaosMix::ChaosWarning{.row = 2, .text = "año tres"}));
     const auto potion = ViewOf("caos-pocion-bendicion", [](ShopScene& scene)
-                               { scene.ownTexts = Client::Tests::TextsWith(scene.data, {{590, "l\xEDnea"}}); });
+                               { scene.ownTexts = Client::Tests::TextsWith(scene.data, {{590, "línea"}}); });
     ASSERT_TRUE(potion.has_value());
     EXPECT_EQ(potion->potionLine, "línea");
 }
@@ -563,6 +564,26 @@ TEST_F(ChaosBoxFillTest, TheUpgradeShowsItsNameRateAndTaxedPrice)
         EXPECT_FALSE(view.mixPressed);
         EXPECT_FALSE(view.mixHelp.shown);
     }
+}
+
+// The real 1622 has no conversion and 0x5ff423 gives it the two prices all the same: a translation's "50% de" takes
+// none of them.
+TEST_F(ChaosBoxFillTest, ATranslatedPriceTextWithoutConversionsTakesNoPrice)
+{
+    auto texts = ChaosTexts();
+    texts[1622] = "Zen necesario";
+    texts[1636] = "Zen para la pocion";
+    m_texts = Client::Tests::MakeTextTable(texts);
+    const auto spanish = Client::Tests::CatalogOf(Client::Tests::PoEntry(1622, "Zen necesario", "50% de zen") +
+                                                  Client::Tests::PoEntry(1636, "Zen para la pocion", "20% scontato"));
+    m_texts.Translate(&spanish);
+
+    Mix().mixKind = 3;
+    ASSERT_TRUE(Draw().HasValue());
+    EXPECT_EQ(View().price, "50% de zen");
+    Mix().mixKind = 0xf;
+    ASSERT_TRUE(Draw().HasValue());
+    EXPECT_EQ(View().price, "20% scontato");
 }
 
 // 0x5ff6f0..0x5ff816: with the mouse over the button (x87: [x, x + 44) × [y, y + 32)), pressed if the left is down,

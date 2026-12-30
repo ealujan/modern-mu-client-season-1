@@ -63,12 +63,12 @@
     <div class="boton" id="reparar" mu-zone="repair">
         <div class="boton-fondo" data-class-apagado="!repairShown" data-class-encima="repairShown && repairHelpShown"></div>
         <div class="boton-luz avisa" data-if="repairShown && repairOn"></div>
-        <div class="boton-nombre" data-class-apagado="!repairShown" data-class-encima="repairShown && repairHelpShown" data-class-prendido="repairShown && repairOn"><img src="inventario-martillo.png"/><div>Reparar</div></div>
+        <div class="boton-nombre" data-class-apagado="!repairShown" data-class-encima="repairShown && repairHelpShown" data-class-prendido="repairShown && repairOn"><img src="inventario-martillo.png"/><div>{{tr('Repair')}}</div></div>
     </div>
     <div class="boton" id="tienda" mu-zone="shop">
         <div class="boton-fondo" data-class-apagado="!shopShown" data-class-encima="shopShown && shopHelpShown"></div>
         <div class="boton-luz abierto" data-if="shopShown && shopOpen"></div>
-        <div class="boton-nombre" data-class-apagado="!shopShown" data-class-encima="shopShown && shopHelpShown" data-class-prendido="shopShown && shopOpen"><img src="inventario-tienda.png"/><div>Tienda</div></div>
+        <div class="boton-nombre" data-class-apagado="!shopShown" data-class-encima="shopShown && shopHelpShown" data-class-prendido="shopShown && shopOpen"><img src="inventario-tienda.png"/><div>{{tr('Shop')}}</div></div>
     </div>
     <div id="zen-raya"></div>
     <img id="moneda" src="inventario-moneda.png"/>

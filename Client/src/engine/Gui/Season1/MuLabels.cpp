@@ -25,7 +25,6 @@
 #include <optional>
 #include <string>
 #include <string_view>
-#include <utility>
 #include <vector>
 
 namespace Client::Gui
@@ -69,7 +68,7 @@ void MuLabels::OnAttributeChange(const Rml::ElementAttributes& changed)
     Rml::Element::OnAttributeChange(changed);
     if (Changed(changed, "labels"))
     {
-        ReadLabels();
+        m_labels = LabelsOf(*this).value_or(std::vector<ListedLabel>{});
     }
     if (Changed(changed, "text-color") || Changed(changed, "background"))
     {
@@ -106,7 +105,7 @@ void MuLabels::OnRender()
     const float left = Reference(*this, Rml::PropertyId::Left);
     const float top = Reference(*this, Rml::PropertyId::Top);
     const std::vector<KindStyle> styles = StylesOf(*this, m_colors);
-    for (const Label& label : m_labels)
+    for (const ListedLabel& label : m_labels)
     {
         const auto found = std::ranges::find(styles, label.kind, &KindStyle::kind);
         const KindStyle& style = found != styles.end() ? *found : styles.front();
@@ -141,23 +140,6 @@ void MuLabels::ReadCache()
     if (!m_ownCache && !cache.empty())
     {
         WarnAboutAttribute(*this, "cache", cache, "labels, or none for the documents' cache");
-    }
-}
-
-void MuLabels::ReadLabels()
-{
-    m_labels.clear();
-    for (const ListedLabel& label : LabelsOf(*this).value_or(std::vector<ListedLabel>{}))
-    {
-        std::optional<std::string> text = Windows1252Of(*this, label.text);
-        if (text.has_value())
-        {
-            m_labels.push_back({.kind = label.kind,
-                                .font = label.font,
-                                .left = label.left,
-                                .top = label.top,
-                                .text = std::move(*text)});
-        }
     }
 }
 } // namespace Client::Gui

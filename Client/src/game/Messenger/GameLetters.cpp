@@ -1,6 +1,7 @@
 #include "Messenger/GameLetters.h"
 
 #include "Chat/IChatRoomLinks.h"
+#include "Network/WireText.h"
 #include "Protocol/Messenger/FriendChat.h"
 #include "Ui/LetterModel.h"
 
@@ -30,7 +31,7 @@ void FlushTheChatRoomOrders(Ui::ChatRooms& rooms, Chat::IChatRoomLinks* links)
         switch (order.kind)
         {
         case Ui::ChatRoomOrder::Kind::Message:
-            links->SendToChatRoom(order.room, Protocol::Messenger::WriteMessage(order.text));
+            links->SendToChatRoom(order.room, Protocol::Messenger::WriteMessage(Network::WireText(order.text)));
             break;
         case Ui::ChatRoomOrder::Kind::Leave:
             links->SendToChatRoom(order.room, Protocol::Messenger::WriteLeave());

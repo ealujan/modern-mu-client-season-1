@@ -18,6 +18,7 @@
 #include "support/GameHudContexts.h"
 #include "support/KeptViews.h"
 #include "support/RecordingTextDrawer.h"
+#include "support/LongTexts.h"
 #include "support/SceneDataFiles.h"
 
 #include <gtest/gtest.h>
@@ -180,6 +181,17 @@ TEST_F(GameHelpsTest, ALongTextCuts)
     const auto drawn = Overlays();
     ASSERT_FALSE(drawn.HasValue());
     EXPECT_NE(drawn.Error().find("Q-C613"), std::string::npos);
+}
+
+TEST_F(GameHelpsTest, AHelpWithEveryTextTwoHundredLettersLongerDoesNotStop)
+{
+    const auto longer = Client::Tests::LongerCatalogOf(m_texts, 200);
+    m_texts.Translate(&longer);
+    Mode() = Client::Ui::FirstHelpMode;
+
+    const auto drawn = Overlays();
+
+    ASSERT_TRUE(drawn.HasValue()) << drawn.Error();
 }
 
 // 0x5b089c..0x5b0944: the arrows, the bolts and the ones without a range close the item help.

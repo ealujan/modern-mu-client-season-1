@@ -174,8 +174,8 @@ TEST(ConfigTest, RejectsAVolumePercentOutOfRange)
     EXPECT_EQ(ErrorOf("[Audio]\nAmbienceVolume = 50%\n").message, "[Audio] AmbienceVolume: tiene que ser un número");
 }
 
-// [Login] ID is the registry's ID (0x4b928c): the saved account, as the bytes of the code page that the login's EDIT
-// gets (0x6415c0). Without the key, none.
+// [Login] ID is the registry's ID (0x4b928c): the saved account that the login's field gets (0x6415c0), in the file's
+// UTF-8. Without the key, none.
 TEST(ConfigTest, ReadsTheSavedAccount)
 {
     const auto config = ParseConfig("[Login]\nID = user0003\n");
@@ -185,8 +185,7 @@ TEST(ConfigTest, ReadsTheSavedAccount)
     const auto accented = ParseConfig("[login]\nid = \xc3\xb1"
                                       "and\xc3\xba\n");
     ASSERT_TRUE(accented.HasValue());
-    EXPECT_EQ(accented.Value().savedAccount, "\xf1"
-                                             "and\xfa");
+    EXPECT_EQ(accented.Value().savedAccount, "ñandú");
 
     const auto without = ParseConfig("[Audio]\nSoundOnOff = 0\n");
     ASSERT_TRUE(without.HasValue());
@@ -194,13 +193,13 @@ TEST(ConfigTest, ReadsTheSavedAccount)
 }
 
 // The 11 bytes of 0x57630a0 hold an account of 10 and its 0 (RegQueryValueExA with 0xb, 0x4b92cd): the limit counts
-// the bytes of the code page, not the UTF-8 of the file.
+// the bytes of the server's encoding, windows-1252 by default, and not the UTF-8 of the file.
 TEST(ConfigTest, RejectsASavedAccountThatDoesNotFit)
 {
     const auto tenLetters = ParseConfig("[Login]\nID = \xc3\xb1\xc3\xb1\xc3\xb1\xc3\xb1\xc3\xb1"
                                         "\xc3\xb1\xc3\xb1\xc3\xb1\xc3\xb1\xc3\xb1\n");
     ASSERT_TRUE(tenLetters.HasValue());
-    EXPECT_EQ(tenLetters.Value().savedAccount.size(), 10u);
+    EXPECT_EQ(tenLetters.Value().savedAccount, "ññññññññññ");
 
     const ConfigError tooLong = ErrorOf("[Login]\nID = user0001234\n");
     EXPECT_EQ(tooLong.line, 2u);
@@ -209,6 +208,20 @@ TEST(ConfigTest, RejectsASavedAccountThatDoesNotFit)
     const ConfigError notUtf8 = ErrorOf("[Login]\nID = user\xff\n");
     EXPECT_EQ(notUtf8.line, 2u);
     EXPECT_EQ(notUtf8.message, "[Login] ID: it is not UTF-8: save the file as UTF-8");
+}
+
+// The account goes out in the server's encoding, wherever the file gives it: ten accented letters are twenty bytes of
+// UTF-8, and five are ten.
+TEST(ConfigTest, TheSavedAccountsLimitCountsTheServersBytes)
+{
+    const ConfigError tooLong = ErrorOf("[Login]\nID = ññññññ\n[Server]\nTextEncoding = utf-8\n");
+    EXPECT_EQ(tooLong.line, 2u);
+    EXPECT_EQ(tooLong.message, "[Login] ID: the account has more than 10 bytes");
+    EXPECT_EQ(ErrorOf("[Server]\nTextEncoding = utf-8\n[Login]\nID = ññññññ\n").line, 4u);
+
+    const auto five = ParseConfig("[Login]\nID = ñññññ\n[Server]\nTextEncoding = utf-8\n");
+    ASSERT_TRUE(five.HasValue());
+    EXPECT_EQ(five.Value().savedAccount, "ñññññ");
 }
 
 TEST(ConfigTest, ReportsTheLineOfAnError)
@@ -1281,6 +1294,45 @@ TEST(ConfigTest, RejectsAnItemGlowOutOfRange)
 {
     EXPECT_EQ(ErrorOf("[Video]\nItemGlow = 5\n").message, "[Video] ItemGlow: va de 0 a 4");
     EXPECT_EQ(ErrorOf("[Video]\nItemGlow = alto\n").message, "[Video] ItemGlow: tiene que ser un número");
+}
+
+TEST(ConfigTest, ReadsTheLanguage)
+{
+    const auto config = ParseConfig("[Interface]\nLanguage = es\n");
+
+    ASSERT_TRUE(config.HasValue()) << config.Error().message;
+    EXPECT_EQ(config.Value().language, "es");
+    EXPECT_TRUE(config.Value().warnings.empty());
+}
+
+// The code names the catalog's file, so it is kept as the client writes it.
+TEST(ConfigTest, TheLanguageIsReadInAnyCase)
+{
+    const auto config = ParseConfig("[interface]\nlanguage = ES\n");
+
+    ASSERT_TRUE(config.HasValue()) << config.Error().message;
+    EXPECT_EQ(config.Value().language, "es");
+}
+
+TEST(ConfigTest, TheLanguageDefaultsToEnglish)
+{
+    const auto config = ParseConfig("");
+
+    ASSERT_TRUE(config.HasValue()) << config.Error().message;
+    EXPECT_EQ(config.Value().language, "en");
+    EXPECT_TRUE(config.Value().warnings.empty());
+}
+
+TEST(ConfigTest, ALanguageTheClientDoesNotHaveIsAWarningAndEnglish)
+{
+    const auto config = ParseConfig("[Interface]\nLanguage = fr\n");
+
+    ASSERT_TRUE(config.HasValue()) << config.Error().message;
+    EXPECT_EQ(config.Value().language, "en");
+    ASSERT_EQ(config.Value().warnings.size(), 1u);
+    EXPECT_NE(config.Value().warnings.front().find("[Interface] Language"), std::string::npos);
+    EXPECT_NE(config.Value().warnings.front().find("\"fr\""), std::string::npos);
+    EXPECT_NE(config.Value().warnings.front().find("en, es"), std::string::npos);
 }
 
 // Like MuMain's FpsCap: with VSync the swap already paces to the refresh.

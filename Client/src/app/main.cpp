@@ -1,4 +1,6 @@
 #include "App/Config.h"
+#include "App/FontFiles.h"
+#include "App/Languages.h"
 #include "App/LogOutputs.h"
 #include "App/SceneStartup.h"
 #include "App/Startup.h"
@@ -7,13 +9,16 @@
 #include "Core/ILogSink.h"
 #include "Core/StderrSink.h"
 #include "FrontEnd/Credentials.h"
+#include "Gui/SkinFiles.h"
 #include "Main/FontSearch.h"
+#include "Main/InterfaceHost.h"
 #include "Main/HostDevices.h"
 #include "Main/RenderBackends.h"
 #include "Main/SceneRuns.h"
 #include "Main/Window.h"
 #include "Network/SocketApi.h"
 #include "Platform/Sdl/BasePath.h"
+#include "Platform/Sdl/Locales.h"
 #include "Platform/Sdl/SdlClock.h"
 #include "Platform/Sdl/Window.h"
 #include "Render/Frame/SceneText.h"
@@ -58,6 +63,14 @@ std::optional<Client::Render::Frame::RasterizerFactory> GameFonts(const App::Cli
     }
     return App::FontFactory(config, scenes->fonts);
 }
+
+// What is read beside the skins: the fallback faces and the game's language.
+void ReadBesideTheSkins(App::SceneStartup& scenes, std::string_view language, Core::Log& log)
+{
+    const std::unique_ptr<Client::Gui::ISkinFiles> files = Client::Main::OpenSkinFiles();
+    scenes.fonts.fallbacks = App::ReadFallbackFaces(*files, log);
+    App::TranslateTheGame(scenes.data, *files, language, log);
+}
 } // namespace
 
 // With SDL_main.h, on Windows SDL provides the real main and calls this one (which becomes SDL_main) with the
@@ -74,9 +87,9 @@ int main(int argc, char* argv[])
     {
         return App::PrintTheEarlyExit(commandLine.Error(), stdout, stderr);
     }
-    const std::optional<App::Startup> startup =
-        App::ReadStartup(std::move(commandLine).Value(), Platform::Sdl::ExecutableFolder(),
-                         App::RawCommandLineOf(arguments), Client::FrontEnd::SystemEnvironment, startupLog);
+    const std::optional<App::Startup> startup = App::ReadStartup(
+        std::move(commandLine).Value(), Platform::Sdl::ExecutableFolder(), App::RawCommandLineOf(arguments),
+        Client::FrontEnd::SystemEnvironment, Platform::Sdl::PreferredLanguages(), startupLog);
     if (!startup)
     {
         return EXIT_FAILURE;
@@ -85,6 +98,7 @@ int main(int argc, char* argv[])
     App::LogOutputs logs(errorOutput, App::LogPathOf(*startup));
     Core::Log& log = logs.Log();
     log.Info("MuRet Client arranca");
+    App::LogConfigWarnings(*startup, log);
     // After the log, which a report attaches, and before the rest, so that it covers their shutdown too.
     const std::unique_ptr<Client::CrashReports::CrashpadReporter> crashReports =
         Client::CrashReports::StartCrashReports(*startup, startup->folder, log);
@@ -96,6 +110,7 @@ int main(int argc, char* argv[])
         {
             return EXIT_FAILURE;
         }
+        ReadBesideTheSkins(*scenes, startup->config.language, log);
     }
     // Before SDL, so it closes after it: every socket must die before the NetworkInit.
     std::optional<Client::Network::SocketApi::NetworkInit> network;

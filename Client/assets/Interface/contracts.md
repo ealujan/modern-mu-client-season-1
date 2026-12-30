@@ -30,6 +30,8 @@ fails when this file differs from what it generates.
 | `autoAttack` | bool |
 | `helpBar` | bool |
 | `barDragons` | int |
+| `language` | int |
+| `languages` | list of strings |
 | `restartNeeded` | bool |
 
 Actions:
@@ -46,6 +48,7 @@ Actions:
 | Field | Kind |
 | --- | --- |
 | `keepBefore` | string |
+| `keepBeforeMode` | int |
 | `keepSecondsLeft` | int |
 
 Actions:

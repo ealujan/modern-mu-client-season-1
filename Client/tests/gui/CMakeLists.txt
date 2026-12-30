@@ -76,3 +76,12 @@ foreach(npc_window_test test_season1_vault test_season1_agreement test_season1_t
 endforeach()
 # test_season1_notices: the event notices' ported quads (data/notices/quads.txt, events Task 16).
 target_compile_definitions(test_season1_notices PRIVATE MU_CLIENT_TEST_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/../data")
+# The example's words are English in its documents and Spanish in lang/es.po: the tests that look at its texts run in both
+# (support/SkinDocuments.h reads the variable), so a word that does not fit shows in either.
+file(GLOB example_tests CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/test_example_*.cpp")
+foreach(example_test IN LISTS example_tests)
+    cmake_path(GET example_test STEM example_test)
+    gtest_discover_tests(${example_test} TEST_PREFIX "Spanish." TEST_FILTER "*Whole*:*Text*"
+        DISCOVERY_TIMEOUT ${MU_TEST_DISCOVERY_TIMEOUT}
+        PROPERTIES TIMEOUT ${MU_TEST_CASE_TIMEOUT} ENVIRONMENT_MODIFICATION "MU_CLIENT_SKIN_LANGUAGE=set:es")
+endforeach()

@@ -1,6 +1,5 @@
 #include "Warehouse/WarehouseKeypad.h"
 
-#include "Core/Windows1252.h"
 #include "Warehouse/KeypadView.h"
 #include "Crt/Atoi.h"
 #include "Core/Expected.h"
@@ -309,7 +308,7 @@ Core::Expected<void, std::string> FillTheLine(Ui::GameHudContext& context, std::
     auto text = TextOf(context, index, where);
     if (!text.HasValue())
         return Core::Unexpected(text.Error());
-    into = Core::DecodeWindows1252(text.Value());
+    into = text.Value();
     KeepTheMeasure(context, text.Value(), 0);
     return {};
 }

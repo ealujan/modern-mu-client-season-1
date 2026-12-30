@@ -2,21 +2,21 @@
 
 #include "Core/Environment.h"
 #include "Core/Expected.h"
-#include "Core/Windows1252BestFit.h"
+#include "Core/TextCodec.h"
+#include "Network/WireText.h"
 
 #include <format>
 #include <optional>
 #include <string>
 #include <string_view>
-#include <utility>
 
 namespace Client::FrontEnd
 {
 namespace
 {
-// The variable as the bytes the login window sends (Windows-1252 with the XP profile), or what is wrong with it,
-// without its value.
-Core::Expected<std::string, std::string> EncodeVariable(std::string_view name, const std::optional<std::string>& value)
+// The variable as the bytes the login window sends, or what is wrong with it, without its value.
+Core::Expected<std::string, std::string> EncodeVariable(std::string_view name, const std::optional<std::string>& value,
+                                                        Core::TextEncoding server)
 {
     if (!value)
     {
@@ -26,16 +26,16 @@ Core::Expected<std::string, std::string> EncodeVariable(std::string_view name, c
     {
         return Core::Unexpected(std::format("{} está vacía", name));
     }
-    auto encoded = Core::EncodeWindows1252Xp(*value);
-    if (!encoded)
+    const auto encoded = Network::ToWire(*value, server, std::string_view::npos);
+    if (!encoded.HasValue())
     {
         return Core::Unexpected(std::format("{} no es UTF-8", name));
     }
-    if (encoded->size() > MaxCredentialBytes)
+    if (encoded.Value().Bytes().size() > MaxCredentialBytes)
     {
         return Core::Unexpected(std::format("{} pasa de {} bytes", name, MaxCredentialBytes));
     }
-    return std::move(*encoded);
+    return encoded.Value().Bytes();
 }
 
 void AddProblem(std::string& problems, const Core::Expected<std::string, std::string>& variable)
@@ -54,10 +54,10 @@ std::optional<std::string> SystemEnvironment(std::string_view name)
 }
 
 // Both are checked before reporting, so the error names every one to fix. The limit counts the encoded bytes.
-Core::Expected<Credentials, std::string> ReadCredentials(const EnvironmentLookup& lookup)
+Core::Expected<Credentials, std::string> ReadCredentials(const EnvironmentLookup& lookup, Core::TextEncoding server)
 {
-    const auto account = EncodeVariable(AccountVariable, lookup(AccountVariable));
-    const auto password = EncodeVariable(PasswordVariable, lookup(PasswordVariable));
+    const auto account = EncodeVariable(AccountVariable, lookup(AccountVariable), server);
+    const auto password = EncodeVariable(PasswordVariable, lookup(PasswordVariable), server);
     std::string problems;
     AddProblem(problems, account);
     AddProblem(problems, password);

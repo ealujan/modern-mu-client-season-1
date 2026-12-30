@@ -22,7 +22,8 @@
 namespace Client::Tables
 {
 struct SlideTable;
-}
+class TextTable;
+} // namespace Client::Tables
 
 namespace Client::Crt
 {
@@ -122,6 +123,9 @@ struct SlideBanner
     std::array<std::int32_t, SlideGroups> maxLevels{};
     std::array<std::int32_t, SlideGroups> counts{};
     std::array<std::vector<std::string>, SlideGroups> texts{};
+    // MuRet's: where the banner's translations are asked for, by the msgctxt "slide:<group>:<text>". Null shows
+    // Slide.bmd's own.
+    const Tables::TextTable* words = nullptr;
     // +0x1218: the speed of the timer's banners (2.5 from the constructor).
     float speed = 2.5f;
     // The window's 0x3eb timer: when it fires (in timeGetTime ms) and how often, from the first 0x46b010. The binary

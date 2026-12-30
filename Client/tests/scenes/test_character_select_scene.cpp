@@ -1,3 +1,4 @@
+#include "Core/TextCodec.h"
 #include "Network/Xor32Packet.h"
 #include "Models/IModelLibrary.h"
 #include "Scenes/CharacterSelectScene.h"
@@ -9,6 +10,7 @@
 #include "Crt/CrtRandom.h"
 #include "Data/Models/Bmd.h"
 #include "Data/Models/Model.h"
+#include "I18n/Catalog.h"
 #include "Tables/PlayerModels.h"
 #include "Tables/FilterWords.h"
 #include "Input/InputEvent.h"
@@ -42,6 +44,8 @@
 #include "Particles/PortableParticleTrigonometry.h"
 #include "Particles/SelectionParticleKernels.h"
 #include "Tables/GameData.h"
+#include "Tables/TextIndex.h"
+#include "Tables/TextTable.h"
 #include "Tables/ModelSlot.h"
 #include "Camera/SceneCameras.h"
 #include "Scenes/SceneContext.h"
@@ -95,10 +99,12 @@
 #include "support/CodedLetters.h"
 #include "support/GuiFlushQuads.h"
 #include "support/SkinDocuments.h"
+#include "support/LongTexts.h"
 #include "support/LetterMeasure.h"
 #include "support/LiveScreenSettings.h"
 #include "support/OptionsPanelHost.h"
 #include "support/OddBatch.h"
+#include "support/RecordedBytes.h"
 #include "support/RecordingFrameTarget.h"
 #include "support/RecordingSink.h"
 #include "support/PlayerActors.h"
@@ -419,7 +425,7 @@ struct Harness
                                                       {1714, "borrado"},
                                                       {390, "corto"},
                                                       {391, "simbolos"},
-                                                      {457, "Synthetic Op"},
+                                                      {457, "Operación"},
                                                       {458, "Synthetic Srv"},
                                                       {396, "limite"},
                                                       {1715, "filtrado"},
@@ -1524,6 +1530,23 @@ TEST(CharacterSelectSceneTest, ADeletionAsksTheCodeAndSendsIt)
     EXPECT_NEAR(parts[0].position.x, CharacterSlots[0].position.x, 1e-3f);
     tested.Tap(Key::Enter);
     EXPECT_FALSE(ShowsANotice(tested.Frame()));
+}
+
+// The name stays in the server's bytes in the list and in the F3 02; the question is read. The frame notes its texts in
+// windows-1252, which has this letter at another byte.
+TEST(CharacterSelectSceneTest, TheDeletionNamesTheCharacterInTheServersEncoding)
+{
+    SelectionWithItsWorld with;
+    with.world.Encodings().server = Client::Core::TextEncoding::Windows1257;
+    Harness tested(true, false, false, &with.selection, &with.world, &with.cloth);
+    std::vector<CharacterEntryFields> characters = Bare(TwoCharacters());
+    characters.back().name = "\xb8sten";
+    ASSERT_NO_FATAL_FAILURE(tested.ReachTheChoiceWith(characters));
+    tested.ClickAt(tested.OnScreen(3));
+
+    tested.ClickAt(DeleteButton);
+
+    EXPECT_TRUE(Draws(tested.Frame(), Client::Tests::RecordedBytes("borrar østen")));
 }
 
 // The trapezoid the selection's draw leaves: that of its fixed point on the 54, with its camera, sized by `width`.
@@ -2638,6 +2661,20 @@ TEST(CharacterSelectSceneTest, ARefusedNameKeepsTheWindow)
     EXPECT_EQ(tested.online.session.State(), SessionState::ChoosingCharacter);
 }
 
+// 457 (without the real one's space, which is forbidden by itself) forbids its record's bytes, which the typed name
+// has, not the text's UTF-8.
+TEST(CharacterSelectSceneTest, ANameWithText457IsRefused)
+{
+    Harness tested;
+    ASSERT_NO_FATAL_FAILURE(tested.ReachTheChoice());
+    tested.ClickAt(CreateButton);
+    tested.Type("Operación");
+    tested.Tap(Key::Enter);
+
+    EXPECT_TRUE(Draws(tested.Frame(), "filtrado"));
+    EXPECT_TRUE(tested.CharacterPacketsSent(0x01).empty());
+}
+
 // With 0 or 2, the window opens again, empty, with the 0x36 or the 0x37 on top (0x4c2290).
 TEST(CharacterSelectSceneTest, ARefusedCreationReopensTheWindow)
 {
@@ -3722,5 +3759,32 @@ TEST(CharacterSelectSceneTest, TheMessagesDrawInTheFirstFlushes)
     ASSERT_GT(texts.size(), 2u);
     EXPECT_NE(std::ranges::find(texts[0], "aviso"), texts[0].end()) << testing::PrintToString(texts[0]);
     EXPECT_NE(std::ranges::find(texts[1], "Zorzal: hola"), texts[1].end()) << testing::PrintToString(texts[1]);
+}
+
+// Each balloon keeps its class's name: a change of language reads it again.
+TEST(CharacterSelectSceneTest, TheBalloonsNameTheClassesInTheNewLanguage)
+{
+    constexpr std::size_t Wizard = Client::Tables::Texts::DarkWizardText;
+    SelectionWithItsWorld with;
+    Harness tested(true, false, false, &with.selection, &with.world, &with.cloth);
+    *tested.data.text = Client::Tests::MakeTextTable({{Wizard, "Mago"}});
+    ASSERT_NO_FATAL_FAILURE(tested.ReachTheChoiceWith(Bare(TwoCharacters())));
+    std::vector<std::string> texts;
+    tested.target.onGui = [&tested, &texts](const Client::Render::GuiDrawList& list)
+    { std::ranges::copy(Client::Tests::DecodedGuiTexts(list, tested.documents->store), std::back_inserter(texts)); };
+    const auto named = [&texts](std::string_view name)
+    { return std::ranges::any_of(texts, [name](const std::string& text) { return text.starts_with(name); }); };
+    static_cast<void>(tested.Frame());
+    ASSERT_TRUE(named("Mago ")) << testing::PrintToString(texts);
+
+    const Client::I18n::Catalog catalog = Client::Tests::CatalogOf(Client::Tests::PoEntry(Wizard, "Mago", "Wizard"));
+    tested.data.text->Translate(&catalog);
+    tested.scene->TextsChanged();
+    texts.clear();
+    static_cast<void>(tested.Frame());
+
+    tested.target.onGui = {};
+    EXPECT_TRUE(named("Wizard ")) << testing::PrintToString(texts);
+    EXPECT_FALSE(named("Mago ")) << testing::PrintToString(texts);
 }
 } // namespace

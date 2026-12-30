@@ -44,11 +44,15 @@ public:
         if (std::string* line = Current(); line != nullptr)
             *line = Crt::Sprintf(format, arguments...);
     }
-    // The same with Text.bmd's text `index` as the format.
+    // The same with Text.bmd's text `index` as the format, without the arguments if the record takes none: some do get
+    // one (88), and the translation's "50% de" is not a conversion.
     template <typename... Arguments> void PrintText(std::size_t index, Arguments... arguments)
     {
         const std::string_view format = Text(index);
-        Print(format, arguments...);
+        if (TakesArguments(index))
+            Print(format, arguments...);
+        else
+            Print(format);
     }
     // The next line's color and bold.
     void Color(std::int32_t color);
@@ -80,6 +84,7 @@ public:
     [[nodiscard]] const Tables::TextTable* Texts() const;
 
 private:
+    [[nodiscard]] bool TakesArguments(std::size_t index) const;
     [[nodiscard]] bool Inside();
 
     TooltipLines& m_lines;

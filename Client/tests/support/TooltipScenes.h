@@ -405,13 +405,13 @@ inline std::vector<TooltipState> BoxStates()
                      PutLines(scene, lines);
                      scene.box.y = 400;
                  }),
-        // Windows-1252, with a byte the code page does not define (0x81).
+        // With a letter windows-1252 does not define (its byte 0x81).
         BoxState("acentos",
                  [](TooltipScene& scene)
                  {
-                     PutLines(scene, {{"Da\xf1o m\xe1gico \x80 \x99", Tooltips::TooltipOption},
-                                      {"Mascota \x81n", Tooltips::TooltipExcellent, 1},
-                                      {"\xbfOpci\xf3n\?", Tooltips::TooltipWhite}});
+                     PutLines(scene, {{"Daño mágico € ™", Tooltips::TooltipOption},
+                                      {"Mascota \xc2\x81n", Tooltips::TooltipExcellent, 1},
+                                      {"¿Opción\?", Tooltips::TooltipWhite}});
                  }),
         BoxState("renglon-de-99", [](TooltipScene& scene)
                  { PutLines(scene, {{std::string(Tooltips::TooltipLineBytes - 1, 'W')}, {"under it"}}); }),

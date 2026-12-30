@@ -6,8 +6,8 @@
 #include <string_view>
 
 // What the original's text asks of GDI (06 § Texto): measuring, like GetTextExtentPointA, and drawing, like TextOutA
-// on the DIB. A text is a byte string, as in the original, and each byte is a character: Text.bmd is one byte per
-// letter (Q-C67).
+// on the DIB. A text is UTF-8 and each code point is a letter; each maximal part that is not UTF-8 is one U+FFFD
+// (Core::NextUtf8CodePoint).
 namespace Client::Render::Text
 {
 // GetTextExtentPointA's SIZE: the letters' summed advance and the cell height.

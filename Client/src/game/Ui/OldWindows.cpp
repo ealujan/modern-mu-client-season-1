@@ -1206,6 +1206,11 @@ std::string OldWindowTexts::At(std::size_t index) const
     return lookup ? lookup(index) : std::string();
 }
 
+std::string OldWindowTexts::Record(std::size_t index) const
+{
+    return recordLookup ? recordLookup(index) : std::string();
+}
+
 bool HasTheOldWindow(const OldWindowManager& manager, std::int32_t id)
 {
     return manager.windows.contains(id);
@@ -1331,7 +1336,7 @@ BuiltWindow MakeTheLetterCase(const NewWindow& made)
     auto window = Steps::MakeTheLetterKind(made.manager, made.request, made.texts, made.measure, made.view);
     if (!window.HasValue())
         return Core::Unexpected(std::move(window).Error());
-    Steps::AddTheWindowRow(made.manager, window.Value().base.id, made.request.data);
+    Steps::AddTheWindowRow(made.manager, window.Value());
     return Built(std::move(window).Value());
 }
 

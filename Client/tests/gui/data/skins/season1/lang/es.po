@@ -1,0 +1,10 @@
+# The words of test_gui_words that the skin propia lacks, and one that both have.
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "Options"
+msgstr "Ajustes"
+
+msgid "Close"
+msgstr "Cerrar"

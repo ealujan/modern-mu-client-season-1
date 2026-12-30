@@ -1,7 +1,7 @@
 #include "support/GaugeDrawing.h"
 #include "support/LabelViewDrawing.h"
+#include "support/RecordedBytes.h"
 
-#include "Core/Windows1252BestFit.h"
 #include "Hud/WorldLabelsView.h"
 #include "Render/BlendMode.h"
 #include "Render/CanvasScope.h"
@@ -15,7 +15,6 @@
 #include "Render/Text/TextStyle.h"
 #include "Tooltips/FloorItemNames.h"
 
-#include <optional>
 #include <string>
 #include <string_view>
 
@@ -40,7 +39,7 @@ FontKind FontOf(bool bold)
 // The view's UTF-8 back in the bytes the fill decoded, which have every letter of the code page.
 std::string BytesOf(std::string_view utf8)
 {
-    return Core::EncodeWindows1252Xp(utf8).value_or(std::string());
+    return RecordedBytes(utf8);
 }
 
 // 0x554180 draws nothing for an empty text.

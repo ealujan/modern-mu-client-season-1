@@ -213,6 +213,6 @@ std::uint16_t MaxDurability(const Kernel::ItemState& item, Tables::ItemRecord re
 
 std::string ItemRecordName(Tables::ItemRecord record)
 {
-    return Tables::RecordName(record.Bytes());
+    return Tables::RecordName(record.Bytes(), record.NameEncoding());
 }
 } // namespace Client::Items

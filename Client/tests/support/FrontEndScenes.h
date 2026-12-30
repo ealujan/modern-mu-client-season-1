@@ -5,6 +5,7 @@
 #include "Core/PixelSize.h"
 #include "Data/Textures/TextureSet.h"
 #include "Gui/GuiHost.h"
+#include "I18n/Catalog.h"
 #include "Input/InputEvent.h"
 #include "Input/InputState.h"
 #include "Render/CanvasTransform.h"
@@ -193,6 +194,9 @@ public:
     {
         return m_data;
     }
+
+    // Between two frames, the game's texts in the language of `catalog`, as Main changes them.
+    void ChangeTheLanguage(const I18n::Catalog& catalog);
 
     // The windows' area (Grown(Scene)) and the list's layout for `serverCount` servers with the synthetic textures'
     // buffers, and the height of a texture's buffer (the Esc window's line).

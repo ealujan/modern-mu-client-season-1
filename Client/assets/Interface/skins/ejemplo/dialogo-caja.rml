@@ -26,7 +26,7 @@
              data-style-left="button.x + 'dp'" data-style-top="button.y + 'dp'">
             <div class="dentro">
                 <div class="boton" data-attr-state="button.state" data-style-width="button.width + 'dp'"
-                     data-style-height="(button.height - 0 + 1) + 'dp'"><div class="nombre"><p>{{button.art == 'aceptar' ? 'Aceptar' : 'Cancelar'}}</p></div></div>
+                     data-style-height="(button.height - 0 + 1) + 'dp'"><div class="nombre"><p>{{button.art == 'aceptar' ? tr('OK') : tr('Cancel')}}</p></div></div>
                 <div class="zona" mu-zone="boton" data-attr-mu-zone-index="button.zone"
                      data-style-width="button.width + 'dp'" data-style-height="(button.height - 0 + 1) + 'dp'"></div>
             </div>

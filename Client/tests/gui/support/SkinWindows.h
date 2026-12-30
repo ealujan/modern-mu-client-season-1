@@ -72,6 +72,7 @@
 #include "Ui/MenuBar.h"
 #include "Ui/NoticeWindow.h"
 #include "support/GoldenDir.h"
+#include "support/LetterCount.h"
 
 #include <algorithm>
 #include <array>
@@ -133,7 +134,7 @@ public:
 
     [[nodiscard]] Render::Text::TextExtent Measure(Render::Text::FontKind font, std::string_view text) const override
     {
-        return {static_cast<int>(text.size()) * NormalLetter, Render::Text::FontHeightFor(font, m_layout)};
+        return {Tests::LetterCount(text) * NormalLetter, Render::Text::FontHeightFor(font, m_layout)};
     }
 
     void DrawInk(Render::Text::FontKind /*font*/, std::string_view text, int /*firstColumn*/,
@@ -169,7 +170,7 @@ public:
     [[nodiscard]] Render::Text::TextExtent Measure(Render::Text::FontKind /*font*/,
                                                    std::string_view text) const override
     {
-        return {static_cast<int>(text.size()), m_pixelsPerEm};
+        return {Tests::LetterCount(text), m_pixelsPerEm};
     }
 
     // Every pixel inked, so that a text's texture is all its color.
@@ -246,6 +247,10 @@ public:
         return ScreenAnswer::Changed;
     }
     void SetInterfaceSize(int /*percent*/) override
+    {
+        ++calls;
+    }
+    void SetLanguage(int /*language*/) override
     {
         ++calls;
     }

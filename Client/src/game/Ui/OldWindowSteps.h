@@ -122,8 +122,9 @@ void ShowTheWindow(OldWindowManager& manager, std::int32_t id, bool show);
 // Case 4: the constructor and the init (0x4a35a0).
 [[nodiscard]] OldWindow MakeTheAddFriendBox(OldWindowManager& manager, const OldWindowRequest& request,
                                             const OldWindowTexts& texts);
-// 0x49e6e0(id, title) and 0x49e710(id) on the friends window's windows tab, if present.
-void AddTheWindowRow(OldWindowManager& manager, std::int32_t id, std::string_view title);
+// 0x49e6e0(id, title) and 0x49e710(id) on the friends window's windows tab, if present. With a window, its title.
+GAME_API void AddTheWindowRow(OldWindowManager& manager, std::int32_t id, std::string_view title);
+void AddTheWindowRow(OldWindowManager& manager, const OldWindow& window);
 void ForgetTheWindowRow(OldWindowManager& manager, std::int32_t id);
 // 0x4914f0: with the friends window, its windows tab with those of the first map that are not it and not minimized
 // (5), in id order.

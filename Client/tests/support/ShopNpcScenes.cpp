@@ -181,9 +181,8 @@ std::vector<PieceState> ShopStates()
         Then(TheRepairShop, [](ShopScene& scene) { scene.world.States().castleSiege.taxes.shop = 3; }));
     add("tienda-celdas", Then(TheRepairShop, MarkTheCells));
     add("tienda-celda-desconocida-primero", Then(TheRepairShop, MarkTheFirstCellUnknown));
-    add("tienda-titulo-acentuado",
-        Then(TheRepairShop,
-             [](ShopScene& scene) { scene.ownTexts = TextsWith(scene.data, {{230, "Tienda de \xD1\x61nd\xFA"}}); }));
+    add("tienda-titulo-acentuado", Then(TheRepairShop, [](ShopScene& scene)
+                                        { scene.ownTexts = TextsWith(scene.data, {{230, "Tienda de Ñandú"}}); }));
     // What a player sees while repairing: every writer sets the cursor and the mode together.
     add("tienda-reparando", Then(TheRepairShop,
                                  [](ShopScene& scene)
@@ -250,7 +249,7 @@ std::vector<PieceState> VaultStates()
     AddTheVaultButtons(states);
     add("baul-celdas", Then(TheVault, MarkTheCells));
     add("baul-titulo-acentuado",
-        Then(TheVault, [](ShopScene& scene) { scene.ownTexts = TextsWith(scene.data, {{234, "Ba\xFAl"}}); }));
+        Then(TheVault, [](ShopScene& scene) { scene.ownTexts = TextsWith(scene.data, {{234, "Baúl"}}); }));
     // Fees that the rounding changes: 121 is drawn as 120 and 1,197 as 1,100.
     for (const std::uint16_t level : {std::uint16_t{55}, std::uint16_t{173}})
         add(std::format("baul-nivel-{}", level), AtLevel(TheVault, level));
@@ -279,7 +278,7 @@ std::vector<PieceState> AgreementStates()
     add("acuerdo-aceptado-desde-opaco", Then(accepted, LeaveItOpaqueAndUntextured), "acuerdo-aceptado");
     add("acuerdo-encima-de-aceptar", PointingAt(accepted, layout.accept, InventoryCornerX), "acuerdo-aceptado");
     add("acuerdo-texto-acentuado", Then(TheAgreement, [](ShopScene& scene)
-                                        { scene.ownTexts = TextsWith(scene.data, {{462, "Atenci\xF3n, se\xF1or"}}); }));
+                                        { scene.ownTexts = TextsWith(scene.data, {{462, "Atención, señor"}}); }));
     return states;
 }
 

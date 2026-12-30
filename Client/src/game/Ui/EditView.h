@@ -12,7 +12,7 @@
 // (OldEdit, TextField, OldEditInput, OldEditFocus); only the drawing moves.
 namespace Client::Ui
 {
-// What 0x468320 draws of an EDIT this draw. Positions count characters: the field's Windows-1252 bytes, one each.
+// What 0x468320 draws of an EDIT this draw. Positions count letters.
 struct EditView
 {
     // UTF-8: the rows in view as the game splits them (Ui/OldEditLines for a multiline field, from its first row in

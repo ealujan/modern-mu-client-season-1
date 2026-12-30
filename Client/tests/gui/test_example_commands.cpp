@@ -1,5 +1,4 @@
 #include "Core/PixelSize.h"
-#include "Core/Windows1252.h"
 #include "Data/Textures/Texture.h"
 #include "Gui/CommandsWindows.h"
 #include "Hud/CommandsView.h"
@@ -224,7 +223,7 @@ TEST_F(ExampleCommandsTest, NoTextLeavesTheWindowNorIsCutNorIsOverAnother)
             {
                 const auto notice = m_data.text->Text(text);
                 ASSERT_TRUE(notice.has_value()) << text;
-                view.notice = Core::DecodeWindows1252(*notice);
+                view.notice = *notice;
                 views.push_back(view);
             }
             // The card is at the mouse, out of the window.

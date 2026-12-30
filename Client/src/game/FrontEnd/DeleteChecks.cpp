@@ -30,8 +30,9 @@ bool FreeDeletionGroup(const Tables::TextTable* texts, std::optional<std::uint16
     {
         return true;
     }
-    const std::string_view name = Ui::TextAt(texts, GroupNameText(GroupOf(*chosenServer))).value_or(std::string_view{});
-    const std::string_view free = Ui::TextAt(texts, FreeGroupText).value_or(std::string_view{});
+    const std::string_view name =
+        Ui::RecordAt(texts, GroupNameText(GroupOf(*chosenServer))).value_or(std::string_view{});
+    const std::string_view free = Ui::RecordAt(texts, FreeGroupText).value_or(std::string_view{});
     return name == free;
 }
 

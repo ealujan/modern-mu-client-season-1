@@ -38,8 +38,8 @@
     <img class="emblema" data-if="page == 'inscripcion' || page == 'aviso' || (page == 'lista' && listBar.size == 0)" src="castillo-emblema.png"/>
     <div class="consejo" data-if="page == 'inscripcion'">
         <div data-for="item : pageButton">
-            <p data-if="item.kind != 'deshabilitado'">Inscribí a tu gremio para pelear por el castillo.</p>
-            <p data-if="item.kind == 'deshabilitado'">Tu gremio ya tiene el castillo: no hace falta inscribirlo.</p>
+            <p data-if="item.kind != 'deshabilitado'">{{tr('Register your guild to fight for the castle.')}}</p>
+            <p data-if="item.kind == 'deshabilitado'">{{tr('Your guild already holds the castle: no need to register.')}}</p>
         </div>
     </div>
     <!-- The marks of the lord: the hero's and the ones already given. -->
@@ -54,7 +54,7 @@
     <!-- Nothing to do: the game's reason or, with no list and no reason, the skin's words. -->
     <div class="consejo" data-if="page == 'aviso' || (page == 'lista' && listBar.size == 0)">
         <div data-for="line : lines"><p class="destacado" data-if="line.slot == 'aviso'">{{line.text}}</p><p class="destacado" data-if="line.slot == 'aviso-2'">{{line.text}}</p></div>
-        <p data-if="page == 'lista' && lines.size == 0">En este período no hay lista de gremios.</p>
+        <p data-if="page == 'lista' && lines.size == 0">{{tr('There is no guild list in this period.')}}</p>
     </div>
     <div class="accion principal al-pie" mu-zone="boton" mu-zone-index="0" data-if="page == 'inscripcion' || page == 'marcas'">
         <div data-for="item : pageButton"><div class="luz" data-attr-kind="item.kind" data-attr-over="item.over"></div></div>
@@ -85,7 +85,7 @@
     </div>
     <div data-alias-bar="listBar"><template src="lista-barra"/></div>
     <!-- The game shows a guild only its own and its alliance's until the siege is near. The words are the skin's. -->
-    <div class="consejo sin-filas" data-if="rows.size == 0"><p>No hay gremios para mostrar.</p></div>
+    <div class="consejo sin-filas" data-if="rows.size == 0"><p>{{tr('There are no guilds to show.')}}</p></div>
     <div data-for="row : rows">
         <div class="fila" data-attr-kind="row.kind" data-style-left="row.bandLeft + 'dp'" data-style-top="row.top + 'dp'">
             <div class="fila-banda" data-if="row.kind != ''" data-attr-kind="row.kind" data-style-width="row.bandWidth + 'dp'"></div>

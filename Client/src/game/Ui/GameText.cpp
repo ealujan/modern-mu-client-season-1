@@ -1,6 +1,7 @@
 #include "Ui/GameText.h"
 
 #include "Core/Expected.h"
+#include "Core/Letters.h"
 #include "Tables/TextTable.h"
 
 #include <algorithm>
@@ -77,24 +78,51 @@ Core::Expected<std::string_view, std::string> TextOrError(const Tables::TextTabl
     return *text;
 }
 
-std::vector<std::string> SplitIntoLines(std::string_view text, std::size_t maxLines, std::size_t lineBytes)
+std::optional<std::string_view> RecordAt(const Tables::TextTable* texts, std::size_t index)
+{
+    if (texts == nullptr)
+    {
+        return std::nullopt;
+    }
+    return texts->Record(index);
+}
+
+Core::Expected<std::string_view, std::string> RecordOrError(const Tables::TextTable* texts, std::size_t index,
+                                                            std::string_view where)
+{
+    const std::optional<std::string_view> record = RecordAt(texts, index);
+    if (!record)
+        return Core::Unexpected(std::format("{}: sin el texto {} de Text.bmd", where, index));
+    return *record;
+}
+
+bool PassesTheBuffer(const Tables::TextTable* texts, std::size_t size, std::size_t buffer)
+{
+    return size >= buffer && (texts == nullptr || !texts->Translated());
+}
+
+std::vector<std::string> SplitIntoLines(std::string_view text, std::size_t maxLines, std::size_t lineLetters)
 {
     std::vector<std::string> lines(1);
-    const std::size_t backLimit = std::min(lineBytes / 2, MaxBackToSpace);
+    const std::size_t backLimit = std::min(lineLetters / 2, MaxBackToSpace);
     std::size_t lineStart = 0;
+    // The row's letters, and those after its last space, that one included.
+    std::size_t letters = 0;
+    std::size_t afterSpace = 0;
     std::optional<std::size_t> lastSpace;
     std::size_t next = 0;
     while (next < text.size() && text[next] != '\0')
     {
-        // 0x632cd0..0x632cd7: what was copied of the row plus this character reaches lineBytes.
-        if (next - lineStart + 1 >= lineBytes)
+        // 0x632cd0..0x632cd7: what was copied of the row plus this character reaches lineLetters.
+        if (letters + 1 >= lineLetters)
         {
-            if (lastSpace && next - *lastSpace < backLimit)
+            if (lastSpace && afterSpace < backLimit)
             {
                 lines.back().resize(*lastSpace + 1 - lineStart);
                 next = *lastSpace + 1;
             }
             lineStart = next;
+            letters = 0;
             if (lines.size() >= maxLines)
             {
                 return lines;
@@ -102,12 +130,16 @@ std::vector<std::string> SplitIntoLines(std::string_view text, std::size_t maxLi
             lines.emplace_back();
             lastSpace.reset();
         }
-        lines.back().push_back(text[next]);
+        const std::size_t end = Core::LetterEnd(text, next);
+        lines.back() += text.substr(next, end - next);
+        ++letters;
+        ++afterSpace;
         if (text[next] == ' ')
         {
             lastSpace = next;
+            afterSpace = 1;
         }
-        ++next;
+        next = end;
     }
     return lines;
 }

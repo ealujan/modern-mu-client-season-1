@@ -5,6 +5,7 @@
 #include "Core/PixelSize.h"
 #include "Gui/Contracts.h"
 #include "Gui/GuiModel.h"
+#include "Gui/Languages.h"
 #include "Gui/OptionsSettings.h"
 #include "Gui/OptionsTarget.h"
 #include "Kernel/LoopTiming.h"
@@ -50,12 +51,14 @@ constexpr std::string_view RestartNeededField = "restartNeeded";
 
 constexpr std::string_view Video = "Video";
 constexpr std::string_view Audio = "Audio";
+constexpr std::string_view Interface = "Interface";
 
 // The interface size moves in steps of this many percent.
 constexpr int InterfaceSizeStep = 5;
 constexpr int TabCount = static_cast<int>(OptionsTab::Juego) + 1;
 constexpr int LastDisplayMode = static_cast<int>(Platform::DisplayMode::Fullscreen);
 constexpr int LastBarDragons = static_cast<int>(Ui::BarDragons::Hidden);
+constexpr int LastLanguage = static_cast<int>(Languages.size()) - 1;
 // [Video] BarDragons as the config reads it, in Ui::BarDragons' order.
 constexpr std::array<std::string_view, 3> BarDragonsNames{"auto", "shown", "hidden"};
 
@@ -183,6 +186,11 @@ void SaveBarDragons(const Change& change)
     Save(change, Video, "BarDragons", BarDragonsNames[static_cast<std::size_t>(change.view.barDragons)]);
 }
 
+void SaveLanguage(const Change& change)
+{
+    Save(change, Interface, "Language", Languages[static_cast<std::size_t>(change.view.language)].code);
+}
+
 // The size and the display mode go to the window together; one it refuses changes nothing. One it takes as it was
 // (borderless at another size) leaves nothing to keep or to give back: no question, and its keys are saved at once.
 void ApplyScreen(const Change& change)
@@ -263,6 +271,11 @@ void ApplyBarDragons(const Change& change)
     change.target.SetBarDragons(static_cast<Ui::BarDragons>(change.view.barDragons));
 }
 
+void ApplyLanguage(const Change& change)
+{
+    change.target.SetLanguage(change.view.language);
+}
+
 using Member = std::variant<int OptionsView::*, bool OptionsView::*, std::string OptionsView::*,
                             std::vector<std::string> OptionsView::*>;
 
@@ -281,7 +294,7 @@ struct Field
 };
 
 // OptionsView's fields in its order, which is the model's.
-constexpr std::array<Field, 23> Fields{{
+constexpr std::array<Field, 25> Fields{{
     {.name = TabField, .member = &OptionsView::tab},
     {.name = DropdownField, .member = &OptionsView::dropdown},
     {.name = ResolutionField,
@@ -356,6 +369,13 @@ constexpr std::array<Field, 23> Fields{{
      .high = LastBarDragons,
      .save = SaveBarDragons,
      .apply = ApplyBarDragons},
+    {.name = "language",
+     .member = &OptionsView::language,
+     .rule = Rule::Choice,
+     .high = LastLanguage,
+     .save = SaveLanguage,
+     .apply = ApplyLanguage},
+    {.name = "languages", .member = &OptionsView::languages},
     {.name = RestartNeededField, .member = &OptionsView::restartNeeded},
 }};
 
@@ -558,6 +578,9 @@ OptionsPanel::OptionsPanel(Gui::GuiModel& model, const OptionsView& start, const
     m_view.resolutionsShown = static_cast<int>(m_sizes.size());
     m_view.screen = ResolutionName({.width = screen.width, .height = screen.height});
     m_view.interfaceSizeTop = InterfaceSizeTop(screen.width, screen.height);
+    m_view.languages.clear();
+    for (const Language& language : Languages)
+        m_view.languages.emplace_back(language.name);
     m_view.restartNeeded = AudioWaits(m_start, m_view, m_target);
     for (const Field& field : Fields)
     {

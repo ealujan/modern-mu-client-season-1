@@ -1,6 +1,7 @@
 #include "Tooltips/GameTooltips.h"
 
 #include "Core/Expected.h"
+#include "Core/TextCodec.h"
 #include "Render/CanvasTransform.h"
 #include "Tooltips/TooltipBox.h"
 #include "Tables/ItemSetTables.h"
@@ -16,6 +17,7 @@
 #include "Tooltips/ItemTooltips.h"
 #include "Kernel/OwnCharacterRecord.h"
 #include "Kernel/OwnInventory.h"
+#include "Kernel/ShownName.h"
 #include "Tooltips/SkillTooltip.h"
 #include "Tooltips/TooltipLines.h"
 #include "Kernel/NpcGrids.h"
@@ -101,14 +103,6 @@ constexpr std::uint8_t NoSetOption = 0xff;
 constexpr std::size_t SetWindowFirstLine = 3;
 constexpr std::size_t SetLabelFirstLine = 4;
 
-std::string_view TextOrEmpty(std::span<const char> bytes)
-{
-    std::size_t size = 0;
-    while (size < bytes.size() && bytes[size] != '\0')
-        ++size;
-    return {bytes.data(), size};
-}
-
 Core::Expected<std::string_view, std::string> TextOf(const Ui::GameHudContext& context, std::size_t index,
                                                      std::string_view where)
 {
@@ -137,8 +131,8 @@ struct SetWindowTitles
     std::int32_t first = 0;
     std::int32_t second = 0;
     std::int32_t pieces = 0;
-    std::string_view firstName;
-    std::string_view secondName;
+    std::string firstName;
+    std::string secondName;
     std::string_view title;
 };
 
@@ -187,11 +181,12 @@ Core::Expected<void, std::string> DrawTheSetWindow(Ui::GameHudContext& context, 
     std::size_t next = 0;
     for (std::size_t i = 0; i < SetWindowFirstLine; ++i)
         WriteNewLine(lines, next);
+    const Core::TextEncoding data = context.world.Encodings().data;
     const SetWindowTitles titles{.first = list.count9348,
                                  .second = list.count9349,
                                  .pieces = sets.byte9307,
-                                 .firstName = TextOrEmpty(sets.names[0]),
-                                 .secondName = TextOrEmpty(sets.names[1]),
+                                 .firstName = Kernel::ShownName(sets.names[0], data),
+                                 .secondName = Kernel::ShownName(sets.names[1], data),
                                  .title = title.Value()};
     for (std::int32_t i = 0; i < titles.first + titles.second; ++i)
     {
@@ -447,7 +442,9 @@ Core::Expected<void, std::string> DrawTheSetLabel(Ui::GameHudContext& context)
         return Core::Unexpected(tail.Error());
     // 0x40ed06..0x40ed64: it does not write the bold of these four (the previous ones' stays).
     lines.text[0] = "\n";
-    lines.text[1] = Crt::Sprintf("%s %s %s", std::string_view(Tables::RecordName(set)), title.Value(), tail.Value());
+    lines.text[1] =
+        Crt::Sprintf("%s %s %s", std::string_view(Tables::RecordName(set, context.setOptions->NameEncoding())),
+                     title.Value(), tail.Value());
     lines.colors[1] = TooltipGold;
     lines.text[2] = "\n";
     lines.text[3] = "\n";

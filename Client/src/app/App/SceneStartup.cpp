@@ -36,7 +36,7 @@ Core::Expected<std::unique_ptr<Render::Text::IGlyphRasterizer>, std::string> Wra
 
 std::optional<SceneStartup> ReadSceneStartup(const ClientConfig& config, const SystemFontSearch& search, Core::Log& log)
 {
-    auto data = Tables::LoadGameData(*config.dataPath);
+    auto data = Tables::LoadGameData(*config.dataPath, config.dataText);
     if (!data.HasValue())
     {
         log.Error("{}", data.Error());
@@ -48,7 +48,7 @@ std::optional<SceneStartup> ReadSceneStartup(const ClientConfig& config, const S
         log.Warning("Item.bmd: el checksum no coincide; se continúa con la tabla cargada");
     }
     // The face is a game text: it does not go to the log (App/FontFiles.h).
-    const std::string_view face = loaded.text ? loaded.text->Text(0).value_or("") : "";
+    const std::string_view face = loaded.text ? loaded.text->Record(0).value_or("") : "";
     auto fonts = ChooseFontFiles(config, face, search);
     if (!fonts.HasValue())
     {
@@ -61,14 +61,19 @@ std::optional<SceneStartup> ReadSceneStartup(const ClientConfig& config, const S
 Render::Frame::RasterizerFactory FontFactory(const ClientConfig& config, FontFiles files)
 {
     return [&config, files = std::move(files)](const Render::ScreenLayout& layout)
-               -> Core::Expected<std::unique_ptr<Render::Text::IGlyphRasterizer>, std::string>
-    { return Wrapped(config, Render::Text::FreeTypeRasterizer::Open(files.regular, files.bold, layout)); };
+               -> Core::Expected<std::unique_ptr<Render::Text::IGlyphRasterizer>, std::string> {
+        return Wrapped(config,
+                       Render::Text::FreeTypeRasterizer::Open(files.regular, files.bold, layout, files.fallbacks));
+    };
 }
 
 Render::Text::SizedRasterizerFactory SizedFontFactory(const ClientConfig& config, FontFiles files)
 {
     return [&config, files = std::move(files)](
                int pixelsPerEm) -> Core::Expected<std::unique_ptr<Render::Text::IGlyphRasterizer>, std::string>
-    { return Wrapped(config, Render::Text::FreeTypeRasterizer::OpenAtEm(files.regular, files.bold, pixelsPerEm)); };
+    {
+        return Wrapped(config, Render::Text::FreeTypeRasterizer::OpenAtEm(files.regular, files.bold, pixelsPerEm,
+                                                                          files.fallbacks));
+    };
 }
 } // namespace Client::App

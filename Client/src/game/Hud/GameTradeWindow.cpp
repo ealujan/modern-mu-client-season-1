@@ -2,13 +2,13 @@
 
 #include "Actors/ActorName.h"
 #include "Core/Expected.h"
-#include "Core/Windows1252.h"
 #include "Crt/SprintfFormat.h"
 #include "Guild/GuildState.h"
 #include "Hud/TradeView.h"
 #include "Hud/WarningPulse.h"
 #include "Kernel/GuildDirectory.h"
 #include "Kernel/IGuildMarks.h"
+#include "Kernel/ShownName.h"
 #include "Kernel/TradeState.h"
 #include "Kernel/WindowLayouts.h"
 #include "Kernel/WorldState.h"
@@ -81,7 +81,7 @@ Core::Expected<void, std::string> FillText(const Ui::GameHudContext& context, st
     auto text = TextOf(context, index, where);
     if (!text.HasValue())
         return Core::Unexpected(text.Error());
-    into = Core::DecodeWindows1252(text.Value());
+    into = text.Value();
     return {};
 }
 
@@ -117,7 +117,8 @@ Core::Expected<void, std::string> FillTheOthersGuild(Ui::GameHudContext& context
             return Core::Unexpected(std::move(slot).Error());
         const auto end = std::ranges::find(entry.guildName, '\0');
         const std::string_view name(entry.guildName.data(), static_cast<std::size_t>(end - entry.guildName.begin()));
-        view.guilds.push_back({.mark = slot.Value(), .name = Core::DecodeWindows1252(name)});
+        view.guilds.push_back(
+            {.mark = slot.Value(), .name = Kernel::ShownName(name, context.world.Encodings().server)});
     }
     return {};
 }
@@ -138,7 +139,7 @@ Core::Expected<void, std::string> FillTheBack(Ui::GameHudContext& context, const
     if (!title.HasValue())
         return Core::Unexpected(title.Error());
     Ui::WindowDrawing::KeepTheTitleMeasure(context, title.Value());
-    view.title = Core::DecodeWindows1252(title.Value());
+    view.title = title.Value();
     return {};
 }
 
@@ -206,8 +207,9 @@ void FillTheOthersName(Ui::GameHudContext& context, TradeView& view)
     SelectFont(context, FontKind::BigBold);
     const std::span<const std::byte> name = context.world.Trade().otherName;
     const auto end = std::ranges::find(name, std::byte{0});
-    view.otherName = Core::DecodeWindows1252(
-        {reinterpret_cast<const char*>(name.data()), static_cast<std::size_t>(end - name.begin())});
+    view.otherName =
+        Kernel::ShownName({reinterpret_cast<const char*>(name.data()), static_cast<std::size_t>(end - name.begin())},
+                          context.world.Encodings().server);
     const double bob = Math::RoundedSin(static_cast<double>(context.worldClock) * static_cast<double>(ArrowBob));
     view.arrowTop = F32(bob + static_cast<double>(ArrowTop));
 }
@@ -220,7 +222,7 @@ Core::Expected<void, std::string> FillTheOthersLevel(Ui::GameHudContext& context
     auto format = TextOf(context, TradeLevelFormatText, "0x5f4577");
     if (!format.HasValue())
         return Core::Unexpected(format.Error());
-    view.level = Core::DecodeWindows1252(Crt::Sprintf(format.Value(), view.levelBracket));
+    view.level = Crt::Sprintf(format.Value(), view.levelBracket);
     SelectFont(context, FontKind::Bold);
     return FillText(context, TradeLevelText, "0x5f45a8", view.levelLabel);
 }
@@ -231,7 +233,7 @@ Core::Expected<void, std::string> FillTheFoot(Ui::GameHudContext& context, Trade
     Kernel::HudState& hud = context.hud;
     hud.textColors.text = TradeNameColors.text;
     SelectFont(context, FontKind::Bold);
-    view.heroName = Core::DecodeWindows1252(Actors::HeroNameOf(context.world.Hero()));
+    view.heroName = Kernel::ShownName(Actors::HeroNameOf(context.world.Hero()), context.world.Encodings().server);
     view.pulseAlpha = WarningPulseAlpha(context.worldClock);
     hud.textColors.text = WarningPulseColor(view.pulseAlpha);
     for (const auto& [text, into, where] : {std::tuple{TradeWarningText, &view.warning, "0x5f4682"},

@@ -22,6 +22,7 @@
 #include "Render/ScreenLayout.h"
 #include "Render/SpriteBatch.h"
 #include "Render/SpriteVertex.h"
+#include "Render/Text/FontSet.h"
 #include "Render/Text/IGlyphRasterizer.h"
 #include "Render/TextureSlot.h"
 #include "support/FakeGlyphRasterizer.h"
@@ -42,6 +43,7 @@
 #include <optional>
 #include <ostream>
 #include <string>
+#include <string_view>
 #include <utility>
 #include <vector>
 
@@ -604,6 +606,18 @@ TEST_F(GpuFrameTargetTest, DropsAFrameWithoutADrawingArea)
 
     EXPECT_EQ(ReadCells(2, 2), Cells(4, White));
     EXPECT_FALSE(LoggedAnError());
+}
+
+// GlFrameTargetTest.TheStepsMeasureAsTheFrame.
+TEST_F(GpuFrameTargetTest, TheStepsMeasureAsTheFrame)
+{
+    constexpr std::string_view Text = "ññ";
+    const Frame::SceneCanvas& canvas = m_target->BeginFrame(FrameClock);
+    const int width = canvas.text.Measure(Render::Text::FontKind::Normal, Text).width;
+
+    EXPECT_GT(width, 0);
+    EXPECT_EQ(m_target->TextMeasure().Measure(Render::Text::FontKind::Normal, Text).width, width);
+    m_target->Present();
 }
 
 // GlSpriteRendererTest.TheScreenIsWidthByHeight's point for the frame: a 96 × 48 area after a 64 × 64 one gets its own

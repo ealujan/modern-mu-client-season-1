@@ -18,7 +18,7 @@ Core::Expected<std::optional<Audio::SoundId>, std::string> AddMessage(const Mess
     auto sound = Ui::AddToTheLog(sink.log, sink.modes, sink.measure, name, text, type, 0, sink.noticeSound);
     if (!sound.HasValue())
         return sound;
-    AddToTheMessageArea(sink.area, sink.measure.measure, sink.measure.dcFont, name, text, type);
+    AddToTheMessageArea(sink.area, sink.measure.measure, sink.measure.dcFont, name, text, type, sink.measure.server);
     return sound;
 }
 

@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Gui/GuiModel.h"
+#include "Gui/GuiWords.h"
 
 #include <RmlUi/Core/Context.h>
 #include <RmlUi/Core/DataModelHandle.h>
@@ -29,8 +30,9 @@ public:
     GuiModelBinding& operator=(GuiModelBinding&&) = delete;
     ~GuiModelBinding();
 
-    // `model` as `context`'s data model, or an empty handle if RmlUi does not make one.
-    [[nodiscard]] Rml::DataModelHandle Bind(Rml::Context& context, GuiModel& model);
+    // `model` as `context`'s data model, or an empty handle if RmlUi does not make one. The context has one model: the
+    // documents' `tr` is registered with it, over `words`, which outlive the context.
+    [[nodiscard]] Rml::DataModelHandle Bind(Rml::Context& context, GuiModel& model, const GuiWords& words);
     // The window's copy of `field`, if it is a list or a record list, as the game's now.
     void Refresh(const GuiModel& model, const std::string& field);
 

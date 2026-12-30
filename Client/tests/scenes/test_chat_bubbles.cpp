@@ -1,6 +1,7 @@
 #include "Chat/ChatBubbles.h"
 
 #include "Core/PixelSize.h"
+#include "Core/TextCodec.h"
 #include "Maps/MapId.h"
 #include "Tables/TextTable.h"
 #include "Render/Text/FontSet.h"
@@ -13,6 +14,7 @@
 #include "Kernel/StepTime.h"
 #include "Ui/ChatInput.h"
 #include "Audio/SoundId.h"
+#include "support/LongTexts.h"
 #include "support/LetterMeasure.h"
 #include "support/SceneDataFiles.h"
 #include "Chat/ChatRuntime.h"
@@ -161,7 +163,7 @@ Client::Tables::TextTable GuildPosts()
     const std::map<std::size_t, std::string> texts{{1295, "aliado"},     {1296, "jefe aliado"}, {1297, "rival"},
                                                    {1298, "jefe rival"}, {1299, "ocho"},        {1300, "jefe"},
                                                    {1301, "segundo"},    {1302, "guerrero"},    {1330, "socio"}};
-    auto table = Client::Tables::LoadTextTable(Client::Tests::TextTableBytes(texts));
+    auto table = Client::Tests::LoadProbedTextTable(Client::Tests::TextTableBytes(texts));
     EXPECT_TRUE(table.HasValue());
     return std::move(table).Value();
 }
@@ -256,7 +258,7 @@ TEST_F(ChatBubblesTest, AGuildLineWithoutItsTextOrPastTheColorIsCut)
                                              ChatBubbleMode::Chat)
                      .HasValue());
 
-    const auto longPost = Client::Tables::LoadTextTable(
+    const auto longPost = Client::Tests::LoadProbedTextTable(
         Client::Tests::TextTableBytes({{1300, "un puesto tan largo que llega al color"}}));
     ASSERT_TRUE(longPost.HasValue());
     ChatBubbleMeasure measure = Measure();
@@ -278,7 +280,7 @@ TEST_F(ChatBubblesTest, AGuildLineWithoutItsTextOrPastTheColorIsCut)
 // bytes), the tail stays as the title. With fewer, the title does not change. In Lorencia and in Devias.
 TEST_F(ChatBubblesTest, ALongGuildLineSpillsIntoTheShopTitle)
 {
-    const auto texts = Client::Tables::LoadTextTable(Client::Tests::TextTableBytes(
+    const auto texts = Client::Tests::LoadProbedTextTable(Client::Tests::TextTableBytes(
         {{1300, "Maestro del gremio "}, {1301, "Asistente del maestro del gremio"}, {1330, "socio"}}));
     ASSERT_TRUE(texts.HasValue());
     for (const std::int32_t map : {0, 2})
@@ -313,6 +315,77 @@ TEST_F(ChatBubblesTest, ALongGuildLineSpillsIntoTheShopTitle)
         EXPECT_EQ(assistant.guildPost, "[Horneros] Asistente del maestro del gremio");
         EXPECT_EQ(assistant.shopTitle, "ro del gremio");
     }
+}
+
+// The title is the server's bytes and the guild line's tail Text.bmd's: in the bubble both are letters.
+TEST_F(ChatBubblesTest, TheShopTitleIsLettersWhereverItComesFrom)
+{
+    const auto texts = Client::Tests::LoadProbedTextTable(
+        Client::Tests::TextTableBytes({{1301, "Asistente del maestro del peñon"}, {1330, "socio"}}));
+    ASSERT_TRUE(texts.HasValue());
+    m_world->Encodings().server = Client::Core::TextEncoding::Windows1251;
+    NameTheGuild(*m_world, 3, "", "Horneros");
+    m_world->PersonalShop().titles[4] =
+        Client::Kernel::ShopTitle{.key = 0x0444, .name = "Tordo", .title = "\xeb\xf3\xea"};
+    ActorState& speaker = Speaker(4, "Tordo");
+    speaker.word1f2 = 3;
+    ChatBubbleMeasure measure = Measure();
+    measure.texts = &texts.Value();
+    for (const auto& [status, title] : {std::pair<std::uint8_t, std::string_view>{std::uint8_t{0}, "лук"},
+                                        std::pair<std::uint8_t, std::string_view>{std::uint8_t{0x40}, "ro del peñon"}})
+    {
+        speaker.guildStatus = status;
+        ASSERT_TRUE(Client::Chat::AddChatBubble(*m_world, m_world->States().chat, measure, "Tordo", "hola", 4,
+                                                ChatBubbleMode::Chat)
+                        .HasValue());
+        EXPECT_EQ(Bubbles()[0].shopTitle, title);
+    }
+}
+
+// A translated guild line is longer than the original's part of the buffer: the three strings are kept apart, so it
+// does not reach the shop title.
+TEST_F(ChatBubblesTest, ATranslatedGuildLineStaysOutOfTheShopTitle)
+{
+    Client::Tables::TextTable texts = GuildPosts();
+    const auto longer = Client::Tests::LongerCatalogOf(texts, 200);
+    texts.Translate(&longer);
+    NameTheGuild(*m_world, 3, "Ceibos", "Horneros");
+    m_world->PersonalShop().titles[4] = Client::Kernel::ShopTitle{.key = 0x0444, .name = "Tordo", .title = "Vendo"};
+    ActorState& speaker = Speaker(4, "Tordo");
+    speaker.word1f2 = 3;
+    speaker.byte370 = 4;
+    speaker.guildStatus = 0;
+    ChatBubbleMeasure measure = Measure();
+    measure.texts = &texts;
+
+    ASSERT_TRUE(
+        Client::Chat::AddChatBubble(*m_world, m_world->States().chat, measure, "Tordo", "hola", 4, ChatBubbleMode::Chat)
+            .HasValue());
+
+    EXPECT_EQ(Bubbles()[0].guild, "<Ceibos> " + std::string(Client::Tables::TextOr(texts, 1295)));
+    EXPECT_EQ(Bubbles()[0].guildPost, "[Horneros] " + std::string(Client::Tables::TextOr(texts, 1330)));
+    EXPECT_EQ(Bubbles()[0].shopTitle, "Vendo");
+}
+
+// The names of the guild and of the union are the server's bytes, read with its encoding.
+TEST_F(ChatBubblesTest, TheGuildAndUnionNamesAreReadWithTheServersEncoding)
+{
+    const Client::Tables::TextTable texts = GuildPosts();
+    m_world->Encodings().server = Client::Core::TextEncoding::Windows1251;
+    NameTheGuild(*m_world, 3, "\xc6\xe0", "\xeb\xf3\xea");
+    ActorState& speaker = Speaker(4, "Tordo");
+    speaker.word1f2 = 3;
+    // No post.
+    speaker.guildStatus = 0xff;
+    ChatBubbleMeasure measure = Measure();
+    measure.texts = &texts;
+
+    ASSERT_TRUE(
+        Client::Chat::AddChatBubble(*m_world, m_world->States().chat, measure, "Tordo", "hola", 4, ChatBubbleMode::Chat)
+            .HasValue());
+
+    EXPECT_EQ(Bubbles()[0].guild, "<Жа>");
+    EXPECT_EQ(Bubbles()[0].guildPost, "[лук]");
 }
 
 // 0x557650: the clocks go down and, with the owner dead, stay at 0.
@@ -393,5 +466,21 @@ TEST_F(ChatBubblesTest, AFullTableTakesNoNewSpeaker)
                     .HasValue());
     for (const auto& bubble : Bubbles())
         EXPECT_FALSE(bubble.owner.has_value());
+}
+
+// 0x55729f and 0x5572ee: a line lives two steps a letter and is cut from 20 letters, in either encoding.
+TEST_F(ChatBubblesTest, ALineLivesAndIsCutByItsLetters)
+{
+    Speaker(4, "Tordo");
+    const auto said = [this](std::string_view text)
+    {
+        EXPECT_TRUE(Client::Chat::AddChatBubble(*m_world, m_world->States().chat, Measure(), "Tordo", text, 4,
+                                                ChatBubbleMode::Chat)
+                        .HasValue());
+        return Bubbles()[0];
+    };
+
+    EXPECT_EQ(said("ññ").time1, 2 * 2 + 0xa0);
+    EXPECT_EQ(said("ñññññ ñññññññ").line1, "ñññññ ñññññññ");
 }
 } // namespace

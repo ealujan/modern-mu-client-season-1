@@ -1,7 +1,7 @@
 #include "Ui/OldEditLines.h"
 
+#include "Core/Letters.h"
 #include "Core/PixelSize.h"
-#include "Core/Windows1252BestFit.h"
 #include "Render/Text/FontSet.h"
 #include "Render/Text/IGlyphRasterizer.h"
 #include "Ui/OldControls.h"
@@ -39,15 +39,20 @@ bool Fits(const Render::Text::ITextMeasure& measure, std::string_view text, std:
     return measure.Measure(EditFont, text).width <= width;
 }
 
+std::string_view WithoutTheFirst(std::string_view text, std::size_t letters)
+{
+    return text.substr(Core::FirstLetters(text, letters).size());
+}
+
 // How many leading letters of `text` fit in `width`, by bisection: the width grows with the letters.
 std::size_t FittingPrefix(const Render::Text::ITextMeasure& measure, std::string_view text, std::int32_t width)
 {
     std::size_t low = 0;
-    std::size_t high = text.size();
+    std::size_t high = Core::LettersIn(text);
     while (low < high)
     {
         const std::size_t middle = low + (high - low + 1) / 2;
-        if (Fits(measure, text.substr(0, middle), width))
+        if (Fits(measure, Core::FirstLetters(text, middle), width))
             low = middle;
         else
             high = middle - 1;
@@ -58,12 +63,13 @@ std::size_t FittingPrefix(const Render::Text::ITextMeasure& measure, std::string
 // How many trailing letters of `text` fit in `width`.
 std::size_t FittingSuffix(const Render::Text::ITextMeasure& measure, std::string_view text, std::int32_t width)
 {
+    const std::size_t letters = Core::LettersIn(text);
     std::size_t low = 0;
-    std::size_t high = text.size();
+    std::size_t high = letters;
     while (low < high)
     {
         const std::size_t middle = low + (high - low + 1) / 2;
-        if (Fits(measure, text.substr(text.size() - middle), width))
+        if (Fits(measure, WithoutTheFirst(text, letters - middle), width))
             low = middle;
         else
             high = middle - 1;
@@ -83,7 +89,7 @@ void WrapTheParagraph(std::string_view paragraph, const Render::Text::ITextMeasu
             lines.push_back(rest);
             return;
         }
-        const std::size_t fit = FittingPrefix(measure, rest, width);
+        const std::size_t fit = Core::FirstLetters(rest, FittingPrefix(measure, rest, width)).size();
         std::size_t cut = 0;
         if (rest[fit] == Space)
         {
@@ -98,7 +104,7 @@ void WrapTheParagraph(std::string_view paragraph, const Render::Text::ITextMeasu
         else
         {
             const std::size_t space = fit == 0 ? std::string_view::npos : rest.rfind(Space, fit - 1);
-            cut = space != std::string_view::npos ? space + 1 : std::max<std::size_t>(fit, 1);
+            cut = space != std::string_view::npos ? space + 1 : std::max(fit, Core::LetterEnd(rest, 0));
         }
         lines.push_back(rest.substr(0, cut));
         rest.remove_prefix(cut);
@@ -180,15 +186,20 @@ void ScrollTheEdit(OldEdit& edit, std::int32_t lineCount, std::int32_t code)
     }
 }
 
+std::size_t EditLineStart(const OldEdit& edit, std::string_view line)
+{
+    const std::string_view text = edit.text.Value();
+    return Core::LettersIn(text.substr(0, static_cast<std::size_t>(line.data() - text.data())));
+}
+
 std::int32_t EditCaretLine(const OldEdit& edit, std::span<const std::string_view> lines)
 {
     const std::string_view text = edit.text.Value();
-    const std::size_t cursor = edit.text.Cursor();
+    const std::string_view beforeTheCursor = edit.text.LettersBetween(0, edit.text.Cursor());
     std::int32_t caretLine = 0;
     for (std::size_t at = 0; at < lines.size(); ++at)
     {
-        const auto start = static_cast<std::size_t>(lines[at].data() - text.data());
-        if (start > cursor)
+        if (static_cast<std::size_t>(lines[at].data() - text.data()) > beforeTheCursor.size())
             break;
         caretLine = static_cast<std::int32_t>(at);
     }
@@ -224,13 +235,14 @@ void FollowTheCaretAcross(OldEdit& edit, const Render::Text::ITextMeasure& measu
     const std::int32_t area = windowWidth - EditTextMargin - EditRightMargin;
     if (caret <= first)
     {
-        edit.text.ShowFrom(caret - FittingSuffix(measure, text.substr(0, caret), area / Quarters));
+        edit.text.ShowFrom(caret - FittingSuffix(measure, Core::FirstLetters(text, caret), area / Quarters));
         return;
     }
-    const std::size_t fit = FittingPrefix(measure, text.substr(first, caret - first), area);
+    const std::string_view shown = WithoutTheFirst(text, first);
+    const std::size_t fit = FittingPrefix(measure, Core::FirstLetters(shown, caret - first), area);
     if (fit == caret - first)
         return;
-    const std::size_t lastStart = text.size() - FittingSuffix(measure, text.substr(first), area);
+    const std::size_t lastStart = Core::LettersIn(text) - FittingSuffix(measure, shown, area);
     edit.text.ShowFrom(std::min(caret - ShownQuarters * fit / Quarters, lastStart));
 }
 
@@ -239,10 +251,9 @@ void BackspaceInTheEdit(OldEdit& edit)
     edit.draws = 0;
     edit.followCaret = true;
     // The Windows EDIT erases the whole "\r\n" before the caret.
-    const std::string_view text = edit.text.Value();
     const std::size_t cursor = edit.text.Cursor();
     if (edit.multiline == 1 && !edit.text.HasSelection() && cursor >= LineBreak.size() &&
-        text.substr(cursor - LineBreak.size(), LineBreak.size()) == LineBreak)
+        edit.text.LettersBetween(cursor - LineBreak.size(), cursor) == LineBreak)
         edit.text.Backspace();
     edit.text.Backspace();
 }
@@ -250,9 +261,9 @@ void BackspaceInTheEdit(OldEdit& edit)
 void DeleteInTheEdit(OldEdit& edit)
 {
     edit.followCaret = true;
-    const std::string_view text = edit.text.Value();
     const std::size_t cursor = edit.text.Cursor();
-    if (edit.multiline == 1 && !edit.text.HasSelection() && text.substr(cursor, LineBreak.size()) == LineBreak)
+    if (edit.multiline == 1 && !edit.text.HasSelection() &&
+        edit.text.LettersBetween(cursor, cursor + LineBreak.size()) == LineBreak)
         edit.text.Delete();
     edit.text.Delete();
 }
@@ -264,9 +275,10 @@ std::size_t TheClosestLetter(const Render::Text::ITextMeasure& measure, std::str
 {
     std::size_t best = 0;
     std::int32_t bestDistance = x;
-    for (std::size_t at = 1; at <= line.size(); ++at)
+    const std::size_t letters = Core::LettersIn(line);
+    for (std::size_t at = 1; at <= letters; ++at)
     {
-        const std::int32_t distance = std::abs(measure.Measure(EditFont, line.substr(0, at)).width - x);
+        const std::int32_t distance = std::abs(measure.Measure(EditFont, Core::FirstLetters(line, at)).width - x);
         if (distance < bestDistance)
         {
             best = at;
@@ -279,12 +291,11 @@ std::size_t TheClosestLetter(const Render::Text::ITextMeasure& measure, std::str
 
 void MoveTheEditCaret(OldEdit& edit, const Render::Text::ITextMeasure& measure, EditCaretKey key, bool shift)
 {
-    const std::string_view text = edit.text.Value();
     // Between the '\r' and the '\n' of a line end.
-    const auto insideABreak = [&edit, text]
+    const auto insideABreak = [&edit]
     {
         const std::size_t at = edit.text.Cursor();
-        return at > 0 && at < text.size() && text[at - 1] == '\r' && text[at] == '\n';
+        return at > 0 && edit.text.LettersBetween(at - 1, at + 1) == LineBreak;
     };
     edit.followCaret = true;
     if (key == EditCaretKey::Left)
@@ -304,8 +315,7 @@ void MoveTheEditCaret(OldEdit& edit, const Render::Text::ITextMeasure& measure, 
     const std::vector<std::string_view> lines = EditLines(edit, measure);
     const auto lineCount = static_cast<std::int32_t>(lines.size());
     const std::int32_t caretLine = EditCaretLine(edit, lines);
-    const auto startOf = [&](std::int32_t line)
-    { return static_cast<std::size_t>(lines[static_cast<std::size_t>(line)].data() - text.data()); };
+    const auto startOf = [&](std::int32_t line) { return EditLineStart(edit, lines[static_cast<std::size_t>(line)]); };
     const std::string_view current = lines[static_cast<std::size_t>(caretLine)];
     if (key == EditCaretKey::Home)
     {
@@ -314,7 +324,7 @@ void MoveTheEditCaret(OldEdit& edit, const Render::Text::ITextMeasure& measure, 
     }
     if (key == EditCaretKey::End)
     {
-        edit.text.SetCursor(startOf(caretLine) + current.size(), shift);
+        edit.text.SetCursor(startOf(caretLine) + Core::LettersIn(current), shift);
         return;
     }
     std::int32_t step = 1;
@@ -329,7 +339,7 @@ void MoveTheEditCaret(OldEdit& edit, const Render::Text::ITextMeasure& measure, 
         return;
     // The target row's letter closest to the caret's x.
     const std::size_t column = edit.text.Cursor() - startOf(caretLine);
-    const std::int32_t x = measure.Measure(EditFont, current.substr(0, std::min(column, current.size()))).width;
+    const std::int32_t x = measure.Measure(EditFont, Core::FirstLetters(current, column)).width;
     edit.text.SetCursor(startOf(target) + TheClosestLetter(measure, lines[static_cast<std::size_t>(target)], x), shift);
 }
 
@@ -356,14 +366,11 @@ void PasteInTheEdit(OldEdit& edit, std::string_view utf8)
         }
         lines.push_back(utf8[at]);
     }
-    const auto encoded = Core::EncodeWindows1252Xp(lines);
-    if (!encoded.has_value())
-        return;
-    edit.text.InsertBytes(*encoded);
+    edit.text.Type(lines);
     // A limit that cuts the "\r\n" in half does not leave the '\r' alone.
-    const std::string_view text = edit.text.Value();
     const std::size_t cursor = edit.text.Cursor();
-    if (cursor > 0 && text[cursor - 1] == '\r' && (cursor == text.size() || text[cursor] != '\n'))
+    if (cursor > 0 && edit.text.LettersBetween(cursor - 1, cursor) == "\r" &&
+        edit.text.LettersBetween(cursor, cursor + 1) != "\n")
         edit.text.Backspace();
 }
 

@@ -3,8 +3,10 @@
 #include "Guild/GuildWar.h"
 #include "Actors/ActorName.h"
 #include "Kernel/ActorSearch.h"
+#include "Kernel/ShownName.h"
 
 #include "Core/Expected.h"
+#include "Core/Letters.h"
 #include "Protocol/Guild/Guild.h"
 #include "Protocol/Movement/Movement.h"
 #include "Protocol/Outgoing.h"
@@ -81,8 +83,8 @@ constexpr std::size_t RivalJoinText = 1286;
 constexpr std::string_view InvalidAssign = "Invalid GuildAssign";
 constexpr std::string_view InvalidRelationship = "Invalid GuildRelationShipResult";
 // 0x4d74b0 and 0x6565e0: the row buffers (sprintf without a limit) and how many there are.
-constexpr std::size_t JoinLineBytes = 0x32;
-constexpr std::size_t RelationLineBytes = 0x40;
+constexpr std::size_t JoinLineLetters = 0x32;
+constexpr std::size_t RelationLineLetters = 0x40;
 // 0x4d7c30: the results that take out of the guild, the one that also erases the entry and the one that asks for the
 // list.
 constexpr std::uint8_t LeftGuild = 1;
@@ -187,7 +189,7 @@ Core::Expected<std::string, std::string> Formatted(const GuildReceiveContext& co
         return Core::Unexpected(format.Error());
     const std::array<std::string_view, 1> arguments{argument};
     std::string line = Ui::PlaceArguments(format.Value(), std::span(arguments).first(argument.data() ? 1 : 0));
-    if (line.size() >= bytes)
+    if (Ui::PassesTheBuffer(context.texts, Core::LettersIn(line), bytes))
         return Core::Unexpected(std::string(where) + ": el renglón no entra en su buffer de la pila (Q-C1282)");
     return line;
 }
@@ -278,7 +280,8 @@ Core::Expected<std::uint32_t, std::string> OpenTheDialog(const GuildReceiveConte
                                 [screen = context.screen] { return screen; });
     return Ui::PopUpThePanelDialog(
         context.world.Panels().delegated.panelDialog,
-        Ui::PanelDialogRequest{.lines = lines, .flags = Ui::PanelDialogConfirm, .owner = owner, .placed = 0},
+        Ui::PanelDialogRequest{
+            .lines = lines, .flags = Ui::PanelDialogConfirm, .owner = owner, .placed = 0, .texts = context.texts},
         *measure.Value(), context.world.Hud().dcFont, messages, context.now);
 }
 
@@ -297,11 +300,12 @@ Core::Expected<void, std::string> ApplyJoinRequest(const JoinRequest& request, c
     if (index >= ActorCount)
         return {};
     guild.requester = request.key;
-    auto first = Formatted(context, JoinRequestText, Actors::HeroNameOf(context.world.Actors()[index]), JoinLineBytes,
-                           "0x4d7514");
+    auto first = Formatted(context, JoinRequestText,
+                           Kernel::ShownName(context.world.Actors()[index].name, context.world.Encodings().server),
+                           JoinLineLetters, "0x4d7514");
     if (!first.HasValue())
         return Core::Unexpected(first.Error());
-    auto second = Formatted(context, JoinQuestionText, {}, JoinLineBytes, "0x4d7524");
+    auto second = Formatted(context, JoinQuestionText, {}, JoinLineLetters, "0x4d7524");
     if (!second.HasValue())
         return Core::Unexpected(second.Error());
     const std::array<std::string, 2> lines{first.Value(), second.Value()};
@@ -729,15 +733,18 @@ Core::Expected<void, std::string> ApplyRelationshipRequest(const RelationshipReq
         detail = request.request == 1 ? UnionJoinText : UnionOtherText;
     else
         detail = request.request == 1 ? RivalJoinText : RivalOtherText;
-    auto first =
-        Formatted(context, asked, Actors::HeroNameOf(context.world.Actors()[index]), RelationLineBytes, "0x656cd2");
+    const std::string asker = Kernel::ShownName(context.world.Actors()[index].name, context.world.Encodings().server);
+    auto first = Formatted(context, asked, asker, RelationLineLetters, "0x656cd2");
     if (!first.HasValue())
         return Core::Unexpected(first.Error());
-    // 0x656d91: the second without an argument; a %s of the text stays written (Q-C1368).
-    auto second = Formatted(context, detail, {}, RelationLineBytes, "0x656d8a");
+    // 0x656d91: the second without an argument; a %s of the text stays written (Q-C1368). The union's texts have one
+    // for the asker, which the catalogs' translations keep: with a language it gets the name.
+    const bool translated = context.texts != nullptr && context.texts->Translated();
+    auto second = Formatted(context, detail, translated ? std::string_view(asker) : std::string_view{},
+                            RelationLineLetters, "0x656d8a");
     if (!second.HasValue())
         return Core::Unexpected(second.Error());
-    auto third = Formatted(context, RelationQuestionText, {}, RelationLineBytes, "0x656d9f");
+    auto third = Formatted(context, RelationQuestionText, {}, RelationLineLetters, "0x656d9f");
     if (!third.HasValue())
         return Core::Unexpected(third.Error());
     const std::array<std::string, 3> lines{first.Value(), second.Value(), third.Value()};

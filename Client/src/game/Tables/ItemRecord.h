@@ -1,5 +1,6 @@
 #pragma once
 
+#include "Core/TextCodec.h"
 #include "Tables/ItemTable.h"
 
 #include <array>
@@ -61,7 +62,16 @@ enum class ItemClassColumn : std::uint8_t
 class ItemRecord
 {
 public:
-    explicit ItemRecord(std::span<const std::byte, ItemRecordSize> bytes) noexcept : m_bytes(bytes) {}
+    explicit ItemRecord(std::span<const std::byte, ItemRecordSize> bytes,
+                        Core::TextEncoding nameEncoding = Core::TextEncoding::Windows1252) noexcept
+        : m_bytes(bytes), m_nameEncoding(nameEncoding)
+    {
+    }
+
+    [[nodiscard]] Core::TextEncoding NameEncoding() const noexcept
+    {
+        return m_nameEncoding;
+    }
 
     // The whole record: the name is read up to its first '\0', which may lie past its 30 bytes (the original's "%s").
     [[nodiscard]] std::span<const std::byte, ItemRecordSize> Bytes() const noexcept
@@ -196,6 +206,7 @@ private:
     }
 
     std::span<const std::byte, ItemRecordSize> m_bytes;
+    Core::TextEncoding m_nameEncoding;
 };
 
 // The record of item `type` (section * 512 + index); outside the table, std::nullopt.
@@ -206,7 +217,7 @@ private:
     {
         return std::nullopt;
     }
-    return ItemRecord(*bytes);
+    return ItemRecord(*bytes, table.NameEncoding());
 }
 // On a temporary table it does not compile: the record would dangle.
 std::optional<ItemRecord> ItemRecordAt(const ItemTable&& table, std::size_t type) = delete;

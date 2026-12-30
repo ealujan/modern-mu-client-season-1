@@ -83,7 +83,7 @@ void GuiDevTools::Poll()
     m_reopened.clear();
     const std::vector<GuiWindowFiles> windows = m_host.OpenFiles();
     const std::set<std::string> changedFiles =
-        Look(m_files, SkinFilesOf(windows), [this](const std::string& file) { return m_skins.Stamp(file); });
+        Look(m_files, FilesOf(windows), [this](const std::string& file) { return m_skins.Stamp(file); });
     const std::set<std::string> changedArt =
         Look(m_art, ArtOf(windows), [this](const std::string& source) { return m_host.ArtStamp(source); });
     // The art first: a window that reopens reads it anew.
@@ -92,17 +92,49 @@ void GuiDevTools::Poll()
         m_log.Info("{} changed: it is read again", source);
         m_host.ReloadArt(source);
     }
-    for (const GuiWindowFiles& window : windows)
+    if (!ReadChangedWords(windows, changedFiles))
     {
-        Follow(window, changedFiles, changedArt);
+        for (const GuiWindowFiles& window : windows)
+        {
+            Follow(window, changedFiles, changedArt);
+        }
     }
     RememberNew();
+}
+
+std::set<std::string> GuiDevTools::FilesOf(const std::vector<GuiWindowFiles>& windows) const
+{
+    std::set<std::string> files = SkinFilesOf(windows);
+    for (std::string& file : m_host.WordFiles())
+    {
+        files.insert(std::move(file));
+    }
+    return files;
+}
+
+bool GuiDevTools::ReadChangedWords(const std::vector<GuiWindowFiles>& windows,
+                                   const std::set<std::string>& changedFiles)
+{
+    const std::vector<std::string> words = m_host.WordFiles();
+    const auto changed =
+        std::ranges::find_if(words, [&changedFiles](const std::string& file) { return changedFiles.contains(file); });
+    if (changed == words.end())
+    {
+        return false;
+    }
+    m_log.Info("{} changed: the words are read again, and every window reopens", *changed);
+    m_host.ReloadWords();
+    for (const GuiWindowFiles& window : windows)
+    {
+        Reopen(window);
+    }
+    return true;
 }
 
 void GuiDevTools::RememberNew()
 {
     const std::vector<GuiWindowFiles> windows = m_host.OpenFiles();
-    for (const std::string& file : SkinFilesOf(windows))
+    for (const std::string& file : FilesOf(windows))
     {
         if (!m_files.contains(file))
         {
@@ -123,6 +155,7 @@ void GuiDevTools::ReloadAll()
     const std::vector<GuiWindowFiles> windows = m_host.OpenFiles();
     m_log.Info("the skin's {} open windows and their art are read again", windows.size());
     m_reopened.clear();
+    m_host.ReloadWords();
     for (const GuiWindowFiles& window : windows)
     {
         Reopen(window);

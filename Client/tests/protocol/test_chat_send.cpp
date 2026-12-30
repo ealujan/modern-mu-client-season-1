@@ -1,3 +1,4 @@
+#include "Network/WireText.h"
 #include "Network/Xor32Packet.h"
 #include "Protocol/Chat/ChatSend.h"
 
@@ -49,7 +50,7 @@ std::vector<std::byte> PlainOf(const Client::Protocol::Outgoing& sent)
 
 TEST(ChatSendTest, TheChatCarriesTheNameAndTheTextWithItsZero)
 {
-    const auto sent = WriteChat(Name, "hola");
+    const auto sent = WriteChat(Name, Client::Network::WireText("hola"));
     EXPECT_EQ(sent.delivery, Delivery::Clear);
     auto expected = Bytes({0xc1, 0x12, 0x00});
     const auto tail = NameThen({'h', 'o', 'l', 'a', 0});
@@ -61,7 +62,7 @@ TEST(ChatSendTest, TheChatCarriesTheNameAndTheTextWithItsZero)
 
 TEST(ChatSendTest, TheWhisperIsTheSameWithItsOpcode)
 {
-    const auto sent = WriteWhisper(Name, "ey");
+    const auto sent = WriteWhisper(Name, Client::Network::WireText("ey"));
     auto expected = Bytes({0xc1, 0x10, 0x02});
     const auto tail = NameThen({'e', 'y', 0});
     expected.insert(expected.end(), tail.begin(), tail.end());
@@ -78,10 +79,10 @@ TEST(ChatSendTest, TheTextIsCutAtSixtyBytes)
     EXPECT_EQ(ChatTextBytes(sixty), ChatTextLimit);
     EXPECT_EQ(ChatTextBytes(seventy), ChatTextLimit);
 
-    const auto withZero = PlainOf(WriteChat(Name, fiftyNine));
+    const auto withZero = PlainOf(WriteChat(Name, Client::Network::WireText(fiftyNine)));
     ASSERT_EQ(withZero.size(), 0xd + ChatTextLimit);
     EXPECT_EQ(withZero.back(), std::byte{0});
-    const auto cut = PlainOf(WriteChat(Name, seventy));
+    const auto cut = PlainOf(WriteChat(Name, Client::Network::WireText(seventy)));
     ASSERT_EQ(cut.size(), 0xd + ChatTextLimit);
     EXPECT_EQ(cut[1], static_cast<std::byte>(0xd + ChatTextLimit));
     EXPECT_EQ(cut.back(), std::byte{'w'});
@@ -92,7 +93,7 @@ TEST(ChatSendTest, TheTextEndsAtItsZero)
 {
     const std::string text("ab\0cd", 5);
     EXPECT_EQ(ChatTextBytes(text), 3u);
-    const auto plain = PlainOf(WriteChat(Name, text));
+    const auto plain = PlainOf(WriteChat(Name, Client::Network::WireText(text)));
     ASSERT_EQ(plain.size(), 0xdu + 3u);
     EXPECT_EQ(plain[0xd + 2], std::byte{0});
 }

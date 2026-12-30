@@ -40,7 +40,7 @@
         <!-- The first and the last tab say what the game calls the window and the alliance. The middle one is the skin's
              word: the game's "Miembro del gremio" does not fit in a third of the window. -->
         <div class="letra pestana" id="pestana-0" data-class-elegida="tab == 0">{{windowTitle}}</div>
-        <div class="letra pestana" id="pestana-1" data-class-elegida="tab == 1">Miembros</div>
+        <div class="letra pestana" id="pestana-1" data-class-elegida="tab == 1">{{tr('Members')}}</div>
         <div class="letra pestana" id="pestana-2" data-class-elegida="tab == 2">{{tabLabel2}}</div>
         <img class="pestana-raya" id="raya-0" data-if="tab == 0" src="pestana-raya.png"/>
         <img class="pestana-raya" id="raya-1" data-if="tab == 1" src="pestana-raya.png"/>
@@ -69,7 +69,7 @@
          paragraphs: how to make it, what comes of it and how to join one. -->
     <div data-if="inGuild && tab == 2 && noUnion">
         <img class="emblema" id="alianza-emblema" src="gremio-emblema.png"/>
-        <div class="letra" id="alianza-rotulo">Sin alianza</div>
+        <div class="letra" id="alianza-rotulo">{{tr('No alliance')}}</div>
         <div id="alianza-consejo">
             <p>{{noUnionLines.size > 10 ? noUnionLines[0].text + ' ' + noUnionLines[1].text + ' ' + noUnionLines[2].text + ' ' + noUnionLines[3].text + ' ' + noUnionLines[4].text : ''}}</p>
             <p class="segundo">{{noUnionLines.size > 10 ? noUnionLines[5].text + ' · ' + noUnionLines[6].text + ' · ' + noUnionLines[7].text : ''}}</p>
@@ -81,15 +81,14 @@
              does, from the chosen row. -->
         <div data-if="unionKickShown">
             <div data-for="row : unions">
-                <div class="letra elegido-gremio" data-if="row.kind == 'elegida' || row.kind == 'elegida-con-teclas'">Gremio
-                    elegido: <span>{{row.text}}</span></div>
+                <div class="letra elegido-gremio" data-if="row.kind == 'elegida' || row.kind == 'elegida-con-teclas'">{{tr('Chosen guild:')}} <span>{{row.text}}</span></div>
             </div>
         </div>
         <div id="quitar-gremio" data-if="unionKickShown">
             <div data-alias-button="unionKickButton"><template src="boton-ventana"/></div>
             <div data-for="item : unionKickButton">
                 <div class="letra boton-nombre" id="quitar-nombre" data-if="item.label == ''"
-                     data-attr-kind="item.kind" data-attr-over="item.over">Quitar de la alianza</div>
+                     data-attr-kind="item.kind" data-attr-over="item.over">{{tr('Remove from alliance')}}</div>
             </div>
         </div>
         <!-- To leave or end the alliance: narrower than the other buttons and in red, for a member guild's goes out at
@@ -130,7 +129,7 @@
             <div class="letra miembro-nombre">{{row.text}}</div>
             <!-- The rank by the skin's word: the game's names are longer than their column. -->
             <div class="letra miembro-rango" data-if="row.rank != ''" data-attr-rank="row.rank">{{
-                row.rank == 'maestro' ? 'Maestro' : (row.rank == 'asistente' ? 'Asistente' : 'Batalla')}}</div>
+                row.rank == 'maestro' ? tr('Master') : (row.rank == 'asistente' ? tr('Assistant') : tr('Battle'))}}</div>
             <div class="letra miembro-lugar" data-if="row.server != ''">{{row.server}}</div>
         </div>
     </div>

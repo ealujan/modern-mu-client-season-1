@@ -9,7 +9,7 @@
 <div id="crear" data-style-left="(left - 21) + 'dp'" data-style-top="(top - 0 + 11) + 'dp'">
     <div id="crear-vista" mu-zone="vista"></div>
     <div id="crear-borde"></div>
-    <div id="crear-titulo">Crear personaje</div>
+    <div id="crear-titulo">{{tr('Create character')}}</div>
     <img id="crear-raya" src="raya.png"/>
     <div class="boton clase" mu-zone="class" mu-zone-index="0" data-attr-state="class0State" style="top: 44dp;">
         <div class="nombre"><p>{{class0Label}}</p></div>
@@ -29,7 +29,7 @@
     <div id="crear-numeros">
         <div data-for="item : attributes">
             <div class="numero-fila" data-style-top="(item.row * 18) + 'dp'">
-                <div class="numero-nombre">{{item.label != '' ? item.label : (item.row == 0 ? 'Fuerza' : (item.row == 1 ? 'Agilidad' : (item.row == 2 ? 'Vitalidad' : (item.row == 3 ? 'Energía' : 'Comando'))))}}</div>
+                <div class="numero-nombre">{{item.label != '' ? item.label : (item.row == 0 ? tr('Strength') : (item.row == 1 ? tr('Agility') : (item.row == 2 ? tr('Vitality') : (item.row == 3 ? tr('Energy') : tr('Command')))))}}</div>
                 <div class="numero-valor">{{item.value}}</div>
             </div>
         </div>
@@ -38,15 +38,15 @@
         <p data-if="description0 != ''">{{description0}}</p>
         <p data-if="description1 != ''">{{description1}}</p>
     </div>
-    <div class="rotulo crear-nombre"><p>Nombre</p></div>
+    <div class="rotulo crear-nombre"><p>{{tr('Name')}}</p></div>
     <div class="campo crear-campo"></div>
     <div id="crear-letras"><div class="crear-letra" data-if="name != ''">{{name}}</div><div id="crear-cursor"></div></div>
     <div class="boton crear-aceptar principal" mu-zone="ok" data-attr-state="okState">
         <div class="oro"></div>
-        <div class="nombre"><p>{{okLabel == '' ? 'Aceptar' : okLabel}}</p></div>
+        <div class="nombre"><p>{{okLabel == '' ? tr('OK') : okLabel}}</p></div>
     </div>
     <div class="boton crear-cancelar" mu-zone="cancel" data-attr-state="cancelState">
-        <div class="nombre"><p>{{cancelLabel == '' ? 'Cancelar' : cancelLabel}}</p></div>
+        <div class="nombre"><p>{{cancelLabel == '' ? tr('Cancel') : cancelLabel}}</p></div>
     </div>
 </div>
 </body>

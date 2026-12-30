@@ -3,8 +3,10 @@
 #include "Audio/SoundId.h"
 #include "Core/Expected.h"
 #include "Core/ILogSink.h"
+#include "Core/Letters.h"
 #include "Core/Log.h"
 #include "Core/PixelSize.h"
+#include "support/RecordedBytes.h"
 #include "Crt/CrtRandom.h"
 #include "Kernel/WorldState.h"
 #include "Messenger/GameFriends.h"
@@ -231,8 +233,11 @@ inline void ThirtyWindowRows(FriendScene& scene)
 {
     Ui::OldWindow& tab = TheFriendsWindow(scene).tabs[Ui::WindowsTabNumber];
     for (std::int32_t row = 0; row < 30; ++row)
-        tab.tab.windows.push_back(
-            Ui::WindowRow{.selected = 0, .id = 100 + row, .title = std::format("Ventana {:02}", row), .aux = 0});
+        tab.tab.windows.push_back(Ui::WindowRow{.selected = 0,
+                                                .id = 100 + row,
+                                                .title = std::format("Ventana {:02}", row),
+                                                .chat = std::nullopt,
+                                                .aux = 0});
     Ui::SelectInTheList(tab.tab.list, tab.tab.windows.size(), 4);
 }
 
@@ -255,11 +260,10 @@ inline std::int32_t OpenAChatWith(FriendScene& scene, std::int32_t x, std::int32
     const std::int32_t id = OpenAnOldWindow(scene, Ui::ChatCase, x, y, "Charla");
     Ui::OldWindow& chat = TheOldWindow(scene, id);
     Ui::AddTheChatToTheList(scene.Manager(), id);
-    EXPECT_TRUE(Ui::AddAChatMember(scene.Manager(), chat, FriendHero, 0, 0, scene.texts, FriendHero, &scene.measure)
-                    .HasValue());
+    EXPECT_TRUE(Ui::AddAChatMember(scene.Manager(), chat, FriendHero, 0, 0, FriendHero, &scene.measure).HasValue());
     for (std::size_t member = 0; member < members && member < Others.size(); ++member)
         EXPECT_TRUE(Ui::AddAChatMember(scene.Manager(), chat, Others[member], static_cast<std::uint8_t>(member + 1), 0,
-                                       scene.texts, FriendHero, &scene.measure)
+                                       FriendHero, &scene.measure)
                         .HasValue());
     for (std::size_t line = 0; line < lines; ++line)
     {
@@ -313,8 +317,9 @@ inline void SetTheMouseOver(FriendScene& scene, const Ui::OldWindowBase& base)
 
 inline void TheMessageBox(FriendScene& scene, std::int32_t kind, bool hover, bool press)
 {
-    const std::int32_t id =
-        OpenAnOldWindow(scene, kind, 120, 100, "Quieres borrar a Ñandú de tu lista de amigos y perder sus cartas?");
+    // The recordings have this literal's UTF-8 read as windows-1252, a letter for each byte.
+    const std::int32_t id = OpenAnOldWindow(
+        scene, kind, 120, 100, OfRecordedBytes("Quieres borrar a Ñandú de tu lista de amigos y perder sus cartas?"));
     Ui::OldWindow& box = TheOldWindow(scene, id);
     if (hover)
         SetTheMouseOver(scene, box.box.buttons[0].base);
@@ -390,7 +395,7 @@ inline std::int32_t TheAddBox(FriendScene& scene, std::string_view typed)
     const std::int32_t id =
         OpenAnOldWindow(scene, Ui::AddFriendCase, 200, 150, "Agregar", TheFriendsWindow(scene).tabs[0].base.id);
     Ui::OldWindow& box = TheOldWindow(scene, id);
-    box.add.edit.text.SetText(typed);
+    box.add.edit.text.SetEncoded(typed);
     scene.focus = Ui::ChatFocus::OldWindow;
     scene.Manager().focusedEdit = box.add.edit.base.id;
     return id;
@@ -502,7 +507,7 @@ inline std::int32_t TheWrittenLetter(FriendScene& scene, bool scrolled)
     const std::int32_t id = OpenAnOldWindow(scene, Ui::LetterWriteCase, 100, 80, "Escribir");
     Ui::OldWindow& write = TheOldWindow(scene, id);
     write.letter.to.text.SetText("Tordo");
-    write.letter.subject.text.SetText(Mana);
+    write.letter.subject.text.SetEncoded(Mana);
     std::string body;
     for (int row = 1; row <= 12; ++row)
         body += std::format("Fila {} del cuerpo\r\n", row);
@@ -763,13 +768,16 @@ inline std::string ControlsOfTheWindows(Ui::OldWindowManager& manager)
                            bits(item.barTop), bits(item.barBottom), bits(item.thumbY), bits(item.thumbHeight));
     };
     const auto button = [&](const Ui::OldButton& item)
-    { return std::format("{} p{} '{}'", base(item.base), item.pressed, EscapedField(item.label.value_or("-"))); };
+    {
+        return std::format("{} p{} '{}'", base(item.base), item.pressed,
+                           EscapedField(RecordedBytes(item.label.value_or("-"))));
+    };
     const auto edit = [&](const Ui::OldEdit& item)
     {
         return std::format("{} draws={} caret={:08x} line={} bar {:08x},{:08x},{:08x},{:08x} text='{}'",
                            base(item.base), item.draws, bits(item.caretHeight), item.firstLine, bits(item.barTop),
                            bits(item.barBottom), bits(item.thumbY), bits(item.thumbHeight),
-                           EscapedField(item.text.Value()));
+                           EscapedField(item.text.Encoded()));
     };
     std::string text;
     for (const std::int32_t id : manager.order)
@@ -841,7 +849,7 @@ public:
     [[nodiscard]] Render::Text::TextExtent Measure(Render::Text::FontKind /*font*/,
                                                    std::string_view text) const override
     {
-        return {static_cast<int>(text.size()) * 6, 13};
+        return {static_cast<int>(Core::LettersIn(text)) * 6, 13};
     }
 };
 
@@ -867,10 +875,13 @@ inline Ui::OldWindowGlobals GlobalsOfTheWorld(Kernel::WorldState& world)
 
 inline const Ui::OldWindowTexts& PlainTexts()
 {
-    static const Ui::OldWindowTexts texts{
-        .notice = "Aviso", .question = "Pregunta", .yes = "Si", .no = "No", .lookup = [](std::size_t index) {
-            return "t" + std::to_string(index);
-        }};
+    static const auto numbered = [](std::size_t index) { return "t" + std::to_string(index); };
+    static const Ui::OldWindowTexts texts{.notice = "Aviso",
+                                          .question = "Pregunta",
+                                          .yes = "Si",
+                                          .no = "No",
+                                          .lookup = numbered,
+                                          .recordLookup = numbered};
     return texts;
 }
 
@@ -922,11 +933,10 @@ inline std::int32_t OpenAChatIn(Kernel::WorldState& world, std::int32_t x, std::
     const std::int32_t id = OpenAnOldWindowIn(world, Ui::ChatCase, x, y, "Charla");
     Ui::OldWindow& chat = manager.windows.at(id);
     Ui::AddTheChatToTheList(manager, id);
-    EXPECT_TRUE(Ui::AddAChatMember(manager, chat, FriendHero, 0, 0, PlainTexts(), FriendHero, &PlainWindowMeasure())
-                    .HasValue());
+    EXPECT_TRUE(Ui::AddAChatMember(manager, chat, FriendHero, 0, 0, FriendHero, &PlainWindowMeasure()).HasValue());
     for (std::size_t member = 0; member < members && member < Others.size(); ++member)
         EXPECT_TRUE(Ui::AddAChatMember(manager, chat, Others[member], static_cast<std::uint8_t>(member + 1), 0,
-                                       PlainTexts(), FriendHero, &PlainWindowMeasure())
+                                       FriendHero, &PlainWindowMeasure())
                         .HasValue());
     for (std::size_t line = 0; line < lines; ++line)
         EXPECT_TRUE(Ui::AddAChatLine(manager, chat, static_cast<std::uint8_t>(line % 2), std::format("hola {}", line),

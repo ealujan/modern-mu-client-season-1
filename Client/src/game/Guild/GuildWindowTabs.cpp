@@ -1,8 +1,8 @@
 #include "Guild/GuildWindowTabs.h"
 
-#include "Core/Windows1252.h"
 #include "Guild/GuildView.h"
 #include "Guild/GuildViewFill.h"
+#include "Kernel/ShownName.h"
 
 #include "Core/Expected.h"
 #include "Math/X87.h"
@@ -120,21 +120,10 @@ Core::Expected<std::string_view, std::string> TextOf(const Ui::GameHudContext& c
     return Ui::TextOrError(context.texts, index, where);
 }
 
-// The first time, the text of 0x45b170 (MuRet copies it on the first draw, like window 2).
-Core::Expected<void, std::string> LabelTheButton(Ui::GameHudContext& context, Ui::OldButton& button, std::size_t text)
-{
-    if (button.label)
-        return {};
-    auto label = TextOf(context, text, "0x64f3e0");
-    if (!label.HasValue())
-        return Core::Unexpected(std::move(label).Error());
-    button.label = std::string(label.Value());
-    return {};
-}
-
-// The button's vtable + 0x30: the new text.
-Core::Expected<void, std::string> RelabelTheButton(Ui::GameHudContext& context, Ui::OldButton& button, std::size_t text,
-                                                   std::string_view where)
+// The button's text, on each draw: the language may have changed since the last one. The original copies it when it is
+// built (0x45b170) and changes it with the button's vtable + 0x30.
+Core::Expected<void, std::string> LabelTheButton(Ui::GameHudContext& context, Ui::OldButton& button, std::size_t text,
+                                                 std::string_view where)
 {
     auto label = TextOf(context, text, where);
     if (!label.HasValue())
@@ -158,7 +147,7 @@ Core::Expected<void, std::string> FillTheListHead(Ui::GameHudContext& context, U
         auto text = TextOf(context, headers[header], "0x46cb20");
         if (!text.HasValue())
             return Core::Unexpected(std::move(text).Error());
-        view.headers.push_back(GuildListHeader{.text = Core::DecodeWindows1252(text.Value()),
+        view.headers.push_back(GuildListHeader{.text = std::string(text.Value()),
                                                .left = base.x + lefts[header],
                                                .top = base.y - base.height - HeaderAbove});
     }
@@ -183,7 +172,7 @@ GuildNoticeRowView FillTheNoticeRow(Ui::GameHudContext& context, const GuildWind
     GuildNoticeRowView shown;
     shown.top = Ui::ListRowY(list, window.notice.size(), row);
     shown.kind = FillTheRowBand(context, list, row);
-    shown.text = Core::DecodeWindows1252(window.notice[at].text);
+    shown.text = window.notice[at].text;
     return shown;
 }
 
@@ -206,7 +195,7 @@ FillTheMemberRow(Ui::GameHudContext& context, const GuildWindowState& window, st
                      : look->status == AssistantStatus ? "asistente"
                                                        : "maestro-de-batalla";
     shown.kind = FillTheRowBand(context, list, row);
-    shown.name = Core::DecodeWindows1252(Kernel::GuildTextOf(member.name));
+    shown.name = Kernel::ShownName(member.name, context.world.Encodings().server);
     if (look)
     {
         // 0x46d300: 0x465950(x, y, text, 0x46, 0, 2, 0, 0x280), centered in a 0x46 box without scaling.
@@ -253,7 +242,7 @@ Core::Expected<GuildUnionRowView, std::string> FillTheUnionRow(Ui::GameHudContex
         return Core::Unexpected(std::format("0x46e101: el gremio {} del héroe cae fuera de la tabla", index));
     else
         creating = guild.table[static_cast<std::size_t>(index)].mark;
-    shown.name = Core::DecodeWindows1252(Kernel::GuildTextOf(element.name));
+    shown.name = Kernel::ShownName(element.name, context.world.Encodings().server);
     // 0x46e1bd: 0x465950 in mode 4 (0x467146): x = _ftol(x − cx / rx), and the text from there.
     const std::string number = Crt::Sprintf("%d", static_cast<std::int32_t>(element.byte0));
     const auto measured = static_cast<double>(context.measure.Measure(context.hud.dcFont, number).width);
@@ -311,13 +300,15 @@ Core::Expected<std::string, std::string> MembersLineOf(Ui::GameHudContext& conte
     return Crt::Sprintf(format.Value(), guild.memberCount);
 }
 
-Core::Expected<std::string_view, std::string> NoticeWriterOf(Ui::GameHudContext& context,
-                                                             const GuildWindowState& window)
+Core::Expected<std::string, std::string> NoticeWriterOf(Ui::GameHudContext& context, const GuildWindowState& window)
 {
     const std::string_view writer = Kernel::GuildTextOf(window.name88);
     if (!writer.empty())
-        return writer;
-    return TextOf(context, NoNoticeNameText, "0x65021c");
+        return Kernel::ShownName(writer, context.world.Encodings().server);
+    auto none = TextOf(context, NoNoticeNameText, "0x65021c");
+    if (!none.HasValue())
+        return Core::Unexpected(std::move(none).Error());
+    return std::string(none.Value());
 }
 
 // 0x650298..0x6502c2: the size (the vtable + 8), the place (0x45a9d0) and the draw of the notice list.
@@ -372,7 +363,8 @@ Core::Expected<void, std::string> FillTheNoticeTab(Ui::GameHudContext& context, 
     auto writer = NoticeWriterOf(context, window);
     if (!writer.HasValue())
         return Core::Unexpected(std::move(writer).Error());
-    view.info[3] = ColumnRun(context, Crt::Sprintf("%s : %s", noticeName.Value(), writer.Value()), box);
+    view.info[3] =
+        ColumnRun(context, Crt::Sprintf("%s : %s", noticeName.Value(), std::string_view(writer.Value())), box);
     auto title = TextOf(context, NoticeTitleText, "0x650277");
     if (!title.HasValue())
         return Core::Unexpected(std::move(title).Error());
@@ -380,8 +372,8 @@ Core::Expected<void, std::string> FillTheNoticeTab(Ui::GameHudContext& context, 
     if (auto drawn = FillTheNoticeList(context, window, x, y, view); !drawn.HasValue())
         return drawn;
     Ui::OldButton& leave = window.tabButtons[GuildLeaveButton];
-    if (auto labeled = RelabelTheButton(context, leave, hero.guildStatus == MasterStatus ? MasterLeaveText : LeaveText,
-                                        "0x6502f8");
+    if (auto labeled =
+            LabelTheButton(context, leave, hero.guildStatus == MasterStatus ? MasterLeaveText : LeaveText, "0x6502f8");
         !labeled.HasValue())
         return labeled;
     view.leave = ViewOfTheGuildButton(context, leave);
@@ -414,7 +406,7 @@ Core::Expected<void, std::string> FillTheMembersTab(Ui::GameHudContext& context,
     view.masterButtonsShown = true;
     for (std::size_t button = 0; button < window.memberButtons.size(); ++button)
     {
-        if (auto labeled = LabelTheButton(context, window.memberButtons[button], MemberButtonTexts[button]);
+        if (auto labeled = LabelTheButton(context, window.memberButtons[button], MemberButtonTexts[button], "0x64f3e0");
             !labeled.HasValue())
             return labeled;
         view.masterButtons[button] = ViewOfTheGuildButton(context, window.memberButtons[button]);
@@ -436,8 +428,8 @@ Core::Expected<void, std::string> FillTheNoUnion(Ui::GameHudContext& context, Gu
         if (!text.HasValue())
             return Core::Unexpected(std::move(text).Error());
         Ui::WindowDrawing::KeepTheMeasure(context, text.Value(), 0);
-        view.noUnionLines[line] = GuildNoUnionLine{.text = Core::DecodeWindows1252(text.Value()),
-                                                   .kind = line >= FirstColoredText ? "resaltada" : ""};
+        view.noUnionLines[line] =
+            GuildNoUnionLine{.text = std::string(text.Value()), .kind = line >= FirstColoredText ? "resaltada" : ""};
     }
     // 0x651540: the text in white again (the background stays at 0xff0000cc).
     context.hud.textColors.text = NoUnionColor;
@@ -452,17 +444,17 @@ Core::Expected<void, std::string> FillTheUnionButtons(Ui::GameHudContext& contex
     view.unionButtonsShown = true;
     if (unionMaster)
     {
-        if (auto labeled = RelabelTheButton(context, leave, UnionMasterButtonText, "0x6515ed"); !labeled.HasValue())
+        if (auto labeled = LabelTheButton(context, leave, UnionMasterButtonText, "0x6515ed"); !labeled.HasValue())
             return labeled;
         kick.base.state = Ui::ShownWindow;
-        if (auto labeled = LabelTheButton(context, kick, UnionKickButtonText); !labeled.HasValue())
+        if (auto labeled = LabelTheButton(context, kick, UnionKickButtonText, "0x64f3e0"); !labeled.HasValue())
             return labeled;
         view.unionKickShown = true;
         view.unionKick = ViewOfTheGuildButton(context, kick);
         view.unionLeave = ViewOfTheGuildButton(context, leave);
         return {};
     }
-    if (auto labeled = RelabelTheButton(context, leave, UnionButtonText, "0x651621"); !labeled.HasValue())
+    if (auto labeled = LabelTheButton(context, leave, UnionButtonText, "0x651621"); !labeled.HasValue())
         return labeled;
     kick.base.state = Ui::DisabledWindow;
     view.unionLeave = ViewOfTheGuildButton(context, leave);

@@ -297,7 +297,7 @@ void AddTheButton(std::vector<PieceState>& states)
     Add(states, "caos-boton-apretado", PointingAtTheButton(pressed));
     Add(states, "caos-apretado-fuera-del-boton", pressed, "caos-mas-10");
     Add(states, "caos-titulo-acentuado",
-        Then(upgrade, [](ShopScene& scene) { scene.ownTexts = TextsWith(scene.data, {{735, "Caja del c\xE1os"}}); }));
+        Then(upgrade, [](ShopScene& scene) { scene.ownTexts = TextsWith(scene.data, {{735, "Caja del cáos"}}); }));
 }
 } // namespace
 

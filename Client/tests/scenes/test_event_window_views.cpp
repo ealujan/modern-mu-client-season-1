@@ -7,7 +7,6 @@
 #include "Ui/GameText.h"
 
 #include "Chat/GameChat.h"
-#include "Core/Windows1252BestFit.h"
 #include "Events/EventChipWindow.h"
 #include "Crt/CrtRandom.h"
 #include "Events/EventNpcWindows.h"
@@ -33,6 +32,7 @@
 #include "support/FakeTextureStore.h"
 #include "support/GameHudContexts.h"
 #include "support/InventoryScenes.h"
+#include "support/RecordedBytes.h"
 #include "support/RecordingSink.h"
 #include "support/SceneDataFiles.h"
 #include "Audio/SoundId.h"
@@ -108,7 +108,7 @@ struct FillFrame
 std::string HexOf(const std::string& utf8)
 {
     std::string hex;
-    for (const char letter : Client::Core::EncodeWindows1252Xp(utf8).value_or(std::string("?")))
+    for (const char letter : Client::Tests::RecordedBytes(utf8))
         hex += std::format("{:02x}", static_cast<std::uint8_t>(letter));
     return hex;
 }
@@ -455,11 +455,11 @@ TEST_F(EventWindowViewTest, TheFieldIsSetUpEveryFrame)
 
 TEST_F(EventWindowViewTest, TextsComeInUtf8)
 {
-    std::map<std::size_t, std::string> bytes;
+    std::map<std::size_t, std::string> texts;
     for (std::size_t index = 0; index < 1100; ++index)
-        bytes[index] = "\xf1";
-    bytes[645] = "\xf1 %d %d %d";
-    const Client::Tables::TextTable table = Client::Tests::MakeTextTable(bytes);
+        texts[index] = "ñ";
+    texts[645] = "ñ %d %d %d";
+    const Client::Tables::TextTable table = Client::Tests::MakeTextTable(texts);
     Clear();
     TheHero(DarkKnight, 100);
     Packet(Packets::NpcTalk(TalkDevilSquare));

@@ -30,15 +30,14 @@ inline constexpr std::string_view KeepScreenModelName = "keepScreen";
 // How long it waits for an answer, in the game's time.
 inline constexpr Core::Duration KeepScreenWait = std::chrono::seconds{15};
 
-// A display mode as the options panel shows it; a mode out of range is the nearest one.
-[[nodiscard]] GAME_API std::string_view DisplayModeName(int mode);
-
-// The model's fields, bound by these names in this order (contracts.md). keepBefore names the screen it goes back to:
-// its size as the panel's resolutions name theirs ("1920 x 1080"), or its display mode as the panel shows it when only
-// the mode changed. keepSecondsLeft is the whole seconds left, rounded up: 15 when it opens, 14 once a second passed.
+// The model's fields, bound by these names in this order (contracts.md). keepBefore is the size it goes back to, as the
+// panel's resolutions name theirs ("1920 x 1080"). keepBeforeMode is the display mode it goes back to when only the
+// mode changed, in the panel's order, and -1 when the size did: the document says the one that changed. keepSecondsLeft
+// is the whole seconds left, rounded up: 15 when it opens, 14 once a second passed.
 struct KeepScreenView
 {
     std::string keepBefore;
+    int keepBeforeMode = -1;
     int keepSecondsLeft = 0;
 };
 

@@ -1,5 +1,6 @@
 #include "Tooltips/TooltipWriter.h"
 
+#include "I18n/Catalog.h"
 #include "Tables/TextTable.h"
 #include "Tooltips/TooltipLines.h"
 #include "Ui/GameText.h"
@@ -60,6 +61,11 @@ std::string_view TooltipWriter::Text(std::size_t index)
         return {};
     }
     return *text;
+}
+
+bool TooltipWriter::TakesArguments(std::size_t index) const
+{
+    return m_texts != nullptr && I18n::TakesArguments(Tables::RecordOr(*m_texts, index));
 }
 
 bool TooltipWriter::Inside()

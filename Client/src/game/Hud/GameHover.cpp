@@ -3,7 +3,6 @@
 #include "Core/PixelSize.h"
 #include "Render/ScreenLayout.h"
 #include "Core/Expected.h"
-#include "Core/Windows1252.h"
 #include "Hud/WorldLabelsView.h"
 #include "Maps/MapId.h"
 #include "Render/CanvasTransform.h"
@@ -77,10 +76,11 @@ Core::Expected<void, std::string> CharacterName(HoverFill& fill, std::int32_t in
     // Centered on the world, on the screen's top edge: the Hud's top variant (ADR 0031 decision 10), whose size the
     // measures take.
     const Core::PixelSize top = Render::ScreenLayout::For(context.canvas.screen).Transform(Render::Canvas::HudTop).area;
-    const std::string name = Actors::ChatNameOf(actor);
+    // Read before it is measured: some of the binary's Korean names have two bytes that are also a letter of UTF-8.
+    const std::string name = Actors::ShownNameOf(actor, context.world.Encodings().server);
     Ui::NoteHudLine(context.measure, top, context.hud, name);
     fill.view.monster = {.shown = true,
-                         .text = Core::DecodeWindows1252(name),
+                         .text = name,
                          .center = worldWidth / 2,
                          .bold = context.hud.dcFont == Render::Text::FontKind::Bold};
     return {};

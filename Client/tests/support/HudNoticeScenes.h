@@ -62,12 +62,10 @@
 //   duel[...] for stages 6 to 13 and banner[...] for stage 15.
 namespace Client::Tests
 {
-// Windows-1252 bytes of the accented names and texts, as the packets bring them.
+// The state's: the names in the server's bytes (windows-1252), the text in UTF-8.
 inline constexpr std::string_view HudNandu = "\xD1"
                                              "and\xFA";
-inline constexpr std::string_view HudQuestion = "\xBF"
-                                                "Vamos a Devias ma\xF1"
-                                                "ana?";
+inline constexpr std::string_view HudQuestion = "¿Vamos a Devias mañana?";
 
 inline constexpr std::array<Core::PixelSize, 2> HudScreens{{{1024, 768}, {1920, 1080}}};
 

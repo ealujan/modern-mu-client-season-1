@@ -1,3 +1,4 @@
+#include "Core/TextCodec.h"
 #include "Core/PixelSize.h"
 #include "Guild/GuildState.h"
 #include "Guild/GuildView.h"
@@ -222,6 +223,19 @@ TEST_F(GuildViewTest, TextsComeComposedInUtf8)
     for (const Client::Guild::GuildMemberRowView& row : members.window->members)
         found = found || row.name == "\xC3\x91"
                                      "and\xC3\xBA";
+    EXPECT_TRUE(found);
+}
+
+TEST_F(GuildViewTest, TheMembersNamesAreReadInTheServersEncoding)
+{
+    GuildScene scene(m_data);
+    scene.world.Encodings().server = Client::Core::TextEncoding::Windows1251;
+    const Seen members = Shown(scene, StateNamed("members"), Client::Tests::GuildScreens[0]);
+    ASSERT_TRUE(members.window.has_value());
+    bool found = false;
+    for (const Client::Guild::GuildMemberRowView& row : members.window->members)
+        found = found || row.name == "\xD0\xA1"
+                                     "and\xD1\x8A";
     EXPECT_TRUE(found);
 }
 

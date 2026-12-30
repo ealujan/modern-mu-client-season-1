@@ -146,6 +146,7 @@ p { display: block; word-break: break-word; }
 #lista-sincronia { top: 149dp; height: 32dp; }
 #lista-fps { top: 67dp; height: 88dp; }
 #lista-dragones { top: 125dp; height: 46dp; }
+#lista-idioma { top: 149dp; }
 .eleccion { left: 1.5dp; width: 121.5dp; height: 14dp; padding-left: 5dp; box-sizing: border-box; line-height: 13.5dp; white-space: nowrap; color: #cfc8b6; }
 .eleccion:hover { background-color: #d9b0621c; color: #fffaf0; }
 .eleccion.elegida { background-color: #d9b06240; color: #f0d38a; font-weight: bold; }

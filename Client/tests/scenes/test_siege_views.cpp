@@ -1,3 +1,5 @@
+#include "CastleSiege/CastleBattleState.h"
+#include "Core/TextCodec.h"
 #include "support/SiegeScenes.h"
 
 #include "Audio/SoundId.h"
@@ -170,6 +172,19 @@ TEST_F(SiegeViewsTest, TheHoldersNameShowsOnlyToItsSide)
     ASSERT_TRUE(holders.has_value());
     EXPECT_EQ(holders->lines[0].text, "1 / Teros / Ceibo");
     EXPECT_EQ(holders->lines[1].text, "2 / Talas");
+}
+
+TEST_F(SiegeViewsTest, TheHoldersAreReadInTheServersEncoding)
+{
+    Open("interruptores-del-bando-con-nombre");
+    MutableWorld().Encodings().server = Client::Core::TextEncoding::Windows1251;
+    ASSERT_TRUE(Castle().castleSiegeInfo.has_value());
+    (*Castle().castleSiegeInfo)[Client::CastleSiege::HolderGuildAt] = 0xc6;
+    (*Castle().castleSiegeInfo)[Client::CastleSiege::HolderNameAt] = 0xc6;
+    static_cast<void>(Draw(SiegePiece::Holders));
+
+    ASSERT_TRUE(holders.has_value());
+    EXPECT_EQ(holders->lines[0].text, "1 / Жeros / Жeibo");
 }
 
 TEST_F(SiegeViewsTest, TheClockBlinksOncePerSecondOfTheWorldsClock)

@@ -96,8 +96,8 @@ OldEdit FieldOf(std::string_view bytes, bool masked = false)
     edit.base.height = FieldHeight;
     edit.textColor = TextColor;
     edit.backgroundColor = BackgroundColor;
-    edit.text = TextField(60, masked, TextField::Charset::Windows1252Xp);
-    edit.text.SetText(bytes);
+    edit.text = TextField(60, masked, TextField::Charset::Server);
+    edit.text.SetEncoded(bytes);
     return edit;
 }
 
@@ -106,7 +106,7 @@ OldEdit RowsOf(std::string_view bytes, Core::PixelSize screen)
 {
     OldEdit edit = FieldOf("");
     edit.text = TextField(1000, false, TextField::Charset::Latin1);
-    edit.text.SetText(bytes);
+    edit.text.SetEncoded(bytes);
     const Tests::CodedLetters letters;
     Ui::MakeTheEditMultiline(edit, letters, FontKind::Normal, screen);
     edit.followCaret = true;
@@ -183,6 +183,38 @@ std::vector<FieldCase> Fields()
     // The bytes Windows-1252 leaves undefined (0x81, 0x8d, 0x8f, 0x90, 0x9d) go through the document and back.
     fields.push_back({"UndefinedBytes",
                       [](Core::PixelSize screen) { return RowsOf("a\x81\r\n\x8d\x8f\x90\x9d", screen); }, true, true});
+    // The document counts characters and its text is UTF-8: "ñ" is one byte in the ported field and two in the element.
+    fields.push_back({"CaretPastAnEnye", [](Core::PixelSize)
+                      {
+                          OldEdit edit = FieldOf("Ca\xf1"
+                                                 "ada");
+                          edit.text.SetCursor(4);
+                          return edit;
+                      }});
+    fields.push_back({"SelectionBetweenAccents", [](Core::PixelSize)
+                      {
+                          OldEdit edit = FieldOf("\xc1ngel guardi\xe1n");
+                          edit.text.Select(3, 12);
+                          return edit;
+                      }});
+    fields.push_back({"ScrolledPastAccents", [](Core::PixelSize)
+                      {
+                          OldEdit edit = FieldOf(std::string(40, '\xf1') + "b");
+                          edit.text.ShowFrom(25);
+                          edit.text.SetCursor(30);
+                          return edit;
+                      }});
+    fields.push_back({"ASelectionAcrossAccentedRows",
+                      [](Core::PixelSize screen)
+                      {
+                          OldEdit edit = RowsOf("ma\xf1"
+                                                "ana\r\nma\xf1"
+                                                "ana\r\ntres",
+                                                screen);
+                          edit.text.Select(3, 12);
+                          return edit;
+                      },
+                      true, true});
     return fields;
 }
 

@@ -39,6 +39,11 @@ constexpr Network::PacketLayout ManaRefillLayout{
 return Network::ReadPacket(packet, ManaRefillLayout, [](Network::LayoutReader& reader) { ... });
 ```
 
+A text of the server's (a chat message, a title, a letter) is a `Network::WireText` (`Network/WireText.h`): the packet's
+bytes, in the server's encoding. A handler takes `text.Bytes()` for what the original does with them (compare, keep a
+name, send back) and `text.Shown(world.Encodings().server)` for what the player reads. What the player wrote goes out
+through `Network::ToWire(utf8, encoding, maxBytes)` ([ADR 0040](../../../docs/adr/0040-utf8-inside.md)).
+
 ## 2. The handler
 
 The handler goes in `<Module>/In/`, one file per packet, in its folder's namespace (`Client/src/game/Actors/In/` and
@@ -151,4 +156,5 @@ suite and `ServerSessionTest`. Every address the change cites comes from the res
 | the handler's address in the row | `dispatcher_cases.py check` does not find the case |
 | a second `…Opcode` constant outside `game/Protocol` | `check_named_values.py` reports it: the opcode's name lives in `Opcodes.h` |
 | the session as a handler's parameter to send or log | use a part (`GamePacketSender`, `Core::Log&`) or a new one |
+| a packet's text shown with `Bytes()`, or a name kept with `Shown()` | with another server page the letters are wrong, or the name finds nobody |
 | a short packet that the original still applies, handled in the reader | the reader stays exact; the fallback is an `Unread` policy |

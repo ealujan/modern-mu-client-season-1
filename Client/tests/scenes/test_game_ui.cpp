@@ -267,7 +267,7 @@ TEST(GameUiTest, OnAWideScreenTheMoveWindowTakesTheMouseAtTheLeftEdge)
     SteppingUi tested;
     tested.Panels().overlayMode = Client::Ui::MoveOverlayMode;
     tested.world.States().tables.moves = {Client::Tables::MoveRequirement{
-        .index = 1, .name = "Campo", .searchName = {}, .level = 10, .zen = 100, .gate = 0}};
+        .index = 1, .name = "Campo", .nameRecord = "Campo", .searchName = {}, .level = 10, .zen = 100, .gate = 0}};
     ASSERT_TRUE(tested.StepAtPixel(100, 100).HasValue());
     EXPECT_EQ(tested.Ui().mouseOnUi, 1);
     ASSERT_TRUE(tested.StepAtPixel(450, 100).HasValue());

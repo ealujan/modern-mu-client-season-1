@@ -11,6 +11,6 @@
 <mu-img id="cargando-logo" src="Data/Logo/logo.jpg" rect="0.5 0.5 255 127" mode="additive"/>
 <div id="cargando-barra"></div>
 <img id="cargando-llena" src="relleno-xp.png" data-style-width="(barWidth * 340 / 656) + 'dp'"/>
-<div id="cargando-palabra">Cargando</div>
+<div id="cargando-palabra">{{tr('Loading')}}</div>
 </body>
 </rml>

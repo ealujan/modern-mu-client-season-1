@@ -156,7 +156,7 @@ void GlFrameTarget::Discard()
 
 const Render::Text::ITextMeasure& GlFrameTarget::TextMeasure() const
 {
-    return m_text->Drawer();
+    return m_text->Measure();
 }
 
 Frame::FrameCounts GlFrameTarget::TakeCounts()

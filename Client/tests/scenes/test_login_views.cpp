@@ -535,38 +535,35 @@ TEST(LoginViewsTest, ACancelledPasswordLeavesNoLettersInTheView)
     ExpectNoViewHolds(login, "secreto");
 }
 
-// Text.bmd's texts and the table of the credits are Windows-1252: an "ñ" is 0xf1 and an "á" 0xe1.
 TEST(LoginViewsTest, TextsComeComposedInUtf8)
 {
-    const std::string account = "Cuenta \xf1\xe1";
-    const std::string password = "Contrase\xf1"
-                                 "a";
-    const std::string title = "Servidor \xe1";
+    const std::string account = "Cuenta ñá";
+    const std::string password = "Contraseña";
+    const std::string title = "Servidor á";
     const Client::Tables::TextTable texts = MakeTextTable({{450, account}, {451, password}});
     LoginWindow login = OpenLogin(&texts, title);
     Drawing drawing(Screen1024);
     const LoginView view = login.View(drawing.Context(), Screen1024);
-    EXPECT_EQ(view.accountLabel, "Cuenta \xc3\xb1\xc3\xa1");
-    EXPECT_EQ(view.passwordLabel, "Contrase\xc3\xb1"
-                                  "a");
-    EXPECT_EQ(view.title, "Servidor \xc3\xa1");
+    EXPECT_EQ(view.accountLabel, account);
+    EXPECT_EQ(view.passwordLabel, password);
+    EXPECT_EQ(view.title, title);
 
     // A group's name, in the server list.
-    const Client::Tables::TextTable listTexts = MakeTextTable({{1829, "Grupo \xe1"}, {562, "Libre"}});
+    const Client::Tables::TextTable listTexts = MakeTextTable({{1829, "Grupo á"}, {562, "Libre"}});
     ServerListWindow list(LabSizes(), &listTexts);
     list.Arm();
     list.Open(Client::FrontEnd::GroupServers(TheServers()));
-    EXPECT_EQ(list.View(Screen1024).groups[0].label, "Grupo \xc3\xa1");
+    EXPECT_EQ(list.View(Screen1024).groups[0].label, "Grupo á");
 
     // A name of the credits.
-    const std::vector<Client::Tables::CreditEntry> table{{1, "Dise\xf1o"}, {3, "Mu\xf1oz"}, {0, ""}};
+    const std::vector<Client::Tables::CreditEntry> table{{1, "Diseño"}, {3, "Muñoz"}, {0, ""}};
     CreditsWindow credits(LabSizes(), table);
     credits.Arm();
     static_cast<void>(credits.Open());
     const Client::FrontEnd::CreditsView creditsView = credits.View(Screen1024);
-    EXPECT_EQ(creditsView.title, "Dise\xc3\xb1o");
+    EXPECT_EQ(creditsView.title, "Diseño");
     ASSERT_EQ(creditsView.names.size(), 1U);
-    EXPECT_EQ(creditsView.names[0].text, "Mu\xc3\xb1oz");
+    EXPECT_EQ(creditsView.names[0].text, "Muñoz");
 }
 
 // Group 20's three texts take the colour of the last label drawn (Q-C83): the last server button's, whatever state it

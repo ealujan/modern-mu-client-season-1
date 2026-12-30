@@ -3,6 +3,7 @@
 #include "Kernel/WindowLayouts.h"
 #include "Core/Expected.h"
 #include "Core/PixelSize.h"
+#include "Core/TextCodec.h"
 #include "GameApi.h"
 #include "Render/Text/FontSet.h"
 #include "Render/Text/IGlyphRasterizer.h"
@@ -96,7 +97,7 @@ struct OldFrame
     std::int32_t minHeight = 100;
     std::int32_t maxWidth = 0;
     std::int32_t maxHeight = 0;
-    // +0x98 (strdup of 0x4920e0).
+    // +0x98 (strdup of 0x4920e0). A chat's is OldChatPart::title.
     std::optional<std::string> title;
     // +0x9c: 1 in the ones with their own EDIT (the add-a-friend box, 0x4a3700; the friend chat, milestone 10); 0 in
     // the rest.
@@ -164,12 +165,25 @@ struct OldWindowListPart
     std::deque<std::string> pending;
 };
 
-// A row of the windows tab's list (0x49e6e0, 0x4c bytes): chosen, the id and the title (strncpy of 0x40).
+// A chat window's title (0x461600 and 0x495630), which the original keeps in the frame's +0x98 with the texts 994 and
+// 995 in it. MuRet composes it when it is shown (Ui::TitleOfTheChat): the language of the texts may have changed.
+struct ChatTitle
+{
+    // The members who are not the hero, back to front and separated with ", ", in the server's bytes.
+    std::string names;
+    bool closed = false;
+
+    friend bool operator==(const ChatTitle&, const ChatTitle&) = default;
+};
+
+// A row of the windows tab's list (0x49e6e0, 0x4c bytes): chosen, the id and the title (strncpy of 0x40), which a
+// chat's row has in `chat`.
 struct WindowRow
 {
     std::int32_t selected = 0;
     std::int32_t id = 0;
     std::string title;
+    std::optional<ChatTitle> chat{};
     std::int32_t aux = 0;
     friend bool operator==(const WindowRow&, const WindowRow&) = default;
 };
@@ -204,6 +218,8 @@ struct ChatLine
 // friends: the name at +4, the member number at +0xf and the state at +0x10.
 struct OldChatPart
 {
+    // The frame's +0x98.
+    ChatTitle title;
     // +0xb0: 1 without the invite list; 2 with it (0x4944c0 with message 10 and 1).
     std::int32_t mode = 1;
     // +0xb4: the last text sent (0x100 bytes).
@@ -451,6 +467,8 @@ struct GAME_API OldWindowManager
     // that still gets input, not the original's leaked HWND.
     bool focusedEditIsOrphan = false;
     std::optional<OldEdit> orphanedEdit;
+    // MuRet: the server's encoding, which the EDITs of the windows built from now on write in.
+    Core::TextEncoding fieldEncoding = Core::TextEncoding::Windows1252;
     // 0x5762ebc: the modal box. With one, the factory builds no other.
     std::int32_t modal = 0;
     // 0x5762eb0: the last id 0x459ef0 gave.
@@ -612,8 +630,11 @@ struct OldWindowTexts
     std::string no;
     // The other Text.bmd texts the friends windows use, by index. Without it, empty.
     std::function<std::string(std::size_t)> lookup{};
+    // The same by the file's bytes: the texts that go into a field or a packet (570, 1016).
+    std::function<std::string(std::size_t)> recordLookup{};
 
     [[nodiscard]] std::string At(std::size_t index) const;
+    [[nodiscard]] std::string Record(std::size_t index) const;
 };
 
 // What 0x459c70 measures when cutting a box's text: GetTextExtentPointA on the DC with its font.

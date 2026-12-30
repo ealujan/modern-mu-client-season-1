@@ -96,6 +96,9 @@ public:
     // and +0x410 at 0). Closed.
     void Arm(Ui::NewUiMode mode);
 
+    // The buttons' labels read again from the table.
+    void TextsChanged();
+
     // 0x647cd0 with 1. The countdown does not start over.
     void Open();
     void Close() override;
@@ -119,6 +122,7 @@ public:
 
 private:
     [[nodiscard]] std::optional<EscapeWindowEvent> StepTheCountdown(double elapsedMs);
+    void LabelTheButtons();
     void Place(Core::PixelSize screen);
 
     Ui::TextureSizes m_sizes;

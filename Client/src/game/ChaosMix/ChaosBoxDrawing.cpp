@@ -2,10 +2,11 @@
 
 #include "ChaosMix/ChaosBoxView.h"
 #include "Kernel/WindowLayouts.h"
-#include "Core/Windows1252.h"
 #include "Ui/GridCells.h"
 #include "Ui/ItemMarks.h"
 #include "Core/Expected.h"
+#include "Core/Letters.h"
+#include "I18n/Catalog.h"
 #include "Render/Text/TextStyle.h"
 #include "ChaosMix/ChaosMix.h"
 #include "Ui/GameHudContext.h"
@@ -19,6 +20,7 @@
 #include "Crt/SprintfFormat.h"
 #include "Ui/GameUiState.h"
 #include "Tables/TextIndex.h"
+#include "Tables/TextTable.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -77,26 +79,27 @@ Core::Expected<std::string_view, std::string> TextOf(const Ui::GameHudContext& c
 }
 
 // What sprintf leaves in [EBP − 0xac], if it fits in `room` bytes with its zero.
-Core::Expected<std::string, std::string> Fits(std::string text, std::size_t room, std::string_view where)
+Core::Expected<std::string, std::string> Fits(const Tables::TextTable* texts, std::string text, std::size_t room,
+                                              std::string_view where)
 {
-    if (text.size() >= room)
+    if (Ui::PassesTheBuffer(texts, Core::LettersIn(text), room))
         return Core::Unexpected(std::format("{}: el sprintf escribe {} bytes en [EBP − 0xac] y pisa la pila ({} de "
                                             "lugar)",
-                                            where, text.size() + 1, room));
+                                            where, Core::LettersIn(text) + 1, room));
     return text;
 }
 
 // Where the window keeps each text: in UTF-8 in the view, and its measure in the globals, as drawing it did.
-void Keep(Ui::GameHudContext& context, std::string_view bytes, std::string& into)
+void Keep(Ui::GameHudContext& context, std::string_view text, std::string& into)
 {
-    into = Core::DecodeWindows1252(bytes);
-    KeepTheMeasure(context, bytes, 0);
+    into = text;
+    KeepTheMeasure(context, text, 0);
 }
 
-void KeepATitle(Ui::GameHudContext& context, std::string_view bytes, std::string& into)
+void KeepATitle(Ui::GameHudContext& context, std::string_view text, std::string& into)
 {
-    into = Core::DecodeWindows1252(bytes);
-    KeepTheTitleMeasure(context, bytes);
+    into = text;
+    KeepTheTitleMeasure(context, text);
 }
 
 // 0x5fec8d..0x5fed95: the mode's title (0x7d3a114) in the box of 120 · W / 640; modes 0 and 1 with the tax below
@@ -122,7 +125,7 @@ Core::Expected<void, std::string> FillTheTitle(Ui::GameHudContext& context, cons
     auto format = TextOf(context, TaxText, "0x5fed54");
     if (!format.HasValue())
         return Core::Unexpected(format.Error());
-    auto tax = Fits(Crt::Sprintf(format.Value(), taxes.chaosBox), RoomOfTheFrame, "0x5fed54");
+    auto tax = Fits(context.texts, Crt::Sprintf(format.Value(), taxes.chaosBox), RoomOfTheFrame, "0x5fed54");
     if (!tax.HasValue())
         return Core::Unexpected(tax.Error());
     KeepATitle(context, tax.Value(), view.tax);
@@ -223,14 +226,14 @@ Core::Expected<void, std::string> FillTheRate(Ui::GameHudContext& context, const
         return Core::Unexpected(mixing.Error());
     view.rateBonus = mix.field7d2dc9d > 0 && (shown == 2 || shown == 8);
     context.hud.textColors = view.rateBonus ? ChaosMixNameColors : ChaosLineColors;
-    auto line = Fits(Crt::Sprintf(format.Value(), mixing.Value(), rate), RoomBeforeThePrice, "0x5ff336");
+    auto line = Fits(context.texts, Crt::Sprintf(format.Value(), mixing.Value(), rate), RoomBeforeThePrice, "0x5ff336");
     if (!line.HasValue())
         return Core::Unexpected(line.Error());
     if (view.rateBonus)
     {
         // 0x5ff35a: sprintf(buffer, "%s + %d%%", buffer, n), which copies the buffer over itself.
-        line = Fits(Crt::Sprintf("%s + %d%%", line.Value(), std::int32_t{mix.field7d2dc9d}), RoomBeforeThePrice,
-                    "0x5ff35a");
+        line = Fits(context.texts, Crt::Sprintf("%s + %d%%", line.Value(), std::int32_t{mix.field7d2dc9d}),
+                    RoomBeforeThePrice, "0x5ff35a");
         if (!line.HasValue())
             return Core::Unexpected(line.Error());
     }
@@ -247,10 +250,15 @@ Core::Expected<void, std::string> FillThePrice(Ui::GameHudContext& context, cons
 {
     const std::string taxed = TaxedPriceText(mix.mixPrice, taxes.chaosBox);
     const bool potion = mix.mixKind == 0xf || mix.mixKind == 0x10;
-    auto format = TextOf(context, potion ? PotionPriceText : PriceText, potion ? "0x5ff444" : "0x5ff423");
+    const std::size_t text = potion ? PotionPriceText : PriceText;
+    auto format = TextOf(context, text, potion ? "0x5ff444" : "0x5ff423");
     if (!format.HasValue())
         return Core::Unexpected(format.Error());
-    auto line = Fits(Crt::Sprintf(format.Value(), std::string_view(taxed), priceText), RoomBeforeThePrice, "0x5ff423");
+    // The real file's two have no conversion, and in a translation "50% de" would take the price.
+    std::string written = I18n::TakesArguments(Tables::RecordOr(*context.texts, text))
+                              ? Crt::Sprintf(format.Value(), std::string_view(taxed), priceText)
+                              : Crt::Sprintf(format.Value());
+    auto line = Fits(context.texts, std::move(written), RoomBeforeThePrice, "0x5ff423");
     if (!line.HasValue())
         return Core::Unexpected(line.Error());
     if (potion)
@@ -287,7 +295,7 @@ Core::Expected<void, std::string> FillTheWeaponWarnings(Ui::GameHudContext& cont
     auto warning = TextOf(context, WarningText, "0x5ff674");
     if (!warning.HasValue())
         return Core::Unexpected(warning.Error());
-    auto first = Fits(Crt::Sprintf(warning.Value(), mixing), RoomOfTheFrame, "0x5ff674");
+    auto first = Fits(context.texts, Crt::Sprintf(warning.Value(), mixing), RoomOfTheFrame, "0x5ff674");
     if (!first.HasValue())
         return Core::Unexpected(first.Error());
     ChaosWarning& shown = view.warnings.emplace_back();
@@ -309,7 +317,7 @@ Core::Expected<void, std::string> FillTheWarnings(Ui::GameHudContext& context, c
         return Core::Unexpected(mixing.Error());
     if (!second.HasValue())
         return Core::Unexpected(second.Error());
-    auto line = Fits(Crt::Sprintf(jewel.Value(), mixing.Value()), RoomOfTheFrame, "0x5ff4bf");
+    auto line = Fits(context.texts, Crt::Sprintf(jewel.Value(), mixing.Value()), RoomOfTheFrame, "0x5ff4bf");
     if (!line.HasValue())
         return Core::Unexpected(line.Error());
     Keep(context, line.Value(), view.jewel);
@@ -346,7 +354,7 @@ Core::Expected<void, std::string> FillTheMixButton(Ui::GameHudContext& context, 
     auto help = TextOf(context, MixingText, "0x5ff811");
     if (!help.HasValue())
         return Core::Unexpected(help.Error());
-    view.mixHelp = Ui::HelpView{.shown = true, .text = Core::DecodeWindows1252(help.Value())};
+    view.mixHelp = Ui::HelpView{.shown = true, .text = std::string(help.Value())};
     // 0x554340 selects the normal font, which stays in the DC, and leaves the text white on a transparent background.
     SelectFont(context, ChaosHelpFont);
     context.hud.textColors = AfterTheChaosHelpColors;
@@ -375,7 +383,7 @@ Core::Expected<void, std::string> FillTheMix(Ui::GameHudContext& context, ChaosM
     auto name = TheMixName(context, mix, shown);
     if (!name.HasValue())
         return Core::Unexpected(std::move(name).Error());
-    auto fitted = Fits(std::move(name).Value(), RoomBeforeThePrice, "0x5ff2ab");
+    auto fitted = Fits(context.texts, std::move(name).Value(), RoomBeforeThePrice, "0x5ff2ab");
     if (!fitted.HasValue())
         return Core::Unexpected(std::move(fitted).Error());
     Keep(context, fitted.Value(), view.name);

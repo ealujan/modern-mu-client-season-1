@@ -31,6 +31,7 @@
 #include "Kernel/LoopTiming.h"
 #include "Kernel/SceneId.h"
 #include "Kernel/StepTime.h"
+#include "Kernel/TextEncodings.h"
 #include "Scenes/SceneManager.h"
 #include "Scenes/Screenshots.h"
 #include "FrontEnd/SelectionState.h"
@@ -145,6 +146,8 @@ struct GameClientOptions
     int volume = Ui::GameUiState{}.volume;
     std::uint8_t itemGlow = Ui::GameUiState{}.glowDetail;
     bool music = true;
+    // [Server] TextEncoding and [Data] TextEncoding.
+    Kernel::TextEncodings encodings{};
     // 0x4bad9a: srand(time(NULL)).
     std::uint32_t crtSeed = 0;
     // Called once per login scene.
@@ -191,6 +194,8 @@ public:
     [[nodiscard]] Scenes::ILoopClient& Loop();
     [[nodiscard]] std::optional<Kernel::SceneId> CurrentScene() const;
     [[nodiscard]] bool WantsTextInput() const;
+    // After a change of language (LanguageChange::Apply), between two frames.
+    void TextsChanged();
     [[nodiscard]] std::optional<GameExit> Exit() const;
 
     [[nodiscard]] Kernel::WorldState& World();

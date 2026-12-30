@@ -20,6 +20,7 @@
 #include "Gui/GuiHost.h"
 #include "Gui/KeepScreen.h"
 #include "Gui/OptionsPanel.h"
+#include "I18n/Catalog.h"
 #include "Input/InputEvent.h"
 #include "Input/InputState.h"
 #include "Input/Key.h"
@@ -33,9 +34,11 @@
 #include "Render/TextureSlot.h"
 #include "Scenes/LoginScene.h"
 #include "Scenes/SceneContext.h"
+#include "Session/RuntimeStates.h"
 #include "Session/ServerSession.h"
 #include "Tables/GameData.h"
 #include "Tables/TextTable.h"
+#include "Ui/ChatLog.h"
 #include "Ui/Dialogs.h"
 #include "Ui/GameUiState.h"
 #include "Ui/MenuBar.h"
@@ -53,6 +56,7 @@
 #include "support/LetterMeasure.h"
 #include "support/FakeScreen.h"
 #include "support/LiveScreenSettings.h"
+#include "support/LongTexts.h"
 #include "support/OptionsPanelHost.h"
 #include "support/RecordingSink.h"
 #include "support/SceneDataFiles.h"
@@ -108,6 +112,9 @@ constexpr Point AceptarButton{275.8f, 281.1f};
 constexpr Point ResolutionField{393.3f, 153.2f};
 // The second row of the resolution list, which opens under its field.
 constexpr Point SecondResolution{393.3f, 183.6f};
+// The language on Juego, and the second row of its list.
+constexpr Point LanguageField{393.3f, 220.7f};
+constexpr Point SpanishChoice{393.3f, 251.1f};
 // Inside the panel, on its stone.
 constexpr Point OnThePanel{320.0f, 260.0f};
 // Left of the panel, over the world.
@@ -307,6 +314,81 @@ protected:
     std::size_t sentBefore = 0;
 };
 
+std::vector<std::vector<Client::GameGui::SettingChange>> SpanishSaved()
+{
+    return {{{"Interface", "Language", "es"}}};
+}
+
+TEST_F(GameWithThePanel, AnAcceptedLanguageIsAppliedAndSaved)
+{
+    ASSERT_NO_FATAL_FAILURE(Enter(&live));
+    OpenThePanel();
+    Click(JuegoTab);
+    Click(LanguageField);
+    Click(SpanishChoice);
+    ASSERT_TRUE(live.languages.empty());
+
+    Click(AceptarButton);
+
+    EXPECT_EQ(live.languages, std::vector{1});
+    EXPECT_EQ(live.saves, SpanishSaved());
+}
+
+TEST_F(GameWithThePanel, EscDropsALanguage)
+{
+    ASSERT_NO_FATAL_FAILURE(Enter(&live));
+    OpenThePanel();
+    Click(JuegoTab);
+    Click(LanguageField);
+    Click(SpanishChoice);
+
+    Tap(Key::Escape);
+
+    ASSERT_FALSE(gui.PanelOpen());
+    EXPECT_TRUE(live.languages.empty());
+    EXPECT_TRUE(live.saves.empty());
+}
+
+// What was said stays as it was said; what is said after the change is in the new language, and the server hears
+// nothing of it.
+TEST_F(GameWithThePanel, TheChatKeepsItsLinesAndTheNextNoticeIsInTheNewLanguage)
+{
+    ASSERT_NO_FATAL_FAILURE(Enter());
+    const auto say = [this](std::string_view command)
+    {
+        Tap(Key::Enter);
+        InputEvent typed{.kind = InputEvent::Kind::Text};
+        typed.text = command;
+        Send(*gui.host, input, typed);
+        Step();
+        Tap(Key::Enter);
+    };
+    say("/callar");
+    const auto lines = [this]
+    {
+        std::vector<std::string> said;
+        for (const Client::Ui::ChatEntry& entry : World().States().chat.log.entries)
+            said.push_back(entry.text);
+        return said;
+    };
+    ASSERT_EQ(lines(), std::vector<std::string>{"aviso callar"});
+    const std::size_t packets = Sent().size();
+
+    const Client::I18n::Catalog catalog = Client::Tests::CatalogOf(
+        Client::Tests::PoEntry(Client::Tests::ChatWhisperOffNoticeText, "aviso callar", "whispers off") +
+        Client::Tests::PoEntry(Client::Tests::ChatWhisperOnNoticeText, "aviso escuchar", "whispers on"));
+    texts.Translate(&catalog);
+    scene->TextsChanged();
+    Step();
+    EXPECT_EQ(lines(), std::vector<std::string>{"aviso callar"});
+    EXPECT_EQ(Sent().size(), packets);
+    // Else the line waits the steps that keep a player from flooding the chat.
+    World().ChatInput().brake = 0;
+    say("/escuchar");
+
+    EXPECT_EQ(lines(), (std::vector<std::string>{"whispers on", "aviso callar"}));
+}
+
 // The Esc menu's Opciones (0x625538) opens the panel where dialog 0x93 was, and the menu closes.
 TEST_F(GameWithThePanel, TheEscMenuOptionsButtonOpensThePanel)
 {
@@ -328,6 +410,9 @@ TEST_F(GameWithThePanel, TheOptionPacketGoesWhenTheOldDialogSentIt)
 
     Click(JuegoTab);
     Click(AutoAttackCheck);
+    // The language is the client's: no packet has it.
+    Click(LanguageField);
+    Click(SpanishChoice);
     Click(AceptarButton);
     ASSERT_FALSE(World().GameUi().autoAttack);
     ASSERT_FALSE(gui.PanelOpen());
@@ -854,6 +939,20 @@ protected:
     std::optional<Client::Scenes::LoginScene> scene;
     Client::Input::InputState input;
 };
+
+TEST_F(LoginWithThePanel, AnAcceptedLanguageIsAppliedAndSaved)
+{
+    ASSERT_NO_FATAL_FAILURE(OpenThePanel());
+    ClickOnThePanel(JuegoTab);
+    ClickOnThePanel(LanguageField);
+    ClickOnThePanel(SpanishChoice);
+    ASSERT_TRUE(live.languages.empty());
+
+    ClickOnThePanel(AceptarButton);
+
+    EXPECT_EQ(live.languages, std::vector{1});
+    EXPECT_EQ(live.saves, SpanishSaved());
+}
 
 TEST_F(LoginWithThePanel, TheLoginOptionsButtonOpensThePanel)
 {

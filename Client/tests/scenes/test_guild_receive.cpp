@@ -35,6 +35,7 @@
 #include "Core/ILogSink.h"
 #include "support/CastleStates.h"
 #include "support/LetterMeasure.h"
+#include "support/LongTexts.h"
 #include "support/RecordingSink.h"
 #include "Ui/MessageArea.h"
 #include "Ui/PanelDialog.h"
@@ -188,7 +189,7 @@ protected:
 
     static Client::Tables::TextTable LoadTexts()
     {
-        auto table = Client::Tables::LoadTextTable(Client::Tests::TextTableBytes(GuildTexts()));
+        auto table = Client::Tests::LoadProbedTextTable(Client::Tests::TextTableBytes(GuildTexts()));
         EXPECT_TRUE(table.HasValue());
         return std::move(table).Value();
     }
@@ -803,6 +804,26 @@ TEST_F(GuildReceiveTest, TheViewportUnionNamesTheAllianceAndTheRelation)
     ASSERT_TRUE(applied.HasValue()) << applied.Error();
     EXPECT_EQ(TextOf(GuildOf().table[1].unionName), "Ceibos");
     EXPECT_EQ(other.byte370, 3);
+}
+
+// Text.bmd's 1281 has a %s that the original gives nothing (Q-C1368): with a language it gets the asker's name.
+TEST_F(GuildReceiveTest, ATranslatedAllianceRequestNamesWhoAsks)
+{
+    std::map<std::size_t, std::string> table = GuildTexts();
+    table[1281] = "pedido de %s.";
+    m_texts = Client::Tests::MakeTextTable(table);
+    Actor(5, "Benteveo", 0x0123);
+    const Guild::RelationshipRequest request{.relation = 1, .request = 1, .keyHigh = 0x01, .keyLow = 0x23};
+    ASSERT_TRUE(Apply(request).HasValue());
+    EXPECT_EQ(Dialog().lines[1], "pedido de %s.");
+
+    const auto english = Client::Tests::CatalogOf(Client::Tests::PoEntry(1281, "pedido de %s.", "request from %s."));
+    m_texts.Translate(&english);
+    Reset(0);
+    Actor(5, "Benteveo", 0x0123);
+    ASSERT_TRUE(Apply(request).HasValue());
+
+    EXPECT_EQ(Dialog().lines[1], "request from Benteveo.");
 }
 
 // 0x6565e0: the union asks with the name of whoever proposes it; Confirm (0x653c00 with 8) sends C1 08 E6 with 1. With

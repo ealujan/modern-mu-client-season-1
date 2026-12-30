@@ -185,6 +185,10 @@ public:
     {
         calls.push_back(std::format("SetInterfaceSize({})", percent));
     }
+    void SetLanguage(int language) override
+    {
+        calls.push_back(std::format("SetLanguage({})", language));
+    }
 
     OptionsSettings settings;
     std::vector<std::string> calls;
@@ -251,6 +255,7 @@ TEST_F(OptionsPanelTest, TheViewStartsFromTheCurrentSettings)
     start.volume = 3;
     start.helpBar = false;
     start.barDragons = 1;
+    start.language = 1;
     const OptionsPanel panel{model, start, start, Sizes, FullHdScreen, m_target, m_log};
 
     EXPECT_EQ(FieldOf<int>(model, "resolution"), 1);
@@ -260,6 +265,36 @@ TEST_F(OptionsPanelTest, TheViewStartsFromTheCurrentSettings)
     EXPECT_EQ(FieldOf<int>(model, "volume"), 3);
     EXPECT_FALSE(FieldOf<bool>(model, "helpBar"));
     EXPECT_EQ(FieldOf<int>(model, "barDragons"), 1);
+    EXPECT_EQ(FieldOf<int>(model, "language"), 1);
+}
+
+TEST_F(OptionsPanelTest, TheLanguagesAreWrittenInThemselves)
+{
+    EXPECT_EQ(FieldOf<std::vector<std::string>>(m_model, "languages"),
+              (std::vector<std::string>{"English", "Español"}));
+}
+
+TEST_F(OptionsPanelTest, ALanguageTheClientDoesNotHaveIsRefused)
+{
+    (void)Set("language", 1);
+    ASSERT_EQ(FieldOf<int>(m_model, "language"), 1);
+
+    (void)Set("language", 2);
+
+    EXPECT_EQ(FieldOf<int>(m_model, "language"), 1);
+    EXPECT_FALSE(m_sink.lines.empty());
+}
+
+TEST_F(OptionsPanelTest, CancelLeavesTheLanguageAsItWas)
+{
+    (void)Set("language", 1);
+    ASSERT_EQ(FieldOf<int>(m_model, "language"), 1);
+
+    const OptionsOutcome outcome = Cancel();
+
+    EXPECT_TRUE(outcome.saved.empty());
+    EXPECT_TRUE(m_target.calls.empty());
+    EXPECT_EQ(FieldOf<int>(m_model, "language"), 0);
 }
 
 TEST_F(OptionsPanelTest, TheResolutionsAreTheSizesAsWidthByHeight)
@@ -1495,6 +1530,7 @@ std::vector<SettingRow> SettingRows()
         {"autoAttack", false, {}, {"ApplyOption(AutoAttack, 0)"}},
         {"helpBar", false, {}, {"ApplyOption(SlidesOn, 0)"}},
         {"barDragons", 2, {{"Video", "BarDragons", "hidden"}}, {"SetBarDragons(Hidden)"}},
+        {"language", 1, {{"Interface", "Language", "es"}}, {"SetLanguage(1)"}},
     };
 }
 

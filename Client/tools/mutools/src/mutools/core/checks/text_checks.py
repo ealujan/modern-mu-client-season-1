@@ -3,13 +3,39 @@ import re
 from mutools.core.documents.text_table import TEXT_RECORD_SIZE, TextTable, decode_text, has_tail, text_pointer
 from mutools.core.findings import Finding, Severity
 
+# The client's I18n::Catalog compares by the same rule. Many texts of Text.bmd say "% d" or "% s" for "%d" or "%s";
+# before any other letter "% " is a loose percent ("150% attack").
 PRINTF_PATTERN = re.compile(
-    r"%[-+ #0]*(?:\*|\d+)?(?:\.(?:\*|\d+))?(?:hh|h|ll|l|L|j|z|t|I64|I32|I)?[diouxXeEfFgGaAcspn%]"
+    r"%(?:%| [ds]|[-+#0']*(\*|\d+)?(?:\.(\*|\d+)?)?((?:hh|h|ll|l|L|j|z|t|I64|I32|I)?[diouxXeEfFgGaAcspn]))"
 )
+_PERCENT = re.compile(rf"{PRINTF_PATTERN.pattern}|%")
+LOOSE_PERCENT = "%?"
+
+
+def _mark(match: re.Match[str], spaced: bool) -> str:
+    if match[0] == "%" or (not spaced and match[0] in ("% d", "% s")):
+        return LOOSE_PERCENT
+    if match[3] is None:
+        return match[0].replace(" ", "")
+    return "%" + "*" * [match[1], match[2]].count("*") + match[3]
+
+
+def printf_marks(text: str, spaced: bool = True) -> tuple[str, ...]:
+    """Without `spaced`, "% d" and "% s" are loose percents."""
+    return tuple(_mark(match, spaced) for match in _PERCENT.finditer(text))
+
+
+def printf_marks_match(source: str, translated: str) -> bool:
+    """The client's rule: in a text without conversions loose percents do not count, and a "%%" may stand for one."""
+    marks = printf_marks(source)
+    if printf_specifiers(source):
+        return marks == printf_marks(translated)
+    given = tuple(mark for mark in printf_marks(translated, spaced=False) if mark != LOOSE_PERCENT)
+    return set(given) <= {"%%"} and marks.count("%%") <= len(given) <= len(marks)
 
 
 def printf_specifiers(text: str) -> tuple[str, ...]:
-    return tuple(match for match in PRINTF_PATTERN.findall(text) if not match.endswith("%"))
+    return tuple(mark for mark in printf_marks(text) if mark not in ("%%", LOOSE_PERCENT))
 
 
 def check_text_record(index: int, record: bytes, before: bytes | None, encoding: str) -> tuple[Finding, ...]:

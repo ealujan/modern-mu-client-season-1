@@ -1,7 +1,8 @@
 #include "Guild/SecondGuildWindow.h"
-#include "Core/Windows1252.h"
+
 #include "Guild/GuildView.h"
 #include "Guild/GuildViewFill.h"
+#include "Kernel/ShownName.h"
 #include "Ui/EditView.h"
 
 #include "Core/Expected.h"
@@ -295,11 +296,13 @@ Core::Expected<void, std::string> StepTheQuestion(const SecondGuildStepContext& 
         const std::array<std::string, 1> lines{std::string(text.Value())};
         Chat::ChatMessages messages(context.world, context.chat, *context.measure,
                                     [screen = context.screen] { return screen; });
-        auto opened = Ui::PopUpThePanelDialog(
-            context.world.Panels().delegated.panelDialog,
-            Ui::PanelDialogRequest{
-                .lines = lines, .flags = Ui::PanelDialogOk, .owner = Ui::PanelDialogOwner::None, .placed = 0},
-            *context.measure, context.world.Hud().dcFont, messages, context.now);
+        auto opened = Ui::PopUpThePanelDialog(context.world.Panels().delegated.panelDialog,
+                                              Ui::PanelDialogRequest{.lines = lines,
+                                                                     .flags = Ui::PanelDialogOk,
+                                                                     .owner = Ui::PanelDialogOwner::None,
+                                                                     .placed = 0,
+                                                                     .texts = context.texts},
+                                              *context.measure, context.world.Hud().dcFont, messages, context.now);
         if (!opened.HasValue())
             return Core::Unexpected(std::move(opened).Error());
         window.dialog2a0 = opened.Value();
@@ -338,7 +341,7 @@ Core::Expected<void, std::string> StepTheName(const SecondGuildStepContext& cont
         // mark
         // (+0x16): the EDIT, with EM_LIMITTEXT 8, does not go past it.
         std::array<char, Kernel::GuildTableEntry{}.guildName.size()>& name = guild.table[CreatingIndex].guildName;
-        const std::string_view typed = input.dialogEdit.text.Value();
+        const std::string typed = input.dialogEdit.text.Encoded();
         if (typed.size() >= name.size())
             return Core::Unexpected(std::format("0x654fc5: GetText del nombre del gremio ({} bytes) pisaría la marca "
                                                 "nueva (0x78a5986)",
@@ -346,10 +349,10 @@ Core::Expected<void, std::string> StepTheName(const SecondGuildStepContext& cont
         std::ranges::copy(typed, name.begin());
         name[typed.size()] = '\0';
         Ui::ReadTheDialogField(input, input.messageBuffer);
-        auto operation = TextOf(context.texts, OperationText, "0x622c70");
+        auto operation = Ui::RecordOrError(context.texts, OperationText, "0x622c70");
         if (!operation.HasValue())
             return Core::Unexpected(std::move(operation).Error());
-        auto server = TextOf(context.texts, ServerText, "0x622c70");
+        auto server = Ui::RecordOrError(context.texts, ServerText, "0x622c70");
         if (!server.HasValue())
             return Core::Unexpected(std::move(server).Error());
         const Ui::NameFilters filters{.filterName = context.filterName,
@@ -472,12 +475,12 @@ Core::Expected<void, std::string> FillTheMarkEditor(Ui::GameHudContext& context,
     if (!first.HasValue())
         return Core::Unexpected(std::move(first).Error());
     Ui::WindowDrawing::KeepTheMeasure(context, first.Value(), 0);
-    view.firstRow = Core::DecodeWindows1252(first.Value());
+    view.firstRow = first.Value();
     auto second = TextOf(context.texts, SecondEditorText, "0x6538c3");
     if (!second.HasValue())
         return Core::Unexpected(std::move(second).Error());
     Ui::WindowDrawing::KeepTheMeasure(context, second.Value(), 0);
-    view.secondRow = Core::DecodeWindows1252(second.Value());
+    view.secondRow = second.Value();
     return {};
 }
 
@@ -488,7 +491,10 @@ Core::Expected<std::string, std::string> HeroGuildLine(Ui::GameHudContext& conte
     const auto index = static_cast<std::int16_t>(context.world.Hero().word1f2);
     if (index < 0 || static_cast<std::size_t>(index) >= Kernel::GuildTableSize)
         return Core::Unexpected(std::format("{}: el gremio {} del héroe cae fuera de la tabla", where, index));
-    return std::format("{} ( Score:{} )", NameOf(guild.table[static_cast<std::size_t>(index)].guildName), guild.score);
+    return std::format(
+        "{} ( Score:{} )",
+        Kernel::ShownName(guild.table[static_cast<std::size_t>(index)].guildName, context.world.Encodings().server),
+        guild.score);
 }
 
 // 0x5f16a0(1999, 1) without a quad: uploads the new mark and the editor's first square overwrites it (Q-C1290).
@@ -543,7 +549,7 @@ Core::Expected<void, std::string> FillTheQuestion(Ui::GameHudContext& context, G
         if (!question.HasValue())
             return Core::Unexpected(std::move(question).Error());
         Ui::WindowDrawing::KeepTheMeasure(context, question.Value(), 0);
-        view.question = Core::DecodeWindows1252(question.Value());
+        view.question = question.Value();
         create.base.state = Ui::ShownWindow;
         mark.base.state = Ui::DisabledWindow;
     }
@@ -567,7 +573,7 @@ Core::Expected<void, std::string> FillTheQuestion(Ui::GameHudContext& context, G
     if (!help.HasValue())
         return Core::Unexpected(std::move(help).Error());
     view.closeHelpShown = true;
-    view.closeHelp = Core::DecodeWindows1252(help.Value());
+    view.closeHelp = help.Value();
     Ui::WindowDrawing::LeaveTheCloseHelp(context);
     return {};
 }
@@ -582,7 +588,7 @@ Core::Expected<void, std::string> FillTheNameLabel(Ui::GameHudContext& context, 
     if (!name.HasValue())
         return Core::Unexpected(std::move(name).Error());
     Ui::WindowDrawing::KeepTheMeasure(context, name.Value(), 0);
-    view.nameLabel = Core::DecodeWindows1252(name.Value());
+    view.nameLabel = name.Value();
     return {};
 }
 
@@ -653,7 +659,9 @@ Core::Expected<void, std::string> FillTheConfirmation(Ui::GameHudContext& contex
     if (!name.HasValue())
         return Core::Unexpected(std::move(name).Error());
     view.name = Ui::WindowDrawing::CenteredText(
-        context, std::format("{} : {}", name.Value(), NameOf(guild.table[CreatingIndex].guildName)),
+        context,
+        std::format("{} : {}", name.Value(),
+                    Kernel::ShownName(guild.table[CreatingIndex].guildName, context.world.Encodings().server)),
         BoxOfWidth(context, TextBox));
     if (context.guildMarks == nullptr)
         return Core::Unexpected(std::string("0x655b98: la marca nueva sin la tabla de las marcas"));
@@ -728,9 +736,8 @@ Core::Expected<void, std::string> DrawTheSecondGuildWindow(Ui::GameHudContext& c
     SecondGuildWindowState& window = guild.secondWindow;
     for (std::size_t button = 0; button < window.buttons.size(); ++button)
     {
-        // 0x654900 copies them when it is built (0x45b170), after Text.bmd; MuRet, the first time it draws.
-        if (window.buttons[button].label)
-            continue;
+        // 0x654900 copies them when it is built (0x45b170), after Text.bmd; MuRet, on each draw, because the language
+        // may have changed.
         auto label = TextOf(context.texts, ButtonTexts[button], "0x6549a7");
         if (!label.HasValue())
             return Core::Unexpected(std::move(label).Error());
@@ -757,7 +764,7 @@ Core::Expected<void, std::string> DrawTheSecondGuildWindow(Ui::GameHudContext& c
     if (!text.HasValue())
         return Core::Unexpected(std::move(text).Error());
     Ui::WindowDrawing::KeepTheTitleMeasure(context, text.Value());
-    view.title = Core::DecodeWindows1252(text.Value());
+    view.title = text.Value();
     if (auto page = FillThePage(context, guild, view); !page.HasValue())
         return page;
     const GuildViews views{.create = &view};

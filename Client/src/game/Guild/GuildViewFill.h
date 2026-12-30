@@ -9,9 +9,8 @@
 #include <cstdint>
 #include <string_view>
 
-// What the guild's fills share (interface step 6, social Task 5): the game's Windows-1252 bytes as the views' UTF-8,
-// the texts the game draws in a box (measured, as 0x5542f0 does, without 0x554180's measure) and the old controls'
-// views at the draw's mouse.
+// What the guild's fills share (interface step 6, social Task 5): the texts the game draws in a box (measured, as
+// 0x5542f0 does, without 0x554180's measure) and the old controls' views at the draw's mouse.
 namespace Client::Guild
 {
 [[nodiscard]] Ui::OldWindowDrawContext OldContextOf(Ui::GameHudContext& context);
@@ -19,7 +18,7 @@ namespace Client::Guild
 
 // 0x5542f0(x, y, text, box, 1, 0) (0x467102..0x467119): the box from x; a text that is wider shows from column
 // cx - box. Without a box, the text as it is.
-[[nodiscard]] GuildText ColumnRun(Ui::GameHudContext& context, std::string_view bytes, std::int32_t box);
+[[nodiscard]] GuildText ColumnRun(Ui::GameHudContext& context, std::string_view text, std::int32_t box);
 
 // _ftol(rx * design): the pixel width of a box of `design` reference units.
 [[nodiscard]] std::int32_t BoxOfWidth(const Ui::GameHudContext& context, double design);

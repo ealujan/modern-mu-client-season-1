@@ -683,8 +683,8 @@ TEST(NpcTalkTest, AnElfAtACrywolfAltarSeesItsStateInsteadOfTalking)
             ASSERT_TRUE(arrived.HasValue()) << arrived.Error();
             EXPECT_TRUE(hero->events.empty());
             const auto& ui = hero->world.Crywolf().ui;
-            EXPECT_EQ(std::string_view(ui.contractLines[0].data()), tested.first);
-            EXPECT_EQ(std::string_view(ui.contractLines[1].data()), tested.second);
+            EXPECT_EQ(ui.contractLines[0], tested.first);
+            EXPECT_EQ(ui.contractLines[1], tested.second);
             EXPECT_EQ(ui.byte723a44, tested.window);
             EXPECT_EQ(ui.dwords723bdc[1], tested.value);
             EXPECT_EQ(hero->world.ChosenNpc().index, -1);
@@ -775,8 +775,8 @@ TEST_F(NpcTalkDataTest, OnlyInCrywolfTheWalkReachesTheAltarCell)
         if (probe.map == CrywolfMap)
         {
             EXPECT_EQ(tested->events, (std::vector<std::string>{walk}));
-            EXPECT_EQ(std::string_view(ui.contractLines[0].data()), "quedan 2");
-            EXPECT_EQ(std::string_view(ui.contractLines[1].data()), "contratar?");
+            EXPECT_EQ(ui.contractLines[0], "quedan 2");
+            EXPECT_EQ(ui.contractLines[1], "contratar?");
             EXPECT_EQ(ui.byte723a44, 1);
             EXPECT_EQ(ui.dwords723bdc[1], 0x013e);
         }

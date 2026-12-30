@@ -1,7 +1,9 @@
+#include "Ui/GameText.h"
 #include "Tooltips/GameHelps.h"
 
 #include "Tables/ItemCode.h"
 #include "Core/Expected.h"
+#include "Core/Letters.h"
 #include "Core/PixelSize.h"
 #include "Tables/ItemSetTables.h"
 #include "Tables/ItemRecord.h"
@@ -530,10 +532,10 @@ Core::Expected<void, std::string> DrawTheItemHelp(Ui::GameHudContext& context)
         context.texts == nullptr ? std::nullopt : context.texts->Text(TitleText);
     if (!title)
         return Core::Unexpected(std::format("0x5b09f0: la ayuda del ítem sin el texto {} de Text.bmd", TitleText));
-    if (title->size() >= TooltipLineBytes)
+    if (Ui::PassesTheBuffer(context.texts, Core::LettersIn(*title), TooltipLineBytes))
         return Core::Unexpected(
             std::format("0x5b0a03: el texto {} ({} bytes) no entra en un renglón de la ayuda del ítem (Q-C613)",
-                        TitleText, title->size()));
+                        TitleText, Core::LettersIn(*title)));
     // 0x5b09a8: the per-level table, which only refills with another item.
     FillTheItemHelpLevels(context, item, *record);
     const std::int32_t width = HelpWidth(context.hud.itemHelp.rows[0], item, layout.divisor);

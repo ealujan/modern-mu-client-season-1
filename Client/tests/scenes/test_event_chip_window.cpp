@@ -1,3 +1,4 @@
+#include "Core/TextCodec.h"
 #include "Network/Xor32Packet.h"
 #include "Events/EventChipWindow.h"
 #include "Events/EventWindowFill.h"
@@ -377,7 +378,7 @@ TEST_F(EventChipWindowTest, TheSerialButtonWarnsWithAFullInventory)
     ASSERT_TRUE(Step(500, 300).HasValue());
     EXPECT_TRUE(sent.empty());
     EXPECT_EQ(world->Dialogs().current, Client::Ui::MessageBoxDialog);
-    EXPECT_EQ(std::string_view(world->DialogBox().rows.data()), "sin lugar");
+    EXPECT_EQ(Client::Ui::DialogRow(world->DialogBox(), 0), "sin lugar");
     EXPECT_FALSE(world->Mouse().leftHeld);
 
     Reset(0);
@@ -644,6 +645,14 @@ TEST_F(EventChipWindowTest, TheSerialWindowShowsTheEntry)
     EXPECT_EQ(view.texts, (std::vector<std::string>{"historia 0", "historia 1", "historia 2", "historia 3"}));
     EXPECT_EQ(view.result, "R3SULT0");
     EXPECT_EQ(view.counts, (std::array<std::string, 2>{}));
+}
+
+TEST_F(EventChipWindowTest, TheSerialsResultIsReadInTheServersEncoding)
+{
+    world->Panels().field78abb00 = Client::Events::SerialNumberWindow;
+    world->Encodings().server = Client::Core::TextEncoding::Windows1251;
+    States().events.serial[0] = std::byte{0xc6};
+    EXPECT_EQ(Fill({0, 0}).result, "Ж");
 }
 
 // With 4: button 903, texts 900, 706, 901 and 902 and the two counts without labels.

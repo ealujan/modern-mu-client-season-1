@@ -45,7 +45,7 @@ inline constexpr int DescriptionWidth = 512;
 // button k is slot 4 + k; in MuRet, which shows every slot (Q-C62), it is that of the group's slot: 1717 + slot − 4.
 inline constexpr std::size_t FirstDescriptionText = 1717;
 inline constexpr std::size_t DescriptionLines = 2;
-inline constexpr std::size_t DescriptionLineBytes = 83;
+inline constexpr std::size_t DescriptionLineLetters = 83;
 // With group 20 chosen, texts 565, 566 and 567 (0x6463b0).
 inline constexpr std::size_t FirstGroupTwentyText = 565;
 inline constexpr std::size_t GroupTwentyTextCount = 3;
@@ -143,6 +143,8 @@ public:
     void Open(ServerGroups groups);
     // 0x6451d0, the build on entering the login (0x65f3e4): closed, with no group chosen (0x6454a3).
     void Arm();
+    // The buttons' labels and the description read again from the table; what is chosen or pressed stays.
+    void TextsChanged();
     void Close() override;
     [[nodiscard]] bool IsOpen() const override;
     // `window` from LayoutServerList.
@@ -167,12 +169,15 @@ public:
 
 private:
     void Select(std::size_t group);
+    void LabelTheGroups();
+    // The chosen group's description and its servers' labels.
+    void ReadTheChosenGroup();
     void Place(Core::PixelSize screen);
     [[nodiscard]] std::size_t ShownServers() const;
     [[nodiscard]] const ServerGroup* SelectedGroup() const;
     // Whether the chosen group's name is group 20's text (0x6463b0's strcmp).
     [[nodiscard]] bool ShowsGroupTwentyTexts() const;
-    // The chosen group's Windows-1252 text of group 20, or none: the three texts, the empty ones kept.
+    // The chosen group's texts of group 20, or none: the three texts, the empty ones kept.
     [[nodiscard]] std::vector<std::string> GroupTwentyTexts() const;
     // The color the last label drawn left as the text color (Q-C83), or `textColor` with none.
     [[nodiscard]] Render::PackedColor LastLabelColor(Core::PixelSize screen, Render::PackedColor textColor) const;

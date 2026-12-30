@@ -2,6 +2,7 @@
 
 #include "Core/Expected.h"
 #include "Crypto/Xor3.h"
+#include "Network/WireText.h"
 #include "Network/Field.h"
 #include "Network/LayoutReader.h"
 #include "Network/Packet.h"
@@ -15,6 +16,7 @@
 #include <optional>
 #include <span>
 #include <string>
+#include <utility>
 #include <vector>
 
 namespace Client::Protocol::Session
@@ -83,7 +85,7 @@ std::optional<std::uint8_t> StateFromTheTable(std::uint8_t result, std::uint8_t 
     }
 }
 
-std::string DecodedText(Network::LayoutReader& reader, std::size_t encoded)
+Network::WireText DecodedText(Network::LayoutReader& reader, std::size_t encoded)
 {
     const std::span<const std::byte> coded = reader.Bytes(TextOffset, encoded);
     std::vector<std::byte> bytes(coded.begin(), coded.end());
@@ -99,7 +101,7 @@ std::string DecodedText(Network::LayoutReader& reader, std::size_t encoded)
     {
         text.push_back(static_cast<char>(byte));
     }
-    return text;
+    return Network::WireText(std::move(text));
 }
 
 AccountReply WithItsText(Network::LayoutReader& reader, std::optional<std::uint8_t> state, std::size_t encoded)
