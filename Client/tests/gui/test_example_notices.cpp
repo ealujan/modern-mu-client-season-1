@@ -299,6 +299,24 @@ TEST_F(ExampleNoticesTest, TheRowsShareTheirEdgeWithTheTradeOpenAndInAParty)
     }
 }
 
+// The installation's Text.bmd has no name for the Fenrir (text 1916 is empty), so the skin says it.
+TEST_F(ExampleNoticesTest, AHelperWithoutANameIsTheFenrir)
+{
+    Tests::HudNoticeDocuments notices(FullHdScreen, nullptr, std::string(Example));
+    ASSERT_TRUE(notices.Opened());
+    Hud::HeroNoticesView view = EveryWarning();
+    view.helper.text = "Fenrir";
+    const DrawnWindow named = Draw(notices, HeroNoticeLayer::Warnings, view);
+    view.helper.text.clear();
+    const DrawnWindow nameless = Draw(notices, HeroNoticeLayer::Warnings, view);
+    const DrawnPiece* expected = TextOfTheRowAt(named, view.helper.top);
+    const DrawnPiece* text = TextOfTheRowAt(nameless, view.helper.top);
+    ASSERT_NE(expected, nullptr);
+    ASSERT_NE(text, nullptr);
+    EXPECT_NEAR(text->box.left, expected->box.left, HalfAPixel);
+    EXPECT_NEAR(text->box.right, expected->box.right, HalfAPixel);
+}
+
 // The summon's is farther in: the game gives it a place of its own.
 TEST_F(ExampleNoticesTest, TheSummonsRowIsWhereTheGamePutsIt)
 {
