@@ -90,8 +90,8 @@ the end the script prints how to run `main.exe` with the repo's `Data`, through 
 Without a Windows toolchain, Actions > Windows build > Run workflow
 ([`windows-build.yml`](.github/workflows/windows-build.yml)) builds the chosen branch, `main` by default, and leaves the
 zip without `Data` as the run's artifact, with the graphics tests' zip beside it. Its "Without the packet obfuscation
-layer" box builds only the client, with `-NoObfuscation`. Re-running an old run builds that run's commit again, not
-`main`.
+layer" box builds only the client, with `-NoObfuscation`, and its skin list picks the interface the client opens with
+(`MU_SKIN`, season1 by default). Re-running an old run builds that run's commit again, not `main`.
 
 ## Documentación
 
