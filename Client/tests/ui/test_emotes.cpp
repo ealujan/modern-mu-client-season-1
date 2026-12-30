@@ -105,6 +105,14 @@ TEST_P(EveryTrigger, FindsItsCase)
 INSTANTIATE_TEST_SUITE_P(OriginalOrder, EveryTrigger, ::testing::ValuesIn(OriginalOrder()),
                          [](const ::testing::TestParamInfo<Trigger>& row) { return row.param.name; });
 
+// The trigger is compared with what is typed, so it is the record's windows-1252 bytes, not the text's UTF-8.
+TEST(EmotesTest, ATriggerWithAnAccentMatchesTheTypedBytes)
+{
+    const auto texts = Client::Tests::MakeTextTable({{270, "¡Hola "}});
+
+    EXPECT_TRUE(FindTheEmote(texts, "\xa1Hola ").has_value());
+}
+
 TEST(EmotesTest, TheTableHasTheNinetyFiveTriggers)
 {
     EXPECT_EQ(OriginalOrder().size(), Client::Chat::EmoteTriggerCount);

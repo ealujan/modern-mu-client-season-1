@@ -419,7 +419,7 @@ struct Harness
                                                       {1714, "borrado"},
                                                       {390, "corto"},
                                                       {391, "simbolos"},
-                                                      {457, "Synthetic Op"},
+                                                      {457, "Operación "},
                                                       {458, "Synthetic Srv"},
                                                       {396, "limite"},
                                                       {1715, "filtrado"},
@@ -2636,6 +2636,19 @@ TEST(CharacterSelectSceneTest, ARefusedNameKeepsTheWindow)
 
     EXPECT_TRUE(tested.CharacterPacketsSent(0x01).empty());
     EXPECT_EQ(tested.online.session.State(), SessionState::ChoosingCharacter);
+}
+
+// 457 forbids its record's bytes, which the typed name has, not the text's UTF-8.
+TEST(CharacterSelectSceneTest, ANameWithText457IsRefused)
+{
+    Harness tested;
+    ASSERT_NO_FATAL_FAILURE(tested.ReachTheChoice());
+    tested.ClickAt(CreateButton);
+    tested.Type("Operación ");
+    tested.Tap(Key::Enter);
+
+    EXPECT_TRUE(Draws(tested.Frame(), "filtrado"));
+    EXPECT_TRUE(tested.CharacterPacketsSent(0x01).empty());
 }
 
 // With 0 or 2, the window opens again, empty, with the 0x36 or the 0x37 on top (0x4c2290).

@@ -331,7 +331,7 @@ Core::Expected<void, std::string> FillTheDialogNames(Turn& turn)
     const auto current = RecordOf(quest, quest.current, "0x41bf04");
     if (!current.HasValue())
         return Core::Unexpected(current.Error());
-    const std::string_view name = Tables::NameOf(*current.Value());
+    const std::string name = Tables::NameOf(*current.Value(), context.world.DialogBox().dataEncoding);
     KeepBoxed(context, name, QuestNameBox);
     turn.view.questName = Core::ReadMixed(name);
     return {};
@@ -428,7 +428,7 @@ Core::Expected<void, std::string> FillTheFirstTab(Turn& turn)
     const auto reached = RecordOf(quest, quest.reached, "0x41c349");
     if (!reached.HasValue())
         return Core::Unexpected(reached.Error());
-    const std::string_view name = Tables::NameOf(*reached.Value());
+    const std::string name = Tables::NameOf(*reached.Value(), context.world.DialogBox().dataEncoding);
     KeepBoxed(context, name, QuestNameBox);
     turn.view.questNameShown = true;
     turn.view.questName = Core::ReadMixed(name);

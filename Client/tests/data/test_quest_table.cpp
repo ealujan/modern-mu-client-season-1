@@ -1,3 +1,4 @@
+#include "Core/TextCodec.h"
 #include "Tables/QuestTable.h"
 
 #include "Crypto/Xor3.h"
@@ -74,6 +75,7 @@ TEST(QuestTable, ReadsEachFieldOfARecordAtItsOffset)
     EXPECT_EQ(quest.conditionCount, -1);
     EXPECT_EQ(quest.npcType, 0xe1);
     EXPECT_EQ(NameOf(quest), "Una prueba");
+    EXPECT_EQ(NameOf(quest, Client::Core::TextEncoding::Windows1251), "Una prueba");
     const auto& second = quest.entries[1];
     EXPECT_EQ(second.kind, 1);
     EXPECT_EQ(second.itemGroup, 3);

@@ -447,7 +447,9 @@ Core::Expected<void, std::string> DrawTheSetLabel(Ui::GameHudContext& context)
         return Core::Unexpected(tail.Error());
     // 0x40ed06..0x40ed64: it does not write the bold of these four (the previous ones' stays).
     lines.text[0] = "\n";
-    lines.text[1] = Crt::Sprintf("%s %s %s", std::string_view(Tables::RecordName(set)), title.Value(), tail.Value());
+    lines.text[1] =
+        Crt::Sprintf("%s %s %s", std::string_view(Tables::RecordName(set, context.setOptions->NameEncoding())),
+                     title.Value(), tail.Value());
     lines.colors[1] = TooltipGold;
     lines.text[2] = "\n";
     lines.text[3] = "\n";

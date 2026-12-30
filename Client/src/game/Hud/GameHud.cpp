@@ -342,7 +342,7 @@ Core::Expected<std::int32_t, std::string> WriteTheStatusHelp(Frame& frame, std::
         std::string name;
         {
             const auto entry = SkillAccess(frame, skill);
-            name = Tables::RecordName(record.Value()); // 0x551e0c
+            name = Tables::RecordName(record.Value(), frame.context.skills->NameEncoding()); // 0x551e0c
         }
         lines.text[0] = "\n";
         lines.text[1] = Crt::Sprintf("%s", std::string_view(name));

@@ -492,6 +492,19 @@ Core::Expected<void, std::string> LoadTheOtherTables(const std::filesystem::path
 }
 } // namespace
 
+namespace
+{
+void TellTheNamesEncoding(GameData& data, Core::TextEncoding encoding)
+{
+    if (data.items)
+        data.items->table.SetNameEncoding(encoding);
+    if (data.skills)
+        data.skills->SetNameEncoding(encoding);
+    if (data.itemSets)
+        data.itemSets->options.SetNameEncoding(encoding);
+}
+} // namespace
+
 Core::Expected<GameData, std::string> LoadGameData(const std::filesystem::path& dataRoot, Core::TextEncoding text)
 {
     GameData data;
@@ -501,6 +514,7 @@ Core::Expected<GameData, std::string> LoadGameData(const std::filesystem::path& 
         return Core::Unexpected(std::move(world).Error());
     if (auto others = LoadTheOtherTables(dataRoot, data, text); !others.HasValue())
         return Core::Unexpected(std::move(others).Error());
+    TellTheNamesEncoding(data, text);
     return data;
 }
 Core::Expected<void, std::string> WriteMacroFile(const std::filesystem::path& dataRoot, std::string_view content)

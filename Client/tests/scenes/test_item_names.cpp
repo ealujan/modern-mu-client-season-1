@@ -1,6 +1,8 @@
 #include "Items/ItemNames.h"
 
 #include "Core/Expected.h"
+#include "Core/TextCodec.h"
+#include "Tables/ItemRecord.h"
 #include "Core/Windows1252.h"
 #include "Tables/ItemCode.h"
 #include "Tables/ItemTable.h"
@@ -92,6 +94,20 @@ TEST_F(ItemNamesTest, TheTransformationRingPastTheSixRingsHasNoName)
         EXPECT_EQ(name.Value(), "");
         EXPECT_FALSE(Client::Items::ItemNameIsWritten(TransformationRing, level, &table));
     }
+}
+
+// The record's name is in the data's code page: it is read as UTF-8, with the table's encoding.
+TEST(ItemNamesRecordTest, TheNameIsReadInTheTablesEncoding)
+{
+    std::array<std::byte, Client::Tables::ItemRecordSize> record{};
+    record[0] = std::byte{0xe9};
+    Client::Tables::ItemTable items = Client::Tests::ItemTableWithRecord(1, record);
+    items.SetNameEncoding(Client::Core::TextEncoding::Windows1251);
+
+    const auto name = Client::Items::ItemNameOf(&items, nullptr, nullptr, Client::Tables::ItemCode{1}, 0);
+
+    ASSERT_TRUE(name.HasValue()) << name.Error();
+    EXPECT_EQ(name.Value(), "й");
 }
 
 // 0x5b1d52..0x5b1d6e: the level 2 0x1c0c (the ticket), sprintf(buffer, "%s" (0x6c98f0), 0x6c9350 + Item.bmd+0x2d ·

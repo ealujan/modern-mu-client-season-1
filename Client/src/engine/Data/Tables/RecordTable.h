@@ -1,5 +1,6 @@
 #pragma once
 
+#include "Core/TextCodec.h"
 #include "Crypto/Xor3.h"
 
 #include <cstddef>
@@ -32,6 +33,16 @@ public:
         return m_records.size() / RecordSize;
     }
 
+    // The code page of the names in the records, to show them; the records stay as the file has them.
+    [[nodiscard]] Core::TextEncoding NameEncoding() const
+    {
+        return m_nameEncoding;
+    }
+    void SetNameEncoding(Core::TextEncoding encoding)
+    {
+        m_nameEncoding = encoding;
+    }
+
     // Points into the table: valid until the table is destroyed, moved or assigned.
     [[nodiscard]] std::optional<std::span<const std::byte, RecordSize>> Record(std::size_t index) const&
     {
@@ -56,5 +67,6 @@ private:
     }
 
     std::vector<std::byte> m_records;
+    Core::TextEncoding m_nameEncoding = Core::TextEncoding::Windows1252;
 };
 } // namespace Client::Data::Tables

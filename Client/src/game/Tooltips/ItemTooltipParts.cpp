@@ -9,6 +9,7 @@
 #include "Kernel/WorldState.h"
 #include "Kernel/ItemState.h"
 
+#include <algorithm>
 #include <cstddef>
 #include <cstdint>
 #include <format>
@@ -64,12 +65,7 @@ Core::Expected<SkillEntryFields, std::string> ReadTheSkillEntry(Ui::GameHudConte
     const Models::LogicalAccess access(context.world.SkillDepths()[skill], context.random,
                                        static_cast<std::uint16_t>(Tables::SkillRecordSize));
     SkillEntryFields fields;
-    for (const std::byte value : entry)
-    {
-        if (value == std::byte{0})
-            break;
-        fields.name.push_back(static_cast<char>(std::to_integer<unsigned char>(value)));
-    }
+    fields.name = Tables::RecordName(entry, context.skills->NameEncoding());
     fields.byte21 = std::to_integer<std::uint8_t>(entry[SkillByte21]);
     fields.mana = WordAt(entry, SkillMana);
     fields.stamina = WordAt(entry, SkillStamina);
@@ -109,17 +105,9 @@ Core::Expected<std::optional<std::string>, std::string> ItemSetNameOf(const Ui::
     const auto record = context.setOptions->Record(set);
     if (!record)
         return Core::Unexpected(std::format("0x40cf6b: el conjunto {} lee fuera de los 64 de ItemSetOption.bmd", set));
-    std::string name;
-    for (std::size_t i = 0; i < SetNameBytes; ++i)
-    {
-        const std::byte value = (*record)[i];
-        if (value == std::byte{0})
-        {
-            name.push_back(' ');
-            return std::optional<std::string>(name);
-        }
-        name.push_back(static_cast<char>(std::to_integer<unsigned char>(value)));
-    }
+    const auto field = record->first<SetNameBytes>();
+    if (std::ranges::find(field, std::byte{0}) != field.end())
+        return std::optional<std::string>(Tables::RecordName(field, context.setOptions->NameEncoding()) + ' ');
     return Core::Unexpected(std::format("0x40cf80: el nombre del conjunto {} no tiene '\\0' en sus 32 bytes (strlen "
                                         "sigue por la pila)",
                                         set));

@@ -184,7 +184,8 @@ protected:
     [[nodiscard]] bool Said(std::string_view text) const
     {
         const Client::Kernel::ActorState& hero = m_world->Hero();
-        const Client::Protocol::Outgoing expected = Client::Protocol::Chat::WriteChat(hero.name, text);
+        const Client::Protocol::Outgoing expected =
+            Client::Protocol::Chat::WriteChat(hero.name, Client::Network::WireText(std::string(text)));
         return m_sent.size() == 1 && std::ranges::equal(m_sent[0].packet.Bytes(), expected.packet.Bytes());
     }
 
@@ -230,6 +231,18 @@ TEST_F(GameMoveWindowTest, AClickOnAnAllowedDestinationSaysIt)
     EXPECT_FALSE(m_world->Mouse().pendingClick);
     EXPECT_EQ(m_world->ChatInput().lastSaid, "/mover Campo");
     EXPECT_EQ(m_random.State(), Advanced(OwnRecordRandoms).State());
+}
+
+// The name the window shows is the data's text; what /mover sends is the record's bytes.
+TEST_F(GameMoveWindowTest, TheDestinationIsSaidWithTheRecordsBytes)
+{
+    m_world->States().tables.moves[0].name = "Plaça";
+    m_world->States().tables.moves[0].nameRecord = "Pra\xe7"
+                                                   "a";
+    HoldTheButton();
+    ASSERT_TRUE(Step(50, 40).HasValue());
+    EXPECT_TRUE(Said("/mover Pra\xe7"
+                     "a"));
 }
 
 // The second line (54 to 67) asks for level 50 and the hero has 20: nothing. With class 3 or 4 it asks for 2/3 (33).
