@@ -186,7 +186,7 @@ EXAMPLES: Final = {
     "emote list": "mutools emote list ~/mu/Data",
     "emote add": "mutools emote add ~/mu/Data 205 --trigger wave --trigger /wave --dry-run",
     "emote remove": "mutools emote remove ~/mu/Data 205",
-    "text export-pot": "mutools text export-pot ~/mu/Data/Local/Text.bmd --out game.pot",
+    "text export-pot": "mutools text export-pot ~/mu/Data/Local/Text.bmd ~/mu/Data/Local/Dialog.bmd --out game.pot",
     "text make-po": "mutools text make-po game.pot en.json --language en --out en.po --dry-run",
     "text check-po": "mutools text check-po en.po --pot game.pot",
     "skin export-pot": "mutools skin export-pot Client/assets/Interface/skins/ejemplo --out ejemplo.pot",
@@ -249,7 +249,7 @@ app.add_typer(
     "added to player/Player.bmd after its 205 that MuRet's client plays when the chat has one of its triggers",
 )
 text_app = typer.Typer(context_settings={"help_option_names": []})
-app.add_typer(text_app, name="text", help="Text.bmd's texts as gettext files: the .pot template and a language's .po")
+app.add_typer(text_app, name="text", help="The game's texts as gettext files: the .pot template and a language's .po")
 skin_app = typer.Typer(context_settings={"help_option_names": []})
 app.add_typer(skin_app, name="skin", help="The words that an interface skin writes in its .rml documents")
 
@@ -749,29 +749,35 @@ def emote_remove_command(
 
 @text_app.command(
     "export-pot",
-    help="Write a text table's non-empty texts to --out as a gettext template: msgctxt text:<number>, msgid the "
-    "text in UTF-8, c-format where it has printf marks, and no date, so the same table gives the same file",
+    help="Write the texts of Text.bmd, Dialog.bmd and slide.bmd, one or more of them in the order given, to --out as a "
+    "gettext template: msgctxt text:<number>, dialog:<number>, dialog:<number>:answer:<place> or "
+    "slide:<group>:<place>, all from 0; msgid the text in UTF-8; c-format where it has printf marks; and no date, so "
+    "the same tables give the same file",
 )
 def text_export_pot_command(
-    file: Annotated[Path, typer.Argument(help="A text table, such as Local/Text.bmd", show_default=False)],
+    files: Annotated[
+        list[Path], typer.Argument(help="Local/Text.bmd, Local/Dialog.bmd, Local/slide.bmd", show_default=False)
+    ],
     out: Annotated[Path, typer.Option("--out", help="The .pot file to write", show_default=False)],
     encoding: EncodingOption = None,
     dry_run: DryRunOption = False,
 ) -> Outcome:
-    with about(file):
-        exported = export_pot(STORE, expanded(file), expanded(out), encoding=encoding, dry_run=dry_run)
+    with about(files[0]):
+        exported = export_pot(STORE, map(expanded, files), expanded(out), encoding=encoding, dry_run=dry_run)
     return Outcome("text export-pot", exported.result, PotExport, warnings=exported.warnings)
 
 
 @text_app.command(
     "make-po",
-    help="Join a .pot of export-pot with a JSON object {number: translation} into --out, a language's .po in record "
-    "order. Refuses, naming the text, other printf marks or another order, another number of literal \\n and a number "
-    "the .pot does not have; missing counts the entries with no translation",
+    help="Join a .pot of export-pot with a JSON object {msgctxt: translation} into --out, a language's .po in the "
+    "template's order. Refuses, naming the text, other printf marks or another order, another number of literal \\n "
+    "and a msgctxt the .pot does not have; missing counts the entries with no translation",
 )
 def text_make_po_command(
     pot: Annotated[Path, typer.Argument(help="A .pot written by mutools text export-pot", show_default=False)],
-    translations: Annotated[Path, typer.Argument(help='A JSON object {"<number>": "translation"}', show_default=False)],
+    translations: Annotated[
+        Path, typer.Argument(help='A JSON object {"<msgctxt>": "translation"}', show_default=False)
+    ],
     language: Annotated[str, typer.Option("--language", help="es or en", show_default=False)],
     out: Annotated[Path, typer.Option("--out", help="The .po file to write", show_default=False)],
     dry_run: DryRunOption = False,

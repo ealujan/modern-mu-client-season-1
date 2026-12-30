@@ -8519,3 +8519,1103 @@ msgstr ""
 msgctxt "text:1931"
 msgid "Level nescessario"
 msgstr ""
+
+#: Dialog.bmd:0
+msgctxt "dialog:0"
+msgid "Aew! Precisa de alguma coisa?"
+msgstr ""
+
+#: Dialog.bmd:1
+msgctxt "dialog:1"
+msgid "Oi, eu sou o Pasi the Mage. Hahaha! as estrelas estao diferentes hoje parece q algo de interessante vai acontecer!"
+msgstr ""
+
+#: Dialog.bmd:2
+msgctxt "dialog:2"
+msgid "Oi, eu sou o Guardiao do Bau e nao Hesitarei em ajuda-lo onde quer q voce estiver."
+msgstr ""
+
+#: Dialog.bmd:3
+msgctxt "dialog:3"
+msgid "Muitos aventureiros tem me dito que o som da Harpa tem limpado e afastado sua fatiga. Voce necessita minha ajuda?"
+msgstr ""
+
+#: Dialog.bmd:4
+msgctxt "dialog:4"
+msgid "Oi, eu sou o Guardiao do Bau e nao Hesitarei em ajuda-lo onde quer q voce estiver."
+msgstr ""
+
+#: Dialog.bmd:5
+msgctxt "dialog:5"
+msgid "Voce trouxe bastante dinheiro? Sem ele, eu não posso combinar os artigos porque eu necessito o dinheiro continuar com minha pesquisa. Compreendido? Voce quer saber quanto dinheiro e necessario? "
+msgstr ""
+
+#: Dialog.bmd:6
+msgctxt "dialog:6"
+msgid "Boa vindo(a) ao MU! Pressione a tecla F1 se voce necessitar algum auxílio ao viajar em torno do continente de MU."
+msgstr ""
+
+#: Dialog.bmd:7
+msgctxt "dialog:7"
+msgid "E sua primeira vez em Lorencia? Ir a saida do sudeste na frente da estatua de Fenrir e a tente cacar Dragons ou Spiders. Os esqueletos no noroeste sao demasiado perigosos."
+msgstr ""
+
+#: Dialog.bmd:8
+msgctxt "dialog:8"
+msgid "Boa vinda(o) a Noria. Se for sua primeira vez, passe atraves do Guardiao do Bau e va a saida sul. Tente cacar monstros de nivel baixo como Scorpions ou Goblins."
+msgstr ""
+
+#: Dialog.bmd:9
+msgctxt "dialog:9"
+msgid "Se precisar de Informacoe mais detalhadas visite o Site ou o Forum"
+msgstr ""
+
+#: Dialog.bmd:50
+msgctxt "dialog:50"
+msgid "O 'Scroll of Emperor', que fala de Muren, o primeiro emperador de Mu, dizem ter sido visto em torno da LostTower, em Atlans, e em Dungeon."
+msgstr ""
+
+#: Dialog.bmd:50
+msgctxt "dialog:50:answer:0"
+msgid "Didn't know such thing existed..."
+msgstr ""
+
+#: Dialog.bmd:51
+msgctxt "dialog:51"
+msgid "Sua oferenda ao Deus nao e bastante. Eu falarei  sobre o oraculo se voce fizer oferecer 1.000.000 Zen."
+msgstr ""
+
+#: Dialog.bmd:51
+msgctxt "dialog:51:answer:0"
+msgid "I shall return with 1,000,000 Zen."
+msgstr ""
+
+#: Dialog.bmd:52
+msgctxt "dialog:52"
+msgid "O 'Scroll of Emperor', que fala de Muren, o primeiro emperador de Mu, dizem ter sido visto em torno da LostTower, em Atlans, e em Dungeon."
+msgstr ""
+
+#: Dialog.bmd:52
+msgctxt "dialog:52:answer:0"
+msgid "Tell me more."
+msgstr ""
+
+#: Dialog.bmd:53
+msgctxt "dialog:53"
+msgid "O 'Scroll of Emperor' possui uma forca poderosa. Qualquer um que o le sera blessado com essa forca."
+msgstr ""
+
+#: Dialog.bmd:53
+msgctxt "dialog:53:answer:0"
+msgid "Please repeat the story."
+msgstr ""
+
+#: Dialog.bmd:53
+msgctxt "dialog:53:answer:1"
+msgid "I will go find it."
+msgstr ""
+
+#: Dialog.bmd:53
+msgctxt "dialog:53:answer:2"
+msgid "I don't care."
+msgstr ""
+
+#: Dialog.bmd:54
+msgctxt "dialog:54"
+msgid "Va a procura do 'Scroll of Emperor'. Voce sera concebido de um poder incrivel ao ler o 'Scroll of Emperor'."
+msgstr ""
+
+#: Dialog.bmd:54
+msgctxt "dialog:54:answer:0"
+msgid "I will go find it."
+msgstr ""
+
+#: Dialog.bmd:55
+msgctxt "dialog:55"
+msgid "Você encontrou o 'Scroll of Emperor'! A comemoracao da unificacao do primeiro emperador Muren do imperio de Mu foi feito com o poder da magica aqui contida, voce ve. Esse quem possui o 'Scroll of Emperor' sera concedido o grande poder."
+msgstr ""
+
+#: Dialog.bmd:55
+msgctxt "dialog:55:answer:0"
+msgid "Tell me about the record."
+msgstr ""
+
+#: Dialog.bmd:56
+msgctxt "dialog:56"
+msgid "Um registro histórico do primeiro emperador Muren contem a comemoracao da paz com o triunfo de Muren sobre todos os Senhores da Guerra e assim, unificando o continente no Imperio ou MU."
+msgstr ""
+
+#: Dialog.bmd:57
+msgctxt "dialog:57"
+msgid "Muren era um dos tres herois que terminaram o caos que atingiu os povos pela invasao de Sekneum."
+msgstr ""
+
+#: Dialog.bmd:57
+msgctxt "dialog:57:answer:0"
+msgid "Tell me the previous story."
+msgstr ""
+
+#: Dialog.bmd:57
+msgctxt "dialog:57:answer:1"
+msgid "Please continue."
+msgstr ""
+
+#: Dialog.bmd:58
+msgctxt "dialog:58"
+msgid "Os artefatos magicos que podem ser encontrados  sao chamados 'Broken Sword', 'Tear of Elf', e a 'Soul of Wizard'. 'Broken Sword' foi oferecida pelos DarkKnights como um simbolo de sua bravura, de lealdade e de seu desejo para a prosperidade."
+msgstr ""
+
+#: Dialog.bmd:58
+msgctxt "dialog:58:answer:0"
+msgid "Tell me the previous story."
+msgstr ""
+
+#: Dialog.bmd:58
+msgctxt "dialog:58:answer:1"
+msgid "Please continue."
+msgstr ""
+
+#: Dialog.bmd:59
+msgctxt "dialog:59"
+msgid "A 'Soul of Wizard' foi oferecida pelos DarkWizards como um simbolo de seu voto para usar seu poder para a paz e a liberdade do imperio."
+msgstr ""
+
+#: Dialog.bmd:59
+msgctxt "dialog:59:answer:0"
+msgid "Tell me the previous story."
+msgstr ""
+
+#: Dialog.bmd:59
+msgctxt "dialog:59:answer:1"
+msgid "That's what happened..."
+msgstr ""
+
+#: Dialog.bmd:60
+msgctxt "dialog:60"
+msgid "Se voce ler o 'Scroll of Emperor' e procurar a 'Broken Sword' que os DarkKnights antigos usaram na comemoracao da paz. pelo que ouvi, alguns knights encontraram-na em Atlans, LostTower e em Tarkan. "
+msgstr ""
+
+#: Dialog.bmd:60
+msgctxt "dialog:60:answer:0"
+msgid "I will find it."
+msgstr ""
+
+#: Dialog.bmd:60
+msgctxt "dialog:60:answer:1"
+msgid "I give up."
+msgstr ""
+
+#: Dialog.bmd:61
+msgctxt "dialog:61"
+msgid "O perigo circulara cada canto naqueles lugares  onde a 'Broken Sword' for encntrada. Mas se voce a encontrar, o poder novo sera concebido a voce! Retorne uma vez que que tenha encontrado a 'Broken Sword'. "
+msgstr ""
+
+#: Dialog.bmd:61
+msgctxt "dialog:61:answer:0"
+msgid "I shall find and return with it."
+msgstr ""
+
+#: Dialog.bmd:62
+msgctxt "dialog:62"
+msgid "Bravo DarkKnight, voce encontrou 'Broken Sword'! Apos a unificacao do continente de Mu, Muren, o primeiro emperor, quebrou sua espada 'Apocalypse' como um simbolo de seu desejo que nenhuma guerra aconteca outra vez. "
+msgstr ""
+
+#: Dialog.bmd:62
+msgctxt "dialog:62:answer:0"
+msgid "Tell me more."
+msgstr ""
+
+#: Dialog.bmd:63
+msgctxt "dialog:63"
+msgid "Apos a guerra, os DarkKnights que desejaram se tornar blade knights comecaram procurar incansavelmente a 'Broken Sword' a fim provar sua bravura."
+msgstr ""
+
+#: Dialog.bmd:63
+msgctxt "dialog:63:answer:0"
+msgid "That's what happened!"
+msgstr ""
+
+#: Dialog.bmd:64
+msgctxt "dialog:64"
+msgid "Você leu o 'Scroll of Emperor', nao o leu. Entao voce deve saber sobre os 3 tesouros gravados no 'Scroll of Emperor'. Va ao encontro do 'Tear of Elf' feito pelos Elfos antigos com a forca do espirito. "
+msgstr ""
+
+#: Dialog.bmd:64
+msgctxt "dialog:64:answer:0"
+msgid "Please tell me more."
+msgstr ""
+
+#: Dialog.bmd:65
+msgctxt "dialog:65"
+msgid "Esses lugares sao muito perigosos e o 'Tear of Elf' e extremamente dificil de encontrar. Mas se voce encontrar o 'Tear of Elf', Um poder novo caira em cima de voce. Agora, va ao encontro do 'Tear of Elf' e traga ate mim. "
+msgstr ""
+
+#: Dialog.bmd:65
+msgctxt "dialog:65:answer:0"
+msgid " I will go find the 'Tear of Elf'!"
+msgstr ""
+
+#: Dialog.bmd:66
+msgctxt "dialog:66"
+msgid "Você encontrou o 'Tear of Elf'! Apos a guerra, Lunedil, rainha dos elfos, criou a pedra do rasgo moldando a magica na pedra do espirito de modo que os elfos pudessem invocar o poder dos Deuses e construir seu poder. "
+msgstr ""
+
+#: Dialog.bmd:66
+msgctxt "dialog:66:answer:0"
+msgid "Please continue."
+msgstr ""
+
+#: Dialog.bmd:67
+msgctxt "dialog:67"
+msgid "Voce leu o 'Scroll do Emperor', nao o tem. Entao voce deve saber sobre os 3 tesouros gravados nele. "
+msgstr ""
+
+#: Dialog.bmd:67
+msgctxt "dialog:67:answer:0"
+msgid "Please continue."
+msgstr ""
+
+#: Dialog.bmd:68
+msgctxt "dialog:68"
+msgid "Com seu poder, eu estou certa que voce encontrara a 'Soul of Wizard'. Va agora encontrar a 'Soul of Wizard' e retorne ate mim  assim que voce a encontrar. "
+msgstr ""
+
+#: Dialog.bmd:68
+msgctxt "dialog:68:answer:0"
+msgid "I'm going to find the 'Soul of Wizard'."
+msgstr ""
+
+#: Dialog.bmd:69
+msgctxt "dialog:69"
+msgid "Eu sabia que voce encontraria a 'Soul of Wizard'! Etramu, o Maior Wizard de Arka, criou uma pedra magica protetora da alma, preocupado que os DarkKnights fracos pudessem falhar no ataque a Kundun. "
+msgstr ""
+
+#: Dialog.bmd:69
+msgctxt "dialog:69:answer:0"
+msgid "Please tell me more."
+msgstr ""
+
+#: Dialog.bmd:70
+msgctxt "dialog:70"
+msgid "Um DarkWizard com esta pedra magica transforma-se em um SoulMaster. "
+msgstr ""
+
+#: Dialog.bmd:70
+msgctxt "dialog:70:answer:0"
+msgid "I am now a soul master!"
+msgstr ""
+
+#: Dialog.bmd:71
+msgctxt "dialog:71"
+msgid "Seu oferecer aos Deuses nao e bastante. Eu conceberei sobre o oraculo se voce fizer uma oferta de 2.000.000 Zen. "
+msgstr ""
+
+#: Dialog.bmd:71
+msgctxt "dialog:71:answer:0"
+msgid "I shall return with 2,000,000 Zen."
+msgstr ""
+
+#: Dialog.bmd:72
+msgctxt "dialog:72"
+msgid "O novo poder foi estourado em cima de voce em consequencia de sua vontade e forca. Fez com que a graca de Lugard esteja com voce o tempo todo."
+msgstr ""
+
+#: Dialog.bmd:72
+msgctxt "dialog:72:answer:0"
+msgid "May the grace of God be with you..."
+msgstr ""
+
+#: Dialog.bmd:73
+msgctxt "dialog:73"
+msgid "Voce ja possui o grande Poder. Eu nao tenho um oraculo para voce. "
+msgstr ""
+
+#: Dialog.bmd:73
+msgctxt "dialog:73:answer:0"
+msgid "I will return later."
+msgstr ""
+
+#: Dialog.bmd:74
+msgctxt "dialog:74"
+msgid "Retorne depois que voce se tornar mais forte."
+msgstr ""
+
+#: Dialog.bmd:74
+msgctxt "dialog:74:answer:0"
+msgid "I shall return when I'm stronger."
+msgstr ""
+
+#: Dialog.bmd:75
+msgctxt "dialog:75"
+msgid "Se voce se tornar um guerreiro forte, voce estara pronto para procurar."
+msgstr ""
+
+#: Dialog.bmd:75
+msgctxt "dialog:75:answer:0"
+msgid "Please continue."
+msgstr ""
+
+#: Dialog.bmd:76
+msgctxt "dialog:76"
+msgid "Entao, um costume foi carregado onde os DarkKnights que desejaram se transformar em BladeKnights quebraram suas espadas como um simbolo de seu voto para nunca usar suas espadas injustamente. "
+msgstr ""
+
+#: Dialog.bmd:76
+msgctxt "dialog:76:answer:0"
+msgid "Tell me more."
+msgstr ""
+
+#: Dialog.bmd:77
+msgctxt "dialog:77"
+msgid "Alguns dos elfos aventureiros disseram que viram em LostTower, Atlans e em Tarkan. "
+msgstr ""
+
+#: Dialog.bmd:77
+msgctxt "dialog:77:answer:0"
+msgid "'I will go find it!"
+msgstr ""
+
+#: Dialog.bmd:77
+msgctxt "dialog:77:answer:1"
+msgid "I do not wish to go to such a place."
+msgstr ""
+
+#: Dialog.bmd:78
+msgctxt "dialog:78"
+msgid "Isto e chamado de 'Tear of Elf', e o elfo que encontrar esta pedra transforma-se em um  muse elf, capaz de conjurar o poder dos Deuses elficos."
+msgstr ""
+
+#: Dialog.bmd:78
+msgctxt "dialog:78:answer:0"
+msgid "I've become a muze elf!"
+msgstr ""
+
+#: Dialog.bmd:79
+msgctxt "dialog:79"
+msgid "Apos encontrar o 'Scroll of the Emperor' e a 'Broken Sword', voce sera chamado apartir de  agora de BladeKnight. "
+msgstr ""
+
+#: Dialog.bmd:79
+msgctxt "dialog:79:answer:0"
+msgid "I've become a Blade Knight!"
+msgstr ""
+
+#: Dialog.bmd:80
+msgctxt "dialog:80"
+msgid "Depois que o imperio foi unido, os povos juraram a lealdade ao Imperador. Alguns dos tesouros oferecidos como um simbolo de sua lealdade estao perdidos."
+msgstr ""
+
+#: Dialog.bmd:80
+msgctxt "dialog:80:answer:0"
+msgid "Tell me the previous story."
+msgstr ""
+
+#: Dialog.bmd:80
+msgctxt "dialog:80:answer:1"
+msgid "Please continue."
+msgstr ""
+
+#: Dialog.bmd:81
+msgctxt "dialog:81"
+msgid "O 'Tear of Elf' foi oferecido pelos duendes como um simbolo de seu voto de forca e de poder dos elfos e dos seres humanos. "
+msgstr ""
+
+#: Dialog.bmd:81
+msgctxt "dialog:81:answer:0"
+msgid "Tell me the previous story."
+msgstr ""
+
+#: Dialog.bmd:81
+msgctxt "dialog:81:answer:1"
+msgid "Please continue."
+msgstr ""
+
+#: Dialog.bmd:82
+msgctxt "dialog:82"
+msgid "Va encontrar a 'Soul of Wizard'. De acordo com os DarkWizards antigos, foi visto por ultimo em torno da LostTower, Atlans e de Tarkan. "
+msgstr ""
+
+#: Dialog.bmd:82
+msgctxt "dialog:82:answer:0"
+msgid "I will go find the it"
+msgstr ""
+
+#: Dialog.bmd:82
+msgctxt "dialog:82:answer:1"
+msgid "I will return later."
+msgstr ""
+
+#: Dialog.bmd:100
+msgctxt "dialog:100"
+msgid "O tesouro legendário chamado 'Ring of Glory' e requrido a protecao e forca de Muren. Manifestou sua presenca uma vez mais em nossas terras. Mas voce nao esta pronto. Espere ate que voce esteja mais experiente. "
+msgstr ""
+
+#: Dialog.bmd:100
+msgctxt "dialog:100:answer:0"
+msgid "Then what do I need to do?"
+msgstr ""
+
+#: Dialog.bmd:101
+msgctxt "dialog:101"
+msgid "Mais experiencia e requerida para sobreviver a esta Quest. Retorne quando voce ganhar acima dos demasiados 220 niveis de acordo com as expecificacoes do imperio perdido."
+msgstr ""
+
+#: Dialog.bmd:101
+msgctxt "dialog:101:answer:0"
+msgid "I will return when my time has come."
+msgstr ""
+
+#: Dialog.bmd:102
+msgctxt "dialog:102"
+msgid "O tesouro legendário chamado 'Ring of Glory' e requrido a protecao e forca de Muren. Manifestou sua presenca uma vez mais em nossas terras."
+msgstr ""
+
+#: Dialog.bmd:102
+msgctxt "dialog:102:answer:0"
+msgid "I wish to hear more."
+msgstr ""
+
+#: Dialog.bmd:103
+msgctxt "dialog:103"
+msgid "Quem possuir 'Ring of Glory' ganhara a bencao de Muren. Diz-se ser encontrado nos desertos atraves do mar. "
+msgstr ""
+
+#: Dialog.bmd:103
+msgctxt "dialog:103:answer:0"
+msgid "Why is that?"
+msgstr ""
+
+#: Dialog.bmd:104
+msgctxt "dialog:104"
+msgid "Os monstros la sao completamente poderosos. Eles estao de posse do anel. "
+msgstr ""
+
+#: Dialog.bmd:104
+msgctxt "dialog:104:answer:0"
+msgid "Please repeat the story."
+msgstr ""
+
+#: Dialog.bmd:104
+msgctxt "dialog:104:answer:1"
+msgid "I shall try."
+msgstr ""
+
+#: Dialog.bmd:104
+msgctxt "dialog:104:answer:2"
+msgid "I'm not ready yet."
+msgstr ""
+
+#: Dialog.bmd:105
+msgctxt "dialog:105"
+msgid "O 'Ring of Glory' pode estar em um lugar mais proximo do que voce pensa. Quando voce o adquirir, voce sentira definitivamente uma mudanca em seu poder. Mas nao sera uma tarefa facil. "
+msgstr ""
+
+#: Dialog.bmd:105
+msgctxt "dialog:105:answer:0"
+msgid "I will return with it."
+msgstr ""
+
+#: Dialog.bmd:108
+msgctxt "dialog:108"
+msgid "Este e certamente o 'Ring of Glory' Incandescente com um aura mistica, mais do que eu imaginei. Este anel era uma lenda que voce pode ver que e real. E um lenda verdadeira em suas maos. "
+msgstr ""
+
+#: Dialog.bmd:108
+msgctxt "dialog:108:answer:0"
+msgid "I see."
+msgstr ""
+
+#: Dialog.bmd:109
+msgctxt "dialog:109"
+msgid "Dizem que esse anel da vida eterna e o mantem eternamente jovem. Mas funciona somente nos herois que possuem o poder sagrado sua força. "
+msgstr ""
+
+#: Dialog.bmd:109
+msgctxt "dialog:109:answer:0"
+msgid "Why's that?"
+msgstr ""
+
+#: Dialog.bmd:110
+msgctxt "dialog:110"
+msgid "E porque Etramu, Wizard de Arka, moldou num periodo a fim impedir que o mal nao tivesse vantagem sobre ele. Mas o anel diz que voce esta abito para ele. "
+msgstr ""
+
+#: Dialog.bmd:110
+msgctxt "dialog:110:answer:0"
+msgid "Is that so?"
+msgstr ""
+
+#: Dialog.bmd:111
+msgctxt "dialog:111"
+msgid "O 'Ring of Glory' foi criado quando a profecia Secromicon foi criada com um metal impenetravel. Os dois foram considerados sagrados, mas whereabouts se tornou desconhecido quando foi feito exame durante a revolta do comandante Gaion. "
+msgstr ""
+
+#: Dialog.bmd:111
+msgctxt "dialog:111:answer:0"
+msgid "Is that so?!"
+msgstr ""
+
+#: Dialog.bmd:112
+msgctxt "dialog:112"
+msgid "Agora que o 'Ring of Glory' foi encontrado, voce crescera ainda mais como um guerreiro. "
+msgstr ""
+
+#: Dialog.bmd:112
+msgctxt "dialog:112:answer:0"
+msgid "I feel my ability increasing!"
+msgstr ""
+
+#: Dialog.bmd:113
+msgctxt "dialog:113"
+msgid "Voce esta extremamente mais forte do que antes. Use seu poder para a paz de nosso império por favor. "
+msgstr ""
+
+#: Dialog.bmd:113
+msgctxt "dialog:113:answer:0"
+msgid "I will."
+msgstr ""
+
+#: Dialog.bmd:114
+msgctxt "dialog:114"
+msgid "Voce possui ja o poder sagrado. "
+msgstr ""
+
+#: Dialog.bmd:114
+msgctxt "dialog:114:answer:0"
+msgid "I will return later."
+msgstr ""
+
+#: Dialog.bmd:115
+msgctxt "dialog:115"
+msgid "Dizem que a 'Dark Stone' da a guerreiros um novo poder que foi encontrado no continente de Mu. Entretanto, voce nao esta pronto para usar esse poder. Espere ate que voce esteja pronto. "
+msgstr ""
+
+#: Dialog.bmd:115
+msgctxt "dialog:115:answer:0"
+msgid "I will return when I am ready."
+msgstr ""
+
+#: Dialog.bmd:116
+msgctxt "dialog:116"
+msgid "A fim adquirir o poder maximo, voce necessita preparar-se com o 'Scroll of the Emperor' que grava os fatos historicos do Imperador Muren. Va 'Sevina' em Devias e fale com ela. "
+msgstr ""
+
+#: Dialog.bmd:116
+msgctxt "dialog:116:answer:0"
+msgid "I will return when I am ready."
+msgstr ""
+
+#: Dialog.bmd:117
+msgctxt "dialog:117"
+msgid "Voce nao e um BladeKnight. Retorne apos adiquirir o novo poder atraves do 'Ring of Glory'. "
+msgstr ""
+
+#: Dialog.bmd:117
+msgctxt "dialog:117:answer:0"
+msgid "I will return when I am ready."
+msgstr ""
+
+#: Dialog.bmd:118
+msgctxt "dialog:118"
+msgid "Voce deve oferecer 3 milhoes zen aos deuses para satisfazer esta quest. Seu zen nao e o bastante."
+msgstr ""
+
+#: Dialog.bmd:118
+msgctxt "dialog:118:answer:0"
+msgid "I will return with 3 million Zen."
+msgstr ""
+
+#: Dialog.bmd:119
+msgctxt "dialog:119"
+msgid "Seu oferecer aos deuses nao e bastante. Eu direi sobre o oraculo se voce oferecer 2.000.000 Zen."
+msgstr ""
+
+#: Dialog.bmd:119
+msgctxt "dialog:119:answer:0"
+msgid "I will return with 2 million Zen"
+msgstr ""
+
+#: Dialog.bmd:130
+msgctxt "dialog:130"
+msgid "E certamente o 'Ring of Glory'. Olhe como brilha. Este anel tem idade e lenda que voce nao pode negar q eh um fato. E um necessario que voce o encontre!"
+msgstr ""
+
+#: Dialog.bmd:130
+msgctxt "dialog:130:answer:0"
+msgid "I'm surprised to hear that!"
+msgstr ""
+
+#: Dialog.bmd:131
+msgctxt "dialog:131"
+msgid "Sim, esse anel dizem ter poder de trazer a vida aos mortos e conceder a juventude perpeta. Fincionara em sua melhor performance quando estiver nas maos de um heroi verdadeiro que possa controlar o poder do anel. "
+msgstr ""
+
+#: Dialog.bmd:131
+msgctxt "dialog:131:answer:0"
+msgid "Why is that so?"
+msgstr ""
+
+#: Dialog.bmd:132
+msgctxt "dialog:132"
+msgid "E porque Etramu, Wizard de Arka, pos um feitico sobre ele para nao cair em maos erradas. Mas parece que voce e a pessoa certa!"
+msgstr ""
+
+#: Dialog.bmd:132
+msgctxt "dialog:132:answer:0"
+msgid "Is that so!"
+msgstr ""
+
+#: Dialog.bmd:133
+msgctxt "dialog:133"
+msgid "O 'Ring of Glory' foi criado quando a profecia Secromicon foi criada com um metal impenetravel. Os dois foram considerados sagrados, mas whereabouts se tornou desaparecido durante a revolta do comandante Gaion."
+msgstr ""
+
+#: Dialog.bmd:133
+msgctxt "dialog:133:answer:0"
+msgid "Is that so!"
+msgstr ""
+
+#: Dialog.bmd:134
+msgctxt "dialog:134"
+msgid "Agora que o 'Ring of Glory' foi encontrado, voce cresce ainda mais como um guerreiro. "
+msgstr ""
+
+#: Dialog.bmd:134
+msgctxt "dialog:134:answer:0"
+msgid "I feel my ability increasing!"
+msgstr ""
+
+#: Dialog.bmd:135
+msgctxt "dialog:135"
+msgid "Se voce quer adquirir o poder novo, escute-me com cuidado. 'Dark Stone' que dizem dar aos guerreiros o novo poder que foi encontrado no continente de Mu. "
+msgstr ""
+
+#: Dialog.bmd:135
+msgctxt "dialog:135:answer:0"
+msgid "I would like to hear more."
+msgstr ""
+
+#: Dialog.bmd:136
+msgctxt "dialog:136"
+msgid "Com 'Dark Stone', voce pode dominar uma abilidade nova. Nao sera uma tarefa facil, mas desde que voce adquirir o 'Ring of Glory' pode ser possivel para voce."
+msgstr ""
+
+#: Dialog.bmd:136
+msgctxt "dialog:136:answer:0"
+msgid "What do I need to do?"
+msgstr ""
+
+#: Dialog.bmd:137
+msgctxt "dialog:137"
+msgid "Ha rumores que voce pode encontrar a pedra em Tarkan e em Icarus. Tenha cuidado com os monstros. Aqueles monstros que possuem a pedra reagirao somente aqueles que tem uma abilidade especial."
+msgstr ""
+
+#: Dialog.bmd:137
+msgctxt "dialog:137:answer:0"
+msgid "Please repeat the story again."
+msgstr ""
+
+#: Dialog.bmd:137
+msgctxt "dialog:137:answer:1"
+msgid "Then I shall try!"
+msgstr ""
+
+#: Dialog.bmd:137
+msgctxt "dialog:137:answer:2"
+msgid "I do not feel confident yet."
+msgstr ""
+
+#: Dialog.bmd:138
+msgctxt "dialog:138"
+msgid "A 'Dark Stone' esta chamando voce agora. Com ela a disposicao, voce adquirira certamente um poder de que voce nunca sentiu antes, mas muitos outros guerreiros estao desesperados atras da pedra tambem. "
+msgstr ""
+
+#: Dialog.bmd:138
+msgctxt "dialog:138:answer:0"
+msgid "I shall return with the 'Dark Stone'."
+msgstr ""
+
+#: Dialog.bmd:139
+msgctxt "dialog:139"
+msgid "Assim voce encontrou 'Dark Stone'. estava escrito que esta pedra e feita do sangue do heroi 'Benelope' que lutou na guerra dos deuses e dos demonios."
+msgstr ""
+
+#: Dialog.bmd:139
+msgctxt "dialog:139:answer:0"
+msgid "Tell me more."
+msgstr ""
+
+#: Dialog.bmd:140
+msgctxt "dialog:140"
+msgid "Benelope e descendente de Knights. Apas sua derrota na guerra, treinou habilidades magicas e novas de combates. Estas habilidades foram encinadas silenciosamente aos guerreiros com o sangue de um knight a fim lutar contra a forca poderosa de Kundun. "
+msgstr ""
+
+#: Dialog.bmd:140
+msgctxt "dialog:140:answer:0"
+msgid "So..."
+msgstr ""
+
+#: Dialog.bmd:141
+msgctxt "dialog:141"
+msgid "Sim, o sangue de um guerreiro circula atraves de voce. Assim, o poder de Benelope pode ser concedido atraves da 'Dark Stone'. "
+msgstr ""
+
+#: Dialog.bmd:141
+msgctxt "dialog:141:answer:0"
+msgid "I have been granted new power!"
+msgstr ""
+
+#: Dialog.bmd:142
+msgctxt "dialog:142"
+msgid "Voce adquiriu o poder novo atraves do 'Ring of Glory'. Mas ha algo que voce nao sabe. "
+msgstr ""
+
+#: Dialog.bmd:142
+msgctxt "dialog:142:answer:0"
+msgid "What is that?"
+msgstr ""
+
+#: Dialog.bmd:143
+msgctxt "dialog:143"
+msgid "E possivel que voce possa adquirir o poder novo. O tesouro legendario chama-se 'Dark Stone', que foi considerada sagrada junto com o 'Ring of Glory'."
+msgstr ""
+
+#: Dialog.bmd:143
+msgctxt "dialog:143:answer:0"
+msgid "That is hard to believe!"
+msgstr ""
+
+#: slide.bmd:0:0
+msgctxt "slide:0:0"
+msgid "Precisa esta no level 15 para entrar em Devias"
+msgstr ""
+
+#: slide.bmd:0:1
+msgctxt "slide:0:1"
+msgid "A entrada para Devias fica em Lorencia na coordenadas: 7, 40"
+msgstr ""
+
+#: slide.bmd:0:2
+msgctxt "slide:0:2"
+msgid "Para adicionar pontos em Forca digite ===> /addfor               Adicione somente 100 pontos ou menos por comando exemplo: /addfor 100"
+msgstr ""
+
+#: slide.bmd:0:3
+msgctxt "slide:0:3"
+msgid "Para adicionar pontos em Agilidade digite ===> /addagi               Adicione somente 100 pontos ou menos por comando exemplo: /addagi 100"
+msgstr ""
+
+#: slide.bmd:0:4
+msgctxt "slide:0:4"
+msgid "Acesse nosso site www.mulords.com.br ou www.lordsgames.com.br"
+msgstr ""
+
+#: slide.bmd:0:5
+msgctxt "slide:0:5"
+msgid "Use o forum em caso de opinioes, duvidas ou trocas de itens, reecrutamento para guild.... e mais...."
+msgstr ""
+
+#: slide.bmd:0:6
+msgctxt "slide:0:6"
+msgid "Monte sua guild e prepare-se para GuildWar"
+msgstr ""
+
+#: slide.bmd:0:7
+msgctxt "slide:0:7"
+msgid "Para adicionar pontos em Vitalidade digite ===> /addvit               Adicione somente 100 pontos ou menos por comando exemplo: /addavit 100"
+msgstr ""
+
+#: slide.bmd:0:8
+msgctxt "slide:0:8"
+msgid "Quando estiver ao level 255 va ate stadium la temos nossos melhores spots"
+msgstr ""
+
+#: slide.bmd:0:9
+msgctxt "slide:0:9"
+msgid "Evite morrer pos perdera zen e experiencia...."
+msgstr ""
+
+#: slide.bmd:0:10
+msgctxt "slide:0:10"
+msgid "A entrada para noria fica em lorencia nas coordenadas: 214, 244."
+msgstr ""
+
+#: slide.bmd:0:11
+msgctxt "slide:0:11"
+msgid "A entrada para Lorencia em Noria fica nas seguintes coordenadas: 153, 5"
+msgstr ""
+
+#: slide.bmd:0:12
+msgctxt "slide:0:12"
+msgid "Aperte a barra de espaco para coletar os itens com mais facilidade."
+msgstr ""
+
+#: slide.bmd:0:13
+msgctxt "slide:0:13"
+msgid "Para adicionar pontos em Energia digite ===> /addene               Adicione somente 100 pontos ou menos por comando exemplo: /addene 100"
+msgstr ""
+
+#: slide.bmd:0:14
+msgctxt "slide:0:14"
+msgid "Para adicionar pontos em Command digite ===> /addcom               Adicione somente 100 pontos ou menos por comando exemplo: /addcom 100"
+msgstr ""
+
+#: slide.bmd:0:15
+msgctxt "slide:0:15"
+msgid "Trabalhamos dia e noite para levar ate voce o que ah de melhor em MuOnline e muita diversao"
+msgstr ""
+
+#: slide.bmd:0:16
+msgctxt "slide:0:16"
+msgid "Elf Lala em Noria vende itens para iniciantes nas coordenadas 173, 124."
+msgstr ""
+
+#: slide.bmd:0:17
+msgctxt "slide:0:17"
+msgid "Eo The Craftsman em Noria equipamentos de Elf nas coordenadas: 196,124."
+msgstr ""
+
+#: slide.bmd:0:18
+msgctxt "slide:0:18"
+msgid "Sao ganhos 5 pontos por level e acima do 220 sao 6 pontos."
+msgstr ""
+
+#: slide.bmd:0:19
+msgctxt "slide:0:19"
+msgid "Para sair do Chaos Castle aperte ESC e pressione Mudar Personagem"
+msgstr ""
+
+#: slide.bmd:0:20
+msgctxt "slide:0:20"
+msgid "Usuario VIPs nao precisam remover o Set do Corpo para resetar."
+msgstr ""
+
+#: slide.bmd:0:21
+msgctxt "slide:0:21"
+msgid "Clique com o direito nas ORBs, Scrols ou Books para aprender a Skill."
+msgstr ""
+
+#: slide.bmd:0:22
+msgctxt "slide:0:22"
+msgid "So poderar usar o Move acima do level 50."
+msgstr ""
+
+#: slide.bmd:0:23
+msgctxt "slide:0:23"
+msgid "Apos chegar no level 400 va no site e efetue seu Reset."
+msgstr ""
+
+#: slide.bmd:0:24
+msgctxt "slide:0:24"
+msgid "Pressione D para ver os modos q voce pode iteragir com os outros Jogadores."
+msgstr ""
+
+#: slide.bmd:0:25
+msgctxt "slide:0:25"
+msgid "Somente acima do level 10 o Chaos Goblin ira lhe atender."
+msgstr ""
+
+#: slide.bmd:0:26
+msgctxt "slide:0:26"
+msgid "Visite os mapas novos Aida, Kalima, CryWolf e etc.."
+msgstr ""
+
+#: slide.bmd:0:27
+msgctxt "slide:0:27"
+msgid "Cuidado ao trocar seus itens verifique se e mesmo o item q voce quer antes de apertar OK..."
+msgstr ""
+
+#: slide.bmd:1:0
+msgctxt "slide:1:0"
+msgid "So pode entrar em Dungeon acima do level 20."
+msgstr ""
+
+#: slide.bmd:1:1
+msgctxt "slide:1:1"
+msgid "Entrada para Dungeon fica nas coordenadas 122, 231 em Lorencia."
+msgstr ""
+
+#: slide.bmd:1:2
+msgctxt "slide:1:2"
+msgid "Use o comando /post <msg> para enviar mensagem para todos do server."
+msgstr ""
+
+#: slide.bmd:1:3
+msgctxt "slide:1:3"
+msgid "Com botas acima de +5 voce podera correr."
+msgstr ""
+
+#: slide.bmd:1:4
+msgctxt "slide:1:4"
+msgid "Quando envenenado voce continua a receber damege por 10 segundos."
+msgstr ""
+
+#: slide.bmd:1:5
+msgctxt "slide:1:5"
+msgid "Quando envenenado pode usar o Antidoto para curar-se."
+msgstr ""
+
+#: slide.bmd:1:6
+msgctxt "slide:1:6"
+msgid "Use o 'town portal scroll' para se levado ao meio da cidade."
+msgstr ""
+
+#: slide.bmd:1:7
+msgctxt "slide:1:7"
+msgid "Para salvar um Screenshot aperte PrintScreen"
+msgstr ""
+
+#: slide.bmd:1:8
+msgctxt "slide:1:8"
+msgid "A performace do item diminui quando a durabilidade estiver baixa."
+msgstr ""
+
+#: slide.bmd:1:9
+msgctxt "slide:1:9"
+msgid "Faca um macro com mensagens usando o comando '/number(1~10) <msg>'"
+msgstr ""
+
+#: slide.bmd:1:10
+msgctxt "slide:1:10"
+msgid "Para usar um macro de de mensagem ja salvo aperte Alt+numero."
+msgstr ""
+
+#: slide.bmd:1:11
+msgctxt "slide:1:11"
+msgid "Para reparar suas armas fale com os Mercadores nas cidades.."
+msgstr ""
+
+#: slide.bmd:1:12
+msgctxt "slide:1:12"
+msgid "Para enviar mensagem para membros de uma party use o comando '~ <msg>'"
+msgstr ""
+
+#: slide.bmd:1:13
+msgctxt "slide:1:13"
+msgid "Para enviar mensagem para membros da Guild use o comando '@ <msg>'"
+msgstr ""
+
+#: slide.bmd:1:14
+msgctxt "slide:1:14"
+msgid "Nem tentem Duplicar Items pois automaticamnte sera excluido o Original e a Copia ^^ "
+msgstr ""
+
+#: slide.bmd:1:15
+msgctxt "slide:1:15"
+msgid "A Feiticeira em davias vende itens de level intermediario nas coordenadas: 225, 50."
+msgstr ""
+
+#: slide.bmd:1:16
+msgctxt "slide:1:16"
+msgid "Compre seus cupons para os eventos BloodCastle e DevilSquare em Davias com a Barmaid"
+msgstr ""
+
+#: slide.bmd:1:17
+msgctxt "slide:1:17"
+msgid "Bau de Davias nas coordenadas: (218, 61)"
+msgstr ""
+
+#: slide.bmd:1:18
+msgctxt "slide:1:18"
+msgid "Para buffar outros players da party com a elfa basta clicar no nome deles no canto superior direito da tela."
+msgstr ""
+
+#: slide.bmd:1:19
+msgctxt "slide:1:19"
+msgid "Nao peca Items a GMs e nem party, dependendo da indignacao do GM pode levar ao bloqueio temporario da conta."
+msgstr ""
+
+#: slide.bmd:2:0
+msgctxt "slide:2:0"
+msgid "Jewel of Chaos e usada para compinar items."
+msgstr ""
+
+#: slide.bmd:2:1
+msgctxt "slide:2:1"
+msgid "Voce pode aumentar o nivel das seus items ate +6 com a Jewel of Bless."
+msgstr ""
+
+#: slide.bmd:2:2
+msgctxt "slide:2:2"
+msgid "Voce pode aumentar o nivel das seus items para +7,+8 e +9 com a Jewel of Bless."
+msgstr ""
+
+#: slide.bmd:2:3
+msgctxt "slide:2:3"
+msgid "Itens com Sorte tem mais facilidade para avancar de nivel."
+msgstr ""
+
+#: slide.bmd:2:4
+msgctxt "slide:2:4"
+msgid "Seja VIP e tenha muitos previlégios!!!"
+msgstr ""
+
+#: slide.bmd:2:5
+msgctxt "slide:2:5"
+msgid "Ajude os noobs com party ou dando itens e ganhe pontos para trocar por itens em nosso shopping."
+msgstr ""
+
+#: slide.bmd:2:6
+msgctxt "slide:2:6"
+msgid "Quando estiver usando um set completo do mesmo tipo voce ganha um adicional de 10% na defesa."
+msgstr ""
+
+#: slide.bmd:2:7
+msgctxt "slide:2:7"
+msgid "Items excelentes sao escritos com letras VERDES"
+msgstr ""
+
+#: slide.bmd:2:8
+msgctxt "slide:2:8"
+msgid "Voce pode ter ate 9 baus basta digitar /baus e o numero do bau desejado por exemplo: /baus 0 ou /baus 2 e etc..."
+msgstr ""
+
+#: slide.bmd:2:9
+msgctxt "slide:2:9"
+msgid "O dano critico e exibido com numeros azuis.."
+msgstr ""
+
+#: slide.bmd:2:10
+msgctxt "slide:2:10"
+msgid "O dano excelente(110%) e exibido em Verde."
+msgstr ""
+
+#: slide.bmd:2:11
+msgctxt "slide:2:11"
+msgid "Ajude a fazer uma traducao melhor reporte qualquer erro no forum com um screenshot."
+msgstr ""
+
+#: slide.bmd:2:12
+msgctxt "slide:2:12"
+msgid "No level 250 voce ja podera se tornar um GuildMaster"
+msgstr ""
+
+#: slide.bmd:2:13
+msgctxt "slide:2:13"
+msgid "Visite nosso site e saiba como se tornar um membro VIP."
+msgstr ""
+
+#: slide.bmd:2:14
+msgctxt "slide:2:14"
+msgid "Voce so podera entrar em Icarus com um Dinorant ou entao com Asas(capa)"
+msgstr ""
+
+#: slide.bmd:2:15
+msgctxt "slide:2:15"
+msgid "Nao e possivel entrar em Atlans em cima de uma montaria por tanto nem tentem."
+msgstr ""
+
+#: slide.bmd:2:16
+msgctxt "slide:2:16"
+msgid "Visitem nosso shopping online e veja nossos produtos, um deles com certeza ira te agradar"
+msgstr ""
+
+#: slide.bmd:2:17
+msgctxt "slide:2:17"
+msgid "Quando tiver duvidas postem em nosso forum http://forum.mulords.com.br"
+msgstr ""
+
+#: slide.bmd:2:18
+msgctxt "slide:2:18"
+msgid "Para suporte envie e-mail para admspawn@mulords.com.br"
+msgstr ""

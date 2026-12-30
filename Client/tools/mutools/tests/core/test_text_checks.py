@@ -36,7 +36,7 @@ MARKS = Path(__file__).resolve().parents[4] / "tests" / "data" / "i18n" / "marks
     [line.split("\t") for line in MARKS.read_text(encoding="utf-8").splitlines() if not line.startswith("#")],
 )
 def test_check_po_judges_the_marks_as_the_client_does(text: str, translation: str, accepted: str) -> None:
-    findings = check_translation("/texts/1", 1, text, translation)
+    findings = check_translation("/texts/1", "text:1", text, translation)
     assert [finding.code for finding in findings] == ([] if accepted == "yes" else ["PO_PRINTF_MISMATCH"])
 
 
