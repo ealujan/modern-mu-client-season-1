@@ -15,7 +15,6 @@
 #include "Render/Text/TextStyle.h"
 #include "Tooltips/FloorItemNames.h"
 
-#include <optional>
 #include <string>
 #include <string_view>
 

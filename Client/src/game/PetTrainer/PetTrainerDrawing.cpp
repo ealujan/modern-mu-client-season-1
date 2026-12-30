@@ -17,6 +17,7 @@
 #include "Render/PackedColor.h"
 #include "Render/Text/TextStyle.h"
 #include "Tables/TextIndex.h"
+#include "Tables/TextTable.h"
 #include "Ui/GameHudContext.h"
 #include "Ui/GameText.h"
 #include "Ui/GameUiState.h"

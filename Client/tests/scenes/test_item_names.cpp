@@ -2,7 +2,6 @@
 
 #include "Core/Expected.h"
 #include "Core/TextCodec.h"
-#include "Tables/ItemRecord.h"
 #include "Tables/ItemCode.h"
 #include "Tables/ItemTable.h"
 #include "Tables/TextTable.h"

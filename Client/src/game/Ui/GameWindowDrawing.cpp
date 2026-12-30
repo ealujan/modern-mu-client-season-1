@@ -12,6 +12,7 @@
 #include "Ui/Widget.h"
 
 #include <cstdint>
+#include <string>
 #include <string_view>
 
 namespace Client::Ui::WindowDrawing

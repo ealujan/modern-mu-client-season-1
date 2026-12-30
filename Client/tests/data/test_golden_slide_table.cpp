@@ -1,5 +1,6 @@
 #include "Tables/SlideTable.h"
 
+#include "Core/TextCodec.h"
 #include "Tables/DialogTable.h"
 
 #include "support/FileBytes.h"

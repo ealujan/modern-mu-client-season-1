@@ -14,6 +14,7 @@
 #include "Render/Text/IGlyphRasterizer.h"
 #include "Assets/ModelTextureTable.h"
 #include "Protocol/Actors/Viewport.h"
+#include "Ui/MessageArea.h"
 #include "Ui/PanelDialog.h"
 #include "Protocol/CastleSiege/CastleBattle.h"
 #include "Protocol/Outgoing.h"
