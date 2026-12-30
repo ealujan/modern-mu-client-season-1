@@ -21,16 +21,21 @@ public:
 
     // The skin's catalog, and season1's for the words that it lacks. A file that is there and cannot be read is logged.
     void Read(std::string_view language);
+    // The same language's, from the files as they are now.
+    void ReadAgain();
+    // Where the catalogs are looked for, there or not, in the order they are asked; none before the first Read.
+    [[nodiscard]] std::vector<std::string> Files() const;
 
     // The word's translation, or the word when no catalog has it, with `{0}` to `{9}` replaced (I18n::Format).
     [[nodiscard]] std::string Translate(std::string_view word, std::span<const std::string> arguments) const;
 
 private:
-    void ReadFrom(std::string_view skin, std::string_view language);
+    void ReadFrom(const std::string& path);
 
     const ISkinFiles& m_skins;
     std::string m_skin;
     Core::Log& m_log;
+    std::string m_language;
     // In the order they are asked.
     std::vector<I18n::Catalog> m_catalogs;
 };

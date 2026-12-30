@@ -11,6 +11,7 @@
 #include <string>
 #include <string_view>
 #include <utility>
+#include <vector>
 
 namespace Client::Gui
 {
@@ -21,17 +22,36 @@ GuiWords::GuiWords(const ISkinFiles& skins, std::string skin, Core::Log& log)
 
 void GuiWords::Read(std::string_view language)
 {
+    m_language = language;
+    ReadAgain();
+}
+
+void GuiWords::ReadAgain()
+{
     m_catalogs.clear();
-    ReadFrom(m_skin, language);
-    if (m_skin != Season1Skin)
+    for (const std::string& path : Files())
     {
-        ReadFrom(Season1Skin, language);
+        ReadFrom(path);
     }
 }
 
-void GuiWords::ReadFrom(std::string_view skin, std::string_view language)
+std::vector<std::string> GuiWords::Files() const
 {
-    const std::string path = std::format("skins/{}/lang/{}.po", skin, language);
+    std::vector<std::string> files;
+    if (m_language.empty())
+    {
+        return files;
+    }
+    files.push_back(std::format("skins/{}/lang/{}.po", m_skin, m_language));
+    if (m_skin != Season1Skin)
+    {
+        files.push_back(std::format("skins/{}/lang/{}.po", Season1Skin, m_language));
+    }
+    return files;
+}
+
+void GuiWords::ReadFrom(const std::string& path)
+{
     const std::optional<std::string> contents = m_skins.Read(path);
     if (!contents.has_value())
     {

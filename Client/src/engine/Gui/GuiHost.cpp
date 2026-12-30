@@ -1099,6 +1099,16 @@ void GuiHost::SetLanguage(std::string_view language)
     }
 }
 
+std::vector<std::string> GuiHost::WordFiles() const
+{
+    return m_state->words.Files();
+}
+
+void GuiHost::ReloadWords()
+{
+    m_state->words.ReadAgain();
+}
+
 std::optional<std::int64_t> GuiHost::ArtStamp(std::string_view source) const
 {
     return m_state->textures.Stamp(source);
