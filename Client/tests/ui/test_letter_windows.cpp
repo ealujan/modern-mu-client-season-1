@@ -2,6 +2,7 @@
 #include "Ui/LetterWindows.h"
 
 #include "Core/PixelSize.h"
+#include "Core/TextCodec.h"
 #include "Render/Text/FontSet.h"
 #include "Render/Text/IGlyphRasterizer.h"
 #include "Ui/FriendModel.h"
