@@ -2073,7 +2073,7 @@ void CharacterSelectScene::DrawTheMessages(Render::Frame::SceneCanvas& canvas)
                                 : Ui::Point{};
     const ScopedMessagePorts documents(m_context.world->States().chat, m_messages.get(), canvas);
     Chat::DrawTheMessages(*m_context.world, m_context.world->States().chat, hud, layout.Transform(Render::Canvas::Left),
-                          canvas.measure, mouse, false);
+                          canvas.text, mouse, false);
 }
 
 void CharacterSelectScene::DrawTheCursor(Render::Frame::SceneCanvas& canvas) const

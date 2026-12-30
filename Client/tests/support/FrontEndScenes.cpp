@@ -15,7 +15,6 @@
 #include "Scenes/LoginScene.h"
 #include "Scenes/IScene.h"
 #include "Scenes/CharacterSelectScene.h"
-#include "Render/Text/Windows1252Measure.h"
 #include "Render/Text/TextStyle.h"
 #include "Render/Text/IGlyphRasterizer.h"
 #include "Render/Text/FontSet.h"
@@ -226,7 +225,7 @@ public:
 
     [[nodiscard]] const Render::Text::ITextMeasure& CanvasMeasure() const
     {
-        return m_measure;
+        return m_text;
     }
 
     Render::Frame::SceneCanvas& BeginFrame(Core::Duration frameClock) override
@@ -242,7 +241,6 @@ public:
         m_mark.reset();
         m_canvas.emplace(Render::Frame::SceneCanvas{.sprites = m_sprites,
                                                     .text = m_text,
-                                                    .measure = m_measure,
                                                     .world = m_world,
                                                     .models = m_models,
                                                     .gui = m_gui,
@@ -381,8 +379,6 @@ private:
     SlotNamedText m_named;
     std::vector<std::string> m_texts;
     NotingTextDrawer m_text;
-    // The game's text is Windows-1252, as in the client's frame targets.
-    Render::Text::Windows1252Measure m_measure{m_text};
     WorldView m_world;
     std::optional<Render::Frame::SceneCanvas> m_canvas;
     std::optional<std::size_t> m_mark;
