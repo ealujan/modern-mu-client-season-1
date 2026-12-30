@@ -26,6 +26,7 @@
 #include "Kernel/PersonalShopState.h"
 #include "Tables/TextIndex.h"
 
+#include <array>
 #include <cstddef>
 #include <cstdint>
 #include <optional>

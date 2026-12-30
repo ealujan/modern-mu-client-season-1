@@ -65,7 +65,7 @@ using Client::Ui::TextField;
 // ADR 0033: a password does not stay behind in the heap's freed blocks while it is typed and handed over.
 TEST(TextFieldSecretTest, TypingAPasswordFreesNoCopyOfIt)
 {
-    TextField field(Secret.size(), true, TextField::Charset::Windows1252Xp);
+    TextField field(Secret.size(), true, TextField::Charset::Server);
     g_watching = true;
 
     for (const char letter : Secret)

@@ -44,7 +44,6 @@
 #include <string>
 #include <string_view>
 #include <vector>
-#include <utility>
 
 namespace Client::Monsters::In
 {

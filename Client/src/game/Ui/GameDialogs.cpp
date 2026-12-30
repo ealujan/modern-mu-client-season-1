@@ -81,7 +81,7 @@ std::string_view AboveTheNextRow(const Tables::TextTable* texts, std::string_vie
 {
     if (last || texts == nullptr || !texts->Translated())
         return text;
-    return Core::FirstLetters(text, DialogRowBytes - 1);
+    return Core::FirstLetters(text, DialogRowLetters - 1);
 }
 
 // 0x632c90 from row `firstRow`: each row with its '\0'. Returns how many it wrote.
