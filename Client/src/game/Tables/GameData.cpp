@@ -10,7 +10,6 @@
 #include "Tables/GateTable.h"
 #include "Tables/ItemSetTables.h"
 #include "Tables/ItemTable.h"
-#include "Tables/MendedNames.h"
 #include "Tables/MonsterSkillTable.h"
 #include "Tables/QuestTable.h"
 #include "Tables/SkillTable.h"
@@ -516,10 +515,6 @@ Core::Expected<GameData, std::string> LoadGameData(const std::filesystem::path& 
     if (auto others = LoadTheOtherTables(dataRoot, data, text); !others.HasValue())
         return Core::Unexpected(std::move(others).Error());
     TellTheNamesEncoding(data, text);
-    if (data.items)
-        MendTheNames(data.items->table);
-    if (data.skills)
-        MendTheNames(*data.skills);
     return data;
 }
 Core::Expected<void, std::string> WriteMacroFile(const std::filesystem::path& dataRoot, std::string_view content)

@@ -1,13 +1,11 @@
 #include "Tables/MendedNames.h"
 
 #include "Data/Tables/RecordTable.h"
-#include "Tables/GameData.h"
 #include "Tables/ItemRecord.h"
 #include "Tables/ItemTable.h"
 #include "Tables/SkillRecord.h"
 #include "Tables/SkillTable.h"
 
-#include "Core/TextCodec.h"
 #include "support/FileBytes.h"
 #include "support/GoldenDir.h"
 #include "support/TableFiles.h"
@@ -148,15 +146,5 @@ TEST(MendedNamesTest, AShortTableHasNoNameToMend)
     ItemTable items(Client::Tests::EncryptRecords(std::vector<std::byte>(ItemRecordSize * 2), ItemRecordSize));
     Client::Tables::MendTheNames(items);
     EXPECT_EQ(NamesNotInAscii(items), std::vector<std::size_t>{});
-}
-
-TEST(MendedNamesTest, TheGamesDataHasThemMended)
-{
-    const auto data =
-        Client::Tables::LoadGameData(Client::Tests::RepoDataDir(), Client::Core::TextEncoding::Windows1252);
-    ASSERT_TRUE(data.HasValue()) << data.Error();
-    ASSERT_TRUE(data.Value().items && data.Value().skills);
-    EXPECT_EQ(NameOf(data.Value().items->table, BrokenHorn), "Broken Horn");
-    EXPECT_EQ(NameOf(*data.Value().skills, CancelInvisibility), "Cancel Invisibility");
 }
 } // namespace

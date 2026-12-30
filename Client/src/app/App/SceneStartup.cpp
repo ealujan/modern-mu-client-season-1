@@ -10,6 +10,7 @@
 #include "Render/Text/IGlyphRasterizer.h"
 #include "Render/Text/SizedRasterizerFactory.h"
 #include "Tables/GameData.h"
+#include "Tables/MendedNames.h"
 
 #include <memory>
 #include <optional>
@@ -42,7 +43,11 @@ std::optional<SceneStartup> ReadSceneStartup(const ClientConfig& config, const S
         log.Error("{}", data.Error());
         return std::nullopt;
     }
-    const Tables::GameData& loaded = data.Value();
+    Tables::GameData& loaded = data.Value();
+    if (loaded.items)
+        Tables::MendTheNames(loaded.items->table);
+    if (loaded.skills)
+        Tables::MendTheNames(*loaded.skills);
     if (loaded.items && !loaded.items->checksumMatches)
     {
         log.Warning("Item.bmd: el checksum no coincide; se continúa con la tabla cargada");

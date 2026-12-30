@@ -45,7 +45,7 @@ the client holds and what the rasterizer reads; 0016's windows-1252 profile stay
 9. **What is not translated:** the names of items, sets, monsters and NPCs, the commands and the emotes' triggers, what
    the server or a player says, and what was already said when the language changed.
    Fifteen items and six skills, which the installation's tables have in Chinese, in Korean or with a stray byte, get
-   their English name when the tables load (`Tables/MendedNames.h`).
+   their English name when the client starts (`Tables/MendedNames.h`).
 
 ## Consequences
 
