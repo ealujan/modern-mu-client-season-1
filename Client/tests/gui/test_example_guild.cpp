@@ -34,6 +34,8 @@
 #include <cstddef>
 #include <cstdint>
 #include <format>
+#include <iterator>
+#include <optional>
 #include <span>
 #include <string>
 #include <string_view>
@@ -152,6 +154,47 @@ void TheWidestWar(GuildScene& scene)
     Tests::PutGuildText(guild.table[5].guildName, WidestGuild);
     Tests::PutGuildText(guild.rival, WidestGuild);
     scene.world.States().events.battleScores = Kernel::BattleScores{.ours = 255, .theirs = 255};
+}
+
+// The world's middle, where the duel's score ends, and the least that a mark measures over the world.
+constexpr float Middle = 320.0f;
+constexpr float TheDuels = 4.0f;
+constexpr float UnderTheDuels = 21.0f;
+constexpr float LeastMark = 10.5f;
+
+// What the score of a war or of a match drew, from left to right.
+struct WarScore
+{
+    Box plate{.left = 1.0e9f, .top = 1.0e9f, .right = -1.0e9f, .bottom = -1.0e9f};
+    std::vector<Box> marks;
+    std::vector<Box> texts;
+    // The dark squares under the marks.
+    std::vector<Box> edges;
+};
+
+WarScore WarScoreOf(const DrawnWindow& drawn)
+{
+    WarScore score;
+    for (const DrawnPiece& piece : drawn.art)
+    {
+        const std::uint16_t slot = piece.texture.value_or(Render::TextureSlot{}).value;
+        if (slot >= Render::FirstGuildMarkTextureSlot.value && slot < Render::FirstGuiImageTextureSlot.value)
+        {
+            score.marks.push_back(piece.box);
+            continue;
+        }
+        score.plate = {std::min(score.plate.left, piece.box.left), std::min(score.plate.top, piece.box.top),
+                       std::max(score.plate.right, piece.box.right), std::max(score.plate.bottom, piece.box.bottom)};
+    }
+    for (const DrawnPiece& text : drawn.texts)
+    {
+        EXPECT_FALSE(Tests::IsGuiText(text.texture.value_or(Render::TextureSlot{}))) << "in the game's letters";
+        score.texts.push_back(text.box);
+    }
+    std::ranges::transform(drawn.flats, std::back_inserter(score.edges), &DrawnPiece::box);
+    std::ranges::sort(score.marks, {}, &Box::left);
+    std::ranges::sort(score.texts, {}, &Box::left);
+    return score;
 }
 
 class ExampleGuildTest : public Tests::GoldenDataTest
@@ -440,44 +483,85 @@ TEST_F(ExampleGuildTest, NoTextLeavesTheWindowNorIsCutNorIsOverAnother)
     }
 }
 
-// The war's rows hang from the screen's top edge, in the skin's letters: two names of other widths start one under the
-// other, and so do the scores.
-TEST_F(ExampleGuildTest, TheWarsScoresAndNamesAreInTwoColumnsAtTheScreensTop)
+// The score of a war or of a match: a side at each hand of the screen's middle, with its points towards it and its mark
+// outside, on one plate that hangs from the screen's top under the duel's.
+TEST_F(ExampleGuildTest, TheWarsSidesAreAtEachHandOfTheMiddle)
 {
-    constexpr float FirstTop = 4.0f;
-    constexpr float RowsApart = 15.0f;
-    constexpr float RowHeight = 13.0f;
-    constexpr float FromScoreToName = 17.0f;
-    const auto war = [](GuildScene& scene)
+    const auto shortNames = [](GuildScene& scene)
     {
-        TheWidestWar(scene);
+        Tests::TheWarAsTheRedTeam(scene);
         Tests::PutGuildText(scene.Guild().rival, "iii");
-        scene.world.States().events.battleScores = Kernel::BattleScores{.ours = 255, .theirs = 1};
+    };
+    const auto expectTheSides = [this](Core::PixelSize screen, void (*setUp)(GuildScene&))
+    {
+        Tests::GuildDocuments windows(screen, nullptr, std::string(Example));
+        ASSERT_TRUE(windows.Opened());
+        static_cast<void>(Draw(windows, setUp, GuildPiece::War));
+        const Render::CanvasTransform top = Tests::CanvasFor(screen, Render::Canvas::HudTop);
+        const WarScore score =
+            WarScoreOf(ReadTheList(windows.documents, top, {}, m_exampleArt, Render::FirstGuildMarkTextureSlot.value,
+                                   Render::FirstGuiImageTextureSlot.value));
+        // Each side has its mark, its name and its points; and the two dots are between them.
+        ASSERT_EQ(score.marks.size(), 2u);
+        ASSERT_EQ(score.texts.size(), 5u);
+        EXPECT_NEAR(MiddleOf(score.plate).x, Middle, 1.0f);
+        const auto expectInARow = [](const std::array<Box, 7>& row)
+        {
+            for (std::size_t at = 0; at + 1 < row.size(); ++at)
+                EXPECT_LT(row[at].right, row[at + 1].left) << at;
+        };
+        expectInARow({score.marks[0], score.texts[0], score.texts[1], score.texts[2], score.texts[3], score.texts[4],
+                      score.marks[1]});
+        EXPECT_NEAR(MiddleOf(score.texts[2]).x, Middle, 1.0f);
+        EXPECT_NEAR(Middle - score.marks[0].left, score.marks[1].right - Middle, 1.0f);
+        for (const Box& mark : score.marks)
+        {
+            EXPECT_GE(mark.Width(), LeastMark);
+            EXPECT_TRUE(IsInside(mark, score.plate, 0.0f));
+            EXPECT_TRUE(std::ranges::any_of(score.edges, [&mark](const Box& edge)
+                                            { return IsInside(mark, edge, 0.0f) && edge.Width() > mark.Width(); }));
+        }
+        for (const Box& text : score.texts)
+            EXPECT_TRUE(IsInside(text, score.plate, HalfAPixel)) << ::testing::PrintToString(text);
     };
     for (const Core::PixelSize screen : Tests::GuildScreens)
     {
         SCOPED_TRACE(screen.width);
-        Tests::GuildDocuments windows(screen, nullptr, std::string(Example));
-        ASSERT_TRUE(windows.Opened());
-        static_cast<void>(Draw(windows, war, GuildPiece::War));
-        const Render::CanvasTransform top = Tests::CanvasFor(screen, Render::Canvas::HudTop);
-        const DrawnWindow drawn =
-            ReadTheList(windows.documents, top, {}, m_exampleArt, Render::FirstGuildMarkTextureSlot.value,
-                        Render::FirstGuiImageTextureSlot.value);
-
-        ASSERT_EQ(drawn.texts.size(), 4u);
-        for (std::size_t text = 0; text < drawn.texts.size(); ++text)
-        {
-            SCOPED_TRACE(text);
-            const Box& box = drawn.texts[text].box;
-            EXPECT_FALSE(Tests::IsGuiText(*drawn.texts[text].texture));
-            const float rowTop = FirstTop + static_cast<float>(text / 2) * RowsApart;
-            EXPECT_GE(box.top, rowTop - HalfAPixel);
-            EXPECT_LE(box.bottom, rowTop + RowHeight);
-            const float score = drawn.texts[0].box.left;
-            EXPECT_NEAR(box.left, text % 2 == 0 ? score : score + FromScoreToName, 1.5f);
-        }
+        expectTheSides(screen, TheWidestWar);
+        expectTheSides(screen, shortNames);
+        expectTheSides(screen, Tests::TheSecondScore);
+        // The game has one score for both: with a match, its two guilds.
+        expectTheSides(screen, Tests::TheWarAndTheSecondScore);
     }
+}
+
+// It takes the duel's place, at the screen's top, unless there is one: then it is right under it.
+TEST_F(ExampleGuildTest, TheWarsScoreLeavesTheTopToADuel)
+{
+    const auto topOf = [this](void (*setUp)(GuildScene&))
+    {
+        Tests::GuildDocuments windows(FullHdScreen, nullptr, std::string(Example));
+        EXPECT_TRUE(windows.Opened());
+        static_cast<void>(Draw(windows, setUp, GuildPiece::War));
+        const Render::CanvasTransform top = Tests::CanvasFor(FullHdScreen, Render::Canvas::HudTop);
+        return WarScoreOf(ReadTheList(windows.documents, top, {}, m_exampleArt, Render::FirstGuildMarkTextureSlot.value,
+                                      Render::FirstGuiImageTextureSlot.value))
+            .plate.top;
+    };
+    const auto withADuel = [](GuildScene& scene)
+    {
+        TheWidestWar(scene);
+        scene.world.Duel().active = 1;
+    };
+    const auto matchWithADuel = [](GuildScene& scene)
+    {
+        Tests::TheSecondScore(scene);
+        scene.world.Duel().active = 1;
+    };
+    EXPECT_NEAR(topOf(TheWidestWar), TheDuels, HalfAPixel);
+    EXPECT_NEAR(topOf(Tests::TheSecondScore), TheDuels, HalfAPixel);
+    EXPECT_GE(topOf(withADuel), UnderTheDuels);
+    EXPECT_GE(topOf(matchWithADuel), UnderTheDuels);
 }
 
 // The first tab says what the window's title says and the last what the game calls the alliance, each in its zone.

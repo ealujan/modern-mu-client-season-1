@@ -566,7 +566,9 @@ TEST(ExampleFieldsTest, ALongTextAndItsCaretEndInsideTheirWell)
         for (const auto& [field, name] : SingleLines)
         {
             SCOPED_TRACE(std::format("{} {}", name, screen.width));
-            const DrawnWindow drawn = fields.WindowOf(field, Typed(text, Length));
+            EditView typed = Typed(text, Length);
+            typed.rowHeight = GameRowsOn(Render::ScreenLayout::For(screen));
+            const DrawnWindow drawn = fields.WindowOf(field, typed);
             const auto letters = std::ranges::max_element(drawn.texts, {}, &DrawnPiece::glyphs);
             ASSERT_NE(letters, drawn.texts.end());
             const auto caret = std::ranges::find_if(

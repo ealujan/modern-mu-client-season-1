@@ -1,6 +1,6 @@
 /*
  * The example skin's friends' windows: amigos.rml and the documents that open with it (marco, caja, agregar-amigo,
- * charla, carta-leer, carta-escribir, lista-ventanas, amigos-barra). The game places these windows (the player drags
+ * charla, carta-leer, carta-escribir, lista-ventanas). The game places these windows (the player drags
  * and resizes them) and everything inside them, and gives the places in the model: here each thing changes its look and
  * not its place. The documents take no input, so a button's look comes from its `kind`. The PNGs hold 4 pixels a dp.
  */
@@ -94,13 +94,17 @@ div, img, mu-edit {
 mu-edit { box-sizing: border-box; padding: 0 2dp; caret-color: #f0d38a; }
 
 /* The friends' window. */
-.pestana[kind="actual"] { background-color: #d9b06214; }
-.pestana-nombre { width: 51dp; height: 18dp; line-height: 18dp; font-size: 6.6dp; font-weight: bold; text-align: center; color: #a9a291; }
+.pestana[kind="actual"] { background-color: #d9b06224; }
+/* The names of the tabs and of the state are on one line, and a longer one takes two rows. */
+.pestana-nombre, .estado { display: flex; align-items: center; height: 18dp; line-height: 7dp; font-size: 6dp; color: #a9a291; }
+.pestana-nombre { box-sizing: border-box; justify-content: center; width: 51dp; padding: 0 1dp; font-weight: bold; text-align: center; }
+.estado { color: #ece6d6; }
+.estado.apagada { color: #a9a291; }
 .pestana-nombre.encima { color: #ece6d6; }
 .pestana-nombre.elegida { color: #f0d38a; }
 .pestana-raya { height: 1.5dp; }
 .columna { height: 16dp; line-height: 16dp; font-size: 6.4dp; color: #a9a291; }
-.columna.encima { color: #ece6d6; }
+.columna.ordena { color: #d9b062; }
 .columna-marca { width: 1dp; height: 10dp; background-color: #4a3f24; }
 .punto { width: 3.125dp; height: 3.125dp; image-color: #63b86c; }
 .sobre { width: 13dp; }
@@ -110,14 +114,16 @@ mu-edit { box-sizing: border-box; padding: 0 2dp; caret-color: #f0d38a; }
 /* The content that overflows on the left is no scrollable overflow, so only `always` cuts it. */
 .fecha-columna { height: 13dp; overflow: hidden; clip: always; }
 .fecha { top: 0dp; width: 100dp; font-size: 6.6dp; text-align: center; }
-.estado { font-size: 6.6dp; }
+/* The five buttons under the list, whose names are the longest of these windows. */
+.botones .boton-nombre { font-size: 5.8dp; }
 
 /* The message box, the chat and the letters. */
 .mensaje { display: flex; align-items: center; justify-content: center; line-height: 10dp; text-align: center; overflow: hidden; }
 .quien { color: #f0d38a; }
 .separador { width: 1dp; background-color: #2d2e33; }
 .remitente { height: 14dp; line-height: 14dp; color: #a9a291; }
-.rotulo { font-size: 6.2dp; text-align: right; color: #a9a291; }
+.rotulo { text-align: right; color: #a9a291; }
+.rotulo span { font-size: 0.85em; }
 
 /* The open chats over the bar. */
 .aviso[kind="elegida"] { background-color: #d9b06240; }
@@ -126,13 +132,14 @@ mu-edit { box-sizing: border-box; padding: 0 2dp; caret-color: #f0d38a; }
 .aviso-varios { width: 4dp; height: 4dp; image-color: #d9b062; }
 .aviso-varios.espera { image-color: #fff6dd; }
 
-/* The bar's button "Amigos": 5 wider on each side, for its glow, and its name and its socket where the bar has them. */
-.barra-boton { left: -5dp; top: -5dp; width: 62dp; height: 28dp; }
-.barra-carta { left: 33dp; top: 5dp; width: 15dp; height: 9dp; }
-.barra-nombre { left: 4dp; top: 4dp; width: 28dp; height: 10dp; line-height: 10dp; font-size: 7.6dp; font-weight: bold; color: #f0d38a; font-effect: shadow(0dp 1dp #000000); }
-.barra-nombre.espera { color: #fff6dd; }
+/* The letter portrait's frame (carta-retrato.rml): its line, as a field's, and around it the colours of the panel at that
+   height, half a line under it for its round corners. The 3D starts at the whole pixel before its place, and so do they. */
+.retrato-marco { box-sizing: border-box; width: 115dp; border: 1dp #2d2e33; border-radius: 1.25dp; }
+.retrato-tapa { margin-top: -0.49px; decorator: vertical-gradient(#16171a #0e0f11); }
+.retrato-tapa.arriba, .retrato-tapa.abajo { width: 115dp; height: 2.5dp; decorator: none; background-color: #16171a; }
+.retrato-tapa.abajo { background-color: #0e0f11; }
 
-/* The letter portrait's help button (carta-retrato.rml), the bar's round one at the size of its zone. */
+/* The letter portrait's help button: a disc of the size of its zone. */
 .retrato-ayuda, .retrato-ayuda img, .retrato-ayuda div { width: 16dp; height: 16dp; }
 .retrato-ayuda div { line-height: 16dp; font-size: 8.5dp; font-weight: bold; text-align: center; color: #d9b062; }
 .retrato-ayuda.abierta div { color: #f0d38a; }

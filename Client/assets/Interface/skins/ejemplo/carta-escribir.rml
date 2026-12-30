@@ -7,13 +7,19 @@
 </head>
 <body data-model="oldWindows">
 <!-- A letter being written: to whom, its title and its text, each in its field, and its buttons. The game wraps the
-     text and gives its rows' height, so the letters are a share of it, and their box ends short of the bar. -->
+     text and gives its rows' height, so the letters are a share of it, and their box ends short of the bar. A row is as
+     tall as the game's letters, in pixels: with half of it, a name and its title are at the middle of their field, 5
+     under the game's place. The two labels are letters of the same row, so they are on its line. -->
 <div>
     <template src="marco-ventana">
-        <div data-if="writeToLabelDrawn" class="letra rotulo" data-style-left="(writeLeft - 0 + 2) + 'dp'"
-             data-style-top="(writeToLabelTop - 2) + 'dp'" data-style-width="(writeToLeft - writeLeft - 6) + 'dp'">{{writeToLabelText}}</div>
-        <div data-if="writeSubjectLabelDrawn" class="letra rotulo" data-style-left="(writeLeft - 0 + 2) + 'dp'"
-             data-style-top="(writeSubjectLabelTop - 2) + 'dp'" data-style-width="(writeSubjectLeft - writeLeft - 6) + 'dp'">{{writeSubjectLabelText}}</div>
+        <div data-if="writeToLabelDrawn" class="letra rotulo" data-style-left="(writeLeft - 4) + 'dp'"
+             data-style-top="(writeToTop - 0 + 5) + 'dp'" data-style-margin-top="(0 - writeToRowHeight / 2) + 'px'"
+             data-style-line-height="writeToRowHeight + 'px'" data-style-font-size="(writeToRowHeight * 0.85) + 'px'"
+             data-style-width="(writeToLeft - writeLeft - 2) + 'dp'"><span>{{writeToLabelText}}</span></div>
+        <div data-if="writeSubjectLabelDrawn" class="letra rotulo" data-style-left="(writeLeft - 4) + 'dp'"
+             data-style-top="(writeSubjectTop - 0 + 5) + 'dp'" data-style-margin-top="(0 - writeSubjectRowHeight / 2) + 'px'"
+             data-style-line-height="writeSubjectRowHeight + 'px'" data-style-font-size="(writeSubjectRowHeight * 0.85) + 'px'"
+             data-style-width="(writeSubjectLeft - writeLeft - 2) + 'dp'"><span>{{writeSubjectLabelText}}</span></div>
         <div data-if="writeToShown" class="campo" data-style-left="(writeToLeft - 3) + 'dp'"
              data-style-top="(writeToTop - 2) + 'dp'" data-style-width="(writeToWidth + 6) + 'dp'"
              data-style-height="writeToHeight + 'dp'"></div>
@@ -21,23 +27,23 @@
              data-style-top="(writeSubjectTop - 2) + 'dp'" data-style-width="(writeSubjectWidth + 6) + 'dp'"
              data-style-height="writeSubjectHeight + 'dp'"></div>
         <div data-if="writeBodyShown" class="campo" data-style-left="(writeBodyLeft - 3) + 'dp'"
-             data-style-top="(writeBodyTop - 2) + 'dp'" data-style-width="(writeBodyWidth + 1) + 'dp'"
-             data-style-height="(writeBodyHeight + 4) + 'dp'"></div>
-        <!-- The game draws the writer's portrait over this one. -->
-        <div class="campo" data-style-left="(writeLeft - (117 - writeWidth)) + 'dp'" data-style-top="(writeBodyTop - 2) + 'dp'"
-             style="width: 116dp;" data-style-height="(writeBodyHeight + 4) + 'dp'"></div>
+             data-style-top="(writeBodyTop - 1) + 'dp'" data-style-width="writeBodyWidth + 'dp'"
+             data-style-height="(writeBodyHeight + 2) + 'dp'"></div>
+        <!-- The game draws the writer's portrait over this one, and carta-retrato.rml its frame. -->
+        <div class="campo" data-style-left="(writeLeft - (117 - writeWidth)) + 'dp'" data-style-top="(writeBodyTop - 1) + 'dp'"
+             style="width: 115dp;" data-style-height="(writeBodyHeight + 2) + 'dp'"></div>
         <mu-edit data-if="writeToShown" letters="0.85" data-attr-text="writeToText"
                  data-attr-first-column="writeToFirstColumn" data-attr-caret-place="writeToCaretPlace"
                  data-attr-caret-column="writeToCaretColumn" data-attr-selection-start="writeToSelectionStart"
                  data-attr-selection-end="writeToSelectionEnd" data-style-left="writeToLeft + 'dp'"
-                 data-style-top="writeToTop + 'dp'" data-style-width="writeToWidth + 'dp'"
+                 data-style-top="(writeToTop - 0 + 5) + 'dp'" data-style-margin-top="(0 - writeToRowHeight / 2) + 'px'" data-style-width="writeToWidth + 'dp'"
                  data-style-height="writeToHeight + 'dp'"/>
         <mu-edit data-if="writeSubjectShown" letters="0.85" data-attr-text="writeSubjectText"
                  data-attr-first-column="writeSubjectFirstColumn" data-attr-caret-place="writeSubjectCaretPlace"
                  data-attr-caret-column="writeSubjectCaretColumn"
                  data-attr-selection-start="writeSubjectSelectionStart"
                  data-attr-selection-end="writeSubjectSelectionEnd" data-style-left="writeSubjectLeft + 'dp'"
-                 data-style-top="writeSubjectTop + 'dp'" data-style-width="writeSubjectWidth + 'dp'"
+                 data-style-top="(writeSubjectTop - 0 + 5) + 'dp'" data-style-margin-top="(0 - writeSubjectRowHeight / 2) + 'px'" data-style-width="writeSubjectWidth + 'dp'"
                  data-style-height="writeSubjectHeight + 'dp'"/>
         <mu-edit data-if="writeBodyShown" letters="0.85" data-attr-text="writeBodyText"
                  data-attr-multiline="writeBodyMultiline" data-attr-caret-row="writeBodyCaretRow"

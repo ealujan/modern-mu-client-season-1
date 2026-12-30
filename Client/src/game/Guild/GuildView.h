@@ -206,6 +206,8 @@ struct WarScoreView
     std::array<GuildWarSide, 2> soccer;
     std::int32_t soccerLeft = 0;
     float soccerExactLeft = 0.0f;
+    // The duel's score is at the screen's top too.
+    bool withADuel = false;
 };
 
 enum class GuildLayer : std::uint8_t

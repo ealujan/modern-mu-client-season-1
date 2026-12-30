@@ -1,5 +1,6 @@
 #include "Gui/BarWindows.h"
 #include "gui/support/ExampleArt.h"
+#include "gui/support/ExampleBar.h"
 #include "gui/support/ExampleSkin.h"
 #include "gui/support/ExampleWindow.h"
 #include "gui/support/SkinWindows.h"
@@ -14,6 +15,8 @@
 #include "Gui/SkinFiles.h"
 #include "Hud/BarView.h"
 #include "Hud/GameHud.h"
+#include "Kernel/WindowLayouts.h"
+#include "Math/RoundedMath.h"
 #include "Render/CanvasTransform.h"
 #include "Render/GuiDrawList.h"
 #include "Render/ScreenLayout.h"
@@ -31,8 +34,6 @@
 #include "support/ScopedInterfaceScale.h"
 #include "support/SkinDocuments.h"
 
-#include <glm/common.hpp>
-#include <glm/vector_relational.hpp>
 #include <glm/ext/vector_float2.hpp>
 #include <glm/ext/vector_float4.hpp>
 
@@ -40,7 +41,6 @@
 
 #include <algorithm>
 #include <array>
-#include <cmath>
 #include <cstddef>
 #include <cstdint>
 #include <filesystem>
@@ -57,8 +57,8 @@
 #include <utility>
 #include <vector>
 
-// The example skin's bottom bar (skins Task 4): two documents, its own art and letters, and the bar's model and zones
-// as season1's documents have them, the zones at the example's places.
+// The example skin's bottom bar: two documents, its own art and letters, and the bar's model and zones as season1's
+// documents have them, the zones at the example's places.
 namespace Client::GameGui
 {
 namespace
@@ -98,12 +98,6 @@ std::set<std::string> ArtOf(const Gui::GuiHost& host)
     for (const Gui::GuiWindowFiles& window : host.OpenFiles())
         art.insert(window.art.begin(), window.art.end());
     return art;
-}
-
-void ExpectNoProblem(const Tests::RecordingSink& sink)
-{
-    for (std::size_t line = 0; line < sink.lines.size(); ++line)
-        EXPECT_FALSE(IsProblem(sink.levels[line])) << sink.lines[line];
 }
 
 class ExampleBarTest : public Tests::BarSceneTest
@@ -252,23 +246,32 @@ TEST_F(ExampleBarTest, ExampleZonesFollowAResize)
     Tests::ExpectTheZones(documents, *windows, m_zones, FullHd, Tests::EdgesAndSomeOf(FullHd, m_zones));
 }
 
-TEST_F(ExampleBarTest, TheExampleKeepsThePortedPiecesPlaces)
+// The game stands the potion on the zone of its slot, 20 x 20 from 2 under its corner (GameHud's QuickSlotBox).
+TEST_F(ExampleBarTest, APotionStandsInTheMiddleOfItsSlot)
 {
-    const std::vector<OriginalBarZone> original = Tests::OriginalBarZones(m_view);
-    for (const std::string_view name : {"quickSlot", "skill", "friends", "guild"})
+    constexpr float PotionSide = 20.0f;
+    constexpr float PotionDrop = 2.0f;
+    Tests::SkinDocuments documents = ExampleDocuments(Xga);
+    const auto windows = documents.OpenWindows<BarWindows>();
+    ASSERT_NE(windows, nullptr);
+    ShowTheBar(*windows, Xga);
+
+    for (int slot = 0; slot < 3; ++slot)
     {
-        const auto places = [name](const std::vector<OriginalBarZone>& zones)
-        {
-            std::vector<std::array<int, 5>> found;
-            for (const OriginalBarZone& zone : zones)
-            {
-                if (zone.name == name)
-                    found.push_back({zone.index, zone.left, zone.top, zone.right, zone.bottom});
-            }
-            return found;
-        };
-        EXPECT_FALSE(places(m_zones).empty()) << name;
-        EXPECT_EQ(places(m_zones), places(original)) << name;
+        SCOPED_TRACE(slot);
+        const auto zone = windows->ZoneBox(Hud::BarZone::QuickSlot, slot);
+        const auto place = std::ranges::find_if(m_zones, [slot](const OriginalBarZone& each)
+                                                { return each.name == "quickSlot" && each.index == slot; });
+        ASSERT_TRUE(zone.has_value());
+        ASSERT_NE(place, m_zones.end());
+        const Kernel::LayoutBox corner = WholeUnitsBox(*zone);
+        const float left = static_cast<float>(corner.left);
+        const float top = static_cast<float>(corner.top) + PotionDrop;
+        const Box potion{left, top, left + PotionSide, top + PotionSide};
+        const Box drawn{static_cast<float>(place->left), static_cast<float>(place->top),
+                        static_cast<float>(place->right), static_cast<float>(place->bottom)};
+        EXPECT_NEAR(MiddleOf(potion).x, MiddleOf(drawn).x, 0.5f);
+        EXPECT_NEAR(MiddleOf(potion).y, MiddleOf(drawn).y, 0.5f);
     }
 }
 
@@ -282,28 +285,16 @@ Box OnTheScreen(const Render::CanvasTransform& canvas, const Box& box)
 constexpr std::array<Core::PixelSize, 6> ListScreens{
     {Xga, {1280, 720}, {1280, 1024}, {1680, 1050}, FullHd, {2560, 1440}}};
 constexpr std::array<int, 5> ListPercents{75, 100, 125, 150, 200};
-// Up to the last of the first row, the first of the second and the busy state's.
-constexpr std::array<std::size_t, 4> ListSizes{1, 6, 7, 25};
+struct ListShape
+{
+    std::size_t skills;
+    bool ravens;
+};
+// Fewer than the raven's orders, half a row, a row, the first of the second one and three rows.
+constexpr std::array<ListShape, 5> ListShapes{{{1, true}, {6, false}, {12, false}, {13, true}, {25, false}}};
 // The world's width with none, one and two windows open, and how far down they reach.
 constexpr std::array<int, 3> WorldWidths{Ui::FullWorldWidth, Ui::OnePanelWorldWidth, Ui::TwoPanelWorldWidth};
 constexpr float WindowsBottom = 433.0f;
-
-// What the list has around it: the screen, the open windows and the chat, in its window or out of it.
-struct ListPlace
-{
-    Render::ScreenLayout layout;
-    int windows = 0;
-    bool chatInItsWindow = true;
-
-    // The chat's window goes to the left edge with two windows open.
-    [[nodiscard]] Ui::ChatLogFrame Chat() const
-    {
-        Ui::ChatLogFrame chat;
-        if (chatInItsWindow && windows == 2)
-            chat.x = 0;
-        return chat;
-    }
-};
 
 // The boxes, in the screen's pixels, that the list and the raven's orders of `view` ask the mouse for.
 std::vector<Box> ListZones(const BarWindows& windows, const Hud::BarView& view, const Render::CanvasTransform& hud)
@@ -322,29 +313,29 @@ std::vector<Box> ListZones(const BarWindows& windows, const Hud::BarView& view, 
     return cells;
 }
 
-// Over no window ever, with the chat at its tallest (30 lines, F4); over the chat's only where neither of its sides has
-// the room; apart and whole on the screen.
-void ExpectTheListIsClear(const ListPlace& place, const Hud::BarView& view, const std::vector<Box>& cells)
+// Over no open window, apart and whole between the screen's edge and the bar.
+void ExpectTheListIsClear(const Render::ScreenLayout& layout, int windows, const std::vector<Box>& cells)
 {
-    constexpr int WideList = 6 * 32;
-    constexpr int NarrowList = 5 * 32;
-    const Render::CanvasTransform left = place.layout.Transform(Render::Canvas::Left);
-    const Render::CanvasTransform right = place.layout.Transform(Render::Canvas::Right);
-    const Ui::ChatLogFrame chat = place.Chat();
-    const Box chatBox = OnTheScreen(
-        left, {static_cast<float>(chat.x), 10.0f, static_cast<float>(chat.x + chat.width), static_cast<float>(chat.y)});
+    const Render::CanvasTransform right = layout.Transform(Render::Canvas::Right);
     const Box windowsBox = OnTheScreen(
-        right, {static_cast<float>(WorldWidths[static_cast<std::size_t>(place.windows)]), 0.0f, 640.0f, WindowsBottom});
-    const bool noRoomBesideTheChat =
-        view.chatRight + WideList >= view.worldRight && view.chatLeft - NarrowList < view.worldLeft;
+        right, {static_cast<float>(WorldWidths[static_cast<std::size_t>(windows)]), 0.0f, 640.0f, WindowsBottom});
     for (const Box& cell : cells)
-    {
-        EXPECT_FALSE(place.windows > 0 && Overlap(cell, windowsBox)) << testing::PrintToString(cell);
-        EXPECT_FALSE(place.chatInItsWindow && !noRoomBesideTheChat && Overlap(cell, chatBox))
-            << testing::PrintToString(cell);
-    }
-    const Render::CanvasTransform hud = place.layout.Transform(Render::Canvas::Hud);
+        EXPECT_FALSE(windows > 0 && Overlap(cell, windowsBox)) << testing::PrintToString(cell);
+    const Render::CanvasTransform hud = layout.Transform(Render::Canvas::Hud);
     ExpectApartInside(cells, {0.0f, 0.0f, right.X(640.0f), hud.Y(BandY)});
+}
+
+// `view` with a list of that many skills open beside that many windows.
+Hud::BarView WithAListOf(Hud::BarView view, std::size_t skills, const Render::ScreenLayout& layout, int windows)
+{
+    view.skillShown = true;
+    view.skillListOpen = true;
+    view.skillList.resize(skills);
+    view.ravenOrders.clear();
+    for (std::size_t slot = 0; slot < skills; ++slot)
+        view.skillList[slot] = {.art = std::string(Hud::SkillArt), .cell = 1, .slot = static_cast<int>(slot)};
+    Hud::PlaceTheChatAndTheWorld(view, layout, Ui::ChatLogFrame{}, WorldWidths[static_cast<std::size_t>(windows)]);
+    return view;
 }
 
 // Where the skins' skill icons of `documents` were drawn, in the screen's pixels.
@@ -367,6 +358,14 @@ std::vector<Box> DrawnSkillIcons(const Tests::SkinDocuments& documents, const Re
     return icons;
 }
 
+// The four orders of the raven, over the list.
+void GiveTheRavensOrders(Hud::BarView& view)
+{
+    for (int column = 0; column < 4; ++column)
+        view.ravenOrders.push_back(
+            {.art = std::string(Hud::CommandArt), .cell = column, .slot = 0x78 + column, .column = column});
+}
+
 // The skins' three atlases of skill icons.
 std::vector<Data::Textures::Texture> SkillIconArt()
 {
@@ -380,7 +379,7 @@ std::vector<Data::Textures::Texture> SkillIconArt()
 }
 
 // A skill of the list is chosen where it is drawn, and never where a window takes the click: with none, one and two
-// windows open, the chat in its window or out of it, on every screen and at every size of the interface.
+// windows open, on every screen and at every size of the interface.
 TEST_F(ExampleBarTest, TheSkillListIsNeverOverAWindow)
 {
     const std::vector<Data::Textures::Texture> atlases = SkillIconArt();
@@ -390,40 +389,78 @@ TEST_F(ExampleBarTest, TheSkillListIsNeverOverAWindow)
         for (const int percent : ListPercents)
         {
             const Tests::ScopedInterfaceScale scaled(percent);
-            ListPlace place{.layout = Render::ScreenLayout::For(screen)};
-            const Render::CanvasTransform hud = place.layout.Transform(Render::Canvas::Hud);
+            const Render::ScreenLayout layout = Render::ScreenLayout::For(screen);
+            const Render::CanvasTransform hud = layout.Transform(Render::Canvas::Hud);
             Tests::SkinDocuments documents = ExampleDocuments(screen);
-            const auto windows = documents.OpenWindows<BarWindows>();
-            ASSERT_NE(windows, nullptr);
-            for (int state = 0; state < 6; ++state)
+            const auto bar = documents.OpenWindows<BarWindows>();
+            ASSERT_NE(bar, nullptr);
+            for (int windows = 0; windows < 3; ++windows)
             {
-                place.windows = state % 3;
-                place.chatInItsWindow = state < 3;
-                for (const std::size_t skills : ListSizes)
+                for (const auto [skills, ravens] : ListShapes)
                 {
-                    SCOPED_TRACE(std::format("{} x {} at {} %, {} windows, chat {}, {} skills", screen.width,
-                                             screen.height, percent, place.windows, place.chatInItsWindow, skills));
-                    Hud::BarView view = m_view;
-                    view.skillList.resize(skills);
-                    Hud::PlaceTheChatAndTheWorld(view, place.layout, place.Chat(),
-                                                 WorldWidths[static_cast<std::size_t>(place.windows)]);
+                    SCOPED_TRACE(std::format("{} x {} at {} %, {} windows, {} skills", screen.width, screen.height,
+                                             percent, windows, skills));
+                    Hud::BarView view = WithAListOf(m_view, skills, layout, windows);
+                    if (ravens)
+                        GiveTheRavensOrders(view);
                     documents.list.ClearCommands();
-                    windows->Show(Hud::BarLayer::Frente, view, hud);
-                    windows->Draw(Hud::BarLayer::Frente, hud, documents.list);
+                    bar->Show(Hud::BarLayer::Frente, view, hud);
+                    bar->Draw(Hud::BarLayer::Frente, hud, documents.list);
 
-                    const std::vector<Box> cells = ListZones(*windows, view, hud);
-                    ExpectTheListIsClear(place, view, cells);
-                    // The hero's skill, which is drawn first, and one icon inside each zone, in their order.
+                    const std::vector<Box> cells = ListZones(*bar, view, hud);
+                    ExpectTheListIsClear(layout, windows, cells);
+                    // The hero's skill, which is drawn first, and one icon inside each zone.
                     const std::vector<Box> icons = DrawnSkillIcons(documents, hud, screen, atlases);
                     ASSERT_EQ(icons.size(), cells.size() + 1);
                     for (std::size_t cell = 0; cell < cells.size(); ++cell)
-                        EXPECT_TRUE(IsInside(icons[cell + 1], cells[cell], 0.0f)) << cell;
+                        EXPECT_EQ(std::ranges::count_if(icons.begin() + 1, icons.end(), [&](const Box& icon)
+                                                        { return IsInside(icon, cells[cell], 0.0f); }),
+                                  1)
+                            << cell;
                     if (HasFailure())
                         return;
                 }
             }
         }
     }
+}
+
+// In rows of 12 from the bottom up, each in the middle over the hero's skill, and the raven's orders over the last; and
+// higher while the chat's field is open, which covers the lowest one's place. The hero's skill's tooltip hangs from the
+// highest row.
+TEST_F(ExampleBarTest, TheSkillListIsInRowsOverTheHerosSkill)
+{
+    Tests::SkinDocuments documents = ExampleDocuments(Xga);
+    const auto windows = documents.OpenWindows<BarWindows>();
+    ASSERT_NE(windows, nullptr);
+    Hud::BarView view = WithAListOf(m_view, 13, Render::ScreenLayout::For(Xga), 0);
+    view.ravenOrders.resize(1);
+    view.ravenOrders.front() = {.art = std::string(Hud::CommandArt), .slot = 0x78, .column = 0};
+    const auto cornerOf = [&](std::string_view zone, int index)
+    {
+        const std::optional<Gui::GuiBox> box = windows->ZoneBox(zone, index);
+        return box ? glm::vec2(box->left, box->top) : glm::vec2(-1.0f);
+    };
+
+    for (const bool chatFieldOpen : {false, true})
+    {
+        SCOPED_TRACE(chatFieldOpen);
+        const float low = chatFieldOpen ? 366.0f : 388.0f;
+        view.chatFieldOpen = chatFieldOpen;
+        DrawTheBar(documents, *windows, view, Xga);
+        EXPECT_EQ(cornerOf(Hud::BarZone::SkillList, view.skillList[0].slot), glm::vec2(92.0f, low));
+        EXPECT_EQ(cornerOf(Hud::BarZone::SkillList, view.skillList[11].slot), glm::vec2(444.0f, low));
+        EXPECT_EQ(cornerOf(Hud::BarZone::SkillList, view.skillList[12].slot), glm::vec2(268.0f, low - 46.0f));
+        EXPECT_EQ(cornerOf(Hud::BarZone::RavenOrder, 0), glm::vec2(220.0f, low - 92.0f));
+        EXPECT_EQ(cornerOf(Hud::BarZone::SkillHelp, -1), glm::vec2(268.0f, low - 92.0f));
+    }
+    view.ravenOrders.clear();
+    DrawTheBar(documents, *windows, view, Xga);
+    EXPECT_EQ(cornerOf(Hud::BarZone::SkillHelp, -1), glm::vec2(268.0f, 366.0f - 46.0f));
+    view.skillListOpen = false;
+    DrawTheBar(documents, *windows, view, Xga);
+    EXPECT_FALSE(windows->ZoneBox(Hud::BarZone::SkillHelp, -1).has_value());
+    ExpectNoProblem(documents.sink);
 }
 
 // The textures of the commands in `list`, told apart: the skin's PNGs, pages RmlUi generated (its letters) and the
@@ -461,12 +498,14 @@ TEST_F(ExampleBarTest, TheExampleDrawsWithItsOwnArtAndLetters)
     const auto windows = documents.OpenWindows<BarWindows>();
     ASSERT_NE(windows, nullptr);
 
-    for (const Hud::BarLayer layer : {Hud::BarLayer::Fondo, Hud::BarLayer::Frente})
+    // Every text is over the potions.
+    for (const auto& [layer, hasTexts] :
+         {std::pair(Hud::BarLayer::Fondo, false), std::pair(Hud::BarLayer::Frente, true)})
     {
         static_cast<void>(CommandsOf(documents, *windows, layer, m_view));
         const DrawnTextures drawn = TexturesOf(documents.list, documents.store, own);
         EXPECT_GT(drawn.skinArt, 0u);
-        EXPECT_GT(drawn.pages, 0u);
+        EXPECT_EQ(drawn.pages > 0u, hasTexts);
         EXPECT_EQ(drawn.gameArt, 0u) << "the skill icons are the skin's own";
     }
     const std::set<std::string> art = ArtOf(*documents.host);
@@ -510,9 +549,9 @@ TEST_F(ExampleBarTest, TheExampleTakesEdgeValuesWithoutWarnings)
     // Each type has a name: MSVC does not read them written in the for.
     using Help = Hud::BarHelp Hud::BarView::*;
     using Orb = Hud::BarOrb Hud::BarView::*;
-    for (const Help help :
-         {&Hud::BarView::experienceHelp, &Hud::BarView::agHelp, &Hud::BarView::partyHelp, &Hud::BarView::characterHelp,
-          &Hud::BarView::inventoryHelp, &Hud::BarView::commandsHelp, &Hud::BarView::guildHelp})
+    for (const Help help : {&Hud::BarView::experienceHelp, &Hud::BarView::agHelp, &Hud::BarView::partyHelp,
+                            &Hud::BarView::characterHelp, &Hud::BarView::inventoryHelp, &Hud::BarView::commandsHelp,
+                            &Hud::BarView::guildHelp, &Hud::BarView::friendsHelp})
     {
         Hud::BarView view = AtTheEdges(m_view);
         view.*help = {.shown = true, .text = "Exp : 4294967295/4294967295"};
@@ -572,8 +611,8 @@ constexpr std::array<SkillAtlas, 3> SkillAtlases{{
 }};
 constexpr std::string_view KeyShade = "sombra-tecla.png";
 
-// `view` with one skill of `art` in each of the three places: the hero's at 304, 444, the list's one cell at 354, 370
-// and a raven's order in the row over it, at 418, 324.
+// `view` with one skill of `art` in each of the three places: the hero's at 268, 438.5, the list's one cell at 268, 388
+// and a raven's order in the row over it, at 284, 342.
 Hud::BarView WithThreeSkills(Hud::BarView view, std::string_view art, int cell, bool numbered)
 {
     Hud::BarSkill skill{.art = std::string(art), .cell = cell, .number = 7, .numbered = numbered};
@@ -581,9 +620,9 @@ Hud::BarView WithThreeSkills(Hud::BarView view, std::string_view art, int cell, 
     view.skill = skill;
     view.skillListOpen = true;
     view.skillListWidth = 1;
-    view.chatRight = 351;
     view.worldRight = 640;
     view.skillList = {skill};
+    skill.slot = 0x7a;
     skill.column = 2;
     view.ravenOrders = {skill};
     return view;
@@ -592,61 +631,9 @@ Hud::BarView WithThreeSkills(Hud::BarView view, std::string_view art, int cell, 
 // The icons' places (20 x 28 inside their cell) and, below, the shade's (16 x 14 at 6, 18 of the cell): the hero's,
 // the list's and the raven's order's.
 constexpr std::array<Box, 3> IconPlaces{
-    {{310.0f, 448.0f, 330.0f, 476.0f}, {360.0f, 374.0f, 380.0f, 402.0f}, {424.0f, 328.0f, 444.0f, 356.0f}}};
+    {{274.0f, 442.5f, 294.0f, 470.5f}, {274.0f, 392.0f, 294.0f, 420.0f}, {290.0f, 346.0f, 310.0f, 374.0f}}};
 constexpr std::array<Box, 3> ShadePlaces{
-    {{310.0f, 462.0f, 326.0f, 476.0f}, {360.0f, 388.0f, 376.0f, 402.0f}, {424.0f, 342.0f, 440.0f, 356.0f}}};
-
-// Where a piece of the bar was drawn, its place in the draw order and, of an art, the UVs it takes.
-struct SkinPiece
-{
-    std::size_t order = 0;
-    Box box;
-    glm::vec2 from{0.0f};
-    glm::vec2 to{0.0f};
-    // The first vertex's tint.
-    glm::vec4 color{0.0f};
-};
-
-// The pieces of `documents`' list drawn with a texture that `matches`, in draw order.
-std::vector<SkinPiece> PiecesWith(const Tests::SkinDocuments& documents,
-                                  const std::function<bool(const Data::Textures::LoadedTexture&)>& matches,
-                                  Core::PixelSize screen = Xga)
-{
-    const Render::CanvasTransform hud = Tests::HudOf(screen);
-    const std::vector<Tests::GuiPiece> drawn = Tests::PiecesOf(documents.list);
-    std::vector<SkinPiece> found;
-    for (std::size_t order = 0; order < drawn.size(); ++order)
-    {
-        const Tests::GuiPiece& piece = drawn[order];
-        const auto texture = piece.command.texture ? documents.store.Find(*piece.command.texture) : std::nullopt;
-        if (!texture || piece.vertices.empty() || !matches(*texture))
-            continue;
-        const DrawnPiece placed = PieceOn(piece, hud, screen);
-        SkinPiece skin{.order = order,
-                       .box = placed.box,
-                       .from = glm::vec2(1.0e9f),
-                       .to = glm::vec2(-1.0e9f),
-                       .color = placed.color};
-        for (const Render::GuiVertex& vertex : piece.vertices)
-        {
-            skin.from = glm::min(skin.from, vertex.uv);
-            skin.to = glm::max(skin.to, vertex.uv);
-        }
-        found.push_back(skin);
-    }
-    return found;
-}
-
-std::vector<SkinPiece> PiecesOfTheSkins(const Tests::SkinDocuments& documents, std::string_view file,
-                                        Core::PixelSize screen = Xga)
-{
-    const auto png = ExampleArtOf(ExampleRoot() / file);
-    if (!png)
-        return {};
-    return PiecesWith(
-        documents, [&png](const Data::Textures::LoadedTexture& texture) { return IsThePicture(texture.texture, *png); },
-        screen);
-}
+    {{274.0f, 456.5f, 290.0f, 470.5f}, {274.0f, 406.0f, 290.0f, 420.0f}, {290.0f, 360.0f, 306.0f, 374.0f}}};
 
 // The game's art samples Nearest.
 std::vector<SkinPiece> PiecesOfTheGames(const Tests::SkinDocuments& documents)
@@ -669,34 +656,13 @@ std::optional<std::size_t> PlainQuadAt(const Tests::SkinDocuments& documents, co
     return std::nullopt;
 }
 
-bool IsTheColor(const Render::GuiVertex& vertex, const glm::vec4& color)
+// The three places' pieces of that picture, in the places' order: the list's own is that of its cells, the ones nearer
+// its middle on top.
+std::vector<SkinPiece> FromTheBottomUp(const Tests::SkinDocuments& documents, std::string_view file)
 {
-    return glm::all(glm::lessThan(glm::abs(vertex.color - color), glm::vec4(1.0f / 255.0f)));
-}
-
-// Whether a triangle of an untextured piece covers `point`, in dp.
-bool IsUnderAPlainColour(const Tests::SkinDocuments& documents, const glm::vec2& point)
-{
-    const Render::CanvasTransform hud = Tests::HudOf(Xga);
-    const glm::vec2 at(hud.X(point.x), hud.Y(point.y));
-    const auto side = [](const glm::vec2& a, const glm::vec2& b, const glm::vec2& p)
-    { return ((b.x - a.x) * (p.y - a.y)) - ((b.y - a.y) * (p.x - a.x)); };
-    for (const Tests::GuiPiece& piece : Tests::PiecesOf(documents.list))
-    {
-        if (piece.command.texture)
-            continue;
-        for (std::size_t index = 0; index + 2 < piece.indices.size(); index += 3)
-        {
-            const auto corner = [&piece, index](std::size_t of)
-            { return piece.vertices[piece.indices[index + of]].position + piece.command.translation; };
-            const float first = side(corner(0), corner(1), at);
-            const float second = side(corner(1), corner(2), at);
-            const float third = side(corner(2), corner(0), at);
-            if ((first > 0.0f && second > 0.0f && third > 0.0f) || (first < 0.0f && second < 0.0f && third < 0.0f))
-                return true;
-        }
-    }
-    return false;
+    std::vector<SkinPiece> pieces = PiecesOfTheSkins(documents, file);
+    std::ranges::sort(pieces, [](const SkinPiece& a, const SkinPiece& b) { return a.box.top > b.box.top; });
+    return pieces;
 }
 
 // The atlas's cell in the icons' three places.
@@ -727,8 +693,10 @@ TEST_F(ExampleBarTest, TheSkillsAreDrawnFromTheSkinsAtlases)
     for (const SkillAtlas& atlas : SkillAtlases)
     {
         SCOPED_TRACE(atlas.art);
+        // Late enough for the change to be no news.
+        m_view.clock += 1000;
         DrawTheBar(documents, *windows, WithThreeSkills(m_view, atlas.art, atlas.cell, true), Xga);
-        ExpectTheCells(PiecesOfTheSkins(documents, atlas.file), atlas);
+        ExpectTheCells(FromTheBottomUp(documents, atlas.file), atlas);
         EXPECT_TRUE(PiecesOfTheGames(documents).empty());
     }
     ExpectNoProblem(documents.sink);
@@ -759,8 +727,8 @@ TEST_F(ExampleBarTest, ANumberedSkillHasAShadeUnderItsNumber)
     const float pixel = 2.0f * HalfAPixelOn(Tests::HudOf(Xga));
 
     DrawTheBar(documents, *windows, WithThreeSkills(m_view, Hud::SkillArt, 0, true), Xga);
-    const std::vector<SkinPiece> shades = PiecesOfTheSkins(documents, KeyShade);
-    const std::vector<SkinPiece> icons = PiecesOfTheSkins(documents, SkillAtlases.front().file);
+    const std::vector<SkinPiece> shades = FromTheBottomUp(documents, KeyShade);
+    const std::vector<SkinPiece> icons = FromTheBottomUp(documents, SkillAtlases.front().file);
     const std::vector<SkinPiece> letters = PiecesWith(
         documents, [&own](const Data::Textures::LoadedTexture& texture)
         { return texture.sampling.filter != Data::Textures::Filter::Nearest && !IsOneOf(own, texture.texture); });
@@ -779,34 +747,6 @@ TEST_F(ExampleBarTest, ANumberedSkillHasAShadeUnderItsNumber)
     ExpectNoProblem(documents.sink);
 }
 
-// A wide screen's list before the chat's window starts off the bar's canvas, where RmlUi leaves out the texts.
-TEST_F(ExampleBarTest, ANumberOffTheBarsCanvasIsDrawn)
-{
-    const std::vector<Data::Textures::Texture> own = ExampleArt();
-    Tests::SkinDocuments documents = ExampleDocuments(FullHd);
-    const auto windows = documents.OpenWindows<BarWindows>();
-    ASSERT_NE(windows, nullptr);
-    const ListPlace place{.layout = Render::ScreenLayout::For(FullHd), .windows = 2, .chatInItsWindow = false};
-    Hud::BarView view = WithThreeSkills(m_view, Hud::SkillArt, 0, true);
-    Hud::PlaceTheChatAndTheWorld(view, place.layout, place.Chat(), Ui::TwoPanelWorldWidth);
-
-    DrawTheBar(documents, *windows, view, FullHd);
-    const std::vector<SkinPiece> shades = PiecesOfTheSkins(documents, KeyShade, FullHd);
-    const std::vector<SkinPiece> letters = PiecesWith(
-        documents, [&own](const Data::Textures::LoadedTexture& texture)
-        { return texture.sampling.filter != Data::Textures::Filter::Nearest && !IsOneOf(own, texture.texture); },
-        FullHd);
-
-    ASSERT_EQ(shades.size(), ShadePlaces.size());
-    EXPECT_LT(shades[1].box.right, 0.0f);
-    EXPECT_LT(shades[2].box.right, 0.0f);
-    for (const SkinPiece& shade : shades)
-        EXPECT_TRUE(
-            std::ranges::any_of(letters, [&shade](const SkinPiece& text) { return Overlap(text.box, shade.box); }))
-            << testing::PrintToString(shade.box);
-    ExpectNoProblem(documents.sink);
-}
-
 // `view` with its three skills unusable and halfway through their delay.
 Hud::BarView Waiting(Hud::BarView view)
 {
@@ -820,7 +760,7 @@ Hud::BarView Waiting(Hud::BarView view)
 
 // The lower halves of the icons' places, which a delay of a half still covers.
 constexpr std::array<Box, 3> DelayPlaces{
-    {{310.0f, 462.0f, 330.0f, 476.0f}, {360.0f, 388.0f, 380.0f, 402.0f}, {424.0f, 342.0f, 444.0f, 356.0f}}};
+    {{274.0f, 456.5f, 294.0f, 470.5f}, {274.0f, 406.0f, 294.0f, 420.0f}, {290.0f, 360.0f, 310.0f, 374.0f}}};
 
 // The shade lies on the painting and under what says whether the skill is ready: the red veil and the delay.
 TEST_F(ExampleBarTest, TheShadeDoesNotHideTheVeilNorTheDelay)
@@ -831,8 +771,8 @@ TEST_F(ExampleBarTest, TheShadeDoesNotHideTheVeilNorTheDelay)
     const float pixel = 2.0f * HalfAPixelOn(Tests::HudOf(Xga));
 
     DrawTheBar(documents, *windows, Waiting(WithThreeSkills(m_view, Hud::SkillArt, 0, true)), Xga);
-    const std::vector<SkinPiece> shades = PiecesOfTheSkins(documents, KeyShade);
-    const std::vector<SkinPiece> icons = PiecesOfTheSkins(documents, SkillAtlases.front().file);
+    const std::vector<SkinPiece> shades = FromTheBottomUp(documents, KeyShade);
+    const std::vector<SkinPiece> icons = FromTheBottomUp(documents, SkillAtlases.front().file);
 
     ASSERT_EQ(shades.size(), ShadePlaces.size());
     ASSERT_EQ(icons.size(), ShadePlaces.size());
@@ -903,447 +843,522 @@ TEST(ExampleSkillArtTest, TheAtlasesHoldTheirCells)
     EXPECT_EQ(shade->height, 56);
 }
 
-// The gauges' pictures, at the places of the skin's table.
-struct Placed
+// A line of the hero's: its fill's picture, the place that a full one takes and the row of its name and its numbers.
+struct Line
 {
     std::string_view file;
     Box box;
+    Box row;
 };
 
-constexpr Box LifeFill{22.0f, 444.5f, 196.0f, 454.0f};
-constexpr Box ManaFill{22.0f, 460.0f, 196.0f, 469.5f};
-constexpr Box AgFill{350.0f, 460.25f, 460.0f, 469.75f};
-// The dp the frame's ring and gems cover: a fill above 0 is that long before it grows.
-constexpr float RingCovers = 12.0f;
-constexpr float GemsCover = 4.0f;
+constexpr std::string_view Channel = "linea-canal.png";
+constexpr std::string_view PoisonedLife = "linea-veneno.png";
+constexpr std::array<Line, 3> Lines{{
+    {"linea-vida.png", {60.0f, 444.0f, 244.0f, 447.5f}, {60.0f, 434.25f, 244.0f, 444.25f}},
+    {"linea-mana.png", {60.0f, 458.5f, 244.0f, 462.0f}, {60.0f, 448.75f, 244.0f, 458.75f}},
+    {"linea-ag.png", {60.0f, 473.0f, 244.0f, 476.5f}, {60.0f, 463.25f, 244.0f, 473.25f}},
+}};
+// What a value above 0 draws at least: the round ends of a line.
+constexpr float LeastLine = 3.5f;
 
-// Where a fill at `fraction` of its maximum ends, `covered` dp of it under the frame.
-float FillEnd(const Box& fill, float covered, float fraction)
-{
-    return fill.left + covered + (fill.Width() - covered) * fraction;
-}
-constexpr Placed LifeTrough{"barras-canal.png", {0.0f, 438.0f, 208.0f, 478.0f}};
-constexpr Placed AgTrough{"ag-canal.png", {340.0f, 455.0f, 470.0f, 475.0f}};
-constexpr Placed LifeFrame{"barras-marco.png", LifeTrough.box};
-constexpr Placed AgFrame{"ag-marco.png", AgTrough.box};
-// The frame's ring and claws again, over the hovered line.
-constexpr Placed LifeEnds{"barras-adornos.png", LifeTrough.box};
-constexpr Placed AgEnds{"ag-adornos.png", AgTrough.box};
-constexpr std::string_view Edge = "filo.png";
-constexpr float EdgeWidth = 0.75f;
-// The hovered gauge's line, around the fill's whole box.
-constexpr float LineWidth = 1.0f;
-// Its colour, #ffe9a8: brighter than the rail it lies on.
-constexpr glm::vec4 LineColor{1.0f, 233.0f / 255.0f, 168.0f / 255.0f, 1.0f};
+// The ring of experience.
+constexpr std::string_view RingGold = "circulo-oro.png";
+constexpr Box RingPlace{10.0f, 435.0f, 52.0f, 477.0f};
 
-Box Around(const Box& box)
+// The three lines at `value` of `maximum`.
+Hud::BarView LinesAt(Hud::BarView view, int value, int maximum)
 {
-    return {box.left - LineWidth, box.top - LineWidth, box.right + LineWidth, box.bottom + LineWidth};
-}
-
-Box EdgeOf(const Box& fill, float right)
-{
-    return {right - EdgeWidth, fill.top, right, fill.bottom};
-}
-
-// Every gauge at `numerator` / `denominator` of its maximum.
-Hud::BarView GaugesAt(Hud::BarView view, int numerator, int denominator, bool hovered)
-{
-    view.life.maximum = 3512;
-    view.mana.maximum = 604;
-    view.agMaximum = 2636;
-    view.life.value = view.life.maximum * numerator / denominator;
-    view.mana.value = view.mana.maximum * numerator / denominator;
-    view.ag = view.agMaximum * numerator / denominator;
+    view.life.value = value;
+    view.life.maximum = maximum;
+    view.mana.value = value;
+    view.mana.maximum = maximum;
+    view.ag = value;
+    view.agMaximum = maximum;
     view.poisoned = false;
-    view.life.help = {.shown = hovered, .text = "Vida: 1/2"};
-    view.mana.help = {.shown = hovered, .text = "Mana: 1/2"};
-    view.agHelp = {.shown = hovered, .text = "AG : 1/2"};
     return view;
 }
 
-class ExampleGaugesTest : public ExampleBarTest
+class ExampleHeroTest : public ExampleBarTest
 {
 protected:
     void SetUp() override
     {
         ExampleBarTest::SetUp();
         ASSERT_FALSE(HasFatalFailure());
+        ASSERT_NO_FATAL_FAILURE(Open(Xga));
+    }
+
+    // The bar's documents anew, on `screen`.
+    void Open(Core::PixelSize screen)
+    {
+        m_screen = screen;
+        m_windows.reset();
+        m_documents.reset();
         // Built in place: a SkinDocuments is not to be moved.
-        m_documents = std::make_unique<Tests::SkinDocuments>(Xga, Tests::SkinDocuments::FakeLetters, nullptr,
+        m_documents = std::make_unique<Tests::SkinDocuments>(screen, Tests::SkinDocuments::FakeLetters, nullptr,
                                                              std::string(Example));
         m_windows = m_documents->OpenWindows<BarWindows>();
         ASSERT_NE(m_windows, nullptr);
-        m_pixel = 2.0f * HalfAPixelOn(Tests::HudOf(Xga));
+        m_pixel = 2.0f * HalfAPixelOn(Tests::HudOf(screen));
     }
 
-    void Draw(const Hud::BarView& view)
+    // `view` as it is once nothing of the bar moves: a second after the last one, which settles the gauges.
+    void Draw(Hud::BarView view)
     {
-        DrawTheBar(*m_documents, *m_windows, view, Xga);
+        view.clock = (m_clock += 1000);
+        DrawTheBar(*m_documents, *m_windows, view, m_screen);
     }
 
-    // The draw orders of the pictures of `placed.file` at its box, in draw order.
-    [[nodiscard]] std::vector<std::size_t> OrdersAt(const Placed& placed) const
+    // The boxes of the pictures of `file`, those with no width and the clear ones left out.
+    [[nodiscard]] std::vector<Box> BoxesOf(std::string_view file) const
     {
-        std::vector<std::size_t> orders;
-        for (const SkinPiece& piece : PiecesOfTheSkins(*m_documents, placed.file))
+        std::vector<Box> boxes;
+        for (const SkinPiece& piece : PiecesOfTheSkins(*m_documents, file, m_screen))
         {
-            if (AreNear(piece.box, placed.box, m_pixel))
-                orders.push_back(piece.order);
+            if (!IsEmpty(piece.box) && piece.color.a > 0.0f)
+                boxes.push_back(piece.box);
         }
-        return orders;
+        return boxes;
     }
 
-    // The one picture of `placed.file` at its box; 0 and a failure without it.
-    [[nodiscard]] std::size_t OrderOf(const Placed& placed) const
+    // One picture of `file`, at `box`.
+    void ExpectOneAt(std::string_view file, const Box& box) const
     {
-        const std::vector<std::size_t> orders = OrdersAt(placed);
-        EXPECT_EQ(orders.size(), 1u) << placed.file << " " << testing::PrintToString(placed.box);
-        return orders.empty() ? 0u : orders.front();
+        const std::vector<Box> drawn = BoxesOf(file);
+        ASSERT_EQ(drawn.size(), 1u) << file;
+        EXPECT_TRUE(AreNear(drawn.front(), box, m_pixel)) << file << " " << testing::PrintToString(drawn.front());
     }
 
-    // The drawn widths of a fill: none, or a picture of `file` from the fill's left edge.
-    void ExpectTheFill(std::string_view file, const Box& fill, float covered, float fraction) const
+    // The texts drawn with their middle in `box`.
+    [[nodiscard]] std::vector<DrawnPiece> TextsIn(const Box& box) const
     {
-        SCOPED_TRACE(file);
-        const Box expected{fill.left, fill.top, FillEnd(fill, covered, fraction), fill.bottom};
-        std::vector<Box> drawn;
-        for (const SkinPiece& piece : PiecesOfTheSkins(*m_documents, file))
-        {
-            if (!IsEmpty(piece.box) && std::abs(piece.box.top - fill.top) <= m_pixel)
-                drawn.push_back(piece.box);
-        }
-        if (fraction == 0.0f)
-        {
-            EXPECT_TRUE(drawn.empty());
-            return;
-        }
-        ASSERT_EQ(drawn.size(), 1u);
-        EXPECT_TRUE(AreNear(drawn.front(), expected, m_pixel)) << testing::PrintToString(drawn.front());
+        return GameGui::TextsIn(ReadTheList(*m_documents, Tests::HudOf(m_screen), {}, m_art), box);
     }
 
-    // The bright edges drawn, left to right.
-    [[nodiscard]] std::vector<Box> Edges() const
-    {
-        std::vector<Box> edges;
-        for (const SkinPiece& piece : PiecesOfTheSkins(*m_documents, Edge))
-            edges.push_back(piece.box);
-        std::ranges::sort(edges, {}, [](const Box& box) { return std::pair(box.left, box.top); });
-        return edges;
-    }
-
+    std::vector<Data::Textures::Texture> m_art = ExampleArt();
+    Core::PixelSize m_screen = Xga;
     std::unique_ptr<Tests::SkinDocuments> m_documents;
     std::unique_ptr<BarWindows> m_windows;
     float m_pixel = 0.0f;
+    std::uint32_t m_clock = 0;
 };
 
-TEST_F(ExampleGaugesTest, TheTroughsAndFramesLieAtTheirPlacesUnderAndOverTheFills)
+// `line` up to `value` of `maximum`.
+Box LineUpTo(const Line& line, int value, int maximum)
 {
-    Draw(GaugesAt(m_view, 1, 1, false));
+    const float width = line.box.Width() * static_cast<float>(value) / static_cast<float>(maximum);
+    return {line.box.left, line.box.top, line.box.left + std::max(width, LeastLine), line.box.bottom};
+}
 
-    const std::size_t lifeTrough = OrderOf(LifeTrough);
-    const std::size_t agTrough = OrderOf(AgTrough);
-    const std::size_t lifeFrame = OrderOf(LifeFrame);
-    const std::size_t agFrame = OrderOf(AgFrame);
-    const std::array<std::pair<Placed, std::pair<std::size_t, std::size_t>>, 3> gauges{
-        {{{"relleno-vida.png", LifeFill}, {lifeTrough, lifeFrame}},
-         {{"relleno-mana.png", ManaFill}, {lifeTrough, lifeFrame}},
-         {{"relleno-ag.png", AgFill}, {agTrough, agFrame}}}};
-    for (const auto& [fill, between] : gauges)
+TEST_F(ExampleHeroTest, ALineEndsAtItsValueAndTheLeastIsSeen)
+{
+    constexpr int Most = 65535;
+    for (const int value : {1, Most / 20, Most / 2, Most})
     {
-        SCOPED_TRACE(fill.file);
-        const std::size_t drawn = OrderOf(fill);
-        const std::size_t edge = OrderOf({Edge, EdgeOf(fill.box, fill.box.right)});
-        EXPECT_LT(between.first, drawn);
-        EXPECT_LT(drawn, edge);
-        EXPECT_LT(edge, between.second);
+        SCOPED_TRACE(value);
+        Draw(LinesAt(m_view, value, Most));
+
+        for (const Line& line : Lines)
+            ExpectOneAt(line.file, LineUpTo(line, value, Most));
     }
     ExpectNoProblem(m_documents->sink);
 }
 
-TEST_F(ExampleGaugesTest, TheFillsFollowTheirValuesAndTheEdgeSitsOnTheirEnd)
+TEST_F(ExampleHeroTest, WithoutAValueOrAMaximumOnlyTheChannelsAreDrawn)
 {
-    for (const int halves : {0, 1, 2})
+    for (const auto& [value, maximum] : {std::pair(0, 604), std::pair(0, 0), std::pair(1, 0)})
     {
-        SCOPED_TRACE(halves);
-        const float fraction = static_cast<float>(halves) / 2.0f;
-        Draw(GaugesAt(m_view, halves, 2, false));
-
-        ExpectTheFill("relleno-vida.png", LifeFill, RingCovers, fraction);
-        ExpectTheFill("relleno-mana.png", ManaFill, RingCovers, fraction);
-        ExpectTheFill("relleno-ag.png", AgFill, GemsCover, fraction);
-        const std::vector<Box> edges = Edges();
-        ASSERT_EQ(edges.size(), halves == 0 ? 0u : 3u);
-        if (halves == 0)
-            continue;
-        const std::array<std::pair<Box, float>, 3> fills{
-            {{LifeFill, RingCovers}, {ManaFill, RingCovers}, {AgFill, GemsCover}}};
-        for (std::size_t gauge = 0; gauge < fills.size(); ++gauge)
+        for (const bool poisoned : {false, true})
         {
-            const auto& [fill, covered] = fills[gauge];
-            const Box expected = EdgeOf(fill, FillEnd(fill, covered, fraction));
-            EXPECT_TRUE(AreNear(edges[gauge], expected, m_pixel)) << testing::PrintToString(edges[gauge]);
+            SCOPED_TRACE(std::format("{} of {}, poisoned {}", value, maximum, poisoned));
+            Hud::BarView view = LinesAt(m_view, value, maximum);
+            view.poisoned = poisoned;
+            Draw(view);
+
+            for (const Line& line : Lines)
+                EXPECT_TRUE(BoxesOf(line.file).empty()) << line.file;
+            EXPECT_TRUE(BoxesOf(PoisonedLife).empty());
+            const std::vector<Box> channels = BoxesOf(Channel);
+            for (const Line& line : Lines)
+            {
+                EXPECT_TRUE(std::ranges::any_of(channels, [this, &line](const Box& channel)
+                                                { return AreNear(channel, line.box, m_pixel); }))
+                    << line.file;
+            }
         }
     }
     ExpectNoProblem(m_documents->sink);
 }
 
-// The ring and the gems cover the start of the fills: what is left, however little, must show past them.
-TEST_F(ExampleGaugesTest, ALowGaugeStillShowsPastTheFramesEnd)
+TEST_F(ExampleHeroTest, PoisonTurnsTheLifesLineGreenAndNoOther)
 {
-    Hud::BarView view = GaugesAt(m_view, 1, 1, false);
-    const std::array<std::array<int, 3>, 4> levels{
-        {{1, 1, 1},
-         {view.life.maximum / 20, view.mana.maximum / 20, view.agMaximum / 20},
-         {view.life.maximum / 2, view.mana.maximum / 2, view.agMaximum / 2},
-         {view.life.maximum, view.mana.maximum, view.agMaximum}}};
-    for (const auto& [life, mana, ag] : levels)
+    using namespace std::chrono_literals;
+    constexpr int Value = 1204;
+    constexpr int Most = 3512;
+    Hud::BarView view = LinesAt(m_view, Value, Most);
+    Draw(view);
+    EXPECT_TRUE(BoxesOf(PoisonedLife).empty());
+
+    view.poisoned = true;
+    for (int frame = 0; frame < 5; ++frame)
     {
-        SCOPED_TRACE(life);
-        view.life.value = life;
-        view.mana.value = mana;
-        view.ag = ag;
         Draw(view);
-
-        const std::array<std::pair<Placed, std::pair<float, float>>, 3> gauges{
-            {{{"relleno-vida.png", LifeFill},
-              {RingCovers, static_cast<float>(life) / static_cast<float>(view.life.maximum)}},
-             {{"relleno-mana.png", ManaFill},
-              {RingCovers, static_cast<float>(mana) / static_cast<float>(view.mana.maximum)}},
-             {{"relleno-ag.png", AgFill}, {GemsCover, static_cast<float>(ag) / static_cast<float>(view.agMaximum)}}}};
-        const std::vector<Box> edges = Edges();
-        ASSERT_EQ(edges.size(), gauges.size());
-        for (std::size_t gauge = 0; gauge < gauges.size(); ++gauge)
-        {
-            const auto& [fill, length] = gauges[gauge];
-            ExpectTheFill(fill.file, fill.box, length.first, length.second);
-            const Box expected = EdgeOf(fill.box, FillEnd(fill.box, length.first, length.second));
-            EXPECT_TRUE(AreNear(edges[gauge], expected, m_pixel)) << testing::PrintToString(edges[gauge]);
-        }
+        m_documents->clock.Advance(100ms);
     }
+
+    // The green covers the red.
+    const std::vector<SkinPiece> green = PiecesOfTheSkins(*m_documents, PoisonedLife, m_screen);
+    const std::vector<SkinPiece> red = PiecesOfTheSkins(*m_documents, Lines[0].file, m_screen);
+    ASSERT_EQ(green.size(), 1u);
+    ASSERT_EQ(red.size(), 1u);
+    EXPECT_GT(green[0].order, red[0].order);
+    EXPECT_EQ(green[0].color.a, 1.0f);
+    ExpectOneAt(PoisonedLife, LineUpTo(Lines[0], Value, Most));
+    ExpectOneAt(Lines[1].file, LineUpTo(Lines[1], Value, Most));
+    ExpectOneAt(Lines[2].file, LineUpTo(Lines[2], Value, Most));
     ExpectNoProblem(m_documents->sink);
 }
 
-TEST_F(ExampleGaugesTest, WithoutAMaximumThereIsNoFillNorEdge)
+// Each row has its name from the line's start and its numbers up to the line's end, however long, apart, and none
+// reaches its line or the row over it.
+TEST_F(ExampleHeroTest, TheNumbersEndWhereTheirLineDoes)
 {
-    Hud::BarView view = AtTheEdges(m_view);
-    view.life.value = 1;
-    view.mana.value = 1;
-    view.ag = 1;
-    for (const bool poisoned : {false, true})
+    // A digit's own room at its side.
+    constexpr float Side = 1.0f;
+    for (const Core::PixelSize screen : ListScreens)
     {
-        SCOPED_TRACE(poisoned);
-        view.poisoned = poisoned;
-        Draw(view);
-
-        for (const std::string_view file :
-             {"relleno-vida.png", "relleno-veneno.png", "relleno-mana.png", "relleno-ag.png"})
+        ASSERT_NO_FATAL_FAILURE(Open(screen));
+        for (const auto& [value, maximum] : {std::pair(0, 1), std::pair(410, 604), std::pair(65535, 65535)})
         {
-            for (const SkinPiece& piece : PiecesOfTheSkins(*m_documents, file))
-                EXPECT_TRUE(IsEmpty(piece.box)) << file;
+            SCOPED_TRACE(std::format("{} x {}: {} / {}", screen.width, screen.height, value, maximum));
+            Draw(LinesAt(m_view, value, maximum));
+
+            for (const Line& line : Lines)
+            {
+                SCOPED_TRACE(line.file);
+                const std::vector<DrawnPiece> texts = TextsIn(line.row);
+                ASSERT_GE(texts.size(), 2u);
+                const auto last =
+                    std::ranges::max_element(texts, {}, [](const DrawnPiece& text) { return text.box.right; });
+                const auto first =
+                    std::ranges::min_element(texts, {}, [](const DrawnPiece& text) { return text.box.left; });
+                EXPECT_NEAR(last->box.right, line.row.right, Side + m_pixel);
+                EXPECT_NEAR(first->box.left, line.row.left, Side + m_pixel);
+                for (const DrawnPiece& text : texts)
+                    EXPECT_TRUE(IsInside(text.box, line.row, Side)) << testing::PrintToString(text.box);
+                float numbersStart = line.row.right;
+                for (const DrawnPiece& text : texts)
+                {
+                    if (text.box.left > first->box.right)
+                        numbersStart = std::min(numbersStart, text.box.left);
+                }
+                EXPECT_LT(numbersStart, line.row.right);
+                EXPECT_GT(numbersStart, first->box.right + 10.0f);
+            }
         }
-        EXPECT_TRUE(Edges().empty());
     }
-    ExpectNoProblem(m_documents->sink);
 }
 
-// Every piece drawn but the life's two fills, in order: its picture and its box.
-std::vector<std::pair<int, std::array<float, 4>>> AllButTheLifesFill(const Tests::SkinDocuments& documents)
+// Whether the ring's gold covers `degrees` clockwise from its top, as its mesh cuts the picture.
+bool IsTheRingGoldAt(const Tests::SkinDocuments& documents, const Data::Textures::Texture& gold, float degrees)
 {
-    const auto healthy = ExampleArtOf(ExampleRoot() / "relleno-vida.png");
-    const auto poisoned = ExampleArtOf(ExampleRoot() / "relleno-veneno.png");
-    std::vector<std::pair<int, std::array<float, 4>>> pieces;
+    constexpr float Pi = 3.14159265f;
+    // In the middle of the ring's band.
+    constexpr float Radius = 18.0f;
+    const Render::CanvasTransform hud = Tests::HudOf(Xga);
+    const float turn = degrees * Pi / 180.0f;
+    const glm::vec2 middle = MiddleOf(RingPlace);
+    const glm::vec2 point(hud.X(middle.x + Radius * Math::RoundedSin(turn)),
+                          hud.Y(middle.y - Radius * Math::RoundedCos(turn)));
+    const auto side = [](const glm::vec2& a, const glm::vec2& b, const glm::vec2& p)
+    { return ((b.x - a.x) * (p.y - a.y)) - ((b.y - a.y) * (p.x - a.x)); };
     for (const Tests::GuiPiece& piece : Tests::PiecesOf(documents.list))
     {
-        if (piece.vertices.empty())
-            continue;
         const auto texture = piece.command.texture ? documents.store.Find(*piece.command.texture) : std::nullopt;
-        if (texture && (IsThePicture(texture->texture, *healthy) || IsThePicture(texture->texture, *poisoned)))
+        if (!texture || !IsThePicture(texture->texture, gold))
             continue;
-        const Box box = PieceOn(piece, Tests::HudOf(Xga), Xga).box;
-        const int picture = piece.command.texture ? static_cast<int>(piece.command.texture->value) : -1;
-        pieces.push_back({picture, {box.left, box.top, box.right, box.bottom}});
-    }
-    return pieces;
-}
-
-TEST_F(ExampleGaugesTest, PoisonSwapsTheLifesFillAndNothingElse)
-{
-    for (const int halves : {0, 1, 2})
-    {
-        SCOPED_TRACE(halves);
-        const float fraction = static_cast<float>(halves) / 2.0f;
-        Hud::BarView view = GaugesAt(m_view, halves, 2, false);
-        Draw(view);
-        const auto healthy = AllButTheLifesFill(*m_documents);
-        ExpectTheFill("relleno-vida.png", LifeFill, RingCovers, fraction);
-        ExpectTheFill("relleno-veneno.png", LifeFill, RingCovers, 0.0f);
-
-        view.poisoned = true;
-        Draw(view);
-
-        EXPECT_EQ(AllButTheLifesFill(*m_documents), healthy);
-        ExpectTheFill("relleno-vida.png", LifeFill, RingCovers, 0.0f);
-        ExpectTheFill("relleno-veneno.png", LifeFill, RingCovers, fraction);
-        ExpectTheFill("relleno-mana.png", ManaFill, RingCovers, fraction);
-    }
-    ExpectNoProblem(m_documents->sink);
-}
-
-// The line is over the frame and under the texts; the ring and the claws cover it as they cover the fill.
-TEST_F(ExampleGaugesTest, AHoveredGaugeHasALineAroundItsFillsWholeBox)
-{
-    struct Hovered
-    {
-        Box fill;
-        Placed frame;
-        Placed ends;
-    };
-    const std::array<Hovered, 3> gauges{
-        {{LifeFill, LifeFrame, LifeEnds}, {ManaFill, LifeFrame, LifeEnds}, {AgFill, AgFrame, AgEnds}}};
-
-    Draw(GaugesAt(m_view, 1, 2, false));
-    for (const Hovered& gauge : gauges)
-    {
-        EXPECT_FALSE(PlainQuadAt(*m_documents, Around(gauge.fill), 2.0f * m_pixel).has_value());
-        EXPECT_TRUE(OrdersAt(gauge.ends).empty());
-    }
-
-    Draw(GaugesAt(m_view, 1, 2, true));
-    const std::vector<Data::Textures::Texture> own = ExampleArt();
-    const std::vector<SkinPiece> letters = PiecesWith(
-        *m_documents, [&own](const Data::Textures::LoadedTexture& texture)
-        { return texture.sampling.filter != Data::Textures::Filter::Nearest && !IsOneOf(own, texture.texture); });
-    for (const Hovered& gauge : gauges)
-    {
-        SCOPED_TRACE(testing::PrintToString(gauge.fill));
-        // Twice the tolerance: RmlUi puts a box and its border on whole pixels, each edge on its own.
-        const auto line = PlainQuadAt(*m_documents, Around(gauge.fill), 2.0f * m_pixel);
-        ASSERT_TRUE(line.has_value());
-        const std::vector<Tests::GuiPiece> pieces = Tests::PiecesOf(m_documents->list);
-        for (const Render::GuiVertex& vertex : pieces[*line].vertices)
-            EXPECT_TRUE(IsTheColor(vertex, LineColor));
-        // A little off the middle: a quad's two triangles meet on its diagonal.
-        const glm::vec2 inside((gauge.fill.left + gauge.fill.right) / 2.0f + 0.3f,
-                               (gauge.fill.top + gauge.fill.bottom) / 2.0f + 0.1f);
-        EXPECT_FALSE(IsUnderAPlainColour(*m_documents, inside));
-        const std::size_t ends = OrderOf(gauge.ends);
-        EXPECT_LT(OrderOf(gauge.frame), *line);
-        EXPECT_LT(*line, ends);
-        EXPECT_TRUE(std::ranges::any_of(letters, [&gauge, ends](const SkinPiece& text)
-                                        { return text.order > ends && Overlap(text.box, gauge.fill); }));
-    }
-    ExpectNoProblem(m_documents->sink);
-}
-
-// Each help's point under the middle of its gauge's zone.
-TEST_F(ExampleGaugesTest, TheHelpsPointAtTheMiddleOfTheirGauges)
-{
-    Draw(GaugesAt(m_view, 1, 2, true));
-
-    std::vector<float> lefts;
-    for (const SkinPiece& piece : PiecesOfTheSkins(*m_documents, "punta.png"))
-        lefts.push_back(piece.box.left);
-    for (const float left : {109.0f, 401.0f})
-    {
-        EXPECT_TRUE(std::ranges::any_of(lefts, [this, left](float drawn) { return std::abs(drawn - left) <= m_pixel; }))
-            << left;
-    }
-    ExpectNoProblem(m_documents->sink);
-}
-
-TEST(ExampleGaugeArtTest, ThePiecesHoldFourPixelsAUnitAndTheOldOnesAreGone)
-{
-    struct Picture
-    {
-        std::string_view file;
-        int width = 0;
-        int height = 0;
-    };
-    constexpr std::array<Picture, 11> Pictures{{{"barras-canal.png", 832, 160},
-                                                {"barras-marco.png", 832, 160},
-                                                {"barras-adornos.png", 832, 160},
-                                                {"ag-canal.png", 520, 80},
-                                                {"ag-marco.png", 520, 80},
-                                                {"ag-adornos.png", 520, 80},
-                                                {"relleno-vida.png", 696, 38},
-                                                {"relleno-veneno.png", 696, 38},
-                                                {"relleno-mana.png", 696, 38},
-                                                {"relleno-ag.png", 440, 38},
-                                                {"filo.png", 3, 38}}};
-    for (const Picture& picture : Pictures)
-    {
-        SCOPED_TRACE(picture.file);
-        const auto png = ExampleArtOf(ExampleRoot() / picture.file);
-        ASSERT_TRUE(png.has_value());
-        EXPECT_EQ(png->width, picture.width);
-        EXPECT_EQ(png->height, picture.height);
-    }
-    for (const std::string_view old : {"marcas.png", "marcas-ag.png", "marco.png", "marco-ag.png"})
-        EXPECT_FALSE(std::filesystem::exists(ExampleRoot() / old)) << old;
-}
-
-// The red, green and blue of a row's first texel.
-int LightOfRow(const Data::Textures::Texture& picture, int row)
-{
-    const std::size_t at = static_cast<std::size_t>(row * picture.width) * 4;
-    return picture.pixels[at] + picture.pixels[at + 1] + picture.pixels[at + 2];
-}
-
-// The rail above a fill shades its first dp, over which the thin shine comes out; a fill is stretched to its value, so
-// its columns are all the same.
-TEST(ExampleGaugeArtTest, TheFillsAreShadedUnderTheRail)
-{
-    for (const std::string_view file : {"relleno-vida.png", "relleno-veneno.png", "relleno-mana.png", "relleno-ag.png"})
-    {
-        SCOPED_TRACE(file);
-        const auto png = ExampleArtOf(ExampleRoot() / file);
-        ASSERT_TRUE(png.has_value());
-        int brightest = 0;
-        for (int row = 0; row < png->height; ++row)
-            brightest = std::max(brightest, LightOfRow(*png, row));
-        EXPECT_LT(LightOfRow(*png, 3), brightest / 2);
-        const std::size_t width = static_cast<std::size_t>(png->width) * 4;
-        for (std::size_t at = 0; at < png->pixels.size(); ++at)
+        for (std::size_t index = 0; index + 2 < piece.indices.size(); index += 3)
         {
-            const std::size_t first = (at / width * width) + (at % 4);
-            ASSERT_EQ(png->pixels[at], png->pixels[first]) << at;
+            const auto corner = [&piece, index](std::size_t of)
+            { return piece.vertices[piece.indices[index + of]].position + piece.command.translation; };
+            const std::array<float, 3> sides{side(corner(0), corner(1), point), side(corner(1), corner(2), point),
+                                             side(corner(2), corner(0), point)};
+            if (std::ranges::all_of(sides, [](float each) { return each > 0.0f; }) ||
+                std::ranges::all_of(sides, [](float each) { return each < 0.0f; }))
+                return true;
+        }
+    }
+    return false;
+}
+
+// A whole part is 36 degrees, 30 of them painted with 3 of air at each side: the gold ends inside its part's paint, at
+// the fraction of it that is done, and the parts after it are dark.
+TEST_F(ExampleHeroTest, TheRingsGoldFollowsTheExperience)
+{
+    constexpr float PartDegrees = 36.0f;
+    constexpr float Air = 3.0f;
+    constexpr float Painted = 30.0f;
+    constexpr float Near = 0.6f;
+    const auto gold = ExampleArtOf(ExampleRoot() / RingGold);
+    ASSERT_TRUE(gold.has_value());
+    for (const int parts : {0, 3, 6, 9})
+    {
+        for (const float fraction : {0.1f, 0.5f, 0.999f})
+        {
+            SCOPED_TRACE(std::format("{} parts and {}", parts, fraction));
+            Hud::BarView view = m_view;
+            view.experienceShown = true;
+            view.experiencePhase = parts;
+            view.experienceFraction = fraction;
+            Draw(view);
+
+            const float end = static_cast<float>(parts) * PartDegrees + Air + Painted * fraction;
+            EXPECT_TRUE(IsTheRingGoldAt(*m_documents, *gold, end - Near));
+            EXPECT_FALSE(IsTheRingGoldAt(*m_documents, *gold, end + Near));
+            EXPECT_FALSE(IsTheRingGoldAt(*m_documents, *gold, 359.0f));
+            for (int part = 0; part < 10; ++part)
+            {
+                const float middle = (static_cast<float>(part) + 0.5f) * PartDegrees;
+                if (part != parts)
+                {
+                    EXPECT_EQ(IsTheRingGoldAt(*m_documents, *gold, middle), part < parts) << part;
+                }
+            }
+        }
+    }
+    ExpectNoProblem(m_documents->sink);
+}
+
+// Where a part ends the game says that it is whole and a fraction of 1 (GameHud.cpp, FillTheExperience).
+TEST_F(ExampleHeroTest, WhenAPartIsJustDoneTheNextOneIsDark)
+{
+    const auto gold = ExampleArtOf(ExampleRoot() / RingGold);
+    ASSERT_TRUE(gold.has_value());
+    for (const int parts : {1, 3, 9})
+    {
+        SCOPED_TRACE(parts);
+        Hud::BarView view = m_view;
+        view.experienceShown = true;
+        view.experiencePhase = parts;
+        view.experienceFraction = 1.0f;
+        Draw(view);
+        for (int part = 0; part < 10; ++part)
+        {
+            const float middle = (static_cast<float>(part) + 0.5f) * 36.0f;
+            EXPECT_EQ(IsTheRingGoldAt(*m_documents, *gold, middle), part < parts) << part;
+        }
+    }
+    ExpectNoProblem(m_documents->sink);
+}
+
+TEST_F(ExampleHeroTest, AWholeRingIsGoldAndWithoutALevelThereIsNone)
+{
+    const auto gold = ExampleArtOf(ExampleRoot() / RingGold);
+    ASSERT_TRUE(gold.has_value());
+    Hud::BarView view = m_view;
+    view.experienceShown = true;
+    view.experiencePhase = 10;
+    view.experienceFraction = 1.0f;
+    Draw(view);
+    for (float degrees = 1.0f; degrees < 360.0f; degrees += 10.0f)
+        EXPECT_TRUE(IsTheRingGoldAt(*m_documents, *gold, degrees)) << degrees;
+
+    view.experienceShown = false;
+    Draw(view);
+    EXPECT_TRUE(BoxesOf(RingGold).empty());
+    ExpectNoProblem(m_documents->sink);
+}
+
+// The number of whole parts, in the middle of the ring over its "Exp.".
+TEST_F(ExampleHeroTest, TheRingsNumberIsInItsMiddle)
+{
+    constexpr float InsideTheRing = 5.5f;
+    const Box inside{RingPlace.left + InsideTheRing, RingPlace.top + InsideTheRing, RingPlace.right - InsideTheRing,
+                     RingPlace.bottom - InsideTheRing};
+    for (const int parts : {0, 9, 10})
+    {
+        SCOPED_TRACE(parts);
+        Hud::BarView view = m_view;
+        view.experienceShown = true;
+        view.experiencePhase = parts;
+        Draw(view);
+
+        const std::vector<DrawnPiece> texts = TextsIn(RingPlace);
+        ASSERT_FALSE(texts.empty());
+        const auto [highest, lowest] =
+            std::ranges::minmax(texts, {}, [](const DrawnPiece& text) { return MiddleOf(text.box).y; });
+        EXPECT_GE(MiddleOf(lowest.box).y - MiddleOf(highest.box).y, 5.0f) << "the number and its Exp.";
+        for (const DrawnPiece& text : texts)
+        {
+            EXPECT_TRUE(IsInside(text.box, inside, 0.0f)) << testing::PrintToString(text.box);
+            EXPECT_NEAR(MiddleOf(text.box).x, MiddleOf(RingPlace).x, 1.0f);
         }
     }
 }
 
-// The four menu icons: 11 x 11 in the middle of their discs, each a picture of its own.
+// Each slot's count and its key are inside its frame, at its corners, also with three digits.
+TEST_F(ExampleHeroTest, ASlotsCountAndItsKeyAreInsideIt)
+{
+    for (const int count : {0, 3, 255})
+    {
+        SCOPED_TRACE(count);
+        Hud::BarView view = m_view;
+        view.quickSlotCounts = {count, count, count};
+        Draw(view);
+
+        for (const float left : {310.0f, 341.0f, 372.0f})
+        {
+            SCOPED_TRACE(left);
+            const Box slot{left, 444.0f, left + 25.0f, 469.0f};
+            const glm::vec2 middle = MiddleOf(slot);
+            const std::vector<DrawnPiece> counts = TextsIn({left, slot.top, slot.right, middle.y});
+            const std::vector<DrawnPiece> keys = TextsIn({left, middle.y, middle.x, slot.bottom});
+            EXPECT_EQ(counts.empty(), count == 0);
+            EXPECT_FALSE(keys.empty());
+            for (const DrawnPiece& text : counts)
+            {
+                EXPECT_TRUE(IsInside(text.box, slot, 0.0f)) << testing::PrintToString(text.box);
+                EXPECT_NEAR(text.box.right, slot.right - 1.5f, 1.0f);
+            }
+            for (const DrawnPiece& text : keys)
+                EXPECT_TRUE(IsInside(text.box, slot, 0.0f)) << testing::PrintToString(text.box);
+        }
+    }
+}
+
+// The helps with a mark: the piece they are about.
+struct Help
+{
+    std::string_view piece;
+    Hud::BarHelp Hud::BarView::*help = nullptr;
+    Hud::BarOrb Hud::BarView::*orb = nullptr;
+};
+
+// Each help is over the bar, whole on its canvas, and its point is on the middle of its piece, also in a language with
+// longer words.
+TEST_F(ExampleHeroTest, AHelpPointsAtItsPieceAndIsWhole)
+{
+    constexpr float PointHalf = 4.0f;
+    const std::array<Help, 10> helps{{{"experience", &Hud::BarView::experienceHelp, nullptr},
+                                      {"life", nullptr, &Hud::BarView::life},
+                                      {"mana", nullptr, &Hud::BarView::mana},
+                                      {"ag", &Hud::BarView::agHelp, nullptr},
+                                      {"party", &Hud::BarView::partyHelp, nullptr},
+                                      {"character", &Hud::BarView::characterHelp, nullptr},
+                                      {"inventory", &Hud::BarView::inventoryHelp, nullptr},
+                                      {"commands", &Hud::BarView::commandsHelp, nullptr},
+                                      {"friends", &Hud::BarView::friendsHelp, nullptr},
+                                      {"guild", &Hud::BarView::guildHelp, nullptr}}};
+    const Box overTheBar{0.0f, 400.0f, 640.0f, BandY};
+    for (const Help& help : helps)
+    {
+        for (const std::string_view text : {"Clan(G)", "Experiencia : 4294967295/4294967295"})
+        {
+            SCOPED_TRACE(std::format("{}: {}", help.piece, text));
+            Hud::BarView view = m_view;
+            view.skillListOpen = false;
+            view.skillList.clear();
+            view.ravenOrders.clear();
+            Hud::BarHelp& shown = help.orb != nullptr ? (view.*help.orb).help : view.*help.help;
+            shown = {.shown = true, .text = std::string(text)};
+            Draw(view);
+
+            const std::vector<Box> points = BoxesOf("punta.png");
+            ASSERT_EQ(points.size(), 1u);
+            const auto zone = std::ranges::find(m_zones, help.piece, &OriginalBarZone::name);
+            ASSERT_NE(zone, m_zones.end());
+            const float middle = static_cast<float>(zone->left + zone->right) / 2.0f;
+            EXPECT_NEAR(MiddleOf(points.front()).x, middle, m_pixel);
+
+            const DrawnWindow drawn = ReadTheList(*m_documents, Tests::HudOf(Xga), {}, m_art);
+            const std::vector<DrawnPiece> words = GameGui::TextsIn(drawn, overTheBar);
+            ASSERT_FALSE(words.empty());
+            for (const DrawnPiece& word : words)
+                EXPECT_TRUE(IsInside(word.box, overTheBar, 0.0f)) << testing::PrintToString(word.box);
+            // The box of the words is over the point's whole width.
+            EXPECT_TRUE(std::ranges::any_of(drawn.flats,
+                                            [middle, &words](const DrawnPiece& flat)
+                                            {
+                                                return IsInside(words.front().box, flat.box, 0.0f) &&
+                                                       flat.box.left <= middle - PointHalf &&
+                                                       flat.box.right >= middle + PointHalf && flat.box.left >= 0.0f &&
+                                                       flat.box.right <= 640.0f;
+                                            }));
+        }
+    }
+    ExpectNoProblem(m_documents->sink);
+}
+
+// A frame with the same view makes no geometry again.
+TEST_F(ExampleHeroTest, AFrameWithTheSameViewRebuildsNothing)
+{
+    const auto meshesOf = [this]
+    {
+        Draw(m_view);
+        std::vector<Render::GuiMeshId> meshes;
+        for (const Render::GuiDrawCommand& command : m_documents->list.Commands())
+            meshes.push_back(command.mesh);
+        return meshes;
+    };
+    const std::vector<Render::GuiMeshId> first = meshesOf();
+    EXPECT_FALSE(first.empty());
+    EXPECT_EQ(meshesOf(), first);
+}
+
+// The six discs' icons: 12 x 12 in the middle of their discs, each a picture of its own. With its window open the
+// friends' is lit by amigos-barra.rml, after what the game says of the friends.
 struct MenuIcon
 {
     std::string_view file;
     std::string_view lit;
-    Box box;
+    Box disc;
     bool Hud::BarView::*open = nullptr;
     Hud::BarHelp Hud::BarView::*help = nullptr;
 };
 
-const std::array<MenuIcon, 4> MenuIcons{{{"menu-grupo.png",
+constexpr std::string_view Disc = "barra-disco.png";
+constexpr std::string_view OpenRing = "barra-disco-abierto.png";
+// A ring is that much larger than its disc at each side, and an icon that much smaller.
+constexpr float RingOver = 5.0f;
+constexpr float IconUnder = 6.0f;
+
+const std::array<MenuIcon, 6> MenuIcons{{{"menu-grupo.png",
                                           "menu-grupo-dorado.png",
-                                          {479.5f, 452.5f, 490.5f, 463.5f},
+                                          {424.0f, 450.0f, 448.0f, 474.0f},
                                           &Hud::BarView::partyOpen,
                                           &Hud::BarView::partyHelp},
                                          {"menu-personaje.png",
                                           "menu-personaje-dorado.png",
-                                          {505.5f, 452.5f, 516.5f, 463.5f},
+                                          {459.0f, 450.0f, 483.0f, 474.0f},
                                           &Hud::BarView::characterOpen,
                                           &Hud::BarView::characterHelp},
                                          {"menu-inventario.png",
                                           "menu-inventario-dorado.png",
-                                          {531.5f, 452.5f, 542.5f, 463.5f},
+                                          {494.0f, 450.0f, 518.0f, 474.0f},
                                           &Hud::BarView::inventoryOpen,
                                           &Hud::BarView::inventoryHelp},
-                                         {"menu-comandos.png",
-                                          "menu-comandos-dorado.png",
-                                          {557.5f, 452.5f, 568.5f, 463.5f},
+                                         {"barra-comandos.png",
+                                          "barra-comandos-dorado.png",
+                                          {529.0f, 450.0f, 553.0f, 474.0f},
                                           &Hud::BarView::commandsOpen,
-                                          &Hud::BarView::commandsHelp}}};
+                                          &Hud::BarView::commandsHelp},
+                                         {"menu-amigos.png",
+                                          "menu-amigos-dorado.png",
+                                          {564.0f, 450.0f, 588.0f, 474.0f},
+                                          nullptr,
+                                          &Hud::BarView::friendsHelp},
+                                         {"menu-clan.png",
+                                          "menu-clan-dorado.png",
+                                          {599.0f, 450.0f, 623.0f, 474.0f},
+                                          &Hud::BarView::guildOpen,
+                                          &Hud::BarView::guildHelp}}};
 
-class ExampleMenuTest : public ExampleGaugesTest
+Box Grown(const Box& box, float by)
+{
+    return {box.left - by, box.top - by, box.right + by, box.bottom + by};
+}
+
+class ExampleMenuTest : public ExampleHeroTest
 {
 protected:
     // No button open nor hovered.
@@ -1352,18 +1367,20 @@ protected:
         Hud::BarView view = m_view;
         for (const MenuIcon& icon : MenuIcons)
         {
-            view.*icon.open = false;
+            if (icon.open != nullptr)
+                view.*icon.open = false;
             (view.*icon.help).shown = false;
         }
         return view;
     }
 
-    // The pictures of `file` drawn, the lowest first: all at the icon's place.
+    // The pictures of `file` drawn, the lowest first: all in the middle of the icon's disc.
     [[nodiscard]] std::vector<SkinPiece> Drawn(const MenuIcon& icon, std::string_view file) const
     {
         std::vector<SkinPiece> pieces = PiecesOfTheSkins(*m_documents, file);
         for (const SkinPiece& piece : pieces)
-            EXPECT_TRUE(AreNear(piece.box, icon.box, m_pixel)) << file << testing::PrintToString(piece.box);
+            EXPECT_TRUE(AreNear(piece.box, Grown(icon.disc, -IconUnder), m_pixel))
+                << file << testing::PrintToString(piece.box);
         return pieces;
     }
 };
@@ -1374,18 +1391,23 @@ bool IsUntinted(const SkinPiece& piece)
     return piece.color.r == 1.0f && piece.color.g == 1.0f && piece.color.b == 1.0f;
 }
 
-TEST_F(ExampleMenuTest, AtRestEachIconIsDrawnOnceAsPainted)
+TEST_F(ExampleMenuTest, AtRestEachIconIsDrawnOnceOnItsDiscAsPainted)
 {
     Draw(AtRest());
 
+    const std::vector<Box> discs = BoxesOf(Disc);
+    ASSERT_EQ(discs.size(), MenuIcons.size());
     for (const MenuIcon& icon : MenuIcons)
     {
         SCOPED_TRACE(icon.file);
+        EXPECT_TRUE(
+            std::ranges::any_of(discs, [this, &icon](const Box& disc) { return AreNear(disc, icon.disc, m_pixel); }));
         const std::vector<SkinPiece> drawn = Drawn(icon, icon.file);
         ASSERT_EQ(drawn.size(), 1u);
         EXPECT_TRUE(IsUntinted(drawn.front()));
         EXPECT_TRUE(Drawn(icon, icon.lit).empty());
     }
+    EXPECT_TRUE(BoxesOf(OpenRing).empty());
     ExpectNoProblem(m_documents->sink);
 }
 
@@ -1404,11 +1426,13 @@ TEST_F(ExampleMenuTest, AHoveredIconIsDrawnLit)
     ExpectNoProblem(m_documents->sink);
 }
 
-// The open window's ring lies between the two.
+// The open window's ring of light lies between the two.
 TEST_F(ExampleMenuTest, AnOpenWindowsIconIsLitOverItsRing)
 {
     for (const MenuIcon& open : MenuIcons)
     {
+        if (open.open == nullptr)
+            continue;
         SCOPED_TRACE(open.file);
         Hud::BarView view = AtRest();
         view.*open.open = true;
@@ -1416,10 +1440,11 @@ TEST_F(ExampleMenuTest, AnOpenWindowsIconIsLitOverItsRing)
 
         const std::vector<SkinPiece> resting = Drawn(open, open.file);
         const std::vector<SkinPiece> lit = Drawn(open, open.lit);
-        const std::vector<SkinPiece> rings = PiecesOfTheSkins(*m_documents, "disco-abierto.png");
+        const std::vector<SkinPiece> rings = PiecesOfTheSkins(*m_documents, OpenRing);
         ASSERT_EQ(resting.size(), 1u);
         ASSERT_EQ(lit.size(), 1u);
         ASSERT_EQ(rings.size(), 1u);
+        EXPECT_TRUE(AreNear(rings.front().box, Grown(open.disc, RingOver), m_pixel));
         EXPECT_LT(resting.front().order, rings.front().order);
         EXPECT_LT(rings.front().order, lit.front().order);
     }
@@ -1427,7 +1452,7 @@ TEST_F(ExampleMenuTest, AnOpenWindowsIconIsLitOverItsRing)
 }
 
 // The lit icon has the resting one's shape and is clearly lighter.
-TEST(ExampleMenuArtTest, TheLitIconsHaveTheSameShapeAndAreLighter)
+TEST(ExampleBarArtTest, TheLitIconsHaveTheSameShapeAndAreLighter)
 {
     for (const MenuIcon& icon : MenuIcons)
     {
@@ -1453,16 +1478,74 @@ TEST(ExampleMenuArtTest, TheLitIconsHaveTheSameShapeAndAreLighter)
     }
 }
 
-TEST(ExampleMenuArtTest, TheIconsHoldFourPixelsAUnitAndTheOldOnesAreGone)
+TEST(ExampleBarArtTest, ThePiecesHoldFourPixelsAUnitAndTheOldOnesAreGone)
 {
-    for (const MenuIcon& icon : MenuIcons)
+    struct Picture
     {
-        const auto png = ExampleArtOf(ExampleRoot() / icon.file);
-        ASSERT_TRUE(png.has_value()) << icon.file;
-        EXPECT_EQ(png->width, 44) << icon.file;
-        EXPECT_EQ(png->height, 44) << icon.file;
+        std::string_view file;
+        int width = 0;
+        int height = 0;
+    };
+    constexpr std::array<Picture, 47> Pictures{{{"panel.png", 2560, 192},
+                                                {"circulo-fondo.png", 168, 168},
+                                                {"circulo-oro.png", 168, 168},
+                                                {"linea-canal.png", 48, 14},
+                                                {"linea-vida.png", 48, 14},
+                                                {"linea-veneno.png", 48, 14},
+                                                {"linea-mana.png", 48, 14},
+                                                {"linea-ag.png", 48, 14},
+                                                {"casillero.png", 100, 100},
+                                                {"barra-disco.png", 96, 96},
+                                                {"barra-disco-abierto.png", 136, 136},
+                                                {"aviso.png", 32, 32},
+                                                {"menu-grupo.png", 48, 48},
+                                                {"menu-grupo-dorado.png", 48, 48},
+                                                {"menu-personaje.png", 48, 48},
+                                                {"menu-personaje-dorado.png", 48, 48},
+                                                {"menu-inventario.png", 48, 48},
+                                                {"menu-inventario-dorado.png", 48, 48},
+                                                {"barra-comandos.png", 48, 48},
+                                                {"barra-comandos-dorado.png", 48, 48},
+                                                {"menu-amigos.png", 48, 48},
+                                                {"menu-amigos-dorado.png", 48, 48},
+                                                {"menu-clan.png", 48, 48},
+                                                {"menu-clan-dorado.png", 48, 48},
+                                                {"circulo-tramo.png", 168, 168},
+                                                {"circulo-unido.png", 168, 168},
+                                                {"circulo-luz.png", 168, 168},
+                                                {"circulo-aro.png", 168, 168},
+                                                {"circulo-centro.png", 168, 168},
+                                                {"borde-luz.png", 336, 24},
+                                                {"linea-rastro-vida.png", 48, 14},
+                                                {"linea-rastro-veneno.png", 48, 14},
+                                                {"linea-rastro-mana.png", 48, 14},
+                                                {"linea-rastro-ag.png", 48, 14},
+                                                {"linea-punta-vida.png", 72, 40},
+                                                {"linea-punta-veneno.png", 72, 40},
+                                                {"linea-punta-mana.png", 72, 40},
+                                                {"linea-punta-ag.png", 72, 40},
+                                                {"linea-brillo.png", 184, 14},
+                                                {"linea-reflejo.png", 152, 14},
+                                                {"linea-latido.png", 48, 14},
+                                                {"linea-halo.png", 96, 62},
+                                                {"lista-marco.png", 160, 184},
+                                                {"lista-destello.png", 192, 224},
+                                                {"cinta-sombra.png", 80, 112},
+                                                {"cinta-luces.png", 1088, 336},
+                                                {"cinta-pulso.png", 192, 224}}};
+    for (const Picture& picture : Pictures)
+    {
+        SCOPED_TRACE(picture.file);
+        const auto png = ExampleArtOf(ExampleRoot() / picture.file);
+        ASSERT_TRUE(png.has_value());
+        EXPECT_EQ(png->width, picture.width);
+        EXPECT_EQ(png->height, picture.height);
     }
-    for (const std::string_view old : {"grupo.png", "personaje.png", "inventario.png", "comandos.png"})
+    for (const std::string_view old :
+         {"barras-canal.png", "barras-marco.png", "barras-adornos.png", "ag-canal.png", "ag-marco.png",
+          "ag-adornos.png", "relleno-veneno.png", "relleno-mana.png", "relleno-ag.png", "filo.png", "hueco-xp.png",
+          "marcas-xp.png", "fase.png", "plinto.png", "cuenta.png", "carta.png", "carta-nueva.png",
+          "menu-comandos-dorado.png"})
         EXPECT_FALSE(std::filesystem::exists(ExampleRoot() / old)) << old;
 }
 } // namespace

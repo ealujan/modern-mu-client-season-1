@@ -1,23 +1,28 @@
 <rml>
 <head>
     <link type="text/rcss" href="dialogo.rcss"/>
-    <link type="text/template" href="marco-caja.rml"/>
     <link type="text/template" href="lista-barra.rml"/>
     <link type="text/template" href="piezas-mezcla.rml"/>
 </head>
 <body data-model="dialogs">
-<!-- The chaos box's mode and the jewel mix: the pieces before the list of bundles, the list and the pieces after it. -->
-<template src="marco-caja">
-<div data-if="dialogOpen">
-    <div data-alias-pieces="dialogMixBefore"><template src="piezas-mezcla"/></div>
-    <div data-if="dialogKind == 'modo-mezcla'">
-        <div class="notas primeras">
-            <div class="paso" data-for="piece : dialogMixBefore"><p class="nota" data-if="piece.art == '' && !piece.centered && (piece.y - 0) + (piece.textY - 0) < 200">{{piece.text}}</p></div>
-        </div>
-        <div class="notas segundas">
-            <div class="paso" data-for="piece : dialogMixBefore"><p class="nota" data-if="piece.art == '' && !piece.centered && (piece.y - 0) + (piece.textY - 0) > 200">{{piece.text}}</p></div>
-        </div>
+<!-- The chaos box's mode and the jewel mix, in one window at the game's top and as tall as what it has. The places are
+     the skin's, by the dialog (`dialogo`) and whether it has the list of bundles (`lista`). The title is the last of the
+     game's pieces; the chaos box's texts are two blocks, one for each button. -->
+<div class="mezcla" data-if="dialogOpen" data-attr-dialogo="dialogKind" data-attr-lista="dialogListBar.size > 0 ? 'si' : 'no'">
+    <div class="panel"></div>
+    <div class="borde"></div>
+    <div class="mezcla-titulo">
+        <div class="paso" data-for="piece : dialogMixBefore"><p data-if="piece.ink == 'titulo-mezcla'">{{piece.text}}</p></div>
+        <div class="paso" data-for="piece : dialogMixAfter"><p data-if="piece.ink == 'titulo-mezcla'">{{piece.text}}</p></div>
     </div>
+    <div class="notas primeras">
+        <div class="paso" data-for="piece : dialogMixBefore"><p class="nota" data-if="piece.art == '' && piece.ink != 'titulo-mezcla' && (dialogKind != 'modo-mezcla' || (piece.y - 0) + (piece.textY - 0) < 200)">{{piece.text}}</p></div>
+    </div>
+    <div class="notas segundas" data-if="dialogKind == 'modo-mezcla'">
+        <div class="paso" data-for="piece : dialogMixBefore"><p class="nota" data-if="piece.art == '' && piece.ink != 'titulo-mezcla' && (piece.y - 0) + (piece.textY - 0) > 200">{{piece.text}}</p></div>
+    </div>
+    <div class="corte"></div>
+    <div data-alias-pieces="dialogMixBefore"><template src="piezas-mezcla"/></div>
     <div class="lista">
         <div class="dentro">
             <div data-for="box : dialogListBar">
@@ -40,6 +45,5 @@
     </div>
     <div data-alias-pieces="dialogMixAfter"><template src="piezas-mezcla"/></div>
 </div>
-</template>
 </body>
 </rml>

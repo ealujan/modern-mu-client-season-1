@@ -202,6 +202,15 @@ constexpr std::int32_t WhisperModeTop = 0x19f;
 constexpr std::int32_t WhisperModeRight = 0x1c6;
 constexpr std::int32_t WhisperModeBottom = 0x1bc;
 
+// The open skills' list is over the chat's window: there the mouse is the list's, but not in the middle of a drag that
+// the chat's window began.
+bool TheSkillListHasTheMouse(const Ui::GameUiState& ui, const BarPorts* bar)
+{
+    if (ui.skillListOpen == 0 || ui.capture == Ui::ChatLogId)
+        return false;
+    return InBarZone(bar, BarZone::Skill) || InBarZone(bar, BarZone::SkillList) || InBarZone(bar, BarZone::RavenOrder);
+}
+
 // 0x636e51..0x636e5a: the chat log, 0x45aa80(0) through the vtable + 0x18 of 0x576350c.
 Core::Expected<void, std::string> StepTheChat(const Ui::GameUiContext& context, const ModuleStates& states)
 {
@@ -216,9 +225,12 @@ Core::Expected<void, std::string> StepTheChat(const Ui::GameUiContext& context, 
                                      .focusedList = ui.focusedList,
                                      .mouseOnUi = ui.mouseOnUi,
                                      .modes = ui.chatModes};
+    // Far from the canvas, so that nothing of the chat's window is under the mouse: on the left it starts at x = -10.
+    constexpr std::int32_t Nowhere = -0x8000;
+    const bool listsMouse = TheSkillListHasTheMouse(ui, states.bar);
     // The focus on one of the chat EDITs: while the field is open it has it (0x636e80).
-    const Ui::ChatLogStepView view{.mouseX = context.mouseX,
-                                   .mouseY = context.mouseY,
+    const Ui::ChatLogStepView view{.mouseX = listsMouse ? Nowhere : context.mouseX,
+                                   .mouseY = listsMouse ? Nowhere : context.mouseY,
                                    .leftDown = context.world.Mouse().leftHeld,
                                    .chatOpen = ui.chatOpen,
                                    .heroSafeZone = hero.safeZone != 0,
@@ -1997,10 +2009,12 @@ Core::Expected<void, std::string> StepTheSkillBar(const Ui::GameUiContext& conte
     // 0x5a066c..0x5a06f9: the bar's button.
     if (InBarZone(states.bar, BarZone::Skill))
     {
-        ui.skillTooltipX = 0x140;
+        const SkillAnchor button = AnchorOf(states.bar, BarZone::Skill, -1, {.x = 0x140, .y = 0x1bc});
+        const SkillAnchor anchor = AnchorOf(states.bar, BarZone::SkillHelp, -1, button);
+        ui.skillTooltipX = anchor.x;
         ui.tooltipCanvas = context.canvas.canvas;
         ui.skillTooltip = context.world.Hero().skillIndex;
-        ui.skillTooltipY = 0x1bc;
+        ui.skillTooltipY = anchor.y;
         ui.mouseOnUi = 1;
         context.world.Mouse().updateTime = 0;
         if (context.world.Mouse().pendingClick)

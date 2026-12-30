@@ -80,7 +80,7 @@ p { display: block; word-break: break-word; }
 [font="bold"], [font="bigbold"] { font-weight: bold; }
 [font="bigbold"] { color: #f0d38a; }
 [kind="rojo"] { color: #f58570; }
-[kind="amarillo"], [ink="titulo-mezcla"] { color: #f0d38a; }
+[kind="amarillo"] { color: #f0d38a; }
 [kind="naranja"] { color: #f2ab4e; }
 [kind="alerta"] { color: #ff6a52; }
 [kind="celeste"] { color: #b9cdea; }
@@ -167,27 +167,85 @@ mu-edit { box-sizing: border-box; padding: 0 2dp; caret-color: #f0d38a; }
 #objeto-borde { left: 237dp; top: 109dp; width: 56dp; height: 70dp; decorator: ninepatch(pozo-borde, pozo-borde-medio); image-color: #7d6636; }
 
 /*
- * dialogo-mezcla.rml: the two modes of the chaos box and the jewel mix, which come in pieces: a text, or a button with
- * its text. The chosen jewel keeps the light of an open button, and what cannot be chosen goes quiet.
+ * dialogo-mezcla.rml: the two modes of the chaos box and the jewel mix. Each has its height and its places, from the
+ * window's corner; a zone's place is the sum of the `left` and `top` over it, so a button's is fixed, and the air after
+ * a text holds one more row of it. The chosen jewel keeps the light of an open button, and what cannot be chosen goes
+ * quiet.
  */
-.dentro.alto { top: 4dp; }
-.pieza-luz { left: -5dp; top: -5dp; decorator: ninepatch(abierto, abierto-medio); }
+.mezcla { left: 205dp; top: 120dp; width: 230dp; }
+.mezcla-titulo { left: 12dp; top: 10dp; width: 206dp; text-align: center; font-size: 9dp; line-height: 12dp; font-weight: bold; color: #f0d38a; }
+.notas { left: 12dp; top: 24dp; width: 206dp; }
+.nota { text-align: center; font-size: 7.4dp; line-height: 9dp; color: #cfc7b2; }
+.mezcla .corte { left: 30dp; width: 170dp; height: 0.9dp; background-color: #2d2e33; }
+
+/* A button, one of two in a row (a jewel) and a short one: the OK and the one that closes, quieter. */
+.mezcla .dentro { left: 30dp; }
+.mezcla .boton, .mezcla .zona { width: 170dp; height: 22dp; }
+.pieza-luz { left: -5dp; top: -5dp; width: 180dp; height: 32dp; decorator: ninepatch(abierto, abierto-medio); }
+.dentro[zona="joya"] .boton, .dentro[zona="joya"] .zona { width: 83dp; }
+.dentro[zona="joya"] .pieza-luz { width: 93dp; }
+.dentro[zona="joya"][indice="1"] { left: 117dp; }
+.mezcla[lista="no"] .dentro[indice="-1"] { left: 74dp; }
+.mezcla[lista="no"] .dentro[indice="-1"] .boton, .mezcla[lista="no"] .dentro[indice="-1"] .zona { width: 82dp; height: 20dp; }
+.dentro[zona="cancelar"] .nombre, .dentro[zona="cerrar"] .nombre { font-weight: normal; color: #cfc7b2; }
+.dentro[zona="cancelar"] [state="encima"] .nombre, .dentro[zona="cerrar"] [state="encima"] .nombre { color: #f0d38a; }
 .boton[state="gris"] { decorator: ninepatch(apagado, apagado-medio); }
 .boton[state="gris"] .nombre { color: #66614f; }
 .boton[state="elegido"] .nombre { color: #fffaf0; }
-.pieza-texto { line-height: 9dp; }
-.pieza-texto.al-medio { left: -103dp; width: 206dp; text-align: center; }
-.pieza-texto.a-la-izquierda { left: 0dp; width: 190dp; }
-[ink="titulo-mezcla"] { font-size: 9dp; font-weight: bold; }
 
-/* The chaos box's mode: what each of the two mixes makes, over its button. */
-.notas { left: 214dp; width: 212dp; height: 41dp; display: flex; flex-direction: column; align-items: center; justify-content: center; }
-.notas.primeras { top: 147dp; }
-.notas.segundas { top: 232dp; }
-.nota { text-align: center; font-size: 7.4dp; line-height: 8.2dp; }
+/* The chaos box's mode: what each mix makes, small under its button. */
+.mezcla[dialogo="modo-mezcla"] { height: 136dp; }
+[dialogo="modo-mezcla"] .corte { display: none; }
+[dialogo="modo-mezcla"] .nota { font-size: 7dp; line-height: 8dp; color: #a9a291; }
+[dialogo="modo-mezcla"] .notas.primeras { top: 57dp; }
+[dialogo="modo-mezcla"] .notas.segundas { top: 109dp; }
+.dentro[zona="modo"][indice="0"] { top: 32dp; }
+.dentro[zona="modo"][indice="1"] { top: 84dp; }
 
-/* The bundles: the list in its well, with the band of the chosen one, and its bar (lista-barra.rml). */
-.lista, .lista .dentro { left: 0dp; top: 0dp; }
+/* The jewel mix's menu. */
+.mezcla[dialogo="joyas-menu"] { height: 150dp; }
+.dentro[zona="opcion"][indice="0"] { top: 51dp; }
+.dentro[zona="opcion"][indice="1"] { top: 78dp; }
+[dialogo="joyas-menu"] .corte { top: 109dp; }
+[dialogo="joyas-menu"] .dentro[zona="cancelar"] { top: 118dp; }
+
+/* The jewel and how many bundles of it. */
+.mezcla[dialogo="joyas-eleccion"] { height: 209dp; }
+.dentro[zona="joya"] { top: 51dp; }
+.dentro[zona="paquete"][indice="0"] { top: 83dp; }
+.dentro[zona="paquete"][indice="1"] { top: 110dp; }
+.dentro[zona="paquete"][indice="2"] { top: 137dp; }
+[dialogo="joyas-eleccion"] .corte { top: 168dp; }
+[dialogo="joyas-eleccion"] .dentro[zona="cancelar"] { top: 177dp; }
+
+/* The jewel to unmix and, with one, its bundles, whose list is as wide as two buttons. */
+.mezcla[dialogo="joyas-separar"] { height: 104dp; }
+.dentro[zona="joya-separar"] { top: 32dp; }
+.dentro[zona="joya-separar"][indice="0"], .mezcla[lista="si"] .dentro[zona="aceptar"] { left: 24dp; }
+.dentro[zona="joya-separar"][indice="1"], .mezcla[lista="si"] .dentro[zona="cancelar"] { left: 117dp; }
+.dentro[zona="joya-separar"] .boton, .dentro[zona="joya-separar"] .zona,
+.mezcla[lista="si"] .dentro[indice="-1"] .boton, .mezcla[lista="si"] .dentro[indice="-1"] .zona { width: 88dp; }
+.dentro[zona="joya-separar"] .pieza-luz, .dentro[zona="aceptar"] .pieza-luz { width: 98dp; }
+[dialogo="joyas-separar"] .corte { left: 24dp; top: 63dp; width: 181dp; }
+.dentro[zona="cerrar"] { top: 72dp; }
+.mezcla[dialogo="joyas-separar"][lista="si"] { height: 243dp; }
+[dialogo="joyas-separar"] .notas { top: 62dp; }
+[lista="si"] .corte { display: none; }
+.mezcla[lista="si"] .dentro[indice="-1"] { top: 209dp; }
+
+/* The wait, with a text alone, and the result, with its OK. */
+.mezcla[dialogo="joyas-espera"] { height: 37dp; }
+.mezcla[dialogo="joyas-resultado"] { height: 64dp; }
+[dialogo="joyas-espera"] .notas { top: 14dp; }
+[dialogo="joyas-resultado"] .notas { top: 12dp; }
+[dialogo="joyas-espera"] .corte, [dialogo="joyas-resultado"] .corte { display: none; }
+[dialogo="joyas-resultado"] .nota { font-weight: bold; color: #ece6d6; }
+[dialogo="joyas-resultado"] .dentro[zona="aceptar"] { top: 32dp; }
+
+/* The bundles: the list in its well, with the band of the chosen one, and its bar (lista-barra.rml). The `dentro` takes
+   it from the game's place, 227 and 239 from the screen's corner, to the window's middle under its texts. */
+.lista { left: 0dp; top: 0dp; }
+.mezcla .lista .dentro { left: -203dp; top: -149dp; }
 .lista-pozo { background-color: #00000059; }
 .velo { height: 13dp; background-color: #d9b06240; }
 .lista-letra { height: 13dp; line-height: 11dp; white-space: nowrap; }

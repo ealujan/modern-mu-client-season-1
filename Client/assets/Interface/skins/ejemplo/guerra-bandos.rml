@@ -1,0 +1,28 @@
+<template name="guerra-bandos" content="contenido">
+<head></head>
+<body>
+    <!-- A score's plate and its two sides, from the middle: the document gives the list with `data-alias-sides`. The points
+         are centred on their place, which goes away from the middle with each digit; the items read `side` one element
+         below their data-for. -->
+    <mu-img class="placa izquierda" canvas="hud-top" src="aviso-placa.png" uv="0 0 0.4516129 1"/>
+    <mu-img class="placa medio" canvas="hud-top" src="aviso-placa.png" uv="0.4516129 0 0.0967742 1"/>
+    <mu-img class="placa derecha" canvas="hud-top" src="aviso-placa.png" uv="0.5483871 0 0.4516129 1"/>
+    <mu-names class="division" data-if="sides.size > 1" canvas="hud-top" align="center" letters="1" labels="division&#9;bold&#9;0&#9;0&#9;:"/>
+    <div data-for="side : sides">
+        <div data-class-segundo="side.slot == 1">
+            <mu-rect class="bando-filo" canvas="hud-top" mode="alpha"/>
+            <mu-img class="bando-marca" canvas="hud-top" mode="alpha" uv="0 0 1 1" data-attr-src="side.mark"/>
+            <mu-names class="bando-nombre" canvas="hud-top" align="center" letters="0.82"
+                      data-attr-labels="side.kind + '&#9;bold&#9;0&#9;0&#9;' + side.name">
+                <span kind="equipo"/>
+            </mu-names>
+            <mu-names class="bando-puntos" canvas="hud-top" align="center" letters="1"
+                      data-style-left="((side.slot == 1 ? 1 : -1) * (side.score < 10 ? 10 : (side.score < 100 ? 12 : 14.5))) + 'dp'"
+                      data-attr-labels="side.kind + '&#9;bigbold&#9;0&#9;0&#9;' + side.score">
+                <span kind="equipo"/>
+            </mu-names>
+        </div>
+    </div>
+    <div id="contenido"></div>
+</body>
+</template>

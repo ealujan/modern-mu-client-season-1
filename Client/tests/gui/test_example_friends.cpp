@@ -3,14 +3,17 @@
 #include "Gui/GuiHost.h"
 #include "Gui/OldWindowDocuments.h"
 #include "Gui/SkinFiles.h"
+#include "Kernel/WindowLayouts.h"
 #include "Render/CanvasTransform.h"
 #include "Render/GuiDrawList.h"
 #include "Render/TextureSlot.h"
 #include "Tables/GameData.h"
 #include "Ui/FriendWindowViews.h"
 #include "Ui/GameHudContext.h"
+#include "Ui/KitColors.h"
 #include "Ui/LetterWindowsDraw.h"
 #include "Ui/LetterWindowViews.h"
+#include "Ui/OldControlViews.h"
 #include "Ui/OldWindowDraw.h"
 #include "Ui/OldWindowViews.h"
 #include "Ui/UiCanvas.h"
@@ -27,11 +30,13 @@
 #include "support/ScopedInterfaceScale.h"
 #include "support/SkinDocuments.h"
 
+#include <glm/ext/vector_float3.hpp>
 #include <glm/ext/vector_float4.hpp>
 
 #include <gtest/gtest.h>
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
@@ -39,9 +44,9 @@
 #include <iterator>
 #include <memory>
 #include <optional>
-#include <set>
 #include <string>
 #include <string_view>
+#include <tuple>
 #include <utility>
 #include <variant>
 #include <vector>
@@ -139,6 +144,16 @@ public:
         m_documents.list.ClearCommands();
         m_windows->DrawTheIcons(hud, m_documents.list);
         return Pieces();
+    }
+
+    // The pieces of a letter's portrait, over the 3D one, and where its help takes the click, from its corner.
+    [[nodiscard]] std::pair<std::vector<DrawnPiece>, std::optional<Kernel::LayoutBox>>
+    DrawThePortrait(const Ui::LetterPortraitView& view)
+    {
+        m_documents.list.ClearCommands();
+        const std::optional<Kernel::LayoutBox> help =
+            m_windows->PresentThePortrait(view, Tests::HudOf(m_screen), m_documents.list, [] {}, [] {});
+        return {Pieces(), help};
     }
 
 private:
@@ -284,8 +299,18 @@ void ExpectTheControls(const Controls& controls, const std::vector<DrawnPiece>& 
         EXPECT_TRUE(Has(pieces, PieceKind::Art, isAt(picture))) << "a picture at " << ::testing::PrintToString(picture);
     for (const Box& box : controls.boxes)
         EXPECT_TRUE(Has(pieces, PieceKind::Art, isAt(box))) << "a check box at " << ::testing::PrintToString(box);
+    // The example's band starts a little before the row that takes the click.
     for (const Box& band : controls.bands)
-        EXPECT_TRUE(Has(pieces, PieceKind::Flat, isAt(band))) << "a chosen row at " << ::testing::PrintToString(band);
+    {
+        const auto isTheRows = [&band](const DrawnPiece& piece)
+        {
+            constexpr float Wider = 2.5f;
+            const Box& box = piece.box;
+            return AreNear({band.left, box.top, box.right, box.bottom}, band, Near) && box.left <= band.left + Near &&
+                   box.left >= band.left - Wider;
+        };
+        EXPECT_TRUE(Has(pieces, PieceKind::Flat, isTheRows)) << "a chosen row at " << ::testing::PrintToString(band);
+    }
     // The example's is thinner than the place that takes the click.
     for (const Box& thumb : controls.thumbs)
     {
@@ -398,6 +423,67 @@ void ExpectNoTextCutThatSeason1ShowsWhole(const DrawnWindow& season1, const Draw
     }
 }
 
+// The air, in units, that a name keeps to each side of its tab or button, and the first thing of a row to its band's
+// edge.
+constexpr float NameAir = 3.0f;
+constexpr float RowAir = 2.5f;
+
+// The friends' window as the example drew it.
+struct DrawnFriends
+{
+    Ui::FriendsWindowView view;
+    std::vector<DrawnPiece> pieces;
+    // A letter and a border fall on whole pixels.
+    float halfAPixel = 0.0f;
+};
+
+// The texts whose middle is in `area`, from left to right.
+std::vector<DrawnPiece> TextsIn(const std::vector<DrawnPiece>& pieces, const Box& area)
+{
+    std::vector<DrawnPiece> texts;
+    std::ranges::copy_if(LettersOf(pieces), std::back_inserter(texts),
+                         [&area](const DrawnPiece& text)
+                         {
+                             const float x = (text.box.left + text.box.right) / 2.0f;
+                             const float y = (text.box.top + text.box.bottom) / 2.0f;
+                             return x > area.left && x < area.right && y > area.top && y < area.bottom;
+                         });
+    std::ranges::sort(texts, {}, [](const DrawnPiece& text) { return text.box.left; });
+    return texts;
+}
+
+// The places the game takes the click on the header `at` in.
+Box TabOf(const Ui::FriendsWindowView& view, std::size_t at)
+{
+    constexpr float Step = 53.0f;
+    constexpr float Width = 51.0f;
+    constexpr float Height = 20.0f;
+    const float left = view.bandLeft + Step * static_cast<float>(at);
+    return {left, view.bandTop, left + Width, view.bandTop + Height};
+}
+
+// A row of a tab, from its text's top.
+Box RowAt(const Ui::TabChromeView& chrome, const Ui::OldText& text)
+{
+    constexpr float TextDrop = 3.0f;
+    constexpr float Height = 13.0f;
+    const float top = static_cast<float>(text.top) - TextDrop;
+    return {chrome.barLeft, top, chrome.barLeft + chrome.barWidth, top + Height};
+}
+
+// The titles of a tab's columns.
+std::vector<DrawnPiece> ColumnTitlesOf(const std::vector<DrawnPiece>& pieces, const Ui::TabChromeView& chrome)
+{
+    return TextsIn(pieces, {chrome.barLeft, chrome.barTop, chrome.barLeft + chrome.barWidth, chrome.barLineTop});
+}
+
+bool HasTheColor(const DrawnPiece& piece, glm::vec3 color)
+{
+    constexpr float Off = 0.01f;
+    return std::abs(piece.color.r - color.r) < Off && std::abs(piece.color.g - color.g) < Off &&
+           std::abs(piece.color.b - color.b) < Off;
+}
+
 class ExampleFriendsTest : public Tests::GoldenDataTest
 {
 protected:
@@ -435,6 +521,25 @@ protected:
         if (skin == Example)
             ExpectTheExamplesOwnFiles(documents.Host(), OldWindowDocumentNames);
         Tests::ExpectNoWarning(documents.Sink());
+        return drawn;
+    }
+
+    // The friends' window of the scene that `setUp` makes on `screen`, once `change` writes in its view.
+    template <typename Change>
+    DrawnFriends DrawTheFriends(Core::PixelSize screen, void (*setUp)(Tests::FriendScene&), const Change& change)
+    {
+        DrawnFriends drawn;
+        SkinOnScreen documents(screen, Example, *m_art);
+        EXPECT_TRUE(documents.Opened());
+        if (!documents.Opened())
+            return drawn;
+        Tests::FriendScene scene(m_data, screen);
+        setUp(scene);
+        Ui::OldWindowView view = ViewsOf(scene).front();
+        change(std::get<Ui::FriendsWindowView>(view.content));
+        drawn.view = std::get<Ui::FriendsWindowView>(view.content);
+        drawn.pieces = documents.Draw(view);
+        drawn.halfAPixel = HalfAPixelOn(Tests::HudOf(screen));
         return drawn;
     }
 
@@ -719,46 +824,485 @@ TEST_F(ExampleFriendsTest, ALettersDateShowsItsMiddleInItsColumn)
     }
 }
 
-// 0x4a5120's three marks, on the bar's button "Amigos" as barra-fondo.rml has it.
+void TheFriendsOf(Tests::FriendScene& scene)
+{
+    Tests::TheFriendsTabWith(scene, 12, false, 0);
+}
+
+constexpr std::array TabScenes{&TheFriendsOf, &Tests::TheWindowsTab, &Tests::TheLettersTab};
+
+// The window as the scene leaves it.
+constexpr auto AsItIs = [](Ui::FriendsWindowView& /*view*/) {};
+
+TEST_F(ExampleFriendsTest, ATabsNameHasAirOnBothSides)
+{
+    for (const Core::PixelSize screen : Tests::FriendScreens)
+    {
+        const DrawnFriends drawn = DrawTheFriends(screen, &TheFriendsOf, AsItIs);
+        for (std::size_t at = 0; at < drawn.view.titles.size(); ++at)
+        {
+            SCOPED_TRACE(std::format("{} {}", screen.width, drawn.view.titles[at].text));
+            const Box tab = TabOf(drawn.view, at);
+            const std::vector<DrawnPiece> names = TextsIn(drawn.pieces, tab);
+            ASSERT_EQ(names.size(), 1u);
+            EXPECT_GE(names[0].seen.left, tab.left + NameAir - drawn.halfAPixel);
+            EXPECT_LE(names[0].seen.right, tab.right - NameAir + drawn.halfAPixel);
+        }
+    }
+}
+
+TEST_F(ExampleFriendsTest, TheTabsNamesAndTheStatesAreOnOneLine)
+{
+    constexpr const char* NoTail = "Lista";
+    for (const Core::PixelSize screen : Tests::FriendScreens)
+    {
+        const DrawnFriends drawn = DrawTheFriends(screen, &TheFriendsOf,
+                                                  [](Ui::FriendsWindowView& view)
+                                                  {
+                                                      for (Ui::OldText& title : view.titles)
+                                                          title.text = NoTail;
+                                                      view.stateText.text = NoTail;
+                                                  });
+        SCOPED_TRACE(screen.width);
+        Box header = TabOf(drawn.view, 0);
+        header.right = header.left + drawn.view.bandWidth;
+        const std::vector<DrawnPiece> texts = TextsIn(drawn.pieces, header);
+        ASSERT_EQ(texts.size(), drawn.view.titles.size() + 1);
+        for (const DrawnPiece& text : texts)
+            EXPECT_NEAR(text.box.bottom, texts[0].box.bottom, drawn.halfAPixel);
+    }
+}
+
+TEST_F(ExampleFriendsTest, ALongerNameOfATabTakesTwoRows)
+{
+    for (const Core::PixelSize screen : Tests::FriendScreens)
+    {
+        const DrawnFriends drawn = DrawTheFriends(screen, &TheFriendsOf, [](Ui::FriendsWindowView& view)
+                                                  { view.titles[1].text = "Bandeja de cartas recibidas"; });
+        constexpr std::size_t Letters = 24;
+        SCOPED_TRACE(screen.width);
+        const Box tab = TabOf(drawn.view, 1);
+        const std::vector<DrawnPiece> names = TextsIn(drawn.pieces, tab);
+        ASSERT_EQ(names.size(), 1u);
+        EXPECT_TRUE(IsInside(names[0].box, tab, 0.0f)) << ::testing::PrintToString(names[0].box);
+        EXPECT_TRUE(IsInside(names[0].box, names[0].seen, 0.0f));
+        EXPECT_GE(names[0].glyphs, Letters);
+    }
+}
+
+TEST_F(ExampleFriendsTest, AColumnsTitleStartsOverWhatItsRowsShow)
+{
+    constexpr const char* Text = "Hoja";
+    for (const Core::PixelSize screen : Tests::FriendScreens)
+    {
+        SCOPED_TRACE(screen.width);
+        const DrawnFriends friends = DrawTheFriends(screen, &TheFriendsOf,
+                                                    [](Ui::FriendsWindowView& view)
+                                                    {
+                                                        auto& tab = std::get<Ui::FriendsTabView>(view.tab);
+                                                        for (Ui::OldText& title : tab.titles)
+                                                            title.text = Text;
+                                                        tab.rows.front().name.text = Text;
+                                                        tab.rows.front().place.text = Text;
+                                                    });
+        const auto& friendsTab = std::get<Ui::FriendsTabView>(friends.view.tab);
+        const std::vector<DrawnPiece> titles = ColumnTitlesOf(friends.pieces, friendsTab.chrome);
+        const std::vector<DrawnPiece> row =
+            TextsIn(friends.pieces, RowAt(friendsTab.chrome, friendsTab.rows.front().name));
+        ASSERT_EQ(titles.size(), 2u);
+        ASSERT_EQ(row.size(), 2u);
+        EXPECT_NEAR(titles[0].box.left, row[0].box.left, 2.0f * friends.halfAPixel);
+        EXPECT_NEAR(titles[1].box.left, row[1].box.left, 2.0f * friends.halfAPixel);
+
+        const DrawnFriends letters = DrawTheFriends(screen, &Tests::TheLettersTab,
+                                                    [](Ui::FriendsWindowView& view)
+                                                    {
+                                                        auto& tab = std::get<Ui::LettersTabView>(view.tab);
+                                                        for (Ui::OldText& title : tab.titles)
+                                                            title.text = Text;
+                                                        tab.titles[1].text = "";
+                                                        tab.rows.front().sender.text.text = Text;
+                                                        tab.rows.front().subject.text.text = Text;
+                                                    });
+        const auto& lettersTab = std::get<Ui::LettersTabView>(letters.view.tab);
+        const std::vector<DrawnPiece> lettersTitles = ColumnTitlesOf(letters.pieces, lettersTab.chrome);
+        const std::vector<DrawnPiece> letter =
+            TextsIn(letters.pieces, RowAt(lettersTab.chrome, lettersTab.rows.front().sender.text));
+        ASSERT_EQ(lettersTitles.size(), 2u);
+        ASSERT_EQ(letter.size(), 3u) << "the sender, the date and the subject";
+        EXPECT_NEAR(lettersTitles[0].box.left, letter[0].box.left, 2.0f * letters.halfAPixel);
+        EXPECT_NEAR(lettersTitles[1].box.left, letter[2].box.left, 2.0f * letters.halfAPixel);
+    }
+}
+
+// The game gives the title of the column that orders the list in white, and that of the one under the mouse.
+TEST_F(ExampleFriendsTest, TheColumnThatOrdersTheListHasAGoldTitle)
+{
+    const glm::vec3 gold = glm::vec3(0xd9, 0xb0, 0x62) / 255.0f;
+    const glm::vec3 grey = glm::vec3(0xa9, 0xa2, 0x91) / 255.0f;
+    const DrawnFriends friends = DrawTheFriends(Xga, &TheFriendsOf, AsItIs);
+    const auto& tab = std::get<Ui::FriendsTabView>(friends.view.tab);
+    const std::vector<DrawnPiece> titles = ColumnTitlesOf(friends.pieces, tab.chrome);
+    ASSERT_EQ(titles.size(), tab.titles.size());
+    std::size_t ordering = 0;
+    for (std::size_t at = 0; at < titles.size(); ++at)
+    {
+        const bool lit = tab.titles[at].colors.text == Ui::KitColors::White;
+        ordering += lit ? 1u : 0u;
+        EXPECT_TRUE(HasTheColor(titles[at], lit ? gold : grey)) << tab.titles[at].text;
+    }
+    EXPECT_EQ(ordering, 1u);
+
+    const DrawnFriends letters = DrawTheFriends(Xga, &Tests::TheLettersTabSortedBySender, AsItIs);
+    const std::vector<DrawnPiece> bySender =
+        ColumnTitlesOf(letters.pieces, std::get<Ui::LettersTabView>(letters.view.tab).chrome);
+    ASSERT_GE(bySender.size(), 2u);
+    EXPECT_TRUE(HasTheColor(bySender.front(), gold));
+    EXPECT_TRUE(HasTheColor(bySender.back(), grey));
+}
+
+// What a row has: its band, where the gold mark is only of the rows with nothing at the band's edge, and what it shows.
+void ExpectTheRowsAir(const DrawnFriends& drawn, const Ui::OldRowBand& band, bool marked)
+{
+    constexpr float RowHeight = 13.0f;
+    constexpr float MarkWidthMost = 2.0f;
+    const Box row{band.left - RowAir, band.top, band.left + band.width, band.top + RowHeight};
+    std::optional<Box> shownBand;
+    std::optional<Box> mark;
+    float first = row.right;
+    for (const DrawnPiece& piece : drawn.pieces)
+    {
+        const float middle = (piece.box.top + piece.box.bottom) / 2.0f;
+        if (middle < row.top || middle > row.bottom || piece.box.left < row.left ||
+            piece.box.right > row.right + Near || piece.box.Height() > RowHeight + Near)
+            continue;
+        if (piece.kind != PieceKind::Flat)
+            first = std::min(first, piece.box.left);
+        else if (piece.box.Width() < MarkWidthMost)
+            mark = piece.box;
+        else
+            shownBand = piece.box;
+    }
+    ASSERT_TRUE(shownBand.has_value());
+    EXPECT_EQ(mark.has_value(), marked);
+    EXPECT_GE(first - (mark.has_value() ? mark->right : shownBand->left), RowAir - drawn.halfAPixel);
+}
+
+TEST_F(ExampleFriendsTest, ARowsFirstThingHasAirToTheBandsEdge)
+{
+    for (const Core::PixelSize screen : Tests::FriendScreens)
+    {
+        SCOPED_TRACE(screen.width);
+        const DrawnFriends friends = DrawTheFriends(screen, &TheFriendsOf, AsItIs);
+        const auto& friendsTab = std::get<Ui::FriendsTabView>(friends.view.tab);
+        const auto chosenFriend =
+            std::ranges::find_if(friendsTab.rows, [](const Ui::FriendRowView& row) { return !row.band.kind.empty(); });
+        ASSERT_NE(chosenFriend, friendsTab.rows.end());
+        ExpectTheRowsAir(friends, chosenFriend->band, true);
+
+        const DrawnFriends letters = DrawTheFriends(screen, &Tests::TheLettersTab, AsItIs);
+        const auto& lettersTab = std::get<Ui::LettersTabView>(letters.view.tab);
+        const auto chosenLetter =
+            std::ranges::find_if(lettersTab.rows, [](const Ui::LetterRowView& row) { return !row.band.kind.empty(); });
+        ASSERT_NE(chosenLetter, lettersTab.rows.end());
+        ExpectTheRowsAir(letters, chosenLetter->band, false);
+    }
+}
+
+TEST_F(ExampleFriendsTest, AButtonsNameHasAirOnBothSides)
+{
+    const auto buttonsOf = [](const Ui::FriendsWindowView& view)
+    {
+        return std::visit(
+            [](const auto& tab)
+            {
+                if constexpr (requires { tab.buttons; })
+                    return tab.buttons;
+                else
+                    return std::vector<Ui::OldButtonView>{};
+            },
+            view.tab);
+    };
+    std::size_t names = 0;
+    for (const Core::PixelSize screen : Tests::FriendScreens)
+    {
+        for (const auto setUp : TabScenes)
+        {
+            const DrawnFriends drawn = DrawTheFriends(screen, setUp, AsItIs);
+            for (const Ui::OldButtonView& button : buttonsOf(drawn.view))
+            {
+                SCOPED_TRACE(std::format("{} {}", screen.width, button.label));
+                const auto left = static_cast<float>(button.left);
+                const auto top = static_cast<float>(button.top);
+                const Box box{left, top, left + static_cast<float>(button.width),
+                              top + static_cast<float>(button.height)};
+                const std::vector<DrawnPiece> texts = TextsIn(drawn.pieces, box);
+                ASSERT_EQ(texts.size(), 1u);
+                ++names;
+                EXPECT_GE(texts[0].seen.left, box.left + NameAir);
+                EXPECT_LE(texts[0].seen.right, box.right - NameAir);
+            }
+        }
+    }
+    EXPECT_GT(names, 15u);
+}
+
+// A letter's window as the example drew it, and over it the pieces of its portrait.
+struct DrawnLetter
+{
+    std::vector<DrawnPiece> window;
+    std::vector<DrawnPiece> pieces;
+    // Where the game draws the 3D portrait, and the border the example draws around it.
+    Box portrait;
+    Box frame;
+    std::optional<Kernel::LayoutBox> help;
+    float halfAPixel = 0.0f;
+};
+
+Ui::PortraitBoxView PortraitOf(const Ui::OldWindowView& view)
+{
+    if (const auto* read = std::get_if<Ui::LetterReadView>(&view.content))
+        return read->portrait;
+    return std::get<Ui::LetterWriteView>(view.content).portrait;
+}
+
+// The border is a single mesh of more than one rectangle.
+bool IsABorder(const DrawnPiece& piece)
+{
+    return piece.kind == PieceKind::Flat && piece.glyphs > 1;
+}
+
+DrawnLetter DrawTheLetter(SkinOnScreen& documents, const Ui::OldWindowView& view, Core::PixelSize screen, bool blank)
+{
+    DrawnLetter drawn;
+    drawn.halfAPixel = HalfAPixelOn(Tests::HudOf(screen));
+    drawn.window = documents.Draw(view);
+    const Ui::PortraitBoxView portrait = PortraitOf(view);
+    EXPECT_TRUE(portrait.shown);
+    std::tie(drawn.pieces, drawn.help) = documents.DrawThePortrait(
+        {.left = portrait.left, .top = portrait.top, .height = portrait.height, .blank = blank, .help = !blank});
+    const auto left = static_cast<float>(portrait.left);
+    const auto top = static_cast<float>(portrait.top);
+    drawn.portrait = {left, top, left + static_cast<float>(portrait.width), top + static_cast<float>(portrait.height)};
+    const auto border = std::ranges::find_if(drawn.pieces, IsABorder);
+    EXPECT_NE(border, drawn.pieces.end());
+    if (border != drawn.pieces.end())
+        drawn.frame = border->box;
+    return drawn;
+}
+
+// What the 3D portrait drew between its rectangle's edges and the frame is under something opaque.
+void ExpectNothingOfThePortraitOutside(const DrawnLetter& drawn)
+{
+    constexpr float Step = 0.5f;
+    const auto isHidden = [&drawn](float x, float y)
+    {
+        return std::ranges::any_of(drawn.pieces,
+                                   [x, y](const DrawnPiece& piece)
+                                   {
+                                       return piece.kind == PieceKind::Flat && !IsABorder(piece) &&
+                                              piece.color.a > 0.99f && x > piece.seen.left && x < piece.seen.right &&
+                                              y > piece.seen.top && y < piece.seen.bottom;
+                                   });
+    };
+    std::size_t outside = 0;
+    std::size_t seen = 0;
+    const float edge = drawn.halfAPixel + 0.01f;
+    for (float y = drawn.portrait.top + edge; y < drawn.portrait.bottom - drawn.halfAPixel; y += Step)
+    {
+        for (float x = drawn.portrait.left + edge; x < drawn.portrait.right - drawn.halfAPixel; x += Step)
+        {
+            const bool isInTheFrame =
+                x > drawn.frame.left && x < drawn.frame.right && y > drawn.frame.top && y < drawn.frame.bottom;
+            outside += isInTheFrame ? 0u : 1u;
+            seen += isInTheFrame || isHidden(x, y) ? 0u : 1u;
+        }
+    }
+    EXPECT_GT(outside, 500u);
+    EXPECT_EQ(seen, 0u);
+}
+
+// The wells of a letter's fields, from the top down.
+std::vector<Box> WellsOf(const std::vector<DrawnPiece>& pieces)
+{
+    constexpr float FieldWidth = 200.0f;
+    std::vector<Box> wells;
+    for (const DrawnPiece& piece : pieces)
+    {
+        if (piece.kind == PieceKind::Art && piece.box.Width() > FieldWidth && piece.box.Width() < 1.5f * FieldWidth &&
+            piece.box.Height() > 10.0f)
+            wells.push_back(piece.box);
+    }
+    std::ranges::sort(wells, {}, &Box::top);
+    return wells;
+}
+
+TEST_F(ExampleFriendsTest, ALettersPortraitIsInsideItsFrame)
+{
+    constexpr float Border = 1.0f;
+    constexpr float HelpAir = 2.0f;
+    constexpr float HelpSide = 16.0f;
+    for (const Core::PixelSize screen : Tests::FriendScreens)
+    {
+        for (const auto setUp : {&Tests::TheLetterRead, &Tests::TheLetterWritten})
+        {
+            SkinOnScreen documents(screen, Example, *m_art);
+            ASSERT_TRUE(documents.Opened());
+            Tests::FriendScene scene(m_data, screen);
+            setUp(scene);
+            const Ui::OldWindowView view = ViewsOf(scene).front();
+            SCOPED_TRACE(std::format("{} window {}", screen.width, static_cast<int>(view.kind)));
+            const DrawnLetter drawn = DrawTheLetter(documents, view, screen, false);
+            EXPECT_TRUE(IsInside(drawn.frame, drawn.portrait, 0.0f)) << ::testing::PrintToString(drawn.frame);
+            ExpectNothingOfThePortraitOutside(drawn);
+            // The well under the character is the frame's.
+            EXPECT_TRUE(Has(drawn.window, PieceKind::Art, [&drawn](const DrawnPiece& piece)
+                            { return AreNear(piece.box, drawn.frame, 2.0f * drawn.halfAPixel); }));
+
+            ASSERT_TRUE(drawn.help.has_value());
+            const Box help{drawn.portrait.left + static_cast<float>(drawn.help->left),
+                           drawn.portrait.top + static_cast<float>(drawn.help->top),
+                           drawn.portrait.left + static_cast<float>(drawn.help->left + drawn.help->width),
+                           drawn.portrait.top + static_cast<float>(drawn.help->top + drawn.help->height)};
+            EXPECT_TRUE(IsWideAndHigh(help, HelpSide, HelpSide));
+            EXPECT_TRUE(Has(drawn.pieces, PieceKind::Art, [&](const DrawnPiece& piece)
+                            { return AreNear(piece.box, help, 2.0f * drawn.halfAPixel); }));
+            EXPECT_NEAR(help.left - drawn.frame.left, Border + HelpAir, 2.0f * drawn.halfAPixel);
+            EXPECT_NEAR(drawn.frame.bottom - help.bottom, Border + HelpAir, 2.0f * drawn.halfAPixel);
+        }
+    }
+}
+
+TEST_F(ExampleFriendsTest, TheWebzenLettersPictureIsInTheSameFrame)
+{
+    SkinOnScreen documents(FullHdScreen, Example, *m_art);
+    ASSERT_TRUE(documents.Opened());
+    Tests::FriendScene scene(m_data, FullHdScreen);
+    Tests::TheLetterRead(scene);
+    const Ui::OldWindowView view = ViewsOf(scene).front();
+    const Box frame = DrawTheLetter(documents, view, FullHdScreen, false).frame;
+
+    const DrawnLetter drawn = DrawTheLetter(documents, view, FullHdScreen, true);
+
+    EXPECT_TRUE(AreNear(drawn.frame, frame, 0.0f));
+    EXPECT_FALSE(drawn.help.has_value());
+    constexpr float BlackWidth = 113.0f;
+    constexpr float BlackHeight = 135.0f;
+    constexpr float LogoWidth = 80.0f;
+    constexpr float LogoHeight = 62.0f;
+    const auto black = std::ranges::find_if(drawn.pieces,
+                                            [&](const DrawnPiece& piece) {
+                                                return IsWideAndHigh(piece.box, BlackWidth, BlackHeight) &&
+                                                       piece.color == glm::vec4(0.0f, 0.0f, 0.0f, 1.0f);
+                                            });
+    ASSERT_NE(black, drawn.pieces.end());
+    EXPECT_TRUE(IsInside(black->box, frame, 0.0f));
+    const auto logo = std::ranges::find_if(drawn.pieces, [&](const DrawnPiece& piece)
+                                           { return IsWideAndHigh(piece.box, LogoWidth, LogoHeight); });
+    ASSERT_NE(logo, drawn.pieces.end());
+    EXPECT_TRUE(IsInside(logo->box, frame, 0.0f));
+    EXPECT_LT(black, logo) << "the logo is over the black";
+}
+
+TEST_F(ExampleFriendsTest, TheFieldAndThePortraitOfAWrittenLetterAreSideBySide)
+{
+    constexpr float Gap = 3.0f;
+    for (const Core::PixelSize screen : Tests::FriendScreens)
+    {
+        SCOPED_TRACE(screen.width);
+        SkinOnScreen documents(screen, Example, *m_art);
+        ASSERT_TRUE(documents.Opened());
+        Tests::FriendScene scene(m_data, screen);
+        Tests::TheLetterWritten(scene);
+        const DrawnLetter drawn = DrawTheLetter(documents, ViewsOf(scene).front(), screen, false);
+        const std::vector<Box> wells = WellsOf(drawn.window);
+        ASSERT_EQ(wells.size(), 3u) << "the name's, the title's and the text's";
+        EXPECT_NEAR(wells[2].top, drawn.frame.top, 0.1f);
+        EXPECT_NEAR(wells[2].bottom, drawn.frame.bottom, 0.1f);
+        EXPECT_GE(drawn.frame.left - wells[2].right, Gap - drawn.halfAPixel);
+    }
+}
+
+TEST_F(ExampleFriendsTest, WhatALettersFieldHasIsInTheMiddleOfItsHeight)
+{
+    // A letter starts at a whole pixel, and the row that it is in the middle of is a whole number of them.
+    constexpr float Off = 0.75f;
+    const auto expectOn = [this](Core::PixelSize screen)
+    {
+        SkinOnScreen documents(screen, Example, *m_art);
+        ASSERT_TRUE(documents.Opened());
+        Tests::FriendScene scene(m_data, screen);
+        Tests::TheLetterWritten(scene);
+        Ui::OldWindowView view = ViewsOf(scene).front();
+        auto& write = std::get<Ui::LetterWriteView>(view.content);
+        for (std::string* text :
+             {&write.to.edit.text, &write.subject.edit.text, &write.toLabel.text.text, &write.subjectLabel.text.text})
+            *text = "HH";
+        const std::vector<DrawnPiece> pieces = documents.Draw(view);
+        const float halfAPixel = HalfAPixelOn(Tests::HudOf(screen));
+        const std::vector<Box> wells = WellsOf(pieces);
+        ASSERT_EQ(wells.size(), 3u);
+        for (const Box& well : {wells[0], wells[1]})
+        {
+            SCOPED_TRACE(std::format("{} at {}", screen.width, well.top));
+            const std::vector<DrawnPiece> typed = TextsIn(pieces, well);
+            const std::vector<DrawnPiece> label = TextsIn(pieces, {write.left, well.top, well.left, well.bottom});
+            ASSERT_EQ(typed.size(), 1u);
+            ASSERT_EQ(label.size(), 1u);
+            const float middle = (well.top + well.bottom) / 2.0f;
+            EXPECT_NEAR((typed[0].box.top + typed[0].box.bottom) / 2.0f, middle, Off);
+            EXPECT_NEAR(label[0].box.bottom, typed[0].box.bottom, 2.0f * halfAPixel + 0.01f);
+        }
+    };
+    for (const Core::PixelSize screen : Tests::FriendScreens)
+        expectOn(screen);
+    for (const int percent : {75, 150})
+    {
+        const Tests::ScopedInterfaceScale scale(percent);
+        expectOn(FullHdScreen);
+    }
+}
+
+// 0x4a5120's three marks, on the bar's friends button as barra-fondo.rml has it: the ring of light and the lit icon of
+// an open window, the same blinking for a chat that waits, where an open window keeps its ring, and the letter's mark.
 TEST_F(ExampleFriendsTest, TheBarsButtonSaysWhatWaits)
 {
+    const Box ring{559.0f, 445.0f, 593.0f, 479.0f};
+    const Box icon{570.0f, 456.0f, 582.0f, 468.0f};
+    const Box mark{580.5f, 449.5f, 588.5f, 457.5f};
     SkinOnScreen documents(Xga, Example, *m_art);
     ASSERT_TRUE(documents.Opened());
-    std::set<std::uint16_t> openArt;
-    std::set<std::uint16_t> waitingArt;
+    std::size_t opened = 0;
+    std::size_t waiting = 0;
     std::size_t letters = 0;
+    const auto expect = [&](const Ui::FriendIconsView& icons)
+    {
+        const std::vector<DrawnPiece> pieces = documents.DrawTheIcons(icons);
+        const auto drawnAt = [&pieces](const Box& place)
+        {
+            return std::ranges::count_if(pieces, [&place](const DrawnPiece& piece)
+                                         { return piece.kind == PieceKind::Art && AreNear(piece.box, place, Near); });
+        };
+        EXPECT_EQ(drawnAt(ring), icons.friendsOpen || icons.manLit ? 1 : 0);
+        EXPECT_EQ(drawnAt(icon), icons.friendsOpen != icons.manLit ? 1 : 0);
+        EXPECT_EQ(drawnAt(mark), icons.letterShown ? 1 : 0);
+        EXPECT_EQ(static_cast<std::ptrdiff_t>(pieces.size()), drawnAt(ring) + drawnAt(icon) + drawnAt(mark));
+    };
     for (const FriendCase& state : Tests::FriendStates())
     {
         if (state.piece != Tests::FriendPiece::Icons)
             continue;
         SCOPED_TRACE(state.name);
         const Ui::FriendIconsView icons = IconsOf(state);
-        const Box button{582.0f, 435.0f, 634.0f, 453.0f};
-        const Box socket{615.0f, 440.0f, 630.0f, 449.0f};
-        const std::vector<DrawnPiece> pieces = documents.DrawTheIcons(icons);
-
-        const auto lit =
-            std::ranges::find_if(pieces, [&button](const DrawnPiece& piece)
-                                 { return piece.kind == PieceKind::Art && IsInside(button, piece.box, Near); });
-        ASSERT_EQ(lit != pieces.end(), icons.friendsOpen || icons.manLit);
-        EXPECT_EQ(Has(pieces, PieceKind::Letters,
-                      [&button](const DrawnPiece& piece) { return IsInside(piece.box, button, Near); }),
-                  icons.friendsOpen || icons.manLit);
-        if (lit != pieces.end())
-            (icons.manLit ? waitingArt : openArt).insert(lit->texture->value);
-        // The last piece drawn is the envelope: over the button's own.
-        const bool envelope = icons.letterShown;
-        letters += envelope ? 1 : 0;
-        EXPECT_EQ(pieces.empty(), !icons.friendsOpen && !icons.manLit && !envelope);
-        if (envelope)
-        {
-            EXPECT_TRUE(AreNear(pieces.back().box, socket, Near)) << ::testing::PrintToString(pieces.back().box);
-        }
+        opened += icons.friendsOpen ? 1 : 0;
+        waiting += icons.manLit ? 1 : 0;
+        letters += icons.letterShown ? 1 : 0;
+        expect(icons);
     }
-    EXPECT_EQ(openArt.size(), 1u);
-    EXPECT_EQ(waitingArt.size(), 1u);
-    EXPECT_NE(openArt, waitingArt);
+    EXPECT_GT(opened, 0u);
+    EXPECT_GT(waiting, 0u);
     EXPECT_GT(letters, 0u);
+    expect({.friendsOpen = true, .manLit = true, .letterShown = true});
     ExpectTheExamplesOwnFiles(documents.Host(), OldWindowDocumentNames);
     Tests::ExpectNoWarning(documents.Sink());
 }

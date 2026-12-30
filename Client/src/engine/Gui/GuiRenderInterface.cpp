@@ -17,6 +17,7 @@
 #include <RmlUi/Core/Vertex.h>
 
 #include <glm/common.hpp>
+#include <glm/ext/matrix_float2x2.hpp>
 #include <glm/ext/vector_float2.hpp>
 #include <glm/ext/vector_float4.hpp>
 #include <glm/ext/vector_int2.hpp>
@@ -200,15 +201,22 @@ void GuiRenderInterface::RenderGeometry(Rml::CompiledGeometryHandle geometry, Rm
     {
         return;
     }
-    const glm::vec2 at = glm::vec2{translation.x, translation.y} + glm::vec2{m_offset};
+    const bool turns = m_turn != glm::mat2(1.0f);
+    const bool turned = turns && !Render::UsesSpriteSpace(m_blend);
+    glm::vec2 at{translation.x, translation.y};
+    if (turned)
+        at = m_turn * at;
+    if (turned || !turns)
+        at += m_shift;
+    at += glm::vec2{m_offset};
     if (m_merge != nullptr)
     {
-        if (m_blend == Render::GuiBlend::Premultiplied)
+        if (m_blend == Render::GuiBlend::Premultiplied && !turned)
         {
             AddToTheMerge(geometry, found->second, at, SlotOf(texture));
             return;
         }
-        // The ported 2D's draws are not joined: they go over what came before them.
+        // The ported 2D's draws and the turned ones are not joined: they go over what came before them.
         m_merge->DrawInto(*m_list);
     }
     if (found->second.list != m_list)
@@ -216,7 +224,7 @@ void GuiRenderInterface::RenderGeometry(Rml::CompiledGeometryHandle geometry, Rm
         MoveTo(*m_list, found->second);
     }
     m_list->Draw(Render::GuiDrawCommand{
-        .mesh = found->second.mesh,
+        .mesh = turned ? Turned(found->second) : found->second.mesh,
         .translation = at,
         .texture = SlotOf(texture),
         .scissor = Scissor(),
@@ -235,10 +243,7 @@ void GuiRenderInterface::ReleaseGeometry(Rml::CompiledGeometryHandle geometry)
     {
         m_merge->DrawInto(*m_list);
     }
-    if (found->second.list != nullptr)
-    {
-        found->second.list->ReleaseMesh(found->second.mesh);
-    }
+    ReleaseMeshes(found->second);
     m_geometry.erase(found);
 }
 
@@ -342,12 +347,58 @@ void GuiRenderInterface::SetScissorRegion(Rml::Rectanglei region)
     m_scissor = region;
 }
 
+void GuiRenderInterface::SetTransform(const Rml::Matrix4f* transform)
+{
+    m_turn = glm::mat2(1.0f);
+    m_shift = {};
+    if (transform == nullptr)
+    {
+        return;
+    }
+    const auto x = transform->GetColumn(0);
+    const auto y = transform->GetColumn(1);
+    const auto origin = transform->GetColumn(3);
+    m_turn = glm::mat2(x[0], x[1], y[0], y[1]);
+    m_shift = {origin[0], origin[1]};
+}
+
+void GuiRenderInterface::ReleaseMeshes(Geometry& geometry)
+{
+    if (geometry.list == nullptr)
+    {
+        return;
+    }
+    geometry.list->ReleaseMesh(geometry.mesh);
+    if (geometry.turned.has_value())
+    {
+        geometry.list->ReleaseMesh(geometry.turned->mesh);
+        geometry.turned.reset();
+    }
+}
+
+Render::GuiMeshId GuiRenderInterface::Turned(Geometry& geometry) const
+{
+    if (geometry.turned.has_value() && geometry.turned->turn == m_turn)
+    {
+        return geometry.turned->mesh;
+    }
+    if (geometry.turned.has_value())
+    {
+        geometry.list->ReleaseMesh(geometry.turned->mesh);
+    }
+    std::vector<Render::GuiVertex> vertices = ToGuiVertices(geometry.vertices, geometry.colors);
+    for (Render::GuiVertex& vertex : vertices)
+    {
+        vertex.position = m_turn * vertex.position;
+    }
+    geometry.turned = {.mesh = geometry.list->AddMesh(std::move(vertices), ToGuiIndices(geometry.indices)),
+                       .turn = m_turn};
+    return geometry.turned->mesh;
+}
+
 void GuiRenderInterface::MoveTo(Render::GuiDrawList& list, Geometry& geometry)
 {
-    if (geometry.list != nullptr)
-    {
-        geometry.list->ReleaseMesh(geometry.mesh);
-    }
+    ReleaseMeshes(geometry);
     geometry.mesh = list.AddMesh(ToGuiVertices(geometry.vertices, geometry.colors), ToGuiIndices(geometry.indices));
     geometry.list = &list;
 }

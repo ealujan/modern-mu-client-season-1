@@ -205,8 +205,8 @@ struct Layers
     }
 };
 
-// The game's art is only its paintings of the gate.
-TEST_F(ExampleSiegeTest, EachDocumentIsTheExamplesWithTheGamesGateAlone)
+// None of the seven has art of the game's, the gate's picture included.
+TEST_F(ExampleSiegeTest, EachDocumentIsWhollyTheExamples)
 {
     SiegeRig rig(Xga, nullptr, std::string(Example));
     ASSERT_NE(rig.windows, nullptr);
@@ -214,20 +214,35 @@ TEST_F(ExampleSiegeTest, EachDocumentIsTheExamplesWithTheGamesGateAlone)
     for (const auto& [layer, views] : layers.All())
         ASSERT_TRUE(rig.Show(layer, views));
     Tests::ExpectNoWarning(rig.documents.sink);
-    const auto isAllowed = [](const std::string& file)
-    {
-        return file.starts_with("skins/ejemplo/") || file.ends_with(":Data/Interface/DoorOP.jpg") ||
-               file.ends_with(":Data/Interface/DoorCL.jpg");
-    };
     const std::vector<Gui::GuiWindowFiles> windows = rig.documents.host->OpenFiles();
     ASSERT_EQ(windows.size(), 7u);
+    const auto isTheExamples = [](const std::string& file) { return file.starts_with("skins/ejemplo/"); };
     for (const Gui::GuiWindowFiles& window : windows)
     {
         EXPECT_FALSE(window.fellBack);
-        EXPECT_TRUE(std::ranges::all_of(window.skinFiles,
-                                        [](const std::string& file) { return file.starts_with("skins/ejemplo/"); }));
+        EXPECT_TRUE(std::ranges::all_of(window.skinFiles, isTheExamples));
         for (const std::string& file : window.art)
-            EXPECT_TRUE(isAllowed(file)) << file;
+            EXPECT_TRUE(isTheExamples(file)) << file;
+    }
+}
+
+// The gate is seen from the front as it is now: closed, or open with the courtyard behind.
+TEST_F(ExampleSiegeTest, TheGateIsSeenClosedOrOpen)
+{
+    constexpr std::string_view Closed = "skins/ejemplo/asedio-puerta-cerrada.png";
+    constexpr std::string_view Open = "skins/ejemplo/asedio-puerta-abierta.png";
+    for (const bool opened : {false, true})
+    {
+        SCOPED_TRACE(opened);
+        SiegeRig rig(Xga, nullptr, std::string(Example));
+        CastleSiege::SiegeGateView gate = Lever();
+        gate.opened = opened;
+        ASSERT_TRUE(rig.Show(SiegeLayer::Gate, {.gate = &gate}));
+        std::vector<std::string> art;
+        for (const Gui::GuiWindowFiles& window : rig.documents.host->OpenFiles())
+            art.insert(art.end(), window.art.begin(), window.art.end());
+        EXPECT_EQ(std::ranges::count(art, Closed), opened ? 0 : 1);
+        EXPECT_EQ(std::ranges::count(art, Open), opened ? 1 : 0);
     }
 }
 

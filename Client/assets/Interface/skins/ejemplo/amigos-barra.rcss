@@ -1,0 +1,6 @@
+/* The marks on the bar's friends button (amigos-barra.rml), on the bar's canvas: the button is at 564, 450 (barra.rcss). */
+body { width: 640dp; height: 480dp; pointer-events: none; }
+img { position: absolute; display: block; }
+.abierto { left: 559dp; top: 445dp; width: 34dp; height: 34dp; }
+.icono { left: 570dp; top: 456dp; width: 12dp; height: 12dp; }
+.aviso { left: 580.5dp; top: 449.5dp; width: 8dp; height: 8dp; }

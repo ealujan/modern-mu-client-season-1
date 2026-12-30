@@ -1,8 +1,7 @@
 /*
- * The example skin's bottom bar, on the Hud canvas: one dp is a reference unit. Its places are the table of the example
- * (docs/superpowers/mockups/skin-ejemplo); the quick slots, the skill, the friends and guild buttons and the skill
- * list keep season1's, where the game draws things of its own. The documents take no input: the game keeps every press
- * and asks the zones (mu-zone) where it compared the mouse with a rectangle. The PNGs hold 4 pixels a dp.
+ * The example skin's bottom bar, on the Hud canvas: one dp is a reference unit. The documents take no input: the game
+ * keeps every press and asks the zones (mu-zone) where it compared the mouse with a rectangle. The PNGs hold 4 pixels a
+ * dp.
  */
 @font-face {
     font-family: "BarraEjemplo";
@@ -15,6 +14,40 @@
     font-weight: bold;
 }
 
+/* A line's pieces: its round ends keep their size and only the middle grows. */
+@spritesheet linea-canal { src: linea-canal.png; resolution: 4x; canal: 0px 0px 48px 14px; canal-medio: 7px 6px 34px 2px; }
+@spritesheet linea-vida { src: linea-vida.png; resolution: 4x; vida: 0px 0px 48px 14px; vida-medio: 7px 6px 34px 2px; }
+@spritesheet linea-veneno { src: linea-veneno.png; resolution: 4x; veneno: 0px 0px 48px 14px; veneno-medio: 7px 6px 34px 2px; }
+@spritesheet linea-mana { src: linea-mana.png; resolution: 4x; mana: 0px 0px 48px 14px; mana-medio: 7px 6px 34px 2px; }
+@spritesheet linea-ag { src: linea-ag.png; resolution: 4x; ag: 0px 0px 48px 14px; ag-medio: 7px 6px 34px 2px; }
+@spritesheet linea-rastro-vida {
+    src: linea-rastro-vida.png;
+    resolution: 4x;
+    rastro-vida: 0px 0px 48px 14px;
+    rastro-vida-medio: 7px 6px 34px 2px;
+}
+@spritesheet linea-rastro-veneno {
+    src: linea-rastro-veneno.png;
+    resolution: 4x;
+    rastro-veneno: 0px 0px 48px 14px;
+    rastro-veneno-medio: 7px 6px 34px 2px;
+}
+@spritesheet linea-rastro-mana {
+    src: linea-rastro-mana.png;
+    resolution: 4x;
+    rastro-mana: 0px 0px 48px 14px;
+    rastro-mana-medio: 7px 6px 34px 2px;
+}
+@spritesheet linea-rastro-ag {
+    src: linea-rastro-ag.png;
+    resolution: 4x;
+    rastro-ag: 0px 0px 48px 14px;
+    rastro-ag-medio: 7px 6px 34px 2px;
+}
+@spritesheet linea-latido { src: linea-latido.png; resolution: 4x; latido: 0px 0px 48px 14px; latido-medio: 7px 6px 34px 2px; }
+/* 6 dp of light around a line. */
+@spritesheet linea-halo { src: linea-halo.png; resolution: 4x; halo: 0px 0px 96px 62px; halo-medio: 44px 30px 8px 2px; }
+
 body {
     width: 640dp;
     height: 480dp;
@@ -24,7 +57,7 @@ body {
     color: #ece6d6;
 }
 
-div, img, mu-img {
+div, img, mu-img, progress {
     position: absolute;
     display: block;
 }
@@ -38,156 +71,366 @@ div, img, mu-img {
     font-effect: shadow(0dp 1dp #000000);
 }
 
-/* barra-fondo: the panel, the troughs of the gauges, the slots' frames and the buttons at rest. */
 #panel { left: 0dp; top: 432dp; width: 640dp; height: 48dp; }
-#hueco-xp { left: 8dp; top: 434dp; width: 556dp; height: 5dp; }
-#barras-canal, #barras-marco, #barras-adornos { left: 0dp; top: 438dp; width: 208dp; height: 40dp; }
-#ag-canal, #ag-marco, #ag-adornos { left: 340dp; top: 455dp; width: 130dp; height: 20dp; }
-.casillero { top: 452dp; width: 20dp; height: 20dp; }
-.tecla { top: 473dp; width: 20dp; height: 6dp; line-height: 6dp; font-size: 6dp; text-align: center; color: #d9b062; }
-#casillero-0, #tecla-0 { left: 208dp; }
-#casillero-1, #tecla-1 { left: 239dp; }
-#casillero-2, #tecla-2 { left: 270dp; }
-#plinto { left: 304dp; top: 444dp; width: 32dp; height: 36dp; }
-.disco { top: 447dp; width: 22dp; height: 22dp; }
-/* The icons carry their gold. image-color only darkens, so a lit icon is a lighter PNG of its own (menu-*-dorado). */
-.icono { top: 452.5dp; width: 11dp; height: 11dp; }
-#disco-grupo { left: 474dp; }
-#disco-personaje { left: 500dp; }
-#disco-inventario { left: 526dp; }
-#disco-comandos { left: 552dp; }
-.icono-grupo { left: 479.5dp; }
-.icono-personaje { left: 505.5dp; }
-.icono-inventario { left: 531.5dp; }
-.icono-comandos { left: 557.5dp; }
-.boton { left: 582dp; width: 52dp; height: 18dp; }
-#amigos { top: 435dp; }
-#clan { top: 459dp; }
-.nombre { left: 586dp; width: 40dp; font-size: 7.6dp; }
-#nombre-amigos { top: 439dp; }
-#nombre-clan { top: 463dp; }
-/* The socket where the game draws its envelope (615, 440, 15 x 9), over this art: an envelope there is a letter. */
-#carta { left: 615dp; top: 440dp; width: 15dp; height: 9dp; }
 
-/* barra-frente: what changes. */
-/* The experience, 554 dp of fill inside its trough, and the number of whole bars at its end. */
-#xp { left: 9dp; top: 435dp; height: 3dp; }
-#marcas-xp { left: 9dp; top: 435dp; width: 554dp; height: 3dp; }
-#fase { left: 562dp; top: 433dp; width: 11dp; height: 8dp; }
-#fase-numero { left: 562dp; top: 433dp; width: 11dp; height: 8dp; line-height: 8dp; font-size: 6dp; text-align: center; color: #f0d38a; }
+/* The experience: the dark ring, its gold (a turn of the element is a turn of the picture) and what is in its middle. */
+.circulo { left: 10dp; top: 435dp; width: 42dp; height: 42dp; }
+#circulo { fill-image: circulo-oro.png; }
+#tramos, #exp { left: 10dp; width: 42dp; text-align: center; }
+#tramos { top: 446dp; height: 15dp; line-height: 15dp; font-size: 14dp; color: #f0d38a; }
+#exp { top: 459.5dp; height: 7dp; line-height: 7dp; font-size: 5.8dp; color: #a9a291; }
 
-/* The gauges: life and mana 174 dp of fill, the AG 110, each with a bright edge on its end; the name left and the
- * values right. */
-.relleno, .filo { height: 9.5dp; }
-.relleno { left: 22dp; }
-.filo { width: 0.75dp; }
-.vida { top: 444.5dp; }
-.mana { top: 460dp; }
-.ag { top: 460.25dp; }
-.relleno.ag { left: 350dp; }
-.etiqueta { left: 38dp; width: 40dp; color: #f0d38a; }
-.valores { left: 99dp; width: 90dp; text-align: right; }
-/* The dark halo that keeps the gauges' letters read over the fill's pale top. */
-.etiqueta, .valores, #valores-ag { font-effect: glow(1dp 1dp 0dp 0.5dp #000000e0); }
-.fila-vida { top: 444.25dp; }
-.fila-mana { top: 459.75dp; }
-#etiqueta-ag { left: 357dp; top: 460dp; }
-#valores-ag { left: 362dp; top: 460dp; width: 90dp; text-align: right; }
-/* The hovered gauge's line, outside its fill's box: brighter than the rail it lies on. */
-.luz { left: 21dp; width: 174dp; height: 9.5dp; border: 1dp #ffe9a8; }
-.luz.vida { top: 443.5dp; }
-.luz.mana { top: 459dp; }
-#luz-ag { left: 349dp; top: 459.25dp; width: 110dp; }
+/* A part that has just been done: experiencePartDone lasts 0.8 seconds, and its light 0.7. */
+#tramo-hecho { display: none; opacity: 0; }
+#tramo-hecho.hecho { display: block; animation: 1s sine-in-out tramo-hecho; }
+#tramo-hecho.hecho.impar { animation: 1s sine-in-out tramo-impar; }
+@keyframes tramo-hecho { 0% { opacity: 0; } 20% { opacity: 0.9; } 70% { opacity: 0; } 100% { opacity: 0; } }
+@keyframes tramo-impar { 0% { opacity: 0; } 20% { opacity: 0.9; } 70% { opacity: 0; } 100% { opacity: 0; } }
+
+/* A new level: 3.05 seconds of the 3.2 that levelUp lasts. Each animation is 4 seconds long, so that it is levelUp that
+   ends them all, on what the ring is without them: 1% is 0.04 seconds. RmlUi starts an animation a frame after its
+   class comes: what each has out of it here is its first frame. */
+#subida { display: none; left: 0dp; top: 0dp; width: 640dp; height: 480dp; }
+#subida.subiendo { display: block; }
+#tramos.subiendo { opacity: 0; animation: 4s sine-in-out subida-tramos; }
+@keyframes subida-tramos { 0% { opacity: 0; } 68.75% { opacity: 0; } 76.25% { opacity: 1; } 100% { opacity: 1; } }
+#exp.subiendo { animation: 4s sine-in-out subida-exp; }
+@keyframes subida-exp {
+    0% { opacity: 1; }
+    11.25% { opacity: 1; }
+    17.5% { opacity: 0; }
+    68.75% { opacity: 0; }
+    76.25% { opacity: 1; }
+    100% { opacity: 1; }
+}
+.subiendo #subida-lleno { animation: 4s linear subida-lleno; }
+@keyframes subida-lleno { 0% { opacity: 1; } 17.4% { opacity: 1; } 17.5% { opacity: 0; } 100% { opacity: 0; } }
+#subida-unido, #subida-centro, #subida-luz, #subida-aro, #subida-borde, #subida-nivel, #subida-rotulo { opacity: 0; }
+.subiendo #subida-unido { animation: 4s sine-in-out subida-unido; }
+@keyframes subida-unido {
+    0% { opacity: 0; }
+    0.5% { opacity: 0; }
+    15.5% { opacity: 1; }
+    58.75% { opacity: 1; }
+    73.75% { opacity: 0; }
+    100% { opacity: 0; }
+}
+.subiendo #subida-centro { animation: 4s sine-in-out subida-centro; }
+@keyframes subida-centro {
+    0% { opacity: 0; }
+    12.5% { opacity: 0; }
+    37.5% { opacity: 0.55; }
+    62.5% { opacity: 0; }
+    100% { opacity: 0; }
+}
+/* Its point is at the top of the ring. */
+.subiendo #subida-luz { animation: 4s cubic-in-out subida-vuelta, 4s sine-in-out subida-luz; }
+@keyframes subida-vuelta {
+    0% { transform: rotate(0deg); }
+    23.75% { transform: rotate(360deg); }
+    100% { transform: rotate(360deg); }
+}
+@keyframes subida-luz {
+    0% { opacity: 0; }
+    3% { opacity: 1; }
+    21.25% { opacity: 1; }
+    27.5% { opacity: 0; }
+    100% { opacity: 0; }
+}
+.subiendo #subida-aro { animation: 4s cubic-out subida-abre, 4s linear subida-aro; }
+@keyframes subida-abre {
+    0% { transform: scale(1); }
+    20% { transform: scale(1); }
+    41.25% { transform: scale(1.27); }
+    100% { transform: scale(1.27); }
+}
+@keyframes subida-aro {
+    0% { opacity: 0; }
+    19.9% { opacity: 0; }
+    20% { opacity: 0.75; }
+    41.25% { opacity: 0; }
+    100% { opacity: 0; }
+}
+/* The picture's point of light is 73 from its left: it goes from the middle of the ring, 31, to 331. */
+#subida-borde { left: -42dp; top: 429.5dp; width: 84dp; height: 6dp; }
+.subiendo #subida-borde { animation: 4s cubic-out subida-camino, 4s sine-in-out subida-borde; }
+@keyframes subida-camino {
+    0% { transform: translateX(0dp); }
+    21.25% { transform: translateX(0dp); }
+    51.25% { transform: translateX(300dp); }
+    100% { transform: translateX(300dp); }
+}
+@keyframes subida-borde {
+    0% { opacity: 0; }
+    21.25% { opacity: 0; }
+    26.25% { opacity: 1; }
+    36.25% { opacity: 1; }
+    51.25% { opacity: 0; }
+    100% { opacity: 0; }
+}
+#subida-diez, #subida-nivel, #subida-rotulo { left: 10dp; width: 42dp; text-align: center; }
+#subida-diez { top: 446dp; height: 15dp; line-height: 15dp; font-size: 14dp; color: #f0d38a; }
+.subiendo #subida-diez { animation: 4s sine-in-out subida-diez; }
+@keyframes subida-diez { 0% { opacity: 1; } 11.25% { opacity: 1; } 17.5% { opacity: 0; } 100% { opacity: 0; } }
+#subida-nivel { top: 447.5dp; height: 13dp; line-height: 13dp; font-size: 11.5dp; color: #fff0c4; }
+#subida-rotulo { top: 459.2dp; height: 7dp; line-height: 7dp; font-size: 5.8dp; color: #f0d38a; }
+.subiendo #subida-nivel, .subiendo #subida-rotulo { animation: 4s sine-in-out subida-nivel; }
+@keyframes subida-nivel {
+    0% { opacity: 0; }
+    17.5% { opacity: 0; }
+    25% { opacity: 1; }
+    62.5% { opacity: 1; }
+    68.75% { opacity: 0; }
+    100% { opacity: 0; }
+}
+
+/* Life, mana and AG: a line of 184 and, over it, its name at the left and its values at the right. */
+.linea { left: 60dp; width: 184dp; height: 3.5dp; }
+.linea.vida { top: 444dp; }
+.linea.mana { top: 458.5dp; }
+.linea.ag { top: 473dp; }
+.lleno, .capa, .ventana { left: 0dp; top: 0dp; width: 100%; height: 3.5dp; }
+.canal { decorator: ninepatch(canal, canal-medio); }
+.vida .color { decorator: ninepatch(vida, vida-medio); }
+.mana .color { decorator: ninepatch(mana, mana-medio); }
+.ag .color { decorator: ninepatch(ag, ag-medio); }
+/* What was just lost. */
+.rastro { opacity: 0.8; }
+.vida .rastro { decorator: ninepatch(rastro-vida, rastro-vida-medio); }
+.vida.envenenada .rastro { decorator: ninepatch(rastro-veneno, rastro-veneno-medio); }
+.mana .rastro { decorator: ninepatch(rastro-mana, rastro-mana-medio); }
+.ag .rastro { decorator: ninepatch(rastro-ag, rastro-ag-medio); }
+
+/* Much of it came back: a light goes along the line in 0.75 seconds and the end shines, until 1.3. The game's word lasts
+   1.35 and each animation 2, so that it is the word that ends them: 1% is 0.02 seconds. A light, 46 long
+   (the poison's 38), goes from the whole of it before the line to the whole of it past its end, and the window cuts it:
+   its rail goes along the line, however long it is by then, and the light along the rail. RmlUi takes a transform's
+   percentages once, when the animation starts, so the line's part is left's. */
+/* Within the line's round ends, which the window would show square. */
+.ventana { left: 1dp; right: 1dp; width: auto; overflow: hidden; clip: always; }
+.brillo, .reflejo, .destello { display: none; }
+.brillo, .reflejo, .franja { left: 0dp; top: 0dp; height: 3.5dp; }
+.brillo { opacity: 0.95; }
+.brillo .franja { width: 46dp; transform: translateX(-46dp); }
+.recupera .brillo { display: block; animation: 2s quadratic-in-out linea-brillo; }
+.recupera .brillo .franja { animation: 2s quadratic-in-out linea-brillo-entra; }
+@keyframes linea-brillo {
+    0% { left: 0%; opacity: 0.95; }
+    1% { left: 0%; }
+    35% { opacity: 0.95; }
+    37.5% { left: 100%; }
+    47.5% { opacity: 0; }
+    100% { left: 100%; opacity: 0; }
+}
+@keyframes linea-brillo-entra {
+    0% { transform: translateX(-46dp); }
+    1% { transform: translateX(-46dp); }
+    37.5% { transform: translateX(0dp); }
+    100% { transform: translateX(0dp); }
+}
+.destello { right: -9dp; top: -3.25dp; width: 18dp; height: 10dp; opacity: 0; }
+.vida .destello { decorator: image(linea-punta-vida.png); }
+.vida.envenenada .destello { decorator: image(linea-punta-veneno.png); }
+.mana .destello { decorator: image(linea-punta-mana.png); }
+.ag .destello { decorator: image(linea-punta-ag.png); }
+.recupera .destello { display: block; animation: 2s sine-in-out linea-destello; }
+@keyframes linea-destello {
+    0% { opacity: 0; }
+    15% { opacity: 0; }
+    30% { opacity: 1; }
+    37.5% { opacity: 1; }
+    65% { opacity: 0; }
+    100% { opacity: 0; }
+}
+
+/* Poison: the green covers the red, and every 1.9 seconds a gleam goes along it in 1.5. */
+.verde { decorator: ninepatch(veneno, veneno-medio); opacity: 0; transition: opacity 0.35s sine-in-out; }
+.envenenada .verde { opacity: 1; }
+.reflejo { opacity: 0; }
+.reflejo .franja { width: 38dp; transform: translateX(-38dp); }
+.envenenada .reflejo { display: block; animation: 1.9s linear infinite linea-reflejo; }
+.envenenada .reflejo .franja { animation: 1.9s linear infinite linea-reflejo-entra; }
+@keyframes linea-reflejo {
+    0% { left: 0%; opacity: 0; }
+    19.75% { opacity: 0.39; }
+    39.5% { opacity: 0.55; }
+    59.25% { opacity: 0.39; }
+    79% { left: 100%; opacity: 0; }
+    100% { left: 100%; opacity: 0; }
+}
+@keyframes linea-reflejo-entra {
+    0% { transform: translateX(-38dp); }
+    79% { transform: translateX(0dp); }
+    100% { transform: translateX(0dp); }
+}
+
+/* Little life left: two beats every 1.15 seconds, the second softer, in the line, in the light around it and in the
+   number. */
+.latido, .halo { display: none; opacity: 0; }
+.latido { decorator: ninepatch(latido, latido-medio); }
+.halo { left: -6dp; top: -6dp; height: 15.5dp; decorator: ninepatch(halo, halo-medio); }
+.baja .latido { display: block; animation: 1.15s sine-in-out infinite linea-latido; }
+@keyframes linea-latido {
+    0% { opacity: 0; }
+    10% { opacity: 0.6; }
+    20.5% { opacity: 0.07; }
+    31% { opacity: 0.39; }
+    46% { opacity: 0; }
+    100% { opacity: 0; }
+}
+.baja .halo { display: block; animation: 1.15s sine-in-out infinite linea-halo; }
+@keyframes linea-halo {
+    0% { opacity: 0; }
+    10% { opacity: 0.75; }
+    20.5% { opacity: 0.08; }
+    31% { opacity: 0.49; }
+    46% { opacity: 0; }
+    100% { opacity: 0; }
+}
+.valores.baja { color: #f6ab95; animation: 1.15s sine-in-out infinite linea-numero; }
+@keyframes linea-numero {
+    0% { color: #f6ab95; }
+    10% { color: #ff7a60; }
+    20.5% { color: #f7a68f; }
+    31% { color: #fc8b73; }
+    46% { color: #f6ab95; }
+    100% { color: #f6ab95; }
+}
+
+.nombre { left: 60dp; width: 44dp; color: #f0d38a; }
+.valores { left: 104dp; width: 140dp; text-align: right; }
+.maximo { color: #a9a291; }
+.fila-vida { top: 434.25dp; }
+.fila-mana { top: 448.75dp; }
+.fila-ag { top: 463.25dp; }
+
+/* The quick slots: the game draws a potion on each; its key at the bottom left and its count at the top right. */
+.casillero, .lugar { top: 444dp; width: 25dp; height: 25dp; }
+#casillero-0, .casillero-0 { left: 310dp; }
+#casillero-1, .casillero-1 { left: 341dp; }
+#casillero-2, .casillero-2 { left: 372dp; }
+/* A dark halo, to be read over a potion. */
+.tecla, .cantidad { font-effect: glow(1dp 1dp 0dp 0.5dp #000000c0); }
+.tecla { top: 461dp; margin-left: 2.25dp; width: 10dp; height: 7dp; line-height: 7dp; font-size: 6dp; color: #d9b062; }
+.cantidad { top: 444.75dp; width: 23dp; height: 7dp; line-height: 7dp; font-size: 6.4dp; text-align: right; }
 
 /* The cell of the map the hero stands on. */
-#posicion { left: 344dp; top: 448dp; width: 7dp; height: 7dp; }
-#coordenadas { left: 353.5dp; top: 446dp; width: 60dp; height: 9dp; line-height: 9dp; font-size: 7.2dp; color: #a9a291; }
+#posicion { left: 425dp; top: 438.8dp; width: 6.5dp; height: 6.5dp; }
+#coordenadas { left: 434dp; top: 437dp; width: 60dp; font-size: 7dp; color: #a9a291; }
 
-/* The quick slots' counts, above and to the right of each slot. */
-.cuenta { top: 446dp; width: 14dp; height: 9dp; }
-.cantidad { top: 446dp; width: 16dp; height: 9dp; line-height: 9dp; font-size: 6.5dp; text-align: center; color: #f0d38a; }
-#cuenta-0 { left: 219dp; }
-#cuenta-1 { left: 250dp; }
-#cuenta-2 { left: 281dp; }
-#cantidad-0 { left: 218dp; }
-#cantidad-1 { left: 249dp; }
-#cantidad-2 { left: 280dp; }
+/* The six buttons, 35 apart: the disc, its icon and, with its window open, a ring of light. The icons carry their gold.
+   image-color only darkens, so a lit icon is a lighter PNG of its own. The friends' marks are in amigos-barra.rcss. */
+.disco, .zona-disco { top: 450dp; width: 24dp; height: 24dp; }
+#disco-grupo, #zona-grupo { left: 424dp; }
+#disco-personaje, #zona-personaje { left: 459dp; }
+#disco-inventario, #zona-inventario { left: 494dp; }
+#disco-comandos, #zona-comandos, #zona-comandos-ayuda { left: 529dp; }
+#disco-amigos, #zona-amigos { left: 564dp; }
+#disco-clan, #zona-clan { left: 599dp; }
+.icono { top: 456dp; width: 12dp; height: 12dp; }
+.icono-grupo { left: 430dp; }
+.icono-personaje { left: 465dp; }
+.icono-inventario { left: 500dp; }
+.icono-comandos { left: 535dp; }
+.icono-amigos { left: 570dp; }
+.icono-clan { left: 605dp; }
+.abierto { top: 445dp; width: 34dp; height: 34dp; }
+#abierto-grupo { left: 419dp; }
+#abierto-personaje { left: 454dp; }
+#abierto-inventario { left: 489dp; }
+#abierto-comandos { left: 524dp; }
+#abierto-clan { left: 594dp; }
 
-/* A button with its window open wears a gold ring; hovered, its icon lights up. */
-.abierto { top: 442dp; width: 32dp; height: 32dp; }
-#abierto-grupo { left: 469dp; }
-#abierto-personaje { left: 495dp; }
-#abierto-inventario { left: 521dp; }
-#abierto-comandos { left: 547dp; }
-#clan-abierto { left: 577dp; top: 454dp; width: 62dp; height: 28dp; }
-.nombre.dorado { color: #f0d38a; }
-
-/* The skill: 32 × 36, its icon of 20 × 28 (the skin's atlases) inside its plate, its delay from the bottom and its
-   number, with a dark corner under it. The list's cells are the same. */
+/* A skill: 32 × 36, its icon of 20 × 28 (the skin's atlases) in a window inside its plate, its delay from the bottom and
+   its number, with a dark corner under it. The hero's and the list's cells are the same. */
 .habilidad { width: 32dp; height: 36dp; }
-#habilidad { left: 304dp; top: 444dp; }
-/* The list before the chat's window starts off the bar's canvas on a wide screen, and RmlUi leaves out a text that is
-   out there, except under a transform: this one moves nothing. */
-#lista-habilidades { transform: translateX(0dp); }
+#habilidad { left: 268dp; top: 438.5dp; }
 .placa { left: 3dp; top: 1dp; width: 26dp; height: 34dp; }
 .placa-elegida { left: 0dp; top: -2dp; width: 32dp; height: 40dp; }
-.dibujo { left: 6dp; top: 4dp; width: 20dp; height: 28dp; }
-.demora { left: 6dp; width: 20dp; background-color: #d6463a73; }
+.ventana-habilidad { left: 6dp; top: 4dp; width: 20dp; height: 28dp; overflow: hidden; clip: always; }
+.cinta, .cinta-sombra, .cinta-velo, .cinta-bordes, .dibujo { left: 0dp; top: 0dp; width: 20dp; height: 28dp; }
+.demora { left: 0dp; width: 20dp; background-color: #d6463a73; }
 /* A skill that can't be used: its icon, tinted red, lit up by an orange red over it. */
-.roja { left: 6dp; top: 4dp; width: 20dp; height: 28dp; background-color: #f0502060; }
-.sombra { left: 6dp; top: 18dp; width: 16dp; height: 14dp; }
-.tecla-habilidad { left: 7dp; top: 26dp; width: 20dp; height: 6dp; line-height: 6dp; font-size: 6dp; }
+.roja { left: 0dp; top: 0dp; width: 20dp; height: 28dp; background-color: #f0502060; }
+.sombra { left: 0dp; top: 14dp; width: 16dp; height: 14dp; }
+.tecla-habilidad { left: 1dp; top: 22dp; width: 20dp; height: 6dp; line-height: 6dp; font-size: 6dp; }
 
-/* The helps, over their pieces with their bottom at 430. */
+/* The hero's skill as it changes. */
+.cinta-velo { background-color: #00000038; }
+.cinta-luces { left: -1dp; top: -3dp; width: 34dp; height: 42dp; }
+.cinta-pulso { left: -8dp; top: -10dp; width: 48dp; height: 56dp; opacity: 0; }
+.cinta-pulso.late { animation: 0.61s linear-in-out cinta-pulso; }
+@keyframes cinta-pulso {
+    0% { opacity: 0; }
+    10% { opacity: 0.71; }
+    20% { opacity: 0.93; }
+    31% { opacity: 1; }
+    50% { opacity: 0.88; }
+    70% { opacity: 0.57; }
+    85% { opacity: 0.29; }
+    100% { opacity: 0; }
+}
+
+/* The list. Its z-index keeps its cells' own under the helps. */
+#lista-habilidades { left: 0dp; top: 0dp; width: 640dp; height: 432dp; overflow: hidden; clip: always; z-index: 0; }
+#lista-marco { width: 40dp; height: 46dp; z-index: 1000; }
+#lista-destello { width: 48dp; height: 56dp; opacity: 0; z-index: 1001; }
+#lista-destello.elegida { animation: 0.16s linear-in-out lista-destello; }
+@keyframes lista-destello {
+    0% { opacity: 0; }
+    25% { opacity: 0.71; }
+    50% { opacity: 1; }
+    75% { opacity: 0.71; }
+    100% { opacity: 0; }
+}
+
+/* The helps, over the bar with their bottom at 430 and their point over the middle of their piece. The ones at the
+   canvas's ends start or end 4 from it, and the friends' grows to the left, so that a long one is whole. */
 .ayuda { width: 160dp; top: 415dp; height: 13dp; text-align: center; }
 .caja {
     position: static;
     display: inline-block;
-    height: auto;
+    box-sizing: border-box;
+    height: 15dp;
+    min-width: 50dp;
     padding: 2dp 6dp 2dp 6dp;
     line-height: 9dp;
     font-size: 8dp;
+    text-align: center;
     white-space: nowrap;
     background-color: #0b0c0ef5;
     border: 1dp #d9b062;
     border-radius: 2dp;
 }
 .punta { top: 428dp; width: 8dp; height: 5dp; }
-#ayuda-vida, #ayuda-mana { left: 33dp; }
-#punta-vida, #punta-mana { left: 109dp; }
-#ayuda-experiencia { left: 210dp; }
-#punta-experiencia { left: 286dp; }
-#ayuda-ag { left: 325dp; }
-#punta-ag { left: 401dp; }
-#ayuda-grupo { left: 405dp; }
-#punta-grupo { left: 481dp; }
-#ayuda-personaje { left: 431dp; }
-#punta-personaje { left: 507dp; }
-#ayuda-inventario { left: 457dp; }
-#punta-inventario { left: 533dp; }
-#ayuda-comandos { left: 483dp; }
-#punta-comandos { left: 559dp; }
-#ayuda-clan { left: 528dp; }
-#punta-clan { left: 604dp; }
+#ayuda-experiencia { left: 4dp; text-align: left; }
+#punta-experiencia { left: 27dp; }
+#ayuda-vida, #ayuda-mana, #ayuda-ag { left: 72dp; }
+#punta-vida, #punta-mana, #punta-ag { left: 148dp; }
+#ayuda-grupo { left: 356dp; }
+#punta-grupo { left: 432dp; }
+#ayuda-personaje { left: 391dp; }
+#punta-personaje { left: 467dp; }
+#ayuda-inventario { left: 426dp; }
+#punta-inventario { left: 502dp; }
+#ayuda-comandos { left: 461dp; }
+#punta-comandos { left: 537dp; }
+#ayuda-amigos { left: 441dp; text-align: right; }
+#punta-amigos { left: 572dp; }
+#ayuda-clan { left: 476dp; text-align: right; }
+#punta-clan { left: 607dp; }
 
-/* The zones: where the game asks about the mouse. */
-#zona-experiencia { left: 8dp; top: 432dp; width: 564dp; height: 9dp; }
-#zona-vida, #zona-mana { left: 22dp; width: 182dp; height: 12dp; }
-#zona-vida { top: 443dp; }
-#zona-mana { top: 459dp; }
-.zona-casillero { top: 452dp; width: 20dp; height: 20dp; }
-#zona-casillero-0 { left: 208dp; }
-#zona-casillero-1 { left: 239dp; }
-#zona-casillero-2 { left: 270dp; }
-#zona-habilidad { left: 304dp; top: 444dp; width: 32dp; height: 36dp; }
-#zona-ag { left: 340dp; top: 459dp; width: 130dp; height: 12dp; }
-.zona-disco { top: 447dp; width: 22dp; height: 22dp; }
-#zona-grupo { left: 474dp; }
-#zona-personaje { left: 500dp; }
-#zona-inventario { left: 526dp; }
-#zona-comandos, #zona-comandos-ayuda { left: 552dp; }
-.zona-boton { left: 582dp; width: 52dp; height: 18dp; }
-#zona-amigos { top: 435dp; }
-#zona-clan { top: 459dp; }
-.zona-lista { width: 32dp; height: 42dp; }
-.zona-cuervo { width: 32dp; height: 36dp; }
+/* The zones: where the game asks about the mouse. A button's is in its disc's rule and a slot's in its own. */
+#zona-experiencia { left: 10dp; top: 435dp; width: 42dp; height: 42dp; }
+#zona-vida, #zona-mana, #zona-ag { left: 60dp; width: 184dp; height: 14dp; }
+#zona-vida { top: 434dp; }
+#zona-mana { top: 448dp; }
+#zona-ag { top: 462dp; height: 15dp; }
+#zona-habilidad { left: 268dp; top: 438dp; width: 32dp; height: 37dp; }
+.zona-pocion { left: 3dp; top: 1dp; width: 20dp; height: 20dp; }
+.zona-casillero { left: 0dp; top: 0dp; width: 25dp; height: 25dp; }
+/* The list's: its lowest row ends 8 over the panel. */
+#zonas-lista { top: 388dp; }
+#zonas-lista.sobre-el-campo { top: 366dp; }
+.zona-lista { width: 32dp; height: 36dp; }
+#zona-habilidad-ayuda { left: -16dp; }

@@ -4,7 +4,7 @@ Piel de muestra: rediseña todas las ventanas del juego. Cada hoja de estilos es
 
 | Hoja | Ventanas |
 | --- | --- |
-| `barra.rcss` | la barra de abajo |
+| `barra.rcss`, `amigos-barra.rcss` | la barra de abajo y lo que cambia en su botón de amigos |
 | `inventario.rcss`, `personaje.rcss`, `misiones.rcss`, `mascota.rcss` | el inventario, el personaje, las misiones y la mascota |
 | `objetos.rcss`, con `tienda.rcss`, `baul.rcss`, `teclado.rcss`, `comercio.rcss` y `tienda-personal.rcss` | las que se abren al lado del inventario |
 | `mezcla.rcss`, `entrenador.rcss` | la caja del caos y el entrenador de mascotas |
@@ -26,9 +26,15 @@ Para hacer la tuya, copiá esta carpeta con otro nombre (`mia`) y probala con `-
 
 Las ventanas de amigos comparten tres moldes: `marco-ventana.rml` (el marco con su título), `boton-ventana.rml` y
 `lista-barra.rml` (la barra de una lista). El lugar de cada cosa lo da el juego; la piel cambia cómo se ve.
+En la de amigos, la banda de la fila elegida empieza 2 `dp` antes de donde la fila toma el clic, para que nada quede
+pegado al borde; cada título empieza donde empieza lo que muestra su columna, y el de la que ordena la lista es dorado.
+El nombre de una pestaña que no entra en un renglón toma dos.
 Lo que el jugador escribe, en todos los campos de esta piel, sale con su letra: el `letters` de cada `<mu-edit>` da el
 tamaño, y `color` y `caret-color` los colores. En el texto de una carta los renglones los corta el juego, así que uno
 muy ancho sale un poco más chico para no pisar la barra.
+El retrato de una carta es un 3D que el juego dibuja encima de la ventana, y las alas se salen de su lugar.
+`carta-retrato.rml` va después: tapa lo que sobra con los colores del panel (`.retrato-tapa`) y dibuja el marco
+(`.retrato-marco`). Si cambiás el fondo de tu ventana, cambiá también esos colores.
 
 La ventana del personaje (`personaje.rml` y `personaje.rcss`) también es de esta piel. Sus `+` y su cruz están en
 otros lugares que en season1: el clic va con la zona, así que cada dibujo se mueve junto con la suya.
@@ -70,7 +76,8 @@ es más angosto que los demás y va en rojo: para un gremio que no es el princip
 línea "Fecha de creación del gremio" no está, porque el juego la escribe sin ninguna fecha. El escudo
 (`gremio-emblema.png`) sale de `export-grupo.js`. Los puntos de la guerra cuelgan del borde de arriba de la pantalla, y
 eso lo hacen solo los elementos de season1 (`canvas="hud-top"`): el escudo es un `mu-img`, y los puntos y el nombre un
-`mu-names`, con la letra de la piel.
+`mu-names`, con la letra de la piel. `guerra-bandos.rml` dibuja la placa y los dos lados, los de una guerra o los de un
+partido. Va en el lugar del duelo y, cuando también hay uno (`withADuel`), justo abajo.
 
 Los diálogos son seis documentos con una sola hoja, `dialogo.rcss`: el menú de Esc (`dialogo-menu.rml`), los avisos
 con su campo (`dialogo-aviso.rml`), los mensajes, las respuestas de un NPC y los resultados de los eventos
@@ -78,14 +85,19 @@ con su campo (`dialogo-aviso.rml`), los mensajes, las respuestas de un NPC y los
 los paneles (`dialogo-paneles.rml`). `marco-caja.rml` hace un solo panel con las piezas del marco del juego. Los
 renglones de cada diálogo van uno debajo del otro en el medio de su lugar, así que uno largo sigue en el renglón de
 abajo sin pisar nada. "Aceptar" y "Cancelar" son palabras de la piel, porque en season1 están dibujadas en el botón.
+Las mezclas no usan ese panel: cada una tiene en `dialogo.rcss` su alto y el lugar de sus botones, contado desde la
+esquina de la ventana (`[dialogo="joyas-menu"]`, por ejemplo). `piezas-mezcla.rml` hace un botón: su zona va adentro, así
+que se mueven juntos. En la caja del caos, lo que hace cada mezcla va abajo de su botón. Si cambiás un lugar, dejá abajo
+de cada texto el aire de un renglón más, para otro idioma.
 
 Las opciones (`opciones.rml`) y la pregunta que sale al cambiar la pantalla (`mantener.rml`) comparten `opciones.rcss`.
 Estos dos documentos toman el mouse ellos mismos, sin zonas: un control responde donde está dibujado. Las perillas y los
 interruptores salen de `export-menu.js`.
 
 La lista de mapas (`mover.rml`) tiene un renglón por mapa. El ancho y el alto de la ventana y el alto de un renglón los
-da el juego y cambian con la pantalla, así que las columnas y el botón se miden con ellos. Un mapa al que el héroe no
-puede ir sale apagado, con lo que le falta en rojo.
+da el juego y cambian con la pantalla, así que las columnas y el botón se miden con ellos. Entre todos, los renglones
+ocupan 8,7 `dp` menos que los del juego: de ahí sale el aire, con su línea, entre el último mapa y el botón. Un mapa al
+que el héroe no puede ir sale apagado, con lo que le falta en rojo.
 
 La entrada al juego son once documentos con una sola hoja, `portada.rcss`. En el login: los servidores
 (`servidores.rml`), la cuenta y la clave (`entrada.rml`), los botones de abajo (`barra-entrada.rml`), los textos del pie
@@ -126,9 +138,9 @@ registro y la entrada, además, `chat.rcss`:
   salen el "Lorencia Bienvenido" y todo lo demás. En su ventana tiene marco, barra y tres botones (`chat.rcss`);
 - `mensajes.rml`, los mismos renglones en lo alto de la pantalla, con el registro en su ventana o antes de entrar;
 - `chat-entrada.rml`, lo que se escribe, sobre la barra: el panel, un hueco por campo, los nombres de susurro y el
-  botón del modo susurro (F3), con el sobre dorado si está encendido y apagado si no. Los huecos terminan arriba de la
-  experiencia, que la barra dibuja después y pasa por su canal. El texto, el cursor y la selección son los del
-  juego, dibujados con la letra de la piel; en el susurro, del color de los susurros;
+  botón del modo susurro (F3), con el sobre dorado si está encendido y apagado si no. El panel termina justo arriba de los
+  números de la barra, que se dibuja después. El texto, el cursor y la selección son los del juego, dibujados con la
+  letra de la piel; en el susurro, del color de los susurros;
 - `avisos-centro.rml`, los avisos del centro, juntos en una sola placa;
 - `marquesina.rml`, el texto que corre sobre la barra (`marquesina.rcss`).
 
@@ -288,10 +300,11 @@ fondo blanco, `cursor.py --cut <dibujo> <pieza>` se lo saca. En el globo y en el
 medio, el radio y las cuentas del globo (`MIDDLE`, `PLATE`, `FACE`, `BEADS`) y la cara y el mango del martillo
 (`STRIKES`, `GRIP`) son lugares medidos en ese dibujo, y van con él en `cursor.py`.
 
-La lista de habilidades se abre de abajo hacia arriba, y las órdenes del cuervo van en la fila de más arriba. En una
-pantalla ancha (16:9) son filas de 6, entre la ventana del chat y el inventario; en una de 4:3 o 16:10, donde ese lugar
-no alcanza, son filas de 5 a la izquierda del chat. Cada celda se mueve con su zona, en `barra-frente.rml`, y el cartel
-de la habilidad sale sobre su celda.
+La lista de habilidades se abre de abajo hacia arriba, centrada sobre la habilidad de la barra: filas de 12, o de las que
+entran hasta la primera ventana abierta, y las órdenes del cuervo en la fila de más arriba. Sale de atrás del panel como
+un mazo y cada celda va a su zona (`#zonas-lista`, en `barra-frente.rml`): para cambiarla de lugar, mové las zonas. El
+marco (`lista-marco.png`) es uno solo y se desliza a la habilidad que está bajo el mouse; el cartel sale sobre su celda.
+Al elegir otra, el ícono de la barra corre como una cinta (`cinta-*.png`).
 
 Los íconos de las habilidades de la barra también son de la piel, pintados en oro, en tres atlas de 8 celdas por
 fila y 80 × 112 cada una (4 píxeles por `dp`): `habilidades.png` (habilidades 1 a 56, celda = número − 1),
@@ -307,23 +320,31 @@ Para cambiar un ícono en tu piel, editá su celda en el PNG y dejale el tamaño
 partir de las pinturas, que no están en el repositorio. Las pinturas las hizo un modelo de imágenes abierto (ver
 `LICENSE.txt`).
 
-Las barras de vida, maná y AG se arman de atrás para adelante con `barras-canal.png` y `ag-canal.png`, el relleno de
-cada una (`relleno-vida.png`, `relleno-veneno.png`, `relleno-mana.png`, `relleno-ag.png`), `filo.png` pegado a la
-punta del relleno y encima `barras-marco.png` y `ag-marco.png`. El aro tapa hasta 12 `dp` del relleno de vida y maná,
-y las garras 4 del de AG: por eso con un valor mayor que 0 el relleno ya cubre ese tramo y el valor reparte el resto
-(`barra-frente.rml`), así se ve aunque quede muy poco. Para cambiar una pieza, reemplazá su PNG a 4 píxeles por
-`dp` (las columnas de un relleno son todas iguales, porque se estira hasta el valor). La sombra que el riel de arriba
-echa sobre un relleno va pintada en sus filas (y en las de `filo.png`): un relleno tuyo la trae puesta. Con el mouse
-encima, una línea de `barra.rcss` rodea el relleno, y `barras-adornos.png` y `ag-adornos.png` (el aro y las garras,
-recortados del marco) la tapan donde tapan al relleno: si cambiás un marco, hacé de nuevo sus adornos con
-`python docs/superpowers/mockups/skin-ejemplo/barras.py <tu piel>` (Pillow y numpy).
+La vida, el maná y el AG son tres líneas de 184 × 3,5 `dp`: `linea-canal.png` es el fondo, y encima va `linea-vida.png`
+(`linea-veneno.png` con veneno), `linea-mana.png` o `linea-ag.png`, tan ancha como el valor (`barra-frente.rml`). Las
+puntas redondas no se estiran: con un valor mayor que 0 se ven al menos las dos, y con 0 no se ve nada.
 
-Los cuatro íconos del menú (`menu-grupo.png`, `menu-personaje.png`, `menu-inventario.png`, `menu-comandos.png`) son de
-11 × 11 `dp` y ya vienen en oro. Con el mouse encima o con su ventana abierta se dibuja arriba la versión más clara
-(`menu-*-dorado.png`), que sale del mismo `barras.py`.
+La experiencia es un aro de diez tramos, uno por cada décima del nivel. `circulo-fondo.png` es el aro apagado y
+`circulo-oro.png` el encendido: un `<progress>` muestra su dibujo hasta donde llega la experiencia, en el sentido del
+reloj. Cada tramo ocupa 30 grados y deja 3 de aire a cada lado; si tu aro tiene otro reparto, cambiá la cuenta de su
+`data-attr-value`. El número del medio dice cuántos tramos están completos.
 
-Letras: LatoLatin, SIL OFL 1.1 (ver `LICENSE.txt`). Salvo las barras, los íconos del menú y el cursor, los demás PNG son dibujados para esta piel con
-`docs/superpowers/mockups/skin-ejemplo/export.js`; los del inventario están en `export-inventario.js`.
+Los seis botones (grupo, personaje, inventario, comandos, amigos y clan) son un disco (`barra-disco.png`) con un ícono de
+12 × 12 `dp` que ya viene en oro. Con el mouse encima o con su ventana abierta se dibuja arriba la versión más clara
+(`*-dorado.png`), y con la ventana abierta, también un aro de luz (`barra-disco-abierto.png`). Lo que pasa con los amigos
+va aparte, en `amigos-barra.rml` y `amigos-barra.rcss`: ahí el aro se ve con la ventana abierta y titila si hay un chat que
+espera, y `aviso.png` dice que hay una carta sin leer. El nombre de ese botón (`friendsHelpText`) no sale en season1.
+
+Las piezas de la barra (panel, líneas, aro, casillero, discos, íconos y aviso, y las luces de sus animaciones) las dibuja
+`docs/superpowers/mockups/skin-ejemplo/export-barra.js`.
+
+La poción de cada casillero es un 3D que dibuja el juego sobre la primera zona `quickSlot` de su número: por eso cada uno
+tiene dos, la que pone la poción en el medio y la del casillero entero. La tecla y la cantidad van encima.
+
+Letras: LatoLatin, SIL OFL 1.1 (ver `LICENSE.txt`). Salvo los que este archivo cuenta de otra manera, los PNG son dibujados
+para esta piel con `docs/superpowers/mockups/skin-ejemplo/export.js`; los del inventario están en `export-inventario.js`.
+Dos no salen de ningún script, porque eran de la barra anterior: `relleno-vida.png`, que usa Crywolf, y `menu-comandos.png`,
+el del botón del registro del chat.
 Lo que se ve en cada caja vacía del equipo (`inventario-espada.png`, `inventario-casco.png` y las otras nueve) no es un dibujo:
 es la silueta de un objeto del juego, sacada de cómo lo dibuja el cliente, a 4 píxeles por `dp`.
 Los retratos de la mascota tampoco son dibujos: son el Caballo Oscuro y el Cuervo Oscuro del juego
@@ -350,6 +371,11 @@ objetos y sus texturas, visto desde arriba. `asedio-mapa.png` (512 × 512) es pa
 deben solo con ese encuadre. Afuera de los muros van piedras del juego que se pierden en el fondo; los muros, las puertas y
 las luces de las entradas están marcados encima. Todo sale de
 `docs/superpowers/mockups/skin-ejemplo/mapa-asedio/mapa-asedio.py`.
+
+La puerta de la palanca tampoco es un dibujo: es la del medio de la primera muralla de ese mismo mundo, con sus modelos y sus
+texturas, vista de frente. Cerrada es `asedio-puerta-cerrada.png` y abierta, con el patio detrás, `asedio-puerta-abierta.png`
+(688 × 436, cuatro píxeles por `dp`). Llenan su pozo, y las esquinas redondas y la sombra del borde ya están en ellas. Salen de
+`docs/superpowers/mockups/skin-ejemplo/puerta-asedio/puerta.py`.
 
 Quién está en el mapa sale de `puntos.py`, al lado del anterior. Los demás son cuentas (`asedio-punto.png`), y los del
 gremio, cuentas con un aro (`asedio-punto-clan.png`): son blancas y toman el color de su clase. El héroe es un medallón

@@ -1,7 +1,6 @@
 #include "Core/Expected.h"
 #include "Core/PixelSize.h"
 #include "Data/Textures/TextureSet.h"
-#include "Render/CanvasTransform.h"
 #include "Render/Frame/SceneCanvas.h"
 #include "Render/GuiDrawList.h"
 #include "Render/QuadCorner.h"
@@ -19,11 +18,8 @@
 #include "Tables/GameData.h"
 #include "support/GoldenDir.h"
 #include "support/LetterPortraitStates.h"
-#include "Gui/SkinFiles.h"
 #include "Kernel/WindowLayouts.h"
 #include "support/TemporaryFolder.h"
-
-#include <glm/ext/vector_float2.hpp>
 
 #include <gtest/gtest.h>
 
@@ -277,42 +273,12 @@ TEST_P(FriendPixelsTest, TheDocumentsDrawTheOldWindowsOfThePortedGame)
     ExpectTheSamePixelsOn(GetParam().screen, GetParam().batch);
 }
 
-// The letters' portrait's 2D pieces (data/letter-portrait/), by each skin's carta-retrato.rml: season1's as the ported
-// drawing put them, and the example skin's too but for the help's button, which is its own in the same place.
+// The letters' portrait's 2D pieces (data/letter-portrait/): season1's carta-retrato.rml draws them as the ported
+// drawing did. The example skin's have a frame of their own (gui/test_example_friends.cpp).
 class LetterPortraitPixelsTest : public FriendPixelsTest
 {
 protected:
-    static bool IsThePorted(std::string_view skin, const PortraitPiecesState& state)
-    {
-        return skin == Gui::Season1Skin || state.blank;
-    }
-
-    // The button's meshes are inside its box, 16 x 16 at (1, 17 from the bottom) of the portrait.
-    static void ExpectInsideTheButton(const std::vector<GuiPiece>& pieces, const PortraitPiecesState& state,
-                                      Core::PixelSize screen)
-    {
-        const Render::CanvasTransform hud = HudOf(screen);
-        const auto left = static_cast<float>(state.left + 1);
-        const auto top = static_cast<float>(state.top + PortraitPiecesHeight - 17);
-        constexpr float Size = 16.0f;
-        constexpr float APixel = 1.0f;
-        std::size_t vertices = 0;
-        for (const GuiPiece& piece : pieces)
-        {
-            for (const Render::GuiVertex& vertex : piece.vertices)
-            {
-                const glm::vec2 at = vertex.position + piece.command.translation;
-                EXPECT_GE(at.x, hud.X(left) - APixel);
-                EXPECT_LE(at.x, hud.X(left + Size) + APixel);
-                EXPECT_GE(at.y, hud.Y(top) - APixel);
-                EXPECT_LE(at.y, hud.Y(top + Size) + APixel);
-                ++vertices;
-            }
-        }
-        EXPECT_GT(vertices, 4u) << "the disc and its letter";
-    }
-
-    void ExpectThePieces(std::string_view skin)
+    void ExpectThePieces()
     {
         const Core::PixelSize screen = GetParam().screen;
         ParityTargets targets(screen);
@@ -322,8 +288,8 @@ protected:
         ASSERT_TRUE(targets.Load(m_art->Loaded()).HasValue());
         for (const PortraitPiecesState& state : PortraitPiecesStates)
         {
-            SCOPED_TRACE(std::format("{} {} at {}", skin, state.name, screen.width));
-            FriendDocuments documents(screen, nullptr, skin);
+            SCOPED_TRACE(std::format("{} at {}", state.name, screen.width));
+            FriendDocuments documents(screen);
             ASSERT_TRUE(documents.Opened());
             std::vector<GuiPiece> pieces;
             const auto zone = documents.windows->PresentThePortrait(
@@ -339,11 +305,8 @@ protected:
                             : std::optional<Kernel::LayoutBox>(Kernel::LayoutBox{
                                   .left = 1, .top = PortraitPiecesHeight - 17, .width = 16, .height = 16});
             EXPECT_EQ(zone, expected);
-            if (IsThePorted(skin, state))
-                ExpectTheSameFrames(targets, documents.documents, screen, pieces,
-                                    RecordedVertices(screen, std::string(state.name)));
-            else
-                ExpectInsideTheButton(pieces, state, screen);
+            ExpectTheSameFrames(targets, documents.documents, screen, pieces,
+                                RecordedVertices(screen, std::string(state.name)));
         }
         targets.Close();
     }
@@ -351,12 +314,7 @@ protected:
 
 TEST_P(LetterPortraitPixelsTest, Season1DrawsThePortraitsPiecesOfThePortedGame)
 {
-    ExpectThePieces(Gui::Season1Skin);
-}
-
-TEST_P(LetterPortraitPixelsTest, TheExampleSkinDrawsItsOwnHelpButtonInTheSamePlace)
-{
-    ExpectThePieces("ejemplo");
+    ExpectThePieces();
 }
 
 INSTANTIATE_TEST_SUITE_P(Letters, LetterPortraitPixelsTest,

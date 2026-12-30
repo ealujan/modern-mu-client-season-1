@@ -67,6 +67,10 @@ struct BarView
     bool experienceShown = false;
     float experienceFraction = 0.0f;
     int experiencePhase = 0;
+    // The hero's, 0 before there is one.
+    int level = 0;
+    // The frame's GetTickCount, in ms: what the bar's documents move the gauges and tell the news by.
+    std::uint32_t clock = 0;
     BarHelp experienceHelp;
     // 24
     int agHeight = 0;
@@ -88,6 +92,8 @@ struct BarView
     bool guildOpen = false;
     BarHelp commandsHelp;
     BarHelp guildHelp;
+    // The first of the three lines of the original's help, the button's name; season1 does not draw it (P-C63).
+    BarHelp friendsHelp;
     bool skillShown = false;
     BarSkill skill;
     bool skillListOpen = false;
@@ -101,6 +107,8 @@ struct BarView
     int chatRight = 454;
     int worldLeft = 0;
     int worldRight = 640;
+    // The chat's field, which stands over the bar's top.
+    bool chatFieldOpen = false;
     int cellX = 0;
     int cellY = 0;
     int lifeNumber = 0;
@@ -145,6 +153,8 @@ inline constexpr std::string_view Mana = "mana";
 inline constexpr std::string_view Experience = "experience";
 inline constexpr std::string_view Ag = "ag";
 inline constexpr std::string_view Skill = "skill";
+// What the tooltip of the hero's skill hangs from, for a document that puts its list over `skill`. It takes no mouse.
+inline constexpr std::string_view SkillHelp = "skillHelp";
 // Its index is the skill's slot.
 inline constexpr std::string_view SkillList = "skillList";
 // Its index is the order's column.
