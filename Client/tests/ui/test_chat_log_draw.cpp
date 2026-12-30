@@ -2,6 +2,7 @@
 #include "Chat/ChatViews.h"
 
 #include "Core/PixelSize.h"
+#include "Core/TextCodec.h"
 #include "Render/SpriteBatch.h"
 #include "Render/Text/FontSet.h"
 #include "Render/Text/TextStyle.h"

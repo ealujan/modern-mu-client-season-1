@@ -14,11 +14,11 @@
 
 #include <cstddef>
 #include <format>
-#include <map>
 #include <optional>
 #include <span>
 #include <string>
 #include <string_view>
+#include <utility>
 
 // A catalog for a Text.bmd, to translate it in a test.
 namespace Client::Tests

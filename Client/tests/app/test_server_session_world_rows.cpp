@@ -42,7 +42,6 @@
 #include "Guild/GuildState.h"
 #include "Kernel/ActorState.h"
 #include "Session/RuntimeStates.h"
-#include "Tables/TextTable.h"
 #include "Ui/PanelDialog.h"
 #include "Ui/PanelRegistry.h"
 #include "Quests/QuestState.h"

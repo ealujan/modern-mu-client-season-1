@@ -15,6 +15,7 @@
 #include "Maps/MapId.h"
 #include "support/ChatTexts.h"
 #include "support/ItemSetFiles.h"
+#include "support/LongTexts.h"
 #include "support/SceneDataFiles.h"
 
 #include <gtest/gtest.h>

@@ -2,8 +2,6 @@
 
 #include "Crypto/Xor3.h"
 #include "Data/Tables/TableChecksum.h"
-#include "FrontEnd/Credentials.h"
-#include "I18n/Catalog.h"
 #include "Tables/FilterWords.h"
 #include "Tables/TextTable.h"
 #include "Data/Textures/TextureSet.h"

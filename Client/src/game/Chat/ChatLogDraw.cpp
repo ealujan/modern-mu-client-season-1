@@ -2,6 +2,7 @@
 
 #include "Chat/ChatViews.h"
 #include "Core/MixedText.h"
+#include "Core/TextCodec.h"
 #include "Kernel/ShownName.h"
 #include "Kernel/StepTime.h"
 #include "Kernel/WindowLayouts.h"

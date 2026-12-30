@@ -1,5 +1,6 @@
 #include "Ui/GameDialogs.h"
 
+#include "Tables/TextTable.h"
 #include "Ui/Dialogs.h"
 #include "Ui/Widget.h"
 
