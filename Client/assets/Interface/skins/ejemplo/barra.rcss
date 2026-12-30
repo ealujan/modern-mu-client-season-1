@@ -76,9 +76,12 @@ div, img, mu-img, progress {
 /* The experience: the dark ring, its gold (a turn of the element is a turn of the picture) and what is in its middle. */
 .circulo { left: 10dp; top: 435dp; width: 42dp; height: 42dp; }
 #circulo { fill-image: circulo-oro.png; }
-#tramos, #exp { left: 10dp; width: 42dp; text-align: center; }
-#tramos { top: 446dp; height: 15dp; line-height: 15dp; font-size: 14dp; color: #f0d38a; }
-#exp { top: 459.5dp; height: 7dp; line-height: 7dp; font-size: 5.8dp; color: #a9a291; }
+.nivel, .porcentaje, #subida-rotulo { left: 10dp; width: 42dp; text-align: center; }
+.nivel { top: 446dp; height: 15dp; line-height: 15dp; font-size: 14dp; color: #f0d38a; }
+.nivel.largo { font-size: 11.5dp; }
+.porcentaje { top: 459.5dp; height: 7dp; line-height: 7dp; font-size: 6.4dp; color: #d9c08a; }
+#sobra { opacity: 0.85; animation: 6s linear infinite sobra-vuelta; }
+@keyframes sobra-vuelta { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
 
 /* A part that has just been done: experiencePartDone lasts 0.8 seconds, and its light 0.7. */
 #tramo-hecho { display: none; opacity: 0; }
@@ -92,20 +95,20 @@ div, img, mu-img, progress {
    class comes: what each has out of it here is its first frame. */
 #subida { display: none; left: 0dp; top: 0dp; width: 640dp; height: 480dp; }
 #subida.subiendo { display: block; }
-#tramos.subiendo { opacity: 0; animation: 4s sine-in-out subida-tramos; }
-@keyframes subida-tramos { 0% { opacity: 0; } 68.75% { opacity: 0; } 76.25% { opacity: 1; } 100% { opacity: 1; } }
-#exp.subiendo { animation: 4s sine-in-out subida-exp; }
-@keyframes subida-exp {
-    0% { opacity: 1; }
-    11.25% { opacity: 1; }
-    17.5% { opacity: 0; }
-    68.75% { opacity: 0; }
-    76.25% { opacity: 1; }
-    100% { opacity: 1; }
+#nivel.subiendo { opacity: 0; animation: 4s sine-in-out subida-nivel; }
+@keyframes subida-nivel {
+    0% { opacity: 0; color: #fff0c4; }
+    17.5% { opacity: 0; color: #fff0c4; }
+    25% { opacity: 1; color: #fff0c4; }
+    62.5% { opacity: 1; color: #fff0c4; }
+    76.25% { opacity: 1; color: #f0d38a; }
+    100% { opacity: 1; color: #f0d38a; }
 }
+#porcentaje.subiendo { opacity: 0; animation: 4s sine-in-out subida-porcentaje; }
+@keyframes subida-porcentaje { 0% { opacity: 0; } 68.75% { opacity: 0; } 76.25% { opacity: 1; } 100% { opacity: 1; } }
 .subiendo #subida-lleno { animation: 4s linear subida-lleno; }
 @keyframes subida-lleno { 0% { opacity: 1; } 17.4% { opacity: 1; } 17.5% { opacity: 0; } 100% { opacity: 0; } }
-#subida-unido, #subida-centro, #subida-luz, #subida-aro, #subida-borde, #subida-nivel, #subida-rotulo { opacity: 0; }
+#subida-unido, #subida-centro, #subida-luz, #subida-aro, #subida-borde, #subida-rotulo { opacity: 0; }
 .subiendo #subida-unido { animation: 4s sine-in-out subida-unido; }
 @keyframes subida-unido {
     0% { opacity: 0; }
@@ -168,14 +171,11 @@ div, img, mu-img, progress {
     51.25% { opacity: 0; }
     100% { opacity: 0; }
 }
-#subida-diez, #subida-nivel, #subida-rotulo { left: 10dp; width: 42dp; text-align: center; }
-#subida-diez { top: 446dp; height: 15dp; line-height: 15dp; font-size: 14dp; color: #f0d38a; }
-.subiendo #subida-diez { animation: 4s sine-in-out subida-diez; }
-@keyframes subida-diez { 0% { opacity: 1; } 11.25% { opacity: 1; } 17.5% { opacity: 0; } 100% { opacity: 0; } }
-#subida-nivel { top: 447.5dp; height: 13dp; line-height: 13dp; font-size: 11.5dp; color: #fff0c4; }
-#subida-rotulo { top: 459.2dp; height: 7dp; line-height: 7dp; font-size: 5.8dp; color: #f0d38a; }
-.subiendo #subida-nivel, .subiendo #subida-rotulo { animation: 4s sine-in-out subida-nivel; }
-@keyframes subida-nivel {
+.subiendo #subida-antes, .subiendo #subida-cien { animation: 4s sine-in-out subida-antes; }
+@keyframes subida-antes { 0% { opacity: 1; } 11.25% { opacity: 1; } 17.5% { opacity: 0; } 100% { opacity: 0; } }
+#subida-rotulo { top: 459.5dp; height: 7dp; line-height: 7dp; font-size: 6.4dp; color: #f0d38a; }
+.subiendo #subida-rotulo { animation: 4s sine-in-out subida-rotulo; }
+@keyframes subida-rotulo {
     0% { opacity: 0; }
     17.5% { opacity: 0; }
     25% { opacity: 1; }

@@ -64,9 +64,12 @@ Actions:
 | `experienceShown` | bool |
 | `experienceFraction` | exact float |
 | `experiencePhase` | int |
+| `experiencePercent` | int |
 | `level` | int |
 | `experienceHelpShown` | bool |
 | `experienceHelpText` | string |
+| `experienceNow` | string |
+| `experienceNext` | string |
 | `agHeight` | int |
 | `ag` | int |
 | `agMaximum` | int |
@@ -126,6 +129,7 @@ Actions:
 | `quickSlotCount1` | int |
 | `quickSlotCount2` | int |
 | `levelUp` | bool |
+| `levelBefore` | int |
 | `experiencePartDone` | int |
 | `lifeFill` | exact float |
 | `lifeTrail` | exact float |
@@ -192,7 +196,10 @@ Notes:
 - `levelUp` is true for 3.2 seconds from the moment the hero goes up a level, and `experiencePartDone` is,
   for 0.8 seconds, the part of the level that has just been completed, of 0 to 9; else -1. To enter the
   world is neither, and a level more while `levelUp` is true does not start it again. They are there to
-  start an animation.
+  start an animation. `levelBefore` is, while `levelUp`, the level the hero had; else 0.
+- `experiencePercent`, of 0 to 100, is how much of the level is done: 100 only with the next level's
+  experience, or more. `experiencePhase` goes on past 10 then, as the original's. `experienceNow` and
+  `experienceNext` are the help's two numbers with their commas, and empty without the help.
 - `lifeValue` jumps from a value to the next; `lifeFill`, of 0 to 1, slides: down in 0.16 seconds, up in
   0.35, and in 0.6 when the rise is a sixteenth of the maximum or more. `lifeShown` is the number that goes
   with it. `lifeTrail` is `lifeFill` plus what was just lost, which stays 0.4 seconds and falls in 0.55.

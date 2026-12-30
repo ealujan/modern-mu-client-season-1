@@ -16,6 +16,7 @@
 #include <algorithm>
 #include <array>
 #include <chrono>
+#include <cmath>
 #include <cstddef>
 #include <cstdint>
 #include <memory>
@@ -169,6 +170,32 @@ TEST_F(ExampleBarMotionTest, ANewLevelGoesRoundTheRing)
     Pass(2000);
     ExpectNothingMoves();
     EXPECT_EQ(m_documents->list.Commands().size(), atRest);
+}
+
+// The experience goes on past what the level asks for: a light goes round the whole ring until there is a new level.
+TEST_F(ExampleBarMotionTest, ALightGoesRoundARingWithMoreThanItAsksFor)
+{
+    m_view.experiencePhase = 54301;
+    m_view.experienceFraction = 0.5f;
+    m_view.experiencePercent = 100;
+    Pass(1000);
+    std::vector<SkinPiece> light = Seen("circulo-luz.png");
+    ASSERT_EQ(light.size(), 1u);
+    EXPECT_NEAR(MiddleOf(light[0].box).x, 31.0f, Near);
+    EXPECT_NEAR(MiddleOf(light[0].box).y, 456.0f, Near);
+    const float before = light[0].box.Width();
+    Pass(600);
+    light = Seen("circulo-luz.png");
+    ASSERT_EQ(light.size(), 1u);
+    EXPECT_GT(std::abs(light[0].box.Width() - before), 1.0f) << "the picture's square turns";
+
+    ++m_view.level;
+    m_view.experiencePhase = 0;
+    m_view.experiencePercent = 5;
+    Pass(200);
+    EXPECT_EQ(Seen("circulo-luz.png").size(), 1u) << "only the new level's";
+    Pass(3400);
+    ExpectNothingMoves();
 }
 
 TEST_F(ExampleBarMotionTest, APartJustDoneLightsUpInItsPlace)

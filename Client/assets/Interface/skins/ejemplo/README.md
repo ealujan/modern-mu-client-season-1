@@ -330,7 +330,9 @@ puntas redondas no se estiran: con un valor mayor que 0 se ven al menos las dos,
 La experiencia es un aro de diez tramos, uno por cada décima del nivel. `circulo-fondo.png` es el aro apagado y
 `circulo-oro.png` el encendido: un `<progress>` muestra su dibujo hasta donde llega la experiencia, en el sentido del
 reloj. Cada tramo ocupa 30 grados y deja 3 de aire a cada lado; si tu aro tiene otro reparto, cambiá la cuenta de su
-`data-attr-value`. El número del medio dice cuántos tramos están completos.
+`data-attr-value`. En el medio van el nivel y, debajo, el porcentaje hecho, que nunca pasa de 100. En el último nivel, o si
+el aviso del nivel nuevo tarda, la experiencia puede pasarse de lo que pide el nivel: entonces el aro queda lleno y una luz
+(`circulo-luz.png`) lo recorre.
 
 Los seis botones (grupo, personaje, inventario, comandos, amigos y gremio) son un disco (`barra-disco.png`) con un ícono de
 12 × 12 `dp` que ya viene en oro. Con el mouse encima o con su ventana abierta se dibuja arriba la versión más clara

@@ -1169,31 +1169,41 @@ TEST_F(ExampleHeroTest, AWholeRingIsGoldAndWithoutALevelThereIsNone)
     ExpectNoProblem(m_documents->sink);
 }
 
-// The number of whole parts, in the middle of the ring over its "Exp.".
-TEST_F(ExampleHeroTest, TheRingsNumberIsInItsMiddle)
+// In the middle of the ring, whatever the experience is: the hero's level and, under it, how much of it is done.
+TEST_F(ExampleHeroTest, TheLevelAndItsPercentAreInsideTheRing)
 {
-    constexpr float InsideTheRing = 5.5f;
+    constexpr float InsideTheRing = 5.0f;
     const Box inside{RingPlace.left + InsideTheRing, RingPlace.top + InsideTheRing, RingPlace.right - InsideTheRing,
                      RingPlace.bottom - InsideTheRing};
-    for (const int parts : {0, 9, 10})
+    struct Middle
     {
-        SCOPED_TRACE(parts);
+        int level = 0;
+        int percent = 0;
+        int phase = 0;
+    };
+    for (const Middle& one :
+         {Middle{1, 0, 0}, Middle{399, 53, 5}, Middle{400, 100, 10}, Middle{150, 100, 54301}, Middle{9999, 100, 66}})
+    {
+        SCOPED_TRACE(std::format("{} at {} %", one.level, one.percent));
         Hud::BarView view = m_view;
         view.experienceShown = true;
-        view.experiencePhase = parts;
+        view.level = one.level;
+        view.experiencePercent = one.percent;
+        view.experiencePhase = one.phase;
         Draw(view);
 
         const std::vector<DrawnPiece> texts = TextsIn(RingPlace);
         ASSERT_FALSE(texts.empty());
         const auto [highest, lowest] =
             std::ranges::minmax(texts, {}, [](const DrawnPiece& text) { return MiddleOf(text.box).y; });
-        EXPECT_GE(MiddleOf(lowest.box).y - MiddleOf(highest.box).y, 5.0f) << "the number and its Exp.";
+        EXPECT_GE(MiddleOf(lowest.box).y - MiddleOf(highest.box).y, 5.0f) << "the level and its percent";
         for (const DrawnPiece& text : texts)
         {
             EXPECT_TRUE(IsInside(text.box, inside, 0.0f)) << testing::PrintToString(text.box);
             EXPECT_NEAR(MiddleOf(text.box).x, MiddleOf(RingPlace).x, 1.0f);
         }
     }
+    ExpectNoProblem(m_documents->sink);
 }
 
 // Each slot's count and its key are inside its frame, at its corners, also with three digits.
@@ -1261,6 +1271,8 @@ TEST_F(ExampleHeroTest, AHelpPointsAtItsPieceAndIsWhole)
             view.ravenOrders.clear();
             Hud::BarHelp& shown = help.orb != nullptr ? (view.*help.orb).help : view.*help.help;
             shown = {.shown = true, .text = std::string(text)};
+            view.experienceNow = "4,294,967,295";
+            view.experienceNext = "4,294,967,295";
             Draw(view);
 
             const std::vector<Box> points = BoxesOf("punta.png");

@@ -13,6 +13,8 @@ struct ExperienceNews
 {
     // For LevelUpMs from a rise of the level. Another rise meanwhile does not start it again.
     bool levelUp = false;
+    // While levelUp, the level it rose from.
+    int levelBefore = 0;
     // The part of the level, of 0 to 9, that was completed less than PartDoneMs ago; -1 with none.
     int partDone = -1;
 
@@ -39,6 +41,7 @@ private:
 
     std::optional<Seen> m_seen;
     std::optional<std::uint32_t> m_levelUpAt;
+    int m_levelBefore = 0;
     std::optional<std::uint32_t> m_partDoneAt;
     int m_partDone = 0;
 };

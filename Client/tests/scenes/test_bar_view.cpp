@@ -643,6 +643,7 @@ void ExpectTheBusyBar(const BarView& view)
     EXPECT_TRUE(view.experienceShown);
     EXPECT_EQ(view.experiencePhase, 3);
     EXPECT_FLOAT_EQ(view.experienceFraction, 0.5f);
+    EXPECT_EQ(view.experiencePercent, 35);
     EXPECT_EQ(view.agHeight, 20);
     EXPECT_EQ(view.ag, 20);
     EXPECT_EQ(view.agMaximum, 36);
@@ -777,6 +778,73 @@ TEST_F(BarViewTest, TheListKnowsWhereTheChatAndTheWindowsAre)
         const BarView& view = shown.back().view;
         EXPECT_EQ((std::array<int, 4>{view.chatLeft, view.chatRight, view.worldLeft, view.worldRight}), one.edges);
     }
+}
+
+// Of a hero at a level, with an experience and the next level's as the server gives them.
+struct LevelDone
+{
+    std::string_view name;
+    std::uint16_t level = 1;
+    std::uint32_t experience = 0;
+    std::uint32_t next = 0;
+    int percent = 0;
+    int phase = 0;
+};
+
+TEST_F(BarViewTest, TheExperienceIsAPercentThatStopsAtTheHundred)
+{
+    constexpr std::array<LevelDone, 9> Cases{{
+        {"nothing done", 150, 35'077'580, 35'775'000, 0, 0},
+        {"less than the level's", 150, 8, 35'775'000, 0, 0},
+        {"half of a level of billions", 399, 3'790'148'080, 3'822'148'080, 53, 5},
+        {"one short of the next level", 400, 3'892'249'999, 3'892'250'000, 99, 10},
+        {"the next level's", 400, 3'892'250'000, 3'892'250'000, 100, 10},
+        {"more than the next level's", 400, 4'290'000'000, 3'892'250'000, 100, 66},
+        {"the most there is", 400, 4'294'967'295, 3'892'250'000, 100, 67},
+        {"that of 250 levels more", 150, 3'822'148'080, 35'775'000, 100, 54301},
+        {"a last level whose next asks for no more", 400, 3'900'000'000, 3'822'148'080, 100, 10},
+    }};
+    for (const LevelDone& one : Cases)
+    {
+        SCOPED_TRACE(one.name);
+        auto scene = NewScene(Screen640);
+        scene->world.OwnCharacter().level = one.level;
+        scene->world.OwnCharacter().experience = one.experience;
+        scene->world.OwnCharacter().nextExperience = one.next;
+        std::vector<ShownLayer> shown;
+        const BarPorts ports = RecordingPorts(shown, scene->mouse);
+
+        const auto drawn = Hud(*scene, &ports);
+
+        ASSERT_TRUE(drawn.HasValue()) << drawn.Error();
+        const BarView& view = shown.back().view;
+        EXPECT_EQ(view.experiencePercent, one.percent);
+        EXPECT_EQ(view.experiencePhase, one.phase);
+        EXPECT_GE(view.experienceFraction, 0.0f);
+        EXPECT_LE(view.experienceFraction, 1.0f);
+        EXPECT_EQ(view.experienceNow, "") << "without the mouse on it";
+        EXPECT_EQ(view.experienceNext, "");
+    }
+}
+
+TEST_F(BarViewTest, TheExperiencesHelpHasItsNumbersWithCommas)
+{
+    auto scene = NewScene(Screen640);
+    scene->world.OwnCharacter().level = 399;
+    scene->world.OwnCharacter().experience = 3'790'148'080;
+    scene->world.OwnCharacter().nextExperience = 3'822'148'080;
+    scene->mouse = {320, 442};
+    std::vector<ShownLayer> shown;
+    const BarPorts ports = RecordingPorts(shown, scene->mouse);
+
+    const auto drawn = Hud(*scene, &ports);
+
+    ASSERT_TRUE(drawn.HasValue()) << drawn.Error();
+    const BarView& view = shown.back().view;
+    ASSERT_TRUE(view.experienceHelp.shown);
+    EXPECT_NE(view.experienceHelp.text.find("3790148080/3822148080"), std::string::npos) << view.experienceHelp.text;
+    EXPECT_EQ(view.experienceNow, "3,790,148,080");
+    EXPECT_EQ(view.experienceNext, "3,822,148,080");
 }
 
 // 0x5a9934: the mana's help (Text.bmd 359) with an accent, in Windows-1252 in the file, comes to the view in UTF-8
