@@ -51,6 +51,25 @@ ListedItem ReadListedItem(std::span<const std::byte, ListedItemSize> bytes)
     return listed;
 }
 
+// The GameServer 0.97's item is four bytes: the type's low one, the level and the options, the durability, and the
+// excellent ones with the type's ninth bit on top. The client's has the index alone in byte 0 and the group in byte 5.
+constexpr std::size_t ShortItemSize = 4;
+constexpr std::size_t ShortListedItemSize = 1 + ShortItemSize;
+
+ListedItem ReadShortListedItem(std::span<const std::byte, ShortListedItemSize> bytes)
+{
+    constexpr std::byte HighType{0x80};
+    constexpr std::byte IndexMask{0x1f};
+    constexpr std::byte GroupMask{0xe0};
+    constexpr std::size_t GroupByte = 5;
+    const auto item = bytes.subspan<1, ShortItemSize>();
+    const bool high = (item[3] & HighType) != std::byte{0};
+    ListedItem listed{.slot = std::to_integer<std::uint8_t>(bytes[0]),
+                      .item = {item[0] & IndexMask, item[1], item[2], item[3] & ~HighType}};
+    listed.item[GroupByte] = (item[0] & GroupMask) >> 1 | (high ? HighType : std::byte{0});
+    return listed;
+}
+
 // A C1 of `opcode` with no fields, in the clear.
 Outgoing EmptyClearC1(Network::Opcode opcode)
 {
@@ -93,6 +112,20 @@ Core::Expected<ItemList, Network::ProtocolError> ReadItemList(const Network::Pac
                                                                                               reader.Read<ListCount>(),
                                                                                               ReadListedItem)};
                                });
+}
+
+Core::Expected<ItemList, Network::ProtocolError> ReadShortItemList(const Network::Packet& packet)
+{
+    auto opened = Network::LayoutReader::Open(packet, LayoutOf(packet, NpcItemListOpcode, ListCount::End, 0x4c5f60));
+    if (!opened.HasValue())
+        return Core::Unexpected(opened.Error());
+    Network::LayoutReader& reader = opened.Value();
+    const std::size_t count = reader.Read<ListCount>();
+    if (count == 0 || reader.Size() != ListCount::End + count * ShortListedItemSize)
+        return Core::Unexpected(Network::ProtocolError::WrongPacket);
+    return reader.Finish(
+        ItemList{.grid = reader.Read<ListGrid>(),
+                 .items = Network::ReadList<ShortListedItemSize>(reader, ListCount::End, count, ReadShortListedItem)});
 }
 
 Core::Expected<BuyResult, Network::ProtocolError> ReadBuyResult(const Network::Packet& packet)

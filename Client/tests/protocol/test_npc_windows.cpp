@@ -33,6 +33,24 @@ namespace NpcWindows = Client::Protocol::Npc;
 constexpr NpcWindows::ItemData InventedItem{std::byte{0x03}, std::byte{0x18}, std::byte{0x20}, std::byte{0x00},
                                             std::byte{0x00}, std::byte{0x00}, std::byte{0x00}};
 
+// GCUserChaosBoxSend (0x423680 of the GameServer 0.97): the place and four bytes an item, the type in the first one and
+// in the high bit of the last. 0x8c with that bit is the type 0x18c, 12 of the group 12.
+TEST(NpcWindowsProtocolTest, TheChaosBoxOfTheOlderServerComesWithFourByteItems)
+{
+    const auto list = NpcWindows::ReadShortItemList(PacketOf(Bytes({0xc2, 0x00, 0x10, 0x31, 3, 2, //
+                                                                    0, 0x43, 0x18, 0x20, 0x05,    //
+                                                                    9, 0x8c, 0x00, 0x01, 0x80})));
+    ASSERT_TRUE(list.HasValue());
+    EXPECT_EQ(list.Value().grid, 3);
+    ASSERT_EQ(list.Value().items.size(), 2u);
+    EXPECT_EQ(list.Value().items[0].slot, 0);
+    EXPECT_TRUE(SameBytes(list.Value().items[0].item, Bytes({0x03, 0x18, 0x20, 0x05, 0x00, 0x20, 0x00})));
+    EXPECT_EQ(list.Value().items[1].slot, 9);
+    EXPECT_TRUE(SameBytes(list.Value().items[1].item, Bytes({0x0c, 0x00, 0x01, 0x00, 0x00, 0xc0, 0x00})));
+    EXPECT_EQ(ErrorOf(NpcWindows::ReadShortItemList(PacketOf(Bytes({0xc2, 0x00, 0x0a, 0x31, 3, 1, 0, 3, 0x18, 0x20})))),
+              ProtocolError::WrongPacket);
+}
+
 // 0x5c4bdc..: C1 04 32 with the place, with the XOR32 from pkt[3] and to encrypt as a C3.
 TEST(NpcWindowsProtocolTest, TheBuyIsAnEncryptedC1WithTheSlot)
 {

@@ -674,6 +674,40 @@ TEST_F(UnarmedGameCharacterTest, TheDyingOfBloodCastleSinkToTheGroundUnderTheirS
     EXPECT_EQ(Actor().position.z, 10.0f);
 }
 
+// 0x6001bc..0x6001e1: in Chaos Castle (maps 0x12 to 0x17), with the hero pushed off (+0x1a1), each drawn frame takes
+// 0.15 from the player's alpha and keeps it, before the shadow's guards; from 0.5 down there is no shadow.
+TEST_F(UnarmedGameCharacterTest, TheFallenOfChaosCastleFadeOut)
+{
+    m_terrain.heights = std::make_unique<Client::Data::Terrain::TerrainHeights>();
+    struct Case
+    {
+        std::int32_t map;
+        std::uint8_t fallen;
+        float alpha;
+        float faded;
+        bool shadow;
+    };
+    const std::array cases{Case{0x12, 1, 1.0f, 0.85f, true}, Case{0x17, 1, 0.6f, 0.45f, false},
+                           Case{0x12, 0, 1.0f, 1.0f, true}, Case{0x11, 1, 1.0f, 1.0f, true}};
+    Actor().kind = 0;
+    for (const Case& probe : cases)
+    {
+        SCOPED_TRACE(::testing::Message() << "map " << probe.map << ", +0x1a1 " << int{probe.fallen});
+        m_world->CurrentMap() = Client::Maps::MapId{probe.map};
+        m_world->Hero().byte1a1 = probe.fallen;
+        Actor().alpha = probe.alpha;
+        Actor().position = {150.0f, 150.0f, 10.0f};
+        m_world->PlaceModel(Client::Tables::PlayerShadowModel, {});
+        m_batch.Begin({});
+
+        const auto drawn = Client::Actors::Drawing::DrawGameCharacters(m_batch, m_models, *m_world, Pass());
+
+        ASSERT_TRUE(drawn.HasValue()) << drawn.Error();
+        EXPECT_FLOAT_EQ(Actor().alpha, probe.faded);
+        EXPECT_EQ(m_world->ModelPlacement(Client::Tables::PlayerShadowModel).scale, probe.shadow ? 1.0f : 0.0f);
+    }
+}
+
 // 0x50bbf7: 0x6001b0 copies the position to the 0x20a's record (+0x6c..+0x74, 0x600247..0x600256) before the guards and
 // the shadow's floor (0x50bcaf), and nothing writes it again in 0x50ba30 ([ebp−0x14] is only assigned at 0x50ba7f). In
 // Blood Castle, the one that dies with the z at 10 and the terrain at 4 leaves the origin 10 in the shared model

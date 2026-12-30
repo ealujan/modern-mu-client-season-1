@@ -475,6 +475,11 @@ TEST_F(GoldenMonsterModels, EveryMonsterOfTheCasesLoadsWithItsActionTables)
     EXPECT_EQ(models.SkeletonOf(Client::Models::ModelId{0x155})->actions[0].speed, 0.25f * 1.2f);
     EXPECT_EQ(models.SkeletonOf(Client::Models::ModelId{0x155})->actions[6].speed, 0.55f);
     EXPECT_EQ(models.SkeletonOf(Client::Models::ModelId{0x155})->headBone, 0x10);
+    // 0x5149ce..0x514a45: the Drakans' creation takes the shine off meshes 0, 3 and 4 of Monster55 (0x188).
+    const auto drakan = models.MeshTraitsOf(Client::Models::ModelId{0x188});
+    ASSERT_GE(drakan.size(), 5u);
+    for (std::size_t mesh = 0; mesh < drakan.size(); ++mesh)
+        EXPECT_EQ(drakan[mesh].shines, mesh != 0 && mesh != 3 && mesh != 4) << mesh;
     // 0x613f97: 0x1b leaves +0x88 at 1.
     EXPECT_EQ(models.ModelByte(0x16d, 0x88), std::optional<std::uint8_t>{std::uint8_t{1}});
     // 0x50c21c..0x50c281: +0x376 0x4d copies bone 24 of Monster56 (0x189) and bones 23 and 14 of Monster57 (0x18a).

@@ -1007,10 +1007,14 @@ TEST_F(MonsterBodyTest, TheFadingDeathOf43ed20LeavesItsParticlesBeforeDrawing)
             SCOPED_TRACE(type);
             m_batch.Begin(Client::Render::Pass3D{});
             m_particles = std::make_unique<Client::Particles::Particles>();
+            m_sound.reset();
             const auto before = m_cloth.random.State();
             const auto result = Draw(type, 2);
             ASSERT_TRUE(result.HasValue()) << result.Error();
-            made += ExpectTheTwinVertexEffects(before, 0, 0x607, 0);
+            const std::size_t bubbles = ExpectTheTwinVertexEffects(before, 0, 0x607, 0);
+            // 0x542e08: each one asks for its sound.
+            EXPECT_EQ(m_sound == Client::Audio::SoundId{0x1d8}, bubbles > 0);
+            made += bubbles;
         }
     }
     EXPECT_GT(made, 0u);

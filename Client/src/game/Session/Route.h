@@ -359,6 +359,25 @@ template <auto Handle, typename Received> void Deliver(Session::ServerSession& s
         Detail::RoutedHandler<decltype(Handle)>::template Call<Handle>(received, *world, session));
 }
 
+// A case whose packet may also come in an older server's shorter form, which `Read` reads and `Handle` applies like the
+// client's own. If it is not that one either, the usual warning.
+template <auto Read, auto Handle> struct OrItsShortForm
+{
+    static void Unreadable(Session::ServerSession& session, const Network::Packet& packet, Network::ProtocolError error,
+                           std::string_view what)
+    {
+        if (error == Network::ProtocolError::TooShort)
+        {
+            if (const auto received = Read(packet); received.HasValue())
+            {
+                Deliver<Handle>(session, received.Value());
+                return;
+            }
+        }
+        session.IgnoreUnreadable(what);
+    }
+};
+
 template <Ignored What, auto Read, auto Handle, typename Encryption = AnyEncryption, typename Unread = Dropped>
 void Route(Session::ServerSession& session, const Network::Packet& packet)
 {
