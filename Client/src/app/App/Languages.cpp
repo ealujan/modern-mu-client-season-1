@@ -33,6 +33,7 @@ void TranslateTheGame(Tables::GameData& data, const Gui::ISkinFiles& files, std:
     if (!catalog.HasValue())
     {
         log.Warning("the game's texts stay as Text.bmd has them: {}", catalog.Error());
+        data.text->Translate(nullptr);
         return;
     }
     data.text->Translate(&catalog.Value());
