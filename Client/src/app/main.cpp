@@ -64,11 +64,11 @@ std::optional<Client::Render::Frame::RasterizerFactory> GameFonts(const App::Cli
 }
 
 // What is read beside the skins: the fallback faces and the game's language.
-void ReadBesideTheSkins(App::SceneStartup& scenes, Core::Log& log)
+void ReadBesideTheSkins(App::SceneStartup& scenes, std::string_view language, Core::Log& log)
 {
     const std::unique_ptr<Client::Gui::ISkinFiles> files = Client::Main::OpenSkinFiles();
     scenes.fonts.fallbacks = App::ReadFallbackFaces(*files, log);
-    App::TranslateTheGame(scenes.data, *files, App::DefaultLanguage, log);
+    App::TranslateTheGame(scenes.data, *files, language, log);
 }
 } // namespace
 
@@ -97,6 +97,7 @@ int main(int argc, char* argv[])
     App::LogOutputs logs(errorOutput, App::LogPathOf(*startup));
     Core::Log& log = logs.Log();
     log.Info("MuRet Client arranca");
+    App::LogConfigWarnings(*startup, log);
     // After the log, which a report attaches, and before the rest, so that it covers their shutdown too.
     const std::unique_ptr<Client::CrashReports::CrashpadReporter> crashReports =
         Client::CrashReports::StartCrashReports(*startup, startup->folder, log);
@@ -108,7 +109,7 @@ int main(int argc, char* argv[])
         {
             return EXIT_FAILURE;
         }
-        ReadBesideTheSkins(*scenes, log);
+        ReadBesideTheSkins(*scenes, startup->config.language, log);
     }
     // Before SDL, so it closes after it: every socket must die before the NetworkInit.
     std::optional<Client::Network::SocketApi::NetworkInit> network;

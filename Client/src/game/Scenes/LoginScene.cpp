@@ -420,7 +420,7 @@ LoginScene::LoginScene(const SceneContext& context, const Tables::GameData& data
       m_localCloth{.random = Crt::CrtRandom(static_cast<std::uint32_t>(seed))}, m_models(models), m_session(session),
       m_texts(data.text ? &*data.text : nullptr), m_textures(context.textures, Assets::LoginTextureSet),
       m_windowTextures(context.textures, Assets::WindowTextureSet), m_world(FrontEnd::WorldOf(Kernel::SceneId::Login)),
-      m_terrain(context.textures), m_gameSlots(gameSlots),
+      m_terrain(context.textures), m_gameSlots(gameSlots), m_gameVersion(version),
       m_serverList([this](Render::TextureSlot slot) { return BufferSize(slot); }, m_texts),
       m_menuBar([this](Render::TextureSlot slot) { return BufferSize(slot); }),
       m_login([this](Render::TextureSlot slot) { return BufferSize(slot); }, m_texts),
@@ -432,15 +432,24 @@ LoginScene::LoginScene(const SceneContext& context, const Tables::GameData& data
 {
     if (m_localWorld != nullptr)
         m_localWorld->LendEffectSpawner(m_effectSpawner);
-    if (data.text)
-    {
-        m_left = data.text->Text(LoginLeftText);
-        m_right = data.text->Text(LoginRightText);
-        if (const auto format = data.text->Text(LoginVersionText))
-        {
-            m_version = PlaceVersion(*format, version);
-        }
-    }
+    ReadTheTexts();
+}
+
+void LoginScene::ReadTheTexts()
+{
+    m_left = Ui::TextAt(m_texts, LoginLeftText);
+    m_right = Ui::TextAt(m_texts, LoginRightText);
+    if (const auto format = Ui::TextAt(m_texts, LoginVersionText))
+        m_version = PlaceVersion(*format, m_gameVersion);
+}
+
+void LoginScene::TextsChanged()
+{
+    ReadTheTexts();
+    m_serverList.TextsChanged();
+    m_escape.TextsChanged();
+    if (m_login.IsOpen())
+        m_login.SetTitle(LoginTitle());
 }
 
 LoginScene::~LoginScene()

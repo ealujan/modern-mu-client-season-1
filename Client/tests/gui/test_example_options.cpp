@@ -214,6 +214,22 @@ TEST(ExampleOptions, AFieldOpensItsListAndARowOfItIsChosen)
     }
 }
 
+// The language, in the fourth row of Juego: its list opens under it and has each one in its own words.
+TEST(ExampleOptions, ALanguageIsChosenFromItsList)
+{
+    constexpr glm::vec2 Language{FirstControl.x, FirstControl.y + 3.0f * RowHeight};
+    constexpr glm::vec2 SecondChoice{380.0f, 256.0f};
+    ExampleOptions window(Screens.back());
+    ASSERT_NO_FATAL_FAILURE(window.OpenThePanel(ViewOf(3)));
+
+    static_cast<void>(window.Click(Language));
+    ASSERT_EQ(window.panel->View().dropdown, "language");
+    static_cast<void>(window.Click(SecondChoice));
+
+    EXPECT_EQ(window.panel->View().dropdown, "");
+    EXPECT_EQ(window.panel->View().language, 1);
+}
+
 // The slider's bar goes where the click is, from an end of its well to the other.
 TEST(ExampleOptions, ASliderGoesToTheClick)
 {

@@ -113,6 +113,12 @@ void WorldOptionsTarget::SetInterfaceSize(int percent)
         m_settings->SetInterfaceSize(percent);
 }
 
+void WorldOptionsTarget::SetLanguage(int language)
+{
+    if (m_settings != nullptr)
+        m_settings->SetLanguage(language);
+}
+
 LocalOptionsTarget::LocalOptionsTarget(OptionsSettings& options, Ui::BarDragons& dragons, IClientSettings* settings)
     : m_options(options), m_dragons(dragons), m_settings(settings)
 {
@@ -175,5 +181,11 @@ void LocalOptionsTarget::SetInterfaceSize(int percent)
 {
     if (m_settings != nullptr)
         m_settings->SetInterfaceSize(percent);
+}
+
+void LocalOptionsTarget::SetLanguage(int language)
+{
+    if (m_settings != nullptr)
+        m_settings->SetLanguage(language);
 }
 } // namespace Client::GameGui

@@ -124,6 +124,8 @@ public:
     [[nodiscard]] std::optional<Kernel::SceneId> Next() const override;
     // With the OK of notice 0x70, which closes the game (Q-C69).
     [[nodiscard]] bool WantsToQuit() const override;
+    // The Esc window, the create window and the balloons.
+    void TextsChanged() override;
     [[nodiscard]] bool WantsTextInput() const override;
     [[nodiscard]] bool HoldsTheLastFrame() const override;
     // 0x5fb570's error in the draw (ADR 0009), with the address; empty while it does not stop.

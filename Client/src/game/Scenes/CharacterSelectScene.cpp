@@ -1963,6 +1963,14 @@ std::array<FrontEnd::BalloonRecord, FrontEnd::BalloonCount> CharacterSelectScene
     return records;
 }
 
+void CharacterSelectScene::TextsChanged()
+{
+    m_escape.TextsChanged();
+    m_create.TextsChanged();
+    if (m_balloons.IsBuilt())
+        UpdateTheBalloons();
+}
+
 void CharacterSelectScene::UpdateTheBalloons()
 {
     const std::array<FrontEnd::BalloonRecord, FrontEnd::BalloonCount> records = BalloonRecords();

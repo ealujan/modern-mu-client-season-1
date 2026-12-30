@@ -255,6 +255,10 @@ msgstr "Mantener"
 msgid "Keep this resolution?"
 msgstr "¿Mantener esta resolución?"
 
+#: opciones.rml
+msgid "Language"
+msgstr "Idioma"
+
 #: grupo.rml
 msgid "Leader"
 msgstr "Líder"

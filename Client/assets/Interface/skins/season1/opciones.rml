@@ -217,6 +217,20 @@
                 <mu-rect class="arrow4" color="0.8784 0.698 0.3686"/>
             </div>
         </div>
+        <div class="row3">
+            <mu-text class="label" data-attr-text="tr('Language')" text-color="ffe2e2e2"/>
+            <!-- Each language in its own words: they are not translated. -->
+            <div class="field" data-event-click="dropdown(dropdown == 'language' ? '' : 'language')">
+                <div data-for="name, i : languages">
+                    <mu-text data-if="i == language" data-attr-text="name"/>
+                </div>
+                <mu-rect class="arrow0" color="0.8784 0.698 0.3686"/>
+                <mu-rect class="arrow1" color="0.8784 0.698 0.3686"/>
+                <mu-rect class="arrow2" color="0.8784 0.698 0.3686"/>
+                <mu-rect class="arrow3" color="0.8784 0.698 0.3686"/>
+                <mu-rect class="arrow4" color="0.8784 0.698 0.3686"/>
+            </div>
+        </div>
     </div>
 
     <!-- Sounds or music turned on that wait for the next start: shown before Aceptar, which closes the panel. -->
@@ -310,6 +324,14 @@
         <div class="choice c2" data-event-click="set('barDragons', 2)">
             <mu-rect data-if="barDragons == 2" color="0.7451 0.5098 0.1176 0.4706"/>
             <mu-text data-attr-text="tr('Hidden')"/>
+        </div>
+    </div>
+    <div id="lista-idioma" class="list" data-if="dropdown == 'language'"
+         data-style-height="languages.size * 40 / 3 + 5 + 'dp'">
+        <div class="choice" data-for="name, i : languages" data-style-top="i * 40 / 3 + 2.5 + 'dp'"
+             data-event-click="set('language', i)">
+            <mu-rect data-if="i == language" color="0.7451 0.5098 0.1176 0.4706"/>
+            <mu-text data-attr-text="name"/>
         </div>
     </div>
 </div>

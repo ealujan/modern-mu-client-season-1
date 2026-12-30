@@ -72,6 +72,8 @@ std::optional<InterfaceHost> OpenInterfaceHost(const App::Startup& startup, cons
         return std::nullopt;
     }
     gui.host = std::move(host).Value();
+    // Before the first window opens, so that none opens twice.
+    gui.host->SetLanguage(startup.config.language);
     // constexpr: a player's build does not even name the tools' constructor.
     if constexpr (App::SkinFolderBuild)
     {

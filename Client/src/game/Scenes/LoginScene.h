@@ -152,6 +152,8 @@ public:
     [[nodiscard]] std::optional<Kernel::SceneId> Next() const override;
     // With the OK of a notice that closes the game (Q-C69).
     [[nodiscard]] bool WantsToQuit() const override;
+    // The three texts, the server list, the Esc window and the account window's title.
+    void TextsChanged() override;
     // With the account window open: it is the top one, because a notice closes it on opening.
     [[nodiscard]] bool WantsTextInput() const override;
     // While the session connects to the CS or the GS, and until a scene step saw the current state: the original uses a
@@ -366,6 +368,8 @@ private:
     // The notice of a failed session: 0x6f with another version, 0x70 with the rest.
     void ShowFailure();
     [[nodiscard]] std::string LoginTitle() const;
+    // The three bottom texts, from the table.
+    void ReadTheTexts();
     [[nodiscard]] Assets::TextureBufferSize BufferSize(Render::TextureSlot slot) const;
 
     [[nodiscard]] Camera::GameCamera& CameraState();
@@ -436,6 +440,8 @@ private:
     Kernel::DarkHorse m_horse;
     // The Dark Lord's cloth (0x50ba30), between frames.
     Actors::Drawing::CharacterCloth m_characterCloth;
+    // The game's version, which the third text names.
+    std::string m_gameVersion;
     // The three texts, or empty without Text.bmd. The version one, already built.
     std::optional<std::string_view> m_left;
     std::optional<std::string_view> m_right;

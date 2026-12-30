@@ -50,6 +50,10 @@ public:
         return GameGui::ScreenAnswer::Changed;
     }
     void SetInterfaceSize(int /*percent*/) override {}
+    void SetLanguage(int language) override
+    {
+        languages.push_back(language);
+    }
     void Save(const GameGui::OptionsView& /*view*/, std::span<const GameGui::SettingChange> changes) override
     {
         saves.emplace_back(changes.begin(), changes.end());
@@ -58,6 +62,8 @@ public:
     // Each SetScreen, as "width x height, mode".
     std::vector<std::string> screens;
     std::vector<std::vector<GameGui::SettingChange>> saves;
+    // Each SetLanguage.
+    std::vector<int> languages;
 };
 
 constexpr std::string_view NewScreen = "800 x 600, 0";

@@ -202,7 +202,8 @@ msgstr "Aceptar"
 - Escribí la frase entera con sus `{0}`, no la armes sumando pedazos: en otro idioma los datos pueden ir en otro orden. La
   traducción lleva los mismos `{0}` que la palabra. Si le falta uno, no se usa y el log avisa.
 - Un `tr` necesita que el `<body>` tenga `data-model`.
-- Una palabra en inglés y su traducción rara vez miden lo mismo: mirá la ventana en los dos idiomas.
+- Una palabra en inglés y su traducción rara vez miden lo mismo: mirá la ventana en los dos idiomas. El idioma se cambia
+  con el juego abierto, en las opciones, pestaña Juego.
 
 ## La barra
 
@@ -400,6 +401,8 @@ Con el juego abierto, **guardá el archivo**. En un segundo se ve:
 - un `.rml`: la ventana se abre de nuevo;
 - un PNG, nuevo o arreglado: se vuelve a leer. Si a la ventana le faltaba ese PNG o había vuelto a season1, se abre
   de nuevo.
+- un `.po` de tu piel o de season1, en el idioma en que está el juego, nuevo o arreglado: se vuelven a leer las palabras
+  y se abren de nuevo todas las ventanas.
 
 El juego mira solo los archivos que las ventanas abiertas leyeron o pidieron. Si agregás un archivo que ninguna pidió
 (un `.rml` nuevo, por ejemplo), apretá **Ctrl+R**: lee todo de nuevo.

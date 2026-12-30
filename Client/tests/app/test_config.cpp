@@ -1282,6 +1282,45 @@ TEST(ConfigTest, RejectsAnItemGlowOutOfRange)
     EXPECT_EQ(ErrorOf("[Video]\nItemGlow = alto\n").message, "[Video] ItemGlow: tiene que ser un número");
 }
 
+TEST(ConfigTest, ReadsTheLanguage)
+{
+    const auto config = ParseConfig("[Interface]\nLanguage = es\n");
+
+    ASSERT_TRUE(config.HasValue()) << config.Error().message;
+    EXPECT_EQ(config.Value().language, "es");
+    EXPECT_TRUE(config.Value().warnings.empty());
+}
+
+// The code names the catalog's file, so it is kept as the client writes it.
+TEST(ConfigTest, TheLanguageIsReadInAnyCase)
+{
+    const auto config = ParseConfig("[interface]\nlanguage = ES\n");
+
+    ASSERT_TRUE(config.HasValue()) << config.Error().message;
+    EXPECT_EQ(config.Value().language, "es");
+}
+
+TEST(ConfigTest, TheLanguageDefaultsToEnglish)
+{
+    const auto config = ParseConfig("");
+
+    ASSERT_TRUE(config.HasValue()) << config.Error().message;
+    EXPECT_EQ(config.Value().language, "en");
+    EXPECT_TRUE(config.Value().warnings.empty());
+}
+
+TEST(ConfigTest, ALanguageTheClientDoesNotHaveIsAWarningAndEnglish)
+{
+    const auto config = ParseConfig("[Interface]\nLanguage = fr\n");
+
+    ASSERT_TRUE(config.HasValue()) << config.Error().message;
+    EXPECT_EQ(config.Value().language, "en");
+    ASSERT_EQ(config.Value().warnings.size(), 1u);
+    EXPECT_NE(config.Value().warnings.front().find("[Interface] Language"), std::string::npos);
+    EXPECT_NE(config.Value().warnings.front().find("\"fr\""), std::string::npos);
+    EXPECT_NE(config.Value().warnings.front().find("en, es"), std::string::npos);
+}
+
 // Like MuMain's FpsCap: with VSync the swap already paces to the refresh.
 TEST(ConfigTest, TheFpsCapIsOnlyForVSyncOff)
 {

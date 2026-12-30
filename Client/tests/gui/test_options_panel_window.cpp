@@ -99,6 +99,10 @@ public:
     {
         ++calls;
     }
+    void SetLanguage(int /*language*/) override
+    {
+        ++calls;
+    }
 
     int calls = 0;
     // Each SetScreen, as "width x height, mode".
@@ -143,6 +147,7 @@ public:
         return ScreenAnswer::Refused;
     }
     void SetInterfaceSize(int /*percent*/) override {}
+    void SetLanguage(int /*language*/) override {}
     void Save(const OptionsView& view, std::span<const SettingChange> changes) override
     {
         saves.emplace_back(changes.begin(), changes.end());

@@ -10,6 +10,7 @@
 #include "App/GameClient.h"
 #include "App/GameLoop.h"
 #include "App/GameVersion.h"
+#include "App/Languages.h"
 #include "App/MakeObfuscation.h"
 #include "App/SceneStartup.h"
 #include "App/Startup.h"
@@ -49,6 +50,7 @@
 #include <ranges>
 #include <ratio>
 #include <string>
+#include <string_view>
 #include <utility>
 #include <vector>
 
@@ -155,13 +157,14 @@ void HideTheSystemCursor(Platform::Sdl::Window& window, Core::Log& log)
     }
 }
 
-// What the loop runs: the client, the input it reads, the settings its options panel changes, the interface host that
-// sees the input first (nullptr: none) and what --stats prints.
+// What the loop runs: the client, the input it reads, the settings its options panel changes, the language it changes
+// between two frames, the interface host that sees the input first (nullptr: none) and what --stats prints.
 struct ClientRun
 {
     App::GameClient& client;
     Input::InputState& input;
     App::ClientSettings& settings;
+    App::LanguageChange& language;
     Gui::GuiHost* gui;
     DrawCostMeter& cost;
 };
@@ -178,17 +181,35 @@ std::optional<App::GameClientServer> ServerOfTheStartup(const App::Startup& star
     return ServerOf(*startup.server, *host, obfuscation);
 }
 
-// After Start: the loop with text input while the scene asks for it, and the exit code of what stopped it: the
-// client's exit, or the backend's failure.
+// What the options panel changes besides the loop's video, which RunTheClient drives.
+void DriveTheSettings(App::ClientSettings& settings, Audio::Miniaudio::MiniaudioAudio* audio, GameWindow& gameWindow,
+                      App::LanguageChange& language)
+{
+    settings.DriveAudio(audio);
+    settings.DriveScreen(&gameWindow);
+    settings.DriveLanguage([&language](std::string_view code) { language.Ask(code); });
+}
+
+// Starts the client, then the loop with text input while the scene asks for it, and the exit code of what stopped it:
+// a start that failed, the client's exit, or the backend's failure.
 int RunTheClient(const ClientRun& run, const App::Startup& startup, Platform::Sdl::Window& window,
                  Render::IRenderBackend& backend, Core::IClock& clock, Core::Log& log)
 {
     App::GameClient& client = run.client;
+    if (!client.Start().HasValue())
+    {
+        return EXIT_FAILURE;
+    }
     App::GameLoop loop{clock, client.Loop(), LoopMaxFps(startup.config, backend.VSync(), log), &log};
     loop.SetDisplayInterval(window.RefreshInterval());
     run.settings.Drive(App::LiveVideoOf(backend, loop, log));
     TextInputFollower textInput(window, log);
-    const auto afterFrame = [&textInput, &client] { textInput.Follow(client.WantsTextInput()); };
+    const auto afterFrame = [&textInput, &client, &run]
+    {
+        textInput.Follow(client.WantsTextInput());
+        if (run.language.Apply())
+            client.TextsChanged();
+    };
     const auto offer = [&run](const Input::InputEvent& event)
     { return run.gui != nullptr && run.gui->Offer(event, run.input); };
     const App::FrameStats stats = RunWindowLoop(
@@ -231,7 +252,7 @@ private:
 };
 } // namespace
 
-int RunScenes(const App::Startup& startup, const App::SceneStartup& scenes, GameWindow& gameWindow,
+int RunScenes(const App::Startup& startup, App::SceneStartup& scenes, GameWindow& gameWindow,
               Render::IRenderBackend& backend, Core::IClock& clock, Core::Log& log,
               Diagnostics::ICrashReporter* crashReporter)
 {
@@ -261,8 +282,8 @@ int RunScenes(const App::Startup& startup, const App::SceneStartup& scenes, Game
     // counts down (OptionsPanelWindow::Close) sends the screen back through both.
     App::ClientSettings settings(startup.config, App::ConfigPathOf(startup.folder, startup.commandLine),
                                  gameWindow.Resolutions(), log);
-    settings.DriveAudio(audio.get());
-    settings.DriveScreen(&gameWindow);
+    App::LanguageChange language(scenes.data, *gui->skins, *gui->host, log);
+    DriveTheSettings(settings, audio.get(), gameWindow, language);
     ClientFrames clientFrames(frames.Value().frame, startup.commandLine, log);
     App::GameClient client(scenes.data,
                            App::GameClientDevices{.frame = clientFrames.Target(),
@@ -283,13 +304,13 @@ int RunScenes(const App::Startup& startup, const App::SceneStartup& scenes, Game
                                                   .settings = &settings},
                            OptionsOf(startup.config, startup.commandLine.autoEnter, crashReporter), std::move(server));
     HideTheSystemCursor(window, log);
-    if (!client.Start().HasValue())
-    {
-        return EXIT_FAILURE;
-    }
-    return RunTheClient(
-        ClientRun{.client = client, .input = input, .settings = settings, .gui = gui->host.get(), .cost = cost},
-        startup, window, backend, clock, log);
+    return RunTheClient(ClientRun{.client = client,
+                                  .input = input,
+                                  .settings = settings,
+                                  .language = language,
+                                  .gui = gui->host.get(),
+                                  .cost = cost},
+                        startup, window, backend, clock, log);
 }
 
 int RunTheTestScene(const App::Startup& startup, Platform::Sdl::Window& window, Render::IRenderBackend& backend,

@@ -1925,6 +1925,7 @@ game/Gui/PersonalShopWindows.h	110	game/Gui	game/Gui	high	the skin document of t
 game/Gui/ViewFields.h	163	game/Gui	game/Gui	high	the visitors that bind a family's view to its model and mark what changed (FieldBinder, FieldFiller, FieldList)
 game/Gui/KeepScreen.cpp	113	game/Gui	game/Gui	high	the question after a new screen: keep it, or back to the one before when the countdown ends
 game/Gui/KeepScreen.h	89	game/Gui	game/Gui	high	the question after a new screen: keep it, or back to the one before when the countdown ends
+game/Gui/Languages.h	28	game/Gui	game/Gui	high	the languages the player may choose, with the code the config and the catalogs name each by and its own name
 game/Gui/OptionsPanel.cpp	417	game/Gui	game/Gui	high	the options panel's view model and the actions its skin document sends
 game/Gui/OptionsPanel.h	117	game/Gui	game/Gui	high	the options panel's view model and the actions its skin document sends
 game/Gui/OptionsPanelWindow.cpp	129	game/Gui	game/Gui	high	the options panel's window in a scene: opened, stepped, saved and closed over the host

@@ -143,6 +143,8 @@ public:
     void Open(ServerGroups groups);
     // 0x6451d0, the build on entering the login (0x65f3e4): closed, with no group chosen (0x6454a3).
     void Arm();
+    // The buttons' labels and the description read again from the table; what is chosen or pressed stays.
+    void TextsChanged();
     void Close() override;
     [[nodiscard]] bool IsOpen() const override;
     // `window` from LayoutServerList.
@@ -167,6 +169,9 @@ public:
 
 private:
     void Select(std::size_t group);
+    void LabelTheGroups();
+    // The chosen group's description and its servers' labels.
+    void ReadTheChosenGroup();
     void Place(Core::PixelSize screen);
     [[nodiscard]] std::size_t ShownServers() const;
     [[nodiscard]] const ServerGroup* SelectedGroup() const;

@@ -50,5 +50,7 @@ public:
     [[nodiscard]] virtual ScreenAnswer SetScreen(Platform::Resolution size, int displayMode) = 0;
     // In percent (Render/InterfaceScale.h), from now on.
     virtual void SetInterfaceSize(int percent) = 0;
+    // An index of GameGui::Languages, from the end of this frame on.
+    virtual void SetLanguage(int language) = 0;
 };
 } // namespace Client::GameGui

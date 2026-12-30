@@ -4,6 +4,7 @@
 #include "App/ConfigError.h"
 #include "Audio/Volumes.h"
 #include "Diagnostics/CrashReporter.h"
+#include "Gui/Languages.h"
 #include "Gui/OptionsSettings.h"
 #include "Kernel/LoopTiming.h"
 #include "Math/X87Trigonometry.h"
@@ -80,6 +81,7 @@ enum class Key : std::uint8_t
     AudioMusicVolume,
     AudioAmbienceVolume,
     AudioInterfaceVolume,
+    InterfaceLanguage,
     LoginId,
     LogPath,
     MathTrigonometry,
@@ -123,6 +125,7 @@ constexpr std::array KnownKeys = {
     KnownKey{"Audio", "MusicVolume", Key::AudioMusicVolume},
     KnownKey{"Audio", "AmbienceVolume", Key::AudioAmbienceVolume},
     KnownKey{"Audio", "InterfaceVolume", Key::AudioInterfaceVolume},
+    KnownKey{"Interface", "Language", Key::InterfaceLanguage},
     KnownKey{"Login", "ID", Key::LoginId},
     KnownKey{"Log", "Path", Key::LogPath},
     KnownKey{"Math", "Trigonometry", Key::MathTrigonometry},
@@ -667,6 +670,28 @@ std::optional<std::string> StoreAudio(ClientConfig& config, Key key, std::string
     return StoreParsed(value, ParseVolumePercent, [&](std::uint8_t percent) { VolumeField(config, key) = percent; });
 }
 
+// A language the client does not have leaves the default, with a warning: the game still starts, and its options have
+// the ones there are.
+void StoreLanguage(ClientConfig& config, std::string_view value)
+{
+    const auto known = std::ranges::find_if(GameGui::Languages, [value](const GameGui::Language& language)
+                                            { return EqualsIgnoringAsciiCase(language.code, value); });
+    if (known != GameGui::Languages.end())
+    {
+        config.language = known->code;
+        return;
+    }
+    std::string codes;
+    for (const GameGui::Language& language : GameGui::Languages)
+    {
+        codes += codes.empty() ? "" : ", ";
+        codes += language.code;
+    }
+    config.language = GameGui::Languages.front().code;
+    config.warnings.push_back(std::format("[Interface] Language is \"{}\", which is none of {}: the game is in {}",
+                                          value, codes, config.language));
+}
+
 // [Diagnostics]'s keys: the crash reports and where they are sent.
 std::optional<std::string> StoreDiagnostics(ClientConfig& config, Key key, std::string_view value)
 {
@@ -725,6 +750,9 @@ std::optional<std::string> Store(ClientConfig& config, Key key, std::string_view
     case Key::DiagnosticsCrashReports:
     case Key::DiagnosticsCrashUploadUrl:
         return StoreDiagnostics(config, key, value);
+    case Key::InterfaceLanguage:
+        StoreLanguage(config, value);
+        return std::nullopt;
     case Key::LoginId:
         return StoreParsed(value, ParseSavedAccount,
                            [&](std::string account) { config.savedAccount = std::move(account); });

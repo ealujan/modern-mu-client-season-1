@@ -150,10 +150,23 @@ CreateCharacterWindow::CreateCharacterWindow(Ui::TextureSizes sizes, const Table
 {
     for (std::size_t i = 0; i < CreatableClassCount; ++i)
     {
-        const std::optional<std::string_view> label = Ui::TextAt(m_texts, FirstClassText + i);
-        m_classes[i].SetLabel(std::string(label.value_or(std::string_view{})), CreateClassColors);
         m_classes[i].SetChecked(i == m_class);
     }
+    LabelTheClasses();
+}
+
+void CreateCharacterWindow::LabelTheClasses()
+{
+    for (std::size_t i = 0; i < CreatableClassCount; ++i)
+    {
+        const std::optional<std::string_view> label = Ui::TextAt(m_texts, FirstClassText + i);
+        m_classes[i].SetLabel(std::string(label.value_or(std::string_view{})), CreateClassColors);
+    }
+}
+
+void CreateCharacterWindow::TextsChanged()
+{
+    LabelTheClasses();
 }
 
 void CreateCharacterWindow::EnableClasses(std::uint8_t creatable)

@@ -36,6 +36,7 @@
 namespace
 {
 using Client::App::CommandLine;
+using Client::App::LogConfigWarnings;
 using Client::App::LogPathOf;
 using Client::App::ParseArguments;
 using Client::App::PrintTheEarlyExit;
@@ -323,6 +324,19 @@ TEST(StartupTest, AHostWithoutTheKeysSaysWhichAreMissing)
     ASSERT_EQ(sink.lines.size(), 1u);
     EXPECT_EQ(sink.levels[0], LogLevel::Error);
     EXPECT_NE(sink.lines[0].find("Enc1.dat"), std::string::npos) << sink.lines[0];
+}
+
+// The config is read before the log's file is open, so what it warns about waits for it.
+TEST(StartupTest, TheConfigsWarningsAreForTheLog)
+{
+    RecordingSink sink;
+    Log log(sink, LogLevel::Debug);
+    Startup startup;
+    startup.config.warnings = {"[Interface] Language", "another"};
+
+    LogConfigWarnings(startup, log);
+
+    EXPECT_EQ(sink.lines, (std::vector<std::string>{"[warning] [Interface] Language", "[warning] another"}));
 }
 
 TEST(StartupTest, TheLogGoesNextToTheExecutableUnlessTheConfigSaysWhere)

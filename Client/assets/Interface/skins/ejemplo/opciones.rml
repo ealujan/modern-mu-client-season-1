@@ -149,6 +149,14 @@
                 <img class="campo-flecha" src="flecha-abajo.png"/>
             </div>
         </div>
+        <div class="opcion o3">
+            <div class="rotulo"><p>{{tr('Language')}}</p></div>
+            <!-- Each language in its own words: they are not translated. -->
+            <div class="campo" data-class-abierto="dropdown == 'language'" data-event-click="dropdown(dropdown == 'language' ? '' : 'language')">
+                <div data-for="name, i : languages"><div class="campo-valor" data-if="i == language">{{name}}</div></div>
+                <img class="campo-flecha" src="flecha-abajo.png"/>
+            </div>
+        </div>
     </div>
 
     <!-- Sounds or music turned on that wait for the next start: shown before Aceptar, which closes the panel. -->
@@ -193,6 +201,11 @@
         <div class="eleccion e0" data-class-elegida="barDragons == 0" data-event-click="set('barDragons', 0)">{{tr('Automatic')}}</div>
         <div class="eleccion e1" data-class-elegida="barDragons == 1" data-event-click="set('barDragons', 1)">{{tr('Shown')}}</div>
         <div class="eleccion e2" data-class-elegida="barDragons == 2" data-event-click="set('barDragons', 2)">{{tr('Hidden')}}</div>
+    </div>
+    <div class="lista" id="lista-idioma" data-if="dropdown == 'language'"
+         data-style-height="(languages.size * 14 + 4) + 'dp'">
+        <div class="eleccion" data-for="name, i : languages" data-class-elegida="i == language"
+             data-style-top="(i * 14 + 2) + 'dp'" data-event-click="set('language', i)">{{name}}</div>
     </div>
 </div>
 </body>

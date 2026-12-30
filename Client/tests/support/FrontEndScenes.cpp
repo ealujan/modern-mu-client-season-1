@@ -44,6 +44,7 @@
 #include "FrontEnd/ServerListWindow.h"
 #include "support/BarArt.h"
 #include "Gui/GuiHost.h"
+#include "I18n/Catalog.h"
 #include "Input/InputEvent.h"
 #include "Kernel/WorldState.h"
 #include "Network/Packet.h"
@@ -710,6 +711,13 @@ FrontEnd::ServerListLayout FrontEndScene::ListLayout(std::size_t serverCount) co
         line ? Assets::TextureBufferSize{line->texture.textureWidth, line->texture.textureHeight}
              : Assets::TextureBufferSize{};
     return FrontEnd::LayoutServerList(Area(), FrontEnd::DescriptionHeight(buffer), serverCount);
+}
+
+void FrontEndScene::ChangeTheLanguage(const I18n::Catalog& catalog)
+{
+    ASSERT_TRUE(m_data.text.has_value());
+    m_data.text->Translate(&catalog);
+    m_owned->scene->TextsChanged();
 }
 
 const Scenes::LoginScene& FrontEndScene::Login() const
