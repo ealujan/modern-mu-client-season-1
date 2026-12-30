@@ -209,7 +209,7 @@ public:
 
     [[nodiscard]] Render::Text::TextExtent Measure(Render::Text::FontKind font, std::string_view text) const override
     {
-        measured.push_back(Hex(text));
+        measured.push_back(Hex(RecordedBytes(text)));
         return m_inner.Measure(font, text);
     }
     [[nodiscard]] float LetterGrowth(Render::Text::FontKind font) const override
