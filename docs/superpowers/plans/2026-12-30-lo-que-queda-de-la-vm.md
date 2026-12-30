@@ -20,7 +20,8 @@ nada: cada una se confirma al hacerla.
 | Arregladas | P-C151, P-C421, P-C299, P-C53, P-C480, P-C08, P-C171, P-C28, P-C293, P-C535, P-C176, P-C07 (el sonido de la muerte), P-C160, P-C190 y P-C290 (con los idiomas) |
 | Leídas contra el original o el servidor, sin nada que cambiar | P-C296, P-C05, P-C31, P-C16, P-C275, P-C282, P-C23, P-C58, P-C74, P-C72, P-C172, P-C270 y P-C283 |
 | Esperan un servidor que las tenga | P-C249 (Crywolf), P-C313 (tienda personal), P-C184 y P-C214 (amigos y cartas) |
-| Por hacer | P-C21 (Cancelar en la ventana de la cuenta), P-C55 (los mapas ya se recorrieron; faltan los equipos) y P-C30 (cortar el camino que el servidor rechaza) |
+| Probadas con el cliente real | P-C21 (Cancelar vuelve siempre a la lista; lo que cierra el juego es el corte del servidor a los 30 s sin entrar) y P-C55 (todos los mapas, equipos, clases, monstruos y eventos) |
+| Bug del original, anotado para que Emanuel decida | P-C30 (Q-C1850: el servidor rechaza una caminata larga y el cliente sigue solo) |
 
 P-C30: el servidor rechaza una caminata que termina a 15 celdas o más de donde terminó la anterior. MuRet manda lo mismo
 que el original; cortar el camino en `SendThePath` (`GameMovement.cpp`) lo mejoraría.
