@@ -1,9 +1,9 @@
-#include "Network/WireText.h"
 #include "Messenger/GameFriends.h"
 
 #include "Core/Expected.h"
 #include "Core/PixelSize.h"
 #include "Crt/CrtRandom.h"
+#include "Network/WireText.h"
 #include "Protocol/Messenger/FriendChat.h"
 #include "Protocol/Messenger/Friends.h"
 #include "Protocol/Messenger/Letters.h"

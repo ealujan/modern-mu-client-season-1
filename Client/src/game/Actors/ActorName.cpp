@@ -1,6 +1,6 @@
-#include "Core/TextCodec.h"
 #include "Actors/ActorName.h"
 
+#include "Core/TextCodec.h"
 #include "Protocol/FrontEnd/CharacterName.h"
 #include "Kernel/ActorState.h"
 #include "Kernel/ShownName.h"

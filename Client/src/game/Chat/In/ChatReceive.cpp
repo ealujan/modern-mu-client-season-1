@@ -1,6 +1,6 @@
-#include "Network/WireText.h"
 #include "Chat/In/ChatReceive.h"
 
+#include "Network/WireText.h"
 #include "Tables/ItemCode.h"
 #include "Actors/ActorName.h"
 #include "Kernel/ActorSearch.h"

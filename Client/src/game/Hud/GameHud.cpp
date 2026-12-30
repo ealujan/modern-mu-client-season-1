@@ -1,5 +1,6 @@
-#include "Kernel/ShownName.h"
 #include "Hud/GameHud.h"
+
+#include "Kernel/ShownName.h"
 #include "Maps/MapId.h"
 #include "Math/X87.h"
 #include "Math/RoundedMath.h"

@@ -1,4 +1,3 @@
-#include "Network/WireText.h"
 #include "Ui/FriendWindowsDraw.h"
 
 #include "Core/Expected.h"
@@ -6,6 +5,7 @@
 #include "Core/PixelSize.h"
 #include "Math/FloatConstants.h"
 #include "Math/X87.h"
+#include "Network/WireText.h"
 #include "Render/PackedColor.h"
 #include "Render/Text/IGlyphRasterizer.h"
 #include "Render/Text/TextLayout.h"

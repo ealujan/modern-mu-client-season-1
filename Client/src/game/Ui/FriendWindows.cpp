@@ -1,7 +1,7 @@
-#include "Core/Letters.h"
 #include "Ui/FriendWindows.h"
 
 #include "Core/Expected.h"
+#include "Core/Letters.h"
 #include "Render/PackedColor.h"
 #include "Render/Text/IGlyphRasterizer.h"
 #include "Render/Text/TextLayout.h"

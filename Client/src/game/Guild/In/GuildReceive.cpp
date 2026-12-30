@@ -1,9 +1,9 @@
-#include "Kernel/ShownName.h"
 #include "Guild/In/GuildReceive.h"
 
 #include "Guild/GuildWar.h"
 #include "Actors/ActorName.h"
 #include "Kernel/ActorSearch.h"
+#include "Kernel/ShownName.h"
 
 #include "Core/Expected.h"
 #include "Core/Letters.h"

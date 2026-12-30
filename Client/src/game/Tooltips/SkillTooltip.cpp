@@ -1,4 +1,3 @@
-#include "Ui/GameText.h"
 #include "Tooltips/SkillTooltip.h"
 
 #include "Core/Expected.h"
@@ -11,6 +10,7 @@
 #include "Render/ReferenceScreen.h"
 #include "Kernel/ActorState.h"
 #include "Ui/GameHudContext.h"
+#include "Ui/GameText.h"
 #include "Ui/TooltipView.h"
 #include "Tooltips/TooltipBox.h"
 #include "Render/Text/IGlyphRasterizer.h"

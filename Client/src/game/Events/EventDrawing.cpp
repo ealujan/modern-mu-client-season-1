@@ -1,9 +1,9 @@
-#include "Kernel/ShownName.h"
 #include "Events/EventDrawing.h"
 
 #include "Actors/ActorName.h"
 #include "Core/Expected.h"
 #include "Core/Letters.h"
+#include "Kernel/ShownName.h"
 #include "Render/PackedColor.h"
 #include "Render/Text/FontSet.h"
 #include "Render/Text/TextStyle.h"

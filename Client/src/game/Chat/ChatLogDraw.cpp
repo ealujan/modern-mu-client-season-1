@@ -1,8 +1,8 @@
-#include "Kernel/ShownName.h"
 #include "Chat/ChatLogDraw.h"
 
 #include "Chat/ChatViews.h"
 #include "Core/MixedText.h"
+#include "Kernel/ShownName.h"
 #include "Kernel/StepTime.h"
 #include "Kernel/WindowLayouts.h"
 #include "Protocol/Events/Events.h"

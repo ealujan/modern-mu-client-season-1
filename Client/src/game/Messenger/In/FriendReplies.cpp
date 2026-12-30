@@ -1,5 +1,6 @@
-#include "Kernel/ShownName.h"
 #include "Messenger/In/FriendReplies.h"
+
+#include "Kernel/ShownName.h"
 #include "Render/CanvasTransform.h"
 #include "Render/ScreenLayout.h"
 

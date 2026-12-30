@@ -1,4 +1,3 @@
-#include "Kernel/ShownName.h"
 #include "PetTrainer/PetTrainerDrawing.h"
 
 #include "Actors/ActorName.h"
@@ -10,6 +9,7 @@
 #include "Kernel/CastleTaxes.h"
 #include "Kernel/NpcGrids.h"
 #include "Kernel/OwnCharacterRecord.h"
+#include "Kernel/ShownName.h"
 #include "Kernel/WindowLayouts.h"
 #include "Kernel/WorldState.h"
 #include "Models/LogicalAccess.h"

@@ -1,4 +1,3 @@
-#include "Kernel/ShownName.h"
 #include "Hud/GameTradeWindow.h"
 
 #include "Actors/ActorName.h"
@@ -10,6 +9,7 @@
 #include "Hud/WarningPulse.h"
 #include "Kernel/GuildDirectory.h"
 #include "Kernel/IGuildMarks.h"
+#include "Kernel/ShownName.h"
 #include "Kernel/TradeState.h"
 #include "Kernel/WindowLayouts.h"
 #include "Kernel/WorldState.h"

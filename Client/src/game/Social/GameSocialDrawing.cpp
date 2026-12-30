@@ -1,7 +1,7 @@
-#include "Core/TextCodec.h"
-#include "Kernel/ShownName.h"
 #include "Social/GameSocialDrawing.h"
 
+#include "Core/TextCodec.h"
+#include "Kernel/ShownName.h"
 #include "Ui/UiCanvas.h"
 #include "Core/Expected.h"
 #include "Core/MixedText.h"

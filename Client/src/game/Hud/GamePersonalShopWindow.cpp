@@ -1,4 +1,3 @@
-#include "Kernel/ShownName.h"
 #include "Hud/GamePersonalShopWindow.h"
 
 #include "Core/Expected.h"
@@ -7,6 +6,7 @@
 #include "Hud/WarningPulse.h"
 #include "Kernel/PersonalShopState.h"
 #include "Kernel/ShopPrices.h"
+#include "Kernel/ShownName.h"
 #include "Kernel/WindowLayouts.h"
 #include "Kernel/WorldState.h"
 #include "Render/ReferenceScreen.h"

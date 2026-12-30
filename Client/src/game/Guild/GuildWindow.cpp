@@ -1,4 +1,3 @@
-#include "Kernel/ShownName.h"
 #include "Guild/GuildWindow.h"
 
 #include "Actors/ActorName.h"
@@ -6,6 +5,7 @@
 #include "Core/LetterBuffer.h"
 #include "Core/Letters.h"
 #include "Core/PixelSize.h"
+#include "Kernel/ShownName.h"
 #include "Protocol/FrontEnd/CharacterName.h"
 #include "Tables/TextTable.h"
 #include "Math/X87.h"
