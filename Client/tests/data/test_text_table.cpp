@@ -1,5 +1,6 @@
 #include "Tables/TextTable.h"
 
+#include "Core/TextCodec.h"
 #include "Crypto/Xor3.h"
 #include "Data/DataError.h"
 
