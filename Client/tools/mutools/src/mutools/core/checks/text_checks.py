@@ -26,13 +26,12 @@ def printf_marks(text: str, spaced: bool = True) -> tuple[str, ...]:
 
 
 def printf_marks_match(source: str, translated: str) -> bool:
-    """The client's rule: a text without conversions is not given to sprintf, so loose percents do not count."""
-    converts = bool(printf_specifiers(source))
-    marks, given = printf_marks(source), printf_marks(translated, spaced=converts)
-    if not converts:
-        marks = tuple(mark for mark in marks if mark != LOOSE_PERCENT)
-        given = tuple(mark for mark in given if mark != LOOSE_PERCENT)
-    return marks == given
+    """The client's rule: in a text without conversions loose percents do not count, and a "%%" may stand for one."""
+    marks = printf_marks(source)
+    if printf_specifiers(source):
+        return marks == printf_marks(translated)
+    given = tuple(mark for mark in printf_marks(translated, spaced=False) if mark != LOOSE_PERCENT)
+    return set(given) <= {"%%"} and marks.count("%%") <= len(given) <= len(marks)
 
 
 def printf_specifiers(text: str) -> tuple[str, ...]:

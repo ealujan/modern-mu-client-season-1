@@ -22,3 +22,10 @@ Half price	50% menos	yes
 {0} % of life	{0} % de vida	yes
 {0} % of the sales	{0} % sobre las ventas	yes
 {0} of life	{0} %d de vida	no
+Luck (+ 25%)	Suerte (+25%%)	yes
+Reflects + 5% 	Refleja: 5%% 	yes
+5% and 10%	5%% y 10%	yes
+Luck (+ 25%)	Suerte (+25%% y 5%%)	no
+Half price	50%% menos	no
+150% attack	ataque %d%%	no
+%d gold, 50% off	%d de oro, 50%% menos	no

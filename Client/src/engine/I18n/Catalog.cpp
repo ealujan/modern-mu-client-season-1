@@ -186,18 +186,21 @@ bool AnyTakesArguments(const std::vector<std::string>& printed)
 }
 
 // mutools' check-po has the same rule (tests/data/i18n/marks.tsv). A text without conversions is given no arguments
-// (TakesArguments), so its loose percents, and its translation's ("% de" among them), may move or go.
+// (TakesArguments), so its loose percents, and its translation's ("% de" among them), may move or go. The client gives
+// some of them to sprintf all the same, which leaves a loose percent out: a "%%" may stand for one.
 bool Keeps(std::string_view source, std::string_view translation)
 {
     Placeholders asked = PlaceholdersOf(source);
-    const bool converts = AnyTakesArguments(asked.printed);
-    Placeholders found = PlaceholdersOf(translation, converts);
-    if (!converts)
+    if (AnyTakesArguments(asked.printed))
     {
-        std::erase(asked.printed, LoosePercent);
-        std::erase(found.printed, LoosePercent);
+        return asked == PlaceholdersOf(translation);
     }
-    return asked == found;
+    Placeholders found = PlaceholdersOf(translation, false);
+    const std::size_t loose = std::erase(asked.printed, LoosePercent);
+    std::erase(found.printed, LoosePercent);
+    const std::size_t doubled = asked.printed.size();
+    return asked.numbered == found.numbered && !AnyTakesArguments(found.printed) && found.printed.size() >= doubled &&
+           found.printed.size() <= doubled + loose;
 }
 
 // Each form keeps the placeholders of the singular or of the plural (some languages use the first form for 21).

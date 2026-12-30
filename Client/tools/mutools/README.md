@@ -291,7 +291,9 @@ A translation keeps its text's printf marks, the same ones in the same order, an
 same when `sprintf` takes the same argument for both: flags, widths and precisions may change (`%02d` and `%d`), and
 `% d` and `% s`, which many of the original's texts have by mistake, are `%d` and `%s`. `% ` before any other letter is
 a loose percent (`150% attack`), which findings show as `%?`: where the msgid has a conversion the text goes through
-`sprintf`, so the translation has it in the same place among the marks; where it has none, loose percents do not count.
+`sprintf`, so the translation has it in the same place among the marks; where it has none, loose percents do not count,
+and a `%%` may stand for one: the client gives some of those texts to `sprintf` too (the items' options), which leaves a
+loose percent out.
 The client's `I18n::Catalog` drops a translation by the same rule. `make-po` refuses the whole file (`INVALID_VALUE`, or
 `POINTER_NOT_FOUND` for a `msgctxt` with no entry) and names each text. `check-po` reports `PO_PRINTF_MISMATCH`,
 `PO_NEWLINE_MISMATCH`, `PO_BAD_CONTEXT`, `PO_DUPLICATE` and, with `--pot`, `PO_NOT_IN_TEMPLATE`, and exits 1. An empty
