@@ -37,6 +37,7 @@
 #include "support/Fnv1a.h"
 #include "support/GameHudContexts.h"
 #include "support/InventoryScenes.h"
+#include "support/RecordedBytes.h"
 #include "support/RecordingSink.h"
 #include "Data/Textures/TextureSet.h"
 #include "Render/TextureSlot.h"
@@ -734,7 +735,7 @@ inline std::string ControlsOf(GuildScene& scene)
                            std::bit_cast<std::uint32_t>(item.thumbY), std::bit_cast<std::uint32_t>(item.thumbHeight));
     };
     const auto button = [&](const Ui::OldButton& item)
-    { return std::format("{} p{} '{}'", base(item.base), item.pressed, item.label.value_or("-")); };
+    { return std::format("{} p{} '{}'", base(item.base), item.pressed, RecordedBytes(item.label.value_or("-"))); };
     std::string text = std::format("members[{}] notice[{}] union[{}]", list(guild.window.memberList),
                                    list(guild.window.noticeList), list(guild.window.unionList));
     for (const Ui::OldButton& item : guild.window.memberButtons)
