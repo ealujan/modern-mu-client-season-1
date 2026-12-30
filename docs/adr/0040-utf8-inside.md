@@ -38,9 +38,9 @@ the client holds and what the rasterizer reads; 0016's windows-1252 profile stay
    (`Text.bmd`), `dialog:`, `slide:`, `quest:` and `literal:` (the 14 Korean texts of the executable). The `msgid` is
    the original's text, which shows when an entry is missing. A skin's own words are English inside `tr('...')`, with
    its own `lang/es.po`.
-8. **The language** is `[Interface] Language`, `en` by default, and a row of the options panel. `App::LanguageChange`
-   applies it between two frames, so that no frame has two languages, and `IScene::TextsChanged` tells the scene to
-   read again the texts it keeps.
+8. **The language** is `[Interface] Language` and a row of the options panel. Without the key, it is the first of the
+   system's preferred languages that has a catalog, or English. `App::LanguageChange` applies it between two frames, so
+   that no frame has two languages, and `IScene::TextsChanged` tells the scene to read again the texts it keeps.
 9. **What is not translated:** the names of items, sets, monsters and NPCs, the commands and the emotes' triggers, what
    the server or a player says, and what was already said when the language changed.
 
