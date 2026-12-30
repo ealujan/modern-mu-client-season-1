@@ -7024,7 +7024,7 @@ msgstr "Disparar"
 #: Text.bmd:1412
 msgctxt "text:1412"
 msgid "Crear"
-msgstr "Crear"
+msgstr "Creación"
 
 #: Text.bmd:1413
 msgctxt "text:1413"
@@ -9621,3 +9621,93 @@ msgstr "Si tenés dudas, escribí en nuestro foro: http://forum.mulords.com.br"
 msgctxt "slide:2:18"
 msgid "Para suporte envie e-mail para admspawn@mulords.com.br"
 msgstr "Para pedir ayuda, mandá un correo a admspawn@mulords.com.br"
+
+#: quest.bmd:0
+msgctxt "quest:0"
+msgid " Find the 'Scroll of Emperor'!"
+msgstr "¡Encontrá el Scroll of the Emperor!"
+
+#: quest.bmd:1
+msgctxt "quest:1"
+msgid " Three Treasures of Mu"
+msgstr "Los tres tesoros de MU"
+
+#: quest.bmd:2
+msgctxt "quest:2"
+msgid "Gain'Hero status'!"
+msgstr "¡Ganate el título de héroe!"
+
+#: quest.bmd:3
+msgctxt "quest:3"
+msgid "Secret of'Dark Stone'"
+msgstr "El secreto de la Dark Stone"
+
+#: Literals.h:ticket-prize-hiddink-trip
+msgctxt "literal:ticket-prize-hiddink-trip"
+msgid "히딩크 고향 여행권"
+msgstr "Viaje al pueblo de Hiddink"
+
+#: Literals.h:ticket-prize-computer
+msgctxt "literal:ticket-prize-computer"
+msgid "펜티엄4 컴퓨터"
+msgstr "Computadora Pentium 4"
+
+#: Literals.h:ticket-prize-camera
+msgctxt "literal:ticket-prize-camera"
+msgid "디지탈카메라"
+msgstr "Cámara digital"
+
+#: Literals.h:ticket-prize-mouse-and-keyboard
+msgctxt "literal:ticket-prize-mouse-and-keyboard"
+msgid "로지텍 무선 마우스+키보드 세트"
+msgstr "Mouse y teclado Logitech inalámbricos"
+
+#: Literals.h:ticket-prize-memory
+msgctxt "literal:ticket-prize-memory"
+msgid "256M 램"
+msgstr "Memoria RAM de 256M"
+
+#: Literals.h:ticket-prize-magazine
+msgctxt "literal:ticket-prize-magazine"
+msgid "6개월 잡지 구독권"
+msgstr "Revista por 6 meses"
+
+#: Literals.h:ticket-prize-gift-card
+msgctxt "literal:ticket-prize-gift-card"
+msgid "문화상품권(만원)"
+msgstr "Vale de regalo (10,000 wones)"
+
+#: Literals.h:ticket-prize-mug
+msgctxt "literal:ticket-prize-mug"
+msgid "뮤 머그컵"
+msgstr "Taza de MU"
+
+#: Literals.h:ticket-prize-shirt
+msgctxt "literal:ticket-prize-shirt"
+msgid "뮤 T셔츠"
+msgstr "Remera de MU"
+
+#: Literals.h:ticket-prize-free-hours
+msgctxt "literal:ticket-prize-free-hours"
+msgid "뮤 10시간 무료이용권"
+msgstr "10 horas gratis de MU"
+
+#: Literals.h:dialog-already-open
+msgctxt "literal:dialog-already-open"
+msgid "이미 팝업창이 떠 있습니다."
+msgstr "Ya hay una ventana abierta."
+
+#: Literals.h:server-move-error
+msgctxt "literal:server-move-error"
+msgid "서버 이전시 오류 발생 : 문의 바람"
+msgstr "Error al cambiar de servidor: avisá al soporte"
+
+#: Literals.h:siege-weapon-select-failed
+msgctxt "literal:siege-weapon-select-failed"
+msgid "공성 무기 선택 실패"
+msgstr "No se pudo elegir el arma de asedio"
+
+#: Literals.h:siege-weapon-fire-failed
+msgctxt "literal:siege-weapon-fire-failed"
+msgid "공성무기 발사 실패했습니다."
+msgstr "El arma de asedio no pudo disparar."

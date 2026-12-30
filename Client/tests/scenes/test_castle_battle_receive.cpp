@@ -32,12 +32,14 @@
 #include "support/RecordingSink.h"
 #include "support/RegisteredPanel.h"
 #include "support/FakeTextureStore.h"
+#include "support/LongTexts.h"
 #include "support/SceneDataFiles.h"
 #include "support/ViewportHandlers.h"
 #include "Assets/FaunaModels.h"
 #include "Ui/PanelRegistry.h"
 #include "CastleSiege/CastleReceiveContext.h"
 
+#include <algorithm>
 #include <gtest/gtest.h>
 
 #include <array>
@@ -399,6 +401,36 @@ TEST_P(CastleBattleReceiveTest, TheBattleClockStoresRawHoursAndMinutesAndTheRece
 }
 
 // 0x6c8618 and 0x6c862c, "공성 무기 선택 실패" and "공성무기 발사 실패했습니다.": a letter for each EUC-KR byte.
+TEST_P(CastleBattleReceiveTest, AWeaponThatFailsIsSaidInTheCatalogsLanguage)
+{
+    const auto spanish = Client::Tests::CatalogOf(
+        "msgctxt \"literal:siege-weapon-select-failed\"\nmsgid \"공성 무기 선택 실패\"\nmsgstr \"No se pudo\"\n");
+    m_texts.Translate(&spanish);
+
+    Apply(Battle::WeaponOpen{.result = 0});
+
+    const auto& entries = m_world->States().chat.log.entries;
+    ASSERT_EQ(entries.size(), 1U);
+    EXPECT_EQ(entries.front().text, "No se pudo");
+}
+
+// 1484 and 1485 have a %s that the original gives nothing: it is the name of whoever holds the switch.
+TEST_P(CastleBattleReceiveTest, ACrownAccessNamesWhoHoldsTheSwitch)
+{
+    std::map<std::size_t, std::string> table = BattleTexts();
+    table[1485] = "%s pulsado";
+    m_texts = Client::Tests::MakeTextTable(table);
+    Client::Kernel::ActorState& actor = m_world->Actors()[5];
+    actor.alive = true;
+    actor.key = 0x0123;
+    constexpr std::string_view Name = "Benteveo";
+    std::ranges::transform(Name, actor.name.begin(), [](char letter) { return static_cast<std::byte>(letter); });
+
+    Apply(Battle::CrownAccess{.firstKey = 0x0123, .status = 1});
+
+    EXPECT_EQ(m_world->Panels().delegated.panelDialog.lines[0], "Benteveo pulsado");
+}
+
 TEST_P(CastleBattleReceiveTest, AWeaponThatFailsIsSaidWithTheBinarysBytes)
 {
     const auto& entries = m_world->States().chat.log.entries;

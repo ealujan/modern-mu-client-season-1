@@ -55,6 +55,7 @@
 #include "support/Bytes.h"
 #include "support/CastleStates.h"
 #include "support/FileBytes.h"
+#include "support/LongTexts.h"
 #include "support/RegisteredPanel.h"
 #include "support/SameBytes.h"
 #include "support/TableFiles.h"
@@ -1312,6 +1313,21 @@ TEST_F(EventPacketsTest, TheEventSoundPlaysItsSound)
 }
 
 // ----- BC 00 and BC 01.
+
+// 868 is the quest window's "Entries allowed: %d": with a language the jewel mix ends with 858, "completed".
+TEST_F(EventPacketsTest, ATranslatedJewelMixEndsSayingThatItWasDone)
+{
+    std::map<std::size_t, std::string> table = EventTexts();
+    table[858] = "hecho";
+    texts = Client::Tests::MakeTextTable(table);
+    const auto english = Client::Tests::CatalogOf(Client::Tests::PoEntry(858, "hecho", "done"));
+    texts.Translate(&english);
+
+    Applied(Events::JewelMixResult{.subcode = Client::Protocol::JewelMix::MixSubcode, .result = 0});
+
+    ASSERT_FALSE(States().chat.log.entries.empty());
+    EXPECT_EQ(States().chat.log.entries.front().text, "mezclapara done");
+}
 
 // The message "%s%s %s" (mix or unmix, 1816 and 868 as they are) or the notice, and then the mix window (0x402e50,
 // ChaosMix/JewelMix.h, milestone 6) goes back to the choice: with mode 0, the 0xa2, and with 1, the 0xa4. 1 opens

@@ -9,6 +9,7 @@
 #include <algorithm>
 #include <cstddef>
 #include <format>
+#include <memory>
 #include <optional>
 #include <span>
 #include <string>
@@ -20,7 +21,7 @@ namespace Client::Tables
 {
 TextTable::TextTable(std::vector<char> decrypted, Core::TextEncoding encoding) : m_records(std::move(decrypted))
 {
-    std::vector<std::string>& texts = m_languages.emplace_back();
+    std::vector<std::string>& texts = m_languages.emplace_back().texts;
     texts.reserve(TextCount);
     for (std::size_t index = 0; index < TextCount; ++index)
     {
@@ -36,7 +37,7 @@ void TextTable::Translate(const I18n::Catalog* catalog)
     {
         return;
     }
-    std::vector<std::string> texts = m_languages.front();
+    std::vector<std::string> texts = m_languages.front().texts;
     for (std::size_t index = 0; index < texts.size(); ++index)
     {
         const std::string context = std::format("text:{}", index);
@@ -45,22 +46,35 @@ void TextTable::Translate(const I18n::Catalog* catalog)
             texts[index] = *translation;
         }
     }
-    const auto same = std::ranges::find(m_languages, texts);
+    const bool translated = texts != m_languages.front().texts;
+    const auto same = std::ranges::find_if(m_languages, [&](const Language& language)
+                                           { return language.catalog && *language.catalog == *catalog; });
     m_shown = static_cast<std::size_t>(same - m_languages.begin());
     if (same == m_languages.end())
     {
-        m_languages.push_back(std::move(texts));
+        m_languages.push_back({.texts = std::move(texts),
+                               .catalog = std::make_shared<I18n::Catalog>(*catalog),
+                               .translated = translated});
     }
+}
+
+std::optional<std::string_view> TextTable::TranslationOf(std::string_view context, std::string_view original) const&
+{
+    if (m_shown >= m_languages.size() || !m_languages[m_shown].catalog)
+    {
+        return std::nullopt;
+    }
+    return m_languages[m_shown].catalog->TranslationOf(context, original);
 }
 
 // Checks the records it has, not TextCount: a moved-from table may have none.
 std::optional<std::string_view> TextTable::Text(std::size_t index) const&
 {
-    if (m_shown >= m_languages.size() || index >= m_languages[m_shown].size())
+    if (m_shown >= m_languages.size() || index >= m_languages[m_shown].texts.size())
     {
         return std::nullopt;
     }
-    return std::string_view(m_languages[m_shown][index]);
+    return std::string_view(m_languages[m_shown].texts[index]);
 }
 
 std::optional<std::string_view> TextTable::Record(std::size_t index) const&
@@ -85,6 +99,18 @@ Core::Expected<TextTable, Data::DataError> LoadTextTable(std::span<const std::by
     std::ranges::copy(file.first(TextTableSize), decoded.begin());
     Crypto::Xor3(decoded);
     return TextTable(std::move(records), encoding);
+}
+
+std::string WordsIn(const TextTable* texts, std::string_view context, std::string_view original)
+{
+    if (texts != nullptr)
+    {
+        if (const auto translation = texts->TranslationOf(context, original))
+        {
+            return std::string(*translation);
+        }
+    }
+    return std::string(original);
 }
 
 std::string RecordName(std::span<const std::byte> record)

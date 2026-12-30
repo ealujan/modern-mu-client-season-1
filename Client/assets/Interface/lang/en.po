@@ -7024,7 +7024,7 @@ msgstr "Fire"
 #: Text.bmd:1412
 msgctxt "text:1412"
 msgid "Crear"
-msgstr "Create"
+msgstr "Creation"
 
 #: Text.bmd:1413
 msgctxt "text:1413"
@@ -9621,3 +9621,93 @@ msgstr "If you have questions, post them in our forum: http://forum.mulords.com.
 msgctxt "slide:2:18"
 msgid "Para suporte envie e-mail para admspawn@mulords.com.br"
 msgstr "For support, send an email to admspawn@mulords.com.br"
+
+#: quest.bmd:0
+msgctxt "quest:0"
+msgid " Find the 'Scroll of Emperor'!"
+msgstr "Find the Scroll of the Emperor!"
+
+#: quest.bmd:1
+msgctxt "quest:1"
+msgid " Three Treasures of Mu"
+msgstr "Three Treasures of MU"
+
+#: quest.bmd:2
+msgctxt "quest:2"
+msgid "Gain'Hero status'!"
+msgstr "Gain Hero status!"
+
+#: quest.bmd:3
+msgctxt "quest:3"
+msgid "Secret of'Dark Stone'"
+msgstr "Secret of the Dark Stone"
+
+#: Literals.h:ticket-prize-hiddink-trip
+msgctxt "literal:ticket-prize-hiddink-trip"
+msgid "히딩크 고향 여행권"
+msgstr "Trip to Hiddink's hometown"
+
+#: Literals.h:ticket-prize-computer
+msgctxt "literal:ticket-prize-computer"
+msgid "펜티엄4 컴퓨터"
+msgstr "Pentium 4 computer"
+
+#: Literals.h:ticket-prize-camera
+msgctxt "literal:ticket-prize-camera"
+msgid "디지탈카메라"
+msgstr "Digital camera"
+
+#: Literals.h:ticket-prize-mouse-and-keyboard
+msgctxt "literal:ticket-prize-mouse-and-keyboard"
+msgid "로지텍 무선 마우스+키보드 세트"
+msgstr "Logitech wireless mouse + keyboard"
+
+#: Literals.h:ticket-prize-memory
+msgctxt "literal:ticket-prize-memory"
+msgid "256M 램"
+msgstr "256M of RAM"
+
+#: Literals.h:ticket-prize-magazine
+msgctxt "literal:ticket-prize-magazine"
+msgid "6개월 잡지 구독권"
+msgstr "6-month magazine subscription"
+
+#: Literals.h:ticket-prize-gift-card
+msgctxt "literal:ticket-prize-gift-card"
+msgid "문화상품권(만원)"
+msgstr "Gift voucher (10,000 won)"
+
+#: Literals.h:ticket-prize-mug
+msgctxt "literal:ticket-prize-mug"
+msgid "뮤 머그컵"
+msgstr "MU mug"
+
+#: Literals.h:ticket-prize-shirt
+msgctxt "literal:ticket-prize-shirt"
+msgid "뮤 T셔츠"
+msgstr "MU T-shirt"
+
+#: Literals.h:ticket-prize-free-hours
+msgctxt "literal:ticket-prize-free-hours"
+msgid "뮤 10시간 무료이용권"
+msgstr "10 free hours of MU"
+
+#: Literals.h:dialog-already-open
+msgctxt "literal:dialog-already-open"
+msgid "이미 팝업창이 떠 있습니다."
+msgstr "A window is already open."
+
+#: Literals.h:server-move-error
+msgctxt "literal:server-move-error"
+msgid "서버 이전시 오류 발생 : 문의 바람"
+msgstr "Server transfer error: contact support"
+
+#: Literals.h:siege-weapon-select-failed
+msgctxt "literal:siege-weapon-select-failed"
+msgid "공성 무기 선택 실패"
+msgstr "Siege weapon selection failed"
+
+#: Literals.h:siege-weapon-fire-failed
+msgctxt "literal:siege-weapon-fire-failed"
+msgid "공성무기 발사 실패했습니다."
+msgstr "The siege weapon failed to fire."

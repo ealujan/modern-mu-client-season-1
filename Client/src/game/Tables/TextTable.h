@@ -6,6 +6,7 @@
 #include "GameApi.h"
 
 #include <cstddef>
+#include <memory>
 #include <optional>
 #include <span>
 #include <string>
@@ -39,13 +40,19 @@ class GAME_API TextTable
 public:
     // Text(n) is from now on the translation of msgctxt "text:n", msgid the record as UTF-8, and that UTF-8 when the
     // catalog has none. nullptr gives the records back. A language's strings are built once and kept as long as the
-    // table, so a view taken before a change still reads the old language.
+    // table, so a view taken before a change still reads the old language. It keeps the catalog too, for TranslationOf.
     void Translate(const I18n::Catalog* catalog);
     // Whether any text shows a translation: it may be longer than the original's buffers (Ui::PassesTheBuffer).
     [[nodiscard]] bool Translated() const
     {
-        return m_shown != 0;
+        return m_shown < m_languages.size() && m_languages[m_shown].translated;
     }
+
+    // The language's words for a text that is not Text.bmd's (Dialog.bmd, slide.bmd, quest.bmd, the code's), by the
+    // msgctxt that mutools gives it. None without a catalog or without the entry. Valid as long as the table.
+    [[nodiscard]] std::optional<std::string_view> TranslationOf(std::string_view context,
+                                                                std::string_view original) const&;
+    std::optional<std::string_view> TranslationOf(std::string_view context, std::string_view original) const&& = delete;
 
     // UTF-8. std::nullopt if index >= TextCount. An index from the server can overflow (FUN_004da070 adds 2020 to a
     // packet byte), and the original would read past the table. The text points into the table: valid until it is
@@ -69,8 +76,16 @@ private:
                                                                              Core::TextEncoding encoding);
 
     std::vector<char> m_records;
+    struct Language
+    {
+        std::vector<std::string> texts;
+        // Null for the originals. Shared so that growing the vector does not move its strings.
+        std::shared_ptr<const I18n::Catalog> catalog;
+        bool translated = false;
+    };
+
     // The originals first, then each different language. Growing the outer vector does not move a language's strings.
-    std::vector<std::vector<std::string>> m_languages;
+    std::vector<Language> m_languages;
     std::size_t m_shown = 0;
 };
 
@@ -95,6 +110,9 @@ std::string_view TextOr(const TextTable&& texts, std::size_t index, std::string_
 }
 
 std::string_view RecordOr(const TextTable&& texts, std::size_t index, std::string_view fallback = {}) = delete;
+
+// TranslationOf, or `original` without a table or without an entry.
+[[nodiscard]] GAME_API std::string WordsIn(const TextTable* texts, std::string_view context, std::string_view original);
 
 // A record's name as strcpy and sprintf("%s") read it: up to its '\0', inside the record.
 [[nodiscard]] GAME_API std::string RecordName(std::span<const std::byte> record);

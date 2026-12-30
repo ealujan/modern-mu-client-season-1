@@ -1,4 +1,5 @@
 import json
+import re
 import struct
 from collections.abc import Callable
 from pathlib import Path
@@ -9,18 +10,21 @@ from mutools.core.documents.record_table import RecordTable
 from mutools.core.documents.text_table import TEXT_RECORD_COUNT, TEXT_RECORD_SIZE, TextTable
 from mutools.core.formats.dialog_format import DIALOG_FORMAT
 from mutools.core.formats.po_file import read_po
+from mutools.core.formats.quest_format import QUEST_FORMAT
 from mutools.core.formats.slide_format import SLIDE_FORMAT
 from mutools.core.formats.text_format import TextFormat
+from mutools.core.game_texts import LITERALS
 from tests.adapters.cli.conftest import Cli, Run
 
 type MakeTable = Callable[..., Path]
 
-GAME_ENTRIES = 1645 + 153 + 67  # Text.bmd, Dialog.bmd and slide.bmd
+# Text.bmd, Dialog.bmd, slide.bmd, quest.bmd and the client's own literals.
+GAME_ENTRIES = 1645 + 153 + 67 + 4 + 14
 
 
 @pytest.fixture
 def game_tables(reference_data: Path) -> list[Path]:
-    return [reference_data / "Local" / name for name in ("Text.bmd", "Dialog.bmd", "slide.bmd")]
+    return [reference_data / "Local" / name for name in ("Text.bmd", "Dialog.bmd", "slide.bmd", "quest.bmd")]
 
 
 @pytest.fixture
@@ -134,6 +138,37 @@ def test_one_template_takes_several_tables_in_the_order_given(cli: Cli, table: M
     assert contexts == ["text:4", "dialog:1", "slide:0:0"]
 
 
+def quest_file(folder: Path, names: dict[int, bytes]) -> Path:
+    records = [bytes(0x2A8)] * 200
+    for number, name in names.items():
+        records[number] = (bytes(5) + name).ljust(0x2A8, b"\0")
+    path = folder / "quest.bmd"
+    path.write_bytes(QUEST_FORMAT.encode(RecordTable(tuple(records), "windows-1252-xp", None, b"")))
+    return path
+
+
+def test_a_quest_gives_its_name_and_the_literals_follow_the_tables(cli: Cli, tmp_path: Path) -> None:
+    source, out = quest_file(tmp_path, {2: b" Find it!"}), tmp_path / "game.pot"
+    run = cli("text", "export-pot", source, "--literals", "--out", out)
+    assert run.code == 0, run.err
+    first, *literals = read_po(out.read_bytes()).entries
+    assert (first.context, first.msgid, first.references) == ("quest:2", " Find it!", ("quest.bmd:2",))
+    assert len(literals) == 14
+    assert (literals[10].context, literals[10].msgid) == ("literal:dialog-already-open", "이미 팝업창이 떠 있습니다.")
+
+
+def test_a_literals_msgid_is_the_korean_of_the_clients_bytes(reference_data: Path) -> None:
+    header = reference_data.parents[1] / "src" / "game" / "Tables" / "Literals.h"
+    source = header.read_text("utf-8")
+    for name, korean in LITERALS:
+        entry = re.search(rf'\{{"{name}",\s*((?:"(?:[^"\\]|\\.)*"\s*)+),\s*"{re.escape(korean)}"\}}', source)
+        assert entry, name
+        pieces = re.findall(r'"((?:[^"\\]|\\.)*)"', entry[1])
+        assert b"".join(piece.encode().decode("unicode_escape").encode("latin-1") for piece in pieces) == korean.encode(
+            "cp949"
+        )
+
+
 def test_a_table_without_texts_for_a_catalog_is_refused(cli: Cli, reference_data: Path, tmp_path: Path) -> None:
     out = tmp_path / "game.pot"
     run = cli("text", "export-pot", reference_data / "Gate.bmd", "--out", out)
@@ -162,8 +197,8 @@ def test_the_original_tables_give_one_entry_per_text_and_the_same_file_twice(
     cli: Cli, game_tables: list[Path], tmp_path: Path
 ) -> None:
     first, second = tmp_path / "a.pot", tmp_path / "b.pot"
-    run = cli("text", "export-pot", *game_tables, "--out", first)
-    cli("text", "export-pot", *game_tables, "--out", second)
+    run = cli("text", "export-pot", *game_tables, "--literals", "--out", first)
+    cli("text", "export-pot", *game_tables, "--literals", "--out", second)
     assert (run.json["data"]["entries"], len(read_po(first.read_bytes()).entries)) == (GAME_ENTRIES, GAME_ENTRIES)
     assert first.read_bytes() == second.read_bytes()
 
@@ -310,6 +345,8 @@ def test_check_po_finds_a_hand_edit(
         ("dialog:53", "/records/53/text"),
         ("dialog:53:answer:2", "/records/53/answers/2"),
         ("slide:1:4", "/records/0/groups/1/texts/4"),
+        ("quest:2", "/records/2/name"),
+        ("literal:server-move-error", "/literals/server-move-error"),
     ],
 )
 def test_a_finding_points_at_the_text_in_its_table(cli: Cli, tmp_path: Path, context: str, pointer: str) -> None:
@@ -342,7 +379,7 @@ def test_the_committed_template_is_the_export_of_the_original_tables(
     cli: Cli, game_tables: list[Path], lang: Path, tmp_path: Path
 ) -> None:
     out = tmp_path / "game.pot"
-    cli("text", "export-pot", *game_tables, "--out", out)
+    cli("text", "export-pot", *game_tables, "--literals", "--out", out)
     assert (lang / "game.pot").read_bytes() == out.read_bytes()
 
 

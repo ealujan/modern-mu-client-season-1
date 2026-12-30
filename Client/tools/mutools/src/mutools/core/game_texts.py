@@ -9,7 +9,25 @@ from mutools.core.documents.text_table import TextTable, decode_text, text_point
 from mutools.core.json_types import JsonObject, JsonValue
 from mutools.core.leaves import is_blank, leaf_text
 
-CATALOG_FILES: Final = "Text.bmd, Dialog.bmd or slide.bmd"
+CATALOG_FILES: Final = "Text.bmd, Dialog.bmd, slide.bmd or quest.bmd"
+# The Korean texts in the client's code and not in a table, as Client/src/game/Tables/Literals.h holds them.
+LITERALS_FILE: Final = "Literals.h"
+LITERALS: Final = (
+    ("ticket-prize-hiddink-trip", "히딩크 고향 여행권"),
+    ("ticket-prize-computer", "펜티엄4 컴퓨터"),
+    ("ticket-prize-camera", "디지탈카메라"),
+    ("ticket-prize-mouse-and-keyboard", "로지텍 무선 마우스+키보드 세트"),
+    ("ticket-prize-memory", "256M 램"),
+    ("ticket-prize-magazine", "6개월 잡지 구독권"),
+    ("ticket-prize-gift-card", "문화상품권(만원)"),
+    ("ticket-prize-mug", "뮤 머그컵"),
+    ("ticket-prize-shirt", "뮤 T셔츠"),
+    ("ticket-prize-free-hours", "뮤 10시간 무료이용권"),
+    ("dialog-already-open", "이미 팝업창이 떠 있습니다."),
+    ("server-move-error", "서버 이전시 오류 발생 : 문의 바람"),
+    ("siege-weapon-select-failed", "공성 무기 선택 실패"),
+    ("siege-weapon-fire-failed", "공성무기 발사 실패했습니다."),
+)
 
 _NUMBER: Final = r"(0|[1-9]\d*)"
 _POINTERS: Final = (
@@ -17,6 +35,7 @@ _POINTERS: Final = (
     (re.compile(f"dialog:{_NUMBER}"), "/records/{}/text".format),
     (re.compile(f"dialog:{_NUMBER}:answer:{_NUMBER}"), "/records/{}/answers/{}".format),
     (re.compile(f"slide:{_NUMBER}:{_NUMBER}"), "/records/0/groups/{}/texts/{}".format),
+    (re.compile(f"quest:{_NUMBER}"), "/records/{}/name".format),
 )
 
 
@@ -28,7 +47,15 @@ class GameText:
     text: str | None
 
 
+def literal_texts() -> Iterator[GameText]:
+    for name, korean in LITERALS:
+        yield GameText(f"literal:{name}", name, korean)
+
+
 def pointer_of(context: str) -> str | None:
+    if context.startswith("literal:"):
+        name = context.removeprefix("literal:")
+        return f"/literals/{name}" if name in dict(LITERALS) else None
     for pattern, pointer in _POINTERS:
         if match := pattern.fullmatch(context):
             return pointer(*map(int, match.groups()))
@@ -64,8 +91,14 @@ def _slide_texts(records: list[Any]) -> Iterator[GameText]:
             yield from _leaf(f"slide:{number}:{place}", f"{number}:{place}", text)
 
 
+def _quest_texts(records: list[Any]) -> Iterator[GameText]:
+    for number, record in enumerate(records):
+        yield from _leaf(f"quest:{number}", f"{number}", record["name"])
+
+
 _RECORD_TEXTS: Final[dict[str, Callable[[list[Any]], Iterator[GameText]]]] = {
     "dialog": _dialog_texts,
+    "quest": _quest_texts,
     "slide": _slide_texts,
 }
 

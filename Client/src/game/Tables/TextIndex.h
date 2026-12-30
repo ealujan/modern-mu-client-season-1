@@ -40,6 +40,7 @@ inline constexpr std::size_t ToCombineTheItemsText = 587;
 inline constexpr std::size_t CombiningText = 591;
 inline constexpr std::size_t ExcellentText = 620;
 inline constexpr std::size_t CommandRequirementText = 698;
+inline constexpr std::size_t CompletedSuccessfullyText = 858;
 inline constexpr std::size_t EntriesAllowedText = 868;
 inline constexpr std::size_t AcquiredText = 918;
 inline constexpr std::size_t CloseShortcutText = 927;

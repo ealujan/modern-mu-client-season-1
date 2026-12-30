@@ -208,7 +208,7 @@ reports none of those, and `TEXTURE_ELSEWHERE` is only for a name you write.
 | Take out the last action | `action remove FILE N --limit 1` | `actions`: how many are left |
 | Take a model to Blender | `gltf export FILE --output M.glb` | `joints`, `meshes`, `animations`, `untextured`, `size` |
 | Bring an animation back from Blender | `gltf import FILE M.glb --animation NAME --limit 1` | `animation`, `keys`, `action`, `changed` |
-| Text.bmd, Dialog.bmd and slide.bmd as one gettext template | `text export-pot FILE... --out OUT.pot` | `entries`, `warnings` |
+| Text.bmd, Dialog.bmd, slide.bmd and quest.bmd as one gettext template | `text export-pot FILE... [--literals] --out OUT.pot` | `entries`, `warnings` |
 | A language's `.po` from `{"<msgctxt>": "text"}` | `text make-po OUT.pot T.json --language es --out es.po` | `translated`, `missing`; refusals name each text |
 | Check a `.po` edited by hand | `text check-po es.po --pot OUT.pot` | `findings` (exit 1), `missing` |
 | A skin's words (`tr('...')` in its `.rml`) as a template | `skin export-pot SKIN_FOLDER --out OUT.pot` | `words` |
@@ -389,7 +389,7 @@ text says `% d`, with a space of your own before it. A dialog has room for 7 row
 
 <!-- recipe: export-a-template -->
 ```bash
-mutools text export-pot $REF/Local/Text.bmd $REF/Local/Dialog.bmd $REF/Local/slide.bmd --out $TMP/game.pot
+mutools text export-pot $REF/Local/Text.bmd $REF/Local/Dialog.bmd $REF/Local/slide.bmd $REF/Local/quest.bmd --literals --out $TMP/game.pot
 mutools text check-po $TMP/game.pot --pot $TMP/game.pot
 ```
 

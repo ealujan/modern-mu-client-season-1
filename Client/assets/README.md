@@ -9,7 +9,8 @@ Nada de adentro se toca. El `.gitattributes` de la raíz la marca `-text`, para 
 cambie un fin de línea a `Macro.txt` ni a un `.bmd` sin un byte 0. `Data.sha256` tiene el hash
 de cada archivo.
 
-Las traducciones de `Local/Text.bmd`, `Local/Dialog.bmd` y `Local/slide.bmd` no van ahí sino en `Interface/lang/`:
+Las traducciones de `Local/Text.bmd`, `Local/Dialog.bmd`, `Local/slide.bmd`, `Local/quest.bmd` y los textos
+coreanos del código no van ahí sino en `Interface/lang/`:
 `game.pot` y un `.po` por idioma, que arma `mutools text` (su [README](../tools/mutools/README.md#translations)).
 
 ## Verificarla

@@ -217,6 +217,8 @@ engine/Data/Models/ModelFiles.h	68	engine/Data/Models	engine/Data/Models	high	en
 game/Tables/AddedEmotes.cpp	134	game/Tables	game/Tables	high	MuRet's own emote table (Data/MuRet/Emotes.txt), read once with the other data files
 game/Tables/AddedEmotes.h	42	game/Tables	game/Tables	high	MuRet's own emote table (Data/MuRet/Emotes.txt), read once with the other data files
 game/Tables/ItemCode.h	104	game/Tables	game/Tables	high	an item's group, code and model are Item.bmd's identity, which every module that names an item shares (item vocabulary, Task 9)
+game/Tables/Literals.cpp	25	game/Tables	game/Tables	high	a MU text table's words: the code's own Korean literals
+game/Tables/Literals.h	108	game/Tables	game/Tables	high	a MU text table's words: the code's own Korean literals
 game/Tables/ModelLoadCalls.cpp	51	game/Tables	game/Tables	high	which file main.exe loads into which slot is MU's content, not the engine's (item vocabulary)
 game/Tables/ModelLoadCalls.h	18	game/Tables	game/Tables	high	which file main.exe loads into which slot is MU's content, not the engine's (item vocabulary)
 game/Tables/ModelTextureCalls.cpp	240	game/Tables	game/Tables	high	which file main.exe loads into which slot is MU's content, not the engine's (item vocabulary)

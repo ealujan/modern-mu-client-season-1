@@ -296,11 +296,13 @@ Core::Expected<void, std::string> StepTheQuestion(const SecondGuildStepContext& 
         const std::array<std::string, 1> lines{std::string(text.Value())};
         Chat::ChatMessages messages(context.world, context.chat, *context.measure,
                                     [screen = context.screen] { return screen; });
-        auto opened = Ui::PopUpThePanelDialog(
-            context.world.Panels().delegated.panelDialog,
-            Ui::PanelDialogRequest{
-                .lines = lines, .flags = Ui::PanelDialogOk, .owner = Ui::PanelDialogOwner::None, .placed = 0},
-            *context.measure, context.world.Hud().dcFont, messages, context.now);
+        auto opened = Ui::PopUpThePanelDialog(context.world.Panels().delegated.panelDialog,
+                                              Ui::PanelDialogRequest{.lines = lines,
+                                                                     .flags = Ui::PanelDialogOk,
+                                                                     .owner = Ui::PanelDialogOwner::None,
+                                                                     .placed = 0,
+                                                                     .texts = context.texts},
+                                              *context.measure, context.world.Hud().dcFont, messages, context.now);
         if (!opened.HasValue())
             return Core::Unexpected(std::move(opened).Error());
         window.dialog2a0 = opened.Value();

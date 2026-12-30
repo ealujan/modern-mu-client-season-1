@@ -232,10 +232,12 @@ constexpr std::size_t ItemAcquiredText = Tables::Texts::AcquiredText;
 constexpr std::string_view ItemNoticeFormat = "%s %s";
 
 // 0x4e4547 and 0x4da540: the results of BC 00 and BC 01.
-constexpr std::size_t JewelMixText = Tables::Texts::MixJewelText;              // 0x7741068
-constexpr std::size_t JewelUnmixText = Tables::Texts::UnmixJewelText;          // 0x7740f3c
-constexpr std::size_t JewelToText = Tables::Texts::ToText;                     // 0x77421fc
-constexpr std::size_t JewelTimesText = Tables::Texts::EntriesAllowedText;      // 0x76fcb0c
+constexpr std::size_t JewelMixText = Tables::Texts::MixJewelText;         // 0x7741068
+constexpr std::size_t JewelUnmixText = Tables::Texts::UnmixJewelText;     // 0x7740f3c
+constexpr std::size_t JewelToText = Tables::Texts::ToText;                // 0x77421fc
+constexpr std::size_t JewelTimesText = Tables::Texts::EntriesAllowedText; // 0x76fcb0c
+// "completed successfully!", which 1816's translations lead into.
+constexpr std::size_t JewelDoneText = Tables::Texts::CompletedSuccessfullyText;
 constexpr std::size_t JewelMissingText = Tables::Texts::ItemsMissingToMixText; // 0x7742328
 constexpr std::size_t JewelNoZenText = 1811;                                   // 0x7741c20
 constexpr std::size_t JewelWrongItemText = 1812;                               // 0x7741d4c
@@ -1120,7 +1122,9 @@ private:
     Applied JewelMessage(std::size_t title, std::string_view where)
     {
         std::array<Crt::FormatArgument, 3> arguments{};
-        const std::array<std::size_t, 3> texts{title, JewelToText, JewelTimesText};
+        // The original ends with 868, the quest window's count of entries, whose %d nobody fills here.
+        const bool translated = m_context.texts != nullptr && m_context.texts->Translated();
+        const std::array<std::size_t, 3> texts{title, JewelToText, translated ? JewelDoneText : JewelTimesText};
         for (std::size_t index = 0; index < texts.size(); ++index)
         {
             auto argument = TextArgument(texts[index], where);

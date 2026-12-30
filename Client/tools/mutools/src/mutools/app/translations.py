@@ -11,7 +11,14 @@ from mutools.core.checks.translation_checks import check_translation
 from mutools.core.errors import ErrorCode, MutoolsError
 from mutools.core.findings import Finding, Severity
 from mutools.core.formats.po_file import PoEntry, PoFile, po_bytes, read_po
-from mutools.core.game_texts import CATALOG_FILES, GameText, game_texts, pointer_of
+from mutools.core.game_texts import (
+    CATALOG_FILES,
+    LITERALS_FILE,
+    GameText,
+    game_texts,
+    literal_texts,
+    pointer_of,
+)
 from mutools.core.ports import FileStore
 
 POT_HEADER: Final = (
@@ -61,13 +68,13 @@ def _texts_of(store: FileStore, source: Path, encoding: str | None) -> tuple[Gam
     return texts
 
 
-def _entry(source: Path, context: str, place: str, text: str) -> PoEntry:
+def _entry(source: str, context: str, place: str, text: str) -> PoEntry:
     flags = ("c-format",) if PRINTF_PATTERN.search(text) else ()
-    return PoEntry(context, text, "", (f"{source.name}:{place}",), flags)
+    return PoEntry(context, text, "", (f"{source}:{place}",), flags)
 
 
 def export_pot(
-    store: FileStore, sources: Iterable[Path], out: Path, *, encoding: str | None, dry_run: bool
+    store: FileStore, sources: Iterable[Path], out: Path, *, literals: bool, encoding: str | None, dry_run: bool
 ) -> Exported:
     check_name(out, ".pot")
     sources = tuple(sources)
@@ -82,7 +89,10 @@ def export_pot(
                 pointer = pointer_of(found.context) or ""
                 warnings.append(Finding("TEXT_NOT_DECODABLE", Severity.WARNING, pointer, message))
             else:
-                entries[found.context] = _entry(source, found.context, found.place, found.text)
+                entries[found.context] = _entry(source.name, found.context, found.place, found.text)
+    if literals:
+        for found in literal_texts():
+            entries[found.context] = _entry(LITERALS_FILE, found.context, found.place, found.text or "")
     changed = write_output(store, out, po_bytes(POT_HEADER, entries.values()), dry_run=dry_run)
     return Exported(PotExport(out, sources, len(entries), changed, dry_run), tuple(warnings))
 

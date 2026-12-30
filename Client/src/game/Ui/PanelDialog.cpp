@@ -2,7 +2,6 @@
 
 #include "Core/Expected.h"
 #include "Core/Letters.h"
-#include "Core/Windows1252.h"
 #include "Kernel/IOnScreenMessages.h"
 #include "Render/Text/FontSet.h"
 #include "Render/Text/IGlyphRasterizer.h"
@@ -13,6 +12,7 @@
 #include "Ui/Widget.h"
 #include "Sound/SoundIds.h"
 #include "Audio/SoundId.h"
+#include "Tables/Literals.h"
 
 #include <algorithm>
 #include <array>
@@ -271,7 +271,8 @@ Core::Expected<std::uint32_t, std::string> PopUpThePanelDialog(PanelDialogState&
     case PanelDialogOpening::Busy:
     {
         // 0x660109..0x660115: 0x555190(0x6e57a4, 0x6d69a8, 1); OutputDebugStringA (0x660103) leaves nothing.
-        auto added = messages.Add({}, Core::DecodeWindows1252(PanelDialogBusyNotice), PanelDialogBusyNoticeType);
+        auto added =
+            messages.Add({}, Tables::Shown(request.texts, Tables::Literal::PanelDialogBusy), PanelDialogBusyNoticeType);
         if (!added.HasValue())
             return Core::Unexpected(std::move(added).Error());
         return 0U;

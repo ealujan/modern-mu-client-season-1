@@ -223,6 +223,7 @@ void GameClient::KeepTheTables(const Tables::GameData& data)
     {
         Ui::LoadTheSlides(m_world.Hud().slides, *data.slides);
     }
+    m_world.Hud().slides.words = data.text ? &*data.text : nullptr;
 }
 
 // 0x4be644: WinMain's exit deletes the old windows' owner (0x4aeda0), and its chats leave their rooms.

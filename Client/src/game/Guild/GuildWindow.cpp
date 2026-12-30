@@ -271,10 +271,10 @@ Core::Expected<void, std::string> OpenTheGuildDialog(const GuildWindowStepContex
         return Core::Unexpected(std::format("{}: el diálogo de los paneles (0x6600d0) sin medidor", where));
     Chat::ChatMessages messages(context.world, context.chat, *context.measure,
                                 [screen = context.screen] { return screen; });
-    auto opened =
-        Ui::PopUpThePanelDialog(context.world.Panels().delegated.panelDialog,
-                                Ui::PanelDialogRequest{.lines = lines, .flags = flags, .owner = owner, .placed = 0},
-                                *context.measure, context.world.Hud().dcFont, messages, context.now);
+    auto opened = Ui::PopUpThePanelDialog(
+        context.world.Panels().delegated.panelDialog,
+        Ui::PanelDialogRequest{.lines = lines, .flags = flags, .owner = owner, .placed = 0, .texts = context.texts},
+        *context.measure, context.world.Hud().dcFont, messages, context.now);
     if (!opened.HasValue())
         return Core::Unexpected(std::move(opened).Error());
     context.guild.window.dialog = opened.Value();

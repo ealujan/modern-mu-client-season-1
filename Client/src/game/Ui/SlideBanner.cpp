@@ -8,6 +8,7 @@
 #include "Crt/CrtRandom.h"
 #include "Kernel/StepTime.h"
 #include "Tables/SlideTable.h"
+#include "Tables/TextTable.h"
 #include "Math/X87.h"
 #include "Render/PackedColor.h"
 #include "Render/CanvasTransform.h"
@@ -21,6 +22,7 @@
 #include <algorithm>
 #include <cstddef>
 #include <cstdint>
+#include <format>
 #include <optional>
 #include <string>
 #include <string_view>
@@ -435,7 +437,7 @@ std::optional<std::string> PickASlide(SlideBanner& banner, std::uint16_t level, 
     const std::vector<std::string>& texts = banner.texts[group];
     if (static_cast<std::uint32_t>(at) >= texts.size())
         return std::nullopt;
-    return texts[static_cast<std::size_t>(at)];
+    return Tables::WordsIn(banner.words, std::format("slide:{}:{}", group, at), texts[static_cast<std::size_t>(at)]);
 }
 
 void QueueTheSlide(SlideBanner& banner, std::int32_t repeats, std::uint16_t gap, std::string_view text,
