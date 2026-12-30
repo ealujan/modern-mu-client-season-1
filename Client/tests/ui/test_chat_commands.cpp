@@ -208,6 +208,20 @@ TEST_F(Commands, PersonalShopNeedsTheLevel)
     EXPECT_EQ(reads, 3);
 }
 
+// A translated 1123 is longer than its 0x30 stack bytes and is held whole.
+TEST_F(Commands, ATranslatedShopLevelNoticeDoesNotStop)
+{
+    const auto longer = Client::Tests::LongerCatalogOf(texts, 200);
+    texts.Translate(&longer);
+    ChatCommandContext context = Context();
+    context.ownLevel = []() { return std::uint16_t{5}; };
+
+    const auto low = Client::Chat::RunTheChatCommand(context, "/personalshop", false);
+
+    ASSERT_TRUE(low.HasValue()) << low.Error();
+    ASSERT_EQ(low.Value().notices.size(), 1u);
+}
+
 // 0x574bd6..0x57694d: /purchase (or 1118) anywhere in the text. In Chaos Castle, notice 1150 and it goes out as chat;
 // outside, sscanf("%s %s") and the request gets the second word, or nothing if there is none (the uninitialized stack).
 TEST_F(Commands, PurchaseScansTheNameForTheRequest)

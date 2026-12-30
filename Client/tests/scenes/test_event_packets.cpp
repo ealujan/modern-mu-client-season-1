@@ -608,6 +608,18 @@ TEST_F(EventPacketsTest, TheItemAcquiredNoticeCutsWithoutTheItemsOrOutsideItsBuf
     EXPECT_NE(sprintf.find("0x4d6b36"), std::string::npos) << sprintf;
 }
 
+// Translated texts are longer than the notice's stack buffers and it is held whole.
+TEST_F(EventPacketsTest, ATranslatedItemAcquiredNoticeDoesNotStop)
+{
+    const auto longer = Client::Tests::LongerCatalogOf(texts, 200);
+    texts.Translate(&longer);
+    letters.letterWidth = 1;
+
+    Applied(Events::ItemAcquired{.key = 0x0456, .item = 0xe001, .level = 0});
+
+    EXPECT_FALSE(States().chat.log.entries.empty());
+}
+
 // ----- 90 (0x4e4870).
 
 // Closes the event NPC window (0x65cae0(0x1000)) and, with pkt[3] from 1 to 5, notice 677, 678, 686, 687 or 679.
