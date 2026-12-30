@@ -235,7 +235,7 @@ Core::Expected<void, std::string> ApplyFriendState(const Protocol::Messenger::Fr
     if (id == 0)
         return {};
     if (Ui::OldWindow* chat = Ui::FindTheOldWindow(manager, id); chat != nullptr)
-        Ui::CloseTheChat(*chat, state.state >= Ui::FirstOfflineFriendState ? 1 : 0, texts);
+        Ui::CloseTheChat(*chat, state.state >= Ui::FirstOfflineFriendState ? 1 : 0);
     return {};
 }
 } // namespace Client::Messenger::In

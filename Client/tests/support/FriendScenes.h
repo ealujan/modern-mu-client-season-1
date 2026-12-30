@@ -237,8 +237,11 @@ inline void ThirtyWindowRows(FriendScene& scene)
 {
     Ui::OldWindow& tab = TheFriendsWindow(scene).tabs[Ui::WindowsTabNumber];
     for (std::int32_t row = 0; row < 30; ++row)
-        tab.tab.windows.push_back(
-            Ui::WindowRow{.selected = 0, .id = 100 + row, .title = std::format("Ventana {:02}", row), .aux = 0});
+        tab.tab.windows.push_back(Ui::WindowRow{.selected = 0,
+                                                .id = 100 + row,
+                                                .title = std::format("Ventana {:02}", row),
+                                                .chat = std::nullopt,
+                                                .aux = 0});
     Ui::SelectInTheList(tab.tab.list, tab.tab.windows.size(), 4);
 }
 
@@ -261,11 +264,10 @@ inline std::int32_t OpenAChatWith(FriendScene& scene, std::int32_t x, std::int32
     const std::int32_t id = OpenAnOldWindow(scene, Ui::ChatCase, x, y, "Charla");
     Ui::OldWindow& chat = TheOldWindow(scene, id);
     Ui::AddTheChatToTheList(scene.Manager(), id);
-    EXPECT_TRUE(Ui::AddAChatMember(scene.Manager(), chat, FriendHero, 0, 0, scene.texts, FriendHero, &scene.measure)
-                    .HasValue());
+    EXPECT_TRUE(Ui::AddAChatMember(scene.Manager(), chat, FriendHero, 0, 0, FriendHero, &scene.measure).HasValue());
     for (std::size_t member = 0; member < members && member < Others.size(); ++member)
         EXPECT_TRUE(Ui::AddAChatMember(scene.Manager(), chat, Others[member], static_cast<std::uint8_t>(member + 1), 0,
-                                       scene.texts, FriendHero, &scene.measure)
+                                       FriendHero, &scene.measure)
                         .HasValue());
     for (std::size_t line = 0; line < lines; ++line)
     {
@@ -878,10 +880,13 @@ inline Ui::OldWindowGlobals GlobalsOfTheWorld(Kernel::WorldState& world)
 
 inline const Ui::OldWindowTexts& PlainTexts()
 {
-    static const Ui::OldWindowTexts texts{
-        .notice = "Aviso", .question = "Pregunta", .yes = "Si", .no = "No", .lookup = [](std::size_t index) {
-            return "t" + std::to_string(index);
-        }};
+    static const auto numbered = [](std::size_t index) { return "t" + std::to_string(index); };
+    static const Ui::OldWindowTexts texts{.notice = "Aviso",
+                                          .question = "Pregunta",
+                                          .yes = "Si",
+                                          .no = "No",
+                                          .lookup = numbered,
+                                          .recordLookup = numbered};
     return texts;
 }
 
@@ -933,11 +938,10 @@ inline std::int32_t OpenAChatIn(Kernel::WorldState& world, std::int32_t x, std::
     const std::int32_t id = OpenAnOldWindowIn(world, Ui::ChatCase, x, y, "Charla");
     Ui::OldWindow& chat = manager.windows.at(id);
     Ui::AddTheChatToTheList(manager, id);
-    EXPECT_TRUE(Ui::AddAChatMember(manager, chat, FriendHero, 0, 0, PlainTexts(), FriendHero, &PlainWindowMeasure())
-                    .HasValue());
+    EXPECT_TRUE(Ui::AddAChatMember(manager, chat, FriendHero, 0, 0, FriendHero, &PlainWindowMeasure()).HasValue());
     for (std::size_t member = 0; member < members && member < Others.size(); ++member)
         EXPECT_TRUE(Ui::AddAChatMember(manager, chat, Others[member], static_cast<std::uint8_t>(member + 1), 0,
-                                       PlainTexts(), FriendHero, &PlainWindowMeasure())
+                                       FriendHero, &PlainWindowMeasure())
                         .HasValue());
     for (std::size_t line = 0; line < lines; ++line)
         EXPECT_TRUE(Ui::AddAChatLine(manager, chat, static_cast<std::uint8_t>(line % 2), std::format("hola {}", line),

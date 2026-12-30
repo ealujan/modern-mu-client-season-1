@@ -1336,7 +1336,7 @@ BuiltWindow MakeTheLetterCase(const NewWindow& made)
     auto window = Steps::MakeTheLetterKind(made.manager, made.request, made.texts, made.measure, made.view);
     if (!window.HasValue())
         return Core::Unexpected(std::move(window).Error());
-    Steps::AddTheWindowRow(made.manager, window.Value().base.id, made.request.data);
+    Steps::AddTheWindowRow(made.manager, window.Value());
     return Built(std::move(window).Value());
 }
 

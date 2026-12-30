@@ -354,7 +354,7 @@ Core::Expected<ChatCommandOutcome, std::string> RunTheChatCommand(const ChatComm
     const std::string_view filter = RecordOr(texts, FilterCommandText);
     if ((!filter.empty() && text.starts_with(filter)) || text.starts_with("/filter"))
     {
-        if (const auto notice = Ui::SetTheChatFilter(context.log, text))
+        if (const auto notice = Ui::SetTheChatFilter(context.log, text, context.server))
             outcome.notices.push_back(ChatCommandNotice{*notice, Ui::SystemMessage});
     }
     return TheNamesTail(context, text, std::move(outcome));

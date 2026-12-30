@@ -358,11 +358,17 @@ protected:
         OldWindow* chat = FirstOfKind(OldWindowKind::ChatWindow);
         if (!joined.HasValue() || chat == nullptr)
             return 0;
-        if (!Client::Ui::AddAChatMember(Manager(), *chat, Hero, 0, 0, m_oldTexts, Hero, &m_oldMeasure).HasValue() ||
-            !Client::Ui::AddAChatMember(Manager(), *chat, "Tordo", 1, 0, m_oldTexts, Hero, &m_oldMeasure).HasValue())
+        if (!Client::Ui::AddAChatMember(Manager(), *chat, Hero, 0, 0, Hero, &m_oldMeasure).HasValue() ||
+            !Client::Ui::AddAChatMember(Manager(), *chat, "Tordo", 1, 0, Hero, &m_oldMeasure).HasValue())
             return 0;
         m_rooms.calls.clear();
         return chat->base.id;
+    }
+
+    // The chat's title as its frame shows it.
+    [[nodiscard]] std::string TitleOf(const OldWindow& chat) const
+    {
+        return Client::Ui::TitleOfTheChat(chat.chat.title, m_oldTexts, Client::Core::TextEncoding::Windows1252);
     }
 
     [[nodiscard]] OldWindow& Friends()
@@ -473,11 +479,11 @@ TEST_F(GameLettersTest, AChatWithAFriendInvitesAnother)
     EXPECT_EQ(m_rooms.calls[1].bytes,
               Xor32Of(Joined(Bytes({0xc1, 0x10, 0x00, 0x00, 0x04, 0x03}), ChatTextOf("77", 10))));
 
-    ASSERT_TRUE(Client::Ui::AddAChatMember(Manager(), *chat, Hero, 0, 0, m_oldTexts, Hero, &m_oldMeasure).HasValue());
-    const auto members = Client::Ui::AddAChatMember(Manager(), *chat, "Tordo", 1, 0, m_oldTexts, Hero, &m_oldMeasure);
+    ASSERT_TRUE(Client::Ui::AddAChatMember(Manager(), *chat, Hero, 0, 0, Hero, &m_oldMeasure).HasValue());
+    const auto members = Client::Ui::AddAChatMember(Manager(), *chat, "Tordo", 1, 0, Hero, &m_oldMeasure);
     ASSERT_TRUE(members.HasValue()) << members.Error();
     EXPECT_EQ(members.Value(), 2);
-    EXPECT_EQ(chat->frame.title, std::optional<std::string>("Chat: Tordo"));
+    EXPECT_EQ(TitleOf(*chat), "Chat: Tordo");
     EXPECT_EQ(Client::Ui::FindTheChatWith(Manager(), "Tordo", Hero), chatId);
 
     Client::Ui::PostToTheWindow(Manager(), chatId, Client::Ui::CommandMessage, 1, 0);
@@ -677,7 +683,7 @@ TEST_F(GameLettersTest, AClosedChatNeitherSaysNorInvites)
     Client::Ui::PostToTheWindow(Manager(), chatId, Client::Ui::RaisedMessage, 0, 0);
     ASSERT_TRUE(Step().HasValue());
     ASSERT_EQ(Manager().focusedEdit, chat->chat.edit.base.id);
-    Client::Ui::CloseTheChat(*chat, 1, m_oldTexts);
+    Client::Ui::CloseTheChat(*chat, 1);
     EXPECT_EQ(chat->chat.edit.base.state, 0);
 
     chat->chat.edit.text.SetText("hola");
@@ -691,7 +697,7 @@ TEST_F(GameLettersTest, AClosedChatNeitherSaysNorInvites)
     ASSERT_TRUE(Step().HasValue());
     EXPECT_TRUE(m_sent.empty());
 
-    Client::Ui::CloseTheChat(*chat, 0, m_oldTexts);
+    Client::Ui::CloseTheChat(*chat, 0);
     Client::Ui::PressEnterInTheOldEdit(Manager());
     stepped = Step();
     ASSERT_TRUE(stepped.HasValue()) << stepped.Error();
@@ -750,23 +756,22 @@ TEST_F(GameLettersTest, TheFriendStateClosesAndOpensItsChat)
         m_oldTexts, m_oldMeasure, &globals, &view);
     ASSERT_TRUE(created.HasValue()) << created.Error();
     OldWindow* chat = &Manager().windows.at(created.Value());
-    ASSERT_TRUE(Client::Ui::AddAChatMember(Manager(), *chat, Hero, 0, 0, m_oldTexts, Hero, &m_oldMeasure).HasValue());
-    ASSERT_TRUE(
-        Client::Ui::AddAChatMember(Manager(), *chat, "Tordo", 1, 0, m_oldTexts, Hero, &m_oldMeasure).HasValue());
+    ASSERT_TRUE(Client::Ui::AddAChatMember(Manager(), *chat, Hero, 0, 0, Hero, &m_oldMeasure).HasValue());
+    ASSERT_TRUE(Client::Ui::AddAChatMember(Manager(), *chat, "Tordo", 1, 0, Hero, &m_oldMeasure).HasValue());
     ASSERT_EQ(Manager().windowList.list.chats.size(), 1u);
 
     ASSERT_TRUE(Client::Messenger::In::ApplyFriendState(
                     Client::Protocol::Messenger::FriendState{.name = Client::Network::WireText("Tordo"), .state = 0xfd},
                     Context())
                     .HasValue());
-    EXPECT_EQ(chat->frame.title, std::optional<std::string>("[cerrado] Chat: Tordo"));
+    EXPECT_EQ(TitleOf(*chat), "[cerrado] Chat: Tordo");
     EXPECT_EQ(chat->chat.edit.closed, 1);
     EXPECT_EQ(chat->chat.edit.base.state, 0);
     ASSERT_TRUE(
         Client::Messenger::In::ApplyFriendState(
             Client::Protocol::Messenger::FriendState{.name = Client::Network::WireText("Tordo"), .state = 3}, Context())
             .HasValue());
-    EXPECT_EQ(chat->frame.title, std::optional<std::string>("Chat: Tordo"));
+    EXPECT_EQ(TitleOf(*chat), "Chat: Tordo");
     EXPECT_EQ(chat->chat.edit.closed, 0);
     EXPECT_EQ(chat->chat.edit.base.state, 0);
     ASSERT_TRUE(
@@ -775,7 +780,7 @@ TEST_F(GameLettersTest, TheFriendStateClosesAndOpensItsChat)
             .HasValue());
     ASSERT_FALSE(chat->chat.lineRows.empty());
     EXPECT_EQ(chat->chat.lineRows.back().text, "se fue todo el mundo");
-    EXPECT_EQ(chat->frame.title, std::optional<std::string>("[cerrado] Chat: Tordo"));
+    EXPECT_EQ(TitleOf(*chat), "[cerrado] Chat: Tordo");
 }
 
 // Button 4 builds the write window (0x48ee60(7) at (100, 100), the portrait built, copied from the hero and with action
@@ -1247,7 +1252,7 @@ TEST_P(GameLettersMapsTest, TheChatAndItsRowInTheWindowListAreDrawnInEveryMap)
         Client::Messenger::In::ApplyFriendState(
             Client::Protocol::Messenger::FriendState{.name = Client::Network::WireText(""), .state = 0xfc}, Context())
             .HasValue());
-    ASSERT_EQ(Manager().windows.at(chatId).frame.title, std::optional<std::string>("[cerrado] Chat: Tordo"));
+    ASSERT_EQ(TitleOf(Manager().windows.at(chatId)), "[cerrado] Chat: Tordo");
     Client::Ui::ShowTheWindowList(Manager(), 1);
 
     Client::Render::SpriteBatch sprites;

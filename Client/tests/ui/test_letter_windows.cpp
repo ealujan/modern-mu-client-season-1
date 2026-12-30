@@ -113,11 +113,11 @@ TEST(ChatRoomsTest, ASlotIsTakenFromTheCursorUntilNoneIsLeft)
 TEST(ChatWindowTest, TheFriendOfAChatAndItsClosedTitle)
 {
     const OldWindowTexts texts{.notice = {}, .question = {}, .yes = {}, .no = {}, .lookup = [](std::size_t index) {
-                                   return index == Client::Ui::ChatClosedText ? std::string("[x] ") : std::string();
+                                   return index == Client::Ui::ChatClosedText ? std::string("[x] ")
+                                                                              : std::string("Chat ");
                                }};
     OldWindow chat;
     chat.kind = Client::Ui::OldWindowKind::ChatWindow;
-    chat.frame.title = "Chat Tordo";
     chat.chat.members.push_back(Client::Ui::FriendEntry{.selected = 0, .name = "Heroico", .flag = 0, .state = 0});
     std::int32_t kind = -1;
     EXPECT_EQ(Client::Ui::ChatFriend(chat, "Heroico", kind), "");
@@ -129,14 +129,17 @@ TEST(ChatWindowTest, TheFriendOfAChatAndItsClosedTitle)
     EXPECT_EQ(Client::Ui::ChatFriend(chat, "Heroico", kind), "");
     EXPECT_EQ(kind, 2);
 
-    Client::Ui::CloseTheChat(chat, 1, texts);
-    EXPECT_EQ(chat.frame.title, std::optional<std::string>("[x] Chat Tordo"));
+    chat.chat.title.names = "Tordo";
+    const auto title = [&]
+    { return Client::Ui::TitleOfTheChat(chat.chat.title, texts, Client::Core::TextEncoding::Windows1252); };
+    Client::Ui::CloseTheChat(chat, 1);
+    EXPECT_EQ(title(), "[x] Chat Tordo");
     EXPECT_EQ(chat.chat.edit.closed, 1);
     EXPECT_EQ(chat.chat.edit.base.state, 0);
-    Client::Ui::CloseTheChat(chat, 1, texts);
-    EXPECT_EQ(chat.frame.title, std::optional<std::string>("[x] Chat Tordo"));
-    Client::Ui::CloseTheChat(chat, 0, texts);
-    EXPECT_EQ(chat.frame.title, std::optional<std::string>("Chat Tordo"));
+    Client::Ui::CloseTheChat(chat, 1);
+    EXPECT_EQ(title(), "[x] Chat Tordo");
+    Client::Ui::CloseTheChat(chat, 0);
+    EXPECT_EQ(title(), "Chat Tordo");
     EXPECT_EQ(chat.chat.edit.closed, 0);
     EXPECT_EQ(chat.chat.edit.base.state, 0);
 
@@ -165,22 +168,20 @@ TEST(ChatWindowTest, TheFriendOfAChatAndItsClosedTitle)
 // leaves none chosen (0x461515).
 TEST(ChatWindowTest, RemovingAMemberMovesTheSelectionByTheListsMark)
 {
-    const OldWindowTexts texts{
-        .notice = {}, .question = {}, .yes = {}, .no = {}, .lookup = [](std::size_t) { return std::string(); }};
     Client::Ui::OldWindowManager manager;
     OldWindow chat;
     chat.kind = Client::Ui::OldWindowKind::ChatWindow;
     std::uint8_t index = 0;
     for (const std::string_view name : {"Heroico", "Tordo", "Zorzal", "Benteveo", "Calandria"})
     {
-        ASSERT_TRUE(Client::Ui::AddAChatMember(manager, chat, name, index++, 0, texts, "Heroico", nullptr).HasValue());
+        ASSERT_TRUE(Client::Ui::AddAChatMember(manager, chat, name, index++, 0, "Heroico", nullptr).HasValue());
     }
     Client::Ui::OldList& list = chat.chat.users;
     ASSERT_EQ(list.selection, 1);
     ASSERT_EQ(list.refreshed, 0);
     list.selection = 3;
 
-    ASSERT_TRUE(Client::Ui::RemoveAChatMember(manager, chat, "Tordo", texts, "Heroico", nullptr).HasValue());
+    ASSERT_TRUE(Client::Ui::RemoveAChatMember(manager, chat, "Tordo", "Heroico", nullptr).HasValue());
 
     ASSERT_EQ(chat.chat.members.size(), 4u);
     EXPECT_EQ(list.selection, 2);
@@ -188,17 +189,16 @@ TEST(ChatWindowTest, RemovingAMemberMovesTheSelectionByTheListsMark)
     std::int32_t kind = 0;
     static_cast<void>(Client::Ui::ChatFriend(chat, "Heroico", kind));
     ASSERT_EQ(list.refreshed, 1);
-    ASSERT_TRUE(Client::Ui::RemoveAChatMember(manager, chat, "Zorzal", texts, "Heroico", nullptr).HasValue());
+    ASSERT_TRUE(Client::Ui::RemoveAChatMember(manager, chat, "Zorzal", "Heroico", nullptr).HasValue());
 
     ASSERT_EQ(chat.chat.members.size(), 3u);
     EXPECT_EQ(list.selection, 0);
 
     // The first one stays the first (0x461221), and a name that is not there changes nothing (0x4611f5).
-    ASSERT_TRUE(
-        Client::Ui::AddAChatMember(manager, chat, "Zorzal", std::uint8_t{9}, 0, texts, "Heroico", nullptr).HasValue());
+    ASSERT_TRUE(Client::Ui::AddAChatMember(manager, chat, "Zorzal", std::uint8_t{9}, 0, "Heroico", nullptr).HasValue());
     ASSERT_EQ(list.selection, 1);
-    ASSERT_TRUE(Client::Ui::RemoveAChatMember(manager, chat, "Nadie", texts, "Heroico", nullptr).HasValue());
-    ASSERT_TRUE(Client::Ui::RemoveAChatMember(manager, chat, "Benteveo", texts, "Heroico", nullptr).HasValue());
+    ASSERT_TRUE(Client::Ui::RemoveAChatMember(manager, chat, "Nadie", "Heroico", nullptr).HasValue());
+    ASSERT_TRUE(Client::Ui::RemoveAChatMember(manager, chat, "Benteveo", "Heroico", nullptr).HasValue());
     EXPECT_EQ(chat.chat.members.size(), 3u);
     EXPECT_EQ(list.selection, 1);
 }

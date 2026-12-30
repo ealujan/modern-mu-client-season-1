@@ -150,10 +150,6 @@ public:
     OldWindowsFromAPacket& operator=(OldWindowsFromAPacket&&) = delete;
     ~OldWindowsFromAPacket() = default;
 
-    [[nodiscard]] const Ui::OldWindowTexts& Texts() const
-    {
-        return m_texts;
-    }
     [[nodiscard]] const Ui::OldWindowGlobals& Globals() const
     {
         return m_globals;
@@ -319,8 +315,8 @@ Core::Expected<void, std::string> ApplyRoomMember(std::int32_t window, const Net
     const std::string name = Ui::FriendName(got.name.Bytes());
     if (got.kind == 0)
     {
-        const auto count = Ui::AddAChatMember(manager, *chat, name, got.index, 0, windows.Texts(),
-                                              windows.View().heroName, windows.Measure());
+        const auto count =
+            Ui::AddAChatMember(manager, *chat, name, got.index, 0, windows.View().heroName, windows.Measure());
         if (!count.HasValue())
             return Core::Unexpected(std::move(count).Error());
         if (count.Value() > 2)
@@ -350,8 +346,7 @@ Core::Expected<void, std::string> ApplyRoomMember(std::int32_t window, const Net
                 !added.HasValue())
                 return added;
         }
-        if (auto removed = Ui::RemoveAChatMember(manager, *chat, name, windows.Texts(), windows.View().heroName,
-                                                 windows.Measure());
+        if (auto removed = Ui::RemoveAChatMember(manager, *chat, name, windows.View().heroName, windows.Measure());
             !removed.HasValue())
             return removed;
     }
@@ -377,8 +372,8 @@ Core::Expected<void, std::string> ApplyRoomMembers(std::int32_t window, const Ne
         Ui::OldWindow* chat = ChatOf(manager, window);
         if (chat == nullptr)
             return Core::Unexpected(std::string("0x4dd3a1: el chat no está y el original sigue con NULL"));
-        if (auto added = Ui::AddAChatMember(manager, *chat, row.name.Bytes(), row.index, 0, windows.Texts(),
-                                            windows.View().heroName, windows.Measure());
+        if (auto added = Ui::AddAChatMember(manager, *chat, row.name.Bytes(), row.index, 0, windows.View().heroName,
+                                            windows.Measure());
             !added.HasValue())
             return Core::Unexpected(std::move(added).Error());
     }
@@ -408,7 +403,7 @@ Core::Expected<void, std::string> ApplyRoomMessage(std::int32_t window, const Ne
         if (auto added = SystemMessage(context, text.Value(), "0x4dd47c"); !added.HasValue())
             return added;
         chat->base.state = HiddenState;
-        Ui::Steps::AddTheWindowRow(manager, window, chat->frame.title.value_or(std::string()));
+        Ui::Steps::AddTheWindowRow(manager, *chat);
     }
     else if (chat->base.state == HiddenState || Ui::LastOldWindow(manager) != window)
         Ui::MarkTheChatWaiting(manager, window, context.world.LastSoundId(),

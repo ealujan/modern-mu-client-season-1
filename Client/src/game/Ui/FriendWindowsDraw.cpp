@@ -2,6 +2,7 @@
 #include "Ui/FriendWindowsDraw.h"
 
 #include "Core/Expected.h"
+#include "Core/Letters.h"
 #include "Core/PixelSize.h"
 #include "Math/FloatConstants.h"
 #include "Math/X87.h"
@@ -14,6 +15,7 @@
 #include "Ui/FriendWindowViews.h"
 #include "Ui/FriendWindows.h"
 #include "Ui/LetterModel.h"
+#include "Ui/LetterWindows.h"
 #include "Ui/OldControlViews.h"
 #include "Ui/OldControls.h"
 #include "Ui/OldWindowBase.h"
@@ -145,8 +147,12 @@ WindowRowView FillTheWindowRow(const Ui::OldWindowDrawContext& context, const Ui
     const std::size_t size = tab.tab.windows.size();
     WindowRowView shown;
     shown.band = FillTheRowBand(context, list, size, row, view.focusedList);
-    shown.title =
-        TextHere(context, list.base.x + WindowTitleX, Ui::ListRowY(list, size, row), tab.tab.windows[at].title);
+    const Ui::WindowRow& window = tab.tab.windows[at];
+    const std::string title = window.chat && view.texts != nullptr
+                                  ? Ui::TitleOfTheChat(*window.chat, *view.texts, context.server)
+                                  : window.title;
+    shown.title = TextHere(context, list.base.x + WindowTitleX, Ui::ListRowY(list, size, row),
+                           Core::FirstLetters(title, Ui::WindowTitleLetters));
     return shown;
 }
 

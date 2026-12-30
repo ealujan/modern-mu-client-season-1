@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Core/Expected.h"
+#include "Core/TextCodec.h"
 #include "GameApi.h"
 #include "Ui/LetterModel.h"
 #include "Ui/OldWindows.h"
@@ -57,18 +58,22 @@ AddAChatLine(Ui::OldWindowManager& manager, Ui::OldWindow& chat, std::uint8_t sp
 // again). Returns how many members there are.
 [[nodiscard]] GAME_API Core::Expected<std::int32_t, std::string>
 AddAChatMember(Ui::OldWindowManager& manager, Ui::OldWindow& chat, std::string_view name, std::uint8_t index,
-               std::uint8_t state, const Ui::OldWindowTexts& texts, std::string_view hero,
-               const Ui::OldWindowMeasure* measure);
+               std::uint8_t state, std::string_view hero, const Ui::OldWindowMeasure* measure);
 // 0x493e90: with 3 or more, removes the member (0x461100, which moves the list's selection) and rebuilds the title;
 // with under 3 afterwards, the lines list wide.
-[[nodiscard]] GAME_API Core::Expected<void, std::string>
-RemoveAChatMember(Ui::OldWindowManager& manager, Ui::OldWindow& chat, std::string_view name,
-                  const Ui::OldWindowTexts& texts, std::string_view hero, const Ui::OldWindowMeasure* measure);
+[[nodiscard]] GAME_API Core::Expected<void, std::string> RemoveAChatMember(Ui::OldWindowManager& manager,
+                                                                           Ui::OldWindow& chat, std::string_view name,
+                                                                           std::string_view hero,
+                                                                           const Ui::OldWindowMeasure* measure);
 // 0x4942d0: the friends that can be invited: the model's, minus the members and those offline (0xfd+). Each removal
 // (0x461100 with +0x144 at 1) leaves none chosen.
 GAME_API void FillTheInvites(Ui::OldWindowManager& manager, Ui::OldWindow& chat, std::string_view hero);
-// 0x495630: with 1, the EDIT off and the title with the 995 in front; with 0, the EDIT on and the title without it.
-GAME_API void CloseTheChat(Ui::OldWindow& chat, std::int32_t closed, const Ui::OldWindowTexts& texts);
+// 0x495630: with 1, the EDIT off and the title of a closed chat (the 995 in front); with 0, on and the title without
+// it.
+GAME_API void CloseTheChat(Ui::OldWindow& chat, std::int32_t closed);
+// The title in today's texts: the 995 if it is closed, the 994 and the names, in UTF-8.
+[[nodiscard]] GAME_API std::string TitleOfTheChat(const Ui::ChatTitle& title, const Ui::OldWindowTexts& texts,
+                                                  Core::TextEncoding server);
 // 0x4a6840 and 0x4a75c0 over the chats of +0xb4: those with the invite list rebuild it; all receive the 402 and close.
 void RefreshTheInvites(Ui::OldWindowManager& manager, std::string_view hero);
 [[nodiscard]] Core::Expected<void, std::string>

@@ -34,8 +34,6 @@ namespace Client::Ui
 {
 namespace
 {
-// 0x4624b0: the list keeps the title at 0x40.
-constexpr std::size_t WindowTitleLetters = 0x40;
 constexpr std::int32_t TopLeftRect = 1;
 // 0x41ed10(0x19, 0, 0) and 0x41ed10(0x1c, 0, 0): dispatched in that order, and the last one stays in the diagnostics.
 constexpr Audio::SoundId ButtonSound = Sound::ButtonClickSound;
@@ -1022,19 +1020,18 @@ OldWindow MakeTheAddFriendBox(OldWindowManager& manager, const OldWindowRequest&
     return box;
 }
 
-void AddTheWindowRow(OldWindowManager& manager, std::int32_t id, std::string_view title)
+namespace
+{
+// 0x4624b0, the list's vtable + 0x94: at the front.
+void PutTheWindowRow(OldWindowManager& manager, WindowRow row)
 {
     OldWindow* friends = Ui::FriendsWindowOf(manager);
     if (friends == nullptr)
         return;
-    // 0x4624b0, the list's vtable + 0x94: at the front, with the title at 0x40.
     OldWindow& tab = friends->tabs[Ui::WindowsTabNumber];
     OldList& list = tab.tab.list;
     std::deque<WindowRow>& rows = tab.tab.windows;
-    // The title is UTF-8: cut at a letter.
-    const std::string_view whole = title.substr(0, title.find('\0'));
-    rows.push_front(WindowRow{
-        .selected = 0, .id = id, .title = std::string(Core::FirstLetters(whole, WindowTitleLetters)), .aux = 0});
+    rows.push_front(std::move(row));
     SelectInTheList(list, rows.size(), 0);
     if (list.scroll != 0)
         ++list.scroll;
@@ -1044,6 +1041,29 @@ void AddTheWindowRow(OldWindowManager& manager, std::int32_t id, std::string_vie
     // With one or more, the first chosen and the scroll at 0: the top one does not stay (Q-C887).
     SelectInTheList(list, rows.size(), 1);
     list.scroll = 0;
+}
+} // namespace
+
+void AddTheWindowRow(OldWindowManager& manager, std::int32_t id, std::string_view title)
+{
+    // The title is UTF-8: cut at a letter.
+    const std::string_view whole = title.substr(0, title.find('\0'));
+    PutTheWindowRow(manager, WindowRow{.selected = 0,
+                                       .id = id,
+                                       .title = std::string(Core::FirstLetters(whole, WindowTitleLetters)),
+                                       .chat = std::nullopt,
+                                       .aux = 0});
+}
+
+void AddTheWindowRow(OldWindowManager& manager, const OldWindow& window)
+{
+    if (window.kind != OldWindowKind::ChatWindow)
+    {
+        AddTheWindowRow(manager, window.base.id, window.frame.title.value_or(std::string()));
+        return;
+    }
+    PutTheWindowRow(manager,
+                    WindowRow{.selected = 0, .id = window.base.id, .title = {}, .chat = window.chat.title, .aux = 0});
 }
 
 void ForgetTheWindowRow(OldWindowManager& manager, std::int32_t id)
@@ -1074,7 +1094,7 @@ void FillTheWindowsTab(OldWindowManager& manager)
     {
         if (id == manager.friends || window.base.state == MinimizedWindow)
             continue;
-        AddTheWindowRow(manager, id, window.frame.title.value_or(std::string()));
+        AddTheWindowRow(manager, window);
     }
 }
 

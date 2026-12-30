@@ -1,6 +1,7 @@
 #include "Chat/ChatCommands.h"
 
 #include "Core/Expected.h"
+#include "Core/TextCodec.h"
 #include "Crypto/Xor3.h"
 #include "Tables/ItemSetTables.h"
 #include "Tables/ItemTable.h"
@@ -48,6 +49,7 @@ protected:
                                   .logoutRequested = logoutRequested,
                                   .warehouseOpen = warehouseOpen,
                                   .log = log,
+                                  .server = server,
                                   .macros = macros,
                                   .overlayMode = overlayMode,
                                   .helpItem = helpItem,
@@ -62,6 +64,7 @@ protected:
     bool logoutRequested = false;
     bool warehouseOpen = false;
     ChatLogState log;
+    Client::Core::TextEncoding server = Client::Core::TextEncoding::Windows1252;
     std::array<std::string, MacroCount> macros{};
     std::int32_t overlayMode = 0;
     std::int32_t helpItem = 0;
@@ -439,6 +442,15 @@ TEST_F(Commands, TheFilterCommandSetsTheWordsAndWarns)
     ASSERT_EQ(outcome.Value().notices.size(), 1u);
     EXPECT_EQ(outcome.Value().notices[0].type, Client::Ui::SystemMessage);
     EXPECT_EQ(log.filter[0], "uno");
+}
+
+// The filter's words are typed in the encoding of the server.
+TEST_F(Commands, TheFilterCommandReadsItsWordsInTheServersEncoding)
+{
+    server = Client::Core::TextEncoding::Windows1251;
+    const auto outcome = Client::Chat::RunTheChatCommand(Context(), "/filtro \xe4\xe0", false);
+    ASSERT_TRUE(outcome.HasValue());
+    EXPECT_EQ(log.filter[0], "да");
 }
 
 // 0x576894..0x576952: "/" and an item's name (with +0x24) turns the set label off, opens the item's help (mode 3 with

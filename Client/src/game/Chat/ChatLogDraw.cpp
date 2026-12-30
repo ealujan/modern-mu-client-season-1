@@ -120,8 +120,7 @@ void FillTheFilterTitle(ChatLogView& out, const Ui::ChatLogState& log, Ui::ChatM
     if (joined.empty())
         return;
     // sprintf("%s: %s", Text.bmd 754, the words).
-    out.filterTitle =
-        Core::ReadMixed(std::string(Ui::TextAt(view.texts, Ui::FilterTitleText).value_or("")) + ": " + joined);
+    out.filterTitle = std::string(Ui::TextAt(view.texts, Ui::FilterTitleText).value_or("")) + ": " + joined;
     context.textColors =
         Render::Text::TextColors{.text = Render::PackedColor{0xffc8dce6u},
                                  .background = Render::PackedColor{modes.placement != 1 ? 0x96000000u : 0u}};

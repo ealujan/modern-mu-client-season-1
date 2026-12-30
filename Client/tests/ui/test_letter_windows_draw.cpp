@@ -3,6 +3,7 @@
 
 #include "Core/Expected.h"
 #include "Core/PixelSize.h"
+#include "Core/TextCodec.h"
 #include "Render/SpriteBatch.h"
 #include "Render/SpriteVertex.h"
 #include "Render/Text/FontSet.h"
@@ -34,6 +35,7 @@
 #include <optional>
 #include <string>
 #include <string_view>
+#include <variant>
 #include <vector>
 
 using Client::Render::PackedColor;
@@ -192,11 +194,10 @@ protected:
         EXPECT_TRUE(opened.HasValue()) << opened.Error();
         m_chat = opened.HasValue() ? opened.Value() : 0;
         OldWindow& chat = Chat();
-        EXPECT_TRUE(Client::Ui::AddAChatMember(m_manager, chat, Hero, 0, 0, m_texts, Hero, &m_measure).HasValue());
+        EXPECT_TRUE(Client::Ui::AddAChatMember(m_manager, chat, Hero, 0, 0, Hero, &m_measure).HasValue());
         for (const NewMember& member : members)
             EXPECT_TRUE(
-                Client::Ui::AddAChatMember(m_manager, chat, member.name, member.index, 0, m_texts, Hero, &m_measure)
-                    .HasValue());
+                Client::Ui::AddAChatMember(m_manager, chat, member.name, member.index, 0, Hero, &m_measure).HasValue());
         for (const NewLine& line : lines)
         {
             const auto added =
@@ -266,8 +267,11 @@ protected:
 
     OldWindowDrawContext Context()
     {
-        return OldWindowDrawContext{
-            .screen = m_sprites.Screen(), .measure = m_text, .dcFont = m_dcFont, .textColors = m_colors};
+        return OldWindowDrawContext{.screen = m_sprites.Screen(),
+                                    .measure = m_text,
+                                    .dcFont = m_dcFont,
+                                    .textColors = m_colors,
+                                    .server = m_server};
     }
 
     // 0x490390 with the friends window open.
@@ -284,6 +288,17 @@ protected:
                                      .portrait = m_portrait};
         m_walked = {};
         return Client::Tests::WalkTheViews(m_manager, Context(), view, m_walked);
+    }
+
+    // The title that the chat's frame shows, or "" without a chat.
+    std::string ChatTitleShown() const
+    {
+        for (const Client::Ui::OldWindowView& view : m_walked.views)
+        {
+            if (std::holds_alternative<Client::Ui::ChatWindowView>(view.content))
+                return view.frame.title.text;
+        }
+        return {};
     }
 
     const Client::Ui::ChatWindowView& ChatView() const
@@ -330,7 +345,8 @@ protected:
 
     Client::Tests::WalkedViews m_walked;
     DrawerMeasure m_letters;
-    const OldWindowTexts m_texts{.notice = "Aviso", .question = "Pregunta", .yes = "Si", .no = "No", .lookup = TextOf};
+    OldWindowTexts m_texts{
+        .notice = "Aviso", .question = "Pregunta", .yes = "Si", .no = "No", .lookup = TextOf, .recordLookup = TextOf};
     OldWindowMeasure m_measure{.measure = m_letters, .dcFont = FontKind::Normal, .screen = Screen640};
     OldWindowManager m_manager;
     SpriteBatch m_sprites;
@@ -358,6 +374,7 @@ protected:
     std::function<Client::Core::Expected<void, std::string>(OldPortraitPart&)> m_portrait;
     FontKind m_dcFont = FontKind::Bold;
     TextColors m_colors{};
+    Client::Core::TextEncoding m_server = Client::Core::TextEncoding::Windows1252;
 };
 
 // With two members (the hero and a friend) and without the invite list: the rows' bar, the rows from bottom to top (the
@@ -624,7 +641,7 @@ TEST_F(LetterWindowsDrawTest, TheThirdMemberNarrowsTheLinesAndWrapsThemAgain)
     constexpr std::string_view Said = "el asado del domingo se hace en la casa de la abuela con todos";
     OldWindow& chat = OpenAChat({{"Tordo", 1}}, {{1, std::string(Said), 3}, {0xff, "listo", 1}});
     ASSERT_EQ(chat.chat.wrappedRows.size(), 3u);
-    ASSERT_TRUE(Client::Ui::AddAChatMember(m_manager, chat, "Zorzal", 2, 0, m_texts, Hero, &m_measure).HasValue());
+    ASSERT_TRUE(Client::Ui::AddAChatMember(m_manager, chat, "Zorzal", 2, 0, Hero, &m_measure).HasValue());
     const OldChatPart& part = chat.chat;
     EXPECT_EQ(part.lines.base.width, 160);
     std::deque<std::string> texts;
@@ -1027,13 +1044,54 @@ TEST_F(LetterWindowsDrawTest, TheWindowListFillsTheChatsWithTheirBandsAndTheirMa
     ExpectText(view.rows[1].text, "Zorzal", 584, 404, black);
 }
 
+// The texts' language can change with a chat open: its frame and its row in the window list have today's 994 and 995,
+// not those of when it was closed.
+TEST_F(LetterWindowsDrawTest, AClosedChatShowsItsTitleInTodaysLanguage)
+{
+    OldWindow& chat = OpenAChat({{"Tordo", 1}}, {});
+    Client::Ui::CloseTheChat(chat, 1);
+    ASSERT_TRUE(Draw().HasValue());
+    ASSERT_EQ(ChatTitleShown(), "t995t994Tordo");
+    m_texts.lookup = [](std::size_t index)
+    {
+        return index == Client::Ui::ChatClosedText  ? std::string("[cerrado] ")
+               : index == Client::Ui::ChatTitleText ? std::string("Con ")
+                                                    : TextOf(index);
+    };
+
+    ASSERT_TRUE(Draw().HasValue());
+    EXPECT_EQ(ChatTitleShown(), "[cerrado] Con Tordo");
+    m_manager.windowList.base.state = Client::Ui::ShownWindow;
+    ASSERT_TRUE(ListWalk());
+    ASSERT_EQ(ListView().rows.size(), 1u);
+    EXPECT_EQ(ListView().rows[0].text.text, "Tordo");
+
+    Client::Ui::CloseTheChat(chat, 0);
+    ASSERT_TRUE(Draw().HasValue());
+    EXPECT_EQ(ChatTitleShown(), "Con Tordo");
+}
+
+// The members' names are the server's bytes, and the frame and the window list read them with its encoding.
+TEST_F(LetterWindowsDrawTest, AChatWithAnAccentedNameShowsItInTheServersEncoding)
+{
+    OpenAChat({{"\xc8\xe2\xe0\xed", 1}}, {});
+    m_server = Client::Core::TextEncoding::Windows1251;
+
+    ASSERT_TRUE(Draw().HasValue());
+    EXPECT_EQ(ChatTitleShown(), "t994Иван");
+    m_manager.windowList.base.state = Client::Ui::ShownWindow;
+    ASSERT_TRUE(ListWalk());
+    ASSERT_EQ(ListView().rows.size(), 1u);
+    EXPECT_EQ(ListView().rows[0].text.text, "Иван");
+}
+
 // Without a chosen or waiting one, the text in 0xc8dce6 with the blink's alpha (ftol(0.5 * 255)); a closed chat (the
 // 995 in front) shows the friend the same, and one without friends in the title, the 995.
 TEST_F(LetterWindowsDrawTest, TheWindowListShowsTheClosedChatsAndTheEmptyOnes)
 {
     OldWindow& closed = OpenAChat({{"Tordo", 1}}, {});
-    Client::Ui::CloseTheChat(closed, 1, m_texts);
-    ASSERT_EQ(closed.frame.title, std::optional<std::string>("t995t994Tordo"));
+    Client::Ui::CloseTheChat(closed, 1);
+    ASSERT_EQ(closed.chat.title, (Client::Ui::ChatTitle{.names = "Tordo", .closed = true}));
     OpenAChat({}, {});
     OldWindow& list = m_manager.windowList;
     list.base.state = Client::Ui::ShownWindow;

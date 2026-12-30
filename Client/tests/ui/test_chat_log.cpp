@@ -4,6 +4,7 @@
 
 #include "Core/Letters.h"
 #include "Core/PixelSize.h"
+#include "Core/TextCodec.h"
 #include "Core/Windows1252.h"
 #include "Core/Windows1252BestFit.h"
 #include "Render/Text/FontSet.h"
@@ -59,6 +60,7 @@ public:
 };
 
 constexpr PixelSize Screen640{640, 480};
+constexpr Client::Core::TextEncoding Latin = Client::Core::TextEncoding::Windows1252;
 
 ChatEntry Entry(std::string name, std::string text, std::int32_t type, std::uint32_t age = 0)
 {
@@ -240,7 +242,7 @@ TEST_F(ChatLogTest, NormalChatIsDroppedWithoutF2)
 // 0x45dc40, 0x45ddc0 and 0x45bb20's 0x26 with the filter set and 0x77f3b78.
 TEST_F(ChatLogTest, TheFilterLetsInOnlyNormalChatWithOneOfItsWordsAndRings)
 {
-    EXPECT_EQ(Client::Ui::SetTheChatFilter(m_log, "/filter dragon alas"), Client::Ui::FilterOnText);
+    EXPECT_EQ(Client::Ui::SetTheChatFilter(m_log, "/filter dragon alas", Latin), Client::Ui::FilterOnText);
     EXPECT_EQ(Client::Ui::JoinedChatFilter(m_log), "dragon, alas");
 
     Add("Ana", "vendo escudo", 3);
@@ -253,18 +255,19 @@ TEST_F(ChatLogTest, TheFilterLetsInOnlyNormalChatWithOneOfItsWordsAndRings)
     Add("Ana", "vendo escudo", 0);
     EXPECT_EQ(m_log.entries.size(), 2u);
 
-    EXPECT_EQ(Client::Ui::SetTheChatFilter(m_log, "/filter"), Client::Ui::FilterOffText);
-    EXPECT_EQ(Client::Ui::SetTheChatFilter(m_log, "/filter"), std::nullopt);
+    EXPECT_EQ(Client::Ui::SetTheChatFilter(m_log, "/filter", Latin), Client::Ui::FilterOffText);
+    EXPECT_EQ(Client::Ui::SetTheChatFilter(m_log, "/filter", Latin), std::nullopt);
 }
 
 // The lengths of all the words must add up to less than 31; the first one that does not fit cuts them all.
 TEST_F(ChatLogTest, TheFilterWordsMustAddUpToLessThan31Bytes)
 {
-    EXPECT_EQ(Client::Ui::SetTheChatFilter(m_log, "/filter " + std::string(31, 'x')), std::nullopt);
+    EXPECT_EQ(Client::Ui::SetTheChatFilter(m_log, "/filter " + std::string(31, 'x'), Latin), std::nullopt);
     EXPECT_TRUE(m_log.filter[0].empty());
 
-    EXPECT_EQ(Client::Ui::SetTheChatFilter(m_log, "/filter " + std::string(20, 'x') + " " + std::string(11, 'y')),
-              Client::Ui::FilterOnText);
+    EXPECT_EQ(
+        Client::Ui::SetTheChatFilter(m_log, "/filter " + std::string(20, 'x') + " " + std::string(11, 'y'), Latin),
+        Client::Ui::FilterOnText);
     EXPECT_EQ(m_log.filter[0], std::string(20, 'x'));
     EXPECT_TRUE(m_log.filter[1].empty());
 }
@@ -613,21 +616,38 @@ TEST(ChatLogLettersTest, AMessageIsShortByItsLetters)
     EXPECT_EQ(log.entries[0].text, message);
 }
 
-// The log's texts are UTF-8 and what is asked about, or filtered, may be typed bytes: the verdicts of windows-1252.
-TEST_F(ChatLogTest, BytesAndUtf8AreTheSameLetters)
+// The log's texts are UTF-8: the first sixteen letters of both, whatever their bytes.
+TEST_F(ChatLogTest, TheRecentTextsAreComparedByTheirLetters)
 {
-    const std::string shown = "\xc3\xb1"
-                              "andu corre por el campo";
-    Client::Ui::ChatLogState log;
-    log.entries.push_front(
-        Client::Ui::ChatEntry{.blink = 0, .name = "Tero", .text = shown, .type = 3, .param = 0, .age = 0});
-    EXPECT_TRUE(Client::Ui::SaidRecently(log,
-                                         "\xf1"
-                                         "andu corre por el monte",
-                                         1));
-    log.filter[0] = "\xf1"
-                    "andu";
-    EXPECT_TRUE(Client::Ui::PassesTheChatFilter(log, shown));
-    EXPECT_FALSE(Client::Ui::PassesTheChatFilter(log, "nandu"));
+    m_log.entries.push_front(
+        Client::Ui::ChatEntry{.blink = 0, .name = "Tero", .text = "ñandu corre poco", .type = 3, .param = 0, .age = 0});
+    EXPECT_TRUE(Client::Ui::SaidRecently(m_log, "ñandu corre poco por el monte", 1));
+    EXPECT_FALSE(Client::Ui::SaidRecently(m_log, "ñandu corre poca", 1));
+    EXPECT_FALSE(Client::Ui::SaidRecently(m_log, "nandu corre poco", 1));
+}
+
+// The words are typed in the server's bytes and kept as letters: they find the letters of the log's texts, which are
+// UTF-8. The two bytes of "Í¡" in windows-1252 are also one letter in UTF-8.
+TEST_F(ChatLogTest, TheFilterReadsItsWordsInTheServersEncoding)
+{
+    ASSERT_EQ(Client::Ui::SetTheChatFilter(m_log,
+                                           "/filter \xf1"
+                                           "andu \xcd\xa1",
+                                           Latin),
+              Client::Ui::FilterOnText);
+    EXPECT_EQ(Client::Ui::JoinedChatFilter(m_log), "ñandu, Í¡");
+    EXPECT_TRUE(Client::Ui::PassesTheChatFilter(m_log, "un ñandu"));
+    EXPECT_TRUE(Client::Ui::PassesTheChatFilter(m_log, "Í¡"));
+    EXPECT_FALSE(Client::Ui::PassesTheChatFilter(m_log, "nandu"));
+
+    ASSERT_EQ(Client::Ui::SetTheChatFilter(m_log, "/filter \xc8\xe2\xe0\xed", Client::Core::TextEncoding::Windows1251),
+              Client::Ui::FilterOnText);
+    EXPECT_EQ(Client::Ui::JoinedChatFilter(m_log), "Иван");
+    EXPECT_TRUE(Client::Ui::PassesTheChatFilter(m_log, "привет Иван"));
+    // The name of who speaks is in the server's bytes.
+    Add("\xc8\xe2\xe0\xed", "hola", 3);
+    ASSERT_EQ(m_log.entries.size(), 1u);
+    Add("\xcf\xe5\xf2\xf0", "hola", 3);
+    EXPECT_EQ(m_log.entries.size(), 1u);
 }
 } // namespace

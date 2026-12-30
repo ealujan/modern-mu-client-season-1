@@ -261,6 +261,7 @@ Core::Expected<Chat::ChatCommandOutcome, std::string> RunTheCommand(const GameCh
         .logoutRequested = context.world.GameUi().logoutRequested,
         .warehouseOpen = panels.IsOpen(Ui::WarehousePanel),
         .log = context.chat.log,
+        .server = context.world.Encodings().server,
         .macros = context.world.ChatInput().macros,
         .overlayMode = context.world.Panels().overlayMode,
         .moveOpenings = &context.world.Panels().moveOpenings,

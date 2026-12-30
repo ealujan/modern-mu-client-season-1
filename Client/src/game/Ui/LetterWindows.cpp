@@ -2,6 +2,8 @@
 
 #include "Core/Expected.h"
 #include "Core/Letters.h"
+#include "Core/TextCodec.h"
+#include "Kernel/ShownName.h"
 #include "Kernel/WindowLayouts.h"
 #include "Render/PackedColor.h"
 #include "Render/ReferenceScreen.h"
@@ -126,7 +128,6 @@ constexpr std::int32_t ChatWrapLines = 10;
 constexpr std::int32_t LetterWrapLines = 0x50;
 // 0x464ae0: strncpy 0x3e9 of each line of a letter.
 constexpr std::size_t LetterLineBytes = 0x3e9;
-constexpr std::size_t TitleLetters = 0x80;
 // 0x461600: up to 3 names and then "...".
 constexpr std::int32_t TitleNames = 3;
 constexpr std::string_view TitleSeparator = ", ";
@@ -622,10 +623,10 @@ void SetUpTheButton(Ui::OldButton& button, std::int32_t parent, std::int32_t com
 }
 
 // 0x461600: "<994>" and, back to front, the members who are not the hero separated with ", "; at the third, "...",
-// even if there are no more (Q-C1004).
-std::string ChatTitle(const Ui::OldWindow& chat, const Ui::OldWindowTexts& texts, std::string_view hero)
+// even if there are no more (Q-C1004). The 994 is TitleOfTheChat's.
+Ui::ChatTitle TitleWithTheMembers(const Ui::OldWindow& chat, std::string_view hero)
 {
-    std::string title = texts.At(ChatTitleText);
+    std::string title;
     std::int32_t names = 0;
     for (auto it = chat.chat.members.rbegin(); it != chat.chat.members.rend(); ++it)
     {
@@ -641,7 +642,7 @@ std::string ChatTitle(const Ui::OldWindow& chat, const Ui::OldWindowTexts& texts
             break;
         }
     }
-    return title;
+    return Ui::ChatTitle{.names = std::move(title), .closed = false};
 }
 
 // The vtable + 0x10 of the lines list (+0x2a0): wide with under 3 members, or narrower (for the members list) with 3
@@ -912,11 +913,7 @@ Core::Expected<void, std::string> SayInTheChat(Ui::OldWindowManager& manager, Ui
     }
     part.edit.text.Clear();
     if (part.members.size() < 2)
-    {
-        if (view.texts == nullptr)
-            return Cut("0x495630(1): el título del chat sin los textos");
-        CloseTheChat(chat, 1, *view.texts);
-    }
+        CloseTheChat(chat, 1);
     return {};
 }
 
@@ -1270,6 +1267,7 @@ void MakeTheChatWindow(const LetterKindRequest& made, OldWindow& window)
     OldWindowManager& manager = made.manager;
     OldWindowBase& base = window.base;
     const std::int32_t id = base.id;
+    // 0x493220. Its request's title is the 994, which TitleOfTheChat puts.
     window.kind = OldWindowKind::ChatWindow;
     OldChatPart& chat = window.chat;
     chat.edit = Ui::MakeTheEdit(manager, Ui::ChatEditLimit);
@@ -1279,9 +1277,7 @@ void MakeTheChatWindow(const LetterKindRequest& made, OldWindow& window)
     chat.invite = Ui::Steps::MakeTheList(manager);
     chat.sendButton = MakeTheButton(manager);
     chat.mode = 1;
-    // 0x493220.
     chat.lastText.clear();
-    window.frame.title = std::string(made.request.data);
     base.parent = made.request.aux;
     base.x = Ui::WindowPlace;
     base.y = Ui::WindowPlace;
@@ -1950,8 +1946,7 @@ Core::Expected<void, std::string> AddAChatLine(Ui::OldWindowManager& manager, Ui
 
 Core::Expected<std::int32_t, std::string> AddAChatMember(Ui::OldWindowManager& manager, Ui::OldWindow& chat,
                                                          std::string_view name, std::uint8_t index, std::uint8_t state,
-                                                         const Ui::OldWindowTexts& texts, std::string_view hero,
-                                                         const Ui::OldWindowMeasure* measure)
+                                                         std::string_view hero, const Ui::OldWindowMeasure* measure)
 {
     std::deque<FriendEntry>& members = chat.chat.members;
     Ui::OldList& list = chat.chat.users;
@@ -1979,10 +1974,10 @@ Core::Expected<std::int32_t, std::string> AddAChatMember(Ui::OldWindowManager& m
         list.scroll = 0;
         list.refreshed = 0;
     }
-    chat.frame.title = ChatTitle(chat, texts, hero);
+    chat.chat.title = TitleWithTheMembers(chat, hero);
     Ui::Steps::FillTheWindowsTab(manager);
     if (members.size() >= 2)
-        CloseTheChat(chat, 0, texts);
+        CloseTheChat(chat, 0);
     if (members.size() >= 3)
     {
         SizeTheLines(chat, true);
@@ -1993,8 +1988,8 @@ Core::Expected<std::int32_t, std::string> AddAChatMember(Ui::OldWindowManager& m
 }
 
 Core::Expected<void, std::string> RemoveAChatMember(Ui::OldWindowManager& manager, Ui::OldWindow& chat,
-                                                    std::string_view name, const Ui::OldWindowTexts& texts,
-                                                    std::string_view hero, const Ui::OldWindowMeasure* measure)
+                                                    std::string_view name, std::string_view hero,
+                                                    const Ui::OldWindowMeasure* measure)
 {
     std::deque<FriendEntry>& members = chat.chat.members;
     if (members.size() > 2)
@@ -2003,7 +1998,7 @@ Core::Expected<void, std::string> RemoveAChatMember(Ui::OldWindowManager& manage
                                                 { return SameFriendName(member.name, name); });
         if (found != members.end())
             EraseTheNamedRow(chat.chat.users, members, found);
-        chat.frame.title = ChatTitle(chat, texts, hero);
+        chat.chat.title = TitleWithTheMembers(chat, hero);
         Ui::Steps::FillTheWindowsTab(manager);
     }
     if (members.size() >= 3)
@@ -2047,23 +2042,19 @@ void FillTheInvites(Ui::OldWindowManager& manager, Ui::OldWindow& chat, std::str
     Ui::ScrollTheList(chat.chat.invite, invitable.size(), 0);
 }
 
-void CloseTheChat(Ui::OldWindow& chat, std::int32_t closed, const Ui::OldWindowTexts& texts)
+void CloseTheChat(Ui::OldWindow& chat, std::int32_t closed)
 {
-    const std::string prefix = texts.At(ChatClosedText);
-    std::string title = chat.frame.title.value_or(std::string());
     // The EDIT's vtable + 0x58 (0x495653 and 0x4956e1): +0xb4 at 1 or at 0. The EDIT's state (+0x48) does not change.
-    if (closed != 1)
-    {
-        chat.chat.edit.closed = 0;
-        if (title.starts_with(prefix))
-            chat.frame.title =
-                std::string(Core::FirstLetters(std::string_view(title).substr(prefix.size()), TitleLetters));
-        return;
-    }
-    chat.chat.edit.closed = 1;
-    std::string shown = title.starts_with(prefix) ? std::string() : prefix;
-    shown += Core::FirstLetters(title, TitleLetters);
-    chat.frame.title = shown;
+    chat.chat.edit.closed = closed == 1 ? 1 : 0;
+    chat.chat.title.closed = closed == 1;
+}
+
+std::string TitleOfTheChat(const Ui::ChatTitle& title, const Ui::OldWindowTexts& texts, Core::TextEncoding server)
+{
+    std::string shown = title.closed ? texts.At(ChatClosedText) : std::string();
+    shown += texts.At(ChatTitleText);
+    shown += Kernel::ShownName(title.names, server);
+    return shown;
 }
 
 void RefreshTheInvites(Ui::OldWindowManager& manager, std::string_view hero)
@@ -2086,7 +2077,7 @@ Core::Expected<void, std::string> CloseTheChats(Ui::OldWindowManager& manager, c
             continue;
         if (auto added = AddAChatLine(manager, *chat, 0xff, texts.At(ChatLeftText), 1, 0, measure); !added.HasValue())
             return added;
-        CloseTheChat(*chat, 1, texts);
+        CloseTheChat(*chat, 1);
     }
     return {};
 }

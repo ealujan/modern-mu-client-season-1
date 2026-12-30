@@ -4,6 +4,8 @@
 #include "Core/Letters.h"
 #include "Core/MixedText.h"
 #include "Core/PixelSize.h"
+#include "Core/TextCodec.h"
+#include "Kernel/ShownName.h"
 #include "Render/ReferenceScreen.h"
 #include "Render/Text/FontSet.h"
 #include "Render/Text/IGlyphRasterizer.h"
@@ -393,7 +395,7 @@ AddToTheLog(ChatLogState& log, ChatModes modes, const ChatMeasure& measure, std:
     {
         if (!modes.showChat)
             return sound;
-        if (!PassesTheChatFilter(log, name) && !PassesTheChatFilter(log, text))
+        if (!PassesTheChatFilter(log, Kernel::ShownName(name, log.filterEncoding)) && !PassesTheChatFilter(log, text))
             return sound;
         if (!log.filter[0].empty() && noticeSound)
             sound = ChatFilterSound;
@@ -422,13 +424,11 @@ bool PassesTheChatFilter(const ChatLogState& log, std::string_view text)
 {
     if (log.filter[0].empty())
         return true;
-    // The words are typed bytes and the log's texts UTF-8: both as letters.
-    const std::string shown = Core::ReadMixed(CString(text));
     for (const std::string& word : log.filter)
     {
         if (word.empty())
             return false;
-        if (Ui::ContainsLikeTheOriginal(shown, Core::ReadMixed(word)))
+        if (Ui::ContainsLikeTheOriginal(CString(text), word))
             return true;
     }
     return false;
@@ -454,13 +454,15 @@ void ClearTheChatFilter(ChatLogState& log)
     log.filter.fill(std::string{});
 }
 
-std::optional<std::size_t> SetTheChatFilter(ChatLogState& log, std::string_view command)
+std::optional<std::size_t> SetTheChatFilter(ChatLogState& log, std::string_view command, Core::TextEncoding server)
 {
     command = CString(command);
     if (command.size() >= ChatTextBytes)
         return std::nullopt;
     const bool hadOne = !log.filter[0].empty();
-    const std::vector<std::string_view> words = Words(command);
+    log.filterEncoding = server;
+    const std::string typed = Kernel::ShownName(command, server);
+    const std::vector<std::string_view> words = Words(typed);
     for (std::size_t slot = 0; slot < ChatFilterWords; ++slot)
     {
         // The first word is the command.
@@ -470,10 +472,10 @@ std::optional<std::size_t> SetTheChatFilter(ChatLogState& log, std::string_view 
             continue;
         }
         const std::string_view word = words[slot + 1];
-        std::size_t total = word.size();
+        std::size_t total = Core::LettersIn(word);
         for (const std::string& kept : log.filter)
-            total += kept.size();
-        if (total < ChatFilterTotalBytes)
+            total += Core::LettersIn(kept);
+        if (total < ChatFilterTotalLetters)
             log.filter[slot] = std::string(word);
         else
         {
@@ -494,7 +496,7 @@ bool SaidRecently(const ChatLogState& log, std::string_view text, std::int32_t c
     if (log.entries.empty())
         return false;
     count = std::min(count, static_cast<std::int32_t>(log.entries.size()));
-    // The log's texts are UTF-8 and the one asked about may be the field's bytes: letters against letters.
+    // Both are UTF-8: the log's texts and the table text that is asked about.
     const std::string asked = Core::ReadMixed(CString(text));
     const std::string_view wanted = Core::FirstLetters(asked, RecentBytes);
     for (std::int32_t at = 0; at < count; ++at)

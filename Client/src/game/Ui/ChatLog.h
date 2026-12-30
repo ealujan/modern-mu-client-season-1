@@ -2,6 +2,7 @@
 
 #include "Core/Expected.h"
 #include "Core/PixelSize.h"
+#include "Core/TextCodec.h"
 #include "GameApi.h"
 #include "Render/Text/FontSet.h"
 #include "Render/Text/IGlyphRasterizer.h"
@@ -33,7 +34,7 @@ inline constexpr std::size_t ChatTextBytes = 0x100;
 // +0x140: 5 words of 0x100 bytes.
 inline constexpr std::size_t ChatFilterWords = 5;
 // 0x45dc40: the sum of the 5 words' lengths has to stay below 31.
-inline constexpr std::size_t ChatFilterTotalBytes = 0x1f;
+inline constexpr std::size_t ChatFilterTotalLetters = 0x1f;
 // 0x45bb20 splits into 2 lines 180 wide (0x459c70(text, 2 × 0x100, 0xb4, 2, 0x100, 0, 0)). MuRet keeps the width and
 // makes as many lines as the message needs (WrapAtWords, chat Task 12, Q-C1846).
 inline constexpr int ChatWrapWidth = 0xb4;
@@ -86,8 +87,10 @@ struct ChatLogState
     float alpha = 0.4f;
     // +0x138: the buttons in view (the mouse passed below).
     std::int32_t buttonsShown = 0;
-    // +0x140.
+    // +0x140, in UTF-8.
     std::array<std::string, ChatFilterWords> filter{};
+    // The server's encoding, that the filter was typed in: the names it looks into are in its bytes.
+    Core::TextEncoding filterEncoding = Core::TextEncoding::Windows1252;
 };
 
 struct ChatLogFrame
@@ -189,7 +192,7 @@ struct ChatMeasure
 AddToTheLog(ChatLogState& log, ChatModes modes, const ChatMeasure& measure, std::string_view name,
             std::string_view text, std::int32_t type, std::int32_t param, bool noticeSound);
 
-// 0x45ddc0: without a filter, everything passes; with one, `text` has to have one of the words (0x576960).
+// 0x45ddc0: without a filter, everything passes; with one, `text` (UTF-8) has to have one of the words (0x576960).
 [[nodiscard]] GAME_API bool PassesTheChatFilter(const ChatLogState& log, std::string_view text);
 
 // 0x45de20: the words separated by ", ". With all five set, it reads one byte past the object (+0x640): MuRet takes
@@ -199,11 +202,12 @@ AddToTheLog(ChatLogState& log, ChatModes modes, const ChatMeasure& measure, std:
 // 0x45db50.
 void ClearTheChatFilter(ChatLogState& log);
 
-// 0x45dc40(/filter words): the words after the command, up to 5, while the sum of the lengths of all (with the ones
+// 0x45dc40(/filter words): the words after the command, up to 5, while the sum of the letters of all (with the ones
 // left from before) does not reach 31: the first that does not fit cuts everything if it is the first, or stays
 // empty. It returns the Text.bmd notice that 0x555190("", notice, 1) adds: 755 with a filter set, 756 if one that was
-// there was removed, none if not.
-[[nodiscard]] GAME_API std::optional<std::size_t> SetTheChatFilter(ChatLogState& log, std::string_view command);
+// there was removed, none if not. `command` is in the server's bytes.
+[[nodiscard]] GAME_API std::optional<std::size_t> SetTheChatFilter(ChatLogState& log, std::string_view command,
+                                                                   Core::TextEncoding server);
 
 // 0x45db70(text, n): among the first n, one with the same first 16 bytes of text or with an age.
 [[nodiscard]] GAME_API bool SaidRecently(const ChatLogState& log, std::string_view text, std::int32_t count);
