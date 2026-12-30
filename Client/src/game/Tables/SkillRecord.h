@@ -7,6 +7,7 @@
 // Where each field the client reads sits in a Skill.bmd record.
 namespace Client::Tables::SkillRecordLayout
 {
+inline constexpr std::size_t NameSize = 0x20;   // from 0, up to its first zero
 inline constexpr std::size_t Level = 0x20;      // byte
 inline constexpr std::size_t Damage = 0x21;     // byte
 inline constexpr std::size_t Mana = 0x22;       // WORD

@@ -36,13 +36,16 @@ the client holds and what the rasterizer reads; 0016's windows-1252 profile stay
 7. **Translation.** `lang/en.po` and `lang/es.po`, gettext files read by tinygettext (vendored in
    [`third_party/tinygettext`](../../third_party/tinygettext/README.md)), are looked up by context: `text:<n>`
    (`Text.bmd`), `dialog:`, `slide:`, `quest:` and `literal:` (the 14 Korean texts of the executable). The `msgid` is
-   the original's text, which shows when an entry is missing. A skin's own words are English inside `tr('...')`, with
-   its own `lang/es.po`.
+   the original's text, which shows when an entry is missing. A blank `msgstr` (`" "`) on a `slide:` takes that banner
+   out: so go the 19 that name the old server's page, its VIP or its commands (Emanuel, 2026-12-30). A skin's own words
+   are English inside `tr('...')`, with its own `lang/es.po`.
 8. **The language** is `[Interface] Language` and a row of the options panel. Without the key, it is the first of the
    system's preferred languages that has a catalog, or English. `App::LanguageChange` applies it between two frames, so
    that no frame has two languages, and `IScene::TextsChanged` tells the scene to read again the texts it keeps.
 9. **What is not translated:** the names of items, sets, monsters and NPCs, the commands and the emotes' triggers, what
    the server or a player says, and what was already said when the language changed.
+   Fifteen items and six skills, which the installation's tables have in Chinese, in Korean or with a stray byte, get
+   their English name when the tables load (`Tables/MendedNames.h`).
 
 ## Consequences
 
