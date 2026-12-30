@@ -13,12 +13,17 @@
 
 #include <gtest/gtest.h>
 
+#include <algorithm>
+#include <array>
 #include <cstddef>
 #include <cstdint>
 #include <format>
+#include <fstream>
+#include <ios>
 #include <optional>
 #include <span>
 #include <string>
+#include <string_view>
 #include <utility>
 #include <vector>
 
@@ -108,27 +113,109 @@ TEST(TranslatedDialogsTest, TheNextBannerAfterAChangeOfLanguageComesInTheNewOne)
     Client::Ui::SlideBanner banner;
     Client::Ui::LoadTheSlides(banner, table.Value());
     banner.words = &texts;
+    // The second bracket's: there the first pick is none of those that were taken out.
+    constexpr std::uint16_t Level = 20;
     Client::Crt::CrtRandom original;
     Client::Crt::CrtRandom translated;
-    const auto before = Client::Ui::PickASlide(banner, 1, original);
+    const auto before = Client::Ui::PickASlide(banner, Level, original);
     const auto spanish = Client::Tests::CommittedCatalog("es");
     texts.Translate(&spanish);
 
-    const auto after = Client::Ui::PickASlide(banner, 1, translated);
+    const auto after = Client::Ui::PickASlide(banner, Level, translated);
 
     ASSERT_TRUE(before.has_value());
     ASSERT_TRUE(after.has_value());
     EXPECT_NE(*before, *after);
     EXPECT_EQ(original.Next(), translated.Next()) << "the same random numbers";
     std::size_t found = 0;
-    for (std::size_t k = 0; k < banner.texts[0].size(); ++k)
+    for (std::size_t k = 0; k < banner.texts[1].size(); ++k)
     {
-        if (banner.texts[0][k] == *before)
+        if (banner.texts[1][k] == *before)
         {
-            EXPECT_EQ(*after, Client::Tables::WordsIn(&texts, std::format("slide:0:{}", k), *before));
+            EXPECT_EQ(*after, Client::Tables::WordsIn(&texts, std::format("slide:1:{}", k), *before));
             ++found;
         }
     }
     EXPECT_GE(found, 1U);
+}
+
+// The banners that name the old server's page, its VIP or the commands that only it answered: a blank translation takes
+// each out (2026-12-30).
+constexpr std::array<std::string_view, 19> OldServerBanners{
+    "slide:0:2",  "slide:0:3",  "slide:0:4",  "slide:0:5",  "slide:0:7", "slide:0:13", "slide:0:14",
+    "slide:0:15", "slide:0:20", "slide:0:23", "slide:1:2",  "slide:2:4", "slide:2:5",  "slide:2:8",
+    "slide:2:11", "slide:2:13", "slide:2:16", "slide:2:17", "slide:2:18"};
+
+TEST(TranslatedDialogsTest, TheOldServersBannersAreTheOnlyBlankOnes)
+{
+    const std::vector<char> file = RepoFile("slide.bmd");
+    const auto table = Client::Tables::LoadSlideTable(std::as_bytes(std::span(file)));
+    ASSERT_TRUE(table.HasValue());
+    TextTable texts = RepoTexts();
+    for (const char* language : {"en", "es"})
+    {
+        SCOPED_TRACE(language);
+        const auto catalog = Client::Tests::CommittedCatalog(language);
+        texts.Translate(&catalog);
+        std::vector<std::string> blank;
+        for (std::size_t group = 0; group < table.Value().groups.size(); ++group)
+        {
+            const std::vector<std::string>& slides = table.Value().groups[group].texts;
+            for (std::size_t k = 0; k < slides.size(); ++k)
+            {
+                std::string context = std::format("slide:{}:{}", group, k);
+                if (WithoutSpaces(Client::Tables::WordsIn(&texts, context, slides[k])).empty())
+                    blank.push_back(std::move(context));
+            }
+        }
+        EXPECT_TRUE(std::ranges::equal(blank, OldServerBanners)) << blank.size();
+    }
+}
+
+TEST(TranslatedDialogsTest, ABannerThatWasTakenOutIsNeverPicked)
+{
+    const std::vector<char> file = RepoFile("slide.bmd");
+    const auto table = Client::Tables::LoadSlideTable(std::as_bytes(std::span(file)));
+    ASSERT_TRUE(table.HasValue());
+    TextTable texts = RepoTexts();
+    const auto spanish = Client::Tests::CommittedCatalog("es");
+    texts.Translate(&spanish);
+    Client::Ui::SlideBanner banner;
+    Client::Ui::LoadTheSlides(banner, table.Value());
+    Client::Crt::CrtRandom original;
+    Client::Crt::CrtRandom translated;
+    std::size_t takenOut = 0;
+    for (int pick = 0; pick < 1000; ++pick)
+    {
+        const auto level = static_cast<std::uint16_t>(1 + pick % 50);
+        banner.words = nullptr;
+        ASSERT_TRUE(Client::Ui::PickASlide(banner, level, original).has_value());
+        banner.words = &texts;
+        const auto shown = Client::Ui::PickASlide(banner, level, translated);
+        if (!shown)
+            ++takenOut;
+        else
+            EXPECT_FALSE(WithoutSpaces(*shown).empty());
+    }
+    EXPECT_GT(takenOut, 0U);
+    EXPECT_EQ(original.Next(), translated.Next()) << "the same random numbers";
+}
+
+TEST(TranslatedDialogsTest, NoTranslationNamesTheOldServer)
+{
+    for (const char* language : {"en", "es"})
+    {
+        SCOPED_TRACE(language);
+        const std::string path = std::format("Client/assets/Interface/lang/{}.po", language);
+        std::ifstream catalog(Client::Tests::RepoDir() / path, std::ios::binary);
+        ASSERT_TRUE(catalog.is_open());
+        for (std::string line; std::getline(catalog, line);)
+        {
+            if (!line.starts_with("msgstr"))
+                continue;
+            for (const std::string_view word : {"mulords", "MuLords", "www.", "VIP", "/add", "/baus", "/post"})
+                EXPECT_EQ(line.find(word), std::string::npos) << line;
+        }
+    }
 }
 } // namespace

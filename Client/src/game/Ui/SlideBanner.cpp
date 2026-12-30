@@ -436,7 +436,12 @@ std::optional<std::string> PickASlide(SlideBanner& banner, std::uint16_t level, 
     const std::vector<std::string>& texts = banner.texts[group];
     if (static_cast<std::uint32_t>(at) >= texts.size())
         return std::nullopt;
-    return Tables::WordsIn(banner.words, std::format("slide:{}:{}", group, at), texts[static_cast<std::size_t>(at)]);
+    std::string text =
+        Tables::WordsIn(banner.words, std::format("slide:{}:{}", group, at), texts[static_cast<std::size_t>(at)]);
+    // MuRet's: a blank translation takes a banner out.
+    if (text.find_first_not_of(' ') == std::string::npos)
+        return std::nullopt;
+    return text;
 }
 
 void QueueTheSlide(SlideBanner& banner, std::int32_t repeats, std::uint16_t gap, std::string_view text,
