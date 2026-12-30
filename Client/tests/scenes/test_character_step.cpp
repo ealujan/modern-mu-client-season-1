@@ -1527,6 +1527,25 @@ TEST(CharacterStepTest, AdvancingTheBodyPublishesTheSharedFrameAndUnclampedKey)
     EXPECT_EQ(tested.faunaModels.PoseKey(tested.Hero().type), 1);
 }
 
+// 0x4f95c0 reads past the model's actions with one it does not have, as Kalima's gate does when it has opened
+// (0x4fcbb8): the body stays on its frame (07 Q-C1848).
+TEST(CharacterStepTest, AnActionTheModelDoesNotHaveKeepsItsFrame)
+{
+    GameWorld tested;
+    tested.skeleton = SkeletonWith(0, 9, 0.15f);
+    tested.skeleton.actions.resize(1);
+    tested.Hero().animation.action = 1;
+    tested.Hero().animation.frame = 8.0f;
+
+    for (int step = 0; step < 3; ++step)
+    {
+        const auto stepped = tested.Step(Everything);
+        ASSERT_TRUE(stepped.HasValue()) << ErrorOf(stepped);
+        EXPECT_EQ(tested.Hero().animation.action, 1);
+        EXPECT_EQ(tested.Hero().animation.frame, 8.0f);
+    }
+}
+
 // 0x4ec21b/0x4ec229 and 0x4f973a: without progress, +0xa4/+0xa8 are not published and the actor's frame is not
 // inherited.
 TEST(CharacterStepTest, AOneKeyOrFrozenBodyPreservesTheSharedAnimationMetadata)
@@ -1795,9 +1814,9 @@ TEST(CharacterStepTest, TheWeaponTrailDrawsFromFrameThree)
 // Where the body (0x4fd5f0) needs what MuRet lacks it stops, in its order and after the earlier rand(): maps 18 to 23
 // with the hero 10 s on a cell with bit 8 without the C1 06 AF 02 session (0x4fbee8), 0xc5 without Text.bmd
 // (0x4fd63b), 0xf1 without the terrain heights (0x4fb942), 0x6c88b0's name without timeGetTime() (0x4fcd82), another
-// model, Player.bmd not loaded or an action outside it (0x4f9580, 0x4f95c0), the particle of 0x4d, 0x4f and 0x5a
-// (0x4fdb70) and, after hitting, a +0x38e skill in 0x4f97b0 (0x4f9899, after reading it; also while dying: the dying
-// step, 0x4fb9e0, and 0x4fd787's already ran).
+// model, Player.bmd not loaded (0x4f9580), the particle of 0x4d, 0x4f and 0x5a (0x4fdb70) and, after hitting, a +0x38e
+// skill in 0x4f97b0 (0x4f9899, after reading it; also while dying: the dying step, 0x4fb9e0, and 0x4fd787's already
+// ran).
 TEST(CharacterStepTest, TheBodyStopsWhereMuRetHasNothing)
 {
     struct Case
@@ -1847,13 +1866,6 @@ TEST(CharacterStepTest, TheBodyStopsWhereMuRetHasNothing)
              },
              "0x4fcd82", AfterTheTimers},
         Case{"sin Player.bmd", [](GameWorld& tested) { tested.player = nullptr; }, "0x4f9580", AfterTheTimers},
-        Case{"una acción fuera",
-             [](GameWorld& tested)
-             {
-                 tested.skeleton.actions.resize(2);
-                 tested.Hero().animation.action = 5;
-             },
-             "0x4f95c0", AfterTheTimers},
         Case{"la partícula",
              [](GameWorld& tested)
              {
