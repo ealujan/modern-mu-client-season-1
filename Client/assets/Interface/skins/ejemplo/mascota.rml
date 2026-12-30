@@ -54,7 +54,7 @@
                 <div class="orden-fila" data-style-top="(it_index * 41) + 'dp'" data-class-encima="commandHelp == it_index"
                      data-class-actual="ravenShown && orderV < 0.1 && orderU > it_index * 0.125 && orderU < it_index * 0.125 + 0.125">
                     <div class="placa"></div>
-                    <mu-img class="dibujo" src="Data/Interface/command.jpg" rect="6 3 20 28" data-attr-cell="it_index + ' 8 32 36'"/>
+                    <mu-img class="dibujo" src="habilidades-ordenes.png" rect="0 0 80 112" data-attr-cell="it_index + ' 8 80 112'"/>
                     <div class="letra orden-nombre">{{command.text}}</div>
                     <div class="letra orden-ayuda" data-if="commandHelp == it_index">{{commandHelpText}}</div>
                 </div>

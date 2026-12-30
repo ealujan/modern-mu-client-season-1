@@ -4,8 +4,9 @@
 
 The paintings are 320 x 448 PNGs, one a skill: habilidad-NN.png by skill number and orden-120.png to orden-123.png by
 order. An open image model painted them for this skin, FLUX.2 klein 4B (Black Forest Labs, Apache License 2.0), from a
-description of what each skill does, and none of them traces the game's icons. The paintings are not in the repository;
-their atlases are.
+description of what each skill does, and none of them traces the game's icons. The pets' (49, 62, 76 and the four orders)
+were painted beside a picture of the game's own model of the pet, so that they look like it. The paintings are not in the
+repository; their atlases are.
 
 Each painting gets the common gold finish, the size of a cell (80 x 112, 4 pixels a dp) and its place, eight cells a
 row. A cell without a painting is transparent, and its number is printed. Every cell is built again from the folder, so the

@@ -326,7 +326,8 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 -----------------------------------------------------------
 
 The paintings in these files were made for this skin with FLUX.2 klein 4B (Black Forest Labs, Apache License 2.0).
-They carry no third party's art.
+The pets' (skills 49, 62 and 76, and the raven's four orders) were painted beside pictures of the game's own models of
+them; the others carry no third party's art.
 
 -----------------------------------------------------------
 -----------------------------------------------------------

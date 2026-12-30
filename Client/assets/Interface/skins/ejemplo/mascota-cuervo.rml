@@ -4,12 +4,14 @@
 </head>
 <body data-model="pet">
 <!-- The raven's label at the screen's top right, with the window open or not: the order it follows, its name and its
-     life. The game places it and asks for the mouse over the order's icon, so the plate stands at the icon's place. -->
+     life. The game places it and asks for the mouse over the order's icon, so the plate stands at the icon's place.
+     `orderU` is where the order starts in the game's own sheet, 6 of 256 pixels into its cell. The skin's sheet has the
+     same eight cells a row, so without those 6 it is the skin's cell, of which 6 pixels are cut at the top and foot. -->
 <div data-if="ravenShown">
     <div id="cartel" data-style-left="(orderLeft - 5) + 'dp'"></div>
     <div id="cartel-placa" data-style-left="(orderLeft - 2) + 'dp'" data-class-encima="orderHelpShown"></div>
-    <mu-img id="cartel-orden" src="Data/Interface/command.jpg" data-style-left="orderLeft + 'dp'"
-            data-attr-uv="orderU + ' ' + orderV + ' 0.078125 0.10546875'"/>
+    <mu-img id="cartel-orden" src="habilidades-ordenes.png" data-style-left="orderLeft + 'dp'"
+            data-attr-uv="(orderU - 0.0234375) + ' 0.0535714 0.125 0.8928571'"/>
     <div class="letra" id="cartel-nombre" data-style-left="ravenLeft + 'dp'">{{ravenName}}</div>
     <div id="cartel-vida" data-style-left="ravenLeft + 'dp'"></div>
     <img id="cartel-relleno" data-style-left="ravenLeft + 'dp'" data-style-width="(gaugeFill * 1.05) + 'dp'"

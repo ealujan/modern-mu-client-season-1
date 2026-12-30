@@ -323,6 +323,11 @@ Para cambiar un ícono en tu piel, editá su celda en el PNG y dejale el tamaño
 partir de las pinturas, que no están en el repositorio. Las pinturas las hizo un modelo de imágenes abierto (ver
 `LICENSE.txt`).
 
+Las siete de mascotas se pintaron con una foto del modelo del juego al lado, para que se parezcan: el Fenrir (76), las cuatro
+órdenes del cuervo (120 a 123), el Caballo Oscuro (62) y el Dinorant (49). Las órdenes del cuervo salen también de
+`habilidades-ordenes.png` en la ventana de mascota (`mascota.rml`) y en el cartel del cuervo, arriba a la derecha
+(`mascota-cuervo.rml`).
+
 La vida, el maná y el AG son tres líneas de 184 × 3,5 `dp`: `linea-canal.png` es el fondo, y encima va `linea-vida.png`
 (`linea-veneno.png` con veneno), `linea-mana.png` o `linea-ag.png`, tan ancha como el valor (`barra-frente.rml`). Las
 puntas redondas no se estiran: con un valor mayor que 0 se ven al menos las dos, y con 0 no se ve nada.
