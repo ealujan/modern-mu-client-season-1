@@ -6,6 +6,7 @@
 #include "support/FileBytes.h"
 #include "support/GoldenDir.h"
 #include "support/RecordingSink.h"
+#include "Core/ILogSink.h"
 
 #include <gtest/gtest.h>
 

@@ -2,7 +2,6 @@
 
 #include "Core/Expected.h"
 #include "Core/Letters.h"
-#include "Core/Windows1252.h"
 #include "Kernel/IOnScreenMessages.h"
 #include "Render/Text/FontSet.h"
 #include "Render/Text/IGlyphRasterizer.h"
@@ -13,6 +12,7 @@
 #include "Ui/Widget.h"
 #include "Sound/SoundIds.h"
 #include "Audio/SoundId.h"
+#include "Tables/Literals.h"
 
 #include <algorithm>
 #include <array>

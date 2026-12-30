@@ -1,7 +1,6 @@
 #include "Kernel/WorldState.h"
 #include "Core/Expected.h"
 #include "Core/Letters.h"
-#include "Core/Windows1252.h"
 #include "Tables/TablesState.h"
 #include "Ui/GameHudContext.h"
 #include "Items/HudItems.h"

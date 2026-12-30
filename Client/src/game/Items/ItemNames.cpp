@@ -3,7 +3,6 @@
 #include "Tables/Literals.h"
 
 #include "Core/Expected.h"
-#include "Core/Windows1252.h"
 #include "Tables/ItemCode.h"
 #include "Tables/ItemRecord.h"
 #include "Tables/ItemTable.h"

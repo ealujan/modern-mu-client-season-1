@@ -1,7 +1,5 @@
 #include "Tables/TextTable.h"
 
-#include "I18n/Catalog.h"
-
 #include "support/LongTexts.h"
 #include "support/SceneDataFiles.h"
 

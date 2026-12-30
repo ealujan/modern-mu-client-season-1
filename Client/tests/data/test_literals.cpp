@@ -8,7 +8,6 @@
 #include "support/CommittedCatalogs.h"
 #include "support/FileBytes.h"
 #include "support/GoldenDir.h"
-#include "support/LongTexts.h"
 #include "support/SceneDataFiles.h"
 
 #include <gtest/gtest.h>

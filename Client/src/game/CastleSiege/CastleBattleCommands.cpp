@@ -5,7 +5,6 @@
 #include "Kernel/ActorSearch.h"
 
 #include "Core/Expected.h"
-#include "Core/Windows1252.h"
 #include "Maps/MapId.h"
 #include "Protocol/CastleSiege/CastleBattle.h"
 #include "Actors/ActorEffectFlags.h"
@@ -14,7 +13,6 @@
 #include "CastleSiege/CastleSiegeMap.h"
 #include "CastleSiege/CastleWeaponEffects.h"
 #include "Tables/Literals.h"
-#include "Tables/TextTable.h"
 #include "CastleSiege/CastleWindowSupport.h"
 #include "CastleSiege/CastleWindows.h"
 #include "Chat/GameMessages.h"

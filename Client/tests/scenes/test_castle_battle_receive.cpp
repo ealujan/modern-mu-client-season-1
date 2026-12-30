@@ -39,6 +39,7 @@
 #include "Ui/PanelRegistry.h"
 #include "CastleSiege/CastleReceiveContext.h"
 
+#include <algorithm>
 #include <gtest/gtest.h>
 
 #include <array>

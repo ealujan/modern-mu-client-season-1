@@ -5,7 +5,6 @@
 #include "Actors/ActorName.h"
 #include "Core/Expected.h"
 #include "Core/Letters.h"
-#include "Core/Windows1252.h"
 #include "Crt/SprintfFormat.h"
 #include "Guild/GuildState.h"
 #include "Hud/GameInventoryHud.h"

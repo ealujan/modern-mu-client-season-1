@@ -1,6 +1,5 @@
 #include "Ui/GameDialogs.h"
 
-#include "Core/TextCodec.h"
 #include "Crt/CrtRandom.h"
 #include "Tables/DialogTable.h"
 #include "Tables/SlideTable.h"

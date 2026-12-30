@@ -26,6 +26,7 @@
 #include "Ui/PanelRegistry.h"
 #include "Tables/TextIndex.h"
 #include "Tables/ItemCode.h"
+#include "Tables/TextTable.h"
 
 #include <array>
 #include <algorithm>
