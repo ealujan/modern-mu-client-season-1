@@ -3,9 +3,9 @@
 #include "Assets/TextureSlots.h"
 #include "Core/PixelSize.h"
 #include "Core/MixedText.h"
-#include "Core/Windows1252.h"
 #include "Ui/WindowZones.h"
 #include "Tables/TextTable.h"
+#include "Core/TextCodec.h"
 #include "Input/InputEvent.h"
 #include "Input/InputState.h"
 #include "Input/Key.h"
@@ -189,9 +189,14 @@ std::uint8_t CreateCharacterWindow::ChosenClass() const
     return m_class;
 }
 
-std::string_view CreateCharacterWindow::Name() const
+std::string CreateCharacterWindow::Name() const
 {
-    return m_name.Value();
+    return m_name.Encoded();
+}
+
+void CreateCharacterWindow::SetEncoding(Core::TextEncoding server)
+{
+    m_name.SetEncoding(server);
 }
 
 std::string_view CreateCharacterWindow::Buffer() const
@@ -201,7 +206,7 @@ std::string_view CreateCharacterWindow::Buffer() const
 
 void CreateCharacterWindow::CopyTheName()
 {
-    const std::string_view name = m_name.Value();
+    const std::string name = m_name.Encoded();
     const std::size_t copied = std::min(name.size(), m_buffer.size() - 1);
     std::copy_n(name.begin(), copied, m_buffer.begin());
     m_buffer[copied] = '\0';
@@ -220,7 +225,7 @@ void CreateCharacterWindow::TypeInto(const Input::InputState& input)
         {
             continue;
         }
-        // What lies between two control keys reaches the XP page encoder whole.
+        // What lies between two control keys reaches the field whole.
         m_name.Type(typed.substr(start, index - start));
         if (index < typed.size() && typed[index] == Input::BackspaceChar)
         {
@@ -374,7 +379,7 @@ CreateView CreateCharacterWindow::View(const Render::Text::ITextMeasure& measure
     view.attributes = AttributesOfTheClass();
     view.description = DescriptionOfTheClass();
     const std::string_view name = m_name.Value();
-    view.name = Core::DecodeWindows1252(name);
+    view.name = name;
     view.nameLeft = layout.nameField.x;
     view.nameTop = layout.nameField.y;
     // The caret goes after the name's width, which the drawer measures: 0 for an empty name.

@@ -47,6 +47,14 @@ TEST(OldEditWordMovementTest, MatchesTheNativeControlOnUsefulByteBoundaries)
     }
 }
 
+TEST(OldEditWordMovementTest, TheCursorCountsLetters)
+{
+    EXPECT_EQ(CursorAfterCtrlRight("ñandú café", 0), 6u);
+    EXPECT_EQ(CursorAfterCtrlRight("ñandú café", 6), 10u);
+    EXPECT_EQ(CursorAfterCtrlLeft("ñandú café", 10), 6u);
+    EXPECT_EQ(CursorAfterCtrlLeft("ñandú café", 5), 0u);
+}
+
 TEST(OldEditWordMovementTest, MatchesTheExhaustiveNativePrefixSweepHash)
 {
     constexpr std::uint64_t FnvOffset = 14695981039346656037ULL;

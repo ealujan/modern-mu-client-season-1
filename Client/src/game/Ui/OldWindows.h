@@ -3,6 +3,7 @@
 #include "Kernel/WindowLayouts.h"
 #include "Core/Expected.h"
 #include "Core/PixelSize.h"
+#include "Core/TextCodec.h"
 #include "GameApi.h"
 #include "Render/Text/FontSet.h"
 #include "Render/Text/IGlyphRasterizer.h"
@@ -451,6 +452,8 @@ struct GAME_API OldWindowManager
     // that still gets input, not the original's leaked HWND.
     bool focusedEditIsOrphan = false;
     std::optional<OldEdit> orphanedEdit;
+    // MuRet: the server's encoding, which the EDITs of the windows built from now on write in.
+    Core::TextEncoding fieldEncoding = Core::TextEncoding::Windows1252;
     // 0x5762ebc: the modal box. With one, the factory builds no other.
     std::int32_t modal = 0;
     // 0x5762eb0: the last id 0x459ef0 gave.

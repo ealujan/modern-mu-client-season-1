@@ -407,10 +407,10 @@ TEST_F(GameChat, MessageAndWhisperFieldsUseXpWindows1252BytesOnTheWire)
     ASSERT_TRUE(Type("\r").HasValue());
 
     ASSERT_TRUE(Type("€漢😊é\t€abc").HasValue());
-    EXPECT_EQ(Input().message.text.Value().size(), messageBytes.size());
-    EXPECT_TRUE(Input().message.text.Value() == messageBytes);
-    EXPECT_EQ(Input().whisper.text.Value().size(), whisperBytes.size());
-    EXPECT_TRUE(Input().whisper.text.Value() == whisperBytes);
+    EXPECT_EQ(Input().message.text.Size(), messageBytes.size());
+    EXPECT_TRUE(Input().message.text.Encoded() == messageBytes);
+    EXPECT_EQ(Input().whisper.text.Size(), whisperBytes.size());
+    EXPECT_TRUE(Input().whisper.text.Encoded() == whisperBytes);
 
     ASSERT_TRUE(Type("\r").HasValue());
 
@@ -433,6 +433,24 @@ TEST_F(GameChat, TypedAccentsReachTheChatPacketAsTheirBytes)
                                          "and\xfa CAF\xc9\xbb S\xcd\xa1");
 }
 
+// C9 BB is also one UTF-8 letter, which is not in the page: the clipboard must get the two that were typed.
+TEST_F(GameChat, CuttingAndPastingKeepsWhatWasTyped)
+{
+    using Client::Input::Key;
+    using Client::Input::TextInputEvent;
+    ASSERT_TRUE(Type("\rCAFÉ»").HasValue());
+    const auto press = [](Key key, bool shift, bool ctrl)
+    { return TextInputEvent{.kind = TextInputEvent::Kind::Key, .key = key, .text = {}, .shift = shift, .ctrl = ctrl}; };
+    const std::array cutAndPaste{press(Key::Home, true, false), press(Key::X, false, true), press(Key::V, false, true)};
+
+    ASSERT_TRUE(Client::Chat::TypeTheGameInput(Context(), cutAndPaste).HasValue());
+    EXPECT_EQ(clipboard.contents, std::optional<std::string>("CAFÉ»"));
+    ASSERT_TRUE(Type("\r").HasValue());
+
+    ASSERT_EQ(sent.size(), 1u);
+    EXPECT_EQ(Decode(sent.front()).text, "CAF\xc9\xbb");
+}
+
 TEST_F(GameChat, TypedAccentsReachTheWhisperPacketAsTheirBytes)
 {
     ASSERT_TRUE(Type("\rCAFÉ»\tNIÑº\r").HasValue());
@@ -441,6 +459,9 @@ TEST_F(GameChat, TypedAccentsReachTheWhisperPacketAsTheirBytes)
     EXPECT_EQ(Decode(sent.front()).opcode, 0x02);
     EXPECT_EQ(Decode(sent.front()).name, "NI\xd1\xba");
     EXPECT_EQ(Decode(sent.front()).text, "CAF\xc9\xbb");
+    // The client shows it at once in its own log.
+    ASSERT_FALSE(world.States().chat.log.entries.empty());
+    EXPECT_EQ(world.States().chat.log.entries.back().text, "CAFÉ»");
 }
 
 // 0x4691e0 → 0x467fe0 → 0x467b10: the message and the recipient use the same EDIT; the navigation keys go to the
@@ -473,7 +494,7 @@ TEST_F(GameChat, OrderedInputEventsMoveAndEditBothChatCarets)
 TEST_F(GameChat, OrderedChatClipboardAndDeleteUseTheSharedXpEdit)
 {
     ASSERT_TRUE(Type("\r").HasValue());
-    Input().message.text.SetText(std::string("a\xe9z", 3));
+    Input().message.text.SetText("aéz");
     const std::array select{
         Client::Input::TextInputEvent{
             .kind = Client::Input::TextInputEvent::Kind::Key, .key = Client::Input::Key::Home, .text = {}},
@@ -622,15 +643,15 @@ TEST_F(GameChat, OldEditTypingUsesXpWindows1252Bytes)
     ASSERT_TRUE(Client::Chat::TypeTheGameInput(Context(), events).HasValue());
 
     EXPECT_EQ(edit.text.Size(), 3u);
-    EXPECT_TRUE(edit.text.Value() == std::string("\x80"
-                                                 "A?",
-                                                 3));
+    EXPECT_TRUE(edit.text.Encoded() == std::string("\x80"
+                                                   "A?",
+                                                   3));
 }
 
 TEST_F(GameChat, OldEditClipboardCopiesCutsAndPastesInXpEncoding)
 {
     Client::Ui::OldEdit& edit = FocusAnOldEdit();
-    edit.text.SetText(std::string("a\xe9z", 3));
+    edit.text.SetText("aéz");
     edit.text.Select(1, 2);
     const std::array copy{Client::Input::TextInputEvent{
         .kind = Client::Input::TextInputEvent::Kind::Key, .key = Client::Input::Key::C, .text = {}, .ctrl = true}};
@@ -649,9 +670,9 @@ TEST_F(GameChat, OldEditClipboardCopiesCutsAndPastesInXpEncoding)
     const std::array paste{Client::Input::TextInputEvent{
         .kind = Client::Input::TextInputEvent::Kind::Key, .key = Client::Input::Key::V, .text = {}, .ctrl = true}};
     ASSERT_TRUE(Client::Chat::TypeTheGameInput(Context(), paste).HasValue());
-    EXPECT_TRUE(edit.text.Value() == std::string("a\x80"
-                                                 "z",
-                                                 3));
+    EXPECT_TRUE(edit.text.Encoded() == std::string("a\x80"
+                                                   "z",
+                                                   3));
     EXPECT_EQ(clipboard.reads, 1);
     EXPECT_EQ(clipboard.writes, 2);
 }
@@ -1032,9 +1053,9 @@ TEST_F(GameChat, CompositionIsSeparateAndTextInputCommitsItOnce)
         Client::Input::TextInputEvent{.kind = Client::Input::TextInputEvent::Kind::Text, .text = "é"},
     };
     ASSERT_TRUE(Client::Chat::TypeTheGameInput(Context(), commit).HasValue());
-    EXPECT_EQ(edit.text.Value(), std::string("a\xe9"
-                                             "b",
-                                             3));
+    EXPECT_EQ(edit.text.Encoded(), std::string("a\xe9"
+                                               "b",
+                                               3));
     EXPECT_TRUE(edit.compositionText.empty());
 }
 

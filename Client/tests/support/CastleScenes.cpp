@@ -198,7 +198,7 @@ std::string StateText(const Kernel::WorldState& world)
         DialogText(world.Panels().delegated.panelDialog), mouse.pendingClick ? 1 : 0, mouse.releasedClick ? 1 : 0,
         ui.mouseOnUi, ui.capture, ui.focusedList, ui.npcWindowX, ui.npcWindowY, static_cast<int>(hud.dcFont),
         Render::BitsOf(hud.textColors.text), Render::BitsOf(hud.textColors.background),
-        Hex(RecordedBytes(world.ChatInput().dialogEdit.text.Value())));
+        Hex(world.ChatInput().dialogEdit.text.Encoded()));
 }
 
 // The text drawer the windows draw through, with what they ask it to measure.

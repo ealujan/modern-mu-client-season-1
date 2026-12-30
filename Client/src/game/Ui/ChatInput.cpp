@@ -1,6 +1,7 @@
 #include "Ui/ChatInput.h"
 #include "Ui/Widget.h"
 
+#include "Core/TextCodec.h"
 #include "Ui/OldControls.h"
 #include "Ui/OldEditInput.h"
 #include "Ui/OldEditLines.h"
@@ -40,16 +41,15 @@ std::int32_t LengthOf(const ChatBuffer& buffer)
 // 0x467ec0, the vtable + 0x50: WM_GETTEXT, up to `limit` bytes and the '\0'.
 void GetTextInto(ChatBuffer& buffer, const Ui::TextField& field)
 {
-    const std::string_view value = field.Value();
-    CopyIntoTheBuffer(buffer, value.substr(0, std::min(value.size(), GetTextLimit)));
+    CopyIntoTheBuffer(buffer, field.Encoded().substr(0, GetTextLimit));
 }
 
-// 0x467ee0, the vtable + 0x4c.
+// 0x467ee0, the vtable + 0x4c, with the server's bytes.
 void SetTextOf(Ui::TextField& field, std::string_view text)
 {
     const std::string_view value = text.substr(0, text.find('\0'));
     if (value.size() < SetTextLimit)
-        field.SetText(value);
+        field.SetEncoded(value);
 }
 
 // 0x4682a0(with selection): the focus to the EDIT; with 1, EM_SETSEL(−2, −1) leaves the cursor at the end.
@@ -101,6 +101,12 @@ void CopyIntoTheBuffer(ChatBuffer& buffer, std::string_view text)
     const std::string_view value = text.substr(0, std::min(text.find('\0'), buffer.size() - 1));
     std::copy(value.begin(), value.end(), buffer.begin());
     buffer[value.size()] = '\0';
+}
+
+void SetTheFieldsEncoding(ChatInputState& input, Core::TextEncoding server)
+{
+    for (OldEdit* edit : {&input.message, &input.whisper, &input.dialogEdit, &input.numberField})
+        edit->text.SetEncoding(server);
 }
 
 void ResetTheTextBuffers(ChatInputState& input, bool second)
@@ -284,7 +290,7 @@ bool RecallFromTheHistory(ChatInputState& input, std::int32_t steps)
                 continue;
             if (!history.saved)
             {
-                history.typing = std::string(input.message.text.Value().substr(0, GetTextLimit));
+                history.typing = input.message.text.Encoded().substr(0, GetTextLimit);
                 history.saved = true;
             }
             else

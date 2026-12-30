@@ -1,5 +1,7 @@
 #include "Ui/TextField.h"
 
+#include "Core/TextCodec.h"
+
 #include <gtest/gtest.h>
 
 #include <cstddef>
@@ -9,6 +11,7 @@
 // ES_PASSWORD; MuRet keeps printable ASCII bytes, up to 10, because that is what fits in the login packet (Q-C43).
 namespace
 {
+using Client::Core::TextEncoding;
 using Client::Ui::TextField;
 
 constexpr std::size_t Ten = 10;
@@ -114,15 +117,14 @@ TEST(TextFieldTest, ALatin1FieldTakesTheLettersOfItsPage)
     TextField field(10, false, TextField::Charset::Latin1);
     field.Type("Pe\xc3\xb1"
                "a");
-    EXPECT_EQ(field.Value(), "Pe\xf1"
-                             "a");
+    EXPECT_EQ(field.Value(), "Peña");
     field.Type("\xc2\xa0\xc3\xbf");
-    EXPECT_EQ(field.Value(), "Pe\xf1"
-                             "a\xa0\xff");
+    EXPECT_EQ(field.Encoded(), "Pe\xf1"
+                               "a\xa0\xff");
     // Not U+0080 to U+009F, anything longer than two bytes, or what is not UTF-8.
     field.Type("\xc2\x80\xe2\x82\xac\xf0\x9f\x98\x80\xc3\xff");
-    EXPECT_EQ(field.Value(), "Pe\xf1"
-                             "a\xa0\xff");
+    EXPECT_EQ(field.Encoded(), "Pe\xf1"
+                               "a\xa0\xff");
     TextField ascii(10, false);
     ascii.Type("Pe\xc3\xb1"
                "a");
@@ -375,8 +377,9 @@ TEST(TextFieldTest, Windows1252XpTypingUsesBestFitAndQuestionMarkSubstitution)
 
     field.Type("e\xcc\x81\xe2\x82\xac\xef\xbc\xa1\xce\x91\xf0\x9f\x98\x80");
 
-    EXPECT_EQ(field.Value(), std::string("e\xb4\x80"
-                                         "A???"));
+    EXPECT_EQ(field.Value(), "e´€A???");
+    EXPECT_EQ(field.Encoded(), std::string("e\xb4\x80"
+                                           "A???"));
 }
 
 TEST(TextFieldTest, MalformedWindows1252XpTypingKeepsTheSelection)
@@ -391,40 +394,139 @@ TEST(TextFieldTest, MalformedWindows1252XpTypingKeepsTheSelection)
     EXPECT_EQ(field.Selected(), "bc");
 }
 
-TEST(TextFieldTest, InsertBytesPreservesControlBytesAndReplacesSelectionWithinLimit)
+TEST(TextFieldTest, InsertKeepsTheControlLettersAndReplacesTheSelection)
 {
     TextField field(4, false, TextField::Charset::Windows1252Xp);
     field.SetText("abcd");
     field.Select(1, 3);
 
-    field.InsertBytes(std::string("\x7f\nZ", 3));
+    field.Insert("\x7f\n");
 
     EXPECT_EQ(field.Value(), std::string("a\x7f\nd", 4));
     EXPECT_EQ(field.Cursor(), 3u);
     EXPECT_FALSE(field.HasSelection());
 }
 
-TEST(TextFieldTest, InsertBytesCanReplaceUsingAViewIntoItsOwnSelection)
+// The positions count letters and the size counts the server's bytes: with a single-byte page, the same number.
+TEST(TextFieldTest, TheTextIsUtf8AndItsSizeTheServersBytes)
+{
+    TextField field(Ten, false, TextField::Charset::Windows1252Xp);
+    field.Type("ñandú");
+
+    EXPECT_EQ(field.Value(), "ñandú");
+    EXPECT_EQ(field.Encoded(), "\xf1"
+                               "and\xfa");
+    EXPECT_EQ(field.Size(), 5u);
+    EXPECT_EQ(field.Cursor(), 5u);
+
+    TextField utf8(Ten, false, TextField::Charset::Windows1252Xp);
+    utf8.SetEncoding(TextEncoding::Utf8);
+    utf8.Type("ñandú");
+    EXPECT_EQ(utf8.Encoded(), "ñandú");
+    EXPECT_EQ(utf8.Size(), 7u);
+    EXPECT_EQ(utf8.Letters(), 5u);
+    EXPECT_EQ(utf8.Cursor(), 5u);
+}
+
+TEST(TextFieldTest, TheLimitCountsTheServersBytes)
+{
+    TextField field(Ten, false, TextField::Charset::Windows1252Xp);
+    field.SetEncoding(TextEncoding::Utf8);
+
+    field.Type("ññññññññññ");
+    EXPECT_EQ(field.Value(), "ñññññ");
+
+    // The selection's two bytes have room for one more "ñ", not for a letter of three.
+    field.Select(1, 2);
+    field.Type("€");
+    EXPECT_EQ(field.Value(), "ñññññ");
+    EXPECT_EQ(field.Selected(), "ñ");
+    field.Insert("éa");
+    EXPECT_EQ(field.Value(), "ñññññ");
+    field.Insert("é");
+    EXPECT_EQ(field.Value(), "ñéñññ");
+}
+
+// A letter that the page lacks is its substitute at once, so that the player sees what the server will get.
+TEST(TextFieldTest, TheFieldOnlyHoldsWhatItsEncodingCanWrite)
+{
+    TextField field(Ten, false, TextField::Charset::Windows1252Xp);
+    field.Type("aЖ");
+    EXPECT_EQ(field.Value(), "a?");
+
+    TextField cyrillic(Ten, false, TextField::Charset::Windows1252Xp);
+    cyrillic.SetEncoding(TextEncoding::Windows1251);
+    cyrillic.Type("aЖ");
+    EXPECT_EQ(cyrillic.Value(), "aЖ");
+    EXPECT_EQ(cyrillic.Encoded(), "a\xc6");
+    cyrillic.SetEncoding(TextEncoding::Windows1252);
+    EXPECT_EQ(cyrillic.Value(), "a?");
+}
+
+TEST(TextFieldTest, ErasingTakesAWholeLetter)
+{
+    TextField field(Ten, false, TextField::Charset::Windows1252Xp);
+    field.SetText("aéb");
+    field.SetCursor(2);
+    field.Backspace();
+    EXPECT_EQ(field.Value(), "ab");
+    EXPECT_EQ(field.Cursor(), 1u);
+
+    field.SetText("aéb");
+    field.SetCursor(1);
+    field.Delete();
+    EXPECT_EQ(field.Value(), "ab");
+    EXPECT_EQ(field.Cursor(), 1u);
+}
+
+TEST(TextFieldTest, TheStarsAndTheSelectionCountLetters)
+{
+    TextField password(Ten, true, TextField::Charset::Windows1252Xp);
+    password.Type("ñé");
+    EXPECT_EQ(password.Shown(), "**");
+
+    TextField field(Ten, false, TextField::Charset::Windows1252Xp);
+    field.SetText("añob");
+    field.Select(1, 3);
+    EXPECT_EQ(field.Selected(), "ño");
+    EXPECT_EQ(field.LettersBetween(2, 9), "ob");
+}
+
+// A name, a subject or a chat buffer comes in the server's bytes: every one of them goes out as it came.
+TEST(TextFieldTest, TheServersBytesComeBackAsTheyWere)
+{
+    TextField field(Ten, false, TextField::Charset::Windows1252Xp);
+    std::string bytes;
+    for (int value = 1; value <= 0xff; ++value)
+        bytes.push_back(static_cast<char>(value));
+
+    field.SetEncoded(bytes);
+
+    EXPECT_EQ(field.Letters(), 0xffu);
+    EXPECT_TRUE(field.Encoded() == bytes);
+}
+
+TEST(TextFieldTest, InsertCanReplaceTheSelectionWithAViewOfItself)
 {
     TextField field(10, false, TextField::Charset::Windows1252Xp);
     field.SetText("abcd");
     field.Select(1, 3);
     const std::string_view selected = field.Selected();
 
-    field.InsertBytes(selected);
+    field.Insert(selected);
 
     EXPECT_EQ(field.Value(), "abcd");
     EXPECT_EQ(field.Cursor(), 3u);
     EXPECT_FALSE(field.HasSelection());
 }
 
-TEST(TextFieldTest, InsertBytesWithNoBytesDoesNotReplaceASelection)
+TEST(TextFieldTest, InsertingNothingDoesNotReplaceASelection)
 {
     TextField field(10, false, TextField::Charset::Windows1252Xp);
     field.SetText("abcd");
     field.Select(1, 3);
 
-    field.InsertBytes("");
+    field.Insert("");
 
     EXPECT_EQ(field.Value(), "abcd");
     EXPECT_EQ(field.Selected(), "bc");
@@ -439,7 +541,7 @@ TEST(TextFieldTest, PasteUtf8ConvertsBeforeApplyingTheByteLimit)
 
     field.PasteUTF8("e\xcc\x81\xe2\x82\xacZ");
 
-    EXPECT_EQ(field.Value(), std::string("e\xb4\x80", 3));
+    EXPECT_EQ(field.Encoded(), std::string("e\xb4\x80", 3));
     EXPECT_EQ(field.Cursor(), 3u);
 }
 

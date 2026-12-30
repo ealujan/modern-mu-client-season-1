@@ -1,5 +1,4 @@
 #include "Guild/GuildView.h"
-#include "support/RecordedBytes.h"
 #include "Guild/GuildState.h"
 #include "Input/Key.h"
 #include "Kernel/ActorState.h"
@@ -663,9 +662,9 @@ protected:
                 std::string mark;
                 for (const std::uint8_t nibble : guild.table[Client::Kernel::CreatingGuildIndex].mark)
                     mark += std::format("{:x}", nibble);
-                creating = std::format(" field=\"{}\",{} draws={} mark={}",
-                                       Client::Tests::Escaped(Client::Tests::RecordedBytes(field.text.Value())),
-                                       field.text.Cursor(), field.draws, mark);
+                creating =
+                    std::format(" field=\"{}\",{} draws={} mark={}", Client::Tests::Escaped(field.text.Encoded()),
+                                field.text.Cursor(), field.draws, mark);
             }
             return std::format(
                 "guild={} second={} tab={} req={} members={} notice={} union={} buttons{} create={},{},{} chosen={} "

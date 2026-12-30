@@ -3,6 +3,7 @@
 
 #include "Core/Expected.h"
 #include "Core/PixelSize.h"
+#include "Core/TextCodec.h"
 #include "Render/Text/FontSet.h"
 #include "Render/Text/IGlyphRasterizer.h"
 #include "Ui/ChatInput.h"
@@ -348,6 +349,23 @@ TEST_F(FriendWindowsTest, TheAddBoxSendsTheTypedAccentsAsTheirBytes)
     ASSERT_EQ(m_sent.size(), 1u);
     EXPECT_EQ(m_sent[0].kind, FriendSendKind::Add);
     EXPECT_EQ(m_sent[0].name, "NI\xd1\xba");
+}
+
+TEST_F(FriendWindowsTest, TheAddBoxWritesTheNameInTheServersEncoding)
+{
+    m_manager.fieldEncoding = Client::Core::TextEncoding::Windows1251;
+    ASSERT_TRUE(OpenFriends().HasValue());
+    ASSERT_TRUE(Step().HasValue());
+    Client::Ui::PostToTheWindow(m_manager, FriendTab().base.id, Client::Ui::CommandMessage, 1, 0);
+    ASSERT_TRUE(Step().HasValue());
+
+    Client::Ui::TypeInTheOldEdit(m_manager, "Жук");
+    Client::Ui::PressEnterInTheOldEdit(m_manager);
+    ASSERT_TRUE(Step().HasValue());
+    ASSERT_TRUE(Step().HasValue());
+
+    ASSERT_EQ(m_sent.size(), 1u);
+    EXPECT_EQ(m_sent[0].name, "\xc6\xf3\xea");
 }
 
 TEST_F(FriendWindowsTest, DestroyingTheFocusedAddBoxKeepsItsEditBufferWithoutItsParent)

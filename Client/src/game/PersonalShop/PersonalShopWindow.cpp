@@ -432,7 +432,7 @@ Core::Expected<void, std::string> ReadTheShopDialog(const Ui::GameUiContext& con
 {
     Ui::ChatInputState& input = context.world.ChatInput();
     Kernel::PersonalShopState& shops = context.world.PersonalShop();
-    Ui::CopyIntoTheBuffer(input.messageBuffer, input.dialogEdit.text.Value());
+    Ui::CopyIntoTheBuffer(input.messageBuffer, input.dialogEdit.text.Encoded());
     input.messageLength = static_cast<std::int32_t>(Ui::CStringOf(input.messageBuffer).size());
     const std::string_view typed = Ui::CStringOf(input.messageBuffer);
     if (shops.dialogMode == ShopPriceMode)

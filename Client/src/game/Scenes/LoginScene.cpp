@@ -562,6 +562,7 @@ StageResult LoginScene::ArmTheWindows(EnterFrame& /*entry*/)
 {
     m_serverList.Arm();
     m_menuBar.Close();
+    m_login.SetEncoding(CharacterWorld().Encodings().server);
     m_login.Arm(m_context.savedAccount);
     m_notice.Close();
     m_escape.Arm(Ui::NewUiMode::Login);

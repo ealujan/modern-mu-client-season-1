@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Core/Expected.h"
+#include "Core/TextCodec.h"
 #include "GameApi.h"
 #include "Protocol/Session/Login.h"
 
@@ -37,8 +38,9 @@ using EnvironmentLookup = std::function<std::optional<std::string>(std::string_v
 // The process's environment variable `name`, or std::nullopt if unset (Core::ReadEnvironmentVariable).
 [[nodiscard]] GAME_API std::optional<std::string> SystemEnvironment(std::string_view name);
 
-// The account and password from AccountVariable and PasswordVariable, as the bytes the login window sends (UTF-8 in the
-// environment, Core::EncodeWindows1252Xp here). The error names each variable that is missing,
-// empty, not UTF-8 or over MaxCredentialBytes, and never carries its value.
-[[nodiscard]] GAME_API Core::Expected<Credentials, std::string> ReadCredentials(const EnvironmentLookup& lookup);
+// The account and password from AccountVariable and PasswordVariable, UTF-8 in the environment, as the bytes the login
+// window sends: in `server`. The error names each variable that is missing, empty, not UTF-8 or over
+// MaxCredentialBytes, and never carries its value.
+[[nodiscard]] GAME_API Core::Expected<Credentials, std::string> ReadCredentials(const EnvironmentLookup& lookup,
+                                                                                Core::TextEncoding server);
 } // namespace Client::FrontEnd

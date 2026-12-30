@@ -45,6 +45,7 @@
 #include "Ui/GameKeys.h"
 #include "Quests/QuestState.h"
 #include "Ui/GameUiState.h"
+#include "Ui/OldWindows.h"
 
 #include <chrono>
 #include <cstdint>
@@ -175,6 +176,8 @@ GameClient::GameClient(const Tables::GameData& data, const GameClientDevices& de
     m_world.LendEffectSpawner(m_effectSpawner);
     m_world.LendStepTime(m_time);
     m_world.Encodings() = m_options.encodings;
+    Ui::SetTheFieldsEncoding(m_world.ChatInput(), m_options.encodings.server);
+    m_world.OldWindows().fieldEncoding = m_options.encodings.server;
     m_world.States().dialogBox.dataEncoding = m_options.encodings.data;
     m_world.GameUi().barDragons = m_options.barDragons;
     m_world.GameUi().volume = m_options.volume;

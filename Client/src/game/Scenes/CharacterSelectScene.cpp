@@ -291,6 +291,8 @@ void CharacterSelectScene::BuildTheUi()
     // globals (0x6446e0).
     m_notice.Close();
     m_create.Close();
+    if (m_context.world != nullptr)
+        m_create.SetEncoding(m_context.world->Encodings().server);
     m_bar.Close();
     // The login's UI releases the balloons (0x65f300 → 0x63ce50) and they are built with the list (0x65f4b0).
     m_balloons.Release();

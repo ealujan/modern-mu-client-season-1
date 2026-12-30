@@ -1,5 +1,6 @@
 #pragma once
 
+#include "Core/TextCodec.h"
 #include "GameApi.h"
 #include "Render/PackedColor.h"
 #include "Tables/MacroFile.h"
@@ -25,9 +26,9 @@
 // (0x77f1db0). /whisper off and on (0x77f3b98), the last recipient (0x57678c4) and those who whispered (0x77997f8)
 // are shared with the incoming chat and live in ChatRuntime. *Static*.
 //
-// The EDITs share OldEdit and XP's Western Windows-1252 profile. The conversion, the visible preedit and the EDIT's
-// horizontal scrolling (Ui::FollowTheCaretAcross, *inferred*) still need an XP comparison (P-C181). The text does not
-// go to the log.
+// The EDITs share OldEdit and hold UTF-8; the buffers, the names and the history hold the server's bytes, which the
+// commands, the filter and the packets read. The conversion, the visible preedit and the EDIT's horizontal scrolling
+// (Ui::FollowTheCaretAcross, *inferred*) still need an XP comparison (P-C181). The text does not go to the log.
 namespace Client::Ui
 {
 // 0x4691e0: EM_LIMITTEXT of the message (0x32) and of the whisper (10).
@@ -186,6 +187,9 @@ struct ChatInputState
     // 0x77f1db0: the macros, as Data\Macro.txt left them (0x61c1c0) and /1../0 changes them (0x56f0b0).
     std::array<std::string, Tables::MacroCount> macros{};
 };
+
+// The server's encoding, for the four EDITs.
+GAME_API void SetTheFieldsEncoding(ChatInputState& input, Core::TextEncoding server);
 
 // The focused EDIT of the chat or of its dialogs; the old manager's one is resolved in FriendWindows.
 [[nodiscard]] GAME_API Ui::OldEdit* ChatEditWithFocus(ChatInputState& input);

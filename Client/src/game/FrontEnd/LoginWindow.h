@@ -1,5 +1,6 @@
 #pragma once
 
+#include "Core/TextCodec.h"
 #include "FrontEnd/Credentials.h"
 #include "FrontEnd/LoginViews.h"
 #include "Core/PixelSize.h"
@@ -93,8 +94,10 @@ public:
 
     // 0x6415c0, the build on entering the login: closed, the focus on the account (0x469450(0)), `savedAccount`
     // (0x57630a0) in the account's EDIT and nothing in the password's (0x4694c0); with a saved account, the focus
-    // passes to the password (0x469370(1)). `savedAccount` goes in as its bytes, without the EDIT's limit.
+    // passes to the password (0x469370(1)). `savedAccount` goes in without the EDIT's limit.
     void Arm(std::string_view savedAccount = {});
+    // The server's encoding, for the two fields.
+    void SetEncoding(Core::TextEncoding server);
     // 0x4c1e20 with the F1 00 (0x641830): shows it. The fields and the focus stay as they were.
     void Open();
     // 0x469370, from the OK of a notice (0x643560), a click on the field (0x6418e1) and Tab (0x4b4f80): the focus

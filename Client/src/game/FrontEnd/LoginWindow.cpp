@@ -5,6 +5,7 @@
 #include "Core/MixedText.h"
 #include "Core/PixelSize.h"
 #include "Tables/TextTable.h"
+#include "Core/TextCodec.h"
 #include "Input/InputState.h"
 #include "Input/Key.h"
 #include "Input/TextInputEvent.h"
@@ -121,6 +122,12 @@ void LoginWindow::Arm(std::string_view savedAccount)
     {
         FocusOn(LoginFocus::Password);
     }
+}
+
+void LoginWindow::SetEncoding(Core::TextEncoding server)
+{
+    m_account.text.SetEncoding(server);
+    m_password.text.SetEncoding(server);
 }
 
 void LoginWindow::Open()
@@ -329,17 +336,16 @@ LoginRequest LoginWindow::Send()
 {
     // 0x641bf0: closes the top window and checks the fields, without touching them.
     m_open = false;
-    if (m_account.text.Size() == 0)
+    if (m_account.text.Value().empty())
     {
         return LoginRequest{.kind = LoginRequest::Kind::EmptyAccount, .credentials = {}};
     }
-    if (m_password.text.Size() == 0)
+    if (m_password.text.Value().empty())
     {
         return LoginRequest{.kind = LoginRequest::Kind::EmptyPassword, .credentials = {}};
     }
     LoginRequest request{.kind = LoginRequest::Kind::Submit,
-                         .credentials = FrontEnd::Credentials{std::string(m_account.text.Value()),
-                                                              std::string(m_password.text.Value())}};
+                         .credentials = FrontEnd::Credentials{m_account.text.Encoded(), m_password.text.Encoded()}};
     // The request holds the password now: the field does not keep a second copy for a crash report to find.
     m_password.text.Clear();
     return request;

@@ -1,5 +1,6 @@
 #include "FrontEnd/LoginWindow.h"
 
+#include "Core/TextCodec.h"
 #include "FrontEnd/LoginViews.h"
 #include "Core/PixelSize.h"
 #include "Input/InputEvent.h"
@@ -305,8 +306,8 @@ TEST(LoginWindowTest, TheFieldsTakeTheLettersOfTheCodePage)
     TypeText(input, "cl\xc3\xa1ve");
     StepOnce(window, input);
 
-    EXPECT_TRUE(window.Account().Value() == accountBytes);
-    EXPECT_TRUE(window.Password().Value() == "cl\xe1ve");
+    EXPECT_TRUE(window.Account().Encoded() == accountBytes);
+    EXPECT_TRUE(window.Password().Encoded() == "cl\xe1ve");
     EXPECT_EQ(window.Password().Shown(), "*****");
 }
 
@@ -478,6 +479,24 @@ TEST(LoginWindowTest, TheSubmittedCredentialsAreTheBytesOfTheTypedAccents)
     ASSERT_TRUE(request.has_value());
     EXPECT_TRUE(request->credentials.account == "NI\xd1\xba");
     EXPECT_TRUE(request->credentials.password == "CAF\xc9\xbb");
+}
+
+TEST(LoginWindowTest, TheCredentialsAreInTheServersEncoding)
+{
+    LoginWindow window(LabSizes(), nullptr);
+    window.SetEncoding(Client::Core::TextEncoding::Windows1251);
+    window.Arm("Жук");
+    window.Open();
+    InputState input;
+    TypeText(input, "ж");
+    StepOnce(window, input);
+
+    TapKey(input, Key::Enter);
+    const std::optional<LoginRequest> request = StepOnce(window, input);
+
+    ASSERT_TRUE(request.has_value());
+    EXPECT_TRUE(request->credentials.account == "\xc6\xf3\xea");
+    EXPECT_TRUE(request->credentials.password == "\xe6");
 }
 
 // 0x641bf0: with an empty account, notice 0x64; with an empty password, 0x65. Nothing goes out.

@@ -879,7 +879,7 @@ Core::Expected<void, std::string> NameTheFriendToAdd(Kernel::WorldState& world, 
             const std::string name =
                 named < 0 ? std::string() : Actors::ChatNameOf(world.Actors()[static_cast<std::size_t>(named)]);
             if (name.size() < SetTextLimit)
-                edit.text.SetText(name);
+                edit.text.SetEncoded(name);
             Ui::Steps::FocusTheEdit(world.OldWindows(), edit, hooks.OldWindowGlobalsOf(world));
             edit.text.Deselect();
         }

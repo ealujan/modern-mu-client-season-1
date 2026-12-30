@@ -97,7 +97,7 @@ OldEdit FieldOf(std::string_view bytes, bool masked = false)
     edit.textColor = TextColor;
     edit.backgroundColor = BackgroundColor;
     edit.text = TextField(60, masked, TextField::Charset::Windows1252Xp);
-    edit.text.SetText(bytes);
+    edit.text.SetEncoded(bytes);
     return edit;
 }
 
@@ -106,7 +106,7 @@ OldEdit RowsOf(std::string_view bytes, Core::PixelSize screen)
 {
     OldEdit edit = FieldOf("");
     edit.text = TextField(1000, false, TextField::Charset::Latin1);
-    edit.text.SetText(bytes);
+    edit.text.SetEncoded(bytes);
     const Tests::CodedLetters letters;
     Ui::MakeTheEditMultiline(edit, letters, FontKind::Normal, screen);
     edit.followCaret = true;
