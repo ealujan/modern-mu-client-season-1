@@ -184,7 +184,7 @@ Core::Expected<bool, std::string> WriteALeveledName(Frame& frame, Tables::ItemCo
     // not by Item.bmd+0x2d like 0x5b1c70. It continues at 0x5b4598, like the others.
     if (type == EventTicket && level == EventTicketTableLevel)
     {
-        const std::string prize = Core::DecodeWindows1252(Items::EventTicketPrizeOf(frame.item.durability));
+        const std::string prize = Items::ShownEventTicketPrize(frame.context.texts, frame.item.durability);
         lines.Print("%s", std::string_view(prize));
         return true;
     }

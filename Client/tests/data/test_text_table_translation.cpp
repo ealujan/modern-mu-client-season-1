@@ -63,3 +63,26 @@ TEST(TextTableTranslationTest, ACatalogForAnotherRecordOrContextChangesNothing)
     EXPECT_FALSE(texts.Translated());
 }
 } // namespace
+
+namespace
+{
+TEST(TextTableTranslationTest, AnotherTablesTextIsTranslatedByItsContextAndKept)
+{
+    TextTable texts = MakeTextTable({{456, "Version %s"}});
+    const auto spanish = CatalogOf("msgctxt \"dialog:3\"\nmsgid \"Hello\"\nmsgstr \"Hola\"\n\n"
+                                   "msgctxt \"literal:x\"\nmsgid \"안녕\"\nmsgstr \"Buenas\"\n\n");
+    EXPECT_FALSE(texts.TranslationOf("dialog:3", "Hello").has_value());
+
+    texts.Translate(&spanish);
+
+    const std::string_view before = texts.TranslationOf("dialog:3", "Hello").value_or("");
+    EXPECT_EQ(before, "Hola");
+    EXPECT_EQ(Client::Tables::WordsIn(&texts, "literal:x", "안녕"), "Buenas");
+    EXPECT_EQ(Client::Tables::WordsIn(&texts, "dialog:4", "Hello"), "Hello");
+    EXPECT_EQ(Client::Tables::WordsIn(nullptr, "dialog:3", "Hello"), "Hello");
+    EXPECT_FALSE(texts.Translated()) << "no record of Text.bmd shows another text";
+    texts.Translate(nullptr);
+    EXPECT_FALSE(texts.TranslationOf("dialog:3", "Hello").has_value());
+    EXPECT_EQ(before, "Hola");
+}
+} // namespace

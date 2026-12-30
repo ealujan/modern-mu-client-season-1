@@ -32,6 +32,12 @@ public:
     [[nodiscard]] static Core::Expected<Catalog, std::string> Read(std::string_view contents, std::string_view name,
                                                                    Core::Log& log);
 
+    // The same translations; the plural rule is not looked at.
+    friend bool operator==(const Catalog& left, const Catalog& right)
+    {
+        return left.m_entries == right.m_entries;
+    }
+
     // How many entries have a translation.
     [[nodiscard]] std::size_t Size() const;
 

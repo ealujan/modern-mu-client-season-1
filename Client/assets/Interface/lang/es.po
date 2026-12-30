@@ -7024,7 +7024,7 @@ msgstr "Disparar"
 #: Text.bmd:1412
 msgctxt "text:1412"
 msgid "Crear"
-msgstr "Crear"
+msgstr "Creación"
 
 #: Text.bmd:1413
 msgctxt "text:1413"

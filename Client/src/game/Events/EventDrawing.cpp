@@ -10,6 +10,7 @@
 #include "Kernel/ActorState.h"
 #include "Chat/ChatBubbles.h"
 #include "Events/EventMapObject.h"
+#include "Tables/TextIndex.h"
 #include "Ui/GameHudContext.h"
 #include "Ui/PanelRegistry.h"
 #include "Ui/DialogRows.h"
@@ -75,7 +76,7 @@ constexpr Render::PackedColor PointsColor{0xffffd2d2u};
 // 0x40c46c..0x40c495: 857 and 858 with +0x24, 859 and 860 without it; 861, 862 (only with +0x24) and 863 with dwords
 // +0x3c, +0x40 and +0x38.
 constexpr std::size_t BloodCastleWonText = 857;
-constexpr std::size_t BloodCastleQuestText = 858;
+constexpr std::size_t BloodCastleQuestText = Tables::Texts::CompletedSuccessfullyText;
 constexpr std::size_t BloodCastleLostText = 859;
 constexpr std::size_t BloodCastleFailedText = 860;
 constexpr std::size_t ExperienceText = 861;

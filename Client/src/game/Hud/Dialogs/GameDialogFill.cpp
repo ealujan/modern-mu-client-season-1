@@ -18,6 +18,7 @@
 #include "Render/PackedColor.h"
 #include "Render/Text/FontSet.h"
 #include "Render/Text/TextStyle.h"
+#include "Tables/Literals.h"
 #include "Tables/TextIndex.h"
 #include "Ui/ChatInput.h"
 #include "Ui/Dialogs.h"
@@ -96,13 +97,9 @@ struct GenericText
     std::int32_t id = 0;
     std::size_t first = 0;
     std::optional<std::size_t> second{};
-    // Without Text.bmd: the line's bytes, from the .data of main.exe c32bbd5f.
-    std::string_view fixed{};
+    // Without Text.bmd: a line from the .data of main.exe c32bbd5f.
+    std::optional<Tables::Literal> fixed{};
 };
-// 0x6d6320: "서버 이전시 오류 발생 : 문의 바람" (a server migration error), in Korean (EUC-KR), as its bytes.
-constexpr std::string_view ServerMoveErrorText =
-    "\xbc\xad\xb9\xf6 \xc0\xcc\xc0\xfc\xbd\xc3 \xbf\xc0\xb7\xf9 \xb9\xdf\xbb\xfd : "
-    "\xb9\xae\xc0\xc7 \xb9\xd9\xb6\xf7";
 constexpr auto GenericTexts = std::to_array<GenericText>({
     {Ui::DisconnectDialog, 402, std::nullopt},
     {0x6f, 405, 406},
@@ -120,7 +117,7 @@ constexpr auto GenericTexts = std::to_array<GenericText>({
     {0x85, 440, std::nullopt},
     {0x86, 441, std::nullopt},
     {0x89, 401, std::nullopt},
-    {0x90, 0, std::nullopt, ServerMoveErrorText},
+    {0x90, 0, std::nullopt, Tables::Literal::ServerMoveError},
 });
 
 // 0x6309d4..0x630aeb: the yes and the no of 0x7f, 0x76, 0x77 and 0x78, 70 × 21 at y 98: the yes, hovered with the
@@ -259,9 +256,9 @@ Core::Expected<void, std::string> FillTheEscapeMenu(Fill& fill)
 Core::Expected<void, std::string> FillTheGenericOk(Fill& fill, const GenericText& generic)
 {
     AddButton(fill, "aceptar", MouseIn(fill, "aceptar", OkLeft, OkTop, OkRight, OkBottom), OkX, OkY, OkWidth, OkHeight);
-    if (!generic.fixed.empty())
+    if (generic.fixed)
     {
-        AddRow(fill, GenericTextY, Core::DecodeWindows1252(generic.fixed));
+        AddRow(fill, GenericTextY, Tables::Shown(fill.context.texts, *generic.fixed));
         return {};
     }
     if (!generic.second)
