@@ -170,6 +170,9 @@ struct ServerItem
     int row = 0;
     int loadWidth = 0;
     bool nonPvp = false;
+    std::string name;
+    std::string loadText;
+    int load = 0;
 };
 
 struct ServerFrameItem
@@ -189,6 +192,10 @@ struct ServerListFields
     int top = 0;
     int descriptionHeight = 0;
     int serversTop = 0;
+    int loginMiddle = 0;
+    int chosen = -1;
+    bool chosenFlip = false;
+    int mostServers = 0;
     bool descriptionShown = false;
     std::string description0, description1;
     std::vector<ServerGroupItem> groups;
@@ -235,6 +242,9 @@ template <> struct FrontEndFields<FrontEnd::ServerListView>
             visit("row", shown.row, view.row);
             visit("loadWidth", shown.loadWidth, view.loadWidth);
             visit("nonPvp", shown.nonPvp, view.nonPvp);
+            visit("name", shown.name, view.name);
+            visit("loadText", shown.loadText, view.loadText);
+            visit("load", shown.load, view.load);
         }
     };
 
@@ -262,6 +272,10 @@ template <> struct FrontEndFields<FrontEnd::ServerListView>
         visit("top", shown.top, view.top);
         visit("descriptionHeight", shown.descriptionHeight, view.descriptionHeight);
         visit("serversTop", shown.serversTop, view.serversTop);
+        visit("loginMiddle", shown.loginMiddle, view.loginMiddle);
+        visit("chosen", shown.chosen, view.chosen);
+        visit("chosenFlip", shown.chosenFlip, view.chosenFlip);
+        visit("mostServers", shown.mostServers, view.mostServers);
         visit("descriptionShown", shown.descriptionShown, view.descriptionShown);
         visit("description0", shown.description0, view.description0);
         visit("description1", shown.description1, view.description1);

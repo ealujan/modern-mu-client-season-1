@@ -38,6 +38,9 @@ struct ServerButtonView
     std::int32_t row = 0; // its place in the chosen group's list, from 0
     std::int32_t loadWidth = 0;
     bool nonPvp = false; // the label's colour is the yellow of a server without PvP
+    std::string name;    // the label without its marks: the group's name, with its number if the group has more
+    std::string loadText;
+    std::int32_t load = 0; // of 100
 };
 
 // A piece of server_deco_all (0x647260), in pixels: where it lands and which part of the art it is.
@@ -50,7 +53,11 @@ struct ServerFramePiece
 struct ServerListView
 {
     std::int32_t left = 0, top = 0, descriptionHeight = 0; // LayoutServerList's corner; DescriptionHeight
-    std::int32_t serversTop = 0; // the first server button's y from the corner: 0x6456c0 moves it up with 10 or more
+    std::int32_t serversTop = 0;  // the first server button's y from the corner: 0x6456c0 moves it up with 10 or more
+    std::int32_t loginMiddle = 0; // the y of the middle of LayoutLogin's window, which takes the list's place
+    std::int32_t chosen = -1;     // the chosen group's place among the buttons, or -1
+    bool chosenFlip = false;      // turns over each time a group is chosen, so that a skin starts its animation again
+    std::int32_t mostServers = 0; // how many the group with the most shows: a list that keeps their room does not move
     bool descriptionShown = false;
     std::vector<std::string> description;
     std::vector<Ui::ButtonView> groups;

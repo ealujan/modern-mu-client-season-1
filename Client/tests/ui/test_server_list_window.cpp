@@ -302,6 +302,41 @@ TEST(ServerListWindowTest, AGroupOfOneHasOneButton)
     EXPECT_EQ(labels, (std::vector<std::string>{"Nineteen", "Nineteen(Non-PVP) Busy"}));
 }
 
+// A skin may write a server's name, its state and its load apart, and keep the place of the longest group: the list
+// does not move when another group is chosen.
+TEST(ServerListWindowTest, TheViewHoldsAServersNameAndStateApart)
+{
+    const auto texts = ListTexts();
+    ServerListWindow window(LabSizes(), &texts);
+    window.Open(GroupServers(std::vector<ServerEntry>{{400, 10}, {401, 120}, {380, 40}}));
+    const Client::FrontEnd::ServerListView before = window.View(Screen640);
+    EXPECT_EQ(before.chosen, -1);
+    EXPECT_EQ(before.mostServers, 2);
+    // (480 - 245) * 2 / 3, the login window's top, and half of it.
+    EXPECT_EQ(before.loginMiddle, 278);
+
+    const ServerListLayout layout = LayoutServerList(Screen640, Description, 1);
+    ClickOn(window, MiddleX(layout.groupButtons[0]), MiddleY(layout.groupButtons[0]));
+    const Client::FrontEnd::ServerListView two = window.View(Screen640);
+    EXPECT_EQ(two.chosen, 0);
+    ASSERT_EQ(two.servers.size(), 2u);
+    EXPECT_EQ(two.servers[0].name, "Twenty-1");
+    EXPECT_EQ(two.servers[0].loadText, "Free");
+    EXPECT_EQ(two.servers[0].load, 10);
+    EXPECT_EQ(two.servers[1].name, "Twenty-2");
+    EXPECT_EQ(two.servers[1].loadText, "Busy");
+    EXPECT_EQ(two.servers[1].load, 100);
+
+    ClickOn(window, MiddleX(layout.groupButtons[1]), MiddleY(layout.groupButtons[1]));
+    const Client::FrontEnd::ServerListView one = window.View(Screen640);
+    EXPECT_EQ(one.chosen, 1);
+    EXPECT_NE(two.chosenFlip, before.chosenFlip);
+    EXPECT_NE(one.chosenFlip, two.chosenFlip);
+    EXPECT_EQ(one.mostServers, 2);
+    ASSERT_EQ(one.servers.size(), 1u);
+    EXPECT_EQ(one.servers[0].name, "Nineteen");
+}
+
 // 0x645679..0x6456a7: the box goes at (x − (512 − 465) / 2, y + 504 − 52), 23 to the left of the window and at the
 // bottom.
 TEST(ServerListWindowTest, TheDescriptionBoxIsCenteredUnderTheWindow)

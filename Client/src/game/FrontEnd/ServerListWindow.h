@@ -188,6 +188,7 @@ private:
     bool m_open = false;
     ServerGroups m_groups;
     std::optional<std::size_t> m_selected;
+    bool m_chosenFlip = false;
     std::vector<Ui::Button> m_groupButtons;
     std::vector<Ui::Button> m_serverButtons;
     std::vector<std::string> m_description;

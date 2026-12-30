@@ -16,14 +16,13 @@
     <div class="letra" id="nivel">{{level}}</div>
     <div class="letra apagada" id="experiencia">{{experience}}</div>
     <div class="letra apagada" id="servidor">{{server}}</div>
-    <!-- The points left: with none, neither the gold pill nor any "+" is drawn. -->
-    <div data-if="pointsShown">
-        <img id="puntos" src="personaje-puntos.png"/>
-        <div class="letra" id="puntos-texto">{{points}}</div>
+    <!-- The points left, over the column of the "+": dim and with a 0 when there are none, and then no "+" is drawn. -->
+    <div id="puntos" data-class-hay="pointsShown">
+        <div class="letra" id="puntos-texto">{{tr('Points to spend')}}</div>
+        <div class="letra" id="puntos-numero">{{pointsLeft}}</div>
     </div>
     <!-- Each stat with what it gives under it, tied to it by a line at the left: the life's and the mana's have the
          colors of the bar's gauges. A line that a class does not have leaves its place empty, so nothing moves. -->
-    <div class="corte" id="corte-0"></div>
     <div class="letra dato" id="fuerza" data-attr-kind="stat0Kind">{{stat0}}</div>
     <div class="rama" id="rama-dano"></div>
     <div class="letra linea" id="dano" data-attr-kind="damageKind">{{damage}}</div>

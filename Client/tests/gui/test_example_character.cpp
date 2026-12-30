@@ -113,14 +113,14 @@ struct DrawnWindow
     Kernel::CharacterLayout layout;
 };
 
-// How many texts `view` has, each of which the document draws once, with its own name of the fruits.
+// How many texts `view` has, each of which the document draws once, with its own names of the fruits and of the points
+// left, whose number it writes apart.
 std::size_t TextCount(const Hud::CharacterView& view)
 {
-    constexpr std::size_t OwnTexts = 1;
-    std::vector<std::string> texts{view.name,       view.className,   view.server,  view.level,
-                                   view.experience, view.pointsLine,  view.letters, view.damage,
-                                   view.defense,    view.speed,       view.life,    view.mana,
-                                   view.magic,      view.skillDamage, view.points,  view.closeHelp.text};
+    constexpr std::size_t OwnTexts = 3;
+    std::vector<std::string> texts{view.name,       view.className, view.server, view.level,       view.experience,
+                                   view.pointsLine, view.letters,   view.damage, view.defense,     view.speed,
+                                   view.life,       view.mana,      view.magic,  view.skillDamage, view.closeHelp.text};
     for (const Hud::CharacterStat& stat : view.stats)
         texts.push_back(stat.text);
     return OwnTexts + static_cast<std::size_t>(
@@ -161,6 +161,7 @@ Hud::CharacterView TheLongestValues()
     view.skillDamageLower = true;
     view.pointsShown = true;
     view.points = "Pontos: 65535";
+    view.pointsLeft = 65535;
     view.closeHelp = {.shown = true, .text = "Cerrar Ventana de Información (C)"};
     return view;
 }
@@ -376,6 +377,34 @@ TEST_F(ExampleCharacterTest, APressedPlusHasOtherArt)
             EXPECT_EQ(now->texture->value != before->texture->value, stat == pressed) << pressed << ", " << stat;
         }
     }
+}
+
+// Without points the strip that holds them loses its gold and says 0, dimmer; nothing else moves.
+TEST_F(ExampleCharacterTest, TheStripOfThePointsIsDimWithNone)
+{
+    Tests::CharacterDocuments windows(FullHdScreen, nullptr, std::string(Example));
+    ASSERT_NE(windows.character, nullptr);
+    Hud::CharacterView view = ViewOf("puntos-senor");
+    view.pointsLeft = 7;
+    const auto numberOf = [](const DrawnWindow& window)
+    {
+        const LayoutBox& first = window.layout.points[0];
+        const auto isOverTheButtons = [&first](const DrawnPiece& text)
+        { return text.glyphs == 1 && text.box.left > static_cast<float>(first.left); };
+        const auto found = std::ranges::find_if(window.texts, isOverTheButtons);
+        EXPECT_NE(found, window.texts.end());
+        return found == window.texts.end() ? DrawnPiece{} : *found;
+    };
+    const DrawnWindow some = Draw(windows, view);
+    view.pointsShown = false;
+    view.points.clear();
+    view.pointsLeft = 0;
+    const DrawnWindow none = Draw(windows, view);
+
+    EXPECT_EQ(some.texts.size(), none.texts.size());
+    EXPECT_EQ(some.art.size(), none.art.size() + view.stats.size() + 1);
+    EXPECT_NEAR(numberOf(some).box.right, numberOf(none).box.right, 1.0f);
+    EXPECT_LT(numberOf(none).color.r, numberOf(some).color.r);
 }
 
 // The texts of `after` that are not in the color they have in `before`, by their place in the draw's order.

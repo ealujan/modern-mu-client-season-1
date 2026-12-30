@@ -1,5 +1,6 @@
 #include "FrontEnd/ServerListWindow.h"
 #include "FrontEnd/LoginViews.h"
+#include "FrontEnd/LoginWindow.h"
 
 #include "Ui/WindowZones.h"
 
@@ -22,6 +23,7 @@
 #include <array>
 #include <cstddef>
 #include <cstdint>
+#include <format>
 #include <optional>
 #include <string>
 #include <string_view>
@@ -348,7 +350,16 @@ ServerListView ServerListWindow::View(Core::PixelSize screen) const
     view.top = layout.window.y;
     view.descriptionHeight = descriptionHeight;
     view.serversTop = layout.serverButtons[0].y - layout.window.y;
+    const Ui::Rect login = LayoutLogin(screen).window;
+    view.loginMiddle = login.y + login.height / 2;
     view.descriptionShown = m_selected.has_value();
+    view.chosen = m_selected ? static_cast<std::int32_t>(*m_selected) : -1;
+    view.chosenFlip = m_chosenFlip;
+    for (const ServerGroup& group : m_groups.groups)
+    {
+        view.mostServers =
+            std::max(view.mostServers, static_cast<std::int32_t>(std::min(group.servers.size(), ServersPerGroup)));
+    }
     for (const std::string& line : m_description)
     {
         view.description.push_back(line);
@@ -359,13 +370,19 @@ ServerListView ServerListWindow::View(Core::PixelSize screen) const
     }
     if (const ServerGroup* group = SelectedGroup())
     {
+        const std::string_view name = Ui::TextAt(m_texts, GroupNameText(group->group)).value_or(std::string_view{});
         for (std::size_t i = 0; i < ShownServers(); ++i)
         {
             const Protocol::Session::ServerEntry& server = group->servers[i];
-            view.servers.push_back(ServerButtonView{.button = m_serverButtons[i].View(),
-                                                    .row = static_cast<std::int32_t>(i),
-                                                    .loadWidth = BarWidth(server.load),
-                                                    .nonPvp = IsNonPvp(group->slot, ServerNumber(server.code))});
+            const int number = ServerNumber(server.code);
+            view.servers.push_back(
+                ServerButtonView{.button = m_serverButtons[i].View(),
+                                 .row = static_cast<std::int32_t>(i),
+                                 .loadWidth = BarWidth(server.load),
+                                 .nonPvp = IsNonPvp(group->slot, number),
+                                 .name = ShownServers() > 1 ? std::format("{}-{}", name, number) : std::string(name),
+                                 .loadText = std::string(Ui::TextAt(m_texts, LoadText(server.load)).value_or("")),
+                                 .load = static_cast<std::int32_t>(std::min<unsigned>(server.load, MaxBarLoad))});
         }
     }
     view.frame = FramePieces(layout);
@@ -439,6 +456,7 @@ Render::PackedColor ServerListWindow::LastLabelColor(Core::PixelSize screen, Ren
 void ServerListWindow::Select(std::size_t index)
 {
     m_selected = index;
+    m_chosenFlip = !m_chosenFlip;
     for (std::size_t i = 0; i < m_groupButtons.size(); ++i)
     {
         m_groupButtons[i].SetChecked(i == index);

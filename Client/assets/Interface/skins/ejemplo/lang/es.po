@@ -91,6 +91,10 @@ msgstr "Cancelar"
 msgid "Choose a command and right-click the player."
 msgstr "Elegí un comando y hacé clic derecho en el jugador."
 
+#: servidores.rml
+msgid "Choose a group"
+msgstr "Elegí un grupo"
+
 #: gremio.rml
 msgid "Chosen guild:"
 msgstr "Gremio elegido:"
@@ -323,6 +327,10 @@ msgstr "Sin límite"
 msgid "No price"
 msgstr "Sin precio"
 
+#: servidores.rml
+msgid "Non-PVP"
+msgstr "Sin PVP"
+
 #: comercio.rml
 msgid "Not accepted"
 msgstr "Sin aceptar"
@@ -354,6 +362,10 @@ msgstr "Código personal para borrar el personaje"
 #: mascota.rml
 msgid "Pet"
 msgstr "Mascota"
+
+#: personaje.rml
+msgid "Points to spend"
+msgstr "Puntos por repartir"
 
 #: tienda-personal.rml
 msgid "Price"
@@ -406,10 +418,6 @@ msgstr "Clic derecho para mandarle el comando."
 #: tienda.rml
 msgid "Sell"
 msgstr "Vender"
-
-#: servidores.rml
-msgid "Servers"
-msgstr "Servidores"
 
 #: opciones.rml
 msgid "Sharpness"

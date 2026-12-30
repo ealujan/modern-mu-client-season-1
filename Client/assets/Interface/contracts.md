@@ -676,6 +676,7 @@ Notes:
 | `skillDamageLower` | bool |
 | `pointsShown` | bool |
 | `points` | string |
+| `pointsLeft` | int |
 | `pressed0` | string |
 | `pressed1` | string |
 | `pressed2` | string |
@@ -1681,11 +1682,15 @@ Zones:
 | `top` | int |
 | `descriptionHeight` | int |
 | `serversTop` | int |
+| `loginMiddle` | int |
+| `chosen` | int |
+| `chosenFlip` | bool |
+| `mostServers` | int |
 | `descriptionShown` | bool |
 | `description0` | string |
 | `description1` | string |
 | `groups` | list of records (frame, state, label, index, column, row) |
-| `servers` | list of records (frame, state, label, index, row, loadWidth, nonPvp) |
+| `servers` | list of records (frame, state, label, index, row, loadWidth, nonPvp, name, loadText, load) |
 | `frame` | list of records (left, top, width, height, u, v, line) |
 | `groupTwenty0` | string |
 | `groupTwenty1` | string |

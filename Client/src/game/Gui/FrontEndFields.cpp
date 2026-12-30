@@ -177,6 +177,10 @@ ServerListFields FrontEndFields<FrontEnd::ServerListView>::Of(const FrontEnd::Se
     fields.top = view.top;
     fields.descriptionHeight = view.descriptionHeight;
     fields.serversTop = view.serversTop;
+    fields.loginMiddle = view.loginMiddle;
+    fields.chosen = view.chosen;
+    fields.chosenFlip = view.chosenFlip;
+    fields.mostServers = view.mostServers;
     fields.descriptionShown = view.descriptionShown;
     fields.description0 = LineAt(view.description, 0);
     fields.description1 = LineAt(view.description, 1);
@@ -203,7 +207,10 @@ ServerListFields FrontEndFields<FrontEnd::ServerListView>::Of(const FrontEnd::Se
                                   .index = serverIndex++,
                                   .row = server.row,
                                   .loadWidth = server.loadWidth,
-                                  .nonPvp = server.nonPvp});
+                                  .nonPvp = server.nonPvp,
+                                  .name = server.name,
+                                  .loadText = server.loadText,
+                                  .load = server.load});
     }
     for (const FrontEnd::ServerFramePiece& piece : view.frame)
     {

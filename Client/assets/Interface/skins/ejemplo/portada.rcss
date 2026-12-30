@@ -24,6 +24,7 @@
 @spritesheet boton-apagado { src: boton-apagado.png; resolution: 2.5x; apagado: 0px 0px 208px 72px; apagado-medio: 16px 16px 176px 40px; }
 @spritesheet cumplir { src: mision-cumplir.png; resolution: 2.5x; cumplir: 0px 0px 248px 112px; cumplir-medio: 36px 36px 176px 40px; }
 @spritesheet cumplir-apretado { src: mision-cumplir-apretado.png; resolution: 2.5x; cumplir-apretado: 0px 0px 248px 112px; cumplir-apretado-medio: 36px 36px 176px 40px; }
+@spritesheet elegido { src: grupo-elegido.png; resolution: 2.5x; elegido: 0px 0px 130px 45px; elegido-medio: 10px 10px 110px 25px; }
 @spritesheet hueco { src: hueco.png; resolution: 2.5x; hueco: 0px 0px 768px 48px; hueco-medio: 16px 16px 736px 16px; }
 
 body {
@@ -94,24 +95,47 @@ mu-edit { box-sizing: border-box; padding: 0 2dp; color: #ece6d6; caret-color: #
 .entrada-aceptar { left: 24dp; top: 186dp; width: 134dp; }
 .entrada-cancelar { left: 171dp; top: 186dp; width: 134dp; }
 
-/* servidores.rml: 375 is its middle, as wide as its widest list with its description. A list in one column has room
-   for wider buttons; the groups go in two past ten (`en-dos`), and so do the servers. */
-#servidores { width: 750dp; }
-#servidores-caja { top: 0dp; }
-.titulo { left: 16dp; top: 11dp; right: 16dp; height: 22dp; line-height: 22dp; font-size: 18dp; font-weight: bold; text-align: center; color: #f0d38a; }
-.titulo-raya { left: 16dp; top: 38dp; height: 1.5dp; image-color: #d9b062; }
-.columna { top: 50dp; }
-.grupo { width: 200dp; }
-.en-dos .grupo { width: 170dp; }
+/* servidores.rml: 470 is its middle. The servers go in two columns, narrower, when a group has more than ten (`en-dos`). */
+#servidores { width: 940dp; }
+.bloque { top: 0dp; }
+.grupo { width: 150dp; height: 40dp; }
 .grupo .nombre { font-size: 15dp; line-height: 15.5dp; }
-.servidor { width: 250dp; }
-.en-dos .servidor { width: 205dp; }
-.servidor .nombre { top: 1dp; bottom: 7dp; font-size: 14dp; line-height: 12dp; }
-.sin-pvp { color: #8fd08a; }
-.carga { left: 12dp; top: 25dp; right: 12dp; height: 3dp; background-color: #060708; }
-.carga-llena { left: 0dp; top: 0dp; height: 3dp; }
-#descripcion { padding: 10dp 0; text-align: center; font-size: 14dp; line-height: 18dp; }
+.grupo[state="marcado"], .grupo[state="marcado-encima"], .grupo[state="marcado-presionado"] { decorator: ninepatch(elegido, elegido-medio); }
+.servidor { width: 320dp; height: 40dp; }
+.en-dos .servidor { width: 284dp; }
+.lazo { width: 14dp; height: 1.5dp; background-color: #d9b062; }
+.lazo.alto { top: 19dp; width: 1.5dp; }
+.marca { width: 12dp; height: 12dp; }
+.servidor-nombre { left: 14dp; top: 6dp; height: 20dp; line-height: 20dp; font-size: 15dp; font-weight: bold; white-space: nowrap; }
+.servidor-estado { right: 14dp; top: 6dp; height: 20dp; line-height: 20dp; font-size: 13dp; white-space: nowrap; text-align: right; color: #7fd488; }
+.medio .servidor-estado { color: #f0c86a; }
+.mucho .servidor-estado { color: #f58a6a; }
+.en-dos .servidor-nombre { font-size: 14dp; }
+.en-dos .servidor-estado { font-size: 12dp; }
+.servidor[state="encima"] .servidor-nombre { color: #f0d38a; }
+.lleno .servidor-nombre { color: #a9a291; }
+.sin-pvp { margin-right: 8dp; color: #a9a291; }
+/* The load: a line of 5, cut where the server's is. It grows in 0.7 s when its group is chosen: the animation goes on for
+   an hour with the line whole, for RmlUi draws an element without its animation in its first frame and after its end. */
+.carga-hueco { left: 14dp; top: 28dp; width: 292dp; height: 5dp; background-color: #060708; border-radius: 2.5dp; }
+.carga-apagada { left: 0dp; top: 0dp; width: 292dp; height: 5dp; opacity: 0.2; }
+.carga { left: 0dp; top: 0dp; height: 5dp; }
+.carga-crece { left: 0dp; top: 0dp; width: 0%; height: 5dp; overflow: hidden; clip: always; animation: 3600s cubic-out infinite crece; }
+.carga-crece.otra { animation: 3600s cubic-out infinite crece-otra; }
+.carga-llena { left: 0dp; top: 0dp; width: 292dp; height: 5dp; }
+.carga-brillo { top: 0dp; width: 46dp; height: 5dp; opacity: 0.55; animation: 5s linear infinite pasa; }
+.en-dos .carga-hueco, .en-dos .carga-apagada, .en-dos .carga-llena { width: 256dp; }
+@keyframes crece { from { width: 0%; } 0.02% { width: 100%; } to { width: 100%; } }
+@keyframes crece-otra { from { width: 0%; } 0.02% { width: 100%; } to { width: 100%; } }
+@keyframes pasa { from { left: -46dp; } 45% { left: 300dp; } to { left: 300dp; } }
+.sin-grupo { left: 178dp; top: 0dp; width: 320dp; height: 40dp; line-height: 40dp; text-align: center; font-size: 14dp; color: #a9a291; background-color: #0b0c0fb0; border-radius: 3dp; }
+.en-dos .sin-grupo { width: 576dp; }
+#descripcion-zona, #descripcion { left: 190dp; width: 560dp; }
+#descripcion { padding: 9dp 0; text-align: center; font-size: 14dp; line-height: 18dp; }
+.descripcion-fondo { left: 0dp; top: 0dp; width: 560dp; height: 100%; }
 #descripcion p { position: relative; margin: 0 16dp; }
+.descripcion-raya { left: 0dp; top: 0dp; width: 560dp; height: 1.5dp; image-color: #d9b062; }
+.descripcion-raya.abajo { top: auto; bottom: 0dp; }
 .aparte { color: #a9a291; }
 
 /* barra-entrada.rml and seleccion.rml: buttons at both sides and, in the selection, what the server says between them. */
