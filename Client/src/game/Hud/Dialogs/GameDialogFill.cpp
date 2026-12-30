@@ -455,9 +455,10 @@ void FillTheField(Fill& fill, Ui::OldEdit& edit, bool focused)
     fill.view.fieldBackground = edit.backgroundColor;
 }
 
-Core::Expected<std::string, std::string> Fits(std::string text, std::size_t room, std::string_view where)
+Core::Expected<std::string, std::string> Fits(const Tables::TextTable* texts, std::string text, std::size_t room,
+                                              std::string_view where)
 {
-    if (Core::LettersIn(text) >= room)
+    if (Ui::PassesTheBuffer(texts, Core::LettersIn(text), room))
         return Core::Unexpected(std::format("{}: el sprintf escribe {} bytes en un buffer de {} y pisa la pila", where,
                                             Core::LettersIn(text) + 1, room));
     return text;

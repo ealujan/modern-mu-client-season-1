@@ -16,9 +16,14 @@
 // bytes: 2048 records of 300, no header, count or checksum, XOR3 end to end. Text i is at byte 300 * i and ends at the
 // first '\0' or the record's end: in the real file record 7 fills its 300 bytes without '\0' (Q-C07). The original
 // reads it as a C string and goes on into record 8 (519 bytes with the real file); MuRet cuts at the record's 300.
-// The file holds one byte per letter in the data's code page. Text() is the text as UTF-8, for the eyes; Record() is
-// the bytes, for the rules and for what is sent. The original uses some as sprintf formats (FUN_00633300); MuRet
-// never passes a data text as a format.
+// The file holds one byte per letter in the data's code page. Text() is the text as UTF-8, for the eyes, translated
+// after Translate(); Record() is the bytes, for the rules and for what is sent. The original uses some as sprintf
+// formats (FUN_00633300); MuRet never passes a data text as a format.
+namespace Client::I18n
+{
+class Catalog;
+}
+
 namespace Client::Tables
 {
 // Text i is the one the original looks up with index i.
@@ -32,6 +37,16 @@ static_assert(TextTableSize == 0x96000, "el tamaño que mide el research (05, Ta
 class GAME_API TextTable
 {
 public:
+    // Text(n) is from now on the translation of msgctxt "text:n", msgid the record as UTF-8, and that UTF-8 when the
+    // catalog has none. nullptr gives the records back. A language's strings are built once and kept as long as the
+    // table, so a view taken before a change still reads the old language.
+    void Translate(const I18n::Catalog* catalog);
+    // Whether any text shows a translation: it may be longer than the original's buffers (Ui::PassesTheBuffer).
+    [[nodiscard]] bool Translated() const
+    {
+        return m_shown != 0;
+    }
+
     // UTF-8. std::nullopt if index >= TextCount. An index from the server can overflow (FUN_004da070 adds 2020 to a
     // packet byte), and the original would read past the table. The text points into the table: valid until it is
     // destroyed, moved or assigned.
@@ -54,7 +69,9 @@ private:
                                                                              Core::TextEncoding encoding);
 
     std::vector<char> m_records;
-    std::vector<std::string> m_texts;
+    // The originals first, then each different language. Growing the outer vector does not move a language's strings.
+    std::vector<std::vector<std::string>> m_languages;
+    std::size_t m_shown = 0;
 };
 
 // FileTooShort if `file` is shorter: the original would read anyway and leave whatever was in memory. A longer file's

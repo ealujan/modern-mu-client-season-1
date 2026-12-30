@@ -202,7 +202,7 @@ Core::Expected<void, std::string> FillTheYesNoButtons(Fill& fill, std::int32_t i
         auto text = TextOf(fill, LuckButtonTexts[index]);
         if (!text.HasValue())
             return Core::Unexpected(std::move(text).Error());
-        auto written = Fits(Crt::Sprintf("%s", text.Value()), LuckButtonRoom, "0x630ed3");
+        auto written = Fits(fill.context.texts, Crt::Sprintf("%s", text.Value()), LuckButtonRoom, "0x630ed3");
         if (!written.HasValue())
             return Core::Unexpected(std::move(written).Error());
         AddTheLuckButton(fill, button, top, written.Value(), static_cast<int>(index));
@@ -334,7 +334,7 @@ Core::Expected<RowsStart, std::string> FillTheWarningHead(Fill& fill, std::int32
         auto title = TheMixTitle(fill);
         if (!title.HasValue())
             return Core::Unexpected(std::move(title).Error());
-        auto written = Fits(std::move(title).Value(), MixTitleRoom, "0x632855");
+        auto written = Fits(fill.context.texts, std::move(title).Value(), MixTitleRoom, "0x632855");
         if (!written.HasValue())
             return Core::Unexpected(std::move(written).Error());
         AddCenteredRow(fill, CenterX, titleY, written.Value(), "amarillo");

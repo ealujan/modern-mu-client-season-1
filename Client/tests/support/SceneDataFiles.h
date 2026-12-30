@@ -2,10 +2,13 @@
 
 #include "Crypto/Xor3.h"
 #include "Data/Tables/TableChecksum.h"
+#include "FrontEnd/Credentials.h"
+#include "I18n/Catalog.h"
 #include "Tables/FilterWords.h"
 #include "Tables/TextTable.h"
 #include "Data/Textures/TextureSet.h"
 #include "support/JpegVectors.h"
+#include "support/LongTexts.h"
 #include "support/RecordedBytes.h"
 #include "support/TextureFiles.h"
 
@@ -139,6 +142,13 @@ inline Tables::TextTable MakeTextTable(const std::map<std::size_t, std::string>&
 {
     auto table = Tables::LoadTextTable(TextTableBytes(texts));
     EXPECT_TRUE(table.HasValue());
+    // A probe by hand: with MU_TEST_LONG_TEXTS=200, every text comes back translated and 200 letters longer, and no
+    // scene may stop for it (its comparisons of words fail).
+    if (const std::optional<std::string> more = FrontEnd::SystemEnvironment("MU_TEST_LONG_TEXTS"))
+    {
+        const I18n::Catalog longer = LongerCatalogOf(table.Value(), std::stoul(*more));
+        table.Value().Translate(&longer);
+    }
     return std::move(table).Value();
 }
 } // namespace Client::Tests

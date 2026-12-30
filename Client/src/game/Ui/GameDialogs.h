@@ -144,7 +144,8 @@ OpenTheMoneyTextDialog(DialogBoxState& box, DialogState& dialogs, const Tables::
 // 0x4da8c0, CL9 milestone 11): `texts` in place of the n records, split with 0x632c90 one after another, the 0x9a's
 // buttons and the 0x9a through 0x6236f0.
 [[nodiscard]] GAME_API Core::Expected<void, std::string>
-OpenTheChaosCastleDialog(DialogBoxState& box, DialogState& dialogs, std::span<const std::string_view> texts);
+OpenTheChaosCastleDialog(DialogBoxState& box, DialogState& dialogs, std::span<const std::string_view> texts,
+                         const Tables::TextTable* translated = nullptr);
 
 // 0x419710(index), what the quest window shows: [0x6d5e28] = index, the Dialog.bmd text split into the 7 rows
 // (0x632c90), the answers zeroed and, for each, "%d) %s" (wsprintf with 0x6c64b8) in one row; with none (count 0),

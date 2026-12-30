@@ -3,6 +3,7 @@
 #include "Ui/Dialogs.h"
 #include "Ui/Widget.h"
 
+#include "support/LongTexts.h"
 #include "support/SceneDataFiles.h"
 
 #include <cstdint>
@@ -20,6 +21,25 @@ using Client::Ui::DialogBoxState;
 using Client::Ui::DialogRow;
 using Client::Ui::DialogState;
 using Client::Ui::Point;
+
+// 200 letters more than the original's: what passes the seven rows is dropped, and nothing stops.
+TEST(GameDialogsTest, ATranslatedTextNeverStopsABox)
+{
+    auto texts = MakeTextTable({{60, "uno"}, {61, "dos"}, {62, "tres"}, {63, "cuatro"}, {70, "venta : %s zen"}});
+    const auto longer = Client::Tests::LongerCatalogOf(texts, 200);
+    texts.Translate(&longer);
+    DialogBoxState box;
+    DialogState dialogs;
+
+    const auto rows = Client::Ui::OpenTextDialog(box, dialogs, &texts, 4, 60, 0x8b);
+    ASSERT_TRUE(rows.HasValue()) << rows.Error();
+    EXPECT_EQ(DialogRow(box, 0).substr(0, 4), "uno ");
+    const auto money = Client::Ui::OpenTheMoneyTextDialog(box, dialogs, &texts, 1, 70, "9");
+    EXPECT_TRUE(money.HasValue()) << money.Error();
+    const auto castle = Client::Ui::OpenTextDialog(box, dialogs, &texts, 4, 60, Client::Ui::ChaosCastleDialog);
+    EXPECT_TRUE(castle.HasValue()) << castle.Error();
+    EXPECT_LE(box.lineCount, 7);
+}
 
 // 0x632e30: the text split into lines shorter than 0x26, one button and the 0x8a, open or waiting.
 TEST(GameDialogsTest, TheMessageBoxSplitsItsTextAndOpensTheFriendlyDialog)

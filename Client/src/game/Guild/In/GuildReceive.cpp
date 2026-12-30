@@ -188,7 +188,7 @@ Core::Expected<std::string, std::string> Formatted(const GuildReceiveContext& co
         return Core::Unexpected(format.Error());
     const std::array<std::string_view, 1> arguments{argument};
     std::string line = Ui::PlaceArguments(format.Value(), std::span(arguments).first(argument.data() ? 1 : 0));
-    if (Core::LettersIn(line) >= bytes)
+    if (Ui::PassesTheBuffer(context.texts, Core::LettersIn(line), bytes))
         return Core::Unexpected(std::string(where) + ": el renglón no entra en su buffer de la pila (Q-C1282)");
     return line;
 }

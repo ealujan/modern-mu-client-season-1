@@ -150,7 +150,7 @@ Core::Expected<void, std::string> CharacterBalloons::Update(std::span<const Ball
         // sprintf overwrites; what passes +0xf0 falls into the next balloon (or after the array, in the last one).
         const std::string guild = "(" + TextOf(m_texts, GuildTextOf(record.guildStatus)) + ")";
         const std::size_t guildLetters = Core::LettersIn(guild);
-        if (guildLetters + 1 > GuildBytes + ClassBytes)
+        if (Ui::PassesTheBuffer(m_texts, guildLetters, GuildBytes + ClassBytes))
         {
             return Core::Unexpected(std::format("0x63cd70: el rango del gremio del lugar {} ocupa {} bytes con su 0 y "
                                                 "pasa de los {} que quedan hasta el final del globo",
@@ -161,15 +161,15 @@ Core::Expected<void, std::string> CharacterBalloons::Update(std::span<const Ball
         const std::size_t classText = FirstClassText + static_cast<std::size_t>(characterClass >> 3u) * 5u +
                                       static_cast<std::size_t>(characterClass & 7u);
         std::string classAndLevel = TextOf(m_texts, classText) + " " + std::to_string(record.level);
-        if (Core::LettersIn(classAndLevel) + 1 > ClassBytes)
+        if (Ui::PassesTheBuffer(m_texts, Core::LettersIn(classAndLevel), ClassBytes))
         {
             return Core::Unexpected(std::format("0x63cdba: la clase y el nivel del lugar {} ocupan {} bytes con su 0 y "
                                                 "pasan de los {} de +0xd0",
                                                 index, Core::LettersIn(classAndLevel) + 1, ClassBytes));
         }
         // Q-C1503: without its 0 in the 16 bytes, 0x5542f0 reads +0xc0 up to the 0 of the one at +0xd0.
-        balloon.guild =
-            guildLetters < GuildBytes ? guild : std::string(Core::FirstLetters(guild, GuildBytes)) + classAndLevel;
+        const bool whole = guildLetters < GuildBytes || (m_texts != nullptr && m_texts->Translated());
+        balloon.guild = whole ? guild : std::string(Core::FirstLetters(guild, GuildBytes)) + classAndLevel;
         balloon.classAndLevel = std::move(classAndLevel);
     }
     return {};

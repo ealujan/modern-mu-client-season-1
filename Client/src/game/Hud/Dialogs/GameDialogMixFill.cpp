@@ -349,8 +349,9 @@ Core::Expected<void, std::string> FillTheJewelBundles(Mix& mix)
         }
         AddButton(mix, "caja", state, static_cast<float>(place.box.x), y, static_cast<float>(place.box.width),
                   static_cast<float>(place.box.height), place, Ui::JewelBundlePress(bundle - 1));
-        auto written = Fits(Crt::Sprintf(format.Value(), bundle * JewelsPerBundle, bundle * ZenPerBundle),
-                            JewelBundleRoom, "0x62f1dc");
+        auto written =
+            Fits(mix.fill.context.texts, Crt::Sprintf(format.Value(), bundle * JewelsPerBundle, bundle * ZenPerBundle),
+                 JewelBundleRoom, "0x62f1dc");
         if (!written.HasValue())
             return Core::Unexpected(std::move(written).Error());
         AddLabel(mix, CenterX, static_cast<int>(y + JewelMenuTextDrop), chosen == NoDialogItem ? "normal" : "rotulo",
@@ -413,7 +414,8 @@ Core::Expected<void, std::string> FillTheUnmixNotes(Mix& mix)
     auto format = TextOf(mix.fill, FreeCellsText);
     if (!format.HasValue())
         return Core::Unexpected(std::move(format).Error());
-    auto written = Fits(Crt::Sprintf(format.Value(), FreeCellsOf(mix.fill.context.world)), FreeCellsRoom, "0x62f6bd");
+    auto written = Fits(mix.fill.context.texts, Crt::Sprintf(format.Value(), FreeCellsOf(mix.fill.context.world)),
+                        FreeCellsRoom, "0x62f6bd");
     if (!written.HasValue())
         return Core::Unexpected(std::move(written).Error());
     mix.fill.context.hud.textColors.text = UnmixNotesColor;
@@ -521,8 +523,8 @@ Core::Expected<void, std::string> FillTheJewelResult(Mix& mix)
     auto tail = TextOf(mix.fill, JewelResultTail);
     if (!tail.HasValue())
         return Core::Unexpected(std::move(tail).Error());
-    auto written =
-        Fits(Crt::Sprintf("%s%s %s", title.Value(), result.Value(), tail.Value()), JewelResultRoom, "0x62fd43");
+    auto written = Fits(mix.fill.context.texts, Crt::Sprintf("%s%s %s", title.Value(), result.Value(), tail.Value()),
+                        JewelResultRoom, "0x62fd43");
     if (!written.HasValue())
         return Core::Unexpected(std::move(written).Error());
     hud.dcFont = Render::Text::FontKind::Bold;

@@ -305,7 +305,7 @@ Core::Expected<void, std::string> AddTheRow(Ui::GameHudContext& context, const U
         return Core::Unexpected(std::format("0x46f152: sin el texto {} de Text.bmd", index));
     const std::string text =
         std::format("{},  {}", *name, (static_cast<std::int8_t>(entry.level) + 1) * JewelsPerLevel);
-    if (Core::LettersIn(text) >= RowRoom)
+    if (Ui::PassesTheBuffer(context.texts, Core::LettersIn(text), RowRoom))
         return Core::Unexpected(std::format("0x46f152: el sprintf escribe {} bytes en un buffer de {} y pisa la pila",
                                             Core::LettersIn(text) + 1, RowRoom));
     view.listRows.push_back({.text = Core::ReadMixed(text),

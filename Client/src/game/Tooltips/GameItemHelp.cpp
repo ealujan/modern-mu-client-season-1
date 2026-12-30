@@ -1,3 +1,4 @@
+#include "Ui/GameText.h"
 #include "Tooltips/GameHelps.h"
 
 #include "Tables/ItemCode.h"
@@ -531,7 +532,7 @@ Core::Expected<void, std::string> DrawTheItemHelp(Ui::GameHudContext& context)
         context.texts == nullptr ? std::nullopt : context.texts->Text(TitleText);
     if (!title)
         return Core::Unexpected(std::format("0x5b09f0: la ayuda del ítem sin el texto {} de Text.bmd", TitleText));
-    if (Core::LettersIn(*title) >= TooltipLineBytes)
+    if (Ui::PassesTheBuffer(context.texts, Core::LettersIn(*title), TooltipLineBytes))
         return Core::Unexpected(
             std::format("0x5b0a03: el texto {} ({} bytes) no entra en un renglón de la ayuda del ítem (Q-C613)",
                         TitleText, Core::LettersIn(*title)));

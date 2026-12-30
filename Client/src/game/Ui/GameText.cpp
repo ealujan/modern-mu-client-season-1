@@ -96,6 +96,11 @@ Core::Expected<std::string_view, std::string> RecordOrError(const Tables::TextTa
     return *record;
 }
 
+bool PassesTheBuffer(const Tables::TextTable* texts, std::size_t size, std::size_t buffer)
+{
+    return size >= buffer && (texts == nullptr || !texts->Translated());
+}
+
 std::vector<std::string> SplitIntoLines(std::string_view text, std::size_t maxLines, std::size_t lineLetters)
 {
     std::vector<std::string> lines(1);

@@ -143,7 +143,8 @@ Result FillTheTimeLeft(Ui::GameHudContext& context, std::int32_t seconds, Castle
     constexpr auto Wsprintf = Crt::FormatFunction::Wsprintf;
     const std::int32_t minutes = seconds / SecondsPerMinute;
     const std::array<Crt::FormatArgument, 1> minuteArguments{minutes};
-    auto text = FormattedInBuffer(Wsprintf, MinutesFormat, minuteArguments, CastleTextBuffer, "0x40bc27");
+    auto text =
+        FormattedInBuffer(context.texts, Wsprintf, MinutesFormat, minuteArguments, CastleTextBuffer, "0x40bc27");
     if (!text.HasValue())
         return Core::Unexpected(std::move(text).Error());
     std::string line = std::move(text).Value();
@@ -152,7 +153,8 @@ Result FillTheTimeLeft(Ui::GameHudContext& context, std::int32_t seconds, Castle
     if (rest >= 0)
     {
         const std::array<Crt::FormatArgument, 1> restArguments{rest};
-        auto part = FormattedInBuffer(Wsprintf, SecondsFormat, restArguments, TimePartBuffer, "0x40bc43");
+        auto part =
+            FormattedInBuffer(context.texts, Wsprintf, SecondsFormat, restArguments, TimePartBuffer, "0x40bc43");
         if (!part.HasValue())
             return Core::Unexpected(std::move(part).Error());
         line += part.Value();
@@ -171,12 +173,13 @@ Result FillTheTimeLeft(Ui::GameHudContext& context, std::int32_t seconds, Castle
             return Core::Unexpected(
                 std::format("0x40bc96: el reloj del mundo {} fuera del perfil de ftol", context.worldClock));
         const std::array<Crt::FormatArgument, 1> clockArguments{*clock % SecondsPerMinute};
-        auto part = FormattedInBuffer(Wsprintf, HundredthsFormat, clockArguments, TimePartBuffer, "0x40bcad");
+        auto part =
+            FormattedInBuffer(context.texts, Wsprintf, HundredthsFormat, clockArguments, TimePartBuffer, "0x40bcad");
         if (!part.HasValue())
             return Core::Unexpected(std::move(part).Error());
         line += part.Value();
     }
-    if (Core::LettersIn(line) >= CastleTextBuffer)
+    if (Ui::PassesTheBuffer(context.texts, Core::LettersIn(line), CastleTextBuffer))
         return Core::Unexpected(
             std::format("0x40bcde: el tiempo ocupa {} bytes con su '\\0'", Core::LettersIn(line) + 1));
     context.hud.dcFont = FontKind::BigBold;

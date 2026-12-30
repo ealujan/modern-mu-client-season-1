@@ -1,5 +1,10 @@
 #include "Ui/GameText.h"
 
+#include "Tables/TextTable.h"
+
+#include "support/LongTexts.h"
+#include "support/SceneDataFiles.h"
+
 #include <gtest/gtest.h>
 
 #include <array>
@@ -15,6 +20,19 @@ namespace
 using Client::Ui::PlaceArguments;
 using Client::Ui::SplitIntoLines;
 using Lines = std::vector<std::string>;
+
+// A translated text may be longer than the original's stack buffers: it is held whole.
+TEST(GameTextTest, OnlyTheOriginalsTextsStopAtTheBuffer)
+{
+    Client::Tables::TextTable texts = Client::Tests::MakeTextTable({{456, "Version %s"}});
+    const auto catalog = Client::Tests::CatalogOf(Client::Tests::PoEntry(456, "Version %s", "Versión %s"));
+
+    EXPECT_FALSE(Client::Ui::PassesTheBuffer(&texts, 9, 10));
+    EXPECT_TRUE(Client::Ui::PassesTheBuffer(&texts, 10, 10));
+    EXPECT_TRUE(Client::Ui::PassesTheBuffer(nullptr, 10, 10));
+    texts.Translate(&catalog);
+    EXPECT_FALSE(Client::Ui::PassesTheBuffer(&texts, 10, 10));
+}
 
 TEST(GameTextTest, PlacesEachMarkInOrder)
 {

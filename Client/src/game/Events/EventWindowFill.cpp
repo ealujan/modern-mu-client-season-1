@@ -176,7 +176,7 @@ Core::Expected<std::string, std::string> RowText(const Ui::GameHudContext& conte
     auto text = Crt::FormatOriginal(Crt::FormatFunction::Sprintf, format.Value(), arguments, where);
     if (!text.HasValue())
         return Core::Unexpected(std::move(text).Error());
-    if (Core::LettersIn(text.Value()) >= RowBuffer)
+    if (Ui::PassesTheBuffer(context.texts, Core::LettersIn(text.Value()), RowBuffer))
         return Core::Unexpected(std::format("{}: \"{}\" ocupa {} bytes con su '\\0' y el buffer de la pila tiene {}",
                                             where, text.Value(), Core::LettersIn(text.Value()) + 1, RowBuffer));
     return text;

@@ -160,13 +160,14 @@ Core::Expected<std::string_view, std::string> TextOf(const Ui::GameHudContext& c
 }
 
 // wsprintfA into the 300-byte stack buffer.
-Core::Expected<std::string, std::string>
-Formatted(std::string_view format, std::span<const Crt::FormatArgument> arguments, std::string_view where)
+Core::Expected<std::string, std::string> Formatted(const Tables::TextTable* texts, std::string_view format,
+                                                   std::span<const Crt::FormatArgument> arguments,
+                                                   std::string_view where)
 {
     auto text = Crt::FormatOriginal(Wsprintf, format, arguments, where);
     if (!text.HasValue())
         return Core::Unexpected(std::move(text).Error());
-    if (Core::LettersIn(text.Value()) >= TextBuffer)
+    if (Ui::PassesTheBuffer(texts, Core::LettersIn(text.Value()), TextBuffer))
         return Core::Unexpected(std::format("{}: \"{}\" ocupa {} bytes con su '\\0' y el buffer de la pila tiene {}",
                                             where, text.Value(), Core::LettersIn(text.Value()) + 1, TextBuffer));
     return text;
@@ -180,7 +181,7 @@ Core::Expected<std::string, std::string> TextInBuffer(const Ui::GameHudContext& 
     if (!text.HasValue())
         return Core::Unexpected(std::move(text).Error());
     const std::array<Crt::FormatArgument, 1> arguments{Crt::TextArgument{.index = index, .text = text.Value()}};
-    return Formatted(TextFormat, arguments, where);
+    return Formatted(context.texts, TextFormat, arguments, where);
 }
 
 // 0x554180's size of a text, even an empty one, scaled to 640 x 480, which the fill keeps as the drawing did; the
@@ -223,13 +224,13 @@ Core::Expected<CrywolfPlaceView, std::string> FillTheRankingRow(Ui::GameHudConte
 {
     CrywolfPlaceView row;
     const std::array<Crt::FormatArgument, 1> placeArguments{static_cast<std::int32_t>(place + 1)};
-    auto placeText = Formatted(NumberFormat, placeArguments, "0x43683c");
+    auto placeText = Formatted(context.texts, NumberFormat, placeArguments, "0x43683c");
     if (!placeText.HasValue())
         return Core::Unexpected(std::move(placeText).Error());
     row.place = Measured(context, placeText.Value());
     const std::string name = NameOf(ui.rankingNames[place]);
     const std::array<Crt::FormatArgument, 1> nameArguments{Crt::StringArgument{.text = name}};
-    auto buffer = Formatted(TextFormat, nameArguments, "0x436863");
+    auto buffer = Formatted(context.texts, TextFormat, nameArguments, "0x436863");
     if (!buffer.HasValue())
         return Core::Unexpected(std::move(buffer).Error());
     row.name = Measured(context, buffer.Value());
@@ -243,7 +244,7 @@ Core::Expected<CrywolfPlaceView, std::string> FillTheRankingRow(Ui::GameHudConte
     }
     row.className = Measured(context, classText);
     const std::array<Crt::FormatArgument, 1> scoreArguments{ui.dwords6c73e0[place + 1]};
-    auto scoreText = Formatted(NumberFormat, scoreArguments, "0x4369eb");
+    auto scoreText = Formatted(context.texts, NumberFormat, scoreArguments, "0x4369eb");
     if (!scoreText.HasValue())
         return Core::Unexpected(std::move(scoreText).Error());
     row.points = Measured(context, scoreText.Value());
@@ -485,7 +486,7 @@ Result FillTheBoss(Ui::GameHudContext& context, const Kernel::CrywolfInterface& 
     auto bossFormat = TextOf(context, BossText, "0x437369");
     if (!bossFormat.HasValue())
         return Core::Unexpected(std::move(bossFormat).Error());
-    auto boss = Formatted(bossFormat.Value(), {}, "0x437369");
+    auto boss = Formatted(context.texts, bossFormat.Value(), {}, "0x437369");
     if (!boss.HasValue())
         return Core::Unexpected(std::move(boss).Error());
     view.bossShown = true;
@@ -512,7 +513,7 @@ Result FillTheFrame(Ui::GameHudContext& context, const Kernel::CrywolfInterface&
     if (!countFormat.HasValue())
         return Core::Unexpected(std::move(countFormat).Error());
     const std::array<Crt::FormatArgument, 1> countArguments{ui.dword723bd8};
-    auto count = Formatted(countFormat.Value(), countArguments, "0x4372ba");
+    auto count = Formatted(context.texts, countFormat.Value(), countArguments, "0x4372ba");
     if (!count.HasValue())
         return Core::Unexpected(std::move(count).Error());
     view.count = Measured(context, count.Value());

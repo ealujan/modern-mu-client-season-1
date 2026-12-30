@@ -550,7 +550,7 @@ Core::Expected<std::string_view, std::string> CloseHelpOf(const Ui::GameHudConte
     if (text.find('%') != std::string_view::npos)
         return Core::Unexpected(std::format("0x40a875: el texto {} es el formato de sprintf con \"{}\" y tiene un '%'",
                                             CloseHelpText, CloseKey));
-    if (Core::LettersIn(text) >= HelpBufferSize)
+    if (Ui::PassesTheBuffer(context.texts, Core::LettersIn(text), HelpBufferSize))
         return Core::Unexpected(std::format("0x40a875: el texto {} no entra en los {} bytes de la pila de sprintf",
                                             CloseHelpText, HelpBufferSize));
     return text;

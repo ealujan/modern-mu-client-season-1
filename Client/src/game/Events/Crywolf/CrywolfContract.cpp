@@ -131,7 +131,7 @@ Result ShowTheContractMessage(Kernel::WorldState& world, Maps::MapId map, const 
         text = std::string(*found);
         ui.byte723a44 = NoticeWindow;
     }
-    if (Core::LettersIn(text) >= ContractLineRoom)
+    if (Ui::PassesTheBuffer(texts, Core::LettersIn(text), ContractLineRoom))
         return Core::Unexpected(std::format("0x435b00: \"{}\" ocupa {} bytes con su '\\0' y el renglón {} de 0x723a48 "
                                             "tiene {}",
                                             text, Core::LettersIn(text) + 1, message.line, ContractLineRoom));

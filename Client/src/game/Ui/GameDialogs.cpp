@@ -68,20 +68,29 @@ constexpr std::size_t AnswerBufferBytes = 0x48;
 // 0x7d36a98 to 0x7d36ba2.
 constexpr std::size_t DialogRowsRoom = DialogRowCount * DialogRowBytes;
 
+// The strcpy from the place `start`. A translated text may pass the 7 rows: what does is dropped.
+void PutInTheRows(DialogBoxState& box, std::size_t start, std::string_view text)
+{
+    if (start < DialogRowsRoom)
+        box.rows.Put(start, Core::FirstLetters(text, DialogRowsRoom - 1 - start));
+}
+
 // 0x632c90 from row `firstRow`: each row with its '\0'. Returns how many it wrote.
 Core::Expected<std::int32_t, std::string> SplitIntoRows(DialogBoxState& box, std::size_t firstRow,
-                                                        std::string_view text, std::string_view where)
+                                                        std::string_view text, const Tables::TextTable* texts,
+                                                        std::string_view where)
 {
     const std::vector<std::string> lines = SplitIntoLines(text, DialogRowCount, DialogRowBytes);
-    if (firstRow + lines.size() > DialogRowCount)
+    if (PassesTheBuffer(texts, firstRow + lines.size(), DialogRowCount + 1))
         return Core::Unexpected(std::format("{}: 0x632c90 escribe {} renglones desde el {} y pasa los 7 de "
                                             "0x7d36a98",
                                             where, lines.size(), firstRow));
-    for (std::size_t line = 0; line < lines.size(); ++line)
+    const std::size_t written = std::min(lines.size(), DialogRowCount - std::min(firstRow, DialogRowCount));
+    for (std::size_t line = 0; line < written; ++line)
     {
         box.rows.Put((firstRow + line) * DialogRowBytes, lines[line]);
     }
-    return static_cast<std::int32_t>(lines.size());
+    return static_cast<std::int32_t>(written);
 }
 
 Core::Expected<std::string_view, std::string> TextOf(const Tables::TextTable* texts, std::int64_t index,
@@ -100,13 +109,13 @@ Core::Expected<std::string_view, std::string> TextOf(const Tables::TextTable* te
 // 0x69fd9b(row, format, ...) from row `row`: what passes the 0x26 bytes goes on in the next, and what passes the 7
 // fails.
 Core::Expected<void, std::string> PrintIntoRow(DialogBoxState& box, std::size_t row, std::string_view text,
-                                               std::string_view where)
+                                               const Tables::TextTable* texts, std::string_view where)
 {
     const std::size_t start = row * DialogRowBytes;
-    if (start + Core::LettersIn(text) + 1 > DialogRowsRoom)
+    if (PassesTheBuffer(texts, start + Core::LettersIn(text), DialogRowsRoom))
         return Core::Unexpected(std::format("{}: el sprintf de {} bytes en el renglón {} pasa los 7 de 0x7d36a98",
                                             where, Core::LettersIn(text) + 1, row));
-    box.rows.Put(start, text);
+    PutInTheRows(box, start, text);
     return {};
 }
 
@@ -128,7 +137,7 @@ Core::Expected<void, std::string> WriteTheJewelMixText(DialogBoxState& box, cons
     const std::string asked =
         mixing ? Crt::Sprintf(question.Value(), name.Value(), static_cast<std::int32_t>(arguments.jewelCount))
                : Crt::Sprintf(question.Value(), name.Value(), arguments.jewelLevel + 1);
-    if (Core::LettersIn(asked) + 1 > JewelQuestionBytes)
+    if (PassesTheBuffer(texts, Core::LettersIn(asked), JewelQuestionBytes))
         return Core::Unexpected(std::format("0x63348a: el sprintf de {} bytes pasa los 300 de la pila de 0x633300",
                                             Core::LettersIn(asked) + 1));
     // 0x6334ad: at most 2 rows on the stack; the ones it does not write stay empty (their first 20 bytes at 0).
@@ -136,12 +145,12 @@ Core::Expected<void, std::string> WriteTheJewelMixText(DialogBoxState& box, cons
     for (std::size_t row = 0; row < JewelRows; ++row)
     {
         const std::string_view line = row < lines.size() ? std::string_view(lines[row]) : std::string_view{};
-        if (auto copied = PrintIntoRow(box, row, line, "0x6334f4"); !copied.HasValue())
+        if (auto copied = PrintIntoRow(box, row, line, texts, "0x6334f4"); !copied.HasValue())
             return copied;
     }
     const auto rows = static_cast<std::int32_t>(lines.size());
     if (auto printed = PrintIntoRow(box, static_cast<std::size_t>(rows),
-                                    Crt::Sprintf(price.Value(), arguments.jewelPrice), "0x633517");
+                                    Crt::Sprintf(price.Value(), arguments.jewelPrice), texts, "0x633517");
         !printed.HasValue())
         return printed;
     box.lineCount = rows + 1;
@@ -173,14 +182,14 @@ Core::Expected<void, std::string> WriteTheItemName(DialogBoxState& box, const Ta
     }
     else
         first = std::format("( {} )", name);
-    const auto write = [&box](std::size_t row, std::string_view text,
-                              std::string_view where) -> Core::Expected<void, std::string>
+    const auto write = [&box, texts](std::size_t row, std::string_view text,
+                                     std::string_view where) -> Core::Expected<void, std::string>
     {
         const std::size_t start = row * DialogRowBytes;
-        if (start + Core::LettersIn(text) + 1 > DialogRowsRoom)
+        if (PassesTheBuffer(texts, start + Core::LettersIn(text), DialogRowsRoom))
             return Core::Unexpected(std::format("{}: {} bytes en el renglón {} pasan los 7 de 0x7d36a98", where,
                                                 Core::LettersIn(text) + 1, row));
-        box.rows.Put(start, text);
+        PutInTheRows(box, start, text);
         return {};
     };
     if (auto written = write(0, first, "0x6336e4"); !written.HasValue())
@@ -235,7 +244,7 @@ Core::Expected<void, std::string> WriteTheDialog(DialogBoxState& box, const Tabl
         return Core::Unexpected(std::format("{}: el diálogo {} está fuera de los 200 de 0x7688ac0", where, index));
     const Tables::DialogRecord& dialog = (*table)[static_cast<std::size_t>(index)];
     box.dialogIndex = index;
-    box.lineCount = SplitIntoRows(box, 0, Tables::DialogTextOf(dialog, box.dataEncoding), where).Value();
+    box.lineCount = SplitIntoRows(box, 0, Tables::DialogTextOf(dialog, box.dataEncoding), texts, where).Value();
     box.answers.Clear();
     box.answerCount = 0;
     std::int32_t answer = 0;
@@ -256,10 +265,10 @@ Core::Expected<void, std::string> WriteTheDialog(DialogBoxState& box, const Tabl
             return Core::Unexpected(std::move(read).Error());
         const std::string line = std::format("{}) {}", answer + 1, read.Value());
         // The wsprintf goes to the 0x48 bytes on the stack (EBP − 0x48); the strcpy, from the first row, always fits.
-        if (Core::LettersIn(line) + 1 > AnswerBufferBytes)
+        if (PassesTheBuffer(texts, Core::LettersIn(line), AnswerBufferBytes))
             return Core::Unexpected(
                 std::format("{}: el wsprintf de {} bytes pasa los 0x48 de la pila", where, Core::LettersIn(line) + 1));
-        box.answers.Put(0, line);
+        box.answers.Put(0, Core::FirstLetters(line, DialogAnswerRows * DialogRowBytes - 1));
         box.answerCount = 1;
     }
     return {};
@@ -295,7 +304,7 @@ Core::Expected<void, std::string> OpenTheAnswersDialog(DialogBoxState& box, Dial
 void OpenMessageBox(DialogBoxState& box, DialogState& dialogs, std::string_view text)
 {
     // 0x632c90 from the first row never passes the 7.
-    box.lineCount = SplitIntoRows(box, 0, text, "0x632e3e").Value();
+    box.lineCount = SplitIntoRows(box, 0, text, nullptr, "0x632e3e").Value();
     ResetTheButtons(box, dialogs);
     box.buttons[0] = MessageBoxButton;
     if (dialogs.current != 0)
@@ -319,10 +328,10 @@ Core::Expected<void, std::string> CopyTheTexts(DialogBoxState& box, const Tables
             return Core::Unexpected(std::move(read).Error());
         const std::string_view text = read.Value();
         const std::size_t start = static_cast<std::size_t>(row) * DialogRowBytes;
-        if (start + Core::LettersIn(text) + 1 > DialogRowsRoom)
+        if (PassesTheBuffer(texts, start + Core::LettersIn(text), DialogRowsRoom))
             return Core::Unexpected(std::format("{}: el strcpy del texto {} en el renglón {} pasa los 7 de 0x7d36a98",
                                                 where, static_cast<std::int64_t>(firstText) + row, row));
-        box.rows.Put(start, text);
+        PutInTheRows(box, start, text);
     }
     return {};
 }
@@ -381,7 +390,7 @@ Core::Expected<void, std::string> OpenTextDialog(DialogBoxState& box, DialogStat
             auto read = TextOf(texts, static_cast<std::int64_t>(firstText) + text, "0x6333e9");
             if (!read.HasValue())
                 return Core::Unexpected(std::move(read).Error());
-            auto written = SplitIntoRows(box, static_cast<std::size_t>(box.lineCount), read.Value(), "0x6333e9");
+            auto written = SplitIntoRows(box, static_cast<std::size_t>(box.lineCount), read.Value(), texts, "0x6333e9");
             if (!written.HasValue())
                 return Core::Unexpected(std::move(written).Error());
             box.lineCount += written.Value();
@@ -408,10 +417,10 @@ Core::Expected<void, std::string> OpenTheMoneyTextDialog(DialogBoxState& box, Di
     if (!format.HasValue())
         return Core::Unexpected(std::move(format).Error());
     const std::string first = Crt::Sprintf(format.Value(), zen);
-    if (Core::LettersIn(first) + 1 > DialogRowsRoom)
+    if (PassesTheBuffer(texts, Core::LettersIn(first), DialogRowsRoom))
         return Core::Unexpected(
             std::format("0x633367: el sprintf del texto {} pasa los 7 renglones de 0x7d36a98", firstText));
-    box.rows.Put(0, first);
+    PutInTheRows(box, 0, first);
     // 0x63336c..0x63339e: with more than one row, the following texts from the second, each through the same sprintf
     // without arguments (0x633387), and the count.
     for (std::int32_t row = 1; row < lineCount; ++row)
@@ -421,11 +430,11 @@ Core::Expected<void, std::string> OpenTheMoneyTextDialog(DialogBoxState& box, Di
             return Core::Unexpected(std::move(read).Error());
         const std::string line = Crt::Sprintf(read.Value());
         const std::size_t start = static_cast<std::size_t>(row) * DialogRowBytes;
-        if (start + Core::LettersIn(line) + 1 > DialogRowsRoom)
+        if (PassesTheBuffer(texts, start + Core::LettersIn(line), DialogRowsRoom))
             return Core::Unexpected(std::format("0x633387: el sprintf del texto {} en el renglón {} pasa los 7 de "
                                                 "0x7d36a98",
                                                 static_cast<std::int64_t>(firstText) + row, row));
-        box.rows.Put(start, line);
+        PutInTheRows(box, start, line);
     }
     box.lineCount = lineCount;
     ShowTheTextDialog(box, dialogs, MoneyTextDialog);
@@ -433,12 +442,13 @@ Core::Expected<void, std::string> OpenTheMoneyTextDialog(DialogBoxState& box, Di
 }
 
 Core::Expected<void, std::string> OpenTheChaosCastleDialog(DialogBoxState& box, DialogState& dialogs,
-                                                           std::span<const std::string_view> texts)
+                                                           std::span<const std::string_view> texts,
+                                                           const Tables::TextTable* translated)
 {
     box.lineCount = 0;
     for (const std::string_view text : texts)
     {
-        auto written = SplitIntoRows(box, static_cast<std::size_t>(box.lineCount), text, "0x6333e9");
+        auto written = SplitIntoRows(box, static_cast<std::size_t>(box.lineCount), text, translated, "0x6333e9");
         if (!written.HasValue())
             return Core::Unexpected(std::move(written).Error());
         box.lineCount += written.Value();
@@ -509,7 +519,7 @@ Core::Expected<void, std::string> StepTheDialogPages(DialogBoxState& box, const 
     auto read = TextOf(texts, static_cast<std::int64_t>(box.pageText) + box.page, "0x62d8df");
     if (!read.HasValue())
         return Core::Unexpected(std::move(read).Error());
-    auto written = SplitIntoRows(box, 0, read.Value(), "0x62d8df");
+    auto written = SplitIntoRows(box, 0, read.Value(), texts, "0x62d8df");
     if (!written.HasValue())
         return Core::Unexpected(std::move(written).Error());
     box.lineCount = written.Value();

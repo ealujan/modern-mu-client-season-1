@@ -57,7 +57,7 @@ Core::Expected<std::string, std::string> MurdererLine(const Kernel::WorldEntryRe
     if (!tail.HasValue())
         return Core::Unexpected(tail.Error());
     std::string line = Crt::Sprintf(MurdererFormat, head.Value(), count, tail.Value());
-    if (Core::LettersIn(line) >= MurdererBuffer)
+    if (Ui::PassesTheBuffer(resources.texts, Core::LettersIn(line), MurdererBuffer))
         return Core::Unexpected(std::format("{}: \"{}\" ocupa {} bytes con su '\\0' y el buffer de la pila tiene 0x20: "
                                             "lo que no entra la pisa",
                                             where, line, Core::LettersIn(line) + 1));

@@ -427,7 +427,7 @@ Core::Expected<std::array<std::string, DisbandTexts.size()>, std::string> Disban
         if (!text.HasValue())
             return Core::Unexpected(std::move(text).Error());
         const std::size_t start = line * DisbandSlot;
-        if (start + Core::LettersIn(text.Value()) >= Room)
+        if (Ui::PassesTheBuffer(texts, start + Core::LettersIn(text.Value()), Room))
             return Core::Unexpected(std::format("0x64fd8f: el texto {} pasa de los cuatro renglones de la pila (0x32 "
                                                 "bytes cada uno, Q-C1366)",
                                                 DisbandTexts[line]));

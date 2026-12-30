@@ -102,12 +102,14 @@ Core::Expected<std::string, std::string> GuildLine(char open, char close, std::s
 // The strcpy or the sprintf at +0x18 + `at`, with its zero: what overflows its buffer lands in the next one
 // (Q-C1283). If it reaches the color (+0x64), it stops.
 Core::Expected<void, std::string> PutAt(GuildLines& lines, std::size_t at, std::string_view text,
-                                        std::string_view where)
+                                        const Tables::TextTable* texts, std::string_view where)
 {
-    if (at + Core::LettersIn(text) >= GuildLinesRoom)
+    if (Ui::PassesTheBuffer(texts, at + Core::LettersIn(text), GuildLinesRoom))
         return Core::Unexpected(std::string(where) +
                                 ": el renglón del gremio pisa el color (+0x64) del globo (Q-C1283)");
-    lines.Put(at, text);
+    // Only a translated line gets here too long: it is cut at the buffer's end.
+    if (at < GuildLinesRoom)
+        lines.Put(at, Core::FirstLetters(text, GuildLinesRoom - 1 - at));
     return {};
 }
 
@@ -121,7 +123,7 @@ Core::Expected<void, std::string> PutTheUnionLine(GuildLines& lines, const Kerne
         auto first = GuildLine('<', '>', unionName, UnionMemberTexts[0], texts, "0x556ecc");
         if (!first.HasValue())
             return Core::Unexpected(first.Error());
-        if (auto put = PutAt(lines, UnionLineAt, first.Value(), "0x556ecc"); !put.HasValue())
+        if (auto put = PutAt(lines, UnionLineAt, first.Value(), texts, "0x556ecc"); !put.HasValue())
             return put;
     }
     std::optional<std::size_t> text;
@@ -134,7 +136,7 @@ Core::Expected<void, std::string> PutTheUnionLine(GuildLines& lines, const Kerne
     auto line = GuildLine('<', '>', unionName, text, texts, "0x556ed1");
     if (!line.HasValue())
         return Core::Unexpected(line.Error());
-    return PutAt(lines, UnionLineAt, line.Value(), "0x556ed1");
+    return PutAt(lines, UnionLineAt, line.Value(), texts, "0x556ed1");
 }
 
 std::optional<std::size_t> PostTextOf(std::uint8_t status)
@@ -161,7 +163,7 @@ Core::Expected<void, std::string> FillTheGuild(ChatBubble& bubble, const Kernel:
     bubble.shopTitle = Kernel::ShortShopTitle(shops, ownerIndex);
     // The draw reads each one up to the first zero.
     GuildLines lines;
-    if (auto title = PutAt(lines, ShopTitleAt, bubble.shopTitle, "0x556e60"); !title.HasValue())
+    if (auto title = PutAt(lines, ShopTitleAt, bubble.shopTitle, texts, "0x556e60"); !title.HasValue())
         return title;
     const auto index = static_cast<std::int16_t>(owner.word1f2);
     if (index < 0)
@@ -188,7 +190,7 @@ Core::Expected<void, std::string> FillTheGuild(ChatBubble& bubble, const Kernel:
         return Core::Unexpected(line.Error());
     // With 0x1e bytes or more, its zero (or its tail) lands in the shop title: with 8 letters and the 19-byte posts
     // (1300, 1302 and 1330) the title ends up empty, and the 1301 (32) leaves its tail there.
-    if (auto put = PutAt(lines, GuildPostAt, line.Value(), "0x557024"); !put.HasValue())
+    if (auto put = PutAt(lines, GuildPostAt, line.Value(), texts, "0x557024"); !put.HasValue())
         return put;
     bubble.guild = lines.TextFrom(UnionLineAt);
     bubble.guildPost = lines.TextFrom(GuildPostAt);

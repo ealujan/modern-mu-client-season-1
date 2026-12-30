@@ -1,5 +1,6 @@
 #include "App/Config.h"
 #include "App/FontFiles.h"
+#include "App/Languages.h"
 #include "App/LogOutputs.h"
 #include "App/SceneStartup.h"
 #include "App/Startup.h"
@@ -8,6 +9,7 @@
 #include "Core/ILogSink.h"
 #include "Core/StderrSink.h"
 #include "FrontEnd/Credentials.h"
+#include "Gui/SkinFiles.h"
 #include "Main/FontSearch.h"
 #include "Main/InterfaceHost.h"
 #include "Main/HostDevices.h"
@@ -60,6 +62,14 @@ std::optional<Client::Render::Frame::RasterizerFactory> GameFonts(const App::Cli
     }
     return App::FontFactory(config, scenes->fonts);
 }
+
+// What is read beside the skins: the fallback faces and the game's language.
+void ReadBesideTheSkins(App::SceneStartup& scenes, Core::Log& log)
+{
+    const std::unique_ptr<Client::Gui::ISkinFiles> files = Client::Main::OpenSkinFiles();
+    scenes.fonts.fallbacks = App::ReadFallbackFaces(*files, log);
+    App::TranslateTheGame(scenes.data, *files, App::DefaultLanguage, log);
+}
 } // namespace
 
 // With SDL_main.h, on Windows SDL provides the real main and calls this one (which becomes SDL_main) with the
@@ -98,7 +108,7 @@ int main(int argc, char* argv[])
         {
             return EXIT_FAILURE;
         }
-        scenes->fonts.fallbacks = App::ReadFallbackFaces(*Client::Main::OpenSkinFiles(), log);
+        ReadBesideTheSkins(*scenes, log);
     }
     // Before SDL, so it closes after it: every socket must die before the NetworkInit.
     std::optional<Client::Network::SocketApi::NetworkInit> network;

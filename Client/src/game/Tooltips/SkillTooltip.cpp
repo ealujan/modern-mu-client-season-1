@@ -1,3 +1,4 @@
+#include "Ui/GameText.h"
 #include "Tooltips/SkillTooltip.h"
 
 #include "Core/Expected.h"
@@ -294,7 +295,7 @@ Core::Expected<void, std::string> WriteTheName(SkillFrame& frame)
             name = lines.Text(ForceWaveText);
             if (auto checked = Checked(lines); !checked.HasValue())
                 return checked;
-            if (Core::LettersIn(name) >= NameBufferBytes)
+            if (Ui::PassesTheBuffer(frame.context.texts, Core::LettersIn(name), NameBufferBytes))
                 return Core::Unexpected(std::format("0x5b934f: el texto {} ({} bytes) no entra en los 256 del buffer "
                                                     "del nombre (wsprintfA sigue por la pila)",
                                                     ForceWaveText, Core::LettersIn(name)));
