@@ -10,7 +10,6 @@
 #include <cstdint>
 #include <span>
 #include <string>
-#include <string_view>
 #include <vector>
 
 // Data\Local\Dialog.bmd (05-formatos-de-datos.md, "Dialog.bmd"; in the original 0x54b2b0, which the game data load,
