@@ -44,6 +44,8 @@ using Created = Core::Expected<std::optional<std::size_t>, std::string>;
 // Every type and subtype through one creation or a bare live slot, and six steps of the pool, folded into one number
 // (FNV-1a) with every service call. The numbers were taken on main at c734f8fc, before debt.2 cut the create and step
 // chains of Effects: a cut that sends a type to another branch, moves a rand() or loses a write changes them.
+// Those of the step and of the blast changed on 2026-12-30, when the stones 0x10a to 0x10d and 0x131 to 0x133 began to
+// raise their dust (Q-C1176); compared type by type, no other changed.
 class Fingerprint
 {
 public:
@@ -417,8 +419,8 @@ TEST_F(ModelEffectDispatchTest, StepGameModelEffectOnEveryBareEffect)
         const Effects::ModelEffectStepServices services = StepServices(owned);
         const Step step = [this, &services](ModelEffect& effect, Crt::CrtRandom& random)
         { return StepAsTheGame(effect, random, services); };
-        EXPECT_EQ(StepEveryBareEffect(step, owned, 4), owned ? 0x9b1d2217e2394adcull : 0xf50a49c07d9ec4ccull) << owned;
-        EXPECT_EQ(StepEveryBareEffect(step, owned, 14), owned ? 0xb56b3aaa865dff74ull : 0xfdcdf3e2ee5ed20bull) << owned;
+        EXPECT_EQ(StepEveryBareEffect(step, owned, 4), owned ? 0x47481e43c7873517ull : 0x9e567d0f81e5221aull) << owned;
+        EXPECT_EQ(StepEveryBareEffect(step, owned, 14), owned ? 0x38c0d0e3c1998a6bull : 0x3ae29be79740451cull) << owned;
     }
 }
 
@@ -434,7 +436,7 @@ TEST_F(ModelEffectDispatchTest, CreateBlastModelEffectAndStepThePool)
         { return Effects::CreateBlastModelEffect(*effects, arguments, owner, random, blast); };
         const Step step = [this, &services](ModelEffect& effect, Crt::CrtRandom& random)
         { return StepAsTheGame(effect, random, services); };
-        EXPECT_EQ(CreateEveryEffect(create, step, owned), owned ? 0xe295c27583bd6550ull : 0x65caef717b346341ull)
+        EXPECT_EQ(CreateEveryEffect(create, step, owned), owned ? 0xdd2192747796db1cull : 0x3b1877cfdeec2363ull)
             << owned;
     }
 }

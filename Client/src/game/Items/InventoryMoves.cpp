@@ -297,9 +297,7 @@ Core::Expected<void, std::string> Message(const InventoryServices& services, std
 // rand() if left with no accesses); with another class, −1. It looks for the arrows (0x80f) with a bow on the left;
 // otherwise, the bolts (0x807) with a crossbow on the right. It walks the inventory grid from column 7 to 0 and, in
 // each one, from row 7 to 0, and gives the first cell of that type with +0x3c greater than 0; with none, −1. Without
-// a bow or crossbow the type it looks for is [ebp-0xc], what the record's search in the protection table left there
-// when closing it: how many entries it looked at before its own (Q-C772). MuRet does not have the table: if any cell
-// can be that one, it stops.
+// a bow or crossbow the original looks for whatever a count left in [ebp-0xc]; here, for nothing (Q-C772).
 Core::Expected<std::int32_t, std::string> FindTheArrows(const InventoryMoveContext& context)
 {
     Kernel::WorldState& world = context.world;
@@ -318,6 +316,8 @@ Core::Expected<std::int32_t, std::string> FindTheArrows(const InventoryMoveConte
         wanted = Arrows;
     else if (IsCrossbowOrLaterCode(right))
         wanted = Bolts;
+    if (!wanted)
+        return NoArrowCell;
     const auto& cells = world.Inventory().cells;
     for (std::int32_t column = Columns - 1; column >= 0; --column)
     {
@@ -327,15 +327,6 @@ Core::Expected<std::int32_t, std::string> FindTheArrows(const InventoryMoveConte
             const ItemState& cell = cells[static_cast<std::size_t>(index)];
             if (static_cast<std::int32_t>(cell.occupied) <= 0)
                 continue;
-            if (!wanted)
-            {
-                if (Number(Signed(cell.id)) >= 0)
-                    return Core::Unexpected(std::format(
-                        "0x557c62: sin arco ni ballesta, 0x5579e0 busca el tipo [ebp-0xc], la cuenta de la búsqueda "
-                        "del registro propio en la tabla de protección (Q-C772), y la casilla {} ({:#x}) puede serlo",
-                        index, cell.id));
-                continue;
-            }
             if (Tables::ItemCode{cell.id} == *wanted)
                 return index;
         }
