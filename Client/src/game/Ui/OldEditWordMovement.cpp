@@ -1,5 +1,7 @@
 #include "Ui/OldEditWordMovement.h"
 
+#include "Core/Letters.h"
+
 #include <cstddef>
 #include <string_view>
 
@@ -26,12 +28,11 @@ bool IsWordDelimiter(char character)
 {
     return character == '\t' || character == '\r' || character == '\n' || character == ' ';
 }
-} // namespace
 
-std::size_t CursorAfterCtrlLeft(std::string_view text, std::size_t cursor)
+// Both walks are of bytes: what they look for is ASCII, which is never a part of another letter.
+std::size_t OffsetAfterCtrlLeft(std::string_view text, std::size_t cursor)
 {
     // EDIT tells CR from LF and skips the preceding space before looking for the boundary backward.
-    cursor = cursor > text.size() ? text.size() : cursor;
     while (cursor > 0 && IsLeftWordWhitespace(text[cursor - 1]))
         --cursor;
     while (cursor > 0)
@@ -45,10 +46,9 @@ std::size_t CursorAfterCtrlLeft(std::string_view text, std::size_t cursor)
     return cursor;
 }
 
-std::size_t CursorAfterCtrlRight(std::string_view text, std::size_t cursor)
+std::size_t OffsetAfterCtrlRight(std::string_view text, std::size_t cursor)
 {
     // The forward walk treats CR/LF differently from the EDIT's backward walk.
-    cursor = cursor > text.size() ? text.size() : cursor;
     if (cursor < text.size() && text[cursor] == '\n')
         return cursor + 1;
     while (cursor < text.size() && IsRightWordWhitespace(text[cursor]))
@@ -60,5 +60,18 @@ std::size_t CursorAfterCtrlRight(std::string_view text, std::size_t cursor)
     while (cursor < text.size() && IsSpaceOrTab(text[cursor]))
         ++cursor;
     return cursor;
+}
+} // namespace
+
+std::size_t CursorAfterCtrlLeft(std::string_view text, std::size_t cursor)
+{
+    const std::size_t offset = Core::FirstLetters(text, cursor).size();
+    return Core::LettersIn(text.substr(0, OffsetAfterCtrlLeft(text, offset)));
+}
+
+std::size_t CursorAfterCtrlRight(std::string_view text, std::size_t cursor)
+{
+    const std::size_t offset = Core::FirstLetters(text, cursor).size();
+    return Core::LettersIn(text.substr(0, OffsetAfterCtrlRight(text, offset)));
 }
 } // namespace Client::Ui::OldEditWordMovement

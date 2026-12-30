@@ -339,7 +339,7 @@ Core::Expected<void, std::string> StepTheName(const SecondGuildStepContext& cont
         // mark
         // (+0x16): the EDIT, with EM_LIMITTEXT 8, does not go past it.
         std::array<char, Kernel::GuildTableEntry{}.guildName.size()>& name = guild.table[CreatingIndex].guildName;
-        const std::string_view typed = input.dialogEdit.text.Value();
+        const std::string typed = input.dialogEdit.text.Encoded();
         if (typed.size() >= name.size())
             return Core::Unexpected(std::format("0x654fc5: GetText del nombre del gremio ({} bytes) pisaría la marca "
                                                 "nueva (0x78a5986)",

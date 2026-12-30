@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Core/PixelSize.h"
+#include "Core/TextCodec.h"
 #include "GameApi.h"
 #include "Tables/TextTable.h"
 #include "FrontEnd/SelectionViews.h"
@@ -82,8 +83,11 @@ public:
 
     // 0 to 4 (+0x890).
     [[nodiscard]] std::uint8_t ChosenClass() const;
-    // The field's name. Valid until the next change; it does not go to the log.
-    [[nodiscard]] std::string_view Name() const;
+    // The field's name, as the bytes that the server gets, which are the ones checked (ADR 0016). It does not go to the
+    // log.
+    [[nodiscard]] std::string Name() const;
+    // The server's encoding, for the name.
+    void SetEncoding(Core::TextEncoding server);
     // 0x7798bf8, the 256 bytes where OK copies the field with its zero (GetWindowTextA): behind it may
     // remain those of a previous longer attempt, because it is only emptied on open (0x553570). It is
     // what 0x447ca0 reads (Q-C118).

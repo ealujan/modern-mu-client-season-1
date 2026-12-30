@@ -105,7 +105,7 @@ void ApplyKeyToTheOldEdit(OldWindowManager& manager, OldEditKey key, bool shift,
                               manager.focusedEdit = next->base.id;
                               if (focusedList != nullptr)
                                   *focusedList = next->base.id;
-                              next->text.SetCursor(next->text.Size());
+                              next->text.SetCursor(next->text.Letters());
                               next->draws = 0;
                           }
                       });

@@ -398,7 +398,7 @@ inline std::int32_t TheAddBox(FriendScene& scene, std::string_view typed)
     const std::int32_t id =
         OpenAnOldWindow(scene, Ui::AddFriendCase, 200, 150, "Agregar", TheFriendsWindow(scene).tabs[0].base.id);
     Ui::OldWindow& box = TheOldWindow(scene, id);
-    box.add.edit.text.SetText(typed);
+    box.add.edit.text.SetEncoded(typed);
     scene.focus = Ui::ChatFocus::OldWindow;
     scene.Manager().focusedEdit = box.add.edit.base.id;
     return id;
@@ -510,7 +510,7 @@ inline std::int32_t TheWrittenLetter(FriendScene& scene, bool scrolled)
     const std::int32_t id = OpenAnOldWindow(scene, Ui::LetterWriteCase, 100, 80, "Escribir");
     Ui::OldWindow& write = TheOldWindow(scene, id);
     write.letter.to.text.SetText("Tordo");
-    write.letter.subject.text.SetText(Mana);
+    write.letter.subject.text.SetEncoded(Mana);
     std::string body;
     for (int row = 1; row <= 12; ++row)
         body += std::format("Fila {} del cuerpo\r\n", row);
@@ -780,7 +780,7 @@ inline std::string ControlsOfTheWindows(Ui::OldWindowManager& manager)
         return std::format("{} draws={} caret={:08x} line={} bar {:08x},{:08x},{:08x},{:08x} text='{}'",
                            base(item.base), item.draws, bits(item.caretHeight), item.firstLine, bits(item.barTop),
                            bits(item.barBottom), bits(item.thumbY), bits(item.thumbHeight),
-                           EscapedField(RecordedBytes(item.text.Value())));
+                           EscapedField(item.text.Encoded()));
     };
     std::string text;
     for (const std::int32_t id : manager.order)

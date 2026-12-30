@@ -383,7 +383,7 @@ void StepTheList(Ui::OldWindowManager& manager, Ui::OldWindow& tab, std::int32_t
 // text (the 0x100 malloc buffer) and the 4 to the manager to close it.
 void ConfirmTheName(Ui::OldWindowManager& manager, Ui::OldWindow& box)
 {
-    std::string name(box.add.edit.text.Value());
+    std::string name = box.add.edit.text.Encoded();
     box.add.edit.text.Clear();
     if (name.empty())
         return;
@@ -998,6 +998,7 @@ OldWindow MakeTheAddFriendBox(OldWindowManager& manager, const OldWindowRequest&
     edit.base.height = Ui::EditHeight;
     edit.base.parent = base.id;
     edit.filter = Ui::AddNameFilter;
+    edit.text.SetEncoding(manager.fieldEncoding);
     // 0x4a3645 and 0x4a365e: the normal font (+0x34 with 0x5763554) and the background at 0 (+0x44(0, 0, 0, 0)):
     // transparent.
     edit.backgroundColor = Render::PackedColor{};

@@ -1,5 +1,6 @@
 #pragma once
 
+#include "Core/Letters.h"
 #include "Core/PixelSize.h"
 #include "Render/EditRows.h"
 #include "Render/OriginalQuad.h"
@@ -149,12 +150,14 @@ inline void DrawTheSingleLine(const OldWindowDrawContext& context, Render::Frame
     Render::DrawEditSingleLine(drawer, text, line);
 }
 
-// What the multiline Windows EDIT paints: the whole rows that fit in the height from the first in view, each as tall
-// as "Q" (*inferred*, P-C217), with the single-line one's margin and caret (the caret's column in the caret's row).
+// What the multiline Windows EDIT paints, in the bytes that EditRows.h counts: the whole rows that fit in the height
+// from the first in view, each as tall as "Q" (*inferred*, P-C217), with the single-line one's margin and caret (the
+// caret's column in the caret's row).
 inline void DrawTheLines(const OldWindowDrawContext& context, Render::Frame::ITextDrawer& drawer, const OldEdit& edit,
                          const std::vector<std::string_view>& lines, std::int32_t caretLine, const EditPaint& paint)
 {
     const std::string_view value = edit.text.Value();
+    const std::string bytes = edit.text.Encoded();
     const double lineHeight = static_cast<double>(edit.caretHeight);
     const auto lineCount = static_cast<std::int32_t>(lines.size());
     for (std::int32_t at = edit.firstLine, row = 0; at < lineCount; ++at, ++row)
@@ -162,9 +165,10 @@ inline void DrawTheLines(const OldWindowDrawContext& context, Render::Frame::ITe
         if (static_cast<double>(row + 1) * lineHeight > static_cast<double>(paint.height))
             break;
         const std::string_view line = lines[static_cast<std::size_t>(at)];
-        const auto lineStart = static_cast<std::size_t>(line.data() - value.data());
+        const std::size_t lineStart =
+            Core::LettersIn(value.substr(0, static_cast<std::size_t>(line.data() - value.data())));
         Render::DrawEditRow(
-            drawer, line,
+            drawer, std::string_view(bytes).substr(lineStart, Core::LettersIn(line)),
             Render::EditRow{.area = {paint.left, paint.top, paint.width},
                             .index = row,
                             .rowHeight = lineHeight,
@@ -195,7 +199,7 @@ inline void DrawTheShownEdit(Render::SpriteBatch& sprites, const OldWindowDrawCo
     if (shown.blackUnder)
         Render::DrawEditBlackUnder(sprites, ToFloat(base.x), ToFloat(base.y), ToFloat(base.width), edit.caretHeight);
     // The measures are the view's again (pure reads of the font; the view does not hand them over).
-    const std::string text = edit.text.Shown();
+    const std::string text = edit.text.Masked() ? edit.text.Shown() : edit.text.Encoded();
     const std::int32_t textWidth = edit.text.Masked()
                                        ? drawing.measure.Measure(Render::Text::FontKind::Bold, text).width
                                        : drawing.measure.Measure(drawing.dcFont, text).width;

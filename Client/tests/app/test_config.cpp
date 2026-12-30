@@ -174,8 +174,8 @@ TEST(ConfigTest, RejectsAVolumePercentOutOfRange)
     EXPECT_EQ(ErrorOf("[Audio]\nAmbienceVolume = 50%\n").message, "[Audio] AmbienceVolume: tiene que ser un número");
 }
 
-// [Login] ID is the registry's ID (0x4b928c): the saved account, as the bytes of the code page that the login's EDIT
-// gets (0x6415c0). Without the key, none.
+// [Login] ID is the registry's ID (0x4b928c): the saved account that the login's field gets (0x6415c0), in the file's
+// UTF-8. Without the key, none.
 TEST(ConfigTest, ReadsTheSavedAccount)
 {
     const auto config = ParseConfig("[Login]\nID = user0003\n");
@@ -185,8 +185,7 @@ TEST(ConfigTest, ReadsTheSavedAccount)
     const auto accented = ParseConfig("[login]\nid = \xc3\xb1"
                                       "and\xc3\xba\n");
     ASSERT_TRUE(accented.HasValue());
-    EXPECT_EQ(accented.Value().savedAccount, "\xf1"
-                                             "and\xfa");
+    EXPECT_EQ(accented.Value().savedAccount, "ñandú");
 
     const auto without = ParseConfig("[Audio]\nSoundOnOff = 0\n");
     ASSERT_TRUE(without.HasValue());
@@ -200,7 +199,7 @@ TEST(ConfigTest, RejectsASavedAccountThatDoesNotFit)
     const auto tenLetters = ParseConfig("[Login]\nID = \xc3\xb1\xc3\xb1\xc3\xb1\xc3\xb1\xc3\xb1"
                                         "\xc3\xb1\xc3\xb1\xc3\xb1\xc3\xb1\xc3\xb1\n");
     ASSERT_TRUE(tenLetters.HasValue());
-    EXPECT_EQ(tenLetters.Value().savedAccount.size(), 10u);
+    EXPECT_EQ(tenLetters.Value().savedAccount, "ññññññññññ");
 
     const ConfigError tooLong = ErrorOf("[Login]\nID = user0001234\n");
     EXPECT_EQ(tooLong.line, 2u);

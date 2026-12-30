@@ -248,7 +248,7 @@ std::string DialogProbeOf(const Kernel::WorldState& world)
         "bundles={},{},{}x{} bar={:08x},{:08x},{:08x},{:08x},{:08x}",
         world.Dialogs().current, world.Dialogs().pending, box.buttons[0].state, box.buttons[1].state,
         box.thirdButton.state, box.page, box.lastPage, world.Trade().warningByte, Ui::PanelDialogHandle(panel),
-        panel.elapsedSeconds, input.dialogEdit.text.Value().size(), input.numberField.text.Value().size(),
+        panel.elapsedSeconds, input.dialogEdit.text.Size(), input.numberField.text.Size(),
         static_cast<int>(input.focus), input.dialogEdit.draws, input.numberField.draws,
         world.Mouse().pendingClick ? 1 : 0, world.GameUi().focusedList, world.Panels().overlayMode, hud.arrowsTextWidth,
         hud.arrowsTextHeight, static_cast<int>(hud.dcFont), Render::BitsOf(hud.textColors.text),

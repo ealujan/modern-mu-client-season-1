@@ -4,7 +4,6 @@
 #include "Chat/ChatBubbles.h"
 #include "Chat/ChatRuntime.h"
 #include "Core/PixelSize.h"
-#include "support/RecordedBytes.h"
 #include "Kernel/ActorState.h"
 #include "Kernel/WorldState.h"
 #include "Tables/GameData.h"
@@ -46,8 +45,7 @@ std::string WhisperOf(HudScene& scene)
 {
     const Ui::ChatInputState& input = scene.world.ChatInput();
     const auto sound = scene.world.LastSoundId();
-    return std::format("whisper='{}' right={} sound={} safe={} open={}",
-                       Escaped(RecordedBytes(input.whisper.text.Value())),
+    return std::format("whisper='{}' right={} sound={} safe={} open={}", Escaped(input.whisper.text.Encoded()),
                        static_cast<int>(scene.world.GameUi().rightClick), sound ? sound->Value() : -1,
                        static_cast<int>(scene.world.Hero().safeZone), static_cast<int>(scene.world.GameUi().chatOpen));
 }

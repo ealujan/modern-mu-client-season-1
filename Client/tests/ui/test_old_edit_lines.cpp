@@ -1,5 +1,6 @@
 #include "Ui/OldEditLines.h"
 
+#include "Core/Letters.h"
 #include "Core/PixelSize.h"
 #include "Render/SpriteBatch.h"
 #include "Render/SpriteVertex.h"
@@ -65,7 +66,8 @@ class DrawerMeasure final : public ITextMeasure
 public:
     [[nodiscard]] TextExtent Measure(FontKind /*font*/, std::string_view text) const override
     {
-        return {static_cast<int>(text.size()) * RecordingTextDrawer::LetterWidth, RecordingTextDrawer::Height};
+        return {static_cast<int>(Client::Core::LettersIn(text)) * RecordingTextDrawer::LetterWidth,
+                RecordingTextDrawer::Height};
     }
 };
 
@@ -78,7 +80,7 @@ OldEdit TheBody(PixelSize screen, std::size_t limit = 1000)
     edit.base.y = 100;
     edit.base.width = 0xee;
     edit.base.height = 0x87;
-    edit.text = Client::Ui::TextField(limit, false, Client::Ui::TextField::Charset::Latin1);
+    edit.text = Client::Ui::TextField(limit, false, Client::Ui::TextField::Charset::Windows1252Xp);
     const DrawerMeasure measure;
     Client::Ui::MakeTheEditMultiline(edit, measure, FontKind::Normal, screen);
     return edit;
@@ -127,6 +129,30 @@ TEST(OldEditLinesTest, LinesBreakAtCrLfAndWrapAtTheLastSpace)
     OldEdit single;
     single.text.Type("uno dos");
     EXPECT_EQ(LinesOf(single), std::vector<std::string>{"uno dos"});
+}
+
+// An accented letter is one letter wide and one place of the caret, as its byte was; "\r\n" is still two.
+TEST(OldEditLinesTest, AccentedLinesBreakAndMoveTheCaretLikePlainOnes)
+{
+    constexpr std::size_t LettersThatFit = 35;
+    std::string wide;
+    for (std::size_t letter = 0; letter < LettersThatFit; ++letter)
+        wide += "ñ";
+    OldEdit edit = TheBody(Screen640);
+    edit.text.SetText(wide + "é\r\nCAFÉ» ñandú");
+    EXPECT_EQ(LinesOf(edit), (std::vector<std::string>{wide, "é", "CAFÉ» ñandú"}));
+
+    const DrawerMeasure measure;
+    edit.text.SetCursor(LettersThatFit + 3 + 5);
+    Client::Ui::MoveTheEditCaret(edit, measure, Client::Ui::EditCaretKey::Home, false);
+    EXPECT_EQ(edit.text.Cursor(), LettersThatFit + 3);
+    Client::Ui::MoveTheEditCaret(edit, measure, Client::Ui::EditCaretKey::Left, false);
+    EXPECT_EQ(edit.text.Cursor(), LettersThatFit + 1);
+    Client::Ui::BackspaceInTheEdit(edit);
+    Client::Ui::DeleteInTheEdit(edit);
+    EXPECT_EQ(edit.text.Value(), wide + "CAFÉ» ñandú");
+    Client::Ui::MoveTheEditCaret(edit, measure, Client::Ui::EditCaretKey::Up, false);
+    EXPECT_EQ(edit.text.Cursor(), 0u);
 }
 
 // EM_SCROLL and EM_LINESCROLL: between 0 and lines − +0xd0; the page is the ones that fit. ES_AUTOVSCROLL brings the

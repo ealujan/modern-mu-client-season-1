@@ -388,10 +388,10 @@ Probe ChatScriptScene::ChatProbe()
             bits(frame.buttonsAlpha), bits(frame.barTop), bits(frame.barBottom), bits(frame.thumbY),
             bits(frame.thumbHeight), modes.placement, static_cast<int>(modes.showChat),
             static_cast<int>(m_world->GameUi().chatOpen), static_cast<int>(input.shown), static_cast<int>(input.focus),
-            input.field, input.messageLength, input.whisperLength, Escaped(RecordedBytes(input.message.text.Value())),
-            Escaped(RecordedBytes(input.whisper.text.Value())), names, input.whisperNameAt,
-            static_cast<int>(input.whisperMode), input.brake, edit(input.message), edit(input.whisper), chat.area.count,
-            chat.area.noticeCount, chat.area.clock, chat.area.noticeClock, m_world->Hud().messageFrame.areaBlink,
+            input.field, input.messageLength, input.whisperLength, Escaped(input.message.text.Encoded()),
+            Escaped(input.whisper.text.Encoded()), names, input.whisperNameAt, static_cast<int>(input.whisperMode),
+            input.brake, edit(input.message), edit(input.whisper), chat.area.count, chat.area.noticeCount,
+            chat.area.clock, chat.area.noticeClock, m_world->Hud().messageFrame.areaBlink,
             m_world->Hud().messageFrame.noticeBlink, widths, m_world->GameUi().mouseOnUi, m_world->Hero().safeZone,
             ChatServerBytes());
     };

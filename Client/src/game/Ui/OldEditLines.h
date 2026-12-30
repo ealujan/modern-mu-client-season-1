@@ -6,6 +6,7 @@
 #include "Render/Text/FontSet.h"
 #include "Ui/OldControls.h"
 
+#include <cstddef>
 #include <cstdint>
 #include <span>
 #include <string_view>
@@ -59,6 +60,9 @@ inline constexpr std::int32_t EditPageUp = 2;
 inline constexpr std::int32_t EditPageDown = 3;
 GAME_API void ScrollTheEdit(OldEdit& edit, std::int32_t lineCount, std::int32_t code);
 
+// How many letters of the EDIT's text are before `line`, one of its rows.
+[[nodiscard]] std::size_t EditLineStart(const OldEdit& edit, std::string_view line);
+
 // The caret's row (TextField::Cursor): the last one that starts at it or before. With the caret at a row break, the
 // lower one (*inferred*, P-C217). `lines` are EditLines' for the same text.
 [[nodiscard]] GAME_API std::int32_t EditCaretLine(const OldEdit& edit, std::span<const std::string_view> lines);
@@ -66,11 +70,11 @@ GAME_API void ScrollTheEdit(OldEdit& edit, std::int32_t lineCount, std::int32_t 
 // ES_AUTOVSCROLL: after a text change, the caret's row in view (without `caretLine`, the last one).
 GAME_API void FollowTheEditCaret(OldEdit& edit, std::int32_t lineCount, std::int32_t caretLine = -1);
 
-// ES_AUTOHSCROLL, which 0x467fe0 gives every EDIT without +0xc4 (style 0x50000080): the first byte in view
+// ES_AUTOHSCROLL, which 0x467fe0 gives every EDIT without +0xc4 (style 0x50000080): the first letter in view
 // (TextField::FirstShown) after the text or the caret changed, as Windows XP's one-line EDIT scrolls (*inferred*,
 // P-C181). The area is the window's width minus both margins, measured in the EDIT's font on what it paints (one '*'
-// per byte with ES_PASSWORD). A caret at or before the first byte in view brings into view as many bytes before it as
-// fit in a quarter of the area; one past the area puts in view as many as fit from the first, so that it ends three
+// per letter with ES_PASSWORD). A caret at or before the first letter in view brings into view as many before it as fit
+// in a quarter of the area; one past the area puts in view as many as fit from the first, so that it ends three
 // quarters of them in, but never further than the last start from which the rest of the text fits.
 GAME_API void FollowTheCaretAcross(OldEdit& edit, const Render::Text::ITextMeasure& measure, std::int32_t windowWidth);
 
@@ -98,7 +102,7 @@ enum class EditCaretKey : std::uint8_t
 };
 GAME_API void MoveTheEditCaret(OldEdit& edit, const Render::Text::ITextMeasure& measure, EditCaretKey key, bool shift);
 
-// WM_PASTE in the Windows EDIT with +0xc4 at 1 (*inferred*, P-C217): the clipboard text in CP1252 up to the first
-// NUL, with each line end ("\r\n", "\n" or "\r") as "\r\n", up to the limit.
+// WM_PASTE in the Windows EDIT with +0xc4 at 1 (*inferred*, P-C217): the clipboard text up to the first NUL, with each
+// line end ("\r\n", "\n" or "\r") as "\r\n", up to the limit.
 GAME_API void PasteInTheEdit(OldEdit& edit, std::string_view utf8);
 } // namespace Client::Ui

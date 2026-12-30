@@ -662,5 +662,26 @@ TEST_P(SecondGuildWindowTest, CreatesAGuildFromTheQuestionToTheCreatePacket)
     EXPECT_EQ(m_sent.size(), 4u);
 }
 
+// The name's accents go to the C1 55 as windows-1252 bytes, whatever the field holds inside.
+TEST_P(SecondGuildWindowTest, TheCreatePacketHasTheBytesOfTheTypedAccents)
+{
+    OpenIt();
+    Guild().createKind = 1;
+    Guild().createStep = 1;
+    Guild().table[Creating].mark[0] = 4;
+    ASSERT_TRUE(Draw().HasValue());
+    Client::Ui::TypeInTheChat(Input(), "NIÑºÑÉ");
+    Click(Client::Guild::SecondGuildNextButton);
+    ASSERT_EQ(m_world->Dialogs().current, 0);
+    ASSERT_EQ(Guild().createStep, 3);
+    Click(Client::Guild::SecondGuildNextButton);
+
+    ASSERT_GE(m_sent.size(), 1u);
+    const std::vector<std::byte> create = PlainOf(m_sent[0]);
+    ASSERT_GE(create.size(), 12u);
+    EXPECT_EQ(std::vector<std::byte>(create.begin(), create.begin() + 12),
+              BytesOf({0xc1, 0x2c, 0x55, 0x00, 'N', 'I', 0xd1, 0xba, 0xd1, 0xc9, 0, 0}));
+}
+
 INSTANTIATE_TEST_SUITE_P(Maps, SecondGuildWindowTest, ::testing::Values(0, 2));
 } // namespace

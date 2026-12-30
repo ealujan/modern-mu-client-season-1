@@ -397,18 +397,20 @@ Core::Expected<void, std::string> WhisperIt(const GameChatContext& context, std:
         return {};
     Ui::ChatInputState& input = context.world.ChatInput();
     const Kernel::ActorState& hero = context.world.Hero();
+    const Network::WireText text{std::string(said)};
     if (!Ui::ContainsLikeTheOriginal(Actors::HeroNameOf(hero), WebzenWord))
     {
         std::array<std::byte, Protocol::Chat::ChatNameSize> target{};
         std::transform(input.whisperBuffer.begin(), input.whisperBuffer.begin() + Protocol::Chat::ChatNameSize,
                        target.begin(), [](char letter) { return static_cast<std::byte>(letter); });
         if (context.send)
-            context.send(Protocol::Chat::WriteWhisper(target, Network::WireText(std::string(said))));
+            context.send(Protocol::Chat::WriteWhisper(target, text));
         // 0x4b87e9: the ten bytes and the '\0' of 0x57678ce, as the 0C reads them.
         const std::string_view sent(input.whisperBuffer.data(), Protocol::Chat::ChatNameSize);
         context.chat.lastWhisperTarget = std::string(sent.substr(0, sent.find('\0')));
     }
-    return AddMessage(context, Actors::HeroNameOf(hero), said, Ui::WhisperMessage, "0x4b8839");
+    return AddMessage(context, Actors::HeroNameOf(hero), text.Shown(context.world.Encodings().server),
+                      Ui::WhisperMessage, "0x4b8839");
 }
 
 // 0x4b5624..0x4b883e: what was typed, with the field already read. It returns whether it goes on at 0x4b8841
@@ -497,7 +499,7 @@ Core::Expected<void, std::string> PressInTheChat(const GameChatContext& context,
 void ReadWhatWasTyped(Ui::ChatInputState& input, bool chatOpen)
 {
     if (!chatOpen)
-        Ui::CopyIntoTheBuffer(input.messageBuffer, input.dialogEdit.text.Value());
+        Ui::CopyIntoTheBuffer(input.messageBuffer, input.dialogEdit.text.Encoded());
     else
     {
         Ui::ReadTheChatFields(input);

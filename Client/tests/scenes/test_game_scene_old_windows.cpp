@@ -246,7 +246,7 @@ TEST_F(GameSceneOldWindowsTest, ClipboardInputUsesTheSceneContextForTheFocusedOl
     ASSERT_FALSE(m_scene->Failure().has_value()) << *m_scene->Failure();
 
     EXPECT_EQ(edit.text.Size(), 3u);
-    EXPECT_EQ(static_cast<unsigned char>(edit.text.Value()[1]), 0x80U);
+    EXPECT_EQ(static_cast<unsigned char>(edit.text.Encoded()[1]), 0x80U);
     EXPECT_EQ(m_clipboard.reads, 1);
     EXPECT_TRUE(m_online.socket.sent.empty());
 }

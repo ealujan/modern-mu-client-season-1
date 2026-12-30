@@ -121,7 +121,7 @@ public:
         edit.base.width = FieldWidth;
         edit.base.height = FieldHeight;
         edit.text = Ui::TextField(MostLetters, false, Ui::TextField::Charset::Windows1252Xp);
-        edit.text.SetText(bytes);
+        edit.text.SetEncoded(bytes);
     }
 
     // What this draw shows, with the caret lit or in its off half.
@@ -617,7 +617,7 @@ Ui::OldEdit BodyWith(std::string_view bytes, Core::PixelSize screen, const Rende
     edit.base.width = 0xee;
     edit.base.height = 0x87;
     edit.text = Ui::TextField(MostLetters, false, Ui::TextField::Charset::Windows1252Xp);
-    edit.text.SetText(bytes);
+    edit.text.SetEncoded(bytes);
     // On the area of the Hud's canvas, as the game makes it.
     Ui::MakeTheEditMultiline(edit, letters, Render::Text::FontKind::Normal, Tests::HudOf(screen).area);
     return edit;
@@ -632,7 +632,7 @@ EditView RowsInViewOf(const Ui::OldEdit& edit, const Render::Text::ITextMeasure&
     const std::vector<std::string_view> rows = Ui::EditLines(edit, letters);
     const std::size_t shown = std::min(rows.size(), static_cast<std::size_t>(edit.visibleLines));
     for (std::size_t row = 0; row < shown; ++row)
-        view.text += (row == 0 ? "" : "\n") + Core::DecodeWindows1252(rows[row]);
+        view.text += (row == 0 ? "" : "\n") + std::string(rows[row]);
     return view;
 }
 

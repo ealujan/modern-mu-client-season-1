@@ -1,7 +1,7 @@
 #include "Ui/EditView.h"
 
+#include "Core/Letters.h"
 #include "Core/PixelSize.h"
-#include "Core/MixedText.h"
 #include "Render/EditRows.h"
 #include "Render/Text/FontSet.h"
 #include "Render/Text/IGlyphRasterizer.h"
@@ -35,11 +35,10 @@ constexpr std::int32_t BlinkOn = 0xc;
 // The EDIT's +0x4c & 8 (the subclass's filter, which with 8 does not filter): the black before (glColor3f(0, 0, 0)).
 constexpr std::int32_t EditBlackFlag = 0x8;
 
-// 0x468550..0x4685ec: the text's cx in the DC with whatever font it has; with ES_PASSWORD (+0xb0,
-// TextField::Masked), that of as many '*' as bytes in bold (SelectObject with 0x5763558), and the DC is left with
-// the normal one (0x5763554). The EDIT paints with its font (WinMain's normal one) and one '*' per byte
-// (*inferred*: the ES_PASSWORD character of an EDIT without the comctl32 6 manifest), and its caret ends up at the
-// end of that.
+// 0x468550..0x4685ec: the text's cx in the DC with whatever font it has; with ES_PASSWORD (+0xb0, TextField::Masked),
+// that of as many '*' as letters in bold (SelectObject with 0x5763558), and the DC is left with the normal one
+// (0x5763554). The EDIT paints with its font (WinMain's normal one) and one '*' per letter (*inferred*: the ES_PASSWORD
+// character of an EDIT without the comctl32 6 manifest), and its caret ends up at the end of that.
 std::int32_t MeasureTheEditText(const OldWindowDrawContext& context, const OldEdit& edit, const std::string& text)
 {
     if (!edit.text.Masked())
@@ -66,12 +65,7 @@ std::vector<std::string_view> RowsInView(const OldEdit& edit, const std::vector<
     return rows;
 }
 
-std::size_t StartOf(const OldEdit& edit, std::string_view row)
-{
-    return static_cast<std::size_t>(row.data() - edit.text.Value().data());
-}
-
-// Where the field's byte `offset` stands in the rows joined by '\n': in a row from its start up to one past its end
+// Where the field's letter `offset` stands in the rows joined by '\n': in a row from its start up to one past its end
 // (the break, for a row that has another after it), so that each row's own clamp finds what it found in the field.
 int JoinedOffsetOf(const OldEdit& edit, const std::vector<std::string_view>& rows, std::size_t offset)
 {
@@ -79,12 +73,13 @@ int JoinedOffsetOf(const OldEdit& edit, const std::vector<std::string_view>& row
     std::size_t joined = 0;
     for (std::size_t at = 0; at < rows.size(); ++at)
     {
-        const std::size_t start = StartOf(edit, rows[at]);
+        const std::size_t start = EditLineStart(edit, rows[at]);
         if (offset < start)
             break;
-        const std::size_t reach = rows[at].size() + (at + 1 < rows.size() ? 1 : 0);
+        const std::size_t letters = Core::LettersIn(rows[at]);
+        const std::size_t reach = letters + (at + 1 < rows.size() ? 1 : 0);
         mapped = joined + std::min(offset - start, reach);
-        joined += rows[at].size() + 1;
+        joined += letters + 1;
     }
     return static_cast<int>(mapped);
 }
@@ -105,15 +100,16 @@ void ViewOfTheRows(EditView& view, const OldEdit& edit, const std::vector<std::s
                    std::int32_t caretLine, std::int32_t height, bool caretOn)
 {
     const std::vector<std::string_view> rows = RowsInView(edit, lines, height);
-    view.text = Core::ReadMixed(JoinedRows(rows));
+    view.text = JoinedRows(rows);
     view.caretRow = caretLine - edit.firstLine;
     const bool caretInView = view.caretRow >= 0 && static_cast<std::size_t>(view.caretRow) < rows.size();
     if (caretInView)
     {
         const std::string_view row = rows[static_cast<std::size_t>(view.caretRow)];
-        const std::size_t start = StartOf(edit, row);
+        const std::size_t start = EditLineStart(edit, row);
         const std::size_t cursor = edit.text.Cursor();
-        view.caretPlace = static_cast<int>(std::min(cursor > start ? cursor - start : std::size_t{0}, row.size()));
+        view.caretPlace =
+            static_cast<int>(std::min(cursor > start ? cursor - start : std::size_t{0}, Core::LettersIn(row)));
         if (caretOn)
             view.caretColumn = view.caretPlace;
     }
@@ -123,7 +119,7 @@ void ViewOfTheRows(EditView& view, const OldEdit& edit, const std::vector<std::s
 
 void ViewOfTheSingleLine(EditView& view, const OldEdit& edit, const std::string& shown, bool caretOn)
 {
-    view.text = Core::ReadMixed(shown);
+    view.text = shown;
     view.firstColumn = static_cast<int>(edit.text.FirstShown());
     view.caretPlace = static_cast<int>(edit.text.Cursor());
     if (caretOn)
@@ -179,7 +175,7 @@ EditView ViewOfTheEdit(OldEdit& edit, bool focused, const OldWindowDrawContext& 
     view.lineCount = edit.multiline == 0 ? 0 : lineCount;
     if (edit.multiline == 0)
     {
-        // ES_AUTOHSCROLL: what the Windows EDIT paints starts at its first byte in view and ends at its right margin
+        // ES_AUTOHSCROLL: what the Windows EDIT paints starts at its first letter in view and ends at its right margin
         // (*inferred*, P-C181).
         FollowTheCaretAcross(edit, context.measure, Truncate(static_cast<double>(edit.base.width) * rx));
         ViewOfTheSingleLine(view, edit, text, caretOn);

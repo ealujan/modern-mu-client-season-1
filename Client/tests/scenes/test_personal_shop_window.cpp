@@ -588,6 +588,17 @@ TEST_P(PersonalShopWindowTest, TheShopDialogOkKeepsTheTitle)
     EXPECT_TRUE(sent.empty());
 }
 
+// The title is kept, and sent (Protocol::PersonalShop::WriteOpenShop), as the bytes of its letters.
+TEST_P(PersonalShopWindowTest, TheShopDialogOkKeepsTheBytesOfTheTypedAccents)
+{
+    Client::PersonalShop::OpenTheShopDialog(shop->world, Client::PersonalShop::ShopTitleMode);
+    Client::Ui::TypeInTheEdit(shop->world.ChatInput().dialogEdit, "CAFÉ» ñandú");
+    const auto stepped = Dialogs(ShopOkRight, ShopButtonBottom, true);
+    ASSERT_TRUE(stepped.HasValue()) << stepped.Error();
+    EXPECT_EQ(Shops().ownTitle, "CAF\xc9\xbb \xf1"
+                                "and\xfa");
+}
+
 // With the price, the OK keeps the EDIT's atoi in 0x77f3b6c: above 0 answers 1, and 0 answers 2.
 TEST_P(PersonalShopWindowTest, TheShopDialogOkReadsThePrice)
 {

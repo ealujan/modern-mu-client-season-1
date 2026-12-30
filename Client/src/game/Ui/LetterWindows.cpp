@@ -577,10 +577,9 @@ Ui::OldList MakeTheWrappedList(Ui::OldWindowManager& manager, std::int32_t keepB
 }
 
 // The chat's EDIT and the writing window's three: the background at 0 (the vtable + 0x44 with four 0s, at 0x4932e5,
-// 0x498032, 0x4980b2 and 0x49814d), transparent like the add-a-friend one, and XP's CP1252 like the other EDITs.
-// 0x459e30(text, cut, NULL, 0x20), at 0x49a6d0 and 0x4a1cd4: copies one _mbclen character at a time (0x6a01fa: one
-// byte at a time with the CRT's code page 1252, 12-codificacion) while the cut does not pass 0x20 bytes, up to the
-// first 0.
+// 0x498032, 0x4980b2 and 0x49814d), transparent like the add-a-friend one. 0x459e30(text, cut, NULL, 0x20), at 0x49a6d0
+// and 0x4a1cd4: copies one _mbclen character at a time (0x6a01fa: one byte at a time with the CRT's code page 1252,
+// 12-codificacion) while the cut does not pass 0x20 bytes, up to the first 0.
 std::string CutTheSubject(std::string_view text)
 {
     const std::size_t end = std::min(text.find('\0'), text.size());
@@ -592,6 +591,7 @@ Ui::OldEdit MakeTheEdit(Ui::OldWindowManager& manager, std::size_t limit)
     Ui::OldEdit edit;
     edit.base = Ui::Steps::MakeTheBase(manager);
     edit.text = Ui::TextField(limit, false, Ui::TextField::Charset::Windows1252Xp);
+    edit.text.SetEncoding(manager.fieldEncoding);
     edit.backgroundColor = Render::PackedColor{};
     return edit;
 }
@@ -688,11 +688,12 @@ Core::Expected<void, std::string> PlaceTheNewWindow(Ui::OldWindowManager& manage
     return Ui::Steps::PostAndStep(manager, *window, SizeType, globals, view);
 }
 
-// 0x4983e0 and 0x498420: the name (or the subject) to the EDIT, the focus to the next one and +0x77c.
+// 0x4983e0 and 0x498420: the name (or the subject), in the server's bytes, to the EDIT, the focus to the next one and
+// +0x77c.
 void PutTheName(Ui::OldWindowManager& manager, Ui::OldWindow& write, std::string_view name,
                 const Ui::OldWindowGlobals& globals)
 {
-    write.letter.to.text.SetText(name);
+    write.letter.to.text.SetEncoded(name);
     Ui::Steps::FocusTheEdit(manager, write.letter.subject, globals);
     write.letter.prepared = 1;
 }
@@ -700,7 +701,7 @@ void PutTheName(Ui::OldWindowManager& manager, Ui::OldWindow& write, std::string
 void PutTheSubject(Ui::OldWindowManager& manager, Ui::OldWindow& write, std::string_view subject,
                    const Ui::OldWindowGlobals& globals)
 {
-    write.letter.subject.text.SetText(subject);
+    write.letter.subject.text.SetEncoded(subject);
     Ui::Steps::FocusTheEdit(manager, write.letter.text, globals);
     write.letter.prepared = 2;
 }
@@ -782,9 +783,9 @@ Core::Expected<void, std::string> SendTheLetter(Ui::OldWindowManager& manager, U
     if (letter.sending != 0)
         return {};
     // The vtable + 0x50 (GetWindowText) with 0xb, 0x21 and 0x3e9 (0x49893f): up to 10, 0x20 and 1000 bytes.
-    std::string to(letter.to.text.Value().substr(0, ToLimit));
-    std::string subject(letter.subject.text.Value().substr(0, SubjectLimit));
-    std::string body(letter.text.text.Value().substr(0, BodyLimit));
+    std::string to = letter.to.text.Encoded().substr(0, ToLimit);
+    std::string subject = letter.subject.text.Encoded().substr(0, SubjectLimit);
+    std::string body = letter.text.text.Encoded().substr(0, BodyLimit);
     // 0x498948 and 0x498982: 0x622b40 with 0 over the subject and the body; if it trips, text 570.
     if (view.badWord && view.badWord(subject))
         subject = RecordTextOf(view, FilteredText);
@@ -828,9 +829,7 @@ Core::Expected<bool, std::string> MayCloseTheLetter(Ui::OldWindowManager& manage
                                                     const Ui::OldWindowGlobals& globals,
                                                     const Ui::OldWindowStepView& view)
 {
-    constexpr std::size_t Peek = 0xf;
-    if (write.letter.subject.text.Value().substr(0, Peek).empty() &&
-        write.letter.text.text.Value().substr(0, Peek).empty())
+    if (write.letter.subject.text.Value().empty() && write.letter.text.text.Value().empty())
         return true;
     auto created = Ui::Steps::CreateFromAStep(manager,
                                               Ui::OldWindowRequest{.kind = Ui::ModalQuestionCase,
@@ -899,7 +898,7 @@ Core::Expected<void, std::string> SayInTheChat(Ui::OldWindowManager& manager, Ui
                                                const Ui::OldWindowStepView& view)
 {
     Ui::OldChatPart& part = chat.chat;
-    std::string text(part.edit.text.Value());
+    std::string text = part.edit.text.Encoded();
     if (view.badWord && view.badWord(text))
         text = RecordTextOf(view, FilteredText);
     if (text.substr(0, 0xff) != std::string_view(part.lastText).substr(0, 0xff))

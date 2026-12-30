@@ -26,6 +26,7 @@
 #include "Ui/ChatInput.h"
 #include "Ui/SlideBanner.h"
 #include "Ui/GameText.h"
+#include "support/RecordedBytes.h"
 #include "support/GoldenDir.h"
 #include "support/GuiParity.h"
 #include "support/GuiScenes.h"
@@ -125,7 +126,8 @@ protected:
     {
         const auto text = Client::Ui::TextAt(&*m_data.text, index);
         // What the help writes into its line (0x5a6888: the text through sprintf, so that a "%%" comes out as "%").
-        return text ? HexOf(Client::Crt::Sprintf(*text)) : std::string("no-text-") + std::to_string(index);
+        return text ? HexOf(Client::Tests::RecordedBytes(Client::Crt::Sprintf(*text)))
+                    : std::string("no-text-") + std::to_string(index);
     }
 
     // The state `name` at `screen` among those drawn.

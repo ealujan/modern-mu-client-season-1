@@ -62,7 +62,7 @@ std::optional<ServerStartup> ReadServerStartup(const ClientConfig& config, bool 
     std::optional<FrontEnd::Credentials> credentials;
     if (autoLogin)
     {
-        auto read = FrontEnd::ReadCredentials(environment);
+        auto read = FrontEnd::ReadCredentials(environment, config.serverText);
         if (!read.HasValue())
         {
             log.Error("{}", read.Error());

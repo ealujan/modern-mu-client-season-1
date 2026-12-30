@@ -526,14 +526,14 @@ Core::Expected<std::filesystem::path, std::string> ParsePath(std::string_view va
     return std::move(*path);
 }
 
-// The account as the EDIT gets it from the registry's ANSI read: in the code page, a byte per letter.
+// The account that the login's field starts with. The field's limit counts a byte per letter of the code page.
 Core::Expected<std::string, std::string> ParseSavedAccount(std::string_view value)
 {
     if (std::ranges::any_of(value, IsControl))
     {
         return Unexpected(std::string("the account cannot have control characters"));
     }
-    auto account = Core::EncodeWindows1252Xp(value);
+    const auto account = Core::EncodeWindows1252Xp(value);
     if (!account)
     {
         return Unexpected(std::string("it is not UTF-8: save the file as UTF-8"));
@@ -542,7 +542,7 @@ Core::Expected<std::string, std::string> ParseSavedAccount(std::string_view valu
     {
         return Unexpected(std::format("the account has more than {} bytes", FrontEnd::MaxCredentialBytes));
     }
-    return std::move(*account);
+    return std::string(value);
 }
 
 std::optional<std::filesystem::path>& PathField(ClientConfig& config, Key key)
