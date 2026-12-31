@@ -50,6 +50,11 @@ namespace Client::Session
 {
 namespace ItemModels = Tables::ItemModels;
 
+Kernel::ActorState& HeroInItsSlot(Kernel::WorldState& world)
+{
+    return world.Actors()[static_cast<std::size_t>(world.HeroSlot())];
+}
+
 Core::Expected<void, std::string> StopTransitionHero(Kernel::ActorState& actor,
                                                      const Kernel::WorldEntryResources& resources)
 {
