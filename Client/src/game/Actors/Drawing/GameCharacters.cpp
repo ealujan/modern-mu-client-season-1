@@ -394,7 +394,7 @@ Core::Expected<void, std::string> DrawTheMarkQuad(Render::ModelBatch& batch, con
     std::array<Render::ModelVertex, 4> vertices{};
     for (std::size_t i = 0; i < vertices.size(); ++i)
         vertices[i] = {actor.position + Math::OriginalVectorTransform(corners[i], matrix), uv[i], {1, 1, 1, 1}};
-    batch.Quad(vertices);
+    batch.QuadTriangles(vertices);
     state = batch.State();
     state.cullEnabled = false;
     batch.ApplyOperation(state, Render::ModelStateOperation::Cull);

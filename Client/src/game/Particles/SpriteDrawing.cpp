@@ -107,7 +107,7 @@ void DrawFrameSprites(Render::ModelBatch& batch, FrameSprites& sprites, const Mo
                                               glm::vec2(0.0f), glm::vec2(1.0f), sprite.texture, components);
         }
         batch.SetState(Render::ModelDrawState{.texture = slot, .blend = SpriteBlend(sprite)});
-        batch.Quad(Render::VerticesOf(billboard));
+        batch.QuadTriangles(Render::VerticesOf(billboard));
         // 0x549440(0) turns it off after drawing it.
         if (mode == 0 || mode == 2)
             sprite.alive = false;

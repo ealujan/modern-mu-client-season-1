@@ -95,7 +95,7 @@ Core::Expected<void, std::string> DrawDecalCell(Render::ModelBatch& batch, const
         vertices[k] = Render::ModelVertex{.position = glm::vec3(places[k], z), .uv = uvs[k], .color = color};
     }
     // 0x5fb05e..0x5fb0d9: GL_TRIANGLE_FAN, without glColor per vertex (the sixth argument at 0).
-    batch.Quad(vertices);
+    batch.QuadTriangles(vertices);
     return {};
 }
 

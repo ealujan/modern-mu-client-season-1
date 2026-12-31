@@ -146,7 +146,7 @@ TEST(ModelBatchTest, AQuadIsTheTrianglesOfItsFan)
                                              ModelVertex{{1, 1, 0}, {1, 1}, {}}, ModelVertex{{0, 1, 0}, {0, 1}, {}}};
     ModelBatch batch;
     batch.Begin(SomePass());
-    batch.Quad(corners);
+    batch.QuadTriangles(corners);
 
     ASSERT_EQ(batch.Commands().size(), 1u);
     ASSERT_EQ(batch.Vertices().size(), 6u);

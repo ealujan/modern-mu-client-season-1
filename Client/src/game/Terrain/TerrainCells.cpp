@@ -177,7 +177,7 @@ void DrawLayer(Render::ModelBatch& batch, const TerrainView& view, const Terrain
         vertices[k] = {.position = positions[k], .uv = uvs[k], .color = ColorOf(view, blend, corners[k])};
     batch.SetState({.texture = Render::TextureSlot{static_cast<std::uint16_t>(FirstTileSlot + placed.layer.tile)},
                     .blend = blend});
-    batch.Quad(vertices);
+    batch.QuadTriangles(vertices);
 }
 
 // 0x5fa9f6..0x5faa73: the grass goes on the cells with all four corners at alpha 0 or less (fcomp with 0 and test ah,
@@ -245,7 +245,7 @@ void DrawGrassQuad(Render::ModelBatch& batch, const TerrainView& view, const Ter
         vertices[k] = Render::ModelVertex{
             .position = positions[k], .uv = uvs[k], .color = Render::Color{light[0], light[1], light[2], 1.0f}};
     }
-    batch.Quad(vertices);
+    batch.QuadTriangles(vertices);
 }
 
 Core::Expected<void, std::string> DrawGrassCell(Render::ModelBatch& batch, const TerrainView& view,

@@ -67,7 +67,7 @@ void ModelBatch::Triangle(const std::array<ModelVertex, 3>& corners)
     std::ranges::copy(corners, Room(corners.size()).begin());
 }
 
-void ModelBatch::Quad(const std::array<ModelVertex, 4>& corners)
+void ModelBatch::QuadTriangles(const std::array<ModelVertex, 4>& corners)
 {
     Triangle({corners[0], corners[1], corners[2]});
     Triangle({corners[0], corners[2], corners[3]});
