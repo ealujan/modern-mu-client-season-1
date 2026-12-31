@@ -17,11 +17,11 @@ std::size_t MapNameText(MapId map)
         return 669;
     if (map == LandOfTrialsMap)
         return 59;
-    if (map >= FirstChaosCastleMap && map <= LastChaosCastleMap)
+    if (IsChaosCastle(map))
         return 57;
-    if ((map >= FirstKalimaMap && map <= LastKalimaMap) || map == SeventhKalimaMap)
+    if (IsKalimaMap(map))
         return 58;
-    if (map >= FirstBloodCastleMap && map <= LastBloodCastleMap)
+    if (IsBloodCastle(map))
         return 56;
     if (map == IcarusMap)
         return 55;

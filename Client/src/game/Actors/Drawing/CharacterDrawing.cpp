@@ -13,6 +13,7 @@
 #include "Data/Textures/TextureSet.h"
 #include "Kernel/CharacterAppearance.h"
 #include "Kernel/StepTime.h"
+#include "Maps/GroundShadow.h"
 #include "Maps/MapId.h"
 #include "Render/ModelBatch.h"
 #include "Render/ModelVertex.h"
@@ -271,16 +272,31 @@ void Triangles(Render::ModelBatch& batch, const MeshDraw& draw, const Render::Mo
                 [&draw](std::size_t vertex) { return draw.skinned->positions[vertex]; });
 }
 
-// 0x4eff40: the mesh's triangles with each corner flattened on the ground from `origin` with `spread` as it goes to
-// glVertex3fv, the skinned vertices left as they are. Each vertex is flattened once for all the corners that name it.
-void FlatTriangles(Render::ModelBatch& batch, const MeshDraw& draw, const Render::ModelDrawState& state,
-                   Render::Color color, const glm::vec3& origin, float spread)
+// What 0x4eff40 draws a mesh's shadow with: from where it is flattened, how far it leans, its state and its color.
+struct GroundShadow
+{
+    glm::vec3 origin{};
+    float spread = 0.0f;
+    Render::ModelDrawState state = ShadowState;
+    Render::Color color = ShadowColor;
+};
+
+// The mesh's vertices flattened on the ground, each once for all the corners that name it.
+std::vector<glm::vec3> OnTheGround(const Models::SkinnedMesh& mesh, const glm::vec3& origin, float spread)
 {
     std::vector<glm::vec3> flat;
-    flat.reserve(draw.skinned->positions.size());
-    for (const glm::vec3& position : draw.skinned->positions)
+    flat.reserve(mesh.positions.size());
+    for (const glm::vec3& position : mesh.positions)
         flat.push_back(Models::FlattenOnTheGround(position, origin, spread));
-    TrianglesAt(batch, draw, state, color, PassUv{}, false, [&flat](std::size_t vertex) { return flat[vertex]; });
+    return flat;
+}
+
+// 0x4eff40 for one mesh: its triangles flattened as they go to glVertex3fv, the skinned vertices left as they are.
+void DrawOnTheGround(Render::ModelBatch& batch, const MeshDraw& draw, const GroundShadow& shadow)
+{
+    const std::vector<glm::vec3> flat = OnTheGround(*draw.skinned, shadow.origin, shadow.spread);
+    TrianglesAt(batch, draw, shadow.state, shadow.color, PassUv{}, false,
+                [&flat](std::size_t vertex) { return flat[vertex]; });
 }
 
 // What is added to the mesh's UVs in a textured pass: the object's U and V if 0x4ecc30 scrolls them, or if it is the
@@ -530,13 +546,24 @@ bool DrawsTheShadow(const DrawnCharacter& character)
 namespace
 {
 using Maps::CastleSiegeMap;
-constexpr float DefaultShadowSpread = 2000.0f;
-constexpr float CastleSiegeShadowSpread = 2500.0f;
 
-// 0x4eff8d..0x4eff9f (DAT_006c9dd0)
-constexpr float ShadowSpreadOf(Maps::MapId map)
+// 0x4eff40 for a posed model: every mesh with triangles, but the hidden one and those with the blendMesh's texture (+2
+// of the mesh).
+void DrawOnTheGround(Render::ModelBatch& batch, const Data::Models::Model& model,
+                     std::span<const Models::MeshTraits> traits, std::span<const Models::SkinnedMesh> meshes,
+                     std::int16_t hiddenMesh, std::int16_t blendMesh, const GroundShadow& shadow)
 {
-    return map == CastleSiegeMap ? CastleSiegeShadowSpread : DefaultShadowSpread;
+    for (std::size_t index = 0; index < model.meshes.size() && index < meshes.size(); ++index)
+    {
+        const Data::Models::Mesh& mesh = model.meshes[index];
+        if (static_cast<std::int16_t>(index) == hiddenMesh || mesh.triangles.empty() || mesh.texture == blendMesh ||
+            !IndicesInRange(mesh, TraitsOf(traits, index)) || meshes[index].positions.size() < mesh.vertices.size())
+            continue;
+        MeshDraw draw;
+        draw.mesh = &mesh;
+        draw.skinned = &meshes[index];
+        DrawOnTheGround(batch, draw, shadow);
+    }
 }
 
 // The shadow of 0x50ba30 (0x20b with the body's matrices), before the parts: each mesh, taken to the body's vertices
@@ -568,8 +595,9 @@ void DrawShadow(const CharacterFrame& frame, std::span<const BoneTransform> body
         MeshDraw draw;
         draw.mesh = &mesh;
         draw.skinned = &meshes[index];
-        FlatTriangles(frame.batch, draw, ShadowState, ShadowColor, character.object.position,
-                      ShadowSpreadOf(Maps::MapId{character.map}));
+        DrawOnTheGround(
+            frame.batch, draw,
+            {.origin = character.object.position, .spread = Maps::ShadowSpreadOf(Maps::MapId{character.map})});
     }
 }
 
@@ -797,18 +825,24 @@ constexpr std::size_t DarkHorseLastChromeMesh = 15;
 constexpr Render::Color DarkHorseChromeColor{1.0f, 0.8f, 0.3f, 1.0f};
 constexpr std::size_t DarkHorseShadowMesh = 8;
 constexpr Render::Color DarkHorseShadowColor{0.0f, 0.0f, 0.0f, 0.7f};
-// 0x60073c..0x600787: no shadow on maps 10, 24 to 29 and 36; on 7, glColor4f(0, 0, 0, 0.2).
-constexpr float DarkHorseShadowAlphaOfMapSeven = 0.2f;
-constexpr Maps::MapId DarkHorseFaintShadowMap = Maps::AtlansMap;
-constexpr Maps::MapId DarkHorseNoShadowMap = Maps::IcarusMap;
-constexpr Maps::MapId DarkHorseFirstKalimaMap = Maps::FirstKalimaMap;
-constexpr Maps::MapId DarkHorseLastKalimaMap = Maps::LastKalimaMap;
-constexpr Maps::MapId DarkHorseSeventhKalimaMap = Maps::SeventhKalimaMap;
 constexpr Render::ModelDrawState BlendedShadowState{std::nullopt, Render::ModelBlend::BlendedShadow, true};
 // Case 0xc0: the meshes it draws with the pet's level at 0, in its order, and its shadow (glColor4f(0, 0, 0, 1),
 // 0x6009eb).
 constexpr std::array<std::size_t, 2> DarkSpiritMeshes{3, 2};
 constexpr Render::Color DarkSpiritShadowColor{0.0f, 0.0f, 0.0f, 1.0f};
+
+// 0x60073c..0x600787, 0x6009a9..0x6009d8 and 0x6028dc..0x602904: no shadow on some maps and, on 7, glColor4f(0, 0, 0,
+// 0.2).
+std::optional<GroundShadow> BlendedShadowOn(Maps::MapId map, const glm::vec3& origin, Render::Color color)
+{
+    constexpr float FaintAlpha = 0.2f;
+    if (Maps::HasNoShadows(map))
+        return std::nullopt;
+    if (map == Maps::AtlansMap)
+        color.alpha = FaintAlpha;
+    return GroundShadow{
+        .origin = origin, .spread = Maps::ShadowSpreadOf(map), .state = BlendedShadowState, .color = color};
+}
 } // namespace
 
 void SkinTheDrawnObject(const Models::IModelLibrary& models, const DrawnObject& object, Core::Duration clock,
@@ -985,30 +1019,14 @@ void DrawObjectOutlineOfTheFirstMesh(Render::ModelBatch& batch, const Models::IM
 void DrawObjectShadow(Render::ModelBatch& batch, const Models::IModelLibrary& models, const DrawnObject& object,
                       std::span<const Models::SkinnedMesh> meshes, Maps::MapId map)
 {
-    const bool kalima =
-        (map >= DarkHorseFirstKalimaMap && map <= DarkHorseLastKalimaMap) || map == DarkHorseSeventhKalimaMap;
+    std::optional<GroundShadow> shadow = BlendedShadowOn(map, object.transform.position, ShadowColor);
     const Data::Models::Model* model = models.Find(Models::ModelId{object.model});
-    if (model == nullptr || map == DarkHorseNoShadowMap || kalima)
+    if (model == nullptr || !shadow)
         return;
-    const bool faint = map == DarkHorseFaintShadowMap;
-    Render::Color color = DarkSpiritShadowColor;
-    if (faint)
-        color.alpha = DarkHorseShadowAlphaOfMapSeven;
-    const float spread = ShadowSpreadOf(map);
-    const std::span<const Models::MeshTraits> traits = models.MeshTraitsOf(Models::ModelId{object.model});
-    for (std::size_t index = 0; index < model->meshes.size() && index < meshes.size(); ++index)
-    {
-        const Data::Models::Mesh& mesh = model->meshes[index];
-        if (static_cast<std::int16_t>(index) == object.state.hiddenMesh || mesh.triangles.empty() ||
-            mesh.texture == object.state.blendMesh || !IndicesInRange(mesh, TraitsOf(traits, index)) ||
-            meshes[index].positions.size() < mesh.vertices.size())
-            continue;
-        MeshDraw draw;
-        draw.mesh = &mesh;
-        draw.skinned = &meshes[index];
-        FlatTriangles(batch, draw, faint ? BlendedShadowState : ShadowState, faint ? color : ShadowColor,
-                      object.transform.position, spread);
-    }
+    if (map != Maps::AtlansMap)
+        shadow->state = ShadowState;
+    DrawOnTheGround(batch, *model, models.MeshTraitsOf(Models::ModelId{object.model}), meshes, object.state.hiddenMesh,
+                    object.state.blendMesh, *shadow);
 }
 
 namespace
@@ -1098,21 +1116,9 @@ void DrawItemPassMesh(Render::ModelBatch& batch, const MeshDraw& draw, std::uint
 
 Models::SkinnedMesh FlattenedItemMesh(const Models::SkinnedMesh& mesh, const glm::vec3& origin)
 {
-    // 0x4ed6f6..0x4ed76d: X/Z in PC53 up to the store; Y has an intermediate spillF32.
-    constexpr double Spread = 2000.0;
-    constexpr double Horizon = 4000.0;
-    constexpr double Lift = 5.0;
-    auto flattened = mesh;
-    for (auto& point : flattened.positions)
-    {
-        const double x = static_cast<double>(point.x) - origin.x;
-        const double z = static_cast<double>(point.z) - origin.z;
-        const float y = static_cast<float>(static_cast<double>(point.y) - origin.y);
-        point = {static_cast<float>(((x + Spread) * z) / (z - Horizon) + x + origin.x),
-                 static_cast<float>(static_cast<double>(y) + origin.y),
-                 static_cast<float>(static_cast<double>(origin.z) + Lift)};
-    }
-    return flattened;
+    // 0x4ed6f6..0x4ed76d: the operations of 0x4eff40, without the siege's spread.
+    constexpr float Spread = 2000.0f;
+    return {.positions = OnTheGround(mesh, origin, Spread), .normals = mesh.normals};
 }
 
 // 0x4ed775..0x4ed818: the wave of flag 0x400 (without 0x20, which goes before): each corner comes from its vertex in
@@ -1449,23 +1455,11 @@ void DrawDarkHorse(Render::ModelBatch& batch, const Models::IModelLibrary& model
         Triangles(batch, chrome, {PassSlot(Models::ShinePass::Chrome), Render::ModelBlend::Additive, true}, chromeColor,
                   PassUv{Models::ShinePass::Chrome, glm::vec2{}});
     }
-    // 0x60073c..0x60075b: on maps 10, 24 to 29 and 36 there is no shadow.
-    const bool kalima =
-        (map >= DarkHorseFirstKalimaMap && map <= DarkHorseLastKalimaMap) || map == DarkHorseSeventhKalimaMap;
-    if (map == DarkHorseNoShadowMap || kalima)
-    {
-        return;
-    }
-    Render::Color shadowColor = DarkHorseShadowColor;
-    if (map == DarkHorseFaintShadowMap)
-    {
-        shadowColor.alpha = DarkHorseShadowAlphaOfMapSeven;
-    }
+    const std::optional<GroundShadow> shadow = BlendedShadowOn(map, horse.transform.position, DarkHorseShadowColor);
     // 0x4eff40(−1, −1, 8, 9): mesh 8. It comes from MeshDrawsOf, like the chrome.
-    if (const auto shadow = std::ranges::find(draws, DarkHorseShadowMesh, &MeshDraw::index); shadow != draws.end())
-    {
-        FlatTriangles(batch, *shadow, BlendedShadowState, shadowColor, horse.transform.position, ShadowSpreadOf(map));
-    }
+    const auto mesh = std::ranges::find(draws, DarkHorseShadowMesh, &MeshDraw::index);
+    if (shadow && mesh != draws.end())
+        DrawOnTheGround(batch, *mesh, *shadow);
 }
 
 void DrawDarkSpirit(Render::ModelBatch& batch, const Models::IModelLibrary& models, const DrawnObject& spirit,
@@ -1480,20 +1474,13 @@ void DrawDarkSpirit(Render::ModelBatch& batch, const Models::IModelLibrary& mode
             DrawBase(batch, *draw);
         }
     }
-    // 0x6009a9..0x6009c3: on maps 10, 24 to 29 and 36 there is no shadow; 0x6009d8: on 7, with alpha 0.2.
-    const bool kalima =
-        (map >= DarkHorseFirstKalimaMap && map <= DarkHorseLastKalimaMap) || map == DarkHorseSeventhKalimaMap;
-    if (map == DarkHorseNoShadowMap || kalima)
-        return;
-    Render::Color shadowColor = DarkSpiritShadowColor;
-    if (map == DarkHorseFaintShadowMap)
-        shadowColor.alpha = DarkHorseShadowAlphaOfMapSeven;
-    // 0x600a0b: 0x4eff40 flattens from (x, y, the terrain height there), which it writes to +0x6c..+0x74, with the
-    // map's spread (0x4eff8d: 2500 on 30).
+    // 0x600a0b: 0x4eff40 flattens from (x, y, the terrain height there), which it writes to +0x6c..+0x74.
     const glm::vec3 ground(spirit.transform.position.x, spirit.transform.position.y, groundHeight);
-    const float spread = ShadowSpreadOf(map);
+    const std::optional<GroundShadow> shadow = BlendedShadowOn(map, ground, DarkSpiritShadowColor);
+    if (!shadow)
+        return;
     for (const MeshDraw& draw : draws)
-        FlatTriangles(batch, draw, BlendedShadowState, shadowColor, ground, spread);
+        DrawOnTheGround(batch, draw, *shadow);
 }
 
 void DrawBloodCastleShadow(Render::ModelBatch& batch, const Models::IModelLibrary& models, const DrawnObject& object,
@@ -1503,12 +1490,15 @@ void DrawBloodCastleShadow(Render::ModelBatch& batch, const Models::IModelLibrar
     constexpr std::size_t SkippedMesh = 2;
     std::vector<Models::SkinnedMesh> skinned;
     const std::vector<MeshDraw> draws = ObjectMeshDraws(models, object, frameClock, skinned);
-    const glm::vec3 ground(object.transform.position.x, object.transform.position.y, groundHeight);
+    const GroundShadow shadow{.origin{object.transform.position.x, object.transform.position.y, groundHeight},
+                              .spread = Maps::ShadowSpreadOf(Maps::FirstBloodCastleMap),
+                              .state = BlendedShadowState,
+                              .color = DarkSpiritShadowColor};
     for (const MeshDraw& draw : draws)
     {
         if (draw.index == SkippedMesh || draw.mesh->texture == object.state.blendMesh || draw.mesh->triangles.empty())
             continue;
-        FlatTriangles(batch, draw, BlendedShadowState, DarkSpiritShadowColor, ground, DefaultShadowSpread);
+        DrawOnTheGround(batch, draw, shadow);
     }
 }
 
@@ -1523,30 +1513,6 @@ std::span<const Models::SkinnedMesh> PosedMeshesOf(const Models::IModelLibrary& 
 
 namespace
 {
-// 0x42d019..0x42d038: 0x620980, glColor3f(0, 0, 0) and 0x4eff40(+0x64, +0x58, −1, −1). The shadow skips the +0x58 mesh,
-// those without triangles and those with the blendMesh's texture (+2 of the mesh), and flattens each vertex from
-// model+0x6c..+0x74, which 0x5ffdf0 left at the object's position, with map 30's spread.
-void DrawCastleSiegeShadow(Render::ModelBatch& batch, const Data::Models::Model& model,
-                           std::span<const Models::MeshTraits> traits, const DrawnObject& object,
-                           std::span<const Models::SkinnedMesh> meshes)
-{
-    const float spread = ShadowSpreadOf(CastleSiegeMap);
-    for (std::size_t index = 0; index < model.meshes.size() && index < meshes.size(); ++index)
-    {
-        const Data::Models::Mesh& mesh = model.meshes[index];
-        if (static_cast<std::int16_t>(index) == object.state.hiddenMesh || mesh.triangles.empty() ||
-            mesh.texture == object.state.blendMesh || !IndicesInRange(mesh, TraitsOf(traits, index)) ||
-            meshes[index].positions.size() < mesh.vertices.size())
-        {
-            continue;
-        }
-        MeshDraw draw;
-        draw.mesh = &mesh;
-        draw.skinned = &meshes[index];
-        FlatTriangles(batch, draw, ShadowState, ShadowColor, object.transform.position, spread);
-    }
-}
-
 // (ftol(T) % 10,000) · 0.0002f (0x6b8a64): cdq and idiv leave the remainder with the dividend's sign, fild loads it
 // exactly, the product rounds to double and the fstp to float.
 float CastleSiegeScroll(std::int32_t clock)
@@ -1631,29 +1597,11 @@ Core::Expected<void, std::string> DrawFenrirBody(Render::ModelBatch& batch, cons
         if (auto drawn = DrawMeshPass(batch, models, white, frameClock, meshes, 1, ChargeFlags, ChargeTexture);
             !drawn.HasValue())
             return drawn;
-    // 0x6028dc..0x6028f3: on maps 10, 24 to 29 and 36 there is no shadow; 0x602904: on 7, with alpha 0.2.
-    const bool kalima =
-        (map >= DarkHorseFirstKalimaMap && map <= DarkHorseLastKalimaMap) || map == DarkHorseSeventhKalimaMap;
-    if (map == DarkHorseNoShadowMap || kalima)
-        return {};
-    Render::Color shadowColor = DarkHorseShadowColor;
-    if (map == DarkHorseFaintShadowMap)
-        shadowColor.alpha = DarkHorseShadowAlphaOfMapSeven;
-    // 0x60292b: 0x4eff40(−1, −1, −1, −1), without blendMesh or hidden mesh: every mesh with triangles, flattened from
-    // model+0x6c..+0x74, which 0x5ffdf0 left at the Fenrir's place, with the map's spread.
-    const float spread = ShadowSpreadOf(map);
-    const std::span<const Models::MeshTraits> traits = models.MeshTraitsOf(Models::ModelId{fenrir.model});
-    for (std::size_t index = 0; index < model->meshes.size() && index < meshes.size(); ++index)
-    {
-        const Data::Models::Mesh& mesh = model->meshes[index];
-        if (mesh.triangles.empty() || !IndicesInRange(mesh, TraitsOf(traits, index)) ||
-            meshes[index].positions.size() < mesh.vertices.size())
-            continue;
-        MeshDraw draw;
-        draw.mesh = &mesh;
-        draw.skinned = &meshes[index];
-        FlatTriangles(batch, draw, BlendedShadowState, shadowColor, fenrir.transform.position, spread);
-    }
+    // 0x60292b: 0x4eff40(−1, −1, −1, −1), without blendMesh or hidden mesh, flattened from model+0x6c..+0x74, which
+    // 0x5ffdf0 left at the Fenrir's place.
+    if (const auto shadow = BlendedShadowOn(map, fenrir.transform.position, DarkHorseShadowColor))
+        DrawOnTheGround(batch, *model, models.MeshTraitsOf(Models::ModelId{fenrir.model}), meshes, Models::NoHiddenMesh,
+                        Models::NoBlendMesh, *shadow);
     return {};
 }
 
@@ -1821,7 +1769,11 @@ Core::Expected<bool, std::string> DrawCastleSiegeBody(Render::ModelBatch& batch,
     {
         std::vector<Models::SkinnedMesh> skinned;
         const auto meshes = PosedMeshesOf(models, object, skinned);
-        DrawCastleSiegeShadow(batch, *model, models.MeshTraitsOf(Models::ModelId{object.model}), object, meshes);
+        // 0x42d019..0x42d038: 0x620980, glColor3f(0, 0, 0) and 0x4eff40(+0x64, +0x58, −1, −1), from
+        // model+0x6c..+0x74, which 0x5ffdf0 left at the object's position.
+        DrawOnTheGround(batch, *model, models.MeshTraitsOf(Models::ModelId{object.model}), meshes,
+                        object.state.hiddenMesh, object.state.blendMesh,
+                        {.origin = object.transform.position, .spread = Maps::ShadowSpreadOf(CastleSiegeMap)});
     }
     return true;
 }

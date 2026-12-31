@@ -3,6 +3,7 @@
 #include "Assets/ModelIds.h"
 #include "Core/Expected.h"
 #include "Data/Models/Model.h"
+#include "Maps/GroundShadow.h"
 #include "Maps/MapId.h"
 #include "Math/Angles.h"
 #include "Math/X87.h"
@@ -78,16 +79,6 @@ bool Seen(const FaunaObject& object, const Terrain::TerrainPolygon& polygon)
     return Terrain::PolygonContains(polygon, F32(static_cast<double>(object.position.x) * .01f),
                                     F32(static_cast<double>(object.position.y) * .01f), -20);
 }
-glm::vec3 Flatten(const glm::vec3& world, const glm::vec3& origin, Maps::MapId map)
-{
-    // 0x4f0040..0x4f0089: x/z retained, the Y difference stored in f32 before restoring the origin.
-    const double x = static_cast<double>(world.x) - origin.x, z = static_cast<double>(world.z) - origin.z;
-    const float y = F32(static_cast<double>(world.y) - origin.y);
-    const double spread = map == Maps::CastleSiegeMap ? 2500 : 2000;
-    const double projected = ((x + spread) * z) / (z - 4000);
-    return {F32((projected + x) + origin.x), F32(static_cast<double>(y) + origin.y),
-            F32(static_cast<double>(origin.z) + 5)};
-}
 Core::Expected<void, std::string> Shadow(Render::ModelBatch& batch, const FaunaObject& object,
                                          FaunaDrawContext& context)
 {
@@ -130,7 +121,9 @@ Core::Expected<void, std::string> Shadow(Render::ModelBatch& batch, const FaunaO
                 if (i < context.carry.meshes.size() &&
                     static_cast<std::size_t>(vertex) < context.carry.meshes[i].positions.size())
                     position = context.carry.meshes[i].positions[static_cast<std::size_t>(vertex)];
-                vertices[k] = {Flatten(position, origin, context.map), {}, Render::Color{0, 0, 0, .2f}};
+                vertices[k] = {Models::FlattenOnTheGround(position, origin, Maps::ShadowSpreadOf(context.map)),
+                               {},
+                               Render::Color{0, 0, 0, .2f}};
             }
             batch.Triangle(vertices);
         }

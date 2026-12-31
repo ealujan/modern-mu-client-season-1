@@ -1,6 +1,7 @@
 #include "Actors/Drawing/GameCharacters.h"
 #include "Tables/ItemCode.h"
 #include "Actors/ActorName.h"
+#include "Maps/GroundShadow.h"
 #include "Maps/MapId.h"
 #include "Models/IModelLibrary.h"
 #include "Actors/CastleSiegeBlessing.h"
@@ -739,13 +740,8 @@ Core::Expected<void, std::string> DrawThePool(Render::ModelBatch& batch, const M
 
 bool CastsShadow(const Kernel::ActorState& actor, Maps::MapId map)
 {
-    constexpr Maps::MapId NoShadowMap = Maps::IcarusMap;
-    using Maps::FirstKalimaMap;
-    using Maps::LastKalimaMap;
-    using Maps::SeventhKalimaMap;
     // 0x50bc16: with +0x3e4 (the cards' portrait), no shadow.
-    return actor.alpha >= ShadowAlphaThreshold && actor.byte3e4 == 0 && map != NoShadowMap &&
-           !(map >= FirstKalimaMap && map <= LastKalimaMap) && map != SeventhKalimaMap;
+    return actor.alpha >= ShadowAlphaThreshold && actor.byte3e4 == 0 && !Maps::HasNoShadows(map);
 }
 
 void FinishTheCastleFrame(Kernel::CastleSiegeFlags* castleFlags, Data::Terrain::TerrainLayer<std::uint16_t>& walls)
