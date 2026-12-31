@@ -2,6 +2,7 @@
 
 #include "EngineApi.h"
 #include "Math/OriginalRotation.h"
+#include "Render/ModelVertex.h"
 #include "Render/SpriteVertex.h"
 
 #include <glm/ext/matrix_float4x4.hpp>
@@ -48,4 +49,7 @@ inline constexpr std::uint16_t OpaqueAlphaBillboardSlot = 0x5e4;
 [[nodiscard]] ENGINE_API Billboard MakeBillboard(const Math::OriginalMatrix& view, const glm::vec3& position,
                                                  float width, float height, const glm::vec3& light, float rotation,
                                                  glm::vec2 uv, glm::vec2 uvSize, std::uint16_t slot, int components);
+
+// The corners as ModelBatch::Quad takes them.
+[[nodiscard]] ENGINE_API std::array<ModelVertex, 4> VerticesOf(const Billboard& billboard);
 } // namespace Client::Render

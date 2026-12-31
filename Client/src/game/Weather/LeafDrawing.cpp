@@ -26,8 +26,7 @@ void DrawLeaves(Render::ModelBatch& batch, const Leaves& leaves)
         // glTranslatef and the vertex: GL does the sum, in float.
         const auto vertex = [&quad, &white](std::size_t k)
         { return Render::ModelVertex{quad.translation + quad.corners[k], quad.uv[k], white}; };
-        batch.Triangle({vertex(0), vertex(1), vertex(2)});
-        batch.Triangle({vertex(0), vertex(2), vertex(3)});
+        batch.Quad({vertex(0), vertex(1), vertex(2), vertex(3)});
     }
 }
 } // namespace Client::Weather

@@ -22,7 +22,6 @@
 
 #include <cstddef>
 #include <cstdint>
-#include <cstring>
 #include <memory>
 #include <optional>
 #include <span>
@@ -44,10 +43,8 @@ static_assert(static_cast<std::int32_t>(SkinFormula::AroundBones) == 2);
 
 template <typename Vertex> void AppendVertices(std::vector<std::byte>& arena, std::span<const Vertex> vertices)
 {
-    const std::size_t before = arena.size();
-    arena.resize(before + vertices.size_bytes());
-    if (!vertices.empty())
-        std::memcpy(arena.data() + before, vertices.data(), vertices.size_bytes());
+    const std::span<const std::byte> bytes = std::as_bytes(vertices);
+    arena.insert(arena.end(), bytes.begin(), bytes.end());
 }
 
 // A skinned draw merges with nothing: each reads its own mesh's corners. Nor does a GUI draw: each has its own

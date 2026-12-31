@@ -140,6 +140,21 @@ TEST(ModelBatchTest, ManyTrianglesAtOnceAreLikeOneByOne)
         EXPECT_EQ(atOnce.Vertices()[k].position, oneByOne.Vertices()[k].position) << k;
 }
 
+TEST(ModelBatchTest, AQuadIsTheTrianglesOfItsFan)
+{
+    const std::array<ModelVertex, 4> corners{ModelVertex{{0, 0, 0}, {0, 0}, {}}, ModelVertex{{1, 0, 0}, {1, 0}, {}},
+                                             ModelVertex{{1, 1, 0}, {1, 1}, {}}, ModelVertex{{0, 1, 0}, {0, 1}, {}}};
+    ModelBatch batch;
+    batch.Begin(SomePass());
+    batch.Quad(corners);
+
+    ASSERT_EQ(batch.Commands().size(), 1u);
+    ASSERT_EQ(batch.Vertices().size(), 6u);
+    constexpr std::array<std::size_t, 6> Fan{0, 1, 2, 0, 2, 3};
+    for (std::size_t k = 0; k < Fan.size(); ++k)
+        EXPECT_EQ(batch.Vertices()[k].position, corners[Fan[k]].position) << k;
+}
+
 TEST(ModelBatchTest, NoTrianglesAtOnceOpenNoSpan)
 {
     ModelBatch batch;
@@ -167,6 +182,25 @@ TEST(ModelBatchTest, BeginEmptiesTheBatch)
     EXPECT_EQ(batch.Vertices().size(), 3u);
     // The state of a freshly begun pass: opaque, untextured and with depth.
     EXPECT_EQ(batch.Commands()[0].state, ModelDrawState{});
+}
+
+// The batch keeps the room of the frame before: a shorter frame must not show its vertices.
+TEST(ModelBatchTest, AShorterFrameHoldsOnlyItsOwnVertices)
+{
+    ModelBatch batch;
+    batch.Begin(SomePass());
+    for (std::size_t k = 0; k < 100; ++k)
+        batch.Triangle(TriangleAt(static_cast<float>(k)));
+
+    batch.Begin(SomePass());
+    std::ranges::copy(TriangleAt(500), batch.Triangles(1).begin());
+    batch.Triangle(TriangleAt(501));
+
+    ASSERT_EQ(batch.Vertices().size(), 6u);
+    EXPECT_EQ(batch.Vertices()[0].position.x, 500.0f);
+    EXPECT_EQ(batch.Vertices()[3].position.x, 501.0f);
+    ASSERT_EQ(batch.Commands().size(), 1u);
+    EXPECT_EQ(batch.Commands()[0].vertexCount, 6u);
 }
 
 // The fog of 0x42b0a0 is not part of the material: each span carries the one in effect when drawn, turning it on or

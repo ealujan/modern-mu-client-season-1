@@ -1,7 +1,6 @@
 #pragma once
 
 #include "Render/ModelBatch.h"
-#include "Render/ModelVertex.h"
 #include <array>
 
 // Primitives shared by the families of the tail 0x6374fe..0x637572.
@@ -20,10 +19,5 @@ inline void Blend(Render::ModelBatch& batch, Render::ModelBlend blend)
                                     Render::ModelStateOperation::Texture2d};
     for (const auto operation : operations)
         batch.ApplyOperation(state, operation);
-}
-inline void Quad(Render::ModelBatch& batch, const std::array<Render::ModelVertex, 4>& vertices)
-{
-    batch.Triangle({vertices[0], vertices[1], vertices[2]});
-    batch.Triangle({vertices[0], vertices[2], vertices[3]});
 }
 } // namespace Client::Kernel::TailDrawing

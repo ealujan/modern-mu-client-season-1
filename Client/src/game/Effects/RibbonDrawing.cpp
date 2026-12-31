@@ -19,7 +19,6 @@ namespace Client::Effects
 namespace
 {
 using Kernel::TailDrawing::Blend;
-using Kernel::TailDrawing::Quad;
 using Math::F32;
 } // namespace
 Core::Expected<void, std::string> DrawRibbons(Render::ModelBatch& batch, std::span<const Kernel::RibbonState> ribbons)
@@ -56,10 +55,10 @@ Core::Expected<void, std::string> DrawRibbons(Render::ModelBatch& batch, std::sp
                 return Render::Color{F32(factor * ribbon.light.x), F32(factor * ribbon.light.y),
                                      F32(factor * ribbon.light.z), 1};
             };
-            Quad(batch, {{{ribbon.first[at], {u, 1}, color(first)},
-                          {ribbon.second[at], {u, 0}, color(first)},
-                          {ribbon.second[at + 1], {nextU, 0}, color(next)},
-                          {ribbon.first[at + 1], {nextU, 1}, color(next)}}});
+            batch.Quad({{{ribbon.first[at], {u, 1}, color(first)},
+                         {ribbon.second[at], {u, 0}, color(first)},
+                         {ribbon.second[at + 1], {nextU, 0}, color(next)},
+                         {ribbon.first[at + 1], {nextU, 1}, color(next)}}});
         }
     }
     return {};

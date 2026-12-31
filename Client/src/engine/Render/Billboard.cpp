@@ -99,4 +99,12 @@ Billboard MakeBillboard(const Math::OriginalMatrix& view, const glm::vec3& posit
     const Color color = MakeBillboardColor(light, slot, components);
     return Billboard{corners, color};
 }
+
+std::array<ModelVertex, 4> VerticesOf(const Billboard& billboard)
+{
+    std::array<ModelVertex, 4> vertices{};
+    for (std::size_t corner = 0; corner < vertices.size(); ++corner)
+        vertices[corner] = {billboard.corners[corner].position, billboard.corners[corner].uv, billboard.color};
+    return vertices;
+}
 } // namespace Client::Render

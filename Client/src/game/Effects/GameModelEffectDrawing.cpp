@@ -58,7 +58,6 @@ namespace
 namespace ItemModels = Tables::ItemModels;
 
 using Kernel::TailDrawing::Blend;
-using Kernel::TailDrawing::Quad;
 using Math::F32;
 bool GenericEffect(std::int16_t type)
 {

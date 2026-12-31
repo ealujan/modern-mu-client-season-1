@@ -107,10 +107,7 @@ void DrawFrameSprites(Render::ModelBatch& batch, FrameSprites& sprites, const Mo
                                               glm::vec2(0.0f), glm::vec2(1.0f), sprite.texture, components);
         }
         batch.SetState(Render::ModelDrawState{.texture = slot, .blend = SpriteBlend(sprite)});
-        const auto vertex = [&billboard](std::size_t k)
-        { return Render::ModelVertex{billboard.corners[k].position, billboard.corners[k].uv, billboard.color}; };
-        batch.Triangle({vertex(0), vertex(1), vertex(2)});
-        batch.Triangle({vertex(0), vertex(2), vertex(3)});
+        batch.Quad(Render::VerticesOf(billboard));
         // 0x549440(0) turns it off after drawing it.
         if (mode == 0 || mode == 2)
             sprite.alive = false;

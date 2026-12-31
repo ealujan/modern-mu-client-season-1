@@ -27,7 +27,7 @@ void ModelBatch::Begin(const Pass3D& pass, bool initializeMaterial)
     m_state = ModelDrawState{};
     if (initializeMaterial)
         m_fog.reset();
-    m_vertices.clear();
+    m_vertexCount = 0;
     m_commands.clear();
     m_paletteBones.clear();
     m_palettes.clear();
@@ -64,7 +64,13 @@ void ModelBatch::OpenTheDraw(std::size_t corners)
 void ModelBatch::Triangle(const std::array<ModelVertex, 3>& corners)
 {
     OpenTheDraw(corners.size());
-    m_vertices.insert(m_vertices.end(), corners.begin(), corners.end());
+    std::ranges::copy(corners, Room(corners.size()).begin());
+}
+
+void ModelBatch::Quad(const std::array<ModelVertex, 4>& corners)
+{
+    Triangle({corners[0], corners[1], corners[2]});
+    Triangle({corners[0], corners[2], corners[3]});
 }
 
 std::span<ModelVertex> ModelBatch::Triangles(std::size_t count)
@@ -73,9 +79,7 @@ std::span<ModelVertex> ModelBatch::Triangles(std::size_t count)
     if (count == 0)
         return {};
     OpenTheDraw(count * Corners);
-    const std::size_t first = m_vertices.size();
-    m_vertices.resize(first + (count * Corners));
-    return std::span(m_vertices).subspan(first);
+    return Room(count * Corners);
 }
 
 PaletteId ModelBatch::AddPalette(std::span<const Math::BoneTransform> bones)
@@ -129,16 +133,14 @@ std::span<ModelVertex> ModelBatch::AppendRange(const ModelDrawCommand& like, std
     {
         ModelDrawCommand command = like;
         command.skinned.reset();
-        command.firstVertex = m_vertices.size();
+        command.firstVertex = m_vertexCount;
         command.vertexCount = 0;
         m_commands.push_back(command);
     }
     // The cached "last range is open" no longer holds: it may have another state than the current one.
     m_openCommands = std::numeric_limits<std::size_t>::max();
     m_commands.back().vertexCount += corners;
-    const std::size_t first = m_vertices.size();
-    m_vertices.resize(first + corners);
-    return std::span(m_vertices).subspan(first);
+    return Room(corners);
 }
 
 void ModelBatch::SetFog(const std::optional<ModelFog>& fog)
@@ -185,11 +187,20 @@ bool ModelBatch::ContinuesTheLastDraw() const
 ModelDrawCommand ModelBatch::NewDraw() const
 {
     return ModelDrawCommand{.state = m_state,
-                            .firstVertex = m_vertices.size(),
+                            .firstVertex = m_vertexCount,
                             .vertexCount = 0,
                             .operation = ModelStateOperation::Draw,
                             .fog = m_fog,
                             .textureEnv = m_textureEnv};
+}
+
+std::span<ModelVertex> ModelBatch::Room(std::size_t corners)
+{
+    const std::size_t first = m_vertexCount;
+    m_vertexCount += corners;
+    if (m_vertices.size() < m_vertexCount)
+        m_vertices.resize(std::max(m_vertexCount, 2 * m_vertices.size()));
+    return std::span(m_vertices).subspan(first, corners);
 }
 
 const Pass3D& ModelBatch::Pass() const
@@ -199,7 +210,7 @@ const Pass3D& ModelBatch::Pass() const
 
 std::span<const ModelVertex> ModelBatch::Vertices() const
 {
-    return m_vertices;
+    return std::span(m_vertices).first(m_vertexCount);
 }
 
 std::span<const ModelDrawCommand> ModelBatch::Commands() const
