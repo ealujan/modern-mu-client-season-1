@@ -1,6 +1,7 @@
 #include "Chat/ChatBubbles.h"
 
 #include "Actors/ActorName.h"
+#include "Core/CStrings.h"
 #include "Core/Expected.h"
 #include "Core/LetterBuffer.h"
 #include "Core/Letters.h"
@@ -46,13 +47,6 @@ using Kernel::PlayerKind;
 using Kernel::NpcKind;
 // 0x557797: the owner's +0x376 to fill the whisper target.
 constexpr std::uint16_t WhisperableWord376 = 0xff;
-
-// Up to the first '\0', as strlen, strcpy and strcmp read it.
-std::string_view CString(std::string_view text)
-{
-    const std::size_t end = text.find('\0');
-    return end == std::string_view::npos ? text : text.substr(0, end);
-}
 
 // 0x556dd0: the Text.bmd texts (the address − 0x76bd1dc, / 300). The alliance by +0x370 (4, 2 and 8; 4 and 2 with the
 // Guild Master, +0x368 at 0x80) and the post by +0x368 (0 the member, 0x80, 0x40 and 0x20).
@@ -107,7 +101,7 @@ private:
 
 std::string_view NameOf(std::span<const char> name)
 {
-    return CString(std::string_view(name.data(), name.size()));
+    return Core::UpToNul(std::string_view(name.data(), name.size()));
 }
 
 // "<%s> %s" and "[%s] %s" with the text, or "<%s>" and "[%s]" without it.
@@ -126,7 +120,7 @@ Core::Expected<std::string, std::string> GuildLine(char open, char close, std::s
             return Core::Unexpected(std::string(where) + ": el texto " + std::to_string(*text) +
                                     " de Text.bmd no está");
         line.push_back(' ');
-        line.append(CString(*found));
+        line.append(Core::UpToNul(*found));
     }
     return line;
 }
@@ -296,8 +290,8 @@ Core::Expected<void, std::string> AddChatBubble(Kernel::WorldState& world, ChatR
     const Kernel::ActorState& speaker = world.Actors()[owner];
     if (!speaker.alive || !speaker.seen)
         return {};
-    name = CString(name);
-    text = CString(text);
+    name = Core::UpToNul(name);
+    text = Core::UpToNul(text);
     ChatBubbleTable& bubbles = chat.bubbles;
     // 0x557190..0x5571a6: without a color (−1), the PK; with +0x88 at 4, 0.
     const std::uint8_t shown = color.value_or(speaker.kind == NpcKind ? std::uint8_t{0} : speaker.pk);
@@ -343,7 +337,7 @@ Core::Expected<void, std::string> AddChatBubbleByName(Kernel::WorldState& world,
                                                       const ChatBubbleMeasure& measure, std::string_view name,
                                                       std::string_view text, ChatBubbleMode mode)
 {
-    name = CString(name);
+    name = Core::UpToNul(name);
     // 0x557560 looks at the first 400, without the 401st.
     constexpr std::size_t Searched = Kernel::ActorPoolSize - 1;
     const std::span<const Kernel::ActorState, Kernel::ActorPoolSize> actors = world.Actors();
@@ -400,14 +394,14 @@ Core::Expected<void, std::string> StepTheChatBubbles(Kernel::WorldState& world, 
             continue;
         if (!world.GameUi().chatOpen || hero.safeZone == 0)
             continue;
-        if (CString(bubble.name) == Actors::ChatNameOf(hero) || !world.GameUi().rightClick || !bubble.owner ||
+        if (Core::UpToNul(bubble.name) == Actors::ChatNameOf(hero) || !world.GameUi().rightClick || !bubble.owner ||
             actors[*bubble.owner].word376 != WhisperableWord376)
             continue;
         // 0x5577a2..0x55780d: the right click is spent, the name goes to the whisper EDIT (0x4694c0(0, 0, 1, name),
         // with 0x6c7b8c at 1) and with strcpy to the buffer and its length, and 0x19 sounds. Then the other bubbles.
         world.GameUi().rightClick = false;
-        Ui::SetTheChatFields(world.ChatInput(), std::nullopt, CString(bubble.name));
-        Ui::PutTheWhisperName(world.ChatInput(), CString(bubble.name));
+        Ui::SetTheChatFields(world.ChatInput(), std::nullopt, Core::UpToNul(bubble.name));
+        Ui::PutTheWhisperName(world.ChatInput(), Core::UpToNul(bubble.name));
         world.RequestSound(Ui::ChatButtonSound);
     }
     return {};

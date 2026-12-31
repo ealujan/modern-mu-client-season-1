@@ -8,10 +8,10 @@
 #include "Ui/OldControls.h"
 #include "Ui/OldEditLines.h"
 #include "Ui/OldWindowBase.h"
-#include "Ui/OldWindowDrawParts.h"
 #include "Ui/OldWindowSteps.h"
 #include "Sound/SoundIds.h"
 #include "Audio/SoundId.h"
+#include "Math/X87.h"
 #include "Render/ReferenceScreen.h"
 
 #include <algorithm>
@@ -464,9 +464,9 @@ void ClickTheEditBar(const EditMouse& mouse)
     const std::int32_t barX = base.x + base.width - EditBarInset;
     const double thumbY = static_cast<double>(edit.thumbY);
     const double thumbBottom = thumbY + static_cast<double>(edit.thumbHeight);
-    const std::int32_t barWidth = OldDraw::Truncate(static_cast<double>(edit.barWidth));
-    if (MouseIn(view, barX, OldDraw::Truncate(thumbY), barWidth,
-                OldDraw::Truncate(static_cast<double>(edit.thumbHeight)), TopLeftRect))
+    const std::int32_t barWidth = Math::Truncate(static_cast<double>(edit.barWidth));
+    if (MouseIn(view, barX, Math::Truncate(thumbY), barWidth, Math::Truncate(static_cast<double>(edit.thumbHeight)),
+                TopLeftRect))
     {
         if (base.state == ShownWindow && mouse.globals.capture == 0)
         {
@@ -475,16 +475,16 @@ void ClickTheEditBar(const EditMouse& mouse)
             edit.dragOffset = static_cast<float>(static_cast<double>(view.mouseY) - thumbY);
         }
     }
-    else if (MouseIn(view, barX, OldDraw::Truncate(static_cast<double>(edit.barTop)), barWidth,
-                     OldDraw::Truncate(thumbY - static_cast<double>(edit.barTop)), TopLeftRect))
+    else if (MouseIn(view, barX, Math::Truncate(static_cast<double>(edit.barTop)), barWidth,
+                     Math::Truncate(thumbY - static_cast<double>(edit.barTop)), TopLeftRect))
     {
         if (trackMayRun)
             RepeatTheScroll(mouse, edit.trackRepeat, EditPageUp, false);
     }
-    else if (MouseIn(view, barX, OldDraw::Truncate(thumbBottom), barWidth,
-                     OldDraw::Truncate(static_cast<double>(edit.barBottom) - thumbY -
-                                       static_cast<double>(edit.thumbHeight)),
-                     TopLeftRect))
+    else if (MouseIn(
+                 view, barX, Math::Truncate(thumbBottom), barWidth,
+                 Math::Truncate(static_cast<double>(edit.barBottom) - thumbY - static_cast<double>(edit.thumbHeight)),
+                 TopLeftRect))
     {
         if (trackMayRun)
             RepeatTheScroll(mouse, edit.trackRepeat, EditPageDown, false);
@@ -536,8 +536,8 @@ void DragTheEditThumb(const EditMouse& mouse)
     const std::int32_t lines = LineCountOf(mouse);
     const double top = static_cast<double>(edit.barTop);
     const std::int32_t line =
-        OldDraw::Truncate(static_cast<double>(lines) * ((static_cast<double>(edit.thumbY) - top + EditDragHalf) /
-                                                        (static_cast<double>(edit.barBottom) - top)));
+        Math::Truncate(static_cast<double>(lines) * ((static_cast<double>(edit.thumbY) - top + EditDragHalf) /
+                                                     (static_cast<double>(edit.barBottom) - top)));
     edit.firstLine = 0;
     ScrollTheEditLines(edit, lines, line);
 }
@@ -708,7 +708,7 @@ Core::Expected<void, std::string> StepTheWindowListRows(OldWindowManager& manage
     OldWindowListPart& list = window.list;
     const std::size_t size = list.chats.size();
     const double step = static_cast<double>(list.rowHeight) + WindowListRowMargin;
-    const std::int32_t height = OldDraw::Truncate(step * static_cast<double>(size));
+    const std::int32_t height = Math::Truncate(step * static_cast<double>(size));
     if (window.base.state != ShownWindow)
         return {};
     if (!Steps::MouseIn(view, window.base.x, list.bottom - height, window.base.width, height, 1))
@@ -722,7 +722,7 @@ Core::Expected<void, std::string> StepTheWindowListRows(OldWindowManager& manage
     // 0x4a4f28..0x4a4f5a: trunc(size − (mouse − (+0x104 − height)) / (row + 4)), and the iterator advances that from
     // the start, without passing the end.
     const auto from = static_cast<double>(view.mouseY - list.bottom + height);
-    const std::int32_t row = OldDraw::Truncate(static_cast<double>(size) - from / step);
+    const std::int32_t row = Math::Truncate(static_cast<double>(size) - from / step);
     list.cursor = row > 0 ? std::min(static_cast<std::size_t>(row), size) : 0;
     if (globals.releasedClick && window.base.state == ShownWindow)
     {
@@ -1766,8 +1766,8 @@ void ShowTheWindowList(OldWindowManager& manager, std::int32_t arm)
         window.base.state = ShownWindow;
         const double step = static_cast<double>(list.rowHeight) + WindowListRowMargin;
         const double rows = static_cast<double>(size) * step;
-        window.base.height = OldDraw::Truncate(rows + static_cast<double>(window.base.height));
-        window.base.y = OldDraw::Truncate(static_cast<double>(window.base.y) - rows);
+        window.base.height = Math::Truncate(rows + static_cast<double>(window.base.height));
+        window.base.y = Math::Truncate(static_cast<double>(window.base.y) - rows);
         list.blinkStep = WindowListBlinkUp;
         if (arm != 1)
             return;

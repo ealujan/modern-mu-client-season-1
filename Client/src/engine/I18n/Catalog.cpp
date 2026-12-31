@@ -1,5 +1,6 @@
 #include "I18n/Catalog.h"
 
+#include "Core/Ascii.h"
 #include "Core/Expected.h"
 #include "Core/ILogSink.h"
 #include "Core/Log.h"
@@ -71,15 +72,10 @@ private:
 
 constexpr std::string_view LoosePercent = "%?";
 
-bool IsDigit(char c)
-{
-    return c >= '0' && c <= '9';
-}
-
 // The number of the `{n}` that starts `text`.
 std::optional<unsigned> NumberedPlaceholder(std::string_view text)
 {
-    if (text.size() < 3 || text[0] != '{' || !IsDigit(text[1]) || text[2] != '}')
+    if (text.size() < 3 || text[0] != '{' || !Core::IsAsciiDigit(text[1]) || text[2] != '}')
     {
         return std::nullopt;
     }

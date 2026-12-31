@@ -29,6 +29,8 @@ class CopiesTest(unittest.TestCase):
     def test_another_body_type_or_scope_is_another_function(self):
         self.assertEqual(self.copies(A=TRIM, B=TRIM.replace('1', '2')), [])
         self.assertEqual(self.copies(A=TRIM, B=TRIM.replace('(std::string_view text)', '(const std::string& text)')), [])
+        self.assertEqual(self.copies(A=TRIM.replace('1', '"a"'), B=TRIM.replace('1', '"b"')), [])
+        self.assertEqual(self.copies(A=TRIM.replace('1', "'a'"), B=TRIM.replace('1', "'b'")), [])
         self.assertEqual(self.copies(A='bool IsOpen(Kind kind)\n{\n    return kind == Door::Open;\n}\n',
                                      B='bool IsOpen(Kind kind)\n{\n    return kind == Shop::Open;\n}\n'), [])
 

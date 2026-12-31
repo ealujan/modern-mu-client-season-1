@@ -1,12 +1,12 @@
 #include "Actors/ActorName.h"
 
+#include "Core/CStrings.h"
 #include "Core/TextCodec.h"
 #include "Protocol/FrontEnd/CharacterName.h"
 #include "Kernel/ActorState.h"
 #include "Kernel/ShownName.h"
 #include "Ui/NameChecks.h"
 
-#include <algorithm>
 #include <array>
 #include <cstddef>
 #include <string>
@@ -20,9 +20,7 @@ bool ActorNameContains(const Kernel::ActorState& actor, std::string_view word)
     for (std::size_t index = 0; index < actor.name.size(); ++index)
         name[index] = static_cast<char>(actor.name[index]);
     name[actor.name.size()] = static_cast<char>(actor.byte1e3);
-    const auto end = std::ranges::find(name, '\0');
-    return Ui::ContainsLikeTheOriginal(std::string_view(name.data(), static_cast<std::size_t>(end - name.begin())),
-                                       word);
+    return Ui::ContainsLikeTheOriginal(Core::UpToNul(name), word);
 }
 
 std::string_view HeroNameOf(const Kernel::ActorState& hero)

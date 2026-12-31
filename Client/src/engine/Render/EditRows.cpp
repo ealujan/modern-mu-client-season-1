@@ -25,12 +25,6 @@ using Text::TextColors;
 constexpr PackedColor SelectionBackground{0xff969696u};
 constexpr PackedColor CaretColor{0xffc8c8c8u};
 
-// _ftol (0x69fd3c): toward 0.
-int Truncate(double value)
-{
-    return static_cast<int>(value);
-}
-
 // Where a row's letters go and what shows: its pixel place, the columns that fit, and the caret's column in them.
 struct RowLayout
 {
@@ -127,18 +121,18 @@ EditBitmapSize BitmapOfTheEdit(const EditField& field, int textWidth, int lineCo
     if (field.multiline == 0)
     {
         // The width, ftol(+0xa8 + 1.5 + cx), up to ftol(w · rx); the height, ftol(h · ry).
-        int width = Truncate(EditCaretWidth + EditBoxSlack + static_cast<double>(textWidth));
+        int width = Math::Truncate(EditCaretWidth + EditBoxSlack + static_cast<double>(textWidth));
         const double edge = field.width * rx;
         if (static_cast<double>(width) > edge)
-            width = Truncate(edge);
-        return {width, Truncate(field.height * ry)};
+            width = Math::Truncate(edge);
+        return {width, Math::Truncate(field.height * ry)};
     }
     // With +0xc4, the whole width (ftol(w · rx), in one or two textures); with 1 and fewer rows than +0xd0, ftol(rows ·
     // +0xac) high, and otherwise ftol(h · ry).
-    const int width = Truncate(field.width * rx);
+    const int width = Math::Truncate(field.width * rx);
     if (field.multiline == 1 && lineCount < field.visibleLines)
-        return {width, Truncate(static_cast<double>(lineCount) * field.rowHeight)};
-    return {width, Truncate(field.height * ry)};
+        return {width, Math::Truncate(static_cast<double>(lineCount) * field.rowHeight)};
+    return {width, Math::Truncate(field.height * ry)};
 }
 
 void DrawEditBlackUnder(SpriteBatch& sprites, float x, float y, float width, float rowHeight)
@@ -176,7 +170,7 @@ void DrawEditRow(Frame::ITextDrawer& drawer, std::string_view row, const EditRow
 {
     const int rowWidth = drawer.Measure(place.ink.measureFont, row).width;
     RowLayout layout{.pixelLeft = place.area.left,
-                     .pixelTop = place.area.top + Truncate(static_cast<double>(place.index) * place.rowHeight),
+                     .pixelTop = place.area.top + Math::Truncate(static_cast<double>(place.index) * place.rowHeight),
                      .visibleColumns = std::min(rowWidth, std::max(place.area.width - EditTextMargin, 0))};
     const EditMarks marks = ClampedTo(place.marks, row.size());
     PlaceCaret(layout, drawer, row, marks, place.ink, place.area.width);

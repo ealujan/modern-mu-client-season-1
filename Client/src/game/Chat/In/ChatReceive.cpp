@@ -4,6 +4,7 @@
 #include "Tables/ItemCode.h"
 #include "Actors/ActorName.h"
 #include "Kernel/ActorSearch.h"
+#include "Core/CStrings.h"
 #include "Core/Expected.h"
 #include "Protocol/Chat/Messages.h"
 #include "Protocol/Player/OptionData.h"
@@ -79,13 +80,6 @@ constexpr std::uint8_t LowNibble = 0x0f;
 constexpr float AlphaStep = 0.1f;
 using Tables::NoSkill;
 
-// Up to the first '\0', as strlen and strcpy read it.
-std::string_view CString(std::string_view text)
-{
-    const std::size_t end = text.find('\0');
-    return end == std::string_view::npos ? text : text.substr(0, end);
-}
-
 // The name of pkt[3..12] in the zeroed 11-byte buffer.
 std::string SpeakerName(const Protocol::Chat::SpokenText& spoken)
 {
@@ -110,7 +104,7 @@ std::string_view CopiedText(std::string_view raw, std::size_t skip, std::size_t 
 {
     if (skip >= raw.size())
         return {};
-    return CString(raw.substr(skip, count));
+    return Core::UpToNul(raw.substr(skip, count));
 }
 
 Core::Expected<const Render::Text::ITextMeasure*, std::string> MeasureOf(const ChatReceiveContext& context,
@@ -135,7 +129,7 @@ Core::Expected<std::string_view, std::string> TextOf(const ChatReceiveContext& c
     const std::optional<std::string_view> text = Ui::TextAt(context.texts, index);
     if (!text)
         return Core::Unexpected("el texto " + std::to_string(index) + " de Text.bmd no está");
-    return CString(*text);
+    return Core::UpToNul(*text);
 }
 
 // REPE CMPSB of 12 bytes from +0x1d9: the name's ten, +0x1e3 and +0x1e4, which MuRet does not have and takes as 0.
@@ -204,7 +198,7 @@ Core::Expected<void, std::string> ApplyKeyChat(const Protocol::Chat::KeyChat& ch
     return AddChatBubble(
         world, context.chat,
         ChatBubbleMeasure{.measure = *measure.Value(), .screen = context.screen, .texts = context.texts},
-        Actors::ChatNameOf(speaker), Shown(CString(chat.text.Bytes()), context), index, ChatBubbleMode::Chat);
+        Actors::ChatNameOf(speaker), Shown(Core::UpToNul(chat.text.Bytes()), context), index, ChatBubbleMode::Chat);
 }
 
 Core::Expected<void, std::string> ApplyWhisper(const Protocol::Chat::Whisper& whisper,
@@ -235,13 +229,13 @@ Core::Expected<void, std::string> ApplyWhisperResult(const Protocol::Chat::Whisp
     auto text = TextOf(context, WhisperFailedText);
     if (!text.HasValue())
         return Core::Unexpected(text.Error());
-    const std::string target(CString(context.chat.lastWhisperTarget));
+    const std::string target(Core::UpToNul(context.chat.lastWhisperTarget));
     return AddMessage(context, target, text.Value(), Ui::ErrorMessage);
 }
 
 Core::Expected<void, std::string> ApplyNotice(const Protocol::Chat::Notice& notice, const ChatReceiveContext& context)
 {
-    const std::string text = Shown(CString(notice.text.Bytes()), context);
+    const std::string text = Shown(Core::UpToNul(notice.text.Bytes()), context);
     if (notice.type == CenterNotice)
     {
         auto measure = MeasureOf(context, "0x554610");

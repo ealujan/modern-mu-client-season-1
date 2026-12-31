@@ -2,6 +2,7 @@
 
 #include "Hud/Dialogs/GameDialogFillParts.h"
 #include "Actors/ActorName.h"
+#include "Core/CStrings.h"
 #include "Core/Expected.h"
 #include "Core/Letters.h"
 #include "Crt/SprintfFormat.h"
@@ -324,9 +325,7 @@ Core::Expected<void, std::string> FillTheWarRequest(Fill& fill)
     if (!format.HasValue())
         return Core::Unexpected(std::move(format).Error());
     const Guild::GuildState& guild = fill.states.guild;
-    const auto end = std::ranges::find(guild.rival, '\0');
-    const std::string_view rival(guild.rival.data(), static_cast<std::size_t>(end - guild.rival.begin()));
-    AddRow(fill, InvitationRowY - WarRowStep, Crt::Sprintf(format.Value(), rival));
+    AddRow(fill, InvitationRowY - WarRowStep, Crt::Sprintf(format.Value(), Core::UpToNul(guild.rival)));
     auto question = TextOf(fill, guild.warType == 0 ? WarQuestionText : TypedWarQuestionText);
     if (!question.HasValue())
         return Core::Unexpected(std::move(question).Error());

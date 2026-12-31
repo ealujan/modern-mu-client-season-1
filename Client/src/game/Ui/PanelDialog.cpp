@@ -1,5 +1,6 @@
 #include "Ui/PanelDialog.h"
 
+#include "Core/CStrings.h"
 #include "Core/Expected.h"
 #include "Core/Letters.h"
 #include "Kernel/IOnScreenMessages.h"
@@ -63,18 +64,11 @@ constexpr std::int32_t EnterKey = 0xd;
 constexpr std::int32_t TopLeftRect = 1;
 constexpr Audio::SoundId ButtonSound = Sound::ButtonClickSound;
 
-// Up to the first '\0', as strcpy copies it.
-std::string_view LineOf(std::string_view text)
-{
-    const std::size_t end = text.find('\0');
-    return end == std::string_view::npos ? text : text.substr(0, end);
-}
-
 // 0x660163..0x66017b: strcpy into a 0x100-byte slot; with 0x100 letters or more (and its '\0') it runs into the next
 // one (Q-C1305).
 bool FitsInItsLine(std::string_view text)
 {
-    return Core::LettersIn(LineOf(text)) < PanelDialogLineLetters;
+    return Core::LettersIn(Core::UpToNul(text)) < PanelDialogLineLetters;
 }
 
 // Shared by 0x6603c0, 0x660410 and 0x6605b0 with a reason: without a function, it closes; with one, it closes if it
@@ -234,7 +228,7 @@ PanelDialogOpening OpenThePanelDialog(PanelDialogState& dialog, const PanelDialo
     std::int32_t height = 0;
     for (std::size_t i = 0; i < request.lines.size(); ++i)
     {
-        dialog.lines[i] = std::string(LineOf(request.lines[i]));
+        dialog.lines[i] = std::string(Core::UpToNul(request.lines[i]));
         if (dialog.lines[i].empty())
             continue;
         height += measure.Measure(dcFont, dialog.lines[i]).height + LineGap;

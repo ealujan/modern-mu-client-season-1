@@ -9,6 +9,7 @@
 #include "Crt/CrtRandom.h"
 #include "Actors/ActorPickingBox.h"
 
+#include "Core/CStrings.h"
 #include "Core/Expected.h"
 #include "Core/IClock.h"
 #include "Tables/ModelSlot.h"
@@ -286,10 +287,8 @@ Core::Expected<ClothLook, std::string> LookOfTheCloth(const Kernel::WorldState& 
     if (duel.active == 0)
         return look;
     const std::string name = ChatNameOf(actor);
-    const auto rivalEnd = std::ranges::find(duel.rivalName, std::byte{0});
-    const std::string_view rival(reinterpret_cast<const char*>(duel.rivalName.data()),
-                                 static_cast<std::size_t>(rivalEnd - duel.rivalName.begin()));
-    if (static_cast<std::int32_t>(static_cast<std::int16_t>(actor.key)) == duel.rivalKey && name == rival)
+    if (static_cast<std::int32_t>(static_cast<std::int16_t>(actor.key)) == duel.rivalKey &&
+        name == Core::UpToNul(duel.rivalName))
         look = {.wears = true, .color = RedCloth};
     const Kernel::ActorState& hero = world.Hero();
     if (actor.key == hero.key && name == ChatNameOf(hero))

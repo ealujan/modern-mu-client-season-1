@@ -7,6 +7,7 @@
 #include "Math/X87.h"
 #include "Network/WireText.h"
 #include "Render/PackedColor.h"
+#include "Render/ReferenceScreen.h"
 #include "Render/Text/IGlyphRasterizer.h"
 #include "Render/Text/TextLayout.h"
 #include "Render/Text/TextStyle.h"
@@ -41,10 +42,10 @@ namespace Client::Ui
 {
 namespace
 {
-using Ui::OldDraw::RatioX;
-using Ui::OldDraw::RatioY;
-using Ui::OldDraw::ToFloat;
-using Ui::OldDraw::Truncate;
+using Math::F32;
+using Math::Truncate;
+using Render::RatioXOrOne;
+using Render::RatioYOrOne;
 
 // The Text.bmd texts (the address − 0x76bd1dc, divided by 300): the friend list's columns (0x7707e58 and 0x7707f84)
 // and the window list's (0x7708434), the state button (0x7708ec0) and a friend's place: offline with 0xff, 0xfe and
@@ -120,8 +121,6 @@ std::string TextAt(const Ui::OldWindowDrawView& view, std::size_t index)
 {
     return view.texts != nullptr ? view.texts->At(index) : std::string();
 }
-
-using Math::F32;
 
 // 0x461e31..0x461ebd: sprintf of the place text into the row's buffer.
 std::string PlaceOf(const Ui::OldWindowDrawView& view, std::uint8_t state)
@@ -206,7 +205,7 @@ LetterRowView FillTheLetterRow(const Ui::OldWindowDrawContext& context, const Ui
     shown.read = entry.type == OpenedLetter;
     shown.mailLeft = x + MailX;
     shown.mailTop = shown.read ? y - OpenedMailRise : y - 1;
-    const double rx = RatioX(context.screen);
+    const double rx = RatioXOrOne(context.screen);
     const std::int32_t mark = list.headers;
     shown.sender =
         FillTheBoxedText(context, x + mark + LetterTextGap, y, Network::WireText(entry.name).Shown(context.server),
@@ -231,16 +230,16 @@ TabChromeView ChromeOf(const Ui::OldWindow& tab)
 {
     TabChromeView chrome;
     const std::int32_t listHeight = tab.tab.list.base.height;
-    chrome.bottomLeft = ToFloat(Ui::Steps::ClientX(tab, 0));
-    chrome.bottomTop = ToFloat(Ui::Steps::ClientY(tab, listHeight + BelowTheList));
-    chrome.bottomWidth = ToFloat(Ui::Steps::ClientWidth(tab));
+    chrome.bottomLeft = F32(Ui::Steps::ClientX(tab, 0));
+    chrome.bottomTop = F32(Ui::Steps::ClientY(tab, listHeight + BelowTheList));
+    chrome.bottomWidth = F32(Ui::Steps::ClientWidth(tab));
     chrome.bottomHeight =
         F32(static_cast<double>(Ui::Steps::ClientHeight(tab)) - static_cast<double>(listHeight) - BelowTheListCut);
     chrome.barLeft = chrome.bottomLeft;
     chrome.barWidth = chrome.bottomWidth;
-    chrome.barLineTop = ToFloat(Ui::Steps::ClientY(tab, ColumnLineY));
-    chrome.barTop = ToFloat(Ui::Steps::ClientY(tab, 0));
-    chrome.barLowerLineTop = ToFloat(Ui::Steps::ClientY(tab, listHeight + ListLineBelow));
+    chrome.barLineTop = F32(Ui::Steps::ClientY(tab, ColumnLineY));
+    chrome.barTop = F32(Ui::Steps::ClientY(tab, 0));
+    chrome.barLowerLineTop = F32(Ui::Steps::ClientY(tab, listHeight + ListLineBelow));
     return chrome;
 }
 
@@ -285,11 +284,11 @@ LettersTabView FillTheLettersTab(const Ui::OldWindowManager& manager, Ui::OldWin
     const std::array<std::int32_t, 3> ends{list.headers, list.headers + list.nameWidth,
                                            list.headers + list.nameWidth + list.placeWidth};
     for (const std::int32_t end : ends)
-        shown.marks.separatorLefts.push_back(ToFloat(left + end));
-    shown.marks.separatorTop = ToFloat(Ui::Steps::ClientY(tab, SeparatorY));
+        shown.marks.separatorLefts.push_back(F32(left + end));
+    shown.marks.separatorTop = F32(Ui::Steps::ClientY(tab, SeparatorY));
     shown.marks.separatorHeight =
         F32(static_cast<double>(Ui::Steps::ClientHeight(tab)) - SeparatorCut - SeparatorCutAgain);
-    shown.marks.tickTop = ToFloat(Ui::Steps::ClientY(tab, TickY));
+    shown.marks.tickTop = F32(Ui::Steps::ClientY(tab, TickY));
     context.textColors = Render::Text::TextColors{.text = DimColor};
     shown.allCheckboxLeft = Ui::Steps::ClientX(tab, LetterCheckboxX);
     shown.allCheckboxTop = Ui::Steps::ClientY(tab, TickY);
@@ -325,11 +324,11 @@ FriendsTabView FillTheFriendTab(const Ui::OldWindowManager& manager, Ui::OldWind
                                    { return FillTheFriendRow(context, list, tab.tab.friends, row, at, view); });
     shown.buttons = FillTheTabButtons(context, tab, view);
     const std::int32_t left = Ui::Steps::ClientX(tab, 0);
-    shown.marks.separatorLefts.push_back(F32(static_cast<double>(ToFloat(left)) + static_cast<double>(list.nameWidth)));
-    shown.marks.separatorTop = ToFloat(Ui::Steps::ClientY(tab, SeparatorY));
+    shown.marks.separatorLefts.push_back(F32(static_cast<double>(F32(left)) + static_cast<double>(list.nameWidth)));
+    shown.marks.separatorTop = F32(Ui::Steps::ClientY(tab, SeparatorY));
     shown.marks.separatorHeight =
         F32(static_cast<double>(Ui::Steps::ClientHeight(tab)) - SeparatorCut - SeparatorCutAgain);
-    shown.marks.tickTop = ToFloat(Ui::Steps::ClientY(tab, TickY));
+    shown.marks.tickTop = F32(Ui::Steps::ClientY(tab, TickY));
     context.textColors.background = Render::PackedColor{};
     const std::int32_t top = Ui::Steps::ClientY(tab, 0);
     const std::int32_t textY = Ui::Steps::ClientY(tab, ColumnTextY);
@@ -364,7 +363,7 @@ WindowsTabView FillTheWindowsTab(Ui::OldWindow& tab, const Ui::OldWindowDrawCont
 double HeaderTextTop(const Ui::OldWindow& window, const Render::Text::TextExtent& extent, Core::PixelSize screen)
 {
     return static_cast<double>(Ui::Steps::ClientY(window, 0)) +
-           ((HeaderTextHeight - static_cast<double>(extent.height) / RatioY(screen)) + Half) * Half;
+           ((HeaderTextHeight - static_cast<double>(extent.height) / RatioYOrOne(screen)) + Half) * Half;
 }
 
 // 0x4a2827..0x4a2a98: the three tabs' titles, if they have one, in white the one on view or under the mouse (+0xb4).
@@ -385,7 +384,7 @@ std::array<OldText, FriendsTabCount> FillTheHeaderTitles(const Ui::OldWindow& wi
         const std::int32_t y = Truncate(HeaderTextTop(window, extent, screen));
         const std::int32_t x =
             Truncate(static_cast<double>(Ui::Steps::ClientX(window, HeaderTextX[at])) +
-                     ((HeaderTextWidth - static_cast<double>(extent.width) / RatioX(screen)) + Half) * Half);
+                     ((HeaderTextWidth - static_cast<double>(extent.width) / RatioXOrOne(screen)) + Half) * Half);
         titles[at] = TextHere(context, x, y, *title);
     }
     return titles;
@@ -401,7 +400,7 @@ void FillTheStateButton(const Ui::OldWindowManager& manager, const Ui::OldWindow
     context.textColors.text = DimColor;
     const Render::Text::TextExtent extent = context.measure.Measure(context.dcFont, label);
     const double right = static_cast<double>(Ui::Steps::ClientX(window, 0) + Ui::Steps::ClientWidth(window));
-    const double textLeft = right - static_cast<double>(extent.width) / RatioX(screen) - StateTextInset;
+    const double textLeft = right - static_cast<double>(extent.width) / RatioXOrOne(screen) - StateTextInset;
     const double top = HeaderTextTop(window, extent, screen);
     shown.stateText = TextHere(context, Truncate(textLeft), Truncate(top), label);
     // FSTP as float of the checkbox's x before subtracting 1.
@@ -463,14 +462,14 @@ Core::Expected<FriendsWindowView, std::string> FillTheFriendsWindow(Ui::OldWindo
     else if (shown.current == LettersTabNumber)
         shown.tab = FillTheLettersTab(manager, window.tabs[LettersTabNumber], context, currentView);
     const std::int32_t width = Ui::Steps::ClientWidth(window);
-    shown.bandLeft = ToFloat(Ui::Steps::ClientX(window, 0));
-    shown.bandTop = ToFloat(Ui::Steps::ClientY(window, 0));
-    shown.bandWidth = ToFloat(width);
+    shown.bandLeft = F32(Ui::Steps::ClientX(window, 0));
+    shown.bandTop = F32(Ui::Steps::ClientY(window, 0));
+    shown.bandWidth = F32(width);
     shown.headersLeft = Ui::Steps::ClientX(window, 0);
     shown.headersTop = Ui::Steps::ClientY(window, HeaderY);
-    shown.lineLeft = ToFloat(Ui::Steps::ClientX(window, HeaderLineX));
-    shown.lineTop = ToFloat(Ui::Steps::ClientY(window, HeaderY) + HeaderLineBelow);
-    shown.lineWidth = ToFloat(width - HeaderLineX);
+    shown.lineLeft = F32(Ui::Steps::ClientX(window, HeaderLineX));
+    shown.lineTop = F32(Ui::Steps::ClientY(window, HeaderY) + HeaderLineBelow);
+    shown.lineWidth = F32(width - HeaderLineX);
     context.textColors.background = Render::PackedColor{};
     shown.titles = FillTheHeaderTitles(window, context);
     FillTheStateButton(manager, window, context, view, shown);

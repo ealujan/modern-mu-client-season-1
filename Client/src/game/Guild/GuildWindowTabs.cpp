@@ -8,6 +8,7 @@
 #include "Math/X87.h"
 #include "Models/LogicalAccess.h"
 #include "Render/PackedColor.h"
+#include "Render/ReferenceScreen.h"
 #include "Render/Text/TextStyle.h"
 #include "Render/TextureSlot.h"
 #include "Kernel/ActorState.h"
@@ -22,7 +23,6 @@
 #include "Ui/OldControls.h"
 #include "Ui/OldWindowBase.h"
 #include "Ui/OldWindowDraw.h"
-#include "Ui/OldWindowDrawParts.h"
 #include "Crt/SprintfFormat.h"
 #include "Kernel/CharacterClass.h"
 #include "Ui/KitColors.h"
@@ -241,7 +241,7 @@ Core::Expected<GuildUnionRowView, std::string> FillTheUnionRow(Ui::GameHudContex
     const std::string number = Crt::Sprintf("%d", static_cast<std::int32_t>(element.byte0));
     const auto measured = static_cast<double>(context.measure.Measure(context.hud.dcFont, number).width);
     shown.numberLeft =
-        Truncate(static_cast<double>(left + UnionNumberRight) - measured / Ui::OldDraw::RatioX(context.canvas.area));
+        Truncate(static_cast<double>(left + UnionNumberRight) - measured / Render::RatioXOrOne(context.canvas.area));
     shown.number = number;
     return shown;
 }

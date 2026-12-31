@@ -19,11 +19,12 @@ if sys.flags.isolated:
     sys.path.append(str(pathlib.Path(__file__).resolve().parent))
 
 from check_function_size import SOURCE_SUFFIXES, Function, functions, load_exceptions
-from check_rounded_math import code_of
+from check_rounded_math import NOT_READ, code_of
 
 NAMESPACE = re.compile(r'^\s*(?:inline\s+)?namespace\s+([A-Za-z_][\w:]*)', re.MULTILINE)
 SPECIFIERS = re.compile(r'\[\[\w+\]\]|\b(?:constexpr|inline|static|[A-Z]+_API)\b')
-TOKEN = re.compile(r'[A-Za-z_]\w*|[^\s\w]|\d[\w.]*')
+LITERAL = r'''"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*\''''
+TOKEN = re.compile(rf'{LITERAL}|[A-Za-z_]\w*|\d[\w.]*|[^\s\w]')
 
 
 @dataclass(frozen=True)
@@ -34,6 +35,11 @@ class Copies:
     @property
     def repeated(self) -> int:
         return self.lines * (len(self.where) - 1)
+
+
+def without_comments(text: str) -> str:
+    return NOT_READ.sub(lambda skipped: re.sub(r'[^\n]', ' ', skipped.group()) if skipped.group().startswith('/')
+                        else skipped.group(), text)
 
 
 def namespaces_of(text: str) -> set[str]:
@@ -49,11 +55,10 @@ def text_of(function: Function, lines: list[str], namespaces: set[str]) -> str:
 
 def copies_in(sources: dict[str, str], exceptions: set[tuple[str, str]]) -> list[Copies]:
     """The groups of equal free functions in `sources` (file to text), the most repeated lines first."""
-    code = {file: code_of(text) for file, text in sources.items()}
-    namespaces = set().union(*map(namespaces_of, code.values())) if code else set()
+    namespaces = set().union(*(namespaces_of(code_of(text)) for text in sources.values()))
     groups = collections.defaultdict(list)
-    for file, text in code.items():
-        lines = text.split('\n')
+    for file, text in sources.items():
+        lines = without_comments(text).split('\n')
         for function in functions(text, file):
             if '::' in function.name or lines[function.line - 1][:1].isspace() or (file, function.name) in exceptions:
                 continue

@@ -6,6 +6,7 @@
 #include "Kernel/QueuedHealthBar.h"
 #include "Kernel/ActorState.h"
 #include "Kernel/GameProjection.h"
+#include "Math/WrappedIntegers.h"
 #include "Render/BlendMode.h"
 #include "Ui/HudPrimitives.h"
 
@@ -28,16 +29,11 @@ constexpr std::uint8_t HealthBarLimit = 5;
 // 0x42a2f1: 100 (0x6b86b4) above the box's top.
 constexpr double AboveTheTop = 100.0;
 // 0x42a534 and 0x42a561: the bar starts 25 to the left and 12 below the point.
-constexpr std::uint32_t BarLeft = 0x19;
-constexpr std::uint32_t BarDown = 0xc;
+constexpr std::int32_t BarLeft = 0x19;
+constexpr std::int32_t BarDown = 0xc;
 // 0x42a54c: times 10 (0x6b87a8), with _ftol.
 constexpr std::int32_t FillStep = 10;
 
-// The 32-bit sum and difference of ADD and SUB, without C++'s signed overflow.
-std::int32_t Wrapped(std::int32_t value, std::uint32_t added)
-{
-    return static_cast<std::int32_t>(static_cast<std::uint32_t>(value) + added);
-}
 } // namespace
 
 void QueueTheHealthBar(const Kernel::ActorState& actor, std::deque<Kernel::QueuedHealthBar>& queue)
@@ -70,8 +66,8 @@ Core::Expected<void, std::string> FillTheHealthBars(std::deque<Kernel::QueuedHea
         // 0x42a53a..0x42a582: the low byte of the fourth DWORD, times 10 and truncated, and the three as float from the
         // integer. The clamps are 0x5a6af0's.
         const Ui::GaugeCorner corner =
-            Ui::KeptOnScreen(static_cast<float>(Wrapped(point.x, 0u - BarLeft)),
-                             static_cast<float>(Wrapped(point.y, BarDown)), LifeBarWidth, LifeBarHeight);
+            Ui::KeptOnScreen(static_cast<float>(Math::WrappedSubtract(point.x, BarLeft)),
+                             static_cast<float>(Math::WrappedAdd(point.y, BarDown)), LifeBarWidth, LifeBarHeight);
         view.bars.push_back(
             {.left = corner.x, .top = corner.y, .fill = static_cast<std::int32_t>(bar.fill) * FillStep});
         queue.pop_front();

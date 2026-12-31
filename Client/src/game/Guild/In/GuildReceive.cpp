@@ -5,6 +5,7 @@
 #include "Kernel/ActorSearch.h"
 #include "Kernel/ShownName.h"
 
+#include "Core/CStrings.h"
 #include "Core/Expected.h"
 #include "Core/Letters.h"
 #include "Protocol/Guild/Guild.h"
@@ -135,19 +136,12 @@ Core::Expected<const Render::Text::ITextMeasure*, std::string> MeasureOf(const G
     return context.measure;
 }
 
-// Up to the first '\0', as strlen and sprintf read it.
-std::string_view CString(std::string_view text)
-{
-    const std::size_t end = text.find('\0');
-    return end == std::string_view::npos ? text : text.substr(0, end);
-} // namespace Client::Guild::In
-
 Core::Expected<std::string_view, std::string> TextOf(const GuildReceiveContext& context, std::size_t index)
 {
     const std::optional<std::string_view> text = Ui::TextAt(context.texts, index);
     if (!text)
         return Core::Unexpected("el texto " + std::to_string(index) + " de Text.bmd no está");
-    return CString(*text);
+    return Core::UpToNul(*text);
 }
 
 // 0x555190(the .bss empty name, text, type).
@@ -196,7 +190,7 @@ Core::Expected<std::string, std::string> Formatted(const GuildReceiveContext& co
 
 template <std::size_t Size> std::string_view NameOf(const std::array<char, Size>& name)
 {
-    return CString(std::string_view(name.data(), name.size()));
+    return Core::UpToNul(std::string_view(name.data(), name.size()));
 }
 
 template <std::size_t Size> void CopyName(std::array<char, Size>& target, const GuildName& source)

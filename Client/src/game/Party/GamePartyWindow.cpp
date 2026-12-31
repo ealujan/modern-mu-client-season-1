@@ -1,5 +1,6 @@
 #include "Party/GamePartyWindow.h"
 
+#include "Core/CStrings.h"
 #include "Core/Expected.h"
 #include "Kernel/ShownName.h"
 #include "Maps/MapId.h"
@@ -88,14 +89,6 @@ constexpr std::uint32_t ListFlag = 8;
 constexpr double MemberLifeWidth = 90.0;
 // 0x5f108f..0x5f11a1: the kick button's help (text 189, 0x76caf58).
 constexpr std::size_t KickHelpText = Tables::Texts::WithdrawText;
-
-// A ten-byte name up to its first 0 (strcmp between the hero's +0x1d9 and 0x77f3cd0's slot; *inferred* with ten
-// letters, where strcmp goes on into the hero's +0x1e3 against the 0 at the slot's +0xa).
-std::string_view NameView(std::span<const std::byte> name)
-{
-    const auto end = std::ranges::find(name, std::byte{0});
-    return {reinterpret_cast<const char*>(name.data()), static_cast<std::size_t>(end - name.begin())};
-}
 
 using Math::F32;
 using Math::Truncate;
@@ -190,7 +183,7 @@ Core::Expected<void, std::string> FillTheMember(Ui::GameHudContext& context, std
     member.numbers = std::format("( {} / {} )", life, maxLife);
     Ui::WindowDrawing::KeepTheMeasure(context, member.numbers, 0);
     // 0x5f1013..0x5f1089: the button with the hero as leader (the first slot) or in this slot.
-    member.kickShown = heroLeads || NameView(slot.name) == hero;
+    member.kickShown = heroLeads || Core::UpToNul(slot.name) == hero;
     return {};
 }
 
@@ -202,8 +195,9 @@ Core::Expected<void, std::string> FillTheMembers(Ui::GameHudContext& context, Pa
         return Core::Unexpected(std::move(counted).Error());
     Kernel::WorldState& world = context.world;
     const Kernel::PartyState& party = world.Party();
-    const std::string_view hero = NameView(world.Hero().name);
-    const bool heroLeads = NameView(party.slots[0].name) == hero;
+    // A name of ten letters ends at +0x1e3 and at the slot's +0xa, both 0 (*inferred*).
+    const std::string_view hero = Core::UpToNul(world.Hero().name);
+    const bool heroLeads = Core::UpToNul(party.slots[0].name) == hero;
     for (std::size_t at = 0; at < counted.Value(); ++at)
     {
         PartyMember member;
@@ -318,12 +312,12 @@ Core::Expected<void, std::string> StepTheKickButtons(const Ui::GameUiContext& co
         return Core::Unexpected(
             std::format("0x5e3d03: {} miembros pasan los cinco lugares de 0x77f3cd0 (Q-C960)", count));
     const Kernel::PartyState& party = world.Party();
-    const std::string_view hero = NameView(world.Hero().name);
-    const std::string_view leader = NameView(party.slots[0].name);
+    const std::string_view hero = Core::UpToNul(world.Hero().name);
+    const std::string_view leader = Core::UpToNul(party.slots[0].name);
     for (std::int32_t at = 0; at < count; ++at)
     {
         const Kernel::PartySlot& slot = party.slots[static_cast<std::size_t>(at)];
-        if (hero != leader && hero != NameView(slot.name))
+        if (hero != leader && hero != Core::UpToNul(slot.name))
             continue;
         const Kernel::LayoutBox& box = world.Hud().partyLayout.kick[static_cast<std::size_t>(at)];
         const std::int32_t left = world.Hud().partyX + box.left;

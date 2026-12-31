@@ -136,12 +136,6 @@ constexpr auto CreatingIndex = static_cast<std::size_t>(Kernel::CreatingGuildInd
 using Math::F32;
 using Math::Truncate;
 
-template <std::size_t Size> std::string_view NameOf(const std::array<char, Size>& name)
-{
-    const auto end = std::ranges::find(name, '\0');
-    return {name.data(), static_cast<std::size_t>(end - name.begin())};
-}
-
 Core::Expected<void, std::string> Send(const GuildSender& send, Protocol::Outgoing packet, std::string_view where)
 {
     if (!send)

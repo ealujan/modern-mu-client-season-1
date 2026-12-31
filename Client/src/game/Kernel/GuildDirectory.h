@@ -1,5 +1,7 @@
 #pragma once
 
+#include "Core/CStrings.h"
+
 #include <algorithm>
 #include <array>
 #include <cstddef>
@@ -119,7 +121,7 @@ inline void ResetTheGuildTable(GuildDirectory& guild)
 // A table name up to the first 0, as strcmp and sprintf read it.
 template <std::size_t Size> [[nodiscard]] std::string_view GuildTextOf(const std::array<char, Size>& text)
 {
-    return {text.data(), static_cast<std::size_t>(std::ranges::find(text, '\0') - text.begin())};
+    return Core::UpToNul(text);
 }
 
 // The guild (+0xd) of entry `index` as strcmp and sprintf read it: −1 gives the empty name. Outside the table, nullopt

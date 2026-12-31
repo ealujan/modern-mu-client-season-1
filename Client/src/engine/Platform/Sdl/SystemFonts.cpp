@@ -35,11 +35,6 @@ constexpr std::array OutlineSuffixes{" (TrueType)"sv, " (OpenType)"sv};
 constexpr std::string_view FaceSeparator = " & ";
 constexpr std::string_view BoldSuffix = " Bold";
 
-bool EndsWithIgnoringAsciiCase(std::string_view text, std::string_view suffix)
-{
-    return text.size() >= suffix.size() &&
-           Core::EqualsIgnoringAsciiCase(text.substr(text.size() - suffix.size()), suffix);
-}
 } // namespace
 
 bool FontEntryNamesFace(std::string_view entryName, std::string_view face, bool bold)
@@ -52,7 +47,7 @@ bool FontEntryNamesFace(std::string_view entryName, std::string_view face, bool 
     bool outline = false;
     for (const std::string_view suffix : OutlineSuffixes)
     {
-        if (EndsWithIgnoringAsciiCase(entryName, suffix))
+        if (Core::EndsWithIgnoringAsciiCase(entryName, suffix))
         {
             names = entryName.substr(0, entryName.size() - suffix.size());
             outline = true;

@@ -1,6 +1,7 @@
 #include "Hud/GameTradeWindow.h"
 
 #include "Actors/ActorName.h"
+#include "Core/CStrings.h"
 #include "Core/Expected.h"
 #include "Crt/SprintfFormat.h"
 #include "Guild/GuildState.h"
@@ -25,7 +26,6 @@
 #include "Ui/PanelRegistry.h"
 #include "Ui/ZenText.h"
 
-#include <algorithm>
 #include <array>
 #include <cstddef>
 #include <cstdint>
@@ -109,10 +109,9 @@ Core::Expected<void, std::string> FillTheOthersGuild(Ui::GameHudContext& context
         auto slot = context.guildMarks->Upload(guild, static_cast<std::int32_t>(index), false);
         if (!slot.HasValue())
             return Core::Unexpected(std::move(slot).Error());
-        const auto end = std::ranges::find(entry.guildName, '\0');
-        const std::string_view name(entry.guildName.data(), static_cast<std::size_t>(end - entry.guildName.begin()));
         view.guilds.push_back(
-            {.mark = slot.Value(), .name = Kernel::ShownName(name, context.world.Encodings().server)});
+            {.mark = slot.Value(),
+             .name = Kernel::ShownName(Core::UpToNul(entry.guildName), context.world.Encodings().server)});
     }
     return {};
 }
@@ -199,11 +198,8 @@ void FillTheOthersName(Ui::GameHudContext& context, TradeView& view)
 {
     context.hud.textColors = TradeNameColors;
     SelectFont(context, FontKind::BigBold);
-    const std::span<const std::byte> name = context.world.Trade().otherName;
-    const auto end = std::ranges::find(name, std::byte{0});
     view.otherName =
-        Kernel::ShownName({reinterpret_cast<const char*>(name.data()), static_cast<std::size_t>(end - name.begin())},
-                          context.world.Encodings().server);
+        Kernel::ShownName(Core::UpToNul(context.world.Trade().otherName), context.world.Encodings().server);
     const double bob = Math::RoundedSin(static_cast<double>(context.worldClock) * static_cast<double>(ArrowBob));
     view.arrowTop = F32(bob + static_cast<double>(ArrowTop));
 }

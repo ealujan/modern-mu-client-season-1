@@ -1,5 +1,7 @@
 #include "Tables/NpcNames.h"
 
+#include "Core/Ascii.h"
+#include "Core/CStrings.h"
 #include "Core/Expected.h"
 #include "Data/DataError.h"
 #include "Math/Ftol.h"
@@ -28,35 +30,18 @@ constexpr int OtherToken = 0x3c;
 // The byte getc returns at EOF (-1), which the tokenizer compares as a char: the file's 0xff is the same.
 constexpr unsigned char EndByte = 0xff;
 
-// The CRT is asked with the signed char (MOVSX): 0xff is EOF (-1), which all four accept and return 0 for; a byte from
-// 0x80 to 0xfe gives a negative index outside the CRT's table, which MuRet does not invent.
+// The CRT's classes, as Core's: 0x6a0459 (isspace, mask 8), 0x6a0404 (isdigit, mask 4) and 0x6a0386 (isalpha, mask
+// 0x103). It is asked with the signed char (MOVSX): 0xff is EOF (-1), which all four accept and return 0 for; a byte
+// from 0x80 to 0xfe gives a negative index outside the CRT's table, which MuRet does not invent.
 bool IsOutsideTheCrtTable(unsigned char c)
 {
     return c >= 0x80 && c != EndByte;
 }
 
-// 0x6a0459 (isspace, mask 8) in the "C" locale: the five control characters and the space.
-bool IsSpace(unsigned char c)
-{
-    return c == ' ' || (c >= '\t' && c <= '\r');
-}
-
-// 0x6a0404 (isdigit, mask 4).
-bool IsDigit(unsigned char c)
-{
-    return c >= '0' && c <= '9';
-}
-
-// 0x6a0386 (isalpha, mask 0x103).
-bool IsAlpha(unsigned char c)
-{
-    return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z');
-}
-
 // 0x6a04a9 (isalnum, mask 0x107).
 bool IsAlnum(unsigned char c)
 {
-    return IsAlpha(c) || IsDigit(c);
+    return Core::IsAsciiLetter(c) || Core::IsAsciiDigit(c);
 }
 
 // 0x6a05ea (atof) over what the number gathered (only digits, '.' and '-'): a '-', the digits and a '.', up to the
@@ -100,7 +85,7 @@ public:
             // 0x54e93a: isspace.
             if (IsOutsideTheCrtTable(c))
                 return Core::Unexpected(Data::DataError::InvalidData);
-            if (!IsSpace(c))
+            if (!Core::IsAsciiSpace(c))
                 break;
             c = Get();
             if (c == EndByte)
@@ -131,7 +116,7 @@ public:
         case '9':
             return ReadNumber(c);
         default:
-            if (!IsAlpha(c))
+            if (!Core::IsAsciiLetter(c))
                 return OtherToken;
             return ReadName(c);
         }
@@ -141,7 +126,7 @@ public:
     [[nodiscard]] std::string_view Text() const
     {
         const std::string_view text(m_text);
-        return text.substr(0, text.find('\0'));
+        return Core::UpToNul(text);
     }
 
     // [0x76baac4]: the last number, even if the token is another (0 in the .bss before the first).
@@ -208,7 +193,7 @@ private:
                 // 0x54ea07: isdigit.
                 if (IsOutsideTheCrtTable(c))
                     return Core::Unexpected(Data::DataError::InvalidData);
-                if (!IsDigit(c) && c != '-')
+                if (!Core::IsAsciiDigit(c) && c != '-')
                     break;
             }
             digits.push_back(static_cast<char>(c));

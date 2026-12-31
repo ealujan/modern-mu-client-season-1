@@ -8,6 +8,7 @@
 #include "Math/X87.h"
 #include "Math/OriginalRotation.h"
 #include "Math/Ftol.h"
+#include "Math/WrappedIntegers.h"
 #include "Particles/IParticleTrigonometry.h"
 #include "Particles/NoriaParticleKernels.h"
 #include "Particles/SelectionParticleKernels.h"
@@ -1666,11 +1667,6 @@ void StepTheDrop(Particle& particle, Crt::CrtRandom& random)
     }
 }
 
-std::int32_t WrapSubtract(std::int32_t left, std::int32_t right)
-{
-    return std::bit_cast<std::int32_t>(static_cast<std::uint32_t>(left) - static_cast<std::uint32_t>(right));
-}
-
 // 0x5457a5..0x545982, the step of 5d9, 5db and 5dc: the rise (+0x50) + 0.004f, the subtype's case (the table of
 // 0x548270 for 0..13; the others, that of 1..4) and the common part: z + rise · 10 and the frame (+0x48)
 // (23 − life) / 6.
@@ -1692,7 +1688,7 @@ Core::Expected<void, ParticleError> StepTheFire(Particle& particle, Crt::CrtRand
     case FireSwaySubtype:
         // 0x545894 (/0) and 0x54587c (/7, which first leaves a frame that 0x54597f overrides: it is not seen).
         if (particle.subtype == FireSwaySubtype)
-            particle.field48 = std::bit_cast<float>(WrapSubtract(SwayLife, particle.life) / SwaySteps);
+            particle.field48 = std::bit_cast<float>(Math::WrappedSubtract(SwayLife, particle.life) / SwaySteps);
         particle.scale = F32(static_cast<double>(particle.scale) - FireShrink);
         break;
     case 5:
@@ -1728,7 +1724,7 @@ Core::Expected<void, ParticleError> StepTheFire(Particle& particle, Crt::CrtRand
     case FireLongSwaySubtype:
         // 0x5458a5: the /11's frame, which 0x54597f overrides (it is not seen), and the scale grows 0.04f.
         if (particle.life > LongSwayStart)
-            particle.field48 = std::bit_cast<float>(WrapSubtract(LongSwayLife, particle.life) / LongSwaySteps);
+            particle.field48 = std::bit_cast<float>(Math::WrappedSubtract(LongSwayLife, particle.life) / LongSwaySteps);
         particle.scale = F32(static_cast<double>(particle.scale) + FireShrink);
         break;
     case FireTallSubtype:
@@ -1748,7 +1744,7 @@ Core::Expected<void, ParticleError> StepTheFire(Particle& particle, Crt::CrtRand
             particle.velocity[axis] = F32(static_cast<double>(particle.velocity[axis]) * FireDamping);
         break;
     }
-    const std::int32_t frame = WrapSubtract(FireLife - 1, particle.life) / FrameSteps;
+    const std::int32_t frame = Math::WrappedSubtract(FireLife - 1, particle.life) / FrameSteps;
     particle.position.z =
         F32(static_cast<double>(particle.verticalSpeed) * FireHeightFactor + static_cast<double>(particle.position.z));
     particle.field48 = std::bit_cast<float>(frame);
@@ -3088,7 +3084,7 @@ bool NeedsItsBinding(const Particle& particle)
 // type's case.
 ParticleResult StepTheParticle(Particle& particle, const ParticleStepContext& context)
 {
-    particle.life = WrapSubtract(particle.life, 1);
+    particle.life = Math::WrappedSubtract(particle.life, 1);
     if (particle.life <= 0)
         particle.alive = false;
     if (particle.moves)

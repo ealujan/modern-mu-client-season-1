@@ -1,6 +1,7 @@
 #include "CastleSiege/CastleBattleCommands.h"
 
 #include "Actors/ActorName.h"
+#include "Core/CStrings.h"
 #include "Core/TextCodec.h"
 #include "Kernel/ActorSearch.h"
 #include "Kernel/ShownName.h"
@@ -48,7 +49,7 @@ Core::Expected<std::string, std::string> Text(const CastleReceiveContext& contex
     const auto text = Ui::TextAt(context.texts, index);
     if (!text)
         return Core::Unexpected("falta el texto " + std::to_string(index) + " de Text.bmd para la batalla");
-    return std::string(text->substr(0, text->find('\0')));
+    return std::string(Core::UpToNul(*text));
 }
 
 Core::Expected<std::string, std::string> Formatted(const CastleReceiveContext& context, std::size_t index,

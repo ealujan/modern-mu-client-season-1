@@ -1,4 +1,5 @@
 #include "Chat/WhisperSenders.h"
+#include "Core/CStrings.h"
 
 #include <algorithm>
 #include <cstddef>
@@ -10,9 +11,7 @@ namespace Client::Chat
 std::string_view WhisperSenderAt(const WhisperSenders& senders, std::size_t slot)
 {
     const std::string_view all(senders.bytes.data(), senders.bytes.size());
-    const std::string_view from = all.substr(slot * WhisperSenderSlotBytes);
-    const std::size_t end = from.find('\0');
-    return end == std::string_view::npos ? from : from.substr(0, end);
+    return Core::UpToNul(all.substr(slot * WhisperSenderSlotBytes));
 }
 
 void RememberTheWhisperSender(WhisperSenders& senders, std::uint16_t level, std::string_view name)

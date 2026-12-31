@@ -1,5 +1,6 @@
 #include "Ui/ChatLog.h"
 
+#include "Core/CStrings.h"
 #include "Core/Expected.h"
 #include "Core/Letters.h"
 #include "Core/PixelSize.h"
@@ -10,6 +11,7 @@
 #include "Render/Text/IGlyphRasterizer.h"
 #include "Ui/NameChecks.h"
 #include "Audio/SoundId.h"
+#include "Math/X87.h"
 
 #include <algorithm>
 #include <cstdint>
@@ -43,27 +45,9 @@ constexpr std::int32_t SmallRows = 3;
 constexpr std::int32_t NormalRows = 6;
 constexpr std::int32_t LargeRows = 0x1e;
 
-std::string_view CString(std::string_view text)
-{
-    const std::size_t end = text.find('\0');
-    return end == std::string_view::npos ? text : text.substr(0, end);
-}
-
 std::string Bounded(std::string_view text)
 {
-    return std::string(Core::FirstLetters(CString(text), ChatTextLetters));
-}
-
-// _ftol (0x69fd3c): truncates toward 0.
-int Truncate(double value)
-{
-    return static_cast<int>(value);
-}
-
-// rx (0x5762ea8): W / 640 in float. Without a screen, 1.
-double RatioX(Core::PixelSize screen)
-{
-    return screen.width > 0 ? static_cast<double>(Render::RatioX(screen)) : 1.0;
+    return std::string(Core::FirstLetters(Core::UpToNul(text), ChatTextLetters));
 }
 
 // strtok(…, " "): the words separated by spaces, without the empty ones.
@@ -89,7 +73,7 @@ std::vector<std::string_view> Words(std::string_view text)
 ChatEntry MakeEntry(std::string_view name, std::string_view text, std::int32_t type, std::int32_t param)
 {
     return ChatEntry{.blink = 0,
-                     .name = std::string(CString(name).substr(0, ChatNameBytes)),
+                     .name = std::string(Core::UpToNul(name).substr(0, ChatNameBytes)),
                      .text = Bounded(text),
                      .type = type,
                      .param = param,
@@ -106,10 +90,10 @@ struct DesignMeasure
 int TheCountThatFits(const DesignMeasure& design, std::string_view rest, int count, int limit)
 {
     const auto length = static_cast<int>(Core::LettersIn(rest));
-    int step = Truncate((static_cast<double>(count) + 1.0) * 0.5);
+    int step = Math::Truncate((static_cast<double>(count) + 1.0) * 0.5);
     while (step != 0)
     {
-        step = Truncate((static_cast<double>(step) + 1.0) * 0.5);
+        step = Math::Truncate((static_cast<double>(step) + 1.0) * 0.5);
         // GetTextExtentPointA of the first `count` letters. Past the '\0' the original measures what follows in the
         // caller's buffer; MuRet measures zeros (*inferred*: the texts' buffers start at 0).
         std::string head(Core::FirstLetters(rest, static_cast<std::size_t>(std::clamp(count, 0, length))));
@@ -308,8 +292,8 @@ Core::Expected<WrappedText, std::string> WrapByWidth(std::string_view text, cons
 {
     WrappedText wrapped;
     wrapped.lines.resize(static_cast<std::size_t>(std::max(lines, 0)));
-    const double ratio = RatioX(screen);
-    std::string_view rest = CString(text);
+    const double ratio = Render::RatioXOrOne(screen);
+    std::string_view rest = Core::UpToNul(text);
     for (int line = 0;; ++line)
     {
         if (lines < line + 1)
@@ -318,7 +302,7 @@ Core::Expected<WrappedText, std::string> WrapByWidth(std::string_view text, cons
             return wrapped;
         }
         const Render::Text::TextExtent extent = measure.Measure(font, rest);
-        const int measured = Truncate(static_cast<double>(extent.width) / ratio);
+        const int measured = Math::Truncate(static_cast<double>(extent.width) / ratio);
         if (extent.width == 0)
         {
             wrapped.result = line;
@@ -349,14 +333,14 @@ Core::Expected<std::vector<std::string>, std::string> WrapAtWords(std::string_vi
                                                                   int width)
 {
     std::vector<std::string> lines;
-    const double ratio = RatioX(screen);
-    std::string_view rest = CString(text);
+    const double ratio = Render::RatioXOrOne(screen);
+    std::string_view rest = Core::UpToNul(text);
     for (;;)
     {
         const Render::Text::TextExtent extent = measure.Measure(font, rest);
         if (extent.width == 0)
             return lines;
-        const int measured = Truncate(static_cast<double>(extent.width) / ratio);
+        const int measured = Math::Truncate(static_cast<double>(extent.width) / ratio);
         if (measured <= width)
         {
             lines.emplace_back(Core::FirstLetters(rest, ChatTextLetters));
@@ -381,8 +365,8 @@ Core::Expected<std::optional<Audio::SoundId>, std::string>
 AddToTheLog(ChatLogState& log, ChatModes modes, const ChatMeasure& measure, std::string_view name,
             std::string_view text, std::int32_t type, std::int32_t param, bool noticeSound)
 {
-    name = CString(name);
-    text = CString(text);
+    name = Core::UpToNul(name);
+    text = Core::UpToNul(text);
     std::optional<Audio::SoundId> sound;
     if (name.empty() && text.empty())
     {
@@ -429,7 +413,7 @@ bool PassesTheChatFilter(const ChatLogState& log, std::string_view text)
     {
         if (word.empty())
             return false;
-        if (Ui::ContainsLikeTheOriginal(CString(text), word))
+        if (Ui::ContainsLikeTheOriginal(Core::UpToNul(text), word))
             return true;
     }
     return false;
@@ -457,7 +441,7 @@ void ClearTheChatFilter(ChatLogState& log)
 
 std::optional<std::size_t> SetTheChatFilter(ChatLogState& log, std::string_view command, Core::TextEncoding server)
 {
-    command = CString(command);
+    command = Core::UpToNul(command);
     if (command.size() >= ChatCommandBytes)
         return std::nullopt;
     const bool hadOne = !log.filter[0].empty();
@@ -497,7 +481,7 @@ bool SaidRecently(const ChatLogState& log, std::string_view text, std::int32_t c
     if (log.entries.empty())
         return false;
     count = std::min(count, static_cast<std::int32_t>(log.entries.size()));
-    const std::string_view wanted = Core::FirstLetters(CString(text), RecentLetters);
+    const std::string_view wanted = Core::FirstLetters(Core::UpToNul(text), RecentLetters);
     for (std::int32_t at = 0; at < count; ++at)
     {
         const ChatEntry& entry = log.entries[static_cast<std::size_t>(at)];

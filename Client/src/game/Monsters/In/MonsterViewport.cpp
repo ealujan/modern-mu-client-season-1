@@ -2,6 +2,7 @@
 
 #include "Actors/In/ActionReply.h"
 #include "Actors/ActorActions.h"
+#include "Core/CStrings.h"
 #include "Core/Expected.h"
 #include "Crt/CrtRandom.h"
 #include "Tables/PlayerModels.h"
@@ -268,7 +269,7 @@ Core::Expected<void, std::string> NameAfterTheOwner(Kernel::ActorState& actor,
         const auto before = ActorCString(actor, address);
         if (!before.HasValue())
             return Core::Unexpected(before.Error());
-        const std::string_view cut = added.substr(0, added.find('\0'));
+        const std::string_view cut = Core::UpToNul(added);
         std::vector<std::byte> bytes(std::as_bytes(std::span(cut)).begin(), std::as_bytes(std::span(cut)).end());
         bytes.push_back(std::byte{0});
         return PutActorText(actor, bytes, address, before.Value().size());

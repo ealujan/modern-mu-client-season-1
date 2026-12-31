@@ -1,5 +1,6 @@
 #include "Ui/MessageArea.h"
 
+#include "Core/CStrings.h"
 #include "Core/Letters.h"
 #include "Core/PixelSize.h"
 #include "Core/TextCodec.h"
@@ -48,15 +49,9 @@ constexpr int NoticeRise = 0x118;
 // The second half of a split row: 0x20202020, 0x20202020 and 0x2020 in the name.
 constexpr std::string_view ContinuedName = "          ";
 
-std::string_view CString(std::string_view text)
-{
-    const std::size_t end = text.find('\0');
-    return end == std::string_view::npos ? text : text.substr(0, end);
-}
-
 std::string Bounded(std::string_view text, std::size_t letters)
 {
-    return std::string(Core::FirstLetters(CString(text), letters));
+    return std::string(Core::FirstLetters(Core::UpToNul(text), letters));
 }
 
 // 0x555190: shifts rows 1..119 to 0..118 (name, text and type). Row 119 stays as it was.
@@ -76,7 +71,7 @@ void ShiftTheNotices(MessageAreaState& area)
 void SetRow(MessageAreaState& area, std::int32_t index, std::string_view name, std::string_view text, std::int32_t type)
 {
     MessageAreaRow& row = area.rows[static_cast<std::size_t>(index)];
-    row.name = std::string(CString(name).substr(0, MessageNameBytes));
+    row.name = std::string(Core::UpToNul(name).substr(0, MessageNameBytes));
     row.text = Bounded(text, MessageAreaTextLetters);
     row.type = type;
 }
@@ -235,7 +230,7 @@ MessageLine FillTheRow(const MessageAreaRow& row, std::int32_t& width, int y, co
 
 HalvedText SplitInHalf(std::string_view text)
 {
-    const std::string_view source = CString(text);
+    const std::string_view source = Core::UpToNul(text);
     if (const std::optional<std::size_t> space = SpaceToCutAt(source))
         return HalvedText{.head = std::string(source.substr(0, *space)),
                           .tail = std::string(source.substr(*space + 1))};
@@ -246,8 +241,8 @@ void AddToTheMessageArea(MessageAreaState& area, const Render::Text::ITextMeasur
                          Render::Text::FontKind dcFont, std::string_view name, std::string_view text, std::int32_t type,
                          Core::TextEncoding server)
 {
-    name = CString(name);
-    text = CString(text);
+    name = Core::UpToNul(name);
+    text = Core::UpToNul(text);
     area.clock = MessageClockSteps;
     if (OnlyInTheList(name, type))
         return;
@@ -282,7 +277,7 @@ void AddToTheMessageArea(MessageAreaState& area, const Render::Text::ITextMeasur
 void AddNotice(MessageAreaState& area, const Render::Text::ITextMeasure& measure, Render::Text::FontKind& dcFont,
                std::string_view text, std::uint8_t highlighted)
 {
-    text = CString(text);
+    text = Core::UpToNul(text);
     dcFont = Render::Text::FontKind::Bold;
     const Render::Text::TextExtent extent = measure.Measure(dcFont, text);
     if (area.noticeCount > LastNotice)

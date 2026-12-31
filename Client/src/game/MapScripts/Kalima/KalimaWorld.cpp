@@ -14,6 +14,7 @@
 #include "Render/TextureSlot.h"
 #include "Terrain/FaceNormal.h"
 #include "Math/Ftol.h"
+#include "Math/X87.h"
 
 #include <glm/ext/vector_float2.hpp>
 #include <glm/ext/vector_float3.hpp>
@@ -80,11 +81,6 @@ ReadHeroCoordinate(const std::function<Core::Expected<std::int32_t, std::string>
     return static_cast<std::int32_t>(legacy);
 }
 
-float Spill(double value)
-{
-    return static_cast<float>(value);
-}
-
 std::int32_t Truncate(double value)
 {
     // The internal producers pass only finite values bounded by the sines/cosines.
@@ -94,7 +90,8 @@ std::int32_t Truncate(double value)
 float MeshHeight(std::int32_t wave, std::int32_t first, std::int32_t second)
 {
     // 0x41d361..0x41d398: no rounding between the two averages.
-    return Spill((((static_cast<double>(first) + BaseHeight) + second + BaseHeight) * 0.5 + wave + BaseHeight) * 0.5);
+    return Math::F32((((static_cast<double>(first) + BaseHeight) + second + BaseHeight) * 0.5 + wave + BaseHeight) *
+                     0.5);
 }
 
 glm::vec3 Normalize(const glm::vec3& value)
@@ -103,7 +100,7 @@ glm::vec3 Normalize(const glm::vec3& value)
     const double y = value.y;
     const double z = value.z;
     const double length = std::sqrt((x * x + y * y) + z * z);
-    return {Spill(x / length), Spill(y / length), Spill(z / length)};
+    return {Math::F32(x / length), Math::F32(y / length), Math::F32(z / length)};
 }
 } // namespace
 
@@ -129,7 +126,7 @@ struct KalimaWorld::Storage
         const int endX = std::min(radiusX, WaveSide - 1 - centerX);
         const int endY = std::min(radiusY, WaveSide - 1 - centerY);
         const double scale = DisturbanceScale / radiusX;
-        const float squaredScale = Spill(scale * scale);
+        const float squaredScale = Math::F32(scale * scale);
         auto& destination = waves.planes[waves.selected ? 1u : 0u];
         for (int y = startY; y < endY; ++y)
         {
@@ -154,8 +151,8 @@ struct KalimaWorld::Storage
         const int endY = std::min(WaveSide, TwicePlus(heroY, PeriodicRadius));
         for (int y = startY; y < endY; ++y)
         {
-            const float yFirst = Spill(static_cast<double>(y) * FirstSpatialRate);
-            const float ySecond = Spill(static_cast<double>(y) * SecondSpatialRate);
+            const float yFirst = Math::F32(static_cast<double>(y) * FirstSpatialRate);
+            const float ySecond = Math::F32(static_cast<double>(y) * SecondSpatialRate);
             const double yThird = static_cast<double>(y) * SecondRowRate;
             for (int x = startX; x < endX; ++x)
             {
@@ -213,17 +210,17 @@ struct KalimaWorld::Storage
             for (std::size_t corner = 0; corner < 3; ++corner)
             {
                 const auto index = indices[triangle + corner];
-                normals[index].x = Spill(static_cast<double>(normals[index].x) + normal.x);
-                normals[index].y = Spill(static_cast<double>(normals[index].y) + normal.y);
-                normals[index].z = Spill(static_cast<double>(normals[index].z) + normal.z);
+                normals[index].x = Math::F32(static_cast<double>(normals[index].x) + normal.x);
+                normals[index].y = Math::F32(static_cast<double>(normals[index].y) + normal.y);
+                normals[index].z = Math::F32(static_cast<double>(normals[index].z) + normal.z);
                 ++normalCounts[index];
             }
         }
         for (std::size_t index = 0; index < MeshVertexCount; ++index)
         {
             const double count = normalCounts[index];
-            normals[index] = Normalize(
-                {Spill(normals[index].x / count), Spill(normals[index].y / count), Spill(normals[index].z / count)});
+            normals[index] = Normalize({Math::F32(normals[index].x / count), Math::F32(normals[index].y / count),
+                                        Math::F32(normals[index].z / count)});
         }
     }
 
@@ -244,13 +241,13 @@ struct KalimaWorld::Storage
             {
                 const auto index = indices[triangle + corner];
                 const auto& normal = normals[index];
-                const glm::vec2 uv{Spill(static_cast<double>(normal.y) * 0.5f + UvOffset),
-                                   Spill((static_cast<double>(normal.z) + 1.0f) * 0.5f)};
+                const glm::vec2 uv{Math::F32(static_cast<double>(normal.y) * 0.5f + UvOffset),
+                                   Math::F32((static_cast<double>(normal.z) + 1.0f) * 0.5f)};
                 const double retainedLight = 1.0 - ((static_cast<double>(normal.x) + normal.z) - normal.y);
                 // 0x41d257: FST stores a float copy without popping the light retained for the blue.
-                const float light = Spill(retainedLight);
-                const Render::Color color = highlight ? Render::Color{light, Spill(light * GreenLightMultiplier),
-                                                                      Spill(retainedLight * BlueLightMultiplier), 1}
+                const float light = Math::F32(retainedLight);
+                const Render::Color color = highlight ? Render::Color{light, Math::F32(light * GreenLightMultiplier),
+                                                                      Math::F32(retainedLight * BlueLightMultiplier), 1}
                                                       : WaterColor;
                 corners[corner] = {vertices[index], uv, color};
             }
@@ -359,7 +356,7 @@ std::optional<float> KalimaWorld::Height(float x, float y) const
     const double first = m_storage->periodic[0][cell];
     const double second = m_storage->periodic[1][cell];
     // 0x41dcc6..0x41dcf0: no intermediate spill of the geometric height.
-    return Spill((wave + BaseHeight + ((first + BaseHeight) + second + BaseHeight) * 0.5) * 0.25);
+    return Math::F32((wave + BaseHeight + ((first + BaseHeight) + second + BaseHeight) * 0.5) * 0.25);
 }
 
 const KalimaWaveState& KalimaWorld::Waves() const

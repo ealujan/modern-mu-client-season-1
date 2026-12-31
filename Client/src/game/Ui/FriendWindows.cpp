@@ -1,5 +1,6 @@
 #include "Ui/FriendWindows.h"
 
+#include "Core/CStrings.h"
 #include "Core/Expected.h"
 #include "Core/Letters.h"
 #include "Kernel/ShownName.h"
@@ -1048,7 +1049,7 @@ void PutTheWindowRow(OldWindowManager& manager, WindowRow row)
 void AddTheWindowRow(OldWindowManager& manager, std::int32_t id, std::string_view title)
 {
     // The title is UTF-8: cut at a letter.
-    const std::string_view whole = title.substr(0, title.find('\0'));
+    const std::string_view whole = Core::UpToNul(title);
     PutTheWindowRow(manager, WindowRow{.selected = 0,
                                        .id = id,
                                        .title = std::string(Core::FirstLetters(whole, WindowTitleLetters)),

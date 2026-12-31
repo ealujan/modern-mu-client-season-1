@@ -4,6 +4,7 @@
 #include "Kernel/WindowLayouts.h"
 #include "Ui/ChatLog.h"
 #include "Audio/SoundId.h"
+#include "Math/X87.h"
 
 #include <algorithm>
 #include <cstddef>
@@ -41,12 +42,6 @@ constexpr float AlphaTop = 0.9f;
 // 0x47a230 and 0x479960: the thumb does not go below 2 (0x6b8818) and the drag's count adds 0.5 (0x6b882c).
 constexpr float MinThumb = 2.0f;
 constexpr double DragHalf = 0.5;
-
-// _ftol (0x69fd3c): truncates toward 0.
-std::int32_t Truncate(double value)
-{
-    return static_cast<std::int32_t>(value);
-}
 
 bool InRect(const ChatLogStepView& view, std::int32_t x, std::int32_t y, std::int32_t width, std::int32_t height,
             std::int32_t mode)
@@ -114,8 +109,9 @@ bool OnAMovedPiece(const ChatLogState& log, const ChatLogFrame& frame, ChatModes
     const Kernel::ChatLogLayout original{};
     const Kernel::ChatLogLayout& layout = view.layout;
     const bool column = layout.resize != original.resize;
-    const Kernel::LayoutBox track{BarLeft(log, frame, layout), Truncate(frame.barTop), Truncate(frame.thumbWidth),
-                                  Truncate(static_cast<double>(frame.barBottom) - static_cast<double>(frame.barTop))};
+    const Kernel::LayoutBox track{
+        BarLeft(log, frame, layout), Math::Truncate(frame.barTop), Math::Truncate(frame.thumbWidth),
+        Math::Truncate(static_cast<double>(frame.barBottom) - static_cast<double>(frame.barTop))};
     return ((column || layout.upArrow != original.upArrow) && InBox(view, UpArrowBox(log, frame, layout))) ||
            ((column || layout.downArrow != original.downArrow) && InBox(view, DownArrowBox(log, frame, layout))) ||
            ((column || layout.barLeft != original.barLeft) && InBox(view, track)) ||
@@ -273,8 +269,8 @@ void ClickTheLogTrack(ChatLogState& log, const ChatLogFrame& frame, const ChatLo
                       const ChatLogStepView& view, ChatLogStepResult& result)
 {
     const std::int32_t barX = BarLeft(log, frame, view.layout);
-    const std::int32_t thumbWidth = Truncate(frame.thumbWidth);
-    if (InRect(view, barX, Truncate(frame.thumbY), thumbWidth, Truncate(frame.thumbHeight), TopLeftRect))
+    const std::int32_t thumbWidth = Math::Truncate(frame.thumbWidth);
+    if (InRect(view, barX, Math::Truncate(frame.thumbY), thumbWidth, Math::Truncate(frame.thumbHeight), TopLeftRect))
     {
         if (log.state == 0 && globals.capture == 0)
         {
@@ -283,13 +279,14 @@ void ClickTheLogTrack(ChatLogState& log, const ChatLogFrame& frame, const ChatLo
             log.dragOffset = static_cast<float>(static_cast<double>(view.mouseY) - static_cast<double>(frame.thumbY));
         }
     }
-    else if (InRect(view, barX, Truncate(frame.barTop), thumbWidth,
-                    Truncate(static_cast<double>(frame.thumbY) - static_cast<double>(frame.barTop)), TopLeftRect))
+    else if (InRect(view, barX, Math::Truncate(frame.barTop), thumbWidth,
+                    Math::Truncate(static_cast<double>(frame.thumbY) - static_cast<double>(frame.barTop)), TopLeftRect))
         Repeat(log, globals.modes, log.trackRepeat, -log.rows, std::nullopt, result);
-    else if (InRect(view, barX, Truncate(static_cast<double>(frame.thumbHeight) + static_cast<double>(frame.thumbY)),
+    else if (InRect(view, barX,
+                    Math::Truncate(static_cast<double>(frame.thumbHeight) + static_cast<double>(frame.thumbY)),
                     thumbWidth,
-                    Truncate(static_cast<double>(frame.barBottom) - static_cast<double>(frame.thumbY) -
-                             static_cast<double>(frame.thumbHeight)),
+                    Math::Truncate(static_cast<double>(frame.barBottom) - static_cast<double>(frame.thumbY) -
+                                   static_cast<double>(frame.thumbHeight)),
                     TopLeftRect))
         Repeat(log, globals.modes, log.trackRepeat, log.rows, std::nullopt, result);
 }
@@ -343,7 +340,7 @@ void DragTheLogThumb(ChatLogState& log, ChatLogFrame& frame, const ChatLogGlobal
         const double below = static_cast<double>(frame.barBottom) - static_cast<double>(frame.thumbY) -
                              static_cast<double>(frame.thumbHeight) + DragHalf;
         const double track = static_cast<double>(frame.barBottom) - static_cast<double>(frame.barTop) - small;
-        log.scroll = Truncate(static_cast<double>(visible) * (below / track));
+        log.scroll = Math::Truncate(static_cast<double>(visible) * (below / track));
     }
     else
         log.scroll = 0;

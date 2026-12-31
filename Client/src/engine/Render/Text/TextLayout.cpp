@@ -1,6 +1,7 @@
 #include "Render/Text/TextLayout.h"
 
 #include "Core/PixelSize.h"
+#include "Math/X87.h"
 #include "Render/ReferenceScreen.h"
 #include "Render/Text/FontSet.h"
 #include "Render/Text/IGlyphRasterizer.h"
@@ -30,12 +31,6 @@ int Shrink(int position, std::uint32_t sizeInReference)
     return static_cast<int>(static_cast<std::uint32_t>(position) - sizeInReference);
 }
 
-// _ftol (0x69fd3c): truncates toward 0.
-int Truncate(double value)
-{
-    return static_cast<int>(value);
-}
-
 // fld of the size as float, fadd of 0.01 and fdiv by the box side on the 53-bit x87, and fstp to float. The sum fits
 // exactly in a double.
 float BoxUv(int size, int boxSize)
@@ -56,7 +51,8 @@ int EndingAt(int x, TextExtent extent, Core::PixelSize screen)
     {
         return x;
     }
-    return Truncate(static_cast<double>(x) - static_cast<double>(extent.width) / static_cast<double>(RatioX(screen)));
+    return Math::Truncate(static_cast<double>(x) -
+                          static_cast<double>(extent.width) / static_cast<double>(RatioX(screen)));
 }
 
 int CenteredAt(int x, TextExtent extent, Core::PixelSize screen)
@@ -77,7 +73,7 @@ int DesignX(int pixelX, Core::PixelSize screen)
     {
         return pixelX;
     }
-    return Truncate(static_cast<double>(pixelX) / static_cast<double>(RatioX(screen)));
+    return Math::Truncate(static_cast<double>(pixelX) / static_cast<double>(RatioX(screen)));
 }
 
 int DesignY(int pixelY, Core::PixelSize screen)
@@ -86,7 +82,7 @@ int DesignY(int pixelY, Core::PixelSize screen)
     {
         return pixelY;
     }
-    return Truncate(static_cast<double>(pixelY) / static_cast<double>(RatioY(screen)));
+    return Math::Truncate(static_cast<double>(pixelY) / static_cast<double>(RatioY(screen)));
 }
 
 namespace
@@ -97,7 +93,7 @@ std::vector<TextPiece> TextPiecesAtPixelOrigin(double textLeft, double xInPixels
     const int rows = std::min(extent.height, TextBoxHeight);
     int width = extent.width - firstColumn;
     if (width > TextBoxWidth && static_cast<double>(width) + textLeft > static_cast<double>(screen.width))
-        width = Truncate(static_cast<double>(screen.width) - textLeft);
+        width = Math::Truncate(static_cast<double>(screen.width) - textLeft);
 
     std::vector<TextPiece> pieces;
     int boxWidth = 0;
@@ -105,7 +101,7 @@ std::vector<TextPiece> TextPiecesAtPixelOrigin(double textLeft, double xInPixels
     {
         const int columnInBox = column % TextBoxWidth;
         boxWidth = std::min(TextBoxWidth - columnInBox, firstColumn + width - column);
-        int boxLeft = Truncate(xInPixels + static_cast<double>(column - firstColumn));
+        int boxLeft = Math::Truncate(xInPixels + static_cast<double>(column - firstColumn));
         if (boxLeft < 0)
             boxLeft = 0;
         if (boxLeft + boxWidth > screen.width)
@@ -137,7 +133,7 @@ std::vector<TextPiece> TextPieces(int x, int y, TextExtent extent, Core::PixelSi
     const double ratioY = RatioY(screen);
     const double textLeft = static_cast<double>(x) * ratioX;
     const double xInPixels = static_cast<double>(static_cast<float>(x)) * ratioX;
-    const int yInPixels = Truncate(static_cast<double>(static_cast<float>(y)) * ratioY);
+    const int yInPixels = Math::Truncate(static_cast<double>(static_cast<float>(y)) * ratioY);
     return TextPiecesAtPixelOrigin(textLeft, xInPixels, yInPixels, extent, screen, firstColumn);
 }
 

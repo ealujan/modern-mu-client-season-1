@@ -2,10 +2,11 @@
 
 #include "Core/Letters.h"
 #include "Core/PixelSize.h"
+#include "Math/X87.h"
+#include "Render/ReferenceScreen.h"
 #include "Render/Text/FontSet.h"
 #include "Render/Text/IGlyphRasterizer.h"
 #include "Ui/OldControls.h"
-#include "Ui/OldWindowDrawParts.h"
 
 #include <algorithm>
 #include <cstdlib>
@@ -20,9 +21,9 @@ namespace Client::Ui
 {
 namespace
 {
-using OldDraw::RatioX;
-using OldDraw::RatioY;
-using OldDraw::Truncate;
+using Math::Truncate;
+using Render::RatioXOrOne;
+using Render::RatioYOrOne;
 
 // 0x6c7af0: what 0x467fe0 measures for +0xd0.
 constexpr std::string_view LineSample = "1";
@@ -120,8 +121,8 @@ std::int32_t MostFirstLine(const OldEdit& edit, std::int32_t lineCount)
 void MakeTheEditMultiline(OldEdit& edit, const Render::Text::ITextMeasure& measure, Render::Text::FontKind dcFont,
                           Core::PixelSize screen)
 {
-    const double rx = RatioX(screen);
-    const double ry = RatioY(screen);
+    const double rx = RatioXOrOne(screen);
+    const double ry = RatioYOrOne(screen);
     edit.multiline = 1;
     // FILD h, FMUL ry, FIDIV cy: with cy at 0 it would be the original's division by 0; the measure always gives a
     // height.

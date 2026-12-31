@@ -1,4 +1,5 @@
 #include "Core/Expected.h"
+#include "Core/CStrings.h"
 #include "Kernel/CharacterClass.h"
 #include "Tables/ItemSetTables.h"
 #include "Tables/ItemRecord.h"
@@ -442,12 +443,6 @@ Core::Expected<void, std::string> WriteTheHornLines(Frame& frame)
     return {};
 }
 
-std::string_view UpToTheZero(std::span<const char> bytes)
-{
-    const auto end = std::ranges::find(bytes, '\0');
-    return {bytes.data(), static_cast<std::size_t>(end - bytes.begin())};
-}
-
 // A line of 0x40eee0: the option with its value (0x40d530), in blue if it is the next one in the own record's list and
 // the set has it worn; otherwise, in gray.
 Core::Expected<void, std::string> WriteASetOption(Frame& frame, std::uint8_t option, std::uint8_t value,
@@ -516,8 +511,8 @@ ActiveOptionsOf(std::span<const std::byte, Tables::ItemSetOptionRecordSize> reco
         if (std::ranges::find(sets.names[i], '\0') == sets.names[i].end())
             return Core::Unexpected(std::format("0x40ef75: el nombre {} de +0x9308 no tiene su 0", i));
     }
-    const std::string_view first = UpToTheZero(sets.names[0]);
-    const std::string_view second = UpToTheZero(sets.names[1]);
+    const std::string_view first = Core::UpToNul(sets.names[0]);
+    const std::string_view second = Core::UpToNul(sets.names[1]);
     const Player::ItemSetOptionList& list = sets.list;
     // strncmp(a, b, strlen(a)) gives 0 if b starts with a.
     ActiveSetOptions options{.active = static_cast<std::uint8_t>(list.count9348 - sets.byte9307), .start = 0};

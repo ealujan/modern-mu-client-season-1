@@ -2,6 +2,7 @@
 
 #include "Kernel/ShownName.h"
 #include "Ui/UiCanvas.h"
+#include "Core/CStrings.h"
 #include "Core/Expected.h"
 #include "Math/X87.h"
 #include "Render/CanvasTransform.h"
@@ -109,18 +110,12 @@ constexpr std::array<std::size_t, GuildPositionsButtonCount> PositionsButtonText
 using Math::F32;
 using Math::Truncate;
 
-template <std::size_t Size> std::string_view NameOf(const std::array<char, Size>& name)
-{
-    const auto end = std::ranges::find(name, '\0');
-    return {name.data(), static_cast<std::size_t>(end - name.begin())};
-}
-
 // 0x5a7870..0x5a78b8: strcmp of each entry's +0xd with the rival; with none, EAX stays at 0 (0x5a78ba).
 std::int32_t MarkOf(const GuildState& guild, std::string_view rival)
 {
     for (std::size_t index = 0; index < RivalSearched; ++index)
     {
-        if (NameOf(guild.table[index].guildName) == rival)
+        if (Core::UpToNul(guild.table[index].guildName) == rival)
             return static_cast<std::int32_t>(index);
     }
     return 0;
@@ -173,11 +168,11 @@ Core::Expected<void, std::string> FillTheGuildWarScore(Ui::GameHudContext& conte
     const bool team = guild.warTeam != 0;
     if (auto ours =
             FillTheSide(context, guild, heroGuild, std::format("{}", scores.ours),
-                        NameOf(guild.table[static_cast<std::size_t>(heroGuild)].guildName), team, view.sides[0]);
+                        Core::UpToNul(guild.table[static_cast<std::size_t>(heroGuild)].guildName), team, view.sides[0]);
         !ours.HasValue())
         return ours;
-    return FillTheSide(context, guild, MarkOf(guild, NameOf(guild.rival)), std::format("{}", scores.theirs),
-                       NameOf(guild.rival), !team, view.sides[1]);
+    return FillTheSide(context, guild, MarkOf(guild, Core::UpToNul(guild.rival)), std::format("{}", scores.theirs),
+                       Core::UpToNul(guild.rival), !team, view.sides[1]);
 }
 
 // 0x5a7a01..0x5a7cbd: the received names look up their marks in the current table, even without a war.
@@ -194,12 +189,13 @@ Core::Expected<void, std::string> FillTheSoccerScore(Ui::GameHudContext& context
     view.soccerExactLeft = WarLeftOf(panels);
     view.soccerLeft = static_cast<std::int32_t>(view.soccerExactLeft);
     SelectFont(context, FontKind::Bold);
-    if (auto first = FillTheSide(context, guild, MarkOf(guild, NameOf(soccer.firstName)),
-                                 std::format("{}", scores.ours), NameOf(soccer.firstName), false, view.soccer[0]);
+    if (auto first =
+            FillTheSide(context, guild, MarkOf(guild, Core::UpToNul(soccer.firstName)), std::format("{}", scores.ours),
+                        Core::UpToNul(soccer.firstName), false, view.soccer[0]);
         !first.HasValue())
         return first;
-    return FillTheSide(context, guild, MarkOf(guild, NameOf(soccer.secondName)), std::format("{}", scores.theirs),
-                       NameOf(soccer.secondName), true, view.soccer[1]);
+    return FillTheSide(context, guild, MarkOf(guild, Core::UpToNul(soccer.secondName)),
+                       std::format("{}", scores.theirs), Core::UpToNul(soccer.secondName), true, view.soccer[1]);
 }
 
 } // namespace

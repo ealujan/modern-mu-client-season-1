@@ -4,6 +4,7 @@
 #include "Crt/CrtRandom.h"
 #include "Data/Terrain/TerrainHeights.h"
 #include "Kernel/StepTime.h"
+#include "Math/WrappedIntegers.h"
 #include "Math/X87.h"
 #include "Render/ModelBatch.h"
 #include "Terrain/TerrainDecal.h"
@@ -52,12 +53,6 @@ constexpr float MarkLift = 5.0f;
 
 using Math::F32;
 
-// The 32-bit dec, which wraps at the minimum.
-std::int32_t Decremented(std::int32_t life)
-{
-    return std::bit_cast<std::int32_t>(std::bit_cast<std::uint32_t>(life) - 1u);
-}
-
 bool Fades(std::int32_t type)
 {
     return type == BloodType || type == SecondFadingType || type == ThirdFadingType;
@@ -67,7 +62,7 @@ bool Fades(std::int32_t type)
 void StepMark(GroundMark& mark, const Kernel::StepTime& time)
 {
     if (time.ReferenceStep()) // 0x5490a4
-        mark.life = Decremented(mark.life);
+        mark.life = Math::WrappedSubtract(mark.life, 1);
     if (mark.type == ShrinkingType)
     {
         // 0x5490c3..0x5490da: fsub, fst and fcomp: stores the side and compares the register's, unrounded; below 0.1,

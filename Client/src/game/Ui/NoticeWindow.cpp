@@ -1,5 +1,6 @@
 #include "Ui/NoticeWindow.h"
 
+#include "Core/Ascii.h"
 #include "Core/PixelSize.h"
 #include "Ui/WindowZones.h"
 #include "Tables/TextTable.h"
@@ -58,11 +59,6 @@ Rect ButtonAt(const Rect& box, int left)
     return Rect{.x = box.x + left, .y = box.y + ButtonTop, .width = ButtonWidth, .height = ButtonHeight};
 }
 
-// 0x467b10 with [+0x4c] at 1: 0 to 9.
-bool IsDigit(char byte)
-{
-    return byte >= '0' && byte <= '9';
-}
 } // namespace
 
 NoticeLayout LayoutNotice(Core::PixelSize screen)
@@ -130,7 +126,7 @@ std::optional<NoticeId> NoticeWindow::Step(const Input::InputState& input, Core:
             {
                 m_code.Backspace();
             }
-            else if (IsDigit(byte))
+            else if (Core::IsAsciiDigit(byte)) // 0x467b10 with [+0x4c] at 1.
             {
                 m_code.Type(std::string_view(&byte, 1));
             }

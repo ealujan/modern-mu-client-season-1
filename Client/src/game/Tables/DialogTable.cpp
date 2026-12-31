@@ -1,5 +1,6 @@
 #include "Tables/DialogTable.h"
 
+#include "Core/CStrings.h"
 #include "Core/Expected.h"
 #include "Core/TextCodec.h"
 #include "Crypto/Xor3.h"
@@ -11,7 +12,6 @@
 #include <cstdint>
 #include <span>
 #include <string>
-#include <string_view>
 #include <vector>
 
 namespace Client::Tables
@@ -31,23 +31,18 @@ std::int32_t IntAt(std::span<const std::byte> bytes, std::size_t offset)
     return static_cast<std::int32_t>(value);
 }
 
-std::string_view UpToZero(std::span<const char> text)
-{
-    const std::string_view view(text.data(), text.size());
-    return view.substr(0, view.find('\0'));
-}
 } // namespace
 
 std::string DialogTextOf(const DialogRecord& dialog, Core::TextEncoding encoding)
 {
-    return Core::Decode(encoding, std::as_bytes(std::span(UpToZero(dialog.text))));
+    return Core::Decode(encoding, std::as_bytes(std::span(Core::UpToNul(dialog.text))));
 }
 
 std::string DialogAnswerOf(const DialogRecord& dialog, std::size_t answer, Core::TextEncoding encoding)
 {
     if (answer >= DialogAnswerCount)
         return {};
-    return Core::Decode(encoding, std::as_bytes(std::span(UpToZero(dialog.answers[answer]))));
+    return Core::Decode(encoding, std::as_bytes(std::span(Core::UpToNul(dialog.answers[answer]))));
 }
 
 Core::Expected<DialogTable, Data::DataError> LoadDialogTable(std::span<const std::byte> file)

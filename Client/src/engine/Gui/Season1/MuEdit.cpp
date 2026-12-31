@@ -10,6 +10,7 @@
 #include "Gui/Season1/Season1Services.h"
 #include "Gui/Season1/SkinEdit.h"
 #include "Gui/Season1/SkinLetters.h"
+#include "Math/X87.h"
 #include "Render/CanvasTransform.h"
 #include "Render/EditRows.h"
 #include "Render/Frame/TextCacheDrawer.h"
@@ -52,23 +53,6 @@ constexpr std::uint32_t ByteMask = 0xffu;
 constexpr float MaxByte = 255.0f;
 constexpr int BitsPerByte = 8;
 
-// _ftol (0x69fd3c): toward 0.
-int Truncate(double value)
-{
-    return static_cast<int>(value);
-}
-
-// rx and ry (0x5762ea8 and 0x5762eac): W / 640 and H / 480 as float. Without a screen, 1.
-double RatioX(Core::PixelSize screen)
-{
-    return screen.width > 0 ? static_cast<double>(Render::RatioX(screen)) : 1.0;
-}
-
-double RatioY(Core::PixelSize screen)
-{
-    return screen.height > 0 ? static_cast<double>(Render::RatioY(screen)) : 1.0;
-}
-
 // A packed color as glColor.
 Render::Color GlColorOf(Render::PackedColor color)
 {
@@ -96,16 +80,16 @@ struct Field
 
     [[nodiscard]] int Left() const
     {
-        return Truncate(static_cast<double>(x) * ratioX);
+        return Math::Truncate(static_cast<double>(x) * ratioX);
     }
     [[nodiscard]] int Top() const
     {
-        return Truncate(static_cast<double>(y) * ratioY);
+        return Math::Truncate(static_cast<double>(y) * ratioY);
     }
     // ftol(w · rx), the window the Windows EDIT paints in.
     [[nodiscard]] int Window() const
     {
-        return Truncate(static_cast<double>(width) * ratioX);
+        return Math::Truncate(static_cast<double>(width) * ratioX);
     }
 };
 
@@ -414,8 +398,8 @@ void MuEdit::Paint(Render::Frame::TextCacheDrawer& drawer, bool inAreaPixels)
         x = static_cast<float>(Render::Text::DesignX(static_cast<int>(std::lround(x)), area));
         y = static_cast<float>(Render::Text::DesignY(static_cast<int>(std::lround(y)), area));
     }
-    const Field field{.ratioX = RatioX(area),
-                      .ratioY = RatioY(area),
+    const Field field{.ratioX = Render::RatioXOrOne(area),
+                      .ratioY = Render::RatioYOrOne(area),
                       .x = x,
                       .y = y,
                       .width = Reference(*this, Rml::PropertyId::Width, false),

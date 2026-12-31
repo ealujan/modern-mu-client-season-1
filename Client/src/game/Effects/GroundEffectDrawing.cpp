@@ -16,6 +16,7 @@
 #include "Render/TextureSlot.h"
 #include "Effects/ColoredDecals.h"
 #include "Math/Ftol.h"
+#include "Math/WrappedIntegers.h"
 #include "Effects/ModelEffectPace.h"
 #include "Effects/ModelEffects.h"
 #include "Terrain/TerrainDecal.h"
@@ -75,11 +76,6 @@ const Kernel::StepTime& TimeOf(const GroundEffectResources& resources)
     return resources.time != nullptr ? *resources.time : Kernel::OriginalStepTime();
 }
 
-std::int32_t Difference(std::int32_t left, std::int32_t right)
-{
-    return std::bit_cast<std::int32_t>(std::bit_cast<std::uint32_t>(left) - std::bit_cast<std::uint32_t>(right));
-}
-
 // The life a draw shows (ADR 0030): the effect's, and the share of the lives its last own step counted that the steps
 // since have not taken yet, which is 0 at 25, so every product there is the original's.
 struct ShownLife
@@ -94,7 +90,7 @@ struct ShownLife
     // `whole` minus the life shown, with the original's 32-bit SUB.
     [[nodiscard]] double Below(std::int32_t whole) const
     {
-        return static_cast<double>(Difference(whole, life)) - still;
+        return static_cast<double>(Math::WrappedSubtract(whole, life)) - still;
     }
 };
 

@@ -6,6 +6,7 @@
 #include "Input/TextInputEvent.h"
 #include "Network/WireText.h"
 
+#include "Core/CStrings.h"
 #include "Core/Expected.h"
 #include "Crt/CrtRandom.h"
 #include "Input/InputEvent.h"
@@ -408,7 +409,7 @@ Core::Expected<void, std::string> WhisperIt(const GameChatContext& context, std:
             context.send(Protocol::Chat::WriteWhisper(target, text));
         // 0x4b87e9: the ten bytes and the '\0' of 0x57678ce, as the 0C reads them.
         const std::string_view sent(input.whisperBuffer.data(), Protocol::Chat::ChatNameSize);
-        context.chat.lastWhisperTarget = std::string(sent.substr(0, sent.find('\0')));
+        context.chat.lastWhisperTarget = std::string(Core::UpToNul(sent));
     }
     return AddMessage(context, Actors::HeroNameOf(hero), text.Shown(context.world.Encodings().server),
                       Ui::WhisperMessage, "0x4b8839");

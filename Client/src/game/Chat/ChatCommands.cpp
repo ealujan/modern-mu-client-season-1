@@ -1,5 +1,6 @@
 #include "Chat/ChatCommands.h"
 
+#include "Core/CStrings.h"
 #include "Core/Expected.h"
 #include "Core/Letters.h"
 #include "Tables/ItemSetTables.h"
@@ -113,7 +114,7 @@ Core::Expected<std::optional<std::string_view>, std::string> ScanTheName(std::st
     constexpr std::size_t FirstWordBuffer = 0x48;
     constexpr std::size_t NameBuffer = 0x90;
     const auto blank = [](char letter) { return letter == ' ' || (letter >= '\t' && letter <= '\r'); };
-    text = text.substr(0, text.find('\0'));
+    text = Core::UpToNul(text);
     std::size_t at = 0;
     const auto word = [&]()
     {

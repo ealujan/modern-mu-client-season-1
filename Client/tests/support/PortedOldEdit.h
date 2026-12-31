@@ -2,6 +2,7 @@
 
 #include "Core/Letters.h"
 #include "Core/PixelSize.h"
+#include "Math/X87.h"
 #include "Render/EditRows.h"
 #include "Render/OriginalQuad.h"
 #include "Render/PackedColor.h"
@@ -11,6 +12,7 @@
 #include "Render/Text/TextStyle.h"
 #include "Render/TextureSlot.h"
 #include "Render/Frame/ITextDrawer.h"
+#include "Render/ReferenceScreen.h"
 #include "Ui/EditView.h"
 #include "Ui/OldControlViews.h"
 #include "Ui/OldControls.h"
@@ -33,6 +35,10 @@ namespace Client::Tests
 {
 namespace PortedEdit
 {
+using Math::F32;
+using Math::Truncate;
+using Render::RatioXOrOne;
+using Render::RatioYOrOne;
 using Ui::EditBarView;
 using Ui::EditFieldView;
 using Ui::EditView;
@@ -40,10 +46,6 @@ using Ui::OldEdit;
 using Ui::OldWindowBase;
 using Ui::OldWindowDrawContext;
 using Ui::OldDraw::EditBitmapOf;
-using Ui::OldDraw::RatioX;
-using Ui::OldDraw::RatioY;
-using Ui::OldDraw::ToFloat;
-using Ui::OldDraw::Truncate;
 
 inline constexpr std::uint16_t ScrollbarSlot = 0x649;
 inline constexpr float ArrowSide = 13.0f;
@@ -141,7 +143,8 @@ inline void DrawTheSingleLine(const OldWindowDrawContext& context, Render::Frame
     // measured in bold and the caret in the normal font the DC has now.
     const std::size_t first = edit.text.FirstShown();
     const Render::EditSingleLine line{.area = {paint.left, paint.top, paint.width},
-                                      .window = Truncate(static_cast<double>(edit.base.width) * RatioX(context.screen)),
+                                      .window =
+                                          Truncate(static_cast<double>(edit.base.width) * RatioXOrOne(context.screen)),
                                       .textWidth = textWidth,
                                       .textFont = edit.text.Masked() ? Render::Text::FontKind::Bold : context.dcFont,
                                       .first = first,
@@ -185,8 +188,8 @@ inline void DrawTheShownEdit(Render::SpriteBatch& sprites, const OldWindowDrawCo
                              bool focused)
 {
     const Core::PixelSize screen = sprites.Screen();
-    const double rx = RatioX(screen);
-    const double ry = RatioY(screen);
+    const double rx = RatioXOrOne(screen);
+    const double ry = RatioYOrOne(screen);
     // The font the DC had when the view was made: a later view (the next EDIT's) may have left another.
     Render::Text::FontKind dcFont = shown.dcFont;
     const OldWindowDrawContext drawing{.screen = sprites.Screen(),
@@ -197,7 +200,7 @@ inline void DrawTheShownEdit(Render::SpriteBatch& sprites, const OldWindowDrawCo
     const OldWindowBase& base = edit.base;
     // 0x468477: the EDIT's +0x4c, the subclass's filter (OldEdit::filter).
     if (shown.blackUnder)
-        Render::DrawEditBlackUnder(sprites, ToFloat(base.x), ToFloat(base.y), ToFloat(base.width), edit.caretHeight);
+        Render::DrawEditBlackUnder(sprites, F32(base.x), F32(base.y), F32(base.width), edit.caretHeight);
     // The measures are the view's again (pure reads of the font; the view does not hand them over).
     const std::string text = edit.text.Masked() ? edit.text.Shown() : edit.text.Encoded();
     const std::int32_t textWidth = edit.text.Masked()

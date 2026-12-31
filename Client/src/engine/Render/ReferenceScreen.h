@@ -27,6 +27,9 @@ inline constexpr float InverseOfReferenceHeight = 1.0f / ReferenceHeight;
 // 0x4b9441..0x4b9458 and 0x4b945e..0x4b9467: the floats kept at 0x5762ea8 and 0x5762eac.
 [[nodiscard]] ENGINE_API float RatioX(Core::PixelSize screen);
 [[nodiscard]] ENGINE_API float RatioY(Core::PixelSize screen);
+// The same as doubles, and 1 without a screen.
+[[nodiscard]] ENGINE_API double RatioXOrOne(Core::PixelSize screen);
+[[nodiscard]] ENGINE_API double RatioYOrOne(Core::PixelSize screen);
 
 // 0x620486..0x6204a8: the product wraps at 32 bits and the division is unsigned.
 [[nodiscard]] constexpr std::uint32_t PixelsFromReferenceX(std::uint32_t x, Core::PixelSize screen)

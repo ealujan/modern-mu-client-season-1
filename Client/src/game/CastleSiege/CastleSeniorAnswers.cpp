@@ -1,5 +1,6 @@
 #include "CastleSiege/CastleSeniorAnswers.h"
 
+#include "Core/Ascii.h"
 #include "Core/Log.h"
 #include "Protocol/CastleSiege/CastleSiege.h"
 #include "Protocol/Outgoing.h"
@@ -123,11 +124,6 @@ void SendTheUpgrade(std::int32_t answer, const CastleAnswerContext& context, std
                                           static_cast<std::uint32_t>(value)));
 }
 
-bool IsCrtSpace(char c)
-{
-    return c == ' ' || (c >= '\t' && c <= '\r');
-}
-
 // 0x667a82 → 0x6a1dd4 → _input(0x6a91fc), format "%u" at 0x6c7b04. The initial CRT (mbcurmax=1)
 // uses SPACE={09..0d,20}, DIGIT={30..39} from the table 0x6e2100 points to. 0x6a990f accepts a sign;
 // 0x6a9aa4/0x6a9aea accumulates modulo 2^32 and 0x6a9b1f negates afterwards. Without digits it does not write the
@@ -135,7 +131,7 @@ bool IsCrtSpace(char c)
 std::optional<std::uint32_t> ScanUnsigned(std::string_view text)
 {
     std::size_t at = 0;
-    while (at < text.size() && IsCrtSpace(text[at]))
+    while (at < text.size() && Core::IsAsciiSpace(text[at]))
     {
         ++at;
     }

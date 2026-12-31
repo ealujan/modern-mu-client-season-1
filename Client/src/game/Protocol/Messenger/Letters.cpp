@@ -1,5 +1,6 @@
 #include "Protocol/Messenger/Letters.h"
 
+#include "Core/CStrings.h"
 #include "Core/Expected.h"
 #include "Network/WireText.h"
 #include "Network/Delivery.h"
@@ -78,7 +79,7 @@ Outgoing EncryptedC2(const Network::PacketWriter& writer)
 std::vector<std::byte> FixedText(std::string_view text, std::size_t size)
 {
     std::vector<std::byte> bytes(size, std::byte{0});
-    const std::string_view cut = text.substr(0, text.find('\0'));
+    const std::string_view cut = Core::UpToNul(text);
     for (std::size_t at = 0; at < size && at < cut.size(); ++at)
         bytes[at] = static_cast<std::byte>(cut[at]);
     return bytes;

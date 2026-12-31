@@ -16,15 +16,6 @@ namespace Client::Ui::OldDraw
 // The re-placing messages can create an EDIT and change the focus within the same draw pass.
 [[nodiscard]] OldWindowDrawView WithCurrentFocus(const OldWindowManager& manager, const OldWindowDrawView& view);
 
-// _ftol (0x69fd3c): toward 0.
-[[nodiscard]] GAME_API std::int32_t Truncate(double value);
-
-// rx and ry (0x5762ea8 and 0x5762eac): W / 640 and H / 480 as float. Without a screen, 1.
-[[nodiscard]] GAME_API double RatioX(Core::PixelSize screen);
-[[nodiscard]] GAME_API double RatioY(Core::PixelSize screen);
-
-[[nodiscard]] GAME_API float ToFloat(std::int32_t value);
-
 // The EDIT's bitmap in pixels (0x4685ee..0x468687, Render::BitmapOfTheEdit): its width and height. `rx` and `ry` are
 // the screen's ratios.
 [[nodiscard]] GAME_API Render::EditBitmapSize EditBitmapOf(const OldEdit& edit, std::int32_t textWidth,

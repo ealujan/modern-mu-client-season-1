@@ -1,6 +1,7 @@
 #include "Ui/OldWindowViews.h"
 
 #include "Core/Expected.h"
+#include "Math/X87.h"
 #include "Render/Text/IGlyphRasterizer.h"
 #include "Render/PackedColor.h"
 #include "Render/Text/FontSet.h"
@@ -21,6 +22,7 @@
 #include "Ui/OldWindowDraw.h"
 #include "Ui/OldWindowDrawParts.h"
 #include "Render/BlendMode.h"
+#include "Render/ReferenceScreen.h"
 #include "Ui/OldWindows.h"
 
 #include <cstddef>
@@ -73,7 +75,7 @@ double HeightOf(const OldWindowDrawContext& context, std::string_view text)
     if (text.empty())
         return 0.0;
     const double height =
-        static_cast<double>(context.measure.Measure(context.dcFont, text).height) / OldDraw::RatioY(context.screen);
+        static_cast<double>(context.measure.Measure(context.dcFont, text).height) / Render::RatioYOrOne(context.screen);
     return text.front() == '\n' ? height / 2.0 : height;
 }
 
@@ -223,7 +225,7 @@ MessageBoxView FillTheMessageBox(OldWindowManager& manager, OldWindow& window, c
         const double height = HeightOf(context, first);
         box.lines[1] = OldText{.text = second,
                                .left = x,
-                               .top = base.y + OldDraw::Truncate(height + BoxLineGap) + ClientTop,
+                               .top = base.y + Math::Truncate(height + BoxLineGap) + ClientTop,
                                .font = context.dcFont,
                                .colors = context.textColors};
     }

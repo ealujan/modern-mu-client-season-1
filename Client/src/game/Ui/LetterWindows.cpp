@@ -1,5 +1,6 @@
 #include "Ui/LetterWindows.h"
 
+#include "Core/CStrings.h"
 #include "Core/Expected.h"
 #include "Core/Letters.h"
 #include "Core/TextCodec.h"
@@ -15,13 +16,13 @@
 #include "Ui/OldControls.h"
 #include "Ui/OldEditLines.h"
 #include "Ui/OldWindowBase.h"
-#include "Ui/OldWindowDrawParts.h"
 #include "Ui/OldWindowSteps.h"
 #include "Ui/OldWindows.h"
 #include "Crt/SprintfFormat.h"
 #include "Protocol/Movement/Movement.h"
 #include "Ui/TextField.h"
 #include "Audio/SoundId.h"
+#include "Math/X87.h"
 #include "Sound/SoundIds.h"
 #include "Tables/TextIndex.h"
 #include "Ui/UiTexts.h"
@@ -48,8 +49,8 @@ namespace Client::Ui
 {
 namespace
 {
-using Ui::OldDraw::RatioX;
-using Ui::OldDraw::Truncate;
+using Math::Truncate;
+using Render::RatioXOrOne;
 
 // The queue's messages (06 § Las ventanas viejas).
 constexpr std::int32_t RaisedType = 6;
@@ -369,7 +370,7 @@ void PostToTheList(Ui::OldWindowManager& manager, Ui::OldList& list, std::size_t
 // strncpy(dest, text, n) over a zeroed buffer: up to the first '\0' and at most n letters.
 std::string Bounded(std::string_view text, std::size_t letters)
 {
-    return std::string(Core::FirstLetters(text.substr(0, text.find('\0')), letters));
+    return std::string(Core::FirstLetters(Core::UpToNul(text), letters));
 }
 
 // 0x460130, the vtable + 0x98 of the chat's lines (0x45fea0 passes it with the name at +4 and the text at +0xf of each
@@ -393,7 +394,7 @@ Core::Expected<void, std::string> WrapAChatLine(Ui::OldChatPart& chat, const Ui:
         return Cut("0x4601a8: partir un renglón del chat sin la medida");
     const Render::Text::TextExtent name = measure->measure.Measure(measure->dcFont, shownName);
     // FILD of cx + 5, FDIV of the float and _ftol.
-    const std::int32_t indent = Truncate(static_cast<double>(name.width + NameGap) / RatioX(measure->screen));
+    const std::int32_t indent = Truncate(static_cast<double>(name.width + NameGap) / RatioXOrOne(measure->screen));
     auto wrapped = Ui::WrapByWidth(line.text, measure->measure, measure->dcFont, measure->screen,
                                    chat.lines.base.width - WrapInset, ChatWrapLines, indent);
     if (!wrapped.HasValue())
@@ -754,7 +755,7 @@ std::string ConvertTheBody(const std::string& body)
         ++from;
         ++into;
     }
-    converted = converted.substr(0, converted.find('\0'));
+    converted = Core::UpToNul(converted);
     if (converted.size() > BodyLimit)
         converted.resize(BodyLimit);
     return converted;
@@ -928,7 +929,7 @@ Core::Expected<void, std::string> ToggleTheInvites(Ui::OldWindowManager& manager
     // 0x494c4b..0x494c5d and 0x494d6a..0x494d76: the maximum width, ftol(540 / rx (+ 80 with the invite list)).
     constexpr double MaxWidthBase = 540.0;
     constexpr double MaxWidthWithInvites = 80.0;
-    const double rx = view.measure != nullptr ? RatioX(view.measure->screen) : 1.0;
+    const double rx = view.measure != nullptr ? RatioXOrOne(view.measure->screen) : 1.0;
     if (part.mode == 1)
     {
         part.mode = 2;
@@ -1350,10 +1351,10 @@ void PlaceTheWriteEdits(const LetterKindRequest& made, OldLetterPart& letter, st
     const OldWindowMeasure& measure = made.measure;
     // GetTextExtentPointA of the 1000 with the DC's font ([0x57634f4]) and 0x497fd3..0x497fe2: ftol(cx / rx + 0.5).
     constexpr double HalfPixel = 0.5;
-    const std::int32_t toWidth = OldDraw::Truncate(
-        static_cast<double>(measure.measure.Measure(measure.dcFont, made.texts.At(Ui::ToText)).width) /
-            OldDraw::RatioX(measure.screen) +
-        HalfPixel);
+    const std::int32_t toWidth =
+        Math::Truncate(static_cast<double>(measure.measure.Measure(measure.dcFont, made.texts.At(Ui::ToText)).width) /
+                           Render::RatioXOrOne(measure.screen) +
+                       HalfPixel);
     letter.to.base.width = 0xee;
     letter.to.base.height = 0xe;
     Ui::PlaceTheBase(letter.to.base, id, 0, toWidth, 3);
@@ -2098,7 +2099,7 @@ Core::Expected<void, std::string> SetTheLetter(Ui::OldWindowManager& manager, Ui
     letter.entry = entry;
     // strtok(copy, "\n") (0x6c6484): empty lines do not stay; each one to the list's vtable + 0x94 (0x464ae0): strncpy
     // 0x3e9 to the first deque, the vtable + 0x58 with 0 (0x47c670, the choice at 0) and the + 0x90.
-    body = body.substr(0, body.find('\0'));
+    body = Core::UpToNul(body);
     std::size_t from = 0;
     while (from < body.size())
     {
