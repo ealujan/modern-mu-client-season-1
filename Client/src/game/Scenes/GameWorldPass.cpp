@@ -50,6 +50,7 @@
 #include <optional>
 #include <span>
 #include <string>
+#include <vector>
 
 // 0x637410: the world pass of the game's draw (06, "El dibujo del juego"), from the fog (0x63741d) to the characters
 // (0x6374dd); the tail's stages are in GameSceneTail.cpp.
@@ -57,7 +58,7 @@ namespace Client::Scenes
 {
 namespace
 {
-// 0x5fc33e: map 7 has no grass pass (its water goes with 0x5fa4b0, Terrain::DrawTerrainCell).
+// 0x5fc33e: map 7 has no grass pass (its water goes with 0x5fa4b0, Terrain::DrawTerrainCells).
 constexpr Maps::MapId AnimatedWaterMap = Maps::AtlansMap;
 // 0x6374bb
 constexpr Maps::MapId WithoutTerrainMap = Maps::IcarusMap;
@@ -116,68 +117,74 @@ float FrameMillisecondsOf(const Render::Frame::SceneCanvas& canvas)
     return static_cast<float>(std::chrono::duration_cast<std::chrono::milliseconds>(canvas.frameClock).count());
 }
 
-// 0x5fc2d4..0x5fc2de: 0x5fc190(0), the opaque and the alpha pass of each cell. 0x5fa83f: 0x5fa830 calls 0x405e00(x, y)
-// with each cell it draws, and on maps 18 to 23 takes rand() (and, with rand() % 8 at 0, the area at 0, 3 or 6 and
-// the cell in one of its rectangles, the stone and the shake, Q-C229). The others do not call it in MuRet: it takes
-// nothing.
-Core::Expected<void, std::string> DrawTheTerrainCells(GameFrame& frame, const Terrain::TerrainView& view)
+// 0x5fa83f: 0x5fa830 calls 0x405e00(x, y) with each cell it draws, and on maps 18 to 23 takes rand() (and, with
+// rand() % 8 at 0, the area at 0, 3 or 6 and the cell in one of its rectangles, the stone and the shake, Q-C229).
+Core::Expected<void, std::string> StepTheChaosCastleCells(GameFrame& frame, std::span<const Terrain::TerrainCell> cells)
 {
-    Render::Frame::SceneCanvas& canvas = *frame.canvas;
+    const float frameClock = FrameMillisecondsOf(*frame.canvas);
+    const Events::ChaosCastle::ChaosCastleCellContext context{.area =
+                                                                  frame.context.world->States().events.chaosCastleArea,
+                                                              .heroZ = frame.context.world->Hero().position.z,
+                                                              .random = &FrameCloth(frame).random,
+                                                              .particles = &FrameParticles(frame),
+                                                              .worldClock = std::cref(frameClock),
+                                                              .cameraShake = &CameraInputState(frame).shake};
+    for (const Terrain::TerrainCell cell : cells)
+    {
+        if (auto stepped = Events::ChaosCastle::StepChaosCastleCell(cell.x, cell.y, context); !stepped.HasValue())
+            return stepped;
+    }
+    return {};
+}
+
+// 0x5fa695: on 34, the water UVs take rand() and release the 0x698/0 bubbles (MapScripts/Crywolf/CrywolfWater.h).
+Core::Expected<void, std::string> StepTheCrywolfWaterCells(GameFrame& frame, const Terrain::TerrainView& view,
+                                                           std::span<const Terrain::TerrainCell> cells)
+{
+    const float frameClock = FrameMillisecondsOf(*frame.canvas);
+    const Kernel::ActorState& hero = frame.context.world->Hero();
+    const MapScripts::Crywolf::CrywolfWaterContext context{.heroZ = hero.position.z,
+                                                           .heroAngles = hero.angles,
+                                                           .random = &FrameCloth(frame).random,
+                                                           .particles = &FrameParticles(frame),
+                                                           .worldClock = std::cref(frameClock)};
+    for (const Terrain::TerrainCell cell : cells)
+    {
+        if (auto stepped = MapScripts::Crywolf::StepCrywolfWaterCell(view, cell.x, cell.y, context);
+            !stepped.HasValue())
+            return stepped;
+    }
+    return {};
+}
+
+// 0x5fc2d4..0x5fc2de: 0x5fc190(0), the cells' layers, after what two maps do with each one. The others take nothing.
+Core::Expected<void, std::string> DrawTheTerrainCells(GameFrame& frame, const Terrain::TerrainView& view,
+                                                      std::span<const Terrain::TerrainCell> cells)
+{
     const Maps::MapId map = frame.context.world->CurrentMap();
-    const Terrain::TerrainPolygon& polygon = frame.drawPolygon;
+    Core::Expected<void, std::string> stepped;
     if (Maps::IsChaosCastle(map))
-    {
-        const float frameClock = FrameMillisecondsOf(canvas);
-        const Events::ChaosCastle::ChaosCastleCellContext cellContext{
-            .area = frame.context.world->States().events.chaosCastleArea,
-            .heroZ = frame.context.world->Hero().position.z,
-            .random = &FrameCloth(frame).random,
-            .particles = &FrameParticles(frame),
-            .worldClock = std::cref(frameClock),
-            .cameraShake = &CameraInputState(frame).shake};
-        if (auto drawn = Terrain::DrawTerrain(canvas.models, view, frame.terrainRange, polygon, frame.water,
-                                              [&cellContext](std::uint8_t x, std::uint8_t y)
-                                              { return Events::ChaosCastle::StepChaosCastleCell(x, y, cellContext); });
-            !drawn.HasValue())
-            return Core::Unexpected(drawn.Error() + ", en el " + MapText(map));
-        return {};
-    }
-    if (map == CrywolfMap)
-    {
-        // 0x5fa695: on 34, the water UVs take rand() and release the 0x698/0 bubbles
-        // (MapScripts/Crywolf/CrywolfWater.h).
-        const float frameClock = FrameMillisecondsOf(canvas);
-        const Kernel::ActorState& hero = frame.context.world->Hero();
-        const MapScripts::Crywolf::CrywolfWaterContext waterContext{.heroZ = hero.position.z,
-                                                                    .heroAngles = hero.angles,
-                                                                    .random = &FrameCloth(frame).random,
-                                                                    .particles = &FrameParticles(frame),
-                                                                    .worldClock = std::cref(frameClock)};
-        if (auto drawn =
-                Terrain::DrawTerrain(canvas.models, view, frame.terrainRange, polygon, frame.water,
-                                     [&view, &waterContext](std::uint8_t x, std::uint8_t y)
-                                     { return MapScripts::Crywolf::StepCrywolfWaterCell(view, x, y, waterContext); });
-            !drawn.HasValue())
-            return Core::Unexpected(drawn.Error() + ", en el " + MapText(map));
-        return {};
-    }
-    Terrain::DrawTerrain(canvas.models, view, frame.terrainRange, polygon, frame.water);
+        stepped = StepTheChaosCastleCells(frame, cells);
+    else if (map == CrywolfMap)
+        stepped = StepTheCrywolfWaterCells(frame, view, cells);
+    if (!stepped.HasValue())
+        return Core::Unexpected(stepped.Error() + ", en el " + MapText(map));
+    Terrain::DrawTerrainCells(frame.canvas->models, view, frame.water, cells);
     return {};
 }
 
 // 0x5fc32b..0x5fc353: with 0x620a00(1)'s blending, 0x6c9d58 and outside map 7, the grass pass (0x5fc190 with
 // 0x7d0d31c at 2) on the same cells. It takes no rand(): 0x405e00 only does on maps 18 to 23, which do not have this
 // pass.
-Core::Expected<void, std::string> DrawTheGrass(GameFrame& frame, const Terrain::TerrainView& view)
+Core::Expected<void, std::string> DrawTheGrass(GameFrame& frame, const Terrain::TerrainView& view,
+                                               std::span<const Terrain::TerrainCell> cells)
 {
     const Maps::MapId map = frame.context.world->CurrentMap();
     if (!HasTheGrassPass(map) || map == AnimatedWaterMap)
         return {};
     const Terrain::TerrainGrass grass{.heights = frame.tiles.GrassHeights(),
                                       .offsets = frame.context.world->Map().grassOffsets};
-    if (auto grown =
-            Terrain::DrawGrass(frame.canvas->models, view, frame.terrainRange, frame.drawPolygon, frame.water, grass);
-        !grown.HasValue())
+    if (auto grown = Terrain::DrawGrass(frame.canvas->models, view, frame.water, grass, cells); !grown.HasValue())
         return Core::Unexpected(grown.Error() + ", en el pase del pasto del " + MapText(map));
     return {};
 }
@@ -379,9 +386,11 @@ StageResult DrawTheTerrainPass(GameFrame& frame)
     // 0x5fc26b..0x5fc2c0: the water shift with the frame's clock; 0x5fc2de: 0x5fc190(0) with 0x7d0d31c at 0, the
     // range's cells that pass the trapezoid.
     frame.water.offset = Terrain::WaterOffsetAt(frame.canvas->frameClock, view.map);
-    if (auto cells = DrawTheTerrainCells(frame, view); !cells.HasValue())
-        return Core::Unexpected(cells.Error());
-    if (auto grass = DrawTheGrass(frame, view); !grass.HasValue())
+    const std::vector<Terrain::TerrainCell> cells =
+        Terrain::VisibleCells(*view.attributes, frame.terrainRange, frame.drawPolygon);
+    if (auto ground = DrawTheTerrainCells(frame, view, cells); !ground.HasValue())
+        return Core::Unexpected(ground.Error());
+    if (auto grass = DrawTheGrass(frame, view, cells); !grass.HasValue())
         return Core::Unexpected(grass.Error());
     return Then(DrawTheGroundMarks(frame));
 }

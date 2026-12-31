@@ -1,9 +1,9 @@
 #pragma once
 
 #include "Core/Expected.h"
+#include "Data/Terrain/TerrainAttributes.h"
 #include "GameApi.h"
 #include "Maps/MapId.h"
-#include "Render/ModelBatch.h"
 #include "Render/Pass3D.h"
 #include "Render/ReferenceScreen.h"
 #include "Terrain/TerrainCells.h"
@@ -15,8 +15,7 @@
 
 #include <array>
 #include <cstdint>
-#include <functional>
-#include <string>
+#include <vector>
 
 // Which terrain cells pass the original's culling: the block range of 0x5fbb00 (the frustum's five points, the camera
 // and the four far corners) and the trapezoid of 0x5fb570 around the hero, which 0x5fba90 tests at the center of each
@@ -130,27 +129,11 @@ TerrainPolygonOf(const TerrainPolygonInput& input, std::int32_t effectiveLevel);
 inline constexpr double BlockMargin = -40.0;
 inline constexpr double CellMargin = 0.0;
 
-// The terrain pass of 0x5fc190 and 0x5fc0e0 over the range: the 4 × 4 blocks by block row (firstY to lastY, by 4) and
-// then by column (firstX to lastX); the one whose center (x + 2, y + 2) passes the trapezoid with BlockMargin, its 16
-// cells by row and then by column, and the one whose center (x + 0.5, y + 0.5) passes, with DrawTerrainCell.
-// DAT_07d36899, the top view that lets everything pass, is never turned on.
-GAME_API void DrawTerrain(Render::ModelBatch& batch, const TerrainView& view, const TerrainRange& range,
-                          const TerrainPolygon& polygon, const TerrainWater& water);
-
-// What 0x5fa830 does on starting, before checking the pass (0x5fa83f: 0x405e00(x, y)), with each cell 0x5fac90 does
-// not skip for bit 0x08 of the .att.
-using TerrainCellHook = std::function<Core::Expected<void, std::string>(std::uint8_t x, std::uint8_t y)>;
-
-// DrawTerrain with `beforeCell` on each cell that is drawn, before drawing it. Stops with its error, without drawing
-// that cell or the next ones.
-[[nodiscard]] Core::Expected<void, std::string> DrawTerrain(Render::ModelBatch& batch, const TerrainView& view,
-                                                            const TerrainRange& range, const TerrainPolygon& polygon,
-                                                            const TerrainWater& water,
-                                                            const TerrainCellHook& beforeCell);
-
-// The grass pass (0x5fc353: 0x5fc190 with 0x7d0d31c at 2): the same walk of blocks and cells as DrawTerrain, with
-// DrawGrassCell on each cell that passes. Stops with the error of the first cell that fails.
-[[nodiscard]] GAME_API Core::Expected<void, std::string>
-DrawGrass(Render::ModelBatch& batch, const TerrainView& view, const TerrainRange& range, const TerrainPolygon& polygon,
-          const TerrainWater& water, const TerrainGrass& grass);
+// The cells the camera sees, in the order 0x5fc190 and 0x5fc0e0 visit them: the range's 4 × 4 blocks by block row
+// (firstY to lastY, by 4) and then by column (firstX to lastX); of the one whose center (x + 2, y + 2) passes the
+// trapezoid with BlockMargin, its 16 cells by row and then by column, and the one whose center (x + 0.5, y + 0.5)
+// passes. Without those 0x5fac90 skips for bit 0x08 of the .att. The terrain and the grass go over the same ones
+// (0x5fc190 does not check 0x7d0d31c). DAT_07d36899, the top view that lets everything pass, is never turned on.
+[[nodiscard]] GAME_API std::vector<TerrainCell> VisibleCells(const Data::Terrain::TerrainAttributes& attributes,
+                                                             const TerrainRange& range, const TerrainPolygon& polygon);
 } // namespace Client::Terrain

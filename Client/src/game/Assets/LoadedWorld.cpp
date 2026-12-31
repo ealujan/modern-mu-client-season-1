@@ -113,6 +113,6 @@ void LoadedWorld::DrawTerrain(Render::ModelBatch& batch, Core::Duration frameClo
         view.lighting = dynamicLighting;
     }
     m_water.offset = Terrain::WaterOffsetAt(frameClock, m_view.map);
-    Terrain::DrawTerrain(batch, view, range, polygon, m_water);
+    Terrain::DrawTerrainCells(batch, view, m_water, Terrain::VisibleCells(*view.attributes, range, polygon));
 }
 } // namespace Client::Assets

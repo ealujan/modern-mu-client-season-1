@@ -1,14 +1,15 @@
 #include "Terrain/TerrainCulling.h"
 
 #include "Core/Expected.h"
+#include "Data/Terrain/TerrainAttributes.h"
 #include "Data/Terrain/TerrainGrid.h"
 #include "Maps/MapId.h"
 #include "Math/X87.h"
-#include "Render/ModelBatch.h"
 #include "Math/OriginalRotation.h"
 #include "Render/Pass3D.h"
 #include "Render/ReferenceScreen.h"
 #include "Terrain/TerrainCells.h"
+#include "Terrain/TerrainDefines.h"
 #include "Terrain/SphereFrustum.h"
 
 #include <glm/ext/matrix_float4x4.hpp>
@@ -21,7 +22,7 @@
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
-#include <string>
+#include <vector>
 
 namespace Client::Terrain
 {
@@ -31,7 +32,6 @@ using Math::F32;
 
 // 0x5fbb00: the −0.01 of the ftol calls (0x6ba110).
 constexpr float ToCells = std::bit_cast<float>(0xBC23D70Au);
-constexpr int LastBlock = 0xfb;
 
 // 0x5fb570, level 0: the width times k (0x6ba6d8 in the login, 0x6ba6d4 in the selection, 0x6ba070 in the game), the
 // far K (0x6ba6d0, 0x6ba6cc, 0x6ba6c8), near and the target times 0.19 and 0.47 (0x6ba364 and 0x6ba6c4) and the far and
@@ -336,99 +336,46 @@ bool PolygonContains(const TerrainPolygon& polygon, double x, double y, double m
 
 namespace
 {
-// The 16 cells of a block that passes (0x5fc0e0), by row and then by column: the one whose center passes the
-// trapezoid goes to `cell`. Stops at the first error.
-template <typename Cell>
-Core::Expected<void, std::string> VisitTheBlock(const TerrainPolygon& polygon, int blockX, int blockY, Cell& cell)
+// The visible cells of a block that passes (0x5fc0e0), by row and then by column, after those already in `cells`.
+void AddTheBlock(const Data::Terrain::TerrainAttributes& attributes, const TerrainPolygon& polygon, int blockX,
+                 int blockY, std::vector<TerrainCell>& cells)
 {
-    constexpr int Block = 4;
     constexpr double CellCenter = 0.5;
-    for (int y = blockY; y < blockY + Block; ++y)
+    for (int y = blockY; y < blockY + BlockSide; ++y)
     {
-        for (int x = blockX; x < blockX + Block; ++x)
+        for (int x = blockX; x < blockX + BlockSide; ++x)
         {
             if (!PolygonContains(polygon, static_cast<double>(x) + CellCenter, static_cast<double>(y) + CellCenter,
                                  CellMargin))
-            {
                 continue;
-            }
-            if (auto drawn = cell(static_cast<std::uint8_t>(x), static_cast<std::uint8_t>(y)); !drawn.HasValue())
-            {
-                return drawn;
-            }
+            const TerrainCell cell{.x = static_cast<std::uint8_t>(x), .y = static_cast<std::uint8_t>(y)};
+            // 0x5facb6..0x5facce: a cell with bit 0x08 leaves without calling 0x5fa830.
+            if ((attributes.cells[Data::Terrain::CellIndex(cell.x, cell.y)] & HiddenCellBit) == 0)
+                cells.push_back(cell);
         }
     }
-    return {};
 }
+} // namespace
 
-// 0x5fc190, the same in both passes (it does not check 0x7d0d31c): the range's 4 × 4 blocks by block row and then by
-// column, and the cells of the one whose center passes the trapezoid.
-template <typename Cell>
-Core::Expected<void, std::string> VisitTheRange(const TerrainRange& range, const TerrainPolygon& polygon, Cell cell)
+std::vector<TerrainCell> VisibleCells(const Data::Terrain::TerrainAttributes& attributes, const TerrainRange& range,
+                                      const TerrainPolygon& polygon)
 {
-    constexpr int Block = 4;
     constexpr double BlockCenter = 2.0;
     // TerrainRangeOf already leaves them between 0 and 0xfb; one outside would make the cells wrap around.
     const int firstY = std::clamp(range.firstY, 0, LastBlock);
     const int lastY = std::clamp(range.lastY, 0, LastBlock);
     const int firstX = std::clamp(range.firstX, 0, LastBlock);
     const int lastX = std::clamp(range.lastX, 0, LastBlock);
-    for (int blockY = firstY; blockY <= lastY; blockY += Block)
+    std::vector<TerrainCell> cells;
+    for (int blockY = firstY; blockY <= lastY; blockY += BlockSide)
     {
-        for (int blockX = firstX; blockX <= lastX; blockX += Block)
+        for (int blockX = firstX; blockX <= lastX; blockX += BlockSide)
         {
-            if (!PolygonContains(polygon, static_cast<double>(static_cast<float>(blockX)) + BlockCenter,
-                                 static_cast<double>(static_cast<float>(blockY)) + BlockCenter, BlockMargin))
-            {
-                continue;
-            }
-            if (auto visited = VisitTheBlock(polygon, blockX, blockY, cell); !visited.HasValue())
-            {
-                return visited;
-            }
+            if (PolygonContains(polygon, static_cast<double>(static_cast<float>(blockX)) + BlockCenter,
+                                static_cast<double>(static_cast<float>(blockY)) + BlockCenter, BlockMargin))
+                AddTheBlock(attributes, polygon, blockX, blockY, cells);
         }
     }
-    return {};
-}
-} // namespace
-
-void DrawTerrain(Render::ModelBatch& batch, const TerrainView& view, const TerrainRange& range,
-                 const TerrainPolygon& polygon, const TerrainWater& water)
-{
-    // The pass with 0x7d0d31c at 0 does not fail: each cell that passes is drawn.
-    static_cast<void>(VisitTheRange(range, polygon,
-                                    [&](std::uint8_t x, std::uint8_t y) -> Core::Expected<void, std::string>
-                                    {
-                                        DrawTerrainCell(batch, view, water, x, y);
-                                        return {};
-                                    }));
-}
-
-Core::Expected<void, std::string> DrawTerrain(Render::ModelBatch& batch, const TerrainView& view,
-                                              const TerrainRange& range, const TerrainPolygon& polygon,
-                                              const TerrainWater& water, const TerrainCellHook& beforeCell)
-{
-    return VisitTheRange(range, polygon,
-                         [&](std::uint8_t x, std::uint8_t y) -> Core::Expected<void, std::string>
-                         {
-                             // 0x5facb6..0x5facce: a cell with bit 0x08 leaves without calling 0x5fa830.
-                             if ((view.attributes->cells[Data::Terrain::CellIndex(x, y)] & HiddenCellBit) != 0)
-                                 return {};
-                             if (beforeCell)
-                             {
-                                 if (auto before = beforeCell(x, y); !before.HasValue())
-                                     return before;
-                             }
-                             DrawTerrainCell(batch, view, water, x, y);
-                             return {};
-                         });
-}
-
-Core::Expected<void, std::string> DrawGrass(Render::ModelBatch& batch, const TerrainView& view,
-                                            const TerrainRange& range, const TerrainPolygon& polygon,
-                                            const TerrainWater& water, const TerrainGrass& grass)
-{
-    return VisitTheRange(range, polygon, [&](std::uint8_t x, std::uint8_t y)
-                         { return DrawGrassCell(batch, view, water, grass, x, y); });
+    return cells;
 }
 } // namespace Client::Terrain

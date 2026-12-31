@@ -1,5 +1,4 @@
 #include "Terrain/TerrainCells.h"
-#include "Terrain/TerrainCulling.h"
 
 #include "Data/Terrain/TerrainAttributes.h"
 #include "Data/Terrain/TerrainGrid.h"
@@ -26,8 +25,8 @@
 #include <string>
 #include <vector>
 
-// Client::Terrain::DrawGrassCell and DrawGrass with a hand-built terrain: the grass pass of 0x5fac90 with 0x5fa830
-// and 0x7d0d31c at 2 (0x5fa9f6..0x5fac7b), walked like the terrain by 0x5fc190 (06 § El pasto).
+// Client::Terrain::DrawGrass with a hand-built terrain: the grass pass of 0x5fac90 with 0x5fa830 and 0x7d0d31c at 2
+// (0x5fa9f6..0x5fac7b, 06 § El pasto).
 namespace
 {
 using Client::Data::Terrain::CellIndex;
@@ -40,11 +39,9 @@ using Client::Render::ModelBlend;
 using Client::Render::ModelDrawCommand;
 using Client::Render::TextureSlot;
 using Client::Terrain::DrawGrass;
-using Client::Terrain::DrawGrassCell;
+using Client::Terrain::TerrainCell;
 using Client::Terrain::TerrainGrass;
 using Client::Terrain::TerrainLighting;
-using Client::Terrain::TerrainPolygon;
-using Client::Terrain::TerrainRange;
 using Client::Terrain::TerrainView;
 using Client::Terrain::TerrainWater;
 
@@ -105,7 +102,8 @@ Drawn Draw(const Terrain& terrain, const TerrainWater& water = TerrainWater{})
 {
     Drawn drawn;
     drawn.batch.Begin(Client::Render::Pass3D{});
-    if (auto grown = DrawGrassCell(drawn.batch, terrain.view, water, terrain.grass, CellX, CellY); !grown.HasValue())
+    if (auto grown = DrawGrass(drawn.batch, terrain.view, water, terrain.grass, std::array{TerrainCell{CellX, CellY}});
+        !grown.HasValue())
     {
         drawn.error = grown.Error();
     }
@@ -182,16 +180,6 @@ TEST(TerrainGrassTest, ACornerWithAlphaLeavesTheCellWithoutGrass)
         EXPECT_FALSE(drawn.error.has_value());
         EXPECT_TRUE(drawn.batch.Commands().empty()) << "esquina " << corner;
     }
-}
-
-// 0x5facb6..0x5facce: the bit 0x08 of corner (x, y) hides the grass too.
-TEST(TerrainGrassTest, TheBit0x08HidesTheGrass)
-{
-    Terrain terrain;
-    terrain.attributes->cells[CellIndex(CellX, CellY)] = 0x08;
-    const Drawn drawn = Draw(terrain);
-    EXPECT_FALSE(drawn.error.has_value());
-    EXPECT_TRUE(drawn.batch.Commands().empty());
 }
 
 // 0x5faa79: maps 11 to 17 draw no grass.
@@ -304,24 +292,16 @@ std::vector<glm::ivec2> CellsOf(const ModelBatch& batch)
     return cells;
 }
 
-// 0x5fc190 does not look at 0x7d0d31c: the grass goes by the same blocks and cells as the terrain.
-TEST(TerrainGrassTest, TheGrassGoesByBlockAndThenByRow)
+// 0x5fc190 does not look at 0x7d0d31c: the grass goes over the terrain's cells, in their order.
+TEST(TerrainGrassTest, TheGrassGoesCellByCell)
 {
     Terrain terrain;
     ModelBatch batch;
     batch.Begin(Client::Render::Pass3D{});
-    const auto grown = DrawGrass(batch, terrain.view, TerrainRange{.firstX = 4, .lastX = 8, .firstY = 12, .lastY = 16},
-                                 TerrainPolygon{.everything = true}, TerrainWater{}, terrain.grass);
+    const std::array cells{TerrainCell{6, 12}, TerrainCell{4, 12}, TerrainCell{5, 13}};
+    const auto grown = DrawGrass(batch, terrain.view, TerrainWater{}, terrain.grass, cells);
     ASSERT_TRUE(grown.HasValue()) << grown.Error();
-    const std::vector<glm::ivec2> cells = CellsOf(batch);
-    ASSERT_EQ(cells.size(), 64u);
-    EXPECT_EQ(cells[0], glm::ivec2(4, 12));
-    EXPECT_EQ(cells[1], glm::ivec2(5, 12));
-    EXPECT_EQ(cells[4], glm::ivec2(4, 13));
-    EXPECT_EQ(cells[15], glm::ivec2(7, 15));
-    EXPECT_EQ(cells[16], glm::ivec2(8, 12));
-    EXPECT_EQ(cells[32], glm::ivec2(4, 16));
-    EXPECT_EQ(cells[63], glm::ivec2(11, 19));
+    EXPECT_EQ(CellsOf(batch), (std::vector{glm::ivec2(6, 12), glm::ivec2(4, 12), glm::ivec2(5, 13)}));
 }
 
 // The pass stops at the first cell that stops, with what was drawn before it in the batch.
@@ -332,12 +312,10 @@ TEST(TerrainGrassTest, TheGrassStopsAtTheFirstCellThatStops)
     terrain.mapping->layer1[CellIndex(5, 12)] = 4;
     ModelBatch batch;
     batch.Begin(Client::Render::Pass3D{});
-    const auto grown = DrawGrass(batch, terrain.view, TerrainRange{.firstX = 4, .lastX = 8, .firstY = 12, .lastY = 16},
-                                 TerrainPolygon{.everything = true}, TerrainWater{}, terrain.grass);
+    const std::array cells{TerrainCell{4, 12}, TerrainCell{5, 12}, TerrainCell{6, 12}, TerrainCell{7, 12}};
+    const auto grown = DrawGrass(batch, terrain.view, TerrainWater{}, terrain.grass, cells);
     ASSERT_FALSE(grown.HasValue());
     EXPECT_TRUE(grown.Error().starts_with("0x5faaa3")) << grown.Error();
-    const std::vector<glm::ivec2> cells = CellsOf(batch);
-    ASSERT_EQ(cells.size(), 1u);
-    EXPECT_EQ(cells[0], glm::ivec2(4, 12));
+    EXPECT_EQ(CellsOf(batch), std::vector{glm::ivec2(4, 12)});
 }
 } // namespace

@@ -434,11 +434,11 @@ Core::Expected<void, std::string> SelectionWorld::DrawTerrain(Kernel::WorldState
     view.fixedHeight = frame.fixedHeight;
     // 0x5fc26b..0x5fc2c0: the water offset with the frame clock; 0x5fc2de: the terrain pass.
     m_water.offset = Terrain::WaterOffsetAt(frame.frameClock, map);
-    Terrain::DrawTerrain(frame.batch, view, frame.range, frame.polygon, m_water);
+    const std::vector<Terrain::TerrainCell> cells = Terrain::VisibleCells(*view.attributes, frame.range, frame.polygon);
+    Terrain::DrawTerrainCells(frame.batch, view, m_water, cells);
     // 0x5fc32b..0x5fc353: the grass pass (0x6c9d58 on outside maps 18 to 23 and 30).
     const Terrain::TerrainGrass grass{.heights = m_tiles.GrassHeights(), .offsets = world.Map().grassOffsets};
-    if (auto grown = Terrain::DrawGrass(frame.batch, view, frame.range, frame.polygon, m_water, grass);
-        !grown.HasValue())
+    if (auto grown = Terrain::DrawGrass(frame.batch, view, m_water, grass, cells); !grown.HasValue())
     {
         return Core::Unexpected(grown.Error() + ", en el pase del pasto de la selección");
     }

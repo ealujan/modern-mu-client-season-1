@@ -39,7 +39,7 @@ struct CrywolfWaterContext
 
 // 0x5fa695..0x5fa731: on the 34, each time 0x5fa830 asks 0x5fa5c0 for the water UVs (the bottom layer when layer 1 is
 // at 5, with some corner of alpha below 1; and the alpha one when layer 2 is also 5 and some corner passes 0, like
-// Terrain::DrawTerrainCell), a rand() and, with 0 modulo 50, the bubble 0x698/0 at (x · 100 + rand() % 100 + 1;
+// Terrain::LayersOf), a rand() and, with 0 modulo 50, the bubble 0x698/0 at (x · 100 + rand() % 100 + 1;
 // y · 100 + rand() % 100 + 1; hero's z + 10), with the hero's angles, light (0.3; 0.4; 0.2), scale 1 and no owner. It
 // goes before drawing the cell (x, y), which already passed bit 0x08: the draw takes no rand(). Cuts without the
 // random source or the pool when it reads them.
