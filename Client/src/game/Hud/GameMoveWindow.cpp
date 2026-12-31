@@ -36,7 +36,6 @@
 #include <cstddef>
 #include <cstdint>
 #include <format>
-#include <optional>
 #include <string>
 #include <string_view>
 #include <tuple>
@@ -168,15 +167,6 @@ void CloseTheWindow(Kernel::WorldState& world)
     world.Mouse().pendingClick = false;
 }
 
-Core::Expected<std::string_view, std::string> TextOf(const Tables::TextTable* texts, std::size_t index,
-                                                     std::string_view where)
-{
-    const std::optional<std::string_view> text = Ui::TextAt(texts, index);
-    if (!text)
-        return Core::Unexpected(std::format("{}: la ventana /move sin el texto {} de Text.bmd", where, index));
-    return *text;
-}
-
 // The texts of the window, in the order the original reads them.
 struct MoveWindowTexts
 {
@@ -195,7 +185,7 @@ Core::Expected<MoveWindowTexts, std::string> TheWindowTexts(const Tables::TextTa
           std::tuple{&read.levelColumn, LevelColumnText, "0x44919a"},
           std::tuple{&read.zenColumn, ZenColumnText, "0x4491aa"}, std::tuple{&read.close, CloseText, "0x4496f2"}})
     {
-        auto found = TextOf(texts, index, where);
+        auto found = Ui::TextOrError(texts, index, where);
         if (!found.HasValue())
             return Core::Unexpected(std::move(found).Error());
         *text = found.Value();

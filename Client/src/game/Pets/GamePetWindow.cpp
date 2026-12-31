@@ -138,12 +138,6 @@ struct Turn
     const Kernel::PetLayout& layout;
 };
 
-Core::Expected<std::string_view, std::string> TextOf(const Ui::GameHudContext& context, std::size_t index,
-                                                     std::string_view where)
-{
-    return Ui::TextOrError(context.texts, index, where);
-}
-
 // An access to the own record ([0x7681eb4]): opens for free and, if it leaves it at 0, closes with 3848 rand().
 Models::LogicalAccess OwnAccess(Ui::GameHudContext& context)
 {
@@ -188,7 +182,7 @@ Core::Expected<void, std::string> FillTheCloseHelp(Turn& turn)
     const float top = F32(static_cast<double>(turn.layout.window.top) + close.top);
     if (!Ui::WindowDrawing::MouseInBox(context.mouse, left, top, close.width, close.height))
         return {};
-    auto help = TextOf(context, CloseHelpText, "0x424d66");
+    auto help = Ui::TextOrError(context.texts, CloseHelpText, "0x424d66");
     if (!help.HasValue())
         return Core::Unexpected(std::move(help).Error());
     turn.view.closeHelp = Ui::HelpView{.shown = true, .text = std::string(help.Value())};
@@ -204,10 +198,10 @@ Core::Expected<void, std::string> FillTheFrame(Turn& turn, const PetWindowState&
     turn.view.tab = window.tab;
     if (auto help = FillTheCloseHelp(turn); !help.HasValue())
         return help;
-    auto title = TextOf(context, PetText, "0x424dfb");
+    auto title = Ui::TextOrError(context.texts, PetText, "0x424dfb");
     if (!title.HasValue())
         return Core::Unexpected(std::move(title).Error());
-    auto horse = TextOf(context, DarkHorseText, "0x424e0b");
+    auto horse = Ui::TextOrError(context.texts, DarkHorseText, "0x424e0b");
     if (!horse.HasValue())
         return Core::Unexpected(std::move(horse).Error());
     SelectFont(context, FontKind::Bold);
@@ -235,7 +229,7 @@ Core::Expected<std::uint8_t, std::string> FillTheButtonAndFrame(Turn& turn, cons
     if (Ui::WindowDrawing::MouseInBox(context.mouse, static_cast<float>(button.left), static_cast<float>(button.top),
                                       button.width, button.height))
     {
-        auto help = TextOf(context, PetText, "0x424a3f");
+        auto help = Ui::TextOrError(context.texts, PetText, "0x424a3f");
         if (!help.HasValue())
             return Core::Unexpected(std::move(help).Error());
         turn.view.buttonHelp = Ui::HelpView{.shown = true, .text = std::string(help.Value())};
@@ -266,7 +260,7 @@ Core::Expected<void, std::string> FillTheLevelAndLife(StatColumn& column, const 
 {
     Ui::GameHudContext& context = column.turn.context;
     PetView& view = column.turn.view;
-    auto level = TextOf(context, LevelText, "0x4149da");
+    auto level = Ui::TextOrError(context.texts, LevelText, "0x4149da");
     if (!level.HasValue())
         return Core::Unexpected(std::move(level).Error());
     context.hud.textColors.text = PetColors::Level;
@@ -275,7 +269,7 @@ Core::Expected<void, std::string> FillTheLevelAndLife(StatColumn& column, const 
     view.level = levelText;
     column.top = F32(static_cast<double>(column.top) + FirstStep);
 
-    auto life = TextOf(context, LifeText, "0x414a55");
+    auto life = Ui::TextOrError(context.texts, LifeText, "0x414a55");
     if (!life.HasValue())
         return Core::Unexpected(std::move(life).Error());
     SetColors(context, PetColors::Line, PetColors::LineBackground);
@@ -288,7 +282,7 @@ Core::Expected<void, std::string> FillTheLevelAndLife(StatColumn& column, const 
     view.durabilityWidth = F32(scaled * DurabilityWidth);
     column.top = F32(static_cast<double>(column.top) + StatsStep);
 
-    auto experience = TextOf(context, ExperienceText, "0x414b7b");
+    auto experience = Ui::TextOrError(context.texts, ExperienceText, "0x414b7b");
     if (!experience.HasValue())
         return Core::Unexpected(std::move(experience).Error());
     column.AddLine(Crt::Sprintf(experience.Value(), stats.experience, stats.nextExperience));
@@ -304,7 +298,7 @@ Core::Expected<float, std::string> FillTheScepter(StatColumn& column)
     const Kernel::ItemState& weapon = context.world.OwnCharacter().equipment[0];
     if (weapon.id == Kernel::EmptyOwnItemId)
         return 0.0f;
-    auto scepterText = TextOf(context, ScepterText, "0x414cc4");
+    auto scepterText = Ui::TextOrError(context.texts, ScepterText, "0x414cc4");
     if (!scepterText.HasValue())
         return Core::Unexpected(std::move(scepterText).Error());
     const auto percent = static_cast<float>(weapon.magicPower);
@@ -341,11 +335,11 @@ Core::Expected<void, std::string> FillTheDamage(StatColumn& column, std::int32_t
         minimum += damage.min;
         maximum += damage.max;
     }
-    auto damageText = TextOf(context, DamageText, "0x4151ac");
+    auto damageText = Ui::TextOrError(context.texts, DamageText, "0x4151ac");
     if (!damageText.HasValue())
         return Core::Unexpected(std::move(damageText).Error());
     column.AddLine(Crt::Sprintf(damageText.Value(), minimum, maximum, static_cast<std::uint32_t>(stats.word12)));
-    auto speed = TextOf(context, AttackSpeedText, "0x41520b");
+    auto speed = Ui::TextOrError(context.texts, AttackSpeedText, "0x41520b");
     if (!speed.HasValue())
         return Core::Unexpected(std::move(speed).Error());
     column.AddLine(Crt::Sprintf(speed.Value(), static_cast<std::uint32_t>(stats.word10)));
@@ -360,7 +354,7 @@ Core::Expected<void, std::string> FillTheLeadership(StatColumn& column, const Ke
     const std::int32_t leadership = static_cast<std::int32_t>(stats.level) * LeadershipPerLevel + LeadershipBase;
     if (leadership <= 0)
         return {};
-    auto leadershipText = TextOf(context, LeadershipText, "0x415343");
+    auto leadershipText = Ui::TextOrError(context.texts, LeadershipText, "0x415343");
     if (!leadershipText.HasValue())
         return Core::Unexpected(std::move(leadershipText).Error());
     const auto access = OwnAccess(context);
@@ -387,7 +381,7 @@ Core::Expected<void, std::string> FillTheCommandHelp(Turn& turn)
         const double top = static_cast<double>(turn.layout.window.top) + box.top;
         if (mouseX < left || left + box.width < mouseX || mouseY < top || mouseY > top + box.height)
             continue;
-        auto help = TextOf(context, FirstCommandHelpText + command, "0x415845");
+        auto help = Ui::TextOrError(context.texts, FirstCommandHelpText + command, "0x415845");
         if (!help.HasValue())
             return Core::Unexpected(std::move(help).Error());
         turn.view.commandHelp = static_cast<std::int32_t>(command);
@@ -402,7 +396,7 @@ Core::Expected<void, std::string> FillTheCommandHelp(Turn& turn)
 Core::Expected<void, std::string> FillTheCommands(Turn& turn)
 {
     Ui::GameHudContext& context = turn.context;
-    auto commandsTitle = TextOf(context, CommandsTitleText, "0x41560b");
+    auto commandsTitle = Ui::TextOrError(context.texts, CommandsTitleText, "0x41560b");
     if (!commandsTitle.HasValue())
         return Core::Unexpected(std::move(commandsTitle).Error());
     SetColors(context, PetColors::CommandsTitle, PetColors::CommandsTitleBackground);
@@ -412,7 +406,7 @@ Core::Expected<void, std::string> FillTheCommands(Turn& turn)
     SetColors(context, PetColors::Line, PetColors::LineBackground);
     for (std::size_t command = 0; command < turn.view.commands.size(); ++command)
     {
-        auto text = TextOf(context, FirstCommandText + command, "0x415691");
+        auto text = Ui::TextOrError(context.texts, FirstCommandText + command, "0x415691");
         if (!text.HasValue())
             return Core::Unexpected(std::move(text).Error());
         KeepTheMeasure(context, text.Value(), 0);
@@ -458,12 +452,12 @@ Core::Expected<void, std::string> FillTheHorseTab(Turn& turn, const PetWindowSta
     if (window.tab != HorseTab)
         return {};
     Ui::GameHudContext& context = turn.context;
-    auto horse = TextOf(context, DarkHorseText, "0x424eff");
+    auto horse = Ui::TextOrError(context.texts, DarkHorseText, "0x424eff");
     if (!horse.HasValue())
         return Core::Unexpected(std::move(horse).Error());
     if (Tables::ModelSlot{hero.pet.model} != DarkHorseModel)
     {
-        auto format = TextOf(context, MissingPetText, "0x424f69");
+        auto format = Ui::TextOrError(context.texts, MissingPetText, "0x424f69");
         if (!format.HasValue())
             return Core::Unexpected(std::move(format).Error());
         FillTheMissingPet(turn, PetContent::NoHorse, Crt::Sprintf(format.Value(), horse.Value()));
@@ -481,7 +475,7 @@ Core::Expected<void, std::string> FillTheHorseTab(Turn& turn, const PetWindowSta
 Core::Expected<void, std::string> FillTheRavenTab(Turn& turn, const DarkSpirit& raven)
 {
     Ui::GameHudContext& context = turn.context;
-    auto name = TextOf(context, DarkRavenText, "0x416767");
+    auto name = Ui::TextOrError(context.texts, DarkRavenText, "0x416767");
     if (!name.HasValue())
         return Core::Unexpected(std::move(name).Error());
     SelectFont(context, FontKind::Bold);
@@ -510,7 +504,7 @@ Core::Expected<void, std::string> FillTheTab(Turn& turn, const PetWindowState& w
         return {};
     if (hero.darkSpirit)
         return FillTheRavenTab(turn, *hero.darkSpirit);
-    auto noPet = TextOf(turn.context, NoPetText, "0x4241d6");
+    auto noPet = Ui::TextOrError(turn.context.texts, NoPetText, "0x4241d6");
     if (!noPet.HasValue())
         return Core::Unexpected(std::move(noPet).Error());
     FillTheMissingPet(turn, PetContent::NoRaven, noPet.Value());
@@ -546,7 +540,7 @@ Core::Expected<void, std::string> FillTheOrderHelp(Turn& turn, std::uint8_t orde
     const auto iconX = static_cast<double>(turn.view.orderLeft);
     if (mouseX < iconX || mouseX > iconX + OrderHoverWidth || mouseY < OrderHoverTop || mouseY > OrderHoverBottom)
         return {};
-    auto help = TextOf(context, FirstCommandText + order, "0x4188f5");
+    auto help = Ui::TextOrError(context.texts, FirstCommandText + order, "0x4188f5");
     if (!help.HasValue())
         return Core::Unexpected(std::move(help).Error());
     turn.view.orderHelp = Ui::HelpView{.shown = true, .text = std::string(help.Value())};
@@ -567,7 +561,7 @@ Core::Expected<void, std::string> FillTheRavenHud(Turn& turn, const Kernel::Acto
         view.gaugeFill = static_cast<std::int32_t>(context.world.OwnCharacter().equipment[1].durability) *
                          RavenGaugeFill / RavenGaugeFull;
     }
-    auto name = TextOf(context, DarkRavenText, "0x41877b");
+    auto name = Ui::TextOrError(context.texts, DarkRavenText, "0x41877b");
     if (!name.HasValue())
         return Core::Unexpected(std::move(name).Error());
     view.ravenShown = true;

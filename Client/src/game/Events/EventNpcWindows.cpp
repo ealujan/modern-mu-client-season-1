@@ -73,16 +73,10 @@ bool SecondClass(std::uint8_t characterClass)
     return kind == Kernel::CharacterClass::MagicGladiator || kind == Kernel::CharacterClass::DarkLord;
 }
 
-Core::Expected<std::string_view, std::string> TextOf(const Tables::TextTable* texts, std::size_t index,
-                                                     std::string_view where)
-{
-    return Ui::TextOrError(texts, index, where);
-}
-
 // 0x632e30 with a Text.bmd text.
 Result MessageBoxOf(const Ui::GameUiContext& context, std::size_t index, std::string_view where)
 {
-    auto text = TextOf(context.texts, index, where);
+    auto text = Ui::TextOrError(context.texts, index, where);
     if (!text.HasValue())
         return Core::Unexpected(std::move(text).Error());
     Ui::OpenMessageBox(context.world.DialogBox(), context.world.Dialogs(), text.Value());

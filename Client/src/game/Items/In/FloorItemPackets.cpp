@@ -178,15 +178,6 @@ void InitializeTheObject(Kernel::FloorItemState& item, const FloorItemCreation& 
     item.objectState = object.state;
 }
 
-Core::Expected<std::string_view, std::string> TextOf(const Tables::TextTable* texts, std::size_t index,
-                                                     std::string_view where)
-{
-    const std::optional<std::string_view> text = Ui::TextAt(texts, index);
-    if (!text)
-        return Core::Unexpected(std::format("{}: falta el texto {} de Text.bmd", where, index));
-    return *text;
-}
-
 // 0x555190(name, text, 1): the names the 22 passes (0x5767994 and 0x5767998) are buffers nobody writes.
 Core::Expected<void, std::string> SystemLine(const Kernel::WorldEntryResources& resources, std::string_view text,
                                              std::string_view where)
@@ -207,7 +198,7 @@ Core::Expected<void, std::string> PickUpMessage(const Protocol::Items::PickUpRes
             std::format("0x4d0f5f: el elegido {} está fuera de la tabla 0x77f46c8", items.floor.chosen));
     const Kernel::FloorItemState& chosen =
         resources.world.DrawTail().floorItems[static_cast<std::size_t>(items.floor.chosen)];
-    const auto picked = TextOf(resources.texts, PickedUpText, "0x4d0f85");
+    const auto picked = Ui::TextOrError(resources.texts, PickedUpText, "0x4d0f85");
     if (!picked.HasValue())
         return Core::Unexpected(picked.Error());
     if (result.result == Protocol::Items::ZenPickedUp)
@@ -215,7 +206,7 @@ Core::Expected<void, std::string> PickUpMessage(const Protocol::Items::PickUpRes
         // 0x4d0f5f..0x4d0fb4: with the picked one alive.
         if (!chosen.alive)
             return {};
-        const auto zen = TextOf(resources.texts, ZenText, "0x4d0f8a");
+        const auto zen = Ui::TextOrError(resources.texts, ZenText, "0x4d0f8a");
         if (!zen.HasValue())
             return Core::Unexpected(zen.Error());
         return SystemLine(resources, Crt::Sprintf("%d %s %s", chosen.value, zen.Value(), picked.Value()), "0x4d0faf");
@@ -232,7 +223,7 @@ Core::Expected<void, std::string> PickUpMessage(const Protocol::Items::PickUpRes
 Core::Expected<void, std::string> FruitBox(Kernel::WorldState& world, const Tables::TextTable* texts, std::size_t text,
                                            std::string_view where)
 {
-    const auto line = TextOf(texts, text, where);
+    const auto line = Ui::TextOrError(texts, text, where);
     if (!line.HasValue())
         return Core::Unexpected(line.Error());
     Ui::OpenMessageBox(world.DialogBox(), world.Dialogs(), line.Value());
@@ -243,7 +234,7 @@ Core::Expected<void, std::string> FruitBox(Kernel::WorldState& world, const Tabl
 Core::Expected<void, std::string> FormattedFruitBox(Kernel::WorldState& world, const Tables::TextTable* texts,
                                                     std::size_t text, std::string_view where)
 {
-    const auto line = TextOf(texts, text, where);
+    const auto line = Ui::TextOrError(texts, text, where);
     if (!line.HasValue())
         return Core::Unexpected(line.Error());
     Ui::OpenMessageBox(world.DialogBox(), world.Dialogs(), Crt::Sprintf(line.Value()));
@@ -254,8 +245,8 @@ Core::Expected<void, std::string> FormattedFruitBox(Kernel::WorldState& world, c
 Core::Expected<void, std::string> FruitFailureBox(Kernel::WorldState& world, const Tables::TextTable* texts,
                                                   std::size_t kind, std::string_view where)
 {
-    const auto format = TextOf(texts, 1904, where);
-    const auto argument = TextOf(texts, kind, where);
+    const auto format = Ui::TextOrError(texts, 1904, where);
+    const auto argument = Ui::TextOrError(texts, kind, where);
     if (!format.HasValue())
         return Core::Unexpected(format.Error());
     if (!argument.HasValue())
@@ -290,9 +281,9 @@ Core::Expected<void, std::string> EatTheFruit(const Protocol::Items::StatFruit& 
             add(record.word48, fruit.points);
         }
     }
-    const auto format = TextOf(texts, FruitText, "0x4de7ca");
-    const auto statName = TextOf(texts, StatTexts[fruit.stat], "0x4de7c2");
-    const auto tail = TextOf(texts, adding ? FruitAddedText : FruitRemovedText, "0x4de7a5");
+    const auto format = Ui::TextOrError(texts, FruitText, "0x4de7ca");
+    const auto statName = Ui::TextOrError(texts, StatTexts[fruit.stat], "0x4de7c2");
+    const auto tail = Ui::TextOrError(texts, adding ? FruitAddedText : FruitRemovedText, "0x4de7a5");
     if (!format.HasValue())
         return Core::Unexpected(format.Error());
     if (!statName.HasValue())

@@ -114,18 +114,12 @@ constexpr std::int32_t UnionNumberRight = 0x8a;
 using Math::F32;
 using Math::Truncate;
 
-Core::Expected<std::string_view, std::string> TextOf(const Ui::GameHudContext& context, std::size_t index,
-                                                     std::string_view where)
-{
-    return Ui::TextOrError(context.texts, index, where);
-}
-
 // The button's text, on each draw: the language may have changed since the last one. The original copies it when it is
 // built (0x45b170) and changes it with the button's vtable + 0x30.
 Core::Expected<void, std::string> LabelTheButton(Ui::GameHudContext& context, Ui::OldButton& button, std::size_t text,
                                                  std::string_view where)
 {
-    auto label = TextOf(context, text, where);
+    auto label = Ui::TextOrError(context.texts, text, where);
     if (!label.HasValue())
         return Core::Unexpected(std::move(label).Error());
     button.label = std::string(label.Value());
@@ -144,7 +138,7 @@ Core::Expected<void, std::string> FillTheListHead(Ui::GameHudContext& context, U
     view.headerColors = context.hud.textColors;
     for (std::size_t header = 0; header < headers.size(); ++header)
     {
-        auto text = TextOf(context, headers[header], "0x46cb20");
+        auto text = Ui::TextOrError(context.texts, headers[header], "0x46cb20");
         if (!text.HasValue())
             return Core::Unexpected(std::move(text).Error());
         view.headers.push_back(GuildListHeader{.text = std::string(text.Value()),
@@ -199,7 +193,7 @@ FillTheMemberRow(Ui::GameHudContext& context, const GuildWindowState& window, st
     if (look)
     {
         // 0x46d300: 0x465950(x, y, text, 0x46, 0, 2, 0, 0x280), centered in a 0x46 box without scaling.
-        auto text = TextOf(context, look->text, "0x46d2ca");
+        auto text = Ui::TextOrError(context.texts, look->text, "0x46d2ca");
         if (!text.HasValue())
             return Core::Unexpected(std::move(text).Error());
         shown.rankText = Ui::WindowDrawing::CenteredText(context, text.Value(), StatusBox);
@@ -288,13 +282,13 @@ Core::Expected<std::string, std::string> MembersLineOf(Ui::GameHudContext& conte
 {
     if (context.world.Hero().guildStatus == MasterStatus)
     {
-        auto format = TextOf(context, MasterMembersText, "0x6500e8");
+        auto format = Ui::TextOrError(context.texts, MasterMembersText, "0x6500e8");
         if (!format.HasValue())
             return Core::Unexpected(std::move(format).Error());
         const std::int32_t most = MostMembersOf(context);
         return Crt::Sprintf(format.Value(), guild.memberCount, most);
     }
-    auto format = TextOf(context, MembersText, "0x650331");
+    auto format = Ui::TextOrError(context.texts, MembersText, "0x650331");
     if (!format.HasValue())
         return Core::Unexpected(std::move(format).Error());
     return Crt::Sprintf(format.Value(), guild.memberCount);
@@ -305,7 +299,7 @@ Core::Expected<std::string, std::string> NoticeWriterOf(Ui::GameHudContext& cont
     const std::string_view writer = Kernel::GuildTextOf(window.name88);
     if (!writer.empty())
         return Kernel::ShownName(writer, context.world.Encodings().server);
-    auto none = TextOf(context, NoNoticeNameText, "0x65021c");
+    auto none = Ui::TextOrError(context.texts, NoNoticeNameText, "0x65021c");
     if (!none.HasValue())
         return Core::Unexpected(std::move(none).Error());
     return std::string(none.Value());
@@ -345,11 +339,11 @@ Core::Expected<void, std::string> FillTheNoticeTab(Ui::GameHudContext& context, 
         return Core::Unexpected(std::move(slot).Error());
     view.markSource = slot.Value();
     const std::int32_t box = BoxOfWidth(context, InfoTextBox);
-    auto guildText = TextOf(context, GuildText, "0x64fec8");
+    auto guildText = Ui::TextOrError(context.texts, GuildText, "0x64fec8");
     if (!guildText.HasValue())
         return Core::Unexpected(std::move(guildText).Error());
     view.info[0] = ColumnRun(context, Crt::Sprintf("%s :", guildText.Value()), box);
-    auto score = TextOf(context, ScoreText, "0x64ff0c");
+    auto score = Ui::TextOrError(context.texts, ScoreText, "0x64ff0c");
     if (!score.HasValue())
         return Core::Unexpected(std::move(score).Error());
     view.info[1] = ColumnRun(context, Crt::Sprintf(score.Value(), guild.score), box);
@@ -357,7 +351,7 @@ Core::Expected<void, std::string> FillTheNoticeTab(Ui::GameHudContext& context, 
     if (!members.HasValue())
         return Core::Unexpected(std::move(members).Error());
     view.info[2] = ColumnRun(context, members.Value(), box);
-    auto noticeName = TextOf(context, NoticeNameText, "0x650222");
+    auto noticeName = Ui::TextOrError(context.texts, NoticeNameText, "0x650222");
     if (!noticeName.HasValue())
         return Core::Unexpected(std::move(noticeName).Error());
     auto writer = NoticeWriterOf(context, window);
@@ -365,7 +359,7 @@ Core::Expected<void, std::string> FillTheNoticeTab(Ui::GameHudContext& context, 
         return Core::Unexpected(std::move(writer).Error());
     view.info[3] =
         ColumnRun(context, Crt::Sprintf("%s : %s", noticeName.Value(), std::string_view(writer.Value())), box);
-    auto title = TextOf(context, NoticeTitleText, "0x650277");
+    auto title = Ui::TextOrError(context.texts, NoticeTitleText, "0x650277");
     if (!title.HasValue())
         return Core::Unexpected(std::move(title).Error());
     view.noticeTitle = ColumnRun(context, title.Value(), BoxOfWidth(context, NoticeTitleBox));
@@ -424,7 +418,7 @@ Core::Expected<void, std::string> FillTheNoUnion(Ui::GameHudContext& context, Gu
             context.hud.textColors.text = NoUnionColor;
             context.hud.textColors.background = NoUnionBackground;
         }
-        auto text = TextOf(context, FirstNoUnionText + line, "0x651443");
+        auto text = Ui::TextOrError(context.texts, FirstNoUnionText + line, "0x651443");
         if (!text.HasValue())
             return Core::Unexpected(std::move(text).Error());
         Ui::WindowDrawing::KeepTheMeasure(context, text.Value(), 0);

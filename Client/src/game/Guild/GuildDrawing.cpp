@@ -115,12 +115,6 @@ template <std::size_t Size> std::string_view NameOf(const std::array<char, Size>
     return {name.data(), static_cast<std::size_t>(end - name.begin())};
 }
 
-Core::Expected<std::string_view, std::string> PositionsTextOf(const Ui::GameHudContext& context, std::size_t index,
-                                                              std::string_view where)
-{
-    return Ui::TextOrError(context.texts, index, where);
-}
-
 // 0x5a7870..0x5a78b8: strcmp of each entry's +0xd with the rival; with none, EAX stays at 0 (0x5a78ba).
 std::int32_t MarkOf(const GuildState& guild, std::string_view rival)
 {
@@ -259,20 +253,21 @@ Core::Expected<void, std::string> FillThePositionsTexts(Ui::GameHudContext& cont
                                                         GuildPositionsView& view)
 {
     const std::int32_t box = BoxOfWidth(context, PositionsTextBox);
-    auto assistant = PositionsTextOf(context, AssistantText, "0x64f25c");
+    auto assistant = Ui::TextOrError(context.texts, AssistantText, "0x64f25c");
     if (!assistant.HasValue())
         return Core::Unexpected(std::move(assistant).Error());
     view.texts[0] = Ui::WindowDrawing::CenteredText(context, assistant.Value(), box);
-    auto battleMaster = PositionsTextOf(context, BattleMasterText, "0x64f2d9");
+    auto battleMaster = Ui::TextOrError(context.texts, BattleMasterText, "0x64f2d9");
     if (!battleMaster.HasValue())
         return Core::Unexpected(std::move(battleMaster).Error());
     view.texts[1] = Ui::WindowDrawing::CenteredText(context, battleMaster.Value(), box);
     // 0x64f2e8..0x64f310: sprintf with 1314, the name from 0x7d535a8 and the position (1301 with 0x40, otherwise 1302).
-    auto question = PositionsTextOf(context, PositionsQuestionText, "0x64f30a");
+    auto question = Ui::TextOrError(context.texts, PositionsQuestionText, "0x64f30a");
     if (!question.HasValue())
         return Core::Unexpected(std::move(question).Error());
-    auto position = PositionsTextOf(
-        context, guild.positions.choice == AssistantChoice ? AssistantNameText : BattleMasterNameText, "0x64f2f3");
+    auto position = Ui::TextOrError(
+        context.texts, guild.positions.choice == AssistantChoice ? AssistantNameText : BattleMasterNameText,
+        "0x64f2f3");
     if (!position.HasValue())
         return Core::Unexpected(std::move(position).Error());
     view.texts[2] = Ui::WindowDrawing::CenteredText(
@@ -281,7 +276,7 @@ Core::Expected<void, std::string> FillThePositionsTexts(Ui::GameHudContext& cont
                      std::string_view(Kernel::ShownName(guild.chosenName, context.world.Encodings().server)),
                      position.Value()),
         box);
-    auto hint = PositionsTextOf(context, PositionsHintText, "0x64f36d");
+    auto hint = Ui::TextOrError(context.texts, PositionsHintText, "0x64f36d");
     if (!hint.HasValue())
         return Core::Unexpected(std::move(hint).Error());
     view.texts[3] = Ui::WindowDrawing::CenteredText(context, hint.Value(), box);
@@ -304,7 +299,7 @@ Core::Expected<void, std::string> DrawTheGuildPositions(Ui::GameHudContext& cont
     {
         Ui::OldButton& button = positions.buttons[index];
         // Read on each draw, because the language may have changed.
-        auto label = PositionsTextOf(context, PositionsButtonTexts[index], "0x64f5f7");
+        auto label = Ui::TextOrError(context.texts, PositionsButtonTexts[index], "0x64f5f7");
         if (!label.HasValue())
             return Core::Unexpected(std::move(label).Error());
         button.label = std::string(label.Value());

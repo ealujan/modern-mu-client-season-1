@@ -127,12 +127,6 @@ constexpr std::uint8_t ChangeType = 2;
 using Math::F32;
 using Math::Truncate;
 
-Core::Expected<std::string_view, std::string> TextOf(const Tables::TextTable* texts, std::size_t index,
-                                                     std::string_view where)
-{
-    return Ui::TextOrError(texts, index, where);
-}
-
 // 0x6519ad..0x651ba4: the first time the union tab is chosen, with a union (+4 of the hero's guild entry, without
 // checking −1, which MuRet reads empty: Q-C1281), C1 03 E9 in the clear through the socket (0x6c82a0) and +0x84 at 1.
 Core::Expected<void, std::string> AskForTheUnionList(const GuildWindowStepContext& context)
@@ -284,7 +278,7 @@ Core::Expected<void, std::string> OpenTheGuildDialog(const GuildWindowStepContex
 Core::Expected<void, std::string> TellTheMaster(const GuildWindowStepContext& context, std::size_t text,
                                                 std::string_view where)
 {
-    auto line = TextOf(context.texts, text, where);
+    auto line = Ui::TextOrError(context.texts, text, where);
     if (!line.HasValue())
         return Core::Unexpected(std::move(line).Error());
     const std::array<std::string, 1> lines{std::string(line.Value())};
@@ -297,10 +291,10 @@ Core::Expected<void, std::string> AskAboutTheMember(const GuildWindowStepContext
 {
     if (context.measure == nullptr)
         return Core::Unexpected(std::string("0x650648: el diálogo de los paneles (0x6600d0) sin medidor"));
-    auto format = TextOf(context.texts, ChosenNameText, "0x650594");
+    auto format = Ui::TextOrError(context.texts, ChosenNameText, "0x650594");
     if (!format.HasValue())
         return Core::Unexpected(std::move(format).Error());
-    auto second = TextOf(context.texts, text, "0x65059f");
+    auto second = Ui::TextOrError(context.texts, text, "0x65059f");
     if (!second.HasValue())
         return Core::Unexpected(std::move(second).Error());
     const std::string shown = Kernel::ShownName(name, context.world.Encodings().server);
@@ -426,7 +420,7 @@ Core::Expected<std::array<std::string, DisbandTexts.size()>, std::string> Disban
     const bool translated = texts != nullptr && texts->Translated();
     for (std::size_t line = 0; line < DisbandTexts.size(); ++line)
     {
-        auto text = TextOf(texts, DisbandTexts[line], "0x64fce7");
+        auto text = Ui::TextOrError(texts, DisbandTexts[line], "0x64fce7");
         if (!text.HasValue())
             return Core::Unexpected(std::move(text).Error());
         const std::size_t start = line * DisbandSlot;
@@ -506,7 +500,7 @@ Core::Expected<void, std::string> StepTheUnionTab(const GuildWindowStepContext& 
                 return Core::Unexpected(std::string("0x650d35: el C1 07 E5 de salir de la alianza sin el cable"));
             context.send(Protocol::Guild::WriteRelationshipRequest(UnionRelation, BreakRequest, hero.key));
             // 0x651277..0x651290: sprintf with 1387 without arguments (Q-C1367) and 0x555190("", text, 1).
-            auto format = TextOf(context.texts, UnionLeftText, "0x65127a");
+            auto format = Ui::TextOrError(context.texts, UnionLeftText, "0x65127a");
             if (!format.HasValue())
                 return Core::Unexpected(std::move(format).Error());
             if (context.measure == nullptr)
@@ -525,10 +519,10 @@ Core::Expected<void, std::string> StepTheUnionTab(const GuildWindowStepContext& 
     const std::string_view name = Kernel::GuildTextOf(window.unions[*at].name);
     if (name == names.Value().guild)
         return {};
-    auto format = TextOf(context.texts, UnionKickText, "0x651367");
+    auto format = Ui::TextOrError(context.texts, UnionKickText, "0x651367");
     if (!format.HasValue())
         return Core::Unexpected(std::move(format).Error());
-    auto second = TextOf(context.texts, KickText, "0x651372");
+    auto second = Ui::TextOrError(context.texts, KickText, "0x651372");
     if (!second.HasValue())
         return Core::Unexpected(std::move(second).Error());
     const std::string shown = Kernel::ShownName(name, context.world.Encodings().server);
@@ -562,7 +556,7 @@ Core::Expected<void, std::string> FillTheTabs(Ui::GameHudContext& context, Guild
     const std::int32_t box = BoxOfWidth(context, TabTextBox);
     for (std::size_t index = 0; index < view.tabs.size(); ++index)
     {
-        auto text = TextOf(context.texts, TabTexts[index], "0x6520cd");
+        auto text = Ui::TextOrError(context.texts, TabTexts[index], "0x6520cd");
         if (!text.HasValue())
             return Core::Unexpected(std::move(text).Error());
         view.tabs[index].label = Ui::WindowDrawing::CenteredText(context, text.Value(), box);
@@ -782,7 +776,7 @@ namespace
 Core::Expected<void, std::string> FillTheFrame(Ui::GameHudContext& context, const GuildState& guild,
                                                GuildWindowView& view)
 {
-    auto title = TextOf(context.texts, TitleText, "0x651cd5");
+    auto title = Ui::TextOrError(context.texts, TitleText, "0x651cd5");
     if (!title.HasValue())
         return Core::Unexpected(std::move(title).Error());
     context.hud.textColors = TitleColors;
@@ -808,7 +802,7 @@ Core::Expected<void, std::string> FillTheFrame(Ui::GameHudContext& context, cons
         context.hud.textColors.text = NoGuildColor;
         for (std::size_t line = 0; line < NoGuildTexts.size(); ++line)
         {
-            auto text = TextOf(context.texts, NoGuildTexts[line], "0x651e25");
+            auto text = Ui::TextOrError(context.texts, NoGuildTexts[line], "0x651e25");
             if (!text.HasValue())
                 return Core::Unexpected(std::move(text).Error());
             Ui::WindowDrawing::KeepTheMeasure(context, text.Value(), 0);
@@ -818,7 +812,7 @@ Core::Expected<void, std::string> FillTheFrame(Ui::GameHudContext& context, cons
     const Kernel::LayoutBox& close = guild.window.layout.close;
     if (!MouseOverTheClose(context, view.x + close.left, view.y + close.top, close.width))
         return {};
-    auto help = TextOf(context.texts, CloseHelpText, "0x651ee6");
+    auto help = Ui::TextOrError(context.texts, CloseHelpText, "0x651ee6");
     if (!help.HasValue())
         return Core::Unexpected(std::move(help).Error());
     view.closeHelpShown = true;

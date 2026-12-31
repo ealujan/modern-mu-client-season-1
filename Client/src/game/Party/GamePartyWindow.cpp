@@ -89,11 +89,6 @@ constexpr double MemberLifeWidth = 90.0;
 // 0x5f108f..0x5f11a1: the kick button's help (text 189, 0x76caf58).
 constexpr std::size_t KickHelpText = Tables::Texts::WithdrawText;
 
-Core::Expected<std::string_view, std::string> TextOf(const Ui::GameHudContext& context, std::size_t index,
-                                                     std::string_view where)
-{
-    return Ui::TextOrError(context.texts, index, where);
-}
 // A ten-byte name up to its first 0 (strcmp between the hero's +0x1d9 and 0x77f3cd0's slot; *inferred* with ten
 // letters, where strcmp goes on into the hero's +0x1e3 against the 0 at the slot's +0xa).
 std::string_view NameView(std::span<const std::byte> name)
@@ -179,7 +174,7 @@ Core::Expected<void, std::string> FillTheMember(Ui::GameHudContext& context, std
     Ui::WindowDrawing::KeepTheMeasure(context, member.name, 0);
     hud.textColors = PartyText::MemberData;
     Ui::WindowDrawing::SelectFont(context, FontKind::Normal);
-    auto map = TextOf(context, Maps::MapNameText(Maps::MapId{slot.map}), "0x5f0ec8");
+    auto map = Ui::TextOrError(context.texts, Maps::MapNameText(Maps::MapId{slot.map}), "0x5f0ec8");
     if (!map.HasValue())
         return Core::Unexpected(std::move(map).Error());
     Ui::WindowDrawing::KeepTheMeasure(context, map.Value(), 0);
@@ -224,7 +219,7 @@ Core::Expected<void, std::string> FillTheOpenParty(Ui::GameHudContext& context, 
 {
     Kernel::HudState& hud = context.hud;
     view.open = true;
-    auto title = TextOf(context, TitleText, "0x5f0cf6");
+    auto title = Ui::TextOrError(context.texts, TitleText, "0x5f0cf6");
     if (!title.HasValue())
         return Core::Unexpected(std::move(title).Error());
     hud.textColors = PartyText::Title;
@@ -238,7 +233,7 @@ Core::Expected<void, std::string> FillTheOpenParty(Ui::GameHudContext& context, 
         view.emptyParty = true;
         for (std::size_t line = 0; line < EmptyLineCount; ++line)
         {
-            auto text = TextOf(context, FirstEmptyText + line, "0x5f0d45");
+            auto text = Ui::TextOrError(context.texts, FirstEmptyText + line, "0x5f0d45");
             if (!text.HasValue())
                 return Core::Unexpected(std::move(text).Error());
             Ui::WindowDrawing::KeepTheMeasure(context, text.Value(), 0);
@@ -283,7 +278,7 @@ Core::Expected<void, std::string> FillTheKickHelps(Ui::GameHudContext& context, 
         if (!Ui::WindowDrawing::MouseInBox(context.mouse, left, top, box.width, box.height))
             continue;
         member.kickPressed = context.leftDown;
-        auto help = TextOf(context, KickHelpText, "0x5f118f");
+        auto help = Ui::TextOrError(context.texts, KickHelpText, "0x5f118f");
         if (!help.HasValue())
             return Core::Unexpected(std::move(help).Error());
         member.kickHelp = PartyHelp{.shown = true, .text = std::string(help.Value())};
@@ -305,7 +300,7 @@ Core::Expected<void, std::string> FillTheCloseHelp(Ui::GameHudContext& context, 
             context.mouse, F32(static_cast<double>(hud.partyX) + static_cast<double>(box.left)),
             F32(static_cast<double>(hud.partyY) + static_cast<double>(box.top)), box.width, box.height))
         return {};
-    auto help = TextOf(context, CloseHelpText, "0x5f12aa");
+    auto help = Ui::TextOrError(context.texts, CloseHelpText, "0x5f12aa");
     if (!help.HasValue())
         return Core::Unexpected(std::move(help).Error());
     view.closeHelp = PartyHelp{.shown = true, .text = std::string(help.Value())};

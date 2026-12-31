@@ -98,12 +98,6 @@ Models::LogicalAccess OwnAccess(Ui::GameHudContext& context)
     return Models::LogicalAccess(context.ownRecordDepth, context.random, Models::OwnRecordCloseRandoms);
 }
 
-Core::Expected<std::string_view, std::string> TextOf(const Ui::GameHudContext& context, std::size_t index,
-                                                     std::string_view where)
-{
-    return Ui::TextOrError(context.texts, index, where);
-}
-
 void SelectFont(Ui::GameHudContext& context, FontKind font)
 {
     context.hud.dcFont = font;
@@ -175,10 +169,11 @@ Core::Expected<std::string, std::string> TheServerLine(const Ui::GameHudContext&
     const int number = FrontEnd::ServerNumber(*context.chosenServer);
     const bool nonPvp = FrontEnd::IsNonPvp(*slot, number);
     // 0x447c70: 460 without PvP and 461 otherwise, like the account title.
-    auto serverFormat = TextOf(context, FrontEnd::LoginTitleText(*slot, number), nonPvp ? "0x5ee668" : "0x5ee696");
+    auto serverFormat =
+        Ui::TextOrError(context.texts, FrontEnd::LoginTitleText(*slot, number), nonPvp ? "0x5ee668" : "0x5ee696");
     if (!serverFormat.HasValue())
         return Core::Unexpected(serverFormat.Error());
-    auto groupName = TextOf(context, FrontEnd::GroupNameText(group), "0x5ee660");
+    auto groupName = Ui::TextOrError(context.texts, FrontEnd::GroupNameText(group), "0x5ee660");
     if (!groupName.HasValue())
         return Core::Unexpected(groupName.Error());
     return Sprintf(serverFormat.Value(), groupName.Value(), static_cast<std::int32_t>(number));
@@ -201,10 +196,10 @@ Core::Expected<void, std::string> FillTheHeader(Window& window)
         name = own.Value();
         // 0x5ee48c..0x5ee4ab: text 20 + (+0xb >> 3) · 5 + (+0xb & 7).
         const std::uint8_t recordClass = window.own.characterClass;
-        auto classText = TextOf(context,
-                                FirstClassText + static_cast<std::size_t>(recordClass >> 3u) * 5u +
-                                    static_cast<std::size_t>(recordClass & 7u),
-                                "0x5ee4ab");
+        auto classText = Ui::TextOrError(context.texts,
+                                         FirstClassText + static_cast<std::size_t>(recordClass >> 3u) * 5u +
+                                             static_cast<std::size_t>(recordClass & 7u),
+                                         "0x5ee4ab");
         if (!classText.HasValue())
             return Core::Unexpected(classText.Error());
         className = Sprintf("(%s)", classText.Value());
@@ -233,10 +228,10 @@ Core::Expected<void, std::string> FillTheLevel(Window& window)
 {
     Ui::GameHudContext& context = window.context;
     const Kernel::OwnCharacterRecord& own = window.own;
-    auto levelFormat = TextOf(context, LevelText, "0x5ee8e5");
-    auto experienceFormat = TextOf(context, ExperienceText, "0x5eeb4e");
-    auto create = TextOf(context, CreateText, "0x5eedfa");
-    auto decrease = TextOf(context, DecreaseText, "0x5eedf3");
+    auto levelFormat = Ui::TextOrError(context.texts, LevelText, "0x5ee8e5");
+    auto experienceFormat = Ui::TextOrError(context.texts, ExperienceText, "0x5eeb4e");
+    auto create = Ui::TextOrError(context.texts, CreateText, "0x5eedfa");
+    auto decrease = Ui::TextOrError(context.texts, DecreaseText, "0x5eedf3");
     if (!levelFormat.HasValue())
         return Core::Unexpected(levelFormat.Error());
     if (!experienceFormat.HasValue())
@@ -363,9 +358,9 @@ Core::Expected<bool, std::string> FillTheStrength(Window& window)
 {
     Ui::GameHudContext& context = window.context;
     const Kernel::OwnCharacterRecord& own = window.own;
-    auto strengthFormat = TextOf(context, StrengthText, "0x5ef04e");
-    auto rateFormat = TextOf(context, DamageRateText, "0x5ef4f5");
-    auto damageFormat = TextOf(context, DamageText, "0x5ef554");
+    auto strengthFormat = Ui::TextOrError(context.texts, StrengthText, "0x5ef04e");
+    auto rateFormat = Ui::TextOrError(context.texts, DamageRateText, "0x5ef4f5");
+    auto damageFormat = Ui::TextOrError(context.texts, DamageText, "0x5ef554");
     if (!strengthFormat.HasValue())
         return Core::Unexpected(strengthFormat.Error());
     if (!rateFormat.HasValue())
@@ -401,12 +396,12 @@ Core::Expected<void, std::string> FillTheAgility(Window& window, bool fullSet)
 {
     Ui::GameHudContext& context = window.context;
     const Kernel::OwnCharacterRecord& own = window.own;
-    auto agilityFormat = TextOf(context, AgilityText, "0x5efd55");
-    auto defenseFormat = TextOf(context,
-                                fullSet ? (own.word60 != 0 ? DefenseRateBonusText : DefenseBonusText)
-                                        : (own.word60 != 0 ? DefenseRateText : DefenseText),
-                                "0x5eff86");
-    auto speedFormat = TextOf(context, SpeedText, "0x5f008b");
+    auto agilityFormat = Ui::TextOrError(context.texts, AgilityText, "0x5efd55");
+    auto defenseFormat = Ui::TextOrError(context.texts,
+                                         fullSet ? (own.word60 != 0 ? DefenseRateBonusText : DefenseBonusText)
+                                                 : (own.word60 != 0 ? DefenseRateText : DefenseText),
+                                         "0x5eff86");
+    auto speedFormat = Ui::TextOrError(context.texts, SpeedText, "0x5f008b");
     if (!agilityFormat.HasValue())
         return Core::Unexpected(agilityFormat.Error());
     if (!defenseFormat.HasValue())
@@ -501,7 +496,7 @@ Core::Expected<void, std::string> FillTheMagic(Window& window)
     if (IsCodeIn(ItemGroup::Staffs, type) || type == Codes::RuneBlade || type == Codes::ExplosionBlade ||
         type == Codes::DarkReignBlade)
     {
-        auto format = TextOf(context, MagicBonusText, "0x5f05f1");
+        auto format = Ui::TextOrError(context.texts, MagicBonusText, "0x5f05f1");
         if (!format.HasValue())
             return Core::Unexpected(format.Error());
         const auto bonus = TheStaffBonus(context, right, maxBefore);
@@ -511,7 +506,7 @@ Core::Expected<void, std::string> FillTheMagic(Window& window)
     }
     else
     {
-        auto format = TextOf(context, MagicText, "0x5f057e");
+        auto format = Ui::TextOrError(context.texts, MagicText, "0x5f057e");
         if (!format.HasValue())
             return Core::Unexpected(format.Error());
         text = Sprintf(format.Value(), min, max);
@@ -531,11 +526,11 @@ struct VitalityFormats
 
 Core::Expected<VitalityFormats, std::string> TheVitalityFormats(const Ui::GameHudContext& context)
 {
-    auto vitality = TextOf(context, VitalityText, "0x5f0243");
-    auto life = TextOf(context, LifeText, "0x5f02c2");
-    auto energy = TextOf(context, EnergyText, "0x5f0356");
-    auto mana = TextOf(context, ManaText, "0x5f03d5");
-    auto letters = TextOf(context, LettersText, "0x5f093f");
+    auto vitality = Ui::TextOrError(context.texts, VitalityText, "0x5f0243");
+    auto life = Ui::TextOrError(context.texts, LifeText, "0x5f02c2");
+    auto energy = Ui::TextOrError(context.texts, EnergyText, "0x5f0356");
+    auto mana = Ui::TextOrError(context.texts, ManaText, "0x5f03d5");
+    auto letters = Ui::TextOrError(context.texts, LettersText, "0x5f093f");
     for (const auto* text : {&vitality, &life, &energy, &mana, &letters})
     {
         if (!text->HasValue())
@@ -553,7 +548,7 @@ Core::Expected<VitalityFormats, std::string> TheVitalityFormats(const Ui::GameHu
 Core::Expected<void, std::string> FillTheSkillDamage(Window& window, std::uint32_t energy)
 {
     Ui::GameHudContext& context = window.context;
-    auto format = TextOf(context, SkillDamageText, "0x5f065a");
+    auto format = Ui::TextOrError(context.texts, SkillDamageText, "0x5f065a");
     if (!format.HasValue())
         return Core::Unexpected(format.Error());
     std::uint32_t percent = 200;
@@ -571,7 +566,7 @@ Core::Expected<void, std::string> FillTheSkillDamage(Window& window, std::uint32
 Core::Expected<void, std::string> FillThePointsToDistribute(Window& window)
 {
     Ui::GameHudContext& context = window.context;
-    auto format = TextOf(context, PointsText, "0x5f0732");
+    auto format = Ui::TextOrError(context.texts, PointsText, "0x5f0732");
     if (!format.HasValue())
         return Core::Unexpected(format.Error());
     SelectFont(context, FontKind::Bold);
@@ -676,7 +671,7 @@ Core::Expected<void, std::string> FillTheCommand(Window& window)
 {
     Ui::GameHudContext& context = window.context;
     const Kernel::OwnCharacterRecord& own = window.own;
-    auto format = TextOf(context, CommandText, "0x5f0aef");
+    auto format = Ui::TextOrError(context.texts, CommandText, "0x5f0aef");
     if (!format.HasValue())
         return Core::Unexpected(format.Error());
     SelectFont(context, FontKind::Bold);
@@ -702,7 +697,7 @@ Core::Expected<void, std::string> FillTheCloseHelp(Window& window)
         return {};
     SelectFont(context, FontKind::Normal);
     SetColors(context, Render::PackedColor{0xffffffffu}, Render::PackedColor{0xff000000u});
-    auto help = TextOf(context, CloseHelpText, "0x5f757b");
+    auto help = Ui::TextOrError(context.texts, CloseHelpText, "0x5f757b");
     if (!help.HasValue())
         return Core::Unexpected(help.Error());
     window.view.closeHelp = Ui::HelpView{.shown = true, .text = std::string(help.Value())};

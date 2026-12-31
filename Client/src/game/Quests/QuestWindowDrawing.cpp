@@ -92,12 +92,6 @@ struct Turn
     QuestView& view;
 };
 
-Core::Expected<std::string_view, std::string> TextOf(const Ui::GameHudContext& context, std::size_t index,
-                                                     std::string_view where)
-{
-    return Ui::TextOrError(context.texts, index, where);
-}
-
 Core::Expected<const Tables::QuestRecord*, std::string> RecordOf(const QuestState& quest, std::size_t record,
                                                                  std::string_view where)
 {
@@ -250,7 +244,7 @@ Core::Expected<void, std::string> FillTheFinish(Turn& turn)
     if (PressTheFinish(turn))
         turn.view.finish = FinishKind::Pressed;
     SelectFont(context, FontKind::Normal);
-    auto finish = TextOf(context, FinishText, "0x41bbd5");
+    auto finish = Ui::TextOrError(context.texts, FinishText, "0x41bbd5");
     if (!finish.HasValue())
         return Core::Unexpected(std::move(finish).Error());
     KeepCentered(context, finish.Value());
@@ -263,7 +257,7 @@ Core::Expected<void, std::string> FillTheRequiredZen(Turn& turn)
 {
     Ui::GameHudContext& context = turn.context;
     context.hud.textColors = QuestColors::Zen;
-    auto label = TextOf(context, ZenLabelText, "0x41bc88");
+    auto label = Ui::TextOrError(context.texts, ZenLabelText, "0x41bc88");
     if (!label.HasValue())
         return Core::Unexpected(std::move(label).Error());
     turn.view.zenShown = true;
@@ -287,7 +281,7 @@ Core::Expected<void, std::string> FillTheCloseHelp(Turn& turn, std::size_t index
     const float top = F32(static_cast<double>(turn.quest.y) + close.top);
     if (!Ui::WindowDrawing::MouseInBox(context.mouse, left, top, close.width, close.height))
         return {};
-    auto format = TextOf(context, index, where);
+    auto format = Ui::TextOrError(context.texts, index, where);
     if (!format.HasValue())
         return Core::Unexpected(std::move(format).Error());
     std::string help(format.Value());
@@ -455,7 +449,7 @@ Core::Expected<void, std::string> FillTheFirstTab(Turn& turn)
     default:
         return {};
     }
-    auto text = TextOf(context, state, "0x41c3b8");
+    auto text = Ui::TextOrError(context.texts, state, "0x41c3b8");
     if (!text.HasValue())
         return Core::Unexpected(std::move(text).Error());
     KeepCentered(context, text.Value());
@@ -468,7 +462,7 @@ Core::Expected<void, std::string> FillTheTabTitle(Turn& turn, std::size_t title,
 {
     SetColors(turn.context, QuestColors::TabTitle.text, QuestColors::TabTitle.background);
     SelectFont(turn.context, FontKind::Bold);
-    auto text = TextOf(turn.context, title, where);
+    auto text = Ui::TextOrError(turn.context.texts, title, where);
     if (!text.HasValue())
         return Core::Unexpected(std::move(text).Error());
     FillTheTitle(turn, text.Value());
@@ -489,7 +483,7 @@ Core::Expected<void, std::string> FillTheThirdTab(Turn& turn)
     std::array<std::string_view, 5> texts{};
     for (std::size_t i = 0; i < indices.size(); ++i)
     {
-        auto text = TextOf(context, indices[i], "0x41c528");
+        auto text = Ui::TextOrError(context.texts, indices[i], "0x41c528");
         if (!text.HasValue())
             return Core::Unexpected(std::move(text).Error());
         texts[i] = text.Value();
@@ -501,7 +495,7 @@ Core::Expected<void, std::string> FillTheThirdTab(Turn& turn)
     KeepCentered(context, texts[3]);
     KeepCentered(context, texts[4]);
     SelectFont(context, FontKind::BigBold);
-    auto format = TextOf(context, ThirdTabCountText, "0x41c5c7");
+    auto format = Ui::TextOrError(context.texts, ThirdTabCountText, "0x41c5c7");
     if (!format.HasValue())
         return Core::Unexpected(std::move(format).Error());
     // 0x41c5c2: the byte +6 + tab, with the tab at 2.
@@ -524,7 +518,7 @@ Core::Expected<void, std::string> FillTheTabs(Turn& turn)
     for (std::size_t tab = 0; tab < turn.view.tabNames.size(); ++tab)
     {
         context.hud.textColors.text = tab == turn.quest.tab ? QuestColors::Answer : QuestColors::ListTab;
-        auto text = TextOf(context, FirstTabText + tab, "0x41c897");
+        auto text = Ui::TextOrError(context.texts, FirstTabText + tab, "0x41c897");
         if (!text.HasValue())
             return Core::Unexpected(std::move(text).Error());
         KeepCentered(context, text.Value());
@@ -571,7 +565,7 @@ Core::Expected<void, std::string> FillTheButton(Turn& turn)
     if (!Ui::WindowDrawing::MouseInBox(context.mouse, static_cast<float>(button.left), static_cast<float>(button.top),
                                        button.width, button.height))
         return {};
-    auto name = TextOf(context, FirstTabText, "0x41cb10");
+    auto name = Ui::TextOrError(context.texts, FirstTabText, "0x41cb10");
     if (!name.HasValue())
         return Core::Unexpected(std::move(name).Error());
     // 0x6c64ec, "%s(%s)".

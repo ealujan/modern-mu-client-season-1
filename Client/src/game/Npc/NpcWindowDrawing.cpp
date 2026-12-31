@@ -75,12 +75,6 @@ constexpr float FeePerSquaredLevel = std::bit_cast<float>(0x3d23d70bu);
 using Math::F32;
 using Math::Truncate;
 
-Core::Expected<std::string_view, std::string> TextOf(const Ui::GameHudContext& context, std::size_t index,
-                                                     std::string_view where)
-{
-    return Ui::TextOrError(context.texts, index, where);
-}
-
 Models::LogicalAccess OwnAccess(Ui::GameHudContext& context)
 {
     return Models::LogicalAccess(context.ownRecordDepth, context.random, Models::OwnRecordCloseRandoms);
@@ -121,7 +115,7 @@ Core::Expected<Ui::HelpView, std::string> HelpOf(Ui::GameHudContext& context, co
     if (!MouseOnTheButton(context, box))
         return Ui::HelpView{};
     SelectFont(context, FontKind::Normal);
-    auto text = TextOf(context, help, where);
+    auto text = Ui::TextOrError(context.texts, help, where);
     if (!text.HasValue())
         return Core::Unexpected(text.Error());
     context.hud.textColors = AfterTheHelpColors;
@@ -140,12 +134,12 @@ Core::Expected<void, std::string> FillTheShopTitle(Ui::GameHudContext& context, 
 {
     SelectFont(context, FontKind::Bold);
     context.hud.textColors = WindowTitleColors;
-    auto title = TextOf(context, ShopTitleText, "0x5f4807");
+    auto title = Ui::TextOrError(context.texts, ShopTitleText, "0x5f4807");
     if (!title.HasValue())
         return Core::Unexpected(title.Error());
     view.title = title.Value();
     KeepTheTitleMeasure(context, title.Value());
-    auto taxFormat = TextOf(context, ShopTaxText, "0x5f4823");
+    auto taxFormat = Ui::TextOrError(context.texts, ShopTaxText, "0x5f4823");
     if (!taxFormat.HasValue())
         return Core::Unexpected(taxFormat.Error());
     const std::string tax = Crt::Sprintf(taxFormat.Value(), taxes.shop);
@@ -181,7 +175,7 @@ Core::Expected<void, std::string> FillTheRepairAllPrice(Ui::GameHudContext& cont
     view.priceKind = Ui::ZenKindOf(price);
     context.hud.textColors = WindowPriceColors;
     SelectFont(context, FontKind::Bold);
-    auto label = TextOf(context, RepairAllPriceText, "0x5f4dae");
+    auto label = Ui::TextOrError(context.texts, RepairAllPriceText, "0x5f4dae");
     if (!label.HasValue())
         return Core::Unexpected(label.Error());
     view.priceLabel = label.Value();
@@ -237,10 +231,10 @@ Core::Expected<void, std::string> FillTheWarehouseTitle(Ui::GameHudContext& cont
 {
     SelectFont(context, FontKind::Bold);
     context.hud.textColors = WindowTitleColors;
-    auto name = TextOf(context, WarehouseTitleText, "0x5f4f22");
+    auto name = Ui::TextOrError(context.texts, WarehouseTitleText, "0x5f4f22");
     if (!name.HasValue())
         return Core::Unexpected(name.Error());
-    auto state = TextOf(context, view.locked ? LockedText : UnlockedText, "0x5f4f1a");
+    auto state = Ui::TextOrError(context.texts, view.locked ? LockedText : UnlockedText, "0x5f4f1a");
     if (!state.HasValue())
         return Core::Unexpected(state.Error());
     const std::string title = std::format("{} ({})", name.Value(), state.Value());
@@ -261,7 +255,7 @@ Core::Expected<void, std::string> FillTheStoredZen(Ui::GameHudContext& context, 
     view.zen = Ui::FormatZen(zen);
     view.zenKind = Ui::ZenKindOf(zen);
     context.hud.textColors = WindowPriceColors;
-    auto label = TextOf(context, ZenText, "0x5f52bf");
+    auto label = Ui::TextOrError(context.texts, ZenText, "0x5f52bf");
     if (!label.HasValue())
         return Core::Unexpected(label.Error());
     view.zenLabel = label.Value();
@@ -276,7 +270,7 @@ Core::Expected<void, std::string> FillTheWarehouseFee(Ui::GameHudContext& contex
 {
     context.hud.textColors = VaultFeeLabelColors;
     SelectFont(context, FontKind::Bold);
-    auto label = TextOf(context, FeeText, "0x5f538a");
+    auto label = Ui::TextOrError(context.texts, FeeText, "0x5f538a");
     if (!label.HasValue())
         return Core::Unexpected(label.Error());
     view.feeLabel = label.Value();
@@ -335,7 +329,7 @@ Core::Expected<void, std::string> FillTheWarehouse(Ui::GameHudContext& context, 
 Core::Expected<void, std::string> FillTheText(Ui::GameHudContext& context, std::size_t index, std::string_view where,
                                               std::string& shown)
 {
-    auto text = TextOf(context, index, where);
+    auto text = Ui::TextOrError(context.texts, index, where);
     if (!text.HasValue())
         return Core::Unexpected(text.Error());
     shown = text.Value();

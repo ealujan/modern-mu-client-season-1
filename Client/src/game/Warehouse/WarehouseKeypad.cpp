@@ -82,12 +82,6 @@ constexpr double Half = Math::HalfAsDouble;
 using Math::F32;
 using Math::Truncate;
 
-Core::Expected<std::string_view, std::string> TextOf(const Ui::GameHudContext& context, std::size_t index,
-                                                     std::string_view where)
-{
-    return Ui::TextOrError(context.texts, index, where);
-}
-
 // 0x5e9c15..0x5e9c4e
 std::size_t TitleOf(std::int32_t mode)
 {
@@ -305,7 +299,7 @@ namespace
 Core::Expected<void, std::string> FillTheLine(Ui::GameHudContext& context, std::size_t index, std::string_view where,
                                               std::string& into)
 {
-    auto text = TextOf(context, index, where);
+    auto text = Ui::TextOrError(context.texts, index, where);
     if (!text.HasValue())
         return Core::Unexpected(text.Error());
     into = text.Value();

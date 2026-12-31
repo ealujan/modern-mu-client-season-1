@@ -89,12 +89,6 @@ Models::LogicalAccess OwnAccess(Ui::GameHudContext& context)
     return Models::LogicalAccess(context.ownRecordDepth, context.random, Models::OwnRecordCloseRandoms);
 }
 
-Core::Expected<std::string_view, std::string> TextOf(const Ui::GameHudContext& context, std::size_t index,
-                                                     std::string_view where)
-{
-    return Ui::TextOrError(context.texts, index, where);
-}
-
 // SelectObject on the text DC: the font the following texts measure and draw with.
 void SelectFont(Ui::GameHudContext& context, Render::Text::FontKind font)
 {
@@ -151,7 +145,7 @@ Core::Expected<void, std::string> FillTheTitleAndTheZen(Ui::GameHudContext& cont
     SelectFont(context, Render::Text::FontKind::Bold);
     context.hud.textColors = Render::Text::TextColors{.text = Render::PackedColor{0xffffffffu},
                                                       .background = Render::PackedColor{0xff141414u}};
-    auto title = TextOf(context, InventoryTitleText, "0x5f241c");
+    auto title = Ui::TextOrError(context.texts, InventoryTitleText, "0x5f241c");
     if (!title.HasValue())
         return Core::Unexpected(title.Error());
     view.title = title.Value();
@@ -165,7 +159,7 @@ Core::Expected<void, std::string> FillTheTitleAndTheZen(Ui::GameHudContext& cont
     view.zenKind = Ui::ZenKindOf(zen);
     context.hud.textColors = Render::Text::TextColors{.text = Render::PackedColor{0xff96dcffu},
                                                       .background = Render::PackedColor{0xff282828u}};
-    auto label = TextOf(context, ZenText, "0x5f2795");
+    auto label = Ui::TextOrError(context.texts, ZenText, "0x5f2795");
     if (!label.HasValue())
         return Core::Unexpected(label.Error());
     view.zenLabel = label.Value();
@@ -242,7 +236,7 @@ Core::Expected<void, std::string> ShowTheHelp(Ui::GameHudContext& context, Inven
     SelectFont(context, Render::Text::FontKind::Normal);
     context.hud.textColors = Render::Text::TextColors{.text = Render::PackedColor{0xffffffffu},
                                                       .background = Render::PackedColor{0xff000000u}};
-    auto text = TextOf(context, index, where);
+    auto text = Ui::TextOrError(context.texts, index, where);
     if (!text.HasValue())
         return Core::Unexpected(text.Error());
     help.shown = true;
@@ -277,7 +271,7 @@ Core::Expected<void, std::string> FillTheHelpsAndTheSet(Ui::GameHudContext& cont
     SelectFont(context, Render::Text::FontKind::Bold);
     context.hud.textColors =
         Render::Text::TextColors{.text = Render::PackedColor{0xff000000u}, .background = Render::PackedColor{0x64u}};
-    auto set = TextOf(context, SetText, "0x40e786");
+    auto set = Ui::TextOrError(context.texts, SetText, "0x40e786");
     if (!set.HasValue())
         return Core::Unexpected(set.Error());
     view.setLabel = std::format("[{}]", set.Value());

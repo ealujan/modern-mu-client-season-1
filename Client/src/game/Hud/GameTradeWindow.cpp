@@ -62,12 +62,6 @@ constexpr std::size_t TradeThirdLineText = 367;
 constexpr std::int32_t ArrowTop = 0x1c;
 constexpr float ArrowBob = 0.01f;
 
-Core::Expected<std::string_view, std::string> TextOf(const Ui::GameHudContext& context, std::size_t index,
-                                                     std::string_view where)
-{
-    return Ui::TextOrError(context.texts, index, where);
-}
-
 // SelectObject on the text DC: the font the following texts measure and draw with.
 void SelectFont(Ui::GameHudContext& context, FontKind font)
 {
@@ -78,7 +72,7 @@ void SelectFont(Ui::GameHudContext& context, FontKind font)
 Core::Expected<void, std::string> FillText(const Ui::GameHudContext& context, std::size_t index, std::string_view where,
                                            std::string& into)
 {
-    auto text = TextOf(context, index, where);
+    auto text = Ui::TextOrError(context.texts, index, where);
     if (!text.HasValue())
         return Core::Unexpected(text.Error());
     into = text.Value();
@@ -135,7 +129,7 @@ Core::Expected<void, std::string> FillTheBack(Ui::GameHudContext& context, const
         return filled;
     SelectFont(context, FontKind::Bold);
     context.hud.textColors = TradeTitleColors;
-    auto title = TextOf(context, TradeTitleText, "0x5f3cf8");
+    auto title = Ui::TextOrError(context.texts, TradeTitleText, "0x5f3cf8");
     if (!title.HasValue())
         return Core::Unexpected(title.Error());
     Ui::WindowDrawing::KeepTheTitleMeasure(context, title.Value());
@@ -219,7 +213,7 @@ Core::Expected<void, std::string> FillTheOthersLevel(Ui::GameHudContext& context
 {
     view.levelBracket = LevelBracket(static_cast<std::int32_t>(context.world.Trade().otherLevel));
     context.hud.textColors.text = TradeLevelColor(view.levelBracket);
-    auto format = TextOf(context, TradeLevelFormatText, "0x5f4577");
+    auto format = Ui::TextOrError(context.texts, TradeLevelFormatText, "0x5f4577");
     if (!format.HasValue())
         return Core::Unexpected(format.Error());
     view.level = Crt::Sprintf(format.Value(), view.levelBracket);

@@ -153,12 +153,6 @@ constexpr Render::PackedColor TipColor = Ui::KitColors::Cornflower;
 constexpr std::uint32_t TipPeriod = 10000;
 constexpr std::int32_t TipCount = 4;
 constexpr std::int64_t FirstTipText = 1957;
-Core::Expected<std::string_view, std::string> TextOf(const Ui::GameHudContext& context, std::size_t index,
-                                                     std::string_view where)
-{
-    return Ui::TextOrError(context.texts, index, where);
-}
-
 // wsprintfA into the 300-byte stack buffer.
 Core::Expected<std::string, std::string> Formatted(const Tables::TextTable* texts, std::string_view format,
                                                    std::span<const Crt::FormatArgument> arguments,
@@ -177,7 +171,7 @@ Core::Expected<std::string, std::string> Formatted(const Tables::TextTable* text
 Core::Expected<std::string, std::string> TextInBuffer(const Ui::GameHudContext& context, std::size_t index,
                                                       std::string_view where)
 {
-    auto text = TextOf(context, index, where);
+    auto text = Ui::TextOrError(context.texts, index, where);
     if (!text.HasValue())
         return Core::Unexpected(std::move(text).Error());
     const std::array<Crt::FormatArgument, 1> arguments{Crt::TextArgument{.index = index, .text = text.Value()}};
@@ -281,7 +275,7 @@ Result FillTheResults(Ui::GameHudContext& context, Kernel::CrywolfInterface& ui,
         {{won ? WonText : LostText, "0x436a62"}, {won ? WonSecondText : LostSecondText, "0x436a9a"}}};
     for (std::size_t line = 0; line < lines.size(); ++line)
     {
-        auto text = TextOf(context, lines[line].first, lines[line].second);
+        auto text = Ui::TextOrError(context.texts, lines[line].first, lines[line].second);
         if (!text.HasValue())
             return Core::Unexpected(std::move(text).Error());
         view.lines[line] = Measured(context, text.Value());
@@ -416,7 +410,7 @@ Result FillTheTips(Ui::GameHudContext& context, Kernel::CrywolfInterface& ui, st
         const std::int64_t index = FirstTipText + (std::int64_t{tip} * TipCount) + row;
         if (index < 0)
             return Core::Unexpected(std::format("0x430225: el consejo {} lee el texto {} de Text.bmd", tip, index));
-        auto text = TextOf(context, static_cast<std::size_t>(index), "0x430237");
+        auto text = Ui::TextOrError(context.texts, static_cast<std::size_t>(index), "0x430237");
         if (!text.HasValue())
             return Core::Unexpected(std::move(text).Error());
         view.tips.push_back(Measured(context, text.Value()));
@@ -471,7 +465,7 @@ Core::Expected<std::int32_t, std::string> StepTheClock(Kernel::CrywolfInterface&
 
 Result FillTheBoss(Ui::GameHudContext& context, const Kernel::CrywolfInterface& ui, CrywolfView& view)
 {
-    auto bossFormat = TextOf(context, BossText, "0x437369");
+    auto bossFormat = Ui::TextOrError(context.texts, BossText, "0x437369");
     if (!bossFormat.HasValue())
         return Core::Unexpected(std::move(bossFormat).Error());
     auto boss = Formatted(context.texts, bossFormat.Value(), {}, "0x437369");
@@ -497,7 +491,7 @@ Result FillTheFrame(Ui::GameHudContext& context, const Kernel::CrywolfInterface&
     Kernel::HudState& hud = context.hud;
     hud.dcFont = FontKind::Normal;
     hud.textColors = Render::Text::TextColors{.text = TitleColor};
-    auto countFormat = TextOf(context, CountText, "0x4372ba");
+    auto countFormat = Ui::TextOrError(context.texts, CountText, "0x4372ba");
     if (!countFormat.HasValue())
         return Core::Unexpected(std::move(countFormat).Error());
     const std::array<Crt::FormatArgument, 1> countArguments{ui.dword723bd8};

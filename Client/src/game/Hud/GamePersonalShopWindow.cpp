@@ -68,18 +68,12 @@ constexpr std::array<ShopLine, 5> OtherShopLines{
     {{1110, "0x5f36e4"}, {1111, "0x5f370a"}, {1112, "0x5f3731"}, {1114, "0x5f3759"}, {1116, "0x5f377f"}}};
 constexpr std::array<ShopLine, 2> PulsingShopLines{{{ShopSoldOutText, "0x5f367d"}, {ShopZenOnlyText, "0x5f36a7"}}};
 
-Core::Expected<std::string_view, std::string> TextOf(const Ui::GameHudContext& context, std::size_t index,
-                                                     std::string_view where)
-{
-    return Ui::TextOrError(context.texts, index, where);
-}
-
 // A text of Text.bmd into the view, in UTF-8, leaving its measure as 0x554180 does (with a box of `width` · W / 640,
 // or none).
 Core::Expected<void, std::string> FillText(Ui::GameHudContext& context, std::size_t index, std::string_view where,
                                            std::uint32_t width, std::string& into)
 {
-    auto text = TextOf(context, index, where);
+    auto text = Ui::TextOrError(context.texts, index, where);
     if (!text.HasValue())
         return Core::Unexpected(text.Error());
     const std::int32_t box = width == 0 ? 0 : Ui::WindowDrawing::BoxWidth(context, width);
@@ -93,7 +87,7 @@ Core::Expected<void, std::string> FillTheTitle(Ui::GameHudContext& context, Pers
 {
     context.hud.dcFont = FontKind::Bold;
     context.hud.textColors = ShopTitleColors;
-    auto title = TextOf(context, ShopTitleText, "0x5f30f9");
+    auto title = Ui::TextOrError(context.texts, ShopTitleText, "0x5f30f9");
     if (!title.HasValue())
         return Core::Unexpected(title.Error());
     Ui::WindowDrawing::KeepTheTitleMeasure(context, title.Value());
@@ -121,7 +115,7 @@ Core::Expected<void, std::string> FillTheName(Ui::GameHudContext& context, const
                                               PersonalShopView& view)
 {
     context.hud.textColors = ShopNameColors;
-    auto placeholder = TextOf(context, ShopNoTitleText, "0x5f329f");
+    auto placeholder = Ui::TextOrError(context.texts, ShopNoTitleText, "0x5f329f");
     if (!placeholder.HasValue())
         return Core::Unexpected(placeholder.Error());
     // The title is the server's bytes; without one, the table's text.

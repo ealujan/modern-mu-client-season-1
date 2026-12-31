@@ -60,12 +60,6 @@ bool InBox(std::int32_t mouseX, std::int32_t mouseY, const Ui::Rect& box)
     return mouseX >= box.x && mouseX < box.x + box.width && mouseY >= box.y && mouseY < box.y + box.height;
 }
 
-Core::Expected<std::string_view, std::string> TextOf(const Tables::TextTable* texts, std::size_t index,
-                                                     std::string_view where)
-{
-    return Ui::TextOrError(texts, index, where);
-}
-
 // 0x5e6d34..0x5e6dab with 0x6c7b8c at 1: GetText of the EDIT (vtable + 0x50, up to 0xff bytes) onto the stack and the
 // three dwords at [ebp-0x58], [ebp-0x54] and [ebp-0x50]. After the '\0' of a text under 11 letters lie the bytes the
 // stack held, which MuRet zeroes (P-C247). More than 12 letters would overwrite the step's stack: only a SetText that
@@ -91,7 +85,7 @@ Result StepTheSerialNumber(const Ui::GameUiContext& context, const Ui::OpenWindo
         return {};
     if (CountInventoryItems(context.world.Inventory(), FreeSlot, AnyLevel) == 0)
     {
-        auto text = TextOf(context.texts, InventoryFullText, "0x5e6d22");
+        auto text = Ui::TextOrError(context.texts, InventoryFullText, "0x5e6d22");
         if (!text.HasValue())
             return Core::Unexpected(std::move(text).Error());
         Ui::OpenMessageBox(context.world.DialogBox(), context.world.Dialogs(), text.Value());

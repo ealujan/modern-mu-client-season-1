@@ -144,17 +144,11 @@ bool RowHovered(const Ui::GameHudContext& context, const Ui::Rect& row)
            context.world.Cursor().count == 0;
 }
 
-Core::Expected<std::string_view, std::string> TextOf(const Ui::GameHudContext& context, std::size_t index,
-                                                     std::string_view where)
-{
-    return Ui::TextOrError(context.texts, index, where);
-}
-
 // A Text.bmd text into the view and, for the measure the draw takes of it, as it is.
 Core::Expected<std::string_view, std::string> CopyInto(const Ui::GameHudContext& context, std::size_t index,
                                                        std::string_view where, std::string& view)
 {
-    auto text = TextOf(context, index, where);
+    auto text = Ui::TextOrError(context.texts, index, where);
     if (text.HasValue())
         view = text.Value();
     return text;
@@ -170,7 +164,7 @@ void MeasureCentered(Ui::GameHudContext& context, std::string_view text)
 Core::Expected<std::string, std::string> RowText(const Ui::GameHudContext& context, std::size_t index,
                                                  std::span<const Crt::FormatArgument> arguments, std::string_view where)
 {
-    auto format = TextOf(context, index, where);
+    auto format = Ui::TextOrError(context.texts, index, where);
     if (!format.HasValue())
         return Core::Unexpected(std::move(format).Error());
     auto text = Crt::FormatOriginal(Crt::FormatFunction::Sprintf, format.Value(), arguments, where);
@@ -586,7 +580,7 @@ Result FillTheDevilSquare(Ui::GameHudContext& context, EventsState& events, Even
     // 0x5f5d8a..0x5f5dd9: 670 to 675 at (x + 0x1e, y + 0x41), in steps of 20.
     for (std::size_t line = 0; line < Npc::SquareCount; ++line)
     {
-        auto story = TextOf(context, FirstSquareStory + line, "0x5f5dc2");
+        auto story = Ui::TextOrError(context.texts, FirstSquareStory + line, "0x5f5dc2");
         if (!story.HasValue())
             return Core::Unexpected(std::move(story).Error());
         AddTheStory(context, view, story.Value());
@@ -625,7 +619,7 @@ Result FillTheBloodCastle(Ui::GameHudContext& context, const EventsState& events
     }
     if (auto title = FillTheNpcTitle(context, BloodCastleTitle, "0x5f649d", view); !title.HasValue())
         return title;
-    auto story = TextOf(context, BloodCastleStory, "0x5f64e2");
+    auto story = Ui::TextOrError(context.texts, BloodCastleStory, "0x5f64e2");
     if (!story.HasValue())
         return Core::Unexpected(std::move(story).Error());
     for (const std::string& line : Ui::SplitIntoLines(story.Value(), StoryLines, StoryLineLetters))
