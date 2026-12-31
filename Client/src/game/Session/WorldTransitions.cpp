@@ -97,8 +97,7 @@ Core::Expected<void, std::string> ChangeTeleportMap(std::uint8_t map, std::uint1
             return dropped;
         // 4c7b34..4c7b53: the same writes as ResetTheCommands, without creating the object again.
         Ui::ResetTheCommands(resources.world.Panels().delegated);
-        if (auto dressed = Actors::DressTransitionHero(Actors::PublishedHero(resources), resources);
-            !dressed.HasValue())
+        if (auto dressed = Actors::DressTransitionHero(resources.world.Hero(), resources); !dressed.HasValue())
             return dressed;
         // 0x4c7b68: turn off the hero's helpers after publishing its equipment.
         Kernel::TurnOffHelpersOf(resources.world.Helpers(), resources.world.HeroIndex());
@@ -110,7 +109,7 @@ Core::Expected<void, std::string> ChangeTeleportMap(std::uint8_t map, std::uint1
         resources.world.LastSoundId() = Sound::ChaosSound;
     }
     ArmEventMapObject(loadedMap, resources.world);
-    if (auto height = RefreshTransitionHeight(Actors::PublishedHero(resources), resources); !height.HasValue())
+    if (auto height = RefreshTransitionHeight(resources.world.Hero(), resources); !height.HasValue())
         return height;
     // 0x4c7c17..0x4c7c4e: the welcome line to the new map.
     return AddTheWelcomeLine(resources);
@@ -132,7 +131,7 @@ Core::Expected<void, std::string> FinishTeleport(const Kernel::WorldEntryResourc
     Kernel::HoldTheWalk(resources.world.Mouse());
     if (auto closed = CloseTransitionWindows(resources); !closed.HasValue())
         return closed;
-    auto& hero = Actors::PublishedHero(resources);
+    auto& hero = resources.world.Hero();
     if (auto raven = RecreateTransitionRaven(hero, resources); !raven.HasValue())
         return raven;
     CreateTransitionArrival(hero, resources);
@@ -159,8 +158,8 @@ Core::Expected<void, std::string> RebuildRegenHero(const Protocol::Movement::Reg
                                                    const Kernel::WorldEntryResources& resources)
 {
     auto& world = resources.world;
-    const auto pk = Actors::PublishedHero(resources).pk;
-    const auto word1f2 = Actors::PublishedHero(resources).word1f2;
+    const auto pk = resources.world.Hero().pk;
+    const auto word1f2 = resources.world.Hero().word1f2;
     constexpr std::size_t ClearedActors = 400;
     for (std::size_t index = 0; index < ClearedActors; ++index)
         world.Actors()[index].alive = false;
@@ -206,8 +205,7 @@ Core::Expected<void, std::string> ChangeRegenMap(const Protocol::Movement::Regen
         return loaded;
     if (IsChaosCastle(oldMap) || IsChaosCastle(resources.world.CurrentMap()))
     {
-        if (auto dressed = Actors::DressTransitionHero(Actors::PublishedHero(resources), resources);
-            !dressed.HasValue())
+        if (auto dressed = Actors::DressTransitionHero(resources.world.Hero(), resources); !dressed.HasValue())
             return dressed;
     }
     if (!IsChaosCastle(resources.world.CurrentMap()))
@@ -229,7 +227,7 @@ Core::Expected<void, std::string> ApplyTeleport(const Protocol::Movement::Telepo
             {resources.world, resources.world.States().items, resources.cloth.random, inventory});
         !returned.HasValue())
         return returned;
-    auto& hero = Actors::PublishedHero(resources);
+    auto& hero = resources.world.Hero();
     WriteHeroCells(hero, reply, resources);
     if (auto height = RefreshTransitionHeight(hero, resources); !height.HasValue())
         return height;
@@ -256,7 +254,7 @@ Core::Expected<void, std::string> ApplyRegen(const Protocol::Movement::Regen& re
     auto& world = resources.world;
     world.Mouse().pendingClick = false;
     world.States().movement.gateRequestBlocked = 0;
-    Actors::PublishedHero(resources).alive = false;
+    resources.world.Hero().alive = false;
     ApplyRegenStats(reply, resources);
     if (auto rebuilt = RebuildRegenHero(reply, playerKey, resources); !rebuilt.HasValue())
         return rebuilt;
@@ -267,10 +265,10 @@ Core::Expected<void, std::string> ApplyRegen(const Protocol::Movement::Regen& re
     if (auto raven = RecreateTransitionRaven(hero, resources); !raven.HasValue())
         return raven;
     if (hero.alive)
-        hero.byte374 = (Actors::PublishedHero(resources).word1f2 != Kernel::NoItemModel &&
-                        hero.word1f2 == Actors::PublishedHero(resources).word1f2)
-                           ? 1
-                           : 0;
+        hero.byte374 =
+            (resources.world.Hero().word1f2 != Kernel::NoItemModel && hero.word1f2 == resources.world.Hero().word1f2)
+                ? 1
+                : 0;
     // 0x4c5048..0x4c504e: 0x65dc30, the map name sign, before closing the windows (0x657a90).
     Hud::ShowTheMapBanner(world.Hud().mapBanner, world.CurrentMap());
     if (auto closed = CloseTransitionWindows(resources); !closed.HasValue())
