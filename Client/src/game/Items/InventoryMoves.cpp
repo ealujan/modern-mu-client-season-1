@@ -970,13 +970,12 @@ InventoryServices InventoryServicesOf(const Kernel::WorldEntryResources& resourc
 {
     return InventoryServices{
         .items = resources.items,
-        .dressTheHero = [&resources]
-        { return Actors::DressTransitionHero(Actors::PublishedHero(resources), resources); },
+        .dressTheHero = [&resources] { return Actors::DressTransitionHero(resources.world.Hero(), resources); },
         .replaceTheRaven = [&resources]() -> Core::Expected<void, std::string>
         {
             if (resources.helperHooks == nullptr)
                 return Core::Unexpected(std::string("sin las mascotas que lo prestan"));
-            return resources.helperHooks->ReplaceTheRaven(Actors::PublishedHero(resources), resources);
+            return resources.helperHooks->ReplaceTheRaven(resources.world.Hero(), resources);
         },
         .systemMessage = [&resources](std::size_t index, std::int32_t type) -> Core::Expected<void, std::string>
         {
