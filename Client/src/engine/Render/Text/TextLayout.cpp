@@ -8,7 +8,6 @@
 
 #include <algorithm>
 #include <bit>
-#include <cstddef>
 #include <cstdint>
 #include <string_view>
 #include <vector>
