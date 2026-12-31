@@ -199,6 +199,10 @@ msgstr "Experiencia"
 msgid "FPS limit"
 msgstr "Límite de FPS"
 
+#: avisos-heroe.rml
+msgid "Fenrir"
+msgstr "Fenrir"
+
 #: grupo.rml
 msgid "Free place"
 msgstr "Lugar libre"

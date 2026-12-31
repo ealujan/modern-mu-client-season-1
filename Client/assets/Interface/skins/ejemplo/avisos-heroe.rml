@@ -4,7 +4,8 @@
 </head>
 <!-- The hero's warnings, in rows that end at one edge, durabilityLeft, where the windows and the party's list start: the
      arrows' and the bolts' count, the helper's name and life, and the worn pieces. The game has places of its own for
-     the count and the helper, of which only the height is used. The summon's is farther in, as the game puts it. -->
+     the count and the helper, of which only the height is used. The summon's is farther in, as the game puts it. The
+     Fenrir's name is empty in Text.bmd (1916), so the skin says it. -->
 <body data-model="heroNotices">
 <div data-for="count : ammo">
     <div class="fila" data-style-left="durabilityLeft + 'dp'" data-style-top="count.top + 'dp'">
@@ -13,7 +14,7 @@
     </div>
 </div>
 <div class="fila con-vida" data-if="helperShown" data-style-left="durabilityLeft + 'dp'" data-style-top="helperTop + 'dp'">
-    <div class="fila-placa"><div class="fila-texto">{{helperText}}</div></div>
+    <div class="fila-placa"><div class="fila-texto">{{helperText == '' ? tr('Fenrir') : helperText}}</div></div>
     <div class="vida"><img class="vida-relleno" src="mascota-vida.png" data-style-width="(helperFill * 1.03) + 'dp'"/></div>
     <div class="fila-marca"></div>
 </div>
