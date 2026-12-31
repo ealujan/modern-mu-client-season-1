@@ -15,7 +15,6 @@
 #include "Protocol/Items/Inventory.h"
 #include "Protocol/Opcodes.h"
 #include "Protocol/Outgoing.h"
-#include "Protocol/PacketLayouts.h"
 
 #include <algorithm>
 #include <array>
