@@ -163,7 +163,7 @@ Core::Expected<void, std::string> RebuildRegenHero(const Protocol::Movement::Reg
     constexpr std::size_t ClearedActors = 400;
     for (std::size_t index = 0; index < ClearedActors; ++index)
         world.Actors()[index].alive = false;
-    auto& hero = world.Actors()[static_cast<std::size_t>(world.HeroSlot())];
+    auto& hero = HeroInItsSlot(world);
     const auto guildStatus = hero.guildStatus;
     const auto byte369 = hero.byte369;
     const auto byte370 = hero.byte370;
@@ -259,7 +259,7 @@ Core::Expected<void, std::string> ApplyRegen(const Protocol::Movement::Regen& re
     if (auto rebuilt = RebuildRegenHero(reply, playerKey, resources); !rebuilt.HasValue())
         return rebuilt;
     ClearTransitionActorsAndItems(playerKey, resources);
-    auto& hero = world.Actors()[static_cast<std::size_t>(world.HeroSlot())];
+    auto& hero = HeroInItsSlot(world);
     if (auto changed = ChangeRegenMap(reply, playerKey, hero, resources); !changed.HasValue())
         return changed;
     if (auto raven = RecreateTransitionRaven(hero, resources); !raven.HasValue())

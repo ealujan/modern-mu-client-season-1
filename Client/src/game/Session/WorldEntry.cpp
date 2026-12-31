@@ -129,7 +129,7 @@ Core::Expected<void, std::string> BuildTheHero(const Protocol::FrontEnd::Charact
     world.HeroSlot() = resources.cloth.random.Next() % HeroSlots;
     const auto angle =
         static_cast<float>((static_cast<double>(reply.direction) - DirectionOffset) * DegreesPerDirection);
-    Kernel::ActorState& hero = resources.world.Hero();
+    Kernel::ActorState& hero = HeroInItsSlot(world);
     const Actors::ActorConstructionContext construction{.terrain = Kernel::TerrainOf(resources),
                                                         .map = world.CurrentMap(),
                                                         .scene = Terrain::CullingScene::Game,
@@ -150,7 +150,7 @@ void CopyTheIdentity(const Protocol::FrontEnd::CharacterSelectResult& reply,
                      const Kernel::WorldEntryResources& resources)
 {
     Kernel::WorldState& world = resources.world;
-    Kernel::ActorState& hero = resources.world.Hero();
+    Kernel::ActorState& hero = HeroInItsSlot(world);
     {
         const Models::LogicalAccess access(world.OwnRecordDepth(), resources.cloth.random,
                                            Models::OwnRecordCloseRandoms);
@@ -178,7 +178,7 @@ Core::Expected<void, std::string> DressTheHero(const Kernel::WorldEntryResources
                                                   .itemSetTables = resources.itemSetTables,
                                                   .itemSets = &world.ItemSets(),
                                                   .held = Player::HeldItemOf(world.Cursor())};
-    const auto dressed = Actors::ApplyActorEquipment(resources.world.Hero(), equipment);
+    const auto dressed = Actors::ApplyActorEquipment(HeroInItsSlot(world), equipment);
     if (!dressed.HasValue())
     {
         return Core::Unexpected(dressed.Error());
