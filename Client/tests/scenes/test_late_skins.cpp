@@ -278,11 +278,13 @@ void DrawTwoObjects(ModelBatch& batch, const ObjectModels& models, std::uint8_t 
 
 TEST(LateSkins, TheWorldsObjectsAreDrawnSkinned)
 {
+    const auto onTheGpu = ObjectModels(SomeSerial);
     ModelBatch skinned;
-    DrawTwoObjects(skinned, ObjectModels(SomeSerial), Lorencia, static_cast<std::int16_t>(Tall));
+    DrawTwoObjects(skinned, onTheGpu, Lorencia, static_cast<std::int16_t>(Tall));
     EXPECT_EQ(skinned.SkinnedDrawCount(), 2u);
+    const auto onTheCpu = ObjectModels(0);
     ModelBatch triangles;
-    DrawTwoObjects(triangles, ObjectModels(0), Lorencia, static_cast<std::int16_t>(Tall));
+    DrawTwoObjects(triangles, onTheCpu, Lorencia, static_cast<std::int16_t>(Tall));
     EXPECT_EQ(triangles.SkinnedDrawCount(), 0u);
     ExpectTheSameTriangles(skinned, triangles);
 }
