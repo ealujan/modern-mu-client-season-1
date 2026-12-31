@@ -615,10 +615,6 @@ Core::Expected<void, std::string> UseInventoryItemOn(const InventoryMoveContext&
     return {};
 }
 
-namespace
-{
-} // namespace
-
 Core::Expected<void, std::string> PlaceMovedItem(std::uint8_t slot, const Protocol::Items::ItemData& item,
                                                  const Kernel::WorldEntryResources& resources)
 {

@@ -18,10 +18,6 @@
 
 namespace Client::Scenes
 {
-namespace
-{
-} // namespace
-
 ScopedHeadPorts::ScopedHeadPorts(Chat::ChatRuntime& chat, GameGui::BubbleWindows* windows,
                                  Render::Frame::SceneCanvas& canvas, const Ui::GameHudContext& hud)
     : m_chat(chat)

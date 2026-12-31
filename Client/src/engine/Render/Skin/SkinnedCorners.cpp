@@ -3,12 +3,12 @@
 #include "Data/Models/Model.h"
 
 #include <glm/ext/vector_float2.hpp>
+#include <glm/gtc/type_ptr.hpp>
 
 #include <algorithm>
 #include <array>
 #include <cstddef>
 #include <cstdint>
-#include <glm/gtc/type_ptr.hpp>
 #include <optional>
 #include <vector>
 
