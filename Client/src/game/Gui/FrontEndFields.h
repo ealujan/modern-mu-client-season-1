@@ -5,7 +5,6 @@
 #include "GameApi.h"
 #include "Gui/GuiModel.h"
 #include "Gui/ViewFields.h"
-#include "Render/Text/FontSet.h"
 #include "Ui/Button.h"
 #include "Ui/EditView.h"
 #include "Ui/MenuBar.h"

@@ -12,6 +12,7 @@
 #include "Tables/GateTableFile.h"
 
 #include <bitset>
+#include <cstddef>
 #include <cstdint>
 #include <map>
 #include <memory>
