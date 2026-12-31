@@ -2,6 +2,7 @@
 
 #include "Data/Models/Model.h"
 #include "Data/Models/ModelTextures.h"
+#include "Render/Skin/SkinnedCorners.h"
 
 #include <algorithm>
 #include <cstddef>
@@ -49,6 +50,7 @@ std::vector<MeshTraits> ReadMeshTraits(const Data::Models::Model& model)
             read.shines = !script->withoutShine;
         }
         read.indicesInRange = IndicesInRange(mesh);
+        read.bonesNeeded = Render::BonesNeeded(mesh).value_or(Render::NoPaletteHasThem);
         traits.push_back(read);
     }
     return traits;

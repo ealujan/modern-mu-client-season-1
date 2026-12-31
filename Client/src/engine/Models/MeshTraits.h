@@ -3,6 +3,7 @@
 #include "Data/Models/Model.h"
 #include "EngineApi.h"
 
+#include <cstddef>
 #include <optional>
 #include <vector>
 
@@ -22,6 +23,8 @@ struct MeshTraits
     bool shines = true;
     // IndicesInRange of the mesh, as the load checked it once; empty where nobody did.
     std::optional<bool> indicesInRange;
+    // Render::BonesNeeded of the mesh, or NoPaletteHasThem, as the load counted it once; empty where nobody did.
+    std::optional<std::size_t> bonesNeeded;
 };
 
 // Whether each triangle names, at its three corners, a vertex, a normal and a UV of the mesh. The original does not

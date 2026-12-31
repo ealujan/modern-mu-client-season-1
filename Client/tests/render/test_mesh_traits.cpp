@@ -1,9 +1,11 @@
 #include "Models/MeshTraits.h"
 
 #include "Data/Models/Model.h"
+#include "Render/Skin/SkinnedCorners.h"
 
 #include <gtest/gtest.h>
 
+#include <cstddef>
 #include <optional>
 #include <vector>
 
@@ -68,6 +70,8 @@ TEST(MeshTraitsTest, TheLoadChecksEachMeshOnce)
     model.meshes = {ThreeCornerMesh(), ThreeCornerMesh()};
     model.meshes[0].textureName = "Monster_H.jpg";
     model.meshes[1].triangles[0].texCoords[2] = 7;
+    model.meshes[0].normals[1].bone = 4;
+    model.meshes[1].vertices[0].bone = -1;
 
     const std::vector<MeshTraits> traits = ReadMeshTraits(model);
 
@@ -76,5 +80,8 @@ TEST(MeshTraitsTest, TheLoadChecksEachMeshOnce)
     EXPECT_EQ(traits[0].indicesInRange, std::optional<bool>{true});
     EXPECT_EQ(traits[1].indicesInRange, std::optional<bool>{false});
     EXPECT_FALSE(MeshTraits{}.indicesInRange.has_value());
+    EXPECT_EQ(traits[0].bonesNeeded, std::optional<std::size_t>{5});
+    EXPECT_EQ(traits[1].bonesNeeded, std::optional<std::size_t>{Client::Render::NoPaletteHasThem});
+    EXPECT_FALSE(MeshTraits{}.bonesNeeded.has_value());
 }
 } // namespace

@@ -8,6 +8,7 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <limits>
 #include <optional>
 #include <vector>
 
@@ -37,6 +38,10 @@ inline constexpr std::uint64_t UnusedMeshFrames = 600;
 // The fewest bones for which BonesExist holds: one past the highest bone a vertex or a normal names, or std::nullopt
 // when one names a negative bone, which no palette has.
 [[nodiscard]] ENGINE_API std::optional<std::size_t> BonesNeeded(const Data::Models::Mesh& mesh);
+
+// What a mesh naming a negative bone needs, for whoever keeps its BonesNeeded as a number: more bones than any palette
+// holds.
+inline constexpr std::size_t NoPaletteHasThem = std::numeric_limits<std::size_t>::max();
 
 // Three corners per triangle, in the mesh's order, as the character drawing walks them.
 [[nodiscard]] ENGINE_API std::vector<SkinnedCorner> BuildSkinnedCorners(const Data::Models::Mesh& mesh);

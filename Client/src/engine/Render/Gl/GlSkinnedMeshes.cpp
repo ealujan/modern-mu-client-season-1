@@ -15,7 +15,6 @@
 #include <cstddef>
 #include <cstdint>
 #include <format>
-#include <limits>
 #include <optional>
 #include <string>
 #include <type_traits>
@@ -27,8 +26,6 @@ namespace Client::Render::Gl
 {
 namespace
 {
-// What a mesh naming a negative bone needs: more bones than any palette holds.
-constexpr std::size_t NoPaletteHasThem = std::numeric_limits<std::size_t>::max();
 // The VBO is the corners as they are in memory, and each bone follows its vector: the shader reads a vec4 of the
 // position and its bone, another of the normal and its bone, and the UV, as SDL GPU's corner layout does.
 static_assert(std::is_standard_layout_v<SkinnedCorner>);

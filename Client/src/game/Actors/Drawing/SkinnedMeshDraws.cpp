@@ -2,6 +2,7 @@
 
 #include "Data/Models/Model.h"
 #include "Models/IModelLibrary.h"
+#include "Models/MeshTraits.h"
 #include "Models/ModelId.h"
 #include "Models/Pose.h"
 #include "Models/Skinning.h"
@@ -19,6 +20,18 @@
 
 namespace Client::Actors::Drawing
 {
+namespace
+{
+// Render::BonesExist of `mesh`, mesh `index` of its model, with the bones the load counted if the library keeps them.
+bool BonesExist(const Data::Models::Mesh& mesh, std::span<const Models::MeshTraits> traits, std::size_t index,
+                std::size_t boneCount)
+{
+    if (index < traits.size() && traits[index].bonesNeeded)
+        return *traits[index].bonesNeeded <= boneCount;
+    return Render::BonesExist(mesh, boneCount);
+}
+} // namespace
+
 Render::PaletteId PosePalette::In(Render::ModelBatch& batch)
 {
     if (m_batch != &batch)
@@ -36,9 +49,11 @@ MeshSkin::MeshSkin(const Models::IModelLibrary& models, std::uint16_t model, std
 {
     if (m_serial == 0 || m_model == nullptr)
         return;
-    m_states.reserve(m_model->meshes.size());
-    for (const Data::Models::Mesh& mesh : m_model->meshes)
-        m_states.push_back({.bonesExist = Render::BonesExist(mesh, palette.Bones().size())});
+    const std::span<const Data::Models::Mesh> all = m_model->meshes;
+    const std::span<const Models::MeshTraits> traits = models.MeshTraitsOf(Models::ModelId{model});
+    m_states.reserve(all.size());
+    for (std::size_t index = 0; index < all.size(); ++index)
+        m_states.push_back({.bonesExist = BonesExist(all[index], traits, index, palette.Bones().size())});
 }
 
 bool MeshSkin::Takes(std::size_t index) const

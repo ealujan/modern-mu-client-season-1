@@ -24,8 +24,6 @@ namespace Client::Render::Gpu
 {
 namespace
 {
-// What a mesh naming a negative bone needs: more bones than any palette holds.
-constexpr std::size_t NoPaletteHasThem = std::numeric_limits<std::size_t>::max();
 // The pending copies write buffers no command buffer has used yet.
 constexpr bool NoCycle = false;
 // The corners go up as they are in memory.
