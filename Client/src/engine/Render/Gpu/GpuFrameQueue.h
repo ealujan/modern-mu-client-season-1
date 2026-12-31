@@ -49,6 +49,8 @@ struct GpuModelUniforms
     bool textured = false;
     bool alphaTest = false;
     bool textureAdd = false;
+    // Whether the vertices are places in the world; the effects' own are in the eye's space.
+    bool world = false;
     std::optional<ModelFog> fog;
 
     friend bool operator==(const GpuModelUniforms&, const GpuModelUniforms&) = default;

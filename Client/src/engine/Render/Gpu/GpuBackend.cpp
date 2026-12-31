@@ -10,6 +10,7 @@
 #include "Render/Frame/SceneText.h"
 #include "Render/Gpu/GpuDevice.h"
 #include "Render/Gpu/GpuFrameTarget.h"
+#include "Render/Gpu/GpuSceneEffects.h"
 #include "Render/Gpu/GpuScreenReader.h"
 #include "Render/Gpu/GpuTextureTable.h"
 #include "Render/IRenderBackend.h"
@@ -18,6 +19,7 @@
 #include <SDL3/SDL_error.h>
 #include <SDL3/SDL_gpu.h>
 #include <SDL3/SDL_properties.h>
+#include <SDL3/SDL_stdinc.h>
 #include <SDL3/SDL_video.h>
 #include <glm/ext/vector_float3.hpp>
 
@@ -183,6 +185,9 @@ Core::Expected<FrameDevices, std::string> GpuBackend::OpenFrames(Frame::Rasteriz
             return Core::Unexpected<std::string>(created.Error());
         }
         m_frame = std::move(created).Value();
+        // The prototype's switch, until the effects are rows of the options.
+        if (const char* names = SDL_getenv("MU_GRAPHICS"); names != nullptr)
+            m_frame->SetEffects(GpuEffectsFrom(names));
         m_screenReader = std::make_unique<GpuScreenReader>(*m_frame, m_log);
     }
     return FrameDevices{.frame = *m_frame, .textMeasure = m_frame->TextMeasure()};

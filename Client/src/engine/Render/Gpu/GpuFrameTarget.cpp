@@ -14,6 +14,7 @@
 #include "Render/Gpu/GpuFsr.h"
 #include "Render/Gpu/GpuPassRecorder.h"
 #include "Render/Gpu/GpuPipelines.h"
+#include "Render/Gpu/GpuSceneEffects.h"
 #include "Render/Gpu/GpuSceneScale.h"
 #include "Render/Gpu/GpuSkinnedMeshes.h"
 #include "Render/Gpu/GpuTextureTable.h"
@@ -164,6 +165,18 @@ void GpuFrameTarget::SetSceneScale(int renderScalePercent, int sharpnessPercent)
 {
     m_chosenScale =
         GpuSceneScaleOptions{.renderScalePercent = renderScalePercent, .sharpnessPercent = sharpnessPercent};
+}
+
+void GpuFrameTarget::SetEffects(const GpuEffects& effects)
+{
+    m_chosenEffects = effects;
+    if (!effects.Any() || m_effects != nullptr)
+        return;
+    auto made = GpuSceneEffects::Create(m_device, m_textures, m_skinnedMeshes, m_log);
+    if (made.HasValue())
+        m_effects = std::move(made).Value();
+    else
+        m_log.Error("los efectos de la escena no se pueden dibujar: {}", made.Error());
 }
 
 Frame::SceneCanvas& GpuFrameTarget::BeginFrame(Core::Duration frameClock)
@@ -319,7 +332,8 @@ void GpuFrameTarget::FlushModels()
 
 void GpuFrameTarget::EndScene()
 {
-    if (!m_scale.EndsTheScene() || m_sceneState != SceneState::Open)
+    const bool ends = m_scale.EndsTheScene() || (m_effects != nullptr && m_chosenEffects.Any());
+    if (!ends || m_sceneState != SceneState::Open)
     {
         return;
     }
@@ -573,17 +587,35 @@ void GpuFrameTarget::ReplayScaled(SDL_GPUCommandBuffer* commands, const GpuVerte
                                   std::size_t sceneEnd)
 {
     const std::span<const GpuQueuedPass> passes = m_queue.Passes();
-    const bool smaller = m_scale.IsSmaller();
+    const bool apart = DrawTheEffects(commands, vertices, sceneEnd);
+    const bool smaller = m_scale.IsSmaller() && !apart;
     const GpuPassTarget scene =
         smaller ? m_scale.SceneTarget()
                 : GpuPassTarget{.color = m_color, .depth = m_depth, .area = m_area, .clearDepth = true};
-    RecordPasses(commands, passes.first(sceneEnd), vertices, scene);
-    m_scale.Finish(commands, m_color, m_area);
+    if (!apart)
+        RecordPasses(commands, passes.first(sceneEnd), vertices, scene);
+    if (m_scale.EndsTheScene() && (!apart || !m_scale.IsSmaller()))
+        m_scale.Finish(commands, m_color, m_area);
     RecordPasses(
         commands, passes.subspan(sceneEnd), vertices,
-        GpuPassTarget{.color = m_color, .depth = m_depth, .area = m_area, .loadColor = true, .clearDepth = smaller});
+        GpuPassTarget{
+            .color = m_color, .depth = m_depth, .area = m_area, .loadColor = true, .clearDepth = smaller || apart});
     m_cleared = true;
     m_sceneState = SceneState::Stretched;
+}
+
+bool GpuFrameTarget::DrawTheEffects(SDL_GPUCommandBuffer* commands, const GpuVertexBindings& vertices,
+                                    std::size_t sceneEnd)
+{
+    if (m_effects == nullptr || !m_chosenEffects.Any())
+        return false;
+    const GpuSceneFrame scene{.passes = std::span<const GpuQueuedPass>(m_queue.Passes()).first(sceneEnd),
+                              .vertices = vertices,
+                              .lamps =
+                                  m_canvas ? std::span<const SceneLamp>(m_canvas->lamps) : std::span<const SceneLamp>{},
+                              .mood = m_canvas ? m_canvas->mood : SceneMood{},
+                              .background = m_frameBackground};
+    return m_effects->Draw(commands, scene, m_chosenEffects, m_color, m_area);
 }
 
 void GpuFrameTarget::RecordPasses(SDL_GPUCommandBuffer* commands, std::span<const GpuQueuedPass> passes,

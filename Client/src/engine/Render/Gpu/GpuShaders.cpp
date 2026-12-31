@@ -25,6 +25,11 @@ constexpr std::uint32_t UniformBufferCount = 1;
 constexpr std::uint32_t FragmentSamplerCount = 1;
 constexpr std::uint32_t SkinnedUniformBufferCount = 2;
 constexpr std::uint32_t SkinnedStorageBufferCount = 1;
+// SceneModel.frag.hlsl's: the draw's block and the scene's, and the image, the shadow map, the contact and the depth.
+constexpr std::uint32_t SceneModelUniformBufferCount = 2;
+constexpr std::uint32_t SceneModelSamplerCount = 4;
+// SceneFinish.frag.hlsl's: the scene, its glow, its depth and the wide glow.
+constexpr std::uint32_t SceneFinishSamplerCount = 4;
 
 struct ProgramBlobs
 {
@@ -34,7 +39,46 @@ struct ProgramBlobs
     std::span<const std::uint8_t> dxil;
     std::uint32_t uniformBuffers = UniformBufferCount;
     std::uint32_t storageBuffers = 0;
+    std::uint32_t samplers = FragmentSamplerCount;
 };
+
+// The programs of GpuSceneEffects.
+ProgramBlobs SceneBlobsOf(GpuProgram program)
+{
+    namespace Blobs = ShaderBlobs;
+    switch (program)
+    {
+    case GpuProgram::SceneModelFragment:
+        return {.name = "SceneModelFragment",
+                .stage = SDL_GPU_SHADERSTAGE_FRAGMENT,
+                .spirv = Blobs::SceneModelFragmentSpirv,
+                .dxil = Blobs::SceneModelFragmentDxil,
+                .uniformBuffers = SceneModelUniformBufferCount,
+                .samplers = SceneModelSamplerCount};
+    case GpuProgram::SolidDepthFragment:
+        return {"SolidDepthFragment", SDL_GPU_SHADERSTAGE_FRAGMENT, Blobs::SolidDepthFragmentSpirv,
+                Blobs::SolidDepthFragmentDxil};
+    case GpuProgram::ContactFragment:
+        return {"ContactFragment", SDL_GPU_SHADERSTAGE_FRAGMENT, Blobs::ContactFragmentSpirv,
+                Blobs::ContactFragmentDxil};
+    case GpuProgram::ContactBlurFragment:
+        return {"ContactBlurFragment", SDL_GPU_SHADERSTAGE_FRAGMENT, Blobs::ContactBlurFragmentSpirv,
+                Blobs::ContactBlurFragmentDxil, 0};
+    case GpuProgram::GlowDownFragment:
+        return {"GlowDownFragment", SDL_GPU_SHADERSTAGE_FRAGMENT, Blobs::GlowDownFragmentSpirv,
+                Blobs::GlowDownFragmentDxil};
+    case GpuProgram::GlowUpFragment:
+        return {"GlowUpFragment", SDL_GPU_SHADERSTAGE_FRAGMENT, Blobs::GlowUpFragmentSpirv, Blobs::GlowUpFragmentDxil};
+    case GpuProgram::SceneFinishFragment:
+        return {.name = "SceneFinishFragment",
+                .stage = SDL_GPU_SHADERSTAGE_FRAGMENT,
+                .spirv = Blobs::SceneFinishFragmentSpirv,
+                .dxil = Blobs::SceneFinishFragmentDxil,
+                .samplers = SceneFinishSamplerCount};
+    default:
+        return {"unknown", SDL_GPU_SHADERSTAGE_FRAGMENT, {}, {}};
+    }
+}
 
 ProgramBlobs BlobsOf(GpuProgram program)
 {
@@ -69,6 +113,14 @@ ProgramBlobs BlobsOf(GpuProgram program)
     case GpuProgram::FsrRcasFragment:
         return {"FsrRcasFragment", SDL_GPU_SHADERSTAGE_FRAGMENT, Blobs::FsrRcasFragmentSpirv,
                 Blobs::FsrRcasFragmentDxil};
+    case GpuProgram::SceneModelFragment:
+    case GpuProgram::SolidDepthFragment:
+    case GpuProgram::ContactFragment:
+    case GpuProgram::ContactBlurFragment:
+    case GpuProgram::GlowDownFragment:
+    case GpuProgram::GlowUpFragment:
+    case GpuProgram::SceneFinishFragment:
+        return SceneBlobsOf(program);
     }
     return {"unknown", SDL_GPU_SHADERSTAGE_VERTEX, {}, {}};
 }
@@ -123,7 +175,7 @@ Core::Expected<GpuShader, std::string> CreateGpuShader(const GpuDevice& device, 
     info.entrypoint = EntryPoint;
     info.format = format;
     info.stage = blobs.stage;
-    info.num_samplers = blobs.stage == SDL_GPU_SHADERSTAGE_FRAGMENT ? FragmentSamplerCount : 0;
+    info.num_samplers = blobs.stage == SDL_GPU_SHADERSTAGE_FRAGMENT ? blobs.samplers : 0;
     info.num_uniform_buffers = blobs.uniformBuffers;
     info.num_storage_buffers = blobs.storageBuffers;
     SDL_GPUShader* shader = SDL_CreateGPUShader(device.Device(), &info);

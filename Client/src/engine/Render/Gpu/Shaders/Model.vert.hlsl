@@ -23,6 +23,10 @@ struct Output
     [[vk::location(0)]] float2 uv : TEXCOORD0;
     [[vk::location(1)]] float4 color : TEXCOORD1;
     [[vk::location(2)]] float distance : TEXCOORD2;
+    // SceneModel.frag.hlsl's: the place in the world, and no normal.
+    [[vk::location(3)]] float3 world : TEXCOORD3;
+    [[vk::location(4)]] float4 normalAndLit : TEXCOORD4;
+    [[vk::location(5)]] float3 unlit : TEXCOORD5;
     float4 position : SV_Position;
 };
 
@@ -37,5 +41,8 @@ Output main(Input input)
     clip.z = (clip.z + clip.w) * 0.5;
     output.position = clip;
     output.distance = abs(dot(eyeDepthAxis, input.position) + eyeDepthOffset);
+    output.world = position;
+    output.normalAndLit = 0.0;
+    output.unlit = output.color.rgb;
     return output;
 }

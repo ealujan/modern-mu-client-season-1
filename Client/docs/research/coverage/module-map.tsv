@@ -98,6 +98,7 @@ game/Chat/IChatRoomLinks.h	38	game/Chat	game/Chat	high	the chat rooms' connectio
 game/Scenes/FrameScript.h	55	game/Scenes	game/Scenes	high	scenes: the frame script, a table of stages per step or draw (AR5)
 game/Scenes/GameDrawStages.cpp	266	game/Scenes	game/Scenes	high	scene 5: the step and draw stages over the scene frame (AR5)
 game/Scenes/GameDrawStages.h	20	game/Scenes	game/Scenes	high	scene 5: the step and draw stages over the scene frame (AR5)
+game/Scenes/MapMood.h	58	game/Scenes	game/Scenes	high	the colors each map's scene is graded with (MuRet)
 game/Scenes/GameFrame.cpp	81	game/Scenes	game/Scenes	high	scene 5: the step and draw stages over the scene frame (AR5)
 game/Scenes/GameFrame.h	241	game/Scenes	game/Scenes	high	scene 5: the step and draw stages over the scene frame (AR5)
 game/Scenes/LoginSceneGui.cpp	166	game/Scenes	game/Scenes	high	the login scene opens, shows and closes its documents (front end Task 4)

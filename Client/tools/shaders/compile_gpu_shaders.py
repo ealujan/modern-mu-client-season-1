@@ -33,6 +33,13 @@ NAMES = [
     "Fullscreen.vert",
     "FsrEasu.frag",
     "FsrRcas.frag",
+    "SceneModel.frag",
+    "SolidDepth.frag",
+    "Contact.frag",
+    "ContactBlur.frag",
+    "GlowDown.frag",
+    "GlowUp.frag",
+    "SceneFinish.frag",
 ]
 BYTES_PER_LINE = 20
 

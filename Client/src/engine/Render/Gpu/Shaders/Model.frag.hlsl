@@ -11,8 +11,9 @@ cbuffer ModelFragmentUniforms : register(b0, space3)
     float3 fogColor;
     float fogStart;
     float fogEnd;
-    // Three floats, not a float3: Vulkan 1.0's uniform layout puts a float3 on 16 bytes, past the 48 the C++ side sends.
-    float unused0;
+    // SceneModel.frag.hlsl's. Single values, not a vector of three: Vulkan 1.0's uniform layout puts one on 16 bytes,
+    // past the 48 the C++ side sends.
+    int surface;
     float unused1;
     float unused2;
 };

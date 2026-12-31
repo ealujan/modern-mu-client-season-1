@@ -204,6 +204,7 @@ void AddTerrainLight(TerrainLighting& destination, float worldX, float worldY,
 {
     if (destination.journal != nullptr)
         destination.journal->push_back({worldX, worldY, color, radius});
+    destination.added.push_back({worldX, worldY, color, radius});
     const float radiusFloat = static_cast<float>(radius);
     // The FSTP calls materialize cellX/Y before __ftol and the distance: 100 * float(0.01) rounds to 1. dx/dy use those
     // float32 values with their fraction, not the wide product or the truncated center.

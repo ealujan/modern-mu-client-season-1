@@ -13,6 +13,7 @@
 
 #include <algorithm>
 #include <array>
+#include <bit>
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
@@ -43,6 +44,9 @@ constexpr std::uint32_t RgbaBytes = 4;
 // answers; checked here so that a bad size is an error and not an assertion.
 constexpr std::uint32_t MaxTextureSide = 16384;
 constexpr std::uint8_t Opaque = 0xff;
+// More than the levels of the largest texture.
+constexpr float MostLevels = 16.0f;
+constexpr float Anisotropy = 8.0f;
 
 constexpr std::uint32_t AlignUp(std::uint32_t value, std::uint32_t alignment)
 {
@@ -69,6 +73,30 @@ SDL_GPUSampler* CreateSampler(SDL_GPUDevice* device, Sampling sampling)
     info.min_lod = 0.0f;
     info.max_lod = 0.0f;
     return SDL_CreateGPUSampler(device, &info);
+}
+
+// The scene's sampler of a linear texture: between its levels, and with more samples along a slanted surface.
+SDL_GPUSampler* CreateFilteredSampler(SDL_GPUDevice* device, Wrap wrap)
+{
+    const SDL_GPUSamplerAddressMode address =
+        wrap == Wrap::Repeat ? SDL_GPU_SAMPLERADDRESSMODE_REPEAT : SDL_GPU_SAMPLERADDRESSMODE_CLAMP_TO_EDGE;
+    SDL_GPUSamplerCreateInfo info{};
+    info.min_filter = SDL_GPU_FILTER_LINEAR;
+    info.mag_filter = SDL_GPU_FILTER_LINEAR;
+    info.mipmap_mode = SDL_GPU_SAMPLERMIPMAPMODE_LINEAR;
+    info.address_mode_u = address;
+    info.address_mode_v = address;
+    info.address_mode_w = address;
+    info.max_lod = MostLevels;
+    info.enable_anisotropy = true;
+    info.max_anisotropy = Anisotropy;
+    return SDL_CreateGPUSampler(device, &info);
+}
+
+// Down to a side of one pixel.
+std::uint32_t LevelsOf(std::uint32_t width, std::uint32_t height)
+{
+    return static_cast<std::uint32_t>(std::bit_width(std::max(width, height)));
 }
 
 // Writes `rows` rows of the texture, from `firstRow`, at `at` and `pitch` bytes apart, as RGBA.
@@ -129,14 +157,14 @@ std::string CheckTexture(const Data::Textures::Texture& texture)
 } // namespace
 
 GpuTexture::GpuTexture(SDL_GPUDevice* device, SDL_GPUTexture* texture, SDL_GPUSampler* sampler, std::uint32_t width,
-                       std::uint32_t height)
-    : m_device(device), m_texture(texture), m_sampler(sampler), m_width(width), m_height(height)
+                       std::uint32_t height, SDL_GPUSampler* filtered)
+    : m_device(device), m_texture(texture), m_sampler(sampler), m_width(width), m_height(height), m_filtered(filtered)
 {
 }
 
 GpuTexture::GpuTexture(GpuTexture&& other) noexcept
     : m_device(other.m_device), m_texture(std::exchange(other.m_texture, nullptr)), m_sampler(other.m_sampler),
-      m_width(other.m_width), m_height(other.m_height)
+      m_width(other.m_width), m_height(other.m_height), m_filtered(other.m_filtered)
 {
 }
 
@@ -153,6 +181,7 @@ GpuTexture& GpuTexture::operator=(GpuTexture&& other) noexcept
         m_sampler = other.m_sampler;
         m_width = other.m_width;
         m_height = other.m_height;
+        m_filtered = other.m_filtered;
     }
     return *this;
 }
@@ -168,6 +197,16 @@ GpuTexture::~GpuTexture()
 SDL_GPUTextureSamplerBinding GpuTexture::Binding() const
 {
     return SDL_GPUTextureSamplerBinding{.texture = m_texture, .sampler = m_sampler};
+}
+
+SDL_GPUTextureSamplerBinding GpuTexture::FilteredBinding() const
+{
+    return SDL_GPUTextureSamplerBinding{.texture = m_texture, .sampler = HasLevels() ? m_filtered : m_sampler};
+}
+
+bool GpuTexture::HasLevels() const
+{
+    return m_filtered != nullptr;
 }
 
 std::uint32_t GpuTexture::Width() const
@@ -196,6 +235,14 @@ Core::Expected<void, std::string> GpuTextureTable::CreateSamplers()
                 return Core::Unexpected(std::string("no se pudo crear un sampler de SDL GPU: ") + SDL_GetError());
             }
         }
+    }
+    for (const Wrap wrap : {Wrap::Clamp, Wrap::Repeat})
+    {
+        SDL_GPUSampler*& sampler = m_filteredSamplers[wrap == Wrap::Repeat ? 1 : 0];
+        sampler = CreateFilteredSampler(m_device.Device(), wrap);
+        if (sampler == nullptr)
+            return Core::Unexpected(std::string("no se pudo crear el sampler de la escena de SDL GPU: ") +
+                                    SDL_GetError());
     }
     return {};
 }
@@ -276,6 +323,9 @@ GpuTextureTable::~GpuTextureTable()
             SDL_ReleaseGPUSampler(gpu, sampler);
         }
     }
+    for (SDL_GPUSampler* sampler : m_filteredSamplers)
+        if (sampler != nullptr)
+            SDL_ReleaseGPUSampler(gpu, sampler);
 }
 
 void GpuTextureTable::FreeFence(StagingSlot& slot)
@@ -355,11 +405,13 @@ GpuTextureTable::CreateTexture(const std::string& what, const Data::Textures::Te
     SDL_GPUTextureCreateInfo info{};
     info.type = SDL_GPU_TEXTURETYPE_2D;
     info.format = SDL_GPU_TEXTUREFORMAT_R8G8B8A8_UNORM;
-    info.usage = SDL_GPU_TEXTUREUSAGE_SAMPLER;
+    // SDL draws each level from the one before it, so the texture is a target too.
+    const std::uint32_t levels = sampling.filter == Filter::Linear ? LevelsOf(width, height) : 1;
+    info.usage = SDL_GPU_TEXTUREUSAGE_SAMPLER | (levels > 1 ? SDL_GPU_TEXTUREUSAGE_COLOR_TARGET : 0U);
     info.width = width;
     info.height = height;
     info.layer_count_or_depth = 1;
-    info.num_levels = 1;
+    info.num_levels = levels;
     info.sample_count = SDL_GPU_SAMPLECOUNT_1;
     SDL_GPUDevice* gpu = m_device.Device();
     SDL_GPUTexture* created = SDL_CreateGPUTexture(gpu, &info);
@@ -367,7 +419,9 @@ GpuTextureTable::CreateTexture(const std::string& what, const Data::Textures::Te
     {
         return Core::Unexpected(SdlFailure(what, "crear la textura"));
     }
-    return std::make_shared<const GpuTexture>(gpu, created, m_samplers[SamplerIndex(sampling)], width, height);
+    SDL_GPUSampler* filtered = levels > 1 ? m_filteredSamplers[sampling.wrap == Wrap::Repeat ? 1 : 0] : nullptr;
+    return std::make_shared<const GpuTexture>(gpu, created, m_samplers[SamplerIndex(sampling)], width, height,
+                                              filtered);
 }
 
 Core::Expected<std::shared_ptr<const GpuTexture>, std::string>
@@ -499,6 +553,9 @@ Core::Expected<void, std::string> GpuTextureTable::Record(const std::string& wha
         SDL_UploadToGPUTexture(copy, &source, &target, false);
     }
     SDL_EndGPUCopyPass(copy);
+    for (const PendingCopy& pending : slot.pending)
+        if (pending.texture->HasLevels() && pending.firstRow + pending.rows == pending.texture->Height())
+            SDL_GenerateMipmapsForGPUTexture(commands, pending.texture->Binding().texture);
     // The command buffer keeps the textures alive until the GPU is done, so the pending list may drop them after.
     slot.fence = SDL_SubmitGPUCommandBufferAndAcquireFence(commands);
     if (slot.fence == nullptr)

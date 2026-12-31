@@ -4,12 +4,15 @@
 #include "Core/PixelSize.h"
 #include "Render/GuiDrawList.h"
 #include "Render/ModelBatch.h"
+#include "Render/SceneLamp.h"
+#include "Render/SceneMood.h"
 #include "Render/ScreenLayout.h"
 #include "Render/SpriteBatch.h"
 #include "Render/Frame/ITextDrawer.h"
 #include "Render/Frame/IWorldView.h"
 
 #include <functional>
+#include <vector>
 
 // Given by IFrameTarget::BeginFrame, valid until its Present.
 namespace Client::Render::Frame
@@ -41,6 +44,9 @@ struct SceneCanvas
     // The loop IClock's Now() at frame start. In Main it is SDL's, counting from MuRet's start: it moves the login sand
     // (Q-C65).
     Core::Duration frameClock{};
+    // The lamps, fires and spells of this frame's scene, for a target that lights with them.
+    std::vector<Render::SceneLamp> lamps{};
+    Render::SceneMood mood{};
 
     // Picked by the drawing area alone, so it follows the size the window really got (ADR 0031).
     [[nodiscard]] Render::ScreenLayout Layout() const

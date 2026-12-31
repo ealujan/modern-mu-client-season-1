@@ -69,6 +69,7 @@ GpuModelUniforms ModelUniformsOf(const Pass3D& pass, ModelCoordinateSpace space)
         uniforms.viewProjection = pass.projection;
         return uniforms;
     }
+    uniforms.world = true;
     uniforms.viewProjection = pass.projection * pass.view;
     uniforms.eyeDepthAxis = glm::vec3(pass.view[0][2], pass.view[1][2], pass.view[2][2]);
     uniforms.eyeDepthOffset = pass.view[3][2];

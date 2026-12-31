@@ -18,19 +18,25 @@
 #include "Maps/MapText.h"
 #include "Render/Frame/SceneCanvas.h"
 #include "Render/Pass3D.h"
+#include "Render/SceneLamp.h"
 #include "Scenes/FrameScript.h"
 #include "Scenes/GameFrame.h"
 #include "Scenes/GameScene.h"
 #include "Scenes/GameStages.h"
+#include "Scenes/MapMood.h"
 #include "Scenes/SceneContext.h"
 #include "Session/ModuleStates.h"
 #include "Sound/Listener.h"
 #include "Terrain/SphereFrustum.h"
 #include "Terrain/TerrainCulling.h"
+#include "Terrain/DynamicWorldLight.h"
+#include "Terrain/TerrainLighting.h"
 
 #include <glm/ext/vector_float2.hpp>
 #include <glm/ext/vector_float3.hpp>
+#include <glm/geometric.hpp>
 
+#include <algorithm>
 #include <array>
 #include <chrono>
 #include <cstdint>
@@ -197,10 +203,36 @@ StageResult DrawTheWorld(GameFrame& frame)
     return Then(std::move(drawn));
 }
 
+// The lights the frame added to the ground, as lamps a little above it. One that darkens is not a lamp.
+std::vector<Render::SceneLamp> LampsOfTheFrame(GameFrame& frame)
+{
+    constexpr float AboveTheGround = 110.0f;
+    constexpr float CellSide = 100.0f;
+    const std::function<double(float, float)> ground = TerrainHeightOf(frame);
+    std::vector<Render::SceneLamp> lamps;
+    if (!ground)
+        return lamps;
+    for (const Terrain::TerrainLightAdd& light : DynamicLight(frame).Lighting().added)
+    {
+        const glm::vec3 color(light.color[0], light.color[1], light.color[2]);
+        if (std::max({color.r, color.g, color.b}) <= 0.0f)
+            continue;
+        const float height = static_cast<float>(ground(light.worldX, light.worldY)) + AboveTheGround;
+        lamps.push_back({.position = {light.worldX, light.worldY, height},
+                         .color = glm::max(color, 0.0f),
+                         .reach = static_cast<float>(light.radius) * CellSide});
+    }
+    const glm::vec3 eye = frame.drawnCamera.position;
+    std::ranges::sort(lamps, {}, [&](const Render::SceneLamp& lamp) { return glm::distance(lamp.position, eye); });
+    return lamps;
+}
+
 // MuRet's: the world pass is the scene the render scale draws smaller; the picking's and the 2D's draws are the
 // interface.
 StageResult EndTheScene(GameFrame& frame)
 {
+    frame.canvas->lamps = LampsOfTheFrame(frame);
+    frame.canvas->mood = MapMoodOf(frame.context.world->CurrentMap());
     frame.canvas->endScene();
     return FrameFlow::Next;
 }

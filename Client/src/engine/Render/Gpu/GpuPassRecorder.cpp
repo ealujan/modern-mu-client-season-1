@@ -5,6 +5,7 @@
 #include "Render/Gpu/GpuFrameQueue.h"
 #include "Render/Gpu/GpuFrameTextures.h"
 #include "Render/Gpu/GpuPipelines.h"
+#include "Render/Gpu/GpuShaders.h"
 #include "Render/Gpu/GpuSkinnedMeshes.h"
 #include "Render/Gpu/GpuTextureTable.h"
 #include "Render/Gpu/GpuViewport.h"
@@ -31,6 +32,8 @@ namespace
 // (Shaders/*.hlsl); the skinned one reads its palettes in the first storage slot and its draw's uniforms in the second.
 constexpr std::uint32_t FirstSlot = 0;
 constexpr std::uint32_t SkinnedDrawSlot = 1;
+// SceneModel.frag.hlsl's block of the scene.
+constexpr std::uint32_t SceneSlot = 1;
 
 // The cbuffers of Shaders/*.hlsl, byte for byte. Vulkan 1.0's uniform layout puts a float3 on 16 bytes, so no float3
 // straddles a 16-byte boundary here.
@@ -90,18 +93,13 @@ struct ModelFragmentUniforms
     glm::vec3 fogColor{0.0f};
     float fogStart = 0.0f;
     float fogEnd = 0.0f;
-    float unused0 = 0.0f;
+    std::int32_t surface = 0;
     float unused1 = 0.0f;
     float unused2 = 0.0f;
 };
 static_assert(sizeof(ModelFragmentUniforms) == 48);
 static_assert(offsetof(ModelFragmentUniforms, fogColor) == 16);
 static_assert(offsetof(ModelFragmentUniforms, fogEnd) == 32);
-
-std::int32_t Flag(bool value)
-{
-    return value ? 1 : 0;
-}
 
 void PushUniforms(SDL_GPUCommandBuffer* commands, const GpuSpriteUniforms& uniforms)
 {
@@ -122,14 +120,76 @@ void PushUniforms(SDL_GPUCommandBuffer* commands, const GpuGuiUniforms& uniforms
     SDL_PushGPUFragmentUniformData(commands, FirstSlot, &fragment, sizeof(fragment));
 }
 
-void PushUniforms(SDL_GPUCommandBuffer* commands, const GpuModelUniforms& uniforms)
+// SceneModel.frag.hlsl's: what the effects do to a draw.
+enum class Surface : std::int32_t
 {
-    const ModelVertexUniforms vertex{.viewProjection = uniforms.viewProjection,
+    Plain = 0,
+    // Takes shadow, light and contact.
+    Solid = 1,
+    // Adds its light: it glows, and fades where it meets a solid.
+    Shine = 2,
+    // Smoke and the like: it fades there too.
+    Veil = 3,
+};
+
+bool WritesTheWorld(const GpuQueuedDraw& draw)
+{
+    const bool model = draw.kind == GpuDrawKind::Model || draw.kind == GpuDrawKind::SkinnedModel;
+    const bool solid = draw.modelPipeline.blend == ModelBlend::Opaque || draw.modelPipeline.blend == ModelBlend::Alpha;
+    return model && solid && draw.model.world && draw.modelPipeline.depthTest && draw.modelPipeline.depthWrite;
+}
+
+bool IsFlatShadow(const GpuQueuedDraw& draw)
+{
+    return draw.kind == GpuDrawKind::SkinnedModel && draw.skinned.flattened != 0;
+}
+
+Surface SurfaceOf(const GpuQueuedDraw& draw)
+{
+    if (IsFlatShadow(draw))
+        return Surface::Plain;
+    // The ground's second layer blends over the first without writing depth again.
+    if (WritesTheWorld(draw) || (draw.model.world && draw.kind == GpuDrawKind::Model &&
+                                 draw.modelPipeline.blend == ModelBlend::Alpha && !draw.model.alphaTest))
+        return Surface::Solid;
+    switch (draw.modelPipeline.blend)
+    {
+    case ModelBlend::Additive:
+    case ModelBlend::InverseColorAdditive:
+        return Surface::Shine;
+    case ModelBlend::Alpha:
+        return Surface::Veil;
+    default:
+        return Surface::Plain;
+    }
+}
+
+bool Records(GpuPassDraws draws, const GpuQueuedDraw& draw)
+{
+    switch (draws)
+    {
+    case GpuPassDraws::All:
+        return true;
+    case GpuPassDraws::WithoutFlatShadows:
+        return !IsFlatShadow(draw);
+    case GpuPassDraws::Solids:
+        return WritesTheWorld(draw) && !IsFlatShadow(draw);
+    case GpuPassDraws::Casters:
+        return draw.kind == GpuDrawKind::SkinnedModel && WritesTheWorld(draw) && !IsFlatShadow(draw);
+    }
+    return true;
+}
+
+void PushUniforms(SDL_GPUCommandBuffer* commands, const GpuModelUniforms& uniforms, Surface surface,
+                  const std::optional<glm::mat4>& viewProjection)
+{
+    const ModelVertexUniforms vertex{.viewProjection = viewProjection.value_or(uniforms.viewProjection),
                                      .eyeDepthAxis = uniforms.eyeDepthAxis,
                                      .eyeDepthOffset = uniforms.eyeDepthOffset};
     ModelFragmentUniforms fragment{.textured = Flag(uniforms.textured),
                                    .alphaTest = Flag(uniforms.alphaTest),
-                                   .textureAdd = Flag(uniforms.textureAdd)};
+                                   .textureAdd = Flag(uniforms.textureAdd),
+                                   .surface = static_cast<std::int32_t>(surface)};
     if (uniforms.fog.has_value())
     {
         fragment.fog = Flag(true);
@@ -150,7 +210,7 @@ bool SameUniforms(const GpuQueuedDraw& a, const GpuQueuedDraw& b)
     const bool sprites = a.kind == GpuDrawKind::Sprite;
     if (sprites != (b.kind == GpuDrawKind::Sprite))
         return false;
-    return sprites ? a.sprite == b.sprite : a.model == b.model;
+    return sprites ? a.sprite == b.sprite : a.model == b.model && SurfaceOf(a) == SurfaceOf(b);
 }
 
 // The scissor of a GUI draw on a target of `area`, for queue coordinates given for a `frameArea` frame, cut to the
@@ -202,6 +262,7 @@ struct GpuPassRecorder::PassState
     Core::PixelSize area{};
     // The frame's size, which the queue's viewports were given for.
     Core::PixelSize frameArea{};
+    const GpuPassLook& look;
 };
 
 GpuPassRecorder::GpuPassRecorder(GpuPipelines& pipelines, const GpuTextureTable& textures,
@@ -212,13 +273,14 @@ GpuPassRecorder::GpuPassRecorder(GpuPipelines& pipelines, const GpuTextureTable&
 
 bool GpuPassRecorder::Record(SDL_GPUCommandBuffer* commands, const GpuQueuedPass& queued,
                              const GpuVertexBindings& vertices, const GpuPassTarget& target, Core::PixelSize frameArea,
-                             const glm::vec3& background)
+                             const glm::vec3& background, const GpuPassLook& look)
 {
     SDL_GPUColorTargetInfo color{};
     color.texture = target.color;
-    color.clear_color = SDL_FColor{background.x, background.y, background.z, OpaqueAlpha};
+    color.clear_color = SDL_FColor{background.x, background.y, background.z, target.clearAlpha};
     color.load_op = target.loadColor ? SDL_GPU_LOADOP_LOAD : SDL_GPU_LOADOP_CLEAR;
-    color.store_op = SDL_GPU_STOREOP_STORE;
+    color.store_op = target.resolved != nullptr ? SDL_GPU_STOREOP_RESOLVE_AND_STORE : SDL_GPU_STOREOP_STORE;
+    color.resolve_texture = target.resolved;
     SDL_GPUDepthStencilTargetInfo depth{};
     depth.texture = target.depth;
     depth.clear_depth = FarDepth;
@@ -226,17 +288,28 @@ bool GpuPassRecorder::Record(SDL_GPUCommandBuffer* commands, const GpuQueuedPass
     depth.store_op = SDL_GPU_STOREOP_STORE;
     depth.stencil_load_op = SDL_GPU_LOADOP_DONT_CARE;
     depth.stencil_store_op = SDL_GPU_STOREOP_DONT_CARE;
-    SDL_GPURenderPass* pass = SDL_BeginGPURenderPass(commands, &color, 1, &depth);
+    SDL_GPURenderPass* pass = SDL_BeginGPURenderPass(commands, &color, target.color != nullptr ? 1 : 0, &depth);
     if (pass == nullptr)
     {
         m_log.Error("{}", SdlFailure("empezar un render pass del frame"));
         return false;
     }
-    PassState state{
-        .commands = commands, .pass = pass, .vertices = vertices, .area = target.area, .frameArea = frameArea};
+    PassState state{.commands = commands,
+                    .pass = pass,
+                    .vertices = vertices,
+                    .area = target.area,
+                    .frameArea = frameArea,
+                    .look = look};
+    if (!look.inputs.empty())
+        SDL_BindGPUFragmentSamplers(pass, FirstSlot + 1, look.inputs.data(),
+                                    static_cast<std::uint32_t>(look.inputs.size()));
+    if (!look.uniforms.empty())
+        SDL_PushGPUFragmentUniformData(commands, SceneSlot, look.uniforms.data(),
+                                       static_cast<std::uint32_t>(look.uniforms.size()));
     for (const GpuQueuedDraw& draw : queued.draws)
     {
-        RecordDraw(draw, state);
+        if (Records(look.draws, draw))
+            RecordDraw(draw, state);
     }
     SDL_EndGPURenderPass(pass);
     return true;
@@ -262,7 +335,8 @@ void GpuPassRecorder::RecordDraw(const GpuQueuedDraw& draw, PassState& state)
         SDL_BindGPUGraphicsPipeline(state.pass, pipeline);
         state.pipeline = pipeline;
     }
-    if (state.viewport != draw.viewport)
+    // Another view has the whole target, which is a pass's viewport until one is set.
+    if (state.viewport != draw.viewport && !state.look.viewProjection.has_value())
     {
         // The render scale's scene is smaller than the frame its viewports were given for.
         const SDL_GPUViewport viewport = state.area == state.frameArea
@@ -277,7 +351,8 @@ void GpuPassRecorder::RecordDraw(const GpuQueuedDraw& draw, PassState& state)
     const GpuTexture* texture = draw.texture != nullptr ? draw.texture.get() : m_textures.White().get();
     if (texture != state.texture)
     {
-        const SDL_GPUTextureSamplerBinding binding = texture->Binding();
+        const SDL_GPUTextureSamplerBinding binding =
+            state.look.filtered ? texture->FilteredBinding() : texture->Binding();
         SDL_BindGPUFragmentSamplers(state.pass, FirstSlot, &binding, 1);
         state.texture = texture;
     }
@@ -332,7 +407,7 @@ void GpuPassRecorder::PushDrawUniforms(const GpuQueuedDraw& draw, PassState& sta
         else if (draw.kind == GpuDrawKind::Gui)
             PushUniforms(state.commands, draw.gui);
         else
-            PushUniforms(state.commands, draw.model);
+            PushUniforms(state.commands, draw.model, SurfaceOf(draw), state.look.viewProjection);
         state.uniforms = &draw;
     }
     if (draw.kind == GpuDrawKind::SkinnedModel)

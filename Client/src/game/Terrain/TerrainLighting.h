@@ -39,6 +39,8 @@ struct TerrainLighting
     Data::Terrain::TerrainLayer<Data::Terrain::TerrainLightColor> cells;
     // MuRet's own (ADR 0030): while not null, each AddTerrainLight to this table is also copied here.
     std::vector<TerrainLightAdd>* journal = nullptr;
+    // MuRet's own: the lights added since the table was last a copy of the map's, for the scene's lamps.
+    std::vector<TerrainLightAdd> added{};
 };
 
 // 0x5f8b10 and 0x5f8d90, when a world loads (0x5f8f40):

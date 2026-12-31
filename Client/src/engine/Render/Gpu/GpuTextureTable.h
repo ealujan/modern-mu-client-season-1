@@ -28,8 +28,9 @@ class GpuDevice;
 class GPU_API GpuTexture
 {
 public:
+    // `filtered` is the scene's sampler, over every level; null when the texture has one.
     GpuTexture(SDL_GPUDevice* device, SDL_GPUTexture* texture, SDL_GPUSampler* sampler, std::uint32_t width,
-               std::uint32_t height);
+               std::uint32_t height, SDL_GPUSampler* filtered = nullptr);
     GpuTexture(const GpuTexture&) = delete;
     GpuTexture& operator=(const GpuTexture&) = delete;
     GpuTexture(GpuTexture&& other) noexcept;
@@ -37,6 +38,9 @@ public:
     ~GpuTexture();
 
     [[nodiscard]] SDL_GPUTextureSamplerBinding Binding() const;
+    // The same with the smaller levels and anisotropy, for the 3D; Binding's when it has none.
+    [[nodiscard]] SDL_GPUTextureSamplerBinding FilteredBinding() const;
+    [[nodiscard]] bool HasLevels() const;
     [[nodiscard]] std::uint32_t Width() const;
     [[nodiscard]] std::uint32_t Height() const;
 
@@ -46,6 +50,7 @@ private:
     SDL_GPUSampler* m_sampler;
     std::uint32_t m_width;
     std::uint32_t m_height;
+    SDL_GPUSampler* m_filtered = nullptr;
 };
 
 // The most copies that wait in one staging buffer. SDL (3.4.8, Vulkan) gives every command buffer in flight a cache of
@@ -131,6 +136,8 @@ private:
 
     GpuDevice& m_device;
     std::array<SDL_GPUSampler*, 4> m_samplers{};
+    // The linear ones over every level, clamped and repeated.
+    std::array<SDL_GPUSampler*, 2> m_filteredSamplers{};
     std::array<StagingSlot, 3> m_staging;
     std::size_t m_current = 0;
     std::vector<std::shared_ptr<const GpuTexture>> m_textures;

@@ -27,7 +27,21 @@ enum class GpuProgram : std::uint8_t
     FullscreenVertex,
     FsrEasuFragment,
     FsrRcasFragment,
+    // The scene's effects (GpuSceneEffects): the model with them, the depth alone, and their full-screen passes.
+    SceneModelFragment,
+    SolidDepthFragment,
+    ContactFragment,
+    ContactBlurFragment,
+    GlowDownFragment,
+    GlowUpFragment,
+    SceneFinishFragment,
 };
+
+// A bool of a constant buffer, which HLSL reads as an int.
+[[nodiscard]] constexpr std::int32_t Flag(bool value)
+{
+    return value ? 1 : 0;
+}
 
 // One SDL_GPUShader, released with the device it was made on, which therefore outlives it.
 class GPU_API GpuShader

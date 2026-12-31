@@ -7,9 +7,13 @@
 #include "Render/GuiDrawList.h"
 
 #include <SDL3/SDL_gpu.h>
+#include <glm/ext/matrix_float4x4.hpp>
 #include <glm/ext/vector_float3.hpp>
 
+#include <cstddef>
+#include <cstdint>
 #include <optional>
+#include <span>
 #include <utility>
 #include <vector>
 
@@ -36,6 +40,35 @@ struct GpuPassTarget
     Core::PixelSize area{};
     bool loadColor = false;
     bool clearDepth = false;
+    // Where a multisampled color goes, averaged, when the pass ends; null for none.
+    SDL_GPUTexture* resolved = nullptr;
+    // What a cleared color's alpha starts from.
+    float clearAlpha = 1.0f;
+};
+
+// Which of the queue's draws a pass records.
+enum class GpuPassDraws : std::uint8_t
+{
+    All,
+    // Without the flat black shadows, which the sun's replace.
+    WithoutFlatShadows,
+    // What writes depth in the world, for the depth the effects read.
+    Solids,
+    // The solids that are meshes: the ground takes shadow and throws none.
+    Casters,
+};
+
+// How a pass of the scene's effects records the queue; the default is the frame as it always was.
+struct GpuPassLook
+{
+    GpuPassDraws draws = GpuPassDraws::All;
+    // The sun's instead of the draws' own, over the whole target.
+    std::optional<glm::mat4> viewProjection{};
+    // The textures' smaller levels.
+    bool filtered = false;
+    // What SceneModel.frag.hlsl reads after the image, and its second uniform block.
+    std::span<const SDL_GPUTextureSamplerBinding> inputs{};
+    std::span<const std::byte> uniforms{};
 };
 
 // Records queued passes: each draw sets only the pipeline, viewport, scissor, vertices, texture and uniforms that
@@ -52,7 +85,8 @@ public:
     // it, the depth cleared where the target or the pass asks. The queue's viewports are given for `frameArea` and
     // scaled to a smaller target. False, after logging, when the pass cannot begin.
     bool Record(SDL_GPUCommandBuffer* commands, const GpuQueuedPass& queued, const GpuVertexBindings& vertices,
-                const GpuPassTarget& target, Core::PixelSize frameArea, const glm::vec3& background);
+                const GpuPassTarget& target, Core::PixelSize frameArea, const glm::vec3& background,
+                const GpuPassLook& look = {});
 
 private:
     // What a render pass has set so far, so that a draw sets only what changed.

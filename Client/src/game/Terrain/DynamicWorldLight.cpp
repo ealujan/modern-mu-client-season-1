@@ -52,6 +52,7 @@ void DynamicWorldLight::PublishRange(const Terrain::TerrainRange& range)
 
 void DynamicWorldLight::Update(const Terrain::TerrainLighting& base)
 {
+    m_lighting->added.clear();
     Terrain::CopyTerrainLightWindow(base, *m_lighting, m_range.firstX, m_range.lastX, m_range.firstY, m_range.lastY);
 }
 

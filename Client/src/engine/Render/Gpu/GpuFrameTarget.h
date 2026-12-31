@@ -16,6 +16,7 @@
 #include "Render/Gpu/GpuFsr.h"
 #include "Render/Gpu/GpuGuiRenderer.h"
 #include "Render/Gpu/GpuPipelines.h"
+#include "Render/Gpu/GpuSceneEffects.h"
 #include "Render/Gpu/GpuSceneScale.h"
 #include "Render/Gpu/GpuSkinnedMeshes.h"
 #include "Render/Gpu/GpuVertexRing.h"
@@ -93,6 +94,8 @@ public:
     // Another render scale and sharpness than Create's, from the next BeginFrame: a frame already begun keeps the ones
     // it began with.
     void SetSceneScale(int renderScalePercent, int sharpnessPercent);
+    // The scene's effects from the next frame on; none of them draws the plain picture.
+    void SetEffects(const GpuEffects& effects);
     Frame::SceneCanvas& BeginFrame(Core::Duration frameClock) override;
     // A swapchain texture that does not come (a minimized window) leaves the frame drawn but not shown. SDL's errors
     // are logged.
@@ -177,6 +180,8 @@ private:
     // The scene's passes into the scene's textures (the frame's at 100 %), GpuSceneScale::Finish, and the interface's
     // passes over it; below 100 % they start from a cleared depth (MuMain's rule).
     void ReplayScaled(SDL_GPUCommandBuffer* commands, const GpuVertexBindings& vertices, std::size_t sceneEnd);
+    // The scene with its effects into the frame's color; false when there are none, or they could not draw it.
+    bool DrawTheEffects(SDL_GPUCommandBuffer* commands, const GpuVertexBindings& vertices, std::size_t sceneEnd);
     // Each pass into `target`, the first as `target` says and the rest loading; none queued records one empty pass.
     void RecordPasses(SDL_GPUCommandBuffer* commands, std::span<const GpuQueuedPass> passes,
                       const GpuVertexBindings& vertices, GpuPassTarget target);
@@ -202,6 +207,9 @@ private:
     // After the pipelines and the meshes, which it reads.
     GpuPassRecorder m_recorder;
     GpuSceneScale m_scale;
+    GpuEffects m_chosenEffects;
+    // Made when an effect is first chosen; null too when it could not be.
+    std::unique_ptr<GpuSceneEffects> m_effects;
     // What SetSceneScale chose since the last frame began; its factory is not used.
     std::optional<GpuSceneScaleOptions> m_chosenScale;
     // The frames begun so far, which tell GpuSkinnedMeshes when a mesh was last drawn.

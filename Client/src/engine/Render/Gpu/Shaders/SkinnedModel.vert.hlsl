@@ -45,6 +45,11 @@ struct Output
     [[vk::location(0)]] float2 uv : TEXCOORD0;
     [[vk::location(1)]] float4 color : TEXCOORD1;
     [[vk::location(2)]] float distance : TEXCOORD2;
+    // SceneModel.frag.hlsl's: the place in the world, the normal and whether the light of the normal applies, and the
+    // color before that light.
+    [[vk::location(3)]] float3 world : TEXCOORD3;
+    [[vk::location(4)]] float4 normalAndLit : TEXCOORD4;
+    [[vk::location(5)]] float3 unlit : TEXCOORD5;
     float4 position : SV_Position;
 };
 
@@ -176,10 +181,10 @@ Output main(Input input)
         world = OnTheGround(draw, world);
     }
     float4 shaded = draw.color;
+    const float3 normal = Rotate(BoneAt(draw.firstPaletteRow, input.normalAndBone.w), input.normalAndBone.xyz);
     if (draw.lit)
     {
-        const Bone normalBone = BoneAt(draw.firstPaletteRow, input.normalAndBone.w);
-        precise float3 rgb = draw.color.rgb * NormalLight(Rotate(normalBone, input.normalAndBone.xyz));
+        precise float3 rgb = draw.color.rgb * NormalLight(normal);
         shaded = float4(rgb, draw.color.a);
     }
     precise float2 uv = input.uv + draw.uvShift;
@@ -191,5 +196,8 @@ Output main(Input input)
     clip.z = (clip.z + clip.w) * 0.5;
     output.position = clip;
     output.distance = abs(dot(depthAxis, world) + depthOffset);
+    output.world = world;
+    output.normalAndLit = float4(normal, draw.lit ? 1.0f : 0.0f);
+    output.unlit = draw.color.rgb;
     return output;
 }
