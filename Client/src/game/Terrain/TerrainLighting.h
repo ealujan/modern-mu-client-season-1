@@ -66,6 +66,9 @@ GAME_API void ReshadeTerrainLightWindow(TerrainLighting& lighting, const Data::T
 [[nodiscard]] GAME_API Core::Expected<std::unique_ptr<TerrainLighting>, std::string>
 LoadTerrainLighting(const std::filesystem::path& dataRoot, std::uint8_t map);
 
+// The RGB window of 0x5fbf60 includes the four cells of the last block.
+inline constexpr std::int32_t LightWindowTail = 3;
+
 // The first RGB block of 0x5fbf60: copies by bits the inclusive window up to lastX/lastY + 3, with both coordinates
 // wrapped to a byte. The destination's other cells stay intact. Source and destination must be disjoint tables or the
 // same table (a stable self-copy). The + 3 limits and the increment after the last index must fit in int32. It does

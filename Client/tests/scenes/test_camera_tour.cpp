@@ -52,17 +52,16 @@
 // CL9 milestone 11, phases 3 and 5 (06 § El recorrido de la cámara): CCameraMove against the ASM of c32bbd5f. Only
 // BD 00 with stage 2 starts it (0x403590, 0x4033f0, 0x4033d0, 0x404c90, 0x403300 and 0x403d60); the script (0x4035f0)
 // moves the camera (0x403d90, 0x4034e0, 0x403430, 0x5fc800) and the characters from 10000 on (0x4039f0, 0x403760,
-// 0x4036d0, 0x403900). The map does not matter: Lorencia, Devias and Crywolf give the same. The spawns use the repo's
-// Data.
+// 0x4036d0, 0x403900). Only in Crywolf: its characters exist in no other map. The spawns use the repo's Data.
 namespace
 {
 using Client::Crt::CrtRandom;
 using Client::Events::Crywolf::CameraTourContext;
 using Client::Kernel::ActorState;
 using Client::Kernel::CameraTour;
+using Client::Maps::CrywolfMap;
 
 constexpr std::uint32_t Seed = 0x7015;
-constexpr std::array<std::int32_t, 3> Maps{0, 2, 34};
 
 float CellCenter(std::int32_t cell)
 {
@@ -82,6 +81,7 @@ struct Tour
         hero.alive = true;
         hero.key = 7;
         world.SetHero(0);
+        world.CurrentMap() = CrywolfMap;
     }
 
     [[nodiscard]] CameraTour& State()
@@ -164,36 +164,31 @@ struct Tour
 // per step, with +0x144 back at 0 and +0x140 at 0 although the clock raised it.
 TEST(CameraTourTest, TheSecondStageStartsTheTourFiveSecondsLater)
 {
-    for (const std::int32_t map : Maps)
-    {
-        SCOPED_TRACE(map);
-        auto tested = std::make_unique<Tour>();
-        tested->world.CurrentMap() = Client::Maps::MapId{map};
-        CameraTour& tour = tested->State();
-        tour.stage = 2;
-        ASSERT_TRUE(tested->Step(1000).HasValue());
-        EXPECT_EQ(tour.timerStart, 1000u);
-        EXPECT_TRUE(tour.waiting);
-        ASSERT_TRUE(tested->Step(5999).HasValue());
-        EXPECT_TRUE(tour.waiting);
-        EXPECT_FALSE(Client::Events::Crywolf::CameraTourRunning(tour));
-        EXPECT_EQ(tested->released, 0);
-        ASSERT_TRUE(tested->Step(6000).HasValue());
-        EXPECT_FALSE(tour.waiting);
-        EXPECT_TRUE(tour.timerRestart);
-        EXPECT_TRUE(Client::Events::Crywolf::CameraTourRunning(tour));
-        EXPECT_EQ(tested->released, 1);
-        EXPECT_EQ(tour.scriptStage, 0);
-        EXPECT_EQ(tour.step, 0);
-        EXPECT_TRUE(tour.moving);
-        EXPECT_TRUE(tour.begin);
-        EXPECT_EQ(tour.speed, 300.0f);
-        EXPECT_EQ(tour.target, glm::vec3(CellCenter(0x71), CellCenter(0xe8), 50.0f));
-        // Esc (0x623edc) marks it as cut short: 0x4033d0 goes back to false and the step does nothing.
-        tour.skipped = true;
-        EXPECT_TRUE(tested->Step(7000).HasValue());
-        EXPECT_EQ(tested->released, 1);
-    }
+    auto tested = std::make_unique<Tour>();
+    CameraTour& tour = tested->State();
+    tour.stage = 2;
+    ASSERT_TRUE(tested->Step(1000).HasValue());
+    EXPECT_EQ(tour.timerStart, 1000u);
+    EXPECT_TRUE(tour.waiting);
+    ASSERT_TRUE(tested->Step(5999).HasValue());
+    EXPECT_TRUE(tour.waiting);
+    EXPECT_FALSE(Client::Events::Crywolf::CameraTourRunning(tour));
+    EXPECT_EQ(tested->released, 0);
+    ASSERT_TRUE(tested->Step(6000).HasValue());
+    EXPECT_FALSE(tour.waiting);
+    EXPECT_TRUE(tour.timerRestart);
+    EXPECT_TRUE(Client::Events::Crywolf::CameraTourRunning(tour));
+    EXPECT_EQ(tested->released, 1);
+    EXPECT_EQ(tour.scriptStage, 0);
+    EXPECT_EQ(tour.step, 0);
+    EXPECT_TRUE(tour.moving);
+    EXPECT_TRUE(tour.begin);
+    EXPECT_EQ(tour.speed, 300.0f);
+    EXPECT_EQ(tour.target, glm::vec3(CellCenter(0x71), CellCenter(0xe8), 50.0f));
+    // Esc (0x623edc) marks it as cut short: 0x4033d0 goes back to false and the step does nothing.
+    tour.skipped = true;
+    EXPECT_TRUE(tested->Step(7000).HasValue());
+    EXPECT_EQ(tested->released, 1);
 }
 
 // Other stages do not start it: the clock does not run and 0x4033d0 asks for 2. Stage 3 undoes it: 0x403d60 deletes
@@ -242,48 +237,69 @@ TEST(CameraTourTest, OtherStagesDoNotStartItAndTheThirdUndoesIt)
     EXPECT_NE(cut.Error().find("0x4035d3"), std::string::npos) << cut.Error();
 }
 
+// The tour belongs to Crywolf: in another map the order waits, and leaving in the middle of the tour ends it.
+TEST(CameraTourTest, OutsideCrywolfTheTourDoesNotRun)
+{
+    auto tested = std::make_unique<Tour>();
+    CameraTour& tour = tested->State();
+    tested->world.CurrentMap() = Client::Maps::LorenciaMap;
+    tour.stage = 2;
+    for (const std::uint32_t now : {1000u, 10000u})
+        ASSERT_TRUE(tested->Step(now).HasValue());
+    EXPECT_TRUE(tour.waiting);
+    EXPECT_EQ(tested->released, 0);
+    tested->world.CurrentMap() = CrywolfMap;
+    ASSERT_TRUE(tested->Step(20000).HasValue());
+    EXPECT_TRUE(tour.waiting);
+    ASSERT_TRUE(tested->Step(25000).HasValue());
+    EXPECT_TRUE(Client::Events::Crywolf::CameraTourRunning(tour));
+
+    tested->ScriptActor(3, 10000, {});
+    tour.nextActorKey = 10001;
+    tested->world.CurrentMap() = Client::Maps::LorenciaMap;
+    ASSERT_TRUE(tested->Step(26000).HasValue());
+    EXPECT_FALSE(Client::Events::Crywolf::CameraTourRunning(tour));
+    EXPECT_EQ(tour.stage, 0);
+    EXPECT_FALSE(tested->world.Actors()[3].alive);
+}
+
 // 0x4034e0 with 0x403430: the first leg starts from the hero (+0x144 becomes 1) and the camera moves travelled ·
 // heading from the start, 300 per step; with travelled at the length, it reaches the target and the stage 1 script
 // (0x403e30) runs on the next step: its first spawn (0x4039f0) stops without the entry's resources.
 TEST(CameraTourTest, TheCameraLeavesFromTheHeroAndArrivesAtTheCell)
 {
-    for (const std::int32_t map : Maps)
+    auto tested = std::make_unique<Tour>();
+    tested->withResources = false;
+    const glm::vec3 hero{CellCenter(0x71), CellCenter(0xe8) - 900.0f, 50.0f};
+    tested->world.Actors()[0].position = hero;
+    CameraTour& tour = tested->State();
+    tested->Running(0);
+    ASSERT_TRUE(tested->Step().HasValue());
+    for (int step = 0; step < 4; ++step)
     {
-        SCOPED_TRACE(map);
-        auto tested = std::make_unique<Tour>();
-        tested->world.CurrentMap() = Client::Maps::MapId{map};
-        tested->withResources = false;
-        const glm::vec3 hero{CellCenter(0x71), CellCenter(0xe8) - 900.0f, 50.0f};
-        tested->world.Actors()[0].position = hero;
-        CameraTour& tour = tested->State();
-        tested->Running(0);
+        SCOPED_TRACE(step);
         ASSERT_TRUE(tested->Step().HasValue());
-        for (int step = 0; step < 4; ++step)
+        EXPECT_EQ(tour.scriptStage, 1);
+        EXPECT_FALSE(tour.begin);
+        EXPECT_EQ(tour.direction, glm::vec3(0.0f, 1.0f, 0.0f));
+        EXPECT_EQ(tour.distance, 900.0f);
+        if (step < 3)
         {
-            SCOPED_TRACE(step);
-            ASSERT_TRUE(tested->Step().HasValue());
-            EXPECT_EQ(tour.scriptStage, 1);
-            EXPECT_FALSE(tour.begin);
-            EXPECT_EQ(tour.direction, glm::vec3(0.0f, 1.0f, 0.0f));
-            EXPECT_EQ(tour.distance, 900.0f);
-            if (step < 3)
-            {
-                EXPECT_TRUE(tour.moving);
-                EXPECT_EQ(tour.start, hero);
-                EXPECT_EQ(tour.position, hero + glm::vec3(0.0f, 300.0f * static_cast<float>(step), 0.0f));
-                EXPECT_EQ(tour.travelled, 300.0f * static_cast<float>(step + 1));
-            }
+            EXPECT_TRUE(tour.moving);
+            EXPECT_EQ(tour.start, hero);
+            EXPECT_EQ(tour.position, hero + glm::vec3(0.0f, 300.0f * static_cast<float>(step), 0.0f));
+            EXPECT_EQ(tour.travelled, 300.0f * static_cast<float>(step + 1));
         }
-        EXPECT_FALSE(tour.moving);
-        EXPECT_TRUE(tour.arrived);
-        EXPECT_EQ(tour.travelled, 0.0f);
-        EXPECT_EQ(tour.position, tour.target);
-        EXPECT_EQ(tour.start, tour.target);
-        const auto created = tested->Step();
-        ASSERT_FALSE(created.HasValue());
-        EXPECT_NE(created.Error().find("0x403a11"), std::string::npos) << created.Error();
-        EXPECT_EQ(tested->released, 6);
     }
+    EXPECT_FALSE(tour.moving);
+    EXPECT_TRUE(tour.arrived);
+    EXPECT_EQ(tour.travelled, 0.0f);
+    EXPECT_EQ(tour.position, tour.target);
+    EXPECT_EQ(tour.start, tour.target);
+    const auto created = tested->Step();
+    ASSERT_FALSE(created.HasValue());
+    EXPECT_NE(created.Error().find("0x403a11"), std::string::npos) << created.Error();
+    EXPECT_EQ(tested->released, 6);
 }
 
 // With +0x36 at 0 (the stage script ended), each stage moves to the next leg with 0x403d90: +0x140 at 0, +0x144 one
@@ -355,47 +371,40 @@ TEST(CameraTourTest, TheScriptTimersAdvanceTheStep)
 // it stops turning, +0x386 with the speed, action 2 and 0x508a80. With the three in their cell, +0x140 one more.
 TEST(CameraTourTest, TheScriptActorsTurnThenWalkToTheirCell)
 {
-    for (const std::int32_t map : Maps)
-    {
-        SCOPED_TRACE(map);
-        auto tested = std::make_unique<Tour>();
-        tested->world.CurrentMap() = Client::Maps::MapId{map};
-        tested->Running(1, true, 4);
-        ActorState& there = tested->ScriptActor(1, 10000, {0x72 * 100 + 20.0f, 0xea * 100 + 70.0f, 0.0f}, 45.0f);
-        ActorState& turning = tested->ScriptActor(2, 0x2711, {CellCenter(0x70), CellCenter(0xe8) - 500.0f, 0.0f});
-        ActorState& facing =
-            tested->ScriptActor(3, 0x2712, {CellCenter(0x74), CellCenter(0xe8) - 500.0f, 0.0f}, 180.0f);
-        CameraTour& tour = tested->State();
-        tour.turning[2] = true;
-        ActorState walked = facing;
-        walked.baseMovementSpeed = 0xc;
-        ASSERT_TRUE(
-            Client::Actors::UpdateActorPosition(walked, {tested->world.MovementSpeed(), tested->world.CurrentMap(),
-                                                         tested->cloth.random, [](float, float) { return 0.0; }})
-                .HasValue());
-        const auto before = tested->cloth.random.State();
-        ASSERT_TRUE(tested->Step().HasValue());
-        EXPECT_EQ(tested->cloth.random.State(), before);
-        EXPECT_EQ(there.position, glm::vec3(CellCenter(0x72), CellCenter(0xea), 0.0f));
-        EXPECT_EQ(there.animation.action, 0);
-        EXPECT_TRUE(tour.turning[0]);
-        EXPECT_EQ(turning.angles.z, 3.0f);
-        EXPECT_EQ(turning.byte38a, 0);
-        EXPECT_EQ(turning.animation.action, 0);
-        EXPECT_TRUE(tour.turning[1]);
-        EXPECT_FALSE(tour.turning[2]);
-        EXPECT_EQ(facing.byte38a, 1);
-        EXPECT_EQ(facing.baseMovementSpeed, 0xc);
-        EXPECT_EQ(facing.animation.action, 2);
-        EXPECT_EQ(facing.position, walked.position);
-        EXPECT_EQ(tour.step, 4);
-        // Once it stops turning it walks even with its back turned; with the three in their cell, step 5.
-        turning.position = {CellCenter(0x70), CellCenter(0xe8), 0.0f};
-        facing.position = {CellCenter(0x74) - 49.0f, CellCenter(0xe8) + 49.0f, 0.0f};
-        ASSERT_TRUE(tested->Step().HasValue());
-        EXPECT_EQ(tour.step, 5);
-        EXPECT_TRUE(tour.turning[2]);
-    }
+    auto tested = std::make_unique<Tour>();
+    tested->Running(1, true, 4);
+    ActorState& there = tested->ScriptActor(1, 10000, {0x72 * 100 + 20.0f, 0xea * 100 + 70.0f, 0.0f}, 45.0f);
+    ActorState& turning = tested->ScriptActor(2, 0x2711, {CellCenter(0x70), CellCenter(0xe8) - 500.0f, 0.0f});
+    ActorState& facing = tested->ScriptActor(3, 0x2712, {CellCenter(0x74), CellCenter(0xe8) - 500.0f, 0.0f}, 180.0f);
+    CameraTour& tour = tested->State();
+    tour.turning[2] = true;
+    ActorState walked = facing;
+    walked.baseMovementSpeed = 0xc;
+    ASSERT_TRUE(Client::Actors::UpdateActorPosition(walked, {tested->world.MovementSpeed(), tested->world.CurrentMap(),
+                                                             tested->cloth.random, [](float, float) { return 0.0; }})
+                    .HasValue());
+    const auto before = tested->cloth.random.State();
+    ASSERT_TRUE(tested->Step().HasValue());
+    EXPECT_EQ(tested->cloth.random.State(), before);
+    EXPECT_EQ(there.position, glm::vec3(CellCenter(0x72), CellCenter(0xea), 0.0f));
+    EXPECT_EQ(there.animation.action, 0);
+    EXPECT_TRUE(tour.turning[0]);
+    EXPECT_EQ(turning.angles.z, 3.0f);
+    EXPECT_EQ(turning.byte38a, 0);
+    EXPECT_EQ(turning.animation.action, 0);
+    EXPECT_TRUE(tour.turning[1]);
+    EXPECT_FALSE(tour.turning[2]);
+    EXPECT_EQ(facing.byte38a, 1);
+    EXPECT_EQ(facing.baseMovementSpeed, 0xc);
+    EXPECT_EQ(facing.animation.action, 2);
+    EXPECT_EQ(facing.position, walked.position);
+    EXPECT_EQ(tour.step, 4);
+    // Once it stops turning it walks even with its back turned; with the three in their cell, step 5.
+    turning.position = {CellCenter(0x70), CellCenter(0xe8), 0.0f};
+    facing.position = {CellCenter(0x74) - 49.0f, CellCenter(0xe8) + 49.0f, 0.0f};
+    ASSERT_TRUE(tested->Step().HasValue());
+    EXPECT_EQ(tour.step, 5);
+    EXPECT_TRUE(tour.turning[2]);
 }
 
 // ADR 0030: at 60 steps a second the camera goes 5/12 of the original's 300 per step, so a second covers as much.
@@ -467,18 +476,17 @@ TEST(CameraTourTest, TheScriptActionsCountOnlyWhenTheyChange)
     EXPECT_EQ(tested->State().actionCounts[0x19], 1);
 }
 
-// The script spawns with the repo's Data, in Lorencia, Devias and Crywolf.
+// The script spawns with the repo's Data.
 class CameraTourActorsTest : public Client::Tests::GoldenDataTest
 {
 protected:
-    [[nodiscard]] std::unique_ptr<Tour> Load(std::int32_t map) const
+    [[nodiscard]] std::unique_ptr<Tour> Load() const
     {
         auto tour = std::make_unique<Tour>();
-        auto loaded = Client::Terrain::LoadWorldTerrain(m_dataRoot, static_cast<std::uint8_t>(map));
+        auto loaded = Client::Terrain::LoadWorldTerrain(m_dataRoot, static_cast<std::uint8_t>(CrywolfMap));
         EXPECT_TRUE(loaded.HasValue()) << loaded.Error();
         if (loaded.HasValue())
             tour->states.terrain.current = std::move(loaded).Value();
-        tour->world.CurrentMap() = Client::Maps::MapId{map};
         tour->dataRoot = m_dataRoot;
         return tour;
     }
@@ -501,83 +509,61 @@ TEST_F(CameraTourActorsTest, TheAltarsComeFromTheMonsterCreation)
          {0x155, 0x77, 0x4d}, {0x155, 0x79, 0x4d}, {0x154, 0x77, 0x53}, {0x158, 0x76, 0x4f}, {0x158, 0x78, 0x4f},
          {0x158, 0x77, 0x5a}, {0x159, 0x74, 0x51}, {0x159, 0x77, 0x51}, {0x159, 0x7a, 0x51}, {0x154, 0x77, 0x57},
          {0x15c, 0x74, 0x5a}, {0x15c, 0x7a, 0x5a}}};
-    for (const std::int32_t map : Maps)
+    auto twin = Load();
+    for (std::size_t index = 0; index < Spawns.size(); ++index)
     {
-        SCOPED_TRACE(map);
-        auto twin = Load(map);
-        for (std::size_t index = 0; index < Spawns.size(); ++index)
-        {
-            const auto created =
-                Client::Monsters::CreateMonster(Spawns[index].type, Spawns[index].x, Spawns[index].y,
-                                                static_cast<std::int32_t>(10000 + index), twin->Resources());
-            ASSERT_TRUE(created.HasValue()) << created.Error();
-        }
-        auto tested = Load(map);
-        tested->Running(3, true, 1);
-        ASSERT_TRUE(tested->Step().HasValue());
-        EXPECT_EQ(tested->cloth.random.State(), twin->cloth.random.State());
-        EXPECT_EQ(tested->State().step, 3);
-        EXPECT_EQ(tested->State().nextActorKey, 10027);
-        for (std::size_t slot = 0; slot < 400; ++slot)
-        {
-            const ActorState& expected = twin->world.Actors()[slot];
-            const ActorState& actor = tested->world.Actors()[slot];
-            ASSERT_EQ(actor.alive, expected.alive) << slot;
-            if (!actor.alive || slot == 0)
-                continue;
-            EXPECT_EQ(actor.key, expected.key) << slot;
-            EXPECT_EQ(actor.type, expected.type) << slot;
-            EXPECT_EQ(actor.position, expected.position) << slot;
-            EXPECT_EQ(actor.hands[0].model, 0xffff) << slot;
-            EXPECT_EQ(actor.hands[1].model, 0xffff) << slot;
-            EXPECT_EQ(actor.angles.z, 0.0f) << slot;
-            EXPECT_EQ(actor.alpha, 0.0f) << slot;
-        }
+        const auto created =
+            Client::Monsters::CreateMonster(Spawns[index].type, Spawns[index].x, Spawns[index].y,
+                                            static_cast<std::int32_t>(10000 + index), twin->Resources());
+        ASSERT_TRUE(created.HasValue()) << created.Error();
+    }
+    auto tested = Load();
+    tested->Running(3, true, 1);
+    ASSERT_TRUE(tested->Step().HasValue());
+    EXPECT_EQ(tested->cloth.random.State(), twin->cloth.random.State());
+    EXPECT_EQ(tested->State().step, 3);
+    EXPECT_EQ(tested->State().nextActorKey, 10027);
+    for (std::size_t slot = 0; slot < 400; ++slot)
+    {
+        const ActorState& expected = twin->world.Actors()[slot];
+        const ActorState& actor = tested->world.Actors()[slot];
+        ASSERT_EQ(actor.alive, expected.alive) << slot;
+        if (!actor.alive || slot == 0)
+            continue;
+        EXPECT_EQ(actor.key, expected.key) << slot;
+        EXPECT_EQ(actor.type, expected.type) << slot;
+        EXPECT_EQ(actor.position, expected.position) << slot;
+        EXPECT_EQ(actor.hands[0].model, 0xffff) << slot;
+        EXPECT_EQ(actor.hands[1].model, 0xffff) << slot;
+        EXPECT_EQ(actor.angles.z, 0.0f) << slot;
+        EXPECT_EQ(actor.alpha, 0.0f) << slot;
     }
 }
 
-// 0x403e30: the spawns in 34 complete their sparks; outside 34 the script model is still missing.
+// 0x403e30: the spawns complete their sparks.
 TEST_F(CameraTourActorsTest, TheGuardsCompleteTheirArrivalInCrywolf)
 {
-    constexpr std::int32_t CrywolfMap = 34;
-    for (const std::int32_t map : Maps)
-    {
-        SCOPED_TRACE(map);
-        auto barrier = Load(map);
-        barrier->Running(1);
-        const auto first = barrier->Step();
-        if (map == CrywolfMap)
-        {
-            ASSERT_TRUE(first.HasValue()) << first.Error();
-            EXPECT_EQ(barrier->State().step, 1);
-        }
-        auto twin = Load(map);
-        ASSERT_TRUE(Client::Monsters::CreateMonster(0x154, 0x71, 0xee, 10000, twin->Resources()).HasValue());
-        auto tested = Load(map);
-        tested->Running(1, true, 1);
-        const auto cut = tested->Step();
-        if (map == CrywolfMap)
-        {
-            ASSERT_TRUE(cut.HasValue()) << cut.Error();
-            for (int index = 0; index < 34; ++index)
-                static_cast<void>(twin->cloth.random.Next());
-        }
-        else
-        {
-            ASSERT_FALSE(cut.HasValue());
-            EXPECT_NE(cut.Error().find("0x403abe"), std::string::npos) << cut.Error();
-        }
-        EXPECT_EQ(tested->cloth.random.State(), twin->cloth.random.State());
-        EXPECT_EQ(tested->State().nextActorKey, 10001);
-        EXPECT_EQ(tested->State().step, map == CrywolfMap ? 2 : 1);
-        if (map != CrywolfMap)
-            continue;
-        EXPECT_EQ(tested->world.LastSoundId(), Client::Audio::SoundId{0x243});
-        const auto* skeleton = tested->states.assets.fauna.SkeletonOf(Client::Models::ModelId{0x1ae});
-        ASSERT_NE(skeleton, nullptr);
-        ASSERT_GT(skeleton->actions.size(), 2u);
-        EXPECT_EQ(skeleton->actions[2].speed, std::bit_cast<float>(0x3e6872b0u));
-    }
+    auto barrier = Load();
+    barrier->Running(1);
+    const auto first = barrier->Step();
+    ASSERT_TRUE(first.HasValue()) << first.Error();
+    EXPECT_EQ(barrier->State().step, 1);
+    auto twin = Load();
+    ASSERT_TRUE(Client::Monsters::CreateMonster(0x154, 0x71, 0xee, 10000, twin->Resources()).HasValue());
+    auto tested = Load();
+    tested->Running(1, true, 1);
+    const auto second = tested->Step();
+    ASSERT_TRUE(second.HasValue()) << second.Error();
+    for (int index = 0; index < 34; ++index)
+        static_cast<void>(twin->cloth.random.Next());
+    EXPECT_EQ(tested->cloth.random.State(), twin->cloth.random.State());
+    EXPECT_EQ(tested->State().nextActorKey, 10001);
+    EXPECT_EQ(tested->State().step, 2);
+    EXPECT_EQ(tested->world.LastSoundId(), Client::Audio::SoundId{0x243});
+    const auto* skeleton = tested->states.assets.fauna.SkeletonOf(Client::Models::ModelId{0x1ae});
+    ASSERT_NE(skeleton, nullptr);
+    ASSERT_GT(skeleton->actions.size(), 2u);
+    EXPECT_EQ(skeleton->actions[2].speed, std::bit_cast<float>(0x3e6872b0u));
 }
 
 // 0x43114d/0x43116e and 0x403ad5..0x403cfb: with partial capacities the skipped spawn does not end the caller.
@@ -594,8 +580,8 @@ TEST_F(CameraTourActorsTest, TheBarrierArrivalContinuesAcrossPartialAndFullPools
     {
         SCOPED_TRACE(capacity.joints);
         SCOPED_TRACE(capacity.particles);
-        auto tested = Load(34);
-        auto twin = Load(34);
+        auto tested = Load();
+        auto twin = Load();
         // The character creation has its own accesses/RNG; this real twin fixes only that prefix.
         const auto base = Client::Monsters::CreateMonster(0x15d, 0x72, 0xee, 10000, twin->Resources());
         ASSERT_TRUE(base.HasValue()) << base.Error();

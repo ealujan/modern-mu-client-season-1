@@ -262,7 +262,8 @@ struct CrywolfUnported
     std::vector<std::byte> bytes;
 };
 
-// 0x4e31f8 (F3 22): the byte of pkt[4] and the word of pkt[6].
+// 0x4e31f8 (F3 22): the byte of pkt[4] and the word of pkt[6]. The GameServer's is 6 bytes, a word in pkt[4] (P-C293):
+// the original reads the rest from what its buffer had, and here it is 0.
 struct EventTime
 {
     std::uint8_t value4 = 0;

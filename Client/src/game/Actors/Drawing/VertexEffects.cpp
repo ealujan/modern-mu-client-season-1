@@ -12,6 +12,7 @@
 #include "Kernel/ModelEffectArguments.h"
 #include "Particles/Particles.h"
 #include "Particles/Sprites.h"
+#include "Sound/SoundIds.h"
 
 #include <glm/ext/vector_float3.hpp>
 
@@ -337,6 +338,8 @@ Result EmitAt(const glm::vec3& position, std::int32_t triangle, glm::vec3& angle
         if (!made.HasValue())
             return Core::Unexpected(std::format("0x4ef02e: la partícula 0x607/2 de 0x4ee770 falla con el error {}",
                                                 static_cast<unsigned>(made.Error())));
+        if (made.Value().has_value() && tables.soundRequest)
+            tables.soundRequest(Sound::DeathBubbleSound);
         return {};
     }
     default:

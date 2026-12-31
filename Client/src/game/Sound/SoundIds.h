@@ -19,6 +19,7 @@ inline constexpr Audio::SoundId MagicSound{0x76};
 inline constexpr Audio::SoundId AquaFlashSound{0x7a};
 inline constexpr Audio::SoundId SoulBarrierSound{0x84};
 inline constexpr Audio::SoundId HitCristalSound{0x88};
+inline constexpr Audio::SoundId DeathBubbleSound{0x1d8};
 
 // The WAVs Blood Castle and Chaos Castle loop as their music (0x41ed10 with loop 1) and stop with a rewind (0x41ee00).
 inline constexpr Audio::SoundId BloodCastleSound{0x8b};

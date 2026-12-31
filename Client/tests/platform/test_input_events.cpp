@@ -6,6 +6,7 @@
 #include "Platform/Sdl/InputEvents.h"
 
 #include <SDL3/SDL_events.h>
+#include <SDL3/SDL_keycode.h>
 #include <SDL3/SDL_mouse.h>
 #include <SDL3/SDL_scancode.h>
 
@@ -28,11 +29,12 @@ using Client::Input::MouseButton;
 using Client::Platform::Sdl::InputEventFor;
 using Client::Platform::Sdl::KeyFor;
 
-SDL_Event KeyboardEvent(std::uint32_t type, SDL_Scancode scancode, bool repeat = false)
+SDL_Event KeyboardEvent(std::uint32_t type, SDL_Scancode scancode, bool repeat = false, SDL_Keymod mod = SDL_KMOD_NONE)
 {
     SDL_Event event{};
     event.type = type;
     event.key.scancode = scancode;
+    event.key.mod = mod;
     event.key.down = type == SDL_EVENT_KEY_DOWN;
     event.key.repeat = repeat;
     return event;
@@ -101,6 +103,50 @@ TEST(InputEventsTest, EveryPhysicalKeyHasExactlyOneScancode)
         const bool logical = key == Key::Shift || key == Key::Ctrl || key == Key::Alt;
         EXPECT_EQ(scancodesPerKey[index], logical ? 0 : 1) << "tecla " << index;
     }
+}
+
+// The original reads VK_RETURN and, with NumLock off, VK_HOME and the arrows, which Windows gives for the keypad too.
+TEST(InputEventsTest, TheKeypadEnterIsEnterAndRepeatsAsOne)
+{
+    for (const SDL_Keymod mod : {SDL_Keymod{SDL_KMOD_NONE}, SDL_Keymod{SDL_KMOD_NUM}})
+    {
+        const auto down = InputEventFor(KeyboardEvent(SDL_EVENT_KEY_DOWN, SDL_SCANCODE_KP_ENTER, false, mod));
+        ASSERT_TRUE(down.has_value());
+        EXPECT_EQ(down->kind, InputEvent::Kind::KeyDown);
+        EXPECT_EQ(down->key, Key::Enter);
+        const auto repeated = InputEventFor(KeyboardEvent(SDL_EVENT_KEY_DOWN, SDL_SCANCODE_KP_ENTER, true, mod));
+        ASSERT_TRUE(repeated.has_value());
+        EXPECT_EQ(repeated->key, Key::Enter);
+        EXPECT_TRUE(repeated->repeat);
+        const auto up = InputEventFor(KeyboardEvent(SDL_EVENT_KEY_UP, SDL_SCANCODE_KP_ENTER, false, mod));
+        ASSERT_TRUE(up.has_value());
+        EXPECT_EQ(up->kind, InputEvent::Kind::KeyUp);
+        EXPECT_EQ(up->key, Key::Enter);
+    }
+}
+
+TEST(InputEventsTest, TheKeypadMovesOnlyWithNumLockOff)
+{
+    for (const auto& [scancode, key] :
+         {std::pair{SDL_SCANCODE_KP_8, Key::Up}, std::pair{SDL_SCANCODE_KP_2, Key::Down},
+          std::pair{SDL_SCANCODE_KP_4, Key::Left}, std::pair{SDL_SCANCODE_KP_6, Key::Right},
+          std::pair{SDL_SCANCODE_KP_7, Key::Home}, std::pair{SDL_SCANCODE_KP_1, Key::End},
+          std::pair{SDL_SCANCODE_KP_9, Key::PageUp}, std::pair{SDL_SCANCODE_KP_3, Key::PageDown},
+          std::pair{SDL_SCANCODE_KP_PERIOD, Key::Delete}})
+    {
+        SCOPED_TRACE(static_cast<int>(scancode));
+        const auto moves = InputEventFor(KeyboardEvent(SDL_EVENT_KEY_DOWN, scancode));
+        ASSERT_TRUE(moves.has_value());
+        EXPECT_EQ(moves->key, key);
+        // With NumLock it writes a digit, which comes as text.
+        EXPECT_EQ(InputEventFor(KeyboardEvent(SDL_EVENT_KEY_DOWN, scancode, false, SDL_KMOD_NUM)), std::nullopt);
+        // NumLock may have changed with the key down: its release always counts, so that nothing stays pressed.
+        const auto up = InputEventFor(KeyboardEvent(SDL_EVENT_KEY_UP, scancode, false, SDL_KMOD_NUM));
+        ASSERT_TRUE(up.has_value());
+        EXPECT_EQ(up->kind, InputEvent::Kind::KeyUp);
+        EXPECT_EQ(up->key, key);
+    }
+    EXPECT_EQ(InputEventFor(KeyboardEvent(SDL_EVENT_KEY_DOWN, SDL_SCANCODE_KP_5)), std::nullopt);
 }
 
 TEST(InputEventsTest, AutoRepeatIsNotAnEvent)

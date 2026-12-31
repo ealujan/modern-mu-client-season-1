@@ -34,6 +34,7 @@ enum class MonsterModelOpKind : std::uint8_t
     Speed,       // the speed (+4) of action index: the bits of value
     HeadBone,    // +0x54 of model `model` = value
     ModelByte,   // byte index of model `model` = value
+    MeshShine,   // whether mesh index of model `model` takes the glow passes (+0 of its mesh at 0)
     JpegTexture, // 0x63b870(path, value, filter, wrap, 0, 1): a texture in fixed slot value
     TgaTexture,  // 0x63bd00(path, value, filter, wrap, 0, 1)
 };

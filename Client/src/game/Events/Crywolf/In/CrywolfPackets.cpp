@@ -130,10 +130,13 @@ private:
             return Discard(std::format("0x42ff81: con el estado {} de Crywolf, 0x5f8f40 y 0x5f8390 leen el buffer de "
                                        "la pila sin escribir (Q-C1328)",
                                        static_cast<int>(state)));
+        // Elsewhere the state only waits for the entry to Crywolf, which loads its files (Session/MapLoad.cpp).
+        if (m_world.CurrentMap() != CrywolfMap)
+            return {};
         return ReloadTheCrywolfTerrain(state);
     }
 
-    // 0x42ff16..0x42ffe8: the light and the .att of the current map, whatever it is (Q-C1340), with the map's "World%d"
+    // 0x42ff16..0x42ffe8: Crywolf's light and .att (the original's, of whatever map: Q-C1340), with the map's "World%d"
     // folder + 1 (0x6c7330, without the guard of 0x61a560): TerrainLight, TerrainLight1 or TerrainLight2 by the state
     // (0x6c72e8, 0x6c73fc and 0x6c72fc) and EncTerrain<map + 1>.att, <map · 10 + 0xb> or <map · 10 + 0xc> (0x6c7314).
     // Neither checks what the loader returns: a missing file leaves the fatal notice and what was there before.

@@ -1,11 +1,13 @@
 #pragma once
 
+#include "Audio/SoundId.h"
 #include "Core/Expected.h"
 #include "GameApi.h"
 
 #include <glm/ext/vector_float3.hpp>
 
 #include <cstdint>
+#include <functional>
 #include <span>
 #include <string>
 
@@ -57,7 +59,8 @@ struct VertexEffectCall
 
 // The tables it releases into: 0x518cf0 (the model effects), 0x53fe70 (the particles, with their clock), 0x5491e0 (the
 // sprites) and 0x530860 (the joints), the joints and the model effects born through `effectSpawner`. Only the one the
-// type asks for is needed; without it, it stops at its address.
+// type asks for is needed; without it, it stops at its address. `soundRequest` takes the sound of each particle 0x607/2
+// (0x542e08).
 struct VertexEffectTables
 {
     Effects::ModelEffects* effects = nullptr;
@@ -66,6 +69,7 @@ struct VertexEffectTables
     Particles::FrameSprites* sprites = nullptr;
     std::span<Kernel::JointState> joints{};
     const Kernel::IEffectSpawner* effectSpawner = nullptr;
+    std::function<void(Audio::SoundId)> soundRequest{};
 };
 
 // 0x4ee770: with the mesh between 0 and the model's (+0x24) and with triangles (+0xa), each corner of each polygon (the

@@ -55,6 +55,7 @@ void RemoveTheCameraTourActors(Kernel::WorldState& world, const Kernel::CameraTo
 // 0x403590, from the game step (0x637138):
 //   - 0x4033f0: with stage 2 and the wait, 0x404c90(5000) turns it off; with stage 3, 0x403d60 and 0x403300;
 //   - with 0x4033d0 true, 0x403390 and the script of stage 2 (0x4035f0).
+// Only in Crywolf: in another map stage 2 waits, and a tour already running ends as with stage 3.
 // 0x4033d0 is also read by the click (0x59ae24), the UI (0x59ff3f), Esc (0x623ec8), the camera (0x635ead) and the
 // world center (0x637324): the last two, with 0x4034b0, in Camera::GameCameraInput::tour (GameScene::CameraOfTheFrame).
 [[nodiscard]] GAME_API Core::Expected<void, std::string> StepTheCameraTour(const CameraTourContext& context);

@@ -8,18 +8,32 @@ que nombran la VM y 105 que no. La pregunta fue qué cambia hoy si nunca se mide
 | --- | --- |
 | Solo exactitud con el original (azar, bits, restos de la pila): nadie lo nota | 114 |
 | Ya resueltas en el código; el texto quedó viejo | 119 |
-| Todavía importan | 35: 2 arregladas ese día (P-C151 y P-C421) y 33 por hacer |
+| Todavía importan | 35: 15 arregladas ese día, 13 leídas sin nada que cambiar, 4 que esperan un servidor y 3 por hacer |
 
 Ninguna de las que importan necesita la VM. La clasificación salió de leer cada fila y buscar en el código, sin ejecutar
 nada: cada una se confirma al hacerla.
 
-## Lo que todavía puede cerrar el juego
+## Cómo está cada una (2026-12-30)
 
-| Fila | Qué está en duda | Cómo se resuelve |
-| --- | --- | --- |
-| P-C299 | Las chispas ya están, pero si la orden del recorrido de cámara llega fuera de Crywolf el cliente todavía puede cerrarse; mejor saltarla. | correr nuestro cliente |
-| P-C53 | El juego podría cortarse si el animal mercader o un objeto de Devias se ven casi transparentes; hay que leer qué usa el original y si eso pasa. | leer el ASM |
-| P-C480 | Cierra el juego: Dark Lord en Chaos Castle que cae al vacío mientras su cuervo termina un ataque de skill contra un blanco (cuervo ya invisible). Caso muy raro. | leer el ASM |
+| Estado | Filas |
+| --- | --- |
+| Arregladas | P-C151, P-C421, P-C299, P-C53, P-C480, P-C08, P-C171, P-C28, P-C293, P-C535, P-C176, P-C07 (el sonido de la muerte), P-C160, P-C190 y P-C290 (con los idiomas) |
+| Leídas contra el original o el servidor, sin nada que cambiar | P-C296, P-C05, P-C31, P-C16, P-C275, P-C282, P-C23, P-C58, P-C74, P-C72, P-C172, P-C270 y P-C283 |
+| Esperan un servidor que las tenga | P-C249 (Crywolf), P-C313 (tienda personal), P-C184 y P-C214 (amigos y cartas) |
+| Probadas con el cliente real | P-C21 (Cancelar vuelve siempre a la lista; lo que cierra el juego es el corte del servidor a los 30 s sin entrar) y P-C55 (todos los mapas, equipos, clases, monstruos y eventos) |
+| Bug del original, anotado para que Emanuel decida | P-C30 (Q-C1850: el servidor rechaza una caminata larga y el cliente sigue solo) |
+
+P-C30: el servidor rechaza una caminata que termina a 15 celdas o más de donde terminó la anterior. MuRet manda lo mismo
+que el original; cortar el camino en `SendThePath` (`GameMovement.cpp`) lo mejoraría.
+
+El servidor es el GameServer 0.97 reconstruido con su DLL, que pasa casi todos los paquetes a 1.02. Los que no pasa y el
+cliente descartaba son el `45`, el `12` de quien se saca el anillo, el `31` de la caja del caos y el `2C`: ahora se leen.
+
+## Lo que todavía podía cerrar el juego: hecho
+
+P-C299 (el recorrido de cámara solo corre en Crywolf), P-C53 (el animal mercader y el objeto de Devias casi
+transparentes) y P-C480 (el final del grito del cuervo sin el cuervo dibujado). Apareció uno más, Q-C1340: el estado de
+Crywolf que llega en otro mapa buscaba archivos que no existen y cerraba el juego con el aviso fatal.
 
 ## Lo que se ve o se oye
 

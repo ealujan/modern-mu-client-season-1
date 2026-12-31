@@ -63,6 +63,12 @@ struct ItemList
 
 [[nodiscard]] GAME_API Core::Expected<ItemList, Network::ProtocolError> ReadItemList(const Network::Packet& packet);
 
+// The 31 of the GameServer 0.97 with its own items, which is how it sends the chaos box after a mix that failed: 5
+// bytes an entry, the place and the item's four. Only a packet that is exactly those entries; anything else is
+// WrongPacket.
+[[nodiscard]] GAME_API Core::Expected<ItemList, Network::ProtocolError>
+ReadShortItemList(const Network::Packet& packet);
+
 // The 32 that arrives (0x4e3c33..0x4e3c84): with pkt[3] other than 0xff, the inventory place and the seven bytes from
 // pkt[4].
 struct BuyResult
