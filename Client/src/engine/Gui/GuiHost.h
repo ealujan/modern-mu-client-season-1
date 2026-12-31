@@ -141,10 +141,12 @@ public:
     // The canvas the window lies on: the screen's Stretch one from Open until Place, Render or Resize lays it out on
     // another. None for an unknown window.
     [[nodiscard]] std::optional<Render::CanvasTransform> CanvasOf(WindowId window) const;
-    // Once a frame, before the windows are drawn: the models' changed fields, events, animations and layout.
+    // Once a frame, before the windows are drawn: the changed fields of their models, the events, the animations and
+    // the layout of the windows that take input. One that passes it is the game's to update, when it shows it.
     void Update();
-    // The same for one window, now: for a window the game fills at its draw point. Its model's changed fields go dirty
-    // in its other windows too, which show them at their own update. An unknown window does nothing.
+    // The same for one window, now, whether it takes input or not: for a window the game fills at its draw point. Its
+    // model's changed fields go dirty in its other windows too, which show them at their own update. An unknown window
+    // does nothing.
     void Update(WindowId window);
     // Writes the window's commands into `list`, in screen pixels: lays it out again first if `canvas` changed. `list`
     // must outlive the host, which releases the window's meshes from it. An unknown window draws nothing.
@@ -164,14 +166,14 @@ public:
     // click is a press. Text, focus and messages are the game's.
     [[nodiscard]] bool Offer(const Input::InputEvent& event, const Input::InputState& input);
     // Whether the mouse, at its last MouseMove or Offer's motion, is in the box of an element of the window with
-    // mu-zone="<zone>" (and mu-zone-index="<index>" when `index` is 0 or more), as the window's last layout left it
+    // mu-zone="<zone>" (and mu-zone-index="<index>" when `index` is 0 or more), as the model's fields lay it out now
     // (GuiZones). The mouse is the game's: its whole pixel, in the units of the window (the reference units of its
     // canvas, or the pixels of its area), is in a box from its left and top to before its right and bottom. False
     // before the mouse moves, or for an unknown window.
     [[nodiscard]] bool InZone(WindowId window, std::string_view zone, int index = -1) const;
-    // The box InZone tests for that zone, in the units of the window (GuiUnits), as its last layout left it:
-    // the first zone with that name when `index` is -1, else the one of that index. None for a zone the document
-    // lacks or does not show, and for an unknown window.
+    // The box InZone tests for that zone, in the units of the window (GuiUnits): the first zone with that name when
+    // `index` is -1, else the one of that index. None for a zone the document lacks or does not show, and for an unknown
+    // window.
     [[nodiscard]] std::optional<GuiBox> ZoneBox(WindowId window, std::string_view zone, int index = -1) const;
 
     // The language of the documents' words (`tr`): a gettext catalog, "skins/<skin>/lang/<language>.po", and season1's

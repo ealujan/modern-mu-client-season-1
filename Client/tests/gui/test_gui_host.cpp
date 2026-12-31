@@ -701,6 +701,24 @@ TEST_F(GuiHostTest, AZoneBoxOfAListItemByIndex)
     EXPECT_EQ(m_host->ZoneBox(window.Value(), "skill", 3), std::nullopt);
 }
 
+TEST_F(GuiHostTest, AZoneFollowsItsModelWithoutAnUpdate)
+{
+    std::vector<std::string> lista{"uno"};
+    m_zonas.Zone("skill");
+    m_zonas.Bind("lista", &lista);
+    const auto window = m_host->Open("zonas-indices", m_zonas);
+    ASSERT_TRUE(window.HasValue()) << window.Error();
+    const auto other = m_host->Open("zonas-indices", m_zonas);
+    ASSERT_TRUE(other.HasValue()) << other.Error();
+
+    lista.push_back("dos");
+    m_zonas.Changed("lista");
+
+    constexpr GuiBox Second{.left = 10.0f, .top = 25.0f, .right = 30.0f, .bottom = 35.0f};
+    EXPECT_EQ(m_host->ZoneBox(window.Value(), "skill", 1), Second);
+    EXPECT_EQ(m_host->ZoneBox(other.Value(), "skill", 1), Second);
+}
+
 // At 1.6 pixels a unit (1024 × 768) RmlUi lays the zone out from pixel 486 or 487, for 304 dp is 486.4 pixels; at 2.25
 // (1920 × 1080) every edge is a whole pixel. Either way the zone is where the game's mouse is, the reference point of
 // the pixel, from 304 included to 336 left out.
