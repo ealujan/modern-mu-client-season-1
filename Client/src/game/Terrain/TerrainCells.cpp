@@ -237,7 +237,8 @@ void DrawGrassQuad(Render::ModelBatch& batch, const TerrainView& view, const Ter
         glm::vec3(right, bottom, across), glm::vec3(left, top, below)};
     const std::array<glm::vec2, 4> uvs{glm::vec2(u, GrassTop), glm::vec2(u1, GrassTop), glm::vec2(u1, GrassBottom),
                                        glm::vec2(u, GrassBottom)};
-    batch.SetState(Render::ModelDrawState{.texture = Render::TextureSlot{slot}, .blend = Render::ModelBlend::Alpha});
+    batch.SetState(Render::ModelDrawState{
+        .texture = Render::TextureSlot{slot}, .blend = Render::ModelBlend::Alpha, .throwsShadow = false});
     std::array<Render::ModelVertex, 4> vertices{};
     for (std::size_t k = 0; k < vertices.size(); ++k)
     {

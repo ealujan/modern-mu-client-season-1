@@ -175,7 +175,7 @@ bool Records(GpuPassDraws draws, const GpuQueuedDraw& draw)
     case GpuPassDraws::Solids:
         return WritesTheWorld(draw) && !IsFlatShadow(draw);
     case GpuPassDraws::Casters:
-        return draw.kind == GpuDrawKind::SkinnedModel && WritesTheWorld(draw) && !IsFlatShadow(draw);
+        return WritesTheWorld(draw) && !IsFlatShadow(draw) && draw.throwsShadow;
     }
     return true;
 }

@@ -56,7 +56,7 @@ bool SameState(const GpuQueuedDraw& a, const GpuQueuedDraw& b)
         return false;
     if (a.kind == GpuDrawKind::Sprite)
         return a.spriteBlend == b.spriteBlend && a.sprite == b.sprite;
-    return a.modelPipeline == b.modelPipeline && a.model == b.model;
+    return a.modelPipeline == b.modelPipeline && a.model == b.model && a.throwsShadow == b.throwsShadow;
 }
 
 // GlModelRenderer::SetViewProjection: Eye is the projection alone (the vertices are already in eye space), World adds
@@ -92,6 +92,7 @@ GpuQueuedDraw ModelDrawOf(const ModelBatch& batch, const ModelDrawCommand& comma
     draw.model.alphaTest = switches.alphaTest;
     draw.model.textureAdd = switches.textureAdd;
     draw.model.fog = command.fog;
+    draw.throwsShadow = command.state.throwsShadow;
     draw.texture = std::move(texture);
     // GL's numbers, unchanged: x and y from the bottom-left (Pass3D::viewport).
     draw.viewport =

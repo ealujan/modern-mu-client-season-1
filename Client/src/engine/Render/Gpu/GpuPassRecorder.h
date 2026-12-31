@@ -54,7 +54,7 @@ enum class GpuPassDraws : std::uint8_t
     WithoutFlatShadows,
     // What writes depth in the world, for the depth the effects read.
     Solids,
-    // The solids that are meshes: the ground takes shadow and throws none.
+    // The solids that throw a shadow (ModelDrawState::throwsShadow).
     Casters,
 };
 

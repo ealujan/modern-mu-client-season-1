@@ -84,6 +84,13 @@ static const float WornGlow = 0.22f;
 // World units over which an effect fades into the surface behind it.
 static const float SoftReach = 45.0f;
 
+// The triangle's own, for a mesh that brings none.
+float3 FaceNormal(float3 world)
+{
+    const float3 normal = normalize(cross(ddx(world), ddy(world)));
+    return dot(normal, camera.eye - world) < 0.0f ? -normal : normal;
+}
+
 // 1 in the sun, 0 in shadow.
 float SunOn(float3 world, float3 normal, float2 pixel)
 {
@@ -176,7 +183,7 @@ Output main(Input input)
         const bool shaped = dot(input.normalAndLit.xyz, input.normalAndLit.xyz) > 0.01f;
         const float3 normal = shaped ? normalize(input.normalAndLit.xyz) : float3(0.0f, 0.0f, 1.0f);
         const float sunny =
-            shadows != 0 ? SunOn(input.world, shaped ? normal : float3(0.0f, 0.0f, 0.0f), input.position.xy) : 1.0f;
+            shadows != 0 ? SunOn(input.world, shaped ? normal : FaceNormal(input.world), input.position.xy) : 1.0f;
         shade = ShadeOf(input, normal, sunny);
         if (pixelLight != 0)
             shade += LampsOn(input.world, normal, shaped) * (1.0f - 0.6f * saturate(shade));

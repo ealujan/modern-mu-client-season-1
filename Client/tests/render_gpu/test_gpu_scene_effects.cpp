@@ -14,6 +14,7 @@
 #include "Render/Gpu/GpuFsr.h"
 #include "Render/Gpu/GpuTextureTable.h"
 #include "Render/ModelBatch.h"
+#include "Render/ModelVertex.h"
 #include "Render/OriginalQuad.h"
 #include "Render/Pass3D.h"
 #include "Render/RenderScale.h"
@@ -139,6 +140,30 @@ protected:
         canvas.flushModels();
     }
 
+    // A white floor across the view and, nearer, a small plate with `state`: its shadow falls to the left of the
+    // middle.
+    void FloorUnderAPlate(const ModelDrawState& state)
+    {
+        constexpr float FloorDepth = 1000.0f;
+        constexpr float PlateDepth = 800.0f;
+        constexpr float PlateReach = 100.0f;
+        Camera3D camera;
+        camera.fieldOfView = 90.0f;
+        camera.nearPlane = 1.0f;
+        camera.farPlane = 2.0f * FloorDepth;
+        const auto corner = [](float x, float y)
+        { return ModelVertex{{x * PlateReach, y * PlateReach, -PlateDepth}, {0.0f, 0.0f}, White}; };
+        Frame::SceneCanvas& canvas = Begin("sombras");
+        canvas.models.Begin(MakePass3D({Side, Side}, {0, 0, 640, 480}, camera));
+        Tests::AddSquare(canvas.models, ModelDrawState{WhiteSlot, ModelBlend::Opaque, true}, FloorDepth, White);
+        canvas.models.SetState(state);
+        canvas.models.Triangle({corner(-1, -1), corner(1, -1), corner(1, 1)});
+        canvas.models.Triangle({corner(-1, -1), corner(1, 1), corner(-1, 1)});
+        canvas.flushModels();
+        canvas.endScene();
+        End();
+    }
+
     // The frame's end, read back with its rows from the bottom.
     void End()
     {
@@ -214,6 +239,16 @@ TEST_F(GpuSceneEffectsTest, ALampLightsWhatIsNearIt)
     const Pixel far = At(1, 1);
     EXPECT_GT(near[0], far[0]);
     EXPECT_EQ(near[1], far[1]);
+}
+
+TEST_F(GpuSceneEffectsTest, WhatIsMadeOnTheCpuThrowsAShadowUnlessItsStateSaysNot)
+{
+    FloorUnderAPlate({.texture = WhiteSlot});
+    EXPECT_EQ(At(Middle + 8, Middle - 2), (Pixel{255, 255, 255}));
+    EXPECT_LT(At(Middle - 7, Middle - 2)[0], 200);
+
+    FloorUnderAPlate({.texture = WhiteSlot, .throwsShadow = false});
+    EXPECT_EQ(At(Middle - 7, Middle - 2), (Pixel{255, 255, 255}));
 }
 
 TEST_F(GpuSceneEffectsTest, TheMoodGradesTheScene)

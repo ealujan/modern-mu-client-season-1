@@ -86,6 +86,9 @@ struct ModelDrawState
     std::optional<bool> alphaTest = std::nullopt;
     std::optional<bool> texture2d = std::nullopt;
 
+    // MuRet's: whether the sun's shadow map takes it (Gpu::GpuSceneEffects). The original has no such state.
+    bool throwsShadow = true;
+
     friend bool operator==(const ModelDrawState&, const ModelDrawState&) = default;
 };
 

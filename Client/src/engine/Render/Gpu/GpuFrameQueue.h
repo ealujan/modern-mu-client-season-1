@@ -121,6 +121,8 @@ struct GpuQueuedDraw
     MeshKey mesh;
     SkinnedDrawUniforms skinned;
     GpuGuiUniforms gui;
+    // ModelDrawState::throwsShadow.
+    bool throwsShadow = true;
     // A GUI draw's, in pixels of the frame from the top left; none draws over the whole target.
     std::optional<GuiScissor> scissor;
     GpuViewport viewport;
