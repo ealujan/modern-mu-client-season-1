@@ -8,6 +8,7 @@
 #include "Render/Skin/SkinnedCorners.h"
 
 #include <glm/ext/vector_float3.hpp>
+#include <glm/gtc/type_ptr.hpp>
 
 #include <cstddef>
 #include <span>
@@ -30,8 +31,8 @@ void RotateNormals(const Data::Models::Mesh& mesh, std::span<const Math::BoneTra
     out.normals.reserve(mesh.normals.size());
     for (const Data::Models::Normal& normal : mesh.normals)
     {
-        out.normals.push_back(
-            Render::SkinNormal(recipe, bones[static_cast<std::size_t>(normal.bone)], Render::ToVec3(normal.normal)));
+        out.normals.push_back(Render::SkinNormal(recipe, bones[static_cast<std::size_t>(normal.bone)],
+                                                 glm::make_vec3(normal.normal.data())));
     }
 }
 
@@ -44,7 +45,7 @@ void Skin(const Data::Models::Mesh& mesh, std::span<const Math::BoneTransform> b
     for (const Data::Models::Vertex& vertex : mesh.vertices)
     {
         out.positions.push_back(Render::SkinPosition(recipe, bones[static_cast<std::size_t>(vertex.bone)],
-                                                     Render::ToVec3(vertex.position)));
+                                                     glm::make_vec3(vertex.position.data())));
     }
     RotateNormals(mesh, bones, recipe, out);
 }

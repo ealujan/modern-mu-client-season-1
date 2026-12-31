@@ -16,10 +16,6 @@
 
 namespace Client::Render::Gpu
 {
-namespace
-{
-} // namespace
-
 void GpuGuiRenderer::Queue(GpuFrameQueue& queue, const GuiDrawList& list, const GpuTextureLookup& lookup,
                            Core::PixelSize screen)
 {

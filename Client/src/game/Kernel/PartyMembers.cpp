@@ -13,10 +13,6 @@
 
 namespace Client::Kernel
 {
-namespace
-{
-} // namespace
-
 std::size_t PartyMemberCount(const WorldState& world)
 {
     return static_cast<std::size_t>(std::clamp<std::int32_t>(world.Hud().partyCount, 0, PartySlots));

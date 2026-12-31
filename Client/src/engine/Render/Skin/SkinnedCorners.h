@@ -6,7 +6,6 @@
 #include <glm/ext/vector_float2.hpp>
 #include <glm/ext/vector_float3.hpp>
 
-#include <array>
 #include <cstddef>
 #include <cstdint>
 #include <optional>
@@ -30,9 +29,6 @@ static_assert(sizeof(SkinnedCorner) == 40);
 // How many frames a GPU backend keeps a mesh's corners that no frame draws: a model a map change released stops being
 // drawn, and its corners leave the GPU this many frames later. The same for every backend.
 inline constexpr std::uint64_t UnusedMeshFrames = 600;
-
-// A mesh's rest position or normal as a vector.
-[[nodiscard]] ENGINE_API glm::vec3 ToVec3(const std::array<float, 3>& value);
 
 // True if every vertex and every normal of the mesh names a bone below `boneCount`: the one test of whether a mesh can
 // be skinned, for the CPU path and the GPU path alike.
