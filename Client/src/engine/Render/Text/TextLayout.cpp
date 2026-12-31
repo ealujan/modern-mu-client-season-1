@@ -93,29 +93,27 @@ int DesignY(int pixelY, Core::PixelSize screen)
 namespace
 {
 std::vector<TextPiece> TextPiecesAtPixelOrigin(double textLeft, double xInPixels, int yInPixels, TextExtent extent,
-                                               Core::PixelSize screen)
+                                               Core::PixelSize screen, int firstColumn = 0)
 {
     const int rows = std::min(extent.height, TextBoxHeight);
-    int width = extent.width;
+    int width = extent.width - firstColumn;
     if (width > TextBoxWidth && static_cast<double>(width) + textLeft > static_cast<double>(screen.width))
         width = Truncate(static_cast<double>(screen.width) - textLeft);
 
-    const int remainder = width % TextBoxWidth;
-    const int count = width / TextBoxWidth + (remainder > 0 ? 1 : 0);
     std::vector<TextPiece> pieces;
-    pieces.reserve(static_cast<std::size_t>(std::max(count, 0)));
-    for (int k = 0; k < count; ++k)
+    int boxWidth = 0;
+    for (int column = firstColumn; column < firstColumn + width; column += boxWidth)
     {
-        const int firstColumn = k * TextBoxWidth;
-        const int boxWidth = k == count - 1 && remainder > 0 ? remainder : TextBoxWidth;
-        int boxLeft = Truncate(xInPixels + static_cast<double>(firstColumn));
+        const int columnInBox = column % TextBoxWidth;
+        boxWidth = std::min(TextBoxWidth - columnInBox, firstColumn + width - column);
+        int boxLeft = Truncate(xInPixels + static_cast<double>(column - firstColumn));
         if (boxLeft < 0)
             boxLeft = 0;
         if (boxLeft + boxWidth > screen.width)
             boxLeft = screen.width - boxWidth;
 
         TextPiece piece;
-        piece.firstColumn = firstColumn;
+        piece.firstColumn = column;
         piece.width = boxWidth;
         piece.rows = rows;
         piece.quad.slot = TextureSlot{0};
@@ -123,6 +121,7 @@ std::vector<TextPiece> TextPiecesAtPixelOrigin(double textLeft, double xInPixels
         piece.quad.y = static_cast<float>(yInPixels);
         piece.quad.width = static_cast<float>(boxWidth);
         piece.quad.height = static_cast<float>(rows);
+        piece.quad.u = static_cast<float>(columnInBox) / static_cast<float>(TextBoxWidth);
         piece.quad.du = BoxUv(boxWidth, TextBoxWidth);
         piece.quad.dv = BoxUv(rows, TextBoxHeight);
         pieces.push_back(piece);
@@ -131,7 +130,7 @@ std::vector<TextPiece> TextPiecesAtPixelOrigin(double textLeft, double xInPixels
 }
 } // namespace
 
-std::vector<TextPiece> TextPieces(int x, int y, TextExtent extent, Core::PixelSize screen)
+std::vector<TextPiece> TextPieces(int x, int y, TextExtent extent, Core::PixelSize screen, int firstColumn)
 {
     // DAT_05762ea8 and DAT_05762eac: W and H times the inverses of 640 and 480, as float (0x4b9441..0x4b9467), the same
     // as 0x620d50 scaling one point.
@@ -140,7 +139,7 @@ std::vector<TextPiece> TextPieces(int x, int y, TextExtent extent, Core::PixelSi
     const double textLeft = static_cast<double>(x) * ratioX;
     const double xInPixels = static_cast<double>(static_cast<float>(x)) * ratioX;
     const int yInPixels = Truncate(static_cast<double>(static_cast<float>(y)) * ratioY);
-    return TextPiecesAtPixelOrigin(textLeft, xInPixels, yInPixels, extent, screen);
+    return TextPiecesAtPixelOrigin(textLeft, xInPixels, yInPixels, extent, screen, firstColumn);
 }
 
 std::vector<TextPiece> TextPiecesAtPixels(int pixelX, int pixelY, TextExtent extent, Core::PixelSize screen)

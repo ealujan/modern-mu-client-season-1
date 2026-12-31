@@ -39,6 +39,8 @@ public:
     [[nodiscard]] float LetterGrowth(Render::Text::FontKind font) const override;
     void Draw(int x, int y, std::string_view text, const Render::Text::TextStyle& style) override;
     void DrawClippedAtLeft(int x, int y, std::string_view text, const Render::Text::TextStyle& style) override;
+    // Render::Text::TextCache::DrawFrom.
+    void DrawFrom(int x, int y, std::string_view text, const Render::Text::TextStyle& style, int firstColumn);
     void DrawColumns(int x, int y, std::string_view text, const Render::Text::TextStyle& style, int firstColumn,
                      int columns) override;
     void DrawColumnsAtPixels(int pixelX, int pixelY, std::string_view text, const Render::Text::TextStyle& style,
