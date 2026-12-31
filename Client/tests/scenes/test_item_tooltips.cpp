@@ -231,10 +231,15 @@ Client::Tables::SkillTable Skills()
     return Client::Tables::SkillTable(std::span<const std::byte>(encrypted));
 }
 
+struct SetRecordByte
+{
+    std::size_t offset = 0;
+    std::uint8_t value = 0;
+};
+
 // ItemSetType.bmd with set 3 in the armor's piece 1, and ItemSetOption.bmd with set 3: two pairs (the second with a
-// single option) and one full-set option; everything else unused (0xff), except the bytes of `changed` (the offset in
-// the record and the value).
-Client::Tables::ItemSetTables Sets(std::initializer_list<std::pair<std::size_t, std::uint8_t>> changed = {})
+// single option) and one full-set option; everything else unused (0xff), except the bytes of `changed`.
+Client::Tables::ItemSetTables Sets(std::initializer_list<SetRecordByte> changed = {})
 {
     std::vector<std::byte> types(Client::Tables::ItemSetTypeTableSize);
     types[std::size_t{SetArmor} * Client::Tables::ItemSetTypeRecordSize] = std::byte{ArmorSet};
@@ -254,8 +259,8 @@ Client::Tables::ItemSetTables Sets(std::initializer_list<std::pair<std::size_t, 
     set(0x2e, 5);
     set(0x3d, 7);
     set(0x42, 20);
-    for (const auto& [offset, value] : changed)
-        set(offset, value);
+    for (const SetRecordByte& change : changed)
+        set(change.offset, change.value);
     return Client::Tests::ItemSetTablesFrom(std::move(types), std::move(options));
 }
 

@@ -23,6 +23,7 @@
 #include <span>
 #include <string>
 #include <string_view>
+#include <utility>
 
 // 0x5b79bd..0x5b801a of the item body (06 § Los tooltips, "El cuerpo del ítem"): the classes (0x5af590), what each
 // type adds, the set's stat (0x40dd80), the options (0x5b2320), the boxes and the set's options (0x40eee0). The texts

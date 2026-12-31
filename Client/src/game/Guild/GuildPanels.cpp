@@ -19,6 +19,7 @@
 #include "Kernel/WorldState.h"
 #include "Ui/ChatInput.h"
 #include "Ui/Dialogs.h"
+#include "Ui/OldWindowBase.h"
 #include "Ui/OldWindows.h"
 #include "Ui/PanelDialog.h"
 #include "Ui/PanelRegistry.h"

@@ -39,6 +39,7 @@
 #include "Ui/GameDialogs.h"
 #include "Ui/GameUiState.h"
 #include "Ui/MessageArea.h"
+#include "Ui/OldWindowBase.h"
 #include "Ui/PanelRegistry.h"
 #include "Audio/SoundId.h"
 #include "Sound/SoundRequests.h"

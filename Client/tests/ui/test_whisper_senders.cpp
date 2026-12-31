@@ -2,7 +2,6 @@
 
 #include <gtest/gtest.h>
 
-#include <cstddef>
 #include <string>
 
 // 0x554d20 and 0x555030 (CL8 milestone 3; Q-C453): the list of those who whispered. The names are invented.

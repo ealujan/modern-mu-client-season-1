@@ -45,6 +45,7 @@
 #include "Ui/GameUiState.h"
 #include "Tables/MacroFile.h"
 #include "Ui/MessageArea.h"
+#include "Ui/OldWindowBase.h"
 #include "Ui/PanelRegistry.h"
 #include "Ui/Widget.h"
 #include "Ui/WindowSends.h"
