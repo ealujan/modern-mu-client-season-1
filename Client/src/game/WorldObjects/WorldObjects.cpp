@@ -989,15 +989,17 @@ int SectorY(const Kernel::WorldObject& object)
 
 std::vector<std::size_t> DrawOrder(std::span<const Kernel::WorldObject> objects)
 {
+    // A counting sort by sector: SectorOf leaves each coordinate between -1 and SectorCount - 1.
+    constexpr int Side = SectorCount + 1;
+    const auto sectorOf = [](const Kernel::WorldObject& object)
+    { return static_cast<std::size_t>(((SectorX(object) + 1) * Side) + SectorY(object) + 1); };
+    std::array<std::size_t, (Side * Side) + 1> next{};
+    for (const Kernel::WorldObject& object : objects)
+        ++next[sectorOf(object) + 1];
+    std::partial_sum(next.begin(), next.end(), next.begin());
     std::vector<std::size_t> order(objects.size());
-    std::iota(order.begin(), order.end(), std::size_t{0});
-    std::stable_sort(order.begin(), order.end(),
-                     [&objects](std::size_t a, std::size_t b)
-                     {
-                         const int sectorA = (SectorX(objects[a]) * SectorCount) + SectorY(objects[a]);
-                         const int sectorB = (SectorX(objects[b]) * SectorCount) + SectorY(objects[b]);
-                         return sectorA < sectorB;
-                     });
+    for (std::size_t index = 0; index < objects.size(); ++index)
+        order[next[sectorOf(objects[index])]++] = index;
     return order;
 }
 } // namespace Client::WorldObjects
