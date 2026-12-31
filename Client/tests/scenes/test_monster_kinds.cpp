@@ -149,12 +149,13 @@ TEST(MonsterKindsTest, TheCursedWizardScalesOnlyInDevilSquare)
     EXPECT_EQ(square.back().address, 0x51542au);
 }
 
-// 0x5146be..0x5146db: +0x2ba to 8 when (map − 10) / 3 == 0, which with C division covers 8 to 12 (Q-C846).
-TEST(MonsterKindsTest, TheSpiritKnightWeaponLevelCoversTheMapsEightToTwelve)
+// 0x5146be..0x5146db: +0x2ba to 8 in the seven Blood Castles, 11 to 17; the original's (map − 10) / 3 == 0 covered 8 to
+// 12 instead (Q-C846, fixed).
+TEST(MonsterKindsTest, TheSpiritKnightWeaponLevelCoversEveryBloodCastle)
 {
-    for (const std::int32_t world : {Tarkan, DevilSquare, 10, BloodCastle1, 12})
+    for (const std::int32_t world : {BloodCastle1, 12, 13, 14, 15, 16, BloodCastle7})
         EXPECT_EQ(Find(Resolve(88, world), MonsterStepKind::Write, 0x2ba)->value, 8u) << world;
-    for (const std::int32_t world : {Lorencia, Devias, 7, 13, BloodCastle7})
+    for (const std::int32_t world : {Lorencia, Devias, 7, Tarkan, DevilSquare, 10, 18})
         EXPECT_EQ(Find(Resolve(88, world), MonsterStepKind::Write, 0x2ba)->value, 0u) << world;
 }
 

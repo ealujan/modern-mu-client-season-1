@@ -865,7 +865,8 @@ constexpr MonsterStep Case51465d[]{
      .text = "\xc0\xda\xc0\xcc\xbe\xf0\xc6\xae\xbf\xc0\xbf\xec\xb0\xc5"},
 };
 
-// 0x514695: types 88, 94, 111, 117, 123, 129, 142.
+// 0x514695: types 88, 94, 111, 117, 123, 129, 142. The weapon shines in the Blood Castles, 11 to 17 (the original, by
+// (map − 10) / 3, from 8 to 12: Q-C846, fixed).
 constexpr MonsterStep Case514695[]{
     {.kind = K::LoadMonster, .value = 0x39, .address = 0x514697},
     {.kind = K::Create, .value = 0x18b, .extra = 0x0, .address = 0x5146a6},
@@ -873,16 +874,16 @@ constexpr MonsterStep Case514695[]{
     {.kind = K::Write,
      .when = MonsterStepWhen::OutsideWorlds,
      .size = 1,
-     .low = 8,
-     .high = 12,
+     .low = 11,
+     .high = 17,
      .offset = 0x2ba,
      .value = 0x0,
      .address = 0x5146db},
     {.kind = K::Write,
      .when = MonsterStepWhen::InWorlds,
      .size = 1,
-     .low = 8,
-     .high = 12,
+     .low = 11,
+     .high = 17,
      .offset = 0x2ba,
      .value = 0x8,
      .address = 0x5146d2},

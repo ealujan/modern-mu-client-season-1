@@ -1260,7 +1260,7 @@ nombre del evento (un puntero a su registro, `0x76bd1dc + 300 · índice`) impri
 | `C1 BD 08 n registros de 0x14…` | `0x4e5a39` → `0x4e1680` → `0x437620` | por registro (desde `pkt+5`): los puntos (`+0xc`) a `0x6c73e4 + 4 · lugar`, la clase (`+0x10`) a `0x723a30 + lugar`, el nombre (`+1`, 10 bytes y el 0) a `0x7239f8 + 11 · lugar` y `0x723bf9` en 1. El lugar (`+0`) no tiene tope (Q-C1341) | no está |
 | `C1 05 BD 09 b` | `0x4e5a25` | `0x7d2dc9d` = b (lo lee la caja del caos, `0x5ff2f2`) | no está |
 | `C1 BD 0C … a b c d` | `0x4e59d6` → `0x4e15f0` → `0x430040` | un solo efecto `0xee` (`0x518cf0`, CL11) en (`pkt[8]` · 100, `pkt[9]` · 100, 100) con el héroe de dueño, el caso 2 con `pkt[6]` en `0x7a` o `0x74`, el 1 con `0xb7` y el 0 con otro, y un segundo punto corrido con z 800; no escribe estado ni saca `rand()` fuera de `0x518cf0` (leído entero en la fase 4); MuRet corta | no está |
-| `C1 F3 22 b w:2` | `0x4e31f8` | el byte de `pkt[4]` a `0x5767814` y la palabra de `pkt[6]` a `0x5767816` | `PMSG_F3_22` (`0x418330`, la guerra de gremios) mide 6: la palabra la lee fuera del paquete (Q-C1322) |
+| `C1 F3 22 b w:2` | `0x4e31f8` | el byte de `pkt[4]` a `0x5767814` y la palabra de `pkt[6]` a `0x5767816` | `PMSG_F3_22` (`0x418330`, la guerra de gremios) mide 6: la palabra la lee fuera del paquete (Q-C1322). MuRet lo acepta, con la palabra en 0 |
 | `C1 16 F3 23 nombre:8 p1 nombre:8 p2` | `0x4d9f00` | los nombres con su `'\0'`, los puntos, `0x576796f` = p1 ≠ `0xff`, y el efecto `0x60e` en la celda del héroe (`0x518cf0`, corta) | `PMSG_BATTLESOCCER_SCORE` (`0x16`): la palabra de `pkt[0x15]` toma `pkt[0x16]` (Q-C1323) |
 | `C1 07 F3 40 comando a b` | `0x4da070` | por la tabla `0x4da24c`: 0, el efecto `0x60e` en la celda (`0x518cf0`, corta); 1, el aviso 650 + a (810 + a desde `0x14`); 2, el sonido `0x5a`; 3, 710 + a; 5, el diálogo a de `0x632f70` (`UI::OpenTheAnswersDialog`; sin tope, Q-C1325); 6, 449; 7, con a en 0 el texto 2020 en el diálogo `0xaa` y si no el aviso 2020 + a; `0xd`, 1826; `0x2f..0x31`, 1776 + comando | `PMSG_F3_40`, igual |
 
@@ -1557,7 +1557,8 @@ del piso es la de `0x220` bytes de `0x77f46c8` (1000), con el objeto en `+0x4c`.
 - **`2C`** (`0x4de500`): `C1 06 2C <resultado> <puntos> <stat>`. Con 0 o 3 y un stat de 0 a 4 (la energía, la
   vitalidad, la agilidad, la fuerza y el comando), suma o resta los puntos con el registro abierto; otros resultados
   abren un aviso. El GameServer 0.97 manda `C1 04 2C <resultado>` (`PMSG_USE_STAT_FRUIT`): sin los puntos ni el stat,
-  el cliente lee lo que quedó en su buffer (07 Q-C1240).
+  el cliente lee lo que quedó en su buffer (07 Q-C1240). Va todo en ese byte (`0x47d810`): `0xc0` es un stat que no
+  sube más, `0x40` un fracaso, y si no, el stat arriba y los puntos abajo. MuRet lo lee con `ReadShortStatFruit`.
 
 **MuRet** (CL9 hito 5): `Protocol::FloorItems` lee los cinco que llegan y escribe los tres que salen;
 `App::ServerSession` los registra en un bloque y `Items::Out` manda el `22`, el `23` y el `26` (`SendPickUp`, `SendDrop` y
@@ -1616,6 +1617,8 @@ VM (08, P-C160).
 En45, el nombre coincide con el offset12 del cliente, aunque falta su sufijo de destino/dirección;
 no se clasifica como el layout0.97 de arriba sólo por compartir tamaño. El campo de flags8..11 ya
 contiene20 y el actor queda inmóvil. [Datos, A/B y límites](14-transformacion-en-vmxp.md).
+Desde el 2026-12-30 MuRet lee también esos registros (`ReadShortPlayers` y `ReadShortTransformed`, las dos formas del
+`45`): [ADR 0017](../../../docs/adr/0017-viewport-truncado.md).
 
 **MuRet** (CL9 hito 1): `Protocol::Viewport` lee los cinco con los offsets del ASM (`ReadPlayers`, `ReadLeave`,
 `ReadTransformed`, `ReadEquipmentShown` y `ReadPosition`; un registro corto es `TooShort`, hasta el último byte que
@@ -1860,7 +1863,7 @@ cifrado. Abrir y cerrar las ventanas son casos de `0x6599a0` y `0x657ab0` (06 §
   `0x5bc740(0x7d2d380, 8, 4, lugar, datos, 1)`), la 5 la caja del entrenador (el texto 1208, `0x449c40` y
   `0x44ad70`), y otra la tienda o el almacén (`0x78a7070` vacía y `0x5bc150(lugar, datos)`: 8 por fila desde el lugar,
   sin tope, y `0x54bf40` con B1 y B4 sin bits arriba y B3 con los del tipo). El GameServer 0.97 lo manda en C2 con
-  entradas de 5 bytes (08, P-C190).
+  entradas de 5 bytes (08, P-C190), que MuRet lee con `ReadShortItemList`.
 - **`32`** (`0x4e3c2a`): con `pkt[3]` distinto de `0xff`, `0x5bc740(0x78a9bb0, 8, 8, pkt[3], pkt + 4, 0)` y el sonido
   `0x1d`; siempre, `0x5767950` en 0. **`33`** (`0x4e3c6e`): con 0, `0x5be150`; si no, el cursor vacío y el zen
   (`pkt[4..7]`) en `+0xecc` del registro propio abierto, y el sonido `0x1d`. **`34`** (`0x4e3cd7`): con zen distinto

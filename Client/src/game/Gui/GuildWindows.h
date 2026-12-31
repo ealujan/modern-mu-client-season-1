@@ -61,6 +61,7 @@ struct GuildButtonFields
 struct GuildWarFields
 {
     int slot = 0;
+    // Empty if the client does not know the guild yet.
     std::string mark;
     std::string score;
     std::string name;

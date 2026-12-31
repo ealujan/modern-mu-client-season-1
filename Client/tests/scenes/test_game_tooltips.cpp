@@ -292,13 +292,16 @@ TEST(GameTooltipsTest, ASetOptionPicksItsFormatText)
     EXPECT_EQ(line, "Opcion ocho 4");
     ASSERT_TRUE(Client::Tooltips::WriteTheSetOption(&texts, line, 0x15, 9).HasValue());
     EXPECT_EQ(line, "Ignora 9%");
-    ASSERT_TRUE(Client::Tooltips::WriteTheSetOption(&texts, line, 0x24, 9).HasValue());
+    const auto unknown = Client::Tooltips::WriteTheSetOption(&texts, line, 0x24, 9);
+    ASSERT_TRUE(unknown.HasValue());
+    EXPECT_FALSE(unknown.Value());
     EXPECT_EQ(line, "Ignora 9%");
     EXPECT_FALSE(Client::Tooltips::WriteTheSetOption(nullptr, line, 2, 9).HasValue());
 }
 
-// 0x40e850 from 0x5f7bc0: with the inventory open and +0x9304, the worn set and its options; one of 0xa5 or more
-// without the mark goes in red and does not write its text. Then, +0x9304 at 0.
+// 0x40e850 from 0x5f7bc0: with the inventory open and +0x9304, the worn set and its options. One that 0x40d530 does not
+// know has no line; the original gave it one with what a previous tooltip had left there (Q-C593, fixed). Then, +0x9304
+// at 0.
 TEST(GameTooltipsTest, TheSetWindowListsTheWornSetAndTurnsItselfOff)
 {
     Tooltips tested;
@@ -308,11 +311,12 @@ TEST(GameTooltipsTest, TheSetWindowListsTheWornSetAndTurnsItselfOff)
     sets.byte9304 = 1;
     sets.names[0] = {'A', 'l', 'f', 'a'};
     sets.list.count9348 = 2;
-    sets.list.entries[0] = {0, 1, 0};
-    sets.list.values[0] = 0x105;
-    sets.list.entries[1] = {0xa5, 0, 0};
-    sets.list.values[1] = 3;
+    sets.list.entries[0] = {0xa5, 0, 0};
+    sets.list.values[0] = 3;
+    sets.list.entries[1] = {0, 1, 0};
+    sets.list.values[1] = 0x105;
     tested.Lines().text[4] = "viejo";
+    tested.Lines().text[5] = "viejo";
     GameHudContext context = tested.Context();
     const auto drawn = Client::Tooltips::DrawTheTooltips(context);
     ASSERT_TRUE(drawn.HasValue()) << drawn.Error();
@@ -324,10 +328,7 @@ TEST(GameTooltipsTest, TheSetWindowListsTheWornSetAndTurnsItselfOff)
     EXPECT_EQ(lines.bold[3], 1);
     EXPECT_EQ(lines.text[4], "Fuerza +5");
     EXPECT_EQ(lines.colors[4], Client::Tooltips::TooltipOption);
-    EXPECT_EQ(lines.text[5], "");
-    EXPECT_EQ(lines.colors[5], Client::Tooltips::TooltipMissing);
     EXPECT_EQ(sets.byte9304, 0);
-    // The empty line cuts the box: the title and the option come out.
     const Client::Ui::TooltipView view = TheViewOf(tested);
     EXPECT_EQ(view.source, Client::Ui::TooltipSource::SetWindow);
     ASSERT_EQ(view.lines.size(), 2u);
@@ -405,9 +406,9 @@ TEST(GameTooltipsTest, TheSetLabelListsTheOptionsOfTheSet)
     EXPECT_EQ(view.lines[0].columns, 74);
 }
 
-// 0x40ed11..0x40ee15 (Q-C592): after the sixth pair the second option stays that pair's, and comes out again in each
-// of the seven places that follow.
-TEST(GameTooltipsTest, TheSecondOptionOfTheSixthPairRepeatsInTheSetLabel)
+// 0x40ed11..0x40ee15: the second option of the sixth pair comes out once. The original repeated it in each of the seven
+// places that follow (Q-C592, fixed).
+TEST(GameTooltipsTest, TheSecondOptionOfTheSixthPairComesOutOnceInTheSetLabel)
 {
     SetOptions options;
     options.Named(0, "Gamma", 2).Byte(0, 0x2b, 1).Byte(0, 0x37, 9);
@@ -417,10 +418,26 @@ TEST(GameTooltipsTest, TheSecondOptionOfTheSixthPairRepeatsInTheSetLabel)
     GameHudContext context = tested.Context();
     ASSERT_TRUE(Client::Tooltips::DrawTheSetLabel(context).HasValue());
     const TooltipLines& lines = tested.Lines();
-    for (std::size_t i = 4; i < 12; ++i)
-        EXPECT_EQ(lines.text[i], "Agilidad +9") << i;
-    EXPECT_EQ(lines.text[12], "\n");
-    EXPECT_EQ(lines.text[13], "\n");
+    EXPECT_EQ(lines.text[4], "Agilidad +9");
+    EXPECT_EQ(lines.text[5], "\n");
+    EXPECT_EQ(lines.text[6], "\n");
+    EXPECT_EQ(lines.text[7], "");
+}
+
+// 0x40ed11..0x40ee15 with an option that 0x40d530 does not know: it has no line, so the ones after it stay in the box
+// (Q-C593, fixed).
+TEST(GameTooltipsTest, AnUnknownOptionHasNoLineInTheSetLabel)
+{
+    SetOptions options;
+    options.Named(0, "Delta", 2).Byte(0, 0x20, 0x24).Byte(0, 0x2c, 3).Byte(0, 0x21, 1).Byte(0, 0x2d, 9);
+    const Client::Tables::ItemSetTables tables = options.Tables();
+    Tooltips tested(&tables.options);
+    tested.world.ItemSets().byte9305 = 1;
+    GameHudContext context = tested.Context();
+    ASSERT_TRUE(Client::Tooltips::DrawTheSetLabel(context).HasValue());
+    const TooltipLines& lines = tested.Lines();
+    EXPECT_EQ(lines.text[4], "Agilidad +9");
+    EXPECT_EQ(lines.text[5], "\n");
 }
 
 // 0x40ecf3: an unused set turns the label off without drawing anything.

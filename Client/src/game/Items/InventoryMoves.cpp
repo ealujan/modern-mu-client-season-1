@@ -294,11 +294,12 @@ Core::Expected<void, std::string> Message(const InventoryServices& services, std
 }
 
 // 0x5579e0: the elf's arrow cell. With the own record open it reads the class and both hands and closes it (3848
-// rand() if left with no accesses); with another class, −1. It looks for the arrows (0x80f) with a bow on the left;
-// otherwise, the bolts (0x807) with a crossbow on the right. It walks the inventory grid from column 7 to 0 and, in
-// each one, from row 7 to 0, and gives the first cell of that type with +0x3c greater than 0; with none, −1. Without
-// a bow or crossbow the original looks for whatever a count left in [ebp-0xc]; here, for nothing (Q-C772).
-Core::Expected<std::int32_t, std::string> FindTheArrows(const InventoryMoveContext& context)
+// rand() if left with no accesses). It looks for the arrows (0x80f) with a bow on the left; otherwise, the bolts
+// (0x807) with a crossbow on the right. It walks the inventory grid from column 7 to 0 and, in each one, from row 7 to
+// 0, and gives the first cell of that type with +0x3c greater than 0; with none, −1. With another class, or without a
+// bow or crossbow (where the original looks for whatever a count left in [ebp-0xc], Q-C772), nobody waits for arrows:
+// nothing.
+std::optional<std::int32_t> FindTheArrows(const InventoryMoveContext& context)
 {
     Kernel::WorldState& world = context.world;
     Tables::ItemCode right = EmptyHand;
@@ -307,7 +308,7 @@ Core::Expected<std::int32_t, std::string> FindTheArrows(const InventoryMoveConte
         const Models::LogicalAccess own(world.OwnRecordDepth(), context.random, Models::OwnRecordCloseRandoms);
         const Kernel::OwnCharacterRecord& record = world.OwnCharacter();
         if (Kernel::BaseClassOf(record.characterClass) != Kernel::CharacterClass::Elf)
-            return NoArrowCell;
+            return std::nullopt;
         right = Signed(record.equipment[RightHandSlot].id);
         left = Signed(record.equipment[LeftHandSlot].id);
     }
@@ -317,7 +318,7 @@ Core::Expected<std::int32_t, std::string> FindTheArrows(const InventoryMoveConte
     else if (IsCrossbowOrLaterCode(right))
         wanted = Bolts;
     if (!wanted)
-        return NoArrowCell;
+        return std::nullopt;
     const auto& cells = world.Inventory().cells;
     for (std::int32_t column = Columns - 1; column >= 0; --column)
     {
@@ -366,17 +367,18 @@ Tables::ItemCode HandAfterTheClose(const InventoryMoveContext& context, std::uin
     return Signed(Models::OwnRecordWordLeftAt(context.random, offset).value_or(field));
 }
 
-// 0x561840: with −1 from 0x5579e0, text 251 with type 2 (0x561c31). Otherwise it opens the record, checks whether it
+// 0x561840: with a bow or crossbow and no arrows left, text 251 with type 2 (0x561c31); without either, nothing (the
+// original warned the same: Q-C477, fixed). Otherwise it opens the record, checks whether it
 // is an elf with an empty cursor and closes it (3848 rand() if left with no accesses, inlined), and only then reads
 // the hands: with the bow on the left and the right empty, the arrows go to the right (0); with a crossbow from 0x808
 // to 0x80e on the right, or from 0x810 to 0x9ff with the left empty, to the left (1), even if it is taken. If the
 // close left the record with no accesses, the hands are what it left in it (Q-C202).
 Core::Expected<void, std::string> UpdateTheArrows(const InventoryMoveContext& context)
 {
-    const auto found = FindTheArrows(context);
-    if (!found.HasValue())
-        return Core::Unexpected(found.Error());
-    if (found.Value() == NoArrowCell)
+    const std::optional<std::int32_t> found = FindTheArrows(context);
+    if (!found)
+        return {};
+    if (*found == NoArrowCell)
         return Message(context.services, ArrowsText, Ui::ErrorMessage, "0x561c31");
     Kernel::WorldState& world = context.world;
     bool equips = false;
@@ -392,10 +394,10 @@ Core::Expected<void, std::string> UpdateTheArrows(const InventoryMoveContext& co
     const Tables::ItemCode right{HandAfterTheClose(context, record.equipment[RightHandSlot].id, RightHandOffset)};
     const Tables::ItemCode left{HandAfterTheClose(context, record.equipment[LeftHandSlot].id, LeftHandOffset)};
     if (IsBowCode(left) && right == EmptyHand)
-        return EquipTheArrows(context, found.Value(), static_cast<std::uint8_t>(RightHandSlot), "0x561b99");
+        return EquipTheArrows(context, *found, static_cast<std::uint8_t>(RightHandSlot), "0x561b99");
     if (InClosedRange(right, FirstCrossbow, LastCrossbow) ||
         (InClosedRange(right, FirstLateCrossbow, LastLateCrossbow) && left == EmptyHand))
-        return EquipTheArrows(context, found.Value(), static_cast<std::uint8_t>(LeftHandSlot), "0x561c23");
+        return EquipTheArrows(context, *found, static_cast<std::uint8_t>(LeftHandSlot), "0x561c23");
     return {};
 }
 
@@ -723,16 +725,21 @@ bool TheSlotTakesIt(Kernel::WorldState& world, Tables::ItemRecord record, std::s
     return ok;
 }
 
+// 0x5bef8a..0x5bf00f: the item's requirements against the own record, in words that wrap around.
+bool HasTheStatsFor(const Kernel::OwnCharacterRecord& own, const ItemState& item)
+{
+    const auto sum = [](std::uint16_t a, std::uint16_t b) { return static_cast<std::uint16_t>(a + b); };
+    return item.requiredStrength <= sum(own.word2a, own.strength) &&
+           item.requiredAgility <= sum(own.word2c, own.agility) && item.requiredEnergy <= sum(own.word30, own.energy) &&
+           item.requiredVitality <= sum(own.word2e, own.vitality) &&
+           item.requiredLeadership <= sum(own.word36, own.leadership) && item.requiredLevel <= own.level;
+}
+
 bool MeetsTheRequirements(Kernel::WorldState& world, std::uint8_t equipSlot)
 {
     const Kernel::OwnCharacterRecord& own = world.OwnCharacter();
     const ItemState& cursor = world.Cursor().item;
-    // 0x5bef8a..0x5bf00f: the requirements against the own record, in words that wrap around.
-    const auto sum = [](std::uint16_t a, std::uint16_t b) { return static_cast<std::uint16_t>(a + b); };
-    if (cursor.requiredStrength > sum(own.word2a, own.strength) ||
-        cursor.requiredAgility > sum(own.word2c, own.agility) || cursor.requiredEnergy > sum(own.word30, own.energy) ||
-        cursor.requiredVitality > sum(own.word2e, own.vitality) ||
-        cursor.requiredLeadership > sum(own.word36, own.leadership) || cursor.requiredLevel > own.level)
+    if (!HasTheStatsFor(own, cursor))
         return false;
     // 0x5bf013..0x5bf04a: 0x4221a0 copies the 20 bytes at 0x725a44 − type · 20 with any type, and only 0x1a5 looks at
     // them: 0x725a44 − 0x1a5 · 20 is 0x723960, 0x421db0's pet 0 (the raven), and +8 its level. The dword · 15 + 0xb9,
@@ -1019,7 +1026,10 @@ Core::Expected<ItemFootprint, std::string> ItemFootprintOf(const Tables::ItemTab
 GridCell CellUnderTheMouse(std::int32_t mouseX, std::int32_t mouseY, std::int32_t left, std::int32_t top,
                            ItemFootprint footprint)
 {
-    const auto axis = [](std::int32_t mouse, std::int32_t corner, std::int32_t size) {
+    const auto axis = [](std::int32_t mouse, std::int32_t corner, std::int32_t size)
+    {
+        if (mouse < corner)
+            return -1;
         return Math::FtolLow(static_cast<double>(mouse - corner) * CellScale - static_cast<double>(size) * Half + Half);
     };
     return GridCell{.column = axis(mouseX, left, footprint.width), .row = axis(mouseY, top, footprint.height)};
@@ -1401,14 +1411,10 @@ void HoverTheEquipment(const InventoryMoveContext& context, std::size_t slot, st
     Kernel::WorldState& world = context.world;
     const Kernel::OwnCharacterRecord& own = world.OwnCharacter();
     ItemState& item = world.OwnCharacter().equipment.at(slot);
-    // 0x5c35bf..0x5c38ba: +0x26 against the strength (Q-C475), +0x20, +0x22 and +0x1e. The two accesses it opens inside
-    // nest in 0x5bec50's and draw no rand().
-    const auto strength = static_cast<std::uint16_t>(own.word2a + own.strength);
-    const auto agility = static_cast<std::uint16_t>(own.word2c + own.agility);
-    const auto energy = static_cast<std::uint16_t>(own.word30 + own.energy);
-    const bool missing = item.requiredLeadership > strength || item.requiredAgility > agility ||
-                         item.requiredEnergy > energy || item.requiredStrength > strength;
-    item.warning = missing ? RefusedMark : FitsMark;
+    // 0x5c35bf..0x5c38ba: the same requirements as to wear it. The original compared +0x26, the leadership, against the
+    // strength and left out the vitality and the level (Q-C475, fixed). The two accesses it opens inside nest in
+    // 0x5bec50's and draw no rand().
+    item.warning = HasTheStatsFor(own, item) ? FitsMark : RefusedMark;
     world.GameUi().hoveredItem = Ui::HoveredItem{.place = Ui::HoveredItem::Place::Equipment, .index = slot};
     world.GameUi().field78aba27 = 0;
     context.items.hoveredCopy = item;

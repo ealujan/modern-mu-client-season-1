@@ -476,40 +476,49 @@ TEST_P(QuestWindowTest, TheCheckingAnswerLooksAtTheConditionsWithTheZen)
     EXPECT_EQ(m_random.State(), Advanced(CrtRandom{before}, 2 * OwnRecordClose).State());
 }
 
-// Q-C870 and Q-C871: the row comes from (y − top) / 0x12 with C division, so 1 to 17 pixels above the first answer is
-// row 0; from 18, row −1, which leaves after spending the click. The x is measured against 0x236, not the window: with
-// the character open (the window at 0x104) the answers are not chosen where they are drawn.
-TEST_P(QuestWindowTest, TheAnswerRowsAreMeasuredLikeTheOriginal)
+// Each answer takes the click on its own row of the window, alone or beside the character, and nothing else does: not
+// the text above the first one, nor what is under the last one or out of the window. The original took the rows up to
+// 17 pixels above the first, spent any click over them, and measured the x from the screen (Q-C870, Q-C871).
+TEST_P(QuestWindowTest, OnlyTheAnswersTakeTheClick)
 {
-    RecordingRequests requests;
-    OpenTheDialog(Client::Quests::QuestInProgress);
-    Click();
-    ASSERT_TRUE(Step(AnswersCenterX, AnswersTopInProgress - 17, &requests).HasValue());
-    EXPECT_EQ(requests.requests, (std::vector<std::string>{"A2 0 1"})) << "la respuesta 0, mirar y aceptar";
-
-    OpenTheDialog(Client::Quests::QuestInProgress);
-    requests.requests.clear();
-    m_world->LastSoundId() = Client::Audio::SoundId{0};
-    const std::uint32_t before = m_random.State();
-    Click();
-    ASSERT_TRUE(Step(AnswersCenterX, AnswersTopInProgress - 18, &requests).HasValue());
-    EXPECT_TRUE(requests.requests.empty());
-    EXPECT_FALSE(Mouse().pendingClick) << "el clic se gasta igual";
-    EXPECT_FALSE(Mouse().leftHeld);
-    EXPECT_EQ(m_world->LastSoundId(), Client::Audio::SoundId{0});
-    EXPECT_EQ(m_random.State(), before);
-
-    // 0x419c62..0x419c71: |0x236 − x| up to 0x6a.
-    for (const auto& [x, inside] : {std::pair{AnswersCenterX - 0x6a, true}, std::pair{AnswersCenterX + 0x6a, true},
-                                    std::pair{AnswersCenterX - 0x6b, false}, std::pair{AnswersCenterX + 0x6b, false},
-                                    std::pair{Beside + 0x64, false}})
+    constexpr std::int32_t WindowWidth = 190;
+    constexpr std::int32_t FirstRow = AnswersTopInProgress;
+    constexpr std::int32_t PastTheLast = AnswersTopInProgress + 3 * 18;
+    for (const std::int32_t corner : {Alone, Beside})
     {
-        SCOPED_TRACE(testing::Message() << x);
-        OpenTheDialog(Client::Quests::QuestInProgress);
-        Click();
-        ASSERT_TRUE(Step(x, AnswersTopInProgress + 18, &requests).HasValue());
-        EXPECT_EQ(Window(), inside ? 0 : Client::Quests::QuestDialogWindow);
-        EXPECT_EQ(Mouse().pendingClick, !inside);
+        SCOPED_TRACE(corner);
+        m_world->Panels().character = corner == Beside ? 1 : 0;
+        const std::int32_t middle = corner + WindowWidth / 2;
+        // The first answer sends the A2.
+        for (const auto& [x, y] : {std::pair{middle, FirstRow}, std::pair{corner, FirstRow + 17},
+                                   std::pair{corner + WindowWidth - 1, FirstRow + 9}})
+        {
+            SCOPED_TRACE(testing::Message() << x << ", " << y);
+            RecordingRequests requests;
+            OpenTheDialog(Client::Quests::QuestInProgress);
+            Click();
+            ASSERT_TRUE(Step(x, y, &requests).HasValue());
+            EXPECT_EQ(requests.requests, (std::vector<std::string>{"A2 0 1"}));
+            EXPECT_FALSE(Mouse().pendingClick);
+        }
+        for (const auto& [x, y] :
+             {std::pair{middle, FirstRow - 1}, std::pair{middle, FirstRow - 18}, std::pair{middle, PastTheLast},
+              std::pair{corner - 1, FirstRow + 9}, std::pair{corner + WindowWidth, FirstRow + 9}})
+        {
+            SCOPED_TRACE(testing::Message() << x << ", " << y);
+            RecordingRequests requests;
+            OpenTheDialog(Client::Quests::QuestInProgress);
+            m_world->LastSoundId() = Client::Audio::SoundId{0};
+            const std::uint32_t before = m_random.State();
+            Click();
+            ASSERT_TRUE(Step(x, y, &requests).HasValue());
+            EXPECT_TRUE(requests.requests.empty());
+            EXPECT_EQ(Window(), Client::Quests::QuestDialogWindow);
+            EXPECT_TRUE(Mouse().pendingClick);
+            EXPECT_TRUE(Mouse().leftHeld);
+            EXPECT_EQ(m_world->LastSoundId(), Client::Audio::SoundId{0});
+            EXPECT_EQ(m_random.State(), before);
+        }
     }
 }
 
@@ -741,19 +750,32 @@ TEST_P(QuestWindowTest, TheAvailableQuestShowsItsZen)
     EXPECT_EQ(m_seen.answers[0].top, AnswersTopOtherwise);
 }
 
-// 0x41b72e..0x41b7ac: the answer under the mouse goes red if the mouse is no more than 0x6a from x + 0x6a; the row 1 to
-// 17 pixels above is row 0 (Q-C870).
+// 0x41b72e..0x41b7ac: the answer under the mouse goes red, the one that the click takes.
 TEST_P(QuestWindowTest, TheAnswerUnderTheMouseIsRed)
 {
-    OpenTheDialog(Client::Quests::QuestInProgress);
-    ASSERT_TRUE(Draw(Alone + 0xd4, AnswersTopInProgress - 17).HasValue());
-    ASSERT_EQ(m_seen.answers.size(), 3u);
-    EXPECT_TRUE(m_seen.answers[0].hovered);
-    EXPECT_FALSE(m_seen.answers[1].hovered);
-
-    ASSERT_TRUE(Draw(Alone + 0xd5, AnswersTopInProgress + 18).HasValue());
-    ASSERT_EQ(m_seen.answers.size(), 3u);
-    EXPECT_FALSE(m_seen.answers[1].hovered);
+    constexpr std::int32_t WindowWidth = 190;
+    for (const std::int32_t corner : {Alone, Beside})
+    {
+        SCOPED_TRACE(corner);
+        OpenTheDialog(Client::Quests::QuestInProgress);
+        Quest().x = corner;
+        const auto redOnes = [this](std::int32_t x, std::int32_t y)
+        {
+            EXPECT_TRUE(Draw(x, y).HasValue());
+            std::vector<bool> red;
+            for (const Client::Quests::QuestRow& answer : m_seen.answers)
+                red.push_back(answer.hovered);
+            return red;
+        };
+        const std::vector<bool> none{false, false, false};
+        EXPECT_EQ(redOnes(corner, AnswersTopInProgress), (std::vector<bool>{true, false, false}));
+        EXPECT_EQ(redOnes(corner + WindowWidth - 1, AnswersTopInProgress + 18),
+                  (std::vector<bool>{false, true, false}));
+        EXPECT_EQ(redOnes(corner, AnswersTopInProgress - 1), none);
+        EXPECT_EQ(redOnes(corner, AnswersTopInProgress + 3 * 18), none);
+        EXPECT_EQ(redOnes(corner - 1, AnswersTopInProgress), none);
+        EXPECT_EQ(redOnes(corner + WindowWidth, AnswersTopInProgress), none);
+    }
 }
 
 // 0x41bde0..0x41be9e: the title is the name of the quest's NPC in the table at 0x7681eb8; with a class 3 or 4 hero and

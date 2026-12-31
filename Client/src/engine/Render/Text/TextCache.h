@@ -134,9 +134,8 @@ private:
     // to make room.
     [[nodiscard]] Core::Expected<Entries::iterator, std::string> Find(const Key& key, const SpriteBatch& batch);
     // The entry of DrawColumns' box; null for a box of no columns.
-    [[nodiscard]] Core::Expected<const Entry*, std::string> FindColumns(const SpriteBatch& batch, std::string_view text,
-                                                                        const TextStyle& style, int firstColumn,
-                                                                        int columns);
+    [[nodiscard]] Core::Expected<const Entry*, std::string>
+    FindColumns(const SpriteBatch& batch, std::string_view text, const TextStyle& style, int firstColumn, int columns);
     static void DrawPieces(SpriteBatch& batch, const Entry& entry, const std::vector<TextPiece>& pieces);
     // Evicts the back of the list, the least recently drawn.
     void EvictOldest();

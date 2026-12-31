@@ -142,6 +142,10 @@ Core::Expected<void, std::string> CrownRegistration(const Battle::CrownRegistrat
         const std::array<Crt::FormatArgument, 2> args{Crt::TextArgument{textIndex, label.Value()},
                                                       std::bit_cast<std::int32_t>(crown.elapsed / 1000u)};
         line = Formatted(context, 1980, args, Crt::FormatFunction::Sprintf);
+        // A Text.bmd without 1980, like the one of the 1.02i server, would leave the window without a word: the notice
+        // goes alone.
+        if (line.HasValue() && line.Value().empty())
+            line = std::move(label);
     }
     else
         line = Text(context, crown.result == 1 ? 1490 : crown.result == 3 ? 1492 : 1982);

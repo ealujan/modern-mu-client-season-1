@@ -133,9 +133,17 @@ void DropWhenShort::Unreadable(Session::ServerSession& session, const Network::P
         Deliver<&Items::ApplyShortDropResult>(session, unread.Value());
 }
 
-void StatFruitWhenShort::Unreadable(Session::ServerSession& session, const Network::Packet&,
+void StatFruitWhenShort::Unreadable(Session::ServerSession& session, const Network::Packet& packet,
                                     Network::ProtocolError error, std::string_view what)
 {
+    if (error == Network::ProtocolError::TooShort)
+    {
+        if (const auto fruit = Protocol::Items::ReadShortStatFruit(packet); fruit.HasValue())
+        {
+            Deliver<&Items::In::ApplyStatFruit>(session, fruit.Value());
+            return;
+        }
+    }
     session.IgnoreUnreadable(what);
     if (error == Network::ProtocolError::TooShort)
         Released<&Items::In::ApplyShortStatFruit>(session);

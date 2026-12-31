@@ -587,8 +587,9 @@ Core::Expected<void, std::string> AddAccessoriesToWords5aAnd5c(Kernel::OwnCharac
     return {};
 }
 
-// 0x54fccf..0x54fd0f: 0x40d690 adds to +0xef4 without zeroing it, which goes to +0x5a and +0x5c; then +0xef4 at 0,
-// 0x40d7f0 with the energy, and again to both. +0xef4 is left with 0x40d7f0's.
+// 0x54fccf..0x54fd0f: +0xef4 at 0 (the original left there the previous call's: Q-C190, fixed), 0x40d690 adds to it,
+// and it goes to +0x5a and +0x5c; then +0xef4 at 0, 0x40d7f0 with the energy, and again to both. +0xef4 is left with
+// 0x40d7f0's.
 Core::Expected<void, std::string> AddSetOptionsToWords5aAnd5c(Kernel::OwnCharacterRecord& own,
                                                               ItemSetOptionList* setOptions, std::uint16_t energy)
 {
@@ -596,6 +597,7 @@ Core::Expected<void, std::string> AddSetOptionsToWords5aAnd5c(Kernel::OwnCharact
     {
         return MissingSetOptions("0x54f9b0 (0x40d690 en 0x54fce1)");
     }
+    own.wordef4 = 0;
     if (auto added = AddItemSetOptionValues(*setOptions, own.wordef4, SetOptions93); !added.HasValue())
     {
         return added;

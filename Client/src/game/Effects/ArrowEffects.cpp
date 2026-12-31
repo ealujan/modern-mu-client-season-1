@@ -1410,8 +1410,8 @@ Core::Expected<void, std::string> ShootTheSpread(float& yaw, std::uint16_t right
     Core::Expected<void, std::string> shot;
     if (right == ArchangelCrossbow || right == ReignCrossbow)
     {
-        // 0x53e445..0x53e4da: four, at a + 5 (0x6b87f8), + 10 (0x6b87a8), − 20 (0x6b86d0) and − 10, and + 30
-        // (0x6b8858): +0x24 ends at a + 15 (Q-C1218).
+        // 0x53e445..0x53e4da: four, at a + 5 (0x6b87f8), + 10 (0x6b87a8), − 20 (0x6b86d0) and − 10, and + 15: back to
+        // a. The original added 30 (0x6b8858) and left the archer turned by 15 (Q-C1218, fixed).
         add(Five);
         if (shot = shoot(); !shot.HasValue())
             return shot;
@@ -1424,7 +1424,7 @@ Core::Expected<void, std::string> ShootTheSpread(float& yaw, std::uint16_t right
         subtract(Ten);
         if (shot = shoot(); !shot.HasValue())
             return shot;
-        add(Thirty);
+        add(Fifteen);
     }
     else
     {

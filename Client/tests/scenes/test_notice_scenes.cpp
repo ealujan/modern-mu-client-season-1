@@ -486,7 +486,8 @@ TEST_F(MovedNoticeTest, TheOutcomesButtonAndItsClickFollowTheDocument)
     EXPECT_EQ(MutableWorld().GuildBattle().timeValue, 300);
     StepTheDialog(420, 220);
     EXPECT_EQ(MutableWorld().GuildBattle().timeValue, 0);
-    EXPECT_TRUE(MutableWorld().Mouse().pendingClick);
+    // The click is the button's: the hero does not walk with it (Q-C454).
+    EXPECT_FALSE(MutableWorld().Mouse().pendingClick);
 }
 
 // Two states look the same only if one says it is the other's twin, and a declared twin is one.
@@ -699,10 +700,10 @@ std::vector<Stretch> ResultsScript()
                          },
                          .acts = {Click(277, 265, "yes-under-results", " a44=1 "), Click(327, 315, "button", " a44=0 "),
                                   Click(277, 265, "yes-gone-with-the-results", " a44=0 ")}});
-    // BD 08 opens them in any map, but only map 34 steps them: in another the button does nothing.
+    // BD 08 opens them in any map, and the button closes them there too (Q-C1342).
     stretches.push_back({.name = "resultado en-lorencia",
                          .from = "crywolf-resultado-en-lorencia",
-                         .acts = {Click(327, 315, "button", open)}});
+                         .acts = {Click(327, 315, "button", shut)}});
     return stretches;
 }
 

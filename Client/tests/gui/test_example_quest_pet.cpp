@@ -434,7 +434,7 @@ TEST_F(ExampleQuestPetTest, EachPressHasItsOwnPlaceInItsWindow)
             static_cast<void>(Draw(windows, view));
             EXPECT_EQ(m_quest.tabs, m_quest.chosenTabs);
             ExpectApartAndInside(PlacesOf(m_quest, view), BoxOf(WindowOf(m_quest, view)));
-            // The game spends for the answers any click over the last of them (0x419c84, Q-C870).
+            // The answers' rows are the game's: the buttons are under the last one.
             for (const Quests::QuestRow& answer : view.answers)
             {
                 EXPECT_GE(m_quest.close.top, answer.top + Ui::DialogLineStep);

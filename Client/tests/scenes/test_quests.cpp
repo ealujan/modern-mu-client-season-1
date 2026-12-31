@@ -175,7 +175,7 @@ TEST(Quests, TheListOfTheA0CopiesTheStatesAndFindsTheFirstUnfinished)
 {
     auto tested = MakeQuests();
     QuestState& quest = tested->Quest();
-    quest.states.fill(0xff);
+    quest.states.fill(0xaa);
     tested->Hero().characterClass = 0x13;
     tested->Hero().byte390 = 1;
     tested->world.States().quest.byte6eeda8 = 1;
@@ -194,19 +194,37 @@ TEST(Quests, TheListOfTheA0CopiesTheStatesAndFindsTheFirstUnfinished)
     EXPECT_EQ(tested->Hero().byte390, 0);
 }
 
-TEST(Quests, TheThirdQuestDoneMarksTheHeroAndAShortA0IsFilledWithZeros)
+TEST(Quests, TheThirdQuestDoneMarksTheHeroAndAShortA0LeavesTheRestAvailable)
 {
     auto tested = MakeQuests();
     QuestState& quest = tested->Quest();
-    // Q-C840 and P-C171: the count asks for 3 bytes and the packet carries 1; what is missing goes at 0.
+    // Q-C840 and P-C171: the count asks for 3 bytes and the packet carries 1; the missing quests stay as the server
+    // creates them, not started (0xff), and the ones past the count at 0.
     const std::array<std::uint8_t, 1> bytes{0b10'10'10'10};
     EXPECT_EQ(Client::Quests::ApplyTheQuestList(tested->world, tested->Quest(), 3, bytes), 0u);
     EXPECT_EQ(quest.states[0], 0b10'10'10'10);
-    EXPECT_EQ(quest.states[1], 0);
-    EXPECT_EQ(quest.states[2], 0);
+    EXPECT_EQ(quest.states[1], 0xff);
+    EXPECT_EQ(quest.states[2], 0xff);
+    EXPECT_EQ(quest.states[3], 0);
     // The three it looks at are done: the first one not done is the count.
     EXPECT_EQ(quest.current, 3);
     EXPECT_EQ(tested->Hero().byte390, 1);
+}
+
+// The 0.97 server's A0 announces its quests and carries no state (P-C171): none of them is done, and what follows the
+// 50 bytes in the object is not touched by the missing ones.
+TEST(Quests, AnA0WithoutStatesLeavesEveryQuestAvailable)
+{
+    auto tested = MakeQuests();
+    QuestState& quest = tested->Quest();
+    EXPECT_EQ(Client::Quests::ApplyTheQuestList(tested->world, quest, 60, {}), 0u);
+    const auto& window = tested->world.Panels().delegated.quest;
+    EXPECT_EQ(Client::Quests::QuestStateOf(quest, window, 0), Client::Quests::QuestAvailable);
+    EXPECT_EQ(quest.states[49], 0xff);
+    EXPECT_EQ(quest.byte21380, 0);
+    EXPECT_EQ(window, 0);
+    EXPECT_EQ(quest.current, 0);
+    EXPECT_EQ(tested->Hero().byte390, 0);
 }
 
 // Q-C1126: the A0's copy (0x418e20) goes on past the 50 bytes through the object's fields up to its end (+0x21398):

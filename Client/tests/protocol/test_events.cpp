@@ -330,6 +330,10 @@ TEST(EventsProtocolTest, ReadsTheWorldSubcodes)
     const auto time = Read<Events::EventTime>(Bytes({0xC1, 0x08, 0xF3, 0x22, 0x03, 0x00, 0x10, 0x0E}));
     EXPECT_EQ(time.value4, 3);
     EXPECT_EQ(time.value6, 0x0E10);
+    // P-C293: the GS's is 6 bytes, with the state in pkt[4] and nothing else.
+    const auto shortTime = Read<Events::EventTime>(Bytes({0xC1, 0x06, 0xF3, 0x22, 0x03, 0x00}));
+    EXPECT_EQ(shortTime.value4, 3);
+    EXPECT_EQ(shortTime.value6, 0);
     const auto score = Read<Events::SoccerScore>(
         Bytes({0xC1, 0x16, 0xF3, 0x23, 'A', 'z', 'u', 'l', 0, 0, 0, 0, 0x02, 'R', 'o', 'j', 'o', 0, 0, 0, 0, 0x01}));
     EXPECT_EQ(score.firstName[0], 'A');
@@ -484,7 +488,7 @@ TEST(EventsProtocolTest, ReadsEachMinimumSizeAndNotOneByteLess)
     Client::Tests::ExpectMinimumSize(Events::ReadCrywolfPacket, ranking);
     Client::Tests::ExpectMinimumSize(Events::ReadCrywolfPacket, Bytes({0xc1, 0x05, 0xbd, 0x09, 0x01}));
     Client::Tests::ExpectMinimumSize(Events::ReadCrywolfPacket, effect);
-    Client::Tests::ExpectMinimumSize(Events::ReadEventPacket, Bytes({0xc1, 0x08, 0xf3, 0x22, 0x01, 0x00, 0x02, 0x00}));
+    Client::Tests::ExpectMinimumSize(Events::ReadEventPacket, Bytes({0xc1, 0x06, 0xf3, 0x22, 0x01, 0x00}));
     Client::Tests::ExpectMinimumSize(Events::ReadEventPacket, soccer);
     Client::Tests::ExpectMinimumSize(Events::ReadEventPacket, Bytes({0xc1, 0x05, 0xf3, 0x24, 0x03}));
     Client::Tests::ExpectMinimumSize(Events::ReadEventPacket, war);

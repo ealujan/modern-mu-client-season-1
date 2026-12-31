@@ -956,15 +956,15 @@ TEST_F(ShownEquipmentTest, TheRightHandTakesTheModelLevelAndExcellent)
     EXPECT_EQ(game->cloth.random.State(), CrtRandom(Seed).State());
 }
 
-// 0x4c8431..0x4c8457: emptying the left hand releases the published hero's raven, not this character's (Q-C803).
-TEST_F(ShownEquipmentTest, EmptyingTheLeftHandReleasesThePublishedHerosRaven)
+// 0x4c8431..0x4c8457: emptying the left hand releases this character's raven; the hero's stays (Q-C803, fixed).
+TEST_F(ShownEquipmentTest, EmptyingTheLeftHandReleasesItsOwnRaven)
 {
     Hero().darkSpirit.emplace();
     Other().darkSpirit.emplace();
     ASSERT_TRUE(Show(OtherKey, {0xff, 0x10, 0, 0x80, 0, 0xf0, 0}).HasValue());
     EXPECT_EQ(Other().hands[1].model, Client::Kernel::NoItemModel);
-    EXPECT_FALSE(Hero().darkSpirit.has_value());
-    EXPECT_TRUE(Other().darkSpirit.has_value());
+    EXPECT_TRUE(Hero().darkSpirit.has_value());
+    EXPECT_FALSE(Other().darkSpirit.has_value());
 }
 
 // 0x4c848b..0x4c8667: the body with the set; empty, the class's part.
@@ -1256,11 +1256,6 @@ public:
     {
         m_calls.emplace_back("SetTheCastleGateState");
         return m_real.SetTheCastleGateState(actor, open);
-    }
-    void ReleaseThePublishedHerosRaven() const override
-    {
-        m_calls.emplace_back("ReleaseThePublishedHerosRaven");
-        m_real.ReleaseThePublishedHerosRaven();
     }
     [[nodiscard]] Client::Core::Expected<void, std::string> RecreateTheRaven(ActorState& actor) const override
     {

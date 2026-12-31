@@ -408,9 +408,9 @@ TEST(OwnStatHelpersTest, Words50To56StopWhereTheyReadWhatMuRetLacks)
 
 // ---- 0x54f9b0 ----
 
-// E/9 and E/4 (E = +0x30 + energy). 0x40d690 adds to +0xef4 without zeroing it, and +0xef4 is left with 0x40d7f0's:
-// the next call adds it again.
-TEST(OwnStatHelpersTest, Words5aAnd5cCarryWordEf4IntoTheNextCall)
+// E/9 and E/4 (E = +0x30 + energy), plus the sets' 3 and 10 percent of E. What +0xef4 held before the call does not
+// count: the original added it, and with it the percent of the call before (Q-C190, fixed).
+TEST(OwnStatHelpersTest, Words5aAnd5cDoNotCarryWordEf4IntoTheNextCall)
 {
     OwnCharacterRecord own = EmptyRecord(DarkWizard);
     own.energy = 80;
@@ -419,14 +419,14 @@ TEST(OwnStatHelpersTest, Words5aAnd5cCarryWordEf4IntoTheNextCall)
     ItemSetOptionList setOptions = SetOptionsOf({{0x07, 0, 3}, {0x1c, 1, 10}});
 
     ASSERT_TRUE(Client::Player::UpdateOwnWords5aAnd5c(own, {}, nullptr, &setOptions).HasValue());
-    EXPECT_EQ(own.word5a, 10 + 8 + 9);
-    EXPECT_EQ(own.word5c, 22 + 8 + 9);
+    EXPECT_EQ(own.word5a, 10 + 3 + 9);
+    EXPECT_EQ(own.word5c, 22 + 3 + 9);
     EXPECT_EQ(own.wordef4, 9);
 
-    // The entries are already marked: it adds the 9 that was left.
+    // The entries are already marked: they add nothing more.
     ASSERT_TRUE(Client::Player::UpdateOwnWords5aAnd5c(own, {}, nullptr, &setOptions).HasValue());
-    EXPECT_EQ(own.word5a, 10 + 9);
-    EXPECT_EQ(own.word5c, 22 + 9);
+    EXPECT_EQ(own.word5a, 10);
+    EXPECT_EQ(own.word5c, 22);
     EXPECT_EQ(own.wordef4, 0);
 }
 

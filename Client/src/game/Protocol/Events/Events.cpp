@@ -179,9 +179,14 @@ Result ReadWorld(const Network::Packet& packet, Network::Subcode subcode)
     switch (Network::ByteOf(subcode))
     {
     case Network::ByteOf(Character::EventTimeSubcode):
-        return ReadAs(packet, Layout(CharacterOpcode, subcode, Word<6>::End, 0x4e31f8),
+        return ReadAs(packet, Layout(CharacterOpcode, subcode, Byte<4>::End + 1, 0x4e31f8),
                       [](Network::LayoutReader& reader)
-                      { return EventTime{reader.Read<Byte<4>>(), reader.Read<Word<6>>()}; });
+                      {
+                          EventTime time{.value4 = reader.Read<Byte<4>>()};
+                          if (reader.Size() >= Word<6>::End)
+                              time.value6 = reader.Read<Word<6>>();
+                          return time;
+                      });
     case Network::ByteOf(Character::SoccerScoreSubcode):
         return ReadSoccerScore(packet);
     case Network::ByteOf(Character::GuildWarOutcomeSubcode):

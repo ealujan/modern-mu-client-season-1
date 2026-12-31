@@ -19,6 +19,7 @@
 #include "Kernel/WorldState.h"
 #include "Ui/ChatInput.h"
 #include "Ui/Dialogs.h"
+#include "Ui/OldWindowBase.h"
 #include "Ui/OldWindows.h"
 #include "Ui/PanelDialog.h"
 #include "Ui/PanelRegistry.h"
@@ -246,8 +247,11 @@ Core::Expected<void, std::string> CloseTheSecondGuildWindow(Kernel::WorldState& 
     world.RequestSound(GuildCloseSound); // 0x41ed10 (CL10)
     guild.createKind = 0;
     guild.createStep = 0;
-    // 0x657117: 0x77f3b68, the creation field, at 0 (the EDIT stays as it was: Q-C1291).
+    // 0x657117: 0x77f3b68, the creation field, at 0. The original left the EDIT shown, with what was typed and the
+    // keyboard (Q-C1291, fixed).
     world.ChatInput().dialogFieldOn = false;
+    world.ChatInput().dialogEdit.text.SetText({});
+    Ui::ShowTheDialogField(world.ChatInput(), Ui::HiddenWindow);
     // 0x654f50: the open one is +0x2a0 or +0x2a4.
     const std::uint32_t open = Ui::PanelDialogHandle(delegated.panelDialog);
     if (open == guild.secondWindow.dialog2a0 || open == guild.secondWindow.dialog2a4)

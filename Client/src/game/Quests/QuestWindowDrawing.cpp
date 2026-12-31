@@ -1,4 +1,5 @@
 #include "Quests/QuestWindow.h"
+#include "Quests/QuestAnswers.h"
 #include "Tables/TablesState.h"
 
 #include "Core/Expected.h"
@@ -66,10 +67,8 @@ constexpr std::size_t ThirdTabSecondLineText = 878;                          // 
 constexpr std::string_view QuestKey = "T";
 constexpr std::string_view QuestTitle = "Quest";
 
-// 0x41b680: the answers without the quest, and their column (Q-C871).
+// 0x41b680.
 constexpr std::int32_t TextTop = 0x42;
-constexpr std::int32_t TextTopWithoutTheQuest = 0xfa;
-constexpr std::int32_t AnswerHalfWidth = 0x6a;
 // 0x41b810: the requested items.
 constexpr double ItemStep = 25.0;
 constexpr std::int32_t ItemGroupSize = Tables::ItemModelsPerGroup;
@@ -339,20 +338,17 @@ Core::Expected<void, std::string> FillTheDialogNames(Turn& turn)
     return {};
 }
 
-// 0x41b72e..0x41b7e0: the answers in bold, each non-empty one on its line, in red the one under the mouse no more than
-// 0x6a from x + 0x6a (Q-C871). The DC keeps the last one's color, empty or not.
+// 0x41b72e..0x41b7e0: the answers in bold, each non-empty one on its line, in red the one under the mouse, which is the
+// one that the click takes. The DC keeps the last one's color, empty or not.
 void FillTheAnswers(Turn& turn, std::int32_t top)
 {
     Ui::GameHudContext& context = turn.context;
     const Ui::DialogBoxState& box = context.world.DialogBox();
-    // The signed division, which truncates toward 0.
-    const std::int32_t hovered = (context.mouse.y - top) / Ui::DialogLineStep;
+    const std::optional<std::int32_t> hovered = QuestAnswerUnderTheMouse(turn.quest, box, top, context.mouse);
     SelectFont(context, FontKind::Bold);
-    const std::int64_t distance = static_cast<std::int64_t>(turn.quest.x) + AnswerHalfWidth - context.mouse.x;
-    const bool overTheAnswers = (distance < 0 ? -distance : distance) <= AnswerHalfWidth;
     for (std::int32_t answer = 0; answer < box.answerCount; ++answer)
     {
-        const bool red = hovered == answer && overTheAnswers;
+        const bool red = hovered == answer;
         context.hud.textColors.text = red ? QuestColors::HoveredAnswer : QuestColors::Answer;
         const std::string text = Ui::DialogAnswer(box, static_cast<std::size_t>(answer));
         if (text.empty())
@@ -383,9 +379,8 @@ void FillTheQuestText(Turn& turn, bool withAnswers)
     }
     if (!withAnswers)
         return;
-    if (turn.quest.currentState != QuestInProgress && context.world.Panels().delegated.quest == QuestDialogWindow)
-        top = TextTopWithoutTheQuest;
-    FillTheAnswers(turn, top);
+    const bool dialogOpen = context.world.Panels().delegated.quest == QuestDialogWindow;
+    FillTheAnswers(turn, QuestAnswersTop(turn.quest, box, dialogOpen));
 }
 
 // 0x41ba20.

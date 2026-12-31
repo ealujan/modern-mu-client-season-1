@@ -89,7 +89,8 @@ struct DropWhenShort
                            std::string_view what);
 };
 
-// 0x4de500 leaves the use's wait (0x5767954) at 0 on all its paths (0x4de7e4 and the other five exits, 0x4deb0e).
+// 0x4de500 leaves the use's wait (0x5767954) at 0 on all its paths (0x4de7e4 and the other five exits, 0x4deb0e). The
+// C1 04 2C of the GameServer 0.97 says the same in one byte, so it is applied, without a warning.
 struct StatFruitWhenShort
 {
     static void Unreadable(Session::ServerSession& session, const Network::Packet& packet, Network::ProtocolError error,

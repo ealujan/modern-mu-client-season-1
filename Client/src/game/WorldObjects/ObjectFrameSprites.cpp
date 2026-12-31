@@ -50,14 +50,15 @@ constexpr float LargeSprite = 1.5f;
 constexpr float BeamSprite = 2.5f;
 // 0x603281..0x60328f (0x43160000)
 constexpr glm::vec3 DeviasBeamOffset{0.0f, 0.0f, 150.0f};
+// 0x60318a and 0x6031be; 0x603a0b.
+constexpr std::array<std::size_t, 2> MerchantLanterns{48, 57};
+constexpr std::size_t ArenaLampBone = 1;
 constexpr std::int16_t DeviasBeamObject = 0x64;
 constexpr std::int16_t DeviasSwitchingObject = 0x67;
 // 0x60321f: rand() & 0x8000001f, the 32-bit signed remainder.
 constexpr int SwitchOdds = 32;
 constexpr std::uint8_t RestingAction = 0;
 constexpr std::uint8_t SwitchedAction = 1;
-// 0x6002e0's try level (+0x60, at −1): read as float, NaN; 0x5fccc0 propagates it to all three axes.
-constexpr float StackNaN = std::bit_cast<float>(0xffffffffu);
 
 using Math::F32;
 
@@ -72,18 +73,6 @@ glm::vec3 EmberLight(float light)
 {
     const auto value = static_cast<double>(light);
     return {F32(value * EmberRed), F32(value * EmberGreen), F32(value * EmberBlue)};
-}
-
-// 0x4ec110's output with 0x602ed0's offset at [ebp − 0x28], which nobody wrote: with the object posed, 0x602e90 called
-// 0x6002e0 at the same stack place and its [ebp − 8] (0x6b628b), its try level (−1) and its saved ebp stayed there. y
-// is NaN, and so is the output.
-Core::Expected<glm::vec3, std::string> StackPoint(bool posed, std::string_view address)
-{
-    if (!posed)
-        return Core::Unexpected(std::format("{}: el desplazamiento de 0x4ec110 es lo que dejó 0x5ffdf0 en la pila "
-                                            "(el objeto no se posó), y no está leído",
-                                            address));
-    return glm::vec3(StackNaN);
 }
 
 Core::Expected<void, std::string> CreateSprite(const Kernel::GameObjectPass& pass, std::uint16_t texture,
@@ -128,23 +117,31 @@ Core::Expected<void, std::string> BoneSprites(const Kernel::GameObjectPass& pass
     }
     return {};
 }
+
+// A lamp's glow (0x5ac, scale L · 5) on its bone. The original passes 0x4ec110 an offset nobody wrote and loses the
+// glow (Q-C256); here the offset is 0. No glow if the object was not posed or its model lacks the bone, whose place in
+// the pose buffer would be another object's.
+Core::Expected<void, std::string> LightTheLamp(int commonRandom, const Kernel::GameObjectPass& pass,
+                                               const Models::Skeleton* skeleton, std::size_t bone, bool posed)
+{
+    if (!posed || skeleton == nullptr || bone >= skeleton->bones.size())
+        return {};
+    const auto point = Kernel::ObjectBonePoint(pass, bone, glm::vec3(0.0f));
+    if (!point.HasValue())
+        return Core::Unexpected(point.Error());
+    const float light = FrameLight(commonRandom);
+    return CreateSprite(pass, GlowTexture, point.Value(), F32(static_cast<double>(light) * GlowSize), EmberLight(light),
+                        0.0f, "0x6031a5");
+}
 } // namespace
 
-Core::Expected<void, std::string> StepMerchantAnimalFrame(const Kernel::WorldObject& object, int commonRandom,
-                                                          const Kernel::GameObjectPass& pass, bool posed)
+Core::Expected<void, std::string> StepMerchantAnimalFrame(int commonRandom, const Kernel::GameObjectPass& pass,
+                                                          const Models::Skeleton* skeleton, bool posed)
 {
-    static_cast<void>(object);
-    const float light = FrameLight(commonRandom);
-    const float scale = F32(static_cast<double>(light) * GlowSize);
-    // 0x60318a and 0x6031be: bones 48 and 57, with the same stack.
-    for (int sprite = 0; sprite < 2; ++sprite)
+    for (const std::size_t lantern : MerchantLanterns)
     {
-        const auto point = StackPoint(posed, "0x60318a");
-        if (!point.HasValue())
-            return Core::Unexpected(point.Error());
-        if (auto created = CreateSprite(pass, GlowTexture, point.Value(), scale, EmberLight(light), 0.0f, "0x6031a5");
-            !created.HasValue())
-            return created;
+        if (auto lit = LightTheLamp(commonRandom, pass, skeleton, lantern, posed); !lit.HasValue())
+            return lit;
     }
     return {};
 }
@@ -184,23 +181,9 @@ std::int16_t PosedKey(const Models::Skeleton& skeleton, const Models::AnimationS
 Core::Expected<void, std::string> SwitchDeviasAction(Kernel::WorldObject& object, const Kernel::GameObjectPass& pass,
                                                      const Models::Skeleton* skeleton, bool posed)
 {
-    if (skeleton == nullptr || skeleton->actions.empty())
-    {
-        return Core::Unexpected(std::string("0x60320a: el modelo del 0x67 no tiene acciones, y 0x4eb860 no escribió "
-                                            "su +0xa8"));
-    }
-    if (!posed)
-    {
-        return Core::Unexpected(std::string("0x60320a: el 0x67 no se posó (alpha por debajo de 0,01), y el +0xa8 "
-                                            "de su modelo es el de otro dibujo"));
-    }
     const std::uint8_t action = object.animation.action;
-    if (action >= skeleton->actions.size())
-    {
-        return Core::Unexpected(std::format("0x603205: la acción {} del 0x67 está fuera de las {} del modelo, y lee "
-                                            "después de la tabla",
-                                            static_cast<int>(action), skeleton->actions.size()));
-    }
+    if (!posed || skeleton == nullptr || action >= skeleton->actions.size())
+        return {};
     if (static_cast<int>(PosedKey(*skeleton, object.animation)) != skeleton->actions[action].keyCount - 1)
         return {};
     if (pass.random == nullptr)
@@ -223,7 +206,8 @@ Core::Expected<void, std::string> StepDeviasObjectFrame(Kernel::WorldObject& obj
 }
 
 Core::Expected<void, std::string> StepLostTowerObjectFrame(const Kernel::WorldObject& object, int commonRandom,
-                                                           const Kernel::GameObjectPass& pass, bool posed)
+                                                           const Kernel::GameObjectPass& pass,
+                                                           const Models::Skeleton* skeleton, bool posed)
 {
     const float light = FrameLight(commonRandom);
     const auto value = static_cast<double>(light);
@@ -254,21 +238,16 @@ Core::Expected<void, std::string> StepLostTowerObjectFrame(const Kernel::WorldOb
                 return created;
         }
     }
-    return StepArenaObjectFrame(object, commonRandom, pass, posed);
+    return StepArenaObjectFrame(object, commonRandom, pass, skeleton, posed);
 }
 
 Core::Expected<void, std::string> StepArenaObjectFrame(const Kernel::WorldObject& object, int commonRandom,
-                                                       const Kernel::GameObjectPass& pass, bool posed)
+                                                       const Kernel::GameObjectPass& pass,
+                                                       const Models::Skeleton* skeleton, bool posed)
 {
     constexpr std::int16_t GlowingObject = 9;
     if (object.type != GlowingObject)
         return {};
-    const float light = FrameLight(commonRandom);
-    // 0x603a0b: bone 1 (0x68b184c), with the same unwritten stack.
-    const auto point = StackPoint(posed, "0x603a0b");
-    if (!point.HasValue())
-        return Core::Unexpected(point.Error());
-    return CreateSprite(pass, GlowTexture, point.Value(), F32(static_cast<double>(light) * GlowSize), EmberLight(light),
-                        0.0f, "0x603a2f");
+    return LightTheLamp(commonRandom, pass, skeleton, ArenaLampBone, posed);
 }
 } // namespace Client::WorldObjects

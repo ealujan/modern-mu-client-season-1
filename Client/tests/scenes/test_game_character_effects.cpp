@@ -1701,13 +1701,22 @@ TEST_F(GameRavenTest, TheEndOfTheShoutLooksAtTheAttackTarget)
     EXPECT_FALSE(joints[3].alive);
     EXPECT_EQ(m_random.State(), replay.State());
 
-    // Without the raven posed in this draw (without the pose buffer), the scratch belongs to another model: it stops.
-    m_owner.darkSpirit->state = 6;
-    m_owner.darkSpirit->byte38d = 15;
-    m_owner.darkSpirit->alpha = 0.0f;
-    const auto stale = Client::Actors::Drawing::DrawGameRaven(m_owner, pass);
-    ASSERT_FALSE(stale.HasValue());
-    EXPECT_NE(stale.Error().find("0x418a8c"), std::string::npos) << stale.Error();
+    // A raven too transparent to be drawn, or whose target is no longer in the pool, ends its shout without joints.
+    for (const std::uint16_t target : {std::uint16_t{3}, std::uint16_t{4000}})
+    {
+        SCOPED_TRACE(target);
+        m_owner.darkSpirit->state = 6;
+        m_owner.darkSpirit->byte38d = 15;
+        m_owner.darkSpirit->far = 7;
+        m_owner.darkSpirit->target3b0 = target;
+        m_owner.darkSpirit->alpha = target == 3 ? 0.0f : 1.0f;
+        const auto quiet = Client::Actors::Drawing::DrawGameRaven(m_owner, pass);
+        ASSERT_TRUE(quiet.HasValue()) << quiet.Error();
+        EXPECT_EQ(m_owner.darkSpirit->byte38d, 0);
+        EXPECT_EQ(m_owner.darkSpirit->state, 0);
+        EXPECT_EQ(m_owner.darkSpirit->far, 0);
+        EXPECT_FALSE(joints[3].alive);
+    }
 }
 
 TEST_F(GameRavenTest, AnOwnerWithoutRavenDrawsNothing)
