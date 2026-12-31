@@ -56,9 +56,9 @@ Core::Expected<void, std::string> DrawRibbons(Render::ModelBatch& batch, std::sp
                                      F32(factor * ribbon.light.z), 1};
             };
             batch.QuadTriangles({{{ribbon.first[at], {u, 1}, color(first)},
-                         {ribbon.second[at], {u, 0}, color(first)},
-                         {ribbon.second[at + 1], {nextU, 0}, color(next)},
-                         {ribbon.first[at + 1], {nextU, 1}, color(next)}}});
+                                  {ribbon.second[at], {u, 0}, color(first)},
+                                  {ribbon.second[at + 1], {nextU, 0}, color(next)},
+                                  {ribbon.first[at + 1], {nextU, 1}, color(next)}}});
         }
     }
     return {};

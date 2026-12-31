@@ -47,9 +47,9 @@ void JointFace(Render::ModelBatch& batch, const Kernel::JointState& joint, std::
     }
     const Render::Color color{F32(factor * light.x), F32(factor * light.y), F32(factor * light.z), 1};
     batch.QuadTriangles({{{joint.points[segment][first], {u, v}, color},
-                 {joint.points[segment][second], {u, otherV}, color},
-                 {joint.points[segment + 1][second], {nextU, otherV}, color},
-                 {joint.points[segment + 1][first], {nextU, v}, color}}});
+                          {joint.points[segment][second], {u, otherV}, color},
+                          {joint.points[segment + 1][second], {nextU, otherV}, color},
+                          {joint.points[segment + 1][first], {nextU, v}, color}}});
 }
 
 glm::vec3 JointCenter(const Kernel::JointState& joint, std::size_t segment)
