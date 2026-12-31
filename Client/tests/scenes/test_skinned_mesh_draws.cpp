@@ -47,6 +47,7 @@
 
 #include <glm/ext/vector_float3.hpp>
 
+#include <algorithm>
 #include <chrono>
 #include <cstddef>
 #include <cstdint>
@@ -332,6 +333,18 @@ private:
     Client::Actors::Drawing::ItemPartOwner m_owner;
 };
 
+std::size_t SkinnedShadows(const ModelBatch& batch)
+{
+    return static_cast<std::size_t>(
+        std::ranges::count_if(batch.Commands(), [](const Client::Render::ModelDrawCommand& command)
+                              { return command.skinned && command.skinned->recipe.ground.has_value(); }));
+}
+
+std::size_t SkinnedBodies(const ModelBatch& batch)
+{
+    return batch.SkinnedDrawCount() - SkinnedShadows(batch);
+}
+
 // `skinned`, its skinned draws expanded, has the commands and the vertices of `triangles`, bit for bit.
 void ExpectTheSameTriangles(const ModelBatch& skinned, const ModelBatch& triangles)
 {
@@ -363,8 +376,9 @@ TEST(SkinnedMeshDraws, APlainMonsterBodyIsDrawnSkinned)
     const auto skinned = DrawnMonster(serials, Spider, PlainMonster);
     const auto triangles = DrawnMonster(none, Spider, PlainMonster);
 
-    // The body skinned; the shadow, flattened on the floor, as triangles.
-    ASSERT_EQ(skinned->Batch().SkinnedDrawCount(), 1u);
+    // The body and its shadow, flattened on the floor.
+    ASSERT_EQ(SkinnedBodies(skinned->Batch()), 1u);
+    EXPECT_EQ(SkinnedShadows(skinned->Batch()), 1u);
     const auto& body = skinned->Batch().Commands().front().skinned;
     ASSERT_TRUE(body.has_value());
     EXPECT_EQ(body->key.serial, SomeSerial);
@@ -380,9 +394,10 @@ TEST(SkinnedMeshDraws, AMeshWithAShinePassStaysOnTheCpu)
     const auto shining = DrawnMonster(serials, Spider, ShiningMonster);
     const auto triangles = DrawnMonster(none, Spider, ShiningMonster);
 
-    // The body, its shadow and the chrome pass over the body: all of them triangles.
-    EXPECT_EQ(shining->Batch().SkinnedDrawCount(), 0u);
-    EXPECT_EQ(shining->Batch().Vertices().size(), 9u);
+    // The body and the chrome pass over it: both of them triangles, unlike the shadow, which has no pass over it.
+    EXPECT_EQ(SkinnedBodies(shining->Batch()), 0u);
+    EXPECT_EQ(SkinnedShadows(shining->Batch()), 1u);
+    EXPECT_EQ(shining->Batch().Vertices().size(), 6u);
     ExpectTheSameTriangles(shining->Batch(), triangles->Batch());
 }
 
@@ -396,7 +411,8 @@ TEST(SkinnedMeshDraws, AMeshWithAMissingBoneIsNotDrawn)
     const auto skinned = DrawnMonster(serials, Spider, PlainMonster);
     const auto triangles = DrawnMonster(none, Spider, PlainMonster);
 
-    ASSERT_EQ(skinned->Batch().SkinnedDrawCount(), 1u);
+    ASSERT_EQ(SkinnedBodies(skinned->Batch()), 1u);
+    EXPECT_EQ(SkinnedShadows(skinned->Batch()), 1u);
     EXPECT_EQ(skinned->Batch().Commands().front().skinned->key.mesh, 0u);
     ExpectTheSameTriangles(skinned->Batch(), triangles->Batch());
 }
@@ -527,7 +543,8 @@ TEST(SkinnedMeshDraws, AMonsterWithAChromedTailStaysOnTheCpu)
     const auto triangles = DrawnMonster(none, ChromedTailMonster, PlainMonster);
 
     // Its tail chromes mesh 3 on the depth of the body: the body goes with it.
-    EXPECT_EQ(chromed->Batch().SkinnedDrawCount(), 0u);
+    EXPECT_EQ(SkinnedBodies(chromed->Batch()), 0u);
+    EXPECT_EQ(SkinnedShadows(chromed->Batch()), MeshesOfTheChromedTail);
     EXPECT_GT(chromed->Batch().Commands().size(), 1u);
     ExpectTheSameTriangles(chromed->Batch(), triangles->Batch());
 }
@@ -541,7 +558,7 @@ TEST(SkinnedMeshDraws, ABodyAfterAnotherPassStaysOnTheCpu)
     const auto triangles = DrawnMonster(none, TexturedFirstMonster, PlainMonster);
 
     // The case drew its own pass first as triangles, so the common body that follows does too.
-    EXPECT_EQ(after->Batch().SkinnedDrawCount(), 0u);
+    EXPECT_EQ(SkinnedBodies(after->Batch()), 0u);
     EXPECT_GT(after->Batch().Commands().size(), 2u);
     ExpectTheSameTriangles(after->Batch(), triangles->Batch());
 }
@@ -554,9 +571,11 @@ TEST(SkinnedMeshDraws, APoseAddsItsPaletteOnce)
     const auto skinned = DrawnMonster(serials, Spider, PlainMonster);
 
     const ModelBatch& batch = skinned->Batch();
-    ASSERT_EQ(batch.SkinnedDrawCount(), 2u);
+    // The two meshes and their shadows, on the one pose.
+    ASSERT_EQ(batch.SkinnedDrawCount(), 4u);
     EXPECT_EQ(batch.PaletteBones().size(), SkeletonBones);
-    EXPECT_EQ(batch.Commands()[0].skinned->palette, batch.Commands()[1].skinned->palette);
+    for (const Client::Render::ModelDrawCommand& command : batch.Commands())
+        EXPECT_EQ(command.skinned->palette, batch.Commands()[0].skinned->palette);
 }
 
 TEST(SkinnedMeshDraws, AMonsterNobodyReadsIsNotSkinnedOnTheCpu)
