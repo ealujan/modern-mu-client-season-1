@@ -5,12 +5,10 @@
 #include "Particles/Sprites.h"
 #include "Render/Billboard.h"
 #include "Render/ModelBatch.h"
-#include "Render/ModelVertex.h"
 #include "Render/TextureSlot.h"
 
 #include <glm/ext/vector_float2.hpp>
 
-#include <cstddef>
 #include <cstdint>
 
 namespace Client::Particles

@@ -3,6 +3,7 @@
 #include "Math/FloatConstants.h"
 #include "Math/X87.h"
 #include "Math/OriginalRotation.h"
+#include "Render/ModelVertex.h"
 #include "Render/SpriteVertex.h"
 
 #include <glm/ext/matrix_float4x4.hpp>
