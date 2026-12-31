@@ -10,7 +10,6 @@
 #include "Math/Angles.h"
 #include "Models/LogicalAccess.h"
 #include "Math/OriginalRetainedMath.h"
-#include "Math/OriginalRotation.h"
 #include "Models/Skeleton.h"
 #include "Kernel/ActorState.h"
 #include "Kernel/BonePoints.h"
@@ -62,7 +61,6 @@ Core::Expected<void, std::string> CreateHighEffect(const Kernel::ModelEffectArgu
     return {};
 }
 
-constexpr Tables::ModelSlot PlayerType = Tables::PlayerSkeletonModel;
 // 0x4fab0a, 0x4fab4a and 0x4fb0dc: +0x381 at 15, which the step's head (0x4fdbda) takes as the skill done.
 constexpr std::uint8_t AttackDone = 15;
 // [0x6c88ac]: the 15 of 0x4f987d (and of 0x4fa47e, 0x4fa5c3, 0x4faa29 and 0x4faaba) and the 5 of 0x34 (0x4f9ee2).

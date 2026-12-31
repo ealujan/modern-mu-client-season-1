@@ -15,7 +15,6 @@
 #include "Math/HalfLifeMath.h"
 #include "Math/OriginalRotation.h"
 #include "Models/Skeleton.h"
-#include "Models/Skinning.h"
 #include "Models/ModelId.h"
 #include "Render/Pass3D.h"
 #include "Render/TextureSlot.h"
