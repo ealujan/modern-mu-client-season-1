@@ -9,7 +9,10 @@
 // The per-vertex math of 0x4ebc80, shared by the CPU skinning (Models::Skinning) and the expansion of the rest corners.
 namespace Client::Render
 {
-// A rest vertex of `bone` in the world, by the recipe's formula.
+// 0x4eff40: with x' and z' relative to the origin, X = (x' + spread) * z' / (z' - 4000) + x' + px and Z = pz + 5.
+[[nodiscard]] ENGINE_API glm::vec3 FlattenOnTheGround(const glm::vec3& world, const GroundProjection& ground);
+
+// A rest vertex of `bone` in the world, by the recipe's formula, or on its ground.
 [[nodiscard]] ENGINE_API glm::vec3 SkinPosition(const SkinRecipe& recipe, const Math::BoneTransform& bone,
                                                 const glm::vec3& rest);
 

@@ -152,7 +152,15 @@ inline Render::SkinRecipe AroundBonesRecipe(float boneScale)
                               .boneScale = boneScale};
 }
 
-// Each formula lit and unlit, the bone scale at 1 and not, with and without a UV shift, then the blends and fog.
+// The mesh on a wall behind it, which the camera faces: 0x4eff40's floor is one across its z.
+inline Render::SkinRecipe FlattenedRecipe(Render::SkinRecipe recipe)
+{
+    recipe.ground = Render::GroundProjection{.origin = {0.4f, -0.3f, -16.0f}, .spread = 1000.0f};
+    return recipe;
+}
+
+// Each formula lit and unlit, the bone scale at 1 and not, with and without a UV shift, then the blends and fog, and
+// the shadows.
 inline std::vector<SkinnedCase> SkinnedCases()
 {
     using Render::ModelBlend;
@@ -181,6 +189,11 @@ inline std::vector<SkinnedCase> SkinnedCases()
          .look = {.color = Bright, .lit = true, .uvShift = SomeShift},
          .blend = ModelBlend::Additive},
         {.name = "Fog", .recipe = ObjectRecipe(), .look = {.color = Bright, .lit = true}, .fog = fog},
+        {.name = "Shadow", .recipe = FlattenedRecipe(ObjectRecipe()), .look = {.color = Warm}},
+        {.name = "BlendedShadowAroundBones",
+         .recipe = FlattenedRecipe(AroundBonesRecipe(SomeBoneScale)),
+         .look = {.color = SeeThrough},
+         .blend = ModelBlend::BlendedShadow},
     };
 }
 

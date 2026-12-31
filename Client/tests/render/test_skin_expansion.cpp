@@ -209,6 +209,23 @@ TEST(SkinExpansionTest, AroundBonesWithBoneScaleOneIsTheObjectOne)
     ExpectSame(out, Today(mesh, SkinnedBy(SkinFormula::Object, mesh, bones), Look(true, false)));
 }
 
+TEST(SkinExpansionTest, AGroundTakesTheSkinnedVerticesToTheFloor)
+{
+    const Mesh mesh = SmallMesh();
+    const std::vector<BoneTransform> bones = ThreeBones();
+    constexpr float Spread = 2500.0f;
+    SkinRecipe recipe = RecipeFor(SkinFormula::Object);
+    recipe.ground = Client::Render::GroundProjection{.origin = Object().position, .spread = Spread};
+    std::vector<ModelVertex> out(mesh.triangles.size() * Corners);
+
+    ASSERT_TRUE(ExpandSkinned(mesh, bones, recipe, Look(false, false), out));
+
+    SkinnedMesh flat = SkinnedBy(SkinFormula::Object, mesh, bones);
+    for (glm::vec3& position : flat.positions)
+        position = Client::Models::FlattenOnTheGround(position, Object().position, Spread);
+    ExpectSame(out, Today(mesh, flat, Look(false, false)));
+}
+
 TEST(SkinExpansionTest, ExpandSkinnedRefusesAMissingBone)
 {
     Mesh mesh = SmallMesh();

@@ -8,7 +8,9 @@
 
 namespace Client::Render
 {
-glm::vec3 SkinPosition(const SkinRecipe& recipe, const Math::BoneTransform& bone, const glm::vec3& rest)
+namespace
+{
+glm::vec3 InTheWorld(const SkinRecipe& recipe, const Math::BoneTransform& bone, const glm::vec3& rest)
 {
     switch (recipe.formula)
     {
@@ -26,6 +28,26 @@ glm::vec3 SkinPosition(const SkinRecipe& recipe, const Math::BoneTransform& bone
         break;
     }
     return Math::VectorTransform(rest, bone) * recipe.scale + recipe.position;
+}
+} // namespace
+
+glm::vec3 FlattenOnTheGround(const glm::vec3& world, const GroundProjection& ground)
+{
+    constexpr float Horizon = 4000.0f; // 0x6b8c14
+    constexpr float Lift = 5.0f;       // 0x6b87f8
+    // 0x4f0040..0x4f0074: x' and z' stay unstored on the x87 stack and X comes out in double with a single FSTP; y goes
+    // through float (0x4f0052) before py is added.
+    const glm::vec3& origin = ground.origin;
+    const double x = static_cast<double>(world.x) - origin.x;
+    const double z = static_cast<double>(world.z) - origin.z;
+    const double flatX = (x + ground.spread) * z / (z - Horizon) + x + origin.x;
+    return {static_cast<float>(flatX), (world.y - origin.y) + origin.y, origin.z + Lift};
+}
+
+glm::vec3 SkinPosition(const SkinRecipe& recipe, const Math::BoneTransform& bone, const glm::vec3& rest)
+{
+    const glm::vec3 world = InTheWorld(recipe, bone, rest);
+    return recipe.ground.has_value() ? FlattenOnTheGround(world, *recipe.ground) : world;
 }
 
 glm::vec3 SkinNormal(const SkinRecipe& recipe, const Math::BoneTransform& bone, const glm::vec3& rest)
