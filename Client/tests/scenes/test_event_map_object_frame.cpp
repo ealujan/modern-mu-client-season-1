@@ -89,7 +89,7 @@ void ExpectSameParticles(const Particles& actual, const Particles& expected)
 // 31) and always one more at 23, with the object's angles, light 1 and scale 1.
 TEST(EventMapObjectFrameTest, TheDevilSquareRainObjectDropsOnItsBones)
 {
-    const auto pose = Pose(32);
+    auto pose = Pose(32);
     const glm::vec3 offset{-15.0f, 0.0f, 0.0f};
     bool sawExtra = false;
     bool sawOnlyLast = false;
@@ -142,7 +142,7 @@ TEST(EventMapObjectFrameTest, TheDevilSquareRainObjectDropsOnItsBones)
 // (a; a · 0.5; 0), a = (sin((z · 20 + T) · 0.001f) + 1) · 0.5.
 TEST(EventMapObjectFrameTest, TheBloodCastleStatueGlowsOnSevenBones)
 {
-    const auto pose = Pose(12);
+    auto pose = Pose(12);
     WorldObject object = Object(0xb);
     Client::Particles::FrameSprites sprites;
     CrtRandom random(7);
@@ -173,7 +173,7 @@ TEST(EventMapObjectFrameTest, TheBloodCastleStatueGlowsOnSevenBones)
 // 0x6042bb..0x60432b: one 0x60f at bone 3, v = sin(T · 0.001f) · 0.3f + 0.7f in float, light v and scale v + 0.5.
 TEST(EventMapObjectFrameTest, TheBloodCastleOrbPulsesOnItsThirdBone)
 {
-    const auto pose = Pose(4);
+    auto pose = Pose(4);
     WorldObject object = Object(0xd);
     Client::Particles::FrameSprites sprites;
     const GameObjectPass pass{.map = 14, .worldClock = 4321.0f, .sprites = &sprites, .retainedPose = &pose};
@@ -267,7 +267,7 @@ TEST(EventMapObjectFrameTest, TheBloodCastleObjectsCutWithoutTheirBindings)
     ASSERT_FALSE(noPose.HasValue());
     EXPECT_NE(noPose.Error().find("0x4ec110"), std::string::npos) << noPose.Error();
 
-    const auto pose = Pose(4);
+    auto pose = Pose(4);
     WorldObject orb = Object(0xd);
     const auto noSprites =
         Client::WorldObjects::StepBloodCastleObjectFrame(orb, GameObjectPass{.map = 11, .retainedPose = &pose});

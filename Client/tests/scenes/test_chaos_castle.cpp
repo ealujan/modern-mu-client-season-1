@@ -554,7 +554,7 @@ TEST(ChaosCastleTest, TheAreaShowsAndHidesItsObjects)
 // clears +0x8a; then it falls to the area.
 TEST(ChaosCastleTest, TheSelectedTrapFiresItsBoltFromItsFirstBone)
 {
-    const auto pose = Pose(4);
+    auto pose = Pose(4);
     WorldObject object = Object(3);
     object.field8a = 1;
     object.field60 = 10;
@@ -610,7 +610,7 @@ TEST(ChaosCastleTest, TheSelectedTrapFiresItsBoltFromItsFirstBone)
 // without sound, it stops.
 TEST(ChaosCastleTest, TheTrapNeedsItsFlagItsPoseItsJointAndItsSound)
 {
-    const auto pose = Pose(4);
+    auto pose = Pose(4);
     std::vector<JointCall> calls;
     CrtRandom random(21);
     WorldObject hidden = Object(0);

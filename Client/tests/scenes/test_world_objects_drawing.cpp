@@ -960,7 +960,7 @@ TEST(WorldObjectsDrawingTest, TheLeveledObjectOfDeviasReadsTheOwnRecord)
         Client::Crt::CrtRandom random(7);
         std::uint8_t depth = probe.depth;
         Client::Particles::FrameSprites sprites;
-        const Client::Kernel::PoseBuffer pose;
+        Client::Kernel::PoseBuffer pose;
         ModelBatch batch;
         const auto drawn = DrawGame(batch, models, objects,
                                     {.map = 2,
