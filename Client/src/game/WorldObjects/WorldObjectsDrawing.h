@@ -97,7 +97,7 @@ struct ObjectFrameEffects
     // sample there is no glow to repeat.
     std::span<std::optional<int>> lastRandoms{};
     std::function<Core::Expected<void, std::string>(const Actors::Drawing::DrawnObject&)> onPose{};
-    const Kernel::PoseBuffer* retainedPose = nullptr;
+    Kernel::PoseBuffer* retainedPose = nullptr;
     // 0x5763538 (WorldObjects::WorldObjectsState::drawCounter): 0x6046a0 counts it once per original frame, as in the
     // game.
     std::int32_t* objectDrawCounter = nullptr;

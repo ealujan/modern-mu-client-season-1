@@ -1408,14 +1408,23 @@ void DrawTarkanChrome(Render::ModelBatch& batch, const Models::IModelLibrary& mo
     }
 }
 
+namespace
+{
+constexpr std::int16_t GlowingAidaType = 0x29;
+} // namespace
+
+bool HasAnAidaMeshPass(std::int16_t type)
+{
+    return type == GlowingAidaType || type == 0x41 || type == 0x42;
+}
+
 Core::Expected<void, std::string> DrawAidaMeshPass(Render::ModelBatch& batch, const Models::IModelLibrary& models,
                                                    const DrawnObject& object, std::int16_t type, float worldClock,
                                                    Core::Duration frameClock)
 {
-    constexpr std::int16_t GlowingType = 0x29;
-    const bool glowing = type == GlowingType;
-    if (!glowing && type != 0x41 && type != 0x42)
+    if (!HasAnAidaMeshPass(type))
         return {};
+    const bool glowing = type == GlowingAidaType;
     if (models.Find(Models::ModelId{object.model}) == nullptr)
         return {};
     constexpr int Period = 100000;

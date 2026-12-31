@@ -1,9 +1,9 @@
 #include "Actors/Drawing/PosePublishing.h"
 
 #include "Actors/Drawing/CharacterDrawing.h"
+#include "Actors/Drawing/LateSkins.h"
 #include "Assets/FaunaModels.h"
 #include "Core/Expected.h"
-#include "Data/Models/Model.h"
 #include "Kernel/ActorState.h"
 #include "Kernel/PoseBuffer.h"
 #include "Kernel/WorldState.h"
@@ -13,13 +13,11 @@
 #include "Models/ModelId.h"
 #include "Models/Pose.h"
 #include "Models/Skeleton.h"
-#include "Models/Skinning.h"
 #include "Tables/ModelSlot.h"
 
 #include <glm/ext/vector_float2.hpp>
 #include <glm/ext/vector_float3.hpp>
 
-#include <algorithm>
 #include <bit>
 #include <cstddef>
 #include <cstdint>
@@ -31,38 +29,6 @@ namespace Client::Actors::Drawing
 namespace
 {
 constexpr float VisibleAlpha = .01f;
-
-// 0x4ebc80 on the scratch (0x5786f9c and 0x68c53bc): without `world`, by the scale and plus the object's origin
-// (Translate at 1), the normals without the scale; with it, `bones` already in the world (Translate at 0), the normals
-// with the scale the bones carry.
-void SkinTheScratch(Kernel::PoseBuffer& buffer, const Data::Models::Model& model,
-                    std::span<const Math::BoneTransform> bones, const Models::ObjectTransform& transform, bool world)
-{
-    if (buffer.meshes.size() < model.meshes.size())
-        buffer.meshes.resize(model.meshes.size());
-    for (std::size_t i = 0; i < model.meshes.size(); ++i)
-    {
-        Models::SkinnedMesh& mesh = buffer.skinned;
-        auto& output = buffer.meshes[i];
-        const bool skinned = world ? Models::SkinMeshInWorld(model.meshes[i], bones, mesh)
-                                   : Models::SkinMesh(model.meshes[i], bones, transform, mesh);
-        if (!skinned)
-        {
-            // Q-C347: a vertex or a normal on a bone the mesh does not have (mesh 1 of Crywolf's Object36.bmd names
-            // −8888) makes 0x4ebc80 read outside the matrices. As MeshDrawsOf does with broken meshes, that one is not
-            // posed and not drawn.
-            output.positions.clear();
-            output.normals.clear();
-            continue;
-        }
-        if (output.positions.size() < mesh.positions.size())
-            output.positions.resize(mesh.positions.size());
-        std::copy(mesh.positions.begin(), mesh.positions.end(), output.positions.begin());
-        if (output.normals.size() < mesh.normals.size())
-            output.normals.resize(mesh.normals.size());
-        std::copy(mesh.normals.begin(), mesh.normals.end(), output.normals.begin());
-    }
-}
 } // namespace
 
 Core::Expected<void, std::string> PublishPose(Kernel::PoseBuffer& buffer, const Models::IModelLibrary& models,
@@ -130,9 +96,14 @@ Core::Expected<void, std::string> PublishPoseRaw(Kernel::PoseBuffer& buffer, con
             buffer.bones[i] = bones[i];
     if (model == nullptr)
         return {};
-    bones = std::span(buffer.bones).first(count);
-    if (skin)
-        SkinTheScratch(buffer, *model, bones, transform, translated);
+    if (!skin)
+        return {};
+    const PosedModel posed{
+        .model = model, .bones = std::span(buffer.bones).first(count), .transform = transform, .world = translated};
+    if (buffer.late != nullptr)
+        buffer.late->Keep(posed);
+    else
+        SkinTheScratch(buffer, posed);
     return {};
 }
 

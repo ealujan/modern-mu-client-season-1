@@ -399,6 +399,7 @@ void DrawTarkanChrome(Render::ModelBatch& batch, const Models::IModelLibrary& mo
 // Then +0x88 goes back to 0xff, which is what those types have in Aida. The other types, or a model the library does
 // not have, draw nothing. It draws no rand() and does not touch the object: it runs on each MuRet draw, not only on the
 // original's frames.
+[[nodiscard]] bool HasAnAidaMeshPass(std::int16_t type);
 [[nodiscard]] Core::Expected<void, std::string> DrawAidaMeshPass(Render::ModelBatch& batch,
                                                                  const Models::IModelLibrary& models,
                                                                  const DrawnObject& object, std::int16_t type,

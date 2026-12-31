@@ -75,7 +75,7 @@ struct GameObjectPass
     // 0x5ffdf0 publishes the pose scratch before 0x602ed0 and before the birds.
     std::function<Core::Expected<void, std::string>(const Actors::Drawing::DrawnObject&)> onPose{};
     Particles::FrameSprites* sprites = nullptr;
-    const PoseBuffer* retainedPose = nullptr;
+    PoseBuffer* retainedPose = nullptr;
     std::function<Core::Expected<void, std::string>(const JointRequest&)> createJoint{};
     ObjectModelStepState* modelState = nullptr;
     // DAT_07d2d360, lent by the global pulse 0x637700: without a producer no frame 0 is invented.

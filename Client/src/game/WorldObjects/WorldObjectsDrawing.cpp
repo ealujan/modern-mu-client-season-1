@@ -36,6 +36,7 @@
 #include "Models/ObjectState.h"
 #include "Render/TextureSlot.h"
 #include "Actors/Drawing/CharacterDrawing.h"
+#include "Actors/Drawing/LateSkins.h"
 #include "Actors/Drawing/ModelPoseCallbacks.h"
 #include "Effects/ParticleDrawServices.h"
 #include "Weather/Leaves.h"
@@ -173,13 +174,12 @@ Kernel::ObjectDraw ObjectDrawAt(const Kernel::WorldObject& object, const Terrain
     return WorldObjects::DrawOf(object, light, map);
 }
 
-// 0x602e90 with `draw`: the model posed as 0x5ffdf0 does and drawn as 0x6002e0 does without per-type cases. Returns
-// what was posed.
+// 0x602e90 with `draw`: the model posed as 0x5ffdf0 does and drawn as 0x6002e0 does without per-type cases, its body
+// as skinned draws if `skins` keep its pose. Returns what was posed.
 Actors::Drawing::DrawnObject DrawTheObject(Render::ModelBatch& batch, const Models::IModelLibrary& models,
                                            const Kernel::WorldObject& object, const Kernel::ObjectDraw& draw,
-                                           Core::Duration frameClock,
-                                           const Kernel::ObjectModelStepState* modelState = nullptr,
-                                           const Kernel::PoseBuffer* retainedPose = nullptr)
+                                           Core::Duration frameClock, const Kernel::ObjectModelStepState* modelState,
+                                           Actors::Drawing::LateSkins& skins)
 {
     Actors::Drawing::DrawnObject drawn = Drawn(object, draw);
     if (modelState != nullptr)
@@ -188,8 +188,10 @@ Actors::Drawing::DrawnObject DrawTheObject(Render::ModelBatch& batch, const Mode
         if (found != modelState->unlitMeshes.end())
             drawn.unlitMesh = found->second;
     }
-    if (retainedPose != nullptr)
-        drawn.retainedMeshes = retainedPose->meshes;
+    if (draw.kind == Kernel::ObjectDrawKind::Body && skins.Draw(batch, models, drawn, frameClock))
+        return drawn;
+    if (draw.kind != Kernel::ObjectDrawKind::Hidden)
+        drawn.retainedMeshes = skins.Read();
     switch (draw.kind)
     {
     case Kernel::ObjectDrawKind::Hidden:
@@ -448,6 +450,7 @@ void DrawWorldObjects(Render::ModelBatch& batch, const Models::IModelLibrary& mo
         posed.assign(effects.posedBefore.begin(), effects.posedBefore.end());
     }
     CountTheObjectDraws(effects);
+    Actors::Drawing::LateSkins skins(effects.retainedPose);
     for (const std::size_t index : WorldObjects::DrawOrder(objects))
     {
         Kernel::WorldObject& object = objects[index];
@@ -462,9 +465,8 @@ void DrawWorldObjects(Render::ModelBatch& batch, const Models::IModelLibrary& mo
             PublishThePickingBox(object);
         if (!PublishThePose(object, draw, effects))
             return;
-        const auto* retained = effects.retainedPose;
         const Actors::Drawing::DrawnObject drawn =
-            DrawTheObject(batch, models, object, draw, frameClock, nullptr, retained);
+            DrawTheObject(batch, models, object, draw, frameClock, nullptr, skins);
         if (glows && draw.posed)
         {
             posed.push_back(Actors::Drawing::PosedInTheBuffer{&models, drawn});
@@ -473,7 +475,7 @@ void DrawWorldObjects(Render::ModelBatch& batch, const Models::IModelLibrary& mo
         {
             continue;
         }
-        seen.push_back(SeenEffectsOf(object, index, effects, retained, posed));
+        seen.push_back(SeenEffectsOf(object, index, effects, effects.retainedPose, posed));
     }
     if (auto advanced = AdvanceObjectEffects(seen, map, frameClock, effects); !advanced.HasValue())
     {
@@ -531,6 +533,30 @@ bool OwnLevelAllows(const Kernel::GameObjectPass& pass)
     return static_cast<int>(pass.ownLevel) >= threshold;
 }
 
+bool HasALostTowerChrome(std::int16_t type)
+{
+    return type == 0x13 || type == 0x14 || type == 3 || type == 4;
+}
+
+bool HasABloodCastleShadow(std::int16_t type)
+{
+    return type == BloodCastleShadowedFirst || type == BloodCastleShadowedSecond;
+}
+
+// Whether a per-type case draws from the posed meshes too, over the body or instead of it.
+bool ReadsThePosedMeshes(std::uint8_t map, std::int16_t type)
+{
+    if (map == LostTowerMap)
+        return HasALostTowerChrome(type);
+    if (map == AidaMap || map == SelectionWorldMap)
+        return Actors::Drawing::HasAnAidaMeshPass(type);
+    if (map == CrywolfMap)
+        return type == MapScripts::Crywolf::AltarObject;
+    if (Maps::IsBloodCastle(Maps::MapId{map}))
+        return HasABloodCastleShadow(type);
+    return map == CastleSiegeMap || Maps::IsKalimaMap(Maps::MapId{map});
+}
+
 // 0x6002e0 with map 4 (0x600b80..0x601067 in the pseudocode, map 4's lines): the 0x17, the 0x13, the 0x14, the 3 and
 // the 4 take a rand() that is discarded (in the original's frame, which is when 0x6002e0 and its rand run); the last
 // four, before the body, a RenderBody(2) with Chrome01 (0x5c0) forced, the model light at (1; 0.2; 0.1) and
@@ -538,10 +564,10 @@ bool OwnLevelAllows(const Kernel::GameObjectPass& pass)
 // back to 0xff, which on the 4 is what those types already had.
 void DrawLostTowerChrome(Render::ModelBatch& batch, const Models::IModelLibrary& models,
                          const Kernel::WorldObject& object, const Kernel::ObjectDraw& draw, Core::Duration frameClock,
-                         const Kernel::GameObjectPass& pass, const Kernel::PoseBuffer* retained)
+                         const Kernel::GameObjectPass& pass, Actors::Drawing::LateSkins& skins)
 {
     const std::int16_t type = object.type;
-    const bool chrome = type == 0x13 || type == 0x14 || type == 3 || type == 4;
+    const bool chrome = HasALostTowerChrome(type);
     if (!chrome && type != 0x17)
         return;
     if (TimeOf(pass).DrawnFrame()) // 0x600b80
@@ -550,8 +576,7 @@ void DrawLostTowerChrome(Render::ModelBatch& batch, const Models::IModelLibrary&
         return;
     constexpr glm::vec3 ChromeLight{1.0f, std::bit_cast<float>(0x3e4ccccdu), std::bit_cast<float>(0x3dcccccdu)};
     Actors::Drawing::DrawnObject chromed = Drawn(object, draw);
-    if (retained != nullptr)
-        chromed.retainedMeshes = retained->meshes;
+    chromed.retainedMeshes = skins.Read();
     chromed.color = ChromeLight;
     chromed.unlitMesh = type == 0x13 || type == 0x14 ? std::int16_t{2} : std::int16_t{1};
     Actors::Drawing::DrawObjectWithTexture(batch, models, chromed, frameClock, Actors::Drawing::ChromeTextureSlot);
@@ -645,7 +670,7 @@ struct GameObjectDraw
     const Terrain::TerrainLighting* lighting;
     Core::Duration frameClock;
     const Kernel::GameObjectPass& pass;
-    const Kernel::PoseBuffer* retained;
+    Actors::Drawing::LateSkins& skins;
     // Whether 0x602ed0 runs in this draw: once per drawn frame.
     bool drawnFrame = false;
 };
@@ -697,7 +722,7 @@ Core::Expected<void, std::string> DrawTheTrialsBody(const GameObjectDraw& scene,
         // Q-C317: the 0x34's own RenderBody and, after it, 0x6002e0's with the same color.
         if (body.Value()->twice)
             static_cast<void>(
-                DrawTheObject(scene.batch, models, object, draw, scene.frameClock, pass.modelState, scene.retained));
+                DrawTheObject(scene.batch, models, object, draw, scene.frameClock, pass.modelState, scene.skins));
     }
     return {};
 }
@@ -713,8 +738,9 @@ Core::Expected<void, std::string> DrawTheSiegeBody(const GameObjectDraw& scene, 
         return {};
     Kernel::ObjectDraw posed = draw;
     posed.kind = Kernel::ObjectDrawKind::Hidden;
-    const Actors::Drawing::DrawnObject body =
-        DrawTheObject(scene.batch, models, object, posed, scene.frameClock, pass.modelState, scene.retained);
+    Actors::Drawing::DrawnObject body =
+        DrawTheObject(scene.batch, models, object, posed, scene.frameClock, pass.modelState, scene.skins);
+    body.retainedMeshes = scene.skins.Read();
     const auto drew = Actors::Drawing::DrawCastleSiegeBody(
         scene.batch, models, body,
         Actors::Drawing::CastleSiegeBodyPass{
@@ -759,8 +785,7 @@ Core::Expected<void, std::string> DrawTheCrywolfBody(const GameObjectDraw& scene
     {
         Actors::Drawing::DrawnObject altar = poseObject;
         altar.color = draw.color;
-        if (scene.retained != nullptr)
-            altar.retainedMeshes = scene.retained->meshes;
+        altar.retainedMeshes = scene.skins.Read();
         if (auto drawn = MapScripts::Crywolf::DrawCrywolfAltarMeshes(scene.batch, models, altar, scene.frameClock,
                                                                      pass.modelState);
             !drawn.HasValue())
@@ -778,8 +803,7 @@ Core::Expected<void, std::string> DrawTheBloodCastleShadow(const GameObjectDraw&
 {
     const Kernel::GameObjectPass& pass = scene.pass;
     const Models::IModelLibrary& models = scene.models;
-    if (!(Maps::IsBloodCastle(Maps::MapId{pass.map}) &&
-          (object.type == BloodCastleShadowedFirst || object.type == BloodCastleShadowedSecond) &&
+    if (!(Maps::IsBloodCastle(Maps::MapId{pass.map}) && HasABloodCastleShadow(object.type) &&
           draw.kind == Kernel::ObjectDrawKind::Body))
         return {};
     if (!pass.terrainHeight)
@@ -845,10 +869,13 @@ Core::Expected<void, std::string> DrawTheGameObject(const GameObjectDraw& scene,
     const auto poseObject = Drawn(object, draw);
     if (auto published = PublishTheGamePose(scene, draw, poseObject); !published.HasValue())
         return published;
+    // Its body is then drawn from them too, with the depth those passes meet.
+    if (ReadsThePosedMeshes(pass.map, object.type))
+        static_cast<void>(scene.skins.Read());
     if (auto checked = CheckTheKalimaModel(scene, object, draw, poseObject); !checked.HasValue())
         return checked;
     if (pass.map == LostTowerMap && draw.kind != Kernel::ObjectDrawKind::Hidden)
-        DrawLostTowerChrome(scene.batch, models, object, draw, scene.frameClock, pass, scene.retained);
+        DrawLostTowerChrome(scene.batch, models, object, draw, scene.frameClock, pass, scene.skins);
     if (auto body = DrawTheTrialsBody(scene, object, draw); !body.HasValue())
         return body;
     if (auto body = DrawTheSiegeBody(scene, object, draw); !body.HasValue())
@@ -856,7 +883,7 @@ Core::Expected<void, std::string> DrawTheGameObject(const GameObjectDraw& scene,
     if (auto body = DrawTheCrywolfBody(scene, object, draw, poseObject); !body.HasValue())
         return body;
     const Actors::Drawing::DrawnObject drawn =
-        DrawTheObject(scene.batch, models, object, draw, scene.frameClock, pass.modelState, scene.retained);
+        DrawTheObject(scene.batch, models, object, draw, scene.frameClock, pass.modelState, scene.skins);
     if (auto shadow = DrawTheBloodCastleShadow(scene, object, draw, drawn); !shadow.HasValue())
         return shadow;
     if (auto tails = DrawTheObjectTails(scene, object, draw, drawn); !tails.HasValue())
@@ -908,12 +935,13 @@ Core::Expected<void, std::string> DrawGameWorldObjects(Render::ModelBatch& batch
         CountTheObjectDraw(*pass.objectDrawCounter);
     if (drawnFrame && pass.sampledSprites != nullptr)
         pass.sampledSprites->clear();
+    Actors::Drawing::LateSkins skins(pass.retainedPose);
     const GameObjectDraw scene{.batch = batch,
                                .models = models,
                                .lighting = lighting,
                                .frameClock = frameClock,
                                .pass = pass,
-                               .retained = pass.retainedPose,
+                               .skins = skins,
                                .drawnFrame = drawnFrame};
     for (const std::size_t index : WorldObjects::DrawOrder(objects))
     {

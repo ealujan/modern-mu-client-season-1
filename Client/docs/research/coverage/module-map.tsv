@@ -1082,6 +1082,8 @@ game/Actors/Drawing/ItemDrawResources.cpp	45	game/Actors/Drawing	game/Actors/Dra
 game/Actors/Drawing/ItemDrawResources.h	61	game/Actors/Drawing	game/Actors/Drawing	high	(addr.) player draw: body, cloth, hanging items, item glows, weapon trails
 game/Actors/Drawing/ItemDrawing.cpp	165	game/Actors/Drawing	game/Actors/Drawing	high	(addr.) item draw (0x60b3d0), the part draw (0x60cf70) and its callers on a character: the worn parts with the class skin, the skeleton body and the Chaos Castle Angel
 game/Actors/Drawing/ItemDrawing.h	67	game/Actors/Drawing	game/Actors/Drawing	high	(addr.) item draw (0x60b3d0), the part draw (0x60cf70) and its callers on a character: the worn parts with the class skin, the skeleton body and the Chaos Castle Angel
+game/Actors/Drawing/LateSkins.cpp	159	game/Actors/Drawing	game/Actors/Drawing	high	the CPU skins of a pass that draws its poses as skinned draws, made only for who reads the scratch
+game/Actors/Drawing/LateSkins.h	92	game/Actors/Drawing	game/Actors/Drawing	high	the CPU skins of a pass that draws its poses as skinned draws, made only for who reads the scratch
 game/Actors/Drawing/PartCloth.cpp	160	game/Actors/Drawing	game/Actors/Drawing	high	(addr.) the cloth of a worn part, the pants that put one on their mesh
 game/Actors/Drawing/PartCloth.h	80	game/Actors/Drawing	game/Actors/Drawing	high	(addr.) the cloth of a worn part, the pants that put one on their mesh
 game/Actors/Drawing/SkinnedMeshDraws.cpp	63	game/Actors/Drawing	game/Actors/Drawing	high	the animated models' meshes recorded as skinned draws on their pose (GPU skinning), with the palette a pose shares
