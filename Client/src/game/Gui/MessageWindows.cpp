@@ -2,8 +2,8 @@
 
 #include "Core/Expected.h"
 #include "Gui/DocumentLayers.h"
+#include "Gui/FieldsModel.h"
 #include "Gui/GuiHost.h"
-#include "Gui/GuiModel.h"
 #include "Gui/ViewFields.h"
 #include "Render/CanvasTransform.h"
 #include "Render/GuiDrawList.h"
@@ -85,17 +85,12 @@ MessagesFields FieldsOfTheLayer(Ui::MessageLayer layer, const Ui::MessagesView& 
 }
 } // namespace
 
-MessagesModel::MessagesModel()
+MessagesModel::MessagesModel() : FieldsModel(MessagesModelName)
 {
     FieldBinder bind(m_model);
     const NoticeRecords notices{.shown = m_shown.notices, .records = m_notices, .each = {}};
     const LineRecords area{.shown = m_shown.area, .records = m_area, .each = {}};
     EachMessagesField(m_shown, m_shown, notices, area, bind);
-}
-
-Gui::GuiModel& MessagesModel::Model()
-{
-    return m_model;
 }
 
 void MessagesModel::Fill(Ui::MessageLayer layer, const Ui::MessagesView& view)
@@ -118,10 +113,6 @@ Core::Expected<std::unique_ptr<MessageWindows>, std::string> MessageWindows::Ope
     }
     return windows;
 }
-
-MessageWindows::MessageWindows() = default;
-
-MessageWindows::~MessageWindows() = default;
 
 void MessageWindows::Show(Ui::MessageLayer layer, const Ui::MessagesView& view, const Render::CanvasTransform& canvas)
 {

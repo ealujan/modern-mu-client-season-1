@@ -61,12 +61,12 @@ void NameWindowZones(Gui::GuiModel& model, const std::array<WindowZoneBox<Layout
         model.Zone(std::string(zone.zone));
 }
 
-// The places the document's zones give into `layout`: the window where it stands, the others from its corner. A zone
-// the document lacks or hides leaves the box as it came.
+// The places the document's zones give: the window where it stands, the others from its corner. A zone the document
+// lacks or hides leaves the original's box.
 template <typename Layout, std::size_t Count>
-void ReadWindowZones(const DocumentLayers& layers, const std::array<WindowZoneBox<Layout>, Count>& zones,
-                     Layout& layout)
+[[nodiscard]] Layout LayoutOf(const DocumentLayers& layers, const std::array<WindowZoneBox<Layout>, Count>& zones)
 {
+    Layout layout;
     if (const std::optional<Gui::GuiBox> window = layers.ZoneBox(WindowZoneName))
         layout.window = LayoutBoxOf(*window, 0, 0);
     for (const WindowZoneBox<Layout>& zone : zones)
@@ -74,5 +74,6 @@ void ReadWindowZones(const DocumentLayers& layers, const std::array<WindowZoneBo
         if (const std::optional<Gui::GuiBox> found = layers.ZoneBox(zone.zone))
             layout.*zone.box = LayoutBoxOf(*found, layout.window.left, layout.window.top);
     }
+    return layout;
 }
 } // namespace Client::GameGui

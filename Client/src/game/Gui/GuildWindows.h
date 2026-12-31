@@ -3,13 +3,13 @@
 #include "Core/Expected.h"
 #include "Core/Log.h"
 #include "GameApi.h"
-#include "Gui/DocumentLayers.h"
+#include "Gui/FieldsModel.h"
 #include "Gui/GuiHost.h"
-#include "Gui/GuiModel.h"
 #include "Gui/ListBarFields.h"
+#include "Gui/ModelDocuments.h"
 #include "Guild/GuildView.h"
+#include "Kernel/WindowLayouts.h"
 #include "Render/CanvasTransform.h"
-#include "Render/GuiDrawList.h"
 
 #include <array>
 #include <memory>
@@ -256,18 +256,12 @@ struct GuildFields
 
 // The model "guild": each field of a Guild::*View under its name; the buttons, the list bars and the rows are lists of
 // records (contracts.md). Its zones are the windows' places the game asks about.
-class GAME_API GuildModel
+class GAME_API GuildModel : public FieldsModel
 {
 public:
     GuildModel();
-    // The model keeps pointers to its own variables.
-    GuildModel(const GuildModel&) = delete;
-    GuildModel& operator=(const GuildModel&) = delete;
-    GuildModel(GuildModel&&) = delete;
-    GuildModel& operator=(GuildModel&&) = delete;
     ~GuildModel();
 
-    [[nodiscard]] Gui::GuiModel& Model();
     // The layer's fields from `views`, each that differs from what the documents show marked Changed.
     void Fill(Guild::GuildLayer layer, const Guild::GuildViews& views);
     // Only what a window is asked its place with (its corner, its tab or page): its texts and its rows stay the last
@@ -278,25 +272,18 @@ public:
     struct Lists;
 
 private:
-    Gui::GuiModel m_model{std::string(GuildModelName)};
     // What the documents show, and the lists of records they read.
     GuildFields m_shown;
     std::unique_ptr<Lists> m_lists;
 };
 
-class GAME_API GuildWindows
+class GAME_API GuildWindows : public LayeredDocuments<GuildModel, Guild::GuildLayer>
 {
 public:
     // The four guild documents of one skin (DocumentLayers::Open) bound to one model "guild". `host` and `log`
     // outlive them.
     [[nodiscard]] static Core::Expected<std::unique_ptr<GuildWindows>, std::string> Open(Gui::GuiHost& host,
                                                                                          Core::Log& log);
-    // Closes them.
-    ~GuildWindows();
-    GuildWindows(const GuildWindows&) = delete;
-    GuildWindows& operator=(const GuildWindows&) = delete;
-    GuildWindows(GuildWindows&&) = delete;
-    GuildWindows& operator=(GuildWindows&&) = delete;
 
     // The layer laid out on `canvas` with its view: the corner from its wrapper's zone, the places from the others (the
     // original's box for a zone it lacks or hides). None without the wrapper, and for the war score, which has none.
@@ -304,12 +291,16 @@ public:
                                                          const Render::CanvasTransform& canvas);
     // The layer's fields from `views`, the layer's document laid out on `canvas` and updated.
     void Show(Guild::GuildLayer layer, const Guild::GuildViews& views, const Render::CanvasTransform& canvas);
-    // The layer's document, as last shown, into `list`.
-    void Draw(Guild::GuildLayer layer, const Render::CanvasTransform& canvas, Render::GuiDrawList& list);
 
 private:
-    GuildWindows();
+    explicit GuildWindows(Core::Log& log);
 
+    // Where the layer's window stands. The art stands at the corner the model gives: if the document's is not the
+    // game's, it is shown again from there, so that the places read next are from the corner they are given from.
+    template <typename View>
+    [[nodiscard]] std::optional<Kernel::LayoutBox>
+    CornerOf(Guild::GuildLayer layer, const Guild::GuildViews& views, const View* Guild::GuildViews::*shown,
+             std::string_view zone, const Render::CanvasTransform& canvas);
     [[nodiscard]] std::optional<Guild::GuildPlace> PlaceThePositions(const Guild::GuildViews& views,
                                                                      const Render::CanvasTransform& canvas);
     [[nodiscard]] std::optional<Guild::GuildPlace> PlaceTheCreate(const Guild::GuildViews& views,
@@ -317,10 +308,7 @@ private:
     [[nodiscard]] std::optional<Guild::GuildPlace> PlaceTheWindow(const Guild::GuildViews& views,
                                                                   const Render::CanvasTransform& canvas);
 
-    // Before the layers, which read it.
-    GuildModel m_model;
-    std::unique_ptr<DocumentLayers> m_layers;
-    Core::Log* m_log = nullptr;
+    Core::Log& m_log;
     // Whether a skin's resized grid or palette was already warned about.
     bool m_gridWarned = false;
     bool m_paletteWarned = false;

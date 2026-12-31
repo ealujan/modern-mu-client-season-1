@@ -10,6 +10,7 @@
 
 #include <algorithm>
 #include <cstddef>
+#include <initializer_list>
 #include <memory>
 #include <optional>
 #include <span>
@@ -29,6 +30,18 @@ DocumentLayers::Open(Gui::GuiHost& host, Gui::GuiModel& model, std::span<const s
     std::unique_ptr<DocumentLayers> layers(new DocumentLayers(host));
     layers->m_windows = std::move(opened).Value();
     return layers;
+}
+
+Core::Expected<void, std::string> DocumentLayers::OpenEach(Gui::GuiHost& host, std::initializer_list<DocumentSet> sets)
+{
+    for (const DocumentSet& set : sets)
+    {
+        auto layers = Open(host, set.model, set.documents, set.units);
+        if (!layers.HasValue())
+            return Core::Unexpected(std::move(layers).Error());
+        set.layers = std::move(layers).Value();
+    }
+    return {};
 }
 
 DocumentLayers::DocumentLayers(Gui::GuiHost& host) : m_host(host) {}

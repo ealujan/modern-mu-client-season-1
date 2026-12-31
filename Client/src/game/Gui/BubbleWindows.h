@@ -5,6 +5,7 @@
 #include "Core/PixelSize.h"
 #include "GameApi.h"
 #include "Gui/DocumentLayers.h"
+#include "Gui/FieldsModel.h"
 #include "Gui/GuiHost.h"
 #include "Gui/GuiModel.h"
 #include "PersonalShop/ShopSignsView.h"
@@ -139,44 +140,29 @@ struct ShopSignsFields
     std::string mode = "alpha";
 };
 
-class GAME_API BubblesModel
+class GAME_API BubblesModel : public FieldsModel
 {
 public:
     BubblesModel();
-    // The model keeps pointers to its own variables.
-    BubblesModel(const BubblesModel&) = delete;
-    BubblesModel& operator=(const BubblesModel&) = delete;
-    BubblesModel(BubblesModel&&) = delete;
-    BubblesModel& operator=(BubblesModel&&) = delete;
-    ~BubblesModel() = default;
 
-    [[nodiscard]] Gui::GuiModel& Model();
     // On a canvas of `screen` pixels.
     void Fill(const Chat::BubblesView& view, Core::PixelSize screen);
 
 private:
-    Gui::GuiModel m_model{std::string(BubblesModelName)};
     // What the document shows.
     BubblesFields m_shown;
     std::vector<Gui::GuiRecord> m_bubbles;
     std::vector<Gui::GuiRecord> m_places;
 };
 
-class GAME_API ShopSignsModel
+class GAME_API ShopSignsModel : public FieldsModel
 {
 public:
     ShopSignsModel();
-    ShopSignsModel(const ShopSignsModel&) = delete;
-    ShopSignsModel& operator=(const ShopSignsModel&) = delete;
-    ShopSignsModel(ShopSignsModel&&) = delete;
-    ShopSignsModel& operator=(ShopSignsModel&&) = delete;
-    ~ShopSignsModel() = default;
 
-    [[nodiscard]] Gui::GuiModel& Model();
     void Fill(const PersonalShop::ShopSignsView& view);
 
 private:
-    Gui::GuiModel m_model{std::string(ShopSignsModelName)};
     ShopSignsFields m_shown;
     std::vector<Gui::GuiRecord> m_signs;
     std::vector<Gui::GuiRecord> m_places;
@@ -187,12 +173,6 @@ class GAME_API BubbleWindows
 public:
     // The skin's two documents (season1's where it lacks one) bound to their models. `host` outlives them.
     [[nodiscard]] static Core::Expected<std::unique_ptr<BubbleWindows>, std::string> Open(Gui::GuiHost& host);
-    // Closes them.
-    ~BubbleWindows();
-    BubbleWindows(const BubbleWindows&) = delete;
-    BubbleWindows& operator=(const BubbleWindows&) = delete;
-    BubbleWindows(BubbleWindows&&) = delete;
-    BubbleWindows& operator=(BubbleWindows&&) = delete;
 
     void ShowTheBubbles(const Chat::BubblesView& view, const Render::CanvasTransform& canvas);
     void DrawTheBubbles(const Render::CanvasTransform& canvas, Render::GuiDrawList& list);
@@ -200,7 +180,7 @@ public:
     void DrawTheSigns(const Render::CanvasTransform& canvas, Render::GuiDrawList& list);
 
 private:
-    BubbleWindows();
+    BubbleWindows() = default;
 
     // Before the layers, which read them.
     BubblesModel m_bubbles;

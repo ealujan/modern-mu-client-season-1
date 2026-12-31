@@ -2,6 +2,7 @@
 
 #include "Core/Expected.h"
 #include "Gui/DocumentLayers.h"
+#include "Gui/FieldsModel.h"
 #include "Gui/GuiBox.h"
 #include "Gui/GuiHost.h"
 #include "Gui/GuiModel.h"
@@ -9,7 +10,6 @@
 #include "Gui/ZoneBoxes.h"
 #include "Kernel/WindowLayouts.h"
 #include "Render/CanvasTransform.h"
-#include "Render/GuiDrawList.h"
 #include "Warehouse/KeypadView.h"
 
 #include <cstddef>
@@ -17,7 +17,6 @@
 #include <optional>
 #include <string>
 #include <string_view>
-#include <utility>
 
 namespace Client::GameGui
 {
@@ -90,18 +89,13 @@ void Read(const DocumentLayers& layers, std::string_view zone, int index, Kernel
 }
 } // namespace
 
-KeypadModel::KeypadModel()
+KeypadModel::KeypadModel() : FieldsModel(KeypadModelName)
 {
     FieldBinder bind(m_model);
     const KeyRecords keys{.shown = m_shown.keys, .records = m_keys, .each = {}};
     EachKeypadField(m_shown, m_shown, keys, bind);
     for (const std::string_view zone : {KeyZone, OkZone, CancelZone})
         m_model.Zone(std::string(zone));
-}
-
-Gui::GuiModel& KeypadModel::Model()
-{
-    return m_model;
 }
 
 void KeypadModel::Fill(const Warehouse::KeypadView& view)
@@ -113,22 +107,12 @@ void KeypadModel::Fill(const Warehouse::KeypadView& view)
 
 Core::Expected<std::unique_ptr<KeypadWindows>, std::string> KeypadWindows::Open(Gui::GuiHost& host)
 {
-    std::unique_ptr<KeypadWindows> windows(new KeypadWindows());
-    auto layers = DocumentLayers::Open(host, windows->m_model.Model(), KeypadDocuments);
-    if (!layers.HasValue())
-        return Core::Unexpected(std::move(layers).Error());
-    windows->m_layers = std::move(layers).Value();
-    return windows;
+    return Opened(std::unique_ptr<KeypadWindows>(new KeypadWindows()), host, KeypadDocuments);
 }
-
-KeypadWindows::KeypadWindows() = default;
-
-KeypadWindows::~KeypadWindows() = default;
 
 Kernel::KeypadLayout KeypadWindows::Show(const Warehouse::KeypadView& view, const Render::CanvasTransform& canvas)
 {
-    m_model.Fill(view);
-    m_layers->Show(0, canvas);
+    Lay(view, canvas);
     Kernel::KeypadLayout layout;
     for (std::size_t key = 0; key < layout.keys.size(); ++key)
         Read(*m_layers, KeyZone, static_cast<int>(key), layout.keys[key]);
@@ -137,8 +121,4 @@ Kernel::KeypadLayout KeypadWindows::Show(const Warehouse::KeypadView& view, cons
     return layout;
 }
 
-void KeypadWindows::Draw(const Render::CanvasTransform& canvas, Render::GuiDrawList& list)
-{
-    m_layers->Draw(0, canvas, list);
-}
 } // namespace Client::GameGui

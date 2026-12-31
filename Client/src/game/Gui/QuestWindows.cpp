@@ -2,6 +2,7 @@
 
 #include "Core/Expected.h"
 #include "Gui/DocumentLayers.h"
+#include "Gui/FieldsModel.h"
 #include "Gui/GuiBox.h"
 #include "Gui/GuiHost.h"
 #include "Gui/GuiModel.h"
@@ -11,7 +12,6 @@
 #include "Kernel/WindowLayouts.h"
 #include "Quests/QuestView.h"
 #include "Render/CanvasTransform.h"
-#include "Render/GuiDrawList.h"
 #include "Render/Text/FontSet.h"
 #include "Ui/GameDialogs.h"
 
@@ -21,7 +21,6 @@
 #include <optional>
 #include <string>
 #include <string_view>
-#include <utility>
 #include <vector>
 
 namespace Client::GameGui
@@ -238,17 +237,12 @@ QuestFields FieldsOf(const QuestView& view)
 }
 } // namespace
 
-QuestModel::QuestModel()
+QuestModel::QuestModel() : FieldsModel(QuestModelName)
 {
     FieldBinder bind(m_model);
     EachField(m_shown, m_shown, m_records, bind);
     for (const std::string_view zone : QuestZones)
         m_model.Zone(std::string(zone));
-}
-
-Gui::GuiModel& QuestModel::Model()
-{
-    return m_model;
 }
 
 void QuestModel::Fill(const QuestView& view)
@@ -259,22 +253,12 @@ void QuestModel::Fill(const QuestView& view)
 
 Core::Expected<std::unique_ptr<QuestWindows>, std::string> QuestWindows::Open(Gui::GuiHost& host)
 {
-    std::unique_ptr<QuestWindows> windows(new QuestWindows());
-    auto layers = DocumentLayers::Open(host, windows->m_model.Model(), QuestDocuments);
-    if (!layers.HasValue())
-        return Core::Unexpected(std::move(layers).Error());
-    windows->m_layers = std::move(layers).Value();
-    return windows;
+    return Opened(std::unique_ptr<QuestWindows>(new QuestWindows()), host, QuestDocuments);
 }
-
-QuestWindows::QuestWindows() = default;
-
-QuestWindows::~QuestWindows() = default;
 
 std::optional<Kernel::QuestLayout> QuestWindows::Show(const QuestView& view, const Render::CanvasTransform& canvas)
 {
-    m_model.Fill(view);
-    m_layers->Show(0, canvas);
+    Lay(view, canvas);
     const std::optional<Gui::GuiBox> window = m_layers->ZoneBox(0, WindowZone);
     if (!window.has_value())
         return std::nullopt;
@@ -301,8 +285,4 @@ std::optional<Kernel::QuestLayout> QuestWindows::Show(const QuestView& view, con
     return layout;
 }
 
-void QuestWindows::Draw(const Render::CanvasTransform& canvas, Render::GuiDrawList& list)
-{
-    m_layers->Draw(0, canvas, list);
-}
 } // namespace Client::GameGui

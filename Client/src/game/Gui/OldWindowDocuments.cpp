@@ -2,6 +2,7 @@
 
 #include "Core/Expected.h"
 #include "Gui/DocumentLayers.h"
+#include "Gui/FieldsModel.h"
 #include "Gui/GuiBox.h"
 #include "Gui/GuiHost.h"
 #include "Gui/GuiModel.h"
@@ -500,7 +501,7 @@ struct OldWindowsModel::State
     OldLists lists;
 };
 
-OldWindowsModel::OldWindowsModel() : m_state(std::make_unique<State>())
+OldWindowsModel::OldWindowsModel() : FieldsModel(OldWindowsModelName), m_state(std::make_unique<State>())
 {
     FieldBinder bind(m_model);
     // The documents share one model, so the frame they all read is bound once.
@@ -511,11 +512,6 @@ OldWindowsModel::OldWindowsModel() : m_state(std::make_unique<State>())
 }
 
 OldWindowsModel::~OldWindowsModel() = default;
-
-Gui::GuiModel& OldWindowsModel::Model()
-{
-    return m_model;
-}
 
 void OldWindowsModel::Fill(const Ui::OldWindowView& view)
 {
@@ -543,18 +539,9 @@ void OldWindowsModel::FillThePortrait(const Ui::LetterPortraitView& view)
     EachField(Document::Portrait, m_state->shown, fields, m_state->lists, fill);
 }
 
-OldWindowDocuments::OldWindowDocuments() = default;
-
-OldWindowDocuments::~OldWindowDocuments() = default;
-
 Core::Expected<std::unique_ptr<OldWindowDocuments>, std::string> OldWindowDocuments::Open(Gui::GuiHost& host)
 {
-    std::unique_ptr<OldWindowDocuments> documents(new OldWindowDocuments());
-    auto layers = DocumentLayers::Open(host, documents->m_model.Model(), OldWindowDocumentNames);
-    if (!layers.HasValue())
-        return Core::Unexpected(std::move(layers).Error());
-    documents->m_layers = std::move(layers).Value();
-    return documents;
+    return Opened(std::unique_ptr<OldWindowDocuments>(new OldWindowDocuments()), host, OldWindowDocumentNames);
 }
 
 void OldWindowDocuments::Show(const Ui::OldWindowView& view, const Render::CanvasTransform& canvas)

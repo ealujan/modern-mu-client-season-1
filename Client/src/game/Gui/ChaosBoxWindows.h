@@ -3,13 +3,13 @@
 #include "ChaosMix/ChaosBoxView.h"
 #include "Core/Expected.h"
 #include "GameApi.h"
-#include "Gui/DocumentLayers.h"
+#include "Gui/FieldsModel.h"
 #include "Gui/GridCellFields.h"
 #include "Gui/GuiHost.h"
 #include "Gui/GuiModel.h"
+#include "Gui/ModelDocuments.h"
 #include "Kernel/WindowLayouts.h"
 #include "Render/CanvasTransform.h"
-#include "Render/GuiDrawList.h"
 #include "Ui/HelpView.h"
 
 #include <array>
@@ -67,53 +67,33 @@ struct ChaosBoxFields
 // The model "chaosBox": each field of a ChaosMix::ChaosBoxView under its name, the help's joined in camel case. Cells
 // are records (item.filled, item.mark), and so are the warnings (item.row, item.text). Its zones are window, grid and
 // mix.
-class GAME_API ChaosBoxModel
+class GAME_API ChaosBoxModel : public FieldsModel
 {
 public:
     ChaosBoxModel();
-    // The model keeps pointers to its own variables.
-    ChaosBoxModel(const ChaosBoxModel&) = delete;
-    ChaosBoxModel& operator=(const ChaosBoxModel&) = delete;
-    ChaosBoxModel(ChaosBoxModel&&) = delete;
-    ChaosBoxModel& operator=(ChaosBoxModel&&) = delete;
-    ~ChaosBoxModel() = default;
 
-    [[nodiscard]] Gui::GuiModel& Model();
     // The fields from `view`, each that differs from what the document shows marked Changed.
     void Fill(const ChaosMix::ChaosBoxView& view);
 
 private:
-    Gui::GuiModel m_model{std::string(ChaosBoxModelName)};
     // What the document shows.
     ChaosBoxFields m_shown;
     std::vector<Gui::GuiRecord> m_cells;
     std::vector<Gui::GuiRecord> m_warnings;
 };
 
-class GAME_API ChaosBoxWindows
+class GAME_API ChaosBoxWindows : public OneDocument<ChaosBoxModel>
 {
 public:
     // The skin's document (DocumentLayers::Open) bound to one model "chaosBox". `host` outlives it.
     [[nodiscard]] static Core::Expected<std::unique_ptr<ChaosBoxWindows>, std::string> Open(Gui::GuiHost& host);
-    // Closes it.
-    ~ChaosBoxWindows();
-    ChaosBoxWindows(const ChaosBoxWindows&) = delete;
-    ChaosBoxWindows& operator=(const ChaosBoxWindows&) = delete;
-    ChaosBoxWindows(ChaosBoxWindows&&) = delete;
-    ChaosBoxWindows& operator=(ChaosBoxWindows&&) = delete;
 
     // `view` shown and laid out on `canvas`, and the places its zones give: the window where it stands, the others
     // from its corner, and the original's box for a zone the document lacks or hides.
     [[nodiscard]] Kernel::ChaosBoxLayout Show(const ChaosMix::ChaosBoxView& view,
                                               const Render::CanvasTransform& canvas);
-    // The window, as last shown, into `list`.
-    void Draw(const Render::CanvasTransform& canvas, Render::GuiDrawList& list);
 
 private:
-    ChaosBoxWindows();
-
-    // Before the layers, which read it.
-    ChaosBoxModel m_model;
-    std::unique_ptr<DocumentLayers> m_layers;
+    ChaosBoxWindows() = default;
 };
 } // namespace Client::GameGui

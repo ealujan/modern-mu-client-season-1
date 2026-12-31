@@ -1,18 +1,18 @@
 #include "Gui/InventoryWindows.h"
 
 #include "Core/Expected.h"
-#include "Gui/BarWindows.h"
 #include "Gui/DocumentLayers.h"
+#include "Gui/FieldsModel.h"
 #include "Gui/GridCellFields.h"
 #include "Gui/GuiBox.h"
 #include "Gui/GuiHost.h"
 #include "Gui/GuiModel.h"
 #include "Gui/ViewFields.h"
+#include "Gui/ZoneBoxes.h"
 #include "Hud/InventoryView.h"
 #include "Kernel/OwnCharacterRecord.h"
 #include "Kernel/WindowLayouts.h"
 #include "Render/CanvasTransform.h"
-#include "Render/GuiDrawList.h"
 #include "Ui/GridCells.h"
 #include "Ui/ItemMarks.h"
 #include "Ui/ZenText.h"
@@ -23,7 +23,6 @@
 #include <optional>
 #include <string>
 #include <string_view>
-#include <utility>
 
 namespace Client::GameGui
 {
@@ -135,11 +134,6 @@ void EachField(InventoryLayer layer, bool withHelps, InventoryFields& shown, con
 
 constexpr std::array<InventoryLayer, 2> Layers{InventoryLayer::Window, InventoryLayer::Numbers};
 
-std::size_t IndexOf(InventoryLayer layer)
-{
-    return static_cast<std::size_t>(layer);
-}
-
 InventoryFields FieldsOf(const InventoryView& view)
 {
     InventoryFields fields;
@@ -216,7 +210,7 @@ std::string_view KindOf(Ui::ZenKind kind)
     return "poco";
 }
 
-InventoryModel::InventoryModel()
+InventoryModel::InventoryModel() : FieldsModel(InventoryModelName)
 {
     FieldBinder bind(m_model);
     const GridCellRecords cells{.shown = m_shown.cells, .records = m_cells, .each = {}};
@@ -225,11 +219,6 @@ InventoryModel::InventoryModel()
         EachField(layer, true, m_shown, m_shown, cells, counts, bind);
     for (const std::string_view zone : InventoryZones)
         m_model.Zone(std::string(zone));
-}
-
-Gui::GuiModel& InventoryModel::Model()
-{
-    return m_model;
 }
 
 void InventoryModel::Fill(InventoryLayer layer, const InventoryView& view, bool withHelps)
@@ -242,17 +231,8 @@ void InventoryModel::Fill(InventoryLayer layer, const InventoryView& view, bool 
 
 Core::Expected<std::unique_ptr<InventoryWindows>, std::string> InventoryWindows::Open(Gui::GuiHost& host)
 {
-    std::unique_ptr<InventoryWindows> windows(new InventoryWindows());
-    auto layers = DocumentLayers::Open(host, windows->m_model.Model(), InventoryDocuments);
-    if (!layers.HasValue())
-        return Core::Unexpected(std::move(layers).Error());
-    windows->m_layers = std::move(layers).Value();
-    return windows;
+    return Opened(std::unique_ptr<InventoryWindows>(new InventoryWindows()), host, InventoryDocuments);
 }
-
-InventoryWindows::InventoryWindows() = default;
-
-InventoryWindows::~InventoryWindows() = default;
 
 std::optional<InventoryPlace> InventoryWindows::Place(const InventoryView& view, const Render::CanvasTransform& canvas)
 {
@@ -262,7 +242,7 @@ std::optional<InventoryPlace> InventoryWindows::Place(const InventoryView& view,
     if (!window.has_value())
         return std::nullopt;
     InventoryPlace place;
-    const Kernel::LayoutBox corner = WholeUnitsBox(*window, 0, 0);
+    const Kernel::LayoutBox corner = LayoutBoxOf(*window, 0, 0);
     place.x = corner.left;
     place.y = corner.top;
     Kernel::InventoryLayout& layout = place.layout;
@@ -271,7 +251,7 @@ std::optional<InventoryPlace> InventoryWindows::Place(const InventoryView& view,
     const auto read = [this, &place](std::string_view zone, int index, Kernel::LayoutBox& box)
     {
         if (const std::optional<Gui::GuiBox> found = m_layers->ZoneBox(zone, index))
-            box = WholeUnitsBox(*found, place.x, place.y);
+            box = LayoutBoxOf(*found, place.x, place.y);
     };
     read(GridZone, -1, layout.grid);
     for (std::size_t slot = 0; slot < Slots; ++slot)
@@ -287,12 +267,7 @@ std::optional<InventoryPlace> InventoryWindows::Place(const InventoryView& view,
 
 void InventoryWindows::Show(InventoryLayer layer, const InventoryView& view, const Render::CanvasTransform& canvas)
 {
-    m_model.Fill(layer, view);
-    m_layers->Show(IndexOf(layer), canvas);
+    Lay(layer, view, canvas);
 }
 
-void InventoryWindows::Draw(InventoryLayer layer, const Render::CanvasTransform& canvas, Render::GuiDrawList& list)
-{
-    m_layers->Draw(IndexOf(layer), canvas, list);
-}
 } // namespace Client::GameGui

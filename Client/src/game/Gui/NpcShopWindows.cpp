@@ -1,23 +1,20 @@
 #include "Gui/NpcShopWindows.h"
 
 #include "Core/Expected.h"
-#include "Gui/DocumentLayers.h"
+#include "Gui/FieldsModel.h"
 #include "Gui/GridCellFields.h"
 #include "Gui/GuiHost.h"
-#include "Gui/GuiModel.h"
 #include "Gui/InventoryWindows.h"
 #include "Gui/NpcWindowFields.h"
 #include "Gui/ViewFields.h"
 #include "Kernel/WindowLayouts.h"
 #include "Npc/NpcWindowViews.h"
 #include "Render/CanvasTransform.h"
-#include "Render/GuiDrawList.h"
 #include "Ui/HelpView.h"
 
 #include <array>
 #include <memory>
 #include <string>
-#include <utility>
 
 namespace Client::GameGui
 {
@@ -72,17 +69,12 @@ NpcShopFields FieldsOf(const Npc::ShopView& view)
 }
 } // namespace
 
-NpcShopModel::NpcShopModel()
+NpcShopModel::NpcShopModel() : FieldsModel(NpcShopModelName)
 {
     FieldBinder bind(m_model);
     const GridCellRecords cells{.shown = m_shown.cells, .records = m_cells, .each = {}};
     EachShopField(m_shown, m_shown, cells, bind);
     NameWindowZones(m_model, ShopZones);
-}
-
-Gui::GuiModel& NpcShopModel::Model()
-{
-    return m_model;
 }
 
 void NpcShopModel::Fill(const Npc::ShopView& view)
@@ -94,29 +86,13 @@ void NpcShopModel::Fill(const Npc::ShopView& view)
 
 Core::Expected<std::unique_ptr<NpcShopWindows>, std::string> NpcShopWindows::Open(Gui::GuiHost& host)
 {
-    std::unique_ptr<NpcShopWindows> windows(new NpcShopWindows());
-    auto layers = DocumentLayers::Open(host, windows->m_model.Model(), NpcShopDocuments);
-    if (!layers.HasValue())
-        return Core::Unexpected(std::move(layers).Error());
-    windows->m_layers = std::move(layers).Value();
-    return windows;
+    return Opened(std::unique_ptr<NpcShopWindows>(new NpcShopWindows()), host, NpcShopDocuments);
 }
-
-NpcShopWindows::NpcShopWindows() = default;
-
-NpcShopWindows::~NpcShopWindows() = default;
 
 Kernel::ShopLayout NpcShopWindows::Show(const Npc::ShopView& view, const Render::CanvasTransform& canvas)
 {
-    m_model.Fill(view);
-    m_layers->Show(0, canvas);
-    Kernel::ShopLayout layout;
-    ReadWindowZones(*m_layers, ShopZones, layout);
-    return layout;
+    Lay(view, canvas);
+    return LayoutOf(*m_layers, ShopZones);
 }
 
-void NpcShopWindows::Draw(const Render::CanvasTransform& canvas, Render::GuiDrawList& list)
-{
-    m_layers->Draw(0, canvas, list);
-}
 } // namespace Client::GameGui

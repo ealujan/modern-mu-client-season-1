@@ -5,6 +5,7 @@
 #include "Gui/DialogMixFields.h"
 #include "Gui/DialogPanelFields.h"
 #include "Gui/DocumentLayers.h"
+#include "Gui/FieldsModel.h"
 #include "Gui/FrontEndFields.h"
 #include "Gui/GuiHost.h"
 #include "Gui/GuiModel.h"
@@ -184,23 +185,15 @@ struct DialogFields
 // The model "dialogs": each field of a Ui::DialogView the documents read, under its name after `dialog`
 // (dialogKind, dialogRows...). The texts and the buttons are lists of records (item.text, item.x...; item.art,
 // item.state), and the EDIT's are dialogFieldText, dialogFieldMasked and so on (contracts.md).
-class GAME_API DialogModel
+class GAME_API DialogModel : public FieldsModel
 {
 public:
     DialogModel();
-    // The model keeps pointers to its own variables.
-    DialogModel(const DialogModel&) = delete;
-    DialogModel& operator=(const DialogModel&) = delete;
-    DialogModel(DialogModel&&) = delete;
-    DialogModel& operator=(DialogModel&&) = delete;
-    ~DialogModel() = default;
 
-    [[nodiscard]] Gui::GuiModel& Model();
     // The fields from `view`, each that differs from what the documents show marked Changed.
     void Fill(const Ui::DialogView& view);
 
 private:
-    Gui::GuiModel m_model{std::string(DialogModelName)};
     // What the documents show.
     DialogFields m_shown;
     std::vector<Gui::GuiRecord> m_rows;
@@ -219,12 +212,6 @@ class GAME_API DialogWindows
 public:
     // The skin's dialog documents (season1's where it lacks one) bound to one model "dialogs". `host` outlives them.
     [[nodiscard]] static Core::Expected<std::unique_ptr<DialogWindows>, std::string> Open(Gui::GuiHost& host);
-    // Closes them.
-    ~DialogWindows();
-    DialogWindows(const DialogWindows&) = delete;
-    DialogWindows& operator=(const DialogWindows&) = delete;
-    DialogWindows(DialogWindows&&) = delete;
-    DialogWindows& operator=(DialogWindows&&) = delete;
 
     // The open dialog's document is the one `view` names, filled with it; the others are not drawn. A view of the
     // panels' layer fills the panels' document alone.
@@ -244,7 +231,7 @@ public:
     [[nodiscard]] Ui::DialogItemBox ItemBox(const Ui::DialogState& dialogs) const;
 
 private:
-    DialogWindows();
+    DialogWindows() = default;
     [[nodiscard]] std::optional<Ui::Rect> ZoneOf(std::string_view zone, int index) const;
 
     // Before the layers, which read it.

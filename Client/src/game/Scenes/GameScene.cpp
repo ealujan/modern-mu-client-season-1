@@ -14,6 +14,7 @@
 #include "FrontEnd/SessionState.h"
 #include "Gui/BarWindows.h"
 #include "Gui/GuiBox.h"
+#include "Gui/ZoneBoxes.h"
 #include "Hud/BarView.h"
 #include "Hud/MapBanner.h"
 #include "Hud/Slides.h"
@@ -129,7 +130,7 @@ Core::Expected<void, std::string> OpenTheBar(GameFrame& frame)
         const std::optional<Gui::GuiBox> found = bar.ZoneBox(zone, index);
         if (!found.has_value())
             return std::nullopt;
-        return GameGui::WholeUnitsBox(*found);
+        return GameGui::LayoutBoxOf(*found);
     };
     auto show = [&frame, &bar](Hud::BarLayer layer, const Hud::BarView& view)
     { ShowTheBarLayer(frame, bar, layer, view); };

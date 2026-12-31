@@ -2,20 +2,18 @@
 
 #include "Core/Expected.h"
 #include "Gui/DocumentLayers.h"
+#include "Gui/FieldsModel.h"
 #include "Gui/GuiHost.h"
 #include "Gui/GuiModel.h"
 #include "Gui/ViewFields.h"
 #include "Render/CanvasTransform.h"
-#include "Render/GuiDrawList.h"
 #include "Social/DuelView.h"
 
 #include <array>
-#include <cstddef>
 #include <format>
 #include <memory>
 #include <string>
 #include <string_view>
-#include <utility>
 
 namespace Client::GameGui
 {
@@ -64,11 +62,6 @@ template <typename Visit> void EachField(DuelLayer layer, DuelFields& shown, con
 
 constexpr std::array<DuelLayer, 2> Layers{DuelLayer::Score, DuelLayer::Request};
 
-std::size_t IndexOf(DuelLayer layer)
-{
-    return static_cast<std::size_t>(layer);
-}
-
 DuelFields FieldsOf(const DuelView& view)
 {
     DuelFields fields;
@@ -88,18 +81,13 @@ DuelFields FieldsOf(const DuelView& view)
 }
 } // namespace
 
-DuelModel::DuelModel()
+DuelModel::DuelModel() : FieldsModel(DuelModelName)
 {
     FieldBinder bind(m_model);
     for (const DuelLayer layer : Layers)
         EachField(layer, m_shown, m_shown, bind);
     for (const std::string_view zone : DuelZones)
         m_model.Zone(std::string(zone));
-}
-
-Gui::GuiModel& DuelModel::Model()
-{
-    return m_model;
 }
 
 void DuelModel::Fill(DuelLayer layer, const DuelView& view)
@@ -110,32 +98,17 @@ void DuelModel::Fill(DuelLayer layer, const DuelView& view)
 
 Core::Expected<std::unique_ptr<DuelWindows>, std::string> DuelWindows::Open(Gui::GuiHost& host)
 {
-    std::unique_ptr<DuelWindows> windows(new DuelWindows());
-    auto layers = DocumentLayers::Open(host, windows->m_model.Model(), DuelDocuments);
-    if (!layers.HasValue())
-        return Core::Unexpected(std::move(layers).Error());
-    windows->m_layers = std::move(layers).Value();
-    return windows;
+    return Opened(std::unique_ptr<DuelWindows>(new DuelWindows()), host, DuelDocuments);
 }
-
-DuelWindows::DuelWindows() = default;
-
-DuelWindows::~DuelWindows() = default;
 
 void DuelWindows::Show(DuelLayer layer, const DuelView& view, const Render::CanvasTransform& canvas)
 {
-    m_model.Fill(layer, view);
-    m_layers->Show(IndexOf(layer), canvas);
+    Lay(layer, view, canvas);
 }
 
 void DuelWindows::Place(const Render::CanvasTransform& canvas)
 {
     m_layers->Place(canvas);
-}
-
-void DuelWindows::Draw(DuelLayer layer, const Render::CanvasTransform& canvas, Render::GuiDrawList& list)
-{
-    m_layers->Draw(IndexOf(layer), canvas, list);
 }
 
 bool DuelWindows::InZone(std::string_view zone) const

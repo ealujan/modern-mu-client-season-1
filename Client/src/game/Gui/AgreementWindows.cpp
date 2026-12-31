@@ -1,20 +1,17 @@
 #include "Gui/AgreementWindows.h"
 
 #include "Core/Expected.h"
-#include "Gui/DocumentLayers.h"
+#include "Gui/FieldsModel.h"
 #include "Gui/GuiHost.h"
-#include "Gui/GuiModel.h"
 #include "Gui/NpcWindowFields.h"
 #include "Gui/ViewFields.h"
 #include "Kernel/WindowLayouts.h"
 #include "Npc/NpcWindowViews.h"
 #include "Render/CanvasTransform.h"
-#include "Render/GuiDrawList.h"
 
 #include <array>
 #include <memory>
 #include <string>
-#include <utility>
 
 namespace Client::GameGui
 {
@@ -38,16 +35,11 @@ void EachAgreementField(Npc::AgreementView& shown, const Npc::AgreementView& vie
 }
 } // namespace
 
-AgreementModel::AgreementModel()
+AgreementModel::AgreementModel() : FieldsModel(AgreementModelName)
 {
     FieldBinder bind(m_model);
     EachAgreementField(m_shown, m_shown, bind);
     NameWindowZones(m_model, AgreementZones);
-}
-
-Gui::GuiModel& AgreementModel::Model()
-{
-    return m_model;
 }
 
 void AgreementModel::Fill(const Npc::AgreementView& view)
@@ -58,29 +50,13 @@ void AgreementModel::Fill(const Npc::AgreementView& view)
 
 Core::Expected<std::unique_ptr<AgreementWindows>, std::string> AgreementWindows::Open(Gui::GuiHost& host)
 {
-    std::unique_ptr<AgreementWindows> windows(new AgreementWindows());
-    auto layers = DocumentLayers::Open(host, windows->m_model.Model(), AgreementDocuments);
-    if (!layers.HasValue())
-        return Core::Unexpected(std::move(layers).Error());
-    windows->m_layers = std::move(layers).Value();
-    return windows;
+    return Opened(std::unique_ptr<AgreementWindows>(new AgreementWindows()), host, AgreementDocuments);
 }
-
-AgreementWindows::AgreementWindows() = default;
-
-AgreementWindows::~AgreementWindows() = default;
 
 Kernel::AgreementLayout AgreementWindows::Show(const Npc::AgreementView& view, const Render::CanvasTransform& canvas)
 {
-    m_model.Fill(view);
-    m_layers->Show(0, canvas);
-    Kernel::AgreementLayout layout;
-    ReadWindowZones(*m_layers, AgreementZones, layout);
-    return layout;
+    Lay(view, canvas);
+    return LayoutOf(*m_layers, AgreementZones);
 }
 
-void AgreementWindows::Draw(const Render::CanvasTransform& canvas, Render::GuiDrawList& list)
-{
-    m_layers->Draw(0, canvas, list);
-}
 } // namespace Client::GameGui

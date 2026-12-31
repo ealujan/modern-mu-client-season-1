@@ -3,6 +3,7 @@
 #include "Core/Expected.h"
 #include "Core/Log.h"
 #include "Gui/DocumentLayers.h"
+#include "Gui/FieldsModel.h"
 #include "Gui/GuiBox.h"
 #include "Gui/GuiHost.h"
 #include "Gui/GuiModel.h"
@@ -15,7 +16,6 @@
 #include "Kernel/WindowLayouts.h"
 #include "Math/X87.h"
 #include "Render/CanvasTransform.h"
-#include "Render/GuiDrawList.h"
 #include "Ui/EditView.h"
 #include "Ui/OldControlViews.h"
 #include "Render/Text/FontSet.h"
@@ -29,7 +29,6 @@
 #include <optional>
 #include <string>
 #include <string_view>
-#include <utility>
 
 namespace Client::GameGui
 {
@@ -388,11 +387,6 @@ void EachField(GuildLayer layer, GuildFields& shown, const GuildFields& view, Li
 constexpr std::array<GuildLayer, 4> Layers{GuildLayer::War, GuildLayer::Window, GuildLayer::Create,
                                            GuildLayer::Positions};
 
-std::size_t IndexOf(GuildLayer layer)
-{
-    return static_cast<std::size_t>(layer);
-}
-
 GuildTextFields TextFieldsOf(const Guild::GuildText& run)
 {
     return GuildTextFields{.text = run.text,
@@ -684,7 +678,7 @@ GuildFields FieldsOf(GuildLayer layer, const GuildViews& views)
 }
 } // namespace
 
-GuildModel::GuildModel() : m_lists(std::make_unique<Lists>())
+GuildModel::GuildModel() : FieldsModel(GuildModelName), m_lists(std::make_unique<Lists>())
 {
     FieldBinder bind(m_model);
     for (const GuildLayer layer : Layers)
@@ -694,11 +688,6 @@ GuildModel::GuildModel() : m_lists(std::make_unique<Lists>())
 }
 
 GuildModel::~GuildModel() = default;
-
-Gui::GuiModel& GuildModel::Model()
-{
-    return m_model;
-}
 
 void GuildModel::Fill(GuildLayer layer, const GuildViews& views)
 {
@@ -733,40 +722,32 @@ void GuildModel::Move(GuildLayer layer, const GuildViews& views)
 
 Core::Expected<std::unique_ptr<GuildWindows>, std::string> GuildWindows::Open(Gui::GuiHost& host, Core::Log& log)
 {
-    std::unique_ptr<GuildWindows> windows(new GuildWindows());
-    windows->m_log = &log;
-    auto layers = DocumentLayers::Open(host, windows->m_model.Model(), GuildDocuments);
-    if (!layers.HasValue())
-        return Core::Unexpected(std::move(layers).Error());
-    windows->m_layers = std::move(layers).Value();
-    return windows;
+    return Opened(std::unique_ptr<GuildWindows>(new GuildWindows(log)), host, GuildDocuments);
 }
 
-GuildWindows::GuildWindows() = default;
-
-GuildWindows::~GuildWindows() = default;
+GuildWindows::GuildWindows(Core::Log& log) : m_log(log) {}
 
 namespace
 {
 // The zone's box from the corner, or `fallback`: a zone a skin lacks or hides keeps the original's place.
-Kernel::LayoutBox ZoneFrom(const DocumentLayers& layers, GuildLayer layer, std::string_view zone, int index,
+Kernel::LayoutBox ZoneFrom(const DocumentLayers& layers, std::size_t layer, std::string_view zone, int index,
                            std::int32_t x, std::int32_t y, const Kernel::LayoutBox& fallback)
 {
-    if (const std::optional<Gui::GuiBox> box = layers.ZoneBox(IndexOf(layer), zone, index))
+    if (const std::optional<Gui::GuiBox> box = layers.ZoneBox(layer, zone, index))
         return LayoutBoxOf(*box, x, y);
     return fallback;
 }
 
 // A skin moves the mark editor's grid and palette but does not resize their cells (8 × 8 of 15, 2 × 8 of 20): another
 // size is warned about once and ignored.
-void KeepTheCellsSize(Core::Log* log, bool& warned, std::string_view zone, Kernel::LayoutBox& placed,
+void KeepTheCellsSize(Core::Log& log, bool& warned, std::string_view zone, Kernel::LayoutBox& placed,
                       const Kernel::LayoutBox& original)
 {
     if (placed.width == original.width && placed.height == original.height)
         return;
-    if (!warned && log != nullptr)
-        log->Warning("guild: the zone \"{}\" is {} x {}, but its cells keep the original's size, {} x {}", zone,
-                     placed.width, placed.height, original.width, original.height);
+    if (!warned)
+        log.Warning("guild: the zone \"{}\" is {} x {}, but its cells keep the original's size, {} x {}", zone,
+                    placed.width, placed.height, original.width, original.height);
     warned = true;
     placed.width = original.width;
     placed.height = original.height;
@@ -785,32 +766,44 @@ std::optional<Guild::GuildPlace> GuildWindows::Place(GuildLayer layer, const Gui
     return std::nullopt;
 }
 
+template <typename View>
+std::optional<Kernel::LayoutBox> GuildWindows::CornerOf(GuildLayer layer, const GuildViews& views,
+                                                        const View* GuildViews::*shown, std::string_view zone,
+                                                        const Render::CanvasTransform& canvas)
+{
+    m_model.Move(layer, views);
+    m_layers->Show(IndexOf(layer), canvas);
+    const std::optional<Gui::GuiBox> window = m_layers->ZoneBox(IndexOf(layer), zone);
+    if (!window)
+        return std::nullopt;
+    const Kernel::LayoutBox corner = LayoutBoxOf(*window);
+    if (const View* view = views.*shown; view != nullptr && (view->x != corner.left || view->y != corner.top))
+    {
+        View moved = *view;
+        moved.x = corner.left;
+        moved.y = corner.top;
+        GuildViews again;
+        again.*shown = &moved;
+        m_model.Move(layer, again);
+        m_layers->Show(IndexOf(layer), canvas);
+    }
+    return corner;
+}
+
 std::optional<Guild::GuildPlace> GuildWindows::PlaceThePositions(const GuildViews& views,
                                                                  const Render::CanvasTransform& canvas)
 {
-    constexpr GuildLayer layer = GuildLayer::Positions;
-    m_model.Move(layer, views);
-    m_layers->Show(IndexOf(layer), canvas);
-    const std::optional<Gui::GuiBox> window = m_layers->ZoneBox(IndexOf(layer), PositionsZone);
-    if (!window.has_value())
+    constexpr std::size_t layer = IndexOf(GuildLayer::Positions);
+    const std::optional<Kernel::LayoutBox> corner =
+        CornerOf(GuildLayer::Positions, views, &GuildViews::positions, PositionsZone, canvas);
+    if (!corner)
         return std::nullopt;
     Guild::GuildPlace place;
-    const Kernel::LayoutBox corner = LayoutBoxOf(*window, 0, 0);
-    place.x = corner.left;
-    place.y = corner.top;
-    // The art stands at the corner the model gives: if the document's is not the game's, show it again from there, so
-    // that the places read below are from the corner they are given from.
-    if (views.positions != nullptr && (views.positions->x != place.x || views.positions->y != place.y))
-    {
-        Guild::GuildPositionsView moved = *views.positions;
-        moved.x = place.x;
-        moved.y = place.y;
-        m_model.Move(layer, GuildViews{.positions = &moved});
-        m_layers->Show(IndexOf(layer), canvas);
-    }
+    place.x = corner->left;
+    place.y = corner->top;
     Guild::GuildPositionsLayout& layout = place.positions;
-    layout.width = corner.width;
-    layout.height = corner.height;
+    layout.width = corner->width;
+    layout.height = corner->height;
     layout.assistant = ZoneFrom(*m_layers, layer, AssistantZone, -1, place.x, place.y, layout.assistant);
     layout.battleMaster = ZoneFrom(*m_layers, layer, BattleMasterZone, -1, place.x, place.y, layout.battleMaster);
     layout.ok = ZoneFrom(*m_layers, layer, OkZone, -1, place.x, place.y, layout.ok);
@@ -821,27 +814,17 @@ std::optional<Guild::GuildPlace> GuildWindows::PlaceThePositions(const GuildView
 std::optional<Guild::GuildPlace> GuildWindows::PlaceTheCreate(const GuildViews& views,
                                                               const Render::CanvasTransform& canvas)
 {
-    constexpr GuildLayer layer = GuildLayer::Create;
-    m_model.Move(layer, views);
-    m_layers->Show(IndexOf(layer), canvas);
-    const std::optional<Gui::GuiBox> window = m_layers->ZoneBox(IndexOf(layer), GuildMasterZone);
-    if (!window.has_value())
+    constexpr std::size_t layer = IndexOf(GuildLayer::Create);
+    const std::optional<Kernel::LayoutBox> corner =
+        CornerOf(GuildLayer::Create, views, &GuildViews::create, GuildMasterZone, canvas);
+    if (!corner)
         return std::nullopt;
     Guild::GuildPlace place;
-    const Kernel::LayoutBox corner = LayoutBoxOf(*window, 0, 0);
-    place.x = corner.left;
-    place.y = corner.top;
-    if (views.create != nullptr && (views.create->x != place.x || views.create->y != place.y))
-    {
-        Guild::SecondGuildView moved = *views.create;
-        moved.x = place.x;
-        moved.y = place.y;
-        m_model.Move(layer, GuildViews{.create = &moved});
-        m_layers->Show(IndexOf(layer), canvas);
-    }
+    place.x = corner->left;
+    place.y = corner->top;
     Guild::SecondGuildLayout& layout = place.create;
-    layout.width = corner.width;
-    layout.height = corner.height;
+    layout.width = corner->width;
+    layout.height = corner->height;
     layout.close = ZoneFrom(*m_layers, layer, CloseZone, -1, place.x, place.y, layout.close);
     const Kernel::LayoutBox originalGrid = layout.grid;
     const Kernel::LayoutBox originalPalette = layout.palette;
@@ -860,27 +843,17 @@ std::optional<Guild::GuildPlace> GuildWindows::PlaceTheCreate(const GuildViews& 
 std::optional<Guild::GuildPlace> GuildWindows::PlaceTheWindow(const GuildViews& views,
                                                               const Render::CanvasTransform& canvas)
 {
-    constexpr GuildLayer layer = GuildLayer::Window;
-    m_model.Move(layer, views);
-    m_layers->Show(IndexOf(layer), canvas);
-    const std::optional<Gui::GuiBox> window = m_layers->ZoneBox(IndexOf(layer), GuildZone);
-    if (!window.has_value())
+    constexpr std::size_t layer = IndexOf(GuildLayer::Window);
+    const std::optional<Kernel::LayoutBox> corner =
+        CornerOf(GuildLayer::Window, views, &GuildViews::window, GuildZone, canvas);
+    if (!corner)
         return std::nullopt;
     Guild::GuildPlace place;
-    const Kernel::LayoutBox corner = LayoutBoxOf(*window, 0, 0);
-    place.x = corner.left;
-    place.y = corner.top;
-    if (views.window != nullptr && (views.window->x != place.x || views.window->y != place.y))
-    {
-        Guild::GuildWindowView moved = *views.window;
-        moved.x = place.x;
-        moved.y = place.y;
-        m_model.Move(layer, GuildViews{.window = &moved});
-        m_layers->Show(IndexOf(layer), canvas);
-    }
+    place.x = corner->left;
+    place.y = corner->top;
     Guild::GuildLayout& layout = place.window;
-    layout.width = corner.width;
-    layout.height = corner.height;
+    layout.width = corner->width;
+    layout.height = corner->height;
     layout.close = ZoneFrom(*m_layers, layer, CloseZone, -1, place.x, place.y, layout.close);
     for (std::size_t tab = 0; tab < layout.tabs.size(); ++tab)
         layout.tabs[tab] =
@@ -899,12 +872,7 @@ std::optional<Guild::GuildPlace> GuildWindows::PlaceTheWindow(const GuildViews& 
 
 void GuildWindows::Show(GuildLayer layer, const GuildViews& views, const Render::CanvasTransform& canvas)
 {
-    m_model.Fill(layer, views);
-    m_layers->Show(IndexOf(layer), canvas);
+    Lay(layer, views, canvas);
 }
 
-void GuildWindows::Draw(GuildLayer layer, const Render::CanvasTransform& canvas, Render::GuiDrawList& list)
-{
-    m_layers->Draw(IndexOf(layer), canvas, list);
-}
 } // namespace Client::GameGui

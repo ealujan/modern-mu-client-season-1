@@ -2,6 +2,7 @@
 
 #include "Core/Expected.h"
 #include "Gui/DocumentLayers.h"
+#include "Gui/FieldsModel.h"
 #include "Gui/GuiBox.h"
 #include "Gui/GuiHost.h"
 #include "Gui/GuiModel.h"
@@ -10,7 +11,6 @@
 #include "Kernel/WindowLayouts.h"
 #include "Pets/PetView.h"
 #include "Render/CanvasTransform.h"
-#include "Render/GuiDrawList.h"
 
 #include <array>
 #include <cstddef>
@@ -19,7 +19,6 @@
 #include <span>
 #include <string>
 #include <string_view>
-#include <utility>
 #include <vector>
 
 namespace Client::GameGui
@@ -178,17 +177,12 @@ PetFields FieldsOf(const PetView& view)
 }
 } // namespace
 
-PetModel::PetModel()
+PetModel::PetModel() : FieldsModel(PetModelName)
 {
     FieldBinder bind(m_model);
     EachField(m_shown, m_shown, m_lines, m_commands, bind);
     for (const std::string_view zone : PetZones)
         m_model.Zone(std::string(zone));
-}
-
-Gui::GuiModel& PetModel::Model()
-{
-    return m_model;
 }
 
 void PetModel::Fill(const PetView& view)
@@ -199,23 +193,14 @@ void PetModel::Fill(const PetView& view)
 
 Core::Expected<std::unique_ptr<PetWindows>, std::string> PetWindows::Open(Gui::GuiHost& host)
 {
-    std::unique_ptr<PetWindows> windows(new PetWindows());
-    auto layers = DocumentLayers::Open(host, windows->m_model.Model(), PetDocuments);
-    if (!layers.HasValue())
-        return Core::Unexpected(std::move(layers).Error());
-    windows->m_layers = std::move(layers).Value();
-    return windows;
+    return Opened(std::unique_ptr<PetWindows>(new PetWindows()), host, PetDocuments);
 }
-
-PetWindows::PetWindows() = default;
-
-PetWindows::~PetWindows() = default;
 
 std::optional<Kernel::PetLayout> PetWindows::Show(PetLayer layer, const PetView& view,
                                                   const Render::CanvasTransform& canvas)
 {
     m_model.Fill(view);
-    m_layers->Show(static_cast<std::size_t>(layer), canvas);
+    m_layers->Show(IndexOf(layer), canvas);
     if (layer != PetLayer::Window)
         return std::nullopt;
     return LayoutNow();
@@ -248,8 +233,4 @@ std::optional<Kernel::PetLayout> PetWindows::LayoutNow() const
     return layout;
 }
 
-void PetWindows::Draw(PetLayer layer, const Render::CanvasTransform& canvas, Render::GuiDrawList& list)
-{
-    m_layers->Draw(static_cast<std::size_t>(layer), canvas, list);
-}
 } // namespace Client::GameGui

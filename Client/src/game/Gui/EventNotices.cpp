@@ -3,7 +3,7 @@
 #include "Core/Expected.h"
 #include "Events/EventNoticeView.h"
 #include "Gui/DocumentLayers.h"
-#include "Gui/GuiBox.h"
+#include "Gui/FieldsModel.h"
 #include "Gui/GuiHost.h"
 #include "Gui/GuiModel.h"
 #include "Gui/ViewFields.h"
@@ -99,17 +99,12 @@ void TakeTheTime(EventNoticeFields& fields, const Events::EventTimeView& view)
 }
 } // namespace
 
-EventNoticeModel::EventNoticeModel()
+EventNoticeModel::EventNoticeModel() : FieldsModel(EventNoticeModelName)
 {
     FieldBinder bind(m_model);
     EachField(m_shown, m_shown, m_records, bind);
     m_model.Zone("aceptar");
     m_model.Zone("aceptar-clic");
-}
-
-Gui::GuiModel& EventNoticeModel::Model()
-{
-    return m_model;
 }
 
 bool EventNoticeModel::Fill(NoticeLayer layer, const Events::NoticeViews& views)
@@ -135,14 +130,12 @@ EventNotices::~EventNotices() = default;
 Core::Expected<std::unique_ptr<EventNotices>, std::string> EventNotices::Open(Gui::GuiHost& host)
 {
     std::unique_ptr<EventNotices> documents(new EventNotices());
-    auto left = DocumentLayers::Open(host, documents->m_model->Model(), EventNoticeLeftDocuments);
-    if (!left.HasValue())
-        return Core::Unexpected(std::move(left).Error());
-    documents->m_left = std::move(left).Value();
-    auto hud = DocumentLayers::Open(host, documents->m_model->Model(), EventNoticeHudDocuments);
-    if (!hud.HasValue())
-        return Core::Unexpected(std::move(hud).Error());
-    documents->m_hud = std::move(hud).Value();
+    if (auto opened = DocumentLayers::OpenEach(
+            host,
+            {{.layers = documents->m_left, .model = documents->m_model->Model(), .documents = EventNoticeLeftDocuments},
+             {.layers = documents->m_hud, .model = documents->m_model->Model(), .documents = EventNoticeHudDocuments}});
+        !opened.HasValue())
+        return Core::Unexpected(std::move(opened).Error());
     return documents;
 }
 
@@ -167,9 +160,6 @@ void EventNotices::Draw(NoticeLayer layer, const Render::CanvasTransform& canvas
 
 std::optional<Ui::Rect> EventNotices::Zone(std::string_view zone, int index) const
 {
-    const std::optional<Gui::GuiBox> box = m_hud->ZoneBox(1, zone, index);
-    if (!box.has_value())
-        return std::nullopt;
-    return RectOf(*box);
+    return RectOf(m_hud->ZoneBox(1, zone, index));
 }
 } // namespace Client::GameGui

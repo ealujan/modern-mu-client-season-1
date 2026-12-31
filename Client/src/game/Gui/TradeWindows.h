@@ -2,14 +2,14 @@
 
 #include "Core/Expected.h"
 #include "GameApi.h"
-#include "Gui/DocumentLayers.h"
+#include "Gui/FieldsModel.h"
 #include "Gui/GridCellFields.h"
 #include "Gui/GuiHost.h"
 #include "Gui/GuiModel.h"
+#include "Gui/ModelDocuments.h"
 #include "Hud/TradeView.h"
 #include "Kernel/WindowLayouts.h"
 #include "Render/CanvasTransform.h"
-#include "Render/GuiDrawList.h"
 #include "Ui/HelpView.h"
 
 #include <array>
@@ -82,23 +82,15 @@ struct TradeFields
 // The model "trade": each field of a Hud::TradeView under its name, a help's joined in camel case. Cells are records
 // (item.filled, item.mark), and so are the guilds (item.mark, item.name). Its zones are window, other-grid, own-grid,
 // money, ok and close.
-class GAME_API TradeModel
+class GAME_API TradeModel : public FieldsModel
 {
 public:
     TradeModel();
-    // The model keeps pointers to its own variables.
-    TradeModel(const TradeModel&) = delete;
-    TradeModel& operator=(const TradeModel&) = delete;
-    TradeModel(TradeModel&&) = delete;
-    TradeModel& operator=(TradeModel&&) = delete;
-    ~TradeModel() = default;
 
-    [[nodiscard]] Gui::GuiModel& Model();
     // The fields from `view`, each that differs from what the document shows marked Changed.
     void Fill(const Hud::TradeView& view);
 
 private:
-    Gui::GuiModel m_model{std::string(TradeModelName)};
     // What the document shows.
     TradeFields m_shown;
     std::vector<Gui::GuiRecord> m_otherCells;
@@ -106,29 +98,17 @@ private:
     std::vector<Gui::GuiRecord> m_guilds;
 };
 
-class GAME_API TradeWindows
+class GAME_API TradeWindows : public OneDocument<TradeModel>
 {
 public:
     // The skin's document (DocumentLayers::Open) bound to one model "trade". `host` outlives it.
     [[nodiscard]] static Core::Expected<std::unique_ptr<TradeWindows>, std::string> Open(Gui::GuiHost& host);
-    // Closes it.
-    ~TradeWindows();
-    TradeWindows(const TradeWindows&) = delete;
-    TradeWindows& operator=(const TradeWindows&) = delete;
-    TradeWindows(TradeWindows&&) = delete;
-    TradeWindows& operator=(TradeWindows&&) = delete;
 
     // `view` shown and laid out on `canvas`, and the places its zones give: the window where it stands, the others
     // from its corner, and the original's box for a zone the document lacks or hides.
     [[nodiscard]] Kernel::TradeLayout Show(const Hud::TradeView& view, const Render::CanvasTransform& canvas);
-    // The window, as last shown, into `list`.
-    void Draw(const Render::CanvasTransform& canvas, Render::GuiDrawList& list);
 
 private:
-    TradeWindows();
-
-    // Before the layers, which read it.
-    TradeModel m_model;
-    std::unique_ptr<DocumentLayers> m_layers;
+    TradeWindows() = default;
 };
 } // namespace Client::GameGui

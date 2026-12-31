@@ -3,6 +3,7 @@
 #include "Core/Expected.h"
 #include "GameApi.h"
 #include "Gui/DocumentLayers.h"
+#include "Gui/FieldsModel.h"
 #include "Gui/GridCellFields.h"
 #include "Gui/GuiHost.h"
 #include "Gui/GuiModel.h"
@@ -82,43 +83,28 @@ struct TrainerBoxFields
 
 // The model "trainer": the view's fields under their names, the buttons' as label0, look0, price0, priceLook0 and bold0
 // and the same with 1, and the help's joined in camel case.
-class GAME_API TrainerModel
+class GAME_API TrainerModel : public FieldsModel
 {
 public:
     TrainerModel();
-    // The model keeps pointers to its own variables.
-    TrainerModel(const TrainerModel&) = delete;
-    TrainerModel& operator=(const TrainerModel&) = delete;
-    TrainerModel(TrainerModel&&) = delete;
-    TrainerModel& operator=(TrainerModel&&) = delete;
-    ~TrainerModel() = default;
 
-    [[nodiscard]] Gui::GuiModel& Model();
     // The fields from `view`, each that differs from what the document shows marked Changed.
     void Fill(const PetTrainer::TrainerSmallView& view);
 
 private:
-    Gui::GuiModel m_model{std::string(TrainerModelName)};
     // What the document shows.
     TrainerFields m_shown;
 };
 
 // The model "trainerBox": the same, its cells records (item.filled, item.mark).
-class GAME_API TrainerBoxModel
+class GAME_API TrainerBoxModel : public FieldsModel
 {
 public:
     TrainerBoxModel();
-    TrainerBoxModel(const TrainerBoxModel&) = delete;
-    TrainerBoxModel& operator=(const TrainerBoxModel&) = delete;
-    TrainerBoxModel(TrainerBoxModel&&) = delete;
-    TrainerBoxModel& operator=(TrainerBoxModel&&) = delete;
-    ~TrainerBoxModel() = default;
 
-    [[nodiscard]] Gui::GuiModel& Model();
     void Fill(const PetTrainer::TrainerBoxView& view);
 
 private:
-    Gui::GuiModel m_model{std::string(TrainerBoxModelName)};
     TrainerBoxFields m_shown;
     std::vector<Gui::GuiRecord> m_cells;
 };
@@ -128,12 +114,6 @@ class GAME_API TrainerWindows
 public:
     // The skin's two documents (DocumentLayers::Open), each bound to its model. `host` outlives it.
     [[nodiscard]] static Core::Expected<std::unique_ptr<TrainerWindows>, std::string> Open(Gui::GuiHost& host);
-    // Closes them.
-    ~TrainerWindows();
-    TrainerWindows(const TrainerWindows&) = delete;
-    TrainerWindows& operator=(const TrainerWindows&) = delete;
-    TrainerWindows(TrainerWindows&&) = delete;
-    TrainerWindows& operator=(TrainerWindows&&) = delete;
 
     // `view` shown and laid out on `canvas`, and the trainer's places: the menu's and the recovery's as its document's
     // zones give them (the original's box for a zone it lacks or hides, but an empty one for `menu-button` 2), the
@@ -147,7 +127,7 @@ public:
     void Draw(const Render::CanvasTransform& canvas, Render::GuiDrawList& list);
 
 private:
-    TrainerWindows();
+    TrainerWindows() = default;
 
     // Before the layers, which read them.
     TrainerModel m_small;

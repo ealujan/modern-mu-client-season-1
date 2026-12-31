@@ -2,6 +2,7 @@
 
 #include "Core/Expected.h"
 #include "Gui/DocumentLayers.h"
+#include "Gui/FieldsModel.h"
 #include "Gui/GuiHost.h"
 #include "Gui/GuiModel.h"
 #include "Gui/ViewFields.h"
@@ -79,7 +80,7 @@ using TextRecords = FieldList<WorldTextFields, EachTextField>;
 using BarRecords = FieldList<LifeBarFields, EachLifeBarField>;
 } // namespace
 
-WorldLabelsModel::WorldLabelsModel()
+WorldLabelsModel::WorldLabelsModel() : FieldsModel(WorldLabelsModelName)
 {
     FieldBinder bind(m_model);
     bind("texts", TextRecords{.shown = m_shown.texts, .records = m_texts, .each = {}}, m_shown.texts);
@@ -93,12 +94,7 @@ WorldLabelsModel::WorldLabelsModel()
 
 Core::Expected<std::unique_ptr<WorldLabelWindows>, std::string> WorldLabelWindows::Open(Gui::GuiHost& host)
 {
-    std::unique_ptr<WorldLabelWindows> windows(new WorldLabelWindows());
-    auto layers = DocumentLayers::Open(host, windows->m_model.Model(), WorldLabelDocuments);
-    if (!layers.HasValue())
-        return Core::Unexpected(std::move(layers).Error());
-    windows->m_layers = std::move(layers).Value();
-    return windows;
+    return Opened(std::unique_ptr<WorldLabelWindows>(new WorldLabelWindows()), host, WorldLabelDocuments);
 }
 
 void WorldLabelsModel::Fill(const Hud::WorldTextsView& view)
@@ -137,37 +133,22 @@ void WorldLabelsModel::Fill(const Hud::LifeBarsView& view)
     fill("lifeBars", BarRecords{.shown = m_shown.lifeBars, .records = m_lifeBars, .each = {}}, bars);
 }
 
-Gui::GuiModel& WorldLabelsModel::Model()
-{
-    return m_model;
-}
-
-const Gui::GuiModel& WorldLabelsModel::Model() const
-{
-    return m_model;
-}
-
 void WorldLabelWindows::ShowTheTexts(const Hud::WorldTextsView& view, const Render::CanvasTransform& projected)
 {
     m_model.Fill(view);
-    m_layers->Show(static_cast<std::size_t>(WorldLabelLayer::Texts), projected);
+    m_layers->Show(IndexOf(WorldLabelLayer::Texts), projected);
 }
 
 void WorldLabelWindows::ShowTheNames(const Hud::WorldNamesView& view, const Render::CanvasTransform& projected)
 {
     m_model.Fill(view);
-    m_layers->Show(static_cast<std::size_t>(WorldLabelLayer::Names), projected);
+    m_layers->Show(IndexOf(WorldLabelLayer::Names), projected);
 }
 
 void WorldLabelWindows::ShowTheLifeBars(const Hud::LifeBarsView& view, const Render::CanvasTransform& projected)
 {
     m_model.Fill(view);
-    m_layers->Show(static_cast<std::size_t>(WorldLabelLayer::LifeBars), projected);
-}
-
-void WorldLabelWindows::Draw(WorldLabelLayer layer, const Render::CanvasTransform& projected, Render::GuiDrawList& list)
-{
-    m_layers->Draw(static_cast<std::size_t>(layer), projected, list);
+    m_layers->Show(IndexOf(WorldLabelLayer::LifeBars), projected);
 }
 
 const Gui::GuiModel& WorldLabelWindows::Model() const

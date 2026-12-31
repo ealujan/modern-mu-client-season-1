@@ -13,6 +13,7 @@
 #include "Gui/GuiBox.h"
 #include "Gui/GuiHost.h"
 #include "Gui/SkinFiles.h"
+#include "Gui/ZoneBoxes.h"
 #include "Hud/BarView.h"
 #include "Hud/GameHud.h"
 #include "Kernel/WindowLayouts.h"
@@ -264,7 +265,7 @@ TEST_F(ExampleBarTest, APotionStandsInTheMiddleOfItsSlot)
                                                 { return each.name == "quickSlot" && each.index == slot; });
         ASSERT_TRUE(zone.has_value());
         ASSERT_NE(place, m_zones.end());
-        const Kernel::LayoutBox corner = WholeUnitsBox(*zone);
+        const Kernel::LayoutBox corner = LayoutBoxOf(*zone);
         const float left = static_cast<float>(corner.left);
         const float top = static_cast<float>(corner.top) + PotionDrop;
         const Box potion{left, top, left + PotionSide, top + PotionSide};

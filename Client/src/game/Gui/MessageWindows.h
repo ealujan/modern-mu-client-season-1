@@ -3,6 +3,7 @@
 #include "GameApi.h"
 #include "Core/Expected.h"
 #include "Gui/DocumentLayers.h"
+#include "Gui/FieldsModel.h"
 #include "Gui/GuiHost.h"
 #include "Gui/GuiModel.h"
 #include "Render/CanvasTransform.h"
@@ -64,24 +65,16 @@ struct MessagesFields
 
 // The model "messages": each field of a Ui::MessagesView under its name, the notices and the rows lists of records
 // (notice.top, notice.text...; line.top, line.text...).
-class GAME_API MessagesModel
+class GAME_API MessagesModel : public FieldsModel
 {
 public:
     MessagesModel();
-    // The model keeps pointers to its own variables.
-    MessagesModel(const MessagesModel&) = delete;
-    MessagesModel& operator=(const MessagesModel&) = delete;
-    MessagesModel(MessagesModel&&) = delete;
-    MessagesModel& operator=(MessagesModel&&) = delete;
-    ~MessagesModel() = default;
 
-    [[nodiscard]] Gui::GuiModel& Model();
     // `areaShown` and the layer's rows (`notices` or `area`) from `view`, each that differs from what the documents
     // show marked Changed.
     void Fill(Ui::MessageLayer layer, const Ui::MessagesView& view);
 
 private:
-    Gui::GuiModel m_model{std::string(MessagesModelName)};
     // What the documents show.
     MessagesFields m_shown;
     std::vector<Gui::GuiRecord> m_notices;
@@ -93,12 +86,6 @@ class GAME_API MessageWindows
 public:
     // The skin's two message documents (season1's where it lacks one) bound to their model. `host` outlives them.
     [[nodiscard]] static Core::Expected<std::unique_ptr<MessageWindows>, std::string> Open(Gui::GuiHost& host);
-    // Closes them.
-    ~MessageWindows();
-    MessageWindows(const MessageWindows&) = delete;
-    MessageWindows& operator=(const MessageWindows&) = delete;
-    MessageWindows(MessageWindows&&) = delete;
-    MessageWindows& operator=(MessageWindows&&) = delete;
 
     // The layer's fields from `view` (Changed for what differs), its document laid out on `canvas` and updated.
     void Show(Ui::MessageLayer layer, const Ui::MessagesView& view, const Render::CanvasTransform& canvas);
@@ -106,7 +93,7 @@ public:
     void Draw(Ui::MessageLayer layer, const Render::CanvasTransform& canvas, Render::GuiDrawList& list);
 
 private:
-    MessageWindows();
+    MessageWindows() = default;
 
     // Before the layers, which read it.
     MessagesModel m_model;

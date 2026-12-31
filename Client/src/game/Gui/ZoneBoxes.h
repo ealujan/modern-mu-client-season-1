@@ -6,6 +6,7 @@
 #include "Ui/Widget.h"
 
 #include <cstdint>
+#include <optional>
 
 namespace Client::GameGui
 {
@@ -18,9 +19,15 @@ namespace Client::GameGui
         .x = left, .y = top, .width = Math::Truncate(box.right) - left, .height = Math::Truncate(box.bottom) - top};
 }
 
+[[nodiscard]] inline std::optional<Ui::Rect> RectOf(const std::optional<Gui::GuiBox>& box)
+{
+    return box ? std::optional(RectOf(*box)) : std::nullopt;
+}
+
 // The same from the corner: the place a window's step reads back from its document (a window whose corner the game
 // keeps).
-[[nodiscard]] inline Kernel::LayoutBox LayoutBoxOf(const Gui::GuiBox& box, std::int32_t cornerX, std::int32_t cornerY)
+[[nodiscard]] inline Kernel::LayoutBox LayoutBoxOf(const Gui::GuiBox& box, std::int32_t cornerX = 0,
+                                                   std::int32_t cornerY = 0)
 {
     const Ui::Rect whole = RectOf(box);
     return Kernel::LayoutBox{

@@ -2,9 +2,9 @@
 
 #include "Core/Expected.h"
 #include "GameApi.h"
-#include "Gui/DocumentLayers.h"
+#include "Gui/FieldsModel.h"
 #include "Gui/GuiHost.h"
-#include "Gui/GuiModel.h"
+#include "Gui/ModelDocuments.h"
 #include "Kernel/WindowLayouts.h"
 #include "Render/CanvasTransform.h"
 #include "Render/GuiDrawList.h"
@@ -58,17 +58,12 @@ inline constexpr std::array<std::string_view, 10> OldWindowDocumentNames{
 
 // The model "oldWindows": the frame's fields and the fields of the kind shown, each from a view. The model keeps
 // pointers to its own variables.
-class GAME_API OldWindowsModel
+class GAME_API OldWindowsModel : public FieldsModel
 {
 public:
     OldWindowsModel();
-    OldWindowsModel(const OldWindowsModel&) = delete;
-    OldWindowsModel& operator=(const OldWindowsModel&) = delete;
-    OldWindowsModel(OldWindowsModel&&) = delete;
-    OldWindowsModel& operator=(OldWindowsModel&&) = delete;
     ~OldWindowsModel();
 
-    [[nodiscard]] Gui::GuiModel& Model();
     // The fields of the window's kind and its frame from `view`, each that differs from what the documents show marked
     // Changed.
     void Fill(const Ui::OldWindowView& view);
@@ -77,20 +72,14 @@ public:
 
 private:
     struct State;
-    Gui::GuiModel m_model{std::string(OldWindowsModelName)};
     std::unique_ptr<State> m_state;
 };
 
-class GAME_API OldWindowDocuments
+class GAME_API OldWindowDocuments : public ModelDocuments<OldWindowsModel>
 {
 public:
     // The kinds' documents on `host`, which outlives them (one skin's: DocumentLayers::Open).
     [[nodiscard]] static Core::Expected<std::unique_ptr<OldWindowDocuments>, std::string> Open(Gui::GuiHost& host);
-    ~OldWindowDocuments();
-    OldWindowDocuments(const OldWindowDocuments&) = delete;
-    OldWindowDocuments& operator=(const OldWindowDocuments&) = delete;
-    OldWindowDocuments(OldWindowDocuments&&) = delete;
-    OldWindowDocuments& operator=(OldWindowDocuments&&) = delete;
 
     // The kind's document shows `view` (Changed for what differs from what it last showed), laid out on `canvas`.
     void Show(const Ui::OldWindowView& view, const Render::CanvasTransform& canvas);
@@ -117,10 +106,6 @@ public:
                                                         const std::function<void()>& flushGui);
 
 private:
-    OldWindowDocuments();
-
-    // Before the layers, which read it.
-    OldWindowsModel m_model;
-    std::unique_ptr<DocumentLayers> m_layers;
+    OldWindowDocuments() = default;
 };
 } // namespace Client::GameGui

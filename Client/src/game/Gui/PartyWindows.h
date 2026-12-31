@@ -2,13 +2,12 @@
 
 #include "Core/Expected.h"
 #include "GameApi.h"
-#include "Gui/DocumentLayers.h"
+#include "Gui/FieldsModel.h"
 #include "Gui/GuiHost.h"
 #include "Gui/GuiModel.h"
+#include "Gui/ModelDocuments.h"
 #include "Party/PartyView.h"
 #include "Render/CanvasTransform.h"
-#include "Render/GuiDrawList.h"
-#include "Render/Text/FontSet.h"
 
 #include <array>
 #include <memory>
@@ -93,23 +92,15 @@ struct PartyFields
 // is emptyLine<i>). The members, the list's rows and the bars are lists of records (item.slot, item.kind, item.name...;
 // item.left, item.top...), whose floats are exact. A member's kind is `lider` or `normal`, a row's mark `normal`,
 // `lejos` or `marcado`. Its zones are the window's places the game asks about (contracts.md).
-class GAME_API PartyModel
+class GAME_API PartyModel : public FieldsModel
 {
 public:
     PartyModel();
-    // The model keeps pointers to its own variables.
-    PartyModel(const PartyModel&) = delete;
-    PartyModel& operator=(const PartyModel&) = delete;
-    PartyModel(PartyModel&&) = delete;
-    PartyModel& operator=(PartyModel&&) = delete;
-    ~PartyModel() = default;
 
-    [[nodiscard]] Gui::GuiModel& Model();
     // The layer's fields from `view`, each that differs from what the documents show marked Changed.
     void Fill(Party::PartyLayer layer, const Party::PartyView& view);
 
 private:
-    Gui::GuiModel m_model{std::string(PartyModelName)};
     // What the documents show.
     PartyFields m_shown;
     std::vector<Gui::GuiRecord> m_bars;
@@ -117,18 +108,12 @@ private:
     std::vector<Gui::GuiRecord> m_list;
 };
 
-class GAME_API PartyWindows
+class GAME_API PartyWindows : public LayeredDocuments<PartyModel, Party::PartyLayer>
 {
 public:
     // The three party documents of one skin (DocumentLayers::Open) bound to one model "party". `host` outlives
     // them.
     [[nodiscard]] static Core::Expected<std::unique_ptr<PartyWindows>, std::string> Open(Gui::GuiHost& host);
-    // Closes them.
-    ~PartyWindows();
-    PartyWindows(const PartyWindows&) = delete;
-    PartyWindows& operator=(const PartyWindows&) = delete;
-    PartyWindows(PartyWindows&&) = delete;
-    PartyWindows& operator=(PartyWindows&&) = delete;
 
     // The window's fields from `view` laid out on `canvas`: the corner from the zone `party`, the layout from the
     // others (the original's box for a zone it lacks or hides). None without the zone `party`.
@@ -137,14 +122,8 @@ public:
     // The layer's fields from `view` (Changed for what differs), the layer's document laid out on `canvas` and
     // updated: its zones answer from now on.
     void Show(Party::PartyLayer layer, const Party::PartyView& view, const Render::CanvasTransform& canvas);
-    // The layer's document, as last shown, into `list`.
-    void Draw(Party::PartyLayer layer, const Render::CanvasTransform& canvas, Render::GuiDrawList& list);
 
 private:
-    PartyWindows();
-
-    // Before the layers, which read it.
-    PartyModel m_model;
-    std::unique_ptr<DocumentLayers> m_layers;
+    PartyWindows() = default;
 };
 } // namespace Client::GameGui

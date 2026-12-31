@@ -4,6 +4,7 @@
 #include "Core/Expected.h"
 #include "Core/PixelSize.h"
 #include "Gui/DocumentLayers.h"
+#include "Gui/FieldsModel.h"
 #include "Gui/GuiHost.h"
 #include "Gui/GuiModel.h"
 #include "Gui/GuiUnits.h"
@@ -248,18 +249,13 @@ std::string ModeOf(Render::BlendMode blend)
 }
 } // namespace
 
-BubblesModel::BubblesModel()
+BubblesModel::BubblesModel() : FieldsModel(BubblesModelName)
 {
     m_model.Bind("bubbles", &m_bubbles, {},
                  {{.name = "boxes", .itemFields = ItemFieldNames<BubbleBoxFields>(EachBoxField{})}});
     FieldBinder bind(m_model);
     const BubblePlaceRecords places{.shown = m_shown.places, .records = m_places, .each = {}};
     bind("places", places, m_shown.places);
-}
-
-Gui::GuiModel& BubblesModel::Model()
-{
-    return m_model;
 }
 
 void BubblesModel::Fill(const Chat::BubblesView& view, Core::PixelSize screen)
@@ -275,7 +271,7 @@ void BubblesModel::Fill(const Chat::BubblesView& view, Core::PixelSize screen)
     m_model.Changed("bubbles");
 }
 
-ShopSignsModel::ShopSignsModel()
+ShopSignsModel::ShopSignsModel() : FieldsModel(ShopSignsModelName)
 {
     m_model.Bind("signs", &m_signs, {},
                  {{.name = "rows", .itemFields = ItemFieldNames<ShopSignRowFields>(EachSignRowField{})}});
@@ -284,11 +280,6 @@ ShopSignsModel::ShopSignsModel()
     bind("places", places, m_shown.places);
     bind("ink", m_shown.ink, m_shown.ink);
     bind("mode", m_shown.mode, m_shown.mode);
-}
-
-Gui::GuiModel& ShopSignsModel::Model()
-{
-    return m_model;
 }
 
 void ShopSignsModel::Fill(const PersonalShop::ShopSignsView& view)
@@ -310,20 +301,18 @@ void ShopSignsModel::Fill(const PersonalShop::ShopSignsView& view)
 Core::Expected<std::unique_ptr<BubbleWindows>, std::string> BubbleWindows::Open(Gui::GuiHost& host)
 {
     std::unique_ptr<BubbleWindows> windows(new BubbleWindows());
-    auto bubbles = DocumentLayers::Open(host, windows->m_bubbles.Model(), BubblesDocuments, Gui::GuiUnits::AreaPixels);
-    if (!bubbles.HasValue())
-        return Core::Unexpected(std::move(bubbles).Error());
-    windows->m_bubbleLayer = std::move(bubbles).Value();
-    auto signs = DocumentLayers::Open(host, windows->m_signs.Model(), ShopSignsDocuments, Gui::GuiUnits::AreaPixels);
-    if (!signs.HasValue())
-        return Core::Unexpected(std::move(signs).Error());
-    windows->m_signLayer = std::move(signs).Value();
+    if (auto opened = DocumentLayers::OpenEach(host, {{.layers = windows->m_bubbleLayer,
+                                                       .model = windows->m_bubbles.Model(),
+                                                       .documents = BubblesDocuments,
+                                                       .units = Gui::GuiUnits::AreaPixels},
+                                                      {.layers = windows->m_signLayer,
+                                                       .model = windows->m_signs.Model(),
+                                                       .documents = ShopSignsDocuments,
+                                                       .units = Gui::GuiUnits::AreaPixels}});
+        !opened.HasValue())
+        return Core::Unexpected(std::move(opened).Error());
     return windows;
 }
-
-BubbleWindows::BubbleWindows() = default;
-
-BubbleWindows::~BubbleWindows() = default;
 
 void BubbleWindows::ShowTheBubbles(const Chat::BubblesView& view, const Render::CanvasTransform& canvas)
 {

@@ -4,6 +4,7 @@
 #include "Events/EventNoticeView.h"
 #include "GameApi.h"
 #include "Gui/DocumentLayers.h"
+#include "Gui/FieldsModel.h"
 #include "Gui/GuiHost.h"
 #include "Gui/GuiModel.h"
 #include "Render/CanvasTransform.h"
@@ -71,24 +72,16 @@ struct EventNoticeFields
     bool okLit = false;
 };
 
-class GAME_API EventNoticeModel
+class GAME_API EventNoticeModel : public FieldsModel
 {
 public:
     EventNoticeModel();
-    // The model keeps pointers to its own variables.
-    EventNoticeModel(const EventNoticeModel&) = delete;
-    EventNoticeModel& operator=(const EventNoticeModel&) = delete;
-    EventNoticeModel(EventNoticeModel&&) = delete;
-    EventNoticeModel& operator=(EventNoticeModel&&) = delete;
-    ~EventNoticeModel() = default;
 
-    [[nodiscard]] Gui::GuiModel& Model();
     // The layer's fields from its view, each that differs from what the documents show marked Changed. False without
     // the layer's view.
     [[nodiscard]] bool Fill(Events::NoticeLayer layer, const Events::NoticeViews& views);
 
 private:
-    Gui::GuiModel m_model{std::string(EventNoticeModelName)};
     EventNoticeFields m_shown;
     std::vector<Gui::GuiRecord> m_records;
 };

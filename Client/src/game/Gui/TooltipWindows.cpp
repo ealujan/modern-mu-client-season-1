@@ -2,8 +2,8 @@
 
 #include "Core/Expected.h"
 #include "Gui/DocumentLayers.h"
+#include "Gui/FieldsModel.h"
 #include "Gui/GuiHost.h"
-#include "Gui/GuiModel.h"
 #include "Gui/ViewFields.h"
 #include "Render/CanvasTransform.h"
 #include "Render/GuiDrawList.h"
@@ -171,18 +171,13 @@ std::string_view WordOf(Ui::TooltipSource source)
 }
 
 TooltipModel::TooltipModel(TooltipDocument document)
-    : m_document(document), m_model(std::string(TooltipModelNames.at(IndexOf(document))))
+    : FieldsModel(TooltipModelNames.at(IndexOf(document))), m_document(document)
 {
     FieldBinder bind(m_model);
     const LineRecords lines{.shown = m_shown.lines, .records = m_lines, .each = {}};
     const LineRecords cells{.shown = m_shown.cells, .records = m_cells, .each = {}};
     EachField(m_shown, m_shown, {.lines = lines, .cells = m_document == TooltipDocument::Helps ? &cells : nullptr},
               bind);
-}
-
-Gui::GuiModel& TooltipModel::Model()
-{
-    return m_model;
 }
 
 void TooltipModel::Fill(const Ui::TooltipView& view)

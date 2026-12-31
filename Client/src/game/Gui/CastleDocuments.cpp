@@ -5,14 +5,13 @@
 #include "Core/Expected.h"
 #include "Core/Log.h"
 #include "Gui/DocumentLayers.h"
+#include "Gui/FieldsModel.h"
 #include "Gui/GridCellFields.h"
 #include "Gui/NpcWindowFields.h"
-#include "Gui/GuiBox.h"
 #include "Gui/GuiHost.h"
 #include "Gui/GuiModel.h"
 #include "Gui/ListBarFields.h"
 #include "Gui/OldWindowFields.h"
-#include "Gui/PartyWindows.h"
 #include "Gui/ViewFields.h"
 #include "Gui/ZoneBoxes.h"
 #include "Render/CanvasTransform.h"
@@ -345,17 +344,12 @@ bool HasTheView(CastleLayer layer, const CastleSiege::CastleViews& views)
 }
 } // namespace
 
-CastleModel::CastleModel()
+CastleModel::CastleModel() : FieldsModel(CastleModelName)
 {
     FieldBinder bind(m_model);
     EachField(m_shown, m_shown, m_records, bind);
     for (const std::string_view zone : CastleZones)
         m_model.Zone(std::string(zone));
-}
-
-Gui::GuiModel& CastleModel::Model()
-{
-    return m_model;
 }
 
 void CastleModel::Place(const CastleSiege::CastleViews& views)
@@ -396,16 +390,16 @@ void CastleModel::Take(const CastleFields& fields)
 
 Core::Expected<std::unique_ptr<CastleDocuments>, std::string> CastleDocuments::Open(Gui::GuiHost& host, Core::Log& log)
 {
-    std::unique_ptr<CastleDocuments> documents(new CastleDocuments());
-    documents->m_log = &log;
-    auto layers = DocumentLayers::Open(host, documents->m_model->Model(), CastleDocumentNames);
-    if (!layers.HasValue())
-        return Core::Unexpected(std::move(layers).Error());
-    documents->m_layers = std::move(layers).Value();
+    std::unique_ptr<CastleDocuments> documents(new CastleDocuments(log));
+    if (auto opened = DocumentLayers::OpenEach(
+            host,
+            {{.layers = documents->m_layers, .model = documents->m_model->Model(), .documents = CastleDocumentNames}});
+        !opened.HasValue())
+        return Core::Unexpected(std::move(opened).Error());
     return documents;
 }
 
-CastleDocuments::CastleDocuments() : m_model(std::make_unique<CastleModel>()) {}
+CastleDocuments::CastleDocuments(Core::Log& log) : m_model(std::make_unique<CastleModel>()), m_log(log) {}
 
 CastleDocuments::~CastleDocuments() = default;
 
@@ -443,7 +437,7 @@ bool CastleDocuments::Show(CastleLayer layer, const CastleSiege::CastleViews& vi
 {
     if (!HasTheView(layer, views))
     {
-        m_log->Warning("the castle windows have no view for layer {}", static_cast<int>(layer));
+        m_log.Warning("the castle windows have no view for layer {}", static_cast<int>(layer));
         return false;
     }
     if (layer == CastleLayer::Registration)
@@ -464,9 +458,6 @@ void CastleDocuments::Draw(CastleLayer layer, const Render::CanvasTransform& can
 
 std::optional<Ui::Rect> CastleDocuments::Zone(CastleLayer layer, std::string_view zone, int index) const
 {
-    const std::optional<Gui::GuiBox> box = m_layers->ZoneBox(DocumentOf(layer), zone, index);
-    if (!box.has_value())
-        return std::nullopt;
-    return RectOf(*box);
+    return RectOf(m_layers->ZoneBox(DocumentOf(layer), zone, index));
 }
 } // namespace Client::GameGui

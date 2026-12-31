@@ -4,8 +4,8 @@
 #include "Core/Log.h"
 #include "Events/EventWindowView.h"
 #include "Gui/DocumentLayers.h"
+#include "Gui/FieldsModel.h"
 #include "Gui/FrontEndFields.h"
-#include "Gui/GuiBox.h"
 #include "Gui/GuiHost.h"
 #include "Gui/GuiModel.h"
 #include "Gui/ViewFields.h"
@@ -23,7 +23,6 @@
 #include <optional>
 #include <string>
 #include <string_view>
-#include <utility>
 #include <vector>
 
 namespace Client::GameGui
@@ -138,17 +137,12 @@ std::optional<std::size_t> DocumentOf(EventWindowLayer layer)
 }
 } // namespace
 
-EventModel::EventModel()
+EventModel::EventModel() : FieldsModel(EventModelName)
 {
     FieldBinder bind(m_model);
     EachField(m_shown, m_shown, m_rows, m_counts, bind);
     for (const std::string_view zone : EventZones)
         m_model.Zone(std::string(zone));
-}
-
-Gui::GuiModel& EventModel::Model()
-{
-    return m_model;
 }
 
 void EventModel::Fill(const EventNpcView& view)
@@ -169,17 +163,10 @@ void EventModel::Take(const EventFields& fields)
 
 Core::Expected<std::unique_ptr<EventWindows>, std::string> EventWindows::Open(Gui::GuiHost& host, Core::Log& log)
 {
-    std::unique_ptr<EventWindows> windows(new EventWindows(log));
-    auto layers = DocumentLayers::Open(host, windows->m_model.Model(), EventDocuments);
-    if (!layers.HasValue())
-        return Core::Unexpected(std::move(layers).Error());
-    windows->m_layers = std::move(layers).Value();
-    return windows;
+    return Opened(std::unique_ptr<EventWindows>(new EventWindows(log)), host, EventDocuments);
 }
 
 EventWindows::EventWindows(Core::Log& log) : m_log(log) {}
-
-EventWindows::~EventWindows() = default;
 
 void EventWindows::Show(EventWindowLayer layer, const Events::EventWindowViews& views,
                         const Render::CanvasTransform& canvas)
@@ -209,9 +196,6 @@ std::optional<Ui::Rect> EventWindows::Zone(EventWindowLayer layer, std::string_v
     const std::optional<std::size_t> document = DocumentOf(layer);
     if (!document.has_value())
         return std::nullopt;
-    const std::optional<Gui::GuiBox> box = m_layers->ZoneBox(*document, zone, index);
-    if (!box.has_value())
-        return std::nullopt;
-    return RectOf(*box);
+    return RectOf(m_layers->ZoneBox(*document, zone, index));
 }
 } // namespace Client::GameGui
