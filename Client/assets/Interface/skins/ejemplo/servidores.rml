@@ -2,52 +2,61 @@
 <head>
     <link type="text/rcss" href="portada.rcss"/>
 </head>
-<!-- The server list: the groups in a column, or in two and one below when they are more than ten, and beside them the
-     chosen one's servers, each with its load, in one column of ten or in two. The window is as big as what it has, and
-     the group's description goes under it, as wide as it is or as a list with its servers. -->
+<!-- The server list in one window: the groups as tabs in a column at the left, and in another at the right past ten, the
+     chosen one's servers between them and its description at the foot, with the 21st group at its left. The window keeps
+     the room of the group with the most servers (`mostServers`) and of the descriptions (`anyDescription`), and of four
+     rows at least, so nothing moves when another group is chosen. Its middle is the login window's, which takes its
+     place (entrada.rml). A row is 44: a button of 40 and its gap. -->
 <body data-model="servers">
-<div id="servidores" mu-zone="window" data-style-left="(left - 143) + 'dp'" data-style-top="(top - 0 + 72) + 'dp'"
-     data-style-height="(((groups.size > 10 ? 10 : groups.size) > (servers.size > 10 ? 10 : servers.size) ? (groups.size > 10 ? 10 : groups.size) : (servers.size > 10 ? 10 : servers.size)) * 36 + (groups.size > 20 ? 36 : 0) + 58) + 'dp'">
-    <div id="servidores-caja" data-style-left="(375 - ((groups.size > 10 ? 350 : 200) + (servers.size == 0 ? 0 : (servers.size > 10 ? 430 : 260))) / 2 - 16) + 'dp'"
-         data-style-width="(((groups.size > 10 ? 350 : 200) + (servers.size == 0 ? 0 : (servers.size > 10 ? 430 : 260))) + 32) + 'dp'" data-style-height="(((groups.size > 10 ? 10 : groups.size) > (servers.size > 10 ? 10 : servers.size) ? (groups.size > 10 ? 10 : groups.size) : (servers.size > 10 ? 10 : servers.size)) * 36 + (groups.size > 20 ? 36 : 0) + 58) + 'dp'">
-        <div class="panel"></div>
-        <div class="borde"></div>
-        <div class="titulo">{{tr('Servers')}}</div>
-        <img class="titulo-raya" src="raya.png" data-style-width="((groups.size > 10 ? 350 : 200) + (servers.size == 0 ? 0 : (servers.size > 10 ? 430 : 260))) + 'dp'"/>
+<div id="servidores" mu-zone="window" data-class-en-dos="mostServers > 10"
+     data-class-con-pie="anyDescription || groups.size > 20" data-class-con-veintiuno="groups.size > 20"
+     data-style-width="((groups.size > 10 ? 328 : 178) + (mostServers > 10 ? 516 : 320)) + 'dp'"
+     data-style-left="(left + 232.5 - ((groups.size > 10 ? 328 : 178) + (mostServers > 10 ? 516 : 320)) / 2) + 'dp'"
+     data-style-height="(((groups.size > 10 || mostServers > 10) ? 10 : (groups.size > mostServers ? (groups.size > 4 ? groups.size : 4) : (mostServers > 4 ? mostServers : 4))) * 44 + ((anyDescription || groups.size > 20) ? 106 : 24)) + 'dp'"
+     data-style-top="(loginMiddle - (((groups.size > 10 || mostServers > 10) ? 10 : (groups.size > mostServers ? (groups.size > 4 ? groups.size : 4) : (mostServers > 4 ? mostServers : 4))) * 44 + ((anyDescription || groups.size > 20) ? 106 : 24)) / 2) + 'dp'">
+    <div class="panel"></div>
+    <div class="lado"></div>
+    <div class="lado derecho" data-if="groups.size > 10"></div>
+    <div class="borde"></div>
+    <div data-for="item : groups">
+        <div class="grupo" mu-zone="group" data-attr-mu-zone-index="item.index" data-attr-state="item.state"
+             data-class-derecho="item.column == 1"
+             data-style-left="(item.column == 1 ? (mostServers > 10 ? 694 : 498) : 0) + 'dp'"
+             data-style-top="(item.column == 2 ? 485 : item.row * 44 + 14) + 'dp'">
+            <div class="grupo-barra"></div>
+            <div class="nombre"><p>{{item.label}}</p></div>
+        </div>
     </div>
-    <div class="columna" data-class-en-dos="groups.size > 10" data-style-left="(375 - ((groups.size > 10 ? 350 : 200) + (servers.size == 0 ? 0 : (servers.size > 10 ? 430 : 260))) / 2) + 'dp'">
-        <div data-for="item : groups">
-            <div class="boton grupo" mu-zone="group" data-attr-mu-zone-index="item.index" data-attr-state="item.state"
-                 data-style-left="(item.column == 1 ? ((groups.size > 10 ? 350 : 200) + (servers.size == 0 ? 0 : (servers.size > 10 ? 430 : 260))) - 170 : (item.column == 2 ? ((groups.size > 10 ? 350 : 200) + (servers.size == 0 ? 0 : (servers.size > 10 ? 430 : 260))) / 2 - 85 : 0)) + 'dp'"
-                 data-style-top="(item.column == 2 ? (groups.size > 10 ? 10 : groups.size) * 36 : item.row * 36) + 'dp'">
-                <div class="nombre"><p>{{item.label}}</p></div>
+    <div class="sin-grupo" data-if="chosen < 0"><p>{{tr('Choose a group')}}</p></div>
+    <div data-for="item : servers">
+        <div class="boton servidor" mu-zone="server" data-attr-mu-zone-index="item.index" data-attr-state="item.state"
+             data-class-lleno="item.load > 99" data-class-medio="item.load > 49 && item.load < 80" data-class-mucho="item.load > 79"
+             data-style-left="(item.row > 9 ? 426 : 164) + 'dp'"
+             data-style-top="((item.row > 9 ? item.row - 10 : item.row - 0) * 44 + 14) + 'dp'">
+            <div class="servidor-nombre">{{item.name}}</div>
+            <div class="servidor-estado"><span class="sin-pvp" data-if="item.nonPvp">{{tr('Non-PVP')}}</span>{{item.loadText}}</div>
+            <!-- How full it is: the original's three colors, green, amber and red, smooth; what is not lit stays dim. -->
+            <div class="carga-hueco">
+                <img class="carga-apagada" src="servidor-carga.png"/>
+                <div class="carga" data-style-width="item.load + '%'">
+                    <div class="carga-crece" data-class-otra="chosenFlip" data-attr-fila="item.row">
+                        <img class="carga-llena" src="servidor-carga.png"/>
+                        <img class="carga-brillo" src="linea-brillo.png"/>
+                    </div>
+                </div>
             </div>
         </div>
     </div>
-    <div class="columna" data-class-en-dos="servers.size > 10" data-style-left="(375 - ((groups.size > 10 ? 350 : 200) + (servers.size == 0 ? 0 : (servers.size > 10 ? 430 : 260))) / 2 + (groups.size > 10 ? 180 : 210)) + 'dp'">
-        <div data-for="item : servers">
-            <div class="boton servidor" mu-zone="server" data-attr-mu-zone-index="item.index" data-attr-state="item.state"
-                 data-style-left="(item.row > 9 ? 215 : 0) + 'dp'"
-                 data-style-top="((item.row > 9 ? item.row - 10 : item.row - 0) * 36) + 'dp'">
-                <div class="nombre" data-class-sin-pvp="item.nonPvp"><p>{{item.label}}</p></div>
-                <div class="carga"><img class="carga-llena" src="relleno-xp.png" data-style-width="(item.loadWidth * 100 / 160) + '%'"/></div>
-            </div>
-        </div>
-    </div>
-    <div id="descripcion-zona" data-if="descriptionShown" mu-zone="description" data-style-left="(375 - (((groups.size > 10 ? 350 : 200) + (servers.size == 0 ? 0 : (servers.size > 10 ? 430 : 260))) < 460 ? 460 : ((groups.size > 10 ? 350 : 200) + (servers.size == 0 ? 0 : (servers.size > 10 ? 430 : 260)))) / 2 - 16) + 'dp'"
-         data-style-width="((((groups.size > 10 ? 350 : 200) + (servers.size == 0 ? 0 : (servers.size > 10 ? 430 : 260))) < 460 ? 460 : ((groups.size > 10 ? 350 : 200) + (servers.size == 0 ? 0 : (servers.size > 10 ? 430 : 260)))) + 32) + 'dp'" data-style-top="((((groups.size > 10 ? 10 : groups.size) > (servers.size > 10 ? 10 : servers.size) ? (groups.size > 10 ? 10 : groups.size) : (servers.size > 10 ? 10 : servers.size)) * 36 + (groups.size > 20 ? 36 : 0) + 58) + 12) + 'dp'"
-         data-style-height="descriptionHeight + 'dp'"></div>
-    <div id="descripcion" data-if="description0 != '' || description1 != '' || groupTwenty0 != ''"
-         data-style-left="(375 - (((groups.size > 10 ? 350 : 200) + (servers.size == 0 ? 0 : (servers.size > 10 ? 430 : 260))) < 460 ? 460 : ((groups.size > 10 ? 350 : 200) + (servers.size == 0 ? 0 : (servers.size > 10 ? 430 : 260)))) / 2 - 16) + 'dp'"
-         data-style-width="((((groups.size > 10 ? 350 : 200) + (servers.size == 0 ? 0 : (servers.size > 10 ? 430 : 260))) < 460 ? 460 : ((groups.size > 10 ? 350 : 200) + (servers.size == 0 ? 0 : (servers.size > 10 ? 430 : 260)))) + 32) + 'dp'" data-style-top="((((groups.size > 10 ? 10 : groups.size) > (servers.size > 10 ? 10 : servers.size) ? (groups.size > 10 ? 10 : groups.size) : (servers.size > 10 ? 10 : servers.size)) * 36 + (groups.size > 20 ? 36 : 0) + 58) + 12) + 'dp'">
-        <div class="panel"></div>
-        <div class="borde"></div>
+    <div class="pie-raya" data-if="anyDescription || groups.size > 20"></div>
+    <div id="descripcion" data-if="description0 != '' || description1 != '' || groupTwenty0 != ''">
         <p data-if="description0 != ''">{{description0}}</p>
         <p data-if="description1 != ''">{{description1}}</p>
-        <p class="aparte" data-if="groupTwenty0 != ''">{{groupTwenty0}}</p>
-        <p class="aparte" data-if="groupTwenty1 != ''">{{groupTwenty1}}</p>
-        <p class="aparte" data-if="groupTwenty2 != ''">{{groupTwenty2}}</p>
+        <p class="aparte" data-if="groupTwenty0 != ''">{{groupTwenty0}} {{groupTwenty1}} {{groupTwenty2}}</p>
     </div>
+    <div id="descripcion-zona" data-if="descriptionShown" mu-zone="description"
+         data-style-left="(groups.size > 20 ? 164 : 20) + 'dp'"
+         data-style-width="((groups.size > 10 ? 328 : 178) + (mostServers > 10 ? 516 : 320) - (groups.size > 20 ? 184 : 40)) + 'dp'"
+         data-style-top="(((groups.size > 10 || mostServers > 10) ? 10 : (groups.size > mostServers ? (groups.size > 4 ? groups.size : 4) : (mostServers > 4 ? mostServers : 4))) * 44 + 24) + 'dp'"></div>
 </div>
 </body>
 </rml>

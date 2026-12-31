@@ -177,6 +177,9 @@ private:
     [[nodiscard]] const ServerGroup* SelectedGroup() const;
     // Whether the chosen group's name is group 20's text (0x6463b0's strcmp).
     [[nodiscard]] bool ShowsGroupTwentyTexts() const;
+    [[nodiscard]] bool IsNamedAsGroupTwenty(const ServerGroup& group) const;
+    // Whether choosing `group` shows its two lines or group 20's texts.
+    [[nodiscard]] bool HasDescription(const ServerGroup& group) const;
     // The chosen group's texts of group 20, or none: the three texts, the empty ones kept.
     [[nodiscard]] std::vector<std::string> GroupTwentyTexts() const;
     // The color the last label drawn left as the text color (Q-C83), or `textColor` with none.
@@ -188,6 +191,7 @@ private:
     bool m_open = false;
     ServerGroups m_groups;
     std::optional<std::size_t> m_selected;
+    bool m_chosenFlip = false;
     std::vector<Ui::Button> m_groupButtons;
     std::vector<Ui::Button> m_serverButtons;
     std::vector<std::string> m_description;

@@ -5,6 +5,7 @@
 #include "Kernel/WindowLayouts.h"
 #include "Render/CanvasTransform.h"
 #include "Render/TextureSlot.h"
+#include "Ui/Widget.h"
 #include "gui/support/ExampleArt.h"
 #include "gui/support/ExampleSkin.h"
 #include "support/GuiPieces.h"
@@ -40,6 +41,19 @@ inline Box BoxOf(const Kernel::LayoutBox& layout)
     const auto left = static_cast<float>(layout.left);
     const auto top = static_cast<float>(layout.top);
     return {left, top, left + static_cast<float>(layout.width), top + static_cast<float>(layout.height)};
+}
+
+// `place`, a zone's, in the units of the drawn boxes.
+inline Box BoxOf(const Ui::Rect& place, const Render::CanvasTransform& canvas)
+{
+    const auto onScreen = [&canvas](int x, int y)
+    {
+        return canvas.ToReference(glm::vec2(static_cast<float>(canvas.offsetX), static_cast<float>(canvas.offsetY)) +
+                                  glm::vec2(static_cast<float>(x), static_cast<float>(y)) * canvas.magnification);
+    };
+    const glm::vec2 first = onScreen(place.x, place.y);
+    const glm::vec2 last = onScreen(place.x + place.width, place.y + place.height);
+    return {first.x, first.y, last.x, last.y};
 }
 
 inline glm::vec2 MiddleOf(const Box& box)

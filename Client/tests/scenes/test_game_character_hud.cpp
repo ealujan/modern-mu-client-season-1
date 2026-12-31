@@ -270,6 +270,7 @@ TEST_F(GameCharacterHudTest, TheDarkLordAddsTheCommandAndItsButtonsInLorenciaAnd
         EXPECT_FALSE(view.skillDamageLower);
         EXPECT_TRUE(view.pointsShown);
         EXPECT_EQ(view.points, Composed(217, 7));
+        EXPECT_EQ(view.pointsLeft, 7);
         EXPECT_EQ(view.pressed, (std::array<bool, 5>{false, true, false, false, false}));
         EXPECT_EQ(view.stats[4].text, Composed(1170, 30));
         EXPECT_EQ(view.stats[4].kind, StatKind::Added);
