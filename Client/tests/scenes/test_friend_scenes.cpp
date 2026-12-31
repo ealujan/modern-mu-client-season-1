@@ -77,7 +77,9 @@ constexpr std::string_view PressesHeader =
     "chat Task 12: one line's texts= gained an empty text in front (request-yes's second \"yes move\"): the banner's "
     "last "
     "letter has crossed the screen's left there and its document still draws the empty strip after it, which the "
-    "documents' reader counts since character Task 7.";
+    "documents' reader counts since character Task 7.\n"
+    "The texts= column only was re-recorded once the banner's text was rasterized once, with the cut in the quads: the "
+    "tiles start at the text's first letter instead of at the screen's left.";
 
 // One press of a stretch: what the world is given before it, the press, and the state the frame it ends in must show.
 struct PressStep
