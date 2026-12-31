@@ -141,7 +141,7 @@ TEST(ObjectStepIntegrationTest, RealNoriaObjectsDrawAndStepWithTheFairyJointsAnd
     const auto drawn = Client::WorldObjects::DrawGameWorldObjects(
         batch, models, representatives, Client::Terrain::TerrainPolygon{.everything = true}, nullptr, {}, pass);
     ASSERT_TRUE(drawn.HasValue()) << drawn.Error();
-    EXPECT_FALSE(batch.Vertices().empty());
+    EXPECT_GT(batch.SkinnedDrawCount(), 0u);
     EXPECT_TRUE(sprites.Any());
     const auto fairy = std::ranges::find_if(representatives, [](const auto& object) { return object.type == 0x27; });
     ASSERT_NE(fairy, representatives.end());
