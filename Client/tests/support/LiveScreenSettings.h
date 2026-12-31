@@ -28,11 +28,19 @@ public:
     void SetVSync(bool /*on*/) override {}
     void SetFpsLimit(int /*fps*/) override {}
     void SetSceneScale(int /*renderScale*/, int /*sharpness*/) override {}
+    bool SetModernGraphics(const GameGui::ModernGraphics& /*graphics*/) override
+    {
+        return true;
+    }
     bool SetSounds(bool /*on*/) override
     {
         return true;
     }
     bool SetMusic(bool /*on*/) override
+    {
+        return true;
+    }
+    bool TakesModernGraphicsNow(bool /*on*/) const override
     {
         return true;
     }

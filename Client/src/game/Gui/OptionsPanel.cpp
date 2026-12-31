@@ -6,6 +6,7 @@
 #include "Gui/Contracts.h"
 #include "Gui/GuiModel.h"
 #include "Gui/Languages.h"
+#include "Gui/ModernGraphics.h"
 #include "Gui/OptionsSettings.h"
 #include "Gui/OptionsTarget.h"
 #include "Kernel/LoopTiming.h"
@@ -52,10 +53,11 @@ constexpr std::string_view RestartNeededField = "restartNeeded";
 constexpr std::string_view Video = "Video";
 constexpr std::string_view Audio = "Audio";
 constexpr std::string_view Interface = "Interface";
+constexpr std::string_view Experimental = "Experimental";
 
 // The interface size moves in steps of this many percent.
 constexpr int InterfaceSizeStep = 5;
-constexpr int TabCount = static_cast<int>(OptionsTab::Juego) + 1;
+constexpr int TabCount = static_cast<int>(OptionsTab::Experimental) + 1;
 constexpr int LastDisplayMode = static_cast<int>(Platform::DisplayMode::Fullscreen);
 constexpr int LastBarDragons = static_cast<int>(Ui::BarDragons::Hidden);
 constexpr int LastLanguage = static_cast<int>(Languages.size()) - 1;
@@ -101,6 +103,7 @@ enum class Reach : std::uint8_t
     Own,
     Screen,
     SceneScale,
+    ModernGraphics,
 };
 
 void Save(const Change& change, std::string_view section, std::string_view key, std::string_view value)
@@ -276,6 +279,13 @@ void ApplyLanguage(const Change& change)
     change.target.SetLanguage(change.view.language);
 }
 
+// Turned on over a renderer that cannot draw them, they wait for the next start, which opens one that can.
+void ApplyModernGraphics(const Change& change)
+{
+    if (!change.target.SetModernGraphics(ModernGraphicsOf(change.view)))
+        change.outcome.restartNeeded = true;
+}
+
 using Member = std::variant<int OptionsView::*, bool OptionsView::*, std::string OptionsView::*,
                             std::vector<std::string> OptionsView::*>;
 
@@ -289,12 +299,24 @@ struct Field
     // Its config keys; none for the options the server keeps.
     Effect save = nullptr;
     Effect apply = nullptr;
-    // Rows that share a reach send it once (the screen, the 3D's scale).
+    // Rows that share a reach send it once (the screen, the 3D's scale, the experimental graphics).
     Reach reach = Reach::Own;
+    // Its [Experimental] key, 0 or 1, in place of save.
+    std::string_view experimentalKey = {};
 };
 
+constexpr Field ExperimentalRow(std::string_view name, bool OptionsView::*member, std::string_view key)
+{
+    return {.name = name,
+            .member = member,
+            .rule = Rule::Toggle,
+            .apply = ApplyModernGraphics,
+            .reach = Reach::ModernGraphics,
+            .experimentalKey = key};
+}
+
 // OptionsView's fields in its order, which is the model's.
-constexpr std::array<Field, 25> Fields{{
+constexpr std::array<Field, 35> Fields{{
     {.name = TabField, .member = &OptionsView::tab},
     {.name = DropdownField, .member = &OptionsView::dropdown},
     {.name = ResolutionField,
@@ -376,6 +398,16 @@ constexpr std::array<Field, 25> Fields{{
      .save = SaveLanguage,
      .apply = ApplyLanguage},
     {.name = "languages", .member = &OptionsView::languages},
+    ExperimentalRow("modernGraphics", &OptionsView::modernGraphics, "ModernGraphics"),
+    ExperimentalRow("smoothEdges", &OptionsView::smoothEdges, "SmoothEdges"),
+    ExperimentalRow("sharpTextures", &OptionsView::sharpTextures, "SharpTextures"),
+    ExperimentalRow("lightGlow", &OptionsView::lightGlow, "LightGlow"),
+    ExperimentalRow("realShadows", &OptionsView::realShadows, "RealShadows"),
+    ExperimentalRow("detailedLight", &OptionsView::detailedLight, "DetailedLight"),
+    ExperimentalRow("contactShadows", &OptionsView::contactShadows, "ContactShadows"),
+    ExperimentalRow("softEffects", &OptionsView::softEffects, "SoftEffects"),
+    ExperimentalRow("mapColors", &OptionsView::mapColors, "MapColors"),
+    {.name = "modernGraphicsReady", .member = &OptionsView::modernGraphicsReady},
     {.name = RestartNeededField, .member = &OptionsView::restartNeeded},
 }};
 
@@ -436,7 +468,12 @@ void SaveChanged(const Change& change)
     std::optional<ScreenChange>& screen = change.outcome.screen;
     for (const Field& field : Fields)
     {
-        if (field.save == nullptr || !Differs(field, change.start, change.view))
+        if (!Differs(field, change.start, change.view))
+            continue;
+        if (!field.experimentalKey.empty())
+            Save(change, Experimental, field.experimentalKey,
+                 Flag(change.view.*std::get<bool OptionsView::*>(field.member)));
+        if (field.save == nullptr)
             continue;
         if (field.reach != Reach::Screen || !screen.has_value())
             field.save(change);
@@ -445,11 +482,13 @@ void SaveChanged(const Change& change)
         HoldTheScreen(*screen);
 }
 
-// Sounds or music the panel changed that the audio cannot take now wait for the next start: what accept() would find.
-bool AudioWaits(const OptionsView& start, const OptionsView& view, const OptionsTarget& target)
+// What the panel changed that the audio or the renderer cannot take now waits for the next start, as accept() would
+// find.
+bool SomethingWaits(const OptionsView& start, const OptionsView& view, const OptionsTarget& target)
 {
     return (view.sounds != start.sounds && !target.TakesSoundsNow(view.sounds)) ||
-           (view.music != start.music && !target.TakesMusicNow(view.music));
+           (view.music != start.music && !target.TakesMusicNow(view.music)) ||
+           (view.modernGraphics != start.modernGraphics && !target.TakesModernGraphicsNow(view.modernGraphics));
 }
 
 std::optional<int> Within(int value, int low, int high)
@@ -581,7 +620,8 @@ OptionsPanel::OptionsPanel(Gui::GuiModel& model, const OptionsView& start, const
     m_view.languages.clear();
     for (const Language& language : Languages)
         m_view.languages.emplace_back(language.name);
-    m_view.restartNeeded = AudioWaits(m_start, m_view, m_target);
+    m_view.modernGraphicsReady = m_target.TakesModernGraphicsNow(true);
+    m_view.restartNeeded = SomethingWaits(m_start, m_view, m_target);
     for (const Field& field : Fields)
     {
         std::visit([&](auto member) { m_model.Bind(std::string(field.name), &(m_view.*member)); }, field.member);
@@ -783,10 +823,10 @@ void OptionsPanel::DropTheRefusedScreen()
     }
 }
 
-// The line shows before Aceptar, for the audio that would wait; once accepted, the log says so (OptionsPanelWindow).
+// The line shows before Aceptar, for what would wait; once accepted, the log says so (OptionsPanelWindow).
 void OptionsPanel::ShowRestart()
 {
-    const bool needed = AudioWaits(m_start, m_view, m_target);
+    const bool needed = SomethingWaits(m_start, m_view, m_target);
     if (std::exchange(m_view.restartNeeded, needed) != needed)
         m_model.Changed(RestartNeededField);
 }

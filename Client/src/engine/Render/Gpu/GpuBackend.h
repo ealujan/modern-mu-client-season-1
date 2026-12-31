@@ -16,6 +16,7 @@
 #include "Render/IRenderBackend.h"
 #include "Render/ITextureStore.h"
 #include "Render/RenderScale.h"
+#include "Render/SceneEffects.h"
 
 #include <SDL3/SDL_video.h>
 #include <glm/ext/vector_float3.hpp>
@@ -54,6 +55,9 @@ public:
     void SetVSync(Platform::VSyncMode vsync) override;
     // Before OpenFrames, the frame target is made with them; after it, the frame target takes them.
     void SetSceneScale(int renderScalePercent, int sharpnessPercent) override;
+    // As SetSceneScale. The first ones make their pipelines, and one that cannot be made logs why.
+    void SetSceneEffects(const SceneEffects& effects) override;
+    [[nodiscard]] bool DrawsSceneEffects() const override;
     // Does nothing: the frame follows the pixelSize that Create got.
     void Resize(Core::PixelSize size) override;
     // Clears the swapchain texture to the color and presents it. SDL's errors are logged.
@@ -82,6 +86,7 @@ private:
     Core::Log& m_log;
     int m_renderScale = MaxRenderScalePercent;
     int m_sharpness = MinSharpnessPercent;
+    SceneEffects m_effects;
     // In the reverse order of their destruction: the screen reader goes first, then the frame target, which holds the
     // table's textures (and their samplers), then the table, and the device last.
     std::unique_ptr<GpuDevice> m_device;

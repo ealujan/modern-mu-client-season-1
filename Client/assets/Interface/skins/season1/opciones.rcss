@@ -89,12 +89,19 @@ mu-img, mu-text, mu-rect, div, input {
     decorator: ninepatch(button-on, button-on-inner, 5dp);
 }
 
-.tab { top: 30dp; width: 60dp; height: 18.3333dp; }
-.tab mu-text { left: 30dp; top: 3.8333dp; }
-#tab-pantalla { left: 25dp; }
-#tab-graficos { left: 88.3333dp; }
-#tab-sonido { left: 151.6667dp; }
-#tab-juego { left: 215dp; }
+/* Five tabs, 4 texels apart and centered: each as wide as its name asks in either language. */
+.tab { top: 30dp; height: 18.3333dp; }
+.tab mu-text { top: 3.8333dp; }
+#tab-pantalla { left: 19.1667dp; width: 55dp; }
+#tab-graficos { left: 77.5dp; width: 58.3333dp; }
+#tab-sonido { left: 139.1667dp; width: 48.3333dp; }
+#tab-juego { left: 190.8333dp; width: 45dp; }
+#tab-beta { left: 239.1667dp; width: 41.6667dp; }
+#tab-pantalla mu-text { left: 27.5dp; }
+#tab-graficos mu-text { left: 29.1667dp; }
+#tab-sonido mu-text { left: 24.1667dp; }
+#tab-juego mu-text { left: 22.5dp; }
+#tab-beta mu-text { left: 20.8333dp; }
 
 /* Aceptar and Cancelar: 92 × 24 texels, 14 apart, centered, their top 41 texels above the bottom. */
 #aceptar, #cancelar { top: 186.6667dp; width: 76.6667dp; height: 20dp; }
@@ -198,6 +205,11 @@ mu-img, mu-text, mu-rect, div, input {
 .pista.arriba { top: 165.75dp; }
 
 .check { left: 265dp; width: 13.3333dp; height: 13.3333dp; }
+
+/* Two checks to a row: the second's ends where a check alone does. */
+.half .check { left: 125dp; }
+.half.second .label { left: 161.6667dp; }
+.half.second .check { left: 265dp; }
 
 .segment { width: 21.6667dp; height: 14.1667dp; }
 /* The numbers are smaller than the other letters (7 units, 16 pixels at 100 %) so that "13" sits inside the bevel. */

@@ -52,16 +52,17 @@ p { display: block; word-break: break-word; }
 .cerrar:hover img { image-color: #f0d38a; }
 .corte { left: 8dp; right: 8dp; height: 0.9dp; background-color: #2d2e33; pointer-events: none; }
 
-/* The four tabs: the open one is gold, with its line. */
-.pestana { top: 30dp; width: 66dp; height: 18dp; }
-.pestana-nombre { left: 0dp; top: 0dp; width: 66dp; height: 17dp; line-height: 17dp; font-size: 7.6dp; font-weight: bold; text-align: center; color: #a9a291; }
+/* The five tabs, 4 apart: the open one is gold, with its line. */
+.pestana { top: 30dp; width: 51dp; height: 18dp; }
+.pestana-nombre { left: 0dp; top: 0dp; width: 100%; height: 17dp; line-height: 17dp; font-size: 7.6dp; font-weight: bold; text-align: center; color: #a9a291; }
 .pestana:hover .pestana-nombre { color: #ece6d6; }
 .pestana.elegida .pestana-nombre { color: #f0d38a; background-color: #d9b06214; }
-.pestana-raya { left: 0dp; top: 16.5dp; width: 66dp; height: 1.5dp; }
-#pestana-pantalla { left: 13dp; }
-#pestana-graficos { left: 82.7dp; }
-#pestana-sonido { left: 152.3dp; }
-#pestana-juego { left: 222dp; }
+.pestana-raya { left: 0dp; top: 16.5dp; width: 100%; height: 1.5dp; }
+#pestana-pantalla { left: 14.5dp; }
+#pestana-graficos { left: 69.5dp; }
+#pestana-sonido { left: 124.5dp; }
+#pestana-juego { left: 179.5dp; }
+#pestana-beta { left: 234.5dp; }
 #corte-pestanas { top: 47.7dp; }
 
 /* An option: its name at the left, in one row or two, and its control, which ends at the window's margin. */
@@ -100,6 +101,14 @@ p { display: block; word-break: break-word; }
 .interruptor { left: 252dp; top: 4dp; width: 22dp; height: 12dp; decorator: image(interruptor); }
 .interruptor.encendido { decorator: image(interruptor-encendido); }
 .interruptor:hover { image-color: #ffe9b8; }
+
+/* Two switches to a row: the second's ends where one alone does. */
+.mitad { left: 0dp; top: 0dp; width: 128dp; height: 20dp; }
+.mitad .rotulo { width: 100dp; }
+.mitad .interruptor { left: 106dp; }
+.mitad.segunda { left: 146dp; }
+.mitad.apagada { color: #8b8577; }
+.mitad.apagada .interruptor { opacity: 0.45; }
 .tramos { left: 148dp; top: 2dp; width: 126dp; height: 16dp; decorator: ninepatch(hueco, hueco-medio); }
 .tramo { top: 1.5dp; width: 24dp; height: 13dp; line-height: 13dp; border-radius: 2dp; text-align: center; color: #a9a291; }
 .tramo:hover { color: #ece6d6; background-color: #d9b0621c; }

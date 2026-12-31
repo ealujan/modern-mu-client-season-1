@@ -7,6 +7,7 @@
 
 namespace Client::GameGui
 {
+struct ModernGraphics;
 struct OptionsEvent;
 } // namespace Client::GameGui
 
@@ -38,12 +39,15 @@ public:
     virtual void SetFpsLimit(int fps) = 0;
     // The 3D's render scale and FSR's sharpness, in percent (Render::RenderScale.h).
     virtual void SetSceneScale(int renderScale, int sharpness) = 0;
+    // Whether the renderer draws them as asked from now on, or they wait for the next start (IClientSettings).
+    [[nodiscard]] virtual bool SetModernGraphics(const ModernGraphics& graphics) = 0;
     // The sound effects and the music: whether they are as asked from now on, or wait for the next start
     // (IClientSettings).
     [[nodiscard]] virtual bool SetSounds(bool on) = 0;
     [[nodiscard]] virtual bool SetMusic(bool on) = 0;
-    // What SetSounds and SetMusic would answer, changing nothing: the panel shows a wait for the next start before
-    // Aceptar.
+    // What SetModernGraphics, SetSounds and SetMusic would answer, changing nothing: the panel shows a wait for the
+    // next start before Aceptar.
+    [[nodiscard]] virtual bool TakesModernGraphicsNow(bool on) const = 0;
     [[nodiscard]] virtual bool TakesSoundsNow(bool on) const = 0;
     [[nodiscard]] virtual bool TakesMusicNow(bool on) const = 0;
     // The window's size and display mode (Platform::DisplayMode as an int), together, from now on.

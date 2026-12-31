@@ -21,9 +21,15 @@ namespace Client::Audio
 class IAudioSwitches;
 } // namespace Client::Audio
 
+namespace Client::GameGui
+{
+struct ModernGraphics;
+} // namespace Client::GameGui
+
 namespace Client::Render
 {
 class IRenderBackend;
+struct SceneEffects;
 } // namespace Client::Render
 
 // The options panel's side in app/: the client's settings as the config file the game started with keeps them.
@@ -34,7 +40,7 @@ class IScreen;
 
 [[nodiscard]] std::vector<ConfigChange> ConfigChangesOf(std::span<const GameGui::SettingChange> changes);
 
-// Where VSync, the FPS cap and the scene's scale change while the game runs: the backend and the loop.
+// Where VSync, the FPS cap, the scene's scale and its effects change while the game runs: the backend and the loop.
 struct LiveVideo
 {
     // Asks the backend for a VSync and gives what it got.
@@ -43,12 +49,14 @@ struct LiveVideo
     std::function<void(int)> maxFps;
     // The backend's render scale and sharpness, in percent.
     std::function<void(int, int)> sceneScale;
+    // The backend's effects over the scene; empty when it draws none.
+    std::function<void(const Render::SceneEffects&)> sceneEffects = {};
     // The VSync the backend has now.
     Platform::VSyncMode current = Platform::VSyncMode::On;
 };
 
-// `backend`'s VSync and scene scale and `loop`'s FPS cap, which all outlive it. A VSync whose request left a note
-// (IRenderBackend::VSyncNote) logs it as a warning.
+// `backend`'s VSync, scene scale and effects and `loop`'s FPS cap, which all outlive it. A VSync whose request left a
+// note (IRenderBackend::VSyncNote) logs it as a warning.
 [[nodiscard]] LiveVideo LiveVideoOf(Render::IRenderBackend& backend, GameLoop& loop, Core::Log& log);
 
 class ClientSettings final : public GameGui::IClientSettings
@@ -59,8 +67,8 @@ public:
     ClientSettings(const ClientConfig& config, std::filesystem::path file, std::vector<Platform::Resolution> sizes,
                    Core::Log& log);
 
-    // Until called, and after a call with an empty LiveVideo, VSync, the FPS cap and the scene's scale wait in the
-    // config for the next start.
+    // Until called, and after a call with an empty LiveVideo, VSync, the FPS cap, the scene's scale and its effects
+    // wait in the config for the next start.
     void Drive(LiveVideo live);
     // The audio device the sounds and the music are muted on, which outlives it; nullptr (none, or no device) leaves
     // them silent, and turned on they wait for the next start.
@@ -79,8 +87,10 @@ public:
     void SetVSync(bool on) override;
     void SetFpsLimit(int fps) override;
     void SetSceneScale(int renderScale, int sharpness) override;
+    [[nodiscard]] bool SetModernGraphics(const GameGui::ModernGraphics& graphics) override;
     [[nodiscard]] bool SetSounds(bool on) override;
     [[nodiscard]] bool SetMusic(bool on) override;
+    [[nodiscard]] bool TakesModernGraphicsNow(bool on) const override;
     [[nodiscard]] bool TakesSoundsNow(bool on) const override;
     [[nodiscard]] bool TakesMusicNow(bool on) const override;
     // The next Fill shows the size chosen, or in fullscreen the mode the window got, and the window's display mode;

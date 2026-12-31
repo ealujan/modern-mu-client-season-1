@@ -28,6 +28,10 @@
         <div class="pestana-nombre">{{tr('Game')}}</div>
         <img class="pestana-raya" data-if="tab == 3" src="pestana-raya.png"/>
     </div>
+    <div class="pestana" id="pestana-beta" data-class-elegida="tab == 4" data-event-click="tab(4)">
+        <div class="pestana-nombre">{{tr('Beta')}}</div>
+        <img class="pestana-raya" data-if="tab == 4" src="pestana-raya.png"/>
+    </div>
     <div class="corte" id="corte-pestanas"></div>
 
     <div id="pantalla" data-if="tab == 0">
@@ -159,7 +163,56 @@
         </div>
     </div>
 
-    <!-- Sounds or music turned on that wait for the next start: shown before Aceptar, which closes the panel. -->
+    <!-- The first row turns the rest on or off; gray while it is off, they can be chosen all the same. -->
+    <div id="experimental" data-if="tab == 4">
+        <div class="opcion o0">
+            <div class="rotulo"><p>{{tr('Modern graphics (experimental)')}}</p></div>
+            <div class="interruptor" data-class-encendido="modernGraphics" data-event-click="set('modernGraphics', !modernGraphics)"></div>
+        </div>
+        <div class="opcion o1">
+            <div class="mitad" data-class-apagada="!modernGraphics">
+                <div class="rotulo"><p>{{tr('Smooth edges')}}</p></div>
+                <div class="interruptor" data-class-encendido="smoothEdges" data-event-click="set('smoothEdges', !smoothEdges)"></div>
+            </div>
+            <div class="mitad segunda" data-class-apagada="!modernGraphics">
+                <div class="rotulo"><p>{{tr('Sharp textures')}}</p></div>
+                <div class="interruptor" data-class-encendido="sharpTextures" data-event-click="set('sharpTextures', !sharpTextures)"></div>
+            </div>
+        </div>
+        <div class="opcion o2">
+            <div class="mitad" data-class-apagada="!modernGraphics">
+                <div class="rotulo"><p>{{tr('Light glow')}}</p></div>
+                <div class="interruptor" data-class-encendido="lightGlow" data-event-click="set('lightGlow', !lightGlow)"></div>
+            </div>
+            <div class="mitad segunda" data-class-apagada="!modernGraphics">
+                <div class="rotulo"><p>{{tr('Real shadows')}}</p></div>
+                <div class="interruptor" data-class-encendido="realShadows" data-event-click="set('realShadows', !realShadows)"></div>
+            </div>
+        </div>
+        <div class="opcion o3">
+            <div class="mitad" data-class-apagada="!modernGraphics">
+                <div class="rotulo"><p>{{tr('Detailed light')}}</p></div>
+                <div class="interruptor" data-class-encendido="detailedLight" data-event-click="set('detailedLight', !detailedLight)"></div>
+            </div>
+            <div class="mitad segunda" data-class-apagada="!modernGraphics">
+                <div class="rotulo"><p>{{tr('Contact shadows')}}</p></div>
+                <div class="interruptor" data-class-encendido="contactShadows" data-event-click="set('contactShadows', !contactShadows)"></div>
+            </div>
+        </div>
+        <div class="opcion o4">
+            <div class="mitad" data-class-apagada="!modernGraphics">
+                <div class="rotulo"><p>{{tr('Soft effects')}}</p></div>
+                <div class="interruptor" data-class-encendido="softEffects" data-event-click="set('softEffects', !softEffects)"></div>
+            </div>
+            <div class="mitad segunda" data-class-apagada="!modernGraphics">
+                <div class="rotulo"><p>{{tr('Map colors')}}</p></div>
+                <div class="interruptor" data-class-encendido="mapColors" data-event-click="set('mapColors', !mapColors)"></div>
+            </div>
+        </div>
+        <div class="pista" data-class-arriba="restartNeeded">{{modernGraphicsReady ? tr('Still in testing: they ask more of the graphics card.') : tr('They need SDL GPU, and the game uses OpenGL now.')}}</div>
+    </div>
+
+    <!-- What waits for the next start, once turned on: shown before Aceptar, which closes the panel. -->
     <div class="pista" id="reinicio" data-if="restartNeeded">{{tr('Applies when the game restarts.')}}</div>
 
     <div class="corte" id="corte-pie"></div>

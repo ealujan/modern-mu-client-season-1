@@ -31,6 +31,9 @@
     <div id="tab-juego" class="button tab" data-class-on="tab == 3" data-event-click="tab(3)">
         <mu-text data-attr-text="tr('Game')" align="center" data-attr-text-color="tab == 3 ? 'ff041828' : 'ffe2e2e2'"/>
     </div>
+    <div id="tab-beta" class="button tab" data-class-on="tab == 4" data-event-click="tab(4)">
+        <mu-text data-attr-text="tr('Beta')" align="center" data-attr-text-color="tab == 4 ? 'ff041828' : 'ffe2e2e2'"/>
+    </div>
     <mu-rect class="line line-dark" color="0.0314 0.0314 0.0314"/>
     <mu-rect class="line line-light" color="0.3608 0.3608 0.3608"/>
 
@@ -233,7 +236,67 @@
         </div>
     </div>
 
-    <!-- Sounds or music turned on that wait for the next start: shown before Aceptar, which closes the panel. -->
+    <!-- The first row turns the rest on or off; gray while it is off, they can be chosen all the same. -->
+    <div id="experimental" data-if="tab == 4">
+        <div class="row0">
+            <mu-text class="label" data-attr-text="tr('Modern graphics (experimental)')" text-color="ffe2e2e2"/>
+            <mu-img class="check" src="Data/Interface/op2_ch.tga"
+                    data-attr-rect="modernGraphics ? '0 16 16 16' : '0 0 16 16'"
+                    data-event-click="set('modernGraphics', !modernGraphics)"/>
+        </div>
+        <div class="row1">
+            <div class="half">
+                <mu-text class="label" data-attr-text="tr('Smooth edges')" data-attr-text-color="modernGraphics ? 'ffe2e2e2' : 'ff8c8c8c'"/>
+                <mu-img class="check" src="Data/Interface/op2_ch.tga"
+                        data-attr-rect="smoothEdges ? '0 16 16 16' : '0 0 16 16'" data-event-click="set('smoothEdges', !smoothEdges)"/>
+            </div>
+            <div class="half second">
+                <mu-text class="label" data-attr-text="tr('Sharp textures')" data-attr-text-color="modernGraphics ? 'ffe2e2e2' : 'ff8c8c8c'"/>
+                <mu-img class="check" src="Data/Interface/op2_ch.tga"
+                        data-attr-rect="sharpTextures ? '0 16 16 16' : '0 0 16 16'" data-event-click="set('sharpTextures', !sharpTextures)"/>
+            </div>
+        </div>
+        <div class="row2">
+            <div class="half">
+                <mu-text class="label" data-attr-text="tr('Light glow')" data-attr-text-color="modernGraphics ? 'ffe2e2e2' : 'ff8c8c8c'"/>
+                <mu-img class="check" src="Data/Interface/op2_ch.tga"
+                        data-attr-rect="lightGlow ? '0 16 16 16' : '0 0 16 16'" data-event-click="set('lightGlow', !lightGlow)"/>
+            </div>
+            <div class="half second">
+                <mu-text class="label" data-attr-text="tr('Real shadows')" data-attr-text-color="modernGraphics ? 'ffe2e2e2' : 'ff8c8c8c'"/>
+                <mu-img class="check" src="Data/Interface/op2_ch.tga"
+                        data-attr-rect="realShadows ? '0 16 16 16' : '0 0 16 16'" data-event-click="set('realShadows', !realShadows)"/>
+            </div>
+        </div>
+        <div class="row3">
+            <div class="half">
+                <mu-text class="label" data-attr-text="tr('Detailed light')" data-attr-text-color="modernGraphics ? 'ffe2e2e2' : 'ff8c8c8c'"/>
+                <mu-img class="check" src="Data/Interface/op2_ch.tga"
+                        data-attr-rect="detailedLight ? '0 16 16 16' : '0 0 16 16'" data-event-click="set('detailedLight', !detailedLight)"/>
+            </div>
+            <div class="half second">
+                <mu-text class="label" data-attr-text="tr('Contact shadows')" data-attr-text-color="modernGraphics ? 'ffe2e2e2' : 'ff8c8c8c'"/>
+                <mu-img class="check" src="Data/Interface/op2_ch.tga"
+                        data-attr-rect="contactShadows ? '0 16 16 16' : '0 0 16 16'" data-event-click="set('contactShadows', !contactShadows)"/>
+            </div>
+        </div>
+        <div class="row4">
+            <div class="half">
+                <mu-text class="label" data-attr-text="tr('Soft effects')" data-attr-text-color="modernGraphics ? 'ffe2e2e2' : 'ff8c8c8c'"/>
+                <mu-img class="check" src="Data/Interface/op2_ch.tga"
+                        data-attr-rect="softEffects ? '0 16 16 16' : '0 0 16 16'" data-event-click="set('softEffects', !softEffects)"/>
+            </div>
+            <div class="half second">
+                <mu-text class="label" data-attr-text="tr('Map colors')" data-attr-text-color="modernGraphics ? 'ffe2e2e2' : 'ff8c8c8c'"/>
+                <mu-img class="check" src="Data/Interface/op2_ch.tga"
+                        data-attr-rect="mapColors ? '0 16 16 16' : '0 0 16 16'" data-event-click="set('mapColors', !mapColors)"/>
+            </div>
+        </div>
+        <mu-text class="pista" align="center" text-color="ff96c4d6" data-class-arriba="restartNeeded"
+                 data-attr-text="modernGraphicsReady ? tr('Still in testing: they ask more of the graphics card.') : tr('They need SDL GPU, and the game uses OpenGL now.')"/>
+    </div>
+
+    <!-- What waits for the next start, once turned on: shown before Aceptar, which closes the panel. -->
     <mu-text id="reinicio" align="center" text-color="ff96c4d6" data-if="restartNeeded"
              data-attr-text="tr('Applies when the game restarts.')"/>
 

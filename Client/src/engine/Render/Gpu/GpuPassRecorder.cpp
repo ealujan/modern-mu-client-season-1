@@ -10,6 +10,7 @@
 #include "Render/Gpu/GpuTextureTable.h"
 #include "Render/Gpu/GpuViewport.h"
 #include "Render/GuiDrawList.h"
+#include "Render/ModelBatch.h"
 
 #include <SDL3/SDL_gpu.h>
 #include <SDL3/SDL_rect.h>

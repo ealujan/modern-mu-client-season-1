@@ -21,6 +21,8 @@
 #include "Render/Gpu/GpuVertexRing.h"
 #include "Render/ModelBatch.h"
 #include "Render/Pass3D.h"
+#include "Render/SceneEffects.h"
+#include "Render/SceneLamp.h"
 #include "Render/Skin/SkinnedDraws.h"
 #include "Render/Text/IGlyphRasterizer.h"
 #include "Render/TextureSlot.h"
@@ -167,16 +169,21 @@ void GpuFrameTarget::SetSceneScale(int renderScalePercent, int sharpnessPercent)
         GpuSceneScaleOptions{.renderScalePercent = renderScalePercent, .sharpnessPercent = sharpnessPercent};
 }
 
-void GpuFrameTarget::SetEffects(const GpuEffects& effects)
+void GpuFrameTarget::SetSceneEffects(const SceneEffects& effects)
 {
     m_chosenEffects = effects;
+    if (!effects.Any())
+        m_effects.reset();
     if (!effects.Any() || m_effects != nullptr)
         return;
     auto made = GpuSceneEffects::Create(m_device, m_textures, m_skinnedMeshes, m_log);
-    if (made.HasValue())
-        m_effects = std::move(made).Value();
-    else
+    if (!made.HasValue())
+    {
         m_log.Error("los efectos de la escena no se pueden dibujar: {}", made.Error());
+        return;
+    }
+    m_effects = std::move(made).Value();
+    m_log.Info("Scene effects: on");
 }
 
 Frame::SceneCanvas& GpuFrameTarget::BeginFrame(Core::Duration frameClock)

@@ -3,6 +3,7 @@
 #include "Audio/SoundId.h"
 #include "Chat/ChatRuntime.h"
 #include "Gui/ClientSettings.h"
+#include "Gui/ModernGraphics.h"
 #include "Gui/OptionsPanel.h"
 #include "Gui/OptionsSettings.h"
 #include "Gui/OptionsTarget.h"
@@ -65,6 +66,11 @@ public:
     {
         calls.push_back(std::format("SetSceneScale({}, {})", renderScale, sharpness));
     }
+    bool SetModernGraphics(const ModernGraphics& graphics) override
+    {
+        calls.push_back(std::format("SetModernGraphics({})", graphics.on));
+        return graphicsLive;
+    }
     bool SetSounds(bool on) override
     {
         calls.push_back(std::format("SetSounds({})", on));
@@ -74,6 +80,10 @@ public:
     {
         calls.push_back(std::format("SetMusic({})", on));
         return audioLive;
+    }
+    bool TakesModernGraphicsNow(bool /*on*/) const override
+    {
+        return graphicsLive;
     }
     bool TakesSoundsNow(bool /*on*/) const override
     {
@@ -104,6 +114,8 @@ public:
     // What TakesSoundsNow and TakesMusicNow answer, each from its own state.
     bool soundsLive = true;
     bool musicLive = true;
+    // What SetModernGraphics and TakesModernGraphicsNow answer.
+    bool graphicsLive = true;
     // What SetScreen answers.
     ScreenAnswer screenAnswer = ScreenAnswer::Changed;
 };
@@ -215,6 +227,32 @@ TEST_F(WorldOptionsTest, WithoutSettingsTheGamesVideoGoesNowhere)
     target.SetVSync(false);
     target.SetFpsLimit(144);
     target.SetSceneScale(60, 20);
+}
+
+// Each target, over the client's settings and without them.
+void ExpectTheModernGraphicsGoToTheSettings(OptionsTarget& target, RecordingSettings& settings)
+{
+    EXPECT_TRUE(target.TakesModernGraphicsNow(true));
+    EXPECT_TRUE(target.SetModernGraphics({.on = true}));
+    settings.graphicsLive = false;
+    EXPECT_FALSE(target.TakesModernGraphicsNow(true));
+    EXPECT_FALSE(target.SetModernGraphics({.on = true}));
+    EXPECT_EQ(settings.calls, (std::vector<std::string>{"SetModernGraphics(true)", "SetModernGraphics(true)"}));
+}
+
+TEST_F(WorldOptionsTest, TheGamesModernGraphicsGoToTheClientsSettings)
+{
+    WorldOptionsTarget target(*m_world, m_chat, &m_settings);
+
+    ExpectTheModernGraphicsGoToTheSettings(target, m_settings);
+}
+
+TEST_F(WorldOptionsTest, WithoutSettingsTheGamesModernGraphicsWait)
+{
+    WorldOptionsTarget target(*m_world, m_chat, nullptr);
+
+    EXPECT_FALSE(target.TakesModernGraphicsNow(true));
+    EXPECT_FALSE(target.SetModernGraphics({.on = true}));
 }
 
 TEST_F(WorldOptionsTest, TheGamesLanguageGoesToTheClientsSettings)
@@ -395,6 +433,21 @@ TEST_F(LocalOptionsTest, WithoutSettingsTheVideoGoesNowhere)
     target.SetVSync(true);
     target.SetFpsLimit(60);
     target.SetSceneScale(75, 40);
+}
+
+TEST_F(LocalOptionsTest, TheModernGraphicsGoToTheClientsSettings)
+{
+    LocalOptionsTarget target(m_options, m_dragons, &m_settings);
+
+    ExpectTheModernGraphicsGoToTheSettings(target, m_settings);
+}
+
+TEST_F(LocalOptionsTest, WithoutSettingsTheModernGraphicsWait)
+{
+    LocalOptionsTarget target(m_options, m_dragons, nullptr);
+
+    EXPECT_FALSE(target.TakesModernGraphicsNow(true));
+    EXPECT_FALSE(target.SetModernGraphics({.on = true}));
 }
 
 TEST_F(LocalOptionsTest, TheLanguageGoesToTheClientsSettings)

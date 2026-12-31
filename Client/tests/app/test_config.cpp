@@ -7,12 +7,14 @@
 #include "Kernel/LoopTiming.h"
 #include "Math/X87Trigonometry.h"
 #include "FrontEnd/ServerAddress.h"
+#include "Gui/ModernGraphics.h"
 #include "Platform/DisplayMode.h"
 #include "Platform/Resolution.h"
 #include "Platform/VSyncMode.h"
 #include "Protocol/Session/BuildConstants.h"
 #include "Protocol/Session/ClientBuild.h"
 #include "Render/RendererChoice.h"
+#include "Render/SceneEffects.h"
 #include "Ui/BarDragons.h"
 
 #include "support/AppPrinters.h"
@@ -22,6 +24,7 @@
 #include <filesystem>
 #include <fstream>
 #include <ios>
+#include <optional>
 #include <random>
 #include <string>
 #include <string_view>
@@ -44,6 +47,7 @@ using Client::App::Resolve;
 using Client::FrontEnd::DefaultConnectPort;
 using Client::FrontEnd::MaxHostBytes;
 using Client::FrontEnd::ServerAddress;
+using Client::GameGui::ModernGraphics;
 using Client::Kernel::MaxFpsLimit;
 using Client::Kernel::MinFpsLimit;
 using Client::Platform::DisplayMode;
@@ -51,8 +55,10 @@ using Client::Platform::VSyncMode;
 using Client::Protocol::Session::PaddedText;
 using Client::Protocol::Session::SerialSize;
 using Client::Protocol::Session::VersionSize;
+using Client::Render::EverySceneEffect;
 using Client::Render::GpuDriver;
 using Client::Render::RendererKind;
+using Client::Render::SceneEffects;
 
 ConfigError ErrorOf(std::string_view text)
 {
@@ -1179,6 +1185,53 @@ TEST(ConfigTest, RejectsASharpnessOutOfRange)
     }
     EXPECT_EQ(ErrorOf("[Video]\nSharpness = -1\n").message, "[Video] Sharpness: tiene que ser un número");
     EXPECT_EQ(ErrorOf("[Video]\nSharpness = 50%\n").message, "[Video] Sharpness: tiene que ser un número");
+}
+
+// [Experimental]: off until the player turns them on, and then with every effect not turned off.
+TEST(ConfigTest, TheModernGraphicsAreOffByDefault)
+{
+    const auto config = ParseConfig("");
+    ASSERT_TRUE(config.HasValue());
+    EXPECT_EQ(config.Value().modernGraphics, ModernGraphics{});
+    EXPECT_FALSE(config.Value().modernGraphics.Drawn().Any());
+}
+
+TEST(ConfigTest, ReadsTheModernGraphicsAndTheEffectsLeftOut)
+{
+    const auto config = ParseConfig("[Experimental]\nModernGraphics = 1\nRealShadows = 0\nMapColors = 0\n");
+    ASSERT_TRUE(config.HasValue());
+    SceneEffects expected = EverySceneEffect;
+    expected.shadows = false;
+    expected.grading = false;
+    EXPECT_EQ(config.Value().modernGraphics.Drawn(), expected);
+}
+
+TEST(ConfigTest, RejectsAModernGraphicsSwitchThatIsNot0Or1)
+{
+    EXPECT_EQ(ErrorOf("[Experimental]\nModernGraphics = si\n").message,
+              "[Experimental] ModernGraphics: tiene que ser 0 o 1");
+    EXPECT_EQ(ErrorOf("[Experimental]\nLightGlow = 2\n").message, "[Experimental] LightGlow: tiene que ser 0 o 1");
+}
+
+// They need SDL GPU: on, they take OpenGL's place as auto does, and --renderer still wins.
+TEST(ConfigTest, TheModernGraphicsTryTheGpuFirst)
+{
+    using enum RendererKind;
+    const TempFolder exeFolder;
+    const auto rendererOf = [&exeFolder](std::string_view text, std::optional<RendererKind> asked)
+    {
+        exeFolder.Write(std::string(text));
+        CommandLine commandLine;
+        commandLine.renderer = asked;
+        const auto config = Resolve(exeFolder.Path(), commandLine);
+        EXPECT_TRUE(config.HasValue());
+        return config.Value().renderer;
+    };
+    EXPECT_EQ(rendererOf("[Experimental]\nModernGraphics = 1\n", std::nullopt), Auto);
+    EXPECT_EQ(rendererOf("[Video]\nRenderer = opengl\n[Experimental]\nModernGraphics = 1\n", std::nullopt), Auto);
+    EXPECT_EQ(rendererOf("[Video]\nRenderer = gpu\n[Experimental]\nModernGraphics = 1\n", std::nullopt), Gpu);
+    EXPECT_EQ(rendererOf("[Experimental]\nModernGraphics = 1\n", OpenGl), OpenGl);
+    EXPECT_EQ(rendererOf("[Experimental]\nModernGraphics = 0\n", std::nullopt), OpenGl);
 }
 
 // --sharpness overrides the config.

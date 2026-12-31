@@ -32,6 +32,7 @@
 #include "Terrain/DynamicWorldLight.h"
 #include "Terrain/TerrainLighting.h"
 
+#include <glm/common.hpp>
 #include <glm/ext/vector_float2.hpp>
 #include <glm/ext/vector_float3.hpp>
 #include <glm/geometric.hpp>
@@ -47,6 +48,7 @@
 #include <string>
 #include <string_view>
 #include <utility>
+#include <vector>
 
 // The game's draw (06, "El dibujo del juego"): its own stages, from the original frames to the world pass, and the
 // tables that run them with the world pass's (GameWorldPass.cpp, GameSceneTail.cpp) and the 2D pass's

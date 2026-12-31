@@ -115,10 +115,14 @@ constexpr float ChoiceHeight = 16.0f;
 // The resolution list shows this many rows, the rest scroll.
 constexpr int ListRows = 9;
 constexpr glm::vec2 SoundsCheck{326.0f, 109.0f};
-constexpr glm::vec2 SonidoTab{218.0f, 47.0f};
+constexpr glm::vec2 SonidoTab{196.0f, 47.0f};
 // The language, in the fourth row of Juego, and the second row of its list.
 constexpr glm::vec2 LanguageField{268.0f, 163.5f};
 constexpr glm::vec2 SpanishChoice{268.0f, 200.0f};
+// Experimental's checks: the first row's, and the two of the row below.
+constexpr glm::vec2 ModernGraphicsCheck{326.0f, 82.0f};
+constexpr glm::vec2 SmoothEdgesCheck{158.0f, 109.0f};
+constexpr glm::vec2 SharpTexturesCheck{326.0f, 109.0f};
 // The panel's buttons (maqueta_aceptar.py's Window.buttons): 92 × 24 texels, 14 apart, centered, their top 41 texels
 // above the panel's bottom. Their middles, then the texels they cover.
 constexpr glm::vec2 AceptarButton{127.0f, 236.0f};
@@ -333,7 +337,7 @@ TEST_F(Season1Options, ThePanelIs600By442At1080p)
     EXPECT_NEAR(bounds.max.y - bounds.min.y, PanelHeight, PixelTolerance);
 }
 
-// A tab and the labels of its rows, top to bottom, as the mockup writes them.
+// A tab and the labels of its rows, top to bottom and left to right.
 struct TabRows
 {
     std::string_view name;
@@ -371,6 +375,17 @@ const std::vector<TabRows>& EveryTab()
           {"Barra de ayuda", "Help bar"},
           {"Dragones de la barra", "Bar dragons"},
           {"Idioma", "Language"}}},
+        {"Experimental",
+         OptionsTab::Experimental,
+         {{"Gráficos modernos (experimental)", "Modern graphics (experimental)"},
+          {"Bordes suaves", "Smooth edges"},
+          {"Texturas nítidas", "Sharp textures"},
+          {"Resplandor", "Light glow"},
+          {"Sombras reales", "Real shadows"},
+          {"Luz detallada", "Detailed light"},
+          {"Sombra al pie", "Contact shadows"},
+          {"Efectos suaves", "Soft effects"},
+          {"Color por mapa", "Map colors"}}},
     };
     return tabs;
 }
@@ -828,6 +843,38 @@ TEST_F(Season1Options, AClickOnACheckTogglesIt)
     EXPECT_FALSE(FieldOf<bool>(m_model, "sounds"));
 }
 
+TEST_F(Season1Options, EachExperimentalCheckTogglesItsOwn)
+{
+    ASSERT_NO_FATAL_FAILURE(Open(TabView(OptionsTab::Experimental)));
+
+    (void)Click(ModernGraphicsCheck);
+    (void)Click(SharpTexturesCheck);
+    EXPECT_TRUE(FieldOf<bool>(m_model, "modernGraphics"));
+    EXPECT_FALSE(FieldOf<bool>(m_model, "sharpTextures"));
+    EXPECT_TRUE(FieldOf<bool>(m_model, "smoothEdges"));
+
+    (void)Click(SmoothEdgesCheck);
+    EXPECT_FALSE(FieldOf<bool>(m_model, "smoothEdges"));
+}
+
+TEST_F(Season1Options, ExperimentalSaysTheyAreInTesting)
+{
+    ASSERT_NO_FATAL_FAILURE(Open(TabView(OptionsTab::Experimental)));
+    EXPECT_TRUE(Drew("En prueba: le piden más a la placa de video."));
+}
+
+TEST_F(Season1Options, OverOpenGlExperimentalSaysWhatItNeedsAndWhenItApplies)
+{
+    m_target.graphicsLive = false;
+    ASSERT_NO_FATAL_FAILURE(Open(TabView(OptionsTab::Experimental)));
+    EXPECT_TRUE(Drew("Necesitan SDL GPU, y ahora el juego usa OpenGL."));
+    EXPECT_FALSE(Drew(RestartLine));
+
+    (void)Click(ModernGraphicsCheck);
+    Draw();
+    EXPECT_TRUE(Drew(RestartLine));
+}
+
 // R1: Aceptar and Cancelar in the button art, where the mockup puts them.
 TEST_F(Season1Options, AceptarAndCancelarAreWhereTheMockupPutsThem)
 {
@@ -1187,6 +1234,8 @@ struct Picture
     std::string_view window = OptionsWindow;
     Core::PixelSize screen = FullHd;
     std::string_view language = MockupLanguage;
+    // False over OpenGL, which draws no experimental graphics.
+    bool rendererDraws = true;
 };
 
 // The mockup's question: 1920 x 1080 accepted as 1600 x 900, 12 seconds left.
@@ -1232,6 +1281,17 @@ std::vector<Picture> Pictures(int fullHdSize, int hdSize)
     spanish.language = 1;
     pictures.push_back({.name = "opciones-idioma-es-100", .view = spanish, .click = LanguageField});
     pictures.push_back({.name = "opciones-idioma-en-100", .view = juego, .click = LanguageField, .language = English});
+    OptionsView experimental = pantalla;
+    experimental.tab = static_cast<int>(OptionsTab::Experimental);
+    pictures.push_back({.name = "opciones-experimental-apagado-100", .view = experimental});
+    pictures.push_back({.name = "opciones-experimental-opengl-100", .view = experimental, .rendererDraws = false});
+    experimental.modernGraphics = true;
+    for (const int percent : {75, 100, 150})
+    {
+        pictures.push_back(
+            {.name = std::format("opciones-experimental-{}", percent), .percent = percent, .view = experimental});
+    }
+    pictures.push_back({.name = "opciones-experimental-en-100", .view = experimental, .language = English});
     // An interface size past the screen's top and the sounds turned on, which wait for the next start: the hint and
     // the restart line together, before Aceptar.
     OptionsView reiniciar = pantalla;
@@ -1626,21 +1686,34 @@ TEST_P(Season1OptionsFit, EveryValueOfAListEndsInsideItsRow)
     }
 }
 
+// Where the label `index` of a tab has to fit, in texels: a row each, and Experimental's two to a row after the first.
+glm::vec4 LabelRoom(OptionsTab tab, std::size_t index)
+{
+    constexpr float LabelsLeftTexels = 26.0f;
+    constexpr float FirstCheckTexels = 150.0f;
+    constexpr float SecondLabelTexels = 194.0f;
+    constexpr float SecondCheckTexels = 318.0f;
+    const bool experimental = tab == OptionsTab::Experimental;
+    const std::size_t row = experimental ? (index + 1) / 2 : index;
+    const float top = FirstRowTexels + static_cast<float>(row) * RowTexels;
+    if (!experimental)
+        return {LabelsLeftTexels, top, ControlsLeftTexels, top + RowTexels};
+    if (index == 0)
+        return {LabelsLeftTexels, top, SecondCheckTexels, top + RowTexels};
+    return index % 2 == 1 ? glm::vec4{LabelsLeftTexels, top, FirstCheckTexels, top + RowTexels}
+                          : glm::vec4{SecondLabelTexels, top, SecondCheckTexels, top + RowTexels};
+}
+
 // The labels start at the panel's left margin and end before the controls, in both languages.
 TEST_P(Season1OptionsFit, EveryLabelEndsBeforeItsControl)
 {
-    constexpr float LabelsLeftTexels = 26.0f;
     for (const std::string_view language : BothLanguages)
     {
         for (const TabRows& tab : EveryTab())
         {
             ASSERT_NO_FATAL_FAILURE(Show(TabView(tab.tab), language));
-            for (std::size_t row = 0; row < tab.labels.size(); ++row)
-            {
-                const float top = FirstRowTexels + static_cast<float>(row) * RowTexels;
-                ExpectAcross(tab.labels[row].In(language), GetParam().normal,
-                             {LabelsLeftTexels, top, ControlsLeftTexels, top + RowTexels}, 0.0f);
-            }
+            for (std::size_t label = 0; label < tab.labels.size(); ++label)
+                ExpectAcross(tab.labels[label].In(language), GetParam().normal, LabelRoom(tab.tab, label), 0.0f);
         }
     }
 }
@@ -1648,21 +1721,19 @@ TEST_P(Season1OptionsFit, EveryLabelEndsBeforeItsControl)
 // A tab or a button holds its name inside its bevel, in both languages.
 TEST_P(Season1OptionsFit, TheTabsAndTheButtonsHoldTheirNames)
 {
-    constexpr std::array<Worded, 4> TabNames{
-        {{"Pantalla", "Display"}, {"Gráficos", "Graphics"}, {"Sonido", "Sound"}, {"Juego", "Game"}}};
+    constexpr std::array<Worded, 5> TabNames{
+        {{"Pantalla", "Display"}, {"Gráficos", "Graphics"}, {"Sonido", "Sound"}, {"Juego", "Game"}, {"Beta", "Beta"}}};
     constexpr std::array<Worded, 2> ButtonNames{{{"Aceptar", "OK"}, {"Cancelar", "Cancel"}}};
-    // The first tab, 72 × 22 texels, and one each 76.
-    constexpr glm::vec4 FirstTab{30.0f, 36.0f, 102.0f, TabsBottomTexels};
-    constexpr float TabPitch = 76.0f;
+    // The left and the right of each tab, in texels.
+    constexpr std::array<glm::vec2, TabNames.size()> Tabs{
+        {{23.0f, 89.0f}, {93.0f, 163.0f}, {167.0f, 225.0f}, {229.0f, 283.0f}, {287.0f, 337.0f}}};
+    constexpr float TabsTopTexels = 36.0f;
     for (const std::string_view language : BothLanguages)
     {
         ASSERT_NO_FATAL_FAILURE(Show(FullHdView(), language));
         for (std::size_t tab = 0; tab < TabNames.size(); ++tab)
-        {
-            const float left = static_cast<float>(tab) * TabPitch;
-            ExpectAcross(TabNames[tab].In(language), GetParam().normal, FirstTab + glm::vec4{left, 0.0f, left, 0.0f},
-                         BevelTexels);
-        }
+            ExpectAcross(TabNames[tab].In(language), GetParam().normal,
+                         {Tabs[tab].x, TabsTopTexels, Tabs[tab].y, TabsBottomTexels}, BevelTexels);
         for (std::size_t button = 0; button < ButtonNames.size(); ++button)
             ExpectAcross(ButtonNames[button].In(language), GetParam().normal, PanelButtons[button], BevelTexels);
     }
@@ -1881,6 +1952,7 @@ std::vector<Render::Gl::Rgba8> DrawWindow(const Platform::Sdl::GlFunctions& gl, 
     CountingTarget target;
     // The audio started without the sounds and the music: turned on, they wait for the next start.
     target.audioLive = false;
+    target.graphicsLive = picture.rendererDraws;
     const std::unique_ptr<WindowModel> model = PictureModel(picture, sizes, target, log);
     auto host = Gui::GuiHost::Create(Gui::GuiServices{.textures = textures,
                                                       .clock = clock,

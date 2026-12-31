@@ -75,6 +75,10 @@ msgstr "Dragones de la barra"
 msgid "Battle"
 msgstr "Batalla"
 
+#: opciones.rml
+msgid "Beta"
+msgstr "Beta"
+
 #: mantener.rml opciones.rml
 msgid "Borderless"
 msgstr "Sin bordes"
@@ -127,6 +131,10 @@ msgstr "Comando"
 msgid "Connect"
 msgstr "Conectar"
 
+#: opciones.rml
+msgid "Contact shadows"
+msgstr "Sombra al pie"
+
 #: seleccion.rml
 msgid "Create"
 msgstr "Crear"
@@ -174,6 +182,10 @@ msgstr "Depositar zen"
 #: asedio-senior.rml
 msgid "Destroyed"
 msgstr "Destruida"
+
+#: opciones.rml
+msgid "Detailed light"
+msgstr "Luz detallada"
 
 #: mantener.rml opciones.rml
 msgid "Display"
@@ -279,6 +291,10 @@ msgstr "Nivel"
 msgid "Life"
 msgstr "Vida"
 
+#: opciones.rml
+msgid "Light glow"
+msgstr "Resplandor"
+
 #: cargando-mundo.rml cargando.rml
 msgid "Loading"
 msgstr "Cargando"
@@ -295,6 +311,10 @@ msgstr "¿Hacer el contrato con este altar?"
 msgid "Mana"
 msgstr "Maná"
 
+#: opciones.rml
+msgid "Map colors"
+msgstr "Color por mapa"
+
 #: gremio.rml
 msgid "Master"
 msgstr "Maestro"
@@ -306,6 +326,10 @@ msgstr "Miembros"
 #: barra-entrada.rml seleccion.rml
 msgid "Menu"
 msgstr "Menú"
+
+#: opciones.rml
+msgid "Modern graphics (experimental)"
+msgstr "Gráficos modernos (experimental)"
 
 #: opciones.rml
 msgid "Music"
@@ -383,6 +407,10 @@ msgstr "Misiones"
 msgid "Rank"
 msgstr "Rango"
 
+#: opciones.rml
+msgid "Real shadows"
+msgstr "Sombras reales"
+
 #: asedio-registro.rml
 msgid "Register your guild to fight for the castle."
 msgstr "Inscribí a tu gremio para pelear por el castillo."
@@ -424,6 +452,10 @@ msgid "Sell"
 msgstr "Vender"
 
 #: opciones.rml
+msgid "Sharp textures"
+msgstr "Texturas nítidas"
+
+#: opciones.rml
 msgid "Sharpness"
 msgstr "Nitidez"
 
@@ -436,6 +468,14 @@ msgid "Shown"
 msgstr "Visibles"
 
 #: opciones.rml
+msgid "Smooth edges"
+msgstr "Bordes suaves"
+
+#: opciones.rml
+msgid "Soft effects"
+msgstr "Efectos suaves"
+
+#: opciones.rml
 msgid "Sound"
 msgstr "Sonido"
 
@@ -446,6 +486,10 @@ msgstr "Efectos de sonido"
 #: crywolf.rml
 msgid "Statue"
 msgstr "Estatua"
+
+#: opciones.rml
+msgid "Still in testing: they ask more of the graphics card."
+msgstr "En prueba: le piden más a la placa de video."
 
 #: comercio.rml
 msgid "Stop accepting"
@@ -498,6 +542,10 @@ msgstr "No hay gremios para mostrar."
 #: asedio-registro.rml
 msgid "There is no guild list in this period."
 msgstr "En este período no hay lista de gremios."
+
+#: opciones.rml
+msgid "They need SDL GPU, and the game uses OpenGL now."
+msgstr "Necesitan SDL GPU, y ahora el juego usa OpenGL."
 
 #: crywolf-contrato.rml
 msgid "This altar already has a contract."

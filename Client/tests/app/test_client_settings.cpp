@@ -10,6 +10,7 @@
 #include "Core/Log.h"
 #include "Core/PixelSize.h"
 #include "Gui/GuiModel.h"
+#include "Gui/ModernGraphics.h"
 #include "Gui/OptionsPanel.h"
 #include "Gui/OptionsSettings.h"
 #include "Gui/OptionsTarget.h"
@@ -25,6 +26,7 @@
 #include "Render/IRenderBackend.h"
 #include "Render/ITextureStore.h"
 #include "Render/InterfaceScale.h"
+#include "Render/SceneEffects.h"
 #include "Ui/BarDragons.h"
 #include "support/BlackScreenReader.h"
 #include "support/FakeClock.h"
@@ -76,6 +78,10 @@ public:
     void SetVSync(bool /*on*/) override {}
     void SetFpsLimit(int /*fps*/) override {}
     void SetSceneScale(int /*renderScale*/, int /*sharpness*/) override {}
+    bool SetModernGraphics(const GameGui::ModernGraphics& /*graphics*/) override
+    {
+        return true;
+    }
     bool SetSounds(bool /*on*/) override
     {
         return false;
@@ -83,6 +89,10 @@ public:
     bool SetMusic(bool /*on*/) override
     {
         return false;
+    }
+    bool TakesModernGraphicsNow(bool /*on*/) const override
+    {
+        return true;
     }
     bool TakesSoundsNow(bool /*on*/) const override
     {
@@ -169,6 +179,20 @@ std::vector<SavedSetting> SavedSettings()
         {"spanish", "language", 1, [](const ClientConfig& c) { return c.language == "es"; }},
         {"english", "language", 0, [](const ClientConfig& c) { return c.language == "en"; },
          [](GameGui::OptionsView& view) { view.language = 1; }},
+        {"modernGraphicsOn", "modernGraphics", true, [](const ClientConfig& c) { return c.modernGraphics.on; }},
+        {"modernGraphicsOff", "modernGraphics", false, [](const ClientConfig& c) { return !c.modernGraphics.on; },
+         [](GameGui::OptionsView& view) { view.modernGraphics = true; }},
+        {"smoothEdges", "smoothEdges", false, [](const ClientConfig& c) { return !c.modernGraphics.effects.edges; }},
+        {"sharpTextures", "sharpTextures", false,
+         [](const ClientConfig& c) { return !c.modernGraphics.effects.filtering; }},
+        {"lightGlow", "lightGlow", false, [](const ClientConfig& c) { return !c.modernGraphics.effects.glow; }},
+        {"realShadows", "realShadows", false, [](const ClientConfig& c) { return !c.modernGraphics.effects.shadows; }},
+        {"detailedLight", "detailedLight", false,
+         [](const ClientConfig& c) { return !c.modernGraphics.effects.light; }},
+        {"contactShadows", "contactShadows", false,
+         [](const ClientConfig& c) { return !c.modernGraphics.effects.contact; }},
+        {"softEffects", "softEffects", false, [](const ClientConfig& c) { return !c.modernGraphics.effects.softness; }},
+        {"mapColors", "mapColors", false, [](const ClientConfig& c) { return !c.modernGraphics.effects.grading; }},
     };
 }
 
@@ -450,6 +474,59 @@ TEST_F(ClientSettingsTest, TheNextFillHasTheSceneScaleSet)
 
     EXPECT_EQ(view.renderScale, 60);
     EXPECT_EQ(view.sharpness, 20);
+}
+
+constexpr Render::SceneEffects GlowAlone{.glow = true};
+constexpr GameGui::ModernGraphics GlowingGraphics{.on = true, .effects = GlowAlone};
+
+TEST_F(ClientSettingsTest, FillsThePanelWithTheConfigsModernGraphics)
+{
+    ClientConfig config = StartConfig();
+    config.modernGraphics = GlowingGraphics;
+    const ClientSettings settings = Make(config);
+    GameGui::OptionsView view;
+
+    settings.Fill(view);
+
+    EXPECT_EQ(GameGui::ModernGraphicsOf(view), GlowingGraphics);
+}
+
+TEST_F(ClientSettingsTest, TheModernGraphicsReachARendererThatDrawsThem)
+{
+    ClientSettings settings = Make(StartConfig());
+    std::vector<Render::SceneEffects> drawn;
+    LiveCalls calls;
+    LiveVideo video = RecordedVideo(calls, Platform::VSyncMode::On);
+    video.sceneEffects = [&drawn](const Render::SceneEffects& effects) { drawn.push_back(effects); };
+    settings.Drive(video);
+
+    EXPECT_TRUE(settings.TakesModernGraphicsNow(true));
+    EXPECT_TRUE(settings.SetModernGraphics(GlowingGraphics));
+    EXPECT_TRUE(settings.SetModernGraphics({.on = false, .effects = GlowAlone}));
+
+    EXPECT_EQ(drawn, (std::vector<Render::SceneEffects>{GlowAlone, {}}));
+}
+
+TEST_F(ClientSettingsTest, OverOpenGlTheModernGraphicsTurnedOnWaitForTheNextStart)
+{
+    ClientSettings settings = Make(StartConfig());
+    settings.Drive({});
+
+    EXPECT_FALSE(settings.TakesModernGraphicsNow(true));
+    EXPECT_FALSE(settings.SetModernGraphics(GlowingGraphics));
+    EXPECT_TRUE(settings.TakesModernGraphicsNow(false));
+    EXPECT_TRUE(settings.SetModernGraphics({}));
+}
+
+TEST_F(ClientSettingsTest, TheNextFillHasTheModernGraphicsSet)
+{
+    ClientSettings settings = Make(StartConfig());
+    static_cast<void>(settings.SetModernGraphics(GlowingGraphics));
+    GameGui::OptionsView view;
+
+    settings.Fill(view);
+
+    EXPECT_EQ(GameGui::ModernGraphicsOf(view), GlowingGraphics);
 }
 
 // The audio device's switches: each call written down, each answered with `live`.
@@ -949,6 +1026,14 @@ public:
     {
         sceneScale.push_back({.renderScale = renderScalePercent, .sharpness = sharpnessPercent});
     }
+    void SetSceneEffects(const Render::SceneEffects& effects) override
+    {
+        sceneEffects.push_back(effects);
+    }
+    [[nodiscard]] bool DrawsSceneEffects() const override
+    {
+        return drawsEffects;
+    }
     void Resize(Core::PixelSize /*size*/) override {}
     void PresentColor(const glm::vec3& /*color*/) override {}
     [[nodiscard]] Render::ITextureStore& Textures() override
@@ -978,6 +1063,8 @@ public:
     std::string note;
     std::vector<Platform::VSyncMode> asked;
     std::vector<SceneScale> sceneScale;
+    std::vector<Render::SceneEffects> sceneEffects;
+    bool drawsEffects = true;
     Tests::FakeTextureStore textures;
     Tests::BlackScreenReader reader;
 };
@@ -1061,6 +1148,23 @@ TEST_F(LiveVideoTest, TheSceneScaleReachesTheBackend)
     live.sceneScale(60, 20);
 
     EXPECT_EQ(m_backend.sceneScale, (std::vector<SceneScale>{{.renderScale = 60, .sharpness = 20}}));
+}
+
+TEST_F(LiveVideoTest, TheSceneEffectsReachABackendThatDrawsThem)
+{
+    const LiveVideo live = LiveVideoOf(m_backend, m_loop, m_log);
+    ASSERT_TRUE(live.sceneEffects);
+
+    live.sceneEffects(GlowAlone);
+
+    EXPECT_EQ(m_backend.sceneEffects, std::vector{GlowAlone});
+}
+
+TEST_F(LiveVideoTest, ABackendThatDrawsNoEffectsIsNotAskedForThem)
+{
+    m_backend.drawsEffects = false;
+
+    EXPECT_FALSE(LiveVideoOf(m_backend, m_loop, m_log).sceneEffects);
 }
 } // namespace
 } // namespace Client::App

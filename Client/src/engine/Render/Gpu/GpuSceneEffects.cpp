@@ -12,11 +12,10 @@
 #include "Render/Gpu/GpuShaders.h"
 #include "Render/Gpu/GpuSkinnedMeshes.h"
 #include "Render/Gpu/GpuTextureTable.h"
-#include "Render/Gpu/SdlReason.h"
+#include "Render/SceneEffects.h"
 #include "Render/SceneLamp.h"
 
 #include <SDL3/SDL_gpu.h>
-#include <SDL3/SDL_properties.h>
 #include <glm/ext/matrix_float4x4.hpp>
 #include <glm/ext/vector_float2.hpp>
 #include <glm/ext/vector_float3.hpp>
@@ -30,7 +29,6 @@
 #include <cstddef>
 #include <cstdint>
 #include <memory>
-#include <optional>
 #include <span>
 #include <string>
 #include <string_view>
@@ -257,24 +255,6 @@ Sun SunOver(const CameraUniforms& camera)
 }
 } // namespace
 
-bool GpuEffects::Any() const
-{
-    return edges || filtering || glow || shadows || light || contact || softness || grading;
-}
-
-GpuEffects GpuEffectsFrom(std::string_view names)
-{
-    const auto has = [&](std::string_view name) { return names == "todo" || names.find(name) != names.npos; };
-    return GpuEffects{.edges = has("bordes"),
-                      .filtering = has("filtro"),
-                      .glow = has("brillo"),
-                      .shadows = has("sombras"),
-                      .light = has("luz"),
-                      .contact = has("contacto"),
-                      .softness = has("suave"),
-                      .grading = has("color")};
-}
-
 struct GpuSceneEffects::View
 {
     CameraUniforms camera;
@@ -440,7 +420,7 @@ bool GpuSceneEffects::Follow(Core::PixelSize area)
     return true;
 }
 
-bool GpuSceneEffects::Draw(SDL_GPUCommandBuffer* commands, const GpuSceneFrame& scene, const GpuEffects& effects,
+bool GpuSceneEffects::Draw(SDL_GPUCommandBuffer* commands, const GpuSceneFrame& scene, const SceneEffects& effects,
                            SDL_GPUTexture* frame, Core::PixelSize area)
 {
     const GpuQueuedDraw* first = FirstInTheWorld(scene.passes);
@@ -483,8 +463,8 @@ void GpuSceneEffects::RecordContact(SDL_GPUCommandBuffer* commands, const View& 
     Fullscreen(commands, "el contacto suavizado", m_pipelines->contactBlur, {&rough, 1}, {}, m_contactSmooth);
 }
 
-void GpuSceneEffects::RecordScene(SDL_GPUCommandBuffer* commands, const GpuSceneFrame& scene, const GpuEffects& effects,
-                                  const View& view)
+void GpuSceneEffects::RecordScene(SDL_GPUCommandBuffer* commands, const GpuSceneFrame& scene,
+                                  const SceneEffects& effects, const View& view)
 {
     SceneUniforms uniforms{.camera = view.camera,
                            .shadowRight = view.sun.right,
@@ -552,7 +532,7 @@ void GpuSceneEffects::RecordGlow(SDL_GPUCommandBuffer* commands)
     }
 }
 
-void GpuSceneEffects::RecordFinish(SDL_GPUCommandBuffer* commands, const SceneMood& mood, const GpuEffects& effects,
+void GpuSceneEffects::RecordFinish(SDL_GPUCommandBuffer* commands, const SceneMood& mood, const SceneEffects& effects,
                                    const View& view, SDL_GPUTexture* frame)
 {
     const FinishUniforms uniforms{.camera = view.camera,

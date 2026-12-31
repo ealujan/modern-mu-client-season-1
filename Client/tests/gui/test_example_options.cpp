@@ -41,15 +41,19 @@ namespace
 constexpr std::array Screens{Core::PixelSize{1024, 768}, Core::PixelSize{1920, 1080}};
 constexpr std::array<std::string_view, 1> OptionsFiles{"opciones"};
 constexpr std::array<std::string_view, 1> KeepFiles{"mantener"};
-constexpr int Tabs = 4;
+constexpr int Tabs = 5;
 constexpr int ListRows = 9;
 
 // Where the panel has its controls, in the Hud canvas's units.
 constexpr std::array<glm::vec2, Tabs> TabMiddles{
-    {{216.0f, 122.0f}, {285.7f, 122.0f}, {355.3f, 122.0f}, {425.0f, 122.0f}}};
+    {{210.0f, 122.0f}, {265.0f, 122.0f}, {320.0f, 122.0f}, {375.0f, 122.0f}, {430.0f, 122.0f}}};
 constexpr glm::vec2 FirstControl{380.0f, 151.0f};
 constexpr float RowHeight = 24.0f;
 constexpr glm::vec2 SoundsSwitch{446.0f, 175.0f};
+// Experimental's switches: the first row's, and the two of the row below.
+constexpr glm::vec2 ModernGraphicsSwitch{446.0f, 151.0f};
+constexpr glm::vec2 SmoothEdgesSwitch{300.0f, 175.0f};
+constexpr glm::vec2 SharpTexturesSwitch{446.0f, 175.0f};
 // The fourth of the list's rows, under its field.
 constexpr glm::vec2 FourthChoice{380.0f, 212.0f};
 constexpr glm::vec2 Aceptar{273.0f, 309.0f};
@@ -84,6 +88,7 @@ struct ExampleOptions
     void OpenThePanel(const OptionsView& view, const std::optional<OptionsView>& before = std::nullopt)
     {
         target.audioLive = !before.has_value();
+        target.graphicsLive = target.audioLive;
         panel.emplace(model, before.value_or(view), view, Tests::ManySizes(), documents.screenOf, target,
                       documents.log);
         Open(OptionsWindow, model);
@@ -189,6 +194,19 @@ TEST(ExampleOptions, EachTabAndEachSwitchAnswersWhereItIsDrawn)
     EXPECT_NE(on, 0);
     EXPECT_NE(switchArt(), 0);
     EXPECT_NE(switchArt(), on);
+}
+
+TEST(ExampleOptions, EachExperimentalSwitchTurnsItsOwn)
+{
+    ExampleOptions window(Screens.back());
+    ASSERT_NO_FATAL_FAILURE(window.OpenThePanel(ViewOf(Tabs - 1)));
+    static_cast<void>(window.Click(ModernGraphicsSwitch));
+    static_cast<void>(window.Click(SharpTexturesSwitch));
+    EXPECT_TRUE(window.panel->View().modernGraphics);
+    EXPECT_FALSE(window.panel->View().sharpTextures);
+    EXPECT_TRUE(window.panel->View().smoothEdges);
+    static_cast<void>(window.Click(SmoothEdgesSwitch));
+    EXPECT_FALSE(window.panel->View().smoothEdges);
 }
 
 TEST(ExampleOptions, AFieldOpensItsListAndARowOfItIsChosen)

@@ -71,6 +71,11 @@ public:
     {
         ++calls;
     }
+    bool SetModernGraphics(const ModernGraphics& /*graphics*/) override
+    {
+        ++calls;
+        return false;
+    }
     bool SetSounds(bool /*on*/) override
     {
         ++calls;
@@ -79,6 +84,10 @@ public:
     bool SetMusic(bool /*on*/) override
     {
         ++calls;
+        return false;
+    }
+    bool TakesModernGraphicsNow(bool /*on*/) const override
+    {
         return false;
     }
     bool TakesSoundsNow(bool /*on*/) const override
@@ -126,11 +135,19 @@ public:
     void SetVSync(bool /*on*/) override {}
     void SetFpsLimit(int /*fps*/) override {}
     void SetSceneScale(int /*renderScale*/, int /*sharpness*/) override {}
+    bool SetModernGraphics(const ModernGraphics& /*graphics*/) override
+    {
+        return false;
+    }
     bool SetSounds(bool /*on*/) override
     {
         return false;
     }
     bool SetMusic(bool /*on*/) override
+    {
+        return false;
+    }
+    bool TakesModernGraphicsNow(bool /*on*/) const override
     {
         return false;
     }
@@ -166,9 +183,9 @@ struct Point
     float x = 0.0f;
     float y = 0.0f;
 };
-constexpr Point PantallaTab{225.0f, 123.6f};
-constexpr Point GraficosTab{288.3f, 123.6f};
-constexpr Point SonidoTab{351.7f, 123.6f};
+constexpr Point PantallaTab{216.7f, 123.6f};
+constexpr Point GraficosTab{276.7f, 123.6f};
+constexpr Point SonidoTab{333.3f, 123.6f};
 // The item glow's first three segments, 0 to 2, on the graphics tab.
 constexpr std::array<Point, 3> GlowSegments{{{340.8f, 198.2f}, {365.0f, 198.2f}, {389.2f, 198.2f}}};
 // Efectos' check on Sonido.

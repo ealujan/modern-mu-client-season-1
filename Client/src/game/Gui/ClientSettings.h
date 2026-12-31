@@ -8,10 +8,13 @@
 #include <vector>
 
 // The client's own settings, which the original kept in the registry and MuRet keeps in the config file the game
-// started with: the window, the interface size, the language, the frame rate, the 3D's scale and the sound devices. The
-// options panel shows them and saves them here; app/ implements it, and the scenes get it in their context.
+// started with: the window, the interface size, the language, the frame rate, the 3D's scale, the experimental graphics
+// and the sound devices. The options panel shows them and saves them here; app/ implements it, and the scenes get it in
+// their context.
 namespace Client::GameGui
 {
+struct ModernGraphics;
+
 class IClientSettings
 {
 public:
@@ -27,11 +30,15 @@ public:
     virtual void SetFpsLimit(int fps) = 0;
     // In percent (Render::RenderScale.h).
     virtual void SetSceneScale(int renderScale, int sharpness) = 0;
+    // From the next frame on: false when they wait for the next start (the renderer cannot draw them, and they are
+    // asked on).
+    [[nodiscard]] virtual bool SetModernGraphics(const ModernGraphics& graphics) = 0;
     // The sound effects and the music, muted or heard again at once when the audio started with them: false when the
     // change waits for the next start (they started off, or there is no audio, and they are asked on).
     [[nodiscard]] virtual bool SetSounds(bool on) = 0;
     [[nodiscard]] virtual bool SetMusic(bool on) = 0;
-    // What SetSounds and SetMusic would answer, changing nothing.
+    // What SetModernGraphics, SetSounds and SetMusic would answer, changing nothing.
+    [[nodiscard]] virtual bool TakesModernGraphicsNow(bool on) const = 0;
     [[nodiscard]] virtual bool TakesSoundsNow(bool on) const = 0;
     [[nodiscard]] virtual bool TakesMusicNow(bool on) const = 0;
     // The window's size and display mode (Platform::DisplayMode as an int) while the game runs. One the window refused

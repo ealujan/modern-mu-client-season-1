@@ -223,6 +223,11 @@ public:
     {
         ++calls;
     }
+    bool SetModernGraphics(const ModernGraphics& /*graphics*/) override
+    {
+        ++calls;
+        return graphicsLive;
+    }
     bool SetSounds(bool /*on*/) override
     {
         ++calls;
@@ -232,6 +237,10 @@ public:
     {
         ++calls;
         return audioLive;
+    }
+    bool TakesModernGraphicsNow(bool /*on*/) const override
+    {
+        return graphicsLive;
     }
     bool TakesSoundsNow(bool /*on*/) const override
     {
@@ -258,6 +267,8 @@ public:
     int calls = 0;
     // What the sounds and the music answer: false when the audio started without them.
     bool audioLive = true;
+    // What the experimental graphics answer: false over OpenGL.
+    bool graphicsLive = true;
 };
 
 inline bool IsProblem(Core::LogLevel level)

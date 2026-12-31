@@ -10,6 +10,8 @@
 #include "Gui/EventWindows.h"
 #include "Gui/MoveFields.h"
 #include "Gui/OptionsPanel.h"
+#include "Gui/ModernGraphics.h"
+#include "Render/SceneEffects.h"
 
 #include "Core/ILogSink.h"
 #include "Core/Log.h"
@@ -157,6 +159,12 @@ public:
     {
         calls.push_back(std::format("SetSceneScale({}, {})", renderScale, sharpness));
     }
+    bool SetModernGraphics(const ModernGraphics& chosen) override
+    {
+        calls.push_back(std::format("SetModernGraphics({})", chosen.on));
+        graphics = chosen;
+        return graphicsLive || !chosen.on;
+    }
     bool SetSounds(bool on) override
     {
         calls.push_back(std::format("SetSounds({})", on));
@@ -168,6 +176,10 @@ public:
         return audioLive;
     }
     // Turning off is always taken now, as the real targets answer.
+    bool TakesModernGraphicsNow(bool on) const override
+    {
+        return !on || graphicsLive;
+    }
     bool TakesSoundsNow(bool on) const override
     {
         return !on || soundsLive;
@@ -197,6 +209,9 @@ public:
     // What the queries answer for turning them on, each from its own state.
     bool soundsLive = true;
     bool musicLive = true;
+    // Whether the renderer draws the experimental graphics, and the last ones it got.
+    bool graphicsLive = true;
+    ModernGraphics graphics;
     // What SetScreen answers.
     ScreenAnswer screenAnswer = ScreenAnswer::Changed;
 };
@@ -516,6 +531,59 @@ TEST_F(OptionsPanelTest, TheSceneScaleIsAppliedOnceForItsTwoRows)
     (void)Accept();
 
     EXPECT_EQ(m_target.calls, (std::vector<std::string>{"SetSceneScale(75, 40)"}));
+}
+
+TEST_F(OptionsPanelTest, TheModernGraphicsAreOffUntilThePlayerTurnsThemOn)
+{
+    EXPECT_FALSE(FieldOf<bool>(m_model, "modernGraphics"));
+    EXPECT_FALSE(ModernGraphicsOf(m_panel.View()).Drawn().Any());
+}
+
+TEST_F(OptionsPanelTest, TurnedOnTheModernGraphicsBringEveryEffect)
+{
+    (void)Set("modernGraphics", true);
+
+    (void)Accept();
+
+    EXPECT_EQ(m_target.graphics.Drawn(), Render::EverySceneEffect);
+}
+
+TEST_F(OptionsPanelTest, TheModernGraphicsAreAppliedOnceWithTheEffectsLeftOut)
+{
+    (void)Set("modernGraphics", true);
+    (void)Set("lightGlow", false);
+
+    (void)Accept();
+
+    Render::SceneEffects allButTheGlow = Render::EverySceneEffect;
+    allButTheGlow.glow = false;
+    EXPECT_EQ(m_target.calls, (std::vector<std::string>{"SetModernGraphics(true)"}));
+    EXPECT_EQ(m_target.graphics.Drawn(), allButTheGlow);
+}
+
+TEST_F(OptionsPanelTest, ModernGraphicsTheRendererDrawsNowShowNoRestart)
+{
+    EXPECT_TRUE(FieldOf<bool>(m_model, "modernGraphicsReady"));
+
+    (void)Set("modernGraphics", true);
+
+    EXPECT_FALSE(FieldOf<bool>(m_model, "restartNeeded"));
+    EXPECT_FALSE(Accept().restartNeeded);
+}
+
+TEST_F(OptionsPanelTest, OverOpenGlTheModernGraphicsTurnedOnShowTheRestartBeforeAceptar)
+{
+    m_target.graphicsLive = false;
+    Gui::GuiModel model{std::string(OptionsModelName)};
+    OptionsPanel panel{model, FullHdView(), FullHdView(), Sizes, FullHdScreen, m_target, m_log};
+    EXPECT_FALSE(FieldOf<bool>(model, "modernGraphicsReady"));
+    model.Queue(Gui::GuiAction{.name = "set", .arguments = {std::string("modernGraphics"), true}});
+
+    (void)panel.Step();
+
+    EXPECT_TRUE(FieldOf<bool>(model, "restartNeeded"));
+    model.Queue(Gui::GuiAction{.name = "accept", .arguments = {}});
+    EXPECT_TRUE(panel.Step().restartNeeded);
 }
 
 TEST_F(OptionsPanelTest, AcceptGivesTheScreenItChanged)
@@ -1531,6 +1599,15 @@ std::vector<SettingRow> SettingRows()
         {"helpBar", false, {}, {"ApplyOption(SlidesOn, 0)"}},
         {"barDragons", 2, {{"Video", "BarDragons", "hidden"}}, {"SetBarDragons(Hidden)"}},
         {"language", 1, {{"Interface", "Language", "es"}}, {"SetLanguage(1)"}},
+        {"modernGraphics", true, {{"Experimental", "ModernGraphics", "1"}}, {"SetModernGraphics(true)"}},
+        {"smoothEdges", false, {{"Experimental", "SmoothEdges", "0"}}, {"SetModernGraphics(false)"}},
+        {"sharpTextures", false, {{"Experimental", "SharpTextures", "0"}}, {"SetModernGraphics(false)"}},
+        {"lightGlow", false, {{"Experimental", "LightGlow", "0"}}, {"SetModernGraphics(false)"}},
+        {"realShadows", false, {{"Experimental", "RealShadows", "0"}}, {"SetModernGraphics(false)"}},
+        {"detailedLight", false, {{"Experimental", "DetailedLight", "0"}}, {"SetModernGraphics(false)"}},
+        {"contactShadows", false, {{"Experimental", "ContactShadows", "0"}}, {"SetModernGraphics(false)"}},
+        {"softEffects", false, {{"Experimental", "SoftEffects", "0"}}, {"SetModernGraphics(false)"}},
+        {"mapColors", false, {{"Experimental", "MapColors", "0"}}, {"SetModernGraphics(false)"}},
     };
 }
 

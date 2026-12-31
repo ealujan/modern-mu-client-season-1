@@ -8,6 +8,7 @@
 #include "Render/Frame/IScreenReader.h"
 #include "Render/Frame/SceneText.h"
 #include "Render/ITextureStore.h"
+#include "Render/SceneEffects.h"
 #include "Render/Text/IGlyphRasterizer.h"
 
 #include <glm/ext/vector_float3.hpp>
@@ -42,6 +43,10 @@ public:
     // [Video] RenderScale and Sharpness while running (the options panel's), from the next frame. OpenGL draws the
     // scene at the window's size, unsharpened, and ignores both.
     virtual void SetSceneScale(int renderScalePercent, int sharpnessPercent) = 0;
+    // [Experimental]'s effects, before the frames open or while running, from the next frame.
+    virtual void SetSceneEffects(const SceneEffects& effects) = 0;
+    // Whether it draws them: OpenGL does not, and ignores SetSceneEffects.
+    [[nodiscard]] virtual bool DrawsSceneEffects() const = 0;
 
     // The drawing area follows the window.
     virtual void Resize(Core::PixelSize size) = 0;

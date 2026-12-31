@@ -23,6 +23,7 @@
 #include "Render/GuiDrawList.h"
 #include "Render/ModelBatch.h"
 #include "Render/RenderScale.h"
+#include "Render/SceneEffects.h"
 #include "Render/SpriteBatch.h"
 #include "Render/Text/IGlyphRasterizer.h"
 #include "Render/TextureSlot.h"
@@ -94,8 +95,8 @@ public:
     // Another render scale and sharpness than Create's, from the next BeginFrame: a frame already begun keeps the ones
     // it began with.
     void SetSceneScale(int renderScalePercent, int sharpnessPercent);
-    // The scene's effects from the next frame on; none of them draws the plain picture.
-    void SetEffects(const GpuEffects& effects);
+    // The scene's effects from the next frame on; without any, the plain picture, and what they need is given back.
+    void SetSceneEffects(const SceneEffects& effects);
     Frame::SceneCanvas& BeginFrame(Core::Duration frameClock) override;
     // A swapchain texture that does not come (a minimized window) leaves the frame drawn but not shown. SDL's errors
     // are logged.
@@ -207,8 +208,8 @@ private:
     // After the pipelines and the meshes, which it reads.
     GpuPassRecorder m_recorder;
     GpuSceneScale m_scale;
-    GpuEffects m_chosenEffects;
-    // Made when an effect is first chosen; null too when it could not be.
+    SceneEffects m_chosenEffects;
+    // Made when an effect is chosen; null without any, and when it could not be made.
     std::unique_ptr<GpuSceneEffects> m_effects;
     // What SetSceneScale chose since the last frame began; its factory is not used.
     std::optional<GpuSceneScaleOptions> m_chosenScale;

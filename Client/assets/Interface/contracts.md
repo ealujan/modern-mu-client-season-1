@@ -32,6 +32,16 @@ fails when this file differs from what it generates.
 | `barDragons` | int |
 | `language` | int |
 | `languages` | list of strings |
+| `modernGraphics` | bool |
+| `smoothEdges` | bool |
+| `sharpTextures` | bool |
+| `lightGlow` | bool |
+| `realShadows` | bool |
+| `detailedLight` | bool |
+| `contactShadows` | bool |
+| `softEffects` | bool |
+| `mapColors` | bool |
+| `modernGraphicsReady` | bool |
 | `restartNeeded` | bool |
 
 Actions:

@@ -4,8 +4,9 @@
 #include "Core/Log.h"
 #include "Core/PixelSize.h"
 #include "GpuApi.h"
+#include "Render/Gpu/GpuFrameQueue.h"
 #include "Render/Gpu/GpuPassRecorder.h"
-#include "Render/Gpu/GpuPipelines.h"
+#include "Render/SceneEffects.h"
 #include "Render/SceneLamp.h"
 #include "Render/SceneMood.h"
 
@@ -22,29 +23,6 @@
 namespace Client::Render::Gpu
 {
 class GpuDevice;
-
-// What the scene may have over the plain picture, each by itself.
-struct GpuEffects
-{
-    // Four samples a pixel.
-    bool edges = false;
-    // The textures' smaller levels, and anisotropy.
-    bool filtering = false;
-    bool glow = false;
-    bool shadows = false;
-    // The light of each pixel's normal, and the lamps and spells on what is near them.
-    bool light = false;
-    bool contact = false;
-    // Smoke and sparks that fade where they meet a surface.
-    bool softness = false;
-    bool grading = false;
-
-    [[nodiscard]] GPU_API bool Any() const;
-    friend bool operator==(const GpuEffects&, const GpuEffects&) = default;
-};
-
-// From their names with commas between ("bordes,filtro,brillo,sombras,luz,contacto,suave,color"), or "todo".
-[[nodiscard]] GPU_API GpuEffects GpuEffectsFrom(std::string_view names);
 
 // The scene's passes of a frame and what they read.
 struct GpuSceneFrame
@@ -72,7 +50,7 @@ public:
     ~GpuSceneEffects();
 
     // The scene into `frame`, the frame's color of `area`. False when it could not, and nothing was drawn.
-    bool Draw(SDL_GPUCommandBuffer* commands, const GpuSceneFrame& scene, const GpuEffects& effects,
+    bool Draw(SDL_GPUCommandBuffer* commands, const GpuSceneFrame& scene, const SceneEffects& effects,
               SDL_GPUTexture* frame, Core::PixelSize area);
 
 private:
@@ -88,10 +66,10 @@ private:
     void ReleaseTargets();
     void RecordDepth(SDL_GPUCommandBuffer* commands, const GpuSceneFrame& scene, const View& view);
     void RecordContact(SDL_GPUCommandBuffer* commands, const View& view);
-    void RecordScene(SDL_GPUCommandBuffer* commands, const GpuSceneFrame& scene, const GpuEffects& effects,
+    void RecordScene(SDL_GPUCommandBuffer* commands, const GpuSceneFrame& scene, const SceneEffects& effects,
                      const View& view);
     void RecordGlow(SDL_GPUCommandBuffer* commands);
-    void RecordFinish(SDL_GPUCommandBuffer* commands, const SceneMood& mood, const GpuEffects& effects,
+    void RecordFinish(SDL_GPUCommandBuffer* commands, const SceneMood& mood, const SceneEffects& effects,
                       const View& view, SDL_GPUTexture* frame);
     void Fullscreen(SDL_GPUCommandBuffer* commands, std::string_view name, SDL_GPUGraphicsPipeline* pipeline,
                     std::span<const SDL_GPUTextureSamplerBinding> images, std::span<const std::byte> constants,

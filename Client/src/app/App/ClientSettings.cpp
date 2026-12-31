@@ -9,6 +9,7 @@
 #include "Core/Log.h"
 #include "Core/PixelSize.h"
 #include "Gui/Languages.h"
+#include "Gui/ModernGraphics.h"
 #include "Gui/OptionsPanel.h"
 #include "Gui/OptionsTarget.h"
 #include "Platform/DisplayMode.h"
@@ -16,6 +17,7 @@
 #include "Platform/VSyncMode.h"
 #include "Render/IRenderBackend.h"
 #include "Render/InterfaceScale.h"
+#include "Render/SceneEffects.h"
 
 #include <algorithm>
 #include <cstddef>
@@ -50,6 +52,7 @@ GameGui::OptionsView ClientViewOf(const ClientConfig& config, std::span<const Pl
     view.sounds = config.soundOnOff;
     view.music = config.musicOnOff;
     view.language = GameGui::LanguageIndex(config.language);
+    GameGui::ShowModernGraphics(config.modernGraphics, view);
     return view;
 }
 
@@ -87,11 +90,14 @@ LiveVideo LiveVideoOf(Render::IRenderBackend& backend, GameLoop& loop, Core::Log
         }
         return backend.VSync();
     };
-    return LiveVideo{.vsync = vsync,
-                     .maxFps = [&loop](int maxFps) { loop.SetMaxFps(maxFps); },
-                     .sceneScale = [&backend](int renderScale, int sharpness)
-                     { backend.SetSceneScale(renderScale, sharpness); },
-                     .current = backend.VSync()};
+    LiveVideo live{.vsync = vsync,
+                   .maxFps = [&loop](int maxFps) { loop.SetMaxFps(maxFps); },
+                   .sceneScale = [&backend](int renderScale, int sharpness)
+                   { backend.SetSceneScale(renderScale, sharpness); },
+                   .current = backend.VSync()};
+    if (backend.DrawsSceneEffects())
+        live.sceneEffects = [&backend](const Render::SceneEffects& effects) { backend.SetSceneEffects(effects); };
+    return live;
 }
 
 ClientSettings::ClientSettings(const ClientConfig& config, std::filesystem::path file,
@@ -124,6 +130,7 @@ void ClientSettings::Fill(GameGui::OptionsView& view) const
     view.sounds = m_saved.sounds;
     view.music = m_saved.music;
     view.language = m_saved.language;
+    GameGui::ShowModernGraphics(GameGui::ModernGraphicsOf(m_saved), view);
 }
 
 void ClientSettings::SetVSync(bool on)
@@ -156,6 +163,21 @@ void ClientSettings::SetSceneScale(int renderScale, int sharpness)
     {
         m_live.sceneScale(renderScale, sharpness);
     }
+}
+
+bool ClientSettings::SetModernGraphics(const GameGui::ModernGraphics& graphics)
+{
+    GameGui::ShowModernGraphics(graphics, m_saved);
+    if (m_live.sceneEffects)
+    {
+        m_live.sceneEffects(graphics.Drawn());
+    }
+    return TakesModernGraphicsNow(graphics.on);
+}
+
+bool ClientSettings::TakesModernGraphicsNow(bool on) const
+{
+    return !on || m_live.sceneEffects != nullptr;
 }
 
 void ClientSettings::DriveAudio(Audio::IAudioSwitches* audio)

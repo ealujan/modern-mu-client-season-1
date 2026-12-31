@@ -82,6 +82,11 @@ void WorldOptionsTarget::SetSceneScale(int renderScale, int sharpness)
         m_settings->SetSceneScale(renderScale, sharpness);
 }
 
+bool WorldOptionsTarget::SetModernGraphics(const ModernGraphics& graphics)
+{
+    return m_settings != nullptr && m_settings->SetModernGraphics(graphics);
+}
+
 bool WorldOptionsTarget::SetSounds(bool on)
 {
     return m_settings != nullptr && m_settings->SetSounds(on);
@@ -90,6 +95,11 @@ bool WorldOptionsTarget::SetSounds(bool on)
 bool WorldOptionsTarget::SetMusic(bool on)
 {
     return m_settings != nullptr && m_settings->SetMusic(on);
+}
+
+bool WorldOptionsTarget::TakesModernGraphicsNow(bool on) const
+{
+    return m_settings != nullptr && m_settings->TakesModernGraphicsNow(on);
 }
 
 bool WorldOptionsTarget::TakesSoundsNow(bool on) const
@@ -152,6 +162,11 @@ void LocalOptionsTarget::SetSceneScale(int renderScale, int sharpness)
         m_settings->SetSceneScale(renderScale, sharpness);
 }
 
+bool LocalOptionsTarget::SetModernGraphics(const ModernGraphics& graphics)
+{
+    return m_settings != nullptr && m_settings->SetModernGraphics(graphics);
+}
+
 bool LocalOptionsTarget::SetSounds(bool on)
 {
     return m_settings != nullptr && m_settings->SetSounds(on);
@@ -160,6 +175,11 @@ bool LocalOptionsTarget::SetSounds(bool on)
 bool LocalOptionsTarget::SetMusic(bool on)
 {
     return m_settings != nullptr && m_settings->SetMusic(on);
+}
+
+bool LocalOptionsTarget::TakesModernGraphicsNow(bool on) const
+{
+    return m_settings != nullptr && m_settings->TakesModernGraphicsNow(on);
 }
 
 bool LocalOptionsTarget::TakesSoundsNow(bool on) const

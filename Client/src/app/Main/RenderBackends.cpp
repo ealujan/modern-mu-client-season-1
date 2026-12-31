@@ -105,6 +105,7 @@ Core::Expected<Graphics, std::string> Try(Render::RendererKind kind, const App::
     {
         return Core::Unexpected(std::move(tried.reason));
     }
+    tried.backend->SetSceneEffects(config.modernGraphics.Drawn());
     if (fonts)
     {
         if (auto frames = tried.backend->OpenFrames(*fonts); !frames.HasValue())
@@ -133,6 +134,10 @@ void LogWhatRuns(Render::RendererKind kind, const App::ClientConfig& config, con
         if (config.sharpness > Render::MinSharpnessPercent)
         {
             log.Warning("la nitidez ({} %) es de SDL GPU: con OpenGL el 3D se dibuja sin FSR", config.sharpness);
+        }
+        if (config.modernGraphics.on)
+        {
+            log.Warning("los gráficos modernos son de SDL GPU: con OpenGL el 3D se dibuja sin ellos");
         }
     }
     // Resolve always sets the VSync: On if not given.

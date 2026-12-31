@@ -13,6 +13,7 @@
 #include "Render/Gl/GlFrameTarget.h"
 #include "Render/IRenderBackend.h"
 #include "Render/ITextureStore.h"
+#include "Render/SceneEffects.h"
 
 #include <glm/ext/vector_float3.hpp>
 
@@ -66,6 +67,13 @@ void GlBackend::SetVSync(Platform::VSyncMode vsync)
 }
 
 void GlBackend::SetSceneScale(int /*renderScalePercent*/, int /*sharpnessPercent*/) {}
+
+void GlBackend::SetSceneEffects(const SceneEffects& /*effects*/) {}
+
+bool GlBackend::DrawsSceneEffects() const
+{
+    return false;
+}
 
 void GlBackend::Resize(Core::PixelSize size)
 {

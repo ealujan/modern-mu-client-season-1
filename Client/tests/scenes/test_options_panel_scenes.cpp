@@ -102,8 +102,8 @@ struct Point
     float x = 0.0f;
     float y = 0.0f;
 };
-constexpr Point SonidoTab{351.7f, 123.6f};
-constexpr Point JuegoTab{415.0f, 123.6f};
+constexpr Point SonidoTab{333.3f, 123.6f};
+constexpr Point JuegoTab{383.3f, 123.6f};
 // Efectos' check on Sonido.
 constexpr Point SoundsCheck{441.7f, 175.3f};
 constexpr Point AutoAttackCheck{441.7f, 152.8f};

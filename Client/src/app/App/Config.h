@@ -6,6 +6,7 @@
 #include "Diagnostics/CrashReporter.h"
 #include "Math/X87Trigonometry.h"
 #include "Gui/Languages.h"
+#include "Gui/ModernGraphics.h"
 #include "Gui/OptionsSettings.h"
 #include "FrontEnd/ServerAddress.h"
 #include "Platform/DisplayMode.h"
@@ -72,6 +73,11 @@
 //   [Diagnostics]
 //   CrashReports = local        ; off (no handler), local (reports stay in the Crashes folder) or send (also uploaded)
 //   CrashUploadUrl = https://... ; where send uploads to; a BugSplat URL also names its database; empty: no upload
+//   [Experimental]              ; the options' experimental graphics, all of them 0 or 1
+//   ModernGraphics = 0          ; 1 draws the scene with the effects below, which need SDL GPU: the game tries it
+//                               ; first, whatever [Video] Renderer says, and goes back to OpenGL if it does not open
+//   SmoothEdges = 1             ; and SharpTextures, LightGlow, RealShadows, DetailedLight, ContactShadows, SoftEffects
+//                               ; and MapColors: which effects
 //   [Math]
 //   Trigonometry = x87          ; x87 (the CPU's FSIN, FCOS and FPATAN, like the original; the default on x86 and x64)
 //                               ; or model (the exact ones of ADR 0014: slower, the same bits on every CPU)
@@ -182,6 +188,8 @@ struct ClientConfig
     Diagnostics::CrashReportMode crashReports = Diagnostics::CrashReportMode::Local;
     // [Diagnostics] CrashUploadUrl, which starts with https://. Empty: not given, and `send` uploads nothing.
     std::string crashUploadUrl;
+    // [Experimental]: they need SDL GPU, so on they take OpenGL's place as auto does, unless --renderer says otherwise.
+    GameGui::ModernGraphics modernGraphics;
     // What the file asks for and the client does without. Main logs them once the log it names is open.
     std::vector<std::string> warnings;
 };
@@ -196,7 +204,8 @@ Core::Expected<ClientConfig, ConfigError> ParseConfig(std::string_view text);
 //      and the fonts) is taken from exeFolder, not from the current folder;
 //   3. the command line overrides the config (/u /p, --data, --resolution, --display-mode, --vsync,
 //      --renderer, --max-fps, --trigonometry); x87 in a build without it is an error;
-//   4. without VSync it stays on. --auto-login without a host (HasServerHost) is an error too (CL5.5);
+//   4. without VSync it stays on, and [Experimental] ModernGraphics without --renderer asks for auto. --auto-login
+//   without a host (HasServerHost) is an error too (CL5.5);
 //   5. the data folder, only if given, must exist.
 // Without --auto-login, an empty host is not an error here: Main goes on without network.
 Core::Expected<ClientConfig, std::string> Resolve(const std::filesystem::path& exeFolder,

@@ -19,6 +19,7 @@
 #include "Render/InterfaceScale.h"
 #include "Render/RenderScale.h"
 #include "Render/RendererChoice.h"
+#include "Render/SceneEffects.h"
 #include "Core/Ascii.h"
 #include "Core/ErrorText.h"
 #include "Core/Expected.h"
@@ -87,6 +88,8 @@ enum class Key : std::uint8_t
     MathTrigonometry,
     DiagnosticsCrashReports,
     DiagnosticsCrashUploadUrl,
+    ExperimentalModernGraphics,
+    ExperimentalEffect,
 };
 
 struct KnownKey
@@ -94,6 +97,8 @@ struct KnownKey
     std::string_view section;
     std::string_view name;
     Key key;
+    // ExperimentalEffect's.
+    bool Render::SceneEffects::*effect = nullptr;
 };
 
 constexpr std::array KnownKeys = {
@@ -131,6 +136,15 @@ constexpr std::array KnownKeys = {
     KnownKey{"Math", "Trigonometry", Key::MathTrigonometry},
     KnownKey{"Diagnostics", "CrashReports", Key::DiagnosticsCrashReports},
     KnownKey{"Diagnostics", "CrashUploadUrl", Key::DiagnosticsCrashUploadUrl},
+    KnownKey{"Experimental", "ModernGraphics", Key::ExperimentalModernGraphics},
+    KnownKey{"Experimental", "SmoothEdges", Key::ExperimentalEffect, &Render::SceneEffects::edges},
+    KnownKey{"Experimental", "SharpTextures", Key::ExperimentalEffect, &Render::SceneEffects::filtering},
+    KnownKey{"Experimental", "LightGlow", Key::ExperimentalEffect, &Render::SceneEffects::glow},
+    KnownKey{"Experimental", "RealShadows", Key::ExperimentalEffect, &Render::SceneEffects::shadows},
+    KnownKey{"Experimental", "DetailedLight", Key::ExperimentalEffect, &Render::SceneEffects::light},
+    KnownKey{"Experimental", "ContactShadows", Key::ExperimentalEffect, &Render::SceneEffects::contact},
+    KnownKey{"Experimental", "SoftEffects", Key::ExperimentalEffect, &Render::SceneEffects::softness},
+    KnownKey{"Experimental", "MapColors", Key::ExperimentalEffect, &Render::SceneEffects::grading},
 };
 
 bool IsVisibleAscii(char c)
@@ -659,8 +673,9 @@ std::optional<std::string> StoreDiagnostics(ClientConfig& config, Key key, std::
 }
 
 // Returns why the value cannot be read, if it cannot.
-std::optional<std::string> Store(ClientConfig& config, Key key, std::string_view value)
+std::optional<std::string> Store(ClientConfig& config, const KnownKey& known, std::string_view value)
 {
+    const Key key = known.key;
     switch (key)
     {
     case Key::DataPath:
@@ -705,6 +720,10 @@ std::optional<std::string> Store(ClientConfig& config, Key key, std::string_view
     case Key::DiagnosticsCrashReports:
     case Key::DiagnosticsCrashUploadUrl:
         return StoreDiagnostics(config, key, value);
+    case Key::ExperimentalModernGraphics:
+        return StoreParsed(value, ParseOnOff, [&](bool on) { config.modernGraphics.on = on; });
+    case Key::ExperimentalEffect:
+        return StoreParsed(value, ParseOnOff, [&](bool on) { config.modernGraphics.effects.*known.effect = on; });
     case Key::InterfaceLanguage:
         StoreLanguage(config, value);
         return std::nullopt;
@@ -851,7 +870,7 @@ std::optional<std::string> ReadKey(ConfigReading& reading, std::string_view line
     {
         return std::format("[{}] {} no tiene valor", known.section, known.name);
     }
-    if (const auto error = Store(reading.config, known.key, value))
+    if (const auto error = Store(reading.config, known, value))
     {
         return std::format("[{}] {}: {}", known.section, known.name, *error);
     }
@@ -1037,6 +1056,10 @@ Core::Expected<ClientConfig, std::string> Resolve(const std::filesystem::path& e
     if (!config.vsync)
     {
         config.vsync = Platform::VSyncMode::On;
+    }
+    if (config.modernGraphics.on && !commandLine.renderer && config.renderer == Render::RendererKind::OpenGl)
+    {
+        config.renderer = Render::RendererKind::Auto;
     }
     if (config.trigonometry == Math::TrigonometrySource::X87 && !Math::HasX87Trigonometry())
     {

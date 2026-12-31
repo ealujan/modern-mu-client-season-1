@@ -12,6 +12,7 @@
 #include "Render/IRenderBackend.h"
 #include "Render/RenderScale.h"
 #include "Render/RendererChoice.h"
+#include "Render/SceneEffects.h"
 #include "Render/ScreenLayout.h"
 #include "Render/Text/IGlyphRasterizer.h"
 #include "support/FakeGlyphRasterizer.h"
@@ -42,6 +43,8 @@ constexpr std::uint8_t BlueOfBackground = 153;
 constexpr Core::Duration FrameClock{};
 // What the frame target logs when it draws the scene at half the Side × Side area.
 constexpr std::string_view HalfScaleLine = "[info] escala de render: 50 % (8 × 8 de 16 × 16)";
+// What it logs when it starts to draw the scene with its effects.
+constexpr std::string_view EffectsLine = "[info] Scene effects: on";
 
 Core::Expected<std::unique_ptr<Text::IGlyphRasterizer>, std::string> FakeFonts(const ScreenLayout&)
 {
@@ -200,6 +203,42 @@ TEST_F(GpuBackendTest, ASceneScaleSetAfterTheFramesOpenReachesTheNextFrame)
     frames.Value().frame.Present();
 
     EXPECT_EQ(std::ranges::count(m_sink.lines, HalfScaleLine), 1);
+}
+
+TEST_F(GpuBackendTest, SceneEffectsSetBeforeTheFramesOpenReachThem)
+{
+    const auto backend = OpenBackend();
+    if (backend == nullptr)
+    {
+        return;
+    }
+    EXPECT_TRUE(backend->DrawsSceneEffects());
+
+    backend->SetSceneEffects(EverySceneEffect);
+    const auto frames = backend->OpenFrames(FakeFonts);
+    ASSERT_TRUE(frames.HasValue());
+    frames.Value().frame.BeginFrame(FrameClock);
+    frames.Value().frame.Present();
+
+    EXPECT_EQ(std::ranges::count(m_sink.lines, EffectsLine), 1);
+}
+
+TEST_F(GpuBackendTest, SceneEffectsSetAfterTheFramesOpenReachTheNextFrame)
+{
+    const auto backend = OpenBackend();
+    if (backend == nullptr)
+    {
+        return;
+    }
+    const auto frames = backend->OpenFrames(FakeFonts);
+    ASSERT_TRUE(frames.HasValue());
+    EXPECT_EQ(std::ranges::count(m_sink.lines, EffectsLine), 0);
+
+    backend->SetSceneEffects(EverySceneEffect);
+    frames.Value().frame.BeginFrame(FrameClock);
+    frames.Value().frame.Present();
+
+    EXPECT_EQ(std::ranges::count(m_sink.lines, EffectsLine), 1);
 }
 } // namespace
 } // namespace Client::Render::Gpu

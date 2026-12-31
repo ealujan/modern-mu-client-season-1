@@ -35,6 +35,10 @@ msgstr "Vuelve a {0} en {1} s."
 msgid "Bar dragons"
 msgstr "Dragones de la barra"
 
+#: opciones.rml
+msgid "Beta"
+msgstr "Beta"
+
 #: mantener.rml opciones.rml
 msgid "Borderless"
 msgstr "Sin bordes"
@@ -42,6 +46,14 @@ msgstr "Sin bordes"
 #: opciones.rml
 msgid "Cancel"
 msgstr "Cancelar"
+
+#: opciones.rml
+msgid "Contact shadows"
+msgstr "Sombra al pie"
+
+#: opciones.rml
+msgid "Detailed light"
+msgstr "Luz detallada"
 
 #: mantener.rml opciones.rml
 msgid "Display"
@@ -100,6 +112,18 @@ msgid "Language"
 msgstr "Idioma"
 
 #: opciones.rml
+msgid "Light glow"
+msgstr "Resplandor"
+
+#: opciones.rml
+msgid "Map colors"
+msgstr "Color por mapa"
+
+#: opciones.rml
+msgid "Modern graphics (experimental)"
+msgstr "Gráficos modernos (experimental)"
+
+#: opciones.rml
 msgid "Music"
 msgstr "Música"
 
@@ -124,8 +148,16 @@ msgid "Options"
 msgstr "Opciones"
 
 #: opciones.rml
+msgid "Real shadows"
+msgstr "Sombras reales"
+
+#: opciones.rml
 msgid "Resolution"
 msgstr "Resolución"
+
+#: opciones.rml
+msgid "Sharp textures"
+msgstr "Texturas nítidas"
 
 #: opciones.rml
 msgid "Sharpness"
@@ -136,12 +168,28 @@ msgid "Shown"
 msgstr "Visibles"
 
 #: opciones.rml
+msgid "Smooth edges"
+msgstr "Bordes suaves"
+
+#: opciones.rml
+msgid "Soft effects"
+msgstr "Efectos suaves"
+
+#: opciones.rml
 msgid "Sound"
 msgstr "Sonido"
 
 #: opciones.rml
 msgid "Sound effects"
 msgstr "Efectos de sonido"
+
+#: opciones.rml
+msgid "Still in testing: they ask more of the graphics card."
+msgstr "En prueba: le piden más a la placa de video."
+
+#: opciones.rml
+msgid "They need SDL GPU, and the game uses OpenGL now."
+msgstr "Necesitan SDL GPU, y ahora el juego usa OpenGL."
 
 #: opciones.rml
 msgid "Vertical sync"

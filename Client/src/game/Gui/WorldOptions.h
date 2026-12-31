@@ -36,9 +36,9 @@ GAME_API void ApplyOption(Kernel::WorldState& world, Chat::ChatRuntime& chat, co
 [[nodiscard]] GAME_API OptionsView GameOptionsView(const OptionsSettings& settings, Ui::BarDragons dragons);
 
 // The changes over the world and its chat, the volume to the sound card too; the screen, the interface size, the
-// language, VSync, the FPS cap, the scene's scale, the sounds and the music to the client's settings, if there are any
-// (without them the screen is refused, and the sounds and the music turned on wait for the next start). All of them
-// outlive it.
+// language, VSync, the FPS cap, the scene's scale, the experimental graphics, the sounds and the music to the client's
+// settings, if there are any (without them the screen is refused, and the last three turned on wait for the next
+// start). All of them outlive it.
 class GAME_API WorldOptionsTarget final : public OptionsTarget
 {
 public:
@@ -49,8 +49,10 @@ public:
     void SetVSync(bool on) override;
     void SetFpsLimit(int fps) override;
     void SetSceneScale(int renderScale, int sharpness) override;
+    [[nodiscard]] bool SetModernGraphics(const ModernGraphics& graphics) override;
     [[nodiscard]] bool SetSounds(bool on) override;
     [[nodiscard]] bool SetMusic(bool on) override;
+    [[nodiscard]] bool TakesModernGraphicsNow(bool on) const override;
     [[nodiscard]] bool TakesSoundsNow(bool on) const override;
     [[nodiscard]] bool TakesMusicNow(bool on) const override;
     [[nodiscard]] ScreenAnswer SetScreen(Platform::Resolution size, int displayMode) override;
@@ -74,8 +76,10 @@ public:
     void SetVSync(bool on) override;
     void SetFpsLimit(int fps) override;
     void SetSceneScale(int renderScale, int sharpness) override;
+    [[nodiscard]] bool SetModernGraphics(const ModernGraphics& graphics) override;
     [[nodiscard]] bool SetSounds(bool on) override;
     [[nodiscard]] bool SetMusic(bool on) override;
+    [[nodiscard]] bool TakesModernGraphicsNow(bool on) const override;
     [[nodiscard]] bool TakesSoundsNow(bool on) const override;
     [[nodiscard]] bool TakesMusicNow(bool on) const override;
     [[nodiscard]] ScreenAnswer SetScreen(Platform::Resolution size, int displayMode) override;

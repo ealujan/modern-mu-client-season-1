@@ -398,10 +398,11 @@ carpeta en su lugar, un archivo de más de 64 KiB o uno que no se puede leer son
 El panel de opciones (Esc → Opciones, en el login, la selección y el juego) aplica lo que se cambió
 y lo guarda ahí, de una vez, solo al tocar Aceptar; Cancelar, Esc y la X lo descartan. La
 resolución, el modo de pantalla, el tamaño de la interfaz, la sincronía vertical, el tope de FPS, la
-escala de render y la nitidez (con SDL GPU), el brillo, el volumen y los dragones de la barra se
+escala de render, la nitidez y los gráficos modernos (con SDL GPU), el brillo, el volumen y los dragones de la barra se
 aplican en el momento, con el juego andando, y los efectos y la música se apagan y se vuelven a
 encender en el momento si el juego arrancó con ellos; los que arrancaron apagados (no se cargó nada
-para ellos), al arrancar otra vez: entonces el panel dice «Se aplica al reiniciar el juego.». Si
+para ellos), al arrancar otra vez, igual que los gráficos modernos si el juego dibuja con OpenGL: entonces el panel dice
+«Se aplica al reiniciar el juego.». Si
 Aceptar cambió la resolución o el modo de pantalla y con eso la ventana cambió de tamaño o de modo,
 una ventana pregunta «¿Mantener esta resolución?» durante 15 s: Mantener o Enter guardan el ancho, el
 alto y el modo juntos, para que el próximo arranque abra esa pantalla; Volver, Esc, el tiempo, dejar
@@ -461,6 +462,11 @@ Path = muret-client.log
 [Diagnostics]
 CrashReports = local     ; off (sin manejador), local (los reportes quedan en Crashes\<n>\) o send (también se suben)
 ; CrashUploadUrl = https://midb.bugsplat.com/post/bp/crash/crashpad.php ; adónde sube send (https://); sin la línea, no se sube nada
+
+[Experimental]
+ModernGraphics = 0       ; 1 dibuja la escena con los efectos de abajo (piden SDL GPU, ver la tabla)
+SmoothEdges = 1          ; cada efecto, 1 o 0: también SharpTextures, LightGlow, RealShadows, DetailedLight,
+                         ; ContactShadows, SoftEffects y MapColors
 ```
 
 | Clave | Por defecto | Qué es |
@@ -496,6 +502,8 @@ CrashReports = local     ; off (sin manejador), local (los reportes quedan en Cr
 | `[Log] Path` | `muret-client.log` junto al ejecutable | el archivo del log |
 | `[Diagnostics] CrashReports` | `local` | los reportes de caída ([ADR 0033](../docs/adr/0033-crash-reports.md)): `off` no arranca el manejador, `local` deja cada minidump en `Crashes\<n>\` junto al log y `send` además lo sube; no distingue mayúsculas |
 | `[Diagnostics] CrashUploadUrl` | ninguna | adónde sube `send`: tiene que empezar con `https://` (una URL de BugSplat, `https://<base>.bugsplat.com/post/bp/crash/crashpad.php`, da también la base). Sin ella, `send` se comporta como `local` y lo avisa una vez |
+| `[Experimental] ModernGraphics` | 0 | los gráficos modernos de las opciones (pestaña Beta): con 1, la escena se dibuja con los efectos de las claves de abajo, sin tocar los archivos de `Data`; la interfaz queda igual. Los dibuja solo SDL GPU: con 1, el juego lo prueba primero aunque `[Video] Renderer` sea `opengl`, y si no abre sigue con OpenGL, sin ellos, y lo dice en el log. `--renderer` manda sobre esto. Están en prueba y le piden más a la placa de video |
+| `[Experimental] SmoothEdges`, `SharpTextures`, `LightGlow`, `RealShadows`, `DetailedLight`, `ContactShadows`, `SoftEffects`, `MapColors` | 1 | qué efectos dibuja `ModernGraphics`, 0 o 1 cada uno: el borde suave de los modelos, las texturas nítidas de lejos, el resplandor de los fuegos y los hechizos, las sombras del sol, la luz por píxel (y la de las antorchas y los hechizos sobre lo que tienen cerca), la sombra donde dos cosas se tocan, el humo que no se corta contra el piso y el color de cada mapa |
 
 Una ruta relativa de la config (`[Data] Path`, `[Log] Path` y las dos fuentes) se toma desde la
 carpeta del ejecutable, no desde la actual; que una fuente exista lo mira FreeType al abrirla. Un

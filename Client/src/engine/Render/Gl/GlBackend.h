@@ -16,6 +16,7 @@
 #include "Render/Gl/TextureTable.h"
 #include "Render/IRenderBackend.h"
 #include "Render/ITextureStore.h"
+#include "Render/SceneEffects.h"
 
 #include <glm/ext/vector_float3.hpp>
 
@@ -46,6 +47,8 @@ public:
     [[nodiscard]] const std::string& VSyncNote() const override;
     void SetVSync(Platform::VSyncMode vsync) override;
     void SetSceneScale(int renderScalePercent, int sharpnessPercent) override;
+    void SetSceneEffects(const SceneEffects& effects) override;
+    [[nodiscard]] bool DrawsSceneEffects() const override;
     void Resize(Core::PixelSize size) override;
     void PresentColor(const glm::vec3& color) override;
     [[nodiscard]] ITextureStore& Textures() override;

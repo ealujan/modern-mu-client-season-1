@@ -9,6 +9,7 @@
 #include "Platform/Sdl/SdlClock.h"
 #include "Platform/VSyncMode.h"
 #include "Render/Frame/SceneCanvas.h"
+#include "Render/Frame/SceneText.h"
 #include "Render/Gpu/GpuDevice.h"
 #include "Render/Gpu/GpuFrameTarget.h"
 #include "Render/Gpu/GpuFsr.h"
@@ -18,7 +19,7 @@
 #include "Render/OriginalQuad.h"
 #include "Render/Pass3D.h"
 #include "Render/RenderScale.h"
-#include "Render/SceneLamp.h"
+#include "Render/SceneEffects.h"
 #include "Render/ScreenLayout.h"
 #include "Render/SpriteVertex.h"
 #include "Render/Text/IGlyphRasterizer.h"
@@ -38,7 +39,6 @@
 #include <cstdlib>
 #include <memory>
 #include <string>
-#include <string_view>
 #include <utility>
 #include <vector>
 
@@ -59,21 +59,6 @@ constexpr ViewportRect MiddleRect{160, 120, 320, 240};
 constexpr int BesideTheMiddle = 12;
 
 using Pixel = std::array<std::uint8_t, RgbBytes>;
-
-TEST(GpuEffectsFrom, ReadsTheNamesAndDropsTheRest)
-{
-    EXPECT_FALSE(GpuEffectsFrom("").Any());
-    EXPECT_FALSE(GpuEffectsFrom("nada").Any());
-    EXPECT_EQ(GpuEffectsFrom("brillo,sombras"), (GpuEffects{.glow = true, .shadows = true}));
-    EXPECT_EQ(GpuEffectsFrom("todo"), (GpuEffects{.edges = true,
-                                                  .filtering = true,
-                                                  .glow = true,
-                                                  .shadows = true,
-                                                  .light = true,
-                                                  .contact = true,
-                                                  .softness = true,
-                                                  .grading = true}));
-}
 
 class GpuSceneEffectsTest : public Tests::GpuWindowTest
 {
@@ -127,9 +112,9 @@ protected:
         };
     }
 
-    [[nodiscard]] Frame::SceneCanvas& Begin(std::string_view effects)
+    [[nodiscard]] Frame::SceneCanvas& Begin(const SceneEffects& effects)
     {
-        m_target->SetEffects(GpuEffectsFrom(effects));
+        m_target->SetSceneEffects(effects);
         return m_target->BeginFrame(FrameClock);
     }
 
@@ -153,7 +138,7 @@ protected:
         camera.farPlane = 2.0f * FloorDepth;
         const auto corner = [](float x, float y)
         { return ModelVertex{{x * PlateReach, y * PlateReach, -PlateDepth}, {0.0f, 0.0f}, White}; };
-        Frame::SceneCanvas& canvas = Begin("sombras");
+        Frame::SceneCanvas& canvas = Begin({.shadows = true});
         canvas.models.Begin(MakePass3D({Side, Side}, {0, 0, 640, 480}, camera));
         Tests::AddSquare(canvas.models, ModelDrawState{WhiteSlot, ModelBlend::Opaque, true}, FloorDepth, White);
         canvas.models.SetState(state);
@@ -190,20 +175,39 @@ protected:
 
 TEST_F(GpuSceneEffectsTest, AFlatSceneKeepsItsColor)
 {
-    for (const std::string_view effects : {"bordes", "filtro", "sombras", "luz", "contacto", "suave"})
+    constexpr std::array Alone{SceneEffects{.edges = true},   SceneEffects{.filtering = true},
+                               SceneEffects{.shadows = true}, SceneEffects{.light = true},
+                               SceneEffects{.contact = true}, SceneEffects{.softness = true}};
+    for (std::size_t index = 0; index < Alone.size(); ++index)
     {
-        Frame::SceneCanvas& canvas = Begin(effects);
+        Frame::SceneCanvas& canvas = Begin(Alone.at(index));
         Square(canvas, ModelBlend::Opaque, Red);
         canvas.endScene();
         End();
-        EXPECT_EQ(At(Middle, Middle), (Pixel{255, 0, 0})) << effects;
-        EXPECT_EQ(At(2, Side - 3), (Pixel{255, 0, 0})) << effects;
+        EXPECT_EQ(At(Middle, Middle), (Pixel{255, 0, 0})) << index;
+        EXPECT_EQ(At(2, Side - 3), (Pixel{255, 0, 0})) << index;
     }
+}
+
+TEST_F(GpuSceneEffectsTest, TurnedOffWhileRunningTheSceneIsPlainAgain)
+{
+    const auto besideAFlame = [this](const SceneEffects& effects)
+    {
+        Frame::SceneCanvas& canvas = Begin(effects);
+        Square(canvas, ModelBlend::Additive, White, MiddleRect);
+        canvas.endScene();
+        End();
+        return At(BesideTheMiddle, Middle)[0];
+    };
+    EXPECT_EQ(besideAFlame({}), 0);
+    EXPECT_GT(besideAFlame({.glow = true}), 0);
+    EXPECT_EQ(besideAFlame({}), 0);
+    EXPECT_GT(besideAFlame({.glow = true}), 0);
 }
 
 TEST_F(GpuSceneEffectsTest, TheInterfaceIsLeftAsItIs)
 {
-    Frame::SceneCanvas& canvas = Begin("todo");
+    Frame::SceneCanvas& canvas = Begin(EverySceneEffect);
     Square(canvas, ModelBlend::Additive, White);
     canvas.endScene();
     canvas.sprites.SetColor({.red = 0.0f, .green = 1.0f, .blue = 0.0f});
@@ -215,13 +219,13 @@ TEST_F(GpuSceneEffectsTest, TheInterfaceIsLeftAsItIs)
 
 TEST_F(GpuSceneEffectsTest, OnlyWhatAddsLightGlows)
 {
-    Frame::SceneCanvas& flame = Begin("brillo");
+    Frame::SceneCanvas& flame = Begin({.glow = true});
     Square(flame, ModelBlend::Additive, White, MiddleRect);
     flame.endScene();
     End();
     EXPECT_GT(At(BesideTheMiddle, Middle)[0], 0);
 
-    Frame::SceneCanvas& wall = Begin("brillo");
+    Frame::SceneCanvas& wall = Begin({.glow = true});
     Square(wall, ModelBlend::Opaque, White, MiddleRect);
     wall.endScene();
     End();
@@ -230,7 +234,7 @@ TEST_F(GpuSceneEffectsTest, OnlyWhatAddsLightGlows)
 
 TEST_F(GpuSceneEffectsTest, ALampLightsWhatIsNearIt)
 {
-    Frame::SceneCanvas& canvas = Begin("luz");
+    Frame::SceneCanvas& canvas = Begin({.light = true});
     Square(canvas, ModelBlend::Opaque, Gray);
     canvas.lamps = {{.position = {0.0f, 0.0f, -9.0f}, .color = {0.5f, 0.0f, 0.0f}, .reach = 6.0f}};
     canvas.endScene();
@@ -253,7 +257,7 @@ TEST_F(GpuSceneEffectsTest, WhatIsMadeOnTheCpuThrowsAShadowUnlessItsStateSaysNot
 
 TEST_F(GpuSceneEffectsTest, TheMoodGradesTheScene)
 {
-    Frame::SceneCanvas& canvas = Begin("color");
+    Frame::SceneCanvas& canvas = Begin({.grading = true});
     Square(canvas, ModelBlend::Opaque, Red);
     canvas.mood = {.exposure = 1.0f, .darkTint = {1, 1, 1}, .saturation = 0.0f, .brightTint = {1, 1, 1}, .contrast = 0};
     canvas.endScene();
