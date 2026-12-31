@@ -15,10 +15,6 @@ namespace Client::FrontEnd
 {
 using Core::Unexpected;
 
-namespace
-{
-} // namespace
-
 Core::Expected<std::uint16_t, std::string> ParsePort(std::string_view text)
 {
     // Digits first, for the message: "12a" (from_chars stops at the "a") and "-1" would say "from 1 to 65535".

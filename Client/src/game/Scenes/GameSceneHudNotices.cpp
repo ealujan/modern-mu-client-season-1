@@ -17,10 +17,6 @@
 
 namespace Client::Scenes
 {
-namespace
-{
-} // namespace
-
 HudNoticePorts HudNoticePortsOf(GameGui::HeroNoticeWindows* windows, Render::Frame::SceneCanvas& canvas,
                                 const Ui::GameHudContext& hud)
 {
