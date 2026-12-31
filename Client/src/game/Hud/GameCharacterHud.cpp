@@ -579,6 +579,7 @@ Core::Expected<void, std::string> FillThePointsToDistribute(Window& window)
     SetColors(context, CharacterColors::LevelUp, CharacterColors::LevelUpBackground);
     window.view.pointsShown = true;
     window.view.points = text;
+    window.view.pointsLeft = window.own.levelUpPoints;
     const std::size_t buttons = window.heroClass == CharacterClass::DarkLord ? 5 : 4;
     for (std::size_t i = 0; i < buttons; ++i)
     {

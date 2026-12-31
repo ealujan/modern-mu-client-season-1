@@ -59,6 +59,7 @@ struct CharacterFields
     bool skillDamageLower = false;
     bool pointsShown = false;
     std::string points;
+    int pointsLeft = 0;
     std::array<std::string, 5> pressed{};
     bool closeHelpShown = false;
     std::string closeHelpText;

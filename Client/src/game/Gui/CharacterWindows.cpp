@@ -75,6 +75,7 @@ template <typename Visit> void EachButtonField(CharacterFields& shown, const Cha
 {
     visit("pointsShown", shown.pointsShown, view.pointsShown);
     visit("points", shown.points, view.points);
+    visit("pointsLeft", shown.pointsLeft, view.pointsLeft);
     static const auto pressedNames = ArrayFieldNames<Stats>("pressed");
     EachArrayField(pressedNames, shown.pressed, view.pressed, visit);
     visit("closeHelpShown", shown.closeHelpShown, view.closeHelpShown);
@@ -126,6 +127,7 @@ CharacterFields FieldsOf(const CharacterView& view)
     fields.skillDamageLower = view.skillDamageLower;
     fields.pointsShown = view.pointsShown;
     fields.points = view.points;
+    fields.pointsLeft = view.pointsLeft;
     fields.closeHelpShown = view.closeHelp.shown;
     fields.closeHelpText = view.closeHelp.text;
     return fields;

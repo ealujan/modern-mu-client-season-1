@@ -40,7 +40,9 @@ El retrato de una carta es un 3D que el juego dibuja encima de la ventana, y las
 (`.retrato-marco`). Si cambiás el fondo de tu ventana, cambiá también esos colores.
 
 La ventana del personaje (`personaje.rml` y `personaje.rcss`) también es de esta piel. Sus `+` y su cruz están en
-otros lugares que en season1: el clic va con la zona, así que cada dibujo se mueve junto con la suya.
+otros lugares que en season1: el clic va con la zona, así que cada dibujo se mueve junto con la suya. Los puntos por
+repartir tienen su franja sobre la columna de los `+`: sin puntos queda apagada, con un 0, y los `+` no se dibujan. La
+franja y los botones salen de `export-personaje.js`.
 
 Las ventanas de misiones (`misiones.rml` y `misiones.rcss`) y de mascota (`mascota.rml`, `mascota-cuervo.rml` y
 `mascota.rcss`) dibujan también sus dos botones, al pie de la del personaje: la zona `boton` de cada una dice dónde. En
@@ -110,18 +112,27 @@ personaje (`globos-seleccion.rml`) y la creación (`crear.rml`, sobre el 3D de l
 
 - Acá un `dp` es un píxel de una pantalla de unos 1024 x 768 y no una unidad de 640 x 480: por eso los PNG van a `2.5x`
   y no a `4x`. En `entrada-textos.rml` sí es una unidad de 640 x 480.
-- Un botón mide 32 `dp` de alto, como los del inventario en la pantalla. El principal de cada pantalla ("Conectar", el
-  "Aceptar" de la cuenta y el de la creación) lleva la clase `principal` y un `<div class="oro">` adentro: es de oro
-  macizo mientras se puede apretar y se apaga como cualquiera cuando no.
-- La ventana de los servidores crece con lo que tiene: una columna o dos de grupos y una o dos de servidores, más
-  angostas si son dos (`en-dos`). La línea de oro abajo de cada servidor es su carga, y un servidor sin PVP va en verde.
+- Un botón mide 32 `dp` de alto, como los del inventario en la pantalla; los de la lista de servidores, 40, porque el de
+  un servidor lleva su carga abajo del nombre. El principal de cada pantalla ("Conectar", el "Aceptar" de la cuenta y el
+  de la creación) lleva la clase `principal` y un `<div class="oro">` adentro: es de oro macizo mientras se puede
+  apretar y se apaga como cualquiera cuando no.
+- La lista de servidores (`servidores.rml`) es una sola ventana con la forma de la original: los grupos son pestañas en
+  una columna a la izquierda (y en otra a la derecha si son más de diez), los servidores del elegido van en el medio y la
+  descripción abajo. Los servidores van en dos columnas más angostas si algún grupo tiene más de diez (`en-dos`). La
+  ventana es tan alta como su lista, de cuatro filas para arriba, y guarda el lugar del grupo que más servidores tiene
+  (`mostServers`) y el de las descripciones si algún grupo las tiene (`anyDescription`): nada se mueve al elegir otro.
+  Su medio es el de la ventana de la cuenta (`loginMiddle`).
+- La línea abajo de cada servidor es su carga, con los colores de la original en un solo degradé: verde, amarillo y rojo.
+  Crece cada vez que se elige un grupo (`chosenFlip` cambia y con él la animación). Lo que dice el servidor va en el color
+  de su carga. Sus PNG salen de `docs/superpowers/mockups/skin-ejemplo/export-portada.js`.
 - El 3D de la clase va donde diga la zona `vista` de `crear.rml`: `#fondo-vista` es su hueco en `crear-fondo.rml` y
   tiene que medir lo mismo. Lo que el juego dice de la clase sale sobre el pie del 3D, solo si `Text.bmd` lo trae.
 - La clase elegida lleva el filo de oro, también la que la cuenta todavía no puede crear, con el nombre más apagado.
 - La placa de cada personaje es tan ancha como su texto y crece hacia arriba.
 - Los cuatro números de una clase son su fuerza, agilidad, vitalidad y energía (y el comando del Dark Lord). El juego
   los nombra con textos de `Text.bmd` que pueden estar vacíos: en ese caso el nombre lo pone la piel. Son también
-  palabras de la piel "Servidores", "Crear personaje", "Nombre" y las de los botones que en season1 están dibujadas.
+  palabras de la piel "Elegí un grupo", "Sin PVP", "Crear personaje", "Nombre" y las de los botones que en season1 están
+  dibujadas.
 - La pregunta al borrar un personaje y la del código también las hace la piel si `Text.bmd` las trae vacías (1712 y
   1713). Lo mismo con cuatro avisos de un solo botón: el nivel alto (1711), el personaje que se borró (1714), el nombre
   prohibido (1715) y el personaje que no se pudo crear (1716). Cuál es lo dice `textNumber`, el número de su texto.
