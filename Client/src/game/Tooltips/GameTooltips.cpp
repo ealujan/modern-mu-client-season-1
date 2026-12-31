@@ -64,8 +64,6 @@ constexpr std::int32_t SetWindowWidth = 0x78;
 constexpr std::int32_t SetWindowDx = 0x5f;
 constexpr std::int32_t SetWindowDy = 0x28;
 constexpr Render::PackedColor SetWindowBackground{0x64};
-// 0x40eb2b: an option of 0xa5 or more without the class mark goes in red.
-constexpr std::uint8_t RedSetOption = 0xa5;
 // The Text.bmd texts (the address − 0x76bd1dc, over 300): the set's "%s %s" and "%s %s %s" carry them after the name
 // (0x770ce08 and 0x76c8c30).
 constexpr std::size_t SetTitleText = Tables::Texts::OutfitText;
@@ -201,9 +199,12 @@ Core::Expected<void, std::string> DrawTheSetWindow(Ui::GameHudContext& context, 
         WriteTheSetTitles(lines, next, i, titles);
         const std::array<std::uint8_t, 3>& option = list.entries[entry];
         const auto value = static_cast<std::uint8_t>(static_cast<std::uint32_t>(list.values[entry]) & 0xffu);
-        if (auto written = WriteTheSetOption(context.texts, lines.text[next], option[0], value); !written.HasValue())
-            return written;
-        lines.colors[next] = option[0] >= RedSetOption && option[1] == 0 ? TooltipMissing : TooltipOption;
+        const auto written = WriteTheSetOption(context.texts, lines.text[next], option[0], value);
+        if (!written.HasValue())
+            return Core::Unexpected(written.Error());
+        if (!written.Value())
+            continue;
+        lines.colors[next] = TooltipOption;
         lines.bold[next] = 0;
         ++next;
     }
@@ -258,7 +259,7 @@ Kernel::ItemState* HoveredItemOf(Kernel::WorldState& world)
 
 } // namespace
 
-Core::Expected<void, std::string> WriteTheSetOption(const Tables::TextTable* texts, std::string& line,
+Core::Expected<bool, std::string> WriteTheSetOption(const Tables::TextTable* texts, std::string& line,
                                                     std::uint8_t option, std::uint8_t value)
 {
     std::size_t index = 0;
@@ -277,12 +278,12 @@ Core::Expected<void, std::string> WriteTheSetOption(const Tables::TextTable* tex
     else if (option <= LastSetOption)
         index = ThirdOptionBase + option;
     else
-        return {};
+        return false;
     const std::optional<std::string_view> format = Ui::TextAt(texts, index);
     if (!format)
         return Core::Unexpected(std::format("0x40d530: sin el texto {} de Text.bmd", index));
     line = Crt::Sprintf(*format, static_cast<std::int32_t>(value));
-    return {};
+    return true;
 }
 
 namespace
@@ -357,8 +358,11 @@ Core::Expected<void, std::string> WriteTheLabelOption(const Tables::TextTable* t
     if (next >= TooltipLineCount)
         return Core::Unexpected(std::string("0x40edee: el cartel del set pasa de 30 renglones (el original "
                                             "escribe sobre el ítem del cursor, 0x7879f80)"));
-    if (auto written = WriteTheSetOption(texts, lines.text[next], option, value); !written.HasValue())
-        return written;
+    const auto written = WriteTheSetOption(texts, lines.text[next], option, value);
+    if (!written.HasValue())
+        return Core::Unexpected(written.Error());
+    if (!written.Value())
+        return {};
     lines.colors[next] = TooltipOption;
     lines.bold[next] = 0;
     ++next;
@@ -371,12 +375,12 @@ WriteTheLabelOptions(Ui::GameHudContext& context, std::span<const std::byte, Tab
     TooltipLines& lines = context.hud.tooltip;
     const auto byteAt = [&set](std::size_t offset) { return std::to_integer<std::uint8_t>(set[offset]); };
     std::size_t next = SetLabelFirstLine;
-    // 0x40ed11 and 0x40ed15: the second option and its value start at 0xff, and after the sixth pair that pair's remain
-    // (Q-C592).
-    std::uint8_t secondOption = NoSetOption;
-    std::uint8_t secondValue = NoSetOption;
     for (std::size_t slot = 0; slot < SetLabelSlots; ++slot)
     {
+        // 0x40ed11 and 0x40ed15: only the pairs have a second option. The original started it once for all the places,
+        // and the sixth pair's came out again in the ones after it (Q-C592, fixed).
+        std::uint8_t secondOption = NoSetOption;
+        std::uint8_t secondValue = NoSetOption;
         std::uint8_t firstOption = 0;
         std::uint8_t firstValue = 0;
         if (slot < SetPairCount)

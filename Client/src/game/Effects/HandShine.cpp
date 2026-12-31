@@ -37,28 +37,26 @@ glm::vec3 BoneOrigin(const Kernel::ActorState& actor, std::uint8_t bone)
 }
 } // namespace
 
-glm::vec3 HandShinePoint(std::span<const Kernel::ActorState> actors, std::size_t hero, std::size_t owner,
-                         std::int32_t subtype)
+glm::vec3 HandShinePoint(const Kernel::ActorState& owner, std::int32_t subtype)
 {
     // 0x53fe20..0x53fe42: the and 0x80000001 idiom on the subtype, which is 0 or 2.
     const auto hand = static_cast<std::size_t>(subtype % 2);
-    return BoneOrigin(actors[owner], actors[hero].hands[hand].bone);
+    return BoneOrigin(owner, owner.hands[hand].bone);
 }
 
 std::function<std::optional<glm::vec3>(std::uint64_t, std::int32_t)>
-ParticleActorHandsAmong(std::span<const Kernel::ActorState> actors, std::size_t hero)
+ParticleActorHandsAmong(std::span<const Kernel::ActorState> actors)
 {
-    return [actors, hero](std::uint64_t slot, std::int32_t subtype) -> std::optional<glm::vec3>
+    return [actors](std::uint64_t slot, std::int32_t subtype) -> std::optional<glm::vec3>
     {
-        if (slot >= actors.size() || hero >= actors.size())
+        if (slot >= actors.size())
             return std::nullopt;
-        return HandShinePoint(actors, hero, static_cast<std::size_t>(slot), subtype);
+        return HandShinePoint(actors[static_cast<std::size_t>(slot)], subtype);
     };
 }
 
-Core::Expected<void, std::string> RaiseTheHandShine(std::span<const Kernel::ActorState> actors, std::size_t hero,
-                                                    std::size_t slot, Particles::Particles& particles,
-                                                    Crt::CrtRandom& random)
+Core::Expected<void, std::string> RaiseTheHandShine(std::span<const Kernel::ActorState> actors, std::size_t slot,
+                                                    Particles::Particles& particles, Crt::CrtRandom& random)
 {
     const Kernel::ActorState& actor = actors[slot];
     const glm::vec3 point = BoneOrigin(actor, actor.hands[RightHand].bone);
@@ -73,7 +71,7 @@ Core::Expected<void, std::string> RaiseTheHandShine(std::span<const Kernel::Acto
             return Core::Unexpected(std::format("0x53d8a2: la 5fd/{} falla con el error {}", subtype,
                                                 static_cast<unsigned>(created.Error())));
         if (const std::optional<std::size_t> index = created.Value())
-            particles.All()[*index].position = HandShinePoint(actors, hero, slot, subtype);
+            particles.All()[*index].position = HandShinePoint(actor, subtype);
     }
     return {};
 }

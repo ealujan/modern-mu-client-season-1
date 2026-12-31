@@ -295,7 +295,7 @@ constexpr std::int32_t OverTheFinish = Client::Tests::QuestAlone + 60;
 
 TEST_F(QuestViewTest, AMovedFinishMovesItsClick)
 {
-    // Up to row 300: below the answers, which spend a click above them (Q-C870).
+    // Up to row 300, below the answers.
     const auto move = [](CharacterScene& scene) { scene.world.States().quest.layout.finish.top = 300; };
     EXPECT_TRUE(SentWithoutTheWire(CompleteStepAfterAClickAt(m_data, OverTheFinish, 310, move)));
     // The original's row.

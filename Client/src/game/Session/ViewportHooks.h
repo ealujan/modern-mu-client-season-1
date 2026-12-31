@@ -39,7 +39,6 @@ public:
     [[nodiscard]] Core::Expected<void, std::string> SetTheCastleGateState(Kernel::ActorState& actor,
                                                                           bool open) const override;
 
-    void ReleaseThePublishedHerosRaven() const override;
     [[nodiscard]] Core::Expected<void, std::string> RecreateTheRaven(Kernel::ActorState& actor) const override;
     void TurnOffTheHelpersOf(std::size_t rider) const override;
     [[nodiscard]] Core::Expected<void, std::string> CreateTheHelper(std::uint16_t type, const glm::vec3& position,

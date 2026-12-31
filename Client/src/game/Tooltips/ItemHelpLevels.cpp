@@ -118,16 +118,18 @@ void FillTheItemHelpLevels(Ui::GameHudContext& context, Tables::ItemCode item, T
 {
     ItemHelpLevels& levels = context.hud.itemHelp;
     // 0x5afc09..0x5afc1d
-    if (levels.item == item)
-        return;
-    levels.item = item;
-    for (std::size_t level = 0; level < ItemHelpLevelCount; ++level)
+    if (levels.item != item)
     {
-        ItemHelpRow& row = levels.rows[level];
-        row = RowOf(item, record, static_cast<std::int32_t>(level));
-        // 0x5aff9b..0x5b04c3: the own record opens and closes at each level.
-        const Models::LogicalAccess access(context.ownRecordDepth, context.random, Models::OwnRecordCloseRandoms);
-        row[ItemHelpUsable] = UsableBy(context.world.OwnCharacter(), row);
+        levels.item = item;
+        for (std::size_t level = 0; level < ItemHelpLevelCount; ++level)
+        {
+            levels.rows[level] = RowOf(item, record, static_cast<std::int32_t>(level));
+            // 0x5aff9b..0x5b04c3: the own record opens and closes at each level.
+            const Models::LogicalAccess access(context.ownRecordDepth, context.random, Models::OwnRecordCloseRandoms);
+        }
     }
+    // The stats change with the same item in the help; the original kept the first answer (Q-C750, fixed).
+    for (ItemHelpRow& row : levels.rows)
+        row[ItemHelpUsable] = UsableBy(context.world.OwnCharacter(), row);
 }
 } // namespace Client::Tooltips

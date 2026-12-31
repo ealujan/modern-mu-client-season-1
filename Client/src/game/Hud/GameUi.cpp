@@ -268,18 +268,17 @@ void StepTheUnownedClick(Kernel::WorldState& world)
     world.ChatInput().focus = Ui::ChatFocus::Game;
 }
 
-// 0x435bd0: the Crywolf interface's step (06 § La interfaz de Crywolf), only on map 34 (0x4303c0). With the results
-// (0x723bf9 at 1, from the BD 08) and the left button down (0x7d36874), over the button (300, 354) × (300, 330),
-// without the borders, it sets 0x723bdc to 5, which the draw reads to close them with the mouse still over it
-// (Q-C1342); anywhere it turns off the button and the edge (0x435c4e): with the results in view, the UI takes all the
-// clicks. Then the contract window (0x723a44 at 1 or 2, 0x435c5c: Events/Crywolf/CrywolfContract), with the hero's pet
+// 0x435bd0: the Crywolf interface's step (06 § La interfaz de Crywolf). With the results (0x723bf9 at 1, from the BD
+// 08) and the left button down (0x7d36874), over the button (300, 354) × (300, 330), without the borders, it sets
+// 0x723bdc to 5, which the draw reads to close them with the mouse still over it; anywhere it turns off the button and
+// the edge (0x435c4e): with the results in view, the UI takes all the clicks. The original did it only on map 34
+// (0x4303c0), and on another the results stayed (Q-C1342, fixed). Then, on map 34, the contract window (0x723a44 at 1
+// or 2, 0x435c5c: Events/Crywolf/CrywolfContract), with the hero's pet
 // (+0x318) and the step's send() for the Yes.
 Core::Expected<void, std::string> StepTheCrywolfInterface(const Ui::GameUiContext& context, const ModuleStates& states)
 {
     using Maps::CrywolfMap;
     constexpr std::int32_t ButtonPushed = 5;
-    if (context.world.CurrentMap() != CrywolfMap)
-        return {};
     const std::int32_t mouseX = context.mouseX;
     const std::int32_t mouseY = context.mouseY;
     Kernel::CrywolfInterface& crywolf = context.world.Crywolf().ui;
@@ -291,6 +290,8 @@ Core::Expected<void, std::string> StepTheCrywolfInterface(const Ui::GameUiContex
         mouse.leftHeld = false;
         mouse.pendingClick = false;
     }
+    if (context.world.CurrentMap() != CrywolfMap)
+        return {};
     return Events::Crywolf::StepTheContractWindow(Events::Crywolf::ContractWindowContext{
         .world = context.world,
         .map = context.world.CurrentMap(),

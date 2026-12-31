@@ -115,11 +115,6 @@ Core::Expected<void, std::string> ViewportHooks::SetTheCastleGateState(Kernel::A
     return CastleSiege::SetTheCastleGateState(actor, open, m_resources);
 }
 
-void ViewportHooks::ReleaseThePublishedHerosRaven() const
-{
-    Actors::PublishedHero(m_resources).darkSpirit.reset();
-}
-
 Core::Expected<void, std::string> ViewportHooks::RecreateTheRaven(Kernel::ActorState& actor) const
 {
     return Session::RecreateTransitionRaven(actor, m_resources);

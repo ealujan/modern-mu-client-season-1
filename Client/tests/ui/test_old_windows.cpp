@@ -557,19 +557,18 @@ TEST_F(OldWindowsTest, F6HidesTheWindowsAndShowsThemAgain)
     EXPECT_EQ(m_manager.focus, id);
 }
 
-// F6 with no window shown sets +0xa8 to 1 with the list empty: from then on F6 does nothing more, and a box opened
-// later is not hidden (Q-C573).
-TEST_F(OldWindowsTest, AFirstF6WithNothingShownLeavesF6Stuck)
+// F6 with no window shown hides nothing and leaves +0xa8 at 0: the next one hides a box opened later (Q-C573, fixed).
+TEST_F(OldWindowsTest, AnF6WithNothingShownLeavesTheNextOneWorking)
 {
     m_keys = {F6Key};
     ASSERT_TRUE(Step(639, 479).HasValue());
-    ASSERT_EQ(m_manager.hiddenByF6, 1);
+    ASSERT_EQ(m_manager.hiddenByF6, 0);
 
     const std::int32_t id = Open(Client::Ui::QuestionCase, "Hola");
     m_keys = {F6Key};
     ASSERT_TRUE(Step(639, 479).HasValue());
     EXPECT_TRUE(m_keys.empty());
-    EXPECT_EQ(Window(id).base.state, Client::Ui::ShownWindow);
+    EXPECT_EQ(Window(id).base.state, Client::Ui::HiddenWindow);
     EXPECT_EQ(m_manager.hiddenByF6, 1);
 }
 

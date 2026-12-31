@@ -77,7 +77,7 @@ CreateTheArrowEffect(const Kernel::ModelEffectArguments& arguments, Kernel::Worl
 // only the 0x13a effect of skill 0x2e reads, as its owner. With skill 0x34, 0x33 or 0x2e (0x53e741), one 0x53d9a0 shot
 // and the volley count (the own record's +0xf04, which it opens and closes), and it returns. With the flag at 1 (skill
 // 0x18 without a target, 0x53e2e0), three shots with o's +0x24 at a, a + 15 and a − 15 (four, at a + 5, a + 15, a − 5
-// and a − 15, with 0xa24 or 0xa25 in +0x2b8: +0x24 ends at a + 15, Q-C1218) and the volley count. Otherwise, one shot.
+// and a − 15, with 0xa24 or 0xa25 in +0x2b8), which ends at a, and the volley count. Otherwise, one shot.
 // Each 0x53d9a0 shot: the weapons (with the hero, the own record's, which it opens and closes; with another, those at
 // +0x2b8 and +0x2d8), the skill in [0x5767948] (WorldState::LastShotSkill) and one arrow per hand with a bow or
 // crossbow, each with its creation; with the 0x2e, only the 0x13a effect, with its joint 0x632/4 (0x51e01a). After the

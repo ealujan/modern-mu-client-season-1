@@ -23,6 +23,7 @@
 #include <span>
 #include <string>
 #include <string_view>
+#include <utility>
 
 // 0x5b79bd..0x5b801a of the item body (06 § Los tooltips, "El cuerpo del ítem"): the classes (0x5af590), what each
 // type adds, the set's stat (0x40dd80), the options (0x5b2320), the boxes and the set's options (0x40eee0). The texts
@@ -276,14 +277,14 @@ void WriteTheItemClasses(const Ui::GameHudContext& context, TooltipWriter& lines
     WriteTheClassesThatCannot(lines, record, other);
 }
 
-Core::Expected<void, std::string> WriteAnOption(Ui::GameHudContext& context, TooltipWriter& lines,
+Core::Expected<bool, std::string> WriteAnOption(Ui::GameHudContext& context, TooltipWriter& lines,
                                                 Tables::ItemCode type, std::uint8_t tag, std::uint8_t value)
 {
     const auto found = std::ranges::find(OptionTexts, tag, &OptionText::tag);
     if (found == OptionTexts.end())
-        return {};
+        return false;
     if (tag == LuckOption && type >= FirstQuestItem && type <= LastQuestItem)
-        return {};
+        return false;
     switch (found->argument)
     {
     case OptionArgument::None:
@@ -304,7 +305,7 @@ Core::Expected<void, std::string> WriteAnOption(Ui::GameHudContext& context, Too
         break;
     }
     }
-    return {};
+    return true;
 }
 
 namespace
@@ -378,8 +379,11 @@ Core::Expected<void, std::string> WriteTheOptionLines(Frame& frame)
                 std::format("0x5b7c8d: la opción {} de {} lee su valor fuera de D+0x2b..D+0x3b", i, item.optionCount));
         const std::uint8_t tag = item.optionBytes[i];
         const std::uint8_t value = item.optionBytes[Kernel::ItemOptionValueOffset + i];
-        if (auto written = WriteAnOption(frame.context, frame.lines, type, tag, value); !written.HasValue())
-            return written;
+        const auto written = WriteAnOption(frame.context, frame.lines, type, tag, value);
+        if (!written.HasValue())
+            return Core::Unexpected(written.Error());
+        if (!written.Value())
+            continue;
         lines.Color(TooltipOption);
         lines.Bold(0);
         lines.Next();
@@ -419,7 +423,7 @@ Core::Expected<void, std::string> WriteTheHornLines(Frame& frame)
         // 0x5b7e49..0x5b7e8b: 0x5b2320(0, line, 0x4c, 0, 0), and the line also adds a half.
         if (auto written = WriteAnOption(frame.context, frame.lines, Tables::ItemCode{}, HornOption, 0);
             !written.HasValue())
-            return written;
+            return Core::Unexpected(std::move(written).Error());
         lines.Color(TooltipOption);
         lines.Bold(0);
         lines.Next();
@@ -449,7 +453,7 @@ std::string_view UpToTheZero(std::span<const char> bytes)
 }
 
 // A line of 0x40eee0: the option with its value (0x40d530), in blue if it is the next one in the own record's list and
-// the set has it worn; otherwise, in gray.
+// the set has it worn; otherwise, in gray. One that 0x40d530 does not know has no line, but the list goes past it.
 Core::Expected<void, std::string> WriteASetOption(Frame& frame, std::uint8_t option, std::uint8_t value,
                                                   std::size_t slot, std::uint8_t active, std::uint8_t& start)
 {
@@ -458,19 +462,19 @@ Core::Expected<void, std::string> WriteASetOption(Frame& frame, std::uint8_t opt
     std::string* line = lines.Current();
     if (line == nullptr)
         return Core::Unexpected(lines.Error());
-    if (auto written = WriteTheSetOption(lines.Texts(), *line, option, value); !written.HasValue())
-        return written;
+    const auto written = WriteTheSetOption(lines.Texts(), *line, option, value);
+    if (!written.HasValue())
+        return Core::Unexpected(written.Error());
     if (start >= Player::ItemSetOptionCapacity)
         return Core::Unexpected(std::format("0x40f160: las opciones del conjunto leen la entrada {} de 16 (las marcas "
                                             "de +0x937c como opciones)",
                                             start));
-    if (list.entries[start][0] == option && slot < active && active != NoSet)
-    {
-        lines.Color(TooltipOption);
+    const bool worn = list.entries[start][0] == option && slot < active && active != NoSet;
+    if (worn)
         ++start;
-    }
-    else
-        lines.Color(TooltipOff);
+    if (!written.Value())
+        return {};
+    lines.Color(worn ? TooltipOption : TooltipOff);
     lines.Bold(0);
     lines.Next();
     return {};
@@ -531,17 +535,18 @@ ActiveOptionsOf(std::span<const std::byte, Tables::ItemSetOptionRecordSize> reco
     return options;
 }
 
-// 0x40f0c0..0x40f255: after the sixth pair the second option stays that pair's (Q-C592).
+// 0x40f0c0..0x40f255: the six pairs, the two extras and the full set's five.
 Core::Expected<void, std::string> WriteTheSetSlots(Frame& frame,
                                                    std::span<const std::byte, Tables::ItemSetOptionRecordSize> record,
                                                    ActiveSetOptions options)
 {
     const Player::ItemSetOptionList& list = frame.context.world.ItemSets().list;
     const auto byteAt = [&record](std::size_t offset) { return std::to_integer<std::uint8_t>(record[offset]); };
-    std::uint8_t secondOption = NoSet;
-    std::uint8_t secondValue = NoSet;
     for (std::size_t slot = 0; slot < SetSlots; ++slot)
     {
+        // Only the pairs have a second option; the original repeated the sixth pair's after it (Q-C592, fixed).
+        std::uint8_t secondOption = NoSet;
+        std::uint8_t secondValue = NoSet;
         std::uint8_t firstOption = 0;
         std::uint8_t firstValue = 0;
         if (slot < SetPairCount)
