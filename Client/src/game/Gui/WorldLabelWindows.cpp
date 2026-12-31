@@ -8,16 +8,13 @@
 #include "Gui/ViewFields.h"
 #include "Hud/WorldLabelsView.h"
 #include "Render/CanvasTransform.h"
-#include "Render/GuiDrawList.h"
 #include "Tooltips/FloorItemNames.h"
 
-#include <cstddef>
 #include <format>
 #include <iterator>
 #include <memory>
 #include <string>
 #include <string_view>
-#include <utility>
 #include <vector>
 
 namespace Client::GameGui

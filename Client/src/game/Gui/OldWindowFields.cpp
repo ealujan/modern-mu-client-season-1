@@ -1,6 +1,5 @@
 #include "Gui/OldWindowFields.h"
 
-#include "Gui/PartyWindows.h"
 #include "Gui/ViewFields.h"
 #include "Ui/EditView.h"
 #include "Ui/OldControlViews.h"
