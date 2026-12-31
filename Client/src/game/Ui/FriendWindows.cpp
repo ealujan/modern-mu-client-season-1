@@ -272,11 +272,6 @@ void RefreshTheTab(Ui::OldWindowManager& manager, Ui::OldWindow& tab)
     Ui::ScrollTheList(tab.tab.list, tab.tab.friends.size(), 0);
 }
 
-Core::Expected<void, std::string> Cut(std::string what)
-{
-    return Core::Unexpected(std::move(what));
-}
-
 Core::Expected<void, std::string> Send(const Ui::OldWindowStepView& view, Ui::FriendSend packet, std::string_view where)
 {
     if (!view.send)
@@ -531,7 +526,8 @@ Core::Expected<void, std::string> HandleTheWindowsTabMessage(Ui::OldWindowManage
     const Ui::OldWindow* chosen = Ui::FindTheOldWindow(manager, id);
     // 0x49ea7f: 0x45a9c0 over what 0x490a00 gave, without checking for NULL.
     if (chosen == nullptr)
-        return Cut("0x49ea7f: el renglón de una ventana que ya no está (0x45a9c0 sobre NULL)");
+        return Core::Unexpected(
+            std::string("0x49ea7f: el renglón de una ventana que ya no está (0x45a9c0 sobre NULL)"));
     // The top one on view is minimized; otherwise, it is raised.
     if (chosen->base.state != Ui::HiddenWindow && SelectedWindow(tab) == Ui::TopOldWindow(manager))
     {
@@ -577,7 +573,7 @@ Core::Expected<void, std::string> StepTheStateButton(Ui::OldWindowManager& manag
                                                      const Ui::OldWindowStepView& view)
 {
     if (view.measure == nullptr || view.texts == nullptr)
-        return Cut("0x4a3030: el botón del estado sin la medida de su texto");
+        return Core::Unexpected(std::string("0x4a3030: el botón del estado sin la medida de su texto"));
     const std::string label = view.texts->At(StateButtonText);
     const Render::Text::TextExtent extent = view.measure->measure.Measure(view.measure->dcFont, label);
     const std::int32_t width = Render::Text::DesignX(extent.width, view.measure->screen);
@@ -698,7 +694,7 @@ Core::Expected<void, std::string> PlaceTheTabForTheDraw(Ui::OldWindowManager& ma
         return Ui::Steps::PostAndStep(manager, tab, type, *view.globals, *view.stepView);
     if (std::ranges::any_of(tab.base.queue, [](const Ui::OldMessage& message)
                             { return message.type != Ui::PlaceMessage && message.type != Ui::SizeMessage; }))
-        return Cut("0x45aa50: un mensaje funcional de dibujo sin los servicios del paso");
+        return Core::Unexpected(std::string("0x45aa50: un mensaje funcional de dibujo sin los servicios del paso"));
     tab.base.queue.push_back(Ui::OldMessage{.type = type, .a = 0, .b = 0, .text = {}});
     while (!tab.base.queue.empty())
     {

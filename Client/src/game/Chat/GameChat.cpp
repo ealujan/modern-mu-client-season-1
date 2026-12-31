@@ -139,11 +139,6 @@ Core::Expected<void, std::string> AddNotice(const GameChatContext& context, std:
     return AddMessage(context, "", text.Value(), type, where);
 }
 
-std::int32_t LengthOf(const Ui::ChatBuffer& buffer)
-{
-    return static_cast<std::int32_t>(Ui::CStringOf(buffer).size());
-}
-
 // The vtable + 0x4c of the EDIT of [0x5763504] with 0 and the + 4 with 3 (0x4b558a..0x4b55ab).
 void HideTheDialogEdit(Ui::ChatInputState& input)
 {
@@ -506,9 +501,9 @@ void ReadWhatWasTyped(Ui::ChatInputState& input, bool chatOpen)
     {
         Ui::ReadTheChatFields(input);
         Ui::RememberTheMessage(input, Ui::CStringOf(input.messageBuffer));
-        input.whisperLength = LengthOf(input.whisperBuffer);
+        input.whisperLength = Ui::LengthOf(input.whisperBuffer);
     }
-    input.messageLength = LengthOf(input.messageBuffer);
+    input.messageLength = Ui::LengthOf(input.messageBuffer);
 }
 
 Core::Expected<bool, std::string> SomethingTakesTheEnter(const GameChatContext& context)

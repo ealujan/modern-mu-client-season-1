@@ -189,4 +189,10 @@ struct GameUiState
     bool optionsRequested = false;
 };
 
+// 0x78aba28 and 0x78aba2c, the NPC corner, from where the window's layout stands it.
+inline void WriteTheNpcCorner(GameUiState& ui, const Kernel::LayoutBox& window)
+{
+    ui.npcWindowX = window.left;
+    ui.npcWindowY = window.top;
+}
 } // namespace Client::Ui

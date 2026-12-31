@@ -288,8 +288,7 @@ Core::Expected<bool, std::string> StepTheKeypad(const Ui::GameUiContext& context
     // 0x5e9abf..0x5e9ae1.
     if (mouse.releasedClick)
         npcWindows.keypadPressed = 0;
-    mouse.pendingClick = false;
-    mouse.leftHeld = false;
+    Kernel::SpendTheClick(mouse);
     return true;
 }
 

@@ -67,12 +67,6 @@ constexpr std::int32_t LastBridgeSecondCloak = 6;
 
 using Npc::LevelRange;
 
-bool SecondClass(std::uint8_t characterClass)
-{
-    const Kernel::CharacterClass kind = Kernel::BaseClassOf(characterClass);
-    return kind == Kernel::CharacterClass::MagicGladiator || kind == Kernel::CharacterClass::DarkLord;
-}
-
 // 0x632e30 with a Text.bmd text.
 Result MessageBoxOf(const Ui::GameUiContext& context, std::size_t index, std::string_view where)
 {
@@ -101,7 +95,7 @@ void ShowTheNpcWindow(Ui::GameHudContext& context, const EventsState& events, Ev
             Ui::ZoneOr(zones, "ventana", -1,
                        Ui::Rect{.x = window.left, .y = window.top, .width = window.width, .height = window.height});
         window = {.left = box.x, .top = box.y, .width = box.width, .height = box.height};
-        WriteTheNpcCorner(context.world.GameUi(), window);
+        Ui::WriteTheNpcCorner(context.world.GameUi(), window);
     }
 }
 
@@ -159,7 +153,7 @@ Result StepTheBloodCastleWindow(const Ui::GameUiContext& context, const EventsSt
         // 0x5e5f61..0x5e6080: each bridge opens and closes the own record for its level before checking the mouse.
         const Kernel::ActorState& hero = context.world.Hero();
         const LevelRange& levels =
-            Npc::BridgeLevels[bridge + (SecondClass(hero.characterClass) ? Npc::BridgeCount : 0)];
+            Npc::BridgeLevels[bridge + (Kernel::IsGladiatorOrLord(hero.characterClass) ? Npc::BridgeCount : 0)];
         bool open = true;
         {
             const Models::LogicalAccess own(context.world.OwnRecordDepth(), context.random,
@@ -249,12 +243,12 @@ Result StepTheEventNpcWindow(const Ui::GameUiContext& context, const EventsState
     const Kernel::NpcWindowLayouts& layouts = context.world.GameUi().npcLayouts;
     if (panels.IsOpen(Ui::EventNpcPanel))
     {
-        WriteTheNpcCorner(context.world.GameUi(), layouts.devilSquare.window);
+        Ui::WriteTheNpcCorner(context.world.GameUi(), layouts.devilSquare.window);
         return StepTheDevilSquareWindow(context, events, panels);
     }
     if (!panels.IsOpen(Ui::SecondEventNpcPanel))
         return {};
-    WriteTheNpcCorner(context.world.GameUi(), layouts.bloodCastle.window);
+    Ui::WriteTheNpcCorner(context.world.GameUi(), layouts.bloodCastle.window);
     return StepTheBloodCastleWindow(context, events);
 }
 

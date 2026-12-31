@@ -1,5 +1,6 @@
 #pragma once
 
+#include "Render/PackedColor.h"
 #include "Ui/BoxedText.h"
 #include "Render/Text/FontSet.h"
 #include "Ui/Widget.h"
@@ -20,10 +21,18 @@ namespace Client::Ui::WindowDrawing
 // SelectObject on the text DC (0x57634f4): the font the following texts measure and draw with.
 void SelectFont(Ui::GameHudContext& context, Render::Text::FontKind font);
 
+void SetColors(Ui::GameHudContext& context, Render::PackedColor text, Render::PackedColor background = {});
+
 // What 0x554180 and 0x5542f0 leave in 0x77f31b8 and 0x77f31bc after drawing `text` (limit 0: no box): the measure
 // in the DC's font, the width clipped to `limit` if positive and smaller, scaled to 640 × 480. The fills keep it
 // without drawing.
 void KeepTheMeasure(Ui::GameHudContext& context, std::string_view text, std::int32_t limit);
+
+// What 0x623690 leaves: the measure of the text it centres, without a box.
+void KeepTheCenteredMeasure(Ui::GameHudContext& context, std::string_view text);
+
+// KeepTheMeasure with a box of `designWidth` of the 640.
+void KeepTheBoxedMeasure(Ui::GameHudContext& context, std::string_view text, std::uint32_t designWidth);
 
 // KeepTheMeasure with the title box's width (120 · W / 640).
 void KeepTheTitleMeasure(Ui::GameHudContext& context, std::string_view text);

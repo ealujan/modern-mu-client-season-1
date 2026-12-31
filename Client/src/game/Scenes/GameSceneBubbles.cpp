@@ -10,6 +10,7 @@
 #include "Render/Frame/SceneCanvas.h"
 #include "Scenes/GameFrame.h"
 #include "Scenes/GameStages.h"
+#include "Scenes/ShownWindow.h"
 
 #include <memory>
 #include <string>
@@ -19,14 +20,6 @@ namespace Client::Scenes
 {
 namespace
 {
-// What a document put in the GUI's list, drawn after the batch before it. Nothing leaves the batch in one piece.
-void FlushWhatItDrew(Render::Frame::SceneCanvas& canvas)
-{
-    if (canvas.gui.Commands().empty())
-        return;
-    canvas.flushSprites();
-    canvas.flushGui();
-}
 } // namespace
 
 ScopedHeadPorts::ScopedHeadPorts(Chat::ChatRuntime& chat, GameGui::BubbleWindows* windows,

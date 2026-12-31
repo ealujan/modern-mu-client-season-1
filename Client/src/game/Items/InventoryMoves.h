@@ -107,6 +107,9 @@ struct InventoryServices
 // helpers.
 [[nodiscard]] GAME_API InventoryServices InventoryServicesOf(const Kernel::WorldEntryResources& resources);
 
+// `services`, or empty ones: whatever needs one of them stops.
+[[nodiscard]] const InventoryServices& ServicesOrNone(const InventoryServices* services);
+
 // The width (+0x24) and the height (+0x25) of `type`'s Item.bmd record.
 struct ItemFootprint
 {
@@ -402,8 +405,6 @@ Core::Expected<Kernel::ItemState*, std::string> CellAt(std::span<Kernel::ItemSta
                                                        std::string_view where);
 
 bool IsLevelThreeWizardsRing(const Kernel::ItemState& item);
-
-Kernel::ActorState& HeroOf(Kernel::WorldState& world);
 
 inline constexpr Tables::ItemCode DarkRaven = Tables::ItemCodes::DarkRaven;
 inline constexpr std::size_t LeftHandSlot = 1;

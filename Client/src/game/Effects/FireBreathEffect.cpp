@@ -30,18 +30,6 @@ namespace
 using Math::D;
 using Math::F32;
 
-// 0x5fc8f0 and 0x5fcbd0.
-glm::vec3 Rotated(const glm::vec3& vector, const glm::vec3& angles)
-{
-    return Math::OriginalVectorRotate(vector, Math::OriginalAngleMatrix(angles));
-}
-
-// fld/fadd/fstp per axis.
-glm::vec3 Sum(const glm::vec3& a, const glm::vec3& b)
-{
-    return {F32(D(a.x) + D(b.x)), F32(D(a.y) + D(b.y)), F32(D(a.z) + D(b.z))};
-}
-
 // 0x51fef0(point, 1): twenty 0x5c5/2 at the point with z 30 more, each with the angles (rand() % 60 + 150; 0; rand() %
 // 30), the light (1, 1, 1) and scale 1, drawn even when there is no room; then, with the 1, the 0x5ee/0 there with the
 // angles at 0 and scale 4.
@@ -94,10 +82,10 @@ Core::Expected<void, std::string> BeginTheFireBreath(Effects::ModelEffect& effec
     effect.life = Life;
     effect.speed = 1.0f;
     effect.velocity = {0.0f, Push, 0.0f};
-    effect.transform.position = Sum(Rotated(Lift, angles), origin);
+    effect.transform.position = Math::OriginalVectorAdd(Math::OriginalRotated(Lift, angles), origin);
     for (std::size_t mouth = 0; mouth < Mouths.size(); ++mouth)
     {
-        const glm::vec3 point = Sum(Rotated(Mouths[mouth], angles), origin);
+        const glm::vec3 point = Math::OriginalVectorAdd(Math::OriginalRotated(Mouths[mouth], angles), origin);
         // [ebp−0x30]: x is redone each round and y adds up the rounds without going back to the effect's.
         glm::vec3 turned = angles;
         for (int turn = 0; turn < Turns; turn += TurnStep)
@@ -143,7 +131,7 @@ Core::Expected<void, std::string> StepTheFireBreath(Effects::ModelEffect& effect
     effect.transform.scale = F32(static_cast<double>(size) * (static_cast<double>(Fade - effect.life) * Growth));
     for (std::size_t side = 0; side < Sides.size(); ++side)
     {
-        effect.start = Sum(Rotated(Sides[side], turned), effect.transform.position);
+        effect.start = Math::OriginalVectorAdd(Math::OriginalRotated(Sides[side], turned), effect.transform.position);
         if (auto made =
                 CreateHighParticle(context.world, context.random, context.worldClock, Fire, effect.start, angles,
                                    glm::vec3(1.0f), FireSubtype, effect.transform.scale, SideAddresses[side]);

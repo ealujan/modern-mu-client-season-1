@@ -9,7 +9,6 @@
 #include "Kernel/WindowLayouts.h"
 #include "Kernel/WorldState.h"
 #include "Math/X87.h"
-#include "Models/LogicalAccess.h"
 #include "Npc/NpcWindowState.h"
 #include "Npc/NpcWindowViews.h"
 #include "Render/Text/FontSet.h"
@@ -21,6 +20,7 @@
 #include "Ui/GridCells.h"
 #include "Ui/HelpView.h"
 #include "Ui/ItemMarks.h"
+#include "Ui/OwnRecordAccess.h"
 #include "Ui/PanelRegistry.h"
 #include "Ui/ZenText.h"
 
@@ -74,11 +74,6 @@ constexpr float FeePerSquaredLevel = std::bit_cast<float>(0x3d23d70bu);
 
 using Math::F32;
 using Math::Truncate;
-
-Models::LogicalAccess OwnAccess(Ui::GameHudContext& context)
-{
-    return Models::LogicalAccess(context.ownRecordDepth, context.random, Models::OwnRecordCloseRandoms);
-}
 
 // 0x5f5457..0x5f55fc: the warehouse fee, _ftol(level² · 0.04f) plus 2 · level when locked; below 1 is 1, from 1000
 // it drops to the hundred and from 100 to the ten (C division).
@@ -249,7 +244,7 @@ Core::Expected<void, std::string> FillTheStoredZen(Ui::GameHudContext& context, 
     SelectFont(context, FontKind::Bold);
     std::uint32_t zen = 0;
     {
-        const auto own = OwnAccess(context);
+        const auto own = Ui::OwnAccess(context);
         zen = context.world.OwnCharacter().warehouseZen;
     }
     view.zen = Ui::FormatZen(zen);
@@ -278,7 +273,7 @@ Core::Expected<void, std::string> FillTheWarehouseFee(Ui::GameHudContext& contex
     context.hud.textColors.text = WindowPriceColors.text;
     std::int32_t fee = 0;
     {
-        const auto own = OwnAccess(context);
+        const auto own = Ui::OwnAccess(context);
         fee = WarehouseFee(context.world.OwnCharacter().level, view.locked);
     }
     view.fee = Ui::FormatZen(static_cast<std::uint32_t>(fee));
@@ -370,11 +365,6 @@ void Show(const std::function<std::optional<Layout>(const View&)>& port, const V
         layout = *placed;
 }
 
-void WriteTheNpcCorner(Ui::GameUiState& ui, const Kernel::LayoutBox& window)
-{
-    ui.npcWindowX = window.left;
-    ui.npcWindowY = window.top;
-}
 } // namespace
 
 Core::Expected<void, std::string> DrawTheNpcShop(Ui::GameHudContext& context, Ui::PanelRegistry& panels,
@@ -384,12 +374,12 @@ Core::Expected<void, std::string> DrawTheNpcShop(Ui::GameHudContext& context, Ui
         return {};
     Ui::GameUiState& ui = context.world.GameUi();
     Kernel::ShopLayout& layout = ui.npcLayouts.shop;
-    WriteTheNpcCorner(ui, layout.window);
+    Ui::WriteTheNpcCorner(ui, layout.window);
     ShopView view;
     if (auto filled = FillTheShop(context, npc, taxes, layout, view); !filled.HasValue())
         return filled;
     Show(npc.ports.showShop, view, layout);
-    WriteTheNpcCorner(ui, layout.window);
+    Ui::WriteTheNpcCorner(ui, layout.window);
     return {};
 }
 
@@ -400,12 +390,12 @@ Core::Expected<void, std::string> DrawTheWarehouse(Ui::GameHudContext& context, 
         return {};
     Ui::GameUiState& ui = context.world.GameUi();
     Kernel::VaultLayout& layout = ui.npcLayouts.vault;
-    WriteTheNpcCorner(ui, layout.window);
+    Ui::WriteTheNpcCorner(ui, layout.window);
     VaultView view;
     if (auto filled = FillTheWarehouse(context, layout, view); !filled.HasValue())
         return filled;
     Show(ports.showVault, view, layout);
-    WriteTheNpcCorner(ui, layout.window);
+    Ui::WriteTheNpcCorner(ui, layout.window);
     return {};
 }
 

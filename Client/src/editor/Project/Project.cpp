@@ -1,5 +1,6 @@
 #include "Project/Project.h"
 
+#include "Core/Bytes.h"
 #include "Core/ErrorText.h"
 #include "Core/Expected.h"
 #include "Core/PathText.h"
@@ -29,19 +30,9 @@ namespace
 {
 constexpr std::string_view ManifestName = "project.json";
 
-ProjectError MakeError(ProjectErrorKind kind, const std::filesystem::path& path, std::string message)
-{
-    return {kind, std::move(message), path, {}};
-}
-
 std::span<const std::byte> BytesOf(std::string_view text)
 {
     return std::as_bytes(std::span(text.data(), text.size()));
-}
-
-std::string TextOf(std::span<const std::byte> bytes)
-{
-    return {reinterpret_cast<const char*>(bytes.data()), bytes.size()};
 }
 
 // Where the file that does not read is: the project's copy or the original.
@@ -244,7 +235,7 @@ Core::Expected<Project, ProjectError> Project::Open(const std::filesystem::path&
     {
         return Core::Unexpected(bytes.Error());
     }
-    auto manifest = ReadManifest(TextOf(bytes.Value()));
+    auto manifest = ReadManifest(Core::TextOf(bytes.Value()));
     if (!manifest.HasValue())
     {
         ProjectError corrupt = manifest.Error();

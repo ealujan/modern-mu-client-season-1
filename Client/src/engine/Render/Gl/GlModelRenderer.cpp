@@ -4,6 +4,7 @@
 #include "Core/Log.h"
 #include "Math/HalfLifeMath.h"
 #include "Platform/Sdl/GlLoader.h"
+#include "Render/Gl/BufferOffset.h"
 #include "Render/Gl/GlBonePalettes.h"
 #include "Render/Gl/GlConventions.h"
 #include "Render/Gl/GlName.h"
@@ -40,12 +41,6 @@ namespace
 // The VBO is a raw copy of the ModelVertex array: nine packed floats.
 static_assert(std::is_standard_layout_v<Render::ModelVertex>);
 static_assert(sizeof(Render::ModelVertex) == 9 * sizeof(float));
-
-// glVertexAttribPointer takes the offset inside the VBO as a pointer.
-const void* BufferOffset(std::size_t bytes)
-{
-    return reinterpret_cast<const void*>(bytes);
-}
 
 void DescribeVertices(const Platform::Sdl::GlFunctions& gl)
 {

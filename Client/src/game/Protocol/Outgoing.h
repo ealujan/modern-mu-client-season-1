@@ -26,4 +26,7 @@ struct Outgoing
 
 // With the XOR32, to encrypt as C3, like the login and the keepalive.
 [[nodiscard]] Outgoing EncryptedC1(const Network::PacketWriter& writer);
+
+// A C2 with the XOR32 from byte 4, which the Connection encrypts as a C4.
+[[nodiscard]] Outgoing EncryptedC2(const Network::PacketWriter& writer);
 } // namespace Client::Protocol

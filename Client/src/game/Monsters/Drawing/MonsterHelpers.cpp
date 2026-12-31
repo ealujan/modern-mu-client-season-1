@@ -1,6 +1,7 @@
 #include "Monsters/Drawing/MonsterHelpers.h"
 
 #include "Core/Expected.h"
+#include "Core/Ranges.h"
 #include "Crt/CrtRandom.h"
 #include "Kernel/NamedBone.h"
 #include "Maps/MapId.h"
@@ -86,11 +87,6 @@ constexpr std::int16_t PoolSize = 0x190;
 
 using Math::D;
 using Math::F32;
-
-bool Within(std::uint16_t value, std::uint16_t first, std::uint16_t last)
-{
-    return value >= first && value <= last;
-}
 
 bool Resting(const Kernel::ActorState& actor)
 {
@@ -1021,7 +1017,7 @@ Handled DrawTheCrywolfCase(MonsterHelperPass& pass)
     Kernel::ActorState& actor = pass.actor;
     const std::uint16_t type = actor.type;
     const std::uint8_t action = actor.animation.action;
-    if (Within(type, 0x204, 0x208))
+    if (Core::IsWithin(type, 0x204, 0x208))
     {
         // 0x4343a9: returns 0 and the chain goes on.
         if (auto drawn = DrawTheCrywolfMark(pass); !drawn.HasValue())
@@ -1666,7 +1662,7 @@ Handled DrawTheEffectsOf1a3To1a9(MonsterHelperPass& pass)
     Kernel::ActorState& actor = pass.actor;
     const std::uint16_t type = actor.type;
     // 0x441430: outside the table it leaves without touching anything; 0x1a8 goes straight to 0x442dd5.
-    if (!Within(type, 0x1a3, 0x1a9) || type == 0x1a8)
+    if (!Core::IsWithin(type, 0x1a3, 0x1a9) || type == 0x1a8)
         return false;
     Result drawn{};
     switch (type)
@@ -1709,7 +1705,7 @@ Handled DrawTheEffectsOf1b6To1bb(MonsterHelperPass& pass)
     Kernel::ActorState& actor = pass.actor;
     const std::uint16_t type = actor.type;
     // 0x427200: outside the table, 0x428dc0 without touching +4.
-    if (!Within(type, 0x1b6, 0x1bb))
+    if (!Core::IsWithin(type, 0x1b6, 0x1bb))
         return false;
     Result drawn{};
     switch (type)

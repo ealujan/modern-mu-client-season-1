@@ -1,14 +1,13 @@
 #include "CastleSiege/CastleSiegeState.h"
 #include "CastleSiege/CastleWindowView.h"
 #include "Core/Expected.h"
-#include "Core/PixelSize.h"
 #include "Gui/CastleDocuments.h"
 #include "Kernel/WorldState.h"
 #include "Render/CanvasTransform.h"
 #include "Render/Frame/SceneCanvas.h"
-#include "Render/ScreenLayout.h"
 #include "Scenes/GameFrame.h"
 #include "Scenes/GameStages.h"
+#include "Scenes/ShownWindow.h"
 #include "Session/RuntimeStates.h"
 #include "Ui/WindowZones.h"
 
@@ -27,21 +26,15 @@ namespace
 {
 using CastleSiege::CastleLayer;
 
-Render::CanvasTransform CanvasOf(const GameFrame& frame)
-{
-    const Core::PixelSize screen = frame.canvas != nullptr ? frame.canvas->screen : frame.screen;
-    return Render::ScreenLayout::For(screen).Transform(Render::Canvas::Right);
-}
-
 CastleSiege::CastlePorts CastlePortsOf(GameFrame& frame, GameGui::CastleDocuments& documents)
 {
     auto place = [&frame, &documents](CastleLayer layer, const CastleSiege::CastleViews& views)
-    { documents.Place(layer, views, CanvasOf(frame)); };
+    { documents.Place(layer, views, CanvasOf(frame, Render::Canvas::Right)); };
     auto zone = [&documents](CastleLayer layer, std::string_view name, int index)
     { return documents.Zone(layer, name, index); };
     auto show = [&frame, &documents](CastleLayer layer, const CastleSiege::CastleViews& views)
     {
-        const Render::CanvasTransform canvas = CanvasOf(frame);
+        const Render::CanvasTransform canvas = CanvasOf(frame, Render::Canvas::Right);
         if (!documents.Show(layer, views, canvas))
             return false;
         if (frame.canvas != nullptr)

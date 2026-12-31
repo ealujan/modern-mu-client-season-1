@@ -100,7 +100,8 @@ The client is moving to modules ([ADR 0023](docs/adr/0023-client-module-architec
 3. Includes respect the layers. In CI, `check_layers.py` rejects an include that goes up a layer
    or reaches a module of the same layer that `may_use` does not name, and a file without a module.
    A function stays within 60 lines: `check_function_size.py` rejects a longer one, unless it is a
-   switch transcribed from the original that its exceptions list. A value fixed outside its file (an
+   switch transcribed from the original that its exceptions list. A short function lives in one file:
+   `check_repeated_functions.py` rejects a second copy. A value fixed outside its file (an
    opcode, an item code, a skill, a text line) is named once in its space's home:
    `check_named_values.py` rejects a second literal.
 4. A new packet, from AR2 on: its layout in `Protocol/<Module>/`, its handler and its row in the opcode table, in place

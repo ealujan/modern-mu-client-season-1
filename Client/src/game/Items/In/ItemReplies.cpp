@@ -352,7 +352,7 @@ Core::Expected<void, std::string> ApplyDropResult(const Protocol::Items::DropRes
     {
         // 0x4d10f2..0x4d13c5: all with the record open, also 0x512a30 and 0x443d40.
         const auto place = static_cast<std::size_t>(result.slot);
-        Kernel::ActorState& hero = HeroOf(world);
+        Kernel::ActorState& hero = world.Hero();
         const Models::LogicalAccess own(world.OwnRecordDepth(), context.random, Models::OwnRecordCloseRandoms);
         ItemState& item = world.OwnCharacter().equipment.at(place);
         // 0x4d11b8..0x4d11df: the raven of +0x430.

@@ -206,8 +206,7 @@ Result StepTheContractWindow(const ContractWindowContext& context)
         // 0x4361b4..0x4361c6.
         if (mouse.leftHeld)
         {
-            mouse.leftHeld = false;
-            mouse.pendingClick = false;
+            Kernel::SpendTheClick(mouse);
         }
         return {};
     }
@@ -215,8 +214,7 @@ Result StepTheContractWindow(const ContractWindowContext& context)
     if (ui.byte723a44 == NoticeWindow && StrictlyInside(BoxOf(context, ConfirmZone, ContractConfirmBox), x, y) &&
         mouse.leftHeld)
     {
-        mouse.leftHeld = false;
-        mouse.pendingClick = false;
+        Kernel::SpendTheClick(mouse);
         ui.dwords723bdc[0] = ConfirmPushed;
     }
     return {};

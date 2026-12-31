@@ -92,13 +92,6 @@ Core::Expected<void, std::string> CancelPopup(Kernel::WorldState& world, const C
     return Ui::CancelThePanelDialog(world.Panels().delegated.panelDialog, answerer);
 }
 
-void ConsumeClick(Kernel::WorldState& world)
-{
-    world.Mouse().pendingClick = false;
-    world.Mouse().updateTime = 0;
-    world.Mouse().updateTimeMax = 6;
-}
-
 // 0x64b400, through 0x64b700.
 bool HeroCanRegister(Kernel::WorldState& world, Crt::CrtRandom& random)
 {

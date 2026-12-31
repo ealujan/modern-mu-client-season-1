@@ -27,19 +27,13 @@ constexpr std::size_t MountSlot = 8;
 using Maps::CastleSiegeMap;
 constexpr Maps::MapId LandOfTrialMap = Maps::LandOfTrialsMap;
 
-std::int32_t ReadCell(std::uint8_t value, std::uint8_t& depth, const GameGateContext& context)
-{
-    const Models::LogicalAccess access(depth, context.random, Models::SmallLogicalCloseRandoms);
-    return value;
-}
-
 // 0x599f41..0x599ffd: do not merge into one X/Y read per step; each comparison closes its own.
 bool ContainsWithAccesses(const Tables::GateRecord& gate, Kernel::ActorState& hero, const GameGateContext& context)
 {
-    return ReadCell(hero.cellX, hero.cellXAccesses, context) >= gate.x1 &&
-           ReadCell(hero.cellY, hero.cellYAccesses, context) >= gate.y1 &&
-           ReadCell(hero.cellX, hero.cellXAccesses, context) <= gate.x2 &&
-           ReadCell(hero.cellY, hero.cellYAccesses, context) <= gate.y2;
+    return Models::ReadProtected(hero.cellX, hero.cellXAccesses, context.random) >= gate.x1 &&
+           Models::ReadProtected(hero.cellY, hero.cellYAccesses, context.random) >= gate.y1 &&
+           Models::ReadProtected(hero.cellX, hero.cellXAccesses, context.random) <= gate.x2 &&
+           Models::ReadProtected(hero.cellY, hero.cellYAccesses, context.random) <= gate.y2;
 }
 
 std::int32_t ReadWait(const GameGateContext& context)

@@ -35,7 +35,6 @@
 #include "Models/Pose.h"
 #include "Models/RayPicking.h"
 #include "Models/Skeleton.h"
-#include "Render/OriginalQuad.h"
 #include "Render/CanvasScope.h"
 #include "Render/CanvasTransform.h"
 #include "Render/Pass3D.h"
@@ -77,6 +76,7 @@
 #include "Terrain/TerrainCulling.h"
 #include "Render/Frame/SceneCanvas.h"
 #include "Scenes/FrameScript.h"
+#include "Scenes/FrontEndBackground.h"
 #include "Scenes/SceneContext.h"
 #include "Kernel/SceneId.h"
 #include "Assets/SceneTextures.h"
@@ -191,12 +191,6 @@ Terrain::TerrainPolygonInput SelectionPolygonInput(const Camera::GameCameraInput
     polygon.cameraYaw = camera.angles.z;
     polygon.worldWidth = SelectionWorldWidth;
     return polygon;
-}
-
-// The two backgrounds, 0x621b60(0x717, 0, 25, 320, 320, …) and 0x718 at x 320, scaled from 640 × 480.
-Render::OriginalQuad Background(std::uint16_t slot, float x)
-{
-    return Render::ScaledQuad(Render::TextureSlot{slot}, x, 25.0f, 320.0f, 320.0f);
 }
 
 FrontEnd::SelectionWorldStates SelectionWorldStatesOf(Kernel::WorldState& world)
@@ -1538,8 +1532,8 @@ StageResult CharacterSelectScene::DrawTheBackgrounds(DrawFrame& draw)
     const Render::CanvasScope scene(sprites, Render::Canvas::Scene);
     sprites.SetBlend(Render::BlendMode::Alpha);
     sprites.SetColor(Render::Color{});
-    sprites.Quad(Background(0x717, 0.0f));
-    sprites.Quad(Background(0x718, 320.0f));
+    sprites.Quad(FrontEndBackground(0x717, 0.0f));
+    sprites.Quad(FrontEndBackground(0x718, 320.0f));
     draw.canvas.flushSprites();
     return FrameFlow::Next;
 }

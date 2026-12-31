@@ -74,8 +74,6 @@ constexpr double NameCardOffset = 5.0;
 // 0x40a668..0x40a676: the corner the drawing sets.
 constexpr std::int32_t WindowLeft = 0x1c2;
 constexpr std::int32_t WindowTop = 0;
-// 0x40a573..0x40a57d.
-constexpr std::int32_t CloseMouseUpdateTimeMax = 6;
 // 0x40a553..0x40a56b
 constexpr Audio::SoundId FirstCloseSound = Sound::ButtonClickSound;
 constexpr Audio::SoundId SecondCloseSound = Sound::CreateWindowSound;
@@ -601,8 +599,7 @@ Core::Expected<void, std::string> StepTheCommandsWindow(const Ui::GameUiContext&
         if (mouseX > left && mouseX < left + box.width && mouseY > top && mouseY < top + box.height &&
             mouse.pendingClick)
         {
-            mouse.pendingClick = false;
-            mouse.leftHeld = false;
+            Kernel::SpendTheClick(mouse);
             delegated.commandsWindow.chosen = static_cast<std::int32_t>(command);
         }
     }
@@ -613,8 +610,8 @@ Core::Expected<void, std::string> StepTheCommandsWindow(const Ui::GameUiContext&
     mouse.pendingClick = false;
     context.world.RequestSound(FirstCloseSound);
     context.world.RequestSound(SecondCloseSound);
-    mouse.updateTime = 0;
-    mouse.updateTimeMax = CloseMouseUpdateTimeMax;
+    // 0x40a573..0x40a57d.
+    Kernel::HoldTheWalk(mouse);
     Ui::ResetTheCommands(delegated);
     return {};
 }

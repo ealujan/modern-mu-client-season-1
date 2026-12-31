@@ -4,12 +4,12 @@
 #include "Network/Field.h"
 #include "Network/LayoutReader.h"
 #include "Network/Packet.h"
-#include "Network/PacketLayout.h"
 #include "Network/PacketWriter.h"
 #include "Network/ProtocolError.h"
 #include "Network/ReadList.h"
 #include "Protocol/Opcodes.h"
 #include "Protocol/Outgoing.h"
+#include "Protocol/PacketLayouts.h"
 
 #include <algorithm>
 #include <cstddef>
@@ -36,13 +36,6 @@ using ItemAfterCode = Network::Field<ItemData, 4>;
 // pkt[4..7], the int after the result's byte (Money at +4 of PMSG_SELLRESULT).
 using Money = Network::Field<std::uint32_t, 4>;
 using InventoryMoney = Network::Field<std::uint32_t, 8>;
-
-// A packet of `opcode`, whether a C1 or a C2: the handlers read its fields at fixed places.
-Network::PacketLayout LayoutOf(const Network::Packet& packet, Network::Opcode opcode, std::size_t minimumSize,
-                               std::uint32_t address)
-{
-    return {{packet.Type(), opcode, std::nullopt}, minimumSize, address};
-}
 
 ListedItem ReadListedItem(std::span<const std::byte, ListedItemSize> bytes)
 {

@@ -56,8 +56,6 @@ namespace
 using Crt::CrtRandom;
 using Models::LogicalAccess;
 
-// 0x517630 and the inline reads of +0x38e: a one-byte entry, one rand() when it closes at 0.
-constexpr std::uint16_t SkillCloseRandoms = 1;
 // 0x4f80e0..0x4f80f4, 0x43b055..0x43b069: the pool slots accepted as a target.
 constexpr std::int16_t PoolSlots = 400;
 // '2' in +0x38e: the skill that fires the effect of the 0x4f5b70 cases and of the 0x17c in 0x4324c0.
@@ -163,20 +161,6 @@ template <std::size_t N> const KindCase* CaseOf(const std::array<KindCase, N>& c
     return found != cases.end() ? &*found : nullptr;
 }
 
-// 0x517630 (thiscall on 0x57630c8) and its inline copies: opens +0x38e, reads it and closes it.
-std::uint8_t ReadTheSkill(Kernel::ActorState& actor, CrtRandom& random)
-{
-    const LogicalAccess access(actor.byte38eAccesses, random, SkillCloseRandoms);
-    return actor.byte38e;
-}
-
-// 0x41ed10(sound, 0, 0): CL10 decides how it sounds.
-void RequestTheSound(const Actors::CharacterStepContext& context, Audio::SoundId sound)
-{
-    if (context.soundRequest)
-        context.soundRequest(sound);
-}
-
 bool HasFreeModelEffect(const Actors::CharacterStepContext& context)
 {
     const auto effects = context.world.Map().effects.Effects();
@@ -280,7 +264,7 @@ Joints::JointKernels::CreationServices JointServices(const Actors::CharacterStep
                     context.world.ModelPlacement(Tables::PlayerSkeletonModel);
                 return Math::OriginalBonePoint(bones.bodyPose, bone, offset, placement.scale, placement.origin);
             },
-            .soundRequest = [&context](Audio::SoundId sound) { RequestTheSound(context, sound); },
+            .soundRequest = [&context](Audio::SoundId sound) { Actors::RequestTheSound(context, sound); },
             .ownRecordDepth = &context.world.OwnRecordDepth(),
             .ownVolley = &context.world.OwnCharacter().bytef04};
 }
@@ -556,7 +540,7 @@ Core::Expected<void, std::string> ThrowTheFireRing(const Kernel::ActorState& act
             !created.HasValue())
             return created;
     }
-    RequestTheSound(context, BurstSound);
+    Actors::RequestTheSound(context, BurstSound);
     return {};
 }
 
@@ -586,7 +570,7 @@ Core::Expected<void, std::string> RaiseTheRings(Kernel::ActorState& actor, std::
             !created.HasValue())
             return Core::Unexpected(std::format("{} (0x439ba5, el lugar {})", created.Error(), slot));
     }
-    RequestTheSound(context, RingSound);
+    Actors::RequestTheSound(context, RingSound);
     return {};
 }
 
@@ -611,11 +595,11 @@ Core::Expected<void, std::string> StepTheKalimaSkill(Kernel::ActorState& actor, 
         if (skill == BurstSkill)
         {
             static_cast<void>(context.random.Next());
-            RequestTheSound(context, BurstSound);
+            Actors::RequestTheSound(context, BurstSound);
         }
         else if (skill == RingSkill)
         {
-            RequestTheSound(context, RingSound);
+            Actors::RequestTheSound(context, RingSound);
         }
         return {};
     }
@@ -646,7 +630,7 @@ Core::Expected<void, std::string> StepTheKalimaSkill(Kernel::ActorState& actor, 
         // 0x43aabf..0x43aaf7
         actor.flags78 |= skill == WardSkill ? WardFlag : GuardFlag;
         actor.byte381 = FifteenthStep;
-        RequestTheSound(context, GuardSound);
+        Actors::RequestTheSound(context, GuardSound);
         return {};
     default:
         return {};
@@ -684,7 +668,7 @@ Core::Expected<void, std::string> StepTheKalimaSkillCase(Kernel::ActorState& act
                                                          std::size_t slot, const Actors::CharacterStepContext& context)
 {
     const std::uint8_t action = actor.animation.action;
-    const std::uint8_t skill = ReadTheSkill(actor, context.random);
+    const std::uint8_t skill = Actors::ReadTheSkill(actor, context.random);
     if (auto stepped = StepTheKalimaSkill(actor, skill, slot, context); !stepped.HasValue())
         return Core::Unexpected(stepped.Error());
     // 0x43ab04..0x43ab6b: +0x381 is read after the switch. The 0x615 drops lightning on c
@@ -786,7 +770,7 @@ Core::Expected<void, std::string> RainOrBoltOnTheKalimaTarget(Kernel::ActorState
                                                               const Actors::CharacterStepContext& context)
 {
     constexpr std::uint8_t BurstSkill = Tables::PoisonSkill;
-    const std::uint8_t skill = ReadTheSkill(actor, context.random);
+    const std::uint8_t skill = Actors::ReadTheSkill(actor, context.random);
     if (actor.byte381 != FourteenthStep)
         return {};
     if (skill == BurstSkill)
@@ -834,7 +818,7 @@ Core::Expected<Helped, std::string> StepKalima(Kernel::ActorState& actor, const 
         }
         return Helped::Exit;
     case 0x43ac3a:
-        if (ReadTheSkill(actor, context.random) == KindSkill && actor.byte381 == FourteenthStep)
+        if (Actors::ReadTheSkill(actor, context.random) == KindSkill && actor.byte381 == FourteenthStep)
             static_cast<void>(CreateKalimaEarthquake(actor, 1, context));
         return Helped::Exit;
     case 0x43ae56:
@@ -995,7 +979,7 @@ Core::Expected<Helped, std::string> FlameTheCrywolfHands(Kernel::ActorState& act
         static_cast<void>(context.random.Next());
     // 0x432a7b..0x432a8a
     if (actor.byte381 == FirstStep)
-        RequestTheSound(context, RoarSound);
+        Actors::RequestTheSound(context, RoarSound);
     // 0x432a92..0x432b21: two flames 0x5d9/0 at each hand, each after a rand() % 360 whose angle nobody reads. Without
     // an offset (Q-C1050), they burn at the hand's bone.
     constexpr std::size_t FlamesPerHand = 2;
@@ -1037,7 +1021,7 @@ Core::Expected<Helped, std::string> StepCrywolf(Kernel::ActorState& actor, const
         // 0x4325a6..0x4329db
         constexpr std::uint16_t StoneKind = 0x3b;
         if (actor.byte381 == FourteenthStep && actor.word376 == StoneKind &&
-            ReadTheSkill(actor, context.random) == CaseSkill)
+            Actors::ReadTheSkill(actor, context.random) == CaseSkill)
         {
             if (auto volley = LaunchTheRadialVolley(actor, context); !volley.HasValue())
                 return Core::Unexpected(volley.Error());
@@ -1255,7 +1239,7 @@ Core::Expected<void, std::string> StepTheKindCase(Kernel::ActorState& actor, con
             if (auto made = CreateOnTheActor(0xf6, 0, actor, nullptr, context); !made.HasValue())
                 return made;
         }
-        if (ReadTheSkill(actor, context.random) != CaseSkill)
+        if (Actors::ReadTheSkill(actor, context.random) != CaseSkill)
             return {};
         // 0x4f6030..0x4f609d (0x6b87b0); the eighteen 0xc1a at 0x4f60a5.
         constexpr int Spread = 800;
@@ -1274,7 +1258,7 @@ Core::Expected<void, std::string> StepTheKindCase(Kernel::ActorState& actor, con
     }
     case 0x4f6152:
         // With the pool full, it goes on to the tail.
-        if (ReadTheSkill(actor, context.random) == CaseSkill && actor.byte381 == FirstStep)
+        if (Actors::ReadTheSkill(actor, context.random) == CaseSkill && actor.byte381 == FirstStep)
             return CreateOnTheActor(0xf6, 1, actor, nullptr, context); // 0x4f6422
         return {};
     case 0x4f6442:
@@ -1282,7 +1266,8 @@ Core::Expected<void, std::string> StepTheKindCase(Kernel::ActorState& actor, con
         constexpr std::uint16_t StoneKind = 0x3b;
         if (step == FirstStep)
             return ScatterTheBurst(actor, slot, context);
-        if (step == FourteenthStep && actor.word376 == StoneKind && ReadTheSkill(actor, context.random) == CaseSkill)
+        if (step == FourteenthStep && actor.word376 == StoneKind &&
+            Actors::ReadTheSkill(actor, context.random) == CaseSkill)
             return LaunchTheRadialVolley(actor, context);
         return {};
     }
@@ -1303,7 +1288,7 @@ Core::Expected<void, std::string> StepTheKindCase(Kernel::ActorState& actor, con
                 !made.HasValue())
                 return Core::Unexpected(std::format("{} (lugar {})", made.Error(), slot));
         }
-        if (ReadTheSkill(actor, context.random) == CaseSkill && actor.byte381 == FirstStep)
+        if (Actors::ReadTheSkill(actor, context.random) == CaseSkill && actor.byte381 == FirstStep)
         {
             localLight = Kind31TailLight;
             constexpr int Rays = 9;
@@ -1325,22 +1310,22 @@ Core::Expected<void, std::string> StepTheKindCase(Kernel::ActorState& actor, con
         return {};
     }
     case 0x4f6b78:
-        if (ReadTheSkill(actor, context.random) != CaseSkill)
+        if (Actors::ReadTheSkill(actor, context.random) != CaseSkill)
             return {};
         if (actor.byte381 == FirstStep)
         {
             if (auto spread = SpreadTheFires(actor, slot, context); !spread.HasValue())
                 return spread;
-            RequestTheSound(context, HitSound);
+            Actors::RequestTheSound(context, HitSound);
         }
         if (auto effect = ScatterTheFire(0x4f6fc5, actor, slot, context); !effect.HasValue())
             return effect;
-        RequestTheSound(context, HitSound);
+        Actors::RequestTheSound(context, HitSound);
         return {};
     case 0x4f6fea:
     {
         // 0x517630; 0x4f7010..0x4f706f
-        if (ReadTheSkill(actor, context.random) != CaseSkill || actor.byte381 != FirstStep)
+        if (Actors::ReadTheSkill(actor, context.random) != CaseSkill || actor.byte381 != FirstStep)
             return {};
         constexpr int Fires = 18;
         constexpr double FireTurn = 20.0; // 0x6b86d0
@@ -1354,12 +1339,12 @@ Core::Expected<void, std::string> StepTheKindCase(Kernel::ActorState& actor, con
                 !created.HasValue())
                 return created;
         }
-        RequestTheSound(context, HitSound);
+        Actors::RequestTheSound(context, HitSound);
         return {};
     }
     case 0x4f7074:
         // 0x517630; 0x4f7096..0x4f70e9
-        if (ReadTheSkill(actor, context.random) != CaseSkill)
+        if (Actors::ReadTheSkill(actor, context.random) != CaseSkill)
             return {};
         if (actor.byte381 == FirstStep)
         {
@@ -1375,17 +1360,17 @@ Core::Expected<void, std::string> StepTheKindCase(Kernel::ActorState& actor, con
                     actor, slot, context);
                 !outer.HasValue())
                 return outer;
-            RequestTheSound(context, AngryRoarSound);
+            Actors::RequestTheSound(context, AngryRoarSound);
         }
         if (auto effect = ScatterTheFire(0x4f80cf, actor, slot, context); !effect.HasValue())
             return effect;
-        RequestTheSound(context, HitSound);
+        Actors::RequestTheSound(context, HitSound);
         return {};
     case 0x4f715a:
         return DripTheBlood(actor, slot, context);
     case 0x4f7223:
         // 0x4f756a: each joint requests its 0x3e sound.
-        if (ReadTheSkill(actor, context.random) == CaseSkill && actor.byte381 == FourteenthStep)
+        if (Actors::ReadTheSkill(actor, context.random) == CaseSkill && actor.byte381 == FourteenthStep)
         {
             constexpr int JointCount = 36;
             constexpr float Width = 60.0f; // 0x42700000
@@ -1396,13 +1381,13 @@ Core::Expected<void, std::string> StepTheKindCase(Kernel::ActorState& actor, con
         return {};
     case 0x4f75b5:
     {
-        if (ReadTheSkill(actor, context.random) != CaseSkill)
+        if (Actors::ReadTheSkill(actor, context.random) != CaseSkill)
             return {};
         if ((context.random.Next() & 1) != 0)
         {
             if (auto effect = ScatterTheFire(0x4f7930, actor, slot, context); !effect.HasValue())
                 return effect;
-            RequestTheSound(context, HitSound);
+            Actors::RequestTheSound(context, HitSound);
         }
         else if (actor.byte381 == FirstStep)
             return CreateOnTheActor(0xf6, 1, actor, nullptr, context); // 0x4f789b
@@ -1447,7 +1432,7 @@ Core::Expected<void, std::string> StepTheKindCase(Kernel::ActorState& actor, con
                     CreateTheBlastEffect(0x106, 1, actor.trailOrigin, angles, TrailAttackLight, &actor, context);
                 !made.HasValue())
                 return made;
-            RequestTheSound(context, HitSound);
+            Actors::RequestTheSound(context, HitSound);
         }
         else if (step == NinthStep)
         {
@@ -1460,7 +1445,7 @@ Core::Expected<void, std::string> StepTheKindCase(Kernel::ActorState& actor, con
         // 0x4f7f3c
         constexpr std::uint8_t SecondStep = 2;
         constexpr std::uint8_t SixthStep = 6;
-        if (ReadTheSkill(actor, context.random) == CaseSkill &&
+        if (Actors::ReadTheSkill(actor, context.random) == CaseSkill &&
             (actor.byte381 == SecondStep || actor.byte381 == SixthStep))
         {
             constexpr int JointCount = 40;
@@ -1494,11 +1479,11 @@ Core::Expected<void, std::string> StepTheKindCase(Kernel::ActorState& actor, con
         }
         return {};
     case 0x4f804e:
-        if (ReadTheSkill(actor, context.random) == CaseSkill)
+        if (Actors::ReadTheSkill(actor, context.random) == CaseSkill)
         {
             if (auto effect = ScatterTheFire(0x4f80cf, actor, slot, context); !effect.HasValue())
                 return effect;
-            RequestTheSound(context, HitSound);
+            Actors::RequestTheSound(context, HitSound);
         }
         return {};
     default:
@@ -1669,13 +1654,13 @@ Core::Expected<void, std::string> StepTheKindSkill(Kernel::ActorState& actor, Ke
             !cast.HasValue())
             return cast;
         if (step == FirstStep)
-            RequestTheSound(context, RoarSound);
+            Actors::RequestTheSound(context, RoarSound);
         return ThrowTheHandBolts(actor, target, slot, context, 0x4f872d, 0x4f874f);
     }
     case 0x4f876e:
     {
         if (step == FirstStep)
-            RequestTheSound(context, RoarSound);
+            Actors::RequestTheSound(context, RoarSound);
         constexpr int Attempts = 4;
         constexpr int FirstHandAttempts = 2;
         for (int attempt = 0; attempt < Attempts; ++attempt)
@@ -1694,11 +1679,11 @@ Core::Expected<void, std::string> StepTheKindSkill(Kernel::ActorState& actor, Ke
     }
     case 0x4f8837:
         if (step == FirstStep)
-            RequestTheSound(context, RoarSound);
+            Actors::RequestTheSound(context, RoarSound);
         return ThrowTheHandBolts(actor, target, slot, context, 0x4f88d0, 0x4f88f2);
     case 0x4f890b:
         if (step == FirstStep)
-            RequestTheSound(context, HowlSound);
+            Actors::RequestTheSound(context, HowlSound);
         return TurnTheHandBolts(actor, target, slot, context, 0x4f8928, 0x4f89df, 0x4f8a01);
     default:
         return Core::Unexpected(std::format("{:#x}: un caso de 0x4f8147 sin rama", found.address));
@@ -1716,7 +1701,7 @@ Core::Expected<void, std::string> StepTheBoneSkill(Kernel::ActorState& actor, Ke
     {
     case 0x4f8a5d:
         if (step == FirstStep)
-            RequestTheSound(context, HowlSound);
+            Actors::RequestTheSound(context, HowlSound);
         return TurnTheHandBolts(actor, target, slot, context, 0x4f8a7a, 0x4f8b31, 0x4f8b53);
     case 0x4f8b78:
     {
@@ -1739,7 +1724,7 @@ Core::Expected<void, std::string> StepTheBoneSkill(Kernel::ActorState& actor, Ke
     }
     case 0x4f8c0d:
         if (step == FirstStep)
-            RequestTheSound(context, RoarSound);
+            Actors::RequestTheSound(context, RoarSound);
         return ThrowTheHandBolts(actor, target, slot, context, 0x4f8ca6, 0x4f8cc8);
     case 0x4f8ce1:
     {
@@ -1771,7 +1756,7 @@ Core::Expected<void, std::string> StepTheTail(Kernel::ActorState& actor, std::si
     // ESI: the target, which owns the tail's joints.
     Kernel::ActorState& victim = context.world.Actors()[static_cast<std::size_t>(target)];
     // 0x4f811b: with 0x11, the switch on +0x376 − 0x25 (0x4f8147); those without a case, and the 0xffff, exit.
-    if (ReadTheSkill(actor, context.random) == KindSkill)
+    if (Actors::ReadTheSkill(actor, context.random) == KindSkill)
     {
         if (const KindCase* found = CaseOf(KindSkillCases, actor.word376))
             return StepTheKindSkill(actor, victim, *found, slot, context, localLight, monsters, leftoverSpeed);
@@ -1779,7 +1764,7 @@ Core::Expected<void, std::string> StepTheTail(Kernel::ActorState& actor, std::si
     }
     // 0x4f8a2c: with 3, the switch on +0x376 − 0x22 (0x4f8a56); without a case, and the 0xffff, 0x4f8f5b (the +0x2bd
     // bone with 0x4ec110, two 0x614 joints and particle 0x5ca).
-    if (ReadTheSkill(actor, context.random) == BoneSkill)
+    if (Actors::ReadTheSkill(actor, context.random) == BoneSkill)
     {
         if (const KindCase* found = CaseOf(BoneSkillCases, actor.word376))
             return StepTheBoneSkill(actor, victim, *found, slot, context, localLight, monsters);

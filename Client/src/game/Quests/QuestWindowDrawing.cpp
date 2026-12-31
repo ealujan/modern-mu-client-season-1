@@ -127,22 +127,6 @@ Core::Expected<std::string, std::string> QuestItemNameOf(const Ui::GameHudContex
     return Items::ItemNameOf(context.items, context.texts, names, type, level, context.world.Encodings().data);
 }
 
-void SetColors(Ui::GameHudContext& context, Render::PackedColor text, Render::PackedColor background = {})
-{
-    context.hud.textColors = Render::Text::TextColors{.text = text, .background = background};
-}
-
-// What 0x623690 leaves: the measure of the text it centres.
-void KeepCentered(Ui::GameHudContext& context, std::string_view text)
-{
-    KeepTheMeasure(context, text, 0);
-}
-
-void KeepBoxed(Ui::GameHudContext& context, std::string_view text, std::uint32_t designWidth)
-{
-    KeepTheMeasure(context, text, Ui::WindowDrawing::BoxWidth(context, designWidth));
-}
-
 // 0x41b810: the items the class is asked for in the current quest, in order, each with its type, how many and level.
 template <typename Visit>
 Core::Expected<void, std::string> ForEachAskedItem(const QuestState& quest, const Visit& visit)
@@ -217,8 +201,7 @@ bool PressTheFinish(Turn& turn)
         return false;
     if (mouse.releasedClick)
     {
-        mouse.pendingClick = false;
-        mouse.leftHeld = false;
+        Kernel::SpendTheClick(mouse);
     }
     return true;
 }
@@ -247,7 +230,7 @@ Core::Expected<void, std::string> FillTheFinish(Turn& turn)
     auto finish = Ui::TextOrError(context.texts, FinishText, "0x41bbd5");
     if (!finish.HasValue())
         return Core::Unexpected(std::move(finish).Error());
-    KeepCentered(context, finish.Value());
+    Ui::WindowDrawing::KeepTheCenteredMeasure(context, finish.Value());
     turn.view.finishLabel = finish.Value();
     return {};
 }
@@ -301,7 +284,7 @@ Core::Expected<void, std::string> FillTheDialogNames(Turn& turn)
     Ui::GameHudContext& context = turn.context;
     const QuestState& quest = turn.quest;
     SelectFont(context, FontKind::Normal);
-    SetColors(context, QuestColors::NpcName);
+    Ui::WindowDrawing::SetColors(context, QuestColors::NpcName);
     // 0x41bde0..0x41be04: the hero's whole class (+0x1d4), without the & 7.
     const std::uint8_t heroClass = context.world.Hero().characterClass;
     const bool special = (heroClass == 4 || heroClass == 3) && quest.byte6eeda8 != 0;
@@ -328,7 +311,7 @@ Core::Expected<void, std::string> FillTheDialogNames(Turn& turn)
         return Core::Unexpected(current.Error());
     const std::string name = Tables::WordsIn(context.texts, std::format("quest:{}", quest.current),
                                              Tables::NameOf(*current.Value(), context.world.DialogBox().dataEncoding));
-    KeepBoxed(context, name, QuestNameBox);
+    Ui::WindowDrawing::KeepTheBoxedMeasure(context, name, QuestNameBox);
     turn.view.questName = name;
     return {};
 }
@@ -351,7 +334,7 @@ void FillTheAnswers(Turn& turn, std::int32_t top)
         const std::string text = Ui::DialogAnswer(box, static_cast<std::size_t>(answer));
         if (text.empty())
             continue;
-        KeepCentered(context, text);
+        Ui::WindowDrawing::KeepTheCenteredMeasure(context, text);
         turn.view.answers.push_back(QuestRow{.text = text, .top = top, .hovered = red});
         top += Ui::DialogLineStep;
     }
@@ -362,7 +345,7 @@ void FillTheQuestText(Turn& turn, bool withAnswers)
 {
     Ui::GameHudContext& context = turn.context;
     const Ui::DialogBoxState& box = context.world.DialogBox();
-    SetColors(context, QuestColors::Body);
+    Ui::WindowDrawing::SetColors(context, QuestColors::Body);
     std::int32_t top =
         ((static_cast<std::int32_t>(Ui::DialogRowCount) - box.answerCount - box.lineCount) * Ui::DialogLineStep) / 2 +
         TextTop;
@@ -371,7 +354,7 @@ void FillTheQuestText(Turn& turn, bool withAnswers)
     for (std::int32_t row = 0; row < box.lineCount; ++row)
     {
         const std::string line = Ui::DialogRow(box, static_cast<std::size_t>(row));
-        KeepCentered(context, line);
+        Ui::WindowDrawing::KeepTheCenteredMeasure(context, line);
         turn.view.lines.push_back(line);
         top += Ui::DialogLineStep;
     }
@@ -385,7 +368,7 @@ void FillTheQuestText(Turn& turn, bool withAnswers)
 // 0x41ba20.
 Core::Expected<void, std::string> FillTheDialog(Turn& turn)
 {
-    SetColors(turn.context, QuestColors::Body);
+    Ui::WindowDrawing::SetColors(turn.context, QuestColors::Body);
     if (turn.quest.currentState == QuestInProgress)
     {
         if (auto finish = FillTheFinish(turn); !finish.HasValue())
@@ -407,7 +390,7 @@ Core::Expected<void, std::string> FillTheDialog(Turn& turn)
 // The title of the list's tab, in bold.
 void FillTheTitle(Turn& turn, std::string_view title)
 {
-    SetColors(turn.context, QuestColors::TabTitle.text, QuestColors::TabTitle.background);
+    Ui::WindowDrawing::SetColors(turn.context, QuestColors::TabTitle.text, QuestColors::TabTitle.background);
     SelectFont(turn.context, FontKind::Bold);
     Ui::WindowDrawing::KeepTheTitleMeasure(turn.context, title);
     turn.view.titleShown = true;
@@ -426,12 +409,12 @@ Core::Expected<void, std::string> FillTheFirstTab(Turn& turn)
         return Core::Unexpected(reached.Error());
     const std::string name = Tables::WordsIn(context.texts, std::format("quest:{}", quest.reached),
                                              Tables::NameOf(*reached.Value(), context.world.DialogBox().dataEncoding));
-    KeepBoxed(context, name, QuestNameBox);
+    Ui::WindowDrawing::KeepTheBoxedMeasure(context, name, QuestNameBox);
     turn.view.questNameShown = true;
     turn.view.questName = name;
     FillTheQuestText(turn, false);
     SelectFont(context, FontKind::BigBold);
-    SetColors(context, QuestColors::Answer);
+    Ui::WindowDrawing::SetColors(context, QuestColors::Answer);
     std::size_t state = 0;
     switch (quest.currentState)
     {
@@ -452,7 +435,7 @@ Core::Expected<void, std::string> FillTheFirstTab(Turn& turn)
     auto text = Ui::TextOrError(context.texts, state, "0x41c3b8");
     if (!text.HasValue())
         return Core::Unexpected(std::move(text).Error());
-    KeepCentered(context, text.Value());
+    Ui::WindowDrawing::KeepTheCenteredMeasure(context, text.Value());
     turn.view.state = text.Value();
     return {};
 }
@@ -460,7 +443,7 @@ Core::Expected<void, std::string> FillTheFirstTab(Turn& turn)
 // 0x41c420 and the start of 0x41c4a0: the tab's title in bold.
 Core::Expected<void, std::string> FillTheTabTitle(Turn& turn, std::size_t title, std::string_view where)
 {
-    SetColors(turn.context, QuestColors::TabTitle.text, QuestColors::TabTitle.background);
+    Ui::WindowDrawing::SetColors(turn.context, QuestColors::TabTitle.text, QuestColors::TabTitle.background);
     SelectFont(turn.context, FontKind::Bold);
     auto text = Ui::TextOrError(turn.context.texts, title, where);
     if (!text.HasValue())
@@ -477,7 +460,7 @@ Core::Expected<void, std::string> FillTheThirdTab(Turn& turn)
     const QuestState& quest = turn.quest;
     if (auto title = FillTheTabTitle(turn, ThirdTabTitleText, "0x41c502"); !title.HasValue())
         return title;
-    SetColors(context, QuestColors::Answer);
+    Ui::WindowDrawing::SetColors(context, QuestColors::Answer);
     const std::array<std::size_t, 5> indices{ThirdTabHeaderText, ThirdTabTitleText, FirstTabText, ThirdTabFirstLineText,
                                              ThirdTabSecondLineText};
     std::array<std::string_view, 5> texts{};
@@ -490,10 +473,10 @@ Core::Expected<void, std::string> FillTheThirdTab(Turn& turn)
     }
     const std::array<std::string_view, 3> header{"3", texts[1], texts[2]};
     const std::string placed = Ui::PlaceArguments(texts[0], header);
-    KeepCentered(context, placed);
+    Ui::WindowDrawing::KeepTheCenteredMeasure(context, placed);
     context.hud.textColors.text = QuestColors::Body;
-    KeepCentered(context, texts[3]);
-    KeepCentered(context, texts[4]);
+    Ui::WindowDrawing::KeepTheCenteredMeasure(context, texts[3]);
+    Ui::WindowDrawing::KeepTheCenteredMeasure(context, texts[4]);
     SelectFont(context, FontKind::BigBold);
     auto format = Ui::TextOrError(context.texts, ThirdTabCountText, "0x41c5c7");
     if (!format.HasValue())
@@ -502,7 +485,7 @@ Core::Expected<void, std::string> FillTheThirdTab(Turn& turn)
     const std::string count = std::to_string(quest.flags[quest.tab]);
     const std::array<std::string_view, 1> arguments{count};
     const std::string counted = Ui::PlaceArguments(format.Value(), arguments);
-    KeepCentered(context, counted);
+    Ui::WindowDrawing::KeepTheCenteredMeasure(context, counted);
     turn.view.thirdTabLines = {placed, std::string(texts[3]), std::string(texts[4])};
     turn.view.thirdTabCount = counted;
     return {};
@@ -521,7 +504,7 @@ Core::Expected<void, std::string> FillTheTabs(Turn& turn)
         auto text = Ui::TextOrError(context.texts, FirstTabText + tab, "0x41c897");
         if (!text.HasValue())
             return Core::Unexpected(std::move(text).Error());
-        KeepCentered(context, text.Value());
+        Ui::WindowDrawing::KeepTheCenteredMeasure(context, text.Value());
         turn.view.tabNames[tab] = text.Value();
     }
     return {};
@@ -531,7 +514,7 @@ Core::Expected<void, std::string> FillTheTabs(Turn& turn)
 Core::Expected<void, std::string> FillTheList(Turn& turn)
 {
     Ui::GameHudContext& context = turn.context;
-    SetColors(context, QuestColors::Body);
+    Ui::WindowDrawing::SetColors(context, QuestColors::Body);
     if (auto tabs = FillTheTabs(turn); !tabs.HasValue())
         return tabs;
     // 0x41c8dd..0x41c9e3: the close button's help, text 927 with "T".

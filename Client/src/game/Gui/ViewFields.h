@@ -1,7 +1,9 @@
 #pragma once
 
+#include "GameApi.h"
 #include "Gui/GuiModel.h"
 #include "Render/PackedColor.h"
+#include "Render/Text/FontSet.h"
 
 #include <algorithm>
 #include <array>
@@ -27,6 +29,9 @@
 // reads them, `item.<name>`).
 namespace Client::GameGui
 {
+// The word a document reads in `font` for a font: normal, bold, bigbold, other12 or credits.
+[[nodiscard]] GAME_API std::string_view FontNameOf(Render::Text::FontKind font);
+
 // A packed color's eight hex digits, the dword (0xAABBGGRR) the documents' `colors` and `text-color` read.
 [[nodiscard]] inline std::string HexOf(Render::PackedColor color)
 {
@@ -49,6 +54,13 @@ template <typename Item, typename EachItemField> struct FieldList
     std::vector<Gui::GuiRecord>& records;
     EachItemField each;
 };
+
+// A record list of `shown`, in `records`.
+template <typename Item, typename Each>
+FieldList<Item, Each> ListOf(std::vector<Item>& shown, std::vector<Gui::GuiRecord>& records)
+{
+    return FieldList<Item, Each>{.shown = shown, .records = records, .each = {}};
+}
 
 // `items` as the records a document reads: each item's fields under their names.
 template <typename Item, typename EachItemField>

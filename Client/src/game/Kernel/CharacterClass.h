@@ -23,6 +23,13 @@ inline constexpr std::uint8_t BaseClassMask = 7;
     return static_cast<CharacterClass>(packed & BaseClassMask);
 }
 
+// The two classes that start at a level, with their own events' levels.
+[[nodiscard]] constexpr bool IsGladiatorOrLord(std::uint8_t packed) noexcept
+{
+    const CharacterClass base = BaseClassOf(packed);
+    return base == CharacterClass::MagicGladiator || base == CharacterClass::DarkLord;
+}
+
 // For the sites that compare or store the whole byte, where the original does not mask.
 [[nodiscard]] constexpr std::uint8_t ClassNumberOf(CharacterClass base) noexcept
 {

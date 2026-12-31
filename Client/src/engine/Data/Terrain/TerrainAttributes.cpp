@@ -3,6 +3,7 @@
 #include "Core/Expected.h"
 #include "Crypto/Xor3.h"
 #include "Data/DataError.h"
+#include "Data/Terrain/TerrainAttributesHeader.h"
 #include "Crypto/K16.h"
 #include "Data/Terrain/TerrainGrid.h"
 
@@ -17,16 +18,6 @@ namespace Client::Data::Terrain
 {
 namespace
 {
-// The plain header is 00 N FF FF (005f8390-encterrain-att.md, "Formato"): the first byte and the last two are fixed,
-// and the middle one is the world, checked separately.
-constexpr std::byte HeaderStart{0x00};
-constexpr std::byte HeaderEnd{0xFF};
-
-bool IsTheHeader(std::span<const std::byte> plain)
-{
-    return plain[0] == HeaderStart && plain[2] == HeaderEnd && plain[3] == HeaderEnd;
-}
-
 struct DecodedAttributes
 {
     std::unique_ptr<TerrainAttributes> attributes;

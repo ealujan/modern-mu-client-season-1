@@ -89,8 +89,8 @@ std::optional<bool> SiegeDecides(const Kernel::ActorState& hero, const Kernel::A
 Core::Expected<bool, std::string> SameGuildAsTheHero(const Guild::GuildState& guild, const Kernel::ActorState& hero,
                                                      const Kernel::ActorState& target, std::string_view where)
 {
-    const auto theirs = Kernel::GuildNameAt(guild, static_cast<std::int16_t>(target.word1f2));
-    const auto ours = Kernel::GuildNameAt(guild, static_cast<std::int16_t>(hero.word1f2));
+    const auto theirs = Kernel::GuildNameAt(guild, Kernel::GuildIndexOf(target));
+    const auto ours = Kernel::GuildNameAt(guild, Kernel::GuildIndexOf(hero));
     if (!theirs || !ours)
         return Core::Unexpected(std::format("{}: el gremio de +0x1f2 cae fuera de la tabla (0x787aa48)", where));
     return *theirs == *ours;

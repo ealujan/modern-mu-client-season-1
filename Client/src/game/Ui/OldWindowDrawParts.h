@@ -16,6 +16,12 @@ namespace Client::Ui::OldDraw
 // The re-placing messages can create an EDIT and change the focus within the same draw pass.
 [[nodiscard]] OldWindowDrawView WithCurrentFocus(const OldWindowManager& manager, const OldWindowDrawView& view);
 
+// The view's text `index`, or an empty one without the texts.
+[[nodiscard]] inline std::string TextOf(const OldWindowDrawView& view, std::size_t index)
+{
+    return view.texts != nullptr ? view.texts->At(index) : std::string();
+}
+
 // The EDIT's bitmap in pixels (0x4685ee..0x468687, Render::BitmapOfTheEdit): its width and height. `rx` and `ry` are
 // the screen's ratios.
 [[nodiscard]] GAME_API Render::EditBitmapSize EditBitmapOf(const OldEdit& edit, std::int32_t textWidth,

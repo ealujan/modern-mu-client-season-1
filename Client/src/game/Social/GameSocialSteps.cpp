@@ -21,6 +21,7 @@
 #include "Kernel/HudState.h"
 #include "Kernel/WindowLayouts.h"
 #include "Kernel/DuelState.h"
+#include "Kernel/MouseState.h"
 
 #include <algorithm>
 #include <cstdint>
@@ -45,8 +46,6 @@ constexpr std::uint8_t ChangedWarningByte = 0xff;
 constexpr std::int32_t ChangedWarningLines = 4;
 constexpr std::int32_t ChangedWarningText = 0x173;
 constexpr std::int32_t ChangedWarningDialog = 0x94;
-// 0x5ed92c..0x5ed936.
-constexpr std::int32_t ButtonMouseUpdateTimeMax = 6;
 // 0x5ebcdf..0x5ebcf8: the duel request box.
 constexpr std::int32_t DuelBoxLeft = 0xd5;
 constexpr std::int32_t DuelBoxRight = 0x1aa;
@@ -129,8 +128,7 @@ Core::Expected<void, std::string> PressTheCancelButton(const Ui::GameUiContext& 
     context.world.Trade().changed = 0;
     if (auto sent = SendInC3(context, Protocol::Social::WriteTradeCancel(), "0x5ed525"); !sent.HasValue())
         return sent;
-    context.world.Mouse().updateTime = 0;
-    context.world.Mouse().updateTimeMax = ButtonMouseUpdateTimeMax;
+    Kernel::HoldTheWalk(context.world.Mouse());
     return {};
 }
 

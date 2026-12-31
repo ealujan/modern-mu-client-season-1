@@ -3,6 +3,7 @@
 #include "Core/Expected.h"
 #include "Core/PixelSize.h"
 #include "Platform/Sdl/GlLoader.h"
+#include "Render/Gl/BufferOffset.h"
 #include "Render/Gl/GlConventions.h"
 #include "Render/Gl/GlName.h"
 #include "Render/Gl/GlShader.h"
@@ -28,12 +29,6 @@ namespace
 // The VBO is a raw copy of the SpriteVertex array: eight packed floats.
 static_assert(std::is_standard_layout_v<Render::SpriteVertex>);
 static_assert(sizeof(Render::SpriteVertex) == 8 * sizeof(float));
-
-// glVertexAttribPointer takes the offset inside the VBO as a pointer.
-const void* BufferOffset(std::size_t bytes)
-{
-    return reinterpret_cast<const void*>(bytes);
-}
 
 void DescribeVertices(const Platform::Sdl::GlFunctions& gl)
 {

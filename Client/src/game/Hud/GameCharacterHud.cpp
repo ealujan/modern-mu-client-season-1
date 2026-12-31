@@ -7,7 +7,6 @@
 #include "Core/Expected.h"
 #include "Tables/ItemRecord.h"
 #include "Math/X87.h"
-#include "Models/LogicalAccess.h"
 #include "Math/RoundedMath.h"
 #include "Render/PackedColor.h"
 #include "Render/Text/FontSet.h"
@@ -22,6 +21,7 @@
 #include "Kernel/WorldState.h"
 #include "Ui/GameText.h"
 #include "Ui/GameWindowDrawing.h"
+#include "Ui/OwnRecordAccess.h"
 #include "FrontEnd/ServerListModel.h"
 #include "Crt/SprintfFormat.h"
 #include "Kernel/CharacterClass.h"
@@ -92,21 +92,6 @@ using Crt::Sprintf;
 
 using Math::F32;
 using Math::Truncate;
-
-Models::LogicalAccess OwnAccess(Ui::GameHudContext& context)
-{
-    return Models::LogicalAccess(context.ownRecordDepth, context.random, Models::OwnRecordCloseRandoms);
-}
-
-void SelectFont(Ui::GameHudContext& context, FontKind font)
-{
-    context.hud.dcFont = font;
-}
-
-void SetColors(Ui::GameHudContext& context, Render::PackedColor text, Render::PackedColor background)
-{
-    context.hud.textColors = Render::Text::TextColors{.text = text, .background = background};
-}
 
 CharacterStat StatOf(std::string_view text, std::uint16_t added)
 {
@@ -183,12 +168,12 @@ Core::Expected<std::string, std::string> TheServerLine(const Ui::GameHudContext&
 Core::Expected<void, std::string> FillTheHeader(Window& window)
 {
     Ui::GameHudContext& context = window.context;
-    SelectFont(context, FontKind::Bold);
+    Ui::WindowDrawing::SelectFont(context, FontKind::Bold);
     // Access 1: the record's name and class.
     std::string name;
     std::string className;
     {
-        const auto access = OwnAccess(context);
+        const auto access = Ui::OwnAccess(context);
         auto own = NameOf(window.own);
         if (!own.HasValue())
             return Core::Unexpected(own.Error());
@@ -240,27 +225,27 @@ Core::Expected<void, std::string> FillTheLevel(Window& window)
         return Core::Unexpected(create.Error());
     if (!decrease.HasValue())
         return Core::Unexpected(decrease.Error());
-    SelectFont(context, FontKind::Bold);
+    Ui::WindowDrawing::SelectFont(context, FontKind::Bold);
     std::string text;
     {
         // Access 2.
-        const auto access = OwnAccess(context);
+        const auto access = Ui::OwnAccess(context);
         text = Sprintf(levelFormat.Value(), static_cast<std::uint32_t>(own.level));
     }
-    SetColors(context, CharacterColors::Level, Render::PackedColor{});
+    Ui::WindowDrawing::SetColors(context, CharacterColors::Level, Render::PackedColor{});
     window.view.level = text;
-    SelectFont(context, FontKind::Normal);
+    Ui::WindowDrawing::SelectFont(context, FontKind::Normal);
     {
         // Access 3.
-        const auto access = OwnAccess(context);
+        const auto access = Ui::OwnAccess(context);
         text = Sprintf(experienceFormat.Value(), own.experience, own.nextExperience);
     }
-    SetColors(context, CharacterColors::Line, CharacterColors::LineBackground);
+    Ui::WindowDrawing::SetColors(context, CharacterColors::Line, CharacterColors::LineBackground);
     window.view.experience = text;
     {
         // Access 4: wsprintfA ([0x6b851c]) with '%s %d/%d | %s %d/%d' from .rdata, which is not the CRT's sprintf.
         // Before level 10, at 0; otherwise, +0x44 and +0x46 signed and −+0x48 and −+0x4a unsigned.
-        const auto access = OwnAccess(context);
+        const auto access = Ui::OwnAccess(context);
         constexpr std::uint16_t PointsFromLevel = 10;
         std::int32_t added = 0;
         std::int32_t maxAdded = 0;
@@ -275,10 +260,10 @@ Core::Expected<void, std::string> FillTheLevel(Window& window)
         }
         text = std::format("{} {}/{} | {} {}/{}", create.Value(), added, maxAdded, decrease.Value(), taken, maxTaken);
     }
-    SelectFont(context, FontKind::Bold);
-    SetColors(context, CharacterColors::PointsLine, CharacterColors::LineBackground);
+    Ui::WindowDrawing::SelectFont(context, FontKind::Bold);
+    Ui::WindowDrawing::SetColors(context, CharacterColors::PointsLine, CharacterColors::LineBackground);
     window.view.pointsLine = text;
-    SelectFont(context, FontKind::Bold);
+    Ui::WindowDrawing::SelectFont(context, FontKind::Bold);
     return {};
 }
 
@@ -288,7 +273,7 @@ std::string TheDamageLine(Window& window, const Player::OwnAttackDamage& attack,
 {
     Ui::GameHudContext& context = window.context;
     const Kernel::OwnCharacterRecord& own = window.own;
-    const auto access = OwnAccess(context);
+    const auto access = Ui::OwnAccess(context);
     std::int32_t bonus = own.word4e;
     if ((window.hero.flags78 & AgilityBonusFlag) == AgilityBonusFlag)
     {
@@ -319,7 +304,7 @@ bool AllTheArmorIsWorn(Window& window)
 {
     for (std::size_t slot = FirstArmorSlot; slot <= LastArmorSlot; ++slot)
     {
-        const auto access = OwnAccess(window.context);
+        const auto access = Ui::OwnAccess(window.context);
         const Kernel::ItemState& item = window.own.equipment[slot];
         const bool empty = TypeOf(item) == -1;
         const bool helmOptional = window.heroClass == CharacterClass::MagicGladiator && slot == FirstArmorSlot;
@@ -334,7 +319,7 @@ bool AllTheArmorIsWorn(Window& window)
 bool TheArmorIsOneSet(Window& window)
 {
     const Kernel::OwnCharacterRecord& own = window.own;
-    const auto access = OwnAccess(window.context);
+    const auto access = Ui::OwnAccess(window.context);
     std::int32_t reference = 0;
     if (window.heroClass == CharacterClass::MagicGladiator)
     {
@@ -370,22 +355,22 @@ Core::Expected<bool, std::string> FillTheStrength(Window& window)
     std::string text;
     {
         // Access 5: the color before the sprintf.
-        const auto access = OwnAccess(context);
+        const auto access = Ui::OwnAccess(context);
         context.hud.textColors.text = StatColor(own.word2a);
         text = Sprintf(strengthFormat.Value(), StatPlus(own.strength, own.word2a));
     }
     context.hud.textColors.background = Render::PackedColor{};
     window.view.stats[0] = StatOf(text, own.word2a);
-    SelectFont(context, FontKind::Normal);
+    Ui::WindowDrawing::SelectFont(context, FontKind::Normal);
     {
         // Access 6: it only takes the pointer to slot 0 (+0xb6c), which the magic reads.
-        const auto access = OwnAccess(context);
+        const auto access = Ui::OwnAccess(context);
     }
     const Player::OwnAttackDamage attack = Player::AttackDamageOf(
         own, window.heroClass, Player::HeldItemOf(context.world.Cursor()), context.ownRecordDepth, context.random);
     text = TheDamageLine(window, attack, rateFormat.Value(), damageFormat.Value());
-    SetColors(context, attack.highlighted ? CharacterColors::AddedStat : CharacterColors::Line,
-              CharacterColors::LineBackground);
+    Ui::WindowDrawing::SetColors(context, attack.highlighted ? CharacterColors::AddedStat : CharacterColors::Line,
+                                 CharacterColors::LineBackground);
     window.view.damage = text;
     window.view.damageHighlighted = attack.highlighted;
     return AllTheArmorIsWorn(window) && TheArmorIsOneSet(window);
@@ -408,19 +393,19 @@ Core::Expected<void, std::string> FillTheAgility(Window& window, bool fullSet)
         return Core::Unexpected(defenseFormat.Error());
     if (!speedFormat.HasValue())
         return Core::Unexpected(speedFormat.Error());
-    SelectFont(context, FontKind::Bold);
+    Ui::WindowDrawing::SelectFont(context, FontKind::Bold);
     std::string text;
     {
         // Access 10.
-        const auto access = OwnAccess(context);
+        const auto access = Ui::OwnAccess(context);
         context.hud.textColors.text = StatColor(own.word2c);
         text = Sprintf(agilityFormat.Value(), StatPlus(own.agility, own.word2c));
     }
     context.hud.textColors.background = Render::PackedColor{};
     window.view.stats[1] = StatOf(text, own.word2c);
-    SelectFont(context, FontKind::Normal);
+    Ui::WindowDrawing::SelectFont(context, FontKind::Normal);
     // Access 11, with both lines inside.
-    const auto access = OwnAccess(context);
+    const auto access = Ui::OwnAccess(context);
     std::uint32_t defense = own.word62;
     if ((window.hero.flags78 & LevelBonusFlag) == LevelBonusFlag)
         defense += own.level / 5u + 50u;
@@ -430,7 +415,7 @@ Core::Expected<void, std::string> FillTheAgility(Window& window, bool fullSet)
                          : Sprintf(defenseFormat.Value(), defense, defense / 10u);
     else
         text = rate != 0 ? Sprintf(defenseFormat.Value(), defense, rate) : Sprintf(defenseFormat.Value(), defense);
-    SetColors(context, CharacterColors::Line, CharacterColors::LineBackground);
+    Ui::WindowDrawing::SetColors(context, CharacterColors::Line, CharacterColors::LineBackground);
     window.view.defense = text;
     // 0x5f006f..0x5f007f: the record's class (+0xb), not the hero's; class 0 reads the magic one.
     const std::uint32_t speed =
@@ -472,7 +457,7 @@ Core::Expected<void, std::string> FillTheMagic(Window& window)
     Player::OwnMagicDamage damage;
     {
         // Access 13, inside access 12: it draws nothing when it closes.
-        const auto access = OwnAccess(context);
+        const auto access = Ui::OwnAccess(context);
         auto magic =
             Player::MagicDamageOf(own, *skill, context.skills, world.SkillDepths()[*skill], context.random, setOptions);
         if (!magic.HasValue())
@@ -569,9 +554,9 @@ Core::Expected<void, std::string> FillThePointsToDistribute(Window& window)
     auto format = Ui::TextOrError(context.texts, PointsText, "0x5f0732");
     if (!format.HasValue())
         return Core::Unexpected(format.Error());
-    SelectFont(context, FontKind::Bold);
+    Ui::WindowDrawing::SelectFont(context, FontKind::Bold);
     const std::string text = Sprintf(format.Value(), static_cast<std::uint32_t>(window.own.levelUpPoints));
-    SetColors(context, CharacterColors::LevelUp, CharacterColors::LevelUpBackground);
+    Ui::WindowDrawing::SetColors(context, CharacterColors::LevelUp, CharacterColors::LevelUpBackground);
     window.view.pointsShown = true;
     window.view.points = text;
     window.view.pointsLeft = window.own.levelUpPoints;
@@ -620,25 +605,25 @@ Core::Expected<void, std::string> FillTheVitality(Window& window)
     if (!formats.HasValue())
         return Core::Unexpected(std::move(formats).Error());
     const VitalityFormats& format = formats.Value();
-    SelectFont(context, FontKind::Bold);
-    const auto access = OwnAccess(context);
+    Ui::WindowDrawing::SelectFont(context, FontKind::Bold);
+    const auto access = Ui::OwnAccess(context);
     context.hud.textColors.text = StatColor(own.word2e);
     std::string text = Sprintf(format.vitality, StatPlus(own.vitality, own.word2e));
     context.hud.textColors.background = Render::PackedColor{};
     window.view.stats[2] = StatOf(text, own.word2e);
-    SelectFont(context, FontKind::Normal);
+    Ui::WindowDrawing::SelectFont(context, FontKind::Normal);
     text = Sprintf(format.life, static_cast<std::uint32_t>(own.life), static_cast<std::uint32_t>(own.maxLife));
-    SetColors(context, CharacterColors::Line, CharacterColors::LineBackground);
+    Ui::WindowDrawing::SetColors(context, CharacterColors::Line, CharacterColors::LineBackground);
     window.view.life = text;
-    SelectFont(context, FontKind::Bold);
+    Ui::WindowDrawing::SelectFont(context, FontKind::Bold);
     const std::uint32_t energy = StatPlus(own.energy, own.word30);
     context.hud.textColors.text = StatColor(own.word30);
     text = Sprintf(format.energy, energy);
     context.hud.textColors.background = Render::PackedColor{};
     window.view.stats[3] = StatOf(text, own.word30);
-    SelectFont(context, FontKind::Normal);
+    Ui::WindowDrawing::SelectFont(context, FontKind::Normal);
     text = Sprintf(format.mana, static_cast<std::uint32_t>(own.mana), static_cast<std::uint32_t>(own.maxMana));
-    SetColors(context, CharacterColors::Line, CharacterColors::LineBackground);
+    Ui::WindowDrawing::SetColors(context, CharacterColors::Line, CharacterColors::LineBackground);
     window.view.mana = text;
     if (window.heroClass == CharacterClass::DarkWizard || window.heroClass == CharacterClass::MagicGladiator)
     {
@@ -659,9 +644,9 @@ Core::Expected<void, std::string> FillTheVitality(Window& window)
     const auto letters = TheBarLetters(own);
     if (!letters.HasValue())
         return Core::Unexpected(letters.Error());
-    SelectFont(context, FontKind::Normal);
+    Ui::WindowDrawing::SelectFont(context, FontKind::Normal);
     text = Sprintf(format.letters, letters.Value().first, letters.Value().second);
-    SetColors(context, CharacterColors::PointsLine, CharacterColors::LineBackground);
+    Ui::WindowDrawing::SetColors(context, CharacterColors::PointsLine, CharacterColors::LineBackground);
     window.view.letters = text;
     return {};
 }
@@ -674,11 +659,11 @@ Core::Expected<void, std::string> FillTheCommand(Window& window)
     auto format = Ui::TextOrError(context.texts, CommandText, "0x5f0aef");
     if (!format.HasValue())
         return Core::Unexpected(format.Error());
-    SelectFont(context, FontKind::Bold);
+    Ui::WindowDrawing::SelectFont(context, FontKind::Bold);
     context.hud.textColors.background = Render::PackedColor{};
     std::uint32_t command = 0;
     {
-        const auto access = OwnAccess(context);
+        const auto access = Ui::OwnAccess(context);
         command = StatPlus(own.leadership, own.word36);
         context.hud.textColors.text = StatColor(own.word36);
     }
@@ -695,14 +680,14 @@ Core::Expected<void, std::string> FillTheCloseHelp(Window& window)
     const float top = F32(static_cast<double>(context.hud.characterY) + static_cast<double>(close.top));
     if (!Ui::WindowDrawing::MouseInBox(context.mouse, left, top, close.width, close.height))
         return {};
-    SelectFont(context, FontKind::Normal);
-    SetColors(context, Render::PackedColor{0xffffffffu}, Render::PackedColor{0xff000000u});
+    Ui::WindowDrawing::SelectFont(context, FontKind::Normal);
+    Ui::WindowDrawing::SetColors(context, Render::PackedColor{0xffffffffu}, Render::PackedColor{0xff000000u});
     auto help = Ui::TextOrError(context.texts, CloseHelpText, "0x5f757b");
     if (!help.HasValue())
         return Core::Unexpected(help.Error());
     window.view.closeHelp = Ui::HelpView{.shown = true, .text = std::string(help.Value())};
     // 0x554340 leaves the text white over a transparent background.
-    SetColors(context, Render::PackedColor{0xffffffffu}, Render::PackedColor{});
+    Ui::WindowDrawing::SetColors(context, Render::PackedColor{0xffffffffu}, Render::PackedColor{});
     return {};
 }
 

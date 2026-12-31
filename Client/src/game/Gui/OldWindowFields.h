@@ -93,12 +93,6 @@ struct EachButtonField
     }
 };
 
-template <typename Item, typename Each>
-FieldList<Item, Each> ListOf(std::vector<Item>& shown, std::vector<Gui::GuiRecord>& records)
-{
-    return FieldList<Item, Each>{.shown = shown, .records = records, .each = {}};
-}
-
 template <typename Visit>
 void EachEditField(std::string_view name, OldEditFields& shown, const OldEditFields& view, Visit& visit)
 {

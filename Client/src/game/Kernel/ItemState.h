@@ -17,6 +17,12 @@ inline constexpr std::size_t MaxItemOptions = 9;
 inline constexpr std::size_t ItemOptionValueOffset = 8; // D+0x33 versus D+0x2b
 inline constexpr std::size_t ItemOptionStorageSize = ItemOptionValueOffset + MaxItemOptions;
 
+// An item's id as the signed WORD the original compares.
+[[nodiscard]] constexpr std::int16_t SignedId(std::uint16_t id)
+{
+    return static_cast<std::int16_t>(id);
+}
+
 struct GAME_API ItemState
 {
     std::uint16_t id = 0;

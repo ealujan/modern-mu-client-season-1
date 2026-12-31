@@ -3,6 +3,7 @@
 #include "Core/Expected.h"
 #include "Core/PixelSize.h"
 #include "Platform/Sdl/GlLoader.h"
+#include "Render/Gl/BufferOffset.h"
 #include "Render/Gl/GlConventions.h"
 #include "Render/Gl/GlName.h"
 #include "Render/Gl/GlShader.h"
@@ -31,11 +32,6 @@ namespace
 static_assert(std::is_standard_layout_v<GuiVertex>);
 static_assert(sizeof(GuiVertex) == 32);
 
-const void* BufferOffset(std::size_t bytes)
-{
-    return reinterpret_cast<const void*>(bytes);
-}
-
 void DescribeVertices(const Platform::Sdl::GlFunctions& gl)
 {
     constexpr auto stride = static_cast<GLsizei>(sizeof(GuiVertex));
@@ -53,23 +49,6 @@ GLint Query(const Platform::Sdl::GlFunctions& gl, GLenum name)
     GLint value = 0;
     gl.getIntegerv(name, &value);
     return value;
-}
-
-// The vertices of the command's triangles, in index order; an index past the mesh drops its triangle.
-void AppendTriangles(const GuiDrawList& list, GuiMeshId mesh, std::vector<GuiVertex>& out)
-{
-    const auto vertices = list.Vertices(mesh);
-    const auto indices = list.Indices(mesh);
-    for (std::size_t i = 0; i + 2 < indices.size(); i += 3)
-    {
-        if (indices[i] >= vertices.size() || indices[i + 1] >= vertices.size() || indices[i + 2] >= vertices.size())
-        {
-            continue;
-        }
-        out.push_back(vertices[indices[i]]);
-        out.push_back(vertices[indices[i + 1]]);
-        out.push_back(vertices[indices[i + 2]]);
-    }
 }
 
 struct Range
@@ -97,7 +76,7 @@ std::vector<Range> ExpandCommands(const GuiDrawList& list, const TextureTable& t
             }
         }
         const std::size_t first = triangles.size();
-        AppendTriangles(list, command.mesh, triangles);
+        list.AppendTriangles(command.mesh, triangles);
         if (triangles.size() > first)
         {
             ranges.push_back({first, triangles.size() - first, &command, texture});

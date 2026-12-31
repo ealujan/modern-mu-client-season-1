@@ -32,12 +32,6 @@ constexpr std::uint16_t PathlessType = 0x159;
 constexpr std::uint16_t SinkingDeadType = 0x154;
 constexpr float DirectionDegrees = 45.0f;
 
-std::uint8_t ReadCell(std::uint8_t& depth, std::uint8_t cell, Crt::CrtRandom& random)
-{
-    const Models::LogicalAccess access(depth, random, Models::SmallLogicalCloseRandoms);
-    return cell;
-}
-
 void RetryPath(Kernel::ActorState& actor, Crt::CrtRandom& random, Data::Terrain::TerrainLayer<std::uint16_t>& walls,
                bool altarGoal)
 {
@@ -45,14 +39,14 @@ void RetryPath(Kernel::ActorState& actor, Crt::CrtRandom& random, Data::Terrain:
     {
         return;
     }
-    const auto x = ReadCell(actor.cellXAccesses, actor.cellX, random);
+    const auto x = Models::ReadProtected(actor.cellX, actor.cellXAccesses, random);
     // 0x508c84: the first different X skips the comparing read of Y.
-    if (x == actor.targetX && ReadCell(actor.cellYAccesses, actor.cellY, random) == actor.targetY)
+    if (x == actor.targetX && Models::ReadProtected(actor.cellY, actor.cellYAccesses, random) == actor.targetY)
     {
         return;
     }
-    const auto startY = ReadCell(actor.cellYAccesses, actor.cellY, random);
-    const auto startX = ReadCell(actor.cellXAccesses, actor.cellX, random);
+    const auto startY = Models::ReadProtected(actor.cellY, actor.cellYAccesses, random);
+    const auto startX = Models::ReadProtected(actor.cellX, actor.cellXAccesses, random);
     const auto path = Pathfinding::PathFinder(walls).Find({startX, startY}, {actor.targetX, actor.targetY}, altarGoal);
     if (path)
     {

@@ -1,5 +1,6 @@
 #include "Network/XorRemap/XorRemapObfuscation.h"
 
+#include "Core/Bytes.h"
 #include "Core/Expected.h"
 #include "Crypto/Xor32.h"
 #include "Network/ObfuscationError.h"
@@ -50,11 +51,6 @@ constexpr std::size_t SelectCodeInBody = 2;
 constexpr std::size_t SubcodeIndex = 3;
 constexpr std::size_t InsertedByteIndex = 5;
 
-std::uint8_t U8At(std::span<const std::byte> bytes, std::size_t index)
-{
-    return std::to_integer<std::uint8_t>(bytes[index]);
-}
-
 std::uint8_t Remap(std::span<const OpcodeRemap> remaps, std::uint8_t opcode)
 {
     const auto found = std::ranges::find(remaps, opcode, &OpcodeRemap::from);
@@ -63,7 +59,7 @@ std::uint8_t Remap(std::span<const OpcodeRemap> remaps, std::uint8_t opcode)
 
 std::uint16_t U16LeAt(std::span<const std::byte> bytes, std::size_t index)
 {
-    return static_cast<std::uint16_t>(U8At(bytes, index) | (U8At(bytes, index + 1) << 8));
+    return static_cast<std::uint16_t>(Core::U8At(bytes, index) | (Core::U8At(bytes, index + 1) << 8));
 }
 
 void WriteU16Le(std::span<std::byte> out, std::uint16_t value)
@@ -101,21 +97,21 @@ bool IsLabServerList(const XorRemapTables& tables, const Packet& packet)
 {
     const std::span<const std::byte> bytes = packet.Bytes();
     return packet.Type() == PacketType::C2 && packet.Opcode() == tables.serverOpcode && bytes.size() > ListSubIndex &&
-           Subcode{U8At(bytes, ListSubIndex)} == tables.labServerListSub;
+           Subcode{Core::U8At(bytes, ListSubIndex)} == tables.labServerListSub;
 }
 
 bool IsSkillList(const XorRemapTables& tables, const Packet& packet)
 {
     const std::span<const std::byte> bytes = packet.Bytes();
     return packet.Type() == PacketType::C1 && packet.Opcode() == tables.characterOpcode &&
-           bytes.size() > SubcodeIndex && Subcode{U8At(bytes, SubcodeIndex)} == tables.skillListSub;
+           bytes.size() > SubcodeIndex && Subcode{Core::U8At(bytes, SubcodeIndex)} == tables.skillListSub;
 }
 
 bool IsServerSelect(const XorRemapTables& tables, const Packet& packet)
 {
     const std::span<const std::byte> bytes = packet.Bytes();
     return packet.Type() == PacketType::C1 && bytes.size() == ServerSelectSize &&
-           packet.Opcode() == tables.serverOpcode && Subcode{U8At(bytes, SubcodeIndex)} == tables.serverSelectSub;
+           packet.Opcode() == tables.serverOpcode && Subcode{Core::U8At(bytes, SubcodeIndex)} == tables.serverSelectSub;
 }
 
 // parse_f4_02: the whole list again, one byte longer. What follows the entries stays 0, like the original's calloc. A
@@ -129,7 +125,7 @@ Core::Expected<Packet, ObfuscationError> TranslateServerList(const XorRemapTable
     {
         return Core::Unexpected(ObfuscationError::InvalidPacket);
     }
-    const std::uint8_t count = U8At(lab, LabCountIndex);
+    const std::uint8_t count = Core::U8At(lab, LabCountIndex);
     const std::size_t size = lab.size() + 1;
     if (LabEntriesOffset + std::size_t{count} * ListEntrySize > lab.size() || size > MaxPacketSize)
     {

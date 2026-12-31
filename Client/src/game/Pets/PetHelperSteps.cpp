@@ -1,6 +1,7 @@
 #include "Pets/PetHelperSteps.h"
 
 #include "Core/Expected.h"
+#include "Core/Ranges.h"
 #include "Crt/CrtRandom.h"
 #include "Maps/MapId.h"
 #include "Math/X87.h"
@@ -83,16 +84,6 @@ constexpr double FlightClimb = 1.5;
 
 using Math::F32;
 
-float Shifted(int by, float value)
-{
-    return F32(static_cast<double>(by) + static_cast<double>(value));
-}
-
-bool InClosedRange(std::uint8_t value, std::uint8_t low, std::uint8_t high)
-{
-    return value >= low && value <= high;
-}
-
 // 0x4448b1..0x4449b7, and whether it is the gallop (0x44499b).
 struct RidingGait
 {
@@ -104,7 +95,7 @@ RidingGait RidingGaitOf(std::uint16_t type, Maps::MapId map, std::uint8_t riderA
 {
     const bool dinorant = Tables::ModelSlot{type} == DinorantModel;
     const bool flying = map == TarkanMap || map == IcarusMap;
-    if (InClosedRange(riderAction, 0x0d, 0x21) || riderAction == 0x46 || riderAction == 0x47)
+    if (Core::IsWithin(riderAction, 0x0d, 0x21) || riderAction == 0x46 || riderAction == 0x47)
     {
         return {static_cast<std::uint8_t>(dinorant && flying ? 3 : 2), true};
     }
@@ -112,7 +103,7 @@ RidingGait RidingGaitOf(std::uint16_t type, Maps::MapId map, std::uint8_t riderA
     {
         return {static_cast<std::uint8_t>(flying ? 7 : 6), false}; // 0x44496c: regardless of the type.
     }
-    if (InClosedRange(riderAction, 0x22, 0x37))
+    if (Core::IsWithin(riderAction, 0x22, 0x37))
     {
         return {static_cast<std::uint8_t>(dinorant ? (flying ? 5 : 4) : 3), false};
     }
@@ -152,19 +143,19 @@ Core::Expected<void, std::string> RaiseTheRidingDust(const Kernel::HelperState& 
 bool TakeTheFenrirGait(Kernel::HelperState& helper, const Models::Skeleton& skeleton, std::uint8_t riderAction)
 {
     std::optional<std::uint8_t> calm;
-    if (InClosedRange(riderAction, 0x56, 0x61))
+    if (Core::IsWithin(riderAction, 0x56, 0x61))
     {
         calm = std::uint8_t{3};
     }
-    else if (InClosedRange(riderAction, 0x62, 0x65))
+    else if (Core::IsWithin(riderAction, 0x62, 0x65))
     {
         calm = std::uint8_t{4};
     }
-    else if (InClosedRange(riderAction, 0x66, 0x69))
+    else if (Core::IsWithin(riderAction, 0x66, 0x69))
     {
         calm = std::uint8_t{5};
     }
-    else if (InClosedRange(riderAction, 0x76, 0x79) || riderAction == 0xc3)
+    else if (Core::IsWithin(riderAction, 0x76, 0x79) || riderAction == 0xc3)
     {
         calm = std::uint8_t{0};
     }
@@ -174,12 +165,12 @@ bool TakeTheFenrirGait(Kernel::HelperState& helper, const Models::Skeleton& skel
         helper.horse.speed = FenrirCalm;
         return false;
     }
-    if (InClosedRange(riderAction, 0x7a, 0x7d))
+    if (Core::IsWithin(riderAction, 0x7a, 0x7d))
     {
         Models::SetAction(helper.horse.animation, skeleton, 1);
         helper.horse.speed = FenrirRun;
     }
-    else if (InClosedRange(riderAction, 0x6a, 0x75))
+    else if (Core::IsWithin(riderAction, 0x6a, 0x75))
     {
         Models::SetAction(helper.horse.animation, skeleton, 2);
         helper.horse.speed = FenrirTrot;
@@ -323,8 +314,8 @@ Core::Expected<void, std::string> SparkleTheGuardianAngel(const Kernel::HelperSt
         const int x = (random.Next() % SparkSpread) - SparkCentre;
         const int y = (random.Next() % SparkSpread) - SparkCentre;
         const int z = (random.Next() % SparkSpread) - SparkCentre;
-        const glm::vec3 place(Shifted(x, helper.position.x), Shifted(y, helper.position.y),
-                              Shifted(z, helper.position.z));
+        const glm::vec3 place(Math::Shifted(x, helper.position.x), Math::Shifted(y, helper.position.y),
+                              Math::Shifted(z, helper.position.z));
         if (auto emitted = EmitHelperParticle(context, Particles::FairySparkParticle, GuardianSparkSubtype, place,
                                               helper.angles, light, "0x444fe7");
             !emitted.HasValue())

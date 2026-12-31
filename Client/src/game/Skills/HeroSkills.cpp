@@ -4,7 +4,7 @@
 
 #include "Skills/HeroSkillSupport.h"
 #include "Core/Expected.h"
-#include "Crt/CrtRandom.h"
+#include "Core/Ranges.h"
 #include "Kernel/MouseState.h"
 #include "Kernel/CharacterClass.h"
 #include "Tables/ModelSlot.h"
@@ -88,7 +88,7 @@ bool UsableInTheSafeZone(std::uint8_t skill)
     case 0x4b:
         return true;
     default:
-        return InClosedRange(skill, 0x43, 0x48);
+        return Core::IsWithin(skill, 0x43, 0x48);
     }
 }
 
@@ -119,7 +119,7 @@ std::int32_t AutoTargetOf(CharacterClass heroClass, std::uint8_t skill)
             return NoAutoTarget;
     }
     // 0x57d42f..0x57d452: 0x43..0x48 and, through the SBB, 0x4b.
-    if (InClosedRange(skill, 0x43, 0x48) || skill == 0x4b)
+    if (Core::IsWithin(skill, 0x43, 0x48) || skill == 0x4b)
         return NoAutoTarget;
     return FollowsTheChosen;
 }
@@ -138,8 +138,8 @@ ActionGate GateOfTheAction(const Kernel::ActorState& hero)
     const std::uint8_t action = hero.animation.action;
     if (!Tables::IsPlayerType(hero.type))
         return action > 1 ? ActionGate::Stops : ActionGate::Passes;
-    if (InClosedRange(action, 1, 0xc) || action == 0x8a || action == 0x44 || action == 0x48 || action == 0x4a ||
-        InClosedRange(action, 0x76, 0x79))
+    if (Core::IsWithin(action, 1, 0xc) || action == 0x8a || action == 0x44 || action == 0x48 || action == 0x4a ||
+        Core::IsWithin(action, 0x76, 0x79))
         return ActionGate::Passes;
     return ActionGate::StopsAndForgetsTheHold;
 }
@@ -149,23 +149,6 @@ bool Mounted(const Kernel::ActorState& hero)
     const Tables::ModelSlot model{hero.pet.model};
     return model == ItemModels::HornOfUnilia || model == ItemModels::HornOfDinorant || model == ItemModels::DarkHorse ||
            model == ItemModels::HornOfDoom;
-}
-
-Models::LogicalAccess OwnAccess(const HeroSkillContext& context)
-{
-    return Models::LogicalAccess(context.world.OwnRecordDepth(), context.random, Models::OwnRecordCloseRandoms);
-}
-
-Models::LogicalAccess EntryAccess(const HeroSkillContext& context, std::uint8_t skill)
-{
-    return Models::LogicalAccess(context.world.SkillDepths()[skill], context.random,
-                                 static_cast<std::uint16_t>(Tables::SkillRecordSize));
-}
-
-std::uint8_t ReadCell(std::uint8_t& depth, std::uint8_t cell, Crt::CrtRandom& random)
-{
-    const Models::LogicalAccess access(depth, random, Models::SmallLogicalCloseRandoms);
-    return cell;
 }
 
 // 0x57d2da..0x57d307: byte +0x31 of the entry (0x5aea30 opens it and 0x4e7c40 closes it).
@@ -201,7 +184,7 @@ Core::Expected<bool, std::string> UseTheRavenOrder(const Kernel::ActorState& her
     using Kernel::MonsterKind;
     using Kernel::PlayerKind;
     Ui::GameUiState& ui = context.world.GameUi();
-    if (!hero.darkSpirit || (!ui.rightClick && !ui.rightDown) || !InClosedRange(slot, FirstOrderSlot, AttackOrderSlot))
+    if (!hero.darkSpirit || (!ui.rightClick && !ui.rightDown) || !Core::IsWithin(slot, FirstOrderSlot, AttackOrderSlot))
         return false;
     std::optional<Protocol::Pets::PetCommand> command;
     if (slot == AttackOrderSlot)
@@ -242,10 +225,10 @@ Core::Expected<bool, std::string> UseTheWeaponSkill(Kernel::ActorState& hero, co
     const std::uint8_t action = hero.animation.action;
     if (Tables::IsPlayerType(hero.type))
     {
-        if (action == 0x98 || InClosedRange(action, 0x38, 0x3b) || action == 0x8d)
+        if (action == 0x98 || Core::IsWithin(action, 0x38, 0x3b) || action == 0x8d)
             return false;
     }
-    else if (InClosedRange(action, 3, 4))
+    else if (Core::IsWithin(action, 3, 4))
     {
         return false;
     }
@@ -486,8 +469,8 @@ Core::Expected<bool, std::string> UseTheSeenWeaponSkill(Kernel::ActorState& hero
     Movement::GameMovementState& state = context.movement;
     if (auto aimed = AimTheHeroSkill(hero, context); !aimed.HasValue())
         return Core::Unexpected(std::move(aimed).Error());
-    const auto y = ReadCell(hero.cellYAccesses, hero.cellY, context.random);
-    const auto x = ReadCell(hero.cellXAccesses, hero.cellX, context.random);
+    const auto y = Models::ReadProtected(hero.cellY, hero.cellYAccesses, context.random);
+    const auto x = Models::ReadProtected(hero.cellX, hero.cellXAccesses, context.random);
     const Terrain::WorldTerrain& terrain = Terrain::TerrainOrEmpty(context.terrain);
     if (!terrain.attributes)
         return Core::Unexpected(std::string("0x558800: falta TerrainWall para ver el blanco de la skill"));

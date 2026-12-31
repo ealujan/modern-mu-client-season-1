@@ -34,11 +34,6 @@ Ui::TextField& FieldOf(ChatInputState& input, ChatFocus focus)
     return focus == ChatFocus::Whisper ? input.whisper.text : input.message.text;
 }
 
-std::int32_t LengthOf(const ChatBuffer& buffer)
-{
-    return static_cast<std::int32_t>(CStringOf(buffer).size());
-}
-
 // 0x467ec0, the vtable + 0x50: WM_GETTEXT, up to `limit` bytes and the '\0'.
 void GetTextInto(ChatBuffer& buffer, const Ui::TextField& field)
 {
@@ -95,6 +90,11 @@ std::string_view CStringOf(const ChatBuffer& buffer)
 {
     const std::string_view all(buffer.data(), buffer.size());
     return Core::UpToNul(all);
+}
+
+std::int32_t LengthOf(const ChatBuffer& buffer)
+{
+    return static_cast<std::int32_t>(CStringOf(buffer).size());
 }
 
 void CopyIntoTheBuffer(ChatBuffer& buffer, std::string_view text)

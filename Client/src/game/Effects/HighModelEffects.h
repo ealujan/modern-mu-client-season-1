@@ -85,12 +85,6 @@ struct HighEffectContext
 // per axis.
 [[nodiscard]] GAME_API glm::vec3 PointAround(const Kernel::ActorState& actor, const glm::vec3& offset);
 
-// 0x4ec110(the type's model, own bones (+0x120) + bone · 0x30, offset, point, 1): the world point of a character's
-// bone, with its model's scale and origin (the ones 0x4fd69b copies to it before the step). Without own bones (before
-// the first draw), the matrix at zero (Q-C318), as OwnBonePoint in CharacterStep.cpp.
-[[nodiscard]] glm::vec3 ActorBonePoint(const Kernel::ActorState& actor, std::size_t bone, const glm::vec3& offset,
-                                       const Kernel::WorldState& world);
-
 // The types whose creation goes through CreateHighModelEffect (those of the 0x114/2..6, the 0x115 and the 0x621/0 are
 // ModelEffects').
 [[nodiscard]] bool IsHighModelEffect(std::int16_t type);

@@ -1032,11 +1032,6 @@ constexpr std::uint16_t LightningFlare = 0x5ac;
 constexpr float LightningFlareScale = 2.0f;
 constexpr std::int32_t LightningDecalLife = 200;
 
-float Shifted(int offset, float value)
-{
-    return F32(static_cast<double>(offset) + static_cast<double>(value));
-}
-
 // 0x51dc42..0x51dda8: where the bolt goes, by rand() % 30.
 void PlaceTheLightning(ModelEffect& effect, Crt::CrtRandom& random,
                        const std::function<glm::vec3(std::size_t)>& bonePoint)
@@ -1071,8 +1066,8 @@ void PlaceTheLightning(ModelEffect& effect, Crt::CrtRandom& random,
     else
     {
         scale = F32(static_cast<double>(scale) + LightningGrowth);
-        place.x = Shifted((random.Next() % LightningSpreadX) - LightningCentreX, place.x);
-        place.y = Shifted((random.Next() % LightningSpreadY) - LightningCentreY, place.y);
+        place.x = Math::Shifted((random.Next() % LightningSpreadX) - LightningCentreX, place.x);
+        place.y = Math::Shifted((random.Next() % LightningSpreadY) - LightningCentreY, place.y);
         place.z = F32(static_cast<double>(place.z) + LightningLift);
     }
 }

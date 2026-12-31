@@ -3,6 +3,7 @@
 #include "EngineApi.h"
 
 #include <cstddef>
+#include <string>
 #include <string_view>
 
 // The letters of a text that may mix UTF-8 with a single-byte code page: a letter is one well-formed UTF-8 sequence, or
@@ -15,4 +16,7 @@ namespace Client::Core
 [[nodiscard]] ENGINE_API std::size_t LettersIn(std::string_view text);
 // The whole text if it has no more than `count` letters.
 [[nodiscard]] ENGINE_API std::string_view FirstLetters(std::string_view text, std::size_t count);
+
+// strncpy(dest, text, count) over a zeroed buffer: up to the first '\0' and at most `count` letters.
+[[nodiscard]] ENGINE_API std::string BoundedCopy(std::string_view text, std::size_t count);
 } // namespace Client::Core

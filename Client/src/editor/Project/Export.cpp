@@ -2,6 +2,7 @@
 
 #include "Checks/Finding.h"
 #include "Checks/RunChecks.h"
+#include "Core/Bytes.h"
 #include "Core/Expected.h"
 #include "Core/PathText.h"
 #include "Document/DocumentFile.h"
@@ -13,7 +14,6 @@
 #include <nlohmann/json.hpp>
 #include <nlohmann/json_fwd.hpp>
 
-#include <cstddef>
 #include <filesystem>
 #include <optional>
 #include <span>
@@ -33,21 +33,6 @@ constexpr std::string_view ExportManifestName = "muworld-export.json";
 constexpr int ExportSchema = 1;
 constexpr int IndentSpaces = 2;
 
-ProjectError MakeError(ProjectErrorKind kind, const std::filesystem::path& path, std::string message)
-{
-    return {kind, std::move(message), path, {}};
-}
-
-std::string_view SideName(Document::Side side)
-{
-    return side == Document::Side::Client ? "client" : "server";
-}
-
-std::string TextOf(std::span<const std::byte> bytes)
-{
-    return {reinterpret_cast<const char*>(bytes.data()), bytes.size()};
-}
-
 // Whether `out` holds the export of the project in `folder`.
 bool IsExportOf(const std::filesystem::path& out, const std::filesystem::path& folder)
 {
@@ -56,7 +41,7 @@ bool IsExportOf(const std::filesystem::path& out, const std::filesystem::path& f
     {
         return false;
     }
-    const json manifest = json::parse(TextOf(bytes.Value()), nullptr, false);
+    const json manifest = json::parse(Core::TextOf(bytes.Value()), nullptr, false);
     if (manifest.is_discarded() || !manifest.is_object())
     {
         return false;
@@ -88,7 +73,7 @@ Core::Expected<void, ProjectError> WriteExport(const Project& project, const std
     for (const ProjectFile& file : project.Files())
     {
         const std::optional<std::filesystem::path> copy = CopyPath(project.Folder(), file);
-        const std::string_view side = SideName(Document::SideOf(file.file.kind));
+        const std::string_view side = Document::SideName(Document::SideOf(file.file.kind));
         const std::optional<std::filesystem::path> target = PathInside(out / side, file.relative);
         if (!copy || !target)
         {

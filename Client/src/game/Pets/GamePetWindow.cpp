@@ -4,10 +4,8 @@
 #include "Kernel/PetStats.h"
 #include "Kernel/WindowLayouts.h"
 #include "Math/X87.h"
-#include "Models/LogicalAccess.h"
 #include "Pets/PetView.h"
 #include "Pets/PetWindowState.h"
-#include "Render/PackedColor.h"
 #include "Render/Text/FontSet.h"
 #include "Render/Text/TextStyle.h"
 #include "Kernel/ActorState.h"
@@ -23,6 +21,7 @@
 #include "Kernel/WorldState.h"
 #include "Ui/GameText.h"
 #include "Ui/HelpView.h"
+#include "Ui/OwnRecordAccess.h"
 #include "Ui/Widget.h"
 #include "Ui/PanelRegistry.h"
 #include "Ui/UiCanvas.h"
@@ -138,37 +137,15 @@ struct Turn
     const Kernel::PetLayout& layout;
 };
 
-// An access to the own record ([0x7681eb4]): opens for free and, if it leaves it at 0, closes with 3848 rand().
-Models::LogicalAccess OwnAccess(Ui::GameHudContext& context)
-{
-    return Models::LogicalAccess(context.ownRecordDepth, context.random, Models::OwnRecordCloseRandoms);
-}
-
-void SetColors(Ui::GameHudContext& context, Render::PackedColor text, Render::PackedColor background = {})
-{
-    context.hud.textColors = Render::Text::TextColors{.text = text, .background = background};
-}
-
-// What 0x623690 leaves: the measure of the text it centres.
-void KeepCentered(Ui::GameHudContext& context, std::string_view text)
-{
-    KeepTheMeasure(context, text, 0);
-}
-
-void KeepBoxed(Ui::GameHudContext& context, std::string_view text, std::uint32_t designWidth)
-{
-    KeepTheMeasure(context, text, Ui::WindowDrawing::BoxWidth(context, designWidth));
-}
-
 // 0x424f4d..0x424fb7 and 0x4241c3..0x424215: the big bold font (0x576355c), centered with 0x623690, twice.
 void FillTheMissingPet(Turn& turn, PetContent content, std::string_view text)
 {
     Ui::GameHudContext& context = turn.context;
     SelectFont(context, FontKind::BigBold);
-    SetColors(context, PetColors::MissingShadow);
-    KeepCentered(context, text);
+    Ui::WindowDrawing::SetColors(context, PetColors::MissingShadow);
+    Ui::WindowDrawing::KeepTheCenteredMeasure(context, text);
     context.hud.textColors.text = PetColors::Missing;
-    KeepCentered(context, text);
+    Ui::WindowDrawing::KeepTheCenteredMeasure(context, text);
     turn.view.content = content;
     turn.view.missing = text;
 }
@@ -205,10 +182,10 @@ Core::Expected<void, std::string> FillTheFrame(Turn& turn, const PetWindowState&
     if (!horse.HasValue())
         return Core::Unexpected(std::move(horse).Error());
     SelectFont(context, FontKind::Bold);
-    SetColors(context, PetColors::Name);
-    KeepBoxed(context, title.Value(), PetBoxes::Title);
-    KeepCentered(context, horse.Value());
-    KeepCentered(context, title.Value());
+    Ui::WindowDrawing::SetColors(context, PetColors::Name);
+    Ui::WindowDrawing::KeepTheBoxedMeasure(context, title.Value(), PetBoxes::Title);
+    Ui::WindowDrawing::KeepTheCenteredMeasure(context, horse.Value());
+    Ui::WindowDrawing::KeepTheCenteredMeasure(context, title.Value());
     turn.view.title = title.Value();
     turn.view.horseName = horse.Value();
     return {};
@@ -250,7 +227,7 @@ struct StatColumn
 
     void AddLine(std::string_view text, bool lacking = false)
     {
-        KeepBoxed(turn.context, text, PetBoxes::Line);
+        Ui::WindowDrawing::KeepTheBoxedMeasure(turn.context, text, PetBoxes::Line);
         turn.view.lines.push_back(PetLine{.text = std::string(text), .top = Truncate(top), .lacking = lacking});
         top = F32(static_cast<double>(top) + StatsStep);
     }
@@ -265,14 +242,14 @@ Core::Expected<void, std::string> FillTheLevelAndLife(StatColumn& column, const 
         return Core::Unexpected(std::move(level).Error());
     context.hud.textColors.text = PetColors::Level;
     const std::string levelText = Crt::Sprintf(level.Value(), static_cast<std::uint32_t>(stats.level));
-    KeepBoxed(context, levelText, PetBoxes::Level);
+    Ui::WindowDrawing::KeepTheBoxedMeasure(context, levelText, PetBoxes::Level);
     view.level = levelText;
     column.top = F32(static_cast<double>(column.top) + FirstStep);
 
     auto life = Ui::TextOrError(context.texts, LifeText, "0x414a55");
     if (!life.HasValue())
         return Core::Unexpected(std::move(life).Error());
-    SetColors(context, PetColors::Line, PetColors::LineBackground);
+    Ui::WindowDrawing::SetColors(context, PetColors::Line, PetColors::LineBackground);
     column.AddLine(
         Crt::Sprintf(life.Value(), static_cast<std::uint32_t>(stats.durability), std::uint32_t{MaxDurability}));
     // 0x414ac8..0x414b3e: the bar under the life.
@@ -294,7 +271,7 @@ Core::Expected<void, std::string> FillTheLevelAndLife(StatColumn& column, const 
 Core::Expected<float, std::string> FillTheScepter(StatColumn& column)
 {
     Ui::GameHudContext& context = column.turn.context;
-    const auto access = OwnAccess(context);
+    const auto access = Ui::OwnAccess(context);
     const Kernel::ItemState& weapon = context.world.OwnCharacter().equipment[0];
     if (weapon.id == Kernel::EmptyOwnItemId)
         return 0.0f;
@@ -325,7 +302,7 @@ Core::Expected<void, std::string> FillTheDamage(StatColumn& column, std::int32_t
         Player::ItemSetOptionList& setOptions = world.ItemSets().list;
         Player::OwnSkillDamage damage{};
         {
-            const auto access = OwnAccess(context);
+            const auto access = Ui::OwnAccess(context);
             auto skill = Player::SkillDamageOf(HorseSkill, context.skills, world.SkillDepths()[HorseSkill],
                                                context.random, setOptions);
             if (!skill.HasValue())
@@ -357,14 +334,14 @@ Core::Expected<void, std::string> FillTheLeadership(StatColumn& column, const Ke
     auto leadershipText = Ui::TextOrError(context.texts, LeadershipText, "0x415343");
     if (!leadershipText.HasValue())
         return Core::Unexpected(std::move(leadershipText).Error());
-    const auto access = OwnAccess(context);
+    const auto access = Ui::OwnAccess(context);
     const Kernel::OwnCharacterRecord& own = context.world.OwnCharacter();
     const auto own16 = static_cast<std::uint16_t>(own.word36 + own.leadership);
     const bool lacking = static_cast<std::int32_t>(own16) < leadership;
     if (lacking)
         context.hud.textColors.text = PetColors::Lacking;
     column.AddLine(Crt::Sprintf(leadershipText.Value(), leadership), lacking);
-    SetColors(context, PetColors::Line, PetColors::LineBackground);
+    Ui::WindowDrawing::SetColors(context, PetColors::Line, PetColors::LineBackground);
     return {};
 }
 
@@ -399,11 +376,11 @@ Core::Expected<void, std::string> FillTheCommands(Turn& turn)
     auto commandsTitle = Ui::TextOrError(context.texts, CommandsTitleText, "0x41560b");
     if (!commandsTitle.HasValue())
         return Core::Unexpected(std::move(commandsTitle).Error());
-    SetColors(context, PetColors::CommandsTitle, PetColors::CommandsTitleBackground);
-    KeepBoxed(context, commandsTitle.Value(), PetBoxes::Level);
+    Ui::WindowDrawing::SetColors(context, PetColors::CommandsTitle, PetColors::CommandsTitleBackground);
+    Ui::WindowDrawing::KeepTheBoxedMeasure(context, commandsTitle.Value(), PetBoxes::Level);
     turn.view.commandsShown = true;
     turn.view.commandsTitle = commandsTitle.Value();
-    SetColors(context, PetColors::Line, PetColors::LineBackground);
+    Ui::WindowDrawing::SetColors(context, PetColors::Line, PetColors::LineBackground);
     for (std::size_t command = 0; command < turn.view.commands.size(); ++command)
     {
         auto text = Ui::TextOrError(context.texts, FirstCommandText + command, "0x415691");
@@ -464,8 +441,8 @@ Core::Expected<void, std::string> FillTheHorseTab(Turn& turn, const PetWindowSta
         return {};
     }
     SelectFont(context, FontKind::Bold);
-    SetColors(context, PetColors::Name);
-    KeepCentered(context, horse.Value());
+    Ui::WindowDrawing::SetColors(context, PetColors::Name);
+    Ui::WindowDrawing::KeepTheCenteredMeasure(context, horse.Value());
     turn.view.content = PetContent::Horse;
     turn.view.name = horse.Value();
     return FillTheStats(turn, 1, context.world.PetStats()[Kernel::DarkHorsePetStats], false);
@@ -479,8 +456,8 @@ Core::Expected<void, std::string> FillTheRavenTab(Turn& turn, const DarkSpirit& 
     if (!name.HasValue())
         return Core::Unexpected(std::move(name).Error());
     SelectFont(context, FontKind::Bold);
-    SetColors(context, PetColors::Name);
-    KeepBoxed(context, name.Value(), PetBoxes::Title);
+    Ui::WindowDrawing::SetColors(context, PetColors::Name);
+    Ui::WindowDrawing::KeepTheBoxedMeasure(context, name.Value(), PetBoxes::Title);
     turn.view.content = PetContent::Raven;
     turn.view.name = name.Value();
     // 0x41677d..0x41679b: the 0x14 bytes at +0x448 and the type at +0x444 (0, Q-C1041).
@@ -554,10 +531,10 @@ Core::Expected<void, std::string> FillTheRavenHud(Turn& turn, const Kernel::Acto
     Ui::GameHudContext& context = turn.context;
     PetView& view = turn.view;
     SelectFont(context, FontKind::Bold);
-    SetColors(context, PetColors::RavenHud, PetColors::RavenHudBackground);
+    Ui::WindowDrawing::SetColors(context, PetColors::RavenHud, PetColors::RavenHudBackground);
     const RavenPlaces places = TheRavenPlaces(turn, hero);
     {
-        const auto access = OwnAccess(context);
+        const auto access = Ui::OwnAccess(context);
         view.gaugeFill = static_cast<std::int32_t>(context.world.OwnCharacter().equipment[1].durability) *
                          RavenGaugeFill / RavenGaugeFull;
     }

@@ -103,6 +103,8 @@ public:
     // Empty for an id that is not alive.
     [[nodiscard]] std::span<const GuiVertex> Vertices(GuiMeshId mesh) const;
     [[nodiscard]] std::span<const std::uint32_t> Indices(GuiMeshId mesh) const;
+    // The mesh's triangles onto `out`, in index order; an index past the mesh drops its triangle.
+    void AppendTriangles(GuiMeshId mesh, std::vector<GuiVertex>& out) const;
     [[nodiscard]] std::span<const GuiDrawCommand> Commands() const;
     // Whether a command since the last ClearCommands draws with `slot`: one whose mesh was released draws nothing.
     [[nodiscard]] bool Uses(TextureSlot slot) const;

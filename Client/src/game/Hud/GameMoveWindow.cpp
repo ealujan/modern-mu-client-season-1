@@ -16,6 +16,7 @@
 #include "Render/Text/TextStyle.h"
 #include "Render/Text/IGlyphRasterizer.h"
 #include "Kernel/ActorState.h"
+#include "Kernel/MouseState.h"
 #include "Chat/GameChat.h"
 #include "Tables/TablesState.h"
 #include "Ui/UiCanvas.h"
@@ -163,8 +164,7 @@ std::string DecimalOf(std::int32_t value)
 void CloseTheWindow(Kernel::WorldState& world)
 {
     world.Panels().overlayMode = 0;
-    world.Mouse().leftHeld = false;
-    world.Mouse().pendingClick = false;
+    Kernel::SpendTheClick(world.Mouse());
 }
 
 // The texts of the window, in the order the original reads them.

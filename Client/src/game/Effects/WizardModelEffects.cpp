@@ -275,11 +275,6 @@ void AddTo(glm::vec3& position, const glm::vec3& offset)
         position[axis] = F32(D(offset[axis]) + D(position[axis]));
 }
 
-glm::vec3 Turned(const glm::vec3& vector, const glm::vec3& angles)
-{
-    return Math::OriginalVectorRotate(vector, Math::OriginalAngleMatrix(angles));
-}
-
 // (rand() & 63) − 32 in x and y and (rand() & 127) + 32 in z, each added to its axis on the x87 (0x51ac38 and
 // 0x5246bc).
 glm::vec3 ScatteredAround(const glm::vec3& position, CrtRandom& random)
@@ -325,7 +320,7 @@ Core::Expected<void, std::string> CreateChipCase(ModelEffect& effect, CrtRandom&
         effect.transform.scale =
             F32(static_cast<double>((random.Next() & ScaleMask) + GroundScaleBase) * (ground ? Twentieth : Tenth));
         effect.transform.angles.z = static_cast<float>(random.Next() % FullTurn);
-        effect.velocity = Turned(glm::vec3(0.0f, push, 0.0f), effect.transform.angles);
+        effect.velocity = Math::OriginalRotated(glm::vec3(0.0f, push, 0.0f), effect.transform.angles);
         effect.turnDirection = static_cast<float>((random.Next() & FallMask) + (ground ? GroundFallBase : FallBase));
         return {};
     }
@@ -345,7 +340,7 @@ Core::Expected<void, std::string> CreateChipCase(ModelEffect& effect, CrtRandom&
     effect.life = (random.Next() & 15) + 32;
     effect.transform.scale = F32(static_cast<double>((random.Next() & 3) + 8) * Tenth);
     effect.transform.angles.z = static_cast<float>(random.Next() % 360);
-    effect.velocity = Turned(glm::vec3(0.0f, push, 0.0f), effect.transform.angles);
+    effect.velocity = Math::OriginalRotated(glm::vec3(0.0f, push, 0.0f), effect.transform.angles);
     effect.turnDirection = static_cast<float>((random.Next() & StoneChipFallMask) + 8);
     return {};
 }
@@ -728,7 +723,7 @@ Core::Expected<void, std::string> CreateCase(ModelEffect& effect, const Kernel::
     case SawEffect: // 0x51a4ee
         effect.life = 10;
         at.z = F32(D(at.z) + 130.0); // 0x6ba194
-        effect.velocity = Turned(glm::vec3(0.0f, -60.0f, 0.0f), effect.transform.angles);
+        effect.velocity = Math::OriginalRotated(glm::vec3(0.0f, -60.0f, 0.0f), effect.transform.angles);
         return {};
     case FirstBoneEffect: // 0x51b398: 50 more and falls into the 0xd6.
     case SecondBoneEffect:
@@ -752,7 +747,7 @@ Core::Expected<void, std::string> CreateCase(ModelEffect& effect, const Kernel::
     case SecondSnowStoneEffect:
         return CreateChipCase(effect, random);
     case SnowEffect: // 0x51ad3b
-        AddTo(at, Turned(glm::vec3(0.0f, -40.0f, 150.0f), effect.transform.angles));
+        AddTo(at, Math::OriginalRotated(glm::vec3(0.0f, -40.0f, 150.0f), effect.transform.angles));
         effect.velocity.y = -40.0f;
         effect.velocity.z = 10.0f;
         effect.life = 20;
@@ -842,7 +837,7 @@ Core::Expected<void, std::string> StepChip(ModelEffect& effect, CrtRandom& rando
         return {};
     }
     const bool ground = effect.subtype == 0 || effect.subtype == GroundStoneChipSubtype || effect.subtype == 0xc;
-    AddTo(at, ground ? effect.velocity : Turned(effect.velocity, effect.transform.angles));
+    AddTo(at, ground ? effect.velocity : Math::OriginalRotated(effect.velocity, effect.transform.angles));
     for (int axis = 0; axis < 3; ++axis)
         effect.velocity[axis] = F32(D(effect.velocity[axis]) * NineTenths);
     at.z = F32(D(at.z) + D(effect.turnDirection));
@@ -927,7 +922,7 @@ Core::Expected<void, std::string> CircleTheFrozenOwner(ModelEffect& effect, cons
     if (!sine)
         return Core::Unexpected(std::string("0x5245d5: el seno del 0xc1/1 no cabe en el perfil PC53"));
     effect.turnDirection = F32(*sine + 30.0);
-    const glm::vec3 reach = Turned(glm::vec3(60.0f, 0.0f, 0.0f), effect.copiedAngles);
+    const glm::vec3 reach = Math::OriginalRotated(glm::vec3(60.0f, 0.0f, 0.0f), effect.copiedAngles);
     const glm::vec3 point{F32(D(reach.x) + D(frozen.position.x)), F32(D(reach.y) + D(frozen.position.y)),
                           F32((D(reach.z) + D(frozen.position.z)) + D(effect.turnDirection))};
     return Emit(services, random, "0x52467b", Particles::DeathSpiritFireParticle, point, effect.transform.angles,
@@ -1354,7 +1349,7 @@ Core::Expected<void, std::string> PulseTheColumnCircle(ModelEffect& effect, CrtR
     {
         const glm::vec3 reach{0.0f, static_cast<float>(random.Next() % (big ? 200 : 100)), 0.0f};
         const glm::vec3 turn{0.0f, 0.0f, static_cast<float>(random.Next() % 360)};
-        glm::vec3 point = Turned(reach, turn);
+        glm::vec3 point = Math::OriginalRotated(reach, turn);
         AddTo(point, at);
         if (auto beam = Emit(services, random, big ? "0x523677" : "0x52384c", ColumnParticle, point,
                              effect.transform.angles, effect.light, 0, 1.0f);
@@ -1385,7 +1380,7 @@ Core::Expected<void, std::string> RaiseAPebble(const ModelEffect& effect, CrtRan
 {
     const glm::vec3 reach{0.0f, static_cast<float>(random.Next() % 300), 0.0f};
     const glm::vec3 turn{0.0f, 0.0f, static_cast<float>(random.Next() % 360)};
-    const glm::vec3 offset = Turned(reach, turn);
+    const glm::vec3 offset = Math::OriginalRotated(reach, turn);
     glm::vec3 point{};
     for (int axis = 0; axis < 3; ++axis)
         point[axis] = F32(D(offset[axis]) + D(effect.transform.position[axis]));
@@ -1697,7 +1692,7 @@ void StepTail(ModelEffect& effect, const Models::Skeleton* skeleton, const Wizar
         }
     }
     AddTo(effect.transform.position,
-          effect.type == SawEffect ? effect.velocity : Turned(effect.velocity, effect.transform.angles));
+          effect.type == SawEffect ? effect.velocity : Math::OriginalRotated(effect.velocity, effect.transform.angles));
     --effect.life;
     if (effect.life <= 0)
         effect.alive = false;

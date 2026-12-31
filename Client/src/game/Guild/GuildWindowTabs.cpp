@@ -229,7 +229,7 @@ Core::Expected<GuildUnionRowView, std::string> FillTheUnionRow(Ui::GameHudContex
     if (!slot.HasValue())
         return Core::Unexpected(std::move(slot).Error());
     shown.markSource = slot.Value();
-    const auto index = static_cast<std::int16_t>(context.world.Hero().word1f2);
+    const auto index = Kernel::GuildIndexOf(context.world.Hero());
     if (index < 0)
         creating = {};
     else if (static_cast<std::size_t>(index) >= Kernel::GuildTableSize)
@@ -334,7 +334,7 @@ Core::Expected<void, std::string> FillTheNoticeTab(Ui::GameHudContext& context, 
     // 0x64fe4a: the own mark.
     if (context.guildMarks == nullptr)
         return Core::Unexpected(std::string("0x64fe4a: la marca del gremio (0x5f16a0) sin la tabla de las marcas"));
-    auto slot = context.guildMarks->Upload(guild, static_cast<std::int16_t>(context.world.Hero().word1f2), true);
+    auto slot = context.guildMarks->Upload(guild, Kernel::GuildIndexOf(context.world.Hero()), true);
     if (!slot.HasValue())
         return Core::Unexpected(std::move(slot).Error());
     view.markSource = slot.Value();
@@ -460,7 +460,7 @@ Core::Expected<void, std::string> FillTheUnionTab(Ui::GameHudContext& context, G
 {
     GuildWindowState& window = guild.window;
     const Kernel::ActorState& hero = context.world.Hero();
-    const auto index = static_cast<std::int16_t>(hero.word1f2);
+    const auto index = Kernel::GuildIndexOf(hero);
     const auto name = Kernel::GuildNameAt(guild, index);
     const auto alliance = Kernel::UnionNameAt(guild, index);
     if (!name || !alliance)

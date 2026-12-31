@@ -3,6 +3,7 @@
 #include "Tables/ItemCode.h"
 #include "Skills/HeroSkillSupport.h"
 #include "Core/Expected.h"
+#include "Core/Ranges.h"
 #include "Crt/CrtRandom.h"
 #include "Tables/ModelSlot.h"
 #include "Tables/PlayerModels.h"
@@ -88,24 +89,6 @@ constexpr float TurnToByte = std::bit_cast<float>(std::uint32_t{0x3f360b61}); //
 constexpr std::uint16_t Byte38eCloseRandoms = 1;
 constexpr std::size_t OwnSkillCount = 0x40;
 constexpr std::uint16_t BlockedAttribute = 8;
-
-Models::LogicalAccess OwnAccess(const HeroSkillContext& context)
-{
-    return Models::LogicalAccess(context.world.OwnRecordDepth(), context.random, Models::OwnRecordCloseRandoms);
-}
-
-Models::LogicalAccess EntryAccess(const HeroSkillContext& context, std::uint8_t skill)
-{
-    return Models::LogicalAccess(context.world.SkillDepths()[skill], context.random,
-                                 static_cast<std::uint16_t>(Tables::SkillRecordSize));
-}
-
-// A logical cell (+0x41c or +0x420) with 0x40b570/0x412810 and 0x40b800: 4 rand() when closed at 0.
-std::uint8_t ReadCell(std::uint8_t& depth, std::uint8_t cell, Crt::CrtRandom& random)
-{
-    const Models::LogicalAccess access(depth, random, Models::SmallLogicalCloseRandoms);
-    return cell;
-}
 
 // The name (+0x1d9) up to its '\0', as the inline search for "webzen" walks it.
 bool NamedWebzen(const Kernel::ActorState& actor)
@@ -418,8 +401,8 @@ namespace
 Core::Expected<bool, std::string> WalkTowardTheChosen(Kernel::ActorState& caster, std::int32_t cellX,
                                                       std::int32_t cellY, float reach, const HeroSkillContext& context)
 {
-    const std::uint8_t y = ReadCell(caster.cellYAccesses, caster.cellY, context.random);
-    const std::uint8_t x = ReadCell(caster.cellXAccesses, caster.cellX, context.random);
+    const std::uint8_t y = Models::ReadProtected(caster.cellY, caster.cellYAccesses, context.random);
+    const std::uint8_t x = Models::ReadProtected(caster.cellX, caster.cellXAccesses, context.random);
     const Terrain::WorldTerrain& terrain = Terrain::TerrainOrEmpty(context.terrain);
     if (!terrain.attributes)
         return Core::Unexpected(std::string("0x55980f: falta TerrainWall para el camino de la skill"));
@@ -470,7 +453,7 @@ Core::Expected<bool, std::string> UseTheSkillOnTheChosen(Kernel::ActorState& cas
     if (!range.HasValue())
         return Core::Unexpected(range.Error());
     float reach = static_cast<float>(static_cast<double>(range.Value()) * static_cast<double>(ChosenRangeFactor));
-    if (IsBloodCastle(world.CurrentMap()) && InClosedRange(skill, 0x13, 0x17))
+    if (IsBloodCastle(world.CurrentMap()) && Core::IsWithin(skill, 0x13, 0x17))
         reach = BloodCastleRange;
     // 0x5596a5..0x5596f2: the distance from `hero` to the cell's center, on the x87; less than or equal to the reach ·
     // 100 (no C0) is in reach.
@@ -494,8 +477,8 @@ namespace
 // socket.
 Core::Expected<void, std::string> SendTheHeroTurn(Kernel::ActorState& published, const HeroSkillContext& context)
 {
-    const std::uint8_t x = ReadCell(published.cellXAccesses, published.cellX, context.random);
-    const std::uint8_t y = ReadCell(published.cellYAccesses, published.cellY, context.random);
+    const std::uint8_t x = Models::ReadProtected(published.cellX, published.cellXAccesses, context.random);
+    const std::uint8_t y = Models::ReadProtected(published.cellY, published.cellYAccesses, context.random);
     const std::array<Protocol::Movement::Cell, 1> cell{{{x, y}}};
     auto turn = Protocol::Movement::WriteWalk(cell, cell[0], published.angles.z);
     if (!turn.HasValue())
@@ -702,7 +685,7 @@ Core::Expected<bool, std::string> UseTheWeaponOptions(Kernel::ActorState& hero, 
                 return Core::Unexpected(cast.Error());
             used = true;
         }
-        else if (InClosedRange(skill, 0x13, 0x17) || skill == 0x31)
+        else if (Core::IsWithin(skill, 0x13, 0x17) || skill == 0x31)
         {
             // 0x55b460..0x55b484.
             const auto attackable = Combat::IsAttackable(world, context.guild, context.controlDown);
@@ -721,17 +704,6 @@ Core::Expected<bool, std::string> UseTheWeaponOptions(Kernel::ActorState& hero, 
 
 namespace
 {
-// 0x56291f..0x56292f and 0x563df6..0x563e06: without arrows (0x561c50), the options end.
-Core::Expected<bool, std::string> TheQuiverHasArrows(const HeroSkillContext& context)
-{
-    static const Items::InventoryServices NoServices{};
-    return Items::CheckTheArrows(
-        Items::InventoryMoveContext{.world = context.world,
-                                    .items = context.itemsState,
-                                    .random = context.random,
-                                    .services = context.inventory != nullptr ? *context.inventory : NoServices});
-}
-
 Core::Expected<Protocol::Skills::DurationMagicSend, std::string>
 ComposeTheShot(Kernel::ActorState& hero, std::uint8_t skill, const HeroSkillContext& context)
 {
@@ -741,8 +713,8 @@ ComposeTheShot(Kernel::ActorState& hero, std::uint8_t skill, const HeroSkillCont
     if (skill == 0x36)
     {
         // 0x5629b6..0x562a69: c's logical cell (Y before X), towards the target and the back.
-        const std::uint8_t y = ReadCell(hero.cellYAccesses, hero.cellY, context.random);
-        const std::uint8_t x = ReadCell(hero.cellXAccesses, hero.cellX, context.random);
+        const std::uint8_t y = Models::ReadProtected(hero.cellY, hero.cellYAccesses, context.random);
+        const std::uint8_t x = Models::ReadProtected(hero.cellX, hero.cellXAccesses, context.random);
         send.towards = TowardsTheChosen(state, x, y);
         const auto back = FtolByte((static_cast<double>(hero.angles.z) + static_cast<double>(HalfTurn)) *
                                        static_cast<double>(OneOver360) * static_cast<double>(ByteScale),
@@ -771,8 +743,8 @@ Core::Expected<void, std::string> SendTheShot(Kernel::ActorState& hero, Protocol
 {
     const std::uint8_t skill = send.skill;
     context.world.LastShotSkill() = skill;
-    send.y = ReadCell(hero.cellYAccesses, hero.cellY, context.random);
-    send.x = ReadCell(hero.cellXAccesses, hero.cellX, context.random);
+    send.y = Models::ReadProtected(hero.cellY, hero.cellYAccesses, context.random);
+    send.x = Models::ReadProtected(hero.cellX, hero.cellXAccesses, context.random);
     const auto direction =
         skill == 0x36 ? FtolByte(static_cast<double>(hero.angles.z) * static_cast<double>(OneOver360) *
                                      static_cast<double>(ByteScale),

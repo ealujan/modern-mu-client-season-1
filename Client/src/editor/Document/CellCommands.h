@@ -22,6 +22,12 @@ enum class CellLayer : std::uint8_t
     ServerAttributes,
 };
 
+// The place of (x, y) in a layer.
+[[nodiscard]] inline std::size_t CellOf(int x, int y)
+{
+    return static_cast<std::size_t>(y) * Data::Terrain::TerrainSide + static_cast<std::size_t>(x);
+}
+
 // Half-open, inside 0..256.
 struct CellRect
 {

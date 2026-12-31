@@ -117,19 +117,14 @@ constexpr std::size_t DateSkip = 2;
 // 0x4670ba..0x4670d0: an empty text measures 0x6c7ae4's "0".
 constexpr std::string_view EmptyTextMeasure = "0";
 
-std::string TextAt(const Ui::OldWindowDrawView& view, std::size_t index)
-{
-    return view.texts != nullptr ? view.texts->At(index) : std::string();
-}
-
 // 0x461e31..0x461ebd: sprintf of the place text into the row's buffer.
 std::string PlaceOf(const Ui::OldWindowDrawView& view, std::uint8_t state)
 {
     if (state == FfState || state == FeState || state == AllOfflineState)
-        return Crt::Sprintf(TextAt(view, OfflinePlaceText));
+        return Crt::Sprintf(OldDraw::TextOf(view, OfflinePlaceText));
     if (state == FdState)
-        return Crt::Sprintf(TextAt(view, FdPlaceText));
-    return Crt::Sprintf(TextAt(view, ServerPlaceText), static_cast<std::int32_t>(state) + 1);
+        return Crt::Sprintf(OldDraw::TextOf(view, FdPlaceText));
+    return Crt::Sprintf(OldDraw::TextOf(view, ServerPlaceText), static_cast<std::int32_t>(state) + 1);
 }
 
 OldText TextHere(const Ui::OldWindowDrawContext& context, std::int32_t x, std::int32_t y, std::string_view text)
@@ -300,12 +295,12 @@ LettersTabView FillTheLettersTab(const Ui::OldWindowManager& manager, Ui::OldWin
     const std::int32_t textY = Ui::Steps::ClientY(tab, ColumnTextY);
     const std::int32_t sort = manager.letterModel.sortMode;
     shown.titles[0] = FillTheColumnTitle(context, view, left + ends[0], top, list.nameWidth, sort == BySenderLetters,
-                                         textX + ends[0], textY, TextAt(view, SenderColumnText));
+                                         textX + ends[0], textY, OldDraw::TextOf(view, SenderColumnText));
     shown.titles[1] = FillTheColumnTitle(context, view, left + ends[1], top, list.placeWidth, sort == ByDateLetters,
-                                         textX + ends[1], textY, TextAt(view, DateColumnText));
+                                         textX + ends[1], textY, OldDraw::TextOf(view, DateColumnText));
     shown.titles[2] =
         FillTheColumnTitle(context, view, left + ends[2], top, list.subjectWidth, sort == BySubjectLetters,
-                           textX + ends[2], textY, TextAt(view, SubjectColumnText));
+                           textX + ends[2], textY, OldDraw::TextOf(view, SubjectColumnText));
     shown.buttons = FillTheTabButtons(context, tab, view);
     return shown;
 }
@@ -333,11 +328,12 @@ FriendsTabView FillTheFriendTab(const Ui::OldWindowManager& manager, Ui::OldWind
     const std::int32_t top = Ui::Steps::ClientY(tab, 0);
     const std::int32_t textY = Ui::Steps::ClientY(tab, ColumnTextY);
     const std::int32_t sort = manager.friendModel.sortMode;
-    shown.titles[0] = FillTheColumnTitle(context, view, left, top, list.nameWidth, sort == ByNameSort,
-                                         Ui::Steps::ClientX(tab, ColumnTextX), textY, TextAt(view, NameColumnText));
-    shown.titles[1] =
-        FillTheColumnTitle(context, view, left + list.nameWidth, top, list.placeWidth, sort == ByStateSort,
-                           Ui::Steps::ClientX(tab, ColumnTextX) + list.nameWidth, textY, TextAt(view, PlaceColumnText));
+    shown.titles[0] =
+        FillTheColumnTitle(context, view, left, top, list.nameWidth, sort == ByNameSort,
+                           Ui::Steps::ClientX(tab, ColumnTextX), textY, OldDraw::TextOf(view, NameColumnText));
+    shown.titles[1] = FillTheColumnTitle(context, view, left + list.nameWidth, top, list.placeWidth,
+                                         sort == ByStateSort, Ui::Steps::ClientX(tab, ColumnTextX) + list.nameWidth,
+                                         textY, OldDraw::TextOf(view, PlaceColumnText));
     return shown;
 }
 
@@ -355,7 +351,7 @@ WindowsTabView FillTheWindowsTab(Ui::OldWindow& tab, const Ui::OldWindowDrawCont
     shown.buttons = FillTheTabButtons(context, tab, view);
     context.textColors = Render::Text::TextColors{.text = DimColor};
     shown.title = TextHere(context, Ui::Steps::ClientX(tab, WindowColumnTextX), Ui::Steps::ClientY(tab, ColumnTextY),
-                           TextAt(view, WindowColumnText));
+                           OldDraw::TextOf(view, WindowColumnText));
     return shown;
 }
 
@@ -396,7 +392,7 @@ void FillTheStateButton(const Ui::OldWindowManager& manager, const Ui::OldWindow
                         FriendsWindowView& shown)
 {
     const Core::PixelSize screen = context.screen;
-    const std::string label = TextAt(view, StateButtonText);
+    const std::string label = OldDraw::TextOf(view, StateButtonText);
     context.textColors.text = DimColor;
     const Render::Text::TextExtent extent = context.measure.Measure(context.dcFont, label);
     const double right = static_cast<double>(Ui::Steps::ClientX(window, 0) + Ui::Steps::ClientWidth(window));

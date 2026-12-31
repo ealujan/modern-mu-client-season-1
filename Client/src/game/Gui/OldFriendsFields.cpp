@@ -70,12 +70,6 @@ OldCheckFields CheckFieldsOf(const Ui::CheckboxView& checkbox)
     return OldCheckFields{.left = checkbox.left, .top = checkbox.top, .checked = checkbox.checked};
 }
 
-OldFriendRowFields FriendRowFieldsOf(const Ui::FriendRowView& row)
-{
-    return OldFriendRowFields{
-        .band = BandFieldsOf(row.band), .name = TextFieldsOf(row.name), .place = TextFieldsOf(row.place)};
-}
-
 OldLetterRowFields LetterRowFieldsOf(const Ui::LetterRowView& row)
 {
     OldLetterRowFields fields;
@@ -235,5 +229,11 @@ OldFriendsFields FriendsFieldsOf(const Ui::FriendsWindowView& view)
     fields.stateText = TextFieldsOf(view.stateText);
     fields.stateCheck = CheckFieldsOf(view.stateCheckbox);
     return fields;
+}
+
+OldFriendRowFields FriendRowFieldsOf(const Ui::FriendRowView& row)
+{
+    return OldFriendRowFields{
+        .band = BandFieldsOf(row.band), .name = TextFieldsOf(row.name), .place = TextFieldsOf(row.place)};
 }
 } // namespace Client::GameGui

@@ -75,4 +75,20 @@ void GuiDrawList::ClearCommands()
 {
     m_commands.clear();
 }
+
+void GuiDrawList::AppendTriangles(GuiMeshId mesh, std::vector<GuiVertex>& out) const
+{
+    const auto vertices = Vertices(mesh);
+    const auto indices = Indices(mesh);
+    for (std::size_t i = 0; i + 2 < indices.size(); i += 3)
+    {
+        if (indices[i] >= vertices.size() || indices[i + 1] >= vertices.size() || indices[i + 2] >= vertices.size())
+        {
+            continue;
+        }
+        out.push_back(vertices[indices[i]]);
+        out.push_back(vertices[indices[i + 1]]);
+        out.push_back(vertices[indices[i + 2]]);
+    }
+}
 } // namespace Client::Render

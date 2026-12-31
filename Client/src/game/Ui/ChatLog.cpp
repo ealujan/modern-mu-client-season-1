@@ -45,11 +45,6 @@ constexpr std::int32_t SmallRows = 3;
 constexpr std::int32_t NormalRows = 6;
 constexpr std::int32_t LargeRows = 0x1e;
 
-std::string Bounded(std::string_view text)
-{
-    return std::string(Core::FirstLetters(Core::UpToNul(text), ChatTextLetters));
-}
-
 // strtok(…, " "): the words separated by spaces, without the empty ones.
 std::vector<std::string_view> Words(std::string_view text)
 {
@@ -74,7 +69,7 @@ ChatEntry MakeEntry(std::string_view name, std::string_view text, std::int32_t t
 {
     return ChatEntry{.blink = 0,
                      .name = std::string(Core::UpToNul(name).substr(0, ChatNameBytes)),
-                     .text = Bounded(text),
+                     .text = Core::BoundedCopy(text, ChatTextLetters),
                      .type = type,
                      .param = param,
                      .age = 0};
@@ -135,7 +130,7 @@ void PushTheLines(ChatLogState& log, ChatEntry entry, const std::vector<std::str
 {
     for (const std::string& line : lines)
     {
-        entry.text = Bounded(line);
+        entry.text = Core::BoundedCopy(line, ChatTextLetters);
         log.entries.push_front(entry);
         entry.name.clear();
     }

@@ -1,6 +1,7 @@
 #include "Actors/CharacterStep.h"
 #include "Tables/ItemCode.h"
 #include "Maps/MapId.h"
+#include "Maps/MapText.h"
 
 #include "Actors/ActorPickingBox.h"
 #include "Actors/WalkPath.h"
@@ -33,6 +34,7 @@
 #include "Actors/ActorDying.h"
 #include "Actors/ViewportRecord.h"
 #include "Kernel/ActorState.h"
+#include "Kernel/BonePoints.h"
 #include "Kernel/CharacterHead.h"
 #include "Assets/FaunaModels.h"
 #include "Kernel/DrawTailState.h"
@@ -166,11 +168,6 @@ constexpr Tables::PlayerAction BoneEffectAction = Tables::MagicAttackAction;
 // 0x5086d6..0x508712: in Kalima (maps 24 to 29 and 36), the 0x20a actions that release 0x6f4.
 constexpr std::array<std::uint8_t, 7> KalimaParticleActions{0x20, 0x21, 0x1d, 0x15, 0x1e, 0x1f, 0x4b};
 using Maps::IsKalimaMap;
-
-std::string MapText(Maps::MapId map)
-{
-    return "mapa " + std::to_string(Maps::Number(map));
-}
 
 // The model of 0x5769ad8 + type · 0xe0 that 0x4f9580, 0x4fcbb0 and 0x505de0 read: Player.bmd, the loose NewFace or
 // that of the monsters and NPCs (Assets::AssetsState::fauna, with the map's library behind it; 08, P-C176).
@@ -448,8 +445,8 @@ Core::Expected<void, std::string> SlideInTheChaosCastle(Kernel::ActorState& acto
         return stood;
     actor.position.x = static_cast<float>(actor.targetX) * Terrain::CellSize;
     actor.position.y = static_cast<float>(actor.targetY) * Terrain::CellSize;
-    WriteCell(actor.targetX, actor.cellX, actor.cellXAccesses, context.random);
-    WriteCell(actor.targetY, actor.cellY, actor.cellYAccesses, context.random);
+    Models::WriteProtected(actor.targetX, actor.cellX, actor.cellXAccesses, context.random);
+    Models::WriteProtected(actor.targetY, actor.cellY, actor.cellYAccesses, context.random);
     actor.byte399 = 0;
     return {};
 }
@@ -634,14 +631,6 @@ Core::Expected<void, std::string> StepTheWeaponTrail(Kernel::ActorState& actor, 
     return context.hooks->EmitLateMonsterRibbonTrails(actor, skeleton, context);
 }
 
-// A read of the hero's protected cell: opens the entry (0x40b570) and closes it (0x40b800, or inline
-// with 0x40b240, 0x40b2f0 and 0x412890), with the four rand() of the last close.
-std::int32_t ReadHeroCell(std::uint8_t value, std::uint8_t& depth, Crt::CrtRandom& random)
-{
-    const Models::LogicalAccess access(depth, random, Models::SmallLogicalCloseRandoms);
-    return value;
-}
-
 // 0x4fbe10, for each character that takes a step: compares the hero's logical cell (+0x41c and +0x420) with the
 // stored one (0x743a180 and 0x743a184, .bss 0). If it is the same and 10 s passed (the world clock minus 0x743a188,
 // times 0.001f, on the x87) on a cell with bit 8 of the attribute, it sends C1 06 AF 02 x y (0x4fbeed..0x4fc39d).
@@ -654,8 +643,8 @@ Core::Expected<void, std::string> ReportTheHeroCell(const CharacterStepContext& 
     ReportedCell& reported = *context.reportedCell;
     Kernel::ActorState& hero = context.world.Hero();
     Crt::CrtRandom& random = context.random;
-    if (ReadHeroCell(hero.cellX, hero.cellXAccesses, random) == reported.x &&
-        ReadHeroCell(hero.cellY, hero.cellYAccesses, random) == reported.y)
+    if (Models::ReadProtected(hero.cellX, hero.cellXAccesses, random) == reported.x &&
+        Models::ReadProtected(hero.cellY, hero.cellYAccesses, random) == reported.y)
     {
         // 0x4fbea8..0x4fbec5: fld, fsub, fmul and fcomp with 10; less (or unordered), nothing.
         constexpr double Thousandth = Math::ThousandthAsDouble;
@@ -690,8 +679,8 @@ Core::Expected<void, std::string> ReportTheHeroCell(const CharacterStepContext& 
         reported.time = context.worldClock;
         return {};
     }
-    reported.x = ReadHeroCell(hero.cellX, hero.cellXAccesses, random);
-    reported.y = ReadHeroCell(hero.cellY, hero.cellYAccesses, random);
+    reported.x = Models::ReadProtected(hero.cellX, hero.cellXAccesses, random);
+    reported.y = Models::ReadProtected(hero.cellY, hero.cellYAccesses, random);
     reported.time = context.worldClock;
     return {};
 }
@@ -719,17 +708,6 @@ Core::Expected<bool, std::string> DieAgain(Kernel::ActorState& actor, const Char
         died = true;
     }
     return died;
-}
-
-glm::vec3 OwnBonePoint(const Kernel::ActorState& actor, std::size_t bone, const glm::vec3& offset);
-
-// The body published the model BEFORE moving the dying one. Do not replace this placement with the current
-// actor.position.
-glm::vec3 SharedBonePoint(const Kernel::ActorState& actor, std::size_t bone, const glm::vec3& offset,
-                          const Kernel::WorldState& world)
-{
-    const auto placement = world.ModelPlacement(Tables::ModelSlot{actor.type});
-    return Math::OriginalBonePoint(actor.bodyPose, bone, offset, placement.scale, placement.origin);
 }
 
 const Models::Skeleton* BoneEmitterSkeleton(const Kernel::ActorState& actor, const CharacterStepContext& context)
@@ -761,9 +739,9 @@ Core::Expected<bool, std::string> StepTheBoneEmitter(Kernel::ActorState& actor, 
         if (entry.dummy || entry.parent < 0 || static_cast<std::size_t>(entry.parent) >= skeleton->bones.size())
             continue;
         called = true;
-        glm::vec3 first = SharedBonePoint(actor, bone, glm::vec3(0.0f), context.world);
+        glm::vec3 first = Kernel::PublishedBonePoint(actor, bone, glm::vec3(0.0f), context.world);
         glm::vec3 second =
-            SharedBonePoint(actor, static_cast<std::size_t>(entry.parent), glm::vec3(0.0f), context.world);
+            Kernel::PublishedBonePoint(actor, static_cast<std::size_t>(entry.parent), glm::vec3(0.0f), context.world);
         for (auto* point : {&first, &second})
             for (int axis = 0; axis < 3; ++axis)
                 (*point)[axis] =
@@ -794,7 +772,7 @@ Core::Expected<void, std::string> CreateTheActionFlare(Kernel::ActorState& actor
     constexpr std::size_t FlareBone = static_cast<std::size_t>(Tables::PlayerLeftHandBone);
     constexpr std::int32_t FlareType = 0x5ac;
     constexpr glm::vec3 Light = ActionFlareLight;
-    const glm::vec3 point = SharedBonePoint(actor, FlareBone, glm::vec3(0.0f), context.world);
+    const glm::vec3 point = Kernel::PublishedBonePoint(actor, FlareBone, glm::vec3(0.0f), context.world);
     if (context.particles == nullptr)
         return Core::Unexpected(std::string("0x4fdb92: falta el pool de partículas de la acción con 0x5ac/0"));
     const auto made = context.particles->CreateChecked({FlareType, point, actor.angles, Light, 0, 1.0f},
@@ -1002,13 +980,6 @@ Core::Expected<void, std::string> StepTheBody(Kernel::ActorState& actor, std::si
     return StepAfterTheAttack(actor, slot, context);
 }
 
-// 0x4ec110(model, own bones + bone · 0x30, offset, point, 1) with the scale and position 0x505ec6 copied from the
-// character to the model. Without own bones (before the first drawing), the matrix at zero (Q-C318).
-glm::vec3 OwnBonePoint(const Kernel::ActorState& actor, std::size_t bone, const glm::vec3& offset)
-{
-    return Math::OriginalBonePoint(actor.bodyPose, bone, offset, actor.scale, actor.position);
-}
-
 Core::Expected<void, std::string> EmitSkillParticle(std::int32_t type, const glm::vec3& point,
                                                     Kernel::ActorState& actor, const glm::vec3& light,
                                                     std::int32_t subtype, float scale,
@@ -1072,7 +1043,7 @@ Core::Expected<void, std::string> EmitChargedSkillFlares(Kernel::ActorState& act
     {
         if (skeleton.bones[bone].dummy)
             continue;
-        const glm::vec3 point = OwnBonePoint(actor, bone, Offset);
+        const glm::vec3 point = Kernel::OwnBonePoint(actor, bone, Offset);
         for (int flare = 0; flare <= static_cast<int>(actor.byte1bc); ++flare)
         {
             if (auto made = EmitSkillParticle(Type, point, actor, Light, Subtype, scale, context, "0x506f02");
@@ -1096,7 +1067,7 @@ Core::Expected<void, std::string> EmitRandomBoneFires(Kernel::ActorState& actor,
         const auto selector = static_cast<std::size_t>(context.random.Next());
         if (skeleton.bones.empty())
             return Core::Unexpected(std::string("0x506f84: el modelo sin huesos dividiría por cero en la acción0x96"));
-        const glm::vec3 point = OwnBonePoint(actor, selector % skeleton.bones.size(), Offset);
+        const glm::vec3 point = Kernel::OwnBonePoint(actor, selector % skeleton.bones.size(), Offset);
         if (auto made = EmitSkillParticle(Type, point, actor, Light, 0, 1.0f, context, "0x506fb6"); !made.HasValue())
             return made;
     }
@@ -1123,7 +1094,7 @@ Core::Expected<void, std::string> BlowTheAtlansBubble(const Kernel::ActorState& 
         return {};
     }
     constexpr glm::vec3 HeadOffset{0.0f, 20.0f, -10.0f};
-    const glm::vec3 point = OwnBonePoint(actor, static_cast<std::size_t>(Tables::PlayerHeadBone), HeadOffset);
+    const glm::vec3 point = Kernel::OwnBonePoint(actor, static_cast<std::size_t>(Tables::PlayerHeadBone), HeadOffset);
     if (context.particles == nullptr)
     {
         return Core::Unexpected(
@@ -1155,7 +1126,7 @@ Core::Expected<void, std::string> DropTheDevilSquareRain(const Kernel::ActorStat
     {
         if (context.random.Next() % RainOdds != 0)
             continue;
-        const glm::vec3 point = OwnBonePoint(actor, RainBones[drop], RainOffset);
+        const glm::vec3 point = Kernel::OwnBonePoint(actor, RainBones[drop], RainOffset);
         if (context.particles == nullptr)
         {
             return Core::Unexpected(std::format(
@@ -1445,7 +1416,7 @@ Core::Expected<void, std::string> StepCharacters(const CharacterStepContext& con
     const Terrain::WorldTerrain& terrain = Terrain::TerrainOrEmpty(context.terrain);
     if (!terrain.attributes)
     {
-        return Core::Unexpected("0x508f14: el TerrainWall (0x7d0d348) del " + MapText(world.CurrentMap()) +
+        return Core::Unexpected("0x508f14: el TerrainWall (0x7d0d348) del " + Maps::MapText(world.CurrentMap()) +
                                 " no está cargado (0x61a560)");
     }
     Data::Terrain::TerrainLayer<std::uint16_t>& walls = terrain.attributes->cells;
@@ -1533,5 +1504,19 @@ Core::Expected<void, std::string> StepTheBodyAndEffects(Kernel::ActorState& acto
     const Terrain::WorldTerrain& terrain = Terrain::TerrainOrEmpty(context.terrain);
     return StepTheEffects(actor, Kernel::ActorPoolSize, false, context,
                           terrain.attributes ? &terrain.attributes->cells : nullptr);
+}
+
+std::uint8_t ReadTheSkill(Kernel::ActorState& actor, Crt::CrtRandom& random)
+{
+    const Models::LogicalAccess access(actor.byte38eAccesses, random, SkillCloseRandoms);
+    return actor.byte38e;
+}
+
+void RequestTheSound(const CharacterStepContext& context, Audio::SoundId sound, const Kernel::ActorState* actor)
+{
+    if (actor != nullptr && context.soundAt)
+        context.soundAt(sound, actor->position);
+    else if (context.soundRequest)
+        context.soundRequest(sound);
 }
 } // namespace Client::Actors

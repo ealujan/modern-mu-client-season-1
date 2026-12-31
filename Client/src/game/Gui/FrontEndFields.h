@@ -30,8 +30,6 @@ namespace Client::GameGui
 [[nodiscard]] GAME_API std::string_view KindOf(Ui::ButtonState state);
 // sin-boton, aceptar, aceptar-cancelar or codigo.
 [[nodiscard]] GAME_API std::string_view KindOf(Ui::NoticeKind kind);
-// normal, bold, bigbold, other12 or credits: the names of mu-text's `font`.
-[[nodiscard]] GAME_API std::string_view KindOf(Render::Text::FontKind font);
 // cuenta or clave: the field that has the Windows focus.
 [[nodiscard]] GAME_API std::string_view KindOf(FrontEnd::LoginFocus focus);
 

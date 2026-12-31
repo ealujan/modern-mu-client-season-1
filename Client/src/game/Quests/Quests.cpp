@@ -45,15 +45,10 @@ constexpr std::size_t DialogSlots = Tables::QuestDialogCount;
 // 0x558445: the level that is not checked.
 constexpr std::int32_t AnyLevel = -1;
 
-Kernel::ActorState& HeroOf(Kernel::WorldState& world)
-{
-    return world.Hero();
-}
-
 // The hero's +0x390: 0 and, with quest 3 done, 1 (0x418e76..0x418e8d and 0x418f0e..0x418f25).
 void MarkTheHero(Kernel::WorldState& world, const QuestState& quest)
 {
-    Kernel::ActorState& hero = HeroOf(world);
+    Kernel::ActorState& hero = world.Hero();
     hero.byte390 = 0;
     if (QuestStateOf(quest, world.Panels().delegated.quest, HeroFlagQuest) == QuestDone)
         hero.byte390 = 1;
@@ -333,7 +328,7 @@ std::size_t ApplyTheQuestList(Kernel::WorldState& world, QuestState& quest, std:
                               std::span<const std::uint8_t> bytes)
 {
     // 0x418e2e..0x418e47: the hero's class, unsigned.
-    const std::uint8_t heroClass = HeroOf(world).characterClass;
+    const std::uint8_t heroClass = world.Hero().characterClass;
     quest.refreshClass = 1;
     quest.byte6eeda8 = 0;
     quest.characterClass = static_cast<std::uint8_t>(heroClass & 7u);
@@ -500,7 +495,7 @@ Core::Expected<std::uint8_t, std::string> RefreshTheQuest(const QuestContext& co
     // 0x419606..0x41964b: the MOV AL and the CMP EAX,−1 are never equal (Q-C844).
     if (quest.refreshClass != 0)
     {
-        const std::uint8_t heroClass = HeroOf(context.world).characterClass;
+        const std::uint8_t heroClass = context.world.Hero().characterClass;
         quest.refreshClass = 0;
         quest.characterClass = static_cast<std::uint8_t>(heroClass & 7u);
         quest.evolution = static_cast<std::uint8_t>(heroClass >> 3);

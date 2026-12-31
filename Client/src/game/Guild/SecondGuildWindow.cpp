@@ -38,6 +38,7 @@
 #include "Sound/SoundIds.h"
 #include "Audio/SoundId.h"
 #include "Kernel/GuildDirectory.h"
+#include "Kernel/MouseState.h"
 #include "Guild/GuildTexts.h"
 #include "Render/BlendMode.h"
 #include "Tables/TextIndex.h"
@@ -72,8 +73,6 @@ constexpr std::int32_t NewMark = 2;
 // 0x655d70 and 0x6552b0: C1 04 54 01 (create) and 54 00.
 constexpr std::uint8_t CreateAnswer = 1;
 constexpr std::uint8_t ClosedAnswer = 0;
-// 0x6560c3..0x6560e9: the close button, 0x18 × 0x18 at (0x19, 0x18b) from the corner, and what it leaves in 0x6c8dcc.
-constexpr std::int32_t CloseMouseUpdateTimeMax = 6;
 // 0x41ed10(0x19, 0, 0): the click of the close button and of the palette (CL10).
 constexpr Audio::SoundId ClickSound = Sound::ButtonClickSound;
 // 0x6236f0: the notices of 0x654f80 and 0x655c10.
@@ -301,9 +300,8 @@ Core::Expected<void, std::string> StepTheQuestion(const SecondGuildStepContext& 
         !Ui::MouseInRect(context.mouseX, context.mouseY, base.x + close.left, base.y + close.top, close.width,
                          close.height, TopLeftRect))
         return {};
-    context.world.Mouse().pendingClick = false;
-    context.world.Mouse().updateTime = 0;
-    context.world.Mouse().updateTimeMax = CloseMouseUpdateTimeMax;
+    // 0x6560c3..0x6560e9.
+    Kernel::UseTheButtonsClick(context.world.Mouse());
     if (auto sent = Send(context.send, Protocol::Guild::WriteMasterAnswer(ClosedAnswer), "0x65610a"); !sent.HasValue())
         return sent;
     context.world.RequestSound(ClickSound); // 0x41ed10 (CL10)
@@ -476,7 +474,7 @@ Core::Expected<void, std::string> FillTheMarkEditor(Ui::GameHudContext& context,
 Core::Expected<std::string, std::string> HeroGuildLine(Ui::GameHudContext& context, const GuildState& guild,
                                                        std::string_view where)
 {
-    const auto index = static_cast<std::int16_t>(context.world.Hero().word1f2);
+    const auto index = Kernel::GuildIndexOf(context.world.Hero());
     if (index < 0 || static_cast<std::size_t>(index) >= Kernel::GuildTableSize)
         return Core::Unexpected(std::format("{}: el gremio {} del héroe cae fuera de la tabla", where, index));
     return std::format(
@@ -496,22 +494,13 @@ Core::Expected<void, std::string> UploadTheNewMark(Ui::GameHudContext& context, 
     return {};
 }
 
-// A button at its box in the layout: the corner and the box's offset, and its size.
-void PlaceTheButton(Ui::OldWindowBase& base, const Kernel::LayoutBox& box, std::int32_t x, std::int32_t y)
-{
-    base.x = x + box.left;
-    base.y = y + box.top;
-    base.width = box.width;
-    base.height = box.height;
-}
-
 // The buttons the constructor places (0x654926..0x654a7a) and no draw writes: Next and Back, from the corner and the
 // layout, so a skin that moves them moves their click (preflight X-5).
 void PlaceTheSteppedButtons(SecondGuildWindowState& window, std::int32_t x, std::int32_t y)
 {
     const SecondGuildLayout& layout = window.layout;
-    PlaceTheButton(window.buttons[SecondGuildNextButton].base, layout.next, x, y);
-    PlaceTheButton(window.buttons[SecondGuildBackButton].base, layout.back, x, y);
+    Ui::PlaceTheBox(window.buttons[SecondGuildNextButton].base, layout.next, x, y);
+    Ui::PlaceTheBox(window.buttons[SecondGuildBackButton].base, layout.back, x, y);
 }
 
 Core::Expected<void, std::string> FillTheBackAndNext(Ui::GameHudContext& context, GuildState& guild,
@@ -551,9 +540,9 @@ Core::Expected<void, std::string> FillTheQuestion(Ui::GameHudContext& context, G
         mark.base.state = Ui::ShownWindow;
     }
     const SecondGuildLayout& layout = guild.secondWindow.layout;
-    PlaceTheButton(create.base, layout.create, view.x, view.y);
+    Ui::PlaceTheBox(create.base, layout.create, view.x, view.y);
     view.create = ViewOfTheGuildButton(context, create);
-    PlaceTheButton(mark.base, layout.mark, view.x, view.y);
+    Ui::PlaceTheBox(mark.base, layout.mark, view.x, view.y);
     view.mark = ViewOfTheGuildButton(context, mark);
     if (!MouseOverTheClose(context, view.x + layout.close.left, view.y + layout.close.top, layout.close.width))
         return {};

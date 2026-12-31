@@ -34,6 +34,7 @@
 #include "Ui/ChatInput.h"
 #include "Ui/GameUiState.h"
 #include "Kernel/GuildDirectory.h"
+#include "Kernel/MouseState.h"
 #include "Tables/TextIndex.h"
 #include "Tables/PlayerActions.h"
 
@@ -94,7 +95,6 @@ constexpr std::uint8_t AskTheListAgain = 5;
 // 0x4d7ff0: the 56 with 1 closes window 2 and empties the field.
 constexpr std::uint8_t GuildCreated = 1;
 constexpr std::int32_t NoEditFieldLimit = 10; // 0x6c8e78
-constexpr std::int32_t ButtonMouseUpdateTimeMax = 6;
 // 0x4d8150: the result that does not touch the characters.
 constexpr std::uint8_t WarRequested = 1;
 // 0x4e43b5 and 0x4d82b2: the type that turns 0x576796d on.
@@ -204,12 +204,6 @@ template <std::size_t Size> void CopyName(std::array<char, Size>& target, const 
 Kernel::ActorState& HeroOf(const GuildReceiveContext& context)
 {
     return context.world.Hero();
-}
-
-// +0x1f2 as MOVSX reads it.
-std::int16_t GuildIndexOf(const Kernel::ActorState& actor)
-{
-    return static_cast<std::int16_t>(actor.word1f2);
 }
 
 Core::Expected<Kernel::GuildTableEntry*, std::string> EntryOf(GuildState& guild, std::int16_t index,
@@ -368,9 +362,9 @@ Core::Expected<void, std::string> ApplyLeaveResult(const LeaveResult& result, co
     if (result.result == LeftGuild || result.result == GuildRemoved)
     {
         Kernel::ActorState& hero = HeroOf(context);
-        if (result.result == GuildRemoved && GuildIndexOf(hero) != Kernel::NoGuildIndex)
+        if (result.result == GuildRemoved && Kernel::GuildIndexOf(hero) != Kernel::NoGuildIndex)
         {
-            auto entry = EntryOf(guild, GuildIndexOf(hero), "0x4d7cdb");
+            auto entry = EntryOf(guild, Kernel::GuildIndexOf(hero), "0x4d7cdb");
             if (!entry.HasValue())
                 return Core::Unexpected(entry.Error());
             hero.word1f2 = static_cast<std::uint16_t>(Kernel::NoGuildIndex);
@@ -410,8 +404,7 @@ Core::Expected<void, std::string> ApplyCreateResult(const CreateResult& result, 
     auto closed = CloseThePanel(context, Ui::SecondGuildPanel);
     if (!closed.HasValue())
         return Core::Unexpected(closed.Error());
-    context.world.Mouse().updateTime = 0;
-    context.world.Mouse().updateTimeMax = ButtonMouseUpdateTimeMax;
+    Kernel::HoldTheWalk(context.world.Mouse());
     return {};
 }
 
@@ -614,20 +607,20 @@ Core::Expected<void, std::string> ApplyViewportGuild(const ViewportGuild& viewpo
         if (actor.alive)
         {
             actor.byte374 = OtherGuild;
-            const std::int16_t heroGuild = GuildIndexOf(HeroOf(context));
-            if (heroGuild != Kernel::NoGuildIndex && GuildIndexOf(actor) == heroGuild)
+            const std::int16_t heroGuild = Kernel::GuildIndexOf(HeroOf(context));
+            if (heroGuild != Kernel::NoGuildIndex && Kernel::GuildIndexOf(actor) == heroGuild)
                 actor.byte374 = HeroGuild;
             if (guild.warOn != 0)
             {
                 const std::optional<std::int32_t> rival = RivalForTheViewport(guild);
-                if (rival && *rival >= 0 && static_cast<std::int32_t>(GuildIndexOf(actor)) == *rival)
+                if (rival && *rival >= 0 && static_cast<std::int32_t>(Kernel::GuildIndexOf(actor)) == *rival)
                     actor.byte374 = RivalGuild;
             }
         }
         // 0x4d9772: the hero's, 0x412120(+0x1f2, +0x368).
         if (index == world.HeroIndex())
         {
-            guild.heroGuildIndex = GuildIndexOf(actor);
+            guild.heroGuildIndex = Kernel::GuildIndexOf(actor);
             guild.heroGuildStatus = actor.guildStatus;
         }
     }
@@ -802,7 +795,7 @@ Core::Expected<void, std::string> ApplyRelationshipResult(const RelationshipResu
     // 0x4d9b2b: the first byte of the union name of the hero's guild. With −1 the original clears member 74's;
     // MuRet's entry −1 is already empty (07 Q-C1281).
     GuildState& guild = context.guild;
-    const std::int16_t heroGuild = GuildIndexOf(HeroOf(context));
+    const std::int16_t heroGuild = Kernel::GuildIndexOf(HeroOf(context));
     if (heroGuild == Kernel::NoGuildIndex)
         return {};
     auto entry = EntryOf(guild, heroGuild, "0x4d9b2b");
@@ -929,7 +922,7 @@ Core::Expected<void, std::string> TalkToTheGuildMaster(const Chat::ChatReceiveCo
     Ui::ResetTheTextBuffers(input, false);
     input.fieldCount = 0;
     Kernel::ActorState& hero = world.Hero();
-    if (static_cast<std::int16_t>(hero.word1f2) == Kernel::NoGuildIndex)
+    if (Kernel::GuildIndexOf(hero) == Kernel::NoGuildIndex)
         hero.word1f2 = static_cast<std::uint16_t>(Kernel::CreatingGuildIndex);
     return {};
 }

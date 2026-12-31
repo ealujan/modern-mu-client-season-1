@@ -16,7 +16,6 @@
 #include <algorithm>
 #include <array>
 #include <cstddef>
-#include <cstdint>
 #include <initializer_list>
 #include <iterator>
 #include <map>
@@ -52,16 +51,13 @@ SideGates Indexed(Document::Side side, std::vector<ServerGate> gates)
     return indexed;
 }
 
-int Stored(int value)
-{
-    return static_cast<std::uint8_t>(value);
-}
-
 // CGateC keeps every field of gate.txt in a BYTE (gs_classes.h) and GetGate (0x491500) reads those bytes.
 ServerGate Stored(const ServerGate& gate)
 {
-    return {gate.number,     Stored(gate.flag), Stored(gate.map),    Stored(gate.x1),        Stored(gate.y1),
-            Stored(gate.x2), Stored(gate.y2),   Stored(gate.target), Stored(gate.direction), Stored(gate.level)};
+    return {gate.number,           StoredByte(gate.flag),   StoredByte(gate.map),
+            StoredByte(gate.x1),   StoredByte(gate.y1),     StoredByte(gate.x2),
+            StoredByte(gate.y2),   StoredByte(gate.target), StoredByte(gate.direction),
+            StoredByte(gate.level)};
 }
 
 std::vector<NamedValue> Truncated(const ServerGate& gate)
@@ -73,7 +69,7 @@ std::vector<NamedValue> Truncated(const ServerGate& gate)
                             NamedValue{"level", gate.level}};
     std::vector<NamedValue> truncated;
     std::ranges::copy_if(fields, std::back_inserter(truncated),
-                         [](const NamedValue& field) { return Stored(field.value) != field.value; });
+                         [](const NamedValue& field) { return StoredByte(field.value) != field.value; });
     return truncated;
 }
 
@@ -142,14 +138,14 @@ bool IsLandingBlocked(const Document::DocumentState& state, Document::Side side,
            IsBlocked(landing, [&](int x, int y) { return ClientAttribute(*attributes, x, y); });
 }
 
-std::string_view SideName(Document::Side side)
+std::string_view GateFileName(Document::Side side)
 {
     return side == Document::Side::Server ? "gate.txt" : "Gate.bmd";
 }
 
 std::string GateIdentity(Document::Side side, int number, std::span<const NamedValue> values)
 {
-    return std::string(SideName(side)) + " gate " + std::to_string(number) + ": " + Listed(values);
+    return std::string(GateFileName(side)) + " gate " + std::to_string(number) + ": " + Listed(values);
 }
 
 bool IsLoaded(int map)
@@ -167,7 +163,7 @@ void CheckSide(const Document::DocumentState& state, const SideGates& side, cons
         {
             findings.push_back(
                 {code, severity, GatePlace{gate.number, side.side},
-                 "Gate " + std::to_string(gate.number) + " of " + std::string(SideName(side.side)) + what,
+                 "Gate " + std::to_string(gate.number) + " of " + std::string(GateFileName(side.side)) + what,
                  GateIdentity(side.side, gate.number, read)});
         };
         const ServerGate* landing = LandingOf(side, gate);

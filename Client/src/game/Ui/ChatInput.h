@@ -195,6 +195,7 @@ GAME_API void SetTheFieldsEncoding(ChatInputState& input, Core::TextEncoding ser
 
 // A buffer's text up to its '\0'.
 [[nodiscard]] GAME_API std::string_view CStringOf(const ChatBuffer& buffer);
+[[nodiscard]] std::int32_t LengthOf(const ChatBuffer& buffer);
 // strcpy: `text` (up to its '\0') and the '\0', without touching what is left behind. What does not fit is cut.
 GAME_API void CopyIntoTheBuffer(ChatBuffer& buffer, std::string_view text);
 

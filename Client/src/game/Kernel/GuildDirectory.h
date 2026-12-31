@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Core/CStrings.h"
+#include "Kernel/ActorState.h"
 
 #include <algorithm>
 #include <array>
@@ -24,6 +25,12 @@ inline constexpr std::size_t GuildMemberSlots = 80;
 // guild being created).
 inline constexpr std::int16_t NoGuildIndex = -1;
 inline constexpr std::int16_t CreatingGuildIndex = 1999;
+
+// +0x1f2, signed: the entry of the actor's guild, or NoGuildIndex.
+[[nodiscard]] inline std::int16_t GuildIndexOf(const ActorState& actor)
+{
+    return static_cast<std::int16_t>(actor.word1f2);
+}
 
 // A 0x58-byte entry of 0x787aa48.
 struct GuildTableEntry

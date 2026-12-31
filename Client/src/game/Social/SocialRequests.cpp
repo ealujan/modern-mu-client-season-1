@@ -64,13 +64,6 @@ constexpr std::size_t PartyRequestedText = 476;
 constexpr std::size_t PersonalShopText = Tables::Texts::CannotTradeNowText;
 constexpr std::size_t NotTheLeaderText = Tables::Texts::AlreadyInAPartyText;
 
-// What a protected cell reads: opens its entry and closes it, with its close's rand().
-std::int32_t ReadCell(std::uint8_t value, std::uint8_t& depth, Crt::CrtRandom& random)
-{
-    const Models::LogicalAccess access(depth, random, Models::SmallLogicalCloseRandoms);
-    return value;
-}
-
 // 0x451d10 and 0x451810: the character has a personal shop sign on 0x7245c8's map.
 bool HasAPersonalShop(const Kernel::WorldState& world, std::size_t index)
 {
@@ -211,10 +204,10 @@ CellDistance CellDistanceToTheHero(Kernel::WorldState& world, Crt::CrtRandom& ra
     const auto actors = world.Actors();
     Kernel::ActorState& other = actors[index];
     Kernel::ActorState& hero = world.Hero();
-    const std::int32_t otherX = ReadCell(other.cellX, other.cellXAccesses, random);
-    const std::int32_t heroX = ReadCell(hero.cellX, hero.cellXAccesses, random);
-    const std::int32_t otherY = ReadCell(other.cellY, other.cellYAccesses, random);
-    const std::int32_t heroY = ReadCell(hero.cellY, hero.cellYAccesses, random);
+    const std::int32_t otherX = Models::ReadProtected(other.cellX, other.cellXAccesses, random);
+    const std::int32_t heroX = Models::ReadProtected(hero.cellX, hero.cellXAccesses, random);
+    const std::int32_t otherY = Models::ReadProtected(other.cellY, other.cellYAccesses, random);
+    const std::int32_t heroY = Models::ReadProtected(hero.cellY, hero.cellYAccesses, random);
     return CellDistance{.x = std::abs(otherX - heroX), .y = std::abs(otherY - heroY)};
 }
 
@@ -230,12 +223,12 @@ bool NextToTheHero(Kernel::WorldState& world, Crt::CrtRandom& random, std::size_
     const auto actors = world.Actors();
     Kernel::ActorState& other = actors[index];
     Kernel::ActorState& hero = world.Hero();
-    const std::int32_t otherX = ReadCell(other.cellX, other.cellXAccesses, random);
-    const std::int32_t heroX = ReadCell(hero.cellX, hero.cellXAccesses, random);
+    const std::int32_t otherX = Models::ReadProtected(other.cellX, other.cellXAccesses, random);
+    const std::int32_t heroX = Models::ReadProtected(hero.cellX, hero.cellXAccesses, random);
     if (std::abs(otherX - heroX) > NextCell)
         return false;
-    const std::int32_t otherY = ReadCell(other.cellY, other.cellYAccesses, random);
-    const std::int32_t heroY = ReadCell(hero.cellY, hero.cellYAccesses, random);
+    const std::int32_t otherY = Models::ReadProtected(other.cellY, other.cellYAccesses, random);
+    const std::int32_t heroY = Models::ReadProtected(hero.cellY, hero.cellYAccesses, random);
     return std::abs(otherY - heroY) <= NextCell;
 }
 

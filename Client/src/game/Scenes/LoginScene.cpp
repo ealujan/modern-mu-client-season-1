@@ -41,7 +41,6 @@
 #include "Models/Pose.h"
 #include "Models/Skeleton.h"
 #include "Models/ModelId.h"
-#include "Render/OriginalQuad.h"
 #include "Render/OriginalSkewedQuad.h"
 #include "Render/Billboard.h"
 #include "Render/CanvasScope.h"
@@ -83,6 +82,7 @@
 #include "Camera/GameCamera.h"
 #include "Render/Frame/SceneCanvas.h"
 #include "Scenes/FrameScript.h"
+#include "Scenes/FrontEndBackground.h"
 #include "Scenes/SceneContext.h"
 #include "Kernel/SceneId.h"
 #include "Assets/SceneTextures.h"
@@ -209,12 +209,6 @@ Core::Expected<std::vector<Kernel::WorldObject>, std::string> CreateTheAddedObje
 constexpr Render::Color White{1.0f, 1.0f, 1.0f, 1.0f};
 // glColor3f(0.25, 0.1, 0.1), the sand's (0x3e800000 and 0x3dcccccd). glColor3f leaves alpha at 1.
 constexpr Render::Color SandColor{0.25f, 0.1f, 0.1f, 1.0f};
-
-// A background: 0x621b60(slot, x, 25, 320, 320, 0, 0, 1, 1, 1, 1, 0).
-Render::OriginalQuad Background(std::uint16_t slot, float x)
-{
-    return Render::ScaledQuad(Render::TextureSlot{slot}, x, 25.0f, 320.0f, 320.0f);
-}
 
 // A sand of 0x622000 at (0, 25, 640, 430), v = 0, and its speed: u is ((int) T % 100000) · speed (0x6b8a94, 0.0001,
 // and 0x6b8a68, 0.0005).
@@ -1907,8 +1901,8 @@ StageResult LoginScene::DrawTheBackgrounds(DrawFrame& draw)
     const Render::CanvasScope scene(sprites, Render::Canvas::Scene);
     sprites.SetBlend(Render::BlendMode::Alpha);
     sprites.SetColor(White);
-    sprites.Quad(Background(0x15, 0.0f));
-    sprites.Quad(Background(0x16, 320.0f));
+    sprites.Quad(FrontEndBackground(0x15, 0.0f));
+    sprites.Quad(FrontEndBackground(0x16, 320.0f));
     draw.canvas.flushSprites();
     return FrameFlow::Next;
 }

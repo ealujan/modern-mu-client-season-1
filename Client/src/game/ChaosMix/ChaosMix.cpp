@@ -1,6 +1,7 @@
 #include "ChaosMix/ChaosMix.h"
 
 #include "Core/Expected.h"
+#include "Core/Ranges.h"
 #include "Crt/CrtRandom.h"
 #include "Kernel/PetStats.h"
 #include "Tables/ItemTable.h"
@@ -123,16 +124,6 @@ struct Tally
     std::uint32_t wingsPrice = 0;          // [EBP − 0xc4]
 };
 
-std::int32_t Signed(std::uint16_t id)
-{
-    return static_cast<std::int16_t>(id);
-}
-
-bool InClosedRange(std::int32_t value, std::int32_t first, std::int32_t last)
-{
-    return value >= first && value <= last;
-}
-
 // D+0x2b + offset: the options from +0x2b and their values from +0x33. MuRet has up to +0x3b.
 Core::Expected<std::uint8_t, std::string> OptionByte(const Kernel::ItemState& item, std::size_t offset,
                                                      std::string_view address)
@@ -184,7 +175,7 @@ Core::Expected<void, std::string> CountTheRest(Tally& tally, ChaosMixState& mix,
                                                std::int32_t level, bool& checksLuck, const Tables::ItemTable* items,
                                                const Kernel::WorldState& world)
 {
-    const Tables::ItemCode type{Signed(item.id)};
+    const Tables::ItemCode type{Kernel::SignedId(item.id)};
     bool found = false;
     if (type < FirstWings && level >= ExcellentFromLevel)
     {
@@ -208,7 +199,7 @@ Core::Expected<void, std::string> CountTheRest(Tally& tally, ChaosMixState& mix,
     // 0x5fda31..0x5fda7b: with excellent (+0x1b & 0x3f) and level 4 or more.
     if ((item.flags1b & Kernel::ExcellentBits) == 0 || level < ExcellentFromLevel)
         return {};
-    if (InClosedRange(type, FirstSpecialWings, LastSpecialWings))
+    if (Core::IsWithin(type, FirstSpecialWings, LastSpecialWings))
     {
         ++tally.excellentSpecial;
         return {};
@@ -254,7 +245,7 @@ Core::Expected<void, std::string> CountTheWings(Tally& tally, ChaosMixState& mix
 bool CountByType(Tally& tally, const Kernel::ItemState& item, std::int32_t level)
 {
     const auto word = static_cast<std::uint16_t>(level);
-    switch (Number(Tables::ItemCode{Signed(item.id)}))
+    switch (Number(Tables::ItemCode{Kernel::SignedId(item.id)}))
     {
     case Number(Item1a23):
         ++tally.item1a23;
@@ -346,7 +337,7 @@ Core::Expected<void, std::string> WidenTheMix(ChaosMixState& mix, const Kernel::
 Core::Expected<void, std::string> CountTheExcellent(Tally& tally, ChaosMixState& mix, const Kernel::ItemState& item,
                                                     const Tables::ItemTable* items, const Kernel::WorldState& world)
 {
-    const Tables::ItemCode type{Signed(item.id)};
+    const Tables::ItemCode type{Kernel::SignedId(item.id)};
     auto excellent = WithTheFirstExcellent(item, "0x5fd63c",
                                            [&]() -> Core::Expected<void, std::string>
                                            {
@@ -395,7 +386,7 @@ Core::Expected<void, std::string> CountTheItem(Tally& tally, ChaosMixState& mix,
     if (auto widened = WidenTheMix(mix, item, items); !widened.HasValue())
         return widened;
     const std::int32_t level = LevelOf(item); // 0x5fd612..0x5fd61b
-    const Tables::ItemCode type{Signed(item.id)};
+    const Tables::ItemCode type{Kernel::SignedId(item.id)};
     // [EBP − 8], [EBP − 0x10] and [EBP − 0xb8]: whether it checks luck, whether it also writes it in 0x7d2dc9c by the
     // level and where it writes it (0x7d2dc9c, or the wings' local variable).
     bool checksLuck = false;
@@ -413,14 +404,14 @@ Core::Expected<void, std::string> CountTheItem(Tally& tally, ChaosMixState& mix,
     }
     // 0x5fd6b9..0x5fd722: levels 9 to 12 of what is below 0x1807 and of the 0x1a1e.
     if ((type < Codes::OrbOfTwistingSlash || type == Item1a1e) &&
-        InClosedRange(level, FirstCountedLevel, LastCountedLevel))
+        Core::IsWithin(level, FirstCountedLevel, LastCountedLevel))
     {
         ++tally.byLevel[static_cast<std::size_t>(level - FirstCountedLevel)];
         mix.mixLuck = 0;
         checksLuck = true;
         luckByLevel = true;
     }
-    if (InClosedRange(type, FirstWings, LastFirstWings))
+    if (Core::IsWithin(type, FirstWings, LastFirstWings))
     {
         if (auto wings = CountTheWings(tally, mix, item, items, world); !wings.HasValue())
             return wings;
@@ -555,7 +546,7 @@ Core::Expected<std::int32_t, std::string> ChaosBoxValue(std::span<const Kernel::
         if (item.id == NoItem || static_cast<std::int32_t>(item.occupied) <= 0)
             continue;
         std::int32_t add = 0;
-        switch (Number(Tables::ItemCode{Signed(item.id)}))
+        switch (Number(Tables::ItemCode{Kernel::SignedId(item.id)}))
         {
         case Number(Bless):
             add = BlessValue;
@@ -584,7 +575,7 @@ Core::Expected<std::int32_t, std::string> ChaosBoxValue(std::span<const Kernel::
         }
         }
         value = static_cast<std::int32_t>(static_cast<std::uint32_t>(value) + static_cast<std::uint32_t>(add));
-        if (Tables::ItemCode{Signed(item.id)} == Chaos)
+        if (Tables::ItemCode{Kernel::SignedId(item.id)} == Chaos)
             chaos = true;
     }
     return chaos ? value : 0;

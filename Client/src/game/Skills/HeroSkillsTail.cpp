@@ -1,6 +1,7 @@
 #include "Skills/HeroSkillsTail.h"
 
 #include "Core/Expected.h"
+#include "Core/Ranges.h"
 #include "Tables/ModelSlot.h"
 #include "Tables/PlayerModels.h"
 #include "Tables/SkillId.h"
@@ -164,8 +165,8 @@ Core::Expected<void, std::string> SharedTail::PayForTheSkill(const SkillCost& co
 Core::Expected<void, std::string> SharedTail::SendTheStern(std::uint8_t towards, std::uint8_t back, std::uint16_t key)
 {
     m_context.world.LastShotSkill() = m_skill;
-    const std::uint8_t x = ReadTheSkillCell(m_hero.cellXAccesses, m_hero.cellX, m_context.random);
-    const std::uint8_t y = ReadTheSkillCell(m_hero.cellYAccesses, m_hero.cellY, m_context.random);
+    const std::uint8_t x = Models::ReadProtected(m_hero.cellX, m_hero.cellXAccesses, m_context.random);
+    const std::uint8_t y = Models::ReadProtected(m_hero.cellY, m_hero.cellYAccesses, m_context.random);
     const auto direction = Ftol(static_cast<double>(m_hero.angles.z) * static_cast<double>(DirectionScale), "0x5944d0");
     if (!direction.HasValue())
         return Core::Unexpected(direction.Error());
@@ -198,8 +199,8 @@ Core::Expected<void, std::string> SharedTail::CastTheStern()
     if (!targetY.HasValue())
         return Core::Unexpected(targetY.Error());
     // 0x594051..0x594082: 0x4e7e40 on +0x420 and then on +0x41c, and 0x5ae300.
-    const std::uint8_t cellY = ReadTheSkillCell(m_hero.cellYAccesses, m_hero.cellY, m_context.random);
-    const std::uint8_t cellX = ReadTheSkillCell(m_hero.cellXAccesses, m_hero.cellX, m_context.random);
+    const std::uint8_t cellY = Models::ReadProtected(m_hero.cellY, m_hero.cellYAccesses, m_context.random);
+    const std::uint8_t cellX = Models::ReadProtected(m_hero.cellX, m_hero.cellXAccesses, m_context.random);
     const std::uint8_t towards = TowardsTheTarget(cellX, cellY, targetX.Value(), targetY.Value());
     // 0x59407c..0x5940a4: 0x4e9920 with the ftol of +0x3ac and then that of +0x3a8, unscaled.
     const auto wholeY = Ftol(static_cast<double>(m_hero.attackPosition.y), "0x594085");
@@ -284,7 +285,7 @@ Core::Expected<void, std::string> UseTheSharedTail(Kernel::ActorState& hero, std
                                                    const HeroSkillContext& context)
 {
     // 0x5808da..0x5808e9.
-    if (!InClosedRange(skill, FirstSharedSkill, LastSharedSkill))
+    if (!Core::IsWithin(skill, FirstSharedSkill, LastSharedSkill))
         return {};
     return SharedTail(hero, skill, context).Use();
 }

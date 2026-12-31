@@ -27,11 +27,6 @@ bool IsInsideTheGrid(CellRect rect)
            rect.right <= Side && rect.bottom <= Side;
 }
 
-std::size_t CellOf(int x, int y)
-{
-    return static_cast<std::size_t>(y) * Data::Terrain::TerrainSide + static_cast<std::size_t>(x);
-}
-
 template <typename WorldType> auto& LayerOf(WorldType& world, CellLayer layer)
 {
     switch (layer)

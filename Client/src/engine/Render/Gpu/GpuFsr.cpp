@@ -5,8 +5,8 @@
 #include "Render/Gpu/GpuDevice.h"
 #include "Render/Gpu/GpuShaders.h"
 #include "Render/FsrConstants.h"
+#include "Render/Gpu/SdlReason.h"
 
-#include <SDL3/SDL_error.h>
 #include <SDL3/SDL_gpu.h>
 
 #include <array>
@@ -50,11 +50,6 @@ SDL_GPUSampler* CreateClampedSampler(SDL_GPUDevice* device, SDL_GPUFilter filter
     return SDL_CreateGPUSampler(device, &info);
 }
 
-std::string Reason(const std::string& what)
-{
-    return what + ": " + SDL_GetError();
-}
-
 // The fragment shader's one uniform block and one texture, in the first slots (Shaders/FsrEasu.frag.hlsl and
 // FsrRcas.frag.hlsl).
 constexpr std::uint32_t FirstSlot = 0;
@@ -80,7 +75,7 @@ Core::Expected<void, std::string> DrawFullscreen(SDL_GPUCommandBuffer* commands,
     color.store_op = SDL_GPU_STOREOP_STORE;
     SDL_GPURenderPass* render = SDL_BeginGPURenderPass(commands, &color, 1, nullptr);
     if (render == nullptr)
-        return Core::Unexpected(Reason("no se pudo empezar el render pass de " + std::string(pass.name)));
+        return Core::Unexpected(SdlReason("no se pudo empezar el render pass de " + std::string(pass.name)));
     SDL_BindGPUGraphicsPipeline(render, pass.pipeline);
     const SDL_GPUTextureSamplerBinding binding{.texture = source, .sampler = pass.sampler};
     SDL_BindGPUFragmentSamplers(render, FirstSlot, &binding, 1);
@@ -129,14 +124,14 @@ Core::Expected<GpuFsr, std::string> GpuFsr::Create(const GpuDevice& device, SDL_
     GpuFsr fsr(gpu);
     fsr.m_easu = CreateFullscreenPipeline(gpu, color, vertex.Value().Get(), easu.Value().Get());
     if (fsr.m_easu == nullptr)
-        return Core::Unexpected(Reason("no se pudo armar el pipeline de EASU"));
+        return Core::Unexpected(SdlReason("no se pudo armar el pipeline de EASU"));
     fsr.m_rcas = CreateFullscreenPipeline(gpu, color, vertex.Value().Get(), rcas.Value().Get());
     if (fsr.m_rcas == nullptr)
-        return Core::Unexpected(Reason("no se pudo armar el pipeline de RCAS"));
+        return Core::Unexpected(SdlReason("no se pudo armar el pipeline de RCAS"));
     fsr.m_linear = CreateClampedSampler(gpu, SDL_GPU_FILTER_LINEAR);
     fsr.m_nearest = CreateClampedSampler(gpu, SDL_GPU_FILTER_NEAREST);
     if (fsr.m_linear == nullptr || fsr.m_nearest == nullptr)
-        return Core::Unexpected(Reason("no se pudieron crear los samplers de FSR"));
+        return Core::Unexpected(SdlReason("no se pudieron crear los samplers de FSR"));
     return fsr;
 }
 

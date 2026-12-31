@@ -33,4 +33,10 @@ namespace Client::Math
 {
     return std::bit_cast<float>(bits);
 }
+
+// An integer added to a float, stored back as a float.
+[[nodiscard]] constexpr float Shifted(int by, float value)
+{
+    return F32(static_cast<double>(by) + static_cast<double>(value));
+}
 } // namespace Client::Math

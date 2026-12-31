@@ -1,6 +1,7 @@
 #include "Monsters/Drawing/MonsterBodyChain.h"
 
 #include "Core/Expected.h"
+#include "Core/Ranges.h"
 #include "Crt/CrtRandom.h"
 #include "Kernel/ModelEffectArguments.h"
 #include "Maps/MapId.h"
@@ -29,7 +30,6 @@
 
 #include <glm/ext/vector_float3.hpp>
 
-#include <algorithm>
 #include <array>
 #include <bit>
 #include <cstddef>
@@ -76,22 +76,6 @@ using Result = Core::Expected<void, std::string>;
 
 using Math::D;
 using Math::F32;
-
-BodyPassArgs WithTexture(BodyPassArgs args, std::int32_t texture)
-{
-    args.texture = texture;
-    return args;
-}
-
-template <std::size_t N> bool OneOf(std::uint16_t value, const std::array<std::uint16_t, N>& values)
-{
-    return std::ranges::find(values, value) != values.end();
-}
-
-Chained Cut(std::string_view address, std::string_view what, std::uint16_t type)
-{
-    return Core::Unexpected(std::format("{}: {} (el tipo {:#x}) no está portado", address, what, type));
-}
 
 Chained Drawn(const Core::Expected<void, std::string>& drawn)
 {
@@ -620,7 +604,7 @@ Chained DrawTheKalimaCase(MonsterBodyFrame& frame)
         return Core::Unexpected(drawn.Error());
     constexpr std::array<std::uint16_t, 18> Dry{2,    4,    0xc,  0xe,  0xf,  0x12, 0x14, 0x15, 0x1b,
                                                 0x1d, 0x1e, 0x1f, 0x20, 0x29, 0x2b, 0x34, 0x36, 0x37};
-    if (type <= 0x42 && !OneOf(type, Dry))
+    if (type <= 0x42 && !Core::IsOneOf(type, Dry))
     {
         // 0x439570..0x4395ba: the color at sin(T · 0.002f) · 0.1f + 0.3f (FST to all three) and RenderBody(2) with the
         // alpha at 0.3 and the water.

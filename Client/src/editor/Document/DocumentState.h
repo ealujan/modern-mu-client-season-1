@@ -44,4 +44,12 @@ struct DocumentState
     // Read only.
     std::vector<ServerData::MonsterType> monsterTypes;
 };
+
+// Null for a section the spawns do not have.
+[[nodiscard]] inline const ServerData::MonsterSetBaseSection* SpawnSection(const DocumentState& state,
+                                                                           std::size_t section)
+{
+    const auto& sections = state.spawns.Sections();
+    return section < sections.size() ? &sections[section] : nullptr;
+}
 } // namespace Client::Document

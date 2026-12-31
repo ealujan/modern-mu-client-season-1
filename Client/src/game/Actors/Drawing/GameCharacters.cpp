@@ -12,6 +12,7 @@
 #include "Core/CStrings.h"
 #include "Core/Expected.h"
 #include "Core/IClock.h"
+#include "Core/Ranges.h"
 #include "Tables/ModelSlot.h"
 #include "Tables/PlayerModels.h"
 #include "Data/Terrain/TerrainAttributes.h"
@@ -94,16 +95,6 @@ constexpr std::uint8_t RedPk = 6;
 using Maps::IsBloodCastle;
 using Math::D;
 using Math::F32;
-
-bool Within(std::uint16_t value, std::uint16_t first, std::uint16_t last)
-{
-    return value >= first && value <= last;
-}
-
-template <std::size_t N> bool OneOf(std::uint16_t value, const std::array<std::uint16_t, N>& values)
-{
-    return std::ranges::find(values, value) != values.end();
-}
 
 // The terrain height (0x5f93c0) of the pass's terrain or, without it, of an empty one.
 std::optional<double> GroundHeight(const GameCharacterPass& pass, float x, float y)
@@ -812,7 +803,7 @@ Core::Expected<void, std::string> DrawGameCharacters(std::span<Kernel::ActorStat
 bool WearsClothOnTheMesh(std::uint16_t monster)
 {
     constexpr std::array<std::uint16_t, 7> Cloths{0x59, 0x5f, 0x70, 0x76, 0x7c, 0x82, 0x8f};
-    return OneOf(monster, Cloths);
+    return Core::IsOneOf(monster, Cloths);
 }
 
 Core::Expected<void, std::string> CheckMonsterDecorations(std::uint16_t monster)
@@ -822,7 +813,7 @@ Core::Expected<void, std::string> CheckMonsterDecorations(std::uint16_t monster)
             std::format("{}: {} del +0x376 {:#x} (0x50bf45) no está portado", address, what, monster));
     };
     constexpr std::array<std::uint16_t, 5> Glowing{0x26, 0x2b, 0x34, 0x3b, 0x43};
-    if (OneOf(monster, Glowing) || Within(monster, 0x4e, 0x53))
+    if (Core::IsOneOf(monster, Glowing) || Core::IsWithin(monster, 0x4e, 0x53))
         return cut("0x50c671", "el brillo de 0x60b130");
     if (monster == 0x45)
         return cut("0x50bf98", "los sprites 0x5ac de la tabla 0x6c88a0 y las partículas 0x5c6");
@@ -838,7 +829,7 @@ Core::Expected<void, std::string> CheckMonsterDecorations(std::uint16_t monster)
         return cut("0x50c71b", "el brillo 0x48 con la textura 0x5fd");
     if (monster == 0x2a)
         return cut("0x50c762", "las armas 0xef y 0xf0 colgadas con 0x509340");
-    if (Within(monster, 0x84, 0x86))
+    if (Core::IsWithin(monster, 0x84, 0x86))
         return cut("0x50c83b", "el arma 0xc1c, 0x225 o 0xa24 colgada con 0x509340");
     if (monster == 0x87)
         return cut("0x50c8ce", "el brillo 0x140");
@@ -856,8 +847,9 @@ glm::vec3 HangingLightOf(const Kernel::ActorState& actor, const glm::vec3& terra
     if (level <= 0 || level > 8)
         return light;
     const std::uint16_t monster = actor.word376;
-    const bool keeper = Within(monster, 0x56, 0x59) || Within(monster, 0x5c, 0x5f) || Within(monster, 0x73, 0x76) ||
-                        Within(monster, 0x79, 0x7c) || Within(monster, 0x7f, 0x82) || Within(monster, 0x8a, 0x8f);
+    const bool keeper = Core::IsWithin(monster, 0x56, 0x59) || Core::IsWithin(monster, 0x5c, 0x5f) ||
+                        Core::IsWithin(monster, 0x73, 0x76) || Core::IsWithin(monster, 0x79, 0x7c) ||
+                        Core::IsWithin(monster, 0x7f, 0x82) || Core::IsWithin(monster, 0x8a, 0x8f);
     // 0x50dc2a: the quotient by 3 with IMUL 0x55555556 (signed; level is positive).
     const std::int32_t third = level / 3;
     if (!keeper || third == 0)

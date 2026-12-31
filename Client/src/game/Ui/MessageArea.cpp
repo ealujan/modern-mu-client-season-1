@@ -49,11 +49,6 @@ constexpr int NoticeRise = 0x118;
 // The second half of a split row: 0x20202020, 0x20202020 and 0x2020 in the name.
 constexpr std::string_view ContinuedName = "          ";
 
-std::string Bounded(std::string_view text, std::size_t letters)
-{
-    return std::string(Core::FirstLetters(Core::UpToNul(text), letters));
-}
-
 // 0x555190: shifts rows 1..119 to 0..118 (name, text and type). Row 119 stays as it was.
 void ShiftTheArea(MessageAreaState& area)
 {
@@ -72,7 +67,7 @@ void SetRow(MessageAreaState& area, std::int32_t index, std::string_view name, s
 {
     MessageAreaRow& row = area.rows[static_cast<std::size_t>(index)];
     row.name = std::string(Core::UpToNul(name).substr(0, MessageNameBytes));
-    row.text = Bounded(text, MessageAreaTextLetters);
+    row.text = Core::BoundedCopy(text, MessageAreaTextLetters);
     row.type = type;
 }
 
@@ -291,7 +286,8 @@ void AddNotice(MessageAreaState& area, const Render::Text::ITextMeasure& measure
     if (ReachesTheSplitWidth(measure, dcFont, extent))
     {
         HalvedText halves = SplitInHalf(text);
-        area.notices[static_cast<std::size_t>(area.noticeCount)].text = Bounded(halves.head, NoticeTextLetters);
+        area.notices[static_cast<std::size_t>(area.noticeCount)].text =
+            Core::BoundedCopy(halves.head, NoticeTextLetters);
         index = area.noticeCount + 1;
         if (index > LastNotice)
         {
@@ -303,7 +299,7 @@ void AddNotice(MessageAreaState& area, const Render::Text::ITextMeasure& measure
     }
     area.noticeCount = index + 1;
     area.noticeClock = NoticeClockSteps;
-    area.notices[static_cast<std::size_t>(index)].text = Bounded(last, NoticeTextLetters);
+    area.notices[static_cast<std::size_t>(index)].text = Core::BoundedCopy(last, NoticeTextLetters);
 }
 
 void StepTheNoticeClock(MessageAreaState& area, const Render::Text::ITextMeasure& measure,

@@ -37,6 +37,7 @@
 #include "Sound/SoundIds.h"
 #include "Movement/GameMovementState.h"
 #include "Models/Cloth.h"
+#include "Skills/HeroSkillSupport.h"
 #include "Tables/ItemCode.h"
 
 #include <cstddef>
@@ -76,21 +77,11 @@ using Protocol::Skills::SkillList;
 using Protocol::Skills::SkillTarget;
 using Protocol::Skills::SummonLife;
 
-bool Riding(const Kernel::ActorState& actor, Tables::ModelSlot mount)
-{
-    return Tables::ModelSlot{actor.pet.model} == mount && actor.safeZone == 0;
-}
-
 bool RidingAPegasus(const Kernel::ActorState& actor)
 {
     const Tables::ModelSlot pet{actor.pet.model};
     return pet >= UniriaModel && pet <= DarkHorseModel && actor.safeZone == 0;
 } // namespace Client::Skills::In
-
-bool IsPlayer(const Kernel::ActorState& actor)
-{
-    return Tables::IsPlayerType(actor.type);
-}
 
 // 0x4ea030 with the model of the character's type (+2): without it in MuRet, cuts.
 Core::Expected<void, std::string> Act(Kernel::ActorState& actor, std::uint8_t action,
@@ -103,17 +94,11 @@ Core::Expected<void, std::string> Act(Kernel::ActorState& actor, std::uint8_t ac
     return {};
 }
 
-// 0x4f4a10 (Combat::SetActorAttack).
-Core::Expected<void, std::string> AttackAction(Kernel::ActorState& actor, const Kernel::WorldEntryResources& resources)
-{
-    return Combat::SetActorAttack(actor, Combat::CombatContextOf(resources));
-}
-
 // 0x4cd68e and 0x4cdd2e: 0x4f4a10, the frame at 0 and +0x381 at 1 (0x4cde62).
 Core::Expected<void, std::string> AttackAndSettle(Kernel::ActorState& actor,
                                                   const Kernel::WorldEntryResources& resources)
 {
-    if (auto attacked = AttackAction(actor, resources); !attacked.HasValue())
+    if (auto attacked = Combat::StartTheAttack(actor, resources); !attacked.HasValue())
         return attacked;
     actor.animation.frame = 0.0f;
     actor.byte381 = 1;
@@ -130,7 +115,7 @@ void Sound(const Kernel::WorldEntryResources& resources, Audio::SoundId id)
 // alternating every three with +0x38f, which goes up.
 Core::Expected<void, std::string> HitAction(Kernel::ActorState& actor, const Kernel::WorldEntryResources& resources)
 {
-    if (!IsPlayer(actor))
+    if (!Tables::IsPlayerType(actor.type))
     {
         const std::uint8_t action = actor.attackCount % 3 == 0 ? std::uint8_t{3} : std::uint8_t{4};
         if (auto acted = Act(actor, action, resources); !acted.HasValue())
@@ -299,7 +284,7 @@ Core::Expected<void, std::string> StrikeUnlessHero(const Cast& cast)
 {
     if (cast.sourceIsHero)
         return Settle(cast);
-    if (!IsPlayer(cast.source))
+    if (!Tables::IsPlayerType(cast.source.type))
         return AttackAndSettle(cast.source, cast.resources);
     if (auto hit = HitAction(cast.source, cast.resources); !hit.HasValue())
         return hit;
@@ -339,13 +324,13 @@ Core::Expected<void, std::string> CastTheSkill(const Cast& cast)
     case 0xc9:
         source.flags78 |= 0x100;
         source.byte381 = 1;
-        return AttackAction(source, resources);
+        return Combat::StartTheAttack(source, resources);
     case 0xca:
         source.byte381 = 1;
         source.flags78 |= 0x8;
-        return AttackAction(source, resources);
+        return Combat::StartTheAttack(source, resources);
     case 0xc8:
-        return AttackAction(source, resources);
+        return Combat::StartTheAttack(source, resources);
     // 0x4cd369: plays the sound and continues like 0x10.
     case 0x1a:
     case 0x1b:
@@ -435,7 +420,7 @@ Core::Expected<void, std::string> CastTheSkill(const Cast& cast)
     {
         if (auto acted = Act(source, 0x43, resources); !acted.HasValue())
             return acted;
-        if (!cast.sourceIsHero && IsPlayer(source))
+        if (!cast.sourceIsHero && Tables::IsPlayerType(source.type))
             source.animation.frame = 0.0f;
         return Settle(cast);
     }
@@ -457,7 +442,7 @@ Core::Expected<void, std::string> CastTheSkill(const Cast& cast)
             world.RequestSound(Audio::SoundId{0x85}, target.position);
             target.flags78 |= 0x40;
         }
-        if (IsPlayer(source))
+        if (Tables::IsPlayerType(source.type))
             return {};
         return AttackAndSettle(source, resources);
     // 0x4cd6a5: with the skill succeeded, the target's ice (0x4cd6bc..0x4cd730: turns off its 0xc1/1 and creates the
@@ -479,7 +464,7 @@ Core::Expected<void, std::string> CastTheSkill(const Cast& cast)
         return Settle(cast);
     }
     case 0x2d:
-        if (!cast.sourceIsHero && IsPlayer(source))
+        if (!cast.sourceIsHero && Tables::IsPlayerType(source.type))
         {
             if (auto hit = HitAction(source, resources); !hit.HasValue())
                 return hit;
@@ -586,7 +571,7 @@ Core::Expected<void, std::string> CastTheSkill(const Cast& cast)
             action = 0x5a;
         if (auto acted = Act(source, action, resources); !acted.HasValue())
             return acted;
-        if (!IsPlayer(source))
+        if (!Tables::IsPlayerType(source.type))
             return AttackAndSettle(source, resources);
         return Settle(cast);
     }
@@ -668,7 +653,7 @@ Core::Expected<void, std::string> DurationAction(Kernel::ActorState& actor, std:
     case 0x18:
     case 0x34:
     case 0x36:
-        return AttackAction(actor, resources);
+        return Combat::StartTheAttack(actor, resources);
     case 0xc:
         return Act(actor, 0x94, resources);
     case 0xa:
@@ -788,9 +773,9 @@ Core::Expected<void, std::string> ApplyDurationMagic(const DurationMagic& magic,
         actor.animation.frame = 0.0f;
     }
     // 0x4cece8: other than a player, 0x4f4a10 and the frame at 0, the hero too.
-    else if (!IsPlayer(actor))
+    else if (!Tables::IsPlayerType(actor.type))
     {
-        if (auto attacked = AttackAction(actor, resources); !attacked.HasValue())
+        if (auto attacked = Combat::StartTheAttack(actor, resources); !attacked.HasValue())
             return attacked;
         actor.animation.frame = 0.0f;
     }

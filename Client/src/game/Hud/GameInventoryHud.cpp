@@ -9,7 +9,6 @@
 
 #include "Core/Expected.h"
 #include "Math/FloatConstants.h"
-#include "Models/LogicalAccess.h"
 #include "Render/PackedColor.h"
 #include "Render/Text/FontSet.h"
 #include "Render/Text/TextStyle.h"
@@ -32,6 +31,7 @@
 #include "Ui/PanelRegistry.h"
 #include "Kernel/ItemState.h"
 #include "Ui/GameUiState.h"
+#include "Ui/OwnRecordAccess.h"
 #include "Kernel/TradeState.h"
 #include "Kernel/PersonalShopState.h"
 #include "Tables/TextIndex.h"
@@ -84,17 +84,6 @@ constexpr std::int32_t SiegeListWithInventory = 3;
 using Math::F32;
 using Math::Truncate;
 
-Models::LogicalAccess OwnAccess(Ui::GameHudContext& context)
-{
-    return Models::LogicalAccess(context.ownRecordDepth, context.random, Models::OwnRecordCloseRandoms);
-}
-
-// SelectObject on the text DC: the font the following texts measure and draw with.
-void SelectFont(Ui::GameHudContext& context, Render::Text::FontKind font)
-{
-    context.hud.dcFont = font;
-}
-
 } // namespace
 
 namespace
@@ -114,7 +103,7 @@ constexpr std::int32_t CornerBeside = 0x104;
 void FillTheEquipment(Ui::GameHudContext& context, InventoryView& view, ItemMark& inEffect)
 {
     const Kernel::OwnCharacterRecord& own = context.world.OwnCharacter();
-    const auto outer = OwnAccess(context);
+    const auto outer = Ui::OwnAccess(context);
     const auto note = [&](std::size_t slot)
     {
         inEffect = Ui::ItemMarkOf(own.equipment[slot], inEffect);
@@ -123,7 +112,7 @@ void FillTheEquipment(Ui::GameHudContext& context, InventoryView& view, ItemMark
     note(8);
     note(7);
     {
-        const auto inner = OwnAccess(context);
+        const auto inner = Ui::OwnAccess(context);
         view.helmetShown = (own.characterClass & 7u) != 3u;
         if (view.helmetShown)
             note(2);
@@ -142,7 +131,7 @@ void FillTheCells(const Kernel::WorldState& world, InventoryView& view, ItemMark
 // around the zen's read.
 Core::Expected<void, std::string> FillTheTitleAndTheZen(Ui::GameHudContext& context, InventoryView& view)
 {
-    SelectFont(context, Render::Text::FontKind::Bold);
+    Ui::WindowDrawing::SelectFont(context, Render::Text::FontKind::Bold);
     context.hud.textColors = Render::Text::TextColors{.text = Render::PackedColor{0xffffffffu},
                                                       .background = Render::PackedColor{0xff141414u}};
     auto title = Ui::TextOrError(context.texts, InventoryTitleText, "0x5f241c");
@@ -152,7 +141,7 @@ Core::Expected<void, std::string> FillTheTitleAndTheZen(Ui::GameHudContext& cont
     std::uint32_t zen = 0;
     {
         // 0x5f249d..0x5f26a2: the zen of +0xecc, read with the record open.
-        const auto own = OwnAccess(context);
+        const auto own = Ui::OwnAccess(context);
         zen = context.world.OwnCharacter().zen;
     }
     view.zenAmount = Ui::FormatZen(zen);
@@ -195,7 +184,7 @@ void FillTheFootButtons(Ui::GameHudContext& context, Ui::PanelRegistry& panels, 
     std::uint16_t level = 0;
     {
         // 0x5f28f8..0x5f2bdc: the level at [0x7681eb0] + 0xe, read with the record open.
-        const auto own = OwnAccess(context);
+        const auto own = Ui::OwnAccess(context);
         level = context.world.OwnCharacter().level;
     }
     view.repairShown = RepairIsShown(context, panels, level);
@@ -233,7 +222,7 @@ bool MouseOverTheButton(const Ui::GameHudContext& context, const Kernel::LayoutB
 Core::Expected<void, std::string> ShowTheHelp(Ui::GameHudContext& context, InventoryHelp& help, std::size_t index,
                                               std::string_view where)
 {
-    SelectFont(context, Render::Text::FontKind::Normal);
+    Ui::WindowDrawing::SelectFont(context, Render::Text::FontKind::Normal);
     context.hud.textColors = Render::Text::TextColors{.text = Render::PackedColor{0xffffffffu},
                                                       .background = Render::PackedColor{0xff000000u}};
     auto text = Ui::TextOrError(context.texts, index, where);
@@ -268,7 +257,7 @@ Core::Expected<void, std::string> FillTheHelpsAndTheSet(Ui::GameHudContext& cont
             !shown.HasValue())
             return shown;
     }
-    SelectFont(context, Render::Text::FontKind::Bold);
+    Ui::WindowDrawing::SelectFont(context, Render::Text::FontKind::Bold);
     context.hud.textColors =
         Render::Text::TextColors{.text = Render::PackedColor{0xff000000u}, .background = Render::PackedColor{0x64u}};
     auto set = Ui::TextOrError(context.texts, SetText, "0x40e786");
@@ -445,7 +434,7 @@ Core::Expected<void, std::string> DrawTheInventoryModels(Ui::GameHudContext& con
     // those of 0x5e2d00, stay inside and take nothing; the model's draw overwrites each slot's 0x5e22d0 color).
     // Each with its type and +0x3c > 0, in its box.
     {
-        const auto own = OwnAccess(context);
+        const auto own = Ui::OwnAccess(context);
         const auto& equipment = world.OwnCharacter().equipment;
         const Kernel::InventoryLayout& layout = context.hud.inventoryLayout;
         for (const EquipmentPlace& place : EquipmentOrder)

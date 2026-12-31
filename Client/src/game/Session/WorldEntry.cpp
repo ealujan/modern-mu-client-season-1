@@ -63,12 +63,6 @@ constexpr Audio::SoundId OutsideBloodCastleSound = Sound::BloodCastleSound;
 constexpr Audio::SoundId FirstOutsideChaosCastleSound = Sound::ChaosCastleSound;
 constexpr Audio::SoundId SecondOutsideChaosCastleSound = Sound::ChaosSound;
 
-Kernel::ActorState& HeroOf(const Kernel::WorldEntryResources& resources)
-{
-    Kernel::WorldState& world = resources.world;
-    return world.Actors()[static_cast<std::size_t>(world.HeroSlot())];
-}
-
 Actors::ActorStopContext StopContextOf(const Kernel::WorldEntryResources& resources, const Models::Skeleton& player)
 {
     return Actors::ActorStopContext{.world = resources.world,
@@ -135,7 +129,7 @@ Core::Expected<void, std::string> BuildTheHero(const Protocol::FrontEnd::Charact
     world.HeroSlot() = resources.cloth.random.Next() % HeroSlots;
     const auto angle =
         static_cast<float>((static_cast<double>(reply.direction) - DirectionOffset) * DegreesPerDirection);
-    Kernel::ActorState& hero = HeroOf(resources);
+    Kernel::ActorState& hero = resources.world.Hero();
     const Actors::ActorConstructionContext construction{.terrain = Kernel::TerrainOf(resources),
                                                         .map = world.CurrentMap(),
                                                         .scene = Terrain::CullingScene::Game,
@@ -156,7 +150,7 @@ void CopyTheIdentity(const Protocol::FrontEnd::CharacterSelectResult& reply,
                      const Kernel::WorldEntryResources& resources)
 {
     Kernel::WorldState& world = resources.world;
-    Kernel::ActorState& hero = HeroOf(resources);
+    Kernel::ActorState& hero = resources.world.Hero();
     {
         const Models::LogicalAccess access(world.OwnRecordDepth(), resources.cloth.random,
                                            Models::OwnRecordCloseRandoms);
@@ -184,7 +178,7 @@ Core::Expected<void, std::string> DressTheHero(const Kernel::WorldEntryResources
                                                   .itemSetTables = resources.itemSetTables,
                                                   .itemSets = &world.ItemSets(),
                                                   .held = Player::HeldItemOf(world.Cursor())};
-    const auto dressed = Actors::ApplyActorEquipment(HeroOf(resources), equipment);
+    const auto dressed = Actors::ApplyActorEquipment(resources.world.Hero(), equipment);
     if (!dressed.HasValue())
     {
         return Core::Unexpected(dressed.Error());
@@ -202,7 +196,7 @@ void PublishTheHero(const Kernel::WorldEntryResources& resources)
 {
     Kernel::WorldState& world = resources.world;
     world.SetHero(static_cast<std::size_t>(world.HeroSlot()));
-    Kernel::ActorState& hero = HeroOf(resources);
+    Kernel::ActorState& hero = resources.world.Hero();
     resources.cameraInput.hero = hero.position;
     if (const auto& attributes = Kernel::TerrainOf(resources).attributes)
     {
@@ -219,7 +213,7 @@ void PublishTheHero(const Kernel::WorldEntryResources& resources)
 // full it creates nothing, like the original.
 void CreateTheArrival(const Kernel::WorldEntryResources& resources)
 {
-    Kernel::ActorState& hero = HeroOf(resources);
+    Kernel::ActorState& hero = resources.world.Hero();
     static_cast<void>(resources.world.Map().effects.Create({.type = Effects::ArrivalEffect,
                                                             .position = hero.position,
                                                             .angles = hero.angles,
@@ -235,14 +229,6 @@ void StartTheWait(const Kernel::WorldEntryResources& resources)
     const Models::LogicalAccess access(runtime.movement.warpDepth, resources.cloth.random,
                                        Models::SmallLogicalCloseRandoms);
     runtime.movement.warpCounter = EntryWait;
-}
-
-// 0x4c4987: 0x657a90 closes the open panels and the panels' dialog; with all closed, the 2 rand() of the trade and NPC
-// shop queries.
-Core::Expected<void, std::string> CloseTheWindows(const Kernel::WorldEntryResources& resources)
-{
-    Ui::PanelRegistry panels(resources.world, resources.cloth.random);
-    return panels.CloseAll();
 }
 
 // 0x4c49e7..0x4c4a16: stop the tracks with rewind outside the event maps.
@@ -266,9 +252,11 @@ void AskForTheSounds(Maps::MapId map, Kernel::WorldState& world, WorldEntryResul
 Core::Expected<void, std::string> StopTheHero(const Kernel::WorldEntryResources& resources,
                                               const Models::Skeleton& player, WorldEntryResult& result)
 {
-    Kernel::ActorState& hero = HeroOf(resources);
+    Kernel::ActorState& hero = resources.world.Hero();
     hero.alpha = 0.0f;
-    if (auto closed = CloseTheWindows(resources); !closed.HasValue())
+    // 0x4c4987: 0x657a90 closes the open panels and the panels' dialog; with all closed, the 2 rand() of the trade and
+    // NPC shop queries.
+    if (auto closed = CloseTransitionWindows(resources); !closed.HasValue())
         return closed;
     Session::RuntimeStates& runtime = resources.world.States();
     runtime.session.byte6c8e4d = 0xff;
@@ -339,14 +327,14 @@ SettleWorldEntry(WorldEntryResult result, const Kernel::WorldEntryResources& res
         return Core::Unexpected(player.Error());
     }
     PublishTheHero(resources);
-    HeroOf(resources).byte1e3 = 0;
+    resources.world.Hero().byte1e3 = 0;
     CreateTheArrival(resources);
     // 0x4c4854: the 0x3d. Then 0x77f3b67 = 0 and 0x553780(1, 0), the IME: MuRet has neither.
     publisher.PublishWorldEntry();
     StartTheWait(resources);
     // 0x77f3b10 = 0 and 0x6c8dcc = 6 (its .data value), with no reader in MuRet. 0x4c4954: 0x420d60 with the published
     // hero, the raven if it holds 0x1c17 in its left hand.
-    if (auto raven = RecreateTransitionRaven(HeroOf(resources), resources); !raven.HasValue())
+    if (auto raven = RecreateTransitionRaven(resources.world.Hero(), resources); !raven.HasValue())
     {
         return Core::Unexpected(raven.Error());
     }

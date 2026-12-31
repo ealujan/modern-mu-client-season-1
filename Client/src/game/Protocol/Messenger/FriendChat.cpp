@@ -12,6 +12,7 @@
 #include "Protocol/Messenger/Letters.h"
 #include "Protocol/Opcodes.h"
 #include "Protocol/Outgoing.h"
+#include "Protocol/PacketLayouts.h"
 
 #include <algorithm>
 #include <array>
@@ -64,13 +65,6 @@ constexpr std::size_t NoticeTextAt = 5;
 constexpr std::size_t TicketSize = 10;
 // 0x6c82e4.
 constexpr std::array<std::byte, 3> ChatTextKey{std::byte{0xfc}, std::byte{0xcf}, std::byte{0xab}};
-
-// The chat server's handlers read the packet of `opcode` by position whatever its type.
-Network::PacketLayout LayoutOf(const Network::Packet& packet, Network::Opcode opcode, std::size_t minimumSize,
-                               std::uint32_t address)
-{
-    return {{packet.Type(), opcode, std::nullopt}, minimumSize, address};
-}
 
 // The room handlers' strncpy(destination, pkt + at, limit), or the text up to the 0 that 0x4dd540 puts at pkt[0x68]:
 // up to the first '\0' or the limit. If the packet ends first, the original reads on into the receive buffer

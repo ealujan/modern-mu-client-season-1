@@ -1,6 +1,7 @@
 #include "Player/OwnDerivedStats.h"
 
 #include "Tables/ItemCode.h"
+#include "Core/Bytes.h"
 #include "Core/Expected.h"
 #include "Crt/CrtRandom.h"
 #include "Tables/ItemRecord.h"
@@ -81,16 +82,6 @@ std::uint16_t* BonusWord(Kernel::OwnCharacterRecord& own, std::uint8_t kind)
     default:
         return nullptr;
     }
-}
-
-std::array<std::byte, 2> LittleEndianWord(std::uint16_t value)
-{
-    return {static_cast<std::byte>(value & 0xffu), static_cast<std::byte>(value >> 8)};
-}
-
-std::uint16_t FromLittleEndian(std::span<const std::byte, 2> bytes)
-{
-    return static_cast<std::uint16_t>(std::to_integer<unsigned>(bytes[0]) | (std::to_integer<unsigned>(bytes[1]) << 8));
 }
 
 // 0x551287..0x5512ba, the eight helpers in their order (thiscall on the record, no arguments), and the tail
@@ -269,10 +260,10 @@ Core::Expected<void, std::string> AddCapeOfLordOptions(Kernel::OwnCharacterRecor
                                             "nueve, en el lugar de la mascota, que MuRet no proyecta así",
                                             wings.optionCount));
     }
-    std::array<std::byte, 2> word36 = LittleEndianWord(own.word36);
+    std::array<std::byte, 2> word36 = Core::LeBytesOf(own.word36);
     Player::AddOwnItemOptionValues(word36, Word36OptionSelector,
                                    {wings.id, wings.durability, wings.optionCount, wings.optionBytes});
-    own.word36 = FromLittleEndian(word36);
+    own.word36 = Core::U16LeAt(word36, 0);
     return {};
 }
 

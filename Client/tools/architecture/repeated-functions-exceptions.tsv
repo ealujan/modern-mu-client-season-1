@@ -1,1 +1,2 @@
 file	function	why
+game/Items/ItemNames.cpp	Text	its NameCase is another type than the one of Tooltips/ItemTooltipName.cpp, with the same spelling

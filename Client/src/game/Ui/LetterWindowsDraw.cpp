@@ -22,6 +22,7 @@
 #include "Ui/KitColors.h"
 #include "Ui/LetterWindowViews.h"
 #include "Ui/OldControlViews.h"
+#include "Ui/OldWindowDrawParts.h"
 #include "Crt/SprintfFormat.h"
 #include "Ui/UiTexts.h"
 
@@ -222,11 +223,6 @@ float FromTheBottom(const Ui::OldWindow& window, double rise)
                static_cast<double>(F32(Ui::Steps::ClientY(window, 0))) - rise);
 }
 
-std::string TextAt(const Ui::OldWindowDrawView& view, std::size_t index)
-{
-    return view.texts != nullptr ? view.texts->At(index) : std::string();
-}
-
 // Whether window `id` of the list is minimized (0x490a00 and 0x45a9c0 with 5). One that does not exist, which the
 // original does not see (it reads that of 0), is not.
 bool IsMinimized(Ui::OldWindowManager& manager, std::int32_t id)
@@ -245,7 +241,7 @@ Core::Expected<std::string, std::string> TextOfTheChatRow(const Ui::OldWindow* c
     const ChatTitle title = chat != nullptr ? chat->chat.title : ChatTitle{};
     const std::string name = Kernel::ShownName(title.names.substr(0, title.names.find(TitleDelimiter)), context.server);
     if (name.empty())
-        return title.closed ? std::string() : TextAt(view, ChatClosedText);
+        return title.closed ? std::string() : OldDraw::TextOf(view, ChatClosedText);
     auto wrapped =
         Ui::WrapByWidth(name, context.measure, context.dcFont, context.screen, window.base.width - ChatTextCut, 1, 0);
     if (!wrapped.HasValue())
@@ -439,7 +435,7 @@ Core::Expected<LetterReadView, std::string> FillTheReadWindow(Ui::OldWindowManag
     // sprintf(1014, +0x780, +0x88b, +0x89b) with whatever colors there are: those of the body's last line.
     const LetterEntry& entry = letter.entry;
     shown.header = TextOfTheDc(context, Ui::Steps::ClientX(read, ReadHeaderX), Ui::Steps::ClientY(read, ReadHeaderY),
-                               Crt::Sprintf(TextAt(view, ReadHeaderText),
+                               Crt::Sprintf(OldDraw::TextOf(view, ReadHeaderText),
                                             std::string_view(Network::WireText(entry.name).Shown(context.server)),
                                             entry.date, entry.time));
     for (const Ui::OldButton& button : letter.buttons)
@@ -465,13 +461,13 @@ Core::Expected<LetterWriteView, std::string> FillTheWriteWindow(Ui::OldWindowMan
     // Only the text color (0x6c8e5c): the background stays whatever it is.
     context.textColors.text = WriteTextColor;
     // GetTextExtentPointA of the 1000 with the DC (0x498702..0x49871b): the box for both.
-    const std::string to = TextAt(view, ToText);
+    const std::string to = OldDraw::TextOf(view, ToText);
     const std::int32_t box = context.measure.Measure(context.dcFont, to).width;
     shown.toLabel = FillTheRightAlignedText(context, Ui::Steps::ClientX(write, WriteLabelX),
                                             Ui::Steps::ClientY(write, ToLabelY), to, box);
     shown.subjectLabel =
         FillTheRightAlignedText(context, Ui::Steps::ClientX(write, WriteLabelX),
-                                Ui::Steps::ClientY(write, SubjectLabelY), TextAt(view, SubjectText), box);
+                                Ui::Steps::ClientY(write, SubjectLabelY), OldDraw::TextOf(view, SubjectText), box);
     // 0x498772..0x4987a1: the vtable + 0x14 (0x468320) of the name, the subject and the body, with the normal blend.
     const auto fillTheEdit = [&](Ui::OldEdit& edit)
     { return FillTheEditField(edit, view.focusedEdit != 0 && view.focusedEdit == edit.base.id, context, view); };

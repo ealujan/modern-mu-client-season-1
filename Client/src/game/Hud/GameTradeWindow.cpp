@@ -62,12 +62,6 @@ constexpr std::size_t TradeThirdLineText = 367;
 constexpr std::int32_t ArrowTop = 0x1c;
 constexpr float ArrowBob = 0.01f;
 
-// SelectObject on the text DC: the font the following texts measure and draw with.
-void SelectFont(Ui::GameHudContext& context, FontKind font)
-{
-    context.hud.dcFont = font;
-}
-
 // A text of Text.bmd into the view, in UTF-8.
 Core::Expected<void, std::string> FillText(const Ui::GameHudContext& context, std::size_t index, std::string_view where,
                                            std::string& into)
@@ -126,7 +120,7 @@ Core::Expected<void, std::string> FillTheBack(Ui::GameHudContext& context, const
     view.ownCells = Ui::GridCellsOf(trade.ownGrid, inEffect);
     if (auto filled = FillTheOthersGuild(context, guild, view); !filled.HasValue())
         return filled;
-    SelectFont(context, FontKind::Bold);
+    Ui::WindowDrawing::SelectFont(context, FontKind::Bold);
     context.hud.textColors = TradeTitleColors;
     auto title = Ui::TextOrError(context.texts, TradeTitleText, "0x5f3cf8");
     if (!title.HasValue())
@@ -149,7 +143,7 @@ Core::Expected<void, std::string> FillTheHelp(Ui::GameHudContext& context, const
 {
     if (!MouseOnTheButton(context, box))
         return {};
-    SelectFont(context, FontKind::Normal);
+    Ui::WindowDrawing::SelectFont(context, FontKind::Normal);
     into.shown = true;
     return FillText(context, help, where, into.text);
 }
@@ -178,7 +172,7 @@ Core::Expected<void, std::string> FillTheMoneys(Ui::GameHudContext& context, Tra
     Kernel::HudState& hud = context.hud;
     const Kernel::TradeState& trade = context.world.Trade();
     hud.textColors = TradeLineColors;
-    SelectFont(context, FontKind::Bold);
+    Ui::WindowDrawing::SelectFont(context, FontKind::Bold);
     for (const auto& [zen, amount, kind] : {std::tuple{trade.otherMoney, &view.otherZen, &view.otherZenKind},
                                             std::tuple{trade.ownMoney, &view.ownZen, &view.ownZenKind}})
     {
@@ -197,7 +191,7 @@ Core::Expected<void, std::string> FillTheMoneys(Ui::GameHudContext& context, Tra
 void FillTheOthersName(Ui::GameHudContext& context, TradeView& view)
 {
     context.hud.textColors = TradeNameColors;
-    SelectFont(context, FontKind::BigBold);
+    Ui::WindowDrawing::SelectFont(context, FontKind::BigBold);
     view.otherName =
         Kernel::ShownName(Core::UpToNul(context.world.Trade().otherName), context.world.Encodings().server);
     const double bob = Math::RoundedSin(static_cast<double>(context.worldClock) * static_cast<double>(ArrowBob));
@@ -213,7 +207,7 @@ Core::Expected<void, std::string> FillTheOthersLevel(Ui::GameHudContext& context
     if (!format.HasValue())
         return Core::Unexpected(format.Error());
     view.level = Crt::Sprintf(format.Value(), view.levelBracket);
-    SelectFont(context, FontKind::Bold);
+    Ui::WindowDrawing::SelectFont(context, FontKind::Bold);
     return FillText(context, TradeLevelText, "0x5f45a8", view.levelLabel);
 }
 
@@ -222,7 +216,7 @@ Core::Expected<void, std::string> FillTheFoot(Ui::GameHudContext& context, Trade
 {
     Kernel::HudState& hud = context.hud;
     hud.textColors.text = TradeNameColors.text;
-    SelectFont(context, FontKind::Bold);
+    Ui::WindowDrawing::SelectFont(context, FontKind::Bold);
     view.heroName = Kernel::ShownName(Actors::HeroNameOf(context.world.Hero()), context.world.Encodings().server);
     view.pulseAlpha = WarningPulseAlpha(context.worldClock);
     hud.textColors.text = WarningPulseColor(view.pulseAlpha);

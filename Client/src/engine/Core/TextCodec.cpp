@@ -1,6 +1,7 @@
 #include "Core/TextCodec.h"
 
 #include "Core/Ascii.h"
+#include "Core/Bytes.h"
 #include "Core/CodePageTables.h"
 #include "Core/Expected.h"
 #include "Core/Utf8.h"
@@ -35,11 +36,6 @@ constexpr std::array<EncodingName, 7> Names = {{
     {TextEncoding::Windows1257, "windows-1257"},
     {TextEncoding::Utf8, "utf-8"},
 }};
-
-std::string_view AsText(std::span<const std::byte> bytes)
-{
-    return {reinterpret_cast<const char*>(bytes.data()), bytes.size()};
-}
 
 std::byte ToByte(std::uint8_t value)
 {
@@ -249,7 +245,7 @@ std::string Decode(TextEncoding encoding, std::span<const std::byte> bytes)
 {
     if (encoding == TextEncoding::Utf8)
     {
-        return DecodeUtf8(AsText(bytes));
+        return DecodeUtf8(TextOf(bytes));
     }
     if (const auto tables = TablesOf(encoding); tables.has_value())
     {

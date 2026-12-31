@@ -13,6 +13,7 @@
 #include "Math/OriginalRotation.h"
 #include "Models/Skeleton.h"
 #include "Kernel/ActorState.h"
+#include "Kernel/BonePoints.h"
 #include "Skills/AttackSkillReads.h"
 #include "Combat/BlastEffectCalls.h"
 #include "Actors/Drawing/CharacterDrawing.h"
@@ -90,25 +91,14 @@ float FrameOf(const Kernel::ActorState& actor)
     return actor.animation.frame;
 }
 
-bool IsPlayer(const Kernel::ActorState& actor)
-{
-    return Tables::ModelSlot{actor.type} == PlayerType;
-}
-
 // 0x4f9780(o): the hand the cases look at, 1 (the left, +0x2d8) with the 0x20a in 0x25 or 0x26; otherwise, 0.
 std::size_t HandOf(const Kernel::ActorState& actor)
 {
     constexpr Tables::PlayerAction FirstLeftAction = 0x25;
     constexpr Tables::PlayerAction SecondLeftAction = 0x26;
-    const bool left = IsPlayer(actor) && (ActionOf(actor) == FirstLeftAction || ActionOf(actor) == SecondLeftAction);
+    const bool left =
+        Tables::IsPlayerType(actor.type) && (ActionOf(actor) == FirstLeftAction || ActionOf(actor) == SecondLeftAction);
     return left ? 1 : 0;
-}
-
-// 0x41ed10(sound, ...): CL10 decides how it sounds (WorldState::LastSoundId in the game).
-void RequestTheSound(const Actors::CharacterStepContext& context, Audio::SoundId sound)
-{
-    if (context.soundRequest)
-        context.soundRequest(sound);
 }
 
 // An unported effect, joint or particle in a case of 0x4f97b0, with what it did before and its rand().
@@ -123,21 +113,11 @@ Core::Unexpected<std::string> CutAt(std::uint32_t address, std::string_view what
 // The model of o's type (0x5769ad8 + MOVSX +2 · 0xe0): Player.bmd with the 0x20a, otherwise the model library.
 const Models::Skeleton* SkeletonOf(const Kernel::ActorState& actor, const Actors::CharacterStepContext& context)
 {
-    if (IsPlayer(actor) && context.playerSkeleton != nullptr)
+    if (Tables::IsPlayerType(actor.type) && context.playerSkeleton != nullptr)
         return context.playerSkeleton;
     if (context.models != nullptr)
         return context.models->SkeletonOf(Models::ModelId{actor.type});
     return nullptr;
-}
-
-// 0x4ec110(model, own bones + bone · 0x30, offset, point, 1) with the scale and position that 0x4fd69b copied from the
-// character to the model before the step. Without own bones (before the first draw), the zero matrix (Q-C318), like
-// CharacterStep.cpp's OwnBonePoint.
-glm::vec3 BonePoint(const Kernel::ActorState& actor, std::size_t bone, const glm::vec3& offset,
-                    const Kernel::WorldState& world)
-{
-    const auto placement = world.ModelPlacement(Tables::ModelSlot{actor.type});
-    return Math::OriginalBonePoint(actor.bodyPose, bone, offset, placement.scale, placement.origin);
 }
 
 // 0x4f9918..0x4f9a07: from 2 to 8, three times the position with z + 120 (0x6b86c8), three rand() % 0x259 − 300
@@ -198,7 +178,7 @@ Core::Expected<void, std::string> ThrowTheBolts(Kernel::ActorState& actor, std::
 Core::Expected<void, std::string> PlaceTheSkillHand(Kernel::ActorState& actor, std::uint8_t skill, std::size_t bone,
                                                     const Actors::CharacterStepContext& context)
 {
-    const glm::vec3 point = BonePoint(actor, bone, glm::vec3(0.0f), context.world);
+    const glm::vec3 point = Kernel::PublishedBonePoint(actor, bone, glm::vec3(0.0f), context.world);
     const double angle = static_cast<double>(actor.angles.z) * Degree;
     const auto sine = Math::Detail::SineProductPC53(angle, HandReach);
     const auto cosine = Math::Detail::CosineProductPC53(angle, HandReach);
@@ -223,7 +203,7 @@ Core::Expected<void, std::string> ThrowTheSparks(Kernel::ActorState& actor, std:
     constexpr double SparkStepLength = 10.0, SparkBase = 100.0; // 0x6b87a8 and 0x6b86b4
     constexpr std::int32_t SparkSubtype = 1;
     constexpr std::int16_t SparkEmitter = 0x812;
-    glm::vec3 point = BonePoint(actor, bone, glm::vec3(0.0f), context.world);
+    glm::vec3 point = Kernel::PublishedBonePoint(actor, bone, glm::vec3(0.0f), context.world);
     const double length = static_cast<double>(static_cast<int>(step) - 8) * SparkStepLength + SparkBase;
     const double angle = static_cast<double>(actor.angles.z) * Degree;
     const auto sine = Math::Detail::SineDoubleProductPC53(angle, length);
@@ -275,7 +255,7 @@ Core::Expected<void, std::string> StepTheSkill2b(Kernel::ActorState& actor, std:
     constexpr Audio::SoundId ChargeSound{0x71};
     const std::uint8_t step = actor.byte381;
     if (step == SoundStep)
-        RequestTheSound(context, ChargeSound);
+        Actors::RequestTheSound(context, ChargeSound);
     constexpr std::uint8_t FirstBoltStep = 2;
     constexpr std::uint8_t LastBoltStep = 8;
     if (step >= FirstBoltStep && step <= LastBoltStep)
@@ -447,7 +427,7 @@ Core::Expected<void, std::string> StepTheSkill2f(Kernel::ActorState& actor, std:
     if (step == SoundStep)
     {
         // 0x4f9bf3: 0x41ed10(0x7d, 0, 0).
-        RequestTheSound(context, SwingSound);
+        Actors::RequestTheSound(context, SwingSound);
     }
     else if (step == HandStep)
     {
@@ -455,7 +435,7 @@ Core::Expected<void, std::string> StepTheSkill2f(Kernel::ActorState& actor, std:
         // model (MOVSX), o, −1, 0, 0, 0, 0).
         constexpr std::int16_t BoltEmitter = 0x813;
         const Kernel::ActorItemPart& hand = actor.hands[HandOf(actor)];
-        const glm::vec3 point = BonePoint(actor, hand.bone, glm::vec3(0.0f), context.world);
+        const glm::vec3 point = Kernel::PublishedBonePoint(actor, hand.bone, glm::vec3(0.0f), context.world);
         return CreateHighEffect({.type = BoltEmitter,
                                  .position = point,
                                  .angles = actor.angles,
@@ -485,7 +465,7 @@ Core::Expected<void, std::string> StepTheSkill34(Kernel::ActorState& actor, std:
 {
     constexpr std::int16_t HeldKey = 4;
     const std::uint8_t action = ActionOf(actor);
-    if (IsPlayer(actor) && action >= Tables::FirstBusyAction && action <= Tables::LastBusyAction &&
+    if (Tables::IsPlayerType(actor.type) && action >= Tables::FirstBusyAction && action <= Tables::LastBusyAction &&
         FrameOf(actor) >= FifthFrame)
     {
         actor.animation.previousKey = HeldKey;
@@ -503,7 +483,7 @@ Core::Expected<void, std::string> StepTheSkill34(Kernel::ActorState& actor, std:
         if (context.soundAt)
             context.soundAt(Audio::SoundId{0x81}, actor.position);
         else
-            RequestTheSound(context, Audio::SoundId{0x81});
+            Actors::RequestTheSound(context, Audio::SoundId{0x81});
     }
     // 0x4f9ee2.
     states.skills.threshold = ShortThreshold;
@@ -541,7 +521,7 @@ Core::Expected<void, std::string> StepTheSkill37(Kernel::ActorState& actor, std:
                                                  const AttackStates& states)
 {
     constexpr Tables::PlayerAction ThrowAction = 0x3d;
-    if (!IsPlayer(actor) || ActionOf(actor) != ThrowAction)
+    if (!Tables::IsPlayerType(actor.type) || ActionOf(actor) != ThrowAction)
     {
         // 0x4fa47e.
         states.skills.threshold = FullThreshold;
@@ -566,7 +546,7 @@ Core::Expected<void, std::string> StepTheSkill37(Kernel::ActorState& actor, std:
     actor.word8a = static_cast<std::int16_t>(key.Value());
     // 0x4f9f7a: 0x41ed10(0x72, 0, 0).
     constexpr Audio::SoundId ThrowSound = Sound::KnightSkill3Sound;
-    RequestTheSound(context, ThrowSound);
+    Actors::RequestTheSound(context, ThrowSound);
     // 0x4f9f87: 0x59fb80(0x37, 0, 0, 0), the skill's slot in the own record.
     constexpr std::uint8_t ThrowSkill = Tables::FireSlashSkill;
     const std::int32_t index = OwnSkillIndex(context, ThrowSkill);
@@ -597,7 +577,7 @@ Core::Expected<void, std::string> StepTheSkill38(Kernel::ActorState& actor, std:
                                                  const AttackStates& states)
 {
     using Tables::SpinAction;
-    if (IsPlayer(actor) && ActionOf(actor) == SpinAction)
+    if (Tables::IsPlayerType(actor.type) && ActionOf(actor) == SpinAction)
     {
         // 0x4fa4c1..0x4fa5ba: five 0x518cf0(0xce, o+0x10, angles, o+0xf4, 2, o, −1, 0, 0, 0, 0) with o's angles and the
         // z 40 less and then 20 more each time (fld, fsub or fadd and fstp on the local), whose creations count in the
@@ -624,7 +604,7 @@ Core::Expected<void, std::string> StepTheSkill38(Kernel::ActorState& actor, std:
                                                     created.Error()));
             }
         }
-        RequestTheSound(context, SpinSound);
+        Actors::RequestTheSound(context, SpinSound);
         actor.byte381 = AttackDone;
     }
     // 0x4fa5c3.
@@ -662,14 +642,14 @@ Core::Expected<void, std::string> StepTheSkill39(Kernel::ActorState& actor, cons
         if (auto created = CreateSkill39Bolts(actor, context, {0, 1, 4}, 0x4fa9ca); !created.HasValue())
             return created;
         actor.byte381 = AttackDone;
-        RequestTheSound(context, BoltSound);
+        Actors::RequestTheSound(context, BoltSound);
     }
     if (frame > BoltOpening && frame < BoltClosing)
     {
         // 0x4faa62..0x4faab0: two 0x530860(0x60f, …, 0x17, …, key 2 and 3, …) and 0x41ed10(0x270, 0, 0).
         if (auto created = CreateSkill39Bolts(actor, context, {2, 3}, 0x4faa81); !created.HasValue())
             return created;
-        RequestTheSound(context, BoltSound);
+        Actors::RequestTheSound(context, BoltSound);
     }
     // 0x4faaba.
     states.skills.threshold = FullThreshold;
@@ -681,7 +661,7 @@ void StepTheQuietSkill(Kernel::ActorState& actor, std::uint8_t skill)
 {
     const std::uint8_t action = ActionOf(actor);
     const float frame = FrameOf(actor);
-    const bool player = IsPlayer(actor);
+    const bool player = Tables::IsPlayerType(actor.type);
     const auto isOneOf = [action](std::initializer_list<std::uint8_t> actions)
     { return std::ranges::find(actions, action) != actions.end(); };
     bool done = false;

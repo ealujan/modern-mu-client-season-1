@@ -390,11 +390,6 @@ Core::Expected<void, std::string> FillTheMix(Ui::GameHudContext& context, ChaosM
     return FillTheMixButton(context, button, view);
 }
 
-void WriteTheNpcCorner(Ui::GameUiState& ui, const Kernel::LayoutBox& window)
-{
-    ui.npcWindowX = window.left;
-    ui.npcWindowY = window.top;
-}
 } // namespace
 
 Core::Expected<void, std::string> DrawTheChaosBox(Ui::GameHudContext& context, Ui::PanelRegistry& panels,
@@ -404,7 +399,7 @@ Core::Expected<void, std::string> DrawTheChaosBox(Ui::GameHudContext& context, U
         return {};
     Ui::GameUiState& ui = context.world.GameUi();
     Kernel::ChaosBoxLayout& layout = ui.npcLayouts.chaosBox;
-    WriteTheNpcCorner(ui, layout.window);
+    Ui::WriteTheNpcCorner(ui, layout.window);
     ChaosBoxView view;
     Ui::ItemMark inEffect{};
     view.cells = Ui::GridCellsOf(context.world.NpcGrids().chaosBox, inEffect);
@@ -417,7 +412,7 @@ Core::Expected<void, std::string> DrawTheChaosBox(Ui::GameHudContext& context, U
         if (const std::optional<Kernel::ChaosBoxLayout> placed = mix.ports.show(view))
             layout = *placed;
     }
-    WriteTheNpcCorner(ui, layout.window);
+    Ui::WriteTheNpcCorner(ui, layout.window);
     return {};
 }
 } // namespace Client::ChaosMix

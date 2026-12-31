@@ -76,16 +76,6 @@ Core::Expected<void, std::string> SetTheShotAction(Kernel::ActorState& actor, co
     return {};
 }
 
-// 0x561c50 (CheckTheArrows) with the context's services, or without them.
-Core::Expected<bool, std::string> HasArrows(const HeroSkillContext& context)
-{
-    static const Items::InventoryServices NoServices{};
-    return Items::CheckTheArrows(
-        Items::InventoryMoveContext{.world = context.world,
-                                    .items = context.itemsState,
-                                    .random = context.random,
-                                    .services = context.inventory != nullptr ? *context.inventory : NoServices});
-}
 } // namespace
 
 Core::Expected<void, std::string> UseTheElfSkillOnItsTarget(Kernel::ActorState& user, Kernel::ActorState& turned,
@@ -121,7 +111,7 @@ Core::Expected<void, std::string> UseTheElfSkillOnItsTarget(Kernel::ActorState& 
     case 0x33:
     {
         // 0x56085b..0x560ff6.
-        const auto arrows = HasArrows(context);
+        const auto arrows = TheQuiverHasArrows(context);
         if (!arrows.HasValue())
             return Core::Unexpected(arrows.Error());
         if (!arrows.Value())
@@ -133,7 +123,7 @@ Core::Expected<void, std::string> UseTheElfSkillOnItsTarget(Kernel::ActorState& 
     case 0x2e:
     {
         // 0x560ff7..0x5617f5.
-        const auto arrows = HasArrows(context);
+        const auto arrows = TheQuiverHasArrows(context);
         if (!arrows.HasValue())
             return Core::Unexpected(arrows.Error());
         if (!arrows.Value())

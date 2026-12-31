@@ -1,5 +1,6 @@
 #include "Kernel/CharacterAppearance.h"
 
+#include "Core/Bytes.h"
 #include "Kernel/CharacterClass.h"
 #include "Tables/ItemCode.h"
 #include "Tables/ModelSlot.h"
@@ -86,11 +87,6 @@ constexpr std::array<int, BodyPartCount> PartFlagBit = {7, 6, 5, 4, 3};
 constexpr int RightFlagBit = 2;
 constexpr int LeftFlagBit = 1;
 
-std::uint8_t ByteOf(Equipment equipment, std::size_t index)
-{
-    return std::to_integer<std::uint8_t>(equipment[index]);
-}
-
 std::uint8_t Nibble(std::uint8_t value, bool high)
 {
     return static_cast<std::uint8_t>(high ? value >> 4 : value & 0x0F);
@@ -103,26 +99,26 @@ bool Bit(std::uint8_t value, int bit)
 
 std::uint16_t PartIndex(Equipment equipment, const PartBits& bits)
 {
-    const int high = (ByteOf(equipment, 8) >> bits.byte8Bit) & 1;
-    const int extended = Nibble(ByteOf(equipment, bits.extendedByte), bits.extendedHigh);
-    const int low = Nibble(ByteOf(equipment, bits.lowByte), bits.lowHigh);
+    const int high = (Core::U8At(equipment, 8) >> bits.byte8Bit) & 1;
+    const int extended = Nibble(Core::U8At(equipment, bits.extendedByte), bits.extendedHigh);
+    const int low = Nibble(Core::U8At(equipment, bits.lowByte), bits.lowHigh);
     return static_cast<std::uint16_t>((high + extended * 2) * 16 + low);
 }
 
 // The hand: the 12-bit type, ((b[high] & 0xf0) << 4) | b[low].
 std::uint16_t HandType(Equipment equipment, std::size_t lowByte, std::size_t highByte)
 {
-    return static_cast<std::uint16_t>(((ByteOf(equipment, highByte) & 0xF0) << 4) | ByteOf(equipment, lowByte));
+    return static_cast<std::uint16_t>(((Core::U8At(equipment, highByte) & 0xF0) << 4) | Core::U8At(equipment, lowByte));
 }
 
 std::optional<std::uint16_t> WingsOf(Equipment equipment)
 {
-    const auto value = static_cast<std::uint8_t>((ByteOf(equipment, 4) >> 2) & 3);
+    const auto value = static_cast<std::uint8_t>((Core::U8At(equipment, 4) >> 2) & 3);
     if (value != 3)
     {
         return static_cast<std::uint16_t>(FirstWings + value);
     }
-    const auto extended = static_cast<std::uint8_t>(ByteOf(equipment, 8) & 7);
+    const auto extended = static_cast<std::uint8_t>(Core::U8At(equipment, 8) & 7);
     if (extended == 0)
     {
         return std::nullopt;
@@ -132,21 +128,21 @@ std::optional<std::uint16_t> WingsOf(Equipment equipment)
 
 std::optional<std::uint16_t> PetOf(Equipment equipment)
 {
-    const auto value = static_cast<std::uint8_t>(ByteOf(equipment, 4) & 3);
+    const auto value = static_cast<std::uint8_t>(Core::U8At(equipment, 4) & 3);
     std::optional<std::uint16_t> pet;
     if (value != 3)
     {
         pet = static_cast<std::uint16_t>(FirstPet + value);
     }
-    else if (Bit(ByteOf(equipment, 9), 0))
+    else if (Bit(Core::U8At(equipment, 9), 0))
     {
         pet = ThirdValuePet;
     }
-    if (Bit(ByteOf(equipment, 11), 0))
+    if (Bit(Core::U8At(equipment, 11), 0))
     {
         pet = Byte11Bit0Pet;
     }
-    if (Bit(ByteOf(equipment, 11), 2))
+    if (Bit(Core::U8At(equipment, 11), 2))
     {
         pet = Byte11Bit2Pet;
     }
@@ -220,11 +216,11 @@ CharacterAppearance ClassAppearance(std::uint8_t characterClass, std::uint8_t sk
 CharacterAppearance AppearanceOf(std::uint8_t characterClass, std::uint8_t skin, Equipment equipment)
 {
     CharacterAppearance appearance = ClassAppearance(characterClass, skin);
-    const std::uint32_t levels = (static_cast<std::uint32_t>(ByteOf(equipment, 5)) << 16) |
-                                 (static_cast<std::uint32_t>(ByteOf(equipment, 6)) << 8) | ByteOf(equipment, 7);
+    const std::uint32_t levels = (static_cast<std::uint32_t>(Core::U8At(equipment, 5)) << 16) |
+                                 (static_cast<std::uint32_t>(Core::U8At(equipment, 6)) << 8) | Core::U8At(equipment, 7);
     const auto levelAt = [levels](int shift) { return ItemLevelOf(static_cast<std::uint8_t>((levels >> shift) & 7)); };
-    const std::uint8_t excellent = ByteOf(equipment, 9);
-    const std::uint8_t ancient = ByteOf(equipment, 10);
+    const std::uint8_t excellent = Core::U8At(equipment, 9);
+    const std::uint8_t ancient = Core::U8At(equipment, 10);
 
     const std::uint16_t right = HandType(equipment, 0, 11);
     if (right != EmptyHandType)

@@ -2,6 +2,7 @@
 
 #include "Data/Terrain/TerrainAttributesFile.h"
 #include "Data/Terrain/TerrainGrid.h"
+#include "Document/CellCommands.h"
 #include "Document/DocumentState.h"
 #include "Maps/WorldFolder.h"
 #include "ServerData/ServerAttributesFile.h"
@@ -27,10 +28,6 @@ const Document::World* WorldOf(const Document::DocumentState& state, int number)
     return world == state.worlds.end() ? nullptr : &world->second;
 }
 
-std::size_t CellOf(int x, int y)
-{
-    return static_cast<std::size_t>(y) * Data::Terrain::TerrainSide + static_cast<std::size_t>(x);
-}
 } // namespace
 
 const ServerData::ServerAttributesFile* ServerAttributesOf(const Document::DocumentState& state, int map)
@@ -59,7 +56,7 @@ std::uint8_t ServerAttribute(const ServerData::ServerAttributesFile& attributes,
     {
         return Outside;
     }
-    return attributes.cells[CellOf(x, y)];
+    return attributes.cells[Document::CellOf(x, y)];
 }
 
 std::uint8_t ClientAttribute(const Data::Terrain::TerrainAttributesFile& attributes, int x, int y)
@@ -68,6 +65,6 @@ std::uint8_t ClientAttribute(const Data::Terrain::TerrainAttributesFile& attribu
     {
         return Outside;
     }
-    return attributes.cells[CellOf(x, y)];
+    return attributes.cells[Document::CellOf(x, y)];
 }
 } // namespace Client::Checks

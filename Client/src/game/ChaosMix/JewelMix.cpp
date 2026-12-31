@@ -19,6 +19,7 @@
 #include "Ui/MessageArea.h"
 #include "Ui/WindowSends.h"
 #include "Kernel/ItemState.h"
+#include "Kernel/MouseState.h"
 #include "Sound/SoundIds.h"
 #include "Audio/SoundId.h"
 #include "Kernel/TradeState.h"
@@ -41,7 +42,6 @@ namespace Codes = Tables::ItemCodes;
 
 // 0x41ed10(0x19, 0, 0) and 0x6c8dcc: the dialogs' button sound and the maximum of MouseUpdateTime.
 constexpr Audio::SoundId DialogSound = Sound::ButtonClickSound;
-constexpr std::int32_t DialogMouseUpdateTimeMax = 6;
 // 0x6e5794: mix (the 0xa2) or unmix (the 0xa4).
 constexpr std::int32_t MixMode = 0;
 constexpr std::int32_t UnmixMode = 1;
@@ -105,18 +105,6 @@ std::array<Ui::Rect, Count> BoxesOf(const Ui::GameUiContext& context, const Ui::
     for (std::size_t index = 0; index < Count; ++index)
         boxes[index] = BoxOf(context, ports, place(static_cast<int>(index)));
     return boxes;
-}
-
-void LeaveTheMouseTime(Kernel::WorldState& world)
-{
-    world.Mouse().updateTime = 0;
-    world.Mouse().updateTimeMax = DialogMouseUpdateTimeMax;
-}
-
-// The waiting dialog becomes the open one (0x6236f0(0) and the MOVs of 0x625a49, 0x625cbc and 0x6284ce).
-void CloseTheDialog(Ui::DialogState& dialogs)
-{
-    Ui::OpenTheWaitingDialog(dialogs);
 }
 
 // Opens `id` as 0x625a5f..0x625a97 and 0x6284e3 do: waiting if one is open.
@@ -265,7 +253,7 @@ Core::Expected<void, std::string> SendTheJewelMix(const Ui::GameUiContext& conte
 Core::Expected<void, std::string> AskTheQuestion(const Ui::GameUiContext& context,
                                                  const ChaosMix::JewelMixState& jewels)
 {
-    CloseTheDialog(context.world.Dialogs());
+    Ui::OpenTheWaitingDialog(context.world.Dialogs());
     const Ui::DialogTextArguments arguments{.jewelMode = jewels.mode,
                                             .jewelKind = jewels.kind,
                                             .jewelCount = jewels.counted,
@@ -275,7 +263,7 @@ Core::Expected<void, std::string> AskTheQuestion(const Ui::GameUiContext& contex
                                          Ui::ServerTimeDialog, nullptr, &arguments);
         !opened.HasValue())
         return opened;
-    LeaveTheMouseTime(context.world);
+    Kernel::HoldTheWalk(context.world.Mouse());
     return {};
 }
 
@@ -392,10 +380,10 @@ Core::Expected<void, std::string> StepTheJewelMenu(const Ui::GameUiContext& cont
         if (!Within(context, buttons[button]))
             continue;
         // 0x625a49..0x625ab1.
-        CloseTheDialog(context.world.Dialogs());
+        Ui::OpenTheWaitingDialog(context.world.Dialogs());
         OpenAfter(context.world.Dialogs(), button == 0 ? ChoiceDialog : UnmixDialog);
         mix.jewels.mode = button == 0 ? MixMode : UnmixMode;
-        LeaveTheMouseTime(context.world);
+        Kernel::HoldTheWalk(context.world.Mouse());
         // A press belongs to one place: the first that holds it (season1's are apart).
         return {};
     }
@@ -423,7 +411,7 @@ Core::Expected<void, std::string> StepTheJewelChoice(const Ui::GameUiContext& co
         if (!Within(context, kinds[button]))
             continue;
         jewels.kind = button != 0 ? SoulKind : BlessKind;
-        LeaveTheMouseTime(context.world);
+        Kernel::HoldTheWalk(context.world.Mouse());
         return {};
     }
     // 0x625bf9: with no jewel (a negative byte), the bundles are not checked.
@@ -542,11 +530,11 @@ Core::Expected<void, std::string> StepTheJewelResult(const Ui::GameUiContext& co
 Core::Expected<void, std::string> AnswerTheJewelMix(const Ui::GameUiContext& context, ChaosMixState& mix, bool yes)
 {
     context.world.Trade().warningByte = yes ? YesAnswer : NoAnswer;
-    LeaveTheMouseTime(context.world);
+    Kernel::HoldTheWalk(context.world.Mouse());
     context.world.RequestSound(DialogSound); // (CL10)
     if (!yes)
         return ReturnToTheChoice(context, mix);
-    CloseTheDialog(context.world.Dialogs());
+    Ui::OpenTheWaitingDialog(context.world.Dialogs());
     OpenAfter(context.world.Dialogs(), WaitingDialog);
     return SendTheJewelMix(context, mix);
 }

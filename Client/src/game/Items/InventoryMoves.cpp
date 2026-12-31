@@ -42,6 +42,7 @@
 #include "Kernel/CharacterClass.h"
 #include "Math/Ftol.h"
 #include "Kernel/ItemState.h"
+#include "Kernel/MouseState.h"
 #include "Sound/SoundIds.h"
 #include "Audio/SoundId.h"
 #include "Models/Cloth.h"
@@ -256,8 +257,6 @@ constexpr std::int32_t LowRingLevel = 40;
 constexpr std::size_t RingLevelText = 923;
 // 0x5dfa55: the one 0x4379f0 checks before it is dropped.
 constexpr Tables::ItemCode EventTicket = Codes::LostMap;
-// 0x5e069d.
-constexpr std::int32_t DropMouseUpdateTimeMax = 6;
 // 0x5a2bd3: the "cannot use" text (0x76dfd54); 0x5a2bf7: the use wait; 0x5a32aa..0x5a32c4: 0x41ed10's sounds (CL10),
 // in lastSoundId.
 constexpr std::size_t UseRefusedText = 474;
@@ -473,7 +472,7 @@ Core::Expected<void, std::string> ReturnToTheSlot(const InventoryMoveContext& co
     if (slot < 0)
         return Core::Unexpected(std::format("0x5be150: el lugar {} de 0x78a6758 no es del equipo", slot));
     const auto place = static_cast<std::size_t>(slot);
-    Kernel::ActorState& hero = HeroOf(world);
+    Kernel::ActorState& hero = world.Hero();
     bool lookAtTheRing = true;
     if (place == PetSlot)
     {
@@ -511,11 +510,6 @@ Core::Expected<void, std::string> ReturnToTheSlot(const InventoryMoveContext& co
 }
 } // namespace
 
-Kernel::ActorState& HeroOf(Kernel::WorldState& world)
-{
-    return world.Hero();
-}
-
 bool IsLevelThreeWizardsRing(const ItemState& item)
 {
     return Tables::ItemCode{item.id} == WizardsRing && (item.scalar1Low & LevelBitsMask) == LevelThreeBits;
@@ -541,7 +535,7 @@ Core::Expected<void, std::string> Dress(const InventoryServices& services, std::
 void ReviewTheHeroAfterThePlacement(const Kernel::WorldEntryResources& resources)
 {
     Kernel::WorldState& world = resources.world;
-    Kernel::ActorState& hero = HeroOf(world);
+    Kernel::ActorState& hero = world.Hero();
     const Models::LogicalAccess own(world.OwnRecordDepth(), resources.cloth.random, Models::OwnRecordCloseRandoms);
     const Kernel::OwnCharacterRecord& record = world.OwnCharacter();
     if (record.equipment[PetSlot].id == Kernel::EmptyOwnItemId)
@@ -674,7 +668,7 @@ void ForgetTheHoveredItem(const InventoryMoveContext& context)
 bool TheSlotTakesIt(Kernel::WorldState& world, Tables::ItemRecord record, std::size_t slot)
 {
     const Kernel::OwnCharacterRecord& own = world.OwnCharacter();
-    const Kernel::ActorState& hero = HeroOf(world);
+    const Kernel::ActorState& hero = world.Hero();
     const ItemState& cursor = world.Cursor().item;
     // 0x5bee1a
     const std::uint8_t equipSlot = record.EquipmentSlot();
@@ -751,7 +745,7 @@ bool MeetsTheRequirements(Kernel::WorldState& world, std::uint8_t equipSlot)
 
 bool TheMapForbidsIt(Kernel::WorldState& world, std::uint8_t equipSlot)
 {
-    const Kernel::ActorState& hero = HeroOf(world);
+    const Kernel::ActorState& hero = world.Hero();
     const ItemState& cursor = world.Cursor().item;
     const Tables::ItemCode type = Signed(cursor.id);
     // 0x5bf084..0x5bf185: the map, Crywolf and the mount.
@@ -965,11 +959,16 @@ Core::Expected<void, std::string> ThrowToTheGround(const InventoryMoveContext& c
         return sent;
     // 0x5e0685..0x5e069d.
     context.items.floor.pendingDrop = context.world.Cursor().slot78a6758;
-    context.world.Mouse().updateTime = 0;
-    context.world.Mouse().updateTimeMax = DropMouseUpdateTimeMax;
+    Kernel::HoldTheWalk(context.world.Mouse());
     return {};
 }
 } // namespace
+
+const InventoryServices& ServicesOrNone(const InventoryServices* services)
+{
+    static const InventoryServices None{};
+    return services != nullptr ? *services : None;
+}
 
 InventoryServices InventoryServicesOf(const Kernel::WorldEntryResources& resources)
 {
@@ -1095,7 +1094,7 @@ Core::Expected<void, std::string> RemoveInventoryItem(const InventoryMoveContext
     if (slot < 0)
         return Core::Unexpected(std::format("0x5bd750: el lugar {} no es del equipo", slot));
     const auto place = static_cast<std::size_t>(slot);
-    Kernel::ActorState& hero = HeroOf(world);
+    Kernel::ActorState& hero = world.Hero();
     {
         const Models::LogicalAccess own(world.OwnRecordDepth(), context.random, Models::OwnRecordCloseRandoms);
         ItemState& item = world.OwnCharacter().equipment.at(place);
@@ -1327,7 +1326,7 @@ Core::Expected<void, std::string> PickUpFromTheEquipment(const InventoryMoveCont
     if (slot == PetSlot)
         Kernel::TurnOffHelpersOf(world.Helpers(), world.HeroIndex());
     else if (slot == LeftHandSlot && Tables::ItemCode{world.Cursor().item.id} == DarkRaven)
-        HeroOf(world).darkSpirit.reset();
+        world.Hero().darkSpirit.reset();
     return {};
 }
 
@@ -1500,7 +1499,7 @@ Core::Expected<void, std::string> DropOnTheEquipment(const InventoryMoveContext&
     const auto record = ItemRecordOf(context.services.items, cursor.id, "0x5bf248");
     if (!record.HasValue())
         return Core::Unexpected(record.Error());
-    const Kernel::ActorState& hero = HeroOf(world);
+    const Kernel::ActorState& hero = world.Hero();
     const Kernel::CharacterClass heroClass = Kernel::BaseClassOf(hero.characterClass);
     if (record.Value().EquipmentSlot() == PetSlot && Tables::ItemCode{cursor.id} == HornOfDoom &&
         heroClass != Kernel::CharacterClass::MagicGladiator && heroClass != Kernel::CharacterClass::DarkLord &&

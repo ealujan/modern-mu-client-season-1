@@ -46,17 +46,6 @@ constexpr std::uint8_t Lorencia = 1;
 constexpr std::array<FileKind, 5> WorldKinds{FileKind::Mapping, FileKind::Attributes, FileKind::Objects,
                                              FileKind::Heights, FileKind::ServerAttributes};
 
-std::string Slashed(std::string name)
-{
-    std::ranges::replace(name, '\\', '/');
-    return name;
-}
-
-ProjectError MakeError(ProjectErrorKind kind, const std::filesystem::path& path, std::string message)
-{
-    return {kind, std::move(message), path, {}};
-}
-
 std::optional<std::filesystem::path> Resolve(const std::filesystem::path& folder, std::string_view name,
                                              std::error_code& error)
 {
@@ -162,7 +151,7 @@ Core::Expected<std::optional<std::vector<std::byte>>, ProjectError> ReadFile(con
     {
         if (IsRequired(file.kind))
         {
-            const std::filesystem::path missing = folder / Slashed(Document::OriginalName(file));
+            const std::filesystem::path missing = folder / Document::Slashed(Document::OriginalName(file));
             return Core::Unexpected(MakeError(ProjectErrorKind::NotFound, missing,
                                               Document::OriginalName(file) + " is not in the originals"));
         }
@@ -209,7 +198,7 @@ std::optional<DocumentFile> FileNamed(Document::Side side, std::string_view rela
     for (const DocumentFile file : InstallFiles())
     {
         if (Document::SideOf(file.kind) == side &&
-            Core::EqualsIgnoringAsciiCase(Slashed(Document::OriginalName(file)), relative))
+            Core::EqualsIgnoringAsciiCase(Document::Slashed(Document::OriginalName(file)), relative))
         {
             return file;
         }

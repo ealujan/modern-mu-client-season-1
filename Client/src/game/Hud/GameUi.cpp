@@ -75,12 +75,11 @@
 #include "Tables/MacroFile.h"
 #include "Ui/ChatLog.h"
 #include "Ui/ChatLogWindow.h"
+#include "Ui/ContextMouse.h"
 #include "Ui/Dialogs.h"
 #include "Ui/GameDialogs.h"
 #include "Ui/GameKeys.h"
 #include "Ui/GameUiState.h"
-#include "Ui/Widget.h"
-#include "Ui/GameWindowDrawing.h"
 #include "Ui/KitMetrics.h"
 #include "Ui/OldWindowRuntime.h"
 #include "Ui/MessageArea.h"
@@ -97,6 +96,7 @@
 #include "Sound/SoundIds.h"
 #include "Chat/ChatRuntime.h"
 #include "Kernel/CameraTour.h"
+#include "Kernel/MouseState.h"
 #include "Kernel/TradeState.h"
 #include "Kernel/PersonalShopState.h"
 #include "Tables/ItemCode.h"
@@ -172,8 +172,6 @@ bool IsOverTheBar(const Ui::GameUiContext& center)
 // 0x5a1181..0x5a1189: Chaos Castle.
 using Maps::FirstChaosCastleMap;
 using Maps::LastChaosCastleMap;
-// 0x5a0420 and neighbors: 0x6c8dcc, the MouseUpdateTime maximum the buttons set.
-constexpr std::int32_t ButtonMouseUpdateTimeMax = 6;
 // 0x59ff45..0x5a009b: the old area's six rows, 13 tall from y = 0 (up to 0x4e).
 constexpr std::int32_t OldAreaRowHeight = 0xd;
 constexpr std::int32_t OldAreaBottom = 0x4e;
@@ -288,8 +286,7 @@ Core::Expected<void, std::string> StepTheCrywolfInterface(const Ui::GameUiContex
     {
         if (Events::Crywolf::OverTheResultsButton(crywolf, states.events, mouseX, mouseY))
             crywolf.dwords723bdc[0] = ButtonPushed;
-        mouse.leftHeld = false;
-        mouse.pendingClick = false;
+        Kernel::SpendTheClick(mouse);
     }
     return Events::Crywolf::StepTheContractWindow(Events::Crywolf::ContractWindowContext{
         .world = context.world,
@@ -326,19 +323,6 @@ void PlaceTheChatLog(Kernel::WorldState& world, Ui::PanelRegistry& panels)
         left = true;
     frame.x = left ? 0 : 0xba;
     frame.y = 0x1a4;
-}
-
-bool InRect(const Ui::GameUiContext& context, std::int32_t left, std::int32_t top, std::int32_t right,
-            std::int32_t bottom)
-{
-    return context.mouseX >= left && context.mouseX < right && context.mouseY >= top && context.mouseY < bottom;
-}
-
-// The mouse in a layout's box at the corner (x, y).
-bool InBox(const Ui::GameUiContext& context, std::int32_t x, std::int32_t y, const Kernel::LayoutBox& box)
-{
-    return Ui::WindowDrawing::MouseInBox(Ui::Point{context.mouseX, context.mouseY}, static_cast<float>(x + box.left),
-                                         static_cast<float>(y + box.top), box.width, box.height);
 }
 
 Core::Expected<void, std::string> Toggle(Ui::PanelRegistry& panels, Ui::PanelId id)
@@ -482,17 +466,12 @@ bool IsNotRepaired(std::uint16_t id)
            type == Codes::WizardsRing;
 }
 
-// The pick up and drop services; without them, the empty ones, and whatever needs them stops.
-const Items::InventoryServices& ServicesOf(const Ui::GameUiContext& context)
-{
-    static const Items::InventoryServices None{};
-    return context.inventory != nullptr ? *context.inventory : None;
-}
-
 Items::InventoryMoveContext MovesOf(const Ui::GameUiContext& context, const ModuleStates& states)
 {
-    return Items::InventoryMoveContext{
-        .world = context.world, .items = states.items, .random = context.random, .services = ServicesOf(context)};
+    return Items::InventoryMoveContext{.world = context.world,
+                                       .items = states.items,
+                                       .random = context.random,
+                                       .services = Items::ServicesOrNone(context.inventory)};
 }
 
 // The mouse in [left, left + w) × [top, top + h), with the right and bottom edges on the x87:
@@ -631,7 +610,7 @@ Core::Expected<GridHover, std::string> BuyTheGridItem(const Ui::GameUiContext& c
         return Core::Unexpected(std::format("0x5c4bc4: el ítem de arriba a la izquierda ({}) cae fuera de la grilla de "
                                             "la tienda",
                                             topLeft));
-    const Tables::ItemTable* items = ServicesOf(context).items;
+    const Tables::ItemTable* items = Items::ServicesOrNone(context.inventory).items;
     if (items == nullptr)
         return Core::Unexpected(std::string("0x5c4bc4: el precio de 0x54d0f0 sin Item.bmd"));
     const Items::PetPriceLevels pets{.raven = context.world.PetStats()[Kernel::RavenPetStats].level,
@@ -701,7 +680,7 @@ Core::Expected<void, std::string> AfterThePickUp(const Ui::GameUiContext& contex
     {
         trade.ownOk = 0;
         context.random.Discard(2);
-        const Items::InventoryServices& services = ServicesOf(context);
+        const Items::InventoryServices& services = Items::ServicesOrNone(context.inventory);
         if (!services.sendGamePacket)
             return Core::Unexpected(std::string("0x5c5396: el C1 04 3C sin la sesión"));
         services.sendGamePacket(Protocol::Social::WriteTradeOkButton(0));
@@ -938,7 +917,8 @@ Core::Expected<GridHover, std::string> HoverTheGridItem(const Ui::GameUiContext&
     const Kernel::ItemState& hovered = grid.cells[index];
     const bool otherTrade = grid.place == Ui::HoveredItem::Place::OtherTradeCell;
     // 0x5c41f4..0x5c4284: Item.bmd's width and height.
-    const auto footprint = Items::ItemFootprintOf(ServicesOf(context).items, hovered.id, "0x5c4110 (0x5c420a)");
+    const auto footprint =
+        Items::ItemFootprintOf(Items::ServicesOrNone(context.inventory).items, hovered.id, "0x5c4110 (0x5c420a)");
     if (!footprint.HasValue())
         return Core::Unexpected(footprint.Error());
     if (auto marked = MarkTheFootprint(grid.cells, hovered, footprint.Value(), otherTrade); !marked.HasValue())
@@ -1074,9 +1054,7 @@ Core::Expected<void, std::string> ToggleThePersonalShop(Ui::PanelRegistry& panel
 // Closes the inventory with the click on its cross (0x5e56b0..0x5e5717, and the same without an NPC).
 Core::Expected<void, std::string> CloseTheInventory(Kernel::MouseState& mouse, Ui::PanelRegistry& panels)
 {
-    mouse.pendingClick = false;
-    mouse.updateTime = 0;
-    mouse.updateTimeMax = ButtonMouseUpdateTimeMax;
+    Kernel::UseTheButtonsClick(mouse);
     if (auto closed = panels.Close(Ui::InventoryPanel); !closed.HasValue())
         return Core::Unexpected(std::move(closed).Error());
     return {};
@@ -1093,7 +1071,7 @@ Core::Expected<void, std::string> StepTheFootButtons(const Ui::GameUiContext& co
     const std::int32_t y = context.world.Hud().inventoryY;
     const Kernel::InventoryLayout& layout = context.world.Hud().inventoryLayout;
     const auto inFoot = [&context, x, y](const Kernel::LayoutBox& box)
-    { return InRect(context, x + box.left, y + box.top, x + box.left + box.width, y + box.top + box.height); };
+    { return Ui::MouseIn(context, x + box.left, y + box.top, x + box.left + box.width, y + box.top + box.height); };
     if (state.delegated.trainer == TrainerWithBox)
         return {};
     if (panels.IsOpen(Ui::EventNpcPanel) || panels.IsOpen(Ui::SecondEventNpcPanel))
@@ -1150,7 +1128,7 @@ Core::Expected<void, std::string> StepTheCharacterWindow(const Ui::GameUiContext
     const std::int32_t x = context.world.Hud().characterX;
     const std::int32_t y = context.world.Hud().characterY;
     const Kernel::CharacterLayout& layout = context.world.Hud().characterLayout;
-    if (InRect(context, x, y, x + layout.window.width, y + layout.window.height))
+    if (Ui::MouseIn(context, x, y, x + layout.window.width, y + layout.window.height))
         context.world.GameUi().mouseOnUi = 1;
     const Kernel::ActorState& hero = context.world.Hero();
     const std::int32_t buttons = Kernel::BaseClassOf(hero.characterClass) == Kernel::CharacterClass::DarkLord ? 5 : 4;
@@ -1160,7 +1138,7 @@ Core::Expected<void, std::string> StepTheCharacterWindow(const Ui::GameUiContext
         {
             for (std::int32_t button = 0; button < buttons; ++button)
             {
-                if (!InBox(context, x, y, layout.points[static_cast<std::size_t>(button)]) || !mouse.pendingClick)
+                if (!Ui::MouseIn(context, x, y, layout.points[static_cast<std::size_t>(button)]) || !mouse.pendingClick)
                     continue;
                 mouse.pendingClick = false;
                 if (auto sent = Chat::SendRaw(context.chat,
@@ -1172,11 +1150,9 @@ Core::Expected<void, std::string> StepTheCharacterWindow(const Ui::GameUiContext
             }
         }
     }
-    if (!InBox(context, x, y, layout.close) || !mouse.pendingClick)
+    if (!Ui::MouseIn(context, x, y, layout.close) || !mouse.pendingClick)
         return {};
-    mouse.pendingClick = false;
-    mouse.updateTime = 0;
-    mouse.updateTimeMax = ButtonMouseUpdateTimeMax;
+    Kernel::UseTheButtonsClick(mouse);
     if (auto closed = panels.Close(Ui::CharacterPanel); !closed.HasValue())
         return Core::Unexpected(std::move(closed).Error());
     return {};
@@ -1208,8 +1184,7 @@ Core::Expected<void, std::string> StepThePetWindow(const Ui::GameUiContext& cont
         if (x <= mouseX && mouseX <= x + static_cast<float>(box.width) && y <= mouseY &&
             mouseY <= y + static_cast<float>(box.height) && mouse.pendingClick)
         {
-            mouse.leftHeld = false;
-            mouse.pendingClick = false;
+            Kernel::SpendTheClick(mouse);
             states.petWindow.tab = tab;
         }
     };
@@ -1224,8 +1199,7 @@ Core::Expected<void, std::string> StepThePetWindow(const Ui::GameUiContext& cont
     if (closeLeft <= mouseX && mouseX < closeLeft + static_cast<float>(layout.close.width) && closeTop <= mouseY &&
         mouseY < closeTop + static_cast<float>(layout.close.height) && mouse.pendingClick)
     {
-        mouse.leftHeld = false;
-        mouse.pendingClick = false;
+        Kernel::SpendTheClick(mouse);
         if (auto closed = panels.Close(Ui::PetPanel); !closed.HasValue())
             return Core::Unexpected(std::move(closed).Error());
     }
@@ -1254,10 +1228,9 @@ Core::Expected<void, std::string> StepThePetButton(const Ui::GameUiContext& cont
         pet = 1;
     }
     Kernel::MouseState& mouse = context.world.Mouse();
-    if (InBox(context, 0, 0, states.petWindow.layout.button) && mouse.pendingClick)
+    if (Ui::MouseIn(context, 0, 0, states.petWindow.layout.button) && mouse.pendingClick)
     {
-        mouse.leftHeld = false;
-        mouse.pendingClick = false;
+        Kernel::SpendTheClick(mouse);
         auto toggled = panels.IsOpen(Ui::PetPanel) ? panels.Close(Ui::PetPanel) : panels.Open(Ui::PetPanel);
         if (!toggled.HasValue())
             return Core::Unexpected(std::move(toggled).Error());
@@ -1401,12 +1374,10 @@ void StepTheSetLabel(const Ui::GameUiContext& context)
     const std::int32_t x = context.world.Hud().inventoryX;
     const std::int32_t y = context.world.Hud().inventoryY;
     const Kernel::LayoutBox& label = context.world.Hud().inventoryLayout.setLabel;
-    if (InRect(context, x + label.left, y + label.top, x + label.left + label.width, y + label.top + label.height))
+    if (Ui::MouseIn(context, x + label.left, y + label.top, x + label.left + label.width, y + label.top + label.height))
     {
         context.world.ItemSets().byte9304 = 1;
-        context.world.Mouse().pendingClick = false;
-        context.world.Mouse().updateTime = 0;
-        context.world.Mouse().updateTimeMax = ButtonMouseUpdateTimeMax;
+        Kernel::UseTheButtonsClick(context.world.Mouse());
     }
 }
 
@@ -1452,13 +1423,13 @@ void NoteTheMouseOverTheWindows(const Ui::GameUiContext& context, Ui::PanelRegis
     // 0x5e4ce0..0x5e4f2c: the mouse over the window belongs to the UI, and over the open NPC one (the shop, with its
     // rand(), the warehouse and the chaos box), at 0x78aba28's corner, too.
     const Kernel::InventoryLayout& layout = world.Hud().inventoryLayout;
-    if (InRect(context, x, y, x + layout.width, y + layout.height))
+    if (Ui::MouseIn(context, x, y, x + layout.width, y + layout.height))
         world.GameUi().mouseOnUi = 1;
     const std::int32_t npcX = world.GameUi().npcWindowX;
     const std::int32_t npcY = world.GameUi().npcWindowY;
     const auto overTheWindow = [&context, &world](std::int32_t left, std::int32_t top, const Kernel::LayoutBox& window)
     {
-        if (InRect(context, left, top, left + window.width, top + window.height))
+        if (Ui::MouseIn(context, left, top, left + window.width, top + window.height))
             world.GameUi().mouseOnUi = 1;
     };
     const Kernel::NpcWindowLayouts& layouts = world.GameUi().npcLayouts;
@@ -1690,8 +1661,8 @@ Core::Expected<void, std::string> StepTheCursorItem(const Ui::GameUiContext& con
         (panels.IsOpen(Ui::CastleSiegeListPanel) && state.delegated.castleSiegeListMode == SiegeListWithInventory &&
          Ui::HeroCanCraftAtTheCastle(context.world)))
     {
-        if (auto scanned =
-                ChaosMix::ScanTheChaosBox(context.world, states.chaosMix, context.random, ServicesOf(context).items);
+        if (auto scanned = ChaosMix::ScanTheChaosBox(context.world, states.chaosMix, context.random,
+                                                     Items::ServicesOrNone(context.inventory).items);
             !scanned.HasValue())
             return scanned;
     }
@@ -1725,9 +1696,7 @@ Core::Expected<void, std::string> StepTheCursorItem(const Ui::GameUiContext& con
     // 0x5dec46..0x5deca1: the click, consumed, and nothing more if it stayed in a grid.
     if (!context.world.Mouse().pendingClick)
         return {};
-    context.world.Mouse().pendingClick = false;
-    context.world.Mouse().updateTime = 0;
-    context.world.Mouse().updateTimeMax = ButtonMouseUpdateTimeMax;
+    Kernel::UseTheButtonsClick(context.world.Mouse());
     if (inAGrid)
         return {};
     // 0x5deca7..0x5df448: the NPC shop, with its rand(); with the mouse in its grid, sell it.
@@ -1833,8 +1802,7 @@ void PointAtTheSkill(const Ui::GameUiContext& context, std::uint8_t index, Skill
     context.world.Hero().skillIndex = index;
     ui.skillListOpen = 0;
     context.world.RequestSound(ButtonSound);
-    context.world.Mouse().updateTime = 0;
-    context.world.Mouse().updateTimeMax = 6;
+    Kernel::HoldTheWalk(context.world.Mouse());
 }
 
 // 0x420e90: with the raven (+0x430), the four buttons of its orders (skills 0x78 to 0x7b), 0x20 apart from x 0x100,
@@ -2106,7 +2074,7 @@ bool StepTheChatEdit(const Ui::GameUiContext& context, const ChatEditPlace& edit
     Ui::OldEdit& control =
         edit.field == Ui::WhisperField ? context.world.ChatInput().whisper : context.world.ChatInput().message;
     const Ui::OldWindowBase& box = control.base;
-    if (InRect(context, box.x, box.y, box.x + box.width, box.y + box.height))
+    if (Ui::MouseIn(context, box.x, box.y, box.x + box.width, box.y + box.height))
     {
         if (ui.hovered == 0)
         {
@@ -2119,16 +2087,17 @@ bool StepTheChatEdit(const Ui::GameUiContext& context, const ChatEditPlace& edit
         if (ui.hovered != edit.id && ui.capture != edit.id)
             return false;
     }
-    if (!InRect(context, box.x, box.y - ChatEditArrowRise, box.x + box.width, box.y + box.height + ChatEditArrowRise))
+    if (!Ui::MouseIn(context, box.x, box.y - ChatEditArrowRise, box.x + box.width,
+                     box.y + box.height + ChatEditArrowRise))
         return false;
     if (context.world.Mouse().pendingClick)
     {
         const std::int32_t arrowLeft = box.x + box.width - ChatEditArrowInset;
         const std::int32_t upTop = box.y - ChatEditArrowRise;
         const std::int32_t downTop = box.y + box.height - ChatEditArrowDrop;
-        if (InRect(context, arrowLeft, upTop, arrowLeft + ChatEditArrowSize, upTop + ChatEditArrowSize))
+        if (Ui::MouseIn(context, arrowLeft, upTop, arrowLeft + ChatEditArrowSize, upTop + ChatEditArrowSize))
             StepTheChatEditArrow(context.world, control.arrowRepeat);
-        if (InRect(context, arrowLeft, downTop, arrowLeft + ChatEditArrowSize, downTop + ChatEditArrowSize))
+        if (Ui::MouseIn(context, arrowLeft, downTop, arrowLeft + ChatEditArrowSize, downTop + ChatEditArrowSize))
             StepTheChatEditArrow(context.world, control.arrowRepeat);
     }
     else
@@ -2140,8 +2109,7 @@ bool StepTheChatEdit(const Ui::GameUiContext& context, const ChatEditPlace& edit
     if (context.world.Mouse().pendingClick)
     {
         Ui::ClickTheChatField(context.world.ChatInput(), edit.field, &ui.focusedList);
-        context.world.Mouse().updateTime = 0;
-        context.world.Mouse().updateTimeMax = ButtonMouseUpdateTimeMax;
+        Kernel::HoldTheWalk(context.world.Mouse());
     }
     return true;
 }
@@ -2155,13 +2123,12 @@ void StepTheChatButtons(const Ui::GameUiContext& context)
         if (StepTheChatEdit(context, edit))
             context.world.ChatInput().field = edit.field;
     }
-    if (!InRect(context, WhisperModeLeft, WhisperModeTop, WhisperModeRight, WhisperModeBottom) ||
+    if (!Ui::MouseIn(context, WhisperModeLeft, WhisperModeTop, WhisperModeRight, WhisperModeBottom) ||
         !context.world.Mouse().pendingClick)
         return;
     context.world.Mouse().pendingClick = false;
     context.world.ChatInput().whisperMode = !context.world.ChatInput().whisperMode;
-    context.world.Mouse().updateTime = 0;
-    context.world.Mouse().updateTimeMax = ButtonMouseUpdateTimeMax;
+    Kernel::HoldTheWalk(context.world.Mouse());
     context.world.RequestSound(ButtonSound);
 }
 

@@ -154,7 +154,7 @@ Core::Expected<void, std::string> FillTheGuildWarScore(Ui::GameHudContext& conte
                                                        WarScoreView& view)
 {
     Kernel::WorldState& world = context.world;
-    const auto heroGuild = static_cast<std::int16_t>(world.Hero().word1f2);
+    const auto heroGuild = Kernel::GuildIndexOf(world.Hero());
     if (guild.warOn == 0 || heroGuild == Kernel::NoGuildIndex)
         return {};
     if (context.guildMarks == nullptr)

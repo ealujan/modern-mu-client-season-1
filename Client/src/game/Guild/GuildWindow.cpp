@@ -40,6 +40,7 @@
 #include "Sound/SoundIds.h"
 #include "Audio/SoundId.h"
 #include "Kernel/GuildDirectory.h"
+#include "Kernel/MouseState.h"
 #include "Guild/GuildTexts.h"
 #include "Render/BlendMode.h"
 #include "Kernel/WindowLayouts.h"
@@ -66,8 +67,6 @@ using Ui::WindowDrawing::SelectFont;
 
 // 0x651840: the UI's mouse rectangle, 0xbe (+0x58) × 0x1b1, with mode 1.
 constexpr std::int32_t TopLeftRect = 1;
-// 0x651895..0x6518e3: the close button, what it leaves in 0x6c8dcc and its sound (CL10).
-constexpr std::int32_t CloseMouseUpdateTimeMax = 6;
 constexpr Audio::SoundId ClickSound = Sound::ButtonClickSound;
 // The hero's +0x368 without a guild (0x511290).
 constexpr std::uint8_t NoGuildStatus = 0xff;
@@ -134,7 +133,7 @@ Core::Expected<void, std::string> AskForTheUnionList(const GuildWindowStepContex
     GuildState& guild = context.guild;
     if (guild.window.unionRequested != 0)
         return {};
-    const auto index = static_cast<std::int16_t>(context.world.Hero().word1f2);
+    const auto index = Kernel::GuildIndexOf(context.world.Hero());
     const auto unionByte = Kernel::UnionByteAt(guild, index);
     if (!unionByte)
         return Core::Unexpected(std::format("0x6519cc: el gremio {} del héroe cae fuera de la tabla", index));
@@ -389,7 +388,7 @@ struct HeroGuildNames
 Core::Expected<HeroGuildNames, std::string> HeroGuildNamesOf(Kernel::WorldState& world, const GuildState& guild,
                                                              std::string_view where)
 {
-    const auto index = static_cast<std::int16_t>(world.Hero().word1f2);
+    const auto index = Kernel::GuildIndexOf(world.Hero());
     const auto name = Kernel::GuildNameAt(guild, index);
     const auto alliance = Kernel::UnionNameAt(guild, index);
     if (!name || !alliance)
@@ -564,14 +563,6 @@ Core::Expected<void, std::string> FillTheTabs(Ui::GameHudContext& context, Guild
     return {};
 }
 
-void PlaceTheBox(Ui::OldWindowBase& base, const Kernel::LayoutBox& box, std::int32_t x, std::int32_t y)
-{
-    base.x = x + box.left;
-    base.y = y + box.top;
-    base.width = box.width;
-    base.height = box.height;
-}
-
 // The controls the constructor places (0x64f3e0) and no draw writes: the member list, the master's three buttons and
 // the tab buttons, from the corner and the layout, so a skin that moves one moves its click (preflight X-5). The
 // notice and union lists are written by their tabs' draws.
@@ -580,11 +571,11 @@ void PlaceTheSteppedControls(GuildWindowState& window)
     const GuildLayout& layout = window.layout;
     const std::int32_t x = window.base.x;
     const std::int32_t y = window.base.y;
-    PlaceTheBox(window.memberList.base, layout.memberList, x, y);
+    Ui::PlaceTheBox(window.memberList.base, layout.memberList, x, y);
     for (std::size_t button = 0; button < window.memberButtons.size(); ++button)
-        PlaceTheBox(window.memberButtons[button].base, layout.memberButtons[button], x, y);
+        Ui::PlaceTheBox(window.memberButtons[button].base, layout.memberButtons[button], x, y);
     for (std::size_t button = 0; button < window.tabButtons.size(); ++button)
-        PlaceTheBox(window.tabButtons[button].base, layout.tabButtons[button], x, y);
+        Ui::PlaceTheBox(window.tabButtons[button].base, layout.tabButtons[button], x, y);
 }
 } // namespace
 
@@ -606,9 +597,8 @@ Core::Expected<void, std::string> StepTheGuildWindow(const GuildWindowStepContex
         Ui::MouseInRect(context.mouseX, context.mouseY, base.x + layout.close.left, base.y + layout.close.top,
                         layout.close.width, layout.close.height, TopLeftRect))
     {
-        context.world.Mouse().pendingClick = false;
-        context.world.Mouse().updateTime = 0;
-        context.world.Mouse().updateTimeMax = CloseMouseUpdateTimeMax;
+        // 0x651895..0x6518e3.
+        Kernel::UseTheButtonsClick(context.world.Mouse());
         context.world.RequestSound(ClickSound); // 0x41ed10 (CL10)
         // 0x6518e3: the vtable + 0x2c, 0x6522f0. The step goes on with the window closed.
         if (auto closed = CloseTheGuildWindow(context.world, context.guild, context.send); !closed.HasValue())
@@ -786,7 +776,7 @@ Core::Expected<void, std::string> FillTheFrame(Ui::GameHudContext& context, cons
     const Kernel::ActorState& hero = context.world.Hero();
     if (view.inGuild)
     {
-        const auto index = static_cast<std::int16_t>(hero.word1f2);
+        const auto index = Kernel::GuildIndexOf(hero);
         const auto name = Kernel::GuildNameAt(guild, index);
         if (!name)
             return Core::Unexpected(std::format("0x651da0: el gremio {} del héroe cae fuera de la tabla", index));

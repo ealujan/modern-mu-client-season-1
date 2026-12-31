@@ -14,6 +14,7 @@
 #include "Kernel/ActorState.h"
 #include "Ui/GameHudContext.h"
 #include "Kernel/GameProjection.h"
+#include "Kernel/MouseState.h"
 #include "Ui/GameUiContext.h"
 #include "Ui/GameWindowDrawing.h"
 #include "Maps/MapNames.h"
@@ -56,8 +57,6 @@ using Render::Text::FontKind;
 
 // 0x5f7465: where the HUD puts the window.
 constexpr std::int32_t PartyWindowLeft = 0x1c2;
-// 0x5e410d..0x5e4113.
-constexpr std::int32_t CloseMouseUpdateTimeMax = 6;
 // 0x5e3ddc.
 constexpr Audio::SoundId KickSound = Sound::ButtonClickSound;
 
@@ -376,9 +375,8 @@ Core::Expected<void, std::string> StepThePartyWindow(const Ui::GameUiContext& co
     if (mouseX < x + close.left || mouseX >= x + close.left + close.width || mouseY < y + close.top ||
         mouseY >= y + close.top + close.height || !context.world.Mouse().pendingClick)
         return {};
-    context.world.Mouse().pendingClick = false;
-    context.world.Mouse().updateTime = 0;
-    context.world.Mouse().updateTimeMax = CloseMouseUpdateTimeMax;
+    // 0x5e410d..0x5e4113.
+    Kernel::UseTheButtonsClick(context.world.Mouse());
     auto closed = panels.Close(Ui::PartyPanel);
     if (!closed.HasValue())
         return Core::Unexpected(std::move(closed).Error());

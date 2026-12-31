@@ -121,12 +121,6 @@ constexpr Render::Text::TextColors HoveredConfirmColors{.text = Render::PackedCo
 constexpr Render::Text::TextColors SerialResultColors{.text = Render::PackedColor{0xff67d2ffu}};
 constexpr Render::Text::TextColors CountColors{.text = Render::PackedColor{0xff0096d4u}};
 
-bool SecondClass(std::uint8_t characterClass)
-{
-    const Kernel::CharacterClass kind = Kernel::BaseClassOf(characterClass);
-    return kind == Kernel::CharacterClass::MagicGladiator || kind == Kernel::CharacterClass::DarkLord;
-}
-
 // left ≤ mouse < left + width and top ≤ mouse < top + height in the x87.
 bool MouseInArea(const Ui::GameHudContext& context, float left, float top, float width, float height)
 {
@@ -152,12 +146,6 @@ Core::Expected<std::string_view, std::string> CopyInto(const Ui::GameHudContext&
     if (text.HasValue())
         view = text.Value();
     return text;
-}
-
-// 0x623690 without the drawing: the same measure.
-void MeasureCentered(Ui::GameHudContext& context, std::string_view text)
-{
-    Drawing::KeepTheMeasure(context, text, 0);
 }
 
 // sprintf (0x69fd9b) of a Text.bmd text into the 64 stack bytes.
@@ -227,8 +215,7 @@ void PressTheButton(Ui::GameHudContext& context)
     Kernel::MouseState& mouse = context.world.Mouse();
     if (!mouse.releasedClick)
         return;
-    mouse.pendingClick = false;
-    mouse.leftHeld = false;
+    Kernel::SpendTheClick(mouse);
 }
 
 // A Text.bmd text centered where the draw centers it.
@@ -237,7 +224,7 @@ Result CopyAndMeasureCentered(Ui::GameHudContext& context, std::size_t index, st
     auto text = CopyInto(context, index, where, view);
     if (!text.HasValue())
         return Core::Unexpected(std::move(text).Error());
-    MeasureCentered(context, text.Value());
+    Ui::WindowDrawing::KeepTheCenteredMeasure(context, text.Value());
     return {};
 }
 
@@ -388,11 +375,11 @@ void FillTheSerialResult(Ui::GameHudContext& context, const EventsState& events,
         return;
     view.result = text;
     Drawing::SelectFont(context, FontKind::Bold);
-    MeasureCentered(context, text);
+    Ui::WindowDrawing::KeepTheCenteredMeasure(context, text);
     const double wave = Math::RoundedSin(static_cast<double>(context.worldClock) * static_cast<double>(BlinkRate));
     view.resultKind = wave < 0.0 ? "claro" : "apagado";
     context.hud.textColors = SerialResultColors;
-    MeasureCentered(context, text);
+    Ui::WindowDrawing::KeepTheCenteredMeasure(context, text);
     Drawing::SelectFont(context, FontKind::Normal);
     context.hud.textColors = TitleColors;
 }
@@ -479,12 +466,6 @@ std::string_view TypeOf(std::int32_t window)
 }
 } // namespace
 
-void WriteTheNpcCorner(Ui::GameUiState& ui, const Kernel::LayoutBox& window)
-{
-    ui.npcWindowX = window.left;
-    ui.npcWindowY = window.top;
-}
-
 Ui::Rect EventRowBox(const Ui::OpenWindowZones& zones, EventWindowLayer layer, std::size_t row)
 {
     const bool square = layer == EventWindowLayer::DevilSquare;
@@ -551,7 +532,7 @@ Ui::Point ChipItemPlace(const Ui::OpenWindowZones& zones, int item)
 Result FillTheDevilSquare(Ui::GameHudContext& context, EventsState& events, EventNpcView& view)
 {
     view = {};
-    WriteTheNpcCorner(context.world.GameUi(), context.world.GameUi().npcLayouts.devilSquare.window);
+    Ui::WriteTheNpcCorner(context.world.GameUi(), context.world.GameUi().npcLayouts.devilSquare.window);
     context.hud.textColors = DevilSquareColors;
     Drawing::SelectFont(context, FontKind::Bold);
     const Ui::OpenWindowZones& zones = events.windowZones[static_cast<std::size_t>(EventWindowLayer::DevilSquare)];
@@ -563,7 +544,7 @@ Result FillTheDevilSquare(Ui::GameHudContext& context, EventsState& events, Even
         bool open = false;
         {
             const Models::LogicalAccess own(context.ownRecordDepth, context.random, Models::OwnRecordCloseRandoms);
-            if (SecondClass(context.world.OwnCharacter().characterClass))
+            if (Kernel::IsGladiatorOrLord(context.world.OwnCharacter().characterClass))
                 levels = SquareLevelsOfTheSecondClasses[square];
             const std::int32_t level = context.world.OwnCharacter().level;
             open = level >= levels[0] && level <= levels[1];
@@ -592,7 +573,7 @@ Result FillTheDevilSquare(Ui::GameHudContext& context, EventsState& events, Even
 Result FillTheBloodCastle(Ui::GameHudContext& context, const EventsState& events, EventNpcView& view)
 {
     view = {};
-    WriteTheNpcCorner(context.world.GameUi(), context.world.GameUi().npcLayouts.bloodCastle.window);
+    Ui::WriteTheNpcCorner(context.world.GameUi(), context.world.GameUi().npcLayouts.bloodCastle.window);
     context.hud.textColors = BloodCastleColors;
     Drawing::SelectFont(context, FontKind::Bold);
     const Ui::OpenWindowZones& zones = events.windowZones[static_cast<std::size_t>(EventWindowLayer::BloodCastle)];
@@ -601,7 +582,7 @@ Result FillTheBloodCastle(Ui::GameHudContext& context, const EventsState& events
         // 0x5f5e68..0x5f5e98: the table by the hero's class (+0x1d4), and the own record's level (+0xe).
         const Kernel::ActorState& hero = context.world.Hero();
         const LevelRange& levels =
-            Npc::BridgeLevels[bridge + (SecondClass(hero.characterClass) ? Npc::BridgeCount : 0)];
+            Npc::BridgeLevels[bridge + (Kernel::IsGladiatorOrLord(hero.characterClass) ? Npc::BridgeCount : 0)];
         bool open = true;
         {
             const Models::LogicalAccess own(context.ownRecordDepth, context.random, Models::OwnRecordCloseRandoms);

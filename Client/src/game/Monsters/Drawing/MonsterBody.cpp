@@ -1,6 +1,7 @@
 #include "Monsters/Drawing/MonsterBody.h"
 
 #include "Core/Expected.h"
+#include "Core/Ranges.h"
 #include "Data/Models/Model.h"
 #include "Data/Models/ModelTextures.h"
 #include "Data/Textures/TextureSet.h"
@@ -19,7 +20,6 @@
 
 #include <glm/ext/vector_float3.hpp>
 
-#include <algorithm>
 #include <array>
 #include <bit>
 #include <cstddef>
@@ -62,27 +62,6 @@ using Math::Hundredth;                                         // 0x6b88d4
 using Math::D;
 using Math::F32;
 
-bool Within(std::uint16_t value, std::uint16_t first, std::uint16_t last)
-{
-    return value >= first && value <= last;
-}
-
-template <std::size_t N> bool OneOf(std::uint16_t value, const std::array<std::uint16_t, N>& values)
-{
-    return std::ranges::find(values, value) != values.end();
-}
-
-Result Cut(std::string_view address, std::string_view what, std::uint16_t type)
-{
-    return Core::Unexpected(std::format("{}: {} (el tipo {:#x}) no está portado", address, what, type));
-}
-
-BodyPassArgs WithTexture(BodyPassArgs args, std::int32_t texture)
-{
-    args.texture = texture;
-    return args;
-}
-
 // FLD T, FMUL rate, FSIN, FMUL swing, FADD base and FSTP: the pulse in a float.
 Core::Expected<float, std::string> PulseOf(float worldClock, float swing, float base, std::string_view address)
 {
@@ -99,7 +78,7 @@ std::optional<std::string_view> UnreachableCaseOf(const Kernel::ActorState& acto
     const std::uint16_t type = actor.type;
     const std::int32_t subtype = actor.subtype;
     constexpr std::array<std::uint16_t, 9> Own{0x110, 0x137, 0x136, 0xbf, 0x14a, 0x14b, 0x14c, 0x117, 0xc0};
-    if (OneOf(type, Own) || Within(type, 0xa8, 0xac))
+    if (Core::IsOneOf(type, Own) || Core::IsWithin(type, 0xa8, 0xac))
         return "0x6004ed";
     const bool byMap =
         (map == Maps::LorenciaMap && type == 0x69) ||
@@ -111,7 +90,7 @@ std::optional<std::string_view> UnreachableCaseOf(const Kernel::ActorState& acto
         return "0x600a4a";
     if (type == 0x125 || type == 0x127)
         return "0x438fe0";
-    if (Within(type, 0x11d, 0x121) || type == 0x124)
+    if (Core::IsWithin(type, 0x11d, 0x121) || type == 0x124)
         return "0x43ed20";
     if (map == Maps::LandOfTrialsMap && (type == 10 || type == 0x1b || type == 0x34 || type == 0x36))
         return "0x4403b0";
@@ -119,14 +98,14 @@ std::optional<std::string_view> UnreachableCaseOf(const Kernel::ActorState& acto
         return "0x442e10";
     constexpr std::array<std::uint16_t, 12> Map34{0x24, 0x29, 0x38, 0x39, 0x47, 0x48,
                                                   0x49, 0x4a, 0x4d, 0x4e, 0x51, 0xfa};
-    if (map == Maps::CrywolfMap && OneOf(type, Map34))
+    if (map == Maps::CrywolfMap && Core::IsOneOf(type, Map34))
         return "0x4306a0";
     // No spawn gives type 0x18a, but +0x376 at 0x4d draws it with the type + 1 (0x50c244): it has its case.
     constexpr std::array<std::uint16_t, 14> Late{0x10a, 0x10b, 0x12b, 0x12c, 0x12d, 0x12e, 0x12f,
                                                  0x130, 0x199, 0xf9,  0x11b, 0x114, 0x140, 0x12a};
-    if (OneOf(type, Late) || (type == 0x112 && subtype == 1) || (type == 0xcc && (subtype == 3 || subtype == 4)) ||
-        (type == 0xcb && (subtype == 2 || subtype == 3)) || (type == 0x138 && subtype == 0) || type == 0x139 ||
-        (type == 0x109 && subtype == 1))
+    if (Core::IsOneOf(type, Late) || (type == 0x112 && subtype == 1) ||
+        (type == 0xcc && (subtype == 3 || subtype == 4)) || (type == 0xcb && (subtype == 2 || subtype == 3)) ||
+        (type == 0x138 && subtype == 0) || type == 0x139 || (type == 0x109 && subtype == 1))
         return "0x600654";
     if (type == 0x111 || type == 0xed || type == 0xee)
         return "0x60246a";
@@ -531,7 +510,7 @@ Result DrawMonsterBody(MonsterBodyFrame& frame)
     model.object.color = FlagColorOf(actor, model.object.color);
     // 0x600ec4..0x600ef1: with the alpha at 1 and +0x68 at 0.05, types 0x175, 0x161, 0x184 and 0x185 store 1 in +0x68.
     constexpr std::array<std::uint16_t, 4> Lit{0x175, 0x161, 0x184, 0x185};
-    if (OneOf(actor.type, Lit) && std::bit_cast<std::uint32_t>(actor.alpha) == 0x3f800000u &&
+    if (Core::IsOneOf(actor.type, Lit) && std::bit_cast<std::uint32_t>(actor.alpha) == 0x3f800000u &&
         std::bit_cast<std::uint32_t>(actor.blendMeshLight) == 0x3d4ccccdu)
         actor.blendMeshLight = 1.0f;
     const auto chained = DrawTheBodyChain(frame);

@@ -11,6 +11,7 @@ app/App/CommandLineWindows.cpp	103	app/App	app/App	high	engine or protocol layer
 app/App/Config.cpp	628	app/App	app/App	high	engine or protocol layer, no game state
 app/App/Config.h	125	app/App	app/App	high	engine or protocol layer, no game state
 app/App/ConfigError.h	16	app/App	app/App	high	engine or protocol layer, no game state
+app/App/ConfigLines.h	30	app/App	app/App	high	what the settings files' readers share: a line without its blanks and its comment
 app/App/ExitCode.cpp	43	app/App	app/App	high	composition root: Main's exit code from what stopped the game (AR5.5)
 app/App/ExitCode.h	21	app/App	app/App	high	composition root: Main's exit code from what stopped the game (AR5.5)
 app/App/LogOutputs.cpp	35	app/App	app/App	high	composition root: Main's log outputs, stderr and the file, owned in order (AR5.5)
@@ -164,6 +165,8 @@ engine/Core/Ascii.cpp	28	engine/Core	engine/Core	high	engine or protocol layer, 
 engine/Core/Ascii.h	22	engine/Core	engine/Core	high	engine or protocol layer, no game state
 engine/Core/ByteReader.cpp	89	engine/Core	engine/Core	high	engine or protocol layer, no game state
 engine/Core/ByteReader.h	53	engine/Core	engine/Core	high	engine or protocol layer, no game state
+engine/Core/Bytes.h	36	engine/Core	engine/Core	high	the numbers and the text read from a span of bytes
+engine/Core/CStrings.h	27	engine/Core	engine/Core	high	the text of a char array or of bytes up to its zero
 engine/Diagnostics/Crc32.cpp	50	engine/Diagnostics	engine/Diagnostics	high	the CRC-32 the tests use for their digests: a checksum of bytes, not the core (2026-11-21 review)
 engine/Diagnostics/Crc32.h	25	engine/Diagnostics	engine/Diagnostics	high	the CRC-32 the tests use for their digests: a checksum of bytes, not the core (2026-11-21 review)
 engine/Diagnostics/Profiler.h	46	engine/Diagnostics	engine/Diagnostics	high	Tracy's zones, behind MURET_PROFILER
@@ -188,6 +191,7 @@ engine/Core/PathText.cpp	47	engine/Core	engine/Core	high	engine or protocol laye
 engine/Core/PathText.h	24	engine/Core	engine/Core	high	engine or protocol layer, no game state
 engine/Core/PixelPoint.h	13	engine/Core	engine/Core	high	a place in the drawing area, in pixels: where SetCursorPos sends the cursor
 engine/Core/PixelSize.h	11	engine/Core	engine/Core	high	the size of the drawing area, which the platform, the render and the UI share (AR1.1)
+engine/Core/Ranges.h	22	engine/Core	engine/Core	high	whether a value is within two others or one of a few
 engine/Core/StderrSink.cpp	21	engine/Core	engine/Core	high	engine or protocol layer, no game state
 engine/Core/StderrSink.h	28	engine/Core	engine/Core	high	engine or protocol layer, no game state
 engine/Core/TeeSink.cpp	18	engine/Core	engine/Core	high	engine or protocol layer, no game state
@@ -252,6 +256,7 @@ engine/Crypto/K16.cpp	22	engine/Crypto	engine/Crypto	high	MU byte ciphers, apart
 engine/Crypto/K16.h	39	engine/Crypto	engine/Crypto	high	MU byte ciphers, apart from sockets and formats; Xor32 leaves Network/Packet in AR1.1 (2026-11-21 review)
 engine/Data/Terrain/TerrainAttributes.cpp	91	engine/Data/Terrain	engine/Data/Terrain	high	engine or protocol layer, no game state
 engine/Data/Terrain/TerrainAttributes.h	71	engine/Data/Terrain	engine/Data/Terrain	high	engine or protocol layer, no game state
+engine/Data/Terrain/TerrainAttributesHeader.h	17	engine/Data/Terrain	engine/Data/Terrain	high	(addr.) the .att's plain header, for the game's reader and the editor's
 engine/Data/Terrain/TerrainGrid.h	31	engine/Data/Terrain	engine/Data/Terrain	high	engine or protocol layer, no game state
 engine/Data/Terrain/TerrainHeights.cpp	32	engine/Data/Terrain	engine/Data/Terrain	high	engine or protocol layer, no game state
 engine/Data/Terrain/TerrainHeights.h	72	engine/Data/Terrain	engine/Data/Terrain	high	engine or protocol layer, no game state
@@ -487,6 +492,7 @@ game/Protocol/Player/OptionData.cpp	57	game/Protocol/Player	game/Protocol/Player
 game/Protocol/Player/OptionData.h	45	game/Protocol/Player	game/Protocol/Player	high	the packets of Player
 game/Protocol/Outgoing.cpp	23	game/Protocol	game/Protocol	high	the protocol's shared kit: the opcode list and the outgoing packet
 game/Protocol/Outgoing.h	35	game/Protocol	game/Protocol	high	the protocol's shared kit: the opcode list and the outgoing packet
+game/Protocol/PacketLayouts.h	39	game/Protocol	game/Protocol	high	the protocol's shared kit: the layouts of the C1 and of a packet of either type
 engine/Network/PacketFields.cpp	50	engine/Network	engine/Network	high	packet field reading: knows only the C1 to C4 framing, the opcode and the subcode (AR1.1)
 engine/Network/PacketFields.h	42	engine/Network	engine/Network	high	packet field reading: knows only the C1 to C4 framing, the opcode and the subcode (AR1.1)
 engine/Network/WireText.cpp	30	engine/Network	engine/Network	high	a text of the wire in the server's encoding: no game state (C4c)
@@ -524,6 +530,7 @@ engine/Render/Billboard.cpp	115	engine/Render	engine/Render	high	engine or proto
 engine/Render/Billboard.h	52	engine/Render	engine/Render	high	engine or protocol layer, no game state
 engine/Render/Frame/IScreenReader.h	19	engine/Render/Frame	engine/Render/Frame	high	the screenshot's read of the drawn frame, implemented by GL (AR1.1)
 engine/Render/Frame/SceneWorld.h	11	engine/Render/Frame	engine/Render/Frame	high	the map the scene hands to the 3D pass (AR1.1)
+engine/Render/Gl/BufferOffset.h	12	engine/Render/Gl	engine/Render/Gl	high	engine or protocol layer, no game state
 engine/Render/Gl/GlFrameTarget.cpp	114	engine/Render/Gl	engine/Render/Gl	high	engine or protocol layer, no game state
 engine/Render/Gl/GlFrameTarget.h	82	engine/Render/Gl	engine/Render/Gl	high	engine or protocol layer, no game state
 engine/Render/Gl/GlFramebuffer.cpp	87	engine/Render/Gl	engine/Render/Gl	high	engine or protocol layer, no game state
@@ -1153,6 +1160,7 @@ game/WorldObjects/MapModelEffectServices.cpp	34	game/WorldObjects	game/WorldObje
 game/WorldObjects/MapModelEffectServices.h	27	game/WorldObjects	game/WorldObjects	high	map objects step/draw ((addr.)/(addr.)), per-map object services, fauna (birds/fish/leaves)
 game/Maps/MapNames.cpp	31	game/Maps	game/Maps	medium	the Text.bmd name of each map id (AR0.1, file added after the annex)
 game/Maps/MapNames.h	14	game/Maps	game/Maps	medium	the Text.bmd name of each map id (AR0.1, file added after the annex)
+game/Maps/MapText.h	14	game/Maps	game/Maps	high	a map's name in the errors
 game/Session/MapServerMoveApply.cpp	60	game/Session	game/Session	medium	top-level packet/transition application that reaches every feature: B1 00 map-server move: session lifecycle
 game/Session/MapServerMoveApply.h	31	game/Session	game/Session	medium	top-level packet/transition application that reaches every feature: B1 00 map-server move: session lifecycle
 game/Effects/MeteorEffects.cpp	320	game/Effects	game/Effects	medium	model effects; uses Joints and Particles (2026-11-21 review)
@@ -1490,6 +1498,8 @@ game/Chat/Emotes.h	26	game/Chat	game/Chat	medium	rule ^(Chat|WhisperSenders|Macr
 game/FrontEnd/EscapeWindow.cpp	283	game/FrontEnd	game/FrontEnd	medium	login, server list and character selection, out of Scenes (2026-11-21 review)
 game/FrontEnd/EscapeWindow.h	137	game/FrontEnd	game/FrontEnd	medium	login, server list and character selection, out of Scenes (2026-11-21 review)
 game/Ui/BoxedText.h	17	game/Ui	game/Ui	high	a text the game draws in a box, as the guild's and the event windows' views hold it (events Task 3)
+game/Ui/ContextMouse.cpp	21	game/Ui	game/Ui	high	whether the step's mouse is in a box of a layout
+game/Ui/ContextMouse.h	20	game/Ui	game/Ui	high	whether the step's mouse is in a box of a layout
 game/Ui/EditView.cpp	197	game/Ui	game/Ui	high	an EDIT's view for the season1 documents (mu-edit), made from the kit's EDIT state, beside its draw
 game/Ui/EditView.h	44	game/Ui	game/Ui	high	an EDIT's view for the season1 documents (mu-edit), made from the kit's EDIT state, beside its draw
 game/Ui/FriendModel.cpp	98	game/Ui	game/Ui	high	the friends' and letters' old windows and their lists, which the old windows' kit steps and draws; Messenger binds them to the game (AR4.5 design: inside the kit)
@@ -1562,6 +1572,7 @@ game/Ui/OldWindowRuntime.h	23	game/Ui	game/Ui	high	what the old windows read fro
 game/Ui/OldWindowSteps.h	174	game/Ui	game/Ui	medium	rule ^(Button|Slider|TextField|Widget|OldCont
 game/Ui/OldWindows.cpp	1632	game/Ui	game/Ui	medium	rule ^(Button|Slider|TextField|Widget|OldCont
 game/Ui/OldWindows.h	703	game/Ui	game/Ui	medium	rule ^(Button|Slider|TextField|Widget|OldCont
+game/Ui/OwnRecordAccess.h	13	game/Ui	game/Ui	high	the access to the own record that a draw opens
 engine/Crt/OriginalFormat.cpp	212	engine/Crt	engine/Crt	high	mimics the MSVC 6 runtime sprintf; uses only Core (2026-11-21 review)
 engine/Crt/OriginalFormat.h	58	engine/Crt	engine/Crt	high	mimics the MSVC 6 runtime sprintf; uses only Core (2026-11-21 review)
 game/Ui/PanelDialog.cpp	338	game/Ui	game/Ui	medium	rule ^(Button|Slider|TextField|Widget|OldCont
@@ -1622,6 +1633,7 @@ game/Terrain/FaceNormal.h	18	game/Terrain	game/Terrain	medium	the terrain, out o
 game/Fauna/Fish.cpp	635	game/Fauna	game/Fauna	medium	ambient fauna (birds, fish), out of WorldObjects (2026-11-21 review)
 game/Fauna/Fish.h	51	game/Fauna	game/Fauna	medium	ambient fauna (birds, fish), out of WorldObjects (2026-11-21 review)
 engine/Math/Ftol.h	34	engine/Math	engine/Math	high	rule ^(Ftol|OriginalFtol)
+engine/Math/WrappedIntegers.h	28	engine/Math	engine/Math	high	the original's signed arithmetic, which wraps
 game/Camera/GameCamera.cpp	241	game/Camera	game/Camera	medium	the camera (2026-11-21 review)
 game/Camera/GameCamera.h	73	game/Camera	game/Camera	medium	the camera (2026-11-21 review)
 game/Effects/GameModelEffects.cpp	2060	game/Effects	game/Effects	medium	model effects; uses Joints and Particles (2026-11-21 review)
@@ -1780,6 +1792,8 @@ app/main.cpp	107	app	app	high	composition root
 game/Kernel/ActorSearch.h	16	game/Kernel	game/Kernel	high	the search of the actors' pool by key, which every module that reads a packet with a key asks (AR4.1)
 game/Kernel/ActorSearch.cpp	22	game/Kernel	game/Kernel	high	the search of the actors' pool by key, which every module that reads a packet with a key asks (AR4.1)
 game/Kernel/ActorSpirit.h	51	game/Kernel	game/Kernel	high	the raven's per-actor fields, which the actor holds; its logic is game/Pets (AR3.1)
+game/Kernel/BonePoints.cpp	25	game/Kernel	game/Kernel	high	a point of an actor's bone, from its own pose or from the published one, for the modules that draw or step it
+game/Kernel/BonePoints.h	21	game/Kernel	game/Kernel	high	a point of an actor's bone, from its own pose or from the published one, for the modules that draw or step it
 game/Kernel/CharacterClass.h	31	game/Kernel	game/Kernel	high	the character class: its five base classes and the original's & 7 (AR3.1)
 game/Kernel/CastleSiegeFlags.h	30	game/Kernel	game/Kernel	high	the siege flags and map 30 globals (addr.) that characters, monsters, effects and objects read, below them and the castle (AR4.4 design)
 game/Kernel/GameContext.h	57	game/Kernel	game/Kernel	high	the GameContext: the actor pool, the hero, the own record, the inventory, the map and the runtime (AR3.1)
@@ -2008,6 +2022,7 @@ game/Gui/SelectionWindows.cpp	47	game/Gui	game/Gui	high	the selection's six skin
 game/Gui/TooltipWindows.cpp	210	game/Gui	game/Gui	high	the tooltips' and helps' four season1 documents, each on its own model (a Ui::TooltipView), and their words
 game/Gui/TooltipWindows.h	128	game/Gui	game/Gui	high	the tooltips' and helps' four season1 documents, each on its own model (a Ui::TooltipView), and their words
 game/Scenes/CharacterSelectSceneGui.cpp	216	game/Scenes	game/Scenes	high	the selection scene opens, shows and closes its documents (front end Task 6)
+game/Scenes/FrontEndBackground.h	16	game/Scenes	game/Scenes	high	(addr.) the login's and the selection's background halves
 game/Scenes/GameSceneHudNotices.cpp	70	game/Scenes	game/Scenes	high	the notices' documents in the game scene's draw and their opening (chat Task 9)
 game/Scenes/SceneHudNotices.h	29	game/Scenes	game/Scenes	high	the notices' documents in a scene's draw (chat Task 9)
 game/Scenes/SceneMessages.h	36	game/Scenes	game/Scenes	high	the messages' documents in a scene's draw (chat Task 7)
@@ -2015,6 +2030,7 @@ game/Chat/BubblesView.h	93	game/Chat	game/Chat	high	the chat bubbles as plain da
 game/PersonalShop/ShopSignsView.h	44	game/PersonalShop	game/PersonalShop	high	the shop signs as plain data and the port to their document (chat Task 10)
 game/Gui/BubbleWindows.cpp	290	game/Gui	game/Gui	high	the bubbles' and the shop signs' season1 documents and their models (chat Task 11)
 game/Gui/BubbleWindows.h	197	game/Gui	game/Gui	high	the bubbles' and the shop signs' season1 documents and their models (chat Task 11)
+game/Gui/ViewFields.cpp	26	game/Gui	game/Gui	high	the word a document reads for a font
 game/Scenes/GameSceneBubbles.cpp	80	game/Scenes	game/Scenes	high	the heads' documents in the game scene's draw and their opening (chat Task 11)
 game/Scenes/GameSceneWorldLabels.cpp	82	game/Scenes	game/Scenes	high	scene 5: the documents of the labels over the world opened at Enter, closed at Leave, with their ports for the HUD (over the world Task 4)
 game/Scenes/SceneBubbles.h	43	game/Scenes	game/Scenes	high	the heads' documents in a scene's draw (chat Task 11)
@@ -2026,3 +2042,4 @@ game/Hud/GaugeMotion.cpp	118	game/Hud	game/Hud	high	how a gauge of the bar slide
 game/Hud/GaugeMotion.h	70	game/Hud	game/Hud	high	how a gauge of the bar slides and what it lost, out of the bar's successive views
 game/Hud/SkillMotion.cpp	246	game/Hud	game/Hud	high	how the bar's skill and its list move, out of the bar's successive views
 game/Hud/SkillMotion.h	141	game/Hud	game/Hud	high	how the bar's skill and its list move, out of the bar's successive views
+engine/Render/Gpu/SdlReason.h	14	engine/Render/Gpu	engine/Render/Gpu	high	engine or protocol layer, no game state

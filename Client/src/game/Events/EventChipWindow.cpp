@@ -12,6 +12,7 @@
 #include "Ui/GameHudContext.h"
 #include "Ui/GameUiContext.h"
 #include "Ui/GameWindowDrawing.h"
+#include "Kernel/MouseState.h"
 #include "Kernel/TradeState.h"
 #include "Items/UiItemDrawing.h"
 #include "Kernel/WorldState.h"
@@ -42,7 +43,6 @@ namespace Chip = EventChipPlaces;
 
 // 0x4dd905: the length of the dialog field (0x6c8e78) with the entry open.
 constexpr std::int32_t SerialFieldLimit = 0xc;
-constexpr std::int32_t CloseMouseUpdateTimeMax = 6;
 
 // 0x5f70c7: the +4 of the models of windows 2 and 4.
 constexpr std::uint32_t StoneModelLevel = 0xf;
@@ -120,9 +120,7 @@ Result StepTheCloseButton(const Ui::GameUiContext& context, const Ui::OpenWindow
     const Ui::Point inventory{context.world.Hud().inventoryX, context.world.Hud().inventoryY};
     if (!InBox(context.mouseX, context.mouseY, CloseBox(zones, inventory)) || !mouse.pendingClick)
         return {};
-    mouse.pendingClick = false;
-    mouse.updateTime = 0;
-    mouse.updateTimeMax = CloseMouseUpdateTimeMax;
+    Kernel::UseTheButtonsClick(mouse);
     if (auto sent = Chat::SendRaw(context.chat, Protocol::Events::WriteEventWindowLeave(), "0x5e739e");
         !sent.HasValue())
         return sent;

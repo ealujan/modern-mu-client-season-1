@@ -21,10 +21,6 @@ struct WorldEntryResources;
 // Client/docs/research/06-render-escenas-y-ui.md, "Los otros jugadores en el viewport".
 namespace Client::Actors
 {
-// A write of the protected cell (+0x41c or +0x420) with its access open: 4 rand() on closing if no access is left open.
-void WriteCell(std::uint8_t value, std::uint8_t& cell, std::uint8_t& depth, Crt::CrtRandom& random);
-// A read, with its access (0x40b800 or the inline close).
-[[nodiscard]] std::uint8_t ReadCell(const std::uint8_t& cell, std::uint8_t& depth, Crt::CrtRandom& random);
 // The X and then the Y of the protected cell, and +0x39a/+0x39b with the same values.
 void WriteTheCells(Kernel::ActorState& actor, std::uint8_t x, std::uint8_t y, Crt::CrtRandom& random);
 // (high nibble − 1) · 45 (0x6b8848, with the 1 from 0x6b87d4).

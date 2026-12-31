@@ -10,6 +10,7 @@
 #include "Combat/ActorCombat.h"
 #include "Kernel/ActorState.h"
 #include "Combat/CombatActionSpeeds.h"
+#include "Skills/HeroSkillSupport.h"
 #include "Tables/ItemCode.h"
 
 #include <cstdint>
@@ -24,11 +25,6 @@ constexpr Tables::ModelSlot UniriaModel = Tables::ItemModels::HornOfUnilia;
 constexpr Tables::ModelSlot DinorantModel = Tables::ItemModels::HornOfDinorant;
 constexpr Tables::ModelSlot FenrirModel = Tables::ItemModels::HornOfDoom;
 
-// 0x4f52b5..0x4f52c3: the mount of +0x318 outside the safe zone (+0x3e2).
-bool Riding(const Kernel::ActorState& actor, Tables::ModelSlot mount)
-{
-    return Tables::ModelSlot{actor.pet.model} == mount && actor.safeZone == 0;
-}
 } // namespace
 
 Core::Expected<void, std::string> SetTheActorAction(Kernel::ActorState& actor, std::uint8_t action,

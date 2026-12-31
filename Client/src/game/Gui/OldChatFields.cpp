@@ -37,19 +37,13 @@ struct BatchState
     }
 };
 
-OldFriendRowFields RowOf(const Ui::FriendRowView& row)
-{
-    return OldFriendRowFields{
-        .band = BandFieldsOf(row.band), .name = TextFieldsOf(row.name), .place = TextFieldsOf(row.place)};
-}
-
 // A friend list (0x47a810 over 0x460970): its bar and its rows, each of which leaves the opaque blend.
 void FillTheList(BatchState& state, const Ui::FriendListView& list, std::vector<OldBarFields>& bar,
                  std::vector<OldFriendRowFields>& rows)
 {
     bar = {state.BarOf(list.frame)};
     for (const Ui::FriendRowView& row : list.rows)
-        rows.push_back(RowOf(row));
+        rows.push_back(FriendRowFieldsOf(row));
     if (!list.rows.empty())
         state.mode = "opaque";
 }

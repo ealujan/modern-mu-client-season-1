@@ -10,12 +10,12 @@
 #include "Network/ReadList.h"
 #include "Protocol/Opcodes.h"
 #include "Protocol/Outgoing.h"
+#include "Protocol/PacketLayouts.h"
 
 #include <algorithm>
 #include <bit>
 #include <cstddef>
 #include <cstdint>
-#include <optional>
 #include <span>
 
 namespace Client::Protocol::Skills
@@ -24,12 +24,6 @@ namespace
 {
 constexpr std::uint16_t SucceededBit = 0x8000;
 constexpr std::uint16_t TargetMask = 0x7fff;
-
-// A C1 (or a decrypted C3, which arrives as a C1) of `opcode` that the reader at `address` reads up to `minimumSize`.
-constexpr Network::PacketLayout C1Layout(Network::Opcode opcode, std::size_t minimumSize, std::uint32_t address)
-{
-    return {{Network::PacketType::C1, opcode, std::nullopt}, minimumSize, address};
-}
 
 using AttackSkill = Network::Field<std::uint8_t, 3>;
 using AttackSource = Network::Field<std::uint16_t, 4, std::endian::big>;

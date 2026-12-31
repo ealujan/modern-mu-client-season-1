@@ -1,5 +1,7 @@
 #pragma once
 
+#include "Core/Bytes.h"
+
 #include <array>
 #include <cstddef>
 #include <span>
@@ -20,6 +22,6 @@ template <std::size_t Size> [[nodiscard]] constexpr std::string_view UpToNul(con
 
 [[nodiscard]] inline std::string_view UpToNul(std::span<const std::byte> text)
 {
-    return UpToNul(std::string_view(reinterpret_cast<const char*>(text.data()), text.size()));
+    return UpToNul(TextOf(text));
 }
 } // namespace Client::Core

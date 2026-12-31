@@ -12,6 +12,7 @@
 #include "Models/LogicalAccess.h"
 #include "Actors/ActorConstruction.h"
 #include "Kernel/ActorState.h"
+#include "Kernel/MouseState.h"
 #include "Combat/CombatActionSpeeds.h"
 #include "Ui/OldWindowRuntime.h"
 #include "Pets/HelperTable.h"
@@ -128,8 +129,7 @@ Core::Expected<void, std::string> FinishTeleport(const Kernel::WorldEntryResourc
                                          Models::SmallLogicalCloseRandoms);
         runtime.movement.warpCounter = Movement::WaitDrawThreshold;
     }
-    resources.world.Mouse().updateTime = 0;
-    resources.world.Mouse().updateTimeMax = 6;
+    Kernel::HoldTheWalk(resources.world.Mouse());
     if (auto closed = CloseTransitionWindows(resources); !closed.HasValue())
         return closed;
     auto& hero = Actors::PublishedHero(resources);
