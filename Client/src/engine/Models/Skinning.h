@@ -82,8 +82,4 @@ private:
 // and nobody writes: the ones with (0; −1.5; 0) and of world 30 never run, and the angle L is rotated by (model +0x8c)
 // is only written by the world 30 one.
 [[nodiscard]] ENGINE_API float NormalLight(const glm::vec3& worldNormal);
-
-// 0x4eff40: with x' and z' relative to the object, X = (x' + spread) * z' / (z' - 4000) + x' + px and Z = pz + 5.
-[[nodiscard]] ENGINE_API glm::vec3 FlattenOnTheGround(const glm::vec3& world, const glm::vec3& objectPosition,
-                                                      float spread);
 } // namespace Client::Models

@@ -275,9 +275,11 @@ void DrawObjectOutlineOfTheFirstMesh(Render::ModelBatch& batch, const Models::IM
 // to 29 and 36; on 7, 0x620a00(1) and glColor4f(0, 0, 0, 0.2), and on the others 0x620980 and glColor3f(0, 0, 0).
 // 0x4eff40(+0x64, +0x58, −1, −1): without the hidden mesh, those without triangles and those with the blendMesh's
 // texture (+2 of the mesh), each vertex flattened from the object's position (model+0x6c..+0x74, which 0x60cf70 copied)
-// with the map's spread. The caller checks +0x1bc, +0x78 & 0x4000 and +0x92 (0x60b46f..0x60b49f).
+// with the map's spread. The caller checks +0x1bc, +0x78 & 0x4000 and +0x92 (0x60b46f..0x60b49f). `skin` draws the
+// meshes it takes as skinned draws.
 GAME_API void DrawObjectShadow(Render::ModelBatch& batch, const Models::IModelLibrary& models,
-                               const DrawnObject& object, std::span<const Models::SkinnedMesh> meshes, Maps::MapId map);
+                               const DrawnObject& object, std::span<const Models::SkinnedMesh> meshes, Maps::MapId map,
+                               const MeshSkin* skin = nullptr);
 
 struct ItemSpecialDrawContext;
 // Globals of 0x60b3d0 lent by the frame's owner.

@@ -5,6 +5,7 @@
 #include "Models/Pose.h"
 #include "Models/Skinning.h"
 #include "Render/ModelVertex.h"
+#include "Render/Skin/SkinMath.h"
 #include "Render/Skin/SkinRecipe.h"
 #include "Render/SpriteVertex.h"
 
@@ -222,7 +223,7 @@ TEST(SkinExpansionTest, AGroundTakesTheSkinnedVerticesToTheFloor)
 
     SkinnedMesh flat = SkinnedBy(SkinFormula::Object, mesh, bones);
     for (glm::vec3& position : flat.positions)
-        position = Client::Models::FlattenOnTheGround(position, Object().position, Spread);
+        position = Client::Render::FlattenOnTheGround(position, *recipe.ground);
     ExpectSame(out, Today(mesh, flat, Look(false, false)));
 }
 

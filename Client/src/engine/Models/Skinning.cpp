@@ -82,9 +82,4 @@ float NormalLight(const glm::vec3& worldNormal)
 {
     return Render::NormalLight(worldNormal);
 }
-
-glm::vec3 FlattenOnTheGround(const glm::vec3& world, const glm::vec3& objectPosition, float spread)
-{
-    return Render::FlattenOnTheGround(world, {.origin = objectPosition, .spread = spread});
-}
 } // namespace Client::Models

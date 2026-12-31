@@ -1,4 +1,5 @@
 #include "Models/Skinning.h"
+#include "Render/Skin/SkinMath.h"
 
 #include "Data/Models/Model.h"
 #include "Math/HalfLifeMath.h"
@@ -20,7 +21,6 @@ namespace
 using Client::Data::Models::Mesh;
 using Client::Math::AngleMatrix;
 using Client::Math::BoneTransform;
-using Client::Models::FlattenOnTheGround;
 using Client::Models::NormalLight;
 using Client::Models::ObjectTransform;
 using Client::Models::SkinMesh;
@@ -28,6 +28,7 @@ using Client::Models::SkinMeshAroundBones;
 using Client::Models::SkinMeshInWorld;
 using Client::Models::SkinnedMesh;
 using Client::Models::SkinnedMeshes;
+using Client::Render::FlattenOnTheGround;
 
 constexpr float Tolerance = 1e-4f;
 
@@ -109,20 +110,12 @@ TEST(SkinningTest, AnOutlineScaleOfOneIsTheNormalSkinning)
     EXPECT_EQ(scaled.positions, normal.positions);
 }
 
-template <typename Vector>
-concept ProjectsWithoutSpread =
-    requires(const Vector& point, const Vector& origin) { FlattenOnTheGround(point, origin); };
-
-TEST(SkinningTest, TheCallerSuppliesTheShadowSpread)
-{
-    EXPECT_FALSE(ProjectsWithoutSpread<glm::vec3>);
-}
-
 // 0x4eff40, the shadow: with x' and z' from the object's position, X = (x' + 2000) · z' / (z' − 4000) + x' + px, y
 // stays, and Z = pz + 5.
 TEST(SkinningTest, TheShadowFlattensOnTheGround)
 {
-    const glm::vec3 flat = FlattenOnTheGround({110.0f, 77.0f, 80.0f}, {10.0f, 20.0f, 30.0f}, 2000.0f);
+    const glm::vec3 flat =
+        FlattenOnTheGround({110.0f, 77.0f, 80.0f}, {.origin = {10.0f, 20.0f, 30.0f}, .spread = 2000.0f});
 
     EXPECT_NEAR(flat.x, (100.0f + 2000.0f) * 50.0f / (50.0f - 4000.0f) + 100.0f + 10.0f, 1e-3f);
     EXPECT_FLOAT_EQ(flat.y, 77.0f);
@@ -133,8 +126,9 @@ TEST(SkinningTest, TheShadowFlattensOnTheGround)
 // gives 0x1.f8c508p+9, one ULP more; y goes through float before py is added and z is pz + 5.
 TEST(SkinningTest, TheShadowXIsRoundedOnceFromDouble)
 {
-    const glm::vec3 flat = FlattenOnTheGround({0x1.00b06cp+10f, 77.0f, 0x1.31a20cp+8f},
-                                              {0x1.0f8af6p+10f, 0x1.9005a8p+13f, 0x1.0e74c8p+8f}, 2000.0f);
+    const glm::vec3 flat =
+        FlattenOnTheGround({0x1.00b06cp+10f, 77.0f, 0x1.31a20cp+8f},
+                           {.origin = {0x1.0f8af6p+10f, 0x1.9005a8p+13f, 0x1.0e74c8p+8f}, .spread = 2000.0f});
 
     EXPECT_EQ(flat.x, 0x1.f8c506p+9f);
     EXPECT_EQ(flat.y, 0x1.34p+6f);

@@ -13,6 +13,7 @@
 #include "Models/Skinning.h"
 #include "Models/ModelId.h"
 #include "Render/Pass3D.h"
+#include "Render/Skin/SkinMath.h"
 #include "Render/TextureSlot.h"
 #include "Actors/Drawing/CharacterDrawing.h"
 #include "Effects/GameModelEffectDrawing.h"
@@ -667,8 +668,8 @@ TEST(CastleSiegeDrawingTest, TheShadowedWallsCastAWiderShadowOnlyWithoutTheSiege
             const glm::vec3 body = vertices[corner].position;
             ASSERT_NE(body.z, object.transform.position.z);
             const glm::vec3 flat = vertices[corner + 3].position;
-            EXPECT_EQ(flat, Client::Models::FlattenOnTheGround(body, object.transform.position, 2500.0f));
-            EXPECT_NE(flat, Client::Models::FlattenOnTheGround(body, object.transform.position, 2000.0f));
+            EXPECT_EQ(flat, Client::Render::FlattenOnTheGround(body, {object.transform.position, 2500.0f}));
+            EXPECT_NE(flat, Client::Render::FlattenOnTheGround(body, {object.transform.position, 2000.0f}));
             EXPECT_FLOAT_EQ(vertices[corner + 3].color.red, 0.0f);
         }
 

@@ -6,6 +6,8 @@
 #include "Core/IClock.h"
 #include "Core/Expected.h"
 #include "Data/Models/Model.h"
+#include "Render/Skin/SkinMath.h"
+#include "Render/Skin/SkinRecipe.h"
 #include "Tables/ItemCode.h"
 #include "Tables/ModelSlot.h"
 #include "Tables/PlayerModels.h"
@@ -253,48 +255,57 @@ void TrianglesAt(Render::ModelBatch& batch, const MeshDraw& draw, const Render::
     }
 }
 
+// The mesh as a skinned draw, taken to `ground` if there is one: false, and nothing drawn, if its skin does not take
+// it.
+bool DrawSkinned(Render::ModelBatch& batch, const MeshDraw& draw, const Render::ModelDrawState& state,
+                 const Render::SkinnedLook& look, const std::optional<Render::GroundProjection>& ground = std::nullopt)
+{
+    if (draw.skin == nullptr || !draw.skin->Skins(draw.index, *draw.mesh, *draw.skinned))
+        return false;
+    batch.SetState(state);
+    draw.skin->Draw(batch, draw.index, look, ground);
+    return true;
+}
+
 // TrianglesAt with each corner at its skinned vertex; or, in a pass on the mesh's own UVs (not a glow's) that its skin
 // takes, the mesh as a skinned draw. A pass that holds the skin and draws triangles reads the meshes the skin left
 // unskinned on the CPU.
 void Triangles(Render::ModelBatch& batch, const MeshDraw& draw, const Render::ModelDrawState& state,
                Render::Color color, const PassUv& uv, bool normalLight = false)
 {
-    if (draw.skin != nullptr && !uv.shine && draw.skin->Skins(draw.index, *draw.mesh, *draw.skinned))
-    {
-        batch.SetState(state);
-        draw.skin->Draw(batch, draw.index,
-                        Render::SkinnedLook{.color = color, .lit = normalLight, .uvShift = uv.shift});
+    if (!uv.shine && DrawSkinned(batch, draw, state, {.color = color, .lit = normalLight, .uvShift = uv.shift}))
         return;
-    }
     if (draw.skin != nullptr)
         draw.skin->SkinOnTheCpu();
     TrianglesAt(batch, draw, state, color, uv, normalLight,
                 [&draw](std::size_t vertex) { return draw.skinned->positions[vertex]; });
 }
 
-// What 0x4eff40 draws a mesh's shadow with: from where it is flattened, how far it leans, its state and its color.
+// What 0x4eff40 draws a mesh's shadow with.
 struct GroundShadow
 {
-    glm::vec3 origin{};
-    float spread = 0.0f;
+    Render::GroundProjection ground;
     Render::ModelDrawState state = ShadowState;
     Render::Color color = ShadowColor;
 };
 
 // The mesh's vertices flattened on the ground, each once for all the corners that name it.
-std::vector<glm::vec3> OnTheGround(const Models::SkinnedMesh& mesh, const glm::vec3& origin, float spread)
+std::vector<glm::vec3> OnTheGround(const Models::SkinnedMesh& mesh, const Render::GroundProjection& ground)
 {
     std::vector<glm::vec3> flat;
     flat.reserve(mesh.positions.size());
     for (const glm::vec3& position : mesh.positions)
-        flat.push_back(Models::FlattenOnTheGround(position, origin, spread));
+        flat.push_back(Render::FlattenOnTheGround(position, ground));
     return flat;
 }
 
-// 0x4eff40 for one mesh: its triangles flattened as they go to glVertex3fv, the skinned vertices left as they are.
+// 0x4eff40 for one mesh: its triangles flattened as they go to glVertex3fv, the skinned vertices left as they are; or
+// the mesh as a skinned draw.
 void DrawOnTheGround(Render::ModelBatch& batch, const MeshDraw& draw, const GroundShadow& shadow)
 {
-    const std::vector<glm::vec3> flat = OnTheGround(*draw.skinned, shadow.origin, shadow.spread);
+    if (DrawSkinned(batch, draw, shadow.state, {.color = shadow.color}, shadow.ground))
+        return;
+    const std::vector<glm::vec3> flat = OnTheGround(*draw.skinned, shadow.ground);
     TrianglesAt(batch, draw, shadow.state, shadow.color, PassUv{}, false,
                 [&flat](std::size_t vertex) { return flat[vertex]; });
 }
@@ -551,17 +562,20 @@ using Maps::CastleSiegeMap;
 // of the mesh).
 void DrawOnTheGround(Render::ModelBatch& batch, const Data::Models::Model& model,
                      std::span<const Models::MeshTraits> traits, std::span<const Models::SkinnedMesh> meshes,
-                     std::int16_t hiddenMesh, std::int16_t blendMesh, const GroundShadow& shadow)
+                     std::int16_t hiddenMesh, std::int16_t blendMesh, const GroundShadow& shadow,
+                     const MeshSkin* skin = nullptr)
 {
     for (std::size_t index = 0; index < model.meshes.size() && index < meshes.size(); ++index)
     {
         const Data::Models::Mesh& mesh = model.meshes[index];
         if (static_cast<std::int16_t>(index) == hiddenMesh || mesh.triangles.empty() || mesh.texture == blendMesh ||
-            !IndicesInRange(mesh, TraitsOf(traits, index)) || meshes[index].positions.size() < mesh.vertices.size())
+            !IndicesInRange(mesh, TraitsOf(traits, index)) || !HoldsTheMesh(meshes[index], mesh, index, skin))
             continue;
         MeshDraw draw;
+        draw.index = index;
         draw.mesh = &mesh;
         draw.skinned = &meshes[index];
+        draw.skin = skin;
         DrawOnTheGround(batch, draw, shadow);
     }
 }
@@ -583,21 +597,26 @@ void DrawShadow(const CharacterFrame& frame, std::span<const BoneTransform> body
     const std::span<const Models::MeshTraits> traits =
         frame.models.MeshTraitsOf(Tables::ModelIdOf(Tables::PlayerShadowModel));
     const std::span<Models::SkinnedMesh> meshes = frame.buffers.shadowMeshes.Reset(model->meshes.size());
+    PosePalette palette(body);
+    const MeshSkin skin(frame.models, Tables::ModelIdOf(Tables::PlayerShadowModel).Value(), meshes, palette,
+                        {.position = character.object.position, .scale = character.object.scale});
+    const GroundShadow shadow{
+        .ground = {.origin = character.object.position, .spread = Maps::ShadowSpreadOf(Maps::MapId{character.map})}};
     for (std::size_t index = 0; index < model->meshes.size(); ++index)
     {
         // 0x4eff40 does not look at the texture: Shadow01's mesh is the hidden one (hide_m) and goes anyway.
         const Data::Models::Mesh& mesh = model->meshes[index];
         if (!IndicesInRange(mesh, TraitsOf(traits, index)) ||
-            !Models::SkinMesh(mesh, body, character.object, meshes[index]))
+            (!skin.Takes(index) && !Models::SkinMesh(mesh, body, character.object, meshes[index])))
         {
             continue;
         }
         MeshDraw draw;
+        draw.index = index;
         draw.mesh = &mesh;
         draw.skinned = &meshes[index];
-        DrawOnTheGround(
-            frame.batch, draw,
-            {.origin = character.object.position, .spread = Maps::ShadowSpreadOf(Maps::MapId{character.map})});
+        draw.skin = &skin;
+        DrawOnTheGround(frame.batch, draw, shadow);
     }
 }
 
@@ -841,7 +860,7 @@ std::optional<GroundShadow> BlendedShadowOn(Maps::MapId map, const glm::vec3& or
     if (map == Maps::AtlansMap)
         color.alpha = FaintAlpha;
     return GroundShadow{
-        .origin = origin, .spread = Maps::ShadowSpreadOf(map), .state = BlendedShadowState, .color = color};
+        .ground = {.origin = origin, .spread = Maps::ShadowSpreadOf(map)}, .state = BlendedShadowState, .color = color};
 }
 } // namespace
 
@@ -1017,7 +1036,7 @@ void DrawObjectOutlineOfTheFirstMesh(Render::ModelBatch& batch, const Models::IM
 }
 
 void DrawObjectShadow(Render::ModelBatch& batch, const Models::IModelLibrary& models, const DrawnObject& object,
-                      std::span<const Models::SkinnedMesh> meshes, Maps::MapId map)
+                      std::span<const Models::SkinnedMesh> meshes, Maps::MapId map, const MeshSkin* skin)
 {
     std::optional<GroundShadow> shadow = BlendedShadowOn(map, object.transform.position, ShadowColor);
     const Data::Models::Model* model = models.Find(Models::ModelId{object.model});
@@ -1026,7 +1045,7 @@ void DrawObjectShadow(Render::ModelBatch& batch, const Models::IModelLibrary& mo
     if (map != Maps::AtlansMap)
         shadow->state = ShadowState;
     DrawOnTheGround(batch, *model, models.MeshTraitsOf(Models::ModelId{object.model}), meshes, object.state.hiddenMesh,
-                    object.state.blendMesh, *shadow);
+                    object.state.blendMesh, *shadow, skin);
 }
 
 namespace
@@ -1118,7 +1137,7 @@ Models::SkinnedMesh FlattenedItemMesh(const Models::SkinnedMesh& mesh, const glm
 {
     // 0x4ed6f6..0x4ed76d: the operations of 0x4eff40, without the siege's spread.
     constexpr float Spread = 2000.0f;
-    return {.positions = OnTheGround(mesh, origin, Spread), .normals = mesh.normals};
+    return {.positions = OnTheGround(mesh, {.origin = origin, .spread = Spread}), .normals = mesh.normals};
 }
 
 // 0x4ed775..0x4ed818: the wave of flag 0x400 (without 0x20, which goes before): each corner comes from its vertex in
@@ -1490,10 +1509,11 @@ void DrawBloodCastleShadow(Render::ModelBatch& batch, const Models::IModelLibrar
     constexpr std::size_t SkippedMesh = 2;
     std::vector<Models::SkinnedMesh> skinned;
     const std::vector<MeshDraw> draws = ObjectMeshDraws(models, object, frameClock, skinned);
-    const GroundShadow shadow{.origin{object.transform.position.x, object.transform.position.y, groundHeight},
-                              .spread = Maps::ShadowSpreadOf(Maps::FirstBloodCastleMap),
-                              .state = BlendedShadowState,
-                              .color = DarkSpiritShadowColor};
+    const GroundShadow shadow{
+        .ground = {.origin{object.transform.position.x, object.transform.position.y, groundHeight},
+                   .spread = Maps::ShadowSpreadOf(Maps::FirstBloodCastleMap)},
+        .state = BlendedShadowState,
+        .color = DarkSpiritShadowColor};
     for (const MeshDraw& draw : draws)
     {
         if (draw.index == SkippedMesh || draw.mesh->texture == object.state.blendMesh || draw.mesh->triangles.empty())
@@ -1771,9 +1791,10 @@ Core::Expected<bool, std::string> DrawCastleSiegeBody(Render::ModelBatch& batch,
         const auto meshes = PosedMeshesOf(models, object, skinned);
         // 0x42d019..0x42d038: 0x620980, glColor3f(0, 0, 0) and 0x4eff40(+0x64, +0x58, −1, −1), from
         // model+0x6c..+0x74, which 0x5ffdf0 left at the object's position.
-        DrawOnTheGround(batch, *model, models.MeshTraitsOf(Models::ModelId{object.model}), meshes,
-                        object.state.hiddenMesh, object.state.blendMesh,
-                        {.origin = object.transform.position, .spread = Maps::ShadowSpreadOf(CastleSiegeMap)});
+        DrawOnTheGround(
+            batch, *model, models.MeshTraitsOf(Models::ModelId{object.model}), meshes, object.state.hiddenMesh,
+            object.state.blendMesh,
+            {.ground = {.origin = object.transform.position, .spread = Maps::ShadowSpreadOf(CastleSiegeMap)}});
     }
     return true;
 }

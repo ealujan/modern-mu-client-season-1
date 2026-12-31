@@ -273,10 +273,19 @@ struct MonsterFrame
     // original reads the one another draw or the step left in the shared record.
     glm::vec3 modelOrigin{};
     MonstersState* monsters = nullptr;
-    // What 0x5786f9c holds: the passes that would skin the same again (the shadow's 0x60d186, the shines of 0x60b130)
-    // read it there, as the original does.
+    // What 0x5786f9c holds: the passes that would skin the same again (the shines of 0x60b130) read it there, as the
+    // original does.
     LastSkin lastSkin;
+    // The stored pose's (+0x120), for all that is drawn skinned on it (StoredPosePalette).
+    std::optional<Actors::Drawing::PosePalette> palette;
 };
+
+Actors::Drawing::PosePalette& StoredPosePalette(MonsterFrame& frame)
+{
+    if (!frame.palette)
+        frame.palette.emplace(frame.actor.bodyPose);
+    return *frame.palette;
+}
 
 bool SameBits(float first, float second)
 {
@@ -367,6 +376,7 @@ Result PoseTheBody(MonsterFrame& frame, const Models::Skeleton& skeleton, const 
     if (!Models::PoseSkeleton(skeleton, actor.animation, transform, actor.headTurn.angles, bones))
         return Core::Unexpected(std::format("0x4eb860: la pose del modelo {:#x} falló", actor.type));
     actor.bodyPose = bones;
+    frame.palette.reset();
     // 0x4eb8b3..0x4eb94c: frame/key in +0xa4/+0xa8 of the shared model; the 0x1f5's step reads the key (0x4fce92).
     if (const auto key = PoseKeyOf(skeleton, actor.animation))
         frame.pass.faunaModels->RecordAnimation(actor.type, actor.animation.frame, *key);
@@ -463,15 +473,14 @@ bool DrawsTheBodySkinned(const Kernel::ActorState& actor)
 // pose PoseTheBody stored. A body drawn skinned gets its skin in `skin`, which leaves the meshes it takes unskinned on
 // the CPU until a reader asks.
 std::span<Models::SkinnedMesh> SkinTheBody(MonsterFrame& frame, const Actors::Drawing::DrawnObject& object,
-                                           PoseMode mode, Actors::Drawing::PosePalette& palette,
-                                           std::optional<Actors::Drawing::MeshSkin>& skin)
+                                           PoseMode mode, std::optional<Actors::Drawing::MeshSkin>& skin)
 {
     const Kernel::ActorState& actor = frame.actor;
     const Models::ObjectTransform& transform = object.transform;
     const std::span<Models::SkinnedMesh> meshes =
         Actors::Drawing::ModelMeshesIn(frame.buffers.meshes, frame.fauna, object.model);
     if (DrawsTheBodySkinned(actor))
-        skin.emplace(frame.fauna, object.model, meshes, palette,
+        skin.emplace(frame.fauna, object.model, meshes, StoredPosePalette(frame),
                      Actors::Drawing::AroundBonesRecipe(transform, BoneScaleOf(mode)));
     Actors::Drawing::SkinObjectMeshesInto(meshes, frame.fauna, object, actor.bodyPose, BoneScaleOf(mode),
                                           skin ? &*skin : nullptr);
@@ -510,9 +519,8 @@ Result DrawTheBody(MonsterFrame& frame, const Models::Skeleton& skeleton, std::u
         if (auto outlined = DrawTheBodyOutline(frame, object); !outlined.HasValue())
             return outlined;
     }
-    Actors::Drawing::PosePalette palette(actor.bodyPose);
     std::optional<Actors::Drawing::MeshSkin> skin;
-    const std::span<Models::SkinnedMesh> meshes = SkinTheBody(frame, object, mode, palette, skin);
+    const std::span<Models::SkinnedMesh> meshes = SkinTheBody(frame, object, mode, skin);
     if (!(actor.alpha < DrawnAlpha))
         PublishMonsterPickingBox(frame, transform.position);
     if (cloth)
@@ -527,7 +535,7 @@ Result DrawTheBody(MonsterFrame& frame, const Models::Skeleton& skeleton, std::u
     if (actor.dword58 == -2)
         return {};
     Result drawn = DrawTheBodyCases(frame, object, meshes, special, mode, skin ? &*skin : nullptr);
-    // Meshes nobody read stay unskinned: the shadow and the shines that read 0x5786f9c skin their own (SkinOnThePose).
+    // Meshes nobody read stay unskinned: the shines that read 0x5786f9c skin their own (SkinOnThePose).
     if (skin && skin->LeftAnyUnskinned())
         frame.lastSkin = {};
     return drawn;
@@ -1124,8 +1132,13 @@ Result DrawTheShadow(MonsterFrame& frame)
             object.transform = {.position = actor.position, .angles = actor.angles, .scale = actor.scale};
             object.state.blendMesh = static_cast<std::int16_t>(actor.dword64);
             object.state.hiddenMesh = static_cast<std::int16_t>(actor.dword58);
-            const auto meshes = SkinOnThePose(frame, frame.buffers.shadowMeshes, object);
-            Actors::Drawing::DrawObjectShadow(frame.batch, frame.fauna, object, meshes, frame.map);
+            constexpr float Unscaled = 1.0f;
+            const std::span<Models::SkinnedMesh> meshes =
+                Actors::Drawing::ModelMeshesIn(frame.buffers.shadowMeshes, frame.fauna, object.model);
+            Actors::Drawing::MeshSkin skin(frame.fauna, object.model, meshes, StoredPosePalette(frame),
+                                           Actors::Drawing::AroundBonesRecipe(object.transform, Unscaled));
+            Actors::Drawing::SkinObjectMeshesInto(meshes, frame.fauna, object, actor.bodyPose, Unscaled, &skin);
+            Actors::Drawing::DrawObjectShadow(frame.batch, frame.fauna, object, meshes, frame.map, &skin);
         }
     }
     if (marked)
@@ -1142,6 +1155,7 @@ Actors::Drawing::ItemPartOwner PartOwnerOf(MonsterFrame& frame,
     owner.type = actor.type;
     owner.transform = {.position = actor.position, .angles = actor.angles, .scale = actor.scale};
     owner.bones = actor.bodyPose;
+    owner.palette = &StoredPosePalette(frame);
     owner.light = actor.drawnLight;
     owner.alpha = actor.alpha;
     owner.hiddenMesh = static_cast<std::int16_t>(actor.dword58);
@@ -1598,7 +1612,8 @@ Core::Expected<void, std::string> DrawGameMonster(Render::ModelBatch& batch, con
                            static_cast<float>(std::chrono::duration<double, std::milli>(pass.frameClock).count()),
                        .modelOrigin = actor.position,
                        .monsters = monsters,
-                       .lastSkin = {}};
+                       .lastSkin = {},
+                       .palette = std::nullopt};
     const auto slotIndex = static_cast<std::int32_t>(slot);
     frame.outline = slotIndex == pass.hovered || slotIndex == pass.targeted ? PoseMode::Outlined : PoseMode::Plain;
     const std::uint16_t special = Actors::Drawing::WearsClothOnTheMesh(actor.word376) ? 0 : SpecialOf(actor.word376);

@@ -16,6 +16,8 @@
 #include "Models/Pose.h"
 #include "Models/Shine.h"
 #include "Models/Skinning.h"
+#include "Render/Skin/SkinMath.h"
+#include "Render/Skin/SkinRecipe.h"
 #include "Render/SpriteVertex.h"
 #include "Actors/Drawing/CharacterDrawing.h"
 #include "Actors/Drawing/PosePublishing.h"
@@ -104,6 +106,7 @@ Core::Expected<void, std::string> Shadow(Render::ModelBatch& batch, const FaunaO
     state.alphaTest = false;
     state.texture2d = false;
     batch.ApplyState(state);
+    const Render::GroundProjection ground{.origin = origin, .spread = Maps::ShadowSpreadOf(context.map)};
     for (std::size_t i = 0; i < model->meshes.size(); ++i)
     {
         for (const auto& triangle : model->meshes[i].triangles)
@@ -121,9 +124,7 @@ Core::Expected<void, std::string> Shadow(Render::ModelBatch& batch, const FaunaO
                 if (i < context.carry.meshes.size() &&
                     static_cast<std::size_t>(vertex) < context.carry.meshes[i].positions.size())
                     position = context.carry.meshes[i].positions[static_cast<std::size_t>(vertex)];
-                vertices[k] = {Models::FlattenOnTheGround(position, origin, Maps::ShadowSpreadOf(context.map)),
-                               {},
-                               Render::Color{0, 0, 0, .2f}};
+                vertices[k] = {Render::FlattenOnTheGround(position, ground), {}, Render::Color{0, 0, 0, .2f}};
             }
             batch.Triangle(vertices);
         }
