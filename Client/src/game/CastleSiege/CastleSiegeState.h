@@ -18,6 +18,7 @@
 #include <deque>
 #include <optional>
 #include <span>
+#include <string_view>
 
 // What the castle packets keep outside the battle (CL9 milestone 12; 04 § «Castle Siege, las ventanas del castillo»):
 // the .bss zone 0x7d5c504..0x7d5c658 that B3 and B2 05..10 fill, the packet fields of the registration window
