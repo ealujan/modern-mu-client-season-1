@@ -111,7 +111,8 @@ inline Data::Models::Mesh SomeMesh()
 
 inline Render::ModelDrawState SkinnedStateOf(Render::ModelBlend blend)
 {
-    return Render::ModelDrawState{.texture = SkinnedSmoothSlot, .blend = blend};
+    const bool shadow = blend == Render::ModelBlend::Shadow || blend == Render::ModelBlend::BlendedShadow;
+    return Render::ModelDrawState{.texture = shadow ? std::nullopt : std::optional(SkinnedSmoothSlot), .blend = blend};
 }
 
 // One skinned draw and what goes around it.
@@ -189,7 +190,10 @@ inline std::vector<SkinnedCase> SkinnedCases()
          .look = {.color = Bright, .lit = true, .uvShift = SomeShift},
          .blend = ModelBlend::Additive},
         {.name = "Fog", .recipe = ObjectRecipe(), .look = {.color = Bright, .lit = true}, .fog = fog},
-        {.name = "Shadow", .recipe = FlattenedRecipe(ObjectRecipe()), .look = {.color = Warm}},
+        {.name = "Shadow",
+         .recipe = FlattenedRecipe(ObjectRecipe()),
+         .look = {.color = Warm},
+         .blend = ModelBlend::Shadow},
         {.name = "BlendedShadowAroundBones",
          .recipe = FlattenedRecipe(AroundBonesRecipe(SomeBoneScale)),
          .look = {.color = SeeThrough},
