@@ -9,13 +9,13 @@
 #include "Render/ScreenLayout.h"
 #include "Scenes/GameFrame.h"
 #include "Scenes/GameStages.h"
+#include "Scenes/ShownWindow.h"
 #include "Session/RuntimeStates.h"
 #include "Ui/DialogView.h"
 
 #include <memory>
 #include <optional>
 #include <string>
-#include <utility>
 
 // The dialogs' documents (interface step 6, family 7), with the panels' dialog's and the /move window's: opened at
 // Enter, closed at Leave, with their ports for the HUD. At the dialogs' stage (0x637696) the open dialog's document is
@@ -30,10 +30,7 @@ void ShowTheDialog(const GameFrame& frame, GameGui::DialogWindows& windows, cons
     windows.ShowTheDialog(view);
     if (frame.canvas == nullptr || !view.open || !Ui::HasADocument(view.layer))
         return;
-    Render::Frame::SceneCanvas& canvas = *frame.canvas;
-    canvas.flushSprites();
-    windows.Draw(view.layer, Render::ScreenLayout::For(canvas.screen).Transform(Render::Canvas::Hud), canvas.gui);
-    canvas.flushGui();
+    DrawInItsPlace(*frame.canvas, windows, CanvasOf(frame, Render::Canvas::Hud), view.layer);
 }
 
 // The same for the /move window, on the Left canvas, whose mouse its step reads.
@@ -55,10 +52,8 @@ Core::Expected<void, std::string> OpenTheDialogs(GameFrame& frame)
     CloseTheDialogs(frame);
     if (frame.context.gui == nullptr || frame.context.world == nullptr)
         return {};
-    auto dialogs = GameGui::DialogWindows::Open(*frame.context.gui);
-    if (!dialogs.HasValue())
-        return Core::Unexpected("los diálogos no abren: " + dialogs.Error());
-    frame.dialogs = std::move(dialogs).Value();
+    if (auto opened = OpenInto(frame.dialogs, frame, "los diálogos no abren"); !opened.HasValue())
+        return opened;
     frame.context.world->States().dialogPorts.show = [&frame, &windows = *frame.dialogs](const Ui::DialogView& view)
     { ShowTheDialog(frame, windows, view); };
     frame.context.world->States().guild.dialogPorts.show = frame.context.world->States().dialogPorts.show;

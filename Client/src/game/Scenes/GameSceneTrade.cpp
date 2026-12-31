@@ -10,7 +10,6 @@
 #include "Session/RuntimeStates.h"
 
 #include <string>
-#include <utility>
 
 namespace Client::Scenes
 {
@@ -20,10 +19,8 @@ Core::Expected<void, std::string> OpenTheTrade(GameFrame& frame)
     CloseTheTrade(frame);
     if (frame.context.gui == nullptr || frame.context.world == nullptr)
         return {};
-    auto opened = GameGui::TradeWindows::Open(*frame.context.gui);
-    if (!opened.HasValue())
-        return Core::Unexpected("el comercio no abre: " + opened.Error());
-    frame.trade = std::move(opened).Value();
+    if (auto opened = OpenInto(frame.trade, frame, "el comercio no abre"); !opened.HasValue())
+        return opened;
     GameGui::TradeWindows& windows = *frame.trade;
     frame.context.world->States().tradePorts.show = [&frame, &windows](const Hud::TradeView& view)
     { return ShowTheRightWindow(frame, windows, view); };
@@ -43,10 +40,8 @@ Core::Expected<void, std::string> OpenThePersonalShop(GameFrame& frame)
     CloseThePersonalShop(frame);
     if (frame.context.gui == nullptr || frame.context.world == nullptr)
         return {};
-    auto opened = GameGui::PersonalShopWindows::Open(*frame.context.gui);
-    if (!opened.HasValue())
-        return Core::Unexpected("la tienda personal no abre: " + opened.Error());
-    frame.personalShop = std::move(opened).Value();
+    if (auto opened = OpenInto(frame.personalShop, frame, "la tienda personal no abre"); !opened.HasValue())
+        return opened;
     GameGui::PersonalShopWindows& windows = *frame.personalShop;
     frame.context.world->States().personalShopPorts.show = [&frame, &windows](const Hud::PersonalShopView& view)
     { return ShowTheRightWindow(frame, windows, view); };

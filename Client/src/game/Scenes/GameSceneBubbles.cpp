@@ -14,14 +14,9 @@
 
 #include <memory>
 #include <string>
-#include <utility>
 
 namespace Client::Scenes
 {
-namespace
-{
-} // namespace
-
 ScopedHeadPorts::ScopedHeadPorts(Chat::ChatRuntime& chat, GameGui::BubbleWindows* windows,
                                  Render::Frame::SceneCanvas& canvas, const Ui::GameHudContext& hud)
     : m_chat(chat)
@@ -59,10 +54,8 @@ Core::Expected<void, std::string> OpenTheHeads(GameFrame& frame)
     CloseTheHeads(frame);
     if (frame.context.gui == nullptr)
         return {};
-    auto heads = GameGui::BubbleWindows::Open(*frame.context.gui);
-    if (!heads.HasValue())
-        return Core::Unexpected("los globos y los carteles no abren: " + heads.Error());
-    frame.heads = std::move(heads).Value();
+    if (auto opened = OpenInto(frame.heads, frame, "los globos y los carteles no abren"); !opened.HasValue())
+        return opened;
     return {};
 }
 

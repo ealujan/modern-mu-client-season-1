@@ -1,9 +1,9 @@
 #include "Core/Expected.h"
 #include "Gui/TooltipWindows.h"
 #include "Render/CanvasTransform.h"
-#include "Render/Frame/SceneCanvas.h"
 #include "Scenes/GameFrame.h"
 #include "Scenes/GameStages.h"
+#include "Scenes/ShownWindow.h"
 #include "Ui/TooltipView.h"
 
 #include <memory>
@@ -23,10 +23,7 @@ Ui::TooltipPorts TooltipPortsOf(GameFrame& frame, GameGui::TooltipWindows& windo
         if (frame.canvas == nullptr)
             return;
         windows.Show(view, on);
-        Render::Frame::SceneCanvas& canvas = *frame.canvas;
-        canvas.flushSprites();
-        windows.Draw(view.source, on, canvas.gui);
-        canvas.flushGui();
+        DrawInItsPlace(*frame.canvas, windows, on, view.source);
     };
     return Ui::TooltipPorts{.show = std::move(show)};
 }
@@ -38,10 +35,8 @@ Core::Expected<void, std::string> OpenTheTooltips(GameFrame& frame)
     CloseTheTooltips(frame);
     if (frame.context.gui == nullptr)
         return {};
-    auto tooltips = GameGui::TooltipWindows::Open(*frame.context.gui);
-    if (!tooltips.HasValue())
-        return Core::Unexpected("las ayudas no abren: " + tooltips.Error());
-    frame.tooltips = std::move(tooltips).Value();
+    if (auto opened = OpenInto(frame.tooltips, frame, "las ayudas no abren"); !opened.HasValue())
+        return opened;
     frame.tooltipPorts = TooltipPortsOf(frame, *frame.tooltips);
     return {};
 }

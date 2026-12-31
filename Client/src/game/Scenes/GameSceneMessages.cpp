@@ -7,11 +7,11 @@
 #include "Render/Frame/SceneCanvas.h"
 #include "Scenes/GameFrame.h"
 #include "Scenes/GameStages.h"
+#include "Scenes/ShownWindow.h"
 #include "Ui/MessageViews.h"
 
 #include <memory>
 #include <string>
-#include <utility>
 
 namespace Client::Scenes
 {
@@ -25,9 +25,7 @@ ScopedMessagePorts::ScopedMessagePorts(Chat::ChatRuntime& chat, GameGui::Message
         [windows, &canvas](Ui::MessageLayer layer, const Ui::MessagesView& view, const Render::CanvasTransform& on)
     {
         windows->Show(layer, view, on);
-        canvas.flushSprites();
-        windows->Draw(layer, on, canvas.gui);
-        canvas.flushGui();
+        DrawInItsPlace(canvas, *windows, on, layer);
     };
 }
 
@@ -41,10 +39,8 @@ Core::Expected<void, std::string> OpenTheMessages(GameFrame& frame)
     CloseTheMessages(frame);
     if (frame.context.gui == nullptr)
         return {};
-    auto messages = GameGui::MessageWindows::Open(*frame.context.gui);
-    if (!messages.HasValue())
-        return Core::Unexpected("los mensajes no abren: " + messages.Error());
-    frame.messages = std::move(messages).Value();
+    if (auto opened = OpenInto(frame.messages, frame, "los mensajes no abren"); !opened.HasValue())
+        return opened;
     return {};
 }
 

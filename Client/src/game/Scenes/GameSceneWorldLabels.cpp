@@ -6,10 +6,10 @@
 #include "Render/ScreenLayout.h"
 #include "Scenes/GameFrame.h"
 #include "Scenes/GameStages.h"
+#include "Scenes/ShownWindow.h"
 
 #include <memory>
 #include <string>
-#include <utility>
 
 // The documents of the labels over the world (over the world Task 4): opened at Enter, closed at Leave. Each is shown
 // and drawn where its piece of the frame calls its port, over what the frame drew before it, and only there: a frame
@@ -22,15 +22,6 @@ Render::CanvasTransform ProjectedOf(const Render::Frame::SceneCanvas& canvas)
 {
     return Render::ScreenLayout::For(canvas.screen).Transform(Render::Canvas::Projected);
 }
-
-// The layer's document, as just shown, over what the frame drew so far.
-void DrawTheLayer(GameGui::WorldLabelWindows& windows, GameGui::WorldLabelLayer layer,
-                  Render::Frame::SceneCanvas& canvas)
-{
-    canvas.flushSprites();
-    windows.Draw(layer, ProjectedOf(canvas), canvas.gui);
-    canvas.flushGui();
-}
 } // namespace
 
 Core::Expected<void, std::string> OpenTheWorldLabels(GameFrame& frame)
@@ -38,10 +29,8 @@ Core::Expected<void, std::string> OpenTheWorldLabels(GameFrame& frame)
     CloseTheWorldLabels(frame);
     if (frame.context.gui == nullptr)
         return {};
-    auto opened = GameGui::WorldLabelWindows::Open(*frame.context.gui);
-    if (!opened.HasValue())
-        return Core::Unexpected("las etiquetas del mundo no abren: " + opened.Error());
-    frame.worldLabels = std::move(opened).Value();
+    if (auto opened = OpenInto(frame.worldLabels, frame, "las etiquetas del mundo no abren"); !opened.HasValue())
+        return opened;
     return {};
 }
 
@@ -60,7 +49,7 @@ Hud::WorldLabelPorts WorldLabelPortsOf(GameGui::WorldLabelWindows* windows, Rend
                 if (view.texts.empty())
                     return;
                 windows->ShowTheTexts(view, ProjectedOf(canvas));
-                DrawTheLayer(*windows, GameGui::WorldLabelLayer::Texts, canvas);
+                DrawInItsPlace(canvas, *windows, ProjectedOf(canvas), GameGui::WorldLabelLayer::Texts);
             },
             .showTheNames =
                 [windows, &canvas](const Hud::WorldNamesView& view)
@@ -68,7 +57,7 @@ Hud::WorldLabelPorts WorldLabelPortsOf(GameGui::WorldLabelWindows* windows, Rend
                 if (!view.monster.shown && view.floor.empty())
                     return;
                 windows->ShowTheNames(view, ProjectedOf(canvas));
-                DrawTheLayer(*windows, GameGui::WorldLabelLayer::Names, canvas);
+                DrawInItsPlace(canvas, *windows, ProjectedOf(canvas), GameGui::WorldLabelLayer::Names);
             },
             .showTheLifeBars =
                 [windows, &canvas](const Hud::LifeBarsView& view)
@@ -76,7 +65,7 @@ Hud::WorldLabelPorts WorldLabelPortsOf(GameGui::WorldLabelWindows* windows, Rend
                 if (view.bars.empty())
                     return;
                 windows->ShowTheLifeBars(view, ProjectedOf(canvas));
-                DrawTheLayer(*windows, GameGui::WorldLabelLayer::LifeBars, canvas);
+                DrawInItsPlace(canvas, *windows, ProjectedOf(canvas), GameGui::WorldLabelLayer::LifeBars);
             }};
 }
 } // namespace Client::Scenes

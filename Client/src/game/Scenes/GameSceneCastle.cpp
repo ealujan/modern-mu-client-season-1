@@ -4,14 +4,11 @@
 #include "Gui/CastleDocuments.h"
 #include "Kernel/WorldState.h"
 #include "Render/CanvasTransform.h"
-#include "Render/Frame/SceneCanvas.h"
 #include "Scenes/GameFrame.h"
 #include "Scenes/GameStages.h"
 #include "Scenes/ShownWindow.h"
 #include "Session/RuntimeStates.h"
-#include "Ui/WindowZones.h"
 
-#include <cstddef>
 #include <memory>
 #include <string>
 #include <string_view>
@@ -37,30 +34,10 @@ CastleSiege::CastlePorts CastlePortsOf(GameFrame& frame, GameGui::CastleDocument
         const Render::CanvasTransform canvas = CanvasOf(frame, Render::Canvas::Right);
         if (!documents.Show(layer, views, canvas))
             return false;
-        if (frame.canvas != nullptr)
-        {
-            frame.canvas->flushSprites();
-            documents.Draw(layer, canvas, frame.canvas->gui);
-            frame.canvas->flushGui();
-        }
+        DrawTheDocument(frame, documents, canvas, layer);
         return true;
     };
     return CastleSiege::CastlePorts{.place = std::move(place), .zone = std::move(zone), .show = std::move(show)};
-}
-
-// The zones of each window's document, for the steps to read from its first draw after it opens.
-void SetTheZones(CastleSiege::CastleSiegeState& castle, const GameGui::CastleDocuments* documents)
-{
-    for (std::size_t layer = 0; layer < castle.windowZones.size(); ++layer)
-    {
-        Ui::WindowZones zones;
-        if (documents != nullptr)
-        {
-            zones = [documents, layer](std::string_view zone, int index)
-            { return documents->Zone(static_cast<CastleLayer>(layer), zone, index); };
-        }
-        castle.windowZones[layer].Set(std::move(zones));
-    }
 }
 } // namespace
 
@@ -70,14 +47,13 @@ Core::Expected<void, std::string> OpenTheCastleWindows(GameFrame& frame)
     CloseTheCastleWindows(frame);
     if (frame.context.gui == nullptr || frame.context.world == nullptr)
         return {};
-    auto opened = GameGui::CastleDocuments::Open(*frame.context.gui, frame.context.log);
-    if (!opened.HasValue())
-        return Core::Unexpected("las ventanas del castillo no abren: " + opened.Error());
-    frame.castleWindows = std::move(opened).Value();
+    if (auto opened = OpenInto(frame.castleWindows, frame, "las ventanas del castillo no abren", frame.context.log);
+        !opened.HasValue())
+        return opened;
     frame.castlePorts = CastlePortsOf(frame, *frame.castleWindows);
     CastleSiege::CastleSiegeState& castle = frame.context.world->States().castleSiege;
     castle.windowPorts = &frame.castlePorts;
-    SetTheZones(castle, frame.castleWindows.get());
+    SetTheZones<CastleLayer>(castle.windowZones, frame.castleWindows.get());
     return {};
 }
 
@@ -87,7 +63,7 @@ void CloseTheCastleWindows(GameFrame& frame)
     {
         CastleSiege::CastleSiegeState& castle = frame.context.world->States().castleSiege;
         castle.windowPorts = nullptr;
-        SetTheZones(castle, nullptr);
+        SetTheZones<CastleLayer, GameGui::CastleDocuments>(castle.windowZones, nullptr);
     }
     frame.castlePorts = {};
     frame.castleWindows.reset();

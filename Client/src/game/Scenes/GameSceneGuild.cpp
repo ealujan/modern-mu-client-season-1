@@ -1,13 +1,11 @@
 #include "Core/Expected.h"
-#include "Core/PixelSize.h"
 #include "Gui/GuildWindows.h"
 #include "Guild/GuildView.h"
 #include "Kernel/WorldState.h"
 #include "Render/CanvasTransform.h"
-#include "Render/Frame/SceneCanvas.h"
-#include "Render/ScreenLayout.h"
 #include "Scenes/GameFrame.h"
 #include "Scenes/GameStages.h"
+#include "Scenes/ShownWindow.h"
 #include "Session/RuntimeStates.h"
 
 #include <memory>
@@ -21,12 +19,11 @@ namespace Client::Scenes
 {
 namespace
 {
-// The canvas where a layer is laid out and drawn: the drawn screen's in a draw, the last drawn one's in a step.
+// The canvas where a layer is laid out and drawn.
 Render::CanvasTransform CanvasOf(const GameFrame& frame, Guild::GuildLayer layer)
 {
-    const Core::PixelSize screen = frame.canvas != nullptr ? frame.canvas->screen : frame.screen;
     const bool onTheRight = layer == Guild::GuildLayer::Window || layer == Guild::GuildLayer::Create;
-    return Render::ScreenLayout::For(screen).Transform(onTheRight ? Render::Canvas::Right : Render::Canvas::Hud);
+    return CanvasOf(frame, onTheRight ? Render::Canvas::Right : Render::Canvas::Hud);
 }
 
 Guild::GuildPorts GuildPortsOf(GameFrame& frame, GameGui::GuildWindows& windows)
@@ -37,12 +34,7 @@ Guild::GuildPorts GuildPortsOf(GameFrame& frame, GameGui::GuildWindows& windows)
     {
         const Render::CanvasTransform on = CanvasOf(frame, layer);
         windows.Show(layer, views, on);
-        if (frame.canvas == nullptr)
-            return;
-        Render::Frame::SceneCanvas& canvas = *frame.canvas;
-        canvas.flushSprites();
-        windows.Draw(layer, on, canvas.gui);
-        canvas.flushGui();
+        DrawTheDocument(frame, windows, on, layer);
     };
     return Guild::GuildPorts{.place = std::move(place), .show = std::move(show)};
 }
@@ -54,10 +46,8 @@ Core::Expected<void, std::string> OpenTheGuild(GameFrame& frame)
     CloseTheGuild(frame);
     if (frame.context.gui == nullptr || frame.context.world == nullptr)
         return {};
-    auto guild = GameGui::GuildWindows::Open(*frame.context.gui, frame.context.log);
-    if (!guild.HasValue())
-        return Core::Unexpected("el gremio no abre: " + guild.Error());
-    frame.guild = std::move(guild).Value();
+    if (auto opened = OpenInto(frame.guild, frame, "el gremio no abre", frame.context.log); !opened.HasValue())
+        return opened;
     frame.guildPorts = GuildPortsOf(frame, *frame.guild);
     frame.context.world->States().guild.ports = &frame.guildPorts;
     return {};

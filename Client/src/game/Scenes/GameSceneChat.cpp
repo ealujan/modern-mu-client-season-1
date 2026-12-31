@@ -1,14 +1,12 @@
 #include "Chat/ChatRuntime.h"
 #include "Chat/ChatViews.h"
 #include "Core/Expected.h"
-#include "Core/PixelSize.h"
 #include "Gui/ChatWindows.h"
 #include "Kernel/WorldState.h"
 #include "Render/CanvasTransform.h"
-#include "Render/Frame/SceneCanvas.h"
-#include "Render/ScreenLayout.h"
 #include "Scenes/GameFrame.h"
 #include "Scenes/GameStages.h"
+#include "Scenes/ShownWindow.h"
 #include "Session/RuntimeStates.h"
 
 #include <memory>
@@ -23,14 +21,12 @@ namespace Client::Scenes
 namespace
 {
 // The canvas of a layer's document: the log's is stage 17's (Left in its window, LeftTop out of it) and the input's the
-// HUD's; on the drawn screen's in a draw, the last drawn one's in a step.
+// HUD's.
 Render::CanvasTransform CanvasOf(const GameFrame& frame, Chat::ChatLayer layer, const Chat::ChatViews& views)
 {
-    const Core::PixelSize screen = frame.canvas != nullptr ? frame.canvas->screen : frame.screen;
-    Render::Canvas canvas = Render::Canvas::Hud;
-    if (layer == Chat::ChatLayer::Log)
-        canvas = views.log.framed ? Render::Canvas::Left : Render::Canvas::LeftTop;
-    return Render::ScreenLayout::For(screen).Transform(canvas);
+    if (layer != Chat::ChatLayer::Log)
+        return CanvasOf(frame, Render::Canvas::Hud);
+    return CanvasOf(frame, views.log.framed ? Render::Canvas::Left : Render::Canvas::LeftTop);
 }
 
 Chat::ChatPorts ChatPortsOf(GameFrame& frame, GameGui::ChatWindows& windows)
@@ -41,12 +37,7 @@ Chat::ChatPorts ChatPortsOf(GameFrame& frame, GameGui::ChatWindows& windows)
     {
         const Render::CanvasTransform on = CanvasOf(frame, layer, views);
         windows.Show(layer, views, on);
-        if (frame.canvas == nullptr)
-            return;
-        Render::Frame::SceneCanvas& canvas = *frame.canvas;
-        canvas.flushSprites();
-        windows.Draw(layer, on, canvas.gui);
-        canvas.flushGui();
+        DrawTheDocument(frame, windows, on, layer);
     };
     return Chat::ChatPorts{.place = std::move(place), .show = std::move(show)};
 }
@@ -58,10 +49,8 @@ Core::Expected<void, std::string> OpenTheChat(GameFrame& frame)
     CloseTheChat(frame);
     if (frame.context.gui == nullptr || frame.context.world == nullptr)
         return {};
-    auto chat = GameGui::ChatWindows::Open(*frame.context.gui);
-    if (!chat.HasValue())
-        return Core::Unexpected("el chat no abre: " + chat.Error());
-    frame.chatWindows = std::move(chat).Value();
+    if (auto opened = OpenInto(frame.chatWindows, frame, "el chat no abre"); !opened.HasValue())
+        return opened;
     frame.context.world->States().chat.ports = ChatPortsOf(frame, *frame.chatWindows);
     return {};
 }

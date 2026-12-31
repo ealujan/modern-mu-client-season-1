@@ -6,13 +6,11 @@
 #include "Scenes/ShownWindow.h"
 #include "Session/RuntimeStates.h"
 
-#include <format>
 #include <functional>
 #include <memory>
 #include <optional>
 #include <string>
 #include <string_view>
-#include <utility>
 
 namespace Client::Scenes
 {
@@ -22,12 +20,10 @@ namespace
 template <typename Windows, typename View, typename Layout>
 Core::Expected<void, std::string> OpenTheWindow(GameFrame& frame, std::unique_ptr<Windows>& windows,
                                                 std::function<std::optional<Layout>(const View&)>& port,
-                                                std::string_view what)
+                                                std::string_view refusal)
 {
-    auto opened = Windows::Open(*frame.context.gui);
-    if (!opened.HasValue())
-        return Core::Unexpected(std::format("{} no abre: {}", what, opened.Error()));
-    windows = std::move(opened).Value();
+    if (auto opened = OpenInto(windows, frame, refusal); !opened.HasValue())
+        return opened;
     Windows& shown = *windows;
     port = [&frame, &shown](const View& view) { return ShowTheRightWindow(frame, shown, view); };
     return {};
@@ -41,11 +37,11 @@ Core::Expected<void, std::string> OpenTheNpcWindows(GameFrame& frame)
     if (frame.context.gui == nullptr || frame.context.world == nullptr)
         return {};
     Npc::NpcWindowPorts& ports = frame.context.world->States().npcWindows.ports;
-    if (auto shop = OpenTheWindow(frame, frame.npcShop, ports.showShop, "la tienda"); !shop.HasValue())
+    if (auto shop = OpenTheWindow(frame, frame.npcShop, ports.showShop, "la tienda no abre"); !shop.HasValue())
         return shop;
-    if (auto vault = OpenTheWindow(frame, frame.vault, ports.showVault, "el baúl"); !vault.HasValue())
+    if (auto vault = OpenTheWindow(frame, frame.vault, ports.showVault, "el baúl no abre"); !vault.HasValue())
         return vault;
-    return OpenTheWindow(frame, frame.agreement, ports.showAgreement, "la ventana 0x2000");
+    return OpenTheWindow(frame, frame.agreement, ports.showAgreement, "la ventana 0x2000 no abre");
 }
 
 void CloseTheNpcWindows(GameFrame& frame)

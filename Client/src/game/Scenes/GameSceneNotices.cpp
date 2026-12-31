@@ -1,15 +1,13 @@
 #include "Core/Expected.h"
-#include "Core/PixelSize.h"
 #include "Events/EventNoticeView.h"
 #include "Events/EventsState.h"
 #include "Gui/EventNotices.h"
 #include "Kernel/WorldState.h"
 #include "Render/CanvasTransform.h"
 #include "Render/Frame/SceneCanvas.h"
-#include "Render/GuiDrawList.h"
-#include "Render/ScreenLayout.h"
 #include "Scenes/GameFrame.h"
 #include "Scenes/GameStages.h"
+#include "Scenes/ShownWindow.h"
 #include "Session/RuntimeStates.h"
 #include "Ui/WindowZones.h"
 
@@ -31,19 +29,14 @@ Events::NoticePorts NoticePortsOf(GameFrame& frame, GameGui::EventNotices& docum
 {
     auto show = [&frame, &documents](NoticeLayer layer, const Events::NoticeViews& views)
     {
-        const Core::PixelSize screen = frame.canvas != nullptr ? frame.canvas->screen : frame.screen;
-        const Render::CanvasTransform canvas = Render::ScreenLayout::For(screen).Transform(
-            layer == NoticeLayer::Countdown ? Render::Canvas::Left : Render::Canvas::Hud);
+        const Render::CanvasTransform canvas =
+            CanvasOf(frame, layer == NoticeLayer::Countdown ? Render::Canvas::Left : Render::Canvas::Hud);
         if (!documents.Show(layer, views, canvas) || frame.canvas == nullptr)
             return;
         documents.Draw(layer, canvas, frame.canvas->gui);
         if (layer == NoticeLayer::EventTime)
             frame.context.world->States().events.noticeZones.Drawn();
-        if (!frame.canvas->gui.Commands().empty())
-        {
-            frame.canvas->flushSprites();
-            frame.canvas->flushGui();
-        }
+        FlushWhatItDrew(*frame.canvas);
     };
     return Events::NoticePorts{.show = std::move(show)};
 }
@@ -64,10 +57,8 @@ Core::Expected<void, std::string> OpenTheEventNotices(GameFrame& frame)
     CloseTheEventNotices(frame);
     if (frame.context.gui == nullptr || frame.context.world == nullptr)
         return {};
-    auto opened = GameGui::EventNotices::Open(*frame.context.gui);
-    if (!opened.HasValue())
-        return Core::Unexpected("los avisos de los eventos no abren: " + opened.Error());
-    frame.noticeDocuments = std::move(opened).Value();
+    if (auto opened = OpenInto(frame.noticeDocuments, frame, "los avisos de los eventos no abren"); !opened.HasValue())
+        return opened;
     frame.noticePorts = NoticePortsOf(frame, *frame.noticeDocuments);
     Events::EventsState& events = frame.context.world->States().events;
     events.noticePorts = &frame.noticePorts;
