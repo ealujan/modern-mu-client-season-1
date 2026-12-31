@@ -172,8 +172,8 @@ public:
     // before the mouse moves, or for an unknown window.
     [[nodiscard]] bool InZone(WindowId window, std::string_view zone, int index = -1) const;
     // The box InZone tests for that zone, in the units of the window (GuiUnits): the first zone with that name when
-    // `index` is -1, else the one of that index. None for a zone the document lacks or does not show, and for an unknown
-    // window.
+    // `index` is -1, else the one of that index. None for a zone the document lacks or does not show, and for an
+    // unknown window.
     [[nodiscard]] std::optional<GuiBox> ZoneBox(WindowId window, std::string_view zone, int index = -1) const;
 
     // The language of the documents' words (`tr`): a gettext catalog, "skins/<skin>/lang/<language>.po", and season1's
