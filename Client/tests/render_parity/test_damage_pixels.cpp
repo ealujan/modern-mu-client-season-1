@@ -82,7 +82,7 @@ void DrawThePorted(Render::Frame::SceneCanvas& canvas, const DamageRecord& recor
         state.texture = Render::TextureSlot{1};
         state.space = Render::ModelCoordinateSpace::Eye;
         batch.ApplyOperation(state, Render::ModelStateOperation::Binding);
-        batch.Quad(quad);
+        batch.QuadTriangles(quad);
     }
     canvas.flushModels();
 }

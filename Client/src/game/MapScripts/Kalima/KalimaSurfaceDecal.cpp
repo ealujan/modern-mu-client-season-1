@@ -121,7 +121,7 @@ void Cell(Render::ModelBatch& batch, const KalimaWavePlane& heights, const Terra
         const float z = F32((static_cast<double>(wave) + decal.lift) + SurfaceBase);
         vertices[corner] = {{positions[corner].x, positions[corner].y, z}, uvs[corner], color};
     }
-    batch.Quad(vertices);
+    batch.QuadTriangles(vertices);
 }
 } // namespace
 

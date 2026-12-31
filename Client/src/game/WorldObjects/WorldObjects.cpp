@@ -34,7 +34,6 @@
 
 #include <glm/ext/vector_float3.hpp>
 
-#include <algorithm>
 #include <array>
 #include <bit>
 #include <cstddef>

@@ -213,7 +213,7 @@ public:
     // Goes into the last range if it has the current state, or into a new one.
     void Triangle(const std::array<ModelVertex, 3>& corners);
     // A quad, or a fan of four corners: the triangles (0, 1, 2) and (0, 2, 3).
-    void Quad(const std::array<ModelVertex, 4>& corners);
+    void QuadTriangles(const std::array<ModelVertex, 4>& corners);
     // Room for `count` triangles, as that many Triangle calls would leave them: the 3 · `count` corners to fill in
     // order, valid until the next call on the batch. With `count` at 0, nothing changes.
     [[nodiscard]] std::span<ModelVertex> Triangles(std::size_t count);

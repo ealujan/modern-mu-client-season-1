@@ -72,6 +72,8 @@ constexpr std::array<std::string_view, 14> Pressed{"group",    "server", "ok",  
 
 // The inventory's buttons, 20 reference units high, in the pixels of the front end's area.
 constexpr int ButtonHeight = 32;
+// The ones of the servers' list, for a server's has its load under its name.
+constexpr int ListButtonHeight = 40;
 
 bool IsPressed(const DrawnZone& zone)
 {
@@ -88,19 +90,6 @@ const FrontEndState& StateOf(std::string_view name)
     const auto state = std::ranges::find(Tests::FrontEndStates(), name, &FrontEndState::name);
     EXPECT_NE(state, Tests::FrontEndStates().end()) << name;
     return *state;
-}
-
-// `place`, a zone's, in the units of the drawn boxes.
-Box BoxOf(const Ui::Rect& place, const Render::CanvasTransform& canvas)
-{
-    const auto onScreen = [&canvas](int x, int y)
-    {
-        return canvas.ToReference(glm::vec2(static_cast<float>(canvas.offsetX), static_cast<float>(canvas.offsetY)) +
-                                  glm::vec2(static_cast<float>(x), static_cast<float>(y)) * canvas.magnification);
-    };
-    const glm::vec2 first = onScreen(place.x, place.y);
-    const glm::vec2 last = onScreen(place.x + place.width, place.y + place.height);
-    return {first.x, first.y, last.x, last.y};
 }
 
 // The place of the first zone `name`.
@@ -301,7 +290,7 @@ TEST_F(ExampleFrontEndTest, EachZoneOfSeason1IsTheSkinsUnderTheButtonThatThePlay
     }
 }
 
-TEST_F(ExampleFrontEndTest, EveryButtonIsAsHighAsTheInventorys)
+TEST_F(ExampleFrontEndTest, EveryButtonIsAsHighAsItsKind)
 {
     for (const FrontEndState& state : Tests::FrontEndStates())
     {
@@ -309,9 +298,47 @@ TEST_F(ExampleFrontEndTest, EveryButtonIsAsHighAsTheInventorys)
         const DocumentsDrawn drawn = Draw(state, FullHdScreen);
         for (const DrawnZone& zone : drawn.zones | std::views::filter(IsAButton))
         {
-            EXPECT_EQ(zone.place.height, ButtonHeight) << zone.name << " " << zone.index;
+            const bool isOfTheList = zone.name == "group" || zone.name == "server";
+            EXPECT_EQ(zone.place.height, isOfTheList ? ListButtonHeight : ButtonHeight)
+                << zone.name << " " << zone.index;
         }
     }
+}
+
+// The servers' list and the window that takes its place have the same middle, where the original has the window's.
+TEST_F(ExampleFrontEndTest, TheServersAreWhereTheAccountIsAsked)
+{
+    for (const Core::PixelSize screen : Screens)
+    {
+        const glm::vec2 account = MiddleOf(PlaceOf("window", Draw(StateOf("login-empty"), screen)));
+        for (const std::string_view name : {"list-no-group", "list-group-20", "list-group-3"})
+        {
+            SCOPED_TRACE(std::format("{} at {}", name, screen.width));
+            const glm::vec2 servers = MiddleOf(PlaceOf("window", Draw(StateOf(name), screen)));
+            EXPECT_NEAR(servers.x, account.x, 1.0f);
+            EXPECT_NEAR(servers.y, account.y, 1.0f);
+        }
+    }
+}
+
+TEST_F(ExampleFrontEndTest, NoGroupMovesWhenAnotherIsChosen)
+{
+    const auto groupsOf = [this](std::string_view name)
+    {
+        const DocumentsDrawn drawn = Draw(StateOf(name), FullHdScreen);
+        std::vector<Ui::Rect> places;
+        for (const DrawnZone& zone : drawn.zones)
+        {
+            if (zone.name == "group")
+                places.push_back(zone.place);
+        }
+        return places;
+    };
+    const std::vector<Ui::Rect> places = groupsOf("list-no-group");
+    ASSERT_FALSE(places.empty());
+    for (const std::string_view name :
+         {"list-group-20", "list-group-1-server", "list-group-12", "list-group-3", "list-group-0"})
+        EXPECT_EQ(groupsOf(name), places) << name;
 }
 
 // Solid gold while it can be pressed, and off, as any other, while it cannot.

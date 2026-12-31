@@ -186,7 +186,7 @@ void DrawArrivalRing(Render::ModelBatch& batch, const glm::vec3& position, float
                                 Black},
             Render::ModelVertex{RingPoint(position, RingTopRadius, RingHeight, firstRotation), glm::vec2(left, 0.0f),
                                 Black}};
-        batch.Quad(corners);
+        batch.QuadTriangles(corners);
     }
 }
 

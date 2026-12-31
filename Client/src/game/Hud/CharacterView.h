@@ -57,6 +57,8 @@ struct CharacterView
     bool skillDamageLower = false;
     bool pointsShown = false;
     std::string points;
+    // How many they are, for a skin that writes the number apart.
+    std::int32_t pointsLeft = 0;
     // By stat: the mouse over its button with the left button down.
     std::array<bool, 5> pressed{};
     Ui::HelpView closeHelp;

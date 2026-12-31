@@ -42,7 +42,7 @@ void LeafInWorld(Render::ModelBatch& batch, const Weather::Leaf& leaf, float a, 
     std::array<Render::ModelVertex, 4> vertices{};
     for (std::size_t i = 0; i < vertices.size(); ++i)
         vertices[i] = {leaf.position + Math::OriginalVectorTransform(local[i], turn), uv[i], {1, 1, 1, 1}};
-    batch.Quad(vertices);
+    batch.QuadTriangles(vertices);
 }
 } // namespace
 Core::Expected<void, std::string> DrawFloorItems(std::span<Kernel::FloorItemState> items,
@@ -88,7 +88,7 @@ Core::Expected<void, std::string> DrawGameLeaves(Render::ModelBatch& batch, cons
         {
             const auto quad = Render::MakeBillboard(view, leaf.position, leaf.scale, leaf.scale, leaf.light, 0, {0, 0},
                                                     {1, 1}, static_cast<std::uint16_t>(leaf.type), 3);
-            batch.Quad(Render::VerticesOf(quad));
+            batch.QuadTriangles(Render::VerticesOf(quad));
         }
         else if (map >= Maps::FirstChaosCastleMap && map <= Maps::LastChaosCastleMap)
             LeafInWorld(batch, leaf, leaf.spin.x, leaf.spin.y);
