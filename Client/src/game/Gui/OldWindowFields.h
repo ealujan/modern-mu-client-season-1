@@ -1,13 +1,10 @@
 #pragma once
 
-#include "Gui/GuiModel.h"
-#include "Gui/ViewFields.h"
 #include "Ui/OldControlViews.h"
 
 #include <format>
 #include <string>
 #include <string_view>
-#include <vector>
 
 // What the old windows' documents read (social Task 8): the fields of a text, a button and an EDIT as the documents
 // bind them, with their visitors (see ViewFields.h), and the views' conversions to them.

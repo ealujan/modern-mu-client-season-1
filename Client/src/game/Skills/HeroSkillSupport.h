@@ -1,7 +1,6 @@
 #pragma once
 
 #include "Core/Expected.h"
-#include "Crt/CrtRandom.h"
 #include "Combat/ActorCombat.h"
 #include "Models/LogicalAccess.h"
 #include "Skills/HeroSkills.h"

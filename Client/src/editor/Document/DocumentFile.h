@@ -2,6 +2,7 @@
 
 #include <cstdint>
 #include <string>
+#include <string_view>
 #include <vector>
 
 // The files of an install the editor holds (decision 2 of docs/superpowers/plans/2026-11-28-world-editor-stage-3.md):

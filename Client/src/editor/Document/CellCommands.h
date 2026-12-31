@@ -1,8 +1,10 @@
 #pragma once
 
+#include "Data/Terrain/TerrainGrid.h"
 #include "Document/Command.h"
 #include "Document/DocumentState.h"
 
+#include <cstddef>
 #include <cstdint>
 #include <string>
 #include <vector>
