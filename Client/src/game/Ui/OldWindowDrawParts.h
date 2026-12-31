@@ -1,13 +1,14 @@
 #pragma once
 
-#include "Core/PixelSize.h"
 #include "GameApi.h"
 #include "Render/EditRows.h"
 #include "Ui/OldControls.h"
 #include "Ui/OldWindowDraw.h"
 #include "Ui/OldWindows.h"
 
+#include <cstddef>
 #include <cstdint>
+#include <string>
 
 // What the old windows' views and steps share (CL8 milestone 7 and CL9 milestone 9; 06 § HUD y ventanas): the screen's
 // ratios, the EDIT's bitmap and the draw's mouse. All in 640 × 480; their documents draw them.

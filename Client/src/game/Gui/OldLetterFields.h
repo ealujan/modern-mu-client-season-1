@@ -3,6 +3,7 @@
 #include "Gui/GuiModel.h"
 #include "Gui/OldFriendsFields.h"
 #include "Gui/OldWindowFields.h"
+#include "Gui/ViewFields.h"
 #include "Ui/LetterWindowViews.h"
 
 #include <array>
