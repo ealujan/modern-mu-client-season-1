@@ -26,6 +26,7 @@
 #include "Monsters/MonsterCreation.h"
 #include "Kernel/WorldEntryResources.h"
 #include "Kernel/WorldState.h"
+#include "Maps/MapId.h"
 #include "Math/Ftol.h"
 #include "Terrain/TerrainDefines.h"
 #include "Audio/SoundId.h"
@@ -824,8 +825,12 @@ void RemoveTheCameraTourActors(Kernel::WorldState& world, const Kernel::CameraTo
 Core::Expected<void, std::string> StepTheCameraTour(const CameraTourContext& context)
 {
     Kernel::CameraTour& tour = context.world.CameraTour();
+    // Its cells and its characters are Crywolf's: elsewhere the order waits, and leaving in the middle ends the tour.
+    const bool inCrywolf = context.world.CurrentMap() == Maps::CrywolfMap;
+    if (!inCrywolf && CameraTourRunning(tour))
+        tour.stage = UndoStage;
     // 0x4033f0.
-    if (tour.stage == TourStage && tour.waiting && TourTimerFires(tour, context.now, TourDelay))
+    if (inCrywolf && tour.stage == TourStage && tour.waiting && TourTimerFires(tour, context.now, TourDelay))
         tour.waiting = false;
     if (tour.stage == UndoStage)
     {

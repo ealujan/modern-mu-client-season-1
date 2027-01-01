@@ -4,6 +4,7 @@
 #include "Input/Key.h"
 
 #include <SDL3/SDL_events.h>
+#include <SDL3/SDL_keycode.h>
 #include <SDL3/SDL_mouse.h>
 #include <SDL3/SDL_scancode.h>
 
@@ -72,13 +73,46 @@ std::optional<InputEvent> RepeatEventFor(SDL_Scancode scancode)
     }
 }
 
+struct KeypadKey
+{
+    SDL_Scancode keypad;
+    SDL_Scancode key;
+};
+
+// What the keypad does with NumLock off.
+constexpr std::array<KeypadKey, 9> KeypadMoves{{
+    {SDL_SCANCODE_KP_8, SDL_SCANCODE_UP},
+    {SDL_SCANCODE_KP_2, SDL_SCANCODE_DOWN},
+    {SDL_SCANCODE_KP_4, SDL_SCANCODE_LEFT},
+    {SDL_SCANCODE_KP_6, SDL_SCANCODE_RIGHT},
+    {SDL_SCANCODE_KP_7, SDL_SCANCODE_HOME},
+    {SDL_SCANCODE_KP_1, SDL_SCANCODE_END},
+    {SDL_SCANCODE_KP_9, SDL_SCANCODE_PAGEUP},
+    {SDL_SCANCODE_KP_3, SDL_SCANCODE_PAGEDOWN},
+    {SDL_SCANCODE_KP_PERIOD, SDL_SCANCODE_DELETE},
+}};
+
+// The key that a keypad key stands for, as Windows gives it to the original: Enter always and, with NumLock off, the
+// arrows and their neighbors. A release counts with any NumLock, which may have changed with the key down.
+SDL_Scancode WithoutTheKeypad(const SDL_KeyboardEvent& key, InputEvent::Kind kind)
+{
+    if (key.scancode == SDL_SCANCODE_KP_ENTER)
+    {
+        return SDL_SCANCODE_RETURN;
+    }
+    const auto move = std::ranges::find(KeypadMoves, key.scancode, &KeypadKey::keypad);
+    const bool moves = (key.mod & SDL_KMOD_NUM) == 0 || kind == InputEvent::Kind::KeyUp;
+    return move != KeypadMoves.end() && moves ? move->key : key.scancode;
+}
+
 std::optional<InputEvent> KeyEventFor(const SDL_KeyboardEvent& key, InputEvent::Kind kind)
 {
+    const SDL_Scancode scancode = WithoutTheKeypad(key, kind);
     if (key.repeat)
     {
-        return kind == InputEvent::Kind::KeyDown ? RepeatEventFor(key.scancode) : std::nullopt;
+        return kind == InputEvent::Kind::KeyDown ? RepeatEventFor(scancode) : std::nullopt;
     }
-    const auto mapped = KeyFor(key.scancode);
+    const auto mapped = KeyFor(scancode);
     if (!mapped)
     {
         return std::nullopt;

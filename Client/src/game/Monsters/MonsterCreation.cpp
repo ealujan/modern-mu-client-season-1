@@ -3,7 +3,6 @@
 #include "Core/TextCodec.h"
 #include "Kernel/TextEncodings.h"
 #include "Tables/ItemCode.h"
-#include "Monsters/MonstersState.h"
 #include "Core/Expected.h"
 #include "Kernel/ModelEffectArguments.h"
 #include "Models/Cloth.h"
@@ -127,12 +126,6 @@ Core::Expected<void, std::string> WrongWrite(const MonsterStep& step)
 {
     return Core::Unexpected(std::format("{:#x}: MuRet no sabe dónde va la escritura de {} bytes en +{:#x}",
                                         step.address, step.size, step.offset));
-}
-
-Core::Expected<void, std::string> NoModelTable(const MonsterStep& step)
-{
-    return Core::Unexpected(std::format("{:#x}: no Monsters::MonstersState for the model table's byte at +{:#x}",
-                                        step.address, step.offset));
 }
 
 Core::Expected<void, std::string> WriteThePart(Kernel::ActorItemPart& part, const MonsterStep& step,
@@ -518,9 +511,10 @@ private:
             actor.floatD8 = actor.position.z;
             return {};
         }
+        // The model's own, which its load already leaves so (Assets/MonsterModelTable).
         case MonsterStepKind::MeshFlag:
         case MonsterStepKind::ModelByte:
-            return PatchTheModel(actor, step);
+            return {};
         case MonsterStepKind::BoneName:
             Actors::NameABone(m_resources.world, *m_index, step.text, step.value);
             return {};
@@ -536,24 +530,6 @@ private:
                                      std::as_bytes(std::span(step.text)).end());
         bytes.push_back(std::byte{0});
         return PutActorText(actor, bytes, step.address);
-    }
-
-    Core::Expected<void, std::string> PatchTheModel(const Kernel::ActorState& actor, const MonsterStep& step)
-    {
-        MonstersState* monsters = Kernel::MonstersOf(m_resources);
-        if (monsters == nullptr)
-            return NoModelTable(step);
-        if (step.kind == MonsterStepKind::MeshFlag)
-            monsters->modelPatches.push_back({.model = actor.type,
-                                              .mesh = step.offset,
-                                              .offset = 0,
-                                              .value = static_cast<std::uint8_t>(step.value)});
-        else
-            monsters->modelPatches.push_back({.model = static_cast<std::uint16_t>(step.extra),
-                                              .mesh = std::nullopt,
-                                              .offset = step.offset,
-                                              .value = static_cast<std::uint8_t>(step.value)});
-        return {};
     }
 
     // 0x4ea030(character, action) with the action count of the type's model.

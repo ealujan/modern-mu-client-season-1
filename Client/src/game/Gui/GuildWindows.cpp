@@ -411,8 +411,9 @@ std::vector<GuildWarFields> SidesOf(const std::array<Guild::GuildWarSide, 2>& si
     int slot = 0;
     for (const Guild::GuildWarSide& side : sides)
     {
+        const bool known = side.markSource != Render::TextureSlot{};
         fields.push_back({.slot = slot++,
-                          .mark = Gui::GameSource(side.markSource),
+                          .mark = known ? Gui::GameSource(side.markSource) : std::string(),
                           .score = side.score,
                           .name = side.name,
                           .kind = side.kind});

@@ -747,6 +747,26 @@ TEST_F(GoldenGameModels, JointAndPortalResourcesPublishTheirRealPhysicalTextures
     }
 }
 
+// 0x61d81b uploads Skill\SwordEff.jpg among the HUD's textures, and the Dark Elf of Crywolf (0x4316f7, 0x431ae8) draws
+// it as a particle: it needs the image's size and components, as any other particle texture.
+TEST_F(GoldenGameModels, TheSwordParticleOfTheDarkElfPublishesItsTexture)
+{
+    FakeTextureStore textures;
+    RecordingSink sink;
+    Log log(sink, LogLevel::Debug);
+    GameModels models;
+    ASSERT_TRUE(models.Load(m_dataRoot, textures, log).HasValue());
+
+    constexpr TextureSlot sword{0x640};
+    const auto metadata = models.TextureMetadataOf(sword.value);
+    ASSERT_TRUE(metadata.has_value());
+    const auto uploaded = textures.Find(sword);
+    ASSERT_TRUE(uploaded.has_value());
+    EXPECT_EQ(metadata->size.x, static_cast<float>(uploaded->texture.textureWidth));
+    EXPECT_EQ(metadata->size.y, static_cast<float>(uploaded->texture.textureHeight));
+    EXPECT_EQ(metadata->components, 3);
+}
+
 // What both loaders ask for is in the lab: the original closes on a missing model texture (Q-C23), so with these
 // folders none is missing. With the .bmd's folder, 14 were missing, the pets' among them.
 TEST_F(GoldenGameModels, EveryTextureTheLoadersAskForIsThere)

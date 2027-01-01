@@ -21,9 +21,8 @@
 // Shift and the wheel arrive as horizontal.
 namespace Client::Platform::Sdl
 {
-// A scancode the client does not use gives std::nullopt. So does the keypad Enter: the original sees it as VK_RETURN,
-// but with a single Key::Enter, releasing one with the other down would release it; left for CL8, with its side, like
-// Shift (P-C08).
+// A scancode the client does not use gives std::nullopt. So does the keypad's: InputEventFor turns it into the key it
+// stands for, which depends on NumLock.
 [[nodiscard]] PLATFORM_API std::optional<Input::Key> KeyFor(SDL_Scancode scancode);
 
 // std::nullopt for a non-input event, a key or button the client does not use (X1, X2) and a wheel without a whole

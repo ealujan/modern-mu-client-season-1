@@ -4,7 +4,6 @@
 #include "Kernel/ModelEffectArguments.h"
 #include "Skills/AttackStep.h"
 #include "Skills/SkillsState.h"
-#include "Tables/ModelSlot.h"
 #include "Tables/PlayerModels.h"
 #include "Tables/PlayerActions.h"
 #include "Math/Angles.h"

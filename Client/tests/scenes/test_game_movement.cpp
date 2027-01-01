@@ -1286,6 +1286,7 @@ TEST(GameMovementTest, AChosenOffTheGridDiscardsTheClickAndACrywolfAltarClearsTh
 TEST(GameMovementTest, ABowWithoutArrowsLeavesMoveHero)
 {
     const auto tested = AHeroClickingAPlayer(185);
+    tested->world.OwnCharacter().characterClass = 2;
     tested->world.OwnCharacter().equipment[0].id = 0xffff;
     tested->world.OwnCharacter().equipment[1].id = 0x800;
     std::vector<std::size_t> texts;

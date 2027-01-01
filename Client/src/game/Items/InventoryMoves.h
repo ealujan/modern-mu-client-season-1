@@ -121,7 +121,8 @@ struct ItemFootprint
 ItemFootprintOf(const Tables::ItemTable* items, std::uint16_t type, std::string_view where);
 
 // The cell under the mouse for the cursor item on a grid from (left, top): _ftol of (mouse − corner) · 0.05f − size
-// · 0.5f + 0.5f, on the x87 (0x5ca2af..0x5ca2fd), which truncates toward 0.
+// · 0.5f + 0.5f, on the x87 (0x5ca2af..0x5ca2fd), which truncates toward 0; to the left of the grid or above it, −1
+// (the original took up to a whole cell there as the first one: Q-C476, fixed).
 struct GridCell
 {
     std::int32_t column = 0;
@@ -253,7 +254,7 @@ MoveTheLeftWeaponToTheRight(const InventoryMoveContext& context);
 [[nodiscard]] GAME_API Core::Expected<bool, std::string> CheckTheArrows(const InventoryMoveContext& context);
 
 // 0x5c35ad, from 0x5bec50 with no item in the cursor and without the click: the slot's mark (3 if a requirement is
-// missing, with +0x26 against the strength, Q-C475; otherwise 2), the item under the mouse and its tooltip's corner.
+// missing; otherwise 2), the item under the mouse and its tooltip's corner.
 GAME_API void HoverTheEquipment(const InventoryMoveContext& context, std::size_t slot, std::int32_t left,
                                 std::int32_t top, float width);
 

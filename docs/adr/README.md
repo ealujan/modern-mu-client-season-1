@@ -75,7 +75,7 @@ merecen un ADR propio y cuáles alcanzan con la fila de 07; hasta entonces, la f
 | ADR | Título | Estado |
 | --- | --- | --- |
 | [0015](0015-colisiones-de-ids-de-ventanas.md) | Identidad de asignación de las ventanas con ID repetido | propuesto e implementado en la rama de cierre H1/H9; Q-C1364 |
-| [0017](0017-viewport-truncado.md) | Registros de viewport incompletos conservan TooShort, sin inventar los campos faltantes | documenta el lector existente y la prueba de frontera de H1 (2026-11-15) |
+| [0017](0017-viewport-truncado.md) | Registros de viewport incompletos conservan TooShort, sin inventar los campos faltantes | documenta el lector existente y la prueba de frontera de H1 (2026-11-15); enmendado: las formas cortas del servidor se leen aparte (2026-12-30) |
 | [0018](0018-macros-en-cambio-de-servidor.md) | El cambio de servidor continúa si falla el guardado de macros | propuesto en H13 (2026-11-18) |
 | [0022](0022-subida-de-nivel.md) | Campos de subida de nivel en el wire | propuesto para el complemento de CL9 (2026-11-18) |
 

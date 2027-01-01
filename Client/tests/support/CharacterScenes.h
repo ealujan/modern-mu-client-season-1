@@ -793,6 +793,7 @@ inline std::vector<FamilyState> PetStates()
 // The quests
 
 inline constexpr std::int32_t QuestAlone = 0x1c2;
+inline constexpr std::int32_t QuestWidth = 190;
 inline constexpr std::int32_t QuestBeside = 0x104;
 inline constexpr std::int32_t DialogOfTheQuests = 30;
 
@@ -1094,20 +1095,22 @@ inline std::vector<FamilyState> QuestStates()
             [beside](CharacterScene& scene)
             {
                 TheQuestDialog(scene, 0, Quests::QuestNotStarted, 2, 4, beside);
-                // The column is 0x6a either side of 0x236 (Q-C871): this is just past it.
-                scene.mouse = Ui::Point{0x236 + 0x6a + 1, FirstAnswerTop(2, 4, false) + 5};
+                // The answers are as wide as the window: this is just past it.
+                scene.mouse =
+                    Ui::Point{(beside ? QuestBeside : QuestAlone) + QuestWidth, FirstAnswerTop(2, 4, false) + 5};
             });
         add(std::format("{}-respuesta-encima-borde", place),
             [beside](CharacterScene& scene)
             {
                 TheQuestDialog(scene, 0, Quests::QuestNotStarted, 2, 4, beside);
-                scene.mouse = Ui::Point{0x236 + 0x6a, FirstAnswerTop(2, 4, false) + 5};
+                scene.mouse =
+                    Ui::Point{(beside ? QuestBeside : QuestAlone) + QuestWidth - 1, FirstAnswerTop(2, 4, false) + 5};
             });
         add(std::format("{}-respuesta-encima-arriba", place),
             [beside](CharacterScene& scene)
             {
                 TheQuestDialog(scene, 0, Quests::QuestNotStarted, 2, 4, beside);
-                // 10 pixels above the first answer: the division truncates toward 0 (Q-C870).
+                // 10 pixels above the first answer: none.
                 scene.mouse = Ui::Point{(beside ? QuestBeside : QuestAlone) + 0x6a, FirstAnswerTop(2, 4, false) - 10};
             });
         // The list.

@@ -131,4 +131,53 @@ TEST(DynamicWorldLightTest, LightsChangeOnlyTheDynamicTableAndTheNextWindowRefre
     EXPECT_EQ(light.Lighting().cells[CellIndex(10, 10)], (TerrainLightColor{}));
     EXPECT_EQ(light.Lighting().cells[CellIndex(9, 10)], (TerrainLightColor{1.0f, 2.0f, 3.0f}));
 }
+
+// A teleport, a map change or the entry: the next drawing cuts a window that no step has copied yet.
+TEST(DynamicWorldLightTest, TheCellsThatEnterTheWindowTakeTheBaseLightBeforeTheyAreDrawn)
+{
+    DynamicWorldLight light;
+    const auto base = BaseLight();
+    light.PublishRange({.firstX = 10, .lastX = 12, .firstY = 20, .lastY = 22});
+    light.Update(*base);
+    light.Lighting().cells.fill(Retained);
+    light.PublishRange({.firstX = 200, .lastX = 202, .firstY = 210, .lastY = 212});
+    light.LightTheEnteringCells(*base);
+    for (std::size_t cell : {CellIndex(200, 210), CellIndex(202, 212), CellIndex(205, 215)})
+    {
+        EXPECT_EQ(light.Lighting().cells[cell], Base);
+    }
+    for (std::size_t cell : {CellIndex(199, 210), CellIndex(206, 215), CellIndex(10, 20)})
+    {
+        EXPECT_EQ(light.Lighting().cells[cell], Retained);
+    }
+}
+
+TEST(DynamicWorldLightTest, TheCellsThatStayInTheWindowKeepTheLightsOfTheStep)
+{
+    DynamicWorldLight light;
+    const auto base = BaseLight();
+    light.PublishRange({.firstX = 10, .lastX = 20, .firstY = 10, .lastY = 20});
+    light.Update(*base);
+    light.Lighting().cells.fill(Retained);
+    light.PublishRange({.firstX = 11, .lastX = 21, .firstY = 10, .lastY = 20});
+    light.LightTheEnteringCells(*base);
+    EXPECT_EQ(light.Lighting().cells[CellIndex(11, 10)], Retained);
+    EXPECT_EQ(light.Lighting().cells[CellIndex(23, 23)], Retained);
+    EXPECT_EQ(light.Lighting().cells[CellIndex(24, 10)], Base);
+    EXPECT_EQ(light.Lighting().cells[CellIndex(24, 23)], Base);
+}
+
+TEST(DynamicWorldLightTest, TheEnteringCellsAreFoundAcrossTheEdgeOfTheMap)
+{
+    DynamicWorldLight light;
+    const auto base = BaseLight();
+    light.PublishRange({.firstX = 250, .lastX = 252, .firstY = 0, .lastY = 0});
+    light.Update(*base);
+    light.Lighting().cells.fill(Retained);
+    light.PublishRange({.firstX = -4, .lastX = 0, .firstY = 0, .lastY = 0});
+    light.LightTheEnteringCells(*base);
+    EXPECT_EQ(light.Lighting().cells[CellIndex(255, 0)], Retained);
+    EXPECT_EQ(light.Lighting().cells[CellIndex(0, 0)], Base);
+    EXPECT_EQ(light.Lighting().cells[CellIndex(3, 3)], Base);
+}
 } // namespace

@@ -79,7 +79,8 @@ std::vector<std::uint16_t> SlotsOf(const SpriteBatch& batch)
     return slots;
 }
 
-// The top row of the batch's quads as the renderers sample it (nearest): from the screen column `x`, each pixel's color.
+// The top row of the batch's quads as the renderers sample it (nearest): from the screen column `x`, each pixel's
+// color.
 std::vector<std::uint32_t> TopRow(const SpriteBatch& batch, const FakeTextureStore& store, int x)
 {
     std::vector<std::uint32_t> row;
@@ -95,9 +96,9 @@ std::vector<std::uint32_t> TopRow(const SpriteBatch& batch, const FakeTextureSto
             for (float pixel = 0.5f; pixel < right.x - left.x; ++pixel)
             {
                 const auto texel = static_cast<std::size_t>((left.u + pixel * step) * 256.0f) * 4;
-                row.push_back(std::bit_cast<std::uint32_t>(std::array{
-                    box->texture.pixels.at(texel), box->texture.pixels.at(texel + 1),
-                    box->texture.pixels.at(texel + 2), box->texture.pixels.at(texel + 3)}));
+                row.push_back(std::bit_cast<std::uint32_t>(
+                    std::array{box->texture.pixels.at(texel), box->texture.pixels.at(texel + 1),
+                               box->texture.pixels.at(texel + 2), box->texture.pixels.at(texel + 3)}));
             }
         }
     }

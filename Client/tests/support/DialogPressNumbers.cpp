@@ -44,9 +44,9 @@ void AddANumberBox(std::vector<PressCase>& cases, int id, Core::PixelSize screen
     cases.push_back(
         CaseOf(base + " type", OpenState(empty), TypeText("1234567"), Reach{.open = id, .line = "edits=0,7"}));
     Append(cases, EdgeCases(base + " yes", typed, NarrowYesBox(), screen, Reach{.open = 0, .sent = {sent}}, false));
-    // 0x7d's no clears the number but not the EDIT (Q-C1295): the seven digits stay in the field.
+    // 0x7d's no clears the number and the EDIT (Q-C1295, fixed): no digit stays in the field.
     Append(cases, EdgeCases(base + " no", typed, NarrowNoBox(), screen,
-                            Reach{.open = 0, .noPacket = true, .line = "edits=0,7"}, false));
+                            Reach{.open = 0, .noPacket = true, .line = "edits=0,0"}, false));
     cases.push_back(CaseOf(base + " enter", typed, KeyPress(Key::Enter), Reach{.open = id, .noPacket = true}));
     cases.push_back(CaseOf(base + " escape", typed, KeyPress(Key::Escape), Reach{.open = 0, .noPacket = true}));
 }

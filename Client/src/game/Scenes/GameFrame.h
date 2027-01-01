@@ -116,6 +116,7 @@ struct GameFrame
     // The guild marks (0x5f16a0), each in its slot of the scene's table.
     Guild::GuildMarkTextures guildMarks;
     bool sent = false;
+    bool questsAsked = false;
     bool firstStep = true;
     bool connectionLost = false;
     bool holdFrame = true;

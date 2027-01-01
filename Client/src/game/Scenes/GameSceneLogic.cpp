@@ -440,9 +440,9 @@ Core::Expected<void, std::string> StepTheParticles(GameFrame& frame)
                 frame.worldClock, Effects::ParticleOwnersAmong(world.Map().objects),
                 Effects::ParticleActorActionsAmong(world.Actors()),
                 Effects::ParticleTextureHeightsOf(frame.worldModels), &DynamicLight(frame).Lighting(),
-                Effects::ParticleActorHandsAmong(world.Actors(), world.HeroIndex()),
-                Effects::ParticleOwnerBonesOf(world), [&](Audio::SoundId sound) { world.RequestSound(sound); },
-                Effects::ParticleOwnerStatesOf(world), &frame.sprites);
+                Effects::ParticleActorHandsAmong(world.Actors()), Effects::ParticleOwnerBonesOf(world),
+                [&](Audio::SoundId sound) { world.RequestSound(sound); }, Effects::ParticleOwnerStatesOf(world),
+                &frame.sprites);
         });
 }
 

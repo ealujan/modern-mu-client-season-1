@@ -48,8 +48,8 @@ struct ShownItem
     std::uint8_t ancient = 0;
 };
 
-// 0x4c83ec..0x4c8486: the hands. An empty right hand does not touch the level; an empty left one releases the published
-// hero's raven ([0x743a170], 0x4c8438).
+// 0x4c83ec..0x4c8486: the hands. An empty right hand does not touch the level; an empty left one releases the
+// character's raven (0x4c8438 released the published hero's: Q-C803, fixed).
 Core::Expected<void, std::string> ShowInTheHand(Kernel::ActorState& actor, std::size_t hand, const ShownItem& item,
                                                 const IViewportHooks& hooks)
 {
@@ -59,7 +59,7 @@ Core::Expected<void, std::string> ShowInTheHand(Kernel::ActorState& actor, std::
         part.model = Kernel::NoItemModel;
         part.flags1b = 0;
         if (hand == 1)
-            hooks.ReleaseThePublishedHerosRaven();
+            actor.darkSpirit.reset();
         return {};
     }
     part.model = ModelOf(item.type);
