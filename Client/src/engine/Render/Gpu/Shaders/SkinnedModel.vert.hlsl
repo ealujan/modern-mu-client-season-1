@@ -22,7 +22,10 @@ cbuffer SkinnedDrawUniforms : register(b1, space1)
     int lit;
     float4 color;
     float2 uvShift;
-    float2 unused;
+    int flattened;
+    float groundSpread;
+    float3 groundOrigin;
+    float unused;
 };
 
 // The frame's bones, three rows each: row r of a bone is (m[0][r], m[1][r], m[2][r], m[3][r]) of its
@@ -56,6 +59,9 @@ static const float3 Light = float3(1.3f, 0.0f, 2.0f);
 static const float Gain = 0.8f;
 static const float Ambient = 0.4f;
 static const float Darkest = 0.2f;
+// Render::FlattenOnTheGround's horizon and lift.
+static const float Horizon = 4000.0f;
+static const float Lift = 5.0f;
 
 struct SkinnedDraw
 {
@@ -67,6 +73,9 @@ struct SkinnedDraw
     bool lit;
     float4 color;
     float2 uvShift;
+    bool flattened;
+    float groundSpread;
+    float3 groundOrigin;
 };
 
 struct Bone
@@ -87,6 +96,9 @@ SkinnedDraw ReadDraw()
     draw.lit = lit != 0;
     draw.color = color;
     draw.uvShift = uvShift;
+    draw.flattened = flattened != 0;
+    draw.groundSpread = groundSpread;
+    draw.groundOrigin = groundOrigin;
     return draw;
 }
 
@@ -130,6 +142,19 @@ float3 SkinPosition(SkinnedDraw draw, Bone bone, float3 rest)
     return world;
 }
 
+// Render::FlattenOnTheGround, which works in double on the CPU.
+float3 OnTheGround(SkinnedDraw draw, float3 world)
+{
+    const float3 origin = draw.groundOrigin;
+    const float x = world.x - origin.x;
+    const float z = world.z - origin.z;
+    precise float3 flat;
+    flat.x = (x + draw.groundSpread) * z / (z - Horizon) + x + origin.x;
+    flat.y = (world.y - origin.y) + origin.y;
+    flat.z = origin.z + Lift;
+    return flat;
+}
+
 // Render::NormalLight, in its order: y, x and z.
 float NormalLight(float3 normal)
 {
@@ -145,7 +170,11 @@ Output main(Input input)
     const float3 depthAxis = eyeDepthAxis;
     const float depthOffset = eyeDepthOffset;
     const Bone positionBone = BoneAt(draw.firstPaletteRow, input.positionAndBone.w);
-    const float3 world = SkinPosition(draw, positionBone, input.positionAndBone.xyz);
+    float3 world = SkinPosition(draw, positionBone, input.positionAndBone.xyz);
+    if (draw.flattened)
+    {
+        world = OnTheGround(draw, world);
+    }
     float4 shaded = draw.color;
     if (draw.lit)
     {

@@ -231,6 +231,10 @@ inline constexpr const char* SkinnedFirstPaletteRowUniform = "firstPaletteRow";
 inline constexpr const char* SkinnedLitUniform = "lit";
 inline constexpr const char* SkinnedColorUniform = "color";
 inline constexpr const char* SkinnedUvShiftUniform = "uvShift";
+// 0 or 1, as int (glUniform1i): whether the recipe has a ground, whose spread and origin follow.
+inline constexpr const char* SkinnedFlattenedUniform = "flattened";
+inline constexpr const char* SkinnedGroundSpreadUniform = "groundSpread";
+inline constexpr const char* SkinnedGroundOriginUniform = "groundOrigin";
 // The palettes' buffer texture: a samplerBuffer, given its texture unit (glUniform1i).
 inline constexpr const char* SkinnedPaletteRowsUniform = "paletteRows";
 // That unit; the fragment shader's image stays on unit 0, where everything else binds its textures.
@@ -257,6 +261,9 @@ uniform uint firstPaletteRow;
 uniform int lit;
 uniform vec4 color;
 uniform vec2 uvShift;
+uniform int flattened;
+uniform float groundSpread;
+uniform vec3 groundOrigin;
 uniform samplerBuffer paletteRows;
 out vec2 fragmentUv;
 out vec4 fragmentColor;
@@ -270,6 +277,9 @@ const vec3 Light = vec3(1.3, 0.0, 2.0);
 const float Gain = 0.8;
 const float Ambient = 0.4;
 const float Darkest = 0.2;
+// Render::FlattenOnTheGround's horizon and lift.
+const float Horizon = 4000.0;
+const float Lift = 5.0;
 struct Bone
 {
     vec4 x;
@@ -304,6 +314,17 @@ vec3 SkinPosition(Bone bone, vec3 rest)
     MU_PRECISE vec3 world = around * scale + position;
     return world;
 }
+// Render::FlattenOnTheGround, which works in double on the CPU.
+vec3 OnTheGround(vec3 world)
+{
+    float x = world.x - groundOrigin.x;
+    float z = world.z - groundOrigin.z;
+    MU_PRECISE vec3 flattenedPosition;
+    flattenedPosition.x = (x + groundSpread) * z / (z - Horizon) + x + groundOrigin.x;
+    flattenedPosition.y = (world.y - groundOrigin.y) + groundOrigin.y;
+    flattenedPosition.z = groundOrigin.z + Lift;
+    return flattenedPosition;
+}
 // Render::NormalLight, in its order: y, x and z.
 float NormalLight(vec3 normal)
 {
@@ -314,6 +335,10 @@ void main()
 {
     Bone positionBone = BoneAt(positionAndBone.w);
     vec3 world = SkinPosition(positionBone, positionAndBone.xyz);
+    if (flattened != 0)
+    {
+        world = OnTheGround(world);
+    }
     vec4 shaded = color;
     if (lit != 0)
     {

@@ -14,6 +14,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <limits>
+#include <optional>
 #include <span>
 
 namespace Client::Actors::Drawing
@@ -52,10 +53,13 @@ bool MeshSkin::Skins(std::size_t index, const Data::Models::Mesh& mesh, const Mo
     return Takes(index) && &mesh == &m_model->meshes[index] && index < m_meshes.size() && &skinned == &m_meshes[index];
 }
 
-void MeshSkin::Draw(Render::ModelBatch& batch, std::size_t index, const Render::SkinnedLook& look) const
+void MeshSkin::Draw(Render::ModelBatch& batch, std::size_t index, const Render::SkinnedLook& look,
+                    const std::optional<Render::GroundProjection>& ground) const
 {
+    Render::SkinRecipe recipe = m_recipe;
+    recipe.ground = ground;
     batch.SkinnedTriangles(Render::MeshKey{.serial = m_serial, .mesh = static_cast<std::uint16_t>(index)},
-                           m_model->meshes[index], m_palette->In(batch), m_recipe, look);
+                           m_model->meshes[index], m_palette->In(batch), recipe, look);
 }
 
 void MeshSkin::LeaveUnskinned(std::size_t index)

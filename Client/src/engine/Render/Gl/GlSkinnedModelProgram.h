@@ -83,6 +83,9 @@ private:
         Lit,
         Color,
         UvShift,
+        Flattened,
+        GroundSpread,
+        GroundOrigin,
         PaletteRows,
         Count,
     };

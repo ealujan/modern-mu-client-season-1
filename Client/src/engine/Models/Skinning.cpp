@@ -82,16 +82,4 @@ float NormalLight(const glm::vec3& worldNormal)
 {
     return Render::NormalLight(worldNormal);
 }
-
-glm::vec3 FlattenOnTheGround(const glm::vec3& world, const glm::vec3& objectPosition, float spread)
-{
-    constexpr float Horizon = 4000.0f; // 0x6b8c14
-    constexpr float Lift = 5.0f;       // 0x6b87f8
-    // 0x4f0040..0x4f0074: x' and z' stay unstored on the x87 stack and X comes out in double with a single FSTP; y goes
-    // through float (0x4f0052) before py is added.
-    const double x = static_cast<double>(world.x) - objectPosition.x;
-    const double z = static_cast<double>(world.z) - objectPosition.z;
-    const double flatX = (x + spread) * z / (z - Horizon) + x + objectPosition.x;
-    return {static_cast<float>(flatX), (world.y - objectPosition.y) + objectPosition.y, objectPosition.z + Lift};
-}
 } // namespace Client::Models

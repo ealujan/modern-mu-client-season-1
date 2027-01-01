@@ -42,6 +42,9 @@ constexpr std::array UniformNames{ModelViewProjectionUniform,
                                   SkinnedLitUniform,
                                   SkinnedColorUniform,
                                   SkinnedUvShiftUniform,
+                                  SkinnedFlattenedUniform,
+                                  SkinnedGroundSpreadUniform,
+                                  SkinnedGroundOriginUniform,
                                   SkinnedPaletteRowsUniform};
 // SkinnedModelVertexShader's FormulaWorld and FormulaAroundBones.
 static_assert(static_cast<GLint>(SkinFormula::World) == 1);
@@ -138,5 +141,12 @@ void GlSkinnedModelProgram::SetSkinnedUniforms(const SkinnedDraw& draw, std::siz
     m_gl->uniform1i(At(Uniform::Lit), draw.look.lit ? 1 : 0);
     m_gl->uniform4f(At(Uniform::Color), color.red, color.green, color.blue, color.alpha);
     m_gl->uniform2f(At(Uniform::UvShift), draw.look.uvShift.x, draw.look.uvShift.y);
+    m_gl->uniform1i(At(Uniform::Flattened), recipe.ground.has_value() ? 1 : 0);
+    if (recipe.ground.has_value())
+    {
+        const glm::vec3& origin = recipe.ground->origin;
+        m_gl->uniform1f(At(Uniform::GroundSpread), recipe.ground->spread);
+        m_gl->uniform3f(At(Uniform::GroundOrigin), origin.x, origin.y, origin.z);
+    }
 }
 } // namespace Client::Render::Gl

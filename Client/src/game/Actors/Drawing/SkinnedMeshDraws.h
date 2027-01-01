@@ -11,6 +11,7 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <optional>
 #include <span>
 #include <vector>
 
@@ -62,8 +63,10 @@ public:
     // draw.
     [[nodiscard]] bool Skins(std::size_t index, const Data::Models::Mesh& mesh,
                              const Models::SkinnedMesh& skinned) const;
-    // Mesh `index` as a skinned draw with `look`, in the batch's current state; only after Skins says so.
-    void Draw(Render::ModelBatch& batch, std::size_t index, const Render::SkinnedLook& look) const;
+    // Mesh `index` as a skinned draw with `look`, in the batch's current state, taken to `ground` if there is one; only
+    // after Skins says so.
+    void Draw(Render::ModelBatch& batch, std::size_t index, const Render::SkinnedLook& look,
+              const std::optional<Render::GroundProjection>& ground = std::nullopt) const;
 
     // Leaves mesh `index`, one it takes, unskinned on the CPU: empty in `meshes` until SkinOnTheCpu.
     void LeaveUnskinned(std::size_t index);

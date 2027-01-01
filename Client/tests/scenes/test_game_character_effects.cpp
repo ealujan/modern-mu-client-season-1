@@ -1,5 +1,6 @@
 #include "Models/IModelLibrary.h"
 #include "Models/Cloth.h"
+#include "Render/Skin/SkinMath.h"
 #include "Tables/ModelSlot.h"
 #include "Actors/Drawing/GameCharacterEffects.h"
 
@@ -14,7 +15,6 @@
 #include "Math/HalfLifeMath.h"
 #include "Math/OriginalRotation.h"
 #include "Models/Skeleton.h"
-#include "Models/Skinning.h"
 #include "Models/ModelId.h"
 #include "Render/Pass3D.h"
 #include "Render/TextureSlot.h"
@@ -1313,7 +1313,7 @@ TEST_F(GameRavenTest, InCastleSiegeTheShadowFansOutWith2500)
         {
             const glm::vec3 body = vertices[corner].position;
             const glm::vec3 shadow = vertices[6 + corner].position;
-            EXPECT_EQ(shadow, Client::Models::FlattenOnTheGround(body, ground, spread)) << corner;
+            EXPECT_EQ(shadow, Client::Render::FlattenOnTheGround(body, {ground, spread})) << corner;
         }
     }
 }

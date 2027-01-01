@@ -100,6 +100,7 @@ GpuQueuedDraw ModelDrawOf(const ModelBatch& batch, const ModelDrawCommand& comma
 
 SkinnedDrawUniforms SkinnedUniformsOf(const SkinnedDraw& skinned, std::size_t firstPaletteRow)
 {
+    const GroundProjection ground = skinned.recipe.ground.value_or(GroundProjection{});
     return SkinnedDrawUniforms{.position = skinned.recipe.position,
                                .scale = skinned.recipe.scale,
                                .formula = static_cast<std::int32_t>(skinned.recipe.formula),
@@ -107,7 +108,10 @@ SkinnedDrawUniforms SkinnedUniformsOf(const SkinnedDraw& skinned, std::size_t fi
                                .firstPaletteRow = static_cast<std::uint32_t>(firstPaletteRow),
                                .lit = skinned.look.lit ? 1 : 0,
                                .color = skinned.look.color,
-                               .uvShift = skinned.look.uvShift};
+                               .uvShift = skinned.look.uvShift,
+                               .flattened = skinned.recipe.ground.has_value() ? 1 : 0,
+                               .groundSpread = ground.spread,
+                               .groundOrigin = ground.origin};
 }
 } // namespace
 

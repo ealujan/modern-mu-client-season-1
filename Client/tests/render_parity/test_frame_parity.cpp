@@ -429,21 +429,22 @@ TEST_F(FrameParityTest, NearlyCoplanarSquares)
         });
 }
 
-// Each skinned case of support/SkinnedScenes.h in a cell of a 4 × 3 grid, then a cell with two palettes in one flush,
-// where the second draw's rows do not start at 0. `withTheMeshes` false draws the same cells without the skinned draws.
+// Each skinned case of support/SkinnedScenes.h in a cell of a grid with a row for every four, then a cell with two
+// palettes in one flush, where the second draw's rows do not start at 0. `withTheMeshes` false draws the same cells
+// without the skinned draws.
 void DrawSkinnedCells(SceneCanvas& canvas, const Data::Models::Mesh& mesh, bool withTheMeshes)
 {
     constexpr int Columns = 4;
-    constexpr int Rows = 3;
     constexpr int CellWidth = Render::ReferenceWidth / Columns;
-    constexpr int CellHeight = Render::ReferenceHeight / Rows;
     const std::vector<SkinnedCase> cases = SkinnedCases();
+    const int rows = static_cast<int>(cases.size()) / Columns + 1;
+    const int cellHeight = Render::ReferenceHeight / rows;
     for (std::size_t cell = 0; cell <= cases.size(); ++cell)
     {
         const auto column = static_cast<int>(cell) % Columns;
         const auto row = static_cast<int>(cell) / Columns;
         const Render::Pass3D pass =
-            TestPass(canvas.screen, Render::ViewportRect{column * CellWidth, row * CellHeight, CellWidth, CellHeight});
+            TestPass(canvas.screen, Render::ViewportRect{column * CellWidth, row * cellHeight, CellWidth, cellHeight});
         if (!withTheMeshes)
             RecordWithoutTheMesh(canvas.models, pass);
         else if (cell < cases.size())

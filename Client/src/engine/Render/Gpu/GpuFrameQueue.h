@@ -71,8 +71,8 @@ struct GpuGuiUniforms
 
 // SkinnedModel.vert.hlsl's SkinnedDrawUniforms, byte for byte: a skinned draw's Render::SkinRecipe and
 // Render::SkinnedLook, and the row of the frame's palettes where its palette starts (GpuFrameQueue::PaletteRowBytes).
-// `formula` is the SkinFormula's value, `lit` 0 or 1. Vulkan 1.0's uniform layout puts a float3 on 16 bytes, so the
-// float3 opens the block.
+// `formula` is the SkinFormula's value, `lit` and `flattened` (a recipe with a ground) 0 or 1. Vulkan 1.0's uniform
+// layout puts a float3 on 16 bytes.
 struct SkinnedDrawUniforms
 {
     glm::vec3 position{};
@@ -83,14 +83,18 @@ struct SkinnedDrawUniforms
     std::int32_t lit = 0;
     Color color{};
     glm::vec2 uvShift{};
-    glm::vec2 unused{};
+    std::int32_t flattened = 0;
+    float groundSpread = 0.0f;
+    glm::vec3 groundOrigin{};
+    float unused = 0.0f;
 
     friend bool operator==(const SkinnedDrawUniforms&, const SkinnedDrawUniforms&) = default;
 };
-static_assert(sizeof(SkinnedDrawUniforms) == 64);
+static_assert(sizeof(SkinnedDrawUniforms) == 80);
 static_assert(offsetof(SkinnedDrawUniforms, formula) == 16);
 static_assert(offsetof(SkinnedDrawUniforms, color) == 32);
 static_assert(offsetof(SkinnedDrawUniforms, uvShift) == 48);
+static_assert(offsetof(SkinnedDrawUniforms, groundOrigin) == 64);
 
 enum class GpuDrawKind : std::uint8_t
 {

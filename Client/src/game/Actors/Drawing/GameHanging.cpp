@@ -1256,10 +1256,8 @@ bool WeaponsOnTheBack(const Kernel::ActorState& actor, Maps::MapId map)
     constexpr Tables::PlayerAction FirstBackAction = 0x99;
     constexpr Tables::PlayerAction LastBackAction = Tables::ClassPrizeAction;
     const bool event = map >= Maps::FirstBloodCastleMap && map <= Maps::LastChaosCastleMap;
-    const bool restingInFlight =
-        (map == Maps::AtlansMap || (map >= Maps::FirstKalimaMap && map <= Maps::LastKalimaMap) ||
-         map == Maps::SeventhKalimaMap) &&
-        (actor.animation.action == 0x15 || actor.animation.action == 0x1d);
+    const bool restingInFlight = (map == Maps::AtlansMap || Maps::IsKalimaMap(map)) &&
+                                 (actor.animation.action == 0x15 || actor.animation.action == 0x1d);
     return !event && (actor.safeZone != 0 || restingInFlight ||
                       (actor.animation.action >= FirstBackAction && actor.animation.action <= LastBackAction));
 }
