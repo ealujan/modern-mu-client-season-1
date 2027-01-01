@@ -257,7 +257,8 @@ TEST_P(GuildDrawingTest, WithoutTheMarksTheWarIsCut)
 }
 
 // 0x5a7a01..0x5a7cbd: the F3 23 needs neither the own guild nor the war. The names look up the first 1999 entries,
-// even if tableCount is lower; the second name that does not exist uses mark 0.
+// even if tableCount is lower; the second name, which does not exist, has no mark (the original gave it the first
+// guild's: Q-C1285, fixed).
 TEST_P(GuildDrawingTest, SoccerShowsTheReceivedTeamsWithoutTheHeroGuild)
 {
     auto& soccer = m_world->GuildBattle().soccer;
@@ -274,7 +275,7 @@ TEST_P(GuildDrawingTest, SoccerShowsTheReceivedTeamsWithoutTheHeroGuild)
     EXPECT_TRUE(m_view->secondScore);
     EXPECT_EQ(m_view->soccerLeft, 205);
     EXPECT_EQ(m_view->soccer[0].markSource.value, MarkSlot(RivalGuild));
-    EXPECT_EQ(m_view->soccer[1].markSource.value, MarkSlot(0));
+    EXPECT_EQ(m_view->soccer[1].markSource, Client::Render::TextureSlot{});
     EXPECT_EQ(m_view->soccer[0].score, "27");
     EXPECT_EQ(m_view->soccer[0].name, "Teros");
     EXPECT_EQ(m_view->soccer[0].kind, "otro");
@@ -284,7 +285,8 @@ TEST_P(GuildDrawingTest, SoccerShowsTheReceivedTeamsWithoutTheHeroGuild)
     EXPECT_EQ(Draws(m_random), 2);
 }
 
-// With the war the soccer follows it, and the last entry of the table is not searched (0x5a7870 stops at 1998).
+// With the war the soccer follows it, and the last entry of the table is not searched (0x5a7870 stops at 1998), so its
+// guild has no mark.
 TEST_P(GuildDrawingTest, SoccerFollowsTheWarAndDoesNotSearchTheLastGuild)
 {
     States().guild.warOn = 1;
@@ -299,7 +301,7 @@ TEST_P(GuildDrawingTest, SoccerFollowsTheWarAndDoesNotSearchTheLastGuild)
     ASSERT_TRUE(m_view.has_value());
     EXPECT_TRUE(m_view->shown);
     EXPECT_TRUE(m_view->secondScore);
-    EXPECT_EQ(m_view->soccer[0].markSource.value, MarkSlot(0));
+    EXPECT_EQ(m_view->soccer[0].markSource, Client::Render::TextureSlot{});
     EXPECT_EQ(m_view->soccer[1].markSource.value, MarkSlot(HeroGuild));
     EXPECT_EQ(Draws(m_random), 4);
 }

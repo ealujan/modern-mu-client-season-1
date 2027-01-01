@@ -152,12 +152,9 @@ void HideTheDialogEdit(Ui::ChatInputState& input)
         input.focus = Ui::ChatFocus::Game;
 }
 
-// 0x4b8886..0x4b88e2: with 0x77f3b6b at 0, the 0x100 bytes of the field in use and its length at 0, and the chat
-// closed; with the serial number input (0x77f3b6b), nothing (0x4b888f).
-void ForgetWhatWasTyped(const Kernel::WorldState& world, Ui::ChatInputState& input, Ui::GameUiState& ui)
+// 0x4b8886..0x4b88e2: the 0x100 bytes of the field in use and its length at 0, and the chat closed.
+void ForgetWhatWasTyped(Ui::ChatInputState& input, Ui::GameUiState& ui)
 {
-    if (world.SerialEntry())
-        return;
     input.messageBuffer.fill('\0');
     input.messageLength = 0;
     ui.chatOpen = false;
@@ -583,7 +580,7 @@ Core::Expected<void, std::string> TakeTheShopTitle(const GameChatContext& contex
         context.world.PersonalShop().ownTitle = std::string(typed);
     else if (auto said = AddNotice(context, BadShopTitleText, Ui::SystemMessage, "0x4b5607"); !said.HasValue())
         return said;
-    ForgetWhatWasTyped(context.world, input, ui);
+    ForgetWhatWasTyped(input, ui);
     return {};
 }
 } // namespace
@@ -715,6 +712,9 @@ Core::Expected<void, std::string> PressEnterInTheGame(const GameChatContext& con
         return Core::Unexpected(taken.Error());
     if (taken.Value())
         return {};
+    // 0x4b5614 and 0x4b8888: the serial number input's window took its Enter above, so a 0x77f3b6b still on is one that
+    // a 94 of another type left behind. The original swallowed every Enter from then on (Q-C1346, fixed).
+    context.world.SerialEntry() = false;
     ReadWhatWasTyped(input, ui.chatOpen);
     if (input.messageLength == 0 && !input.otherInput)
     {
@@ -730,7 +730,7 @@ Core::Expected<void, std::string> PressEnterInTheGame(const GameChatContext& con
     {
         context.world.ChatInput().typedMoney = Crt::Atoi(Ui::CStringOf(input.messageBuffer));
         HideTheDialogEdit(input);
-        ForgetWhatWasTyped(context.world, input, ui);
+        ForgetWhatWasTyped(input, ui);
         return {};
     }
     // 0x4b55b3..0x4b560f: with 0x78aba60 at 1, what was typed is the personal shop's title and is not said: with
@@ -738,10 +738,6 @@ Core::Expected<void, std::string> PressEnterInTheGame(const GameChatContext& con
     // to 0x4b8886.
     if (context.world.PersonalShop().dialogMode == ShopTitleDialogMode)
         return TakeTheShopTitle(context);
-    // 0x4b5614..0x4b561e and 0x4b8888: with the serial number input (0x77f3b6b), nothing more: it is not said, the
-    // buffer is not emptied and the field is not closed.
-    if (context.world.SerialEntry())
-        return {};
     auto said = SayWhatWasTyped(context);
     if (!said.HasValue())
         return Core::Unexpected(said.Error());
@@ -751,7 +747,7 @@ Core::Expected<void, std::string> PressEnterInTheGame(const GameChatContext& con
     Ui::SetTheChatFields(input, std::string_view{}, std::nullopt);
     Ui::ShowTheChatFields(input, Hide, &context.world.GameUi().focusedList);
     Ui::ScrollTheLog(context.chat.log, ui.chatModes, ScrollAfterSaying);
-    ForgetWhatWasTyped(context.world, input, ui);
+    ForgetWhatWasTyped(input, ui);
     return {};
 }
 

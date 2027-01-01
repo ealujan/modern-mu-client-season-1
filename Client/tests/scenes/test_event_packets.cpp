@@ -1450,31 +1450,29 @@ TEST_F(EventPacketsTest, TheCrywolfStateReloadsTheLightAndTheAttributes)
     EXPECT_EQ(world.CameraTour().stage, 5);
 }
 
-// In Lorencia and Devias BD 00 also reloads, from World1 and World3 (Q-C1340): TerrainLight1 is missing and leaves the
-// fatal notice; .att 11 or 31 is missing too. What was loaded stays as it was. With 0 again it reloads its own.
-TEST_F(EventPacketsTest, TheCrywolfStateReloadsTheCurrentMapToo)
+// In Lorencia and Devias BD 00 only keeps the state, which the entry to Crywolf reads: the original looks for Crywolf's
+// files in the current map's folder and closes with the fatal notice (Q-C1340).
+TEST_F(EventPacketsTest, TheCrywolfStateLeavesTheOtherMapsAlone)
 {
     for (const std::int32_t map : {0, 2})
     {
         SCOPED_TRACE(map);
         world.CurrentMap() = Client::Maps::MapId{map};
         world.Crywolf().state = 0;
-        world.FatalDataMessage().reset();
         LoadTheTerrain(static_cast<std::uint8_t>(map));
-        // The copies, on the heap: the light takes 768 KB and the Windows stack is 1 MB.
+        // The copy, on the heap: the light takes 768 KB and the Windows stack is 1 MB.
         const auto lighting = std::make_unique<Client::Terrain::TerrainLighting>(*terrain.lighting);
-        const auto attributes = std::make_unique<Client::Data::Terrain::TerrainAttributes>(*terrain.attributes);
-        Applied(Events::CrywolfState{.state = 1, .stage = 0});
-        const std::string folder = map == 0 ? "World1" : "World3";
-        ASSERT_TRUE(world.FatalDataMessage().has_value());
-        EXPECT_EQ(*world.FatalDataMessage(), "Data\\" + folder + "\\TerrainLight1.OZJ - File not exist.");
-        EXPECT_EQ(terrain.lighting->cells, lighting->cells);
-        EXPECT_EQ(terrain.attributes->cells, attributes->cells);
-
         terrain.attributes->cells[0] = 0x55;
-        Applied(Events::CrywolfState{.state = 0, .stage = 0});
-        EXPECT_EQ(terrain.attributes->cells, attributes->cells);
+        for (const std::uint8_t state : {std::uint8_t{1}, std::uint8_t{0}})
+        {
+            Applied(Events::CrywolfState{.state = state, .stage = 0});
+            EXPECT_EQ(world.Crywolf().state, state);
+            EXPECT_FALSE(world.FatalDataMessage().has_value());
+            EXPECT_EQ(terrain.lighting->cells, lighting->cells);
+            EXPECT_EQ(terrain.attributes->cells[0], 0x55);
+        }
     }
+    world.CurrentMap() = Client::Maps::CrywolfMap;
     world.Crywolf().state = 0;
     dataRoot.clear();
     const std::string cut = Cut(Events::CrywolfState{.state = 1, .stage = 0});

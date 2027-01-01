@@ -135,6 +135,30 @@ TEST(FloorItemsProtocolTest, ReadsTheDropResultAndTheStatFruit)
     EXPECT_EQ(ErrorOf(FloorItems::ReadStatFruit(PacketOf(Bytes({0xc1, 0x04, 0x2c, 0x23})))), ProtocolError::TooShort);
 }
 
+// The GameServer 0.97 (0x47d810) says it all in one byte: the stat in the high nibble and the points in the low one.
+TEST(FloorItemsProtocolTest, TheShortFruitCarriesTheStatAndThePointsInOneByte)
+{
+    const auto read = [](int byte)
+    { return FloorItems::ReadShortStatFruit(PacketOf(Bytes({0xc1, 0x04, 0x2c, byte}))); };
+    const auto agility = read(0x23);
+    ASSERT_TRUE(agility.HasValue());
+    EXPECT_EQ(agility.Value().result, 0);
+    EXPECT_EQ(agility.Value().points, 3);
+    EXPECT_EQ(agility.Value().stat, 2);
+    const auto energy = read(0x01);
+    ASSERT_TRUE(energy.HasValue());
+    EXPECT_EQ(energy.Value().result, 0);
+    EXPECT_EQ(energy.Value().points, 1);
+    EXPECT_EQ(energy.Value().stat, 0);
+    const auto failed = read(0x70);
+    ASSERT_TRUE(failed.HasValue());
+    EXPECT_EQ(failed.Value().result, 1);
+    const auto full = read(0xc0);
+    ASSERT_TRUE(full.HasValue());
+    EXPECT_EQ(full.Value().result, 2);
+    EXPECT_EQ(ErrorOf(FloorItems::ReadShortStatFruit(PacketOf(Bytes({0xc1, 0x03, 0x2c})))), ProtocolError::TooShort);
+}
+
 // 0x566755..0x566b40: C1 05 22 with the index, the XOR32 from pkt[3], as C3.
 TEST(FloorItemsProtocolTest, ThePickUpIsAnEncryptedC1OfFiveBytes)
 {

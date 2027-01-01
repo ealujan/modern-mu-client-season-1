@@ -430,6 +430,28 @@ TEST_P(PetTooltipTest, TheSecondHoverDrawsTheRaven)
     EXPECT_EQ(m_kept.views[0].top, BoxY - 84);
 }
 
+// 0x423b1d with an option outside 0x5b2320's table: it has no line, so the box goes on with the next one (Q-C694,
+// fixed).
+TEST_P(PetTooltipTest, AnUnknownOptionHasNoLine)
+{
+    ItemState raven = TheRaven();
+    raven.optionCount = 2;
+    raven.optionBytes[0] = 0x01;
+    raven.optionBytes[1] = 0x50;
+    raven.optionBytes[Client::Kernel::ItemOptionValueOffset + 1] = 4;
+
+    const auto drawn = HoverTwice(raven);
+
+    ASSERT_TRUE(drawn.HasValue()) << drawn.Error();
+    EXPECT_EQ(Lines().text[10], "Si: Senor");
+    EXPECT_EQ(Lines().text[11], "Opcion +4");
+    ASSERT_EQ(m_kept.views.size(), 1u);
+    ASSERT_FALSE(m_kept.views[0].lines.empty());
+    EXPECT_EQ(m_kept.views[0].lines.back().text, "Opcion +4");
+    // The same box as with the known option alone.
+    EXPECT_EQ(m_kept.views[0].top, BoxY - 84);
+}
+
 // 0x423839..0x423887: the hero's leadership adds in 16 bits: 65500 + 100 is 64, and 151 are missing.
 TEST_P(PetTooltipTest, TheRavenLeadershipAddsInSixteenBits)
 {

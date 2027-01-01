@@ -252,6 +252,10 @@ Core::Expected<void, std::string> FaunaModels::ApplyModelOp(const MonsterModelOp
     case MonsterModelOpKind::ModelByte:
         target.bytes.insert_or_assign(op.index, static_cast<std::uint8_t>(op.value));
         break;
+    case MonsterModelOpKind::MeshShine:
+        if (op.index < target.meshes.size())
+            target.meshes[op.index].shines = op.value != 0;
+        break;
     case MonsterModelOpKind::JpegTexture:
     case MonsterModelOpKind::TgaTexture:
     {

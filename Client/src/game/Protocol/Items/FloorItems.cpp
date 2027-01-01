@@ -52,6 +52,8 @@ using FruitPoints = Network::Field<std::uint8_t, 4>;
 using FruitStat = Network::Field<std::uint8_t, 5>;
 constexpr Network::PacketLayout StatFruitLayout{
     {Network::PacketType::C1, StatFruitOpcode, std::nullopt}, FruitStat::End, 0x4de500};
+constexpr Network::PacketLayout ShortStatFruitLayout{
+    {Network::PacketType::C1, StatFruitOpcode, std::nullopt}, FruitResult::End, 0x4de500};
 
 std::uint16_t ReadKey(std::span<const std::byte, KeySize> bytes)
 {
@@ -156,6 +158,25 @@ Core::Expected<StatFruit, Network::ProtocolError> ReadStatFruit(const Network::P
                                    return StatFruit{.result = reader.Read<FruitResult>(),
                                                     .points = reader.Read<FruitPoints>(),
                                                     .stat = reader.Read<FruitStat>()};
+                               });
+}
+
+Core::Expected<StatFruit, Network::ProtocolError> ReadShortStatFruit(const Network::Packet& packet)
+{
+    constexpr std::uint8_t NoMore = 0xc0;
+    constexpr std::uint8_t Failed = 0x40;
+    constexpr std::uint8_t StatMask = 0x03;
+    constexpr std::uint8_t PointsMask = 0x0f;
+    return Network::ReadPacket(packet, ShortStatFruitLayout,
+                               [](Network::LayoutReader& reader)
+                               {
+                                   const std::uint8_t all = reader.Read<FruitResult>();
+                                   if ((all & NoMore) == NoMore)
+                                       return StatFruit{.result = 2};
+                                   if ((all & Failed) != 0)
+                                       return StatFruit{.result = 1};
+                                   return StatFruit{.points = static_cast<std::uint8_t>(all & PointsMask),
+                                                    .stat = static_cast<std::uint8_t>(all >> 4 & StatMask)};
                                });
 }
 

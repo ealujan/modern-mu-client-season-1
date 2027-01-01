@@ -580,6 +580,27 @@ TEST_P(SecondGuildWindowTest, BackFromTheNameReturnsToTheQuestion)
     EXPECT_EQ(Input().dialogEdit.base.state, Client::Ui::HiddenWindow);
 }
 
+// 0x6570b0 from the name page, as Esc closes the panel: the name's field is emptied and hidden, and the game gets the
+// keyboard back (Q-C1291, fixed).
+TEST_P(SecondGuildWindowTest, ClosingFromTheNamePageGivesTheKeyboardBack)
+{
+    OpenIt();
+    ASSERT_TRUE(Draw().HasValue());
+    Click(Client::Guild::SecondGuildCreateButton);
+    ASSERT_TRUE(Draw().HasValue());
+    ASSERT_EQ(Input().focus, Client::Ui::ChatFocus::Dialog);
+    Client::Ui::TypeInTheChat(Input(), "Ombu");
+    Client::Tests::RegisteredPanel<Client::Guild::GuildPanels> guild(
+        *m_world, m_world->States().guild, m_world->States().castleSiege.data, m_world->States().chat, Sender());
+    Client::Ui::PanelRegistry panels(*m_world, m_random);
+    ASSERT_TRUE(panels.Close(Client::Ui::SecondGuildPanel).HasValue());
+    EXPECT_EQ(m_world->Panels().delegated.secondGuild, 0);
+    EXPECT_FALSE(Input().dialogFieldOn);
+    EXPECT_EQ(Input().dialogEdit.text.Value(), "");
+    EXPECT_EQ(Input().dialogEdit.base.state, Client::Ui::HiddenWindow);
+    EXPECT_EQ(Input().focus, Client::Ui::ChatFocus::Game);
+}
+
 // 0x655c10 (the mark alone, Q-C1288): Next with the empty mark gives notice 0x7e; with a color, the confirmation; on
 // the confirmation, Next sends only the two 54 00.
 TEST_P(SecondGuildWindowTest, TheMarkOnlyPagesSendNoCreate)

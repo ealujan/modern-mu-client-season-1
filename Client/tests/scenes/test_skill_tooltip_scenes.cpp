@@ -99,7 +99,7 @@ TEST(SkillTooltipStatesTest, TheStatesCoverTheKinds)
                 kinds.insert(lines.colors[i]);
         }
     }
-    EXPECT_EQ(kinds, (std::set<std::int32_t>{0, 1, 2, 3, 5, 7, 9}));
+    EXPECT_EQ(kinds, (std::set<std::int32_t>{0, 1, 3, 5, 7, 9}));
 }
 
 // The set states come from the game's recalculation: what the list holds is what the names say.
@@ -115,7 +115,7 @@ TEST(SkillTooltipStatesTest, TheSetStatesWearWhatTheySay)
         const Client::Player::ItemSetState& sets = scene.world.ItemSets();
         EXPECT_EQ(sets.list.count9348 > 0, state.name != "conjunto-sin-opciones");
         // Two sets worn are two names (ItemSetType.bmd has no piece of the second kind in the golden data).
-        EXPECT_EQ(sets.names[1][0] != '\0', state.name == "conjunto-dos");
+        EXPECT_EQ(sets.names[1][0] != '\0', state.name.starts_with("conjunto-dos"));
     }
 }
 

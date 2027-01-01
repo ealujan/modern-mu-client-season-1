@@ -33,8 +33,6 @@ namespace
 constexpr float CellsPerUnit = 0.01f;
 // The last cell 0x5f99e0 accepts, in x and in y: 254, because it takes the next one.
 constexpr std::int32_t LastSampledCell = 254;
-// The RGB window of 0x5fbf60 includes the four cells of the last block.
-constexpr std::int32_t LightWindowTail = 3;
 static_assert(std::numeric_limits<float>::is_iec559 && std::numeric_limits<float>::digits == 24);
 static_assert(std::numeric_limits<double>::is_iec559 && std::numeric_limits<double>::digits == 53);
 

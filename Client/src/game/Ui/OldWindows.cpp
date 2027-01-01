@@ -1564,12 +1564,15 @@ Core::Expected<void, std::string> StepTheOldWindows(OldWindowManager& manager, c
     if ((globals.keyboardFocus == Ui::ChatFocus::Game || globals.keyboardFocus == Ui::ChatFocus::OldWindow) &&
         view.keyEdge && view.keyEdge(F5Key))
         ShowTheWindowList(manager, 1);
-    // 0x490561..0x4905a2: F6 hides the windows, or shows them again if it hid any.
+    // 0x490561..0x4905a2: F6 hides the windows, or shows them again if it hid any. With none to hide, the next F6 hides
+    // too (the original stayed waiting for some to show: Q-C573, fixed).
     if (view.keyEdge && view.keyEdge(F6Key) && (manager.hiddenByF6 == 0 || !manager.hidden.empty()))
     {
         manager.hiddenByF6 = (manager.hiddenByF6 + 1) % 2;
         if (auto hidden = HideTheOldWindows(manager, manager.hiddenByF6, 1, globals, &view); !hidden.HasValue())
             return hidden;
+        if (manager.hidden.empty())
+            manager.hiddenByF6 = 0;
     }
     // 0x4905a2..0x4905bf: the hidden friends window is released (0x4914e0); on showing again, 0x4906a0 opens it
     // (Q-C448).

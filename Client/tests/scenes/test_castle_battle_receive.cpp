@@ -375,6 +375,23 @@ TEST_P(CastleBattleReceiveTest, CrownRegistrationKeepsUnsignedDurationWrapAndThe
     ExpectNoRandom();
 }
 
+// 1980 joins the notice (1489 or 1491) and the seconds already done. The Text.bmd of the 1.02i server's data has no
+// 1980, and the window with the count would open without a word.
+TEST_P(CastleBattleReceiveTest, WithoutTheCountsFormatTheCrownRegistrationStillSaysItsNotice)
+{
+    std::map<std::size_t, std::string> table = BattleTexts();
+    table.erase(1980);
+    m_texts = Client::Tests::MakeTextTable(table);
+    const auto& dialog = m_world->Panels().delegated.panelDialog;
+
+    Apply(Battle::CrownRegistration{.result = 0});
+    EXPECT_EQ(dialog.lines[0], "mensaje 1489");
+    EXPECT_EQ(dialog.timerMs, 30000u);
+
+    Apply(Battle::CrownRegistration{.result = 2, .elapsed = 12000});
+    EXPECT_EQ(dialog.lines[0], "mensaje 1491");
+}
+
 TEST_P(CastleBattleReceiveTest, SiegeSideClearsOnlyTheFirstOpposingBitAndZeroPreservesFlags)
 {
     auto& hero = Actor(m_world->HeroIndex());

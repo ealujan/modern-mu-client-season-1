@@ -47,7 +47,7 @@ struct CrownAccess
 struct CrownRegistration
 {
     std::uint8_t result = 0;
-    std::uint32_t elapsed = 0;
+    std::uint32_t elapsed = 0; // ms; 0 in the server's five-byte form
 };
 struct CrownState
 {

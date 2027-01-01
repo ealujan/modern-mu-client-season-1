@@ -2,7 +2,6 @@
 
 #include <gtest/gtest.h>
 
-#include <cstddef>
 #include <string>
 
 // 0x554d20 and 0x555030 (CL8 milestone 3; Q-C453): the list of those who whispered. The names are invented.
@@ -36,23 +35,24 @@ TEST(WhisperSendersTest, TheNextSlotWrapsAfterTen)
     EXPECT_EQ(senders.next, 1);
 }
 
-// strcpy of a 10-byte name leaves its '\0' in the next slot: the two read as one until the neighbor is written.
-TEST(WhisperSendersTest, ATenByteNameRunsIntoTheNextSlot)
+// A 10-byte name fills its slot and stays there: it neither empties the next one nor is read with it. The original's
+// strcpy and strcmp ran from one slot into the next (Q-C512, fixed).
+TEST(WhisperSendersTest, ATenByteNameStaysInItsSlot)
 {
     WhisperSenders senders;
-    senders.bytes[10] = 'x';
-    senders.bytes[11] = 'y';
+    senders.next = 1;
+    RememberTheWhisperSender(senders, 1, "Tordo");
+    senders.next = 0;
     RememberTheWhisperSender(senders, 1, "Calandrias");
-
     EXPECT_EQ(WhisperSenderAt(senders, 0), "Calandrias");
-    EXPECT_EQ(WhisperSenderAt(senders, 1), "");
+    EXPECT_EQ(WhisperSenderAt(senders, 1), "Tordo");
 
-    WhisperSenders crossed;
-    crossed.bytes.fill('\0');
-    for (std::size_t i = 0; i < 10; ++i)
-        crossed.bytes[i] = 'z';
-    crossed.bytes[10] = 'w';
-    EXPECT_EQ(WhisperSenderAt(crossed, 0), "zzzzzzzzzzw");
+    // The last slot too, and a sender already in the list is not written again.
+    senders.next = 9;
+    RememberTheWhisperSender(senders, 1, "Golondrina");
+    EXPECT_EQ(WhisperSenderAt(senders, 9), "Golondrina");
+    RememberTheWhisperSender(senders, 1, "Calandrias");
+    EXPECT_EQ(senders.next, 0);
 }
 
 // 0x555030: the 110 bytes at 0, the next one stays.

@@ -5,15 +5,16 @@
 <body data-model="quest" data-class-al-lado="beside">
 <!-- The quest window: what the NPC says with its answers (1) or the list (2), and the character window's quest button. The
      order of the elements is the draw's. Each thing that takes the mouse is its own zone, so the game clicks, and stands
-     the asked items' 3D, where the thing is; an answer is the exception: it takes the click at the row of its `top`. -->
+     the asked items' 3D, where the thing is; an answer is the exception: it takes the click at the row of its `top`, as
+     wide as the window. -->
 <div id="ventana" mu-zone="ventana">
     <div data-if="window != 0">
         <div id="panel"></div>
         <div class="letra" id="titulo" data-if="titleShown">{{title}}</div>
         <img id="titulo-raya" src="raya.png"/>
     </div>
-    <!-- The cross: in the title's row with the list, as in the other windows, and in the foot with the dialog, because
-         there the game spends for the answers any click from the title down to the last of them. -->
+    <!-- The cross: in the title's row with the list, as in the other windows, and in the foot with the dialog, under
+         the answers. -->
     <div id="cerrar" mu-zone="cerrar" data-class-al-pie="window == 1">
         <div id="cerrar-fondo" data-if="window == 1" data-class-encima="closeHelpShown"></div>
         <img data-if="window != 0" data-class-encima="closeHelpShown" src="cerrar.png"/>

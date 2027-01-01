@@ -187,6 +187,7 @@ struct GuildPositionsView
 // The war score (0x5a76b0, and the soccer's 0x5a7a01 after it).
 struct GuildWarSide
 {
+    // The slot 0 if the client does not know the guild yet: no mark.
     Render::TextureSlot markSource{};
     std::string score;
     std::string name;

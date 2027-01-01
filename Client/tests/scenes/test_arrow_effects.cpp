@@ -1008,9 +1008,9 @@ TEST(ArrowEffectsTest, TheBlastSkillLeavesItsEffectAndItsJoint)
 }
 
 // Skill 0x18 without a target (the flag at 1, 0x53e2e0), in Lorencia and Devias: three arrows with +0x24 at a, a + 15
-// and a − 15, which returns to a; with 0xa24 or 0xa25 in +0x2b8, four at a + 5, a + 15, a − 5 and a − 15, and +0x24
-// stays at a + 15 (Q-C1218). Each shot with 0x53d9a0's own record and the creation exit's, the arrows with +0x88 at 1,
-// and the batch count; with 0xa25, H3's shine follows (0x53e642).
+// and a − 15, which returns to a; with 0xa24 or 0xa25 in +0x2b8, four at a + 5, a + 15, a − 5 and a − 15, which also
+// returns to a (Q-C1218, fixed). Each shot with 0x53d9a0's own record and the creation exit's, the arrows with +0x88 at
+// 1, and the batch count; with 0xa25, H3's shine follows (0x53e642).
 
 TEST(ArrowEffectsTest, TheFlaggedShotFansTheArrows)
 {
@@ -1022,8 +1022,8 @@ TEST(ArrowEffectsTest, TheFlaggedShotFansTheArrows)
         bool shines;
     };
     const std::array cases{Case{0xffff, {90.0f, 105.0f, 75.0f}, 90.0f, false},
-                           Case{0xa24, {95.0f, 105.0f, 85.0f, 75.0f}, 105.0f, false},
-                           Case{0xa25, {95.0f, 105.0f, 85.0f, 75.0f}, 105.0f, true}};
+                           Case{0xa24, {95.0f, 105.0f, 85.0f, 75.0f}, 90.0f, false},
+                           Case{0xa25, {95.0f, 105.0f, 85.0f, 75.0f}, 90.0f, true}};
     for (const std::int32_t map : {0, 2})
     {
         for (const Case& probe : cases)
@@ -1730,10 +1730,10 @@ TEST(ArrowEffectsTest, TheAquagoldArrowFallsAndBounces)
 // stop at 0x53e75b's own record (milestone 4); the 0x2e (0x53df2a's effect 0x13a) is in
 // TheBlastSkillLeavesItsEffectAndItsJoint, and the 0x34 does not get there: it stops at 0x4f9899. The flag of 0x18
 // without a target fires 0x53e2e0's fan: three arrows with the hero's angles' z at 0, 15 and −15, which returns to 0,
-// and stops at 0x53e365; with 0xa24 or 0xa25 in +0x2b8, four at 5, 15, −5 and −15, which stays at 15 (Q-C1181), and
-// stops at 0x53e4dd. Each shot draws the 3848 rand() of 0x53d9a0's own record and as many at the creation's exit. The
-// 0xa25's shine 0x53e642 is covered with the body, the pools and the interleaved RNG below. In Lorencia, Devias and
-// Icarus (10).
+// and stops at 0x53e365; with 0xa24 or 0xa25 in +0x2b8, four at 5, 15, −5 and −15, which also returns to 0 (Q-C1181,
+// fixed), and stops at 0x53e4dd. Each shot draws the 3848 rand() of 0x53d9a0's own record and as many at the creation's
+// exit. The 0xa25's shine 0x53e642 is covered with the body, the pools and the interleaved RNG below. In Lorencia,
+// Devias and Icarus (10).
 
 TEST(ArrowEffectsTest, TheSkillShotsAndTheFanContinueAfterShooting)
 {
@@ -1751,11 +1751,10 @@ TEST(ArrowEffectsTest, TheSkillShotsAndTheFanContinueAfterShooting)
     // read of 0x502b12 (the flag) and the same.
     const int withTarget = CountingWithTarget + SkillRead + ShotReads;
     const int withoutTarget = CountingWithoutTarget + 2 * SkillRead + ShotReads;
-    const std::array cases{
-        Case{"la 0x33", 0x33, NoTarget, 0xffff, "", {0.0f}, 0.0f},
-        Case{"la 0x18 sin blanco", 0x18, NoTarget, 0xffff, "", {0.0f, 15.0f, -15.0f}, 0.0f},
-        Case{"la 0x18 con la 0xa24", 0x18, NoTarget, 0xa24, "", {5.0f, 15.0f, -5.0f, -15.0f}, 15.0f},
-        Case{"la 0x18 con la 0xa25", 0x18, NoTarget, 0xa25, "", {5.0f, 15.0f, -5.0f, -15.0f}, 15.0f}};
+    const std::array cases{Case{"la 0x33", 0x33, NoTarget, 0xffff, "", {0.0f}, 0.0f},
+                           Case{"la 0x18 sin blanco", 0x18, NoTarget, 0xffff, "", {0.0f, 15.0f, -15.0f}, 0.0f},
+                           Case{"la 0x18 con la 0xa24", 0x18, NoTarget, 0xa24, "", {5.0f, 15.0f, -5.0f, -15.0f}, 0.0f},
+                           Case{"la 0x18 con la 0xa25", 0x18, NoTarget, 0xa25, "", {5.0f, 15.0f, -5.0f, -15.0f}, 0.0f}};
     for (const std::int32_t map : {0, 2, 10})
     {
         for (const Case& probe : cases)

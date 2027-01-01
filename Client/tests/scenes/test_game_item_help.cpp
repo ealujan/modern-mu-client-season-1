@@ -339,7 +339,8 @@ TEST_P(GameItemHelpTest, TheMagicTheDefenseAndTheWrappedRequirements)
 }
 
 // 0x5afc09 and 0x5aff9b..0x5b04c3: the table fills once per item, with 14 closes of the own record; with the same item
-// it draws nothing even if the stats change (Q-C750), and with the record already open, neither.
+// or with the record already open it draws nothing. Whether the hero can use each level follows the stats all the same
+// (the original kept the first answer: Q-C750, fixed).
 TEST_P(GameItemHelpTest, TheTableFillsOncePerItem)
 {
     CrtRandom expected = m_random;
@@ -351,6 +352,11 @@ TEST_P(GameItemHelpTest, TheTableFillsOncePerItem)
     ASSERT_TRUE(Help(Sword).HasValue());
     EXPECT_EQ(m_random.State(), expected.State());
     EXPECT_EQ(Levels().rows[13][Client::Tooltips::ItemHelpUsable], 0);
+    m_world->OwnCharacter().agility = 1000;
+    ASSERT_TRUE(Help(Sword).HasValue());
+    EXPECT_EQ(m_random.State(), expected.State());
+    EXPECT_EQ(Levels().rows[13][Client::Tooltips::ItemHelpUsable], 1);
+    m_world->OwnCharacter().agility = 0;
 
     ASSERT_TRUE(Help(Shield).HasValue());
     expected.Discard(FillRandoms);

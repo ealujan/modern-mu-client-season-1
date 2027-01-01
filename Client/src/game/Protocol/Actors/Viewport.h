@@ -192,9 +192,18 @@ struct MagicAttackCount
 // WrongPacket with another type or opcode; TooShort without a field the original reads (of the last record, up to the
 // last byte it reads). Extra bytes are ignored.
 [[nodiscard]] GAME_API Core::Expected<Players, Network::ProtocolError> ReadPlayers(const Network::Packet& packet);
+// The 12 of the GameServer 0.97 when its records do not go through the server's DLL, 32 bytes each: the equipment is
+// the 0.97's (11 bytes with the class), which comes out as the client's own 17, and the effects are two bytes. Only a
+// packet that is exactly those records; anything else is WrongPacket.
+[[nodiscard]] GAME_API Core::Expected<Players, Network::ProtocolError> ReadShortPlayers(const Network::Packet& packet);
 [[nodiscard]] GAME_API Core::Expected<Leave, Network::ProtocolError> ReadLeave(const Network::Packet& packet);
 [[nodiscard]] GAME_API Core::Expected<Transformed, Network::ProtocolError>
 ReadTransformed(const Network::Packet& packet);
+// The 45 of the same server, 22 bytes a record. Two orders are known: the server's own (the effects in two bytes at +6,
+// the name at +8, and the target and the direction after it) and the client's cut after the name, as the wire showed on
+// XP (docs/research/14-transformacion-en-vmxp.md); there the target is the cell itself. A name at +8 tells them apart.
+[[nodiscard]] GAME_API Core::Expected<Transformed, Network::ProtocolError>
+ReadShortTransformed(const Network::Packet& packet);
 [[nodiscard]] GAME_API Core::Expected<EquipmentShown, Network::ProtocolError>
 ReadEquipmentShown(const Network::Packet& packet);
 [[nodiscard]] GAME_API Core::Expected<Position, Network::ProtocolError> ReadPosition(const Network::Packet& packet);

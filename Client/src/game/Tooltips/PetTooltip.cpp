@@ -182,8 +182,11 @@ Core::Expected<void, std::string> WriteTheOptions(Ui::GameHudContext& hud, Toolt
                 std::format("0x423b0c: la opción {} de {} lee su valor fuera de D+0x2b..D+0x3b", i, item.optionCount));
         const std::uint8_t tag = item.optionBytes[i];
         const std::uint8_t value = item.optionBytes[Kernel::ItemOptionValueOffset + i];
-        if (auto written = WriteAnOption(hud, lines, type, tag, value); !written.HasValue())
-            return written;
+        const auto written = WriteAnOption(hud, lines, type, tag, value);
+        if (!written.HasValue())
+            return Core::Unexpected(written.Error());
+        if (!written.Value())
+            continue;
         lines.Color(TooltipOption);
         lines.Bold(0);
         lines.Next();

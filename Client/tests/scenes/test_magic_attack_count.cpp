@@ -236,8 +236,8 @@ protected:
 };
 
 // 0x4cedec..0x4cefe4 without targets: [0x5767964] with the slot, the two 0x5fd of 0x53d810 (born at the striker's bone
-// +0x2bd, with its angles and the light (1; 0.5; 0.2), and 0x53fdb0 takes them to the HERO's hand bone over the
-// striker's bones: Q-C854), sound 0x76, action 0x96, the skill in +0x38e and +0x381 at 1. A single rand(): the close
+// +0x2bd, with its angles and the light (1; 0.5; 0.2), and 0x53fdb0 keeps them at the striker's own hand: Q-C854,
+// fixed), sound 0x76, action 0x96, the skill in +0x38e and +0x381 at 1. A single rand(): the close
 // of +0x38e.
 TEST_F(MagicAttackCountTest, TheCasterRaisesTheShineAndKeepsTheSkill)
 {
@@ -252,7 +252,7 @@ TEST_F(MagicAttackCountTest, TheCasterRaisesTheShineAndKeepsTheSkill)
         EXPECT_EQ(shine.subtype, static_cast<std::int32_t>(index * 2));
         EXPECT_EQ(shine.life, 36);
         EXPECT_EQ(shine.start, glm::vec3(1010.0f, 2000.0f, 50.0f));
-        EXPECT_EQ(shine.position, glm::vec3(1000.0f, 2020.0f, 50.0f));
+        EXPECT_EQ(shine.position, glm::vec3(1010.0f, 2000.0f, 50.0f));
         EXPECT_EQ(shine.angles, glm::vec3(45.0f, 0.0f, 90.0f));
         EXPECT_EQ(shine.light, glm::vec3(1.0f, 0.5f, 0.2f));
         EXPECT_EQ(shine.typedOwner,
@@ -394,12 +394,12 @@ TEST_F(MagicAttackCountTest, AMonsterCasterTakesTheActionOfItsModel)
     EXPECT_EQ(Caster().byte38e, Magic);
 }
 
-// The particle step asks for the hand with ParticleActorHandsAmong: the hero's over the owner's bones.
+// The particle step asks for the hand with ParticleActorHandsAmong: the owner's, over the owner's bones.
 TEST_F(MagicAttackCountTest, TheStepFindsTheHandOfTheOwner)
 {
-    const auto hands = Client::Effects::ParticleActorHandsAmong(m_world->Actors(), HeroSlot);
-    EXPECT_EQ(hands(CasterSlot, 0), std::optional(glm::vec3(1000.0f, 2020.0f, 50.0f)));
-    EXPECT_EQ(hands(CasterSlot, 2), std::optional(glm::vec3(1000.0f, 2020.0f, 50.0f)));
+    const auto hands = Client::Effects::ParticleActorHandsAmong(m_world->Actors());
+    EXPECT_EQ(hands(CasterSlot, 0), std::optional(glm::vec3(1010.0f, 2000.0f, 50.0f)));
+    EXPECT_EQ(hands(CasterSlot, 2), std::optional(glm::vec3(1010.0f, 2000.0f, 50.0f)));
     EXPECT_EQ(hands(401, 0), std::nullopt);
 }
 } // namespace
