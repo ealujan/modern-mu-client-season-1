@@ -442,8 +442,7 @@ void CharacterCloth::Draw(Render::ModelBatch& batch, const Cloth& cloth, const g
                     .color = vertexColor,
                 };
             }
-            batch.Triangle({square[0], square[1], square[2]});
-            batch.Triangle({square[0], square[2], square[3]});
+            batch.QuadTriangles(square);
         }
     }
 }

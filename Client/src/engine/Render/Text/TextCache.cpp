@@ -78,6 +78,12 @@ TextCache::~TextCache()
 Core::Expected<void, std::string> TextCache::Draw(SpriteBatch& batch, int x, int y, std::string_view text,
                                                   const TextStyle& style)
 {
+    return DrawFrom(batch, x, y, text, style, 0);
+}
+
+Core::Expected<void, std::string> TextCache::DrawFrom(SpriteBatch& batch, int x, int y, std::string_view text,
+                                                      const TextStyle& style, int firstColumn)
+{
     if (text.empty())
     {
         return {};
@@ -87,37 +93,14 @@ Core::Expected<void, std::string> TextCache::Draw(SpriteBatch& batch, int x, int
     {
         return Core::Unexpected(found.Error());
     }
-    DrawPieces(batch, *found.Value(), x, y);
+    DrawPieces(batch, *found.Value(), TextPieces(x, y, found.Value()->extent, batch.Screen(), firstColumn));
     return {};
 }
 
-Core::Expected<void, std::string> TextCache::DrawClippedAtLeft(SpriteBatch& batch, int x, int y, std::string_view text,
-                                                               const TextStyle& style)
-{
-    if (x >= 0)
-    {
-        return Draw(batch, x, y, text, style);
-    }
-    if (text.empty())
-    {
-        return {};
-    }
-    // 0x4670f9..0x46711c: the width is cx + x, 0 if negative, and x becomes 0.
-    if (m_rasterizer->Measure(style.font, text).width + x <= 0)
-    {
-        return {};
-    }
-    const Core::Expected<Entries::iterator, std::string> found = Find(Key{style.font, style.colors, text, -x}, batch);
-    if (!found.HasValue())
-    {
-        return Core::Unexpected(found.Error());
-    }
-    DrawPieces(batch, *found.Value(), 0, y);
-    return {};
-}
-
-Core::Expected<void, std::string> TextCache::DrawColumns(SpriteBatch& batch, int x, int y, std::string_view text,
-                                                         const TextStyle& style, int firstColumn, int columns)
+Core::Expected<const TextCache::Entry*, std::string> TextCache::FindColumns(const SpriteBatch& batch,
+                                                                            std::string_view text,
+                                                                            const TextStyle& style, int firstColumn,
+                                                                            int columns)
 {
     // 0x4671b4..0x4671cf: below 0 columns, the rep stos clearing the DIB gets 3 · columns / 4 in ecx, which unsigned is
     // huge.
@@ -126,13 +109,23 @@ Core::Expected<void, std::string> TextCache::DrawColumns(SpriteBatch& batch, int
             std::format("0x4671cf: la caja de {} columnas: el rep stos limpiaría fuera del DIB", columns));
     // 0x467289: no columns, no pieces.
     if (columns == 0)
-        return {};
+        return nullptr;
     const Core::Expected<Entries::iterator, std::string> found =
         Find(Key{.font = style.font, .colors = style.colors, .text = text, .skipped = firstColumn, .columns = columns},
              batch);
     if (!found.HasValue())
         return Core::Unexpected(found.Error());
-    DrawPieces(batch, *found.Value(), x, y);
+    return &*found.Value();
+}
+
+Core::Expected<void, std::string> TextCache::DrawColumns(SpriteBatch& batch, int x, int y, std::string_view text,
+                                                         const TextStyle& style, int firstColumn, int columns)
+{
+    const Core::Expected<const Entry*, std::string> found = FindColumns(batch, text, style, firstColumn, columns);
+    if (!found.HasValue())
+        return Core::Unexpected(found.Error());
+    if (const Entry* entry = found.Value())
+        DrawPieces(batch, *entry, TextPieces(x, y, entry->extent, batch.Screen()));
     return {};
 }
 
@@ -140,18 +133,11 @@ Core::Expected<void, std::string> TextCache::DrawColumnsAtPixels(SpriteBatch& ba
                                                                  std::string_view text, const TextStyle& style,
                                                                  int firstColumn, int columns)
 {
-    if (columns < 0)
-        return Core::Unexpected(
-            std::format("0x4671cf: la caja de {} columnas: el rep stos limpiaría fuera del DIB", columns));
-    if (columns == 0)
-        return {};
-
-    const Core::Expected<Entries::iterator, std::string> found =
-        Find(Key{.font = style.font, .colors = style.colors, .text = text, .skipped = firstColumn, .columns = columns},
-             batch);
+    const Core::Expected<const Entry*, std::string> found = FindColumns(batch, text, style, firstColumn, columns);
     if (!found.HasValue())
         return Core::Unexpected(found.Error());
-    DrawPiecesAtPixels(batch, *found.Value(), pixelX, pixelY);
+    if (const Entry* entry = found.Value())
+        DrawPieces(batch, *entry, TextPiecesAtPixels(pixelX, pixelY, entry->extent, batch.Screen()));
     return {};
 }
 
@@ -170,22 +156,9 @@ Core::Expected<void, std::string> TextCache::DrawBoxed(SpriteBatch& batch, int x
     return {};
 }
 
-void TextCache::DrawPieces(SpriteBatch& batch, const Entry& entry, int x, int y)
+void TextCache::DrawPieces(SpriteBatch& batch, const Entry& entry, const std::vector<TextPiece>& pieces)
 {
-    for (const TextPiece& piece : TextPieces(x, y, entry.extent, batch.Screen()))
-    {
-        const auto box = static_cast<std::size_t>(piece.firstColumn / TextBoxWidth);
-        if (box >= entry.boxes.size())
-            break;
-        OriginalQuad quad = piece.quad;
-        quad.slot = entry.boxes[box];
-        batch.Quad(quad);
-    }
-}
-
-void TextCache::DrawPiecesAtPixels(SpriteBatch& batch, const Entry& entry, int pixelX, int pixelY)
-{
-    for (const TextPiece& piece : TextPiecesAtPixels(pixelX, pixelY, entry.extent, batch.Screen()))
+    for (const TextPiece& piece : pieces)
     {
         const auto box = static_cast<std::size_t>(piece.firstColumn / TextBoxWidth);
         if (box >= entry.boxes.size())
@@ -240,15 +213,13 @@ bool TextCache::KeyLess::operator()(const Key& a, const Key& b) const
 
 TextExtent TextCache::ExtentOf(const Key& key) const
 {
-    TextExtent extent = m_rasterizer->Measure(key.font, key.text);
-    extent.width = std::max(extent.width - key.skipped, 0);
+    if (key.box.width > 0)
+        return {.width = key.box.width, .height = key.box.rows};
     // 0x4670ba..0x4670d0: an empty text's height is that of "0".
     if (key.columns > 0)
-        extent = TextExtent{.width = key.columns,
-                            .height = m_rasterizer->Measure(key.font, key.text.empty() ? "0" : key.text).height};
-    if (key.box.width > 0)
-        extent = TextExtent{.width = key.box.width, .height = key.box.rows};
-    return extent;
+        return {.width = key.columns,
+                .height = m_rasterizer->Measure(key.font, key.text.empty() ? "0" : key.text).height};
+    return m_rasterizer->Measure(key.font, key.text);
 }
 
 Core::Expected<void, std::string> TextCache::FreeSlotsFor(std::size_t boxes, const SpriteBatch& batch)

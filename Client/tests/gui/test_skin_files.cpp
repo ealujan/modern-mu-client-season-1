@@ -612,7 +612,7 @@ TEST_F(SkinSetTest, AMemberThatTakesTheMouseLaterNeverTakesAPress)
 
     m_flag = true;
     m_model.Changed("flag");
-    m_host->Update();
+    m_host->Update(set.Value()[1]);
 
     EXPECT_FALSE(m_host->MouseMove(Capa2Moved));
     EXPECT_FALSE(m_host->MouseButton(Input::MouseButton::Left, true));

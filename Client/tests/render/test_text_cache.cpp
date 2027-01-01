@@ -19,10 +19,13 @@
 
 #include <gtest/gtest.h>
 
+#include <algorithm>
 #include <array>
+#include <bit>
 #include <cstddef>
 #include <cstdint>
 #include <optional>
+#include <span>
 #include <string>
 #include <string_view>
 #include <tuple>
@@ -74,6 +77,32 @@ std::vector<std::uint16_t> SlotsOf(const SpriteBatch& batch)
         }
     }
     return slots;
+}
+
+// The top row of the batch's quads as the renderers sample it (nearest): from the screen column `x`, each pixel's
+// color.
+std::vector<std::uint32_t> TopRow(const SpriteBatch& batch, const FakeTextureStore& store, int x)
+{
+    std::vector<std::uint32_t> row;
+    for (const DrawCommand& command : batch.Commands())
+    {
+        const auto box = store.Find(command.texture.value_or(TextureSlot{}));
+        for (std::size_t first = 0; box.has_value() && first < command.vertexCount; first += 6)
+        {
+            const auto corners = std::span(batch.Vertices()).subspan(command.firstVertex + first, 6);
+            const auto [left, right] = std::ranges::minmax(corners, {}, &SpriteVertex::x);
+            EXPECT_EQ(static_cast<int>(left.x), x + static_cast<int>(row.size()));
+            const float step = (right.u - left.u) / (right.x - left.x);
+            for (float pixel = 0.5f; pixel < right.x - left.x; ++pixel)
+            {
+                const auto texel = static_cast<std::size_t>((left.u + pixel * step) * 256.0f) * 4;
+                row.push_back(std::bit_cast<std::uint32_t>(
+                    std::array{box->texture.pixels.at(texel), box->texture.pixels.at(texel + 1),
+                               box->texture.pixels.at(texel + 2), box->texture.pixels.at(texel + 3)}));
+            }
+        }
+    }
+    return row;
 }
 
 bool SameVertex(const SpriteVertex& a, const SpriteVertex& b)
@@ -553,6 +582,34 @@ TEST_F(TextCacheTest, AWindowOfColumnsHasTheBackgroundAndTheTextFromItsColumn)
     ASSERT_TRUE(cache.DrawColumns(m_batch, 30, 40, "", Login, 0, 8).HasValue());
     EXPECT_EQ(cache.Size(), 3u);
     EXPECT_EQ(SlotsOf(m_batch).size(), SlotsOf(expected).size() + 1);
+}
+
+// The text from a column on is the whole text less its first columns, in one box or past it, and it moves without being
+// rasterized again.
+TEST_F(TextCacheTest, ATextThatScrollsIsRasterizedOnce)
+{
+    TextCache cache(m_rasterizer, m_store, First, FourSlots);
+    std::string text;
+    for (char letter = 0; letter < 90; ++letter)
+        text += letter % 7 == 0 ? ' ' : 'a';
+    Draw(cache, text, Login, 0);
+    const std::vector<std::uint32_t> whole = TopRow(m_batch, m_store, 0);
+    ASSERT_EQ(whole.size(), 540u);
+    const int drawn = m_rasterizer.drawCalls;
+
+    for (const int column : {1, 37, 255, 256, 257, 511, 512, 539})
+    {
+        SCOPED_TRACE(column);
+        m_batch.Begin(Screen);
+        ASSERT_TRUE(cache.DrawFrom(m_batch, 0, 20, text, Login, column).HasValue());
+        EXPECT_EQ(TopRow(m_batch, m_store, 0), std::vector(whole.begin() + column, whole.end()));
+    }
+    m_batch.Begin(Screen);
+    ASSERT_TRUE(cache.DrawFrom(m_batch, 0, 20, text, Login, 540).HasValue());
+
+    EXPECT_TRUE(m_batch.Vertices().empty());
+    EXPECT_EQ(m_rasterizer.drawCalls, drawn);
+    EXPECT_EQ(cache.Size(), 1u);
 }
 
 // The EDIT keeps its origin in pixels, and the text clip uses the cached buffer of the full text.

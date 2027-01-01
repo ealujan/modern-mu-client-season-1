@@ -27,7 +27,7 @@
 #include <set>
 #include <vector>
 
-// Client::Terrain::DrawTerrainCell with a hand-built terrain: the vertices of 0x5fac90, the layers 0x5fa830 picks by
+// Client::Terrain::DrawTerrainCells with a hand-built terrain: the vertices of 0x5fac90, the layers 0x5fa830 picks by
 // the alpha of the four corners, the UVs of 0x5fa5c0 and the light and alpha of each corner that 0x5fa260 and
 // 0x5fa350 send (06 § Terreno).
 namespace
@@ -40,13 +40,14 @@ using Client::Render::ModelBatch;
 using Client::Render::ModelBlend;
 using Client::Render::ModelDrawCommand;
 using Client::Render::TextureSlot;
-using Client::Terrain::DrawTerrain;
-using Client::Terrain::DrawTerrainCell;
+using Client::Terrain::DrawTerrainCells;
+using Client::Terrain::TerrainCell;
 using Client::Terrain::TerrainLighting;
 using Client::Terrain::TerrainRange;
 using Client::Terrain::TerrainView;
 using Client::Terrain::TerrainWater;
 using Client::Terrain::UpdateWaves;
+using Client::Terrain::VisibleCells;
 using Client::Terrain::WaterOffsetAt;
 using namespace std::chrono_literals;
 using Client::Math::RoundedSin;
@@ -105,7 +106,7 @@ ModelBatch Draw(const Terrain& terrain, std::uint8_t x = CellX, std::uint8_t y =
 {
     ModelBatch batch;
     batch.Begin(Client::Render::Pass3D{});
-    DrawTerrainCell(batch, terrain.view, water, x, y);
+    DrawTerrainCells(batch, terrain.view, water, std::array{TerrainCell{x, y}});
     return batch;
 }
 
@@ -250,15 +251,17 @@ TEST(TerrainCellsTest, ALayerOf255IsTheSlot0x122)
     EXPECT_EQ(*batch.Commands()[1].state.texture, TextureSlot{0x122});
 }
 
-// The bit 0x08 of the cell (not of the other corners) leaves it undrawn.
+// The bit 0x08 of the cell (not of the other corners) leaves it out.
 TEST(TerrainCellsTest, TheBit0x08HidesTheCell)
 {
-    Terrain terrain;
-    terrain.attributes->cells[CellIndex(CellX, CellY)] = 0x08;
-    EXPECT_TRUE(Draw(terrain).Commands().empty());
-    terrain.attributes->cells[CellIndex(CellX, CellY)] = 0;
-    terrain.attributes->cells[CellIndex(CellX + 1, CellY)] = 0x08;
-    EXPECT_EQ(Draw(terrain).Commands().size(), 1u);
+    const Terrain terrain;
+    terrain.attributes->cells[CellIndex(5, 12)] = 0x08;
+    const std::vector<TerrainCell> cells =
+        VisibleCells(*terrain.attributes, TerrainRange{.firstX = 4, .lastX = 4, .firstY = 12, .lastY = 12},
+                     Client::Terrain::TerrainPolygon{.everything = true});
+    ASSERT_EQ(cells.size(), 15u);
+    EXPECT_EQ(cells[0], (TerrainCell{4, 12}));
+    EXPECT_EQ(cells[1], (TerrainCell{6, 12}));
 }
 
 // A corner with the bit 0x40 goes to the fixed height of DAT_006c9d5c, 1,200; the others, to their own.
@@ -402,47 +405,77 @@ TEST(TerrainCellsTest, OnlyLayer5BelowIsWater)
     }
 }
 // 0x5fc190 and 0x5fc0e0: the 4 × 4 blocks by block row and then by column, and in each one the 16 cells by row and
-// then by column, each one with its alpha pass right after.
-TEST(TerrainCellsTest, TheCellsGoByBlockAndThenByRow)
+// then by column.
+TEST(TerrainCellsTest, TheVisibleCellsGoByBlockAndThenByRow)
+{
+    const Terrain terrain;
+    const std::vector<TerrainCell> cells =
+        VisibleCells(*terrain.attributes, TerrainRange{.firstX = 4, .lastX = 8, .firstY = 12, .lastY = 16},
+                     Client::Terrain::TerrainPolygon{.everything = true});
+    // Four blocks (12 and 16 in y, 4 and 8 in x), of 16 cells.
+    ASSERT_EQ(cells.size(), 64u);
+    EXPECT_EQ(cells[0], (TerrainCell{4, 12}));
+    EXPECT_EQ(cells[1], (TerrainCell{5, 12}));
+    EXPECT_EQ(cells[4], (TerrainCell{4, 13}));
+    EXPECT_EQ(cells[15], (TerrainCell{7, 15}));
+    EXPECT_EQ(cells[16], (TerrainCell{8, 12}));
+    EXPECT_EQ(cells[32], (TerrainCell{4, 16}));
+    EXPECT_EQ(cells[63], (TerrainCell{11, 19}));
+}
+
+// What a draw of the ground holds.
+struct GroundDraw
+{
+    std::uint16_t tile = 0;
+    ModelBlend blend = ModelBlend::Opaque;
+    std::vector<TerrainCell> cells;
+
+    bool operator==(const GroundDraw&) const = default;
+};
+
+// The ground takes one draw per texture and blend: the lower layers first, then the upper ones, and in each draw the
+// cells in the order they came.
+TEST(TerrainCellsTest, TheGroundIsDrawnByTextureWithTheLowerLayersFirst)
 {
     Terrain terrain;
+    terrain.mapping->layer1[CellIndex(5, 12)] = 4;
+    // The corner (10, 13) is shared by the four cells around it, which carry an alpha layer.
     terrain.SetAlpha(9, 13, {0.0f, 0.5f, 0.0f, 0.0f});
+    terrain.mapping->layer2[CellIndex(9, 12)] = 6;
+    const std::vector<TerrainCell> cells{{4, 12}, {5, 12}, {9, 12}, {10, 12}, {9, 13}, {10, 13}};
     ModelBatch batch;
     batch.Begin(Client::Render::Pass3D{});
-    DrawTerrain(batch, terrain.view, TerrainRange{.firstX = 4, .lastX = 8, .firstY = 12, .lastY = 16},
-                Client::Terrain::TerrainPolygon{.everything = true}, TerrainWater{});
-    // Four blocks (12 and 16 in y, 4 and 8 in x), of 16 cells. The alpha of corner (10, 13) is shared by the four
-    // cells around it, which carry an alpha pass. Each pass is six vertices, and the batch joins consecutive ones with
-    // the same state into one span.
-    std::vector<std::pair<int, int>> cells;
-    std::size_t alphaPasses = 0;
+    DrawTerrainCells(batch, terrain.view, TerrainWater{}, cells);
+
+    std::vector<GroundDraw> draws;
     for (const ModelDrawCommand& command : batch.Commands())
     {
+        GroundDraw& draw = draws.emplace_back();
+        draw.tile = static_cast<std::uint16_t>(command.state.texture.value_or(TextureSlot{}).value - 0x23);
+        draw.blend = command.state.blend;
         for (std::size_t first = 0; first < command.vertexCount; first += 6)
         {
             const glm::vec3 origin = batch.Vertices()[command.firstVertex + first].position;
-            const std::pair<int, int> cell{static_cast<int>(origin.x / 100.0f), static_cast<int>(origin.y / 100.0f)};
-            if (command.state.blend == ModelBlend::Alpha)
-            {
-                ++alphaPasses;
-                EXPECT_TRUE(cell.first == 9 || cell.first == 10) << cell.first;
-                EXPECT_TRUE(cell.second == 12 || cell.second == 13) << cell.second;
-                EXPECT_EQ(cells.back(), cell) << "el pase de alfa va enseguida del opaco de su celda";
-                continue;
-            }
-            cells.push_back(cell);
+            draw.cells.push_back(
+                {static_cast<std::uint8_t>(origin.x / 100.0f), static_cast<std::uint8_t>(origin.y / 100.0f)});
         }
     }
-    EXPECT_EQ(alphaPasses, 4u);
-    ASSERT_EQ(cells.size(), 64u);
-    EXPECT_EQ(cells[0], std::make_pair(4, 12));
-    EXPECT_EQ(cells[1], std::make_pair(5, 12));
-    EXPECT_EQ(cells[4], std::make_pair(4, 13));
-    EXPECT_EQ(cells[15], std::make_pair(7, 15));
-    EXPECT_EQ(cells[16], std::make_pair(8, 12));
-    EXPECT_EQ(cells[32], std::make_pair(4, 16));
-    EXPECT_EQ(cells[63], std::make_pair(11, 19));
+    const std::vector<GroundDraw> expected{{2, ModelBlend::Opaque, {{4, 12}, {9, 12}, {10, 12}, {9, 13}, {10, 13}}},
+                                           {4, ModelBlend::Opaque, {{5, 12}}},
+                                           {3, ModelBlend::Alpha, {{10, 12}, {9, 13}, {10, 13}}},
+                                           {6, ModelBlend::Alpha, {{9, 12}}}};
+    EXPECT_EQ(draws, expected);
 }
+
+TEST(TerrainCellsTest, NoCellsDrawNothing)
+{
+    const Terrain terrain;
+    ModelBatch batch;
+    batch.Begin(Client::Render::Pass3D{});
+    DrawTerrainCells(batch, terrain.view, TerrainWater{}, {});
+    EXPECT_TRUE(batch.Commands().empty());
+}
+
 // The game's trapezoid (0x5fb570 at 45° around the hero of the Lorencia trace) cuts by block with the margin of −40
 // at its center and then by cell with 0 (0x5fc190 and 0x5fc0e0): it leaves out most of the range, and some cells
 // are drawn even though the center of their block does not pass with margin 0.
@@ -452,18 +485,9 @@ TEST(TerrainCellsTest, TheGamePolygonCutsByBlockWithItsMarginAndThenByCell)
     const auto polygon =
         Client::Terrain::TerrainPolygonOf(Client::Terrain::CullingScene::Game, 0, {14350.0f, 12050.0f, 165.0f}, -45.0f);
     const TerrainRange range{.firstX = 120, .lastX = 164, .firstY = 100, .lastY = 140};
-    ModelBatch batch;
-    batch.Begin(Client::Render::Pass3D{});
-    DrawTerrain(batch, terrain.view, range, polygon, TerrainWater{});
-    std::set<std::pair<int, int>> drawn;
-    for (const ModelDrawCommand& command : batch.Commands())
-    {
-        for (std::size_t first = 0; first < command.vertexCount; first += 6)
-        {
-            const glm::vec3 origin = batch.Vertices()[command.firstVertex + first].position;
-            drawn.emplace(static_cast<int>(origin.x / 100.0f), static_cast<int>(origin.y / 100.0f));
-        }
-    }
+    std::set<std::pair<int, int>> visible;
+    for (const TerrainCell cell : VisibleCells(*terrain.attributes, range, polygon))
+        visible.emplace(cell.x, cell.y);
     std::set<std::pair<int, int>> expected;
     bool savedByTheMargin = false;
     for (int by = range.firstY; by <= range.lastY; by += 4)
@@ -486,9 +510,9 @@ TEST(TerrainCellsTest, TheGamePolygonCutsByBlockWithItsMarginAndThenByCell)
             }
         }
     }
-    EXPECT_FALSE(drawn.empty());
-    EXPECT_EQ(drawn, expected);
+    EXPECT_FALSE(visible.empty());
+    EXPECT_EQ(visible, expected);
     EXPECT_TRUE(savedByTheMargin) << "una celda que se dibuja por el margen de su bloque";
-    EXPECT_LT(drawn.size(), 45u * 41u / 2u) << "el trapecio deja afuera la mayor parte del rango";
+    EXPECT_LT(visible.size(), 45u * 41u / 2u) << "el trapecio deja afuera la mayor parte del rango";
 }
 } // namespace

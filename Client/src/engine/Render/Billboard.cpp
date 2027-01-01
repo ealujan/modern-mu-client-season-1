@@ -3,6 +3,7 @@
 #include "Math/FloatConstants.h"
 #include "Math/X87.h"
 #include "Math/OriginalRotation.h"
+#include "Render/ModelVertex.h"
 #include "Render/SpriteVertex.h"
 
 #include <glm/ext/matrix_float4x4.hpp>
@@ -98,5 +99,13 @@ Billboard MakeBillboard(const Math::OriginalMatrix& view, const glm::vec3& posit
     const auto corners = MakeBillboardGeometry(view, position, width, height, rotation, uv, uvSize);
     const Color color = MakeBillboardColor(light, slot, components);
     return Billboard{corners, color};
+}
+
+std::array<ModelVertex, 4> VerticesOf(const Billboard& billboard)
+{
+    std::array<ModelVertex, 4> vertices{};
+    for (std::size_t corner = 0; corner < vertices.size(); ++corner)
+        vertices[corner] = {billboard.corners[corner].position, billboard.corners[corner].uv, billboard.color};
+    return vertices;
 }
 } // namespace Client::Render

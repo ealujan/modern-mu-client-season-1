@@ -212,6 +212,8 @@ public:
 
     // Goes into the last range if it has the current state, or into a new one.
     void Triangle(const std::array<ModelVertex, 3>& corners);
+    // A quad, or a fan of four corners: the triangles (0, 1, 2) and (0, 2, 3).
+    void QuadTriangles(const std::array<ModelVertex, 4>& corners);
     // Room for `count` triangles, as that many Triangle calls would leave them: the 3 · `count` corners to fill in
     // order, valid until the next call on the batch. With `count` at 0, nothing changes.
     [[nodiscard]] std::span<ModelVertex> Triangles(std::size_t count);
@@ -260,6 +262,8 @@ private:
     [[nodiscard]] bool ContinuesTheLastDraw() const;
     // An empty draw range with everything current, starting at the next vertex.
     [[nodiscard]] ModelDrawCommand NewDraw() const;
+    // The next `corners` vertices, to fill: they hold what an earlier frame left there.
+    [[nodiscard]] std::span<ModelVertex> Room(std::size_t corners);
 
     Pass3D m_pass;
     ModelDrawState m_state;
@@ -272,7 +276,9 @@ private:
     std::size_t m_openCommands = std::numeric_limits<std::size_t>::max();
     bool m_primitiveOpen = false;
     bool m_initializeMaterial = false;
+    // Only the first m_vertexCount are this frame's: the rest stay built, so that no vertex is zeroed to be written.
     std::vector<ModelVertex> m_vertices;
+    std::size_t m_vertexCount = 0;
     std::vector<ModelDrawCommand> m_commands;
     std::vector<Math::BoneTransform> m_paletteBones;
     // Where each palette starts in m_paletteBones and how many bones it has, indexed by PaletteId.

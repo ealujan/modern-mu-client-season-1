@@ -257,11 +257,7 @@ void MuText::DrawPlaced(Render::Frame::TextCacheDrawer& drawer, int x, int y, bo
     if (m_clipLeft.has_value())
     {
         // 0x467060's mode 6 from the element's left: the text shifts −x columns and shows cx + x of them.
-        const int columns = drawer.Measure(m_style.font, m_text).width + *m_clipLeft;
-        if (columns > 0 && !m_text.empty())
-        {
-            drawer.DrawColumns(x, y, m_text, m_style, -*m_clipLeft, columns);
-        }
+        drawer.DrawFrom(x, y, m_text, m_style, -*m_clipLeft);
         return;
     }
     if (m_columns.has_value())

@@ -42,13 +42,13 @@ namespace Client::Render::Text
 
 struct TextPiece
 {
-    // The text column where the box starts: 256 k for box k.
+    // The text column where the piece starts: 256 k for box k, or the first one drawn, inside its box.
     int firstColumn = 0;
-    // The box's visible columns and rows, from the top left.
+    // The piece's visible columns and rows.
     int width = 0;
     int rows = 0;
-    // 0x554000's: in pixels, unscaled, with du = (w + 0.01) / 256 and dv = (rows + 0.01) / 32. The slot is 0, the
-    // original's FontInput.tga; the drawer sets its own.
+    // 0x554000's: in pixels, unscaled, with du = (w + 0.01) / 256 and dv = (rows + 0.01) / 32, from the piece's column
+    // of its box. The slot is 0, the original's FontInput.tga; the drawer sets its own.
     OriginalQuad quad;
 };
 
@@ -59,8 +59,10 @@ struct TextPiece
 //   - one box per 256 columns, the last with the remainder;
 //   - box k goes at x · rx + 256 k and y · ry, truncated (_ftol), and 0x554000 shifts it: a negative x goes to 0, and a
 //     box past the right edge goes against it.
-// A 0-wide text gives no box; the original does not draw an empty text.
-[[nodiscard]] ENGINE_API std::vector<TextPiece> TextPieces(int x, int y, TextExtent extent, Core::PixelSize screen);
+// A 0-wide text gives no box; the original does not draw an empty text. With a `firstColumn`, the text from that column
+// on, at (x, y): the same boxes, the first ones cut.
+[[nodiscard]] ENGINE_API std::vector<TextPiece> TextPieces(int x, int y, TextExtent extent, Core::PixelSize screen,
+                                                           int firstColumn = 0);
 
 // Like TextPieces, but `pixelX` and `pixelY` are already pixels and do not go through 640 × 480.
 [[nodiscard]] ENGINE_API std::vector<TextPiece> TextPiecesAtPixels(int pixelX, int pixelY, TextExtent extent,

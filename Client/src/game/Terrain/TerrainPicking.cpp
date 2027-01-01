@@ -32,8 +32,6 @@ using PickStatus = Core::Expected<void, std::string>;
 // 06 § El rayo contra el terreno: constants of 0x622430, 0x5fc190, 0x5fc0e0 and 0x59de49.
 constexpr float InitialMaxT = std::bit_cast<float>(0x4B18967Fu);
 constexpr float CellsPerUnit = std::bit_cast<float>(0x3C23D70Au);
-constexpr int BlockSide = 4;
-constexpr int LastBlock = 251;
 constexpr float LastCell = 254.0f;
 constexpr std::size_t GridSide = 256;
 constexpr float MaximumLoadedHeight = 765.0f;

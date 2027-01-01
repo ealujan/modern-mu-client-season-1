@@ -47,6 +47,7 @@
 #include <gtest/gtest.h>
 
 #include <algorithm>
+#include <array>
 #include <chrono> // IWYU pragma: keep — include-cleaner does not see the chrono_literals literals.
 #include <initializer_list>
 #include <memory>
@@ -351,7 +352,7 @@ TEST_F(SharedGameCameraTest, TheFixedHeightIsSharedWithHeightQueriesAndTerrainVe
         view.fixedHeight = m_camera.fixedHeight;
         Client::Render::ModelBatch batch;
         batch.Begin({});
-        Client::Terrain::DrawTerrainCell(batch, view, {}, 10, 10);
+        Client::Terrain::DrawTerrainCells(batch, view, {}, std::array{Client::Terrain::TerrainCell{10, 10}});
         ASSERT_FALSE(batch.Vertices().empty());
         for (const auto& vertex : batch.Vertices())
             EXPECT_EQ(vertex.position.z, expected);

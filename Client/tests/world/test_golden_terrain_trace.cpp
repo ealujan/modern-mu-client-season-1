@@ -42,6 +42,7 @@
 #include <glm/ext/vector_float4.hpp>
 #include <glm/geometric.hpp>
 
+#include <algorithm>
 #include <array>
 #include <cmath>
 #include <cstddef>
@@ -54,7 +55,7 @@
 #include <utility>
 #include <vector>
 
-// Client::Terrain::DrawTerrainCell against the terrain of the Lorencia trace (MU_CLIENT_GL_TRACE_DIR, 06 § Terreno):
+// Client::Terrain::DrawTerrainCells against the terrain of the Lorencia trace (MU_CLIENT_GL_TRACE_DIR, 06 § Terreno):
 // each four-vertex fan of the terrain pass, with its geometry, UVs, texture, alpha and light, against what MuRet
 // builds for that cell with the Data\ of World1.
 namespace
@@ -62,9 +63,11 @@ namespace
 using Client::Render::ModelBatch;
 using Client::Render::ModelBlend;
 using Client::Render::ModelDrawCommand;
-using Client::Terrain::DrawTerrainCell;
+using Client::Terrain::DrawTerrainCells;
+using Client::Terrain::TerrainCell;
 using Client::Terrain::TerrainView;
 using Client::Terrain::TerrainWater;
+using Client::Terrain::VisibleCells;
 using Client::Tests::GlTraceBlock;
 
 constexpr std::string_view LorenciaTrace = "lorencia-Frame_016215.txt";
@@ -132,23 +135,13 @@ std::vector<std::pair<int, int>> TracedCells(const Client::Tests::GlTraceFrame& 
     return cells;
 }
 
-// The cells MuRet draws, in their order: the first pass of each.
-std::vector<std::pair<int, int>> DrawnCells(const ModelBatch& batch)
+// The cells MuRet draws, in their order.
+std::vector<std::pair<int, int>> PlacesOf(std::span<const TerrainCell> cells)
 {
-    std::vector<std::pair<int, int>> cells;
-    for (const ModelDrawCommand& command : batch.Commands())
-    {
-        if (command.state.blend != ModelBlend::Opaque)
-        {
-            continue;
-        }
-        for (std::size_t first = 0; first < command.vertexCount; first += 6)
-        {
-            const glm::vec3 origin = batch.Vertices()[command.firstVertex + first].position;
-            cells.emplace_back(static_cast<int>(origin.x / 100.0f), static_cast<int>(origin.y / 100.0f));
-        }
-    }
-    return cells;
+    std::vector<std::pair<int, int>> places;
+    for (const TerrainCell cell : cells)
+        places.emplace_back(cell.x, cell.y);
+    return places;
 }
 
 // The first view of Lorencia uses this camera before the terrain passes, so each cell's golden also checks the
@@ -250,7 +243,7 @@ TEST_F(GoldenTerrainTrace, TheCellsOfLorenciaMatchTheTrace)
             "celda (" + std::to_string(x) + ", " + std::to_string(y) + "), línea " + std::to_string(blocks[b].line);
         ModelBatch batch;
         batch.Begin(worldPass);
-        DrawTerrainCell(batch, view, TerrainWater{}, x, y);
+        DrawTerrainCells(batch, view, TerrainWater{}, std::array{TerrainCell{x, y}});
         ASSERT_EQ(batch.Commands().size(), traced.size()) << where;
         for (std::size_t pass = 0; pass < traced.size(); ++pass)
         {
@@ -335,30 +328,17 @@ TEST_F(GoldenTerrainTrace, LorenciaDrawsTheCellsOfTheTraceInItsOrder)
     const auto range = Client::Terrain::TerrainRangeOf(pass.view, camera);
     const auto polygon = Client::Terrain::TerrainPolygonOf(Client::Terrain::CullingScene::Game, Lorencia,
                                                            cameraInput.hero, camera.angles.z);
-    const TerrainView view{.mapping = terrain.Value().mapping.get(),
-                           .heights = terrain.Value().heights.get(),
-                           .attributes = terrain.Value().attributes.get(),
-                           .lighting = terrain.Value().lighting.get()};
-    ModelBatch batch;
-    batch.Begin(pass);
-    Client::Terrain::DrawTerrain(batch, view, range, polygon, TerrainWater{});
+    const std::vector<TerrainCell> visible = VisibleCells(*terrain.Value().attributes, range, polygon);
 
     const auto traced = TracedCells(trace.Value().frames[0]);
     ASSERT_EQ(traced.size(), 329u);
-    EXPECT_EQ(DrawnCells(batch), traced);
+    EXPECT_EQ(PlacesOf(visible), traced);
 }
 
-// A terrain cell, by its corner.
-struct TerrainCell
+// The cells of the opaque pass at the end of a recorded frame's model pass, as they were drawn: by texture.
+std::vector<std::pair<int, int>> OpaqueCellsOf(const Client::Tests::FrameEvent& models)
 {
-    int x = 0;
-    int y = 0;
-};
-
-// The cells of the opaque pass at the end of a recorded frame's model pass, in their order.
-std::vector<TerrainCell> OpaqueCellsOf(const Client::Tests::FrameEvent& models)
-{
-    std::vector<TerrainCell> cells;
+    std::vector<std::pair<int, int>> cells;
     for (const ModelDrawCommand& command : models.modelCommands)
     {
         if (command.state.blend != ModelBlend::Opaque)
@@ -368,7 +348,7 @@ std::vector<TerrainCell> OpaqueCellsOf(const Client::Tests::FrameEvent& models)
         for (std::size_t first = 0; first < command.vertexCount; first += 6)
         {
             const glm::vec3 origin = models.modelVertices[command.firstVertex + first].position;
-            cells.push_back(TerrainCell{static_cast<int>(origin.x / 100.0f), static_cast<int>(origin.y / 100.0f)});
+            cells.emplace_back(static_cast<int>(origin.x / 100.0f), static_cast<int>(origin.y / 100.0f));
         }
     }
     return cells;
@@ -376,10 +356,10 @@ std::vector<TerrainCell> OpaqueCellsOf(const Client::Tests::FrameEvent& models)
 
 // The same from the game scene: Lorencia loaded in the WorldState, the hero published at cell (143, 120) with the
 // trace's position and the counter at 30. Its first frame reads the cell through the protection table, builds the
-// trace's camera and draws the 329 cells in their order and the trace's 25 grass quads (06 § El pasto). The marks,
-// objects, effects and fauna are empty; the hero, without a step that sees it, is not drawn (0x510d00). The empty tail
-// goes on to the HUD, with its real tables; the terrain is in the first batch, before the tail's passes. The trace's
-// 120 object blocks are not compared yet (08 P-C53).
+// trace's camera and draws the 329 cells and the trace's 25 grass quads (06 § El pasto). The marks, objects, effects
+// and fauna are empty; the hero, without a step that sees it, is not drawn (0x510d00). The empty tail goes on to the
+// HUD, with its real tables; the terrain is in the first batch, before the tail's passes. The trace's 120 object blocks
+// are not compared yet (08 P-C53).
 TEST_F(GoldenTerrainTrace, TheGameSceneDrawsTheCellsOfLorencia)
 {
     const auto path = TraceFile(LorenciaTrace);
@@ -463,15 +443,12 @@ TEST_F(GoldenTerrainTrace, TheGameSceneDrawsTheCellsOfLorencia)
     ExpectCameraInTrace(trace.Value().frames.front(), camera);
     EXPECT_EQ(models->pass->view,
               Client::Render::MakePass3D(Client::Core::PixelSize{1024, 768}, {0, 0, 640, 432}, camera).view);
-    const auto traced = TracedCells(trace.Value().frames[0]);
-    const std::vector<TerrainCell> drawn = OpaqueCellsOf(*models);
+    auto traced = TracedCells(trace.Value().frames[0]);
+    auto drawn = OpaqueCellsOf(*models);
     ASSERT_EQ(traced.size(), 329u);
-    ASSERT_EQ(drawn.size(), traced.size());
-    for (std::size_t k = 0; k < drawn.size(); ++k)
-    {
-        EXPECT_EQ(drawn[k].x, traced[k].first) << k;
-        EXPECT_EQ(drawn[k].y, traced[k].second) << k;
-    }
+    std::ranges::sort(traced);
+    std::ranges::sort(drawn);
+    EXPECT_EQ(drawn, traced);
     std::size_t grassVertices = 0;
     for (const ModelDrawCommand& command : models->modelCommands)
     {
@@ -500,17 +477,11 @@ TEST_F(GoldenTerrainTrace, TheSelectionDrawsTheCellsOfItsTrace)
     const auto range = Client::Terrain::TerrainRangeOf(pass.view, camera);
     const auto polygon = Client::Terrain::TerrainPolygonOf(Client::Terrain::CullingScene::CharacterSelect, Selection,
                                                            {12975.0f, 15423.0f, 333.0f}, camera.angles.z);
-    const TerrainView view{.mapping = terrain.Value().mapping.get(),
-                           .heights = terrain.Value().heights.get(),
-                           .attributes = terrain.Value().attributes.get(),
-                           .lighting = terrain.Value().lighting.get()};
-    ModelBatch batch;
-    batch.Begin(Client::Render::Pass3D{});
-    Client::Terrain::DrawTerrain(batch, view, range, polygon, TerrainWater{});
+    const std::vector<TerrainCell> visible = VisibleCells(*terrain.Value().attributes, range, polygon);
 
     const auto traced = TracedCells(trace.Value().frames[0]);
     ASSERT_EQ(traced.size(), 5109u);
-    EXPECT_EQ(DrawnCells(batch), traced);
+    EXPECT_EQ(PlacesOf(visible), traced);
 }
 
 // The login has no trace: it goes with the data alone (the repo's in CI) and does not ask for the traces folder.
@@ -530,15 +501,9 @@ TEST_F(GoldenTerrainLogin, TheLoginDrawsTheCellsOfTheEmulatedCode)
     const auto range = Client::Terrain::TerrainRangeOf(pass.view, camera);
     const auto polygon = Client::Terrain::TerrainPolygonOf(Client::Terrain::CullingScene::Login, Login,
                                                            Client::Camera::LoginHeroPosition, camera.angles.z);
-    const TerrainView view{.mapping = terrain.Value().mapping.get(),
-                           .heights = terrain.Value().heights.get(),
-                           .attributes = terrain.Value().attributes.get(),
-                           .lighting = terrain.Value().lighting.get()};
-    ModelBatch batch;
-    batch.Begin(Client::Render::Pass3D{});
-    Client::Terrain::DrawTerrain(batch, view, range, polygon, TerrainWater{});
+    const std::vector<TerrainCell> visible = VisibleCells(*terrain.Value().attributes, range, polygon);
 
-    const auto cells = DrawnCells(batch);
+    const std::vector<std::pair<int, int>> cells = PlacesOf(visible);
     ASSERT_EQ(cells.size(), 3244u);
     EXPECT_EQ(cells.front(), std::make_pair(90, 153));
     EXPECT_EQ(cells.back(), std::make_pair(104, 251));

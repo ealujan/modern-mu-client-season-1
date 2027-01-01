@@ -38,6 +38,21 @@ static_assert(std::bit_cast<std::uint32_t>(TileSpan) == 0x42800000, "la constant
 inline constexpr std::uint16_t HiddenCellBit = 0x08;
 inline constexpr std::uint16_t FixedHeightBit = 0x40;
 
+// A cell of the 256 × 256 grid, by its corner (x, y).
+struct TerrainCell
+{
+    std::uint8_t x = 0;
+    std::uint8_t y = 0;
+
+    friend bool operator==(const TerrainCell&, const TerrainCell&) = default;
+};
+
+// The grid indices of the cell's four corners, in the order of 0x5fac90 (DAT_078acbc4, DAT_078acbc8, DAT_078acbcc and
+// DAT_078acbd0): (x, y), (x + 1, y), (x + 1, y + 1) and (x, y + 1). By index, so the last cell of a row takes those of
+// the next row, as the original does. With row 255 the lower ones leave the layer: the original reads the memory after
+// it; MuRet wraps around the layer (row 0). No scene draws it.
+[[nodiscard]] GAME_API std::array<std::size_t, 4> CornersOf(TerrainCell cell);
+
 // The width and height of a tile texture's buffer (+0x20 and +0x24 of its slot): the power of 2.
 struct TileSize
 {
@@ -89,15 +104,32 @@ struct TerrainWater
 // waves start at 0.
 GAME_API void UpdateWaves(TerrainWater& water, Core::Duration clock, const TerrainRange& range, std::uint8_t map);
 
-// Cell (x, y), as 0x5fac90 with 0x5fa830: nothing with bit 0x08; otherwise the opaque lower layer (layer 2 if all four
-// corners are at alpha 1, layer 1 if not) and, with some corner above 0: on map 7 with layer 2 at 5, the water of
-// 0x5fa4b0 (caustic 0x41 + frame, additive, with UVs of 16 / width per cell and the gray of each corner's alpha,
-// without light); otherwise, with some corner below 1, layer 2 with the normal blend and each corner's alpha. The lower
-// one is water (the shift and the wave) when it is layer 1 at 5, and the alpha one when layer 2 is 5 too. The corners
-// go by index, (x, y), (x + 1, y), (x + 1, y + 1) and (x, y + 1) in the 256 grid: the last cell of a row takes those of
-// the next row, as the original does.
-GAME_API void DrawTerrainCell(Render::ModelBatch& batch, const TerrainView& view, const TerrainWater& water,
-                              std::uint8_t x, std::uint8_t y);
+// A layer of a cell: its tile, and whether it is water, with the shift and the waves of 0x5fa5c0.
+struct CellLayer
+{
+    Render::ModelBlend blend = Render::ModelBlend::Opaque;
+    std::uint8_t tile = 0;
+    bool isWater = false;
+};
+
+struct CellLayers
+{
+    CellLayer lower;
+    std::optional<CellLayer> upper;
+};
+
+// The layers 0x5fa830 picks by the alpha of the cell's corners: the opaque lower one (layer 2 if all four are at 1,
+// layer 1 if not) and, with some corner above 0: on map 7 with layer 2 at 5, the water of 0x5fa4b0 (caustic 0x41 +
+// frame, additive); otherwise, with some corner below 1, layer 2 with the normal blend. The lower one is water when it
+// is layer 1 at 5, and the alpha one when layer 2 is 5 too.
+[[nodiscard]] GAME_API CellLayers LayersOf(const TerrainView& view, TerrainCell cell);
+
+// The cells as 0x5fac90, each layer with its corners' light (and alpha, in the alpha one); map 7's water goes with UVs
+// of 16 / width per cell and the gray of each corner's alpha, without light. Not cell by cell, as the original: every
+// lower layer first and then the upper ones, each by its texture, so that the ground takes one draw per texture. The
+// picture is the same, because a cell's layers only cover the cell itself.
+GAME_API void DrawTerrainCells(Render::ModelBatch& batch, const TerrainView& view, const TerrainWater& water,
+                               std::span<const TerrainCell> cells);
 
 // The grass of layer 1 at k goes in slot 0x32 + k (0x5faa8c). 0x61a560 uploads TileGrass01..03.tga of World<N>\ into
 // 0x32..0x34 (0x63bd00, GL_NEAREST and repeating, without warning if missing).
@@ -117,15 +149,15 @@ struct TerrainGrass
     std::span<const float> offsets{};
 };
 
-// Cell (x, y) in the grass pass, as 0x5fac90 with 0x5fa830 and 0x7d0d31c at 2: nothing with bit 0x08, with some corner
-// at alpha above 0, on maps 11 to 17 or with slot 0x32 + layer 1 without a texture. Otherwise a GL_QUADS with the blend
-// of 0x620a00(1) standing on the cell's diagonal: below, corners (x + 1, y + 1) and (x, y) with their height; above,
-// the same, 50 less in x and twice the texture buffer's height more in z, with the wave of corner (x, y) and that of (x
-// + 1, y) in y (Q-C227). The u is x · 0.25 plus the row's offset and the color is each corner's light in order, with
-// alpha 1 (glColor3fv). It fails if the offset does not have the 256 rows or if the slot is 0x41 or more, which MuRet
-// does not upload (0x5faaa3: the wt of 0x616ec0, the leaves…); nobody uploads 0x35 to 0x40.
-[[nodiscard]] GAME_API Core::Expected<void, std::string>
-DrawGrassCell(Render::ModelBatch& batch, const TerrainView& view, const TerrainWater& water, const TerrainGrass& grass,
-              std::uint8_t x, std::uint8_t y);
-
+// The cells in the grass pass (0x5fc353), as 0x5fac90 with 0x5fa830 and 0x7d0d31c at 2, one by one: nothing with some
+// corner at alpha above 0, on maps 11 to 17 or with slot 0x32 + layer 1 without a texture. Otherwise a GL_QUADS with
+// the blend of 0x620a00(1) standing on the cell's diagonal: below, corners (x + 1, y + 1) and (x, y) with their height;
+// above, the same, 50 less in x and twice the texture buffer's height more in z, with the wave of corner (x, y) and
+// that of (x + 1, y) in y (Q-C227). The u is x · 0.25 plus the row's offset and the color is each corner's light in
+// order, with alpha 1 (glColor3fv). It stops at the first cell that fails: if the offset does not have the 256 rows or
+// if the slot is 0x41 or more, which MuRet does not upload (0x5faaa3: the wt of 0x616ec0, the leaves…); nobody uploads
+// 0x35 to 0x40.
+[[nodiscard]] GAME_API Core::Expected<void, std::string> DrawGrass(Render::ModelBatch& batch, const TerrainView& view,
+                                                                   const TerrainWater& water, const TerrainGrass& grass,
+                                                                   std::span<const TerrainCell> cells);
 } // namespace Client::Terrain

@@ -30,7 +30,6 @@ namespace Client::Joints
 namespace
 {
 using Kernel::TailDrawing::Blend;
-using Kernel::TailDrawing::Quad;
 using Math::F32;
 } // namespace
 
@@ -47,10 +46,10 @@ void JointFace(Render::ModelBatch& batch, const Kernel::JointState& joint, std::
         factor = static_cast<double>(life) * static_cast<double>(joint.type == 0x5f2 ? 0.1f : 0.05f);
     }
     const Render::Color color{F32(factor * light.x), F32(factor * light.y), F32(factor * light.z), 1};
-    Quad(batch, {{{joint.points[segment][first], {u, v}, color},
-                  {joint.points[segment][second], {u, otherV}, color},
-                  {joint.points[segment + 1][second], {nextU, otherV}, color},
-                  {joint.points[segment + 1][first], {nextU, v}, color}}});
+    batch.QuadTriangles({{{joint.points[segment][first], {u, v}, color},
+                          {joint.points[segment][second], {u, otherV}, color},
+                          {joint.points[segment + 1][second], {nextU, otherV}, color},
+                          {joint.points[segment + 1][first], {nextU, v}, color}}});
 }
 
 glm::vec3 JointCenter(const Kernel::JointState& joint, std::size_t segment)

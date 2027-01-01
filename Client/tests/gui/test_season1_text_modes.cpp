@@ -289,13 +289,10 @@ protected:
     }
 
     // 0x467060's mode 6 with a negative x, drawn from the element's left: the text shifts −x columns and shows cx + x
-    // of them. DrawClippedAtLeft draws from the screen's left alone, so this is its DrawColumns twin at `at`.
+    // of them. DrawClippedAtLeft draws from the screen's left alone, so this is its twin at `at`.
     static void DrawClipped(PortedSide& side, const Place& at, const Line& line, int clip)
     {
-        const Render::Text::TextStyle style{.font = line.Font(), .colors = {}};
-        const int columns = side.drawer.Measure(line.Font(), line.bytes).width + clip;
-        if (clip < 0 && columns > 0)
-            side.drawer.DrawColumns(at.x, at.y, line.bytes, style, -clip, columns);
+        side.drawer.DrawFrom(at.x, at.y, line.bytes, {.font = line.Font(), .colors = {}}, -clip);
     }
 
     // 0x553e50 and 0x554000 take screen pixels: a reference window's left and top are scaled to them as DrawLabelled

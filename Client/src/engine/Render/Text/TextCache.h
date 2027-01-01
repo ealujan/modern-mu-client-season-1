@@ -8,6 +8,7 @@
 #include "Render/Text/FontSet.h"
 #include "Render/Text/IGlyphRasterizer.h"
 #include "Render/Text/TextBox.h"
+#include "Render/Text/TextLayout.h"
 #include "Render/Text/TextStyle.h"
 #include "Render/TextureSlot.h"
 
@@ -53,11 +54,10 @@ public:
     [[nodiscard]] Core::Expected<void, std::string> Draw(SpriteBatch& batch, int x, int y, std::string_view text,
                                                          const TextStyle& style);
 
-    // 0x5542f0(x, y, text, 0, 6, 0), 0x467060's mode 6 (the Slide.bmd banner): with negative x, TextOutA at DIB (x, 0),
-    // so the text's columns from −x show (640 × 480 ones taken as pixels, Q-C519), cx + x wide, from x 0; with none,
-    // nothing. Each cut is another cache entry, like the original, which rasterizes it every frame. With x ≥ 0, Draw.
-    [[nodiscard]] Core::Expected<void, std::string> DrawClippedAtLeft(SpriteBatch& batch, int x, int y,
-                                                                      std::string_view text, const TextStyle& style);
+    // Draw's text from its column `firstColumn` on, at (x, y); with none left, nothing. The quads cut it, so a text
+    // that moves a column a frame keeps its cache entry.
+    [[nodiscard]] Core::Expected<void, std::string> DrawFrom(SpriteBatch& batch, int x, int y, std::string_view text,
+                                                             const TextStyle& style, int firstColumn);
 
     // 0x467060 with a width (modes 1 and 2 of 0x554180): a box of `columns` columns at (x, y) of 640 × 480, with the
     // whole background and, at its column 0, text column `firstColumn`: with more, the left is cut (mode 1 with a width
@@ -98,8 +98,8 @@ public:
     [[nodiscard]] std::size_t UsedSlots() const;
 
 private:
-    // The font, the colors, the text (in the index it points to its entry's), and the columns mode 6 leaves out on the
-    // left (negative: those mode 2 leaves before the text).
+    // The font, the colors, the text (in the index it points to its entry's), and the columns DrawColumns' box leaves
+    // out on the left (negative: those mode 2 leaves before the text).
     struct Key
     {
         FontKind font = FontKind::Normal;
@@ -108,7 +108,7 @@ private:
         int skipped = 0;
         // A bubble's box; with width 0, 0x467060's.
         BoxShape box{};
-        // DrawColumns' box columns; with 0, the text's from `skipped`.
+        // DrawColumns' box columns; with 0, the whole text's.
         int columns = 0;
     };
     struct KeyLess
@@ -123,7 +123,7 @@ private:
         int skipped = 0;
         BoxShape box{};
         int columns = 0;
-        // The visible width: the text's minus `skipped`, DrawColumns' box's or the bubble box's.
+        // The visible width: the text's, DrawColumns' box's or the bubble box's.
         TextExtent extent;
         // One per 256 text columns, in order.
         std::vector<TextureSlot> boxes;
@@ -133,9 +133,10 @@ private:
     // `key`'s entry, rasterized and uploaded if missing, moved to the front. Never evicts an entry already in `batch`
     // to make room.
     [[nodiscard]] Core::Expected<Entries::iterator, std::string> Find(const Key& key, const SpriteBatch& batch);
-    // `entry`'s quads at (x, y), like TextPieces.
-    static void DrawPieces(SpriteBatch& batch, const Entry& entry, int x, int y);
-    static void DrawPiecesAtPixels(SpriteBatch& batch, const Entry& entry, int pixelX, int pixelY);
+    // The entry of DrawColumns' box; null for a box of no columns.
+    [[nodiscard]] Core::Expected<const Entry*, std::string>
+    FindColumns(const SpriteBatch& batch, std::string_view text, const TextStyle& style, int firstColumn, int columns);
+    static void DrawPieces(SpriteBatch& batch, const Entry& entry, const std::vector<TextPiece>& pieces);
     // Evicts the back of the list, the least recently drawn.
     void EvictOldest();
     [[nodiscard]] TextExtent ExtentOf(const Key& key) const;

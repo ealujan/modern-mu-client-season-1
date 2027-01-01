@@ -11,6 +11,7 @@
 #include "Render/Text/TextCache.h"
 #include "Render/Text/TextStyle.h"
 
+#include <algorithm>
 #include <cmath>
 #include <set>
 #include <string>
@@ -87,8 +88,14 @@ void TextCacheDrawer::Draw(int x, int y, std::string_view text, const Render::Te
 // A negative x counts the columns cut at the left edge.
 void TextCacheDrawer::DrawClippedAtLeft(int x, int y, std::string_view text, const Render::Text::TextStyle& style)
 {
+    DrawFrom(std::max(x, 0), y, text, style, std::max(-x, 0));
+}
+
+void TextCacheDrawer::DrawFrom(int x, int y, std::string_view text, const Render::Text::TextStyle& style,
+                               int firstColumn)
+{
     const DrawnSizeScope drawn(m_batch);
-    LogOnce(m_cache.DrawClippedAtLeft(m_batch, x < 0 ? drawn.Grown(x) : x, y, text, style));
+    LogOnce(m_cache.DrawFrom(m_batch, x, y, text, style, drawn.Grown(firstColumn)));
 }
 
 void TextCacheDrawer::DrawColumns(int x, int y, std::string_view text, const Render::Text::TextStyle& style,

@@ -408,13 +408,8 @@ std::vector<HudState> BannerStates()
     // The fake letters are one size in both fonts: the font shows in the after line (the DC's font and the queue).
     bold.sameQuadsAs = "banner-normal-clipped-at-left";
     states.push_back(std::move(bold));
-    HudState chunk = BannerState(
-        "banner-chunk-dropped", 13, [](HudWorld& world) { Slide(world, 10, LongSlide); }, "banner-normal-fading-in");
-    // At 1024 wide the frame after 13 steps is the one after 40 (the text is clipped at the same letter); the dropped
-    // chunk shows in the queue's text, which the test compares with the faded-in state's.
-    chunk.sameQuadsAs = "banner-normal-scrolling";
-    chunk.sameOnlyAtWidth = 1024;
-    states.push_back(std::move(chunk));
+    states.push_back(BannerState(
+        "banner-chunk-dropped", 13, [](HudWorld& world) { Slide(world, 10, LongSlide); }, "banner-normal-fading-in"));
     HudState waits = BannerState(
         "banner-bold-waits-for-normal", 4, [](HudWorld& world) { Slide(world, 10, LongSlide); },
         "banner-normal-fading-in");

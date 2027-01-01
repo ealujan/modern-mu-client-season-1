@@ -85,6 +85,8 @@ struct Window
     std::vector<std::string> files;
     // Its document's zones at its last layout.
     GuiZones zones;
+    // Its model changed after that layout.
+    bool behind = false;
     // Whether its document may take input (OpenSet's Passes: it does not load if it would).
     GuiInput input = GuiInput::Takes;
     // The windows of an OpenSet share a set, from 1 on; 0 for the others. A set is reopened as one, and its windows
@@ -231,6 +233,7 @@ void UpdateContext(Window& window)
 {
     window.context->Update();
     window.zones.Collect(*window.document);
+    window.behind = false;
 }
 
 glm::ivec2 PixelOn(const Render::CanvasTransform& canvas, glm::vec2 pixel)
@@ -295,6 +298,8 @@ struct GuiHost::State
     // (the last window to ask), which is not always the window that lacks it.
     [[nodiscard]] std::vector<std::string> ArtAskedBy(WindowId window, bool fellBack) const;
     // On top first.
+    [[nodiscard]] std::vector<Window*> DrawnOrder();
+    // Those the input reaches, on top first.
     [[nodiscard]] std::vector<Window*> InputOrder();
     // Whether input reaches the window: not one that passes every press, whatever its document says later (a class
     // the model sets, a list that fills), except the one RmlUi's debugger is shown in.
@@ -302,17 +307,19 @@ struct GuiHost::State
     // The window's context at `canvas`'s size and unit, laid out again, with the mouse where it is.
     void Place(Window& window, const Render::CanvasTransform& canvas);
     // RmlUi's context hovers nothing until the mouse moves on it: a window that comes under a still mouse (opened,
-    // reopened, moved) gets the mouse where it is, so the next press or wheel is its own.
-    void PointAt(Rml::Context& context, const Render::CanvasTransform& canvas) const;
+    // reopened, moved, given the debugger) gets the mouse where it is, so the next press or wheel is its own.
+    void PointAt(const Window& window) const;
+    // Its model's changed fields, events, animations and layout.
+    void Update(Window& window);
+    // The window, updated if it is behind its model; none for an unknown one.
+    [[nodiscard]] const Window* UpToDate(WindowId id);
     // With what was kept of its joined draws.
     void ForgetTextures(WindowId id);
     // Before a load: the style sheets, the templates and the skin art that did not load, so the document reads them
     // again. It reads all its files then, also those another window read first (OpenFiles), and art still missing is
     // warned again.
     void ForgetWhatWasRead();
-    // The fields the windows' models changed, dirty in their data models; a model open in two windows, in both.
-    void DirtyChangedFields();
-    // The fields `model` changed, dirty in every window it is open in.
+    // The fields `model` changed, dirty in every window it is open in, which are then behind.
     void DirtyChangedFieldsOf(GuiModel* model);
 
     Core::Log& log;
@@ -375,7 +382,7 @@ bool GuiHost::State::TakesInput(const Window& window) const
     return window.input != GuiInput::Passes || (window.context == debuggerIn && Rml::Debugger::IsVisible());
 }
 
-std::vector<Window*> GuiHost::State::InputOrder()
+std::vector<Window*> GuiHost::State::DrawnOrder()
 {
     std::vector<Window*> order;
     order.reserve(windows.size());
@@ -387,6 +394,13 @@ std::vector<Window*> GuiHost::State::InputOrder()
     return order;
 }
 
+std::vector<Window*> GuiHost::State::InputOrder()
+{
+    std::vector<Window*> order = DrawnOrder();
+    std::erase_if(order, [this](const Window* window) { return !TakesInput(*window); });
+    return order;
+}
+
 void GuiHost::State::Place(Window& window, const Render::CanvasTransform& canvas)
 {
     window.canvas = canvas;
@@ -394,16 +408,39 @@ void GuiHost::State::Place(Window& window, const Render::CanvasTransform& canvas
     window.context->SetDimensions(DimensionsOf(canvas));
     window.context->SetDensityIndependentPixelRatio(UnitOf(canvas, window.units));
     UpdateContext(window);
-    PointAt(*window.context, canvas);
+    PointAt(window);
 }
 
-void GuiHost::State::PointAt(Rml::Context& context, const Render::CanvasTransform& canvas) const
+void GuiHost::State::PointAt(const Window& window) const
 {
-    if (pointer.has_value())
+    if (pointer.has_value() && TakesInput(window))
     {
-        const glm::ivec2 at = PixelOn(canvas, *pointer);
-        context.ProcessMouseMove(at.x, at.y, modifiers);
+        const glm::ivec2 at = PixelOn(window.canvas, *pointer);
+        window.context->ProcessMouseMove(at.x, at.y, modifiers);
     }
+}
+
+void GuiHost::State::Update(Window& window)
+{
+    DirtyChangedFieldsOf(window.model);
+    render.Enter(window.id);
+    UpdateContext(window);
+    render.Leave();
+}
+
+const Window* GuiHost::State::UpToDate(WindowId id)
+{
+    Window* open = Find(id);
+    if (open == nullptr)
+    {
+        return nullptr;
+    }
+    DirtyChangedFieldsOf(open->model);
+    if (open->behind)
+    {
+        Update(*open);
+    }
+    return open;
 }
 
 void GuiHost::State::ForgetTextures(WindowId id)
@@ -425,15 +462,6 @@ void GuiHost::State::ForgetWhatWasRead()
     }
 }
 
-void GuiHost::State::DirtyChangedFields()
-{
-    // A model open in several windows gives its changes at its first: the others find none left.
-    for (const Window& window : windows)
-    {
-        DirtyChangedFieldsOf(window.model);
-    }
-}
-
 void GuiHost::State::DirtyChangedFieldsOf(GuiModel* model)
 {
     if (model == nullptr)
@@ -448,6 +476,7 @@ void GuiHost::State::DirtyChangedFieldsOf(GuiModel* model)
             {
                 window.binding->Refresh(*model, field);
                 window.handle.DirtyVariable(field);
+                window.behind = true;
             }
         }
     }
@@ -504,7 +533,7 @@ Core::Expected<Window, std::string> GuiHost::State::Load(WindowId id, std::strin
     render.Enter(id);
     document->Show();
     UpdateContext(window);
-    PointAt(*context, canvas);
+    PointAt(window);
     render.Leave();
     if (std::optional<std::string> taken = TakenMouse(*document, input))
     {
@@ -670,6 +699,7 @@ bool GuiHost::State::StartDebugger(const Window& window, bool shown)
         return false;
     }
     debuggerIn = window.context;
+    PointAt(window);
     return true;
 }
 
@@ -812,26 +842,21 @@ std::optional<Render::CanvasTransform> GuiHost::CanvasOf(WindowId window) const
 
 void GuiHost::Update()
 {
-    m_state->DirtyChangedFields();
     for (Window& window : m_state->windows)
     {
-        m_state->render.Enter(window.id);
-        UpdateContext(window);
-        m_state->render.Leave();
+        if (m_state->TakesInput(window))
+        {
+            m_state->Update(window);
+        }
     }
 }
 
 void GuiHost::Update(WindowId window)
 {
-    Window* open = m_state->Find(window);
-    if (open == nullptr)
+    if (Window* open = m_state->Find(window))
     {
-        return;
+        m_state->Update(*open);
     }
-    m_state->DirtyChangedFieldsOf(open->model);
-    m_state->render.Enter(window);
-    UpdateContext(*open);
-    m_state->render.Leave();
 }
 
 void GuiHost::Render(WindowId window, const Render::CanvasTransform& canvas, Render::GuiDrawList& list)
@@ -877,7 +902,7 @@ bool GuiHost::MouseMove(glm::vec2 pixel)
         {
             const glm::ivec2 at = PixelOn(window->canvas, pixel);
             window->context->ProcessMouseMove(at.x, at.y, m_state->modifiers);
-            taken = m_state->TakesInput(*window) && IsOverElement(*window->context);
+            taken = IsOverElement(*window->context);
         }
         m_state->render.Leave();
     }
@@ -900,10 +925,6 @@ bool GuiHost::MouseButton(Input::MouseButton button, bool down)
     }
     for (Window* window : m_state->InputOrder())
     {
-        if (!m_state->TakesInput(*window))
-        {
-            continue;
-        }
         m_state->render.Enter(window->id);
         window->context->ProcessMouseButtonDown(index, m_state->modifiers);
         const bool taken = IsOverElement(*window->context);
@@ -922,7 +943,7 @@ bool GuiHost::Wheel(float delta)
 {
     for (Window* window : m_state->InputOrder())
     {
-        if (m_state->TakesInput(*window) && IsOverElement(*window->context))
+        if (IsOverElement(*window->context))
         {
             m_state->render.Enter(window->id);
             // RmlUi's positive is down: a notch forward scrolls up.
@@ -944,10 +965,6 @@ bool GuiHost::Key(Input::Key key, bool down, const Input::InputState& input)
     }
     for (Window* window : m_state->InputOrder())
     {
-        if (!m_state->TakesInput(*window))
-        {
-            continue;
-        }
         m_state->render.Enter(window->id);
         const bool passed = down ? window->context->ProcessKeyDown(identifier, m_state->modifiers)
                                  : window->context->ProcessKeyUp(identifier, m_state->modifiers);
@@ -985,8 +1002,8 @@ bool GuiHost::Offer(const Input::InputEvent& event, const Input::InputState& inp
 
 bool GuiHost::InZone(WindowId window, std::string_view zone, int index) const
 {
-    const auto open = std::ranges::find(m_state->windows, window, &Window::id);
-    if (open == m_state->windows.end() || !m_state->pointer.has_value())
+    const Window* open = m_state->UpToDate(window);
+    if (open == nullptr || !m_state->pointer.has_value())
     {
         return false;
     }
@@ -997,18 +1014,14 @@ bool GuiHost::InZone(WindowId window, std::string_view zone, int index) const
 
 std::optional<GuiBox> GuiHost::ZoneBox(WindowId window, std::string_view zone, int index) const
 {
-    const auto open = std::ranges::find(m_state->windows, window, &Window::id);
-    if (open == m_state->windows.end())
-    {
-        return std::nullopt;
-    }
-    return open->zones.BoxOf(zone, index);
+    const Window* open = m_state->UpToDate(window);
+    return open == nullptr ? std::nullopt : open->zones.BoxOf(zone, index);
 }
 
 std::vector<GuiWindowFiles> GuiHost::OpenFiles() const
 {
     std::vector<GuiWindowFiles> open;
-    for (const Window* window : m_state->InputOrder())
+    for (const Window* window : m_state->DrawnOrder())
     {
         const bool fellBack = m_state->FellBack(*window);
         std::vector<std::string> art = m_state->ArtAskedBy(window->id, fellBack);
@@ -1127,7 +1140,7 @@ bool GuiHost::ToggleDebugger()
         Rml::Debugger::SetVisible(false);
         return false;
     }
-    const std::vector<Window*> order = state.InputOrder();
+    const std::vector<Window*> order = state.DrawnOrder();
     const auto front = std::ranges::find(order, GuiDebugging::Offered, &Window::debugging);
     if (front == order.end())
     {
@@ -1137,6 +1150,7 @@ bool GuiHost::ToggleDebugger()
     if (state.debuggerIn == (*front)->context)
     {
         Rml::Debugger::SetVisible(true);
+        state.PointAt(**front);
         return true;
     }
     state.StopDebugger();
